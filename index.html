@@ -1606,7 +1606,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00001.20261218_12-37-19</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00006.20261218_13-09-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6115,11 +6115,14 @@
           const dist = Math.hypot(dest.x - mech.pos.x, dest.z - mech.pos.z);
           if (dist < 1.2) return null;
 
+          // ポイント移動システムはオミット（カバー対象＝遮蔽物移動のみ成立）
+          if (!coverObs) return null;
+
           return {
             dest,
             coverObs,
             dist,
-            type: coverObs ? 'COVER' : 'MOVE'
+            type: 'COVER'
           };
         }
 
@@ -6464,7 +6467,17 @@
                 blastDir.set(g.impactPos.x - g.sourceEnemyPos.x, 0, g.impactPos.z - g.sourceEnemyPos.z);
               }
               if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
-              damagePlayer(g.damage * falloff, g.sourceEnemyPos, g.impactForce * falloff, blastDir);
+              const wasGrounded = mech.isGrounded;
+              damagePlayer(g.damage * falloff, g.sourceEnemyPos, g.impactForce * falloff * 0.42, blastDir);
+              if (wasGrounded && !mech.isDestroyed) {
+                const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6) * (mech.state === 'COVER' ? 0.65 : 1.0);
+                mech.vel.y = Math.max(mech.vel.y, upImpulse);
+                mech.isGrounded = false;
+                if (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0) {
+                  clearAutoRoute();
+                }
+                kickSpringCamera(0, upImpulse * 0.35, 0);
+              }
             }
           }
         }
@@ -7350,9 +7363,10 @@
             radialState.highlightedSlot = null;
             radialState.highlightedArm = null;
             radialState.highlightedWeapon = null;
-            setRadialMenuOpen(false);
-            centerSwapBtn.classList.add('charging');
-            if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '0deg');
+            setRadialMenuOpen(true, e.clientX, e.clientY);
+            centerSwapBtn.classList.remove('charging');
+            if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '360deg');
+            MechAudio.playUiClick();
             syncCenterSwapDimState();
             try { centerSwapBtn.setPointerCapture(e.pointerId); } catch (_) {}
           });
@@ -7361,13 +7375,7 @@
             if (!radialState.holdingButton || e.pointerId !== radialState.pointerId) return;
             e.stopPropagation();
             if (!radialState.menuOpen) {
-              const elapsed = performance.now() - radialState.pressStartTime;
-              if (elapsed >= RADIAL_LONG_TAP_MS) {
-                centerSwapBtn.classList.remove('charging');
-                if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '360deg');
-                setRadialMenuOpen(true, e.clientX, e.clientY);
-                MechAudio.playUiClick();
-              }
+              setRadialMenuOpen(true, e.clientX, e.clientY);
             }
             if (radialState.menuOpen) {
               updateRadialSelectionFromPointer(e.clientX, e.clientY);
