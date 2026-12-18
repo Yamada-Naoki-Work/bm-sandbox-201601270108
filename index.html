@@ -9,9 +9,25 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00029.20261219_00-58-00
+    Version : Ver.1.02.00031.20261219_01-18-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00031.20261219_01-18-00]
+    - Brought the camera closer in landscape orientation (~35% shorter camera
+      distance with balanced camera height and shoulder offset) so the player
+      mech appears larger and clearer on horizontal screens.
+    - Synchronized lock-release aim calculation and back-boost spring lag clamp
+      with the orientation-scaled camera distance.
+
+    [Ver.1.02.00030.20261219_01-12-00]
+    - Implemented smartphone landscape layout with handedness-aware camera dolly
+      and view-offset reticle positioning matching the swap button rule.
+    - Right-handed landscape dollies the mech slightly left with the reticle
+      closer to horizontal center (subtle right-rear perspective); left-handed
+      mirrors to right dolly and subtle left-rear perspective.
+    - Tuned landscape dash FOV scaling, parallel sightline alignment, and UI
+      placement so forward and lateral dashes feel consistent with portrait.
+
     [Ver.1.02.00029.20261219_00-58-00]
     - Restored map selection from the HUD menu (areaQuickBtn and tuning drawer
       area buttons) and fixed stray tag nesting inside #viewport.
@@ -1297,6 +1313,77 @@
       .hud-top-left { max-width: 52vw; }
     }
 
+    /* スマホ横画面専用レイアウト調整 */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .hud-top-left {
+        left: max(14px, env(safe-area-inset-left, 0px));
+        max-width: min(230px, 34vw);
+      }
+      .hud-top-right {
+        right: max(14px, env(safe-area-inset-right, 0px));
+      }
+      .tuning-drawer {
+        max-height: calc(100vh - 78px);
+        width: 264px;
+      }
+      .mode120-timer-banner {
+        top: max(6px, env(safe-area-inset-top, 0px));
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 6px 10px;
+        padding: 4px 12px;
+      }
+      .mode120-timer-value {
+        font-size: 18px;
+      }
+      .main-menu-overlay,
+      .result-overlay {
+        padding: 10px 16px;
+      }
+      .main-menu-card {
+        width: min(560px, 90vw);
+        max-height: calc(100vh - 18px);
+        overflow-y: auto;
+        padding: 14px 18px;
+        gap: 9px;
+      }
+      .main-menu-title {
+        font-size: 21px;
+      }
+      .main-menu-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .main-menu-buttons #menuOpenErrLogBtn {
+        grid-column: 1 / -1;
+        padding: 7px 10px;
+      }
+      .mode-select-btn {
+        padding: 10px 12px;
+      }
+      .mode-btn-title {
+        font-size: 14px;
+      }
+      .result-card {
+        width: min(480px, 88vw);
+        max-height: calc(100vh - 18px);
+        overflow-y: auto;
+        padding: 14px 18px;
+        gap: 10px;
+      }
+      .result-stat-box {
+        padding: 10px 8px;
+      }
+      .result-stat-num {
+        font-size: 30px;
+      }
+      .hint-bar {
+        max-width: min(520px, 58vw);
+      }
+    }
+
     .btn-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
 
     .btn-toggle {
@@ -2027,7 +2114,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00029.20261219_00-58-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00031.20261219_01-18-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2045,6 +2132,22 @@
 
   <script>
     const RELEASE_NOTES = [
+      {
+        version: 'Ver.1.02.00031.20261219_01-18-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Brought the landscape camera closer (~0.65x distance scale) with tuned height and shoulder dolly so the player mech renders larger',
+          'Synced effective camera distance across lock-release aim preservation and spring axial lag limits'
+        ]
+      },
+      {
+        version: 'Ver.1.02.00030.20261219_01-12-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Added smartphone landscape layout with handedness-linked camera dolly and reticle view-offset matching the weapon swap button rule',
+          'Tuned landscape camera sightline parallelism and dash FOV scaling so forward and lateral dashes match portrait feel'
+        ]
+      },
       {
         version: 'Ver.1.02.00029.20261219_00-58-00',
         baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -3057,6 +3160,64 @@
         const camera = new THREE.PerspectiveCamera(BASE_FOV, vpInit.w / vpInit.h, 0.2, 760);
         const PORTRAIT_ASPECT_REF = 390 / 844;
         let currentBaseFov = BASE_FOV;
+
+        // 利き腕状態（武器換装ボタン配置および横画面ドリー・レティクルオフセット共通）
+        let lastHandedSide = 'RIGHT'; // 'LEFT' | 'RIGHT'
+        const LANDSCAPE_RETICLE_OFFSET = 0.038; // 右手: 46.2% / 左手: 53.8%
+        const LANDSCAPE_DOLLY_SHOULDER = 1.48;  // カメラ近接に合わせて調整（右手: +1.48m 自機左ドリー / 左手: -1.48m 自機右ドリー）
+        const PORTRAIT_DOLLY_SHOULDER = 1.25;
+        const LANDSCAPE_LOOK_LATERAL_FACTOR = 0.68;
+        const PORTRAIT_LOOK_LATERAL_FACTOR = 0.38;
+        const LANDSCAPE_CAM_DIST_SCALE = 0.65;  // 横持ち時はカメラを約35%寄せて自機を大きく表示
+        const PORTRAIT_CAM_DIST_SCALE = 1.0;
+        const LANDSCAPE_CAM_HEIGHT = 2.32;
+        const PORTRAIT_CAM_HEIGHT = 2.65;
+
+        const layoutState = {
+          isLandscape: vpInit.w > vpInit.h * 1.08,
+          targetReticleFracX: 0.5,
+          currentReticleFracX: 0.5
+        };
+
+        function getTargetHandedLayout(w, h) {
+          const isLandscape = w > h * 1.08;
+          if (!isLandscape) {
+            return {
+              isLandscape: false,
+              hand: lastHandedSide || 'RIGHT',
+              shoulder: PORTRAIT_DOLLY_SHOULDER,
+              lookLateralFactor: PORTRAIT_LOOK_LATERAL_FACTOR,
+              camDistScale: PORTRAIT_CAM_DIST_SCALE,
+              camHeight: PORTRAIT_CAM_HEIGHT,
+              reticleFracX: 0.5
+            };
+          }
+          const hand = lastHandedSide === 'LEFT' ? 'LEFT' : 'RIGHT';
+          const handSign = hand === 'RIGHT' ? 1 : -1;
+          return {
+            isLandscape: true,
+            hand,
+            shoulder: handSign * LANDSCAPE_DOLLY_SHOULDER,
+            lookLateralFactor: LANDSCAPE_LOOK_LATERAL_FACTOR,
+            camDistScale: LANDSCAPE_CAM_DIST_SCALE,
+            camHeight: LANDSCAPE_CAM_HEIGHT,
+            reticleFracX: 0.5 - handSign * LANDSCAPE_RETICLE_OFFSET
+          };
+        }
+
+        function applyCameraReticleViewOffset(w, h) {
+          const shiftFrac = 0.5 - layoutState.currentReticleFracX;
+          if (Math.abs(shiftFrac) > 0.0004) {
+            camera.setViewOffset(w, h, shiftFrac * w, 0, w, h);
+          } else if (camera.view && camera.view.enabled) {
+            camera.clearViewOffset();
+          } else {
+            camera.updateProjectionMatrix();
+          }
+          if (reticleBox) {
+            reticleBox.style.left = `${(layoutState.currentReticleFracX * 100).toFixed(3)}%`;
+          }
+        }
 
         function computeOrientationAdjustedFov(aspect) {
           const safeAspect = Math.max(0.35, Number.isFinite(aspect) ? aspect : PORTRAIT_ASPECT_REF);
@@ -4763,7 +4924,7 @@
           const rect = threeCanvas.getBoundingClientRect();
           const w = rect.width || window.innerWidth || 390;
           const h = rect.height || window.innerHeight || 844;
-          const cx = rect.left + w * 0.5;
+          const cx = rect.left + w * layoutState.currentReticleFracX;
           const cy = rect.top + h * 0.5;
           const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
 
@@ -4810,7 +4971,7 @@
 
         function updateRadialCursorVisual(rawX, rawY) {
           const rect = threeCanvas.getBoundingClientRect();
-          const cx = rect.left + rect.width * 0.5;
+          const cx = rect.left + rect.width * layoutState.currentReticleFracX;
           const cy = rect.top + rect.height * 0.5;
           const maxCursorDist = Math.min(156, Math.max(126, Math.min(rect.width, rect.height) * 0.37));
           const sensitivity = 1.65;
@@ -4855,7 +5016,7 @@
         function updateRadialSelectionFromPointer(clientX, clientY) {
           if (!radialState.menuOpen) return;
           const rect = threeCanvas.getBoundingClientRect();
-          const cx = rect.left + rect.width * 0.5;
+          const cx = rect.left + rect.width * layoutState.currentReticleFracX;
           const cy = rect.top + rect.height * 0.5;
           const cursorPt = updateRadialCursorVisual(clientX, clientY);
           const dx = cursorPt.x - cx;
@@ -4938,7 +5099,7 @@
           } else {
             positionRadialNodesAroundCenter();
             const rect = threeCanvas.getBoundingClientRect();
-            const cx = rect.left + rect.width * 0.5;
+            const cx = rect.left + rect.width * layoutState.currentReticleFracX;
             const cy = rect.top + rect.height * 0.5;
             radialState.lastPointerX = Number.isFinite(originClientX) ? originClientX : null;
             radialState.lastPointerY = Number.isFinite(originClientY) ? originClientY : null;
@@ -6146,7 +6307,10 @@
           localLag: new THREE.Vector3(0, 0, 0),
           vel: new THREE.Vector3(0, 0, 0),
           prevMechPos: new THREE.Vector3(0, 0, 22),
-          currentShoulder: 1.25,
+          currentShoulder: PORTRAIT_DOLLY_SHOULDER,
+          lookLateralFactor: PORTRAIT_LOOK_LATERAL_FACTOR,
+          camDistScale: PORTRAIT_CAM_DIST_SCALE,
+          camHeightBase: PORTRAIT_CAM_HEIGHT,
           coverLockDolly: 0,
           lockBlend: 0,
           lockEngageTimer: 0,
@@ -6199,14 +6363,23 @@
           return true;
         }
 
+        function getEffectiveCameraDistance() {
+          const scale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
+          return Math.max(5.6, tuning.cameraDistance * scale);
+        }
+
         function computeCameraFrame(yaw, pitch, shoulder, coverDolly = springCam.coverLockDolly) {
           const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
           const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-          const camDist = tuning.cameraDistance;
+          const camDist = getEffectiveCameraDistance();
           const crouchCamDrop = mech.crouchFactor * 0.55 * (1.0 - coverDolly);
           const crouchLookDrop = mech.crouchFactor * 0.35 * (1.0 - coverDolly);
-          const camHeight = 2.65 - crouchCamDrop + coverDolly * 1.50;
+          const baseHeight = Number.isFinite(springCam.camHeightBase) ? springCam.camHeightBase : PORTRAIT_CAM_HEIGHT;
+          const camHeight = baseHeight - crouchCamDrop + coverDolly * 1.50;
           const lookHeight = TORSO_CORE_Y + 0.55 - crouchLookDrop + coverDolly * 0.45;
+          const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
+            ? springCam.lookLateralFactor
+            : PORTRAIT_LOOK_LATERAL_FACTOR;
 
           const sinP = Math.sin(pitch);
           const cosP = Math.cos(pitch);
@@ -6218,7 +6391,7 @@
 
           const freeLook = mech.pos.clone()
             .addScaledVector(fwd, FREE_LOOK_DIST * cosP)
-            .addScaledVector(right, shoulder * 0.38)
+            .addScaledVector(right, shoulder * lookLatFactor)
             .add(new THREE.Vector3(0, lookHeight - sinP * FREE_LOOK_DIST, 0));
 
           return { baseCam, freeLook, fwd, right };
@@ -6285,7 +6458,10 @@
         }
 
         function getAppliedAxialLag(rawLagZ) {
-          return rawLagZ >= 0 ? softLimit(rawLagZ, 4.4) : softLimit(rawLagZ, 3.6);
+          const distScale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
+          return rawLagZ >= 0
+            ? softLimit(rawLagZ, 4.4 * (0.75 + 0.25 * distScale))
+            : softLimit(rawLagZ, 3.6 * distScale);
         }
 
         function kickSpringCamera(vx, vy, vz) {
@@ -6303,20 +6479,33 @@
           curDir.normalize();
 
           const horizLen = Math.hypot(curDir.x, curDir.z);
-          if (horizLen > 1e-4) {
-            mech.yaw = Math.atan2(-curDir.x, -curDir.z);
-          }
+          const baseViewYaw = horizLen > 1e-4 ? Math.atan2(-curDir.x, -curDir.z) : mech.yaw;
+          const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
+            ? springCam.lookLateralFactor
+            : PORTRAIT_LOOK_LATERAL_FACTOR;
+          const effCamDist = getEffectiveCameraDistance();
 
-          let lo = FREE_PITCH_MIN;
-          let hi = FREE_PITCH_MAX;
-          for (let i = 0; i < 18; i++) {
-            const mid = 0.5 * (lo + hi);
-            const f = computeCameraFrame(mech.yaw, mid, springCam.currentShoulder);
-            const testDir = f.freeLook.clone().sub(f.baseCam).normalize();
-            if (testDir.y > curDir.y) lo = mid;
-            else hi = mid;
+          // 肩越しパララックス角（左右ドリー分）も含めて解除前後で視線ベクトルが完全一致するyaw/pitchを逆算
+          for (let pass = 0; pass < 2; pass++) {
+            const cosEst = Math.max(0.2, Math.cos(mech.pitch));
+            const forwardSpan = (effCamDist + FREE_LOOK_DIST) * cosEst;
+            const lateralDelta = springCam.currentShoulder * (lookLatFactor - 1.0);
+            const parallaxYaw = Math.atan2(lateralDelta, forwardSpan);
+            if (horizLen > 1e-4) {
+              mech.yaw = baseViewYaw + parallaxYaw;
+            }
+
+            let lo = FREE_PITCH_MIN;
+            let hi = FREE_PITCH_MAX;
+            for (let i = 0; i < 18; i++) {
+              const mid = 0.5 * (lo + hi);
+              const f = computeCameraFrame(mech.yaw, mid, springCam.currentShoulder);
+              const testDir = f.freeLook.clone().sub(f.baseCam).normalize();
+              if (testDir.y > curDir.y) lo = mid;
+              else hi = mid;
+            }
+            mech.pitch = THREE.MathUtils.clamp(0.5 * (lo + hi), FREE_PITCH_MIN, FREE_PITCH_MAX);
           }
-          mech.pitch = THREE.MathUtils.clamp(0.5 * (lo + hi), FREE_PITCH_MIN, FREE_PITCH_MAX);
 
           const nextFrame = computeCameraFrame(mech.yaw, mech.pitch, springCam.currentShoulder);
           const appliedLagZ = getAppliedAxialLag(springCam.localLag.z);
@@ -8168,8 +8357,7 @@
               mech.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
               mech.stateTimer = 0.44;
               mech.slideBlendFactor = mech.isGrounded ? 0.22 : 0.42;
-              springCam.currentShoulder += (dirSign * 1.25 - springCam.currentShoulder) * 0.14;
-              kickSpringCamera(dirSign * 0.35 * boostMul, 0, 0.2 * boostMul);
+              kickSpringCamera(dirSign * 0.55 * boostMul, 0, 0.2 * boostMul);
             } else {
               const blend = mech.isGrounded ? 0.54 : 0.68;
               const nextSideVel = baseSideVel + (targetSideVel - baseSideVel) * blend;
@@ -8178,7 +8366,6 @@
               mech.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
               mech.stateTimer = 0.38;
               mech.slideBlendFactor = 0.55;
-              springCam.currentShoulder += (dirSign * 1.38 - springCam.currentShoulder) * 0.25;
               kickSpringCamera(dirSign * 1.4 * boostMul, 0, 0.45 * boostMul);
             }
 
@@ -8330,20 +8517,19 @@
           centerSwapBtn.classList.toggle('world-touch-dim', dim);
         }
 
-        let lastHandedSide = null; // 'LEFT' | 'RIGHT' | null
-
         function applyHandedSwapButtonPosition() {
           if (!centerSwapBtn) return;
           const { w, h } = getViewportSize();
           const isLandscape = w > h * 1.08;
-          if (!isLandscape || !lastHandedSide) {
+          if (!isLandscape) {
             centerSwapBtn.classList.remove('handed-positioned');
             centerSwapBtn.style.removeProperty('--swap-left');
             return;
           }
-          // 右手操作時の画像基準に合わせ、左右とも画面端から約15%（最小96px〜最大180px）の対称距離に配置
+          const activeHand = lastHandedSide === 'LEFT' ? 'LEFT' : 'RIGHT';
+          // 右手操作時の基準に合わせ、左右とも画面端から約15%（最小96px〜最大180px）の対称距離に配置
           const thumbInset = Math.round(Math.max(96, Math.min(180, w * 0.15)));
-          const targetLeft = lastHandedSide === 'RIGHT'
+          const targetLeft = activeHand === 'RIGHT'
             ? Math.round(w - thumbInset)
             : thumbInset;
           centerSwapBtn.classList.add('handed-positioned');
@@ -8726,7 +8912,7 @@
           }
 
           const { w, h } = getViewportSize();
-          const cx = w * 0.5;
+          const cx = w * layoutState.currentReticleFracX;
           const cy = h * 0.5;
           const isFastPanning = input.mode === 'SWIPE' && swipeSmooth.lastAngularSpeed > 3.2;
           const allowCapture = gameModeState.screen === 'PLAYING' && !lockSystem.lockedTarget && lockSystem.manualUnlockCooldown <= 0 && !mech.isDestroyed;
@@ -9686,8 +9872,19 @@
           const targetCoverDolly = (mech.state === 'COVER' && Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive)) ? 1.0 : 0.0;
           springCam.coverLockDolly += (targetCoverDolly - springCam.coverLockDolly) * (1.0 - Math.exp(-7.5 * dt));
 
+          const vpNow = getViewportSize();
+          const targetLayout = getTargetHandedLayout(vpNow.w, vpNow.h);
+          layoutState.isLandscape = targetLayout.isLandscape;
+          layoutState.targetReticleFracX = targetLayout.reticleFracX;
+
           if (!springCam.initialized) {
             springCam.initialized = true;
+            springCam.currentShoulder = targetLayout.shoulder;
+            springCam.lookLateralFactor = targetLayout.lookLateralFactor;
+            springCam.camDistScale = targetLayout.camDistScale;
+            springCam.camHeightBase = targetLayout.camHeight;
+            layoutState.currentReticleFracX = targetLayout.reticleFracX;
+            applyCameraReticleViewOffset(vpNow.w, vpNow.h);
             springCam.prevMechPos.copy(mech.pos);
             springCam.localLag.set(0, 0, 0);
             springCam.vel.set(0, 0, 0);
@@ -9695,6 +9892,22 @@
             camera.position.copy(initFrame.baseCam);
             camera.lookAt(initFrame.freeLook);
             springCam.smoothedViewDir.copy(initFrame.freeLook).sub(initFrame.baseCam).normalize();
+          } else {
+            const layoutBlend = 1.0 - Math.exp(-7.5 * dt);
+            springCam.currentShoulder += (targetLayout.shoulder - springCam.currentShoulder) * layoutBlend;
+            springCam.lookLateralFactor += (targetLayout.lookLateralFactor - springCam.lookLateralFactor) * layoutBlend;
+            springCam.camDistScale += (targetLayout.camDistScale - springCam.camDistScale) * layoutBlend;
+            springCam.camHeightBase += (targetLayout.camHeight - springCam.camHeightBase) * layoutBlend;
+            const prevReticleX = layoutState.currentReticleFracX;
+            layoutState.currentReticleFracX += (targetLayout.reticleFracX - layoutState.currentReticleFracX) * layoutBlend;
+            if (Math.abs(layoutState.currentReticleFracX - targetLayout.reticleFracX) < 0.0002) {
+              layoutState.currentReticleFracX = targetLayout.reticleFracX;
+            }
+            if (Math.abs(layoutState.currentReticleFracX - prevReticleX) > 1e-5) {
+              if (radialState.menuOpen) {
+                positionRadialNodesAroundCenter();
+              }
+            }
           }
 
           const isFlickSlide = mech.state === 'SLIDE' && mech.boostSource === 'FLICK';
@@ -9777,12 +9990,15 @@
           camera.lookAt(lookTarget);
           updateCameraOcclusion(dt);
 
-          const fovBoost = localVz >= 0
+          // 横画面では既に水平視野が広いため、ダッシュ時のFOV拡大量を抑えて広角歪み（縦画面とのパース差）を防ぐ
+          const fovDashScale = layoutState.isLandscape ? 0.54 : 1.0;
+          const fovBoost = (localVz >= 0
             ? Math.min(11.5, localVz * 0.34)
-            : Math.min(7.5, Math.abs(localVz) * 0.22);
-          mech.fovTarget = currentBaseFov + fovBoost + Math.min(4.0, Math.abs(localVx) * 0.12);
+            : Math.min(7.5, Math.abs(localVz) * 0.22)) * fovDashScale;
+          const lateralFovBoost = Math.min(4.0, Math.abs(localVx) * 0.12) * fovDashScale;
+          mech.fovTarget = currentBaseFov + fovBoost + lateralFovBoost;
           camera.fov += (mech.fovTarget - camera.fov) * (1.0 - Math.exp(-8.5 * dt));
-          camera.updateProjectionMatrix();
+          applyCameraReticleViewOffset(vpNow.w, vpNow.h);
 
           const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
           speedVal.textContent = `${speedKmh}`;
@@ -10074,7 +10290,7 @@
             const relAngle = mech.yaw - srcYaw;
             const alpha = THREE.MathUtils.clamp(ind.life / ind.maxLife, 0, 1);
             ctx2d.save();
-            ctx2d.translate(cssW * 0.5, cssH * 0.5);
+            ctx2d.translate(cssW * layoutState.currentReticleFracX, cssH * 0.5);
             ctx2d.rotate(relAngle);
             ctx2d.strokeStyle = `rgba(239, 68, 68, ${(alpha * 0.85).toFixed(3)})`;
             ctx2d.lineWidth = 6;
@@ -10084,10 +10300,10 @@
             ctx2d.restore();
           }
 
-          // 6方向ラジアル換装中：中央クロスヘアを原点としたカーソル＆カギ線コネクタ演出
+          // 6方向ラジアル換装中：クロスヘアを原点としたカーソル＆カギ線コネクタ演出
           if (radialState.menuOpen) {
             const canvasRect = threeCanvas.getBoundingClientRect();
-            const cx = (canvasRect.left + canvasRect.width * 0.5) - (overlay2d.getBoundingClientRect().left || 0);
+            const cx = (canvasRect.left + canvasRect.width * layoutState.currentReticleFracX) - (overlay2d.getBoundingClientRect().left || 0);
             const cy = (canvasRect.top + canvasRect.height * 0.5) - (overlay2d.getBoundingClientRect().top || 0);
             const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
             const curX = Number.isFinite(radialState.cursorX) ? radialState.cursorX : cx;
@@ -10262,8 +10478,18 @@
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
           const aspect = w / h;
           currentBaseFov = computeOrientationAdjustedFov(aspect);
+          const targetLayout = getTargetHandedLayout(w, h);
+          layoutState.isLandscape = targetLayout.isLandscape;
+          layoutState.targetReticleFracX = targetLayout.reticleFracX;
+          if (!springCam.initialized) {
+            layoutState.currentReticleFracX = targetLayout.reticleFracX;
+            springCam.currentShoulder = targetLayout.shoulder;
+            springCam.lookLateralFactor = targetLayout.lookLateralFactor;
+            springCam.camDistScale = targetLayout.camDistScale;
+            springCam.camHeightBase = targetLayout.camHeight;
+          }
           camera.aspect = aspect;
-          camera.updateProjectionMatrix();
+          applyCameraReticleViewOffset(w, h);
           renderer.setPixelRatio(dpr);
           renderer.setSize(w, h, false);
           overlay2d.width = Math.round(w * dpr);
@@ -10327,7 +10553,6 @@
           mech.rightMeleeSwingTimer = 0;
           mech.isDestroyed = false;
           mech.respawnTimer = 0;
-          lastHandedSide = null;
           applyHandedSwapButtonPosition();
           playerRig.root.visible = true;
           syncRigArmWeapons();
