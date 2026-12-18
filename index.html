@@ -6,6 +6,30 @@
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex">
   <meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
   <title>BallisticMessiah</title>
+  <!--
+    ============================================================================
+    RELEASE NOTES — BallisticMessiah
+    Version : Ver.1.02.00010.20261218_15-01-00
+    Baseline: BallisticMessiah_Prototype_202612181311_3.html
+    ----------------------------------------------------------------------------
+    [Ver.1.02.00010.20261218_15-01-00]
+    - Updated HVY (ATR) projectiles to trigger a 7m spherical blast on any
+      contact (enemy, obstacle, terrain, or boundary) with area damage and
+      knockback.
+
+    [Ver.1.02.00009.20261218_14-52-00]
+    - Updated AR range to 5-150m.
+    - Updated SG range to 0-40m.
+    - Updated BL range to 0-10m and totalDamage to 500.
+    - Updated GR totalDamage to 400.
+    - Updated ATR hudName to "HVY".
+
+    [Ver.1.02.00008.20261218_14-41-00]
+    - Unified player-equipped grenade (GR) flight trajectory, danger marker,
+      shockwave blast, and grounded upward blast impulse with enemy grenades.
+    - Enforced 50m-300m effective range for GR.
+    ============================================================================
+  -->
   <style>
     *, *::before, *::after {
       box-sizing: border-box;
@@ -1366,7 +1390,8 @@
       <div class="mode120-timer-top">
         <span class="mode120-timer-sub">120s MODE</span>
         <span class="mode120-timer-value" id="mode120TimerValue">120.00</span>
-      </div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00010.20261218_15-01-00</div>
+  </div>
       <div class="mode120-near-stats">
         <span class="stat-kills">撃破 <b id="mode120KillsHud">0</b></span>
         <span class="stat-sep">/</span>
@@ -1606,7 +1631,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00006.20261218_13-09-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00009.20261218_14-52-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtime-error-overlay" role="alert" aria-live="assertive">
@@ -1623,6 +1648,36 @@
   </div>
 
   <script>
+    const RELEASE_NOTES = [
+      {
+        version: 'Ver.1.02.00010.20261218_15-01-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Updated HVY (ATR) projectiles to detonate on any contact with a 7m spherical blast radius and area damage'
+        ]
+      },
+      {
+        version: 'Ver.1.02.00009.20261218_14-52-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Updated AR range to 5-150m',
+          'Updated SG range to 0-40m',
+          'Updated BL range to 0-10m and totalDamage to 500',
+          'Updated GR totalDamage to 400',
+          'Updated ATR hudName to HVY'
+        ]
+      },
+      {
+        version: 'Ver.1.02.00008.20261218_14-41-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Unified player GR flight trajectory, ground danger marker, shockwave blast, and grounded upward impulse with enemy grenades',
+          'Set GR effective range to 50m-300m'
+        ]
+      }
+    ];
+    window.__RELEASE_NOTES__ = RELEASE_NOTES;
+
     (function () {
       'use strict';
       const overlay = document.getElementById('runtimeErrorOverlay');
@@ -2269,7 +2324,7 @@
           name: 'VB-01 プラズマブレード',
           isMelee: true,
           minRange: 0.0,
-          maxRange: 15.0,
+          maxRange: 10.0,
           lockStartTime: 0.05,
           lockCompletionTime: 0.14,
           lockDuration: 1.20,
@@ -2278,7 +2333,7 @@
           burstInterval: 0,
           pellets: 1,
           spread: 0.0,
-          totalDamage: 320,
+          totalDamage: 500,
           impactForce: 18.5,
           recoil: 0.45,
           recoilKick: 0,
@@ -2286,15 +2341,15 @@
           color: 0xf97316,
           cssColor: '#f97316',
           cssBg: 'rgba(249, 115, 22, 0.45)',
-          desc: '0m〜15mの近接ブレード。ロックオン対象が15m以内でタップすると高速突進斬撃を発動。'
+          desc: '0m〜10mの近接ブレード。ロックオン対象が10m以内でタップすると高速突進斬撃を発動。'
         },
         AR: {
           code: 'AR',
           hudName: 'RIFLE3B',
           name: 'M-42 3点バーストアサルト',
           isMelee: false,
-          minRange: 0.0,
-          maxRange: 54.0,
+          minRange: 5.0,
+          maxRange: 150.0,
           lockStartTime: 0.20,
           lockCompletionTime: 0.50,
           lockDuration: 1.60,
@@ -2311,32 +2366,32 @@
           color: 0x38bdf8,
           cssColor: '#38bdf8',
           cssBg: 'rgba(56, 189, 248, 0.42)',
-          desc: '0m〜54mの3点バーストアサルトライフル。中距離での移動撃ち・牽制に最適。'
+          desc: '5m〜150mの3点バーストアサルトライフル。中〜遠距離での移動撃ち・牽制に最適。'
         },
         GR: {
           code: 'GR',
           hudName: 'GRENADE',
           name: 'GM-08 衝撃榴弾ランチャー',
           isMelee: false,
-          minRange: 12.0,
-          maxRange: 120.0,
+          minRange: 50.0,
+          maxRange: 300.0,
           lockStartTime: 0.28,
           lockCompletionTime: 0.62,
           lockDuration: 1.80,
-          reloadTime: 2.10,
+          reloadTime: 3.40,
           burstCount: 1,
           burstInterval: 0,
           pellets: 1,
           spread: 0.025,
-          totalDamage: 290,
-          impactForce: 14.0,
+          totalDamage: 400,
+          impactForce: 115.0,
           recoil: 0.65,
           recoilKick: 0,
           bulletSpeed: 66.0,
           color: 0x34d399,
           cssColor: '#34d399',
           cssBg: 'rgba(52, 211, 153, 0.42)',
-          desc: '12m〜120mの左手用榴弾。高衝撃弾で敵機を弾き飛ばす。'
+          desc: '50m〜300mの放物線榴弾。敵榴弾と同一の危険域表示・爆風判定を適用。'
         },
         SG: {
           code: 'SG',
@@ -2344,7 +2399,7 @@
           name: 'SG-12 8連散弾ショットガン',
           isMelee: false,
           minRange: 0.0,
-          maxRange: 26.0,
+          maxRange: 40.0,
           lockStartTime: 0.08,
           lockCompletionTime: 0.28,
           lockDuration: 1.10,
@@ -2361,11 +2416,11 @@
           color: 0xf59e0b,
           cssColor: '#f59e0b',
           cssBg: 'rgba(245, 158, 11, 0.45)',
-          desc: '0m〜26mの近距離特化。高速ロックから8発の散弾を一斉発射。'
+          desc: '0m〜40mの近距離特化。高速ロックから8発の散弾を一斉発射。'
         },
         ATR: {
           code: 'ATR',
-          hudName: 'ATHEAVY',
+          hudName: 'HVY',
           name: 'ATR-99 対戦車重ライフル',
           isMelee: false,
           minRange: 15.0,
@@ -6532,6 +6587,7 @@
           appendVaporTrailPoint(trail, startPos, true);
 
           activeGrenades.push({
+            isPlayerGrenade: false,
             sourceEnemyPos: enemy.pos.clone(),
             startPos,
             impactPos,
@@ -6548,6 +6604,51 @@
 
           MechAudio.playBoost(true);
           showActionFeedback(`⚠ ${enemy.name} 榴弾発射！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m に警戒`, '#ef4444');
+        }
+
+        function spawnPlayerGrenade(weapon, target) {
+          if (!target || !target.alive) return;
+          const startPos = getArmMuzzleWorldPos('LEFT');
+          const gx = THREE.MathUtils.clamp(target.pos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
+          const gz = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+          const gy = getGroundHeightAt(gx, gz);
+          const impactPos = new THREE.Vector3(gx, gy, gz);
+
+          const mesh = new THREE.Mesh(grenadeMeshGeo, grenadeMat);
+          mesh.position.copy(startPos);
+          scene.add(mesh);
+
+          const marker = createGrenadeDangerMarker(gx, gz);
+          const flightTime = ENEMY_GRENADE_SPEC.flightTime;
+          const trail = createVaporTrail({
+            maxPoints: 52,
+            minRecordDist: 0.24,
+            lifetime: 1.15,
+            color: 0x34d399,
+            opacity: 0.24,
+            lineWidth: 1.3
+          });
+          appendVaporTrailPoint(trail, startPos, true);
+
+          activeGrenades.push({
+            isPlayerGrenade: true,
+            targetEnemy: target,
+            sourceEnemyPos: mech.pos.clone(),
+            startPos,
+            impactPos,
+            radius: ENEMY_GRENADE_SPEC.blastRadius,
+            arcHeight: ENEMY_GRENADE_SPEC.arcHeight,
+            damage: weapon.totalDamage,
+            impactForce: weapon.impactForce || ENEMY_GRENADE_SPEC.impactForce,
+            elapsed: 0,
+            flightTime,
+            mesh,
+            marker,
+            trail
+          });
+
+          MechAudio.playShot('GR');
+          showActionFeedback(`GRENADE 投擲！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m`, weapon.cssColor);
         }
 
         function updateGrenadeBlastEffects(dt) {
@@ -6617,7 +6718,26 @@
             }
 
             if (g.elapsed >= g.flightTime) {
-              detonateGrenade(g);
+              if (g.isPlayerGrenade) {
+                const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
+                MechAudio.playExplosion();
+                spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), 0x34d399, 32, 14);
+                spawnGrenadeBlastEffect(g.impactPos, g.radius);
+                for (let j = 0; j < enemies.length; j++) {
+                  const e = enemies[j];
+                  if (!e.alive) continue;
+                  const distToE = Math.hypot(e.pos.x - g.impactPos.x, e.pos.z - g.impactPos.z);
+                  if (distToE <= g.radius) {
+                    const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(distToE / g.radius, 0, 1);
+                    const dir = new THREE.Vector3(e.pos.x - g.impactPos.x, 0, e.pos.z - g.impactPos.z);
+                    if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+                    else dir.normalize();
+                    damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), 0x34d399, g.impactForce * falloff * 0.25, dir);
+                  }
+                }
+              } else {
+                detonateGrenade(g);
+              }
               if (g.trail) releaseVaporTrail(g.trail);
               cleanupGrenade(g);
               activeGrenades.splice(i, 1);
@@ -6712,6 +6832,8 @@
             impactForce,
             colorHex,
             isPlayer,
+            isHeavyBlast: Boolean(isPlayer && colorHex === WEAPONS.ATR.color),
+            blastRadius: (isPlayer && colorHex === WEAPONS.ATR.color) ? 7.0 : 0.0,
             sourcePos: sourcePos ? sourcePos.clone() : startPos.clone(),
             life: 2.6,
             trail
@@ -7512,14 +7634,23 @@
                 armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
               }
               if (autoFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
-                fireArmShot(armKey, w, target);
-                if (w.burstCount > 1) {
-                  armState.burstRemaining = w.burstCount - 1;
-                  armState.burstTimer = w.burstInterval;
-                } else {
+                if (weaponCode === 'GR') {
+                  spawnPlayerGrenade(w, target);
+                  armState.recoilDuration = w.recoil || 0.65;
+                  armState.recoilTimer = armState.recoilDuration;
                   armState.pendingReload = true;
                   armState.lockProgress = 0;
                   armState.acquireTimer = 0;
+                } else {
+                  fireArmShot(armKey, w, target);
+                  if (w.burstCount > 1) {
+                    armState.burstRemaining = w.burstCount - 1;
+                    armState.burstTimer = w.burstInterval;
+                  } else {
+                    armState.pendingReload = true;
+                    armState.lockProgress = 0;
+                    armState.acquireTimer = 0;
+                  }
                 }
               }
             } else {
@@ -7888,6 +8019,7 @@
             }
 
             let remove = false;
+            let contactPos = null;
             const impDir = new THREE.Vector3(p.vel.x, 0, p.vel.z);
             if (impDir.lengthSq() > 1e-6) impDir.normalize();
 
@@ -7910,7 +8042,10 @@
                   prevY + (nextY - prevY) * bestEnemyT,
                   prevZ + (nextZ - prevZ) * bestEnemyT
                 );
-                damageEnemy(hitEnemy, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir);
+                contactPos = p.pos.clone();
+                if (!p.isHeavyBlast) {
+                  damageEnemy(hitEnemy, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir);
+                }
                 remove = true;
               }
             } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
@@ -7934,7 +8069,10 @@
                 prevY + (nextY - prevY) * wallT,
                 prevZ + (nextZ - prevZ) * wallT
               );
-              spawnParticles(p.pos, new THREE.Vector3(0, 2.4, 0), p.colorHex, 4, 4);
+              contactPos = p.pos.clone();
+              if (!p.isHeavyBlast) {
+                spawnParticles(p.pos, new THREE.Vector3(0, 2.4, 0), p.colorHex, 4, 4);
+              }
               remove = true;
             }
 
@@ -7949,11 +8087,47 @@
                 Math.abs(p.pos.x) > ARENA_HALF + 4 ||
                 Math.abs(p.pos.z) > ARENA_HALF + 4
               ) {
+                if (p.isHeavyBlast && p.life > 0) {
+                  contactPos = p.pos.clone();
+                }
                 remove = true;
               }
             }
 
             if (remove) {
+              if (p.isHeavyBlast && contactPos) {
+                const blastR = p.blastRadius || 7.0;
+                const blastGroundPos = new THREE.Vector3(
+                  contactPos.x,
+                  Math.max(getGroundHeightAt(contactPos.x, contactPos.z), contactPos.y - 0.5),
+                  contactPos.z
+                );
+                MechAudio.playExplosion();
+                spawnParticles(contactPos, new THREE.Vector3(0, 6.5, 0), p.colorHex, 26, 12);
+                spawnGrenadeBlastEffect(blastGroundPos, blastR);
+
+                for (let j = 0; j < enemies.length; j++) {
+                  const e = enemies[j];
+                  if (!e.alive) continue;
+                  const core = getEnemyCoreCenter(e);
+                  const distToBlast = core.distanceTo(contactPos);
+                  if (distToBlast <= blastR) {
+                    const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(distToBlast / blastR, 0, 1);
+                    const dir = core.clone().sub(contactPos);
+                    dir.y = 0;
+                    if (dir.lengthSq() < 1e-6) dir.copy(impDir);
+                    else dir.normalize();
+                    damageEnemy(
+                      e,
+                      p.damage * falloff,
+                      core,
+                      p.colorHex,
+                      (p.impactForce || 19.0) * falloff,
+                      dir
+                    );
+                  }
+                }
+              }
               if (p.trail) releaseVaporTrail(p.trail);
               scene.remove(p.mesh);
               p.mesh.material.dispose();
