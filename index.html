@@ -731,8 +731,108 @@
       inset: 0;
       z-index: 38;
       display: none;
-      opacity: 0.36;
+      opacity: 0.92;
       pointer-events: none;
+    }
+    .weapon-radial-overlay.active {
+      display: block;
+    }
+    .radial-cursor {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px solid #fde047;
+      background: rgba(253, 224, 71, 0.18);
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.68);
+      pointer-events: none;
+      z-index: 41;
+      transition: border-color 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
+    }
+    .radial-cursor::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #ffffff;
+    }
+    .radial-cursor.on-target {
+      transform: translate(-50%, -50%) scale(1.22);
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.24);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.85);
+    }
+    .radial-cursor.on-target.right-arm {
+      border-color: #fb923c;
+      background: rgba(251, 146, 60, 0.26);
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.85);
+    }
+    .radial-slot-node {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      min-width: 72px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(10, 16, 29, 0.84);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #e2e8f0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: transform 0.09s ease, background-color 0.09s ease, border-color 0.09s ease, box-shadow 0.09s ease, opacity 0.09s ease;
+    }
+    .radial-slot-node .slot-clock {
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+    .radial-slot-node .slot-wname {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.15;
+    }
+    .radial-slot-node.current {
+      border-color: rgba(148, 163, 184, 0.65);
+      background: rgba(30, 41, 59, 0.82);
+      opacity: 0.82;
+    }
+    .radial-slot-node.dimmed-equipped {
+      opacity: 0.30;
+      border-color: rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.52);
+      box-shadow: none;
+    }
+    .radial-slot-node.selectable.left-arm {
+      border-color: rgba(56, 189, 248, 0.68);
+      background: rgba(10, 22, 40, 0.88);
+    }
+    .radial-slot-node.selectable.right-arm {
+      border-color: rgba(251, 146, 60, 0.68);
+      background: rgba(36, 18, 10, 0.88);
+    }
+    .radial-slot-node.highlighted {
+      transform: translate(-50%, -50%) scale(1.16);
+      background: rgba(14, 165, 233, 0.52);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      opacity: 1.0;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.92), 0 0 8px rgba(255, 255, 255, 0.85);
+      z-index: 40;
+    }
+    .radial-slot-node.highlighted.right-arm {
+      background: rgba(249, 115, 22, 0.54);
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.92), 0 0 8px rgba(255, 255, 255, 0.85);
     }
     .weapon-radial-overlay.active {
       display: block;
