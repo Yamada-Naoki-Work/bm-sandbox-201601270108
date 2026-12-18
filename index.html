@@ -9,9 +9,23 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00027.20261218_23-33-00
+    Version : Ver.1.02.00029.20261219_00-58-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00029.20261219_00-58-00]
+    - Restored map selection from the HUD menu (areaQuickBtn and tuning drawer
+      area buttons) and fixed stray tag nesting inside #viewport.
+    - Repositioned equipped weapon name tags so they do not overlap reload tags,
+      added enemy attack ON/OFF debug toggle, and fixed READY state when AUTO
+      FIRE is OFF.
+
+    [Ver.1.02.00028.20261219_00-35-00]
+    - Added camera-facing (near-side) range ring triangles and refined
+      rebuildWeaponRangeVisuals null/reference guards.
+    - Updated curved HUD gauge opacity behavior during changes and added
+      FIRE / RELOADING… / READY reload status tags near reload arcs.
+    - Improved boost gauge consumption and recovery visibility detection.
+
     [Ver.1.02.00027.20261218_23-33-00]
     - Reduced enemy grenade usage frequency to roughly 30% of the previous rate
       by increasing ENEMY_GRENADE_SPEC.reloadTime from 6.2s to 20.6s.
@@ -711,7 +725,7 @@
     /* 9時・3時付近に表示する現在装備武器名（アルファベット最大8文字・小文字バッジ） */
     .equipped-weapon-tag {
       position: absolute;
-      top: calc(50% - 10px);
+      top: calc(50% - 50px);
       transform: translateY(-50%);
       font-size: 8.5px;
       line-height: 1.1;
@@ -731,11 +745,11 @@
       text-overflow: ellipsis;
     }
     .equipped-weapon-tag.left {
-      right: calc(50% + 105px);
+      right: calc(50% + 92px);
       text-align: right;
     }
     .equipped-weapon-tag.right {
-      left: calc(50% + 105px);
+      left: calc(50% + 92px);
       text-align: left;
     }
 
@@ -1011,6 +1025,40 @@
       animation: oorPulse 0.55s ease-in-out infinite alternate;
     }
 
+    .reload-status-tag {
+      position: absolute;
+      top: calc(50% - 26px);
+      font-size: 8px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      word-break: keep-all;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+    .reload-status-tag.left { right: calc(50% + 90px); }
+    .reload-status-tag.right { left: calc(50% + 90px); }
+    .reload-status-tag.active { opacity: 1; }
+    .reload-status-tag.reloading {
+      background: rgba(127, 29, 29, 0.88);
+      border: 1px solid rgba(248, 113, 113, 0.85);
+      color: #fecaca;
+    }
+    .reload-status-tag.ready {
+      background: rgba(6, 78, 59, 0.82);
+      border: 1px solid rgba(52, 211, 153, 0.85);
+      color: #a7f3d0;
+    }
+    .reload-status-tag.firing {
+      background: rgba(180, 83, 9, 0.90);
+      border: 1px solid rgba(251, 191, 36, 0.95);
+      color: #fef3c7;
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.55);
+    }
+
     @keyframes oorPulse {
       from { opacity: 1.0; transform: scale(1.02); }
       to   { opacity: 0.55; transform: scale(0.98); }
@@ -1283,6 +1331,9 @@
 
     .tuning-drawer {
       width: 274px;
+      max-height: calc(100vh - 110px);
+      overflow-y: auto;
+      touch-action: pan-y;
       background: rgba(10, 16, 29, 0.94);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -1728,8 +1779,7 @@
       <div class="mode120-timer-top">
         <span class="mode120-timer-sub">120s MODE</span>
         <span class="mode120-timer-value" id="mode120TimerValue">120.00</span>
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00027.20261218_23-33-00</div>
-  </div>
+      </div>
       <div class="mode120-near-stats">
         <span class="stat-kills">撃破 <b id="mode120KillsHud">0</b></span>
         <span class="stat-sep">/</span>
@@ -1836,6 +1886,8 @@
       <div class="equipped-weapon-tag right" id="rightEquippedTag">RIFLE3B</div>
       <div class="oor-alert left" id="leftOorAlert">OUT OF RANGE</div>
       <div class="oor-alert right" id="rightOorAlert">OUT OF RANGE</div>
+      <div class="reload-status-tag left" id="leftReloadStatusTag">READY</div>
+      <div class="reload-status-tag right" id="rightReloadStatusTag">READY</div>
       <div class="low-boost-alert" id="lowBoostAlert">LOW BOOST</div>
 
       <div class="reticle-orbit"></div>
@@ -1915,6 +1967,9 @@
             <button type="button" class="hud-btn secondary" id="openMenuFromDrawerBtn" style="flex:1;">☰ メニュー</button>
           </div>
         </div>
+        <div class="slider-item">
+          <div class="slider-head"><span>敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn">敵の攻撃: ON</button></div>
+        </div>
         <div class="spec-box" id="weaponSpecBox"></div>
         <div class="slider-item">
           <div class="slider-head"><span>バトルエリア選択</span><span class="val" id="areaStyleVal">TEST ARENA (1x)</span></div>
@@ -1972,7 +2027,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00009.20261218_14-52-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00029.20261219_00-58-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtime-error-overlay" role="alert" aria-live="assertive">
@@ -1990,6 +2045,23 @@
 
   <script>
     const RELEASE_NOTES = [
+      {
+        version: 'Ver.1.02.00029.20261219_00-58-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Restored map switching from the HUD menu (areaQuickBtn and tuning drawer area buttons) and fixed #viewport tag nesting',
+          'Moved equipped weapon tags away from reload status labels, added enemy attack toggle, and fixed READY state when AUTO FIRE is OFF'
+        ]
+      },
+      {
+        version: 'Ver.1.02.00028.20261219_00-35-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Added camera-facing range ring triangles and guarded rebuildWeaponRangeVisuals references',
+          'Updated curved HUD gauge visibility during changes and added FIRE / RELOADING… / READY tags',
+          'Improved boost gauge consumption and natural recovery visibility detection'
+        ]
+      },
       {
         version: 'Ver.1.02.00027.20261218_23-33-00',
         baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -2319,15 +2391,8 @@
       const lowBoostAlert = document.getElementById('lowBoostAlert');
       const leftOorAlert = document.getElementById('leftOorAlert');
       const rightOorAlert = document.getElementById('rightOorAlert');
-
-      const leftArcBg = document.getElementById('leftArcBg');
-      const leftArcFill = document.getElementById('leftArcFill');
-      const leftArcLabel = document.getElementById('leftArcLabel');
-      const rightArcBg = document.getElementById('rightArcBg');
-      const rightArcFill = document.getElementById('rightArcFill');
-      const rightArcLabel = document.getElementById('rightArcLabel');
-      const bottomArcBg = document.getElementById('bottomArcBg');
-      const bottomArcFill = document.getElementById('bottomArcFill');
+      const leftReloadStatusTag = document.getElementById('leftReloadStatusTag');
+      const rightReloadStatusTag = document.getElementById('rightReloadStatusTag');
 
       const hudTopLeft = document.getElementById('hudTopLeft');
       const hudTopRight = document.getElementById('hudTopRight');
@@ -2583,6 +2648,17 @@
         flashTimer: 0
       };
 
+      const GAUGE_CHANGE_HOLD_DURATION = 0.28;
+      const curvedGaugeChangeState = {
+        leftPrev: 1.0,
+        leftHoldTimer: 0,
+        rightPrev: 1.0,
+        rightHoldTimer: 0,
+        boostPrev: 1.0,
+        boostHoldTimer: 0,
+        lastFrameTime: 0
+      };
+
       function triggerArmorDamageEffect(prevRatio) {
         armorHudState.displayRatio = Math.max(armorHudState.displayRatio, prevRatio);
         armorHudState.flashTimer = ARMOR_DAMAGE_HOLD_DURATION;
@@ -2608,10 +2684,15 @@
           armorHudState.displayRatio = Math.max(clamped, armorHudState.displayRatio - ARMOR_DRAIN_SPEED * dt);
         }
 
-        armorArcFill.style.opacity = clamped <= 0.002 ? '0' : '1';
+        const isArmorChanging =
+          armorHudState.flashTimer > 0 ||
+          (armorHudState.displayRatio - clamped) > 0.002;
+
+        armorArcFill.style.opacity = clamped <= 0.002 ? '0' : (isArmorChanging ? '0.28' : '0.88');
         armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - clamped)}`;
         armorArcFill.style.stroke = isLow ? '#ef4444' : '#22c55e';
         armorArcBorder.classList.toggle('low-glow', isLow);
+        armorArcBorder.style.opacity = isLow ? (isArmorChanging ? '0.32' : '0.82') : (isArmorChanging ? '0.16' : '0.45');
 
         const damageSpan = armorHudState.displayRatio - clamped;
         if (damageSpan > 0.001) {
@@ -2625,13 +2706,16 @@
           const isFlashing = armorHudState.flashTimer > 0;
           armorArcDamage.classList.toggle('flashing', isFlashing);
           armorArcDamage.classList.toggle('draining', !isFlashing);
+          armorArcDamage.style.opacity = isFlashing ? '0.62' : '0.48';
         } else {
           armorArcDamage.classList.remove('flashing', 'draining');
+          armorArcDamage.style.opacity = '0';
         }
 
         armorArcPct.textContent = `${hpPct.toFixed(2)}%`;
         armorArcPct.classList.toggle('low', isLow);
         armorArcPct.classList.toggle('damaged', !isLow && armorHudState.flashTimer > 0);
+        armorArcPct.style.opacity = isArmorChanging ? '0.36' : '0.86';
       }
 
       function updateCurvedReticleHUD(
@@ -2643,21 +2727,104 @@
         rightOutOfRange,
         boostRatio,
         isLowBoost,
-        isOverheated
+        isOverheated,
+        isLocked = false,
+        leftFiring = false,
+        rightFiring = false
       ) {
-        leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - leftRatio)}`;
+        const now = performance.now();
+        const dt = curvedGaugeChangeState.lastFrameTime > 0
+          ? Math.min(0.08, Math.max(0.001, (now - curvedGaugeChangeState.lastFrameTime) / 1000))
+          : 0.016;
+        curvedGaugeChangeState.lastFrameTime = now;
+
+        const cL = Math.max(0, Math.min(1, leftRatio));
+        const cR = Math.max(0, Math.min(1, rightRatio));
+        const cB = Math.max(0, Math.min(1, boostRatio));
+
+        const prevL = curvedGaugeChangeState.leftPrev;
+        const deltaL = cL - prevL;
+        if (Math.abs(deltaL) > 0.0015) {
+          curvedGaugeChangeState.leftHoldTimer = GAUGE_CHANGE_HOLD_DURATION;
+        } else {
+          curvedGaugeChangeState.leftHoldTimer = Math.max(0, curvedGaugeChangeState.leftHoldTimer - dt);
+        }
+        curvedGaugeChangeState.leftPrev = cL;
+
+        const prevR = curvedGaugeChangeState.rightPrev;
+        const deltaR = cR - prevR;
+        if (Math.abs(deltaR) > 0.0015) {
+          curvedGaugeChangeState.rightHoldTimer = GAUGE_CHANGE_HOLD_DURATION;
+        } else {
+          curvedGaugeChangeState.rightHoldTimer = Math.max(0, curvedGaugeChangeState.rightHoldTimer - dt);
+        }
+        curvedGaugeChangeState.rightPrev = cR;
+
+        const prevB = curvedGaugeChangeState.boostPrev;
+        const deltaB = cB - prevB;
+        if (deltaB < -0.00005) {
+          // ブースト消費時は単発アクションでも視認しやすいようホールド時間を確保
+          curvedGaugeChangeState.boostHoldTimer = Math.max(curvedGaugeChangeState.boostHoldTimer, 0.45);
+        } else if (deltaB > 0.00002) {
+          // 時間経過による回復中（120Hz等の微小フレーム増分を含む）も継続して視認性を維持
+          curvedGaugeChangeState.boostHoldTimer = Math.max(curvedGaugeChangeState.boostHoldTimer, GAUGE_CHANGE_HOLD_DURATION);
+        } else {
+          curvedGaugeChangeState.boostHoldTimer = Math.max(0, curvedGaugeChangeState.boostHoldTimer - dt);
+        }
+        curvedGaugeChangeState.boostPrev = cB;
+
+        const leftChanging = curvedGaugeChangeState.leftHoldTimer > 0;
+        const rightChanging = curvedGaugeChangeState.rightHoldTimer > 0;
+        const boostChanging = curvedGaugeChangeState.boostHoldTimer > 0;
+
+        // リロードゲージ増加中は視認性を高め、リロード完了＆非変動時は半透明へ抑える
+        const leftIncreasing = !leftReady && (deltaL > 0.0002 || leftChanging);
+        const rightIncreasing = !rightReady && (deltaR > 0.0002 || rightChanging);
+
+        leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
         leftArcFill.style.stroke = leftOutOfRange ? '#f97316' : (leftReady ? '#22c55e' : '#ef4444');
+        leftArcFill.style.opacity = leftIncreasing ? '1.0' : (leftReady && !leftChanging ? '0.36' : '0.68');
+        leftArcFill.style.strokeWidth = leftIncreasing ? '7.2' : '5.5';
+        leftArcFill.style.filter = leftIncreasing ? 'drop-shadow(0 0 6px rgba(239, 68, 68, 0.85))' : 'none';
         leftArcLabel.style.fill = leftOutOfRange ? '#fb923c' : '#cbd5e1';
         leftOorAlert.classList.toggle('active', leftOutOfRange);
 
-        rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - rightRatio)}`;
+        rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
         rightArcFill.style.stroke = rightOutOfRange ? '#f97316' : (rightReady ? '#22c55e' : '#ef4444');
+        rightArcFill.style.opacity = rightIncreasing ? '1.0' : (rightReady && !rightChanging ? '0.36' : '0.68');
+        rightArcFill.style.strokeWidth = rightIncreasing ? '7.2' : '5.5';
+        rightArcFill.style.filter = rightIncreasing ? 'drop-shadow(0 0 6px rgba(239, 68, 68, 0.85))' : 'none';
         rightArcLabel.style.fill = rightOutOfRange ? '#fb923c' : '#cbd5e1';
         rightOorAlert.classList.toggle('active', rightOutOfRange);
 
-        bottomArcFill.style.strokeDashoffset = `${bottomArcLen * (1 - boostRatio)}`;
+        const updateReloadTag = (el, isReady, isFiring) => {
+          if (!el) return;
+          if (isFiring) {
+            el.textContent = 'FIRE';
+            el.classList.add('active', 'firing');
+            el.classList.remove('reloading', 'ready');
+          } else if (!isReady) {
+            el.textContent = 'RELOADING…';
+            el.classList.add('active', 'reloading');
+            el.classList.remove('ready', 'firing');
+          } else if (!isLocked) {
+            el.textContent = 'READY';
+            el.classList.add('active', 'ready');
+            el.classList.remove('reloading', 'firing');
+          } else {
+            el.classList.remove('active', 'reloading', 'ready', 'firing');
+          }
+        };
+        updateReloadTag(leftReloadStatusTag, leftReady, leftFiring);
+        updateReloadTag(rightReloadStatusTag, rightReady, rightFiring);
+
+        bottomArcFill.style.strokeDashoffset = `${bottomArcLen * (1 - cB)}`;
         if (isOverheated) {
           bottomArcFill.style.stroke = '#ff2a2a';
+          bottomArcFill.style.opacity = '1.0';
+          bottomArcFill.style.strokeWidth = '7.2';
+          bottomArcFill.style.filter = 'drop-shadow(0 0 8px rgba(255, 42, 42, 0.92))';
+          bottomArcBg.style.stroke = '';
           bottomArcFill.classList.remove('low-boost-blink');
           bottomArcFill.classList.add('overheat-blink');
           bottomArcBg.classList.add('overheat-blink');
@@ -2666,6 +2833,10 @@
           lowBoostAlert.classList.add('overheat');
         } else if (isLowBoost) {
           bottomArcFill.style.stroke = '#ef4444';
+          bottomArcFill.style.opacity = boostChanging ? '1.0' : '0.32';
+          bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
+          bottomArcFill.style.filter = boostChanging ? 'drop-shadow(0 0 7px rgba(239, 68, 68, 0.9))' : 'none';
+          bottomArcBg.style.stroke = boostChanging ? 'rgba(15, 23, 42, 0.50)' : '';
           bottomArcFill.classList.remove('overheat-blink');
           bottomArcFill.classList.add('low-boost-blink');
           bottomArcBg.classList.remove('overheat-blink');
@@ -2674,6 +2845,10 @@
           lowBoostAlert.classList.add('active');
         } else {
           bottomArcFill.style.stroke = '#38bdf8';
+          bottomArcFill.style.opacity = boostChanging ? '1.0' : '0.24';
+          bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
+          bottomArcFill.style.filter = boostChanging ? 'drop-shadow(0 0 7px rgba(56, 189, 248, 0.88))' : 'none';
+          bottomArcBg.style.stroke = boostChanging ? 'rgba(15, 23, 42, 0.50)' : '';
           bottomArcFill.classList.remove('low-boost-blink', 'overheat-blink');
           bottomArcBg.classList.remove('overheat-blink');
           lowBoostAlert.textContent = 'LOW BOOST';
@@ -2844,7 +3019,7 @@
       let orbitLockCamEnabled = true;
       let rangeVisEnabled = true;
       let touchVizEnabled = true;
-
+      let enemyAttackEnabled = true;
       const BASE_SWIPE_SENS = 0.0042;
       const tuning = {
         cameraTurnSpeed: 2.0,
@@ -8453,7 +8628,7 @@
         function updateArmWeapon(armKey, armState, target, dist, dt) {
           const weaponCode = equippedArms[armKey];
           const w = WEAPONS[weaponCode];
-          if (!w) return { ratio: 1, ready: true, outOfRange: false };
+          if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
 
           if (armState.recoilTimer > 0) {
             armState.recoilTimer = Math.max(0, armState.recoilTimer - dt);
@@ -8478,7 +8653,7 @@
               ? 1.0
               : (isRecoiling ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
             armState.lockProgress = (hasTarget && inRange && ready) ? 1.0 : 0.0;
-            return { ratio, ready, outOfRange };
+            return { ratio, ready, outOfRange, firing: isRecoiling };
           }
 
           if (armState.burstRemaining > 0) {
@@ -8531,11 +8706,14 @@
           }
 
           const isRecoiling = armState.recoilTimer > 0 || armState.pendingReload;
-          const ready = !isRecoiling && armState.reloadTimer <= 0 && armState.burstRemaining <= 0;
+          const isFiringBeforeReload = isRecoiling || armState.burstRemaining > 0;
+          const isReloading = armState.reloadTimer > 0;
+          // オート射撃OFF時でも、射撃/リコイル/リロード完了後は READY 状態とする
+          const ready = !isFiringBeforeReload && !isReloading;
           const ratio = ready
             ? 1.0
-            : (isRecoiling ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
-          return { ratio, ready, outOfRange };
+            : (isFiringBeforeReload ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
+          return { ratio, ready, outOfRange, firing: isFiringBeforeReload };
         }
 
         function updateLockOnAndOrbitCamera(dt) {
@@ -8695,7 +8873,10 @@
             rightStatus.outOfRange,
             boostRatio,
             isLowBoost,
-            mech.overheated
+            mech.overheated,
+            Boolean(target && target.alive),
+            leftStatus.firing,
+            rightStatus.firing
           );
         }
 
@@ -8787,7 +8968,7 @@
             e.yaw += yawDiff * (1.0 - Math.exp(-6.5 * dt));
 
             e.fireCooldown -= dt;
-            if (hasLos && e.fireCooldown <= 0) {
+            if (enemyAttackEnabled && hasLos && e.fireCooldown <= 0) {
               e.fireCooldown = e.fireRate + Math.random() * 0.6;
               const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
               const aimTarget = new THREE.Vector3(
@@ -8803,6 +8984,7 @@
               e.grenadeReloadTimer = Math.max(0, e.grenadeReloadTimer - dt);
             }
             if (
+              enemyAttackEnabled &&
               canCombat &&
               !mech.isDestroyed &&
               e.grenadeReloadTimer <= 0 &&
@@ -10309,18 +10491,83 @@
             }
           });
         }
+        if (areaQuickBtn) {
+          areaQuickBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            const nextArea = currentAreaKey === 'TEST_ARENA' ? 'VOXEL_CITY' : 'TEST_ARENA';
+            switchBattleArea(nextArea);
+          });
+        }
         if (areaTestBtn) {
-          areaTestBtn.addEventListener('click', () => {
+          areaTestBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
             MechAudio.unlock();
             MechAudio.playUiClick();
             switchBattleArea('TEST_ARENA');
           });
         }
         if (areaCityBtn) {
-          areaCityBtn.addEventListener('click', () => {
+          areaCityBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
             MechAudio.unlock();
             MechAudio.playUiClick();
             switchBattleArea('VOXEL_CITY');
+          });
+        }
+        if (audioToggleBtn) {
+          audioToggleBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const next = !MechAudio.isEnabled();
+            MechAudio.setEnabled(next);
+            if (next) {
+              MechAudio.unlock();
+              MechAudio.playUiClick();
+            }
+            audioToggleBtn.textContent = next ? '🔊 SE: ON' : '🔇 SE: OFF';
+            audioToggleBtn.style.opacity = next ? '1' : '0.55';
+          });
+        }
+        if (highscoreBtn && highscoreModalOverlay) {
+          highscoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            refreshHighscoreUI();
+            highscoreModalOverlay.classList.add('open');
+          });
+        }
+        if (closeHighscoreBtn && highscoreModalOverlay) {
+          closeHighscoreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            highscoreModalOverlay.classList.remove('open');
+          });
+        }
+        if (openMenuFromDrawerBtn) {
+          openMenuFromDrawerBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            openMainMenu();
+          });
+        }
+        if (retry120Btn) {
+          retry120Btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            startMode('MODE_120');
+          });
+        }
+        if (backToMenuBtn) {
+          backToMenuBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            openMainMenu();
           });
         }
 
@@ -10343,16 +10590,20 @@
           autoFireBtn.classList.toggle('off', !autoFire);
         });
 
-        if (audioToggleBtn) {
-          audioToggleBtn.addEventListener('click', () => {
-            const next = !MechAudio.isEnabled();
-            MechAudio.setEnabled(next);
-            if (next) {
-              MechAudio.unlock();
-              MechAudio.playUiClick();
-            }
-            audioToggleBtn.textContent = next ? '🔊 SE: ON' : '🔇 SE: OFF';
-            audioToggleBtn.style.opacity = next ? '1' : '0.55';
+        const enemyAttackBtn = document.getElementById('enemyAttackBtn');
+        if (enemyAttackBtn) {
+          enemyAttackBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            enemyAttackEnabled = !enemyAttackEnabled;
+            enemyAttackBtn.textContent = enemyAttackEnabled ? '敵の攻撃: ON' : '敵の攻撃: OFF';
+            enemyAttackBtn.classList.toggle('green', enemyAttackEnabled);
+            enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
+            showActionFeedback(
+              enemyAttackEnabled ? '敵AIの攻撃動作: ON' : '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
+              enemyAttackEnabled ? '#34d399' : '#94a3b8'
+            );
           });
         }
 
