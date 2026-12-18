@@ -9,9 +9,23 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00010.20261218_15-01-00
+    Version : Ver.1.02.00027.20261218_23-33-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00027.20261218_23-33-00]
+    - Reduced enemy grenade usage frequency to roughly 30% of the previous rate
+      by increasing ENEMY_GRENADE_SPEC.reloadTime from 6.2s to 20.6s.
+
+    [Ver.1.02.00026.20261218_23-05-00]
+    - Forced the on-screen error log panel open on errors while hiding the
+      floating ERR LOG trigger during normal play and adding an error-log
+      toggle button in the main menu.
+
+    [Ver.1.02.00025.20261218_23-00-00]
+    - Added a deterministic on-screen error-log surface with a fixed top-left
+      ERR LOG trigger, console.error hook, and a zero-dependency parse/boot
+      watchdog so errors are always visible on screen.
+
     [Ver.1.02.00010.20261218_15-01-00]
     - Updated HVY (ATR) projectiles to trigger a 7m spherical blast on any
       contact (enemy, obstacle, terrain, or boundary) with area damage and
@@ -1501,9 +1515,210 @@
       justify-content: flex-end;
       gap: 8px;
     }
+
+    /* どんな状況でも画面上にエラーログを出すための最前面トリガー＆パネル */
+    .force-err-trigger {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2147483646;
+      display: none;
+      background: rgba(127, 29, 29, 0.92);
+      border: 1.5px solid #fca5a5;
+      color: #fff;
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      pointer-events: auto;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65);
+    }
+    .force-err-trigger.visible,
+    .force-err-trigger.has-error {
+      display: inline-flex;
+      align-items: center;
+      background: #dc2626;
+      border-color: #fef08a;
+      animation: pulseErrTrigger 0.5s ease-in-out infinite alternate;
+    }
+    @keyframes pulseErrTrigger {
+      from { transform: translateX(-50%) scale(1.0); }
+      to   { transform: translateX(-50%) scale(1.08); }
+    }
+    .force-err-panel {
+      position: fixed;
+      inset: 44px 12px 12px;
+      z-index: 2147483647;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      background: rgba(15, 23, 42, 0.98);
+      border: 2px solid #ef4444;
+      border-radius: 12px;
+      padding: 12px;
+      color: #fef2f2;
+      pointer-events: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+    .force-err-panel.open { display: flex; }
+    .force-err-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fca5a5;
+    }
+    .force-err-pre {
+      flex: 1;
+      overflow: auto;
+      background: #020617;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-radius: 8px;
+      padding: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #fecaca;
+      white-space: pre-wrap;
+      word-break: break-word;
+      user-select: text;
+      -webkit-user-select: text;
+    }
   </style>
 </head>
 <body>
+  <button type="button" class="force-err-trigger" id="forceErrTrigger">ERR LOG (0)</button>
+  <div class="force-err-panel" id="forceErrPanel" role="dialog" aria-label="Error Log">
+    <div class="force-err-head">
+      <span>ON-SCREEN ERROR LOG</span>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="hud-btn" id="forceErrCopyBtn">コピー</button>
+        <button type="button" class="hud-btn secondary" id="forceErrCloseBtn">閉じる</button>
+      </div>
+    </div>
+    <pre class="force-err-pre" id="forceErrPre">ログ待機中...</pre>
+  </div>
+  <script>
+    (function () {
+      var logs = [];
+      var bootReached = false;
+      window.__BM_MARK_BOOT_REACHED__ = function () { bootReached = true; };
+
+      function fmtTime() {
+        var d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(function (n) { return (n < 10 ? '0' : '') + n; }).join(':') +
+          '.' + String(d.getMilliseconds()).padStart(3, '0');
+      }
+
+      function render() {
+        var trig = document.getElementById('forceErrTrigger');
+        var pre = document.getElementById('forceErrPre');
+        if (trig) {
+          trig.textContent = 'ERR LOG (' + logs.length + ')';
+          if (logs.length > 0) {
+            trig.classList.add('has-error');
+            trig.classList.add('visible');
+          }
+        }
+        if (pre) {
+          pre.textContent = logs.length ? logs.join('\n---\n') : 'エラーは記録されていません。';
+        }
+      }
+
+      function pushLog(kind, msg) {
+        logs.push('[' + fmtTime() + '] [' + kind + '] ' + String(msg));
+        if (logs.length > 40) logs.shift();
+        render();
+      }
+
+      window.__BM_PUSH_ERROR_LOG__ = pushLog;
+      window.__BM_OPEN_ERROR_LOG__ = function () {
+        var panel = document.getElementById('forceErrPanel');
+        var trig = document.getElementById('forceErrTrigger');
+        if (trig) trig.classList.add('visible');
+        if (panel) panel.classList.add('open');
+        render();
+      };
+
+      window.addEventListener('error', function (ev) {
+        var detail = ev && ev.message
+          ? (ev.message + ' @ ' + (ev.filename || 'inline') + ':' + (ev.lineno || 0) + ':' + (ev.colno || 0))
+          : String(ev);
+        if (ev && ev.error && ev.error.stack) detail += '\n' + ev.error.stack;
+        pushLog('error', detail);
+        if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
+      }, true);
+
+      window.addEventListener('unhandledrejection', function (ev) {
+        var r = ev && ev.reason;
+        pushLog('rejection', r && r.stack ? r.stack : String(r));
+        if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
+      });
+
+      var origConsoleError = console.error;
+      console.error = function () {
+        var parts = [];
+        for (var i = 0; i < arguments.length; i++) {
+          var a = arguments[i];
+          parts.push(a && a.stack ? a.stack : (typeof a === 'object' ? JSON.stringify(a) : String(a)));
+        }
+        pushLog('console.error', parts.join(' '));
+        if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
+        if (origConsoleError) {
+          try { origConsoleError.apply(console, arguments); } catch (_) {}
+        }
+      };
+
+      document.addEventListener('DOMContentLoaded', function () {
+        var trig = document.getElementById('forceErrTrigger');
+        var panel = document.getElementById('forceErrPanel');
+        var closeBtn = document.getElementById('forceErrCloseBtn');
+        var copyBtn = document.getElementById('forceErrCopyBtn');
+        var pre = document.getElementById('forceErrPre');
+        if (trig && panel) {
+          trig.addEventListener('click', function (e) {
+            e.stopPropagation();
+            panel.classList.toggle('open');
+            render();
+          });
+        }
+        if (closeBtn && panel) {
+          closeBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            panel.classList.remove('open');
+          });
+        }
+        if (copyBtn && pre) {
+          copyBtn.addEventListener('click', function (e) {
+            e.stopPropagation();
+            try {
+              var ta = document.createElement('textarea');
+              ta.value = pre.textContent || '';
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand('copy');
+              document.body.removeChild(ta);
+              copyBtn.textContent = 'コピー済';
+              setTimeout(function () { copyBtn.textContent = 'コピー'; }, 1200);
+            } catch (_) {}
+          });
+        }
+        render();
+
+        setTimeout(function () {
+          if (!bootReached && logs.length === 0) {
+            pushLog('BOOT_WATCHDOG', 'メインスクリプトの起動完了が確認できませんでした（構文エラーまたは読み込み停止の可能性）。');
+            if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
+          }
+        }, 1800);
+      });
+    })();
+  </script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -1513,7 +1728,8 @@
       <div class="mode120-timer-top">
         <span class="mode120-timer-sub">120s MODE</span>
         <span class="mode120-timer-value" id="mode120TimerValue">120.00</span>
-      </div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00027.20261218_23-33-00</div>
+  </div>
       <div class="mode120-near-stats">
         <span class="stat-kills">撃破 <b id="mode120KillsHud">0</b></span>
         <span class="stat-sep">/</span>
@@ -1550,6 +1766,9 @@
           <button type="button" class="mode-select-btn mode-120" id="start120ModeBtn">
             <span class="mode-btn-title">120秒モード</span>
             <span class="mode-btn-desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
+          </button>
+          <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn">
+            エラーログを表示
           </button>
         </div>
       </div>
@@ -1772,6 +1991,27 @@
   <script>
     const RELEASE_NOTES = [
       {
+        version: 'Ver.1.02.00027.20261218_23-33-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Reduced enemy grenade usage frequency to roughly 30% of the previous rate (reloadTime: 6.2s -> 20.6s)'
+        ]
+      },
+      {
+        version: 'Ver.1.02.00026.20261218_23-05-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Forced error log panel open on errors, hid ERR LOG trigger during normal play, and added an error log button in the main menu'
+        ]
+      },
+      {
+        version: 'Ver.1.02.00025.20261218_23-00-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Added a deterministic on-screen error-log surface with ERR LOG trigger, console.error hook, and boot watchdog'
+        ]
+      },
+      {
         version: 'Ver.1.02.00010.20261218_15-01-00',
         baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
         changes: [
@@ -1810,6 +2050,9 @@
 
       function showRuntimeError(title, detail) {
         const entry = `[${title}]\n${detail}`;
+        if (typeof window.__BM_PUSH_ERROR_LOG__ === 'function') {
+          window.__BM_PUSH_ERROR_LOG__(title, detail);
+        }
         if (errorLog[errorLog.length - 1] !== entry) {
           errorLog.push(entry);
           if (errorLog.length > 8) errorLog.shift();
@@ -2591,7 +2834,7 @@
         blastRadius: 8.4,
         flightTime: 2.35,
         arcHeight: 16.0,
-        reloadTime: 6.2,
+        reloadTime: 20.6,
         damage: 240,
         impactForce: 115.0,
         flashLeadTime: 1.0
@@ -3877,6 +4120,127 @@
         rangeVisGroup.position.y = RANGE_RING_MID_Y;
         scene.add(rangeVisGroup);
 
+        // リング実線から内側（MAX）または外側（MIN）へ薄く短く減衰する頂点カラー帯を生成
+        function createRangeGlowBand(colorHex, kind = 'MAX') {
+          const isInward = kind === 'MAX';
+          const segs = 128;
+          const geo = new THREE.BufferGeometry();
+          const positions = new Float32Array((segs + 1) * 2 * 3);
+          const colors = new Float32Array((segs + 1) * 2 * 3);
+          const indices = [];
+
+          const baseColor = new THREE.Color(colorHex);
+          const edgeR = baseColor.r * 0.42;
+          const edgeG = baseColor.g * 0.42;
+          const edgeB = baseColor.b * 0.42;
+
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const cosA = Math.cos(a);
+            const sinA = Math.sin(a);
+            const vBase = i * 2 * 3;
+            const cBase = vBase;
+
+            // i*2: 実線側 (r = 0.0), i*2+1: 減衰端 (r = 1.0)
+            positions[vBase] = cosA * 0.0;
+            positions[vBase + 1] = 0.0;
+            positions[vBase + 2] = sinA * 0.0;
+
+            positions[vBase + 3] = cosA * 1.0;
+            positions[vBase + 4] = 0.0;
+            positions[vBase + 5] = sinA * 1.0;
+
+            colors[cBase] = edgeR;
+            colors[cBase + 1] = edgeG;
+            colors[cBase + 2] = edgeB;
+
+            colors[cBase + 3] = 0.0;
+            colors[cBase + 4] = 0.0;
+            colors[cBase + 5] = 0.0;
+
+            if (i < segs) {
+              const i0 = i * 2;
+              const i1 = i0 + 1;
+              const i2 = i0 + 2;
+              const i3 = i0 + 3;
+              if (isInward) {
+                indices.push(i0, i2, i1, i1, i2, i3);
+              } else {
+                indices.push(i0, i1, i2, i1, i3, i2);
+              }
+            }
+          }
+
+          geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+          geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+          geo.setIndex(indices);
+
+          const mat = new THREE.MeshBasicMaterial({
+            vertexColors: true,
+            transparent: true,
+            opacity: 0.34,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            side: THREE.DoubleSide
+          });
+
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.y = 0.008;
+          mesh.renderOrder = 2;
+          return { mesh, mat, geo, kind };
+        }
+
+        function updateRangeGlowBand(entry, radius, colorHex, visible = true) {
+          if (!entry) return;
+          entry.mesh.visible = Boolean(visible && radius > 0.25);
+          if (!entry.mesh.visible) return;
+
+          const baseColor = new THREE.Color(colorHex);
+          const edgeR = baseColor.r * 0.42;
+          const edgeG = baseColor.g * 0.42;
+          const edgeB = baseColor.b * 0.42;
+
+          const isInward = entry.kind === 'MAX';
+          const span = THREE.MathUtils.clamp(radius * 0.085, 1.1, 4.4);
+          const rSolid = Math.max(0.05, radius);
+          const rEnd = isInward
+            ? Math.max(0.05, radius - span)
+            : radius + span;
+
+          const segs = 128;
+          const posAttr = entry.geo.getAttribute('position');
+          const colAttr = entry.geo.getAttribute('color');
+          const pArr = posAttr.array;
+          const cArr = colAttr.array;
+
+          for (let i = 0; i <= segs; i++) {
+            const a = (i / segs) * Math.PI * 2;
+            const cosA = Math.cos(a);
+            const sinA = Math.sin(a);
+            const idx = i * 6;
+
+            pArr[idx] = cosA * rSolid;
+            pArr[idx + 1] = 0.0;
+            pArr[idx + 2] = sinA * rSolid;
+
+            pArr[idx + 3] = cosA * rEnd;
+            pArr[idx + 4] = 0.0;
+            pArr[idx + 5] = sinA * rEnd;
+
+            cArr[idx] = edgeR;
+            cArr[idx + 1] = edgeG;
+            cArr[idx + 2] = edgeB;
+
+            cArr[idx + 3] = 0.0;
+            cArr[idx + 4] = 0.0;
+            cArr[idx + 5] = 0.0;
+          }
+
+          posAttr.needsUpdate = true;
+          colAttr.needsUpdate = true;
+          entry.geo.computeBoundingSphere();
+        }
+
         const rangeSwapPulses = [];
         const SWAP_PULSE_DURATION = 1.0;
 
@@ -4057,6 +4421,8 @@
         const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.78 });
         let leftOuterLine = new THREE.LineSegments(buildRangeRingGeometry(15.0, 'MAX'), leftOuterMat);
         rangeVisGroup.add(leftOuterLine);
+        const leftOuterGlow = createRangeGlowBand(0xf97316, 'MAX');
+        rangeVisGroup.add(leftOuterGlow.mesh);
         const leftOuterTri = createRangeTriangleMesh(0xf97316, 'MAX');
         rangeVisGroup.add(leftOuterTri.mesh);
 
@@ -4064,6 +4430,9 @@
         let leftInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), leftInnerMat);
         leftInnerLine.visible = false;
         rangeVisGroup.add(leftInnerLine);
+        const leftInnerGlow = createRangeGlowBand(0xf97316, 'MIN');
+        leftInnerGlow.mesh.visible = false;
+        rangeVisGroup.add(leftInnerGlow.mesh);
         const leftInnerTri = createRangeTriangleMesh(0xf97316, 'MIN');
         leftInnerTri.mesh.visible = false;
         rangeVisGroup.add(leftInnerTri.mesh);
@@ -4072,6 +4441,8 @@
         let rightOuterLine = new THREE.LineSegments(buildRangeRingGeometry(54.0, 'MAX'), rightOuterMat);
         rightOuterLine.position.y = 0.01;
         rangeVisGroup.add(rightOuterLine);
+        const rightOuterGlow = createRangeGlowBand(0x38bdf8, 'MAX');
+        rangeVisGroup.add(rightOuterGlow.mesh);
         const rightOuterTri = createRangeTriangleMesh(0x38bdf8, 'MAX');
         rangeVisGroup.add(rightOuterTri.mesh);
 
@@ -4080,6 +4451,9 @@
         rightInnerLine.position.y = 0.01;
         rightInnerLine.visible = false;
         rangeVisGroup.add(rightInnerLine);
+        const rightInnerGlow = createRangeGlowBand(0x38bdf8, 'MIN');
+        rightInnerGlow.mesh.visible = false;
+        rangeVisGroup.add(rightInnerGlow.mesh);
         const rightInnerTri = createRangeTriangleMesh(0x38bdf8, 'MIN');
         rightInnerTri.mesh.visible = false;
         rangeVisGroup.add(rightInnerTri.mesh);
@@ -4354,6 +4728,9 @@
             leftOuterLine.geometry = buildRangeRingGeometry(wL.maxRange, 'MAX');
             leftOuterMat.color.setHex(wL.color);
           }
+          if (typeof leftOuterGlow !== 'undefined' && leftOuterGlow) {
+            updateRangeGlowBand(leftOuterGlow, wL.maxRange, wL.color, true);
+          }
           if (typeof leftOuterTri !== 'undefined' && leftOuterTri) {
             leftOuterTri.mat.color.setHex(wL.color);
             leftOuterTri.mesh.visible = true;
@@ -4369,6 +4746,9 @@
               leftInnerLine.visible = false;
             }
           }
+          if (typeof leftInnerGlow !== 'undefined' && leftInnerGlow) {
+            updateRangeGlowBand(leftInnerGlow, wL.minRange, wL.color, wL.minRange > 0.5);
+          }
           if (typeof leftInnerTri !== 'undefined' && leftInnerTri) {
             leftInnerTri.mat.color.setHex(wL.color);
             leftInnerTri.mesh.visible = wL.minRange > 0.5;
@@ -4378,6 +4758,9 @@
             rightOuterLine.geometry.dispose();
             rightOuterLine.geometry = buildRangeRingGeometry(wR.maxRange, 'MAX');
             rightOuterMat.color.setHex(wR.color);
+          }
+          if (typeof rightOuterGlow !== 'undefined' && rightOuterGlow) {
+            updateRangeGlowBand(rightOuterGlow, wR.maxRange, wR.color, true);
           }
           if (typeof rightOuterTri !== 'undefined' && rightOuterTri) {
             rightOuterTri.mat.color.setHex(wR.color);
@@ -4393,6 +4776,9 @@
             } else {
               rightInnerLine.visible = false;
             }
+          }
+          if (typeof rightInnerGlow !== 'undefined' && rightInnerGlow) {
+            updateRangeGlowBand(rightInnerGlow, wR.minRange, wR.color, wR.minRange > 0.5);
           }
           if (typeof rightInnerTri !== 'undefined' && rightInnerTri) {
             rightInnerTri.mat.color.setHex(wR.color);
@@ -9778,43 +10164,15 @@
           startMode('MODE_120');
         });
 
-        retry120Btn.addEventListener('click', () => {
-          MechAudio.unlock();
-          MechAudio.playUiClick();
-          startMode('MODE_120');
-        });
-
-        backToMenuBtn.addEventListener('click', () => {
-          MechAudio.unlock();
-          MechAudio.playUiClick();
-          openMainMenu();
-        });
-
-        highscoreBtn.addEventListener('click', () => {
-          MechAudio.unlock();
-          MechAudio.playUiClick();
-          refreshHighscoreUI();
-          highscoreModalOverlay.classList.add('open');
-        });
-
-        closeHighscoreBtn.addEventListener('click', () => {
-          MechAudio.unlock();
-          MechAudio.playUiClick();
-          highscoreModalOverlay.classList.remove('open');
-        });
-
-        openMenuFromDrawerBtn.addEventListener('click', () => {
-          MechAudio.unlock();
-          MechAudio.playUiClick();
-          tuningDrawer.classList.remove('open');
-          openMainMenu();
-        });
-
-        if (areaQuickBtn) {
-          areaQuickBtn.addEventListener('click', () => {
+        const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
+        if (menuOpenErrLogBtn) {
+          menuOpenErrLogBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
             MechAudio.unlock();
             MechAudio.playUiClick();
-            switchBattleArea(currentAreaKey === 'TEST_ARENA' ? 'VOXEL_CITY' : 'TEST_ARENA');
+            if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') {
+              window.__BM_OPEN_ERROR_LOG__();
+            }
           });
         }
         if (areaTestBtn) {
@@ -10016,6 +10374,9 @@
         if (typeof THREE === 'undefined') return;
         booted = true;
         loaderActive = false;
+        if (typeof window.__BM_MARK_BOOT_REACHED__ === 'function') {
+          window.__BM_MARK_BOOT_REACHED__();
+        }
         try {
           initThreeApp();
         } catch (err) {
