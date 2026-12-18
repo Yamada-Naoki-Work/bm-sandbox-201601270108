@@ -3985,9 +3985,11 @@
         }
 
         function positionRadialNodesAroundCenter() {
-          const { w, h } = getViewportSize();
-          const cx = w * 0.5;
-          const cy = h * 0.5;
+          const rect = threeCanvas.getBoundingClientRect();
+          const w = rect.width || window.innerWidth || 390;
+          const h = rect.height || window.innerHeight || 844;
+          const cx = rect.left + w * 0.5;
+          const cy = rect.top + h * 0.5;
           const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
 
           Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
@@ -4000,8 +4002,8 @@
             const y = cy + Math.sin(rad) * radius;
             el.style.left = `${x.toFixed(1)}px`;
             el.style.top = `${y.toFixed(1)}px`;
-            el.dataset.cx = x.toFixed(1);
-            el.dataset.cy = y.toFixed(1);
+            el.dataset.cx = (x - rect.left).toFixed(1);
+            el.dataset.cy = (y - rect.top).toFixed(1);
           });
         }
 
@@ -9214,8 +9216,9 @@
 
           // 6方向ラジアル換装中：中央クロスヘアを原点としたカーソル＆カギ線コネクタ演出
           if (radialState.menuOpen) {
-            const cx = cssW * 0.5;
-            const cy = cssH * 0.5;
+            const canvasRect = threeCanvas.getBoundingClientRect();
+            const cx = (canvasRect.left + canvasRect.width * 0.5) - (overlay2d.getBoundingClientRect().left || 0);
+            const cy = (canvasRect.top + canvasRect.height * 0.5) - (overlay2d.getBoundingClientRect().top || 0);
             const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
             const curX = Number.isFinite(radialState.cursorX) ? radialState.cursorX : cx;
             const curY = Number.isFinite(radialState.cursorY) ? radialState.cursorY : cy;
