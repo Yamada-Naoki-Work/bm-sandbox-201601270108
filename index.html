@@ -4495,7 +4495,7 @@
           entry.mesh.rotation.y = outAngle;
         }
 
-        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.39 });
+        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: false, opacity: 1.0 });
         let leftOuterLine = new THREE.LineSegments(buildRangeRingGeometry(15.0, 'MAX'), leftOuterMat);
         rangeVisGroup.add(leftOuterLine);
         const leftOuterGlow = createRangeGlowBand(0xf97316, 'MAX');
@@ -4505,7 +4505,7 @@
         const leftOuterPulse = createRangePulseRing(0xf97316, 'MAX');
         rangeVisGroup.add(leftOuterPulse.line);
 
-        const leftInnerMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.36 });
+        const leftInnerMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: false, opacity: 1.0 });
         let leftInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), leftInnerMat);
         leftInnerLine.visible = false;
         rangeVisGroup.add(leftInnerLine);
@@ -4519,7 +4519,7 @@
         leftInnerPulse.line.visible = false;
         rangeVisGroup.add(leftInnerPulse.line);
 
-        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.39 });
+        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: false, opacity: 1.0 });
         let rightOuterLine = new THREE.LineSegments(buildRangeRingGeometry(54.0, 'MAX'), rightOuterMat);
         rightOuterLine.position.y = 0.01;
         rangeVisGroup.add(rightOuterLine);
@@ -4530,7 +4530,7 @@
         const rightOuterPulse = createRangePulseRing(0x38bdf8, 'MAX');
         rangeVisGroup.add(rightOuterPulse.line);
 
-        const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36 });
+        const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: false, opacity: 1.0 });
         let rightInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), rightInnerMat);
         rightInnerLine.position.y = 0.01;
         rightInnerLine.visible = false;
