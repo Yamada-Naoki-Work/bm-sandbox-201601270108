@@ -703,6 +703,43 @@
     .weapon-radial-overlay.active {
       display: block;
     }
+    .radial-cursor {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      border: 2px solid #fde047;
+      background: rgba(253, 224, 71, 0.22);
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.85);
+      pointer-events: none;
+      z-index: 41;
+      transition: border-color 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
+    }
+    .radial-cursor::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 4px;
+      height: 4px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: #ffffff;
+    }
+    .radial-cursor.on-target {
+      transform: translate(-50%, -50%) scale(1.22);
+      border-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.28);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.95);
+    }
+    .radial-cursor.on-target.right-arm {
+      border-color: #fb923c;
+      background: rgba(251, 146, 60, 0.30);
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.95);
+    }
     .radial-slot-node {
       position: fixed;
       transform: translate(-50%, -50%);
@@ -736,6 +773,12 @@
       background: rgba(30, 41, 59, 0.92);
       opacity: 0.88;
     }
+    .radial-slot-node.dimmed-equipped {
+      opacity: 0.32;
+      border-color: rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.65);
+      box-shadow: none;
+    }
     .radial-slot-node.selectable.left-arm {
       border-color: rgba(56, 189, 248, 0.55);
     }
@@ -753,60 +796,6 @@
     .radial-slot-node.highlighted.right-arm {
       background: rgba(249, 115, 22, 0.38);
       box-shadow: 0 0 18px rgba(251, 146, 60, 0.92), 0 0 8px rgba(255, 255, 255, 0.85);
-    }
-
-    /* 画面下部中央の武器換装ボタン */
-    .center-swap-btn {
-      pointer-events: auto;
-      position: relative;
-      min-width: 112px;
-      padding: 8px 16px;
-      border-radius: 12px;
-      background: rgba(15, 23, 42, 0.90);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1.5px solid rgba(56, 189, 248, 0.65);
-      color: #f8fafc;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      overflow: hidden;
-      touch-action: none;
-      transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
-    }
-    .center-swap-btn:active {
-      transform: scale(0.96);
-    }
-    .center-swap-btn.charging {
-      border-color: #38bdf8;
-      background: rgba(14, 165, 233, 0.24);
-    }
-    .center-swap-btn.selecting {
-      border-color: #fde047;
-      background: rgba(30, 41, 59, 0.96);
-      box-shadow: 0 0 20px rgba(250, 204, 21, 0.55);
-      transform: scale(1.03);
-    }
-    .center-swap-progress {
-      position: absolute;
-      left: 0;
-      bottom: 0;
-      height: 3px;
-      width: 0%;
-      background: linear-gradient(90deg, #38bdf8, #fde047);
-      pointer-events: none;
-    }
-    .center-swap-sub {
-      font-size: 8px;
-      font-weight: 800;
-      color: #94a3b8;
-      letter-spacing: 0.04em;
     }
 
     .low-boost-alert {
@@ -1187,6 +1176,40 @@
       z-index: 15;
       pointer-events: none;
     }
+
+    .hint-bar {
+      pointer-events: auto;
+      background: rgba(10, 16, 29, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px;
+      padding: 5px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 780px;
+    }
+    .hint-bar.hidden { display: none; }
+
+    .hint-list { display: flex; flex-wrap: wrap; gap: 3px 9px; font-size: 10px; color: #cbd5e1; line-height: 1.35; }
+    .hint-list b { color: #38bdf8; }
+    .hint-list b.pink { color: #f472b6; }
+    .hint-list b.orange { color: #fb923c; }
+    .hint-list b.green { color: #34d399; }
+
+    .btn-close-hint {
+      flex-shrink: 0;
+      background: rgba(51, 65, 85, 0.75);
+      border: none;
+      color: #94a3b8;
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
     /* 画面下部中央の武器換装ボタン（丸形・やや上方配置・非操作時は薄く表示） */
     .center-swap-btn {
       pointer-events: auto;
@@ -1254,24 +1277,23 @@
       letter-spacing: 0.02em;
       text-align: center;
     }
-    .hint-bar.hidden { display: none; }
 
-    .hint-list { display: flex; flex-wrap: wrap; gap: 3px 9px; font-size: 10px; color: #cbd5e1; line-height: 1.35; }
-    .hint-list b { color: #38bdf8; }
-    .hint-list b.pink { color: #f472b6; }
-    .hint-list b.orange { color: #fb923c; }
-    .hint-list b.green { color: #34d399; }
-
-    .btn-close-hint {
-      flex-shrink: 0;
-      background: rgba(51, 65, 85, 0.75);
-      border: none;
-      color: #94a3b8;
-      width: 22px;
-      height: 22px;
-      border-radius: 5px;
-      font-size: 12px;
-      cursor: pointer;
+    /* 最下段常時表示のバージョン＆出力日バッジ */
+    .build-version-footer {
+      position: fixed;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 2px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      pointer-events: none;
+      font-size: 8px;
+      line-height: 1.1;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+      color: rgba(148, 163, 184, 0.58);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      white-space: nowrap;
     }
 
     .runtime-error-overlay {
@@ -1583,6 +1605,8 @@
         <div class="center-swap-progress" id="centerSwapProgress"></div>
       </button>
     </div>
+
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00001.20261218_12-37-19</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2366,7 +2390,6 @@
         }
       };
 
-      // 左右それぞれの最大3種武器プール（左手：BL/AR/GR、右手：AR/SG/ATR）
       const ARM_WEAPON_POOLS = {
         LEFT: ['BL', 'AR', 'GR'],
         RIGHT: ['AR', 'SG', 'ATR']
@@ -2385,7 +2408,6 @@
 
       const ENEMY_PROJECTILE_IMPACT_FORCE = 6.5;
 
-      // グレネード効果範囲を現行(10.5m)の80%である8.4mに設定
       const ENEMY_GRENADE_SPEC = {
         minRange: 50.0,
         maxRange: 300.0,
@@ -3692,12 +3714,12 @@
 
         // 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
         const RADIAL_CLOCK_SPECS = {
-          10: { arm: 'LEFT',  role: 'SELECTABLE', label: '10h · L-ARM',  angleDeg: -60 },
-          9:  { arm: 'LEFT',  role: 'EQUIPPED',   label: '9h · L-EQUIP',  angleDeg: -90 },
-          8:  { arm: 'LEFT',  role: 'SELECTABLE', label: '8h · L-ARM',   angleDeg: -120 },
-          2:  { arm: 'RIGHT', role: 'SELECTABLE', label: '2h · R-ARM',   angleDeg: 60 },
-          3:  { arm: 'RIGHT', role: 'EQUIPPED',   label: '3h · R-EQUIP',  angleDeg: 90 },
-          4:  { arm: 'RIGHT', role: 'SELECTABLE', label: '4h · R-ARM',   angleDeg: 120 }
+          10: { arm: 'LEFT',  role: 'SELECTABLE', weapon: 'AR',  label: '10h · L-ARM',  angleDeg: -60 },
+          9:  { arm: 'LEFT',  role: 'EQUIPPED',   weapon: 'BL',  label: '9h · L-EQUIP',  angleDeg: -90 },
+          8:  { arm: 'LEFT',  role: 'SELECTABLE', weapon: 'GR',  label: '8h · L-ARM',   angleDeg: -120 },
+          2:  { arm: 'RIGHT', role: 'SELECTABLE', weapon: 'SG',  label: '2h · R-ARM',   angleDeg: 60 },
+          3:  { arm: 'RIGHT', role: 'EQUIPPED',   weapon: 'AR',  label: '3h · R-EQUIP',  angleDeg: 90 },
+          4:  { arm: 'RIGHT', role: 'SELECTABLE', weapon: 'ATR', label: '4h · R-ARM',   angleDeg: 120 }
         };
 
         const radialState = {
@@ -3719,20 +3741,14 @@
         const radialCursorEl = document.getElementById('radialCursor');
 
         function getRadialSlotWeapons() {
-          const leftPool = ARM_WEAPON_POOLS.LEFT;
-          const rightPool = ARM_WEAPON_POOLS.RIGHT;
-          const leftCur = equippedArms.LEFT;
-          const rightCur = equippedArms.RIGHT;
-          const leftOthers = leftPool.filter((w) => w !== leftCur);
-          const rightOthers = rightPool.filter((w) => w !== rightCur);
-
+          // 使用中の武器による並び替えをオミットし、固定の6方向スロット配置を返す
           return {
-            9:  leftCur,
-            10: leftOthers[0] || leftPool[0],
-            8:  leftOthers[1] || leftOthers[0] || leftPool[0],
-            3:  rightCur,
-            2:  rightOthers[0] || rightPool[0],
-            4:  rightOthers[1] || rightOthers[0] || rightPool[0]
+            10: RADIAL_CLOCK_SPECS[10].weapon,
+            9:  RADIAL_CLOCK_SPECS[9].weapon,
+            8:  RADIAL_CLOCK_SPECS[8].weapon,
+            2:  RADIAL_CLOCK_SPECS[2].weapon,
+            3:  RADIAL_CLOCK_SPECS[3].weapon,
+            4:  RADIAL_CLOCK_SPECS[4].weapon
           };
         }
 
@@ -3752,11 +3768,14 @@
             const y = cy + Math.sin(rad) * radius;
             el.style.left = `${x.toFixed(1)}px`;
             el.style.top = `${y.toFixed(1)}px`;
+            el.dataset.cx = x.toFixed(1);
+            el.dataset.cy = y.toFixed(1);
           });
         }
 
         function syncRadialWeaponLabels() {
           const slotMap = getRadialSlotWeapons();
+          const activeHour = radialState.highlightedSlot !== null ? Number(radialState.highlightedSlot) : null;
           Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
             const hour = Number(keyStr);
             const wKey = slotMap[hour];
@@ -3769,10 +3788,13 @@
               nameEl.style.color = w ? w.cssColor : '#e2e8f0';
             }
             if (nodeEl) {
-              const isHighlighted = radialState.highlightedSlot === hour;
+              const isHighlighted = activeHour === hour;
+              const isEquipped = Boolean(spec && spec.arm && equippedArms[spec.arm] === wKey);
+              const isSelectable = Boolean(spec && spec.role === 'SELECTABLE' && !isEquipped);
               nodeEl.classList.toggle('highlighted', isHighlighted);
-              nodeEl.classList.toggle('current', spec && spec.role === 'EQUIPPED');
-              nodeEl.classList.toggle('selectable', spec && spec.role === 'SELECTABLE');
+              nodeEl.classList.toggle('current', isEquipped && !isHighlighted);
+              nodeEl.classList.toggle('selectable', isSelectable);
+              nodeEl.classList.toggle('dimmed-equipped', isEquipped && radialState.menuOpen && !isHighlighted);
             }
           });
         }
@@ -3784,20 +3806,23 @@
           const maxCursorDist = Math.min(156, Math.max(126, Math.min(rect.width, rect.height) * 0.37));
           const sensitivity = 1.65;
 
-          if (radialState.lastPointerX === null || radialState.lastPointerY === null) {
-            radialState.lastPointerX = rawX;
-            radialState.lastPointerY = rawY;
-          } else {
-            const ddx = rawX - radialState.lastPointerX;
-            const ddy = rawY - radialState.lastPointerY;
-            radialState.lastPointerX = rawX;
-            radialState.lastPointerY = rawY;
-            radialState.offsetX += ddx * sensitivity;
-            radialState.offsetY += ddy * sensitivity;
+          const hasValidPointer = Number.isFinite(rawX) && Number.isFinite(rawY);
+          if (hasValidPointer) {
+            if (radialState.lastPointerX === null || radialState.lastPointerY === null) {
+              radialState.lastPointerX = rawX;
+              radialState.lastPointerY = rawY;
+            } else {
+              const ddx = rawX - radialState.lastPointerX;
+              const ddy = rawY - radialState.lastPointerY;
+              radialState.lastPointerX = rawX;
+              radialState.lastPointerY = rawY;
+              radialState.offsetX += ddx * sensitivity;
+              radialState.offsetY += ddy * sensitivity;
+            }
           }
 
-          let dx = radialState.offsetX;
-          let dy = radialState.offsetY;
+          let dx = Number.isFinite(radialState.offsetX) ? radialState.offsetX : 0;
+          let dy = Number.isFinite(radialState.offsetY) ? radialState.offsetY : 0;
           const dist = Math.hypot(dx, dy);
           if (dist > maxCursorDist && dist > 1e-5) {
             const scale = maxCursorDist / dist;
@@ -3818,10 +3843,6 @@
           return { x: radialState.cursorX, y: radialState.cursorY };
         }
 
-        function mapPointerToCrosshairTouch(clientX, clientY) {
-          return updateRadialCursorVisual(clientX, clientY);
-        }
-
         function updateRadialSelectionFromPointer(clientX, clientY) {
           if (!radialState.menuOpen) return;
           const rect = threeCanvas.getBoundingClientRect();
@@ -3834,22 +3855,55 @@
 
           const slotMap = getRadialSlotWeapons();
           let matchedSlot = null;
-          if (distFromCenter >= 22) {
-            // クロスヘア中心を原点としたカーソル角度（12時を0°、時計回りを正）から6方向スロットを判定
-            let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
-            if (deg < -180) deg += 360;
-            if (deg > 180) deg -= 360;
+          if (distFromCenter >= 12) {
+            const cursorAngle = Math.atan2(dy, dx);
+            let bestScore = Infinity;
+            const candidateHours = [10, 9, 8, 2, 3, 4];
 
-            if (deg >= -75 && deg < -45) matchedSlot = 10;
-            else if (deg >= -135 && deg < -105) matchedSlot = 8;
-            else if (deg >= 45 && deg < 75) matchedSlot = 2;
-            else if (deg >= 105 && deg <= 135) matchedSlot = 4;
+            for (let i = 0; i < candidateHours.length; i++) {
+              const hour = candidateHours[i];
+              const spec = RADIAL_CLOCK_SPECS[hour];
+              const wKey = slotMap[hour];
+              if (!spec || !wKey) continue;
+              const nodeEl = radialSlotNodes[hour];
+              let nodeX = cx;
+              let nodeY = cy;
+              if (nodeEl && nodeEl.dataset.cx !== undefined && nodeEl.dataset.cy !== undefined) {
+                nodeX = rect.left + parseFloat(nodeEl.dataset.cx);
+                nodeY = rect.top + parseFloat(nodeEl.dataset.cy);
+              } else {
+                const radius = Math.min(138, Math.max(114, Math.min(rect.width, rect.height) * 0.34));
+                const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
+                nodeX = cx + Math.cos(rad) * radius;
+                nodeY = cy + Math.sin(rad) * radius;
+              }
+
+              const nodeAngle = Math.atan2(nodeY - cy, nodeX - cx);
+              let angleDiff = Math.abs(cursorAngle - nodeAngle);
+              if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
+
+              const distToNode = Math.hypot(cursorPt.x - nodeX, cursorPt.y - nodeY);
+              const isPrev = Number(radialState.highlightedSlot) === hour;
+              const hysteresis = isPrev ? -0.14 : 0;
+
+              if (angleDiff <= 0.62 || distToNode <= 56) {
+                const score = angleDiff * 95 + distToNode * 0.25 + hysteresis;
+                if (score < bestScore) {
+                  bestScore = score;
+                  matchedSlot = hour;
+                }
+              }
+            }
           }
 
-          if (matchedSlot !== null && RADIAL_CLOCK_SPECS[matchedSlot]?.role === 'SELECTABLE') {
+          const spec = matchedSlot !== null ? RADIAL_CLOCK_SPECS[matchedSlot] : null;
+          const candidateWeapon = matchedSlot !== null ? (slotMap[matchedSlot] || null) : null;
+          const isAlreadyEquipped = Boolean(spec && candidateWeapon && equippedArms[spec.arm] === candidateWeapon);
+          if (spec && candidateWeapon && !isAlreadyEquipped) {
+            const arm = spec.arm;
             radialState.highlightedSlot = matchedSlot;
-            radialState.highlightedArm = RADIAL_CLOCK_SPECS[matchedSlot].arm;
-            radialState.highlightedWeapon = slotMap[matchedSlot] || null;
+            radialState.highlightedArm = arm;
+            radialState.highlightedWeapon = candidateWeapon;
           } else {
             radialState.highlightedSlot = null;
             radialState.highlightedArm = null;
@@ -3877,8 +3931,8 @@
             const rect = threeCanvas.getBoundingClientRect();
             const cx = rect.left + rect.width * 0.5;
             const cy = rect.top + rect.height * 0.5;
-            radialState.lastPointerX = originClientX ?? null;
-            radialState.lastPointerY = originClientY ?? null;
+            radialState.lastPointerX = Number.isFinite(originClientX) ? originClientX : null;
+            radialState.lastPointerY = Number.isFinite(originClientY) ? originClientY : null;
             radialState.offsetX = 0;
             radialState.offsetY = 0;
             radialState.cursorX = cx;
@@ -3913,7 +3967,7 @@
           radialState.pointerId = null;
           radialState.pressStartTime = 0;
           if (centerSwapBtn) centerSwapBtn.classList.remove('charging');
-          if (centerSwapProgress) centerSwapProgress.style.width = '0%';
+          if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '0deg');
           setRadialMenuOpen(false);
         }
 
@@ -6182,7 +6236,6 @@
         const activeGrenades = [];
         const grenadeMeshGeo = new THREE.SphereGeometry(0.32, 10, 10);
         const grenadeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
-        // グレネード効果範囲を現行(10.5m)の80%である8.4mに設定
         const dangerZoneRingGeo = new THREE.RingGeometry(7.9, 8.4, 56);
         const dangerZoneFillGeo = new THREE.CircleGeometry(7.9, 56);
         const blastShockwaveGeo = new THREE.RingGeometry(1.0, 1.25, 56);
@@ -6455,7 +6508,6 @@
 
           const marker = createGrenadeDangerMarker(gx, gz);
           const flightTime = ENEMY_GRENADE_SPEC.flightTime;
-          // 榴弾のトレイルを約2倍の長さで残す設定
           const trail = createVaporTrail({
             maxPoints: 52,
             minRecordDist: 0.24,
@@ -7263,23 +7315,17 @@
         window.addEventListener('pointercancel', handlePointerEnd);
         window.addEventListener('blur', function () {
           cancelActiveInput();
-          if (typeof cancelRadialSwapSession === 'function') {
-            cancelRadialSwapSession();
-          }
+          cancelRadialSwapSession();
         });
         document.addEventListener('visibilitychange', function () {
           if (document.hidden) {
             cancelActiveInput();
-            if (typeof cancelRadialSwapSession === 'function') {
-              cancelRadialSwapSession();
-            }
+            cancelRadialSwapSession();
           }
         });
         window.addEventListener('touchcancel', function () {
           cancelActiveInput();
-          if (typeof cancelRadialSwapSession === 'function') {
-            cancelRadialSwapSession();
-          }
+          cancelRadialSwapSession();
         }, { passive: true });
         window.addEventListener('touchend', function (e) {
           if (input.active && e.touches && e.touches.length === 0) {
@@ -7382,7 +7428,6 @@
             spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, true, mech.pos, impactPerPellet);
           }
 
-          // 長射程対戦車重ライフル（ATR）発射時はダッシュと同等の後方ノックバック慣性を発生
           if (weapon.recoilKick && weapon.recoilKick > 0) {
             const kickMul = getBoostThrustMultiplier();
             const kickSpeed = weapon.recoilKick * kickMul;
@@ -8082,8 +8127,9 @@
             if (holdElapsed >= RADIAL_LONG_TAP_MS) {
               if (centerSwapBtn) centerSwapBtn.classList.remove('charging');
               if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '360deg');
-              const rect = threeCanvas.getBoundingClientRect();
-              setRadialMenuOpen(true, rect.left + rect.width * 0.5, rect.top + rect.height * 0.5);
+              const originX = Number.isFinite(radialState.lastPointerX) ? radialState.lastPointerX : null;
+              const originY = Number.isFinite(radialState.lastPointerY) ? radialState.lastPointerY : null;
+              setRadialMenuOpen(true, originX, originY);
               MechAudio.playUiClick();
             }
           } else if (!radialState.holdingButton && centerSwapProgress && !radialState.menuOpen) {
@@ -8771,23 +8817,19 @@
             ctx2d.restore();
           }
 
-          // 6方向ラジアル換装中：中央クロスヘアを原点としたカーソル＆選択方向インジケーター
+          // 6方向ラジアル換装中：中央クロスヘアを原点としたカーソル＆カギ線コネクタ演出
           if (radialState.menuOpen) {
             const cx = cssW * 0.5;
             const cy = cssH * 0.5;
             const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
-            const curX = radialState.cursorX || cx;
-            const curY = radialState.cursorY || cy;
+            const curX = Number.isFinite(radialState.cursorX) ? radialState.cursorX : cx;
+            const curY = Number.isFinite(radialState.cursorY) ? radialState.cursorY : cy;
             const curDx = curX - cx;
             const curDy = curY - cy;
             const curDist = Math.hypot(curDx, curDy);
-            const hasActiveSlot = radialState.highlightedSlot !== null && RADIAL_CLOCK_SPECS[radialState.highlightedSlot];
-            const tipX = hasActiveSlot && curDist > 1e-4
-              ? cx + (curDx / curDist) * Math.min(radius, curDist)
-              : curX;
-            const tipY = hasActiveSlot && curDist > 1e-4
-              ? cy + (curDy / curDist) * Math.min(radius, curDist)
-              : curY;
+            const activeSlot = radialState.highlightedSlot;
+            const activeSpec = activeSlot !== null ? RADIAL_CLOCK_SPECS[activeSlot] : null;
+            const hasActiveSlot = Boolean(activeSpec);
 
             ctx2d.save();
             ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.25)';
@@ -8798,19 +8840,53 @@
             ctx2d.stroke();
             ctx2d.setLineDash([]);
 
-            ctx2d.strokeStyle = hasActiveSlot
-              ? (RADIAL_CLOCK_SPECS[radialState.highlightedSlot].arm === 'RIGHT' ? '#fb923c' : '#38bdf8')
-              : 'rgba(253, 224, 71, 0.65)';
-            ctx2d.lineWidth = hasActiveSlot ? 2.4 : 1.6;
-            ctx2d.beginPath();
-            ctx2d.moveTo(cx, cy);
-            ctx2d.lineTo(tipX, tipY);
-            ctx2d.stroke();
+            if (hasActiveSlot) {
+              const accent = activeSpec.arm === 'RIGHT' ? '#fb923c' : '#38bdf8';
+              const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
+              const nodeX = cx + Math.cos(rad) * radius;
+              const nodeY = cy + Math.sin(rad) * radius;
+              const dirX = activeSpec.arm === 'RIGHT' ? 1 : -1;
+              const elbowX = cx + dirX * Math.max(34, Math.min(radius - 28, Math.abs(curDx) || 56));
+              const elbowY = nodeY;
 
-            ctx2d.fillStyle = hasActiveSlot ? '#ffffff' : '#fde047';
-            ctx2d.beginPath();
-            ctx2d.arc(tipX, tipY, hasActiveSlot ? 4.8 : 3.8, 0, Math.PI * 2);
-            ctx2d.fill();
+              // クロスヘア原点 → カギ線折れ点 → 対象武器スロットへ接続
+              ctx2d.strokeStyle = accent;
+              ctx2d.lineWidth = 2.4;
+              ctx2d.lineJoin = 'round';
+              ctx2d.lineCap = 'round';
+              ctx2d.shadowColor = accent;
+              ctx2d.shadowBlur = 8;
+              ctx2d.beginPath();
+              ctx2d.moveTo(cx, cy);
+              ctx2d.lineTo(elbowX, elbowY);
+              ctx2d.lineTo(nodeX, nodeY);
+              ctx2d.stroke();
+              ctx2d.shadowBlur = 0;
+
+              ctx2d.fillStyle = '#ffffff';
+              ctx2d.beginPath();
+              ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
+              ctx2d.fill();
+
+              ctx2d.fillStyle = accent;
+              ctx2d.beginPath();
+              ctx2d.arc(nodeX, nodeY, 5.2, 0, Math.PI * 2);
+              ctx2d.fill();
+            } else if (curDist > 1e-4) {
+              const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
+              const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
+              ctx2d.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+              ctx2d.lineWidth = 1.6;
+              ctx2d.beginPath();
+              ctx2d.moveTo(cx, cy);
+              ctx2d.lineTo(tipX, tipY);
+              ctx2d.stroke();
+
+              ctx2d.fillStyle = '#fde047';
+              ctx2d.beginPath();
+              ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
+              ctx2d.fill();
+            }
             ctx2d.restore();
           }
 
@@ -8924,6 +9000,7 @@
           overlay2d.height = Math.round(h * dpr);
           if (radialState.menuOpen) {
             positionRadialNodesAroundCenter();
+            updateRadialCursorVisual(NaN, NaN);
           }
         }
 
