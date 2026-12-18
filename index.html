@@ -1390,8 +1390,7 @@
       <div class="mode120-timer-top">
         <span class="mode120-timer-sub">120s MODE</span>
         <span class="mode120-timer-value" id="mode120TimerValue">120.00</span>
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00010.20261218_15-01-00</div>
-  </div>
+      </div>
       <div class="mode120-near-stats">
         <span class="stat-kills">撃破 <b id="mode120KillsHud">0</b></span>
         <span class="stat-sep">/</span>
@@ -3735,7 +3734,8 @@
         applyBattleAreaEnvironment(currentAreaKey);
 
         const rangeVisGroup = new THREE.Group();
-        rangeVisGroup.position.y = 0.03;
+        const RANGE_RING_MID_Y = 1.15; // 自機モデル高さの中間地点（TORSO_CORE_Y相当）に描画し起伏での視認性を確保
+        rangeVisGroup.position.y = RANGE_RING_MID_Y;
         scene.add(rangeVisGroup);
 
         const rangeSwapPulses = [];
@@ -3847,25 +3847,103 @@
           return pts;
         }
 
-        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72 });
-        let leftOuterLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(15.0)), leftOuterMat);
+        // 塗りつぶしを使わず、最大射程＝連続リング＋内側三角、最低射程＝連続リング＋外側三角で判別する
+        function buildRangeRingGeometry(radius, kind = 'MAX') {
+          const pts = [];
+          const segs = 128;
+
+          for (let i = 0; i < segs; i++) {
+            const a0 = (i / segs) * Math.PI * 2;
+            const a1 = ((i + 1) / segs) * Math.PI * 2;
+            pts.push(
+              new THREE.Vector3(Math.cos(a0) * radius, 0, Math.sin(a0) * radius),
+              new THREE.Vector3(Math.cos(a1) * radius, 0, Math.sin(a1) * radius)
+            );
+          }
+
+          return new THREE.BufferGeometry().setFromPoints(pts);
+        }
+
+        // カメラ正面方向へ追従する正三角形（半透明塗りつぶし・武器カラー）を生成する
+        function createRangeTriangleMesh(colorHex, kind = 'MAX') {
+          const sideLen = 2.6;
+          const height = sideLen * Math.sqrt(3) * 0.5;
+          const halfBase = sideLen * 0.5;
+
+          // ローカル座標系で +Z を「リング外側」、-Z を「リング内側」とする
+          const geo = new THREE.BufferGeometry();
+          const verts = kind === 'MAX'
+            ? new Float32Array([
+                -halfBase, 0, 0,
+                 halfBase, 0, 0,
+                 0,        0, -height
+              ])
+            : new Float32Array([
+                -halfBase, 0, 0,
+                 halfBase, 0, 0,
+                 0,        0, height
+              ]);
+          geo.setAttribute('position', new THREE.BufferAttribute(verts, 3));
+          geo.computeVertexNormals();
+
+          const mat = new THREE.MeshBasicMaterial({
+            color: colorHex,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          return { mesh, mat, geo };
+        }
+
+        function updateRangeTrianglePlacement(entry, radius, kind, camForwardXZ) {
+          if (!entry || !entry.mesh || !entry.mesh.visible) return;
+          const dirX = camForwardXZ.x;
+          const dirZ = camForwardXZ.z;
+          const isMax = kind === 'MAX';
+          const sideLen = Math.max(1.8, Math.min(4.8, radius * 0.085));
+          const scale = sideLen / 2.6;
+
+          const radialOffset = isMax ? (radius - 0.25) : (radius + 0.25);
+          entry.mesh.position.set(dirX * radialOffset, 0.015, dirZ * radialOffset);
+          entry.mesh.scale.set(scale, 1, scale);
+
+          // 三角形のローカル頂点は MAX=-Z（内側）、MIN=+Z（外側）なので、
+          // カメラ正面方向(dirX, dirZ)を向く outAngle = atan2(dirX, dirZ) をそのまま適用する
+          const outAngle = Math.atan2(dirX, dirZ);
+          entry.mesh.rotation.y = outAngle;
+        }
+
+        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.78 });
+        let leftOuterLine = new THREE.LineSegments(buildRangeRingGeometry(15.0, 'MAX'), leftOuterMat);
         rangeVisGroup.add(leftOuterLine);
+        const leftOuterTri = createRangeTriangleMesh(0xf97316, 'MAX');
+        rangeVisGroup.add(leftOuterTri.mesh);
 
         const leftInnerMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72 });
-        let leftInnerLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(0.5)), leftInnerMat);
+        let leftInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), leftInnerMat);
         leftInnerLine.visible = false;
         rangeVisGroup.add(leftInnerLine);
+        const leftInnerTri = createRangeTriangleMesh(0xf97316, 'MIN');
+        leftInnerTri.mesh.visible = false;
+        rangeVisGroup.add(leftInnerTri.mesh);
 
-        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
-        let rightOuterLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(54.0)), rightOuterMat);
-        rightOuterLine.position.y = 0.005;
+        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 });
+        let rightOuterLine = new THREE.LineSegments(buildRangeRingGeometry(54.0, 'MAX'), rightOuterMat);
+        rightOuterLine.position.y = 0.01;
         rangeVisGroup.add(rightOuterLine);
+        const rightOuterTri = createRangeTriangleMesh(0x38bdf8, 'MAX');
+        rangeVisGroup.add(rightOuterTri.mesh);
 
         const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
-        let rightInnerLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(0.5)), rightInnerMat);
-        rightInnerLine.position.y = 0.005;
+        let rightInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), rightInnerMat);
+        rightInnerLine.position.y = 0.01;
         rightInnerLine.visible = false;
         rangeVisGroup.add(rightInnerLine);
+        const rightInnerTri = createRangeTriangleMesh(0x38bdf8, 'MIN');
+        rightInnerTri.mesh.visible = false;
+        rangeVisGroup.add(rightInnerTri.mesh);
 
         // 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
         const RADIAL_CLOCK_SPECS = {
@@ -3896,7 +3974,6 @@
         const radialCursorEl = document.getElementById('radialCursor');
 
         function getRadialSlotWeapons() {
-          // 使用中の武器による並び替えをオミットし、固定の6方向スロット配置を返す
           return {
             10: RADIAL_CLOCK_SPECS[10].weapon,
             9:  RADIAL_CLOCK_SPECS[9].weapon,
@@ -4133,36 +4210,52 @@
 
           if (typeof leftOuterLine !== 'undefined' && leftOuterLine && typeof leftOuterMat !== 'undefined') {
             leftOuterLine.geometry.dispose();
-            leftOuterLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wL.maxRange));
+            leftOuterLine.geometry = buildRangeRingGeometry(wL.maxRange, 'MAX');
             leftOuterMat.color.setHex(wL.color);
+          }
+          if (typeof leftOuterTri !== 'undefined' && leftOuterTri) {
+            leftOuterTri.mat.color.setHex(wL.color);
+            leftOuterTri.mesh.visible = true;
           }
 
           if (typeof leftInnerLine !== 'undefined' && leftInnerLine && typeof leftInnerMat !== 'undefined') {
             if (wL.minRange > 0.5) {
               leftInnerLine.visible = true;
               leftInnerLine.geometry.dispose();
-              leftInnerLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wL.minRange));
+              leftInnerLine.geometry = buildRangeRingGeometry(wL.minRange, 'MIN');
               leftInnerMat.color.setHex(wL.color);
             } else {
               leftInnerLine.visible = false;
             }
           }
+          if (typeof leftInnerTri !== 'undefined' && leftInnerTri) {
+            leftInnerTri.mat.color.setHex(wL.color);
+            leftInnerTri.mesh.visible = wL.minRange > 0.5;
+          }
 
           if (typeof rightOuterLine !== 'undefined' && rightOuterLine && typeof rightOuterMat !== 'undefined') {
             rightOuterLine.geometry.dispose();
-            rightOuterLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wR.maxRange));
+            rightOuterLine.geometry = buildRangeRingGeometry(wR.maxRange, 'MAX');
             rightOuterMat.color.setHex(wR.color);
+          }
+          if (typeof rightOuterTri !== 'undefined' && rightOuterTri) {
+            rightOuterTri.mat.color.setHex(wR.color);
+            rightOuterTri.mesh.visible = true;
           }
 
           if (typeof rightInnerLine !== 'undefined' && rightInnerLine && typeof rightInnerMat !== 'undefined') {
             if (wR.minRange > 0.5) {
               rightInnerLine.visible = true;
               rightInnerLine.geometry.dispose();
-              rightInnerLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wR.minRange));
+              rightInnerLine.geometry = buildRangeRingGeometry(wR.minRange, 'MIN');
               rightInnerMat.color.setHex(wR.color);
             } else {
               rightInnerLine.visible = false;
             }
+          }
+          if (typeof rightInnerTri !== 'undefined' && rightInnerTri) {
+            rightInnerTri.mat.color.setHex(wR.color);
+            rightInnerTri.mesh.visible = wR.minRange > 0.5;
           }
 
           if (leftEquippedTag) {
@@ -6322,7 +6415,6 @@
           const corePos = mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0));
 
           if (!wasAlreadyActive || isInitialTrigger) {
-            consumeBoost(7);
             MechAudio.playBoost(false);
             spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), 0x38bdf8, 6, 2.8);
             showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', '#38bdf8');
@@ -6629,6 +6721,9 @@
                 const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6) * (mech.state === 'COVER' ? 0.65 : 1.0);
                 mech.vel.y = Math.max(mech.vel.y, upImpulse);
                 mech.isGrounded = false;
+                mech.airBrakeActive = false;
+                mech.airBrakeTimer = 0;
+                mech.airBrakeRamp = 0;
                 if (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0) {
                   clearAutoRoute();
                 }
@@ -7498,7 +7593,7 @@
           if (netDist >= FLICK_MIN_DIST * 0.85) {
             const straightness = netDist / Math.max(1, input.totalTravel);
             const oldest = input.samples[0];
-            const winDt = Math.max(16, now - oldest.t);
+            const winDt = oldest ? Math.max(16, now - oldest.t) : Math.max(16, elapsed);
             const recentSpeed = Math.hypot(e.clientX - oldest.x, e.clientY - oldest.y) / winDt;
             const avgSpeed = netDist / Math.max(16, elapsed);
 
@@ -8665,7 +8760,23 @@
           }
 
           rangeVisGroup.visible = rangeVisEnabled && !mech.isDestroyed;
-          rangeVisGroup.position.set(mech.pos.x, mech.pos.y + 0.06, mech.pos.z);
+          rangeVisGroup.position.set(mech.pos.x, mech.pos.y + RANGE_RING_MID_Y, mech.pos.z);
+          if (rangeVisGroup.visible) {
+            const camDir = new THREE.Vector3();
+            camera.getWorldDirection(camDir);
+            camDir.y = 0;
+            if (camDir.lengthSq() < 1e-6) {
+              camDir.set(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
+            } else {
+              camDir.normalize();
+            }
+            const wL = WEAPONS[equippedArms.LEFT];
+            const wR = WEAPONS[equippedArms.RIGHT];
+            updateRangeTrianglePlacement(leftOuterTri, wL.maxRange, 'MAX', camDir);
+            updateRangeTrianglePlacement(leftInnerTri, wL.minRange, 'MIN', camDir);
+            updateRangeTrianglePlacement(rightOuterTri, wR.maxRange, 'MAX', camDir);
+            updateRangeTrianglePlacement(rightInnerTri, wR.minRange, 'MIN', camDir);
+          }
           updateRangeSwapPulses(dt);
           dirLight.position.set(mech.pos.x + 35, mech.pos.y + 68, mech.pos.z + 25);
           dirLight.target.position.copy(mech.pos);
