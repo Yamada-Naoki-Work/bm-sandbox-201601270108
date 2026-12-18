@@ -4120,6 +4120,49 @@
         rangeVisGroup.position.y = RANGE_RING_MID_Y;
         scene.add(rangeVisGroup);
 
+        const RANGE_GLOW_BASE_OPACITY = 0.07;
+        const RANGE_GLOW_PEAK_OPACITY = 0.20;
+
+        // 射程リング実線付近から内側(MAX)/外側(MIN)へ流れながら消える薄いパルス実線
+        function createRangePulseRing(colorHex, kind = 'MAX') {
+          const geo = buildRangeRingGeometry(1.0, kind);
+          const mat = new THREE.LineBasicMaterial({
+            color: colorHex,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false
+          });
+          const line = new THREE.LineSegments(geo, mat);
+          line.position.y = 0.012;
+          line.renderOrder = 3;
+          return { line, mat, kind };
+        }
+
+        function updateRangePulseRing(entry, radius, colorHex, visible, elapsedSec, phaseOffset = 0) {
+          if (!entry) return;
+          const active = Boolean(visible && radius > 0.25);
+          entry.line.visible = active;
+          if (!active) return;
+
+          entry.mat.color.setHex(colorHex);
+
+          const period = 1.45;
+          const t = (((elapsedSec + phaseOffset) % period) + period) % period / period;
+          const travel = THREE.MathUtils.clamp(radius * 0.14, 1.1, 6.5);
+          const isInward = entry.kind === 'MAX';
+
+          const targetRadius = isInward
+            ? Math.max(0.15, radius - 0.12 - t * travel)
+            : radius + 0.12 + t * travel;
+
+          const scale = targetRadius / Math.max(0.15, radius);
+          entry.line.scale.set(scale, 1.0, scale);
+
+          // 出現直後(t=0)から移動しながら透明度を強めて不可視(0.0)になるループ
+          const fadeOut = Math.pow(1.0 - t, 1.85);
+          entry.mat.opacity = 0.22 * fadeOut;
+        }
+
         // リング実線から内側（MAX）または外側（MIN）へ薄く短く減衰する頂点カラー帯を生成
         function createRangeGlowBand(colorHex, kind = 'MAX') {
           const isInward = kind === 'MAX';
@@ -4178,7 +4221,7 @@
           const mat = new THREE.MeshBasicMaterial({
             vertexColors: true,
             transparent: true,
-            opacity: 0.34,
+            opacity: RANGE_GLOW_BASE_OPACITY,
             blending: THREE.AdditiveBlending,
             depthWrite: false,
             side: THREE.DoubleSide
@@ -4201,7 +4244,7 @@
           const edgeB = baseColor.b * 0.42;
 
           const isInward = entry.kind === 'MAX';
-          const span = THREE.MathUtils.clamp(radius * 0.085, 1.1, 4.4);
+          const span = THREE.MathUtils.clamp(radius * 0.0425, 0.55, 2.2);
           const rSolid = Math.max(0.05, radius);
           const rEnd = isInward
             ? Math.max(0.05, radius - span)
@@ -4367,11 +4410,11 @@
           return new THREE.BufferGeometry().setFromPoints(pts);
         }
 
-        // カメラ正面方向へ追従する正三角形（半透明塗りつぶし・武器カラー）を生成する
+        // カメラ正面方向へ追従する鋭角二等辺三角形（半透明塗りつぶし・武器カラー）を生成する
         function createRangeTriangleMesh(colorHex, kind = 'MAX') {
-          const sideLen = 2.6;
-          const height = sideLen * Math.sqrt(3) * 0.5;
-          const halfBase = sideLen * 0.5;
+          const baseLen = 1.3;
+          const height = 4.4;
+          const halfBase = baseLen * 0.5;
 
           // ローカル座標系で +Z を「リング外側」、-Z を「リング内側」とする
           const geo = new THREE.BufferGeometry();
@@ -4393,7 +4436,7 @@
             color: colorHex,
             side: THREE.DoubleSide,
             transparent: true,
-            opacity: 0.45,
+            opacity: 0.225,
             depthWrite: false
           });
           const mesh = new THREE.Mesh(geo, mat);
@@ -4405,10 +4448,22 @@
           const dirX = camForwardXZ.x;
           const dirZ = camForwardXZ.z;
           const isMax = kind === 'MAX';
-          const sideLen = Math.max(1.8, Math.min(4.8, radius * 0.085));
-          const scale = sideLen / 2.6;
 
+          // カメラからリング上の三角形位置までの距離とFOVから、画面上で一定サイズになるスケールを算出
           const radialOffset = isMax ? (radius - 0.25) : (radius + 0.25);
+          const triWorldX = mech.pos.x + dirX * radialOffset;
+          const triWorldZ = mech.pos.z + dirZ * radialOffset;
+          const triWorldY = mech.pos.y + RANGE_RING_MID_Y + 0.015;
+          const distToCam = Math.max(
+            2.0,
+            Math.hypot(triWorldX - camera.position.x, triWorldY - camera.position.y, triWorldZ - camera.position.z)
+          );
+          const fovRad = THREE.MathUtils.degToRad(camera.fov || BASE_FOV);
+          const visibleHeightAtDist = 2.0 * distToCam * Math.tan(fovRad * 0.5);
+          const desiredWorldHeight = visibleHeightAtDist * 0.052;
+          const baseHeight = 4.4;
+          const scale = THREE.MathUtils.clamp(desiredWorldHeight / baseHeight, 0.22, 6.5);
+
           entry.mesh.position.set(dirX * radialOffset, 0.015, dirZ * radialOffset);
           entry.mesh.scale.set(scale, 1, scale);
 
@@ -4418,15 +4473,17 @@
           entry.mesh.rotation.y = outAngle;
         }
 
-        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.78 });
+        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.39 });
         let leftOuterLine = new THREE.LineSegments(buildRangeRingGeometry(15.0, 'MAX'), leftOuterMat);
         rangeVisGroup.add(leftOuterLine);
         const leftOuterGlow = createRangeGlowBand(0xf97316, 'MAX');
         rangeVisGroup.add(leftOuterGlow.mesh);
         const leftOuterTri = createRangeTriangleMesh(0xf97316, 'MAX');
         rangeVisGroup.add(leftOuterTri.mesh);
+        const leftOuterPulse = createRangePulseRing(0xf97316, 'MAX');
+        rangeVisGroup.add(leftOuterPulse.line);
 
-        const leftInnerMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72 });
+        const leftInnerMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.36 });
         let leftInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), leftInnerMat);
         leftInnerLine.visible = false;
         rangeVisGroup.add(leftInnerLine);
@@ -4436,8 +4493,11 @@
         const leftInnerTri = createRangeTriangleMesh(0xf97316, 'MIN');
         leftInnerTri.mesh.visible = false;
         rangeVisGroup.add(leftInnerTri.mesh);
+        const leftInnerPulse = createRangePulseRing(0xf97316, 'MIN');
+        leftInnerPulse.line.visible = false;
+        rangeVisGroup.add(leftInnerPulse.line);
 
-        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 });
+        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.39 });
         let rightOuterLine = new THREE.LineSegments(buildRangeRingGeometry(54.0, 'MAX'), rightOuterMat);
         rightOuterLine.position.y = 0.01;
         rangeVisGroup.add(rightOuterLine);
@@ -4445,8 +4505,10 @@
         rangeVisGroup.add(rightOuterGlow.mesh);
         const rightOuterTri = createRangeTriangleMesh(0x38bdf8, 'MAX');
         rangeVisGroup.add(rightOuterTri.mesh);
+        const rightOuterPulse = createRangePulseRing(0x38bdf8, 'MAX');
+        rangeVisGroup.add(rightOuterPulse.line);
 
-        const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+        const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.36 });
         let rightInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), rightInnerMat);
         rightInnerLine.position.y = 0.01;
         rightInnerLine.visible = false;
@@ -4457,6 +4519,9 @@
         const rightInnerTri = createRangeTriangleMesh(0x38bdf8, 'MIN');
         rightInnerTri.mesh.visible = false;
         rangeVisGroup.add(rightInnerTri.mesh);
+        const rightInnerPulse = createRangePulseRing(0x38bdf8, 'MIN');
+        rightInnerPulse.line.visible = false;
+        rangeVisGroup.add(rightInnerPulse.line);
 
         // 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
         const RADIAL_CLOCK_SPECS = {
@@ -4728,6 +4793,11 @@
             leftOuterLine.geometry = buildRangeRingGeometry(wL.maxRange, 'MAX');
             leftOuterMat.color.setHex(wL.color);
           }
+          if (typeof leftOuterPulse !== 'undefined' && leftOuterPulse) {
+            leftOuterPulse.line.geometry.dispose();
+            leftOuterPulse.line.geometry = buildRangeRingGeometry(wL.maxRange, 'MAX');
+            leftOuterPulse.mat.color.setHex(wL.color);
+          }
           if (typeof leftOuterGlow !== 'undefined' && leftOuterGlow) {
             updateRangeGlowBand(leftOuterGlow, wL.maxRange, wL.color, true);
           }
@@ -4746,6 +4816,16 @@
               leftInnerLine.visible = false;
             }
           }
+          if (typeof leftInnerPulse !== 'undefined' && leftInnerPulse) {
+            if (wL.minRange > 0.5) {
+              leftInnerPulse.line.visible = true;
+              leftInnerPulse.line.geometry.dispose();
+              leftInnerPulse.line.geometry = buildRangeRingGeometry(wL.minRange, 'MIN');
+              leftInnerPulse.mat.color.setHex(wL.color);
+            } else {
+              leftInnerPulse.line.visible = false;
+            }
+          }
           if (typeof leftInnerGlow !== 'undefined' && leftInnerGlow) {
             updateRangeGlowBand(leftInnerGlow, wL.minRange, wL.color, wL.minRange > 0.5);
           }
@@ -4758,6 +4838,11 @@
             rightOuterLine.geometry.dispose();
             rightOuterLine.geometry = buildRangeRingGeometry(wR.maxRange, 'MAX');
             rightOuterMat.color.setHex(wR.color);
+          }
+          if (typeof rightOuterPulse !== 'undefined' && rightOuterPulse) {
+            rightOuterPulse.line.geometry.dispose();
+            rightOuterPulse.line.geometry = buildRangeRingGeometry(wR.maxRange, 'MAX');
+            rightOuterPulse.mat.color.setHex(wR.color);
           }
           if (typeof rightOuterGlow !== 'undefined' && rightOuterGlow) {
             updateRangeGlowBand(rightOuterGlow, wR.maxRange, wR.color, true);
@@ -4775,6 +4860,16 @@
               rightInnerMat.color.setHex(wR.color);
             } else {
               rightInnerLine.visible = false;
+            }
+          }
+          if (typeof rightInnerPulse !== 'undefined' && rightInnerPulse) {
+            if (wR.minRange > 0.5) {
+              rightInnerPulse.line.visible = true;
+              rightInnerPulse.line.geometry.dispose();
+              rightInnerPulse.line.geometry = buildRangeRingGeometry(wR.minRange, 'MIN');
+              rightInnerPulse.mat.color.setHex(wR.color);
+            } else {
+              rightInnerPulse.line.visible = false;
             }
           }
           if (typeof rightInnerGlow !== 'undefined' && rightInnerGlow) {
@@ -9318,6 +9413,14 @@
           rangeVisGroup.visible = rangeVisEnabled && !mech.isDestroyed;
           rangeVisGroup.position.set(mech.pos.x, mech.pos.y + RANGE_RING_MID_Y, mech.pos.z);
           if (rangeVisGroup.visible) {
+            // 緩やかなサイン波で半減したピーク透明度(0.50)とベース透明度(0.17)を往復させる
+            const glowWave = 0.5 - 0.5 * Math.cos(elapsedSec * Math.PI * 1.4);
+            const glowOpacity = THREE.MathUtils.lerp(RANGE_GLOW_BASE_OPACITY, RANGE_GLOW_PEAK_OPACITY, glowWave);
+            if (leftOuterGlow && leftOuterGlow.mat) leftOuterGlow.mat.opacity = glowOpacity;
+            if (leftInnerGlow && leftInnerGlow.mat) leftInnerGlow.mat.opacity = glowOpacity;
+            if (rightOuterGlow && rightOuterGlow.mat) rightOuterGlow.mat.opacity = glowOpacity;
+            if (rightInnerGlow && rightInnerGlow.mat) rightInnerGlow.mat.opacity = glowOpacity;
+
             const camDir = new THREE.Vector3();
             camera.getWorldDirection(camDir);
             camDir.y = 0;
@@ -9332,6 +9435,11 @@
             updateRangeTrianglePlacement(leftInnerTri, wL.minRange, 'MIN', camDir);
             updateRangeTrianglePlacement(rightOuterTri, wR.maxRange, 'MAX', camDir);
             updateRangeTrianglePlacement(rightInnerTri, wR.minRange, 'MIN', camDir);
+
+            updateRangePulseRing(leftOuterPulse, wL.maxRange, wL.color, true, elapsedSec, 0.0);
+            updateRangePulseRing(leftInnerPulse, wL.minRange, wL.color, wL.minRange > 0.5, elapsedSec, 0.35);
+            updateRangePulseRing(rightOuterPulse, wR.maxRange, wR.color, true, elapsedSec, 0.18);
+            updateRangePulseRing(rightInnerPulse, wR.minRange, wR.color, wR.minRange > 0.5, elapsedSec, 0.53);
           }
           updateRangeSwapPulses(dt);
           dirLight.position.set(mech.pos.x + 35, mech.pos.y + 68, mech.pos.z + 25);
