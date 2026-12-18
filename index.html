@@ -9,9 +9,14 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00037.20261219_02-25-00
+    Version : Ver.1.02.00038.20261219_02-50-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00038.20261219_02-50-00]
+    - Refined ground-friction sparks to be smaller and more compact with slightly
+      stronger brightness, and shifted spawn origin slightly behind the travel
+      direction.
+
     [Ver.1.02.00037.20261219_02-25-00]
     - Toned down ground-friction spark ribbons, arc flashes, dust plumes, and
       dirt clods so effects stay proportional and readable without cluttering
@@ -1767,10 +1772,10 @@
       <div style="display:flex;gap:6px;">
         <button type="button" class="hud-btn" id="forceErrCopyBtn">コピー</button>
         <button type="button" class="hud-btn secondary" id="forceErrCloseBtn">閉じる</button>
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00037.20261219_02-25-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00038.20261219_02-50-00</div>
   </div>
     </div>
-    <pre class="force-err-pre" id="forceErrPre">ログ待機中...</pre>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00038.20261219_02-50-00</div>
   </div>
   <script>
     (function () {
@@ -2164,6 +2169,13 @@
 
   <script>
     const RELEASE_NOTES = [
+      {
+        version: 'Ver.1.02.00038.20261219_02-50-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Made ground-friction sparks smaller and slightly brighter, and shifted their spawn origin behind the movement direction'
+        ]
+      },
       {
         version: 'Ver.1.02.00037.20261219_02-25-00',
         baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -6427,21 +6439,22 @@
           }
           const fanBias = sideSign * (0.14 + Math.random() * 0.28);
           const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (Math.random() - 0.5) * 0.95;
-          const isLongFlyer = Math.random() < 0.18;
-          const speed = (5.2 + frictionNorm * 14.5) * (isLongFlyer ? (1.1 + Math.random() * 0.35) : (0.55 + Math.random() * 0.7));
-          const upSpeed = (1.8 + frictionNorm * 5.8) * (0.45 + Math.random() * 0.85);
-          const maxLife = (isLongFlyer ? 0.18 : 0.11) + Math.random() * (0.14 + frictionNorm * 0.16);
+          const backOffset = 0.36 + frictionNorm * 0.42;
+          const isLongFlyer = Math.random() < 0.14;
+          const speed = (4.6 + frictionNorm * 12.2) * (isLongFlyer ? (1.05 + Math.random() * 0.28) : (0.55 + Math.random() * 0.65));
+          const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + Math.random() * 0.8);
+          const maxLife = (isLongFlyer ? 0.15 : 0.095) + Math.random() * (0.12 + frictionNorm * 0.13);
           frictionSparks.push({
-            x: fx + (Math.random() - 0.5) * 0.22,
-            y: fy + 0.04 + Math.random() * 0.09,
-            z: fz + (Math.random() - 0.5) * 0.22,
+            x: fx - slipDirX * backOffset + (Math.random() - 0.5) * 0.14,
+            y: fy + 0.03 + Math.random() * 0.06,
+            z: fz - slipDirZ * backOffset + (Math.random() - 0.5) * 0.14,
             vx: Math.cos(backAngle) * speed,
             vy: upSpeed,
             vz: Math.sin(backAngle) * speed,
             groundY: fy,
-            heat: THREE.MathUtils.clamp(0.45 + frictionNorm * 0.45 + Math.random() * 0.18, 0.4, 0.95),
-            width: (0.026 + frictionNorm * 0.036) * (isLongFlyer ? 1.15 : (0.8 + Math.random() * 0.35)),
-            streakScale: (0.034 + frictionNorm * 0.040) * (isLongFlyer ? 1.2 : 1.0),
+            heat: THREE.MathUtils.clamp(0.68 + frictionNorm * 0.32 + Math.random() * 0.15, 0.65, 1.0),
+            width: (0.015 + frictionNorm * 0.018) * (isLongFlyer ? 1.08 : (0.72 + Math.random() * 0.28)),
+            streakScale: (0.022 + frictionNorm * 0.024) * (isLongFlyer ? 1.12 : 1.0),
             life: maxLife,
             maxLife
           });
@@ -6622,8 +6635,8 @@
             let dy = sp.vy * tailDt;
             let dz = sp.vz * tailDt;
             const segLen = Math.hypot(dx, dy, dz);
-            if (segLen < 0.04) {
-              dy = 0.04;
+            if (segLen < 0.03) {
+              dy = 0.03;
             }
             const tx = sp.x - dx;
             const ty = Math.max(floorY, sp.y - dy);
@@ -6669,15 +6682,15 @@
             frictionSparkPositions[base + 12] = tRx; frictionSparkPositions[base + 13] = tRy; frictionSparkPositions[base + 14] = tRz;
             frictionSparkPositions[base + 15] = tLx; frictionSparkPositions[base + 16] = tLy; frictionSparkPositions[base + 17] = tLz;
 
-            const bright = Math.pow(lifeRatio, 0.55) * (0.85 + 0.35 * sp.heat);
+            const bright = Math.pow(lifeRatio, 0.45) * (1.08 + 0.34 * sp.heat);
             const hRCol = Math.min(1.0, 1.0 * bright);
-            const hGCol = Math.min(1.0, (0.72 + 0.28 * sp.heat) * bright);
-            const hBCol = Math.min(1.0, (0.34 + 0.58 * sp.heat * lifeRatio) * bright);
+            const hGCol = Math.min(1.0, (0.82 + 0.18 * sp.heat) * bright);
+            const hBCol = Math.min(1.0, (0.48 + 0.48 * sp.heat * lifeRatio) * bright);
 
-            const tailBright = bright * 0.42;
+            const tailBright = bright * 0.56;
             const tRCol = Math.min(1.0, 1.0 * tailBright);
-            const tGCol = Math.min(1.0, 0.32 * tailBright);
-            const tBCol = Math.min(1.0, 0.04 * tailBright);
+            const tGCol = Math.min(1.0, 0.42 * tailBright);
+            const tBCol = Math.min(1.0, 0.08 * tailBright);
 
             // Triangle 1 colors (hL, hR, tR)
             frictionSparkColors[base]      = hRCol; frictionSparkColors[base + 1]  = hGCol; frictionSparkColors[base + 2]  = hBCol;
