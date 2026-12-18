@@ -189,7 +189,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
       text-align: center;
     }
     .main-menu-kicker {
@@ -210,12 +210,64 @@
       color: #94a3b8;
       line-height: 1.5;
     }
+    .menu-area-section {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .menu-area-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: #cbd5e1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .menu-area-current {
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+    .menu-area-row {
+      display: flex;
+      gap: 8px;
+    }
+    .menu-area-btn {
+      flex: 1;
+      padding: 9px 10px;
+      border-radius: 9px;
+      background: rgba(30, 41, 59, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.35);
+      color: #cbd5e1;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .menu-area-btn:active { transform: scale(0.96); }
+    .menu-area-btn.active.arena {
+      background: rgba(14, 165, 233, 0.26);
+      border-color: #38bdf8;
+      color: #f0f9ff;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+    }
+    .menu-area-btn.active.city {
+      background: rgba(245, 158, 11, 0.26);
+      border-color: #f59e0b;
+      color: #fffbeb;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.28);
+    }
     .main-menu-buttons {
       width: 100%;
       display: flex;
       flex-direction: column;
       gap: 12px;
-      margin-top: 4px;
+      margin-top: 2px;
     }
     .mode-select-btn {
       width: 100%;
@@ -610,6 +662,153 @@
       letter-spacing: 0.05em;
     }
 
+    /* 9時・3時付近に表示する現在装備武器名（アルファベット最大8文字・小文字バッジ） */
+    .equipped-weapon-tag {
+      position: absolute;
+      top: calc(50% - 10px);
+      transform: translateY(-50%);
+      font-size: 8.5px;
+      line-height: 1.1;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: rgba(10, 16, 29, 0.86);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #f8fafc;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
+      white-space: nowrap;
+      pointer-events: none;
+      max-width: 68px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .equipped-weapon-tag.left {
+      right: calc(50% + 105px);
+      text-align: right;
+    }
+    .equipped-weapon-tag.right {
+      left: calc(50% + 105px);
+      text-align: left;
+    }
+
+    /* 6方向ラジアル武器換装オーバーレイ（8/9/10時＝左手、2/3/4時＝右手） */
+    .weapon-radial-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 38;
+      display: none;
+      pointer-events: none;
+    }
+    .weapon-radial-overlay.active {
+      display: block;
+    }
+    .radial-slot-node {
+      position: fixed;
+      transform: translate(-50%, -50%);
+      min-width: 72px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: rgba(10, 16, 29, 0.90);
+      border: 1px solid rgba(148, 163, 184, 0.45);
+      color: #e2e8f0;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+      transition: transform 0.09s ease, background-color 0.09s ease, border-color 0.09s ease, box-shadow 0.09s ease;
+    }
+    .radial-slot-node .slot-clock {
+      font-size: 7.5px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+    }
+    .radial-slot-node .slot-wname {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.15;
+    }
+    .radial-slot-node.current {
+      border-color: rgba(148, 163, 184, 0.72);
+      background: rgba(30, 41, 59, 0.92);
+      opacity: 0.88;
+    }
+    .radial-slot-node.selectable.left-arm {
+      border-color: rgba(56, 189, 248, 0.55);
+    }
+    .radial-slot-node.selectable.right-arm {
+      border-color: rgba(251, 146, 60, 0.55);
+    }
+    .radial-slot-node.highlighted {
+      transform: translate(-50%, -50%) scale(1.16);
+      background: rgba(14, 165, 233, 0.36);
+      border: 2px solid #ffffff;
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.9), 0 0 8px rgba(255, 255, 255, 0.85);
+      z-index: 40;
+    }
+    .radial-slot-node.highlighted.right-arm {
+      background: rgba(249, 115, 22, 0.38);
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.92), 0 0 8px rgba(255, 255, 255, 0.85);
+    }
+
+    /* 画面下部中央の武器換装ボタン */
+    .center-swap-btn {
+      pointer-events: auto;
+      position: relative;
+      min-width: 112px;
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      overflow: hidden;
+      touch-action: none;
+      transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .center-swap-btn:active {
+      transform: scale(0.96);
+    }
+    .center-swap-btn.charging {
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.24);
+    }
+    .center-swap-btn.selecting {
+      border-color: #fde047;
+      background: rgba(30, 41, 59, 0.96);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.55);
+      transform: scale(1.03);
+    }
+    .center-swap-progress {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #fde047);
+      pointer-events: none;
+    }
+    .center-swap-sub {
+      font-size: 8px;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.04em;
+    }
+
     .low-boost-alert {
       position: absolute;
       top: calc(50% + 96px);
@@ -810,8 +1009,8 @@
 
     .hud-top-left {
       position: absolute;
-      top: max(10px, env(safe-area-inset-top));
-      left: 10px;
+      top: calc(env(safe-area-inset-top, 0px) + 6px);
+      left: max(10px, env(safe-area-inset-left, 0px));
       display: flex;
       flex-direction: column;
       gap: 6px;
@@ -821,6 +1020,7 @@
     }
 
     .hud-top-left.minimized #statusPanel { display: none; }
+    .hud-top-left.minimized .action-toast { display: none; }
 
     .panel-glass {
       background: rgba(10, 16, 29, 0.8);
@@ -876,8 +1076,8 @@
 
     .hud-top-right {
       position: absolute;
-      top: max(10px, env(safe-area-inset-top));
-      right: 10px;
+      top: calc(env(safe-area-inset-top, 0px) + 6px);
+      right: max(10px, env(safe-area-inset-right, 0px));
       display: flex;
       flex-direction: column;
       align-items: flex-end;
@@ -886,6 +1086,7 @@
     }
 
     .hud-top-right.minimized .hud-collapsible { display: none; }
+    .hud-top-right.minimized .tuning-drawer { display: none; }
 
     .hud-min-btn {
       background: rgba(10, 16, 29, 0.86);
@@ -976,7 +1177,7 @@
 
     .hud-bottom {
       position: absolute;
-      bottom: max(10px, env(safe-area-inset-bottom));
+      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 34px);
       left: 10px;
       right: 10px;
       display: flex;
@@ -986,19 +1187,72 @@
       z-index: 15;
       pointer-events: none;
     }
-
-    .hint-bar {
+    /* 画面下部中央の武器換装ボタン（丸形・やや上方配置・非操作時は薄く表示） */
+    .center-swap-btn {
       pointer-events: auto;
-      background: rgba(10, 16, 29, 0.82);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 10px;
-      padding: 5px 10px;
+      position: relative;
+      width: 68px;
+      height: 68px;
+      min-width: 68px;
+      padding: 6px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.86);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1.5px solid rgba(56, 189, 248, 0.68);
+      color: #f8fafc;
+      font-size: 9px;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      line-height: 1.1;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 8px;
-      max-width: 780px;
+      justify-content: center;
+      gap: 2px;
+      overflow: hidden;
+      touch-action: none;
+      opacity: 0.92;
+      transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease;
+    }
+    .center-swap-btn:active {
+      transform: scale(0.95);
+    }
+    .center-swap-btn.world-touch-dim {
+      opacity: 0.14;
+      box-shadow: none;
+    }
+    .center-swap-btn.charging {
+      opacity: 1;
+      border-color: #38bdf8;
+      background: rgba(14, 165, 233, 0.28);
+    }
+    .center-swap-btn.selecting {
+      opacity: 1;
+      border-color: #fde047;
+      background: rgba(30, 41, 59, 0.96);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.55);
+      transform: scale(1.06);
+    }
+    .center-swap-progress {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      width: 100%;
+      height: 100%;
+      background: conic-gradient(rgba(253, 224, 71, 0.42) var(--swap-deg, 0deg), transparent var(--swap-deg, 0deg));
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4px));
+      pointer-events: none;
+    }
+    .center-swap-sub {
+      font-size: 7px;
+      font-weight: 800;
+      color: #94a3b8;
+      letter-spacing: 0.02em;
+      text-align: center;
     }
     .hint-bar.hidden { display: none; }
 
@@ -1018,99 +1272,6 @@
       border-radius: 5px;
       font-size: 12px;
       cursor: pointer;
-    }
-
-    .dual-weapon-row {
-      width: 100%;
-      max-width: 720px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 10px;
-      pointer-events: none;
-    }
-
-    .arm-dock {
-      pointer-events: auto;
-      background: rgba(10, 16, 29, 0.88);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      border-radius: 12px;
-      padding: 6px 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.6);
-      touch-action: manipulation;
-    }
-
-    .arm-dock-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 9px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      color: #94a3b8;
-      padding: 0 2px;
-    }
-
-    .arm-ready-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #22c55e;
-      box-shadow: 0 0 8px #22c55e;
-    }
-    .arm-ready-dot.reloading {
-      background: #ef4444;
-      box-shadow: 0 0 8px #ef4444;
-    }
-    .arm-ready-dot.out-of-range {
-      background: #f97316;
-      box-shadow: 0 0 8px #f97316;
-    }
-
-    .arm-btn-group { display: flex; gap: 4px; }
-
-    .arm-w-btn {
-      background: rgba(30, 41, 59, 0.75);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 8px;
-      padding: 6px 7px;
-      min-width: 42px;
-      color: #94a3b8;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1px;
-      transition: all 0.12s ease;
-    }
-    .arm-w-btn .w-code { font-size: 12px; font-weight: 900; line-height: 1.1; }
-    .arm-w-btn .w-rng { font-size: 8px; font-weight: 700; opacity: 0.85; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .arm-w-btn.active {
-      background: rgba(56, 189, 248, 0.28);
-      border-color: #38bdf8;
-      color: #f8fafc;
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
-    }
-    .arm-w-btn.blade-btn.active {
-      background: rgba(249, 115, 22, 0.3);
-      border-color: #fb923c;
-      color: #fff7ed;
-      box-shadow: 0 0 12px rgba(249, 115, 22, 0.45);
-    }
-    .arm-w-btn:active { transform: scale(0.94); }
-
-    @media (max-width: 520px) {
-      .dual-weapon-row { gap: 6px; }
-      .arm-dock { padding: 5px 5px; }
-      .arm-btn-group { gap: 3px; }
-      .arm-w-btn { min-width: 36px; padding: 5px 4px; }
-      .arm-w-btn .w-code { font-size: 11px; }
-      .arm-w-btn .w-rng { font-size: 7px; }
     }
 
     .runtime-error-overlay {
@@ -1197,11 +1358,25 @@
       <div class="main-menu-card">
         <div class="main-menu-kicker">BALLISTIC MESSIAH</div>
         <div class="main-menu-title">MAIN MENU</div>
-        <div class="main-menu-subtitle">プレイモードを選択してください</div>
+        <div class="main-menu-subtitle">バトルエリアとプレイモードを選択してください</div>
+        <div class="menu-area-section">
+          <div class="menu-area-label">
+            <span>BATTLE AREA</span>
+            <span class="menu-area-current" id="menuAreaCurrentLabel">標準アリーナ (1x)</span>
+          </div>
+          <div class="menu-area-row">
+            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" data-area="TEST_ARENA">
+              標準アリーナ (1x)
+            </button>
+            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" data-area="VOXEL_CITY">
+              戦場市街地 (5x)
+            </button>
+          </div>
+        </div>
         <div class="main-menu-buttons">
           <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn">
             <span class="mode-btn-title">テストモード</span>
-            <span class="mode-btn-desc">初期状態のまま自由に挙動・武装・カメラをテスト</span>
+            <span class="mode-btn-desc">自由に挙動・武装・カメラをテスト</span>
           </button>
           <button type="button" class="mode-select-btn mode-120" id="start120ModeBtn">
             <span class="mode-btn-title">120秒モード</span>
@@ -1269,6 +1444,8 @@
       </svg>
 
       <div class="armor-arc-pct" id="armorArcPct">100.00%</div>
+      <div class="equipped-weapon-tag left" id="leftEquippedTag">BLADE</div>
+      <div class="equipped-weapon-tag right" id="rightEquippedTag">RIFLE3B</div>
       <div class="oor-alert left" id="leftOorAlert">OUT OF RANGE</div>
       <div class="oor-alert right" id="rightOorAlert">OUT OF RANGE</div>
       <div class="low-boost-alert" id="lowBoostAlert">LOW BOOST</div>
@@ -1278,6 +1455,35 @@
       <div class="reticle-converge" id="reticleConverge"></div>
       <div class="reticle-cross"></div>
       <div class="reticle-tag hidden" id="reticleTag"></div>
+    </div>
+
+    <!-- 6方向ラジアル武器換装表示（8, 9, 10時＝左手 / 2, 3, 4時＝右手） -->
+    <div class="weapon-radial-overlay" id="weaponRadialOverlay">
+      <div class="radial-cursor" id="radialCursor" aria-hidden="true"></div>
+      <div class="radial-slot-node selectable left-arm" id="radialSlot10">
+        <span class="slot-clock">10h · L-ARM</span>
+        <span class="slot-wname" id="radialName10">RIFLE3B</span>
+      </div>
+      <div class="radial-slot-node current left-arm" id="radialSlot9">
+        <span class="slot-clock">9h · L-EQUIP</span>
+        <span class="slot-wname" id="radialName9">BLADE</span>
+      </div>
+      <div class="radial-slot-node selectable left-arm" id="radialSlot8">
+        <span class="slot-clock">8h · L-ARM</span>
+        <span class="slot-wname" id="radialName8">GRENADE</span>
+      </div>
+      <div class="radial-slot-node selectable right-arm" id="radialSlot2">
+        <span class="slot-clock">2h · R-ARM</span>
+        <span class="slot-wname" id="radialName2">SHOTGUN8</span>
+      </div>
+      <div class="radial-slot-node current right-arm" id="radialSlot3">
+        <span class="slot-clock">3h · R-EQUIP</span>
+        <span class="slot-wname" id="radialName3">RIFLE3B</span>
+      </div>
+      <div class="radial-slot-node selectable right-arm" id="radialSlot4">
+        <span class="slot-clock">4h · R-ARM</span>
+        <span class="slot-wname" id="radialName4">ATHEAVY</span>
+      </div>
     </div>
 
     <div class="hud-top-left minimized" id="hudTopLeft">
@@ -1362,65 +1568,20 @@
     <div class="hud-bottom">
       <div class="hint-bar hidden" id="hintBar">
         <div class="hint-list">
-          <span><b>曲線HUD:</b> 左弧=左手リロード(赤→緑) / 右弧=右手リロード(赤→緑) / 下弧=ブースト</span>
+          <span><b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト</span>
+          <span><b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装</span>
           <span><b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b></span>
           <span><b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除</span>
-          <span><b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー(カバー中射撃可・集弾低下) / <b>空中ロングタップ:</b> 逆噴射慣性相殺</span>
+          <span><b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ</span>
         </div>
         <button type="button" class="btn-close-hint" id="closeHintBtn">✕</button>
       </div>
 
-      <div class="dual-weapon-row" id="dualWeaponRow">
-        <div class="arm-dock" id="leftArmDock">
-          <div class="arm-dock-header">
-            <span>L-ARM WEAPON</span>
-            <span class="arm-ready-dot" id="leftReadyDot"></span>
-          </div>
-          <div class="arm-btn-group">
-            <button type="button" class="arm-w-btn blade-btn active" data-arm="LEFT" data-weapon="BL">
-              <span class="w-code">BL</span>
-              <span class="w-rng">0-15m</span>
-            </button>
-            <button type="button" class="arm-w-btn" data-arm="LEFT" data-weapon="AR">
-              <span class="w-code">AR</span>
-              <span class="w-rng">0-54m</span>
-            </button>
-            <button type="button" class="arm-w-btn" data-arm="LEFT" data-weapon="SR">
-              <span class="w-code">SR</span>
-              <span class="w-rng">10-192m</span>
-            </button>
-            <button type="button" class="arm-w-btn" data-arm="LEFT" data-weapon="SG">
-              <span class="w-code">SG</span>
-              <span class="w-rng">0-26m</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="arm-dock" id="rightArmDock">
-          <div class="arm-dock-header">
-            <span>R-ARM WEAPON</span>
-            <span class="arm-ready-dot" id="rightReadyDot"></span>
-          </div>
-          <div class="arm-btn-group">
-            <button type="button" class="arm-w-btn blade-btn" data-arm="RIGHT" data-weapon="BL">
-              <span class="w-code">BL</span>
-              <span class="w-rng">0-15m</span>
-            </button>
-            <button type="button" class="arm-w-btn" data-arm="RIGHT" data-weapon="AR">
-              <span class="w-code">AR</span>
-              <span class="w-rng">0-54m</span>
-            </button>
-            <button type="button" class="arm-w-btn active" data-arm="RIGHT" data-weapon="SR">
-              <span class="w-code">SR</span>
-              <span class="w-rng">10-192m</span>
-            </button>
-            <button type="button" class="arm-w-btn" data-arm="RIGHT" data-weapon="SG">
-              <span class="w-code">SG</span>
-              <span class="w-rng">0-26m</span>
-            </button>
-          </div>
-        </div>
-      </div>
+      <button type="button" class="center-swap-btn" id="centerSwapBtn">
+        <span>SWAP</span>
+        <span class="center-swap-sub">HOLD</span>
+        <div class="center-swap-progress" id="centerSwapProgress"></div>
+      </button>
     </div>
   </div>
 
@@ -1590,10 +1751,13 @@
           isEnabled() { return enabled; },
           setEnabled(flag) { enabled = Boolean(flag); },
           playShot(weaponCode) {
-            if (weaponCode === 'SR') {
-              playTone('sawtooth', 1480, 140, 0.22, 0.12);
-              playTone('triangle', 220, 48, 0.24, 0.14);
-              playNoise('bandpass', 2400, 1.8, 0.14, 0.08);
+            if (weaponCode === 'ATR') {
+              playTone('sawtooth', 1620, 95, 0.28, 0.15);
+              playTone('triangle', 190, 36, 0.30, 0.18);
+              playNoise('bandpass', 2100, 1.5, 0.18, 0.11);
+            } else if (weaponCode === 'GR') {
+              playNoise('lowpass', 760, 0.85, 0.22, 0.16);
+              playTone('triangle', 260, 88, 0.18, 0.13);
             } else if (weaponCode === 'SG') {
               playNoise('lowpass', 1100, 0.7, 0.19, 0.18);
               playTone('triangle', 150, 42, 0.17, 0.15);
@@ -1649,6 +1813,9 @@
       const ctx2d = overlay2d.getContext('2d');
 
       const mainMenuOverlay = document.getElementById('mainMenuOverlay');
+      const menuAreaCurrentLabel = document.getElementById('menuAreaCurrentLabel');
+      const menuAreaTestBtn = document.getElementById('menuAreaTestBtn');
+      const menuAreaCityBtn = document.getElementById('menuAreaCityBtn');
       const startTestModeBtn = document.getElementById('startTestModeBtn');
       const start120ModeBtn = document.getElementById('start120ModeBtn');
 
@@ -1679,6 +1846,28 @@
       const armorArcDamage = document.getElementById('armorArcDamage');
       const armorArcFill = document.getElementById('armorArcFill');
       const armorArcPct = document.getElementById('armorArcPct');
+
+      const leftEquippedTag = document.getElementById('leftEquippedTag');
+      const rightEquippedTag = document.getElementById('rightEquippedTag');
+      const weaponRadialOverlay = document.getElementById('weaponRadialOverlay');
+      const radialSlotNodes = {
+        10: document.getElementById('radialSlot10'),
+        9:  document.getElementById('radialSlot9'),
+        8:  document.getElementById('radialSlot8'),
+        2:  document.getElementById('radialSlot2'),
+        3:  document.getElementById('radialSlot3'),
+        4:  document.getElementById('radialSlot4')
+      };
+      const radialNameEls = {
+        10: document.getElementById('radialName10'),
+        9:  document.getElementById('radialName9'),
+        8:  document.getElementById('radialName8'),
+        2:  document.getElementById('radialName2'),
+        3:  document.getElementById('radialName3'),
+        4:  document.getElementById('radialName4')
+      };
+      const centerSwapBtn = document.getElementById('centerSwapBtn');
+      const centerSwapProgress = document.getElementById('centerSwapProgress');
 
       const reticleBox = document.getElementById('reticleBox');
       const reticleConverge = document.getElementById('reticleConverge');
@@ -1724,10 +1913,6 @@
       const frameStyleVal = document.getElementById('frameStyleVal');
       const frameVanguardBtn = document.getElementById('frameVanguardBtn');
       const frameIroncladBtn = document.getElementById('frameIroncladBtn');
-
-      const leftReadyDot = document.getElementById('leftReadyDot');
-      const rightReadyDot = document.getElementById('rightReadyDot');
-      const armWeaponBtns = document.querySelectorAll('.arm-w-btn');
 
       const sensSlider = document.getElementById('sensSlider');
       const inertiaSlider = document.getElementById('inertiaSlider');
@@ -1855,12 +2040,20 @@
       syncMode120TimerHUD();
 
       let hudMinimized = true;
-      hudMinToggleBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        hudMinimized = !hudMinimized;
+      function setHudMinimized(minimized) {
+        hudMinimized = Boolean(minimized);
         hudTopLeft.classList.toggle('minimized', hudMinimized);
         hudTopRight.classList.toggle('minimized', hudMinimized);
+        if (hudMinimized && tuningDrawer) {
+          tuningDrawer.classList.remove('open');
+        }
         hudMinToggleBtn.textContent = hudMinimized ? 'HUD ▼' : 'HUD ▲';
+      }
+      setHudMinimized(true);
+
+      hudMinToggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setHudMinimized(!hudMinimized);
       });
 
       let tipsVisible = false;
@@ -1882,8 +2075,6 @@
       });
 
       ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend'].forEach((evt) => {
-        document.getElementById('leftArmDock').addEventListener(evt, (e) => e.stopPropagation());
-        document.getElementById('rightArmDock').addEventListener(evt, (e) => e.stopPropagation());
         hudTopRight.addEventListener(evt, (e) => e.stopPropagation());
         hintBar.addEventListener(evt, (e) => e.stopPropagation());
         mainMenuOverlay.addEventListener(evt, (e) => e.stopPropagation());
@@ -2014,15 +2205,11 @@
         leftArcFill.style.stroke = leftOutOfRange ? '#f97316' : (leftReady ? '#22c55e' : '#ef4444');
         leftArcLabel.style.fill = leftOutOfRange ? '#fb923c' : '#cbd5e1';
         leftOorAlert.classList.toggle('active', leftOutOfRange);
-        leftReadyDot.classList.toggle('out-of-range', leftOutOfRange);
-        leftReadyDot.classList.toggle('reloading', !leftOutOfRange && !leftReady);
 
         rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - rightRatio)}`;
         rightArcFill.style.stroke = rightOutOfRange ? '#f97316' : (rightReady ? '#22c55e' : '#ef4444');
         rightArcLabel.style.fill = rightOutOfRange ? '#fb923c' : '#cbd5e1';
         rightOorAlert.classList.toggle('active', rightOutOfRange);
-        rightReadyDot.classList.toggle('out-of-range', rightOutOfRange);
-        rightReadyDot.classList.toggle('reloading', !rightOutOfRange && !rightReady);
 
         bottomArcFill.style.strokeDashoffset = `${bottomArcLen * (1 - boostRatio)}`;
         if (isOverheated) {
@@ -2050,8 +2237,11 @@
         }
       }
 
+      // 各武器のインゲーム表示用名称（アルファベット最大8文字）
       const WEAPONS = {
         BL: {
+          code: 'BL',
+          hudName: 'BLADE',
           name: 'VB-01 プラズマブレード',
           isMelee: true,
           minRange: 0.0,
@@ -2067,6 +2257,7 @@
           totalDamage: 320,
           impactForce: 18.5,
           recoil: 0.45,
+          recoilKick: 0,
           bulletSpeed: 0.0,
           color: 0xf97316,
           cssColor: '#f97316',
@@ -2074,7 +2265,9 @@
           desc: '0m〜15mの近接ブレード。ロックオン対象が15m以内でタップすると高速突進斬撃を発動。'
         },
         AR: {
-          name: 'M-42 アサルトライフル',
+          code: 'AR',
+          hudName: 'RIFLE3B',
+          name: 'M-42 3点バーストアサルト',
           isMelee: false,
           minRange: 0.0,
           maxRange: 54.0,
@@ -2089,36 +2282,42 @@
           totalDamage: 165,
           impactForce: 3.2,
           recoil: 0.22,
+          recoilKick: 0,
           bulletSpeed: 108.0,
           color: 0x38bdf8,
           cssColor: '#38bdf8',
           cssBg: 'rgba(56, 189, 248, 0.42)',
-          desc: '0m〜54mの万能3点バースト。中距離での移動撃ち・牽制に最適。'
+          desc: '0m〜54mの3点バーストアサルトライフル。中距離での移動撃ち・牽制に最適。'
         },
-        SR: {
-          name: 'LSR-90 レールスナイパー',
+        GR: {
+          code: 'GR',
+          hudName: 'GRENADE',
+          name: 'GM-08 衝撃榴弾ランチャー',
           isMelee: false,
-          minRange: 10.0,
-          maxRange: 192.0,
-          lockStartTime: 0.42,
-          lockCompletionTime: 0.85,
-          lockDuration: 3.20,
-          reloadTime: 2.35,
+          minRange: 12.0,
+          maxRange: 120.0,
+          lockStartTime: 0.28,
+          lockCompletionTime: 0.62,
+          lockDuration: 1.80,
+          reloadTime: 2.10,
           burstCount: 1,
           burstInterval: 0,
           pellets: 1,
-          spread: 0.002,
-          totalDamage: 410,
-          impactForce: 16.0,
-          recoil: 0.92,
-          bulletSpeed: 175.0,
-          color: 0x60a5fa,
-          cssColor: '#60a5fa',
-          cssBg: 'rgba(96, 165, 250, 0.45)',
-          desc: '10m〜192mの超長距離ドーナツ射界。10m未満の至近距離は射撃不可。'
+          spread: 0.025,
+          totalDamage: 290,
+          impactForce: 14.0,
+          recoil: 0.65,
+          recoilKick: 0,
+          bulletSpeed: 66.0,
+          color: 0x34d399,
+          cssColor: '#34d399',
+          cssBg: 'rgba(52, 211, 153, 0.42)',
+          desc: '12m〜120mの左手用榴弾。高衝撃弾で敵機を弾き飛ばす。'
         },
         SG: {
-          name: 'SG-12 ヘビーショットガン',
+          code: 'SG',
+          hudName: 'SHOTGUN8',
+          name: 'SG-12 8連散弾ショットガン',
           isMelee: false,
           minRange: 0.0,
           maxRange: 26.0,
@@ -2133,31 +2332,70 @@
           totalDamage: 340,
           impactForce: 4.5,
           recoil: 0.68,
+          recoilKick: 0,
           bulletSpeed: 94.0,
           color: 0xf59e0b,
           cssColor: '#f59e0b',
           cssBg: 'rgba(245, 158, 11, 0.45)',
           desc: '0m〜26mの近距離特化。高速ロックから8発の散弾を一斉発射。'
+        },
+        ATR: {
+          code: 'ATR',
+          hudName: 'ATHEAVY',
+          name: 'ATR-99 対戦車重ライフル',
+          isMelee: false,
+          minRange: 15.0,
+          maxRange: 210.0,
+          lockStartTime: 0.45,
+          lockCompletionTime: 0.90,
+          lockDuration: 3.20,
+          reloadTime: 2.65,
+          burstCount: 1,
+          burstInterval: 0,
+          pellets: 1,
+          spread: 0.002,
+          totalDamage: 480,
+          impactForce: 19.0,
+          recoil: 1.05,
+          recoilKick: 27.5,
+          bulletSpeed: 190.0,
+          color: 0xf43f5e,
+          cssColor: '#fb7185',
+          cssBg: 'rgba(244, 63, 94, 0.45)',
+          desc: '15m〜210mの長射程対戦車重ライフル。発射時にダッシュと同等の後方ノックバック慣性が発生。'
         }
       };
 
+      // 左右それぞれの最大3種武器プール（左手：BL/AR/GR、右手：AR/SG/ATR）
+      const ARM_WEAPON_POOLS = {
+        LEFT: ['BL', 'AR', 'GR'],
+        RIGHT: ['AR', 'SG', 'ATR']
+      };
+
+      const equippedArms = {
+        LEFT: 'BL',
+        RIGHT: 'AR'
+      };
+
+      function getHudWeaponName(weaponKey) {
+        const w = WEAPONS[weaponKey];
+        if (!w) return 'NONE';
+        return String(w.hudName || weaponKey).toUpperCase().slice(0, 8);
+      }
+
       const ENEMY_PROJECTILE_IMPACT_FORCE = 6.5;
 
+      // グレネード効果範囲を現行(10.5m)の80%である8.4mに設定
       const ENEMY_GRENADE_SPEC = {
         minRange: 50.0,
         maxRange: 300.0,
-        blastRadius: 10.5,
+        blastRadius: 8.4,
         flightTime: 2.35,
         arcHeight: 16.0,
         reloadTime: 6.2,
         damage: 240,
         impactForce: 115.0,
         flashLeadTime: 1.0
-      };
-
-      const equippedArms = {
-        LEFT: 'BL',
-        RIGHT: 'SR'
       };
 
       let autoFire = true;
@@ -3432,60 +3670,310 @@
           return pts;
         }
 
-        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
-        const leftOuterLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(54.0)), leftOuterMat);
+        const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72 });
+        let leftOuterLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(15.0)), leftOuterMat);
         rangeVisGroup.add(leftOuterLine);
 
-        const leftInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
-        const leftInnerLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(10.0)), leftInnerMat);
+        const leftInnerMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.72 });
+        let leftInnerLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(0.5)), leftInnerMat);
         leftInnerLine.visible = false;
         rangeVisGroup.add(leftInnerLine);
 
-        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.72 });
-        const rightOuterLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(192.0)), rightOuterMat);
+        const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+        let rightOuterLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(54.0)), rightOuterMat);
         rightOuterLine.position.y = 0.005;
         rangeVisGroup.add(rightOuterLine);
 
-        const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.72 });
-        const rightInnerLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(10.0)), rightInnerMat);
+        const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+        let rightInnerLine = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(0.5)), rightInnerMat);
         rightInnerLine.position.y = 0.005;
-        rightInnerLine.visible = true;
+        rightInnerLine.visible = false;
         rangeVisGroup.add(rightInnerLine);
+
+        // 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
+        const RADIAL_CLOCK_SPECS = {
+          10: { arm: 'LEFT',  role: 'SELECTABLE', label: '10h · L-ARM',  angleDeg: -60 },
+          9:  { arm: 'LEFT',  role: 'EQUIPPED',   label: '9h · L-EQUIP',  angleDeg: -90 },
+          8:  { arm: 'LEFT',  role: 'SELECTABLE', label: '8h · L-ARM',   angleDeg: -120 },
+          2:  { arm: 'RIGHT', role: 'SELECTABLE', label: '2h · R-ARM',   angleDeg: 60 },
+          3:  { arm: 'RIGHT', role: 'EQUIPPED',   label: '3h · R-EQUIP',  angleDeg: 90 },
+          4:  { arm: 'RIGHT', role: 'SELECTABLE', label: '4h · R-ARM',   angleDeg: 120 }
+        };
+
+        const radialState = {
+          holdingButton: false,
+          pointerId: null,
+          pressStartTime: 0,
+          menuOpen: false,
+          lastPointerX: null,
+          lastPointerY: null,
+          offsetX: 0,
+          offsetY: 0,
+          cursorX: 0,
+          cursorY: 0,
+          highlightedSlot: null,
+          highlightedArm: null,
+          highlightedWeapon: null
+        };
+        const RADIAL_LONG_TAP_MS = 180;
+        const radialCursorEl = document.getElementById('radialCursor');
+
+        function getRadialSlotWeapons() {
+          const leftPool = ARM_WEAPON_POOLS.LEFT;
+          const rightPool = ARM_WEAPON_POOLS.RIGHT;
+          const leftCur = equippedArms.LEFT;
+          const rightCur = equippedArms.RIGHT;
+          const leftOthers = leftPool.filter((w) => w !== leftCur);
+          const rightOthers = rightPool.filter((w) => w !== rightCur);
+
+          return {
+            9:  leftCur,
+            10: leftOthers[0] || leftPool[0],
+            8:  leftOthers[1] || leftOthers[0] || leftPool[0],
+            3:  rightCur,
+            2:  rightOthers[0] || rightPool[0],
+            4:  rightOthers[1] || rightOthers[0] || rightPool[0]
+          };
+        }
+
+        function positionRadialNodesAroundCenter() {
+          const { w, h } = getViewportSize();
+          const cx = w * 0.5;
+          const cy = h * 0.5;
+          const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
+
+          Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+            const hour = Number(keyStr);
+            const spec = RADIAL_CLOCK_SPECS[hour];
+            const el = radialSlotNodes[hour];
+            if (!el) return;
+            const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
+            const x = cx + Math.cos(rad) * radius;
+            const y = cy + Math.sin(rad) * radius;
+            el.style.left = `${x.toFixed(1)}px`;
+            el.style.top = `${y.toFixed(1)}px`;
+          });
+        }
+
+        function syncRadialWeaponLabels() {
+          const slotMap = getRadialSlotWeapons();
+          Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+            const hour = Number(keyStr);
+            const wKey = slotMap[hour];
+            const spec = RADIAL_CLOCK_SPECS[hour];
+            const w = WEAPONS[wKey];
+            const nodeEl = radialSlotNodes[hour];
+            const nameEl = radialNameEls[hour];
+            if (nameEl) {
+              nameEl.textContent = getHudWeaponName(wKey);
+              nameEl.style.color = w ? w.cssColor : '#e2e8f0';
+            }
+            if (nodeEl) {
+              const isHighlighted = radialState.highlightedSlot === hour;
+              nodeEl.classList.toggle('highlighted', isHighlighted);
+              nodeEl.classList.toggle('current', spec && spec.role === 'EQUIPPED');
+              nodeEl.classList.toggle('selectable', spec && spec.role === 'SELECTABLE');
+            }
+          });
+        }
+
+        function updateRadialCursorVisual(rawX, rawY) {
+          const rect = threeCanvas.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          const maxCursorDist = Math.min(156, Math.max(126, Math.min(rect.width, rect.height) * 0.37));
+          const sensitivity = 1.65;
+
+          if (radialState.lastPointerX === null || radialState.lastPointerY === null) {
+            radialState.lastPointerX = rawX;
+            radialState.lastPointerY = rawY;
+          } else {
+            const ddx = rawX - radialState.lastPointerX;
+            const ddy = rawY - radialState.lastPointerY;
+            radialState.lastPointerX = rawX;
+            radialState.lastPointerY = rawY;
+            radialState.offsetX += ddx * sensitivity;
+            radialState.offsetY += ddy * sensitivity;
+          }
+
+          let dx = radialState.offsetX;
+          let dy = radialState.offsetY;
+          const dist = Math.hypot(dx, dy);
+          if (dist > maxCursorDist && dist > 1e-5) {
+            const scale = maxCursorDist / dist;
+            dx *= scale;
+            dy *= scale;
+            radialState.offsetX = dx;
+            radialState.offsetY = dy;
+          }
+
+          radialState.cursorX = cx + dx;
+          radialState.cursorY = cy + dy;
+          if (radialCursorEl) {
+            radialCursorEl.style.left = `${radialState.cursorX.toFixed(1)}px`;
+            radialCursorEl.style.top = `${radialState.cursorY.toFixed(1)}px`;
+            radialCursorEl.classList.toggle('on-target', Boolean(radialState.highlightedSlot));
+            radialCursorEl.classList.toggle('right-arm', radialState.highlightedArm === 'RIGHT');
+          }
+          return { x: radialState.cursorX, y: radialState.cursorY };
+        }
+
+        function mapPointerToCrosshairTouch(clientX, clientY) {
+          return updateRadialCursorVisual(clientX, clientY);
+        }
+
+        function updateRadialSelectionFromPointer(clientX, clientY) {
+          if (!radialState.menuOpen) return;
+          const rect = threeCanvas.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          const cursorPt = updateRadialCursorVisual(clientX, clientY);
+          const dx = cursorPt.x - cx;
+          const dy = cursorPt.y - cy;
+          const distFromCenter = Math.hypot(dx, dy);
+
+          const slotMap = getRadialSlotWeapons();
+          let matchedSlot = null;
+          if (distFromCenter >= 22) {
+            // クロスヘア中心を原点としたカーソル角度（12時を0°、時計回りを正）から6方向スロットを判定
+            let deg = (Math.atan2(dx, -dy) * 180) / Math.PI;
+            if (deg < -180) deg += 360;
+            if (deg > 180) deg -= 360;
+
+            if (deg >= -75 && deg < -45) matchedSlot = 10;
+            else if (deg >= -135 && deg < -105) matchedSlot = 8;
+            else if (deg >= 45 && deg < 75) matchedSlot = 2;
+            else if (deg >= 105 && deg <= 135) matchedSlot = 4;
+          }
+
+          if (matchedSlot !== null && RADIAL_CLOCK_SPECS[matchedSlot]?.role === 'SELECTABLE') {
+            radialState.highlightedSlot = matchedSlot;
+            radialState.highlightedArm = RADIAL_CLOCK_SPECS[matchedSlot].arm;
+            radialState.highlightedWeapon = slotMap[matchedSlot] || null;
+          } else {
+            radialState.highlightedSlot = null;
+            radialState.highlightedArm = null;
+            radialState.highlightedWeapon = null;
+          }
+          if (radialCursorEl) {
+            radialCursorEl.classList.toggle('on-target', Boolean(radialState.highlightedSlot));
+            radialCursorEl.classList.toggle('right-arm', radialState.highlightedArm === 'RIGHT');
+          }
+          syncRadialWeaponLabels();
+        }
+
+        function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
+          radialState.menuOpen = Boolean(open);
+          if (!radialState.menuOpen) {
+            radialState.highlightedSlot = null;
+            radialState.highlightedArm = null;
+            radialState.highlightedWeapon = null;
+            radialState.lastPointerX = null;
+            radialState.lastPointerY = null;
+            radialState.offsetX = 0;
+            radialState.offsetY = 0;
+          } else {
+            positionRadialNodesAroundCenter();
+            const rect = threeCanvas.getBoundingClientRect();
+            const cx = rect.left + rect.width * 0.5;
+            const cy = rect.top + rect.height * 0.5;
+            radialState.lastPointerX = originClientX ?? null;
+            radialState.lastPointerY = originClientY ?? null;
+            radialState.offsetX = 0;
+            radialState.offsetY = 0;
+            radialState.cursorX = cx;
+            radialState.cursorY = cy;
+            if (radialCursorEl) {
+              radialCursorEl.style.left = `${radialState.cursorX.toFixed(1)}px`;
+              radialCursorEl.style.top = `${radialState.cursorY.toFixed(1)}px`;
+              radialCursorEl.classList.remove('on-target', 'right-arm');
+            }
+          }
+          syncRadialWeaponLabels();
+          if (weaponRadialOverlay) {
+            weaponRadialOverlay.classList.toggle('active', radialState.menuOpen);
+          }
+          if (centerSwapBtn) {
+            centerSwapBtn.classList.toggle('selecting', radialState.menuOpen);
+          }
+        }
+
+        function applyEquippedWeaponForArm(armKey, weaponKey) {
+          if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
+          if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
+          equippedArms[armKey] = weaponKey;
+          resetArmLock(armKey === 'LEFT' ? lockSystem.left : lockSystem.right, armKey);
+          syncRigArmWeapons();
+          rebuildWeaponRangeVisuals();
+          showActionFeedback(`${armKey === 'LEFT' ? '左手' : '右手'}換装完了: ${WEAPONS[weaponKey].name}`, WEAPONS[weaponKey].cssColor);
+        }
+
+        function cancelRadialSwapSession() {
+          radialState.holdingButton = false;
+          radialState.pointerId = null;
+          radialState.pressStartTime = 0;
+          if (centerSwapBtn) centerSwapBtn.classList.remove('charging');
+          if (centerSwapProgress) centerSwapProgress.style.width = '0%';
+          setRadialMenuOpen(false);
+        }
 
         function rebuildWeaponRangeVisuals() {
           const wL = WEAPONS[equippedArms.LEFT];
           const wR = WEAPONS[equippedArms.RIGHT];
 
-          leftOuterLine.geometry.dispose();
-          leftOuterLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wL.maxRange));
-          leftOuterMat.color.setHex(wL.color);
-
-          if (wL.minRange > 0.5) {
-            leftInnerLine.visible = true;
-            leftInnerLine.geometry.dispose();
-            leftInnerLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wL.minRange));
-            leftInnerMat.color.setHex(wL.color);
-          } else {
-            leftInnerLine.visible = false;
+          if (typeof leftOuterLine !== 'undefined' && leftOuterLine && typeof leftOuterMat !== 'undefined') {
+            leftOuterLine.geometry.dispose();
+            leftOuterLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wL.maxRange));
+            leftOuterMat.color.setHex(wL.color);
           }
 
-          rightOuterLine.geometry.dispose();
-          rightOuterLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wR.maxRange));
-          rightOuterMat.color.setHex(wR.color);
-
-          if (wR.minRange > 0.5) {
-            rightInnerLine.visible = true;
-            rightInnerLine.geometry.dispose();
-            rightInnerLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wR.minRange));
-            rightInnerMat.color.setHex(wR.color);
-          } else {
-            rightInnerLine.visible = false;
+          if (typeof leftInnerLine !== 'undefined' && leftInnerLine && typeof leftInnerMat !== 'undefined') {
+            if (wL.minRange > 0.5) {
+              leftInnerLine.visible = true;
+              leftInnerLine.geometry.dispose();
+              leftInnerLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wL.minRange));
+              leftInnerMat.color.setHex(wL.color);
+            } else {
+              leftInnerLine.visible = false;
+            }
           }
 
-          weaponSpecBox.innerHTML =
-            `<div><b>[L-ARM] ${wL.name}</b> (${wL.minRange}〜${wL.maxRange}m / 威力${wL.totalDamage} / 衝撃${wL.impactForce})</div>` +
-            `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> (${wR.minRange}〜${wR.maxRange}m / 威力${wR.totalDamage} / 衝撃${wR.impactForce})</div>` +
-            `<div style="color:#94a3b8;margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
+          if (typeof rightOuterLine !== 'undefined' && rightOuterLine && typeof rightOuterMat !== 'undefined') {
+            rightOuterLine.geometry.dispose();
+            rightOuterLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wR.maxRange));
+            rightOuterMat.color.setHex(wR.color);
+          }
+
+          if (typeof rightInnerLine !== 'undefined' && rightInnerLine && typeof rightInnerMat !== 'undefined') {
+            if (wR.minRange > 0.5) {
+              rightInnerLine.visible = true;
+              rightInnerLine.geometry.dispose();
+              rightInnerLine.geometry = new THREE.BufferGeometry().setFromPoints(buildCircleLoopPoints(wR.minRange));
+              rightInnerMat.color.setHex(wR.color);
+            } else {
+              rightInnerLine.visible = false;
+            }
+          }
+
+          if (leftEquippedTag) {
+            leftEquippedTag.textContent = getHudWeaponName(equippedArms.LEFT);
+            leftEquippedTag.style.color = wL.cssColor;
+            leftEquippedTag.style.borderColor = wL.cssColor;
+          }
+          if (rightEquippedTag) {
+            rightEquippedTag.textContent = getHudWeaponName(equippedArms.RIGHT);
+            rightEquippedTag.style.color = wR.cssColor;
+            rightEquippedTag.style.borderColor = wR.cssColor;
+          }
+
+          if (weaponSpecBox) {
+            weaponSpecBox.innerHTML =
+              `<div><b>[L-ARM] ${wL.name}</b> (${wL.minRange}〜${wL.maxRange}m / 威力${wL.totalDamage} / 衝撃${wL.impactForce})</div>` +
+              `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> (${wR.minRange}〜${wR.maxRange}m / 威力${wR.totalDamage} / 衝撃${wR.impactForce})</div>` +
+              `<div style="color:#94a3b8;margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
+          }
+
+          syncRadialWeaponLabels();
         }
         rebuildWeaponRangeVisuals();
 
@@ -4980,13 +5468,18 @@
           }
         }
 
+        // タップ・フリック・スワイプの判別閾値（慣性パラメータには非干渉）
         const LONG_TAP_DURATION = 460;
-        const LONG_TAP_GAUGE_DELAY = 200;
-        const LONG_TAP_MAX_DRIFT = 10;
-        const FLICK_MIN_DIST = 16;
+        const LONG_TAP_GAUGE_DELAY = 210;
+        const LONG_TAP_MAX_DRIFT = 9;
+        const LONG_TAP_MAX_TRAVEL = 11;
+        const TAP_MAX_DIST = 14;
+        const FLICK_MIN_DIST = 18;
         const FLICK_MAX_DURATION = 215;
-        const FLICK_PAUSE_LIMIT = 95;
-        const SWIPE_STOP_COMMIT_MS = 55;
+        const FLICK_PAUSE_LIMIT = 85;
+        const FLICK_MIN_STRAIGHTNESS = 0.84;
+        const FLICK_MIN_SPEED = 0.34;
+        const SWIPE_STOP_COMMIT_MS = 50;
 
         const input = {
           active: false,
@@ -5008,15 +5501,17 @@
 
         let longTapPulse = null;
 
+        function isStationaryLongTapCandidate(now) {
+          if (!input.active || input.longTapFired) return false;
+          if (input.mode !== 'PENDING' && input.mode !== 'LONG_TAP') return false;
+          const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
+          if (drift >= LONG_TAP_MAX_DRIFT || input.totalTravel > LONG_TAP_MAX_TRAVEL) return false;
+          if (input.mode === 'LONG_TAP') return true;
+          return (now - input.startTime) >= LONG_TAP_GAUGE_DELAY;
+        }
+
         function applyLandingLongTapInertiaDamping() {
-          const isLongTapState =
-            input.active &&
-            (input.mode === 'LONG_TAP' ||
-              (input.mode === 'PENDING' &&
-                !input.longTapFired &&
-                (performance.now() - input.startTime) >= LONG_TAP_GAUGE_DELAY &&
-                Math.hypot(input.lastX - input.startX, input.lastY - input.startY) < LONG_TAP_MAX_DRIFT &&
-                input.totalTravel <= 12));
+          const isLongTapState = isStationaryLongTapCandidate(performance.now());
           if (!isLongTapState) return false;
 
           mech.vel.x *= 0.08;
@@ -5617,9 +6112,9 @@
             consumeBoost(7);
             MechAudio.playBoost(false);
             spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), 0x38bdf8, 6, 2.8);
-            showActionFeedback('AIR RETRO-THRUST 逆噴射水平慣性相殺', '#38bdf8');
+            showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', '#38bdf8');
             if (clientX !== null && clientY !== null && isInitialTrigger) {
-              recordTapViz(clientX, clientY, '#38bdf8', 'RETRO');
+              recordTapViz(clientX, clientY, '#38bdf8', 'BRAKE');
             }
           } else if (mech.airBrakeParticleTimer <= 0) {
             mech.airBrakeParticleTimer = 0.11;
@@ -5627,7 +6122,7 @@
           }
 
           return {
-            type: 'RETRO',
+            type: 'BRAKE',
             dist: Math.hypot(mech.vel.x, mech.vel.z) * 0.45
           };
         }
@@ -5687,8 +6182,9 @@
         const activeGrenades = [];
         const grenadeMeshGeo = new THREE.SphereGeometry(0.32, 10, 10);
         const grenadeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
-        const dangerZoneRingGeo = new THREE.RingGeometry(10.0, 10.5, 56);
-        const dangerZoneFillGeo = new THREE.CircleGeometry(10.0, 56);
+        // グレネード効果範囲を現行(10.5m)の80%である8.4mに設定
+        const dangerZoneRingGeo = new THREE.RingGeometry(7.9, 8.4, 56);
+        const dangerZoneFillGeo = new THREE.CircleGeometry(7.9, 56);
         const blastShockwaveGeo = new THREE.RingGeometry(1.0, 1.25, 56);
         const blastCoreGeo = new THREE.SphereGeometry(1.0, 16, 16);
         const blastEffects = [];
@@ -5755,6 +6251,7 @@
           gameModeState.penaltyNoticeTimer = 0;
           syncMode120TimerHUD();
           cancelActiveInput();
+          cancelRadialSwapSession();
           clearAllProjectiles();
           clearAllGrenades();
           clearAutoRoute();
@@ -5904,7 +6401,6 @@
           spawnParticles(blastCenter, new THREE.Vector3(0, 6.0, 0), 0xfbbf24, 22, 13);
           spawnParticles(blastCenter, new THREE.Vector3(0, 3.5, 0), 0xf97316, 18, 10);
           spawnGrenadeBlastEffect(g.impactPos, g.radius);
-          addWorldLabel(blastCenter, 'GRENADE IMPACT!', '#ff4d4d', 1.35);
 
           if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
             const distToMech = Math.hypot(mech.pos.x - g.impactPos.x, mech.pos.z - g.impactPos.z);
@@ -5959,10 +6455,11 @@
 
           const marker = createGrenadeDangerMarker(gx, gz);
           const flightTime = ENEMY_GRENADE_SPEC.flightTime;
+          // 榴弾のトレイルを約2倍の長さで残す設定
           const trail = createVaporTrail({
-            maxPoints: 26,
-            minRecordDist: 0.36,
-            lifetime: 0.55,
+            maxPoints: 52,
+            minRecordDist: 0.24,
+            lifetime: 1.15,
             color: 0xfdba74,
             opacity: 0.24,
             lineWidth: 1.3
@@ -6575,6 +7072,20 @@
           return { gx, gy, radius };
         }
 
+        function evaluateFlickEligibility(netDist, elapsedMs, pauseSinceMove, now) {
+          if (netDist < FLICK_MIN_DIST) return false;
+          if (elapsedMs > FLICK_MAX_DURATION || pauseSinceMove > FLICK_PAUSE_LIMIT) return false;
+          const straightness = netDist / Math.max(1, input.totalTravel);
+          if (straightness < FLICK_MIN_STRAIGHTNESS) return false;
+
+          const oldest = input.samples[0];
+          const winDt = oldest ? Math.max(16, now - oldest.t) : Math.max(16, elapsedMs);
+          const recentDist = oldest ? Math.hypot(input.lastX - oldest.x, input.lastY - oldest.y) : netDist;
+          const recentSpeed = recentDist / winDt;
+          const avgSpeed = netDist / Math.max(16, elapsedMs);
+          return recentSpeed >= FLICK_MIN_SPEED && avgSpeed >= FLICK_MIN_SPEED * 0.85;
+        }
+
         function commitSwipeMode(now) {
           if (input.mode === 'SWIPE') return;
           input.mode = 'SWIPE';
@@ -6608,6 +7119,13 @@
           input.deferredDy = 0;
           input.longTapPreview = null;
           input.longTapFired = false;
+          syncCenterSwapDimState();
+        }
+
+        function syncCenterSwapDimState() {
+          if (!centerSwapBtn) return;
+          const dim = Boolean(input.active && !radialState.holdingButton && !radialState.menuOpen);
+          centerSwapBtn.classList.toggle('world-touch-dim', dim);
         }
 
         threeCanvas.addEventListener('pointerdown', (e) => {
@@ -6638,8 +7156,9 @@
           input.longTapPreview = !mech.isDestroyed
             ? (mech.isGrounded
                 ? resolveLongPressDestination(e.clientX, e.clientY)
-                : { type: 'RETRO', dist: Math.hypot(mech.vel.x, mech.vel.z) * 0.45 })
+                : { type: 'BRAKE', dist: Math.hypot(mech.vel.x, mech.vel.z) * 0.45 })
             : null;
+          syncCenterSwapDimState();
           beginTouchViz(e.clientX, e.clientY, now);
           autoLevelIdleTimer = 0;
           try { threeCanvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -6684,8 +7203,11 @@
           const netDist = Math.hypot(netDx, netDy);
           const elapsed = now - input.startTime;
 
-          if (netDist >= LONG_TAP_MAX_DRIFT) {
+          if (netDist >= LONG_TAP_MAX_DRIFT || input.totalTravel > LONG_TAP_MAX_TRAVEL) {
             input.longTapPreview = null;
+          }
+
+          if (netDist >= FLICK_MIN_DIST * 0.85) {
             const straightness = netDist / Math.max(1, input.totalTravel);
             const oldest = input.samples[0];
             const winDt = Math.max(16, now - oldest.t);
@@ -6694,8 +7216,8 @@
 
             if (
               elapsed > FLICK_MAX_DURATION ||
-              (netDist >= 20 && straightness < 0.78) ||
-              (elapsed >= 80 && recentSpeed < 0.32 && avgSpeed < 0.32)
+              (netDist >= FLICK_MIN_DIST && straightness < FLICK_MIN_STRAIGHTNESS) ||
+              (elapsed >= 75 && recentSpeed < FLICK_MIN_SPEED && avgSpeed < FLICK_MIN_SPEED)
             ) {
               commitSwipeMode(now);
             }
@@ -6713,12 +7235,12 @@
           const wasSwipe = input.mode === 'SWIPE';
 
           if (gameModeState.screen === 'PLAYING' && input.mode === 'PENDING' && !input.longTapFired) {
-            if (netDist < FLICK_MIN_DIST) {
-              if (elapsed < LONG_TAP_DURATION) {
-                triggerTapAction(e.clientX, e.clientY);
-              }
-            } else if (elapsed <= FLICK_MAX_DURATION && pauseSinceMove <= FLICK_PAUSE_LIMIT) {
+            if (netDist <= TAP_MAX_DIST && input.totalTravel <= TAP_MAX_DIST + 4 && elapsed < LONG_TAP_DURATION) {
+              triggerTapAction(e.clientX, e.clientY);
+            } else if (evaluateFlickEligibility(netDist, elapsed, pauseSinceMove, now)) {
               triggerFlickAction(netDx, netDy, input.startX, input.startY, e.clientX, e.clientY, elapsed);
+            } else if (netDist > TAP_MAX_DIST) {
+              commitSwipeMode(now);
             }
           }
 
@@ -6730,6 +7252,7 @@
           input.deferredDx = 0;
           input.deferredDy = 0;
           input.longTapPreview = null;
+          syncCenterSwapDimState();
           try { threeCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
         }
 
@@ -6738,16 +7261,99 @@
         threeCanvas.addEventListener('lostpointercapture', handlePointerEnd);
         window.addEventListener('pointerup', handlePointerEnd);
         window.addEventListener('pointercancel', handlePointerEnd);
-        window.addEventListener('blur', cancelActiveInput);
-        document.addEventListener('visibilitychange', () => {
-          if (document.hidden) cancelActiveInput();
+        window.addEventListener('blur', function () {
+          cancelActiveInput();
+          if (typeof cancelRadialSwapSession === 'function') {
+            cancelRadialSwapSession();
+          }
         });
-        window.addEventListener('touchcancel', cancelActiveInput, { passive: true });
-        window.addEventListener('touchend', (e) => {
+        document.addEventListener('visibilitychange', function () {
+          if (document.hidden) {
+            cancelActiveInput();
+            if (typeof cancelRadialSwapSession === 'function') {
+              cancelRadialSwapSession();
+            }
+          }
+        });
+        window.addEventListener('touchcancel', function () {
+          cancelActiveInput();
+          if (typeof cancelRadialSwapSession === 'function') {
+            cancelRadialSwapSession();
+          }
+        }, { passive: true });
+        window.addEventListener('touchend', function (e) {
           if (input.active && e.touches && e.touches.length === 0) {
             cancelActiveInput();
           }
         }, { passive: true });
+
+        // 画面下部中央の換装ボタン：ロングタップで6方向ラジアル表示、中央基準スワイプで選択、リリースで換装完了
+        if (centerSwapBtn) {
+          ['touchstart', 'touchmove', 'touchend'].forEach((evt) => {
+            centerSwapBtn.addEventListener(evt, (e) => e.stopPropagation());
+          });
+
+          centerSwapBtn.addEventListener('pointerdown', (e) => {
+            e.stopPropagation();
+            MechAudio.unlock();
+            if (gameModeState.screen !== 'PLAYING' || mech.isDestroyed) return;
+            cancelActiveInput();
+            radialState.holdingButton = true;
+            radialState.pointerId = e.pointerId;
+            radialState.pressStartTime = performance.now();
+            radialState.highlightedSlot = null;
+            radialState.highlightedArm = null;
+            radialState.highlightedWeapon = null;
+            setRadialMenuOpen(false);
+            centerSwapBtn.classList.add('charging');
+            if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '0deg');
+            syncCenterSwapDimState();
+            try { centerSwapBtn.setPointerCapture(e.pointerId); } catch (_) {}
+          });
+
+          const onRadialPointerMove = (e) => {
+            if (!radialState.holdingButton || e.pointerId !== radialState.pointerId) return;
+            e.stopPropagation();
+            if (!radialState.menuOpen) {
+              const elapsed = performance.now() - radialState.pressStartTime;
+              if (elapsed >= RADIAL_LONG_TAP_MS) {
+                centerSwapBtn.classList.remove('charging');
+                if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '360deg');
+                setRadialMenuOpen(true, e.clientX, e.clientY);
+                MechAudio.playUiClick();
+              }
+            }
+            if (radialState.menuOpen) {
+              updateRadialSelectionFromPointer(e.clientX, e.clientY);
+            }
+          };
+
+          const onRadialPointerEnd = (e) => {
+            if (!radialState.holdingButton) return;
+            if (e && e.pointerId !== undefined && radialState.pointerId !== null && e.pointerId !== radialState.pointerId) return;
+            if (e) e.stopPropagation();
+
+            if (radialState.menuOpen && radialState.highlightedArm && radialState.highlightedWeapon) {
+              applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
+              MechAudio.playLock();
+            } else if (radialState.menuOpen) {
+              showActionFeedback('換装キャンセル（対象方向未選択）', '#94a3b8');
+            }
+
+            try {
+              if (radialState.pointerId !== null) centerSwapBtn.releasePointerCapture(radialState.pointerId);
+            } catch (_) {}
+            cancelRadialSwapSession();
+          };
+
+          centerSwapBtn.addEventListener('pointermove', onRadialPointerMove);
+          centerSwapBtn.addEventListener('pointerup', onRadialPointerEnd);
+          centerSwapBtn.addEventListener('pointercancel', onRadialPointerEnd);
+          centerSwapBtn.addEventListener('lostpointercapture', onRadialPointerEnd);
+          window.addEventListener('pointermove', onRadialPointerMove);
+          window.addEventListener('pointerup', onRadialPointerEnd);
+          window.addEventListener('pointercancel', onRadialPointerEnd);
+        }
 
         function fireArmShot(armKey, weapon, target) {
           if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
@@ -6774,6 +7380,24 @@
             dir.z += (Math.random() - 0.5) * sp;
             dir.normalize();
             spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, true, mech.pos, impactPerPellet);
+          }
+
+          // 長射程対戦車重ライフル（ATR）発射時はダッシュと同等の後方ノックバック慣性を発生
+          if (weapon.recoilKick && weapon.recoilKick > 0) {
+            const kickMul = getBoostThrustMultiplier();
+            const kickSpeed = weapon.recoilKick * kickMul;
+            const backX = -baseDir.x;
+            const backZ = -baseDir.z;
+            const horizLen = Math.hypot(backX, backZ);
+            if (horizLen > 1e-4) {
+              const nx = backX / horizLen;
+              const nz = backZ / horizLen;
+              mech.vel.x += nx * kickSpeed;
+              mech.vel.z += nz * kickSpeed;
+              kickSpringCamera(-nx * 5.2 * kickMul, 0, -nz * 6.8 * kickMul);
+              spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
+              showActionFeedback('ATHEAVY RECOIL 重反動ノックバック！', weapon.cssColor);
+            }
           }
 
           if (armKey === 'LEFT') mech.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
@@ -7451,6 +8075,21 @@
         function updateSimulation(dt, elapsedSec) {
           const now = performance.now();
 
+          if (radialState.holdingButton && !radialState.menuOpen) {
+            const holdElapsed = now - radialState.pressStartTime;
+            const holdRatio = THREE.MathUtils.clamp(holdElapsed / RADIAL_LONG_TAP_MS, 0, 1);
+            if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', `${(holdRatio * 360).toFixed(1)}deg`);
+            if (holdElapsed >= RADIAL_LONG_TAP_MS) {
+              if (centerSwapBtn) centerSwapBtn.classList.remove('charging');
+              if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '360deg');
+              const rect = threeCanvas.getBoundingClientRect();
+              setRadialMenuOpen(true, rect.left + rect.width * 0.5, rect.top + rect.height * 0.5);
+              MechAudio.playUiClick();
+            }
+          } else if (!radialState.holdingButton && centerSwapProgress && !radialState.menuOpen) {
+            centerSwapProgress.style.setProperty('--swap-deg', '0deg');
+          }
+
           let timerUiDirty = false;
           if (gameModeState.penaltyFlashTimer > 0) {
             gameModeState.penaltyFlashTimer = Math.max(0, gameModeState.penaltyFlashTimer - dt);
@@ -7500,7 +8139,7 @@
           if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
             const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
             const elapsedMs = now - input.startTime;
-            if (drift < LONG_TAP_MAX_DRIFT && input.totalTravel <= 12) {
+            if (drift < LONG_TAP_MAX_DRIFT && input.totalTravel <= LONG_TAP_MAX_TRAVEL) {
               if (elapsedMs >= LONG_TAP_DURATION) {
                 input.longTapFired = true;
                 input.mode = 'LONG_TAP';
@@ -7834,7 +8473,7 @@
 
           const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
           speedVal.textContent = `${speedKmh}`;
-          const displayState = mech.airBrakeActive && !mech.isGrounded ? 'RETRO' : mech.state;
+          const displayState = mech.airBrakeActive && !mech.isGrounded ? 'BRAKE' : mech.state;
           stateBadge.textContent = mech.isDestroyed ? 'DESTROYED' : displayState;
           stateBadge.className = 'state-badge';
           if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
@@ -8132,79 +8771,119 @@
             ctx2d.restore();
           }
 
-          if (input.active && input.mode === 'PENDING' && !input.longTapFired && input.longTapPreview) {
-            const now = performance.now();
-            const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
+          // 6方向ラジアル換装中：中央クロスヘアを原点としたカーソル＆選択方向インジケーター
+          if (radialState.menuOpen) {
+            const cx = cssW * 0.5;
+            const cy = cssH * 0.5;
+            const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
+            const curX = radialState.cursorX || cx;
+            const curY = radialState.cursorY || cy;
+            const curDx = curX - cx;
+            const curDy = curY - cy;
+            const curDist = Math.hypot(curDx, curDy);
+            const hasActiveSlot = radialState.highlightedSlot !== null && RADIAL_CLOCK_SPECS[radialState.highlightedSlot];
+            const tipX = hasActiveSlot && curDist > 1e-4
+              ? cx + (curDx / curDist) * Math.min(radius, curDist)
+              : curX;
+            const tipY = hasActiveSlot && curDist > 1e-4
+              ? cy + (curDy / curDist) * Math.min(radius, curDist)
+              : curY;
+
+            ctx2d.save();
+            ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx2d.lineWidth = 1.2;
+            ctx2d.setLineDash([4, 4]);
+            ctx2d.beginPath();
+            ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx2d.stroke();
+            ctx2d.setLineDash([]);
+
+            ctx2d.strokeStyle = hasActiveSlot
+              ? (RADIAL_CLOCK_SPECS[radialState.highlightedSlot].arm === 'RIGHT' ? '#fb923c' : '#38bdf8')
+              : 'rgba(253, 224, 71, 0.65)';
+            ctx2d.lineWidth = hasActiveSlot ? 2.4 : 1.6;
+            ctx2d.beginPath();
+            ctx2d.moveTo(cx, cy);
+            ctx2d.lineTo(tipX, tipY);
+            ctx2d.stroke();
+
+            ctx2d.fillStyle = hasActiveSlot ? '#ffffff' : '#fde047';
+            ctx2d.beginPath();
+            ctx2d.arc(tipX, tipY, hasActiveSlot ? 4.8 : 3.8, 0, Math.PI * 2);
+            ctx2d.fill();
+            ctx2d.restore();
+          }
+
+          const now = performance.now();
+          if (isStationaryLongTapCandidate(now) && input.longTapPreview) {
             const elapsed = now - input.startTime;
-            if (drift < LONG_TAP_MAX_DRIFT && input.totalTravel <= 12 && elapsed >= LONG_TAP_GAUGE_DELAY) {
-              const p = THREE.MathUtils.clamp(
-                (elapsed - LONG_TAP_GAUGE_DELAY) / Math.max(1, LONG_TAP_DURATION - LONG_TAP_GAUGE_DELAY),
-                0,
-                1
-              );
-              const fadeIn = THREE.MathUtils.clamp((elapsed - LONG_TAP_GAUGE_DELAY) / 55, 0, 1);
-              const preview = input.longTapPreview;
-              const isCover = preview.type === 'COVER';
-              const isRetro = preview.type === 'RETRO';
-              const accentHex = isCover ? '#34d399' : '#38bdf8';
-              const accentRgb = isCover ? '52, 211, 153' : '56, 189, 248';
-              const pt = toCanvasLocal(input.startX, input.startY);
-              const tx = pt.x;
-              const ty = pt.y;
-              const { gx, gy, radius } = computeLongTapGaugeAnchor(tx, ty, cssW, cssH);
+            const p = THREE.MathUtils.clamp(
+              (elapsed - LONG_TAP_GAUGE_DELAY) / Math.max(1, LONG_TAP_DURATION - LONG_TAP_GAUGE_DELAY),
+              0,
+              1
+            );
+            const fadeIn = THREE.MathUtils.clamp((elapsed - LONG_TAP_GAUGE_DELAY) / 55, 0, 1);
+            const preview = input.longTapPreview;
+            const isCover = preview.type === 'COVER';
+            const isBrake = preview.type === 'BRAKE';
+            const accentHex = isCover ? '#34d399' : '#38bdf8';
+            const accentRgb = isCover ? '52, 211, 153' : '56, 189, 248';
+            const pt = toCanvasLocal(input.startX, input.startY);
+            const tx = pt.x;
+            const ty = pt.y;
+            const { gx, gy, radius } = computeLongTapGaugeAnchor(tx, ty, cssW, cssH);
 
-              ctx2d.save();
-              ctx2d.globalAlpha = fadeIn;
+            ctx2d.save();
+            ctx2d.globalAlpha = fadeIn;
 
-              ctx2d.strokeStyle = `rgba(${accentRgb}, 0.65)`;
-              ctx2d.lineWidth = 1.4;
-              ctx2d.setLineDash([3, 3]);
-              ctx2d.beginPath();
-              ctx2d.moveTo(tx, ty);
-              ctx2d.lineTo(gx, gy + (gy < ty ? radius : -radius));
-              ctx2d.stroke();
-              ctx2d.setLineDash([]);
+            ctx2d.strokeStyle = `rgba(${accentRgb}, 0.65)`;
+            ctx2d.lineWidth = 1.4;
+            ctx2d.setLineDash([3, 3]);
+            ctx2d.beginPath();
+            ctx2d.moveTo(tx, ty);
+            ctx2d.lineTo(gx, gy + (gy < ty ? radius : -radius));
+            ctx2d.stroke();
+            ctx2d.setLineDash([]);
 
-              ctx2d.fillStyle = accentHex;
-              ctx2d.beginPath();
-              ctx2d.arc(tx, ty, 3.2, 0, Math.PI * 2);
-              ctx2d.fill();
+            ctx2d.fillStyle = accentHex;
+            ctx2d.beginPath();
+            ctx2d.arc(tx, ty, 3.2, 0, Math.PI * 2);
+            ctx2d.fill();
 
-              ctx2d.fillStyle = 'rgba(10, 16, 29, 0.84)';
-              ctx2d.beginPath();
-              ctx2d.arc(gx, gy, radius, 0, Math.PI * 2);
-              ctx2d.fill();
+            ctx2d.fillStyle = 'rgba(10, 16, 29, 0.84)';
+            ctx2d.beginPath();
+            ctx2d.arc(gx, gy, radius, 0, Math.PI * 2);
+            ctx2d.fill();
 
-              ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-              ctx2d.lineWidth = 4.2;
-              ctx2d.beginPath();
-              ctx2d.arc(gx, gy, radius - 3, 0, Math.PI * 2);
-              ctx2d.stroke();
+            ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+            ctx2d.lineWidth = 4.2;
+            ctx2d.beginPath();
+            ctx2d.arc(gx, gy, radius - 3, 0, Math.PI * 2);
+            ctx2d.stroke();
 
-              ctx2d.strokeStyle = accentHex;
-              ctx2d.lineWidth = 4.5;
-              ctx2d.lineCap = 'round';
-              ctx2d.shadowColor = accentHex;
-              ctx2d.shadowBlur = 8;
-              ctx2d.beginPath();
-              ctx2d.arc(gx, gy, radius - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
-              ctx2d.stroke();
-              ctx2d.shadowBlur = 0;
+            ctx2d.strokeStyle = accentHex;
+            ctx2d.lineWidth = 4.5;
+            ctx2d.lineCap = 'round';
+            ctx2d.shadowColor = accentHex;
+            ctx2d.shadowBlur = 8;
+            ctx2d.beginPath();
+            ctx2d.arc(gx, gy, radius - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+            ctx2d.stroke();
+            ctx2d.shadowBlur = 0;
 
-              ctx2d.fillStyle = accentHex;
-              ctx2d.font = '900 9px -apple-system, sans-serif';
-              ctx2d.textAlign = 'center';
-              ctx2d.textBaseline = 'middle';
-              ctx2d.fillText(isCover ? 'COVER' : (isRetro ? 'RETRO' : 'MOVE'), gx, gy - 5);
+            ctx2d.fillStyle = accentHex;
+            ctx2d.font = '900 9px -apple-system, sans-serif';
+            ctx2d.textAlign = 'center';
+            ctx2d.textBaseline = 'middle';
+            ctx2d.fillText(isCover ? 'COVER' : (isBrake ? 'BRAKE' : 'MOVE'), gx, gy - 5);
 
-              ctx2d.fillStyle = '#e2e8f0';
-              ctx2d.font = '800 10px -apple-system, sans-serif';
-              const subLabel = isRetro
-                ? `${Math.round(p * 100)}%`
-                : `${Math.round(preview.dist)}m`;
-              ctx2d.fillText(subLabel, gx, gy + 7);
-              ctx2d.restore();
-            }
+            ctx2d.fillStyle = '#e2e8f0';
+            ctx2d.font = '800 10px -apple-system, sans-serif';
+            const subLabel = isBrake
+              ? `${Math.round(p * 100)}%`
+              : `${Math.round(preview.dist)}m`;
+            ctx2d.fillText(subLabel, gx, gy + 7);
+            ctx2d.restore();
           }
 
           if (longTapPulse) {
@@ -8243,6 +8922,9 @@
           renderer.setSize(w, h, false);
           overlay2d.width = Math.round(w * dpr);
           overlay2d.height = Math.round(h * dpr);
+          if (radialState.menuOpen) {
+            positionRadialNodesAroundCenter();
+          }
         }
 
         window.addEventListener('resize', resizeViewport);
@@ -8255,6 +8937,9 @@
           const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
           const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
           cancelActiveInput();
+          cancelRadialSwapSession();
+          setHudMinimized(true);
+          setTipsVisible(false);
           clearAllProjectiles();
           clearAllGrenades();
           clearAllVaporTrails();
@@ -8335,6 +9020,53 @@
           );
         }
 
+        function updateAreaButtonsUI() {
+          const isCity = currentAreaKey === 'VOXEL_CITY';
+          const cfg = BATTLE_AREAS[currentAreaKey];
+          if (areaQuickBtn) {
+            areaQuickBtn.textContent = `🗺 エリア: ${cfg.shortLabel}`;
+            areaQuickBtn.style.borderColor = isCity ? '#f59e0b' : '';
+            areaQuickBtn.style.color = isCity ? '#fef3c7' : '';
+          }
+          if (areaStyleVal) {
+            areaStyleVal.textContent = cfg.label;
+          }
+          if (areaTestBtn) {
+            areaTestBtn.style.background = !isCity ? 'rgba(56,189,248,0.28)' : '';
+            areaTestBtn.style.borderColor = !isCity ? '#38bdf8' : '';
+            areaTestBtn.style.color = !isCity ? '#fff' : '';
+          }
+          if (areaCityBtn) {
+            areaCityBtn.style.background = isCity ? 'rgba(245,158,11,0.28)' : '';
+            areaCityBtn.style.borderColor = isCity ? '#f59e0b' : '';
+            areaCityBtn.style.color = isCity ? '#fff7ed' : '';
+          }
+          if (menuAreaCurrentLabel) {
+            menuAreaCurrentLabel.textContent = cfg.label;
+            menuAreaCurrentLabel.style.color = isCity ? '#fbbf24' : '#38bdf8';
+          }
+          if (menuAreaTestBtn) {
+            menuAreaTestBtn.classList.toggle('active', !isCity);
+          }
+          if (menuAreaCityBtn) {
+            menuAreaCityBtn.classList.toggle('active', isCity);
+          }
+        }
+
+        function switchBattleArea(areaKey) {
+          if (!BATTLE_AREAS[areaKey] || currentAreaKey === areaKey) return;
+          applyBattleAreaEnvironment(areaKey);
+          updateAreaButtonsUI();
+          const cfg = BATTLE_AREAS[areaKey];
+          resetAll(
+            areaKey === 'VOXEL_CITY'
+              ? 'バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル)'
+              : `バトルエリア切替: ${cfg.label}`
+          );
+        }
+
+        updateAreaButtonsUI();
+
         function startMode(modeKey) {
           if (resultOverlay) resultOverlay.classList.remove('open');
           if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
@@ -8347,10 +9079,11 @@
           gameModeState.penaltyNoticeTimer = 0;
           syncMode120TimerHUD();
 
+          const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
           resetAll(
             gameModeState.mode === 'MODE_120'
-              ? '120秒モード開始！ 撃破ペナルティ -10秒'
-              : 'テストモード開始'
+              ? `120秒モード開始 (${areaCfg.label})！ 撃破ペナルティ -10秒`
+              : `テストモード開始 (${areaCfg.label})`
           );
         }
 
@@ -8358,10 +9091,30 @@
           gameModeState.screen = 'MENU';
           gameModeState.penaltyFlashTimer = 0;
           gameModeState.penaltyNoticeTimer = 0;
+          setHudMinimized(true);
+          setTipsVisible(false);
           syncMode120TimerHUD();
+          updateAreaButtonsUI();
           if (resultOverlay) resultOverlay.classList.remove('open');
           if (mainMenuOverlay) mainMenuOverlay.classList.remove('hidden');
           cancelActiveInput();
+          cancelRadialSwapSession();
+        }
+
+        if (menuAreaTestBtn) {
+          menuAreaTestBtn.addEventListener('click', () => {
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            switchBattleArea('TEST_ARENA');
+          });
+        }
+
+        if (menuAreaCityBtn) {
+          menuAreaCityBtn.addEventListener('click', () => {
+            MechAudio.unlock();
+            MechAudio.playUiClick();
+            switchBattleArea('VOXEL_CITY');
+          });
         }
 
         startTestModeBtn.addEventListener('click', () => {
@@ -8407,43 +9160,6 @@
           tuningDrawer.classList.remove('open');
           openMainMenu();
         });
-
-        function updateAreaButtonsUI() {
-          const isCity = currentAreaKey === 'VOXEL_CITY';
-          const cfg = BATTLE_AREAS[currentAreaKey];
-          if (areaQuickBtn) {
-            areaQuickBtn.textContent = `🗺 エリア: ${cfg.shortLabel}`;
-            areaQuickBtn.style.borderColor = isCity ? '#f59e0b' : '';
-            areaQuickBtn.style.color = isCity ? '#fef3c7' : '';
-          }
-          if (areaStyleVal) {
-            areaStyleVal.textContent = cfg.label;
-          }
-          if (areaTestBtn) {
-            areaTestBtn.style.background = !isCity ? 'rgba(56,189,248,0.28)' : '';
-            areaTestBtn.style.borderColor = !isCity ? '#38bdf8' : '';
-            areaTestBtn.style.color = !isCity ? '#fff' : '';
-          }
-          if (areaCityBtn) {
-            areaCityBtn.style.background = isCity ? 'rgba(245,158,11,0.28)' : '';
-            areaCityBtn.style.borderColor = isCity ? '#f59e0b' : '';
-            areaCityBtn.style.color = isCity ? '#fff7ed' : '';
-          }
-        }
-
-        function switchBattleArea(areaKey) {
-          if (!BATTLE_AREAS[areaKey] || currentAreaKey === areaKey) return;
-          applyBattleAreaEnvironment(areaKey);
-          updateAreaButtonsUI();
-          const cfg = BATTLE_AREAS[areaKey];
-          resetAll(
-            areaKey === 'VOXEL_CITY'
-              ? 'バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル)'
-              : `バトルエリア切替: ${cfg.label}`
-          );
-        }
-
-        updateAreaButtonsUI();
 
         if (areaQuickBtn) {
           areaQuickBtn.addEventListener('click', () => {
@@ -8560,26 +9276,6 @@
           MechAudio.playUiClick();
           switchPlayerFrameStyle('IRONCLAD');
           updateFrameButtonsUI();
-        });
-
-        armWeaponBtns.forEach((btn) => {
-          btn.addEventListener('click', () => {
-            MechAudio.unlock();
-            MechAudio.playUiClick();
-            const arm = btn.dataset.arm;
-            const weaponKey = btn.dataset.weapon;
-            if (!arm || !WEAPONS[weaponKey]) return;
-            equippedArms[arm] = weaponKey;
-            armWeaponBtns.forEach((b) => {
-              if (b.dataset.arm === arm) {
-                b.classList.toggle('active', b.dataset.weapon === weaponKey);
-              }
-            });
-            resetArmLock(arm === 'LEFT' ? lockSystem.left : lockSystem.right, arm);
-            syncRigArmWeapons();
-            rebuildWeaponRangeVisuals();
-            showActionFeedback(`${arm === 'LEFT' ? '左手' : '右手'}武装切替: ${WEAPONS[weaponKey].name}`, WEAPONS[weaponKey].cssColor);
-          });
         });
 
         sensSlider.addEventListener('input', () => {
