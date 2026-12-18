@@ -9,9 +9,14 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00031.20261219_01-18-00
+    Version : Ver.1.02.00032.20261219_01-25-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00032.20261219_01-25-00]
+    - Pulled the landscape camera back slightly (distance scale 0.65 -> 0.71,
+      ~7.28m -> ~7.95m at default distance) with matching height and shoulder
+      offset so the player mech matches its apparent size in portrait mode.
+
     [Ver.1.02.00031.20261219_01-18-00]
     - Brought the camera closer in landscape orientation (~35% shorter camera
       distance with balanced camera height and shoulder offset) so the player
@@ -2114,7 +2119,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00031.20261219_01-18-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00032.20261219_01-25-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2132,6 +2137,13 @@
 
   <script>
     const RELEASE_NOTES = [
+      {
+        version: 'Ver.1.02.00032.20261219_01-25-00',
+        baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+        changes: [
+          'Slightly pulled back the landscape camera (0.65x -> 0.71x distance scale) with proportional height and shoulder dolly to match portrait apparent mech size'
+        ]
+      },
       {
         version: 'Ver.1.02.00031.20261219_01-18-00',
         baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -3164,13 +3176,13 @@
         // 利き腕状態（武器換装ボタン配置および横画面ドリー・レティクルオフセット共通）
         let lastHandedSide = 'RIGHT'; // 'LEFT' | 'RIGHT'
         const LANDSCAPE_RETICLE_OFFSET = 0.038; // 右手: 46.2% / 左手: 53.8%
-        const LANDSCAPE_DOLLY_SHOULDER = 1.48;  // カメラ近接に合わせて調整（右手: +1.48m 自機左ドリー / 左手: -1.48m 自機右ドリー）
+        const LANDSCAPE_DOLLY_SHOULDER = 1.56;  // カメラ距離微調整に連動した肩越しドリー幅（右手: +1.56m / 左手: -1.56m）
         const PORTRAIT_DOLLY_SHOULDER = 1.25;
         const LANDSCAPE_LOOK_LATERAL_FACTOR = 0.68;
         const PORTRAIT_LOOK_LATERAL_FACTOR = 0.38;
-        const LANDSCAPE_CAM_DIST_SCALE = 0.65;  // 横持ち時はカメラを約35%寄せて自機を大きく表示
+        const LANDSCAPE_CAM_DIST_SCALE = 0.71;  // 縦画面での自機の見かけサイズと一致するようわずかに引いた距離倍率
         const PORTRAIT_CAM_DIST_SCALE = 1.0;
-        const LANDSCAPE_CAM_HEIGHT = 2.32;
+        const LANDSCAPE_CAM_HEIGHT = 2.38;
         const PORTRAIT_CAM_HEIGHT = 2.65;
 
         const layoutState = {
