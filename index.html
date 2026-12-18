@@ -3749,7 +3749,7 @@
           const minR = Math.max(0.0, Math.min(maxR - 0.25, w.minRange || 0.0));
 
           const group = new THREE.Group();
-          group.position.set(mech.pos.x, mech.pos.y + 0.08, mech.pos.z);
+          group.position.set(mech.pos.x, mech.pos.y + RANGE_RING_MID_Y, mech.pos.z);
 
           const bandInner = minR > 0.05 ? minR : 0.05;
           const bandGeo = new THREE.RingGeometry(bandInner, maxR, 96);
@@ -3819,7 +3819,7 @@
             const bandAlpha = t <= 0.55 ? 0.30 : (1.0 - fadeT) * 0.30;
             const ringAlpha = t <= 0.55 ? 0.96 : (1.0 - fadeT * 0.82) * 0.96;
 
-            p.group.position.set(mech.pos.x, mech.pos.y + 0.08, mech.pos.z);
+            p.group.position.set(mech.pos.x, mech.pos.y + RANGE_RING_MID_Y, mech.pos.z);
             p.group.scale.set(scaleXZ, 1.0, scaleXZ);
             p.bandMat.opacity = bandAlpha;
             p.ringMat.opacity = ringAlpha;
