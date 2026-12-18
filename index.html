@@ -4123,6 +4123,26 @@
         const RANGE_GLOW_BASE_OPACITY = 0.07;
         const RANGE_GLOW_PEAK_OPACITY = 0.20;
 
+        function computeScreenConsistentScale(ringRadius, radialOffset = 0) {
+          const mechObj = (typeof window !== 'undefined' && window.mech) ? window.mech : null;
+          const basePos = (mechObj && mechObj.pos)
+            ? mechObj.pos
+            : { x: 0, y: 0, z: 0 };
+          const refRadius = Math.max(0.15, ringRadius + radialOffset);
+          const sampleX = basePos.x + refRadius;
+          const sampleY = basePos.y + RANGE_RING_MID_Y + 0.012;
+          const sampleZ = basePos.z;
+          const camX = (camera && camera.position) ? camera.position.x : 0;
+          const camY = (camera && camera.position) ? camera.position.y : 12;
+          const camZ = (camera && camera.position) ? camera.position.z : 24;
+          const distToCam = Math.max(2.0, Math.hypot(sampleX - camX, sampleY - camY, sampleZ - camZ));
+          const fovRad = THREE.MathUtils.degToRad((camera && camera.fov) || BASE_FOV);
+          const visibleHeightAtDist = 2.0 * distToCam * Math.tan(fovRad * 0.5);
+          const refDist = 28.0;
+          const refVisibleHeight = 2.0 * refDist * Math.tan(THREE.MathUtils.degToRad(BASE_FOV * 0.5));
+          return THREE.MathUtils.clamp(visibleHeightAtDist / Math.max(1e-4, refVisibleHeight), 0.35, 3.2);
+        }
+
         // 射程リング実線付近から内側(MAX)/外側(MIN)へ流れながら消える薄いパルス実線
         function createRangePulseRing(colorHex, kind = 'MAX') {
           const geo = buildRangeRingGeometry(1.0, kind);
@@ -4148,8 +4168,9 @@
 
           const period = 1.45;
           const t = (((elapsedSec + phaseOffset) % period) + period) % period / period;
-          const travel = THREE.MathUtils.clamp(radius * 0.14, 1.1, 6.5);
           const isInward = entry.kind === 'MAX';
+          const screenScale = computeScreenConsistentScale(radius, isInward ? -0.6 : 0.6);
+          const travel = THREE.MathUtils.clamp(radius * 0.14, 1.1, 6.5) * screenScale;
 
           const targetRadius = isInward
             ? Math.max(0.15, radius - 0.12 - t * travel)
@@ -4244,7 +4265,8 @@
           const edgeB = baseColor.b * 0.42;
 
           const isInward = entry.kind === 'MAX';
-          const span = THREE.MathUtils.clamp(radius * 0.0425, 0.55, 2.2);
+          const screenScale = computeScreenConsistentScale(radius, isInward ? -0.5 : 0.5);
+          const span = THREE.MathUtils.clamp(radius * 0.0425, 0.55, 2.2) * screenScale;
           const rSolid = Math.max(0.05, radius);
           const rEnd = isInward
             ? Math.max(0.05, radius - span)
@@ -9431,6 +9453,10 @@
             }
             const wL = WEAPONS[equippedArms.LEFT];
             const wR = WEAPONS[equippedArms.RIGHT];
+            updateRangeGlowBand(leftOuterGlow, wL.maxRange, wL.color, true);
+            updateRangeGlowBand(leftInnerGlow, wL.minRange, wL.color, wL.minRange > 0.5);
+            updateRangeGlowBand(rightOuterGlow, wR.maxRange, wR.color, true);
+            updateRangeGlowBand(rightInnerGlow, wR.minRange, wR.color, wR.minRange > 0.5);
             updateRangeTrianglePlacement(leftOuterTri, wL.maxRange, 'MAX', camDir);
             updateRangeTrianglePlacement(leftInnerTri, wL.minRange, 'MIN', camDir);
             updateRangeTrianglePlacement(rightOuterTri, wR.maxRange, 'MAX', camDir);
