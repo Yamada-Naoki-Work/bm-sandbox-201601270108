@@ -3738,6 +3738,106 @@
         rangeVisGroup.position.y = 0.03;
         scene.add(rangeVisGroup);
 
+        const rangeSwapPulses = [];
+        const SWAP_PULSE_DURATION = 1.0;
+
+        function triggerRangeSwapPulse(armKey, weaponKey) {
+          const w = WEAPONS[weaponKey];
+          if (!w) return;
+
+          const maxR = Math.max(1.0, w.maxRange || 10.0);
+          const minR = Math.max(0.0, Math.min(maxR - 0.25, w.minRange || 0.0));
+
+          const group = new THREE.Group();
+          group.position.set(mech.pos.x, mech.pos.y + 0.08, mech.pos.z);
+
+          const bandInner = minR > 0.05 ? minR : 0.05;
+          const bandGeo = new THREE.RingGeometry(bandInner, maxR, 96);
+          const bandMat = new THREE.MeshBasicMaterial({
+            color: w.color,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.30,
+            depthWrite: false
+          });
+          const bandMesh = new THREE.Mesh(bandGeo, bandMat);
+          bandMesh.rotation.x = -Math.PI / 2;
+          group.add(bandMesh);
+
+          const ringGeo = new THREE.RingGeometry(Math.max(0.05, maxR - 0.75), maxR, 96);
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: w.color,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.96,
+            depthWrite: false
+          });
+          const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+          ringMesh.rotation.x = -Math.PI / 2;
+          ringMesh.position.y = 0.015;
+          group.add(ringMesh);
+
+          group.scale.set(0.02, 1.0, 0.02);
+          scene.add(group);
+
+          rangeSwapPulses.push({
+            armKey,
+            elapsed: 0,
+            duration: SWAP_PULSE_DURATION,
+            group,
+            bandMesh,
+            bandMat,
+            bandGeo,
+            ringMesh,
+            ringMat,
+            ringGeo
+          });
+        }
+
+        function updateRangeSwapPulses(dt) {
+          for (let i = rangeSwapPulses.length - 1; i >= 0; i--) {
+            const p = rangeSwapPulses[i];
+            p.elapsed += dt;
+            const t = THREE.MathUtils.clamp(p.elapsed / p.duration, 0, 1);
+
+            if (t >= 1.0 || mech.isDestroyed) {
+              scene.remove(p.group);
+              p.bandGeo.dispose();
+              p.bandMat.dispose();
+              p.ringGeo.dispose();
+              p.ringMat.dispose();
+              rangeSwapPulses.splice(i, 1);
+              continue;
+            }
+
+            // 0.0〜0.55 で地面にリングを広げ、0.55〜1.0 で塗りつぶし範囲をフェードアウト
+            const expandT = THREE.MathUtils.clamp(t / 0.55, 0, 1);
+            const easeOut = 1.0 - Math.pow(1.0 - expandT, 3);
+            const scaleXZ = 0.02 + 0.98 * easeOut;
+
+            const fadeT = t <= 0.55 ? 0 : (t - 0.55) / 0.45;
+            const bandAlpha = t <= 0.55 ? 0.30 : (1.0 - fadeT) * 0.30;
+            const ringAlpha = t <= 0.55 ? 0.96 : (1.0 - fadeT * 0.82) * 0.96;
+
+            p.group.position.set(mech.pos.x, mech.pos.y + 0.08, mech.pos.z);
+            p.group.scale.set(scaleXZ, 1.0, scaleXZ);
+            p.bandMat.opacity = bandAlpha;
+            p.ringMat.opacity = ringAlpha;
+          }
+        }
+
+        function clearRangeSwapPulses() {
+          for (let i = rangeSwapPulses.length - 1; i >= 0; i--) {
+            const p = rangeSwapPulses[i];
+            scene.remove(p.group);
+            p.bandGeo.dispose();
+            p.bandMat.dispose();
+            p.ringGeo.dispose();
+            p.ringMat.dispose();
+          }
+          rangeSwapPulses.length = 0;
+        }
+
         function buildCircleLoopPoints(radius, segs = 128) {
           const pts = [];
           for (let i = 0; i < segs; i++) {
@@ -4014,6 +4114,7 @@
           resetArmLock(armKey === 'LEFT' ? lockSystem.left : lockSystem.right, armKey);
           syncRigArmWeapons();
           rebuildWeaponRangeVisuals();
+          triggerRangeSwapPulse(armKey, weaponKey);
           showActionFeedback(`${armKey === 'LEFT' ? '左手' : '右手'}換装完了: ${WEAPONS[weaponKey].name}`, WEAPONS[weaponKey].cssColor);
         }
 
@@ -8565,6 +8666,7 @@
 
           rangeVisGroup.visible = rangeVisEnabled && !mech.isDestroyed;
           rangeVisGroup.position.set(mech.pos.x, mech.pos.y + 0.06, mech.pos.z);
+          updateRangeSwapPulses(dt);
           dirLight.position.set(mech.pos.x + 35, mech.pos.y + 68, mech.pos.z + 25);
           dirLight.target.position.copy(mech.pos);
           dirLight.target.updateMatrixWorld();
@@ -9201,6 +9303,7 @@
           setTipsVisible(false);
           clearAllProjectiles();
           clearAllGrenades();
+          clearRangeSwapPulses();
           clearAllVaporTrails();
           for (const tr of getTrailSetList(playerTrailSet)) {
             tr.dead = false;
@@ -9604,6 +9707,7 @@
         window.addEventListener('pagehide', () => {
           clearInterval(watchdogId);
           try {
+            clearRangeSwapPulses();
             clearAllGrenades();
             disposeArenaGroup();
             renderer.dispose();
