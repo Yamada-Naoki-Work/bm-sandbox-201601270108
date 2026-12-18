@@ -558,7 +558,7 @@
 
     .arc-bg {
       fill: none;
-      stroke: rgba(15, 23, 42, 0.72);
+      stroke: rgba(15, 23, 42, 0.16);
       stroke-width: 6.5;
       stroke-linecap: round;
     }
@@ -567,6 +567,7 @@
       fill: none;
       stroke-width: 5.5;
       stroke-linecap: round;
+      opacity: 0.36;
       transition: stroke 0.12s ease;
     }
     #leftArcFill, #rightArcFill { stroke: #22c55e; }
@@ -577,17 +578,19 @@
       stroke: transparent;
       stroke-width: 6.5;
       stroke-linecap: round;
+      opacity: 0.22;
       transition: stroke 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
     }
     .armor-arc-border.low-glow {
       stroke: #ff2a2a;
       stroke-width: 7.5;
+      opacity: 0.42;
       animation: armorRimGlow 0.42s ease-in-out infinite alternate;
     }
 
     .armor-arc-bg {
       fill: none;
-      stroke: rgba(15, 23, 42, 0.72);
+      stroke: rgba(15, 23, 42, 0.10);
       stroke-width: 6.5;
       stroke-linecap: round;
     }
@@ -597,6 +600,8 @@
       stroke: #22c55e;
       stroke-width: 5.5;
       stroke-linecap: round;
+      stroke-opacity: 0.24;
+      opacity: 0.24;
       transition: stroke 0.15s ease;
     }
 
@@ -605,14 +610,15 @@
       stroke: #ffffff;
       stroke-width: 5.5;
       stroke-linecap: round;
+      stroke-opacity: 0.34;
       opacity: 0;
     }
     .armor-arc-damage.flashing {
-      opacity: 1;
+      opacity: 0.34;
       animation: armorDamageBlink 0.06s steps(2, end) infinite;
     }
     .armor-arc-damage.draining {
-      opacity: 0.88;
+      opacity: 0.24;
       filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95));
     }
 
@@ -627,6 +633,7 @@
       letter-spacing: 0.04em;
       font-variant-numeric: tabular-nums;
       color: #4ade80;
+      opacity: 0.26;
       text-shadow: 0 0 10px rgba(34, 197, 94, 0.55), 0 1px 3px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
       pointer-events: none;
@@ -645,13 +652,13 @@
     @keyframes armorDamageBlink {
       0% {
         stroke: #ffffff;
-        stroke-opacity: 1.0;
+        stroke-opacity: 0.86;
         stroke-width: 5.8;
         filter: drop-shadow(0 0 8px #ffffff) drop-shadow(0 0 16px #ffffff);
       }
       100% {
         stroke: #e2e8f0;
-        stroke-opacity: 0.12;
+        stroke-opacity: 0.10;
         stroke-width: 5.8;
         filter: none;
       }
@@ -660,27 +667,28 @@
     @keyframes armorRimGlow {
       from {
         stroke: #ff2a2a;
-        stroke-opacity: 1.0;
+        stroke-opacity: 0.82;
         stroke-width: 7.8;
         filter: drop-shadow(0 0 5px #ff2a2a) drop-shadow(0 0 12px rgba(239, 68, 68, 0.95));
       }
       to {
         stroke: #fca5a5;
-        stroke-opacity: 0.65;
+        stroke-opacity: 0.48;
         stroke-width: 7.0;
         filter: drop-shadow(0 0 2px #ef4444);
       }
     }
 
     @keyframes armorPctPulse {
-      from { opacity: 1.0; }
-      to   { opacity: 0.55; }
+      from { opacity: 0.82; }
+      to   { opacity: 0.44; }
     }
 
     .arc-label {
       font-size: 9px;
       font-weight: 900;
       fill: #cbd5e1;
+      fill-opacity: 0.36;
       text-anchor: middle;
       dominant-baseline: central;
       letter-spacing: 0.05em;
@@ -697,9 +705,10 @@
       letter-spacing: 0.05em;
       padding: 2px 5px;
       border-radius: 4px;
-      background: rgba(10, 16, 29, 0.86);
-      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(10, 16, 29, 0.18);
+      border: 1px solid rgba(148, 163, 184, 0.18);
       color: #f8fafc;
+      opacity: 0.38;
       text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
       white-space: nowrap;
       pointer-events: none;
@@ -722,6 +731,7 @@
       inset: 0;
       z-index: 38;
       display: none;
+      opacity: 0.36;
       pointer-events: none;
     }
     .weapon-radial-overlay.active {
@@ -736,8 +746,8 @@
       transform: translate(-50%, -50%);
       border-radius: 50%;
       border: 2px solid #fde047;
-      background: rgba(253, 224, 71, 0.22);
-      box-shadow: 0 0 14px rgba(253, 224, 71, 0.85);
+      background: rgba(253, 224, 71, 0.06);
+      box-shadow: 0 0 14px rgba(253, 224, 71, 0.30);
       pointer-events: none;
       z-index: 41;
       transition: border-color 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
@@ -756,13 +766,13 @@
     .radial-cursor.on-target {
       transform: translate(-50%, -50%) scale(1.22);
       border-color: #38bdf8;
-      background: rgba(56, 189, 248, 0.28);
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.95);
+      background: rgba(56, 189, 248, 0.08);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.36);
     }
     .radial-cursor.on-target.right-arm {
       border-color: #fb923c;
-      background: rgba(251, 146, 60, 0.30);
-      box-shadow: 0 0 18px rgba(251, 146, 60, 0.95);
+      background: rgba(251, 146, 60, 0.08);
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.36);
     }
     .radial-slot-node {
       position: fixed;
@@ -770,10 +780,10 @@
       min-width: 72px;
       padding: 5px 8px;
       border-radius: 8px;
-      background: rgba(10, 16, 29, 0.90);
-      border: 1px solid rgba(148, 163, 184, 0.45);
+      background: rgba(10, 16, 29, 0.22);
+      border: 1px solid rgba(148, 163, 184, 0.18);
       color: #e2e8f0;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.16);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -793,33 +803,33 @@
       line-height: 1.15;
     }
     .radial-slot-node.current {
-      border-color: rgba(148, 163, 184, 0.72);
-      background: rgba(30, 41, 59, 0.92);
-      opacity: 0.88;
+      border-color: rgba(148, 163, 184, 0.26);
+      background: rgba(30, 41, 59, 0.24);
+      opacity: 0.34;
     }
     .radial-slot-node.dimmed-equipped {
-      opacity: 0.32;
-      border-color: rgba(148, 163, 184, 0.35);
-      background: rgba(15, 23, 42, 0.65);
+      opacity: 0.10;
+      border-color: rgba(148, 163, 184, 0.14);
+      background: rgba(15, 23, 42, 0.16);
       box-shadow: none;
     }
     .radial-slot-node.selectable.left-arm {
-      border-color: rgba(56, 189, 248, 0.55);
+      border-color: rgba(56, 189, 248, 0.22);
     }
     .radial-slot-node.selectable.right-arm {
-      border-color: rgba(251, 146, 60, 0.55);
+      border-color: rgba(251, 146, 60, 0.22);
     }
     .radial-slot-node.highlighted {
       transform: translate(-50%, -50%) scale(1.16);
-      background: rgba(14, 165, 233, 0.36);
-      border: 2px solid #ffffff;
+      background: rgba(14, 165, 233, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.62);
       color: #ffffff;
-      box-shadow: 0 0 18px rgba(56, 189, 248, 0.9), 0 0 8px rgba(255, 255, 255, 0.85);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.36), 0 0 8px rgba(255, 255, 255, 0.30);
       z-index: 40;
     }
     .radial-slot-node.highlighted.right-arm {
-      background: rgba(249, 115, 22, 0.38);
-      box-shadow: 0 0 18px rgba(251, 146, 60, 0.92), 0 0 8px rgba(255, 255, 255, 0.85);
+      background: rgba(249, 115, 22, 0.14);
+      box-shadow: 0 0 18px rgba(251, 146, 60, 0.36), 0 0 8px rgba(255, 255, 255, 0.30);
     }
 
     .low-boost-alert {
@@ -832,10 +842,10 @@
       letter-spacing: 0.1em;
       padding: 2px 8px;
       border-radius: 4px;
-      background: rgba(185, 28, 28, 0.9);
-      border: 1px solid #fca5a5;
-      color: #ffffff;
-      box-shadow: 0 0 14px rgba(239, 68, 68, 0.8);
+      background: rgba(185, 28, 28, 0.26);
+      border: 1px solid rgba(252, 165, 165, 0.38);
+      color: rgba(255, 255, 255, 0.62);
+      box-shadow: 0 0 14px rgba(239, 68, 68, 0.22);
       white-space: nowrap;
       opacity: 0;
       pointer-events: none;
@@ -871,11 +881,11 @@
       letter-spacing: 0.04em;
       padding: 2px 5px;
       border-radius: 4px;
-      background: rgba(124, 45, 18, 0.9);
+      background: rgba(124, 45, 18, 0.96);
       border: 1px solid #fb923c;
-      color: #ffedd5;
-      box-shadow: 0 0 10px rgba(249, 115, 22, 0.65);
+      color: #fff7ed;
       white-space: nowrap;
+      word-break: keep-all;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.12s ease;
@@ -936,20 +946,20 @@
     .reticle-ring {
       position: absolute;
       inset: 16px;
-      border: 1.5px solid rgba(56, 189, 248, 0.78);
+      border: 1.5px solid rgba(56, 189, 248, 0.24);
       border-radius: 50%;
-      box-shadow: 0 0 8px rgba(56, 189, 248, 0.25);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.08);
       transition: transform 0.08s ease-out, border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
     }
 
     .reticle-converge {
       position: absolute;
       inset: 16px;
-      border: 1.8px solid #38bdf8;
+      border: 1.8px solid rgba(56, 189, 248, 0.38);
       border-radius: 50%;
       opacity: 0;
       transform: scale(1.95);
-      box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.16);
       pointer-events: none;
       transition: border-color 0.12s ease, box-shadow 0.12s ease;
     }
@@ -962,7 +972,7 @@
     }
 
     .reticle-box.orbiting .reticle-orbit {
-      border-color: rgba(56, 189, 248, 0.55);
+      border-color: rgba(56, 189, 248, 0.16);
       animation: spinOrbit 6s linear infinite;
     }
 
@@ -1013,10 +1023,10 @@
       letter-spacing: 0.06em;
       padding: 2px 7px;
       border-radius: 4px;
-      background: rgba(10, 16, 29, 0.86);
-      color: #38bdf8;
+      background: rgba(10, 16, 29, 0.20);
+      color: rgba(56, 189, 248, 0.60);
       white-space: nowrap;
-      border: 1px solid rgba(56, 189, 248, 0.35);
+      border: 1px solid rgba(56, 189, 248, 0.12);
     }
     .reticle-tag.hidden { display: none; }
 
@@ -1270,6 +1280,19 @@
     .center-swap-btn.world-touch-dim {
       opacity: 0.14;
       box-shadow: none;
+    }
+    .center-swap-btn.handed-positioned {
+      position: fixed;
+      bottom: calc(max(18px, env(safe-area-inset-bottom)) + 26px);
+      left: var(--swap-left, 50%);
+      transform: translateX(-50%);
+      transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease, left 0.16s ease;
+    }
+    .center-swap-btn.handed-positioned:active {
+      transform: translateX(-50%) scale(0.95);
+    }
+    .center-swap-btn.handed-positioned.selecting {
+      transform: translateX(-50%) scale(1.06);
     }
     .center-swap-btn.charging {
       opacity: 1;
@@ -2514,6 +2537,22 @@
 
         const BASE_FOV = 64;
         const camera = new THREE.PerspectiveCamera(BASE_FOV, vpInit.w / vpInit.h, 0.2, 760);
+        const PORTRAIT_ASPECT_REF = 390 / 844;
+        let currentBaseFov = BASE_FOV;
+
+        function computeOrientationAdjustedFov(aspect) {
+          const safeAspect = Math.max(0.35, Number.isFinite(aspect) ? aspect : PORTRAIT_ASPECT_REF);
+          // 縦画面基準のアスペクト比から横画面へ回転した際、水平視野が広がりすぎないよう縦基準FOVへ補正
+          if (safeAspect <= 1.05) {
+            return BASE_FOV;
+          }
+          const halfVertRad = THREE.MathUtils.degToRad(BASE_FOV * 0.5);
+          const tanHalfVert = Math.tan(halfVertRad);
+          const landscapeFactor = Math.pow(safeAspect / PORTRAIT_ASPECT_REF, 0.28);
+          const adjustedTan = tanHalfVert / THREE.MathUtils.clamp(landscapeFactor, 1.0, 1.55);
+          const deg = THREE.MathUtils.radToDeg(2.0 * Math.atan(adjustedTan));
+          return THREE.MathUtils.clamp(deg, 46, BASE_FOV);
+        }
 
         let renderer = null;
         const contextOptsList = [
@@ -7513,9 +7552,38 @@
           centerSwapBtn.classList.toggle('world-touch-dim', dim);
         }
 
+        let lastHandedSide = null; // 'LEFT' | 'RIGHT' | null
+
+        function applyHandedSwapButtonPosition() {
+          if (!centerSwapBtn) return;
+          const { w, h } = getViewportSize();
+          const isLandscape = w > h * 1.08;
+          if (!isLandscape || !lastHandedSide) {
+            centerSwapBtn.classList.remove('handed-positioned');
+            centerSwapBtn.style.removeProperty('--swap-left');
+            return;
+          }
+          // 右手操作時の画像基準に合わせ、左右とも画面端から約15%（最小96px〜最大180px）の対称距離に配置
+          const thumbInset = Math.round(Math.max(96, Math.min(180, w * 0.15)));
+          const targetLeft = lastHandedSide === 'RIGHT'
+            ? Math.round(w - thumbInset)
+            : thumbInset;
+          centerSwapBtn.classList.add('handed-positioned');
+          centerSwapBtn.style.setProperty('--swap-left', `${targetLeft}px`);
+        }
+
+        function recordHandedSideFromClientX(clientX) {
+          if (!Number.isFinite(clientX)) return;
+          const rect = threeCanvas.getBoundingClientRect();
+          const midX = rect.left + rect.width * 0.5;
+          lastHandedSide = clientX >= midX ? 'RIGHT' : 'LEFT';
+          applyHandedSwapButtonPosition();
+        }
+
         threeCanvas.addEventListener('pointerdown', (e) => {
           MechAudio.unlock();
           if (gameModeState.screen !== 'PLAYING') return;
+          recordHandedSideFromClientX(e.clientX);
           const now = performance.now();
           if (input.active) {
             if (e.isPrimary || e.pointerId === input.pointerId || (now - input.lastMoveTime) > 800) {
@@ -8910,7 +8978,7 @@
           const fovBoost = localVz >= 0
             ? Math.min(11.5, localVz * 0.34)
             : Math.min(7.5, Math.abs(localVz) * 0.22);
-          mech.fovTarget = BASE_FOV + fovBoost + Math.min(4.0, Math.abs(localVx) * 0.12);
+          mech.fovTarget = currentBaseFov + fovBoost + Math.min(4.0, Math.abs(localVx) * 0.12);
           camera.fov += (mech.fovTarget - camera.fov) * (1.0 - Math.exp(-8.5 * dt));
           camera.updateProjectionMatrix();
 
@@ -9390,12 +9458,15 @@
         function resizeViewport() {
           const { w, h } = getViewportSize();
           const dpr = Math.min(window.devicePixelRatio || 1, 2);
-          camera.aspect = w / h;
+          const aspect = w / h;
+          currentBaseFov = computeOrientationAdjustedFov(aspect);
+          camera.aspect = aspect;
           camera.updateProjectionMatrix();
           renderer.setPixelRatio(dpr);
           renderer.setSize(w, h, false);
           overlay2d.width = Math.round(w * dpr);
           overlay2d.height = Math.round(h * dpr);
+          applyHandedSwapButtonPosition();
           if (radialState.menuOpen) {
             positionRadialNodesAroundCenter();
             updateRadialCursorVisual(NaN, NaN);
@@ -9454,6 +9525,8 @@
           mech.rightMeleeSwingTimer = 0;
           mech.isDestroyed = false;
           mech.respawnTimer = 0;
+          lastHandedSide = null;
+          applyHandedSwapButtonPosition();
           playerRig.root.visible = true;
           syncRigArmWeapons();
 
