@@ -39,7 +39,6 @@ const hsBestKills = document.getElementById('hsBestKills');
 const hsBestDeaths = document.getElementById('hsBestDeaths');
 const highscoreList = document.getElementById('highscoreList');
 
-const armorArcBorder = document.getElementById('armorArcBorder');
 const armorArcBg = document.getElementById('armorArcBg');
 const armorArcDamage = document.getElementById('armorArcDamage');
 const armorArcFill = document.getElementById('armorArcFill');
@@ -50,12 +49,17 @@ const rightArcBg = document.getElementById('rightArcBg');
 const rightArcFill = document.getElementById('rightArcFill');
 const rightArcLabel = document.getElementById('rightArcLabel');
 const bottomArcBg = document.getElementById('bottomArcBg');
+const bottomArcDamage = document.getElementById('bottomArcDamage');
 const bottomArcFill = document.getElementById('bottomArcFill');
 const armorArcPct = document.getElementById('armorArcPct');
 
 const leftEquippedTag = document.getElementById('leftEquippedTag');
 const rightEquippedTag = document.getElementById('rightEquippedTag');
 const weaponRadialOverlay = document.getElementById('weaponRadialOverlay');
+const radialTrackPaths = {
+  LEFT:  [document.getElementById('radialBandLeft'),  document.getElementById('radialRailLeft')],
+  RIGHT: [document.getElementById('radialBandRight'), document.getElementById('radialRailRight')]
+};
 const radialSlotNodes = {
   10: document.getElementById('radialSlot10'),
   9:  document.getElementById('radialSlot9'),

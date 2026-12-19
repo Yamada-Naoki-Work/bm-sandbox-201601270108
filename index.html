@@ -9,9 +9,39 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00047.20261220_06-05-00
+    Version : Ver.1.02.00056.20261220_08-40-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00056.20261220_08-40-00]
+    - Boost and armor gauges now show a loss trail: the moment the gauge decreases, the lost amount is flashed white for about 0.42 s, then shrinks down to the current value
+
+    [Ver.1.02.00055.20261220_08-20-00]
+    - Redesigned the armor (HP) gauge: it is now the boost gauge flipped upside down (same radius and span, drawn at the top), its normal color is orange (red when below 30%), and the damage animation follows the boost gauge rules (opaque, thicker line and glow for 0.45 s after damage); the white damage segment, red ring and drain animation were removed
+
+    [Ver.1.02.00054.20261220_08-00-00]
+    - Armor gauge hit glow now uses the same translucent glow as the boost gauge (drop-shadow on the gauge itself, thicker line while changing), only in red; the separate red ring was removed
+
+    [Ver.1.02.00053.20261220_07-45-00]
+    - Armor gauge hit feedback: for about 0.42 s after taking damage the whole gauge glows red while the lost segment blinks white, and the gauge / percentage are shown more clearly (less translucent) while it is changing
+
+    [Ver.1.02.00052.20261220_07-30-00]
+    - Fixed the armor gauge damage animation: a stray dot (round cap of a zero-length dash) stayed at the start of the arc while the damage segment was shown; the lost-HP segment is now drawn as a single dash at the exact position
+
+    [Ver.1.02.00051.20261220_07-15-00]
+    - The left-arm / right-arm grouping in the weapon-select menu is now drawn as arc-shaped tracks (sky blue / orange) centered on the crosshair, matching the radial layout, instead of rectangular frames
+
+    [Ver.1.02.00050.20261220_07-00-00]
+    - The weapon-select button can no longer be pressed from the moment the player's armor reaches 0 until respawn (an open menu is closed when the player is destroyed)
+    - While the weapon-select menu is open, the status HUD around the reticle (READY / RELOADING / OUT OF RANGE / LOW BOOST / armor %) is faded out
+    - The weapon slots in the weapon-select menu are now grouped by arm: the left-arm slots sit in a sky-blue frame and the right-arm slots in an orange frame
+
+    [Ver.1.02.00049.20261220_06-40-00]
+    - The weapon slots in the weapon-select menu are now larger (wider, taller, bigger weapon names)
+    - The weapon-select button turns semi-transparent from the moment the player's armor reaches 0 until respawn
+
+    [Ver.1.02.00048.20261220_06-20-00]
+    - The equipped weapon name tags next to the reticle now sit at the position of the slot of that weapon in the weapon-select menu (e.g. upper-left of the reticle when the upper-left weapon is equipped); they are hidden while the menu is open
+
     [Ver.1.02.00047.20261220_06-05-00]
     - Reverted Ver.1.02.00046: the OUT OF RANGE alert is back at its original position below the reticle
 
@@ -252,9 +282,8 @@
 
     <div class="reticle-box" id="reticleBox">
       <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
-        <path id="armorArcBorder" class="armor-arc-border" />
         <path id="armorArcBg" class="armor-arc-bg" />
-        <path id="armorArcDamage" class="armor-arc-damage" />
+        <path id="armorArcDamage" class="arc-damage" />
         <path id="armorArcFill" class="armor-arc-fill" />
 
         <path id="leftArcBg" class="arc-bg" />
@@ -266,6 +295,7 @@
         <text x="95" y="0" class="arc-label" id="rightArcLabel">R</text>
 
         <path id="bottomArcBg" class="arc-bg" />
+        <path id="bottomArcDamage" class="arc-damage" />
         <path id="bottomArcFill" class="arc-fill" />
       </svg>
 
@@ -287,6 +317,13 @@
 
     <!-- 6方向ラジアル武器換装表示（8, 9, 10時＝左手 / 2, 3, 4時＝右手） -->
     <div class="weapon-radial-overlay" id="weaponRadialOverlay">
+      <!-- 左腕用／右腕用スロットを、クロスヘア中心の円弧トラックで囲む（形状は JS が設定） -->
+      <svg class="radial-group-svg" aria-hidden="true">
+        <path class="radial-track-band left-arm" id="radialBandLeft" />
+        <path class="radial-track-rail left-arm" id="radialRailLeft" />
+        <path class="radial-track-band right-arm" id="radialBandRight" />
+        <path class="radial-track-rail right-arm" id="radialRailRight" />
+      </svg>
       <div class="radial-cursor" id="radialCursor" aria-hidden="true"></div>
       <div class="radial-slot-node selectable left-arm" id="radialSlot10">
         <span class="slot-wname" id="radialName10">RIFLE3B</span>
@@ -409,7 +446,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00047.20261220_06-05-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00056.20261220_08-40-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

@@ -9,9 +9,39 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00047.20261220_06-05-00
+    Version : Ver.1.02.00056.20261220_08-40-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00056.20261220_08-40-00]
+    - Boost and armor gauges now show a loss trail: the moment the gauge decreases, the lost amount is flashed white for about 0.42 s, then shrinks down to the current value
+
+    [Ver.1.02.00055.20261220_08-20-00]
+    - Redesigned the armor (HP) gauge: it is now the boost gauge flipped upside down (same radius and span, drawn at the top), its normal color is orange (red when below 30%), and the damage animation follows the boost gauge rules (opaque, thicker line and glow for 0.45 s after damage); the white damage segment, red ring and drain animation were removed
+
+    [Ver.1.02.00054.20261220_08-00-00]
+    - Armor gauge hit glow now uses the same translucent glow as the boost gauge (drop-shadow on the gauge itself, thicker line while changing), only in red; the separate red ring was removed
+
+    [Ver.1.02.00053.20261220_07-45-00]
+    - Armor gauge hit feedback: for about 0.42 s after taking damage the whole gauge glows red while the lost segment blinks white, and the gauge / percentage are shown more clearly (less translucent) while it is changing
+
+    [Ver.1.02.00052.20261220_07-30-00]
+    - Fixed the armor gauge damage animation: a stray dot (round cap of a zero-length dash) stayed at the start of the arc while the damage segment was shown; the lost-HP segment is now drawn as a single dash at the exact position
+
+    [Ver.1.02.00051.20261220_07-15-00]
+    - The left-arm / right-arm grouping in the weapon-select menu is now drawn as arc-shaped tracks (sky blue / orange) centered on the crosshair, matching the radial layout, instead of rectangular frames
+
+    [Ver.1.02.00050.20261220_07-00-00]
+    - The weapon-select button can no longer be pressed from the moment the player's armor reaches 0 until respawn (an open menu is closed when the player is destroyed)
+    - While the weapon-select menu is open, the status HUD around the reticle (READY / RELOADING / OUT OF RANGE / LOW BOOST / armor %) is faded out
+    - The weapon slots in the weapon-select menu are now grouped by arm: the left-arm slots sit in a sky-blue frame and the right-arm slots in an orange frame
+
+    [Ver.1.02.00049.20261220_06-40-00]
+    - The weapon slots in the weapon-select menu are now larger (wider, taller, bigger weapon names)
+    - The weapon-select button turns semi-transparent from the moment the player's armor reaches 0 until respawn
+
+    [Ver.1.02.00048.20261220_06-20-00]
+    - The equipped weapon name tags next to the reticle now sit at the position of the slot of that weapon in the weapon-select menu (e.g. upper-left of the reticle when the upper-left weapon is equipped); they are hidden while the menu is open
+
     [Ver.1.02.00047.20261220_06-05-00]
     - Reverted Ver.1.02.00046: the OUT OF RANGE alert is back at its original position below the reticle
 
@@ -771,53 +801,24 @@ html, body {
 #leftArcFill, #rightArcFill { stroke: rgb(var(--c-green-500)); }
 #bottomArcFill { stroke: rgb(var(--c-sky-400)); }
 
-.armor-arc-border {
-  fill: none;
-  stroke: transparent;
-  stroke-width: 6.5;
-  stroke-linecap: round;
-  opacity: 0.22;
-  transition: stroke 0.15s ease, stroke-width 0.15s ease, filter 0.15s ease;
-}
-.armor-arc-border.low-glow {
-  stroke: rgb(var(--c-alert-red));
-  stroke-width: 7.5;
-  opacity: 0.42;
-  animation: armorRimGlow 0.42s ease-in-out infinite alternate;
-}
-
 .armor-arc-bg {
   fill: none;
-  stroke: rgba(var(--c-slate-900), 0.10);
+  stroke: rgba(var(--c-slate-900), 0.16);
   stroke-width: 6.5;
   stroke-linecap: round;
 }
 
+/* 装甲（HP）ゲージ：ブーストゲージ（.arc-fill）を上下反転した位置に置き、通常色はオレンジ */
 .armor-arc-fill {
   fill: none;
-  stroke: rgb(var(--c-green-500));
+  stroke: rgb(var(--c-orange-500));
   stroke-width: 5.5;
   stroke-linecap: round;
-  stroke-opacity: 0.24;
   opacity: 0.24;
-  transition: stroke 0.15s ease;
+  transition: stroke 0.12s ease;
 }
-
-.armor-arc-damage {
-  fill: none;
-  stroke: rgb(var(--c-white));
-  stroke-width: 5.5;
-  stroke-linecap: round;
-  stroke-opacity: 0.34;
-  opacity: 0;
-}
-.armor-arc-damage.flashing {
-  opacity: 0.34;
-  animation: armorDamageBlink 0.06s steps(2, end) infinite;
-}
-.armor-arc-damage.draining {
-  opacity: 0.24;
-  filter: drop-shadow(0 0 6px rgba(var(--c-white), 0.95));
+.armor-arc-fill.low-armor-blink {
+  animation: arcRedBlink 0.35s ease-in-out infinite alternate;
 }
 
 .armor-arc-pct {
@@ -830,16 +831,12 @@ html, body {
   font-weight: 900;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--c-green-400));
+  color: rgb(var(--c-orange-400));
   opacity: 0.26;
-  text-shadow: 0 0 10px rgba(var(--c-green-500), 0.55), 0 1px 3px rgba(var(--c-black), 0.95);
+  text-shadow: 0 0 10px rgba(var(--c-orange-500), 0.55), 0 1px 3px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
   transition: color 0.15s ease, text-shadow 0.15s ease;
-}
-.armor-arc-pct.damaged {
-  color: rgb(var(--c-white));
-  text-shadow: 0 0 12px rgba(var(--c-white), 0.95), 0 1px 3px rgba(var(--c-black), 0.95);
 }
 .armor-arc-pct.low {
   color: rgb(var(--c-alert-red-soft));
@@ -847,7 +844,24 @@ html, body {
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 
-@keyframes armorDamageBlink {
+.arc-damage {
+  fill: none;
+  stroke: rgb(var(--c-white));
+  stroke-width: 5.5;
+  stroke-linecap: round;
+  stroke-opacity: 0.34;
+  opacity: 0;
+}
+.arc-damage.flashing {
+  opacity: 0.34;
+  animation: arcDamageBlink 0.06s steps(2, end) infinite;
+}
+.arc-damage.draining {
+  opacity: 0.24;
+  filter: drop-shadow(0 0 6px rgba(var(--c-white), 0.95));
+}
+
+@keyframes arcDamageBlink {
   0% {
     stroke: rgb(var(--c-white));
     stroke-opacity: 0.86;
@@ -859,21 +873,6 @@ html, body {
     stroke-opacity: 0.10;
     stroke-width: 5.8;
     filter: none;
-  }
-}
-
-@keyframes armorRimGlow {
-  from {
-    stroke: rgb(var(--c-alert-red));
-    stroke-opacity: 0.82;
-    stroke-width: 7.8;
-    filter: drop-shadow(0 0 5px rgb(var(--c-alert-red))) drop-shadow(0 0 12px rgba(var(--c-red-500), 0.95));
-  }
-  to {
-    stroke: rgb(var(--c-red-300));
-    stroke-opacity: 0.48;
-    stroke-width: 7.0;
-    filter: drop-shadow(0 0 2px rgb(var(--c-red-500)));
   }
 }
 
@@ -892,11 +891,13 @@ html, body {
   letter-spacing: 0.05em;
 }
 
-/* 9時・3時付近に表示する現在装備武器名（アルファベット最大8文字・小文字バッジ） */
+/* 現在装備武器名（アルファベット最大8文字・小文字バッジ）。位置は JS が、ラジアルメニュー上の同じ武器のスロット位置に合わせて left/top を設定する */
 .equipped-weapon-tag {
   position: absolute;
-  top: calc(50% - 50px);
-  transform: translateY(-50%);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
   font-size: 8.5px;
   line-height: 1.1;
   font-weight: 900;
@@ -914,14 +915,7 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.equipped-weapon-tag.left {
-  right: calc(50% + 92px);
-  text-align: right;
-}
-.equipped-weapon-tag.right {
-  left: calc(50% + 92px);
-  text-align: left;
-}
+.equipped-weapon-tag.menu-open { opacity: 0; }
 
 /* 6方向ラジアル武器換装オーバーレイ（8/9/10時＝左手、2/3/4時＝右手） */
 .weapon-radial-overlay {
@@ -972,12 +966,33 @@ html, body {
   background: rgba(var(--c-orange-400), 0.08);
   box-shadow: 0 0 18px rgba(var(--c-orange-400), 0.36);
 }
+/* 左腕用・右腕用スロットを、クロスヘアを中心とする円弧トラックで囲む（path の d は JS が設定） */
+.radial-group-svg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: visible;
+  pointer-events: none;
+}
+.radial-track-band,
+.radial-track-rail {
+  fill: none;
+  stroke-linecap: round;
+}
+.radial-track-band { stroke-width: 64px; stroke-opacity: 0.10; }
+.radial-track-rail { stroke-width: 2px; stroke-opacity: 0.55; }
+.radial-track-band.left-arm,
+.radial-track-rail.left-arm { stroke: rgb(var(--c-sky-400)); }
+.radial-track-band.right-arm,
+.radial-track-rail.right-arm { stroke: rgb(var(--c-orange-400)); }
 .radial-slot-node {
   position: fixed;
   transform: translate(-50%, -50%);
-  min-width: 72px;
-  padding: 5px 8px;
-  border-radius: 8px;
+  min-width: 92px;
+  padding: 9px 12px;
+  border-radius: 10px;
   background: rgba(var(--c-panel-bg), 0.22);
   border: 1px solid rgba(var(--c-slate-400), 0.18);
   color: rgb(var(--c-slate-200));
@@ -989,7 +1004,7 @@ html, body {
   transition: transform 0.09s ease, background-color 0.09s ease, border-color 0.09s ease, box-shadow 0.09s ease;
 }
 .radial-slot-node .slot-wname {
-  font-size: 10px;
+  font-size: 13px;
   font-weight: 900;
   letter-spacing: 0.05em;
   line-height: 1.15;
@@ -1603,6 +1618,20 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   border-color: rgb(var(--c-sky-400));
   background: rgba(var(--c-sky-500), 0.28);
 }
+/* 自機の耐久力が0になってからリスポーンするまでは半透明（操作中の状態より優先） */
+.center-swap-btn.destroyed-dim {
+  opacity: 0.35 !important;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+/* 武器展開メニュー表示中は、レティクル周辺のステータス表示（READY / OUT OF RANGE など）を目立たなくする */
+.reticle-box.radial-menu-open .reload-status-tag,
+.reticle-box.radial-menu-open .oor-alert,
+.reticle-box.radial-menu-open .low-boost-alert,
+.reticle-box.radial-menu-open .armor-arc-pct {
+  opacity: 0.12 !important;
+}
 .center-swap-btn.selecting {
   opacity: 1;
   border-color: rgb(var(--c-yellow-300));
@@ -2004,9 +2033,8 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
     <div class="reticle-box" id="reticleBox">
       <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
-        <path id="armorArcBorder" class="armor-arc-border" />
         <path id="armorArcBg" class="armor-arc-bg" />
-        <path id="armorArcDamage" class="armor-arc-damage" />
+        <path id="armorArcDamage" class="arc-damage" />
         <path id="armorArcFill" class="armor-arc-fill" />
 
         <path id="leftArcBg" class="arc-bg" />
@@ -2018,6 +2046,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <text x="95" y="0" class="arc-label" id="rightArcLabel">R</text>
 
         <path id="bottomArcBg" class="arc-bg" />
+        <path id="bottomArcDamage" class="arc-damage" />
         <path id="bottomArcFill" class="arc-fill" />
       </svg>
 
@@ -2039,6 +2068,13 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
     <!-- 6方向ラジアル武器換装表示（8, 9, 10時＝左手 / 2, 3, 4時＝右手） -->
     <div class="weapon-radial-overlay" id="weaponRadialOverlay">
+      <!-- 左腕用／右腕用スロットを、クロスヘア中心の円弧トラックで囲む（形状は JS が設定） -->
+      <svg class="radial-group-svg" aria-hidden="true">
+        <path class="radial-track-band left-arm" id="radialBandLeft" />
+        <path class="radial-track-rail left-arm" id="radialRailLeft" />
+        <path class="radial-track-band right-arm" id="radialBandRight" />
+        <path class="radial-track-rail right-arm" id="radialRailRight" />
+      </svg>
       <div class="radial-cursor" id="radialCursor" aria-hidden="true"></div>
       <div class="radial-slot-node selectable left-arm" id="radialSlot10">
         <span class="slot-wname" id="radialName10">RIFLE3B</span>
@@ -2161,7 +2197,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00047.20261220_06-05-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00056.20261220_08-40-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2179,6 +2215,72 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
   <script>
 const RELEASE_NOTES = [
+  {
+    version: 'Ver.1.02.00056.20261220_08-40-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Boost and armor gauges now show a loss trail: the moment the gauge decreases, the lost amount is flashed white for about 0.42 s, then shrinks down to the current value'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00055.20261220_08-20-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Redesigned the armor (HP) gauge: it is now the boost gauge flipped upside down (same radius and span, drawn at the top), its normal color is orange (red when below 30%), and the damage animation follows the boost gauge rules (opaque, thicker line and glow for 0.45 s after damage); the white damage segment, red ring and drain animation were removed'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00054.20261220_08-00-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Armor gauge hit glow now uses the same translucent glow as the boost gauge (drop-shadow on the gauge itself, thicker line while changing), only in red; the separate red ring was removed'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00053.20261220_07-45-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Armor gauge hit feedback: for about 0.42 s after taking damage the whole gauge glows red while the lost segment blinks white, and the gauge / percentage are shown more clearly (less translucent) while it is changing'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00052.20261220_07-30-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Fixed the armor gauge damage animation: a stray dot (round cap of a zero-length dash) stayed at the start of the arc while the damage segment was shown; the lost-HP segment is now drawn as a single dash at the exact position'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00051.20261220_07-15-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The left-arm / right-arm grouping in the weapon-select menu is now drawn as arc-shaped tracks (sky blue / orange) centered on the crosshair, matching the radial layout, instead of rectangular frames'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00050.20261220_07-00-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The weapon-select button can no longer be pressed from the moment the player\'s armor reaches 0 until respawn (an open menu is closed when the player is destroyed)',
+      'While the weapon-select menu is open, the status HUD around the reticle (READY / RELOADING / OUT OF RANGE / LOW BOOST / armor %) is faded out',
+      'The weapon slots in the weapon-select menu are now grouped by arm: the left-arm slots sit in a sky-blue frame and the right-arm slots in an orange frame'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00049.20261220_06-40-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The weapon slots in the weapon-select menu are now larger (wider, taller, bigger weapon names)',
+      'The weapon-select button turns semi-transparent from the moment the player\'s armor reaches 0 until respawn'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00048.20261220_06-20-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The equipped weapon name tags next to the reticle now sit at the position of the slot of that weapon in the weapon-select menu (e.g. upper-left of the reticle when the upper-left weapon is equipped); they are hidden while the menu is open'
+    ]
+  },
   {
     version: 'Ver.1.02.00047.20261220_06-05-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -2911,7 +3013,6 @@ const hsBestKills = document.getElementById('hsBestKills');
 const hsBestDeaths = document.getElementById('hsBestDeaths');
 const highscoreList = document.getElementById('highscoreList');
 
-const armorArcBorder = document.getElementById('armorArcBorder');
 const armorArcBg = document.getElementById('armorArcBg');
 const armorArcDamage = document.getElementById('armorArcDamage');
 const armorArcFill = document.getElementById('armorArcFill');
@@ -2922,12 +3023,17 @@ const rightArcBg = document.getElementById('rightArcBg');
 const rightArcFill = document.getElementById('rightArcFill');
 const rightArcLabel = document.getElementById('rightArcLabel');
 const bottomArcBg = document.getElementById('bottomArcBg');
+const bottomArcDamage = document.getElementById('bottomArcDamage');
 const bottomArcFill = document.getElementById('bottomArcFill');
 const armorArcPct = document.getElementById('armorArcPct');
 
 const leftEquippedTag = document.getElementById('leftEquippedTag');
 const rightEquippedTag = document.getElementById('rightEquippedTag');
 const weaponRadialOverlay = document.getElementById('weaponRadialOverlay');
+const radialTrackPaths = {
+  LEFT:  [document.getElementById('radialBandLeft'),  document.getElementById('radialRailLeft')],
+  RIGHT: [document.getElementById('radialBandRight'), document.getElementById('radialRailRight')]
+};
 const radialSlotNodes = {
   10: document.getElementById('radialSlot10'),
   9:  document.getElementById('radialSlot9'),
@@ -3166,7 +3272,7 @@ closeHintBtn.addEventListener('click', (e) => {
 // ============================================================================
 // 13-hud-arcs.js
 // 円弧HUD（装甲・ブースト等）と曲面レティクルHUD
-// 主な定義: describeArc, ARC_RADIUS, ARMOR_ARC_RADIUS, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_DAMAGE_HOLD_DURATION, ARMOR_DRAIN_SPEED, armorHudState, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
+// 主な定義: describeArc, ARC_RADIUS, ARMOR_ARC_RADIUS, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -3184,8 +3290,8 @@ function describeArc(radius, startAngleDeg, endAngleDeg) {
 
 const ARC_RADIUS = 80;
 const ARMOR_ARC_RADIUS = ARC_RADIUS;
+// 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
 const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);
-armorArcBorder.setAttribute('d', armorArcPath);
 armorArcBg.setAttribute('d', armorArcPath);
 armorArcDamage.setAttribute('d', armorArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
@@ -3195,6 +3301,7 @@ leftArcFill.setAttribute('d', describeArc(ARC_RADIUS, 232, 308));
 rightArcBg.setAttribute('d', describeArc(ARC_RADIUS, 128, 52));
 rightArcFill.setAttribute('d', describeArc(ARC_RADIUS, 128, 52));
 bottomArcBg.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
+bottomArcDamage.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
 bottomArcFill.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
 
 function safeArcLength(pathEl, spanDeg, radius = ARC_RADIUS) {
@@ -3221,12 +3328,53 @@ rightArcFill.style.strokeDashoffset = '0';
 bottomArcFill.style.strokeDasharray = `${bottomArcLen}`;
 bottomArcFill.style.strokeDashoffset = '0';
 
-const ARMOR_DAMAGE_HOLD_DURATION = 0.42;
-const ARMOR_DRAIN_SPEED = 0.85;
+// 装甲（HP）ゲージの変動演出はブーストゲージと同じルール：
+// 減少時は 0.45秒、回復時は GAUGE_CHANGE_HOLD_DURATION の間「変動中」とみなし、不透明・太線・発光で表示する
+const ARMOR_HOLD_ON_DAMAGE = 0.45;
 const armorHudState = {
-  displayRatio: 1.0,
-  flashTimer: 0
+  prevRatio: 1.0,
+  holdTimer: 0,
+  trail: { display: 1.0, flash: 0 }
 };
+
+// 装甲・ブーストゲージ共通の「減少の軌跡」演出：
+// 減った瞬間、減った量ぶんの区間を白く点滅（TRAIL_FLASH_DURATION）させ、そのあと現在値まで TRAIL_DRAIN_SPEED で縮める
+const TRAIL_FLASH_DURATION = 0.42;
+const TRAIL_DRAIN_SPEED = 0.85;
+const boostTrailState = { display: 1.0, flash: 0 };
+
+function startGaugeTrailFlash(trail, prevRatio) {
+  trail.display = Math.max(trail.display, prevRatio);
+  trail.flash = TRAIL_FLASH_DURATION;
+}
+
+function updateGaugeTrail(trail, actual, dt) {
+  if (actual >= trail.display) {
+    trail.display = actual;
+    trail.flash = 0;
+  } else if (trail.flash > 0) {
+    trail.flash = Math.max(0, trail.flash - dt);
+  } else {
+    trail.display = Math.max(actual, trail.display - TRAIL_DRAIN_SPEED * dt);
+  }
+}
+
+// 減った区間（actual〜display）を damageEl に描く。区間が無ければ非表示
+function renderGaugeTrail(damageEl, trail, actual, arcLen) {
+  const span = trail.display - actual;
+  if (span > 0.001) {
+    // 先頭に長さ0の破線を置くと丸キャップが円弧の始点に点として残るため、破線は1本のみとし dashoffset で開始位置へずらす
+    damageEl.style.strokeDasharray = `${(span * arcLen).toFixed(2)} ${(arcLen + 10).toFixed(2)}`;
+    damageEl.style.strokeDashoffset = `${(-actual * arcLen).toFixed(2)}`;
+    const isFlashing = trail.flash > 0;
+    damageEl.classList.toggle('flashing', isFlashing);
+    damageEl.classList.toggle('draining', !isFlashing);
+    damageEl.style.opacity = isFlashing ? '0.62' : '0.48';
+  } else {
+    damageEl.classList.remove('flashing', 'draining');
+    damageEl.style.opacity = '0';
+  }
+}
 
 const GAUGE_CHANGE_HOLD_DURATION = 0.28;
 const curvedGaugeChangeState = {
@@ -3240,14 +3388,15 @@ const curvedGaugeChangeState = {
 };
 
 function triggerArmorDamageEffect(prevRatio) {
-  armorHudState.displayRatio = Math.max(armorHudState.displayRatio, prevRatio);
-  armorHudState.flashTimer = ARMOR_DAMAGE_HOLD_DURATION;
+  armorHudState.holdTimer = Math.max(armorHudState.holdTimer, ARMOR_HOLD_ON_DAMAGE);
+  startGaugeTrailFlash(armorHudState.trail, prevRatio);
 }
 
 function syncArmorHudImmediate(ratio) {
-  const clamped = Math.max(0, Math.min(1, ratio));
-  armorHudState.displayRatio = clamped;
-  armorHudState.flashTimer = 0;
+  armorHudState.prevRatio = Math.max(0, Math.min(1, ratio));
+  armorHudState.holdTimer = 0;
+  armorHudState.trail.display = armorHudState.prevRatio;
+  armorHudState.trail.flash = 0;
 }
 
 function updateArmorArcHUD(actualRatio, dt) {
@@ -3255,47 +3404,37 @@ function updateArmorArcHUD(actualRatio, dt) {
   const hpPct = clamped * 100;
   const isLow = hpPct < 30.0;
 
-  if (clamped >= armorHudState.displayRatio) {
-    armorHudState.displayRatio = clamped;
-    armorHudState.flashTimer = 0;
-  } else if (armorHudState.flashTimer > 0) {
-    armorHudState.flashTimer = Math.max(0, armorHudState.flashTimer - dt);
+  const delta = clamped - armorHudState.prevRatio;
+  if (delta < -0.00005) {
+    armorHudState.holdTimer = Math.max(armorHudState.holdTimer, ARMOR_HOLD_ON_DAMAGE);
+  } else if (delta > 0.00002) {
+    armorHudState.holdTimer = Math.max(armorHudState.holdTimer, GAUGE_CHANGE_HOLD_DURATION);
   } else {
-    armorHudState.displayRatio = Math.max(clamped, armorHudState.displayRatio - ARMOR_DRAIN_SPEED * dt);
+    armorHudState.holdTimer = Math.max(0, armorHudState.holdTimer - dt);
   }
+  armorHudState.prevRatio = clamped;
+  const isArmorChanging = armorHudState.holdTimer > 0;
+  updateGaugeTrail(armorHudState.trail, clamped, dt);
+  renderGaugeTrail(armorArcDamage, armorHudState.trail, clamped, armorArcLen);
 
-  const isArmorChanging =
-    armorHudState.flashTimer > 0 ||
-    (armorHudState.displayRatio - clamped) > 0.002;
-
-  armorArcFill.style.opacity = clamped <= 0.002 ? '0' : (isArmorChanging ? '0.28' : '0.88');
   armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - clamped)}`;
-  armorArcFill.style.stroke = isLow ? bmCss('red-500') : bmCss('green-500');
-  armorArcBorder.classList.toggle('low-glow', isLow);
-  armorArcBorder.style.opacity = isLow ? (isArmorChanging ? '0.32' : '0.82') : (isArmorChanging ? '0.16' : '0.45');
-
-  const damageSpan = armorHudState.displayRatio - clamped;
-  if (damageSpan > 0.001) {
-    const startLen = clamped * armorArcLen;
-    const spanLen = damageSpan * armorArcLen;
-    if (startLen <= 0.01) {
-      armorArcDamage.style.strokeDasharray = `${spanLen.toFixed(2)} ${(armorArcLen + 10).toFixed(2)}`;
-    } else {
-      armorArcDamage.style.strokeDasharray = `0 ${startLen.toFixed(2)} ${spanLen.toFixed(2)} ${(armorArcLen + 10).toFixed(2)}`;
-    }
-    const isFlashing = armorHudState.flashTimer > 0;
-    armorArcDamage.classList.toggle('flashing', isFlashing);
-    armorArcDamage.classList.toggle('draining', !isFlashing);
-    armorArcDamage.style.opacity = isFlashing ? '0.62' : '0.48';
+  const gaugeColor = isLow ? 'red-500' : 'orange-500';
+  armorArcFill.style.stroke = bmCss(gaugeColor);
+  if (clamped <= 0.002) {
+    armorArcFill.style.opacity = '0';
+  } else if (isLow) {
+    armorArcFill.style.opacity = isArmorChanging ? '1.0' : '0.32';
   } else {
-    armorArcDamage.classList.remove('flashing', 'draining');
-    armorArcDamage.style.opacity = '0';
+    armorArcFill.style.opacity = isArmorChanging ? '1.0' : '0.24';
   }
+  armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
+  armorArcFill.style.filter = isArmorChanging ? ('drop-shadow(0 0 7px ' + bmRgba(gaugeColor, 0.88) + ')') : 'none';
+  armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
+  armorArcFill.classList.toggle('low-armor-blink', isLow);
 
   armorArcPct.textContent = `${hpPct.toFixed(2)}%`;
   armorArcPct.classList.toggle('low', isLow);
-  armorArcPct.classList.toggle('damaged', !isLow && armorHudState.flashTimer > 0);
-  armorArcPct.style.opacity = isArmorChanging ? '0.36' : '0.86';
+  armorArcPct.style.opacity = isArmorChanging ? '1.0' : '0.86';
 }
 
 function updateCurvedReticleHUD(
@@ -3351,6 +3490,12 @@ function updateCurvedReticleHUD(
   } else {
     curvedGaugeChangeState.boostHoldTimer = Math.max(0, curvedGaugeChangeState.boostHoldTimer - dt);
   }
+  // ブーストが減った瞬間（軌跡が完全に追いついている状態からの減少）に白点滅を開始する
+  if (deltaB < -0.0003 && boostTrailState.flash <= 0 && boostTrailState.display - prevB < 0.002) {
+    startGaugeTrailFlash(boostTrailState, prevB);
+  }
+  updateGaugeTrail(boostTrailState, cB, dt);
+  renderGaugeTrail(bottomArcDamage, boostTrailState, cB, bottomArcLen);
   curvedGaugeChangeState.boostPrev = cB;
 
   const leftChanging = curvedGaugeChangeState.leftHoldTimer > 0;
@@ -5313,7 +5458,7 @@ rangeVisGroup.add(rightInnerPulse.line);
 // ============================================================================
 // 04-weapon-radial.js
 // ラジアル武器換装メニューと武器別射程表示の再構築
-// 主な定義: RADIAL_CLOCK_SPECS, radialState, RADIAL_LONG_TAP_MS, radialCursorEl, getRadialSlotWeapons, positionRadialNodesAroundCenter, syncRadialWeaponLabels, updateRadialCursorVisual, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
+// 主な定義: RADIAL_CLOCK_SPECS, radialState, RADIAL_LONG_TAP_MS, radialCursorEl, getRadialSlotWeapons, positionRadialNodesAroundCenter, positionEquippedWeaponTags, positionRadialGroups, syncRadialWeaponLabels, updateRadialCursorVisual, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -5341,7 +5486,8 @@ const radialState = {
   cursorY: 0,
   highlightedSlot: null,
   highlightedArm: null,
-  highlightedWeapon: null
+  highlightedWeapon: null,
+  geometry: null   // { cx, cy, radius }: スロット配置の中心（ビューポート座標）と半径
 };
 const RADIAL_LONG_TAP_MS = 180;
 const radialCursorEl = document.getElementById('radialCursor');
@@ -5364,6 +5510,7 @@ function positionRadialNodesAroundCenter() {
   const cx = rect.left + w * layoutState.currentReticleFracX;
   const cy = rect.top + h * 0.5;
   const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
+  radialState.geometry = { cx, cy, radius };
 
   Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
     const hour = Number(keyStr);
@@ -5377,6 +5524,50 @@ function positionRadialNodesAroundCenter() {
     el.style.top = `${y.toFixed(1)}px`;
     el.dataset.cx = (x - rect.left).toFixed(1);
     el.dataset.cy = (y - rect.top).toFixed(1);
+  });
+  positionEquippedWeaponTags();
+  positionRadialGroups();
+}
+
+// 左腕用・右腕用のスロットを、クロスヘア中心・スロットと同じ半径の円弧トラックで囲む
+const RADIAL_TRACK_PAD_DEG = 14;
+function positionRadialGroups() {
+  const geo = radialState.geometry;
+  if (!geo) return;
+  Object.keys(radialTrackPaths).forEach((arm) => {
+    const angles = Object.keys(RADIAL_CLOCK_SPECS)
+      .filter((k) => RADIAL_CLOCK_SPECS[k].arm === arm)
+      .map((k) => RADIAL_CLOCK_SPECS[k].angleDeg);
+    const a1 = Math.min(...angles) - RADIAL_TRACK_PAD_DEG;
+    const a2 = Math.max(...angles) + RADIAL_TRACK_PAD_DEG;
+    const pt = (deg) => {
+      const r = (deg * Math.PI) / 180;
+      return `${(geo.cx + Math.sin(r) * geo.radius).toFixed(1)} ${(geo.cy - Math.cos(r) * geo.radius).toFixed(1)}`;
+    };
+    const d = `M ${pt(a1)} A ${geo.radius.toFixed(1)} ${geo.radius.toFixed(1)} 0 0 1 ${pt(a2)}`;
+    radialTrackPaths[arm].forEach((el) => { if (el) el.setAttribute('d', d); });
+  });
+}
+
+// 装備中の武器名タグを、ラジアルメニュー上でその武器が置かれている位置に対応する地点へ表示する
+//（例: 左手の 10時スロットの武器を装備中ならレティクル左上）
+function positionEquippedWeaponTags() {
+  const rect = threeCanvas.getBoundingClientRect();
+  const w = rect.width || window.innerWidth || 390;
+  const h = rect.height || window.innerHeight || 844;
+  const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
+  [['LEFT', leftEquippedTag], ['RIGHT', rightEquippedTag]].forEach(([arm, el]) => {
+    if (!el) return;
+    const hour = Object.keys(RADIAL_CLOCK_SPECS).find((k) => {
+      const spec = RADIAL_CLOCK_SPECS[k];
+      return spec.arm === arm && spec.weapon === equippedArms[arm];
+    });
+    const spec = hour ? RADIAL_CLOCK_SPECS[hour] : null;
+    if (!spec) { el.style.visibility = 'hidden'; return; }
+    const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
+    el.style.visibility = '';
+    el.style.left = `calc(50% + ${(Math.cos(rad) * radius).toFixed(1)}px)`;
+    el.style.top = `calc(50% + ${(Math.sin(rad) * radius).toFixed(1)}px)`;
   });
 }
 
@@ -5525,6 +5716,8 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
 
 function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
   radialState.menuOpen = Boolean(open);
+  // メニュー展開中はスロット自体が同じ位置に出るため、HUD側の装備武器名は隠す
+  [leftEquippedTag, rightEquippedTag].forEach((el) => { if (el) el.classList.toggle('menu-open', radialState.menuOpen); });
   if (!radialState.menuOpen) {
     radialState.highlightedSlot = null;
     radialState.highlightedArm = null;
@@ -5557,6 +5750,7 @@ function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
   if (centerSwapBtn) {
     centerSwapBtn.classList.toggle('selecting', radialState.menuOpen);
   }
+  if (reticleBox) reticleBox.classList.toggle('radial-menu-open', radialState.menuOpen);
 }
 
 function applyEquippedWeaponForArm(armKey, weaponKey) {
@@ -5693,6 +5887,7 @@ function rebuildWeaponRangeVisuals() {
       `<div style="color:${bmCss('slate-400')};margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
   }
 
+  positionEquippedWeaponTags();
   syncRadialWeaponLabels();
 }
 rebuildWeaponRangeVisuals();
@@ -10791,6 +10986,10 @@ function updateSimulation(dt, elapsedSec) {
     syncMode120TimerHUD();
   }
 
+  // 撃破〜リスポーンの間は武器選択ボタンを半透明にする
+  if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', mech.isDestroyed);
+  // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
+  if (mech.isDestroyed && (radialState.menuOpen || radialState.holdingButton)) cancelRadialSwapSession();
   if (mech.isDestroyed) {
     mech.respawnTimer -= dt;
     if (mech.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
@@ -11823,6 +12022,7 @@ function resetAll(customFeedback = null) {
   mech.rightMeleeSwingTimer = 0;
   mech.isDestroyed = false;
   mech.respawnTimer = 0;
+  if (centerSwapBtn) centerSwapBtn.classList.remove('destroyed-dim');
   mech.prevVelX = 0;
   mech.prevVelZ = 0;
   mech.landingImpactVy = 0;

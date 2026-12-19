@@ -1,5 +1,71 @@
 const RELEASE_NOTES = [
   {
+    version: 'Ver.1.02.00056.20261220_08-40-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Boost and armor gauges now show a loss trail: the moment the gauge decreases, the lost amount is flashed white for about 0.42 s, then shrinks down to the current value'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00055.20261220_08-20-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Redesigned the armor (HP) gauge: it is now the boost gauge flipped upside down (same radius and span, drawn at the top), its normal color is orange (red when below 30%), and the damage animation follows the boost gauge rules (opaque, thicker line and glow for 0.45 s after damage); the white damage segment, red ring and drain animation were removed'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00054.20261220_08-00-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Armor gauge hit glow now uses the same translucent glow as the boost gauge (drop-shadow on the gauge itself, thicker line while changing), only in red; the separate red ring was removed'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00053.20261220_07-45-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Armor gauge hit feedback: for about 0.42 s after taking damage the whole gauge glows red while the lost segment blinks white, and the gauge / percentage are shown more clearly (less translucent) while it is changing'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00052.20261220_07-30-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Fixed the armor gauge damage animation: a stray dot (round cap of a zero-length dash) stayed at the start of the arc while the damage segment was shown; the lost-HP segment is now drawn as a single dash at the exact position'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00051.20261220_07-15-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The left-arm / right-arm grouping in the weapon-select menu is now drawn as arc-shaped tracks (sky blue / orange) centered on the crosshair, matching the radial layout, instead of rectangular frames'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00050.20261220_07-00-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The weapon-select button can no longer be pressed from the moment the player\'s armor reaches 0 until respawn (an open menu is closed when the player is destroyed)',
+      'While the weapon-select menu is open, the status HUD around the reticle (READY / RELOADING / OUT OF RANGE / LOW BOOST / armor %) is faded out',
+      'The weapon slots in the weapon-select menu are now grouped by arm: the left-arm slots sit in a sky-blue frame and the right-arm slots in an orange frame'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00049.20261220_06-40-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The weapon slots in the weapon-select menu are now larger (wider, taller, bigger weapon names)',
+      'The weapon-select button turns semi-transparent from the moment the player\'s armor reaches 0 until respawn'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00048.20261220_06-20-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The equipped weapon name tags next to the reticle now sit at the position of the slot of that weapon in the weapon-select menu (e.g. upper-left of the reticle when the upper-left weapon is equipped); they are hidden while the menu is open'
+    ]
+  },
+  {
     version: 'Ver.1.02.00047.20261220_06-05-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
     changes: [

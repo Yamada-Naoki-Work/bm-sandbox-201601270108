@@ -1,7 +1,7 @@
 // ============================================================================
 // 13-hud-arcs.js
 // 円弧HUD（装甲・ブースト等）と曲面レティクルHUD
-// 主な定義: describeArc, ARC_RADIUS, ARMOR_ARC_RADIUS, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_DAMAGE_HOLD_DURATION, ARMOR_DRAIN_SPEED, armorHudState, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
+// 主な定義: describeArc, ARC_RADIUS, ARMOR_ARC_RADIUS, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -19,8 +19,8 @@ function describeArc(radius, startAngleDeg, endAngleDeg) {
 
 const ARC_RADIUS = 80;
 const ARMOR_ARC_RADIUS = ARC_RADIUS;
+// 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
 const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);
-armorArcBorder.setAttribute('d', armorArcPath);
 armorArcBg.setAttribute('d', armorArcPath);
 armorArcDamage.setAttribute('d', armorArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
@@ -30,6 +30,7 @@ leftArcFill.setAttribute('d', describeArc(ARC_RADIUS, 232, 308));
 rightArcBg.setAttribute('d', describeArc(ARC_RADIUS, 128, 52));
 rightArcFill.setAttribute('d', describeArc(ARC_RADIUS, 128, 52));
 bottomArcBg.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
+bottomArcDamage.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
 bottomArcFill.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
 
 function safeArcLength(pathEl, spanDeg, radius = ARC_RADIUS) {
@@ -56,12 +57,53 @@ rightArcFill.style.strokeDashoffset = '0';
 bottomArcFill.style.strokeDasharray = `${bottomArcLen}`;
 bottomArcFill.style.strokeDashoffset = '0';
 
-const ARMOR_DAMAGE_HOLD_DURATION = 0.42;
-const ARMOR_DRAIN_SPEED = 0.85;
+// 装甲（HP）ゲージの変動演出はブーストゲージと同じルール：
+// 減少時は 0.45秒、回復時は GAUGE_CHANGE_HOLD_DURATION の間「変動中」とみなし、不透明・太線・発光で表示する
+const ARMOR_HOLD_ON_DAMAGE = 0.45;
 const armorHudState = {
-  displayRatio: 1.0,
-  flashTimer: 0
+  prevRatio: 1.0,
+  holdTimer: 0,
+  trail: { display: 1.0, flash: 0 }
 };
+
+// 装甲・ブーストゲージ共通の「減少の軌跡」演出：
+// 減った瞬間、減った量ぶんの区間を白く点滅（TRAIL_FLASH_DURATION）させ、そのあと現在値まで TRAIL_DRAIN_SPEED で縮める
+const TRAIL_FLASH_DURATION = 0.42;
+const TRAIL_DRAIN_SPEED = 0.85;
+const boostTrailState = { display: 1.0, flash: 0 };
+
+function startGaugeTrailFlash(trail, prevRatio) {
+  trail.display = Math.max(trail.display, prevRatio);
+  trail.flash = TRAIL_FLASH_DURATION;
+}
+
+function updateGaugeTrail(trail, actual, dt) {
+  if (actual >= trail.display) {
+    trail.display = actual;
+    trail.flash = 0;
+  } else if (trail.flash > 0) {
+    trail.flash = Math.max(0, trail.flash - dt);
+  } else {
+    trail.display = Math.max(actual, trail.display - TRAIL_DRAIN_SPEED * dt);
+  }
+}
+
+// 減った区間（actual〜display）を damageEl に描く。区間が無ければ非表示
+function renderGaugeTrail(damageEl, trail, actual, arcLen) {
+  const span = trail.display - actual;
+  if (span > 0.001) {
+    // 先頭に長さ0の破線を置くと丸キャップが円弧の始点に点として残るため、破線は1本のみとし dashoffset で開始位置へずらす
+    damageEl.style.strokeDasharray = `${(span * arcLen).toFixed(2)} ${(arcLen + 10).toFixed(2)}`;
+    damageEl.style.strokeDashoffset = `${(-actual * arcLen).toFixed(2)}`;
+    const isFlashing = trail.flash > 0;
+    damageEl.classList.toggle('flashing', isFlashing);
+    damageEl.classList.toggle('draining', !isFlashing);
+    damageEl.style.opacity = isFlashing ? '0.62' : '0.48';
+  } else {
+    damageEl.classList.remove('flashing', 'draining');
+    damageEl.style.opacity = '0';
+  }
+}
 
 const GAUGE_CHANGE_HOLD_DURATION = 0.28;
 const curvedGaugeChangeState = {
@@ -75,14 +117,15 @@ const curvedGaugeChangeState = {
 };
 
 function triggerArmorDamageEffect(prevRatio) {
-  armorHudState.displayRatio = Math.max(armorHudState.displayRatio, prevRatio);
-  armorHudState.flashTimer = ARMOR_DAMAGE_HOLD_DURATION;
+  armorHudState.holdTimer = Math.max(armorHudState.holdTimer, ARMOR_HOLD_ON_DAMAGE);
+  startGaugeTrailFlash(armorHudState.trail, prevRatio);
 }
 
 function syncArmorHudImmediate(ratio) {
-  const clamped = Math.max(0, Math.min(1, ratio));
-  armorHudState.displayRatio = clamped;
-  armorHudState.flashTimer = 0;
+  armorHudState.prevRatio = Math.max(0, Math.min(1, ratio));
+  armorHudState.holdTimer = 0;
+  armorHudState.trail.display = armorHudState.prevRatio;
+  armorHudState.trail.flash = 0;
 }
 
 function updateArmorArcHUD(actualRatio, dt) {
@@ -90,47 +133,37 @@ function updateArmorArcHUD(actualRatio, dt) {
   const hpPct = clamped * 100;
   const isLow = hpPct < 30.0;
 
-  if (clamped >= armorHudState.displayRatio) {
-    armorHudState.displayRatio = clamped;
-    armorHudState.flashTimer = 0;
-  } else if (armorHudState.flashTimer > 0) {
-    armorHudState.flashTimer = Math.max(0, armorHudState.flashTimer - dt);
+  const delta = clamped - armorHudState.prevRatio;
+  if (delta < -0.00005) {
+    armorHudState.holdTimer = Math.max(armorHudState.holdTimer, ARMOR_HOLD_ON_DAMAGE);
+  } else if (delta > 0.00002) {
+    armorHudState.holdTimer = Math.max(armorHudState.holdTimer, GAUGE_CHANGE_HOLD_DURATION);
   } else {
-    armorHudState.displayRatio = Math.max(clamped, armorHudState.displayRatio - ARMOR_DRAIN_SPEED * dt);
+    armorHudState.holdTimer = Math.max(0, armorHudState.holdTimer - dt);
   }
+  armorHudState.prevRatio = clamped;
+  const isArmorChanging = armorHudState.holdTimer > 0;
+  updateGaugeTrail(armorHudState.trail, clamped, dt);
+  renderGaugeTrail(armorArcDamage, armorHudState.trail, clamped, armorArcLen);
 
-  const isArmorChanging =
-    armorHudState.flashTimer > 0 ||
-    (armorHudState.displayRatio - clamped) > 0.002;
-
-  armorArcFill.style.opacity = clamped <= 0.002 ? '0' : (isArmorChanging ? '0.28' : '0.88');
   armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - clamped)}`;
-  armorArcFill.style.stroke = isLow ? bmCss('red-500') : bmCss('green-500');
-  armorArcBorder.classList.toggle('low-glow', isLow);
-  armorArcBorder.style.opacity = isLow ? (isArmorChanging ? '0.32' : '0.82') : (isArmorChanging ? '0.16' : '0.45');
-
-  const damageSpan = armorHudState.displayRatio - clamped;
-  if (damageSpan > 0.001) {
-    const startLen = clamped * armorArcLen;
-    const spanLen = damageSpan * armorArcLen;
-    if (startLen <= 0.01) {
-      armorArcDamage.style.strokeDasharray = `${spanLen.toFixed(2)} ${(armorArcLen + 10).toFixed(2)}`;
-    } else {
-      armorArcDamage.style.strokeDasharray = `0 ${startLen.toFixed(2)} ${spanLen.toFixed(2)} ${(armorArcLen + 10).toFixed(2)}`;
-    }
-    const isFlashing = armorHudState.flashTimer > 0;
-    armorArcDamage.classList.toggle('flashing', isFlashing);
-    armorArcDamage.classList.toggle('draining', !isFlashing);
-    armorArcDamage.style.opacity = isFlashing ? '0.62' : '0.48';
+  const gaugeColor = isLow ? 'red-500' : 'orange-500';
+  armorArcFill.style.stroke = bmCss(gaugeColor);
+  if (clamped <= 0.002) {
+    armorArcFill.style.opacity = '0';
+  } else if (isLow) {
+    armorArcFill.style.opacity = isArmorChanging ? '1.0' : '0.32';
   } else {
-    armorArcDamage.classList.remove('flashing', 'draining');
-    armorArcDamage.style.opacity = '0';
+    armorArcFill.style.opacity = isArmorChanging ? '1.0' : '0.24';
   }
+  armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
+  armorArcFill.style.filter = isArmorChanging ? ('drop-shadow(0 0 7px ' + bmRgba(gaugeColor, 0.88) + ')') : 'none';
+  armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
+  armorArcFill.classList.toggle('low-armor-blink', isLow);
 
   armorArcPct.textContent = `${hpPct.toFixed(2)}%`;
   armorArcPct.classList.toggle('low', isLow);
-  armorArcPct.classList.toggle('damaged', !isLow && armorHudState.flashTimer > 0);
-  armorArcPct.style.opacity = isArmorChanging ? '0.36' : '0.86';
+  armorArcPct.style.opacity = isArmorChanging ? '1.0' : '0.86';
 }
 
 function updateCurvedReticleHUD(
@@ -186,6 +219,12 @@ function updateCurvedReticleHUD(
   } else {
     curvedGaugeChangeState.boostHoldTimer = Math.max(0, curvedGaugeChangeState.boostHoldTimer - dt);
   }
+  // ブーストが減った瞬間（軌跡が完全に追いついている状態からの減少）に白点滅を開始する
+  if (deltaB < -0.0003 && boostTrailState.flash <= 0 && boostTrailState.display - prevB < 0.002) {
+    startGaugeTrailFlash(boostTrailState, prevB);
+  }
+  updateGaugeTrail(boostTrailState, cB, dt);
+  renderGaugeTrail(bottomArcDamage, boostTrailState, cB, bottomArcLen);
   curvedGaugeChangeState.boostPrev = cB;
 
   const leftChanging = curvedGaugeChangeState.leftHoldTimer > 0;

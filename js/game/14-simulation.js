@@ -153,6 +153,10 @@ function updateSimulation(dt, elapsedSec) {
     syncMode120TimerHUD();
   }
 
+  // 撃破〜リスポーンの間は武器選択ボタンを半透明にする
+  if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', mech.isDestroyed);
+  // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
+  if (mech.isDestroyed && (radialState.menuOpen || radialState.holdingButton)) cancelRadialSwapSession();
   if (mech.isDestroyed) {
     mech.respawnTimer -= dt;
     if (mech.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
