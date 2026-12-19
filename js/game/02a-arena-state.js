@@ -12,12 +12,12 @@ const BATTLE_AREAS = {
     label: 'TEST ARENA (1x)',
     shortLabel: '標準',
     halfSize: 110,
-    bgHex: 0x060a12,
+    bgHex: bmHex('panel-bg-deep'),
     fogDensity: 0.0042,
-    hemiSky: 0x7dd3fc,
-    hemiGround: 0x0f172a,
+    hemiSky: bmHex('sky-300'),
+    hemiGround: bmHex('slate-900'),
     hemiIntensity: 0.82,
-    dirColor: 0xffffff,
+    dirColor: bmHex('white'),
     dirIntensity: 1.05,
     spawnX: 0,
     spawnZ: 22
@@ -80,11 +80,11 @@ function getSurfaceInfoAt(x, y, z) {
       z <= obs.z + obs.halfD + pad &&
       Math.abs(y - obs.topY) <= 0.42
     ) {
-      return { kind: 'HARD', dustHex: 0x94a3b8 };
+      return { kind: 'HARD', dustHex: bmHex('slate-400') };
     }
   }
   if (!voxelTerrain.enabled || !voxelTerrain.cellMats) {
-    return { kind: 'HARD', dustHex: 0x94a3b8 };
+    return { kind: 'HARD', dustHex: bmHex('slate-400') };
   }
   const gx = Math.floor((x + voxelTerrain.halfSpan) / voxelTerrain.cellSize);
   const gz = Math.floor((z + voxelTerrain.halfSpan) / voxelTerrain.cellSize);
@@ -93,7 +93,7 @@ function getSurfaceInfoAt(x, y, z) {
   const matId = voxelTerrain.cellMats[cz * voxelTerrain.gridCount + cx];
   // 0: コンクリート床, 1: アスファルト道路, 2: アスファルト白線, 3: コンクリート歩道 -> 火花
   if (matId === 0 || matId === 1 || matId === 2 || matId === 3) {
-    return { kind: 'HARD', dustHex: 0x94a3b8 };
+    return { kind: 'HARD', dustHex: bmHex('slate-400') };
   }
   // 4,5: クレーター土壌, 6,7: 土砂・砂礫地, 8: 土・草地, 9: 焦土 -> 土煙
   let dustHex = 0xb99d78;

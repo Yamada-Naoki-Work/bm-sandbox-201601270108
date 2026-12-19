@@ -84,7 +84,7 @@ function drawTouchInputVisualizer(ctx) {
     ctx.stroke();
 
     ctx.globalAlpha = ratio * 0.9;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = bmCss('white');
     ctx.beginPath();
     ctx.arc(rp.x, rp.y, 2.8 * ratio + 1.0, 0, Math.PI * 2);
     ctx.fill();
@@ -114,9 +114,9 @@ function drawTouchInputVisualizer(ctx) {
     ctx.stroke();
 
     const grad = ctx.createLinearGradient(fl.startX, fl.startY, fl.endX, fl.endY);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    grad.addColorStop(0, bmRgba('white', 0.08));
     grad.addColorStop(0.55, fl.color);
-    grad.addColorStop(1, '#ffffff');
+    grad.addColorStop(1, bmCss('white'));
 
     ctx.globalAlpha = ratio * 0.85;
     ctx.strokeStyle = grad;
@@ -140,7 +140,7 @@ function drawTouchInputVisualizer(ctx) {
       const tipY = fl.endY - Math.sin(angle) * back;
       const wing = 7.5 + 3.0 * spdNorm;
       ctx.globalAlpha = ratio * (c === 0 ? 0.92 : 0.48);
-      ctx.strokeStyle = c === 0 ? '#ffffff' : fl.color;
+      ctx.strokeStyle = c === 0 ? bmCss('white') : fl.color;
       ctx.lineWidth = c === 0 ? 2.0 : 1.5;
       ctx.beginPath();
       ctx.moveTo(tipX - Math.cos(angle - 0.55) * wing, tipY - Math.sin(angle - 0.55) * wing);
@@ -185,7 +185,7 @@ function drawTouchInputVisualizer(ctx) {
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fillStyle = bmRgba('white', 0.72);
     ctx.beginPath();
     ctx.arc(act.x, act.y, 2.4, 0, Math.PI * 2);
     ctx.fill();
@@ -218,7 +218,7 @@ function drawOverlay2D() {
 
     if (!isVisible && !isLocked) {
       ctx2d.save();
-      ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx2d.strokeStyle = bmRgba('slate-400', 0.45);
       ctx2d.lineWidth = 1.2;
       ctx2d.setLineDash([3, 3]);
       ctx2d.beginPath();
@@ -230,7 +230,7 @@ function drawOverlay2D() {
       ctx2d.stroke();
       ctx2d.setLineDash([]);
 
-      ctx2d.fillStyle = 'rgba(148, 163, 184, 0.65)';
+      ctx2d.fillStyle = bmRgba('slate-400', 0.65);
       ctx2d.font = '700 9px -apple-system, sans-serif';
       ctx2d.textAlign = 'center';
       ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + 18);
@@ -242,7 +242,7 @@ function drawOverlay2D() {
     if (!isVisible && isLocked) {
       ctx2d.setLineDash([5, 4]);
     }
-    ctx2d.strokeStyle = isLocked ? '#ef4444' : 'rgba(56, 189, 248, 0.78)';
+    ctx2d.strokeStyle = isLocked ? bmCss('red-500') : bmRgba('sky-400', 0.78);
     ctx2d.lineWidth = isLocked ? 2.2 : 1.4;
     ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
     ctx2d.restore();
@@ -251,13 +251,13 @@ function drawOverlay2D() {
       const barW = 46;
       const barH = 5;
       const hpRatio = Math.max(0, e.hp / e.maxHp);
-      ctx2d.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx2d.fillStyle = bmRgba('slate-900', 0.85);
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
-      ctx2d.fillStyle = '#ef4444';
+      ctx2d.fillStyle = bmCss('red-500');
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
     }
 
-    ctx2d.fillStyle = '#e2e8f0';
+    ctx2d.fillStyle = bmCss('slate-200');
     ctx2d.font = '700 10px -apple-system, sans-serif';
     ctx2d.textAlign = 'center';
     ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
@@ -313,7 +313,7 @@ function drawOverlay2D() {
     const hasActiveSlot = Boolean(activeSpec);
 
     ctx2d.save();
-    ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx2d.strokeStyle = bmRgba('slate-400', 0.25);
     ctx2d.lineWidth = 1.2;
     ctx2d.setLineDash([4, 4]);
     ctx2d.beginPath();
@@ -322,7 +322,7 @@ function drawOverlay2D() {
     ctx2d.setLineDash([]);
 
     if (hasActiveSlot) {
-      const accent = activeSpec.arm === 'RIGHT' ? '#fb923c' : '#38bdf8';
+      const accent = activeSpec.arm === 'RIGHT' ? bmCss('orange-400') : bmCss('sky-400');
       const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
       const nodeX = cx + Math.cos(rad) * radius;
       const nodeY = cy + Math.sin(rad) * radius;
@@ -344,7 +344,7 @@ function drawOverlay2D() {
       ctx2d.stroke();
       ctx2d.shadowBlur = 0;
 
-      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillStyle = bmCss('white');
       ctx2d.beginPath();
       ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
       ctx2d.fill();
@@ -356,14 +356,14 @@ function drawOverlay2D() {
     } else if (curDist > 1e-4) {
       const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
       const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
-      ctx2d.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+      ctx2d.strokeStyle = bmRgba('yellow-300', 0.65);
       ctx2d.lineWidth = 1.6;
       ctx2d.beginPath();
       ctx2d.moveTo(cx, cy);
       ctx2d.lineTo(tipX, tipY);
       ctx2d.stroke();
 
-      ctx2d.fillStyle = '#fde047';
+      ctx2d.fillStyle = bmCss('yellow-300');
       ctx2d.beginPath();
       ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
       ctx2d.fill();
@@ -383,7 +383,7 @@ function drawOverlay2D() {
     const preview = input.longTapPreview;
     const isCover = preview.type === 'COVER';
     const isBrake = preview.type === 'BRAKE';
-    const accentHex = isCover ? '#34d399' : '#38bdf8';
+    const accentHex = isCover ? bmCss('emerald-400') : bmCss('sky-400');
     const accentRgb = isCover ? '52, 211, 153' : '56, 189, 248';
     const pt = toCanvasLocal(input.startX, input.startY);
     const tx = pt.x;
@@ -407,12 +407,12 @@ function drawOverlay2D() {
     ctx2d.arc(tx, ty, 3.2, 0, Math.PI * 2);
     ctx2d.fill();
 
-    ctx2d.fillStyle = 'rgba(10, 16, 29, 0.84)';
+    ctx2d.fillStyle = bmRgba('panel-bg', 0.84);
     ctx2d.beginPath();
     ctx2d.arc(gx, gy, radius, 0, Math.PI * 2);
     ctx2d.fill();
 
-    ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx2d.strokeStyle = bmRgba('slate-400', 0.28);
     ctx2d.lineWidth = 4.2;
     ctx2d.beginPath();
     ctx2d.arc(gx, gy, radius - 3, 0, Math.PI * 2);
@@ -434,7 +434,7 @@ function drawOverlay2D() {
     ctx2d.textBaseline = 'middle';
     ctx2d.fillText(isCover ? 'COVER' : (isBrake ? 'BRAKE' : 'MOVE'), gx, gy - 5);
 
-    ctx2d.fillStyle = '#e2e8f0';
+    ctx2d.fillStyle = bmCss('slate-200');
     ctx2d.font = '800 10px -apple-system, sans-serif';
     const subLabel = isBrake
       ? `${Math.round(p * 100)}%`

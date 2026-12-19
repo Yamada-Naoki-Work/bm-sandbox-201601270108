@@ -189,7 +189,7 @@ function consumeBoost(amount) {
     mech.boostGauge = 0;
     mech.overheated = true;
     MechAudio.playOverheat();
-    showActionFeedback('OVERHEAT! 100%回復までブースト推力30%低下', '#ef4444');
+    showActionFeedback('OVERHEAT! 100%回復までブースト推力30%低下', bmCss('red-500'));
   }
   return true;
 }
@@ -376,7 +376,7 @@ function clearLockPreservingView(feedbackMsg = null, setManualCooldown = false) 
     lockSystem.manualUnlockCooldown = 0.42;
   }
   if (feedbackMsg) {
-    showActionFeedback(feedbackMsg, '#38bdf8');
+    showActionFeedback(feedbackMsg, bmCss('sky-400'));
   }
 }
 

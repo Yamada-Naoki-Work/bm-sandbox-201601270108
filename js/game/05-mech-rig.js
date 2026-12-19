@@ -13,7 +13,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
   const mainMat = new THREE.MeshStandardMaterial({ color: palette.main, roughness: 0.36, metalness: 0.45 });
   const subMat = new THREE.MeshStandardMaterial({ color: palette.sub, roughness: 0.48, metalness: 0.68 });
   const accentMat = new THREE.MeshStandardMaterial({ color: palette.accent, roughness: 0.32, metalness: 0.52 });
-  const darkFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.78 });
+  const darkFrameMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 0.55, metalness: 0.78 });
   const visorMat = new THREE.MeshBasicMaterial({ color: palette.visor });
   const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0 });
 
@@ -124,7 +124,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightGunMesh.position.set(0, -0.44, -0.58);
     rightArmGroup.add(rightGunMesh);
 
-    rightBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.48, -1.12);
     rightArmGroup.add(rightBladeMesh);
@@ -141,7 +141,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     leftGunMesh.position.set(0, -0.44, -0.48);
     leftArmGroup.add(leftGunMesh);
 
-    leftBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.48, -1.12);
     leftArmGroup.add(leftBladeMesh);
@@ -350,7 +350,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightGunMesh.position.set(0, -0.50, -0.66);
     rightArmGroup.add(rightGunMesh);
 
-    rightBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.52, -1.16);
     rightArmGroup.add(rightBladeMesh);
@@ -371,7 +371,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     leftGunMesh.position.set(0, -0.50, -0.52);
     leftArmGroup.add(leftGunMesh);
 
-    leftBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.52, -1.16);
     leftArmGroup.add(leftBladeMesh);
@@ -429,8 +429,8 @@ function buildMechRig(palette, style = 'VANGUARD') {
 }
 
 const PLAYER_PALETTES = {
-  VANGUARD: { main: 0xf1f5f9, sub: 0x334155, accent: 0x1d4ed8, visor: 0x38bdf8 },
-  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: 0xef4444 }
+  VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
+  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') }
 };
 
 let playerFrameStyle = 'IRONCLAD';

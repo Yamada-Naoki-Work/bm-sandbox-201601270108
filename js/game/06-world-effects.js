@@ -6,30 +6,30 @@
 // ============================================================================
 'use strict';
 
-const leftPredMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 });
+const leftPredMat = new THREE.LineBasicMaterial({ color: bmHex('sky-400'), transparent: true, opacity: 0.78 });
 const leftPredLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), leftPredMat);
 leftPredLine.visible = false;
 scene.add(leftPredLine);
 
-const rightPredMat = new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.78 });
+const rightPredMat = new THREE.LineBasicMaterial({ color: bmHex('blue-400'), transparent: true, opacity: 0.78 });
 const rightPredLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), rightPredMat);
 rightPredLine.visible = false;
 scene.add(rightPredLine);
 
-const lockGroundRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
+const lockGroundRingMat = new THREE.MeshBasicMaterial({ color: bmHex('sky-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
 const lockGroundRing = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.85, 32), lockGroundRingMat);
 lockGroundRing.rotation.x = -Math.PI / 2;
 lockGroundRing.position.y = 0.08;
 lockGroundRing.visible = false;
 scene.add(lockGroundRing);
 
-const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x34d399 }));
+const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: bmHex('emerald-400') }));
 routeLine.visible = false;
 scene.add(routeLine);
 
 const targetRing = new THREE.Mesh(
   new THREE.RingGeometry(0.65, 1.05, 24),
-  new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  new THREE.MeshBasicMaterial({ color: bmHex('emerald-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
 );
 targetRing.rotation.x = -Math.PI / 2;
 targetRing.position.y = 0.06;
@@ -38,7 +38,7 @@ scene.add(targetRing);
 
 const slashArcMesh = new THREE.Mesh(
   new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
-  new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+  new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), side: THREE.DoubleSide, transparent: true, opacity: 0 })
 );
 slashArcMesh.rotation.x = -Math.PI / 2;
 scene.add(slashArcMesh);
@@ -51,7 +51,7 @@ function createVaporTrail(opts = {}) {
   const maxPoints = opts.maxPoints || 20;
   const minRecordDist = opts.minRecordDist || 0.28;
   const lifetime = opts.lifetime || 0.36;
-  const colorHex = opts.color !== undefined ? opts.color : 0xcbd5e1;
+  const colorHex = opts.color !== undefined ? opts.color : bmHex('slate-300');
   const baseOpacity = opts.opacity !== undefined ? opts.opacity : 0.24;
   const lineWidth = opts.lineWidth || 1.2;
 
@@ -64,7 +64,7 @@ function createVaporTrail(opts = {}) {
   geo.frustumCulled = false;
 
   const mat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
+    color: bmHex('white'),
     vertexColors: true,
     transparent: true,
     opacity: baseOpacity,
@@ -112,9 +112,9 @@ function createVaporTrail(opts = {}) {
 }
 
 function createFighterMechTrailSet(isPlayer) {
-  const tipColor = isPlayer ? 0xbae6fd : 0xfecaca;
-  const rootColor = isPlayer ? 0x94a3b8 : 0xd6a3a3;
-  const nozzleColor = isPlayer ? 0x7dd3fc : 0xfdba74;
+  const tipColor = isPlayer ? bmHex('sky-200') : bmHex('red-200');
+  const rootColor = isPlayer ? bmHex('slate-400') : 0xd6a3a3;
+  const nozzleColor = isPlayer ? bmHex('sky-300') : bmHex('orange-300');
   return {
     leftTip: createVaporTrail({
       maxPoints: 24,
@@ -398,7 +398,7 @@ const hitIndicators = [];
 const DESTROY_FLASH_DURATION = 0.65;
 let destroyFlashTimer = 0;
 
-function addWorldLabel(worldPos, text, color = '#fbbf24', scale = 1.0) {
+function addWorldLabel(worldPos, text, color = bmCss('amber-400'), scale = 1.0) {
   floatingLabels.push({
     pos: worldPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.7, (Math.random() - 0.5) * 0.6)),
     text,

@@ -632,7 +632,7 @@ function toCanvasLocal(clientX, clientY) {
   };
 }
 
-function recordTapViz(clientX, clientY, color = '#38bdf8', label = 'TAP') {
+function recordTapViz(clientX, clientY, color = bmCss('sky-400'), label = 'TAP') {
   if (!touchVizEnabled) return;
   const pt = toCanvasLocal(clientX, clientY);
   touchViz.tapRipples.push({
@@ -658,14 +658,14 @@ function triggerAirInertiaCancel(clientX = null, clientY = null, isInitialTrigge
 
   if (!wasAlreadyActive || isInitialTrigger) {
     MechAudio.playBoost(false);
-    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), 0x38bdf8, 6, 2.8);
-    showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', '#38bdf8');
+    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
+    showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', bmCss('sky-400'));
     if (clientX !== null && clientY !== null && isInitialTrigger) {
-      recordTapViz(clientX, clientY, '#38bdf8', 'BRAKE');
+      recordTapViz(clientX, clientY, bmCss('sky-400'), 'BRAKE');
     }
   } else if (mech.airBrakeParticleTimer <= 0) {
     mech.airBrakeParticleTimer = 0.11;
-    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.18, 0, -mech.vel.z * 0.18), 0x7dd3fc, 2, 2.0);
+    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.18, 0, -mech.vel.z * 0.18), bmHex('sky-300'), 2, 2.0);
   }
 
   return {
@@ -720,7 +720,7 @@ function handleLongPressDestination(clientX, clientY) {
   MechAudio.playUiClick();
   showActionFeedback(
     coverObs ? 'カバー移動ルート設定（手前面へ回避カーブ展開）' : 'ポイント移動ルート設定（障害物回避カーブ）',
-    coverObs ? '#34d399' : '#38bdf8'
+    coverObs ? bmCss('emerald-400') : bmCss('sky-400')
   );
   return resolved;
 }

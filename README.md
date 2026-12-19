@@ -29,6 +29,7 @@ css/style.css               スタイル
 js/00-error-log.js          画面上エラーログ（最初に動く）
 js/01-release-notes.js      RELEASE_NOTES データ
 js/02-runtime-error.js      ランタイムエラーのオーバーレイ
+js/05-palette.js            JS側の色パレット（bmHex / bmCss / bmRgba）
 js/10-audio.js              効果音
 js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
@@ -96,7 +97,18 @@ js/game/17-main-loop.js     メインループ・起動
 `rgba(var(--c-sky-400), 0.36)`（透明度つき）と書きます。色を変えたいときは、パレットの3値だけを書き換えれば、
 全体に反映されます。色名は Tailwind CSS のパレット名に一致するものはその名前、独自色は役割名です。
 
-- 3Dシーン内の色（three.js のマテリアルなど）や、JSが直接指定する色は、CSS変数の対象外です。
+### JS側の色
+
+three.js の色（`0xRRGGBB`）・Canvas 2D・インラインスタイルの色は、`js/05-palette.js` のパレットを使います。
+
+- `bmHex('sky-400')` … three.js 用の数値（`0x38bdf8`）
+- `bmCss('sky-400')` … `'#38bdf8'`
+- `bmRgba('sky-400', 0.42)` … `'rgba(56, 189, 248, 0.42)'`
+
+色名は CSS のパレットと同じ命名で、同じ名前は必ず同じ値にします（食い違うと `build.py` がビルドを止めます。
+存在しない色名を書いたときも同様です）。新しい色が必要なときは、先に `js/05-palette.js`（CSSでも使うなら
+`css/style.css` も）に追加してから使います。役割が不明な1回限りの色は、各ファイルに直接書いても構いません。
+エラー表示と起動処理（`js/00`・`js/02`・`js/90`）は、パレットが読めなくても動くよう、色を直接書いています。
 
 ## 検証したこと
 

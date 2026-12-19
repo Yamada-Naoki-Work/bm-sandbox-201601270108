@@ -201,7 +201,7 @@ function updateLockOnAndOrbitCamera(dt) {
       if (lockSystem.captureTimer >= CAPTURE_HOLD_DURATION) {
         resetLockState(bestCandidate);
         MechAudio.playLock();
-        showActionFeedback(`TARGET LOCKED: ${bestCandidate.name}`, '#ef4444');
+        showActionFeedback(`TARGET LOCKED: ${bestCandidate.name}`, bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
       if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false)) {
@@ -322,7 +322,7 @@ function updateEnemies(dt, elapsedSec) {
         e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);
         e.vel.set(0, 0, 0);
         e.rig.root.visible = true;
-        spawnParticles(getEnemyCoreCenter(e), new THREE.Vector3(0, 3, 0), 0x38bdf8, 14, 7);
+        spawnParticles(getEnemyCoreCenter(e), new THREE.Vector3(0, 3, 0), bmHex('sky-400'), 14, 7);
       }
       continue;
     }
@@ -421,7 +421,7 @@ function updateEnemies(dt, elapsedSec) {
         mech.pos.z + (Math.random() - 0.5) * 1.4
       );
       const shotDir = aimTarget.sub(muzzle).normalize();
-      spawnProjectile(muzzle, shotDir, 42.0, 58, 0xef4444, false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
+      spawnProjectile(muzzle, shotDir, 42.0, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
     }
 
     if (e.grenadeReloadTimer > 0) {
@@ -553,7 +553,7 @@ function updateProjectiles(dt) {
           prevZ + (nextZ - prevZ) * res.t
         );
         damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
-        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), 0xef4444, 6, 5);
+        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), bmHex('red-500'), 6, 5);
         remove = true;
       }
     }

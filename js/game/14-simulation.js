@@ -174,7 +174,7 @@ function updateSimulation(dt, elapsedSec) {
       mech.vel.set(0, 0, 0);
       mech.isGrounded = true;
       playerRig.root.visible = true;
-      showActionFeedback('再展開完了・戦闘再開', '#34d399');
+      showActionFeedback('再展開完了・戦闘再開', bmCss('emerald-400'));
     }
   }
 
@@ -226,7 +226,7 @@ function updateSimulation(dt, elapsedSec) {
     if (mech.boostGauge >= 100) {
       mech.boostGauge = 100;
       mech.overheated = false;
-      showActionFeedback('BOOST SYSTEM RECOVERED', '#34d399');
+      showActionFeedback('BOOST SYSTEM RECOVERED', bmCss('emerald-400'));
     }
   } else {
     const isThrusting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'MELEE' || mech.airBrakeActive;
@@ -292,7 +292,7 @@ function updateSimulation(dt, elapsedSec) {
         if (!arrivedCover) setHighlightedObstacle(null);
         showActionFeedback(
           arrivedCover ? 'カバー展開完了（被弾ダメージ軽減・射撃可）' : '目標ポイント到達',
-          arrivedCover ? '#34d399' : '#38bdf8'
+          arrivedCover ? bmCss('emerald-400') : bmCss('sky-400')
         );
       }
     } else {

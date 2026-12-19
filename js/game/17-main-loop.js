@@ -22,7 +22,7 @@ function stepFrame(now) {
     renderer.render(scene, camera);
     drawOverlay2D();
   } catch (err) {
-    showActionFeedback(`実行エラー: ${err.message}`, '#ef4444');
+    showActionFeedback(`実行エラー: ${err.message}`, bmCss('red-500'));
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {
       reportedLoopError = true;
       window.__showRuntimeError('animate loop error', err && err.stack ? err.stack : String(err));
@@ -37,7 +37,7 @@ function animate(now) {
 
 resizeViewport();
 stepFrame(performance.now());
-showActionFeedback('システム起動完了・メインメニュー待機中', '#34d399');
+showActionFeedback('システム起動完了・メインメニュー待機中', bmCss('emerald-400'));
 setTimeout(resizeViewport, 80);
 setTimeout(resizeViewport, 280);
 

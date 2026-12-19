@@ -9,9 +9,13 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00041.20261220_04-12-00
+    Version : Ver.1.02.00042.20261220_04-55-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00042.20261220_04-55-00]
+    - Moved color literals in the JS (three.js colors, Canvas 2D and inline styles) into a shared palette in js/05-palette.js with the same names as the CSS palette; displayed colors are unchanged
+    - build.py now fails the build if a color name is undefined or its value differs between css/style.css and js/05-palette.js
+
     [Ver.1.02.00041.20261220_04-12-00]
     - Added the noai / noimageai opt-out to the robots meta tag (AI training crawlers), and build.py now requires it
 
@@ -2153,7 +2157,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00041.20261220_04-12-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00042.20261220_04-55-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2171,6 +2175,14 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
   <script>
 const RELEASE_NOTES = [
+  {
+    version: 'Ver.1.02.00042.20261220_04-55-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Moved color literals in the JS (three.js colors, Canvas 2D and inline styles) into a shared palette in js/05-palette.js with the same names as the CSS palette; displayed colors are unchanged',
+      'build.py now fails the build if a color name is undefined or its value differs between css/style.css and js/05-palette.js'
+    ]
+  },
   {
     version: 'Ver.1.02.00041.20261220_04-12-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -2404,6 +2416,112 @@ window.__RELEASE_NOTES__ = RELEASE_NOTES;
         });
       }
     })();
+  </script>
+  <script>
+// ============================================================================
+// 05-palette.js
+// JS 側の色パレット（three.js の色・Canvas 2D・インラインスタイルで共通に使う）
+// 主な定義: BM_PALETTE, bmLookup, bmHex, bmCssCache, bmCss, bmRgba
+// ※ 色名は css/style.css のパレット（--c-*）と同じ命名です（Tailwind CSS のパレット名に一致する色はその名前、独自色は役割名）。
+//    CSS と JS の両方にある名前は、必ず同じ値にします。build.py が食い違いを検出してビルドを止めます。
+// ※ 色を変えたいときは、この表を書き換えます。同じ名前が css/style.css にもあれば、そちらも同じ値にします。
+// ※ 役割が不明な1回限りの色（市街地の地面の濃淡など）は、各ファイルにそのまま直接書いています。
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
+// ============================================================================
+'use strict';
+
+const BM_PALETTE = {
+  // 基本
+  'white': 0xffffff,
+  'black': 0x000000,
+  // slate
+  'slate-100': 0xf1f5f9,
+  'slate-200': 0xe2e8f0,
+  'slate-300': 0xcbd5e1,
+  'slate-400': 0x94a3b8,
+  'slate-500': 0x64748b,
+  'slate-700': 0x334155,
+  'slate-800': 0x1e293b,
+  'slate-900': 0x0f172a,
+  // stone
+  'stone-800': 0x292524,
+  // red
+  'red-200': 0xfecaca,
+  'red-300': 0xfca5a5,
+  'red-400': 0xf87171,
+  'red-500': 0xef4444,
+  'red-600': 0xdc2626,
+  'red-700': 0xb91c1c,
+  'red-800': 0x991b1b,
+  'red-900': 0x7f1d1d,
+  'red-950': 0x450a0a,
+  // orange
+  'orange-50': 0xfff7ed,
+  'orange-100': 0xffedd5,
+  'orange-300': 0xfdba74,
+  'orange-400': 0xfb923c,
+  'orange-500': 0xf97316,
+  'orange-700': 0xc2410c,
+  'orange-800': 0x9a3412,
+  'orange-900': 0x7c2d12,
+  'orange-950': 0x431407,
+  // amber
+  'amber-100': 0xfef3c7,
+  'amber-400': 0xfbbf24,
+  'amber-500': 0xf59e0b,
+  'amber-700': 0xb45309,
+  // yellow
+  'yellow-200': 0xfef08a,
+  'yellow-300': 0xfde047,
+  // green
+  'green-500': 0x22c55e,
+  // emerald
+  'emerald-400': 0x34d399,
+  // sky
+  'sky-200': 0xbae6fd,
+  'sky-300': 0x7dd3fc,
+  'sky-400': 0x38bdf8,
+  // blue
+  'blue-400': 0x60a5fa,
+  'blue-700': 0x1d4ed8,
+  // pink
+  'pink-400': 0xf472b6,
+  // rose
+  'rose-400': 0xfb7185,
+  'rose-500': 0xf43f5e,
+  // 独自色（役割名。CSS の style.css と同じ名前・同じ値）
+  'alert-red': 0xff2a2a,
+  'panel-bg-deep': 0x060a12,
+  'panel-bg': 0x0a101d
+};
+
+function bmLookup(name) {
+  const v = BM_PALETTE[name];
+  if (v === undefined) throw new Error('未定義の色名: ' + name);
+  return v;
+}
+
+// three.js 用: 0xRRGGBB の数値
+function bmHex(name) {
+  return bmLookup(name);
+}
+
+// CSS / Canvas 用: '#rrggbb'
+const bmCssCache = Object.create(null);
+function bmCss(name) {
+  let c = bmCssCache[name];
+  if (c === undefined) {
+    c = '#' + bmLookup(name).toString(16).padStart(6, '0');
+    bmCssCache[name] = c;
+  }
+  return c;
+}
+
+// CSS / Canvas 用: 'rgba(r, g, b, a)'
+function bmRgba(name, alpha) {
+  const v = bmLookup(name);
+  return 'rgba(' + ((v >> 16) & 255) + ', ' + ((v >> 8) & 255) + ', ' + (v & 255) + ', ' + alpha + ')';
+}
   </script>
 
   <script>
@@ -2950,7 +3068,7 @@ function updateArmorArcHUD(actualRatio, dt) {
 
   armorArcFill.style.opacity = clamped <= 0.002 ? '0' : (isArmorChanging ? '0.28' : '0.88');
   armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - clamped)}`;
-  armorArcFill.style.stroke = isLow ? '#ef4444' : '#22c55e';
+  armorArcFill.style.stroke = isLow ? bmCss('red-500') : bmCss('green-500');
   armorArcBorder.classList.toggle('low-glow', isLow);
   armorArcBorder.style.opacity = isLow ? (isArmorChanging ? '0.32' : '0.82') : (isArmorChanging ? '0.16' : '0.45');
 
@@ -3042,19 +3160,19 @@ function updateCurvedReticleHUD(
   const rightIncreasing = !rightReady && (deltaR > 0.0002 || rightChanging);
 
   leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
-  leftArcFill.style.stroke = leftOutOfRange ? '#f97316' : (leftReady ? '#22c55e' : '#ef4444');
+  leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
   leftArcFill.style.opacity = leftIncreasing ? '1.0' : (leftReady && !leftChanging ? '0.36' : '0.68');
   leftArcFill.style.strokeWidth = leftIncreasing ? '7.2' : '5.5';
-  leftArcFill.style.filter = leftIncreasing ? 'drop-shadow(0 0 6px rgba(239, 68, 68, 0.85))' : 'none';
-  leftArcLabel.style.fill = leftOutOfRange ? '#fb923c' : '#cbd5e1';
+  leftArcFill.style.filter = leftIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
+  leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   leftOorAlert.classList.toggle('active', leftOutOfRange);
 
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
-  rightArcFill.style.stroke = rightOutOfRange ? '#f97316' : (rightReady ? '#22c55e' : '#ef4444');
+  rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
   rightArcFill.style.opacity = rightIncreasing ? '1.0' : (rightReady && !rightChanging ? '0.36' : '0.68');
   rightArcFill.style.strokeWidth = rightIncreasing ? '7.2' : '5.5';
-  rightArcFill.style.filter = rightIncreasing ? 'drop-shadow(0 0 6px rgba(239, 68, 68, 0.85))' : 'none';
-  rightArcLabel.style.fill = rightOutOfRange ? '#fb923c' : '#cbd5e1';
+  rightArcFill.style.filter = rightIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
+  rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   rightOorAlert.classList.toggle('active', rightOutOfRange);
 
   const updateReloadTag = (el, isReady, isFiring) => {
@@ -3080,10 +3198,10 @@ function updateCurvedReticleHUD(
 
   bottomArcFill.style.strokeDashoffset = `${bottomArcLen * (1 - cB)}`;
   if (isOverheated) {
-    bottomArcFill.style.stroke = '#ff2a2a';
+    bottomArcFill.style.stroke = bmCss('alert-red');
     bottomArcFill.style.opacity = '1.0';
     bottomArcFill.style.strokeWidth = '7.2';
-    bottomArcFill.style.filter = 'drop-shadow(0 0 8px rgba(255, 42, 42, 0.92))';
+    bottomArcFill.style.filter = ('drop-shadow(0 0 8px ' + bmRgba('alert-red', 0.92) + ')');
     bottomArcBg.style.stroke = '';
     bottomArcFill.classList.remove('low-boost-blink');
     bottomArcFill.classList.add('overheat-blink');
@@ -3092,11 +3210,11 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.remove('active');
     lowBoostAlert.classList.add('overheat');
   } else if (isLowBoost) {
-    bottomArcFill.style.stroke = '#ef4444';
+    bottomArcFill.style.stroke = bmCss('red-500');
     bottomArcFill.style.opacity = boostChanging ? '1.0' : '0.32';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
-    bottomArcFill.style.filter = boostChanging ? 'drop-shadow(0 0 7px rgba(239, 68, 68, 0.9))' : 'none';
-    bottomArcBg.style.stroke = boostChanging ? 'rgba(15, 23, 42, 0.50)' : '';
+    bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('red-500', 0.9) + ')') : 'none';
+    bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('overheat-blink');
     bottomArcFill.classList.add('low-boost-blink');
     bottomArcBg.classList.remove('overheat-blink');
@@ -3104,11 +3222,11 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.remove('overheat');
     lowBoostAlert.classList.add('active');
   } else {
-    bottomArcFill.style.stroke = '#38bdf8';
+    bottomArcFill.style.stroke = bmCss('sky-400');
     bottomArcFill.style.opacity = boostChanging ? '1.0' : '0.24';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
-    bottomArcFill.style.filter = boostChanging ? 'drop-shadow(0 0 7px rgba(56, 189, 248, 0.88))' : 'none';
-    bottomArcBg.style.stroke = boostChanging ? 'rgba(15, 23, 42, 0.50)' : '';
+    bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('sky-400', 0.88) + ')') : 'none';
+    bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('low-boost-blink', 'overheat-blink');
     bottomArcBg.classList.remove('overheat-blink');
     lowBoostAlert.textContent = 'LOW BOOST';
@@ -3147,9 +3265,9 @@ const WEAPONS = {
     recoil: 0.45,
     recoilKick: 0,
     bulletSpeed: 0.0,
-    color: 0xf97316,
-    cssColor: '#f97316',
-    cssBg: 'rgba(249, 115, 22, 0.45)',
+    color: bmHex('orange-500'),
+    cssColor: bmCss('orange-500'),
+    cssBg: bmRgba('orange-500', 0.45),
     desc: '0m〜10mの近接ブレード。ロックオン対象が10m以内でタップすると高速突進斬撃を発動。'
   },
   AR: {
@@ -3172,9 +3290,9 @@ const WEAPONS = {
     recoil: 0.22,
     recoilKick: 0,
     bulletSpeed: 108.0,
-    color: 0x38bdf8,
-    cssColor: '#38bdf8',
-    cssBg: 'rgba(56, 189, 248, 0.42)',
+    color: bmHex('sky-400'),
+    cssColor: bmCss('sky-400'),
+    cssBg: bmRgba('sky-400', 0.42),
     desc: '5m〜150mの3点バーストアサルトライフル。中〜遠距離での移動撃ち・牽制に最適。'
   },
   GR: {
@@ -3197,9 +3315,9 @@ const WEAPONS = {
     recoil: 0.65,
     recoilKick: 0,
     bulletSpeed: 66.0,
-    color: 0x34d399,
-    cssColor: '#34d399',
-    cssBg: 'rgba(52, 211, 153, 0.42)',
+    color: bmHex('emerald-400'),
+    cssColor: bmCss('emerald-400'),
+    cssBg: bmRgba('emerald-400', 0.42),
     desc: '50m〜300mの放物線榴弾。敵榴弾と同一の危険域表示・爆風判定を適用。'
   },
   SG: {
@@ -3222,9 +3340,9 @@ const WEAPONS = {
     recoil: 0.68,
     recoilKick: 0,
     bulletSpeed: 94.0,
-    color: 0xf59e0b,
-    cssColor: '#f59e0b',
-    cssBg: 'rgba(245, 158, 11, 0.45)',
+    color: bmHex('amber-500'),
+    cssColor: bmCss('amber-500'),
+    cssBg: bmRgba('amber-500', 0.45),
     desc: '0m〜40mの近距離特化。高速ロックから8発の散弾を一斉発射。'
   },
   ATR: {
@@ -3247,9 +3365,9 @@ const WEAPONS = {
     recoil: 1.05,
     recoilKick: 27.5,
     bulletSpeed: 190.0,
-    color: 0xf43f5e,
-    cssColor: '#fb7185',
-    cssBg: 'rgba(244, 63, 94, 0.45)',
+    color: bmHex('rose-500'),
+    cssColor: bmCss('rose-400'),
+    cssBg: bmRgba('rose-500', 0.45),
     desc: '15m〜210mの長射程対戦車重ライフル。発射時にダッシュと同等の後方ノックバック慣性が発生。'
   }
 };
@@ -3299,7 +3417,7 @@ const tuning = {
   springStiffness: 28.0
 };
 
-function showActionFeedback(msg, accentColor = '#38bdf8') {
+function showActionFeedback(msg, accentColor = bmCss('sky-400')) {
   if (!actionToast) return;
   actionToast.textContent = msg;
   actionToast.style.borderLeftColor = accentColor;
@@ -3327,8 +3445,8 @@ function getViewportSize() {
 
 const vpInit = getViewportSize();
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x060a12);
-scene.fog = new THREE.FogExp2(0x060a12, 0.0042);
+scene.background = new THREE.Color(bmHex('panel-bg-deep'));
+scene.fog = new THREE.FogExp2(bmHex('panel-bg-deep'), 0.0042);
 
 const BASE_FOV = 64;
 const camera = new THREE.PerspectiveCamera(BASE_FOV, vpInit.w / vpInit.h, 0.2, 760);
@@ -3429,17 +3547,17 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 threeCanvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
-  showActionFeedback('WebGLコンテキスト待機中...', '#f59e0b');
+  showActionFeedback('WebGLコンテキスト待機中...', bmCss('amber-500'));
 });
 threeCanvas.addEventListener('webglcontextrestored', () => {
   resizeViewport();
-  showActionFeedback('WebGLコンテキスト復帰完了', '#34d399');
+  showActionFeedback('WebGLコンテキスト復帰完了', bmCss('emerald-400'));
 });
 
-const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.82);
+const hemiLight = new THREE.HemisphereLight(bmHex('sky-300'), bmHex('slate-900'), 0.82);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+const dirLight = new THREE.DirectionalLight(bmHex('white'), 1.05);
 dirLight.position.set(35, 68, 25);
 dirLight.castShadow = true;
 const shadowSize = Math.min(vpInit.w, vpInit.h) < 768 ? 512 : 1024;
@@ -3467,12 +3585,12 @@ const BATTLE_AREAS = {
     label: 'TEST ARENA (1x)',
     shortLabel: '標準',
     halfSize: 110,
-    bgHex: 0x060a12,
+    bgHex: bmHex('panel-bg-deep'),
     fogDensity: 0.0042,
-    hemiSky: 0x7dd3fc,
-    hemiGround: 0x0f172a,
+    hemiSky: bmHex('sky-300'),
+    hemiGround: bmHex('slate-900'),
     hemiIntensity: 0.82,
-    dirColor: 0xffffff,
+    dirColor: bmHex('white'),
     dirIntensity: 1.05,
     spawnX: 0,
     spawnZ: 22
@@ -3535,11 +3653,11 @@ function getSurfaceInfoAt(x, y, z) {
       z <= obs.z + obs.halfD + pad &&
       Math.abs(y - obs.topY) <= 0.42
     ) {
-      return { kind: 'HARD', dustHex: 0x94a3b8 };
+      return { kind: 'HARD', dustHex: bmHex('slate-400') };
     }
   }
   if (!voxelTerrain.enabled || !voxelTerrain.cellMats) {
-    return { kind: 'HARD', dustHex: 0x94a3b8 };
+    return { kind: 'HARD', dustHex: bmHex('slate-400') };
   }
   const gx = Math.floor((x + voxelTerrain.halfSpan) / voxelTerrain.cellSize);
   const gz = Math.floor((z + voxelTerrain.halfSpan) / voxelTerrain.cellSize);
@@ -3548,7 +3666,7 @@ function getSurfaceInfoAt(x, y, z) {
   const matId = voxelTerrain.cellMats[cz * voxelTerrain.gridCount + cx];
   // 0: コンクリート床, 1: アスファルト道路, 2: アスファルト白線, 3: コンクリート歩道 -> 火花
   if (matId === 0 || matId === 1 || matId === 2 || matId === 3) {
-    return { kind: 'HARD', dustHex: 0x94a3b8 };
+    return { kind: 'HARD', dustHex: bmHex('slate-400') };
   }
   // 4,5: クレーター土壌, 6,7: 土砂・砂礫地, 8: 土・草地, 9: 焦土 -> 土煙
   let dustHex = 0xb99d78;
@@ -3685,10 +3803,10 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
 
   const mainColor = (opts && opts.color !== undefined)
     ? opts.color
-    : (isWaistHigh ? 0x132a2e : 0x1e293b);
+    : (isWaistHigh ? 0x132a2e : bmHex('slate-800'));
   const trimColor = (opts && opts.trimColor !== undefined)
     ? opts.trimColor
-    : (isWaistHigh ? 0x34d399 : 0x38bdf8);
+    : (isWaistHigh ? bmHex('emerald-400') : bmHex('sky-400'));
 
   const sinkDepth = voxelTerrain.enabled ? 2.4 : 0.0;
   const visualH = h + sinkDepth;
@@ -3792,7 +3910,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     }
 
     if (opts.ember) {
-      const emberMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const emberMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500') });
       extraMats.push(emberMat);
       const ember = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.10, 1.2), emberMat);
       ember.position.set(-signX * 1.2, h + 0.05, -signZ * 1.2);
@@ -3800,7 +3918,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     }
   } else if (opts && opts.wreckCover) {
     const subMat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x4e473f, roughness: 0.88, metalness: 0.28 });
-    const accentStripMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.75, metalness: 0.15 });
+    const accentStripMat = new THREE.MeshStandardMaterial({ color: bmHex('amber-700'), roughness: 0.75, metalness: 0.15 });
     extraMats.push(subMat, accentStripMat);
     const segCount = Math.max(2, Math.min(5, Math.floor(Math.max(w, d) / 1.8)));
     const isWideX = w >= d;
@@ -3830,7 +3948,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
 
   const outlineBox = new THREE.BoxGeometry(w, h, d);
   const outlineMat = new THREE.LineBasicMaterial({
-    color: isWaistHigh ? 0x34d399 : 0x38bdf8,
+    color: isWaistHigh ? bmHex('emerald-400') : bmHex('sky-400'),
     transparent: true,
     opacity: 0.95
   });
@@ -3934,7 +4052,7 @@ function buildTestArena() {
   gridHelper.position.y = 0.01;
   arenaGroup.add(gridHelper);
 
-  addArenaBorderWalls(half, 6, 0x1e293b);
+  addArenaBorderWalls(half, 6, bmHex('slate-800'));
 
   createObstacle(0, -12, 7.5, 1.85, 1.4, true);
   createObstacle(-15, -6, 1.5, 1.85, 7.5, true);
@@ -3985,19 +4103,19 @@ function createVoxelSurfaceTexture() {
         for (let px = 2; px < tilePx - 2; px += 4) {
           const n = cellHash(ox + px, oy + py, 17);
           if (n > 0.68) {
-            c.fillStyle = 'rgba(255,255,255,0.06)';
+            c.fillStyle = bmRgba('white', 0.06);
             c.fillRect(ox + px, oy + py, 3, 3);
           } else if (n < 0.26) {
-            c.fillStyle = 'rgba(0,0,0,0.08)';
+            c.fillStyle = bmRgba('black', 0.08);
             c.fillRect(ox + px, oy + py, 3, 3);
           }
         }
       }
 
-      c.fillStyle = 'rgba(255,255,255,0.12)';
+      c.fillStyle = bmRgba('white', 0.12);
       c.fillRect(ox, oy, tilePx, 2);
       c.fillRect(ox, oy, 2, tilePx);
-      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.fillStyle = bmRgba('black', 0.22);
       c.fillRect(ox, oy + tilePx - 2, tilePx, 2);
       c.fillRect(ox + tilePx - 2, oy, 2, tilePx);
     }
@@ -4291,7 +4409,7 @@ function buildVoxelCityArena() {
   const chunkCells = Math.ceil(gridCount / CHUNKS);
   const voxelTex = createVoxelSurfaceTexture();
   const terrainMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
+    color: bmHex('white'),
     map: voxelTex,
     vertexColors: true,
     roughness: 0.90,
@@ -4582,7 +4700,7 @@ function buildVoxelCityArena() {
   if (debrisTransforms.length > 0) {
     const debrisGeo = new THREE.BoxGeometry(1, 1, 1);
     const debrisMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+      color: bmHex('white'),
       roughness: 0.92,
       metalness: 0.16
     });
@@ -4621,7 +4739,7 @@ function buildVoxelCityArena() {
   for (const b of cityBuildings) {
     createObstacle(b.x, b.z, b.w, b.h, b.d, false, {
       color: b.color,
-      trimColor: b.ember ? 0xf97316 : 0x64748b,
+      trimColor: b.ember ? bmHex('orange-500') : bmHex('slate-500'),
       roughness: 0.78,
       metalness: 0.25,
       ruinedBuilding: true,
@@ -4655,7 +4773,7 @@ function buildVoxelCityArena() {
   for (const c of cityCovers) {
     createObstacle(c.x, c.z, c.w, 1.42, c.d, true, {
       color: 0x3b413d,
-      trimColor: 0x34d399,
+      trimColor: bmHex('emerald-400'),
       capColor: 0x564f46,
       roughness: 0.85,
       metalness: 0.25,
@@ -5090,55 +5208,55 @@ function updateRangeTrianglePlacement(entry, radius, kind, camForwardXZ) {
   entry.mesh.rotation.y = outAngle;
 }
 
-const leftOuterMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: false, opacity: 1.0 });
+const leftOuterMat = new THREE.LineBasicMaterial({ color: bmHex('orange-500'), transparent: false, opacity: 1.0 });
 let leftOuterLine = new THREE.LineSegments(buildRangeRingGeometry(15.0, 'MAX'), leftOuterMat);
 rangeVisGroup.add(leftOuterLine);
-const leftOuterGlow = createRangeGlowBand(0xf97316, 'MAX');
+const leftOuterGlow = createRangeGlowBand(bmHex('orange-500'), 'MAX');
 leftOuterGlow.mesh.visible = false;
 rangeVisGroup.add(leftOuterGlow.mesh);
-const leftOuterTri = createRangeTriangleMesh(0xf97316, 'MAX');
+const leftOuterTri = createRangeTriangleMesh(bmHex('orange-500'), 'MAX');
 rangeVisGroup.add(leftOuterTri.mesh);
-const leftOuterPulse = createRangePulseRing(0xf97316, 'MAX');
+const leftOuterPulse = createRangePulseRing(bmHex('orange-500'), 'MAX');
 rangeVisGroup.add(leftOuterPulse.line);
 
-const leftInnerMat = new THREE.LineBasicMaterial({ color: 0xf97316, transparent: false, opacity: 1.0 });
+const leftInnerMat = new THREE.LineBasicMaterial({ color: bmHex('orange-500'), transparent: false, opacity: 1.0 });
 let leftInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), leftInnerMat);
 leftInnerLine.visible = false;
 rangeVisGroup.add(leftInnerLine);
-const leftInnerGlow = createRangeGlowBand(0xf97316, 'MIN');
+const leftInnerGlow = createRangeGlowBand(bmHex('orange-500'), 'MIN');
 leftInnerGlow.mesh.visible = false;
 rangeVisGroup.add(leftInnerGlow.mesh);
-const leftInnerTri = createRangeTriangleMesh(0xf97316, 'MIN');
+const leftInnerTri = createRangeTriangleMesh(bmHex('orange-500'), 'MIN');
 leftInnerTri.mesh.visible = false;
 rangeVisGroup.add(leftInnerTri.mesh);
-const leftInnerPulse = createRangePulseRing(0xf97316, 'MIN');
+const leftInnerPulse = createRangePulseRing(bmHex('orange-500'), 'MIN');
 leftInnerPulse.line.visible = false;
 rangeVisGroup.add(leftInnerPulse.line);
 
-const rightOuterMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: false, opacity: 1.0 });
+const rightOuterMat = new THREE.LineBasicMaterial({ color: bmHex('sky-400'), transparent: false, opacity: 1.0 });
 let rightOuterLine = new THREE.LineSegments(buildRangeRingGeometry(54.0, 'MAX'), rightOuterMat);
 rightOuterLine.position.y = 0.01;
 rangeVisGroup.add(rightOuterLine);
-const rightOuterGlow = createRangeGlowBand(0x38bdf8, 'MAX');
+const rightOuterGlow = createRangeGlowBand(bmHex('sky-400'), 'MAX');
 rightOuterGlow.mesh.visible = false;
 rangeVisGroup.add(rightOuterGlow.mesh);
-const rightOuterTri = createRangeTriangleMesh(0x38bdf8, 'MAX');
+const rightOuterTri = createRangeTriangleMesh(bmHex('sky-400'), 'MAX');
 rangeVisGroup.add(rightOuterTri.mesh);
-const rightOuterPulse = createRangePulseRing(0x38bdf8, 'MAX');
+const rightOuterPulse = createRangePulseRing(bmHex('sky-400'), 'MAX');
 rangeVisGroup.add(rightOuterPulse.line);
 
-const rightInnerMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: false, opacity: 1.0 });
+const rightInnerMat = new THREE.LineBasicMaterial({ color: bmHex('sky-400'), transparent: false, opacity: 1.0 });
 let rightInnerLine = new THREE.LineSegments(buildRangeRingGeometry(0.5, 'MIN'), rightInnerMat);
 rightInnerLine.position.y = 0.01;
 rightInnerLine.visible = false;
 rangeVisGroup.add(rightInnerLine);
-const rightInnerGlow = createRangeGlowBand(0x38bdf8, 'MIN');
+const rightInnerGlow = createRangeGlowBand(bmHex('sky-400'), 'MIN');
 rightInnerGlow.mesh.visible = false;
 rangeVisGroup.add(rightInnerGlow.mesh);
-const rightInnerTri = createRangeTriangleMesh(0x38bdf8, 'MIN');
+const rightInnerTri = createRangeTriangleMesh(bmHex('sky-400'), 'MIN');
 rightInnerTri.mesh.visible = false;
 rangeVisGroup.add(rightInnerTri.mesh);
-const rightInnerPulse = createRangePulseRing(0x38bdf8, 'MIN');
+const rightInnerPulse = createRangePulseRing(bmHex('sky-400'), 'MIN');
 rightInnerPulse.line.visible = false;
 rangeVisGroup.add(rightInnerPulse.line);
 
@@ -5224,7 +5342,7 @@ function syncRadialWeaponLabels() {
     const nameEl = radialNameEls[hour];
     if (nameEl) {
       nameEl.textContent = getHudWeaponName(wKey);
-      nameEl.style.color = w ? w.cssColor : '#e2e8f0';
+      nameEl.style.color = w ? w.cssColor : bmCss('slate-200');
     }
     if (nodeEl) {
       const isHighlighted = activeHour === hour;
@@ -5522,7 +5640,7 @@ function rebuildWeaponRangeVisuals() {
     weaponSpecBox.innerHTML =
       `<div><b>[L-ARM] ${wL.name}</b> (${wL.minRange}〜${wL.maxRange}m / 威力${wL.totalDamage} / 衝撃${wL.impactForce})</div>` +
       `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> (${wR.minRange}〜${wR.maxRange}m / 威力${wR.totalDamage} / 衝撃${wR.impactForce})</div>` +
-      `<div style="color:#94a3b8;margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
+      `<div style="color:${bmCss('slate-400')};margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
   }
 
   syncRadialWeaponLabels();
@@ -5544,7 +5662,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
   const mainMat = new THREE.MeshStandardMaterial({ color: palette.main, roughness: 0.36, metalness: 0.45 });
   const subMat = new THREE.MeshStandardMaterial({ color: palette.sub, roughness: 0.48, metalness: 0.68 });
   const accentMat = new THREE.MeshStandardMaterial({ color: palette.accent, roughness: 0.32, metalness: 0.52 });
-  const darkFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.78 });
+  const darkFrameMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 0.55, metalness: 0.78 });
   const visorMat = new THREE.MeshBasicMaterial({ color: palette.visor });
   const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0 });
 
@@ -5655,7 +5773,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightGunMesh.position.set(0, -0.44, -0.58);
     rightArmGroup.add(rightGunMesh);
 
-    rightBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.48, -1.12);
     rightArmGroup.add(rightBladeMesh);
@@ -5672,7 +5790,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     leftGunMesh.position.set(0, -0.44, -0.48);
     leftArmGroup.add(leftGunMesh);
 
-    leftBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.48, -1.12);
     leftArmGroup.add(leftBladeMesh);
@@ -5881,7 +5999,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightGunMesh.position.set(0, -0.50, -0.66);
     rightArmGroup.add(rightGunMesh);
 
-    rightBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.52, -1.16);
     rightArmGroup.add(rightBladeMesh);
@@ -5902,7 +6020,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     leftGunMesh.position.set(0, -0.50, -0.52);
     leftArmGroup.add(leftGunMesh);
 
-    leftBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.52, -1.16);
     leftArmGroup.add(leftBladeMesh);
@@ -5960,8 +6078,8 @@ function buildMechRig(palette, style = 'VANGUARD') {
 }
 
 const PLAYER_PALETTES = {
-  VANGUARD: { main: 0xf1f5f9, sub: 0x334155, accent: 0x1d4ed8, visor: 0x38bdf8 },
-  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: 0xef4444 }
+  VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
+  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') }
 };
 
 let playerFrameStyle = 'IRONCLAD';
@@ -5996,30 +6114,30 @@ function switchPlayerFrameStyle(newStyle) {
 // ============================================================================
 'use strict';
 
-const leftPredMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.78 });
+const leftPredMat = new THREE.LineBasicMaterial({ color: bmHex('sky-400'), transparent: true, opacity: 0.78 });
 const leftPredLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), leftPredMat);
 leftPredLine.visible = false;
 scene.add(leftPredLine);
 
-const rightPredMat = new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.78 });
+const rightPredMat = new THREE.LineBasicMaterial({ color: bmHex('blue-400'), transparent: true, opacity: 0.78 });
 const rightPredLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), rightPredMat);
 rightPredLine.visible = false;
 scene.add(rightPredLine);
 
-const lockGroundRingMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
+const lockGroundRingMat = new THREE.MeshBasicMaterial({ color: bmHex('sky-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
 const lockGroundRing = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.85, 32), lockGroundRingMat);
 lockGroundRing.rotation.x = -Math.PI / 2;
 lockGroundRing.position.y = 0.08;
 lockGroundRing.visible = false;
 scene.add(lockGroundRing);
 
-const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x34d399 }));
+const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: bmHex('emerald-400') }));
 routeLine.visible = false;
 scene.add(routeLine);
 
 const targetRing = new THREE.Mesh(
   new THREE.RingGeometry(0.65, 1.05, 24),
-  new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  new THREE.MeshBasicMaterial({ color: bmHex('emerald-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
 );
 targetRing.rotation.x = -Math.PI / 2;
 targetRing.position.y = 0.06;
@@ -6028,7 +6146,7 @@ scene.add(targetRing);
 
 const slashArcMesh = new THREE.Mesh(
   new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
-  new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+  new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), side: THREE.DoubleSide, transparent: true, opacity: 0 })
 );
 slashArcMesh.rotation.x = -Math.PI / 2;
 scene.add(slashArcMesh);
@@ -6041,7 +6159,7 @@ function createVaporTrail(opts = {}) {
   const maxPoints = opts.maxPoints || 20;
   const minRecordDist = opts.minRecordDist || 0.28;
   const lifetime = opts.lifetime || 0.36;
-  const colorHex = opts.color !== undefined ? opts.color : 0xcbd5e1;
+  const colorHex = opts.color !== undefined ? opts.color : bmHex('slate-300');
   const baseOpacity = opts.opacity !== undefined ? opts.opacity : 0.24;
   const lineWidth = opts.lineWidth || 1.2;
 
@@ -6054,7 +6172,7 @@ function createVaporTrail(opts = {}) {
   geo.frustumCulled = false;
 
   const mat = new THREE.MeshBasicMaterial({
-    color: 0xffffff,
+    color: bmHex('white'),
     vertexColors: true,
     transparent: true,
     opacity: baseOpacity,
@@ -6102,9 +6220,9 @@ function createVaporTrail(opts = {}) {
 }
 
 function createFighterMechTrailSet(isPlayer) {
-  const tipColor = isPlayer ? 0xbae6fd : 0xfecaca;
-  const rootColor = isPlayer ? 0x94a3b8 : 0xd6a3a3;
-  const nozzleColor = isPlayer ? 0x7dd3fc : 0xfdba74;
+  const tipColor = isPlayer ? bmHex('sky-200') : bmHex('red-200');
+  const rootColor = isPlayer ? bmHex('slate-400') : 0xd6a3a3;
+  const nozzleColor = isPlayer ? bmHex('sky-300') : bmHex('orange-300');
   return {
     leftTip: createVaporTrail({
       maxPoints: 24,
@@ -6388,7 +6506,7 @@ const hitIndicators = [];
 const DESTROY_FLASH_DURATION = 0.65;
 let destroyFlashTimer = 0;
 
-function addWorldLabel(worldPos, text, color = '#fbbf24', scale = 1.0) {
+function addWorldLabel(worldPos, text, color = bmCss('amber-400'), scale = 1.0) {
   floatingLabels.push({
     pos: worldPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.7, (Math.random() - 0.5) * 0.6)),
     text,
@@ -6469,7 +6587,7 @@ function createProceduralSparkFlashTexture() {
   c.clearRect(0, 0, size, size);
 
   const g = c.createRadialGradient(32, 32, 1, 32, 32, 30);
-  g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+  g.addColorStop(0.0, bmRgba('white', 1.0));
   g.addColorStop(0.22, 'rgba(255,238,170,0.92)');
   g.addColorStop(0.52, 'rgba(255,132,32,0.52)');
   g.addColorStop(1.0, 'rgba(255,60,0,0.0)');
@@ -7340,7 +7458,7 @@ function consumeBoost(amount) {
     mech.boostGauge = 0;
     mech.overheated = true;
     MechAudio.playOverheat();
-    showActionFeedback('OVERHEAT! 100%回復までブースト推力30%低下', '#ef4444');
+    showActionFeedback('OVERHEAT! 100%回復までブースト推力30%低下', bmCss('red-500'));
   }
   return true;
 }
@@ -7527,7 +7645,7 @@ function clearLockPreservingView(feedbackMsg = null, setManualCooldown = false) 
     lockSystem.manualUnlockCooldown = 0.42;
   }
   if (feedbackMsg) {
-    showActionFeedback(feedbackMsg, '#38bdf8');
+    showActionFeedback(feedbackMsg, bmCss('sky-400'));
   }
 }
 
@@ -8395,7 +8513,7 @@ function toCanvasLocal(clientX, clientY) {
   };
 }
 
-function recordTapViz(clientX, clientY, color = '#38bdf8', label = 'TAP') {
+function recordTapViz(clientX, clientY, color = bmCss('sky-400'), label = 'TAP') {
   if (!touchVizEnabled) return;
   const pt = toCanvasLocal(clientX, clientY);
   touchViz.tapRipples.push({
@@ -8421,14 +8539,14 @@ function triggerAirInertiaCancel(clientX = null, clientY = null, isInitialTrigge
 
   if (!wasAlreadyActive || isInitialTrigger) {
     MechAudio.playBoost(false);
-    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), 0x38bdf8, 6, 2.8);
-    showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', '#38bdf8');
+    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
+    showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', bmCss('sky-400'));
     if (clientX !== null && clientY !== null && isInitialTrigger) {
-      recordTapViz(clientX, clientY, '#38bdf8', 'BRAKE');
+      recordTapViz(clientX, clientY, bmCss('sky-400'), 'BRAKE');
     }
   } else if (mech.airBrakeParticleTimer <= 0) {
     mech.airBrakeParticleTimer = 0.11;
-    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.18, 0, -mech.vel.z * 0.18), 0x7dd3fc, 2, 2.0);
+    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.18, 0, -mech.vel.z * 0.18), bmHex('sky-300'), 2, 2.0);
   }
 
   return {
@@ -8483,7 +8601,7 @@ function handleLongPressDestination(clientX, clientY) {
   MechAudio.playUiClick();
   showActionFeedback(
     coverObs ? 'カバー移動ルート設定（手前面へ回避カーブ展開）' : 'ポイント移動ルート設定（障害物回避カーブ）',
-    coverObs ? '#34d399' : '#38bdf8'
+    coverObs ? bmCss('emerald-400') : bmCss('sky-400')
   );
   return resolved;
 }
@@ -8512,7 +8630,7 @@ function createGrenadeDangerMarker(centerX, centerZ) {
   group.position.set(centerX, groundY, centerZ);
 
   const fillMat = new THREE.MeshBasicMaterial({
-    color: 0xef4444,
+    color: bmHex('red-500'),
     side: THREE.DoubleSide,
     transparent: true,
     opacity: 0.08,
@@ -8523,7 +8641,7 @@ function createGrenadeDangerMarker(centerX, centerZ) {
   group.add(fillMesh);
 
   const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xff2a2a,
+    color: bmHex('alert-red'),
     side: THREE.DoubleSide,
     transparent: true,
     opacity: 0.36,
@@ -8583,10 +8701,10 @@ function finish120Mode() {
   if (resultOverlay) {
     resultOverlay.classList.add('open');
   }
-  showActionFeedback(`120秒モード終了！ 撃破 ${gameModeState.kills} / 被撃破 ${gameModeState.deaths}`, '#f87171');
+  showActionFeedback(`120秒モード終了！ 撃破 ${gameModeState.kills} / 被撃破 ${gameModeState.deaths}`, bmCss('red-400'));
 }
 
-function damageEnemy(enemy, dmg, hitPos, colorHex = 0x38bdf8, impactForce = 0, impulseDir = null) {
+function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null) {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
@@ -8594,7 +8712,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = 0x38bdf8, impactForce = 0, i
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6);
-  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, '#fbbf24', dmg >= 280 ? 1.25 : 1.0);
+  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
 
   if (enemy.hp <= 0) {
     enemy.alive = false;
@@ -8605,8 +8723,8 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = 0x38bdf8, impactForce = 0, i
       syncMode120TimerHUD();
     }
     MechAudio.playExplosion();
-    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), 0xf97316, 26, 13);
-    addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', '#f97316', 1.45);
+    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
+    addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
     if (lockSystem.lockedTarget === enemy) {
       clearLockPreservingView(`${enemy.name} 撃破！視線保持のままロック解除`, false);
     }
@@ -8636,7 +8754,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     MechAudio.playExplosion();
     clearAutoRoute();
     clearLockPreservingView('ARMOR CRITICAL - 緊急再展開中...', false);
-    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), 0xef4444, 32, 14);
+    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
 
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.deaths += 1;
@@ -8648,10 +8766,10 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
       addWorldLabel(
         mech.pos.clone().add(new THREE.Vector3(0, 1.8, 0)),
         `-${MODE_120_DEATH_PENALTY.toFixed(0)}s PENALTY!`,
-        '#ef4444',
+        bmCss('red-500'),
         1.35
       );
-      showActionFeedback(`自機撃破ペナルティ：残り時間 -${MODE_120_DEATH_PENALTY.toFixed(0)}秒`, '#ef4444');
+      showActionFeedback(`自機撃破ペナルティ：残り時間 -${MODE_120_DEATH_PENALTY.toFixed(0)}秒`, bmCss('red-500'));
       if (gameModeState.timerRemaining <= 0) {
         finish120Mode();
       }
@@ -8687,7 +8805,7 @@ function spawnGrenadeBlastEffect(impactPos, maxRadius) {
   group.add(innerRingMesh);
 
   const flashMat = new THREE.MeshBasicMaterial({
-    color: 0xffedd5,
+    color: bmHex('orange-100'),
     transparent: true,
     opacity: 0.85,
     depthWrite: false
@@ -8715,8 +8833,8 @@ function detonateGrenade(g) {
   const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
   MechAudio.playExplosion();
   spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), 0xff3b30, 38, 16);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 6.0, 0), 0xfbbf24, 22, 13);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 3.5, 0), 0xf97316, 18, 10);
+  spawnParticles(blastCenter, new THREE.Vector3(0, 6.0, 0), bmHex('amber-400'), 22, 13);
+  spawnParticles(blastCenter, new THREE.Vector3(0, 3.5, 0), bmHex('orange-500'), 18, 10);
   spawnGrenadeBlastEffect(g.impactPos, g.radius);
 
   if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
@@ -8789,7 +8907,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
     maxPoints: 52,
     minRecordDist: 0.24,
     lifetime: 1.15,
-    color: 0xfdba74,
+    color: bmHex('orange-300'),
     opacity: 0.24,
     lineWidth: 1.3
   });
@@ -8812,7 +8930,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
   });
 
   MechAudio.playBoost(true);
-  showActionFeedback(`⚠ ${enemy.name} 榴弾発射！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m に警戒`, '#ef4444');
+  showActionFeedback(`⚠ ${enemy.name} 榴弾発射！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m に警戒`, bmCss('red-500'));
 }
 
 function spawnPlayerGrenade(weapon, target) {
@@ -8833,7 +8951,7 @@ function spawnPlayerGrenade(weapon, target) {
     maxPoints: 52,
     minRecordDist: 0.24,
     lifetime: 1.15,
-    color: 0x34d399,
+    color: bmHex('emerald-400'),
     opacity: 0.24,
     lineWidth: 1.3
   });
@@ -8930,7 +9048,7 @@ function updateGrenades(dt) {
       if (g.isPlayerGrenade) {
         const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
         MechAudio.playExplosion();
-        spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), 0x34d399, 32, 14);
+        spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), bmHex('emerald-400'), 32, 14);
         spawnGrenadeBlastEffect(g.impactPos, g.radius);
         for (let j = 0; j < enemies.length; j++) {
           const e = enemies[j];
@@ -8941,7 +9059,7 @@ function updateGrenades(dt) {
             const dir = new THREE.Vector3(e.pos.x - g.impactPos.x, 0, e.pos.z - g.impactPos.z);
             if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
             else dir.normalize();
-            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), 0x34d399, g.impactForce * falloff * 0.25, dir);
+            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir);
           }
         }
       } else {
@@ -8956,17 +9074,17 @@ function updateGrenades(dt) {
 
 const ENEMY_CONFIGS_BY_AREA = {
   TEST_ARENA: [
-    { name: 'UNIT-01 ASSAULT', x: -12, z: -20, patrolR: 10, hp: 900, fireRate: 2.3, style: 'VANGUARD', palette: { main: 0xdc2626, sub: 0x334155, accent: 0x7f1d1d, visor: 0xfef08a } },
-    { name: 'UNIT-02 STRIKER', x: 14, z: -32, patrolR: 13, hp: 1050, fireRate: 2.7, style: 'IRONCLAD', palette: { main: 0x991b1b, sub: 0x1e293b, accent: 0x450a0a, visor: 0xf97316 } },
-    { name: 'UNIT-03 SNIPER', x: 0, z: -56, patrolR: 15, hp: 850, fireRate: 3.3, style: 'VANGUARD', palette: { main: 0xb91c1c, sub: 0x1e293b, accent: 0x7c2d12, visor: 0x38bdf8 } }
+    { name: 'UNIT-01 ASSAULT', x: -12, z: -20, patrolR: 10, hp: 900, fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
+    { name: 'UNIT-02 STRIKER', x: 14, z: -32, patrolR: 13, hp: 1050, fireRate: 2.7, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
+    { name: 'UNIT-03 SNIPER', x: 0, z: -56, patrolR: 15, hp: 850, fireRate: 3.3, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } }
   ],
   VOXEL_CITY: [
-    { name: 'CITY-01 VANGUARD', x: -6,   z: -24,  patrolR: 12, hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: 0xdc2626, sub: 0x334155, accent: 0x7f1d1d, visor: 0xfef08a } },
-    { name: 'CITY-02 BRAWLER',  x: 10,   z: -42,  patrolR: 12, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: 0x991b1b, sub: 0x1e293b, accent: 0x450a0a, visor: 0xf97316 } },
-    { name: 'CITY-03 FLANKER',  x: -82,  z: 10,   patrolR: 14, hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: 0xc2410c, sub: 0x1e293b, accent: 0x7c2d12, visor: 0x38bdf8 } },
-    { name: 'CITY-04 HEAVY',    x: 84,   z: -10,  patrolR: 14, hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: 0x7f1d1d, sub: 0x292524, accent: 0x450a0a, visor: 0xfef08a } },
-    { name: 'CITY-05 LONGBOW',  x: 0,    z: -124, patrolR: 18, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: 0xb91c1c, sub: 0x1e293b, accent: 0x7c2d12, visor: 0x38bdf8 } },
-    { name: 'CITY-06 OVERWATCH', x: -108, z: -102, patrolR: 16, hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: 0x9a3412, sub: 0x1e293b, accent: 0x431407, visor: 0xf59e0b } }
+    { name: 'CITY-01 VANGUARD', x: -6,   z: -24,  patrolR: 12, hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
+    { name: 'CITY-02 BRAWLER',  x: 10,   z: -42,  patrolR: 12, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
+    { name: 'CITY-03 FLANKER',  x: -82,  z: 10,   patrolR: 14, hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: bmHex('orange-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'CITY-04 HEAVY',    x: 84,   z: -10,  patrolR: 14, hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: bmHex('red-900'), sub: bmHex('stone-800'), accent: bmHex('red-950'), visor: bmHex('yellow-200') } },
+    { name: 'CITY-05 LONGBOW',  x: 0,    z: -124, patrolR: 18, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'CITY-06 OVERWATCH', x: -108, z: -102, patrolR: 16, hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
   ]
 };
 
@@ -9032,7 +9150,7 @@ function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourc
     maxPoints: isPlayer ? 16 : 14,
     minRecordDist: isPlayer ? 0.55 : 0.38,
     lifetime: isPlayer ? 0.18 : 0.24,
-    color: isPlayer ? colorHex : 0xfca5a5,
+    color: isPlayer ? colorHex : bmHex('red-300'),
     opacity: isPlayer ? 0.22 : 0.20,
     lineWidth: isPlayer ? 0.95 : 1.05
   });
@@ -9184,11 +9302,11 @@ function triggerTapAction(clientX = null, clientY = null) {
     kickSpringCamera(0, 0, 7.2 * boostMul);
     MechAudio.playBlade();
     if (clientX !== null && clientY !== null) {
-      recordTapViz(clientX, clientY, '#fb923c', 'SLASH');
+      recordTapViz(clientX, clientY, bmCss('orange-400'), 'SLASH');
     }
 
     damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
-    showActionFeedback(`${meleeArm === 'LEFT' ? '左手' : '右手'}ブレード斬撃ヒット！ (${meleeTarget.name})`, '#fb923c');
+    showActionFeedback(`${meleeArm === 'LEFT' ? '左手' : '右手'}ブレード斬撃ヒット！ (${meleeTarget.name})`, bmCss('orange-400'));
     return;
   }
 
@@ -9217,10 +9335,10 @@ function triggerTapAction(clientX = null, clientY = null) {
   kickSpringCamera(0, 0, (isReBoost ? 8.2 : 6.5) * boostMul);
   MechAudio.playBoost(isReBoost);
   if (clientX !== null && clientY !== null) {
-    recordTapViz(clientX, clientY, isReBoost ? '#f59e0b' : '#38bdf8', isReBoost ? 'RE-BOOST' : 'TAP');
+    recordTapViz(clientX, clientY, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
   }
-  spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), 0x38bdf8, 12, 4);
-  showActionFeedback(isReBoost ? 'RE-BOOST 連続加速！' : 'FRONT BOOST 前進加速', isReBoost ? '#f59e0b' : '#38bdf8');
+  spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
+  showActionFeedback(isReBoost ? 'RE-BOOST 連続加速！' : 'FRONT BOOST 前進加速', isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
 }
 
 function beginTouchViz(clientX, clientY, now) {
@@ -9259,7 +9377,7 @@ function updateActiveTouchViz(clientX, clientY, now) {
   }
 }
 
-function recordFlickViz(startX, startY, endX, endY, elapsedMs, color = '#f472b6', label = 'FLICK') {
+function recordFlickViz(startX, startY, endX, endY, elapsedMs, color = bmCss('pink-400'), label = 'FLICK') {
   if (!touchVizEnabled) return;
   const s = toCanvasLocal(startX, startY);
   const e = toCanvasLocal(endX, endY);
@@ -9340,7 +9458,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
   const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
   const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
 
-  let vizColor = '#f472b6';
+  let vizColor = bmCss('pink-400');
   let vizLabel = 'FLICK';
 
   if (absX >= absY) {
@@ -9391,12 +9509,12 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     mech.state = 'SLIDE';
     mech.boostSource = 'FLICK';
     MechAudio.playBoost(false);
-    spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), 0xf472b6, 12, 4);
+    spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
     showActionFeedback(
       isReversal ? (dirSign > 0 ? 'CUTBACK RIGHT 右切り返しスライド' : 'CUTBACK LEFT 左切り返しスライド') : (dirSign > 0 ? 'RIGHT SLIDE 右高速スライド' : 'LEFT SLIDE 左高速スライド'),
-      '#f472b6'
+      bmCss('pink-400')
     );
-    vizColor = '#f472b6';
+    vizColor = bmCss('pink-400');
     vizLabel = dirSign > 0 ? 'SLIDE R' : 'SLIDE L';
   } else if (dy < 0) {
     consumeBoost(18);
@@ -9417,9 +9535,9 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     mech.stateTimer = 0.55;
     kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
     MechAudio.playBoost(true);
-    spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), 0x38bdf8, 14, 5);
-    showActionFeedback('BOOST JUMP!', '#38bdf8');
-    vizColor = '#38bdf8';
+    spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
+    showActionFeedback('BOOST JUMP!', bmCss('sky-400'));
+    vizColor = bmCss('sky-400');
     vizLabel = 'JUMP';
   } else {
     const fwdSpeed = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
@@ -9436,9 +9554,9 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       mech.stateTimer = 0.28;
       kickSpringCamera(0, 0, -3.6 * boostMul);
       MechAudio.playBoost(false);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), 0xf87171, 12, 4);
-      showActionFeedback('HARD BRAKE 急制動！', '#f87171');
-      vizColor = '#f87171';
+      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
+      showActionFeedback('HARD BRAKE 急制動！', bmCss('red-400'));
+      vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
     } else {
       consumeBoost(16);
@@ -9458,9 +9576,9 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       mech.stateTimer = 0.42;
       kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
       MechAudio.playBoost(isChainBack);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), 0x38bdf8, 12, 4);
-      showActionFeedback(isChainBack ? 'CHAIN BACK BOOST!!' : 'BACK BOOST 後退回避', '#38bdf8');
-      vizColor = '#38bdf8';
+      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
+      showActionFeedback(isChainBack ? 'CHAIN BACK BOOST!!' : 'BACK BOOST 後退回避', bmCss('sky-400'));
+      vizColor = bmCss('sky-400');
       vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
     }
   }
@@ -9760,7 +9878,7 @@ if (centerSwapBtn) {
       applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
       MechAudio.playLock();
     } else if (radialState.menuOpen) {
-      showActionFeedback('換装キャンセル（対象方向未選択）', '#94a3b8');
+      showActionFeedback('換装キャンセル（対象方向未選択）', bmCss('slate-400'));
     }
 
     try {
@@ -9981,7 +10099,7 @@ function updateLockOnAndOrbitCamera(dt) {
       if (lockSystem.captureTimer >= CAPTURE_HOLD_DURATION) {
         resetLockState(bestCandidate);
         MechAudio.playLock();
-        showActionFeedback(`TARGET LOCKED: ${bestCandidate.name}`, '#ef4444');
+        showActionFeedback(`TARGET LOCKED: ${bestCandidate.name}`, bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
       if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false)) {
@@ -10102,7 +10220,7 @@ function updateEnemies(dt, elapsedSec) {
         e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);
         e.vel.set(0, 0, 0);
         e.rig.root.visible = true;
-        spawnParticles(getEnemyCoreCenter(e), new THREE.Vector3(0, 3, 0), 0x38bdf8, 14, 7);
+        spawnParticles(getEnemyCoreCenter(e), new THREE.Vector3(0, 3, 0), bmHex('sky-400'), 14, 7);
       }
       continue;
     }
@@ -10201,7 +10319,7 @@ function updateEnemies(dt, elapsedSec) {
         mech.pos.z + (Math.random() - 0.5) * 1.4
       );
       const shotDir = aimTarget.sub(muzzle).normalize();
-      spawnProjectile(muzzle, shotDir, 42.0, 58, 0xef4444, false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
+      spawnProjectile(muzzle, shotDir, 42.0, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
     }
 
     if (e.grenadeReloadTimer > 0) {
@@ -10333,7 +10451,7 @@ function updateProjectiles(dt) {
           prevZ + (nextZ - prevZ) * res.t
         );
         damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
-        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), 0xef4444, 6, 5);
+        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), bmHex('red-500'), 6, 5);
         remove = true;
       }
     }
@@ -10644,7 +10762,7 @@ function updateSimulation(dt, elapsedSec) {
       mech.vel.set(0, 0, 0);
       mech.isGrounded = true;
       playerRig.root.visible = true;
-      showActionFeedback('再展開完了・戦闘再開', '#34d399');
+      showActionFeedback('再展開完了・戦闘再開', bmCss('emerald-400'));
     }
   }
 
@@ -10696,7 +10814,7 @@ function updateSimulation(dt, elapsedSec) {
     if (mech.boostGauge >= 100) {
       mech.boostGauge = 100;
       mech.overheated = false;
-      showActionFeedback('BOOST SYSTEM RECOVERED', '#34d399');
+      showActionFeedback('BOOST SYSTEM RECOVERED', bmCss('emerald-400'));
     }
   } else {
     const isThrusting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'MELEE' || mech.airBrakeActive;
@@ -10762,7 +10880,7 @@ function updateSimulation(dt, elapsedSec) {
         if (!arrivedCover) setHighlightedObstacle(null);
         showActionFeedback(
           arrivedCover ? 'カバー展開完了（被弾ダメージ軽減・射撃可）' : '目標ポイント到達',
-          arrivedCover ? '#34d399' : '#38bdf8'
+          arrivedCover ? bmCss('emerald-400') : bmCss('sky-400')
         );
       }
     } else {
@@ -11177,7 +11295,7 @@ function drawTouchInputVisualizer(ctx) {
     ctx.stroke();
 
     ctx.globalAlpha = ratio * 0.9;
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = bmCss('white');
     ctx.beginPath();
     ctx.arc(rp.x, rp.y, 2.8 * ratio + 1.0, 0, Math.PI * 2);
     ctx.fill();
@@ -11207,9 +11325,9 @@ function drawTouchInputVisualizer(ctx) {
     ctx.stroke();
 
     const grad = ctx.createLinearGradient(fl.startX, fl.startY, fl.endX, fl.endY);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    grad.addColorStop(0, bmRgba('white', 0.08));
     grad.addColorStop(0.55, fl.color);
-    grad.addColorStop(1, '#ffffff');
+    grad.addColorStop(1, bmCss('white'));
 
     ctx.globalAlpha = ratio * 0.85;
     ctx.strokeStyle = grad;
@@ -11233,7 +11351,7 @@ function drawTouchInputVisualizer(ctx) {
       const tipY = fl.endY - Math.sin(angle) * back;
       const wing = 7.5 + 3.0 * spdNorm;
       ctx.globalAlpha = ratio * (c === 0 ? 0.92 : 0.48);
-      ctx.strokeStyle = c === 0 ? '#ffffff' : fl.color;
+      ctx.strokeStyle = c === 0 ? bmCss('white') : fl.color;
       ctx.lineWidth = c === 0 ? 2.0 : 1.5;
       ctx.beginPath();
       ctx.moveTo(tipX - Math.cos(angle - 0.55) * wing, tipY - Math.sin(angle - 0.55) * wing);
@@ -11278,7 +11396,7 @@ function drawTouchInputVisualizer(ctx) {
       ctx.stroke();
     }
 
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.fillStyle = bmRgba('white', 0.72);
     ctx.beginPath();
     ctx.arc(act.x, act.y, 2.4, 0, Math.PI * 2);
     ctx.fill();
@@ -11311,7 +11429,7 @@ function drawOverlay2D() {
 
     if (!isVisible && !isLocked) {
       ctx2d.save();
-      ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx2d.strokeStyle = bmRgba('slate-400', 0.45);
       ctx2d.lineWidth = 1.2;
       ctx2d.setLineDash([3, 3]);
       ctx2d.beginPath();
@@ -11323,7 +11441,7 @@ function drawOverlay2D() {
       ctx2d.stroke();
       ctx2d.setLineDash([]);
 
-      ctx2d.fillStyle = 'rgba(148, 163, 184, 0.65)';
+      ctx2d.fillStyle = bmRgba('slate-400', 0.65);
       ctx2d.font = '700 9px -apple-system, sans-serif';
       ctx2d.textAlign = 'center';
       ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + 18);
@@ -11335,7 +11453,7 @@ function drawOverlay2D() {
     if (!isVisible && isLocked) {
       ctx2d.setLineDash([5, 4]);
     }
-    ctx2d.strokeStyle = isLocked ? '#ef4444' : 'rgba(56, 189, 248, 0.78)';
+    ctx2d.strokeStyle = isLocked ? bmCss('red-500') : bmRgba('sky-400', 0.78);
     ctx2d.lineWidth = isLocked ? 2.2 : 1.4;
     ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
     ctx2d.restore();
@@ -11344,13 +11462,13 @@ function drawOverlay2D() {
       const barW = 46;
       const barH = 5;
       const hpRatio = Math.max(0, e.hp / e.maxHp);
-      ctx2d.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx2d.fillStyle = bmRgba('slate-900', 0.85);
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
-      ctx2d.fillStyle = '#ef4444';
+      ctx2d.fillStyle = bmCss('red-500');
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
     }
 
-    ctx2d.fillStyle = '#e2e8f0';
+    ctx2d.fillStyle = bmCss('slate-200');
     ctx2d.font = '700 10px -apple-system, sans-serif';
     ctx2d.textAlign = 'center';
     ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
@@ -11406,7 +11524,7 @@ function drawOverlay2D() {
     const hasActiveSlot = Boolean(activeSpec);
 
     ctx2d.save();
-    ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx2d.strokeStyle = bmRgba('slate-400', 0.25);
     ctx2d.lineWidth = 1.2;
     ctx2d.setLineDash([4, 4]);
     ctx2d.beginPath();
@@ -11415,7 +11533,7 @@ function drawOverlay2D() {
     ctx2d.setLineDash([]);
 
     if (hasActiveSlot) {
-      const accent = activeSpec.arm === 'RIGHT' ? '#fb923c' : '#38bdf8';
+      const accent = activeSpec.arm === 'RIGHT' ? bmCss('orange-400') : bmCss('sky-400');
       const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
       const nodeX = cx + Math.cos(rad) * radius;
       const nodeY = cy + Math.sin(rad) * radius;
@@ -11437,7 +11555,7 @@ function drawOverlay2D() {
       ctx2d.stroke();
       ctx2d.shadowBlur = 0;
 
-      ctx2d.fillStyle = '#ffffff';
+      ctx2d.fillStyle = bmCss('white');
       ctx2d.beginPath();
       ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
       ctx2d.fill();
@@ -11449,14 +11567,14 @@ function drawOverlay2D() {
     } else if (curDist > 1e-4) {
       const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
       const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
-      ctx2d.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+      ctx2d.strokeStyle = bmRgba('yellow-300', 0.65);
       ctx2d.lineWidth = 1.6;
       ctx2d.beginPath();
       ctx2d.moveTo(cx, cy);
       ctx2d.lineTo(tipX, tipY);
       ctx2d.stroke();
 
-      ctx2d.fillStyle = '#fde047';
+      ctx2d.fillStyle = bmCss('yellow-300');
       ctx2d.beginPath();
       ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
       ctx2d.fill();
@@ -11476,7 +11594,7 @@ function drawOverlay2D() {
     const preview = input.longTapPreview;
     const isCover = preview.type === 'COVER';
     const isBrake = preview.type === 'BRAKE';
-    const accentHex = isCover ? '#34d399' : '#38bdf8';
+    const accentHex = isCover ? bmCss('emerald-400') : bmCss('sky-400');
     const accentRgb = isCover ? '52, 211, 153' : '56, 189, 248';
     const pt = toCanvasLocal(input.startX, input.startY);
     const tx = pt.x;
@@ -11500,12 +11618,12 @@ function drawOverlay2D() {
     ctx2d.arc(tx, ty, 3.2, 0, Math.PI * 2);
     ctx2d.fill();
 
-    ctx2d.fillStyle = 'rgba(10, 16, 29, 0.84)';
+    ctx2d.fillStyle = bmRgba('panel-bg', 0.84);
     ctx2d.beginPath();
     ctx2d.arc(gx, gy, radius, 0, Math.PI * 2);
     ctx2d.fill();
 
-    ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx2d.strokeStyle = bmRgba('slate-400', 0.28);
     ctx2d.lineWidth = 4.2;
     ctx2d.beginPath();
     ctx2d.arc(gx, gy, radius - 3, 0, Math.PI * 2);
@@ -11527,7 +11645,7 @@ function drawOverlay2D() {
     ctx2d.textBaseline = 'middle';
     ctx2d.fillText(isCover ? 'COVER' : (isBrake ? 'BRAKE' : 'MOVE'), gx, gy - 5);
 
-    ctx2d.fillStyle = '#e2e8f0';
+    ctx2d.fillStyle = bmCss('slate-200');
     ctx2d.font = '800 10px -apple-system, sans-serif';
     const subLabel = isBrake
       ? `${Math.round(p * 100)}%`
@@ -11699,7 +11817,7 @@ function resetAll(customFeedback = null) {
   spawnEnemies();
   showActionFeedback(
     customFeedback || `リセット完了 (${areaCfg.label})`,
-    '#38bdf8'
+    bmCss('sky-400')
   );
 }
 
@@ -11708,25 +11826,25 @@ function updateAreaButtonsUI() {
   const cfg = BATTLE_AREAS[currentAreaKey];
   if (areaQuickBtn) {
     areaQuickBtn.textContent = `🗺 エリア: ${cfg.shortLabel}`;
-    areaQuickBtn.style.borderColor = isCity ? '#f59e0b' : '';
-    areaQuickBtn.style.color = isCity ? '#fef3c7' : '';
+    areaQuickBtn.style.borderColor = isCity ? bmCss('amber-500') : '';
+    areaQuickBtn.style.color = isCity ? bmCss('amber-100') : '';
   }
   if (areaStyleVal) {
     areaStyleVal.textContent = cfg.label;
   }
   if (areaTestBtn) {
-    areaTestBtn.style.background = !isCity ? 'rgba(56,189,248,0.28)' : '';
-    areaTestBtn.style.borderColor = !isCity ? '#38bdf8' : '';
-    areaTestBtn.style.color = !isCity ? '#fff' : '';
+    areaTestBtn.style.background = !isCity ? bmRgba('sky-400', 0.28) : '';
+    areaTestBtn.style.borderColor = !isCity ? bmCss('sky-400') : '';
+    areaTestBtn.style.color = !isCity ? bmCss('white') : '';
   }
   if (areaCityBtn) {
-    areaCityBtn.style.background = isCity ? 'rgba(245,158,11,0.28)' : '';
-    areaCityBtn.style.borderColor = isCity ? '#f59e0b' : '';
-    areaCityBtn.style.color = isCity ? '#fff7ed' : '';
+    areaCityBtn.style.background = isCity ? bmRgba('amber-500', 0.28) : '';
+    areaCityBtn.style.borderColor = isCity ? bmCss('amber-500') : '';
+    areaCityBtn.style.color = isCity ? bmCss('orange-50') : '';
   }
   if (menuAreaCurrentLabel) {
     menuAreaCurrentLabel.textContent = cfg.label;
-    menuAreaCurrentLabel.style.color = isCity ? '#fbbf24' : '#38bdf8';
+    menuAreaCurrentLabel.style.color = isCity ? bmCss('amber-400') : bmCss('sky-400');
   }
   if (menuAreaTestBtn) {
     menuAreaTestBtn.classList.toggle('active', !isCity);
@@ -11934,7 +12052,7 @@ if (enemyAttackBtn) {
     enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
     showActionFeedback(
       enemyAttackEnabled ? '敵AIの攻撃動作: ON' : '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
-      enemyAttackEnabled ? '#34d399' : '#94a3b8'
+      enemyAttackEnabled ? bmCss('emerald-400') : bmCss('slate-400')
     );
   });
 }
@@ -11981,12 +12099,12 @@ tuningBtn.addEventListener('click', () => {
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';
   frameStyleVal.textContent = isVanguard ? 'VANGUARD (高機動型)' : 'TA-17 RAIDEN (雷電型)';
-  frameVanguardBtn.style.background = isVanguard ? 'rgba(56,189,248,0.28)' : '';
-  frameVanguardBtn.style.borderColor = isVanguard ? '#38bdf8' : '';
-  frameVanguardBtn.style.color = isVanguard ? '#fff' : '';
-  frameIroncladBtn.style.background = !isVanguard ? 'rgba(56,189,248,0.28)' : '';
-  frameIroncladBtn.style.borderColor = !isVanguard ? '#38bdf8' : '';
-  frameIroncladBtn.style.color = !isVanguard ? '#fff' : '';
+  frameVanguardBtn.style.background = isVanguard ? bmRgba('sky-400', 0.28) : '';
+  frameVanguardBtn.style.borderColor = isVanguard ? bmCss('sky-400') : '';
+  frameVanguardBtn.style.color = isVanguard ? bmCss('white') : '';
+  frameIroncladBtn.style.background = !isVanguard ? bmRgba('sky-400', 0.28) : '';
+  frameIroncladBtn.style.borderColor = !isVanguard ? bmCss('sky-400') : '';
+  frameIroncladBtn.style.color = !isVanguard ? bmCss('white') : '';
 }
 
 frameVanguardBtn.addEventListener('click', () => {
@@ -12047,7 +12165,7 @@ function stepFrame(now) {
     renderer.render(scene, camera);
     drawOverlay2D();
   } catch (err) {
-    showActionFeedback(`実行エラー: ${err.message}`, '#ef4444');
+    showActionFeedback(`実行エラー: ${err.message}`, bmCss('red-500'));
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {
       reportedLoopError = true;
       window.__showRuntimeError('animate loop error', err && err.stack ? err.stack : String(err));
@@ -12062,7 +12180,7 @@ function animate(now) {
 
 resizeViewport();
 stepFrame(performance.now());
-showActionFeedback('システム起動完了・メインメニュー待機中', '#34d399');
+showActionFeedback('システム起動完了・メインメニュー待機中', bmCss('emerald-400'));
 setTimeout(resizeViewport, 80);
 setTimeout(resizeViewport, 280);
 

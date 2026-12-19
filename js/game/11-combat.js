@@ -22,7 +22,7 @@ function createGrenadeDangerMarker(centerX, centerZ) {
   group.position.set(centerX, groundY, centerZ);
 
   const fillMat = new THREE.MeshBasicMaterial({
-    color: 0xef4444,
+    color: bmHex('red-500'),
     side: THREE.DoubleSide,
     transparent: true,
     opacity: 0.08,
@@ -33,7 +33,7 @@ function createGrenadeDangerMarker(centerX, centerZ) {
   group.add(fillMesh);
 
   const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xff2a2a,
+    color: bmHex('alert-red'),
     side: THREE.DoubleSide,
     transparent: true,
     opacity: 0.36,
@@ -93,10 +93,10 @@ function finish120Mode() {
   if (resultOverlay) {
     resultOverlay.classList.add('open');
   }
-  showActionFeedback(`120秒モード終了！ 撃破 ${gameModeState.kills} / 被撃破 ${gameModeState.deaths}`, '#f87171');
+  showActionFeedback(`120秒モード終了！ 撃破 ${gameModeState.kills} / 被撃破 ${gameModeState.deaths}`, bmCss('red-400'));
 }
 
-function damageEnemy(enemy, dmg, hitPos, colorHex = 0x38bdf8, impactForce = 0, impulseDir = null) {
+function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null) {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
@@ -104,7 +104,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = 0x38bdf8, impactForce = 0, i
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6);
-  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, '#fbbf24', dmg >= 280 ? 1.25 : 1.0);
+  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
 
   if (enemy.hp <= 0) {
     enemy.alive = false;
@@ -115,8 +115,8 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = 0x38bdf8, impactForce = 0, i
       syncMode120TimerHUD();
     }
     MechAudio.playExplosion();
-    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), 0xf97316, 26, 13);
-    addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', '#f97316', 1.45);
+    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
+    addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
     if (lockSystem.lockedTarget === enemy) {
       clearLockPreservingView(`${enemy.name} 撃破！視線保持のままロック解除`, false);
     }
@@ -146,7 +146,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     MechAudio.playExplosion();
     clearAutoRoute();
     clearLockPreservingView('ARMOR CRITICAL - 緊急再展開中...', false);
-    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), 0xef4444, 32, 14);
+    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
 
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.deaths += 1;
@@ -158,10 +158,10 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
       addWorldLabel(
         mech.pos.clone().add(new THREE.Vector3(0, 1.8, 0)),
         `-${MODE_120_DEATH_PENALTY.toFixed(0)}s PENALTY!`,
-        '#ef4444',
+        bmCss('red-500'),
         1.35
       );
-      showActionFeedback(`自機撃破ペナルティ：残り時間 -${MODE_120_DEATH_PENALTY.toFixed(0)}秒`, '#ef4444');
+      showActionFeedback(`自機撃破ペナルティ：残り時間 -${MODE_120_DEATH_PENALTY.toFixed(0)}秒`, bmCss('red-500'));
       if (gameModeState.timerRemaining <= 0) {
         finish120Mode();
       }
@@ -197,7 +197,7 @@ function spawnGrenadeBlastEffect(impactPos, maxRadius) {
   group.add(innerRingMesh);
 
   const flashMat = new THREE.MeshBasicMaterial({
-    color: 0xffedd5,
+    color: bmHex('orange-100'),
     transparent: true,
     opacity: 0.85,
     depthWrite: false
@@ -225,8 +225,8 @@ function detonateGrenade(g) {
   const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
   MechAudio.playExplosion();
   spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), 0xff3b30, 38, 16);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 6.0, 0), 0xfbbf24, 22, 13);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 3.5, 0), 0xf97316, 18, 10);
+  spawnParticles(blastCenter, new THREE.Vector3(0, 6.0, 0), bmHex('amber-400'), 22, 13);
+  spawnParticles(blastCenter, new THREE.Vector3(0, 3.5, 0), bmHex('orange-500'), 18, 10);
   spawnGrenadeBlastEffect(g.impactPos, g.radius);
 
   if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
@@ -299,7 +299,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
     maxPoints: 52,
     minRecordDist: 0.24,
     lifetime: 1.15,
-    color: 0xfdba74,
+    color: bmHex('orange-300'),
     opacity: 0.24,
     lineWidth: 1.3
   });
@@ -322,7 +322,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
   });
 
   MechAudio.playBoost(true);
-  showActionFeedback(`⚠ ${enemy.name} 榴弾発射！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m に警戒`, '#ef4444');
+  showActionFeedback(`⚠ ${enemy.name} 榴弾発射！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m に警戒`, bmCss('red-500'));
 }
 
 function spawnPlayerGrenade(weapon, target) {
@@ -343,7 +343,7 @@ function spawnPlayerGrenade(weapon, target) {
     maxPoints: 52,
     minRecordDist: 0.24,
     lifetime: 1.15,
-    color: 0x34d399,
+    color: bmHex('emerald-400'),
     opacity: 0.24,
     lineWidth: 1.3
   });
@@ -440,7 +440,7 @@ function updateGrenades(dt) {
       if (g.isPlayerGrenade) {
         const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
         MechAudio.playExplosion();
-        spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), 0x34d399, 32, 14);
+        spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), bmHex('emerald-400'), 32, 14);
         spawnGrenadeBlastEffect(g.impactPos, g.radius);
         for (let j = 0; j < enemies.length; j++) {
           const e = enemies[j];
@@ -451,7 +451,7 @@ function updateGrenades(dt) {
             const dir = new THREE.Vector3(e.pos.x - g.impactPos.x, 0, e.pos.z - g.impactPos.z);
             if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
             else dir.normalize();
-            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), 0x34d399, g.impactForce * falloff * 0.25, dir);
+            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir);
           }
         }
       } else {
@@ -466,17 +466,17 @@ function updateGrenades(dt) {
 
 const ENEMY_CONFIGS_BY_AREA = {
   TEST_ARENA: [
-    { name: 'UNIT-01 ASSAULT', x: -12, z: -20, patrolR: 10, hp: 900, fireRate: 2.3, style: 'VANGUARD', palette: { main: 0xdc2626, sub: 0x334155, accent: 0x7f1d1d, visor: 0xfef08a } },
-    { name: 'UNIT-02 STRIKER', x: 14, z: -32, patrolR: 13, hp: 1050, fireRate: 2.7, style: 'IRONCLAD', palette: { main: 0x991b1b, sub: 0x1e293b, accent: 0x450a0a, visor: 0xf97316 } },
-    { name: 'UNIT-03 SNIPER', x: 0, z: -56, patrolR: 15, hp: 850, fireRate: 3.3, style: 'VANGUARD', palette: { main: 0xb91c1c, sub: 0x1e293b, accent: 0x7c2d12, visor: 0x38bdf8 } }
+    { name: 'UNIT-01 ASSAULT', x: -12, z: -20, patrolR: 10, hp: 900, fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
+    { name: 'UNIT-02 STRIKER', x: 14, z: -32, patrolR: 13, hp: 1050, fireRate: 2.7, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
+    { name: 'UNIT-03 SNIPER', x: 0, z: -56, patrolR: 15, hp: 850, fireRate: 3.3, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } }
   ],
   VOXEL_CITY: [
-    { name: 'CITY-01 VANGUARD', x: -6,   z: -24,  patrolR: 12, hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: 0xdc2626, sub: 0x334155, accent: 0x7f1d1d, visor: 0xfef08a } },
-    { name: 'CITY-02 BRAWLER',  x: 10,   z: -42,  patrolR: 12, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: 0x991b1b, sub: 0x1e293b, accent: 0x450a0a, visor: 0xf97316 } },
-    { name: 'CITY-03 FLANKER',  x: -82,  z: 10,   patrolR: 14, hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: 0xc2410c, sub: 0x1e293b, accent: 0x7c2d12, visor: 0x38bdf8 } },
-    { name: 'CITY-04 HEAVY',    x: 84,   z: -10,  patrolR: 14, hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: 0x7f1d1d, sub: 0x292524, accent: 0x450a0a, visor: 0xfef08a } },
-    { name: 'CITY-05 LONGBOW',  x: 0,    z: -124, patrolR: 18, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: 0xb91c1c, sub: 0x1e293b, accent: 0x7c2d12, visor: 0x38bdf8 } },
-    { name: 'CITY-06 OVERWATCH', x: -108, z: -102, patrolR: 16, hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: 0x9a3412, sub: 0x1e293b, accent: 0x431407, visor: 0xf59e0b } }
+    { name: 'CITY-01 VANGUARD', x: -6,   z: -24,  patrolR: 12, hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
+    { name: 'CITY-02 BRAWLER',  x: 10,   z: -42,  patrolR: 12, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
+    { name: 'CITY-03 FLANKER',  x: -82,  z: 10,   patrolR: 14, hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: bmHex('orange-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'CITY-04 HEAVY',    x: 84,   z: -10,  patrolR: 14, hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: bmHex('red-900'), sub: bmHex('stone-800'), accent: bmHex('red-950'), visor: bmHex('yellow-200') } },
+    { name: 'CITY-05 LONGBOW',  x: 0,    z: -124, patrolR: 18, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'CITY-06 OVERWATCH', x: -108, z: -102, patrolR: 16, hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
   ]
 };
 
@@ -542,7 +542,7 @@ function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourc
     maxPoints: isPlayer ? 16 : 14,
     minRecordDist: isPlayer ? 0.55 : 0.38,
     lifetime: isPlayer ? 0.18 : 0.24,
-    color: isPlayer ? colorHex : 0xfca5a5,
+    color: isPlayer ? colorHex : bmHex('red-300'),
     opacity: isPlayer ? 0.22 : 0.20,
     lineWidth: isPlayer ? 0.95 : 1.05
   });

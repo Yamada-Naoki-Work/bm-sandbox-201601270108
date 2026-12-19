@@ -19,8 +19,8 @@ function getViewportSize() {
 
 const vpInit = getViewportSize();
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x060a12);
-scene.fog = new THREE.FogExp2(0x060a12, 0.0042);
+scene.background = new THREE.Color(bmHex('panel-bg-deep'));
+scene.fog = new THREE.FogExp2(bmHex('panel-bg-deep'), 0.0042);
 
 const BASE_FOV = 64;
 const camera = new THREE.PerspectiveCamera(BASE_FOV, vpInit.w / vpInit.h, 0.2, 760);
@@ -121,17 +121,17 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 threeCanvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
-  showActionFeedback('WebGLコンテキスト待機中...', '#f59e0b');
+  showActionFeedback('WebGLコンテキスト待機中...', bmCss('amber-500'));
 });
 threeCanvas.addEventListener('webglcontextrestored', () => {
   resizeViewport();
-  showActionFeedback('WebGLコンテキスト復帰完了', '#34d399');
+  showActionFeedback('WebGLコンテキスト復帰完了', bmCss('emerald-400'));
 });
 
-const hemiLight = new THREE.HemisphereLight(0x7dd3fc, 0x0f172a, 0.82);
+const hemiLight = new THREE.HemisphereLight(bmHex('sky-300'), bmHex('slate-900'), 0.82);
 scene.add(hemiLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+const dirLight = new THREE.DirectionalLight(bmHex('white'), 1.05);
 dirLight.position.set(35, 68, 25);
 dirLight.castShadow = true;
 const shadowSize = Math.min(vpInit.w, vpInit.h) < 768 ? 512 : 1024;

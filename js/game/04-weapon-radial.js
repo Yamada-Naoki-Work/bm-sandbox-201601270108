@@ -80,7 +80,7 @@ function syncRadialWeaponLabels() {
     const nameEl = radialNameEls[hour];
     if (nameEl) {
       nameEl.textContent = getHudWeaponName(wKey);
-      nameEl.style.color = w ? w.cssColor : '#e2e8f0';
+      nameEl.style.color = w ? w.cssColor : bmCss('slate-200');
     }
     if (nodeEl) {
       const isHighlighted = activeHour === hour;
@@ -378,7 +378,7 @@ function rebuildWeaponRangeVisuals() {
     weaponSpecBox.innerHTML =
       `<div><b>[L-ARM] ${wL.name}</b> (${wL.minRange}〜${wL.maxRange}m / 威力${wL.totalDamage} / 衝撃${wL.impactForce})</div>` +
       `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> (${wR.minRange}〜${wR.maxRange}m / 威力${wR.totalDamage} / 衝撃${wR.impactForce})</div>` +
-      `<div style="color:#94a3b8;margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
+      `<div style="color:${bmCss('slate-400')};margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
   }
 
   syncRadialWeaponLabels();

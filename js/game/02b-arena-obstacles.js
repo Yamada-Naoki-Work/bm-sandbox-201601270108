@@ -87,10 +87,10 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
 
   const mainColor = (opts && opts.color !== undefined)
     ? opts.color
-    : (isWaistHigh ? 0x132a2e : 0x1e293b);
+    : (isWaistHigh ? 0x132a2e : bmHex('slate-800'));
   const trimColor = (opts && opts.trimColor !== undefined)
     ? opts.trimColor
-    : (isWaistHigh ? 0x34d399 : 0x38bdf8);
+    : (isWaistHigh ? bmHex('emerald-400') : bmHex('sky-400'));
 
   const sinkDepth = voxelTerrain.enabled ? 2.4 : 0.0;
   const visualH = h + sinkDepth;
@@ -194,7 +194,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     }
 
     if (opts.ember) {
-      const emberMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      const emberMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500') });
       extraMats.push(emberMat);
       const ember = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.10, 1.2), emberMat);
       ember.position.set(-signX * 1.2, h + 0.05, -signZ * 1.2);
@@ -202,7 +202,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     }
   } else if (opts && opts.wreckCover) {
     const subMat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x4e473f, roughness: 0.88, metalness: 0.28 });
-    const accentStripMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.75, metalness: 0.15 });
+    const accentStripMat = new THREE.MeshStandardMaterial({ color: bmHex('amber-700'), roughness: 0.75, metalness: 0.15 });
     extraMats.push(subMat, accentStripMat);
     const segCount = Math.max(2, Math.min(5, Math.floor(Math.max(w, d) / 1.8)));
     const isWideX = w >= d;
@@ -232,7 +232,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
 
   const outlineBox = new THREE.BoxGeometry(w, h, d);
   const outlineMat = new THREE.LineBasicMaterial({
-    color: isWaistHigh ? 0x34d399 : 0x38bdf8,
+    color: isWaistHigh ? bmHex('emerald-400') : bmHex('sky-400'),
     transparent: true,
     opacity: 0.95
   });
@@ -336,7 +336,7 @@ function buildTestArena() {
   gridHelper.position.y = 0.01;
   arenaGroup.add(gridHelper);
 
-  addArenaBorderWalls(half, 6, 0x1e293b);
+  addArenaBorderWalls(half, 6, bmHex('slate-800'));
 
   createObstacle(0, -12, 7.5, 1.85, 1.4, true);
   createObstacle(-15, -6, 1.5, 1.85, 7.5, true);

@@ -12,6 +12,7 @@ BallisticMessiah: 分割ソース -> 単一HTML ビルド
   - js/90-boot.js の GAME_PARTS に並んだゲーム本体(js/game/*.js)を、順に連結して
     <script type="text/plain" id="bm-game-bundle"> に同梱（three.js 読込後に実行される）
   - index.html の robots / googlebot meta（noindex・noai 等）が揃っていなければ失敗する
+  - css/style.css と js/05-palette.js で同じ名前の色の値が食い違っていたら失敗する
 
 ロジックの書き換えは一切しません（ファイルの中身をそのまま並べるだけ）。
 """
@@ -61,6 +62,32 @@ def check_robots_meta(html):
             die(f'<meta name="{name}"> に {", ".join(missing)} が足りません')
 
 
+def parse_css_palette(css):
+    pal = {}
+    for m in re.finditer(r"--c-([a-z0-9-]+):\s*(\d+),\s*(\d+),\s*(\d+)", css):
+        pal[m.group(1)] = (int(m.group(2)) << 16) | (int(m.group(3)) << 8) | int(m.group(4))
+    return pal
+
+
+def check_palette_sync(css):
+    """css/style.css と js/05-palette.js のパレットを突き合わせる。"""
+    js = read("js/05-palette.js")
+    body = re.search(r"const BM_PALETTE = \{(.*?)\n\};", js, re.S)
+    if not body:
+        die("js/05-palette.js に BM_PALETTE が見つかりません")
+    js_pal = {m.group(1): int(m.group(2), 16) for m in re.finditer(r"'([a-z0-9-]+)':\s*0x([0-9a-fA-F]{6})", body.group(1))}
+    css_pal = parse_css_palette(css)
+    for name, val in js_pal.items():
+        if name in css_pal and css_pal[name] != val:
+            die(f"色 '{name}' の値が CSS(#{css_pal[name]:06x}) と JS(#{val:06x}) で食い違っています")
+    # JS 内で使っている色名が、パレットに存在するか
+    for path in ["index.html"] + [str(p.relative_to(ROOT)) for p in sorted((ROOT / "js").rglob("*.js"))]:
+        text = read(path)
+        for m in re.finditer(r"bm(?:Hex|Css|Rgba)\('([^']+)'", text):
+            if m.group(1) not in js_pal:
+                die(f"{path}: 未定義の色名 '{m.group(1)}'（js/05-palette.js に追加してください）")
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
     html = read("index.html")
@@ -71,6 +98,7 @@ def main():
     if html.count(link) != 1:
         die("index.html に css/style.css の <link> が1個ありません")
     css = read("css/style.css")
+    check_palette_sync(css)
     if "</style" in css.lower():
         die("css/style.css に '</style' が含まれています")
     html = html.replace(link, "<style>\n" + css.rstrip("\n") + "\n  </style>")

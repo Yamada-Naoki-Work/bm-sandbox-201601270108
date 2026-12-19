@@ -28,9 +28,9 @@ const WEAPONS = {
     recoil: 0.45,
     recoilKick: 0,
     bulletSpeed: 0.0,
-    color: 0xf97316,
-    cssColor: '#f97316',
-    cssBg: 'rgba(249, 115, 22, 0.45)',
+    color: bmHex('orange-500'),
+    cssColor: bmCss('orange-500'),
+    cssBg: bmRgba('orange-500', 0.45),
     desc: '0m〜10mの近接ブレード。ロックオン対象が10m以内でタップすると高速突進斬撃を発動。'
   },
   AR: {
@@ -53,9 +53,9 @@ const WEAPONS = {
     recoil: 0.22,
     recoilKick: 0,
     bulletSpeed: 108.0,
-    color: 0x38bdf8,
-    cssColor: '#38bdf8',
-    cssBg: 'rgba(56, 189, 248, 0.42)',
+    color: bmHex('sky-400'),
+    cssColor: bmCss('sky-400'),
+    cssBg: bmRgba('sky-400', 0.42),
     desc: '5m〜150mの3点バーストアサルトライフル。中〜遠距離での移動撃ち・牽制に最適。'
   },
   GR: {
@@ -78,9 +78,9 @@ const WEAPONS = {
     recoil: 0.65,
     recoilKick: 0,
     bulletSpeed: 66.0,
-    color: 0x34d399,
-    cssColor: '#34d399',
-    cssBg: 'rgba(52, 211, 153, 0.42)',
+    color: bmHex('emerald-400'),
+    cssColor: bmCss('emerald-400'),
+    cssBg: bmRgba('emerald-400', 0.42),
     desc: '50m〜300mの放物線榴弾。敵榴弾と同一の危険域表示・爆風判定を適用。'
   },
   SG: {
@@ -103,9 +103,9 @@ const WEAPONS = {
     recoil: 0.68,
     recoilKick: 0,
     bulletSpeed: 94.0,
-    color: 0xf59e0b,
-    cssColor: '#f59e0b',
-    cssBg: 'rgba(245, 158, 11, 0.45)',
+    color: bmHex('amber-500'),
+    cssColor: bmCss('amber-500'),
+    cssBg: bmRgba('amber-500', 0.45),
     desc: '0m〜40mの近距離特化。高速ロックから8発の散弾を一斉発射。'
   },
   ATR: {
@@ -128,9 +128,9 @@ const WEAPONS = {
     recoil: 1.05,
     recoilKick: 27.5,
     bulletSpeed: 190.0,
-    color: 0xf43f5e,
-    cssColor: '#fb7185',
-    cssBg: 'rgba(244, 63, 94, 0.45)',
+    color: bmHex('rose-500'),
+    cssColor: bmCss('rose-400'),
+    cssBg: bmRgba('rose-500', 0.45),
     desc: '15m〜210mの長射程対戦車重ライフル。発射時にダッシュと同等の後方ノックバック慣性が発生。'
   }
 };
@@ -180,7 +180,7 @@ const tuning = {
   springStiffness: 28.0
 };
 
-function showActionFeedback(msg, accentColor = '#38bdf8') {
+function showActionFeedback(msg, accentColor = bmCss('sky-400')) {
   if (!actionToast) return;
   actionToast.textContent = msg;
   actionToast.style.borderLeftColor = accentColor;

@@ -104,11 +104,11 @@ function triggerTapAction(clientX = null, clientY = null) {
     kickSpringCamera(0, 0, 7.2 * boostMul);
     MechAudio.playBlade();
     if (clientX !== null && clientY !== null) {
-      recordTapViz(clientX, clientY, '#fb923c', 'SLASH');
+      recordTapViz(clientX, clientY, bmCss('orange-400'), 'SLASH');
     }
 
     damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
-    showActionFeedback(`${meleeArm === 'LEFT' ? '左手' : '右手'}ブレード斬撃ヒット！ (${meleeTarget.name})`, '#fb923c');
+    showActionFeedback(`${meleeArm === 'LEFT' ? '左手' : '右手'}ブレード斬撃ヒット！ (${meleeTarget.name})`, bmCss('orange-400'));
     return;
   }
 
@@ -137,10 +137,10 @@ function triggerTapAction(clientX = null, clientY = null) {
   kickSpringCamera(0, 0, (isReBoost ? 8.2 : 6.5) * boostMul);
   MechAudio.playBoost(isReBoost);
   if (clientX !== null && clientY !== null) {
-    recordTapViz(clientX, clientY, isReBoost ? '#f59e0b' : '#38bdf8', isReBoost ? 'RE-BOOST' : 'TAP');
+    recordTapViz(clientX, clientY, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
   }
-  spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), 0x38bdf8, 12, 4);
-  showActionFeedback(isReBoost ? 'RE-BOOST 連続加速！' : 'FRONT BOOST 前進加速', isReBoost ? '#f59e0b' : '#38bdf8');
+  spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
+  showActionFeedback(isReBoost ? 'RE-BOOST 連続加速！' : 'FRONT BOOST 前進加速', isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
 }
 
 function beginTouchViz(clientX, clientY, now) {
@@ -179,7 +179,7 @@ function updateActiveTouchViz(clientX, clientY, now) {
   }
 }
 
-function recordFlickViz(startX, startY, endX, endY, elapsedMs, color = '#f472b6', label = 'FLICK') {
+function recordFlickViz(startX, startY, endX, endY, elapsedMs, color = bmCss('pink-400'), label = 'FLICK') {
   if (!touchVizEnabled) return;
   const s = toCanvasLocal(startX, startY);
   const e = toCanvasLocal(endX, endY);
@@ -260,7 +260,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
   const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
   const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
 
-  let vizColor = '#f472b6';
+  let vizColor = bmCss('pink-400');
   let vizLabel = 'FLICK';
 
   if (absX >= absY) {
@@ -311,12 +311,12 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     mech.state = 'SLIDE';
     mech.boostSource = 'FLICK';
     MechAudio.playBoost(false);
-    spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), 0xf472b6, 12, 4);
+    spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
     showActionFeedback(
       isReversal ? (dirSign > 0 ? 'CUTBACK RIGHT 右切り返しスライド' : 'CUTBACK LEFT 左切り返しスライド') : (dirSign > 0 ? 'RIGHT SLIDE 右高速スライド' : 'LEFT SLIDE 左高速スライド'),
-      '#f472b6'
+      bmCss('pink-400')
     );
-    vizColor = '#f472b6';
+    vizColor = bmCss('pink-400');
     vizLabel = dirSign > 0 ? 'SLIDE R' : 'SLIDE L';
   } else if (dy < 0) {
     consumeBoost(18);
@@ -337,9 +337,9 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     mech.stateTimer = 0.55;
     kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
     MechAudio.playBoost(true);
-    spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), 0x38bdf8, 14, 5);
-    showActionFeedback('BOOST JUMP!', '#38bdf8');
-    vizColor = '#38bdf8';
+    spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
+    showActionFeedback('BOOST JUMP!', bmCss('sky-400'));
+    vizColor = bmCss('sky-400');
     vizLabel = 'JUMP';
   } else {
     const fwdSpeed = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
@@ -356,9 +356,9 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       mech.stateTimer = 0.28;
       kickSpringCamera(0, 0, -3.6 * boostMul);
       MechAudio.playBoost(false);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), 0xf87171, 12, 4);
-      showActionFeedback('HARD BRAKE 急制動！', '#f87171');
-      vizColor = '#f87171';
+      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
+      showActionFeedback('HARD BRAKE 急制動！', bmCss('red-400'));
+      vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
     } else {
       consumeBoost(16);
@@ -378,9 +378,9 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       mech.stateTimer = 0.42;
       kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
       MechAudio.playBoost(isChainBack);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), 0x38bdf8, 12, 4);
-      showActionFeedback(isChainBack ? 'CHAIN BACK BOOST!!' : 'BACK BOOST 後退回避', '#38bdf8');
-      vizColor = '#38bdf8';
+      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
+      showActionFeedback(isChainBack ? 'CHAIN BACK BOOST!!' : 'BACK BOOST 後退回避', bmCss('sky-400'));
+      vizColor = bmCss('sky-400');
       vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
     }
   }
@@ -680,7 +680,7 @@ if (centerSwapBtn) {
       applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
       MechAudio.playLock();
     } else if (radialState.menuOpen) {
-      showActionFeedback('換装キャンセル（対象方向未選択）', '#94a3b8');
+      showActionFeedback('換装キャンセル（対象方向未選択）', bmCss('slate-400'));
     }
 
     try {

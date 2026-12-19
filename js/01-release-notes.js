@@ -1,5 +1,13 @@
 const RELEASE_NOTES = [
   {
+    version: 'Ver.1.02.00042.20261220_04-55-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Moved color literals in the JS (three.js colors, Canvas 2D and inline styles) into a shared palette in js/05-palette.js with the same names as the CSS palette; displayed colors are unchanged',
+      'build.py now fails the build if a color name is undefined or its value differs between css/style.css and js/05-palette.js'
+    ]
+  },
+  {
     version: 'Ver.1.02.00041.20261220_04-12-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
     changes: [

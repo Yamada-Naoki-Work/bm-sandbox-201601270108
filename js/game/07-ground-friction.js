@@ -67,7 +67,7 @@ function createProceduralSparkFlashTexture() {
   c.clearRect(0, 0, size, size);
 
   const g = c.createRadialGradient(32, 32, 1, 32, 32, 30);
-  g.addColorStop(0.0, 'rgba(255,255,255,1.0)');
+  g.addColorStop(0.0, bmRgba('white', 1.0));
   g.addColorStop(0.22, 'rgba(255,238,170,0.92)');
   g.addColorStop(0.52, 'rgba(255,132,32,0.52)');
   g.addColorStop(1.0, 'rgba(255,60,0,0.0)');

@@ -35,19 +35,19 @@ function createVoxelSurfaceTexture() {
         for (let px = 2; px < tilePx - 2; px += 4) {
           const n = cellHash(ox + px, oy + py, 17);
           if (n > 0.68) {
-            c.fillStyle = 'rgba(255,255,255,0.06)';
+            c.fillStyle = bmRgba('white', 0.06);
             c.fillRect(ox + px, oy + py, 3, 3);
           } else if (n < 0.26) {
-            c.fillStyle = 'rgba(0,0,0,0.08)';
+            c.fillStyle = bmRgba('black', 0.08);
             c.fillRect(ox + px, oy + py, 3, 3);
           }
         }
       }
 
-      c.fillStyle = 'rgba(255,255,255,0.12)';
+      c.fillStyle = bmRgba('white', 0.12);
       c.fillRect(ox, oy, tilePx, 2);
       c.fillRect(ox, oy, 2, tilePx);
-      c.fillStyle = 'rgba(0,0,0,0.22)';
+      c.fillStyle = bmRgba('black', 0.22);
       c.fillRect(ox, oy + tilePx - 2, tilePx, 2);
       c.fillRect(ox + tilePx - 2, oy, 2, tilePx);
     }
@@ -341,7 +341,7 @@ function buildVoxelCityArena() {
   const chunkCells = Math.ceil(gridCount / CHUNKS);
   const voxelTex = createVoxelSurfaceTexture();
   const terrainMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
+    color: bmHex('white'),
     map: voxelTex,
     vertexColors: true,
     roughness: 0.90,
@@ -632,7 +632,7 @@ function buildVoxelCityArena() {
   if (debrisTransforms.length > 0) {
     const debrisGeo = new THREE.BoxGeometry(1, 1, 1);
     const debrisMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
+      color: bmHex('white'),
       roughness: 0.92,
       metalness: 0.16
     });
@@ -671,7 +671,7 @@ function buildVoxelCityArena() {
   for (const b of cityBuildings) {
     createObstacle(b.x, b.z, b.w, b.h, b.d, false, {
       color: b.color,
-      trimColor: b.ember ? 0xf97316 : 0x64748b,
+      trimColor: b.ember ? bmHex('orange-500') : bmHex('slate-500'),
       roughness: 0.78,
       metalness: 0.25,
       ruinedBuilding: true,
@@ -705,7 +705,7 @@ function buildVoxelCityArena() {
   for (const c of cityCovers) {
     createObstacle(c.x, c.z, c.w, 1.42, c.d, true, {
       color: 0x3b413d,
-      trimColor: 0x34d399,
+      trimColor: bmHex('emerald-400'),
       capColor: 0x564f46,
       roughness: 0.85,
       metalness: 0.25,

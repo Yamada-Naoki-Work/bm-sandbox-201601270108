@@ -134,7 +134,7 @@ function resetAll(customFeedback = null) {
   spawnEnemies();
   showActionFeedback(
     customFeedback || `リセット完了 (${areaCfg.label})`,
-    '#38bdf8'
+    bmCss('sky-400')
   );
 }
 
@@ -143,25 +143,25 @@ function updateAreaButtonsUI() {
   const cfg = BATTLE_AREAS[currentAreaKey];
   if (areaQuickBtn) {
     areaQuickBtn.textContent = `🗺 エリア: ${cfg.shortLabel}`;
-    areaQuickBtn.style.borderColor = isCity ? '#f59e0b' : '';
-    areaQuickBtn.style.color = isCity ? '#fef3c7' : '';
+    areaQuickBtn.style.borderColor = isCity ? bmCss('amber-500') : '';
+    areaQuickBtn.style.color = isCity ? bmCss('amber-100') : '';
   }
   if (areaStyleVal) {
     areaStyleVal.textContent = cfg.label;
   }
   if (areaTestBtn) {
-    areaTestBtn.style.background = !isCity ? 'rgba(56,189,248,0.28)' : '';
-    areaTestBtn.style.borderColor = !isCity ? '#38bdf8' : '';
-    areaTestBtn.style.color = !isCity ? '#fff' : '';
+    areaTestBtn.style.background = !isCity ? bmRgba('sky-400', 0.28) : '';
+    areaTestBtn.style.borderColor = !isCity ? bmCss('sky-400') : '';
+    areaTestBtn.style.color = !isCity ? bmCss('white') : '';
   }
   if (areaCityBtn) {
-    areaCityBtn.style.background = isCity ? 'rgba(245,158,11,0.28)' : '';
-    areaCityBtn.style.borderColor = isCity ? '#f59e0b' : '';
-    areaCityBtn.style.color = isCity ? '#fff7ed' : '';
+    areaCityBtn.style.background = isCity ? bmRgba('amber-500', 0.28) : '';
+    areaCityBtn.style.borderColor = isCity ? bmCss('amber-500') : '';
+    areaCityBtn.style.color = isCity ? bmCss('orange-50') : '';
   }
   if (menuAreaCurrentLabel) {
     menuAreaCurrentLabel.textContent = cfg.label;
-    menuAreaCurrentLabel.style.color = isCity ? '#fbbf24' : '#38bdf8';
+    menuAreaCurrentLabel.style.color = isCity ? bmCss('amber-400') : bmCss('sky-400');
   }
   if (menuAreaTestBtn) {
     menuAreaTestBtn.classList.toggle('active', !isCity);
@@ -369,7 +369,7 @@ if (enemyAttackBtn) {
     enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
     showActionFeedback(
       enemyAttackEnabled ? '敵AIの攻撃動作: ON' : '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
-      enemyAttackEnabled ? '#34d399' : '#94a3b8'
+      enemyAttackEnabled ? bmCss('emerald-400') : bmCss('slate-400')
     );
   });
 }
@@ -416,12 +416,12 @@ tuningBtn.addEventListener('click', () => {
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';
   frameStyleVal.textContent = isVanguard ? 'VANGUARD (高機動型)' : 'TA-17 RAIDEN (雷電型)';
-  frameVanguardBtn.style.background = isVanguard ? 'rgba(56,189,248,0.28)' : '';
-  frameVanguardBtn.style.borderColor = isVanguard ? '#38bdf8' : '';
-  frameVanguardBtn.style.color = isVanguard ? '#fff' : '';
-  frameIroncladBtn.style.background = !isVanguard ? 'rgba(56,189,248,0.28)' : '';
-  frameIroncladBtn.style.borderColor = !isVanguard ? '#38bdf8' : '';
-  frameIroncladBtn.style.color = !isVanguard ? '#fff' : '';
+  frameVanguardBtn.style.background = isVanguard ? bmRgba('sky-400', 0.28) : '';
+  frameVanguardBtn.style.borderColor = isVanguard ? bmCss('sky-400') : '';
+  frameVanguardBtn.style.color = isVanguard ? bmCss('white') : '';
+  frameIroncladBtn.style.background = !isVanguard ? bmRgba('sky-400', 0.28) : '';
+  frameIroncladBtn.style.borderColor = !isVanguard ? bmCss('sky-400') : '';
+  frameIroncladBtn.style.color = !isVanguard ? bmCss('white') : '';
 }
 
 frameVanguardBtn.addEventListener('click', () => {
