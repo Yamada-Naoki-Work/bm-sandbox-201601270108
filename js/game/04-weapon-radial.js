@@ -304,7 +304,7 @@ function applyEquippedWeaponForArm(armKey, weaponKey) {
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
   triggerRangeSwapPulse(armKey, weaponKey);
-  showActionFeedback(`${armKey === 'LEFT' ? '左手' : '右手'}換装完了: ${WEAPONS[weaponKey].name}`, WEAPONS[weaponKey].cssColor);
+  showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
 }
 
 function cancelRadialSwapSession() {
@@ -425,9 +425,9 @@ function rebuildWeaponRangeVisuals() {
 
   if (weaponSpecBox) {
     weaponSpecBox.innerHTML =
-      `<div><b>[L-ARM] ${wL.name}</b> (${wL.minRange}〜${wL.maxRange}m / 威力${wL.totalDamage} / 衝撃${wL.impactForce})</div>` +
-      `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> (${wR.minRange}〜${wR.maxRange}m / 威力${wR.totalDamage} / 衝撃${wR.impactForce})</div>` +
-      `<div style="color:${bmCss('slate-400')};margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
+      `<div><b>[L-ARM] ${wL.name}</b> ${tx('spec.stats', { min: wL.minRange, max: wL.maxRange, dmg: wL.totalDamage, imp: wL.impactForce })}</div>` +
+      `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> ${tx('spec.stats', { min: wR.minRange, max: wR.maxRange, dmg: wR.totalDamage, imp: wR.impactForce })}</div>` +
+      `<div style="color:${bmCss('slate-400')};margin-top:4px;">${tx('spec.note')}</div>`;
   }
 
   positionEquippedWeaponTags();

@@ -108,7 +108,7 @@ function triggerTapAction(clientX = null, clientY = null) {
     }
 
     damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
-    showActionFeedback(`${meleeArm === 'LEFT' ? '左手' : '右手'}ブレード斬撃ヒット！ (${meleeTarget.name})`, bmCss('orange-400'));
+    showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
     return;
   }
 
@@ -140,7 +140,7 @@ function triggerTapAction(clientX = null, clientY = null) {
     recordTapViz(clientX, clientY, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
   }
   spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
-  showActionFeedback(isReBoost ? 'RE-BOOST 連続加速！' : 'FRONT BOOST 前進加速', isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
+  showActionFeedback(isReBoost ? tx('fb.reboost') : tx('fb.frontboost'), isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
 }
 
 function beginTouchViz(clientX, clientY, now) {
@@ -313,7 +313,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     MechAudio.playBoost(false);
     spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
     showActionFeedback(
-      isReversal ? (dirSign > 0 ? 'CUTBACK RIGHT 右切り返しスライド' : 'CUTBACK LEFT 左切り返しスライド') : (dirSign > 0 ? 'RIGHT SLIDE 右高速スライド' : 'LEFT SLIDE 左高速スライド'),
+      isReversal ? (dirSign > 0 ? tx('fb.cutback_right') : tx('fb.cutback_left')) : (dirSign > 0 ? tx('fb.slide_right') : tx('fb.slide_left')),
       bmCss('pink-400')
     );
     vizColor = bmCss('pink-400');
@@ -338,7 +338,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
     MechAudio.playBoost(true);
     spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
-    showActionFeedback('BOOST JUMP!', bmCss('sky-400'));
+    showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
     vizColor = bmCss('sky-400');
     vizLabel = 'JUMP';
   } else {
@@ -357,7 +357,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       kickSpringCamera(0, 0, -3.6 * boostMul);
       MechAudio.playBoost(false);
       spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
-      showActionFeedback('HARD BRAKE 急制動！', bmCss('red-400'));
+      showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
       vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
     } else {
@@ -379,7 +379,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
       MechAudio.playBoost(isChainBack);
       spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
-      showActionFeedback(isChainBack ? 'CHAIN BACK BOOST!!' : 'BACK BOOST 後退回避', bmCss('sky-400'));
+      showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
       vizColor = bmCss('sky-400');
       vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
     }
@@ -418,7 +418,7 @@ function commitSwipeMode(now) {
   input.longTapPreview = null;
   const hadLock = Boolean(lockSystem.lockedTarget);
   if (hadLock) {
-    clearLockPreservingView('スワイプ解除：フリー視点へ移行', true);
+    clearLockPreservingView(tx('fb.swipe_unlock'), true);
     input.deferredDx = 0;
     input.deferredDy = 0;
     swipeSmooth.pendingYaw = 0;
@@ -680,7 +680,7 @@ if (centerSwapBtn) {
       applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
       MechAudio.playLock();
     } else if (radialState.menuOpen) {
-      showActionFeedback('換装キャンセル（対象方向未選択）', bmCss('slate-400'));
+      showActionFeedback(tx('fb.swap_cancel'), bmCss('slate-400'));
     }
 
     try {

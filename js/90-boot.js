@@ -63,9 +63,9 @@ async function loadGameParts() {
           // 別ファイルの例外メッセージは file:// だとブラウザに隠される（"Script error."）ため、失敗したファイル名を必ず残す
           if (typeof window.__BM_PUSH_ERROR_LOG__ === 'function') {
             const hint = failure.message === 'Script error.'
-              ? '\n（file:// で開くとブラウザがメッセージを隠します。ローカルサーバー経由で開くと詳細が表示されます）'
+              ? '\n' + tx('boot.file_hint')
               : '';
-            window.__BM_PUSH_ERROR_LOG__('game part failed', `${url} の実行中に例外が発生しました: ${failure.message}${hint}`);
+            window.__BM_PUSH_ERROR_LOG__('game part failed', tx('boot.part_failed', { url, msg: failure.message, hint }));
           }
           break;
         }
@@ -103,7 +103,7 @@ function bootApp() {
     if (typeof window.__showRuntimeError === 'function') {
       window.__showRuntimeError('bootApp error', err && err.stack ? err.stack : String(err));
     } else if (actionToast) {
-      actionToast.textContent = `起動エラー: ${err.message}`;
+      actionToast.textContent = tx('boot.error', { msg: err.message });
       actionToast.style.borderLeftColor = '#ef4444';
     }
   });
@@ -166,8 +166,8 @@ async function ensureThreeAndBoot() {
   for (let i = 0; i < THREE_CDN_URLS.length && typeof THREE === 'undefined'; i++) {
     if (actionToast) {
       actionToast.textContent = i === 0
-        ? '3Dエンジンを読み込み中...'
-        : `予備CDN (${i + 1}/${THREE_CDN_URLS.length}) へ切替中...`;
+        ? tx('boot.loading_3d')
+        : tx('boot.cdn_switch', { n: i + 1, total: THREE_CDN_URLS.length });
       actionToast.style.borderLeftColor = '#f59e0b';
     }
     try {
@@ -180,7 +180,7 @@ async function ensureThreeAndBoot() {
     bootApp();
   } else {
     if (actionToast) {
-      actionToast.textContent = '通信待機中... 自動で再試行します';
+      actionToast.textContent = tx('boot.waiting');
       actionToast.style.borderLeftColor = '#ef4444';
     }
     setTimeout(() => {

@@ -390,9 +390,94 @@ def check_hud_alpha(css):
                     die(f"{rel}:{n}: 透明度 {t} はHUDの透明度ルール（0.2～0.8）の範囲外です")
 
 
+# ---------------------------------------------------------------------------
+# 画面表示テキスト: docs/texts.md（元データ）-> js/03-texts-data.js（自動生成）
+# ---------------------------------------------------------------------------
+TEXTS_MD = "docs/texts.md"
+TEXTS_JS = "js/03-texts-data.js"
+TEXT_LANGS = ("ja", "en")
+
+
+def generate_texts_data():
+    lines = read(TEXTS_MD).splitlines()
+    table = {}
+    for n, ln in enumerate(lines, 1):
+        s = ln.strip()
+        if not s.startswith("|"):
+            continue
+        cells = [c.strip() for c in s.strip("|").split("|")]
+        if all(re.fullmatch(r":?-{3,}:?", c) for c in cells) or cells[0] == "キー":
+            continue
+        if len(cells) != 3:
+            die(f"{TEXTS_MD}:{n}: 列は「キー | ja | en」の3つです（セル内に | は書けません）: {s[:60]}")
+        key, ja, en = cells
+        if not re.fullmatch(r"[a-z0-9_]+(\.[a-z0-9_]+)+", key):
+            die(f"{TEXTS_MD}:{n}: キー '{key}' は 小文字・数字・_ を . でつないだ形にしてください")
+        if key in table:
+            die(f"{TEXTS_MD}:{n}: キー '{key}' が重複しています")
+        if not ja or not en:
+            die(f"{TEXTS_MD}:{n}: キー '{key}' の ja / en が空です")
+        pj, pe = sorted(set(re.findall(r"\{(\w+)\}", ja))), sorted(set(re.findall(r"\{(\w+)\}", en)))
+        if pj != pe:
+            die(f"{TEXTS_MD}:{n}: キー '{key}' の {{}} が ja と en で一致しません（ja={pj} en={pe}）")
+        table[key] = {"ja": ja, "en": en}
+    if not table:
+        die(f"{TEXTS_MD}: 表が見つかりません")
+
+    # コード側で使われているキーを検査
+    used = set()
+    scan = [ROOT / "index.html"] + sorted((ROOT / "js").rglob("*.js"))
+    for p in scan:
+        if p.name in ("03-texts-data.js", "01-release-notes.js", "06-weapons-data.js"):
+            continue
+        t = p.read_text(encoding="utf-8")
+        for m in re.finditer(r"""\btx\(\s*['"]([a-z0-9_.]+)['"]""", t):
+            used.add((m.group(1), p.relative_to(ROOT).as_posix()))
+        for m in re.finditer(r'data-i18n(?:-html|-title)?="([a-z0-9_.]+)"', t):
+            used.add((m.group(1), p.relative_to(ROOT).as_posix()))
+    for key, where in sorted(used):
+        if key not in table:
+            die(f"{where}: テキストキー '{key}' が {TEXTS_MD} にありません")
+    unused = sorted(set(table) - {k for k, _ in used})
+    if unused:
+        print("[WARN] 使われていないテキストキー: " + ", ".join(unused))
+
+    out = ["// 03-texts-data.js  【自動生成ファイル。直接編集しないでください】",
+           "// 元データ: docs/texts.md   再生成: python build.py",
+           "'use strict';", "", "const BM_TEXTS = {"]
+    for lang in TEXT_LANGS:
+        out.append(f"  {lang}: {{")
+        items = sorted(table)
+        for i, k in enumerate(items):
+            out.append(f"    {js_str(k)}: {js_str(table[k][lang])}" + ("," if i < len(items) - 1 else ""))
+        out.append("  }" + ("," if lang != TEXT_LANGS[-1] else ""))
+    out += ["};", "",
+        "// 表示言語（'ja' または 'en'）。切替UIは未実装",
+        "let BM_LANG = 'ja';", "",
+        "// キーから文字列を引く。{name} は vars の値で置き換える",
+        "function tx(key, vars) {",
+        "  const dict = BM_TEXTS[BM_LANG] || BM_TEXTS.ja;",
+        "  let s = dict[key];",
+        "  if (s === undefined) s = BM_TEXTS.ja[key];",
+        "  if (s === undefined) return key;",
+        "  if (vars) s = s.replace(/\\{(\\w+)\\}/g, (m, k) => (k in vars ? String(vars[k]) : m));",
+        "  return s;",
+        "}", "",
+        "// index.html の data-i18n / data-i18n-html / data-i18n-title を反映する",
+        "function applyStaticTexts() {",
+        "  document.documentElement.lang = BM_LANG;",
+        "  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tx(el.dataset.i18n); });",
+        "  document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = tx(el.dataset.i18nHtml); });",
+        "  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = tx(el.dataset.i18nTitle); });",
+        "}",
+        "applyStaticTexts();", ""]
+    (ROOT / TEXTS_JS).write_text("\n".join(out), encoding="utf-8")
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
     generate_weapons_data()
+    generate_texts_data()
     html = read("index.html")
     check_robots_meta(html)
 

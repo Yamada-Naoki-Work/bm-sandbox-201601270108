@@ -30,6 +30,7 @@ js/00-error-log.js          画面上エラーログ（最初に動く）
 js/01-release-notes.js      RELEASE_NOTES データ
 js/02-runtime-error.js      ランタイムエラーのオーバーレイ
 js/05-palette.js            JS側の色パレット（bmHex / bmCss / bmRgba）
+js/03-texts-data.js         画面表示テキスト ja/en と tx()（自動生成。元は docs/texts.md）
 js/06-weapons-data.js       武器・装備・敵榴弾の数値（自動生成。元は docs/weapons.md）
 js/07-hud-alpha.js          HUD透明度の範囲（20〜80%）と補正関数 hudAlpha()
 js/10-audio.js              効果音
@@ -59,6 +60,7 @@ js/game/15-overlay2d.js     2Dオーバーレイ描画
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/17-main-loop.js     メインループ・起動
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
+docs/texts.md                 画面表示テキストの元データ（キー｜ja｜en の表。編集して python build.py）
 ```
 
 各ファイルの先頭に、そのファイルが定義している主な名前を書いてあります。
@@ -86,6 +88,10 @@ docs/weapons.md               武器パラメータの元データ（表を編�
 - **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。
   編集したら `python build.py` を実行してください（`js/06-weapons-data.js` と `dist/` が作り直されます）。
   表の書式が崩れていると、`build.py` が場所を示して止まります。
+- **画面に出る文字列は `docs/texts.md` の表（キー｜ja｜en）を編集して変更します**（`js/03-texts-data.js` は自動生成）。
+  コードでは `tx('キー', { name: 値 })`、HTML では `data-i18n="キー"`（HTMLを含む文は `data-i18n-html`、title属性は `data-i18n-title`）を使い、文字列を直接書きません。
+  HTML 内の日本語は初期値で、起動時に表の値へ置き換わります。キーの不足や ja/en の `{}` の不一致は `build.py` が検出します。
+  開発者向けの `throw new Error(...)` と、リリースノート、武器データ（`docs/weapons.md`）は対象外です。
 - **検索エンジン・AI学習向けクローラーによる自動取得を防ぐ指定を外しません。** `index.html` の `<head>` に次の2行を必ず置きます。
   ```html
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">

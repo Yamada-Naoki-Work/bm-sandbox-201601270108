@@ -254,15 +254,15 @@ function updateCurvedReticleHUD(
   const updateReloadTag = (el, isReady, isFiring) => {
     if (!el) return;
     if (isFiring) {
-      el.textContent = 'FIRE';
+      el.textContent = tx('hud.fire');
       el.classList.add('active', 'firing');
       el.classList.remove('reloading', 'ready');
     } else if (!isReady) {
-      el.textContent = 'RELOADING…';
+      el.textContent = tx('hud.reloading');
       el.classList.add('active', 'reloading');
       el.classList.remove('ready', 'firing');
     } else if (!isLocked) {
-      el.textContent = 'READY';
+      el.textContent = tx('hud.ready');
       el.classList.add('active', 'ready');
       el.classList.remove('reloading', 'firing');
     } else {
@@ -282,7 +282,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.classList.remove('low-boost-blink');
     bottomArcFill.classList.add('overheat-blink');
     bottomArcBg.classList.add('overheat-blink');
-    lowBoostAlert.textContent = 'OVERHEAT';
+    lowBoostAlert.textContent = tx('hud.overheat');
     lowBoostAlert.classList.remove('active');
     lowBoostAlert.classList.add('overheat');
   } else if (isLowBoost) {
@@ -294,7 +294,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.classList.remove('overheat-blink');
     bottomArcFill.classList.add('low-boost-blink');
     bottomArcBg.classList.remove('overheat-blink');
-    lowBoostAlert.textContent = 'LOW BOOST';
+    lowBoostAlert.textContent = tx('hud.low_boost');
     lowBoostAlert.classList.remove('overheat');
     lowBoostAlert.classList.add('active');
   } else {
@@ -305,7 +305,7 @@ function updateCurvedReticleHUD(
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('low-boost-blink', 'overheat-blink');
     bottomArcBg.classList.remove('overheat-blink');
-    lowBoostAlert.textContent = 'LOW BOOST';
+    lowBoostAlert.textContent = tx('hud.low_boost');
     lowBoostAlert.classList.remove('active', 'overheat');
   }
 }

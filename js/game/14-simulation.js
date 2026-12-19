@@ -178,7 +178,7 @@ function updateSimulation(dt, elapsedSec) {
       mech.vel.set(0, 0, 0);
       mech.isGrounded = true;
       playerRig.root.visible = true;
-      showActionFeedback('再展開完了・戦闘再開', bmCss('emerald-400'));
+      showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
     }
   }
 
@@ -230,7 +230,7 @@ function updateSimulation(dt, elapsedSec) {
     if (mech.boostGauge >= 100) {
       mech.boostGauge = 100;
       mech.overheated = false;
-      showActionFeedback('BOOST SYSTEM RECOVERED', bmCss('emerald-400'));
+      showActionFeedback(tx('fb.boost_recovered'), bmCss('emerald-400'));
     }
   } else {
     const isThrusting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'MELEE' || mech.airBrakeActive;
@@ -295,7 +295,7 @@ function updateSimulation(dt, elapsedSec) {
         targetRing.visible = false;
         if (!arrivedCover) setHighlightedObstacle(null);
         showActionFeedback(
-          arrivedCover ? 'カバー展開完了（被弾ダメージ軽減・射撃可）' : '目標ポイント到達',
+          arrivedCover ? tx('fb.arrived_cover') : tx('fb.arrived_point'),
           arrivedCover ? bmCss('emerald-400') : bmCss('sky-400')
         );
       }
@@ -614,7 +614,7 @@ function updateSimulation(dt, elapsedSec) {
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
   const displayState = mech.airBrakeActive && !mech.isGrounded ? 'BRAKE' : mech.state;
-  stateBadge.textContent = mech.isDestroyed ? 'DESTROYED' : displayState;
+  stateBadge.textContent = mech.isDestroyed ? tx('hud.destroyed') : displayState;
   stateBadge.className = 'state-badge';
   if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
   else if (mech.state === 'SLIDE') stateBadge.classList.add('slide');

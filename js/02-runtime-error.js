@@ -62,12 +62,12 @@
             ta.select();
             document.execCommand('copy');
             document.body.removeChild(ta);
-            copyBtn.textContent = 'コピーしました';
+            copyBtn.textContent = tx('runtimeerr.copied');
             setTimeout(function () {
-              copyBtn.textContent = 'エラー詳細をコピー';
+              copyBtn.textContent = tx('runtimeerr.copy_btn');
             }, 1400);
           } catch (_) {
-            copyBtn.textContent = 'コピー不可';
+            copyBtn.textContent = tx('runtimeerr.copy_failed');
           }
         });
       }

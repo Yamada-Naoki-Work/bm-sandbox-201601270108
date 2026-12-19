@@ -134,7 +134,7 @@ function resetAll(customFeedback = null) {
 
   spawnEnemies();
   showActionFeedback(
-    customFeedback || `リセット完了 (${areaCfg.label})`,
+    customFeedback || tx('fb.reset_done', { area: areaCfg.label }),
     bmCss('sky-400')
   );
 }
@@ -143,7 +143,7 @@ function updateAreaButtonsUI() {
   const isCity = currentAreaKey === 'VOXEL_CITY';
   const cfg = BATTLE_AREAS[currentAreaKey];
   if (areaQuickBtn) {
-    areaQuickBtn.textContent = `🗺 エリア: ${cfg.shortLabel}`;
+    areaQuickBtn.textContent = tx('area.quick_btn', { area: cfg.shortLabel });
     areaQuickBtn.style.borderColor = isCity ? bmCss('amber-500') : '';
     areaQuickBtn.style.color = isCity ? bmCss('amber-100') : '';
   }
@@ -179,8 +179,8 @@ function switchBattleArea(areaKey) {
   const cfg = BATTLE_AREAS[areaKey];
   resetAll(
     areaKey === 'VOXEL_CITY'
-      ? 'バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル)'
-      : `バトルエリア切替: ${cfg.label}`
+      ? tx('fb.area_switch_city')
+      : tx('fb.area_switch', { area: cfg.label })
   );
 }
 
@@ -201,8 +201,8 @@ function startMode(modeKey) {
   const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
   resetAll(
     gameModeState.mode === 'MODE_120'
-      ? `120秒モード開始 (${areaCfg.label})！ 撃破ペナルティ -10秒`
-      : `テストモード開始 (${areaCfg.label})`
+      ? tx('fb.mode120_start', { area: areaCfg.label })
+      : tx('fb.test_start', { area: areaCfg.label })
   );
 }
 
@@ -343,7 +343,7 @@ orbitCamBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   orbitLockCamEnabled = !orbitLockCamEnabled;
-  orbitCamBtn.textContent = orbitLockCamEnabled ? 'LOCK CAM: AUTO' : 'LOCK CAM: FREE';
+  orbitCamBtn.textContent = orbitLockCamEnabled ? tx('cam.auto') : tx('cam.free');
   orbitCamBtn.classList.toggle('off', !orbitLockCamEnabled);
   if (!orbitLockCamEnabled && lockSystem.lockedTarget) {
     syncFreeAimWithCurrentCamera();
@@ -354,7 +354,7 @@ autoFireBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   autoFire = !autoFire;
-  autoFireBtn.textContent = autoFire ? 'AUTO FIRE: ON' : 'AUTO FIRE: OFF';
+  autoFireBtn.textContent = autoFire ? tx('autofire.on') : tx('autofire.off');
   autoFireBtn.classList.toggle('off', !autoFire);
 });
 
@@ -365,11 +365,11 @@ if (enemyAttackBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     enemyAttackEnabled = !enemyAttackEnabled;
-    enemyAttackBtn.textContent = enemyAttackEnabled ? '敵の攻撃: ON' : '敵の攻撃: OFF';
+    enemyAttackBtn.textContent = enemyAttackEnabled ? tx('drawer.enemy_atk_on') : tx('drawer.enemy_atk_off');
     enemyAttackBtn.classList.toggle('green', enemyAttackEnabled);
     enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
     showActionFeedback(
-      enemyAttackEnabled ? '敵AIの攻撃動作: ON' : '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
+      enemyAttackEnabled ? tx('fb.enemy_ai_on') : tx('fb.enemy_ai_off'),
       enemyAttackEnabled ? bmCss('emerald-400') : bmCss('slate-400')
     );
   });
@@ -381,7 +381,7 @@ if (touchVizBtn) {
     MechAudio.playUiClick();
     touchVizEnabled = !touchVizEnabled;
     if (!touchVizEnabled) clearTouchViz();
-    touchVizBtn.textContent = touchVizEnabled ? '👆 入力表示' : '👆 入力:OFF';
+    touchVizBtn.textContent = touchVizEnabled ? tx('btn.touch_on') : tx('btn.touch_off');
     touchVizBtn.style.opacity = touchVizEnabled ? '' : '0.55';
   });
 }
@@ -403,7 +403,7 @@ resetBtn.addEventListener('click', () => {
     gameModeState.penaltyFlashTimer = 0;
     gameModeState.penaltyNoticeTimer = 0;
     syncMode120TimerHUD();
-    resetAll('120秒モード リセット');
+    resetAll(tx('fb.mode120_reset'));
   } else {
     resetAll();
   }
@@ -416,7 +416,7 @@ tuningBtn.addEventListener('click', () => {
 
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';
-  frameStyleVal.textContent = isVanguard ? 'VANGUARD (高機動型)' : 'TA-17 RAIDEN (雷電型)';
+  frameStyleVal.textContent = isVanguard ? tx('frame.vanguard.val') : tx('frame.raiden.val');
   frameVanguardBtn.style.background = isVanguard ? bmRgba('sky-400', 0.28) : '';
   frameVanguardBtn.style.borderColor = isVanguard ? bmCss('sky-400') : '';
   frameVanguardBtn.style.color = isVanguard ? bmCss('white') : '';
@@ -456,5 +456,5 @@ distSlider.addEventListener('input', () => {
 });
 springSlider.addEventListener('input', () => {
   tuning.springStiffness = parseFloat(springSlider.value);
-  springVal.textContent = tuning.springStiffness <= 32 ? '柔らかめ' : (tuning.springStiffness <= 58 ? '標準' : '硬め');
+  springVal.textContent = tuning.springStiffness <= 32 ? tx('spring.soft') : (tuning.springStiffness <= 58 ? tx('spring.normal') : tx('spring.hard'));
 });

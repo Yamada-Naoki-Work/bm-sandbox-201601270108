@@ -63,25 +63,25 @@ function refreshHighscoreUI() {
     mode120HighHud.textContent = `${topKills}`;
   }
   if (sessionHighScores.length === 0) {
-    if (hsSummaryVal) hsSummaryVal.textContent = '記録なし';
+    if (hsSummaryVal) hsSummaryVal.textContent = tx('hs.none');
     if (hsBestKills) hsBestKills.textContent = '0';
     if (hsBestDeaths) hsBestDeaths.textContent = '-';
     if (highscoreList) {
-      highscoreList.innerHTML = '<div class="highscore-empty">まだ120秒モードの記録はありません</div>';
+      highscoreList.innerHTML = '<div class="highscore-empty">' + tx('hs.empty') + '</div>';
     }
     return;
   }
   const top = sessionHighScores[0];
-  if (hsSummaryVal) hsSummaryVal.textContent = `${top.kills}撃破`;
+  if (hsSummaryVal) hsSummaryVal.textContent = tx('hs.summary_kills', { n: top.kills });
   if (hsBestKills) hsBestKills.textContent = `${top.kills}`;
-  if (hsBestDeaths) hsBestDeaths.textContent = `${top.deaths}回`;
+  if (hsBestDeaths) hsBestDeaths.textContent = tx('hs.times', { n: top.deaths });
 
   if (highscoreList) {
     highscoreList.innerHTML = sessionHighScores.map((rec, idx) => (
       `<div class="highscore-item">` +
         `<span class="rank">#${idx + 1}</span>` +
-        `<span class="main-score">撃破 ${rec.kills}</span>` +
-        `<span class="sub-meta">被撃破 ${rec.deaths}回 / ${rec.recordedAt}</span>` +
+        `<span class="main-score">${tx('hs.item_kills', { n: rec.kills })}</span>` +
+        `<span class="sub-meta">${tx('hs.item_meta', { deaths: rec.deaths, at: rec.recordedAt })}</span>` +
       `</div>`
     )).join('');
   }
@@ -110,7 +110,7 @@ function syncMode120TimerHUD() {
     const showPenalty = isMode120Active && gameModeState.penaltyNoticeTimer > 0;
     mode120PenaltyNotice.classList.toggle('active', showPenalty);
     if (showPenalty) {
-      mode120PenaltyNotice.textContent = `⚠ 自機撃破ペナルティ -${gameModeState.lastPenaltySec.toFixed(0)}秒`;
+      mode120PenaltyNotice.textContent = tx('m120.penalty_notice', { sec: gameModeState.lastPenaltySec.toFixed(0) });
     }
   }
 }
@@ -137,7 +137,7 @@ let tipsVisible = false;
 function setTipsVisible(visible) {
   tipsVisible = Boolean(visible);
   hintBar.classList.toggle('hidden', !tipsVisible);
-  tipsToggleBtn.textContent = tipsVisible ? 'TIPS: ON' : 'TIPS: OFF';
+  tipsToggleBtn.textContent = tipsVisible ? tx('tips.on') : tx('tips.off');
   tipsToggleBtn.classList.toggle('off', !tipsVisible);
 }
 setTipsVisible(false);

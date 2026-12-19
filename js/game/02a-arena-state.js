@@ -9,8 +9,8 @@
 const BATTLE_AREAS = {
   TEST_ARENA: {
     id: 'TEST_ARENA',
-    label: 'TEST ARENA (1x)',
-    shortLabel: '標準',
+    get label() { return tx('area.test.label'); },
+    get shortLabel() { return tx('area.test.short'); },
     halfSize: 110,
     bgHex: bmHex('panel-bg-deep'),
     fogDensity: 0.0042,
@@ -24,8 +24,8 @@ const BATTLE_AREAS = {
   },
   VOXEL_CITY: {
     id: 'VOXEL_CITY',
-    label: '戦場市街地 (5x)',
-    shortLabel: '市街地5x',
+    get label() { return tx('area.city.label'); },
+    get shortLabel() { return tx('area.city.short'); },
     halfSize: 246,
     bgHex: 0x0d1118,
     fogDensity: 0.0024,

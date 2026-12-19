@@ -9,9 +9,12 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00059.20261220_09-30-00
+    Version : Ver.1.02.00060.20261220_07-30-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00060.20261220_07-30-00]
+    - Moved on-screen text into docs/texts.md (ja / en table, single source of truth); build.py generates js/03-texts-data.js (tx() and applyStaticTexts()); index.html uses data-i18n attributes; no language switch UI yet
+
     [Ver.1.02.00059.20261220_09-30-00]
     - All HUD opacity is now limited to 20%-80% (0 = hidden only); no fully opaque HUD. Added js/07-hud-alpha.js and a build.py check
 
@@ -190,8 +193,8 @@
     <div class="force-err-head">
       <span>ON-SCREEN ERROR LOG</span>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="hud-btn" id="forceErrCopyBtn">コピー</button>
-        <button type="button" class="hud-btn secondary" id="forceErrCloseBtn">閉じる</button>
+        <button type="button" class="hud-btn" id="forceErrCopyBtn" data-i18n="common.copy">コピー</button>
+        <button type="button" class="hud-btn secondary" id="forceErrCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
@@ -208,11 +211,11 @@
         <span class="mode120-timer-value" id="mode120TimerValue">120.00</span>
       </div>
       <div class="mode120-near-stats">
-        <span class="stat-kills">撃破 <b id="mode120KillsHud">0</b></span>
+        <span class="stat-kills"><span data-i18n="m120.kills_label">撃破</span> <b id="mode120KillsHud">0</b></span>
         <span class="stat-sep">/</span>
         <span class="stat-hi">HI <b id="mode120HighHud">0</b></span>
       </div>
-      <div class="mode120-penalty-notice" id="mode120PenaltyNotice">⚠ 被撃破ペナルティ -10.00s</div>
+      <div class="mode120-penalty-notice" id="mode120PenaltyNotice"></div>
     </div>
 
     <!-- 起動直後に表示するメインメニュー画面 -->
@@ -220,33 +223,27 @@
       <div class="main-menu-card">
         <div class="main-menu-kicker">BALLISTIC MESSIAH</div>
         <div class="main-menu-title">MAIN MENU</div>
-        <div class="main-menu-subtitle">バトルエリアとプレイモードを選択してください</div>
+        <div class="main-menu-subtitle" data-i18n="menu.subtitle">バトルエリアとプレイモードを選択してください</div>
         <div class="menu-area-section">
           <div class="menu-area-label">
             <span>BATTLE AREA</span>
-            <span class="menu-area-current" id="menuAreaCurrentLabel">標準アリーナ (1x)</span>
+            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.test.label">TEST ARENA (1x)</span>
           </div>
           <div class="menu-area-row">
-            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" data-area="TEST_ARENA">
-              標準アリーナ (1x)
-            </button>
-            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" data-area="VOXEL_CITY">
-              戦場市街地 (5x)
-            </button>
+            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
           </div>
         </div>
         <div class="main-menu-buttons">
           <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn">
-            <span class="mode-btn-title">テストモード</span>
-            <span class="mode-btn-desc">自由に挙動・武装・カメラをテスト</span>
+            <span class="mode-btn-title" data-i18n="menu.test.title">テストモード</span>
+            <span class="mode-btn-desc" data-i18n="menu.test.desc">自由に挙動・武装・カメラをテスト</span>
           </button>
           <button type="button" class="mode-select-btn mode-120" id="start120ModeBtn">
-            <span class="mode-btn-title">120秒モード</span>
-            <span class="mode-btn-desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
+            <span class="mode-btn-title" data-i18n="menu.m120.title">120秒モード</span>
+            <span class="mode-btn-desc" data-i18n="menu.m120.desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
           </button>
-          <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn">
-            エラーログを表示
-          </button>
+          <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
     </div>
@@ -259,17 +256,17 @@
         <div class="result-new-record" id="resultNewRecordBadge">NEW HIGH SCORE!</div>
         <div class="result-stats-grid">
           <div class="result-stat-box">
-            <span class="result-stat-label">倒した敵の総数</span>
+            <span class="result-stat-label" data-i18n="result.kills_label">倒した敵の総数</span>
             <span class="result-stat-num kills" id="resultKillsVal">0</span>
           </div>
           <div class="result-stat-box">
-            <span class="result-stat-label">撃破された回数</span>
+            <span class="result-stat-label" data-i18n="result.deaths_label">撃破された回数</span>
             <span class="result-stat-num deaths" id="resultDeathsVal">0</span>
           </div>
         </div>
         <div class="result-actions">
-          <button type="button" class="result-btn retry" id="retry120Btn">↻ リトライ</button>
-          <button type="button" class="result-btn menu" id="backToMenuBtn">メインメニュー</button>
+          <button type="button" class="result-btn retry" id="retry120Btn" data-i18n="result.retry">↻ リトライ</button>
+          <button type="button" class="result-btn menu" id="backToMenuBtn" data-i18n="result.menu">メインメニュー</button>
         </div>
       </div>
     </div>
@@ -278,12 +275,12 @@
     <div class="highscore-modal-overlay" id="highscoreModalOverlay">
       <div class="highscore-modal-card">
         <div class="highscore-modal-head">
-          <span>🏆 120秒モード ハイスコア記録</span>
-          <button type="button" class="hud-btn secondary" id="closeHighscoreBtn">✕ 閉じる</button>
+          <span data-i18n="hs.title">🏆 120秒モード ハイスコア記録</span>
+          <button type="button" class="hud-btn secondary" id="closeHighscoreBtn" data-i18n="common.close_x">✕ 閉じる</button>
         </div>
         <div class="highscore-best-strip">
-          <div>最大撃破: <b id="hsBestKills">0</b></div>
-          <div>最小被撃破: <b id="hsBestDeaths">-</b></div>
+          <div><span data-i18n="hs.best_kills_label">最大撃破:</span> <b id="hsBestKills">0</b></div>
+          <div><span data-i18n="hs.best_deaths_label">最小被撃破:</span> <b id="hsBestDeaths">-</b></div>
         </div>
         <div class="highscore-list" id="highscoreList"></div>
       </div>
@@ -368,69 +365,69 @@
           <div class="bar-track"><div class="bar-lock" id="lockFill"></div></div>
         </div>
       </div>
-      <div class="action-toast" id="actionToast">左右腕独立武装・曲線HUD稼働中</div>
+      <div class="action-toast" id="actionToast" data-i18n="toast.initial">左右腕独立武装・曲線HUD稼働中</div>
     </div>
 
     <div class="hud-top-right minimized" id="hudTopRight">
       <div class="btn-row">
         <button type="button" class="btn-toggle hud-collapsible" id="orbitCamBtn">LOCK CAM: AUTO</button>
         <button type="button" class="btn-toggle green hud-collapsible" id="autoFireBtn">AUTO FIRE: ON</button>
-        <button type="button" class="hud-min-btn off" id="tipsToggleBtn" title="操作TIPSの表示／非表示">TIPS: OFF</button>
-        <button type="button" class="hud-min-btn" id="hudMinToggleBtn" title="上部HUDの展開／最小化">HUD ▼</button>
+        <button type="button" class="hud-min-btn off" id="tipsToggleBtn" data-i18n-title="tips.toggle_title" data-i18n="tips.off" title="操作TIPSの表示／非表示">TIPS: OFF</button>
+        <button type="button" class="hud-min-btn" id="hudMinToggleBtn" data-i18n-title="hud.toggle_title" title="上部HUDの展開／最小化">HUD ▼</button>
       </div>
       <div class="btn-row hud-collapsible">
-        <button type="button" class="hud-btn secondary" id="areaQuickBtn">🗺 エリア: 標準</button>
+        <button type="button" class="hud-btn secondary" id="areaQuickBtn">🗺</button>
         <button type="button" class="hud-btn secondary" id="audioToggleBtn">🔊 SE: ON</button>
-        <button type="button" class="hud-btn secondary" id="touchVizBtn">👆 入力表示</button>
-        <button type="button" class="hud-btn secondary" id="rangeVisBtn">◎ 射程線</button>
-        <button type="button" class="hud-btn secondary" id="resetBtn">↺ リセット</button>
-        <button type="button" class="hud-btn" id="tuningBtn">⚙ 設定</button>
+        <button type="button" class="hud-btn secondary" id="touchVizBtn" data-i18n="btn.touch_on">👆 入力表示</button>
+        <button type="button" class="hud-btn secondary" id="rangeVisBtn" data-i18n="btn.range">◎ 射程線</button>
+        <button type="button" class="hud-btn secondary" id="resetBtn" data-i18n="btn.reset">↺ リセット</button>
+        <button type="button" class="hud-btn" id="tuningBtn" data-i18n="btn.settings">⚙ 設定</button>
       </div>
 
       <div class="tuning-drawer hud-collapsible" id="tuningDrawer">
         <div class="slider-item">
-          <div class="slider-head"><span>120秒モード記録</span><span class="val" id="hsSummaryVal">0撃破</span></div>
+          <div class="slider-head"><span data-i18n="drawer.hs_record">120秒モード記録</span><span class="val" id="hsSummaryVal">0撃破</span></div>
           <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn gold" id="highscoreBtn" style="flex:1;">🏆 ハイスコア</button>
-            <button type="button" class="hud-btn secondary" id="openMenuFromDrawerBtn" style="flex:1;">☰ メニュー</button>
+            <button type="button" class="hud-btn gold" id="highscoreBtn" style="flex:1;" data-i18n="drawer.highscore">🏆 ハイスコア</button>
+            <button type="button" class="hud-btn secondary" id="openMenuFromDrawerBtn" style="flex:1;" data-i18n="drawer.menu">☰ メニュー</button>
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn">敵の攻撃: ON</button></div>
+          <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
         </div>
         <div class="spec-box" id="weaponSpecBox"></div>
         <div class="slider-item">
-          <div class="slider-head"><span>バトルエリア選択</span><span class="val" id="areaStyleVal">TEST ARENA (1x)</span></div>
+          <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
           <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;">標準アリーナ (1x)</button>
-            <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;">戦場市街地 (5x)</button>
+            <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal">TA-17 RAIDEN (雷電型)</span></div>
+          <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
           <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;">案A: VANGUARD</button>
-            <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;">TA-17 雷電型</button>
+            <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
+            <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
+          <div class="slider-head"><span data-i18n="drawer.sens">スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
           <input type="range" id="sensSlider" min="0.5" max="3.5" step="0.1" value="2.0">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
+          <div class="slider-head"><span data-i18n="drawer.inertia">地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
           <input type="range" id="inertiaSlider" min="0.4" max="2.2" step="0.1" value="1.0">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
+          <div class="slider-head"><span data-i18n="drawer.boost_power">ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
           <input type="range" id="boostPowSlider" min="0.6" max="1.6" step="0.1" value="1.0">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
+          <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
           <input type="range" id="distSlider" min="7.5" max="16.5" step="0.4" value="11.2">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
+          <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
           <input type="range" id="springSlider" min="18" max="90" step="2" value="28">
         </div>
       </div>
@@ -439,11 +436,11 @@
     <div class="hud-bottom">
       <div class="hint-bar hidden" id="hintBar">
         <div class="hint-list">
-          <span><b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト</span>
-          <span><b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装</span>
-          <span><b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b></span>
-          <span><b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除</span>
-          <span><b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ</span>
+          <span data-i18n-html="tips.curved_hud"><b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト</span>
+          <span data-i18n-html="tips.swap"><b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装</span>
+          <span data-i18n-html="tips.tap"><b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b></span>
+          <span data-i18n-html="tips.flick"><b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除</span>
+          <span data-i18n-html="tips.longtap"><b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ</span>
         </div>
         <button type="button" class="btn-close-hint" id="closeHintBtn">✕</button>
       </div>
@@ -455,24 +452,25 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00059.20261220_09-30-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00060.20261220_07-30-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
     <div class="runtime-error-card">
       <div class="runtime-error-head">
-        <span>⚠ RUNTIME ERROR DETECTED</span>
-        <button type="button" class="hud-btn secondary" id="closeRuntimeErrorBtn">✕ 閉じる</button>
+        <span data-i18n="runtimeerr.title">⚠ RUNTIME ERROR DETECTED</span>
+        <button type="button" class="hud-btn secondary" id="closeRuntimeErrorBtn" data-i18n="common.close_x">✕ 閉じる</button>
       </div>
       <pre id="runtimeErrorBody" class="runtime-error-body"></pre>
       <div class="runtime-error-actions">
-        <button type="button" class="hud-btn" id="copyRuntimeErrorBtn">エラー詳細をコピー</button>
+        <button type="button" class="hud-btn" id="copyRuntimeErrorBtn" data-i18n="runtimeerr.copy_btn">エラー詳細をコピー</button>
       </div>
     </div>
   </div>
 
   <script src="js/01-release-notes.js"></script>
   <script src="js/02-runtime-error.js"></script>
+  <script src="js/03-texts-data.js"></script>
   <script src="js/05-palette.js"></script>
   <script src="js/06-weapons-data.js"></script>
   <script src="js/07-hud-alpha.js"></script>

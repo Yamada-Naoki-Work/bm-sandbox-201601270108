@@ -93,7 +93,7 @@ function finish120Mode() {
   if (resultOverlay) {
     resultOverlay.classList.add('open');
   }
-  showActionFeedback(`120秒モード終了！ 撃破 ${gameModeState.kills} / 被撃破 ${gameModeState.deaths}`, bmCss('red-400'));
+  showActionFeedback(tx('fb.mode120_end', { kills: gameModeState.kills, deaths: gameModeState.deaths }), bmCss('red-400'));
 }
 
 function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null) {
@@ -118,7 +118,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
     spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
     addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
     if (lockSystem.lockedTarget === enemy) {
-      clearLockPreservingView(`${enemy.name} 撃破！視線保持のままロック解除`, false);
+      clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
     }
   }
 }
@@ -145,7 +145,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     playerRig.root.visible = false;
     MechAudio.playExplosion();
     clearAutoRoute();
-    clearLockPreservingView('ARMOR CRITICAL - 緊急再展開中...', false);
+    clearLockPreservingView(tx('fb.armor_critical'), false);
     spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
 
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
@@ -161,7 +161,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
         bmCss('red-500'),
         1.35
       );
-      showActionFeedback(`自機撃破ペナルティ：残り時間 -${MODE_120_DEATH_PENALTY.toFixed(0)}秒`, bmCss('red-500'));
+      showActionFeedback(tx('fb.death_penalty', { sec: MODE_120_DEATH_PENALTY.toFixed(0) }), bmCss('red-500'));
       if (gameModeState.timerRemaining <= 0) {
         finish120Mode();
       }
@@ -322,7 +322,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
   });
 
   MechAudio.playBoost(true);
-  showActionFeedback(`⚠ ${enemy.name} 榴弾発射！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m に警戒`, bmCss('red-500'));
+  showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
 function spawnPlayerGrenade(weapon, target) {
@@ -367,7 +367,7 @@ function spawnPlayerGrenade(weapon, target) {
   });
 
   MechAudio.playShot('GR');
-  showActionFeedback(`GRENADE 投擲！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m`, weapon.cssColor);
+  showActionFeedback(tx('fb.grenade_throw', { r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), weapon.cssColor);
 }
 
 function updateGrenadeBlastEffects(dt) {

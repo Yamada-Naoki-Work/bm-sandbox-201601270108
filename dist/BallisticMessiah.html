@@ -9,9 +9,12 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00059.20261220_09-30-00
+    Version : Ver.1.02.00060.20261220_07-30-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00060.20261220_07-30-00]
+    - Moved on-screen text into docs/texts.md (ja / en table, single source of truth); build.py generates js/03-texts-data.js (tx() and applyStaticTexts()); index.html uses data-i18n attributes; no language switch UI yet
+
     [Ver.1.02.00059.20261220_09-30-00]
     - All HUD opacity is now limited to 20%-80% (0 = hidden only); no fully opaque HUD. Added js/07-hud-alpha.js and a build.py check
 
@@ -1841,8 +1844,8 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     <div class="force-err-head">
       <span>ON-SCREEN ERROR LOG</span>
       <div style="display:flex;gap:6px;">
-        <button type="button" class="hud-btn" id="forceErrCopyBtn">コピー</button>
-        <button type="button" class="hud-btn secondary" id="forceErrCloseBtn">閉じる</button>
+        <button type="button" class="hud-btn" id="forceErrCopyBtn" data-i18n="common.copy">コピー</button>
+        <button type="button" class="hud-btn secondary" id="forceErrCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
@@ -1871,7 +1874,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       }
     }
     if (pre) {
-      pre.textContent = logs.length ? logs.join('\n---\n') : 'エラーは記録されていません。';
+      pre.textContent = logs.length ? logs.join('\n---\n') : tx('errlog.empty');
     }
   }
 
@@ -1948,8 +1951,8 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           ta.select();
           document.execCommand('copy');
           document.body.removeChild(ta);
-          copyBtn.textContent = 'コピー済';
-          setTimeout(function () { copyBtn.textContent = 'コピー'; }, 1200);
+          copyBtn.textContent = tx('common.copied');
+          setTimeout(function () { copyBtn.textContent = tx('common.copy'); }, 1200);
         } catch (_) {}
       });
     }
@@ -1957,7 +1960,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
     setTimeout(function () {
       if (!bootReached && logs.length === 0) {
-        pushLog('BOOT_WATCHDOG', 'メインスクリプトの起動完了が確認できませんでした（構文エラーまたは読み込み停止の可能性）。');
+        pushLog('BOOT_WATCHDOG', tx('errlog.watchdog'));
         if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
       }
     }, 1800);
@@ -1975,11 +1978,11 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <span class="mode120-timer-value" id="mode120TimerValue">120.00</span>
       </div>
       <div class="mode120-near-stats">
-        <span class="stat-kills">撃破 <b id="mode120KillsHud">0</b></span>
+        <span class="stat-kills"><span data-i18n="m120.kills_label">撃破</span> <b id="mode120KillsHud">0</b></span>
         <span class="stat-sep">/</span>
         <span class="stat-hi">HI <b id="mode120HighHud">0</b></span>
       </div>
-      <div class="mode120-penalty-notice" id="mode120PenaltyNotice">⚠ 被撃破ペナルティ -10.00s</div>
+      <div class="mode120-penalty-notice" id="mode120PenaltyNotice"></div>
     </div>
 
     <!-- 起動直後に表示するメインメニュー画面 -->
@@ -1987,33 +1990,27 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       <div class="main-menu-card">
         <div class="main-menu-kicker">BALLISTIC MESSIAH</div>
         <div class="main-menu-title">MAIN MENU</div>
-        <div class="main-menu-subtitle">バトルエリアとプレイモードを選択してください</div>
+        <div class="main-menu-subtitle" data-i18n="menu.subtitle">バトルエリアとプレイモードを選択してください</div>
         <div class="menu-area-section">
           <div class="menu-area-label">
             <span>BATTLE AREA</span>
-            <span class="menu-area-current" id="menuAreaCurrentLabel">標準アリーナ (1x)</span>
+            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.test.label">TEST ARENA (1x)</span>
           </div>
           <div class="menu-area-row">
-            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" data-area="TEST_ARENA">
-              標準アリーナ (1x)
-            </button>
-            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" data-area="VOXEL_CITY">
-              戦場市街地 (5x)
-            </button>
+            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
           </div>
         </div>
         <div class="main-menu-buttons">
           <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn">
-            <span class="mode-btn-title">テストモード</span>
-            <span class="mode-btn-desc">自由に挙動・武装・カメラをテスト</span>
+            <span class="mode-btn-title" data-i18n="menu.test.title">テストモード</span>
+            <span class="mode-btn-desc" data-i18n="menu.test.desc">自由に挙動・武装・カメラをテスト</span>
           </button>
           <button type="button" class="mode-select-btn mode-120" id="start120ModeBtn">
-            <span class="mode-btn-title">120秒モード</span>
-            <span class="mode-btn-desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
+            <span class="mode-btn-title" data-i18n="menu.m120.title">120秒モード</span>
+            <span class="mode-btn-desc" data-i18n="menu.m120.desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
           </button>
-          <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn">
-            エラーログを表示
-          </button>
+          <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
     </div>
@@ -2026,17 +2023,17 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <div class="result-new-record" id="resultNewRecordBadge">NEW HIGH SCORE!</div>
         <div class="result-stats-grid">
           <div class="result-stat-box">
-            <span class="result-stat-label">倒した敵の総数</span>
+            <span class="result-stat-label" data-i18n="result.kills_label">倒した敵の総数</span>
             <span class="result-stat-num kills" id="resultKillsVal">0</span>
           </div>
           <div class="result-stat-box">
-            <span class="result-stat-label">撃破された回数</span>
+            <span class="result-stat-label" data-i18n="result.deaths_label">撃破された回数</span>
             <span class="result-stat-num deaths" id="resultDeathsVal">0</span>
           </div>
         </div>
         <div class="result-actions">
-          <button type="button" class="result-btn retry" id="retry120Btn">↻ リトライ</button>
-          <button type="button" class="result-btn menu" id="backToMenuBtn">メインメニュー</button>
+          <button type="button" class="result-btn retry" id="retry120Btn" data-i18n="result.retry">↻ リトライ</button>
+          <button type="button" class="result-btn menu" id="backToMenuBtn" data-i18n="result.menu">メインメニュー</button>
         </div>
       </div>
     </div>
@@ -2045,12 +2042,12 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     <div class="highscore-modal-overlay" id="highscoreModalOverlay">
       <div class="highscore-modal-card">
         <div class="highscore-modal-head">
-          <span>🏆 120秒モード ハイスコア記録</span>
-          <button type="button" class="hud-btn secondary" id="closeHighscoreBtn">✕ 閉じる</button>
+          <span data-i18n="hs.title">🏆 120秒モード ハイスコア記録</span>
+          <button type="button" class="hud-btn secondary" id="closeHighscoreBtn" data-i18n="common.close_x">✕ 閉じる</button>
         </div>
         <div class="highscore-best-strip">
-          <div>最大撃破: <b id="hsBestKills">0</b></div>
-          <div>最小被撃破: <b id="hsBestDeaths">-</b></div>
+          <div><span data-i18n="hs.best_kills_label">最大撃破:</span> <b id="hsBestKills">0</b></div>
+          <div><span data-i18n="hs.best_deaths_label">最小被撃破:</span> <b id="hsBestDeaths">-</b></div>
         </div>
         <div class="highscore-list" id="highscoreList"></div>
       </div>
@@ -2135,69 +2132,69 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           <div class="bar-track"><div class="bar-lock" id="lockFill"></div></div>
         </div>
       </div>
-      <div class="action-toast" id="actionToast">左右腕独立武装・曲線HUD稼働中</div>
+      <div class="action-toast" id="actionToast" data-i18n="toast.initial">左右腕独立武装・曲線HUD稼働中</div>
     </div>
 
     <div class="hud-top-right minimized" id="hudTopRight">
       <div class="btn-row">
         <button type="button" class="btn-toggle hud-collapsible" id="orbitCamBtn">LOCK CAM: AUTO</button>
         <button type="button" class="btn-toggle green hud-collapsible" id="autoFireBtn">AUTO FIRE: ON</button>
-        <button type="button" class="hud-min-btn off" id="tipsToggleBtn" title="操作TIPSの表示／非表示">TIPS: OFF</button>
-        <button type="button" class="hud-min-btn" id="hudMinToggleBtn" title="上部HUDの展開／最小化">HUD ▼</button>
+        <button type="button" class="hud-min-btn off" id="tipsToggleBtn" data-i18n-title="tips.toggle_title" data-i18n="tips.off" title="操作TIPSの表示／非表示">TIPS: OFF</button>
+        <button type="button" class="hud-min-btn" id="hudMinToggleBtn" data-i18n-title="hud.toggle_title" title="上部HUDの展開／最小化">HUD ▼</button>
       </div>
       <div class="btn-row hud-collapsible">
-        <button type="button" class="hud-btn secondary" id="areaQuickBtn">🗺 エリア: 標準</button>
+        <button type="button" class="hud-btn secondary" id="areaQuickBtn">🗺</button>
         <button type="button" class="hud-btn secondary" id="audioToggleBtn">🔊 SE: ON</button>
-        <button type="button" class="hud-btn secondary" id="touchVizBtn">👆 入力表示</button>
-        <button type="button" class="hud-btn secondary" id="rangeVisBtn">◎ 射程線</button>
-        <button type="button" class="hud-btn secondary" id="resetBtn">↺ リセット</button>
-        <button type="button" class="hud-btn" id="tuningBtn">⚙ 設定</button>
+        <button type="button" class="hud-btn secondary" id="touchVizBtn" data-i18n="btn.touch_on">👆 入力表示</button>
+        <button type="button" class="hud-btn secondary" id="rangeVisBtn" data-i18n="btn.range">◎ 射程線</button>
+        <button type="button" class="hud-btn secondary" id="resetBtn" data-i18n="btn.reset">↺ リセット</button>
+        <button type="button" class="hud-btn" id="tuningBtn" data-i18n="btn.settings">⚙ 設定</button>
       </div>
 
       <div class="tuning-drawer hud-collapsible" id="tuningDrawer">
         <div class="slider-item">
-          <div class="slider-head"><span>120秒モード記録</span><span class="val" id="hsSummaryVal">0撃破</span></div>
+          <div class="slider-head"><span data-i18n="drawer.hs_record">120秒モード記録</span><span class="val" id="hsSummaryVal">0撃破</span></div>
           <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn gold" id="highscoreBtn" style="flex:1;">🏆 ハイスコア</button>
-            <button type="button" class="hud-btn secondary" id="openMenuFromDrawerBtn" style="flex:1;">☰ メニュー</button>
+            <button type="button" class="hud-btn gold" id="highscoreBtn" style="flex:1;" data-i18n="drawer.highscore">🏆 ハイスコア</button>
+            <button type="button" class="hud-btn secondary" id="openMenuFromDrawerBtn" style="flex:1;" data-i18n="drawer.menu">☰ メニュー</button>
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn">敵の攻撃: ON</button></div>
+          <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
         </div>
         <div class="spec-box" id="weaponSpecBox"></div>
         <div class="slider-item">
-          <div class="slider-head"><span>バトルエリア選択</span><span class="val" id="areaStyleVal">TEST ARENA (1x)</span></div>
+          <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
           <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;">標準アリーナ (1x)</button>
-            <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;">戦場市街地 (5x)</button>
+            <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal">TA-17 RAIDEN (雷電型)</span></div>
+          <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
           <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;">案A: VANGUARD</button>
-            <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;">TA-17 雷電型</button>
+            <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
+            <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
+          <div class="slider-head"><span data-i18n="drawer.sens">スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
           <input type="range" id="sensSlider" min="0.5" max="3.5" step="0.1" value="2.0">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
+          <div class="slider-head"><span data-i18n="drawer.inertia">地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
           <input type="range" id="inertiaSlider" min="0.4" max="2.2" step="0.1" value="1.0">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
+          <div class="slider-head"><span data-i18n="drawer.boost_power">ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
           <input type="range" id="boostPowSlider" min="0.6" max="1.6" step="0.1" value="1.0">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
+          <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
           <input type="range" id="distSlider" min="7.5" max="16.5" step="0.4" value="11.2">
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span>ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
+          <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
           <input type="range" id="springSlider" min="18" max="90" step="2" value="28">
         </div>
       </div>
@@ -2206,11 +2203,11 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     <div class="hud-bottom">
       <div class="hint-bar hidden" id="hintBar">
         <div class="hint-list">
-          <span><b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト</span>
-          <span><b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装</span>
-          <span><b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b></span>
-          <span><b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除</span>
-          <span><b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ</span>
+          <span data-i18n-html="tips.curved_hud"><b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト</span>
+          <span data-i18n-html="tips.swap"><b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装</span>
+          <span data-i18n-html="tips.tap"><b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b></span>
+          <span data-i18n-html="tips.flick"><b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除</span>
+          <span data-i18n-html="tips.longtap"><b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ</span>
         </div>
         <button type="button" class="btn-close-hint" id="closeHintBtn">✕</button>
       </div>
@@ -2222,24 +2219,32 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00059.20261220_09-30-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00060.20261220_07-30-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
     <div class="runtime-error-card">
       <div class="runtime-error-head">
-        <span>⚠ RUNTIME ERROR DETECTED</span>
-        <button type="button" class="hud-btn secondary" id="closeRuntimeErrorBtn">✕ 閉じる</button>
+        <span data-i18n="runtimeerr.title">⚠ RUNTIME ERROR DETECTED</span>
+        <button type="button" class="hud-btn secondary" id="closeRuntimeErrorBtn" data-i18n="common.close_x">✕ 閉じる</button>
       </div>
       <pre id="runtimeErrorBody" class="runtime-error-body"></pre>
       <div class="runtime-error-actions">
-        <button type="button" class="hud-btn" id="copyRuntimeErrorBtn">エラー詳細をコピー</button>
+        <button type="button" class="hud-btn" id="copyRuntimeErrorBtn" data-i18n="runtimeerr.copy_btn">エラー詳細をコピー</button>
       </div>
     </div>
   </div>
 
   <script>
 const RELEASE_NOTES = [
+  {
+    version: 'Ver.1.02.00060.20261220_07-30-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'On-screen text now lives in docs/texts.md as a ja/en table; build.py generates js/03-texts-data.js',
+      'index.html uses data-i18n attributes and the code uses tx(key); language switch UI is not added yet'
+    ]
+  },
   {
     version: 'Ver.1.02.00059.20261220_09-30-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -2595,16 +2600,328 @@ window.__RELEASE_NOTES__ = RELEASE_NOTES;
             ta.select();
             document.execCommand('copy');
             document.body.removeChild(ta);
-            copyBtn.textContent = 'コピーしました';
+            copyBtn.textContent = tx('runtimeerr.copied');
             setTimeout(function () {
-              copyBtn.textContent = 'エラー詳細をコピー';
+              copyBtn.textContent = tx('runtimeerr.copy_btn');
             }, 1400);
           } catch (_) {
-            copyBtn.textContent = 'コピー不可';
+            copyBtn.textContent = tx('runtimeerr.copy_failed');
           }
         });
       }
     })();
+  </script>
+  <script>
+// 03-texts-data.js  【自動生成ファイル。直接編集しないでください】
+// 元データ: docs/texts.md   再生成: python build.py
+'use strict';
+
+const BM_TEXTS = {
+  ja: {
+    'area.city.btn': '戦場市街地 (5x)',
+    'area.city.label': '戦場市街地 (5x)',
+    'area.city.short': '市街地5x',
+    'area.quick_btn': '🗺 エリア: {area}',
+    'area.select': 'バトルエリア選択',
+    'area.test.btn': '標準アリーナ (1x)',
+    'area.test.label': 'TEST ARENA (1x)',
+    'area.test.short': '標準',
+    'arm.left': '左手',
+    'arm.right': '右手',
+    'autofire.off': 'AUTO FIRE: OFF',
+    'autofire.on': 'AUTO FIRE: ON',
+    'boot.cdn_switch': '予備CDN ({n}/{total}) へ切替中...',
+    'boot.done': 'システム起動完了・メインメニュー待機中',
+    'boot.error': '起動エラー: {msg}',
+    'boot.file_hint': '（file:// で開くとブラウザがメッセージを隠します。ローカルサーバー経由で開くと詳細が表示されます）',
+    'boot.loading_3d': '3Dエンジンを読み込み中...',
+    'boot.part_failed': '{url} の実行中に例外が発生しました: {msg}{hint}',
+    'boot.runtime_error': '実行エラー: {msg}',
+    'boot.waiting': '通信待機中... 自動で再試行します',
+    'btn.range': '◎ 射程線',
+    'btn.reset': '↺ リセット',
+    'btn.settings': '⚙ 設定',
+    'btn.touch_off': '👆 入力:OFF',
+    'btn.touch_on': '👆 入力表示',
+    'cam.auto': 'LOCK CAM: AUTO',
+    'cam.free': 'LOCK CAM: FREE',
+    'common.close': '閉じる',
+    'common.close_x': '✕ 閉じる',
+    'common.copied': 'コピー済',
+    'common.copy': 'コピー',
+    'drawer.boost_power': 'ブースト推力',
+    'drawer.cam_dist': 'カメラ引き距離',
+    'drawer.enemy_ai': '敵AIの攻撃動作',
+    'drawer.enemy_atk_off': '敵の攻撃: OFF',
+    'drawer.enemy_atk_on': '敵の攻撃: ON',
+    'drawer.frame_title': '自機フレーム（デザイン切替）',
+    'drawer.highscore': '🏆 ハイスコア',
+    'drawer.hs_record': '120秒モード記録',
+    'drawer.inertia': '地上慣性（低いほど滑走）',
+    'drawer.menu': '☰ メニュー',
+    'drawer.sens': 'スワイプ感度（2.0x基準）',
+    'drawer.spring': 'ばねカメラ追従',
+    'errlog.empty': 'エラーは記録されていません。',
+    'errlog.show': 'エラーログを表示',
+    'errlog.watchdog': 'メインスクリプトの起動完了が確認できませんでした（構文エラーまたは読み込み停止の可能性）。',
+    'fb.airbrake': 'AIR BRAKE 逆噴射水平慣性相殺',
+    'fb.area_switch': 'バトルエリア切替: {area}',
+    'fb.area_switch_city': 'バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル)',
+    'fb.armor_critical': 'ARMOR CRITICAL - 緊急再展開中...',
+    'fb.arrived_cover': 'カバー展開完了（被弾ダメージ軽減・射撃可）',
+    'fb.arrived_point': '目標ポイント到達',
+    'fb.atheavy_recoil': 'ATHEAVY RECOIL 重反動ノックバック！',
+    'fb.backboost': 'BACK BOOST 後退回避',
+    'fb.boost_jump': 'BOOST JUMP!',
+    'fb.boost_recovered': 'BOOST SYSTEM RECOVERED',
+    'fb.chainback': 'CHAIN BACK BOOST!!',
+    'fb.cutback_left': 'CUTBACK LEFT 左切り返しスライド',
+    'fb.cutback_right': 'CUTBACK RIGHT 右切り返しスライド',
+    'fb.death_penalty': '自機撃破ペナルティ：残り時間 -{sec}秒',
+    'fb.enemy_ai_off': '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
+    'fb.enemy_ai_on': '敵AIの攻撃動作: ON',
+    'fb.enemy_down': '{name} 撃破！視線保持のままロック解除',
+    'fb.enemy_grenade': '⚠ {name} 榴弾発射！着弾範囲 半径{r}m に警戒',
+    'fb.frontboost': 'FRONT BOOST 前進加速',
+    'fb.grenade_throw': 'GRENADE 投擲！着弾範囲 半径{r}m',
+    'fb.hardbrake': 'HARD BRAKE 急制動！',
+    'fb.melee_hit': '{arm}ブレード斬撃ヒット！ ({target})',
+    'fb.mode120_end': '120秒モード終了！ 撃破 {kills} / 被撃破 {deaths}',
+    'fb.mode120_reset': '120秒モード リセット',
+    'fb.mode120_start': '120秒モード開始 ({area})！ 撃破ペナルティ -10秒',
+    'fb.overheat': 'OVERHEAT! 100%回復までブースト推力30%低下',
+    'fb.reboost': 'RE-BOOST 連続加速！',
+    'fb.redeploy_done': '再展開完了・戦闘再開',
+    'fb.reset_done': 'リセット完了 ({area})',
+    'fb.route_cover': 'カバー移動ルート設定（手前面へ回避カーブ展開）',
+    'fb.route_point': 'ポイント移動ルート設定（障害物回避カーブ）',
+    'fb.slide_left': 'LEFT SLIDE 左高速スライド',
+    'fb.slide_right': 'RIGHT SLIDE 右高速スライド',
+    'fb.swap_cancel': '換装キャンセル（対象方向未選択）',
+    'fb.swap_done': '{arm}換装完了: {weapon}',
+    'fb.swipe_unlock': 'スワイプ解除：フリー視点へ移行',
+    'fb.target_locked': 'TARGET LOCKED: {name}',
+    'fb.test_start': 'テストモード開始 ({area})',
+    'frame.raiden.btn': 'TA-17 雷電型',
+    'frame.raiden.val': 'TA-17 RAIDEN (雷電型)',
+    'frame.vanguard.btn': '案A: VANGUARD',
+    'frame.vanguard.val': 'VANGUARD (高機動型)',
+    'hs.best_deaths_label': '最小被撃破:',
+    'hs.best_kills_label': '最大撃破:',
+    'hs.empty': 'まだ120秒モードの記録はありません',
+    'hs.item_kills': '撃破 {n}',
+    'hs.item_meta': '被撃破 {deaths}回 / {at}',
+    'hs.none': '記録なし',
+    'hs.summary_kills': '{n}撃破',
+    'hs.times': '{n}回',
+    'hs.title': '🏆 120秒モード ハイスコア記録',
+    'hud.destroyed': 'DESTROYED',
+    'hud.fire': 'FIRE',
+    'hud.low_boost': 'LOW BOOST',
+    'hud.overheat': 'OVERHEAT',
+    'hud.ready': 'READY',
+    'hud.reloading': 'RELOADING…',
+    'hud.toggle_title': '上部HUDの展開／最小化',
+    'lock.capturing_label': 'LOCK: CAPTURING',
+    'lock.capturing_tag': 'CAPTURING {pct}%',
+    'lock.locked_label': 'LOCKED: {name}',
+    'lock.scanning_label': 'LOCK: SCANNING',
+    'm120.kills_label': '撃破',
+    'm120.penalty_notice': '⚠ 自機撃破ペナルティ -{sec}秒',
+    'menu.m120.desc': '120.00秒カウントダウン・撃破ペナルティ -10秒',
+    'menu.m120.title': '120秒モード',
+    'menu.subtitle': 'バトルエリアとプレイモードを選択してください',
+    'menu.test.desc': '自由に挙動・武装・カメラをテスト',
+    'menu.test.title': 'テストモード',
+    'result.deaths_label': '撃破された回数',
+    'result.kills_label': '倒した敵の総数',
+    'result.menu': 'メインメニュー',
+    'result.retry': '↻ リトライ',
+    'runtimeerr.copied': 'コピーしました',
+    'runtimeerr.copy_btn': 'エラー詳細をコピー',
+    'runtimeerr.copy_failed': 'コピー不可',
+    'runtimeerr.title': '⚠ RUNTIME ERROR DETECTED',
+    'spec.note': '左右別々に射程・ロック・リロードを独立演算します。',
+    'spec.stats': '({min}〜{max}m / 威力{dmg} / 衝撃{imp})',
+    'spring.hard': '硬め',
+    'spring.normal': '標準',
+    'spring.soft': '柔らかめ',
+    'tips.curved_hud': '<b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト',
+    'tips.flick': '<b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除',
+    'tips.longtap': '<b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ',
+    'tips.off': 'TIPS: OFF',
+    'tips.on': 'TIPS: ON',
+    'tips.swap': '<b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装',
+    'tips.tap': '<b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b>',
+    'tips.toggle_title': '操作TIPSの表示／非表示',
+    'toast.initial': '左右腕独立武装・曲線HUD稼働中',
+    'webgl.restored': 'WebGLコンテキスト復帰完了',
+    'webgl.waiting': 'WebGLコンテキスト待機中...'
+  },
+  en: {
+    'area.city.btn': 'Battle City (5x)',
+    'area.city.label': 'Battle City (5x)',
+    'area.city.short': 'City 5x',
+    'area.quick_btn': '🗺 Area: {area}',
+    'area.select': 'Battle area',
+    'area.test.btn': 'Standard Arena (1x)',
+    'area.test.label': 'TEST ARENA (1x)',
+    'area.test.short': 'Standard',
+    'arm.left': 'Left arm',
+    'arm.right': 'Right arm',
+    'autofire.off': 'AUTO FIRE: OFF',
+    'autofire.on': 'AUTO FIRE: ON',
+    'boot.cdn_switch': 'Switching to backup CDN ({n}/{total})...',
+    'boot.done': 'System ready - waiting at the main menu',
+    'boot.error': 'Startup error: {msg}',
+    'boot.file_hint': '(Browsers hide the message when opened via file://. Open through a local server to see details.)',
+    'boot.loading_3d': 'Loading 3D engine...',
+    'boot.part_failed': 'An exception occurred while running {url}: {msg}{hint}',
+    'boot.runtime_error': 'Runtime error: {msg}',
+    'boot.waiting': 'Waiting for network... retrying automatically',
+    'btn.range': '◎ Range lines',
+    'btn.reset': '↺ Reset',
+    'btn.settings': '⚙ Settings',
+    'btn.touch_off': '👆 Input: OFF',
+    'btn.touch_on': '👆 Touch input',
+    'cam.auto': 'LOCK CAM: AUTO',
+    'cam.free': 'LOCK CAM: FREE',
+    'common.close': 'Close',
+    'common.close_x': '✕ Close',
+    'common.copied': 'Copied',
+    'common.copy': 'Copy',
+    'drawer.boost_power': 'Boost thrust',
+    'drawer.cam_dist': 'Camera distance',
+    'drawer.enemy_ai': 'Enemy AI attacks',
+    'drawer.enemy_atk_off': 'Enemy attack: OFF',
+    'drawer.enemy_atk_on': 'Enemy attack: ON',
+    'drawer.frame_title': 'Player frame (design switch)',
+    'drawer.highscore': '🏆 High scores',
+    'drawer.hs_record': '120-second mode record',
+    'drawer.inertia': 'Ground inertia (lower = more slide)',
+    'drawer.menu': '☰ Menu',
+    'drawer.sens': 'Swipe sensitivity (2.0x baseline)',
+    'drawer.spring': 'Spring camera follow',
+    'errlog.empty': 'No errors recorded.',
+    'errlog.show': 'Show error log',
+    'errlog.watchdog': 'Startup of the main script could not be confirmed (possible syntax error or stalled loading).',
+    'fb.airbrake': 'AIR BRAKE: reverse thrust cancels horizontal inertia',
+    'fb.area_switch': 'Battle area changed: {area}',
+    'fb.area_switch_city': 'Battle area changed: Battle City (5x wide, 1.2 m high-detail voxels)',
+    'fb.armor_critical': 'ARMOR CRITICAL - emergency redeploy...',
+    'fb.arrived_cover': 'Cover deployed (reduced damage, firing allowed)',
+    'fb.arrived_point': 'Target point reached',
+    'fb.atheavy_recoil': 'ATHEAVY RECOIL: heavy knockback!',
+    'fb.backboost': 'BACK BOOST: backward dodge',
+    'fb.boost_jump': 'BOOST JUMP!',
+    'fb.boost_recovered': 'BOOST SYSTEM RECOVERED',
+    'fb.chainback': 'CHAIN BACK BOOST!!',
+    'fb.cutback_left': 'CUTBACK LEFT: left reversal slide',
+    'fb.cutback_right': 'CUTBACK RIGHT: right reversal slide',
+    'fb.death_penalty': 'Player destroyed: remaining time -{sec} s',
+    'fb.enemy_ai_off': 'Enemy AI attacks: OFF (shooting and grenades stopped)',
+    'fb.enemy_ai_on': 'Enemy AI attacks: ON',
+    'fb.enemy_down': '{name} destroyed! Lock released, view kept',
+    'fb.enemy_grenade': '⚠ {name} fired a grenade! Beware blast radius {r} m',
+    'fb.frontboost': 'FRONT BOOST: forward acceleration',
+    'fb.grenade_throw': 'GRENADE thrown! Blast radius {r} m',
+    'fb.hardbrake': 'HARD BRAKE!',
+    'fb.melee_hit': '{arm} blade slash hit! ({target})',
+    'fb.mode120_end': '120-second mode over! Kills {kills} / Deaths {deaths}',
+    'fb.mode120_reset': '120-second mode reset',
+    'fb.mode120_start': '120-second mode started ({area})! Death penalty -10 s',
+    'fb.overheat': 'OVERHEAT! Boost thrust -30% until fully recovered',
+    'fb.reboost': 'RE-BOOST: chained acceleration!',
+    'fb.redeploy_done': 'Redeploy complete - combat resumed',
+    'fb.reset_done': 'Reset complete ({area})',
+    'fb.route_cover': 'Cover route set (dodging curve to the near face)',
+    'fb.route_point': 'Point route set (obstacle-avoiding curve)',
+    'fb.slide_left': 'LEFT SLIDE: fast left slide',
+    'fb.slide_right': 'RIGHT SLIDE: fast right slide',
+    'fb.swap_cancel': 'Swap canceled (no direction selected)',
+    'fb.swap_done': '{arm} swap complete: {weapon}',
+    'fb.swipe_unlock': 'Swipe release: switched to free view',
+    'fb.target_locked': 'TARGET LOCKED: {name}',
+    'fb.test_start': 'Test mode started ({area})',
+    'frame.raiden.btn': 'TA-17 Raiden',
+    'frame.raiden.val': 'TA-17 RAIDEN (lightning type)',
+    'frame.vanguard.btn': 'Option A: VANGUARD',
+    'frame.vanguard.val': 'VANGUARD (high mobility)',
+    'hs.best_deaths_label': 'Fewest deaths:',
+    'hs.best_kills_label': 'Most kills:',
+    'hs.empty': 'No 120-second mode records yet',
+    'hs.item_kills': 'Kills {n}',
+    'hs.item_meta': 'Deaths {deaths} / {at}',
+    'hs.none': 'None',
+    'hs.summary_kills': '{n} kills',
+    'hs.times': '{n}',
+    'hs.title': '🏆 120-Second Mode High Scores',
+    'hud.destroyed': 'DESTROYED',
+    'hud.fire': 'FIRE',
+    'hud.low_boost': 'LOW BOOST',
+    'hud.overheat': 'OVERHEAT',
+    'hud.ready': 'READY',
+    'hud.reloading': 'RELOADING…',
+    'hud.toggle_title': 'Expand / minimize top HUD',
+    'lock.capturing_label': 'LOCK: CAPTURING',
+    'lock.capturing_tag': 'CAPTURING {pct}%',
+    'lock.locked_label': 'LOCKED: {name}',
+    'lock.scanning_label': 'LOCK: SCANNING',
+    'm120.kills_label': 'Kills',
+    'm120.penalty_notice': '⚠ Player destroyed: penalty -{sec} s',
+    'menu.m120.desc': '120.00 s countdown / death penalty -10 s',
+    'menu.m120.title': '120-Second Mode',
+    'menu.subtitle': 'Select a battle area and play mode',
+    'menu.test.desc': 'Freely test movement, weapons and camera',
+    'menu.test.title': 'Test Mode',
+    'result.deaths_label': 'Times destroyed',
+    'result.kills_label': 'Enemies defeated',
+    'result.menu': 'Main Menu',
+    'result.retry': '↻ Retry',
+    'runtimeerr.copied': 'Copied',
+    'runtimeerr.copy_btn': 'Copy error details',
+    'runtimeerr.copy_failed': 'Copy failed',
+    'runtimeerr.title': '⚠ RUNTIME ERROR DETECTED',
+    'spec.note': 'Range, lock and reload are calculated independently for each arm.',
+    'spec.stats': '({min}-{max} m / power {dmg} / impact {imp})',
+    'spring.hard': 'Firm',
+    'spring.normal': 'Normal',
+    'spring.soft': 'Soft',
+    'tips.curved_hud': '<b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost',
+    'tips.flick': '<b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock',
+    'tips.longtap': '<b class="green">Long-tap wall/ground:</b> boost-start move and cover / <b>Long-tap in air:</b> reverse-thrust brake',
+    'tips.off': 'TIPS: OFF',
+    'tips.on': 'TIPS: ON',
+    'tips.swap': '<b>Hold swap button:</b> shows 8/9/10 o\'clock (left arm) and 2/3/4 o\'clock (right arm) → swipe from center, release to swap',
+    'tips.tap': '<b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">BL equipped + locked within 15 m: slash</b>',
+    'tips.toggle_title': 'Show / hide control tips',
+    'toast.initial': 'Independent left/right arm weapons and curved HUD online',
+    'webgl.restored': 'WebGL context restored',
+    'webgl.waiting': 'Waiting for WebGL context...'
+  }
+};
+
+// 表示言語（'ja' または 'en'）。切替UIは未実装
+let BM_LANG = 'ja';
+
+// キーから文字列を引く。{name} は vars の値で置き換える
+function tx(key, vars) {
+  const dict = BM_TEXTS[BM_LANG] || BM_TEXTS.ja;
+  let s = dict[key];
+  if (s === undefined) s = BM_TEXTS.ja[key];
+  if (s === undefined) return key;
+  if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
+  return s;
+}
+
+// index.html の data-i18n / data-i18n-html / data-i18n-title を反映する
+function applyStaticTexts() {
+  document.documentElement.lang = BM_LANG;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = tx(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach((el) => { el.innerHTML = tx(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = tx(el.dataset.i18nTitle); });
+}
+applyStaticTexts();
   </script>
   <script>
 // ============================================================================
@@ -3238,25 +3555,25 @@ function refreshHighscoreUI() {
     mode120HighHud.textContent = `${topKills}`;
   }
   if (sessionHighScores.length === 0) {
-    if (hsSummaryVal) hsSummaryVal.textContent = '記録なし';
+    if (hsSummaryVal) hsSummaryVal.textContent = tx('hs.none');
     if (hsBestKills) hsBestKills.textContent = '0';
     if (hsBestDeaths) hsBestDeaths.textContent = '-';
     if (highscoreList) {
-      highscoreList.innerHTML = '<div class="highscore-empty">まだ120秒モードの記録はありません</div>';
+      highscoreList.innerHTML = '<div class="highscore-empty">' + tx('hs.empty') + '</div>';
     }
     return;
   }
   const top = sessionHighScores[0];
-  if (hsSummaryVal) hsSummaryVal.textContent = `${top.kills}撃破`;
+  if (hsSummaryVal) hsSummaryVal.textContent = tx('hs.summary_kills', { n: top.kills });
   if (hsBestKills) hsBestKills.textContent = `${top.kills}`;
-  if (hsBestDeaths) hsBestDeaths.textContent = `${top.deaths}回`;
+  if (hsBestDeaths) hsBestDeaths.textContent = tx('hs.times', { n: top.deaths });
 
   if (highscoreList) {
     highscoreList.innerHTML = sessionHighScores.map((rec, idx) => (
       `<div class="highscore-item">` +
         `<span class="rank">#${idx + 1}</span>` +
-        `<span class="main-score">撃破 ${rec.kills}</span>` +
-        `<span class="sub-meta">被撃破 ${rec.deaths}回 / ${rec.recordedAt}</span>` +
+        `<span class="main-score">${tx('hs.item_kills', { n: rec.kills })}</span>` +
+        `<span class="sub-meta">${tx('hs.item_meta', { deaths: rec.deaths, at: rec.recordedAt })}</span>` +
       `</div>`
     )).join('');
   }
@@ -3285,7 +3602,7 @@ function syncMode120TimerHUD() {
     const showPenalty = isMode120Active && gameModeState.penaltyNoticeTimer > 0;
     mode120PenaltyNotice.classList.toggle('active', showPenalty);
     if (showPenalty) {
-      mode120PenaltyNotice.textContent = `⚠ 自機撃破ペナルティ -${gameModeState.lastPenaltySec.toFixed(0)}秒`;
+      mode120PenaltyNotice.textContent = tx('m120.penalty_notice', { sec: gameModeState.lastPenaltySec.toFixed(0) });
     }
   }
 }
@@ -3312,7 +3629,7 @@ let tipsVisible = false;
 function setTipsVisible(visible) {
   tipsVisible = Boolean(visible);
   hintBar.classList.toggle('hidden', !tipsVisible);
-  tipsToggleBtn.textContent = tipsVisible ? 'TIPS: ON' : 'TIPS: OFF';
+  tipsToggleBtn.textContent = tipsVisible ? tx('tips.on') : tx('tips.off');
   tipsToggleBtn.classList.toggle('off', !tipsVisible);
 }
 setTipsVisible(false);
@@ -3591,15 +3908,15 @@ function updateCurvedReticleHUD(
   const updateReloadTag = (el, isReady, isFiring) => {
     if (!el) return;
     if (isFiring) {
-      el.textContent = 'FIRE';
+      el.textContent = tx('hud.fire');
       el.classList.add('active', 'firing');
       el.classList.remove('reloading', 'ready');
     } else if (!isReady) {
-      el.textContent = 'RELOADING…';
+      el.textContent = tx('hud.reloading');
       el.classList.add('active', 'reloading');
       el.classList.remove('ready', 'firing');
     } else if (!isLocked) {
-      el.textContent = 'READY';
+      el.textContent = tx('hud.ready');
       el.classList.add('active', 'ready');
       el.classList.remove('reloading', 'firing');
     } else {
@@ -3619,7 +3936,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.classList.remove('low-boost-blink');
     bottomArcFill.classList.add('overheat-blink');
     bottomArcBg.classList.add('overheat-blink');
-    lowBoostAlert.textContent = 'OVERHEAT';
+    lowBoostAlert.textContent = tx('hud.overheat');
     lowBoostAlert.classList.remove('active');
     lowBoostAlert.classList.add('overheat');
   } else if (isLowBoost) {
@@ -3631,7 +3948,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.classList.remove('overheat-blink');
     bottomArcFill.classList.add('low-boost-blink');
     bottomArcBg.classList.remove('overheat-blink');
-    lowBoostAlert.textContent = 'LOW BOOST';
+    lowBoostAlert.textContent = tx('hud.low_boost');
     lowBoostAlert.classList.remove('overheat');
     lowBoostAlert.classList.add('active');
   } else {
@@ -3642,7 +3959,7 @@ function updateCurvedReticleHUD(
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('low-boost-blink', 'overheat-blink');
     bottomArcBg.classList.remove('overheat-blink');
-    lowBoostAlert.textContent = 'LOW BOOST';
+    lowBoostAlert.textContent = tx('hud.low_boost');
     lowBoostAlert.classList.remove('active', 'overheat');
   }
 }
@@ -3808,11 +4125,11 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 threeCanvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
-  showActionFeedback('WebGLコンテキスト待機中...', bmCss('amber-500'));
+  showActionFeedback(tx('webgl.waiting'), bmCss('amber-500'));
 });
 threeCanvas.addEventListener('webglcontextrestored', () => {
   resizeViewport();
-  showActionFeedback('WebGLコンテキスト復帰完了', bmCss('emerald-400'));
+  showActionFeedback(tx('webgl.restored'), bmCss('emerald-400'));
 });
 
 const hemiLight = new THREE.HemisphereLight(bmHex('sky-300'), bmHex('slate-900'), 0.82);
@@ -3843,8 +4160,8 @@ scene.add(dirLight.target);
 const BATTLE_AREAS = {
   TEST_ARENA: {
     id: 'TEST_ARENA',
-    label: 'TEST ARENA (1x)',
-    shortLabel: '標準',
+    get label() { return tx('area.test.label'); },
+    get shortLabel() { return tx('area.test.short'); },
     halfSize: 110,
     bgHex: bmHex('panel-bg-deep'),
     fogDensity: 0.0042,
@@ -3858,8 +4175,8 @@ const BATTLE_AREAS = {
   },
   VOXEL_CITY: {
     id: 'VOXEL_CITY',
-    label: '戦場市街地 (5x)',
-    shortLabel: '市街地5x',
+    get label() { return tx('area.city.label'); },
+    get shortLabel() { return tx('area.city.short'); },
     halfSize: 246,
     bgHex: 0x0d1118,
     fogDensity: 0.0024,
@@ -5827,7 +6144,7 @@ function applyEquippedWeaponForArm(armKey, weaponKey) {
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
   triggerRangeSwapPulse(armKey, weaponKey);
-  showActionFeedback(`${armKey === 'LEFT' ? '左手' : '右手'}換装完了: ${WEAPONS[weaponKey].name}`, WEAPONS[weaponKey].cssColor);
+  showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
 }
 
 function cancelRadialSwapSession() {
@@ -5948,9 +6265,9 @@ function rebuildWeaponRangeVisuals() {
 
   if (weaponSpecBox) {
     weaponSpecBox.innerHTML =
-      `<div><b>[L-ARM] ${wL.name}</b> (${wL.minRange}〜${wL.maxRange}m / 威力${wL.totalDamage} / 衝撃${wL.impactForce})</div>` +
-      `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> (${wR.minRange}〜${wR.maxRange}m / 威力${wR.totalDamage} / 衝撃${wR.impactForce})</div>` +
-      `<div style="color:${bmCss('slate-400')};margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
+      `<div><b>[L-ARM] ${wL.name}</b> ${tx('spec.stats', { min: wL.minRange, max: wL.maxRange, dmg: wL.totalDamage, imp: wL.impactForce })}</div>` +
+      `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> ${tx('spec.stats', { min: wR.minRange, max: wR.maxRange, dmg: wR.totalDamage, imp: wR.impactForce })}</div>` +
+      `<div style="color:${bmCss('slate-400')};margin-top:4px;">${tx('spec.note')}</div>`;
   }
 
   positionEquippedWeaponTags();
@@ -7769,7 +8086,7 @@ function consumeBoost(amount) {
     mech.boostGauge = 0;
     mech.overheated = true;
     MechAudio.playOverheat();
-    showActionFeedback('OVERHEAT! 100%回復までブースト推力30%低下', bmCss('red-500'));
+    showActionFeedback(tx('fb.overheat'), bmCss('red-500'));
   }
   return true;
 }
@@ -8851,7 +9168,7 @@ function triggerAirInertiaCancel(clientX = null, clientY = null, isInitialTrigge
   if (!wasAlreadyActive || isInitialTrigger) {
     MechAudio.playBoost(false);
     spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
-    showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', bmCss('sky-400'));
+    showActionFeedback(tx('fb.airbrake'), bmCss('sky-400'));
     if (clientX !== null && clientY !== null && isInitialTrigger) {
       recordTapViz(clientX, clientY, bmCss('sky-400'), 'BRAKE');
     }
@@ -8911,7 +9228,7 @@ function handleLongPressDestination(clientX, clientY) {
 
   MechAudio.playUiClick();
   showActionFeedback(
-    coverObs ? 'カバー移動ルート設定（手前面へ回避カーブ展開）' : 'ポイント移動ルート設定（障害物回避カーブ）',
+    coverObs ? tx('fb.route_cover') : tx('fb.route_point'),
     coverObs ? bmCss('emerald-400') : bmCss('sky-400')
   );
   return resolved;
@@ -9012,7 +9329,7 @@ function finish120Mode() {
   if (resultOverlay) {
     resultOverlay.classList.add('open');
   }
-  showActionFeedback(`120秒モード終了！ 撃破 ${gameModeState.kills} / 被撃破 ${gameModeState.deaths}`, bmCss('red-400'));
+  showActionFeedback(tx('fb.mode120_end', { kills: gameModeState.kills, deaths: gameModeState.deaths }), bmCss('red-400'));
 }
 
 function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null) {
@@ -9037,7 +9354,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
     spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
     addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
     if (lockSystem.lockedTarget === enemy) {
-      clearLockPreservingView(`${enemy.name} 撃破！視線保持のままロック解除`, false);
+      clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
     }
   }
 }
@@ -9064,7 +9381,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     playerRig.root.visible = false;
     MechAudio.playExplosion();
     clearAutoRoute();
-    clearLockPreservingView('ARMOR CRITICAL - 緊急再展開中...', false);
+    clearLockPreservingView(tx('fb.armor_critical'), false);
     spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
 
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
@@ -9080,7 +9397,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
         bmCss('red-500'),
         1.35
       );
-      showActionFeedback(`自機撃破ペナルティ：残り時間 -${MODE_120_DEATH_PENALTY.toFixed(0)}秒`, bmCss('red-500'));
+      showActionFeedback(tx('fb.death_penalty', { sec: MODE_120_DEATH_PENALTY.toFixed(0) }), bmCss('red-500'));
       if (gameModeState.timerRemaining <= 0) {
         finish120Mode();
       }
@@ -9241,7 +9558,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
   });
 
   MechAudio.playBoost(true);
-  showActionFeedback(`⚠ ${enemy.name} 榴弾発射！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m に警戒`, bmCss('red-500'));
+  showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
 function spawnPlayerGrenade(weapon, target) {
@@ -9286,7 +9603,7 @@ function spawnPlayerGrenade(weapon, target) {
   });
 
   MechAudio.playShot('GR');
-  showActionFeedback(`GRENADE 投擲！着弾範囲 半径${ENEMY_GRENADE_SPEC.blastRadius.toFixed(1)}m`, weapon.cssColor);
+  showActionFeedback(tx('fb.grenade_throw', { r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), weapon.cssColor);
 }
 
 function updateGrenadeBlastEffects(dt) {
@@ -9617,7 +9934,7 @@ function triggerTapAction(clientX = null, clientY = null) {
     }
 
     damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
-    showActionFeedback(`${meleeArm === 'LEFT' ? '左手' : '右手'}ブレード斬撃ヒット！ (${meleeTarget.name})`, bmCss('orange-400'));
+    showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
     return;
   }
 
@@ -9649,7 +9966,7 @@ function triggerTapAction(clientX = null, clientY = null) {
     recordTapViz(clientX, clientY, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
   }
   spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
-  showActionFeedback(isReBoost ? 'RE-BOOST 連続加速！' : 'FRONT BOOST 前進加速', isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
+  showActionFeedback(isReBoost ? tx('fb.reboost') : tx('fb.frontboost'), isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
 }
 
 function beginTouchViz(clientX, clientY, now) {
@@ -9822,7 +10139,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     MechAudio.playBoost(false);
     spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
     showActionFeedback(
-      isReversal ? (dirSign > 0 ? 'CUTBACK RIGHT 右切り返しスライド' : 'CUTBACK LEFT 左切り返しスライド') : (dirSign > 0 ? 'RIGHT SLIDE 右高速スライド' : 'LEFT SLIDE 左高速スライド'),
+      isReversal ? (dirSign > 0 ? tx('fb.cutback_right') : tx('fb.cutback_left')) : (dirSign > 0 ? tx('fb.slide_right') : tx('fb.slide_left')),
       bmCss('pink-400')
     );
     vizColor = bmCss('pink-400');
@@ -9847,7 +10164,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
     kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
     MechAudio.playBoost(true);
     spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
-    showActionFeedback('BOOST JUMP!', bmCss('sky-400'));
+    showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
     vizColor = bmCss('sky-400');
     vizLabel = 'JUMP';
   } else {
@@ -9866,7 +10183,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       kickSpringCamera(0, 0, -3.6 * boostMul);
       MechAudio.playBoost(false);
       spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
-      showActionFeedback('HARD BRAKE 急制動！', bmCss('red-400'));
+      showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
       vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
     } else {
@@ -9888,7 +10205,7 @@ function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, e
       kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
       MechAudio.playBoost(isChainBack);
       spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
-      showActionFeedback(isChainBack ? 'CHAIN BACK BOOST!!' : 'BACK BOOST 後退回避', bmCss('sky-400'));
+      showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
       vizColor = bmCss('sky-400');
       vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
     }
@@ -9927,7 +10244,7 @@ function commitSwipeMode(now) {
   input.longTapPreview = null;
   const hadLock = Boolean(lockSystem.lockedTarget);
   if (hadLock) {
-    clearLockPreservingView('スワイプ解除：フリー視点へ移行', true);
+    clearLockPreservingView(tx('fb.swipe_unlock'), true);
     input.deferredDx = 0;
     input.deferredDy = 0;
     swipeSmooth.pendingYaw = 0;
@@ -10189,7 +10506,7 @@ if (centerSwapBtn) {
       applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
       MechAudio.playLock();
     } else if (radialState.menuOpen) {
-      showActionFeedback('換装キャンセル（対象方向未選択）', bmCss('slate-400'));
+      showActionFeedback(tx('fb.swap_cancel'), bmCss('slate-400'));
     }
 
     try {
@@ -10255,7 +10572,7 @@ function fireArmShot(armKey, weapon, target) {
       mech.vel.z += nz * kickSpeed;
       kickSpringCamera(-nx * 5.2 * kickMul, 0, -nz * 6.8 * kickMul);
       spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
-      showActionFeedback('ATHEAVY RECOIL 重反動ノックバック！', weapon.cssColor);
+      showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
     }
   }
 
@@ -10410,7 +10727,7 @@ function updateLockOnAndOrbitCamera(dt) {
       if (lockSystem.captureTimer >= CAPTURE_HOLD_DURATION) {
         resetLockState(bestCandidate);
         MechAudio.playLock();
-        showActionFeedback(`TARGET LOCKED: ${bestCandidate.name}`, bmCss('red-500'));
+        showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
       if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false)) {
@@ -10485,19 +10802,19 @@ function updateLockOnAndOrbitCamera(dt) {
   if (target && target.alive) {
     reticleTag.textContent = `${target.name} ${dist.toFixed(0)}m`;
     reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = `LOCKED: ${target.name}`;
+    lockStageLabel.textContent = tx('lock.locked_label', { name: target.name });
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
   } else if (lockSystem.captureCandidate) {
-    reticleTag.textContent = `CAPTURING ${Math.round(captureRatio * 100)}%`;
+    reticleTag.textContent = tx('lock.capturing_tag', { pct: Math.round(captureRatio * 100) });
     reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = 'LOCK: CAPTURING';
+    lockStageLabel.textContent = tx('lock.capturing_label');
     lockTimerLabel.textContent = `${Math.round(captureRatio * 100)}%`;
     lockFill.style.width = `${Math.round(captureRatio * 100)}%`;
   } else {
     reticleTag.textContent = '';
     reticleTag.classList.add('hidden');
-    lockStageLabel.textContent = 'LOCK: SCANNING';
+    lockStageLabel.textContent = tx('lock.scanning_label');
     lockTimerLabel.textContent = '--';
     lockFill.style.width = '0%';
   }
@@ -11077,7 +11394,7 @@ function updateSimulation(dt, elapsedSec) {
       mech.vel.set(0, 0, 0);
       mech.isGrounded = true;
       playerRig.root.visible = true;
-      showActionFeedback('再展開完了・戦闘再開', bmCss('emerald-400'));
+      showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
     }
   }
 
@@ -11129,7 +11446,7 @@ function updateSimulation(dt, elapsedSec) {
     if (mech.boostGauge >= 100) {
       mech.boostGauge = 100;
       mech.overheated = false;
-      showActionFeedback('BOOST SYSTEM RECOVERED', bmCss('emerald-400'));
+      showActionFeedback(tx('fb.boost_recovered'), bmCss('emerald-400'));
     }
   } else {
     const isThrusting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'MELEE' || mech.airBrakeActive;
@@ -11194,7 +11511,7 @@ function updateSimulation(dt, elapsedSec) {
         targetRing.visible = false;
         if (!arrivedCover) setHighlightedObstacle(null);
         showActionFeedback(
-          arrivedCover ? 'カバー展開完了（被弾ダメージ軽減・射撃可）' : '目標ポイント到達',
+          arrivedCover ? tx('fb.arrived_cover') : tx('fb.arrived_point'),
           arrivedCover ? bmCss('emerald-400') : bmCss('sky-400')
         );
       }
@@ -11513,7 +11830,7 @@ function updateSimulation(dt, elapsedSec) {
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
   const displayState = mech.airBrakeActive && !mech.isGrounded ? 'BRAKE' : mech.state;
-  stateBadge.textContent = mech.isDestroyed ? 'DESTROYED' : displayState;
+  stateBadge.textContent = mech.isDestroyed ? tx('hud.destroyed') : displayState;
   stateBadge.className = 'state-badge';
   if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
   else if (mech.state === 'SLIDE') stateBadge.classList.add('slide');
@@ -12234,7 +12551,7 @@ function resetAll(customFeedback = null) {
 
   spawnEnemies();
   showActionFeedback(
-    customFeedback || `リセット完了 (${areaCfg.label})`,
+    customFeedback || tx('fb.reset_done', { area: areaCfg.label }),
     bmCss('sky-400')
   );
 }
@@ -12243,7 +12560,7 @@ function updateAreaButtonsUI() {
   const isCity = currentAreaKey === 'VOXEL_CITY';
   const cfg = BATTLE_AREAS[currentAreaKey];
   if (areaQuickBtn) {
-    areaQuickBtn.textContent = `🗺 エリア: ${cfg.shortLabel}`;
+    areaQuickBtn.textContent = tx('area.quick_btn', { area: cfg.shortLabel });
     areaQuickBtn.style.borderColor = isCity ? bmCss('amber-500') : '';
     areaQuickBtn.style.color = isCity ? bmCss('amber-100') : '';
   }
@@ -12279,8 +12596,8 @@ function switchBattleArea(areaKey) {
   const cfg = BATTLE_AREAS[areaKey];
   resetAll(
     areaKey === 'VOXEL_CITY'
-      ? 'バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル)'
-      : `バトルエリア切替: ${cfg.label}`
+      ? tx('fb.area_switch_city')
+      : tx('fb.area_switch', { area: cfg.label })
   );
 }
 
@@ -12301,8 +12618,8 @@ function startMode(modeKey) {
   const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
   resetAll(
     gameModeState.mode === 'MODE_120'
-      ? `120秒モード開始 (${areaCfg.label})！ 撃破ペナルティ -10秒`
-      : `テストモード開始 (${areaCfg.label})`
+      ? tx('fb.mode120_start', { area: areaCfg.label })
+      : tx('fb.test_start', { area: areaCfg.label })
   );
 }
 
@@ -12443,7 +12760,7 @@ orbitCamBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   orbitLockCamEnabled = !orbitLockCamEnabled;
-  orbitCamBtn.textContent = orbitLockCamEnabled ? 'LOCK CAM: AUTO' : 'LOCK CAM: FREE';
+  orbitCamBtn.textContent = orbitLockCamEnabled ? tx('cam.auto') : tx('cam.free');
   orbitCamBtn.classList.toggle('off', !orbitLockCamEnabled);
   if (!orbitLockCamEnabled && lockSystem.lockedTarget) {
     syncFreeAimWithCurrentCamera();
@@ -12454,7 +12771,7 @@ autoFireBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   autoFire = !autoFire;
-  autoFireBtn.textContent = autoFire ? 'AUTO FIRE: ON' : 'AUTO FIRE: OFF';
+  autoFireBtn.textContent = autoFire ? tx('autofire.on') : tx('autofire.off');
   autoFireBtn.classList.toggle('off', !autoFire);
 });
 
@@ -12465,11 +12782,11 @@ if (enemyAttackBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     enemyAttackEnabled = !enemyAttackEnabled;
-    enemyAttackBtn.textContent = enemyAttackEnabled ? '敵の攻撃: ON' : '敵の攻撃: OFF';
+    enemyAttackBtn.textContent = enemyAttackEnabled ? tx('drawer.enemy_atk_on') : tx('drawer.enemy_atk_off');
     enemyAttackBtn.classList.toggle('green', enemyAttackEnabled);
     enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
     showActionFeedback(
-      enemyAttackEnabled ? '敵AIの攻撃動作: ON' : '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
+      enemyAttackEnabled ? tx('fb.enemy_ai_on') : tx('fb.enemy_ai_off'),
       enemyAttackEnabled ? bmCss('emerald-400') : bmCss('slate-400')
     );
   });
@@ -12481,7 +12798,7 @@ if (touchVizBtn) {
     MechAudio.playUiClick();
     touchVizEnabled = !touchVizEnabled;
     if (!touchVizEnabled) clearTouchViz();
-    touchVizBtn.textContent = touchVizEnabled ? '👆 入力表示' : '👆 入力:OFF';
+    touchVizBtn.textContent = touchVizEnabled ? tx('btn.touch_on') : tx('btn.touch_off');
     touchVizBtn.style.opacity = touchVizEnabled ? '' : '0.55';
   });
 }
@@ -12503,7 +12820,7 @@ resetBtn.addEventListener('click', () => {
     gameModeState.penaltyFlashTimer = 0;
     gameModeState.penaltyNoticeTimer = 0;
     syncMode120TimerHUD();
-    resetAll('120秒モード リセット');
+    resetAll(tx('fb.mode120_reset'));
   } else {
     resetAll();
   }
@@ -12516,7 +12833,7 @@ tuningBtn.addEventListener('click', () => {
 
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';
-  frameStyleVal.textContent = isVanguard ? 'VANGUARD (高機動型)' : 'TA-17 RAIDEN (雷電型)';
+  frameStyleVal.textContent = isVanguard ? tx('frame.vanguard.val') : tx('frame.raiden.val');
   frameVanguardBtn.style.background = isVanguard ? bmRgba('sky-400', 0.28) : '';
   frameVanguardBtn.style.borderColor = isVanguard ? bmCss('sky-400') : '';
   frameVanguardBtn.style.color = isVanguard ? bmCss('white') : '';
@@ -12556,7 +12873,7 @@ distSlider.addEventListener('input', () => {
 });
 springSlider.addEventListener('input', () => {
   tuning.springStiffness = parseFloat(springSlider.value);
-  springVal.textContent = tuning.springStiffness <= 32 ? '柔らかめ' : (tuning.springStiffness <= 58 ? '標準' : '硬め');
+  springVal.textContent = tuning.springStiffness <= 32 ? tx('spring.soft') : (tuning.springStiffness <= 58 ? tx('spring.normal') : tx('spring.hard'));
 });
 
 // ============================================================================
@@ -12583,7 +12900,7 @@ function stepFrame(now) {
     renderer.render(scene, camera);
     drawOverlay2D();
   } catch (err) {
-    showActionFeedback(`実行エラー: ${err.message}`, bmCss('red-500'));
+    showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'));
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {
       reportedLoopError = true;
       window.__showRuntimeError('animate loop error', err && err.stack ? err.stack : String(err));
@@ -12598,7 +12915,7 @@ function animate(now) {
 
 resizeViewport();
 stepFrame(performance.now());
-showActionFeedback('システム起動完了・メインメニュー待機中', bmCss('emerald-400'));
+showActionFeedback(tx('boot.done'), bmCss('emerald-400'));
 setTimeout(resizeViewport, 80);
 setTimeout(resizeViewport, 280);
 
@@ -12687,9 +13004,9 @@ async function loadGameParts() {
           // 別ファイルの例外メッセージは file:// だとブラウザに隠される（"Script error."）ため、失敗したファイル名を必ず残す
           if (typeof window.__BM_PUSH_ERROR_LOG__ === 'function') {
             const hint = failure.message === 'Script error.'
-              ? '\n（file:// で開くとブラウザがメッセージを隠します。ローカルサーバー経由で開くと詳細が表示されます）'
+              ? '\n' + tx('boot.file_hint')
               : '';
-            window.__BM_PUSH_ERROR_LOG__('game part failed', `${url} の実行中に例外が発生しました: ${failure.message}${hint}`);
+            window.__BM_PUSH_ERROR_LOG__('game part failed', tx('boot.part_failed', { url, msg: failure.message, hint }));
           }
           break;
         }
@@ -12727,7 +13044,7 @@ function bootApp() {
     if (typeof window.__showRuntimeError === 'function') {
       window.__showRuntimeError('bootApp error', err && err.stack ? err.stack : String(err));
     } else if (actionToast) {
-      actionToast.textContent = `起動エラー: ${err.message}`;
+      actionToast.textContent = tx('boot.error', { msg: err.message });
       actionToast.style.borderLeftColor = '#ef4444';
     }
   });
@@ -12790,8 +13107,8 @@ async function ensureThreeAndBoot() {
   for (let i = 0; i < THREE_CDN_URLS.length && typeof THREE === 'undefined'; i++) {
     if (actionToast) {
       actionToast.textContent = i === 0
-        ? '3Dエンジンを読み込み中...'
-        : `予備CDN (${i + 1}/${THREE_CDN_URLS.length}) へ切替中...`;
+        ? tx('boot.loading_3d')
+        : tx('boot.cdn_switch', { n: i + 1, total: THREE_CDN_URLS.length });
       actionToast.style.borderLeftColor = '#f59e0b';
     }
     try {
@@ -12804,7 +13121,7 @@ async function ensureThreeAndBoot() {
     bootApp();
   } else {
     if (actionToast) {
-      actionToast.textContent = '通信待機中... 自動で再試行します';
+      actionToast.textContent = tx('boot.waiting');
       actionToast.style.borderLeftColor = '#ef4444';
     }
     setTimeout(() => {

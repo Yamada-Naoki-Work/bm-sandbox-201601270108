@@ -1,0 +1,207 @@
+# 画面表示テキスト（ja / en）
+
+画面に出る文字列の**元データ**です。ここを編集して `python build.py` を実行すると、
+`js/03-texts-data.js`（自動生成。直接編集しない）が作り直されます。
+
+- 表の列は `キー | ja | en` です。キーを変えるときは、コードの `tx('キー')` と HTML の `data-i18n="キー"` も揃えてください。
+- `{name}` のような波かっこは、実行時に値が入る場所です。ja と en で**同じ名前**を使います（build.py が検査します）。
+- セルの中に `|` は書けません。
+- 表示言語は `js/03-texts-data.js` の `BM_LANG`（既定 `ja`）で決まります。切替UIはまだありません。
+- 武器名などの数値データは `docs/weapons.md` にあります。
+- 開発者向けの例外メッセージ（`throw new Error(...)`）は対象外です。
+
+## 共通
+
+| キー | ja | en |
+|---|---|---|
+| common.copy | コピー | Copy |
+| common.copied | コピー済 | Copied |
+| common.close | 閉じる | Close |
+| common.close_x | ✕ 閉じる | ✕ Close |
+
+## エラー表示
+
+| キー | ja | en |
+|---|---|---|
+| errlog.empty | エラーは記録されていません。 | No errors recorded. |
+| errlog.watchdog | メインスクリプトの起動完了が確認できませんでした（構文エラーまたは読み込み停止の可能性）。 | Startup of the main script could not be confirmed (possible syntax error or stalled loading). |
+| errlog.show | エラーログを表示 | Show error log |
+| runtimeerr.copy_btn | エラー詳細をコピー | Copy error details |
+| runtimeerr.copied | コピーしました | Copied |
+| runtimeerr.copy_failed | コピー不可 | Copy failed |
+| runtimeerr.title | ⚠ RUNTIME ERROR DETECTED | ⚠ RUNTIME ERROR DETECTED |
+
+## 起動
+
+| キー | ja | en |
+|---|---|---|
+| boot.loading_3d | 3Dエンジンを読み込み中... | Loading 3D engine... |
+| boot.cdn_switch | 予備CDN ({n}/{total}) へ切替中... | Switching to backup CDN ({n}/{total})... |
+| boot.waiting | 通信待機中... 自動で再試行します | Waiting for network... retrying automatically |
+| boot.error | 起動エラー: {msg} | Startup error: {msg} |
+| boot.file_hint | （file:// で開くとブラウザがメッセージを隠します。ローカルサーバー経由で開くと詳細が表示されます） | (Browsers hide the message when opened via file://. Open through a local server to see details.) |
+| boot.part_failed | {url} の実行中に例外が発生しました: {msg}{hint} | An exception occurred while running {url}: {msg}{hint} |
+| boot.done | システム起動完了・メインメニュー待機中 | System ready - waiting at the main menu |
+| boot.runtime_error | 実行エラー: {msg} | Runtime error: {msg} |
+| webgl.waiting | WebGLコンテキスト待機中... | Waiting for WebGL context... |
+| webgl.restored | WebGLコンテキスト復帰完了 | WebGL context restored |
+| toast.initial | 左右腕独立武装・曲線HUD稼働中 | Independent left/right arm weapons and curved HUD online |
+
+## メインメニュー
+
+| キー | ja | en |
+|---|---|---|
+| menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
+| menu.test.title | テストモード | Test Mode |
+| menu.test.desc | 自由に挙動・武装・カメラをテスト | Freely test movement, weapons and camera |
+| menu.m120.title | 120秒モード | 120-Second Mode |
+| menu.m120.desc | 120.00秒カウントダウン・撃破ペナルティ -10秒 | 120.00 s countdown / death penalty -10 s |
+
+## バトルエリア
+
+| キー | ja | en |
+|---|---|---|
+| area.test.label | TEST ARENA (1x) | TEST ARENA (1x) |
+| area.test.short | 標準 | Standard |
+| area.test.btn | 標準アリーナ (1x) | Standard Arena (1x) |
+| area.city.label | 戦場市街地 (5x) | Battle City (5x) |
+| area.city.short | 市街地5x | City 5x |
+| area.city.btn | 戦場市街地 (5x) | Battle City (5x) |
+| area.quick_btn | 🗺 エリア: {area} | 🗺 Area: {area} |
+| area.select | バトルエリア選択 | Battle area |
+| fb.area_switch_city | バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル) | Battle area changed: Battle City (5x wide, 1.2 m high-detail voxels) |
+| fb.area_switch | バトルエリア切替: {area} | Battle area changed: {area} |
+| fb.reset_done | リセット完了 ({area}) | Reset complete ({area}) |
+| fb.mode120_start | 120秒モード開始 ({area})！ 撃破ペナルティ -10秒 | 120-second mode started ({area})! Death penalty -10 s |
+| fb.test_start | テストモード開始 ({area}) | Test mode started ({area}) |
+| fb.mode120_reset | 120秒モード リセット | 120-second mode reset |
+
+## 120秒モード・リザルト・ハイスコア
+
+| キー | ja | en |
+|---|---|---|
+| m120.kills_label | 撃破 | Kills |
+| m120.penalty_notice | ⚠ 自機撃破ペナルティ -{sec}秒 | ⚠ Player destroyed: penalty -{sec} s |
+| result.kills_label | 倒した敵の総数 | Enemies defeated |
+| result.deaths_label | 撃破された回数 | Times destroyed |
+| result.retry | ↻ リトライ | ↻ Retry |
+| result.menu | メインメニュー | Main Menu |
+| hs.title | 🏆 120秒モード ハイスコア記録 | 🏆 120-Second Mode High Scores |
+| hs.best_kills_label | 最大撃破: | Most kills: |
+| hs.best_deaths_label | 最小被撃破: | Fewest deaths: |
+| hs.empty | まだ120秒モードの記録はありません | No 120-second mode records yet |
+| hs.none | 記録なし | None |
+| hs.summary_kills | {n}撃破 | {n} kills |
+| hs.times | {n}回 | {n} |
+| hs.item_kills | 撃破 {n} | Kills {n} |
+| hs.item_meta | 被撃破 {deaths}回 / {at} | Deaths {deaths} / {at} |
+| fb.mode120_end | 120秒モード終了！ 撃破 {kills} / 被撃破 {deaths} | 120-second mode over! Kills {kills} / Deaths {deaths} |
+| fb.death_penalty | 自機撃破ペナルティ：残り時間 -{sec}秒 | Player destroyed: remaining time -{sec} s |
+
+## ツールバー・設定ドロワー
+
+| キー | ja | en |
+|---|---|---|
+| tips.toggle_title | 操作TIPSの表示／非表示 | Show / hide control tips |
+| tips.on | TIPS: ON | TIPS: ON |
+| tips.off | TIPS: OFF | TIPS: OFF |
+| hud.toggle_title | 上部HUDの展開／最小化 | Expand / minimize top HUD |
+| btn.touch_on | 👆 入力表示 | 👆 Touch input |
+| btn.touch_off | 👆 入力:OFF | 👆 Input: OFF |
+| btn.range | ◎ 射程線 | ◎ Range lines |
+| btn.reset | ↺ リセット | ↺ Reset |
+| btn.settings | ⚙ 設定 | ⚙ Settings |
+| drawer.hs_record | 120秒モード記録 | 120-second mode record |
+| drawer.highscore | 🏆 ハイスコア | 🏆 High scores |
+| drawer.menu | ☰ メニュー | ☰ Menu |
+| drawer.enemy_ai | 敵AIの攻撃動作 | Enemy AI attacks |
+| drawer.enemy_atk_on | 敵の攻撃: ON | Enemy attack: ON |
+| drawer.enemy_atk_off | 敵の攻撃: OFF | Enemy attack: OFF |
+| fb.enemy_ai_on | 敵AIの攻撃動作: ON | Enemy AI attacks: ON |
+| fb.enemy_ai_off | 敵AIの攻撃動作: OFF（射撃・榴弾停止） | Enemy AI attacks: OFF (shooting and grenades stopped) |
+| drawer.frame_title | 自機フレーム（デザイン切替） | Player frame (design switch) |
+| frame.vanguard.val | VANGUARD (高機動型) | VANGUARD (high mobility) |
+| frame.raiden.val | TA-17 RAIDEN (雷電型) | TA-17 RAIDEN (lightning type) |
+| frame.vanguard.btn | 案A: VANGUARD | Option A: VANGUARD |
+| frame.raiden.btn | TA-17 雷電型 | TA-17 Raiden |
+| drawer.sens | スワイプ感度（2.0x基準） | Swipe sensitivity (2.0x baseline) |
+| drawer.inertia | 地上慣性（低いほど滑走） | Ground inertia (lower = more slide) |
+| drawer.boost_power | ブースト推力 | Boost thrust |
+| drawer.cam_dist | カメラ引き距離 | Camera distance |
+| drawer.spring | ばねカメラ追従 | Spring camera follow |
+| spring.soft | 柔らかめ | Soft |
+| spring.normal | 標準 | Normal |
+| spring.hard | 硬め | Firm |
+| cam.auto | LOCK CAM: AUTO | LOCK CAM: AUTO |
+| cam.free | LOCK CAM: FREE | LOCK CAM: FREE |
+| autofire.on | AUTO FIRE: ON | AUTO FIRE: ON |
+| autofire.off | AUTO FIRE: OFF | AUTO FIRE: OFF |
+
+## 操作TIPS
+
+HTML を含みます（`<b>` と色クラス）。
+
+| キー | ja | en |
+|---|---|---|
+| tips.curved_hud | <b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト | <b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost |
+| tips.swap | <b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装 | <b>Hold swap button:</b> shows 8/9/10 o'clock (left arm) and 2/3/4 o'clock (right arm) → swipe from center, release to swap |
+| tips.tap | <b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b> | <b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">BL equipped + locked within 15 m: slash</b> |
+| tips.flick | <b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除 | <b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock |
+| tips.longtap | <b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ | <b class="green">Long-tap wall/ground:</b> boost-start move and cover / <b>Long-tap in air:</b> reverse-thrust brake |
+
+## 戦闘HUD
+
+| キー | ja | en |
+|---|---|---|
+| hud.fire | FIRE | FIRE |
+| hud.reloading | RELOADING… | RELOADING… |
+| hud.ready | READY | READY |
+| hud.overheat | OVERHEAT | OVERHEAT |
+| hud.low_boost | LOW BOOST | LOW BOOST |
+| hud.destroyed | DESTROYED | DESTROYED |
+| lock.capturing_label | LOCK: CAPTURING | LOCK: CAPTURING |
+| lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
+| lock.locked_label | LOCKED: {name} | LOCKED: {name} |
+| lock.capturing_tag | CAPTURING {pct}% | CAPTURING {pct}% |
+| fb.target_locked | TARGET LOCKED: {name} | TARGET LOCKED: {name} |
+| fb.swipe_unlock | スワイプ解除：フリー視点へ移行 | Swipe release: switched to free view |
+
+## 武器換装・スペック表示
+
+| キー | ja | en |
+|---|---|---|
+| arm.left | 左手 | Left arm |
+| arm.right | 右手 | Right arm |
+| fb.swap_done | {arm}換装完了: {weapon} | {arm} swap complete: {weapon} |
+| fb.swap_cancel | 換装キャンセル（対象方向未選択） | Swap canceled (no direction selected) |
+| spec.stats | ({min}〜{max}m / 威力{dmg} / 衝撃{imp}) | ({min}-{max} m / power {dmg} / impact {imp}) |
+| spec.note | 左右別々に射程・ロック・リロードを独立演算します。 | Range, lock and reload are calculated independently for each arm. |
+
+## アクション通知
+
+| キー | ja | en |
+|---|---|---|
+| fb.overheat | OVERHEAT! 100%回復までブースト推力30%低下 | OVERHEAT! Boost thrust -30% until fully recovered |
+| fb.boost_recovered | BOOST SYSTEM RECOVERED | BOOST SYSTEM RECOVERED |
+| fb.airbrake | AIR BRAKE 逆噴射水平慣性相殺 | AIR BRAKE: reverse thrust cancels horizontal inertia |
+| fb.reboost | RE-BOOST 連続加速！ | RE-BOOST: chained acceleration! |
+| fb.frontboost | FRONT BOOST 前進加速 | FRONT BOOST: forward acceleration |
+| fb.cutback_right | CUTBACK RIGHT 右切り返しスライド | CUTBACK RIGHT: right reversal slide |
+| fb.cutback_left | CUTBACK LEFT 左切り返しスライド | CUTBACK LEFT: left reversal slide |
+| fb.slide_right | RIGHT SLIDE 右高速スライド | RIGHT SLIDE: fast right slide |
+| fb.slide_left | LEFT SLIDE 左高速スライド | LEFT SLIDE: fast left slide |
+| fb.hardbrake | HARD BRAKE 急制動！ | HARD BRAKE! |
+| fb.chainback | CHAIN BACK BOOST!! | CHAIN BACK BOOST!! |
+| fb.backboost | BACK BOOST 後退回避 | BACK BOOST: backward dodge |
+| fb.boost_jump | BOOST JUMP! | BOOST JUMP! |
+| fb.melee_hit | {arm}ブレード斬撃ヒット！ ({target}) | {arm} blade slash hit! ({target}) |
+| fb.atheavy_recoil | ATHEAVY RECOIL 重反動ノックバック！ | ATHEAVY RECOIL: heavy knockback! |
+| fb.enemy_down | {name} 撃破！視線保持のままロック解除 | {name} destroyed! Lock released, view kept |
+| fb.armor_critical | ARMOR CRITICAL - 緊急再展開中... | ARMOR CRITICAL - emergency redeploy... |
+| fb.redeploy_done | 再展開完了・戦闘再開 | Redeploy complete - combat resumed |
+| fb.enemy_grenade | ⚠ {name} 榴弾発射！着弾範囲 半径{r}m に警戒 | ⚠ {name} fired a grenade! Beware blast radius {r} m |
+| fb.grenade_throw | GRENADE 投擲！着弾範囲 半径{r}m | GRENADE thrown! Blast radius {r} m |
+| fb.route_cover | カバー移動ルート設定（手前面へ回避カーブ展開） | Cover route set (dodging curve to the near face) |
+| fb.route_point | ポイント移動ルート設定（障害物回避カーブ） | Point route set (obstacle-avoiding curve) |
+| fb.arrived_cover | カバー展開完了（被弾ダメージ軽減・射撃可） | Cover deployed (reduced damage, firing allowed) |
+| fb.arrived_point | 目標ポイント到達 | Target point reached |

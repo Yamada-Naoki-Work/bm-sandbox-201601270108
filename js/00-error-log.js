@@ -21,7 +21,7 @@
       }
     }
     if (pre) {
-      pre.textContent = logs.length ? logs.join('\n---\n') : 'エラーは記録されていません。';
+      pre.textContent = logs.length ? logs.join('\n---\n') : tx('errlog.empty');
     }
   }
 
@@ -98,8 +98,8 @@
           ta.select();
           document.execCommand('copy');
           document.body.removeChild(ta);
-          copyBtn.textContent = 'コピー済';
-          setTimeout(function () { copyBtn.textContent = 'コピー'; }, 1200);
+          copyBtn.textContent = tx('common.copied');
+          setTimeout(function () { copyBtn.textContent = tx('common.copy'); }, 1200);
         } catch (_) {}
       });
     }
@@ -107,7 +107,7 @@
 
     setTimeout(function () {
       if (!bootReached && logs.length === 0) {
-        pushLog('BOOT_WATCHDOG', 'メインスクリプトの起動完了が確認できませんでした（構文エラーまたは読み込み停止の可能性）。');
+        pushLog('BOOT_WATCHDOG', tx('errlog.watchdog'));
         if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
       }
     }, 1800);

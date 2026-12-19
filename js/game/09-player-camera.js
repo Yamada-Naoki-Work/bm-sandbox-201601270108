@@ -189,7 +189,7 @@ function consumeBoost(amount) {
     mech.boostGauge = 0;
     mech.overheated = true;
     MechAudio.playOverheat();
-    showActionFeedback('OVERHEAT! 100%回復までブースト推力30%低下', bmCss('red-500'));
+    showActionFeedback(tx('fb.overheat'), bmCss('red-500'));
   }
   return true;
 }

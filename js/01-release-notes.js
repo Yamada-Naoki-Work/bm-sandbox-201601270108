@@ -1,5 +1,13 @@
 const RELEASE_NOTES = [
   {
+    version: 'Ver.1.02.00060.20261220_07-30-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'On-screen text now lives in docs/texts.md as a ja/en table; build.py generates js/03-texts-data.js',
+      'index.html uses data-i18n attributes and the code uses tx(key); language switch UI is not added yet'
+    ]
+  },
+  {
     version: 'Ver.1.02.00059.20261220_09-30-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
     changes: [

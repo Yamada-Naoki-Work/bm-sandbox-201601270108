@@ -46,7 +46,7 @@ function fireArmShot(armKey, weapon, target) {
       mech.vel.z += nz * kickSpeed;
       kickSpringCamera(-nx * 5.2 * kickMul, 0, -nz * 6.8 * kickMul);
       spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
-      showActionFeedback('ATHEAVY RECOIL 重反動ノックバック！', weapon.cssColor);
+      showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
     }
   }
 
@@ -201,7 +201,7 @@ function updateLockOnAndOrbitCamera(dt) {
       if (lockSystem.captureTimer >= CAPTURE_HOLD_DURATION) {
         resetLockState(bestCandidate);
         MechAudio.playLock();
-        showActionFeedback(`TARGET LOCKED: ${bestCandidate.name}`, bmCss('red-500'));
+        showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
       if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false)) {
@@ -276,19 +276,19 @@ function updateLockOnAndOrbitCamera(dt) {
   if (target && target.alive) {
     reticleTag.textContent = `${target.name} ${dist.toFixed(0)}m`;
     reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = `LOCKED: ${target.name}`;
+    lockStageLabel.textContent = tx('lock.locked_label', { name: target.name });
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
   } else if (lockSystem.captureCandidate) {
-    reticleTag.textContent = `CAPTURING ${Math.round(captureRatio * 100)}%`;
+    reticleTag.textContent = tx('lock.capturing_tag', { pct: Math.round(captureRatio * 100) });
     reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = 'LOCK: CAPTURING';
+    lockStageLabel.textContent = tx('lock.capturing_label');
     lockTimerLabel.textContent = `${Math.round(captureRatio * 100)}%`;
     lockFill.style.width = `${Math.round(captureRatio * 100)}%`;
   } else {
     reticleTag.textContent = '';
     reticleTag.classList.add('hidden');
-    lockStageLabel.textContent = 'LOCK: SCANNING';
+    lockStageLabel.textContent = tx('lock.scanning_label');
     lockTimerLabel.textContent = '--';
     lockFill.style.width = '0%';
   }

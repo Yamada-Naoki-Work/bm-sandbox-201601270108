@@ -659,7 +659,7 @@ function triggerAirInertiaCancel(clientX = null, clientY = null, isInitialTrigge
   if (!wasAlreadyActive || isInitialTrigger) {
     MechAudio.playBoost(false);
     spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
-    showActionFeedback('AIR BRAKE 逆噴射水平慣性相殺', bmCss('sky-400'));
+    showActionFeedback(tx('fb.airbrake'), bmCss('sky-400'));
     if (clientX !== null && clientY !== null && isInitialTrigger) {
       recordTapViz(clientX, clientY, bmCss('sky-400'), 'BRAKE');
     }
@@ -719,7 +719,7 @@ function handleLongPressDestination(clientX, clientY) {
 
   MechAudio.playUiClick();
   showActionFeedback(
-    coverObs ? 'カバー移動ルート設定（手前面へ回避カーブ展開）' : 'ポイント移動ルート設定（障害物回避カーブ）',
+    coverObs ? tx('fb.route_cover') : tx('fb.route_point'),
     coverObs ? bmCss('emerald-400') : bmCss('sky-400')
   );
   return resolved;

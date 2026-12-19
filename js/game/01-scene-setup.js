@@ -121,11 +121,11 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 threeCanvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
-  showActionFeedback('WebGLコンテキスト待機中...', bmCss('amber-500'));
+  showActionFeedback(tx('webgl.waiting'), bmCss('amber-500'));
 });
 threeCanvas.addEventListener('webglcontextrestored', () => {
   resizeViewport();
-  showActionFeedback('WebGLコンテキスト復帰完了', bmCss('emerald-400'));
+  showActionFeedback(tx('webgl.restored'), bmCss('emerald-400'));
 });
 
 const hemiLight = new THREE.HemisphereLight(bmHex('sky-300'), bmHex('slate-900'), 0.82);
