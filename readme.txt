@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00063.20261220_10-10-00]
+- Added tests/smoke.js (Playwright smoke test and behavior fingerprint)
+- Reduced per-frame allocations: route line geometry is updated in place, particle materials are pooled, removed temporary vectors
+- Split the 500-line updateSimulation into per-stage functions (behavior unchanged, verified by the fingerprint)
+- Removed unused buildCircleLoopPoints
+
 [Ver.1.02.00062.20261220_09-50-00]
 - Made the test arena floor grid easier to see: 5 m minor lines plus brighter 20 m major lines
 

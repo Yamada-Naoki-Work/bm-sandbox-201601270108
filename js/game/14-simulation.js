@@ -1,7 +1,7 @@
 // ============================================================================
 // 14-simulation.js
 // 機体リグ更新と物理シミュレーション本体
-// 主な定義: playerTrailSet, updateMechRig, updateSimulation
+// 主な定義: playerTrailSet, updateMechRig, updateSimulation（毎フレームの各段階は update*/integrate*/recover* に分割）
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -20,10 +20,8 @@ function updateMechRig(dt, elapsedSec) {
   mech.leftMeleeSwingTimer = Math.max(0, mech.leftMeleeSwingTimer - dt);
   mech.rightMeleeSwingTimer = Math.max(0, mech.rightMeleeSwingTimer - dt);
 
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-  const localVx = mech.vel.x * right.x + mech.vel.z * right.z;
-  const localVz = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
+  const localVx = mech.vel.x * Math.cos(mech.yaw) + mech.vel.z * -Math.sin(mech.yaw);
+  const localVz = mech.vel.x * -Math.sin(mech.yaw) + mech.vel.z * -Math.cos(mech.yaw);
   const horizSpeed = Math.hypot(mech.vel.x, mech.vel.z);
 
   const targetSlideBlend = mech.state === 'SLIDE' ? 1.0 : 0.0;
@@ -113,9 +111,8 @@ function updateMechRig(dt, elapsedSec) {
   });
 }
 
-function updateSimulation(dt, elapsedSec) {
-  const now = performance.now();
-
+// 武器選択ボタンの長押し判定（ゲージ表示とメニュー展開）
+function updateRadialHold(now) {
   if (radialState.holdingButton && !radialState.menuOpen) {
     const holdElapsed = now - radialState.pressStartTime;
     const holdRatio = THREE.MathUtils.clamp(holdElapsed / RADIAL_LONG_TAP_MS, 0, 1);
@@ -131,7 +128,10 @@ function updateSimulation(dt, elapsedSec) {
   } else if (!radialState.holdingButton && centerSwapProgress && !radialState.menuOpen) {
     centerSwapProgress.style.setProperty('--swap-deg', '0deg');
   }
+}
 
+// 120秒モードのタイマーとペナルティ表示を進める。時間切れで終了したら false を返す
+function updateGameModeTimer(dt) {
   let timerUiDirty = false;
   if (gameModeState.penaltyFlashTimer > 0) {
     gameModeState.penaltyFlashTimer = Math.max(0, gameModeState.penaltyFlashTimer - dt);
@@ -147,12 +147,16 @@ function updateSimulation(dt, elapsedSec) {
     syncMode120TimerHUD();
     if (gameModeState.timerRemaining <= 0) {
       finish120Mode();
-      return;
+      return false;
     }
   } else if (timerUiDirty) {
     syncMode120TimerHUD();
   }
+  return true;
+}
 
+// 撃破〜リスポーンの管理（武器選択ボタンの無効化、復帰処理）
+function updatePlayerRespawn(dt) {
   // 撃破〜リスポーンの間は武器選択ボタンを半透明にする
   if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', mech.isDestroyed);
   // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
@@ -181,7 +185,10 @@ function updateSimulation(dt, elapsedSec) {
       showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
     }
   }
+}
 
+// 長押し・スワイプ確定などの入力判定
+function updateLongTapInput(now) {
   if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;
@@ -205,7 +212,10 @@ function updateSimulation(dt, elapsedSec) {
       triggerAirInertiaCancel(input.lastX, input.lastY, false);
     }
   }
+}
 
+// 空中逆噴射（エアブレーキ）のタイマーと出力ランプ
+function updateAirBrake(dt) {
   if (mech.airBrakeParticleTimer > 0) {
     mech.airBrakeParticleTimer = Math.max(0, mech.airBrakeParticleTimer - dt);
   }
@@ -223,7 +233,10 @@ function updateSimulation(dt, elapsedSec) {
   if (Math.abs(mech.airBrakeRamp - targetRetroRamp) < 0.002) {
     mech.airBrakeRamp = targetRetroRamp;
   }
+}
 
+// ブーストゲージの回復とオーバーヒート復帰
+function updateBoostGauge(dt) {
   if (mech.overheated) {
     const ohRecov = mech.isGrounded ? 26.0 : 18.0;
     mech.boostGauge = Math.min(100, mech.boostGauge + ohRecov * dt);
@@ -239,7 +252,10 @@ function updateSimulation(dt, elapsedSec) {
       mech.boostGauge = Math.min(100, mech.boostGauge + regen * dt);
     }
   }
+}
 
+// ブースト・スライドなどの状態の継続時間
+function updateActionStateTimer(dt) {
   if (mech.stateTimer > 0) {
     mech.stateTimer = Math.max(0, mech.stateTimer - dt);
     if (mech.stateTimer <= 0 && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'BRAKE' || mech.state === 'MELEE')) {
@@ -247,7 +263,10 @@ function updateSimulation(dt, elapsedSec) {
       mech.boostSource = 'NONE';
     }
   }
+}
 
+// 自動移動（カバー・ポイント移動）の経路追従と到達判定
+function updateAutoMove(dt) {
   if (!mech.isDestroyed && !mech.isGrounded && (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0)) {
     clearAutoRoute();
     mech.state = 'IDLE';
@@ -308,17 +327,14 @@ function updateSimulation(dt, elapsedSec) {
       mech.vel.z += (dirZ * targetSpd - mech.vel.z) * accelAlpha;
 
       if (routeLine.visible) {
-        const pts = [new THREE.Vector3(mech.pos.x, mech.pos.y + 0.24, mech.pos.z)];
-        for (let i = 0; i < mech.routeWaypoints.length; i++) {
-          const wpt = mech.routeWaypoints[i];
-          pts.push(new THREE.Vector3(wpt.x, wpt.y + 0.24, wpt.z));
-        }
-        routeLine.geometry.dispose();
-        routeLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        updateRouteLine(mech.pos, mech.routeWaypoints);
       }
     }
   }
+}
 
+// 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
+function integratePlayerMotion(dt) {
   if (!mech.isDestroyed) {
     const isAirDash = !mech.isGrounded && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE');
     let dragRate = 2.4 * tuning.groundDragFactor;
@@ -389,7 +405,10 @@ function updateSimulation(dt, elapsedSec) {
     mech.prevVelZ = 0;
     mech.landingImpactVy = 0;
   }
+}
 
+// 座標や速度が NaN/Infinity になったときの復旧
+function recoverInvalidPlayerState() {
   if (
     !Number.isFinite(mech.pos.x) || !Number.isFinite(mech.pos.y) || !Number.isFinite(mech.pos.z) ||
     !Number.isFinite(mech.vel.x) || !Number.isFinite(mech.vel.y) || !Number.isFinite(mech.vel.z) ||
@@ -403,7 +422,10 @@ function updateSimulation(dt, elapsedSec) {
     mech.isGrounded = true;
     springCam.initialized = false;
   }
+}
 
+// 射程リング・グロー・三角マーカーの更新と、平行光源の追従
+function updateRangeVisuals(dt, elapsedSec) {
   rangeVisGroup.visible = rangeVisEnabled && !mech.isDestroyed;
   rangeVisGroup.position.set(mech.pos.x, mech.pos.y + RANGE_RING_MID_Y, mech.pos.z);
   if (rangeVisGroup.visible) {
@@ -450,7 +472,10 @@ function updateSimulation(dt, elapsedSec) {
   dirLight.position.set(mech.pos.x + 35, mech.pos.y + 68, mech.pos.z + 25);
   dirLight.target.position.copy(mech.pos);
   dirLight.target.updateMatrixWorld();
+}
 
+// スワイプ入力の反映と、入力が無いときのピッチ自動復帰
+function updateAimAutoLevel(dt) {
   applySmoothSwipe(dt);
   if (
     !lockSystem.lockedTarget &&
@@ -465,24 +490,10 @@ function updateSimulation(dt, elapsedSec) {
   } else {
     autoLevelIdleTimer = 0;
   }
+}
 
-  updateLockOnAndOrbitCamera(dt);
-  updateEnemies(dt, elapsedSec);
-  updateGrenades(dt);
-  updateProjectiles(dt);
-  updateParticlesAndEffects(dt);
-  updateMechRig(dt, elapsedSec);
-  updateVaporTrails(dt, camera.position);
-
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-  const localVx = mech.vel.x * right.x + mech.vel.z * right.z;
-  const localVz = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-
-  const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
-  const targetCoverDolly = (mech.state === 'COVER' && Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive)) ? 1.0 : 0.0;
-  springCam.coverLockDolly += (targetCoverDolly - springCam.coverLockDolly) * (1.0 - Math.exp(-7.5 * dt));
-
+// 画面レイアウト（持ち手・縦横）に応じたカメラ設定の補間。ビューポートサイズを返す
+function updateCameraLayout(dt) {
   const vpNow = getViewportSize();
   const targetLayout = getTargetHandedLayout(vpNow.w, vpNow.h);
   layoutState.isLandscape = targetLayout.isLandscape;
@@ -520,6 +531,18 @@ function updateSimulation(dt, elapsedSec) {
       }
     }
   }
+  return vpNow;
+}
+
+// 追従カメラ（ばね・遮蔽・ロックオン視点・FOV）の更新
+function updateChaseCamera(dt) {
+  const localVx = mech.vel.x * Math.cos(mech.yaw) + mech.vel.z * -Math.sin(mech.yaw);
+  const localVz = mech.vel.x * -Math.sin(mech.yaw) + mech.vel.z * -Math.cos(mech.yaw);
+
+  const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
+  const targetCoverDolly = (mech.state === 'COVER' && Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive)) ? 1.0 : 0.0;
+  springCam.coverLockDolly += (targetCoverDolly - springCam.coverLockDolly) * (1.0 - Math.exp(-7.5 * dt));
+  const vpNow = updateCameraLayout(dt);
 
   const isFlickSlide = mech.state === 'SLIDE' && mech.boostSource === 'FLICK';
   const targetLag = new THREE.Vector3(
@@ -610,7 +633,10 @@ function updateSimulation(dt, elapsedSec) {
   mech.fovTarget = currentBaseFov + fovBoost + lateralFovBoost;
   camera.fov += (mech.fovTarget - camera.fov) * (1.0 - Math.exp(-8.5 * dt));
   applyCameraReticleViewOffset(vpNow.w, vpNow.h);
+}
 
+// 速度・状態バッジ・装甲ゲージの表示更新
+function updateStatusHud(dt) {
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
   const displayState = mech.airBrakeActive && !mech.isGrounded ? 'BRAKE' : mech.state;
@@ -623,4 +649,32 @@ function updateSimulation(dt, elapsedSec) {
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
 
   updateArmorArcHUD(mech.hp / mech.maxHp, dt);
+}
+
+function updateSimulation(dt, elapsedSec) {
+  const now = performance.now();
+
+  updateRadialHold(now);
+  if (!updateGameModeTimer(dt)) return;
+  updatePlayerRespawn(dt);
+  updateLongTapInput(now);
+  updateAirBrake(dt);
+  updateBoostGauge(dt);
+  updateActionStateTimer(dt);
+  updateAutoMove(dt);
+  integratePlayerMotion(dt);
+  recoverInvalidPlayerState();
+  updateRangeVisuals(dt, elapsedSec);
+  updateAimAutoLevel(dt);
+
+  updateLockOnAndOrbitCamera(dt);
+  updateEnemies(dt, elapsedSec);
+  updateGrenades(dt);
+  updateProjectiles(dt);
+  updateParticlesAndEffects(dt);
+  updateMechRig(dt, elapsedSec);
+  updateVaporTrails(dt, camera.position);
+
+  updateChaseCamera(dt);
+  updateStatusHud(dt);
 }

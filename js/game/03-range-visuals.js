@@ -303,15 +303,6 @@ function clearRangeSwapPulses() {
   rangeSwapPulses.length = 0;
 }
 
-function buildCircleLoopPoints(radius, segs = 128) {
-  const pts = [];
-  for (let i = 0; i < segs; i++) {
-    const a = (i / segs) * Math.PI * 2;
-    pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
-  }
-  return pts;
-}
-
 // 塗りつぶしを使わず、最大射程＝連続リング＋内側三角、最低射程＝連続リング＋外側三角で判別する
 function buildRangeRingGeometry(radius, kind = 'MAX') {
   const pts = [];

@@ -637,7 +637,7 @@ function updateParticlesAndEffects(dt) {
     pt.life -= dt;
     if (pt.life <= 0) {
       scene.remove(pt.mesh);
-      pt.mesh.material.dispose();
+      releaseParticleMaterial(pt.mesh.material);
       particles.splice(i, 1);
       continue;
     }

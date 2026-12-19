@@ -60,6 +60,7 @@ js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン
 js/game/17-main-loop.js     メインループ・起動
 readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
+tests/smoke.js                スモークテストと挙動の指紋（fingerprint.json）
 docs/texts.md                 画面表示テキストの元データ（キー｜ja｜en の表。編集して python build.py）
 ```
 
@@ -91,6 +92,9 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   コードでは `tx('キー', { name: 値 })`、HTML では `data-i18n="キー"`（HTMLを含む文は `data-i18n-html`、title属性は `data-i18n-title`）を使い、文字列を直接書きません。
   HTML 内の日本語は初期値で、起動時に表の値へ置き換わります。キーの不足や ja/en の `{}` の不一致は `build.py` が検出します。
   開発者向けの `throw new Error(...)` と、readme.txt（リリースノート）、武器データ（`docs/weapons.md`）は対象外です。
+- **変更後は `python build.py` のあと `node tests/smoke.js` を実行します**（要 `npm i playwright`）。起動・操作・武器メニュー・撃破/復帰・各モード・挙動の指紋を確認します。
+  オフラインでは環境変数 `THREE_JS` に three.min.js のパスを渡します。挙動を意図して変えたときだけ `--update` で指紋を更新します
+  （乱数の消費順が変わる変更でも指紋は変わります）。
 - **検索エンジン・AI学習向けクローラーによる自動取得を防ぐ指定を外しません。** `index.html` の `<head>` に次の2行を必ず置きます。
   ```html
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">

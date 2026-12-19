@@ -27,6 +27,29 @@ const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasic
 routeLine.visible = false;
 scene.add(routeLine);
 
+// 経路線の頂点を、ジオメトリを作り直さずに更新する（頂点バッファは必要に応じて拡張）
+let routeLineCapacity = 0;
+function updateRouteLine(startPos, waypoints) {
+  const count = 1 + waypoints.length;
+  const geo = routeLine.geometry;
+  if (count > routeLineCapacity) {
+    routeLineCapacity = Math.max(32, count * 2);
+    geo.dispose();
+    routeLine.geometry = new THREE.BufferGeometry();
+    routeLine.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(routeLineCapacity * 3), 3));
+  }
+  const attr = routeLine.geometry.attributes.position;
+  const arr = attr.array;
+  arr[0] = startPos.x; arr[1] = startPos.y + 0.24; arr[2] = startPos.z;
+  for (let i = 0; i < waypoints.length; i++) {
+    const w = waypoints[i];
+    arr[(i + 1) * 3] = w.x; arr[(i + 1) * 3 + 1] = w.y + 0.24; arr[(i + 1) * 3 + 2] = w.z;
+  }
+  attr.needsUpdate = true;
+  routeLine.geometry.setDrawRange(0, count);
+  routeLine.frustumCulled = false;
+}
+
 const targetRing = new THREE.Mesh(
   new THREE.RingGeometry(0.65, 1.05, 24),
   new THREE.MeshBasicMaterial({ color: bmHex('emerald-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
@@ -372,9 +395,21 @@ function updateVaporTrails(dt, camPos) {
 const particles = [];
 const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
 
+// パーティクルの材質は使い回す（爆発のたびに数十個を作って捨てない）
+const particleMatPool = [];
+function acquireParticleMaterial(colorHex) {
+  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true });
+  mat.color.setHex(colorHex);
+  mat.opacity = 1.0;
+  return mat;
+}
+function releaseParticleMaterial(mat) {
+  particleMatPool.push(mat);
+}
+
 function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
   for (let i = 0; i < count; i++) {
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1.0 });
+    const mat = acquireParticleMaterial(colorHex);
     const mesh = new THREE.Mesh(particleGeo, mat);
     mesh.position.copy(pos);
     mesh.position.x += (Math.random() - 0.5) * 0.5;

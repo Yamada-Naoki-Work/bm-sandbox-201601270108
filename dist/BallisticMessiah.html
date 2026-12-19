@@ -2050,7 +2050,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00062.20261220_09-50-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00063.20261220_10-10-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2598,7 +2598,7 @@ const WEAPONS = {
   },
   AR: {
     code: 'AR',
-    hudName: '3BURST',
+    hudName: 'RIFLE3B',
     name: 'M-42 3点バーストアサルト',
     isMelee: false,
     minRange: 5,
@@ -2606,19 +2606,19 @@ const WEAPONS = {
     lockStartTime: 0.2,
     lockCompletionTime: 0.5,
     lockDuration: 1.6,
-    reloadTime: 0.40,
+    reloadTime: 1.35,
     burstCount: 3,
     burstInterval: 0.08,
     pellets: 1,
     spread: 0.015,
-    totalDamage: 200,
+    totalDamage: 165,
     impactForce: 3.2,
     recoil: 0.22,
-    recoilKick: 0.5,
+    recoilKick: 0,
     bulletSpeed: 108,
     color: bmHex('sky-400'),
     cssColor: bmCss('sky-400'),
-    cssBg: bmRgba('sky-400', 0.45),
+    cssBg: bmRgba('sky-400', 0.42),
     desc: '5m〜150mの3点バーストアサルトライフル。中〜遠距離での移動撃ち・牽制に最適。'
   },
   GR: {
@@ -2626,7 +2626,7 @@ const WEAPONS = {
     hudName: 'GRENADE',
     name: 'GM-08 衝撃榴弾ランチャー',
     isMelee: false,
-    minRange: 40,
+    minRange: 50,
     maxRange: 300,
     lockStartTime: 0.28,
     lockCompletionTime: 0.62,
@@ -2636,19 +2636,19 @@ const WEAPONS = {
     burstInterval: 0,
     pellets: 1,
     spread: 0.025,
-    totalDamage: 300,
+    totalDamage: 400,
     impactForce: 115,
     recoil: 0.65,
-    recoilKick: 0.5,
+    recoilKick: 0,
     bulletSpeed: 66,
     color: bmHex('emerald-400'),
     cssColor: bmCss('emerald-400'),
-    cssBg: bmRgba('emerald-400', 0.45),
+    cssBg: bmRgba('emerald-400', 0.42),
     desc: '50m〜300mの放物線榴弾。敵榴弾と同一の危険域表示・爆風判定を適用。'
   },
   SG: {
     code: 'SG',
-    hudName: 'SHOTGUN',
+    hudName: 'SHOTGUN8',
     name: 'SG-12 8連散弾ショットガン',
     isMelee: false,
     minRange: 0,
@@ -2661,10 +2661,10 @@ const WEAPONS = {
     burstInterval: 0,
     pellets: 8,
     spread: 0.11,
-    totalDamage: 400,
+    totalDamage: 340,
     impactForce: 4.5,
     recoil: 0.68,
-    recoilKick: 1,
+    recoilKick: 0,
     bulletSpeed: 94,
     color: bmHex('amber-500'),
     cssColor: bmCss('amber-500'),
@@ -2673,7 +2673,7 @@ const WEAPONS = {
   },
   ATR: {
     code: 'ATR',
-    hudName: 'CANNNON',
+    hudName: 'HVY',
     name: 'ATR-99 対戦車重ライフル',
     isMelee: false,
     minRange: 15,
@@ -2686,7 +2686,7 @@ const WEAPONS = {
     burstInterval: 0,
     pellets: 1,
     spread: 0.002,
-    totalDamage: 500,
+    totalDamage: 480,
     impactForce: 19,
     recoil: 1.05,
     recoilKick: 27.5,
@@ -2700,7 +2700,7 @@ const WEAPONS = {
 
 const ARM_WEAPON_POOLS = {
   LEFT: ['BL', 'AR', 'GR'],
-  RIGHT: ['SG', 'AR', 'ATR']
+  RIGHT: ['AR', 'SG', 'ATR']
 };
 
 const equippedArms = {
@@ -2716,7 +2716,7 @@ const ENEMY_GRENADE_SPEC = {
   blastRadius: 8.4,
   flightTime: 2.35,
   arcHeight: 16,
-  reloadTime: 40.6,
+  reloadTime: 20.6,
   damage: 240,
   impactForce: 115,
   flashLeadTime: 1
@@ -5244,15 +5244,6 @@ function clearRangeSwapPulses() {
   rangeSwapPulses.length = 0;
 }
 
-function buildCircleLoopPoints(radius, segs = 128) {
-  const pts = [];
-  for (let i = 0; i < segs; i++) {
-    const a = (i / segs) * Math.PI * 2;
-    pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
-  }
-  return pts;
-}
-
 // 塗りつぶしを使わず、最大射程＝連続リング＋内側三角、最低射程＝連続リング＋外側三角で判別する
 function buildRangeRingGeometry(radius, kind = 'MAX') {
   const pts = [];
@@ -6310,6 +6301,29 @@ const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasic
 routeLine.visible = false;
 scene.add(routeLine);
 
+// 経路線の頂点を、ジオメトリを作り直さずに更新する（頂点バッファは必要に応じて拡張）
+let routeLineCapacity = 0;
+function updateRouteLine(startPos, waypoints) {
+  const count = 1 + waypoints.length;
+  const geo = routeLine.geometry;
+  if (count > routeLineCapacity) {
+    routeLineCapacity = Math.max(32, count * 2);
+    geo.dispose();
+    routeLine.geometry = new THREE.BufferGeometry();
+    routeLine.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(routeLineCapacity * 3), 3));
+  }
+  const attr = routeLine.geometry.attributes.position;
+  const arr = attr.array;
+  arr[0] = startPos.x; arr[1] = startPos.y + 0.24; arr[2] = startPos.z;
+  for (let i = 0; i < waypoints.length; i++) {
+    const w = waypoints[i];
+    arr[(i + 1) * 3] = w.x; arr[(i + 1) * 3 + 1] = w.y + 0.24; arr[(i + 1) * 3 + 2] = w.z;
+  }
+  attr.needsUpdate = true;
+  routeLine.geometry.setDrawRange(0, count);
+  routeLine.frustumCulled = false;
+}
+
 const targetRing = new THREE.Mesh(
   new THREE.RingGeometry(0.65, 1.05, 24),
   new THREE.MeshBasicMaterial({ color: bmHex('emerald-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
@@ -6655,9 +6669,21 @@ function updateVaporTrails(dt, camPos) {
 const particles = [];
 const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
 
+// パーティクルの材質は使い回す（爆発のたびに数十個を作って捨てない）
+const particleMatPool = [];
+function acquireParticleMaterial(colorHex) {
+  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true });
+  mat.color.setHex(colorHex);
+  mat.opacity = 1.0;
+  return mat;
+}
+function releaseParticleMaterial(mat) {
+  particleMatPool.push(mat);
+}
+
 function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
   for (let i = 0; i < count; i++) {
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1.0 });
+    const mat = acquireParticleMaterial(colorHex);
     const mesh = new THREE.Mesh(particleGeo, mat);
     mesh.position.copy(pos);
     mesh.position.x += (Math.random() - 0.5) * 0.5;
@@ -8765,12 +8791,7 @@ function handleLongPressDestination(clientX, clientY) {
   targetRing.position.set(dest.x, dest.y + 0.14, dest.z);
   targetRing.visible = true;
 
-  const linePts = [new THREE.Vector3(mech.pos.x, mech.pos.y + 0.24, mech.pos.z)];
-  for (const wp of mech.routeWaypoints) {
-    linePts.push(new THREE.Vector3(wp.x, wp.y + 0.24, wp.z));
-  }
-  routeLine.geometry.dispose();
-  routeLine.geometry = new THREE.BufferGeometry().setFromPoints(linePts);
+  updateRouteLine(mech.pos, mech.routeWaypoints);
   routeLine.visible = true;
 
   MechAudio.playUiClick();
@@ -10710,7 +10731,7 @@ function updateParticlesAndEffects(dt) {
     pt.life -= dt;
     if (pt.life <= 0) {
       scene.remove(pt.mesh);
-      pt.mesh.material.dispose();
+      releaseParticleMaterial(pt.mesh.material);
       particles.splice(i, 1);
       continue;
     }
@@ -10764,7 +10785,7 @@ function updateParticlesAndEffects(dt) {
 // ============================================================================
 // 14-simulation.js
 // 機体リグ更新と物理シミュレーション本体
-// 主な定義: playerTrailSet, updateMechRig, updateSimulation
+// 主な定義: playerTrailSet, updateMechRig, updateSimulation（毎フレームの各段階は update*/integrate*/recover* に分割）
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -10783,10 +10804,8 @@ function updateMechRig(dt, elapsedSec) {
   mech.leftMeleeSwingTimer = Math.max(0, mech.leftMeleeSwingTimer - dt);
   mech.rightMeleeSwingTimer = Math.max(0, mech.rightMeleeSwingTimer - dt);
 
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-  const localVx = mech.vel.x * right.x + mech.vel.z * right.z;
-  const localVz = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
+  const localVx = mech.vel.x * Math.cos(mech.yaw) + mech.vel.z * -Math.sin(mech.yaw);
+  const localVz = mech.vel.x * -Math.sin(mech.yaw) + mech.vel.z * -Math.cos(mech.yaw);
   const horizSpeed = Math.hypot(mech.vel.x, mech.vel.z);
 
   const targetSlideBlend = mech.state === 'SLIDE' ? 1.0 : 0.0;
@@ -10876,9 +10895,8 @@ function updateMechRig(dt, elapsedSec) {
   });
 }
 
-function updateSimulation(dt, elapsedSec) {
-  const now = performance.now();
-
+// 武器選択ボタンの長押し判定（ゲージ表示とメニュー展開）
+function updateRadialHold(now) {
   if (radialState.holdingButton && !radialState.menuOpen) {
     const holdElapsed = now - radialState.pressStartTime;
     const holdRatio = THREE.MathUtils.clamp(holdElapsed / RADIAL_LONG_TAP_MS, 0, 1);
@@ -10894,7 +10912,10 @@ function updateSimulation(dt, elapsedSec) {
   } else if (!radialState.holdingButton && centerSwapProgress && !radialState.menuOpen) {
     centerSwapProgress.style.setProperty('--swap-deg', '0deg');
   }
+}
 
+// 120秒モードのタイマーとペナルティ表示を進める。時間切れで終了したら false を返す
+function updateGameModeTimer(dt) {
   let timerUiDirty = false;
   if (gameModeState.penaltyFlashTimer > 0) {
     gameModeState.penaltyFlashTimer = Math.max(0, gameModeState.penaltyFlashTimer - dt);
@@ -10910,12 +10931,16 @@ function updateSimulation(dt, elapsedSec) {
     syncMode120TimerHUD();
     if (gameModeState.timerRemaining <= 0) {
       finish120Mode();
-      return;
+      return false;
     }
   } else if (timerUiDirty) {
     syncMode120TimerHUD();
   }
+  return true;
+}
 
+// 撃破〜リスポーンの管理（武器選択ボタンの無効化、復帰処理）
+function updatePlayerRespawn(dt) {
   // 撃破〜リスポーンの間は武器選択ボタンを半透明にする
   if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', mech.isDestroyed);
   // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
@@ -10944,7 +10969,10 @@ function updateSimulation(dt, elapsedSec) {
       showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
     }
   }
+}
 
+// 長押し・スワイプ確定などの入力判定
+function updateLongTapInput(now) {
   if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;
@@ -10968,7 +10996,10 @@ function updateSimulation(dt, elapsedSec) {
       triggerAirInertiaCancel(input.lastX, input.lastY, false);
     }
   }
+}
 
+// 空中逆噴射（エアブレーキ）のタイマーと出力ランプ
+function updateAirBrake(dt) {
   if (mech.airBrakeParticleTimer > 0) {
     mech.airBrakeParticleTimer = Math.max(0, mech.airBrakeParticleTimer - dt);
   }
@@ -10986,7 +11017,10 @@ function updateSimulation(dt, elapsedSec) {
   if (Math.abs(mech.airBrakeRamp - targetRetroRamp) < 0.002) {
     mech.airBrakeRamp = targetRetroRamp;
   }
+}
 
+// ブーストゲージの回復とオーバーヒート復帰
+function updateBoostGauge(dt) {
   if (mech.overheated) {
     const ohRecov = mech.isGrounded ? 26.0 : 18.0;
     mech.boostGauge = Math.min(100, mech.boostGauge + ohRecov * dt);
@@ -11002,7 +11036,10 @@ function updateSimulation(dt, elapsedSec) {
       mech.boostGauge = Math.min(100, mech.boostGauge + regen * dt);
     }
   }
+}
 
+// ブースト・スライドなどの状態の継続時間
+function updateActionStateTimer(dt) {
   if (mech.stateTimer > 0) {
     mech.stateTimer = Math.max(0, mech.stateTimer - dt);
     if (mech.stateTimer <= 0 && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'BRAKE' || mech.state === 'MELEE')) {
@@ -11010,7 +11047,10 @@ function updateSimulation(dt, elapsedSec) {
       mech.boostSource = 'NONE';
     }
   }
+}
 
+// 自動移動（カバー・ポイント移動）の経路追従と到達判定
+function updateAutoMove(dt) {
   if (!mech.isDestroyed && !mech.isGrounded && (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0)) {
     clearAutoRoute();
     mech.state = 'IDLE';
@@ -11071,17 +11111,14 @@ function updateSimulation(dt, elapsedSec) {
       mech.vel.z += (dirZ * targetSpd - mech.vel.z) * accelAlpha;
 
       if (routeLine.visible) {
-        const pts = [new THREE.Vector3(mech.pos.x, mech.pos.y + 0.24, mech.pos.z)];
-        for (let i = 0; i < mech.routeWaypoints.length; i++) {
-          const wpt = mech.routeWaypoints[i];
-          pts.push(new THREE.Vector3(wpt.x, wpt.y + 0.24, wpt.z));
-        }
-        routeLine.geometry.dispose();
-        routeLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+        updateRouteLine(mech.pos, mech.routeWaypoints);
       }
     }
   }
+}
 
+// 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
+function integratePlayerMotion(dt) {
   if (!mech.isDestroyed) {
     const isAirDash = !mech.isGrounded && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE');
     let dragRate = 2.4 * tuning.groundDragFactor;
@@ -11152,7 +11189,10 @@ function updateSimulation(dt, elapsedSec) {
     mech.prevVelZ = 0;
     mech.landingImpactVy = 0;
   }
+}
 
+// 座標や速度が NaN/Infinity になったときの復旧
+function recoverInvalidPlayerState() {
   if (
     !Number.isFinite(mech.pos.x) || !Number.isFinite(mech.pos.y) || !Number.isFinite(mech.pos.z) ||
     !Number.isFinite(mech.vel.x) || !Number.isFinite(mech.vel.y) || !Number.isFinite(mech.vel.z) ||
@@ -11166,7 +11206,10 @@ function updateSimulation(dt, elapsedSec) {
     mech.isGrounded = true;
     springCam.initialized = false;
   }
+}
 
+// 射程リング・グロー・三角マーカーの更新と、平行光源の追従
+function updateRangeVisuals(dt, elapsedSec) {
   rangeVisGroup.visible = rangeVisEnabled && !mech.isDestroyed;
   rangeVisGroup.position.set(mech.pos.x, mech.pos.y + RANGE_RING_MID_Y, mech.pos.z);
   if (rangeVisGroup.visible) {
@@ -11213,7 +11256,10 @@ function updateSimulation(dt, elapsedSec) {
   dirLight.position.set(mech.pos.x + 35, mech.pos.y + 68, mech.pos.z + 25);
   dirLight.target.position.copy(mech.pos);
   dirLight.target.updateMatrixWorld();
+}
 
+// スワイプ入力の反映と、入力が無いときのピッチ自動復帰
+function updateAimAutoLevel(dt) {
   applySmoothSwipe(dt);
   if (
     !lockSystem.lockedTarget &&
@@ -11228,24 +11274,10 @@ function updateSimulation(dt, elapsedSec) {
   } else {
     autoLevelIdleTimer = 0;
   }
+}
 
-  updateLockOnAndOrbitCamera(dt);
-  updateEnemies(dt, elapsedSec);
-  updateGrenades(dt);
-  updateProjectiles(dt);
-  updateParticlesAndEffects(dt);
-  updateMechRig(dt, elapsedSec);
-  updateVaporTrails(dt, camera.position);
-
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-  const localVx = mech.vel.x * right.x + mech.vel.z * right.z;
-  const localVz = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-
-  const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
-  const targetCoverDolly = (mech.state === 'COVER' && Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive)) ? 1.0 : 0.0;
-  springCam.coverLockDolly += (targetCoverDolly - springCam.coverLockDolly) * (1.0 - Math.exp(-7.5 * dt));
-
+// 画面レイアウト（持ち手・縦横）に応じたカメラ設定の補間。ビューポートサイズを返す
+function updateCameraLayout(dt) {
   const vpNow = getViewportSize();
   const targetLayout = getTargetHandedLayout(vpNow.w, vpNow.h);
   layoutState.isLandscape = targetLayout.isLandscape;
@@ -11283,6 +11315,18 @@ function updateSimulation(dt, elapsedSec) {
       }
     }
   }
+  return vpNow;
+}
+
+// 追従カメラ（ばね・遮蔽・ロックオン視点・FOV）の更新
+function updateChaseCamera(dt) {
+  const localVx = mech.vel.x * Math.cos(mech.yaw) + mech.vel.z * -Math.sin(mech.yaw);
+  const localVz = mech.vel.x * -Math.sin(mech.yaw) + mech.vel.z * -Math.cos(mech.yaw);
+
+  const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
+  const targetCoverDolly = (mech.state === 'COVER' && Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive)) ? 1.0 : 0.0;
+  springCam.coverLockDolly += (targetCoverDolly - springCam.coverLockDolly) * (1.0 - Math.exp(-7.5 * dt));
+  const vpNow = updateCameraLayout(dt);
 
   const isFlickSlide = mech.state === 'SLIDE' && mech.boostSource === 'FLICK';
   const targetLag = new THREE.Vector3(
@@ -11373,7 +11417,10 @@ function updateSimulation(dt, elapsedSec) {
   mech.fovTarget = currentBaseFov + fovBoost + lateralFovBoost;
   camera.fov += (mech.fovTarget - camera.fov) * (1.0 - Math.exp(-8.5 * dt));
   applyCameraReticleViewOffset(vpNow.w, vpNow.h);
+}
 
+// 速度・状態バッジ・装甲ゲージの表示更新
+function updateStatusHud(dt) {
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
   const displayState = mech.airBrakeActive && !mech.isGrounded ? 'BRAKE' : mech.state;
@@ -11386,6 +11433,34 @@ function updateSimulation(dt, elapsedSec) {
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
 
   updateArmorArcHUD(mech.hp / mech.maxHp, dt);
+}
+
+function updateSimulation(dt, elapsedSec) {
+  const now = performance.now();
+
+  updateRadialHold(now);
+  if (!updateGameModeTimer(dt)) return;
+  updatePlayerRespawn(dt);
+  updateLongTapInput(now);
+  updateAirBrake(dt);
+  updateBoostGauge(dt);
+  updateActionStateTimer(dt);
+  updateAutoMove(dt);
+  integratePlayerMotion(dt);
+  recoverInvalidPlayerState();
+  updateRangeVisuals(dt, elapsedSec);
+  updateAimAutoLevel(dt);
+
+  updateLockOnAndOrbitCamera(dt);
+  updateEnemies(dt, elapsedSec);
+  updateGrenades(dt);
+  updateProjectiles(dt);
+  updateParticlesAndEffects(dt);
+  updateMechRig(dt, elapsedSec);
+  updateVaporTrails(dt, camera.position);
+
+  updateChaseCamera(dt);
+  updateStatusHud(dt);
 }
 
 // ============================================================================

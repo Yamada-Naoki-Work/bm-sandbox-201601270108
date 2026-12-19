@@ -709,12 +709,7 @@ function handleLongPressDestination(clientX, clientY) {
   targetRing.position.set(dest.x, dest.y + 0.14, dest.z);
   targetRing.visible = true;
 
-  const linePts = [new THREE.Vector3(mech.pos.x, mech.pos.y + 0.24, mech.pos.z)];
-  for (const wp of mech.routeWaypoints) {
-    linePts.push(new THREE.Vector3(wp.x, wp.y + 0.24, wp.z));
-  }
-  routeLine.geometry.dispose();
-  routeLine.geometry = new THREE.BufferGeometry().setFromPoints(linePts);
+  updateRouteLine(mech.pos, mech.routeWaypoints);
   routeLine.visible = true;
 
   MechAudio.playUiClick();
