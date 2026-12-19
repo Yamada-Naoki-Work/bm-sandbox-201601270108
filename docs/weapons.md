@@ -14,7 +14,7 @@
 | 項目 | 内容 |
 |---|---|
 | 左腕に装備できる武器 `ARM_WEAPON_POOLS.LEFT` | `BL`・`AR`・`GR` |
-| 右腕に装備できる武器 `ARM_WEAPON_POOLS.RIGHT` | `AR`・`SG`・`ATR` |
+| 右腕に装備できる武器 `ARM_WEAPON_POOLS.RIGHT` | `SG`・`AR`・`ATR` |
 | 起動時の左腕 `equippedArms.LEFT` | `BL` |
 | 起動時の右腕 `equippedArms.RIGHT` | `AR` |
 
@@ -22,15 +22,15 @@
 
 | 項目 | **BL** | **AR** | **GR** | **SG** | **ATR** |
 |---|---|---|---|---|---|
-| HUD表示名（8文字以内） `hudName` | `BLADE` | `RIFLE3B` | `GRENADE` | `SHOTGUN8` | `HVY` |
+| HUD表示名（8文字以内） `hudName` | `BLADE` | `3BURST` | `GRENADE` | `SHOTGUN` | `HVY` |
 | 名称 `name` | VB-01 プラズマブレード | M-42 3点バーストアサルト | GM-08 衝撃榴弾ランチャー | SG-12 8連散弾ショットガン | ATR-99 対戦車重ライフル |
 | 近接か（はい／いいえ） `isMelee` | はい | いいえ | いいえ | いいえ | いいえ |
-| 最小射程（m） `minRange` | 0 | 5 | 50 | 0 | 15 |
+| 最小射程（m） `minRange` | 0 | 5 | 40 | 0 | 15 |
 | 最大射程（m） `maxRange` | 10 | 150 | 300 | 40 | 210 |
 | ロック開始（秒） `lockStartTime` | 0.05 | 0.2 | 0.28 | 0.08 | 0.45 |
 | ロック完了（秒） `lockCompletionTime` | 0.14 | 0.5 | 0.62 | 0.28 | 0.9 |
 | ロック保持（秒）※実質未使用 `lockDuration` | 1.2 | 1.6 | 1.8 | 1.1 | 3.2 |
-| リロード（秒） `reloadTime` | 1.05 | 1.35 | 3.4 | 1.6 | 2.65 |
+| リロード（秒） `reloadTime` | 1.05 | 0.40 | 3.4 | 1.6 | 2.65 |
 | バースト数 `burstCount` | 1 | 3 | 1 | 1 | 1 |
 | バースト間隔（秒） `burstInterval` | 0 | 0.08 | 0 | 0 | 0 |
 | 1射の弾数 `pellets` | 1 | 1 | 1 | 8 | 1 |
@@ -38,11 +38,11 @@
 | 総ダメージ `totalDamage` | 500 | 165 | 400 | 340 | 480 |
 | 衝撃 `impactForce` | 18.5 | 3.2 | 115 | 4.5 | 19 |
 | 反動時間（秒） `recoil` | 0.45 | 0.22 | 0.65 | 0.68 | 1.05 |
-| 反動ノックバック `recoilKick` | 0 | 0 | 0 | 0 | 27.5 |
+| 反動ノックバック `recoilKick` | 0 | 1 | 0.5 | 1 | 27.5 |
 | 弾速 `bulletSpeed` | 0 | 108 | 66 | 94 | 190 |
 | 3D色 `color` | orange-500 | sky-400 | emerald-400 | amber-500 | rose-500 |
 | HUD文字色 `cssColor` | orange-500 | sky-400 | emerald-400 | amber-500 | rose-400 |
-| HUD背景色（色名 / 不透明度） `cssBg` | orange-500 / 0.45 | sky-400 / 0.42 | emerald-400 / 0.42 | amber-500 / 0.45 | rose-500 / 0.45 |
+| HUD背景色（色名 / 不透明度） `cssBg` | orange-500 / 0.45 | sky-400 / 0.45 | emerald-400 / 0.45 | amber-500 / 0.45 | rose-500 / 0.45 |
 
 - 色は、`js/05-palette.js` のパレットの色名で書きます（例: `orange-500`）。背景色は「色名 / 不透明度」です。
 - 1発あたりのダメージは `総ダメージ ÷ (1射の弾数 × バースト数)` で、衝撃も同様です（表の値から計算されます）。
@@ -93,7 +93,7 @@
 | 爆風の半径 `blastRadius` | 8.4 |
 | 滞空時間（秒） `flightTime` | 2.35 |
 | 弧の高さ `arcHeight` | 16 |
-| リロード（秒）※実際には0〜1.2秒のランダムな追加が入る `reloadTime` | 20.6 |
+| リロード（秒）※実際には0〜1.2秒のランダムな追加が入る `reloadTime` | 40.6 |
 | ダメージ `damage` | 240 |
 | 衝撃 `impactForce` | 115 |
 | 着弾前の警告表示（秒） `flashLeadTime` | 1 |

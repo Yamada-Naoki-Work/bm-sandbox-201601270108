@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00062.20261220_09-50-00]
+- Made the test arena floor grid easier to see: 5 m minor lines plus brighter 20 m major lines
+
 [Ver.1.02.00061.20261220_09-40-00]
 - Release notes moved out of index.html into readme.txt; js/01-release-notes.js removed (it was not used by the game)
 - Added the version label to the main menu

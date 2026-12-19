@@ -35,7 +35,7 @@ const WEAPONS = {
   },
   AR: {
     code: 'AR',
-    hudName: 'RIFLE3B',
+    hudName: '3BURST',
     name: 'M-42 3点バーストアサルト',
     isMelee: false,
     minRange: 5,
@@ -43,7 +43,7 @@ const WEAPONS = {
     lockStartTime: 0.2,
     lockCompletionTime: 0.5,
     lockDuration: 1.6,
-    reloadTime: 1.35,
+    reloadTime: 0.40,
     burstCount: 3,
     burstInterval: 0.08,
     pellets: 1,
@@ -51,11 +51,11 @@ const WEAPONS = {
     totalDamage: 165,
     impactForce: 3.2,
     recoil: 0.22,
-    recoilKick: 0,
+    recoilKick: 1,
     bulletSpeed: 108,
     color: bmHex('sky-400'),
     cssColor: bmCss('sky-400'),
-    cssBg: bmRgba('sky-400', 0.42),
+    cssBg: bmRgba('sky-400', 0.45),
     desc: '5m〜150mの3点バーストアサルトライフル。中〜遠距離での移動撃ち・牽制に最適。'
   },
   GR: {
@@ -63,7 +63,7 @@ const WEAPONS = {
     hudName: 'GRENADE',
     name: 'GM-08 衝撃榴弾ランチャー',
     isMelee: false,
-    minRange: 50,
+    minRange: 40,
     maxRange: 300,
     lockStartTime: 0.28,
     lockCompletionTime: 0.62,
@@ -76,16 +76,16 @@ const WEAPONS = {
     totalDamage: 400,
     impactForce: 115,
     recoil: 0.65,
-    recoilKick: 0,
+    recoilKick: 0.5,
     bulletSpeed: 66,
     color: bmHex('emerald-400'),
     cssColor: bmCss('emerald-400'),
-    cssBg: bmRgba('emerald-400', 0.42),
+    cssBg: bmRgba('emerald-400', 0.45),
     desc: '50m〜300mの放物線榴弾。敵榴弾と同一の危険域表示・爆風判定を適用。'
   },
   SG: {
     code: 'SG',
-    hudName: 'SHOTGUN8',
+    hudName: 'SHOTGUN',
     name: 'SG-12 8連散弾ショットガン',
     isMelee: false,
     minRange: 0,
@@ -101,7 +101,7 @@ const WEAPONS = {
     totalDamage: 340,
     impactForce: 4.5,
     recoil: 0.68,
-    recoilKick: 0,
+    recoilKick: 1,
     bulletSpeed: 94,
     color: bmHex('amber-500'),
     cssColor: bmCss('amber-500'),
@@ -137,7 +137,7 @@ const WEAPONS = {
 
 const ARM_WEAPON_POOLS = {
   LEFT: ['BL', 'AR', 'GR'],
-  RIGHT: ['AR', 'SG', 'ATR']
+  RIGHT: ['SG', 'AR', 'ATR']
 };
 
 const equippedArms = {
@@ -153,7 +153,7 @@ const ENEMY_GRENADE_SPEC = {
   blastRadius: 8.4,
   flightTime: 2.35,
   arcHeight: 16,
-  reloadTime: 20.6,
+  reloadTime: 40.6,
   damage: 240,
   impactForce: 115,
   flashLeadTime: 1

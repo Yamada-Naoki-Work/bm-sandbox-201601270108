@@ -332,9 +332,18 @@ function buildTestArena() {
   arenaGroup.add(floorMesh);
   floorRaycastTargets.push(floorMesh);
 
-  const gridHelper = new THREE.GridHelper(half * 2, 44, 0x1e3a5f, 0x111c30);
-  gridHelper.position.y = 0.01;
-  arenaGroup.add(gridHelper);
+  // 移動が分かるよう、5m間隔の細線と20m間隔の太め（明るい）線を重ねる
+  const minorGrid = new THREE.GridHelper(half * 2, Math.round(half * 2 / 5), bmHex('slate-500'), bmHex('slate-500'));
+  minorGrid.position.y = 0.01;
+  minorGrid.material.transparent = true;
+  minorGrid.material.opacity = 0.55;
+  arenaGroup.add(minorGrid);
+
+  const majorGrid = new THREE.GridHelper(half * 2, Math.round(half * 2 / 20), bmHex('sky-400'), bmHex('sky-400'));
+  majorGrid.position.y = 0.02;
+  majorGrid.material.transparent = true;
+  majorGrid.material.opacity = 0.7;
+  arenaGroup.add(majorGrid);
 
   addArenaBorderWalls(half, 6, bmHex('slate-800'));
 
