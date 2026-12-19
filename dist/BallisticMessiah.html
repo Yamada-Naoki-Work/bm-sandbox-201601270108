@@ -6,185 +6,7 @@
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">
   <meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
   <title>BallisticMessiah</title>
-  <!--
-    ============================================================================
-    RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00060.20261220_07-30-00
-    Baseline: BallisticMessiah_Prototype_202612181311_3.html
-    ----------------------------------------------------------------------------
-    [Ver.1.02.00060.20261220_07-30-00]
-    - Moved on-screen text into docs/texts.md (ja / en table, single source of truth); build.py generates js/03-texts-data.js (tx() and applyStaticTexts()); index.html uses data-i18n attributes; no language switch UI yet
-
-    [Ver.1.02.00059.20261220_09-30-00]
-    - All HUD opacity is now limited to 20%-80% (0 = hidden only); no fully opaque HUD. Added js/07-hud-alpha.js and a build.py check
-
-    [Ver.1.02.00058.20261220_09-10-00]
-    - Made the whole compass semi-transparent (opacity 0.5)
-
-    [Ver.1.02.00057.20261220_09-00-00]
-    - Added a compass at the top of the screen: a 3D ring floating overhead with 60 ticks (large: N/E/S/W, medium: 12 directions, small: 60 directions), projected in perspective so the direction at the top of the view is readable, with a heading marker and degree readout
-
-    [Ver.1.02.00056.20261220_08-40-00]
-    - Boost and armor gauges now show a loss trail: the moment the gauge decreases, the lost amount is flashed white for about 0.42 s, then shrinks down to the current value
-
-    [Ver.1.02.00055.20261220_08-20-00]
-    - Redesigned the armor (HP) gauge: it is now the boost gauge flipped upside down (same radius and span, drawn at the top), its normal color is orange (red when below 30%), and the damage animation follows the boost gauge rules (opaque, thicker line and glow for 0.45 s after damage); the white damage segment, red ring and drain animation were removed
-
-    [Ver.1.02.00054.20261220_08-00-00]
-    - Armor gauge hit glow now uses the same translucent glow as the boost gauge (drop-shadow on the gauge itself, thicker line while changing), only in red; the separate red ring was removed
-
-    [Ver.1.02.00053.20261220_07-45-00]
-    - Armor gauge hit feedback: for about 0.42 s after taking damage the whole gauge glows red while the lost segment blinks white, and the gauge / percentage are shown more clearly (less translucent) while it is changing
-
-    [Ver.1.02.00052.20261220_07-30-00]
-    - Fixed the armor gauge damage animation: a stray dot (round cap of a zero-length dash) stayed at the start of the arc while the damage segment was shown; the lost-HP segment is now drawn as a single dash at the exact position
-
-    [Ver.1.02.00051.20261220_07-15-00]
-    - The left-arm / right-arm grouping in the weapon-select menu is now drawn as arc-shaped tracks (sky blue / orange) centered on the crosshair, matching the radial layout, instead of rectangular frames
-
-    [Ver.1.02.00050.20261220_07-00-00]
-    - The weapon-select button can no longer be pressed from the moment the player's armor reaches 0 until respawn (an open menu is closed when the player is destroyed)
-    - While the weapon-select menu is open, the status HUD around the reticle (READY / RELOADING / OUT OF RANGE / LOW BOOST / armor %) is faded out
-    - The weapon slots in the weapon-select menu are now grouped by arm: the left-arm slots sit in a sky-blue frame and the right-arm slots in an orange frame
-
-    [Ver.1.02.00049.20261220_06-40-00]
-    - The weapon slots in the weapon-select menu are now larger (wider, taller, bigger weapon names)
-    - The weapon-select button turns semi-transparent from the moment the player's armor reaches 0 until respawn
-
-    [Ver.1.02.00048.20261220_06-20-00]
-    - The equipped weapon name tags next to the reticle now sit at the position of the slot of that weapon in the weapon-select menu (e.g. upper-left of the reticle when the upper-left weapon is equipped); they are hidden while the menu is open
-
-    [Ver.1.02.00047.20261220_06-05-00]
-    - Reverted Ver.1.02.00046: the OUT OF RANGE alert is back at its original position below the reticle
-
-    [Ver.1.02.00046.20261220_05-55-00]
-    - The OUT OF RANGE alert near the reticle now appears at the same position as the READY tag (the two never show together; FIRE / RELOADING keep priority)
-
-    [Ver.1.02.00045.20261220_05-40-00]
-    - Removed the extra small labels (e.g. "10h · L-ARM", "9h · L-EQUIP") above the weapon names in the weapon-select radial menu
-
-    [Ver.1.02.00044.20261220_05-25-00]
-    - Weapon, equipment and enemy-grenade parameters now live in docs/weapons.md as the single source of truth; build.py parses its tables and generates js/06-weapons-data.js (the game reads the generated data, values unchanged)
-    - build.py validates the weapon tables and stops with a clear message on a missing item, a non-numeric value, an unknown color name, and similar mistakes
-
-    [Ver.1.02.00043.20261220_05-05-00]
-    - Added docs/weapons.md, a readable reference of all weapon parameters (WEAPONS, enemy grenade) and what each one does in the code
-
-    [Ver.1.02.00042.20261220_04-55-00]
-    - Moved color literals in the JS (three.js colors, Canvas 2D and inline styles) into a shared palette in js/05-palette.js with the same names as the CSS palette; displayed colors are unchanged
-    - build.py now fails the build if a color name is undefined or its value differs between css/style.css and js/05-palette.js
-
-    [Ver.1.02.00041.20261220_04-12-00]
-    - Added the noai / noimageai opt-out to the robots meta tag (AI training crawlers), and build.py now requires it
-
-    [Ver.1.02.00040.20261220_04-05-00]
-    - Documented the rule that robots/googlebot noindex meta tags must stay in place (README), and build.py now fails the build if they are missing or incomplete
-
-    [Ver.1.02.00039.20261220_03-55-00]
-    - Split the single HTML into index.html + css/style.css + js/ (game code in js/game/01-17, with the arena split into 02a-02d); behavior is unchanged
-    - Fixed the broken error-log panel markup, the triplicated build-version footer id, and a reference to the nonexistent window.mech
-    - Vapor trails now reuse a preallocated line buffer, and enemy visibility checks are cached for a short time to cut raycasts
-    - Tidied the CSS: merged duplicate radial rules, added section banners, and moved all colors into CSS variables
-    - Unified the radial weapon slot (.selectable) background opacity to 0.22
-
-    [Ver.1.02.00038.20261219_02-50-00]
-    - Refined ground-friction sparks to be smaller and more compact with slightly
-      stronger brightness, and shifted spawn origin slightly behind the travel
-      direction.
-
-    [Ver.1.02.00037.20261219_02-25-00]
-    - Toned down ground-friction spark ribbons, arc flashes, dust plumes, and
-      dirt clods so effects stay proportional and readable without cluttering
-      the view.
-
-    [Ver.1.02.00036.20261219_02-20-00]
-    - Dramatically amplified ground-friction effects for all mechs: replaced 1px
-      spark lines with wide additive ribbon streaks, foot-contact grinding arc
-      flashes, larger billowing rooster-tail dust plumes, and flying dirt/gravel
-      clods.
-
-    [Ver.1.02.00035.20261219_02-16-00]
-    - Fixed animate loop ReferenceError in updateParticlesAndEffects by restoring
-      floatingLabels, hitIndicators, destroyFlashTimer, and addWorldLabel.
-
-    [Ver.1.02.00034.20261219_02-11-00]
-    - Added ground-friction proportional effects for both player and enemy mechs:
-      sparks on metal, asphalt, concrete, and rooftops; billowing dust smoke on
-      soil, sand, and crater earth.
-
-    [Ver.1.02.00033.20261219_01-55-00]
-    - Increased landscape handedness dolly and view-offset so the player mech,
-      reticle/curved gauges, radial weapon swap menu, and swap button sit
-      slightly further away from screen center while preserving parallel dash
-      perspective.
-
-    [Ver.1.02.00032.20261219_01-25-00]
-    - Pulled the landscape camera back slightly (distance scale 0.65 -> 0.71,
-      ~7.28m -> ~7.95m at default distance) with matching height and shoulder
-      offset so the player mech matches its apparent size in portrait mode.
-
-    [Ver.1.02.00031.20261219_01-18-00]
-    - Brought the camera closer in landscape orientation (~35% shorter camera
-      distance with balanced camera height and shoulder offset) so the player
-      mech appears larger and clearer on horizontal screens.
-    - Synchronized lock-release aim calculation and back-boost spring lag clamp
-      with the orientation-scaled camera distance.
-
-    [Ver.1.02.00030.20261219_01-12-00]
-    - Implemented smartphone landscape layout with handedness-aware camera dolly
-      and view-offset reticle positioning matching the swap button rule.
-    - Right-handed landscape dollies the mech slightly left with the reticle
-      closer to horizontal center (subtle right-rear perspective); left-handed
-      mirrors to right dolly and subtle left-rear perspective.
-    - Tuned landscape dash FOV scaling, parallel sightline alignment, and UI
-      placement so forward and lateral dashes feel consistent with portrait.
-
-    [Ver.1.02.00029.20261219_00-58-00]
-    - Restored map selection from the HUD menu (areaQuickBtn and tuning drawer
-      area buttons) and fixed stray tag nesting inside #viewport.
-    - Repositioned equipped weapon name tags so they do not overlap reload tags,
-      added enemy attack ON/OFF debug toggle, and fixed READY state when AUTO
-      FIRE is OFF.
-
-    [Ver.1.02.00028.20261219_00-35-00]
-    - Added camera-facing (near-side) range ring triangles and refined
-      rebuildWeaponRangeVisuals null/reference guards.
-    - Updated curved HUD gauge opacity behavior during changes and added
-      FIRE / RELOADING… / READY reload status tags near reload arcs.
-    - Improved boost gauge consumption and recovery visibility detection.
-
-    [Ver.1.02.00027.20261218_23-33-00]
-    - Reduced enemy grenade usage frequency to roughly 30% of the previous rate
-      by increasing ENEMY_GRENADE_SPEC.reloadTime from 6.2s to 20.6s.
-
-    [Ver.1.02.00026.20261218_23-05-00]
-    - Forced the on-screen error log panel open on errors while hiding the
-      floating ERR LOG trigger during normal play and adding an error-log
-      toggle button in the main menu.
-
-    [Ver.1.02.00025.20261218_23-00-00]
-    - Added a deterministic on-screen error-log surface with a fixed top-left
-      ERR LOG trigger, console.error hook, and a zero-dependency parse/boot
-      watchdog so errors are always visible on screen.
-
-    [Ver.1.02.00010.20261218_15-01-00]
-    - Updated HVY (ATR) projectiles to trigger a 7m spherical blast on any
-      contact (enemy, obstacle, terrain, or boundary) with area damage and
-      knockback.
-
-    [Ver.1.02.00009.20261218_14-52-00]
-    - Updated AR range to 5-150m.
-    - Updated SG range to 0-40m.
-    - Updated BL range to 0-10m and totalDamage to 500.
-    - Updated GR totalDamage to 400.
-    - Updated ATR hudName to "HVY".
-
-    [Ver.1.02.00008.20261218_14-41-00]
-    - Unified player-equipped grenade (GR) flight trajectory, danger marker,
-      shockwave blast, and grounded upward blast impulse with enemy grenades.
-    - Enforced 50m-300m effective range for GR.
-    ============================================================================
-  -->
+  <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
   <style>
 /* ============================================================================
    カラーパレット
@@ -464,6 +286,14 @@ html, body {
   font-weight: 800;
   letter-spacing: 0.2em;
   color: rgb(var(--c-sky-400));
+}
+.main-menu-version {
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: rgb(var(--c-slate-400));
+  opacity: 0.6;
 }
 .main-menu-title {
   font-size: 26px;
@@ -1989,6 +1819,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     <div class="main-menu-overlay" id="mainMenuOverlay">
       <div class="main-menu-card">
         <div class="main-menu-kicker">BALLISTIC MESSIAH</div>
+        <div class="main-menu-version" id="menuVersionLabel"></div>
         <div class="main-menu-title">MAIN MENU</div>
         <div class="main-menu-subtitle" data-i18n="menu.subtitle">バトルエリアとプレイモードを選択してください</div>
         <div class="menu-area-section">
@@ -2219,7 +2050,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00060.20261220_07-30-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00061.20261220_09-40-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2235,306 +2066,6 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     </div>
   </div>
 
-  <script>
-const RELEASE_NOTES = [
-  {
-    version: 'Ver.1.02.00060.20261220_07-30-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'On-screen text now lives in docs/texts.md as a ja/en table; build.py generates js/03-texts-data.js',
-      'index.html uses data-i18n attributes and the code uses tx(key); language switch UI is not added yet'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00059.20261220_09-30-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'All HUD opacity is now limited to 20 to 80 percent (0 = hidden only); no fully opaque HUD',
-      'Added js/07-hud-alpha.js; build.py now rejects out-of-range HUD opacity values'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00058.20261220_09-10-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Made the whole compass semi-transparent (opacity 0.5)'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00057.20261220_09-00-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Added a compass at the top of the screen: a 3D ring floating overhead with 60 ticks (large: N/E/S/W, medium: 12 directions, small: 60 directions), projected in perspective so the direction at the top of the view is readable, with a heading marker and degree readout'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00056.20261220_08-40-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Boost and armor gauges now show a loss trail: the moment the gauge decreases, the lost amount is flashed white for about 0.42 s, then shrinks down to the current value'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00055.20261220_08-20-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Redesigned the armor (HP) gauge: it is now the boost gauge flipped upside down (same radius and span, drawn at the top), its normal color is orange (red when below 30%), and the damage animation follows the boost gauge rules (opaque, thicker line and glow for 0.45 s after damage); the white damage segment, red ring and drain animation were removed'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00054.20261220_08-00-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Armor gauge hit glow now uses the same translucent glow as the boost gauge (drop-shadow on the gauge itself, thicker line while changing), only in red; the separate red ring was removed'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00053.20261220_07-45-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Armor gauge hit feedback: for about 0.42 s after taking damage the whole gauge glows red while the lost segment blinks white, and the gauge / percentage are shown more clearly (less translucent) while it is changing'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00052.20261220_07-30-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Fixed the armor gauge damage animation: a stray dot (round cap of a zero-length dash) stayed at the start of the arc while the damage segment was shown; the lost-HP segment is now drawn as a single dash at the exact position'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00051.20261220_07-15-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'The left-arm / right-arm grouping in the weapon-select menu is now drawn as arc-shaped tracks (sky blue / orange) centered on the crosshair, matching the radial layout, instead of rectangular frames'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00050.20261220_07-00-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'The weapon-select button can no longer be pressed from the moment the player\'s armor reaches 0 until respawn (an open menu is closed when the player is destroyed)',
-      'While the weapon-select menu is open, the status HUD around the reticle (READY / RELOADING / OUT OF RANGE / LOW BOOST / armor %) is faded out',
-      'The weapon slots in the weapon-select menu are now grouped by arm: the left-arm slots sit in a sky-blue frame and the right-arm slots in an orange frame'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00049.20261220_06-40-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'The weapon slots in the weapon-select menu are now larger (wider, taller, bigger weapon names)',
-      'The weapon-select button turns semi-transparent from the moment the player\'s armor reaches 0 until respawn'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00048.20261220_06-20-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'The equipped weapon name tags next to the reticle now sit at the position of the slot of that weapon in the weapon-select menu (e.g. upper-left of the reticle when the upper-left weapon is equipped); they are hidden while the menu is open'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00047.20261220_06-05-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Reverted Ver.1.02.00046: the OUT OF RANGE alert is back at its original position below the reticle'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00046.20261220_05-55-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'The OUT OF RANGE alert near the reticle now appears at the same position as the READY tag (the two never show together; FIRE / RELOADING keep priority)'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00045.20261220_05-40-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Removed the extra small labels (e.g. "10h · L-ARM", "9h · L-EQUIP") above the weapon names in the weapon-select radial menu'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00044.20261220_05-25-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Weapon, equipment and enemy-grenade parameters now live in docs/weapons.md as the single source of truth; build.py parses its tables and generates js/06-weapons-data.js (the game reads the generated data, values unchanged)',
-      'build.py validates the weapon tables and stops with a clear message on a missing item, a non-numeric value, an unknown color name, and similar mistakes'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00043.20261220_05-05-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Added docs/weapons.md, a readable reference of all weapon parameters (WEAPONS, enemy grenade) and what each one does in the code'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00042.20261220_04-55-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Moved color literals in the JS (three.js colors, Canvas 2D and inline styles) into a shared palette in js/05-palette.js with the same names as the CSS palette; displayed colors are unchanged',
-      'build.py now fails the build if a color name is undefined or its value differs between css/style.css and js/05-palette.js'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00041.20261220_04-12-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Added the noai / noimageai opt-out to the robots meta tag (AI training crawlers), and build.py now requires it'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00040.20261220_04-05-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Documented the rule that robots/googlebot noindex meta tags must stay in place (README), and build.py now fails the build if they are missing or incomplete'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00039.20261220_03-55-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Split the single HTML into index.html + css/style.css + js/ (game code in js/game/01-17, with the arena split into 02a-02d); behavior is unchanged',
-      'Fixed the broken error-log panel markup, the triplicated build-version footer id, and a reference to the nonexistent window.mech',
-      'Vapor trails now reuse a preallocated line buffer, and enemy visibility checks are cached for a short time to cut raycasts',
-      'Tidied the CSS: merged duplicate radial rules, added section banners, and moved all colors into CSS variables',
-      'Unified the radial weapon slot (.selectable) background opacity to 0.22'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00038.20261219_02-50-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Made ground-friction sparks smaller and slightly brighter, and shifted their spawn origin behind the movement direction'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00037.20261219_02-25-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Toned down ground-friction spark ribbons, arc flashes, dust plumes, and dirt clods to keep combat sightlines clean'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00036.20261219_02-20-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Amplified ground-friction effects with wide camera-facing incandescent spark ribbons, foot-contact arc flashes, high-volume rooster-tail dust clouds, and flying soil/gravel clods'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00035.20261219_02-16-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Fixed animate loop ReferenceError in updateParticlesAndEffects by restoring floatingLabels, hitIndicators, destroyFlashTimer, and addWorldLabel declarations'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00034.20261219_02-11-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Added ground-friction proportional effects for all player and enemy mechs',
-      'Emits bouncing incandescent sparks on metal, asphalt, concrete, and rooftops, and expanding dust smoke plumes on soil and sandy terrain'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00033.20261219_01-55-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Widened landscape camera shoulder dolly (1.56m -> 1.92m), reticle/radial-menu offset (3.8% -> 6.5%), and swap button edge inset while maintaining identical sightline angle for natural dashes'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00032.20261219_01-25-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Slightly pulled back the landscape camera (0.65x -> 0.71x distance scale) with proportional height and shoulder dolly to match portrait apparent mech size'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00031.20261219_01-18-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Brought the landscape camera closer (~0.65x distance scale) with tuned height and shoulder dolly so the player mech renders larger',
-      'Synced effective camera distance across lock-release aim preservation and spring axial lag limits'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00030.20261219_01-12-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Added smartphone landscape layout with handedness-linked camera dolly and reticle view-offset matching the weapon swap button rule',
-      'Tuned landscape camera sightline parallelism and dash FOV scaling so forward and lateral dashes match portrait feel'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00029.20261219_00-58-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Restored map switching from the HUD menu (areaQuickBtn and tuning drawer area buttons) and fixed #viewport tag nesting',
-      'Moved equipped weapon tags away from reload status labels, added enemy attack toggle, and fixed READY state when AUTO FIRE is OFF'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00028.20261219_00-35-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Added camera-facing range ring triangles and guarded rebuildWeaponRangeVisuals references',
-      'Updated curved HUD gauge visibility during changes and added FIRE / RELOADING… / READY tags',
-      'Improved boost gauge consumption and natural recovery visibility detection'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00027.20261218_23-33-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Reduced enemy grenade usage frequency to roughly 30% of the previous rate (reloadTime: 6.2s -> 20.6s)'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00026.20261218_23-05-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Forced error log panel open on errors, hid ERR LOG trigger during normal play, and added an error log button in the main menu'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00025.20261218_23-00-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Added a deterministic on-screen error-log surface with ERR LOG trigger, console.error hook, and boot watchdog'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00010.20261218_15-01-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Updated HVY (ATR) projectiles to detonate on any contact with a 7m spherical blast radius and area damage'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00009.20261218_14-52-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Updated AR range to 5-150m',
-      'Updated SG range to 0-40m',
-      'Updated BL range to 0-10m and totalDamage to 500',
-      'Updated GR totalDamage to 400',
-      'Updated ATR hudName to HVY'
-    ]
-  },
-  {
-    version: 'Ver.1.02.00008.20261218_14-41-00',
-    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
-    changes: [
-      'Unified player GR flight trajectory, ground danger marker, shockwave blast, and grounded upward impulse with enemy grenades',
-      'Set GR effective range to 50m-300m'
-    ]
-  }
-];
-window.__RELEASE_NOTES__ = RELEASE_NOTES;
-  </script>
   <script>
 (function () {
       'use strict';
@@ -3650,6 +3181,13 @@ closeHintBtn.addEventListener('click', (e) => {
   resultOverlay.addEventListener(evt, (e) => e.stopPropagation());
   highscoreModalOverlay.addEventListener(evt, (e) => e.stopPropagation());
 });
+
+// メインメニューにも、画面下のバージョン表記と同じ値を出す
+(function showMenuVersion() {
+  const footer = document.getElementById('buildVersionFooter');
+  const label = document.getElementById('menuVersionLabel');
+  if (footer && label) label.textContent = footer.textContent;
+})();
   </script>
   <script>
 // ============================================================================

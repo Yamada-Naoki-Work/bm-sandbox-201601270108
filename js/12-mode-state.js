@@ -158,3 +158,10 @@ closeHintBtn.addEventListener('click', (e) => {
   resultOverlay.addEventListener(evt, (e) => e.stopPropagation());
   highscoreModalOverlay.addEventListener(evt, (e) => e.stopPropagation());
 });
+
+// メインメニューにも、画面下のバージョン表記と同じ値を出す
+(function showMenuVersion() {
+  const footer = document.getElementById('buildVersionFooter');
+  const label = document.getElementById('menuVersionLabel');
+  if (footer && label) label.textContent = footer.textContent;
+})();

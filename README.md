@@ -27,7 +27,6 @@ python3 build.py                 # → dist/BallisticMessiah.html
 index.html                  マークアップと <script> の並び（読み込み順＝実行順）
 css/style.css               スタイル
 js/00-error-log.js          画面上エラーログ（最初に動く）
-js/01-release-notes.js      RELEASE_NOTES データ
 js/02-runtime-error.js      ランタイムエラーのオーバーレイ
 js/05-palette.js            JS側の色パレット（bmHex / bmCss / bmRgba）
 js/03-texts-data.js         画面表示テキスト ja/en と tx()（自動生成。元は docs/texts.md）
@@ -59,6 +58,7 @@ js/game/14-simulation.js    機体リグ更新と物理シミュレーション
 js/game/15-overlay2d.js     2Dオーバーレイ描画
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/17-main-loop.js     メインループ・起動
+readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
 docs/texts.md                 画面表示テキストの元データ（キー｜ja｜en の表。編集して python build.py）
 ```
@@ -76,10 +76,9 @@ docs/texts.md                 画面表示テキストの元データ（キー�
 - ファイルを足すときは、`js/game/` なら `js/90-boot.js` の `GAME_PARTS`、それ以外なら
   `index.html` の `<script>` に追記します（`build.py` もこの2か所を見ます）。
 - 新しいファイルの先頭には `'use strict';` を書いてください。
-- **更新のたびにバージョン表記を1つ上げ、リリースノートを追記します。** 変更するのは次の3か所です。
-  1. `index.html` 冒頭コメントの `Version :` と、その下の履歴（先頭に追記）
-  2. `index.html` の `#buildVersionFooter`（画面に表示されるバージョン）
-  3. `js/01-release-notes.js` の `RELEASE_NOTES` の先頭に1件追加
+- **更新のたびにバージョン表記を1つ上げ、リリースノートを追記します。** 変更するのは次の2か所です。
+  1. `index.html` の `#buildVersionFooter`（画面下とメインメニューに表示されるバージョン）
+  2. `readme.txt` の先頭に新しい `[Ver…]` と変更点を追記（リリースノートはここだけに書きます）
 
   形式は `Ver.1.02.<連番5桁>.<YYYYMMDD>_<HH-MM-SS>`（例: `Ver.1.02.00039.20261220_03-55-00`）。
   変更後は `python build.py` で `dist/` も作り直します。
@@ -91,7 +90,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
 - **画面に出る文字列は `docs/texts.md` の表（キー｜ja｜en）を編集して変更します**（`js/03-texts-data.js` は自動生成）。
   コードでは `tx('キー', { name: 値 })`、HTML では `data-i18n="キー"`（HTMLを含む文は `data-i18n-html`、title属性は `data-i18n-title`）を使い、文字列を直接書きません。
   HTML 内の日本語は初期値で、起動時に表の値へ置き換わります。キーの不足や ja/en の `{}` の不一致は `build.py` が検出します。
-  開発者向けの `throw new Error(...)` と、リリースノート、武器データ（`docs/weapons.md`）は対象外です。
+  開発者向けの `throw new Error(...)` と、readme.txt（リリースノート）、武器データ（`docs/weapons.md`）は対象外です。
 - **検索エンジン・AI学習向けクローラーによる自動取得を防ぐ指定を外しません。** `index.html` の `<head>` に次の2行を必ず置きます。
   ```html
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">

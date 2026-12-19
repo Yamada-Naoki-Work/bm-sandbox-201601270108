@@ -428,7 +428,7 @@ def generate_texts_data():
     used = set()
     scan = [ROOT / "index.html"] + sorted((ROOT / "js").rglob("*.js"))
     for p in scan:
-        if p.name in ("03-texts-data.js", "01-release-notes.js", "06-weapons-data.js"):
+        if p.name in ("03-texts-data.js", "06-weapons-data.js"):
             continue
         t = p.read_text(encoding="utf-8")
         for m in re.finditer(r"""\btx\(\s*['"]([a-z0-9_.]+)['"]""", t):

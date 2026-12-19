@@ -277,6 +277,14 @@ html, body {
   letter-spacing: 0.2em;
   color: rgb(var(--c-sky-400));
 }
+.main-menu-version {
+  font-size: 9px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: rgb(var(--c-slate-400));
+  opacity: 0.6;
+}
 .main-menu-title {
   font-size: 26px;
   font-weight: 900;
