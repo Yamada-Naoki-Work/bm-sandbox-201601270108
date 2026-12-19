@@ -13,6 +13,8 @@ BallisticMessiah: 分割ソース -> 単一HTML ビルド
     <script type="text/plain" id="bm-game-bundle"> に同梱（three.js 読込後に実行される）
   - index.html の robots / googlebot meta（noindex・noai 等）が揃っていなければ失敗する
   - css/style.css と js/05-palette.js で同じ名前の色の値が食い違っていたら失敗する
+  - docs/weapons.md の表（武器の数値の元データ）を読み取り、js/06-weapons-data.js を自動生成する
+    （書式の誤りや項目の不足があれば、場所を示して失敗する）
 
 ロジックの書き換えは一切しません（ファイルの中身をそのまま並べるだけ）。
 """
@@ -62,6 +64,261 @@ def check_robots_meta(html):
             die(f'<meta name="{name}"> に {", ".join(missing)} が足りません')
 
 
+# ---------------------------------------------------------------------------
+# 武器パラメータ: docs/weapons.md（元データ）-> js/06-weapons-data.js（自動生成）
+# ---------------------------------------------------------------------------
+WEAPONS_MD = "docs/weapons.md"
+WEAPONS_JS = "js/06-weapons-data.js"
+_NUM = r"-?\d+(?:\.\d+)?"
+# (キー, 型)。出力もこの順に並べる。型: str / bool / num / int / hex / css / rgba
+WEAPON_FIELDS = [
+    ("hudName", "str"), ("name", "str"), ("isMelee", "bool"),
+    ("minRange", "num"), ("maxRange", "num"),
+    ("lockStartTime", "num"), ("lockCompletionTime", "num"), ("lockDuration", "num"),
+    ("reloadTime", "num"), ("burstCount", "int"), ("burstInterval", "num"), ("pellets", "int"),
+    ("spread", "num"), ("totalDamage", "num"), ("impactForce", "num"),
+    ("recoil", "num"), ("recoilKick", "num"), ("bulletSpeed", "num"),
+    ("color", "hex"), ("cssColor", "css"), ("cssBg", "rgba"),
+]
+ENEMY_GRENADE_KEYS = ["minRange", "maxRange", "blastRadius", "flightTime", "arcHeight",
+                      "reloadTime", "damage", "impactForce", "flashLeadTime"]
+
+
+def md_section(lines, heading):
+    """`## 見出し` / `### 見出し` の本文（次の同レベル以上の見出しまで）を返す。"""
+    level = len(heading) - len(heading.lstrip("#"))
+    start = None
+    for i, ln in enumerate(lines):
+        if ln.strip() == heading:
+            start = i + 1
+            break
+    if start is None:
+        die(f"{WEAPONS_MD}: 見出し '{heading}' が見つかりません")
+    end = len(lines)
+    for j in range(start, len(lines)):
+        m = re.match(r"(#+)\s", lines[j])
+        if m and len(m.group(1)) <= level:
+            end = j
+            break
+    return lines[start:end]
+
+
+def md_table(section, where):
+    """セクション内の最初の表を、セルのリストの行リストで返す（見出し行・区切り行は除く）。"""
+    rows, started = [], False
+    for ln in section:
+        s = ln.strip()
+        if s.startswith("|"):
+            started = True
+            cells = [c.strip() for c in s.strip("|").split("|")]
+            if all(re.fullmatch(r":?-{3,}:?", c) for c in cells):
+                continue
+            rows.append(cells)
+        elif started:
+            break
+    if len(rows) < 2:
+        die(f"{WEAPONS_MD}: '{where}' の表が見つかりません")
+    return rows[1:], rows[0]
+
+
+def row_key(cell, where):
+    m = re.search(r"`([^`]+)`", cell)
+    if not m:
+        die(f"{WEAPONS_MD}: '{where}' の行 '{cell}' に、項目名（`バッククォート`で囲んだ名前）がありません")
+    return m.group(1)
+
+
+def js_str(s):
+    return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def generate_weapons_data():
+    text = read(WEAPONS_MD)
+    lines = text.splitlines()
+    pal = load_js_palette()
+
+    # --- 装備 ---
+    rows, _ = md_table(md_section(lines, "## 装備"), "装備")
+    equip = {}
+    for cells in rows:
+        equip[row_key(cells[0], "装備")] = cells[1]
+    pools, equipped = {}, {}
+    for arm in ("LEFT", "RIGHT"):
+        k = f"ARM_WEAPON_POOLS.{arm}"
+        if k not in equip:
+            die(f"{WEAPONS_MD}: '装備' の表に `{k}` の行がありません")
+        pools[arm] = re.findall(r"`([A-Za-z0-9]+)`", equip[k])
+        if not pools[arm]:
+            die(f"{WEAPONS_MD}: `{k}` に武器コードがありません")
+        k2 = f"equippedArms.{arm}"
+        if k2 not in equip:
+            die(f"{WEAPONS_MD}: '装備' の表に `{k2}` の行がありません")
+        m = re.search(r"`([A-Za-z0-9]+)`", equip[k2])
+        if not m:
+            die(f"{WEAPONS_MD}: `{k2}` に武器コードがありません")
+        equipped[arm] = m.group(1)
+
+    # --- 武器の一覧 ---
+    rows, header = md_table(md_section(lines, "## 武器の一覧"), "武器の一覧")
+    codes = []
+    for h in header[1:]:
+        m = re.fullmatch(r"\*\*([A-Za-z0-9]+)\*\*", h)
+        if not m:
+            die(f"{WEAPONS_MD}: '武器の一覧' の見出し '{h}' は **コード** の形で書いてください")
+        codes.append(m.group(1))
+    if len(set(codes)) != len(codes):
+        die(f"{WEAPONS_MD}: '武器の一覧' に同じ武器コードが重複しています")
+    table = {}
+    for cells in rows:
+        key = row_key(cells[0], "武器の一覧")
+        if len(cells) != len(codes) + 1:
+            die(f"{WEAPONS_MD}: '武器の一覧' の `{key}` の行の列数が、武器の数（{len(codes)}）と合いません")
+        table[key] = cells[1:]
+    known = {k for k, _ in WEAPON_FIELDS}
+    for key in table:
+        if key not in known:
+            die(f"{WEAPONS_MD}: '武器の一覧' に未知の項目 `{key}` があります")
+    for key, _ in WEAPON_FIELDS:
+        if key not in table:
+            die(f"{WEAPONS_MD}: '武器の一覧' に項目 `{key}` の行がありません")
+
+    descs = {}
+    for ln in md_section(lines, "### 武器の説明"):
+        m = re.match(r"-\s+\*\*([A-Za-z0-9]+)\*\*\s*[:：]\s*(.+)$", ln.strip())
+        if m:
+            descs[m.group(1)] = m.group(2).strip()
+
+    weapons = {}
+    for ci, code in enumerate(codes):
+        w = {}
+        for key, typ in WEAPON_FIELDS:
+            raw = table[key][ci].strip()
+            where = f"武器 {code} の `{key}`"
+            if typ == "str":
+                v = raw.strip("`")
+                if not v:
+                    die(f"{WEAPONS_MD}: {where} が空です")
+                if key == "hudName" and not re.fullmatch(r"[A-Za-z0-9]{1,8}", v):
+                    die(f"{WEAPONS_MD}: {where} は英数字8文字以内で書いてください（'{v}'）")
+                w[key] = js_str(v)
+            elif typ == "bool":
+                if raw not in ("はい", "いいえ"):
+                    die(f"{WEAPONS_MD}: {where} は「はい」か「いいえ」で書いてください（'{raw}'）")
+                w[key] = "true" if raw == "はい" else "false"
+            elif typ in ("num", "int"):
+                if not re.fullmatch(_NUM, raw) or float(raw) < 0:
+                    die(f"{WEAPONS_MD}: {where} は0以上の数値で書いてください（'{raw}'）")
+                if typ == "int" and (not re.fullmatch(r"\d+", raw) or int(raw) < 1):
+                    die(f"{WEAPONS_MD}: {where} は1以上の整数で書いてください（'{raw}'）")
+                w[key] = raw
+            elif typ in ("hex", "css"):
+                if raw not in pal:
+                    die(f"{WEAPONS_MD}: {where} の色名 '{raw}' が js/05-palette.js にありません")
+                w[key] = f"bmHex('{raw}')" if typ == "hex" else f"bmCss('{raw}')"
+            elif typ == "rgba":
+                m = re.fullmatch(r"([a-z0-9-]+)\s*/\s*(" + _NUM + r")", raw)
+                if not m or m.group(1) not in pal or not (0 <= float(m.group(2)) <= 1):
+                    die(f"{WEAPONS_MD}: {where} は「色名 / 不透明度(0〜1)」の形で、色名は js/05-palette.js にあるものを書いてください（'{raw}'）")
+                w[key] = f"bmRgba('{m.group(1)}', {m.group(2)})"
+        f = {k: float(table[k][ci]) for k in ("minRange", "maxRange", "lockStartTime", "lockCompletionTime")}
+        if f["minRange"] > f["maxRange"]:
+            die(f"{WEAPONS_MD}: 武器 {code} は minRange が maxRange より大きくなっています")
+        if f["lockStartTime"] > f["lockCompletionTime"]:
+            die(f"{WEAPONS_MD}: 武器 {code} は lockStartTime が lockCompletionTime より大きくなっています")
+        if code not in descs:
+            die(f"{WEAPONS_MD}: '武器の説明' に武器 {code} の説明（- **{code}**: ...）がありません")
+        w["desc"] = js_str(descs[code])
+        weapons[code] = w
+    for code in descs:
+        if code not in weapons:
+            die(f"{WEAPONS_MD}: '武器の説明' に、'武器の一覧' にない武器 {code} があります")
+    for arm in ("LEFT", "RIGHT"):
+        for c in pools[arm]:
+            if c not in weapons:
+                die(f"{WEAPONS_MD}: `ARM_WEAPON_POOLS.{arm}` の {c} は、'武器の一覧' にありません")
+        if equipped[arm] not in pools[arm]:
+            die(f"{WEAPONS_MD}: `equippedArms.{arm}` の {equipped[arm]} が、その腕に装備できる武器に入っていません")
+
+    # --- 敵の榴弾・通常弾 ---
+    rows, _ = md_table(md_section(lines, "## 敵の榴弾"), "敵の榴弾")
+    grenade = {}
+    for cells in rows:
+        key = row_key(cells[0], "敵の榴弾")
+        m = re.match(_NUM, cells[1])
+        if not m:
+            die(f"{WEAPONS_MD}: '敵の榴弾' の `{key}` は数値で始めてください（'{cells[1]}'）")
+        grenade[key] = m.group(0)
+    for key in ENEMY_GRENADE_KEYS:
+        if key not in grenade:
+            die(f"{WEAPONS_MD}: '敵の榴弾' に項目 `{key}` の行がありません")
+    for key in grenade:
+        if key not in ENEMY_GRENADE_KEYS:
+            die(f"{WEAPONS_MD}: '敵の榴弾' に未知の項目 `{key}` があります")
+    rows, _ = md_table(md_section(lines, "## 敵の通常弾"), "敵の通常弾")
+    impact = None
+    for cells in rows:
+        if row_key(cells[0], "敵の通常弾") == "ENEMY_PROJECTILE_IMPACT_FORCE":
+            m = re.fullmatch(_NUM, cells[1])
+            if not m:
+                die(f"{WEAPONS_MD}: `ENEMY_PROJECTILE_IMPACT_FORCE` は数値で書いてください（'{cells[1]}'）")
+            impact = cells[1]
+    if impact is None:
+        die(f"{WEAPONS_MD}: '敵の通常弾' に `ENEMY_PROJECTILE_IMPACT_FORCE` の行がありません")
+
+    # --- 出力 ---
+    out = []
+    out.append("// ============================================================================")
+    out.append("// 06-weapons-data.js  【自動生成ファイル。直接編集しないでください】")
+    out.append("// 元データ: docs/weapons.md の表。変更はそちらを編集し、`python build.py` を実行します（このファイルが作り直されます）。")
+    out.append("// 主な定義: WEAPONS, ARM_WEAPON_POOLS, equippedArms, ENEMY_PROJECTILE_IMPACT_FORCE, ENEMY_GRENADE_SPEC")
+    out.append("// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。")
+    out.append("// ============================================================================")
+    out.append("'use strict';")
+    out.append("")
+    out.append("// 各武器のインゲーム表示用名称（アルファベット最大8文字）")
+    out.append("const WEAPONS = {")
+    for ci, (code, w) in enumerate(weapons.items()):
+        out.append(f"  {code}: {{")
+        out.append(f"    code: {js_str(code)},")
+        keys = [k for k, _ in WEAPON_FIELDS] + ["desc"]
+        for ki, k in enumerate(keys):
+            out.append(f"    {k}: {w[k]}" + ("," if ki < len(keys) - 1 else ""))
+        out.append("  }" + ("," if ci < len(weapons) - 1 else ""))
+    out.append("};")
+    out.append("")
+    out.append("const ARM_WEAPON_POOLS = {")
+    out.append("  LEFT: [" + ", ".join(js_str(c) for c in pools["LEFT"]) + "],")
+    out.append("  RIGHT: [" + ", ".join(js_str(c) for c in pools["RIGHT"]) + "]")
+    out.append("};")
+    out.append("")
+    out.append("const equippedArms = {")
+    out.append(f"  LEFT: {js_str(equipped['LEFT'])},")
+    out.append(f"  RIGHT: {js_str(equipped['RIGHT'])}")
+    out.append("};")
+    out.append("")
+    out.append(f"const ENEMY_PROJECTILE_IMPACT_FORCE = {impact};")
+    out.append("")
+    out.append("const ENEMY_GRENADE_SPEC = {")
+    for ki, k in enumerate(ENEMY_GRENADE_KEYS):
+        out.append(f"  {k}: {grenade[k]}" + ("," if ki < len(ENEMY_GRENADE_KEYS) - 1 else ""))
+    out.append("};")
+    new = "\n".join(out) + "\n"
+    target = ROOT / WEAPONS_JS
+    if not target.is_file() or target.read_bytes() != new.encode("utf-8"):
+        with open(target, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(new)
+        print(f"generated {WEAPONS_JS}")
+
+
+def load_js_palette():
+    js = read("js/05-palette.js")
+    body = re.search(r"const BM_PALETTE = \{(.*?)\n\};", js, re.S)
+    if not body:
+        die("js/05-palette.js に BM_PALETTE が見つかりません")
+    return {m.group(1): int(m.group(2), 16)
+            for m in re.finditer(r"'([a-z0-9-]+)':\s*0x([0-9a-fA-F]{6})", body.group(1))}
+
+
 def parse_css_palette(css):
     pal = {}
     for m in re.finditer(r"--c-([a-z0-9-]+):\s*(\d+),\s*(\d+),\s*(\d+)", css):
@@ -71,11 +328,7 @@ def parse_css_palette(css):
 
 def check_palette_sync(css):
     """css/style.css と js/05-palette.js のパレットを突き合わせる。"""
-    js = read("js/05-palette.js")
-    body = re.search(r"const BM_PALETTE = \{(.*?)\n\};", js, re.S)
-    if not body:
-        die("js/05-palette.js に BM_PALETTE が見つかりません")
-    js_pal = {m.group(1): int(m.group(2), 16) for m in re.finditer(r"'([a-z0-9-]+)':\s*0x([0-9a-fA-F]{6})", body.group(1))}
+    js_pal = load_js_palette()
     css_pal = parse_css_palette(css)
     for name, val in js_pal.items():
         if name in css_pal and css_pal[name] != val:
@@ -90,6 +343,7 @@ def check_palette_sync(css):
 
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
+    generate_weapons_data()
     html = read("index.html")
     check_robots_meta(html)
 

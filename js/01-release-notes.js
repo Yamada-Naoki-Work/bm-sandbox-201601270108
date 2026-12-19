@@ -1,5 +1,20 @@
 const RELEASE_NOTES = [
   {
+    version: 'Ver.1.02.00044.20261220_05-25-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Weapon, equipment and enemy-grenade parameters now live in docs/weapons.md as the single source of truth; build.py parses its tables and generates js/06-weapons-data.js (the game reads the generated data, values unchanged)',
+      'build.py validates the weapon tables and stops with a clear message on a missing item, a non-numeric value, an unknown color name, and similar mistakes'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00043.20261220_05-05-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Added docs/weapons.md, a readable reference of all weapon parameters (WEAPONS, enemy grenade) and what each one does in the code'
+    ]
+  },
+  {
     version: 'Ver.1.02.00042.20261220_04-55-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
     changes: [

@@ -9,9 +9,16 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00042.20261220_04-55-00
+    Version : Ver.1.02.00044.20261220_05-25-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00044.20261220_05-25-00]
+    - Weapon, equipment and enemy-grenade parameters now live in docs/weapons.md as the single source of truth; build.py parses its tables and generates js/06-weapons-data.js (the game reads the generated data, values unchanged)
+    - build.py validates the weapon tables and stops with a clear message on a missing item, a non-numeric value, an unknown color name, and similar mistakes
+
+    [Ver.1.02.00043.20261220_05-05-00]
+    - Added docs/weapons.md, a readable reference of all weapon parameters (WEAPONS, enemy grenade) and what each one does in the code
+
     [Ver.1.02.00042.20261220_04-55-00]
     - Moved color literals in the JS (three.js colors, Canvas 2D and inline styles) into a shared palette in js/05-palette.js with the same names as the CSS palette; displayed colors are unchanged
     - build.py now fails the build if a color name is undefined or its value differs between css/style.css and js/05-palette.js
@@ -399,7 +406,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00042.20261220_04-55-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00044.20261220_05-25-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -418,6 +425,7 @@
   <script src="js/01-release-notes.js"></script>
   <script src="js/02-runtime-error.js"></script>
   <script src="js/05-palette.js"></script>
+  <script src="js/06-weapons-data.js"></script>
 
   <script src="js/10-audio.js"></script>
   <script src="js/11-dom-refs.js"></script>

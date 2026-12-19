@@ -30,11 +30,12 @@ js/00-error-log.js          画面上エラーログ（最初に動く）
 js/01-release-notes.js      RELEASE_NOTES データ
 js/02-runtime-error.js      ランタイムエラーのオーバーレイ
 js/05-palette.js            JS側の色パレット（bmHex / bmCss / bmRgba）
+js/06-weapons-data.js       武器・装備・敵榴弾の数値（自動生成。元は docs/weapons.md）
 js/10-audio.js              効果音
 js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
 js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD
-js/14-weapons-config.js     武器定義・装備・チューニング値
+js/14-weapons-config.js     武器名の表示補助・チューニング値・トースト表示
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ
@@ -56,6 +57,7 @@ js/game/14-simulation.js    機体リグ更新と物理シミュレーション
 js/game/15-overlay2d.js     2Dオーバーレイ描画
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/17-main-loop.js     メインループ・起動
+docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
 ```
 
 各ファイルの先頭に、そのファイルが定義している主な名前を書いてあります。
@@ -79,6 +81,9 @@ js/game/17-main-loop.js     メインループ・起動
   形式は `Ver.1.02.<連番5桁>.<YYYYMMDD>_<HH-MM-SS>`（例: `Ver.1.02.00039.20261220_03-55-00`）。
   変更後は `python build.py` で `dist/` も作り直します。
 - 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
+- **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。
+  編集したら `python build.py` を実行してください（`js/06-weapons-data.js` と `dist/` が作り直されます）。
+  表の書式が崩れていると、`build.py` が場所を示して止まります。
 - **検索エンジン・AI学習向けクローラーによる自動取得を防ぐ指定を外しません。** `index.html` の `<head>` に次の2行を必ず置きます。
   ```html
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">
@@ -89,6 +94,15 @@ js/game/17-main-loop.js     メインループ・起動
   GPTBot・CCBot・Google-Extended などの個別指定は meta では効かず、サイト直下の `robots.txt` で行います（公開先が決まったら検討）。
   meta は「行儀のよいクローラー」への依頼で、アクセス自体を止めるものではありません。
   公開先を限定したい場合は、ホスティング側の認証や `X-Robots-Tag` ヘッダーを併用してください。
+
+## 武器の数値を変えるとき
+
+1. `docs/weapons.md` を開き、表の数値を書き換えます（武器の一覧、装備、敵の榴弾、敵の通常弾）。
+2. `python build.py` を実行します。表を読み取って `js/06-weapons-data.js` を作り直し、`dist/` も更新します。
+3. 開発用の分割版（`index.html`）を開くときは、手順2のあとに開いてください。ビルドしないと、変更がゲームに反映されません。
+
+色は、`js/05-palette.js` のパレットの色名で書きます。武器を足す・消す場合も、表の列と「武器の説明」の行を揃えれば反映されます
+（コード側で武器ごとに分岐している箇所がある場合は、別途の修正が必要です）。
 
 ## 色を変えるとき
 
