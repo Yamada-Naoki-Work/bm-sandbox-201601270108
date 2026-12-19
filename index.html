@@ -4584,6 +4584,7 @@
 
         const RANGE_GLOW_BASE_OPACITY = 0.07;
         const RANGE_GLOW_PEAK_OPACITY = 0.20;
+        const RANGE_GLOW_ENABLED = false;
 
         function computeScreenConsistentScale(ringRadius, radialOffset = 0) {
           const mechObj = (typeof window !== 'undefined' && window.mech) ? window.mech : null;
@@ -4718,6 +4719,10 @@
 
         function updateRangeGlowBand(entry, radius, colorHex, visible = true) {
           if (!entry) return;
+          if (!RANGE_GLOW_ENABLED) {
+            entry.mesh.visible = false;
+            return;
+          }
           entry.mesh.visible = Boolean(visible && radius > 0.25);
           if (!entry.mesh.visible) return;
 
@@ -4961,6 +4966,7 @@
         let leftOuterLine = new THREE.LineSegments(buildRangeRingGeometry(15.0, 'MAX'), leftOuterMat);
         rangeVisGroup.add(leftOuterLine);
         const leftOuterGlow = createRangeGlowBand(0xf97316, 'MAX');
+        leftOuterGlow.mesh.visible = false;
         rangeVisGroup.add(leftOuterGlow.mesh);
         const leftOuterTri = createRangeTriangleMesh(0xf97316, 'MAX');
         rangeVisGroup.add(leftOuterTri.mesh);
@@ -4986,6 +4992,7 @@
         rightOuterLine.position.y = 0.01;
         rangeVisGroup.add(rightOuterLine);
         const rightOuterGlow = createRangeGlowBand(0x38bdf8, 'MAX');
+        rightOuterGlow.mesh.visible = false;
         rangeVisGroup.add(rightOuterGlow.mesh);
         const rightOuterTri = createRangeTriangleMesh(0x38bdf8, 'MAX');
         rangeVisGroup.add(rightOuterTri.mesh);
@@ -5815,7 +5822,7 @@
 
         let playerFrameStyle = 'IRONCLAD';
         let playerRig = buildMechRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
-
+        let playerTrailSet = null;
         function syncRigArmWeapons() {
           if (!playerRig) return;
           const leftIsBlade = equippedArms.LEFT === 'BL';
@@ -6957,8 +6964,9 @@
 
         const GRAVITY = 28.0;
         const MIN_BOOST_THRESHOLD = 15.0;
-        const FREE_PITCH_MIN = -1.32;
-        const FREE_PITCH_MAX = 1.28;
+        const MAX_RETICLE_PITCH_RAD = (60 * Math.PI) / 180;
+        const FREE_PITCH_MIN = -MAX_RETICLE_PITCH_RAD;
+        const FREE_PITCH_MAX = MAX_RETICLE_PITCH_RAD;
         const FREE_LOOK_DIST = 16.0;
         const DEFAULT_FREE_PITCH = 0.08;
 
@@ -7189,7 +7197,7 @@
             if (rayDir.y > toTargetDir.y) lo = mid;
             else hi = mid;
           }
-          return THREE.MathUtils.clamp(0.5 * (lo + hi), FREE_PITCH_MIN, FREE_PITCH_MAX);
+          return THREE.MathUtils.clamp(0.5 * (lo + hi), -MAX_RETICLE_PITCH_RAD, MAX_RETICLE_PITCH_RAD);
         }
 
         function stepSpringVector(curPos, curVel, targetPos, stiffness, dampingRatio, dt) {
@@ -7570,6 +7578,11 @@
         const FLICK_MIN_STRAIGHTNESS = 0.84;
         const FLICK_MIN_SPEED = 0.34;
         const SWIPE_STOP_COMMIT_MS = 50;
+        // ロックオン中のスワイプ誤爆防止用しきい値（タップ／フリック／微動の誤解除を抑制）
+        const LOCKED_UNLOCK_MIN_DIST = 48;
+        const LOCKED_UNLOCK_MIN_DURATION_MS = 120;
+        const LOCKED_UNLOCK_MAX_FLICK_SPEED = 0.72;
+        const LOCKED_UNLOCK_MIN_STRAIGHTNESS = 0.65;
 
         const input = {
           active: false,
@@ -9267,16 +9280,35 @@
 
         function commitSwipeMode(now) {
           if (input.mode === 'SWIPE') return;
-          input.mode = 'SWIPE';
           input.longTapPreview = null;
           const hadLock = Boolean(lockSystem.lockedTarget);
           if (hadLock) {
+            const netDx = input.lastX - input.startX;
+            const netDy = input.lastY - input.startY;
+            const netDist = Math.hypot(netDx, netDy);
+            const elapsed = now - input.startTime;
+            const straightness = netDist / Math.max(1, input.totalTravel);
+            const speedPxMs = netDist / Math.max(16, elapsed);
+            const looksLikeFlick =
+              elapsed <= FLICK_MAX_DURATION &&
+              speedPxMs >= LOCKED_UNLOCK_MAX_FLICK_SPEED &&
+              straightness >= FLICK_MIN_STRAIGHTNESS;
+            if (
+              netDist < LOCKED_UNLOCK_MIN_DIST ||
+              elapsed < LOCKED_UNLOCK_MIN_DURATION_MS ||
+              straightness < LOCKED_UNLOCK_MIN_STRAIGHTNESS ||
+              looksLikeFlick
+            ) {
+              return;
+            }
+            input.mode = 'SWIPE';
             clearLockPreservingView('スワイプ解除：フリー視点へ移行', true);
             input.deferredDx = 0;
             input.deferredDy = 0;
             swipeSmooth.pendingYaw = 0;
             swipeSmooth.pendingPitch = 0;
           } else {
+            input.mode = 'SWIPE';
             if (Math.abs(input.deferredDx) > 0.01 || Math.abs(input.deferredDy) > 0.01) {
               enqueueSwipeDelta(input.deferredDx, input.deferredDy);
             }
@@ -9421,7 +9453,16 @@
             const recentSpeed = Math.hypot(e.clientX - oldest.x, e.clientY - oldest.y) / winDt;
             const avgSpeed = netDist / Math.max(16, elapsed);
 
-            if (
+            if (lockSystem.lockedTarget) {
+              if (
+                netDist >= LOCKED_UNLOCK_MIN_DIST &&
+                elapsed >= LOCKED_UNLOCK_MIN_DURATION_MS &&
+                straightness >= LOCKED_UNLOCK_MIN_STRAIGHTNESS &&
+                recentSpeed < LOCKED_UNLOCK_MAX_FLICK_SPEED
+              ) {
+                commitSwipeMode(now);
+              }
+            } else if (
               elapsed > FLICK_MAX_DURATION ||
               (netDist >= FLICK_MIN_DIST && straightness < FLICK_MIN_STRAIGHTNESS) ||
               (elapsed >= 75 && recentSpeed < FLICK_MIN_SPEED && avgSpeed < FLICK_MIN_SPEED)
@@ -9447,1102 +9488,201 @@
             } else if (evaluateFlickEligibility(netDist, elapsed, pauseSinceMove, now)) {
               triggerFlickAction(netDx, netDy, input.startX, input.startY, e.clientX, e.clientY, elapsed);
             } else if (netDist > TAP_MAX_DIST) {
-              commitSwipeMode(now);
+              if (lockSystem.lockedTarget) {
+                const straightness = netDist / Math.max(1, input.totalTravel);
+                if (
+                  netDist >= LOCKED_UNLOCK_MIN_DIST &&
+                  elapsed >= LOCKED_UNLOCK_MIN_DURATION_MS &&
+                  straightness >= LOCKED_UNLOCK_MIN_STRAIGHTNESS
+                ) {
+                  commitSwipeMode(now);
+                }
+              } else {
+                commitSwipeMode(now);
+              }
             }
           }
 
           finishTouchViz(wasSwipe);
-
           input.active = false;
           input.pointerId = null;
           input.mode = 'IDLE';
           input.deferredDx = 0;
           input.deferredDy = 0;
           input.longTapPreview = null;
+          input.longTapFired = false;
           syncCenterSwapDimState();
-          try { threeCanvas.releasePointerCapture(e.pointerId); } catch (_) {}
         }
 
         threeCanvas.addEventListener('pointerup', handlePointerEnd);
         threeCanvas.addEventListener('pointercancel', handlePointerEnd);
-        threeCanvas.addEventListener('lostpointercapture', handlePointerEnd);
-        window.addEventListener('pointerup', handlePointerEnd);
-        window.addEventListener('pointercancel', handlePointerEnd);
-        window.addEventListener('blur', function () {
-          cancelActiveInput();
-          cancelRadialSwapSession();
-        });
-        document.addEventListener('visibilitychange', function () {
-          if (document.hidden) {
-            cancelActiveInput();
-            cancelRadialSwapSession();
-          }
-        });
-        window.addEventListener('touchcancel', function () {
-          cancelActiveInput();
-          cancelRadialSwapSession();
-        }, { passive: true });
-        window.addEventListener('touchend', function (e) {
-          if (input.active && e.touches && e.touches.length === 0) {
-            cancelActiveInput();
-          }
-        }, { passive: true });
-
-        // 画面下部中央の換装ボタン：ロングタップで6方向ラジアル表示、中央基準スワイプで選択、リリースで換装完了
-        if (centerSwapBtn) {
-          ['touchstart', 'touchmove', 'touchend'].forEach((evt) => {
-            centerSwapBtn.addEventListener(evt, (e) => e.stopPropagation());
-          });
-
-          centerSwapBtn.addEventListener('pointerdown', (e) => {
-            e.stopPropagation();
-            MechAudio.unlock();
-            if (gameModeState.screen !== 'PLAYING' || mech.isDestroyed) return;
-            cancelActiveInput();
-            radialState.holdingButton = true;
-            radialState.pointerId = e.pointerId;
-            radialState.pressStartTime = performance.now();
-            radialState.highlightedSlot = null;
-            radialState.highlightedArm = null;
-            radialState.highlightedWeapon = null;
-            setRadialMenuOpen(true, e.clientX, e.clientY);
-            centerSwapBtn.classList.remove('charging');
-            if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '360deg');
-            MechAudio.playUiClick();
-            syncCenterSwapDimState();
-            try { centerSwapBtn.setPointerCapture(e.pointerId); } catch (_) {}
-          });
-
-          const onRadialPointerMove = (e) => {
-            if (!radialState.holdingButton || e.pointerId !== radialState.pointerId) return;
-            e.stopPropagation();
-            if (!radialState.menuOpen) {
-              setRadialMenuOpen(true, e.clientX, e.clientY);
-            }
-            if (radialState.menuOpen) {
-              updateRadialSelectionFromPointer(e.clientX, e.clientY);
-            }
-          };
-
-          const onRadialPointerEnd = (e) => {
-            if (!radialState.holdingButton) return;
-            if (e && e.pointerId !== undefined && radialState.pointerId !== null && e.pointerId !== radialState.pointerId) return;
-            if (e) e.stopPropagation();
-
-            if (radialState.menuOpen && radialState.highlightedArm && radialState.highlightedWeapon) {
-              applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
-              MechAudio.playLock();
-            } else if (radialState.menuOpen) {
-              showActionFeedback('換装キャンセル（対象方向未選択）', '#94a3b8');
-            }
-
-            try {
-              if (radialState.pointerId !== null) centerSwapBtn.releasePointerCapture(radialState.pointerId);
-            } catch (_) {}
-            cancelRadialSwapSession();
-          };
-
-          centerSwapBtn.addEventListener('pointermove', onRadialPointerMove);
-          centerSwapBtn.addEventListener('pointerup', onRadialPointerEnd);
-          centerSwapBtn.addEventListener('pointercancel', onRadialPointerEnd);
-          centerSwapBtn.addEventListener('lostpointercapture', onRadialPointerEnd);
-          window.addEventListener('pointermove', onRadialPointerMove);
-          window.addEventListener('pointerup', onRadialPointerEnd);
-          window.addEventListener('pointercancel', onRadialPointerEnd);
-        }
-
-        function fireArmShot(armKey, weapon, target) {
-          if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
-          const muzzle = getArmMuzzleWorldPos(armKey);
-          const aimPos = getEnemyCoreCenter(target);
-          const dist = muzzle.distanceTo(aimPos);
-          const tof = dist / weapon.bulletSpeed;
-          aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
-
-          const baseDir = aimPos.sub(muzzle).normalize();
-          const spreadMul = mech.state === 'COVER' ? 1.75 : 1.0;
-          const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
-          const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
-          const shotRecoil = weapon.recoil || 0.25;
-          const armState = armKey === 'LEFT' ? lockSystem.left : lockSystem.right;
-          armState.recoilDuration = shotRecoil;
-          armState.recoilTimer = shotRecoil;
-
-          for (let i = 0; i < weapon.pellets; i++) {
-            const dir = baseDir.clone();
-            const sp = weapon.spread * spreadMul;
-            dir.x += (Math.random() - 0.5) * sp;
-            dir.y += (Math.random() - 0.5) * sp;
-            dir.z += (Math.random() - 0.5) * sp;
-            dir.normalize();
-            spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, true, mech.pos, impactPerPellet);
-          }
-
-          if (weapon.recoilKick && weapon.recoilKick > 0) {
-            const kickMul = getBoostThrustMultiplier();
-            const kickSpeed = weapon.recoilKick * kickMul;
-            const backX = -baseDir.x;
-            const backZ = -baseDir.z;
-            const horizLen = Math.hypot(backX, backZ);
-            if (horizLen > 1e-4) {
-              const nx = backX / horizLen;
-              const nz = backZ / horizLen;
-              mech.vel.x += nx * kickSpeed;
-              mech.vel.z += nz * kickSpeed;
-              kickSpringCamera(-nx * 5.2 * kickMul, 0, -nz * 6.8 * kickMul);
-              spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
-              showActionFeedback('ATHEAVY RECOIL 重反動ノックバック！', weapon.cssColor);
-            }
-          }
-
-          if (armKey === 'LEFT') mech.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
-          else mech.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
-          MechAudio.playShot(equippedArms[armKey]);
-          spawnParticles(muzzle, baseDir.clone().multiplyScalar(4), weapon.color, 3, 2);
-        }
-
-        function updateArmWeapon(armKey, armState, target, dist, dt) {
-          const weaponCode = equippedArms[armKey];
-          const w = WEAPONS[weaponCode];
-          if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
-
-          if (armState.recoilTimer > 0) {
-            armState.recoilTimer = Math.max(0, armState.recoilTimer - dt);
-          }
-          if (armState.pendingReload && armState.recoilTimer <= 0) {
-            armState.pendingReload = false;
-            armState.reloadTimer = w.reloadTime;
-          }
-
-          if (armState.reloadTimer > 0) {
-            armState.reloadTimer = Math.max(0, armState.reloadTimer - dt);
-          }
-
-          const hasTarget = Boolean(target && target.alive);
-          const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
-          const outOfRange = hasTarget && !inRange;
-
-          if (w.isMelee) {
-            const isRecoiling = armState.recoilTimer > 0 || armState.pendingReload;
-            const ready = !isRecoiling && armState.reloadTimer <= 0;
-            const ratio = ready
-              ? 1.0
-              : (isRecoiling ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
-            armState.lockProgress = (hasTarget && inRange && ready) ? 1.0 : 0.0;
-            return { ratio, ready, outOfRange, firing: isRecoiling };
-          }
-
-          if (armState.burstRemaining > 0) {
-            armState.burstTimer -= dt;
-            if (armState.burstTimer <= 0) {
-              fireArmShot(armKey, w, target);
-              armState.burstRemaining--;
-              armState.burstTimer = w.burstInterval;
-              if (armState.burstRemaining <= 0) {
-                armState.pendingReload = true;
-                armState.lockProgress = 0;
-                armState.acquireTimer = 0;
-              }
-            }
-          } else if (target && target.alive && inRange) {
-            const muzzlePos = getArmMuzzleWorldPos(armKey);
-            const clearShot = hasBulletPathClear(muzzlePos, target.pos);
-            if (clearShot) {
-              armState.acquireTimer += dt;
-              if (armState.acquireTimer >= w.lockStartTime) {
-                const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
-                armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
-              }
-              if (autoFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
-                if (weaponCode === 'GR') {
-                  spawnPlayerGrenade(w, target);
-                  armState.recoilDuration = w.recoil || 0.65;
-                  armState.recoilTimer = armState.recoilDuration;
-                  armState.pendingReload = true;
-                  armState.lockProgress = 0;
-                  armState.acquireTimer = 0;
-                } else {
-                  fireArmShot(armKey, w, target);
-                  if (w.burstCount > 1) {
-                    armState.burstRemaining = w.burstCount - 1;
-                    armState.burstTimer = w.burstInterval;
-                  } else {
-                    armState.pendingReload = true;
-                    armState.lockProgress = 0;
-                    armState.acquireTimer = 0;
-                  }
-                }
-              }
-            } else {
-              armState.lockProgress = Math.max(0, armState.lockProgress - dt * 1.4);
-            }
-          } else {
-            armState.acquireTimer = 0;
-            armState.lockProgress = Math.max(0, armState.lockProgress - dt * 2.2);
-          }
-
-          const isRecoiling = armState.recoilTimer > 0 || armState.pendingReload;
-          const isFiringBeforeReload = isRecoiling || armState.burstRemaining > 0;
-          const isReloading = armState.reloadTimer > 0;
-          // オート射撃OFF時でも、射撃/リコイル/リロード完了後は READY 状態とする
-          const ready = !isFiringBeforeReload && !isReloading;
-          const ratio = ready
-            ? 1.0
-            : (isFiringBeforeReload ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
-          return { ratio, ready, outOfRange, firing: isFiringBeforeReload };
-        }
-
-        function updateLockOnAndOrbitCamera(dt) {
-          if (lockSystem.manualUnlockCooldown > 0) {
-            lockSystem.manualUnlockCooldown = Math.max(0, lockSystem.manualUnlockCooldown - dt);
-          }
-
-          if (lockSystem.lockedTarget && !lockSystem.lockedTarget.alive) {
-            clearLockPreservingView();
-          }
-
-          const { w, h } = getViewportSize();
-          const cx = w * layoutState.currentReticleFracX;
-          const cy = h * 0.5;
-          const isFastPanning = input.mode === 'SWIPE' && swipeSmooth.lastAngularSpeed > 3.2;
-          const allowCapture = gameModeState.screen === 'PLAYING' && !lockSystem.lockedTarget && lockSystem.manualUnlockCooldown <= 0 && !mech.isDestroyed;
-          if (allowCapture) {
-            let bestCandidate = null;
-            let bestScore = Infinity;
-
-            for (const e of enemies) {
-              if (!e.alive) continue;
-              if (!hasLineOfSight(mech.pos, e.pos, false)) continue;
-              const core = getEnemyCoreCenter(e);
-              const proj = core.clone().project(camera);
-              if (proj.z < -1.0 || proj.z > 1.0) continue;
-
-              const sx = (proj.x * 0.5 + 0.5) * w;
-              const sy = (-proj.y * 0.5 + 0.5) * h;
-              const sd = Math.hypot(sx - cx, sy - cy);
-
-              const worldDist = Math.max(4.0, core.distanceTo(camera.position));
-              const apparentBonus = THREE.MathUtils.clamp(380 / worldDist, 4, 18);
-              const holdBonus = lockSystem.captureCandidate === e ? RETICLE_HOLD_HYSTERESIS_PX : 0;
-              const effectiveRadius = RETICLE_RING_RADIUS_PX + apparentBonus + holdBonus;
-
-              if (sd <= effectiveRadius) {
-                const score = sd - (lockSystem.captureCandidate === e ? 10 : 0);
-                if (score < bestScore) {
-                  bestScore = score;
-                  bestCandidate = e;
-                }
-              }
-            }
-
-            if (bestCandidate && !isFastPanning) {
-              if (lockSystem.captureCandidate === bestCandidate) {
-                lockSystem.captureTimer += dt;
-              } else {
-                lockSystem.captureCandidate = bestCandidate;
-                lockSystem.captureTimer = Math.max(dt, lockSystem.captureTimer * 0.35);
-              }
-
-              if (lockSystem.captureTimer >= CAPTURE_HOLD_DURATION) {
-                resetLockState(bestCandidate);
-                MechAudio.playLock();
-                showActionFeedback(`TARGET LOCKED: ${bestCandidate.name}`, '#ef4444');
-              }
-            } else if (lockSystem.captureCandidate) {
-              if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false)) {
-                resetCaptureState();
-              } else {
-                lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
-                if (lockSystem.captureTimer <= 0) {
-                  resetCaptureState();
-                }
-              }
-            }
-          } else if (!lockSystem.lockedTarget) {
-            resetCaptureState();
-          }
-
-          const target = lockSystem.lockedTarget;
-          let dist = 0;
-
-          if (target && target.alive) {
-            const targetCore = getEnemyCoreCenter(target);
-            dist = target.pos.distanceTo(mech.pos);
-
-            if (orbitLockCamEnabled) {
-              const rampT = THREE.MathUtils.clamp(springCam.lockEngageTimer / 0.04, 0, 1);
-              const engageEase = rampT * rampT * (3 - 2 * rampT);
-
-              const toTarget = targetCore.clone().sub(mech.pos);
-              const desiredYaw = Math.atan2(-toTarget.x, -toTarget.z);
-              let yawDiff = desiredYaw - mech.yaw;
-              while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
-              while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-              const yawTrackRate = (18.0 + 42.0 * engageEase) * tuning.orbitTrackSpeed;
-              mech.yaw += yawDiff * (1.0 - Math.exp(-yawTrackRate * dt));
-
-              const desiredPitch = solvePitchForWorldTarget(targetCore, springCam.currentShoulder);
-              const pitchTrackRate = 18.0 + 42.0 * engageEase;
-              mech.pitch += (desiredPitch - mech.pitch) * (1.0 - Math.exp(-pitchTrackRate * dt));
-            }
-
-            lockGroundRing.visible = true;
-            lockGroundRing.position.set(target.pos.x, target.pos.y + 0.08, target.pos.z);
-
-            const leftMuzzle = getArmMuzzleWorldPos('LEFT');
-            const rightMuzzle = getArmMuzzleWorldPos('RIGHT');
-            const wL = WEAPONS[equippedArms.LEFT];
-            const wR = WEAPONS[equippedArms.RIGHT];
-            leftPredLine.geometry.setFromPoints([leftMuzzle, targetCore]);
-            rightPredLine.geometry.setFromPoints([rightMuzzle, targetCore]);
-            leftPredLine.visible = !wL.isMelee || dist <= wL.maxRange;
-            rightPredLine.visible = !wR.isMelee || dist <= wR.maxRange;
-            leftPredMat.color.setHex(wL.color);
-            rightPredMat.color.setHex(wR.color);
-          } else {
-            lockGroundRing.visible = false;
-            leftPredLine.visible = false;
-            rightPredLine.visible = false;
-          }
-
-          const leftStatus = updateArmWeapon('LEFT', lockSystem.left, target, dist, dt);
-          const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, target, dist, dt);
-
-          const meleeTarget = getActiveMeleeTarget();
-          const captureRatio = lockSystem.captureCandidate ? Math.min(1, lockSystem.captureTimer / CAPTURE_HOLD_DURATION) : 0;
-          updateReticleConvergenceVisual(captureRatio, Boolean(target));
-
-          reticleBox.classList.toggle('locked', Boolean(target));
-          reticleBox.classList.toggle('locking', !target && captureRatio > 0);
-          reticleBox.classList.toggle('orbiting', Boolean(target && orbitLockCamEnabled));
-          reticleBox.classList.toggle('melee', Boolean(meleeTarget));
-          reticleBox.classList.toggle('cover-shot', mech.state === 'COVER');
-
-          if (target && target.alive) {
-            reticleTag.textContent = `${target.name} ${dist.toFixed(0)}m`;
-            reticleTag.classList.remove('hidden');
-            lockStageLabel.textContent = `LOCKED: ${target.name}`;
-            lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
-            lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
-          } else if (lockSystem.captureCandidate) {
-            reticleTag.textContent = `CAPTURING ${Math.round(captureRatio * 100)}%`;
-            reticleTag.classList.remove('hidden');
-            lockStageLabel.textContent = 'LOCK: CAPTURING';
-            lockTimerLabel.textContent = `${Math.round(captureRatio * 100)}%`;
-            lockFill.style.width = `${Math.round(captureRatio * 100)}%`;
-          } else {
-            reticleTag.textContent = '';
-            reticleTag.classList.add('hidden');
-            lockStageLabel.textContent = 'LOCK: SCANNING';
-            lockTimerLabel.textContent = '--';
-            lockFill.style.width = '0%';
-          }
-
-          const boostRatio = THREE.MathUtils.clamp(mech.boostGauge / 100, 0, 1);
-          const isLowBoost = !mech.overheated && mech.boostGauge < MIN_BOOST_THRESHOLD;
-          updateCurvedReticleHUD(
-            leftStatus.ratio,
-            leftStatus.ready,
-            leftStatus.outOfRange,
-            rightStatus.ratio,
-            rightStatus.ready,
-            rightStatus.outOfRange,
-            boostRatio,
-            isLowBoost,
-            mech.overheated,
-            Boolean(target && target.alive),
-            leftStatus.firing,
-            rightStatus.firing
-          );
-        }
-
-        function updateEnemies(dt, elapsedSec) {
-          const canCombat = gameModeState.screen === 'PLAYING';
-          for (const e of enemies) {
-            if (!e.alive) {
-              e.respawnTimer -= dt;
-              if (e.respawnTimer <= 0) {
-                e.alive = true;
-                e.hp = e.maxHp;
-                e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);
-                e.vel.set(0, 0, 0);
-                e.rig.root.visible = true;
-                spawnParticles(getEnemyCoreCenter(e), new THREE.Vector3(0, 3, 0), 0x38bdf8, 14, 7);
-              }
-              continue;
-            }
-
-            const ang = elapsedSec * 0.45 + e.phase;
-            const desiredX = THREE.MathUtils.clamp(e.homeX + Math.cos(ang) * e.patrolR, -ARENA_HALF + 8, ARENA_HALF - 8);
-            const desiredZ = THREE.MathUtils.clamp(e.homeZ + Math.sin(ang * 0.7) * (e.patrolR * 0.65), -ARENA_HALF + 8, ARENA_HALF - 8);
-            const dx = desiredX - e.pos.x;
-            const dz = desiredZ - e.pos.z;
-            const dist = Math.hypot(dx, dz);
-            if (dist > 0.2) {
-              const spd = Math.min(7.5, dist * 1.4);
-              e.vel.x += ((dx / dist) * spd - e.vel.x) * (1.0 - Math.exp(-6.0 * dt));
-              e.vel.z += ((dz / dist) * spd - e.vel.z) * (1.0 - Math.exp(-6.0 * dt));
-            } else {
-              e.vel.x *= Math.exp(-3.5 * dt);
-              e.vel.z *= Math.exp(-3.5 * dt);
-            }
-            const nextX = e.pos.x + e.vel.x * dt;
-            const nextZ = e.pos.z + e.vel.z * dt;
-            const enemyPad = MECH_RADIUS + 0.45;
-            if (!pointCollidesObstacle2D(nextX, nextZ, enemyPad)) {
-              e.pos.x = nextX;
-              e.pos.z = nextZ;
-            } else if (!pointCollidesObstacle2D(nextX, e.pos.z, enemyPad)) {
-              e.pos.x = nextX;
-              e.vel.z = 0;
-            } else if (!pointCollidesObstacle2D(e.pos.x, nextZ, enemyPad)) {
-              e.pos.z = nextZ;
-              e.vel.x = 0;
-            } else {
-              e.vel.x = 0;
-              e.vel.z = 0;
-            }
-            for (let j = 0; j < obstacles.length; j++) {
-              const obs = obstacles[j];
-              if (obs.isRooftopPart) continue;
-              const minX = obs.x - obs.halfW - enemyPad;
-              const maxX = obs.x + obs.halfW + enemyPad;
-              const minZ = obs.z - obs.halfD - enemyPad;
-              const maxZ = obs.z + obs.halfD + enemyPad;
-              if (e.pos.x > minX && e.pos.x < maxX && e.pos.z > minZ && e.pos.z < maxZ) {
-                const pL = e.pos.x - minX;
-                const pR = maxX - e.pos.x;
-                const pT = e.pos.z - minZ;
-                const pB = maxZ - e.pos.z;
-                const mp = Math.min(pL, pR, pT, pB);
-                if (mp === pL) e.pos.x = minX;
-                else if (mp === pR) e.pos.x = maxX;
-                else if (mp === pT) e.pos.z = minZ;
-                else e.pos.z = maxZ;
-              }
-            }
-            e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-            e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-            const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
-            if (targetGroundY >= e.pos.y) {
-              e.pos.y = targetGroundY;
-            } else {
-              e.pos.y += (targetGroundY - e.pos.y) * (1.0 - Math.exp(-16.0 * dt));
-              if (e.pos.y < targetGroundY) e.pos.y = targetGroundY;
-            }
-
-            const enemyGrounded = (e.pos.y - targetGroundY) <= 0.22;
-            emitMechGroundFriction(
-              e,
-              e.pos,
-              e.vel,
-              e.yaw,
-              enemyGrounded,
-              tuning.groundDragFactor,
-              1.0,
-              0,
-              dt
-            );
-
-            const toPlayer = mech.pos.clone().sub(e.pos);
-            const distToPlayer = toPlayer.length();
-            const hasLos = canCombat && !mech.isDestroyed && distToPlayer < 135 && hasLineOfSight(e.pos, mech.pos, false);
-
-            const desiredYaw = hasLos
-              ? Math.atan2(-toPlayer.x, -toPlayer.z)
-              : (Math.hypot(e.vel.x, e.vel.z) > 0.3 ? Math.atan2(-e.vel.x, -e.vel.z) : e.yaw);
-            let yawDiff = desiredYaw - e.yaw;
-            while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
-            while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-            e.yaw += yawDiff * (1.0 - Math.exp(-6.5 * dt));
-
-            e.fireCooldown -= dt;
-            if (enemyAttackEnabled && hasLos && e.fireCooldown <= 0) {
-              e.fireCooldown = e.fireRate + Math.random() * 0.6;
-              const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
-              const aimTarget = new THREE.Vector3(
-                mech.pos.x + (Math.random() - 0.5) * 1.4,
-                mech.pos.y + TORSO_CORE_Y - mech.crouchFactor * 0.3 + (Math.random() - 0.5) * 0.6,
-                mech.pos.z + (Math.random() - 0.5) * 1.4
-              );
-              const shotDir = aimTarget.sub(muzzle).normalize();
-              spawnProjectile(muzzle, shotDir, 42.0, 58, 0xef4444, false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
-            }
-
-            if (e.grenadeReloadTimer > 0) {
-              e.grenadeReloadTimer = Math.max(0, e.grenadeReloadTimer - dt);
-            }
-            if (
-              enemyAttackEnabled &&
-              canCombat &&
-              !mech.isDestroyed &&
-              e.grenadeReloadTimer <= 0 &&
-              distToPlayer >= ENEMY_GRENADE_SPEC.minRange &&
-              distToPlayer <= ENEMY_GRENADE_SPEC.maxRange
-            ) {
-              e.grenadeReloadTimer = ENEMY_GRENADE_SPEC.reloadTime + Math.random() * 1.2;
-              const leadPos = new THREE.Vector3(
-                mech.pos.x + mech.vel.x * 0.45,
-                mech.pos.y,
-                mech.pos.z + mech.vel.z * 0.45
-              );
-              spawnEnemyGrenade(e, leadPos);
-            }
-
-            if (e.hitFlash > 0) {
-              e.hitFlash = Math.max(0, e.hitFlash - dt);
-            }
-
-            e.rig.root.position.copy(e.pos);
-            e.rig.root.rotation.y = e.yaw;
-            const eSpd = Math.hypot(e.vel.x, e.vel.z);
-            if (eSpd > 0.35) {
-              const stride = Math.sin(elapsedSec * 7.5 + e.phase) * 0.36;
-              e.rig.leftLeg.legPivot.rotation.x = stride;
-              e.rig.rightLeg.legPivot.rotation.x = -stride;
-              e.rig.leftLeg.shinGroup.rotation.x = Math.max(0, -stride * 0.65);
-              e.rig.rightLeg.shinGroup.rotation.x = Math.max(0, stride * 0.65);
-            } else {
-              e.rig.leftLeg.legPivot.rotation.x *= Math.exp(-8 * dt);
-              e.rig.rightLeg.legPivot.rotation.x *= Math.exp(-8 * dt);
-            }
-
-            if (e.trailSet) {
-              const eTurning = Math.abs(yawDiff) > 0.035;
-              updateFighterMechTrails(e.rig, e.trailSet, {
-                wingtipActive: eSpd > 4.5 && (eTurning || eSpd > 6.5),
-                strakeActive: eSpd > 5.5,
-                exhaustActive: eSpd > 3.8
-              });
-            }
-          }
-        }
-
-        function updateProjectiles(dt) {
-          for (let i = projectiles.length - 1; i >= 0; i--) {
-            const p = projectiles[i];
-            p.life -= dt;
-
-            const prevX = p.pos.x;
-            const prevY = p.pos.y;
-            const prevZ = p.pos.z;
-            const nextX = prevX + p.vel.x * dt;
-            const nextY = prevY + p.vel.y * dt;
-            const nextZ = prevZ + p.vel.z * dt;
-
-            let wallT = 2.0;
-
-            const segLen = Math.hypot(nextX - prevX, nextY - prevY, nextZ - prevZ);
-            const terrSteps = Math.max(1, Math.min(24, Math.ceil(segLen / 0.6)));
-            for (let s = 1; s <= terrSteps; s++) {
-              const t = s / terrSteps;
-              const sx = prevX + (nextX - prevX) * t;
-              const sy = prevY + (nextY - prevY) * t;
-              const sz = prevZ + (nextZ - prevZ) * t;
-              if (sy <= getGroundHeightAt(sx, sz) + 0.05) {
-                wallT = t;
-                break;
-              }
-            }
-
-            for (let j = 0; j < obstacles.length; j++) {
-              const obs = obstacles[j];
-              const tHit = segmentAABBEntryT(
-                prevX, prevY, prevZ,
-                nextX, nextY, nextZ,
-                obs.x - obs.halfW, obs.baseY - 2.0, obs.z - obs.halfD,
-                obs.x + obs.halfW, obs.topY, obs.z + obs.halfD
-              );
-              if (tHit !== null && tHit < wallT) {
-                wallT = tHit;
-              }
-            }
-
-            let remove = false;
-            let contactPos = null;
-            const impDir = new THREE.Vector3(p.vel.x, 0, p.vel.z);
-            if (impDir.lengthSq() > 1e-6) impDir.normalize();
-
-            if (p.isPlayer) {
-              let hitEnemy = null;
-              let bestEnemyT = wallT;
-              for (let j = 0; j < enemies.length; j++) {
-                const e = enemies[j];
-                if (!e.alive) continue;
-                const core = getEnemyCoreCenter(e);
-                const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, core.x, core.y, core.z);
-                if (res.distSq < 1.55 * 1.55 && res.t <= bestEnemyT) {
-                  bestEnemyT = res.t;
-                  hitEnemy = e;
-                }
-              }
-              if (hitEnemy) {
-                p.pos.set(
-                  prevX + (nextX - prevX) * bestEnemyT,
-                  prevY + (nextY - prevY) * bestEnemyT,
-                  prevZ + (nextZ - prevZ) * bestEnemyT
-                );
-                contactPos = p.pos.clone();
-                if (!p.isHeavyBlast) {
-                  damageEnemy(hitEnemy, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir);
-                }
-                remove = true;
-              }
-            } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
-              const pCoreY = mech.pos.y + TORSO_CORE_Y - mech.crouchFactor * 0.35;
-              const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
-              if (res.distSq < 1.35 * 1.35 && res.t <= wallT) {
-                p.pos.set(
-                  prevX + (nextX - prevX) * res.t,
-                  prevY + (nextY - prevY) * res.t,
-                  prevZ + (nextZ - prevZ) * res.t
-                );
-                damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
-                spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), 0xef4444, 6, 5);
-                remove = true;
-              }
-            }
-
-            if (!remove && wallT <= 1.0) {
-              p.pos.set(
-                prevX + (nextX - prevX) * wallT,
-                prevY + (nextY - prevY) * wallT,
-                prevZ + (nextZ - prevZ) * wallT
-              );
-              contactPos = p.pos.clone();
-              if (!p.isHeavyBlast) {
-                spawnParticles(p.pos, new THREE.Vector3(0, 2.4, 0), p.colorHex, 4, 4);
-              }
-              remove = true;
-            }
-
-            if (!remove) {
-              p.pos.set(nextX, nextY, nextZ);
-              p.mesh.position.copy(p.pos);
-              if (p.trail) {
-                appendVaporTrailPoint(p.trail, p.pos, true);
-              }
-              if (
-                p.life <= 0 ||
-                Math.abs(p.pos.x) > ARENA_HALF + 4 ||
-                Math.abs(p.pos.z) > ARENA_HALF + 4
-              ) {
-                if (p.isHeavyBlast && p.life > 0) {
-                  contactPos = p.pos.clone();
-                }
-                remove = true;
-              }
-            }
-
-            if (remove) {
-              if (p.isHeavyBlast && contactPos) {
-                const blastR = p.blastRadius || 7.0;
-                const blastGroundPos = new THREE.Vector3(
-                  contactPos.x,
-                  Math.max(getGroundHeightAt(contactPos.x, contactPos.z), contactPos.y - 0.5),
-                  contactPos.z
-                );
-                MechAudio.playExplosion();
-                spawnParticles(contactPos, new THREE.Vector3(0, 6.5, 0), p.colorHex, 26, 12);
-                spawnGrenadeBlastEffect(blastGroundPos, blastR);
-
-                for (let j = 0; j < enemies.length; j++) {
-                  const e = enemies[j];
-                  if (!e.alive) continue;
-                  const core = getEnemyCoreCenter(e);
-                  const distToBlast = core.distanceTo(contactPos);
-                  if (distToBlast <= blastR) {
-                    const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(distToBlast / blastR, 0, 1);
-                    const dir = core.clone().sub(contactPos);
-                    dir.y = 0;
-                    if (dir.lengthSq() < 1e-6) dir.copy(impDir);
-                    else dir.normalize();
-                    damageEnemy(
-                      e,
-                      p.damage * falloff,
-                      core,
-                      p.colorHex,
-                      (p.impactForce || 19.0) * falloff,
-                      dir
-                    );
-                  }
-                }
-              }
-              if (p.trail) releaseVaporTrail(p.trail);
-              scene.remove(p.mesh);
-              p.mesh.material.dispose();
-              projectiles.splice(i, 1);
-            }
-          }
-        }
-
-        function updateParticlesAndEffects(dt) {
-          for (let i = particles.length - 1; i >= 0; i--) {
-            const pt = particles[i];
-            pt.life -= dt;
-            if (pt.life <= 0) {
-              scene.remove(pt.mesh);
-              pt.mesh.material.dispose();
-              particles.splice(i, 1);
-              continue;
-            }
-            pt.vy -= 9.5 * dt;
-            pt.mesh.position.x += pt.vx * dt;
-            pt.mesh.position.y += pt.vy * dt;
-            pt.mesh.position.z += pt.vz * dt;
-            const ratio = THREE.MathUtils.clamp(pt.life / pt.maxLife, 0, 1);
-            pt.mesh.material.opacity = ratio;
-            const sc = 0.4 + ratio * 0.9;
-            pt.mesh.scale.set(sc, sc, sc);
-          }
-
-          for (let i = floatingLabels.length - 1; i >= 0; i--) {
-            const lbl = floatingLabels[i];
-            lbl.life -= dt;
-            lbl.pos.y += lbl.vy * dt;
-            if (lbl.life <= 0) floatingLabels.splice(i, 1);
-          }
-
-          for (let i = hitIndicators.length - 1; i >= 0; i--) {
-            hitIndicators[i].life -= dt;
-            if (hitIndicators[i].life <= 0) hitIndicators.splice(i, 1);
-          }
-
-          if (slashEffectTimer > 0) {
-            slashEffectTimer = Math.max(0, slashEffectTimer - dt);
-            const ratio = slashEffectTimer / 0.28;
-            slashArcMesh.visible = true;
-            slashArcMesh.position.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
-            slashArcMesh.rotation.z = mech.yaw + (mech.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
-            slashArcMesh.material.opacity = ratio * 0.92;
-          } else {
-            slashArcMesh.visible = false;
-            slashArcMesh.material.opacity = 0;
-          }
-
-          if (longTapPulse) {
-            longTapPulse.life -= dt;
-            if (longTapPulse.life <= 0) longTapPulse = null;
-          }
-
-          if (destroyFlashTimer > 0) {
-            destroyFlashTimer = Math.max(0, destroyFlashTimer - dt);
-          }
-
-          updateGroundFrictionEffects(dt);
-          updateTouchViz(dt);
-        }
-
-        const playerTrailSet = createFighterMechTrailSet(true);
-
-        function updateMechRig(dt, elapsedSec) {
-          if (!playerRig || mech.isDestroyed) return;
-
-          const targetCrouch = mech.state === 'COVER' ? 1.0 : 0.0;
-          mech.crouchFactor += (targetCrouch - mech.crouchFactor) * (1.0 - Math.exp(-12.0 * dt));
-
-          mech.leftRecoil = Math.max(0, mech.leftRecoil - dt * 1.6);
-          mech.rightRecoil = Math.max(0, mech.rightRecoil - dt * 1.6);
-          mech.meleeSwingTimer = Math.max(0, mech.meleeSwingTimer - dt);
-          mech.leftMeleeSwingTimer = Math.max(0, mech.leftMeleeSwingTimer - dt);
-          mech.rightMeleeSwingTimer = Math.max(0, mech.rightMeleeSwingTimer - dt);
-
-          const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-          const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-          const localVx = mech.vel.x * right.x + mech.vel.z * right.z;
-          const localVz = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-          const horizSpeed = Math.hypot(mech.vel.x, mech.vel.z);
-
-          const targetSlideBlend = mech.state === 'SLIDE' ? 1.0 : 0.0;
-          const blendRate = mech.state === 'SLIDE' ? (6.5 + mech.slideBlendFactor * 9.5) : 10.0;
-          mech.slideBlendFactor += (targetSlideBlend - mech.slideBlendFactor) * (1.0 - Math.exp(-blendRate * dt));
-
-          playerRig.root.position.copy(mech.pos);
-          playerRig.root.rotation.y = mech.yaw;
-
-          const isRetroThrusting = mech.airBrakeActive && mech.airBrakeTimer > 0 && !mech.isGrounded;
-          const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
-          const hoverBob = isBoosting ? Math.sin(elapsedSec * 14.0) * 0.03 : 0;
-          playerRig.pelvisGroup.position.y = 0.84 - mech.crouchFactor * 0.28 + hoverBob;
-
-          const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22) - mech.crouchFactor * 0.18;
-          const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;
-          const targetRollLean = THREE.MathUtils.clamp(-localVx * rollScale, -0.24, 0.24);
-          const torsoSmoothRate = mech.state === 'SLIDE' ? (7.0 + 7.0 * mech.slideBlendFactor) : 12.0;
-          playerRig.torsoPivot.rotation.x += (targetPitchLean - playerRig.torsoPivot.rotation.x) * (1.0 - Math.exp(-12.0 * dt));
-          playerRig.torsoPivot.rotation.z += (targetRollLean - playerRig.torsoPivot.rotation.z) * (1.0 - Math.exp(-torsoSmoothRate * dt));
-
-          if (mech.crouchFactor > 0.15) {
-            const cf = mech.crouchFactor;
-            playerRig.leftLeg.legPivot.rotation.x = -0.65 * cf;
-            playerRig.rightLeg.legPivot.rotation.x = -0.55 * cf;
-            playerRig.leftLeg.shinGroup.rotation.x = 1.12 * cf;
-            playerRig.rightLeg.shinGroup.rotation.x = 0.98 * cf;
-          } else if (!mech.isGrounded || isBoosting) {
-            playerRig.leftLeg.legPivot.rotation.x = 0.26;
-            playerRig.rightLeg.legPivot.rotation.x = 0.14;
-            playerRig.leftLeg.shinGroup.rotation.x = 0.34;
-            playerRig.rightLeg.shinGroup.rotation.x = 0.24;
-          } else if (horizSpeed > 0.6) {
-            const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, horizSpeed * 0.05);
-            playerRig.leftLeg.legPivot.rotation.x = stride;
-            playerRig.rightLeg.legPivot.rotation.x = -stride;
-            playerRig.leftLeg.shinGroup.rotation.x = Math.max(0, -stride * 0.7);
-            playerRig.rightLeg.shinGroup.rotation.x = Math.max(0, stride * 0.7);
-          } else {
-            playerRig.leftLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
-            playerRig.rightLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
-            playerRig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
-            playerRig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
-          }
-
-          const coverAimLift = mech.crouchFactor * 0.36;
-          const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
-          const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
-          playerRig.leftArmGroup.rotation.x = coverAimLift + mech.leftRecoil * 0.9 + leftSwing;
-          playerRig.rightArmGroup.rotation.x = coverAimLift + mech.rightRecoil * 0.9 + rightSwing;
-
-          if (playerRig.leftBladeMat) {
-            playerRig.leftBladeMat.opacity = equippedArms.LEFT === 'BL'
-              ? (mech.leftMeleeSwingTimer > 0 ? 0.98 : 0.38)
-              : 0.0;
-          }
-          if (playerRig.rightBladeMat) {
-            playerRig.rightBladeMat.opacity = equippedArms.RIGHT === 'BL'
-              ? (mech.rightMeleeSwingTimer > 0 ? 0.98 : 0.38)
-              : 0.0;
-          }
-
-          const flameOpacity = isBoosting ? THREE.MathUtils.clamp(0.45 + horizSpeed * 0.02, 0.45, 0.95) : 0.0;
-          playerRig.flameMat.opacity += (flameOpacity - playerRig.flameMat.opacity) * (1.0 - Math.exp(-16.0 * dt));
-          for (let i = 0; i < playerRig.thrusterFlames.length; i++) {
-            const cone = playerRig.thrusterFlames[i];
-            const pulse = 0.85 + Math.sin(elapsedSec * 36.0 + i * 1.7) * 0.22;
-            cone.scale.set(1.0, isBoosting ? pulse * 1.25 : 0.4, 1.0);
-          }
-          for (let i = 0; i < playerRig.wingBinders.length; i++) {
-            const wb = playerRig.wingBinders[i];
-            const targetSpread = wb.baseZ + wb.side * (isBoosting ? -0.24 : 0.0);
-            wb.pivot.rotation.z += (targetSpread - wb.pivot.rotation.z) * (1.0 - Math.exp(-10.0 * dt));
-          }
-
-          const mechSpeed = Math.hypot(mech.vel.x, mech.vel.y, mech.vel.z);
-          const hasHighLoadManeuver =
-            mech.state === 'SLIDE' ||
-            mech.state === 'MELEE' ||
-            mech.state === 'BRAKE' ||
-            Math.abs(localVx) > 8.0 ||
-            swipeSmooth.lastAngularSpeed > 1.8;
-          updateFighterMechTrails(playerRig, playerTrailSet, {
-            wingtipActive: mechSpeed > 6.5 && (hasHighLoadManeuver || !mech.isGrounded || isBoosting),
-            strakeActive: isBoosting || mech.state === 'SLIDE' || mech.state === 'JUMP' || mechSpeed > 15.0,
-            exhaustActive: isBoosting || isRetroThrusting || mechSpeed > 9.0
-          });
-        }
 
         function updateSimulation(dt, elapsedSec) {
           const now = performance.now();
 
-          if (radialState.holdingButton && !radialState.menuOpen) {
-            const holdElapsed = now - radialState.pressStartTime;
-            const holdRatio = THREE.MathUtils.clamp(holdElapsed / RADIAL_LONG_TAP_MS, 0, 1);
-            if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', `${(holdRatio * 360).toFixed(1)}deg`);
-            if (holdElapsed >= RADIAL_LONG_TAP_MS) {
-              if (centerSwapBtn) centerSwapBtn.classList.remove('charging');
-              if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '360deg');
-              const originX = Number.isFinite(radialState.lastPointerX) ? radialState.lastPointerX : null;
-              const originY = Number.isFinite(radialState.lastPointerY) ? radialState.lastPointerY : null;
-              setRadialMenuOpen(true, originX, originY);
-              MechAudio.playUiClick();
-            }
-          } else if (!radialState.holdingButton && centerSwapProgress && !radialState.menuOpen) {
-            centerSwapProgress.style.setProperty('--swap-deg', '0deg');
-          }
-
-          let timerUiDirty = false;
-          if (gameModeState.penaltyFlashTimer > 0) {
-            gameModeState.penaltyFlashTimer = Math.max(0, gameModeState.penaltyFlashTimer - dt);
-            timerUiDirty = true;
-          }
-          if (gameModeState.penaltyNoticeTimer > 0) {
-            gameModeState.penaltyNoticeTimer = Math.max(0, gameModeState.penaltyNoticeTimer - dt);
-            timerUiDirty = true;
-          }
-
           if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
+            if (gameModeState.penaltyFlashTimer > 0) {
+              gameModeState.penaltyFlashTimer = Math.max(0, gameModeState.penaltyFlashTimer - dt);
+            }
+            if (gameModeState.penaltyNoticeTimer > 0) {
+              gameModeState.penaltyNoticeTimer = Math.max(0, gameModeState.penaltyNoticeTimer - dt);
+            }
             gameModeState.timerRemaining = Math.max(0, gameModeState.timerRemaining - dt);
             syncMode120TimerHUD();
             if (gameModeState.timerRemaining <= 0) {
               finish120Mode();
               return;
             }
-          } else if (timerUiDirty) {
-            syncMode120TimerHUD();
           }
+
+          if (lockSystem.manualUnlockCooldown > 0) {
+            lockSystem.manualUnlockCooldown = Math.max(0, lockSystem.manualUnlockCooldown - dt);
+          }
+
+          if (radialState.holdingButton) {
+            const heldMs = now - radialState.pressStartTime;
+            const prog = THREE.MathUtils.clamp(heldMs / RADIAL_LONG_TAP_MS, 0, 1);
+            if (centerSwapProgress) {
+              centerSwapProgress.style.setProperty('--swap-deg', `${(prog * 360).toFixed(1)}deg`);
+            }
+            if (!radialState.menuOpen && heldMs >= RADIAL_LONG_TAP_MS && gameModeState.screen === 'PLAYING') {
+              setRadialMenuOpen(true, radialState.lastPointerX, radialState.lastPointerY);
+            }
+            if (radialState.menuOpen) {
+              updateRadialSelectionFromPointer(radialState.lastPointerX, radialState.lastPointerY);
+            }
+          }
+
+          if (input.active && input.mode === 'PENDING' && !input.longTapFired && gameModeState.screen === 'PLAYING') {
+            const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
+            const elapsed = now - input.startTime;
+            const pauseSinceMove = now - input.lastMoveTime;
+            if (drift >= LONG_TAP_MAX_DRIFT || input.totalTravel > LONG_TAP_MAX_TRAVEL) {
+              input.longTapPreview = null;
+              if (elapsed >= 95 || pauseSinceMove >= SWIPE_STOP_COMMIT_MS) {
+                commitSwipeMode(now);
+              }
+            } else if (elapsed >= LONG_TAP_DURATION) {
+              input.mode = 'LONG_TAP';
+              input.longTapFired = true;
+              const preview = input.longTapPreview;
+              const res = handleLongPressDestination(input.startX, input.startY);
+              if (res) {
+                const pt = toCanvasLocal(input.startX, input.startY);
+                longTapPulse = {
+                  x: pt.x,
+                  y: pt.y,
+                  type: res.type || 'MOVE',
+                  life: 0.42,
+                  maxLife: 0.42
+                };
+              } else if (preview && preview.type === 'BRAKE') {
+                const pt = toCanvasLocal(input.startX, input.startY);
+                longTapPulse = {
+                  x: pt.x,
+                  y: pt.y,
+                  type: 'BRAKE',
+                  life: 0.36,
+                  maxLife: 0.36
+                };
+              }
+            }
+          }
+
+          if (input.active && input.mode === 'LONG_TAP' && !mech.isGrounded && gameModeState.screen === 'PLAYING') {
+            triggerAirInertiaCancel(input.lastX, input.lastY, false);
+          }
+
+          if (mech.airBrakeTimer > 0) {
+            mech.airBrakeTimer = Math.max(0, mech.airBrakeTimer - dt);
+            if (mech.airBrakeTimer <= 0) mech.airBrakeActive = false;
+          }
+          if (mech.airBrakeParticleTimer > 0) {
+            mech.airBrakeParticleTimer = Math.max(0, mech.airBrakeParticleTimer - dt);
+          }
+          const targetBrakeRamp = (mech.airBrakeActive && !mech.isGrounded) ? 1.0 : 0.0;
+          const rampRate = targetBrakeRamp > mech.airBrakeRamp ? 7.5 : 4.2;
+          mech.airBrakeRamp += (targetBrakeRamp - mech.airBrakeRamp) * (1.0 - Math.exp(-rampRate * dt));
 
           if (mech.isDestroyed) {
             mech.respawnTimer -= dt;
             if (mech.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
               const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
-              const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
               mech.isDestroyed = false;
               mech.hp = mech.maxHp;
               syncArmorHudImmediate(1.0);
+              mech.pos.set(areaCfg.spawnX, getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ), areaCfg.spawnZ);
+              mech.vel.set(0, 0, 0);
               mech.boostGauge = 100;
               mech.overheated = false;
               mech.state = 'IDLE';
               mech.boostSource = 'NONE';
-              mech.lastSlideSign = 0;
-              mech.lastSlideTime = 0;
               mech.airBrakeActive = false;
               mech.airBrakeTimer = 0;
               mech.airBrakeRamp = 0;
-              mech.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
-              mech.vel.set(0, 0, 0);
-              mech.isGrounded = true;
               playerRig.root.visible = true;
-              showActionFeedback('再展開完了・戦闘再開', '#34d399');
-            }
-          }
-
-          if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
-            const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
-            const elapsedMs = now - input.startTime;
-            if (drift < LONG_TAP_MAX_DRIFT && input.totalTravel <= LONG_TAP_MAX_TRAVEL) {
-              if (elapsedMs >= LONG_TAP_DURATION) {
-                input.longTapFired = true;
-                input.mode = 'LONG_TAP';
-                const res = handleLongPressDestination(input.startX, input.startY);
-                if (res && res.type) {
-                  const pt = toCanvasLocal(input.startX, input.startY);
-                  longTapPulse = { x: pt.x, y: pt.y, type: res.type, life: 0.36, maxLife: 0.36 };
-                }
-                input.longTapPreview = null;
-              }
-            } else if ((now - input.lastMoveTime) > SWIPE_STOP_COMMIT_MS) {
-              commitSwipeMode(now);
-            }
-          } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed && !mech.isGrounded) {
-            const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
-            if (drift < LONG_TAP_MAX_DRIFT * 1.5) {
-              triggerAirInertiaCancel(input.lastX, input.lastY, false);
-            }
-          }
-
-          if (mech.airBrakeParticleTimer > 0) {
-            mech.airBrakeParticleTimer = Math.max(0, mech.airBrakeParticleTimer - dt);
-          }
-          if (mech.airBrakeTimer > 0) {
-            mech.airBrakeTimer = Math.max(0, mech.airBrakeTimer - dt);
-            if (mech.airBrakeTimer <= 0 || mech.isGrounded) {
-              mech.airBrakeActive = false;
-              mech.airBrakeTimer = 0;
-            }
-          }
-
-          const targetRetroRamp = (mech.airBrakeActive && mech.airBrakeTimer > 0 && !mech.isGrounded) ? 1.0 : 0.0;
-          const retroRampRate = targetRetroRamp > mech.airBrakeRamp ? 6.5 : 8.5;
-          mech.airBrakeRamp += (targetRetroRamp - mech.airBrakeRamp) * (1.0 - Math.exp(-retroRampRate * dt));
-          if (Math.abs(mech.airBrakeRamp - targetRetroRamp) < 0.002) {
-            mech.airBrakeRamp = targetRetroRamp;
-          }
-
-          if (mech.overheated) {
-            const ohRecov = mech.isGrounded ? 26.0 : 18.0;
-            mech.boostGauge = Math.min(100, mech.boostGauge + ohRecov * dt);
-            if (mech.boostGauge >= 100) {
-              mech.boostGauge = 100;
-              mech.overheated = false;
-              showActionFeedback('BOOST SYSTEM RECOVERED', '#34d399');
+              springCam.initialized = false;
+              showActionFeedback('緊急再展開完了', '#34d399');
             }
           } else {
-            const isThrusting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'MELEE' || mech.airBrakeActive;
-            if (!isThrusting) {
-              const regen = mech.isGrounded ? (mech.state === 'COVER' ? 36.0 : 28.0) : 10.0;
-              mech.boostGauge = Math.min(100, mech.boostGauge + regen * dt);
-            }
-          }
-
-          if (mech.stateTimer > 0) {
-            mech.stateTimer = Math.max(0, mech.stateTimer - dt);
-            if (mech.stateTimer <= 0 && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'BRAKE' || mech.state === 'MELEE')) {
-              mech.state = 'IDLE';
-              mech.boostSource = 'NONE';
-            }
-          }
-
-          if (!mech.isDestroyed && !mech.isGrounded && (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0)) {
-            clearAutoRoute();
-            mech.state = 'IDLE';
-            mech.boostSource = 'NONE';
-          }
-
-          if (!mech.isDestroyed && mech.isGrounded && mech.state === 'AUTO_MOVE' && mech.routeWaypoints.length > 0) {
-            const movedSinceCheck = Math.hypot(
-              mech.pos.x - mech.autoMoveLastPos.x,
-              mech.pos.z - mech.autoMoveLastPos.z
-            );
-            if (movedSinceCheck > 0.35) {
-              mech.autoMoveLastPos.copy(mech.pos);
-              mech.autoMoveStuckTimer = 0;
-            } else {
-              mech.autoMoveStuckTimer += dt;
+            const boostRecoverRate = (mech.state === 'IDLE' || mech.state === 'COVER') ? 22.0 : 12.0;
+            mech.boostGauge = Math.min(100, mech.boostGauge + boostRecoverRate * dt);
+            if (mech.overheated && mech.boostGauge >= 100.0) {
+              mech.overheated = false;
+              showActionFeedback('BOOST COOLING COMPLETE - 推力復帰', '#38bdf8');
             }
 
-            const wp = mech.routeWaypoints[0];
-            const toWpX = wp.x - mech.pos.x;
-            const toWpZ = wp.z - mech.pos.z;
-            const distWp = Math.hypot(toWpX, toWpZ);
-            const isLast = mech.routeWaypoints.length === 1;
-
-            if (mech.autoMoveStuckTimer > 0.75) {
-              const nearCover = Boolean(
-                mech.routeTargetObstacle &&
-                Math.hypot(mech.pos.x - mech.routeTargetObstacle.x, mech.pos.z - mech.routeTargetObstacle.z) <=
-                  Math.max(mech.routeTargetObstacle.halfW, mech.routeTargetObstacle.halfD) + MECH_RADIUS + 2.2
-              );
-              clearAutoRoute();
-              mech.state = nearCover ? 'COVER' : 'IDLE';
-              mech.boostSource = 'NONE';
-            } else if (distWp < (isLast ? 1.05 : 2.15)) {
-              mech.routeWaypoints.shift();
-              mech.autoMoveStuckTimer = 0;
-              mech.autoMoveLastPos.copy(mech.pos);
-              if (mech.routeWaypoints.length === 0) {
-                const arrivedCover = Boolean(mech.routeTargetObstacle);
-                mech.vel.x *= 0.2;
-                mech.vel.z *= 0.2;
-                mech.state = arrivedCover ? 'COVER' : 'IDLE';
+            if (mech.stateTimer > 0) {
+              mech.stateTimer -= dt;
+              if (mech.stateTimer <= 0 && mech.state !== 'AUTO_MOVE' && mech.state !== 'COVER') {
+                mech.state = 'IDLE';
                 mech.boostSource = 'NONE';
-                routeLine.visible = false;
-                targetRing.visible = false;
-                if (!arrivedCover) setHighlightedObstacle(null);
-                showActionFeedback(
-                  arrivedCover ? 'カバー展開完了（被弾ダメージ軽減・射撃可）' : '目標ポイント到達',
-                  arrivedCover ? '#34d399' : '#38bdf8'
-                );
-              }
-            } else {
-              const dirX = toWpX / distWp;
-              const dirZ = toWpZ / distWp;
-              const targetSpd = Math.min(23.5, Math.max(9.0, distWp * 4.5));
-              const accelAlpha = 1.0 - Math.exp(-8.5 * dt);
-              mech.vel.x += (dirX * targetSpd - mech.vel.x) * accelAlpha;
-              mech.vel.z += (dirZ * targetSpd - mech.vel.z) * accelAlpha;
-
-              if (routeLine.visible) {
-                const pts = [new THREE.Vector3(mech.pos.x, mech.pos.y + 0.24, mech.pos.z)];
-                for (let i = 0; i < mech.routeWaypoints.length; i++) {
-                  const wpt = mech.routeWaypoints[i];
-                  pts.push(new THREE.Vector3(wpt.x, wpt.y + 0.24, wpt.z));
-                }
-                routeLine.geometry.dispose();
-                routeLine.geometry = new THREE.BufferGeometry().setFromPoints(pts);
               }
             }
-          }
+            if (mech.meleeSwingTimer > 0) mech.meleeSwingTimer = Math.max(0, mech.meleeSwingTimer - dt);
+            if (mech.leftMeleeSwingTimer > 0) mech.leftMeleeSwingTimer = Math.max(0, mech.leftMeleeSwingTimer - dt);
+            if (mech.rightMeleeSwingTimer > 0) mech.rightMeleeSwingTimer = Math.max(0, mech.rightMeleeSwingTimer - dt);
 
-          if (!mech.isDestroyed) {
+            if (mech.state === 'AUTO_MOVE' && mech.routeWaypoints.length > 0) {
+              const wp = mech.routeWaypoints[0];
+              const toWp = new THREE.Vector3(wp.x - mech.pos.x, 0, wp.z - mech.pos.z);
+              const distWp = toWp.length();
+
+              if (distWp < 2.2) {
+                mech.routeWaypoints.shift();
+                if (mech.routeWaypoints.length === 0) {
+                  if (mech.routeTargetObstacle) {
+                    mech.state = 'COVER';
+                    mech.boostSource = 'NONE';
+                    const obs = mech.routeTargetObstacle;
+                    const toObs = new THREE.Vector3(obs.x - mech.pos.x, 0, obs.z - mech.pos.z);
+                    if (toObs.lengthSq() > 0.01) {
+                      mech.yaw = Math.atan2(-toObs.x, -toObs.z);
+                    }
+                    showActionFeedback('カバー展開完了（被弾軽減中）', '#34d399');
+                  } else {
+                    mech.state = 'IDLE';
+                    mech.boostSource = 'NONE';
+                  }
+                  clearAutoRoute();
+                }
+              } else {
+                toWp.normalize();
+                const desiredYaw = Math.atan2(-toWp.x, -toWp.z);
+                let yawDiff = desiredYaw - mech.yaw;
+                while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+                while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+                mech.yaw += yawDiff * Math.min(1, dt * 8.5);
+
+                const moveSpeed = 14.5 * getBoostThrustMultiplier();
+                mech.vel.x += (toWp.x * moveSpeed - mech.vel.x) * Math.min(1, dt * 5.0);
+                mech.vel.z += (toWp.z * moveSpeed - mech.vel.z) * Math.min(1, dt * 5.0);
+              }
+            }
+
+            const targetCrouch = mech.state === 'COVER' ? 1.0 : 0.0;
+            mech.crouchFactor += (targetCrouch - mech.crouchFactor) * (1.0 - Math.exp(-10.0 * dt));
+
             const isAirDash = !mech.isGrounded && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE');
             let dragRate = 2.4 * tuning.groundDragFactor;
             if (!mech.isGrounded) {
@@ -10607,10 +9747,6 @@
               dt
             );
             mech.landingImpactVy = 0;
-          } else {
-            mech.prevVelX = 0;
-            mech.prevVelZ = 0;
-            mech.landingImpactVy = 0;
           }
 
           if (
@@ -10630,13 +9766,19 @@
           rangeVisGroup.visible = rangeVisEnabled && !mech.isDestroyed;
           rangeVisGroup.position.set(mech.pos.x, mech.pos.y + RANGE_RING_MID_Y, mech.pos.z);
           if (rangeVisGroup.visible) {
-            // 緩やかなサイン波で半減したピーク透明度(0.50)とベース透明度(0.17)を往復させる
-            const glowWave = 0.5 - 0.5 * Math.cos(elapsedSec * Math.PI * 1.4);
-            const glowOpacity = THREE.MathUtils.lerp(RANGE_GLOW_BASE_OPACITY, RANGE_GLOW_PEAK_OPACITY, glowWave);
-            if (leftOuterGlow && leftOuterGlow.mat) leftOuterGlow.mat.opacity = glowOpacity;
-            if (leftInnerGlow && leftInnerGlow.mat) leftInnerGlow.mat.opacity = glowOpacity;
-            if (rightOuterGlow && rightOuterGlow.mat) rightOuterGlow.mat.opacity = glowOpacity;
-            if (rightInnerGlow && rightInnerGlow.mat) rightInnerGlow.mat.opacity = glowOpacity;
+            if (RANGE_GLOW_ENABLED) {
+              const glowWave = 0.5 - 0.5 * Math.cos(elapsedSec * Math.PI * 1.4);
+              const glowOpacity = THREE.MathUtils.lerp(RANGE_GLOW_BASE_OPACITY, RANGE_GLOW_PEAK_OPACITY, glowWave);
+              if (leftOuterGlow && leftOuterGlow.mat) leftOuterGlow.mat.opacity = glowOpacity;
+              if (leftInnerGlow && leftInnerGlow.mat) leftInnerGlow.mat.opacity = glowOpacity;
+              if (rightOuterGlow && rightOuterGlow.mat) rightOuterGlow.mat.opacity = glowOpacity;
+              if (rightInnerGlow && rightInnerGlow.mat) rightInnerGlow.mat.opacity = glowOpacity;
+            } else {
+              if (leftOuterGlow && leftOuterGlow.mesh) leftOuterGlow.mesh.visible = false;
+              if (leftInnerGlow && leftInnerGlow.mesh) leftInnerGlow.mesh.visible = false;
+              if (rightOuterGlow && rightOuterGlow.mesh) rightOuterGlow.mesh.visible = false;
+              if (rightInnerGlow && rightInnerGlow.mesh) rightInnerGlow.mesh.visible = false;
+            }
 
             const camDir = new THREE.Vector3();
             camera.getWorldDirection(camDir);
@@ -10680,6 +9822,521 @@
             }
           } else {
             autoLevelIdleTimer = 0;
+          }
+
+          function findBestLockTarget() {
+            const rect = threeCanvas.getBoundingClientRect();
+            const w = rect.width || window.innerWidth || 390;
+            const h = rect.height || window.innerHeight || 844;
+            const cx = w * layoutState.currentReticleFracX;
+            const cy = h * 0.5;
+            const maxRadius = RETICLE_RING_RADIUS_PX + RETICLE_HOLD_HYSTERESIS_PX;
+
+            let best = null;
+            let bestScore = Infinity;
+            for (let i = 0; i < enemies.length; i++) {
+              const e = enemies[i];
+              if (!e.alive) continue;
+              const dist = e.pos.distanceTo(mech.pos);
+              if (dist > 310) continue;
+              const proj = getEnemyCoreCenter(e).project(camera);
+              if (proj.z > 1.0) continue;
+              const sx = (proj.x * 0.5 + 0.5) * w;
+              const sy = (-proj.y * 0.5 + 0.5) * h;
+              const screenDist = Math.hypot(sx - cx, sy - cy);
+              if (screenDist > maxRadius) continue;
+              const losBonus = isEnemyVisibleFromCamera(e) ? 0 : 28;
+              const score = screenDist + dist * 0.08 + losBonus;
+              if (score < bestScore) {
+                bestScore = score;
+                best = e;
+              }
+            }
+            return best;
+          }
+
+          function fireArmWeapon(armKey, armState, target) {
+            const weapon = WEAPONS[equippedArms[armKey]];
+            if (!weapon || !target || !target.alive) return;
+            const muzzle = getArmMuzzleWorldPos(armKey);
+            const aimTarget = getEnemyCoreCenter(target);
+            const dist = target.pos.distanceTo(mech.pos);
+            const speed = weapon.bulletSpeed || 120.0;
+            const tFlight = Math.min(1.6, dist / Math.max(20, speed));
+            aimTarget.addScaledVector(target.vel, tFlight * 0.45);
+            const dir = aimTarget.sub(muzzle);
+            if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+            dir.normalize();
+
+            const pellets = Math.max(1, weapon.pellets || 1);
+            const perPelletDmg = weapon.totalDamage / pellets;
+            for (let p = 0; p < pellets; p++) {
+              const shotDir = dir.clone();
+              if (weapon.spread > 0) {
+                shotDir.x += (Math.random() - 0.5) * weapon.spread;
+                shotDir.y += (Math.random() - 0.5) * weapon.spread;
+                shotDir.z += (Math.random() - 0.5) * weapon.spread;
+                shotDir.normalize();
+              }
+              spawnProjectile(muzzle, shotDir, speed, perPelletDmg, weapon.color, true, mech.pos, weapon.impactForce || 0);
+            }
+
+            MechAudio.playShot(weapon.code);
+            if (armKey === 'LEFT') mech.leftRecoil = Math.min(1.0, mech.leftRecoil + (weapon.recoil || 0.25));
+            else mech.rightRecoil = Math.min(1.0, mech.rightRecoil + (weapon.recoil || 0.25));
+
+            if (weapon.recoilKick > 0) {
+              const backDir = new THREE.Vector3(-dir.x, 0, -dir.z);
+              if (backDir.lengthSq() > 1e-5) {
+                backDir.normalize();
+                mech.vel.x += backDir.x * weapon.recoilKick * 0.45;
+                mech.vel.z += backDir.z * weapon.recoilKick * 0.45;
+                kickSpringCamera(-backDir.x * 4.5, 0, -backDir.z * 6.5);
+              }
+            }
+
+            armState.recoilDuration = weapon.recoil || 0.25;
+            armState.recoilTimer = armState.recoilDuration;
+            armState.pendingReload = true;
+            armState.reloadTimer = 0;
+          }
+
+          function stepArmCombat(armKey, armState, target, dt) {
+            const weapon = WEAPONS[equippedArms[armKey]];
+            if (!weapon) return { ratio: 1, ready: true, outOfRange: false, firing: false };
+
+            if (armState.recoilTimer > 0) {
+              armState.recoilTimer = Math.max(0, armState.recoilTimer - dt);
+              if (armState.recoilTimer === 0 && armState.pendingReload) {
+                armState.pendingReload = false;
+                armState.reloadTimer = weapon.reloadTime;
+              }
+            }
+
+            if (armState.reloadTimer > 0) {
+              armState.reloadTimer = Math.max(0, armState.reloadTimer - dt);
+            }
+
+            const isReloading = armState.reloadTimer > 0 || armState.pendingReload;
+            const ratio = isReloading
+              ? 1.0 - armState.reloadTimer / Math.max(0.05, weapon.reloadTime)
+              : 1.0;
+
+            let outOfRange = false;
+            let firing = false;
+
+            if (target && target.alive && !mech.isDestroyed) {
+              const dist = target.pos.distanceTo(mech.pos);
+              outOfRange = dist < weapon.minRange || dist > weapon.maxRange;
+              const hasLos = hasBulletPathClear(getArmMuzzleWorldPos(armKey), target.pos);
+
+              if (!outOfRange && hasLos) {
+                armState.acquireTimer += dt;
+                const lockSpan = Math.max(0.05, weapon.lockCompletionTime - weapon.lockStartTime);
+                const rawProg = (armState.acquireTimer - weapon.lockStartTime) / lockSpan;
+                armState.lockProgress = THREE.MathUtils.clamp(rawProg, 0, 1);
+
+                if (armState.burstRemaining > 0) {
+                  firing = true;
+                  armState.burstTimer -= dt;
+                  if (armState.burstTimer <= 0) {
+                    armState.burstRemaining -= 1;
+                    armState.burstTimer = weapon.burstInterval || 0.08;
+                    if (weapon.code === 'GR') {
+                      spawnPlayerGrenade(weapon, target);
+                      armState.recoilDuration = weapon.recoil || 0.5;
+                      armState.recoilTimer = armState.recoilDuration;
+                      armState.pendingReload = true;
+                      armState.reloadTimer = 0;
+                      armState.burstRemaining = 0;
+                    } else {
+                      fireArmWeapon(armKey, armState, target);
+                    }
+                  }
+                } else if (autoFire && !isReloading && !weapon.isMelee && armState.lockProgress >= 1.0) {
+                  firing = true;
+                  if (weapon.code === 'GR') {
+                    spawnPlayerGrenade(weapon, target);
+                    armState.recoilDuration = weapon.recoil || 0.5;
+                    armState.recoilTimer = armState.recoilDuration;
+                    armState.pendingReload = true;
+                    armState.reloadTimer = 0;
+                  } else {
+                    const burstTotal = Math.max(1, weapon.burstCount || 1);
+                    fireArmWeapon(armKey, armState, target);
+                    armState.burstRemaining = burstTotal - 1;
+                    armState.burstTimer = weapon.burstInterval || 0.08;
+                  }
+                  armState.lockProgress = 0;
+                  armState.acquireTimer = weapon.lockStartTime * 0.5;
+                }
+              } else {
+                armState.acquireTimer = Math.max(0, armState.acquireTimer - dt * 1.4);
+                armState.lockProgress = Math.max(0, armState.lockProgress - dt * 1.8);
+                armState.burstRemaining = 0;
+              }
+            } else {
+              armState.acquireTimer = Math.max(0, armState.acquireTimer - dt * 2.0);
+              armState.lockProgress = Math.max(0, armState.lockProgress - dt * 2.5);
+              armState.burstRemaining = 0;
+            }
+
+            return { ratio, ready: !isReloading, outOfRange, firing };
+          }
+
+          function updateLockOnAndOrbitCamera(dt) {
+            let locked = lockSystem.lockedTarget;
+            if (locked && !locked.alive) {
+              clearLockPreservingView(`${locked.name} 撃破！視線保持のままロック解除`, false);
+              locked = null;
+            }
+
+            if (!locked && lockSystem.manualUnlockCooldown <= 0 && gameModeState.screen === 'PLAYING' && !mech.isDestroyed) {
+              const candidate = findBestLockTarget();
+              if (candidate) {
+                if (lockSystem.captureCandidate === candidate) {
+                  lockSystem.captureTimer += dt;
+                  if (lockSystem.captureTimer >= CAPTURE_HOLD_DURATION) {
+                    lockSystem.lockedTarget = candidate;
+                    locked = candidate;
+                    resetCaptureState();
+                    resetArmLock(lockSystem.left, 'LEFT');
+                    resetArmLock(lockSystem.right, 'RIGHT');
+                    MechAudio.playLock();
+                    showActionFeedback(`LOCK ON: ${candidate.name}`, '#ef4444');
+                  }
+                } else {
+                  lockSystem.captureCandidate = candidate;
+                  lockSystem.captureTimer = dt;
+                }
+              } else {
+                lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
+                if (lockSystem.captureTimer <= 0) {
+                  lockSystem.captureCandidate = null;
+                }
+              }
+            } else if (locked) {
+              resetCaptureState();
+            }
+
+            if (locked && locked.alive) {
+              const toE = locked.pos.clone().sub(mech.pos);
+              const desiredYaw = Math.atan2(-toE.x, -toE.z);
+              let diff = desiredYaw - mech.yaw;
+              while (diff > Math.PI) diff -= Math.PI * 2;
+              while (diff < -Math.PI) diff += Math.PI * 2;
+              mech.yaw += diff * (1.0 - Math.exp(-14.0 * dt));
+
+              const solvedPitch = solvePitchForWorldTarget(getEnemyCoreCenter(locked), springCam.currentShoulder);
+              mech.pitch += (solvedPitch - mech.pitch) * (1.0 - Math.exp(-12.0 * dt));
+
+              lockGroundRing.visible = true;
+              lockGroundRing.position.set(locked.pos.x, locked.pos.y + 0.08, locked.pos.z);
+              lockGroundRingMat.color.setHex(0xef4444);
+
+              reticleBox.classList.remove('orbiting', 'locking', 'melee', 'cover-shot');
+              reticleBox.classList.add('locked');
+              if (getReadyMeleeArm()) reticleBox.classList.add('melee');
+              if (mech.state === 'COVER') reticleBox.classList.add('cover-shot');
+              updateReticleConvergenceVisual(1.0, true);
+
+              const dist = locked.pos.distanceTo(mech.pos);
+              reticleTag.textContent = `${locked.name} · ${dist.toFixed(0)}m`;
+              reticleTag.classList.remove('hidden');
+              lockStageLabel.textContent = `LOCK: ${locked.name}`;
+              lockTimerLabel.textContent = `${dist.toFixed(0)}m`;
+              lockFill.style.width = '100%';
+            } else {
+              lockGroundRing.visible = false;
+              reticleBox.classList.remove('locked', 'melee', 'cover-shot');
+              const capProg = lockSystem.captureCandidate
+                ? THREE.MathUtils.clamp(lockSystem.captureTimer / CAPTURE_HOLD_DURATION, 0, 1)
+                : 0;
+              reticleBox.classList.toggle('locking', capProg > 0);
+              reticleBox.classList.toggle('orbiting', capProg <= 0);
+              updateReticleConvergenceVisual(capProg, false);
+              reticleTag.classList.add('hidden');
+              lockStageLabel.textContent = capProg > 0 ? 'LOCK: ACQUIRING' : 'LOCK: SCANNING';
+              lockTimerLabel.textContent = capProg > 0 ? `${Math.round(capProg * 100)}%` : '--';
+              lockFill.style.width = `${Math.round(capProg * 100)}%`;
+            }
+
+            const leftStatus = stepArmCombat('LEFT', lockSystem.left, locked, dt);
+            const rightStatus = stepArmCombat('RIGHT', lockSystem.right, locked, dt);
+
+            const boostRatio = mech.boostGauge / 100.0;
+            const isLowBoost = !mech.overheated && mech.boostGauge <= MIN_BOOST_THRESHOLD;
+            updateCurvedReticleHUD(
+              leftStatus.ratio,
+              leftStatus.ready,
+              leftStatus.outOfRange,
+              rightStatus.ratio,
+              rightStatus.ready,
+              rightStatus.outOfRange,
+              boostRatio,
+              isLowBoost,
+              mech.overheated,
+              Boolean(locked),
+              leftStatus.firing,
+              rightStatus.firing
+            );
+
+            leftPredLine.visible = false;
+            rightPredLine.visible = false;
+          }
+
+          function updateEnemies(dt, elapsedSec) {
+            for (let i = 0; i < enemies.length; i++) {
+              const e = enemies[i];
+              if (!e.alive) {
+                e.respawnTimer -= dt;
+                if (e.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
+                  e.alive = true;
+                  e.hp = e.maxHp;
+                  e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);
+                  e.vel.set(0, 0, 0);
+                  e.rig.root.visible = true;
+                }
+                continue;
+              }
+
+              const orbitAngle = elapsedSec * 0.35 + e.phase;
+              const desiredX = e.homeX + Math.cos(orbitAngle) * e.patrolR;
+              const desiredZ = e.homeZ + Math.sin(orbitAngle) * e.patrolR;
+              const toHomeX = desiredX - e.pos.x;
+              const toHomeZ = desiredZ - e.pos.z;
+              e.vel.x += (toHomeX * 1.4 - e.vel.x) * Math.min(1, dt * 3.0);
+              e.vel.z += (toHomeZ * 1.4 - e.vel.z) * Math.min(1, dt * 3.0);
+
+              const prevX = e.pos.x;
+              const prevZ = e.pos.z;
+              e.pos.x = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
+              e.pos.z = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
+              const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.85);
+              e.pos.y += (groundY - e.pos.y) * (1.0 - Math.exp(-18.0 * dt));
+
+              emitMechGroundFriction(e, e.pos, e.vel, e.yaw, true, 1.0, 1.0, 0, dt);
+              e.prevVelX = e.vel.x;
+              e.prevVelZ = e.vel.z;
+
+              const toPlayerX = mech.pos.x - e.pos.x;
+              const toPlayerZ = mech.pos.z - e.pos.z;
+              const distToPlayer = Math.hypot(toPlayerX, toPlayerZ);
+              e.yaw = Math.atan2(-toPlayerX, -toPlayerZ);
+
+              if (enemyAttackEnabled && gameModeState.screen === 'PLAYING' && !mech.isDestroyed) {
+                e.fireCooldown -= dt;
+                if (e.fireCooldown <= 0 && distToPlayer < 165 && hasLineOfSight(e.pos, mech.pos, false)) {
+                  e.fireCooldown = e.fireRate + (Math.random() - 0.5) * 0.6;
+                  const start = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.15, e.pos.z);
+                  const aim = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+                  const dir = aim.sub(start).normalize();
+                  spawnProjectile(start, dir, 62.0, 38, 0xf87171, false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
+                }
+
+                e.grenadeReloadTimer -= dt;
+                if (
+                  e.grenadeReloadTimer <= 0 &&
+                  distToPlayer >= ENEMY_GRENADE_SPEC.minRange &&
+                  distToPlayer <= ENEMY_GRENADE_SPEC.maxRange
+                ) {
+                  e.grenadeReloadTimer = ENEMY_GRENADE_SPEC.reloadTime;
+                  spawnEnemyGrenade(e, mech.pos);
+                }
+              }
+
+              e.rig.root.position.copy(e.pos);
+              e.rig.root.rotation.y = e.yaw;
+              const walkPhase = elapsedSec * 6.5 + e.phase;
+              const swing = Math.min(0.45, Math.hypot(prevX - e.pos.x, prevZ - e.pos.z) * 1.6) * Math.sin(walkPhase);
+              e.rig.leftLeg.legPivot.rotation.x = swing;
+              e.rig.rightLeg.legPivot.rotation.x = -swing;
+
+              if (e.trailSet) {
+                updateFighterMechTrails(e.rig, e.trailSet, {
+                  wingtipActive: Math.hypot(e.vel.x, e.vel.z) > 6.0,
+                  strakeActive: Math.hypot(e.vel.x, e.vel.z) > 9.0,
+                  exhaustActive: Math.hypot(e.vel.x, e.vel.z) > 5.0
+                });
+              }
+            }
+          }
+
+          function updateProjectiles(dt) {
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+              const p = projectiles[i];
+              p.life -= dt;
+              const prevPos = p.pos.clone();
+              p.pos.addScaledVector(p.vel, dt);
+              p.mesh.position.copy(p.pos);
+              if (p.trail) appendVaporTrailPoint(p.trail, p.pos, true);
+
+              let hit = false;
+              let hitPos = p.pos.clone();
+
+              const terrainY = getGroundHeightAt(p.pos.x, p.pos.z);
+              if (p.pos.y <= terrainY || Math.abs(p.pos.x) > ARENA_HALF || Math.abs(p.pos.z) > ARENA_HALF) {
+                hit = true;
+              }
+
+              if (!hit) {
+                for (let o = 0; o < obstacles.length; o++) {
+                  const obs = obstacles[o];
+                  if (segmentIntersectsAABB3D(
+                    prevPos.x, prevPos.y, prevPos.z,
+                    p.pos.x, p.pos.y, p.pos.z,
+                    obs.x - obs.halfW, obs.baseY, obs.z - obs.halfD,
+                    obs.x + obs.halfW, obs.topY, obs.z + obs.halfD
+                  )) {
+                    hit = true;
+                    break;
+                  }
+                }
+              }
+
+              if (!hit && p.isPlayer) {
+                for (let eIdx = 0; eIdx < enemies.length; eIdx++) {
+                  const e = enemies[eIdx];
+                  if (!e.alive) continue;
+                  const c = getEnemyCoreCenter(e);
+                  const seg = segmentPointClosest(prevPos.x, prevPos.y, prevPos.z, p.pos.x, p.pos.y, p.pos.z, c.x, c.y, c.z);
+                  if (seg.distSq <= 1.45 * 1.45) {
+                    const dir = p.vel.clone().normalize();
+                    damageEnemy(e, p.damage, c, p.colorHex, p.impactForce, dir);
+                    hit = true;
+                    break;
+                  }
+                }
+              } else if (!hit && !p.isPlayer && !mech.isDestroyed) {
+                const c = mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0));
+                const seg = segmentPointClosest(prevPos.x, prevPos.y, prevPos.z, p.pos.x, p.pos.y, p.pos.z, c.x, c.y, c.z);
+                if (seg.distSq <= 1.35 * 1.35) {
+                  const dir = p.vel.clone().normalize();
+                  damagePlayer(p.damage, p.sourcePos, p.impactForce, dir);
+                  hit = true;
+                }
+              }
+
+              if (hit && p.isHeavyBlast && p.blastRadius > 0) {
+                spawnGrenadeBlastEffect(hitPos, p.blastRadius);
+                MechAudio.playExplosion();
+                for (let eIdx = 0; eIdx < enemies.length; eIdx++) {
+                  const e = enemies[eIdx];
+                  if (!e.alive) continue;
+                  const dist = e.pos.distanceTo(hitPos);
+                  if (dist <= p.blastRadius) {
+                    const falloff = 1.0 - 0.45 * (dist / p.blastRadius);
+                    const dir = e.pos.clone().sub(hitPos).setY(0);
+                    if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
+                    else dir.normalize();
+                    damageEnemy(e, p.damage * 0.65 * falloff, getEnemyCoreCenter(e), p.colorHex, p.impactForce * 0.3, dir);
+                  }
+                }
+              }
+
+              if (hit || p.life <= 0) {
+                if (p.trail) releaseVaporTrail(p.trail);
+                scene.remove(p.mesh);
+                p.mesh.material.dispose();
+                projectiles.splice(i, 1);
+              }
+            }
+          }
+
+          function updateParticlesAndEffects(dt) {
+            for (let i = particles.length - 1; i >= 0; i--) {
+              const pt = particles[i];
+              pt.life -= dt;
+              if (pt.life <= 0) {
+                scene.remove(pt.mesh);
+                pt.mesh.material.dispose();
+                particles.splice(i, 1);
+                continue;
+              }
+              pt.vy -= 16.0 * dt;
+              pt.mesh.position.x += pt.vx * dt;
+              pt.mesh.position.y += pt.vy * dt;
+              pt.mesh.position.z += pt.vz * dt;
+              const ratio = Math.max(0, pt.life / pt.maxLife);
+              pt.mesh.material.opacity = ratio;
+              pt.mesh.scale.setScalar(0.5 + ratio * 0.8);
+            }
+
+            for (let i = floatingLabels.length - 1; i >= 0; i--) {
+              floatingLabels[i].life -= dt;
+              floatingLabels[i].pos.y += floatingLabels[i].vy * dt;
+              if (floatingLabels[i].life <= 0) floatingLabels.splice(i, 1);
+            }
+
+            for (let i = hitIndicators.length - 1; i >= 0; i--) {
+              hitIndicators[i].life -= dt;
+              if (hitIndicators[i].life <= 0) hitIndicators.splice(i, 1);
+            }
+
+            if (destroyFlashTimer > 0) {
+              destroyFlashTimer = Math.max(0, destroyFlashTimer - dt);
+            }
+
+            if (slashEffectTimer > 0) {
+              slashEffectTimer = Math.max(0, slashEffectTimer - dt);
+              const t = slashEffectTimer / 0.28;
+              slashArcMesh.position.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+              slashArcMesh.rotation.z = -mech.yaw + (1.0 - t) * 2.2;
+              slashArcMesh.material.opacity = t * 0.82;
+              slashArcMesh.scale.setScalar(0.75 + (1.0 - t) * 0.85);
+            } else {
+              slashArcMesh.material.opacity = 0;
+            }
+
+            updateGroundFrictionEffects(dt);
+            updateTouchViz(dt);
+            if (longTapPulse) {
+              longTapPulse.life -= dt;
+              if (longTapPulse.life <= 0) longTapPulse = null;
+            }
+          }
+
+          function updateMechRig(dt, elapsedSec) {
+            if (!playerRig || mech.isDestroyed) return;
+            playerRig.root.position.copy(mech.pos);
+            playerRig.root.rotation.y = mech.yaw;
+
+            const speed = Math.hypot(mech.vel.x, mech.vel.z);
+            const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE';
+            const pitchTilt = THREE.MathUtils.clamp(-speed * 0.012, -0.32, 0.14);
+            playerRig.torsoPivot.rotation.x = pitchTilt - mech.crouchFactor * 0.24;
+            playerRig.pelvisGroup.position.y = 0.84 - mech.crouchFactor * 0.22;
+
+            const stride = Math.sin(elapsedSec * (9.0 + speed * 0.35)) * Math.min(0.48, speed * 0.025);
+            playerRig.leftLeg.legPivot.rotation.x = stride;
+            playerRig.rightLeg.legPivot.rotation.x = -stride;
+
+            mech.leftRecoil = Math.max(0, mech.leftRecoil - dt * 3.8);
+            mech.rightRecoil = Math.max(0, mech.rightRecoil - dt * 3.8);
+            playerRig.leftArmGroup.position.z = mech.leftRecoil * 0.28;
+            playerRig.rightArmGroup.position.z = mech.rightRecoil * 0.28;
+
+            const leftBladeAlpha = mech.leftMeleeSwingTimer > 0 ? Math.min(1, mech.leftMeleeSwingTimer / 0.18) : 0;
+            const rightBladeAlpha = mech.rightMeleeSwingTimer > 0 ? Math.min(1, mech.rightMeleeSwingTimer / 0.18) : 0;
+            if (playerRig.leftBladeMat) playerRig.leftBladeMat.opacity = leftBladeAlpha;
+            if (playerRig.rightBladeMat) playerRig.rightBladeMat.opacity = rightBladeAlpha;
+
+            const flameOpacity = isBoosting ? 0.78 : (speed > 4.0 ? 0.28 : 0.0);
+            playerRig.flameMat.opacity = flameOpacity;
+            const flameScale = isBoosting ? (1.15 + Math.sin(elapsedSec * 42) * 0.25) : 0.55;
+            for (let i = 0; i < playerRig.thrusterFlames.length; i++) {
+              playerRig.thrusterFlames[i].scale.set(1, flameScale, 1);
+            }
+
+            updateFighterMechTrails(playerRig, playerTrailSet, {
+              wingtipActive: isBoosting || speed > 10.0,
+              strakeActive: mech.state === 'SLIDE' || speed > 14.0,
+              exhaustActive: isBoosting || speed > 7.0
+            });
+          }
+
+          if (!playerTrailSet) {
+            playerTrailSet = createFighterMechTrailSet(true);
           }
 
           updateLockOnAndOrbitCamera(dt);
@@ -10730,10 +10387,8 @@
             if (Math.abs(layoutState.currentReticleFracX - targetLayout.reticleFracX) < 0.0002) {
               layoutState.currentReticleFracX = targetLayout.reticleFracX;
             }
-            if (Math.abs(layoutState.currentReticleFracX - prevReticleX) > 1e-5) {
-              if (radialState.menuOpen) {
-                positionRadialNodesAroundCenter();
-              }
+            if (Math.abs(layoutState.currentReticleFracX - prevReticleX) > 1e-5 && radialState.menuOpen) {
+              positionRadialNodesAroundCenter();
             }
           }
 
@@ -10817,7 +10472,6 @@
           camera.lookAt(lookTarget);
           updateCameraOcclusion(dt);
 
-          // 横画面では既に水平視野が広いため、ダッシュ時のFOV拡大量を抑えて広角歪み（縦画面とのパース差）を防ぐ
           const fovDashScale = layoutState.isLandscape ? 0.54 : 1.0;
           const fovBoost = (localVz >= 0
             ? Math.min(11.5, localVz * 0.34)
@@ -11077,129 +10731,23 @@
             if (!isVisible && isLocked) {
               ctx2d.setLineDash([5, 4]);
             }
-            ctx2d.strokeStyle = isLocked ? '#ef4444' : 'rgba(56, 189, 248, 0.78)';
-            ctx2d.lineWidth = isLocked ? 2.2 : 1.4;
-            ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
-            ctx2d.restore();
-
-            const barW = 46;
-            const barH = 5;
-            const hpRatio = Math.max(0, e.hp / e.maxHp);
-            ctx2d.fillStyle = 'rgba(15, 23, 42, 0.85)';
-            ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
-            ctx2d.fillStyle = isLocked ? '#ef4444' : '#f59e0b';
-            ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
-
-            ctx2d.fillStyle = '#e2e8f0';
-            ctx2d.font = '700 10px -apple-system, sans-serif';
-            ctx2d.textAlign = 'center';
-            ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
-          }
-
-          for (const lbl of floatingLabels) {
-            const proj = lbl.pos.clone().project(camera);
-            if (proj.z > 1.0) continue;
-            const sx = (proj.x * 0.5 + 0.5) * cssW;
-            const sy = (-proj.y * 0.5 + 0.5) * cssH;
-            const alpha = THREE.MathUtils.clamp(lbl.life / lbl.maxLife, 0, 1);
-            ctx2d.globalAlpha = alpha;
-            ctx2d.fillStyle = lbl.color;
-            ctx2d.font = `900 ${Math.round(14 * lbl.scale)}px -apple-system, sans-serif`;
-            ctx2d.textAlign = 'center';
-            ctx2d.fillText(lbl.text, sx, sy);
-          }
-          ctx2d.globalAlpha = 1.0;
-
-          const hitArcRadius = Math.min(138, Math.min(cssW, cssH) * 0.36);
-          for (const ind of hitIndicators) {
-            const toSrc = ind.sourcePos.clone().sub(mech.pos);
-            const srcYaw = Math.atan2(-toSrc.x, -toSrc.z);
-            const relAngle = mech.yaw - srcYaw;
-            const alpha = THREE.MathUtils.clamp(ind.life / ind.maxLife, 0, 1);
-            ctx2d.save();
-            ctx2d.translate(cssW * layoutState.currentReticleFracX, cssH * 0.5);
-            ctx2d.rotate(relAngle);
-            ctx2d.strokeStyle = `rgba(239, 68, 68, ${(alpha * 0.85).toFixed(3)})`;
-            ctx2d.lineWidth = 6;
-            ctx2d.beginPath();
-            ctx2d.arc(0, 0, hitArcRadius, -Math.PI * 0.62, -Math.PI * 0.38);
-            ctx2d.stroke();
-            ctx2d.restore();
-          }
-
-          // 6方向ラジアル換装中：クロスヘアを原点としたカーソル＆カギ線コネクタ演出
-          if (radialState.menuOpen) {
-            const canvasRect = threeCanvas.getBoundingClientRect();
-            const overlayRect = overlay2d.getBoundingClientRect();
-            const ox = overlayRect.left || 0;
-            const oy = overlayRect.top || 0;
-            const cx = (canvasRect.left + canvasRect.width * layoutState.currentReticleFracX) - ox;
-            const cy = (canvasRect.top + canvasRect.height * 0.5) - oy;
-            const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
-            const curX = Number.isFinite(radialState.cursorX) ? (radialState.cursorX - ox) : cx;
-            const curY = Number.isFinite(radialState.cursorY) ? (radialState.cursorY - oy) : cy;
-            const curDx = curX - cx;
-            const curDy = curY - cy;
-            const curDist = Math.hypot(curDx, curDy);
-            const activeSlot = radialState.highlightedSlot;
-            const activeSpec = activeSlot !== null ? RADIAL_CLOCK_SPECS[activeSlot] : null;
-            const hasActiveSlot = Boolean(activeSpec);
-
-            ctx2d.save();
-            ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.25)';
-            ctx2d.lineWidth = 1.2;
-            ctx2d.setLineDash([4, 4]);
-            ctx2d.beginPath();
-            ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
-            ctx2d.stroke();
-            ctx2d.setLineDash([]);
-
-            if (hasActiveSlot) {
-              const accent = activeSpec.arm === 'RIGHT' ? '#fb923c' : '#38bdf8';
-              const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
-              const nodeX = cx + Math.cos(rad) * radius;
-              const nodeY = cy + Math.sin(rad) * radius;
-              const dirX = activeSpec.arm === 'RIGHT' ? 1 : -1;
-              const elbowX = cx + dirX * Math.max(34, Math.min(radius - 28, Math.abs(curDx) || 56));
-              const elbowY = nodeY;
-
-              // クロスヘア原点 → カギ線折れ点 → 対象武器スロットへ接続
-              ctx2d.strokeStyle = accent;
-              ctx2d.lineWidth = 2.4;
-              ctx2d.lineJoin = 'round';
-              ctx2d.lineCap = 'round';
-              ctx2d.shadowColor = accent;
-              ctx2d.shadowBlur = 8;
+            if (isLocked) {
+              const diamondR = 11;
+              ctx2d.fillStyle = 'rgba(239, 68, 68, 0.16)';
+              ctx2d.strokeStyle = '#ef4444';
+              ctx2d.lineWidth = 2.2;
               ctx2d.beginPath();
-              ctx2d.moveTo(cx, cy);
-              ctx2d.lineTo(elbowX, elbowY);
-              ctx2d.lineTo(nodeX, nodeY);
+              ctx2d.moveTo(sx, sy - diamondR);
+              ctx2d.lineTo(sx + diamondR, sy);
+              ctx2d.lineTo(sx, sy + diamondR);
+              ctx2d.lineTo(sx - diamondR, sy);
+              ctx2d.closePath();
+              ctx2d.fill();
               ctx2d.stroke();
-              ctx2d.shadowBlur = 0;
-
-              ctx2d.fillStyle = '#ffffff';
-              ctx2d.beginPath();
-              ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
-              ctx2d.fill();
-
-              ctx2d.fillStyle = accent;
-              ctx2d.beginPath();
-              ctx2d.arc(nodeX, nodeY, 5.2, 0, Math.PI * 2);
-              ctx2d.fill();
-            } else if (curDist > 1e-4) {
-              const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
-              const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
-              ctx2d.strokeStyle = 'rgba(253, 224, 71, 0.65)';
-              ctx2d.lineWidth = 1.6;
-              ctx2d.beginPath();
-              ctx2d.moveTo(cx, cy);
-              ctx2d.lineTo(tipX, tipY);
-              ctx2d.stroke();
-
-              ctx2d.fillStyle = '#fde047';
-              ctx2d.beginPath();
-              ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
-              ctx2d.fill();
+            } else {
+              ctx2d.strokeStyle = 'rgba(56, 189, 248, 0.78)';
+              ctx2d.lineWidth = 1.4;
+              ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
             }
             ctx2d.restore();
           }
@@ -11352,6 +10900,9 @@
           hitIndicators.length = 0;
           destroyFlashTimer = 0;
           clearAllVaporTrails();
+          if (!playerTrailSet) {
+            playerTrailSet = createFighterMechTrailSet(true);
+          }
           for (const tr of getTrailSetList(playerTrailSet)) {
             tr.dead = false;
             tr.detached = false;
