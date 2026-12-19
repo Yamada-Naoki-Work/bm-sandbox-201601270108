@@ -1,0 +1,611 @@
+// ============================================================================
+// 09-player-camera.js
+// 自機状態・ロックオン・スプリングカメラ・カメラ遮蔽
+// 主な定義: GRAVITY, MIN_BOOST_THRESHOLD, MAX_RETICLE_PITCH_RAD, FREE_PITCH_MIN, FREE_PITCH_MAX, FREE_LOOK_DIST, DEFAULT_FREE_PITCH, mech, getArmMuzzleWorldPos, createArmLockState, lockSystem, CAPTURE_HOLD_DURATION, RETICLE_RING_RADIUS_PX, RETICLE_HOLD_HYSTERESIS_PX, … (+29)
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const GRAVITY = 28.0;
+const MIN_BOOST_THRESHOLD = 15.0;
+const MAX_RETICLE_PITCH_RAD = (60 * Math.PI) / 180;
+const FREE_PITCH_MIN = -MAX_RETICLE_PITCH_RAD;
+const FREE_PITCH_MAX = MAX_RETICLE_PITCH_RAD;
+const FREE_LOOK_DIST = 16.0;
+const DEFAULT_FREE_PITCH = 0.08;
+
+const mech = {
+  pos: new THREE.Vector3(0, 0, 22),
+  vel: new THREE.Vector3(0, 0, 0),
+  yaw: 0,
+  pitch: DEFAULT_FREE_PITCH,
+  legYaw: 0,
+  isGrounded: true,
+  hp: 1000,
+  maxHp: 1000,
+  state: 'IDLE',
+  boostSource: 'NONE',
+  lastSlideSign: 0,
+  lastSlideTime: 0,
+  slideBlendFactor: 1.0,
+  stateTimer: 0,
+  airBrakeActive: false,
+  airBrakeTimer: 0,
+  airBrakeRamp: 0,
+  airBrakeParticleTimer: 0,
+  boostGauge: 100,
+  overheated: false,
+  boostStage: 0,
+  routeWaypoints: [],
+  routeTargetObstacle: null,
+  routeInitialBoostUsed: false,
+  autoMoveStuckTimer: 0,
+  autoMoveLastPos: new THREE.Vector3(0, 0, 22),
+  crouchFactor: 0,
+  fovTarget: BASE_FOV,
+  meleeSwingTimer: 0,
+  leftMeleeSwingTimer: 0,
+  rightMeleeSwingTimer: 0,
+  lastSlashArm: 'LEFT',
+  leftRecoil: 0,
+  rightRecoil: 0,
+  isDestroyed: false,
+  respawnTimer: 0,
+  prevVelX: 0,
+  prevVelZ: 0,
+  landingImpactVy: 0,
+  frictionSparkAcc: 0,
+  frictionDustAcc: 0
+};
+
+function getArmMuzzleWorldPos(armKey) {
+  const side = armKey === 'LEFT' ? -0.72 : 0.72;
+  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
+  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
+  const muzzleY = mech.state === 'COVER' ? 1.95 : (TORSO_CORE_Y + 0.14 - mech.crouchFactor * 0.22);
+  return mech.pos.clone()
+    .add(new THREE.Vector3(0, muzzleY, 0))
+    .addScaledVector(right, side)
+    .addScaledVector(fwd, 1.15);
+}
+
+function createArmLockState() {
+  return {
+    acquireTimer: 0,
+    lockProgress: 0,
+    graceTimer: 0,
+    recoilTimer: 0,
+    recoilDuration: 0,
+    reloadTimer: 0,
+    pendingReload: false,
+    burstRemaining: 0,
+    burstTimer: 0
+  };
+}
+
+const lockSystem = {
+  lockedTarget: null,
+  captureCandidate: null,
+  captureTimer: 0,
+  manualUnlockCooldown: 0,
+  left: createArmLockState(),
+  right: createArmLockState()
+};
+
+const CAPTURE_HOLD_DURATION = 0.22;
+const RETICLE_RING_RADIUS_PX = 46;
+const RETICLE_HOLD_HYSTERESIS_PX = 14;
+const CAPTURE_DECAY_RATE = 1.45;
+
+function resetCaptureState() {
+  lockSystem.captureCandidate = null;
+  lockSystem.captureTimer = 0;
+}
+
+function resetArmLock(armState, armKey) {
+  if (!armState) return;
+  const weapon = WEAPONS[equippedArms[armKey]];
+  armState.acquireTimer = 0;
+  armState.lockProgress = 0;
+  armState.graceTimer = weapon ? weapon.lockDuration : 1.5;
+  armState.recoilTimer = 0;
+  armState.recoilDuration = 0;
+  armState.pendingReload = false;
+  armState.burstRemaining = 0;
+  armState.burstTimer = 0;
+}
+
+function updateReticleConvergenceVisual(progress, isLocked) {
+  if (!reticleConverge) return;
+  if (isLocked) {
+    reticleConverge.style.opacity = '0';
+    reticleConverge.style.transform = 'scale(1.0)';
+    return;
+  }
+  const clamped = Math.max(0, Math.min(1, progress));
+  if (clamped <= 0) {
+    reticleConverge.style.opacity = '0';
+    reticleConverge.style.transform = 'scale(1.95)';
+    return;
+  }
+  const scale = 1.95 - 0.95 * clamped;
+  reticleConverge.style.opacity = `${0.35 + 0.65 * clamped}`;
+  reticleConverge.style.transform = `scale(${scale.toFixed(4)})`;
+}
+
+const LOCK_ACQUIRE_SNAP_DURATION = 0.04;
+const springCam = {
+  localLag: new THREE.Vector3(0, 0, 0),
+  vel: new THREE.Vector3(0, 0, 0),
+  prevMechPos: new THREE.Vector3(0, 0, 22),
+  currentShoulder: PORTRAIT_DOLLY_SHOULDER,
+  lookLateralFactor: PORTRAIT_LOOK_LATERAL_FACTOR,
+  camDistScale: PORTRAIT_CAM_DIST_SCALE,
+  camHeightBase: PORTRAIT_CAM_HEIGHT,
+  coverLockDolly: 0,
+  lockBlend: 0,
+  lockEngageTimer: 0,
+  lockAcquireElapsed: 0,
+  lockOffsetQuat: new THREE.Quaternion(),
+  tempQuat: new THREE.Quaternion(),
+  smoothedViewDir: new THREE.Vector3(0, 0, -1),
+  lockViewVel: new THREE.Vector3(0, 0, 0),
+  lastLockLookPos: new THREE.Vector3(0, TORSO_CORE_Y, 0),
+  smoothedLookPos: new THREE.Vector3(0, TORSO_CORE_Y, 0),
+  wasOrbitLocked: false,
+  unlockStartCamPos: null,
+  unlockStartLookPos: null,
+  unlockTransitionTimer: 0,
+  unlockTransitionDuration: 0.28,
+  unlockLookPos: null,
+  unlockOffset: new THREE.Vector3(0, 0, 0),
+  unlockFocalScale: 1.0,
+  unlockViewDir: null,
+  initialized: false
+};
+
+let unlockDampTimer = 0;
+
+function resetLockState(newTarget = null) {
+  lockSystem.lockedTarget = newTarget;
+  resetCaptureState();
+  resetArmLock(lockSystem.left, 'LEFT');
+  resetArmLock(lockSystem.right, 'RIGHT');
+  springCam.lockEngageTimer = 0;
+  springCam.lockAcquireElapsed = 0;
+  springCam.lockOffsetQuat.identity();
+  springCam.wasOrbitLocked = false;
+  springCam.lockViewVel.set(0, 0, 0);
+}
+
+function getBoostThrustMultiplier() {
+  return (mech.overheated ? 0.30 : 1.0) * tuning.boostPowerScale;
+}
+
+function consumeBoost(amount) {
+  if (mech.overheated) return true;
+  mech.boostGauge -= amount;
+  if (mech.boostGauge <= 0) {
+    mech.boostGauge = 0;
+    mech.overheated = true;
+    MechAudio.playOverheat();
+    showActionFeedback('OVERHEAT! 100%回復までブースト推力30%低下', '#ef4444');
+  }
+  return true;
+}
+
+function getEffectiveCameraDistance() {
+  const scale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
+  return Math.max(5.6, tuning.cameraDistance * scale);
+}
+
+function computeCameraFrame(yaw, pitch, shoulder, coverDolly = springCam.coverLockDolly) {
+  const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const camDist = getEffectiveCameraDistance();
+  const crouchCamDrop = mech.crouchFactor * 0.55 * (1.0 - coverDolly);
+  const crouchLookDrop = mech.crouchFactor * 0.35 * (1.0 - coverDolly);
+  const baseHeight = Number.isFinite(springCam.camHeightBase) ? springCam.camHeightBase : PORTRAIT_CAM_HEIGHT;
+  const camHeight = baseHeight - crouchCamDrop + coverDolly * 1.50;
+  const lookHeight = TORSO_CORE_Y + 0.55 - crouchLookDrop + coverDolly * 0.45;
+  const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
+    ? springCam.lookLateralFactor
+    : PORTRAIT_LOOK_LATERAL_FACTOR;
+
+  const sinP = Math.sin(pitch);
+  const cosP = Math.cos(pitch);
+
+  const baseCam = mech.pos.clone()
+    .addScaledVector(fwd, -camDist * cosP)
+    .addScaledVector(right, shoulder)
+    .add(new THREE.Vector3(0, camHeight + sinP * camDist, 0));
+
+  const freeLook = mech.pos.clone()
+    .addScaledVector(fwd, FREE_LOOK_DIST * cosP)
+    .addScaledVector(right, shoulder * lookLatFactor)
+    .add(new THREE.Vector3(0, lookHeight - sinP * FREE_LOOK_DIST, 0));
+
+  return { baseCam, freeLook, fwd, right };
+}
+
+function solvePitchForWorldTarget(targetWorld, shoulder) {
+  const toT = targetWorld.clone().sub(mech.pos);
+  const targetYaw = Math.atan2(-toT.x, -toT.z);
+  let lo = FREE_PITCH_MIN;
+  let hi = FREE_PITCH_MAX;
+  for (let i = 0; i < 16; i++) {
+    const mid = 0.5 * (lo + hi);
+    const f = computeCameraFrame(targetYaw, mid, shoulder);
+    const rayDir = f.freeLook.clone().sub(f.baseCam).normalize();
+    const toTargetDir = targetWorld.clone().sub(f.baseCam).normalize();
+    if (rayDir.y > toTargetDir.y) lo = mid;
+    else hi = mid;
+  }
+  return THREE.MathUtils.clamp(0.5 * (lo + hi), -MAX_RETICLE_PITCH_RAD, MAX_RETICLE_PITCH_RAD);
+}
+
+function stepSpringVector(curPos, curVel, targetPos, stiffness, dampingRatio, dt) {
+  const subSteps = 4;
+  const subDt = dt / subSteps;
+  const damping = 2.0 * Math.sqrt(stiffness) * dampingRatio;
+  for (let i = 0; i < subSteps; i++) {
+    const ax = stiffness * (targetPos.x - curPos.x) - damping * curVel.x;
+    const ay = stiffness * (targetPos.y - curPos.y) - damping * curVel.y;
+    const az = stiffness * (targetPos.z - curPos.z) - damping * curVel.z;
+    curVel.x += ax * subDt;
+    curVel.y += ay * subDt;
+    curVel.z += az * subDt;
+    curPos.x += curVel.x * subDt;
+    curPos.y += curVel.y * subDt;
+    curPos.z += curVel.z * subDt;
+  }
+}
+
+function stepSphericalViewSpring(curDir, curVel, targetDir, stiffness, dampingRatio, dt) {
+  const subSteps = 4;
+  const subDt = dt / subSteps;
+  const damping = 2.0 * Math.sqrt(stiffness) * dampingRatio;
+  for (let i = 0; i < subSteps; i++) {
+    const ax = stiffness * (targetDir.x - curDir.x) - damping * curVel.x;
+    const ay = stiffness * (targetDir.y - curDir.y) - damping * curVel.y;
+    const az = stiffness * (targetDir.z - curDir.z) - damping * curVel.z;
+    curVel.x += ax * subDt;
+    curVel.y += ay * subDt;
+    curVel.z += az * subDt;
+    curDir.x += curVel.x * subDt;
+    curDir.y += curVel.y * subDt;
+    curDir.z += curVel.z * subDt;
+
+    if (curDir.lengthSq() > 1e-6) curDir.normalize();
+    else curDir.copy(targetDir);
+    const radial = curVel.dot(curDir);
+    curVel.addScaledVector(curDir, -radial);
+  }
+}
+
+function softLimit(val, maxAbs) {
+  if (maxAbs <= 1e-5) return 0;
+  return maxAbs * Math.tanh(val / maxAbs);
+}
+
+function getAppliedAxialLag(rawLagZ) {
+  const distScale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
+  return rawLagZ >= 0
+    ? softLimit(rawLagZ, 4.4 * (0.75 + 0.25 * distScale))
+    : softLimit(rawLagZ, 3.6 * distScale);
+}
+
+function kickSpringCamera(vx, vy, vz) {
+  springCam.vel.x += vx;
+  springCam.vel.y += vy;
+  springCam.vel.z += vz;
+}
+
+function syncFreeAimWithCurrentCamera() {
+  if (!springCam.initialized) return;
+  const curCamPos = camera.position.clone();
+  const curDir = new THREE.Vector3();
+  camera.getWorldDirection(curDir);
+  if (curDir.lengthSq() < 1e-6) return;
+  curDir.normalize();
+
+  const horizLen = Math.hypot(curDir.x, curDir.z);
+  const baseViewYaw = horizLen > 1e-4 ? Math.atan2(-curDir.x, -curDir.z) : mech.yaw;
+  const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
+    ? springCam.lookLateralFactor
+    : PORTRAIT_LOOK_LATERAL_FACTOR;
+  const effCamDist = getEffectiveCameraDistance();
+
+  // 肩越しパララックス角（左右ドリー分）も含めて解除前後で視線ベクトルが完全一致するyaw/pitchを逆算
+  for (let pass = 0; pass < 2; pass++) {
+    const cosEst = Math.max(0.2, Math.cos(mech.pitch));
+    const forwardSpan = (effCamDist + FREE_LOOK_DIST) * cosEst;
+    const lateralDelta = springCam.currentShoulder * (lookLatFactor - 1.0);
+    const parallaxYaw = Math.atan2(lateralDelta, forwardSpan);
+    if (horizLen > 1e-4) {
+      mech.yaw = baseViewYaw + parallaxYaw;
+    }
+
+    let lo = FREE_PITCH_MIN;
+    let hi = FREE_PITCH_MAX;
+    for (let i = 0; i < 18; i++) {
+      const mid = 0.5 * (lo + hi);
+      const f = computeCameraFrame(mech.yaw, mid, springCam.currentShoulder);
+      const testDir = f.freeLook.clone().sub(f.baseCam).normalize();
+      if (testDir.y > curDir.y) lo = mid;
+      else hi = mid;
+    }
+    mech.pitch = THREE.MathUtils.clamp(0.5 * (lo + hi), FREE_PITCH_MIN, FREE_PITCH_MAX);
+  }
+
+  const nextFrame = computeCameraFrame(mech.yaw, mech.pitch, springCam.currentShoulder);
+  const appliedLagZ = getAppliedAxialLag(springCam.localLag.z);
+  const appliedLagX = softLimit(springCam.localLag.x, 2.4);
+  const appliedLagY = softLimit(springCam.localLag.y, 1.5);
+  const lateralWorldLag = nextFrame.right.clone()
+    .multiplyScalar(-appliedLagX)
+    .add(new THREE.Vector3(0, -appliedLagY, 0));
+
+  const nextFreeViewDir = nextFrame.freeLook.clone().sub(nextFrame.baseCam).normalize();
+  const predictedCam = nextFrame.baseCam.clone()
+    .add(lateralWorldLag)
+    .addScaledVector(nextFreeViewDir, -appliedLagZ);
+
+  springCam.unlockOffset.copy(curCamPos).sub(predictedCam);
+  if (springCam.unlockOffset.length() > 8.5) {
+    springCam.unlockOffset.setLength(8.5);
+  }
+
+  springCam.lockBlend = 0;
+  springCam.lockEngageTimer = 0;
+  springCam.lockAcquireElapsed = 0;
+  springCam.lockOffsetQuat.identity();
+  springCam.lockViewVel.set(0, 0, 0);
+  springCam.wasOrbitLocked = false;
+  springCam.unlockFocalScale = 1.0;
+  unlockDampTimer = 0.35;
+}
+
+function clearLockPreservingView(feedbackMsg = null, setManualCooldown = false) {
+  const hadLock = Boolean(lockSystem.lockedTarget);
+  if (hadLock && orbitLockCamEnabled) {
+    syncFreeAimWithCurrentCamera();
+  }
+  resetLockState(null);
+  if (setManualCooldown) {
+    lockSystem.manualUnlockCooldown = 0.42;
+  }
+  if (feedbackMsg) {
+    showActionFeedback(feedbackMsg, '#38bdf8');
+  }
+}
+
+function getEnemyCoreCenter(enemy) {
+  return new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y, enemy.pos.z);
+}
+
+function segmentAABBEntryT(ax, ay, az, bx, by, bz, minX, minY, minZ, maxX, maxY, maxZ) {
+  let tmin = 0.0;
+  let tmax = 1.0;
+
+  const dx = bx - ax;
+  if (Math.abs(dx) < 1e-7) {
+    if (ax < minX || ax > maxX) return null;
+  } else {
+    let t1 = (minX - ax) / dx;
+    let t2 = (maxX - ax) / dx;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+
+  const dy = by - ay;
+  if (Math.abs(dy) < 1e-7) {
+    if (ay < minY || ay > maxY) return null;
+  } else {
+    let t1 = (minY - ay) / dy;
+    let t2 = (maxY - ay) / dy;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+
+  const dz = bz - az;
+  if (Math.abs(dz) < 1e-7) {
+    if (az < minZ || az > maxZ) return null;
+  } else {
+    let t1 = (minZ - az) / dz;
+    let t2 = (maxZ - az) / dz;
+    if (t1 > t2) { const tmp = t1; t1 = t2; t2 = tmp; }
+    tmin = Math.max(tmin, t1);
+    tmax = Math.min(tmax, t2);
+    if (tmin > tmax) return null;
+  }
+
+  return (tmax >= 0.0 && tmin <= 1.0) ? Math.max(0.0, tmin) : null;
+}
+
+function pointCollidesObstacle2D(x, z, pad = MECH_RADIUS, ignoreObs = null, clearanceY = null) {
+  for (const obs of obstacles) {
+    if (obs === ignoreObs) continue;
+    if (clearanceY !== null && obs.topY <= clearanceY + 0.35) continue;
+    if (
+      x > obs.x - obs.halfW - pad &&
+      x < obs.x + obs.halfW + pad &&
+      z > obs.z - obs.halfD - pad &&
+      z < obs.z + obs.halfD + pad
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function getReadyMeleeArm() {
+  if (!lockSystem.lockedTarget || !lockSystem.lockedTarget.alive) return null;
+  const dist = lockSystem.lockedTarget.pos.distanceTo(mech.pos);
+  if (dist > WEAPONS.BL.maxRange) return null;
+  if (equippedArms.LEFT === 'BL' && lockSystem.left.reloadTimer <= 0 && !lockSystem.left.pendingReload && lockSystem.left.recoilTimer <= 0) return 'LEFT';
+  if (equippedArms.RIGHT === 'BL' && lockSystem.right.reloadTimer <= 0 && !lockSystem.right.pendingReload && lockSystem.right.recoilTimer <= 0) return 'RIGHT';
+  return null;
+}
+
+function getActiveMeleeTarget() {
+  const arm = getReadyMeleeArm();
+  if (arm && lockSystem.lockedTarget && lockSystem.lockedTarget.alive) {
+    return lockSystem.lockedTarget;
+  }
+  return null;
+}
+
+function segmentIntersectsBox2D(ax, az, bx, bz, obs, pad) {
+  const minX = obs.x - obs.halfW - pad;
+  const maxX = obs.x + obs.halfW + pad;
+  const minZ = obs.z - obs.halfD - pad;
+  const maxZ = obs.z + obs.halfD + pad;
+
+  let tmin = 0.0;
+  let tmax = 1.0;
+  const dx = bx - ax;
+  const dz = bz - az;
+
+  if (Math.abs(dx) < 1e-6) {
+    if (ax < minX || ax > maxX) return false;
+  } else {
+    let tx1 = (minX - ax) / dx;
+    let tx2 = (maxX - ax) / dx;
+    if (tx1 > tx2) { const tmp = tx1; tx1 = tx2; tx2 = tmp; }
+    tmin = Math.max(tmin, tx1);
+    tmax = Math.min(tmax, tx2);
+    if (tmin > tmax) return false;
+  }
+
+  if (Math.abs(dz) < 1e-6) {
+    if (az < minZ || az > maxZ) return false;
+  } else {
+    let tz1 = (minZ - az) / dz;
+    let tz2 = (maxZ - az) / dz;
+    if (tz1 > tz2) { const tmp = tz1; tz1 = tz2; tz2 = tmp; }
+    tmin = Math.max(tmin, tz1);
+    tmax = Math.min(tmax, tz2);
+    if (tmin > tmax) return false;
+  }
+  return tmax >= 0 && tmin <= 1;
+}
+
+function segmentClearOfObstacles2D(ax, az, bx, bz, pad = MECH_RADIUS + 0.55, ignoreObs = null, clearanceY = null) {
+  for (const obs of obstacles) {
+    if (obs === ignoreObs) continue;
+    if (clearanceY !== null && obs.topY <= clearanceY + 0.35) continue;
+    if (segmentIntersectsBox2D(ax, az, bx, bz, obs, pad)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function segmentIntersectsAABB3D(ax, ay, az, bx, by, bz, minX, minY, minZ, maxX, maxY, maxZ) {
+  let tmin = 0.0;
+  let tmax = 1.0;
+
+  const dx = bx - ax;
+  if (Math.abs(dx) < 1e-6) {
+    if (ax < minX || ax > maxX) return false;
+  } else {
+    let tx1 = (minX - ax) / dx;
+    let tx2 = (maxX - ax) / dx;
+    if (tx1 > tx2) { const tmp = tx1; tx1 = tx2; tx2 = tmp; }
+    tmin = Math.max(tmin, tx1);
+    tmax = Math.min(tmax, tx2);
+    if (tmin > tmax) return false;
+  }
+
+  const dy = by - ay;
+  if (Math.abs(dy) < 1e-6) {
+    if (ay < minY || ay > maxY) return false;
+  } else {
+    let ty1 = (minY - ay) / dy;
+    let ty2 = (maxY - ay) / dy;
+    if (ty1 > ty2) { const tmp = ty1; ty1 = ty2; ty2 = tmp; }
+    tmin = Math.max(tmin, ty1);
+    tmax = Math.min(tmax, ty2);
+    if (tmin > tmax) return false;
+  }
+
+  const dz = bz - az;
+  if (Math.abs(dz) < 1e-6) {
+    if (az < minZ || az > maxZ) return false;
+  } else {
+    let tz1 = (minZ - az) / dz;
+    let tz2 = (maxZ - az) / dz;
+    if (tz1 > tz2) { const tmp = tz1; tz1 = tz2; tz2 = tmp; }
+    tmin = Math.max(tmin, tz1);
+    tmax = Math.min(tmax, tz2);
+    if (tmin > tmax) return false;
+  }
+
+  return tmax >= 0.02 && tmin <= 0.98;
+}
+
+function updateCameraOcclusion(dt) {
+  const cx = camera.position.x;
+  const cy = camera.position.y;
+  const cz = camera.position.z;
+  const tx = mech.pos.x;
+  const ty = mech.pos.y + TORSO_CORE_Y;
+  const tz = mech.pos.z;
+  const fadeAlpha = 1.0 - Math.exp(-14.0 * dt);
+
+  for (let i = 0; i < occluders.length; i++) {
+    const occ = occluders[i];
+    let isStandingOnThis = false;
+    if (occ.obs) {
+      const o = occ.obs;
+      const pad = MECH_RADIUS + 0.25;
+      if (
+        mech.pos.y >= o.topY - 0.25 &&
+        mech.pos.x >= o.x - o.halfW - pad &&
+        mech.pos.x <= o.x + o.halfW + pad &&
+        mech.pos.z >= o.z - o.halfD - pad &&
+        mech.pos.z <= o.z + o.halfD + pad
+      ) {
+        isStandingOnThis = true;
+      }
+    }
+
+    const blocking = !isStandingOnThis && segmentIntersectsAABB3D(
+      cx, cy, cz,
+      tx, ty, tz,
+      occ.minX, occ.minY, occ.minZ,
+      occ.maxX, occ.maxY, occ.maxZ
+    );
+
+    const targetOpacity = blocking ? 0.24 : 1.0;
+    occ.opacity += (targetOpacity - occ.opacity) * fadeAlpha;
+    if (Math.abs(occ.opacity - targetOpacity) < 0.008) {
+      occ.opacity = targetOpacity;
+    }
+
+    const wantTransparent = occ.opacity < 0.995;
+    const applyMat = (m) => {
+      if (!m) return;
+      if (m.transparent !== wantTransparent) {
+        m.transparent = wantTransparent;
+        m.depthWrite = !wantTransparent;
+        m.needsUpdate = true;
+      }
+      m.opacity = occ.opacity;
+    };
+
+    applyMat(occ.meshMat);
+    applyMat(occ.trimMat);
+    if (occ.extraMats) {
+      for (let k = 0; k < occ.extraMats.length; k++) {
+        applyMat(occ.extraMats[k]);
+      }
+    }
+    occ.isTransparent = wantTransparent;
+  }
+}

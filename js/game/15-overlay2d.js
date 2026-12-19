@@ -1,0 +1,471 @@
+// ============================================================================
+// 15-overlay2d.js
+// 2Dオーバーレイ描画（速度軌跡・タッチ可視化・ロックオンHUD）
+// 主な定義: drawVelocityTrail, drawTouchInputVisualizer, drawOverlay2D
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+function drawVelocityTrail(ctx, points, startX, startY, alphaScale) {
+  if (!points || points.length < 2) return;
+  const first = points[0];
+  const total = points.length - 1;
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(148, 163, 184, ${(0.48 * alphaScale).toFixed(3)})`;
+  ctx.fillStyle = `rgba(56, 189, 248, ${(0.42 * alphaScale).toFixed(3)})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(startX, startY, 5.5, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(startX, startY, 2.0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (Math.hypot(first.x - startX, first.y - startY) > 10) {
+    ctx.setLineDash([2.5, 4.5]);
+    ctx.strokeStyle = `rgba(148, 163, 184, ${(0.24 * alphaScale).toFixed(3)})`;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(startX, startY);
+    ctx.lineTo(first.x, first.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < total; i++) {
+    const p0 = points[i];
+    const p1 = points[i + 1];
+    const progress = (i + 1) / total;
+    const spdNorm = THREE.MathUtils.clamp((p1.speed || 0) / 1.4, 0, 1);
+    const segAlpha = progress * (0.34 + 0.42 * spdNorm) * alphaScale;
+    const segWidth = 1.2 + progress * (1.3 + 2.4 * spdNorm);
+
+    const r = Math.round(56 + 170 * spdNorm);
+    const g = Math.round(189 + 58 * spdNorm);
+    const b = 250;
+    ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${segAlpha.toFixed(3)})`;
+    ctx.lineWidth = segWidth;
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawTouchInputVisualizer(ctx) {
+  for (const tr of touchViz.fadingTrails) {
+    const ratio = THREE.MathUtils.clamp(tr.life / tr.maxLife, 0, 1);
+    drawVelocityTrail(ctx, tr.points, tr.startX, tr.startY, ratio * 0.72);
+  }
+
+  for (const rp of touchViz.tapRipples) {
+    const ratio = THREE.MathUtils.clamp(rp.life / rp.maxLife, 0, 1);
+    const prog = 1.0 - ratio;
+    const easeOut = 1.0 - Math.pow(1.0 - prog, 3);
+    const rOuter = 7 + easeOut * rp.maxRadius;
+    const rInner = 4 + easeOut * (rp.maxRadius * 0.52);
+
+    ctx.save();
+    ctx.globalAlpha = ratio * 0.72;
+    ctx.strokeStyle = rp.color;
+    ctx.lineWidth = 1.8 * ratio + 0.6;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rOuter, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = ratio * 0.42;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, rInner, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.globalAlpha = ratio * 0.9;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(rp.x, rp.y, 2.8 * ratio + 1.0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.globalAlpha = ratio * 0.78;
+    ctx.fillStyle = rp.color;
+    ctx.font = '800 9px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(rp.label, rp.x, rp.y - 16 - easeOut * 8);
+    ctx.restore();
+  }
+
+  for (const fl of touchViz.flickTrails) {
+    const ratio = THREE.MathUtils.clamp(fl.life / fl.maxLife, 0, 1);
+    const spdNorm = THREE.MathUtils.clamp(fl.speedPxMs / 1.8, 0.25, 1.0);
+    const dx = fl.endX - fl.startX;
+    const dy = fl.endY - fl.startY;
+    const angle = Math.atan2(dy, dx);
+
+    ctx.save();
+    ctx.globalAlpha = ratio * 0.65;
+    ctx.strokeStyle = fl.color;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(fl.startX, fl.startY, 4.5, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const grad = ctx.createLinearGradient(fl.startX, fl.startY, fl.endX, fl.endY);
+    grad.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+    grad.addColorStop(0.55, fl.color);
+    grad.addColorStop(1, '#ffffff');
+
+    ctx.globalAlpha = ratio * 0.85;
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = (2.0 + 2.4 * spdNorm) * (0.55 + 0.45 * ratio);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = fl.color;
+    ctx.shadowBlur = 8 * spdNorm;
+    ctx.beginPath();
+    ctx.moveTo(fl.points[0].x, fl.points[0].y);
+    for (let i = 1; i < fl.points.length; i++) {
+      ctx.lineTo(fl.points[i].x, fl.points[i].y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    const chevrons = spdNorm > 0.65 ? 2 : 1;
+    for (let c = 0; c < chevrons; c++) {
+      const back = c * 8;
+      const tipX = fl.endX - Math.cos(angle) * back;
+      const tipY = fl.endY - Math.sin(angle) * back;
+      const wing = 7.5 + 3.0 * spdNorm;
+      ctx.globalAlpha = ratio * (c === 0 ? 0.92 : 0.48);
+      ctx.strokeStyle = c === 0 ? '#ffffff' : fl.color;
+      ctx.lineWidth = c === 0 ? 2.0 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(tipX - Math.cos(angle - 0.55) * wing, tipY - Math.sin(angle - 0.55) * wing);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(tipX - Math.cos(angle + 0.55) * wing, tipY - Math.sin(angle + 0.55) * wing);
+      ctx.stroke();
+    }
+
+    ctx.globalAlpha = ratio * 0.82;
+    ctx.fillStyle = fl.color;
+    ctx.font = '800 9px -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const lblX = fl.endX + Math.cos(angle) * 18;
+    const lblY = fl.endY + Math.sin(angle) * 18;
+    ctx.fillText(fl.label, lblX, lblY);
+    ctx.restore();
+  }
+
+  if (touchViz.active) {
+    const act = touchViz.active;
+    const distMoved = Math.hypot(act.x - act.startX, act.y - act.startY);
+    const spdNorm = THREE.MathUtils.clamp(act.smoothSpeed / 1.4, 0, 1);
+
+    if (distMoved > 6 && act.points.length >= 2) {
+      drawVelocityTrail(ctx, act.points, act.startX, act.startY, 0.92);
+    }
+
+    ctx.save();
+    ctx.strokeStyle = `rgba(186, 230, 253, ${(0.34 + 0.42 * spdNorm).toFixed(3)})`;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(act.x, act.y, 13 + spdNorm * 4, 0, Math.PI * 2);
+    ctx.stroke();
+
+    if (spdNorm > 0.05) {
+      ctx.strokeStyle = `rgba(56, 189, 248, ${(0.45 + 0.45 * spdNorm).toFixed(3)})`;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(act.x, act.y, 17 + spdNorm * 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * spdNorm);
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+    ctx.beginPath();
+    ctx.arc(act.x, act.y, 2.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+function drawOverlay2D() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cssW = overlay2d.width / dpr;
+  const cssH = overlay2d.height / dpr;
+  ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height);
+  ctx2d.save();
+  ctx2d.scale(dpr, dpr);
+
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    const core = getEnemyCoreCenter(e);
+    const proj = core.clone().project(camera);
+    if (proj.z > 1.0) continue;
+
+    const sx = (proj.x * 0.5 + 0.5) * cssW;
+    const sy = (-proj.y * 0.5 + 0.5) * cssH;
+    if (sx < -40 || sx > cssW + 40 || sy < -40 || sy > cssH + 40) continue;
+
+    const isLocked = lockSystem.lockedTarget === e;
+    const isVisible = isEnemyVisibleFromCamera(e);
+    const dist = e.pos.distanceTo(mech.pos);
+    const boxR = isLocked ? 22 : 16;
+
+    if (!isVisible && !isLocked) {
+      ctx2d.save();
+      ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+      ctx2d.lineWidth = 1.2;
+      ctx2d.setLineDash([3, 3]);
+      ctx2d.beginPath();
+      ctx2d.moveTo(sx, sy - 9);
+      ctx2d.lineTo(sx + 9, sy);
+      ctx2d.lineTo(sx, sy + 9);
+      ctx2d.lineTo(sx - 9, sy);
+      ctx2d.closePath();
+      ctx2d.stroke();
+      ctx2d.setLineDash([]);
+
+      ctx2d.fillStyle = 'rgba(148, 163, 184, 0.65)';
+      ctx2d.font = '700 9px -apple-system, sans-serif';
+      ctx2d.textAlign = 'center';
+      ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + 18);
+      ctx2d.restore();
+      continue;
+    }
+
+    ctx2d.save();
+    if (!isVisible && isLocked) {
+      ctx2d.setLineDash([5, 4]);
+    }
+    ctx2d.strokeStyle = isLocked ? '#ef4444' : 'rgba(56, 189, 248, 0.78)';
+    ctx2d.lineWidth = isLocked ? 2.2 : 1.4;
+    ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
+    ctx2d.restore();
+
+    if (isLocked) {
+      const barW = 46;
+      const barH = 5;
+      const hpRatio = Math.max(0, e.hp / e.maxHp);
+      ctx2d.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
+      ctx2d.fillStyle = '#ef4444';
+      ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
+    }
+
+    ctx2d.fillStyle = '#e2e8f0';
+    ctx2d.font = '700 10px -apple-system, sans-serif';
+    ctx2d.textAlign = 'center';
+    ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
+  }
+
+  for (const lbl of floatingLabels) {
+    const proj = lbl.pos.clone().project(camera);
+    if (proj.z > 1.0) continue;
+    const sx = (proj.x * 0.5 + 0.5) * cssW;
+    const sy = (-proj.y * 0.5 + 0.5) * cssH;
+    const alpha = THREE.MathUtils.clamp(lbl.life / lbl.maxLife, 0, 1);
+    ctx2d.globalAlpha = alpha;
+    ctx2d.fillStyle = lbl.color;
+    ctx2d.font = `900 ${Math.round(14 * lbl.scale)}px -apple-system, sans-serif`;
+    ctx2d.textAlign = 'center';
+    ctx2d.fillText(lbl.text, sx, sy);
+  }
+  ctx2d.globalAlpha = 1.0;
+
+  const hitArcRadius = Math.min(138, Math.min(cssW, cssH) * 0.36);
+  for (const ind of hitIndicators) {
+    const toSrc = ind.sourcePos.clone().sub(mech.pos);
+    const srcYaw = Math.atan2(-toSrc.x, -toSrc.z);
+    const relAngle = mech.yaw - srcYaw;
+    const alpha = THREE.MathUtils.clamp(ind.life / ind.maxLife, 0, 1);
+    ctx2d.save();
+    ctx2d.translate(cssW * layoutState.currentReticleFracX, cssH * 0.5);
+    ctx2d.rotate(relAngle);
+    ctx2d.strokeStyle = `rgba(239, 68, 68, ${(alpha * 0.85).toFixed(3)})`;
+    ctx2d.lineWidth = 6;
+    ctx2d.beginPath();
+    ctx2d.arc(0, 0, hitArcRadius, -Math.PI * 0.62, -Math.PI * 0.38);
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  // 6方向ラジアル換装中：クロスヘアを原点としたカーソル＆カギ線コネクタ演出
+  if (radialState.menuOpen) {
+    const canvasRect = threeCanvas.getBoundingClientRect();
+    const overlayRect = overlay2d.getBoundingClientRect();
+    const ox = overlayRect.left || 0;
+    const oy = overlayRect.top || 0;
+    const cx = (canvasRect.left + canvasRect.width * layoutState.currentReticleFracX) - ox;
+    const cy = (canvasRect.top + canvasRect.height * 0.5) - oy;
+    const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
+    const curX = Number.isFinite(radialState.cursorX) ? (radialState.cursorX - ox) : cx;
+    const curY = Number.isFinite(radialState.cursorY) ? (radialState.cursorY - oy) : cy;
+    const curDx = curX - cx;
+    const curDy = curY - cy;
+    const curDist = Math.hypot(curDx, curDy);
+    const activeSlot = radialState.highlightedSlot;
+    const activeSpec = activeSlot !== null ? RADIAL_CLOCK_SPECS[activeSlot] : null;
+    const hasActiveSlot = Boolean(activeSpec);
+
+    ctx2d.save();
+    ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx2d.lineWidth = 1.2;
+    ctx2d.setLineDash([4, 4]);
+    ctx2d.beginPath();
+    ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx2d.stroke();
+    ctx2d.setLineDash([]);
+
+    if (hasActiveSlot) {
+      const accent = activeSpec.arm === 'RIGHT' ? '#fb923c' : '#38bdf8';
+      const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
+      const nodeX = cx + Math.cos(rad) * radius;
+      const nodeY = cy + Math.sin(rad) * radius;
+      const dirX = activeSpec.arm === 'RIGHT' ? 1 : -1;
+      const elbowX = cx + dirX * Math.max(34, Math.min(radius - 28, Math.abs(curDx) || 56));
+      const elbowY = nodeY;
+
+      // クロスヘア原点 → カギ線折れ点 → 対象武器スロットへ接続
+      ctx2d.strokeStyle = accent;
+      ctx2d.lineWidth = 2.4;
+      ctx2d.lineJoin = 'round';
+      ctx2d.lineCap = 'round';
+      ctx2d.shadowColor = accent;
+      ctx2d.shadowBlur = 8;
+      ctx2d.beginPath();
+      ctx2d.moveTo(cx, cy);
+      ctx2d.lineTo(elbowX, elbowY);
+      ctx2d.lineTo(nodeX, nodeY);
+      ctx2d.stroke();
+      ctx2d.shadowBlur = 0;
+
+      ctx2d.fillStyle = '#ffffff';
+      ctx2d.beginPath();
+      ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
+      ctx2d.fill();
+
+      ctx2d.fillStyle = accent;
+      ctx2d.beginPath();
+      ctx2d.arc(nodeX, nodeY, 5.2, 0, Math.PI * 2);
+      ctx2d.fill();
+    } else if (curDist > 1e-4) {
+      const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
+      const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
+      ctx2d.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+      ctx2d.lineWidth = 1.6;
+      ctx2d.beginPath();
+      ctx2d.moveTo(cx, cy);
+      ctx2d.lineTo(tipX, tipY);
+      ctx2d.stroke();
+
+      ctx2d.fillStyle = '#fde047';
+      ctx2d.beginPath();
+      ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
+      ctx2d.fill();
+    }
+    ctx2d.restore();
+  }
+
+  const now = performance.now();
+  if (isStationaryLongTapCandidate(now) && input.longTapPreview) {
+    const elapsed = now - input.startTime;
+    const p = THREE.MathUtils.clamp(
+      (elapsed - LONG_TAP_GAUGE_DELAY) / Math.max(1, LONG_TAP_DURATION - LONG_TAP_GAUGE_DELAY),
+      0,
+      1
+    );
+    const fadeIn = THREE.MathUtils.clamp((elapsed - LONG_TAP_GAUGE_DELAY) / 55, 0, 1);
+    const preview = input.longTapPreview;
+    const isCover = preview.type === 'COVER';
+    const isBrake = preview.type === 'BRAKE';
+    const accentHex = isCover ? '#34d399' : '#38bdf8';
+    const accentRgb = isCover ? '52, 211, 153' : '56, 189, 248';
+    const pt = toCanvasLocal(input.startX, input.startY);
+    const tx = pt.x;
+    const ty = pt.y;
+    const { gx, gy, radius } = computeLongTapGaugeAnchor(tx, ty, cssW, cssH);
+
+    ctx2d.save();
+    ctx2d.globalAlpha = fadeIn;
+
+    ctx2d.strokeStyle = `rgba(${accentRgb}, 0.65)`;
+    ctx2d.lineWidth = 1.4;
+    ctx2d.setLineDash([3, 3]);
+    ctx2d.beginPath();
+    ctx2d.moveTo(tx, ty);
+    ctx2d.lineTo(gx, gy + (gy < ty ? radius : -radius));
+    ctx2d.stroke();
+    ctx2d.setLineDash([]);
+
+    ctx2d.fillStyle = accentHex;
+    ctx2d.beginPath();
+    ctx2d.arc(tx, ty, 3.2, 0, Math.PI * 2);
+    ctx2d.fill();
+
+    ctx2d.fillStyle = 'rgba(10, 16, 29, 0.84)';
+    ctx2d.beginPath();
+    ctx2d.arc(gx, gy, radius, 0, Math.PI * 2);
+    ctx2d.fill();
+
+    ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+    ctx2d.lineWidth = 4.2;
+    ctx2d.beginPath();
+    ctx2d.arc(gx, gy, radius - 3, 0, Math.PI * 2);
+    ctx2d.stroke();
+
+    ctx2d.strokeStyle = accentHex;
+    ctx2d.lineWidth = 4.5;
+    ctx2d.lineCap = 'round';
+    ctx2d.shadowColor = accentHex;
+    ctx2d.shadowBlur = 8;
+    ctx2d.beginPath();
+    ctx2d.arc(gx, gy, radius - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
+    ctx2d.stroke();
+    ctx2d.shadowBlur = 0;
+
+    ctx2d.fillStyle = accentHex;
+    ctx2d.font = '900 9px -apple-system, sans-serif';
+    ctx2d.textAlign = 'center';
+    ctx2d.textBaseline = 'middle';
+    ctx2d.fillText(isCover ? 'COVER' : (isBrake ? 'BRAKE' : 'MOVE'), gx, gy - 5);
+
+    ctx2d.fillStyle = '#e2e8f0';
+    ctx2d.font = '800 10px -apple-system, sans-serif';
+    const subLabel = isBrake
+      ? `${Math.round(p * 100)}%`
+      : `${Math.round(preview.dist)}m`;
+    ctx2d.fillText(subLabel, gx, gy + 7);
+    ctx2d.restore();
+  }
+
+  if (longTapPulse) {
+    const ratio = THREE.MathUtils.clamp(longTapPulse.life / longTapPulse.maxLife, 0, 1);
+    const progress = 1.0 - ratio;
+    const { gx, gy, radius } = computeLongTapGaugeAnchor(longTapPulse.x, longTapPulse.y, cssW, cssH);
+    const pulseColor = longTapPulse.type === 'COVER' ? '52, 211, 153' : '56, 189, 248';
+    ctx2d.save();
+    ctx2d.strokeStyle = `rgba(${pulseColor}, ${(ratio * 0.9).toFixed(3)})`;
+    ctx2d.lineWidth = 3.0 * ratio + 1.0;
+    ctx2d.beginPath();
+    ctx2d.arc(gx, gy, radius + progress * 22, 0, Math.PI * 2);
+    ctx2d.stroke();
+    ctx2d.restore();
+  }
+
+  if (touchVizEnabled) {
+    drawTouchInputVisualizer(ctx2d);
+  }
+
+  if (destroyFlashTimer > 0) {
+    const ratio = destroyFlashTimer / DESTROY_FLASH_DURATION;
+    ctx2d.fillStyle = `rgba(220, 38, 38, ${(ratio * 0.42).toFixed(3)})`;
+    ctx2d.fillRect(0, 0, cssW, cssH);
+  }
+
+  ctx2d.restore();
+}

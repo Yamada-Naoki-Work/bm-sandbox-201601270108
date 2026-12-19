@@ -1,0 +1,107 @@
+# BallisticMessiah（分割ソース版）
+
+単一HTMLを、ロジックを一切変えずに複数ファイルへ分割したものです。
+
+## 開き方
+
+```
+cd BallisticMessiah_src
+python3 -m http.server 8000      # → ブラウザで http://localhost:8000/
+```
+
+`index.html` をダブルクリック（file://）でも動きますが、ゲーム部分でエラーが起きたとき、
+ブラウザがメッセージを隠して「Script error.」としか表示しません（どのファイルかはログに出ます）。
+開発中はローカルサーバー経由をおすすめします。three.js は従来どおり CDN から読み込みます（要ネット接続）。
+
+## 単一HTMLに戻す
+
+```
+python3 build.py                 # → dist/BallisticMessiah.html
+```
+
+ファイルの中身をそのまま並べるだけです。`dist/` には作成済みのものが入っています。
+
+## 構成
+
+```
+index.html                  マークアップと <script> の並び（読み込み順＝実行順）
+css/style.css               スタイル
+js/00-error-log.js          画面上エラーログ（最初に動く）
+js/01-release-notes.js      RELEASE_NOTES データ
+js/02-runtime-error.js      ランタイムエラーのオーバーレイ
+js/10-audio.js              効果音
+js/11-dom-refs.js           DOM要素の参照
+js/12-mode-state.js         120秒モード・ハイスコア
+js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD
+js/14-weapons-config.js     武器定義・装備・チューニング値
+js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
+js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
+js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ
+js/game/02b-arena-obstacles.js    障害物生成・外壁・テストアリーナ構築
+js/game/02c-arena-voxel-city.js   ボクセル市街地（地形生成・テクスチャ・レイキャスト）
+js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
+js/game/03-range-visuals.js 射程リング・グロー・パルス
+js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築
+js/game/05-mech-rig.js      機体モデル
+js/game/06-world-effects.js 予測線・ロックオンリング・蒸気トレイル・パーティクル
+js/game/07-ground-friction.js 接地摩擦エフェクト
+js/game/08-line-of-sight.js 視線・視認判定
+js/game/09-player-camera.js 自機状態・ロックオン・スプリングカメラ
+js/game/10-movement-routing.js 入力状態・衝突解決・自動ルート・長押し移動
+js/game/11-combat.js        敵・手榴弾・ダメージ・弾丸
+js/game/12-touch-input.js   スワイプ/タップ/フリックとポインタイベント
+js/game/13-combat-update.js 射撃・ロックオン・敵/弾/エフェクト更新
+js/game/14-simulation.js    機体リグ更新と物理シミュレーション
+js/game/15-overlay2d.js     2Dオーバーレイ描画
+js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
+js/game/17-main-loop.js     メインループ・起動
+```
+
+各ファイルの先頭に、そのファイルが定義している主な名前を書いてあります。
+
+## ルール（重要）
+
+- **全ファイルが1つのスクリプトスコープを共有します。** どのファイルで定義した
+  `const` / `let` / `function` も、他のファイルから直接見えます（import/export は不要）。
+  同じ名前を2か所で定義すると SyntaxError になります。
+- **読み込み順が実行順です。** 読み込み時に実行される文（`spawnEnemies();` や
+  `addEventListener(...)` の登録など）は、使う `const` や関数が「前のファイル」で定義済みである必要があります。
+  関数宣言は、同じファイル内ならどこに書いても使えます。
+- ファイルを足すときは、`js/game/` なら `js/90-boot.js` の `GAME_PARTS`、それ以外なら
+  `index.html` の `<script>` に追記します（`build.py` もこの2か所を見ます）。
+- 新しいファイルの先頭には `'use strict';` を書いてください。
+- **更新のたびにバージョン表記を1つ上げ、リリースノートを追記します。** 変更するのは次の3か所です。
+  1. `index.html` 冒頭コメントの `Version :` と、その下の履歴（先頭に追記）
+  2. `index.html` の `#buildVersionFooter`（画面に表示されるバージョン）
+  3. `js/01-release-notes.js` の `RELEASE_NOTES` の先頭に1件追加
+
+  形式は `Ver.1.02.<連番5桁>.<YYYYMMDD>_<HH-MM-SS>`（例: `Ver.1.02.00039.20261220_03-55-00`）。
+  変更後は `python build.py` で `dist/` も作り直します。
+- 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
+- **検索エンジン・AI学習向けクローラーによる自動取得を防ぐ指定を外しません。** `index.html` の `<head>` に次の2行を必ず置きます。
+  ```html
+  <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">
+  <meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
+  ```
+  新しい HTML ページを足すときも同じ2行を入れます。`build.py` は、この指定が欠けているとビルドを失敗させます。
+  `noai` / `noimageai` は AI 学習利用の opt-out を示す非公式の指定で、従うかどうかは各クローラー次第です。
+  GPTBot・CCBot・Google-Extended などの個別指定は meta では効かず、サイト直下の `robots.txt` で行います（公開先が決まったら検討）。
+  meta は「行儀のよいクローラー」への依頼で、アクセス自体を止めるものではありません。
+  公開先を限定したい場合は、ホスティング側の認証や `X-Robots-Tag` ヘッダーを併用してください。
+
+## 色を変えるとき
+
+`css/style.css` の先頭にカラーパレット（`:root` の `--c-*` 変数）があり、CSS内の色はすべてここを参照しています。
+色は `r, g, b` の3値で定義し、使う側では `rgb(var(--c-sky-400))`（不透明）、
+`rgba(var(--c-sky-400), 0.36)`（透明度つき）と書きます。色を変えたいときは、パレットの3値だけを書き換えれば、
+全体に反映されます。色名は Tailwind CSS のパレット名に一致するものはその名前、独自色は役割名です。
+
+- 3Dシーン内の色（three.js のマテリアルなど）や、JSが直接指定する色は、CSS変数の対象外です。
+
+## 検証したこと
+
+- 分割前後で、ソースのトークン列が完全に一致する（空白とコメント以外は1文字も変えていない）。
+- 実ブラウザ（Chromium + WebGL）で同じ操作列（エリア選択、120秒モード開始、タップ・フリック・
+  長押し・スワイプ、設定操作、敵攻撃、機体切替、リセット）を再生し、3D描画・2Dオーバーレイ・
+  HUD文字が、分割前と全11地点で完全一致する（開発用の分割版・単一HTML版とも）。
+- 未確認: 実機（特にスマートフォン）での操作感と負荷。

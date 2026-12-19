@@ -1,0 +1,459 @@
+// ============================================================================
+// 16-app-ui.js
+// リサイズ・リセット・エリア/モード切替・メニュー/ボタン配線
+// 主な定義: resizeViewport, resetAll, updateAreaButtonsUI, switchBattleArea, startMode, openMainMenu, menuOpenErrLogBtn, enemyAttackBtn, updateFrameButtonsUI
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+function resizeViewport() {
+  const { w, h } = getViewportSize();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const aspect = w / h;
+  currentBaseFov = computeOrientationAdjustedFov(aspect);
+  const targetLayout = getTargetHandedLayout(w, h);
+  layoutState.isLandscape = targetLayout.isLandscape;
+  layoutState.targetReticleFracX = targetLayout.reticleFracX;
+  if (!springCam.initialized) {
+    layoutState.currentReticleFracX = targetLayout.reticleFracX;
+    springCam.currentShoulder = targetLayout.shoulder;
+    springCam.lookLateralFactor = targetLayout.lookLateralFactor;
+    springCam.camDistScale = targetLayout.camDistScale;
+    springCam.camHeightBase = targetLayout.camHeight;
+  }
+  camera.aspect = aspect;
+  applyCameraReticleViewOffset(w, h);
+  renderer.setPixelRatio(dpr);
+  renderer.setSize(w, h, false);
+  overlay2d.width = Math.round(w * dpr);
+  overlay2d.height = Math.round(h * dpr);
+  applyHandedSwapButtonPosition();
+  if (radialState.menuOpen) {
+    positionRadialNodesAroundCenter();
+    updateRadialCursorVisual(NaN, NaN);
+  }
+}
+
+window.addEventListener('resize', resizeViewport);
+if (typeof ResizeObserver !== 'undefined' && viewportEl) {
+  new ResizeObserver(() => resizeViewport()).observe(viewportEl);
+}
+resizeViewport();
+
+function resetAll(customFeedback = null) {
+  const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
+  const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
+  cancelActiveInput();
+  cancelRadialSwapSession();
+  setHudMinimized(true);
+  setTipsVisible(false);
+  clearAllProjectiles();
+  clearAllGrenades();
+  clearRangeSwapPulses();
+  clearGroundFrictionEffects();
+  floatingLabels.length = 0;
+  hitIndicators.length = 0;
+  destroyFlashTimer = 0;
+  clearAllVaporTrails();
+  for (const tr of getTrailSetList(playerTrailSet)) {
+    tr.dead = false;
+    tr.detached = false;
+    tr.points.length = 0;
+    scene.add(tr.mesh);
+    scene.add(tr.lineMesh);
+    vaporTrails.push(tr);
+  }
+  clearAutoRoute();
+  mech.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
+  mech.vel.set(0, 0, 0);
+  mech.yaw = 0;
+  mech.pitch = DEFAULT_FREE_PITCH;
+  mech.legYaw = 0;
+  mech.isGrounded = true;
+  mech.hp = mech.maxHp;
+  syncArmorHudImmediate(1.0);
+  mech.state = 'IDLE';
+  mech.boostSource = 'NONE';
+  mech.lastSlideSign = 0;
+  mech.lastSlideTime = 0;
+  mech.slideBlendFactor = 1.0;
+  mech.stateTimer = 0;
+  mech.airBrakeActive = false;
+  mech.airBrakeTimer = 0;
+  mech.airBrakeRamp = 0;
+  mech.airBrakeParticleTimer = 0;
+  mech.boostGauge = 100;
+  mech.overheated = false;
+  mech.crouchFactor = 0;
+  mech.meleeSwingTimer = 0;
+  mech.leftMeleeSwingTimer = 0;
+  mech.rightMeleeSwingTimer = 0;
+  mech.isDestroyed = false;
+  mech.respawnTimer = 0;
+  mech.prevVelX = 0;
+  mech.prevVelZ = 0;
+  mech.landingImpactVy = 0;
+  mech.frictionSparkAcc = 0;
+  mech.frictionDustAcc = 0;
+  applyHandedSwapButtonPosition();
+  playerRig.root.visible = true;
+  syncRigArmWeapons();
+
+  resetLockState(null);
+  lockSystem.left.recoilTimer = 0;
+  lockSystem.left.recoilDuration = 0;
+  lockSystem.left.pendingReload = false;
+  lockSystem.left.reloadTimer = 0;
+  lockSystem.right.recoilTimer = 0;
+  lockSystem.right.recoilDuration = 0;
+  lockSystem.right.pendingReload = false;
+  lockSystem.right.reloadTimer = 0;
+  lockSystem.manualUnlockCooldown = 0;
+  swipeSmooth.pendingYaw = 0;
+  swipeSmooth.pendingPitch = 0;
+  swipeSmooth.lastAngularSpeed = 0;
+  autoLevelIdleTimer = 0;
+  longTapPulse = null;
+  input.longTapPreview = null;
+  clearTouchViz();
+
+  springCam.initialized = false;
+  springCam.coverLockDolly = 0;
+  springCam.lockBlend = 0;
+  springCam.lockEngageTimer = 0;
+  springCam.lockAcquireElapsed = 0;
+  springCam.lockOffsetQuat.identity();
+  springCam.smoothedViewDir.set(0, 0, -1);
+  springCam.lockViewVel.set(0, 0, 0);
+  springCam.wasOrbitLocked = false;
+  springCam.unlockOffset.set(0, 0, 0);
+  springCam.localLag.set(0, 0, 0);
+  springCam.vel.set(0, 0, 0);
+  unlockDampTimer = 0;
+
+  spawnEnemies();
+  showActionFeedback(
+    customFeedback || `リセット完了 (${areaCfg.label})`,
+    '#38bdf8'
+  );
+}
+
+function updateAreaButtonsUI() {
+  const isCity = currentAreaKey === 'VOXEL_CITY';
+  const cfg = BATTLE_AREAS[currentAreaKey];
+  if (areaQuickBtn) {
+    areaQuickBtn.textContent = `🗺 エリア: ${cfg.shortLabel}`;
+    areaQuickBtn.style.borderColor = isCity ? '#f59e0b' : '';
+    areaQuickBtn.style.color = isCity ? '#fef3c7' : '';
+  }
+  if (areaStyleVal) {
+    areaStyleVal.textContent = cfg.label;
+  }
+  if (areaTestBtn) {
+    areaTestBtn.style.background = !isCity ? 'rgba(56,189,248,0.28)' : '';
+    areaTestBtn.style.borderColor = !isCity ? '#38bdf8' : '';
+    areaTestBtn.style.color = !isCity ? '#fff' : '';
+  }
+  if (areaCityBtn) {
+    areaCityBtn.style.background = isCity ? 'rgba(245,158,11,0.28)' : '';
+    areaCityBtn.style.borderColor = isCity ? '#f59e0b' : '';
+    areaCityBtn.style.color = isCity ? '#fff7ed' : '';
+  }
+  if (menuAreaCurrentLabel) {
+    menuAreaCurrentLabel.textContent = cfg.label;
+    menuAreaCurrentLabel.style.color = isCity ? '#fbbf24' : '#38bdf8';
+  }
+  if (menuAreaTestBtn) {
+    menuAreaTestBtn.classList.toggle('active', !isCity);
+  }
+  if (menuAreaCityBtn) {
+    menuAreaCityBtn.classList.toggle('active', isCity);
+  }
+}
+
+function switchBattleArea(areaKey) {
+  if (!BATTLE_AREAS[areaKey] || currentAreaKey === areaKey) return;
+  applyBattleAreaEnvironment(areaKey);
+  updateAreaButtonsUI();
+  const cfg = BATTLE_AREAS[areaKey];
+  resetAll(
+    areaKey === 'VOXEL_CITY'
+      ? 'バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル)'
+      : `バトルエリア切替: ${cfg.label}`
+  );
+}
+
+updateAreaButtonsUI();
+
+function startMode(modeKey) {
+  if (resultOverlay) resultOverlay.classList.remove('open');
+  if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
+  gameModeState.mode = modeKey === 'MODE_120' ? 'MODE_120' : 'TEST';
+  gameModeState.screen = 'PLAYING';
+  gameModeState.timerRemaining = MODE_120_DURATION;
+  gameModeState.kills = 0;
+  gameModeState.deaths = 0;
+  gameModeState.penaltyFlashTimer = 0;
+  gameModeState.penaltyNoticeTimer = 0;
+  syncMode120TimerHUD();
+
+  const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
+  resetAll(
+    gameModeState.mode === 'MODE_120'
+      ? `120秒モード開始 (${areaCfg.label})！ 撃破ペナルティ -10秒`
+      : `テストモード開始 (${areaCfg.label})`
+  );
+}
+
+function openMainMenu() {
+  gameModeState.screen = 'MENU';
+  gameModeState.penaltyFlashTimer = 0;
+  gameModeState.penaltyNoticeTimer = 0;
+  setHudMinimized(true);
+  setTipsVisible(false);
+  syncMode120TimerHUD();
+  updateAreaButtonsUI();
+  if (resultOverlay) resultOverlay.classList.remove('open');
+  if (mainMenuOverlay) mainMenuOverlay.classList.remove('hidden');
+  cancelActiveInput();
+  cancelRadialSwapSession();
+}
+
+if (menuAreaTestBtn) {
+  menuAreaTestBtn.addEventListener('click', () => {
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    switchBattleArea('TEST_ARENA');
+  });
+}
+
+if (menuAreaCityBtn) {
+  menuAreaCityBtn.addEventListener('click', () => {
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    switchBattleArea('VOXEL_CITY');
+  });
+}
+
+startTestModeBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  startMode('TEST');
+});
+
+start120ModeBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  startMode('MODE_120');
+});
+
+const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
+if (menuOpenErrLogBtn) {
+  menuOpenErrLogBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') {
+      window.__BM_OPEN_ERROR_LOG__();
+    }
+  });
+}
+if (areaQuickBtn) {
+  areaQuickBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    const nextArea = currentAreaKey === 'TEST_ARENA' ? 'VOXEL_CITY' : 'TEST_ARENA';
+    switchBattleArea(nextArea);
+  });
+}
+if (areaTestBtn) {
+  areaTestBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    switchBattleArea('TEST_ARENA');
+  });
+}
+if (areaCityBtn) {
+  areaCityBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    switchBattleArea('VOXEL_CITY');
+  });
+}
+if (audioToggleBtn) {
+  audioToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const next = !MechAudio.isEnabled();
+    MechAudio.setEnabled(next);
+    if (next) {
+      MechAudio.unlock();
+      MechAudio.playUiClick();
+    }
+    audioToggleBtn.textContent = next ? '🔊 SE: ON' : '🔇 SE: OFF';
+    audioToggleBtn.style.opacity = next ? '1' : '0.55';
+  });
+}
+if (highscoreBtn && highscoreModalOverlay) {
+  highscoreBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    refreshHighscoreUI();
+    highscoreModalOverlay.classList.add('open');
+  });
+}
+if (closeHighscoreBtn && highscoreModalOverlay) {
+  closeHighscoreBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    highscoreModalOverlay.classList.remove('open');
+  });
+}
+if (openMenuFromDrawerBtn) {
+  openMenuFromDrawerBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    openMainMenu();
+  });
+}
+if (retry120Btn) {
+  retry120Btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    startMode('MODE_120');
+  });
+}
+if (backToMenuBtn) {
+  backToMenuBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    openMainMenu();
+  });
+}
+
+orbitCamBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  orbitLockCamEnabled = !orbitLockCamEnabled;
+  orbitCamBtn.textContent = orbitLockCamEnabled ? 'LOCK CAM: AUTO' : 'LOCK CAM: FREE';
+  orbitCamBtn.classList.toggle('off', !orbitLockCamEnabled);
+  if (!orbitLockCamEnabled && lockSystem.lockedTarget) {
+    syncFreeAimWithCurrentCamera();
+  }
+});
+
+autoFireBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  autoFire = !autoFire;
+  autoFireBtn.textContent = autoFire ? 'AUTO FIRE: ON' : 'AUTO FIRE: OFF';
+  autoFireBtn.classList.toggle('off', !autoFire);
+});
+
+const enemyAttackBtn = document.getElementById('enemyAttackBtn');
+if (enemyAttackBtn) {
+  enemyAttackBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    enemyAttackEnabled = !enemyAttackEnabled;
+    enemyAttackBtn.textContent = enemyAttackEnabled ? '敵の攻撃: ON' : '敵の攻撃: OFF';
+    enemyAttackBtn.classList.toggle('green', enemyAttackEnabled);
+    enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
+    showActionFeedback(
+      enemyAttackEnabled ? '敵AIの攻撃動作: ON' : '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
+      enemyAttackEnabled ? '#34d399' : '#94a3b8'
+    );
+  });
+}
+
+if (touchVizBtn) {
+  touchVizBtn.addEventListener('click', () => {
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    touchVizEnabled = !touchVizEnabled;
+    if (!touchVizEnabled) clearTouchViz();
+    touchVizBtn.textContent = touchVizEnabled ? '👆 入力表示' : '👆 入力:OFF';
+    touchVizBtn.style.opacity = touchVizEnabled ? '1' : '0.55';
+  });
+}
+
+rangeVisBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  rangeVisEnabled = !rangeVisEnabled;
+  rangeVisBtn.style.opacity = rangeVisEnabled ? '1' : '0.5';
+});
+
+resetBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
+    gameModeState.timerRemaining = MODE_120_DURATION;
+    gameModeState.kills = 0;
+    gameModeState.deaths = 0;
+    gameModeState.penaltyFlashTimer = 0;
+    gameModeState.penaltyNoticeTimer = 0;
+    syncMode120TimerHUD();
+    resetAll('120秒モード リセット');
+  } else {
+    resetAll();
+  }
+});
+tuningBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  tuningDrawer.classList.toggle('open');
+});
+
+function updateFrameButtonsUI() {
+  const isVanguard = playerFrameStyle === 'VANGUARD';
+  frameStyleVal.textContent = isVanguard ? 'VANGUARD (高機動型)' : 'TA-17 RAIDEN (雷電型)';
+  frameVanguardBtn.style.background = isVanguard ? 'rgba(56,189,248,0.28)' : '';
+  frameVanguardBtn.style.borderColor = isVanguard ? '#38bdf8' : '';
+  frameVanguardBtn.style.color = isVanguard ? '#fff' : '';
+  frameIroncladBtn.style.background = !isVanguard ? 'rgba(56,189,248,0.28)' : '';
+  frameIroncladBtn.style.borderColor = !isVanguard ? '#38bdf8' : '';
+  frameIroncladBtn.style.color = !isVanguard ? '#fff' : '';
+}
+
+frameVanguardBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  switchPlayerFrameStyle('VANGUARD');
+  updateFrameButtonsUI();
+});
+frameIroncladBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  switchPlayerFrameStyle('IRONCLAD');
+  updateFrameButtonsUI();
+});
+
+sensSlider.addEventListener('input', () => {
+  tuning.cameraTurnSpeed = parseFloat(sensSlider.value);
+  sensVal.textContent = `${tuning.cameraTurnSpeed.toFixed(1)}x`;
+});
+inertiaSlider.addEventListener('input', () => {
+  tuning.groundDragFactor = parseFloat(inertiaSlider.value);
+  inertiaVal.textContent = `${tuning.groundDragFactor.toFixed(1)}x`;
+});
+boostPowSlider.addEventListener('input', () => {
+  tuning.boostPowerScale = parseFloat(boostPowSlider.value);
+  boostPowVal.textContent = `${tuning.boostPowerScale.toFixed(1)}x`;
+});
+distSlider.addEventListener('input', () => {
+  tuning.cameraDistance = parseFloat(distSlider.value);
+  distVal.textContent = `${tuning.cameraDistance.toFixed(1)} m`;
+});
+springSlider.addEventListener('input', () => {
+  tuning.springStiffness = parseFloat(springSlider.value);
+  springVal.textContent = tuning.springStiffness <= 32 ? '柔らかめ' : (tuning.springStiffness <= 58 ? '標準' : '硬め');
+});

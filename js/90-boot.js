@@ -1,0 +1,200 @@
+// ============================================================================
+// 90-boot.js
+// three.js の読込（CDN フォールバック）とゲーム本体パートの読込・起動
+// ============================================================================
+'use strict';
+
+// ---------------------------------------------------------------------------
+// ゲーム本体（js/game/*.js）は three.js の読込完了後に、下記の順で1本ずつ読み込む。
+// 各ファイルは1つのスクリプトスコープを共有する（const/let/function が互いに見える）。
+// ※ 単一HTMLビルド（build.py）では、これらが <script id="bm-game-bundle"> に同梱される。
+// ---------------------------------------------------------------------------
+const GAME_PARTS = [
+  'js/game/01-scene-setup.js',
+  'js/game/02a-arena-state.js',
+  'js/game/02b-arena-obstacles.js',
+  'js/game/02c-arena-voxel-city.js',
+  'js/game/02d-arena-environment.js',
+  'js/game/03-range-visuals.js',
+  'js/game/04-weapon-radial.js',
+  'js/game/05-mech-rig.js',
+  'js/game/06-world-effects.js',
+  'js/game/07-ground-friction.js',
+  'js/game/08-line-of-sight.js',
+  'js/game/09-player-camera.js',
+  'js/game/10-movement-routing.js',
+  'js/game/11-combat.js',
+  'js/game/12-touch-input.js',
+  'js/game/13-combat-update.js',
+  'js/game/14-simulation.js',
+  'js/game/15-overlay2d.js',
+  'js/game/16-app-ui.js',
+  'js/game/17-main-loop.js'
+];
+
+function loadGamePart(url) {
+  return new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    sc.src = url;
+    sc.onload = () => resolve();
+    sc.onerror = () => reject(new Error(`Network error: ${url}`));
+    document.head.appendChild(sc);
+  });
+}
+
+async function loadGameParts() {
+  // パート内の例外は window の error イベントとして記録済み（エラーログ・オーバーレイに表示される）。
+  // ここでは「失敗したら後続パートを読み込まない」ために、失敗を検知して止める。
+  let failure = null;
+  const onError = (ev) => {
+    if (!failure) failure = ev && ev.error ? ev.error : new Error(ev && ev.message ? ev.message : 'script error');
+  };
+  window.addEventListener('error', onError);
+  try {
+    const bundle = document.getElementById('bm-game-bundle');
+    if (bundle) {
+      const sc = document.createElement('script');
+      sc.textContent = bundle.textContent;
+      document.head.appendChild(sc);
+    } else {
+      for (const url of GAME_PARTS) {
+        await loadGamePart(url);
+        if (failure) {
+          // 別ファイルの例外メッセージは file:// だとブラウザに隠される（"Script error."）ため、失敗したファイル名を必ず残す
+          if (typeof window.__BM_PUSH_ERROR_LOG__ === 'function') {
+            const hint = failure.message === 'Script error.'
+              ? '\n（file:// で開くとブラウザがメッセージを隠します。ローカルサーバー経由で開くと詳細が表示されます）'
+              : '';
+            window.__BM_PUSH_ERROR_LOG__('game part failed', `${url} の実行中に例外が発生しました: ${failure.message}${hint}`);
+          }
+          break;
+        }
+      }
+    }
+  } finally {
+    window.removeEventListener('error', onError);
+  }
+  if (failure) {
+    failure.alreadyReported = true;
+    throw failure;
+  }
+}
+
+const THREE_CDN_URLS = [
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
+  'https://unpkg.com/three@0.128.0/build/three.min.js'
+];
+
+let booted = false;
+
+let loaderActive = false;
+
+function bootApp() {
+  if (booted) return;
+  if (typeof THREE === 'undefined') return;
+  booted = true;
+  loaderActive = false;
+  if (typeof window.__BM_MARK_BOOT_REACHED__ === 'function') {
+    window.__BM_MARK_BOOT_REACHED__();
+  }
+  loadGameParts().catch((err) => {
+    if (err && err.alreadyReported) return;
+    if (typeof window.__showRuntimeError === 'function') {
+      window.__showRuntimeError('bootApp error', err && err.stack ? err.stack : String(err));
+    } else if (actionToast) {
+      actionToast.textContent = `起動エラー: ${err.message}`;
+      actionToast.style.borderLeftColor = '#ef4444';
+    }
+  });
+}
+
+function loadScriptSequential(url, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    if (typeof THREE !== 'undefined') {
+      resolve();
+      return;
+    }
+    const sc = document.createElement('script');
+    sc.async = true;
+    sc.src = url;
+    let settled = false;
+
+    const cleanup = (removeTag) => {
+      sc.onload = null;
+      sc.onerror = null;
+      if (removeTag && sc.parentNode) {
+        sc.parentNode.removeChild(sc);
+      }
+    };
+
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup(true);
+      reject(new Error(`Timeout: ${url}`));
+    }, timeoutMs);
+
+    sc.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup(false);
+      if (typeof THREE !== 'undefined') resolve();
+      else reject(new Error(`Loaded without THREE: ${url}`));
+    };
+    sc.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      cleanup(true);
+      reject(new Error(`Network error: ${url}`));
+    };
+    document.head.appendChild(sc);
+  });
+}
+
+async function ensureThreeAndBoot() {
+  if (booted) return;
+  if (typeof THREE !== 'undefined') {
+    bootApp();
+    return;
+  }
+  if (loaderActive) return;
+  loaderActive = true;
+
+  for (let i = 0; i < THREE_CDN_URLS.length && typeof THREE === 'undefined'; i++) {
+    if (actionToast) {
+      actionToast.textContent = i === 0
+        ? '3Dエンジンを読み込み中...'
+        : `予備CDN (${i + 1}/${THREE_CDN_URLS.length}) へ切替中...`;
+      actionToast.style.borderLeftColor = '#f59e0b';
+    }
+    try {
+      await loadScriptSequential(THREE_CDN_URLS[i], i === 0 ? 3200 : 4500);
+    } catch (_) {}
+  }
+
+  loaderActive = false;
+  if (typeof THREE !== 'undefined') {
+    bootApp();
+  } else {
+    if (actionToast) {
+      actionToast.textContent = '通信待機中... 自動で再試行します';
+      actionToast.style.borderLeftColor = '#ef4444';
+    }
+    setTimeout(() => {
+      if (!booted) ensureThreeAndBoot();
+    }, 2000);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', ensureThreeAndBoot, { once: true });
+} else {
+  ensureThreeAndBoot();
+}
+
+window.addEventListener('load', () => {
+  if (!booted) ensureThreeAndBoot();
+}, { once: true });

@@ -1,0 +1,351 @@
+// ============================================================================
+// 02b-arena-obstacles.js
+// ハイライト・破棄・外壁・障害物生成・テストアリーナ構築
+// 主な定義: setHighlightedObstacle, disposeArenaGroup, addArenaBorderWalls, createObstacle, buildTestArena
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+function setHighlightedObstacle(obs) {
+  if (highlightedObstacle && highlightedObstacle !== obs) {
+    highlightedObstacle.outlineMesh.visible = false;
+  }
+  highlightedObstacle = obs;
+  if (highlightedObstacle) {
+    highlightedObstacle.outlineMesh.visible = true;
+  }
+}
+
+function disposeArenaGroup() {
+  setHighlightedObstacle(null);
+  const disposedGeos = new Set();
+  const disposedMats = new Set();
+  const disposedTexs = new Set();
+  arenaGroup.traverse((obj) => {
+    if (obj.geometry && !disposedGeos.has(obj.geometry)) {
+      disposedGeos.add(obj.geometry);
+      obj.geometry.dispose();
+    }
+    if (obj.material) {
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const m of mats) {
+        if (m && !disposedMats.has(m)) {
+          if (m.map && !disposedTexs.has(m.map)) {
+            disposedTexs.add(m.map);
+            m.map.dispose();
+          }
+          disposedMats.add(m);
+          m.dispose();
+        }
+      }
+    }
+  });
+  while (arenaGroup.children.length > 0) {
+    arenaGroup.remove(arenaGroup.children[0]);
+  }
+  occluders.length = 0;
+  obstacles.length = 0;
+  raycastWalls.length = 0;
+  floorRaycastTargets.length = 0;
+  voxelTerrain.enabled = false;
+  voxelTerrain.heights = null;
+  voxelTerrain.cellMats = null;
+}
+
+function addArenaBorderWalls(halfSize, wallHeight, wallColor) {
+  [
+    { x: 0, z: -halfSize, w: halfSize * 2, d: 2.5 },
+    { x: 0, z: halfSize, w: halfSize * 2, d: 2.5 },
+    { x: -halfSize, z: 0, w: 2.5, d: halfSize * 2 },
+    { x: halfSize, z: 0, w: 2.5, d: halfSize * 2 }
+  ].forEach((b) => {
+    const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.72, metalness: 0.35 });
+    const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, wallHeight, b.d), wallMat);
+    m.position.set(b.x, wallHeight / 2 - 2.0, b.z);
+    arenaGroup.add(m);
+    occluders.push({
+      obs: null,
+      minX: b.x - b.w / 2,
+      maxX: b.x + b.w / 2,
+      minY: -2.0,
+      maxY: wallHeight - 2.0,
+      minZ: b.z - b.d / 2,
+      maxZ: b.z + b.d / 2,
+      meshMat: wallMat,
+      extraMats: [],
+      trimMat: null,
+      opacity: 1.0,
+      isTransparent: false
+    });
+  });
+}
+
+function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
+  const baseY = opts && Number.isFinite(opts.baseY) ? opts.baseY : getGroundHeightAt(x, z);
+  const group = new THREE.Group();
+  group.position.set(x, baseY, z);
+
+  const mainColor = (opts && opts.color !== undefined)
+    ? opts.color
+    : (isWaistHigh ? 0x132a2e : 0x1e293b);
+  const trimColor = (opts && opts.trimColor !== undefined)
+    ? opts.trimColor
+    : (isWaistHigh ? 0x34d399 : 0x38bdf8);
+
+  const sinkDepth = voxelTerrain.enabled ? 2.4 : 0.0;
+  const visualH = h + sinkDepth;
+  const boxGeo = new THREE.BoxGeometry(w, visualH, d);
+  const meshMat = new THREE.MeshStandardMaterial({
+    color: mainColor,
+    roughness: opts && opts.roughness !== undefined ? opts.roughness : 0.45,
+    metalness: opts && opts.metalness !== undefined ? opts.metalness : 0.55
+  });
+  const mesh = new THREE.Mesh(boxGeo, meshMat);
+  mesh.position.y = (h - sinkDepth) / 2;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+
+  const extraMats = [];
+  const rooftopParts = [];
+
+  if (opts && opts.ruinedBuilding) {
+    const winMat = new THREE.MeshStandardMaterial({ color: 0x090e16, roughness: 0.92, metalness: 0.25 });
+    const pillarMat = new THREE.MeshStandardMaterial({ color: opts.pillarColor || 0x4b5360, roughness: 0.80, metalness: 0.22 });
+    const cap1Mat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x454d58, roughness: 0.88, metalness: 0.22 });
+    const cap2Mat = new THREE.MeshStandardMaterial({ color: opts.pillarColor || 0x4b5360, roughness: 0.80, metalness: 0.22 });
+    const rebarMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.65, metalness: 0.70 });
+    extraMats.push(winMat, pillarMat, rebarMat);
+
+    const floorSteps = Math.max(2, Math.min(7, Math.floor((h - 1.8) / 2.8)));
+    for (let f = 0; f < floorSteps; f++) {
+      const wy = 2.0 + f * 2.8;
+      if (wy > h - 1.4) break;
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 1.05, d + 0.16), winMat);
+      band.position.y = wy;
+      group.add(band);
+    }
+
+    const pSize = 1.2;
+    const pillarH = Math.max(0.5, h - 0.02);
+    const pxOff = Math.max(0.6, w * 0.5 - pSize * 0.42);
+    const pzOff = Math.max(0.6, d * 0.5 - pSize * 0.42);
+    [
+      [-pxOff, -pzOff], [pxOff, -pzOff],
+      [-pxOff, pzOff], [pxOff, pzOff]
+    ].forEach(([cx, cz]) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(pSize, pillarH, pSize), pillarMat);
+      pillar.position.set(cx, pillarH * 0.5, cz);
+      group.add(pillar);
+    });
+
+    const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233));
+    const s2 = Math.abs(Math.sin(x * 39.346 + z * 11.135));
+    const capW1 = Math.max(2.4, Math.round((w * (0.45 + (seed % 0.30))) / 1.2) * 1.2);
+    const capD1 = Math.max(2.4, Math.round((d * (0.45 + (s2 % 0.30))) / 1.2) * 1.2);
+    const capH1 = 1.2 + Math.floor((seed * 3) % 3) * 0.9;
+    const signX = seed > 0.5 ? 1 : -1;
+    const signZ = s2 > 0.5 ? 1 : -1;
+    const c1OffX = signX * (w - capW1) * 0.44;
+    const c1OffZ = signZ * (d - capD1) * 0.44;
+    const cap1 = new THREE.Mesh(new THREE.BoxGeometry(capW1, capH1, capD1), cap1Mat);
+    cap1.position.set(c1OffX, h + capH1 * 0.5 - 0.05, c1OffZ);
+    cap1.castShadow = true;
+    cap1.receiveShadow = true;
+    group.add(cap1);
+    rooftopParts.push({
+      mesh: cap1,
+      mat: cap1Mat,
+      x: x + c1OffX,
+      z: z + c1OffZ,
+      w: capW1,
+      h: capH1,
+      d: capD1,
+      baseY: baseY + h - 0.05,
+      topY: baseY + h + capH1 - 0.05
+    });
+
+    const capW2 = Math.max(1.2, capW1 * 0.55);
+    const capD2 = Math.max(1.2, capD1 * 0.55);
+    const capH2 = 1.2 + Math.floor((s2 * 3) % 2) * 0.9;
+    const c2OffX = signX * (w - capW2) * 0.46;
+    const c2OffZ = signZ * (d - capD2) * 0.46;
+    const cap2 = new THREE.Mesh(new THREE.BoxGeometry(capW2, capH2, capD2), cap2Mat);
+    cap2.position.set(c2OffX, h + capH1 + capH2 * 0.5 - 0.08, c2OffZ);
+    cap2.castShadow = true;
+    cap2.receiveShadow = true;
+    group.add(cap2);
+    rooftopParts.push({
+      mesh: cap2,
+      mat: cap2Mat,
+      x: x + c2OffX,
+      z: z + c2OffZ,
+      w: capW2,
+      h: capH2,
+      d: capD2,
+      baseY: baseY + h + capH1 - 0.08,
+      topY: baseY + h + capH1 + capH2 - 0.08
+    });
+
+    for (let r = 0; r < 2; r++) {
+      const rebar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.8 + r * 0.6, 0.24), rebarMat);
+      rebar.position.set(-signX * (w * 0.28 - r * 1.2), h + 0.9 + r * 0.3, -signZ * (d * 0.28));
+      group.add(rebar);
+    }
+
+    if (opts.ember) {
+      const emberMat = new THREE.MeshBasicMaterial({ color: 0xf97316 });
+      extraMats.push(emberMat);
+      const ember = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.10, 1.2), emberMat);
+      ember.position.set(-signX * 1.2, h + 0.05, -signZ * 1.2);
+      group.add(ember);
+    }
+  } else if (opts && opts.wreckCover) {
+    const subMat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x4e473f, roughness: 0.88, metalness: 0.28 });
+    const accentStripMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.75, metalness: 0.15 });
+    extraMats.push(subMat, accentStripMat);
+    const segCount = Math.max(2, Math.min(5, Math.floor(Math.max(w, d) / 1.8)));
+    const isWideX = w >= d;
+    for (let s = 0; s < segCount; s++) {
+      const frac = (s + 0.5) / segCount - 0.5;
+      const bw = isWideX ? (w / segCount) * 0.82 : w * 0.68;
+      const bd = isWideX ? d * 0.68 : (d / segCount) * 0.82;
+      const bh = 0.14 + (s % 2) * 0.10;
+      const block = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), subMat);
+      block.position.set(
+        isWideX ? frac * w * 0.88 : 0,
+        h + bh * 0.5 - 0.04,
+        isWideX ? 0 : frac * d * 0.88
+      );
+      block.castShadow = true;
+      group.add(block);
+    }
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.22, d + 0.06), accentStripMat);
+    stripe.position.y = h * 0.52;
+    group.add(stripe);
+  }
+
+  const trimMat = new THREE.MeshBasicMaterial({ color: trimColor });
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.14, d + 0.08), trimMat);
+  trim.position.y = h - 0.12;
+  group.add(trim);
+
+  const outlineBox = new THREE.BoxGeometry(w, h, d);
+  const outlineMat = new THREE.LineBasicMaterial({
+    color: isWaistHigh ? 0x34d399 : 0x38bdf8,
+    transparent: true,
+    opacity: 0.95
+  });
+  const outlineMesh = new THREE.LineSegments(new THREE.EdgesGeometry(outlineBox), outlineMat);
+  outlineBox.dispose();
+  outlineMesh.position.y = h / 2;
+  outlineMesh.scale.set(1.015, 1.015, 1.015);
+  outlineMesh.visible = false;
+  group.add(outlineMesh);
+
+  arenaGroup.add(group);
+  const topY = baseY + h;
+  const obsData = {
+    mesh,
+    outlineMesh,
+    outlineMat,
+    x,
+    z,
+    w,
+    h,
+    d,
+    baseY,
+    topY,
+    halfW: w / 2,
+    halfD: d / 2,
+    isWaistHigh
+  };
+  mesh.userData.obstacle = obsData;
+  obstacles.push(obsData);
+  raycastWalls.push(mesh);
+  occluders.push({
+    obs: obsData,
+    minX: x - w / 2,
+    maxX: x + w / 2,
+    minY: baseY - sinkDepth,
+    maxY: topY,
+    minZ: z - d / 2,
+    maxZ: z + d / 2,
+    meshMat,
+    extraMats,
+    trimMat,
+    opacity: 1.0,
+    isTransparent: false
+  });
+
+  for (let r = 0; r < rooftopParts.length; r++) {
+    const rp = rooftopParts[r];
+    const rpObs = {
+      mesh: rp.mesh,
+      outlineMesh,
+      outlineMat,
+      x: rp.x,
+      z: rp.z,
+      w: rp.w,
+      h: rp.h,
+      d: rp.d,
+      baseY: rp.baseY,
+      topY: rp.topY,
+      halfW: rp.w / 2,
+      halfD: rp.d / 2,
+      isWaistHigh: false,
+      isRooftopPart: true
+    };
+    rp.mesh.userData.obstacle = rpObs;
+    obstacles.push(rpObs);
+    raycastWalls.push(rp.mesh);
+    occluders.push({
+      obs: rpObs,
+      minX: rp.x - rpObs.halfW,
+      maxX: rp.x + rpObs.halfW,
+      minY: rp.baseY,
+      maxY: rp.topY,
+      minZ: rp.z - rpObs.halfD,
+      maxZ: rp.z + rpObs.halfD,
+      meshMat: rp.mat,
+      extraMats: [],
+      trimMat: null,
+      opacity: 1.0,
+      isTransparent: false
+    });
+  }
+}
+
+function buildTestArena() {
+  const half = BATTLE_AREAS.TEST_ARENA.halfSize;
+  ARENA_HALF = half;
+  voxelTerrain.enabled = false;
+  voxelTerrain.heights = null;
+  voxelTerrain.cellMats = null;
+
+  const floorMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(half * 2, half * 2),
+    new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.85, metalness: 0.25 })
+  );
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.receiveShadow = true;
+  arenaGroup.add(floorMesh);
+  floorRaycastTargets.push(floorMesh);
+
+  const gridHelper = new THREE.GridHelper(half * 2, 44, 0x1e3a5f, 0x111c30);
+  gridHelper.position.y = 0.01;
+  arenaGroup.add(gridHelper);
+
+  addArenaBorderWalls(half, 6, 0x1e293b);
+
+  createObstacle(0, -12, 7.5, 1.85, 1.4, true);
+  createObstacle(-15, -6, 1.5, 1.85, 7.5, true);
+  createObstacle(15, -6, 1.5, 1.85, 7.5, true);
+  createObstacle(0, 16, 8.0, 1.85, 1.4, true);
+
+  createObstacle(-14, -26, 6.0, 9.5, 6.0, false);
+  createObstacle(14, -26, 6.0, 9.5, 6.0, false);
+  createObstacle(-28, 4, 6.0, 11.0, 6.0, false);
+  createObstacle(28, 4, 6.0, 11.0, 6.0, false);
+  createObstacle(0, -45, 14.0, 8.5, 3.5, false);
+}

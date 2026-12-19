@@ -1,0 +1,458 @@
+// ============================================================================
+// 05-mech-rig.js
+// 機体モデル（リグ）生成・フレーム切替
+// 主な定義: TORSO_CORE_Y, buildMechRig, PLAYER_PALETTES, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const TORSO_CORE_Y = 1.15;
+
+function buildMechRig(palette, style = 'VANGUARD') {
+  const root = new THREE.Group();
+  const mainMat = new THREE.MeshStandardMaterial({ color: palette.main, roughness: 0.36, metalness: 0.45 });
+  const subMat = new THREE.MeshStandardMaterial({ color: palette.sub, roughness: 0.48, metalness: 0.68 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: palette.accent, roughness: 0.32, metalness: 0.52 });
+  const darkFrameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.78 });
+  const visorMat = new THREE.MeshBasicMaterial({ color: palette.visor });
+  const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0 });
+
+  const pelvisGroup = new THREE.Group();
+  pelvisGroup.position.y = 0.84;
+  root.add(pelvisGroup);
+
+  const wingBinders = [];
+  const thrusterFlames = [];
+  const trailAnchors = {
+    leftTip: new THREE.Object3D(),
+    rightTip: new THREE.Object3D(),
+    leftRoot: new THREE.Object3D(),
+    rightRoot: new THREE.Object3D(),
+    leftNozzle: new THREE.Object3D(),
+    rightNozzle: new THREE.Object3D()
+  };
+  let leftLeg, rightLeg, torsoPivot, rightArmGroup, leftArmGroup;
+  let leftGunMesh, rightGunMesh, leftBladeMesh, rightBladeMesh, leftBladeMat, rightBladeMat;
+
+  if (style === 'VANGUARD') {
+    const pelvisArmor = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.56), accentMat);
+    pelvisArmor.castShadow = true;
+    pelvisGroup.add(pelvisArmor);
+
+    [-1, 1].forEach((side) => {
+      const sideSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.44), mainMat);
+      sideSkirt.position.set(side * 0.44, -0.04, 0.02);
+      sideSkirt.rotation.z = side * -0.18;
+      pelvisGroup.add(sideSkirt);
+    });
+
+    function makeVanguardLeg(side) {
+      const legPivot = new THREE.Group();
+      legPivot.position.set(side * 0.32, -0.04, 0);
+
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.42, 0.30), mainMat);
+      thigh.position.set(0, -0.18, -0.02);
+      thigh.castShadow = true;
+      legPivot.add(thigh);
+
+      const shinGroup = new THREE.Group();
+      shinGroup.position.set(0, -0.38, 0.02);
+      legPivot.add(shinGroup);
+
+      const shin = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.44, 0.34), mainMat);
+      shin.position.set(0, -0.20, 0.02);
+      shin.castShadow = true;
+      shinGroup.add(shin);
+
+      const calfThruster = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.20, 0.14), visorMat);
+      calfThruster.position.set(0, -0.14, 0.20);
+      shinGroup.add(calfThruster);
+
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.54), accentMat);
+      foot.position.set(0, -0.40, -0.08);
+      foot.castShadow = true;
+      shinGroup.add(foot);
+
+      pelvisGroup.add(legPivot);
+      return { legPivot, shinGroup };
+    }
+    leftLeg = makeVanguardLeg(-1);
+    rightLeg = makeVanguardLeg(1);
+
+    torsoPivot = new THREE.Group();
+    torsoPivot.position.y = 0.14;
+    pelvisGroup.add(torsoPivot);
+
+    const chest = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.54, 0.64), mainMat);
+    chest.position.set(0, 0.30, 0);
+    chest.castShadow = true;
+    torsoPivot.add(chest);
+
+    const cockpit = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.72), accentMat);
+    cockpit.position.set(0, 0.28, -0.04);
+    torsoPivot.add(cockpit);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.36), mainMat);
+    head.position.set(0, 0.72, -0.02);
+    torsoPivot.add(head);
+
+    const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.06), visorMat);
+    visor.position.set(0, 0.73, -0.19);
+    torsoPivot.add(visor);
+
+    [-1, 1].forEach((side) => {
+      const vFin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.04), mainMat);
+      vFin.position.set(side * 0.08, 0.88, -0.18);
+      vFin.rotation.z = side * -0.42;
+      torsoPivot.add(vFin);
+
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.30, 0.44), accentMat);
+      sh.position.set(side * 0.62, 0.48, 0);
+      sh.rotation.z = side * -0.18;
+      torsoPivot.add(sh);
+    });
+
+    rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(0.64, 0.38, 0);
+    torsoPivot.add(rightArmGroup);
+
+    const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.54, 0.24), subMat);
+    rArm.position.set(0, -0.26, -0.04);
+    rightArmGroup.add(rArm);
+
+    rightGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.15), darkFrameMat);
+    rightGunMesh.position.set(0, -0.44, -0.58);
+    rightArmGroup.add(rightGunMesh);
+
+    rightBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
+    rightBladeMesh.position.set(0, -0.48, -1.12);
+    rightArmGroup.add(rightBladeMesh);
+
+    leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-0.64, 0.38, 0);
+    torsoPivot.add(leftArmGroup);
+
+    const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.54, 0.24), subMat);
+    lArm.position.set(0, -0.26, -0.04);
+    leftArmGroup.add(lArm);
+
+    leftGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.96), darkFrameMat);
+    leftGunMesh.position.set(0, -0.44, -0.48);
+    leftArmGroup.add(leftGunMesh);
+
+    leftBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
+    leftBladeMesh.position.set(0, -0.48, -1.12);
+    leftArmGroup.add(leftBladeMesh);
+
+    [-1, 1].forEach((side) => {
+      const binderPivot = new THREE.Group();
+      binderPivot.position.set(side * 0.30, 0.42, 0.52);
+      const baseZ = side * -0.45;
+      binderPivot.rotation.z = baseZ;
+      binderPivot.rotation.x = 0.22;
+
+      const upperWing = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.05, 0.34), mainMat);
+      upperWing.position.set(side * 0.14, 0.46, 0.12);
+      binderPivot.add(upperWing);
+
+      const lowerWing = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.82, 0.26), accentMat);
+      lowerWing.position.set(side * 0.18, -0.34, 0.18);
+      lowerWing.rotation.z = side * 0.25;
+      binderPivot.add(lowerWing);
+
+      const tipAnchor = new THREE.Object3D();
+      tipAnchor.position.set(side * 0.16, 0.96, 0.18);
+      binderPivot.add(tipAnchor);
+
+      const rootAnchor = new THREE.Object3D();
+      rootAnchor.position.set(side * 0.06, 0.06, 0.08);
+      binderPivot.add(rootAnchor);
+
+      if (side < 0) {
+        trailAnchors.leftTip = tipAnchor;
+        trailAnchors.leftRoot = rootAnchor;
+      } else {
+        trailAnchors.rightTip = tipAnchor;
+        trailAnchors.rightRoot = rootAnchor;
+      }
+
+      torsoPivot.add(binderPivot);
+      wingBinders.push({ pivot: binderPivot, side, baseZ });
+    });
+
+    [
+      [-0.18, 0.44], [0.18, 0.44],
+      [-0.14, 0.22], [0.14, 0.22]
+    ].forEach(([tx, ty], idx) => {
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.10, 0.14, 8), darkFrameMat);
+      bell.rotation.x = Math.PI / 2 + 0.2;
+      bell.position.set(tx, ty, 0.64);
+      torsoPivot.add(bell);
+
+      if (idx === 0) {
+        trailAnchors.leftNozzle.position.set(tx, ty, 0.72);
+        torsoPivot.add(trailAnchors.leftNozzle);
+      } else if (idx === 1) {
+        trailAnchors.rightNozzle.position.set(tx, ty, 0.72);
+        torsoPivot.add(trailAnchors.rightNozzle);
+      }
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8), flameMat);
+      cone.rotation.x = Math.PI / 2 + 0.2;
+      cone.position.set(tx, ty - 0.08, 1.12);
+      torsoPivot.add(cone);
+      thrusterFlames.push(cone);
+    });
+  } else {
+    const pelvisArmor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.64), darkFrameMat);
+    pelvisArmor.castShadow = true;
+    pelvisGroup.add(pelvisArmor);
+
+    [-1, 1].forEach((side) => {
+      const sideArmor = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.24, 0.48), mainMat);
+      sideArmor.position.set(side * 0.40, -0.04, 0.04);
+      sideArmor.rotation.z = side * -0.15;
+      pelvisGroup.add(sideArmor);
+    });
+
+    function makeIroncladLeg(side) {
+      const legPivot = new THREE.Group();
+      legPivot.position.set(side * 0.34, -0.04, 0);
+
+      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.42, 0.34), mainMat);
+      thigh.position.set(0, -0.18, -0.04);
+      thigh.rotation.x = 0.16;
+      thigh.castShadow = true;
+      legPivot.add(thigh);
+
+      const kneeJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.26, 10), darkFrameMat);
+      kneeJoint.rotation.z = Math.PI / 2;
+      kneeJoint.position.set(0, -0.36, -0.10);
+      legPivot.add(kneeJoint);
+
+      const shinGroup = new THREE.Group();
+      shinGroup.position.set(0, -0.36, -0.08);
+      legPivot.add(shinGroup);
+
+      const shin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.44, 0.30), mainMat);
+      shin.position.set(0, -0.19, 0.08);
+      shin.rotation.x = -0.18;
+      shin.castShadow = true;
+      shinGroup.add(shin);
+
+      const calfPod = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.18), accentMat);
+      calfPod.position.set(0, -0.14, 0.22);
+      shinGroup.add(calfPod);
+
+      const rollerWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), darkFrameMat);
+      rollerWheel.rotation.z = Math.PI / 2;
+      rollerWheel.position.set(side * 0.13, -0.34, 0.16);
+      shinGroup.add(rollerWheel);
+
+      const footCore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.44), darkFrameMat);
+      footCore.position.set(0, -0.40, -0.02);
+      footCore.castShadow = true;
+      shinGroup.add(footCore);
+
+      const toeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.26), mainMat);
+      toeGuard.position.set(0, -0.40, -0.24);
+      shinGroup.add(toeGuard);
+
+      const heelClaw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.22), accentMat);
+      heelClaw.position.set(0, -0.40, 0.22);
+      shinGroup.add(heelClaw);
+
+      pelvisGroup.add(legPivot);
+      return { legPivot, shinGroup };
+    }
+    leftLeg = makeIroncladLeg(-1);
+    rightLeg = makeIroncladLeg(1);
+
+    torsoPivot = new THREE.Group();
+    torsoPivot.position.y = 0.12;
+    pelvisGroup.add(torsoPivot);
+
+    const chestMain = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.56, 1.06), mainMat);
+    chestMain.position.set(0, 0.34, 0.02);
+    chestMain.castShadow = true;
+    torsoPivot.add(chestMain);
+
+    const canopyNose = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.64), accentMat);
+    canopyNose.position.set(0, 0.38, -0.32);
+    canopyNose.rotation.x = 0.34;
+    canopyNose.castShadow = true;
+    torsoPivot.add(canopyNose);
+
+    [-1, 1].forEach((side) => {
+      const optic = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.08), visorMat);
+      optic.position.set(side * 0.15, 0.44, -0.60);
+      optic.rotation.y = side * -0.26;
+      optic.rotation.z = side * 0.16;
+      torsoPivot.add(optic);
+    });
+
+    const topHatch = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.14, 0.72), subMat);
+    topHatch.position.set(0, 0.64, 0.04);
+    torsoPivot.add(topHatch);
+
+    const bladeAnt = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.36, 0.14), mainMat);
+    bladeAnt.position.set(0.20, 0.82, 0.18);
+    bladeAnt.rotation.x = -0.28;
+    torsoPivot.add(bladeAnt);
+
+    const whipAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.015, 0.54, 6), darkFrameMat);
+    whipAnt.position.set(-0.24, 0.88, 0.28);
+    torsoPivot.add(whipAnt);
+
+    [-1, 1].forEach((side) => {
+      const shArm = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 0.54), mainMat);
+      shArm.position.set(side * 0.66, 0.48, 0.02);
+      shArm.rotation.z = side * -0.24;
+      shArm.castShadow = true;
+      torsoPivot.add(shArm);
+
+      const smokeBox = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.16, 0.32), darkFrameMat);
+      smokeBox.position.set(side * 0.85, 0.46, 0.04);
+      torsoPivot.add(smokeBox);
+
+      const tipAnchor = new THREE.Object3D();
+      tipAnchor.position.set(side * 0.90, 0.52, 0.24);
+      torsoPivot.add(tipAnchor);
+
+      const rootAnchor = new THREE.Object3D();
+      rootAnchor.position.set(side * 0.52, 0.44, 0.46);
+      torsoPivot.add(rootAnchor);
+
+      if (side < 0) {
+        trailAnchors.leftTip = tipAnchor;
+        trailAnchors.leftRoot = rootAnchor;
+      } else {
+        trailAnchors.rightTip = tipAnchor;
+        trailAnchors.rightRoot = rootAnchor;
+      }
+    });
+
+    rightArmGroup = new THREE.Group();
+    rightArmGroup.position.set(0.68, 0.38, 0);
+    torsoPivot.add(rightArmGroup);
+
+    const rUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.30, 0.24), darkFrameMat);
+    rUpper.position.set(0, -0.15, 0);
+    rightArmGroup.add(rUpper);
+
+    const rFore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.28), mainMat);
+    rFore.position.set(0, -0.42, -0.06);
+    rightArmGroup.add(rFore);
+
+    rightGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 1.30), darkFrameMat);
+    rightGunMesh.position.set(0, -0.50, -0.66);
+    rightArmGroup.add(rightGunMesh);
+
+    rightBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
+    rightBladeMesh.position.set(0, -0.52, -1.16);
+    rightArmGroup.add(rightBladeMesh);
+
+    leftArmGroup = new THREE.Group();
+    leftArmGroup.position.set(-0.68, 0.38, 0);
+    torsoPivot.add(leftArmGroup);
+
+    const lUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.30, 0.24), darkFrameMat);
+    lUpper.position.set(0, -0.15, 0);
+    leftArmGroup.add(lUpper);
+
+    const lFore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.28), mainMat);
+    lFore.position.set(0, -0.42, -0.06);
+    leftArmGroup.add(lFore);
+
+    leftGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.02), darkFrameMat);
+    leftGunMesh.position.set(0, -0.50, -0.52);
+    leftArmGroup.add(leftGunMesh);
+
+    leftBladeMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0 });
+    leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
+    leftBladeMesh.position.set(0, -0.52, -1.16);
+    leftArmGroup.add(leftBladeMesh);
+
+    [-0.26, 0.26].forEach((fx) => {
+      const ventFin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.26), accentMat);
+      ventFin.position.set(fx, 0.56, 0.72);
+      ventFin.rotation.x = -0.35;
+      torsoPivot.add(ventFin);
+    });
+
+    [-0.18, 0.18].forEach((tx, idx) => {
+      const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.18, 10), darkFrameMat);
+      bell.rotation.x = Math.PI / 2 + 0.24;
+      bell.position.set(tx, 0.18, 0.80);
+      torsoPivot.add(bell);
+
+      if (idx === 0) {
+        trailAnchors.leftNozzle.position.set(tx, 0.18, 0.88);
+        torsoPivot.add(trailAnchors.leftNozzle);
+      } else {
+        trailAnchors.rightNozzle.position.set(tx, 0.18, 0.88);
+        torsoPivot.add(trailAnchors.rightNozzle);
+      }
+
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8), flameMat);
+      cone.rotation.x = Math.PI / 2 + 0.24;
+      cone.position.set(tx, 0.08, 1.32);
+      torsoPivot.add(cone);
+      thrusterFlames.push(cone);
+    });
+  }
+
+  scene.add(root);
+  return {
+    root,
+    style,
+    pelvisGroup,
+    torsoPivot,
+    leftLeg,
+    rightLeg,
+    leftArmGroup,
+    rightArmGroup,
+    leftGunMesh,
+    rightGunMesh,
+    leftBladeMesh,
+    rightBladeMesh,
+    leftBladeMat,
+    rightBladeMat,
+    flameMat,
+    thrusterFlames,
+    wingBinders,
+    trailAnchors
+  };
+}
+
+const PLAYER_PALETTES = {
+  VANGUARD: { main: 0xf1f5f9, sub: 0x334155, accent: 0x1d4ed8, visor: 0x38bdf8 },
+  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: 0xef4444 }
+};
+
+let playerFrameStyle = 'IRONCLAD';
+let playerRig = buildMechRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
+
+function syncRigArmWeapons() {
+  if (!playerRig) return;
+  const leftIsBlade = equippedArms.LEFT === 'BL';
+  const rightIsBlade = equippedArms.RIGHT === 'BL';
+  if (playerRig.leftGunMesh) playerRig.leftGunMesh.visible = !leftIsBlade;
+  if (playerRig.rightGunMesh) playerRig.rightGunMesh.visible = !rightIsBlade;
+  if (playerRig.leftBladeMesh) playerRig.leftBladeMesh.visible = leftIsBlade;
+  if (playerRig.rightBladeMesh) playerRig.rightBladeMesh.visible = rightIsBlade;
+}
+syncRigArmWeapons();
+
+function switchPlayerFrameStyle(newStyle) {
+  if (!PLAYER_PALETTES[newStyle] || playerFrameStyle === newStyle) return;
+  playerFrameStyle = newStyle;
+  const wasVisible = playerRig.root.visible;
+  scene.remove(playerRig.root);
+  playerRig = buildMechRig(PLAYER_PALETTES[newStyle], newStyle);
+  playerRig.root.visible = wasVisible;
+  syncRigArmWeapons();
+}

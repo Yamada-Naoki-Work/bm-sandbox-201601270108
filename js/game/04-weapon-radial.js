@@ -1,0 +1,386 @@
+// ============================================================================
+// 04-weapon-radial.js
+// ラジアル武器換装メニューと武器別射程表示の再構築
+// 主な定義: RADIAL_CLOCK_SPECS, radialState, RADIAL_LONG_TAP_MS, radialCursorEl, getRadialSlotWeapons, positionRadialNodesAroundCenter, syncRadialWeaponLabels, updateRadialCursorVisual, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+// 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
+const RADIAL_CLOCK_SPECS = {
+  10: { arm: 'LEFT',  role: 'SELECTABLE', weapon: 'AR',  label: '10h · L-ARM',  angleDeg: -60 },
+  9:  { arm: 'LEFT',  role: 'EQUIPPED',   weapon: 'BL',  label: '9h · L-EQUIP',  angleDeg: -90 },
+  8:  { arm: 'LEFT',  role: 'SELECTABLE', weapon: 'GR',  label: '8h · L-ARM',   angleDeg: -120 },
+  2:  { arm: 'RIGHT', role: 'SELECTABLE', weapon: 'SG',  label: '2h · R-ARM',   angleDeg: 60 },
+  3:  { arm: 'RIGHT', role: 'EQUIPPED',   weapon: 'AR',  label: '3h · R-EQUIP',  angleDeg: 90 },
+  4:  { arm: 'RIGHT', role: 'SELECTABLE', weapon: 'ATR', label: '4h · R-ARM',   angleDeg: 120 }
+};
+
+const radialState = {
+  holdingButton: false,
+  pointerId: null,
+  pressStartTime: 0,
+  menuOpen: false,
+  lastPointerX: null,
+  lastPointerY: null,
+  offsetX: 0,
+  offsetY: 0,
+  cursorX: 0,
+  cursorY: 0,
+  highlightedSlot: null,
+  highlightedArm: null,
+  highlightedWeapon: null
+};
+const RADIAL_LONG_TAP_MS = 180;
+const radialCursorEl = document.getElementById('radialCursor');
+
+function getRadialSlotWeapons() {
+  return {
+    10: RADIAL_CLOCK_SPECS[10].weapon,
+    9:  RADIAL_CLOCK_SPECS[9].weapon,
+    8:  RADIAL_CLOCK_SPECS[8].weapon,
+    2:  RADIAL_CLOCK_SPECS[2].weapon,
+    3:  RADIAL_CLOCK_SPECS[3].weapon,
+    4:  RADIAL_CLOCK_SPECS[4].weapon
+  };
+}
+
+function positionRadialNodesAroundCenter() {
+  const rect = threeCanvas.getBoundingClientRect();
+  const w = rect.width || window.innerWidth || 390;
+  const h = rect.height || window.innerHeight || 844;
+  const cx = rect.left + w * layoutState.currentReticleFracX;
+  const cy = rect.top + h * 0.5;
+  const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
+
+  Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+    const hour = Number(keyStr);
+    const spec = RADIAL_CLOCK_SPECS[hour];
+    const el = radialSlotNodes[hour];
+    if (!el) return;
+    const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
+    const x = cx + Math.cos(rad) * radius;
+    const y = cy + Math.sin(rad) * radius;
+    el.style.left = `${x.toFixed(1)}px`;
+    el.style.top = `${y.toFixed(1)}px`;
+    el.dataset.cx = (x - rect.left).toFixed(1);
+    el.dataset.cy = (y - rect.top).toFixed(1);
+  });
+}
+
+function syncRadialWeaponLabels() {
+  const slotMap = getRadialSlotWeapons();
+  const activeHour = radialState.highlightedSlot !== null ? Number(radialState.highlightedSlot) : null;
+  Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+    const hour = Number(keyStr);
+    const wKey = slotMap[hour];
+    const spec = RADIAL_CLOCK_SPECS[hour];
+    const w = WEAPONS[wKey];
+    const nodeEl = radialSlotNodes[hour];
+    const nameEl = radialNameEls[hour];
+    if (nameEl) {
+      nameEl.textContent = getHudWeaponName(wKey);
+      nameEl.style.color = w ? w.cssColor : '#e2e8f0';
+    }
+    if (nodeEl) {
+      const isHighlighted = activeHour === hour;
+      const isEquipped = Boolean(spec && spec.arm && equippedArms[spec.arm] === wKey);
+      const isSelectable = Boolean(spec && spec.role === 'SELECTABLE' && !isEquipped);
+      nodeEl.classList.toggle('highlighted', isHighlighted);
+      nodeEl.classList.toggle('current', isEquipped && !isHighlighted);
+      nodeEl.classList.toggle('selectable', isSelectable);
+      nodeEl.classList.toggle('dimmed-equipped', isEquipped && radialState.menuOpen && !isHighlighted);
+    }
+  });
+}
+
+function updateRadialCursorVisual(rawX, rawY) {
+  const rect = threeCanvas.getBoundingClientRect();
+  const cx = rect.left + rect.width * layoutState.currentReticleFracX;
+  const cy = rect.top + rect.height * 0.5;
+  const maxCursorDist = Math.min(156, Math.max(126, Math.min(rect.width, rect.height) * 0.37));
+  const sensitivity = 1.65;
+
+  const hasValidPointer = Number.isFinite(rawX) && Number.isFinite(rawY);
+  if (hasValidPointer) {
+    if (radialState.lastPointerX === null || radialState.lastPointerY === null) {
+      radialState.lastPointerX = rawX;
+      radialState.lastPointerY = rawY;
+    } else {
+      const ddx = rawX - radialState.lastPointerX;
+      const ddy = rawY - radialState.lastPointerY;
+      radialState.lastPointerX = rawX;
+      radialState.lastPointerY = rawY;
+      radialState.offsetX += ddx * sensitivity;
+      radialState.offsetY += ddy * sensitivity;
+    }
+  }
+
+  let dx = Number.isFinite(radialState.offsetX) ? radialState.offsetX : 0;
+  let dy = Number.isFinite(radialState.offsetY) ? radialState.offsetY : 0;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxCursorDist && dist > 1e-5) {
+    const scale = maxCursorDist / dist;
+    dx *= scale;
+    dy *= scale;
+    radialState.offsetX = dx;
+    radialState.offsetY = dy;
+  }
+
+  radialState.cursorX = cx + dx;
+  radialState.cursorY = cy + dy;
+  if (radialCursorEl) {
+    radialCursorEl.style.left = `${radialState.cursorX.toFixed(1)}px`;
+    radialCursorEl.style.top = `${radialState.cursorY.toFixed(1)}px`;
+    radialCursorEl.classList.toggle('on-target', Boolean(radialState.highlightedSlot));
+    radialCursorEl.classList.toggle('right-arm', radialState.highlightedArm === 'RIGHT');
+  }
+  return { x: radialState.cursorX, y: radialState.cursorY };
+}
+
+function updateRadialSelectionFromPointer(clientX, clientY) {
+  if (!radialState.menuOpen) return;
+  const rect = threeCanvas.getBoundingClientRect();
+  const cx = rect.left + rect.width * layoutState.currentReticleFracX;
+  const cy = rect.top + rect.height * 0.5;
+  const cursorPt = updateRadialCursorVisual(clientX, clientY);
+  const dx = cursorPt.x - cx;
+  const dy = cursorPt.y - cy;
+  const distFromCenter = Math.hypot(dx, dy);
+
+  const slotMap = getRadialSlotWeapons();
+  let matchedSlot = null;
+  if (distFromCenter >= 12) {
+    const cursorAngle = Math.atan2(dy, dx);
+    let bestScore = Infinity;
+    const candidateHours = [10, 9, 8, 2, 3, 4];
+
+    for (let i = 0; i < candidateHours.length; i++) {
+      const hour = candidateHours[i];
+      const spec = RADIAL_CLOCK_SPECS[hour];
+      const wKey = slotMap[hour];
+      if (!spec || !wKey) continue;
+      const nodeEl = radialSlotNodes[hour];
+      let nodeX = cx;
+      let nodeY = cy;
+      if (nodeEl && nodeEl.dataset.cx !== undefined && nodeEl.dataset.cy !== undefined) {
+        nodeX = rect.left + parseFloat(nodeEl.dataset.cx);
+        nodeY = rect.top + parseFloat(nodeEl.dataset.cy);
+      } else {
+        const radius = Math.min(138, Math.max(114, Math.min(rect.width, rect.height) * 0.34));
+        const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
+        nodeX = cx + Math.cos(rad) * radius;
+        nodeY = cy + Math.sin(rad) * radius;
+      }
+
+      const nodeAngle = Math.atan2(nodeY - cy, nodeX - cx);
+      let angleDiff = Math.abs(cursorAngle - nodeAngle);
+      if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
+
+      const distToNode = Math.hypot(cursorPt.x - nodeX, cursorPt.y - nodeY);
+      const isPrev = Number(radialState.highlightedSlot) === hour;
+      const hysteresis = isPrev ? -0.14 : 0;
+
+      if (angleDiff <= 0.62 || distToNode <= 56) {
+        const score = angleDiff * 95 + distToNode * 0.25 + hysteresis;
+        if (score < bestScore) {
+          bestScore = score;
+          matchedSlot = hour;
+        }
+      }
+    }
+  }
+
+  const spec = matchedSlot !== null ? RADIAL_CLOCK_SPECS[matchedSlot] : null;
+  const candidateWeapon = matchedSlot !== null ? (slotMap[matchedSlot] || null) : null;
+  const isAlreadyEquipped = Boolean(spec && candidateWeapon && equippedArms[spec.arm] === candidateWeapon);
+  if (spec && candidateWeapon && !isAlreadyEquipped) {
+    const arm = spec.arm;
+    radialState.highlightedSlot = matchedSlot;
+    radialState.highlightedArm = arm;
+    radialState.highlightedWeapon = candidateWeapon;
+  } else {
+    radialState.highlightedSlot = null;
+    radialState.highlightedArm = null;
+    radialState.highlightedWeapon = null;
+  }
+  if (radialCursorEl) {
+    radialCursorEl.classList.toggle('on-target', Boolean(radialState.highlightedSlot));
+    radialCursorEl.classList.toggle('right-arm', radialState.highlightedArm === 'RIGHT');
+  }
+  syncRadialWeaponLabels();
+}
+
+function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
+  radialState.menuOpen = Boolean(open);
+  if (!radialState.menuOpen) {
+    radialState.highlightedSlot = null;
+    radialState.highlightedArm = null;
+    radialState.highlightedWeapon = null;
+    radialState.lastPointerX = null;
+    radialState.lastPointerY = null;
+    radialState.offsetX = 0;
+    radialState.offsetY = 0;
+  } else {
+    positionRadialNodesAroundCenter();
+    const rect = threeCanvas.getBoundingClientRect();
+    const cx = rect.left + rect.width * layoutState.currentReticleFracX;
+    const cy = rect.top + rect.height * 0.5;
+    radialState.lastPointerX = Number.isFinite(originClientX) ? originClientX : null;
+    radialState.lastPointerY = Number.isFinite(originClientY) ? originClientY : null;
+    radialState.offsetX = 0;
+    radialState.offsetY = 0;
+    radialState.cursorX = cx;
+    radialState.cursorY = cy;
+    if (radialCursorEl) {
+      radialCursorEl.style.left = `${radialState.cursorX.toFixed(1)}px`;
+      radialCursorEl.style.top = `${radialState.cursorY.toFixed(1)}px`;
+      radialCursorEl.classList.remove('on-target', 'right-arm');
+    }
+  }
+  syncRadialWeaponLabels();
+  if (weaponRadialOverlay) {
+    weaponRadialOverlay.classList.toggle('active', radialState.menuOpen);
+  }
+  if (centerSwapBtn) {
+    centerSwapBtn.classList.toggle('selecting', radialState.menuOpen);
+  }
+}
+
+function applyEquippedWeaponForArm(armKey, weaponKey) {
+  if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
+  if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
+  equippedArms[armKey] = weaponKey;
+  resetArmLock(armKey === 'LEFT' ? lockSystem.left : lockSystem.right, armKey);
+  syncRigArmWeapons();
+  rebuildWeaponRangeVisuals();
+  triggerRangeSwapPulse(armKey, weaponKey);
+  showActionFeedback(`${armKey === 'LEFT' ? '左手' : '右手'}換装完了: ${WEAPONS[weaponKey].name}`, WEAPONS[weaponKey].cssColor);
+}
+
+function cancelRadialSwapSession() {
+  radialState.holdingButton = false;
+  radialState.pointerId = null;
+  radialState.pressStartTime = 0;
+  if (centerSwapBtn) centerSwapBtn.classList.remove('charging');
+  if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '0deg');
+  setRadialMenuOpen(false);
+}
+
+function rebuildWeaponRangeVisuals() {
+  const wL = WEAPONS[equippedArms.LEFT];
+  const wR = WEAPONS[equippedArms.RIGHT];
+
+  if (typeof leftOuterLine !== 'undefined' && leftOuterLine && typeof leftOuterMat !== 'undefined') {
+    leftOuterLine.geometry.dispose();
+    leftOuterLine.geometry = buildRangeRingGeometry(wL.maxRange, 'MAX');
+    leftOuterMat.color.setHex(wL.color);
+  }
+  if (typeof leftOuterPulse !== 'undefined' && leftOuterPulse) {
+    leftOuterPulse.line.geometry.dispose();
+    leftOuterPulse.line.geometry = buildRangeRingGeometry(wL.maxRange, 'MAX');
+    leftOuterPulse.mat.color.setHex(wL.color);
+  }
+  if (typeof leftOuterGlow !== 'undefined' && leftOuterGlow) {
+    updateRangeGlowBand(leftOuterGlow, wL.maxRange, wL.color, true);
+  }
+  if (typeof leftOuterTri !== 'undefined' && leftOuterTri) {
+    leftOuterTri.mat.color.setHex(wL.color);
+    leftOuterTri.mesh.visible = true;
+  }
+
+  if (typeof leftInnerLine !== 'undefined' && leftInnerLine && typeof leftInnerMat !== 'undefined') {
+    if (wL.minRange > 0.5) {
+      leftInnerLine.visible = true;
+      leftInnerLine.geometry.dispose();
+      leftInnerLine.geometry = buildRangeRingGeometry(wL.minRange, 'MIN');
+      leftInnerMat.color.setHex(wL.color);
+    } else {
+      leftInnerLine.visible = false;
+    }
+  }
+  if (typeof leftInnerPulse !== 'undefined' && leftInnerPulse) {
+    if (wL.minRange > 0.5) {
+      leftInnerPulse.line.visible = true;
+      leftInnerPulse.line.geometry.dispose();
+      leftInnerPulse.line.geometry = buildRangeRingGeometry(wL.minRange, 'MIN');
+      leftInnerPulse.mat.color.setHex(wL.color);
+    } else {
+      leftInnerPulse.line.visible = false;
+    }
+  }
+  if (typeof leftInnerGlow !== 'undefined' && leftInnerGlow) {
+    updateRangeGlowBand(leftInnerGlow, wL.minRange, wL.color, wL.minRange > 0.5);
+  }
+  if (typeof leftInnerTri !== 'undefined' && leftInnerTri) {
+    leftInnerTri.mat.color.setHex(wL.color);
+    leftInnerTri.mesh.visible = wL.minRange > 0.5;
+  }
+
+  if (typeof rightOuterLine !== 'undefined' && rightOuterLine && typeof rightOuterMat !== 'undefined') {
+    rightOuterLine.geometry.dispose();
+    rightOuterLine.geometry = buildRangeRingGeometry(wR.maxRange, 'MAX');
+    rightOuterMat.color.setHex(wR.color);
+  }
+  if (typeof rightOuterPulse !== 'undefined' && rightOuterPulse) {
+    rightOuterPulse.line.geometry.dispose();
+    rightOuterPulse.line.geometry = buildRangeRingGeometry(wR.maxRange, 'MAX');
+    rightOuterPulse.mat.color.setHex(wR.color);
+  }
+  if (typeof rightOuterGlow !== 'undefined' && rightOuterGlow) {
+    updateRangeGlowBand(rightOuterGlow, wR.maxRange, wR.color, true);
+  }
+  if (typeof rightOuterTri !== 'undefined' && rightOuterTri) {
+    rightOuterTri.mat.color.setHex(wR.color);
+    rightOuterTri.mesh.visible = true;
+  }
+
+  if (typeof rightInnerLine !== 'undefined' && rightInnerLine && typeof rightInnerMat !== 'undefined') {
+    if (wR.minRange > 0.5) {
+      rightInnerLine.visible = true;
+      rightInnerLine.geometry.dispose();
+      rightInnerLine.geometry = buildRangeRingGeometry(wR.minRange, 'MIN');
+      rightInnerMat.color.setHex(wR.color);
+    } else {
+      rightInnerLine.visible = false;
+    }
+  }
+  if (typeof rightInnerPulse !== 'undefined' && rightInnerPulse) {
+    if (wR.minRange > 0.5) {
+      rightInnerPulse.line.visible = true;
+      rightInnerPulse.line.geometry.dispose();
+      rightInnerPulse.line.geometry = buildRangeRingGeometry(wR.minRange, 'MIN');
+      rightInnerPulse.mat.color.setHex(wR.color);
+    } else {
+      rightInnerPulse.line.visible = false;
+    }
+  }
+  if (typeof rightInnerGlow !== 'undefined' && rightInnerGlow) {
+    updateRangeGlowBand(rightInnerGlow, wR.minRange, wR.color, wR.minRange > 0.5);
+  }
+  if (typeof rightInnerTri !== 'undefined' && rightInnerTri) {
+    rightInnerTri.mat.color.setHex(wR.color);
+    rightInnerTri.mesh.visible = wR.minRange > 0.5;
+  }
+
+  if (leftEquippedTag) {
+    leftEquippedTag.textContent = getHudWeaponName(equippedArms.LEFT);
+    leftEquippedTag.style.color = wL.cssColor;
+    leftEquippedTag.style.borderColor = wL.cssColor;
+  }
+  if (rightEquippedTag) {
+    rightEquippedTag.textContent = getHudWeaponName(equippedArms.RIGHT);
+    rightEquippedTag.style.color = wR.cssColor;
+    rightEquippedTag.style.borderColor = wR.cssColor;
+  }
+
+  if (weaponSpecBox) {
+    weaponSpecBox.innerHTML =
+      `<div><b>[L-ARM] ${wL.name}</b> (${wL.minRange}〜${wL.maxRange}m / 威力${wL.totalDamage} / 衝撃${wL.impactForce})</div>` +
+      `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> (${wR.minRange}〜${wR.maxRange}m / 威力${wR.totalDamage} / 衝撃${wR.impactForce})</div>` +
+      `<div style="color:#94a3b8;margin-top:4px;">左右別々に射程・ロック・リロードを独立演算します。</div>`;
+  }
+
+  syncRadialWeaponLabels();
+}
+rebuildWeaponRangeVisuals();
