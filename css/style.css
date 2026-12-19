@@ -8,6 +8,9 @@
    色を変えたいときは、この表の3値だけを書き換えればよい。
    ============================================================================ */
 :root {
+  /* HUDの透明度ルール：最小20%～最大80%（js/07-hud-alpha.js と同じ値）。完全不透明なHUDは作らない */
+  --hud-alpha-min: 0.2;
+  --hud-alpha-max: 0.8;
   /* 基本 */
   --c-white: 255, 255, 255;   /* #ffffff */
   --c-black: 0, 0, 0;         /* #000000 */
@@ -129,6 +132,7 @@ html, body {
 
 /* 120秒モード用：やや下方に配置した赤半透明カウントダウンタイマー＆近傍スコア・ペナルティ通知 */
 .mode120-timer-banner {
+  opacity: 0.8;
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 68px);
   left: 50%;
@@ -233,7 +237,7 @@ html, body {
   transform: translateX(-50%) scale(1.06);
 }
 @keyframes timerUrgentPulse {
-  from { opacity: 1.0; }
+  from { opacity: 0.8; }
   to   { opacity: 0.72; }
 }
 
@@ -609,6 +613,7 @@ html, body {
 }
 
 .arc-bg {
+  opacity: 0.8;
   fill: none;
   stroke: rgba(var(--c-slate-900), 0.16);
   stroke-width: 6.5;
@@ -626,6 +631,7 @@ html, body {
 #bottomArcFill { stroke: rgb(var(--c-sky-400)); }
 
 .armor-arc-bg {
+  opacity: 0.8;
   fill: none;
   stroke: rgba(var(--c-slate-900), 0.16);
   stroke-width: 6.5;
@@ -688,24 +694,25 @@ html, body {
 @keyframes arcDamageBlink {
   0% {
     stroke: rgb(var(--c-white));
-    stroke-opacity: 0.86;
+    stroke-opacity: 0.8;
     stroke-width: 5.8;
     filter: drop-shadow(0 0 8px rgb(var(--c-white))) drop-shadow(0 0 16px rgb(var(--c-white)));
   }
   100% {
     stroke: rgb(var(--c-slate-200));
-    stroke-opacity: 0.10;
+    stroke-opacity: 0.2;
     stroke-width: 5.8;
     filter: none;
   }
 }
 
 @keyframes armorPctPulse {
-  from { opacity: 0.82; }
+  from { opacity: 0.8; }
   to   { opacity: 0.44; }
 }
 
 .arc-label {
+  opacity: 0.8;
   font-size: 9px;
   font-weight: 900;
   fill: rgb(var(--c-slate-300));
@@ -747,13 +754,13 @@ html, body {
   inset: 0;
   z-index: 38;
   display: none;
-  opacity: 0.92;
   pointer-events: none;
 }
 .weapon-radial-overlay.active {
   display: block;
 }
 .radial-cursor {
+  opacity: 0.8;
   position: fixed;
   left: 50%;
   top: 50%;
@@ -805,13 +812,14 @@ html, body {
   fill: none;
   stroke-linecap: round;
 }
-.radial-track-band { stroke-width: 64px; stroke-opacity: 0.10; }
+.radial-track-band { stroke-width: 64px; stroke-opacity: 0.2; }
 .radial-track-rail { stroke-width: 2px; stroke-opacity: 0.55; }
 .radial-track-band.left-arm,
 .radial-track-rail.left-arm { stroke: rgb(var(--c-sky-400)); }
 .radial-track-band.right-arm,
 .radial-track-rail.right-arm { stroke: rgb(var(--c-orange-400)); }
 .radial-slot-node {
+  opacity: 0.8;
   position: fixed;
   transform: translate(-50%, -50%);
   min-width: 92px;
@@ -839,7 +847,7 @@ html, body {
   opacity: 0.34;
 }
 .radial-slot-node.dimmed-equipped {
-  opacity: 0.10;
+  opacity: 0.2;
   border-color: rgba(var(--c-slate-400), 0.14);
   background: rgba(var(--c-slate-900), 0.16);
   box-shadow: none;
@@ -883,11 +891,11 @@ html, body {
   pointer-events: none;
 }
 .low-boost-alert.active {
-  opacity: 1;
+  opacity: 0.8;
   animation: lowBoostFlash 0.35s ease-in-out infinite alternate;
 }
 .low-boost-alert.overheat {
-  opacity: 1;
+  opacity: 0.8;
   background: rgba(var(--c-red-600), 0.96);
   border-color: rgb(var(--c-yellow-200));
   color: rgb(var(--c-white));
@@ -896,13 +904,13 @@ html, body {
 }
 
 @keyframes lowBoostFlash {
-  from { opacity: 1.0; transform: translateX(-50%) scale(1.04); }
+  from { opacity: 0.8; transform: translateX(-50%) scale(1.04); }
   to   { opacity: 0.25; transform: translateX(-50%) scale(0.96); }
 }
 
 @keyframes overheatAlertFlash {
-  from { opacity: 1.0; transform: translateX(-50%) scale(1.09); filter: brightness(1.35); }
-  to   { opacity: 0.18; transform: translateX(-50%) scale(0.96); filter: brightness(0.85); }
+  from { opacity: 0.8; transform: translateX(-50%) scale(1.09); filter: brightness(1.35); }
+  to   { opacity: 0.2; transform: translateX(-50%) scale(0.96); filter: brightness(0.85); }
 }
 
 .oor-alert {
@@ -925,7 +933,7 @@ html, body {
 .oor-alert.left { right: calc(50% + 88px); }
 .oor-alert.right { left: calc(50% + 88px); }
 .oor-alert.active {
-  opacity: 1;
+  opacity: 0.8;
   animation: oorPulse 0.55s ease-in-out infinite alternate;
 }
 
@@ -945,7 +953,7 @@ html, body {
 }
 .reload-status-tag.left { right: calc(50% + 90px); }
 .reload-status-tag.right { left: calc(50% + 90px); }
-.reload-status-tag.active { opacity: 1; }
+.reload-status-tag.active { opacity: 0.8; }
 .reload-status-tag.reloading {
   background: rgba(var(--c-red-900), 0.88);
   border: 1px solid rgba(var(--c-red-400), 0.85);
@@ -964,7 +972,7 @@ html, body {
 }
 
 @keyframes oorPulse {
-  from { opacity: 1.0; transform: scale(1.02); }
+  from { opacity: 0.8; transform: scale(1.02); }
   to   { opacity: 0.55; transform: scale(0.98); }
 }
 
@@ -979,20 +987,20 @@ html, body {
 }
 
 @keyframes arcRedBlink {
-  from { stroke: rgb(var(--c-red-500)); stroke-opacity: 1.0; }
+  from { stroke: rgb(var(--c-red-500)); stroke-opacity: 0.8; }
   to   { stroke: rgb(var(--c-red-900)); stroke-opacity: 0.35; }
 }
 
 @keyframes arcOverheatBlink {
   from {
     stroke: rgb(var(--c-alert-red));
-    stroke-opacity: 1.0;
+    stroke-opacity: 0.8;
     stroke-width: 7.2;
     filter: drop-shadow(0 0 8px rgb(var(--c-alert-red))) drop-shadow(0 0 14px rgb(var(--c-orange-400)));
   }
   to {
     stroke: rgb(var(--c-yellow-200));
-    stroke-opacity: 0.18;
+    stroke-opacity: 0.2;
     stroke-width: 5.0;
     filter: drop-shadow(0 0 2px rgb(var(--c-red-500)));
   }
@@ -1011,6 +1019,7 @@ html, body {
 
 /* レティクル（照準リング・ロック演出・十字・タグ） */
 .reticle-ring {
+  opacity: 0.8;
   position: absolute;
   inset: 16px;
   border: 1.5px solid rgba(var(--c-sky-400), 0.24);
@@ -1032,6 +1041,7 @@ html, body {
 }
 
 .reticle-orbit {
+  opacity: 0.8;
   position: absolute;
   inset: 6px;
   border: 1px dashed rgba(var(--c-sky-400), 0);
@@ -1073,6 +1083,7 @@ html, body {
 }
 
 .reticle-cross::before, .reticle-cross::after {
+  opacity: 0.8;
   content: "";
   position: absolute;
   background: rgba(var(--c-sky-200), 0.32);
@@ -1081,6 +1092,7 @@ html, body {
 .reticle-cross::after  { left: 50%; top: 45px; bottom: 45px; width: 1px; transform: translateX(-50%); }
 
 .reticle-tag {
+  opacity: 0.8;
   position: absolute;
   bottom: calc(50% + 112px);
   left: 50%;
@@ -1099,6 +1111,7 @@ html, body {
 
 /* 上部HUD（状態パネル・ロック状況・トースト・右上ボタン） */
 .hud-top-left {
+  opacity: 0.8;
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 6px);
   left: max(10px, env(safe-area-inset-left, 0px));
@@ -1166,6 +1179,7 @@ html, body {
 }
 
 .hud-top-right {
+  opacity: 0.8;
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 6px);
   right: max(10px, env(safe-area-inset-right, 0px));
@@ -1342,6 +1356,7 @@ html, body {
 input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 5px; background: rgb(var(--c-slate-800)); border-radius: 4px; }
 
 .hud-bottom {
+  opacity: 0.8;
   position: absolute;
   bottom: calc(max(12px, env(safe-area-inset-bottom)) + 34px);
   left: 10px;
@@ -1414,14 +1429,14 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   gap: 2px;
   overflow: hidden;
   touch-action: none;
-  opacity: 0.92;
+  opacity: 0.8;
   transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease;
 }
 .center-swap-btn:active {
   transform: scale(0.95);
 }
 .center-swap-btn.world-touch-dim {
-  opacity: 0.14;
+  opacity: 0.2;
   box-shadow: none;
 }
 .center-swap-btn.handed-positioned {
@@ -1438,7 +1453,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   transform: translateX(-50%) scale(1.06);
 }
 .center-swap-btn.charging {
-  opacity: 1;
+  opacity: 0.8;
   border-color: rgb(var(--c-sky-400));
   background: rgba(var(--c-sky-500), 0.28);
 }
@@ -1454,10 +1469,10 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 .reticle-box.radial-menu-open .oor-alert,
 .reticle-box.radial-menu-open .low-boost-alert,
 .reticle-box.radial-menu-open .armor-arc-pct {
-  opacity: 0.12 !important;
+  opacity: 0.2 !important;
 }
 .center-swap-btn.selecting {
-  opacity: 1;
+  opacity: 0.8;
   border-color: rgb(var(--c-yellow-300));
   background: rgba(var(--c-slate-800), 0.96);
   box-shadow: 0 0 20px rgba(var(--c-yellow-400), 0.55);
@@ -1484,6 +1499,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
 /* 最下段常時表示のバージョン＆出力日バッジ */
 .build-version-footer {
+  opacity: 0.8;
   position: fixed;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 2px);
   left: 50%;

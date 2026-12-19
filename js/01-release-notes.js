@@ -1,5 +1,20 @@
 const RELEASE_NOTES = [
   {
+    version: 'Ver.1.02.00059.20261220_09-30-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'All HUD opacity is now limited to 20 to 80 percent (0 = hidden only); no fully opaque HUD',
+      'Added js/07-hud-alpha.js; build.py now rejects out-of-range HUD opacity values'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00058.20261220_09-10-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Made the whole compass semi-transparent (opacity 0.5)'
+    ]
+  },
+  {
     version: 'Ver.1.02.00057.20261220_09-00-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
     changes: [

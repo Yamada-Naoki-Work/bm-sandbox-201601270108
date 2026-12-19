@@ -294,7 +294,7 @@ if (audioToggleBtn) {
       MechAudio.playUiClick();
     }
     audioToggleBtn.textContent = next ? '🔊 SE: ON' : '🔇 SE: OFF';
-    audioToggleBtn.style.opacity = next ? '1' : '0.55';
+    audioToggleBtn.style.opacity = next ? '' : '0.55';
   });
 }
 if (highscoreBtn && highscoreModalOverlay) {
@@ -382,7 +382,7 @@ if (touchVizBtn) {
     touchVizEnabled = !touchVizEnabled;
     if (!touchVizEnabled) clearTouchViz();
     touchVizBtn.textContent = touchVizEnabled ? '👆 入力表示' : '👆 入力:OFF';
-    touchVizBtn.style.opacity = touchVizEnabled ? '1' : '0.55';
+    touchVizBtn.style.opacity = touchVizEnabled ? '' : '0.55';
   });
 }
 
@@ -390,7 +390,7 @@ rangeVisBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   rangeVisEnabled = !rangeVisEnabled;
-  rangeVisBtn.style.opacity = rangeVisEnabled ? '1' : '0.5';
+  rangeVisBtn.style.opacity = rangeVisEnabled ? '' : '0.5';
 });
 
 resetBtn.addEventListener('click', () => {

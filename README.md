@@ -31,6 +31,7 @@ js/01-release-notes.js      RELEASE_NOTES データ
 js/02-runtime-error.js      ランタイムエラーのオーバーレイ
 js/05-palette.js            JS側の色パレット（bmHex / bmCss / bmRgba）
 js/06-weapons-data.js       武器・装備・敵榴弾の数値（自動生成。元は docs/weapons.md）
+js/07-hud-alpha.js          HUD透明度の範囲（20〜80%）と補正関数 hudAlpha()
 js/10-audio.js              効果音
 js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
@@ -80,6 +81,7 @@ docs/weapons.md               武器パラメータの元データ（表を編�
 
   形式は `Ver.1.02.<連番5桁>.<YYYYMMDD>_<HH-MM-SS>`（例: `Ver.1.02.00039.20261220_03-55-00`）。
   変更後は `python build.py` で `dist/` も作り直します。
+- **HUDの透明度は 0（非表示）または 0.2〜0.8 の範囲に限ります。完全不透明なHUDは作りません。** CSSは `--hud-alpha-min/max`、JSは `HUD_ALPHA_MIN/MAX` と `hudAlpha()` を使います。親子の値は掛け算で効くので、ルート要素にも上限 0.8 を付けます。範囲外の値は `build.py` が検出して止まります（メニュー画面の `.mode-btn-desc` は対象外）。
 - 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
 - **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。
   編集したら `python build.py` を実行してください（`js/06-weapons-data.js` と `dist/` が作り直されます）。

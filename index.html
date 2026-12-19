@@ -9,9 +9,15 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00057.20261220_09-00-00
+    Version : Ver.1.02.00059.20261220_09-30-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00059.20261220_09-30-00]
+    - All HUD opacity is now limited to 20%-80% (0 = hidden only); no fully opaque HUD. Added js/07-hud-alpha.js and a build.py check
+
+    [Ver.1.02.00058.20261220_09-10-00]
+    - Made the whole compass semi-transparent (opacity 0.5)
+
     [Ver.1.02.00057.20261220_09-00-00]
     - Added a compass at the top of the screen: a 3D ring floating overhead with 60 ticks (large: N/E/S/W, medium: 12 directions, small: 60 directions), projected in perspective so the direction at the top of the view is readable, with a heading marker and degree readout
 
@@ -449,7 +455,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00057.20261220_09-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00059.20261220_09-30-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -469,6 +475,7 @@
   <script src="js/02-runtime-error.js"></script>
   <script src="js/05-palette.js"></script>
   <script src="js/06-weapons-data.js"></script>
+  <script src="js/07-hud-alpha.js"></script>
 
   <script src="js/10-audio.js"></script>
   <script src="js/11-dom-refs.js"></script>

@@ -152,9 +152,9 @@ function updateArmorArcHUD(actualRatio, dt) {
   if (clamped <= 0.002) {
     armorArcFill.style.opacity = '0';
   } else if (isLow) {
-    armorArcFill.style.opacity = isArmorChanging ? '1.0' : '0.32';
+    armorArcFill.style.opacity = isArmorChanging ? '0.8' : '0.32';
   } else {
-    armorArcFill.style.opacity = isArmorChanging ? '1.0' : '0.24';
+    armorArcFill.style.opacity = isArmorChanging ? '0.8' : '0.24';
   }
   armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
   armorArcFill.style.filter = isArmorChanging ? ('drop-shadow(0 0 7px ' + bmRgba(gaugeColor, 0.88) + ')') : 'none';
@@ -163,7 +163,7 @@ function updateArmorArcHUD(actualRatio, dt) {
 
   armorArcPct.textContent = `${hpPct.toFixed(2)}%`;
   armorArcPct.classList.toggle('low', isLow);
-  armorArcPct.style.opacity = isArmorChanging ? '1.0' : '0.86';
+  armorArcPct.style.opacity = isArmorChanging ? '0.8' : '0.6';
 }
 
 function updateCurvedReticleHUD(
@@ -237,7 +237,7 @@ function updateCurvedReticleHUD(
 
   leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
-  leftArcFill.style.opacity = leftIncreasing ? '1.0' : (leftReady && !leftChanging ? '0.36' : '0.68');
+  leftArcFill.style.opacity = leftIncreasing ? '0.8' : (leftReady && !leftChanging ? '0.36' : '0.68');
   leftArcFill.style.strokeWidth = leftIncreasing ? '7.2' : '5.5';
   leftArcFill.style.filter = leftIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
   leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
@@ -245,7 +245,7 @@ function updateCurvedReticleHUD(
 
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
-  rightArcFill.style.opacity = rightIncreasing ? '1.0' : (rightReady && !rightChanging ? '0.36' : '0.68');
+  rightArcFill.style.opacity = rightIncreasing ? '0.8' : (rightReady && !rightChanging ? '0.36' : '0.68');
   rightArcFill.style.strokeWidth = rightIncreasing ? '7.2' : '5.5';
   rightArcFill.style.filter = rightIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
   rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
@@ -275,7 +275,7 @@ function updateCurvedReticleHUD(
   bottomArcFill.style.strokeDashoffset = `${bottomArcLen * (1 - cB)}`;
   if (isOverheated) {
     bottomArcFill.style.stroke = bmCss('alert-red');
-    bottomArcFill.style.opacity = '1.0';
+    bottomArcFill.style.opacity = '0.8';
     bottomArcFill.style.strokeWidth = '7.2';
     bottomArcFill.style.filter = ('drop-shadow(0 0 8px ' + bmRgba('alert-red', 0.92) + ')');
     bottomArcBg.style.stroke = '';
@@ -287,7 +287,7 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.add('overheat');
   } else if (isLowBoost) {
     bottomArcFill.style.stroke = bmCss('red-500');
-    bottomArcFill.style.opacity = boostChanging ? '1.0' : '0.32';
+    bottomArcFill.style.opacity = boostChanging ? '0.8' : '0.32';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
     bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('red-500', 0.9) + ')') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
@@ -299,7 +299,7 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.add('active');
   } else {
     bottomArcFill.style.stroke = bmCss('sky-400');
-    bottomArcFill.style.opacity = boostChanging ? '1.0' : '0.24';
+    bottomArcFill.style.opacity = boostChanging ? '0.8' : '0.24';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
     bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('sky-400', 0.88) + ')') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';

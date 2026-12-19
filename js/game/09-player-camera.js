@@ -129,7 +129,7 @@ function updateReticleConvergenceVisual(progress, isLocked) {
     return;
   }
   const scale = 1.95 - 0.95 * clamped;
-  reticleConverge.style.opacity = `${0.35 + 0.65 * clamped}`;
+  reticleConverge.style.opacity = `${hudAlpha(0.35 + 0.65 * clamped)}`;
   reticleConverge.style.transform = `scale(${scale.toFixed(4)})`;
 }
 

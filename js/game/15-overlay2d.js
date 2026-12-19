@@ -83,7 +83,7 @@ function drawTouchInputVisualizer(ctx) {
     ctx.arc(rp.x, rp.y, rInner, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.globalAlpha = ratio * 0.9;
+    ctx.globalAlpha = ratio * 0.8;
     ctx.fillStyle = bmCss('white');
     ctx.beginPath();
     ctx.arc(rp.x, rp.y, 2.8 * ratio + 1.0, 0, Math.PI * 2);
@@ -118,7 +118,7 @@ function drawTouchInputVisualizer(ctx) {
     grad.addColorStop(0.55, fl.color);
     grad.addColorStop(1, bmCss('white'));
 
-    ctx.globalAlpha = ratio * 0.85;
+    ctx.globalAlpha = ratio * 0.8;
     ctx.strokeStyle = grad;
     ctx.lineWidth = (2.0 + 2.4 * spdNorm) * (0.55 + 0.45 * ratio);
     ctx.lineCap = 'round';
@@ -139,7 +139,7 @@ function drawTouchInputVisualizer(ctx) {
       const tipX = fl.endX - Math.cos(angle) * back;
       const tipY = fl.endY - Math.sin(angle) * back;
       const wing = 7.5 + 3.0 * spdNorm;
-      ctx.globalAlpha = ratio * (c === 0 ? 0.92 : 0.48);
+      ctx.globalAlpha = ratio * (c === 0 ? 0.8 : 0.48);
       ctx.strokeStyle = c === 0 ? bmCss('white') : fl.color;
       ctx.lineWidth = c === 0 ? 2.0 : 1.5;
       ctx.beginPath();
@@ -149,7 +149,7 @@ function drawTouchInputVisualizer(ctx) {
       ctx.stroke();
     }
 
-    ctx.globalAlpha = ratio * 0.82;
+    ctx.globalAlpha = ratio * 0.8;
     ctx.fillStyle = fl.color;
     ctx.font = '800 9px -apple-system, sans-serif';
     ctx.textAlign = 'center';
@@ -200,6 +200,7 @@ function drawTouchInputVisualizer(ctx) {
 //   ワールド座標の方位: N = -Z、E = +X、S = +Z、W = -X（yaw=0 で北向き）
 // ---------------------------------------------------------------------------
 const COMPASS_ENABLED = true;
+const COMPASS_OPACITY = 0.5;           // コンパス全体の不透明度（半透明）
 const COMPASS_TICK_COUNT = 60;
 const COMPASS_VISIBLE_HALF_DEG = 58;   // これより正面から外れた目盛りは描かない（円環の後ろ側）
 const COMPASS_FRONT_TOP_Y = 34;        // 円環の最前面（正面）の目盛り上端の画面Y(px)
@@ -219,6 +220,7 @@ function drawCompassRing(ctx, cssW) {
   const toRad = Math.PI / 180;
 
   ctx.save();
+  ctx.globalAlpha = COMPASS_OPACITY;
   ctx.lineCap = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -298,6 +300,9 @@ function drawOverlay2D() {
 
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
 
+  // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
+  ctx2d.globalAlpha = HUD_ALPHA_MAX;
+
   for (const e of enemies) {
     if (!e.alive) continue;
     const core = getEnemyCoreCenter(e);
@@ -366,13 +371,13 @@ function drawOverlay2D() {
     const sx = (proj.x * 0.5 + 0.5) * cssW;
     const sy = (-proj.y * 0.5 + 0.5) * cssH;
     const alpha = THREE.MathUtils.clamp(lbl.life / lbl.maxLife, 0, 1);
-    ctx2d.globalAlpha = alpha;
+    ctx2d.globalAlpha = alpha * HUD_ALPHA_MAX;
     ctx2d.fillStyle = lbl.color;
     ctx2d.font = `900 ${Math.round(14 * lbl.scale)}px -apple-system, sans-serif`;
     ctx2d.textAlign = 'center';
     ctx2d.fillText(lbl.text, sx, sy);
   }
-  ctx2d.globalAlpha = 1.0;
+  ctx2d.globalAlpha = HUD_ALPHA_MAX;
 
   const hitArcRadius = Math.min(138, Math.min(cssW, cssH) * 0.36);
   for (const ind of hitIndicators) {
@@ -488,7 +493,7 @@ function drawOverlay2D() {
     const { gx, gy, radius } = computeLongTapGaugeAnchor(tx, ty, cssW, cssH);
 
     ctx2d.save();
-    ctx2d.globalAlpha = fadeIn;
+    ctx2d.globalAlpha = fadeIn * HUD_ALPHA_MAX;
 
     ctx2d.strokeStyle = `rgba(${accentRgb}, 0.65)`;
     ctx2d.lineWidth = 1.4;

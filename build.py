@@ -341,6 +341,55 @@ def check_palette_sync(css):
                 die(f"{path}: 未定義の色名 '{m.group(1)}'（js/05-palette.js に追加してください）")
 
 
+# --- HUDの透明度ルール（最小20%～最大80%。完全不透明なHUDは作らない） ---
+HUD_ALPHA_MIN = 0.2
+HUD_ALPHA_MAX = 0.8
+HUD_ALPHA_JS_FILES = [
+    "js/13-hud-arcs.js",
+    "js/game/09-player-camera.js",
+    "js/game/15-overlay2d.js",
+    "js/game/16-app-ui.js",
+]
+# HUDではない画面（メインメニューなど）の CSS セレクタ。ここに載せたものだけ範囲チェックの対象外
+HUD_ALPHA_CSS_EXEMPT = (".mode-btn-desc",)
+
+
+def _bad_alpha(v):
+    return v != 0 and not (HUD_ALPHA_MIN - 1e-9 <= v <= HUD_ALPHA_MAX + 1e-9)
+
+
+def check_hud_alpha(css):
+    """css と HUD 用 JS に書かれた固定の透明度が 0（非表示）か 0.2～0.8 に収まっているか確認する。"""
+    tok = re.compile(r"([^{}]*)\{|\}")
+    depth = []
+    for m in tok.finditer(css):
+        if m.group(0) == "}":
+            if depth:
+                depth.pop()
+            continue
+        depth.append(m.group(1).split("*/")[-1].strip())
+        end = m.end()
+        nxt = re.search(r"[{}]", css[end:])
+        body = css[end:end + nxt.start()] if nxt else ""
+        for d in re.finditer(r"((?:stroke-|fill-)?opacity)\s*:\s*([0-9.]+)", body):
+            v = float(d.group(2))
+            if _bad_alpha(v) and not any(x in " ".join(depth) for x in HUD_ALPHA_CSS_EXEMPT):
+                line = css[:end + d.start()].count("\n") + 1
+                die(f"css/style.css:{line}: {d.group(1)}: {d.group(2)} はHUDの透明度ルール"
+                    f"（0.2～0.8）の範囲外です（{' > '.join(x for x in depth if x)[:60]}）")
+    for rel in HUD_ALPHA_JS_FILES:
+        for n, line in enumerate(read(rel).splitlines(), 1):
+            if "style.opacity" in line and "=" in line:
+                nums = re.findall(r"'([0-9.]+)'", line)
+            elif "globalAlpha" in line and "=" in line:
+                nums = re.findall(r"(?<![\w.])([0-9]+\.[0-9]+)(?![\w.])", line.split("=", 1)[1])
+            else:
+                continue
+            for t in nums:
+                if _bad_alpha(float(t)):
+                    die(f"{rel}:{n}: 透明度 {t} はHUDの透明度ルール（0.2～0.8）の範囲外です")
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
     generate_weapons_data()
@@ -353,6 +402,7 @@ def main():
         die("index.html に css/style.css の <link> が1個ありません")
     css = read("css/style.css")
     check_palette_sync(css)
+    check_hud_alpha(css)
     if "</style" in css.lower():
         die("css/style.css に '</style' が含まれています")
     html = html.replace(link, "<style>\n" + css.rstrip("\n") + "\n  </style>")
