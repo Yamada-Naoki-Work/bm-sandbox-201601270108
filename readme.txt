@@ -4,6 +4,14 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00065.20261220_11-00-00]
+- Lock-on marker: an unlocked enemy is shown as a blue square; once locked it becomes a smaller red diamond
+- The diamond also shows the aiming-time progress (lockDuration): the left half fills for the left arm and the right half for the right arm, top to bottom; when both arms are ready the diamond lights up and blinks
+
+[Ver.1.02.00064.20261220_10-30-00]
+- Implemented lockDuration (aiming time): the remaining time starts at lockDuration when a lock is established, counts down only while locked and reloaded, and the weapon cannot fire until it reaches 0; it is discarded when the lock is lost or the weapon is swapped
+- Added lockDuration tests to tests/smoke.js; re-baselined the behavior fingerprint (weapon numbers in docs/weapons.md were also changed by hand)
+
 [Ver.1.02.00063.20261220_10-10-00]
 - Added tests/smoke.js (Playwright smoke test and behavior fingerprint)
 - Reduced per-frame allocations: route line geometry is updated in place, particle materials are pooled, removed temporary vectors

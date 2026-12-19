@@ -73,7 +73,7 @@ function createArmLockState() {
   return {
     acquireTimer: 0,
     lockProgress: 0,
-    graceTimer: 0,
+    aimRemaining: null,
     recoilTimer: 0,
     recoilDuration: 0,
     reloadTimer: 0,
@@ -104,10 +104,10 @@ function resetCaptureState() {
 
 function resetArmLock(armState, armKey) {
   if (!armState) return;
-  const weapon = WEAPONS[equippedArms[armKey]];
   armState.acquireTimer = 0;
   armState.lockProgress = 0;
-  armState.graceTimer = weapon ? weapon.lockDuration : 1.5;
+  // 照準合わせの残り時間。null = ロックオンしていない（成立した時点で lockDuration から数え直す）。0 になるまで射撃しない
+  armState.aimRemaining = null;
   armState.recoilTimer = 0;
   armState.recoilDuration = 0;
   armState.pendingReload = false;

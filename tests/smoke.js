@@ -95,6 +95,34 @@ async function openPage(browser) {
     await ctx.close();
   }
 
+  // --- 3b. 照準合わせ時間（lockDuration） ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
+    const r = await page.evaluate(() => {
+      hasBulletPathClear = () => true;                // 射線は常に通る前提にする
+      autoFire = true; equippedArms.LEFT = 'AR';
+      const w = WEAPONS.AR, dt = 1 / 60, enemy = enemies[0], dist = 30;
+      let shots = 0; const origFire = fireArmShot; fireArmShot = (...args) => { shots++; return origFire(...args); };   // 発射の瞬間を数える
+      const run = (st, target, maxSec) => { let t = 0; const before = shots; while (t < maxSec && shots === before) { updateArmWeapon('LEFT', st, target, dist, dt); t += dt; } return t; };
+      // A: リロード済みでロックオン → lockDuration たつまで撃たない
+      const a = createArmLockState(); const tA = run(a, enemy, 5);
+      // B: リロード中にロックオン → リロード中は減らず、終わってから lockDuration
+      const b = createArmLockState(); b.reloadTimer = 2.0;
+      let t = 0; while (t < 1.0) { updateArmWeapon('LEFT', b, enemy, dist, dt); t += dt; }
+      const remainingDuringReload = b.aimRemaining; const tB = 1.0 + run(b, enemy, 8);
+      // C: ロックが外れたら破棄される
+      const c = createArmLockState(); run(c, enemy, 0.5); updateArmWeapon('LEFT', c, null, dist, dt);
+      return { lockDuration: w.lockDuration, tA, remainingDuringReload, tB, cAfterLost: c.aimRemaining, reloadTime: w.reloadTime };
+    });
+    check('照準合わせ: リロード済みでも lockDuration 経つまで撃たない', r.tA >= r.lockDuration - 0.03 && r.tA <= r.lockDuration + 0.1, r);
+    check('照準合わせ: リロード中は残り時間が減らない', Math.abs(r.remainingDuringReload - r.lockDuration) < 1e-6, r);
+    check('照準合わせ: リロード完了後に lockDuration 数える', r.tB >= 2.0 + r.lockDuration - 0.05 && r.tB <= 2.0 + r.lockDuration + 0.1, r);
+    check('照準合わせ: ロックが外れると破棄される', r.cAfterLost === null, r);
+    check('照準合わせ: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 4. 挙動の指紋（リファクタリングで挙動が変わっていないことの確認） ---
   {
     const { page, errors, ctx } = await openPage(browser);

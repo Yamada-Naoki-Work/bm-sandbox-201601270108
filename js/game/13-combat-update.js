@@ -74,6 +74,24 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
   }
 
   const hasTarget = Boolean(target && target.alive);
+  // 照準合わせ（lockDuration）: ロックオン成立で残り時間を lockDuration にし、
+  // ロックオン中かつリロードが終わっているあいだだけ減らす。0 になるまで射撃しない。
+  // ロックが外れたら破棄し、次のロックオン（や武器換装）で数え直す。
+  if (!hasTarget || w.isMelee) {
+    armState.aimRemaining = null;
+  } else {
+    if (armState.aimRemaining === null) armState.aimRemaining = Math.max(0, w.lockDuration);
+    const reloadFinished = armState.reloadTimer <= 0 && !armState.pendingReload &&
+      armState.recoilTimer <= 0 && armState.burstRemaining <= 0;
+    if (reloadFinished) {
+      armState.aimRemaining = Math.max(0, armState.aimRemaining - dt);
+    }
+  }
+  const firstShotRatio = (w.isMelee || w.lockDuration <= 0)
+    ? 1.0
+    : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
+  const firstShotReady = firstShotRatio >= 1.0;
+  armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
   const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
   const outOfRange = hasTarget && !inRange;
 
@@ -84,7 +102,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
       ? 1.0
       : (isRecoiling ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
     armState.lockProgress = (hasTarget && inRange && ready) ? 1.0 : 0.0;
-    return { ratio, ready, outOfRange, firing: isRecoiling };
+    return { ratio, ready, outOfRange, firing: isRecoiling, firstShotRatio: 1.0 };
   }
 
   if (armState.burstRemaining > 0) {
@@ -108,7 +126,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      if (autoFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
+      if (autoFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
         if (weaponCode === 'GR') {
           spawnPlayerGrenade(w, target);
           armState.recoilDuration = w.recoil || 0.65;
@@ -144,7 +162,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
   const ratio = ready
     ? 1.0
     : (isFiringBeforeReload ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
-  return { ratio, ready, outOfRange, firing: isFiringBeforeReload };
+  return { ratio, ready, outOfRange, firing: isFiringBeforeReload, firstShotRatio };
 }
 
 function updateLockOnAndOrbitCamera(dt) {

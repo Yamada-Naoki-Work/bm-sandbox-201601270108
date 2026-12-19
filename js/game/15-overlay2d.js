@@ -208,6 +208,49 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 
+// ロックオン確立後の赤い◇。左半分=左腕、右半分=右腕の「照準合わせ」進捗（firstShotRatio 0→1）を上から下へ塗る。
+// 両腕とも初弾発射可能になると全周が明るく点滅する。
+function drawLockDiamond(ctx, cx, cy, r, occluded) {
+  const lRatio = lockSystem.left.firstShotRatio ?? 0;
+  const rRatio = lockSystem.right.firstShotRatio ?? 0;
+  const ready = lRatio >= 1 && rRatio >= 1;
+  const top = [cx, cy - r], right = [cx + r, cy], bottom = [cx, cy + r], left = [cx - r, cy];
+  const strokeHalf = (mid, ratio, color, width) => {
+    // top → mid → bottom の2辺を、全長に対する ratio だけ描く
+    const pts = [top, mid, bottom];
+    const segLen = Math.hypot(r, r);
+    let remain = ratio * segLen * 2;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length && remain > 0; i++) {
+      const t = Math.min(1, remain / segLen);
+      ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t);
+      remain -= segLen;
+    }
+    ctx.stroke();
+  };
+  ctx.save();
+  if (occluded) ctx.setLineDash([5, 4]);
+  const pulse = ready ? 0.65 + 0.35 * Math.sin(performance.now() * 0.018) : 1;
+  ctx.globalAlpha = HUD_ALPHA_MAX * pulse;
+  if (ready) {
+    ctx.fillStyle = bmRgba('red-500', 0.28);
+    ctx.beginPath();
+    ctx.moveTo(top[0], top[1]); ctx.lineTo(right[0], right[1]); ctx.lineTo(bottom[0], bottom[1]); ctx.lineTo(left[0], left[1]);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // 下地（暗い赤）→ 進捗（明るい赤）
+  strokeHalf(left, 1, bmRgba('red-900', 0.9), 2.2);
+  strokeHalf(right, 1, bmRgba('red-900', 0.9), 2.2);
+  const col = ready ? bmCss('red-300') : bmCss('red-500');
+  strokeHalf(left, Math.min(1, lRatio), col, 2.6);
+  strokeHalf(right, Math.min(1, rRatio), col, 2.6);
+  ctx.restore();
+}
+
 function drawCompassRing(ctx, cssW) {
   camera.getWorldDirection(_compassDir);
   if (Math.hypot(_compassDir.x, _compassDir.z) < 1e-4) return;
@@ -316,7 +359,7 @@ function drawOverlay2D() {
     const isLocked = lockSystem.lockedTarget === e;
     const isVisible = isEnemyVisibleFromCamera(e);
     const dist = e.pos.distanceTo(mech.pos);
-    const boxR = isLocked ? 22 : 16;
+    const boxR = isLocked ? 13 : 16; // ロック中は小さな◇（半対角 boxR）、未ロックは□（半辺 boxR）
 
     if (!isVisible && !isLocked) {
       ctx2d.save();
@@ -340,14 +383,15 @@ function drawOverlay2D() {
       continue;
     }
 
-    ctx2d.save();
-    if (!isVisible && isLocked) {
-      ctx2d.setLineDash([5, 4]);
+    if (isLocked) {
+      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible);
+    } else {
+      ctx2d.save();
+      ctx2d.strokeStyle = bmRgba('sky-400', 0.78);
+      ctx2d.lineWidth = 1.4;
+      ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
+      ctx2d.restore();
     }
-    ctx2d.strokeStyle = isLocked ? bmCss('red-500') : bmRgba('sky-400', 0.78);
-    ctx2d.lineWidth = isLocked ? 2.2 : 1.4;
-    ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
-    ctx2d.restore();
 
     if (isLocked) {
       const barW = 46;
