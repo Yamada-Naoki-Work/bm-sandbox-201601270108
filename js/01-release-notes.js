@@ -1,5 +1,12 @@
 const RELEASE_NOTES = [
   {
+    version: 'Ver.1.02.00057.20261220_09-00-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Added a compass at the top of the screen: a 3D ring floating overhead with 60 ticks (large: N/E/S/W, medium: 12 directions, small: 60 directions), projected in perspective so the direction at the top of the view is readable, with a heading marker and degree readout'
+    ]
+  },
+  {
     version: 'Ver.1.02.00056.20261220_08-40-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
     changes: [

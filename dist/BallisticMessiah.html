@@ -9,9 +9,12 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00056.20261220_08-40-00
+    Version : Ver.1.02.00057.20261220_09-00-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00057.20261220_09-00-00]
+    - Added a compass at the top of the screen: a 3D ring floating overhead with 60 ticks (large: N/E/S/W, medium: 12 directions, small: 60 directions), projected in perspective so the direction at the top of the view is readable, with a heading marker and degree readout
+
     [Ver.1.02.00056.20261220_08-40-00]
     - Boost and armor gauges now show a loss trail: the moment the gauge decreases, the lost amount is flashed white for about 0.42 s, then shrinks down to the current value
 
@@ -2197,7 +2200,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00056.20261220_08-40-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00057.20261220_09-00-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2215,6 +2218,13 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
   <script>
 const RELEASE_NOTES = [
+  {
+    version: 'Ver.1.02.00057.20261220_09-00-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Added a compass at the top of the screen: a 3D ring floating overhead with 60 ticks (large: N/E/S/W, medium: 12 directions, small: 60 directions), projected in perspective so the direction at the top of the view is readable, with a heading marker and degree readout'
+    ]
+  },
   {
     version: 'Ver.1.02.00056.20261220_08-40-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
@@ -11461,7 +11471,7 @@ function updateSimulation(dt, elapsedSec) {
 // ============================================================================
 // 15-overlay2d.js
 // 2Dオーバーレイ描画（速度軌跡・タッチ可視化・ロックオンHUD）
-// 主な定義: drawVelocityTrail, drawTouchInputVisualizer, drawOverlay2D
+// 主な定義: drawVelocityTrail, drawTouchInputVisualizer, drawCompassRing, drawOverlay2D
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -11653,6 +11663,101 @@ function drawTouchInputVisualizer(ctx) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// コンパス：頭上に浮かぶ3D円環（60本の目盛り）を、画面上部に透視投影して描く
+//   大目盛 = N/E/S/W（4方向・90°毎）、中目盛 = 12方向（30°毎）、小目盛 = 60方向（6°毎）
+//   円環は機体のyawにだけ追従し、カメラのピッチでは傾かない（画面天辺が向いている方位を常に読める）
+//   ワールド座標の方位: N = -Z、E = +X、S = +Z、W = -X（yaw=0 で北向き）
+// ---------------------------------------------------------------------------
+const COMPASS_ENABLED = true;
+const COMPASS_TICK_COUNT = 60;
+const COMPASS_VISIBLE_HALF_DEG = 58;   // これより正面から外れた目盛りは描かない（円環の後ろ側）
+const COMPASS_FRONT_TOP_Y = 34;        // 円環の最前面（正面）の目盛り上端の画面Y(px)
+const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失基準）の間の画面距離(px)
+const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
+const _compassDir = new THREE.Vector3();
+
+function drawCompassRing(ctx, cssW) {
+  camera.getWorldDirection(_compassDir);
+  if (Math.hypot(_compassDir.x, _compassDir.z) < 1e-4) return;
+  // 画面中心方向の方位（北=0°から時計回り）
+  const headingDeg = ((Math.atan2(_compassDir.x, -_compassDir.z) * 180) / Math.PI + 360) % 360;
+
+  const cx = cssW * layoutState.currentReticleFracX;
+  const f = THREE.MathUtils.clamp(cssW * 0.5 / Math.tan((COMPASS_VISIBLE_HALF_DEG * Math.PI) / 180), 120, 230);
+  const horizonY = COMPASS_FRONT_TOP_Y + COMPASS_RING_RISE_PX;
+  const toRad = Math.PI / 180;
+
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+
+  // 円環本体（目盛り上端を結ぶ細線）
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  let started = false;
+  for (let d = -COMPASS_VISIBLE_HALF_DEG; d <= COMPASS_VISIBLE_HALF_DEG; d += 2) {
+    const c = Math.cos(d * toRad);
+    const x = cx + f * Math.tan(d * toRad);
+    const y = horizonY - COMPASS_RING_RISE_PX / c;
+    if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+  }
+  ctx.strokeStyle = bmRgba('slate-300', 0.22);
+  ctx.stroke();
+
+  for (let i = 0; i < COMPASS_TICK_COUNT; i++) {
+    const bearing = (i * 360) / COMPASS_TICK_COUNT;
+    let rel = bearing - headingDeg;
+    rel = ((rel + 540) % 360) - 180; // -180..180（正の値＝右側）
+    if (Math.abs(rel) > COMPASS_VISIBLE_HALF_DEG) continue;
+
+    const c = Math.cos(rel * toRad);
+    const scale = Math.min(1.6, 1 / c);
+    const x = cx + f * Math.tan(rel * toRad);
+    const yTop = horizonY - COMPASS_RING_RISE_PX / c;
+    const fade = 1 - Math.pow(Math.abs(rel) / COMPASS_VISIBLE_HALF_DEG, 2);
+
+    const isMajor = i % 15 === 0;
+    const isMid = i % 5 === 0;
+    const len = (isMajor ? 15 : (isMid ? 10 : 6)) * scale;
+    const isNorth = bearing === 0;
+
+    ctx.lineWidth = isMajor ? 2.2 : (isMid ? 1.6 : 1.1);
+    ctx.strokeStyle = isNorth
+      ? bmRgba('alert-red', 0.95 * fade)
+      : bmRgba(isMajor ? 'slate-100' : (isMid ? 'slate-300' : 'slate-400'), (isMajor ? 0.9 : (isMid ? 0.72 : 0.5)) * fade);
+    ctx.beginPath();
+    ctx.moveTo(x, yTop);
+    ctx.lineTo(x, yTop + len);
+    ctx.stroke();
+
+    if (isMajor) {
+      ctx.font = `900 ${(12 * scale).toFixed(1)}px -apple-system, sans-serif`;
+      ctx.fillStyle = isNorth ? bmRgba('alert-red', fade) : bmRgba('slate-100', 0.92 * fade);
+      ctx.fillText(COMPASS_CARDINALS[bearing], x, yTop + len + 2);
+    } else if (isMid) {
+      ctx.font = `800 ${(8 * scale).toFixed(1)}px -apple-system, sans-serif`;
+      ctx.fillStyle = bmRgba('slate-300', 0.7 * fade);
+      ctx.fillText(String(bearing), x, yTop + len + 2);
+    }
+  }
+
+  // 正面（画面中心方向）の指標と方位角表示
+  const frontTop = horizonY - COMPASS_RING_RISE_PX;
+  ctx.fillStyle = bmRgba('yellow-300', 0.95);
+  ctx.beginPath();
+  ctx.moveTo(cx, frontTop + 30);
+  ctx.lineTo(cx - 4, frontTop + 37);
+  ctx.lineTo(cx + 4, frontTop + 37);
+  ctx.closePath();
+  ctx.fill();
+  ctx.font = '800 10px -apple-system, sans-serif';
+  ctx.fillStyle = bmRgba('slate-100', 0.9);
+  ctx.fillText(`${String(Math.round(headingDeg) % 360).padStart(3, '0')}°`, cx, frontTop + 39);
+  ctx.restore();
+}
+
 function drawOverlay2D() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
@@ -11660,6 +11765,8 @@ function drawOverlay2D() {
   ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height);
   ctx2d.save();
   ctx2d.scale(dpr, dpr);
+
+  if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
 
   for (const e of enemies) {
     if (!e.alive) continue;
