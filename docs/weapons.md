@@ -22,7 +22,7 @@
 
 | 項目 | **BL** | **AR** | **GR** | **SG** | **ATR** |
 |---|---|---|---|---|---|
-| HUD表示名（8文字以内） `hudName` | `BLADE` | `3BURST` | `GRENADE` | `SHOTGUN` | `HVY` |
+| HUD表示名（8文字以内） `hudName` | `BLADE` | `3BURST` | `GRENADE` | `SHOTGUN` | `CANNNON` |
 | 名称 `name` | VB-01 プラズマブレード | M-42 3点バーストアサルト | GM-08 衝撃榴弾ランチャー | SG-12 8連散弾ショットガン | ATR-99 対戦車重ライフル |
 | 近接か（はい／いいえ） `isMelee` | はい | いいえ | いいえ | いいえ | いいえ |
 | 最小射程（m） `minRange` | 0 | 5 | 40 | 0 | 15 |
@@ -35,10 +35,10 @@
 | バースト間隔（秒） `burstInterval` | 0 | 0.08 | 0 | 0 | 0 |
 | 1射の弾数 `pellets` | 1 | 1 | 1 | 8 | 1 |
 | 拡散 `spread` | 0 | 0.015 | 0.025 | 0.11 | 0.002 |
-| 総ダメージ `totalDamage` | 500 | 165 | 400 | 340 | 480 |
+| 総ダメージ `totalDamage` | 500 | 200 | 300 | 400 | 500 |
 | 衝撃 `impactForce` | 18.5 | 3.2 | 115 | 4.5 | 19 |
 | 反動時間（秒） `recoil` | 0.45 | 0.22 | 0.65 | 0.68 | 1.05 |
-| 反動ノックバック `recoilKick` | 0 | 1 | 0.5 | 1 | 27.5 |
+| 反動ノックバック `recoilKick` | 0 | 0.5 | 0.5 | 1 | 27.5 |
 | 弾速 `bulletSpeed` | 0 | 108 | 66 | 94 | 190 |
 | 3D色 `color` | orange-500 | sky-400 | emerald-400 | amber-500 | rose-500 |
 | HUD文字色 `cssColor` | orange-500 | sky-400 | emerald-400 | amber-500 | rose-400 |
