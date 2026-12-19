@@ -22,7 +22,7 @@
 
 | 項目 | **BL** | **AR** | **GR** | **SG** | **ATR** |
 |---|---|---|---|---|---|
-| HUD表示名（8文字以内） `hudName` | `BLADE` | `3BURST` | `GRENADE` | `SHOTGUN` | `CANNNON` |
+| HUD表示名（8文字以内） `hudName` | `BLADE` | `3BURST` | `GRENADE` | `SHOTGUN` | `CANNON` |
 | 名称 `name` | VB-01 プラズマブレード | M-42 3点バーストアサルト | GM-08 衝撃榴弾ランチャー | SG-12 8連散弾ショットガン | ATR-99 対戦車重ライフル |
 | 近接か（はい／いいえ） `isMelee` | はい | いいえ | いいえ | いいえ | いいえ |
 | 最小射程（m） `minRange` | 0 | 5 | 40 | 0 | 15 |

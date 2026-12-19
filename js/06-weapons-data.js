@@ -110,7 +110,7 @@ const WEAPONS = {
   },
   ATR: {
     code: 'ATR',
-    hudName: 'CANNNON',
+    hudName: 'CANNON',
     name: 'ATR-99 対戦車重ライフル',
     isMelee: false,
     minRange: 15,
