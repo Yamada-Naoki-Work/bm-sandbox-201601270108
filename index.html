@@ -9,9 +9,18 @@
   <!--
     ============================================================================
     RELEASE NOTES — BallisticMessiah
-    Version : Ver.1.02.00044.20261220_05-25-00
+    Version : Ver.1.02.00047.20261220_06-05-00
     Baseline: BallisticMessiah_Prototype_202612181311_3.html
     ----------------------------------------------------------------------------
+    [Ver.1.02.00047.20261220_06-05-00]
+    - Reverted Ver.1.02.00046: the OUT OF RANGE alert is back at its original position below the reticle
+
+    [Ver.1.02.00046.20261220_05-55-00]
+    - The OUT OF RANGE alert near the reticle now appears at the same position as the READY tag (the two never show together; FIRE / RELOADING keep priority)
+
+    [Ver.1.02.00045.20261220_05-40-00]
+    - Removed the extra small labels (e.g. "10h · L-ARM", "9h · L-EQUIP") above the weapon names in the weapon-select radial menu
+
     [Ver.1.02.00044.20261220_05-25-00]
     - Weapon, equipment and enemy-grenade parameters now live in docs/weapons.md as the single source of truth; build.py parses its tables and generates js/06-weapons-data.js (the game reads the generated data, values unchanged)
     - build.py validates the weapon tables and stops with a clear message on a missing item, a non-numeric value, an unknown color name, and similar mistakes
@@ -280,27 +289,21 @@
     <div class="weapon-radial-overlay" id="weaponRadialOverlay">
       <div class="radial-cursor" id="radialCursor" aria-hidden="true"></div>
       <div class="radial-slot-node selectable left-arm" id="radialSlot10">
-        <span class="slot-clock">10h · L-ARM</span>
         <span class="slot-wname" id="radialName10">RIFLE3B</span>
       </div>
       <div class="radial-slot-node current left-arm" id="radialSlot9">
-        <span class="slot-clock">9h · L-EQUIP</span>
         <span class="slot-wname" id="radialName9">BLADE</span>
       </div>
       <div class="radial-slot-node selectable left-arm" id="radialSlot8">
-        <span class="slot-clock">8h · L-ARM</span>
         <span class="slot-wname" id="radialName8">GRENADE</span>
       </div>
       <div class="radial-slot-node selectable right-arm" id="radialSlot2">
-        <span class="slot-clock">2h · R-ARM</span>
         <span class="slot-wname" id="radialName2">SHOTGUN8</span>
       </div>
       <div class="radial-slot-node current right-arm" id="radialSlot3">
-        <span class="slot-clock">3h · R-EQUIP</span>
         <span class="slot-wname" id="radialName3">RIFLE3B</span>
       </div>
       <div class="radial-slot-node selectable right-arm" id="radialSlot4">
-        <span class="slot-clock">4h · R-ARM</span>
         <span class="slot-wname" id="radialName4">ATHEAVY</span>
       </div>
     </div>
@@ -406,7 +409,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00044.20261220_05-25-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00047.20261220_06-05-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

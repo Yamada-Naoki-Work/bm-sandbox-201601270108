@@ -8,12 +8,12 @@
 
 // 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
 const RADIAL_CLOCK_SPECS = {
-  10: { arm: 'LEFT',  role: 'SELECTABLE', weapon: 'AR',  label: '10h · L-ARM',  angleDeg: -60 },
-  9:  { arm: 'LEFT',  role: 'EQUIPPED',   weapon: 'BL',  label: '9h · L-EQUIP',  angleDeg: -90 },
-  8:  { arm: 'LEFT',  role: 'SELECTABLE', weapon: 'GR',  label: '8h · L-ARM',   angleDeg: -120 },
-  2:  { arm: 'RIGHT', role: 'SELECTABLE', weapon: 'SG',  label: '2h · R-ARM',   angleDeg: 60 },
-  3:  { arm: 'RIGHT', role: 'EQUIPPED',   weapon: 'AR',  label: '3h · R-EQUIP',  angleDeg: 90 },
-  4:  { arm: 'RIGHT', role: 'SELECTABLE', weapon: 'ATR', label: '4h · R-ARM',   angleDeg: 120 }
+  10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -60 },
+  9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -90 },
+  8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -120 },
+  2:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 60 },
+  3:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 90 },
+  4:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 120 }
 };
 
 const radialState = {

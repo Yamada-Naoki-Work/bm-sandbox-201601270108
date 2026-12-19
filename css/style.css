@@ -842,12 +842,6 @@ html, body {
   gap: 1px;
   transition: transform 0.09s ease, background-color 0.09s ease, border-color 0.09s ease, box-shadow 0.09s ease;
 }
-.radial-slot-node .slot-clock {
-  font-size: 7.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: rgb(var(--c-slate-400));
-}
 .radial-slot-node .slot-wname {
   font-size: 10px;
   font-weight: 900;

@@ -1,5 +1,26 @@
 const RELEASE_NOTES = [
   {
+    version: 'Ver.1.02.00047.20261220_06-05-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Reverted Ver.1.02.00046: the OUT OF RANGE alert is back at its original position below the reticle'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00046.20261220_05-55-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'The OUT OF RANGE alert near the reticle now appears at the same position as the READY tag (the two never show together; FIRE / RELOADING keep priority)'
+    ]
+  },
+  {
+    version: 'Ver.1.02.00045.20261220_05-40-00',
+    baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
+    changes: [
+      'Removed the extra small labels (e.g. "10h · L-ARM", "9h · L-EQUIP") above the weapon names in the weapon-select radial menu'
+    ]
+  },
+  {
     version: 'Ver.1.02.00044.20261220_05-25-00',
     baseline: 'BallisticMessiah_Prototype_202612181311_3.html',
     changes: [
