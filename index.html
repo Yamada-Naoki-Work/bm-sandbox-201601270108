@@ -1772,10 +1772,9 @@
       <div style="display:flex;gap:6px;">
         <button type="button" class="hud-btn" id="forceErrCopyBtn">コピー</button>
         <button type="button" class="hud-btn secondary" id="forceErrCloseBtn">閉じる</button>
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00038.20261219_02-50-00</div>
-  </div>
+      </div>
     </div>
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00038.20261219_02-50-00</div>
+    <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
   <script>
     (function () {
@@ -2151,7 +2150,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00036.20261219_02-20-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00038.20261219_02-50-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2310,9 +2309,10 @@
       const copyBtn = document.getElementById('copyRuntimeErrorBtn');
       const errorLog = [];
 
-      function showRuntimeError(title, detail) {
+      // alreadyLogged: 画面上エラーログ側(error-log)が既に記録済みの場合は二重に積まない
+      function showRuntimeError(title, detail, alreadyLogged) {
         const entry = `[${title}]\n${detail}`;
-        if (typeof window.__BM_PUSH_ERROR_LOG__ === 'function') {
+        if (!alreadyLogged && typeof window.__BM_PUSH_ERROR_LOG__ === 'function') {
           window.__BM_PUSH_ERROR_LOG__(title, detail);
         }
         if (errorLog[errorLog.length - 1] !== entry) {
@@ -2332,17 +2332,18 @@
 
       window.__showRuntimeError = showRuntimeError;
 
-      window.onerror = function (message, source, lineno, colno, error) {
+      window.addEventListener('error', function (ev) {
+        const lineno = ev && ev.lineno;
+        const colno = ev && ev.colno;
         const loc = lineno ? ` (line ${lineno}${colno ? ':' + colno : ''})` : '';
-        const stack = error && error.stack ? `\n${error.stack}` : '';
-        showRuntimeError('window.onerror', `${message}${loc}${stack}`);
-        return false;
-      };
+        const stack = ev && ev.error && ev.error.stack ? `\n${ev.error.stack}` : '';
+        showRuntimeError('window.onerror', `${ev && ev.message}${loc}${stack}`, true);
+      });
 
       window.addEventListener('unhandledrejection', function (event) {
         const reason = event && event.reason;
         const msg = reason && reason.stack ? reason.stack : String(reason || 'Unknown Promise rejection');
-        showRuntimeError('unhandledrejection', msg);
+        showRuntimeError('unhandledrejection', msg, true);
       });
 
       if (closeBtn && overlay) {
@@ -2551,6 +2552,14 @@
       const armorArcBg = document.getElementById('armorArcBg');
       const armorArcDamage = document.getElementById('armorArcDamage');
       const armorArcFill = document.getElementById('armorArcFill');
+      const leftArcBg = document.getElementById('leftArcBg');
+      const leftArcFill = document.getElementById('leftArcFill');
+      const leftArcLabel = document.getElementById('leftArcLabel');
+      const rightArcBg = document.getElementById('rightArcBg');
+      const rightArcFill = document.getElementById('rightArcFill');
+      const rightArcLabel = document.getElementById('rightArcLabel');
+      const bottomArcBg = document.getElementById('bottomArcBg');
+      const bottomArcFill = document.getElementById('bottomArcFill');
       const armorArcPct = document.getElementById('armorArcPct');
 
       const leftEquippedTag = document.getElementById('leftEquippedTag');
@@ -4587,7 +4596,8 @@
         const RANGE_GLOW_ENABLED = false;
 
         function computeScreenConsistentScale(ringRadius, radialOffset = 0) {
-          const mechObj = (typeof window !== 'undefined' && window.mech) ? window.mech : null;
+          let mechObj = null;
+          try { mechObj = mech; } catch (_) { mechObj = null; }
           const basePos = (mechObj && mechObj.pos)
             ? mechObj.pos
             : { x: 0, y: 0, z: 0 };
@@ -5915,6 +5925,8 @@
           scene.add(mesh);
 
           const lineGeo = new THREE.BufferGeometry();
+          lineGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxPoints * 3), 3));
+          lineGeo.setDrawRange(0, 0);
           const lineMat = new THREE.LineBasicMaterial({
             color: colorHex,
             transparent: true,
@@ -6127,13 +6139,18 @@
           trail.mesh.visible = triCount > 0;
 
           if (triCount > 0) {
-            const linePts = [];
+            // 事前確保したバッファを書き換える（毎フレームの BufferGeometry 再生成を廃止）
+            const lineAttr = trail.lineGeo.getAttribute('position');
+            const lArr = lineAttr.array;
+            let li = 0;
             for (let i = startIdx; i < n; i++) {
-              linePts.push(pts[i].pos);
+              const lp = pts[i].pos;
+              lArr[li++] = lp.x;
+              lArr[li++] = lp.y;
+              lArr[li++] = lp.z;
             }
-            trail.lineGeo.dispose();
-            trail.lineGeo = new THREE.BufferGeometry().setFromPoints(linePts);
-            trail.lineMesh.geometry = trail.lineGeo;
+            trail.lineGeo.setDrawRange(0, n - startIdx);
+            lineAttr.needsUpdate = true;
             trail.lineMesh.visible = true;
           } else {
             trail.lineMesh.visible = false;
@@ -6944,22 +6961,34 @@
           return true;
         }
 
-        function isEnemyVisibleFromCamera(enemy) {
+        const _visEnd = new THREE.Vector3();
+        const _visDir = new THREE.Vector3();
+
+        function computeEnemyVisibleFromCamera(enemy) {
           const camPos = camera.position;
-          const sampleYs = [enemy.pos.y + TORSO_CORE_Y + 0.25, enemy.pos.y + 1.85];
-          for (let i = 0; i < sampleYs.length; i++) {
-            const end = new THREE.Vector3(enemy.pos.x, sampleYs[i], enemy.pos.z);
-            if (isBlockedByVoxelTerrain(camPos, end)) continue;
-            const dir = end.clone().sub(camPos);
-            const dist = dir.length();
+          for (let i = 0; i < 2; i++) {
+            const y = i === 0 ? enemy.pos.y + TORSO_CORE_Y + 0.25 : enemy.pos.y + 1.85;
+            _visEnd.set(enemy.pos.x, y, enemy.pos.z);
+            if (isBlockedByVoxelTerrain(camPos, _visEnd)) continue;
+            _visDir.copy(_visEnd).sub(camPos);
+            const dist = _visDir.length();
             if (dist < 0.5) return true;
-            dir.normalize();
-            losRaycaster.set(camPos, dir);
+            _visDir.normalize();
+            losRaycaster.set(camPos, _visDir);
             losRaycaster.far = dist - 0.4;
             const hits = losRaycaster.intersectObjects(raycastWalls, false);
             if (hits.length === 0) return true;
           }
           return false;
+        }
+
+        // 敵ごとに結果をキャッシュし、約0.09〜0.14秒おきに再判定する（毎フレームのレイキャストを廃止）
+        function isEnemyVisibleFromCamera(enemy) {
+          const now = performance.now();
+          if (enemy._visNextAt !== undefined && now < enemy._visNextAt) return enemy._visCached;
+          enemy._visCached = computeEnemyVisibleFromCamera(enemy);
+          enemy._visNextAt = now + 90 + Math.random() * 50;
+          return enemy._visCached;
         }
 
         const GRAVITY = 28.0;
@@ -11092,23 +11121,131 @@
             if (!isVisible && isLocked) {
               ctx2d.setLineDash([5, 4]);
             }
+            ctx2d.strokeStyle = isLocked ? '#ef4444' : 'rgba(56, 189, 248, 0.78)';
+            ctx2d.lineWidth = isLocked ? 2.2 : 1.4;
+            ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
+            ctx2d.restore();
+
             if (isLocked) {
-              const diamondR = 11;
-              ctx2d.fillStyle = 'rgba(239, 68, 68, 0.16)';
-              ctx2d.strokeStyle = '#ef4444';
-              ctx2d.lineWidth = 2.2;
+              const barW = 46;
+              const barH = 5;
+              const hpRatio = Math.max(0, e.hp / e.maxHp);
+              ctx2d.fillStyle = 'rgba(15, 23, 42, 0.85)';
+              ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
+              ctx2d.fillStyle = '#ef4444';
+              ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
+            }
+
+            ctx2d.fillStyle = '#e2e8f0';
+            ctx2d.font = '700 10px -apple-system, sans-serif';
+            ctx2d.textAlign = 'center';
+            ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
+          }
+
+          for (const lbl of floatingLabels) {
+            const proj = lbl.pos.clone().project(camera);
+            if (proj.z > 1.0) continue;
+            const sx = (proj.x * 0.5 + 0.5) * cssW;
+            const sy = (-proj.y * 0.5 + 0.5) * cssH;
+            const alpha = THREE.MathUtils.clamp(lbl.life / lbl.maxLife, 0, 1);
+            ctx2d.globalAlpha = alpha;
+            ctx2d.fillStyle = lbl.color;
+            ctx2d.font = `900 ${Math.round(14 * lbl.scale)}px -apple-system, sans-serif`;
+            ctx2d.textAlign = 'center';
+            ctx2d.fillText(lbl.text, sx, sy);
+          }
+          ctx2d.globalAlpha = 1.0;
+
+          const hitArcRadius = Math.min(138, Math.min(cssW, cssH) * 0.36);
+          for (const ind of hitIndicators) {
+            const toSrc = ind.sourcePos.clone().sub(mech.pos);
+            const srcYaw = Math.atan2(-toSrc.x, -toSrc.z);
+            const relAngle = mech.yaw - srcYaw;
+            const alpha = THREE.MathUtils.clamp(ind.life / ind.maxLife, 0, 1);
+            ctx2d.save();
+            ctx2d.translate(cssW * layoutState.currentReticleFracX, cssH * 0.5);
+            ctx2d.rotate(relAngle);
+            ctx2d.strokeStyle = `rgba(239, 68, 68, ${(alpha * 0.85).toFixed(3)})`;
+            ctx2d.lineWidth = 6;
+            ctx2d.beginPath();
+            ctx2d.arc(0, 0, hitArcRadius, -Math.PI * 0.62, -Math.PI * 0.38);
+            ctx2d.stroke();
+            ctx2d.restore();
+          }
+
+          // 6方向ラジアル換装中：クロスヘアを原点としたカーソル＆カギ線コネクタ演出
+          if (radialState.menuOpen) {
+            const canvasRect = threeCanvas.getBoundingClientRect();
+            const overlayRect = overlay2d.getBoundingClientRect();
+            const ox = overlayRect.left || 0;
+            const oy = overlayRect.top || 0;
+            const cx = (canvasRect.left + canvasRect.width * layoutState.currentReticleFracX) - ox;
+            const cy = (canvasRect.top + canvasRect.height * 0.5) - oy;
+            const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
+            const curX = Number.isFinite(radialState.cursorX) ? (radialState.cursorX - ox) : cx;
+            const curY = Number.isFinite(radialState.cursorY) ? (radialState.cursorY - oy) : cy;
+            const curDx = curX - cx;
+            const curDy = curY - cy;
+            const curDist = Math.hypot(curDx, curDy);
+            const activeSlot = radialState.highlightedSlot;
+            const activeSpec = activeSlot !== null ? RADIAL_CLOCK_SPECS[activeSlot] : null;
+            const hasActiveSlot = Boolean(activeSpec);
+
+            ctx2d.save();
+            ctx2d.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+            ctx2d.lineWidth = 1.2;
+            ctx2d.setLineDash([4, 4]);
+            ctx2d.beginPath();
+            ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx2d.stroke();
+            ctx2d.setLineDash([]);
+
+            if (hasActiveSlot) {
+              const accent = activeSpec.arm === 'RIGHT' ? '#fb923c' : '#38bdf8';
+              const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
+              const nodeX = cx + Math.cos(rad) * radius;
+              const nodeY = cy + Math.sin(rad) * radius;
+              const dirX = activeSpec.arm === 'RIGHT' ? 1 : -1;
+              const elbowX = cx + dirX * Math.max(34, Math.min(radius - 28, Math.abs(curDx) || 56));
+              const elbowY = nodeY;
+
+              // クロスヘア原点 → カギ線折れ点 → 対象武器スロットへ接続
+              ctx2d.strokeStyle = accent;
+              ctx2d.lineWidth = 2.4;
+              ctx2d.lineJoin = 'round';
+              ctx2d.lineCap = 'round';
+              ctx2d.shadowColor = accent;
+              ctx2d.shadowBlur = 8;
               ctx2d.beginPath();
-              ctx2d.moveTo(sx, sy - diamondR);
-              ctx2d.lineTo(sx + diamondR, sy);
-              ctx2d.lineTo(sx, sy + diamondR);
-              ctx2d.lineTo(sx - diamondR, sy);
-              ctx2d.closePath();
-              ctx2d.fill();
+              ctx2d.moveTo(cx, cy);
+              ctx2d.lineTo(elbowX, elbowY);
+              ctx2d.lineTo(nodeX, nodeY);
               ctx2d.stroke();
-            } else {
-              ctx2d.strokeStyle = 'rgba(56, 189, 248, 0.78)';
-              ctx2d.lineWidth = 1.4;
-              ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
+              ctx2d.shadowBlur = 0;
+
+              ctx2d.fillStyle = '#ffffff';
+              ctx2d.beginPath();
+              ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
+              ctx2d.fill();
+
+              ctx2d.fillStyle = accent;
+              ctx2d.beginPath();
+              ctx2d.arc(nodeX, nodeY, 5.2, 0, Math.PI * 2);
+              ctx2d.fill();
+            } else if (curDist > 1e-4) {
+              const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
+              const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
+              ctx2d.strokeStyle = 'rgba(253, 224, 71, 0.65)';
+              ctx2d.lineWidth = 1.6;
+              ctx2d.beginPath();
+              ctx2d.moveTo(cx, cy);
+              ctx2d.lineTo(tipX, tipY);
+              ctx2d.stroke();
+
+              ctx2d.fillStyle = '#fde047';
+              ctx2d.beginPath();
+              ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
+              ctx2d.fill();
             }
             ctx2d.restore();
           }
