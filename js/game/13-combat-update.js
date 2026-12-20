@@ -6,6 +6,9 @@
 // ============================================================================
 'use strict';
 
+// カメラの衝撃を従来の強さにする recoilKick の値（ATR 重ライフル）。これより小さい武器は比例して弱くなる
+const CAM_KICK_REF_RECOILKICK = 27.5;
+
 function fireArmShot(armKey, weapon, target) {
   if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
   triggerHaptic(weapon.vibrate);
@@ -45,7 +48,12 @@ function fireArmShot(armKey, weapon, target) {
       const nz = backZ / horizLen;
       mech.vel.x += nx * kickSpeed;
       mech.vel.z += nz * kickSpeed;
-      kickSpringCamera(-nx * 5.2 * kickMul, 0, -nz * 6.8 * kickMul);
+      // ばねカメラへの衝撃。ばねの座標はカメラ基準（x=横, z=前後）なので、押される向き（ワールド）を機体のヨーで回して渡す。
+      // 大きさは recoilKick に比例させる（ATR=27.5 のとき従来の強さ。AR など小さな反動で大きく揺れないようにする）
+      const camKickScale = Math.min(1, weapon.recoilKick / CAM_KICK_REF_RECOILKICK);
+      const localKickX = nx * Math.cos(mech.yaw) + nz * -Math.sin(mech.yaw);
+      const localKickZ = nx * -Math.sin(mech.yaw) + nz * -Math.cos(mech.yaw);
+      kickSpringCamera(localKickX * 5.2 * kickMul * camKickScale, 0, localKickZ * 6.8 * kickMul * camKickScale);
       spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
       showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
     }
