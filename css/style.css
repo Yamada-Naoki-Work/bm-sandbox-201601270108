@@ -1125,7 +1125,7 @@ html, body {
   --comms-glow: 0 0 2px rgba(var(--c-slate-950), 0.7), 0 0 5px rgba(var(--c-slate-950), 0.5), 0 0 9px rgba(var(--c-slate-950), 0.3);
   opacity: 0.8;
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 96px);
+  top: var(--comms-top);
   left: 50%;
   transform: translateX(-50%);
   box-sizing: content-box;
@@ -1170,6 +1170,11 @@ html, body {
   overflow: hidden;
   white-space: pre-line;
   overflow-wrap: anywhere;
+}
+.comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px); }
+/* 横持ち: 画面が低く、照準の円弧と重なるので、円弧の下端より下（画面の下側）へ移す */
+@media (orientation: landscape) {
+  .comms-hud { --comms-top: 290px; }
 }
 html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 

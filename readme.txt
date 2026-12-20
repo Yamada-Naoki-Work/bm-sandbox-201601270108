@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00076.20261220_16-30-00]
+- Comms HUD in landscape: moved down below the lower end of the reticle arcs (top 290px) so it no longer overlaps the reticle; portrait is unchanged
+
 [Ver.1.02.00075.20261220_16-00-00]
 - Comms HUD: when a line appears, the glow starts white and settles into the normal dark glow in about 0.2s
 - Debug: added a Comms debug button at the bottom of the settings drawer; when ON, all lines are played at random every 3 seconds (while playing)
