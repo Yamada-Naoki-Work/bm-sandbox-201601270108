@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00080.20261220_18-30-00]
+- Added a network test page for the planned VS mode (tools/net-spike/, not part of the game): connects phones with WebRTC data channels and no server, by exchanging QR codes both ways (host shows an invite QR, the client reads it and shows a reply QR, the host reads that); measures round-trip time, jitter and packet loss while sending VS-sized traffic (20 snapshots/s of 6 mechs from the host, 20 inputs/s from each client); up to 6 clients
+- tools/net-spike/sdp-pack.js packs the connection info (SDP) into about 100 characters so the QR stays small (37x37); it is the part to be moved into the game later
+- Bundled QR libraries in tools/net-spike/lib/ (qrcode-generator, MIT; jsQR, Apache-2.0)
+
 [Ver.1.02.00079.20261220_18-00-00]
 - Comms HUD: made the dark glow around the speaker name and lines denser (less transparent) so it stays readable over white backgrounds
 
