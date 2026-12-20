@@ -69,6 +69,45 @@ function addArenaBorderWalls(halfSize, wallHeight, wallColor) {
   });
 }
 
+// 複数の箱（軸に沿った直方体）を頂点色つきの 1 つのジオメトリにまとめる。
+// 建物の窓の帯・柱・鉄筋など、同じ建物の細かい部品を 1 回の描画で済ませるために使う（部品ごとの Mesh は描画回数が増えて重い）。
+//   boxes: [{ w, h, d, x, y, z, color }]（x, y, z は箱の中心。color は 0xRRGGBB）
+function buildMergedBoxGeometry(boxes) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const colors = [];
+  const indices = [];
+  const col = new THREE.Color();
+  for (let b = 0; b < boxes.length; b++) {
+    const bx = boxes[b];
+    const g = new THREE.BoxGeometry(bx.w, bx.h, bx.d);
+    const pos = g.attributes.position.array;
+    const nor = g.attributes.normal.array;
+    const uv = g.attributes.uv.array;
+    const idx = g.index.array;
+    const base = positions.length / 3;
+    col.setHex(bx.color);
+    for (let i = 0; i < pos.length; i += 3) {
+      positions.push(pos[i] + bx.x, pos[i + 1] + bx.y, pos[i + 2] + bx.z);
+      normals.push(nor[i], nor[i + 1], nor[i + 2]);
+      colors.push(col.r, col.g, col.b);
+    }
+    for (let i = 0; i < uv.length; i++) uvs.push(uv[i]);
+    for (let i = 0; i < idx.length; i++) indices.push(idx[i] + base);
+    g.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   const baseY = opts && Number.isFinite(opts.baseY) ? opts.baseY : getGroundHeightAt(x, z);
   const group = new THREE.Group();
@@ -99,20 +138,21 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   const rooftopParts = [];
 
   if (opts && opts.ruinedBuilding) {
-    const winMat = new THREE.MeshStandardMaterial({ color: 0x090e16, roughness: 0.92, metalness: 0.25 });
-    const pillarMat = new THREE.MeshStandardMaterial({ color: opts.pillarColor || 0x4b5360, roughness: 0.80, metalness: 0.22 });
+    // 窓の帯・柱・鉄筋は 1 つのジオメトリ（頂点色）にまとめ、材質も 1 つにする（下の detailBoxes）
+    const winColor = 0x090e16;
+    const pillarColor = opts.pillarColor || 0x4b5360;
+    const rebarColor = 0x262b33;
+    const detailMat = new THREE.MeshStandardMaterial({ color: bmHex('white'), vertexColors: true, roughness: 0.85, metalness: 0.24 });
+    const detailBoxes = [];
     const cap1Mat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x454d58, roughness: 0.88, metalness: 0.22 });
     const cap2Mat = new THREE.MeshStandardMaterial({ color: opts.pillarColor || 0x4b5360, roughness: 0.80, metalness: 0.22 });
-    const rebarMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.65, metalness: 0.70 });
-    extraMats.push(winMat, pillarMat, rebarMat);
+    extraMats.push(detailMat);
 
     const floorSteps = Math.max(2, Math.min(7, Math.floor((h - 1.8) / 2.8)));
     for (let f = 0; f < floorSteps; f++) {
       const wy = 2.0 + f * 2.8;
       if (wy > h - 1.4) break;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 1.05, d + 0.16), winMat);
-      band.position.y = wy;
-      group.add(band);
+      detailBoxes.push({ w: w + 0.16, h: 1.05, d: d + 0.16, x: 0, y: wy, z: 0, color: winColor });
     }
 
     const pSize = 1.2;
@@ -123,9 +163,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       [-pxOff, -pzOff], [pxOff, -pzOff],
       [-pxOff, pzOff], [pxOff, pzOff]
     ].forEach(([cx, cz]) => {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(pSize, pillarH, pSize), pillarMat);
-      pillar.position.set(cx, pillarH * 0.5, cz);
-      group.add(pillar);
+      detailBoxes.push({ w: pSize, h: pillarH, d: pSize, x: cx, y: pillarH * 0.5, z: cz, color: pillarColor });
     });
 
     const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233));
@@ -177,10 +215,13 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     });
 
     for (let r = 0; r < 2; r++) {
-      const rebar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.8 + r * 0.6, 0.24), rebarMat);
-      rebar.position.set(-signX * (w * 0.28 - r * 1.2), h + 0.9 + r * 0.3, -signZ * (d * 0.28));
-      group.add(rebar);
+      detailBoxes.push({
+        w: 0.24, h: 1.8 + r * 0.6, d: 0.24,
+        x: -signX * (w * 0.28 - r * 1.2), y: h + 0.9 + r * 0.3, z: -signZ * (d * 0.28),
+        color: rebarColor
+      });
     }
+    group.add(new THREE.Mesh(buildMergedBoxGeometry(detailBoxes), detailMat));
 
     if (opts.ember) {
       const emberMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500') });
@@ -190,9 +231,12 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       group.add(ember);
     }
   } else if (opts && opts.wreckCover) {
-    const subMat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x4e473f, roughness: 0.88, metalness: 0.28 });
-    const accentStripMat = new THREE.MeshStandardMaterial({ color: bmHex('amber-700'), roughness: 0.75, metalness: 0.15 });
-    extraMats.push(subMat, accentStripMat);
+    // 上に載せたブロックと帯は 1 つのジオメトリ（頂点色）にまとめる
+    const subColor = opts.capColor || 0x4e473f;
+    const accentColor = bmHex('amber-700');
+    const coverDetailMat = new THREE.MeshStandardMaterial({ color: bmHex('white'), vertexColors: true, roughness: 0.84, metalness: 0.24 });
+    extraMats.push(coverDetailMat);
+    const coverBoxes = [];
     const segCount = Math.max(2, Math.min(5, Math.floor(Math.max(w, d) / 1.8)));
     const isWideX = w >= d;
     for (let s = 0; s < segCount; s++) {
@@ -200,18 +244,18 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       const bw = isWideX ? (w / segCount) * 0.82 : w * 0.68;
       const bd = isWideX ? d * 0.68 : (d / segCount) * 0.82;
       const bh = 0.14 + (s % 2) * 0.10;
-      const block = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), subMat);
-      block.position.set(
-        isWideX ? frac * w * 0.88 : 0,
-        h + bh * 0.5 - 0.04,
-        isWideX ? 0 : frac * d * 0.88
-      );
-      block.castShadow = true;
-      group.add(block);
+      coverBoxes.push({
+        w: bw, h: bh, d: bd,
+        x: isWideX ? frac * w * 0.88 : 0,
+        y: h + bh * 0.5 - 0.04,
+        z: isWideX ? 0 : frac * d * 0.88,
+        color: subColor
+      });
     }
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.22, d + 0.06), accentStripMat);
-    stripe.position.y = h * 0.52;
-    group.add(stripe);
+    coverBoxes.push({ w: w + 0.06, h: 0.22, d: d + 0.06, x: 0, y: h * 0.52, z: 0, color: accentColor });
+    const coverDetail = new THREE.Mesh(buildMergedBoxGeometry(coverBoxes), coverDetailMat);
+    coverDetail.castShadow = true;
+    group.add(coverDetail);
   }
 
   const trimMat = new THREE.MeshBasicMaterial({ color: trimColor });

@@ -21,7 +21,7 @@ function check(name, cond, extra) {
 }
 
 async function openPage(browser, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: opts.dpr ?? 1 });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -543,6 +543,53 @@ async function openPage(browser, opts = {}) {
     check('吹き飛び: 爆発に巻き込まれた敵メカも宙に浮いて飛び、着地する', r.grunt.blown && r.grunt.falling && r.grunt.rose > 0.1 && !r.gruntLanded.blown && !r.gruntLanded.falling, r);
     check('爆発の破片: 上下方向の飛散は水平より抑えてある', r.vyMax <= r.hMax * 0.45 && r.vyMax > 1, r);
     check('吹き飛び: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 14. 描画の軽量化（粒のまとめ描き・解像度の自動調整・薄れた土煙の早期消去・建物の部品のまとめ）---
+  // スマホと同じく画素密度 2 の画面で開く（解像度を下げる余地があるように）
+  {
+    const { page, errors, ctx } = await openPage(browser, { dpr: 2 });
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(10);
+      enemyAttackEnabled = false;
+      mech.hp = 1e6; mech.maxHp = 1e6;
+      const e = enemies[0];
+      e.pos.set(mech.pos.x + 6, e.pos.y, mech.pos.z - 8);
+      damageEnemy(e, 99999, null);
+      window.__step(123);
+      const out = {};
+      // 爆発の粒は 1 つの InstancedMesh で描く（粒の数だけ描画が増えない）
+      let particleMeshes = 0;
+      scene.traverse((o) => { if (o.isMesh && o.geometry === particleGeo) particleMeshes++; });
+      out.particles = { n: particles.length, inst: particleMesh.count, meshes: particleMeshes };
+      // 土煙: 寿命より前でも薄れきったら消える
+      window.__step(150);
+      out.dustLeft = blastDustPool.filter((p) => p.active && p.mat.opacity < DUST_PUFF_CULL_OPACITY && p.age / p.maxLife > 0.3).length;
+      // 解像度の自動調整: テスト（一定の 16.7ms）では最高のまま → 重いフレームが続くと下がる → 軽くなると戻る
+      out.scale0 = renderScale.current;
+      window.__step(90, 40);
+      out.scaleSlow = renderScale.current;
+      out.bufW = renderer.getContext().drawingBufferWidth;
+      window.__step(60 * 40, 16.667);
+      out.scaleBack = renderScale.current;
+      out.overlayW = overlay2d.width;
+      return out;
+    });
+    check('軽量化: 爆発の粒は 1 回の描画にまとめてある', r.particles.n > 50 && r.particles.inst === r.particles.n && r.particles.meshes === 1, r.particles);
+    check('軽量化: 薄れきった土煙は残らない', r.dustLeft === 0, r);
+    check('軽量化: 重いと 3D の解像度が下がり、軽くなると戻る（HUD は端末の解像度のまま）',
+      r.scaleSlow < r.scale0 && r.scaleBack === r.scale0 && r.bufW < r.overlayW + 1, r);
+    // 廃墟の街: 建物の窓の帯・柱・鉄筋は 1 つのメッシュにまとめてある
+    const c = await page.evaluate(() => {
+      switchBattleArea('VOXEL_CITY'); startMode('TEST', { seed: 3 }); window.__step(5);
+      let meshes = 0;
+      arenaGroup.traverse((o) => { if (o.isMesh) meshes++; });
+      const occ = occluders.filter((o) => o.extraMats && o.extraMats.length);
+      return { meshes, occ: occ.length, merged: occ.every((o) => o.extraMats.every((m) => m.vertexColors || m.isMeshBasicMaterial)) };
+    });
+    check('軽量化: 街の建物の細かい部品はまとめて描く', c.meshes < 500 && c.occ > 10 && c.merged, c);
+    check('軽量化: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

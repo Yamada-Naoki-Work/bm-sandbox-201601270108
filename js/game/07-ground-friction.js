@@ -260,7 +260,8 @@ function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, ma
 function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
   const s = Math.max(0.3, groundRadius / 3);
   // 地面を這って押し広がる輪（初速が大きく、空気抵抗で急に失速する）
-  const ringCount = 30;
+  // 土煙は大きく広がって重なり合うので、枚数を描画の重さに直結する。枚数を抑え、その分だけ 1 枚を少し濃くする
+  const ringCount = 20;
   for (let i = 0; i < ringCount; i++) {
     const ang = (i / ringCount) * Math.PI * 2 + (fxRandom() - 0.5) * 0.28;
     const cx = Math.cos(ang);
@@ -271,11 +272,11 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       x + cx * 0.7 * s, y + 0.25 + fxRandom() * 0.35, z + cz * 0.7 * s,
       cx * out, 0.5 + fxRandom() * 1.4, cz * out,
       startSize, startSize + (3.6 + fxRandom() * 2.6) * s,
-      0.46 + fxRandom() * 0.14, 1.05 + fxRandom() * 0.6, dustHex
+      0.56 + fxRandom() * 0.16, 1.05 + fxRandom() * 0.6, dustHex
     );
   }
   // 爆心から立ち上る柱
-  const columnCount = 10;
+  const columnCount = 7;
   for (let i = 0; i < columnCount; i++) {
     const ang = fxRandom() * Math.PI * 2;
     const spread = (0.6 + fxRandom() * 2.0) * s;
@@ -284,7 +285,7 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       x + Math.cos(ang) * 0.4 * s, y + 0.4, z + Math.sin(ang) * 0.4 * s,
       Math.cos(ang) * spread, (5.5 + fxRandom() * 5.5) * s, Math.sin(ang) * spread,
       startSize, startSize + (4.0 + fxRandom() * 3.0) * s,
-      0.38 + fxRandom() * 0.12, 1.3 + fxRandom() * 0.6, dustHex
+      0.46 + fxRandom() * 0.14, 1.3 + fxRandom() * 0.6, dustHex
     );
   }
   // 四方へ放物線を描いて飛ぶ土くれ（高く舞い上がりすぎないよう、上向きの速さは控えめにして上限を設ける）
@@ -750,6 +751,9 @@ function updateGroundFrictionEffects(dt) {
 }
 
 // 土煙スプライトの動き：空気抵抗で失速しながら膨らみ、薄れて消える
+// 薄れきった土煙（不透明度 DUST_PUFF_CULL_OPACITY 未満）は寿命の前でも消す。ほとんど見えないのに、
+// 大きく広がったスプライトが何枚も重なって画面を覆い、描画が数倍重くなっていたため
+const DUST_PUFF_CULL_OPACITY = 0.025;
 function stepDustPuffs(pool, dt) {
   for (let i = 0; i < pool.length; i++) {
     const puff = pool[i];
@@ -778,6 +782,10 @@ function stepDustPuffs(pool, dt) {
     puff.sprite.scale.set(curSize * 1.08, curSize * 0.88, 1);
     puff.mat.rotation += puff.spin * dt;
     puff.mat.opacity = puff.baseOpacity * fadeIn * fadeOut;
+    if (t > 0.3 && puff.mat.opacity < DUST_PUFF_CULL_OPACITY) {
+      puff.active = false;
+      puff.sprite.visible = false;
+    }
   }
 }
 

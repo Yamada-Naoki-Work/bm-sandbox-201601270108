@@ -105,8 +105,9 @@ function computeOrientationAdjustedFov(aspect) {
 
 let renderer = null;
 const contextOptsList = [
-  { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'default' },
-  { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' },
+  // preserveDrawingBuffer は使わない（描画結果を読み出す処理が無く、有効だとスマホで毎フレームの転送が増える）
+  { antialias: true, alpha: false, powerPreference: 'default' },
+  { antialias: false, alpha: false, powerPreference: 'low-power' },
   { antialias: false, alpha: false }
 ];
 for (let i = 0; i < contextOptsList.length && !renderer; i++) {
@@ -118,7 +119,93 @@ if (!renderer) {
   throw new Error('WebGLRenderer を初期化できませんでした');
 }
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+// ---- 描画解像度の自動調整 ---------------------------------------------------------
+// 3D の描画コストは画面の画素数にほぼ比例する（端末の画素密度 2 だと 1 の約 3 倍）。
+// フレーム時間を見て、重いときは 3D だけ解像度（ピクセル比）を段階的に下げ、余裕が戻れば上げ直す。
+// HUD（overlay2d）は常に端末の画素密度で描くので、文字や線はくっきりしたまま。
+//   ・0.5 秒ごとの平均フレーム時間が RENDER_SCALE_SLOW_MS を超えたら 1 段下げる（下限 RENDER_SCALE_MIN）
+//   ・RENDER_SCALE_FAST_MS 未満が RENDER_SCALE_RAISE_SEC 続いたら 1 段上げる。ただし直前に重くなった段には
+//     RENDER_SCALE_CEILING_RESET_SEC の間は戻さない（上げ下げを繰り返して画面がちらつかないように）
+//   見た目だけの調整で、シミュレーションには影響しない（テストではフレーム時間が一定なので常に最高解像度）。
+const RENDER_SCALE_MIN = 1.0;
+const RENDER_SCALE_STEP = 0.25;
+const RENDER_SCALE_WINDOW_SEC = 0.5;
+const RENDER_SCALE_SLOW_MS = 21.0;      // これより遅い（約 48fps 未満）と下げる
+const RENDER_SCALE_FAST_MS = 17.8;      // これより速い（ほぼ 60fps 以上）状態が続くと上げる
+const RENDER_SCALE_RAISE_SEC = 4.0;
+const RENDER_SCALE_CEILING_RESET_SEC = 30.0;
+const RENDER_SCALE_COOLDOWN_SEC = 1.5;  // 解像度を変えた直後は描画バッファの作り直しで一瞬重くなるので測らない
+const renderScale = {
+  max: 1, current: 1, ceiling: 1,
+  windowMs: 0, windowFrames: 0,
+  fastSec: 0, sinceDropSec: 0, cooldownSec: 0
+};
+function getDeviceRenderScaleMax() {
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+function getRenderPixelRatio() {
+  return Math.min(renderScale.current, renderScale.max);
+}
+function applyRenderScale(value) {
+  const v = Math.max(Math.min(RENDER_SCALE_MIN, renderScale.max), Math.min(renderScale.max, value));
+  if (Math.abs(v - renderScale.current) < 1e-3) return false;
+  renderScale.current = v;
+  const { w, h } = getViewportSize();
+  renderer.setPixelRatio(v);
+  renderer.setSize(w, h, false);
+  renderScale.cooldownSec = RENDER_SCALE_COOLDOWN_SEC;
+  renderScale.windowMs = 0;
+  renderScale.windowFrames = 0;
+  return true;
+}
+// 端末の画素密度が変わったとき（画面の移動・拡大縮小）に上限を合わせ直す
+function syncRenderScaleMax() {
+  const m = getDeviceRenderScaleMax();
+  if (Math.abs(m - renderScale.max) < 1e-3) return;
+  const wasMax = renderScale.current >= renderScale.max - 1e-3;
+  renderScale.max = m;
+  renderScale.ceiling = m;
+  renderScale.current = wasMax ? m : Math.min(renderScale.current, m);
+}
+// frameMs: 前回の描画からの実時間（ミリ秒）。毎フレーム 1 回呼ぶ
+function trackRenderScale(frameMs) {
+  if (!(frameMs > 0) || frameMs > 250 || document.hidden) return;   // タブ切替・一時停止などの長い空白は数えない
+  const sec = frameMs / 1000;
+  renderScale.sinceDropSec += sec;
+  if (renderScale.sinceDropSec >= RENDER_SCALE_CEILING_RESET_SEC) renderScale.ceiling = renderScale.max;
+  if (renderScale.cooldownSec > 0) {
+    renderScale.cooldownSec -= sec;
+    return;
+  }
+  renderScale.windowMs += frameMs;
+  renderScale.windowFrames++;
+  if (renderScale.windowMs < RENDER_SCALE_WINDOW_SEC * 1000) return;
+  const avg = renderScale.windowMs / renderScale.windowFrames;
+  const windowSec = renderScale.windowMs / 1000;
+  renderScale.windowMs = 0;
+  renderScale.windowFrames = 0;
+  if (avg > RENDER_SCALE_SLOW_MS) {
+    renderScale.fastSec = 0;
+    const prev = renderScale.current;
+    if (applyRenderScale(prev - RENDER_SCALE_STEP)) {
+      renderScale.ceiling = Math.max(renderScale.current, prev - RENDER_SCALE_STEP * 0.5);
+      renderScale.sinceDropSec = 0;
+    }
+  } else if (avg < RENDER_SCALE_FAST_MS) {
+    renderScale.fastSec += windowSec;
+    if (renderScale.fastSec >= RENDER_SCALE_RAISE_SEC) {
+      renderScale.fastSec = 0;
+      const next = Math.min(renderScale.ceiling, renderScale.current + RENDER_SCALE_STEP);
+      if (next > renderScale.current + 1e-3) applyRenderScale(next);
+    }
+  } else {
+    renderScale.fastSec = 0;
+  }
+}
+renderScale.max = getDeviceRenderScaleMax();
+renderScale.current = renderScale.max;
+renderScale.ceiling = renderScale.max;
+renderer.setPixelRatio(renderScale.current);
 renderer.setSize(vpInit.w, vpInit.h, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;

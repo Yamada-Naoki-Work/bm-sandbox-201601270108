@@ -23,7 +23,8 @@ function resizeViewport() {
   }
   camera.aspect = aspect;
   applyCameraReticleViewOffset(w, h);
-  renderer.setPixelRatio(dpr);
+  syncRenderScaleMax();
+  renderer.setPixelRatio(getRenderPixelRatio());   // 3D は自動調整された解像度（01-scene-setup.js）。HUD は dpr のまま
   renderer.setSize(w, h, false);
   overlay2d.width = Math.round(w * dpr);
   overlay2d.height = Math.round(h * dpr);

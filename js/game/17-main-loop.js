@@ -30,6 +30,7 @@ function resetMatchClock() {
 }
 
 function stepFrame(now) {
+  trackRenderScale(now - lastFrameTime);
   const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
   lastTickWallMs = performance.now();
@@ -46,6 +47,7 @@ function stepFrame(now) {
       steps++;
     }
     if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
+    syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     renderer.render(scene, camera);
     drawOverlay2D();
   } catch (err) {

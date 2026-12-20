@@ -719,19 +719,13 @@ function updateParticlesAndEffects(dt) {
     const pt = particles[i];
     pt.life -= dt;
     if (pt.life <= 0) {
-      scene.remove(pt.mesh);
-      releaseParticleMaterial(pt.mesh.material);
       particles.splice(i, 1);
       continue;
     }
     pt.vy -= 9.5 * dt;
-    pt.mesh.position.x += pt.vx * dt;
-    pt.mesh.position.y += pt.vy * dt;
-    pt.mesh.position.z += pt.vz * dt;
-    const ratio = THREE.MathUtils.clamp(pt.life / pt.maxLife, 0, 1);
-    pt.mesh.material.opacity = ratio;
-    const sc = (0.4 + ratio * 0.9) * (pt.size || 1);
-    pt.mesh.scale.set(sc, sc, sc);
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.z += pt.vz * dt;
   }
 
   for (let i = floatingLabels.length - 1; i >= 0; i--) {

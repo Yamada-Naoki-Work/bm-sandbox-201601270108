@@ -356,41 +356,72 @@ function updateVaporTrails(dt, camPos) {
   }
 }
 
+// ---- 火花・炎の粒（パーティクル）--------------------------------------------------
+// 粒は 1 つの InstancedMesh にまとめて 1 回で描く（以前は粒ごとに Mesh を作っていて、爆発 1 回で百回以上の描画が増えていた）。
+// 加算合成なので、色に「残り寿命の割合」を掛けると不透明度を下げたのと同じ見た目になる。
+// particles[] は粒のデータ（位置 x,y,z・速度 vx,vy,vz・色 r,g,b・寿命）。描画用の行列と色は syncParticleInstances で書き込む。
+const MAX_PARTICLES = 720;
 const particles = [];
 const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+const particleMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const particleMesh = new THREE.InstancedMesh(particleGeo, particleMat, MAX_PARTICLES);
+particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+particleMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3);
+particleMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+particleMesh.frustumCulled = false;   // 粒は画面中に散らばるので、まとめた形の外枠では判定できない
+particleMesh.count = 0;
+scene.add(particleMesh);
+const particleTmpColor = new THREE.Color();
 
-// パーティクルの材質は使い回す（爆発のたびに数十個を作って捨てない）
-// 火花・炎の粒として光って見えるよう、加算合成で描く
-const particleMatPool = [];
-function acquireParticleMaterial(colorHex) {
-  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  mat.color.setHex(colorHex);
-  mat.opacity = 1.0;
-  return mat;
+function pushParticle(x, y, z, vx, vy, vz, colorHex, life, maxLife, size) {
+  if (particles.length >= MAX_PARTICLES) return;   // 上限を超えた分は出さない（見た目だけなので問題ない）
+  particleTmpColor.setHex(colorHex);
+  particles.push({
+    x, y, z, vx, vy, vz,
+    r: particleTmpColor.r, g: particleTmpColor.g, b: particleTmpColor.b,
+    life, maxLife, size
+  });
 }
-function releaseParticleMaterial(mat) {
-  particleMatPool.push(mat);
+
+// 生きている粒を InstancedMesh に書き込む（位置・大きさ・色×残り寿命）
+function syncParticleInstances() {
+  const n = particles.length;
+  const m = particleMesh.instanceMatrix.array;
+  const c = particleMesh.instanceColor.array;
+  for (let i = 0; i < n; i++) {
+    const pt = particles[i];
+    const ratio = Math.min(1, Math.max(0, pt.life / pt.maxLife));
+    const sc = (0.4 + ratio * 0.9) * (pt.size || 1);
+    const o = i * 16;
+    m[o] = sc;  m[o + 1] = 0;  m[o + 2] = 0;  m[o + 3] = 0;
+    m[o + 4] = 0;  m[o + 5] = sc;  m[o + 6] = 0;  m[o + 7] = 0;
+    m[o + 8] = 0;  m[o + 9] = 0;  m[o + 10] = sc;  m[o + 11] = 0;
+    m[o + 12] = pt.x;  m[o + 13] = pt.y;  m[o + 14] = pt.z;  m[o + 15] = 1;
+    const k = i * 3;
+    c[k] = pt.r * ratio;  c[k + 1] = pt.g * ratio;  c[k + 2] = pt.b * ratio;
+  }
+  particleMesh.count = n;
+  particleMesh.visible = n > 0;
+  if (n > 0) {
+    particleMesh.instanceMatrix.needsUpdate = true;
+    particleMesh.instanceColor.needsUpdate = true;
+  }
 }
 
 function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
   for (let i = 0; i < count; i++) {
-    const mat = acquireParticleMaterial(colorHex);
-    const mesh = new THREE.Mesh(particleGeo, mat);
-    mesh.position.copy(pos);
-    mesh.position.x += (fxRandom() - 0.5) * 0.5;
-    mesh.position.y += 0.4 + fxRandom() * 0.8;
-    mesh.position.z += (fxRandom() - 0.5) * 0.5;
-    scene.add(mesh);
-
-    particles.push({
-      mesh,
-      vx: velBase.x + (fxRandom() - 0.5) * spread,
-      vy: velBase.y + fxRandom() * (spread * 0.7),
-      vz: velBase.z + (fxRandom() - 0.5) * spread,
-      life: 0.25 + fxRandom() * 0.25,
-      maxLife: 0.5,
-      size: 1
-    });
+    const x = pos.x + (fxRandom() - 0.5) * 0.5;
+    const y = pos.y + 0.4 + fxRandom() * 0.8;
+    const z = pos.z + (fxRandom() - 0.5) * 0.5;
+    const vx = velBase.x + (fxRandom() - 0.5) * spread;
+    const vy = velBase.y + fxRandom() * (spread * 0.7);
+    const vz = velBase.z + (fxRandom() - 0.5) * spread;
+    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, 1);
   }
 }
 
@@ -399,25 +430,14 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
 //   verticalScale: 上下方向の速さの倍率（1 = 均等な球。小さいほど横に広がる）
 function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax, verticalScale = 1) {
   for (let i = 0; i < count; i++) {
-    const mat = acquireParticleMaterial(colorHex);
-    const mesh = new THREE.Mesh(particleGeo, mat);
-    mesh.position.copy(pos);
-    scene.add(mesh);
     // 球面上に均等な向き
     const u = fxRandom() * 2 - 1;
     const th = fxRandom() * Math.PI * 2;
     const h = Math.sqrt(1 - u * u);
     const sp = speedMin + (speedMax - speedMin) * fxRandom();
     const life = lifeMin + (lifeMax - lifeMin) * fxRandom();
-    particles.push({
-      mesh,
-      vx: Math.cos(th) * h * sp,
-      vy: u * sp * verticalScale,
-      vz: Math.sin(th) * h * sp,
-      life,
-      maxLife: life,
-      size: size * (0.7 + fxRandom() * 0.6)
-    });
+    const sz = size * (0.7 + fxRandom() * 0.6);
+    pushParticle(pos.x, pos.y, pos.z, Math.cos(th) * h * sp, u * sp * verticalScale, Math.sin(th) * h * sp, colorHex, life, life, sz);
   }
 }
 

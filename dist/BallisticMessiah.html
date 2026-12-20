@@ -2135,7 +2135,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00093.20261221_01-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00094.20261220_18-31-16</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3877,8 +3877,9 @@ function computeOrientationAdjustedFov(aspect) {
 
 let renderer = null;
 const contextOptsList = [
-  { antialias: true, alpha: false, preserveDrawingBuffer: true, powerPreference: 'default' },
-  { antialias: false, alpha: false, preserveDrawingBuffer: true, powerPreference: 'low-power' },
+  // preserveDrawingBuffer は使わない（描画結果を読み出す処理が無く、有効だとスマホで毎フレームの転送が増える）
+  { antialias: true, alpha: false, powerPreference: 'default' },
+  { antialias: false, alpha: false, powerPreference: 'low-power' },
   { antialias: false, alpha: false }
 ];
 for (let i = 0; i < contextOptsList.length && !renderer; i++) {
@@ -3890,7 +3891,93 @@ if (!renderer) {
   throw new Error('WebGLRenderer を初期化できませんでした');
 }
 
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+// ---- 描画解像度の自動調整 ---------------------------------------------------------
+// 3D の描画コストは画面の画素数にほぼ比例する（端末の画素密度 2 だと 1 の約 3 倍）。
+// フレーム時間を見て、重いときは 3D だけ解像度（ピクセル比）を段階的に下げ、余裕が戻れば上げ直す。
+// HUD（overlay2d）は常に端末の画素密度で描くので、文字や線はくっきりしたまま。
+//   ・0.5 秒ごとの平均フレーム時間が RENDER_SCALE_SLOW_MS を超えたら 1 段下げる（下限 RENDER_SCALE_MIN）
+//   ・RENDER_SCALE_FAST_MS 未満が RENDER_SCALE_RAISE_SEC 続いたら 1 段上げる。ただし直前に重くなった段には
+//     RENDER_SCALE_CEILING_RESET_SEC の間は戻さない（上げ下げを繰り返して画面がちらつかないように）
+//   見た目だけの調整で、シミュレーションには影響しない（テストではフレーム時間が一定なので常に最高解像度）。
+const RENDER_SCALE_MIN = 1.0;
+const RENDER_SCALE_STEP = 0.25;
+const RENDER_SCALE_WINDOW_SEC = 0.5;
+const RENDER_SCALE_SLOW_MS = 21.0;      // これより遅い（約 48fps 未満）と下げる
+const RENDER_SCALE_FAST_MS = 17.8;      // これより速い（ほぼ 60fps 以上）状態が続くと上げる
+const RENDER_SCALE_RAISE_SEC = 4.0;
+const RENDER_SCALE_CEILING_RESET_SEC = 30.0;
+const RENDER_SCALE_COOLDOWN_SEC = 1.5;  // 解像度を変えた直後は描画バッファの作り直しで一瞬重くなるので測らない
+const renderScale = {
+  max: 1, current: 1, ceiling: 1,
+  windowMs: 0, windowFrames: 0,
+  fastSec: 0, sinceDropSec: 0, cooldownSec: 0
+};
+function getDeviceRenderScaleMax() {
+  return Math.min(window.devicePixelRatio || 1, 2);
+}
+function getRenderPixelRatio() {
+  return Math.min(renderScale.current, renderScale.max);
+}
+function applyRenderScale(value) {
+  const v = Math.max(Math.min(RENDER_SCALE_MIN, renderScale.max), Math.min(renderScale.max, value));
+  if (Math.abs(v - renderScale.current) < 1e-3) return false;
+  renderScale.current = v;
+  const { w, h } = getViewportSize();
+  renderer.setPixelRatio(v);
+  renderer.setSize(w, h, false);
+  renderScale.cooldownSec = RENDER_SCALE_COOLDOWN_SEC;
+  renderScale.windowMs = 0;
+  renderScale.windowFrames = 0;
+  return true;
+}
+// 端末の画素密度が変わったとき（画面の移動・拡大縮小）に上限を合わせ直す
+function syncRenderScaleMax() {
+  const m = getDeviceRenderScaleMax();
+  if (Math.abs(m - renderScale.max) < 1e-3) return;
+  const wasMax = renderScale.current >= renderScale.max - 1e-3;
+  renderScale.max = m;
+  renderScale.ceiling = m;
+  renderScale.current = wasMax ? m : Math.min(renderScale.current, m);
+}
+// frameMs: 前回の描画からの実時間（ミリ秒）。毎フレーム 1 回呼ぶ
+function trackRenderScale(frameMs) {
+  if (!(frameMs > 0) || frameMs > 250 || document.hidden) return;   // タブ切替・一時停止などの長い空白は数えない
+  const sec = frameMs / 1000;
+  renderScale.sinceDropSec += sec;
+  if (renderScale.sinceDropSec >= RENDER_SCALE_CEILING_RESET_SEC) renderScale.ceiling = renderScale.max;
+  if (renderScale.cooldownSec > 0) {
+    renderScale.cooldownSec -= sec;
+    return;
+  }
+  renderScale.windowMs += frameMs;
+  renderScale.windowFrames++;
+  if (renderScale.windowMs < RENDER_SCALE_WINDOW_SEC * 1000) return;
+  const avg = renderScale.windowMs / renderScale.windowFrames;
+  const windowSec = renderScale.windowMs / 1000;
+  renderScale.windowMs = 0;
+  renderScale.windowFrames = 0;
+  if (avg > RENDER_SCALE_SLOW_MS) {
+    renderScale.fastSec = 0;
+    const prev = renderScale.current;
+    if (applyRenderScale(prev - RENDER_SCALE_STEP)) {
+      renderScale.ceiling = Math.max(renderScale.current, prev - RENDER_SCALE_STEP * 0.5);
+      renderScale.sinceDropSec = 0;
+    }
+  } else if (avg < RENDER_SCALE_FAST_MS) {
+    renderScale.fastSec += windowSec;
+    if (renderScale.fastSec >= RENDER_SCALE_RAISE_SEC) {
+      renderScale.fastSec = 0;
+      const next = Math.min(renderScale.ceiling, renderScale.current + RENDER_SCALE_STEP);
+      if (next > renderScale.current + 1e-3) applyRenderScale(next);
+    }
+  } else {
+    renderScale.fastSec = 0;
+  }
+}
+renderScale.max = getDeviceRenderScaleMax();
+renderScale.current = renderScale.max;
+renderScale.ceiling = renderScale.max;
+renderer.setPixelRatio(renderScale.current);
 renderer.setSize(vpInit.w, vpInit.h, false);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -4137,6 +4224,45 @@ function addArenaBorderWalls(halfSize, wallHeight, wallColor) {
   });
 }
 
+// 複数の箱（軸に沿った直方体）を頂点色つきの 1 つのジオメトリにまとめる。
+// 建物の窓の帯・柱・鉄筋など、同じ建物の細かい部品を 1 回の描画で済ませるために使う（部品ごとの Mesh は描画回数が増えて重い）。
+//   boxes: [{ w, h, d, x, y, z, color }]（x, y, z は箱の中心。color は 0xRRGGBB）
+function buildMergedBoxGeometry(boxes) {
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const colors = [];
+  const indices = [];
+  const col = new THREE.Color();
+  for (let b = 0; b < boxes.length; b++) {
+    const bx = boxes[b];
+    const g = new THREE.BoxGeometry(bx.w, bx.h, bx.d);
+    const pos = g.attributes.position.array;
+    const nor = g.attributes.normal.array;
+    const uv = g.attributes.uv.array;
+    const idx = g.index.array;
+    const base = positions.length / 3;
+    col.setHex(bx.color);
+    for (let i = 0; i < pos.length; i += 3) {
+      positions.push(pos[i] + bx.x, pos[i + 1] + bx.y, pos[i + 2] + bx.z);
+      normals.push(nor[i], nor[i + 1], nor[i + 2]);
+      colors.push(col.r, col.g, col.b);
+    }
+    for (let i = 0; i < uv.length; i++) uvs.push(uv[i]);
+    for (let i = 0; i < idx.length; i++) indices.push(idx[i] + base);
+    g.dispose();
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
 function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   const baseY = opts && Number.isFinite(opts.baseY) ? opts.baseY : getGroundHeightAt(x, z);
   const group = new THREE.Group();
@@ -4167,20 +4293,21 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   const rooftopParts = [];
 
   if (opts && opts.ruinedBuilding) {
-    const winMat = new THREE.MeshStandardMaterial({ color: 0x090e16, roughness: 0.92, metalness: 0.25 });
-    const pillarMat = new THREE.MeshStandardMaterial({ color: opts.pillarColor || 0x4b5360, roughness: 0.80, metalness: 0.22 });
+    // 窓の帯・柱・鉄筋は 1 つのジオメトリ（頂点色）にまとめ、材質も 1 つにする（下の detailBoxes）
+    const winColor = 0x090e16;
+    const pillarColor = opts.pillarColor || 0x4b5360;
+    const rebarColor = 0x262b33;
+    const detailMat = new THREE.MeshStandardMaterial({ color: bmHex('white'), vertexColors: true, roughness: 0.85, metalness: 0.24 });
+    const detailBoxes = [];
     const cap1Mat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x454d58, roughness: 0.88, metalness: 0.22 });
     const cap2Mat = new THREE.MeshStandardMaterial({ color: opts.pillarColor || 0x4b5360, roughness: 0.80, metalness: 0.22 });
-    const rebarMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.65, metalness: 0.70 });
-    extraMats.push(winMat, pillarMat, rebarMat);
+    extraMats.push(detailMat);
 
     const floorSteps = Math.max(2, Math.min(7, Math.floor((h - 1.8) / 2.8)));
     for (let f = 0; f < floorSteps; f++) {
       const wy = 2.0 + f * 2.8;
       if (wy > h - 1.4) break;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 1.05, d + 0.16), winMat);
-      band.position.y = wy;
-      group.add(band);
+      detailBoxes.push({ w: w + 0.16, h: 1.05, d: d + 0.16, x: 0, y: wy, z: 0, color: winColor });
     }
 
     const pSize = 1.2;
@@ -4191,9 +4318,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       [-pxOff, -pzOff], [pxOff, -pzOff],
       [-pxOff, pzOff], [pxOff, pzOff]
     ].forEach(([cx, cz]) => {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(pSize, pillarH, pSize), pillarMat);
-      pillar.position.set(cx, pillarH * 0.5, cz);
-      group.add(pillar);
+      detailBoxes.push({ w: pSize, h: pillarH, d: pSize, x: cx, y: pillarH * 0.5, z: cz, color: pillarColor });
     });
 
     const seed = Math.abs(Math.sin(x * 12.9898 + z * 78.233));
@@ -4245,10 +4370,13 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     });
 
     for (let r = 0; r < 2; r++) {
-      const rebar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.8 + r * 0.6, 0.24), rebarMat);
-      rebar.position.set(-signX * (w * 0.28 - r * 1.2), h + 0.9 + r * 0.3, -signZ * (d * 0.28));
-      group.add(rebar);
+      detailBoxes.push({
+        w: 0.24, h: 1.8 + r * 0.6, d: 0.24,
+        x: -signX * (w * 0.28 - r * 1.2), y: h + 0.9 + r * 0.3, z: -signZ * (d * 0.28),
+        color: rebarColor
+      });
     }
+    group.add(new THREE.Mesh(buildMergedBoxGeometry(detailBoxes), detailMat));
 
     if (opts.ember) {
       const emberMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500') });
@@ -4258,9 +4386,12 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       group.add(ember);
     }
   } else if (opts && opts.wreckCover) {
-    const subMat = new THREE.MeshStandardMaterial({ color: opts.capColor || 0x4e473f, roughness: 0.88, metalness: 0.28 });
-    const accentStripMat = new THREE.MeshStandardMaterial({ color: bmHex('amber-700'), roughness: 0.75, metalness: 0.15 });
-    extraMats.push(subMat, accentStripMat);
+    // 上に載せたブロックと帯は 1 つのジオメトリ（頂点色）にまとめる
+    const subColor = opts.capColor || 0x4e473f;
+    const accentColor = bmHex('amber-700');
+    const coverDetailMat = new THREE.MeshStandardMaterial({ color: bmHex('white'), vertexColors: true, roughness: 0.84, metalness: 0.24 });
+    extraMats.push(coverDetailMat);
+    const coverBoxes = [];
     const segCount = Math.max(2, Math.min(5, Math.floor(Math.max(w, d) / 1.8)));
     const isWideX = w >= d;
     for (let s = 0; s < segCount; s++) {
@@ -4268,18 +4399,18 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       const bw = isWideX ? (w / segCount) * 0.82 : w * 0.68;
       const bd = isWideX ? d * 0.68 : (d / segCount) * 0.82;
       const bh = 0.14 + (s % 2) * 0.10;
-      const block = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), subMat);
-      block.position.set(
-        isWideX ? frac * w * 0.88 : 0,
-        h + bh * 0.5 - 0.04,
-        isWideX ? 0 : frac * d * 0.88
-      );
-      block.castShadow = true;
-      group.add(block);
+      coverBoxes.push({
+        w: bw, h: bh, d: bd,
+        x: isWideX ? frac * w * 0.88 : 0,
+        y: h + bh * 0.5 - 0.04,
+        z: isWideX ? 0 : frac * d * 0.88,
+        color: subColor
+      });
     }
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.22, d + 0.06), accentStripMat);
-    stripe.position.y = h * 0.52;
-    group.add(stripe);
+    coverBoxes.push({ w: w + 0.06, h: 0.22, d: d + 0.06, x: 0, y: h * 0.52, z: 0, color: accentColor });
+    const coverDetail = new THREE.Mesh(buildMergedBoxGeometry(coverBoxes), coverDetailMat);
+    coverDetail.castShadow = true;
+    group.add(coverDetail);
   }
 
   const trimMat = new THREE.MeshBasicMaterial({ color: trimColor });
@@ -6840,41 +6971,72 @@ function updateVaporTrails(dt, camPos) {
   }
 }
 
+// ---- 火花・炎の粒（パーティクル）--------------------------------------------------
+// 粒は 1 つの InstancedMesh にまとめて 1 回で描く（以前は粒ごとに Mesh を作っていて、爆発 1 回で百回以上の描画が増えていた）。
+// 加算合成なので、色に「残り寿命の割合」を掛けると不透明度を下げたのと同じ見た目になる。
+// particles[] は粒のデータ（位置 x,y,z・速度 vx,vy,vz・色 r,g,b・寿命）。描画用の行列と色は syncParticleInstances で書き込む。
+const MAX_PARTICLES = 720;
 const particles = [];
 const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+const particleMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  transparent: true,
+  blending: THREE.AdditiveBlending,
+  depthWrite: false
+});
+const particleMesh = new THREE.InstancedMesh(particleGeo, particleMat, MAX_PARTICLES);
+particleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+particleMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PARTICLES * 3), 3);
+particleMesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+particleMesh.frustumCulled = false;   // 粒は画面中に散らばるので、まとめた形の外枠では判定できない
+particleMesh.count = 0;
+scene.add(particleMesh);
+const particleTmpColor = new THREE.Color();
 
-// パーティクルの材質は使い回す（爆発のたびに数十個を作って捨てない）
-// 火花・炎の粒として光って見えるよう、加算合成で描く
-const particleMatPool = [];
-function acquireParticleMaterial(colorHex) {
-  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  mat.color.setHex(colorHex);
-  mat.opacity = 1.0;
-  return mat;
+function pushParticle(x, y, z, vx, vy, vz, colorHex, life, maxLife, size) {
+  if (particles.length >= MAX_PARTICLES) return;   // 上限を超えた分は出さない（見た目だけなので問題ない）
+  particleTmpColor.setHex(colorHex);
+  particles.push({
+    x, y, z, vx, vy, vz,
+    r: particleTmpColor.r, g: particleTmpColor.g, b: particleTmpColor.b,
+    life, maxLife, size
+  });
 }
-function releaseParticleMaterial(mat) {
-  particleMatPool.push(mat);
+
+// 生きている粒を InstancedMesh に書き込む（位置・大きさ・色×残り寿命）
+function syncParticleInstances() {
+  const n = particles.length;
+  const m = particleMesh.instanceMatrix.array;
+  const c = particleMesh.instanceColor.array;
+  for (let i = 0; i < n; i++) {
+    const pt = particles[i];
+    const ratio = Math.min(1, Math.max(0, pt.life / pt.maxLife));
+    const sc = (0.4 + ratio * 0.9) * (pt.size || 1);
+    const o = i * 16;
+    m[o] = sc;  m[o + 1] = 0;  m[o + 2] = 0;  m[o + 3] = 0;
+    m[o + 4] = 0;  m[o + 5] = sc;  m[o + 6] = 0;  m[o + 7] = 0;
+    m[o + 8] = 0;  m[o + 9] = 0;  m[o + 10] = sc;  m[o + 11] = 0;
+    m[o + 12] = pt.x;  m[o + 13] = pt.y;  m[o + 14] = pt.z;  m[o + 15] = 1;
+    const k = i * 3;
+    c[k] = pt.r * ratio;  c[k + 1] = pt.g * ratio;  c[k + 2] = pt.b * ratio;
+  }
+  particleMesh.count = n;
+  particleMesh.visible = n > 0;
+  if (n > 0) {
+    particleMesh.instanceMatrix.needsUpdate = true;
+    particleMesh.instanceColor.needsUpdate = true;
+  }
 }
 
 function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
   for (let i = 0; i < count; i++) {
-    const mat = acquireParticleMaterial(colorHex);
-    const mesh = new THREE.Mesh(particleGeo, mat);
-    mesh.position.copy(pos);
-    mesh.position.x += (fxRandom() - 0.5) * 0.5;
-    mesh.position.y += 0.4 + fxRandom() * 0.8;
-    mesh.position.z += (fxRandom() - 0.5) * 0.5;
-    scene.add(mesh);
-
-    particles.push({
-      mesh,
-      vx: velBase.x + (fxRandom() - 0.5) * spread,
-      vy: velBase.y + fxRandom() * (spread * 0.7),
-      vz: velBase.z + (fxRandom() - 0.5) * spread,
-      life: 0.25 + fxRandom() * 0.25,
-      maxLife: 0.5,
-      size: 1
-    });
+    const x = pos.x + (fxRandom() - 0.5) * 0.5;
+    const y = pos.y + 0.4 + fxRandom() * 0.8;
+    const z = pos.z + (fxRandom() - 0.5) * 0.5;
+    const vx = velBase.x + (fxRandom() - 0.5) * spread;
+    const vy = velBase.y + fxRandom() * (spread * 0.7);
+    const vz = velBase.z + (fxRandom() - 0.5) * spread;
+    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, 1);
   }
 }
 
@@ -6883,25 +7045,14 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
 //   verticalScale: 上下方向の速さの倍率（1 = 均等な球。小さいほど横に広がる）
 function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax, verticalScale = 1) {
   for (let i = 0; i < count; i++) {
-    const mat = acquireParticleMaterial(colorHex);
-    const mesh = new THREE.Mesh(particleGeo, mat);
-    mesh.position.copy(pos);
-    scene.add(mesh);
     // 球面上に均等な向き
     const u = fxRandom() * 2 - 1;
     const th = fxRandom() * Math.PI * 2;
     const h = Math.sqrt(1 - u * u);
     const sp = speedMin + (speedMax - speedMin) * fxRandom();
     const life = lifeMin + (lifeMax - lifeMin) * fxRandom();
-    particles.push({
-      mesh,
-      vx: Math.cos(th) * h * sp,
-      vy: u * sp * verticalScale,
-      vz: Math.sin(th) * h * sp,
-      life,
-      maxLife: life,
-      size: size * (0.7 + fxRandom() * 0.6)
-    });
+    const sz = size * (0.7 + fxRandom() * 0.6);
+    pushParticle(pos.x, pos.y, pos.z, Math.cos(th) * h * sp, u * sp * verticalScale, Math.sin(th) * h * sp, colorHex, life, life, sz);
   }
 }
 
@@ -7184,7 +7335,8 @@ function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, ma
 function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
   const s = Math.max(0.3, groundRadius / 3);
   // 地面を這って押し広がる輪（初速が大きく、空気抵抗で急に失速する）
-  const ringCount = 30;
+  // 土煙は大きく広がって重なり合うので、枚数を描画の重さに直結する。枚数を抑え、その分だけ 1 枚を少し濃くする
+  const ringCount = 20;
   for (let i = 0; i < ringCount; i++) {
     const ang = (i / ringCount) * Math.PI * 2 + (fxRandom() - 0.5) * 0.28;
     const cx = Math.cos(ang);
@@ -7195,11 +7347,11 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       x + cx * 0.7 * s, y + 0.25 + fxRandom() * 0.35, z + cz * 0.7 * s,
       cx * out, 0.5 + fxRandom() * 1.4, cz * out,
       startSize, startSize + (3.6 + fxRandom() * 2.6) * s,
-      0.46 + fxRandom() * 0.14, 1.05 + fxRandom() * 0.6, dustHex
+      0.56 + fxRandom() * 0.16, 1.05 + fxRandom() * 0.6, dustHex
     );
   }
   // 爆心から立ち上る柱
-  const columnCount = 10;
+  const columnCount = 7;
   for (let i = 0; i < columnCount; i++) {
     const ang = fxRandom() * Math.PI * 2;
     const spread = (0.6 + fxRandom() * 2.0) * s;
@@ -7208,7 +7360,7 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       x + Math.cos(ang) * 0.4 * s, y + 0.4, z + Math.sin(ang) * 0.4 * s,
       Math.cos(ang) * spread, (5.5 + fxRandom() * 5.5) * s, Math.sin(ang) * spread,
       startSize, startSize + (4.0 + fxRandom() * 3.0) * s,
-      0.38 + fxRandom() * 0.12, 1.3 + fxRandom() * 0.6, dustHex
+      0.46 + fxRandom() * 0.14, 1.3 + fxRandom() * 0.6, dustHex
     );
   }
   // 四方へ放物線を描いて飛ぶ土くれ（高く舞い上がりすぎないよう、上向きの速さは控えめにして上限を設ける）
@@ -7674,6 +7826,9 @@ function updateGroundFrictionEffects(dt) {
 }
 
 // 土煙スプライトの動き：空気抵抗で失速しながら膨らみ、薄れて消える
+// 薄れきった土煙（不透明度 DUST_PUFF_CULL_OPACITY 未満）は寿命の前でも消す。ほとんど見えないのに、
+// 大きく広がったスプライトが何枚も重なって画面を覆い、描画が数倍重くなっていたため
+const DUST_PUFF_CULL_OPACITY = 0.025;
 function stepDustPuffs(pool, dt) {
   for (let i = 0; i < pool.length; i++) {
     const puff = pool[i];
@@ -7702,6 +7857,10 @@ function stepDustPuffs(pool, dt) {
     puff.sprite.scale.set(curSize * 1.08, curSize * 0.88, 1);
     puff.mat.rotation += puff.spin * dt;
     puff.mat.opacity = puff.baseOpacity * fadeIn * fadeOut;
+    if (t > 0.3 && puff.mat.opacity < DUST_PUFF_CULL_OPACITY) {
+      puff.active = false;
+      puff.sprite.visible = false;
+    }
   }
 }
 
@@ -11720,19 +11879,13 @@ function updateParticlesAndEffects(dt) {
     const pt = particles[i];
     pt.life -= dt;
     if (pt.life <= 0) {
-      scene.remove(pt.mesh);
-      releaseParticleMaterial(pt.mesh.material);
       particles.splice(i, 1);
       continue;
     }
     pt.vy -= 9.5 * dt;
-    pt.mesh.position.x += pt.vx * dt;
-    pt.mesh.position.y += pt.vy * dt;
-    pt.mesh.position.z += pt.vz * dt;
-    const ratio = THREE.MathUtils.clamp(pt.life / pt.maxLife, 0, 1);
-    pt.mesh.material.opacity = ratio;
-    const sc = (0.4 + ratio * 0.9) * (pt.size || 1);
-    pt.mesh.scale.set(sc, sc, sc);
+    pt.x += pt.vx * dt;
+    pt.y += pt.vy * dt;
+    pt.z += pt.vz * dt;
   }
 
   for (let i = floatingLabels.length - 1; i >= 0; i--) {
@@ -13087,7 +13240,8 @@ function resizeViewport() {
   }
   camera.aspect = aspect;
   applyCameraReticleViewOffset(w, h);
-  renderer.setPixelRatio(dpr);
+  syncRenderScaleMax();
+  renderer.setPixelRatio(getRenderPixelRatio());   // 3D は自動調整された解像度（01-scene-setup.js）。HUD は dpr のまま
   renderer.setSize(w, h, false);
   overlay2d.width = Math.round(w * dpr);
   overlay2d.height = Math.round(h * dpr);
@@ -13695,6 +13849,7 @@ function resetMatchClock() {
 }
 
 function stepFrame(now) {
+  trackRenderScale(now - lastFrameTime);
   const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
   lastTickWallMs = performance.now();
@@ -13711,6 +13866,7 @@ function stepFrame(now) {
       steps++;
     }
     if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
+    syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     renderer.render(scene, camera);
     drawOverlay2D();
   } catch (err) {
