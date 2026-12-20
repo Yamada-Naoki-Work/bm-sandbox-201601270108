@@ -49,8 +49,10 @@ function updateReticleAimPoint() {
 
   _freeAimRaycaster.far = FREE_AIM_MAX_DIST;
   const wallHits = _freeAimRaycaster.intersectObjects(raycastWalls, false);
+  const coverObs = getCoverIgnoreObstacle(mech);
   for (let i = 0; i < wallHits.length; i++) {
     if (wallHits[i].distance < tMin) continue;
+    if (coverObs && wallHits[i].object === coverObs.mesh) continue;   // カバー中の遮蔽物は狙う先にしない
     if (wallHits[i].distance < best) { best = wallHits[i].distance; kind = 'WALL'; }
     break;
   }
@@ -115,6 +117,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
+  if (isCoverActive(shooter)) shooter.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ通常の姿勢に戻る
   const armState = armKey === 'LEFT' ? shooter.lock.left : shooter.lock.right;
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;
@@ -126,11 +129,13 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
     dir.y += (simRandom() - 0.5) * sp;
     dir.z += (simRandom() - 0.5) * sp;
     dir.normalize();
-    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange);
+    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
   }
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
-    const kickMul = getBoostThrustMultiplier(shooter) * (isStableBurstEngaged(shooter) ? STABLE_BURST_RECOIL_MUL : 1.0);
+    const kickMul = getBoostThrustMultiplier(shooter);
+    // 安定射撃モード・カバー中は自分の射撃の反動で機体は動かない（カメラの揺れは残す）
+    const bodyKick = isBracedStance(shooter) ? 0 : 1;
     const kickSpeed = weapon.recoilKick * kickMul;
     const backX = -baseDir.x;
     const backZ = -baseDir.z;
@@ -138,8 +143,8 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
     if (horizLen > 1e-4) {
       const nx = backX / horizLen;
       const nz = backZ / horizLen;
-      shooter.vel.x += nx * kickSpeed;
-      shooter.vel.z += nz * kickSpeed;
+      shooter.vel.x += nx * kickSpeed * bodyKick;
+      shooter.vel.z += nz * kickSpeed * bodyKick;
       // ばねカメラへの衝撃。ばねの座標はカメラ基準（x=横, z=前後）なので、押される向き（ワールド）を機体のヨーで回して渡す。
       // 大きさは recoilKick に比例させる（ATR=27.5 のとき従来の強さ。AR など小さな反動で大きく揺れないようにする）
       if (isLocal) {
@@ -202,7 +207,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
   // 安定射撃モード（固定中）は、ロックオンした目標が最大射程より遠くても撃つ（最小射程は変えない）
-  const beyondMaxOk = isStableBurstAnchored(shooter);
+  const beyondMaxOk = isFiringStance(shooter);   // カバー中も同じ
   const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk)));
   // 射程外の表示は、射程外でも撃てる場合（安定射撃モード）も出す（途中から重力で落ちて届かないことがあるため）
   const outOfRange = hasTarget && !isAimPoint && (dist < w.minRange || dist > w.maxRange);
@@ -318,7 +323,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
     for (const e of enemies) {
       if (!e.alive) continue;
-      if (!hasLineOfSight(mech.pos, e.pos, false)) continue;
+      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech))) continue;
       const core = getEnemyCoreCenter(e);
       const proj = core.clone().project(camera);
       if (proj.z < -1.0 || proj.z > 1.0) continue;
@@ -355,7 +360,7 @@ function updateLockOnAndOrbitCamera(dt) {
         showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
-      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false)) {
+      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech))) {
         resetCaptureState();
       } else {
         lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
@@ -372,7 +377,7 @@ function updateLockOnAndOrbitCamera(dt) {
   let dist = 0;
   // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ（マニュアル射撃）。
   // マニュアル射撃は指をロングタップ／スワイプしているあいだだけ（指を離してもモードは続くが撃たない）。ロックオン中の射撃は従来どおり
-  const freeFire = !(target && target.alive) && isStableBurstAnchored(mech) && isStableBurstAiming();
+  const freeFire = !(target && target.alive) && isFiringStance(mech) && isStableBurstAiming();
   const aimPoint = freeFire ? updateReticleAimPoint() : null;
 
   if (target && target.alive) {
@@ -720,7 +725,7 @@ function getWeaponBlastRadius(code) {
 const SHOT_PATH_MAX_TIME = 2.6;          // 弾の寿命（秒。spawnProjectile の life と同じ）
 const shotPathCache = new Map();
 
-// 直射の弾の道筋。opts: { targetCenter, targetRadius, targetEnemy, hitEnemies, points }
+// 直射の弾の道筋。opts: { targetCenter, targetRadius, targetEnemy, hitEnemies, ignoreObs, points }
 //   返り値 { kind, point, traveled }: kind = 'TARGET'（狙った相手）/ 'ENEMY'（ほかの敵）/ 'BLOCKED'（地面・建物）/
 //   'OUT'（闘技場の外）/ 'NONE'（寿命内に何にも当たらない）
 function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
@@ -736,7 +741,7 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
     if (pts && step > 0 && step % 3 === 0) pts.push(pos.clone());
     v.y -= getBulletGravityAt(pos.distanceTo(start), lockRange) * dt;
     const nx = pos.x + v.x * dt, ny = pos.y + v.y * dt, nz = pos.z + v.z * dt;
-    let hitT = segmentFirstTerrainHitT(pos.x, pos.y, pos.z, nx, ny, nz);
+    let hitT = segmentFirstTerrainHitT(pos.x, pos.y, pos.z, nx, ny, nz, opts.ignoreObs || null);
     let kind = hitT !== null ? 'BLOCKED' : null;
     if (hitT === null) hitT = 2.0;
     if (tc) {
@@ -775,14 +780,15 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
   const key = (shooter.isLocal ? 'L' : (shooter.id || 'R')) + ':' + armKey;
   const cached = shotPathCache.get(key);
   const tpos = target.isAimPoint ? target.point : target.pos;
+  const ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
   if (cached && cached.tick === simTick && cached.target === target && cached.code === weapon.code &&
-      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos)) {
+      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs) {
     return cached.res;
   }
   let res;
   if (weapon.code === 'GR' && shooter.isLocal) {
     const start = getArmMuzzleWorldPos('LEFT', shooter);   // 榴弾は左腕の銃口から出る（spawnPlayerGrenade）
-    const arc = traceGrenadeArc(start, computePlayerGrenadeImpact(weapon, target), ENEMY_GRENADE_SPEC.arcHeight);
+    const arc = traceGrenadeArc(start, computePlayerGrenadeImpact(weapon, target), ENEMY_GRENADE_SPEC.arcHeight, ignoreObs);
     res = { points: arc.points, end: arc.end, endKind: arc.blocked ? 'BLOCKED' : 'TARGET', clear: target.isAimPoint || !arc.blocked };
   } else {
     const muzzle = getArmMuzzleWorldPos(armKey, shooter);
@@ -798,6 +804,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       targetRadius: target.isPlayerTarget ? mech.hitRadius : (target.hitRadius || 1.2),
       targetEnemy: target,
       hitEnemies: shooter.isLocal,   // 自機の弾はほかの敵にも当たる（敵弾は自機にだけ当たる）
+      ignoreObs,
       points
     });
     const targetDist = muzzle.distanceTo(core);
@@ -805,7 +812,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       r.traveled >= Math.min(targetDist, weapon.maxRange) - 0.5;
     res = { points, end: r.point, endKind: r.kind, clear };
   }
-  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), res });
+  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), ignoreObs, res });
   return res;
 }
 
@@ -820,7 +827,7 @@ function predictArmImpactPoint(armKey, weapon, target) {
 
 function updateStableImpactPreview(target, dt) {
   stableImpactPreview.time += dt;
-  const active = isStableBurstAnchored(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  const active = isFiringStance(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
   for (const armKey of ['LEFT', 'RIGHT']) {
     const w = WEAPONS[mech.equippedArms[armKey]];
     const radius = w ? getWeaponBlastRadius(w.code) : 0;
@@ -878,6 +885,7 @@ function updateProjectiles(dt) {
 
     for (let j = 0; j < obstacles.length; j++) {
       const obs = obstacles[j];
+      if (obs === p.ignoreObs) continue;   // カバー中に撃った弾は、その遮蔽物を通り抜ける
       const tHit = segmentAABBEntryT(
         prevX, prevY, prevZ,
         nextX, nextY, nextZ,

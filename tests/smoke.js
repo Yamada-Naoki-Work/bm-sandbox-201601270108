@@ -641,6 +641,8 @@ async function openPage(browser, opts = {}) {
       out.spreadMul = getStableBurstSpreadMul(mech);
       // 被弾の押し出しは 1/4
       mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.knockAnchored = +mech.vel.x.toFixed(2);
+      // しきい値（BRACED_IMPACT_THRESHOLD）のすぐ下でも全く動かない
+      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(BRACED_IMPACT_THRESHOLD - 0.5, new THREE.Vector3(1, 0, 0)); out.knockJustBelow = { vx: +mech.vel.x.toFixed(2), phase: mech.stableBurst.phase };
       hold(10);
       // 小さな爆風はアンカーが持ちこたえる
       applyBlastLift(playerAsTarget, 0); out.smallBlast = { grounded: mech.isGrounded, phase: mech.stableBurst.phase, vy: mech.vel.y };
@@ -649,6 +651,8 @@ async function openPage(browser, opts = {}) {
       applyBlastLift(playerAsTarget, 40); out.bigBlast = { grounded: mech.isGrounded, phase: mech.stableBurst.phase, vy: +mech.vel.y.toFixed(2) };
       window.__step(120);
       // もう一度固定してから指を離しても続く（タップで解除される）
+      // タップのダッシュで腰高の遮蔽物に届くとカバー状態（アンカーを打ち込む）になるので、遮蔽物から離れた場所で試す
+      mech.pos.set(0, getGroundHeightAt(0, 45), 45); mech.yaw = 0;
       mech.vel.set(0, 0, 0);
       hold(60); out.reanchored = mech.stableBurst.phase;
       window.__step(120); out.released = { phase: mech.stableBurst.phase, anchorAfter: mech.stableAnchor, badge: stateBadge.textContent };
@@ -656,6 +660,9 @@ async function openPage(browser, opts = {}) {
       out.afterTap = { phase: mech.stableBurst.phase, state: mech.state };
       window.__step(30); out.anchorRetracted = mech.stableAnchor;
       window.__step(90);
+      // 比較は遮蔽物から離れた場所で（タップのダッシュで腰高の遮蔽物にぶつかるとカバー状態になるため）
+      mech.pos.set(0, getGroundHeightAt(0, 40), 40); mech.vel.set(0, 0, 0); window.__step(20);
+      out.freeNotInCover = !isCoverActive(mech) && !isStableBurstEngaged(mech);
       // 固定していないときの比較
       const a2 = arm(); updateArmWeapon(gunArm, a2, tgt, 99999, 0, mech); const s2 = a2.aimRemaining; updateArmWeapon(gunArm, a2, tgt, 99999, 0.1, mech);
       out.aimDropFree = +(s2 - a2.aimRemaining).toFixed(3);
@@ -671,6 +678,9 @@ async function openPage(browser, opts = {}) {
       // 固定したまま試合をやり直しても持ち越さない
       mech.vel.set(0, 0, 0); hold(60);
       out.beforeRestart = mech.stableBurst.phase;
+      // 強い衝撃（榴弾クラス）はそのまま受け、アンカーが外れて押し出される
+      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(BRACED_IMPACT_THRESHOLD + 5, new THREE.Vector3(1, 0, 0));
+      out.strongKnock = { vx: +mech.vel.x.toFixed(2), phase: mech.stableBurst.phase };
       startMode('TEST', { seed: 41 }); window.__step(2);
       out.afterRestart = { phase: mech.stableBurst.phase, anchor: mech.stableAnchor };
       return out;
@@ -678,8 +688,9 @@ async function openPage(browser, opts = {}) {
     check('安定射撃: 走っている最中の長押しはまず逆噴射', r.whileMoving.phase === 'NONE' && r.whileMoving.retro, r.whileMoving);
     check('安定射撃: 止まってから長押しを続けるとアンカー固定・逆噴射は止まる', r.afterStop.phase === 'ANCHORED' && r.afterStop.anchor === 1 && !r.afterStop.retro && r.afterStop.speed < 0.05, r.afterStop);
     check('安定射撃: 固定中はブーストゲージが回復し、状態表示は STABLE', r.boostRegen && r.badge === 'STABLE', r);
-    check('安定射撃: 照準時間は半分（減る速さ 2 倍）・弾のばらつき 1/2', Math.abs(r.aimDropAnchored - 0.2) < 1e-6 && Math.abs(r.aimDropFree - 0.1) < 1e-6 && r.spreadMul === 0.5, r);
-    check('安定射撃: 被弾で押される勢いは 1/4', Math.abs(r.knockAnchored - 2) < 0.01 && Math.abs(r.knockFree - 8) < 0.01, r);
+    check('安定射撃: 照準時間は半分（減る速さ 2 倍）・弾のばらつき 1/2', r.freeNotInCover && Math.abs(r.aimDropAnchored - 0.2) < 1e-6 && Math.abs(r.aimDropFree - 0.1) < 1e-6 && r.spreadMul === 0.5, r);
+    check('安定射撃: しきい値未満の衝撃は無効（全く動かない）', r.knockAnchored === 0 && r.knockJustBelow.vx === 0 && r.knockJustBelow.phase === 'ANCHORED' && Math.abs(r.knockFree - 8) < 0.01, r);
+    check('安定射撃: 強い衝撃は受けてアンカーが外れる', r.beforeRestart === 'ANCHORED' && r.strongKnock.vx > 20 && r.strongKnock.phase === 'NONE', r.strongKnock);
     check('安定射撃: 小さな爆風は持ちこたえ、大きな爆風ではアンカーごと吹き飛ぶ',
       r.smallBlast.grounded && r.smallBlast.phase === 'ANCHORED' && r.smallBlast.vy <= 0 && !r.bigBlast.grounded && r.bigBlast.phase === 'NONE' && r.bigBlast.vy > 3, r);
     check('安定射撃: 指を離しても続き、タップで解除されてアンカーを引き込む',
@@ -1060,6 +1071,102 @@ async function openPage(browser, opts = {}) {
     check('射線: ロックオン中も弾道どおりに描き、塞がれた射線は薄くする', r.lockedLine.leftPts > 10 && r.lockedLine.leftOpacity < 0.5 && r.lockedLine.rightPts > 2 && r.lockedLine.rightOpacity > 0.5, r.lockedLine);
     check('榴弾: 飛んでいる途中で天井に当たると、そこで爆発する', r.flight.hitObstacle && r.flight.y > 14 && r.flight.distToTarget > 10, r.flight);
     check('射線判定: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 21. カバー状態（腰高の遮蔽物に接触中は遮蔽物越しに撃てる・ルールは安定射撃と同じ・低い姿勢で射撃の瞬間だけ戻る）／安定射撃中は下半身を固定 ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false; autoFire = false;
+      mech.hp = 1e6; mech.maxHp = 1e6;
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); window.__step(2);
+      const out = {};
+      // 腰高の遮蔽物を一つ選び、その手前（+z 側）に接して立つ
+      const cov = obstacles.filter((o) => o.isWaistHigh).sort((a, b) => Math.hypot(a.x - mech.pos.x, a.z - mech.pos.z) - Math.hypot(b.x - mech.pos.x, b.z - mech.pos.z))[0];
+      out.coverObs = cov ? { x: cov.x, z: cov.z, hd: cov.halfD, top: cov.topY } : null;
+      const standAt = (gap) => { mech.pos.set(cov.x, getGroundHeightAt(cov.x, cov.z + cov.halfD + MECH_RADIUS + gap), cov.z + cov.halfD + MECH_RADIUS + gap); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.legYaw = null; };
+      standAt(0.05);
+      window.__step(30);
+      out.inCover = { active: isCoverActive(mech), obsMatch: mech.cover.obs === cov, badge: stateBadge.textContent, pose: +mech.coverPose.toFixed(2), pelvisY: +playerRig.pelvisGroup.position.y.toFixed(2) };
+      // カバー中も踵のアンカーを打ち込み、下半身を固定して上半身だけで照準する
+      out.coverAnchor = { anchor: +mech.stableAnchor.toFixed(2), visible: playerRig.leftLeg.anchor.visible };
+      const cBase = mech.cover.baseYaw;
+      for (let i = 0; i < 15; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: 0.04, dPitch: 0, reset: false }); window.__step(1); }
+      window.__step(15);
+      out.coverLegLock = { turned: +(mech.yaw - cBase).toFixed(2), rootYaw: +(playerRig.root.rotation.y - cBase).toFixed(3), torsoYaw: +playerRig.torsoPivot.rotation.y.toFixed(2), stillCover: isCoverActive(mech) };
+      // ルールは安定射撃と同じ
+      out.rules = { aim: getStableBurstAimSpeedMul(mech), spread: getStableBurstSpreadMul(mech), stance: isFiringStance(mech) };
+      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.rules.knock = +mech.vel.x.toFixed(2); mech.vel.set(0, 0, 0);
+      // 小さな爆風でも浮かない
+      applyBlastLift(playerAsTarget, 10); out.rules.lifted = !mech.isGrounded; mech.vel.set(0, 0, 0);
+      // 遮蔽物の向こうの敵: カバー中は遮蔽物越しに射線が通る
+      const tgt = enemies.find((e) => e.alive);
+      const tz = cov.z - 22;
+      tgt.homeX = cov.x; tgt.homeZ = tz; tgt.patrolR = 0; tgt.pos.set(cov.x, getGroundHeightAt(cov.x, tz) + 0.03, tz); tgt.vel.set(0, 0, 0);
+      shotPathCache.clear();
+      const pIn = computeShotPath('RIGHT', WEAPONS.AR, tgt, mech);
+      out.shotInCover = { clear: pIn.clear, kind: pIn.endKind };
+      // 実際の弾も遮蔽物を通り抜ける。撃った瞬間は通常の姿勢に戻る
+      fireArmShot('RIGHT', WEAPONS.AR, tgt, mech);
+      const proj = projectiles.filter((p) => p.isPlayer).slice(-1)[0];
+      out.projIgnore = Boolean(proj && proj.ignoreObs === cov);
+      window.__step(3);
+      out.pop = { timer: +mech.coverPopTimer.toFixed(2), pose: +mech.coverPose.toFixed(2) };
+      let passed = false;
+      for (let i = 0; i < 30 && projectiles.includes(proj); i++) { window.__step(1); if (proj.pos.z < cov.z - cov.halfD - 1) passed = true; }
+      out.projPassed = passed || (proj && proj.pos.z < cov.z - cov.halfD - 1);
+      window.__step(60);
+      out.poseBack = +mech.coverPose.toFixed(2);
+      // ATR の大きな反動でも機体は動かない
+      mech.vel.set(0, 0, 0);
+      fireArmShot('RIGHT', WEAPONS.ATR, tgt, mech);
+      out.atrRecoil = +Math.hypot(mech.vel.x, mech.vel.z).toFixed(2);
+      window.__step(30);
+      // 強い衝撃（榴弾クラス）では押し出され、遮蔽物から離れてカバーが解ける
+      mech.vel.set(0, 0, 0);
+      applyImpactImpulseToPlayer(BRACED_IMPACT_THRESHOLD + 10, new THREE.Vector3(0, 0, 1));
+      out.strongPush = { vz: +mech.vel.z.toFixed(1) };
+      window.__step(40);
+      out.strongPush.coverAfter = isCoverActive(mech);
+      // 遮蔽物から離れるとカバーが解け、遮蔽物が射線を塞ぐ
+      standAt(3.0);
+      window.__step(40);
+      shotPathCache.clear();
+      const pOut = computeShotPath('RIGHT', WEAPONS.AR, tgt, mech);
+      out.away = { active: isCoverActive(mech), clear: pOut.clear, kind: pOut.endKind, badge: stateBadge.textContent, anchor: +mech.stableAnchor.toFixed(2) };
+      // タップ（動き出す操作）でカバーから出る
+      standAt(0.05); window.__step(10);
+      const before = isCoverActive(mech);
+      queueMechCommand(mech, { type: 'TAP' }); window.__step(1);
+      out.tap = { before, after: isCoverActive(mech) };
+      // 安定射撃モード中は下半身の向きを固定し、上半身だけで照準する
+      startMode('TEST', { seed: 41 }); window.__step(20); enemyAttackEnabled = false;
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      mech.vel.set(0, 0, 0);
+      for (let i = 0; i < 40; i++) { queueMechCommand(mech, { type: 'RETRO' }); window.__step(1); }
+      const base = mech.stableBurst.baseYaw;
+      for (let i = 0; i < 30; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: 0.04, dPitch: 0, reset: false }); window.__step(1); }
+      window.__step(20);
+      out.legLock = { phase: mech.stableBurst.phase, turned: +(mech.yaw - base).toFixed(2), rootYaw: +(playerRig.root.rotation.y - base).toFixed(3), torsoYaw: +playerRig.torsoPivot.rotation.y.toFixed(2) };
+      queueMechCommand(mech, { type: 'TAP' }); window.__step(40);
+      out.legFollow = +Math.abs(wrapAngle(playerRig.root.rotation.y - mech.yaw)).toFixed(3);
+      return out;
+    });
+    check('カバー: 腰高の遮蔽物に接触するとカバー状態になり、姿勢が低くなる', r.coverObs && r.inCover.active && r.inCover.obsMatch && r.inCover.badge === 'COVER' && r.inCover.pose > 0.95 && r.inCover.pelvisY < 0.7, r.inCover);
+    check('カバー: 踵のアンカーを打ち込む', r.coverAnchor.anchor === 1 && r.coverAnchor.visible, r.coverAnchor);
+    check('カバー: 下半身は固定され、上半身だけで照準する', r.coverLegLock.stillCover && Math.abs(r.coverLegLock.turned) > 0.4 && Math.abs(r.coverLegLock.rootYaw) < 1e-3 && Math.abs(r.coverLegLock.torsoYaw - r.coverLegLock.turned) < 0.02, r.coverLegLock);
+    check('カバー: ルールは安定射撃と同じ（照準時間半減・集弾向上・弱い衝撃は無効）', r.rules.aim === 2 && r.rules.spread === 0.5 && r.rules.stance && r.rules.knock === 0 && !r.rules.lifted, r.rules);
+    check('カバー: 自分の反動では動かず、強い衝撃では押し出されてカバーが解ける', r.atrRecoil === 0 && r.strongPush.vz > 20 && !r.strongPush.coverAfter, r);
+    check('カバー: 遮蔽物越しに射線が通り、実際の弾も通り抜ける', r.shotInCover.clear && r.projIgnore && r.projPassed, r);
+    check('カバー: 射撃の瞬間だけ通常の姿勢に戻り、そのあと低い姿勢に戻る', r.pop.timer > 0 && r.pop.pose < 0.5 && r.poseBack > 0.95, r);
+    check('カバー: 離れると解け、アンカーを引き込み、遮蔽物が射線を塞ぐ', !r.away.active && !r.away.clear && r.away.badge !== 'COVER' && r.away.anchor === 0, r.away);
+    check('カバー: タップで出る', r.tap.before && !r.tap.after, r.tap);
+    check('安定射撃: 下半身の向きは固定され、上半身だけで照準する', r.legLock.phase === 'ANCHORED' && Math.abs(r.legLock.turned) > 0.8 && Math.abs(r.legLock.rootYaw) < 1e-3 && Math.abs(r.legLock.torsoYaw - r.legLock.turned) < 0.02, r.legLock);
+    check('安定射撃: 解除すると下半身が向きに追いつく', r.legFollow < 0.05, r);
+    check('カバー: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

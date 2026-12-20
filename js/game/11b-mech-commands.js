@@ -69,6 +69,7 @@ function applyLowBoostHop(boostMul, m = mech) {
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
+  exitCoverState(m);        // カバーからも出る
   const ui = m.isLocal ? cmd.ui : null;
 
   const lock = m.lock;
@@ -151,6 +152,7 @@ const CHAIN_BACK_WINDOW_SEC = 0.62;
 function execFlick(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   exitStableBurstMode(m);
+  exitCoverState(m);
   const ui = m.isLocal ? cmd.ui : null;
 
   const dx = cmd.dx;

@@ -59,6 +59,10 @@ function createMechState(opts = {}) {
     retroHoldTick: -1e9,                            // 最後に逆噴射（長押し）コマンドを受けたステップ番号。長押しが続いているかの判定に使う
     stableBurst: { phase: 'NONE', timer: 0, still: 0 },  // 安定射撃モード（14-simulation.js）。phase: NONE / DEPLOYING（打ち込み中）/ ANCHORED
     stableAnchor: 0,                                // 踵のアンカーの伸び（0〜1、見た目だけ）
+    cover: { active: false, obs: null, lostTimer: 0, baseYaw: 0 },   // カバー状態（腰高の遮蔽物に接触中。14-simulation.js の updateCoverState）
+    coverPose: 0,                                   // カバー中の低い姿勢の度合い（0〜1、見た目だけ）
+    coverPopTimer: 0,                               // 射撃の瞬間に通常の姿勢へ戻る残り時間（秒、見た目だけ）
+    legYaw: null,                                   // 下半身の向き（見た目だけ。安定射撃モード中は固定し、上半身だけで照準する）
     boostGauge: 100,
     overheated: false,
     boostStage: 0,
@@ -178,9 +182,9 @@ const STABLE_ZOOM_DIST = 0.42;      // カメラの距離 ×(1 - これ)
 const STABLE_ZOOM_SHOULDER = 0.12;  // 肩の横ずらし ×(1 + これ)
 const STABLE_ZOOM_FOV = 0.38;       // 画角 ×(1 - これ)
 const STABLE_ZOOM_RATE = 9.0;       // 切り替えの速さ（/秒）
-// 安定射撃モード中で、この端末の指がロングタップかスワイプをしているか（マニュアル射撃とズームの条件）
+// 安定射撃モードかカバー状態で、この端末の指がロングタップかスワイプをしているか（マニュアル射撃とズームの条件）
 function isStableBurstAiming() {
-  return isStableBurstEngaged(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING' &&
+  return isBracedStance(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING' &&
     input.active && (input.mode === 'LONG_TAP' || input.mode === 'SWIPE');
 }
 

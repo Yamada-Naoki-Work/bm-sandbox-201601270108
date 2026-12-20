@@ -340,7 +340,7 @@ threeCanvas.addEventListener('pointermove', (e) => {
   }
   if (input.mode === 'LONG_TAP') {
     // 安定射撃モード中は、長押しの指をそのまま動かして視点を動かせる（長押しは続いたまま）
-    if (isStableBurstEngaged(mech) && !mech.isDestroyed) handleStableBurstSwipe(dx, dy);
+    if (isBracedStance(mech) && !mech.isDestroyed) handleStableBurstSwipe(dx, dy);
     return;
   }
 

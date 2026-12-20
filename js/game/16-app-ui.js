@@ -82,6 +82,10 @@ function resetAll(customFeedback = null) {
   mech.airBrakeTimer = 0;
   mech.airBrakeRamp = 0;
   mech.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  exitCoverState(mech);                 // カバー状態も解除
+  mech.coverPose = 0;
+  mech.coverPopTimer = 0;
+  mech.legYaw = null;
   mech.stableBurst.timer = 0;
   mech.stableBurst.still = 0;
   mech.stableAnchor = 0;

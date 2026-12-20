@@ -26,7 +26,7 @@ function updateMechRig(dt, elapsedSec) {
   mech.slideBlendFactor += (targetSlideBlend - mech.slideBlendFactor) * (1.0 - Math.exp(-blendRate * dt));
 
   playerRig.root.position.copy(mech.pos);
-  playerRig.root.rotation.y = mech.yaw;
+  updateLegYawPose(playerRig, mech, dt);   // 安定射撃モード中は下半身を固定し、上半身だけで照準（05-mech-rig.js）
 
   const isRetroThrusting = mech.airBrakeActive && mech.airBrakeTimer > 0;
   const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
@@ -34,7 +34,7 @@ function updateMechRig(dt, elapsedSec) {
   playerRig.pelvisGroup.position.y = 0.84 + hoverBob;
   applyStableBurstAnchorPose(playerRig, mech.stableAnchor);
 
-  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22);
+  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22) - COVER_TORSO_LEAN * coverPoseEase(mech.coverPose);
   const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;
   const targetRollLean = THREE.MathUtils.clamp(-localVx * rollScale, -0.24, 0.24);
   const torsoSmoothRate = mech.state === 'SLIDE' ? (7.0 + 7.0 * mech.slideBlendFactor) : 12.0;
@@ -58,6 +58,7 @@ function updateMechRig(dt, elapsedSec) {
     playerRig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
     playerRig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   }
+  applyCoverPose(playerRig, mech.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
 
   const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
   const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
@@ -168,6 +169,10 @@ function updatePlayerRespawn(dt, m = mech) {
       m.airBrakeTimer = 0;
       m.airBrakeRamp = 0;
       m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+      exitCoverState(m);                 // カバー状態も解除
+      m.coverPose = 0;
+      m.coverPopTimer = 0;
+      m.legYaw = null;
       m.stableBurst.timer = 0;
       m.stableBurst.still = 0;
       m.stableAnchor = 0;
@@ -206,7 +211,7 @@ function updateLongTapInput(now) {
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     // 安定射撃モード中は指を動かして視点を回すので、指が動いても長押しは続いている扱い
-    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isStableBurstEngaged(mech)) {
+    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isBracedStance(mech)) {
       triggerRetroThrust(input.lastX, input.lastY, false);
     }
   }
@@ -258,8 +263,8 @@ function updateBoostGauge(dt, m = mech) {
 //             （ブースト・スライド・ジャンプ・近接攻撃の最中や、再出撃の降下中は入らない）
 //   打ち込み（DEPLOYING, STABLE_BURST_DEPLOY_TIME 秒）→ 固定（ANCHORED）
 //   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
-//                   被弾や爆風で押される勢い ×STABLE_BURST_KNOCK_MUL・自分の射撃の反動 ×STABLE_BURST_RECOIL_MUL・
-//                   爆風の上向きの勢い ×STABLE_BURST_LIFT_MUL（STABLE_BURST_LIFT_HOLD_MAX 以下ならアンカーが持ちこたえて浮かない）
+//                   衝撃力が BRACED_IMPACT_THRESHOLD 未満の被弾・爆風は無効（押されも浮きもせず、その場から全くズレない）。
+//                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
 //   固定（ANCHORED）のあいだ: 照準時間（＜◇＞の照準合わせ）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
@@ -269,18 +274,103 @@ const STABLE_BURST_SETTLE_TIME = 0.12;       // 秒
 const STABLE_BURST_DEPLOY_TIME = 0.28;       // 秒
 const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
 const STABLE_BURST_GROUND_DRAG = 14.0;       // 地面の抵抗（/秒。通常は 2.4 前後）
-const STABLE_BURST_KNOCK_MUL = 0.25;
-const STABLE_BURST_RECOIL_MUL = 0.2;
-const STABLE_BURST_LIFT_MUL = 0.35;
-const STABLE_BURST_LIFT_HOLD_MAX = 3.0;      // m/秒
+// 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限。これ以上（榴弾の爆風など）は受ける。
+// 目安: 敵の弾 6.5、ドローンの機銃 0.5、近接 18.5、重ライフル弾 19、残骸の爆発 約 1〜12、敵の榴弾の爆風 約 27〜48
+const BRACED_IMPACT_THRESHOLD = 25;
 const STABLE_BURST_AIM_SPEED_MUL = 2.0;
 const STABLE_BURST_SPREAD_MUL = 0.5;
 const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
 
 function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
+
+// 踏ん張っている機体が衝撃を受けたときの扱い。受ける衝撃力を返す（弱い衝撃は 0 = 無効）。
+// 強い衝撃はそのまま受け、安定射撃モードのアンカーは外れる（カバーは押し出されて接触が切れれば解ける）
+function resolveBracedImpact(m, impactForce) {
+  if (!(impactForce > 0) || !isBracedStance(m) || !m.isGrounded) return impactForce;
+  if (impactForce < BRACED_IMPACT_THRESHOLD) return 0;
+  exitStableBurstMode(m, 'TORN');
+  return impactForce;
+}
 function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
-function getStableBurstAimSpeedMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
-function getStableBurstSpreadMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+
+// ---- カバー状態（Cover）---------------------------------------------------------------
+// 腰高の遮蔽物（isWaistHigh）に接触しているあいだ、その機体はカバー状態になる。
+//   入る条件: 接地・接触（遮蔽物の外周から COVER_CONTACT_MARGIN 以内）・ブースト／スライド／ジャンプ／近接攻撃の最中でない
+//             （ダッシュで遮蔽物にぶつかって止まると、そのままカバーに入る）
+//   抜ける : 接触が COVER_LOST_GRACE 秒途切れた・浮いた・撃破・再出撃の降下中・動き出す操作（タップ・フリック）
+//   カバー中は、その遮蔽物越しに撃てる（自分の弾と射線判定は、接触している遮蔽物を無視する）。
+//   それ以外のルールは安定射撃モード（固定中）と同じ: 照準時間半減・集弾向上・押されにくい・マニュアル射撃・射程外射撃・
+//   肩越しズーム・予兆円（isFiringStance / isBracedStance）
+//   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose）。
+//           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）
+const COVER_CONTACT_MARGIN = 0.3;       // m（機体の半径の外側にこれだけ余裕を見る）
+const COVER_LOST_GRACE = 0.15;          // 秒
+const COVER_POP_TIME = 0.4;             // 射撃のあと通常の姿勢でいる秒数
+function isCoverActive(m) { return Boolean(m.cover && m.cover.active); }
+// 照準・射撃のルールが効く構え（安定射撃モードの固定中、またはカバー中）
+function isFiringStance(m) { return isStableBurstAnchored(m) || isCoverActive(m); }
+// 踏ん張っている構え（押されにくい・地面の抵抗が大きい。安定射撃モードは打ち込み中から）
+function isBracedStance(m) { return isStableBurstEngaged(m) || isCoverActive(m); }
+// カバー中に自分の弾が無視する遮蔽物（なければ null）
+function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
+function getStableBurstAimSpeedMul(m) { return isFiringStance(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
+function getStableBurstSpreadMul(m) { return isFiringStance(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+
+// 接触している腰高の遮蔽物（いちばん近いもの。なければ null）
+function findTouchingCoverObstacle(m) {
+  let best = null;
+  let bestD = MECH_RADIUS + COVER_CONTACT_MARGIN;
+  for (let i = 0; i < obstacles.length; i++) {
+    const o = obstacles[i];
+    if (!o.isWaistHigh) continue;
+    if (m.pos.y >= o.topY - 0.1 || m.pos.y < o.baseY - 1.0) continue;   // 上に乗っている・高さが違う
+    const dx = Math.max(Math.abs(m.pos.x - o.x) - o.halfW, 0);
+    const dz = Math.max(Math.abs(m.pos.z - o.z) - o.halfD, 0);
+    const d = Math.hypot(dx, dz);
+    if (d <= bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+
+function updateCoverState(dt, m = mech) {
+  const c = m.cover;
+  const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
+  const can = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy;
+  const touching = can ? findTouchingCoverObstacle(m) : null;
+  if (touching) {
+    if (!c.active) {
+      // カバーに入った瞬間: 踵のアンカーを打ち込み、下半身の向きを固定する（上半身だけで照準する）
+      c.baseYaw = m.yaw;
+      if (!isStableBurstEngaged(m)) {
+        for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2);
+        if (m.isLocal) { MechAudio.playAnchor(); triggerHaptic(14); }
+      }
+      if (m.isLocal) showActionFeedback(tx('fb.cover_in'), bmCss('emerald-400'));
+    }
+    c.active = true;
+    c.obs = touching;
+    c.lostTimer = 0;
+  } else if (c.active) {
+    c.lostTimer += dt;
+    if (!can || c.lostTimer >= COVER_LOST_GRACE) {
+      c.active = false;
+      c.obs = null;
+      c.lostTimer = 0;
+    }
+  }
+  // 見た目: カバー中は低い姿勢。射撃の瞬間（coverPopTimer）だけ通常の姿勢に戻る
+  if (m.coverPopTimer > 0) m.coverPopTimer = Math.max(0, m.coverPopTimer - dt);
+  const poseTarget = (c.active && m.coverPopTimer <= 0) ? 1 : 0;
+  const rate = poseTarget > m.coverPose ? 7.0 : 26.0;   // 立ち上がるのは素早く、しゃがむのはゆっくり
+  m.coverPose += (poseTarget - m.coverPose) * (1.0 - Math.exp(-rate * dt));
+  if (Math.abs(m.coverPose - poseTarget) < 0.002) m.coverPose = poseTarget;
+}
+
+function exitCoverState(m) {
+  m.cover.active = false;
+  m.cover.obs = null;
+  m.cover.lostTimer = 0;
+}
 
 // 踵（アンカー）の位置（ワールド座標）。打ち込みの火花の位置に使う
 function getStableBurstHeelPoints(m) {
@@ -297,6 +387,7 @@ function getStableBurstHeelPoints(m) {
 
 function enterStableBurstMode(m) {
   m.stableBurst.phase = 'DEPLOYING';
+  m.stableBurst.baseYaw = m.yaw;   // 下半身の向き（安定射撃モード中は固定。見た目だけ）
   m.stableBurst.timer = 0;
   m.airBrakeActive = false;
   m.airBrakeTimer = 0;
@@ -346,9 +437,11 @@ function updateStableBurstMode(dt, m = mech) {
     }
   }
 
-  // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む
+  // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む。
+  // カバー中も踵のアンカーを打ち込む（打ち込みと同じ速さで伸びる）
   if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / STABLE_BURST_DEPLOY_TIME);
   else if (t.phase === 'ANCHORED') m.stableAnchor = 1;
+  else if (isCoverActive(m)) m.stableAnchor = Math.min(1, m.stableAnchor + dt / STABLE_BURST_DEPLOY_TIME);
   else m.stableAnchor = Math.max(0, m.stableAnchor - STABLE_ANCHOR_RETRACT_RATE * dt);
 }
 
@@ -386,7 +479,7 @@ function integratePlayerMotion(dt, m = mech) {
     }
 
     // 安定射撃モード: アンカーで地面に踏ん張る
-    if (m.isGrounded && isStableBurstEngaged(m)) dragRate = STABLE_BURST_GROUND_DRAG;
+    if (m.isGrounded && isBracedStance(m)) dragRate = STABLE_BURST_GROUND_DRAG;
     // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
     if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
 
@@ -682,10 +775,12 @@ function updateStatusHud(dt) {
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
   const stable = isStableBurstEngaged(mech);
-  const displayState = stable ? 'STABLE' : (mech.airBrakeActive ? 'BRAKE' : mech.state);
+  const cover = isCoverActive(mech);
+  const displayState = stable ? 'STABLE' : (cover ? 'COVER' : (mech.airBrakeActive ? 'BRAKE' : mech.state));
   stateBadge.textContent = mech.isDestroyed ? tx('hud.destroyed') : displayState;
   stateBadge.className = 'state-badge';
   if (stable && !mech.isDestroyed) stateBadge.classList.add('stable');
+  else if (cover && !mech.isDestroyed) stateBadge.classList.add('cover');
   else if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
   else if (mech.state === 'SLIDE') stateBadge.classList.add('slide');
   else if (mech.state === 'BRAKE' || mech.airBrakeActive || mech.isDestroyed) stateBadge.classList.add('brake');
@@ -708,6 +803,7 @@ function simulateMech(m, dt) {
   updateDropControl(m);
   updateAirBrake(dt, m);
   updateStableBurstMode(dt, m);
+  updateCoverState(dt, m);
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
   integratePlayerMotion(dt, m);

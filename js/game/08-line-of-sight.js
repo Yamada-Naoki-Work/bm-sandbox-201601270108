@@ -29,7 +29,8 @@ function isBlockedByVoxelTerrain(start, end) {
   return false;
 }
 
-function hasLineOfSight(fromPos, toPos, observerCrouching = false) {
+// ignoreObs: 無視する障害物（カバー中の機体が接触している遮蔽物は、その機体からの見通しを遮らない）
+function hasLineOfSight(fromPos, toPos, observerCrouching = false, ignoreObs = null) {
   const start = new THREE.Vector3(fromPos.x, fromPos.y + (observerCrouching ? 0.85 : TORSO_CORE_Y + 0.45), fromPos.z);
   const end = new THREE.Vector3(toPos.x, toPos.y + TORSO_CORE_Y + 0.35, toPos.z);
   const dir = end.clone().sub(start);
@@ -40,7 +41,10 @@ function hasLineOfSight(fromPos, toPos, observerCrouching = false) {
   losRaycaster.set(start, dir);
   losRaycaster.far = dist - 0.3;
   const hits = losRaycaster.intersectObjects(raycastWalls, false);
-  if (hits.length > 0) return false;
+  for (let i = 0; i < hits.length; i++) {
+    if (ignoreObs && hits[i].object === ignoreObs.mesh) continue;
+    return false;
+  }
 
   if (isBlockedByVoxelTerrain(start, end)) return false;
   return true;

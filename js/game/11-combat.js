@@ -48,6 +48,11 @@ function createGrenadeDangerMarker(centerX, centerZ, surfaceY = null) {
 
 function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
   if (!enemy || !enemy.alive || !impactForce || impactForce <= 0) return;
+  // ライバル機（自機と同じ機体）も、安定射撃モード・カバー中は弱い衝撃を受けない
+  if (enemy.kind === 'RIVAL' && enemy.mech) {
+    impactForce = resolveBracedImpact(enemy.mech, impactForce);
+    if (impactForce <= 0) return;
+  }
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, -1);
@@ -58,7 +63,13 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
 
 function applyImpactImpulseToPlayer(impactForce, impulseDir) {
   if (mech.isDestroyed || !impactForce || impactForce <= 0) return;
-  if (isStableBurstEngaged(mech)) impactForce *= STABLE_BURST_KNOCK_MUL;   // 安定射撃モード: アンカーで押されにくい
+  // 安定射撃モード・カバー中: 弱い衝撃は無効（その場から全くズレない）。強い衝撃は受けてアンカーが外れる
+  const braced = isBracedStance(mech);
+  impactForce = resolveBracedImpact(mech, impactForce);
+  if (impactForce <= 0) {
+    if (braced) kickSpringCamera(0, 0.15, 0);   // 受け止めた手応えだけ
+    return;
+  }
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
@@ -208,7 +219,8 @@ function clearAllGrenades() {
 
 // ---- 弾道の当たり判定（射線判定・榴弾の飛行・射線の表示で共通）------------------------------------
 // 線分 a→b が地面か建物に最初に当たる位置（0〜1）。当たらなければ null
-function segmentFirstTerrainHitT(ax, ay, az, bx, by, bz) {
+// ignoreObs: 無視する障害物（カバー中の機体が接触している遮蔽物。その遮蔽物越しに撃てる）
+function segmentFirstTerrainHitT(ax, ay, az, bx, by, bz, ignoreObs = null) {
   let hitT = null;
   const seg = Math.hypot(bx - ax, by - ay, bz - az);
   const steps = Math.max(1, Math.min(24, Math.ceil(seg / 0.8)));
@@ -219,6 +231,7 @@ function segmentFirstTerrainHitT(ax, ay, az, bx, by, bz) {
   }
   for (let j = 0; j < obstacles.length; j++) {
     const obs = obstacles[j];
+    if (obs === ignoreObs) continue;
     const th = segmentAABBEntryT(ax, ay, az, bx, by, bz,
       obs.x - obs.halfW, obs.baseY - 2.0, obs.z - obs.halfD, obs.x + obs.halfW, obs.topY, obs.z + obs.halfD);
     if (th !== null && (hitT === null || th < hitT)) hitT = th;
@@ -240,12 +253,12 @@ function getGrenadeArcPoint(start, end, arcHeight, t, out = new THREE.Vector3())
 //   終点の近く（GRENADE_ARC_CLEAR_TOLERANCE 以内）で当たるのは、狙いどおりの着弾として扱う
 const GRENADE_ARC_SEGMENTS = 32;
 const GRENADE_ARC_CLEAR_TOLERANCE = 1.5;   // m
-function traceGrenadeArc(start, end, arcHeight) {
+function traceGrenadeArc(start, end, arcHeight, ignoreObs = null) {
   const points = [start.clone()];
   let prev = start.clone();
   for (let i = 1; i <= GRENADE_ARC_SEGMENTS; i++) {
     const cur = getGrenadeArcPoint(start, end, arcHeight, i / GRENADE_ARC_SEGMENTS);
-    const th = segmentFirstTerrainHitT(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z);
+    const th = segmentFirstTerrainHitT(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z, ignoreObs);
     if (th !== null) {
       const hit = prev.clone().lerp(cur, th);
       points.push(hit);
@@ -349,8 +362,10 @@ function spawnPlayerGrenade(weapon, target) {
   });
   appendVaporTrailPoint(trail, startPos, true);
 
+  if (isCoverActive(mech)) mech.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
   activeGrenades.push({
     isPlayerGrenade: true,
+    ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ
     targetEnemy: target.isAimPoint ? null : target,
     sourceEnemyPos: mech.pos.clone(),
     startPos,
@@ -386,7 +401,7 @@ function updateGrenades(dt) {
     // 狙った着弾点の近くで当たるのは、ふつうの着弾として扱う
     if (!g.lastPos) g.lastPos = g.startPos.clone();
     if (g.elapsed < g.flightTime) {
-      const th = segmentFirstTerrainHitT(g.lastPos.x, g.lastPos.y, g.lastPos.z, px, py, pz);
+      const th = segmentFirstTerrainHitT(g.lastPos.x, g.lastPos.y, g.lastPos.z, px, py, pz, g.ignoreObs || null);
       if (th !== null) {
         const hit = g.lastPos.clone().lerp(new THREE.Vector3(px, py, pz), th);
         if (hit.distanceTo(g.impactPos) > GRENADE_ARC_CLEAR_TOLERANCE) {
@@ -551,7 +566,8 @@ const playerBulletGeo = new THREE.BoxGeometry(0.14, 0.14, 1.35);
 const enemyBulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
 
 // lockRange: 最大ロック可能距離（m）。発射地点からこの距離までは重力が緩和される
-function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourcePos = null, impactForce = 0, lockRange = 0) {
+// ignoreObs: この弾が無視する障害物（カバー中の機体が撃った弾は、接触している遮蔽物を通り抜ける）
+function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourcePos = null, impactForce = 0, lockRange = 0, ignoreObs = null) {
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
   const mesh = new THREE.Mesh(isPlayer ? playerBulletGeo : enemyBulletGeo, mat);
   mesh.position.copy(startPos);
@@ -573,6 +589,7 @@ function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourc
     pos: startPos.clone(),
     origin: startPos.clone(),
     lockRange,
+    ignoreObs,
     vel: dir.clone().multiplyScalar(speed),
     damage,
     impactForce,

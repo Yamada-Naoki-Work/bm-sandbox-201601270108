@@ -55,15 +55,13 @@ const BLAST_LIFT_BASE = 8.0;
 const BLAST_LIFT_RATIO = 0.3;
 const BLAST_LIFT_MAX = 16.0;
 
-function liftMech(m, lift) {
-  // 安定射撃モード: アンカーが上向きの勢いを抑える。抑えた勢いが小さければ持ちこたえて浮かない
-  if (isStableBurstEngaged(m) && m.isGrounded) {
-    lift *= STABLE_BURST_LIFT_MUL;
-    if (lift <= STABLE_BURST_LIFT_HOLD_MAX) {
-      if (m.isLocal) kickSpringCamera(0, lift * 0.35, 0);
+function liftMech(m, lift, impactForce = Infinity) {
+  // 安定射撃モード・カバー中: 弱い衝撃（BRACED_IMPACT_THRESHOLD 未満）では浮かない。強い衝撃ではアンカーが外れて吹き飛ぶ
+  if (isBracedStance(m) && m.isGrounded) {
+    if (resolveBracedImpact(m, impactForce) <= 0) {
+      if (m.isLocal) kickSpringCamera(0, 0.4, 0);
       return;
     }
-    exitStableBurstMode(m, 'TORN');
   }
   m.vel.y = Math.max(m.vel.y, lift);
   m.isGrounded = false;
@@ -78,9 +76,9 @@ function applyBlastLift(target, impactForce) {
   if (!target) return;
   const lift = THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
   if (target.isPlayerTarget || target === mech) {
-    liftMech(mech, lift);
+    liftMech(mech, lift, impactForce || 0);
   } else if (target.kind === 'RIVAL') {
-    liftMech(target.mech, lift);
+    liftMech(target.mech, lift, impactForce || 0);
   } else if (target.kind === 'DRONE') {
     target.vy = Math.max(target.vy, lift);
   } else {

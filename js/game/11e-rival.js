@@ -111,6 +111,10 @@ function respawnRivalUnit(e) {
   m.airBrakeTimer = 0;
   m.airBrakeRamp = 0;
   m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  exitCoverState(m);                 // カバー状態も解除
+  m.coverPose = 0;
+  m.coverPopTimer = 0;
+  m.legYaw = null;
   m.stableBurst.timer = 0;
   m.stableBurst.still = 0;
   m.stableAnchor = 0;
@@ -226,9 +230,10 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   // 見た目
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
   e.rig.root.position.copy(m.pos);
-  e.rig.root.rotation.y = m.yaw;
+  updateLegYawPose(e.rig, m, dt);
   e.rig.pelvisGroup.position.y = 0.84;
   applyStableBurstAnchorPose(e.rig, m.stableAnchor);
+  e.rig.torsoPivot.rotation.x = -COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
   const spd = Math.hypot(m.vel.x, m.vel.z);
   if (m.isGrounded && spd > 0.6) {
     const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, spd * 0.05);
@@ -238,6 +243,10 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     e.rig.leftLeg.legPivot.rotation.x = m.isGrounded ? e.rig.leftLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.26;
     e.rig.rightLeg.legPivot.rotation.x = m.isGrounded ? e.rig.rightLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.14;
   }
+  // すね（膝）はふだんまっすぐに戻す（カバーの低い姿勢で曲げたあと）
+  e.rig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
+  e.rig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
+  applyCoverPose(e.rig, m.coverPose);
   if (e.trailSet) {
     const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
     updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });

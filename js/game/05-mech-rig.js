@@ -468,6 +468,40 @@ function applyStableBurstAnchorPose(rig, a) {
   rig.pelvisGroup.position.y -= STABLE_PELVIS_DROP * e;
 }
 
+// カバー中の低い姿勢（c = m.coverPose 0〜1）。腿を前へ、すねを同じだけ後ろへ曲げて（すねは垂直のまま足裏は水平）腰を落とす。
+// 上半身の前傾（COVER_TORSO_LEAN）は呼び出し側で上半身の傾きに足す（自機は傾きをなめらかに追従させているため）
+const COVER_THIGH_ANGLE = 1.05;   // rad
+const COVER_THIGH_LENGTH = 0.38;  // 腿の長さ（股関節〜膝。leg の shinGroup の位置）
+const COVER_TORSO_LEAN = 0.32;    // rad（前へ）
+function coverPoseEase(c) { return c * c * (3 - 2 * c); }
+function applyCoverPose(rig, c) {
+  if (!rig || !(c > 0.001)) return;
+  const e = coverPoseEase(c);
+  for (const leg of [rig.leftLeg, rig.rightLeg]) {
+    leg.legPivot.rotation.x += (COVER_THIGH_ANGLE - leg.legPivot.rotation.x) * e;
+    leg.shinGroup.rotation.x += (-COVER_THIGH_ANGLE - leg.shinGroup.rotation.x) * e;
+  }
+  rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(COVER_THIGH_ANGLE)) * e;
+}
+
+// 下半身と上半身の向き（見た目だけ）。安定射撃モード中とカバー中は下半身（脚）の向きを固定し、上半身だけで照準の向きを向く。
+// それ以外では下半身は機体の向きに素早く追いつく。上半身の傾きが向きに沿うよう、回転の順は Y→X にする
+const LEG_YAW_FOLLOW_RATE = 10.0;
+function updateLegYawPose(rig, m, dt) {
+  if (!rig) return;
+  if (m.legYaw === null || m.legYaw === undefined) m.legYaw = m.yaw;
+  if (isStableBurstEngaged(m) && Number.isFinite(m.stableBurst.baseYaw)) {
+    m.legYaw = m.stableBurst.baseYaw;
+  } else if (isCoverActive(m) && Number.isFinite(m.cover.baseYaw)) {
+    m.legYaw = m.cover.baseYaw;
+  } else {
+    m.legYaw += wrapAngle(m.yaw - m.legYaw) * (1.0 - Math.exp(-LEG_YAW_FOLLOW_RATE * dt));
+  }
+  rig.torsoPivot.rotation.order = 'YXZ';
+  rig.root.rotation.y = m.legYaw;
+  rig.torsoPivot.rotation.y = wrapAngle(m.yaw - m.legYaw);
+}
+
 const PLAYER_PALETTES = {
   VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
   IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') }

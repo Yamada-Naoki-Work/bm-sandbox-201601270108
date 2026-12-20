@@ -1243,6 +1243,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .state-badge.slide { background: rgba(var(--c-pink-500), 0.25); border-color: rgb(var(--c-pink-400)); color: rgb(var(--c-pink-100)); }
 .state-badge.brake { background: rgba(var(--c-red-500), 0.28); border-color: rgb(var(--c-red-400)); color: rgb(var(--c-red-100)); }
 .state-badge.stable { background: rgba(var(--c-amber-400), 0.28); border-color: rgb(var(--c-amber-400)); color: rgb(var(--c-amber-100)); }
+.state-badge.cover { background: rgba(var(--c-emerald-400), 0.22); border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .state-badge.melee { background: rgba(var(--c-orange-500), 0.32); border-color: rgb(var(--c-orange-400)); color: rgb(var(--c-orange-100)); }
 
 .speed-text { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: rgb(var(--c-white)); }
@@ -2146,7 +2147,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00103.20261221_00-50-18</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00106.20261221_02-02-56</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2324,6 +2325,7 @@ const BM_TEXTS = {
     'fb.boost_jump': 'BOOST JUMP!',
     'fb.boost_recovered': 'BOOST SYSTEM RECOVERED',
     'fb.chainback': 'CHAIN BACK BOOST!!',
+    'fb.cover_in': 'COVER 遮蔽物越しに射撃可能',
     'fb.cutback_left': 'CUTBACK LEFT 左切り返しスライド',
     'fb.cutback_right': 'CUTBACK RIGHT 右切り返しスライド',
     'fb.death_penalty': '自機撃破ペナルティ：残り時間 -{sec}秒',
@@ -2496,6 +2498,7 @@ const BM_TEXTS = {
     'fb.boost_jump': 'BOOST JUMP!',
     'fb.boost_recovered': 'BOOST SYSTEM RECOVERED',
     'fb.chainback': 'CHAIN BACK BOOST!!',
+    'fb.cover_in': 'COVER: you can fire over the cover',
     'fb.cutback_left': 'CUTBACK LEFT: left reversal slide',
     'fb.cutback_right': 'CUTBACK RIGHT: right reversal slide',
     'fb.death_penalty': 'Player destroyed: remaining time -{sec} s',
@@ -6650,6 +6653,40 @@ function applyStableBurstAnchorPose(rig, a) {
   rig.pelvisGroup.position.y -= STABLE_PELVIS_DROP * e;
 }
 
+// カバー中の低い姿勢（c = m.coverPose 0〜1）。腿を前へ、すねを同じだけ後ろへ曲げて（すねは垂直のまま足裏は水平）腰を落とす。
+// 上半身の前傾（COVER_TORSO_LEAN）は呼び出し側で上半身の傾きに足す（自機は傾きをなめらかに追従させているため）
+const COVER_THIGH_ANGLE = 1.05;   // rad
+const COVER_THIGH_LENGTH = 0.38;  // 腿の長さ（股関節〜膝。leg の shinGroup の位置）
+const COVER_TORSO_LEAN = 0.32;    // rad（前へ）
+function coverPoseEase(c) { return c * c * (3 - 2 * c); }
+function applyCoverPose(rig, c) {
+  if (!rig || !(c > 0.001)) return;
+  const e = coverPoseEase(c);
+  for (const leg of [rig.leftLeg, rig.rightLeg]) {
+    leg.legPivot.rotation.x += (COVER_THIGH_ANGLE - leg.legPivot.rotation.x) * e;
+    leg.shinGroup.rotation.x += (-COVER_THIGH_ANGLE - leg.shinGroup.rotation.x) * e;
+  }
+  rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(COVER_THIGH_ANGLE)) * e;
+}
+
+// 下半身と上半身の向き（見た目だけ）。安定射撃モード中とカバー中は下半身（脚）の向きを固定し、上半身だけで照準の向きを向く。
+// それ以外では下半身は機体の向きに素早く追いつく。上半身の傾きが向きに沿うよう、回転の順は Y→X にする
+const LEG_YAW_FOLLOW_RATE = 10.0;
+function updateLegYawPose(rig, m, dt) {
+  if (!rig) return;
+  if (m.legYaw === null || m.legYaw === undefined) m.legYaw = m.yaw;
+  if (isStableBurstEngaged(m) && Number.isFinite(m.stableBurst.baseYaw)) {
+    m.legYaw = m.stableBurst.baseYaw;
+  } else if (isCoverActive(m) && Number.isFinite(m.cover.baseYaw)) {
+    m.legYaw = m.cover.baseYaw;
+  } else {
+    m.legYaw += wrapAngle(m.yaw - m.legYaw) * (1.0 - Math.exp(-LEG_YAW_FOLLOW_RATE * dt));
+  }
+  rig.torsoPivot.rotation.order = 'YXZ';
+  rig.root.rotation.y = m.legYaw;
+  rig.torsoPivot.rotation.y = wrapAngle(m.yaw - m.legYaw);
+}
+
 const PLAYER_PALETTES = {
   VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
   IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') }
@@ -8149,7 +8186,8 @@ function isBlockedByVoxelTerrain(start, end) {
   return false;
 }
 
-function hasLineOfSight(fromPos, toPos, observerCrouching = false) {
+// ignoreObs: 無視する障害物（カバー中の機体が接触している遮蔽物は、その機体からの見通しを遮らない）
+function hasLineOfSight(fromPos, toPos, observerCrouching = false, ignoreObs = null) {
   const start = new THREE.Vector3(fromPos.x, fromPos.y + (observerCrouching ? 0.85 : TORSO_CORE_Y + 0.45), fromPos.z);
   const end = new THREE.Vector3(toPos.x, toPos.y + TORSO_CORE_Y + 0.35, toPos.z);
   const dir = end.clone().sub(start);
@@ -8160,7 +8198,10 @@ function hasLineOfSight(fromPos, toPos, observerCrouching = false) {
   losRaycaster.set(start, dir);
   losRaycaster.far = dist - 0.3;
   const hits = losRaycaster.intersectObjects(raycastWalls, false);
-  if (hits.length > 0) return false;
+  for (let i = 0; i < hits.length; i++) {
+    if (ignoreObs && hits[i].object === ignoreObs.mesh) continue;
+    return false;
+  }
 
   if (isBlockedByVoxelTerrain(start, end)) return false;
   return true;
@@ -8257,6 +8298,10 @@ function createMechState(opts = {}) {
     retroHoldTick: -1e9,                            // 最後に逆噴射（長押し）コマンドを受けたステップ番号。長押しが続いているかの判定に使う
     stableBurst: { phase: 'NONE', timer: 0, still: 0 },  // 安定射撃モード（14-simulation.js）。phase: NONE / DEPLOYING（打ち込み中）/ ANCHORED
     stableAnchor: 0,                                // 踵のアンカーの伸び（0〜1、見た目だけ）
+    cover: { active: false, obs: null, lostTimer: 0, baseYaw: 0 },   // カバー状態（腰高の遮蔽物に接触中。14-simulation.js の updateCoverState）
+    coverPose: 0,                                   // カバー中の低い姿勢の度合い（0〜1、見た目だけ）
+    coverPopTimer: 0,                               // 射撃の瞬間に通常の姿勢へ戻る残り時間（秒、見た目だけ）
+    legYaw: null,                                   // 下半身の向き（見た目だけ。安定射撃モード中は固定し、上半身だけで照準する）
     boostGauge: 100,
     overheated: false,
     boostStage: 0,
@@ -8376,9 +8421,9 @@ const STABLE_ZOOM_DIST = 0.42;      // カメラの距離 ×(1 - これ)
 const STABLE_ZOOM_SHOULDER = 0.12;  // 肩の横ずらし ×(1 + これ)
 const STABLE_ZOOM_FOV = 0.38;       // 画角 ×(1 - これ)
 const STABLE_ZOOM_RATE = 9.0;       // 切り替えの速さ（/秒）
-// 安定射撃モード中で、この端末の指がロングタップかスワイプをしているか（マニュアル射撃とズームの条件）
+// 安定射撃モードかカバー状態で、この端末の指がロングタップかスワイプをしているか（マニュアル射撃とズームの条件）
 function isStableBurstAiming() {
-  return isStableBurstEngaged(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING' &&
+  return isBracedStance(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING' &&
     input.active && (input.mode === 'LONG_TAP' || input.mode === 'SWIPE');
 }
 
@@ -9170,6 +9215,11 @@ function createGrenadeDangerMarker(centerX, centerZ, surfaceY = null) {
 
 function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
   if (!enemy || !enemy.alive || !impactForce || impactForce <= 0) return;
+  // ライバル機（自機と同じ機体）も、安定射撃モード・カバー中は弱い衝撃を受けない
+  if (enemy.kind === 'RIVAL' && enemy.mech) {
+    impactForce = resolveBracedImpact(enemy.mech, impactForce);
+    if (impactForce <= 0) return;
+  }
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, -1);
@@ -9180,7 +9230,13 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
 
 function applyImpactImpulseToPlayer(impactForce, impulseDir) {
   if (mech.isDestroyed || !impactForce || impactForce <= 0) return;
-  if (isStableBurstEngaged(mech)) impactForce *= STABLE_BURST_KNOCK_MUL;   // 安定射撃モード: アンカーで押されにくい
+  // 安定射撃モード・カバー中: 弱い衝撃は無効（その場から全くズレない）。強い衝撃は受けてアンカーが外れる
+  const braced = isBracedStance(mech);
+  impactForce = resolveBracedImpact(mech, impactForce);
+  if (impactForce <= 0) {
+    if (braced) kickSpringCamera(0, 0.15, 0);   // 受け止めた手応えだけ
+    return;
+  }
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
@@ -9330,7 +9386,8 @@ function clearAllGrenades() {
 
 // ---- 弾道の当たり判定（射線判定・榴弾の飛行・射線の表示で共通）------------------------------------
 // 線分 a→b が地面か建物に最初に当たる位置（0〜1）。当たらなければ null
-function segmentFirstTerrainHitT(ax, ay, az, bx, by, bz) {
+// ignoreObs: 無視する障害物（カバー中の機体が接触している遮蔽物。その遮蔽物越しに撃てる）
+function segmentFirstTerrainHitT(ax, ay, az, bx, by, bz, ignoreObs = null) {
   let hitT = null;
   const seg = Math.hypot(bx - ax, by - ay, bz - az);
   const steps = Math.max(1, Math.min(24, Math.ceil(seg / 0.8)));
@@ -9341,6 +9398,7 @@ function segmentFirstTerrainHitT(ax, ay, az, bx, by, bz) {
   }
   for (let j = 0; j < obstacles.length; j++) {
     const obs = obstacles[j];
+    if (obs === ignoreObs) continue;
     const th = segmentAABBEntryT(ax, ay, az, bx, by, bz,
       obs.x - obs.halfW, obs.baseY - 2.0, obs.z - obs.halfD, obs.x + obs.halfW, obs.topY, obs.z + obs.halfD);
     if (th !== null && (hitT === null || th < hitT)) hitT = th;
@@ -9362,12 +9420,12 @@ function getGrenadeArcPoint(start, end, arcHeight, t, out = new THREE.Vector3())
 //   終点の近く（GRENADE_ARC_CLEAR_TOLERANCE 以内）で当たるのは、狙いどおりの着弾として扱う
 const GRENADE_ARC_SEGMENTS = 32;
 const GRENADE_ARC_CLEAR_TOLERANCE = 1.5;   // m
-function traceGrenadeArc(start, end, arcHeight) {
+function traceGrenadeArc(start, end, arcHeight, ignoreObs = null) {
   const points = [start.clone()];
   let prev = start.clone();
   for (let i = 1; i <= GRENADE_ARC_SEGMENTS; i++) {
     const cur = getGrenadeArcPoint(start, end, arcHeight, i / GRENADE_ARC_SEGMENTS);
-    const th = segmentFirstTerrainHitT(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z);
+    const th = segmentFirstTerrainHitT(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z, ignoreObs);
     if (th !== null) {
       const hit = prev.clone().lerp(cur, th);
       points.push(hit);
@@ -9471,8 +9529,10 @@ function spawnPlayerGrenade(weapon, target) {
   });
   appendVaporTrailPoint(trail, startPos, true);
 
+  if (isCoverActive(mech)) mech.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
   activeGrenades.push({
     isPlayerGrenade: true,
+    ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ
     targetEnemy: target.isAimPoint ? null : target,
     sourceEnemyPos: mech.pos.clone(),
     startPos,
@@ -9508,7 +9568,7 @@ function updateGrenades(dt) {
     // 狙った着弾点の近くで当たるのは、ふつうの着弾として扱う
     if (!g.lastPos) g.lastPos = g.startPos.clone();
     if (g.elapsed < g.flightTime) {
-      const th = segmentFirstTerrainHitT(g.lastPos.x, g.lastPos.y, g.lastPos.z, px, py, pz);
+      const th = segmentFirstTerrainHitT(g.lastPos.x, g.lastPos.y, g.lastPos.z, px, py, pz, g.ignoreObs || null);
       if (th !== null) {
         const hit = g.lastPos.clone().lerp(new THREE.Vector3(px, py, pz), th);
         if (hit.distanceTo(g.impactPos) > GRENADE_ARC_CLEAR_TOLERANCE) {
@@ -9673,7 +9733,8 @@ const playerBulletGeo = new THREE.BoxGeometry(0.14, 0.14, 1.35);
 const enemyBulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
 
 // lockRange: 最大ロック可能距離（m）。発射地点からこの距離までは重力が緩和される
-function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourcePos = null, impactForce = 0, lockRange = 0) {
+// ignoreObs: この弾が無視する障害物（カバー中の機体が撃った弾は、接触している遮蔽物を通り抜ける）
+function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourcePos = null, impactForce = 0, lockRange = 0, ignoreObs = null) {
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
   const mesh = new THREE.Mesh(isPlayer ? playerBulletGeo : enemyBulletGeo, mat);
   mesh.position.copy(startPos);
@@ -9695,6 +9756,7 @@ function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourc
     pos: startPos.clone(),
     origin: startPos.clone(),
     lockRange,
+    ignoreObs,
     vel: dir.clone().multiplyScalar(speed),
     damage,
     impactForce,
@@ -9804,6 +9866,7 @@ function applyLowBoostHop(boostMul, m = mech) {
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
+  exitCoverState(m);        // カバーからも出る
   const ui = m.isLocal ? cmd.ui : null;
 
   const lock = m.lock;
@@ -9886,6 +9949,7 @@ const CHAIN_BACK_WINDOW_SEC = 0.62;
 function execFlick(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   exitStableBurstMode(m);
+  exitCoverState(m);
   const ui = m.isLocal ? cmd.ui : null;
 
   const dx = cmd.dx;
@@ -10149,15 +10213,13 @@ const BLAST_LIFT_BASE = 8.0;
 const BLAST_LIFT_RATIO = 0.3;
 const BLAST_LIFT_MAX = 16.0;
 
-function liftMech(m, lift) {
-  // 安定射撃モード: アンカーが上向きの勢いを抑える。抑えた勢いが小さければ持ちこたえて浮かない
-  if (isStableBurstEngaged(m) && m.isGrounded) {
-    lift *= STABLE_BURST_LIFT_MUL;
-    if (lift <= STABLE_BURST_LIFT_HOLD_MAX) {
-      if (m.isLocal) kickSpringCamera(0, lift * 0.35, 0);
+function liftMech(m, lift, impactForce = Infinity) {
+  // 安定射撃モード・カバー中: 弱い衝撃（BRACED_IMPACT_THRESHOLD 未満）では浮かない。強い衝撃ではアンカーが外れて吹き飛ぶ
+  if (isBracedStance(m) && m.isGrounded) {
+    if (resolveBracedImpact(m, impactForce) <= 0) {
+      if (m.isLocal) kickSpringCamera(0, 0.4, 0);
       return;
     }
-    exitStableBurstMode(m, 'TORN');
   }
   m.vel.y = Math.max(m.vel.y, lift);
   m.isGrounded = false;
@@ -10172,9 +10234,9 @@ function applyBlastLift(target, impactForce) {
   if (!target) return;
   const lift = THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
   if (target.isPlayerTarget || target === mech) {
-    liftMech(mech, lift);
+    liftMech(mech, lift, impactForce || 0);
   } else if (target.kind === 'RIVAL') {
-    liftMech(target.mech, lift);
+    liftMech(target.mech, lift, impactForce || 0);
   } else if (target.kind === 'DRONE') {
     target.vy = Math.max(target.vy, lift);
   } else {
@@ -10739,6 +10801,10 @@ function respawnRivalUnit(e) {
   m.airBrakeTimer = 0;
   m.airBrakeRamp = 0;
   m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  exitCoverState(m);                 // カバー状態も解除
+  m.coverPose = 0;
+  m.coverPopTimer = 0;
+  m.legYaw = null;
   m.stableBurst.timer = 0;
   m.stableBurst.still = 0;
   m.stableAnchor = 0;
@@ -10854,9 +10920,10 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   // 見た目
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
   e.rig.root.position.copy(m.pos);
-  e.rig.root.rotation.y = m.yaw;
+  updateLegYawPose(e.rig, m, dt);
   e.rig.pelvisGroup.position.y = 0.84;
   applyStableBurstAnchorPose(e.rig, m.stableAnchor);
+  e.rig.torsoPivot.rotation.x = -COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
   const spd = Math.hypot(m.vel.x, m.vel.z);
   if (m.isGrounded && spd > 0.6) {
     const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, spd * 0.05);
@@ -10866,6 +10933,10 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     e.rig.leftLeg.legPivot.rotation.x = m.isGrounded ? e.rig.leftLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.26;
     e.rig.rightLeg.legPivot.rotation.x = m.isGrounded ? e.rig.rightLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.14;
   }
+  // すね（膝）はふだんまっすぐに戻す（カバーの低い姿勢で曲げたあと）
+  e.rig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
+  e.rig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
+  applyCoverPose(e.rig, m.coverPose);
   if (e.trailSet) {
     const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
     updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });
@@ -11234,7 +11305,7 @@ threeCanvas.addEventListener('pointermove', (e) => {
   }
   if (input.mode === 'LONG_TAP') {
     // 安定射撃モード中は、長押しの指をそのまま動かして視点を動かせる（長押しは続いたまま）
-    if (isStableBurstEngaged(mech) && !mech.isDestroyed) handleStableBurstSwipe(dx, dy);
+    if (isBracedStance(mech) && !mech.isDestroyed) handleStableBurstSwipe(dx, dy);
     return;
   }
 
@@ -11439,8 +11510,10 @@ function updateReticleAimPoint() {
 
   _freeAimRaycaster.far = FREE_AIM_MAX_DIST;
   const wallHits = _freeAimRaycaster.intersectObjects(raycastWalls, false);
+  const coverObs = getCoverIgnoreObstacle(mech);
   for (let i = 0; i < wallHits.length; i++) {
     if (wallHits[i].distance < tMin) continue;
+    if (coverObs && wallHits[i].object === coverObs.mesh) continue;   // カバー中の遮蔽物は狙う先にしない
     if (wallHits[i].distance < best) { best = wallHits[i].distance; kind = 'WALL'; }
     break;
   }
@@ -11505,6 +11578,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
+  if (isCoverActive(shooter)) shooter.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ通常の姿勢に戻る
   const armState = armKey === 'LEFT' ? shooter.lock.left : shooter.lock.right;
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;
@@ -11516,11 +11590,13 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
     dir.y += (simRandom() - 0.5) * sp;
     dir.z += (simRandom() - 0.5) * sp;
     dir.normalize();
-    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange);
+    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
   }
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
-    const kickMul = getBoostThrustMultiplier(shooter) * (isStableBurstEngaged(shooter) ? STABLE_BURST_RECOIL_MUL : 1.0);
+    const kickMul = getBoostThrustMultiplier(shooter);
+    // 安定射撃モード・カバー中は自分の射撃の反動で機体は動かない（カメラの揺れは残す）
+    const bodyKick = isBracedStance(shooter) ? 0 : 1;
     const kickSpeed = weapon.recoilKick * kickMul;
     const backX = -baseDir.x;
     const backZ = -baseDir.z;
@@ -11528,8 +11604,8 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
     if (horizLen > 1e-4) {
       const nx = backX / horizLen;
       const nz = backZ / horizLen;
-      shooter.vel.x += nx * kickSpeed;
-      shooter.vel.z += nz * kickSpeed;
+      shooter.vel.x += nx * kickSpeed * bodyKick;
+      shooter.vel.z += nz * kickSpeed * bodyKick;
       // ばねカメラへの衝撃。ばねの座標はカメラ基準（x=横, z=前後）なので、押される向き（ワールド）を機体のヨーで回して渡す。
       // 大きさは recoilKick に比例させる（ATR=27.5 のとき従来の強さ。AR など小さな反動で大きく揺れないようにする）
       if (isLocal) {
@@ -11592,7 +11668,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
   // 安定射撃モード（固定中）は、ロックオンした目標が最大射程より遠くても撃つ（最小射程は変えない）
-  const beyondMaxOk = isStableBurstAnchored(shooter);
+  const beyondMaxOk = isFiringStance(shooter);   // カバー中も同じ
   const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk)));
   // 射程外の表示は、射程外でも撃てる場合（安定射撃モード）も出す（途中から重力で落ちて届かないことがあるため）
   const outOfRange = hasTarget && !isAimPoint && (dist < w.minRange || dist > w.maxRange);
@@ -11708,7 +11784,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
     for (const e of enemies) {
       if (!e.alive) continue;
-      if (!hasLineOfSight(mech.pos, e.pos, false)) continue;
+      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech))) continue;
       const core = getEnemyCoreCenter(e);
       const proj = core.clone().project(camera);
       if (proj.z < -1.0 || proj.z > 1.0) continue;
@@ -11745,7 +11821,7 @@ function updateLockOnAndOrbitCamera(dt) {
         showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
-      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false)) {
+      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech))) {
         resetCaptureState();
       } else {
         lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
@@ -11762,7 +11838,7 @@ function updateLockOnAndOrbitCamera(dt) {
   let dist = 0;
   // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ（マニュアル射撃）。
   // マニュアル射撃は指をロングタップ／スワイプしているあいだだけ（指を離してもモードは続くが撃たない）。ロックオン中の射撃は従来どおり
-  const freeFire = !(target && target.alive) && isStableBurstAnchored(mech) && isStableBurstAiming();
+  const freeFire = !(target && target.alive) && isFiringStance(mech) && isStableBurstAiming();
   const aimPoint = freeFire ? updateReticleAimPoint() : null;
 
   if (target && target.alive) {
@@ -12110,7 +12186,7 @@ function getWeaponBlastRadius(code) {
 const SHOT_PATH_MAX_TIME = 2.6;          // 弾の寿命（秒。spawnProjectile の life と同じ）
 const shotPathCache = new Map();
 
-// 直射の弾の道筋。opts: { targetCenter, targetRadius, targetEnemy, hitEnemies, points }
+// 直射の弾の道筋。opts: { targetCenter, targetRadius, targetEnemy, hitEnemies, ignoreObs, points }
 //   返り値 { kind, point, traveled }: kind = 'TARGET'（狙った相手）/ 'ENEMY'（ほかの敵）/ 'BLOCKED'（地面・建物）/
 //   'OUT'（闘技場の外）/ 'NONE'（寿命内に何にも当たらない）
 function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
@@ -12126,7 +12202,7 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
     if (pts && step > 0 && step % 3 === 0) pts.push(pos.clone());
     v.y -= getBulletGravityAt(pos.distanceTo(start), lockRange) * dt;
     const nx = pos.x + v.x * dt, ny = pos.y + v.y * dt, nz = pos.z + v.z * dt;
-    let hitT = segmentFirstTerrainHitT(pos.x, pos.y, pos.z, nx, ny, nz);
+    let hitT = segmentFirstTerrainHitT(pos.x, pos.y, pos.z, nx, ny, nz, opts.ignoreObs || null);
     let kind = hitT !== null ? 'BLOCKED' : null;
     if (hitT === null) hitT = 2.0;
     if (tc) {
@@ -12165,14 +12241,15 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
   const key = (shooter.isLocal ? 'L' : (shooter.id || 'R')) + ':' + armKey;
   const cached = shotPathCache.get(key);
   const tpos = target.isAimPoint ? target.point : target.pos;
+  const ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
   if (cached && cached.tick === simTick && cached.target === target && cached.code === weapon.code &&
-      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos)) {
+      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs) {
     return cached.res;
   }
   let res;
   if (weapon.code === 'GR' && shooter.isLocal) {
     const start = getArmMuzzleWorldPos('LEFT', shooter);   // 榴弾は左腕の銃口から出る（spawnPlayerGrenade）
-    const arc = traceGrenadeArc(start, computePlayerGrenadeImpact(weapon, target), ENEMY_GRENADE_SPEC.arcHeight);
+    const arc = traceGrenadeArc(start, computePlayerGrenadeImpact(weapon, target), ENEMY_GRENADE_SPEC.arcHeight, ignoreObs);
     res = { points: arc.points, end: arc.end, endKind: arc.blocked ? 'BLOCKED' : 'TARGET', clear: target.isAimPoint || !arc.blocked };
   } else {
     const muzzle = getArmMuzzleWorldPos(armKey, shooter);
@@ -12188,6 +12265,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       targetRadius: target.isPlayerTarget ? mech.hitRadius : (target.hitRadius || 1.2),
       targetEnemy: target,
       hitEnemies: shooter.isLocal,   // 自機の弾はほかの敵にも当たる（敵弾は自機にだけ当たる）
+      ignoreObs,
       points
     });
     const targetDist = muzzle.distanceTo(core);
@@ -12195,7 +12273,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       r.traveled >= Math.min(targetDist, weapon.maxRange) - 0.5;
     res = { points, end: r.point, endKind: r.kind, clear };
   }
-  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), res });
+  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), ignoreObs, res });
   return res;
 }
 
@@ -12210,7 +12288,7 @@ function predictArmImpactPoint(armKey, weapon, target) {
 
 function updateStableImpactPreview(target, dt) {
   stableImpactPreview.time += dt;
-  const active = isStableBurstAnchored(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  const active = isFiringStance(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
   for (const armKey of ['LEFT', 'RIGHT']) {
     const w = WEAPONS[mech.equippedArms[armKey]];
     const radius = w ? getWeaponBlastRadius(w.code) : 0;
@@ -12268,6 +12346,7 @@ function updateProjectiles(dt) {
 
     for (let j = 0; j < obstacles.length; j++) {
       const obs = obstacles[j];
+      if (obs === p.ignoreObs) continue;   // カバー中に撃った弾は、その遮蔽物を通り抜ける
       const tHit = segmentAABBEntryT(
         prevX, prevY, prevZ,
         nextX, nextY, nextZ,
@@ -12480,7 +12559,7 @@ function updateMechRig(dt, elapsedSec) {
   mech.slideBlendFactor += (targetSlideBlend - mech.slideBlendFactor) * (1.0 - Math.exp(-blendRate * dt));
 
   playerRig.root.position.copy(mech.pos);
-  playerRig.root.rotation.y = mech.yaw;
+  updateLegYawPose(playerRig, mech, dt);   // 安定射撃モード中は下半身を固定し、上半身だけで照準（05-mech-rig.js）
 
   const isRetroThrusting = mech.airBrakeActive && mech.airBrakeTimer > 0;
   const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
@@ -12488,7 +12567,7 @@ function updateMechRig(dt, elapsedSec) {
   playerRig.pelvisGroup.position.y = 0.84 + hoverBob;
   applyStableBurstAnchorPose(playerRig, mech.stableAnchor);
 
-  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22);
+  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22) - COVER_TORSO_LEAN * coverPoseEase(mech.coverPose);
   const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;
   const targetRollLean = THREE.MathUtils.clamp(-localVx * rollScale, -0.24, 0.24);
   const torsoSmoothRate = mech.state === 'SLIDE' ? (7.0 + 7.0 * mech.slideBlendFactor) : 12.0;
@@ -12512,6 +12591,7 @@ function updateMechRig(dt, elapsedSec) {
     playerRig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
     playerRig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   }
+  applyCoverPose(playerRig, mech.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
 
   const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
   const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
@@ -12622,6 +12702,10 @@ function updatePlayerRespawn(dt, m = mech) {
       m.airBrakeTimer = 0;
       m.airBrakeRamp = 0;
       m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+      exitCoverState(m);                 // カバー状態も解除
+      m.coverPose = 0;
+      m.coverPopTimer = 0;
+      m.legYaw = null;
       m.stableBurst.timer = 0;
       m.stableBurst.still = 0;
       m.stableAnchor = 0;
@@ -12660,7 +12744,7 @@ function updateLongTapInput(now) {
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     // 安定射撃モード中は指を動かして視点を回すので、指が動いても長押しは続いている扱い
-    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isStableBurstEngaged(mech)) {
+    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isBracedStance(mech)) {
       triggerRetroThrust(input.lastX, input.lastY, false);
     }
   }
@@ -12712,8 +12796,8 @@ function updateBoostGauge(dt, m = mech) {
 //             （ブースト・スライド・ジャンプ・近接攻撃の最中や、再出撃の降下中は入らない）
 //   打ち込み（DEPLOYING, STABLE_BURST_DEPLOY_TIME 秒）→ 固定（ANCHORED）
 //   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
-//                   被弾や爆風で押される勢い ×STABLE_BURST_KNOCK_MUL・自分の射撃の反動 ×STABLE_BURST_RECOIL_MUL・
-//                   爆風の上向きの勢い ×STABLE_BURST_LIFT_MUL（STABLE_BURST_LIFT_HOLD_MAX 以下ならアンカーが持ちこたえて浮かない）
+//                   衝撃力が BRACED_IMPACT_THRESHOLD 未満の被弾・爆風は無効（押されも浮きもせず、その場から全くズレない）。
+//                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
 //   固定（ANCHORED）のあいだ: 照準時間（＜◇＞の照準合わせ）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
@@ -12723,18 +12807,103 @@ const STABLE_BURST_SETTLE_TIME = 0.12;       // 秒
 const STABLE_BURST_DEPLOY_TIME = 0.28;       // 秒
 const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
 const STABLE_BURST_GROUND_DRAG = 14.0;       // 地面の抵抗（/秒。通常は 2.4 前後）
-const STABLE_BURST_KNOCK_MUL = 0.25;
-const STABLE_BURST_RECOIL_MUL = 0.2;
-const STABLE_BURST_LIFT_MUL = 0.35;
-const STABLE_BURST_LIFT_HOLD_MAX = 3.0;      // m/秒
+// 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限。これ以上（榴弾の爆風など）は受ける。
+// 目安: 敵の弾 6.5、ドローンの機銃 0.5、近接 18.5、重ライフル弾 19、残骸の爆発 約 1〜12、敵の榴弾の爆風 約 27〜48
+const BRACED_IMPACT_THRESHOLD = 25;
 const STABLE_BURST_AIM_SPEED_MUL = 2.0;
 const STABLE_BURST_SPREAD_MUL = 0.5;
 const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
 
 function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
+
+// 踏ん張っている機体が衝撃を受けたときの扱い。受ける衝撃力を返す（弱い衝撃は 0 = 無効）。
+// 強い衝撃はそのまま受け、安定射撃モードのアンカーは外れる（カバーは押し出されて接触が切れれば解ける）
+function resolveBracedImpact(m, impactForce) {
+  if (!(impactForce > 0) || !isBracedStance(m) || !m.isGrounded) return impactForce;
+  if (impactForce < BRACED_IMPACT_THRESHOLD) return 0;
+  exitStableBurstMode(m, 'TORN');
+  return impactForce;
+}
 function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
-function getStableBurstAimSpeedMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
-function getStableBurstSpreadMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+
+// ---- カバー状態（Cover）---------------------------------------------------------------
+// 腰高の遮蔽物（isWaistHigh）に接触しているあいだ、その機体はカバー状態になる。
+//   入る条件: 接地・接触（遮蔽物の外周から COVER_CONTACT_MARGIN 以内）・ブースト／スライド／ジャンプ／近接攻撃の最中でない
+//             （ダッシュで遮蔽物にぶつかって止まると、そのままカバーに入る）
+//   抜ける : 接触が COVER_LOST_GRACE 秒途切れた・浮いた・撃破・再出撃の降下中・動き出す操作（タップ・フリック）
+//   カバー中は、その遮蔽物越しに撃てる（自分の弾と射線判定は、接触している遮蔽物を無視する）。
+//   それ以外のルールは安定射撃モード（固定中）と同じ: 照準時間半減・集弾向上・押されにくい・マニュアル射撃・射程外射撃・
+//   肩越しズーム・予兆円（isFiringStance / isBracedStance）
+//   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose）。
+//           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）
+const COVER_CONTACT_MARGIN = 0.3;       // m（機体の半径の外側にこれだけ余裕を見る）
+const COVER_LOST_GRACE = 0.15;          // 秒
+const COVER_POP_TIME = 0.4;             // 射撃のあと通常の姿勢でいる秒数
+function isCoverActive(m) { return Boolean(m.cover && m.cover.active); }
+// 照準・射撃のルールが効く構え（安定射撃モードの固定中、またはカバー中）
+function isFiringStance(m) { return isStableBurstAnchored(m) || isCoverActive(m); }
+// 踏ん張っている構え（押されにくい・地面の抵抗が大きい。安定射撃モードは打ち込み中から）
+function isBracedStance(m) { return isStableBurstEngaged(m) || isCoverActive(m); }
+// カバー中に自分の弾が無視する遮蔽物（なければ null）
+function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
+function getStableBurstAimSpeedMul(m) { return isFiringStance(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
+function getStableBurstSpreadMul(m) { return isFiringStance(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+
+// 接触している腰高の遮蔽物（いちばん近いもの。なければ null）
+function findTouchingCoverObstacle(m) {
+  let best = null;
+  let bestD = MECH_RADIUS + COVER_CONTACT_MARGIN;
+  for (let i = 0; i < obstacles.length; i++) {
+    const o = obstacles[i];
+    if (!o.isWaistHigh) continue;
+    if (m.pos.y >= o.topY - 0.1 || m.pos.y < o.baseY - 1.0) continue;   // 上に乗っている・高さが違う
+    const dx = Math.max(Math.abs(m.pos.x - o.x) - o.halfW, 0);
+    const dz = Math.max(Math.abs(m.pos.z - o.z) - o.halfD, 0);
+    const d = Math.hypot(dx, dz);
+    if (d <= bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+
+function updateCoverState(dt, m = mech) {
+  const c = m.cover;
+  const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
+  const can = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy;
+  const touching = can ? findTouchingCoverObstacle(m) : null;
+  if (touching) {
+    if (!c.active) {
+      // カバーに入った瞬間: 踵のアンカーを打ち込み、下半身の向きを固定する（上半身だけで照準する）
+      c.baseYaw = m.yaw;
+      if (!isStableBurstEngaged(m)) {
+        for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2);
+        if (m.isLocal) { MechAudio.playAnchor(); triggerHaptic(14); }
+      }
+      if (m.isLocal) showActionFeedback(tx('fb.cover_in'), bmCss('emerald-400'));
+    }
+    c.active = true;
+    c.obs = touching;
+    c.lostTimer = 0;
+  } else if (c.active) {
+    c.lostTimer += dt;
+    if (!can || c.lostTimer >= COVER_LOST_GRACE) {
+      c.active = false;
+      c.obs = null;
+      c.lostTimer = 0;
+    }
+  }
+  // 見た目: カバー中は低い姿勢。射撃の瞬間（coverPopTimer）だけ通常の姿勢に戻る
+  if (m.coverPopTimer > 0) m.coverPopTimer = Math.max(0, m.coverPopTimer - dt);
+  const poseTarget = (c.active && m.coverPopTimer <= 0) ? 1 : 0;
+  const rate = poseTarget > m.coverPose ? 7.0 : 26.0;   // 立ち上がるのは素早く、しゃがむのはゆっくり
+  m.coverPose += (poseTarget - m.coverPose) * (1.0 - Math.exp(-rate * dt));
+  if (Math.abs(m.coverPose - poseTarget) < 0.002) m.coverPose = poseTarget;
+}
+
+function exitCoverState(m) {
+  m.cover.active = false;
+  m.cover.obs = null;
+  m.cover.lostTimer = 0;
+}
 
 // 踵（アンカー）の位置（ワールド座標）。打ち込みの火花の位置に使う
 function getStableBurstHeelPoints(m) {
@@ -12751,6 +12920,7 @@ function getStableBurstHeelPoints(m) {
 
 function enterStableBurstMode(m) {
   m.stableBurst.phase = 'DEPLOYING';
+  m.stableBurst.baseYaw = m.yaw;   // 下半身の向き（安定射撃モード中は固定。見た目だけ）
   m.stableBurst.timer = 0;
   m.airBrakeActive = false;
   m.airBrakeTimer = 0;
@@ -12800,9 +12970,11 @@ function updateStableBurstMode(dt, m = mech) {
     }
   }
 
-  // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む
+  // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む。
+  // カバー中も踵のアンカーを打ち込む（打ち込みと同じ速さで伸びる）
   if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / STABLE_BURST_DEPLOY_TIME);
   else if (t.phase === 'ANCHORED') m.stableAnchor = 1;
+  else if (isCoverActive(m)) m.stableAnchor = Math.min(1, m.stableAnchor + dt / STABLE_BURST_DEPLOY_TIME);
   else m.stableAnchor = Math.max(0, m.stableAnchor - STABLE_ANCHOR_RETRACT_RATE * dt);
 }
 
@@ -12840,7 +13012,7 @@ function integratePlayerMotion(dt, m = mech) {
     }
 
     // 安定射撃モード: アンカーで地面に踏ん張る
-    if (m.isGrounded && isStableBurstEngaged(m)) dragRate = STABLE_BURST_GROUND_DRAG;
+    if (m.isGrounded && isBracedStance(m)) dragRate = STABLE_BURST_GROUND_DRAG;
     // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
     if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
 
@@ -13136,10 +13308,12 @@ function updateStatusHud(dt) {
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
   const stable = isStableBurstEngaged(mech);
-  const displayState = stable ? 'STABLE' : (mech.airBrakeActive ? 'BRAKE' : mech.state);
+  const cover = isCoverActive(mech);
+  const displayState = stable ? 'STABLE' : (cover ? 'COVER' : (mech.airBrakeActive ? 'BRAKE' : mech.state));
   stateBadge.textContent = mech.isDestroyed ? tx('hud.destroyed') : displayState;
   stateBadge.className = 'state-badge';
   if (stable && !mech.isDestroyed) stateBadge.classList.add('stable');
+  else if (cover && !mech.isDestroyed) stateBadge.classList.add('cover');
   else if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
   else if (mech.state === 'SLIDE') stateBadge.classList.add('slide');
   else if (mech.state === 'BRAKE' || mech.airBrakeActive || mech.isDestroyed) stateBadge.classList.add('brake');
@@ -13162,6 +13336,7 @@ function simulateMech(m, dt) {
   updateDropControl(m);
   updateAirBrake(dt, m);
   updateStableBurstMode(dt, m);
+  updateCoverState(dt, m);
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
   integratePlayerMotion(dt, m);
@@ -13939,6 +14114,10 @@ function resetAll(customFeedback = null) {
   mech.airBrakeTimer = 0;
   mech.airBrakeRamp = 0;
   mech.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  exitCoverState(mech);                 // カバー状態も解除
+  mech.coverPose = 0;
+  mech.coverPopTimer = 0;
+  mech.legYaw = null;
   mech.stableBurst.timer = 0;
   mech.stableBurst.still = 0;
   mech.stableAnchor = 0;
