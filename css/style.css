@@ -1121,7 +1121,7 @@ html, body {
    背景・枠線なし。文字は白で、縁に薄く暗い光彩を付けて読みやすくする。センター寄せ */
 .comms-hud {
   --comms-ja-chars: 22;
-  --comms-font: 12px;
+  --comms-font: 14px;
   --comms-glow: 0 0 2px rgba(var(--c-slate-950), 0.7), 0 0 5px rgba(var(--c-slate-950), 0.5), 0 0 9px rgba(var(--c-slate-950), 0.3);
   opacity: 0.8;
   position: absolute;
@@ -1136,7 +1136,12 @@ html, body {
   pointer-events: none;
   z-index: 12;
 }
-.comms-hud.hidden { display: none; }
+.comms-hud.hidden {
+  /* 消えるときだけ、ごく短くフェードアウトする（表示するときは即時） */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease-out, visibility 0s linear 0.18s;
+}
 /* 話者名: 本文より小さい文字で1行のみ。下の白い罫線は、名前の幅＋左右に全角2文字分（名前の文字サイズ基準）の長さ */
 .comms-name {
   display: inline-block;
@@ -1160,7 +1165,7 @@ html, body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-html:lang(en) .comms-hud { --comms-font: 9px; --comms-ja-chars: 30; }
+html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 
 /* 上部HUD（状態パネル・ロック状況・トースト・右上ボタン） */
 .hud-top-left {

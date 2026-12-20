@@ -1131,7 +1131,7 @@ html, body {
    背景・枠線なし。文字は白で、縁に薄く暗い光彩を付けて読みやすくする。センター寄せ */
 .comms-hud {
   --comms-ja-chars: 22;
-  --comms-font: 12px;
+  --comms-font: 14px;
   --comms-glow: 0 0 2px rgba(var(--c-slate-950), 0.7), 0 0 5px rgba(var(--c-slate-950), 0.5), 0 0 9px rgba(var(--c-slate-950), 0.3);
   opacity: 0.8;
   position: absolute;
@@ -1146,7 +1146,12 @@ html, body {
   pointer-events: none;
   z-index: 12;
 }
-.comms-hud.hidden { display: none; }
+.comms-hud.hidden {
+  /* 消えるときだけ、ごく短くフェードアウトする（表示するときは即時） */
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.18s ease-out, visibility 0s linear 0.18s;
+}
 /* 話者名: 本文より小さい文字で1行のみ。下の白い罫線は、名前の幅＋左右に全角2文字分（名前の文字サイズ基準）の長さ */
 .comms-name {
   display: inline-block;
@@ -1170,7 +1175,7 @@ html, body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-html:lang(en) .comms-hud { --comms-font: 9px; --comms-ja-chars: 30; }
+html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 
 /* 上部HUD（状態パネル・ロック状況・トースト・右上ボタン） */
 .hud-top-left {
@@ -2101,7 +2106,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00071.20261220_14-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00074.20261220_15-30-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2228,7 +2233,17 @@ const BM_TEXTS = {
     'btn.vibe_na': '📳 振動: 非対応',
     'btn.vibe_off': '📳 振動: OFF',
     'btn.vibe_on': '📳 振動: ON',
-    'call.sample_start': 'こちら司令部。\nテスト演習を開始する。',
+    'call.guerrilla_kill_1': 'あいつ、化け物か……。\n一瞬で落とされた！',
+    'call.guerrilla_kill_2': 'なんでお前だけ、\nそんなに強いんだ……！',
+    'call.guerrilla_kill_3': 'くそっ、あの機体……\n俺にもあれがあれば！',
+    'call.guerrilla_kill_4': '来るな、こっちに来るな！\nもう嫌だ、逃げたい！',
+    'call.guerrilla_kill_5': '仲間がまた消えた……。\n次は俺の番か……？',
+    'call.guerrilla_kill_6': '選ばれた者の力か……。\n悔しいが、勝てない。',
+    'call.guerrilla_kill_7': '撃つな、頼む……！\nあれは人間じゃない！',
+    'call.guerrilla_kill_8': 'あいつだけ別格だ。\n妬ましいほどにな……。',
+    'call.hq_start_120': '制限時間は120秒。\n一機でも多く撃墜しろ。',
+    'call.hq_start_test': 'こちら司令部。\nテスト演習を開始する。',
+    'callname.guerrilla': 'ゲリラ兵',
     'callname.hq': '司令部',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
@@ -2376,7 +2391,17 @@ const BM_TEXTS = {
     'btn.vibe_na': '📳 Vibration: N/A',
     'btn.vibe_off': '📳 Vibration: OFF',
     'btn.vibe_on': '📳 Vibration: ON',
-    'call.sample_start': 'HQ here.\nStarting the test drill.',
+    'call.guerrilla_kill_1': 'Is he even human...?\nDown in a heartbeat!',
+    'call.guerrilla_kill_2': 'Why is it only you\nwho gets to be that strong...!',
+    'call.guerrilla_kill_3': 'Damn that machine...\nIf only I had one like it!',
+    'call.guerrilla_kill_4': 'Stay back, stay away!\nI cannot take this, I want out!',
+    'call.guerrilla_kill_5': 'Another one of us gone...\nAm I next...?',
+    'call.guerrilla_kill_6': 'The power of the chosen...\nI hate it, but I cannot win.',
+    'call.guerrilla_kill_7': 'Do not fire, please...!\nThat thing is not human!',
+    'call.guerrilla_kill_8': 'He is in a class of his own.\nI almost envy him...',
+    'call.hq_start_120': 'Time limit: 120 seconds.\nTake down as many as you can.',
+    'call.hq_start_test': 'HQ here.\nStarting the test drill.',
+    'callname.guerrilla': 'Guerrilla',
     'callname.hq': 'HQ',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
@@ -3701,6 +3726,10 @@ function applyCameraReticleViewOffset(w, h) {
   }
   if (reticleBox) {
     reticleBox.style.left = `${(layoutState.currentReticleFracX * 100).toFixed(3)}%`;
+  }
+  // 通話テキストHUDの左右中央は、クロスヘアの中心線に揃える（横画面で照準が左右にずれても連動）
+  if (commsHud) {
+    commsHud.style.left = `${(layoutState.currentReticleFracX * 100).toFixed(3)}%`;
   }
 }
 
@@ -8995,6 +9024,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
       gameModeState.kills += 1;
       syncMode120TimerHUD();
     }
+    showGuerrillaKillComms();
     MechAudio.playExplosion();
     spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
     addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
@@ -12384,6 +12414,8 @@ function startMode(modeKey) {
       ? tx('fb.mode120_start', { area: areaCfg.label })
       : tx('fb.test_start', { area: areaCfg.label })
   );
+  // 開始時の司令部の通話
+  showComms(gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', 4, undefined, 'callname.hq');
 }
 
 function openMainMenu() {
@@ -12420,7 +12452,6 @@ startTestModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   startMode('TEST');
-  showComms('call.sample_start', 4, undefined, 'callname.hq');
 });
 
 start120ModeBtn.addEventListener('click', () => {
@@ -12490,6 +12521,18 @@ function showComms(key, seconds = 4, vars, speakerKey) {
   }
   commsHud.classList.remove('hidden');
   commsState.remaining = seconds;
+}
+// 敵（ゲリラ兵）を倒すたびに流す、強いプレイヤーへの恐れ・嫉妬のセリフ（8種類。直前と同じものは続けない）
+const GUERRILLA_KILL_CALLS = [
+  'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4',
+  'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8'
+];
+let lastGuerrillaCallIdx = -1;
+function showGuerrillaKillComms() {
+  let idx = Math.floor(Math.random() * GUERRILLA_KILL_CALLS.length);
+  if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(Math.random() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
+  lastGuerrillaCallIdx = idx;
+  showComms(GUERRILLA_KILL_CALLS[idx], 3.5, undefined, 'callname.guerrilla');
 }
 function updateCommsHud(dt) {
   if (commsState.remaining <= 0) return;

@@ -4,6 +4,15 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00074.20261220_15-30-00]
+- Comms: HQ lines at the start of Test Mode and 120-second mode (call.hq_start_test / call.hq_start_120); 8 guerrilla lines (fear and envy toward the strong player) played at random, never the same one twice in a row, each time an enemy is destroyed (call.guerrilla_kill_1..8, speaker callname.guerrilla); replaced the sample call
+
+[Ver.1.02.00073.20261220_15-00-00]
+- Comms HUD: made the speaker name and the lines slightly larger (ja 12px to 14px, en 9px to 10.5px; the box width follows); added a very short fade-out (0.18s) when the text disappears
+
+[Ver.1.02.00072.20261220_14-30-00]
+- Comms HUD: its horizontal center now follows the crosshair center line (it moves with the reticle when the layout shifts it, such as in landscape)
+
 [Ver.1.02.00071.20261220_14-00-00]
 - Added a Reset all settings button at the bottom of the settings drawer: sensitivity, ground inertia, boost power, camera distance and spring camera return to their defaults (TUNING_DEFAULTS in js/14-weapons-config.js)
 - Camera distance slider range changed to 7.6-16.4 m so that the default 11.2 m is exactly on its step grid (it was snapped to 11.1 before)

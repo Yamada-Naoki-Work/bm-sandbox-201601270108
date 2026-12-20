@@ -83,6 +83,10 @@ function applyCameraReticleViewOffset(w, h) {
   if (reticleBox) {
     reticleBox.style.left = `${(layoutState.currentReticleFracX * 100).toFixed(3)}%`;
   }
+  // 通話テキストHUDの左右中央は、クロスヘアの中心線に揃える（横画面で照準が左右にずれても連動）
+  if (commsHud) {
+    commsHud.style.left = `${(layoutState.currentReticleFracX * 100).toFixed(3)}%`;
+  }
 }
 
 function computeOrientationAdjustedFov(aspect) {

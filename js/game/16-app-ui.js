@@ -204,6 +204,8 @@ function startMode(modeKey) {
       ? tx('fb.mode120_start', { area: areaCfg.label })
       : tx('fb.test_start', { area: areaCfg.label })
   );
+  // 開始時の司令部の通話
+  showComms(gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', 4, undefined, 'callname.hq');
 }
 
 function openMainMenu() {
@@ -240,7 +242,6 @@ startTestModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   startMode('TEST');
-  showComms('call.sample_start', 4, undefined, 'callname.hq');
 });
 
 start120ModeBtn.addEventListener('click', () => {
@@ -310,6 +311,18 @@ function showComms(key, seconds = 4, vars, speakerKey) {
   }
   commsHud.classList.remove('hidden');
   commsState.remaining = seconds;
+}
+// 敵（ゲリラ兵）を倒すたびに流す、強いプレイヤーへの恐れ・嫉妬のセリフ（8種類。直前と同じものは続けない）
+const GUERRILLA_KILL_CALLS = [
+  'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4',
+  'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8'
+];
+let lastGuerrillaCallIdx = -1;
+function showGuerrillaKillComms() {
+  let idx = Math.floor(Math.random() * GUERRILLA_KILL_CALLS.length);
+  if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(Math.random() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
+  lastGuerrillaCallIdx = idx;
+  showComms(GUERRILLA_KILL_CALLS[idx], 3.5, undefined, 'callname.guerrilla');
 }
 function updateCommsHud(dt) {
   if (commsState.remaining <= 0) return;

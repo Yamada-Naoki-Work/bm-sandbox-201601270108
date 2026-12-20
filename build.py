@@ -462,7 +462,7 @@ def generate_texts_data():
         t = p.read_text(encoding="utf-8")
         for m in re.finditer(r"""\b(?:tx|showComms)\(\s*['"]([a-z0-9_.]+)['"]""", t):
             used.add((m.group(1), p.relative_to(ROOT).as_posix()))
-        for m in re.finditer(r"""['"](callname\.[a-z0-9_.]+)['"]""", t):
+        for m in re.finditer(r"""['"]((?:callname|call)\.[a-z0-9_.]+)['"]""", t):
             used.add((m.group(1), p.relative_to(ROOT).as_posix()))
         for m in re.finditer(r'data-i18n(?:-html|-title)?="([a-z0-9_.]+)"', t):
             used.add((m.group(1), p.relative_to(ROOT).as_posix()))

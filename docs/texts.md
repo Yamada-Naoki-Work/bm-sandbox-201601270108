@@ -189,7 +189,17 @@ HTML を含みます（`<b>` と色クラス）。
 | キー | ja | en |
 |---|---|---|
 | callname.hq | 司令部 | HQ |
-| call.sample_start | こちら司令部。\nテスト演習を開始する。 | HQ here.\nStarting the test drill. |
+| callname.guerrilla | ゲリラ兵 | Guerrilla |
+| call.hq_start_test | こちら司令部。\nテスト演習を開始する。 | HQ here.\nStarting the test drill. |
+| call.hq_start_120 | 制限時間は120秒。\n一機でも多く撃墜しろ。 | Time limit: 120 seconds.\nTake down as many as you can. |
+| call.guerrilla_kill_1 | あいつ、化け物か……。\n一瞬で落とされた！ | Is he even human...?\nDown in a heartbeat! |
+| call.guerrilla_kill_2 | なんでお前だけ、\nそんなに強いんだ……！ | Why is it only you\nwho gets to be that strong...! |
+| call.guerrilla_kill_3 | くそっ、あの機体……\n俺にもあれがあれば！ | Damn that machine...\nIf only I had one like it! |
+| call.guerrilla_kill_4 | 来るな、こっちに来るな！\nもう嫌だ、逃げたい！ | Stay back, stay away!\nI cannot take this, I want out! |
+| call.guerrilla_kill_5 | 仲間がまた消えた……。\n次は俺の番か……？ | Another one of us gone...\nAm I next...? |
+| call.guerrilla_kill_6 | 選ばれた者の力か……。\n悔しいが、勝てない。 | The power of the chosen...\nI hate it, but I cannot win. |
+| call.guerrilla_kill_7 | 撃つな、頼む……！\nあれは人間じゃない！ | Do not fire, please...!\nThat thing is not human! |
+| call.guerrilla_kill_8 | あいつだけ別格だ。\n妬ましいほどにな……。 | He is in a class of his own.\nI almost envy him... |
 
 ## アクション通知
 

@@ -114,6 +114,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
       gameModeState.kills += 1;
       syncMode120TimerHUD();
     }
+    showGuerrillaKillComms();
     MechAudio.playExplosion();
     spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
     addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
