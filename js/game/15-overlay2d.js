@@ -123,8 +123,7 @@ function drawTouchInputVisualizer(ctx) {
     ctx.lineWidth = (2.0 + 2.4 * spdNorm) * (0.55 + 0.45 * ratio);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = fl.color;
-    ctx.shadowBlur = 8 * spdNorm;
+    applyHudGlow(ctx, fl.color, spdNorm);
     ctx.beginPath();
     ctx.moveTo(fl.points[0].x, fl.points[0].y);
     for (let i = 1; i < fl.points.length; i++) {
@@ -212,7 +211,8 @@ const _compassDir = new THREE.Vector3();
 // ロックオン表示  ＜◇＞
 //   ◇   : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
 //   ＜＞ : 左「＜」= 左腕、右「＞」= 右腕の照準合わせ（firstShotRatio 0→1）。
-//          始まる前は白。経過とともに先端（上下の中央）から上下の端へ向かって赤くなり、完了で全体が赤。
+//          始まる前は青（ロックオン前の□と同じ色）。経過とともに先端（上下の中央）から上下の端へ向かって赤くなり
+//          （青との境目に白い点）、完了で全体が赤。
 //          リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
 // ---------------------------------------------------------------------------
 const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇と＜＞の線の太さ（他のHUDと同じ細線）
@@ -235,15 +235,22 @@ function getLockChevronKick(armState) {
 }
 
 // ＜ または ＞ を1つ描く。tipX は先端（◇側と反対を向く頂点）の x、dir は外向き（＜ = -1、＞ = +1）
+//   照準合わせ前: 青（ロックオン前の□と同じ色）
+//   照準合わせ中: 先端から上下の端へ赤が伸び、青との境目に白い点を置く
+//   完了: 全体が赤
+const LOCK_CHEVRON_EDGE_DOT_RADIUS = 1.0;   // 青と赤の境目の白い点の半径(px)
+
 function drawLockChevron(ctx, tipX, cy, dir, ratio) {
   const endX = tipX - dir * LOCK_CHEVRON_WIDTH;
   const h = LOCK_CHEVRON_HALF_HEIGHT;
+  const pointAt = (toY, t) => [tipX + (endX - tipX) * t, cy + (toY - cy) * t];
   const arm = (toY, t) => {
+    const [x, y] = pointAt(toY, t);
     ctx.moveTo(tipX, cy);
-    ctx.lineTo(tipX + (endX - tipX) * t, cy + (toY - cy) * t);
+    ctx.lineTo(x, y);
   };
-  // 下地（白）
-  ctx.strokeStyle = bmRgba('white', 0.9);
+  // 下地（青）
+  ctx.strokeStyle = bmRgba('sky-400', 0.78);
   ctx.beginPath();
   arm(cy - h, 1);
   arm(cy + h, 1);
@@ -256,6 +263,16 @@ function drawLockChevron(ctx, tipX, cy, dir, ratio) {
     arm(cy - h, t);
     arm(cy + h, t);
     ctx.stroke();
+  }
+  // 青と赤の境目（照準合わせ中だけ）
+  if (t > 0 && t < 1) {
+    ctx.fillStyle = bmRgba('white', 0.95);
+    [cy - h, cy + h].forEach((toY) => {
+      const [x, y] = pointAt(toY, t);
+      ctx.beginPath();
+      ctx.arc(x, y, LOCK_CHEVRON_EDGE_DOT_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 }
 
@@ -518,8 +535,7 @@ function drawOverlay2D() {
       ctx2d.lineWidth = 2.4;
       ctx2d.lineJoin = 'round';
       ctx2d.lineCap = 'round';
-      ctx2d.shadowColor = accent;
-      ctx2d.shadowBlur = 8;
+      applyHudGlow(ctx2d, accent);
       ctx2d.beginPath();
       ctx2d.moveTo(cx, cy);
       ctx2d.lineTo(elbowX, elbowY);
@@ -601,8 +617,7 @@ function drawOverlay2D() {
     ctx2d.strokeStyle = accentHex;
     ctx2d.lineWidth = 4.5;
     ctx2d.lineCap = 'round';
-    ctx2d.shadowColor = accentHex;
-    ctx2d.shadowBlur = 8;
+    applyHudGlow(ctx2d, accentHex);
     ctx2d.beginPath();
     ctx2d.arc(gx, gy, radius - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
     ctx2d.stroke();

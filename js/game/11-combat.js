@@ -107,14 +107,14 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   if (enemy.hp <= 0) {
     enemy.alive = false;
     enemy.respawnTimer = 6.5;
-    enemy.rig.root.visible = false;
+    // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+    startWreck(enemy, enemy.rig);
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.kills += 1;
       syncMode120TimerHUD();
     }
     showGuerrillaKillComms();
-    MechAudio.playExplosion();
-    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
+    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
     addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
     if (lockSystem.lockedTarget === enemy) {
       clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
@@ -140,10 +140,10 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     mech.isDestroyed = true;
     mech.respawnTimer = 2.6;
     destroyFlashTimer = DESTROY_FLASH_DURATION;
-    playerRig.root.visible = false;
-    MechAudio.playExplosion();
+    // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+    startWreck(mech, playerRig);
     clearLockPreservingView(tx('fb.armor_critical'), false);
-    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
+    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
 
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.deaths += 1;
@@ -503,6 +503,8 @@ function spawnEnemies() {
       maxHp: cfg.hp,
       alive: true,
       respawnTimer: 0,
+      wreckTimer: 0,
+      wreckRadius: 0,
       fireCooldown: 1.5 + idx * 0.7,
       fireRate: cfg.fireRate,
       grenadeReloadTimer: 2.2 + idx * 1.1,

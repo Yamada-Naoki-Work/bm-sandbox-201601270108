@@ -274,6 +274,71 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 9. 撃破後の爆発: 2秒後に爆発、半径=モデルの大きさの2倍、ダメージ=max(100, 25×直径)、誘爆、接地時だけ砂煙 ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 11 }); window.__step(10);
+      enemyAttackEnabled = false;
+      const activeDust = () => blastDustPool.filter((p) => p.active).length;
+      const [a, b] = enemies;
+      // A の近くに B と自機を置く
+      const ax = 0, az = -20;
+      const place = (e, x, z) => { e.homeX = x; e.homeZ = z; e.patrolR = 0; e.pos.set(x, getFootprintGroundHeightAt(x, z, 0.95) + 0.03, z); e.vel.set(0, 0, 0); };
+      place(a, ax, az);
+      const radiusA = getWreckBlastRadius(a.rig.boundRadius);
+      place(b, ax + radiusA * 0.6, az);
+      b.hp = 50;   // A の爆発で撃破され、誘爆するように
+      mech.pos.set(ax - radiusA * 0.6, getGroundHeightAt(ax - radiusA * 0.6, az), az); mech.vel.set(0, 0, 0); mech.isGrounded = true;
+      const hp0 = mech.hp;
+      window.__step(2);
+      damageEnemy(a, 99999, null);
+      const out = { radiusA, boundA: a.rig.boundRadius, wreckRadiusA: a.wreckRadius, dmgA: getWreckBlastDamage(radiusA) };
+      window.__step(114);   // 1.9 秒
+      out.visibleBefore = a.rig.root.visible; out.bAliveBefore = b.alive; out.dustBefore = activeDust();
+      window.__step(10);    // 2.07 秒
+      out.visibleAfter = a.rig.root.visible; out.bAliveAfter = b.alive; out.dustAfter = activeDust();
+      out.playerDamage = hp0 - mech.hp;
+      out.bWreckTimer = b.wreckTimer;
+      // 1回目の爆風で自機は吹き飛ばされるので、B の隣に戻してから誘爆を待つ
+      const hp1 = mech.hp;
+      mech.pos.set(b.pos.x - 2, getGroundHeightAt(b.pos.x - 2, b.pos.z), b.pos.z); mech.vel.set(0, 0, 0); mech.isGrounded = true;
+      window.__step(125);   // B の誘爆（さらに 2 秒）
+      out.playerDamageChain = hp1 - mech.hp;
+      out.bVisibleAfterChain = b.rig.root.visible;
+      out.playerDamageTotal = hp0 - mech.hp;
+      out.dmgB = getWreckBlastDamage(getWreckBlastRadius(b.rig.boundRadius));
+      out.formula = [getWreckBlastDamage(10), getWreckBlastDamage(1), getWreckBlastDamage(2), getWreckBlastDamage(3)];
+      return out;
+    });
+    check('爆発: ダメージ式（半径10mで500、最低100、直径に比例）', JSON.stringify(r.formula) === JSON.stringify([500, 100, 100, 150]), r.formula);
+    check('爆発: 半径はモデルを包む球の半径の2倍', Math.abs(r.wreckRadiusA - r.boundA * 2) < 1e-9 && r.boundA > 1, r);
+    check('爆発: 2秒経つまでは残骸が残っている', r.visibleBefore && r.bAliveBefore && r.dustBefore === 0, r);
+    check('爆発: 2秒後に爆発して残骸が消え、接地していれば砂煙が出る', !r.visibleAfter && r.dustAfter > 20, r);
+    check('爆発: 範囲内の機体（敵・自機）にダメージ', !r.bAliveAfter && Math.abs(r.playerDamage - r.dmgA) < 1e-6, r);
+    check('爆発: 撃破された機体が誘爆する', r.bWreckTimer > 1.9 && !r.bVisibleAfterChain && Math.abs(r.playerDamageChain - r.dmgB) < 1e-6, r);
+    check('爆発: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 12 }); window.__step(10);
+      enemyAttackEnabled = false;
+      mech.pos.y = 300; mech.vel.set(0, 0, 0); mech.isGrounded = false;
+      damagePlayer(99999, null);
+      const y0 = mech.pos.y;
+      window.__step(60);
+      const visibleMid = playerRig.root.visible, yMid = mech.pos.y;
+      window.__step(65);
+      return { y0, yMid, visibleMid, visibleAfter: playerRig.root.visible, grounded: mech.isGrounded, dust: blastDustPool.filter((p) => p.active).length };
+    });
+    check('爆発: 空中で撃破された残骸は落下する', r.yMid < r.y0 - 5 && r.visibleMid, r);
+    check('爆発: 空中で爆発したときは砂煙を出さない', !r.visibleAfter && !r.grounded && r.dust === 0, r);
+    check('爆発（空中）: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
   process.exit(failed ? 1 : 0);

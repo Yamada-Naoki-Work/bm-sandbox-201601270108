@@ -11,6 +11,10 @@
   /* HUDの透明度ルール：最小20%～最大80%（js/07-hud-alpha.js と同じ値）。完全不透明なHUDは作らない */
   --hud-alpha-min: 0.2;
   --hud-alpha-max: 0.8;
+  /* HUDの光彩（グロー）：全HUD共通。ロックオン中の照準リングの光彩が基準（js/07-hud-alpha.js の HUD_GLOW_* と同じ値）
+     ぼかし幅（グラデーションの階調）と透明度を揃え、色だけ各HUDで変える。重ね掛けはしない（1層のみ） */
+  --hud-glow-blur: 16px;
+  --hud-glow-alpha: 0.8;
   /* 基本 */
   --c-white: 255, 255, 255;   /* #ffffff */
   --c-black: 0, 0, 0;         /* #000000 */
@@ -215,7 +219,7 @@ html, body {
   font-size: 10.5px;
   font-weight: 900;
   letter-spacing: 0.05em;
-  box-shadow: 0 0 16px rgba(var(--c-red-500), 0.85);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
   white-space: nowrap;
   animation: penaltyPopShake 0.14s ease-in-out infinite alternate;
 }
@@ -671,14 +675,14 @@ html, body {
   font-variant-numeric: tabular-nums;
   color: rgb(var(--c-orange-400));
   opacity: 0.26;
-  text-shadow: 0 0 10px rgba(var(--c-orange-500), 0.55), 0 1px 3px rgba(var(--c-black), 0.95);
+  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
   transition: color 0.15s ease, text-shadow 0.15s ease;
 }
 .armor-arc-pct.low {
   color: rgb(var(--c-alert-red-soft));
-  text-shadow: 0 0 12px rgba(var(--c-red-500), 0.9), 0 1px 3px rgba(var(--c-black), 0.95);
+  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 
@@ -696,7 +700,7 @@ html, body {
 }
 .arc-damage.draining {
   opacity: 0.24;
-  filter: drop-shadow(0 0 6px rgba(var(--c-white), 0.95));
+  filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
 }
 
 @keyframes arcDamageBlink {
@@ -704,7 +708,7 @@ html, body {
     stroke: rgb(var(--c-white));
     stroke-opacity: 0.8;
     stroke-width: 5.8;
-    filter: drop-shadow(0 0 8px rgb(var(--c-white))) drop-shadow(0 0 16px rgb(var(--c-white)));
+    filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
   }
   100% {
     stroke: rgb(var(--c-slate-200));
@@ -778,7 +782,7 @@ html, body {
   border-radius: 50%;
   border: 2px solid rgb(var(--c-yellow-300));
   background: rgba(var(--c-yellow-300), 0.06);
-  box-shadow: 0 0 14px rgba(var(--c-yellow-300), 0.30);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-300), var(--hud-glow-alpha));
   pointer-events: none;
   z-index: 41;
   transition: border-color 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
@@ -798,12 +802,12 @@ html, body {
   transform: translate(-50%, -50%) scale(1.22);
   border-color: rgb(var(--c-sky-400));
   background: rgba(var(--c-sky-400), 0.08);
-  box-shadow: 0 0 18px rgba(var(--c-sky-400), 0.36);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
 }
 .radial-cursor.on-target.right-arm {
   border-color: rgb(var(--c-orange-400));
   background: rgba(var(--c-orange-400), 0.08);
-  box-shadow: 0 0 18px rgba(var(--c-orange-400), 0.36);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
 }
 /* 左腕用・右腕用スロットを、クロスヘアを中心とする円弧トラックで囲む（path の d は JS が設定） */
 .radial-group-svg {
@@ -871,12 +875,12 @@ html, body {
   background: rgba(var(--c-sky-500), 0.12);
   border: 2px solid rgba(var(--c-white), 0.62);
   color: rgb(var(--c-white));
-  box-shadow: 0 0 18px rgba(var(--c-sky-400), 0.36), 0 0 8px rgba(var(--c-white), 0.30);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   z-index: 40;
 }
 .radial-slot-node.highlighted.right-arm {
   background: rgba(var(--c-orange-500), 0.14);
-  box-shadow: 0 0 18px rgba(var(--c-orange-400), 0.36), 0 0 8px rgba(var(--c-white), 0.30);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
 }
 
 /* HUD：警告表示・円弧の点滅（低ブースト／オーバーヒート／射程外／リロード） */
@@ -893,7 +897,7 @@ html, body {
   background: rgba(var(--c-red-700), 0.26);
   border: 1px solid rgba(var(--c-red-300), 0.38);
   color: rgba(var(--c-white), 0.62);
-  box-shadow: 0 0 14px rgba(var(--c-red-500), 0.22);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -907,7 +911,7 @@ html, body {
   background: rgba(var(--c-red-600), 0.96);
   border-color: rgb(var(--c-yellow-200));
   color: rgb(var(--c-white));
-  box-shadow: 0 0 22px rgba(var(--c-red-500), 1.0), 0 0 8px rgba(var(--c-yellow-200), 0.9);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
   animation: overheatAlertFlash 0.11s linear infinite alternate;
 }
 
@@ -976,7 +980,7 @@ html, body {
   background: rgba(var(--c-amber-700), 0.90);
   border: 1px solid rgba(var(--c-amber-400), 0.95);
   color: rgb(var(--c-amber-100));
-  box-shadow: 0 0 10px rgba(var(--c-amber-500), 0.55);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-amber-500), var(--hud-glow-alpha));
 }
 
 @keyframes oorPulse {
@@ -1004,20 +1008,20 @@ html, body {
     stroke: rgb(var(--c-alert-red));
     stroke-opacity: 0.8;
     stroke-width: 7.2;
-    filter: drop-shadow(0 0 8px rgb(var(--c-alert-red))) drop-shadow(0 0 14px rgb(var(--c-orange-400)));
+    filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-alert-red), var(--hud-glow-alpha)));
   }
   to {
     stroke: rgb(var(--c-yellow-200));
     stroke-opacity: 0.2;
     stroke-width: 5.0;
-    filter: drop-shadow(0 0 2px rgb(var(--c-red-500)));
+    filter: none;
   }
 }
 
 @keyframes arcBgOverheatBlink {
   from {
     stroke: rgba(var(--c-red-500), 0.72);
-    filter: drop-shadow(0 0 8px rgba(var(--c-red-500), 0.9));
+    filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha)));
   }
   to {
     stroke: rgba(var(--c-red-950), 0.35);
@@ -1032,7 +1036,7 @@ html, body {
   inset: 16px;
   border: 1.5px solid rgba(var(--c-sky-400), 0.24);
   border-radius: 50%;
-  box-shadow: 0 0 8px rgba(var(--c-sky-400), 0.08);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   transition: transform 0.08s ease-out, border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
 }
 
@@ -1043,7 +1047,7 @@ html, body {
   border-radius: 50%;
   opacity: 0;
   transform: scale(1.95);
-  box-shadow: 0 0 12px rgba(var(--c-sky-400), 0.16);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   pointer-events: none;
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
@@ -1076,7 +1080,7 @@ html, body {
   border-width: 2px;
   transform: scale(1.0);
   background: rgba(var(--c-red-500), 0.08);
-  box-shadow: 0 0 16px rgba(var(--c-red-500), 0.8);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
 }
 
 .reticle-box.melee .reticle-ring {
@@ -1539,7 +1543,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   opacity: 0.8;
   border-color: rgb(var(--c-yellow-300));
   background: rgba(var(--c-slate-800), 0.96);
-  box-shadow: 0 0 20px rgba(var(--c-yellow-400), 0.55);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-400), var(--hud-glow-alpha));
   transform: scale(1.06);
 }
 .center-swap-progress {

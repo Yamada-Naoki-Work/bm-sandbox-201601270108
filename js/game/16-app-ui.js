@@ -92,6 +92,7 @@ function resetAll(customFeedback = null) {
   mech.rightMeleeSwingTimer = 0;
   mech.isDestroyed = false;
   mech.respawnTimer = 0;
+  mech.wreckTimer = 0;
   if (centerSwapBtn) centerSwapBtn.classList.remove('destroyed-dim');
   mech.prevVelX = 0;
   mech.prevVelZ = 0;

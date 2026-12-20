@@ -155,7 +155,7 @@ function updatePlayerRespawn(dt, m = mech) {
   }
   if (m.isDestroyed) {
     m.respawnTimer -= dt;
-    if (m.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
+    if (m.respawnTimer <= 0 && !(m.wreckTimer > 0) && gameModeState.screen === 'PLAYING') {
       const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
       const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
       m.isDestroyed = false;
@@ -262,8 +262,9 @@ function updateActionStateTimer(dt, m = mech) {
 const RETRO_BRAKE_RATE = 2.1;
 
 // 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
+// 撃破後の残骸（爆発まで）も、重力・抵抗・衝突だけは働く（空中で撃破されれば落ちる）
 function integratePlayerMotion(dt, m = mech) {
-  if (!m.isDestroyed) {
+  if (!m.isDestroyed || m.wreckTimer > 0) {
     const isAirDash = !m.isGrounded && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE');
     let dragRate = 2.4 * tuning.groundDragFactor;
     if (!m.isGrounded) {
@@ -606,6 +607,7 @@ function updateSimulation(dt, elapsedSec) {
   updateEnemies(dt, elapsedSec);
   updateGrenades(dt);
   updateProjectiles(dt);
+  updateWrecks(dt);
   updateParticlesAndEffects(dt);
   updateMechRig(dt, elapsedSec);
   updateVaporTrails(dt, camera.position);

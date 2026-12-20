@@ -48,12 +48,13 @@ js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築
 js/game/05-mech-rig.js      機体モデル
 js/game/06-world-effects.js 予測線・ロックオンリング・蒸気トレイル・パーティクル
-js/game/07-ground-friction.js 接地摩擦エフェクト
+js/game/07-ground-friction.js 接地摩擦エフェクト・爆発の砂煙
 js/game/08-line-of-sight.js 視線・視認判定
 js/game/09-player-camera.js 機体状態（createMechState / mechs / mech）・ロックオン・スプリングカメラ
 js/game/10-movement-routing.js 入力状態・衝突解決・長押し（逆噴射ブレーキ）
 js/game/11-combat.js        敵・手榴弾・ダメージ・弾丸
 js/game/11b-mech-commands.js 機体への操作コマンド（TAP/FLICK/AIM/RETRO/EQUIP）の実行。入力とシミュレーションの境目
+js/game/11c-wreck-explosion.js 撃破された機体の残骸と爆発（2秒後に爆発・範囲ダメージ・誘爆・接地時の砂煙）
 js/game/12-touch-input.js   スワイプ/タップ/フリックの判定（コマンドに変換して積む）とポインタイベント
 js/game/13-combat-update.js 射撃・ロックオン・敵/弾/エフェクト更新
 js/game/14-simulation.js    機体リグ更新と物理シミュレーション（simulateMech / updateSimulation）
@@ -88,6 +89,9 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   変更後は `python build.py` で `dist/` も作り直します。
 - **通話テキスト（`call.*`）は最大2行、日本語は1行が全角22文字以内、ドイツ語基準で1行60文字以内です。** `docs/texts.md` に書き、`build.py` が超過を検出して止まります。話者名（`callname.*`）は1行のみ、1行の上限は本文と同じです（上限は `build.py` の `COMMS_*` と `css/style.css` の `--comms-ja-chars`）。
 - **HUDの透明度は 0（非表示）または 0.2〜0.8 の範囲に限ります。完全不透明なHUDは作りません。** CSSは `--hud-alpha-min/max`、JSは `HUD_ALPHA_MIN/MAX` と `hudAlpha()` を使います。親子の値は掛け算で効くので、ルート要素にも上限 0.8 を付けます。範囲外の値は `build.py` が検出して止まります（メニュー画面の `.mode-btn-desc` は対象外）。
+- **HUDの光彩（グロー）は全HUD共通のぼかし幅と透明度を使います。** CSS は `0 0 var(--hud-glow-blur) rgba(var(--c-色名), var(--hud-glow-alpha))`、
+  JS は `hudGlowFilter(色)`（style.filter 用）と `applyHudGlow(ctx, 色)`（Canvas 用）を使い、色だけを変えます（基準はロックオン中の照準リング）。
+  重ね掛けはしません。`build.py` が直書きを検出して止まります（メニュー・リザルト画面と通話テキストの暗い縁取りは対象外）。
 - **乱数は `Math.random()` を直接使いません。** 勝敗に関わるもの（弾のばらつき、敵AI、ダメージなど）は `simRandom()`、
   見た目だけのもの（パーティクル、砂煙、効果音、通話の選択など）は `fxRandom()` を使います（`js/08-rng.js`）。
   見た目の処理で `simRandom()` を使うと、描画の有無で消費数が端末ごとに変わり、対人VS で結果がずれます。`build.py` が `Math.random()` を検出して止まります。

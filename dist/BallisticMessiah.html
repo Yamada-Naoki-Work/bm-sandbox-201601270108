@@ -21,6 +21,10 @@
   /* HUDの透明度ルール：最小20%～最大80%（js/07-hud-alpha.js と同じ値）。完全不透明なHUDは作らない */
   --hud-alpha-min: 0.2;
   --hud-alpha-max: 0.8;
+  /* HUDの光彩（グロー）：全HUD共通。ロックオン中の照準リングの光彩が基準（js/07-hud-alpha.js の HUD_GLOW_* と同じ値）
+     ぼかし幅（グラデーションの階調）と透明度を揃え、色だけ各HUDで変える。重ね掛けはしない（1層のみ） */
+  --hud-glow-blur: 16px;
+  --hud-glow-alpha: 0.8;
   /* 基本 */
   --c-white: 255, 255, 255;   /* #ffffff */
   --c-black: 0, 0, 0;         /* #000000 */
@@ -225,7 +229,7 @@ html, body {
   font-size: 10.5px;
   font-weight: 900;
   letter-spacing: 0.05em;
-  box-shadow: 0 0 16px rgba(var(--c-red-500), 0.85);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
   white-space: nowrap;
   animation: penaltyPopShake 0.14s ease-in-out infinite alternate;
 }
@@ -681,14 +685,14 @@ html, body {
   font-variant-numeric: tabular-nums;
   color: rgb(var(--c-orange-400));
   opacity: 0.26;
-  text-shadow: 0 0 10px rgba(var(--c-orange-500), 0.55), 0 1px 3px rgba(var(--c-black), 0.95);
+  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
   transition: color 0.15s ease, text-shadow 0.15s ease;
 }
 .armor-arc-pct.low {
   color: rgb(var(--c-alert-red-soft));
-  text-shadow: 0 0 12px rgba(var(--c-red-500), 0.9), 0 1px 3px rgba(var(--c-black), 0.95);
+  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 
@@ -706,7 +710,7 @@ html, body {
 }
 .arc-damage.draining {
   opacity: 0.24;
-  filter: drop-shadow(0 0 6px rgba(var(--c-white), 0.95));
+  filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
 }
 
 @keyframes arcDamageBlink {
@@ -714,7 +718,7 @@ html, body {
     stroke: rgb(var(--c-white));
     stroke-opacity: 0.8;
     stroke-width: 5.8;
-    filter: drop-shadow(0 0 8px rgb(var(--c-white))) drop-shadow(0 0 16px rgb(var(--c-white)));
+    filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
   }
   100% {
     stroke: rgb(var(--c-slate-200));
@@ -788,7 +792,7 @@ html, body {
   border-radius: 50%;
   border: 2px solid rgb(var(--c-yellow-300));
   background: rgba(var(--c-yellow-300), 0.06);
-  box-shadow: 0 0 14px rgba(var(--c-yellow-300), 0.30);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-300), var(--hud-glow-alpha));
   pointer-events: none;
   z-index: 41;
   transition: border-color 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
@@ -808,12 +812,12 @@ html, body {
   transform: translate(-50%, -50%) scale(1.22);
   border-color: rgb(var(--c-sky-400));
   background: rgba(var(--c-sky-400), 0.08);
-  box-shadow: 0 0 18px rgba(var(--c-sky-400), 0.36);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
 }
 .radial-cursor.on-target.right-arm {
   border-color: rgb(var(--c-orange-400));
   background: rgba(var(--c-orange-400), 0.08);
-  box-shadow: 0 0 18px rgba(var(--c-orange-400), 0.36);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
 }
 /* 左腕用・右腕用スロットを、クロスヘアを中心とする円弧トラックで囲む（path の d は JS が設定） */
 .radial-group-svg {
@@ -881,12 +885,12 @@ html, body {
   background: rgba(var(--c-sky-500), 0.12);
   border: 2px solid rgba(var(--c-white), 0.62);
   color: rgb(var(--c-white));
-  box-shadow: 0 0 18px rgba(var(--c-sky-400), 0.36), 0 0 8px rgba(var(--c-white), 0.30);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   z-index: 40;
 }
 .radial-slot-node.highlighted.right-arm {
   background: rgba(var(--c-orange-500), 0.14);
-  box-shadow: 0 0 18px rgba(var(--c-orange-400), 0.36), 0 0 8px rgba(var(--c-white), 0.30);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
 }
 
 /* HUD：警告表示・円弧の点滅（低ブースト／オーバーヒート／射程外／リロード） */
@@ -903,7 +907,7 @@ html, body {
   background: rgba(var(--c-red-700), 0.26);
   border: 1px solid rgba(var(--c-red-300), 0.38);
   color: rgba(var(--c-white), 0.62);
-  box-shadow: 0 0 14px rgba(var(--c-red-500), 0.22);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -917,7 +921,7 @@ html, body {
   background: rgba(var(--c-red-600), 0.96);
   border-color: rgb(var(--c-yellow-200));
   color: rgb(var(--c-white));
-  box-shadow: 0 0 22px rgba(var(--c-red-500), 1.0), 0 0 8px rgba(var(--c-yellow-200), 0.9);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
   animation: overheatAlertFlash 0.11s linear infinite alternate;
 }
 
@@ -986,7 +990,7 @@ html, body {
   background: rgba(var(--c-amber-700), 0.90);
   border: 1px solid rgba(var(--c-amber-400), 0.95);
   color: rgb(var(--c-amber-100));
-  box-shadow: 0 0 10px rgba(var(--c-amber-500), 0.55);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-amber-500), var(--hud-glow-alpha));
 }
 
 @keyframes oorPulse {
@@ -1014,20 +1018,20 @@ html, body {
     stroke: rgb(var(--c-alert-red));
     stroke-opacity: 0.8;
     stroke-width: 7.2;
-    filter: drop-shadow(0 0 8px rgb(var(--c-alert-red))) drop-shadow(0 0 14px rgb(var(--c-orange-400)));
+    filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-alert-red), var(--hud-glow-alpha)));
   }
   to {
     stroke: rgb(var(--c-yellow-200));
     stroke-opacity: 0.2;
     stroke-width: 5.0;
-    filter: drop-shadow(0 0 2px rgb(var(--c-red-500)));
+    filter: none;
   }
 }
 
 @keyframes arcBgOverheatBlink {
   from {
     stroke: rgba(var(--c-red-500), 0.72);
-    filter: drop-shadow(0 0 8px rgba(var(--c-red-500), 0.9));
+    filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha)));
   }
   to {
     stroke: rgba(var(--c-red-950), 0.35);
@@ -1042,7 +1046,7 @@ html, body {
   inset: 16px;
   border: 1.5px solid rgba(var(--c-sky-400), 0.24);
   border-radius: 50%;
-  box-shadow: 0 0 8px rgba(var(--c-sky-400), 0.08);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   transition: transform 0.08s ease-out, border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
 }
 
@@ -1053,7 +1057,7 @@ html, body {
   border-radius: 50%;
   opacity: 0;
   transform: scale(1.95);
-  box-shadow: 0 0 12px rgba(var(--c-sky-400), 0.16);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   pointer-events: none;
   transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
@@ -1086,7 +1090,7 @@ html, body {
   border-width: 2px;
   transform: scale(1.0);
   background: rgba(var(--c-red-500), 0.08);
-  box-shadow: 0 0 16px rgba(var(--c-red-500), 0.8);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
 }
 
 .reticle-box.melee .reticle-ring {
@@ -1549,7 +1553,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   opacity: 0.8;
   border-color: rgb(var(--c-yellow-300));
   background: rgba(var(--c-slate-800), 0.96);
-  box-shadow: 0 0 20px rgba(var(--c-yellow-400), 0.55);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-400), var(--hud-glow-alpha));
   transform: scale(1.06);
 }
 .center-swap-progress {
@@ -2115,7 +2119,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00085.20261220_21-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00089.20261220_23-00-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2826,10 +2830,12 @@ const ENEMY_GRENADE_SPEC = {
 // ============================================================================
 // 07-hud-alpha.js
 // HUDの透明度ルール：すべてのHUDの透明度は 最小20% ～ 最大80%（完全不透明なHUDは存在しない）
-// 主な定義: HUD_ALPHA_MIN, HUD_ALPHA_MAX, hudAlpha
+// HUDの光彩（グロー）ルール：全HUD共通のぼかし幅と透明度（ロックオン中の照準リングの光彩が基準）。色だけ各HUDで変える
+// 主な定義: HUD_ALPHA_MIN, HUD_ALPHA_MAX, hudAlpha, HUD_GLOW_BLUR_PX, HUD_GLOW_ALPHA, hudGlowRgba, hudGlowFilter, applyHudGlow
 //   ・計算で求める値は hudAlpha(v) を通す（0 は「非表示」として許可）
 //   ・固定値は 0.2〜0.8 の範囲で直接書く（build.py が範囲外を検出して止まる）
 //   ・CSS 側の同じ値は :root の --hud-alpha-min / --hud-alpha-max
+//   ・光彩は CSS では --hud-glow-blur / --hud-glow-alpha、JS では下の hudGlowFilter / applyHudGlow を使う（build.py が直書きを検出して止まる）
 // ============================================================================
 'use strict';
 
@@ -2839,6 +2845,31 @@ const HUD_ALPHA_MAX = 0.8;
 function hudAlpha(value) {
   if (!(value > 0)) return 0;
   return Math.min(HUD_ALPHA_MAX, Math.max(HUD_ALPHA_MIN, value));
+}
+
+// ---- 光彩（グロー）----------------------------------------------------------
+// CSS の box-shadow / drop-shadow のぼかし幅と Canvas の shadowBlur は、どちらも ぼかし幅 = 2σ のガウス分布なので同じ値で揃う
+const HUD_GLOW_BLUR_PX = 16;
+const HUD_GLOW_ALPHA = 0.8;
+
+// 色（パレットの色名 または '#rrggbb'）を光彩用の rgba にする
+function hudGlowRgba(color) {
+  if (typeof color === 'string' && color[0] === '#') {
+    const v = parseInt(color.slice(1, 7), 16);
+    return 'rgba(' + ((v >> 16) & 255) + ', ' + ((v >> 8) & 255) + ', ' + (v & 255) + ', ' + HUD_GLOW_ALPHA + ')';
+  }
+  return bmRgba(color, HUD_GLOW_ALPHA);
+}
+
+// SVG・HTML 要素の style.filter 用
+function hudGlowFilter(color) {
+  return 'drop-shadow(0 0 ' + HUD_GLOW_BLUR_PX + 'px ' + hudGlowRgba(color) + ')';
+}
+
+// Canvas 用。scale でぼかし幅だけを弱められる（速度に応じて出す演出など）。使い終わったら ctx.shadowBlur = 0
+function applyHudGlow(ctx, color, scale = 1) {
+  ctx.shadowColor = hudGlowRgba(color);
+  ctx.shadowBlur = HUD_GLOW_BLUR_PX * scale;
 }
   </script>
 
@@ -3507,7 +3538,7 @@ function updateArmorArcHUD(actualRatio, dt) {
     armorArcFill.style.opacity = isArmorChanging ? '0.8' : '0.24';
   }
   armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
-  armorArcFill.style.filter = isArmorChanging ? ('drop-shadow(0 0 7px ' + bmRgba(gaugeColor, 0.88) + ')') : 'none';
+  armorArcFill.style.filter = isArmorChanging ? hudGlowFilter(gaugeColor) : 'none';
   armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
   armorArcFill.classList.toggle('low-armor-blink', isLow);
 
@@ -3589,7 +3620,7 @@ function updateCurvedReticleHUD(
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
   leftArcFill.style.opacity = leftIncreasing ? '0.8' : (leftReady && !leftChanging ? '0.36' : '0.68');
   leftArcFill.style.strokeWidth = leftIncreasing ? '7.2' : '5.5';
-  leftArcFill.style.filter = leftIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
+  leftArcFill.style.filter = leftIncreasing ? hudGlowFilter('red-500') : 'none';
   leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   leftOorAlert.classList.toggle('active', leftOutOfRange);
 
@@ -3597,7 +3628,7 @@ function updateCurvedReticleHUD(
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
   rightArcFill.style.opacity = rightIncreasing ? '0.8' : (rightReady && !rightChanging ? '0.36' : '0.68');
   rightArcFill.style.strokeWidth = rightIncreasing ? '7.2' : '5.5';
-  rightArcFill.style.filter = rightIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
+  rightArcFill.style.filter = rightIncreasing ? hudGlowFilter('red-500') : 'none';
   rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   rightOorAlert.classList.toggle('active', rightOutOfRange);
 
@@ -3627,7 +3658,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.style.stroke = bmCss('alert-red');
     bottomArcFill.style.opacity = '0.8';
     bottomArcFill.style.strokeWidth = '7.2';
-    bottomArcFill.style.filter = ('drop-shadow(0 0 8px ' + bmRgba('alert-red', 0.92) + ')');
+    bottomArcFill.style.filter = hudGlowFilter('alert-red');
     bottomArcBg.style.stroke = '';
     bottomArcFill.classList.remove('low-boost-blink');
     bottomArcFill.classList.add('overheat-blink');
@@ -3639,7 +3670,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.style.stroke = bmCss('red-500');
     bottomArcFill.style.opacity = boostChanging ? '0.8' : '0.32';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
-    bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('red-500', 0.9) + ')') : 'none';
+    bottomArcFill.style.filter = boostChanging ? hudGlowFilter('red-500') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('overheat-blink');
     bottomArcFill.classList.add('low-boost-blink');
@@ -3651,7 +3682,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.style.stroke = bmCss('sky-400');
     bottomArcFill.style.opacity = boostChanging ? '0.8' : '0.24';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
-    bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('sky-400', 0.88) + ')') : 'none';
+    bottomArcFill.style.filter = boostChanging ? hudGlowFilter('sky-400') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('low-boost-blink', 'overheat-blink');
     bottomArcBg.classList.remove('overheat-blink');
@@ -6352,8 +6383,13 @@ function buildMechRig(palette, style = 'VANGUARD') {
     });
   }
 
+  // モデルの大きさ（モデルを包む球の半径 m）。撃破時の爆発範囲に使う（11c-wreck-explosion.js）
+  root.updateMatrixWorld(true);
+  const boundRadius = Math.round(new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
+
   scene.add(root);
   return {
+    boundRadius,
     root,
     style,
     pelvisGroup,
@@ -6818,7 +6854,7 @@ function addWorldLabel(worldPos, text, color = bmCss('amber-400'), scale = 1.0) 
 // ============================================================================
 // 07-ground-friction.js
 // 接地摩擦エフェクト（火花・土煙・土塊・閃光）
-// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+18)
+// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+23: blastDustPool, spawnBlastGroundDust, stepDustPuffs ほか)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -6852,7 +6888,7 @@ frictionSparkLines.renderOrder = 5;
 scene.add(frictionSparkLines);
 
 // 土・砂地面で土煙と同時に跳ね上がる土塊・砂利パーティクルメッシュ
-const MAX_FRICTION_CLODS = 90;
+const MAX_FRICTION_CLODS = 160;   // 摩擦の土くれ＋爆発の土くれ（spawnBlastGroundDust）
 const frictionClods = [];
 const frictionClodPositions = new Float32Array(MAX_FRICTION_CLODS * 6 * 3);
 const frictionClodColors = new Float32Array(MAX_FRICTION_CLODS * 6 * 3);
@@ -7020,6 +7056,116 @@ for (let i = 0; i < MAX_FRICTION_DUST; i++) {
     age: 0,
     maxLife: 0.75
   });
+}
+
+// ---- 爆発の砂煙（撃破された機体の爆発。11c-wreck-explosion.js から呼ぶ）-------------------
+// 見た目は土の地面の摩擦で出る土煙（上の frictionDustPool と同じテクスチャ・色・動き）を元に、
+// 爆心から全方向へ一気に押し広がる輪（地面を這うサージ）＋立ち上る柱＋四方へ飛ぶ土くれで爆発の勢いを出す。
+const MAX_BLAST_DUST = 72;
+const blastDustPool = [];
+let blastDustCursor = 0;
+
+for (let i = 0; i < MAX_BLAST_DUST; i++) {
+  const dMat = new THREE.SpriteMaterial({
+    map: frictionDustTex,
+    color: 0xc2a882,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+  const sp = new THREE.Sprite(dMat);
+  sp.visible = false;
+  sp.renderOrder = 3;
+  scene.add(sp);
+  blastDustPool.push({
+    active: false, sprite: sp, mat: dMat,
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+    startSize: 1, endSize: 4, baseOpacity: 0.5, spin: 0, age: 0, maxLife: 1
+  });
+}
+
+function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, maxLife, dustHex) {
+  const puff = blastDustPool[blastDustCursor];
+  blastDustCursor = (blastDustCursor + 1) % MAX_BLAST_DUST;
+  puff.active = true;
+  puff.x = x; puff.y = y; puff.z = z;
+  puff.vx = vx; puff.vy = vy; puff.vz = vz;
+  puff.startSize = startSize;
+  puff.endSize = endSize;
+  puff.baseOpacity = opacity;
+  puff.spin = (fxRandom() - 0.5) * 2.2;
+  puff.age = 0;
+  puff.maxLife = maxLife;
+  puff.mat.color.setHex(dustHex);
+  const jitter = 0.84 + fxRandom() * 0.26;
+  puff.mat.color.r = Math.min(1, puff.mat.color.r * jitter);
+  puff.mat.color.g = Math.min(1, puff.mat.color.g * jitter);
+  puff.mat.color.b = Math.min(1, puff.mat.color.b * jitter);
+  puff.mat.rotation = fxRandom() * Math.PI * 2;
+  puff.mat.opacity = 0;
+  puff.sprite.position.set(x, y, z);
+  puff.sprite.scale.set(startSize, startSize, 1);
+  puff.sprite.visible = true;
+}
+
+// (x, y, z) = 爆心直下の地面。radius = 爆発の半径（m）。大きさと勢いは半径に比例させる（半径 5m を基準）
+function spawnBlastGroundDust(x, y, z, radius, dustHex) {
+  const s = Math.max(0.5, radius / 5);
+  // 地面を這って押し広がる輪（初速が大きく、空気抵抗で急に失速する）
+  const ringCount = 30;
+  for (let i = 0; i < ringCount; i++) {
+    const ang = (i / ringCount) * Math.PI * 2 + (fxRandom() - 0.5) * 0.28;
+    const cx = Math.cos(ang);
+    const cz = Math.sin(ang);
+    const out = (12.0 + fxRandom() * 7.0) * s;
+    const startSize = (1.0 + fxRandom() * 0.6) * s;
+    spawnBlastDustPuff(
+      x + cx * 0.7 * s, y + 0.25 + fxRandom() * 0.35, z + cz * 0.7 * s,
+      cx * out, 0.5 + fxRandom() * 1.4, cz * out,
+      startSize, startSize + (3.6 + fxRandom() * 2.6) * s,
+      0.46 + fxRandom() * 0.14, 1.05 + fxRandom() * 0.6, dustHex
+    );
+  }
+  // 爆心から立ち上る柱
+  const columnCount = 10;
+  for (let i = 0; i < columnCount; i++) {
+    const ang = fxRandom() * Math.PI * 2;
+    const spread = (0.6 + fxRandom() * 2.0) * s;
+    const startSize = (1.3 + fxRandom() * 0.7) * s;
+    spawnBlastDustPuff(
+      x + Math.cos(ang) * 0.4 * s, y + 0.4, z + Math.sin(ang) * 0.4 * s,
+      Math.cos(ang) * spread, (5.5 + fxRandom() * 5.5) * s, Math.sin(ang) * spread,
+      startSize, startSize + (4.0 + fxRandom() * 3.0) * s,
+      0.38 + fxRandom() * 0.12, 1.3 + fxRandom() * 0.6, dustHex
+    );
+  }
+  // 四方へ放物線を描いて飛ぶ土くれ
+  const clodCount = 40;
+  const base = new THREE.Color(dustHex);
+  for (let i = 0; i < clodCount; i++) {
+    if (frictionClods.length >= MAX_FRICTION_CLODS) frictionClods.shift();
+    const ang = fxRandom() * Math.PI * 2;
+    const speed = (7.0 + fxRandom() * 10.0) * s;
+    const shade = 0.5 + fxRandom() * 0.4;
+    const maxLife = 0.65 + fxRandom() * 0.55;
+    frictionClods.push({
+      x: x + (fxRandom() - 0.5) * 0.8 * s,
+      y: y + 0.1 + fxRandom() * 0.3,
+      z: z + (fxRandom() - 0.5) * 0.8 * s,
+      vx: Math.cos(ang) * speed,
+      vy: (6.0 + fxRandom() * 9.0) * s,
+      vz: Math.sin(ang) * speed,
+      groundY: y,
+      size: (0.09 + fxRandom() * 0.15) * s,
+      angle: fxRandom() * Math.PI * 2,
+      spin: (fxRandom() - 0.5) * 14.0,
+      r: Math.min(1, base.r * shade),
+      g: Math.min(1, base.g * shade),
+      b: Math.min(1, base.b * shade),
+      life: maxLife,
+      maxLife
+    });
+  }
 }
 
 function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign = 1) {
@@ -7396,9 +7542,15 @@ function updateGroundFrictionEffects(dt) {
     frictionClodMesh.visible = false;
   }
 
-  // 土煙スプライトの更新
-  for (let i = 0; i < MAX_FRICTION_DUST; i++) {
-    const puff = frictionDustPool[i];
+  // 土煙スプライトの更新（摩擦の土煙と爆発の砂煙）
+  stepDustPuffs(frictionDustPool, dt);
+  stepDustPuffs(blastDustPool, dt);
+}
+
+// 土煙スプライトの動き：空気抵抗で失速しながら膨らみ、薄れて消える
+function stepDustPuffs(pool, dt) {
+  for (let i = 0; i < pool.length; i++) {
+    const puff = pool[i];
     if (!puff.active) continue;
     puff.age += dt;
     if (puff.age >= puff.maxLife) {
@@ -7441,8 +7593,7 @@ function clearGroundFrictionEffects() {
     fl.active = false;
     fl.sprite.visible = false;
   }
-  for (let i = 0; i < MAX_FRICTION_DUST; i++) {
-    const puff = frictionDustPool[i];
+  for (const puff of frictionDustPool.concat(blastDustPool)) {
     puff.active = false;
     puff.sprite.visible = false;
   }
@@ -7464,9 +7615,9 @@ function disposeGroundFrictionEffects() {
   }
   frictionFlashTex.dispose();
 
-  for (let i = 0; i < MAX_FRICTION_DUST; i++) {
-    scene.remove(frictionDustPool[i].sprite);
-    frictionDustPool[i].mat.dispose();
+  for (const puff of frictionDustPool.concat(blastDustPool)) {
+    scene.remove(puff.sprite);
+    puff.mat.dispose();
   }
   frictionDustTex.dispose();
 }
@@ -7634,6 +7785,8 @@ function createMechState(opts = {}) {
     rightRecoil: 0,
     isDestroyed: false,
     respawnTimer: 0,
+    wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）
+    wreckRadius: 0,                                 // 爆発の半径（m）
     prevVelX: 0,
     prevVelZ: 0,
     landingImpactVy: 0,
@@ -8207,7 +8360,7 @@ function updateCameraOcclusion(dt) {
 // ============================================================================
 // 10-movement-routing.js
 // 入力状態・自機衝突解決・自動ルート・長押し移動
-// 主な定義: LONG_TAP_DURATION, LONG_TAP_GAUGE_DELAY, LONG_TAP_MAX_DRIFT, LONG_TAP_MAX_TRAVEL, TAP_MAX_DIST, FLICK_MIN_DIST, FLICK_MAX_DURATION, FLICK_PAUSE_LIMIT, FLICK_MIN_STRAIGHTNESS, FLICK_MIN_SPEED, SWIPE_STOP_COMMIT_MS, input, longTapPulse, isStationaryLongTapCandidate, … (+13)
+// 主な定義: LONG_TAP_DURATION, LONG_TAP_GAUGE_DELAY, LONG_TAP_MAX_DRIFT, LONG_TAP_MAX_TRAVEL, TAP_MAX_DIST, FLICK_MIN_DIST, FLICK_MAX_DURATION, FLICK_PAUSE_LIMIT, FLICK_MIN_STRAIGHTNESS, FLICK_MIN_SPEED, SWIPE_STOP_COMMIT_MS, input, longTapPulse, isStationaryLongTapCandidate, … (+12)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -8252,28 +8405,6 @@ function isStationaryLongTapCandidate(now) {
   if (drift >= LONG_TAP_MAX_DRIFT || input.totalTravel > LONG_TAP_MAX_TRAVEL) return false;
   if (input.mode === 'LONG_TAP') return true;
   return (now - input.startTime) >= LONG_TAP_GAUGE_DELAY;
-}
-
-function applyLandingLongTapInertiaDamping() {
-  const isLongTapState = isStationaryLongTapCandidate(performance.now());
-  if (!isLongTapState) return false;
-
-  mech.vel.x *= 0.08;
-  mech.vel.z *= 0.08;
-  if (Math.hypot(mech.vel.x, mech.vel.z) < 0.45) {
-    mech.vel.x = 0;
-    mech.vel.z = 0;
-  }
-  springCam.vel.x *= 0.15;
-  springCam.vel.z *= 0.15;
-  springCam.localLag.x *= 0.25;
-  springCam.localLag.z *= 0.25;
-  if (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP') {
-    mech.state = 'IDLE';
-    mech.boostSource = 'NONE';
-    mech.stateTimer = 0;
-  }
-  return true;
 }
 
 const MAX_GROUND_STEP_UP = 1.25;
@@ -8333,7 +8464,6 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
           m.pos.y = obs.topY;
           if (m.vel.y < 0) m.vel.y = 0;
           m.isGrounded = true;
-          if (m.isLocal) applyLandingLongTapInertiaDamping();
           if (m.state === 'JUMP') {
             m.state = 'IDLE';
             m.boostSource = 'NONE';
@@ -8407,7 +8537,6 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       }
       m.vel.y = 0;
       m.isGrounded = true;
-      if (m.isLocal) applyLandingLongTapInertiaDamping();
     }
   }
 
@@ -8428,7 +8557,6 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     m.pos.y = supportY;
     m.vel.y = 0;
     m.isGrounded = true;
-    if (m.isLocal) applyLandingLongTapInertiaDamping();
     if (m.state === 'JUMP') {
       m.state = 'IDLE';
       m.boostSource = 'NONE';
@@ -8591,14 +8719,14 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   if (enemy.hp <= 0) {
     enemy.alive = false;
     enemy.respawnTimer = 6.5;
-    enemy.rig.root.visible = false;
+    // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+    startWreck(enemy, enemy.rig);
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.kills += 1;
       syncMode120TimerHUD();
     }
     showGuerrillaKillComms();
-    MechAudio.playExplosion();
-    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 5.0, 0), bmHex('orange-500'), 26, 13);
+    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
     addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
     if (lockSystem.lockedTarget === enemy) {
       clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
@@ -8624,10 +8752,10 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     mech.isDestroyed = true;
     mech.respawnTimer = 2.6;
     destroyFlashTimer = DESTROY_FLASH_DURATION;
-    playerRig.root.visible = false;
-    MechAudio.playExplosion();
+    // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+    startWreck(mech, playerRig);
     clearLockPreservingView(tx('fb.armor_critical'), false);
-    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
+    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
 
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.deaths += 1;
@@ -8987,6 +9115,8 @@ function spawnEnemies() {
       maxHp: cfg.hp,
       alive: true,
       respawnTimer: 0,
+      wreckTimer: 0,
+      wreckRadius: 0,
       fireCooldown: 1.5 + idx * 0.7,
       fireRate: cfg.fireRate,
       grenadeReloadTimer: 2.2 + idx * 1.1,
@@ -9415,6 +9545,112 @@ function execEquip(m, cmd) {
   rebuildWeaponRangeVisuals();
   triggerRangeSwapPulse(armKey, weaponKey);
   showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
+}
+
+// ============================================================================
+// 11c-wreck-explosion.js
+// 撃破された機体（敵・味方を問わない）の残骸と爆発
+//
+//   HP が 0 になる → 残骸として WRECK_EXPLODE_DELAY 秒（2秒）残る（空中なら落下する）
+//   → 爆発。爆発の範囲は「モデルの大きさ（モデルを包む球の半径）」の2倍の半径の球
+//   → 範囲に入った機体（発生源以外）に一律のダメージ。ダメージ量は球の直径に比例
+//        ダメージ = max(100, 25 × 直径)   … 半径 10m（直径 20m）で 500、最低 100
+//   → 爆発の時点で発生源が接地していれば、地面に砂煙を上げる（07-ground-friction.js の spawnBlastGroundDust）
+//   範囲内の機体が撃破されれば、その機体も 2 秒後に爆発する（誘爆）。
+//
+// 爆発の時刻・範囲・ダメージは固定ステップの中で決まる（全端末で同じ結果になる）。見た目だけ fxRandom を使う。
+// 主な定義: WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
+// ============================================================================
+'use strict';
+
+const WRECK_EXPLODE_DELAY = 2.0;               // HP 0 から爆発までの秒数
+const WRECK_BLAST_RADIUS_SCALE = 2.0;          // 爆発半径 = モデルを包む球の半径 × これ
+const WRECK_BLAST_MIN_DAMAGE = 100;            // 最低ダメージ
+const WRECK_BLAST_DAMAGE_PER_DIAMETER = 25;    // 直径 1m あたりのダメージ（直径 20m = 半径 10m で 500）
+const WRECK_BLAST_IMPACT_PER_DAMAGE = 0.03;    // ダメージ量に対する吹き飛ばしの強さ
+const WRECK_DEFAULT_BOUND_RADIUS = 2.5;        // リグが無いときのモデルの大きさ（m）
+
+function getWreckBlastRadius(boundRadius) {
+  return (boundRadius > 0 ? boundRadius : WRECK_DEFAULT_BOUND_RADIUS) * WRECK_BLAST_RADIUS_SCALE;
+}
+
+function getWreckBlastDamage(radius) {
+  return Math.max(WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER * radius * 2);
+}
+
+// HP が 0 になった時点で呼ぶ。entity は機体（mechs の要素）か敵
+function startWreck(entity, rig) {
+  entity.wreckTimer = WRECK_EXPLODE_DELAY;
+  entity.wreckRadius = getWreckBlastRadius(rig ? rig.boundRadius : 0);
+}
+
+// 固定ステップごとに呼ぶ。爆発する残骸を先に集めてから爆発させる（爆発で撃破された機体はこのステップでは数えない）
+function updateWrecks(dt) {
+  const blasts = [];
+  for (let i = 0; i < mechs.length; i++) {
+    const m = mechs[i];
+    if (!m.isDestroyed || !(m.wreckTimer > 0)) continue;
+    const rig = getMechRig(m);
+    if (rig) {
+      rig.root.position.copy(m.pos);
+      rig.root.rotation.y = m.yaw;
+    }
+    m.wreckTimer -= dt;
+    if (m.wreckTimer <= 0) {
+      m.wreckTimer = 0;
+      blasts.push({ source: m, pos: m.pos.clone(), grounded: m.isGrounded, radius: m.wreckRadius, rig });
+    }
+  }
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (e.alive || !(e.wreckTimer > 0)) continue;
+    e.wreckTimer -= dt;
+    if (e.wreckTimer <= 0) {
+      e.wreckTimer = 0;
+      // 敵は常に地面の上を移動する
+      blasts.push({ source: e, pos: e.pos.clone(), grounded: true, radius: e.wreckRadius, rig: e.rig });
+    }
+  }
+  for (let i = 0; i < blasts.length; i++) detonateWreck(blasts[i]);
+}
+
+function detonateWreck(blast) {
+  const { source, pos, grounded, radius, rig } = blast;
+  const center = new THREE.Vector3(pos.x, pos.y + TORSO_CORE_Y, pos.z);
+  const damage = getWreckBlastDamage(radius);
+  const impact = damage * WRECK_BLAST_IMPACT_PER_DAMAGE;
+  if (rig) rig.root.visible = false;
+
+  // ---- 見た目 ----
+  MechAudio.playExplosion();
+  spawnParticles(center, new THREE.Vector3(0, 9.0, 0), bmHex('red-500'), 34, 17);
+  spawnParticles(center, new THREE.Vector3(0, 6.5, 0), bmHex('amber-400'), 26, 14);
+  spawnParticles(center, new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 22, 11);
+  spawnGrenadeBlastEffect(pos, radius);
+  if (grounded) {
+    const surf = getSurfaceInfoAt(pos.x, pos.y, pos.z);
+    spawnBlastGroundDust(pos.x, pos.y, pos.z, radius, surf.dustHex);
+  }
+
+  // ---- ダメージ（球と、相手の胴体の中心から MECH_RADIUS の範囲が重なれば当たり） ----
+  const reach = radius + MECH_RADIUS;
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (e === source || !e.alive) continue;
+    const core = getEnemyCoreCenter(e);
+    if (core.distanceTo(center) > reach) continue;
+    const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
+    if (dir.lengthSq() > 1e-6) dir.normalize();
+    damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir);
+  }
+  if (mech !== source && !mech.isDestroyed) {
+    const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+    if (core.distanceTo(center) <= reach) {
+      const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
+      if (dir.lengthSq() > 1e-6) dir.normalize();
+      damagePlayer(damage, center, impact, dir);
+    }
+  }
 }
 
 // ============================================================================
@@ -10235,7 +10471,7 @@ function updateEnemies(dt, elapsedSec) {
   for (const e of enemies) {
     if (!e.alive) {
       e.respawnTimer -= dt;
-      if (e.respawnTimer <= 0) {
+      if (e.respawnTimer <= 0 && !(e.wreckTimer > 0)) {
         e.alive = true;
         e.hp = e.maxHp;
         e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);
@@ -10764,7 +11000,7 @@ function updatePlayerRespawn(dt, m = mech) {
   }
   if (m.isDestroyed) {
     m.respawnTimer -= dt;
-    if (m.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
+    if (m.respawnTimer <= 0 && !(m.wreckTimer > 0) && gameModeState.screen === 'PLAYING') {
       const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
       const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
       m.isDestroyed = false;
@@ -10871,8 +11107,9 @@ function updateActionStateTimer(dt, m = mech) {
 const RETRO_BRAKE_RATE = 2.1;
 
 // 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
+// 撃破後の残骸（爆発まで）も、重力・抵抗・衝突だけは働く（空中で撃破されれば落ちる）
 function integratePlayerMotion(dt, m = mech) {
-  if (!m.isDestroyed) {
+  if (!m.isDestroyed || m.wreckTimer > 0) {
     const isAirDash = !m.isGrounded && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE');
     let dragRate = 2.4 * tuning.groundDragFactor;
     if (!m.isGrounded) {
@@ -11215,6 +11452,7 @@ function updateSimulation(dt, elapsedSec) {
   updateEnemies(dt, elapsedSec);
   updateGrenades(dt);
   updateProjectiles(dt);
+  updateWrecks(dt);
   updateParticlesAndEffects(dt);
   updateMechRig(dt, elapsedSec);
   updateVaporTrails(dt, camera.position);
@@ -11348,8 +11586,7 @@ function drawTouchInputVisualizer(ctx) {
     ctx.lineWidth = (2.0 + 2.4 * spdNorm) * (0.55 + 0.45 * ratio);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.shadowColor = fl.color;
-    ctx.shadowBlur = 8 * spdNorm;
+    applyHudGlow(ctx, fl.color, spdNorm);
     ctx.beginPath();
     ctx.moveTo(fl.points[0].x, fl.points[0].y);
     for (let i = 1; i < fl.points.length; i++) {
@@ -11437,7 +11674,8 @@ const _compassDir = new THREE.Vector3();
 // ロックオン表示  ＜◇＞
 //   ◇   : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
 //   ＜＞ : 左「＜」= 左腕、右「＞」= 右腕の照準合わせ（firstShotRatio 0→1）。
-//          始まる前は白。経過とともに先端（上下の中央）から上下の端へ向かって赤くなり、完了で全体が赤。
+//          始まる前は青（ロックオン前の□と同じ色）。経過とともに先端（上下の中央）から上下の端へ向かって赤くなり
+//          （青との境目に白い点）、完了で全体が赤。
 //          リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
 // ---------------------------------------------------------------------------
 const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇と＜＞の線の太さ（他のHUDと同じ細線）
@@ -11460,15 +11698,22 @@ function getLockChevronKick(armState) {
 }
 
 // ＜ または ＞ を1つ描く。tipX は先端（◇側と反対を向く頂点）の x、dir は外向き（＜ = -1、＞ = +1）
+//   照準合わせ前: 青（ロックオン前の□と同じ色）
+//   照準合わせ中: 先端から上下の端へ赤が伸び、青との境目に白い点を置く
+//   完了: 全体が赤
+const LOCK_CHEVRON_EDGE_DOT_RADIUS = 1.0;   // 青と赤の境目の白い点の半径(px)
+
 function drawLockChevron(ctx, tipX, cy, dir, ratio) {
   const endX = tipX - dir * LOCK_CHEVRON_WIDTH;
   const h = LOCK_CHEVRON_HALF_HEIGHT;
+  const pointAt = (toY, t) => [tipX + (endX - tipX) * t, cy + (toY - cy) * t];
   const arm = (toY, t) => {
+    const [x, y] = pointAt(toY, t);
     ctx.moveTo(tipX, cy);
-    ctx.lineTo(tipX + (endX - tipX) * t, cy + (toY - cy) * t);
+    ctx.lineTo(x, y);
   };
-  // 下地（白）
-  ctx.strokeStyle = bmRgba('white', 0.9);
+  // 下地（青）
+  ctx.strokeStyle = bmRgba('sky-400', 0.78);
   ctx.beginPath();
   arm(cy - h, 1);
   arm(cy + h, 1);
@@ -11481,6 +11726,16 @@ function drawLockChevron(ctx, tipX, cy, dir, ratio) {
     arm(cy - h, t);
     arm(cy + h, t);
     ctx.stroke();
+  }
+  // 青と赤の境目（照準合わせ中だけ）
+  if (t > 0 && t < 1) {
+    ctx.fillStyle = bmRgba('white', 0.95);
+    [cy - h, cy + h].forEach((toY) => {
+      const [x, y] = pointAt(toY, t);
+      ctx.beginPath();
+      ctx.arc(x, y, LOCK_CHEVRON_EDGE_DOT_RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 }
 
@@ -11743,8 +11998,7 @@ function drawOverlay2D() {
       ctx2d.lineWidth = 2.4;
       ctx2d.lineJoin = 'round';
       ctx2d.lineCap = 'round';
-      ctx2d.shadowColor = accent;
-      ctx2d.shadowBlur = 8;
+      applyHudGlow(ctx2d, accent);
       ctx2d.beginPath();
       ctx2d.moveTo(cx, cy);
       ctx2d.lineTo(elbowX, elbowY);
@@ -11826,8 +12080,7 @@ function drawOverlay2D() {
     ctx2d.strokeStyle = accentHex;
     ctx2d.lineWidth = 4.5;
     ctx2d.lineCap = 'round';
-    ctx2d.shadowColor = accentHex;
-    ctx2d.shadowBlur = 8;
+    applyHudGlow(ctx2d, accentHex);
     ctx2d.beginPath();
     ctx2d.arc(gx, gy, radius - 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * p);
     ctx2d.stroke();
@@ -11966,6 +12219,7 @@ function resetAll(customFeedback = null) {
   mech.rightMeleeSwingTimer = 0;
   mech.isDestroyed = false;
   mech.respawnTimer = 0;
+  mech.wreckTimer = 0;
   if (centerSwapBtn) centerSwapBtn.classList.remove('destroyed-dim');
   mech.prevVelX = 0;
   mech.prevVelZ = 0;
@@ -12561,6 +12815,7 @@ const GAME_PARTS = [
   'js/game/10-movement-routing.js',
   'js/game/11-combat.js',
   'js/game/11b-mech-commands.js',
+  'js/game/11c-wreck-explosion.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

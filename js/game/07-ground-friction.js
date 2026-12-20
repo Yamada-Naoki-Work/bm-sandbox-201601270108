@@ -1,7 +1,7 @@
 // ============================================================================
 // 07-ground-friction.js
 // 接地摩擦エフェクト（火花・土煙・土塊・閃光）
-// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+18)
+// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+23: blastDustPool, spawnBlastGroundDust, stepDustPuffs ほか)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -35,7 +35,7 @@ frictionSparkLines.renderOrder = 5;
 scene.add(frictionSparkLines);
 
 // 土・砂地面で土煙と同時に跳ね上がる土塊・砂利パーティクルメッシュ
-const MAX_FRICTION_CLODS = 90;
+const MAX_FRICTION_CLODS = 160;   // 摩擦の土くれ＋爆発の土くれ（spawnBlastGroundDust）
 const frictionClods = [];
 const frictionClodPositions = new Float32Array(MAX_FRICTION_CLODS * 6 * 3);
 const frictionClodColors = new Float32Array(MAX_FRICTION_CLODS * 6 * 3);
@@ -203,6 +203,116 @@ for (let i = 0; i < MAX_FRICTION_DUST; i++) {
     age: 0,
     maxLife: 0.75
   });
+}
+
+// ---- 爆発の砂煙（撃破された機体の爆発。11c-wreck-explosion.js から呼ぶ）-------------------
+// 見た目は土の地面の摩擦で出る土煙（上の frictionDustPool と同じテクスチャ・色・動き）を元に、
+// 爆心から全方向へ一気に押し広がる輪（地面を這うサージ）＋立ち上る柱＋四方へ飛ぶ土くれで爆発の勢いを出す。
+const MAX_BLAST_DUST = 72;
+const blastDustPool = [];
+let blastDustCursor = 0;
+
+for (let i = 0; i < MAX_BLAST_DUST; i++) {
+  const dMat = new THREE.SpriteMaterial({
+    map: frictionDustTex,
+    color: 0xc2a882,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false
+  });
+  const sp = new THREE.Sprite(dMat);
+  sp.visible = false;
+  sp.renderOrder = 3;
+  scene.add(sp);
+  blastDustPool.push({
+    active: false, sprite: sp, mat: dMat,
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0,
+    startSize: 1, endSize: 4, baseOpacity: 0.5, spin: 0, age: 0, maxLife: 1
+  });
+}
+
+function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, maxLife, dustHex) {
+  const puff = blastDustPool[blastDustCursor];
+  blastDustCursor = (blastDustCursor + 1) % MAX_BLAST_DUST;
+  puff.active = true;
+  puff.x = x; puff.y = y; puff.z = z;
+  puff.vx = vx; puff.vy = vy; puff.vz = vz;
+  puff.startSize = startSize;
+  puff.endSize = endSize;
+  puff.baseOpacity = opacity;
+  puff.spin = (fxRandom() - 0.5) * 2.2;
+  puff.age = 0;
+  puff.maxLife = maxLife;
+  puff.mat.color.setHex(dustHex);
+  const jitter = 0.84 + fxRandom() * 0.26;
+  puff.mat.color.r = Math.min(1, puff.mat.color.r * jitter);
+  puff.mat.color.g = Math.min(1, puff.mat.color.g * jitter);
+  puff.mat.color.b = Math.min(1, puff.mat.color.b * jitter);
+  puff.mat.rotation = fxRandom() * Math.PI * 2;
+  puff.mat.opacity = 0;
+  puff.sprite.position.set(x, y, z);
+  puff.sprite.scale.set(startSize, startSize, 1);
+  puff.sprite.visible = true;
+}
+
+// (x, y, z) = 爆心直下の地面。radius = 爆発の半径（m）。大きさと勢いは半径に比例させる（半径 5m を基準）
+function spawnBlastGroundDust(x, y, z, radius, dustHex) {
+  const s = Math.max(0.5, radius / 5);
+  // 地面を這って押し広がる輪（初速が大きく、空気抵抗で急に失速する）
+  const ringCount = 30;
+  for (let i = 0; i < ringCount; i++) {
+    const ang = (i / ringCount) * Math.PI * 2 + (fxRandom() - 0.5) * 0.28;
+    const cx = Math.cos(ang);
+    const cz = Math.sin(ang);
+    const out = (12.0 + fxRandom() * 7.0) * s;
+    const startSize = (1.0 + fxRandom() * 0.6) * s;
+    spawnBlastDustPuff(
+      x + cx * 0.7 * s, y + 0.25 + fxRandom() * 0.35, z + cz * 0.7 * s,
+      cx * out, 0.5 + fxRandom() * 1.4, cz * out,
+      startSize, startSize + (3.6 + fxRandom() * 2.6) * s,
+      0.46 + fxRandom() * 0.14, 1.05 + fxRandom() * 0.6, dustHex
+    );
+  }
+  // 爆心から立ち上る柱
+  const columnCount = 10;
+  for (let i = 0; i < columnCount; i++) {
+    const ang = fxRandom() * Math.PI * 2;
+    const spread = (0.6 + fxRandom() * 2.0) * s;
+    const startSize = (1.3 + fxRandom() * 0.7) * s;
+    spawnBlastDustPuff(
+      x + Math.cos(ang) * 0.4 * s, y + 0.4, z + Math.sin(ang) * 0.4 * s,
+      Math.cos(ang) * spread, (5.5 + fxRandom() * 5.5) * s, Math.sin(ang) * spread,
+      startSize, startSize + (4.0 + fxRandom() * 3.0) * s,
+      0.38 + fxRandom() * 0.12, 1.3 + fxRandom() * 0.6, dustHex
+    );
+  }
+  // 四方へ放物線を描いて飛ぶ土くれ
+  const clodCount = 40;
+  const base = new THREE.Color(dustHex);
+  for (let i = 0; i < clodCount; i++) {
+    if (frictionClods.length >= MAX_FRICTION_CLODS) frictionClods.shift();
+    const ang = fxRandom() * Math.PI * 2;
+    const speed = (7.0 + fxRandom() * 10.0) * s;
+    const shade = 0.5 + fxRandom() * 0.4;
+    const maxLife = 0.65 + fxRandom() * 0.55;
+    frictionClods.push({
+      x: x + (fxRandom() - 0.5) * 0.8 * s,
+      y: y + 0.1 + fxRandom() * 0.3,
+      z: z + (fxRandom() - 0.5) * 0.8 * s,
+      vx: Math.cos(ang) * speed,
+      vy: (6.0 + fxRandom() * 9.0) * s,
+      vz: Math.sin(ang) * speed,
+      groundY: y,
+      size: (0.09 + fxRandom() * 0.15) * s,
+      angle: fxRandom() * Math.PI * 2,
+      spin: (fxRandom() - 0.5) * 14.0,
+      r: Math.min(1, base.r * shade),
+      g: Math.min(1, base.g * shade),
+      b: Math.min(1, base.b * shade),
+      life: maxLife,
+      maxLife
+    });
+  }
 }
 
 function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign = 1) {
@@ -579,9 +689,15 @@ function updateGroundFrictionEffects(dt) {
     frictionClodMesh.visible = false;
   }
 
-  // 土煙スプライトの更新
-  for (let i = 0; i < MAX_FRICTION_DUST; i++) {
-    const puff = frictionDustPool[i];
+  // 土煙スプライトの更新（摩擦の土煙と爆発の砂煙）
+  stepDustPuffs(frictionDustPool, dt);
+  stepDustPuffs(blastDustPool, dt);
+}
+
+// 土煙スプライトの動き：空気抵抗で失速しながら膨らみ、薄れて消える
+function stepDustPuffs(pool, dt) {
+  for (let i = 0; i < pool.length; i++) {
+    const puff = pool[i];
     if (!puff.active) continue;
     puff.age += dt;
     if (puff.age >= puff.maxLife) {
@@ -624,8 +740,7 @@ function clearGroundFrictionEffects() {
     fl.active = false;
     fl.sprite.visible = false;
   }
-  for (let i = 0; i < MAX_FRICTION_DUST; i++) {
-    const puff = frictionDustPool[i];
+  for (const puff of frictionDustPool.concat(blastDustPool)) {
     puff.active = false;
     puff.sprite.visible = false;
   }
@@ -647,9 +762,9 @@ function disposeGroundFrictionEffects() {
   }
   frictionFlashTex.dispose();
 
-  for (let i = 0; i < MAX_FRICTION_DUST; i++) {
-    scene.remove(frictionDustPool[i].sprite);
-    frictionDustPool[i].mat.dispose();
+  for (const puff of frictionDustPool.concat(blastDustPool)) {
+    scene.remove(puff.sprite);
+    puff.mat.dispose();
   }
   frictionDustTex.dispose();
 }

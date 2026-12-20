@@ -1,7 +1,7 @@
 // ============================================================================
 // 10-movement-routing.js
 // 入力状態・自機衝突解決・自動ルート・長押し移動
-// 主な定義: LONG_TAP_DURATION, LONG_TAP_GAUGE_DELAY, LONG_TAP_MAX_DRIFT, LONG_TAP_MAX_TRAVEL, TAP_MAX_DIST, FLICK_MIN_DIST, FLICK_MAX_DURATION, FLICK_PAUSE_LIMIT, FLICK_MIN_STRAIGHTNESS, FLICK_MIN_SPEED, SWIPE_STOP_COMMIT_MS, input, longTapPulse, isStationaryLongTapCandidate, … (+13)
+// 主な定義: LONG_TAP_DURATION, LONG_TAP_GAUGE_DELAY, LONG_TAP_MAX_DRIFT, LONG_TAP_MAX_TRAVEL, TAP_MAX_DIST, FLICK_MIN_DIST, FLICK_MAX_DURATION, FLICK_PAUSE_LIMIT, FLICK_MIN_STRAIGHTNESS, FLICK_MIN_SPEED, SWIPE_STOP_COMMIT_MS, input, longTapPulse, isStationaryLongTapCandidate, … (+12)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -46,28 +46,6 @@ function isStationaryLongTapCandidate(now) {
   if (drift >= LONG_TAP_MAX_DRIFT || input.totalTravel > LONG_TAP_MAX_TRAVEL) return false;
   if (input.mode === 'LONG_TAP') return true;
   return (now - input.startTime) >= LONG_TAP_GAUGE_DELAY;
-}
-
-function applyLandingLongTapInertiaDamping() {
-  const isLongTapState = isStationaryLongTapCandidate(performance.now());
-  if (!isLongTapState) return false;
-
-  mech.vel.x *= 0.08;
-  mech.vel.z *= 0.08;
-  if (Math.hypot(mech.vel.x, mech.vel.z) < 0.45) {
-    mech.vel.x = 0;
-    mech.vel.z = 0;
-  }
-  springCam.vel.x *= 0.15;
-  springCam.vel.z *= 0.15;
-  springCam.localLag.x *= 0.25;
-  springCam.localLag.z *= 0.25;
-  if (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP') {
-    mech.state = 'IDLE';
-    mech.boostSource = 'NONE';
-    mech.stateTimer = 0;
-  }
-  return true;
 }
 
 const MAX_GROUND_STEP_UP = 1.25;
@@ -127,7 +105,6 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
           m.pos.y = obs.topY;
           if (m.vel.y < 0) m.vel.y = 0;
           m.isGrounded = true;
-          if (m.isLocal) applyLandingLongTapInertiaDamping();
           if (m.state === 'JUMP') {
             m.state = 'IDLE';
             m.boostSource = 'NONE';
@@ -201,7 +178,6 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       }
       m.vel.y = 0;
       m.isGrounded = true;
-      if (m.isLocal) applyLandingLongTapInertiaDamping();
     }
   }
 
@@ -222,7 +198,6 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     m.pos.y = supportY;
     m.vel.y = 0;
     m.isGrounded = true;
-    if (m.isLocal) applyLandingLongTapInertiaDamping();
     if (m.state === 'JUMP') {
       m.state = 'IDLE';
       m.boostSource = 'NONE';

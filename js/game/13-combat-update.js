@@ -342,7 +342,7 @@ function updateEnemies(dt, elapsedSec) {
   for (const e of enemies) {
     if (!e.alive) {
       e.respawnTimer -= dt;
-      if (e.respawnTimer <= 0) {
+      if (e.respawnTimer <= 0 && !(e.wreckTimer > 0)) {
         e.alive = true;
         e.hp = e.maxHp;
         e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);

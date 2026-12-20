@@ -4,6 +4,26 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00089.20261220_23-00-00]
+- Destroyed mechs (enemy or player) now stay as a wreck for 2 seconds and then explode; a wreck destroyed in the air keeps falling under gravity until it explodes
+- Explosion: a sphere whose radius is twice the model size (the radius of the sphere that encloses the model; about 4.7 m for the player mech and 5.0-5.3 m for enemies); every other mech it reaches takes the same damage, proportional to the sphere's diameter: max(100, 25 x diameter), so radius 10 m = 500 and the minimum is 100 (about 240-260 for the current mechs); it also knocks them back a little (0.03 x damage); a mech destroyed by the blast explodes 2 seconds later too (chain explosion)
+- If the wreck is on the ground when it explodes, a dust burst rises from the ground: based on the dust kicked up by friction on soil (same texture, surface colors and motion), with a ring that surges out along the ground, a rising column and clods thrown in all directions, all scaled by the blast radius
+- The explosion sound and the large fire particles now play at the explosion instead of the moment of destruction; respawn timing is unchanged (player 2.6 s, enemies 6.5 s after destruction, never before the wreck has exploded)
+- New js/game/11c-wreck-explosion.js (WRECK_* constants); each rig now records its model size (boundRadius); tests/smoke.js: added explosion tests (timing, radius, damage formula, damage to nearby mechs, chain explosion, dust only when grounded, falling wreck)
+
+[Ver.1.02.00088.20261220_22-30-00]
+- HUD glow unified: every HUD glow now uses the same blur (gradient) and opacity as the red reticle ring during lock-on (one layer, 16 px blur, 80% opacity); only the color differs per HUD. Applies to the reticle ring (idle, converging, locked), armor/boost/arm arc gauges, armor percentage, damage-drain flash, overheat blink, low-boost alert, reload tag, 120-second penalty notice, radial weapon menu (cursor, highlighted slot, guide line), swap button while selecting, long-tap gauge and the touch visualizer
+- Stacked glows were reduced to that single layer (for example the white inner glow on highlighted radial slots and the yellow inner glow on the overheat alert), and the dim phase of the overheat blink now has no glow
+- Shared values: --hud-glow-blur / --hud-glow-alpha in css/style.css, HUD_GLOW_BLUR_PX / HUD_GLOW_ALPHA with hudGlowFilter() / applyHudGlow() in js/07-hud-alpha.js; build.py now stops if a HUD glow is written with literal values
+- Not changed: the main menu and result screens (not HUD), the dark outline of the comms text (kept for readability on bright backgrounds), and offset drop shadows under panels
+
+[Ver.1.02.00087.20261220_22-00-00]
+- Lock-on HUD < >: before aiming starts they are now blue (the same color as the square shown before lock-on) instead of white; while aiming, the red that grows from the tip has a small white dot at the border between blue and red (radius 1 px, LOCK_CHEVRON_EDGE_DOT_RADIUS); fully red when aiming is complete
+
+[Ver.1.02.00086.20261220_21-30-00]
+- Removed the landing stop while a long-tap is held (applyLandingLongTapInertiaDamping): landing during a long-tap used to cut the horizontal speed to almost zero at once and cancel boost/slide/jump; now the reverse-thrust brake simply keeps working through the landing and slows the mech down smoothly
+- This also removes the last place where the simulation read this phone's touch state directly, which would have made results differ between phones in VS mode
+
 [Ver.1.02.00085.20261220_21-00-00]
 - Lock-on HUD redesigned as < diamond >: the diamond is now only the lock-on indicator (drawn in a thin red line, like the other HUD lines, as soon as the lock is established; dashed when the target is hidden) and no longer shows the aiming progress or blinks
 - New < and > on the left and right of the diamond for the left and right arm: white before aiming starts, turning red from the tip (vertical center) toward the top and bottom ends as the aiming time (lockDuration) passes, fully red when aiming is complete; each arm is handled separately

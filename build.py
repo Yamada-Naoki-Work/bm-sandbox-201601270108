@@ -13,6 +13,7 @@ BallisticMessiah: 分割ソース -> 単一HTML ビルド
     <script type="text/plain" id="bm-game-bundle"> に同梱（three.js 読込後に実行される）
   - index.html の robots / googlebot meta（noindex・noai 等）が揃っていなければ失敗する
   - css/style.css と js/05-palette.js で同じ名前の色の値が食い違っていたら失敗する
+  - HUDの光彩（グロー）を共通の値（--hud-glow-* / hudGlowFilter・applyHudGlow）を使わずに直書きしていたら失敗する
   - js/ の中で Math.random() を直接使っていたら失敗する（simRandom / fxRandom を使う。js/08-rng.js だけ例外）
   - docs/weapons.md の表（武器の数値の元データ）を読み取り、js/06-weapons-data.js を自動生成する
     （書式の誤りや項目の不足があれば、場所を示して失敗する）
@@ -392,6 +393,38 @@ def check_hud_alpha(css):
                     die(f"{rel}:{n}: 透明度 {t} はHUDの透明度ルール（0.2～0.8）の範囲外です")
 
 
+# --- HUDの光彩ルール（ぼかし幅と透明度は全HUD共通。CSS は --hud-glow-blur / --hud-glow-alpha、JS は hudGlowFilter / applyHudGlow） ---
+# 光彩 = 位置ずれなし（0 0）の色付きの影。ずれのある影（パネルの落ち影など）は対象外
+# HUDではない画面（メインメニュー・リザルト）と、読みやすさのための暗い縁取り（通話テキスト）は対象外
+HUD_GLOW_CSS_EXEMPT = (".main-menu-title", ".menu-area-btn", ".result-stat-num", ".comms-hud", "@keyframes commsGlowIn")
+HUD_GLOW_JS_FILES = HUD_ALPHA_JS_FILES
+
+
+def check_hud_glow(css):
+    tok = re.compile(r"([^{}]*)\{|\}")
+    depth = []
+    literal = re.compile(r"(?:drop-shadow\(\s*)?\b0\s+0\s+[0-9.]+px\s+rgba?\(")
+    for m in tok.finditer(css):
+        if m.group(0) == "}":
+            if depth:
+                depth.pop()
+            continue
+        depth.append(m.group(1).split("*/")[-1].strip())
+        end = m.end()
+        nxt = re.search(r"[{}]", css[end:])
+        body = css[end:end + nxt.start()] if nxt else ""
+        for d in re.finditer(r"(box-shadow|text-shadow|filter)\s*:([^;]*);", body):
+            if literal.search(d.group(2)) and not any(x in " ".join(depth) for x in HUD_GLOW_CSS_EXEMPT):
+                line = css[:end + d.start()].count("\n") + 1
+                die(f"css/style.css:{line}: HUDの光彩は var(--hud-glow-blur) と var(--hud-glow-alpha) を使ってください"
+                    f"（{' > '.join(x for x in depth if x)[:60]}）")
+    for rel in HUD_GLOW_JS_FILES:
+        for n, line in enumerate(read(rel).splitlines(), 1):
+            code = line.split("//", 1)[0]
+            if re.search(r"shadowBlur\s*=\s*(?!0\b)[0-9]", code) or "drop-shadow(" in code:
+                die(f"{rel}:{n}: HUDの光彩は hudGlowFilter() / applyHudGlow()（js/07-hud-alpha.js）を使ってください")
+
+
 # ---------------------------------------------------------------------------
 # 画面表示テキスト: docs/texts.md（元データ）-> js/03-texts-data.js（自動生成）
 # ---------------------------------------------------------------------------
@@ -540,6 +573,7 @@ def main():
     css = read("css/style.css")
     check_palette_sync(css)
     check_hud_alpha(css)
+    check_hud_glow(css)
     if "</style" in css.lower():
         die("css/style.css に '</style' が含まれています")
     html = html.replace(link, "<style>\n" + css.rstrip("\n") + "\n  </style>")

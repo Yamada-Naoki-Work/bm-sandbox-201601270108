@@ -405,8 +405,13 @@ function buildMechRig(palette, style = 'VANGUARD') {
     });
   }
 
+  // モデルの大きさ（モデルを包む球の半径 m）。撃破時の爆発範囲に使う（11c-wreck-explosion.js）
+  root.updateMatrixWorld(true);
+  const boundRadius = Math.round(new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
+
   scene.add(root);
   return {
+    boundRadius,
     root,
     style,
     pelvisGroup,

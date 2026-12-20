@@ -157,7 +157,7 @@ function updateArmorArcHUD(actualRatio, dt) {
     armorArcFill.style.opacity = isArmorChanging ? '0.8' : '0.24';
   }
   armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
-  armorArcFill.style.filter = isArmorChanging ? ('drop-shadow(0 0 7px ' + bmRgba(gaugeColor, 0.88) + ')') : 'none';
+  armorArcFill.style.filter = isArmorChanging ? hudGlowFilter(gaugeColor) : 'none';
   armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
   armorArcFill.classList.toggle('low-armor-blink', isLow);
 
@@ -239,7 +239,7 @@ function updateCurvedReticleHUD(
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
   leftArcFill.style.opacity = leftIncreasing ? '0.8' : (leftReady && !leftChanging ? '0.36' : '0.68');
   leftArcFill.style.strokeWidth = leftIncreasing ? '7.2' : '5.5';
-  leftArcFill.style.filter = leftIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
+  leftArcFill.style.filter = leftIncreasing ? hudGlowFilter('red-500') : 'none';
   leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   leftOorAlert.classList.toggle('active', leftOutOfRange);
 
@@ -247,7 +247,7 @@ function updateCurvedReticleHUD(
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
   rightArcFill.style.opacity = rightIncreasing ? '0.8' : (rightReady && !rightChanging ? '0.36' : '0.68');
   rightArcFill.style.strokeWidth = rightIncreasing ? '7.2' : '5.5';
-  rightArcFill.style.filter = rightIncreasing ? ('drop-shadow(0 0 6px ' + bmRgba('red-500', 0.85) + ')') : 'none';
+  rightArcFill.style.filter = rightIncreasing ? hudGlowFilter('red-500') : 'none';
   rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   rightOorAlert.classList.toggle('active', rightOutOfRange);
 
@@ -277,7 +277,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.style.stroke = bmCss('alert-red');
     bottomArcFill.style.opacity = '0.8';
     bottomArcFill.style.strokeWidth = '7.2';
-    bottomArcFill.style.filter = ('drop-shadow(0 0 8px ' + bmRgba('alert-red', 0.92) + ')');
+    bottomArcFill.style.filter = hudGlowFilter('alert-red');
     bottomArcBg.style.stroke = '';
     bottomArcFill.classList.remove('low-boost-blink');
     bottomArcFill.classList.add('overheat-blink');
@@ -289,7 +289,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.style.stroke = bmCss('red-500');
     bottomArcFill.style.opacity = boostChanging ? '0.8' : '0.32';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
-    bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('red-500', 0.9) + ')') : 'none';
+    bottomArcFill.style.filter = boostChanging ? hudGlowFilter('red-500') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('overheat-blink');
     bottomArcFill.classList.add('low-boost-blink');
@@ -301,7 +301,7 @@ function updateCurvedReticleHUD(
     bottomArcFill.style.stroke = bmCss('sky-400');
     bottomArcFill.style.opacity = boostChanging ? '0.8' : '0.24';
     bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
-    bottomArcFill.style.filter = boostChanging ? ('drop-shadow(0 0 7px ' + bmRgba('sky-400', 0.88) + ')') : 'none';
+    bottomArcFill.style.filter = boostChanging ? hudGlowFilter('sky-400') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('low-boost-blink', 'overheat-blink');
     bottomArcBg.classList.remove('overheat-blink');

@@ -68,6 +68,8 @@ function createMechState(opts = {}) {
     rightRecoil: 0,
     isDestroyed: false,
     respawnTimer: 0,
+    wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）
+    wreckRadius: 0,                                 // 爆発の半径（m）
     prevVelX: 0,
     prevVelZ: 0,
     landingImpactVy: 0,
