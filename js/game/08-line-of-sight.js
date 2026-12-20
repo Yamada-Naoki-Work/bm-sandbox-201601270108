@@ -1,7 +1,7 @@
 // ============================================================================
 // 08-line-of-sight.js
-// 視線・弾道クリア判定、敵の視認判定
-// 主な定義: losRaycaster, isBlockedByVoxelTerrain, hasLineOfSight, hasBulletPathClear, _visEnd, _visDir, computeEnemyVisibleFromCamera, isEnemyVisibleFromCamera
+// 視線判定、敵の視認判定（撃てるかどうかの射線判定は 13-combat-update.js の computeShotPath）
+// 主な定義: losRaycaster, isBlockedByVoxelTerrain, hasLineOfSight, _visEnd, _visDir, computeEnemyVisibleFromCamera, isEnemyVisibleFromCamera
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -43,21 +43,6 @@ function hasLineOfSight(fromPos, toPos, observerCrouching = false) {
   if (hits.length > 0) return false;
 
   if (isBlockedByVoxelTerrain(start, end)) return false;
-  return true;
-}
-
-function hasBulletPathClear(startWorld, targetPos) {
-  const end = new THREE.Vector3(targetPos.x, targetPos.y + TORSO_CORE_Y + 0.22, targetPos.z);
-  const dir = end.clone().sub(startWorld);
-  const dist = dir.length();
-  if (dist < 0.4) return true;
-  dir.normalize();
-
-  losRaycaster.set(startWorld, dir);
-  losRaycaster.far = dist - 0.35;
-  const hits = losRaycaster.intersectObjects(raycastWalls, false);
-  if (hits.length > 0) return false;
-  if (isBlockedByVoxelTerrain(startWorld, end)) return false;
   return true;
 }
 

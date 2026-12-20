@@ -1,5 +1,15 @@
 (function () {
   var logs = [];
+  var errorCount = 0;   // 画面に知らせるエラーの数（伏せられた外部エラーは数えない）
+
+  // 中身の伏せられたエラー（"Script error."、ファイル名・行番号・エラー本体なし）かどうか。
+  // 別のサイトのスクリプトや、ブラウザ自身がページ内で動かすスクリプト（例: iPhone の Safari で共有メニュー
+  // ／「ホーム画面に追加」を開いたとき）で起きたエラーは、ブラウザが中身を隠してこの形で届ける。
+  // ゲーム側では原因も対処もないので、記録だけ残して画面には出さない（ゲーム自身のエラーには必ずファイル名が付く）
+  function isOpaqueExternalError(ev) {
+    return Boolean(ev && /^Script error\.?$/.test(String(ev.message || '')) && !ev.filename && !ev.lineno && !ev.error);
+  }
+  window.__BM_IS_OPAQUE_ERROR__ = isOpaqueExternalError;
   var bootReached = false;
   window.__BM_MARK_BOOT_REACHED__ = function () { bootReached = true; };
 
@@ -14,8 +24,8 @@
     var trig = document.getElementById('forceErrTrigger');
     var pre = document.getElementById('forceErrPre');
     if (trig) {
-      trig.textContent = 'ERR LOG (' + logs.length + ')';
-      if (logs.length > 0) {
+      trig.textContent = 'ERR LOG (' + errorCount + ')';
+      if (errorCount > 0) {
         trig.classList.add('has-error');
         trig.classList.add('visible');
       }
@@ -25,7 +35,9 @@
     }
   }
 
-  function pushLog(kind, msg) {
+  // quiet: 記録だけして、エラーの数にも数えない（伏せられた外部エラー）
+  function pushLog(kind, msg, quiet) {
+    if (!quiet) errorCount++;
     logs.push('[' + fmtTime() + '] [' + kind + '] ' + String(msg));
     if (logs.length > 40) logs.shift();
     render();
@@ -41,6 +53,10 @@
   };
 
   window.addEventListener('error', function (ev) {
+    if (isOpaqueExternalError(ev)) {
+      pushLog('external (ignored)', String(ev.message) + ' — ' + tx('errlog.external_ignored'), true);
+      return;
+    }
     var detail = ev && ev.message
       ? (ev.message + ' @ ' + (ev.filename || 'inline') + ':' + (ev.lineno || 0) + ':' + (ev.colno || 0))
       : String(ev);
@@ -106,7 +122,7 @@
     render();
 
     setTimeout(function () {
-      if (!bootReached && logs.length === 0) {
+      if (!bootReached && errorCount === 0) {
         pushLog('BOOT_WATCHDOG', tx('errlog.watchdog'));
         if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
       }

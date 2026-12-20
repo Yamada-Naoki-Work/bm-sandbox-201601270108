@@ -26,6 +26,7 @@
 | キー | ja | en |
 |---|---|---|
 | errlog.empty | エラーは記録されていません。 | No errors recorded. |
+| errlog.external_ignored | ブラウザまたは外部スクリプトのエラー（中身が伏せられているため表示しません） | Error from the browser or an external script (details hidden, not shown) |
 | errlog.watchdog | メインスクリプトの起動完了が確認できませんでした（構文エラーまたは読み込み停止の可能性）。 | Startup of the main script could not be confirmed (possible syntax error or stalled loading). |
 | errlog.show | エラーログを表示 | Show error log |
 | runtimeerr.copy_btn | エラー詳細をコピー | Copy error details |

@@ -4,6 +4,22 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00101.20261221_00-07-12]
+- Aim lines and line of fire now follow the actual trajectory everywhere, not only in manual fire (computeShotPath in js/game/13-combat-update.js). For each arm, the shot that would be fired now is simulated:
+  - Direct-fire bullets: the gravity-affected path (reduced gravity within lock range). The weapon fires only if the bullet reaches the target before hitting the ground or a building (for a target beyond maximum range in Stable Burst Mode: if nothing blocks it within maximum range). Hitting another enemy first also counts as clear, since the shot would hit that enemy
+  - GR grenades: the fixed-height arc. A grenade is not fired if its arc would hit a ceiling or building before reaching the aimed impact point (within 1.5 m counts as reaching it). It can be fired over obstacles even when there is no straight line of sight
+  - The same result is used for the aim lines (drawn along the trajectory while locked on too; lines blocked by an obstacle are drawn faint) and for the Stable Burst warning circles. It is computed once per arm per step
+- Grenades (player and enemy) now collide with buildings, ceilings and the ground during flight and explode at the point of contact; before, they flew through buildings (traceGrenadeArc / segmentFirstTerrainHitT in js/game/11-combat.js)
+- Enemy mechs now throw a grenade only when its arc is clear (retrying after 0.6 s), and can throw over obstacles without a straight line of sight. Enemy mech and drone guns still use their line-of-sight check
+- Removed hasBulletPathClear (the old straight-line check, now unused)
+- tests/smoke.js: added tests for the trajectory-based line of fire (wall: direct fire blocked but grenades fly over; ceiling: grenades blocked but direct fire passes under), trajectory-shaped and faint-when-blocked aim lines while locked on, and grenades exploding where they hit a ceiling; re-baselined the behavior fingerprint (which shots and grenades fire changed)
+
+[Ver.1.02.00100.20261220_23-36-39]
+- Fix: opening the share sheet or "Add to Home Screen" in Safari on iPhone popped up the on-screen error log with "Script error. @ inline:0:0". This is an error from Safari's own script that runs inside the page when the share sheet opens. The browser hides its details (no file, no line, no error object), so the game cannot act on it. Such opaque errors are now only noted in the error log as "external (ignored)": they do not open the log panel or the runtime error overlay, and they do not count towards ERR LOG (n) (js/00-error-log.js, isOpaqueExternalError; js/02-runtime-error.js). Errors from the game's own scripts always carry a file name and are shown as before
+- three.js is now loaded from the CDN with crossorigin="anonymous", so a real error inside three.js shows its details instead of the hidden "Script error." (the CDNs allow cross-origin loading, so loading itself is unchanged; js/90-boot.js)
+- New text: errlog.external_ignored
+- tests/smoke.js: added a test that an opaque "Script error." stays hidden while a real game error is still shown; the test's three.js stub now sends a CORS header (needed for crossorigin loading)
+
 [Ver.1.02.00099.20261220_22-41-54]
 - Fix: the JUMP state was not cleared on most landings (38 of 40 jumps in a test). Landings caught by the hard-floor check (when the mech dips below the floor within a step) set the mech grounded but left JUMP set. The mech then kept the airborne leg pose and hovering bob (looking like stepping in place) until the next dash. It also could not enter Stable Burst Mode: holding a long tap only showed BRAKE. All landing paths now go through endJumpOnLanding (js/game/10-movement-routing.js), with a safety reset in updateActionStateTimer. This also fixes entering Stable Burst Mode by holding the long tap straight from BRAKE
 - Stable Burst Mode: manual fire (shooting at the reticle without a lock) now works only while a finger is long-tapping or swiping (isStableBurstAiming). The mode itself still stays on after release, and firing while locked on is unchanged

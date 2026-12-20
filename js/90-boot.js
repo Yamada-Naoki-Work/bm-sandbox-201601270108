@@ -122,6 +122,9 @@ function loadScriptSequential(url, timeoutMs) {
     }
     const sc = document.createElement('script');
     sc.async = true;
+    // CDN（別サイト）のスクリプトは crossorigin を付けて読み込む。付けないと、そこで起きたエラーの中身が
+    // "Script error." に伏せられて原因が分からない（CDN は CORS を許可しているので読み込みは変わらない）
+    sc.crossOrigin = 'anonymous';
     sc.src = url;
     let settled = false;
 

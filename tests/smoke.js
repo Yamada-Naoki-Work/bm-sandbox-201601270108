@@ -33,7 +33,7 @@ async function openPage(browser, opts = {}) {
     const q = []; window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
     window.__step = (k, ms = 16.667) => { for (let i = 0; i < k; i++) { n += ms; for (const cb of q.splice(0)) cb(n); } };
   }, opts.rndSeed ?? 12345);
-  if (THREE_SRC) await page.route(/three(\.min)?\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: THREE_SRC }));
+  if (THREE_SRC) await page.route(/three(\.min)?\.js/, (r) => r.fulfill({ contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: THREE_SRC }));
   await page.goto(DIST, { timeout: 120000 });   // 端末が遅いと読み込みに 30 秒以上かかることがある
   await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
   await page.waitForTimeout(800);
@@ -100,7 +100,7 @@ async function openPage(browser, opts = {}) {
     const { page, errors, ctx } = await openPage(browser);
     await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
     const r = await page.evaluate(() => {
-      hasBulletPathClear = () => true;                // 射線は常に通る前提にする
+      computeShotPath = () => ({ points: [], end: new THREE.Vector3(), endKind: 'TARGET', clear: true });   // 射線は常に通る前提にする
       autoFire = true; equippedArms.LEFT = 'AR';
       const w = WEAPONS.AR, dt = 1 / 60, enemy = enemies[0], dist = 30;
       let shots = 0; const origFire = fireArmShot; fireArmShot = (...args) => { shots++; return origFire(...args); };   // 発射の瞬間を数える
@@ -808,7 +808,8 @@ async function openPage(browser, opts = {}) {
       for (let k = 0; k < 24 && !placed; k++) {
         for (const d of [18, 26, 34]) {
           placeAt(mech.yaw + k * Math.PI / 12, d);
-          if (hasBulletPathClear(getArmMuzzleWorldPos(gunArm), tgt.pos)) { placed = true; break; }
+          const sp = computeShotPath(gunArm, WEAPONS[mech.equippedArms[gunArm]], tgt, mech);
+          if (sp && sp.clear) { placed = true; break; }
         }
       }
       out.targetPlaced = placed;
@@ -823,7 +824,7 @@ async function openPage(browser, opts = {}) {
       mech.vel.set(0, 0, 0); hold(40);
       shots = 0;
       const a2 = arm(); const st2 = updateArmWeapon(gunArm, a2, tgt, farDist, 0.016, mech);
-      out.beyondStable = { phase: mech.stableBurst.phase, shots, outOfRange: st2.outOfRange, clear: hasBulletPathClear(getArmMuzzleWorldPos(gunArm), tgt.pos) };
+      out.beyondStable = { phase: mech.stableBurst.phase, shots, outOfRange: st2.outOfRange };
       fireArmShot = origFire;
       // (4) 予兆円: 範囲ダメージの武器（ATR・GR）だけ、予想着弾地点に爆発半径の円（マニュアル射撃なので指を触れている）
       clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
@@ -912,7 +913,8 @@ async function openPage(browser, opts = {}) {
           const ang = mech.yaw + k * Math.PI / 12;
           const fx = mech.pos.x - Math.sin(ang) * d, fz = mech.pos.z - Math.cos(ang) * d;
           tgt.homeX = fx; tgt.homeZ = fz; tgt.patrolR = 0; tgt.pos.set(fx, getFootprintGroundHeightAt(fx, fz, 0.95) + 0.03, fz); tgt.vel.set(0, 0, 0);
-          if (hasBulletPathClear(getArmMuzzleWorldPos('RIGHT'), tgt.pos)) { placed = true; break; }
+          const sp = computeShotPath('RIGHT', WEAPONS[mech.equippedArms.RIGHT], tgt, mech);
+          if (sp && sp.clear) { placed = true; break; }
         }
       }
       lockSystem.manualUnlockCooldown = 0;
@@ -931,6 +933,114 @@ async function openPage(browser, opts = {}) {
       r.released.phase === 'ANCHORED' && r.released.shots === 0 && r.released.zoom === 0 && !/MANUAL/.test(r.released.tag) && !r.released.lineVisible, r.released);
     check('安定射撃: 指を離していてもロックオン中は撃つ', r.lockedFireWithoutFinger.firing, r);
     check('安定射撃の追加: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 19. 中身の伏せられた外部エラー（iPhone の Safari で共有メニューを開いたときなど）は画面に出さない ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const trig = document.getElementById('forceErrTrigger');
+      const panel = document.getElementById('forceErrPanel');
+      const overlay = document.getElementById('runtimeErrorOverlay');
+      const state = () => ({
+        trigVisible: trig.classList.contains('visible'), trigText: trig.textContent,
+        panelOpen: panel.classList.contains('open'), overlayOpen: Boolean(overlay && overlay.classList.contains('open')),
+        log: document.getElementById('forceErrPre').textContent
+      });
+      panel.classList.remove('open'); trig.classList.remove('visible', 'has-error');
+      if (overlay) overlay.classList.remove('open');
+      const before = state();
+      // Safari が共有メニューで出すのと同じ形: メッセージだけ、ファイル名・行番号・エラー本体なし
+      window.dispatchEvent(new ErrorEvent('error', { message: 'Script error.', filename: '', lineno: 0, colno: 0 }));
+      const opaque = state();
+      // ゲーム自身のエラー（ファイル名つき）は従来どおり画面に出す
+      window.dispatchEvent(new ErrorEvent('error', { message: 'test failure', filename: location.href, lineno: 12, colno: 3, error: new Error('test failure') }));
+      const real = state();
+      panel.classList.remove('open'); if (overlay) overlay.classList.remove('open');
+      return { before, opaque, real };
+    });
+    check('外部エラー: 伏せられた "Script error." は記録だけでパネルもオーバーレイも開かない',
+      !r.opaque.trigVisible && !r.opaque.panelOpen && !r.opaque.overlayOpen && /external/.test(r.opaque.log) && r.opaque.trigText === r.before.trigText, r.opaque);
+    check('外部エラー: ゲーム自身のエラーは従来どおり表示される', r.real.trigVisible && r.real.panelOpen && /test failure/.test(r.real.log), r.real);
+    check('外部エラー: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 20. 射線判定は実際の弾の飛び方で行う（榴弾は天井に当たると撃てず、障害物を越えて撃てる）／榴弾は途中で建物に当たると爆発 ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false; autoFire = true;
+      mech.hp = 1e6; mech.maxHp = 1e6;
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'GR' });
+      queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' });
+      window.__step(2);
+      // 目標を自機の正面 60m に置く（間にはテスト用の障害物を置く）
+      const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
+      const tgt = enemies.find((e) => e.alive);
+      const tp = mech.pos.clone().addScaledVector(fwd, 60);
+      tgt.homeX = tp.x; tgt.homeZ = tp.z; tgt.patrolR = 0; tgt.pos.set(tp.x, getGroundHeightAt(tp.x, tp.z) + 0.03, tp.z); tgt.vel.set(0, 0, 0);
+      const mid = mech.pos.clone().addScaledVector(fwd, 30);
+      const addObs = (baseY, topY) => { const o = { x: mid.x, z: mid.z, w: 14, h: topY - baseY, d: 6, baseY, topY, halfW: 7, halfD: 3, isWaistHigh: false }; obstacles.push(o); return o; };
+      const removeObs = (o) => { obstacles.splice(obstacles.indexOf(o), 1); };
+      // 闘技場の障害物はいったん外し、テスト用の障害物だけで確かめる（自機の正面に腰高の遮蔽物があるため）
+      const savedObstacles = obstacles.splice(0);
+      const gr = WEAPONS.GR, ar = WEAPONS.AR;
+      const out = {};
+      const pathInfo = () => {
+        shotPathCache.clear();   // 同じステップの中で障害物を置き換えるので、計算結果の使い回しを捨てる
+        const g = computeShotPath('LEFT', gr, tgt, mech);
+        const a = computeShotPath('RIGHT', ar, tgt, mech);
+        const ys = g.points.map((p) => p.y);
+        return { grClear: g.clear, arClear: a.clear, grApex: +Math.max(...ys).toFixed(1), grPts: g.points.length };
+      };
+      out.open = pathInfo();
+      // 壁（高さ 6m）: まっすぐの弾は塞がれ、榴弾は放物線で越えて届く
+      const wall = addObs(0, 6);
+      const m0 = getArmMuzzleWorldPos('RIGHT'), c0 = getEnemyCoreCenter(tgt);
+      out.wall = { ...pathInfo(), straightBlocked: segmentFirstTerrainHitT(m0.x, m0.y, m0.z, c0.x, c0.y, c0.z) !== null };
+      // 発射: 榴弾は撃つ（射線が通る）
+      let grenades = 0;
+      const origSpawnG = spawnPlayerGrenade;
+      spawnPlayerGrenade = function (...a) { grenades++; return origSpawnG.apply(this, a); };
+      const armState = () => ({ aimRemaining: 0, reloadTimer: 0, pendingReload: false, recoilTimer: 0, burstRemaining: 0, acquireTimer: 10, lockProgress: 1 });
+      updateArmWeapon('LEFT', armState(), tgt, 60, 0.016, mech);
+      out.wall.grFired = grenades;
+      removeObs(wall);
+      shotPathCache.clear();
+      // 天井（高さ 14.5〜17m の板）: 放物線が当たるので榴弾は撃てない。まっすぐの弾は下を通る
+      const ceiling = addObs(16.5, 17.0);
+      out.ceiling = pathInfo();
+      shotPathCache.clear();
+      grenades = 0;
+      updateArmWeapon('LEFT', armState(), tgt, 60, 0.016, mech);
+      out.ceiling.grFired = grenades;
+      spawnPlayerGrenade = origSpawnG;
+      // 射線の表示: ロックオン中も弾道どおり（榴弾は放物線）。塞がれた射線は薄く描く
+      lockSystem.manualUnlockCooldown = 0;
+      resetLockState(tgt);
+      window.__step(1);
+      out.lockedLine = { leftPts: leftPredLine.geometry.attributes.position.count, leftOpacity: leftPredMat.opacity, rightPts: rightPredLine.geometry.attributes.position.count, rightOpacity: rightPredMat.opacity };
+      // 実際に撃った榴弾は、天井に当たったところで爆発する
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      const n0 = activeGrenades.length;
+      spawnPlayerGrenade(gr, tgt);
+      const g = activeGrenades[activeGrenades.length - 1];
+      for (let i = 0; i < 300 && activeGrenades.includes(g); i++) window.__step(1);
+      out.flight = { spawned: activeGrenades.length >= 0 && Boolean(g), hitObstacle: Boolean(g && g.hitObstacle), y: g ? +g.impactPos.y.toFixed(1) : null, distToTarget: g ? +Math.hypot(g.impactPos.x - tgt.pos.x, g.impactPos.z - tgt.pos.z).toFixed(1) : null };
+      removeObs(ceiling);
+      obstacles.push(...savedObstacles);
+      return out;
+    });
+    check('射線判定: 障害物がなければ直射も榴弾も通る（榴弾の射線は放物線）', r.open.grClear && r.open.arClear && r.open.grApex > 12 && r.open.grPts > 10, r.open);
+    check('射線判定: 壁に塞がれると直射は撃てないが、榴弾は放物線で越えて撃てる', r.wall.straightBlocked && !r.wall.arClear && r.wall.grClear && r.wall.grFired === 1, r.wall);
+    check('射線判定: 放物線が天井に当たる榴弾は撃てない（直射は下を通る）', !r.ceiling.grClear && r.ceiling.arClear && r.ceiling.grFired === 0, r.ceiling);
+    check('射線: ロックオン中も弾道どおりに描き、塞がれた射線は薄くする', r.lockedLine.leftPts > 10 && r.lockedLine.leftOpacity < 0.5 && r.lockedLine.rightPts > 2 && r.lockedLine.rightOpacity > 0.5, r.lockedLine);
+    check('榴弾: 飛んでいる途中で天井に当たると、そこで爆発する', r.flight.hitObstacle && r.flight.y > 14 && r.flight.distToTarget > 10, r.flight);
+    check('射線判定: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

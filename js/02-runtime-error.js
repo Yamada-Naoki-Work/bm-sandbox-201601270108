@@ -30,6 +30,8 @@
       window.__showRuntimeError = showRuntimeError;
 
       window.addEventListener('error', function (ev) {
+        // 中身の伏せられた外部エラー（00-error-log.js の判定）は出さない
+        if (typeof window.__BM_IS_OPAQUE_ERROR__ === 'function' && window.__BM_IS_OPAQUE_ERROR__(ev)) return;
         const lineno = ev && ev.lineno;
         const colno = ev && ev.colno;
         const loc = lineno ? ` (line ${lineno}${colno ? ':' + colno : ''})` : '';

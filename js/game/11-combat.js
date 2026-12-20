@@ -206,6 +206,57 @@ function clearAllGrenades() {
   clearAreaExplosions();
 }
 
+// ---- 弾道の当たり判定（射線判定・榴弾の飛行・射線の表示で共通）------------------------------------
+// 線分 a→b が地面か建物に最初に当たる位置（0〜1）。当たらなければ null
+function segmentFirstTerrainHitT(ax, ay, az, bx, by, bz) {
+  let hitT = null;
+  const seg = Math.hypot(bx - ax, by - ay, bz - az);
+  const steps = Math.max(1, Math.min(24, Math.ceil(seg / 0.8)));
+  for (let k = 1; k <= steps; k++) {
+    const u = k / steps;
+    const sx = ax + (bx - ax) * u, sy = ay + (by - ay) * u, sz = az + (bz - az) * u;
+    if (sy <= getGroundHeightAt(sx, sz) + 0.05) { hitT = u; break; }
+  }
+  for (let j = 0; j < obstacles.length; j++) {
+    const obs = obstacles[j];
+    const th = segmentAABBEntryT(ax, ay, az, bx, by, bz,
+      obs.x - obs.halfW, obs.baseY - 2.0, obs.z - obs.halfD, obs.x + obs.halfW, obs.topY, obs.z + obs.halfD);
+    if (th !== null && (hitT === null || th < hitT)) hitT = th;
+  }
+  return hitT;
+}
+
+// 榴弾の放物線（一定の高さ arcHeight。updateGrenades と同じ式）上の点
+function getGrenadeArcPoint(start, end, arcHeight, t, out = new THREE.Vector3()) {
+  return out.set(
+    THREE.MathUtils.lerp(start.x, end.x, t),
+    THREE.MathUtils.lerp(start.y, end.y, t) + 4.0 * arcHeight * t * (1.0 - t),
+    THREE.MathUtils.lerp(start.z, end.z, t)
+  );
+}
+
+// 榴弾の放物線の道筋を、地面・建物に当たるところまで求める。
+//   返り値 { points, end, blocked }: blocked = 終点（狙った着弾点）に着く前に建物や天井に当たった
+//   終点の近く（GRENADE_ARC_CLEAR_TOLERANCE 以内）で当たるのは、狙いどおりの着弾として扱う
+const GRENADE_ARC_SEGMENTS = 32;
+const GRENADE_ARC_CLEAR_TOLERANCE = 1.5;   // m
+function traceGrenadeArc(start, end, arcHeight) {
+  const points = [start.clone()];
+  let prev = start.clone();
+  for (let i = 1; i <= GRENADE_ARC_SEGMENTS; i++) {
+    const cur = getGrenadeArcPoint(start, end, arcHeight, i / GRENADE_ARC_SEGMENTS);
+    const th = segmentFirstTerrainHitT(prev.x, prev.y, prev.z, cur.x, cur.y, cur.z);
+    if (th !== null) {
+      const hit = prev.clone().lerp(cur, th);
+      points.push(hit);
+      return { points, end: hit, blocked: hit.distanceTo(end) > GRENADE_ARC_CLEAR_TOLERANCE };
+    }
+    points.push(cur);
+    prev = cur;
+  }
+  return { points, end: end.clone(), blocked: false };
+}
+
 function spawnEnemyGrenade(enemy, targetPos) {
   const startPos = new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y + 0.45, enemy.pos.z);
   const gx = THREE.MathUtils.clamp(targetPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
@@ -331,7 +382,22 @@ function updateGrenades(dt) {
     const pz = THREE.MathUtils.lerp(g.startPos.z, g.impactPos.z, t);
     const baseY = THREE.MathUtils.lerp(g.startPos.y, g.impactPos.y, t);
     const py = baseY + 4.0 * g.arcHeight * t * (1.0 - t);
-    g.mesh.position.set(px, py, pz);
+    // 飛んでいる途中で建物・天井・地面に当たったら、そこで爆発する（以前は建物をすり抜けていた）。
+    // 狙った着弾点の近くで当たるのは、ふつうの着弾として扱う
+    if (!g.lastPos) g.lastPos = g.startPos.clone();
+    if (g.elapsed < g.flightTime) {
+      const th = segmentFirstTerrainHitT(g.lastPos.x, g.lastPos.y, g.lastPos.z, px, py, pz);
+      if (th !== null) {
+        const hit = g.lastPos.clone().lerp(new THREE.Vector3(px, py, pz), th);
+        if (hit.distanceTo(g.impactPos) > GRENADE_ARC_CLEAR_TOLERANCE) {
+          g.impactPos.copy(hit);
+          g.hitObstacle = true;
+        }
+        g.elapsed = g.flightTime;
+      }
+    }
+    g.lastPos.set(px, py, pz);
+    g.mesh.position.copy(g.hitObstacle ? g.impactPos : g.lastPos);
     g.mesh.rotation.x += 12.0 * dt;
     g.mesh.rotation.y += 9.0 * dt;
     if (g.trail) {
