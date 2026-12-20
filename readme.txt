@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00079.20261220_18-00-00]
+- Comms HUD: made the dark glow around the speaker name and lines denser (less transparent) so it stays readable over white backgrounds
+
 [Ver.1.02.00078.20261220_17-30-00]
 - Fixed the spring camera being kicked in an unintended direction when firing: the recoil kick was handed to the spring in world axes although the spring works in camera-local axes; it is now rotated by the mech yaw, and its strength is proportional to recoilKick (full strength at 27.5 or more), so small-recoil weapons such as the burst rifle no longer shake the camera
 
