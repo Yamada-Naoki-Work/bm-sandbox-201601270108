@@ -413,6 +413,60 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 11a. ドローン: 建物を越えるときに座標が跳ばない（滑らかに上昇して越える・建物にめり込まない） ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const out = {};
+      startMode('TEST', { seed: 33 }); window.__step(5);
+      switchBattleArea('VOXEL_CITY'); window.__step(5);
+      mech.hp = 1e7; mech.maxHp = 1e7;
+      enemyAttackEnabled = false;
+      const drones = enemies.filter((e) => e.kind === 'DRONE');
+      // 背の高い建物を1つ選び、その手前の低い高度にドローンを置き、自機を建物の向こう側に置く
+      let obs = null;
+      for (const o of obstacles) {
+        const gy = getGroundHeightAt(o.x, o.z);
+        if (o.topY - gy > 14 && o.halfW > 3 && Math.abs(o.x) < ARENA_HALF - 60 && Math.abs(o.z) < ARENA_HALF - 60) { obs = o; break; }
+      }
+      out.foundBuilding = Boolean(obs);
+      if (!obs) return out;
+      const d = drones[0];
+      const sx = obs.x - obs.halfW - 10;
+      d.pos.set(sx, getDroneSurfaceY(sx, obs.z) + 5 - TORSO_CORE_Y, obs.z);
+      d.vel.set(0, 0, 0); d.vy = 0; d.baseY = getDroneSurfaceY(sx, obs.z); d.falling = false;
+      d.homeX = d.pos.x; d.homeZ = d.pos.z;
+      const px = obs.x + obs.halfW + 26;
+      mech.pos.set(px, getGroundHeightAt(px, obs.z), obs.z); mech.vel.set(0, 0, 0);
+      out.buildingHeight = +(obs.topY - getGroundHeightAt(obs.x, obs.z)).toFixed(1);
+      const watch = drones.map((e) => ({ e, prev: e.pos.clone() }));
+      let maxStep = 0, minClear = Infinity, crossed = false;
+      for (let i = 0; i < 900; i++) {
+        // 自機は建物の向こう側を行き来する（ドローンが回り込み続ける）
+        mech.pos.z = obs.z + Math.sin(i / 120) * 20; mech.pos.y = getGroundHeightAt(mech.pos.x, mech.pos.z);
+        window.__step(1);
+        for (const w of watch) {
+          if (!w.e.alive || w.e.falling) { w.prev.copy(w.e.pos); continue; }
+          maxStep = Math.max(maxStep, w.e.pos.distanceTo(w.prev));
+          minClear = Math.min(minClear, w.e.pos.y + TORSO_CORE_Y - getDroneSurfaceY(w.e.pos.x, w.e.pos.z));
+          w.prev.copy(w.e.pos);
+        }
+        if (d.pos.x > obs.x + obs.halfW) crossed = true;
+      }
+      out.maxStep = +maxStep.toFixed(3);
+      out.minClear = +minClear.toFixed(2);
+      out.crossed = crossed;
+      enemyAttackEnabled = true;
+      return out;
+    });
+    check('ドローン: 市街地に背の高い建物がある', r.foundBuilding, r);
+    check('ドローン: 建物を越えて自機の方へ回り込める', r.crossed, r);
+    check('ドローン: 1ステップで座標が跳ばない（0.35m 以下）', r.maxStep <= 0.35, r);
+    check('ドローン: 建物・地面にめり込まない', r.minClear >= 0.85, r);
+    check('ドローン（建物越え）: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 11. ドローン・再出撃の自由落下・敵無敵デバッグ ---
   {
     const { page, errors, ctx } = await openPage(browser);
@@ -421,8 +475,23 @@ async function openPage(browser, opts = {}) {
       startMode('TEST', { seed: 21 }); window.__step(10);
       const drones = () => enemies.filter((e) => e.kind === 'DRONE');
       out.dronesArena = drones().length;
-      window.__step(300);
-      out.altArena = drones().map((d) => +(d.pos.y + TORSO_CORE_Y - getDroneSurfaceY(d.pos.x, d.pos.z)).toFixed(2));
+      // 浮遊高度: 真下の面から 5〜10m。ただし近く（16m 以内）に背の高い障害物があるときは、越えるための早めの上昇を認める
+      out.altArena = [];
+      out.altOk = true;
+      for (let i = 0; i < 30; i++) {
+        window.__step(10);
+        for (const d of drones()) {
+          const sy = getDroneSurfaceY(d.pos.x, d.pos.z);
+          const alt = d.pos.y + TORSO_CORE_Y - sy;
+          let allow = 0;
+          for (const o of obstacles) {
+            const dx = Math.max(0, Math.abs(d.pos.x - o.x) - o.halfW);
+            const dz = Math.max(0, Math.abs(d.pos.z - o.z) - o.halfD);
+            if (Math.hypot(dx, dz) < 16) allow = Math.max(allow, o.topY - sy);
+          }
+          if (alt < 4.9 || alt > 10.1 + allow) { out.altOk = false; out.altArena.push({ step: i * 10, name: d.name, alt: +alt.toFixed(2), allow: +allow.toFixed(1) }); }
+        }
+      }
       // ドローンの機銃が自機に当たる（一発のダメージは小さい）
       mech.hp = 1e5; mech.maxHp = 1e5;
       const d0 = drones()[0];
@@ -470,7 +539,7 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('ドローン: 全マップに出る', r.dronesArena === 2 && r.dronesCity === 3, r);
-    check('ドローン: 浮遊高度は 5〜10m', r.altArena.every((a) => a >= 4.9 && a <= 10.1), r.altArena);
+    check('ドローン: 浮遊高度は 5〜10m（背の高い障害物の近くでは越えるための上昇を認める）', r.altOk, r.altArena);
     check('ドローン: 一発の威力が低い連射機銃で撃ってくる', r.droneHits >= 10, r);
     check('敵無敵: HP が 1 より下がらない', r.invincible.hp === 1 && r.invincible.alive, r.invincible);
     check('再出撃: 地上の敵は高度 20m 付近から落下して着地する', r.gruntRespawn.alive && r.gruntRespawn.height > 14 && r.gruntRespawn.falling && !r.gruntLanded.falling && r.gruntLanded.height < 0.2, r);

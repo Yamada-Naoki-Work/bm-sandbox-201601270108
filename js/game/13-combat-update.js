@@ -853,7 +853,6 @@ function updateStableImpactPreview(target, dt) {
   }
 }
 
-const _projLookTmp = new THREE.Vector3();
 function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
@@ -957,12 +956,8 @@ function updateProjectiles(dt) {
 
     if (!remove) {
       p.pos.set(nextX, nextY, nextZ);
-      p.mesh.position.copy(p.pos);
-      if (p.isPlayer) {
-        // 細長い弾は飛ぶ向き（落ちていく向き）に合わせて傾ける
-        _projLookTmp.copy(p.pos).add(p.vel);
-        p.mesh.lookAt(_projLookTmp);
-      }
+      // 曳光弾は飛ぶ向き（落ちていく向き）に合わせて傾ける（11-combat.js の updateTracerMesh）
+      updateTracerMesh(p.mesh, p.pos, p.vel);
       if (p.trail) {
         appendVaporTrailPoint(p.trail, p.pos, true);
       }
@@ -1012,8 +1007,7 @@ function updateProjectiles(dt) {
         }
       }
       if (p.trail) releaseVaporTrail(p.trail);
-      scene.remove(p.mesh);
-      p.mesh.material.dispose();
+      disposeTracerMesh(p.mesh);
       projectiles.splice(i, 1);
     }
   }

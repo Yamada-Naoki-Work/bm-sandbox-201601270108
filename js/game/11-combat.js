@@ -1,15 +1,112 @@
 // ============================================================================
 // 11-combat.js
 // 敵・手榴弾・ダメージ・弾丸
-// 主な定義: enemies, activeGrenades, grenadeMeshGeo, grenadeMat, dangerZoneRingGeo, dangerZoneFillGeo, createGrenadeDangerMarker, applyImpactImpulseToEnemy, applyImpactImpulseToPlayer, finish120Mode, damageEnemy, … (+17)
+// 主な定義: enemies, activeGrenades, TRACER_*, createTracerMesh, updateTracerMesh, disposeTracerMesh, createGrenadeShellMesh, dangerZoneRingGeo, dangerZoneFillGeo, createGrenadeDangerMarker, applyImpactImpulseToEnemy, applyImpactImpulseToPlayer, finish120Mode, damageEnemy, … (+17)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 const enemies = [];
 const activeGrenades = [];
-const grenadeMeshGeo = new THREE.SphereGeometry(0.32, 10, 10);
-const grenadeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
+
+// ---- 弾の見た目（曳光弾）----
+// 全ての弾（自機・ライバル機・敵メカ・ドローン・榴弾）を「飛ぶ向きに伸びた光の筋」で描く。
+// 先端が太く丸く明るく、後ろへ細くなる形なので、止まって見える一瞬でも進む向きが分かる。
+// 芯（白に寄せた色）＋外側の光（弾の色・加算合成）の2層。遠いほど太さだけを広げ、スマホの画面でも見失わない。
+// 見た目だけの処理なので、弾の当たり判定・動きには関係しない。
+const TRACER_LENGTH_PER_SPEED = 0.014;  // 筋の長さ = 弾速（m/秒）× これ（m）
+const TRACER_LENGTH_MIN = 1.3;          // 遅い弾（敵メカの砲 42m/秒）でも向きが分かる長さ
+const TRACER_LENGTH_MAX = 3.0;
+const TRACER_RADIUS_PLAYER = 0.065;     // 先端の太さ（半径, m）: 自機・ライバル機の弾
+const TRACER_RADIUS_ENEMY = 0.12;       // 敵メカ・ドローンの弾（危険が見えるよう太く）
+const TRACER_RADIUS_HEAVY = 1.7;        // ATR 重ライフル弾は太さ × これ
+const TRACER_RADIUS_PELLET = 0.75;      // 散弾は 8 発まとめて飛ぶので細め
+const TRACER_CORE_WHITEN = 0.55;        // 芯の色を白へ寄せる割合（自機・ライバル機の武器の弾）
+const TRACER_CORE_WHITEN_ENEMY = 0.25;  // 敵メカ・ドローンの弾（赤・橙のまま見えるよう控えめ）
+const TRACER_GLOW_SCALE = 2.6;          // 外側の光の太さ（芯の何倍）
+const TRACER_GLOW_LENGTH = 1.12;        // 外側の光の長さ（芯の何倍）
+const TRACER_GLOW_OPACITY = 0.42;
+const TRACER_FAR_DIST = 22;             // カメラからこれより遠い弾は太さを広げる（m）
+const TRACER_FAR_SCALE_MAX = 3.2;       // 広げる上限（倍）
+const GRENADE_SHELL_RADIUS = 0.2;       // 榴弾の弾体の太さ（半径, m）
+const GRENADE_SHELL_LENGTH = 0.95;      // 榴弾の弾体の長さ（m）
+
+// 先端（z=0）が丸く太く、後ろ（z=-1）へ細くなる長さ 1・太さ 1 の形（+Z が進む向き）
+const tracerGeo = (() => {
+  const prof = [
+    new THREE.Vector2(0.0, -1.0),
+    new THREE.Vector2(0.12, -1.0),
+    new THREE.Vector2(0.55, -0.45),
+    new THREE.Vector2(0.92, -0.08),
+    new THREE.Vector2(1.0, 0.0),
+    new THREE.Vector2(0.85, 0.06),
+    new THREE.Vector2(0.5, 0.11),
+    new THREE.Vector2(0.0, 0.13)
+  ];
+  const g = new THREE.LatheGeometry(prof, 8);
+  g.rotateX(Math.PI / 2);
+  return g;
+})();
+const _tracerMatCache = new Map();
+function getTracerMaterials(colorHex, whiten) {
+  const key = colorHex + '/' + whiten;
+  let m = _tracerMatCache.get(key);
+  if (!m) {
+    const coreColor = new THREE.Color(colorHex).lerp(new THREE.Color(bmHex('white')), whiten);
+    m = {
+      core: new THREE.MeshBasicMaterial({ color: coreColor }),
+      glow: new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: TRACER_GLOW_OPACITY,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    };
+    _tracerMatCache.set(key, m);
+  }
+  return m;
+}
+
+// radius: 先端の太さ（半径）、length: 筋の長さ、whiten: 芯を白へ寄せる割合。返す Group を進む向きへ向けて使う（updateTracerMesh）
+function createTracerMesh(colorHex, radius, length, whiten = TRACER_CORE_WHITEN) {
+  const mats = getTracerMaterials(colorHex, whiten);
+  const root = new THREE.Group();
+  const core = new THREE.Mesh(tracerGeo, mats.core);
+  core.scale.set(radius, radius, length);
+  const glow = new THREE.Mesh(tracerGeo, mats.glow);
+  glow.scale.set(radius * TRACER_GLOW_SCALE, radius * TRACER_GLOW_SCALE, length * TRACER_GLOW_LENGTH);
+  glow.renderOrder = 2;
+  root.add(core);
+  root.add(glow);
+  return root;
+}
+
+function getTracerLength(speed) {
+  return THREE.MathUtils.clamp(speed * TRACER_LENGTH_PER_SPEED, TRACER_LENGTH_MIN, TRACER_LENGTH_MAX);
+}
+
+const _tracerLookTmp = new THREE.Vector3();
+// 位置 pos に置き、向き dirVec（速度など）へ向ける。遠いほど太く見せる
+function updateTracerMesh(mesh, pos, dirVec) {
+  mesh.position.copy(pos);
+  if (dirVec && dirVec.lengthSq() > 1e-8) {
+    _tracerLookTmp.copy(pos).add(dirVec);
+    mesh.lookAt(_tracerLookTmp);
+  }
+  const far = THREE.MathUtils.clamp(camera.position.distanceTo(pos) / TRACER_FAR_DIST, 1, TRACER_FAR_SCALE_MAX);
+  mesh.scale.set(far, far, 1);
+}
+
+// 材質は色ごとに使い回すので、捨てるのは場面からの取り外しだけ
+function disposeTracerMesh(mesh) {
+  if (mesh) scene.remove(mesh);
+}
+
+// 榴弾の弾体（飛ぶ向きに向く短い光の筋）
+function createGrenadeShellMesh(colorHex) {
+  return createTracerMesh(colorHex, GRENADE_SHELL_RADIUS, GRENADE_SHELL_LENGTH, TRACER_CORE_WHITEN_ENEMY);
+}
 const dangerZoneRingGeo = new THREE.RingGeometry(7.9, 8.4, 56);
 const dangerZoneFillGeo = new THREE.CircleGeometry(7.9, 56);
 
@@ -200,7 +297,7 @@ function detonateGrenade(g) {
 
 function cleanupGrenade(g) {
   if (!g) return;
-  if (g.mesh) scene.remove(g.mesh);
+  if (g.mesh) disposeTracerMesh(g.mesh);
   if (g.marker && g.marker.group) {
     scene.remove(g.marker.group);
     if (g.marker.fillMat) g.marker.fillMat.dispose();
@@ -277,8 +374,8 @@ function spawnEnemyGrenade(enemy, targetPos) {
   const gy = getGroundHeightAt(gx, gz);
   const impactPos = new THREE.Vector3(gx, gy, gz);
 
-  const mesh = new THREE.Mesh(grenadeMeshGeo, grenadeMat);
-  mesh.position.copy(startPos);
+  const mesh = createGrenadeShellMesh(bmHex('red-500'));
+  updateTracerMesh(mesh, startPos, impactPos.clone().sub(startPos).setY(0));
   scene.add(mesh);
 
   const marker = createGrenadeDangerMarker(gx, gz);
@@ -346,8 +443,8 @@ function spawnPlayerGrenade(weapon, target) {
   const gx = impactPos.x;
   const gz = impactPos.z;
 
-  const mesh = new THREE.Mesh(grenadeMeshGeo, grenadeMat);
-  mesh.position.copy(startPos);
+  const mesh = createGrenadeShellMesh(weapon.color);
+  updateTracerMesh(mesh, startPos, new THREE.Vector3(gx - startPos.x, 0, gz - startPos.z));
   scene.add(mesh);
 
   const marker = createGrenadeDangerMarker(gx, gz, target.isAimPoint ? impactPos.y : null);
@@ -411,10 +508,10 @@ function updateGrenades(dt) {
         g.elapsed = g.flightTime;
       }
     }
+    // 弾体は飛ぶ向き（前の位置から今の位置へ）に向ける
+    _grenadeDirTmp.set(px - g.lastPos.x, py - g.lastPos.y, pz - g.lastPos.z);
     g.lastPos.set(px, py, pz);
-    g.mesh.position.copy(g.hitObstacle ? g.impactPos : g.lastPos);
-    g.mesh.rotation.x += 12.0 * dt;
-    g.mesh.rotation.y += 9.0 * dt;
+    updateTracerMesh(g.mesh, g.hitObstacle ? g.impactPos : g.lastPos, g.hitObstacle ? null : _grenadeDirTmp);
     if (g.trail) {
       appendVaporTrailPoint(g.trail, g.mesh.position, true);
     }
@@ -562,26 +659,26 @@ function compensateBulletDrop(muzzle, aimPos, speed) {
 const ATR_BLAST_RADIUS = 7.0;               // ATR 重ライフル弾の爆発半径（着弾地点の範囲ダメージ）
 
 const projectiles = [];
-const playerBulletGeo = new THREE.BoxGeometry(0.14, 0.14, 1.35);
-const enemyBulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
+const _grenadeDirTmp = new THREE.Vector3();
 
 // lockRange: 最大ロック可能距離（m）。発射地点からこの距離までは重力が緩和される
 // ignoreObs: この弾が無視する障害物（カバー中の機体が撃った弾は、接触している遮蔽物を通り抜ける）
 function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourcePos = null, impactForce = 0, lockRange = 0, ignoreObs = null) {
-  const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-  const mesh = new THREE.Mesh(isPlayer ? playerBulletGeo : enemyBulletGeo, mat);
-  mesh.position.copy(startPos);
-  if (isPlayer) {
-    mesh.lookAt(startPos.clone().add(dir));
-  }
+  // 自機・ライバル機の弾は isPlayer が「自分の弾か」なので、太さは撃った側ではなく色（武器）で決める
+  const isMechWeapon = Object.keys(WEAPONS).some((k) => WEAPONS[k].color === colorHex);
+  let radius = isMechWeapon ? TRACER_RADIUS_PLAYER : TRACER_RADIUS_ENEMY;
+  if (WEAPONS.ATR && colorHex === WEAPONS.ATR.color) radius *= TRACER_RADIUS_HEAVY;
+  if (WEAPONS.SG && colorHex === WEAPONS.SG.color) radius *= TRACER_RADIUS_PELLET;
+  const mesh = createTracerMesh(colorHex, radius, getTracerLength(speed), isMechWeapon ? TRACER_CORE_WHITEN : TRACER_CORE_WHITEN_ENEMY);
+  updateTracerMesh(mesh, startPos, dir);
   scene.add(mesh);
   const trail = createVaporTrail({
-    maxPoints: isPlayer ? 16 : 14,
-    minRecordDist: isPlayer ? 0.55 : 0.38,
-    lifetime: isPlayer ? 0.18 : 0.24,
-    color: isPlayer ? colorHex : bmHex('red-300'),
-    opacity: isPlayer ? 0.22 : 0.20,
-    lineWidth: isPlayer ? 0.95 : 1.05
+    maxPoints: isPlayer ? 16 : 16,
+    minRecordDist: isPlayer ? 0.55 : 0.42,
+    lifetime: isPlayer ? 0.22 : 0.30,
+    color: isPlayer ? colorHex : bmHex('red-300'),   // 敵（ライバル機を含む）の弾の尾は赤
+    opacity: isPlayer ? 0.26 : 0.28,
+    lineWidth: isPlayer ? 1.0 : 1.15
   });
   appendVaporTrailPoint(trail, startPos, true);
   projectiles.push({
@@ -622,8 +719,7 @@ function segmentPointClosest(ax, ay, az, bx, by, bz, px, py, pz) {
 function clearAllProjectiles() {
   for (const p of projectiles) {
     if (p.trail) disposeVaporTrail(p.trail);
-    scene.remove(p.mesh);
-    p.mesh.material.dispose();
+    disposeTracerMesh(p.mesh);
   }
   projectiles.length = 0;
 }
