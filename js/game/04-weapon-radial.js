@@ -296,15 +296,11 @@ function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
   if (reticleBox) reticleBox.classList.toggle('radial-menu-open', radialState.menuOpen);
 }
 
+// 武器の持ち替え: EQUIP コマンドを積む（実行は execEquip）
 function applyEquippedWeaponForArm(armKey, weaponKey) {
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
-  equippedArms[armKey] = weaponKey;
-  resetArmLock(armKey === 'LEFT' ? lockSystem.left : lockSystem.right, armKey);
-  syncRigArmWeapons();
-  rebuildWeaponRangeVisuals();
-  triggerRangeSwapPulse(armKey, weaponKey);
-  showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
+  queueMechCommand(mech, { type: 'EQUIP', arm: armKey, weapon: weaponKey });
 }
 
 function cancelRadialSwapSession() {

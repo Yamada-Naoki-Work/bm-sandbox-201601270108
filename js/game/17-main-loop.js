@@ -1,24 +1,51 @@
 // ============================================================================
 // 17-main-loop.js
-// メインループ（stepFrame/animate）・ウォッチドッグ・起動
-// 主な定義: lastFrameTime, startTimeMs, lastTickWallMs, reportedLoopError, stepFrame, animate, watchdogId
+// メインループ（固定ステップの stepFrame/animate）・ウォッチドッグ・起動
+// 主な定義: SIM_HZ, SIM_DT, MAX_SIM_STEPS_PER_FRAME, lastFrameTime, lastTickWallMs, simAccumulator, simTime, simTick, resetMatchClock, stepFrame, animate, watchdogId
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
+// ---- 固定ステップ ---------------------------------------------------------------
+// シミュレーションは常に SIM_DT（1/60秒）刻みで進める。画面の更新間隔（60Hz/120Hz・処理落ち）に
+// 左右されないので、対人VS で全端末の挙動を揃えられる。描画は毎フレーム1回。
+// 処理落ちで溜まった時間は1フレームあたり MAX_SIM_STEPS_PER_FRAME ステップまで消化し、残りは捨てる。
+const SIM_HZ = 60;
+const SIM_DT = 1 / SIM_HZ;
+const MAX_SIM_STEPS_PER_FRAME = 5;
+const MAX_FRAME_GAP_SEC = 0.25;
+
 let lastFrameTime = performance.now();
-let startTimeMs = lastFrameTime;
 let lastTickWallMs = lastFrameTime;
 let reportedLoopError = false;
+let simAccumulator = 0;
+let simTime = 0;   // シミュレーションの経過秒（ステップの累計）
+let simTick = 0;   // 経過ステップ数
+
+// 試合開始時にシミュレーション時刻を 0 に戻す（全端末で敵の動きなどの位相を揃える）
+function resetMatchClock() {
+  simAccumulator = 0;
+  simTime = 0;
+  simTick = 0;
+}
 
 function stepFrame(now) {
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+  const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
   lastTickWallMs = performance.now();
-  const elapsedSec = (now - startTimeMs) / 1000;
 
   try {
-    updateSimulation(dt, elapsedSec);
+    updateLocalInput(now);
+    simAccumulator += frameDt;
+    let steps = 0;
+    while (simAccumulator >= SIM_DT && steps < MAX_SIM_STEPS_PER_FRAME) {
+      updateSimulation(SIM_DT, simTime);
+      simAccumulator -= SIM_DT;
+      simTime += SIM_DT;
+      simTick++;
+      steps++;
+    }
+    if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
     renderer.render(scene, camera);
     drawOverlay2D();
   } catch (err) {

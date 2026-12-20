@@ -1,23 +1,12 @@
 // ============================================================================
 // 02b-arena-obstacles.js
-// ハイライト・破棄・外壁・障害物生成・テストアリーナ構築
-// 主な定義: setHighlightedObstacle, disposeArenaGroup, addArenaBorderWalls, createObstacle, buildTestArena
+// 破棄・外壁・障害物生成・テストアリーナ構築
+// 主な定義: disposeArenaGroup, addArenaBorderWalls, createObstacle, buildTestArena
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-function setHighlightedObstacle(obs) {
-  if (highlightedObstacle && highlightedObstacle !== obs) {
-    highlightedObstacle.outlineMesh.visible = false;
-  }
-  highlightedObstacle = obs;
-  if (highlightedObstacle) {
-    highlightedObstacle.outlineMesh.visible = true;
-  }
-}
-
 function disposeArenaGroup() {
-  setHighlightedObstacle(null);
   const disposedGeos = new Set();
   const disposedMats = new Set();
   const disposedTexs = new Set();
@@ -230,25 +219,11 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   trim.position.y = h - 0.12;
   group.add(trim);
 
-  const outlineBox = new THREE.BoxGeometry(w, h, d);
-  const outlineMat = new THREE.LineBasicMaterial({
-    color: isWaistHigh ? bmHex('emerald-400') : bmHex('sky-400'),
-    transparent: true,
-    opacity: 0.95
-  });
-  const outlineMesh = new THREE.LineSegments(new THREE.EdgesGeometry(outlineBox), outlineMat);
-  outlineBox.dispose();
-  outlineMesh.position.y = h / 2;
-  outlineMesh.scale.set(1.015, 1.015, 1.015);
-  outlineMesh.visible = false;
-  group.add(outlineMesh);
 
   arenaGroup.add(group);
   const topY = baseY + h;
   const obsData = {
     mesh,
-    outlineMesh,
-    outlineMat,
     x,
     z,
     w,
@@ -282,8 +257,6 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     const rp = rooftopParts[r];
     const rpObs = {
       mesh: rp.mesh,
-      outlineMesh,
-      outlineMat,
       x: rp.x,
       z: rp.z,
       w: rp.w,

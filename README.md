@@ -32,6 +32,7 @@ js/05-palette.js            JS側の色パレット（bmHex / bmCss / bmRgba）
 js/03-texts-data.js         画面表示テキスト ja/en と tx()（自動生成。元は docs/texts.md）
 js/06-weapons-data.js       武器・装備・敵榴弾の数値（自動生成。元は docs/weapons.md）
 js/07-hud-alpha.js          HUD透明度の範囲（20〜80%）と補正関数 hudAlpha()
+js/08-rng.js                乱数（simRandom: 勝敗に関わる・試合のシードで決まる / fxRandom: 見た目だけ）
 js/10-audio.js              効果音
 js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
@@ -49,15 +50,16 @@ js/game/05-mech-rig.js      機体モデル
 js/game/06-world-effects.js 予測線・ロックオンリング・蒸気トレイル・パーティクル
 js/game/07-ground-friction.js 接地摩擦エフェクト
 js/game/08-line-of-sight.js 視線・視認判定
-js/game/09-player-camera.js 自機状態・ロックオン・スプリングカメラ
-js/game/10-movement-routing.js 入力状態・衝突解決・自動ルート・長押し移動
+js/game/09-player-camera.js 機体状態（createMechState / mechs / mech）・ロックオン・スプリングカメラ
+js/game/10-movement-routing.js 入力状態・衝突解決・長押し（逆噴射ブレーキ）
 js/game/11-combat.js        敵・手榴弾・ダメージ・弾丸
-js/game/12-touch-input.js   スワイプ/タップ/フリックとポインタイベント
+js/game/11b-mech-commands.js 機体への操作コマンド（TAP/FLICK/AIM/RETRO/EQUIP）の実行。入力とシミュレーションの境目
+js/game/12-touch-input.js   スワイプ/タップ/フリックの判定（コマンドに変換して積む）とポインタイベント
 js/game/13-combat-update.js 射撃・ロックオン・敵/弾/エフェクト更新
-js/game/14-simulation.js    機体リグ更新と物理シミュレーション
+js/game/14-simulation.js    機体リグ更新と物理シミュレーション（simulateMech / updateSimulation）
 js/game/15-overlay2d.js     2Dオーバーレイ描画
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
-js/game/17-main-loop.js     メインループ・起動
+js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
 readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
@@ -86,6 +88,16 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   変更後は `python build.py` で `dist/` も作り直します。
 - **通話テキスト（`call.*`）は最大2行、日本語は1行が全角22文字以内、ドイツ語基準で1行60文字以内です。** `docs/texts.md` に書き、`build.py` が超過を検出して止まります。話者名（`callname.*`）は1行のみ、1行の上限は本文と同じです（上限は `build.py` の `COMMS_*` と `css/style.css` の `--comms-ja-chars`）。
 - **HUDの透明度は 0（非表示）または 0.2〜0.8 の範囲に限ります。完全不透明なHUDは作りません。** CSSは `--hud-alpha-min/max`、JSは `HUD_ALPHA_MIN/MAX` と `hudAlpha()` を使います。親子の値は掛け算で効くので、ルート要素にも上限 0.8 を付けます。範囲外の値は `build.py` が検出して止まります（メニュー画面の `.mode-btn-desc` は対象外）。
+- **乱数は `Math.random()` を直接使いません。** 勝敗に関わるもの（弾のばらつき、敵AI、ダメージなど）は `simRandom()`、
+  見た目だけのもの（パーティクル、砂煙、効果音、通話の選択など）は `fxRandom()` を使います（`js/08-rng.js`）。
+  見た目の処理で `simRandom()` を使うと、描画の有無で消費数が端末ごとに変わり、対人VS で結果がずれます。`build.py` が `Math.random()` を検出して止まります。
+- **シミュレーションは固定ステップ（`SIM_DT` = 1/60秒）で進みます。** `updateSimulation(dt)` の中で `performance.now()` などの実時間を使わず、
+  経過時間は `dt` か `simTime` を使います。実時間で判定するタッチ入力（長押しなど）は `updateLocalInput(now)` に置きます。
+- **機体ごとの処理は、対象の機体を引数 `m` で受け取ります**（省略時は自機 `mech`）。新しく書くシミュレーション処理は `mech` を直接触らず `m` を使い、
+  画面表示・入力・カメラに関わる処理は `if (m.isLocal)` の中に書きます。
+- **タッチ入力は機体の状態を直接変えず、コマンドを積みます。** 入力側（`12-touch-input.js` など）は画面座標・カメラ・実時間から
+  「何をしたいか」を決めて `queueMechCommand(mech, { type: ... })` を呼ぶだけにし、機体を動かす処理は `11b-mech-commands.js` の `exec*` に書きます。
+  コマンドは数値と文字列だけにします（通信でそのまま送るため）。タップ位置など画面演出だけに使う値は `cmd.ui` に入れます（通信では送らない）。
 - 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
 - **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。
   編集したら `python build.py` を実行してください（`js/06-weapons-data.js` と `dist/` が作り直されます）。
@@ -94,7 +106,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   コードでは `tx('キー', { name: 値 })`、HTML では `data-i18n="キー"`（HTMLを含む文は `data-i18n-html`、title属性は `data-i18n-title`）を使い、文字列を直接書きません。
   HTML 内の日本語は初期値で、起動時に表の値へ置き換わります。キーの不足や ja/en の `{}` の不一致は `build.py` が検出します。
   開発者向けの `throw new Error(...)` と、readme.txt（リリースノート）、武器データ（`docs/weapons.md`）は対象外です。
-- **変更後は `python build.py` のあと `node tests/smoke.js` を実行します**（要 `npm i playwright`）。起動・操作・武器メニュー・撃破/復帰・各モード・挙動の指紋を確認します。
+- **変更後は `python build.py` のあと `node tests/smoke.js` を実行します**（要 `npm i playwright`）。起動・操作・武器メニュー・撃破/復帰・各モード・挙動の指紋・決定性（同じシードと入力なら 60Hz/120Hz でも結果が一致）・コマンドの分離（JSON で受け取った別の機体が同じ動きになる）を確認します。
   オフラインでは環境変数 `THREE_JS` に three.min.js のパスを渡します。挙動を意図して変えたときだけ `--update` で指紋を更新します
   （乱数の消費順が変わる変更でも指紋は変わります）。
 - **検索エンジン・AI学習向けクローラーによる自動取得を防ぐ指定を外しません。** `index.html` の `<head>` に次の2行を必ず置きます。

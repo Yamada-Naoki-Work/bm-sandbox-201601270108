@@ -124,14 +124,14 @@ function spawnFrictionFootFlash(fx, fy, fz, frictionNorm) {
   fl.active = true;
   fl.age = 0;
   fl.maxLife = 0.045 + frictionNorm * 0.045;
-  fl.baseSize = (0.42 + frictionNorm * 0.85) * (0.8 + Math.random() * 0.35);
+  fl.baseSize = (0.42 + frictionNorm * 0.85) * (0.8 + fxRandom() * 0.35);
   fl.baseOpacity = THREE.MathUtils.clamp(0.24 + frictionNorm * 0.32, 0.2, 0.58);
-  fl.mat.rotation = (Math.random() - 0.5) * 0.7;
+  fl.mat.rotation = (fxRandom() - 0.5) * 0.7;
   fl.mat.opacity = fl.baseOpacity;
   fl.sprite.position.set(
-    fx + (Math.random() - 0.5) * 0.14,
-    fy + 0.10 + Math.random() * 0.06,
-    fz + (Math.random() - 0.5) * 0.14
+    fx + (fxRandom() - 0.5) * 0.14,
+    fy + 0.10 + fxRandom() * 0.06,
+    fz + (fxRandom() - 0.5) * 0.14
   );
   fl.sprite.scale.set(fl.baseSize * 1.15, fl.baseSize * 0.75, 1);
   fl.sprite.visible = true;
@@ -209,23 +209,23 @@ function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm
   if (frictionSparks.length >= MAX_FRICTION_SPARKS) {
     frictionSparks.shift();
   }
-  const fanBias = sideSign * (0.14 + Math.random() * 0.28);
-  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (Math.random() - 0.5) * 0.95;
+  const fanBias = sideSign * (0.14 + fxRandom() * 0.28);
+  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (fxRandom() - 0.5) * 0.95;
   const backOffset = 0.36 + frictionNorm * 0.42;
-  const isLongFlyer = Math.random() < 0.14;
-  const speed = (4.6 + frictionNorm * 12.2) * (isLongFlyer ? (1.05 + Math.random() * 0.28) : (0.55 + Math.random() * 0.65));
-  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + Math.random() * 0.8);
-  const maxLife = (isLongFlyer ? 0.15 : 0.095) + Math.random() * (0.12 + frictionNorm * 0.13);
+  const isLongFlyer = fxRandom() < 0.14;
+  const speed = (4.6 + frictionNorm * 12.2) * (isLongFlyer ? (1.05 + fxRandom() * 0.28) : (0.55 + fxRandom() * 0.65));
+  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + fxRandom() * 0.8);
+  const maxLife = (isLongFlyer ? 0.15 : 0.095) + fxRandom() * (0.12 + frictionNorm * 0.13);
   frictionSparks.push({
-    x: fx - slipDirX * backOffset + (Math.random() - 0.5) * 0.14,
-    y: fy + 0.03 + Math.random() * 0.06,
-    z: fz - slipDirZ * backOffset + (Math.random() - 0.5) * 0.14,
+    x: fx - slipDirX * backOffset + (fxRandom() - 0.5) * 0.14,
+    y: fy + 0.03 + fxRandom() * 0.06,
+    z: fz - slipDirZ * backOffset + (fxRandom() - 0.5) * 0.14,
     vx: Math.cos(backAngle) * speed,
     vy: upSpeed,
     vz: Math.sin(backAngle) * speed,
     groundY: fy,
-    heat: THREE.MathUtils.clamp(0.68 + frictionNorm * 0.32 + Math.random() * 0.15, 0.65, 1.0),
-    width: (0.015 + frictionNorm * 0.018) * (isLongFlyer ? 1.08 : (0.72 + Math.random() * 0.28)),
+    heat: THREE.MathUtils.clamp(0.68 + frictionNorm * 0.32 + fxRandom() * 0.15, 0.65, 1.0),
+    width: (0.015 + frictionNorm * 0.018) * (isLongFlyer ? 1.08 : (0.72 + fxRandom() * 0.28)),
     streakScale: (0.022 + frictionNorm * 0.024) * (isLongFlyer ? 1.12 : 1.0),
     life: maxLife,
     maxLife
@@ -236,24 +236,24 @@ function spawnFrictionDirtClod(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, dus
   if (frictionClods.length >= MAX_FRICTION_CLODS) {
     frictionClods.shift();
   }
-  const fanBias = sideSign * (0.18 + Math.random() * 0.36);
-  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (Math.random() - 0.5) * 1.0;
-  const speed = (3.0 + frictionNorm * 8.6) * (0.55 + Math.random() * 0.7);
-  const upSpeed = (2.2 + frictionNorm * 5.2) * (0.55 + Math.random() * 0.75);
-  const maxLife = 0.22 + Math.random() * (0.18 + frictionNorm * 0.16);
+  const fanBias = sideSign * (0.18 + fxRandom() * 0.36);
+  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (fxRandom() - 0.5) * 1.0;
+  const speed = (3.0 + frictionNorm * 8.6) * (0.55 + fxRandom() * 0.7);
+  const upSpeed = (2.2 + frictionNorm * 5.2) * (0.55 + fxRandom() * 0.75);
+  const maxLife = 0.22 + fxRandom() * (0.18 + frictionNorm * 0.16);
   const c = new THREE.Color(dustHex);
-  const shade = 0.55 + Math.random() * 0.38;
+  const shade = 0.55 + fxRandom() * 0.38;
   frictionClods.push({
-    x: fx + (Math.random() - 0.5) * 0.26,
-    y: fy + 0.06 + Math.random() * 0.10,
-    z: fz + (Math.random() - 0.5) * 0.26,
+    x: fx + (fxRandom() - 0.5) * 0.26,
+    y: fy + 0.06 + fxRandom() * 0.10,
+    z: fz + (fxRandom() - 0.5) * 0.26,
     vx: Math.cos(backAngle) * speed,
     vy: upSpeed,
     vz: Math.sin(backAngle) * speed,
     groundY: fy,
-    size: (0.048 + frictionNorm * 0.065) * (0.75 + Math.random() * 0.5),
-    angle: Math.random() * Math.PI * 2,
-    spin: (Math.random() - 0.5) * 11.0,
+    size: (0.048 + frictionNorm * 0.065) * (0.75 + fxRandom() * 0.5),
+    angle: fxRandom() * Math.PI * 2,
+    spin: (fxRandom() - 0.5) * 11.0,
     r: Math.min(1, c.r * shade),
     g: Math.min(1, c.g * shade),
     b: Math.min(1, c.b * shade),
@@ -266,30 +266,30 @@ function spawnFrictionDustPuff(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, dus
   const puff = frictionDustPool[frictionDustCursor];
   frictionDustCursor = (frictionDustCursor + 1) % MAX_FRICTION_DUST;
 
-  const fanBias = sideSign * (0.2 + Math.random() * 0.36);
-  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (Math.random() - 0.5) * 1.1;
-  const outSpeed = (1.6 + frictionNorm * 5.8) * (0.55 + Math.random() * 0.7);
+  const fanBias = sideSign * (0.2 + fxRandom() * 0.36);
+  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (fxRandom() - 0.5) * 1.1;
+  const outSpeed = (1.6 + frictionNorm * 5.8) * (0.55 + fxRandom() * 0.7);
 
   puff.active = true;
-  puff.x = fx + (Math.random() - 0.5) * 0.36;
-  puff.y = fy + 0.16 + Math.random() * 0.18;
-  puff.z = fz + (Math.random() - 0.5) * 0.36;
+  puff.x = fx + (fxRandom() - 0.5) * 0.36;
+  puff.y = fy + 0.16 + fxRandom() * 0.18;
+  puff.z = fz + (fxRandom() - 0.5) * 0.36;
   puff.vx = Math.cos(backAngle) * outSpeed;
-  puff.vy = 1.0 + frictionNorm * 2.4 + Math.random() * 1.0;
+  puff.vy = 1.0 + frictionNorm * 2.4 + fxRandom() * 1.0;
   puff.vz = Math.sin(backAngle) * outSpeed;
-  puff.startSize = (0.45 + frictionNorm * 0.55) * (0.8 + Math.random() * 0.35);
-  puff.endSize = puff.startSize + (1.15 + frictionNorm * 2.25) * (0.8 + Math.random() * 0.38);
+  puff.startSize = (0.45 + frictionNorm * 0.55) * (0.8 + fxRandom() * 0.35);
+  puff.endSize = puff.startSize + (1.15 + frictionNorm * 2.25) * (0.8 + fxRandom() * 0.38);
   puff.baseOpacity = THREE.MathUtils.clamp(0.18 + frictionNorm * 0.26, 0.16, 0.44);
-  puff.spin = (Math.random() - 0.5) * 2.6;
+  puff.spin = (fxRandom() - 0.5) * 2.6;
   puff.age = 0;
-  puff.maxLife = 0.36 + frictionNorm * 0.36 + Math.random() * 0.18;
+  puff.maxLife = 0.36 + frictionNorm * 0.36 + fxRandom() * 0.18;
 
   puff.mat.color.setHex(dustHex);
-  const jitter = 0.88 + Math.random() * 0.24;
+  const jitter = 0.88 + fxRandom() * 0.24;
   puff.mat.color.r = Math.min(1, puff.mat.color.r * jitter);
   puff.mat.color.g = Math.min(1, puff.mat.color.g * jitter);
   puff.mat.color.b = Math.min(1, puff.mat.color.b * jitter);
-  puff.mat.rotation = Math.random() * Math.PI * 2;
+  puff.mat.rotation = fxRandom() * Math.PI * 2;
   puff.mat.opacity = puff.baseOpacity * 0.6;
   puff.sprite.position.set(puff.x, puff.y, puff.z);
   puff.sprite.scale.set(puff.startSize, puff.startSize, 1);
@@ -354,7 +354,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
       for (let k = 0; k < emitCount; k++) {
         spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign);
       }
-      if (emitCount > 0 && (frictionNorm > 0.35 || justLanded) && Math.random() < (0.22 + frictionNorm * 0.32)) {
+      if (emitCount > 0 && (frictionNorm > 0.35 || justLanded) && fxRandom() < (0.22 + frictionNorm * 0.32)) {
         spawnFrictionFootFlash(fx, fy, fz, frictionNorm);
       }
     } else {
@@ -364,7 +364,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
       actor.frictionDustAcc -= emitCount;
       for (let k = 0; k < emitCount; k++) {
         spawnFrictionDustPuff(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, surf.dustHex, sideSign);
-        if (Math.random() < 0.45 + frictionNorm * 0.35) {
+        if (fxRandom() < 0.45 + frictionNorm * 0.35) {
           spawnFrictionDirtClod(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, surf.dustHex, sideSign);
         }
       }
@@ -396,7 +396,7 @@ function updateGroundFrictionEffects(dt) {
     const floorY = Math.max(sp.groundY, getGroundHeightAt(sp.x, sp.z)) + 0.025;
     if (sp.y < floorY && sp.vy < 0) {
       sp.y = floorY;
-      sp.vy = -sp.vy * (0.46 + Math.random() * 0.16);
+      sp.vy = -sp.vy * (0.46 + fxRandom() * 0.16);
       sp.vx *= 0.82;
       sp.vz *= 0.82;
     }

@@ -1,7 +1,7 @@
 // ============================================================================
 // 06-world-effects.js
 // 予測線・ロックオンリング・蒸気トレイル・パーティクル・ワールドラベル
-// 主な定義: leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, routeLine, targetRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
+// 主な定義: leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -22,42 +22,6 @@ lockGroundRing.rotation.x = -Math.PI / 2;
 lockGroundRing.position.y = 0.08;
 lockGroundRing.visible = false;
 scene.add(lockGroundRing);
-
-const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: bmHex('emerald-400') }));
-routeLine.visible = false;
-scene.add(routeLine);
-
-// 経路線の頂点を、ジオメトリを作り直さずに更新する（頂点バッファは必要に応じて拡張）
-let routeLineCapacity = 0;
-function updateRouteLine(startPos, waypoints) {
-  const count = 1 + waypoints.length;
-  const geo = routeLine.geometry;
-  if (count > routeLineCapacity) {
-    routeLineCapacity = Math.max(32, count * 2);
-    geo.dispose();
-    routeLine.geometry = new THREE.BufferGeometry();
-    routeLine.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(routeLineCapacity * 3), 3));
-  }
-  const attr = routeLine.geometry.attributes.position;
-  const arr = attr.array;
-  arr[0] = startPos.x; arr[1] = startPos.y + 0.24; arr[2] = startPos.z;
-  for (let i = 0; i < waypoints.length; i++) {
-    const w = waypoints[i];
-    arr[(i + 1) * 3] = w.x; arr[(i + 1) * 3 + 1] = w.y + 0.24; arr[(i + 1) * 3 + 2] = w.z;
-  }
-  attr.needsUpdate = true;
-  routeLine.geometry.setDrawRange(0, count);
-  routeLine.frustumCulled = false;
-}
-
-const targetRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.65, 1.05, 24),
-  new THREE.MeshBasicMaterial({ color: bmHex('emerald-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-);
-targetRing.rotation.x = -Math.PI / 2;
-targetRing.position.y = 0.06;
-targetRing.visible = false;
-scene.add(targetRing);
 
 const slashArcMesh = new THREE.Mesh(
   new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
@@ -412,17 +376,17 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
     const mat = acquireParticleMaterial(colorHex);
     const mesh = new THREE.Mesh(particleGeo, mat);
     mesh.position.copy(pos);
-    mesh.position.x += (Math.random() - 0.5) * 0.5;
-    mesh.position.y += 0.4 + Math.random() * 0.8;
-    mesh.position.z += (Math.random() - 0.5) * 0.5;
+    mesh.position.x += (fxRandom() - 0.5) * 0.5;
+    mesh.position.y += 0.4 + fxRandom() * 0.8;
+    mesh.position.z += (fxRandom() - 0.5) * 0.5;
     scene.add(mesh);
 
     particles.push({
       mesh,
-      vx: velBase.x + (Math.random() - 0.5) * spread,
-      vy: velBase.y + Math.random() * (spread * 0.7),
-      vz: velBase.z + (Math.random() - 0.5) * spread,
-      life: 0.25 + Math.random() * 0.25,
+      vx: velBase.x + (fxRandom() - 0.5) * spread,
+      vy: velBase.y + fxRandom() * (spread * 0.7),
+      vz: velBase.z + (fxRandom() - 0.5) * spread,
+      life: 0.25 + fxRandom() * 0.25,
       maxLife: 0.5
     });
   }
@@ -435,7 +399,7 @@ let destroyFlashTimer = 0;
 
 function addWorldLabel(worldPos, text, color = bmCss('amber-400'), scale = 1.0) {
   floatingLabels.push({
-    pos: worldPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.7, (Math.random() - 0.5) * 0.6)),
+    pos: worldPos.clone().add(new THREE.Vector3((fxRandom() - 0.5) * 0.6, 0.7, (fxRandom() - 0.5) * 0.6)),
     text,
     color,
     scale,

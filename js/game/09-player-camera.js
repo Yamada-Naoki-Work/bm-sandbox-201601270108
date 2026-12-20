@@ -1,7 +1,7 @@
 // ============================================================================
 // 09-player-camera.js
 // 自機状態・ロックオン・スプリングカメラ・カメラ遮蔽
-// 主な定義: GRAVITY, MIN_BOOST_THRESHOLD, MAX_RETICLE_PITCH_RAD, FREE_PITCH_MIN, FREE_PITCH_MAX, FREE_LOOK_DIST, DEFAULT_FREE_PITCH, mech, getArmMuzzleWorldPos, createArmLockState, lockSystem, CAPTURE_HOLD_DURATION, RETICLE_RING_RADIUS_PX, RETICLE_HOLD_HYSTERESIS_PX, … (+29)
+// 主な定義: GRAVITY, MIN_BOOST_THRESHOLD, MAX_RETICLE_PITCH_RAD, FREE_PITCH_MIN, FREE_PITCH_MAX, FREE_LOOK_DIST, DEFAULT_FREE_PITCH, createMechState, mech, mechs, getMechRig, getArmMuzzleWorldPos, createArmLockState, lockSystem, CAPTURE_HOLD_DURATION, RETICLE_RING_RADIUS_PX, RETICLE_HOLD_HYSTERESIS_PX, … (+29)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -14,55 +14,82 @@ const FREE_PITCH_MAX = MAX_RETICLE_PITCH_RAD;
 const FREE_LOOK_DIST = 16.0;
 const DEFAULT_FREE_PITCH = 0.08;
 
-const mech = {
-  pos: new THREE.Vector3(0, 0, 22),
-  vel: new THREE.Vector3(0, 0, 0),
-  yaw: 0,
-  pitch: DEFAULT_FREE_PITCH,
-  legYaw: 0,
-  isGrounded: true,
-  hp: 1000,
-  maxHp: 1000,
-  state: 'IDLE',
-  boostSource: 'NONE',
-  lastSlideSign: 0,
-  lastSlideTime: 0,
-  slideBlendFactor: 1.0,
-  stateTimer: 0,
-  airBrakeActive: false,
-  airBrakeTimer: 0,
-  airBrakeRamp: 0,
-  airBrakeParticleTimer: 0,
-  boostGauge: 100,
-  overheated: false,
-  boostStage: 0,
-  routeWaypoints: [],
-  routeTargetObstacle: null,
-  routeInitialBoostUsed: false,
-  autoMoveStuckTimer: 0,
-  autoMoveLastPos: new THREE.Vector3(0, 0, 22),
-  crouchFactor: 0,
-  fovTarget: BASE_FOV,
-  meleeSwingTimer: 0,
-  leftMeleeSwingTimer: 0,
-  rightMeleeSwingTimer: 0,
-  lastSlashArm: 'LEFT',
-  leftRecoil: 0,
-  rightRecoil: 0,
-  isDestroyed: false,
-  respawnTimer: 0,
-  prevVelX: 0,
-  prevVelZ: 0,
-  landingImpactVy: 0,
-  frictionSparkAcc: 0,
-  frictionDustAcc: 0
-};
+// ---- 機体の状態 ----------------------------------------------------------------
+// 対人VS に向けて、機体は createMechState() で何機でも作れるようにしてある。
+//   mechs   : 試合に出ている全機体（今は自機1機だけ）
+//   mech    : この端末で操作している機体（従来どおり各所から直接参照される）
+// 機体ごとのシミュレーション関数は、最後の引数で対象の機体 m を受け取る（省略時は mech）。
+// 画面表示・入力・カメラに関わる処理は m.isLocal のときだけ行う。
+function createMechState(opts = {}) {
+  const spawn = opts.spawn || { x: 0, y: 0, z: 22 };
+  return {
+    // 識別（対人VS 用）
+    id: opts.id ?? 0,
+    team: opts.team ?? 0,
+    isLocal: opts.isLocal ?? false,
+    displayName: opts.displayName ?? '',
+    kills: 0,
+    deaths: 0,
+    rig: opts.rig ?? null,
+    // 操作（入力とシミュレーションの境目）
+    commands: [],                                   // 積まれた操作コマンド（11b-mech-commands.js）
+    aim: { pendingYaw: 0, pendingPitch: 0, lastAngularSpeed: 0 },   // 照準の回転の溜まり
+    equippedArms: opts.equippedArms ?? { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT },
+    lock: opts.lock ?? null,                        // ロックオン・腕ごとの射撃状態（自機は lockSystem）
+    lastDownFlickTime: -Infinity,                   // 連続後退の判定用（simTime 秒）
+    // 状態
+    pos: new THREE.Vector3(spawn.x, spawn.y, spawn.z),
+    vel: new THREE.Vector3(0, 0, 0),
+    yaw: 0,
+    pitch: DEFAULT_FREE_PITCH,
+    legYaw: 0,
+    isGrounded: true,
+    hp: 1000,
+    maxHp: 1000,
+    state: 'IDLE',
+    boostSource: 'NONE',
+    lastSlideSign: 0,
+    lastSlideTime: 0,
+    slideBlendFactor: 1.0,
+    stateTimer: 0,
+    airBrakeActive: false,
+    airBrakeTimer: 0,
+    airBrakeRamp: 0,
+    airBrakeParticleTimer: 0,
+    boostGauge: 100,
+    overheated: false,
+    boostStage: 0,
+    fovTarget: BASE_FOV,
+    meleeSwingTimer: 0,
+    leftMeleeSwingTimer: 0,
+    rightMeleeSwingTimer: 0,
+    lastSlashArm: 'LEFT',
+    leftRecoil: 0,
+    rightRecoil: 0,
+    isDestroyed: false,
+    respawnTimer: 0,
+    prevVelX: 0,
+    prevVelZ: 0,
+    landingImpactVy: 0,
+    frictionSparkAcc: 0,
+    frictionDustAcc: 0
+  };
+}
+
+// 自機の武器は従来どおり equippedArms（js/06-weapons-data.js）そのものを使う
+const mech = createMechState({ id: 0, isLocal: true, equippedArms });
+const mechs = [mech];
+
+// 機体の見た目（リグ）。自機は機体スタイル切替で作り直されるので、常に最新の playerRig を返す
+function getMechRig(m) {
+  return m.isLocal ? playerRig : m.rig;
+}
 
 function getArmMuzzleWorldPos(armKey) {
   const side = armKey === 'LEFT' ? -0.72 : 0.72;
   const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
   const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-  const muzzleY = mech.state === 'COVER' ? 1.95 : (TORSO_CORE_Y + 0.14 - mech.crouchFactor * 0.22);
+  const muzzleY = TORSO_CORE_Y + 0.14;
   return mech.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
@@ -91,6 +118,7 @@ const lockSystem = {
   left: createArmLockState(),
   right: createArmLockState()
 };
+mech.lock = lockSystem;
 
 const CAPTURE_HOLD_DURATION = 0.22;
 const RETICLE_RING_RADIUS_PX = 46;
@@ -142,7 +170,6 @@ const springCam = {
   lookLateralFactor: PORTRAIT_LOOK_LATERAL_FACTOR,
   camDistScale: PORTRAIT_CAM_DIST_SCALE,
   camHeightBase: PORTRAIT_CAM_HEIGHT,
-  coverLockDolly: 0,
   lockBlend: 0,
   lockEngageTimer: 0,
   lockAcquireElapsed: 0,
@@ -178,18 +205,20 @@ function resetLockState(newTarget = null) {
   springCam.lockViewVel.set(0, 0, 0);
 }
 
-function getBoostThrustMultiplier() {
-  return (mech.overheated ? 0.30 : 1.0) * tuning.boostPowerScale;
+function getBoostThrustMultiplier(m = mech) {
+  return (m.overheated ? 0.30 : 1.0) * tuning.boostPowerScale;
 }
 
-function consumeBoost(amount) {
-  if (mech.overheated) return true;
-  mech.boostGauge -= amount;
-  if (mech.boostGauge <= 0) {
-    mech.boostGauge = 0;
-    mech.overheated = true;
-    MechAudio.playOverheat();
-    showActionFeedback(tx('fb.overheat'), bmCss('red-500'));
+function consumeBoost(amount, m = mech) {
+  if (m.overheated) return true;
+  m.boostGauge -= amount;
+  if (m.boostGauge <= 0) {
+    m.boostGauge = 0;
+    m.overheated = true;
+    if (m.isLocal) {
+      MechAudio.playOverheat();
+      showActionFeedback(tx('fb.overheat'), bmCss('red-500'));
+    }
   }
   return true;
 }
@@ -199,15 +228,13 @@ function getEffectiveCameraDistance() {
   return Math.max(5.6, tuning.cameraDistance * scale);
 }
 
-function computeCameraFrame(yaw, pitch, shoulder, coverDolly = springCam.coverLockDolly) {
+function computeCameraFrame(yaw, pitch, shoulder) {
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const camDist = getEffectiveCameraDistance();
-  const crouchCamDrop = mech.crouchFactor * 0.55 * (1.0 - coverDolly);
-  const crouchLookDrop = mech.crouchFactor * 0.35 * (1.0 - coverDolly);
   const baseHeight = Number.isFinite(springCam.camHeightBase) ? springCam.camHeightBase : PORTRAIT_CAM_HEIGHT;
-  const camHeight = baseHeight - crouchCamDrop + coverDolly * 1.50;
-  const lookHeight = TORSO_CORE_Y + 0.55 - crouchLookDrop + coverDolly * 0.45;
+  const camHeight = baseHeight;
+  const lookHeight = TORSO_CORE_Y + 0.55;
   const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
     ? springCam.lookLateralFactor
     : PORTRAIT_LOOK_LATERAL_FACTOR;
@@ -443,19 +470,20 @@ function pointCollidesObstacle2D(x, z, pad = MECH_RADIUS, ignoreObs = null, clea
   return false;
 }
 
-function getReadyMeleeArm() {
-  if (!lockSystem.lockedTarget || !lockSystem.lockedTarget.alive) return null;
-  const dist = lockSystem.lockedTarget.pos.distanceTo(mech.pos);
+function getReadyMeleeArm(m = mech) {
+  const lock = m.lock;
+  if (!lock || !lock.lockedTarget || !lock.lockedTarget.alive) return null;
+  const dist = lock.lockedTarget.pos.distanceTo(m.pos);
   if (dist > WEAPONS.BL.maxRange) return null;
-  if (equippedArms.LEFT === 'BL' && lockSystem.left.reloadTimer <= 0 && !lockSystem.left.pendingReload && lockSystem.left.recoilTimer <= 0) return 'LEFT';
-  if (equippedArms.RIGHT === 'BL' && lockSystem.right.reloadTimer <= 0 && !lockSystem.right.pendingReload && lockSystem.right.recoilTimer <= 0) return 'RIGHT';
+  if (m.equippedArms.LEFT === 'BL' && lock.left.reloadTimer <= 0 && !lock.left.pendingReload && lock.left.recoilTimer <= 0) return 'LEFT';
+  if (m.equippedArms.RIGHT === 'BL' && lock.right.reloadTimer <= 0 && !lock.right.pendingReload && lock.right.recoilTimer <= 0) return 'RIGHT';
   return null;
 }
 
-function getActiveMeleeTarget() {
-  const arm = getReadyMeleeArm();
-  if (arm && lockSystem.lockedTarget && lockSystem.lockedTarget.alive) {
-    return lockSystem.lockedTarget;
+function getActiveMeleeTarget(m = mech) {
+  const arm = getReadyMeleeArm(m);
+  if (arm && m.lock.lockedTarget && m.lock.lockedTarget.alive) {
+    return m.lock.lockedTarget;
   }
   return null;
 }

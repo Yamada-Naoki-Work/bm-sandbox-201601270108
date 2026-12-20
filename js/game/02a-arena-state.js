@@ -1,7 +1,7 @@
 // ============================================================================
 // 02a-arena-state.js
 // バトルエリア定義・アリーナ状態・地形/接地クエリ
-// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, highlightedObstacle, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, getSupportHeightAt
+// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, getSupportHeightAt
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -49,7 +49,6 @@ const occluders = [];
 const obstacles = [];
 const raycastWalls = [];
 const floorRaycastTargets = [];
-let highlightedObstacle = null;
 
 const voxelTerrain = {
   enabled: false,

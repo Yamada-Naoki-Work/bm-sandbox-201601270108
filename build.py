@@ -13,6 +13,7 @@ BallisticMessiah: 分割ソース -> 単一HTML ビルド
     <script type="text/plain" id="bm-game-bundle"> に同梱（three.js 読込後に実行される）
   - index.html の robots / googlebot meta（noindex・noai 等）が揃っていなければ失敗する
   - css/style.css と js/05-palette.js で同じ名前の色の値が食い違っていたら失敗する
+  - js/ の中で Math.random() を直接使っていたら失敗する（simRandom / fxRandom を使う。js/08-rng.js だけ例外）
   - docs/weapons.md の表（武器の数値の元データ）を読み取り、js/06-weapons-data.js を自動生成する
     （書式の誤りや項目の不足があれば、場所を示して失敗する）
 
@@ -505,12 +506,32 @@ def generate_texts_data():
     (ROOT / TEXTS_JS).write_text("\n".join(out), encoding="utf-8")
 
 
+# 乱数は js/08-rng.js の simRandom（勝敗に関わる・試合のシードで決まる）か fxRandom（見た目だけ）を使う。
+# Math.random() を直接使うと、対人VS で端末ごとに結果がずれる原因になるので止める。
+RNG_FILE = "js/08-rng.js"
+
+
+def check_no_math_random():
+    bad = []
+    for p in sorted((ROOT / "js").rglob("*.js")):
+        rel = str(p.relative_to(ROOT)).replace("\\", "/")
+        if rel == RNG_FILE:
+            continue
+        for no, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+            code = line.split("//", 1)[0]
+            if "Math.random(" in code:
+                bad.append(f"  {rel}:{no}: {line.strip()}")
+    if bad:
+        die("Math.random() は使わず、simRandom()（勝敗に関わる）か fxRandom()（見た目だけ）を使ってください（js/08-rng.js）:\n" + "\n".join(bad))
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
     generate_weapons_data()
     generate_texts_data()
     html = read("index.html")
     check_robots_meta(html)
+    check_no_math_random()
 
     # --- CSS ---
     link = '<link rel="stylesheet" href="css/style.css">'

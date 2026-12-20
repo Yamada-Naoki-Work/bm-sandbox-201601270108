@@ -24,6 +24,7 @@ const GAME_PARTS = [
   'js/game/09-player-camera.js',
   'js/game/10-movement-routing.js',
   'js/game/11-combat.js',
+  'js/game/11b-mech-commands.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

@@ -20,19 +20,19 @@ function check(name, cond, extra) {
   if (!cond) failed++;
 }
 
-async function openPage(browser) {
+async function openPage(browser, opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // 時間と乱数を固定し、フレームを手動で進める（結果を再現可能にする）
-  await page.addInitScript(() => {
-    let seed = 12345;
+  await page.addInitScript((rndSeed) => {
+    let seed = rndSeed;
     Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     let n = 1000; performance.now = () => n;
     const q = []; window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
-    window.__step = (k) => { for (let i = 0; i < k; i++) { n += 16.667; for (const cb of q.splice(0)) cb(n); } };
-  });
+    window.__step = (k, ms = 16.667) => { for (let i = 0; i < k; i++) { n += ms; for (const cb of q.splice(0)) cb(n); } };
+  }, opts.rndSeed ?? 12345);
   if (THREE_SRC) await page.route(/three(\.min)?\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: THREE_SRC }));
   await page.goto(DIST);
   await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
@@ -124,9 +124,10 @@ async function openPage(browser) {
   }
 
   // --- 4. 挙動の指紋（リファクタリングで挙動が変わっていないことの確認） ---
+  // 試合のシードは固定する（ボタンから始めると、起動時に作られる three.js のオブジェクト数で乱数の消費が変わり、シードがずれるため）
   {
     const { page, errors, ctx } = await openPage(browser);
-    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(30));
+    await page.evaluate(() => startMode('TEST', { seed: 20261220 })); await page.evaluate(() => window.__step(30));
     const fp = await page.evaluate(() => {
       const r = (v) => Math.round(v * 1000) / 1000;
       const out = [];
@@ -157,6 +158,119 @@ async function openPage(browser) {
       check('指紋: 保存済みの挙動と一致', same);
       if (!same) for (let i = 0; i < fp.length; i++) if (JSON.stringify(base[i]) !== JSON.stringify(fp[i])) { console.log('  最初の差分:', fp[i].tag, '\n   期待', JSON.stringify(base[i]).slice(0, 300), '\n   実際', JSON.stringify(fp[i]).slice(0, 300)); break; }
     }
+    await ctx.close();
+  }
+
+  // --- 5. 決定性（対人VS の前提）: 同じシード・同じ入力なら、画面の更新間隔や見た目用の乱数が違っても結果が一致する ---
+  {
+    const scenario = async (rndSeed, frameMs, framesPerTick) => {
+      const { page, errors, ctx } = await openPage(browser, { rndSeed });
+      const out = await page.evaluate(([ms, k]) => {
+        const r = (v) => Math.round(v * 1e6) / 1e6;
+        const run = (ticks) => window.__step(ticks * k, ms);
+        startMode('TEST', { seed: 777 }); run(30);
+        triggerTapAction(); run(45);
+        triggerFlickAction(90, 0, 150, 500, 240, 500, 110); run(50);
+        enqueueSwipeDelta(60, 0); run(30);
+        triggerTapAction(); run(30); triggerFlickAction(0, -90, 200, 600, 200, 510, 110); run(60);
+        run(400);
+        return {
+          tick: simTick, seedState: simRng.getState(),
+          mech: [r(mech.pos.x), r(mech.pos.y), r(mech.pos.z), r(mech.vel.x), r(mech.vel.z), r(mech.yaw), r(mech.hp), r(mech.boostGauge), mech.state],
+          enemies: enemies.map((e) => [r(e.pos.x), r(e.pos.z), r(e.hp)]),
+          kills: gameModeState.kills, deaths: gameModeState.deaths
+        };
+      }, [frameMs, framesPerTick]);
+      await ctx.close();
+      return { out, errors };
+    };
+    const a = await scenario(12345, 16.667, 1);      // 60Hz
+    const b = await scenario(999, 8.3335, 2);        // 120Hz・見た目用の乱数も別の列
+    check('決定性: ページ例外なし', a.errors.length === 0 && b.errors.length === 0, [a.errors, b.errors]);
+    check('決定性: 60Hz と 120Hz で同じステップ数', a.out.tick === b.out.tick, [a.out.tick, b.out.tick]);
+    check('決定性: 同じシードなら 60Hz/120Hz・見た目の乱数が違っても結果が一致', JSON.stringify(a.out) === JSON.stringify(b.out), { a: a.out, b: b.out });
+  }
+
+  // --- 6. 入力とシミュレーションの分離: 自機に積んだコマンドを JSON にして別の機体に積むと、同じ動きになる ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 4242 }); window.__step(10);
+      // 敵の攻撃・ロックオンの影響を外し、操作だけで比べる
+      damagePlayer = () => {}; applyImpactImpulseToPlayer = () => {}; updateLockOnAndOrbitCamera = () => {};
+      autoLevelIdleTimer = -1e9; updateAimAutoLevel = () => {};
+      const twin = createMechState({ id: 1, isLocal: false });
+      twin.pos.copy(mech.pos); twin.vel.copy(mech.vel); twin.yaw = mech.yaw; twin.pitch = mech.pitch;
+      twin.isGrounded = mech.isGrounded; twin.boostGauge = mech.boostGauge; twin.state = mech.state;
+      mechs.push(twin);
+      const sent = [];
+      const origQueue = queueMechCommand;
+      queueMechCommand = (m, cmd) => {
+        origQueue(m, cmd);
+        if (m === mech) {
+          const wire = JSON.parse(JSON.stringify({ ...cmd, ui: undefined }));   // 通信で送る形（画面用の ui は送らない）
+          sent.push(wire.type);
+          origQueue(twin, wire);
+        }
+      };
+      const run = (n) => window.__step(n);
+      triggerTapAction(100, 400); run(40);
+      enqueueSwipeDelta(80, -20); run(20);
+      triggerFlickAction(90, 0, 150, 500, 240, 500, 110); run(30);
+      triggerFlickAction(-90, 0, 240, 500, 150, 500, 110); run(20);
+      triggerFlickAction(0, -90, 200, 600, 200, 510, 110); run(12);
+      triggerRetroThrust(200, 300, true); run(4); triggerRetroThrust(200, 300, false); run(60);
+      triggerFlickAction(0, 90, 200, 500, 200, 590, 110); run(30);
+      triggerTapAction(100, 400); run(60);
+      applyEquippedWeaponForArm('LEFT', 'AR'); run(1);
+      const pick = (m) => [m.pos.x, m.pos.y, m.pos.z, m.vel.x, m.vel.y, m.vel.z, m.yaw, m.pitch, m.boostGauge, m.state, m.overheated, m.equippedArms.LEFT].map((v) => (typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v));
+      queueMechCommand = origQueue;
+      mechs.pop();
+      return { local: pick(mech), twin: pick(twin), sent, leftWeapon: equippedArms.LEFT, moved: Math.hypot(mech.pos.x, mech.pos.z - 22) };
+    });
+    check('コマンド: 全種類が積まれた', ['TAP', 'AIM', 'FLICK', 'RETRO', 'EQUIP'].every((t) => r.sent.includes(t)), r.sent);
+    check('コマンド: 持ち替えが反映される', r.leftWeapon === 'AR', r);
+    check('コマンド: JSON で受け取った別の機体が自機と同じ動きになる', JSON.stringify(r.local) === JSON.stringify(r.twin) && r.moved > 1, r);
+    check('コマンド: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 7. 逆噴射ブレーキ: 地上でも慣性を減衰できる（ブースト中・スライド中） ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      damagePlayer = () => {}; applyImpactImpulseToPlayer = () => {};
+      const trial = (kick, brake) => {
+        startMode('TEST', { seed: 9 }); window.__step(20);
+        kick(); window.__step(2);
+        for (let i = 0; i < 60 && !mech.isGrounded; i++) window.__step(1);   // ブーストの小ジャンプから着地するまで待つ
+        const grounded = mech.isGrounded, state = mech.state, speed0 = Math.hypot(mech.vel.x, mech.vel.z);
+        for (let i = 0; i < 15; i++) { if (brake) triggerRetroThrust(null, null, i === 0); window.__step(1); }
+        return { speed0, speed: Math.hypot(mech.vel.x, mech.vel.z), grounded, state };
+      };
+      const tap = () => triggerFlickAction(0, 90, 200, 500, 200, 590, 110);   // 後方ブースト（前方は障害物があるため）
+      const slide = () => triggerFlickAction(90, 0, 150, 500, 240, 500, 110);
+      return { tapFree: trial(tap, false), tapBrake: trial(tap, true), slideFree: trial(slide, false), slideBrake: trial(slide, true) };
+    });
+    check('逆噴射: 地上のブースト中に速度が落ちる', r.tapBrake.grounded && r.tapBrake.state === 'BOOST' && r.tapBrake.speed0 > 5 && r.tapBrake.speed < r.tapFree.speed * 0.8, r);
+    check('逆噴射: 地上のスライド中に速度が落ちる', r.slideBrake.grounded && r.slideBrake.speed0 > 5 && r.slideBrake.speed < r.slideFree.speed * 0.8, r);
+    check('逆噴射: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 8. ロックオン表示 ＜◇＞: リコイルで＜＞が外へ跳ね、リコイル終了で元の位置に戻る ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const k = (rt, rd) => getLockChevronKick({ recoilTimer: rt, recoilDuration: rd });
+      const c = document.createElement('canvas'); c.width = 200; c.height = 100;
+      Object.assign(lockSystem.left, { firstShotRatio: 0.4, recoilTimer: 0.3, recoilDuration: 0.5 });
+      drawLockDiamond(c.getContext('2d'), 100, 50, 13, false);
+      return { none: k(0, 0.5), start: k(0.5, 0.5), peak: k(0.5 * (1 - LOCK_CHEVRON_KICK_OUT), 0.5), mid: k(0.2, 0.5), end: k(1e-9, 0.5) };
+    });
+    check('ロック表示: リコイルなしでは動かない', r.none === 0, r);
+    check('ロック表示: リコイル開始直後に外へ跳ねて最大になり、終了で戻る', r.start === 0 && Math.abs(r.peak - 8) < 1e-6 && r.mid > 0 && r.mid < r.peak && r.end < 1e-6, r);
+    check('ロック表示: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

@@ -24,7 +24,7 @@ const MechAudio = (() => {
         noiseBuffer = ctx.createBuffer(1, len, sampleRate);
         const data = noiseBuffer.getChannelData(0);
         for (let i = 0; i < len; i++) {
-          data[i] = Math.random() * 2 - 1;
+          data[i] = fxRandom() * 2 - 1;
         }
       }
       if (ctx.state === 'suspended') {

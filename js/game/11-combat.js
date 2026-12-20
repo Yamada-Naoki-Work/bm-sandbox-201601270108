@@ -63,10 +63,9 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
-  const coverDamp = mech.state === 'COVER' ? 0.35 : 1.0;
   const maxPlayerKnock = 26.0;
-  mech.vel.x = THREE.MathUtils.clamp(mech.vel.x + dir.x * impactForce * coverDamp, -maxPlayerKnock, maxPlayerKnock);
-  mech.vel.z = THREE.MathUtils.clamp(mech.vel.z + dir.z * impactForce * coverDamp, -maxPlayerKnock, maxPlayerKnock);
+  mech.vel.x = THREE.MathUtils.clamp(mech.vel.x + dir.x * impactForce, -maxPlayerKnock, maxPlayerKnock);
+  mech.vel.z = THREE.MathUtils.clamp(mech.vel.z + dir.z * impactForce, -maxPlayerKnock, maxPlayerKnock);
   kickSpringCamera(-dir.x * impactForce * 0.25, 0, -dir.z * impactForce * 0.35);
 }
 
@@ -81,7 +80,6 @@ function finish120Mode() {
   cancelRadialSwapSession();
   clearAllProjectiles();
   clearAllGrenades();
-  clearAutoRoute();
   clearLockPreservingView(null, false);
 
   const isNewBest = recordSessionHighScore(gameModeState.kills, gameModeState.deaths);
@@ -128,8 +126,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   const prevRatio = mech.hp / mech.maxHp;
-  const dmgScale = mech.state === 'COVER' ? 0.45 : 1.0;
-  const actual = dmg * dmgScale;
+  const actual = dmg;
   mech.hp = Math.max(0, mech.hp - actual);
   triggerArmorDamageEffect(prevRatio);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
@@ -145,7 +142,6 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     destroyFlashTimer = DESTROY_FLASH_DURATION;
     playerRig.root.visible = false;
     MechAudio.playExplosion();
-    clearAutoRoute();
     clearLockPreservingView(tx('fb.armor_critical'), false);
     spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
 
@@ -242,15 +238,12 @@ function detonateGrenade(g) {
       const wasGrounded = mech.isGrounded;
       damagePlayer(g.damage * falloff, g.sourceEnemyPos, g.impactForce * falloff * 0.42, blastDir);
       if (wasGrounded && !mech.isDestroyed) {
-        const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6) * (mech.state === 'COVER' ? 0.65 : 1.0);
+        const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6);
         mech.vel.y = Math.max(mech.vel.y, upImpulse);
         mech.isGrounded = false;
         mech.airBrakeActive = false;
         mech.airBrakeTimer = 0;
         mech.airBrakeRamp = 0;
-        if (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0) {
-          clearAutoRoute();
-        }
         kickSpringCamera(0, upImpulse * 0.35, 0);
       }
     }

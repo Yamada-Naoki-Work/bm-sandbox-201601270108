@@ -1095,11 +1095,6 @@ html, body {
   transform: scale(1.06);
 }
 
-.reticle-box.cover-shot .reticle-ring {
-  border-color: rgb(var(--c-emerald-400));
-  border-style: dotted;
-}
-
 .reticle-cross::before, .reticle-cross::after {
   opacity: 0.8;
   content: "";
@@ -1236,7 +1231,6 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 }
 .state-badge.boost { background: rgba(var(--c-amber-500), 0.25); border-color: rgb(var(--c-amber-500)); color: rgb(var(--c-amber-100)); }
 .state-badge.slide { background: rgba(var(--c-pink-500), 0.25); border-color: rgb(var(--c-pink-400)); color: rgb(var(--c-pink-100)); }
-.state-badge.cover { background: rgba(var(--c-emerald-500), 0.25); border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .state-badge.brake { background: rgba(var(--c-red-500), 0.28); border-color: rgb(var(--c-red-400)); color: rgb(var(--c-red-100)); }
 .state-badge.melee { background: rgba(var(--c-orange-500), 0.32); border-color: rgb(var(--c-orange-400)); color: rgb(var(--c-orange-100)); }
 
@@ -2109,7 +2103,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           <span data-i18n-html="tips.swap"><b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装</span>
           <span data-i18n-html="tips.tap"><b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b></span>
           <span data-i18n-html="tips.flick"><b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除</span>
-          <span data-i18n-html="tips.longtap"><b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ</span>
+          <span data-i18n-html="tips.longtap"><b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰）</span>
         </div>
         <button type="button" class="btn-close-hint" id="closeHintBtn">✕</button>
       </div>
@@ -2121,7 +2115,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00080.20261220_18-30-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00085.20261220_21-00-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2284,12 +2278,9 @@ const BM_TEXTS = {
     'errlog.empty': 'エラーは記録されていません。',
     'errlog.show': 'エラーログを表示',
     'errlog.watchdog': 'メインスクリプトの起動完了が確認できませんでした（構文エラーまたは読み込み停止の可能性）。',
-    'fb.airbrake': 'AIR BRAKE 逆噴射水平慣性相殺',
     'fb.area_switch': 'バトルエリア切替: {area}',
     'fb.area_switch_city': 'バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル)',
     'fb.armor_critical': 'ARMOR CRITICAL - 緊急再展開中...',
-    'fb.arrived_cover': 'カバー展開完了（被弾ダメージ軽減・射撃可）',
-    'fb.arrived_point': '目標ポイント到達',
     'fb.atheavy_recoil': 'ATHEAVY RECOIL 重反動ノックバック！',
     'fb.backboost': 'BACK BOOST 後退回避',
     'fb.boost_jump': 'BOOST JUMP!',
@@ -2313,8 +2304,7 @@ const BM_TEXTS = {
     'fb.reboost': 'RE-BOOST 連続加速！',
     'fb.redeploy_done': '再展開完了・戦闘再開',
     'fb.reset_done': 'リセット完了 ({area})',
-    'fb.route_cover': 'カバー移動ルート設定（手前面へ回避カーブ展開）',
-    'fb.route_point': 'ポイント移動ルート設定（障害物回避カーブ）',
+    'fb.retro_brake': 'RETRO BRAKE 逆噴射で水平慣性を減衰',
     'fb.settings_reset': '設定を初期値に戻しました',
     'fb.slide_left': 'LEFT SLIDE 左高速スライド',
     'fb.slide_right': 'RIGHT SLIDE 右高速スライド',
@@ -2369,7 +2359,7 @@ const BM_TEXTS = {
     'spring.soft': '柔らかめ',
     'tips.curved_hud': '<b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト',
     'tips.flick': '<b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除',
-    'tips.longtap': '<b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ',
+    'tips.longtap': '<b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰）',
     'tips.off': 'TIPS: OFF',
     'tips.on': 'TIPS: ON',
     'tips.swap': '<b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装',
@@ -2444,12 +2434,9 @@ const BM_TEXTS = {
     'errlog.empty': 'No errors recorded.',
     'errlog.show': 'Show error log',
     'errlog.watchdog': 'Startup of the main script could not be confirmed (possible syntax error or stalled loading).',
-    'fb.airbrake': 'AIR BRAKE: reverse thrust cancels horizontal inertia',
     'fb.area_switch': 'Battle area changed: {area}',
     'fb.area_switch_city': 'Battle area changed: Battle City (5x wide, 1.2 m high-detail voxels)',
     'fb.armor_critical': 'ARMOR CRITICAL - emergency redeploy...',
-    'fb.arrived_cover': 'Cover deployed (reduced damage, firing allowed)',
-    'fb.arrived_point': 'Target point reached',
     'fb.atheavy_recoil': 'ATHEAVY RECOIL: heavy knockback!',
     'fb.backboost': 'BACK BOOST: backward dodge',
     'fb.boost_jump': 'BOOST JUMP!',
@@ -2473,8 +2460,7 @@ const BM_TEXTS = {
     'fb.reboost': 'RE-BOOST: chained acceleration!',
     'fb.redeploy_done': 'Redeploy complete - combat resumed',
     'fb.reset_done': 'Reset complete ({area})',
-    'fb.route_cover': 'Cover route set (dodging curve to the near face)',
-    'fb.route_point': 'Point route set (obstacle-avoiding curve)',
+    'fb.retro_brake': 'RETRO BRAKE: reverse thrust damps horizontal inertia',
     'fb.settings_reset': 'Settings reset to default',
     'fb.slide_left': 'LEFT SLIDE: fast left slide',
     'fb.slide_right': 'RIGHT SLIDE: fast right slide',
@@ -2529,7 +2515,7 @@ const BM_TEXTS = {
     'spring.soft': 'Soft',
     'tips.curved_hud': '<b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost',
     'tips.flick': '<b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock',
-    'tips.longtap': '<b class="green">Long-tap wall/ground:</b> boost-start move and cover / <b>Long-tap in air:</b> reverse-thrust brake',
+    'tips.longtap': '<b>Long-tap:</b> reverse-thrust brake (damps inertia on the ground or in the air)',
     'tips.off': 'TIPS: OFF',
     'tips.on': 'TIPS: ON',
     'tips.swap': '<b>Hold swap button:</b> shows 8/9/10 o\'clock (left arm) and 2/3/4 o\'clock (right arm) → swipe from center, release to swap',
@@ -2858,6 +2844,58 @@ function hudAlpha(value) {
 
   <script>
 // ============================================================================
+// 08-rng.js
+// 乱数。対人VS で全端末の結果を揃えるため、用途で2系統に分ける。
+//   simRandom() : 勝敗に関わる乱数（弾のばらつき、敵AIの射撃間隔など）。試合ごとのシードで決まる
+//   fxRandom()  : 見た目だけの乱数（パーティクル、砂煙、効果音のノイズ、通話の選択など）。端末ごとに違ってよい
+// Math.random() を直接使わない（build.py が検出して止まる。このファイルの fxRandom だけ例外）。
+// 見た目の乱数を simRandom で取ると、描画の有無で消費数が端末ごとに変わり、結果がずれるので注意。
+// 主な定義: createRng, simRng, simRandom, fxRandom, makeMatchSeed, setMatchSeed, getMatchSeed
+// ============================================================================
+'use strict';
+
+// mulberry32: 32bit の状態だけで回せる高速な擬似乱数。状態をそのまま送れば別端末でも同じ列になる
+function createRng(seed) {
+  let state = seed >>> 0;
+  return {
+    next() {
+      state = (state + 0x6D2B79F5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    },
+    getState() { return state >>> 0; },
+    setState(s) { state = s >>> 0; }
+  };
+}
+
+let matchSeed = 1;
+const simRng = createRng(matchSeed);
+
+function simRandom() {
+  return simRng.next();
+}
+
+function fxRandom() {
+  return Math.random();
+}
+
+// 新しい試合のシードを作る（ローカルの試合用。対人VS ではホストが作って全員に配る）
+function makeMatchSeed() {
+  return (Math.floor(fxRandom() * 4294967296) >>> 0) || 1;
+}
+
+function setMatchSeed(seed) {
+  matchSeed = seed >>> 0;
+  simRng.setState(matchSeed);
+}
+
+function getMatchSeed() {
+  return matchSeed;
+}
+  </script>
+  <script>
+// ============================================================================
 // 10-audio.js
 // 効果音（WebAudio: MechAudio）
 // 主な定義: MechAudio
@@ -2883,7 +2921,7 @@ const MechAudio = (() => {
         noiseBuffer = ctx.createBuffer(1, len, sampleRate);
         const data = noiseBuffer.getChannelData(0);
         for (let i = 0; i < len; i++) {
-          data[i] = Math.random() * 2 - 1;
+          data[i] = fxRandom() * 2 - 1;
         }
       }
       if (ctx.state === 'suspended') {
@@ -3816,7 +3854,7 @@ scene.add(dirLight.target);
 // ============================================================================
 // 02a-arena-state.js
 // バトルエリア定義・アリーナ状態・地形/接地クエリ
-// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, highlightedObstacle, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, getSupportHeightAt
+// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, getSupportHeightAt
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -3864,7 +3902,6 @@ const occluders = [];
 const obstacles = [];
 const raycastWalls = [];
 const floorRaycastTargets = [];
-let highlightedObstacle = null;
 
 const voxelTerrain = {
   enabled: false,
@@ -3958,24 +3995,13 @@ function getSupportHeightAt(x, z, currentY, prevY = currentY) {
 
 // ============================================================================
 // 02b-arena-obstacles.js
-// ハイライト・破棄・外壁・障害物生成・テストアリーナ構築
-// 主な定義: setHighlightedObstacle, disposeArenaGroup, addArenaBorderWalls, createObstacle, buildTestArena
+// 破棄・外壁・障害物生成・テストアリーナ構築
+// 主な定義: disposeArenaGroup, addArenaBorderWalls, createObstacle, buildTestArena
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-function setHighlightedObstacle(obs) {
-  if (highlightedObstacle && highlightedObstacle !== obs) {
-    highlightedObstacle.outlineMesh.visible = false;
-  }
-  highlightedObstacle = obs;
-  if (highlightedObstacle) {
-    highlightedObstacle.outlineMesh.visible = true;
-  }
-}
-
 function disposeArenaGroup() {
-  setHighlightedObstacle(null);
   const disposedGeos = new Set();
   const disposedMats = new Set();
   const disposedTexs = new Set();
@@ -4188,25 +4214,11 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   trim.position.y = h - 0.12;
   group.add(trim);
 
-  const outlineBox = new THREE.BoxGeometry(w, h, d);
-  const outlineMat = new THREE.LineBasicMaterial({
-    color: isWaistHigh ? bmHex('emerald-400') : bmHex('sky-400'),
-    transparent: true,
-    opacity: 0.95
-  });
-  const outlineMesh = new THREE.LineSegments(new THREE.EdgesGeometry(outlineBox), outlineMat);
-  outlineBox.dispose();
-  outlineMesh.position.y = h / 2;
-  outlineMesh.scale.set(1.015, 1.015, 1.015);
-  outlineMesh.visible = false;
-  group.add(outlineMesh);
 
   arenaGroup.add(group);
   const topY = baseY + h;
   const obsData = {
     mesh,
-    outlineMesh,
-    outlineMat,
     x,
     z,
     w,
@@ -4240,8 +4252,6 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     const rp = rooftopParts[r];
     const rpObs = {
       mesh: rp.mesh,
-      outlineMesh,
-      outlineMat,
       x: rp.x,
       z: rp.z,
       w: rp.w,
@@ -5800,15 +5810,11 @@ function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
   if (reticleBox) reticleBox.classList.toggle('radial-menu-open', radialState.menuOpen);
 }
 
+// 武器の持ち替え: EQUIP コマンドを積む（実行は execEquip）
 function applyEquippedWeaponForArm(armKey, weaponKey) {
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
-  equippedArms[armKey] = weaponKey;
-  resetArmLock(armKey === 'LEFT' ? lockSystem.left : lockSystem.right, armKey);
-  syncRigArmWeapons();
-  rebuildWeaponRangeVisuals();
-  triggerRangeSwapPulse(armKey, weaponKey);
-  showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
+  queueMechCommand(mech, { type: 'EQUIP', arm: armKey, weapon: weaponKey });
 }
 
 function cancelRadialSwapSession() {
@@ -6401,7 +6407,7 @@ function switchPlayerFrameStyle(newStyle) {
 // ============================================================================
 // 06-world-effects.js
 // 予測線・ロックオンリング・蒸気トレイル・パーティクル・ワールドラベル
-// 主な定義: leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, routeLine, targetRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
+// 主な定義: leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -6422,42 +6428,6 @@ lockGroundRing.rotation.x = -Math.PI / 2;
 lockGroundRing.position.y = 0.08;
 lockGroundRing.visible = false;
 scene.add(lockGroundRing);
-
-const routeLine = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: bmHex('emerald-400') }));
-routeLine.visible = false;
-scene.add(routeLine);
-
-// 経路線の頂点を、ジオメトリを作り直さずに更新する（頂点バッファは必要に応じて拡張）
-let routeLineCapacity = 0;
-function updateRouteLine(startPos, waypoints) {
-  const count = 1 + waypoints.length;
-  const geo = routeLine.geometry;
-  if (count > routeLineCapacity) {
-    routeLineCapacity = Math.max(32, count * 2);
-    geo.dispose();
-    routeLine.geometry = new THREE.BufferGeometry();
-    routeLine.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(routeLineCapacity * 3), 3));
-  }
-  const attr = routeLine.geometry.attributes.position;
-  const arr = attr.array;
-  arr[0] = startPos.x; arr[1] = startPos.y + 0.24; arr[2] = startPos.z;
-  for (let i = 0; i < waypoints.length; i++) {
-    const w = waypoints[i];
-    arr[(i + 1) * 3] = w.x; arr[(i + 1) * 3 + 1] = w.y + 0.24; arr[(i + 1) * 3 + 2] = w.z;
-  }
-  attr.needsUpdate = true;
-  routeLine.geometry.setDrawRange(0, count);
-  routeLine.frustumCulled = false;
-}
-
-const targetRing = new THREE.Mesh(
-  new THREE.RingGeometry(0.65, 1.05, 24),
-  new THREE.MeshBasicMaterial({ color: bmHex('emerald-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
-);
-targetRing.rotation.x = -Math.PI / 2;
-targetRing.position.y = 0.06;
-targetRing.visible = false;
-scene.add(targetRing);
 
 const slashArcMesh = new THREE.Mesh(
   new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
@@ -6812,17 +6782,17 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
     const mat = acquireParticleMaterial(colorHex);
     const mesh = new THREE.Mesh(particleGeo, mat);
     mesh.position.copy(pos);
-    mesh.position.x += (Math.random() - 0.5) * 0.5;
-    mesh.position.y += 0.4 + Math.random() * 0.8;
-    mesh.position.z += (Math.random() - 0.5) * 0.5;
+    mesh.position.x += (fxRandom() - 0.5) * 0.5;
+    mesh.position.y += 0.4 + fxRandom() * 0.8;
+    mesh.position.z += (fxRandom() - 0.5) * 0.5;
     scene.add(mesh);
 
     particles.push({
       mesh,
-      vx: velBase.x + (Math.random() - 0.5) * spread,
-      vy: velBase.y + Math.random() * (spread * 0.7),
-      vz: velBase.z + (Math.random() - 0.5) * spread,
-      life: 0.25 + Math.random() * 0.25,
+      vx: velBase.x + (fxRandom() - 0.5) * spread,
+      vy: velBase.y + fxRandom() * (spread * 0.7),
+      vz: velBase.z + (fxRandom() - 0.5) * spread,
+      life: 0.25 + fxRandom() * 0.25,
       maxLife: 0.5
     });
   }
@@ -6835,7 +6805,7 @@ let destroyFlashTimer = 0;
 
 function addWorldLabel(worldPos, text, color = bmCss('amber-400'), scale = 1.0) {
   floatingLabels.push({
-    pos: worldPos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 0.7, (Math.random() - 0.5) * 0.6)),
+    pos: worldPos.clone().add(new THREE.Vector3((fxRandom() - 0.5) * 0.6, 0.7, (fxRandom() - 0.5) * 0.6)),
     text,
     color,
     scale,
@@ -6971,14 +6941,14 @@ function spawnFrictionFootFlash(fx, fy, fz, frictionNorm) {
   fl.active = true;
   fl.age = 0;
   fl.maxLife = 0.045 + frictionNorm * 0.045;
-  fl.baseSize = (0.42 + frictionNorm * 0.85) * (0.8 + Math.random() * 0.35);
+  fl.baseSize = (0.42 + frictionNorm * 0.85) * (0.8 + fxRandom() * 0.35);
   fl.baseOpacity = THREE.MathUtils.clamp(0.24 + frictionNorm * 0.32, 0.2, 0.58);
-  fl.mat.rotation = (Math.random() - 0.5) * 0.7;
+  fl.mat.rotation = (fxRandom() - 0.5) * 0.7;
   fl.mat.opacity = fl.baseOpacity;
   fl.sprite.position.set(
-    fx + (Math.random() - 0.5) * 0.14,
-    fy + 0.10 + Math.random() * 0.06,
-    fz + (Math.random() - 0.5) * 0.14
+    fx + (fxRandom() - 0.5) * 0.14,
+    fy + 0.10 + fxRandom() * 0.06,
+    fz + (fxRandom() - 0.5) * 0.14
   );
   fl.sprite.scale.set(fl.baseSize * 1.15, fl.baseSize * 0.75, 1);
   fl.sprite.visible = true;
@@ -7056,23 +7026,23 @@ function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm
   if (frictionSparks.length >= MAX_FRICTION_SPARKS) {
     frictionSparks.shift();
   }
-  const fanBias = sideSign * (0.14 + Math.random() * 0.28);
-  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (Math.random() - 0.5) * 0.95;
+  const fanBias = sideSign * (0.14 + fxRandom() * 0.28);
+  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (fxRandom() - 0.5) * 0.95;
   const backOffset = 0.36 + frictionNorm * 0.42;
-  const isLongFlyer = Math.random() < 0.14;
-  const speed = (4.6 + frictionNorm * 12.2) * (isLongFlyer ? (1.05 + Math.random() * 0.28) : (0.55 + Math.random() * 0.65));
-  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + Math.random() * 0.8);
-  const maxLife = (isLongFlyer ? 0.15 : 0.095) + Math.random() * (0.12 + frictionNorm * 0.13);
+  const isLongFlyer = fxRandom() < 0.14;
+  const speed = (4.6 + frictionNorm * 12.2) * (isLongFlyer ? (1.05 + fxRandom() * 0.28) : (0.55 + fxRandom() * 0.65));
+  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + fxRandom() * 0.8);
+  const maxLife = (isLongFlyer ? 0.15 : 0.095) + fxRandom() * (0.12 + frictionNorm * 0.13);
   frictionSparks.push({
-    x: fx - slipDirX * backOffset + (Math.random() - 0.5) * 0.14,
-    y: fy + 0.03 + Math.random() * 0.06,
-    z: fz - slipDirZ * backOffset + (Math.random() - 0.5) * 0.14,
+    x: fx - slipDirX * backOffset + (fxRandom() - 0.5) * 0.14,
+    y: fy + 0.03 + fxRandom() * 0.06,
+    z: fz - slipDirZ * backOffset + (fxRandom() - 0.5) * 0.14,
     vx: Math.cos(backAngle) * speed,
     vy: upSpeed,
     vz: Math.sin(backAngle) * speed,
     groundY: fy,
-    heat: THREE.MathUtils.clamp(0.68 + frictionNorm * 0.32 + Math.random() * 0.15, 0.65, 1.0),
-    width: (0.015 + frictionNorm * 0.018) * (isLongFlyer ? 1.08 : (0.72 + Math.random() * 0.28)),
+    heat: THREE.MathUtils.clamp(0.68 + frictionNorm * 0.32 + fxRandom() * 0.15, 0.65, 1.0),
+    width: (0.015 + frictionNorm * 0.018) * (isLongFlyer ? 1.08 : (0.72 + fxRandom() * 0.28)),
     streakScale: (0.022 + frictionNorm * 0.024) * (isLongFlyer ? 1.12 : 1.0),
     life: maxLife,
     maxLife
@@ -7083,24 +7053,24 @@ function spawnFrictionDirtClod(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, dus
   if (frictionClods.length >= MAX_FRICTION_CLODS) {
     frictionClods.shift();
   }
-  const fanBias = sideSign * (0.18 + Math.random() * 0.36);
-  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (Math.random() - 0.5) * 1.0;
-  const speed = (3.0 + frictionNorm * 8.6) * (0.55 + Math.random() * 0.7);
-  const upSpeed = (2.2 + frictionNorm * 5.2) * (0.55 + Math.random() * 0.75);
-  const maxLife = 0.22 + Math.random() * (0.18 + frictionNorm * 0.16);
+  const fanBias = sideSign * (0.18 + fxRandom() * 0.36);
+  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (fxRandom() - 0.5) * 1.0;
+  const speed = (3.0 + frictionNorm * 8.6) * (0.55 + fxRandom() * 0.7);
+  const upSpeed = (2.2 + frictionNorm * 5.2) * (0.55 + fxRandom() * 0.75);
+  const maxLife = 0.22 + fxRandom() * (0.18 + frictionNorm * 0.16);
   const c = new THREE.Color(dustHex);
-  const shade = 0.55 + Math.random() * 0.38;
+  const shade = 0.55 + fxRandom() * 0.38;
   frictionClods.push({
-    x: fx + (Math.random() - 0.5) * 0.26,
-    y: fy + 0.06 + Math.random() * 0.10,
-    z: fz + (Math.random() - 0.5) * 0.26,
+    x: fx + (fxRandom() - 0.5) * 0.26,
+    y: fy + 0.06 + fxRandom() * 0.10,
+    z: fz + (fxRandom() - 0.5) * 0.26,
     vx: Math.cos(backAngle) * speed,
     vy: upSpeed,
     vz: Math.sin(backAngle) * speed,
     groundY: fy,
-    size: (0.048 + frictionNorm * 0.065) * (0.75 + Math.random() * 0.5),
-    angle: Math.random() * Math.PI * 2,
-    spin: (Math.random() - 0.5) * 11.0,
+    size: (0.048 + frictionNorm * 0.065) * (0.75 + fxRandom() * 0.5),
+    angle: fxRandom() * Math.PI * 2,
+    spin: (fxRandom() - 0.5) * 11.0,
     r: Math.min(1, c.r * shade),
     g: Math.min(1, c.g * shade),
     b: Math.min(1, c.b * shade),
@@ -7113,30 +7083,30 @@ function spawnFrictionDustPuff(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, dus
   const puff = frictionDustPool[frictionDustCursor];
   frictionDustCursor = (frictionDustCursor + 1) % MAX_FRICTION_DUST;
 
-  const fanBias = sideSign * (0.2 + Math.random() * 0.36);
-  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (Math.random() - 0.5) * 1.1;
-  const outSpeed = (1.6 + frictionNorm * 5.8) * (0.55 + Math.random() * 0.7);
+  const fanBias = sideSign * (0.2 + fxRandom() * 0.36);
+  const backAngle = Math.atan2(-slipDirZ, -slipDirX) + fanBias + (fxRandom() - 0.5) * 1.1;
+  const outSpeed = (1.6 + frictionNorm * 5.8) * (0.55 + fxRandom() * 0.7);
 
   puff.active = true;
-  puff.x = fx + (Math.random() - 0.5) * 0.36;
-  puff.y = fy + 0.16 + Math.random() * 0.18;
-  puff.z = fz + (Math.random() - 0.5) * 0.36;
+  puff.x = fx + (fxRandom() - 0.5) * 0.36;
+  puff.y = fy + 0.16 + fxRandom() * 0.18;
+  puff.z = fz + (fxRandom() - 0.5) * 0.36;
   puff.vx = Math.cos(backAngle) * outSpeed;
-  puff.vy = 1.0 + frictionNorm * 2.4 + Math.random() * 1.0;
+  puff.vy = 1.0 + frictionNorm * 2.4 + fxRandom() * 1.0;
   puff.vz = Math.sin(backAngle) * outSpeed;
-  puff.startSize = (0.45 + frictionNorm * 0.55) * (0.8 + Math.random() * 0.35);
-  puff.endSize = puff.startSize + (1.15 + frictionNorm * 2.25) * (0.8 + Math.random() * 0.38);
+  puff.startSize = (0.45 + frictionNorm * 0.55) * (0.8 + fxRandom() * 0.35);
+  puff.endSize = puff.startSize + (1.15 + frictionNorm * 2.25) * (0.8 + fxRandom() * 0.38);
   puff.baseOpacity = THREE.MathUtils.clamp(0.18 + frictionNorm * 0.26, 0.16, 0.44);
-  puff.spin = (Math.random() - 0.5) * 2.6;
+  puff.spin = (fxRandom() - 0.5) * 2.6;
   puff.age = 0;
-  puff.maxLife = 0.36 + frictionNorm * 0.36 + Math.random() * 0.18;
+  puff.maxLife = 0.36 + frictionNorm * 0.36 + fxRandom() * 0.18;
 
   puff.mat.color.setHex(dustHex);
-  const jitter = 0.88 + Math.random() * 0.24;
+  const jitter = 0.88 + fxRandom() * 0.24;
   puff.mat.color.r = Math.min(1, puff.mat.color.r * jitter);
   puff.mat.color.g = Math.min(1, puff.mat.color.g * jitter);
   puff.mat.color.b = Math.min(1, puff.mat.color.b * jitter);
-  puff.mat.rotation = Math.random() * Math.PI * 2;
+  puff.mat.rotation = fxRandom() * Math.PI * 2;
   puff.mat.opacity = puff.baseOpacity * 0.6;
   puff.sprite.position.set(puff.x, puff.y, puff.z);
   puff.sprite.scale.set(puff.startSize, puff.startSize, 1);
@@ -7201,7 +7171,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
       for (let k = 0; k < emitCount; k++) {
         spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign);
       }
-      if (emitCount > 0 && (frictionNorm > 0.35 || justLanded) && Math.random() < (0.22 + frictionNorm * 0.32)) {
+      if (emitCount > 0 && (frictionNorm > 0.35 || justLanded) && fxRandom() < (0.22 + frictionNorm * 0.32)) {
         spawnFrictionFootFlash(fx, fy, fz, frictionNorm);
       }
     } else {
@@ -7211,7 +7181,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
       actor.frictionDustAcc -= emitCount;
       for (let k = 0; k < emitCount; k++) {
         spawnFrictionDustPuff(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, surf.dustHex, sideSign);
-        if (Math.random() < 0.45 + frictionNorm * 0.35) {
+        if (fxRandom() < 0.45 + frictionNorm * 0.35) {
           spawnFrictionDirtClod(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, surf.dustHex, sideSign);
         }
       }
@@ -7243,7 +7213,7 @@ function updateGroundFrictionEffects(dt) {
     const floorY = Math.max(sp.groundY, getGroundHeightAt(sp.x, sp.z)) + 0.025;
     if (sp.y < floorY && sp.vy < 0) {
       sp.y = floorY;
-      sp.vy = -sp.vy * (0.46 + Math.random() * 0.16);
+      sp.vy = -sp.vy * (0.46 + fxRandom() * 0.16);
       sp.vx *= 0.82;
       sp.vz *= 0.82;
     }
@@ -7590,14 +7560,14 @@ function isEnemyVisibleFromCamera(enemy) {
   const now = performance.now();
   if (enemy._visNextAt !== undefined && now < enemy._visNextAt) return enemy._visCached;
   enemy._visCached = computeEnemyVisibleFromCamera(enemy);
-  enemy._visNextAt = now + 90 + Math.random() * 50;
+  enemy._visNextAt = now + 90 + fxRandom() * 50;
   return enemy._visCached;
 }
 
 // ============================================================================
 // 09-player-camera.js
 // 自機状態・ロックオン・スプリングカメラ・カメラ遮蔽
-// 主な定義: GRAVITY, MIN_BOOST_THRESHOLD, MAX_RETICLE_PITCH_RAD, FREE_PITCH_MIN, FREE_PITCH_MAX, FREE_LOOK_DIST, DEFAULT_FREE_PITCH, mech, getArmMuzzleWorldPos, createArmLockState, lockSystem, CAPTURE_HOLD_DURATION, RETICLE_RING_RADIUS_PX, RETICLE_HOLD_HYSTERESIS_PX, … (+29)
+// 主な定義: GRAVITY, MIN_BOOST_THRESHOLD, MAX_RETICLE_PITCH_RAD, FREE_PITCH_MIN, FREE_PITCH_MAX, FREE_LOOK_DIST, DEFAULT_FREE_PITCH, createMechState, mech, mechs, getMechRig, getArmMuzzleWorldPos, createArmLockState, lockSystem, CAPTURE_HOLD_DURATION, RETICLE_RING_RADIUS_PX, RETICLE_HOLD_HYSTERESIS_PX, … (+29)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -7610,55 +7580,82 @@ const FREE_PITCH_MAX = MAX_RETICLE_PITCH_RAD;
 const FREE_LOOK_DIST = 16.0;
 const DEFAULT_FREE_PITCH = 0.08;
 
-const mech = {
-  pos: new THREE.Vector3(0, 0, 22),
-  vel: new THREE.Vector3(0, 0, 0),
-  yaw: 0,
-  pitch: DEFAULT_FREE_PITCH,
-  legYaw: 0,
-  isGrounded: true,
-  hp: 1000,
-  maxHp: 1000,
-  state: 'IDLE',
-  boostSource: 'NONE',
-  lastSlideSign: 0,
-  lastSlideTime: 0,
-  slideBlendFactor: 1.0,
-  stateTimer: 0,
-  airBrakeActive: false,
-  airBrakeTimer: 0,
-  airBrakeRamp: 0,
-  airBrakeParticleTimer: 0,
-  boostGauge: 100,
-  overheated: false,
-  boostStage: 0,
-  routeWaypoints: [],
-  routeTargetObstacle: null,
-  routeInitialBoostUsed: false,
-  autoMoveStuckTimer: 0,
-  autoMoveLastPos: new THREE.Vector3(0, 0, 22),
-  crouchFactor: 0,
-  fovTarget: BASE_FOV,
-  meleeSwingTimer: 0,
-  leftMeleeSwingTimer: 0,
-  rightMeleeSwingTimer: 0,
-  lastSlashArm: 'LEFT',
-  leftRecoil: 0,
-  rightRecoil: 0,
-  isDestroyed: false,
-  respawnTimer: 0,
-  prevVelX: 0,
-  prevVelZ: 0,
-  landingImpactVy: 0,
-  frictionSparkAcc: 0,
-  frictionDustAcc: 0
-};
+// ---- 機体の状態 ----------------------------------------------------------------
+// 対人VS に向けて、機体は createMechState() で何機でも作れるようにしてある。
+//   mechs   : 試合に出ている全機体（今は自機1機だけ）
+//   mech    : この端末で操作している機体（従来どおり各所から直接参照される）
+// 機体ごとのシミュレーション関数は、最後の引数で対象の機体 m を受け取る（省略時は mech）。
+// 画面表示・入力・カメラに関わる処理は m.isLocal のときだけ行う。
+function createMechState(opts = {}) {
+  const spawn = opts.spawn || { x: 0, y: 0, z: 22 };
+  return {
+    // 識別（対人VS 用）
+    id: opts.id ?? 0,
+    team: opts.team ?? 0,
+    isLocal: opts.isLocal ?? false,
+    displayName: opts.displayName ?? '',
+    kills: 0,
+    deaths: 0,
+    rig: opts.rig ?? null,
+    // 操作（入力とシミュレーションの境目）
+    commands: [],                                   // 積まれた操作コマンド（11b-mech-commands.js）
+    aim: { pendingYaw: 0, pendingPitch: 0, lastAngularSpeed: 0 },   // 照準の回転の溜まり
+    equippedArms: opts.equippedArms ?? { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT },
+    lock: opts.lock ?? null,                        // ロックオン・腕ごとの射撃状態（自機は lockSystem）
+    lastDownFlickTime: -Infinity,                   // 連続後退の判定用（simTime 秒）
+    // 状態
+    pos: new THREE.Vector3(spawn.x, spawn.y, spawn.z),
+    vel: new THREE.Vector3(0, 0, 0),
+    yaw: 0,
+    pitch: DEFAULT_FREE_PITCH,
+    legYaw: 0,
+    isGrounded: true,
+    hp: 1000,
+    maxHp: 1000,
+    state: 'IDLE',
+    boostSource: 'NONE',
+    lastSlideSign: 0,
+    lastSlideTime: 0,
+    slideBlendFactor: 1.0,
+    stateTimer: 0,
+    airBrakeActive: false,
+    airBrakeTimer: 0,
+    airBrakeRamp: 0,
+    airBrakeParticleTimer: 0,
+    boostGauge: 100,
+    overheated: false,
+    boostStage: 0,
+    fovTarget: BASE_FOV,
+    meleeSwingTimer: 0,
+    leftMeleeSwingTimer: 0,
+    rightMeleeSwingTimer: 0,
+    lastSlashArm: 'LEFT',
+    leftRecoil: 0,
+    rightRecoil: 0,
+    isDestroyed: false,
+    respawnTimer: 0,
+    prevVelX: 0,
+    prevVelZ: 0,
+    landingImpactVy: 0,
+    frictionSparkAcc: 0,
+    frictionDustAcc: 0
+  };
+}
+
+// 自機の武器は従来どおり equippedArms（js/06-weapons-data.js）そのものを使う
+const mech = createMechState({ id: 0, isLocal: true, equippedArms });
+const mechs = [mech];
+
+// 機体の見た目（リグ）。自機は機体スタイル切替で作り直されるので、常に最新の playerRig を返す
+function getMechRig(m) {
+  return m.isLocal ? playerRig : m.rig;
+}
 
 function getArmMuzzleWorldPos(armKey) {
   const side = armKey === 'LEFT' ? -0.72 : 0.72;
   const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
   const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-  const muzzleY = mech.state === 'COVER' ? 1.95 : (TORSO_CORE_Y + 0.14 - mech.crouchFactor * 0.22);
+  const muzzleY = TORSO_CORE_Y + 0.14;
   return mech.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
@@ -7687,6 +7684,7 @@ const lockSystem = {
   left: createArmLockState(),
   right: createArmLockState()
 };
+mech.lock = lockSystem;
 
 const CAPTURE_HOLD_DURATION = 0.22;
 const RETICLE_RING_RADIUS_PX = 46;
@@ -7738,7 +7736,6 @@ const springCam = {
   lookLateralFactor: PORTRAIT_LOOK_LATERAL_FACTOR,
   camDistScale: PORTRAIT_CAM_DIST_SCALE,
   camHeightBase: PORTRAIT_CAM_HEIGHT,
-  coverLockDolly: 0,
   lockBlend: 0,
   lockEngageTimer: 0,
   lockAcquireElapsed: 0,
@@ -7774,18 +7771,20 @@ function resetLockState(newTarget = null) {
   springCam.lockViewVel.set(0, 0, 0);
 }
 
-function getBoostThrustMultiplier() {
-  return (mech.overheated ? 0.30 : 1.0) * tuning.boostPowerScale;
+function getBoostThrustMultiplier(m = mech) {
+  return (m.overheated ? 0.30 : 1.0) * tuning.boostPowerScale;
 }
 
-function consumeBoost(amount) {
-  if (mech.overheated) return true;
-  mech.boostGauge -= amount;
-  if (mech.boostGauge <= 0) {
-    mech.boostGauge = 0;
-    mech.overheated = true;
-    MechAudio.playOverheat();
-    showActionFeedback(tx('fb.overheat'), bmCss('red-500'));
+function consumeBoost(amount, m = mech) {
+  if (m.overheated) return true;
+  m.boostGauge -= amount;
+  if (m.boostGauge <= 0) {
+    m.boostGauge = 0;
+    m.overheated = true;
+    if (m.isLocal) {
+      MechAudio.playOverheat();
+      showActionFeedback(tx('fb.overheat'), bmCss('red-500'));
+    }
   }
   return true;
 }
@@ -7795,15 +7794,13 @@ function getEffectiveCameraDistance() {
   return Math.max(5.6, tuning.cameraDistance * scale);
 }
 
-function computeCameraFrame(yaw, pitch, shoulder, coverDolly = springCam.coverLockDolly) {
+function computeCameraFrame(yaw, pitch, shoulder) {
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const camDist = getEffectiveCameraDistance();
-  const crouchCamDrop = mech.crouchFactor * 0.55 * (1.0 - coverDolly);
-  const crouchLookDrop = mech.crouchFactor * 0.35 * (1.0 - coverDolly);
   const baseHeight = Number.isFinite(springCam.camHeightBase) ? springCam.camHeightBase : PORTRAIT_CAM_HEIGHT;
-  const camHeight = baseHeight - crouchCamDrop + coverDolly * 1.50;
-  const lookHeight = TORSO_CORE_Y + 0.55 - crouchLookDrop + coverDolly * 0.45;
+  const camHeight = baseHeight;
+  const lookHeight = TORSO_CORE_Y + 0.55;
   const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
     ? springCam.lookLateralFactor
     : PORTRAIT_LOOK_LATERAL_FACTOR;
@@ -8039,19 +8036,20 @@ function pointCollidesObstacle2D(x, z, pad = MECH_RADIUS, ignoreObs = null, clea
   return false;
 }
 
-function getReadyMeleeArm() {
-  if (!lockSystem.lockedTarget || !lockSystem.lockedTarget.alive) return null;
-  const dist = lockSystem.lockedTarget.pos.distanceTo(mech.pos);
+function getReadyMeleeArm(m = mech) {
+  const lock = m.lock;
+  if (!lock || !lock.lockedTarget || !lock.lockedTarget.alive) return null;
+  const dist = lock.lockedTarget.pos.distanceTo(m.pos);
   if (dist > WEAPONS.BL.maxRange) return null;
-  if (equippedArms.LEFT === 'BL' && lockSystem.left.reloadTimer <= 0 && !lockSystem.left.pendingReload && lockSystem.left.recoilTimer <= 0) return 'LEFT';
-  if (equippedArms.RIGHT === 'BL' && lockSystem.right.reloadTimer <= 0 && !lockSystem.right.pendingReload && lockSystem.right.recoilTimer <= 0) return 'RIGHT';
+  if (m.equippedArms.LEFT === 'BL' && lock.left.reloadTimer <= 0 && !lock.left.pendingReload && lock.left.recoilTimer <= 0) return 'LEFT';
+  if (m.equippedArms.RIGHT === 'BL' && lock.right.reloadTimer <= 0 && !lock.right.pendingReload && lock.right.recoilTimer <= 0) return 'RIGHT';
   return null;
 }
 
-function getActiveMeleeTarget() {
-  const arm = getReadyMeleeArm();
-  if (arm && lockSystem.lockedTarget && lockSystem.lockedTarget.alive) {
-    return lockSystem.lockedTarget;
+function getActiveMeleeTarget(m = mech) {
+  const arm = getReadyMeleeArm(m);
+  if (arm && m.lock.lockedTarget && m.lock.lockedTarget.alive) {
+    return m.lock.lockedTarget;
   }
   return null;
 }
@@ -8281,548 +8279,161 @@ function applyLandingLongTapInertiaDamping() {
 const MAX_GROUND_STEP_UP = 1.25;
 const ROOF_STEP_LIP = 0.32;
 
-function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt) {
+function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
   const arenaBound = ARENA_HALF - 2.45;
-  if (mech.pos.x < -arenaBound) { mech.pos.x = -arenaBound; if (mech.vel.x < 0) mech.vel.x = 0; }
-  if (mech.pos.x > arenaBound)  { mech.pos.x = arenaBound;  if (mech.vel.x > 0) mech.vel.x = 0; }
-  if (mech.pos.z < -arenaBound) { mech.pos.z = -arenaBound; if (mech.vel.z < 0) mech.vel.z = 0; }
-  if (mech.pos.z > arenaBound)  { mech.pos.z = arenaBound;  if (mech.vel.z > 0) mech.vel.z = 0; }
+  if (m.pos.x < -arenaBound) { m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
+  if (m.pos.x > arenaBound)  { m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
+  if (m.pos.z < -arenaBound) { m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
+  if (m.pos.z > arenaBound)  { m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
 
-  const refFootY = Math.max(mech.pos.y, prevY);
-  const nextGroundY = getFootprintGroundHeightAt(mech.pos.x, mech.pos.z, 0.78);
+  const refFootY = Math.max(m.pos.y, prevY);
+  const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);
   if (nextGroundY > refFootY + MAX_GROUND_STEP_UP) {
-    const gxOnly = getFootprintGroundHeightAt(mech.pos.x, prevZ, 0.78);
-    const gzOnly = getFootprintGroundHeightAt(prevX, mech.pos.z, 0.78);
+    const gxOnly = getFootprintGroundHeightAt(m.pos.x, prevZ, 0.78);
+    const gzOnly = getFootprintGroundHeightAt(prevX, m.pos.z, 0.78);
     if (gxOnly <= refFootY + MAX_GROUND_STEP_UP) {
-      mech.pos.z = prevZ;
-      mech.vel.z = 0;
+      m.pos.z = prevZ;
+      m.vel.z = 0;
     } else if (gzOnly <= refFootY + MAX_GROUND_STEP_UP) {
-      mech.pos.x = prevX;
-      mech.vel.x = 0;
+      m.pos.x = prevX;
+      m.vel.x = 0;
     } else {
-      mech.pos.x = prevX;
-      mech.pos.z = prevZ;
-      mech.vel.x = 0;
-      mech.vel.z = 0;
+      m.pos.x = prevX;
+      m.pos.z = prevZ;
+      m.vel.x = 0;
+      m.vel.z = 0;
     }
   }
 
   for (let pass = 0; pass < 2; pass++) {
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
-      if (mech.pos.y >= obs.topY - 1e-4) continue;
-      if (mech.pos.y + 2.2 < obs.baseY - 0.1) continue;
+      if (m.pos.y >= obs.topY - 1e-4) continue;
+      if (m.pos.y + 2.2 < obs.baseY - 0.1) continue;
 
       const minX = obs.x - obs.halfW - MECH_RADIUS;
       const maxX = obs.x + obs.halfW + MECH_RADIUS;
       const minZ = obs.z - obs.halfD - MECH_RADIUS;
       const maxZ = obs.z + obs.halfD + MECH_RADIUS;
 
-      if (mech.pos.x > minX && mech.pos.x < maxX && mech.pos.z > minZ && mech.pos.z < maxZ) {
+      if (m.pos.x > minX && m.pos.x < maxX && m.pos.z > minZ && m.pos.z < maxZ) {
         const wasOverRoof =
           prevX >= minX - 0.04 && prevX <= maxX + 0.04 &&
           prevZ >= minZ - 0.04 && prevZ <= maxZ + 0.04 &&
           prevY >= obs.topY - 0.10;
         const canStepOntoRoof =
           prevY >= obs.topY - ROOF_STEP_LIP &&
-          mech.pos.y >= obs.topY - ROOF_STEP_LIP &&
-          mech.vel.y <= 2.0;
+          m.pos.y >= obs.topY - ROOF_STEP_LIP &&
+          m.vel.y <= 2.0;
 
         if (wasOverRoof || canStepOntoRoof) {
-          if (!mech.isGrounded && mech.vel.y < 0) {
-            mech.landingImpactVy = Math.max(mech.landingImpactVy, -mech.vel.y);
+          if (!m.isGrounded && m.vel.y < 0) {
+            m.landingImpactVy = Math.max(m.landingImpactVy, -m.vel.y);
           }
-          mech.pos.y = obs.topY;
-          if (mech.vel.y < 0) mech.vel.y = 0;
-          mech.isGrounded = true;
-          mech.airBrakeActive = false;
-          mech.airBrakeTimer = 0;
-          mech.airBrakeRamp = 0;
-          applyLandingLongTapInertiaDamping();
-          if (mech.state === 'JUMP') {
-            mech.state = 'IDLE';
-            mech.boostSource = 'NONE';
+          m.pos.y = obs.topY;
+          if (m.vel.y < 0) m.vel.y = 0;
+          m.isGrounded = true;
+          if (m.isLocal) applyLandingLongTapInertiaDamping();
+          if (m.state === 'JUMP') {
+            m.state = 'IDLE';
+            m.boostSource = 'NONE';
           }
           continue;
         }
 
         let tX = -Infinity;
         let sideX = 0;
-        if (prevX <= minX + 1e-5 && mech.pos.x > minX) {
-          tX = (minX - prevX) / Math.max(1e-6, mech.pos.x - prevX);
+        if (prevX <= minX + 1e-5 && m.pos.x > minX) {
+          tX = (minX - prevX) / Math.max(1e-6, m.pos.x - prevX);
           sideX = -1;
-        } else if (prevX >= maxX - 1e-5 && mech.pos.x < maxX) {
-          tX = (prevX - maxX) / Math.max(1e-6, prevX - mech.pos.x);
+        } else if (prevX >= maxX - 1e-5 && m.pos.x < maxX) {
+          tX = (prevX - maxX) / Math.max(1e-6, prevX - m.pos.x);
           sideX = 1;
         }
 
         let tZ = -Infinity;
         let sideZ = 0;
-        if (prevZ <= minZ + 1e-5 && mech.pos.z > minZ) {
-          tZ = (minZ - prevZ) / Math.max(1e-6, mech.pos.z - prevZ);
+        if (prevZ <= minZ + 1e-5 && m.pos.z > minZ) {
+          tZ = (minZ - prevZ) / Math.max(1e-6, m.pos.z - prevZ);
           sideZ = -1;
-        } else if (prevZ >= maxZ - 1e-5 && mech.pos.z < maxZ) {
-          tZ = (prevZ - maxZ) / Math.max(1e-6, prevZ - mech.pos.z);
+        } else if (prevZ >= maxZ - 1e-5 && m.pos.z < maxZ) {
+          tZ = (prevZ - maxZ) / Math.max(1e-6, prevZ - m.pos.z);
           sideZ = 1;
         }
 
         if (sideX !== 0 || sideZ !== 0) {
           if (tX >= tZ) {
-            mech.pos.x = sideX < 0 ? minX : maxX;
-            if (sideX < 0 && mech.vel.x > 0) mech.vel.x = 0;
-            if (sideX > 0 && mech.vel.x < 0) mech.vel.x = 0;
+            m.pos.x = sideX < 0 ? minX : maxX;
+            if (sideX < 0 && m.vel.x > 0) m.vel.x = 0;
+            if (sideX > 0 && m.vel.x < 0) m.vel.x = 0;
           } else {
-            mech.pos.z = sideZ < 0 ? minZ : maxZ;
-            if (sideZ < 0 && mech.vel.z > 0) mech.vel.z = 0;
-            if (sideZ > 0 && mech.vel.z < 0) mech.vel.z = 0;
+            m.pos.z = sideZ < 0 ? minZ : maxZ;
+            if (sideZ < 0 && m.vel.z > 0) m.vel.z = 0;
+            if (sideZ > 0 && m.vel.z < 0) m.vel.z = 0;
           }
         } else {
-          const penLeft = mech.pos.x - minX;
-          const penRight = maxX - mech.pos.x;
-          const penTop = mech.pos.z - minZ;
-          const penBottom = maxZ - mech.pos.z;
+          const penLeft = m.pos.x - minX;
+          const penRight = maxX - m.pos.x;
+          const penTop = m.pos.z - minZ;
+          const penBottom = maxZ - m.pos.z;
           const minPen = Math.min(penLeft, penRight, penTop, penBottom);
           if (minPen === penLeft) {
-            mech.pos.x = minX;
-            if (mech.vel.x > 0) mech.vel.x = 0;
+            m.pos.x = minX;
+            if (m.vel.x > 0) m.vel.x = 0;
           } else if (minPen === penRight) {
-            mech.pos.x = maxX;
-            if (mech.vel.x < 0) mech.vel.x = 0;
+            m.pos.x = maxX;
+            if (m.vel.x < 0) m.vel.x = 0;
           } else if (minPen === penTop) {
-            mech.pos.z = minZ;
-            if (mech.vel.z > 0) mech.vel.z = 0;
+            m.pos.z = minZ;
+            if (m.vel.z > 0) m.vel.z = 0;
           } else {
-            mech.pos.z = maxZ;
-            if (mech.vel.z < 0) mech.vel.z = 0;
+            m.pos.z = maxZ;
+            if (m.vel.z < 0) m.vel.z = 0;
           }
         }
       }
     }
 
-    mech.pos.x = THREE.MathUtils.clamp(mech.pos.x, -arenaBound, arenaBound);
-    mech.pos.z = THREE.MathUtils.clamp(mech.pos.z, -arenaBound, arenaBound);
+    m.pos.x = THREE.MathUtils.clamp(m.pos.x, -arenaBound, arenaBound);
+    m.pos.z = THREE.MathUtils.clamp(m.pos.z, -arenaBound, arenaBound);
   }
 
-  const hardFloorY = getFootprintGroundHeightAt(mech.pos.x, mech.pos.z, 0.78);
-  if (mech.pos.y < hardFloorY) {
-    mech.pos.y = hardFloorY;
-    if (mech.vel.y < 0) {
-      if (!mech.isGrounded) {
-        mech.landingImpactVy = Math.max(mech.landingImpactVy, -mech.vel.y);
+  const hardFloorY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);
+  if (m.pos.y < hardFloorY) {
+    m.pos.y = hardFloorY;
+    if (m.vel.y < 0) {
+      if (!m.isGrounded) {
+        m.landingImpactVy = Math.max(m.landingImpactVy, -m.vel.y);
       }
-      mech.vel.y = 0;
-      mech.isGrounded = true;
-      mech.airBrakeActive = false;
-      mech.airBrakeTimer = 0;
-      mech.airBrakeRamp = 0;
-      applyLandingLongTapInertiaDamping();
+      m.vel.y = 0;
+      m.isGrounded = true;
+      if (m.isLocal) applyLandingLongTapInertiaDamping();
     }
   }
 
-  const supportY = getSupportHeightAt(mech.pos.x, mech.pos.z, mech.pos.y, prevY);
-  if (mech.isGrounded) {
-    if (supportY >= mech.pos.y) {
-      mech.pos.y = supportY;
-      mech.vel.y = 0;
-    } else if (mech.pos.y - supportY > 0.55) {
-      mech.isGrounded = false;
+  const supportY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y, prevY);
+  if (m.isGrounded) {
+    if (supportY >= m.pos.y) {
+      m.pos.y = supportY;
+      m.vel.y = 0;
+    } else if (m.pos.y - supportY > 0.55) {
+      m.isGrounded = false;
     } else {
-      mech.pos.y += (supportY - mech.pos.y) * (1.0 - Math.exp(-22.0 * subDt));
-      if (mech.pos.y < supportY) mech.pos.y = supportY;
-      mech.vel.y = 0;
+      m.pos.y += (supportY - m.pos.y) * (1.0 - Math.exp(-22.0 * subDt));
+      if (m.pos.y < supportY) m.pos.y = supportY;
+      m.vel.y = 0;
     }
-  } else if (mech.pos.y <= supportY + 0.04 && mech.vel.y <= 0) {
-    mech.landingImpactVy = Math.max(mech.landingImpactVy, -mech.vel.y);
-    mech.pos.y = supportY;
-    mech.vel.y = 0;
-    mech.isGrounded = true;
-    mech.airBrakeActive = false;
-    mech.airBrakeTimer = 0;
-    mech.airBrakeRamp = 0;
-    applyLandingLongTapInertiaDamping();
-    if (mech.state === 'JUMP') {
-      mech.state = 'IDLE';
-      mech.boostSource = 'NONE';
+  } else if (m.pos.y <= supportY + 0.04 && m.vel.y <= 0) {
+    m.landingImpactVy = Math.max(m.landingImpactVy, -m.vel.y);
+    m.pos.y = supportY;
+    m.vel.y = 0;
+    m.isGrounded = true;
+    if (m.isLocal) applyLandingLongTapInertiaDamping();
+    if (m.state === 'JUMP') {
+      m.state = 'IDLE';
+      m.boostSource = 'NONE';
     }
   }
-}
-
-function computeDetourWaypoints(startPos, endPos) {
-  const pad = MECH_RADIUS + 0.75;
-  const cornerMargin = MECH_RADIUS + 1.15;
-
-  let standingObs = null;
-  let bestTopY = -Infinity;
-  for (const obs of obstacles) {
-    if (
-      mech.pos.y >= obs.topY - 0.35 &&
-      obs.topY > bestTopY &&
-      startPos.x >= obs.x - obs.halfW - MECH_RADIUS &&
-      startPos.x <= obs.x + obs.halfW + MECH_RADIUS &&
-      startPos.z >= obs.z - obs.halfD - MECH_RADIUS &&
-      startPos.z <= obs.z + obs.halfD + MECH_RADIUS
-    ) {
-      standingObs = obs;
-      bestTopY = obs.topY;
-    }
-  }
-  const roofClearY = standingObs ? mech.pos.y : null;
-
-  let anchors = [];
-  if (segmentClearOfObstacles2D(startPos.x, startPos.z, endPos.x, endPos.z, pad, standingObs, roofClearY)) {
-    anchors = [
-      new THREE.Vector3(startPos.x, startPos.y, startPos.z),
-      new THREE.Vector3(endPos.x, endPos.y, endPos.z)
-    ];
-  } else {
-    const boundMinX = Math.min(startPos.x, endPos.x) - 68;
-    const boundMaxX = Math.max(startPos.x, endPos.x) + 68;
-    const boundMinZ = Math.min(startPos.z, endPos.z) - 68;
-    const boundMaxZ = Math.max(startPos.z, endPos.z) + 68;
-
-    const nodes = [
-      { x: startPos.x, z: startPos.z },
-      { x: endPos.x, z: endPos.z }
-    ];
-    for (const obs of obstacles) {
-      if (obs === standingObs) continue;
-      if (roofClearY !== null && obs.topY <= roofClearY + 0.35) continue;
-      if (
-        obs.x + obs.halfW < boundMinX || obs.x - obs.halfW > boundMaxX ||
-        obs.z + obs.halfD < boundMinZ || obs.z - obs.halfD > boundMaxZ
-      ) {
-        continue;
-      }
-      const corners = [
-        { x: obs.x - obs.halfW - cornerMargin, z: obs.z - obs.halfD - cornerMargin },
-        { x: obs.x + obs.halfW + cornerMargin, z: obs.z - obs.halfD - cornerMargin },
-        { x: obs.x - obs.halfW - cornerMargin, z: obs.z + obs.halfD + cornerMargin },
-        { x: obs.x + obs.halfW + cornerMargin, z: obs.z + obs.halfD + cornerMargin }
-      ];
-      for (const c of corners) {
-        if (
-          Math.abs(c.x) < ARENA_HALF - 2.5 &&
-          Math.abs(c.z) < ARENA_HALF - 2.5 &&
-          !pointCollidesObstacle2D(c.x, c.z, MECH_RADIUS + 0.3, standingObs, roofClearY)
-        ) {
-          nodes.push(c);
-        }
-      }
-    }
-
-    const n = nodes.length;
-    const gScore = new Float64Array(n).fill(Infinity);
-    const fScore = new Float64Array(n).fill(Infinity);
-    const cameFrom = new Int32Array(n).fill(-1);
-    const closed = new Uint8Array(n);
-    const open = [0];
-
-    gScore[0] = 0;
-    fScore[0] = Math.hypot(nodes[1].x - nodes[0].x, nodes[1].z - nodes[0].z);
-
-    let found = false;
-    while (open.length > 0) {
-      let bestIdx = 0;
-      for (let i = 1; i < open.length; i++) {
-        if (fScore[open[i]] < fScore[open[bestIdx]]) bestIdx = i;
-      }
-      const cur = open.splice(bestIdx, 1)[0];
-      if (cur === 1) {
-        found = true;
-        break;
-      }
-      closed[cur] = 1;
-
-      for (let next = 0; next < n; next++) {
-        if (closed[next] || next === cur) continue;
-        const d = Math.hypot(nodes[next].x - nodes[cur].x, nodes[next].z - nodes[cur].z);
-        if (d < 0.05) continue;
-        const edgePad = (cur === 0 || next === 1) ? (MECH_RADIUS + 0.42) : pad;
-        if (!segmentClearOfObstacles2D(nodes[cur].x, nodes[cur].z, nodes[next].x, nodes[next].z, edgePad, standingObs, roofClearY)) {
-          continue;
-        }
-        const tentativeG = gScore[cur] + d;
-        if (tentativeG < gScore[next]) {
-          cameFrom[next] = cur;
-          gScore[next] = tentativeG;
-          fScore[next] = tentativeG + Math.hypot(nodes[1].x - nodes[next].x, nodes[1].z - nodes[next].z);
-          if (!open.includes(next)) open.push(next);
-        }
-      }
-    }
-
-    if (found) {
-      let c = 1;
-      while (c !== -1) {
-        const ay = c === 0 ? startPos.y : (c === 1 ? endPos.y : getGroundHeightAt(nodes[c].x, nodes[c].z));
-        anchors.push(new THREE.Vector3(nodes[c].x, ay, nodes[c].z));
-        c = cameFrom[c];
-      }
-      anchors.reverse();
-    } else {
-      anchors = [
-        new THREE.Vector3(startPos.x, startPos.y, startPos.z),
-        new THREE.Vector3(endPos.x, endPos.y, endPos.z)
-      ];
-    }
-
-    if (anchors.length > 2) {
-      const pruned = [anchors[0]];
-      let idx = 0;
-      while (idx < anchors.length - 1) {
-        let farthest = idx + 1;
-        for (let j = anchors.length - 1; j > idx + 1; j--) {
-          if (segmentClearOfObstacles2D(anchors[idx].x, anchors[idx].z, anchors[j].x, anchors[j].z, pad, standingObs, roofClearY)) {
-            farthest = j;
-            break;
-          }
-        }
-        pruned.push(anchors[farthest]);
-        idx = farthest;
-      }
-      anchors = pruned;
-    }
-  }
-
-  const tangents = [];
-  const initSpeed = Math.hypot(mech.vel.x, mech.vel.z);
-  for (let i = 0; i < anchors.length; i++) {
-    if (i === 0) {
-      const toNext = new THREE.Vector3(anchors[1].x - anchors[0].x, 0, anchors[1].z - anchors[0].z);
-      const segLen = Math.max(1.0, toNext.length());
-      const segDir = toNext.clone().normalize();
-      if (initSpeed > 1.8) {
-        const velDir = new THREE.Vector3(mech.vel.x, 0, mech.vel.z).normalize();
-        const inertiaWeight = THREE.MathUtils.clamp((initSpeed - 1.5) / 18.0, 0.25, 0.92);
-        const blended = velDir.multiplyScalar(inertiaWeight).addScaledVector(segDir, 1.0 - inertiaWeight * 0.55).normalize();
-        tangents.push(blended.multiplyScalar(Math.min(segLen * 0.85, initSpeed * 0.55)));
-      } else {
-        tangents.push(segDir.multiplyScalar(segLen * 0.55));
-      }
-    } else if (i === anchors.length - 1) {
-      const fromPrev = new THREE.Vector3(anchors[i].x - anchors[i - 1].x, 0, anchors[i].z - anchors[i - 1].z);
-      tangents.push(fromPrev.multiplyScalar(0.55));
-    } else {
-      const vIn = new THREE.Vector3(anchors[i].x - anchors[i - 1].x, 0, anchors[i].z - anchors[i - 1].z);
-      const vOut = new THREE.Vector3(anchors[i + 1].x - anchors[i].x, 0, anchors[i + 1].z - anchors[i].z);
-      const lenIn = Math.max(0.5, vIn.length());
-      const lenOut = Math.max(0.5, vOut.length());
-      const avgDir = vIn.normalize().add(vOut.normalize());
-      if (avgDir.lengthSq() < 1e-4) avgDir.set(1, 0, 0);
-      avgDir.normalize();
-      tangents.push(avgDir.multiplyScalar(Math.min(lenIn, lenOut) * 0.65));
-    }
-  }
-
-  const curvePoints = [];
-  for (let i = 0; i < anchors.length - 1; i++) {
-    const p0 = anchors[i];
-    const p1 = anchors[i + 1];
-    const segDist = Math.hypot(p1.x - p0.x, p1.z - p0.z);
-    const steps = Math.max(4, Math.min(18, Math.ceil(segDist / 2.6)));
-
-    let tScale = 1.0;
-    let segmentSamples = [];
-    for (let attempt = 0; attempt < 4; attempt++) {
-      const m0 = tangents[i].clone().multiplyScalar(tScale);
-      const m1 = tangents[i + 1].clone().multiplyScalar(tScale);
-      segmentSamples = [];
-      let collides = false;
-      let prevPt = p0;
-      for (let s = 1; s <= steps; s++) {
-        const t = s / steps;
-        const t2 = t * t;
-        const t3 = t2 * t;
-        const h00 = 2 * t3 - 3 * t2 + 1;
-        const h10 = t3 - 2 * t2 + t;
-        const h01 = -2 * t3 + 3 * t2;
-        const h11 = t3 - t2;
-
-        const px = THREE.MathUtils.clamp(h00 * p0.x + h10 * m0.x + h01 * p1.x + h11 * m1.x, -ARENA_HALF + 2.2, ARENA_HALF - 2.2);
-        const pz = THREE.MathUtils.clamp(h00 * p0.z + h10 * m0.z + h01 * p1.z + h11 * m1.z, -ARENA_HALF + 2.2, ARENA_HALF - 2.2);
-        const sampleY = standingObs &&
-          px >= standingObs.x - standingObs.halfW &&
-          px <= standingObs.x + standingObs.halfW &&
-          pz >= standingObs.z - standingObs.halfD &&
-          pz <= standingObs.z + standingObs.halfD
-            ? standingObs.topY
-            : getGroundHeightAt(px, pz);
-        const pt = new THREE.Vector3(px, sampleY, pz);
-
-        if (
-          pointCollidesObstacle2D(pt.x, pt.z, MECH_RADIUS + 0.25, standingObs, roofClearY) ||
-          !segmentClearOfObstacles2D(prevPt.x, prevPt.z, pt.x, pt.z, MECH_RADIUS + 0.22, standingObs, roofClearY)
-        ) {
-          collides = true;
-          break;
-        }
-        segmentSamples.push(pt);
-        prevPt = pt;
-      }
-      if (!collides) break;
-      tScale *= 0.45;
-      if (attempt === 3) {
-        segmentSamples = [];
-        for (let s = 1; s <= steps; s++) {
-          const t = s / steps;
-          const lx = THREE.MathUtils.lerp(p0.x, p1.x, t);
-          const lz = THREE.MathUtils.lerp(p0.z, p1.z, t);
-          const ly = standingObs &&
-            lx >= standingObs.x - standingObs.halfW &&
-            lx <= standingObs.x + standingObs.halfW &&
-            lz >= standingObs.z - standingObs.halfD &&
-            lz <= standingObs.z + standingObs.halfD
-              ? standingObs.topY
-              : getGroundHeightAt(lx, lz);
-          segmentSamples.push(new THREE.Vector3(lx, ly, lz));
-        }
-      }
-    }
-    for (const pt of segmentSamples) {
-      curvePoints.push(pt);
-    }
-  }
-  return curvePoints;
-}
-
-function clearAutoRoute() {
-  mech.routeWaypoints = [];
-  mech.routeTargetObstacle = null;
-  mech.routeInitialBoostUsed = false;
-  mech.autoMoveStuckTimer = 0;
-  routeLine.visible = false;
-  targetRing.visible = false;
-  setHighlightedObstacle(null);
-}
-
-const tapRaycaster = new THREE.Raycaster();
-
-function resolveLongPressDestination(clientX, clientY) {
-  if (!mech.isGrounded) return null;
-
-  const rect = threeCanvas.getBoundingClientRect();
-  if (rect.width <= 0 || rect.height <= 0) return null;
-  const ndc = new THREE.Vector2(
-    ((clientX - rect.left) / rect.width) * 2 - 1,
-    -((clientY - rect.top) / rect.height) * 2 + 1
-  );
-  tapRaycaster.setFromCamera(ndc, camera);
-  tapRaycaster.far = 360;
-
-  const wallHits = tapRaycaster.intersectObjects(raycastWalls, false);
-  const wallHit = wallHits.length > 0 ? wallHits[0] : null;
-
-  let floorHit = null;
-  if (voxelTerrain.enabled) {
-    floorHit = raycastVoxelTerrain(tapRaycaster.ray, 340);
-  } else if (floorRaycastTargets.length > 0) {
-    const fHits = tapRaycaster.intersectObjects(floorRaycastTargets, false);
-    if (fHits.length > 0) floorHit = fHits[0];
-  }
-
-  let dest = null;
-  let coverObs = null;
-
-  if (wallHit && (!floorHit || wallHit.distance <= floorHit.distance + 0.5)) {
-    const hit = wallHit;
-    const obs = hit.object.userData.obstacle;
-    if (obs) {
-      const worldNormal = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
-      const isStandingOnThisObs =
-        !obs.isWaistHigh &&
-        mech.pos.y >= obs.topY - 0.45 &&
-        mech.pos.x >= obs.x - obs.halfW - MECH_RADIUS - 0.5 &&
-        mech.pos.x <= obs.x + obs.halfW + MECH_RADIUS + 0.5 &&
-        mech.pos.z >= obs.z - obs.halfD - MECH_RADIUS - 0.5 &&
-        mech.pos.z <= obs.z + obs.halfD + MECH_RADIUS + 0.5;
-
-      if (isStandingOnThisObs && worldNormal.y > 0.7) {
-        const rx = THREE.MathUtils.clamp(hit.point.x, obs.x - obs.halfW + 0.8, obs.x + obs.halfW - 0.8);
-        const rz = THREE.MathUtils.clamp(hit.point.z, obs.z - obs.halfD + 0.8, obs.z + obs.halfD - 0.8);
-        dest = new THREE.Vector3(rx, obs.topY, rz);
-        coverObs = null;
-      } else {
-        coverObs = obs;
-        const standOff = MECH_RADIUS + 0.55;
-        const dxMech = mech.pos.x - obs.x;
-        const dzMech = mech.pos.z - obs.z;
-        const nx = Math.abs(worldNormal.x);
-        const nz = Math.abs(worldNormal.z);
-
-        let cx = hit.point.x;
-        let cz = hit.point.z;
-
-        if (nx > 0.5 || nz > 0.5) {
-          if (nx >= nz) {
-            const sideSign = worldNormal.x * dxMech >= 0 ? Math.sign(worldNormal.x || dxMech || 1) : Math.sign(dxMech || 1);
-            cx = obs.x + sideSign * (obs.halfW + standOff);
-            cz = THREE.MathUtils.clamp(hit.point.z, obs.z - obs.halfD + 0.5, obs.z + obs.halfD - 0.5);
-          } else {
-            const sideSign = worldNormal.z * dzMech >= 0 ? Math.sign(worldNormal.z || dzMech || 1) : Math.sign(dzMech || 1);
-            cz = obs.z + sideSign * (obs.halfD + standOff);
-            cx = THREE.MathUtils.clamp(hit.point.x, obs.x - obs.halfW + 0.5, obs.x + obs.halfW - 0.5);
-          }
-        } else {
-          const relX = Math.abs(dxMech) / Math.max(0.5, obs.halfW);
-          const relZ = Math.abs(dzMech) / Math.max(0.5, obs.halfD);
-          if (relX > relZ) {
-            const sideSign = dxMech >= 0 ? 1 : -1;
-            cx = obs.x + sideSign * (obs.halfW + standOff);
-            cz = THREE.MathUtils.clamp(hit.point.z, obs.z - obs.halfD + 0.5, obs.z + obs.halfD - 0.5);
-          } else {
-            const sideSign = dzMech >= 0 ? 1 : -1;
-            cz = obs.z + sideSign * (obs.halfD + standOff);
-            cx = THREE.MathUtils.clamp(hit.point.x, obs.x - obs.halfW + 0.5, obs.x + obs.halfW - 0.5);
-          }
-        }
-
-        const clampedX = THREE.MathUtils.clamp(cx, -ARENA_HALF + 2.5, ARENA_HALF - 2.5);
-        const clampedZ = THREE.MathUtils.clamp(cz, -ARENA_HALF + 2.5, ARENA_HALF - 2.5);
-        const coverDestY = obs.isRooftopPart
-          ? Math.max(getGroundHeightAt(clampedX, clampedZ), obs.baseY + 0.05)
-          : getGroundHeightAt(clampedX, clampedZ);
-        dest = new THREE.Vector3(clampedX, coverDestY, clampedZ);
-      }
-    }
-  } else if (floorHit) {
-    const p = floorHit.point;
-    const fx = THREE.MathUtils.clamp(p.x, -ARENA_HALF + 2.5, ARENA_HALF - 2.5);
-    const fz = THREE.MathUtils.clamp(p.z, -ARENA_HALF + 2.5, ARENA_HALF - 2.5);
-    dest = new THREE.Vector3(fx, getGroundHeightAt(fx, fz), fz);
-    for (const obs of obstacles) {
-      if (obs.isRooftopPart) continue;
-      const minX = obs.x - obs.halfW - MECH_RADIUS;
-      const maxX = obs.x + obs.halfW + MECH_RADIUS;
-      const minZ = obs.z - obs.halfD - MECH_RADIUS;
-      const maxZ = obs.z + obs.halfD + MECH_RADIUS;
-      if (dest.x > minX && dest.x < maxX && dest.z > minZ && dest.z < maxZ) {
-        const penLeft = dest.x - minX;
-        const penRight = maxX - dest.x;
-        const penTop = dest.z - minZ;
-        const penBottom = maxZ - dest.z;
-        const minPen = Math.min(penLeft, penRight, penTop, penBottom);
-        if (minPen === penLeft) dest.x = minX;
-        else if (minPen === penRight) dest.x = maxX;
-        else if (minPen === penTop) dest.z = minZ;
-        else dest.z = maxZ;
-      }
-    }
-    dest.y = getGroundHeightAt(dest.x, dest.z);
-  }
-
-  if (!dest) return null;
-  const dist = Math.hypot(dest.x - mech.pos.x, dest.z - mech.pos.z);
-  if (dist < 1.2) return null;
-
-  // ポイント移動システムはオミット（カバー対象＝遮蔽物移動のみ成立）
-  if (!coverObs) return null;
-
-  return {
-    dest,
-    coverObs,
-    dist,
-    type: 'COVER'
-  };
 }
 
 const touchViz = {
@@ -8854,78 +8465,21 @@ function recordTapViz(clientX, clientY, color = bmCss('sky-400'), label = 'TAP')
   });
 }
 
-function triggerAirInertiaCancel(clientX = null, clientY = null, isInitialTrigger = false) {
-  if (mech.isDestroyed || mech.isGrounded) return false;
-  clearAutoRoute();
-
-  const wasAlreadyActive = mech.airBrakeActive && mech.airBrakeTimer > 0.04;
-  mech.airBrakeActive = true;
-  mech.airBrakeTimer = 0.26;
-
-  const corePos = mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0));
-
-  if (!wasAlreadyActive || isInitialTrigger) {
-    MechAudio.playBoost(false);
-    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.22, 0, -mech.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
-    showActionFeedback(tx('fb.airbrake'), bmCss('sky-400'));
-    if (clientX !== null && clientY !== null && isInitialTrigger) {
-      recordTapViz(clientX, clientY, bmCss('sky-400'), 'BRAKE');
-    }
-  } else if (mech.airBrakeParticleTimer <= 0) {
-    mech.airBrakeParticleTimer = 0.11;
-    spawnParticles(corePos, new THREE.Vector3(-mech.vel.x * 0.18, 0, -mech.vel.z * 0.18), bmHex('sky-300'), 2, 2.0);
-  }
-
-  return {
-    type: 'BRAKE',
-    dist: Math.hypot(mech.vel.x, mech.vel.z) * 0.45
-  };
+// 逆噴射スラスターの RETRO コマンドを積む（実行は execRetroThrust）。地上・空中どちらでも使える。
+// 長押し中は毎フレーム積まれ、そのあいだ水平方向の慣性を減衰させる
+function triggerRetroThrust(clientX = null, clientY = null, isInitialTrigger = false) {
+  if (mech.isDestroyed) return false;
+  queueMechCommand(mech, {
+    type: 'RETRO',
+    initial: Boolean(isInitialTrigger),
+    ui: (clientX !== null && clientY !== null) ? { x: clientX, y: clientY } : null
+  });
+  return { type: 'BRAKE' };
 }
 
+// 長押しの確定: 逆噴射ブレーキ（地上・空中どちらでも）
 function handleLongPressDestination(clientX, clientY) {
-  if (!mech.isGrounded) {
-    clearAutoRoute();
-    return triggerAirInertiaCancel(clientX, clientY, true);
-  }
-
-  const resolved = resolveLongPressDestination(clientX, clientY);
-  if (!resolved) return false;
-
-  const { dest, coverObs } = resolved;
-
-  mech.routeWaypoints = computeDetourWaypoints(mech.pos, dest);
-  mech.routeTargetObstacle = coverObs;
-  mech.routeInitialBoostUsed = false;
-  mech.autoMoveStuckTimer = 0;
-  mech.autoMoveLastPos.copy(mech.pos);
-  mech.state = 'AUTO_MOVE';
-  mech.boostSource = 'NONE';
-  mech.stateTimer = 0;
-
-  const firstDir = new THREE.Vector3(mech.routeWaypoints[0].x - mech.pos.x, 0, mech.routeWaypoints[0].z - mech.pos.z);
-  if (firstDir.lengthSq() > 0.01) {
-    firstDir.normalize();
-    consumeBoost(12);
-    const boostMul = getBoostThrustMultiplier();
-    mech.vel.x += firstDir.x * 16.0 * boostMul;
-    mech.vel.z += firstDir.z * 16.0 * boostMul;
-    kickSpringCamera(0, 0, 5.5 * boostMul);
-    mech.routeInitialBoostUsed = true;
-  }
-
-  setHighlightedObstacle(coverObs);
-  targetRing.position.set(dest.x, dest.y + 0.14, dest.z);
-  targetRing.visible = true;
-
-  updateRouteLine(mech.pos, mech.routeWaypoints);
-  routeLine.visible = true;
-
-  MechAudio.playUiClick();
-  showActionFeedback(
-    coverObs ? tx('fb.route_cover') : tx('fb.route_point'),
-    coverObs ? bmCss('emerald-400') : bmCss('sky-400')
-  );
-  return resolved;
+  return triggerRetroThrust(clientX, clientY, true);
 }
 
 // ============================================================================
@@ -8993,10 +8547,9 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
-  const coverDamp = mech.state === 'COVER' ? 0.35 : 1.0;
   const maxPlayerKnock = 26.0;
-  mech.vel.x = THREE.MathUtils.clamp(mech.vel.x + dir.x * impactForce * coverDamp, -maxPlayerKnock, maxPlayerKnock);
-  mech.vel.z = THREE.MathUtils.clamp(mech.vel.z + dir.z * impactForce * coverDamp, -maxPlayerKnock, maxPlayerKnock);
+  mech.vel.x = THREE.MathUtils.clamp(mech.vel.x + dir.x * impactForce, -maxPlayerKnock, maxPlayerKnock);
+  mech.vel.z = THREE.MathUtils.clamp(mech.vel.z + dir.z * impactForce, -maxPlayerKnock, maxPlayerKnock);
   kickSpringCamera(-dir.x * impactForce * 0.25, 0, -dir.z * impactForce * 0.35);
 }
 
@@ -9011,7 +8564,6 @@ function finish120Mode() {
   cancelRadialSwapSession();
   clearAllProjectiles();
   clearAllGrenades();
-  clearAutoRoute();
   clearLockPreservingView(null, false);
 
   const isNewBest = recordSessionHighScore(gameModeState.kills, gameModeState.deaths);
@@ -9058,8 +8610,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   const prevRatio = mech.hp / mech.maxHp;
-  const dmgScale = mech.state === 'COVER' ? 0.45 : 1.0;
-  const actual = dmg * dmgScale;
+  const actual = dmg;
   mech.hp = Math.max(0, mech.hp - actual);
   triggerArmorDamageEffect(prevRatio);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
@@ -9075,7 +8626,6 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     destroyFlashTimer = DESTROY_FLASH_DURATION;
     playerRig.root.visible = false;
     MechAudio.playExplosion();
-    clearAutoRoute();
     clearLockPreservingView(tx('fb.armor_critical'), false);
     spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 6, 0), bmHex('red-500'), 32, 14);
 
@@ -9172,15 +8722,12 @@ function detonateGrenade(g) {
       const wasGrounded = mech.isGrounded;
       damagePlayer(g.damage * falloff, g.sourceEnemyPos, g.impactForce * falloff * 0.42, blastDir);
       if (wasGrounded && !mech.isDestroyed) {
-        const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6) * (mech.state === 'COVER' ? 0.65 : 1.0);
+        const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6);
         mech.vel.y = Math.max(mech.vel.y, upImpulse);
         mech.isGrounded = false;
         mech.airBrakeActive = false;
         mech.airBrakeTimer = 0;
         mech.airBrakeRamp = 0;
-        if (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0) {
-          clearAutoRoute();
-        }
         kickSpringCamera(0, upImpulse * 0.35, 0);
       }
     }
@@ -9520,21 +9067,371 @@ function clearAllProjectiles() {
 }
 
 // ============================================================================
+// 11b-mech-commands.js
+// 機体への操作コマンド（入力とシミュレーションの境目）
+//
+//   タッチ入力（12-touch-input.js など）  ──コマンド（ただのデータ）──▶  固定ステップで実行（このファイル）
+//
+// タッチ入力側は、画面座標・カメラ・実時間を使って「何をしたいか」を決め、queueMechCommand() で機体に積むだけ。
+// 機体の状態を変えるのは、updateSimulation の先頭で processMechCommands() が呼ぶ exec* 関数だけにする。
+// コマンドは数値と文字列だけのデータなので、そのまま通信で送れる（対人VS では相手の機体にも同じものを積む）。
+//   cmd.tick : 実行するステップ番号（simTick）。この番号になるまで実行を待つ
+//   cmd.ui   : この端末の画面演出だけに使う情報（タップ位置など）。通信では送らない
+//
+// コマンドの種類
+//   TAP      { }                            前ブースト／近接攻撃（ロック中で近接武器が使えるとき）
+//   FLICK    { dx, dy }                     横スライド・ジャンプ・後退・急ブレーキ（指の移動量で判定）
+//   AIM      { dYaw, dPitch, reset }        照準の回転（ラジアン）。reset なら溜まっている回転を捨ててから足す
+//   RETRO    { initial }                    逆噴射ブレーキ。地上・空中どちらでも水平の慣性を減衰（長押し中は毎フレーム積まれる）
+//   EQUIP    { arm, weapon }                武器の持ち替え
+// 主な定義: MAX_QUEUED_COMMANDS, queueMechCommand, processMechCommands, execMechCommand, execTap, execFlick, execAim, execRetroThrust, execEquip, applyLowBoostHop
+// ============================================================================
+'use strict';
+
+const MAX_QUEUED_COMMANDS = 512;
+
+function queueMechCommand(m, cmd) {
+  if (cmd.tick === undefined) cmd.tick = simTick;
+  if (m.commands.length >= MAX_QUEUED_COMMANDS) m.commands.shift();
+  m.commands.push(cmd);
+}
+
+// 実行時刻（tick）になったコマンドを、積まれた順に実行する
+function processMechCommands(m) {
+  if (m.commands.length === 0) return;
+  let kept = 0;
+  const list = m.commands;
+  const ready = [];
+  for (let i = 0; i < list.length; i++) {
+    if (list[i].tick <= simTick) ready.push(list[i]);
+    else list[kept++] = list[i];
+  }
+  list.length = kept;
+  for (let i = 0; i < ready.length; i++) execMechCommand(m, ready[i]);
+}
+
+function execMechCommand(m, cmd) {
+  switch (cmd.type) {
+    case 'TAP': execTap(m, cmd); break;
+    case 'FLICK': execFlick(m, cmd); break;
+    case 'AIM': execAim(m, cmd); break;
+    case 'RETRO': execRetroThrust(m, cmd); break;
+    case 'EQUIP': execEquip(m, cmd); break;
+    default: break;
+  }
+}
+
+// ---------------------------------------------------------------- 共通
+function applyLowBoostHop(boostMul, m = mech) {
+  if (!m.isGrounded) return;
+  const isFlickBoosting = (m.state === 'BOOST' || m.state === 'SLIDE') && m.boostSource === 'FLICK';
+  if (isFlickBoosting) return;
+  m.vel.y = Math.max(m.vel.y, 5.0 * Math.min(1.15, boostMul));
+  m.isGrounded = false;
+}
+
+// ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
+function execTap(m, cmd) {
+  if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  const ui = m.isLocal ? cmd.ui : null;
+
+  const lock = m.lock;
+  const meleeArm = getReadyMeleeArm(m);
+  const meleeTarget = meleeArm ? lock.lockedTarget : null;
+  if (meleeArm && meleeTarget && meleeTarget.alive) {
+    consumeBoost(18, m);
+    const boostMul = getBoostThrustMultiplier(m);
+    const toE = meleeTarget.pos.clone().sub(m.pos);
+    const dist = Math.max(0.1, toE.length());
+    toE.y = 0;
+    if (toE.lengthSq() > 1e-4) toE.normalize();
+
+    m.yaw = Math.atan2(-toE.x, -toE.z);
+    m.vel.x = toE.x * Math.min(34.0, dist * 3.1) * boostMul;
+    m.vel.z = toE.z * Math.min(34.0, dist * 3.1) * boostMul;
+    m.state = 'MELEE';
+    m.boostSource = 'NONE';
+    m.stateTimer = 0.34;
+    m.meleeSwingTimer = 0.34;
+    m.lastSlashArm = meleeArm;
+    const armState = meleeArm === 'LEFT' ? lock.left : lock.right;
+    if (meleeArm === 'LEFT') m.leftMeleeSwingTimer = 0.34;
+    else m.rightMeleeSwingTimer = 0.34;
+    armState.recoilDuration = WEAPONS.BL.recoil || 0.45;
+    armState.recoilTimer = armState.recoilDuration;
+    armState.pendingReload = true;
+    armState.reloadTimer = 0;
+    armState.lockProgress = 0;
+    if (m.isLocal) {
+      slashEffectTimer = 0.28;
+      kickSpringCamera(0, 0, 7.2 * boostMul);
+      MechAudio.playBlade();
+      if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
+    }
+
+    damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
+    if (m.isLocal) {
+      showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
+    }
+    return;
+  }
+
+  consumeBoost(16, m);
+  const boostMul = getBoostThrustMultiplier(m);
+  const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  const isReBoost = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE';
+  const power = (isReBoost ? 31.5 : 27.5) * boostMul;
+
+  const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;
+  const curSideVel = m.vel.x * (-fwd.z) + m.vel.z * fwd.x;
+  let effectiveFwdVel = curFwdVel;
+  if (curFwdVel < 0) {
+    const oppAtten = m.isGrounded ? 0.55 : 0.20;
+    effectiveFwdVel = curFwdVel * oppAtten;
+  }
+  const sideKeep = m.isGrounded ? 0.75 : 0.45;
+
+  applyLowBoostHop(boostMul, m);
+  m.vel.x = fwd.x * (power + effectiveFwdVel * 0.25) + (-fwd.z) * curSideVel * sideKeep;
+  m.vel.z = fwd.z * (power + effectiveFwdVel * 0.25) + (fwd.x) * curSideVel * sideKeep;
+  m.state = 'BOOST';
+  m.boostSource = 'TAP';
+  m.stateTimer = 0.42;
+  m.boostStage = isReBoost ? 2 : 1;
+  if (m.isLocal) {
+    kickSpringCamera(0, 0, (isReBoost ? 8.2 : 6.5) * boostMul);
+    MechAudio.playBoost(isReBoost);
+    if (ui) recordTapViz(ui.x, ui.y, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
+  }
+  spawnParticles(m.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
+  if (m.isLocal) showActionFeedback(isReBoost ? tx('fb.reboost') : tx('fb.frontboost'), isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
+}
+
+// ---------------------------------------------------------------- FLICK: スライド・ジャンプ・後退・急ブレーキ
+// 切り返し（0.75秒以内の逆方向スライド）と連続後退（0.62秒以内）は、実時間ではなく simTime で判定する
+const SLIDE_REVERSAL_WINDOW_SEC = 0.75;
+const CHAIN_BACK_WINDOW_SEC = 0.62;
+
+function execFlick(m, cmd) {
+  if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  const ui = m.isLocal ? cmd.ui : null;
+
+  const dx = cmd.dx;
+  const dy = cmd.dy;
+  const absX = Math.abs(dx);
+  const absY = Math.abs(dy);
+  const boostMul = getBoostThrustMultiplier(m);
+  const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
+
+  let vizColor = bmCss('pink-400');
+  let vizLabel = 'FLICK';
+
+  if (absX >= absY) {
+    const dirSign = dx > 0 ? 1 : -1;
+    const now = simTime;
+    const isReversal =
+      m.lastSlideSign !== 0 &&
+      m.lastSlideSign !== dirSign &&
+      (now - m.lastSlideTime) < SLIDE_REVERSAL_WINDOW_SEC;
+    const prevSideVel = m.vel.x * right.x + m.vel.z * right.z;
+    const isOppositeMomentum = prevSideVel * dirSign < -0.5;
+
+    consumeBoost(15, m);
+    applyLowBoostHop(boostMul, m);
+
+    let baseSideVel = prevSideVel;
+    if (prevSideVel * dirSign < 0) {
+      const oppKeep = m.isGrounded ? 0.42 : 0.14;
+      baseSideVel = prevSideVel * oppKeep;
+    }
+
+    const baseSlideSpeed = (isReversal ? 20.5 : 26.5) * boostMul;
+    const forwardCarry = (m.vel.x * fwd.x + m.vel.z * fwd.z) * (m.isGrounded ? 0.50 : 0.30);
+    const targetSideVel = dirSign * baseSlideSpeed;
+
+    if (isReversal || isOppositeMomentum) {
+      const blend = m.isGrounded ? 0.34 : 0.58;
+      const nextSideVel = baseSideVel + (targetSideVel - baseSideVel) * blend;
+      const nextFwdVel = (m.vel.x * fwd.x + m.vel.z * fwd.z) * (m.isGrounded ? 0.72 : 0.52) + forwardCarry * 0.28;
+      m.vel.x = right.x * nextSideVel + fwd.x * nextFwdVel;
+      m.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
+      m.stateTimer = 0.44;
+      m.slideBlendFactor = m.isGrounded ? 0.22 : 0.42;
+      if (m.isLocal) kickSpringCamera(dirSign * 0.55 * boostMul, 0, 0.2 * boostMul);
+    } else {
+      const blend = m.isGrounded ? 0.54 : 0.68;
+      const nextSideVel = baseSideVel + (targetSideVel - baseSideVel) * blend;
+      const nextFwdVel = (m.vel.x * fwd.x + m.vel.z * fwd.z) * 0.45 + forwardCarry;
+      m.vel.x = right.x * nextSideVel + fwd.x * nextFwdVel;
+      m.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
+      m.stateTimer = 0.38;
+      m.slideBlendFactor = 0.55;
+      if (m.isLocal) kickSpringCamera(dirSign * 1.4 * boostMul, 0, 0.45 * boostMul);
+    }
+
+    m.lastSlideSign = dirSign;
+    m.lastSlideTime = now;
+    m.state = 'SLIDE';
+    m.boostSource = 'FLICK';
+    if (m.isLocal) MechAudio.playBoost(false);
+    spawnParticles(m.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
+    if (m.isLocal) {
+      showActionFeedback(
+        isReversal ? (dirSign > 0 ? tx('fb.cutback_right') : tx('fb.cutback_left')) : (dirSign > 0 ? tx('fb.slide_right') : tx('fb.slide_left')),
+        bmCss('pink-400')
+      );
+    }
+    vizColor = bmCss('pink-400');
+    vizLabel = dirSign > 0 ? 'SLIDE R' : 'SLIDE L';
+  } else if (dy < 0) {
+    consumeBoost(18, m);
+    const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;
+    if (curFwdVel < 0) {
+      const oppKeep = m.isGrounded ? 0.50 : 0.18;
+      const sideVel = m.vel.x * right.x + m.vel.z * right.z;
+      const dampedFwd = curFwdVel * oppKeep;
+      m.vel.x = fwd.x * dampedFwd + right.x * sideVel;
+      m.vel.z = fwd.z * dampedFwd + right.z * sideVel;
+    }
+    m.vel.y = 14.8 * Math.min(1.18, boostMul);
+    m.vel.x += fwd.x * 8.5 * boostMul;
+    m.vel.z += fwd.z * 8.5 * boostMul;
+    m.isGrounded = false;
+    m.state = 'JUMP';
+    m.boostSource = 'FLICK';
+    m.stateTimer = 0.55;
+    if (m.isLocal) {
+      kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
+      MechAudio.playBoost(true);
+    }
+    spawnParticles(m.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
+    if (m.isLocal) showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
+    vizColor = bmCss('sky-400');
+    vizLabel = 'JUMP';
+  } else {
+    const fwdSpeed = m.vel.x * fwd.x + m.vel.z * fwd.z;
+    const now = simTime;
+    const isChainBack = (now - m.lastDownFlickTime) < CHAIN_BACK_WINDOW_SEC;
+    m.lastDownFlickTime = now;
+
+    if (fwdSpeed > 13.5) {
+      consumeBoost(10, m);
+      m.vel.x *= 0.14;
+      m.vel.z *= 0.14;
+      m.state = 'BRAKE';
+      m.boostSource = 'NONE';
+      m.stateTimer = 0.28;
+      if (m.isLocal) {
+        kickSpringCamera(0, 0, -3.6 * boostMul);
+        MechAudio.playBoost(false);
+      }
+      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
+      if (m.isLocal) showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
+      vizColor = bmCss('red-400');
+      vizLabel = 'BRAKE';
+    } else {
+      consumeBoost(16, m);
+      const backSpeed = (isChainBack ? 35.0 : 30.0) * boostMul;
+      let dampedFwd = fwdSpeed;
+      if (fwdSpeed > 0) {
+        const oppKeep = m.isGrounded ? 0.45 : 0.15;
+        dampedFwd = fwdSpeed * oppKeep;
+      }
+      const sideVel = m.vel.x * right.x + m.vel.z * right.z;
+      const sideKeep = m.isGrounded ? 0.75 : 0.40;
+      applyLowBoostHop(boostMul, m);
+      m.vel.x = fwd.x * dampedFwd + (-fwd.x) * backSpeed + right.x * sideVel * sideKeep;
+      m.vel.z = fwd.z * dampedFwd + (-fwd.z) * backSpeed + right.z * sideVel * sideKeep;
+      m.state = 'BOOST';
+      m.boostSource = 'FLICK';
+      m.stateTimer = 0.42;
+      if (m.isLocal) {
+        kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
+        MechAudio.playBoost(isChainBack);
+      }
+      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
+      if (m.isLocal) showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
+      vizColor = bmCss('sky-400');
+      vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
+    }
+  }
+
+  if (ui && ui.startX !== null && ui.startY !== null && ui.endX !== null && ui.endY !== null) {
+    recordFlickViz(ui.startX, ui.startY, ui.endX, ui.endY, ui.elapsedMs, vizColor, vizLabel);
+  }
+}
+
+// ---------------------------------------------------------------- AIM: 照準の回転
+// 実際の回転は applySmoothSwipe() が毎ステップ少しずつ反映する（m.aim に溜める）
+function execAim(m, cmd) {
+  const aim = m.aim;
+  if (cmd.reset) {
+    aim.pendingYaw = 0;
+    aim.pendingPitch = 0;
+  }
+  if (cmd.dYaw === 0 && cmd.dPitch === 0) return;
+  aim.pendingYaw += cmd.dYaw;
+  const targetPitch = m.pitch + aim.pendingPitch + cmd.dPitch;
+  const clampedTarget = THREE.MathUtils.clamp(targetPitch, FREE_PITCH_MIN, FREE_PITCH_MAX);
+  aim.pendingPitch = clampedTarget - m.pitch;
+}
+
+// ---------------------------------------------------------------- RETRO: 逆噴射ブレーキ（地上・空中）
+// 効き（減衰の強さ）は 14-simulation.js の integratePlayerMotion（RETRO_BRAKE_RATE）
+function execRetroThrust(m, cmd) {
+  if (m.isDestroyed) return;
+  const ui = m.isLocal ? cmd.ui : null;
+
+  const wasAlreadyActive = m.airBrakeActive && m.airBrakeTimer > 0.04;
+  m.airBrakeActive = true;
+  m.airBrakeTimer = 0.26;
+
+  const corePos = m.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0));
+
+  if (!wasAlreadyActive || cmd.initial) {
+    if (m.isLocal) MechAudio.playBoost(false);
+    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
+    if (m.isLocal) {
+      showActionFeedback(tx('fb.retro_brake'), bmCss('sky-400'));
+      if (ui && cmd.initial) recordTapViz(ui.x, ui.y, bmCss('sky-400'), 'BRAKE');
+    }
+  } else if (m.airBrakeParticleTimer <= 0) {
+    m.airBrakeParticleTimer = 0.11;
+    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.18, 0, -m.vel.z * 0.18), bmHex('sky-300'), 2, 2.0);
+  }
+}
+
+// ---------------------------------------------------------------- EQUIP: 武器の持ち替え
+function execEquip(m, cmd) {
+  const armKey = cmd.arm;
+  const weaponKey = cmd.weapon;
+  if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
+  if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
+  m.equippedArms[armKey] = weaponKey;
+  if (m.lock) resetArmLock(armKey === 'LEFT' ? m.lock.left : m.lock.right, armKey);
+  if (!m.isLocal) return;
+  syncRigArmWeapons();
+  rebuildWeaponRangeVisuals();
+  triggerRangeSwapPulse(armKey, weaponKey);
+  showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
+}
+
+// ============================================================================
 // 12-touch-input.js
-// スワイプ/タップ/フリック処理とポインタイベント登録
-// 主な定義: swipeSmooth, SWIPE_SMOOTH_RATE, autoLevelIdleTimer, enqueueSwipeDelta, applySmoothSwipe, lastDownFlickTime, applyLowBoostHop, triggerTapAction, beginTouchViz, updateActiveTouchViz, recordFlickViz, finishTouchViz, updateTouchViz, clearTouchViz, … (+9)
+// スワイプ/タップ/フリックの判定（機体へのコマンドに変換して積む）とポインタイベント登録
+// 主な定義: swipeSmooth, SWIPE_SMOOTH_RATE, autoLevelIdleTimer, enqueueSwipeDelta, applySmoothSwipe, triggerTapAction, beginTouchViz, updateActiveTouchViz, recordFlickViz, finishTouchViz, updateTouchViz, clearTouchViz, … (+9)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-const swipeSmooth = {
-  pendingYaw: 0,
-  pendingPitch: 0,
-  lastAngularSpeed: 0
-};
+// 照準の回転の溜まり（自機の m.aim と同じもの。カメラなど自機の表示処理から参照される）
+const swipeSmooth = mech.aim;
 const SWIPE_SMOOTH_RATE = 24.0;
 let autoLevelIdleTimer = 0;
 
+// スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
+// 感度はこの端末のカメラの画角で決まるので、変換は入力側で行う
 function enqueueSwipeDelta(dx, dy) {
   const isLockedOrbit = Boolean(lockSystem.lockedTarget && orbitLockCamEnabled);
   const fovScale = isLockedOrbit
@@ -9546,122 +9443,36 @@ function enqueueSwipeDelta(dx, dy) {
         1.45
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;
-  swipeSmooth.pendingYaw -= dx * sens;
-  const targetPitch = mech.pitch + swipeSmooth.pendingPitch + dy * sens * 0.85;
-  const clampedTarget = THREE.MathUtils.clamp(targetPitch, FREE_PITCH_MIN, FREE_PITCH_MAX);
-  swipeSmooth.pendingPitch = clampedTarget - mech.pitch;
+  queueMechCommand(mech, { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85, reset: false });
 }
 
-function applySmoothSwipe(dt) {
+function applySmoothSwipe(dt, m = mech) {
+  const aim = m.aim;
   const alpha = 1.0 - Math.exp(-SWIPE_SMOOTH_RATE * dt);
   let stepY = 0;
   let stepP = 0;
-  if (Math.abs(swipeSmooth.pendingYaw) > 1e-5) {
-    stepY = swipeSmooth.pendingYaw * alpha;
-    mech.yaw += stepY;
-    swipeSmooth.pendingYaw -= stepY;
+  if (Math.abs(aim.pendingYaw) > 1e-5) {
+    stepY = aim.pendingYaw * alpha;
+    m.yaw += stepY;
+    aim.pendingYaw -= stepY;
   } else {
-    swipeSmooth.pendingYaw = 0;
+    aim.pendingYaw = 0;
   }
-  if (Math.abs(swipeSmooth.pendingPitch) > 1e-5) {
-    stepP = swipeSmooth.pendingPitch * alpha;
-    mech.pitch = THREE.MathUtils.clamp(mech.pitch + stepP, FREE_PITCH_MIN, FREE_PITCH_MAX);
-    swipeSmooth.pendingPitch -= stepP;
+  if (Math.abs(aim.pendingPitch) > 1e-5) {
+    stepP = aim.pendingPitch * alpha;
+    m.pitch = THREE.MathUtils.clamp(m.pitch + stepP, FREE_PITCH_MIN, FREE_PITCH_MAX);
+    aim.pendingPitch -= stepP;
   } else {
-    swipeSmooth.pendingPitch = 0;
+    aim.pendingPitch = 0;
   }
   const instantSpeed = Math.hypot(stepY, stepP) / Math.max(0.001, dt);
-  swipeSmooth.lastAngularSpeed += (instantSpeed - swipeSmooth.lastAngularSpeed) * (1.0 - Math.exp(-16.0 * dt));
+  aim.lastAngularSpeed += (instantSpeed - aim.lastAngularSpeed) * (1.0 - Math.exp(-16.0 * dt));
 }
 
-let lastDownFlickTime = 0;
-
-function applyLowBoostHop(boostMul) {
-  if (!mech.isGrounded) return;
-  const isFlickBoosting = (mech.state === 'BOOST' || mech.state === 'SLIDE') && mech.boostSource === 'FLICK';
-  if (isFlickBoosting) return;
-  mech.vel.y = Math.max(mech.vel.y, 5.0 * Math.min(1.15, boostMul));
-  mech.isGrounded = false;
-}
-
+// タップ: 前ブースト／近接攻撃の TAP コマンドを積む（実行は次の固定ステップ。11b-mech-commands.js の execTap）
 function triggerTapAction(clientX = null, clientY = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
-  clearAutoRoute();
-
-  const meleeArm = getReadyMeleeArm();
-  const meleeTarget = meleeArm ? lockSystem.lockedTarget : null;
-  if (meleeArm && meleeTarget && meleeTarget.alive) {
-    consumeBoost(18);
-    const boostMul = getBoostThrustMultiplier();
-    const toE = meleeTarget.pos.clone().sub(mech.pos);
-    const dist = Math.max(0.1, toE.length());
-    toE.y = 0;
-    if (toE.lengthSq() > 1e-4) toE.normalize();
-
-    mech.yaw = Math.atan2(-toE.x, -toE.z);
-    mech.vel.x = toE.x * Math.min(34.0, dist * 3.1) * boostMul;
-    mech.vel.z = toE.z * Math.min(34.0, dist * 3.1) * boostMul;
-    mech.state = 'MELEE';
-    mech.boostSource = 'NONE';
-    mech.stateTimer = 0.34;
-    mech.meleeSwingTimer = 0.34;
-    mech.lastSlashArm = meleeArm;
-    if (meleeArm === 'LEFT') {
-      mech.leftMeleeSwingTimer = 0.34;
-      lockSystem.left.recoilDuration = WEAPONS.BL.recoil || 0.45;
-      lockSystem.left.recoilTimer = lockSystem.left.recoilDuration;
-      lockSystem.left.pendingReload = true;
-      lockSystem.left.reloadTimer = 0;
-      lockSystem.left.lockProgress = 0;
-    } else {
-      mech.rightMeleeSwingTimer = 0.34;
-      lockSystem.right.recoilDuration = WEAPONS.BL.recoil || 0.45;
-      lockSystem.right.recoilTimer = lockSystem.right.recoilDuration;
-      lockSystem.right.pendingReload = true;
-      lockSystem.right.reloadTimer = 0;
-      lockSystem.right.lockProgress = 0;
-    }
-    slashEffectTimer = 0.28;
-    kickSpringCamera(0, 0, 7.2 * boostMul);
-    MechAudio.playBlade();
-    if (clientX !== null && clientY !== null) {
-      recordTapViz(clientX, clientY, bmCss('orange-400'), 'SLASH');
-    }
-
-    damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
-    showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
-    return;
-  }
-
-  consumeBoost(16);
-  const boostMul = getBoostThrustMultiplier();
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const isReBoost = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'BRAKE';
-  const power = (isReBoost ? 31.5 : 27.5) * boostMul;
-
-  const curFwdVel = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-  const curSideVel = mech.vel.x * (-fwd.z) + mech.vel.z * fwd.x;
-  let effectiveFwdVel = curFwdVel;
-  if (curFwdVel < 0) {
-    const oppAtten = mech.isGrounded ? 0.55 : 0.20;
-    effectiveFwdVel = curFwdVel * oppAtten;
-  }
-  const sideKeep = mech.isGrounded ? 0.75 : 0.45;
-
-  applyLowBoostHop(boostMul);
-  mech.vel.x = fwd.x * (power + effectiveFwdVel * 0.25) + (-fwd.z) * curSideVel * sideKeep;
-  mech.vel.z = fwd.z * (power + effectiveFwdVel * 0.25) + (fwd.x) * curSideVel * sideKeep;
-  mech.state = 'BOOST';
-  mech.boostSource = 'TAP';
-  mech.stateTimer = 0.42;
-  mech.boostStage = isReBoost ? 2 : 1;
-  kickSpringCamera(0, 0, (isReBoost ? 8.2 : 6.5) * boostMul);
-  MechAudio.playBoost(isReBoost);
-  if (clientX !== null && clientY !== null) {
-    recordTapViz(clientX, clientY, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
-  }
-  spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
-  showActionFeedback(isReBoost ? tx('fb.reboost') : tx('fb.frontboost'), isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
+  queueMechCommand(mech, { type: 'TAP', ui: (clientX !== null && clientY !== null) ? { x: clientX, y: clientY } : null });
 }
 
 function beginTouchViz(clientX, clientY, now) {
@@ -9771,144 +9582,10 @@ function clearTouchViz() {
   touchViz.fadingTrails.length = 0;
 }
 
+// フリック: FLICK コマンドを積む（実行は次の固定ステップ。11b-mech-commands.js の execFlick）
 function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, endY = null, elapsedMs = 120) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
-  clearAutoRoute();
-
-  const absX = Math.abs(dx);
-  const absY = Math.abs(dy);
-  const boostMul = getBoostThrustMultiplier();
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-
-  let vizColor = bmCss('pink-400');
-  let vizLabel = 'FLICK';
-
-  if (absX >= absY) {
-    const dirSign = dx > 0 ? 1 : -1;
-    const now = performance.now();
-    const isReversal =
-      mech.lastSlideSign !== 0 &&
-      mech.lastSlideSign !== dirSign &&
-      (now - mech.lastSlideTime) < 750;
-    const prevSideVel = mech.vel.x * right.x + mech.vel.z * right.z;
-    const isOppositeMomentum = prevSideVel * dirSign < -0.5;
-
-    consumeBoost(15);
-    applyLowBoostHop(boostMul);
-
-    let baseSideVel = prevSideVel;
-    if (prevSideVel * dirSign < 0) {
-      const oppKeep = mech.isGrounded ? 0.42 : 0.14;
-      baseSideVel = prevSideVel * oppKeep;
-    }
-
-    const baseSlideSpeed = (isReversal ? 20.5 : 26.5) * boostMul;
-    const forwardCarry = (mech.vel.x * fwd.x + mech.vel.z * fwd.z) * (mech.isGrounded ? 0.50 : 0.30);
-    const targetSideVel = dirSign * baseSlideSpeed;
-
-    if (isReversal || isOppositeMomentum) {
-      const blend = mech.isGrounded ? 0.34 : 0.58;
-      const nextSideVel = baseSideVel + (targetSideVel - baseSideVel) * blend;
-      const nextFwdVel = (mech.vel.x * fwd.x + mech.vel.z * fwd.z) * (mech.isGrounded ? 0.72 : 0.52) + forwardCarry * 0.28;
-      mech.vel.x = right.x * nextSideVel + fwd.x * nextFwdVel;
-      mech.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
-      mech.stateTimer = 0.44;
-      mech.slideBlendFactor = mech.isGrounded ? 0.22 : 0.42;
-      kickSpringCamera(dirSign * 0.55 * boostMul, 0, 0.2 * boostMul);
-    } else {
-      const blend = mech.isGrounded ? 0.54 : 0.68;
-      const nextSideVel = baseSideVel + (targetSideVel - baseSideVel) * blend;
-      const nextFwdVel = (mech.vel.x * fwd.x + mech.vel.z * fwd.z) * 0.45 + forwardCarry;
-      mech.vel.x = right.x * nextSideVel + fwd.x * nextFwdVel;
-      mech.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
-      mech.stateTimer = 0.38;
-      mech.slideBlendFactor = 0.55;
-      kickSpringCamera(dirSign * 1.4 * boostMul, 0, 0.45 * boostMul);
-    }
-
-    mech.lastSlideSign = dirSign;
-    mech.lastSlideTime = now;
-    mech.state = 'SLIDE';
-    mech.boostSource = 'FLICK';
-    MechAudio.playBoost(false);
-    spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
-    showActionFeedback(
-      isReversal ? (dirSign > 0 ? tx('fb.cutback_right') : tx('fb.cutback_left')) : (dirSign > 0 ? tx('fb.slide_right') : tx('fb.slide_left')),
-      bmCss('pink-400')
-    );
-    vizColor = bmCss('pink-400');
-    vizLabel = dirSign > 0 ? 'SLIDE R' : 'SLIDE L';
-  } else if (dy < 0) {
-    consumeBoost(18);
-    const curFwdVel = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-    if (curFwdVel < 0) {
-      const oppKeep = mech.isGrounded ? 0.50 : 0.18;
-      const sideVel = mech.vel.x * right.x + mech.vel.z * right.z;
-      const dampedFwd = curFwdVel * oppKeep;
-      mech.vel.x = fwd.x * dampedFwd + right.x * sideVel;
-      mech.vel.z = fwd.z * dampedFwd + right.z * sideVel;
-    }
-    mech.vel.y = 14.8 * Math.min(1.18, boostMul);
-    mech.vel.x += fwd.x * 8.5 * boostMul;
-    mech.vel.z += fwd.z * 8.5 * boostMul;
-    mech.isGrounded = false;
-    mech.state = 'JUMP';
-    mech.boostSource = 'FLICK';
-    mech.stateTimer = 0.55;
-    kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
-    MechAudio.playBoost(true);
-    spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
-    showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
-    vizColor = bmCss('sky-400');
-    vizLabel = 'JUMP';
-  } else {
-    const fwdSpeed = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-    const now = performance.now();
-    const isChainBack = (now - lastDownFlickTime) < 620;
-    lastDownFlickTime = now;
-
-    if (fwdSpeed > 13.5) {
-      consumeBoost(10);
-      mech.vel.x *= 0.14;
-      mech.vel.z *= 0.14;
-      mech.state = 'BRAKE';
-      mech.boostSource = 'NONE';
-      mech.stateTimer = 0.28;
-      kickSpringCamera(0, 0, -3.6 * boostMul);
-      MechAudio.playBoost(false);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
-      showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
-      vizColor = bmCss('red-400');
-      vizLabel = 'BRAKE';
-    } else {
-      consumeBoost(16);
-      const backSpeed = (isChainBack ? 35.0 : 30.0) * boostMul;
-      let dampedFwd = fwdSpeed;
-      if (fwdSpeed > 0) {
-        const oppKeep = mech.isGrounded ? 0.45 : 0.15;
-        dampedFwd = fwdSpeed * oppKeep;
-      }
-      const sideVel = mech.vel.x * right.x + mech.vel.z * right.z;
-      const sideKeep = mech.isGrounded ? 0.75 : 0.40;
-      applyLowBoostHop(boostMul);
-      mech.vel.x = fwd.x * dampedFwd + (-fwd.x) * backSpeed + right.x * sideVel * sideKeep;
-      mech.vel.z = fwd.z * dampedFwd + (-fwd.z) * backSpeed + right.z * sideVel * sideKeep;
-      mech.state = 'BOOST';
-      mech.boostSource = 'FLICK';
-      mech.stateTimer = 0.42;
-      kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
-      MechAudio.playBoost(isChainBack);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
-      showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
-      vizColor = bmCss('sky-400');
-      vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
-    }
-  }
-
-  if (startX !== null && startY !== null && endX !== null && endY !== null) {
-    recordFlickViz(startX, startY, endX, endY, elapsedMs, vizColor, vizLabel);
-  }
+  queueMechCommand(mech, { type: 'FLICK', dx, dy, ui: { startX, startY, endX, endY, elapsedMs } });
 }
 
 function computeLongTapGaugeAnchor(tx, ty, cssW, cssH) {
@@ -9942,8 +9619,7 @@ function commitSwipeMode(now) {
     clearLockPreservingView(tx('fb.swipe_unlock'), true);
     input.deferredDx = 0;
     input.deferredDy = 0;
-    swipeSmooth.pendingYaw = 0;
-    swipeSmooth.pendingPitch = 0;
+    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
   } else {
     if (Math.abs(input.deferredDx) > 0.01 || Math.abs(input.deferredDy) > 0.01) {
       enqueueSwipeDelta(input.deferredDx, input.deferredDy);
@@ -10028,11 +9704,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.deferredDy = 0;
   input.samples = [{ x: e.clientX, y: e.clientY, t: now }];
   input.longTapFired = false;
-  input.longTapPreview = !mech.isDestroyed
-    ? (mech.isGrounded
-        ? resolveLongPressDestination(e.clientX, e.clientY)
-        : { type: 'BRAKE', dist: Math.hypot(mech.vel.x, mech.vel.z) * 0.45 })
-    : null;
+  input.longTapPreview = !mech.isDestroyed ? { type: 'BRAKE' } : null;
   syncCenterSwapDimState();
   beginTouchViz(e.clientX, e.clientY, now);
   autoLevelIdleTimer = 0;
@@ -10240,7 +9912,7 @@ function fireArmShot(armKey, weapon, target) {
   aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
 
   const baseDir = aimPos.sub(muzzle).normalize();
-  const spreadMul = mech.state === 'COVER' ? 1.75 : 1.0;
+  const spreadMul = 1.0;
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
@@ -10251,9 +9923,9 @@ function fireArmShot(armKey, weapon, target) {
   for (let i = 0; i < weapon.pellets; i++) {
     const dir = baseDir.clone();
     const sp = weapon.spread * spreadMul;
-    dir.x += (Math.random() - 0.5) * sp;
-    dir.y += (Math.random() - 0.5) * sp;
-    dir.z += (Math.random() - 0.5) * sp;
+    dir.x += (simRandom() - 0.5) * sp;
+    dir.y += (simRandom() - 0.5) * sp;
+    dir.z += (simRandom() - 0.5) * sp;
     dir.normalize();
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, true, mech.pos, impactPerPellet);
   }
@@ -10519,7 +10191,6 @@ function updateLockOnAndOrbitCamera(dt) {
   reticleBox.classList.toggle('locking', !target && captureRatio > 0);
   reticleBox.classList.toggle('orbiting', Boolean(target && orbitLockCamEnabled));
   reticleBox.classList.toggle('melee', Boolean(meleeTarget));
-  reticleBox.classList.toggle('cover-shot', mech.state === 'COVER');
 
   if (target && target.alive) {
     reticleTag.textContent = `${target.name} ${dist.toFixed(0)}m`;
@@ -10661,12 +10332,12 @@ function updateEnemies(dt, elapsedSec) {
 
     e.fireCooldown -= dt;
     if (enemyAttackEnabled && hasLos && e.fireCooldown <= 0) {
-      e.fireCooldown = e.fireRate + Math.random() * 0.6;
+      e.fireCooldown = e.fireRate + simRandom() * 0.6;
       const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
       const aimTarget = new THREE.Vector3(
-        mech.pos.x + (Math.random() - 0.5) * 1.4,
-        mech.pos.y + TORSO_CORE_Y - mech.crouchFactor * 0.3 + (Math.random() - 0.5) * 0.6,
-        mech.pos.z + (Math.random() - 0.5) * 1.4
+        mech.pos.x + (simRandom() - 0.5) * 1.4,
+        mech.pos.y + TORSO_CORE_Y + (simRandom() - 0.5) * 0.6,
+        mech.pos.z + (simRandom() - 0.5) * 1.4
       );
       const shotDir = aimTarget.sub(muzzle).normalize();
       spawnProjectile(muzzle, shotDir, 42.0, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
@@ -10683,7 +10354,7 @@ function updateEnemies(dt, elapsedSec) {
       distToPlayer >= ENEMY_GRENADE_SPEC.minRange &&
       distToPlayer <= ENEMY_GRENADE_SPEC.maxRange
     ) {
-      e.grenadeReloadTimer = ENEMY_GRENADE_SPEC.reloadTime + Math.random() * 1.2;
+      e.grenadeReloadTimer = ENEMY_GRENADE_SPEC.reloadTime + simRandom() * 1.2;
       const leadPos = new THREE.Vector3(
         mech.pos.x + mech.vel.x * 0.45,
         mech.pos.y,
@@ -10792,7 +10463,7 @@ function updateProjectiles(dt) {
         remove = true;
       }
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
-      const pCoreY = mech.pos.y + TORSO_CORE_Y - mech.crouchFactor * 0.35;
+      const pCoreY = mech.pos.y + TORSO_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
       if (res.distSq < 1.35 * 1.35 && res.t <= wallT) {
         p.pos.set(
@@ -10939,7 +10610,7 @@ function updateParticlesAndEffects(dt) {
 // ============================================================================
 // 14-simulation.js
 // 機体リグ更新と物理シミュレーション本体
-// 主な定義: playerTrailSet, updateMechRig, updateSimulation（毎フレームの各段階は update*/integrate*/recover* に分割）
+// 主な定義: playerTrailSet, updateMechRig, updateLocalInput, simulateMech, updateSimulation（固定ステップの各段階は update*/integrate*/recover* に分割）
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -10948,9 +10619,6 @@ const playerTrailSet = createFighterMechTrailSet(true);
 
 function updateMechRig(dt, elapsedSec) {
   if (!playerRig || mech.isDestroyed) return;
-
-  const targetCrouch = mech.state === 'COVER' ? 1.0 : 0.0;
-  mech.crouchFactor += (targetCrouch - mech.crouchFactor) * (1.0 - Math.exp(-12.0 * dt));
 
   mech.leftRecoil = Math.max(0, mech.leftRecoil - dt * 1.6);
   mech.rightRecoil = Math.max(0, mech.rightRecoil - dt * 1.6);
@@ -10969,25 +10637,19 @@ function updateMechRig(dt, elapsedSec) {
   playerRig.root.position.copy(mech.pos);
   playerRig.root.rotation.y = mech.yaw;
 
-  const isRetroThrusting = mech.airBrakeActive && mech.airBrakeTimer > 0 && !mech.isGrounded;
+  const isRetroThrusting = mech.airBrakeActive && mech.airBrakeTimer > 0;
   const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
   const hoverBob = isBoosting ? Math.sin(elapsedSec * 14.0) * 0.03 : 0;
-  playerRig.pelvisGroup.position.y = 0.84 - mech.crouchFactor * 0.28 + hoverBob;
+  playerRig.pelvisGroup.position.y = 0.84 + hoverBob;
 
-  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22) - mech.crouchFactor * 0.18;
+  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22);
   const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;
   const targetRollLean = THREE.MathUtils.clamp(-localVx * rollScale, -0.24, 0.24);
   const torsoSmoothRate = mech.state === 'SLIDE' ? (7.0 + 7.0 * mech.slideBlendFactor) : 12.0;
   playerRig.torsoPivot.rotation.x += (targetPitchLean - playerRig.torsoPivot.rotation.x) * (1.0 - Math.exp(-12.0 * dt));
   playerRig.torsoPivot.rotation.z += (targetRollLean - playerRig.torsoPivot.rotation.z) * (1.0 - Math.exp(-torsoSmoothRate * dt));
 
-  if (mech.crouchFactor > 0.15) {
-    const cf = mech.crouchFactor;
-    playerRig.leftLeg.legPivot.rotation.x = -0.65 * cf;
-    playerRig.rightLeg.legPivot.rotation.x = -0.55 * cf;
-    playerRig.leftLeg.shinGroup.rotation.x = 1.12 * cf;
-    playerRig.rightLeg.shinGroup.rotation.x = 0.98 * cf;
-  } else if (!mech.isGrounded || isBoosting) {
+  if (!mech.isGrounded || isBoosting) {
     playerRig.leftLeg.legPivot.rotation.x = 0.26;
     playerRig.rightLeg.legPivot.rotation.x = 0.14;
     playerRig.leftLeg.shinGroup.rotation.x = 0.34;
@@ -11005,11 +10667,10 @@ function updateMechRig(dt, elapsedSec) {
     playerRig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   }
 
-  const coverAimLift = mech.crouchFactor * 0.36;
   const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
   const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
-  playerRig.leftArmGroup.rotation.x = coverAimLift + mech.leftRecoil * 0.9 + leftSwing;
-  playerRig.rightArmGroup.rotation.x = coverAimLift + mech.rightRecoil * 0.9 + rightSwing;
+  playerRig.leftArmGroup.rotation.x = mech.leftRecoil * 0.9 + leftSwing;
+  playerRig.rightArmGroup.rotation.x = mech.rightRecoil * 0.9 + rightSwing;
 
   if (playerRig.leftBladeMat) {
     playerRig.leftBladeMat.opacity = equippedArms.LEFT === 'BL'
@@ -11094,33 +10755,36 @@ function updateGameModeTimer(dt) {
 }
 
 // 撃破〜リスポーンの管理（武器選択ボタンの無効化、復帰処理）
-function updatePlayerRespawn(dt) {
+function updatePlayerRespawn(dt, m = mech) {
   // 撃破〜リスポーンの間は武器選択ボタンを半透明にする
-  if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', mech.isDestroyed);
-  // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
-  if (mech.isDestroyed && (radialState.menuOpen || radialState.holdingButton)) cancelRadialSwapSession();
-  if (mech.isDestroyed) {
-    mech.respawnTimer -= dt;
-    if (mech.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
+  if (m.isLocal) {
+    if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', m.isDestroyed);
+    // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
+    if (m.isDestroyed && (radialState.menuOpen || radialState.holdingButton)) cancelRadialSwapSession();
+  }
+  if (m.isDestroyed) {
+    m.respawnTimer -= dt;
+    if (m.respawnTimer <= 0 && gameModeState.screen === 'PLAYING') {
       const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
       const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
-      mech.isDestroyed = false;
-      mech.hp = mech.maxHp;
-      syncArmorHudImmediate(1.0);
-      mech.boostGauge = 100;
-      mech.overheated = false;
-      mech.state = 'IDLE';
-      mech.boostSource = 'NONE';
-      mech.lastSlideSign = 0;
-      mech.lastSlideTime = 0;
-      mech.airBrakeActive = false;
-      mech.airBrakeTimer = 0;
-      mech.airBrakeRamp = 0;
-      mech.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
-      mech.vel.set(0, 0, 0);
-      mech.isGrounded = true;
-      playerRig.root.visible = true;
-      showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
+      m.isDestroyed = false;
+      m.hp = m.maxHp;
+      if (m.isLocal) syncArmorHudImmediate(1.0);
+      m.boostGauge = 100;
+      m.overheated = false;
+      m.state = 'IDLE';
+      m.boostSource = 'NONE';
+      m.lastSlideSign = 0;
+      m.lastSlideTime = 0;
+      m.airBrakeActive = false;
+      m.airBrakeTimer = 0;
+      m.airBrakeRamp = 0;
+      m.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
+      m.vel.set(0, 0, 0);
+      m.isGrounded = true;
+      const rig = getMechRig(m);
+      if (rig) rig.root.visible = true;
+      if (m.isLocal) showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
     }
   }
 }
@@ -11144,221 +10808,154 @@ function updateLongTapInput(now) {
     } else if ((now - input.lastMoveTime) > SWIPE_STOP_COMMIT_MS) {
       commitSwipeMode(now);
     }
-  } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed && !mech.isGrounded) {
+  } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     if (drift < LONG_TAP_MAX_DRIFT * 1.5) {
-      triggerAirInertiaCancel(input.lastX, input.lastY, false);
+      triggerRetroThrust(input.lastX, input.lastY, false);
     }
   }
 }
 
-// 空中逆噴射（エアブレーキ）のタイマーと出力ランプ
-function updateAirBrake(dt) {
-  if (mech.airBrakeParticleTimer > 0) {
-    mech.airBrakeParticleTimer = Math.max(0, mech.airBrakeParticleTimer - dt);
+// 逆噴射ブレーキ（地上・空中）のタイマーと出力ランプ
+function updateAirBrake(dt, m = mech) {
+  if (m.airBrakeParticleTimer > 0) {
+    m.airBrakeParticleTimer = Math.max(0, m.airBrakeParticleTimer - dt);
   }
-  if (mech.airBrakeTimer > 0) {
-    mech.airBrakeTimer = Math.max(0, mech.airBrakeTimer - dt);
-    if (mech.airBrakeTimer <= 0 || mech.isGrounded) {
-      mech.airBrakeActive = false;
-      mech.airBrakeTimer = 0;
+  if (m.airBrakeTimer > 0) {
+    m.airBrakeTimer = Math.max(0, m.airBrakeTimer - dt);
+    if (m.airBrakeTimer <= 0) {
+      m.airBrakeActive = false;
+      m.airBrakeTimer = 0;
     }
   }
 
-  const targetRetroRamp = (mech.airBrakeActive && mech.airBrakeTimer > 0 && !mech.isGrounded) ? 1.0 : 0.0;
-  const retroRampRate = targetRetroRamp > mech.airBrakeRamp ? 6.5 : 8.5;
-  mech.airBrakeRamp += (targetRetroRamp - mech.airBrakeRamp) * (1.0 - Math.exp(-retroRampRate * dt));
-  if (Math.abs(mech.airBrakeRamp - targetRetroRamp) < 0.002) {
-    mech.airBrakeRamp = targetRetroRamp;
+  const targetRetroRamp = (m.airBrakeActive && m.airBrakeTimer > 0) ? 1.0 : 0.0;
+  const retroRampRate = targetRetroRamp > m.airBrakeRamp ? 6.5 : 8.5;
+  m.airBrakeRamp += (targetRetroRamp - m.airBrakeRamp) * (1.0 - Math.exp(-retroRampRate * dt));
+  if (Math.abs(m.airBrakeRamp - targetRetroRamp) < 0.002) {
+    m.airBrakeRamp = targetRetroRamp;
   }
 }
 
 // ブーストゲージの回復とオーバーヒート復帰
-function updateBoostGauge(dt) {
-  if (mech.overheated) {
-    const ohRecov = mech.isGrounded ? 26.0 : 18.0;
-    mech.boostGauge = Math.min(100, mech.boostGauge + ohRecov * dt);
-    if (mech.boostGauge >= 100) {
-      mech.boostGauge = 100;
-      mech.overheated = false;
-      showActionFeedback(tx('fb.boost_recovered'), bmCss('emerald-400'));
+function updateBoostGauge(dt, m = mech) {
+  if (m.overheated) {
+    const ohRecov = m.isGrounded ? 26.0 : 18.0;
+    m.boostGauge = Math.min(100, m.boostGauge + ohRecov * dt);
+    if (m.boostGauge >= 100) {
+      m.boostGauge = 100;
+      m.overheated = false;
+      if (m.isLocal) showActionFeedback(tx('fb.boost_recovered'), bmCss('emerald-400'));
     }
   } else {
-    const isThrusting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'MELEE' || mech.airBrakeActive;
+    const isThrusting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'MELEE' || m.airBrakeActive;
     if (!isThrusting) {
-      const regen = mech.isGrounded ? (mech.state === 'COVER' ? 36.0 : 28.0) : 10.0;
-      mech.boostGauge = Math.min(100, mech.boostGauge + regen * dt);
+      const regen = m.isGrounded ? 28.0 : 10.0;
+      m.boostGauge = Math.min(100, m.boostGauge + regen * dt);
     }
   }
 }
 
 // ブースト・スライドなどの状態の継続時間
-function updateActionStateTimer(dt) {
-  if (mech.stateTimer > 0) {
-    mech.stateTimer = Math.max(0, mech.stateTimer - dt);
-    if (mech.stateTimer <= 0 && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'BRAKE' || mech.state === 'MELEE')) {
-      mech.state = 'IDLE';
-      mech.boostSource = 'NONE';
+function updateActionStateTimer(dt, m = mech) {
+  if (m.stateTimer > 0) {
+    m.stateTimer = Math.max(0, m.stateTimer - dt);
+    if (m.stateTimer <= 0 && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE' || m.state === 'MELEE')) {
+      m.state = 'IDLE';
+      m.boostSource = 'NONE';
     }
   }
 }
 
-// 自動移動（カバー・ポイント移動）の経路追従と到達判定
-function updateAutoMove(dt) {
-  if (!mech.isDestroyed && !mech.isGrounded && (mech.state === 'AUTO_MOVE' || mech.routeWaypoints.length > 0)) {
-    clearAutoRoute();
-    mech.state = 'IDLE';
-    mech.boostSource = 'NONE';
-  }
-
-  if (!mech.isDestroyed && mech.isGrounded && mech.state === 'AUTO_MOVE' && mech.routeWaypoints.length > 0) {
-    const movedSinceCheck = Math.hypot(
-      mech.pos.x - mech.autoMoveLastPos.x,
-      mech.pos.z - mech.autoMoveLastPos.z
-    );
-    if (movedSinceCheck > 0.35) {
-      mech.autoMoveLastPos.copy(mech.pos);
-      mech.autoMoveStuckTimer = 0;
-    } else {
-      mech.autoMoveStuckTimer += dt;
-    }
-
-    const wp = mech.routeWaypoints[0];
-    const toWpX = wp.x - mech.pos.x;
-    const toWpZ = wp.z - mech.pos.z;
-    const distWp = Math.hypot(toWpX, toWpZ);
-    const isLast = mech.routeWaypoints.length === 1;
-
-    if (mech.autoMoveStuckTimer > 0.75) {
-      const nearCover = Boolean(
-        mech.routeTargetObstacle &&
-        Math.hypot(mech.pos.x - mech.routeTargetObstacle.x, mech.pos.z - mech.routeTargetObstacle.z) <=
-          Math.max(mech.routeTargetObstacle.halfW, mech.routeTargetObstacle.halfD) + MECH_RADIUS + 2.2
-      );
-      clearAutoRoute();
-      mech.state = nearCover ? 'COVER' : 'IDLE';
-      mech.boostSource = 'NONE';
-    } else if (distWp < (isLast ? 1.05 : 2.15)) {
-      mech.routeWaypoints.shift();
-      mech.autoMoveStuckTimer = 0;
-      mech.autoMoveLastPos.copy(mech.pos);
-      if (mech.routeWaypoints.length === 0) {
-        const arrivedCover = Boolean(mech.routeTargetObstacle);
-        mech.vel.x *= 0.2;
-        mech.vel.z *= 0.2;
-        mech.state = arrivedCover ? 'COVER' : 'IDLE';
-        mech.boostSource = 'NONE';
-        routeLine.visible = false;
-        targetRing.visible = false;
-        if (!arrivedCover) setHighlightedObstacle(null);
-        showActionFeedback(
-          arrivedCover ? tx('fb.arrived_cover') : tx('fb.arrived_point'),
-          arrivedCover ? bmCss('emerald-400') : bmCss('sky-400')
-        );
-      }
-    } else {
-      const dirX = toWpX / distWp;
-      const dirZ = toWpZ / distWp;
-      const targetSpd = Math.min(23.5, Math.max(9.0, distWp * 4.5));
-      const accelAlpha = 1.0 - Math.exp(-8.5 * dt);
-      mech.vel.x += (dirX * targetSpd - mech.vel.x) * accelAlpha;
-      mech.vel.z += (dirZ * targetSpd - mech.vel.z) * accelAlpha;
-
-      if (routeLine.visible) {
-        updateRouteLine(mech.pos, mech.routeWaypoints);
-      }
-    }
-  }
-}
+// 逆噴射ブレーキの効き（水平速度の減衰率 /秒。地上・空中共通。通常の抵抗に上乗せされる）
+const RETRO_BRAKE_RATE = 2.1;
 
 // 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
-function integratePlayerMotion(dt) {
-  if (!mech.isDestroyed) {
-    const isAirDash = !mech.isGrounded && (mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE');
+function integratePlayerMotion(dt, m = mech) {
+  if (!m.isDestroyed) {
+    const isAirDash = !m.isGrounded && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE');
     let dragRate = 2.4 * tuning.groundDragFactor;
-    if (!mech.isGrounded) {
+    if (!m.isGrounded) {
       dragRate = isAirDash ? 0.35 : 0.55;
-    } else if (mech.state === 'SLIDE') {
+    } else if (m.state === 'SLIDE') {
       dragRate = 2.65 * tuning.groundDragFactor;
-    } else if (mech.state === 'BOOST' || mech.state === 'MELEE') {
+    } else if (m.state === 'BOOST' || m.state === 'MELEE') {
       dragRate = 1.05 * tuning.groundDragFactor;
-    } else if (mech.state === 'BRAKE' || mech.state === 'COVER') {
+    } else if (m.state === 'BRAKE') {
       dragRate = 7.5 * tuning.groundDragFactor;
-    } else if (mech.state === 'AUTO_MOVE') {
-      dragRate = 0.8;
+
     }
 
-    const estDisp = Math.hypot(mech.vel.x * dt, mech.vel.y * dt, mech.vel.z * dt);
+    const estDisp = Math.hypot(m.vel.x * dt, m.vel.y * dt, m.vel.z * dt);
     const subSteps = Math.min(10, Math.max(1, Math.ceil(estDisp / 0.38)));
     const subDt = dt / subSteps;
     const subDrag = Math.exp(-dragRate * subDt);
-    const smoothRetro = mech.airBrakeRamp * mech.airBrakeRamp * (3 - 2 * mech.airBrakeRamp);
-    const retroFactor = (!mech.isGrounded && smoothRetro > 0.001)
-      ? smoothRetro * getBoostThrustMultiplier()
+    const smoothRetro = m.airBrakeRamp * m.airBrakeRamp * (3 - 2 * m.airBrakeRamp);
+    const retroFactor = smoothRetro > 0.001
+      ? smoothRetro * getBoostThrustMultiplier(m)
       : 0;
 
     for (let step = 0; step < subSteps; step++) {
-      mech.vel.x *= subDrag;
-      mech.vel.z *= subDrag;
+      m.vel.x *= subDrag;
+      m.vel.z *= subDrag;
       if (retroFactor > 0) {
-        const horizRetro = Math.exp(-2.1 * retroFactor * subDt);
-        mech.vel.x *= horizRetro;
-        mech.vel.z *= horizRetro;
+        const horizRetro = Math.exp(-RETRO_BRAKE_RATE * retroFactor * subDt);
+        m.vel.x *= horizRetro;
+        m.vel.z *= horizRetro;
       }
-      if (!mech.isGrounded) {
-        mech.vel.y -= GRAVITY * subDt;
+      if (!m.isGrounded) {
+        m.vel.y -= GRAVITY * subDt;
       }
 
-      const prevX = mech.pos.x;
-      const prevY = mech.pos.y;
-      const prevZ = mech.pos.z;
+      const prevX = m.pos.x;
+      const prevY = m.pos.y;
+      const prevZ = m.pos.z;
 
-      mech.pos.x += mech.vel.x * subDt;
-      mech.pos.z += mech.vel.z * subDt;
-      mech.pos.y += mech.vel.y * subDt;
+      m.pos.x += m.vel.x * subDt;
+      m.pos.z += m.vel.z * subDt;
+      m.pos.y += m.vel.y * subDt;
 
-      resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt);
+      resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m);
     }
 
     let playerFrictionStateBonus = 1.0;
-    if (mech.state === 'BRAKE') playerFrictionStateBonus = 1.85;
-    else if (mech.state === 'SLIDE') playerFrictionStateBonus = 1.38;
-    else if (mech.state === 'COVER') playerFrictionStateBonus = 1.42;
-    else if (mech.state === 'BOOST' || mech.state === 'MELEE') playerFrictionStateBonus = 1.15;
+    if (m.state === 'BRAKE') playerFrictionStateBonus = 1.85;
+    else if (m.state === 'SLIDE') playerFrictionStateBonus = 1.38;
+    else if (m.state === 'BOOST' || m.state === 'MELEE') playerFrictionStateBonus = 1.15;
 
     emitMechGroundFriction(
-      mech,
-      mech.pos,
-      mech.vel,
-      mech.yaw,
-      mech.isGrounded,
+      m,
+      m.pos,
+      m.vel,
+      m.yaw,
+      m.isGrounded,
       tuning.groundDragFactor,
       playerFrictionStateBonus,
-      mech.landingImpactVy,
+      m.landingImpactVy,
       dt
     );
-    mech.landingImpactVy = 0;
+    m.landingImpactVy = 0;
   } else {
-    mech.prevVelX = 0;
-    mech.prevVelZ = 0;
-    mech.landingImpactVy = 0;
+    m.prevVelX = 0;
+    m.prevVelZ = 0;
+    m.landingImpactVy = 0;
   }
 }
 
 // 座標や速度が NaN/Infinity になったときの復旧
-function recoverInvalidPlayerState() {
+function recoverInvalidPlayerState(m = mech) {
   if (
-    !Number.isFinite(mech.pos.x) || !Number.isFinite(mech.pos.y) || !Number.isFinite(mech.pos.z) ||
-    !Number.isFinite(mech.vel.x) || !Number.isFinite(mech.vel.y) || !Number.isFinite(mech.vel.z) ||
-    !Number.isFinite(mech.yaw) || !Number.isFinite(mech.pitch)
+    !Number.isFinite(m.pos.x) || !Number.isFinite(m.pos.y) || !Number.isFinite(m.pos.z) ||
+    !Number.isFinite(m.vel.x) || !Number.isFinite(m.vel.y) || !Number.isFinite(m.vel.z) ||
+    !Number.isFinite(m.yaw) || !Number.isFinite(m.pitch)
   ) {
     const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
-    mech.pos.set(areaCfg.spawnX, getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ), areaCfg.spawnZ);
-    mech.vel.set(0, 0, 0);
-    mech.yaw = 0;
-    mech.pitch = DEFAULT_FREE_PITCH;
-    mech.isGrounded = true;
-    springCam.initialized = false;
+    m.pos.set(areaCfg.spawnX, getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ), areaCfg.spawnZ);
+    m.vel.set(0, 0, 0);
+    m.yaw = 0;
+    m.pitch = DEFAULT_FREE_PITCH;
+    m.isGrounded = true;
+    if (m.isLocal) springCam.initialized = false;
   }
 }
 
@@ -11412,9 +11009,9 @@ function updateRangeVisuals(dt, elapsedSec) {
   dirLight.target.updateMatrixWorld();
 }
 
-// スワイプ入力の反映と、入力が無いときのピッチ自動復帰
+// 入力が無いときのピッチ自動復帰（自機のみ）
+// 照準の回転そのもの（applySmoothSwipe）は simulateMech で機体ごとに行う
 function updateAimAutoLevel(dt) {
-  applySmoothSwipe(dt);
   if (
     !lockSystem.lockedTarget &&
     !input.active &&
@@ -11448,7 +11045,7 @@ function updateCameraLayout(dt) {
     springCam.prevMechPos.copy(mech.pos);
     springCam.localLag.set(0, 0, 0);
     springCam.vel.set(0, 0, 0);
-    const initFrame = computeCameraFrame(mech.yaw, mech.pitch, springCam.currentShoulder, springCam.coverLockDolly);
+    const initFrame = computeCameraFrame(mech.yaw, mech.pitch, springCam.currentShoulder);
     camera.position.copy(initFrame.baseCam);
     camera.lookAt(initFrame.freeLook);
     springCam.smoothedViewDir.copy(initFrame.freeLook).sub(initFrame.baseCam).normalize();
@@ -11478,8 +11075,6 @@ function updateChaseCamera(dt) {
   const localVz = mech.vel.x * -Math.sin(mech.yaw) + mech.vel.z * -Math.cos(mech.yaw);
 
   const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
-  const targetCoverDolly = (mech.state === 'COVER' && Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive)) ? 1.0 : 0.0;
-  springCam.coverLockDolly += (targetCoverDolly - springCam.coverLockDolly) * (1.0 - Math.exp(-7.5 * dt));
   const vpNow = updateCameraLayout(dt);
 
   const isFlickSlide = mech.state === 'SLIDE' && mech.boostSource === 'FLICK';
@@ -11500,7 +11095,7 @@ function updateChaseCamera(dt) {
     springCam.unlockOffset.set(0, 0, 0);
   }
 
-  const frame = computeCameraFrame(mech.yaw, mech.pitch, springCam.currentShoulder, springCam.coverLockDolly);
+  const frame = computeCameraFrame(mech.yaw, mech.pitch, springCam.currentShoulder);
   const appliedLagZ = getAppliedAxialLag(springCam.localLag.z);
   const appliedLagX = softLimit(springCam.localLag.x, 2.4);
   const appliedLagY = softLimit(springCam.localLag.y, 1.5);
@@ -11578,31 +11173,41 @@ function updateStatusHud(dt) {
   updateCommsHud(dt);
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
-  const displayState = mech.airBrakeActive && !mech.isGrounded ? 'BRAKE' : mech.state;
+  const displayState = mech.airBrakeActive ? 'BRAKE' : mech.state;
   stateBadge.textContent = mech.isDestroyed ? tx('hud.destroyed') : displayState;
   stateBadge.className = 'state-badge';
   if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
   else if (mech.state === 'SLIDE') stateBadge.classList.add('slide');
-  else if (mech.state === 'COVER' || mech.state === 'AUTO_MOVE') stateBadge.classList.add('cover');
   else if (mech.state === 'BRAKE' || mech.airBrakeActive || mech.isDestroyed) stateBadge.classList.add('brake');
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
 
   updateArmorArcHUD(mech.hp / mech.maxHp, dt);
 }
 
-function updateSimulation(dt, elapsedSec) {
-  const now = performance.now();
-
+// この端末のタッチ入力のうち、時間の経過で確定するもの（長押し判定など）。
+// 実時間（performance.now）で判定するので、固定ステップの外で1フレームに1回だけ呼ぶ。
+function updateLocalInput(now) {
   updateRadialHold(now);
-  if (!updateGameModeTimer(dt)) return;
-  updatePlayerRespawn(dt);
   updateLongTapInput(now);
-  updateAirBrake(dt);
-  updateBoostGauge(dt);
-  updateActionStateTimer(dt);
-  updateAutoMove(dt);
-  integratePlayerMotion(dt);
-  recoverInvalidPlayerState();
+}
+
+// 機体1機ぶんのシミュレーション（固定ステップ）。対人VS では全機体に対して呼ぶ
+function simulateMech(m, dt) {
+  updatePlayerRespawn(dt, m);
+  updateAirBrake(dt, m);
+  updateBoostGauge(dt, m);
+  updateActionStateTimer(dt, m);
+  integratePlayerMotion(dt, m);
+  recoverInvalidPlayerState(m);
+  applySmoothSwipe(dt, m);
+}
+
+// 固定ステップ（SIM_DT 秒）ごとに1回呼ばれる。elapsedSec は試合の経過時間（実時間ではなくステップの累計）
+function updateSimulation(dt, elapsedSec) {
+  // 入力から積まれた操作コマンドを、各機体で実行する（機体の状態を変えるのはここから）
+  for (let i = 0; i < mechs.length; i++) processMechCommands(mechs[i]);
+  if (!updateGameModeTimer(dt)) return;
+  for (let i = 0; i < mechs.length; i++) simulateMech(mechs[i], dt);
   updateRangeVisuals(dt, elapsedSec);
   updateAimAutoLevel(dt);
 
@@ -11828,46 +11433,83 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 
-// ロックオン確立後の赤い◇。左半分=左腕、右半分=右腕の「照準合わせ」進捗（firstShotRatio 0→1）を上から下へ塗る。
-// 両腕とも初弾発射可能になると全周が明るく点滅する。
+// ---------------------------------------------------------------------------
+// ロックオン表示  ＜◇＞
+//   ◇   : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
+//   ＜＞ : 左「＜」= 左腕、右「＞」= 右腕の照準合わせ（firstShotRatio 0→1）。
+//          始まる前は白。経過とともに先端（上下の中央）から上下の端へ向かって赤くなり、完了で全体が赤。
+//          リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
+// ---------------------------------------------------------------------------
+const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇と＜＞の線の太さ（他のHUDと同じ細線）
+const LOCK_CHEVRON_GAP = 5;             // ◇の左右の頂点から＜＞の先端までの距離(px)
+const LOCK_CHEVRON_WIDTH = 6;           // ＜＞の横幅(px)
+const LOCK_CHEVRON_HALF_HEIGHT = 10;    // ＜＞の上下の半分の高さ(px)
+const LOCK_CHEVRON_KICK = 8;            // リコイルではじかれる最大距離(px)
+const LOCK_CHEVRON_KICK_OUT = 0.15;     // リコイル時間のうち、はじかれて外へ出るまでの割合（残りで戻る）
+
+// リコイルの経過（0→1）から、＜＞が外側へずれる量（px）を返す。最初に素早く外へ跳ね、リコイル終了でちょうど 0 に戻る
+function getLockChevronKick(armState) {
+  const dur = armState.recoilDuration || 0;
+  if (!(dur > 0) || !(armState.recoilTimer > 0)) return 0;
+  const p = THREE.MathUtils.clamp(1 - armState.recoilTimer / dur, 0, 1);
+  if (p < LOCK_CHEVRON_KICK_OUT) {
+    return LOCK_CHEVRON_KICK * Math.sin((p / LOCK_CHEVRON_KICK_OUT) * Math.PI * 0.5);
+  }
+  const q = (p - LOCK_CHEVRON_KICK_OUT) / (1 - LOCK_CHEVRON_KICK_OUT);
+  return LOCK_CHEVRON_KICK * (1 - q * q * (3 - 2 * q));
+}
+
+// ＜ または ＞ を1つ描く。tipX は先端（◇側と反対を向く頂点）の x、dir は外向き（＜ = -1、＞ = +1）
+function drawLockChevron(ctx, tipX, cy, dir, ratio) {
+  const endX = tipX - dir * LOCK_CHEVRON_WIDTH;
+  const h = LOCK_CHEVRON_HALF_HEIGHT;
+  const arm = (toY, t) => {
+    ctx.moveTo(tipX, cy);
+    ctx.lineTo(tipX + (endX - tipX) * t, cy + (toY - cy) * t);
+  };
+  // 下地（白）
+  ctx.strokeStyle = bmRgba('white', 0.9);
+  ctx.beginPath();
+  arm(cy - h, 1);
+  arm(cy + h, 1);
+  ctx.stroke();
+  // 照準合わせの進捗（赤）: 先端から上下の端へ伸びる
+  const t = THREE.MathUtils.clamp(ratio, 0, 1);
+  if (t > 0) {
+    ctx.strokeStyle = bmCss('red-500');
+    ctx.beginPath();
+    arm(cy - h, t);
+    arm(cy + h, t);
+    ctx.stroke();
+  }
+}
+
 function drawLockDiamond(ctx, cx, cy, r, occluded) {
   const lRatio = lockSystem.left.firstShotRatio ?? 0;
   const rRatio = lockSystem.right.firstShotRatio ?? 0;
-  const ready = lRatio >= 1 && rRatio >= 1;
-  const top = [cx, cy - r], right = [cx + r, cy], bottom = [cx, cy + r], left = [cx - r, cy];
-  const strokeHalf = (mid, ratio, color, width) => {
-    // top → mid → bottom の2辺を、全長に対する ratio だけ描く
-    const pts = [top, mid, bottom];
-    const segLen = Math.hypot(r, r);
-    let remain = ratio * segLen * 2;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length && remain > 0; i++) {
-      const t = Math.min(1, remain / segLen);
-      ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t);
-      remain -= segLen;
-    }
-    ctx.stroke();
-  };
   ctx.save();
-  if (occluded) ctx.setLineDash([5, 4]);
-  const pulse = ready ? 0.65 + 0.35 * Math.sin(performance.now() * 0.018) : 1;
-  ctx.globalAlpha = HUD_ALPHA_MAX * pulse;
-  if (ready) {
-    ctx.fillStyle = bmRgba('red-500', 0.28);
-    ctx.beginPath();
-    ctx.moveTo(top[0], top[1]); ctx.lineTo(right[0], right[1]); ctx.lineTo(bottom[0], bottom[1]); ctx.lineTo(left[0], left[1]);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // 下地（暗い赤）→ 進捗（明るい赤）
-  strokeHalf(left, 1, bmRgba('red-900', 0.9), 2.2);
-  strokeHalf(right, 1, bmRgba('red-900', 0.9), 2.2);
-  const col = ready ? bmCss('red-300') : bmCss('red-500');
-  strokeHalf(left, Math.min(1, lRatio), col, 2.6);
-  strokeHalf(right, Math.min(1, rRatio), col, 2.6);
+  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (occluded) ctx.setLineDash([4, 3]);
+
+  // ◇（ロックオン成立）
+  ctx.strokeStyle = bmCss('red-500');
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r, cy);
+  ctx.closePath();
+  ctx.stroke();
+
+  // ＜＞（左腕・右腕の照準合わせとリコイル）
+  ctx.setLineDash([]);
+  const leftTip = cx - r - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left);
+  const rightTip = cx + r + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right);
+  drawLockChevron(ctx, leftTip, cy, -1, lRatio);
+  drawLockChevron(ctx, rightTip, cy, 1, rRatio);
   ctx.restore();
 }
 
@@ -12146,11 +11788,8 @@ function drawOverlay2D() {
       1
     );
     const fadeIn = THREE.MathUtils.clamp((elapsed - LONG_TAP_GAUGE_DELAY) / 55, 0, 1);
-    const preview = input.longTapPreview;
-    const isCover = preview.type === 'COVER';
-    const isBrake = preview.type === 'BRAKE';
-    const accentHex = isCover ? bmCss('emerald-400') : bmCss('sky-400');
-    const accentRgb = isCover ? '52, 211, 153' : '56, 189, 248';
+    const accentHex = bmCss('sky-400');
+    const accentRgb = '56, 189, 248';
     const pt = toCanvasLocal(input.startX, input.startY);
     const tx = pt.x;
     const ty = pt.y;
@@ -12198,14 +11837,11 @@ function drawOverlay2D() {
     ctx2d.font = '900 9px -apple-system, sans-serif';
     ctx2d.textAlign = 'center';
     ctx2d.textBaseline = 'middle';
-    ctx2d.fillText(isCover ? 'COVER' : (isBrake ? 'BRAKE' : 'MOVE'), gx, gy - 5);
+    ctx2d.fillText('BRAKE', gx, gy - 5);
 
     ctx2d.fillStyle = bmCss('slate-200');
     ctx2d.font = '800 10px -apple-system, sans-serif';
-    const subLabel = isBrake
-      ? `${Math.round(p * 100)}%`
-      : `${Math.round(preview.dist)}m`;
-    ctx2d.fillText(subLabel, gx, gy + 7);
+    ctx2d.fillText(`${Math.round(p * 100)}%`, gx, gy + 7);
     ctx2d.restore();
   }
 
@@ -12213,7 +11849,7 @@ function drawOverlay2D() {
     const ratio = THREE.MathUtils.clamp(longTapPulse.life / longTapPulse.maxLife, 0, 1);
     const progress = 1.0 - ratio;
     const { gx, gy, radius } = computeLongTapGaugeAnchor(longTapPulse.x, longTapPulse.y, cssW, cssH);
-    const pulseColor = longTapPulse.type === 'COVER' ? '52, 211, 153' : '56, 189, 248';
+    const pulseColor = '56, 189, 248';
     ctx2d.save();
     ctx2d.strokeStyle = `rgba(${pulseColor}, ${(ratio * 0.9).toFixed(3)})`;
     ctx2d.lineWidth = 3.0 * ratio + 1.0;
@@ -12301,7 +11937,6 @@ function resetAll(customFeedback = null) {
     scene.add(tr.lineMesh);
     vaporTrails.push(tr);
   }
-  clearAutoRoute();
   mech.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
   mech.vel.set(0, 0, 0);
   mech.yaw = 0;
@@ -12320,9 +11955,12 @@ function resetAll(customFeedback = null) {
   mech.airBrakeTimer = 0;
   mech.airBrakeRamp = 0;
   mech.airBrakeParticleTimer = 0;
+  // 切り返し・連続後退の判定時刻は simTime 基準。試合開始で simTime が 0 に戻るので、前の試合の値を消す
+  mech.lastSlideSign = 0;
+  mech.lastSlideTime = 0;
+  mech.lastDownFlickTime = -Infinity;
   mech.boostGauge = 100;
   mech.overheated = false;
-  mech.crouchFactor = 0;
   mech.meleeSwingTimer = 0;
   mech.leftMeleeSwingTimer = 0;
   mech.rightMeleeSwingTimer = 0;
@@ -12351,13 +11989,13 @@ function resetAll(customFeedback = null) {
   swipeSmooth.pendingYaw = 0;
   swipeSmooth.pendingPitch = 0;
   swipeSmooth.lastAngularSpeed = 0;
+  for (let i = 0; i < mechs.length; i++) mechs[i].commands.length = 0;
   autoLevelIdleTimer = 0;
   longTapPulse = null;
   input.longTapPreview = null;
   clearTouchViz();
 
   springCam.initialized = false;
-  springCam.coverLockDolly = 0;
   springCam.lockBlend = 0;
   springCam.lockEngageTimer = 0;
   springCam.lockAcquireElapsed = 0;
@@ -12424,7 +12062,10 @@ function switchBattleArea(areaKey) {
 
 updateAreaButtonsUI();
 
-function startMode(modeKey) {
+// opts.seed: 試合のシード（対人VS ではホストが配る値を渡す。省略時は新しく作る）
+function startMode(modeKey, opts = {}) {
+  setMatchSeed(opts.seed ?? makeMatchSeed());
+  resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
   if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
   gameModeState.mode = modeKey === 'MODE_120' ? 'MODE_120' : 'TEST';
@@ -12561,8 +12202,8 @@ const GUERRILLA_KILL_CALLS = [
 ];
 let lastGuerrillaCallIdx = -1;
 function showGuerrillaKillComms() {
-  let idx = Math.floor(Math.random() * GUERRILLA_KILL_CALLS.length);
-  if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(Math.random() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
+  let idx = Math.floor(fxRandom() * GUERRILLA_KILL_CALLS.length);
+  if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(fxRandom() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
   lastGuerrillaCallIdx = idx;
   showComms(GUERRILLA_KILL_CALLS[idx], 3.5, undefined, 'callname.guerrilla');
 }
@@ -12577,7 +12218,7 @@ function updateCommsDebug(dt) {
   commsDebug.timer -= dt;
   if (commsDebug.timer > 0) return;
   commsDebug.timer = 3.0;
-  const [key, speaker] = COMMS_DEBUG_LINES[Math.floor(Math.random() * COMMS_DEBUG_LINES.length)];
+  const [key, speaker] = COMMS_DEBUG_LINES[Math.floor(fxRandom() * COMMS_DEBUG_LINES.length)];
   showComms(key, 2.6, undefined, speaker);
 }
 if (commsDebugBtn) {
@@ -12805,25 +12446,52 @@ springSlider.addEventListener('input', () => {
 
 // ============================================================================
 // 17-main-loop.js
-// メインループ（stepFrame/animate）・ウォッチドッグ・起動
-// 主な定義: lastFrameTime, startTimeMs, lastTickWallMs, reportedLoopError, stepFrame, animate, watchdogId
+// メインループ（固定ステップの stepFrame/animate）・ウォッチドッグ・起動
+// 主な定義: SIM_HZ, SIM_DT, MAX_SIM_STEPS_PER_FRAME, lastFrameTime, lastTickWallMs, simAccumulator, simTime, simTick, resetMatchClock, stepFrame, animate, watchdogId
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
+// ---- 固定ステップ ---------------------------------------------------------------
+// シミュレーションは常に SIM_DT（1/60秒）刻みで進める。画面の更新間隔（60Hz/120Hz・処理落ち）に
+// 左右されないので、対人VS で全端末の挙動を揃えられる。描画は毎フレーム1回。
+// 処理落ちで溜まった時間は1フレームあたり MAX_SIM_STEPS_PER_FRAME ステップまで消化し、残りは捨てる。
+const SIM_HZ = 60;
+const SIM_DT = 1 / SIM_HZ;
+const MAX_SIM_STEPS_PER_FRAME = 5;
+const MAX_FRAME_GAP_SEC = 0.25;
+
 let lastFrameTime = performance.now();
-let startTimeMs = lastFrameTime;
 let lastTickWallMs = lastFrameTime;
 let reportedLoopError = false;
+let simAccumulator = 0;
+let simTime = 0;   // シミュレーションの経過秒（ステップの累計）
+let simTick = 0;   // 経過ステップ数
+
+// 試合開始時にシミュレーション時刻を 0 に戻す（全端末で敵の動きなどの位相を揃える）
+function resetMatchClock() {
+  simAccumulator = 0;
+  simTime = 0;
+  simTick = 0;
+}
 
 function stepFrame(now) {
-  const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+  const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
   lastTickWallMs = performance.now();
-  const elapsedSec = (now - startTimeMs) / 1000;
 
   try {
-    updateSimulation(dt, elapsedSec);
+    updateLocalInput(now);
+    simAccumulator += frameDt;
+    let steps = 0;
+    while (simAccumulator >= SIM_DT && steps < MAX_SIM_STEPS_PER_FRAME) {
+      updateSimulation(SIM_DT, simTime);
+      simAccumulator -= SIM_DT;
+      simTime += SIM_DT;
+      simTick++;
+      steps++;
+    }
+    if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
     renderer.render(scene, camera);
     drawOverlay2D();
   } catch (err) {
@@ -12892,6 +12560,7 @@ const GAME_PARTS = [
   'js/game/09-player-camera.js',
   'js/game/10-movement-routing.js',
   'js/game/11-combat.js',
+  'js/game/11b-mech-commands.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

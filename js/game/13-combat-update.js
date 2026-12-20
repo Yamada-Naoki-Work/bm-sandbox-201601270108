@@ -19,7 +19,7 @@ function fireArmShot(armKey, weapon, target) {
   aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
 
   const baseDir = aimPos.sub(muzzle).normalize();
-  const spreadMul = mech.state === 'COVER' ? 1.75 : 1.0;
+  const spreadMul = 1.0;
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
@@ -30,9 +30,9 @@ function fireArmShot(armKey, weapon, target) {
   for (let i = 0; i < weapon.pellets; i++) {
     const dir = baseDir.clone();
     const sp = weapon.spread * spreadMul;
-    dir.x += (Math.random() - 0.5) * sp;
-    dir.y += (Math.random() - 0.5) * sp;
-    dir.z += (Math.random() - 0.5) * sp;
+    dir.x += (simRandom() - 0.5) * sp;
+    dir.y += (simRandom() - 0.5) * sp;
+    dir.z += (simRandom() - 0.5) * sp;
     dir.normalize();
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, true, mech.pos, impactPerPellet);
   }
@@ -298,7 +298,6 @@ function updateLockOnAndOrbitCamera(dt) {
   reticleBox.classList.toggle('locking', !target && captureRatio > 0);
   reticleBox.classList.toggle('orbiting', Boolean(target && orbitLockCamEnabled));
   reticleBox.classList.toggle('melee', Boolean(meleeTarget));
-  reticleBox.classList.toggle('cover-shot', mech.state === 'COVER');
 
   if (target && target.alive) {
     reticleTag.textContent = `${target.name} ${dist.toFixed(0)}m`;
@@ -440,12 +439,12 @@ function updateEnemies(dt, elapsedSec) {
 
     e.fireCooldown -= dt;
     if (enemyAttackEnabled && hasLos && e.fireCooldown <= 0) {
-      e.fireCooldown = e.fireRate + Math.random() * 0.6;
+      e.fireCooldown = e.fireRate + simRandom() * 0.6;
       const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
       const aimTarget = new THREE.Vector3(
-        mech.pos.x + (Math.random() - 0.5) * 1.4,
-        mech.pos.y + TORSO_CORE_Y - mech.crouchFactor * 0.3 + (Math.random() - 0.5) * 0.6,
-        mech.pos.z + (Math.random() - 0.5) * 1.4
+        mech.pos.x + (simRandom() - 0.5) * 1.4,
+        mech.pos.y + TORSO_CORE_Y + (simRandom() - 0.5) * 0.6,
+        mech.pos.z + (simRandom() - 0.5) * 1.4
       );
       const shotDir = aimTarget.sub(muzzle).normalize();
       spawnProjectile(muzzle, shotDir, 42.0, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
@@ -462,7 +461,7 @@ function updateEnemies(dt, elapsedSec) {
       distToPlayer >= ENEMY_GRENADE_SPEC.minRange &&
       distToPlayer <= ENEMY_GRENADE_SPEC.maxRange
     ) {
-      e.grenadeReloadTimer = ENEMY_GRENADE_SPEC.reloadTime + Math.random() * 1.2;
+      e.grenadeReloadTimer = ENEMY_GRENADE_SPEC.reloadTime + simRandom() * 1.2;
       const leadPos = new THREE.Vector3(
         mech.pos.x + mech.vel.x * 0.45,
         mech.pos.y,
@@ -571,7 +570,7 @@ function updateProjectiles(dt) {
         remove = true;
       }
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
-      const pCoreY = mech.pos.y + TORSO_CORE_Y - mech.crouchFactor * 0.35;
+      const pCoreY = mech.pos.y + TORSO_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
       if (res.distSq < 1.35 * 1.35 && res.t <= wallT) {
         p.pos.set(

@@ -4,6 +4,38 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00085.20261220_21-00-00]
+- Lock-on HUD redesigned as < diamond >: the diamond is now only the lock-on indicator (drawn in a thin red line, like the other HUD lines, as soon as the lock is established; dashed when the target is hidden) and no longer shows the aiming progress or blinks
+- New < and > on the left and right of the diamond for the left and right arm: white before aiming starts, turning red from the tip (vertical center) toward the top and bottom ends as the aiming time (lockDuration) passes, fully red when aiming is complete; each arm is handled separately
+- On recoil, the arm's < or > is knocked horizontally outward from the diamond (up to 8 px, in the first 15% of the recoil time) and comes back to its place exactly when the recoil ends (sizes and timing are the LOCK_* constants in js/game/15-overlay2d.js)
+- tests/smoke.js: added a test for the recoil kick timing
+
+[Ver.1.02.00084.20261220_20-30-00]
+- Reverse-thrust brake now works on the ground as well as in the air: long-tap anywhere to damp horizontal inertia in any state (boost, slide, idle, airborne); landing no longer cancels an active brake, so holding the long-tap keeps braking through the landing
+- The brake strength is one constant for ground and air (RETRO_BRAKE_RATE = 2.1 per second, added on top of normal drag, in js/game/14-simulation.js); the BRAKE state badge and thruster exhaust now also show on the ground
+- Renamed the command AIR_BRAKE to RETRO (triggerRetroThrust / execRetroThrust) and the feedback text fb.airbrake to fb.retro_brake; updated the long-tap tip
+- Fixed: the cut-back slide and chain back-boost windows could trigger right after starting a new match, because the previous match's timestamps were kept while the match clock restarted at 0; they are now cleared when a match starts
+- tests/smoke.js: added a test that the brake damps speed on the ground during a back boost and a slide
+
+[Ver.1.02.00083.20261220_20-00-00]
+- Removed moving to cover from the spec: long-tapping a wall or the ground no longer starts an automatic move (route line, target ring and obstacle outline removed); long-tap in the air (reverse-thrust brake) is unchanged
+- Removed the COVER state that only that move could reach: crouching, reduced damage (x0.45), reduced knockback, faster boost regen, wider spread, the cover camera dolly, the cover reticle style and the COVER/AUTO_MOVE state badge
+- Removed the MOVE_TO command, the auto-move state of each mech, the route and cover texts (fb.route_*, fb.arrived_*), and updated the long-tap tip
+- tests/smoke.js: the behavior fingerprint now starts the match with a fixed seed (starting from the button derived the seed from the visual random stream, which shifts whenever the number of three.js objects created at startup changes); re-baselined (mech and enemy state are identical to the previous version under the same seed; only visual particle counts differ)
+
+[Ver.1.02.00082.20261220_19-30-00]
+- VS mode groundwork: separated input from simulation. Touch input now only decides what the player wants and queues a command on the mech (TAP, FLICK, AIM, MOVE_TO, AIR_BRAKE, EQUIP; plain data that can be sent over the network, screen-only info such as the tap position is kept apart in cmd.ui); the mech state is changed only when the fixed step runs the commands (new js/game/11b-mech-commands.js, called at the start of updateSimulation)
+- The command handlers take the target mech and only do camera kicks, sounds, feedback text and touch visuals for the local mech; aim smoothing (applySmoothSwipe) now runs per mech in simulateMech
+- Each mech now has its own command queue, aim accumulator, equipped weapons and lock-state reference (the local mech still uses equippedArms and lockSystem)
+- The cut-back slide window (0.75 s) and the chain back-boost window (0.62 s) are now measured in simulation time instead of real time
+- No behavior change (the behavior fingerprint is unchanged); tests/smoke.js: added a test that sends every command type as JSON to a second, non-local mech and checks that it moves exactly like the local mech
+
+[Ver.1.02.00081.20261220_19-00-00]
+- VS mode groundwork 1/3 (mechs as a list): mech state is now created by createMechState() and kept in mechs[] (mech is still the local player's mech); per-mech simulation functions take the target mech as their last argument (simulateMech runs them for every mech), and screen/input/camera side effects only happen for the local mech (m.isLocal). No behavior change (verified with the behavior fingerprint before the other steps)
+- VS mode groundwork 2/3 (fixed timestep): the simulation now always advances in fixed 1/60 s steps, independent of the display refresh rate (60/120 Hz) or frame drops (up to 5 steps per frame, the rest is dropped); touch-input timing (long tap, radial hold) runs once per frame outside the steps; the match clock (simTime) restarts at 0 when a mode starts
+- VS mode groundwork 3/3 (seeded random numbers): new js/08-rng.js with simRandom() (anything that affects the outcome, seeded per match; startMode(mode, { seed }) for VS) and fxRandom() (visual-only effects, comms line choice, audio noise); build.py now stops if Math.random() is used directly
+- tests/smoke.js: added a determinism test (same seed and inputs give identical results at 60 Hz and 120 Hz and with a different visual random stream); re-baselined the behavior fingerprint (enemy motion now follows the match clock instead of time since page load, and the step is exactly 1/60 s)
+
 [Ver.1.02.00080.20261220_18-30-00]
 - Added a network test page for the planned VS mode (tools/net-spike/, not part of the game): connects phones with WebRTC data channels and no server, by exchanging QR codes both ways (host shows an invite QR, the client reads it and shows a reply QR, the host reads that); measures round-trip time, jitter and packet loss while sending VS-sized traffic (20 snapshots/s of 6 mechs from the host, 20 inputs/s from each client); up to 6 clients
 - tools/net-spike/sdp-pack.js packs the connection info (SDP) into about 100 characters so the QR stays small (37x37); it is the part to be moved into the game later

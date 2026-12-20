@@ -63,7 +63,6 @@ function resetAll(customFeedback = null) {
     scene.add(tr.lineMesh);
     vaporTrails.push(tr);
   }
-  clearAutoRoute();
   mech.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
   mech.vel.set(0, 0, 0);
   mech.yaw = 0;
@@ -82,9 +81,12 @@ function resetAll(customFeedback = null) {
   mech.airBrakeTimer = 0;
   mech.airBrakeRamp = 0;
   mech.airBrakeParticleTimer = 0;
+  // 切り返し・連続後退の判定時刻は simTime 基準。試合開始で simTime が 0 に戻るので、前の試合の値を消す
+  mech.lastSlideSign = 0;
+  mech.lastSlideTime = 0;
+  mech.lastDownFlickTime = -Infinity;
   mech.boostGauge = 100;
   mech.overheated = false;
-  mech.crouchFactor = 0;
   mech.meleeSwingTimer = 0;
   mech.leftMeleeSwingTimer = 0;
   mech.rightMeleeSwingTimer = 0;
@@ -113,13 +115,13 @@ function resetAll(customFeedback = null) {
   swipeSmooth.pendingYaw = 0;
   swipeSmooth.pendingPitch = 0;
   swipeSmooth.lastAngularSpeed = 0;
+  for (let i = 0; i < mechs.length; i++) mechs[i].commands.length = 0;
   autoLevelIdleTimer = 0;
   longTapPulse = null;
   input.longTapPreview = null;
   clearTouchViz();
 
   springCam.initialized = false;
-  springCam.coverLockDolly = 0;
   springCam.lockBlend = 0;
   springCam.lockEngageTimer = 0;
   springCam.lockAcquireElapsed = 0;
@@ -186,7 +188,10 @@ function switchBattleArea(areaKey) {
 
 updateAreaButtonsUI();
 
-function startMode(modeKey) {
+// opts.seed: 試合のシード（対人VS ではホストが配る値を渡す。省略時は新しく作る）
+function startMode(modeKey, opts = {}) {
+  setMatchSeed(opts.seed ?? makeMatchSeed());
+  resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
   if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
   gameModeState.mode = modeKey === 'MODE_120' ? 'MODE_120' : 'TEST';
@@ -323,8 +328,8 @@ const GUERRILLA_KILL_CALLS = [
 ];
 let lastGuerrillaCallIdx = -1;
 function showGuerrillaKillComms() {
-  let idx = Math.floor(Math.random() * GUERRILLA_KILL_CALLS.length);
-  if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(Math.random() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
+  let idx = Math.floor(fxRandom() * GUERRILLA_KILL_CALLS.length);
+  if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(fxRandom() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
   lastGuerrillaCallIdx = idx;
   showComms(GUERRILLA_KILL_CALLS[idx], 3.5, undefined, 'callname.guerrilla');
 }
@@ -339,7 +344,7 @@ function updateCommsDebug(dt) {
   commsDebug.timer -= dt;
   if (commsDebug.timer > 0) return;
   commsDebug.timer = 3.0;
-  const [key, speaker] = COMMS_DEBUG_LINES[Math.floor(Math.random() * COMMS_DEBUG_LINES.length)];
+  const [key, speaker] = COMMS_DEBUG_LINES[Math.floor(fxRandom() * COMMS_DEBUG_LINES.length)];
   showComms(key, 2.6, undefined, speaker);
 }
 if (commsDebugBtn) {

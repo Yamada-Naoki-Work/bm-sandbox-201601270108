@@ -1085,11 +1085,6 @@ html, body {
   transform: scale(1.06);
 }
 
-.reticle-box.cover-shot .reticle-ring {
-  border-color: rgb(var(--c-emerald-400));
-  border-style: dotted;
-}
-
 .reticle-cross::before, .reticle-cross::after {
   opacity: 0.8;
   content: "";
@@ -1226,7 +1221,6 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 }
 .state-badge.boost { background: rgba(var(--c-amber-500), 0.25); border-color: rgb(var(--c-amber-500)); color: rgb(var(--c-amber-100)); }
 .state-badge.slide { background: rgba(var(--c-pink-500), 0.25); border-color: rgb(var(--c-pink-400)); color: rgb(var(--c-pink-100)); }
-.state-badge.cover { background: rgba(var(--c-emerald-500), 0.25); border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .state-badge.brake { background: rgba(var(--c-red-500), 0.28); border-color: rgb(var(--c-red-400)); color: rgb(var(--c-red-100)); }
 .state-badge.melee { background: rgba(var(--c-orange-500), 0.32); border-color: rgb(var(--c-orange-400)); color: rgb(var(--c-orange-100)); }
 

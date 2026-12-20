@@ -87,6 +87,6 @@ function isEnemyVisibleFromCamera(enemy) {
   const now = performance.now();
   if (enemy._visNextAt !== undefined && now < enemy._visNextAt) return enemy._visCached;
   enemy._visCached = computeEnemyVisibleFromCamera(enemy);
-  enemy._visNextAt = now + 90 + Math.random() * 50;
+  enemy._visNextAt = now + 90 + fxRandom() * 50;
   return enemy._visCached;
 }

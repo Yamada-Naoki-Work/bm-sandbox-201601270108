@@ -156,7 +156,7 @@ HTML を含みます（`<b>` と色クラス）。
 | tips.swap | <b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装 | <b>Hold swap button:</b> shows 8/9/10 o'clock (left arm) and 2/3/4 o'clock (right arm) → swipe from center, release to swap |
 | tips.tap | <b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b> | <b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">BL equipped + locked within 15 m: slash</b> |
 | tips.flick | <b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除 | <b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock |
-| tips.longtap | <b class="green">壁/地面ロングタップ:</b> 初速ブースト移動＆カバー / <b>空中ロングタップ:</b> 逆噴射ブレーキ | <b class="green">Long-tap wall/ground:</b> boost-start move and cover / <b>Long-tap in air:</b> reverse-thrust brake |
+| tips.longtap | <b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰） | <b>Long-tap:</b> reverse-thrust brake (damps inertia on the ground or in the air) |
 
 ## 戦闘HUD
 
@@ -209,7 +209,7 @@ HTML を含みます（`<b>` と色クラス）。
 |---|---|---|
 | fb.overheat | OVERHEAT! 100%回復までブースト推力30%低下 | OVERHEAT! Boost thrust -30% until fully recovered |
 | fb.boost_recovered | BOOST SYSTEM RECOVERED | BOOST SYSTEM RECOVERED |
-| fb.airbrake | AIR BRAKE 逆噴射水平慣性相殺 | AIR BRAKE: reverse thrust cancels horizontal inertia |
+| fb.retro_brake | RETRO BRAKE 逆噴射で水平慣性を減衰 | RETRO BRAKE: reverse thrust damps horizontal inertia |
 | fb.reboost | RE-BOOST 連続加速！ | RE-BOOST: chained acceleration! |
 | fb.frontboost | FRONT BOOST 前進加速 | FRONT BOOST: forward acceleration |
 | fb.cutback_right | CUTBACK RIGHT 右切り返しスライド | CUTBACK RIGHT: right reversal slide |
@@ -227,7 +227,3 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.redeploy_done | 再展開完了・戦闘再開 | Redeploy complete - combat resumed |
 | fb.enemy_grenade | ⚠ {name} 榴弾発射！着弾範囲 半径{r}m に警戒 | ⚠ {name} fired a grenade! Beware blast radius {r} m |
 | fb.grenade_throw | GRENADE 投擲！着弾範囲 半径{r}m | GRENADE thrown! Blast radius {r} m |
-| fb.route_cover | カバー移動ルート設定（手前面へ回避カーブ展開） | Cover route set (dodging curve to the near face) |
-| fb.route_point | ポイント移動ルート設定（障害物回避カーブ） | Point route set (obstacle-avoiding curve) |
-| fb.arrived_cover | カバー展開完了（被弾ダメージ軽減・射撃可） | Cover deployed (reduced damage, firing allowed) |
-| fb.arrived_point | 目標ポイント到達 | Target point reached |

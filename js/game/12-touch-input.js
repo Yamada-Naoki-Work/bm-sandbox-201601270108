@@ -1,19 +1,18 @@
 // ============================================================================
 // 12-touch-input.js
-// スワイプ/タップ/フリック処理とポインタイベント登録
-// 主な定義: swipeSmooth, SWIPE_SMOOTH_RATE, autoLevelIdleTimer, enqueueSwipeDelta, applySmoothSwipe, lastDownFlickTime, applyLowBoostHop, triggerTapAction, beginTouchViz, updateActiveTouchViz, recordFlickViz, finishTouchViz, updateTouchViz, clearTouchViz, … (+9)
+// スワイプ/タップ/フリックの判定（機体へのコマンドに変換して積む）とポインタイベント登録
+// 主な定義: swipeSmooth, SWIPE_SMOOTH_RATE, autoLevelIdleTimer, enqueueSwipeDelta, applySmoothSwipe, triggerTapAction, beginTouchViz, updateActiveTouchViz, recordFlickViz, finishTouchViz, updateTouchViz, clearTouchViz, … (+9)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-const swipeSmooth = {
-  pendingYaw: 0,
-  pendingPitch: 0,
-  lastAngularSpeed: 0
-};
+// 照準の回転の溜まり（自機の m.aim と同じもの。カメラなど自機の表示処理から参照される）
+const swipeSmooth = mech.aim;
 const SWIPE_SMOOTH_RATE = 24.0;
 let autoLevelIdleTimer = 0;
 
+// スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
+// 感度はこの端末のカメラの画角で決まるので、変換は入力側で行う
 function enqueueSwipeDelta(dx, dy) {
   const isLockedOrbit = Boolean(lockSystem.lockedTarget && orbitLockCamEnabled);
   const fovScale = isLockedOrbit
@@ -25,122 +24,36 @@ function enqueueSwipeDelta(dx, dy) {
         1.45
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;
-  swipeSmooth.pendingYaw -= dx * sens;
-  const targetPitch = mech.pitch + swipeSmooth.pendingPitch + dy * sens * 0.85;
-  const clampedTarget = THREE.MathUtils.clamp(targetPitch, FREE_PITCH_MIN, FREE_PITCH_MAX);
-  swipeSmooth.pendingPitch = clampedTarget - mech.pitch;
+  queueMechCommand(mech, { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85, reset: false });
 }
 
-function applySmoothSwipe(dt) {
+function applySmoothSwipe(dt, m = mech) {
+  const aim = m.aim;
   const alpha = 1.0 - Math.exp(-SWIPE_SMOOTH_RATE * dt);
   let stepY = 0;
   let stepP = 0;
-  if (Math.abs(swipeSmooth.pendingYaw) > 1e-5) {
-    stepY = swipeSmooth.pendingYaw * alpha;
-    mech.yaw += stepY;
-    swipeSmooth.pendingYaw -= stepY;
+  if (Math.abs(aim.pendingYaw) > 1e-5) {
+    stepY = aim.pendingYaw * alpha;
+    m.yaw += stepY;
+    aim.pendingYaw -= stepY;
   } else {
-    swipeSmooth.pendingYaw = 0;
+    aim.pendingYaw = 0;
   }
-  if (Math.abs(swipeSmooth.pendingPitch) > 1e-5) {
-    stepP = swipeSmooth.pendingPitch * alpha;
-    mech.pitch = THREE.MathUtils.clamp(mech.pitch + stepP, FREE_PITCH_MIN, FREE_PITCH_MAX);
-    swipeSmooth.pendingPitch -= stepP;
+  if (Math.abs(aim.pendingPitch) > 1e-5) {
+    stepP = aim.pendingPitch * alpha;
+    m.pitch = THREE.MathUtils.clamp(m.pitch + stepP, FREE_PITCH_MIN, FREE_PITCH_MAX);
+    aim.pendingPitch -= stepP;
   } else {
-    swipeSmooth.pendingPitch = 0;
+    aim.pendingPitch = 0;
   }
   const instantSpeed = Math.hypot(stepY, stepP) / Math.max(0.001, dt);
-  swipeSmooth.lastAngularSpeed += (instantSpeed - swipeSmooth.lastAngularSpeed) * (1.0 - Math.exp(-16.0 * dt));
+  aim.lastAngularSpeed += (instantSpeed - aim.lastAngularSpeed) * (1.0 - Math.exp(-16.0 * dt));
 }
 
-let lastDownFlickTime = 0;
-
-function applyLowBoostHop(boostMul) {
-  if (!mech.isGrounded) return;
-  const isFlickBoosting = (mech.state === 'BOOST' || mech.state === 'SLIDE') && mech.boostSource === 'FLICK';
-  if (isFlickBoosting) return;
-  mech.vel.y = Math.max(mech.vel.y, 5.0 * Math.min(1.15, boostMul));
-  mech.isGrounded = false;
-}
-
+// タップ: 前ブースト／近接攻撃の TAP コマンドを積む（実行は次の固定ステップ。11b-mech-commands.js の execTap）
 function triggerTapAction(clientX = null, clientY = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
-  clearAutoRoute();
-
-  const meleeArm = getReadyMeleeArm();
-  const meleeTarget = meleeArm ? lockSystem.lockedTarget : null;
-  if (meleeArm && meleeTarget && meleeTarget.alive) {
-    consumeBoost(18);
-    const boostMul = getBoostThrustMultiplier();
-    const toE = meleeTarget.pos.clone().sub(mech.pos);
-    const dist = Math.max(0.1, toE.length());
-    toE.y = 0;
-    if (toE.lengthSq() > 1e-4) toE.normalize();
-
-    mech.yaw = Math.atan2(-toE.x, -toE.z);
-    mech.vel.x = toE.x * Math.min(34.0, dist * 3.1) * boostMul;
-    mech.vel.z = toE.z * Math.min(34.0, dist * 3.1) * boostMul;
-    mech.state = 'MELEE';
-    mech.boostSource = 'NONE';
-    mech.stateTimer = 0.34;
-    mech.meleeSwingTimer = 0.34;
-    mech.lastSlashArm = meleeArm;
-    if (meleeArm === 'LEFT') {
-      mech.leftMeleeSwingTimer = 0.34;
-      lockSystem.left.recoilDuration = WEAPONS.BL.recoil || 0.45;
-      lockSystem.left.recoilTimer = lockSystem.left.recoilDuration;
-      lockSystem.left.pendingReload = true;
-      lockSystem.left.reloadTimer = 0;
-      lockSystem.left.lockProgress = 0;
-    } else {
-      mech.rightMeleeSwingTimer = 0.34;
-      lockSystem.right.recoilDuration = WEAPONS.BL.recoil || 0.45;
-      lockSystem.right.recoilTimer = lockSystem.right.recoilDuration;
-      lockSystem.right.pendingReload = true;
-      lockSystem.right.reloadTimer = 0;
-      lockSystem.right.lockProgress = 0;
-    }
-    slashEffectTimer = 0.28;
-    kickSpringCamera(0, 0, 7.2 * boostMul);
-    MechAudio.playBlade();
-    if (clientX !== null && clientY !== null) {
-      recordTapViz(clientX, clientY, bmCss('orange-400'), 'SLASH');
-    }
-
-    damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
-    showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
-    return;
-  }
-
-  consumeBoost(16);
-  const boostMul = getBoostThrustMultiplier();
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const isReBoost = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'BRAKE';
-  const power = (isReBoost ? 31.5 : 27.5) * boostMul;
-
-  const curFwdVel = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-  const curSideVel = mech.vel.x * (-fwd.z) + mech.vel.z * fwd.x;
-  let effectiveFwdVel = curFwdVel;
-  if (curFwdVel < 0) {
-    const oppAtten = mech.isGrounded ? 0.55 : 0.20;
-    effectiveFwdVel = curFwdVel * oppAtten;
-  }
-  const sideKeep = mech.isGrounded ? 0.75 : 0.45;
-
-  applyLowBoostHop(boostMul);
-  mech.vel.x = fwd.x * (power + effectiveFwdVel * 0.25) + (-fwd.z) * curSideVel * sideKeep;
-  mech.vel.z = fwd.z * (power + effectiveFwdVel * 0.25) + (fwd.x) * curSideVel * sideKeep;
-  mech.state = 'BOOST';
-  mech.boostSource = 'TAP';
-  mech.stateTimer = 0.42;
-  mech.boostStage = isReBoost ? 2 : 1;
-  kickSpringCamera(0, 0, (isReBoost ? 8.2 : 6.5) * boostMul);
-  MechAudio.playBoost(isReBoost);
-  if (clientX !== null && clientY !== null) {
-    recordTapViz(clientX, clientY, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
-  }
-  spawnParticles(mech.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
-  showActionFeedback(isReBoost ? tx('fb.reboost') : tx('fb.frontboost'), isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
+  queueMechCommand(mech, { type: 'TAP', ui: (clientX !== null && clientY !== null) ? { x: clientX, y: clientY } : null });
 }
 
 function beginTouchViz(clientX, clientY, now) {
@@ -250,144 +163,10 @@ function clearTouchViz() {
   touchViz.fadingTrails.length = 0;
 }
 
+// フリック: FLICK コマンドを積む（実行は次の固定ステップ。11b-mech-commands.js の execFlick）
 function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, endY = null, elapsedMs = 120) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
-  clearAutoRoute();
-
-  const absX = Math.abs(dx);
-  const absY = Math.abs(dy);
-  const boostMul = getBoostThrustMultiplier();
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
-
-  let vizColor = bmCss('pink-400');
-  let vizLabel = 'FLICK';
-
-  if (absX >= absY) {
-    const dirSign = dx > 0 ? 1 : -1;
-    const now = performance.now();
-    const isReversal =
-      mech.lastSlideSign !== 0 &&
-      mech.lastSlideSign !== dirSign &&
-      (now - mech.lastSlideTime) < 750;
-    const prevSideVel = mech.vel.x * right.x + mech.vel.z * right.z;
-    const isOppositeMomentum = prevSideVel * dirSign < -0.5;
-
-    consumeBoost(15);
-    applyLowBoostHop(boostMul);
-
-    let baseSideVel = prevSideVel;
-    if (prevSideVel * dirSign < 0) {
-      const oppKeep = mech.isGrounded ? 0.42 : 0.14;
-      baseSideVel = prevSideVel * oppKeep;
-    }
-
-    const baseSlideSpeed = (isReversal ? 20.5 : 26.5) * boostMul;
-    const forwardCarry = (mech.vel.x * fwd.x + mech.vel.z * fwd.z) * (mech.isGrounded ? 0.50 : 0.30);
-    const targetSideVel = dirSign * baseSlideSpeed;
-
-    if (isReversal || isOppositeMomentum) {
-      const blend = mech.isGrounded ? 0.34 : 0.58;
-      const nextSideVel = baseSideVel + (targetSideVel - baseSideVel) * blend;
-      const nextFwdVel = (mech.vel.x * fwd.x + mech.vel.z * fwd.z) * (mech.isGrounded ? 0.72 : 0.52) + forwardCarry * 0.28;
-      mech.vel.x = right.x * nextSideVel + fwd.x * nextFwdVel;
-      mech.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
-      mech.stateTimer = 0.44;
-      mech.slideBlendFactor = mech.isGrounded ? 0.22 : 0.42;
-      kickSpringCamera(dirSign * 0.55 * boostMul, 0, 0.2 * boostMul);
-    } else {
-      const blend = mech.isGrounded ? 0.54 : 0.68;
-      const nextSideVel = baseSideVel + (targetSideVel - baseSideVel) * blend;
-      const nextFwdVel = (mech.vel.x * fwd.x + mech.vel.z * fwd.z) * 0.45 + forwardCarry;
-      mech.vel.x = right.x * nextSideVel + fwd.x * nextFwdVel;
-      mech.vel.z = right.z * nextSideVel + fwd.z * nextFwdVel;
-      mech.stateTimer = 0.38;
-      mech.slideBlendFactor = 0.55;
-      kickSpringCamera(dirSign * 1.4 * boostMul, 0, 0.45 * boostMul);
-    }
-
-    mech.lastSlideSign = dirSign;
-    mech.lastSlideTime = now;
-    mech.state = 'SLIDE';
-    mech.boostSource = 'FLICK';
-    MechAudio.playBoost(false);
-    spawnParticles(mech.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
-    showActionFeedback(
-      isReversal ? (dirSign > 0 ? tx('fb.cutback_right') : tx('fb.cutback_left')) : (dirSign > 0 ? tx('fb.slide_right') : tx('fb.slide_left')),
-      bmCss('pink-400')
-    );
-    vizColor = bmCss('pink-400');
-    vizLabel = dirSign > 0 ? 'SLIDE R' : 'SLIDE L';
-  } else if (dy < 0) {
-    consumeBoost(18);
-    const curFwdVel = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-    if (curFwdVel < 0) {
-      const oppKeep = mech.isGrounded ? 0.50 : 0.18;
-      const sideVel = mech.vel.x * right.x + mech.vel.z * right.z;
-      const dampedFwd = curFwdVel * oppKeep;
-      mech.vel.x = fwd.x * dampedFwd + right.x * sideVel;
-      mech.vel.z = fwd.z * dampedFwd + right.z * sideVel;
-    }
-    mech.vel.y = 14.8 * Math.min(1.18, boostMul);
-    mech.vel.x += fwd.x * 8.5 * boostMul;
-    mech.vel.z += fwd.z * 8.5 * boostMul;
-    mech.isGrounded = false;
-    mech.state = 'JUMP';
-    mech.boostSource = 'FLICK';
-    mech.stateTimer = 0.55;
-    kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
-    MechAudio.playBoost(true);
-    spawnParticles(mech.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
-    showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
-    vizColor = bmCss('sky-400');
-    vizLabel = 'JUMP';
-  } else {
-    const fwdSpeed = mech.vel.x * fwd.x + mech.vel.z * fwd.z;
-    const now = performance.now();
-    const isChainBack = (now - lastDownFlickTime) < 620;
-    lastDownFlickTime = now;
-
-    if (fwdSpeed > 13.5) {
-      consumeBoost(10);
-      mech.vel.x *= 0.14;
-      mech.vel.z *= 0.14;
-      mech.state = 'BRAKE';
-      mech.boostSource = 'NONE';
-      mech.stateTimer = 0.28;
-      kickSpringCamera(0, 0, -3.6 * boostMul);
-      MechAudio.playBoost(false);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
-      showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
-      vizColor = bmCss('red-400');
-      vizLabel = 'BRAKE';
-    } else {
-      consumeBoost(16);
-      const backSpeed = (isChainBack ? 35.0 : 30.0) * boostMul;
-      let dampedFwd = fwdSpeed;
-      if (fwdSpeed > 0) {
-        const oppKeep = mech.isGrounded ? 0.45 : 0.15;
-        dampedFwd = fwdSpeed * oppKeep;
-      }
-      const sideVel = mech.vel.x * right.x + mech.vel.z * right.z;
-      const sideKeep = mech.isGrounded ? 0.75 : 0.40;
-      applyLowBoostHop(boostMul);
-      mech.vel.x = fwd.x * dampedFwd + (-fwd.x) * backSpeed + right.x * sideVel * sideKeep;
-      mech.vel.z = fwd.z * dampedFwd + (-fwd.z) * backSpeed + right.z * sideVel * sideKeep;
-      mech.state = 'BOOST';
-      mech.boostSource = 'FLICK';
-      mech.stateTimer = 0.42;
-      kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
-      MechAudio.playBoost(isChainBack);
-      spawnParticles(mech.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
-      showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
-      vizColor = bmCss('sky-400');
-      vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
-    }
-  }
-
-  if (startX !== null && startY !== null && endX !== null && endY !== null) {
-    recordFlickViz(startX, startY, endX, endY, elapsedMs, vizColor, vizLabel);
-  }
+  queueMechCommand(mech, { type: 'FLICK', dx, dy, ui: { startX, startY, endX, endY, elapsedMs } });
 }
 
 function computeLongTapGaugeAnchor(tx, ty, cssW, cssH) {
@@ -421,8 +200,7 @@ function commitSwipeMode(now) {
     clearLockPreservingView(tx('fb.swipe_unlock'), true);
     input.deferredDx = 0;
     input.deferredDy = 0;
-    swipeSmooth.pendingYaw = 0;
-    swipeSmooth.pendingPitch = 0;
+    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
   } else {
     if (Math.abs(input.deferredDx) > 0.01 || Math.abs(input.deferredDy) > 0.01) {
       enqueueSwipeDelta(input.deferredDx, input.deferredDy);
@@ -507,11 +285,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.deferredDy = 0;
   input.samples = [{ x: e.clientX, y: e.clientY, t: now }];
   input.longTapFired = false;
-  input.longTapPreview = !mech.isDestroyed
-    ? (mech.isGrounded
-        ? resolveLongPressDestination(e.clientX, e.clientY)
-        : { type: 'BRAKE', dist: Math.hypot(mech.vel.x, mech.vel.z) * 0.45 })
-    : null;
+  input.longTapPreview = !mech.isDestroyed ? { type: 'BRAKE' } : null;
   syncCenterSwapDimState();
   beginTouchViz(e.clientX, e.clientY, now);
   autoLevelIdleTimer = 0;

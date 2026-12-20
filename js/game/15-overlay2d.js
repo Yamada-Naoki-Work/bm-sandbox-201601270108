@@ -208,46 +208,83 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 
-// ロックオン確立後の赤い◇。左半分=左腕、右半分=右腕の「照準合わせ」進捗（firstShotRatio 0→1）を上から下へ塗る。
-// 両腕とも初弾発射可能になると全周が明るく点滅する。
+// ---------------------------------------------------------------------------
+// ロックオン表示  ＜◇＞
+//   ◇   : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
+//   ＜＞ : 左「＜」= 左腕、右「＞」= 右腕の照準合わせ（firstShotRatio 0→1）。
+//          始まる前は白。経過とともに先端（上下の中央）から上下の端へ向かって赤くなり、完了で全体が赤。
+//          リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
+// ---------------------------------------------------------------------------
+const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇と＜＞の線の太さ（他のHUDと同じ細線）
+const LOCK_CHEVRON_GAP = 5;             // ◇の左右の頂点から＜＞の先端までの距離(px)
+const LOCK_CHEVRON_WIDTH = 6;           // ＜＞の横幅(px)
+const LOCK_CHEVRON_HALF_HEIGHT = 10;    // ＜＞の上下の半分の高さ(px)
+const LOCK_CHEVRON_KICK = 8;            // リコイルではじかれる最大距離(px)
+const LOCK_CHEVRON_KICK_OUT = 0.15;     // リコイル時間のうち、はじかれて外へ出るまでの割合（残りで戻る）
+
+// リコイルの経過（0→1）から、＜＞が外側へずれる量（px）を返す。最初に素早く外へ跳ね、リコイル終了でちょうど 0 に戻る
+function getLockChevronKick(armState) {
+  const dur = armState.recoilDuration || 0;
+  if (!(dur > 0) || !(armState.recoilTimer > 0)) return 0;
+  const p = THREE.MathUtils.clamp(1 - armState.recoilTimer / dur, 0, 1);
+  if (p < LOCK_CHEVRON_KICK_OUT) {
+    return LOCK_CHEVRON_KICK * Math.sin((p / LOCK_CHEVRON_KICK_OUT) * Math.PI * 0.5);
+  }
+  const q = (p - LOCK_CHEVRON_KICK_OUT) / (1 - LOCK_CHEVRON_KICK_OUT);
+  return LOCK_CHEVRON_KICK * (1 - q * q * (3 - 2 * q));
+}
+
+// ＜ または ＞ を1つ描く。tipX は先端（◇側と反対を向く頂点）の x、dir は外向き（＜ = -1、＞ = +1）
+function drawLockChevron(ctx, tipX, cy, dir, ratio) {
+  const endX = tipX - dir * LOCK_CHEVRON_WIDTH;
+  const h = LOCK_CHEVRON_HALF_HEIGHT;
+  const arm = (toY, t) => {
+    ctx.moveTo(tipX, cy);
+    ctx.lineTo(tipX + (endX - tipX) * t, cy + (toY - cy) * t);
+  };
+  // 下地（白）
+  ctx.strokeStyle = bmRgba('white', 0.9);
+  ctx.beginPath();
+  arm(cy - h, 1);
+  arm(cy + h, 1);
+  ctx.stroke();
+  // 照準合わせの進捗（赤）: 先端から上下の端へ伸びる
+  const t = THREE.MathUtils.clamp(ratio, 0, 1);
+  if (t > 0) {
+    ctx.strokeStyle = bmCss('red-500');
+    ctx.beginPath();
+    arm(cy - h, t);
+    arm(cy + h, t);
+    ctx.stroke();
+  }
+}
+
 function drawLockDiamond(ctx, cx, cy, r, occluded) {
   const lRatio = lockSystem.left.firstShotRatio ?? 0;
   const rRatio = lockSystem.right.firstShotRatio ?? 0;
-  const ready = lRatio >= 1 && rRatio >= 1;
-  const top = [cx, cy - r], right = [cx + r, cy], bottom = [cx, cy + r], left = [cx - r, cy];
-  const strokeHalf = (mid, ratio, color, width) => {
-    // top → mid → bottom の2辺を、全長に対する ratio だけ描く
-    const pts = [top, mid, bottom];
-    const segLen = Math.hypot(r, r);
-    let remain = ratio * segLen * 2;
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.beginPath();
-    ctx.moveTo(pts[0][0], pts[0][1]);
-    for (let i = 1; i < pts.length && remain > 0; i++) {
-      const t = Math.min(1, remain / segLen);
-      ctx.lineTo(pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * t, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * t);
-      remain -= segLen;
-    }
-    ctx.stroke();
-  };
   ctx.save();
-  if (occluded) ctx.setLineDash([5, 4]);
-  const pulse = ready ? 0.65 + 0.35 * Math.sin(performance.now() * 0.018) : 1;
-  ctx.globalAlpha = HUD_ALPHA_MAX * pulse;
-  if (ready) {
-    ctx.fillStyle = bmRgba('red-500', 0.28);
-    ctx.beginPath();
-    ctx.moveTo(top[0], top[1]); ctx.lineTo(right[0], right[1]); ctx.lineTo(bottom[0], bottom[1]); ctx.lineTo(left[0], left[1]);
-    ctx.closePath();
-    ctx.fill();
-  }
-  // 下地（暗い赤）→ 進捗（明るい赤）
-  strokeHalf(left, 1, bmRgba('red-900', 0.9), 2.2);
-  strokeHalf(right, 1, bmRgba('red-900', 0.9), 2.2);
-  const col = ready ? bmCss('red-300') : bmCss('red-500');
-  strokeHalf(left, Math.min(1, lRatio), col, 2.6);
-  strokeHalf(right, Math.min(1, rRatio), col, 2.6);
+  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  if (occluded) ctx.setLineDash([4, 3]);
+
+  // ◇（ロックオン成立）
+  ctx.strokeStyle = bmCss('red-500');
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r);
+  ctx.lineTo(cx + r, cy);
+  ctx.lineTo(cx, cy + r);
+  ctx.lineTo(cx - r, cy);
+  ctx.closePath();
+  ctx.stroke();
+
+  // ＜＞（左腕・右腕の照準合わせとリコイル）
+  ctx.setLineDash([]);
+  const leftTip = cx - r - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left);
+  const rightTip = cx + r + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right);
+  drawLockChevron(ctx, leftTip, cy, -1, lRatio);
+  drawLockChevron(ctx, rightTip, cy, 1, rRatio);
   ctx.restore();
 }
 
@@ -526,11 +563,8 @@ function drawOverlay2D() {
       1
     );
     const fadeIn = THREE.MathUtils.clamp((elapsed - LONG_TAP_GAUGE_DELAY) / 55, 0, 1);
-    const preview = input.longTapPreview;
-    const isCover = preview.type === 'COVER';
-    const isBrake = preview.type === 'BRAKE';
-    const accentHex = isCover ? bmCss('emerald-400') : bmCss('sky-400');
-    const accentRgb = isCover ? '52, 211, 153' : '56, 189, 248';
+    const accentHex = bmCss('sky-400');
+    const accentRgb = '56, 189, 248';
     const pt = toCanvasLocal(input.startX, input.startY);
     const tx = pt.x;
     const ty = pt.y;
@@ -578,14 +612,11 @@ function drawOverlay2D() {
     ctx2d.font = '900 9px -apple-system, sans-serif';
     ctx2d.textAlign = 'center';
     ctx2d.textBaseline = 'middle';
-    ctx2d.fillText(isCover ? 'COVER' : (isBrake ? 'BRAKE' : 'MOVE'), gx, gy - 5);
+    ctx2d.fillText('BRAKE', gx, gy - 5);
 
     ctx2d.fillStyle = bmCss('slate-200');
     ctx2d.font = '800 10px -apple-system, sans-serif';
-    const subLabel = isBrake
-      ? `${Math.round(p * 100)}%`
-      : `${Math.round(preview.dist)}m`;
-    ctx2d.fillText(subLabel, gx, gy + 7);
+    ctx2d.fillText(`${Math.round(p * 100)}%`, gx, gy + 7);
     ctx2d.restore();
   }
 
@@ -593,7 +624,7 @@ function drawOverlay2D() {
     const ratio = THREE.MathUtils.clamp(longTapPulse.life / longTapPulse.maxLife, 0, 1);
     const progress = 1.0 - ratio;
     const { gx, gy, radius } = computeLongTapGaugeAnchor(longTapPulse.x, longTapPulse.y, cssW, cssH);
-    const pulseColor = longTapPulse.type === 'COVER' ? '52, 211, 153' : '56, 189, 248';
+    const pulseColor = '56, 189, 248';
     ctx2d.save();
     ctx2d.strokeStyle = `rgba(${pulseColor}, ${(ratio * 0.9).toFixed(3)})`;
     ctx2d.lineWidth = 3.0 * ratio + 1.0;
