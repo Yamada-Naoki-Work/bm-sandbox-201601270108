@@ -396,9 +396,6 @@ function updateLockOnAndOrbitCamera(dt) {
       mech.pitch += (desiredPitch - mech.pitch) * (1.0 - Math.exp(-pitchTrackRate * dt));
     }
 
-    lockGroundRing.visible = true;
-    lockGroundRing.position.set(target.pos.x, target.pos.y + 0.08, target.pos.z);
-
     // 射線は実際の弾の飛び方に沿って描く（直射は重力で落ちる道筋、榴弾は放物線）。
     // 障害物に塞がれて撃てない射線は薄く描く。近接武器は届く距離のときだけ、まっすぐの線
     const wL = WEAPONS[equippedArms.LEFT];
@@ -406,7 +403,6 @@ function updateLockOnAndOrbitCamera(dt) {
     drawArmShotLine('LEFT', wL, target, targetCore, dist, leftPredLine, leftPredMat);
     drawArmShotLine('RIGHT', wR, target, targetCore, dist, rightPredLine, rightPredMat);
   } else if (aimPoint) {
-    lockGroundRing.visible = false;
     dist = aimPoint.point.distanceTo(mech.pos);
     const wL = WEAPONS[equippedArms.LEFT];
     const wR = WEAPONS[equippedArms.RIGHT];
@@ -414,7 +410,6 @@ function updateLockOnAndOrbitCamera(dt) {
     drawArmShotLine('LEFT', wL, aimPoint, null, dist, leftPredLine, leftPredMat);
     drawArmShotLine('RIGHT', wR, aimPoint, null, dist, rightPredLine, rightPredMat);
   } else {
-    lockGroundRing.visible = false;
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }

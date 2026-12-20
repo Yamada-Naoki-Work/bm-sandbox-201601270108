@@ -439,7 +439,8 @@ if (centerSwapBtn) {
   centerSwapBtn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     MechAudio.unlock();
-    if (gameModeState.screen !== 'PLAYING' || mech.isDestroyed) return;
+    // 撃破中・再出撃の降下中でも武器交換はできる
+    if (gameModeState.screen !== 'PLAYING') return;
     cancelActiveInput();
     radialState.holdingButton = true;
     radialState.pointerId = e.pointerId;

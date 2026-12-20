@@ -4,6 +4,14 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00103.20261221_00-50-18]
+- Removed the light-blue ring that was drawn on the ground under the locked-on target (lockGroundRing in js/game/06-world-effects.js and its updates in js/game/13-combat-update.js). It only marked which enemy was locked, which the reticle, the name/distance tag and the aim lines already show
+- tests/smoke.js: re-baselined the behavior fingerprint (only the visual particle counts changed)
+
+[Ver.1.02.00102.20261221_00-23-33]
+- Weapon swapping is now allowed from the moment the mech is destroyed until it is back in action, including the respawn descent. Removed: dimming and disabling the weapon swap button while destroyed, closing an open weapon menu on destruction (js/game/14-simulation.js), the destroyed check on the swap button (js/game/12-touch-input.js), and the .destroyed-dim style. During the descent, EQUIP commands are now accepted alongside aiming (js/game/11b-mech-commands.js)
+- tests/smoke.js: the destroyed test now checks that the swap button works and the weapon can be changed while destroyed and during the respawn descent
+
 [Ver.1.02.00101.20261221_00-07-12]
 - Aim lines and line of fire now follow the actual trajectory everywhere, not only in manual fire (computeShotPath in js/game/13-combat-update.js). For each arm, the shot that would be fired now is simulated:
   - Direct-fire bullets: the gravity-affected path (reduced gravity within lock range). The weapon fires only if the bullet reaches the target before hitting the ground or a building (for a target beyond maximum range in Stable Burst Mode: if nothing blocks it within maximum range). Hitting another enemy first also counts as clear, since the shot would hit that enemy

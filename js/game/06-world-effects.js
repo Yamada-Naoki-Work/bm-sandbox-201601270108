@@ -1,7 +1,7 @@
 // ============================================================================
 // 06-world-effects.js
 // 予測線・ロックオンリング・蒸気トレイル・パーティクル・ワールドラベル
-// 主な定義: spawnParticles, spawnRadialParticles, leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
+// 主な定義: spawnParticles, spawnRadialParticles, leftPredMat, leftPredLine, rightPredMat, rightPredLine, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -15,13 +15,6 @@ const rightPredMat = new THREE.LineBasicMaterial({ color: bmHex('blue-400'), tra
 const rightPredLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), rightPredMat);
 rightPredLine.visible = false;
 scene.add(rightPredLine);
-
-const lockGroundRingMat = new THREE.MeshBasicMaterial({ color: bmHex('sky-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
-const lockGroundRing = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.85, 32), lockGroundRingMat);
-lockGroundRing.rotation.x = -Math.PI / 2;
-lockGroundRing.position.y = 0.08;
-lockGroundRing.visible = false;
-scene.add(lockGroundRing);
 
 const slashArcMesh = new THREE.Mesh(
   new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),

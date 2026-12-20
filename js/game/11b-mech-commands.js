@@ -44,8 +44,8 @@ function processMechCommands(m) {
 }
 
 function execMechCommand(m, cmd) {
-  // 再出撃の降下中は、照準の回転以外は受け付けない
-  if (m.dropLocked && cmd.type !== 'AIM') return;
+  // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
+  if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;
     case 'FLICK': execFlick(m, cmd); break;

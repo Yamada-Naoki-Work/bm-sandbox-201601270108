@@ -77,8 +77,27 @@ async function openPage(browser, opts = {}) {
     await page.evaluate(() => { cancelRadialSwapSession(); window.__step(2); });
     check('武器メニュー: 閉じる', !(await page.evaluate(() => radialState.menuOpen)));
     await page.evaluate(() => { damagePlayer(99999, null); window.__step(2); });
-    check('撃破: 武器切替ボタンが押せない', (await page.evaluate(() => getComputedStyle(centerSwapBtn).pointerEvents)) === 'none');
-    await page.evaluate(() => window.__step(200));
+    // 撃破されてから再出撃までのあいだも武器交換できる（ボタンも押せる）
+    const dz = await page.evaluate(() => {
+      const out = { destroyed: mech.isDestroyed, pointerEvents: getComputedStyle(centerSwapBtn).pointerEvents };
+      centerSwapBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 7, clientX: 195, clientY: 700 }));
+      out.menuHolding = radialState.holdingButton;
+      cancelRadialSwapSession();
+      const rightPool = ARM_WEAPON_POOLS.RIGHT;
+      const pick = rightPool.find((w) => w !== mech.equippedArms.RIGHT);
+      applyEquippedWeaponForArm('RIGHT', pick); window.__step(2);
+      out.swappedWhileDestroyed = mech.equippedArms.RIGHT === pick && equippedArms.RIGHT === pick;
+      // 再出撃の降下中も持ち替えられる
+      for (let i = 0; i < 400 && !mech.dropLocked; i++) window.__step(1);
+      out.dropLocked = mech.dropLocked;
+      const pick2 = rightPool.find((w) => w !== mech.equippedArms.RIGHT);
+      applyEquippedWeaponForArm('RIGHT', pick2); window.__step(2);
+      out.swappedWhileDropping = mech.dropLocked && mech.equippedArms.RIGHT === pick2;
+      return out;
+    });
+    check('撃破中: 武器切替ボタンが押せて、持ち替えられる', dz.destroyed && dz.pointerEvents !== 'none' && dz.menuHolding && dz.swappedWhileDestroyed, dz);
+    check('再出撃の降下中: 武器を持ち替えられる', dz.dropLocked && dz.swappedWhileDropping, dz);
+    await page.evaluate(() => window.__step(400));
     check('復帰: HP が戻り、ボタンが押せる', await page.evaluate(() => mech.hp > 0 && !mech.isDestroyed && getComputedStyle(centerSwapBtn).pointerEvents !== 'none'));
     check('テストモード: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

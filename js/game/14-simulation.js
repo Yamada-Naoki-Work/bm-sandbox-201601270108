@@ -146,14 +146,9 @@ function updateGameModeTimer(dt) {
   return true;
 }
 
-// 撃破〜リスポーンの管理（武器選択ボタンの無効化、復帰処理）
+// 撃破〜リスポーンの管理（復帰処理）
+// 撃破されてから再出撃するまでのあいだも、武器交換はできる（次の出撃に向けて持ち替えられる）
 function updatePlayerRespawn(dt, m = mech) {
-  // 撃破〜リスポーンの間は武器選択ボタンを半透明にする
-  if (m.isLocal) {
-    if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', m.isDestroyed);
-    // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
-    if (m.isDestroyed && (radialState.menuOpen || radialState.holdingButton)) cancelRadialSwapSession();
-  }
   if (m.isDestroyed) {
     m.respawnTimer -= dt;
     if (m.respawnTimer <= 0 && !(m.wreckTimer > 0) && gameModeState.screen === 'PLAYING') {

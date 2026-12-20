@@ -1542,12 +1542,6 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   border-color: rgb(var(--c-sky-400));
   background: rgba(var(--c-sky-500), 0.28);
 }
-/* 自機の耐久力が0になってからリスポーンするまでは半透明（操作中の状態より優先） */
-.center-swap-btn.destroyed-dim {
-  opacity: 0.35 !important;
-  box-shadow: none;
-  pointer-events: none;
-}
 
 /* 武器展開メニュー表示中は、レティクル周辺のステータス表示（READY / OUT OF RANGE など）を目立たなくする */
 .reticle-box.radial-menu-open .reload-status-tag,
@@ -2152,7 +2146,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00101.20261221_00-07-12</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00103.20261221_00-50-18</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6688,7 +6682,7 @@ function switchPlayerFrameStyle(newStyle) {
 // ============================================================================
 // 06-world-effects.js
 // 予測線・ロックオンリング・蒸気トレイル・パーティクル・ワールドラベル
-// 主な定義: spawnParticles, spawnRadialParticles, leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
+// 主な定義: spawnParticles, spawnRadialParticles, leftPredMat, leftPredLine, rightPredMat, rightPredLine, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -6702,13 +6696,6 @@ const rightPredMat = new THREE.LineBasicMaterial({ color: bmHex('blue-400'), tra
 const rightPredLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), rightPredMat);
 rightPredLine.visible = false;
 scene.add(rightPredLine);
-
-const lockGroundRingMat = new THREE.MeshBasicMaterial({ color: bmHex('sky-400'), side: THREE.DoubleSide, transparent: true, opacity: 0.82 });
-const lockGroundRing = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.85, 32), lockGroundRingMat);
-lockGroundRing.rotation.x = -Math.PI / 2;
-lockGroundRing.position.y = 0.08;
-lockGroundRing.visible = false;
-scene.add(lockGroundRing);
 
 const slashArcMesh = new THREE.Mesh(
   new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
@@ -9792,8 +9779,8 @@ function processMechCommands(m) {
 }
 
 function execMechCommand(m, cmd) {
-  // 再出撃の降下中は、照準の回転以外は受け付けない
-  if (m.dropLocked && cmd.type !== 'AIM') return;
+  // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
+  if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;
     case 'FLICK': execFlick(m, cmd); break;
@@ -11346,7 +11333,8 @@ if (centerSwapBtn) {
   centerSwapBtn.addEventListener('pointerdown', (e) => {
     e.stopPropagation();
     MechAudio.unlock();
-    if (gameModeState.screen !== 'PLAYING' || mech.isDestroyed) return;
+    // 撃破中・再出撃の降下中でも武器交換はできる
+    if (gameModeState.screen !== 'PLAYING') return;
     cancelActiveInput();
     radialState.holdingButton = true;
     radialState.pointerId = e.pointerId;
@@ -11798,9 +11786,6 @@ function updateLockOnAndOrbitCamera(dt) {
       mech.pitch += (desiredPitch - mech.pitch) * (1.0 - Math.exp(-pitchTrackRate * dt));
     }
 
-    lockGroundRing.visible = true;
-    lockGroundRing.position.set(target.pos.x, target.pos.y + 0.08, target.pos.z);
-
     // 射線は実際の弾の飛び方に沿って描く（直射は重力で落ちる道筋、榴弾は放物線）。
     // 障害物に塞がれて撃てない射線は薄く描く。近接武器は届く距離のときだけ、まっすぐの線
     const wL = WEAPONS[equippedArms.LEFT];
@@ -11808,7 +11793,6 @@ function updateLockOnAndOrbitCamera(dt) {
     drawArmShotLine('LEFT', wL, target, targetCore, dist, leftPredLine, leftPredMat);
     drawArmShotLine('RIGHT', wR, target, targetCore, dist, rightPredLine, rightPredMat);
   } else if (aimPoint) {
-    lockGroundRing.visible = false;
     dist = aimPoint.point.distanceTo(mech.pos);
     const wL = WEAPONS[equippedArms.LEFT];
     const wR = WEAPONS[equippedArms.RIGHT];
@@ -11816,7 +11800,6 @@ function updateLockOnAndOrbitCamera(dt) {
     drawArmShotLine('LEFT', wL, aimPoint, null, dist, leftPredLine, leftPredMat);
     drawArmShotLine('RIGHT', wR, aimPoint, null, dist, rightPredLine, rightPredMat);
   } else {
-    lockGroundRing.visible = false;
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }
@@ -12617,14 +12600,9 @@ function updateGameModeTimer(dt) {
   return true;
 }
 
-// 撃破〜リスポーンの管理（武器選択ボタンの無効化、復帰処理）
+// 撃破〜リスポーンの管理（復帰処理）
+// 撃破されてから再出撃するまでのあいだも、武器交換はできる（次の出撃に向けて持ち替えられる）
 function updatePlayerRespawn(dt, m = mech) {
-  // 撃破〜リスポーンの間は武器選択ボタンを半透明にする
-  if (m.isLocal) {
-    if (centerSwapBtn) centerSwapBtn.classList.toggle('destroyed-dim', m.isDestroyed);
-    // 撃破中に武器選択を操作していた場合はメニューを閉じて操作を無効化
-    if (m.isDestroyed && (radialState.menuOpen || radialState.holdingButton)) cancelRadialSwapSession();
-  }
   if (m.isDestroyed) {
     m.respawnTimer -= dt;
     if (m.respawnTimer <= 0 && !(m.wreckTimer > 0) && gameModeState.screen === 'PLAYING') {
@@ -13978,7 +13956,6 @@ function resetAll(customFeedback = null) {
   mech.isDestroyed = false;
   mech.respawnTimer = 0;
   mech.wreckTimer = 0;
-  if (centerSwapBtn) centerSwapBtn.classList.remove('destroyed-dim');
   mech.prevVelX = 0;
   mech.prevVelZ = 0;
   mech.landingImpactVy = 0;
