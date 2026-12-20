@@ -359,6 +359,8 @@ function updateStableBurstMode(dt, m = mech) {
 
 // ブースト・スライドなどの状態の継続時間
 function updateActionStateTimer(dt, m = mech) {
+  // 念のため: 接地しているのにジャンプ状態が残っていたら終える（着地の経路の取りこぼし対策）
+  if (m.state === 'JUMP' && m.isGrounded && m.vel.y <= 0 && !(m.stateTimer > 0.45)) endJumpOnLanding(m);
   if (m.stateTimer > 0) {
     m.stateTimer = Math.max(0, m.stateTimer - dt);
     if (m.stateTimer <= 0 && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE' || m.state === 'MELEE')) {
@@ -583,6 +585,10 @@ function updateChaseCamera(dt) {
 
   const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
   const vpNow = updateCameraLayout(dt);
+  // 安定射撃モードの肩越しズーム（09-player-camera.js）
+  const zoomTarget = isStableBurstAiming() ? 1 : 0;
+  springCam.stableZoom += (zoomTarget - springCam.stableZoom) * (1.0 - Math.exp(-STABLE_ZOOM_RATE * dt));
+  if (Math.abs(springCam.stableZoom - zoomTarget) < 0.002) springCam.stableZoom = zoomTarget;
 
   const isFlickSlide = mech.state === 'SLIDE' && mech.boostSource === 'FLICK';
   const targetLag = new THREE.Vector3(
@@ -670,7 +676,7 @@ function updateChaseCamera(dt) {
     ? Math.min(11.5, localVz * 0.34)
     : Math.min(7.5, Math.abs(localVz) * 0.22)) * fovDashScale;
   const lateralFovBoost = Math.min(4.0, Math.abs(localVx) * 0.12) * fovDashScale;
-  mech.fovTarget = currentBaseFov + fovBoost + lateralFovBoost;
+  mech.fovTarget = (currentBaseFov + fovBoost + lateralFovBoost) * (1 - STABLE_ZOOM_FOV * springCam.stableZoom);
   camera.fov += (mech.fovTarget - camera.fov) * (1.0 - Math.exp(-8.5 * dt));
   applyCameraReticleViewOffset(vpNow.w, vpNow.h);
 }

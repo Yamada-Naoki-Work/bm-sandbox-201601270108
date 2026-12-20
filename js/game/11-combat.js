@@ -253,9 +253,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
 // 狙う地点のときは、クロスヘアの指す地点（建物の壁や屋上も含む）にちょうど落ちるよう、放物線の終点をそこに合わせる
 // （弾は一定の高さ arcHeight の放物線を一定時間 flightTime で飛ぶので、終点を決めれば射出角度が決まる）。
 // 何にも当たらない空を指しているときや最大射程より遠いときは、その方向の最大射程の地面に落とす。
-function spawnPlayerGrenade(weapon, target) {
-  if (!target || !target.alive) return;
-  const startPos = getArmMuzzleWorldPos('LEFT');
+function computePlayerGrenadeImpact(weapon, target) {
   let impactPos;
   if (target.isAimPoint) {
     impactPos = target.point.clone();
@@ -274,6 +272,13 @@ function spawnPlayerGrenade(weapon, target) {
     const tz0 = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
     impactPos = new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
   }
+  return impactPos;
+}
+
+function spawnPlayerGrenade(weapon, target) {
+  if (!target || !target.alive) return;
+  const startPos = getArmMuzzleWorldPos('LEFT');
+  const impactPos = computePlayerGrenadeImpact(weapon, target);
   const gx = impactPos.x;
   const gz = impactPos.z;
 
@@ -455,11 +460,32 @@ function spawnEnemies() {
 }
 // 敵の初期配置は、ドローン・ライバル機の定義のあと（11e-rival.js の最後）で行う
 
+// ---- 弾の重力 -----------------------------------------------------------------------
+// 全ての弾は重力で落ちる。発射地点から「最大ロック可能距離」（自機・ライバル機は武器の最大射程、敵は交戦距離）までは
+// 重力が BULLET_GRAVITY_IN_LOCK_RANGE 倍に緩和されて落ちにくく、それより先は BULLET_GRAVITY のまま落ちていく。
+// 撃つ側は、緩和された重力で落ちる分だけ少し上を狙う（compensateBulletDrop）ので、ロック可能距離の中なら狙った所に届く。
+// ロック可能距離より遠い目標（安定射撃モードの射程外射撃）には、途中から本来の重力で落ちて届かないことがある。
+const BULLET_GRAVITY = 9.8;                  // m/秒²
+const BULLET_GRAVITY_IN_LOCK_RANGE = 0.1;    // ロック可能距離の中での倍率
+function getBulletGravityAt(distFromOrigin, lockRange) {
+  return distFromOrigin <= lockRange ? BULLET_GRAVITY * BULLET_GRAVITY_IN_LOCK_RANGE : BULLET_GRAVITY;
+}
+// aimPos を、緩和された重力で落ちる分だけ持ち上げる（aimPos を書き換えて返す）
+function compensateBulletDrop(muzzle, aimPos, speed) {
+  if (!(speed > 0)) return aimPos;
+  const t = muzzle.distanceTo(aimPos) / speed;
+  aimPos.y += 0.5 * BULLET_GRAVITY * BULLET_GRAVITY_IN_LOCK_RANGE * t * t;
+  return aimPos;
+}
+
+const ATR_BLAST_RADIUS = 7.0;               // ATR 重ライフル弾の爆発半径（着弾地点の範囲ダメージ）
+
 const projectiles = [];
 const playerBulletGeo = new THREE.BoxGeometry(0.14, 0.14, 1.35);
 const enemyBulletGeo = new THREE.SphereGeometry(0.22, 8, 8);
 
-function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourcePos = null, impactForce = 0) {
+// lockRange: 最大ロック可能距離（m）。発射地点からこの距離までは重力が緩和される
+function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourcePos = null, impactForce = 0, lockRange = 0) {
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
   const mesh = new THREE.Mesh(isPlayer ? playerBulletGeo : enemyBulletGeo, mat);
   mesh.position.copy(startPos);
@@ -479,13 +505,15 @@ function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourc
   projectiles.push({
     mesh,
     pos: startPos.clone(),
+    origin: startPos.clone(),
+    lockRange,
     vel: dir.clone().multiplyScalar(speed),
     damage,
     impactForce,
     colorHex,
     isPlayer,
     isHeavyBlast: Boolean(isPlayer && colorHex === WEAPONS.ATR.color),
-    blastRadius: (isPlayer && colorHex === WEAPONS.ATR.color) ? 7.0 : 0.0,
+    blastRadius: (isPlayer && colorHex === WEAPONS.ATR.color) ? ATR_BLAST_RADIUS : 0.0,
     sourcePos: sourcePos ? sourcePos.clone() : startPos.clone(),
     life: 2.6,
     trail

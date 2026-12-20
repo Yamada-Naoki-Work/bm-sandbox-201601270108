@@ -686,6 +686,8 @@ async function openPage(browser, opts = {}) {
       clearLockPreservingView(null, false);
       lockSystem.manualUnlockCooldown = 999;
       mech.yaw += Math.PI; mech.pitch = 0.05; mech.vel.set(0, 0, 0);
+      // 指でロングタップしている状態（マニュアル射撃は指が触れているあいだだけ）
+      input.active = true; input.mode = 'LONG_TAP'; input.longTapFired = true; input.startX = input.lastX = 100; input.startY = input.lastY = 400;
       for (const st of [lockSystem.left, lockSystem.right]) { st.reloadTimer = 0; st.pendingReload = false; st.recoilTimer = 0; st.burstRemaining = 0; }
       // ロックオンなしでも、照準合わせを待たずにレティクル方向へ撃つ（固定してから数ステップで撃つ）
       // 撃った弾は撃った時点で記録する（地面に当たるとすぐ消えるので）
@@ -755,6 +757,180 @@ async function openPage(browser, opts = {}) {
     check('安定射撃の照準: ロックオン中は少しの指の動きでは外れず、大きく動かすと外れる', r.lockAfterSmall && !r.lockAfterBig && r.phaseAfterUnlock === 'ANCHORED', r);
     check('安定射撃の照準: 榴弾はクロスヘアの指す地点に落ちる', r.grenade && !r.grenade.none && r.grenade.kind !== 'SKY' && r.grenade.miss < 0.3, r.grenade);
     check('安定射撃の照準: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 17. 弾の重力（ロック可能距離までは緩和）・安定射撃モードの射程外射撃・範囲ダメージの予兆円 ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false;
+      autoFire = true;
+      mech.hp = 1e6; mech.maxHp = 1e6;
+      const out = {};
+      // (1) 重力: 発射地点から lockRange までは緩和、その先は本来の重力
+      const start = new THREE.Vector3(mech.pos.x, 60, mech.pos.z);
+      spawnProjectile(start, new THREE.Vector3(0, 0, -1), 100, 1, WEAPONS.AR.color, true, null, 0, 50);
+      const p = projectiles[projectiles.length - 1];
+      const samples = [];
+      for (let i = 0; i < 90 && projectiles.includes(p); i++) { window.__step(1); samples.push([p.pos.distanceTo(p.origin), p.vel.y]); }
+      const near = samples.filter((s) => s[0] > 10 && s[0] < 45);
+      const far = samples.filter((s) => s[0] > 60);
+      const slope = (arr) => (arr[arr.length - 1][1] - arr[0][1]) / ((arr[arr.length - 1][0] - arr[0][0]) / 100);   // vy の変化 /秒（速さ 100m/秒）
+      out.gNear = +(-slope(near)).toFixed(2);
+      out.gFar = +(-slope(far)).toFixed(2);
+      // (2) 狙いの補正: ロック可能距離の中なら狙った高さに届き、外だと落ちる
+      // 闘技場の端から端へ（壁より高い所を）飛ばす
+      const D = Math.min(140, 2 * ARENA_HALF - 20);
+      out.flyDist = D;
+      const fly = (lockRange) => {
+        const s0 = new THREE.Vector3(0, 40, ARENA_HALF - 8);
+        const aim = new THREE.Vector3(0, 40, ARENA_HALF - 8 - D);
+        const a2 = compensateBulletDrop(s0, aim.clone(), 108);
+        spawnProjectile(s0, a2.sub(s0).normalize(), 108, 1, WEAPONS.AR.color, true, null, 0, lockRange);
+        const q = projectiles[projectiles.length - 1];
+        let y = null;
+        for (let i = 0; i < 120 && projectiles.includes(q); i++) { window.__step(1); if (q.origin.z - q.pos.z >= D) { y = q.pos.y; break; } }
+        return y === null ? null : +(y - 40).toFixed(2);
+      };
+      out.errInRange = fly(D + 20);
+      out.errBeyond = fly(D * 0.4);
+      // (3) 安定射撃モード: 最大射程より遠いロックオン目標にも撃つ
+      const gunArm = ['LEFT', 'RIGHT'].find((k) => mech.equippedArms[k] === 'AR') || 'RIGHT';
+      const tgt = enemies.find((e) => e.alive);
+      // 射線の通る場所に目標を置く（周りを探す）
+      const placeAt = (ang, d) => {
+        const fx = mech.pos.x - Math.sin(ang) * d, fz = mech.pos.z - Math.cos(ang) * d;
+        tgt.homeX = fx; tgt.homeZ = fz; tgt.patrolR = 0; tgt.pos.set(fx, getFootprintGroundHeightAt(fx, fz, 0.95) + 0.03, fz); tgt.vel.set(0, 0, 0);
+      };
+      let placed = false;
+      for (let k = 0; k < 24 && !placed; k++) {
+        for (const d of [18, 26, 34]) {
+          placeAt(mech.yaw + k * Math.PI / 12, d);
+          if (hasBulletPathClear(getArmMuzzleWorldPos(gunArm), tgt.pos)) { placed = true; break; }
+        }
+      }
+      out.targetPlaced = placed;
+      let shots = 0;
+      const origFire = fireArmShot;
+      fireArmShot = function (...a) { shots++; return origFire.apply(this, a); };
+      const arm = () => ({ aimRemaining: 0, reloadTimer: 0, pendingReload: false, recoilTimer: 0, burstRemaining: 0, acquireTimer: 10, lockProgress: 1 });
+      const farDist = WEAPONS[mech.equippedArms[gunArm]].maxRange + 60;
+      const a1 = arm(); const st1 = updateArmWeapon(gunArm, a1, tgt, farDist, 0.016, mech);
+      out.beyondNormal = { shots, outOfRange: st1.outOfRange };
+      const hold = (n) => { for (let i = 0; i < n; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1); } };
+      mech.vel.set(0, 0, 0); hold(40);
+      shots = 0;
+      const a2 = arm(); const st2 = updateArmWeapon(gunArm, a2, tgt, farDist, 0.016, mech);
+      out.beyondStable = { phase: mech.stableBurst.phase, shots, outOfRange: st2.outOfRange, clear: hasBulletPathClear(getArmMuzzleWorldPos(gunArm), tgt.pos) };
+      fireArmShot = origFire;
+      // (4) 予兆円: 範囲ダメージの武器（ATR・GR）だけ、予想着弾地点に爆発半径の円（マニュアル射撃なので指を触れている）
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      input.active = true; input.mode = 'LONG_TAP'; input.longTapFired = true; input.startX = input.lastX = 100; input.startY = input.lastY = 400;
+      mech.yaw += Math.PI; mech.pitch = FREE_PITCH_MAX * 0.5;
+      const atrArm = ARM_WEAPON_POOLS.LEFT.includes('ATR') ? 'LEFT' : 'RIGHT';
+      const otherArm = atrArm === 'LEFT' ? 'RIGHT' : 'LEFT';
+      queueMechCommand(mech, { type: 'EQUIP', arm: atrArm, weapon: 'ATR' });
+      if (ARM_WEAPON_POOLS[otherArm].includes('AR')) queueMechCommand(mech, { type: 'EQUIP', arm: otherArm, weapon: 'AR' });
+      hold(6);
+      const mk = stableImpactPreview[atrArm];
+      out.atrPreview = mk ? { vis: mk.group.visible, miss: +mk.group.position.clone().setY(0).distanceTo(freeAimTarget.point.clone().setY(0)).toFixed(2), scale: +mk.group.scale.x.toFixed(3), kind: freeAimTarget.hitKind } : null;
+      const om = stableImpactPreview[otherArm];
+      out.otherPreviewVisible = Boolean(om && om.group.visible);
+      // GR: 放物線の終点 = クロスヘアの地点
+      const grArm = ARM_WEAPON_POOLS.LEFT.includes('GR') ? 'LEFT' : 'RIGHT';
+      queueMechCommand(mech, { type: 'EQUIP', arm: grArm, weapon: 'GR' });
+      hold(3);
+      const gm = stableImpactPreview[grArm];
+      out.grPreview = gm ? { vis: gm.group.visible, miss: +gm.group.position.clone().setY(0).distanceTo(freeAimTarget.point.clone().setY(0)).toFixed(2) } : null;
+      // 安定射撃モードを抜けると消える
+      input.active = false; input.mode = 'IDLE';
+      queueMechCommand(mech, { type: 'TAP' }); window.__step(2);
+      out.afterExit = [stableImpactPreview.LEFT, stableImpactPreview.RIGHT].filter(Boolean).some((m) => m.group.visible);
+      return out;
+    });
+    check('弾の重力: ロック可能距離までは緩和（約 1/10）、その先は本来の重力', Math.abs(r.gNear - 0.98) < 0.2 && Math.abs(r.gFar - 9.8) < 1.0, r);
+    check('弾の重力: ロック可能距離の中なら狙った高さに届き、外だと落ちる', r.errInRange !== null && Math.abs(r.errInRange) < 0.25 && r.errBeyond !== null && r.errBeyond < -2, r);
+    check('安定射撃: 最大射程より遠いロックオン目標にも撃つ（通常は撃たない。射程外の表示は出す）',
+      r.targetPlaced && r.beyondNormal.shots === 0 && r.beyondStable.phase === 'ANCHORED' && r.beyondStable.shots > 0 && r.beyondStable.outOfRange, r);
+    check('安定射撃: ATR の予想着弾地点に爆発半径の予兆円（範囲ダメージのない武器には出さない）',
+      r.atrPreview && r.atrPreview.vis && r.atrPreview.miss < 1.5 && Math.abs(r.atrPreview.scale - 7.0 / 8.15) < 0.01 && !r.otherPreviewVisible, r);
+    check('安定射撃: 榴弾の予兆円はクロスヘアの地点、モードを抜けると消える', r.grPreview && r.grPreview.vis && r.grPreview.miss < 0.3 && !r.afterExit, r);
+    check('弾の重力・予兆円: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 18. 安定射撃モード: 指が触れているあいだだけマニュアル射撃・肩越しズーム・射線は弾道どおり／ジャンプの着地で JUMP が残らない ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false;
+      autoFire = true;
+      mech.hp = 1e6; mech.maxHp = 1e6;
+      const out = {};
+      // ジャンプして着地すると JUMP が終わり、そのまま長押しで安定射撃モードに入れる
+      queueMechCommand(mech, { type: 'FLICK', dx: 0, dy: -260 }); window.__step(1);
+      out.jumped = mech.state;
+      for (let i = 0; i < 240 && !mech.isGrounded; i++) window.__step(1);
+      window.__step(30);
+      out.afterLanding = mech.state;
+      // ここからは元の位置でやり直す（着地した場所が建物のそばだと射線が建物で止まるため）
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false; autoFire = true; mech.hp = 1e6; mech.maxHp = 1e6;
+      const finger = (on) => { input.active = on; input.mode = on ? 'LONG_TAP' : 'IDLE'; input.longTapFired = on; input.startX = input.lastX = 100; input.startY = input.lastY = 400; };
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      mech.yaw += Math.PI; mech.pitch = 0.05;
+      const fov0 = camera.fov, dist0 = camera.position.distanceTo(mech.pos);
+      finger(true);
+      for (let i = 0; i < 60; i++) window.__step(1);   // 長押しは updateLocalInput が毎フレーム積む
+      out.phase = mech.stableBurst.phase;
+      out.zoom = { z: springCam.stableZoom, fovRatio: +(camera.fov / fov0).toFixed(2), distRatio: +(camera.position.distanceTo(mech.pos) / dist0).toFixed(2) };
+      // 射線: 榴弾は放物線、直射は重力で少し落ちる道筋
+      const grArm = 'LEFT';
+      queueMechCommand(mech, { type: 'EQUIP', arm: grArm, weapon: 'GR' }); window.__step(2);
+      const pts = leftPredLine.geometry.attributes.position;
+      const ys = []; for (let i = 0; i < pts.count; i++) ys.push(pts.getY(i));
+      const endY = Math.max(ys[0], ys[ys.length - 1]);
+      out.grLine = { n: pts.count, apexAbove: +(Math.max(...ys) - endY).toFixed(1), visible: leftPredLine.visible };
+      const rp = rightPredLine.geometry.attributes.position;
+      out.directLine = { n: rp.count, visible: rightPredLine.visible, endToAim: +new THREE.Vector3(rp.getX(rp.count - 1), rp.getY(rp.count - 1), rp.getZ(rp.count - 1)).distanceTo(freeAimTarget.point).toFixed(2) };
+      // 指を離す: モードは続くが、マニュアル射撃は止まり、ズームも戻る
+      let shots = 0;
+      const origSpawn = spawnProjectile;
+      spawnProjectile = function (...a) { if (a[5]) shots++; return origSpawn.apply(this, a); };
+      for (const st of [lockSystem.left, lockSystem.right]) { st.reloadTimer = 0; st.pendingReload = false; st.recoilTimer = 0; st.burstRemaining = 0; }
+      finger(false);
+      for (let i = 0; i < 60; i++) window.__step(1);
+      out.released = { phase: mech.stableBurst.phase, shots, zoom: springCam.stableZoom, tag: reticleTag.textContent, lineVisible: rightPredLine.visible };
+      // 指を離していても、ロックオン中の射撃は従来どおり
+      const tgt = enemies.find((e) => e.alive);
+      // 射線の通る場所に目標を置く
+      for (let k = 0, placed = false; k < 24 && !placed; k++) {
+        for (const d of [18, 26, 34]) {
+          const ang = mech.yaw + k * Math.PI / 12;
+          const fx = mech.pos.x - Math.sin(ang) * d, fz = mech.pos.z - Math.cos(ang) * d;
+          tgt.homeX = fx; tgt.homeZ = fz; tgt.patrolR = 0; tgt.pos.set(fx, getFootprintGroundHeightAt(fx, fz, 0.95) + 0.03, fz); tgt.vel.set(0, 0, 0);
+          if (hasBulletPathClear(getArmMuzzleWorldPos('RIGHT'), tgt.pos)) { placed = true; break; }
+        }
+      }
+      lockSystem.manualUnlockCooldown = 0;
+      resetLockState(tgt);
+      const st = WEAPONS[mech.equippedArms.RIGHT];
+      const armRes = updateArmWeapon('RIGHT', { aimRemaining: 0, reloadTimer: 0, pendingReload: false, recoilTimer: 0, burstRemaining: 0, acquireTimer: 10, lockProgress: 1 }, tgt, st.minRange + 5, 0.016, mech);
+      spawnProjectile = origSpawn;
+      out.lockedFireWithoutFinger = { firing: armRes.firing };
+      return out;
+    });
+    check('ジャンプの着地で JUMP が残らない', r.jumped === 'JUMP' && r.afterLanding === 'IDLE', r);
+    check('安定射撃: 指を触れているあいだは肩越しにズーム（画角・距離が縮む）', r.phase === 'ANCHORED' && r.zoom.z > 0.95 && r.zoom.fovRatio < 0.75 && r.zoom.distRatio < 0.75, r.zoom);
+    check('安定射撃: マニュアル射撃の射線は弾道どおり（榴弾は放物線、直射は着弾点まで）',
+      r.grLine.visible && r.grLine.n > 10 && r.grLine.apexAbove > 10 && r.directLine.visible && r.directLine.n > 2 && r.directLine.endToAim < 1.5, r);
+    check('安定射撃: 指を離すとモードは続くがマニュアル射撃は止まり、ズームも戻る',
+      r.released.phase === 'ANCHORED' && r.released.shots === 0 && r.released.zoom === 0 && !/MANUAL/.test(r.released.tag) && !r.released.lineVisible, r.released);
+    check('安定射撃: 指を離していてもロックオン中は撃つ', r.lockedFireWithoutFinger.firing, r);
+    check('安定射撃の追加: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

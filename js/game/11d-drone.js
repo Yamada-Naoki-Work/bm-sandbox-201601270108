@@ -237,12 +237,13 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
       e.burstLeft--;
       if (inRange && enemyAttackEnabled) {
         const muzzle = core.clone().add(new THREE.Vector3(0, -0.28, 0)).addScaledVector(new THREE.Vector3(-Math.sin(e.yaw), 0, -Math.cos(e.yaw)), 0.7);
-        const dir = playerCore.clone().addScaledVector(mech.vel, 0.12).sub(muzzle).normalize();
+        const aimPt = compensateBulletDrop(muzzle, playerCore.clone().addScaledVector(mech.vel, 0.12), DRONE_MG_SPEED);
+        const dir = aimPt.sub(muzzle).normalize();
         dir.x += (simRandom() - 0.5) * DRONE_MG_SPREAD;
         dir.y += (simRandom() - 0.5) * DRONE_MG_SPREAD;
         dir.z += (simRandom() - 0.5) * DRONE_MG_SPREAD;
         dir.normalize();
-        spawnProjectile(muzzle, dir, DRONE_MG_SPEED, DRONE_MG_DAMAGE, bmHex('amber-400'), false, e.pos, DRONE_MG_IMPACT);
+        spawnProjectile(muzzle, dir, DRONE_MG_SPEED, DRONE_MG_DAMAGE, bmHex('amber-400'), false, e.pos, DRONE_MG_IMPACT, DRONE_MG_RANGE);
       }
       if (e.burstLeft <= 0) {
         e.fireCooldown = DRONE_MG_PAUSE_MIN + (DRONE_MG_PAUSE_MAX - DRONE_MG_PAUSE_MIN) * simRandom();

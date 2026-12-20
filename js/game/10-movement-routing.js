@@ -106,10 +106,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
           m.pos.y = obs.topY;
           if (m.vel.y < 0) m.vel.y = 0;
           m.isGrounded = true;
-          if (m.state === 'JUMP') {
-            m.state = 'IDLE';
-            m.boostSource = 'NONE';
-          }
+          endJumpOnLanding(m);
           continue;
         }
 
@@ -179,6 +176,9 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       }
       m.vel.y = 0;
       m.isGrounded = true;
+      // ここで着地した場合もジャンプ状態を終える（以前は抜けていて、着地後も JUMP のまま残り、
+      // 空中の脚の姿勢と浮遊の揺れ（足踏みに見える）が続き、安定射撃モードにも入れなかった）
+      endJumpOnLanding(m);
     }
   }
 
@@ -199,10 +199,15 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     m.pos.y = supportY;
     m.vel.y = 0;
     m.isGrounded = true;
-    if (m.state === 'JUMP') {
-      m.state = 'IDLE';
-      m.boostSource = 'NONE';
-    }
+    endJumpOnLanding(m);
+  }
+}
+
+// 着地したらジャンプ状態を終える（着地の判定はいくつかの経路があるので、すべてここを通す）
+function endJumpOnLanding(m) {
+  if (m.state === 'JUMP') {
+    m.state = 'IDLE';
+    m.boostSource = 'NONE';
   }
 }
 

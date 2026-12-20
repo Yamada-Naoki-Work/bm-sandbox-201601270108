@@ -8,6 +8,9 @@
 
 // カメラの衝撃を従来の強さにする recoilKick の値（ATR 重ライフル）。これより小さい武器は比例して弱くなる
 const CAM_KICK_REF_RECOILKICK = 27.5;
+// 地上の敵メカの射撃（交戦距離 = 弾の最大ロック可能距離）
+const ENEMY_MECH_ENGAGE_RANGE = 135;
+const ENEMY_MECH_SHOT_SPEED = 42.0;
 
 // ---- 安定射撃モードの自由射撃（ロックオンなしでレティクル方向へ撃つ）---------------------------
 // レティクル（画面の照準位置）からカメラの向きに光線を飛ばし、最初に当たった建物・地面・敵の地点を狙う。
@@ -104,6 +107,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   const dist = muzzle.distanceTo(aimPos);
   const tof = dist / weapon.bulletSpeed;
   aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
+  compensateBulletDrop(muzzle, aimPos, weapon.bulletSpeed);   // 緩和された重力で落ちる分だけ上を狙う
 
   const baseDir = aimPos.sub(muzzle).normalize();
   const spreadMul = getStableBurstSpreadMul(shooter);   // 安定射撃モード（固定中）は弾がまとまる
@@ -121,7 +125,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
     dir.y += (simRandom() - 0.5) * sp;
     dir.z += (simRandom() - 0.5) * sp;
     dir.normalize();
-    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet);
+    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange);
   }
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
@@ -196,8 +200,11 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
-  const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && dist <= w.maxRange));
-  const outOfRange = hasTarget && !inRange;
+  // 安定射撃モード（固定中）は、ロックオンした目標が最大射程より遠くても撃つ（最小射程は変えない）
+  const beyondMaxOk = isStableBurstAnchored(shooter);
+  const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk)));
+  // 射程外の表示は、射程外でも撃てる場合（安定射撃モード）も出す（途中から重力で落ちて届かないことがあるため）
+  const outOfRange = hasTarget && !isAimPoint && (dist < w.minRange || dist > w.maxRange);
 
   if (w.isMelee) {
     const isRecoiling = armState.recoilTimer > 0 || armState.pendingReload;
@@ -344,8 +351,9 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const target = lockSystem.lockedTarget;
   let dist = 0;
-  // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ
-  const freeFire = !(target && target.alive) && isStableBurstAnchored(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ（マニュアル射撃）。
+  // マニュアル射撃は指をロングタップ／スワイプしているあいだだけ（指を離してもモードは続くが撃たない）。ロックオン中の射撃は従来どおり
+  const freeFire = !(target && target.alive) && isStableBurstAnchored(mech) && isStableBurstAiming();
   const aimPoint = freeFire ? updateReticleAimPoint() : null;
 
   if (target && target.alive) {
@@ -387,10 +395,13 @@ function updateLockOnAndOrbitCamera(dt) {
     dist = aimPoint.point.distanceTo(mech.pos);
     const wL = WEAPONS[equippedArms.LEFT];
     const wR = WEAPONS[equippedArms.RIGHT];
-    leftPredLine.geometry.setFromPoints([getArmMuzzleWorldPos('LEFT'), aimPoint.point]);
-    rightPredLine.geometry.setFromPoints([getArmMuzzleWorldPos('RIGHT'), aimPoint.point]);
-    leftPredLine.visible = !wL.isMelee;
-    rightPredLine.visible = !wR.isMelee;
+    // 射線は弾道に合わせる（直射の弾は重力で落ちる道筋、榴弾は放物線）
+    const ptsL = wL.isMelee ? null : computeArmTrajectoryPoints('LEFT', wL, aimPoint);
+    const ptsR = wR.isMelee ? null : computeArmTrajectoryPoints('RIGHT', wR, aimPoint);
+    if (ptsL) leftPredLine.geometry.setFromPoints(ptsL);
+    if (ptsR) rightPredLine.geometry.setFromPoints(ptsR);
+    leftPredLine.visible = Boolean(ptsL);
+    rightPredLine.visible = Boolean(ptsR);
     leftPredMat.color.setHex(wL.color);
     rightPredMat.color.setHex(wR.color);
   } else {
@@ -402,6 +413,7 @@ function updateLockOnAndOrbitCamera(dt) {
   const armTarget = (target && target.alive) ? target : aimPoint;
   const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armTarget, dist, dt);
   const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armTarget, dist, dt);
+  updateStableImpactPreview(armTarget, dt);
 
   const meleeTarget = getActiveMeleeTarget();
   const captureRatio = lockSystem.captureCandidate ? Math.min(1, lockSystem.captureTimer / CAPTURE_HOLD_DURATION) : 0;
@@ -598,7 +610,7 @@ function updateEnemies(dt, elapsedSec) {
 
     const toPlayer = mech.pos.clone().sub(e.pos);
     const distToPlayer = toPlayer.length();
-    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < 135 && hasLineOfSight(e.pos, mech.pos, false);
+    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false);
 
     const desiredYaw = hasLos
       ? Math.atan2(-toPlayer.x, -toPlayer.z)
@@ -617,8 +629,9 @@ function updateEnemies(dt, elapsedSec) {
         mech.pos.y + TORSO_CORE_Y + (simRandom() - 0.5) * 0.6,
         mech.pos.z + (simRandom() - 0.5) * 1.4
       );
+      compensateBulletDrop(muzzle, aimTarget, ENEMY_MECH_SHOT_SPEED);
       const shotDir = aimTarget.sub(muzzle).normalize();
-      spawnProjectile(muzzle, shotDir, 42.0, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE);
+      spawnProjectile(muzzle, shotDir, ENEMY_MECH_SHOT_SPEED, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE, ENEMY_MECH_ENGAGE_RANGE);
     }
 
     if (e.grenadeReloadTimer > 0) {
@@ -670,10 +683,150 @@ function updateEnemies(dt, elapsedSec) {
   }
 }
 
+// ---- 安定射撃モード: 範囲ダメージの弾の予想着弾地点（予兆円）-------------------------------
+// 固定中、着弾地点に範囲ダメージを及ぼす武器（ATR 重ライフル弾・GR 榴弾）を持つ腕ごとに、
+// いまの照準（ロックオン目標か、レティクルの指す地点）で撃ったときの着弾地点に、爆発半径の円を表示する。
+//   ATR: 弾の飛び方（重力の緩和を含む）を先に計算して、地面・建物・敵に最初に当たる地点（弾のばらつきは含めない）
+//   GR : 放物線の終点（computePlayerGrenadeImpact）
+const STABLE_PREVIEW_MARKER_BASE_RADIUS = 8.15;   // 危険域表示のもとの半径（11-combat.js の dangerZone 図形）
+const stableImpactPreview = { LEFT: null, RIGHT: null, time: 0 };
+
+function getWeaponBlastRadius(code) {
+  if (code === 'ATR') return ATR_BLAST_RADIUS;
+  if (code === 'GR') return ENEMY_GRENADE_SPEC.blastRadius;
+  return 0;
+}
+
+// 弾の飛び方を先に計算し、最初に当たる地点を返す（寿命内に何にも当たらなければ null。重ライフル弾は寿命切れでは爆発しない）
+// outPoints を渡すと、飛ぶ道筋の点（数ステップおき）を詰める（射線の表示用）
+function predictProjectileImpact(start, dir, speed, lockRange, maxTime = 2.6, outPoints = null) {
+  const dt = 1 / 60;
+  const pos = start.clone();
+  const v = dir.clone().multiplyScalar(speed);
+  if (outPoints) outPoints.push(start.clone());
+  let stepIdx = 0;
+  for (let t = 0; t < maxTime; t += dt) {
+    if (outPoints && stepIdx > 0 && stepIdx % 3 === 0) outPoints.push(pos.clone());
+    stepIdx++;
+    v.y -= getBulletGravityAt(pos.distanceTo(start), lockRange) * dt;
+    const nx = pos.x + v.x * dt, ny = pos.y + v.y * dt, nz = pos.z + v.z * dt;
+    let hitT = 2.0;
+    const seg = Math.hypot(nx - pos.x, ny - pos.y, nz - pos.z);
+    const steps = Math.max(1, Math.min(12, Math.ceil(seg / 1.0)));
+    for (let k = 1; k <= steps; k++) {
+      const u = k / steps;
+      const sx = pos.x + (nx - pos.x) * u, sy = pos.y + (ny - pos.y) * u, sz = pos.z + (nz - pos.z) * u;
+      if (sy <= getGroundHeightAt(sx, sz) + 0.05) { hitT = u; break; }
+    }
+    for (let j = 0; j < obstacles.length; j++) {
+      const obs = obstacles[j];
+      const th = segmentAABBEntryT(pos.x, pos.y, pos.z, nx, ny, nz,
+        obs.x - obs.halfW, obs.baseY - 2.0, obs.z - obs.halfD, obs.x + obs.halfW, obs.topY, obs.z + obs.halfD);
+      if (th !== null && th < hitT) hitT = th;
+    }
+    for (let j = 0; j < enemies.length; j++) {
+      const e = enemies[j];
+      if (!e.alive) continue;
+      const c = getEnemyCoreCenter(e);
+      const res = segmentPointClosest(pos.x, pos.y, pos.z, nx, ny, nz, c.x, c.y, c.z);
+      if (res.distSq < e.hitRadius * e.hitRadius && res.t <= hitT) hitT = res.t;
+    }
+    if (hitT <= 1.0) {
+      const hit = new THREE.Vector3(pos.x + (nx - pos.x) * hitT, pos.y + (ny - pos.y) * hitT, pos.z + (nz - pos.z) * hitT);
+      if (outPoints) outPoints.push(hit.clone());
+      return hit;
+    }
+    pos.set(nx, ny, nz);
+    if (Math.abs(pos.x) > ARENA_HALF + 4 || Math.abs(pos.z) > ARENA_HALF + 4) {
+      if (outPoints) outPoints.push(pos.clone());
+      return pos.clone();
+    }
+  }
+  if (outPoints) outPoints.push(pos.clone());
+  return null;
+}
+
+// マニュアル射撃の射線: その腕の弾が飛ぶ道筋の点列（銃口から着弾まで）
+//   GR（榴弾）: 一定の高さの放物線（11-combat.js の updateGrenades と同じ式）
+//   直射の弾 : 重力（ロック可能距離までは緩和）で落ちる道筋（弾のばらつきは含めない）
+const TRAJECTORY_ARC_SEGMENTS = 28;
+function computeArmTrajectoryPoints(armKey, weapon, target) {
+  if (!target || !target.alive || weapon.isMelee) return null;
+  if (weapon.code === 'GR') {
+    const start = getArmMuzzleWorldPos('LEFT');   // 榴弾は左腕の銃口から出る（spawnPlayerGrenade）
+    const end = computePlayerGrenadeImpact(weapon, target);
+    const arc = ENEMY_GRENADE_SPEC.arcHeight;
+    const pts = [];
+    for (let i = 0; i <= TRAJECTORY_ARC_SEGMENTS; i++) {
+      const t = i / TRAJECTORY_ARC_SEGMENTS;
+      pts.push(new THREE.Vector3(
+        THREE.MathUtils.lerp(start.x, end.x, t),
+        THREE.MathUtils.lerp(start.y, end.y, t) + 4.0 * arc * t * (1.0 - t),
+        THREE.MathUtils.lerp(start.z, end.z, t)
+      ));
+    }
+    return pts;
+  }
+  const muzzle = getArmMuzzleWorldPos(armKey);
+  const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+  const tof = muzzle.distanceTo(aimPos) / weapon.bulletSpeed;
+  aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
+  compensateBulletDrop(muzzle, aimPos, weapon.bulletSpeed);
+  const dir = aimPos.sub(muzzle).normalize();
+  const pts = [];
+  predictProjectileImpact(muzzle, dir, weapon.bulletSpeed, weapon.maxRange, 2.6, pts);
+  return pts.length >= 2 ? pts : null;
+}
+
+// その腕で今撃ったときの着弾地点（範囲ダメージの武器だけ。なければ null）
+function predictArmImpactPoint(armKey, weapon, target) {
+  if (!target || !target.alive) return null;
+  if (weapon.code === 'GR') return computePlayerGrenadeImpact(weapon, target);
+  if (weapon.code !== 'ATR') return null;
+  const muzzle = getArmMuzzleWorldPos(armKey);
+  const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+  const tof = muzzle.distanceTo(aimPos) / weapon.bulletSpeed;
+  aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
+  compensateBulletDrop(muzzle, aimPos, weapon.bulletSpeed);
+  const dir = aimPos.sub(muzzle).normalize();
+  return predictProjectileImpact(muzzle, dir, weapon.bulletSpeed, weapon.maxRange);
+}
+
+function updateStableImpactPreview(target, dt) {
+  stableImpactPreview.time += dt;
+  const active = isStableBurstAnchored(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  for (const armKey of ['LEFT', 'RIGHT']) {
+    const w = WEAPONS[mech.equippedArms[armKey]];
+    const radius = w ? getWeaponBlastRadius(w.code) : 0;
+    const point = (active && radius > 0) ? predictArmImpactPoint(armKey, w, target) : null;
+    let mk = stableImpactPreview[armKey];
+    if (!point) {
+      if (mk) mk.group.visible = false;
+      continue;
+    }
+    if (!mk) {
+      mk = createGrenadeDangerMarker(0, 0, 0);
+      stableImpactPreview[armKey] = mk;
+    }
+    mk.group.visible = true;
+    mk.group.position.set(point.x, point.y + 0.09, point.z);
+    const sc = radius / STABLE_PREVIEW_MARKER_BASE_RADIUS;
+    const pulse = 0.5 + 0.5 * Math.sin(stableImpactPreview.time * 6.0 + (armKey === 'LEFT' ? 0 : 1.4));
+    mk.group.scale.set(sc, 1, sc);
+    mk.ringMat.color.setHex(w.color);
+    mk.fillMat.color.setHex(w.color);
+    mk.ringMat.opacity = 0.30 + 0.25 * pulse;
+    mk.fillMat.opacity = 0.05 + 0.06 * pulse;
+  }
+}
+
+const _projLookTmp = new THREE.Vector3();
 function updateProjectiles(dt) {
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
     p.life -= dt;
+    // 重力（発射地点から最大ロック可能距離までは緩和。11-combat.js）
+    p.vel.y -= getBulletGravityAt(p.pos.distanceTo(p.origin), p.lockRange) * dt;
 
     const prevX = p.pos.x;
     const prevY = p.pos.y;
@@ -771,6 +924,11 @@ function updateProjectiles(dt) {
     if (!remove) {
       p.pos.set(nextX, nextY, nextZ);
       p.mesh.position.copy(p.pos);
+      if (p.isPlayer) {
+        // 細長い弾は飛ぶ向き（落ちていく向き）に合わせて傾ける
+        _projLookTmp.copy(p.pos).add(p.vel);
+        p.mesh.lookAt(_projLookTmp);
+      }
       if (p.trail) {
         appendVaporTrailPoint(p.trail, p.pos, true);
       }
