@@ -274,7 +274,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 9. 撃破後の爆発: 2秒後に爆発、半径=モデルの大きさの2倍、ダメージ=max(100, 25×直径)、誘爆、接地時だけ砂煙 ---
+  // --- 9. 撃破後の爆発: 2秒後に爆発、半径=モデルを包む球の3倍、ダメージ=max(100, 50×直径)、誘爆、球が地面に届けば砂煙、予兆の火花、残骸の勢い ---
   {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
@@ -290,20 +290,25 @@ async function openPage(browser, opts = {}) {
       place(b, ax + radiusA * 0.6, az);
       b.hp = 50;   // A の爆発で撃破され、誘爆するように
       mech.pos.set(ax - radiusA * 0.6, getGroundHeightAt(ax - radiusA * 0.6, az), az); mech.vel.set(0, 0, 0); mech.isGrounded = true;
+      mech.hp = 1e5; mech.maxHp = 1e5;   // 2回の爆発で撃破されないように
       const hp0 = mech.hp;
       window.__step(2);
       damageEnemy(a, 99999, null);
       const out = { radiusA, boundA: a.rig.boundRadius, wreckRadiusA: a.wreckRadius, dmgA: getWreckBlastDamage(radiusA) };
-      window.__step(114);   // 1.9 秒
+      window.__step(30);
+      out.sparksDuringWreck = frictionSparks.length;
+      window.__step(84);   // 1.9 秒
       out.visibleBefore = a.rig.root.visible; out.bAliveBefore = b.alive; out.dustBefore = activeDust();
       window.__step(10);    // 2.07 秒
       out.visibleAfter = a.rig.root.visible; out.bAliveAfter = b.alive; out.dustAfter = activeDust();
       out.playerDamage = hp0 - mech.hp;
       out.bWreckTimer = b.wreckTimer;
-      // 1回目の爆風で自機は吹き飛ばされるので、B の隣に戻してから誘爆を待つ
+      // 自機も B の残骸も爆風で吹き飛ぶので、B が爆発する直前に自機を B の隣へ置く
+      window.__step(110);
       const hp1 = mech.hp;
+      out.bSlid = Math.hypot(b.pos.x - (0 + radiusA * 0.6), b.pos.z - (-20));
       mech.pos.set(b.pos.x - 2, getGroundHeightAt(b.pos.x - 2, b.pos.z), b.pos.z); mech.vel.set(0, 0, 0); mech.isGrounded = true;
-      window.__step(125);   // B の誘爆（さらに 2 秒）
+      window.__step(15);    // B の誘爆
       out.playerDamageChain = hp1 - mech.hp;
       out.bVisibleAfterChain = b.rig.root.visible;
       out.playerDamageTotal = hp0 - mech.hp;
@@ -311,10 +316,11 @@ async function openPage(browser, opts = {}) {
       out.formula = [getWreckBlastDamage(10), getWreckBlastDamage(1), getWreckBlastDamage(2), getWreckBlastDamage(3)];
       return out;
     });
-    check('爆発: ダメージ式（半径10mで500、最低100、直径に比例）', JSON.stringify(r.formula) === JSON.stringify([500, 100, 100, 150]), r.formula);
-    check('爆発: 半径はモデルを包む球の半径の2倍', Math.abs(r.wreckRadiusA - r.boundA * 2) < 1e-9 && r.boundA > 1, r);
+    check('爆発: ダメージ式（半径10mで1000、最低100、直径に比例）', JSON.stringify(r.formula) === JSON.stringify([1000, 100, 200, 300]), r.formula);
+    check('爆発: 半径はモデルを包む球の半径の3倍', Math.abs(r.wreckRadiusA - r.boundA * 3) < 1e-9 && r.boundA > 1.5, r);
+    check('爆発: 爆発までのあいだ予兆の火花が出る', r.sparksDuringWreck > 10, r);
     check('爆発: 2秒経つまでは残骸が残っている', r.visibleBefore && r.bAliveBefore && r.dustBefore === 0, r);
-    check('爆発: 2秒後に爆発して残骸が消え、接地していれば砂煙が出る', !r.visibleAfter && r.dustAfter > 20, r);
+    check('爆発: 2秒後に爆発して残骸が消え、球が地面に届いていれば砂煙が出る', !r.visibleAfter && r.dustAfter > 20, r);
     check('爆発: 範囲内の機体（敵・自機）にダメージ', !r.bAliveAfter && Math.abs(r.playerDamage - r.dmgA) < 1e-6, r);
     check('爆発: 撃破された機体が誘爆する', r.bWreckTimer > 1.9 && !r.bVisibleAfterChain && Math.abs(r.playerDamageChain - r.dmgB) < 1e-6, r);
     check('爆発: ページ例外なし', errors.length === 0, errors);
@@ -334,8 +340,57 @@ async function openPage(browser, opts = {}) {
       return { y0, yMid, visibleMid, visibleAfter: playerRig.root.visible, grounded: mech.isGrounded, dust: blastDustPool.filter((p) => p.active).length };
     });
     check('爆発: 空中で撃破された残骸は落下する', r.yMid < r.y0 - 5 && r.visibleMid, r);
-    check('爆発: 空中で爆発したときは砂煙を出さない', !r.visibleAfter && !r.grounded && r.dust === 0, r);
+    check('爆発: 球が地面に届かない高さで爆発したときは砂煙を出さない', !r.visibleAfter && !r.grounded && r.dust === 0, r);
     check('爆発（空中）: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 13 }); window.__step(10);
+      enemyAttackEnabled = false;
+      // 低い空中（球が地面に届く高さ）で爆発 → 砂煙が出る
+      const R = getWreckBlastRadius(playerRig.boundRadius);
+      const gy = getGroundHeightAt(mech.pos.x, mech.pos.z);
+      damagePlayer(99999, null);
+      const lowAir = { R };
+      // 爆発の直前に、爆心が地面から R の半分の高さで止まるようにする
+      window.__step(119);
+      mech.pos.y = gy + R * 0.5 - TORSO_CORE_Y; mech.vel.set(0, 0, 0); mech.isGrounded = false;
+      window.__step(3);
+      lowAir.dust = blastDustPool.filter((p) => p.active).length;
+      // とどめの攻撃の勢いで残骸が吹き飛ぶ（敵）
+      const e = enemies[0];
+      const x0 = e.pos.x, z0 = e.pos.z;
+      const dir = new THREE.Vector3(1, 0, 0);
+      damageEnemy(e, 99999, null, bmHex('sky-400'), 115, dir);
+      const v0 = Math.hypot(e.vel.x, e.vel.z);
+      window.__step(110);
+      return { lowAir, v0, slid: Math.hypot(e.pos.x - x0, e.pos.z - z0), stillWreck: e.wreckTimer > 0 };
+    });
+    check('爆発: 空中でも球が地面に届く高さなら砂煙が出る', r.lowAir.dust > 20, r);
+    check('爆発: とどめの勢いで残骸が吹き飛んでいく（爆発の直前まで）', r.v0 > 20 && r.slid > 10 && r.stillWreck, r);
+    check('爆発（勢い・低空）: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 10. 共通の範囲爆発エフェクト: 手榴弾にも同じ演出（全方向の炎・地面の砂煙）が出る ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 14 }); window.__step(10);
+      enemyAttackEnabled = false;
+      const n0 = particles.length;
+      const g = { impactPos: new THREE.Vector3(10, getGroundHeightAt(10, 0), 0), radius: 8.4, damage: 0, impactForce: 0, sourceEnemyPos: new THREE.Vector3(0, 0, -40) };
+      detonateGrenade(g);
+      const down = particles.slice(n0).filter((p) => p.vy < -1).length;
+      const up = particles.slice(n0).filter((p) => p.vy > 1).length;
+      return { explosions: areaExplosions.length, down, up, dust: blastDustPool.filter((p) => p.active).length };
+    });
+    check('共通爆発: 手榴弾でも範囲爆発エフェクトが出る', r.explosions === 1 && r.dust > 20, r);
+    check('共通爆発: 炎が全周囲（下向きにも）に広がる', r.down > 20 && r.up > 20, r);
+    check('共通爆発: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

@@ -2119,7 +2119,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00089.20261220_23-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00091.20261221_00-00-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3885,7 +3885,7 @@ scene.add(dirLight.target);
 // ============================================================================
 // 02a-arena-state.js
 // バトルエリア定義・アリーナ状態・地形/接地クエリ
-// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, getSupportHeightAt
+// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, PLAYER_HIT_RADIUS, ENEMY_HIT_RADIUS, getSupportHeightAt
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -4003,6 +4003,9 @@ function getFootprintGroundHeightAt(x, z, radius = 0.85) {
 }
 
 const MECH_RADIUS = 1.15;
+// 被弾のコリジョン（胴体の中心からこの半径に入った弾が当たる）。撃破時の爆発範囲の基準にもなる（11c-wreck-explosion.js）
+const PLAYER_HIT_RADIUS = 1.35;
+const ENEMY_HIT_RADIUS = 1.55;
 
 function getSupportHeightAt(x, z, currentY, prevY = currentY) {
   let supportY = getFootprintGroundHeightAt(x, z, 0.78);
@@ -6383,7 +6386,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     });
   }
 
-  // モデルの大きさ（モデルを包む球の半径 m）。撃破時の爆発範囲に使う（11c-wreck-explosion.js）
+  // モデルの大きさ（モデルを包む球の半径 m）。撃破時の爆発範囲の基準（11c-wreck-explosion.js）
   root.updateMatrixWorld(true);
   const boundRadius = Math.round(new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
 
@@ -6443,7 +6446,7 @@ function switchPlayerFrameStyle(newStyle) {
 // ============================================================================
 // 06-world-effects.js
 // 予測線・ロックオンリング・蒸気トレイル・パーティクル・ワールドラベル
-// 主な定義: leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
+// 主な定義: spawnParticles, spawnRadialParticles, leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -6802,9 +6805,10 @@ const particles = [];
 const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
 
 // パーティクルの材質は使い回す（爆発のたびに数十個を作って捨てない）
+// 火花・炎の粒として光って見えるよう、加算合成で描く
 const particleMatPool = [];
 function acquireParticleMaterial(colorHex) {
-  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true });
+  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   mat.color.setHex(colorHex);
   mat.opacity = 1.0;
   return mat;
@@ -6829,7 +6833,34 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
       vy: velBase.y + fxRandom() * (spread * 0.7),
       vz: velBase.z + (fxRandom() - 0.5) * spread,
       life: 0.25 + fxRandom() * 0.25,
-      maxLife: 0.5
+      maxLife: 0.5,
+      size: 1
+    });
+  }
+}
+
+// 全方向（上下左右）へ均等に飛び散る粒。爆発の炎に使う（07b-area-explosion.js）
+//   speedMin/Max: 初速（m/秒）、size: 粒の大きさの倍率、lifeMin/Max: 寿命（秒）
+function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax) {
+  for (let i = 0; i < count; i++) {
+    const mat = acquireParticleMaterial(colorHex);
+    const mesh = new THREE.Mesh(particleGeo, mat);
+    mesh.position.copy(pos);
+    scene.add(mesh);
+    // 球面上に均等な向き
+    const u = fxRandom() * 2 - 1;
+    const th = fxRandom() * Math.PI * 2;
+    const h = Math.sqrt(1 - u * u);
+    const sp = speedMin + (speedMax - speedMin) * fxRandom();
+    const life = lifeMin + (lifeMax - lifeMin) * fxRandom();
+    particles.push({
+      mesh,
+      vx: Math.cos(th) * h * sp,
+      vy: u * sp,
+      vz: Math.sin(th) * h * sp,
+      life,
+      maxLife: life,
+      size: size * (0.7 + fxRandom() * 0.6)
     });
   }
 }
@@ -6854,7 +6885,7 @@ function addWorldLabel(worldPos, text, color = bmCss('amber-400'), scale = 1.0) 
 // ============================================================================
 // 07-ground-friction.js
 // 接地摩擦エフェクト（火花・土煙・土塊・閃光）
-// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+23: blastDustPool, spawnBlastGroundDust, stepDustPuffs ほか)
+// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+23: blastDustPool, spawnBlastGroundDust, spawnWreckSparkBurst, spawnBlastSparkBurst, stepDustPuffs ほか)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -6863,7 +6894,7 @@ function addWorldLabel(worldPos, text, color = bmCss('amber-400'), scale = 1.0) 
 // 敵・自機共通：接地面との摩擦力に比例した火花（金属/アスファルト/コンクリート）
 // および土煙・土塊（土/砂）の強化エフェクトシステム
 // =====================================================================
-const MAX_FRICTION_SPARKS = 280;
+const MAX_FRICTION_SPARKS = 480;   // 摩擦の火花＋爆発予兆の火花（spawnWreckSparkBurst）
 const frictionSparks = [];
 // 1px制限のないカメラ正対リボンメッシュ（1パーティクル＝2三角形・6頂点）
 const frictionSparkPositions = new Float32Array(MAX_FRICTION_SPARKS * 6 * 3);
@@ -6977,8 +7008,8 @@ function spawnFrictionFootFlash(fx, fy, fz, frictionNorm) {
   fl.active = true;
   fl.age = 0;
   fl.maxLife = 0.045 + frictionNorm * 0.045;
-  fl.baseSize = (0.42 + frictionNorm * 0.85) * (0.8 + fxRandom() * 0.35);
-  fl.baseOpacity = THREE.MathUtils.clamp(0.24 + frictionNorm * 0.32, 0.2, 0.58);
+  fl.baseSize = (0.62 + frictionNorm * 1.3) * (0.8 + fxRandom() * 0.35);
+  fl.baseOpacity = THREE.MathUtils.clamp(0.4 + frictionNorm * 0.5, 0.35, 0.9);
   fl.mat.rotation = (fxRandom() - 0.5) * 0.7;
   fl.mat.opacity = fl.baseOpacity;
   fl.sprite.position.set(
@@ -7108,9 +7139,10 @@ function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, ma
   puff.sprite.visible = true;
 }
 
-// (x, y, z) = 爆心直下の地面。radius = 爆発の半径（m）。大きさと勢いは半径に比例させる（半径 5m を基準）
-function spawnBlastGroundDust(x, y, z, radius, dustHex) {
-  const s = Math.max(0.5, radius / 5);
+// (x, y, z) = 爆発の球が地面と交わる円の中心。groundRadius = その円の半径（m）。
+// 大きさと勢いは groundRadius に比例させる（3m を基準）。爆心が地面から離れているほど円が小さくなり、砂煙も弱くなる
+function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
+  const s = Math.max(0.3, groundRadius / 3);
   // 地面を這って押し広がる輪（初速が大きく、空気抵抗で急に失速する）
   const ringCount = 30;
   for (let i = 0; i < ringCount; i++) {
@@ -7168,6 +7200,59 @@ function spawnBlastGroundDust(x, y, z, radius, dustHex) {
   }
 }
 
+// ---- 爆発予兆の火花（撃破されてから爆発するまでの残骸から、断続的に強く噴き出す）---------------
+// 摩擦の火花と同じ描き方（光の筋・重力・地面で跳ねる）で、太く・速く・長く飛ぶ。発生点には閃光も出す
+function spawnWreckSparkBurst(cx, cy, cz, groundY, count) {
+  for (let i = 0; i < count; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    // 上向きに偏った全方向
+    const ang = fxRandom() * Math.PI * 2;
+    const up = 0.15 + fxRandom() * 0.85;
+    const horiz = Math.sqrt(1 - up * up);
+    const speed = 7.0 + fxRandom() * 11.0;
+    const maxLife = 0.28 + fxRandom() * 0.34;
+    frictionSparks.push({
+      x: cx + (fxRandom() - 0.5) * 0.2,
+      y: cy + (fxRandom() - 0.5) * 0.2,
+      z: cz + (fxRandom() - 0.5) * 0.2,
+      vx: Math.cos(ang) * horiz * speed,
+      vy: up * speed,
+      vz: Math.sin(ang) * horiz * speed,
+      groundY,
+      heat: 0.9 + fxRandom() * 0.1,
+      width: 0.055 + fxRandom() * 0.04,
+      streakScale: 0.045,
+      life: maxLife,
+      maxLife
+    });
+  }
+  spawnFrictionFootFlash(cx, cy - 0.1, cz, 1.0);
+}
+
+// ---- 範囲爆発の火花（全方向へ放射状に飛ぶ光の筋。07b-area-explosion.js から呼ぶ）-------------------
+function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax) {
+  for (let i = 0; i < count; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const u = fxRandom() * 2 - 1;
+    const th = fxRandom() * Math.PI * 2;
+    const h = Math.sqrt(1 - u * u);
+    const speed = speedMin + (speedMax - speedMin) * fxRandom();
+    const maxLife = 0.3 + fxRandom() * 0.35;
+    frictionSparks.push({
+      x: cx, y: cy, z: cz,
+      vx: Math.cos(th) * h * speed,
+      vy: u * speed,
+      vz: Math.sin(th) * h * speed,
+      groundY,
+      heat: 1.0,
+      width: 0.07 + fxRandom() * 0.05,
+      streakScale: 0.05,
+      life: maxLife,
+      maxLife
+    });
+  }
+}
+
 function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign = 1) {
   if (frictionSparks.length >= MAX_FRICTION_SPARKS) {
     frictionSparks.shift();
@@ -7188,7 +7273,7 @@ function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm
     vz: Math.sin(backAngle) * speed,
     groundY: fy,
     heat: THREE.MathUtils.clamp(0.68 + frictionNorm * 0.32 + fxRandom() * 0.15, 0.65, 1.0),
-    width: (0.015 + frictionNorm * 0.018) * (isLongFlyer ? 1.08 : (0.72 + fxRandom() * 0.28)),
+    width: (0.024 + frictionNorm * 0.028) * (isLongFlyer ? 1.08 : (0.72 + fxRandom() * 0.28)),
     streakScale: (0.022 + frictionNorm * 0.024) * (isLongFlyer ? 1.12 : 1.0),
     life: maxLife,
     maxLife
@@ -7422,7 +7507,7 @@ function updateGroundFrictionEffects(dt) {
     const hGCol = Math.min(1.0, (0.82 + 0.18 * sp.heat) * bright);
     const hBCol = Math.min(1.0, (0.48 + 0.48 * sp.heat * lifeRatio) * bright);
 
-    const tailBright = bright * 0.56;
+    const tailBright = bright * 0.8;
     const tRCol = Math.min(1.0, 1.0 * tailBright);
     const tGCol = Math.min(1.0, 0.42 * tailBright);
     const tBCol = Math.min(1.0, 0.08 * tailBright);
@@ -7623,6 +7708,156 @@ function disposeGroundFrictionEffects() {
 }
 
 // ============================================================================
+// 07b-area-explosion.js
+// ゲーム共通の範囲爆発エフェクト（撃破された機体の爆発・手榴弾・重砲弾など、範囲ダメージを伴う爆発はすべてこれ）
+//
+//   spawnAreaExplosion(center, radius, { accentHex })
+//     center : 爆心（ワールド座標）。radius : 爆発の球の半径（m）
+//     ・炎の球が爆心から全周囲に膨らむ（外側の炎＋白熱した芯。加算合成で明るく光る）
+//     ・炎の粒と火花の筋が全方向（上下左右）へ飛び散る。accentHex は武器ごとの差し色の粒
+//     ・爆心に大きな閃光
+//     ・爆発の球が真下の地面（屋上を含む）に届いていれば、球と地面が交わる円に衝撃波の輪と砂煙
+//   見た目だけの処理（乱数は fxRandom）。ダメージは呼び出し側で決める。
+// 主な定義: areaExplosions, spawnAreaExplosion, updateAreaExplosions, clearAreaExplosions
+// ============================================================================
+'use strict';
+
+const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
+const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
+const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
+const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
+const areaExplosions = [];
+
+function makeAreaExplosionMat(colorHex) {
+  return new THREE.MeshBasicMaterial({
+    color: colorHex,
+    transparent: true,
+    opacity: 1.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide
+  });
+}
+
+function spawnAreaExplosion(center, radius, opts = {}) {
+  const accentHex = opts.accentHex ?? bmHex('amber-400');
+  MechAudio.playExplosion();
+
+  // ---- 炎の球（全周囲に膨らむ）----
+  const group = new THREE.Group();
+  group.position.copy(center);
+  const outerMat = makeAreaExplosionMat(0xff5a1a);
+  const outer = new THREE.Mesh(areaFireballGeo, outerMat);
+  group.add(outer);
+  const midMat = makeAreaExplosionMat(0xffa31a);
+  const mid = new THREE.Mesh(areaFireballGeo, midMat);
+  group.add(mid);
+  const coreMat = makeAreaExplosionMat(0xfff2c4);
+  const core = new THREE.Mesh(areaFireballGeo, coreMat);
+  group.add(core);
+  scene.add(group);
+
+  // ---- 閃光 ----
+  const flashMat = new THREE.SpriteMaterial({
+    map: frictionFlashTex,
+    color: 0xffe2a0,
+    transparent: true,
+    opacity: 1.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const flash = new THREE.Sprite(flashMat);
+  flash.position.copy(center);
+  flash.renderOrder = 7;
+  scene.add(flash);
+
+  // ---- 地面（球が届いていれば衝撃波の輪と砂煙）----
+  let ring = null;
+  let ringMat = null;
+  let groundRadius = 0;
+  const groundY = getSupportHeightAt(center.x, center.z, center.y);
+  const height = center.y - groundY;
+  if (height < radius) {
+    groundRadius = Math.sqrt(radius * radius - Math.max(0, height) * Math.max(0, height));
+    ringMat = makeAreaExplosionMat(0xff7a2a);
+    ring = new THREE.Mesh(areaShockRingGeo, ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(center.x, groundY + 0.12, center.z);
+    scene.add(ring);
+    const surf = getSurfaceInfoAt(center.x, groundY, center.z);
+    spawnBlastGroundDust(center.x, groundY, center.z, groundRadius, surf.dustHex);
+  }
+
+  areaExplosions.push({
+    group, outer, outerMat, mid, midMat, core, coreMat,
+    flash, flashMat, ring, ringMat,
+    radius, groundRadius,
+    age: 0
+  });
+
+  // ---- 全方向に飛び散る炎の粒と火花 ----
+  // 寿命のうちに半径くらいまで届く速さにする
+  const spd = radius / 0.36;
+  spawnRadialParticles(center, spd * 0.45, spd * 1.05, bmHex('red-500'), 34, 2.0, 0.32, 0.58);
+  spawnRadialParticles(center, spd * 0.35, spd * 0.95, bmHex('orange-500'), 34, 2.4, 0.30, 0.55);
+  spawnRadialParticles(center, spd * 0.25, spd * 0.75, bmHex('yellow-200'), 26, 1.8, 0.22, 0.42);
+  spawnRadialParticles(center, spd * 0.40, spd * 1.00, accentHex, 22, 1.6, 0.28, 0.50);
+  spawnBlastSparkBurst(center.x, center.y, center.z, groundY, Math.round(36 + radius * 4), 14 + radius * 1.6, 26 + radius * 2.4);
+}
+
+function disposeAreaExplosion(fx) {
+  scene.remove(fx.group);
+  fx.outerMat.dispose();
+  fx.midMat.dispose();
+  fx.coreMat.dispose();
+  scene.remove(fx.flash);
+  fx.flashMat.dispose();
+  if (fx.ring) {
+    scene.remove(fx.ring);
+    fx.ringMat.dispose();
+  }
+}
+
+function updateAreaExplosions(dt) {
+  for (let i = areaExplosions.length - 1; i >= 0; i--) {
+    const fx = areaExplosions[i];
+    fx.age += dt;
+    if (fx.age >= AREA_EXPLOSION_LIFE) {
+      disposeAreaExplosion(fx);
+      areaExplosions.splice(i, 1);
+      continue;
+    }
+    const prog = fx.age / AREA_EXPLOSION_LIFE;
+    const grow = 1.0 - Math.pow(1.0 - Math.min(1, prog * 2.2), 3);   // 最初の 45% で一気に膨らむ
+    const r = fx.radius;
+    fx.outer.scale.setScalar(Math.max(0.2, r * 0.95 * grow));
+    fx.outerMat.opacity = Math.pow(1.0 - prog, 1.4) * 0.85;
+    fx.mid.scale.setScalar(Math.max(0.2, r * 0.72 * grow));
+    fx.midMat.opacity = Math.pow(1.0 - prog, 1.8) * 0.95;
+    fx.core.scale.setScalar(Math.max(0.15, r * 0.42 * Math.sin(Math.min(1, prog * 1.6) * Math.PI)));
+    fx.coreMat.opacity = Math.pow(1.0 - prog, 2.4);
+
+    const fp = Math.min(1, fx.age / AREA_EXPLOSION_FLASH_LIFE);
+    const flashSize = r * (2.2 + 1.4 * fp);
+    fx.flash.scale.set(flashSize, flashSize, 1);
+    fx.flashMat.opacity = Math.pow(1.0 - fp, 1.5);
+    fx.flash.visible = fp < 1;
+
+    if (fx.ring) {
+      const ringEase = 1.0 - Math.pow(1.0 - prog, 3);
+      const rr = Math.max(0.2, fx.groundRadius * 1.15 * ringEase);
+      fx.ring.scale.set(rr, rr, 1);
+      fx.ringMat.opacity = (1.0 - prog) * 0.95;
+    }
+  }
+}
+
+function clearAreaExplosions() {
+  for (let i = 0; i < areaExplosions.length; i++) disposeAreaExplosion(areaExplosions[i]);
+  areaExplosions.length = 0;
+}
+
+// ============================================================================
 // 08-line-of-sight.js
 // 視線・弾道クリア判定、敵の視認判定
 // 主な定義: losRaycaster, isBlockedByVoxelTerrain, hasLineOfSight, hasBulletPathClear, _visEnd, _visDir, computeEnemyVisibleFromCamera, isEnemyVisibleFromCamera
@@ -7785,8 +8020,10 @@ function createMechState(opts = {}) {
     rightRecoil: 0,
     isDestroyed: false,
     respawnTimer: 0,
+    hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,  // 被弾のコリジョン半径（m）。爆発範囲の基準
     wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）
     wreckRadius: 0,                                 // 爆発の半径（m）
+    wreckSparkTimer: 0,                             // 爆発予兆の火花を次に出すまでの秒（見た目だけ）
     prevVelX: 0,
     prevVelZ: 0,
     landingImpactVy: 0,
@@ -8613,7 +8850,7 @@ function handleLongPressDestination(clientX, clientY) {
 // ============================================================================
 // 11-combat.js
 // 敵・手榴弾・ダメージ・弾丸
-// 主な定義: enemies, activeGrenades, grenadeMeshGeo, grenadeMat, dangerZoneRingGeo, dangerZoneFillGeo, blastShockwaveGeo, blastCoreGeo, blastEffects, createGrenadeDangerMarker, applyImpactImpulseToEnemy, applyImpactImpulseToPlayer, finish120Mode, damageEnemy, … (+17)
+// 主な定義: enemies, activeGrenades, grenadeMeshGeo, grenadeMat, dangerZoneRingGeo, dangerZoneFillGeo, createGrenadeDangerMarker, applyImpactImpulseToEnemy, applyImpactImpulseToPlayer, finish120Mode, damageEnemy, … (+17)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -8624,9 +8861,6 @@ const grenadeMeshGeo = new THREE.SphereGeometry(0.32, 10, 10);
 const grenadeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
 const dangerZoneRingGeo = new THREE.RingGeometry(7.9, 8.4, 56);
 const dangerZoneFillGeo = new THREE.CircleGeometry(7.9, 56);
-const blastShockwaveGeo = new THREE.RingGeometry(1.0, 1.25, 56);
-const blastCoreGeo = new THREE.SphereGeometry(1.0, 16, 16);
-const blastEffects = [];
 
 function createGrenadeDangerMarker(centerX, centerZ) {
   const group = new THREE.Group();
@@ -8778,65 +9012,8 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   }
 }
 
-function spawnGrenadeBlastEffect(impactPos, maxRadius) {
-  const group = new THREE.Group();
-  group.position.set(impactPos.x, impactPos.y + 0.14, impactPos.z);
-
-  const shockMat = new THREE.MeshBasicMaterial({
-    color: 0xff5a2a,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.92,
-    depthWrite: false
-  });
-  const shockMesh = new THREE.Mesh(blastShockwaveGeo, shockMat);
-  shockMesh.rotation.x = -Math.PI / 2;
-  group.add(shockMesh);
-
-  const innerRingMat = new THREE.MeshBasicMaterial({
-    color: 0xffb703,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.78,
-    depthWrite: false
-  });
-  const innerRingMesh = new THREE.Mesh(blastShockwaveGeo, innerRingMat);
-  innerRingMesh.rotation.x = -Math.PI / 2;
-  innerRingMesh.position.y = 0.02;
-  group.add(innerRingMesh);
-
-  const flashMat = new THREE.MeshBasicMaterial({
-    color: bmHex('orange-100'),
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false
-  });
-  const flashMesh = new THREE.Mesh(blastCoreGeo, flashMat);
-  flashMesh.position.y = 1.0;
-  group.add(flashMesh);
-
-  scene.add(group);
-  blastEffects.push({
-    group,
-    shockMesh,
-    shockMat,
-    innerRingMesh,
-    innerRingMat,
-    flashMesh,
-    flashMat,
-    maxRadius,
-    life: 0.52,
-    maxLife: 0.52
-  });
-}
-
 function detonateGrenade(g) {
-  const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
-  MechAudio.playExplosion();
-  spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), 0xff3b30, 38, 16);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 6.0, 0), bmHex('amber-400'), 22, 13);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 3.5, 0), bmHex('orange-500'), 18, 10);
-  spawnGrenadeBlastEffect(g.impactPos, g.radius);
+  spawnAreaExplosion(g.impactPos.clone().add(new THREE.Vector3(0, 0.6, 0)), g.radius, { accentHex: bmHex('red-500') });
 
   if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
     const distToMech = Math.hypot(mech.pos.x - g.impactPos.x, mech.pos.z - g.impactPos.z);
@@ -8878,14 +9055,7 @@ function clearAllGrenades() {
     cleanupGrenade(activeGrenades[i]);
   }
   activeGrenades.length = 0;
-  for (let i = blastEffects.length - 1; i >= 0; i--) {
-    const fx = blastEffects[i];
-    scene.remove(fx.group);
-    fx.shockMat.dispose();
-    fx.innerRingMat.dispose();
-    fx.flashMat.dispose();
-  }
-  blastEffects.length = 0;
+  clearAreaExplosions();
 }
 
 function spawnEnemyGrenade(enemy, targetPos) {
@@ -8976,38 +9146,8 @@ function spawnPlayerGrenade(weapon, target) {
   showActionFeedback(tx('fb.grenade_throw', { r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), weapon.cssColor);
 }
 
-function updateGrenadeBlastEffects(dt) {
-  for (let i = blastEffects.length - 1; i >= 0; i--) {
-    const fx = blastEffects[i];
-    fx.life -= dt;
-    if (fx.life <= 0) {
-      scene.remove(fx.group);
-      fx.shockMat.dispose();
-      fx.innerRingMat.dispose();
-      fx.flashMat.dispose();
-      blastEffects.splice(i, 1);
-      continue;
-    }
-    const prog = 1.0 - THREE.MathUtils.clamp(fx.life / fx.maxLife, 0, 1);
-    const easeOut = 1.0 - Math.pow(1.0 - prog, 3);
-    const targetOuterScale = fx.maxRadius / 1.25;
-    const ringScale = Math.max(0.15, easeOut * targetOuterScale);
-    fx.shockMesh.scale.set(ringScale, ringScale, 1.0);
-    fx.shockMat.opacity = (1.0 - prog) * 0.92;
-
-    const innerScale = Math.max(0.1, easeOut * (targetOuterScale * 0.78));
-    fx.innerRingMesh.scale.set(innerScale, innerScale, 1.0);
-    fx.innerRingMat.opacity = (1.0 - prog) * 0.76;
-
-    const coreMaxR = fx.maxRadius * 0.34;
-    const flashScale = Math.max(0.5, coreMaxR * Math.sin(Math.min(1.0, prog * 1.35) * Math.PI));
-    fx.flashMesh.scale.set(flashScale, flashScale * 0.85, flashScale);
-    fx.flashMat.opacity = Math.pow(1.0 - prog, 1.6) * 0.82;
-  }
-}
-
 function updateGrenades(dt) {
-  updateGrenadeBlastEffects(dt);
+  updateAreaExplosions(dt);
   for (let i = activeGrenades.length - 1; i >= 0; i--) {
     const g = activeGrenades[i];
     g.elapsed += dt;
@@ -9044,10 +9184,7 @@ function updateGrenades(dt) {
 
     if (g.elapsed >= g.flightTime) {
       if (g.isPlayerGrenade) {
-        const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
-        MechAudio.playExplosion();
-        spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), bmHex('emerald-400'), 32, 14);
-        spawnGrenadeBlastEffect(g.impactPos, g.radius);
+        spawnAreaExplosion(g.impactPos.clone().add(new THREE.Vector3(0, 0.6, 0)), g.radius, { accentHex: bmHex('emerald-400') });
         for (let j = 0; j < enemies.length; j++) {
           const e = enemies[j];
           if (!e.alive) continue;
@@ -9115,8 +9252,10 @@ function spawnEnemies() {
       maxHp: cfg.hp,
       alive: true,
       respawnTimer: 0,
+      hitRadius: ENEMY_HIT_RADIUS,
       wreckTimer: 0,
       wreckRadius: 0,
+      wreckSparkTimer: 0,
       fireCooldown: 1.5 + idx * 0.7,
       fireRate: cfg.fireRate,
       grenadeReloadTimer: 2.2 + idx * 1.1,
@@ -9551,24 +9690,34 @@ function execEquip(m, cmd) {
 // 11c-wreck-explosion.js
 // 撃破された機体（敵・味方を問わない）の残骸と爆発
 //
-//   HP が 0 になる → 残骸として WRECK_EXPLODE_DELAY 秒（2秒）残る（空中なら落下する）
-//   → 爆発。爆発の範囲は「モデルの大きさ（モデルを包む球の半径）」の2倍の半径の球
-//   → 範囲に入った機体（発生源以外）に一律のダメージ。ダメージ量は球の直径に比例
-//        ダメージ = max(100, 25 × 直径)   … 半径 10m（直径 20m）で 500、最低 100
-//   → 爆発の時点で発生源が接地していれば、地面に砂煙を上げる（07-ground-friction.js の spawnBlastGroundDust）
-//   範囲内の機体が撃破されれば、その機体も 2 秒後に爆発する（誘爆）。
+//   HP が 0 になる → 残骸として WRECK_EXPLODE_DELAY 秒（2秒）残る
+//     ・とどめの攻撃で受けた勢いは爆発の直前まで残る（抵抗を小さくするので、吹き飛ばされて滑っていく。空中なら落下する）
+//     ・そのあいだ、強烈な火花を断続的に噴き出す（爆発の予兆。爆発が近づくほど間隔が詰まる）
+//   → 爆発。範囲は「モデルを包む球の半径」の3倍の半径の球（自機 約7.0m、敵 約7.4〜7.9m）
+//   → 範囲に入った機体（発生源以外）に一律のダメージ。ダメージ量は球の直径に比例（連鎖しやすいよう強め）
+//        ダメージ = max(100, 50 × 直径)   … 半径 10m（直径 20m）で 1000、最低 100
+//   → 見た目はゲーム共通の範囲爆発エフェクト（07b-area-explosion.js の spawnAreaExplosion。炎が全周囲に広がる・地面に届けば砂煙）
+//   範囲内の機体が撃破されれば、その機体も 2 秒後に爆発する（誘爆）。吹き飛んだ残骸が別の機体のそばで爆発すれば連鎖する。
 //
-// 爆発の時刻・範囲・ダメージは固定ステップの中で決まる（全端末で同じ結果になる）。見た目だけ fxRandom を使う。
-// 主な定義: WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
+// 爆発の時刻・範囲・ダメージ・残骸の動きは固定ステップの中で決まる（全端末で同じ結果になる）。火花や砂煙は見た目だけ（fxRandom）。
+// 主な定義: WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
 // ============================================================================
 'use strict';
 
 const WRECK_EXPLODE_DELAY = 2.0;               // HP 0 から爆発までの秒数
-const WRECK_BLAST_RADIUS_SCALE = 2.0;          // 爆発半径 = モデルを包む球の半径 × これ
+const WRECK_BLAST_RADIUS_SCALE = 3.0;          // 爆発半径 = モデルを包む球の半径 × これ
 const WRECK_BLAST_MIN_DAMAGE = 100;            // 最低ダメージ
-const WRECK_BLAST_DAMAGE_PER_DIAMETER = 25;    // 直径 1m あたりのダメージ（直径 20m = 半径 10m で 500）
-const WRECK_BLAST_IMPACT_PER_DAMAGE = 0.03;    // ダメージ量に対する吹き飛ばしの強さ
+const WRECK_BLAST_DAMAGE_PER_DIAMETER = 50;    // 直径 1m あたりのダメージ（直径 20m = 半径 10m で 1000）
+const WRECK_BLAST_IMPACT_PER_DAMAGE = 0.012;   // ダメージ量に対する吹き飛ばしの強さ（約700ダメージで約8.5m/秒）
+const WRECK_GROUND_DRAG = 0.6;                 // 残骸が地面を滑るときの抵抗（/秒。生きている機体は 2.4 前後）
+const WRECK_AIR_DRAG = 0.35;                   // 残骸が空中を飛ぶときの抵抗（/秒）
 const WRECK_DEFAULT_BOUND_RADIUS = 2.5;        // リグが無いときのモデルの大きさ（m）
+const WRECK_SLIDE_FRICTION_BONUS = 1.6;        // 残骸が滑るときの摩擦エフェクト（火花・土煙）の強さ
+// 爆発予兆の火花（見た目だけ）
+const WRECK_SPARK_INTERVAL_MIN = 0.05;         // 噴き出す間隔（秒）。爆発が近づくほど短くなる
+const WRECK_SPARK_INTERVAL_MAX = 0.22;
+const WRECK_SPARK_COUNT_MIN = 8;               // 1回に出す火花の数
+const WRECK_SPARK_COUNT_MAX = 18;
 
 function getWreckBlastRadius(boundRadius) {
   return (boundRadius > 0 ? boundRadius : WRECK_DEFAULT_BOUND_RADIUS) * WRECK_BLAST_RADIUS_SCALE;
@@ -9578,10 +9727,54 @@ function getWreckBlastDamage(radius) {
   return Math.max(WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER * radius * 2);
 }
 
-// HP が 0 になった時点で呼ぶ。entity は機体（mechs の要素）か敵
+// HP が 0 になった時点で呼ぶ。entity は機体（mechs の要素）か敵、rig はその見た目。とどめの攻撃の勢い（vel）はそのまま残す
 function startWreck(entity, rig) {
   entity.wreckTimer = WRECK_EXPLODE_DELAY;
   entity.wreckRadius = getWreckBlastRadius(rig ? rig.boundRadius : 0);
+  entity.wreckSparkTimer = 0;
+}
+
+// 爆発予兆の火花（見た目だけ。間隔と数は fxRandom）
+function emitWreckSparks(entity, dt) {
+  entity.wreckSparkTimer -= dt;
+  if (entity.wreckSparkTimer > 0) return;
+  const urgency = 1 - THREE.MathUtils.clamp(entity.wreckTimer / WRECK_EXPLODE_DELAY, 0, 1);   // 0 → 1（爆発直前）
+  const interval = THREE.MathUtils.lerp(WRECK_SPARK_INTERVAL_MIN, WRECK_SPARK_INTERVAL_MAX, fxRandom());
+  entity.wreckSparkTimer = interval * (1 - 0.6 * urgency);
+  const count = Math.round(THREE.MathUtils.lerp(WRECK_SPARK_COUNT_MIN, WRECK_SPARK_COUNT_MAX, fxRandom()) * (1 + 0.5 * urgency));
+  const p = entity.pos;
+  const x = p.x + (fxRandom() - 0.5) * 1.4;
+  const y = p.y + TORSO_CORE_Y + (fxRandom() - 0.4) * 1.2;
+  const z = p.z + (fxRandom() - 0.5) * 1.4;
+  spawnWreckSparkBurst(x, y, z, getGroundHeightAt(x, z), count);
+}
+
+// 敵の残骸の動き（敵は地面に沿って動く）。とどめの勢いで滑り、障害物には当たって止まる
+function moveEnemyWreck(e, dt) {
+  const drag = Math.exp(-WRECK_GROUND_DRAG * dt);
+  e.vel.x *= drag;
+  e.vel.z *= drag;
+  const nextX = e.pos.x + e.vel.x * dt;
+  const nextZ = e.pos.z + e.vel.z * dt;
+  const pad = MECH_RADIUS + 0.45;
+  if (!pointCollidesObstacle2D(nextX, nextZ, pad)) {
+    e.pos.x = nextX;
+    e.pos.z = nextZ;
+  } else if (!pointCollidesObstacle2D(nextX, e.pos.z, pad)) {
+    e.pos.x = nextX;
+    e.vel.z = 0;
+  } else if (!pointCollidesObstacle2D(e.pos.x, nextZ, pad)) {
+    e.pos.z = nextZ;
+    e.vel.x = 0;
+  } else {
+    e.vel.x = 0;
+    e.vel.z = 0;
+  }
+  e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+  e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+  e.pos.y = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+  emitMechGroundFriction(e, e.pos, e.vel, e.yaw, true, tuning.groundDragFactor, WRECK_SLIDE_FRICTION_BONUS, 0, dt);
+  e.rig.root.position.copy(e.pos);
 }
 
 // 固定ステップごとに呼ぶ。爆発する残骸を先に集めてから爆発させる（爆発で撃破された機体はこのステップでは数えない）
@@ -9590,6 +9783,7 @@ function updateWrecks(dt) {
   for (let i = 0; i < mechs.length; i++) {
     const m = mechs[i];
     if (!m.isDestroyed || !(m.wreckTimer > 0)) continue;
+    // 機体の残骸の動きは integratePlayerMotion（抵抗だけ残骸用）。ここでは見た目を合わせる
     const rig = getMechRig(m);
     if (rig) {
       rig.root.position.copy(m.pos);
@@ -9598,54 +9792,49 @@ function updateWrecks(dt) {
     m.wreckTimer -= dt;
     if (m.wreckTimer <= 0) {
       m.wreckTimer = 0;
-      blasts.push({ source: m, pos: m.pos.clone(), grounded: m.isGrounded, radius: m.wreckRadius, rig });
+      blasts.push({ source: m, pos: m.pos.clone(), radius: m.wreckRadius, rig });
+    } else {
+      emitWreckSparks(m, dt);
     }
   }
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     if (e.alive || !(e.wreckTimer > 0)) continue;
+    moveEnemyWreck(e, dt);
     e.wreckTimer -= dt;
     if (e.wreckTimer <= 0) {
       e.wreckTimer = 0;
-      // 敵は常に地面の上を移動する
-      blasts.push({ source: e, pos: e.pos.clone(), grounded: true, radius: e.wreckRadius, rig: e.rig });
+      blasts.push({ source: e, pos: e.pos.clone(), radius: e.wreckRadius, rig: e.rig });
+    } else {
+      emitWreckSparks(e, dt);
     }
   }
   for (let i = 0; i < blasts.length; i++) detonateWreck(blasts[i]);
 }
 
 function detonateWreck(blast) {
-  const { source, pos, grounded, radius, rig } = blast;
+  const { source, pos, radius, rig } = blast;
   const center = new THREE.Vector3(pos.x, pos.y + TORSO_CORE_Y, pos.z);
   const damage = getWreckBlastDamage(radius);
   const impact = damage * WRECK_BLAST_IMPACT_PER_DAMAGE;
   if (rig) rig.root.visible = false;
 
-  // ---- 見た目 ----
-  MechAudio.playExplosion();
-  spawnParticles(center, new THREE.Vector3(0, 9.0, 0), bmHex('red-500'), 34, 17);
-  spawnParticles(center, new THREE.Vector3(0, 6.5, 0), bmHex('amber-400'), 26, 14);
-  spawnParticles(center, new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 22, 11);
-  spawnGrenadeBlastEffect(pos, radius);
-  if (grounded) {
-    const surf = getSurfaceInfoAt(pos.x, pos.y, pos.z);
-    spawnBlastGroundDust(pos.x, pos.y, pos.z, radius, surf.dustHex);
-  }
+  // ---- 見た目（ゲーム共通の範囲爆発。地面に届けば砂煙も出る）----
+  spawnAreaExplosion(center, radius, { accentHex: bmHex('amber-400') });
 
-  // ---- ダメージ（球と、相手の胴体の中心から MECH_RADIUS の範囲が重なれば当たり） ----
-  const reach = radius + MECH_RADIUS;
+  // ---- ダメージ（爆発の球と、相手の被弾コリジョンの球が重なれば当たり） ----
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
     if (e === source || !e.alive) continue;
     const core = getEnemyCoreCenter(e);
-    if (core.distanceTo(center) > reach) continue;
+    if (core.distanceTo(center) > radius + e.hitRadius) continue;
     const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
     if (dir.lengthSq() > 1e-6) dir.normalize();
     damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir);
   }
   if (mech !== source && !mech.isDestroyed) {
     const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
-    if (core.distanceTo(center) <= reach) {
+    if (core.distanceTo(center) <= radius + mech.hitRadius) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
       damagePlayer(damage, center, impact, dir);
@@ -10681,7 +10870,7 @@ function updateProjectiles(dt) {
         if (!e.alive) continue;
         const core = getEnemyCoreCenter(e);
         const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, core.x, core.y, core.z);
-        if (res.distSq < 1.55 * 1.55 && res.t <= bestEnemyT) {
+        if (res.distSq < e.hitRadius * e.hitRadius && res.t <= bestEnemyT) {
           bestEnemyT = res.t;
           hitEnemy = e;
         }
@@ -10701,7 +10890,7 @@ function updateProjectiles(dt) {
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
       const pCoreY = mech.pos.y + TORSO_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
-      if (res.distSq < 1.35 * 1.35 && res.t <= wallT) {
+      if (res.distSq < mech.hitRadius * mech.hitRadius && res.t <= wallT) {
         p.pos.set(
           prevX + (nextX - prevX) * res.t,
           prevY + (nextY - prevY) * res.t,
@@ -10752,9 +10941,7 @@ function updateProjectiles(dt) {
           Math.max(getGroundHeightAt(contactPos.x, contactPos.z), contactPos.y - 0.5),
           contactPos.z
         );
-        MechAudio.playExplosion();
-        spawnParticles(contactPos, new THREE.Vector3(0, 6.5, 0), p.colorHex, 26, 12);
-        spawnGrenadeBlastEffect(blastGroundPos, blastR);
+        spawnAreaExplosion(contactPos.clone().setY(Math.max(blastGroundPos.y + 0.6, contactPos.y)), blastR, { accentHex: p.colorHex });
 
         for (let j = 0; j < enemies.length; j++) {
           const e = enemies[j];
@@ -10802,7 +10989,7 @@ function updateParticlesAndEffects(dt) {
     pt.mesh.position.z += pt.vz * dt;
     const ratio = THREE.MathUtils.clamp(pt.life / pt.maxLife, 0, 1);
     pt.mesh.material.opacity = ratio;
-    const sc = 0.4 + ratio * 0.9;
+    const sc = (0.4 + ratio * 0.9) * (pt.size || 1);
     pt.mesh.scale.set(sc, sc, sc);
   }
 
@@ -11122,6 +11309,9 @@ function integratePlayerMotion(dt, m = mech) {
       dragRate = 7.5 * tuning.groundDragFactor;
 
     }
+
+    // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
+    if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
 
     const estDisp = Math.hypot(m.vel.x * dt, m.vel.y * dt, m.vel.z * dt);
     const subSteps = Math.min(10, Math.max(1, Math.ceil(estDisp / 0.38)));
@@ -12810,6 +13000,7 @@ const GAME_PARTS = [
   'js/game/05-mech-rig.js',
   'js/game/06-world-effects.js',
   'js/game/07-ground-friction.js',
+  'js/game/07b-area-explosion.js',
   'js/game/08-line-of-sight.js',
   'js/game/09-player-camera.js',
   'js/game/10-movement-routing.js',

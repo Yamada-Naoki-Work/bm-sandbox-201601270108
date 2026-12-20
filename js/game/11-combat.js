@@ -1,7 +1,7 @@
 // ============================================================================
 // 11-combat.js
 // 敵・手榴弾・ダメージ・弾丸
-// 主な定義: enemies, activeGrenades, grenadeMeshGeo, grenadeMat, dangerZoneRingGeo, dangerZoneFillGeo, blastShockwaveGeo, blastCoreGeo, blastEffects, createGrenadeDangerMarker, applyImpactImpulseToEnemy, applyImpactImpulseToPlayer, finish120Mode, damageEnemy, … (+17)
+// 主な定義: enemies, activeGrenades, grenadeMeshGeo, grenadeMat, dangerZoneRingGeo, dangerZoneFillGeo, createGrenadeDangerMarker, applyImpactImpulseToEnemy, applyImpactImpulseToPlayer, finish120Mode, damageEnemy, … (+17)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -12,9 +12,6 @@ const grenadeMeshGeo = new THREE.SphereGeometry(0.32, 10, 10);
 const grenadeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
 const dangerZoneRingGeo = new THREE.RingGeometry(7.9, 8.4, 56);
 const dangerZoneFillGeo = new THREE.CircleGeometry(7.9, 56);
-const blastShockwaveGeo = new THREE.RingGeometry(1.0, 1.25, 56);
-const blastCoreGeo = new THREE.SphereGeometry(1.0, 16, 16);
-const blastEffects = [];
 
 function createGrenadeDangerMarker(centerX, centerZ) {
   const group = new THREE.Group();
@@ -166,65 +163,8 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   }
 }
 
-function spawnGrenadeBlastEffect(impactPos, maxRadius) {
-  const group = new THREE.Group();
-  group.position.set(impactPos.x, impactPos.y + 0.14, impactPos.z);
-
-  const shockMat = new THREE.MeshBasicMaterial({
-    color: 0xff5a2a,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.92,
-    depthWrite: false
-  });
-  const shockMesh = new THREE.Mesh(blastShockwaveGeo, shockMat);
-  shockMesh.rotation.x = -Math.PI / 2;
-  group.add(shockMesh);
-
-  const innerRingMat = new THREE.MeshBasicMaterial({
-    color: 0xffb703,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 0.78,
-    depthWrite: false
-  });
-  const innerRingMesh = new THREE.Mesh(blastShockwaveGeo, innerRingMat);
-  innerRingMesh.rotation.x = -Math.PI / 2;
-  innerRingMesh.position.y = 0.02;
-  group.add(innerRingMesh);
-
-  const flashMat = new THREE.MeshBasicMaterial({
-    color: bmHex('orange-100'),
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false
-  });
-  const flashMesh = new THREE.Mesh(blastCoreGeo, flashMat);
-  flashMesh.position.y = 1.0;
-  group.add(flashMesh);
-
-  scene.add(group);
-  blastEffects.push({
-    group,
-    shockMesh,
-    shockMat,
-    innerRingMesh,
-    innerRingMat,
-    flashMesh,
-    flashMat,
-    maxRadius,
-    life: 0.52,
-    maxLife: 0.52
-  });
-}
-
 function detonateGrenade(g) {
-  const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
-  MechAudio.playExplosion();
-  spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), 0xff3b30, 38, 16);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 6.0, 0), bmHex('amber-400'), 22, 13);
-  spawnParticles(blastCenter, new THREE.Vector3(0, 3.5, 0), bmHex('orange-500'), 18, 10);
-  spawnGrenadeBlastEffect(g.impactPos, g.radius);
+  spawnAreaExplosion(g.impactPos.clone().add(new THREE.Vector3(0, 0.6, 0)), g.radius, { accentHex: bmHex('red-500') });
 
   if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
     const distToMech = Math.hypot(mech.pos.x - g.impactPos.x, mech.pos.z - g.impactPos.z);
@@ -266,14 +206,7 @@ function clearAllGrenades() {
     cleanupGrenade(activeGrenades[i]);
   }
   activeGrenades.length = 0;
-  for (let i = blastEffects.length - 1; i >= 0; i--) {
-    const fx = blastEffects[i];
-    scene.remove(fx.group);
-    fx.shockMat.dispose();
-    fx.innerRingMat.dispose();
-    fx.flashMat.dispose();
-  }
-  blastEffects.length = 0;
+  clearAreaExplosions();
 }
 
 function spawnEnemyGrenade(enemy, targetPos) {
@@ -364,38 +297,8 @@ function spawnPlayerGrenade(weapon, target) {
   showActionFeedback(tx('fb.grenade_throw', { r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), weapon.cssColor);
 }
 
-function updateGrenadeBlastEffects(dt) {
-  for (let i = blastEffects.length - 1; i >= 0; i--) {
-    const fx = blastEffects[i];
-    fx.life -= dt;
-    if (fx.life <= 0) {
-      scene.remove(fx.group);
-      fx.shockMat.dispose();
-      fx.innerRingMat.dispose();
-      fx.flashMat.dispose();
-      blastEffects.splice(i, 1);
-      continue;
-    }
-    const prog = 1.0 - THREE.MathUtils.clamp(fx.life / fx.maxLife, 0, 1);
-    const easeOut = 1.0 - Math.pow(1.0 - prog, 3);
-    const targetOuterScale = fx.maxRadius / 1.25;
-    const ringScale = Math.max(0.15, easeOut * targetOuterScale);
-    fx.shockMesh.scale.set(ringScale, ringScale, 1.0);
-    fx.shockMat.opacity = (1.0 - prog) * 0.92;
-
-    const innerScale = Math.max(0.1, easeOut * (targetOuterScale * 0.78));
-    fx.innerRingMesh.scale.set(innerScale, innerScale, 1.0);
-    fx.innerRingMat.opacity = (1.0 - prog) * 0.76;
-
-    const coreMaxR = fx.maxRadius * 0.34;
-    const flashScale = Math.max(0.5, coreMaxR * Math.sin(Math.min(1.0, prog * 1.35) * Math.PI));
-    fx.flashMesh.scale.set(flashScale, flashScale * 0.85, flashScale);
-    fx.flashMat.opacity = Math.pow(1.0 - prog, 1.6) * 0.82;
-  }
-}
-
 function updateGrenades(dt) {
-  updateGrenadeBlastEffects(dt);
+  updateAreaExplosions(dt);
   for (let i = activeGrenades.length - 1; i >= 0; i--) {
     const g = activeGrenades[i];
     g.elapsed += dt;
@@ -432,10 +335,7 @@ function updateGrenades(dt) {
 
     if (g.elapsed >= g.flightTime) {
       if (g.isPlayerGrenade) {
-        const blastCenter = g.impactPos.clone().add(new THREE.Vector3(0, 0.4, 0));
-        MechAudio.playExplosion();
-        spawnParticles(blastCenter, new THREE.Vector3(0, 8.5, 0), bmHex('emerald-400'), 32, 14);
-        spawnGrenadeBlastEffect(g.impactPos, g.radius);
+        spawnAreaExplosion(g.impactPos.clone().add(new THREE.Vector3(0, 0.6, 0)), g.radius, { accentHex: bmHex('emerald-400') });
         for (let j = 0; j < enemies.length; j++) {
           const e = enemies[j];
           if (!e.alive) continue;
@@ -503,8 +403,10 @@ function spawnEnemies() {
       maxHp: cfg.hp,
       alive: true,
       respawnTimer: 0,
+      hitRadius: ENEMY_HIT_RADIUS,
       wreckTimer: 0,
       wreckRadius: 0,
+      wreckSparkTimer: 0,
       fireCooldown: 1.5 + idx * 0.7,
       fireRate: cfg.fireRate,
       grenadeReloadTimer: 2.2 + idx * 1.1,

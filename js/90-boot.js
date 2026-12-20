@@ -20,6 +20,7 @@ const GAME_PARTS = [
   'js/game/05-mech-rig.js',
   'js/game/06-world-effects.js',
   'js/game/07-ground-friction.js',
+  'js/game/07b-area-explosion.js',
   'js/game/08-line-of-sight.js',
   'js/game/09-player-camera.js',
   'js/game/10-movement-routing.js',

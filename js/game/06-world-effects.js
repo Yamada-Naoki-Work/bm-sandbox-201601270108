@@ -1,7 +1,7 @@
 // ============================================================================
 // 06-world-effects.js
 // 予測線・ロックオンリング・蒸気トレイル・パーティクル・ワールドラベル
-// 主な定義: leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
+// 主な定義: spawnParticles, spawnRadialParticles, leftPredMat, leftPredLine, rightPredMat, rightPredLine, lockGroundRingMat, lockGroundRing, slashArcMesh, slashEffectTimer, vaporTrails, _tmpWorldAnchor, createVaporTrail, createFighterMechTrailSet, … (+16)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -360,9 +360,10 @@ const particles = [];
 const particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
 
 // パーティクルの材質は使い回す（爆発のたびに数十個を作って捨てない）
+// 火花・炎の粒として光って見えるよう、加算合成で描く
 const particleMatPool = [];
 function acquireParticleMaterial(colorHex) {
-  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true });
+  const mat = particleMatPool.pop() || new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
   mat.color.setHex(colorHex);
   mat.opacity = 1.0;
   return mat;
@@ -387,7 +388,34 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
       vy: velBase.y + fxRandom() * (spread * 0.7),
       vz: velBase.z + (fxRandom() - 0.5) * spread,
       life: 0.25 + fxRandom() * 0.25,
-      maxLife: 0.5
+      maxLife: 0.5,
+      size: 1
+    });
+  }
+}
+
+// 全方向（上下左右）へ均等に飛び散る粒。爆発の炎に使う（07b-area-explosion.js）
+//   speedMin/Max: 初速（m/秒）、size: 粒の大きさの倍率、lifeMin/Max: 寿命（秒）
+function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax) {
+  for (let i = 0; i < count; i++) {
+    const mat = acquireParticleMaterial(colorHex);
+    const mesh = new THREE.Mesh(particleGeo, mat);
+    mesh.position.copy(pos);
+    scene.add(mesh);
+    // 球面上に均等な向き
+    const u = fxRandom() * 2 - 1;
+    const th = fxRandom() * Math.PI * 2;
+    const h = Math.sqrt(1 - u * u);
+    const sp = speedMin + (speedMax - speedMin) * fxRandom();
+    const life = lifeMin + (lifeMax - lifeMin) * fxRandom();
+    particles.push({
+      mesh,
+      vx: Math.cos(th) * h * sp,
+      vy: u * sp,
+      vz: Math.sin(th) * h * sp,
+      life,
+      maxLife: life,
+      size: size * (0.7 + fxRandom() * 0.6)
     });
   }
 }

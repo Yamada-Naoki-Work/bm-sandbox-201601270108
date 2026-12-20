@@ -1,7 +1,7 @@
 // ============================================================================
 // 07-ground-friction.js
 // 接地摩擦エフェクト（火花・土煙・土塊・閃光）
-// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+23: blastDustPool, spawnBlastGroundDust, stepDustPuffs ほか)
+// 主な定義: MAX_FRICTION_SPARKS, frictionSparks, frictionSparkPositions, frictionSparkColors, frictionSparkGeo, frictionSparkMat, frictionSparkLines, MAX_FRICTION_CLODS, frictionClods, frictionClodPositions, frictionClodColors, frictionClodGeo, frictionClodMat, frictionClodMesh, … (+23: blastDustPool, spawnBlastGroundDust, spawnWreckSparkBurst, spawnBlastSparkBurst, stepDustPuffs ほか)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -10,7 +10,7 @@
 // 敵・自機共通：接地面との摩擦力に比例した火花（金属/アスファルト/コンクリート）
 // および土煙・土塊（土/砂）の強化エフェクトシステム
 // =====================================================================
-const MAX_FRICTION_SPARKS = 280;
+const MAX_FRICTION_SPARKS = 480;   // 摩擦の火花＋爆発予兆の火花（spawnWreckSparkBurst）
 const frictionSparks = [];
 // 1px制限のないカメラ正対リボンメッシュ（1パーティクル＝2三角形・6頂点）
 const frictionSparkPositions = new Float32Array(MAX_FRICTION_SPARKS * 6 * 3);
@@ -124,8 +124,8 @@ function spawnFrictionFootFlash(fx, fy, fz, frictionNorm) {
   fl.active = true;
   fl.age = 0;
   fl.maxLife = 0.045 + frictionNorm * 0.045;
-  fl.baseSize = (0.42 + frictionNorm * 0.85) * (0.8 + fxRandom() * 0.35);
-  fl.baseOpacity = THREE.MathUtils.clamp(0.24 + frictionNorm * 0.32, 0.2, 0.58);
+  fl.baseSize = (0.62 + frictionNorm * 1.3) * (0.8 + fxRandom() * 0.35);
+  fl.baseOpacity = THREE.MathUtils.clamp(0.4 + frictionNorm * 0.5, 0.35, 0.9);
   fl.mat.rotation = (fxRandom() - 0.5) * 0.7;
   fl.mat.opacity = fl.baseOpacity;
   fl.sprite.position.set(
@@ -255,9 +255,10 @@ function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, ma
   puff.sprite.visible = true;
 }
 
-// (x, y, z) = 爆心直下の地面。radius = 爆発の半径（m）。大きさと勢いは半径に比例させる（半径 5m を基準）
-function spawnBlastGroundDust(x, y, z, radius, dustHex) {
-  const s = Math.max(0.5, radius / 5);
+// (x, y, z) = 爆発の球が地面と交わる円の中心。groundRadius = その円の半径（m）。
+// 大きさと勢いは groundRadius に比例させる（3m を基準）。爆心が地面から離れているほど円が小さくなり、砂煙も弱くなる
+function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
+  const s = Math.max(0.3, groundRadius / 3);
   // 地面を這って押し広がる輪（初速が大きく、空気抵抗で急に失速する）
   const ringCount = 30;
   for (let i = 0; i < ringCount; i++) {
@@ -315,6 +316,59 @@ function spawnBlastGroundDust(x, y, z, radius, dustHex) {
   }
 }
 
+// ---- 爆発予兆の火花（撃破されてから爆発するまでの残骸から、断続的に強く噴き出す）---------------
+// 摩擦の火花と同じ描き方（光の筋・重力・地面で跳ねる）で、太く・速く・長く飛ぶ。発生点には閃光も出す
+function spawnWreckSparkBurst(cx, cy, cz, groundY, count) {
+  for (let i = 0; i < count; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    // 上向きに偏った全方向
+    const ang = fxRandom() * Math.PI * 2;
+    const up = 0.15 + fxRandom() * 0.85;
+    const horiz = Math.sqrt(1 - up * up);
+    const speed = 7.0 + fxRandom() * 11.0;
+    const maxLife = 0.28 + fxRandom() * 0.34;
+    frictionSparks.push({
+      x: cx + (fxRandom() - 0.5) * 0.2,
+      y: cy + (fxRandom() - 0.5) * 0.2,
+      z: cz + (fxRandom() - 0.5) * 0.2,
+      vx: Math.cos(ang) * horiz * speed,
+      vy: up * speed,
+      vz: Math.sin(ang) * horiz * speed,
+      groundY,
+      heat: 0.9 + fxRandom() * 0.1,
+      width: 0.055 + fxRandom() * 0.04,
+      streakScale: 0.045,
+      life: maxLife,
+      maxLife
+    });
+  }
+  spawnFrictionFootFlash(cx, cy - 0.1, cz, 1.0);
+}
+
+// ---- 範囲爆発の火花（全方向へ放射状に飛ぶ光の筋。07b-area-explosion.js から呼ぶ）-------------------
+function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax) {
+  for (let i = 0; i < count; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const u = fxRandom() * 2 - 1;
+    const th = fxRandom() * Math.PI * 2;
+    const h = Math.sqrt(1 - u * u);
+    const speed = speedMin + (speedMax - speedMin) * fxRandom();
+    const maxLife = 0.3 + fxRandom() * 0.35;
+    frictionSparks.push({
+      x: cx, y: cy, z: cz,
+      vx: Math.cos(th) * h * speed,
+      vy: u * speed,
+      vz: Math.sin(th) * h * speed,
+      groundY,
+      heat: 1.0,
+      width: 0.07 + fxRandom() * 0.05,
+      streakScale: 0.05,
+      life: maxLife,
+      maxLife
+    });
+  }
+}
+
 function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign = 1) {
   if (frictionSparks.length >= MAX_FRICTION_SPARKS) {
     frictionSparks.shift();
@@ -335,7 +389,7 @@ function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm
     vz: Math.sin(backAngle) * speed,
     groundY: fy,
     heat: THREE.MathUtils.clamp(0.68 + frictionNorm * 0.32 + fxRandom() * 0.15, 0.65, 1.0),
-    width: (0.015 + frictionNorm * 0.018) * (isLongFlyer ? 1.08 : (0.72 + fxRandom() * 0.28)),
+    width: (0.024 + frictionNorm * 0.028) * (isLongFlyer ? 1.08 : (0.72 + fxRandom() * 0.28)),
     streakScale: (0.022 + frictionNorm * 0.024) * (isLongFlyer ? 1.12 : 1.0),
     life: maxLife,
     maxLife
@@ -569,7 +623,7 @@ function updateGroundFrictionEffects(dt) {
     const hGCol = Math.min(1.0, (0.82 + 0.18 * sp.heat) * bright);
     const hBCol = Math.min(1.0, (0.48 + 0.48 * sp.heat * lifeRatio) * bright);
 
-    const tailBright = bright * 0.56;
+    const tailBright = bright * 0.8;
     const tRCol = Math.min(1.0, 1.0 * tailBright);
     const tGCol = Math.min(1.0, 0.42 * tailBright);
     const tBCol = Math.min(1.0, 0.08 * tailBright);

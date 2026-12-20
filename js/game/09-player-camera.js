@@ -68,8 +68,10 @@ function createMechState(opts = {}) {
     rightRecoil: 0,
     isDestroyed: false,
     respawnTimer: 0,
+    hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,  // 被弾のコリジョン半径（m）。爆発範囲の基準
     wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）
     wreckRadius: 0,                                 // 爆発の半径（m）
+    wreckSparkTimer: 0,                             // 爆発予兆の火花を次に出すまでの秒（見た目だけ）
     prevVelX: 0,
     prevVelZ: 0,
     landingImpactVy: 0,

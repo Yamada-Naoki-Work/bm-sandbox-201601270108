@@ -552,7 +552,7 @@ function updateProjectiles(dt) {
         if (!e.alive) continue;
         const core = getEnemyCoreCenter(e);
         const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, core.x, core.y, core.z);
-        if (res.distSq < 1.55 * 1.55 && res.t <= bestEnemyT) {
+        if (res.distSq < e.hitRadius * e.hitRadius && res.t <= bestEnemyT) {
           bestEnemyT = res.t;
           hitEnemy = e;
         }
@@ -572,7 +572,7 @@ function updateProjectiles(dt) {
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
       const pCoreY = mech.pos.y + TORSO_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
-      if (res.distSq < 1.35 * 1.35 && res.t <= wallT) {
+      if (res.distSq < mech.hitRadius * mech.hitRadius && res.t <= wallT) {
         p.pos.set(
           prevX + (nextX - prevX) * res.t,
           prevY + (nextY - prevY) * res.t,
@@ -623,9 +623,7 @@ function updateProjectiles(dt) {
           Math.max(getGroundHeightAt(contactPos.x, contactPos.z), contactPos.y - 0.5),
           contactPos.z
         );
-        MechAudio.playExplosion();
-        spawnParticles(contactPos, new THREE.Vector3(0, 6.5, 0), p.colorHex, 26, 12);
-        spawnGrenadeBlastEffect(blastGroundPos, blastR);
+        spawnAreaExplosion(contactPos.clone().setY(Math.max(blastGroundPos.y + 0.6, contactPos.y)), blastR, { accentHex: p.colorHex });
 
         for (let j = 0; j < enemies.length; j++) {
           const e = enemies[j];
@@ -673,7 +671,7 @@ function updateParticlesAndEffects(dt) {
     pt.mesh.position.z += pt.vz * dt;
     const ratio = THREE.MathUtils.clamp(pt.life / pt.maxLife, 0, 1);
     pt.mesh.material.opacity = ratio;
-    const sc = 0.4 + ratio * 0.9;
+    const sc = (0.4 + ratio * 0.9) * (pt.size || 1);
     pt.mesh.scale.set(sc, sc, sc);
   }
 

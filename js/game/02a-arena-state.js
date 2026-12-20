@@ -1,7 +1,7 @@
 // ============================================================================
 // 02a-arena-state.js
 // バトルエリア定義・アリーナ状態・地形/接地クエリ
-// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, getSupportHeightAt
+// 主な定義: BATTLE_AREAS, currentAreaKey, ARENA_HALF, arenaGroup, occluders, obstacles, raycastWalls, floorRaycastTargets, voxelTerrain, getGroundHeightAt, getSurfaceInfoAt, getFootprintGroundHeightAt, MECH_RADIUS, PLAYER_HIT_RADIUS, ENEMY_HIT_RADIUS, getSupportHeightAt
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -119,6 +119,9 @@ function getFootprintGroundHeightAt(x, z, radius = 0.85) {
 }
 
 const MECH_RADIUS = 1.15;
+// 被弾のコリジョン（胴体の中心からこの半径に入った弾が当たる）。撃破時の爆発範囲の基準にもなる（11c-wreck-explosion.js）
+const PLAYER_HIT_RADIUS = 1.35;
+const ENEMY_HIT_RADIUS = 1.55;
 
 function getSupportHeightAt(x, z, currentY, prevY = currentY) {
   let supportY = getFootprintGroundHeightAt(x, z, 0.78);

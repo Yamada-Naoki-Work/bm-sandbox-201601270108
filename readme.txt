@@ -4,6 +4,20 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00091.20261221_00-00-00]
+- New shared area-explosion effect for every explosion that deals area damage (js/game/07b-area-explosion.js, spawnAreaExplosion): a fireball that swells in all directions from the center (outer flame, inner flame and white-hot core, additive), flame particles and spark streaks flying evenly in every direction (down as well as up), a large flash, and when the blast sphere reaches the ground a shockwave ring and dust on the circle where they meet. Used by wreck explosions, enemy grenades, player grenades and heavy-shell blasts (accent color per weapon); the old grenade blast effect was removed
+- Brighter sparks and explosions across the game: all particles are now drawn additively (they glow), friction sparks are wider with brighter tails, the spark flash is larger and stronger, and the wreck warning sparks are thicker
+- Wreck explosion radius is now the radius of the sphere enclosing the model x 3 (about 7.0 m for the player mech, 7.4-7.9 m for enemies)
+- Wreck explosion damage raised to make chain explosions likely: max(100, 50 x diameter), so radius 10 m = 1000 (about 710-790 for the current mechs); the blast push was lowered relative to damage (0.012 x damage, about 8.5 m/s) so it stays close to before
+- tests/smoke.js: updated the explosion tests (radius = model sphere x 3, new damage formula), added a test that grenades use the shared effect and that the fire spreads in all directions; re-baselined the behavior fingerprint (mech and enemy state unchanged; only the particle count during an enemy grenade blast differs)
+
+[Ver.1.02.00090.20261220_23-30-00]
+- Wreck explosion radius is now based on the exploding unit's hit collision (the radius bullets hit within) instead of the model size: radius = hit radius x 2, so 2.7 m for player mechs (hit radius 1.35 m) and 3.1 m for enemies (1.55 m); damage stays max(100, 25 x diameter), so about 135 / 155 now. A target is hit when the blast sphere overlaps its hit sphere. The hit radii are now named constants (PLAYER_HIT_RADIUS / ENEMY_HIT_RADIUS, each unit's hitRadius) instead of numbers written in the bullet hit test
+- Ground dust no longer depends on whether the wreck is grounded: if the blast sphere reaches the ground (or a rooftop) below it, dust rises on the circle where the sphere meets the ground, smaller and weaker the higher the blast is
+- Warning sign before the explosion: a wreck now spits strong bursts of sparks at irregular intervals until it explodes (thicker, faster and longer than friction sparks, with a flash), and the bursts come faster and bigger as the explosion gets close
+- The momentum from the killing blow now lasts until the explosion: wrecks slide with much lower drag (ground 0.6/s, air 0.35/s; enemy wrecks also move now), throwing friction sparks and dust, so a heavy hit can send a sparking wreck flying into another unit and set off a chain explosion
+- Removed the model-size measurement added in the previous version (no longer used); tests/smoke.js: updated the explosion tests (radius from hit radius, warning sparks, dust when the sphere reaches the ground in the air, wreck sliding from the killing blow, chain explosion after sliding)
+
 [Ver.1.02.00089.20261220_23-00-00]
 - Destroyed mechs (enemy or player) now stay as a wreck for 2 seconds and then explode; a wreck destroyed in the air keeps falling under gravity until it explodes
 - Explosion: a sphere whose radius is twice the model size (the radius of the sphere that encloses the model; about 4.7 m for the player mech and 5.0-5.3 m for enemies); every other mech it reaches takes the same damage, proportional to the sphere's diameter: max(100, 25 x diameter), so radius 10 m = 500 and the minimum is 100 (about 240-260 for the current mechs); it also knocks them back a little (0.03 x damage); a mech destroyed by the blast explodes 2 seconds later too (chain explosion)

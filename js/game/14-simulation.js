@@ -278,6 +278,9 @@ function integratePlayerMotion(dt, m = mech) {
 
     }
 
+    // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
+    if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
+
     const estDisp = Math.hypot(m.vel.x * dt, m.vel.y * dt, m.vel.z * dt);
     const subSteps = Math.min(10, Math.max(1, Math.ceil(estDisp / 0.38)));
     const subDt = dt / subSteps;
