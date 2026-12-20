@@ -133,6 +133,8 @@
 | drawer.inertia | 地上慣性（低いほど滑走） | Ground inertia (lower = more slide) |
 | drawer.boost_power | ブースト推力 | Boost thrust |
 | drawer.cam_dist | カメラ引き距離 | Camera distance |
+| drawer.comms_debug_off | 🐞 通話デバッグ: OFF | 🐞 Comms debug: OFF |
+| drawer.comms_debug_on | 🐞 通話デバッグ: ON（全セリフを自動再生） | 🐞 Comms debug: ON (auto-plays all lines) |
 | drawer.reset_all | ↺ 設定をすべて初期値に戻す | ↺ Reset all settings to default |
 | fb.settings_reset | 設定を初期値に戻しました | Settings reset to default |
 | drawer.spring | ばねカメラ追従 | Spring camera follow |

@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00075.20261220_16-00-00]
+- Comms HUD: when a line appears, the glow starts white and settles into the normal dark glow in about 0.2s
+- Debug: added a Comms debug button at the bottom of the settings drawer; when ON, all lines are played at random every 3 seconds (while playing)
+
 [Ver.1.02.00074.20261220_15-30-00]
 - Comms: HQ lines at the start of Test Mode and 120-second mode (call.hq_start_test / call.hq_start_120); 8 guerrilla lines (fear and envy toward the strong player) played at random, never the same one twice in a row, each time an enemy is destroyed (call.guerrilla_kill_1..8, speaker callname.guerrilla); replaced the sample call
 

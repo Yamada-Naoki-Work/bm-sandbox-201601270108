@@ -305,11 +305,15 @@ const commsState = { remaining: 0 };
 function showComms(key, seconds = 4, vars, speakerKey) {
   if (!commsHud || !commsText) return;
   commsText.textContent = tx(key, vars);
+  // 表示の瞬間の白い光彩アニメーションを毎回やり直す
+  commsHud.classList.remove('glow-in');
+  void commsHud.offsetWidth;
   if (commsName) {
     commsName.textContent = speakerKey ? tx(speakerKey) : '';
     commsName.classList.toggle('hidden', !speakerKey);
   }
   commsHud.classList.remove('hidden');
+  commsHud.classList.add('glow-in');
   commsState.remaining = seconds;
 }
 // 敵（ゲリラ兵）を倒すたびに流す、強いプレイヤーへの恐れ・嫉妬のセリフ（8種類。直前と同じものは続けない）
@@ -324,7 +328,32 @@ function showGuerrillaKillComms() {
   lastGuerrillaCallIdx = idx;
   showComms(GUERRILLA_KILL_CALLS[idx], 3.5, undefined, 'callname.guerrilla');
 }
+// デバッグ: 通話テキストを、全セリフからランダムに常時再生する（設定ドロワーのボタンで ON/OFF）
+const COMMS_DEBUG_LINES = [
+  ['call.hq_start_test', 'callname.hq'], ['call.hq_start_120', 'callname.hq'],
+  ...GUERRILLA_KILL_CALLS.map((k) => [k, 'callname.guerrilla'])
+];
+const commsDebug = { enabled: false, timer: 0 };
+function updateCommsDebug(dt) {
+  if (!commsDebug.enabled) return;
+  commsDebug.timer -= dt;
+  if (commsDebug.timer > 0) return;
+  commsDebug.timer = 3.0;
+  const [key, speaker] = COMMS_DEBUG_LINES[Math.floor(Math.random() * COMMS_DEBUG_LINES.length)];
+  showComms(key, 2.6, undefined, speaker);
+}
+if (commsDebugBtn) {
+  commsDebugBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    commsDebug.enabled = !commsDebug.enabled;
+    commsDebug.timer = 0;
+    commsDebugBtn.textContent = commsDebug.enabled ? tx('drawer.comms_debug_on') : tx('drawer.comms_debug_off');
+    commsDebugBtn.style.opacity = commsDebug.enabled ? '' : '0.55';
+  });
+  commsDebugBtn.style.opacity = '0.55';
+}
 function updateCommsHud(dt) {
+  updateCommsDebug(dt);
   if (commsState.remaining <= 0) return;
   commsState.remaining -= dt;
   if (commsState.remaining <= 0 && commsHud) commsHud.classList.add('hidden');

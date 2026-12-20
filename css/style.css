@@ -1136,6 +1136,12 @@ html, body {
   pointer-events: none;
   z-index: 12;
 }
+/* 表示した瞬間は白い光彩から始まり、0.2秒ほどで通常の暗い光彩に落ち着く */
+.comms-hud.glow-in { animation: commsGlowIn 0.2s ease-out; }
+@keyframes commsGlowIn {
+  from { text-shadow: 0 0 2px rgba(var(--c-white), 0.95), 0 0 6px rgba(var(--c-white), 0.85), 0 0 12px rgba(var(--c-white), 0.6); }
+  to   { text-shadow: var(--comms-glow); }
+}
 .comms-hud.hidden {
   /* 消えるときだけ、ごく短くフェードアウトする（表示するときは即時） */
   opacity: 0;

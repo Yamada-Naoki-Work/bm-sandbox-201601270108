@@ -111,6 +111,7 @@ const commsText = document.getElementById('commsText');
 const touchVizBtn = document.getElementById('touchVizBtn');
 const rangeVisBtn = document.getElementById('rangeVisBtn');
 const resetBtn = document.getElementById('resetBtn');
+const commsDebugBtn = document.getElementById('commsDebugBtn');
 const tuningResetBtn = document.getElementById('tuningResetBtn');
 const tuningBtn = document.getElementById('tuningBtn');
 const tuningDrawer = document.getElementById('tuningDrawer');
