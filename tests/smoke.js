@@ -593,6 +593,171 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 15. 安定射撃モード（止まってから長押しを続けるとアンカー固定。照準時間半減・集弾向上・押されにくい）---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false;
+      mech.hp = 1e6; mech.maxHp = 1e6;
+      const hold = (n) => { for (let i = 0; i < n; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1); } };
+      const out = {};
+      // 走っている最中の長押しは、まず逆噴射で止まる（止まるまでは安定射撃にならない）
+      mech.vel.set(14, 0, 0); mech.isGrounded = true;
+      hold(3);
+      out.whileMoving = { phase: mech.stableBurst.phase, retro: mech.airBrakeActive };
+      hold(150);
+      out.afterStop = { phase: mech.stableBurst.phase, anchor: mech.stableAnchor, retro: mech.airBrakeActive, speed: +Math.hypot(mech.vel.x, mech.vel.z).toFixed(2) };
+      // 固定中はブーストゲージが回復する（逆噴射を止めている）
+      mech.boostGauge = 40; hold(30); out.boostRegen = mech.boostGauge > 45;
+      out.badge = stateBadge.textContent;
+      // 照準時間: 減る速さが 2 倍
+      const arm = () => ({ aimRemaining: null, reloadTimer: 0, pendingReload: false, recoilTimer: 0, burstRemaining: 0, acquireTimer: 0, lockProgress: 0 });
+      const tgt = enemies.find((e) => e.alive);
+      // 照準合わせのある武器（近接武器以外）の腕で測る
+      const gunArm = ['LEFT', 'RIGHT'].find((k) => { const w = WEAPONS[mech.equippedArms[k]]; return w && !w.isMelee && w.lockDuration > 0.3; });
+      const a1 = arm(); updateArmWeapon(gunArm, a1, tgt, 99999, 0, mech); const s1 = a1.aimRemaining; updateArmWeapon(gunArm, a1, tgt, 99999, 0.1, mech);
+      out.gunArm = gunArm;
+      out.aimDropAnchored = +(s1 - a1.aimRemaining).toFixed(3);
+      out.spreadMul = getStableBurstSpreadMul(mech);
+      // 被弾の押し出しは 1/4
+      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.knockAnchored = +mech.vel.x.toFixed(2);
+      hold(10);
+      // 小さな爆風はアンカーが持ちこたえる
+      applyBlastLift(playerAsTarget, 0); out.smallBlast = { grounded: mech.isGrounded, phase: mech.stableBurst.phase, vy: mech.vel.y };
+      hold(10);
+      // 大きな爆風はアンカーごと吹き飛ぶ
+      applyBlastLift(playerAsTarget, 40); out.bigBlast = { grounded: mech.isGrounded, phase: mech.stableBurst.phase, vy: +mech.vel.y.toFixed(2) };
+      window.__step(120);
+      // もう一度固定してから指を離しても続く（タップで解除される）
+      mech.vel.set(0, 0, 0);
+      hold(60); out.reanchored = mech.stableBurst.phase;
+      window.__step(120); out.released = { phase: mech.stableBurst.phase, anchorAfter: mech.stableAnchor, badge: stateBadge.textContent };
+      queueMechCommand(mech, { type: 'TAP' }); window.__step(1);
+      out.afterTap = { phase: mech.stableBurst.phase, state: mech.state };
+      window.__step(30); out.anchorRetracted = mech.stableAnchor;
+      window.__step(90);
+      // 固定していないときの比較
+      const a2 = arm(); updateArmWeapon(gunArm, a2, tgt, 99999, 0, mech); const s2 = a2.aimRemaining; updateArmWeapon(gunArm, a2, tgt, 99999, 0.1, mech);
+      out.aimDropFree = +(s2 - a2.aimRemaining).toFixed(3);
+      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.knockFree = +mech.vel.x.toFixed(2);
+      window.__step(60);
+      // フリック（動き出す操作）で解除される
+      mech.vel.set(0, 0, 0); hold(60);
+      out.beforeFlick = mech.stableBurst.phase;
+      queueMechCommand(mech, { type: 'FLICK', dx: 200, dy: 0 }); window.__step(1);
+      out.afterFlick = mech.stableBurst.phase;
+      // 見た目: アンカーがリグに付いている
+      out.rigAnchors = Boolean(playerRig.leftLeg.anchor && playerRig.rightLeg.anchor);
+      // 固定したまま試合をやり直しても持ち越さない
+      mech.vel.set(0, 0, 0); hold(60);
+      out.beforeRestart = mech.stableBurst.phase;
+      startMode('TEST', { seed: 41 }); window.__step(2);
+      out.afterRestart = { phase: mech.stableBurst.phase, anchor: mech.stableAnchor };
+      return out;
+    });
+    check('安定射撃: 走っている最中の長押しはまず逆噴射', r.whileMoving.phase === 'NONE' && r.whileMoving.retro, r.whileMoving);
+    check('安定射撃: 止まってから長押しを続けるとアンカー固定・逆噴射は止まる', r.afterStop.phase === 'ANCHORED' && r.afterStop.anchor === 1 && !r.afterStop.retro && r.afterStop.speed < 0.05, r.afterStop);
+    check('安定射撃: 固定中はブーストゲージが回復し、状態表示は STABLE', r.boostRegen && r.badge === 'STABLE', r);
+    check('安定射撃: 照準時間は半分（減る速さ 2 倍）・弾のばらつき 1/2', Math.abs(r.aimDropAnchored - 0.2) < 1e-6 && Math.abs(r.aimDropFree - 0.1) < 1e-6 && r.spreadMul === 0.5, r);
+    check('安定射撃: 被弾で押される勢いは 1/4', Math.abs(r.knockAnchored - 2) < 0.01 && Math.abs(r.knockFree - 8) < 0.01, r);
+    check('安定射撃: 小さな爆風は持ちこたえ、大きな爆風ではアンカーごと吹き飛ぶ',
+      r.smallBlast.grounded && r.smallBlast.phase === 'ANCHORED' && r.smallBlast.vy <= 0 && !r.bigBlast.grounded && r.bigBlast.phase === 'NONE' && r.bigBlast.vy > 3, r);
+    check('安定射撃: 指を離しても続き、タップで解除されてアンカーを引き込む',
+      r.reanchored === 'ANCHORED' && r.released.phase === 'ANCHORED' && r.released.anchorAfter === 1 && r.released.badge === 'STABLE' &&
+      r.afterTap.phase === 'NONE' && r.anchorRetracted === 0, r);
+    check('安定射撃: フリックで解除', r.beforeFlick === 'ANCHORED' && r.afterFlick === 'NONE' && r.rigAnchors, r);
+    check('安定射撃: 試合をやり直すと解除される', r.beforeRestart === 'ANCHORED' && r.afterRestart.phase === 'NONE' && r.afterRestart.anchor === 0, r);
+    check('安定射撃: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 16. 安定射撃モードの照準: 長押しの指のまま視点移動・ロックオンなしでレティクル方向へ射撃・榴弾はクロスヘアの地点へ ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false;
+      autoFire = true;
+      mech.hp = 1e6; mech.maxHp = 1e6;
+      const hold = (n) => { for (let i = 0; i < n; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1); } };
+      const out = {};
+      // 敵のいない方を向き、自動のロックオンは止めておく
+      clearLockPreservingView(null, false);
+      lockSystem.manualUnlockCooldown = 999;
+      mech.yaw += Math.PI; mech.pitch = 0.05; mech.vel.set(0, 0, 0);
+      for (const st of [lockSystem.left, lockSystem.right]) { st.reloadTimer = 0; st.pendingReload = false; st.recoilTimer = 0; st.burstRemaining = 0; }
+      // ロックオンなしでも、照準合わせを待たずにレティクル方向へ撃つ（固定してから数ステップで撃つ）
+      // 撃った弾は撃った時点で記録する（地面に当たるとすぐ消えるので）
+      const fired = [];
+      const origSpawn = spawnProjectile;
+      spawnProjectile = function (startPos, dir, speed, ...rest) {
+        if (rest[2]) fired.push({ pos: startPos.clone(), vel: dir.clone().multiplyScalar(speed), aim: freeAimTarget.point.clone() });
+        return origSpawn.call(this, startPos, dir, speed, ...rest);
+      };
+      let anchoredStep = -1, firstShotStep = -1;
+      for (let i = 0; i < 60; i++) {
+        hold(1);
+        if (anchoredStep < 0 && mech.stableBurst.phase === 'ANCHORED') anchoredStep = i;
+        if (firstShotStep < 0 && fired.length > 0) firstShotStep = i;
+      }
+      spawnProjectile = origSpawn;
+      out.phase = mech.stableBurst.phase;
+      out.anchoredStep = anchoredStep;
+      out.shotDelaySteps = firstShotStep - anchoredStep;
+      const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
+      out.aimAhead = +freeAimTarget.point.clone().sub(mech.pos).setY(0).dot(fwd).toFixed(1);
+      out.freeFire = { fired: fired.length, kind: freeAimTarget.hitKind, locked: Boolean(lockSystem.lockedTarget), aimL: lockSystem.left.aimRemaining, tag: reticleTag.textContent };
+      if (fired.length) {
+        const p = fired[0];
+        const v = p.vel.clone().normalize();
+        const want = p.aim.clone().sub(p.pos).normalize();
+        out.freeFire.angleDeg = +(Math.acos(Math.min(1, v.dot(want))) * 180 / Math.PI).toFixed(1);
+      }
+      // 長押しの指のまま動かすと視点が回り、安定射撃モードは続く
+      const yaw0 = mech.yaw;
+      input.active = true; input.mode = 'LONG_TAP'; input.startX = 100; input.startY = 400; input.lastX = 100; input.lastY = 400;
+      for (let i = 0; i < 20; i++) {
+        handleStableBurstSwipe(6, 0);
+        input.lastX += 6;
+        updateLocalInput(performance.now());
+        window.__step(1);
+      }
+      out.swipe = { dYaw: +(mech.yaw - yaw0).toFixed(3), phase: mech.stableBurst.phase, drift: input.lastX - input.startX };
+      // ロックオン中: わずかな指の動きでは外れず、大きく動かすと外れる（外れても安定射撃モードは続く）
+      lockSystem.manualUnlockCooldown = 0;
+      const tgt = enemies.find((e) => e.alive);
+      resetLockState(tgt);
+      handleStableBurstSwipe(4, 0); updateLocalInput(performance.now()); window.__step(1);
+      out.lockAfterSmall = lockSystem.lockedTarget === tgt;
+      for (let i = 0; i < 4; i++) { handleStableBurstSwipe(6, 0); updateLocalInput(performance.now()); window.__step(1); }
+      out.lockAfterBig = Boolean(lockSystem.lockedTarget);
+      out.phaseAfterUnlock = mech.stableBurst.phase;
+      // 榴弾: クロスヘアの指す地面に落ちるよう終点が合う
+      lockSystem.manualUnlockCooldown = 999;
+      const grArm = ARM_WEAPON_POOLS.LEFT.includes('GR') ? 'LEFT' : 'RIGHT';
+      queueMechCommand(mech, { type: 'EQUIP', arm: grArm, weapon: 'GR' });
+      updateLocalInput(performance.now()); window.__step(1);
+      const grState = grArm === 'LEFT' ? lockSystem.left : lockSystem.right;
+      grState.reloadTimer = 0; grState.pendingReload = false; grState.recoilTimer = 0; grState.burstRemaining = 0;
+      mech.pitch = FREE_PITCH_MAX * 0.6;   // 下向き（地面を指す。pitch は正が下）
+      const g0 = activeGrenades.length;
+      let aimAtLaunch = null;
+      for (let i = 0; i < 40 && activeGrenades.length === g0; i++) { aimAtLaunch = freeAimTarget.point.clone(); updateLocalInput(performance.now()); window.__step(1); }
+      const g = activeGrenades.slice(g0).find((x) => x.isPlayerGrenade);
+      out.grenade = g ? { grArm, kind: freeAimTarget.hitKind, miss: +g.impactPos.distanceTo(freeAimTarget.point).toFixed(2), dist: +Math.hypot(g.impactPos.x - mech.pos.x, g.impactPos.z - mech.pos.z).toFixed(1) } : { grArm, none: true, eq: mech.equippedArms };
+      input.active = false; input.mode = 'IDLE';
+      return out;
+    });
+    check('安定射撃の照準: ロックオンなしでもレティクル方向へすぐ撃つ（照準合わせなし）',
+      r.phase === 'ANCHORED' && r.aimAhead > 1 && r.freeFire.fired > 0 && r.anchoredStep >= 0 && r.shotDelaySteps >= 0 && r.shotDelaySteps <= 3 && !r.freeFire.locked && r.freeFire.aimL === null && r.freeFire.angleDeg < 3 && /MANUAL/.test(r.freeFire.tag), r);
+    check('安定射撃の照準: 長押しの指のまま視点が回り、モードは続く', Math.abs(r.swipe.dYaw) > 0.05 && r.swipe.phase === 'ANCHORED' && r.swipe.drift > 50, r.swipe);
+    check('安定射撃の照準: ロックオン中は少しの指の動きでは外れず、大きく動かすと外れる', r.lockAfterSmall && !r.lockAfterBig && r.phaseAfterUnlock === 'ANCHORED', r);
+    check('安定射撃の照準: 榴弾はクロスヘアの指す地点に落ちる', r.grenade && !r.grenade.none && r.grenade.kind !== 'SKY' && r.grenade.miss < 0.3, r.grenade);
+    check('安定射撃の照準: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
   process.exit(failed ? 1 : 0);

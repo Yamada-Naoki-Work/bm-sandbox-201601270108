@@ -32,6 +32,7 @@ function updateMechRig(dt, elapsedSec) {
   const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
   const hoverBob = isBoosting ? Math.sin(elapsedSec * 14.0) * 0.03 : 0;
   playerRig.pelvisGroup.position.y = 0.84 + hoverBob;
+  applyStableBurstAnchorPose(playerRig, mech.stableAnchor);
 
   const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22);
   const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;
@@ -171,6 +172,11 @@ function updatePlayerRespawn(dt, m = mech) {
       m.airBrakeActive = false;
       m.airBrakeTimer = 0;
       m.airBrakeRamp = 0;
+      m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+      m.stableBurst.timer = 0;
+      m.stableBurst.still = 0;
+      m.stableAnchor = 0;
+      m.retroHoldTick = -1e9;
       m.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
       m.vel.set(0, 0, 0);
       m.isGrounded = false;
@@ -204,7 +210,8 @@ function updateLongTapInput(now) {
     }
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
-    if (drift < LONG_TAP_MAX_DRIFT * 1.5) {
+    // 安定射撃モード中は指を動かして視点を回すので、指が動いても長押しは続いている扱い
+    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isStableBurstEngaged(mech)) {
       triggerRetroThrust(input.lastX, input.lastY, false);
     }
   }
@@ -250,6 +257,106 @@ function updateBoostGauge(dt, m = mech) {
   }
 }
 
+// ---- 安定射撃モード（Stable Burst Mode）---------------------------------------------------
+// 地上で慣性がほぼ無くなったあとも長押し（逆噴射）を続けると、踵から地面にアンカーを打ち込んで踏ん張る。
+//   入る条件: 接地・長押しが続いている・水平速度 STABLE_BURST_ENTER_SPEED 未満が STABLE_BURST_SETTLE_TIME 続いた
+//             （ブースト・スライド・ジャンプ・近接攻撃の最中や、再出撃の降下中は入らない）
+//   打ち込み（DEPLOYING, STABLE_BURST_DEPLOY_TIME 秒）→ 固定（ANCHORED）
+//   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
+//                   被弾や爆風で押される勢い ×STABLE_BURST_KNOCK_MUL・自分の射撃の反動 ×STABLE_BURST_RECOIL_MUL・
+//                   爆風の上向きの勢い ×STABLE_BURST_LIFT_MUL（STABLE_BURST_LIFT_HOLD_MAX 以下ならアンカーが持ちこたえて浮かない）
+//   固定（ANCHORED）のあいだ: 照準時間（＜◇＞の照準合わせ）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
+//                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
+//   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
+//   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
+const STABLE_BURST_ENTER_SPEED = 1.2;        // m/秒
+const STABLE_BURST_SETTLE_TIME = 0.12;       // 秒
+const STABLE_BURST_DEPLOY_TIME = 0.28;       // 秒
+const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
+const STABLE_BURST_GROUND_DRAG = 14.0;       // 地面の抵抗（/秒。通常は 2.4 前後）
+const STABLE_BURST_KNOCK_MUL = 0.25;
+const STABLE_BURST_RECOIL_MUL = 0.2;
+const STABLE_BURST_LIFT_MUL = 0.35;
+const STABLE_BURST_LIFT_HOLD_MAX = 3.0;      // m/秒
+const STABLE_BURST_AIM_SPEED_MUL = 2.0;
+const STABLE_BURST_SPREAD_MUL = 0.5;
+const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
+
+function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
+function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
+function getStableBurstAimSpeedMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
+function getStableBurstSpreadMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+
+// 踵（アンカー）の位置（ワールド座標）。打ち込みの火花の位置に使う
+function getStableBurstHeelPoints(m) {
+  const pts = [];
+  const c = Math.cos(m.yaw);
+  const sn = Math.sin(m.yaw);
+  for (const side of [-1, 1]) {
+    const lx = side * 0.33;
+    const lz = 0.16;
+    pts.push(new THREE.Vector3(m.pos.x + lx * c + lz * sn, m.pos.y + 0.03, m.pos.z - lx * sn + lz * c));
+  }
+  return pts;
+}
+
+function enterStableBurstMode(m) {
+  m.stableBurst.phase = 'DEPLOYING';
+  m.stableBurst.timer = 0;
+  m.airBrakeActive = false;
+  m.airBrakeTimer = 0;
+  const heels = getStableBurstHeelPoints(m);
+  for (const h of heels) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 5, 2.4);
+  if (m.isLocal) {
+    MechAudio.playAnchor();
+    triggerHaptic(18);
+    kickSpringCamera(0, -0.7, 0);
+  }
+}
+
+// reason: 'RELEASE'（指を離した・動き出した）/ 'TORN'（爆風でアンカーごと吹き飛ばされた）
+function exitStableBurstMode(m, reason = 'RELEASE') {
+  if (m.stableBurst.phase === 'NONE') return;
+  const wasAnchored = m.stableBurst.phase === 'ANCHORED';
+  m.stableBurst.phase = 'NONE';
+  m.stableBurst.timer = 0;
+  m.stableBurst.still = 0;
+  if (m.isLocal && reason === 'TORN') showActionFeedback(tx('fb.stable_torn'), bmCss('red-400'));
+  else if (m.isLocal && wasAnchored && !m.isDestroyed) showActionFeedback(tx('fb.stable_release'), bmCss('slate-300'));
+}
+
+function updateStableBurstMode(dt, m = mech) {
+  const t = m.stableBurst;
+  const holding = (simTick - m.retroHoldTick) * SIM_DT <= STABLE_BURST_HOLD_GRACE;
+  const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
+  // 固定を続けられる状態（指を離していても続く。抜けるのはタップ・フリックなど）
+  const canStay = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy;
+  const horiz = Math.hypot(m.vel.x, m.vel.z);
+
+  if (t.phase === 'NONE') {
+    // 入るときだけ、長押しが続いていることが要る
+    if (holding && canStay && horiz < STABLE_BURST_ENTER_SPEED) {
+      t.still += dt;
+      if (t.still >= STABLE_BURST_SETTLE_TIME) enterStableBurstMode(m);
+    } else {
+      t.still = 0;
+    }
+  } else if (!canStay) {
+    exitStableBurstMode(m);
+  } else {
+    t.timer += dt;
+    if (t.phase === 'DEPLOYING' && t.timer >= STABLE_BURST_DEPLOY_TIME) {
+      t.phase = 'ANCHORED';
+      if (m.isLocal) showActionFeedback(tx('fb.stable_mode'), bmCss('amber-400'));
+    }
+  }
+
+  // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む
+  if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / STABLE_BURST_DEPLOY_TIME);
+  else if (t.phase === 'ANCHORED') m.stableAnchor = 1;
+  else m.stableAnchor = Math.max(0, m.stableAnchor - STABLE_ANCHOR_RETRACT_RATE * dt);
+}
+
 // ブースト・スライドなどの状態の継続時間
 function updateActionStateTimer(dt, m = mech) {
   if (m.stateTimer > 0) {
@@ -281,6 +388,8 @@ function integratePlayerMotion(dt, m = mech) {
 
     }
 
+    // 安定射撃モード: アンカーで地面に踏ん張る
+    if (m.isGrounded && isStableBurstEngaged(m)) dragRate = STABLE_BURST_GROUND_DRAG;
     // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
     if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
 
@@ -571,10 +680,12 @@ function updateStatusHud(dt) {
   updateCommsHud(dt);
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
-  const displayState = mech.airBrakeActive ? 'BRAKE' : mech.state;
+  const stable = isStableBurstEngaged(mech);
+  const displayState = stable ? 'STABLE' : (mech.airBrakeActive ? 'BRAKE' : mech.state);
   stateBadge.textContent = mech.isDestroyed ? tx('hud.destroyed') : displayState;
   stateBadge.className = 'state-badge';
-  if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
+  if (stable && !mech.isDestroyed) stateBadge.classList.add('stable');
+  else if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
   else if (mech.state === 'SLIDE') stateBadge.classList.add('slide');
   else if (mech.state === 'BRAKE' || mech.airBrakeActive || mech.isDestroyed) stateBadge.classList.add('brake');
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
@@ -595,6 +706,7 @@ function simulateMech(m, dt) {
   if (!m.ownerUnit) updatePlayerRespawn(dt, m);
   updateDropControl(m);
   updateAirBrake(dt, m);
+  updateStableBurstMode(dt, m);
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
   integratePlayerMotion(dt, m);

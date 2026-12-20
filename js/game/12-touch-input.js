@@ -191,6 +191,24 @@ function evaluateFlickEligibility(netDist, elapsedMs, pauseSinceMove, now) {
   return recentSpeed >= FLICK_MIN_SPEED && avgSpeed >= FLICK_MIN_SPEED * 0.85;
 }
 
+// 安定射撃モード中のスワイプ（長押しの指のまま）
+//   ロックオン中: レティクルは目標を追い続ける。指が STABLE_SWIPE_UNLOCK_PX 以上動いたら、通常のスワイプと同じく
+//                 ロックオンを外して自由な視点へ（外したあとはレティクル方向へ撃てる。13-combat-update.js）
+//   ロックオンなし: 通常のスワイプと同じく視点が回る
+const STABLE_SWIPE_UNLOCK_PX = LONG_TAP_MAX_DRIFT * 1.5;
+function handleStableBurstSwipe(dx, dy) {
+  if (lockSystem.lockedTarget) {
+    input.stableSwipeAccum += Math.hypot(dx, dy);
+    if (input.stableSwipeAccum < STABLE_SWIPE_UNLOCK_PX) return;
+    input.stableSwipeAccum = 0;
+    clearLockPreservingView(tx('fb.swipe_unlock'), true);
+    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
+    return;
+  }
+  input.stableSwipeAccum = 0;
+  enqueueSwipeDelta(dx, dy);
+}
+
 function commitSwipeMode(now) {
   if (input.mode === 'SWIPE') return;
   input.mode = 'SWIPE';
@@ -281,6 +299,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.startTime = now;
   input.lastMoveTime = now;
   input.totalTravel = 0;
+  input.stableSwipeAccum = 0;
   input.deferredDx = 0;
   input.deferredDy = 0;
   input.samples = [{ x: e.clientX, y: e.clientY, t: now }];
@@ -320,6 +339,8 @@ threeCanvas.addEventListener('pointermove', (e) => {
     return;
   }
   if (input.mode === 'LONG_TAP') {
+    // 安定射撃モード中は、長押しの指をそのまま動かして視点を動かせる（長押しは続いたまま）
+    if (isStableBurstEngaged(mech) && !mech.isDestroyed) handleStableBurstSwipe(dx, dy);
     return;
   }
 

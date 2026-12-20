@@ -182,6 +182,8 @@ HTML を含みます（`<b>` と色クラス）。
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
 | lock.locked_label | LOCKED: {name} | LOCKED: {name} |
 | lock.capturing_tag | CAPTURING {pct}% | CAPTURING {pct}% |
+| lock.free_fire_label | MANUAL FIRE：レティクル方向へ射撃 | MANUAL FIRE: firing at the reticle |
+| lock.free_fire_tag | MANUAL {dist}m | MANUAL {dist}m |
 | fb.target_locked | TARGET LOCKED: {name} | TARGET LOCKED: {name} |
 | fb.swipe_unlock | スワイプ解除：フリー視点へ移行 | Swipe release: switched to free view |
 
@@ -220,6 +222,9 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.overheat | OVERHEAT! 100%回復までブースト推力30%低下 | OVERHEAT! Boost thrust -30% until fully recovered |
 | fb.boost_recovered | BOOST SYSTEM RECOVERED | BOOST SYSTEM RECOVERED |
 | fb.retro_brake | RETRO BRAKE 逆噴射で水平慣性を減衰 | RETRO BRAKE: reverse thrust damps horizontal inertia |
+| fb.stable_mode | STABLE BURST MODE 安定射撃モード：照準時間半減・集弾向上 | STABLE BURST MODE: anchored, aim time halved, tighter grouping |
+| fb.stable_release | アンカー解除 | ANCHOR RELEASED |
+| fb.stable_torn | アンカー破断 爆風で吹き飛ばされた | ANCHOR TORN: blown away by the blast |
 | fb.reboost | RE-BOOST 連続加速！ | RE-BOOST: chained acceleration! |
 | fb.frontboost | FRONT BOOST 前進加速 | FRONT BOOST: forward acceleration |
 | fb.cutback_right | CUTBACK RIGHT 右切り返しスライド | CUTBACK RIGHT: right reversal slide |

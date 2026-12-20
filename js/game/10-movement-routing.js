@@ -30,6 +30,7 @@ const input = {
   startTime: 0,
   lastMoveTime: 0,
   totalTravel: 0,
+  stableSwipeAccum: 0,   // 安定射撃モード中、ロックオンを外すまでの指の移動量（px）
   deferredDx: 0,
   deferredDy: 0,
   samples: [],

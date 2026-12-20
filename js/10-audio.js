@@ -98,6 +98,12 @@ const MechAudio = (() => {
         playNoise('bandpass', 1900, 1.4, 0.06, 0.07);
       }
     },
+    // 安定射撃モード: 踵のアンカーを地面に打ち込む金属音
+    playAnchor() {
+      playTone('square', 240, 70, 0.12, 0.11);
+      playNoise('bandpass', 950, 2.2, 0.14, 0.12);
+      playTone('triangle', 130, 42, 0.22, 0.15, 0.05);
+    },
     playBlade() {
       playTone('sawtooth', 920, 220, 0.20, 0.12);
       playTone('sine', 1650, 480, 0.16, 0.08, 0.02);

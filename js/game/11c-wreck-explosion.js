@@ -56,6 +56,15 @@ const BLAST_LIFT_RATIO = 0.3;
 const BLAST_LIFT_MAX = 16.0;
 
 function liftMech(m, lift) {
+  // 安定射撃モード: アンカーが上向きの勢いを抑える。抑えた勢いが小さければ持ちこたえて浮かない
+  if (isStableBurstEngaged(m) && m.isGrounded) {
+    lift *= STABLE_BURST_LIFT_MUL;
+    if (lift <= STABLE_BURST_LIFT_HOLD_MAX) {
+      if (m.isLocal) kickSpringCamera(0, lift * 0.35, 0);
+      return;
+    }
+    exitStableBurstMode(m, 'TORN');
+  }
   m.vel.y = Math.max(m.vel.y, lift);
   m.isGrounded = false;
   m.airBrakeActive = false;

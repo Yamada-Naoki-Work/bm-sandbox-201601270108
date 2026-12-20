@@ -9,19 +9,104 @@
 // カメラの衝撃を従来の強さにする recoilKick の値（ATR 重ライフル）。これより小さい武器は比例して弱くなる
 const CAM_KICK_REF_RECOILKICK = 27.5;
 
+// ---- 安定射撃モードの自由射撃（ロックオンなしでレティクル方向へ撃つ）---------------------------
+// レティクル（画面の照準位置）からカメラの向きに光線を飛ばし、最初に当たった建物・地面・敵の地点を狙う。
+// 何にも当たらなければ FREE_AIM_MAX_DIST 先の点。照準合わせ（lockDuration）は飛ばす。
+// ※ カメラはこの端末だけのものなので、対人VS では狙う地点をコマンドで送る必要がある（いまは自機だけ）
+const FREE_AIM_MAX_DIST = 400;
+const FREE_AIM_ENEMY_RADIUS = 1.4;     // 敵に当たったとみなす球の半径（胴体の中心から）
+const FREE_AIM_GROUND_STEP = 1.5;      // 地面との交点を探す刻み（m）
+const freeAimTarget = {
+  isAimPoint: true,                    // 敵ではなく「狙う地点」であることの印（updateArmWeapon / fireArmShot）
+  alive: true,
+  name: '',
+  point: new THREE.Vector3(),          // 狙う地点
+  pos: new THREE.Vector3(),            // 地点の真下の地面（距離計算や地面基準の処理用）
+  vel: new THREE.Vector3(),
+  hitKind: 'SKY',                      // 'ENEMY' / 'WALL' / 'GROUND' / 'SKY'
+  hitEnemy: null
+};
+const _freeAimRaycaster = new THREE.Raycaster();
+const _freeAimNdc = new THREE.Vector2();
+const _freeAimTmp = new THREE.Vector3();
+
+function updateReticleAimPoint() {
+  _freeAimNdc.set(layoutState.currentReticleFracX * 2 - 1, 0);   // レティクルは画面の縦の中央
+  _freeAimRaycaster.setFromCamera(_freeAimNdc, camera);
+  const origin = _freeAimRaycaster.ray.origin;
+  const dir = _freeAimRaycaster.ray.direction;
+  let best = FREE_AIM_MAX_DIST;
+  let kind = 'SKY';
+  let hitEnemy = null;
+  // カメラは機体の後ろにあるので、カメラと機体の間にあるもの（カメラの後ろの建物や地面）は狙わない。
+  // 光線上で機体のいちばん近くの位置より先だけを見る
+  _freeAimTmp.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z).sub(origin);
+  const tMin = Math.max(0, _freeAimTmp.dot(dir)) + 0.5;
+
+  _freeAimRaycaster.far = FREE_AIM_MAX_DIST;
+  const wallHits = _freeAimRaycaster.intersectObjects(raycastWalls, false);
+  for (let i = 0; i < wallHits.length; i++) {
+    if (wallHits[i].distance < tMin) continue;
+    if (wallHits[i].distance < best) { best = wallHits[i].distance; kind = 'WALL'; }
+    break;
+  }
+
+  // 敵: 胴体の中心の球と光線の交点
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e.alive) continue;
+    const c = getEnemyCoreCenter(e);
+    _freeAimTmp.copy(c).sub(origin);
+    const along = _freeAimTmp.dot(dir);
+    if (along <= tMin || along - FREE_AIM_ENEMY_RADIUS > best) continue;
+    const perp2 = _freeAimTmp.lengthSq() - along * along;
+    const r2 = FREE_AIM_ENEMY_RADIUS * FREE_AIM_ENEMY_RADIUS;
+    if (perp2 > r2) continue;
+    const t = along - Math.sqrt(r2 - perp2);
+    if (t > tMin && t < best) { best = t; kind = 'ENEMY'; hitEnemy = e; }
+  }
+
+  // 地面（起伏あり）: 刻みながら地面より下に入った区間を探し、二分法で詰める
+  if (dir.y < 0 || voxelTerrain.enabled) {
+    let prevT = tMin;
+    for (let t = tMin + FREE_AIM_GROUND_STEP; t <= best; t += FREE_AIM_GROUND_STEP) {
+      const x = origin.x + dir.x * t, y = origin.y + dir.y * t, z = origin.z + dir.z * t;
+      if (y < getGroundHeightAt(x, z)) {
+        let lo = prevT, hi = t;
+        for (let k = 0; k < 8; k++) {
+          const mid = (lo + hi) * 0.5;
+          const my = origin.y + dir.y * mid;
+          if (my < getGroundHeightAt(origin.x + dir.x * mid, origin.z + dir.z * mid)) hi = mid;
+          else lo = mid;
+        }
+        if (hi < best) { best = hi; kind = 'GROUND'; hitEnemy = null; }
+        break;
+      }
+      prevT = t;
+    }
+  }
+
+  freeAimTarget.point.copy(origin).addScaledVector(dir, best);
+  freeAimTarget.pos.set(freeAimTarget.point.x, getGroundHeightAt(freeAimTarget.point.x, freeAimTarget.point.z), freeAimTarget.point.z);
+  freeAimTarget.hitKind = kind;
+  freeAimTarget.hitEnemy = hitEnemy;
+  return freeAimTarget;
+}
+
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
+// target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
 function fireArmShot(armKey, weapon, target, shooter = mech) {
   if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
   const isLocal = shooter.isLocal;
   if (isLocal) triggerHaptic(weapon.vibrate);
   const muzzle = getArmMuzzleWorldPos(armKey, shooter);
-  const aimPos = getEnemyCoreCenter(target);
+  const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
   const dist = muzzle.distanceTo(aimPos);
   const tof = dist / weapon.bulletSpeed;
   aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
 
   const baseDir = aimPos.sub(muzzle).normalize();
-  const spreadMul = 1.0;
+  const spreadMul = getStableBurstSpreadMul(shooter);   // 安定射撃モード（固定中）は弾がまとまる
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
@@ -40,7 +125,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   }
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
-    const kickMul = getBoostThrustMultiplier(shooter);
+    const kickMul = getBoostThrustMultiplier(shooter) * (isStableBurstEngaged(shooter) ? STABLE_BURST_RECOIL_MUL : 1.0);
     const kickSpeed = weapon.recoilKick * kickMul;
     const backX = -baseDir.x;
     const backZ = -baseDir.z;
@@ -74,6 +159,9 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   const weaponCode = shooter.equippedArms[armKey];
   const w = WEAPONS[weaponCode];
   if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
+  // 狙う地点（自由射撃）: 近接武器は使わない。照準合わせ・射程・射線の確認は飛ばす
+  if (target && target.isAimPoint && w.isMelee) target = null;
+  const isAimPoint = Boolean(target && target.isAimPoint);
 
   if (armState.recoilTimer > 0) {
     armState.recoilTimer = Math.max(0, armState.recoilTimer - dt);
@@ -91,22 +179,24 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   // 照準合わせ（lockDuration）: ロックオン成立で残り時間を lockDuration にし、
   // ロックオン中かつリロードが終わっているあいだだけ減らす。0 になるまで射撃しない。
   // ロックが外れたら破棄し、次のロックオン（や武器換装）で数え直す。
-  if (!hasTarget || w.isMelee) {
+  if (!hasTarget || w.isMelee || isAimPoint) {
+    // 自由射撃でも null に戻しておく（次にロックオンしたときは照準合わせを最初から数える）
     armState.aimRemaining = null;
   } else {
     if (armState.aimRemaining === null) armState.aimRemaining = Math.max(0, w.lockDuration);
     const reloadFinished = armState.reloadTimer <= 0 && !armState.pendingReload &&
       armState.recoilTimer <= 0 && armState.burstRemaining <= 0;
     if (reloadFinished) {
-      armState.aimRemaining = Math.max(0, armState.aimRemaining - dt);
+      // 安定射撃モード（固定中）は照準時間が半分（減る速さが 2 倍）
+      armState.aimRemaining = Math.max(0, armState.aimRemaining - dt * getStableBurstAimSpeedMul(shooter));
     }
   }
-  const firstShotRatio = (w.isMelee || w.lockDuration <= 0)
+  const firstShotRatio = (w.isMelee || w.lockDuration <= 0 || isAimPoint)
     ? 1.0
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
-  const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
+  const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && dist <= w.maxRange));
   const outOfRange = hasTarget && !inRange;
 
   if (w.isMelee) {
@@ -133,10 +223,12 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     }
   } else if (target && target.alive && inRange) {
     const muzzlePos = getArmMuzzleWorldPos(armKey, shooter);
-    const clearShot = hasBulletPathClear(muzzlePos, target.pos);
+    const clearShot = isAimPoint || hasBulletPathClear(muzzlePos, target.pos);
     if (clearShot) {
       armState.acquireTimer += dt;
-      if (armState.acquireTimer >= w.lockStartTime) {
+      if (isAimPoint) {
+        armState.lockProgress = 1.0;
+      } else if (armState.acquireTimer >= w.lockStartTime) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
@@ -252,6 +344,9 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const target = lockSystem.lockedTarget;
   let dist = 0;
+  // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ
+  const freeFire = !(target && target.alive) && isStableBurstAnchored(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  const aimPoint = freeFire ? updateReticleAimPoint() : null;
 
   if (target && target.alive) {
     const targetCore = getEnemyCoreCenter(target);
@@ -287,14 +382,26 @@ function updateLockOnAndOrbitCamera(dt) {
     rightPredLine.visible = !wR.isMelee || dist <= wR.maxRange;
     leftPredMat.color.setHex(wL.color);
     rightPredMat.color.setHex(wR.color);
+  } else if (aimPoint) {
+    lockGroundRing.visible = false;
+    dist = aimPoint.point.distanceTo(mech.pos);
+    const wL = WEAPONS[equippedArms.LEFT];
+    const wR = WEAPONS[equippedArms.RIGHT];
+    leftPredLine.geometry.setFromPoints([getArmMuzzleWorldPos('LEFT'), aimPoint.point]);
+    rightPredLine.geometry.setFromPoints([getArmMuzzleWorldPos('RIGHT'), aimPoint.point]);
+    leftPredLine.visible = !wL.isMelee;
+    rightPredLine.visible = !wR.isMelee;
+    leftPredMat.color.setHex(wL.color);
+    rightPredMat.color.setHex(wR.color);
   } else {
     lockGroundRing.visible = false;
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }
 
-  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, target, dist, dt);
-  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, target, dist, dt);
+  const armTarget = (target && target.alive) ? target : aimPoint;
+  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armTarget, dist, dt);
+  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armTarget, dist, dt);
 
   const meleeTarget = getActiveMeleeTarget();
   const captureRatio = lockSystem.captureCandidate ? Math.min(1, lockSystem.captureTimer / CAPTURE_HOLD_DURATION) : 0;
@@ -311,6 +418,12 @@ function updateLockOnAndOrbitCamera(dt) {
     lockStageLabel.textContent = tx('lock.locked_label', { name: target.name });
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
+  } else if (aimPoint && !lockSystem.captureCandidate) {
+    reticleTag.textContent = tx('lock.free_fire_tag', { dist: dist.toFixed(0) });
+    reticleTag.classList.remove('hidden');
+    lockStageLabel.textContent = tx('lock.free_fire_label');
+    lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
+    lockFill.style.width = '100%';
   } else if (lockSystem.captureCandidate) {
     reticleTag.textContent = tx('lock.capturing_tag', { pct: Math.round(captureRatio * 100) });
     reticleTag.classList.remove('hidden');

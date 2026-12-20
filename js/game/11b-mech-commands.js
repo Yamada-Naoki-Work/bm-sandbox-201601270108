@@ -15,6 +15,7 @@
 //   FLICK    { dx, dy }                     横スライド・ジャンプ・後退・急ブレーキ（指の移動量で判定）
 //   AIM      { dYaw, dPitch, reset }        照準の回転（ラジアン）。reset なら溜まっている回転を捨ててから足す
 //   RETRO    { initial }                    逆噴射ブレーキ。地上・空中どちらでも水平の慣性を減衰（長押し中は毎フレーム積まれる）
+//                                           地上で止まったあとも長押しを続けると安定射撃モードになる（14-simulation.js の updateStableBurstMode）
 //   EQUIP    { arm, weapon }                武器の持ち替え
 // 主な定義: MAX_QUEUED_COMMANDS, queueMechCommand, processMechCommands, execMechCommand, execTap, execFlick, execAim, execRetroThrust, execEquip, applyLowBoostHop
 // ============================================================================
@@ -67,6 +68,7 @@ function applyLowBoostHop(boostMul, m = mech) {
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   const ui = m.isLocal ? cmd.ui : null;
 
   const lock = m.lock;
@@ -148,6 +150,7 @@ const CHAIN_BACK_WINDOW_SEC = 0.62;
 
 function execFlick(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  exitStableBurstMode(m);
   const ui = m.isLocal ? cmd.ui : null;
 
   const dx = cmd.dx;
@@ -315,6 +318,9 @@ function execAim(m, cmd) {
 // 効き（減衰の強さ）は 14-simulation.js の integratePlayerMotion（RETRO_BRAKE_RATE）
 function execRetroThrust(m, cmd) {
   if (m.isDestroyed) return;
+  m.retroHoldTick = simTick;   // 長押しが続いている印（安定射撃モードの判定）
+  // 安定射撃モードのあいだは逆噴射を止める（アンカーで踏ん張っているので噴かない）
+  if (m.stableBurst.phase !== 'NONE') return;
   const ui = m.isLocal ? cmd.ui : null;
 
   const wasAlreadyActive = m.airBrakeActive && m.airBrakeTimer > 0.04;

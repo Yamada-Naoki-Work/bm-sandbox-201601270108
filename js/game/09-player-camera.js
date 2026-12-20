@@ -56,6 +56,9 @@ function createMechState(opts = {}) {
     airBrakeTimer: 0,
     airBrakeRamp: 0,
     airBrakeParticleTimer: 0,
+    retroHoldTick: -1e9,                            // 最後に逆噴射（長押し）コマンドを受けたステップ番号。長押しが続いているかの判定に使う
+    stableBurst: { phase: 'NONE', timer: 0, still: 0 },  // 安定射撃モード（14-simulation.js）。phase: NONE / DEPLOYING（打ち込み中）/ ANCHORED
+    stableAnchor: 0,                                // 踵のアンカーの伸び（0〜1、見た目だけ）
     boostGauge: 100,
     overheated: false,
     boostStage: 0,

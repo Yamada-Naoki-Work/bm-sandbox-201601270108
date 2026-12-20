@@ -1242,6 +1242,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .state-badge.boost { background: rgba(var(--c-amber-500), 0.25); border-color: rgb(var(--c-amber-500)); color: rgb(var(--c-amber-100)); }
 .state-badge.slide { background: rgba(var(--c-pink-500), 0.25); border-color: rgb(var(--c-pink-400)); color: rgb(var(--c-pink-100)); }
 .state-badge.brake { background: rgba(var(--c-red-500), 0.28); border-color: rgb(var(--c-red-400)); color: rgb(var(--c-red-100)); }
+.state-badge.stable { background: rgba(var(--c-amber-400), 0.28); border-color: rgb(var(--c-amber-400)); color: rgb(var(--c-amber-100)); }
 .state-badge.melee { background: rgba(var(--c-orange-500), 0.32); border-color: rgb(var(--c-orange-400)); color: rgb(var(--c-orange-100)); }
 
 .speed-text { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: rgb(var(--c-white)); }
@@ -2135,7 +2136,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00094.20261220_18-31-16</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00097.20261220_21-24-21</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2336,6 +2337,9 @@ const BM_TEXTS = {
     'fb.settings_reset': '設定を初期値に戻しました',
     'fb.slide_left': 'LEFT SLIDE 左高速スライド',
     'fb.slide_right': 'RIGHT SLIDE 右高速スライド',
+    'fb.stable_mode': 'STABLE BURST MODE 安定射撃モード：照準時間半減・集弾向上',
+    'fb.stable_release': 'アンカー解除',
+    'fb.stable_torn': 'アンカー破断 爆風で吹き飛ばされた',
     'fb.swap_cancel': '換装キャンセル（対象方向未選択）',
     'fb.swap_done': '{arm}換装完了: {weapon}',
     'fb.swipe_unlock': 'スワイプ解除：フリー視点へ移行',
@@ -2363,6 +2367,8 @@ const BM_TEXTS = {
     'hud.toggle_title': '上部HUDの展開／最小化',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
+    'lock.free_fire_label': 'MANUAL FIRE：レティクル方向へ射撃',
+    'lock.free_fire_tag': 'MANUAL {dist}m',
     'lock.locked_label': 'LOCKED: {name}',
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': '撃破',
@@ -2502,6 +2508,9 @@ const BM_TEXTS = {
     'fb.settings_reset': 'Settings reset to default',
     'fb.slide_left': 'LEFT SLIDE: fast left slide',
     'fb.slide_right': 'RIGHT SLIDE: fast right slide',
+    'fb.stable_mode': 'STABLE BURST MODE: anchored, aim time halved, tighter grouping',
+    'fb.stable_release': 'ANCHOR RELEASED',
+    'fb.stable_torn': 'ANCHOR TORN: blown away by the blast',
     'fb.swap_cancel': 'Swap canceled (no direction selected)',
     'fb.swap_done': '{arm} swap complete: {weapon}',
     'fb.swipe_unlock': 'Swipe release: switched to free view',
@@ -2529,6 +2538,8 @@ const BM_TEXTS = {
     'hud.toggle_title': 'Expand / minimize top HUD',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
+    'lock.free_fire_label': 'MANUAL FIRE: firing at the reticle',
+    'lock.free_fire_tag': 'MANUAL {dist}m',
     'lock.locked_label': 'LOCKED: {name}',
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': 'Kills',
@@ -3061,6 +3072,12 @@ const MechAudio = (() => {
         playTone('square', 680, 180, 0.07, 0.07);
         playNoise('bandpass', 1900, 1.4, 0.06, 0.07);
       }
+    },
+    // 安定射撃モード: 踵のアンカーを地面に打ち込む金属音
+    playAnchor() {
+      playTone('square', 240, 70, 0.12, 0.11);
+      playNoise('bandpass', 950, 2.2, 0.14, 0.12);
+      playTone('triangle', 130, 42, 0.22, 0.15, 0.05);
     },
     playBlade() {
       playTone('sawtooth', 920, 220, 0.20, 0.12);
@@ -6167,6 +6184,22 @@ function buildMechRig(palette, style = 'VANGUARD') {
   const darkFrameMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 0.55, metalness: 0.78 });
   const visorMat = new THREE.MeshBasicMaterial({ color: palette.visor });
   const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0 });
+  // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
+  // 根元はふくらはぎの後ろ（地面から約 0.25m）。打ち込むと斜め後ろ下へ伸び、先の 2/3 ほどが地面に刺さる
+  const anchorMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-300'), roughness: 0.35, metalness: 0.7, emissive: bmHex('amber-700'), emissiveIntensity: 0.35 });
+  const anchorGeo = new THREE.BoxGeometry(0.09, 0.78, 0.09);
+  anchorGeo.translate(0, -0.39, 0);   // 根元を回転の中心にする
+  function makeHeelAnchor(shinGroup, heelZ) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, -0.21, heelZ);
+    const spike = new THREE.Mesh(anchorGeo, anchorMat);
+    spike.castShadow = true;
+    pivot.add(spike);
+    pivot.scale.set(1, 0.001, 1);   // 隠している間は大きさを潰しておく（モデルの大きさ boundRadius に影響させない）
+    pivot.visible = false;
+    shinGroup.add(pivot);
+    return pivot;
+  }
 
   const pelvisGroup = new THREE.Group();
   pelvisGroup.position.y = 0.84;
@@ -6223,9 +6256,10 @@ function buildMechRig(palette, style = 'VANGUARD') {
       foot.position.set(0, -0.40, -0.08);
       foot.castShadow = true;
       shinGroup.add(foot);
+      const anchor = makeHeelAnchor(shinGroup, 0.17);
 
       pelvisGroup.add(legPivot);
-      return { legPivot, shinGroup };
+      return { legPivot, shinGroup, anchor };
     }
     leftLeg = makeVanguardLeg(-1);
     rightLeg = makeVanguardLeg(1);
@@ -6414,9 +6448,10 @@ function buildMechRig(palette, style = 'VANGUARD') {
       const heelClaw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.22), accentMat);
       heelClaw.position.set(0, -0.40, 0.22);
       shinGroup.add(heelClaw);
+      const anchor = makeHeelAnchor(shinGroup, 0.24);
 
       pelvisGroup.add(legPivot);
-      return { legPivot, shinGroup };
+      return { legPivot, shinGroup, anchor };
     }
     leftLeg = makeIroncladLeg(-1);
     rightLeg = makeIroncladLeg(1);
@@ -6582,6 +6617,23 @@ function buildMechRig(palette, style = 'VANGUARD') {
     wingBinders,
     trailAnchors
   };
+}
+
+// 安定射撃モードのアンカーと腰の沈み込み（a = アンカーの伸び 0〜1。m.stableAnchor）
+//   アンカーは踵から後ろ上へ畳んだ角度（ANCHOR_FOLDED）から、斜め後ろ下（ANCHOR_DEPLOYED）へ振り下ろして地面に刺さる
+const STABLE_ANCHOR_FOLDED = -2.7;
+const STABLE_ANCHOR_DEPLOYED = -0.7;
+const STABLE_PELVIS_DROP = 0.035;
+function applyStableBurstAnchorPose(rig, a) {
+  if (!rig || !rig.leftLeg || !rig.leftLeg.anchor) return;
+  const show = a > 0.001;
+  const e = a * a * (3 - 2 * a);
+  for (const leg of [rig.leftLeg, rig.rightLeg]) {
+    leg.anchor.visible = show;
+    leg.anchor.scale.y = show ? 0.55 + 0.45 * e : 0.001;
+    leg.anchor.rotation.x = STABLE_ANCHOR_FOLDED + (STABLE_ANCHOR_DEPLOYED - STABLE_ANCHOR_FOLDED) * e;
+  }
+  rig.pelvisGroup.position.y -= STABLE_PELVIS_DROP * e;
 }
 
 const PLAYER_PALETTES = {
@@ -8210,6 +8262,9 @@ function createMechState(opts = {}) {
     airBrakeTimer: 0,
     airBrakeRamp: 0,
     airBrakeParticleTimer: 0,
+    retroHoldTick: -1e9,                            // 最後に逆噴射（長押し）コマンドを受けたステップ番号。長押しが続いているかの判定に使う
+    stableBurst: { phase: 'NONE', timer: 0, still: 0 },  // 安定射撃モード（14-simulation.js）。phase: NONE / DEPLOYING（打ち込み中）/ ANCHORED
+    stableAnchor: 0,                                // 踵のアンカーの伸び（0〜1、見た目だけ）
     boostGauge: 100,
     overheated: false,
     boostStage: 0,
@@ -8830,6 +8885,7 @@ const input = {
   startTime: 0,
   lastMoveTime: 0,
   totalTravel: 0,
+  stableSwipeAccum: 0,   // 安定射撃モード中、ロックオンを外すまでの指の移動量（px）
   deferredDx: 0,
   deferredDy: 0,
   samples: [],
@@ -9066,9 +9122,10 @@ const grenadeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
 const dangerZoneRingGeo = new THREE.RingGeometry(7.9, 8.4, 56);
 const dangerZoneFillGeo = new THREE.CircleGeometry(7.9, 56);
 
-function createGrenadeDangerMarker(centerX, centerZ) {
+// surfaceY: 着弾面の高さ（建物の屋上など）。省略時はその位置の地面
+function createGrenadeDangerMarker(centerX, centerZ, surfaceY = null) {
   const group = new THREE.Group();
-  const groundY = getGroundHeightAt(centerX, centerZ) + 0.09;
+  const groundY = (surfaceY !== null ? surfaceY : getGroundHeightAt(centerX, centerZ)) + 0.09;
   group.position.set(centerX, groundY, centerZ);
 
   const fillMat = new THREE.MeshBasicMaterial({
@@ -9110,6 +9167,7 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
 
 function applyImpactImpulseToPlayer(impactForce, impulseDir) {
   if (mech.isDestroyed || !impactForce || impactForce <= 0) return;
+  if (isStableBurstEngaged(mech)) impactForce *= STABLE_BURST_KNOCK_MUL;   // 安定射撃モード: アンカーで押されにくい
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
@@ -9300,19 +9358,39 @@ function spawnEnemyGrenade(enemy, targetPos) {
   showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
+// target: 敵（真下の地面に落とす）か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）。
+// 狙う地点のときは、クロスヘアの指す地点（建物の壁や屋上も含む）にちょうど落ちるよう、放物線の終点をそこに合わせる
+// （弾は一定の高さ arcHeight の放物線を一定時間 flightTime で飛ぶので、終点を決めれば射出角度が決まる）。
+// 何にも当たらない空を指しているときや最大射程より遠いときは、その方向の最大射程の地面に落とす。
 function spawnPlayerGrenade(weapon, target) {
   if (!target || !target.alive) return;
   const startPos = getArmMuzzleWorldPos('LEFT');
-  const gx = THREE.MathUtils.clamp(target.pos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const gz = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const gy = getGroundHeightAt(gx, gz);
-  const impactPos = new THREE.Vector3(gx, gy, gz);
+  let impactPos;
+  if (target.isAimPoint) {
+    impactPos = target.point.clone();
+    const hx = impactPos.x - mech.pos.x;
+    const hz = impactPos.z - mech.pos.z;
+    const hd = Math.hypot(hx, hz);
+    if (target.hitKind === 'SKY' || hd > weapon.maxRange) {
+      const k = hd > 1e-3 ? Math.min(hd, weapon.maxRange) / hd : 0;
+      impactPos.set(mech.pos.x + hx * k, 0, mech.pos.z + hz * k);
+      impactPos.y = getGroundHeightAt(impactPos.x, impactPos.z);
+    }
+    impactPos.x = THREE.MathUtils.clamp(impactPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
+    impactPos.z = THREE.MathUtils.clamp(impactPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+  } else {
+    const tx0 = THREE.MathUtils.clamp(target.pos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
+    const tz0 = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+    impactPos = new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
+  }
+  const gx = impactPos.x;
+  const gz = impactPos.z;
 
   const mesh = new THREE.Mesh(grenadeMeshGeo, grenadeMat);
   mesh.position.copy(startPos);
   scene.add(mesh);
 
-  const marker = createGrenadeDangerMarker(gx, gz);
+  const marker = createGrenadeDangerMarker(gx, gz, target.isAimPoint ? impactPos.y : null);
   const flightTime = ENEMY_GRENADE_SPEC.flightTime;
   const trail = createVaporTrail({
     maxPoints: 52,
@@ -9326,7 +9404,7 @@ function spawnPlayerGrenade(weapon, target) {
 
   activeGrenades.push({
     isPlayerGrenade: true,
-    targetEnemy: target,
+    targetEnemy: target.isAimPoint ? null : target,
     sourceEnemyPos: mech.pos.clone(),
     startPos,
     impactPos,
@@ -9565,6 +9643,7 @@ function clearAllProjectiles() {
 //   FLICK    { dx, dy }                     横スライド・ジャンプ・後退・急ブレーキ（指の移動量で判定）
 //   AIM      { dYaw, dPitch, reset }        照準の回転（ラジアン）。reset なら溜まっている回転を捨ててから足す
 //   RETRO    { initial }                    逆噴射ブレーキ。地上・空中どちらでも水平の慣性を減衰（長押し中は毎フレーム積まれる）
+//                                           地上で止まったあとも長押しを続けると安定射撃モードになる（14-simulation.js の updateStableBurstMode）
 //   EQUIP    { arm, weapon }                武器の持ち替え
 // 主な定義: MAX_QUEUED_COMMANDS, queueMechCommand, processMechCommands, execMechCommand, execTap, execFlick, execAim, execRetroThrust, execEquip, applyLowBoostHop
 // ============================================================================
@@ -9617,6 +9696,7 @@ function applyLowBoostHop(boostMul, m = mech) {
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   const ui = m.isLocal ? cmd.ui : null;
 
   const lock = m.lock;
@@ -9698,6 +9778,7 @@ const CHAIN_BACK_WINDOW_SEC = 0.62;
 
 function execFlick(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  exitStableBurstMode(m);
   const ui = m.isLocal ? cmd.ui : null;
 
   const dx = cmd.dx;
@@ -9865,6 +9946,9 @@ function execAim(m, cmd) {
 // 効き（減衰の強さ）は 14-simulation.js の integratePlayerMotion（RETRO_BRAKE_RATE）
 function execRetroThrust(m, cmd) {
   if (m.isDestroyed) return;
+  m.retroHoldTick = simTick;   // 長押しが続いている印（安定射撃モードの判定）
+  // 安定射撃モードのあいだは逆噴射を止める（アンカーで踏ん張っているので噴かない）
+  if (m.stableBurst.phase !== 'NONE') return;
   const ui = m.isLocal ? cmd.ui : null;
 
   const wasAlreadyActive = m.airBrakeActive && m.airBrakeTimer > 0.04;
@@ -9959,6 +10043,15 @@ const BLAST_LIFT_RATIO = 0.3;
 const BLAST_LIFT_MAX = 16.0;
 
 function liftMech(m, lift) {
+  // 安定射撃モード: アンカーが上向きの勢いを抑える。抑えた勢いが小さければ持ちこたえて浮かない
+  if (isStableBurstEngaged(m) && m.isGrounded) {
+    lift *= STABLE_BURST_LIFT_MUL;
+    if (lift <= STABLE_BURST_LIFT_HOLD_MAX) {
+      if (m.isLocal) kickSpringCamera(0, lift * 0.35, 0);
+      return;
+    }
+    exitStableBurstMode(m, 'TORN');
+  }
   m.vel.y = Math.max(m.vel.y, lift);
   m.isGrounded = false;
   m.airBrakeActive = false;
@@ -10537,6 +10630,11 @@ function respawnRivalUnit(e) {
   m.airBrakeActive = false;
   m.airBrakeTimer = 0;
   m.airBrakeRamp = 0;
+  m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  m.stableBurst.timer = 0;
+  m.stableBurst.still = 0;
+  m.stableAnchor = 0;
+  m.retroHoldTick = -1e9;
   m.aim.pendingYaw = 0;
   m.aim.pendingPitch = 0;
   m.commands.length = 0;
@@ -10649,6 +10747,8 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
   e.rig.root.position.copy(m.pos);
   e.rig.root.rotation.y = m.yaw;
+  e.rig.pelvisGroup.position.y = 0.84;
+  applyStableBurstAnchorPose(e.rig, m.stableAnchor);
   const spd = Math.hypot(m.vel.x, m.vel.z);
   if (m.isGrounded && spd > 0.6) {
     const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, spd * 0.05);
@@ -10877,6 +10977,24 @@ function evaluateFlickEligibility(netDist, elapsedMs, pauseSinceMove, now) {
   return recentSpeed >= FLICK_MIN_SPEED && avgSpeed >= FLICK_MIN_SPEED * 0.85;
 }
 
+// 安定射撃モード中のスワイプ（長押しの指のまま）
+//   ロックオン中: レティクルは目標を追い続ける。指が STABLE_SWIPE_UNLOCK_PX 以上動いたら、通常のスワイプと同じく
+//                 ロックオンを外して自由な視点へ（外したあとはレティクル方向へ撃てる。13-combat-update.js）
+//   ロックオンなし: 通常のスワイプと同じく視点が回る
+const STABLE_SWIPE_UNLOCK_PX = LONG_TAP_MAX_DRIFT * 1.5;
+function handleStableBurstSwipe(dx, dy) {
+  if (lockSystem.lockedTarget) {
+    input.stableSwipeAccum += Math.hypot(dx, dy);
+    if (input.stableSwipeAccum < STABLE_SWIPE_UNLOCK_PX) return;
+    input.stableSwipeAccum = 0;
+    clearLockPreservingView(tx('fb.swipe_unlock'), true);
+    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
+    return;
+  }
+  input.stableSwipeAccum = 0;
+  enqueueSwipeDelta(dx, dy);
+}
+
 function commitSwipeMode(now) {
   if (input.mode === 'SWIPE') return;
   input.mode = 'SWIPE';
@@ -10967,6 +11085,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.startTime = now;
   input.lastMoveTime = now;
   input.totalTravel = 0;
+  input.stableSwipeAccum = 0;
   input.deferredDx = 0;
   input.deferredDy = 0;
   input.samples = [{ x: e.clientX, y: e.clientY, t: now }];
@@ -11006,6 +11125,8 @@ threeCanvas.addEventListener('pointermove', (e) => {
     return;
   }
   if (input.mode === 'LONG_TAP') {
+    // 安定射撃モード中は、長押しの指をそのまま動かして視点を動かせる（長押しは続いたまま）
+    if (isStableBurstEngaged(mech) && !mech.isDestroyed) handleStableBurstSwipe(dx, dy);
     return;
   }
 
@@ -11169,19 +11290,104 @@ if (centerSwapBtn) {
 // カメラの衝撃を従来の強さにする recoilKick の値（ATR 重ライフル）。これより小さい武器は比例して弱くなる
 const CAM_KICK_REF_RECOILKICK = 27.5;
 
+// ---- 安定射撃モードの自由射撃（ロックオンなしでレティクル方向へ撃つ）---------------------------
+// レティクル（画面の照準位置）からカメラの向きに光線を飛ばし、最初に当たった建物・地面・敵の地点を狙う。
+// 何にも当たらなければ FREE_AIM_MAX_DIST 先の点。照準合わせ（lockDuration）は飛ばす。
+// ※ カメラはこの端末だけのものなので、対人VS では狙う地点をコマンドで送る必要がある（いまは自機だけ）
+const FREE_AIM_MAX_DIST = 400;
+const FREE_AIM_ENEMY_RADIUS = 1.4;     // 敵に当たったとみなす球の半径（胴体の中心から）
+const FREE_AIM_GROUND_STEP = 1.5;      // 地面との交点を探す刻み（m）
+const freeAimTarget = {
+  isAimPoint: true,                    // 敵ではなく「狙う地点」であることの印（updateArmWeapon / fireArmShot）
+  alive: true,
+  name: '',
+  point: new THREE.Vector3(),          // 狙う地点
+  pos: new THREE.Vector3(),            // 地点の真下の地面（距離計算や地面基準の処理用）
+  vel: new THREE.Vector3(),
+  hitKind: 'SKY',                      // 'ENEMY' / 'WALL' / 'GROUND' / 'SKY'
+  hitEnemy: null
+};
+const _freeAimRaycaster = new THREE.Raycaster();
+const _freeAimNdc = new THREE.Vector2();
+const _freeAimTmp = new THREE.Vector3();
+
+function updateReticleAimPoint() {
+  _freeAimNdc.set(layoutState.currentReticleFracX * 2 - 1, 0);   // レティクルは画面の縦の中央
+  _freeAimRaycaster.setFromCamera(_freeAimNdc, camera);
+  const origin = _freeAimRaycaster.ray.origin;
+  const dir = _freeAimRaycaster.ray.direction;
+  let best = FREE_AIM_MAX_DIST;
+  let kind = 'SKY';
+  let hitEnemy = null;
+  // カメラは機体の後ろにあるので、カメラと機体の間にあるもの（カメラの後ろの建物や地面）は狙わない。
+  // 光線上で機体のいちばん近くの位置より先だけを見る
+  _freeAimTmp.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z).sub(origin);
+  const tMin = Math.max(0, _freeAimTmp.dot(dir)) + 0.5;
+
+  _freeAimRaycaster.far = FREE_AIM_MAX_DIST;
+  const wallHits = _freeAimRaycaster.intersectObjects(raycastWalls, false);
+  for (let i = 0; i < wallHits.length; i++) {
+    if (wallHits[i].distance < tMin) continue;
+    if (wallHits[i].distance < best) { best = wallHits[i].distance; kind = 'WALL'; }
+    break;
+  }
+
+  // 敵: 胴体の中心の球と光線の交点
+  for (let i = 0; i < enemies.length; i++) {
+    const e = enemies[i];
+    if (!e.alive) continue;
+    const c = getEnemyCoreCenter(e);
+    _freeAimTmp.copy(c).sub(origin);
+    const along = _freeAimTmp.dot(dir);
+    if (along <= tMin || along - FREE_AIM_ENEMY_RADIUS > best) continue;
+    const perp2 = _freeAimTmp.lengthSq() - along * along;
+    const r2 = FREE_AIM_ENEMY_RADIUS * FREE_AIM_ENEMY_RADIUS;
+    if (perp2 > r2) continue;
+    const t = along - Math.sqrt(r2 - perp2);
+    if (t > tMin && t < best) { best = t; kind = 'ENEMY'; hitEnemy = e; }
+  }
+
+  // 地面（起伏あり）: 刻みながら地面より下に入った区間を探し、二分法で詰める
+  if (dir.y < 0 || voxelTerrain.enabled) {
+    let prevT = tMin;
+    for (let t = tMin + FREE_AIM_GROUND_STEP; t <= best; t += FREE_AIM_GROUND_STEP) {
+      const x = origin.x + dir.x * t, y = origin.y + dir.y * t, z = origin.z + dir.z * t;
+      if (y < getGroundHeightAt(x, z)) {
+        let lo = prevT, hi = t;
+        for (let k = 0; k < 8; k++) {
+          const mid = (lo + hi) * 0.5;
+          const my = origin.y + dir.y * mid;
+          if (my < getGroundHeightAt(origin.x + dir.x * mid, origin.z + dir.z * mid)) hi = mid;
+          else lo = mid;
+        }
+        if (hi < best) { best = hi; kind = 'GROUND'; hitEnemy = null; }
+        break;
+      }
+      prevT = t;
+    }
+  }
+
+  freeAimTarget.point.copy(origin).addScaledVector(dir, best);
+  freeAimTarget.pos.set(freeAimTarget.point.x, getGroundHeightAt(freeAimTarget.point.x, freeAimTarget.point.z), freeAimTarget.point.z);
+  freeAimTarget.hitKind = kind;
+  freeAimTarget.hitEnemy = hitEnemy;
+  return freeAimTarget;
+}
+
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
+// target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
 function fireArmShot(armKey, weapon, target, shooter = mech) {
   if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
   const isLocal = shooter.isLocal;
   if (isLocal) triggerHaptic(weapon.vibrate);
   const muzzle = getArmMuzzleWorldPos(armKey, shooter);
-  const aimPos = getEnemyCoreCenter(target);
+  const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
   const dist = muzzle.distanceTo(aimPos);
   const tof = dist / weapon.bulletSpeed;
   aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
 
   const baseDir = aimPos.sub(muzzle).normalize();
-  const spreadMul = 1.0;
+  const spreadMul = getStableBurstSpreadMul(shooter);   // 安定射撃モード（固定中）は弾がまとまる
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
@@ -11200,7 +11406,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   }
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
-    const kickMul = getBoostThrustMultiplier(shooter);
+    const kickMul = getBoostThrustMultiplier(shooter) * (isStableBurstEngaged(shooter) ? STABLE_BURST_RECOIL_MUL : 1.0);
     const kickSpeed = weapon.recoilKick * kickMul;
     const backX = -baseDir.x;
     const backZ = -baseDir.z;
@@ -11234,6 +11440,9 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   const weaponCode = shooter.equippedArms[armKey];
   const w = WEAPONS[weaponCode];
   if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
+  // 狙う地点（自由射撃）: 近接武器は使わない。照準合わせ・射程・射線の確認は飛ばす
+  if (target && target.isAimPoint && w.isMelee) target = null;
+  const isAimPoint = Boolean(target && target.isAimPoint);
 
   if (armState.recoilTimer > 0) {
     armState.recoilTimer = Math.max(0, armState.recoilTimer - dt);
@@ -11251,22 +11460,24 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   // 照準合わせ（lockDuration）: ロックオン成立で残り時間を lockDuration にし、
   // ロックオン中かつリロードが終わっているあいだだけ減らす。0 になるまで射撃しない。
   // ロックが外れたら破棄し、次のロックオン（や武器換装）で数え直す。
-  if (!hasTarget || w.isMelee) {
+  if (!hasTarget || w.isMelee || isAimPoint) {
+    // 自由射撃でも null に戻しておく（次にロックオンしたときは照準合わせを最初から数える）
     armState.aimRemaining = null;
   } else {
     if (armState.aimRemaining === null) armState.aimRemaining = Math.max(0, w.lockDuration);
     const reloadFinished = armState.reloadTimer <= 0 && !armState.pendingReload &&
       armState.recoilTimer <= 0 && armState.burstRemaining <= 0;
     if (reloadFinished) {
-      armState.aimRemaining = Math.max(0, armState.aimRemaining - dt);
+      // 安定射撃モード（固定中）は照準時間が半分（減る速さが 2 倍）
+      armState.aimRemaining = Math.max(0, armState.aimRemaining - dt * getStableBurstAimSpeedMul(shooter));
     }
   }
-  const firstShotRatio = (w.isMelee || w.lockDuration <= 0)
+  const firstShotRatio = (w.isMelee || w.lockDuration <= 0 || isAimPoint)
     ? 1.0
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
-  const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
+  const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && dist <= w.maxRange));
   const outOfRange = hasTarget && !inRange;
 
   if (w.isMelee) {
@@ -11293,10 +11504,12 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     }
   } else if (target && target.alive && inRange) {
     const muzzlePos = getArmMuzzleWorldPos(armKey, shooter);
-    const clearShot = hasBulletPathClear(muzzlePos, target.pos);
+    const clearShot = isAimPoint || hasBulletPathClear(muzzlePos, target.pos);
     if (clearShot) {
       armState.acquireTimer += dt;
-      if (armState.acquireTimer >= w.lockStartTime) {
+      if (isAimPoint) {
+        armState.lockProgress = 1.0;
+      } else if (armState.acquireTimer >= w.lockStartTime) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
@@ -11412,6 +11625,9 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const target = lockSystem.lockedTarget;
   let dist = 0;
+  // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ
+  const freeFire = !(target && target.alive) && isStableBurstAnchored(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  const aimPoint = freeFire ? updateReticleAimPoint() : null;
 
   if (target && target.alive) {
     const targetCore = getEnemyCoreCenter(target);
@@ -11447,14 +11663,26 @@ function updateLockOnAndOrbitCamera(dt) {
     rightPredLine.visible = !wR.isMelee || dist <= wR.maxRange;
     leftPredMat.color.setHex(wL.color);
     rightPredMat.color.setHex(wR.color);
+  } else if (aimPoint) {
+    lockGroundRing.visible = false;
+    dist = aimPoint.point.distanceTo(mech.pos);
+    const wL = WEAPONS[equippedArms.LEFT];
+    const wR = WEAPONS[equippedArms.RIGHT];
+    leftPredLine.geometry.setFromPoints([getArmMuzzleWorldPos('LEFT'), aimPoint.point]);
+    rightPredLine.geometry.setFromPoints([getArmMuzzleWorldPos('RIGHT'), aimPoint.point]);
+    leftPredLine.visible = !wL.isMelee;
+    rightPredLine.visible = !wR.isMelee;
+    leftPredMat.color.setHex(wL.color);
+    rightPredMat.color.setHex(wR.color);
   } else {
     lockGroundRing.visible = false;
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }
 
-  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, target, dist, dt);
-  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, target, dist, dt);
+  const armTarget = (target && target.alive) ? target : aimPoint;
+  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armTarget, dist, dt);
+  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armTarget, dist, dt);
 
   const meleeTarget = getActiveMeleeTarget();
   const captureRatio = lockSystem.captureCandidate ? Math.min(1, lockSystem.captureTimer / CAPTURE_HOLD_DURATION) : 0;
@@ -11471,6 +11699,12 @@ function updateLockOnAndOrbitCamera(dt) {
     lockStageLabel.textContent = tx('lock.locked_label', { name: target.name });
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
+  } else if (aimPoint && !lockSystem.captureCandidate) {
+    reticleTag.textContent = tx('lock.free_fire_tag', { dist: dist.toFixed(0) });
+    reticleTag.classList.remove('hidden');
+    lockStageLabel.textContent = tx('lock.free_fire_label');
+    lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
+    lockFill.style.width = '100%';
   } else if (lockSystem.captureCandidate) {
     reticleTag.textContent = tx('lock.capturing_tag', { pct: Math.round(captureRatio * 100) });
     reticleTag.classList.remove('hidden');
@@ -11959,6 +12193,7 @@ function updateMechRig(dt, elapsedSec) {
   const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
   const hoverBob = isBoosting ? Math.sin(elapsedSec * 14.0) * 0.03 : 0;
   playerRig.pelvisGroup.position.y = 0.84 + hoverBob;
+  applyStableBurstAnchorPose(playerRig, mech.stableAnchor);
 
   const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22);
   const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;
@@ -12098,6 +12333,11 @@ function updatePlayerRespawn(dt, m = mech) {
       m.airBrakeActive = false;
       m.airBrakeTimer = 0;
       m.airBrakeRamp = 0;
+      m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+      m.stableBurst.timer = 0;
+      m.stableBurst.still = 0;
+      m.stableAnchor = 0;
+      m.retroHoldTick = -1e9;
       m.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
       m.vel.set(0, 0, 0);
       m.isGrounded = false;
@@ -12131,7 +12371,8 @@ function updateLongTapInput(now) {
     }
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
-    if (drift < LONG_TAP_MAX_DRIFT * 1.5) {
+    // 安定射撃モード中は指を動かして視点を回すので、指が動いても長押しは続いている扱い
+    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isStableBurstEngaged(mech)) {
       triggerRetroThrust(input.lastX, input.lastY, false);
     }
   }
@@ -12177,6 +12418,106 @@ function updateBoostGauge(dt, m = mech) {
   }
 }
 
+// ---- 安定射撃モード（Stable Burst Mode）---------------------------------------------------
+// 地上で慣性がほぼ無くなったあとも長押し（逆噴射）を続けると、踵から地面にアンカーを打ち込んで踏ん張る。
+//   入る条件: 接地・長押しが続いている・水平速度 STABLE_BURST_ENTER_SPEED 未満が STABLE_BURST_SETTLE_TIME 続いた
+//             （ブースト・スライド・ジャンプ・近接攻撃の最中や、再出撃の降下中は入らない）
+//   打ち込み（DEPLOYING, STABLE_BURST_DEPLOY_TIME 秒）→ 固定（ANCHORED）
+//   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
+//                   被弾や爆風で押される勢い ×STABLE_BURST_KNOCK_MUL・自分の射撃の反動 ×STABLE_BURST_RECOIL_MUL・
+//                   爆風の上向きの勢い ×STABLE_BURST_LIFT_MUL（STABLE_BURST_LIFT_HOLD_MAX 以下ならアンカーが持ちこたえて浮かない）
+//   固定（ANCHORED）のあいだ: 照準時間（＜◇＞の照準合わせ）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
+//                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
+//   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
+//   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
+const STABLE_BURST_ENTER_SPEED = 1.2;        // m/秒
+const STABLE_BURST_SETTLE_TIME = 0.12;       // 秒
+const STABLE_BURST_DEPLOY_TIME = 0.28;       // 秒
+const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
+const STABLE_BURST_GROUND_DRAG = 14.0;       // 地面の抵抗（/秒。通常は 2.4 前後）
+const STABLE_BURST_KNOCK_MUL = 0.25;
+const STABLE_BURST_RECOIL_MUL = 0.2;
+const STABLE_BURST_LIFT_MUL = 0.35;
+const STABLE_BURST_LIFT_HOLD_MAX = 3.0;      // m/秒
+const STABLE_BURST_AIM_SPEED_MUL = 2.0;
+const STABLE_BURST_SPREAD_MUL = 0.5;
+const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
+
+function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
+function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
+function getStableBurstAimSpeedMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
+function getStableBurstSpreadMul(m) { return isStableBurstAnchored(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+
+// 踵（アンカー）の位置（ワールド座標）。打ち込みの火花の位置に使う
+function getStableBurstHeelPoints(m) {
+  const pts = [];
+  const c = Math.cos(m.yaw);
+  const sn = Math.sin(m.yaw);
+  for (const side of [-1, 1]) {
+    const lx = side * 0.33;
+    const lz = 0.16;
+    pts.push(new THREE.Vector3(m.pos.x + lx * c + lz * sn, m.pos.y + 0.03, m.pos.z - lx * sn + lz * c));
+  }
+  return pts;
+}
+
+function enterStableBurstMode(m) {
+  m.stableBurst.phase = 'DEPLOYING';
+  m.stableBurst.timer = 0;
+  m.airBrakeActive = false;
+  m.airBrakeTimer = 0;
+  const heels = getStableBurstHeelPoints(m);
+  for (const h of heels) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 5, 2.4);
+  if (m.isLocal) {
+    MechAudio.playAnchor();
+    triggerHaptic(18);
+    kickSpringCamera(0, -0.7, 0);
+  }
+}
+
+// reason: 'RELEASE'（指を離した・動き出した）/ 'TORN'（爆風でアンカーごと吹き飛ばされた）
+function exitStableBurstMode(m, reason = 'RELEASE') {
+  if (m.stableBurst.phase === 'NONE') return;
+  const wasAnchored = m.stableBurst.phase === 'ANCHORED';
+  m.stableBurst.phase = 'NONE';
+  m.stableBurst.timer = 0;
+  m.stableBurst.still = 0;
+  if (m.isLocal && reason === 'TORN') showActionFeedback(tx('fb.stable_torn'), bmCss('red-400'));
+  else if (m.isLocal && wasAnchored && !m.isDestroyed) showActionFeedback(tx('fb.stable_release'), bmCss('slate-300'));
+}
+
+function updateStableBurstMode(dt, m = mech) {
+  const t = m.stableBurst;
+  const holding = (simTick - m.retroHoldTick) * SIM_DT <= STABLE_BURST_HOLD_GRACE;
+  const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
+  // 固定を続けられる状態（指を離していても続く。抜けるのはタップ・フリックなど）
+  const canStay = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy;
+  const horiz = Math.hypot(m.vel.x, m.vel.z);
+
+  if (t.phase === 'NONE') {
+    // 入るときだけ、長押しが続いていることが要る
+    if (holding && canStay && horiz < STABLE_BURST_ENTER_SPEED) {
+      t.still += dt;
+      if (t.still >= STABLE_BURST_SETTLE_TIME) enterStableBurstMode(m);
+    } else {
+      t.still = 0;
+    }
+  } else if (!canStay) {
+    exitStableBurstMode(m);
+  } else {
+    t.timer += dt;
+    if (t.phase === 'DEPLOYING' && t.timer >= STABLE_BURST_DEPLOY_TIME) {
+      t.phase = 'ANCHORED';
+      if (m.isLocal) showActionFeedback(tx('fb.stable_mode'), bmCss('amber-400'));
+    }
+  }
+
+  // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む
+  if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / STABLE_BURST_DEPLOY_TIME);
+  else if (t.phase === 'ANCHORED') m.stableAnchor = 1;
+  else m.stableAnchor = Math.max(0, m.stableAnchor - STABLE_ANCHOR_RETRACT_RATE * dt);
+}
+
 // ブースト・スライドなどの状態の継続時間
 function updateActionStateTimer(dt, m = mech) {
   if (m.stateTimer > 0) {
@@ -12208,6 +12549,8 @@ function integratePlayerMotion(dt, m = mech) {
 
     }
 
+    // 安定射撃モード: アンカーで地面に踏ん張る
+    if (m.isGrounded && isStableBurstEngaged(m)) dragRate = STABLE_BURST_GROUND_DRAG;
     // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
     if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
 
@@ -12498,10 +12841,12 @@ function updateStatusHud(dt) {
   updateCommsHud(dt);
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
-  const displayState = mech.airBrakeActive ? 'BRAKE' : mech.state;
+  const stable = isStableBurstEngaged(mech);
+  const displayState = stable ? 'STABLE' : (mech.airBrakeActive ? 'BRAKE' : mech.state);
   stateBadge.textContent = mech.isDestroyed ? tx('hud.destroyed') : displayState;
   stateBadge.className = 'state-badge';
-  if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
+  if (stable && !mech.isDestroyed) stateBadge.classList.add('stable');
+  else if (mech.state === 'BOOST' || mech.state === 'JUMP') stateBadge.classList.add('boost');
   else if (mech.state === 'SLIDE') stateBadge.classList.add('slide');
   else if (mech.state === 'BRAKE' || mech.airBrakeActive || mech.isDestroyed) stateBadge.classList.add('brake');
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
@@ -12522,6 +12867,7 @@ function simulateMech(m, dt) {
   if (!m.ownerUnit) updatePlayerRespawn(dt, m);
   updateDropControl(m);
   updateAirBrake(dt, m);
+  updateStableBurstMode(dt, m);
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
   integratePlayerMotion(dt, m);
@@ -13298,6 +13644,11 @@ function resetAll(customFeedback = null) {
   mech.airBrakeActive = false;
   mech.airBrakeTimer = 0;
   mech.airBrakeRamp = 0;
+  mech.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  mech.stableBurst.timer = 0;
+  mech.stableBurst.still = 0;
+  mech.stableAnchor = 0;
+  mech.retroHoldTick = -1e9;
   mech.airBrakeParticleTimer = 0;
   // 切り返し・連続後退の判定時刻は simTime 基準。試合開始で simTime が 0 に戻るので、前の試合の値を消す
   mech.lastSlideSign = 0;

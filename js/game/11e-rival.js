@@ -110,6 +110,11 @@ function respawnRivalUnit(e) {
   m.airBrakeActive = false;
   m.airBrakeTimer = 0;
   m.airBrakeRamp = 0;
+  m.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  m.stableBurst.timer = 0;
+  m.stableBurst.still = 0;
+  m.stableAnchor = 0;
+  m.retroHoldTick = -1e9;
   m.aim.pendingYaw = 0;
   m.aim.pendingPitch = 0;
   m.commands.length = 0;
@@ -222,6 +227,8 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
   e.rig.root.position.copy(m.pos);
   e.rig.root.rotation.y = m.yaw;
+  e.rig.pelvisGroup.position.y = 0.84;
+  applyStableBurstAnchorPose(e.rig, m.stableAnchor);
   const spd = Math.hypot(m.vel.x, m.vel.z);
   if (m.isGrounded && spd > 0.6) {
     const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, spd * 0.05);

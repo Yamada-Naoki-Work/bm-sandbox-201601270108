@@ -13,9 +13,10 @@ const grenadeMat = new THREE.MeshBasicMaterial({ color: 0xff3b30 });
 const dangerZoneRingGeo = new THREE.RingGeometry(7.9, 8.4, 56);
 const dangerZoneFillGeo = new THREE.CircleGeometry(7.9, 56);
 
-function createGrenadeDangerMarker(centerX, centerZ) {
+// surfaceY: 着弾面の高さ（建物の屋上など）。省略時はその位置の地面
+function createGrenadeDangerMarker(centerX, centerZ, surfaceY = null) {
   const group = new THREE.Group();
-  const groundY = getGroundHeightAt(centerX, centerZ) + 0.09;
+  const groundY = (surfaceY !== null ? surfaceY : getGroundHeightAt(centerX, centerZ)) + 0.09;
   group.position.set(centerX, groundY, centerZ);
 
   const fillMat = new THREE.MeshBasicMaterial({
@@ -57,6 +58,7 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
 
 function applyImpactImpulseToPlayer(impactForce, impulseDir) {
   if (mech.isDestroyed || !impactForce || impactForce <= 0) return;
+  if (isStableBurstEngaged(mech)) impactForce *= STABLE_BURST_KNOCK_MUL;   // 安定射撃モード: アンカーで押されにくい
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
@@ -247,19 +249,39 @@ function spawnEnemyGrenade(enemy, targetPos) {
   showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
+// target: 敵（真下の地面に落とす）か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）。
+// 狙う地点のときは、クロスヘアの指す地点（建物の壁や屋上も含む）にちょうど落ちるよう、放物線の終点をそこに合わせる
+// （弾は一定の高さ arcHeight の放物線を一定時間 flightTime で飛ぶので、終点を決めれば射出角度が決まる）。
+// 何にも当たらない空を指しているときや最大射程より遠いときは、その方向の最大射程の地面に落とす。
 function spawnPlayerGrenade(weapon, target) {
   if (!target || !target.alive) return;
   const startPos = getArmMuzzleWorldPos('LEFT');
-  const gx = THREE.MathUtils.clamp(target.pos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const gz = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const gy = getGroundHeightAt(gx, gz);
-  const impactPos = new THREE.Vector3(gx, gy, gz);
+  let impactPos;
+  if (target.isAimPoint) {
+    impactPos = target.point.clone();
+    const hx = impactPos.x - mech.pos.x;
+    const hz = impactPos.z - mech.pos.z;
+    const hd = Math.hypot(hx, hz);
+    if (target.hitKind === 'SKY' || hd > weapon.maxRange) {
+      const k = hd > 1e-3 ? Math.min(hd, weapon.maxRange) / hd : 0;
+      impactPos.set(mech.pos.x + hx * k, 0, mech.pos.z + hz * k);
+      impactPos.y = getGroundHeightAt(impactPos.x, impactPos.z);
+    }
+    impactPos.x = THREE.MathUtils.clamp(impactPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
+    impactPos.z = THREE.MathUtils.clamp(impactPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+  } else {
+    const tx0 = THREE.MathUtils.clamp(target.pos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
+    const tz0 = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+    impactPos = new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
+  }
+  const gx = impactPos.x;
+  const gz = impactPos.z;
 
   const mesh = new THREE.Mesh(grenadeMeshGeo, grenadeMat);
   mesh.position.copy(startPos);
   scene.add(mesh);
 
-  const marker = createGrenadeDangerMarker(gx, gz);
+  const marker = createGrenadeDangerMarker(gx, gz, target.isAimPoint ? impactPos.y : null);
   const flightTime = ENEMY_GRENADE_SPEC.flightTime;
   const trail = createVaporTrail({
     maxPoints: 52,
@@ -273,7 +295,7 @@ function spawnPlayerGrenade(weapon, target) {
 
   activeGrenades.push({
     isPlayerGrenade: true,
-    targetEnemy: target,
+    targetEnemy: target.isAimPoint ? null : target,
     sourceEnemyPos: mech.pos.clone(),
     startPos,
     impactPos,

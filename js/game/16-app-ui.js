@@ -81,6 +81,11 @@ function resetAll(customFeedback = null) {
   mech.airBrakeActive = false;
   mech.airBrakeTimer = 0;
   mech.airBrakeRamp = 0;
+  mech.stableBurst.phase = 'NONE';   // 安定射撃モードも解除（アンカーは引き込んだ状態から）
+  mech.stableBurst.timer = 0;
+  mech.stableBurst.still = 0;
+  mech.stableAnchor = 0;
+  mech.retroHoldTick = -1e9;
   mech.airBrakeParticleTimer = 0;
   // 切り返し・連続後退の判定時刻は simTime 基準。試合開始で simTime が 0 に戻るので、前の試合の値を消す
   mech.lastSlideSign = 0;

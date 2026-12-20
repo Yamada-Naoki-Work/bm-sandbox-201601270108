@@ -16,6 +16,22 @@ function buildMechRig(palette, style = 'VANGUARD') {
   const darkFrameMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 0.55, metalness: 0.78 });
   const visorMat = new THREE.MeshBasicMaterial({ color: palette.visor });
   const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0 });
+  // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
+  // 根元はふくらはぎの後ろ（地面から約 0.25m）。打ち込むと斜め後ろ下へ伸び、先の 2/3 ほどが地面に刺さる
+  const anchorMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-300'), roughness: 0.35, metalness: 0.7, emissive: bmHex('amber-700'), emissiveIntensity: 0.35 });
+  const anchorGeo = new THREE.BoxGeometry(0.09, 0.78, 0.09);
+  anchorGeo.translate(0, -0.39, 0);   // 根元を回転の中心にする
+  function makeHeelAnchor(shinGroup, heelZ) {
+    const pivot = new THREE.Group();
+    pivot.position.set(0, -0.21, heelZ);
+    const spike = new THREE.Mesh(anchorGeo, anchorMat);
+    spike.castShadow = true;
+    pivot.add(spike);
+    pivot.scale.set(1, 0.001, 1);   // 隠している間は大きさを潰しておく（モデルの大きさ boundRadius に影響させない）
+    pivot.visible = false;
+    shinGroup.add(pivot);
+    return pivot;
+  }
 
   const pelvisGroup = new THREE.Group();
   pelvisGroup.position.y = 0.84;
@@ -72,9 +88,10 @@ function buildMechRig(palette, style = 'VANGUARD') {
       foot.position.set(0, -0.40, -0.08);
       foot.castShadow = true;
       shinGroup.add(foot);
+      const anchor = makeHeelAnchor(shinGroup, 0.17);
 
       pelvisGroup.add(legPivot);
-      return { legPivot, shinGroup };
+      return { legPivot, shinGroup, anchor };
     }
     leftLeg = makeVanguardLeg(-1);
     rightLeg = makeVanguardLeg(1);
@@ -263,9 +280,10 @@ function buildMechRig(palette, style = 'VANGUARD') {
       const heelClaw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.22), accentMat);
       heelClaw.position.set(0, -0.40, 0.22);
       shinGroup.add(heelClaw);
+      const anchor = makeHeelAnchor(shinGroup, 0.24);
 
       pelvisGroup.add(legPivot);
-      return { legPivot, shinGroup };
+      return { legPivot, shinGroup, anchor };
     }
     leftLeg = makeIroncladLeg(-1);
     rightLeg = makeIroncladLeg(1);
@@ -431,6 +449,23 @@ function buildMechRig(palette, style = 'VANGUARD') {
     wingBinders,
     trailAnchors
   };
+}
+
+// 安定射撃モードのアンカーと腰の沈み込み（a = アンカーの伸び 0〜1。m.stableAnchor）
+//   アンカーは踵から後ろ上へ畳んだ角度（ANCHOR_FOLDED）から、斜め後ろ下（ANCHOR_DEPLOYED）へ振り下ろして地面に刺さる
+const STABLE_ANCHOR_FOLDED = -2.7;
+const STABLE_ANCHOR_DEPLOYED = -0.7;
+const STABLE_PELVIS_DROP = 0.035;
+function applyStableBurstAnchorPose(rig, a) {
+  if (!rig || !rig.leftLeg || !rig.leftLeg.anchor) return;
+  const show = a > 0.001;
+  const e = a * a * (3 - 2 * a);
+  for (const leg of [rig.leftLeg, rig.rightLeg]) {
+    leg.anchor.visible = show;
+    leg.anchor.scale.y = show ? 0.55 + 0.45 * e : 0.001;
+    leg.anchor.rotation.x = STABLE_ANCHOR_FOLDED + (STABLE_ANCHOR_DEPLOYED - STABLE_ANCHOR_FOLDED) * e;
+  }
+  rig.pelvisGroup.position.y -= STABLE_PELVIS_DROP * e;
 }
 
 const PLAYER_PALETTES = {
