@@ -20,6 +20,7 @@ BallisticMessiah: 分割ソース -> 単一HTML ビルド
 """
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -129,7 +130,7 @@ def row_key(cell, where):
 
 
 def js_str(s):
-    return "'" + s.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    return "'" + s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n") + "'"
 
 
 def generate_weapons_data():
@@ -396,6 +397,28 @@ def check_hud_alpha(css):
 TEXTS_MD = "docs/texts.md"
 TEXTS_JS = "js/03-texts-data.js"
 TEXT_LANGS = ("ja", "en")
+# 通話テキストHUD（キーが call. で始まる文言）の表示上限。css/style.css の --comms-ja-chars と揃えること
+COMMS_MAX_LINES = 2          # 最大行数
+COMMS_JA_LINE_WIDTH = 22     # 日本語: 1行あたりの全角文字数（半角は0.5文字として数える）
+COMMS_DE_LINE_CHARS = 60     # ドイツ語基準の1行の最大文字数（スペース込み。en も同じ上限で検査する）
+
+
+def _ja_width(s):
+    return sum(1.0 if unicodedata.east_asian_width(c) in ("F", "W") else 0.5 for c in s)
+
+
+def check_comms_text(key, lang, value, where, max_lines=COMMS_MAX_LINES):
+    """通話テキストHUDの文言が、行数・1行の文字数の上限に収まっているか確認する（\\n が改行）。"""
+    lines = value.split("\\n")
+    if len(lines) > max_lines:
+        die(f"{where}: {key} ({lang}) は {len(lines)} 行です（最大{max_lines}行。改行は \\n）")
+    for i, ln in enumerate(lines, 1):
+        if lang == "ja":
+            w = _ja_width(ln)
+            if w > COMMS_JA_LINE_WIDTH:
+                die(f"{where}: {key} (ja) の{i}行目が全角換算 {w:g} 文字です（上限{COMMS_JA_LINE_WIDTH}）: {ln}")
+        elif len(ln) > COMMS_DE_LINE_CHARS:
+            die(f"{where}: {key} ({lang}) の{i}行目が {len(ln)} 文字です（上限{COMMS_DE_LINE_CHARS}）: {ln}")
 
 
 def generate_texts_data():
@@ -420,7 +443,13 @@ def generate_texts_data():
         pj, pe = sorted(set(re.findall(r"\{(\w+)\}", ja))), sorted(set(re.findall(r"\{(\w+)\}", en)))
         if pj != pe:
             die(f"{TEXTS_MD}:{n}: キー '{key}' の {{}} が ja と en で一致しません（ja={pj} en={pe}）")
-        table[key] = {"ja": ja, "en": en}
+        if key.startswith("call."):
+            check_comms_text(key, "ja", ja, f"{TEXTS_MD}:{n}")
+            check_comms_text(key, "en", en, f"{TEXTS_MD}:{n}")
+        elif key.startswith("callname."):   # 話者名: 1行のみ。1行の上限は本文と同じ
+            check_comms_text(key, "ja", ja, f"{TEXTS_MD}:{n}", 1)
+            check_comms_text(key, "en", en, f"{TEXTS_MD}:{n}", 1)
+        table[key] = {"ja": ja.replace("\\n", "\n"), "en": en.replace("\\n", "\n")}
     if not table:
         die(f"{TEXTS_MD}: 表が見つかりません")
 
@@ -431,7 +460,9 @@ def generate_texts_data():
         if p.name in ("03-texts-data.js", "06-weapons-data.js"):
             continue
         t = p.read_text(encoding="utf-8")
-        for m in re.finditer(r"""\btx\(\s*['"]([a-z0-9_.]+)['"]""", t):
+        for m in re.finditer(r"""\b(?:tx|showComms)\(\s*['"]([a-z0-9_.]+)['"]""", t):
+            used.add((m.group(1), p.relative_to(ROOT).as_posix()))
+        for m in re.finditer(r"""['"](callname\.[a-z0-9_.]+)['"]""", t):
             used.add((m.group(1), p.relative_to(ROOT).as_posix()))
         for m in re.finditer(r'data-i18n(?:-html|-title)?="([a-z0-9_.]+)"', t):
             used.add((m.group(1), p.relative_to(ROOT).as_posix()))

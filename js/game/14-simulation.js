@@ -637,6 +637,7 @@ function updateChaseCamera(dt) {
 
 // 速度・状態バッジ・装甲ゲージの表示更新
 function updateStatusHud(dt) {
+  updateCommsHud(dt);
   const speedKmh = Math.round(Math.hypot(mech.vel.x, mech.vel.z) * 3.6);
   speedVal.textContent = `${speedKmh}`;
   const displayState = mech.airBrakeActive && !mech.isGrounded ? 'BRAKE' : mech.state;

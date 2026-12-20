@@ -4,6 +4,23 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00071.20261220_14-00-00]
+- Added a Reset all settings button at the bottom of the settings drawer: sensitivity, ground inertia, boost power, camera distance and spring camera return to their defaults (TUNING_DEFAULTS in js/14-weapons-config.js)
+- Camera distance slider range changed to 7.6-16.4 m so that the default 11.2 m is exactly on its step grid (it was snapped to 11.1 before)
+
+[Ver.1.02.00070.20261220_13-30-00]
+- Comms HUD: made the rule under the speaker name very thin (0.5px, one physical dot on high-density phone screens)
+
+[Ver.1.02.00069.20261220_13-00-00]
+- Comms HUD restyle: white text with a thin dark glow around the glyphs, centered; no background and no border; a white rule between the speaker name and the body, as long as the name plus two full-width characters on each side
+
+[Ver.1.02.00068.20261220_12-30-00]
+- Comms HUD: added the speaker name, shown on the top edge of the text box at the horizontal center in a smaller font; one line only, same per-line limits as the body (callname.* keys in docs/texts.md; showComms(key, seconds, vars, speakerKey)); build.py checks them
+
+[Ver.1.02.00067.20261220_12-00-00]
+- Added the comms text HUD (top center): up to 2 lines, 22 full-width characters per line in Japanese; texts are the call.* keys in docs/texts.md, shown with showComms(key, seconds, vars); a sample call is shown when Test Mode starts
+- build.py now checks call.* texts: more than 2 lines, a Japanese line over 22 full-width characters, or an en line over 60 characters stops the build (60 is the planned German-based limit)
+
 [Ver.1.02.00066.20261220_11-30-00]
 - Added firing vibration (Vibration API): each shot vibrates the phone for the per-weapon length vibrate (ms) in docs/weapons.md; added a vibration ON/OFF button next to the SE button; shown as N/A on devices without support (such as iPhone Safari)
 

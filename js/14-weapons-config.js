@@ -27,6 +27,8 @@ const tuning = {
   cameraDistance: 11.2,
   springStiffness: 28.0
 };
+// 設定の初期値（「設定をすべて初期値に戻す」ボタンが使う）。スライダーの既定値は tuning の初期値と同じにすること
+const TUNING_DEFAULTS = Object.freeze({ ...tuning });
 
 function showActionFeedback(msg, accentColor = bmCss('sky-400')) {
   if (!actionToast) return;

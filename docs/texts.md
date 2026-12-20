@@ -5,7 +5,9 @@
 
 - 表の列は `キー | ja | en` です。キーを変えるときは、コードの `tx('キー')` と HTML の `data-i18n="キー"` も揃えてください。
 - `{name}` のような波かっこは、実行時に値が入る場所です。ja と en で**同じ名前**を使います（build.py が検査します）。
-- セルの中に `|` は書けません。
+- セルの中に `|` は書けません。改行したいときは `\n` と書きます（2文字で、改行になります）。
+- キーが `call.` で始まる文言は、通話テキストHUDに出ます。**最大2行**で、日本語は**1行が全角22文字以内**（半角は0.5文字）、en（将来のドイツ語も）は**1行が60文字以内**です。超えると `build.py` が止まります。
+- キーが `callname.` で始まる文言は、通話の**話者名**です（通話本文の枠の上辺・左右中央に出ます）。**1行だけ**で、1行の上限は本文と同じです。
 - 表示言語は `js/03-texts-data.js` の `BM_LANG`（既定 `ja`）で決まります。切替UIはまだありません。
 - 武器名などの数値データは `docs/weapons.md` にあります。
 - 開発者向けの例外メッセージ（`throw new Error(...)`）は対象外です。
@@ -131,6 +133,8 @@
 | drawer.inertia | 地上慣性（低いほど滑走） | Ground inertia (lower = more slide) |
 | drawer.boost_power | ブースト推力 | Boost thrust |
 | drawer.cam_dist | カメラ引き距離 | Camera distance |
+| drawer.reset_all | ↺ 設定をすべて初期値に戻す | ↺ Reset all settings to default |
+| fb.settings_reset | 設定を初期値に戻しました | Settings reset to default |
 | drawer.spring | ばねカメラ追従 | Spring camera follow |
 | spring.soft | 柔らかめ | Soft |
 | spring.normal | 標準 | Normal |
@@ -179,6 +183,13 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.swap_cancel | 換装キャンセル（対象方向未選択） | Swap canceled (no direction selected) |
 | spec.stats | ({min}〜{max}m / 威力{dmg} / 衝撃{imp}) | ({min}-{max} m / power {dmg} / impact {imp}) |
 | spec.note | 左右別々に射程・ロック・リロードを独立演算します。 | Range, lock and reload are calculated independently for each arm. |
+
+## 通話（通話テキストHUD）
+
+| キー | ja | en |
+|---|---|---|
+| callname.hq | 司令部 | HQ |
+| call.sample_start | こちら司令部。\nテスト演習を開始する。 | HQ here.\nStarting the test drill. |
 
 ## アクション通知
 

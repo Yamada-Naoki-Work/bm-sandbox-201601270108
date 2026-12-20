@@ -109,6 +109,8 @@
       </div>
     </div>
 
+    <div class="comms-hud hidden" id="commsHud" aria-live="polite"><div class="comms-name hidden" id="commsName"></div><div class="comms-text" id="commsText"></div></div>
+
     <div class="reticle-box" id="reticleBox">
       <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
         <path id="armorArcBg" class="armor-arc-bg" />
@@ -248,11 +250,14 @@
         </div>
         <div class="slider-item">
           <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
-          <input type="range" id="distSlider" min="7.5" max="16.5" step="0.4" value="11.2">
+          <input type="range" id="distSlider" min="7.6" max="16.4" step="0.4" value="11.2">
         </div>
         <div class="slider-item">
           <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
           <input type="range" id="springSlider" min="18" max="90" step="2" value="28">
+        </div>
+        <div class="slider-item">
+          <button type="button" class="hud-btn secondary" id="tuningResetBtn" style="width:100%;" data-i18n="drawer.reset_all">↺ 設定をすべて初期値に戻す</button>
         </div>
       </div>
     </div>
@@ -276,7 +281,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00066.20261220_11-30-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00071.20261220_14-00-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

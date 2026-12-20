@@ -240,6 +240,7 @@ startTestModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   startMode('TEST');
+  showComms('call.sample_start', 4, undefined, 'callname.hq');
 });
 
 start120ModeBtn.addEventListener('click', () => {
@@ -297,6 +298,25 @@ if (audioToggleBtn) {
     audioToggleBtn.style.opacity = next ? '' : '0.55';
   });
 }
+// 通話テキストHUD（文言は docs/texts.md の call.* ）。表示時間はシミュレーション時間で数える
+const commsState = { remaining: 0 };
+// speakerKey は話者名のキー（callname.*）。省略すると話者名なし
+function showComms(key, seconds = 4, vars, speakerKey) {
+  if (!commsHud || !commsText) return;
+  commsText.textContent = tx(key, vars);
+  if (commsName) {
+    commsName.textContent = speakerKey ? tx(speakerKey) : '';
+    commsName.classList.toggle('hidden', !speakerKey);
+  }
+  commsHud.classList.remove('hidden');
+  commsState.remaining = seconds;
+}
+function updateCommsHud(dt) {
+  if (commsState.remaining <= 0) return;
+  commsState.remaining -= dt;
+  if (commsState.remaining <= 0 && commsHud) commsHud.classList.add('hidden');
+}
+
 // 発射時の振動（Vibration API。iPhone の Safari などは非対応）
 const hapticState = { enabled: true, supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' };
 function triggerHaptic(ms) {
@@ -462,6 +482,25 @@ frameIroncladBtn.addEventListener('click', () => {
   switchPlayerFrameStyle('IRONCLAD');
   updateFrameButtonsUI();
 });
+
+// 設定スライダーをすべて初期値（TUNING_DEFAULTS）に戻す。スライダーの input を発火させ、表示と tuning を同時に更新する
+if (tuningResetBtn) {
+  tuningResetBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    const map = [
+      [sensSlider, 'cameraTurnSpeed'], [inertiaSlider, 'groundDragFactor'], [boostPowSlider, 'boostPowerScale'],
+      [distSlider, 'cameraDistance'], [springSlider, 'springStiffness']
+    ];
+    for (const [slider, key] of map) {
+      slider.value = String(TUNING_DEFAULTS[key]);
+      slider.dispatchEvent(new Event('input'));
+    }
+    tuning.orbitTrackSpeed = TUNING_DEFAULTS.orbitTrackSpeed;
+    showActionFeedback(tx('fb.settings_reset'));
+  });
+}
 
 sensSlider.addEventListener('input', () => {
   tuning.cameraTurnSpeed = parseFloat(sensSlider.value);
