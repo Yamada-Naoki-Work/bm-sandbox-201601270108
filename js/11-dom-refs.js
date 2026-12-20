@@ -104,6 +104,7 @@ const orbitCamBtn = document.getElementById('orbitCamBtn');
 const autoFireBtn = document.getElementById('autoFireBtn');
 const areaQuickBtn = document.getElementById('areaQuickBtn');
 const audioToggleBtn = document.getElementById('audioToggleBtn');
+const vibrateToggleBtn = document.getElementById('vibrateToggleBtn');
 const touchVizBtn = document.getElementById('touchVizBtn');
 const rangeVisBtn = document.getElementById('rangeVisBtn');
 const resetBtn = document.getElementById('resetBtn');

@@ -108,6 +108,9 @@
 | hud.toggle_title | 上部HUDの展開／最小化 | Expand / minimize top HUD |
 | btn.touch_on | 👆 入力表示 | 👆 Touch input |
 | btn.touch_off | 👆 入力:OFF | 👆 Input: OFF |
+| btn.vibe_on | 📳 振動: ON | 📳 Vibration: ON |
+| btn.vibe_off | 📳 振動: OFF | 📳 Vibration: OFF |
+| btn.vibe_na | 📳 振動: 非対応 | 📳 Vibration: N/A |
 | btn.range | ◎ 射程線 | ◎ Range lines |
 | btn.reset | ↺ リセット | ↺ Reset |
 | btn.settings | ⚙ 設定 | ⚙ Settings |

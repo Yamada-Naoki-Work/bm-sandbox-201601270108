@@ -1976,6 +1976,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       <div class="btn-row hud-collapsible">
         <button type="button" class="hud-btn secondary" id="areaQuickBtn">🗺</button>
         <button type="button" class="hud-btn secondary" id="audioToggleBtn">🔊 SE: ON</button>
+        <button type="button" class="hud-btn secondary" id="vibrateToggleBtn" data-i18n="btn.vibe_on">📳 振動: ON</button>
         <button type="button" class="hud-btn secondary" id="touchVizBtn" data-i18n="btn.touch_on">👆 入力表示</button>
         <button type="button" class="hud-btn secondary" id="rangeVisBtn" data-i18n="btn.range">◎ 射程線</button>
         <button type="button" class="hud-btn secondary" id="resetBtn" data-i18n="btn.reset">↺ リセット</button>
@@ -2050,7 +2051,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00065.20261220_11-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00066.20261220_11-30-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2174,6 +2175,9 @@ const BM_TEXTS = {
     'btn.settings': '⚙ 設定',
     'btn.touch_off': '👆 入力:OFF',
     'btn.touch_on': '👆 入力表示',
+    'btn.vibe_na': '📳 振動: 非対応',
+    'btn.vibe_off': '📳 振動: OFF',
+    'btn.vibe_on': '📳 振動: ON',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
     'common.close': '閉じる',
@@ -2315,6 +2319,9 @@ const BM_TEXTS = {
     'btn.settings': '⚙ Settings',
     'btn.touch_off': '👆 Input: OFF',
     'btn.touch_on': '👆 Touch input',
+    'btn.vibe_na': '📳 Vibration: N/A',
+    'btn.vibe_off': '📳 Vibration: OFF',
+    'btn.vibe_on': '📳 Vibration: ON',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
     'common.close': 'Close',
@@ -2590,6 +2597,7 @@ const WEAPONS = {
     impactForce: 18.5,
     recoil: 0.45,
     recoilKick: 0,
+    vibrate: 0,
     bulletSpeed: 0,
     color: bmHex('orange-500'),
     cssColor: bmCss('orange-500'),
@@ -2615,6 +2623,7 @@ const WEAPONS = {
     impactForce: 3.2,
     recoil: 0.22,
     recoilKick: 0.5,
+    vibrate: 18,
     bulletSpeed: 108,
     color: bmHex('sky-400'),
     cssColor: bmCss('sky-400'),
@@ -2640,6 +2649,7 @@ const WEAPONS = {
     impactForce: 115,
     recoil: 0.65,
     recoilKick: 0.5,
+    vibrate: 45,
     bulletSpeed: 66,
     color: bmHex('emerald-400'),
     cssColor: bmCss('emerald-400'),
@@ -2665,6 +2675,7 @@ const WEAPONS = {
     impactForce: 4.5,
     recoil: 0.68,
     recoilKick: 1,
+    vibrate: 60,
     bulletSpeed: 94,
     color: bmHex('amber-500'),
     cssColor: bmCss('amber-500'),
@@ -2690,6 +2701,7 @@ const WEAPONS = {
     impactForce: 19,
     recoil: 1.05,
     recoilKick: 27.5,
+    vibrate: 90,
     bulletSpeed: 190,
     color: bmHex('rose-500'),
     cssColor: bmCss('rose-400'),
@@ -2992,6 +3004,7 @@ const orbitCamBtn = document.getElementById('orbitCamBtn');
 const autoFireBtn = document.getElementById('autoFireBtn');
 const areaQuickBtn = document.getElementById('areaQuickBtn');
 const audioToggleBtn = document.getElementById('audioToggleBtn');
+const vibrateToggleBtn = document.getElementById('vibrateToggleBtn');
 const touchVizBtn = document.getElementById('touchVizBtn');
 const rangeVisBtn = document.getElementById('rangeVisBtn');
 const resetBtn = document.getElementById('resetBtn');
@@ -10102,6 +10115,7 @@ if (centerSwapBtn) {
 
 function fireArmShot(armKey, weapon, target) {
   if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
+  triggerHaptic(weapon.vibrate);
   const muzzle = getArmMuzzleWorldPos(armKey);
   const aimPos = getEnemyCoreCenter(target);
   const dist = muzzle.distanceTo(aimPos);
@@ -12397,6 +12411,31 @@ if (audioToggleBtn) {
     audioToggleBtn.textContent = next ? '🔊 SE: ON' : '🔇 SE: OFF';
     audioToggleBtn.style.opacity = next ? '' : '0.55';
   });
+}
+// 発射時の振動（Vibration API。iPhone の Safari などは非対応）
+const hapticState = { enabled: true, supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' };
+function triggerHaptic(ms) {
+  if (!hapticState.enabled || !hapticState.supported || !(ms > 0)) return;
+  try { navigator.vibrate(ms); } catch (_) { /* 非対応・ユーザー操作前などは無視 */ }
+}
+if (vibrateToggleBtn) {
+  const refreshVibrateBtn = () => {
+    if (!hapticState.supported) {
+      vibrateToggleBtn.textContent = tx('btn.vibe_na');
+      vibrateToggleBtn.style.opacity = '0.4';
+      return;
+    }
+    vibrateToggleBtn.textContent = hapticState.enabled ? tx('btn.vibe_on') : tx('btn.vibe_off');
+    vibrateToggleBtn.style.opacity = hapticState.enabled ? '' : '0.55';
+  };
+  vibrateToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!hapticState.supported) return;
+    hapticState.enabled = !hapticState.enabled;
+    if (hapticState.enabled) triggerHaptic(30);
+    refreshVibrateBtn();
+  });
+  refreshVibrateBtn();
 }
 if (highscoreBtn && highscoreModalOverlay) {
   highscoreBtn.addEventListener('click', (e) => {

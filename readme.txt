@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00066.20261220_11-30-00]
+- Added firing vibration (Vibration API): each shot vibrates the phone for the per-weapon length vibrate (ms) in docs/weapons.md; added a vibration ON/OFF button next to the SE button; shown as N/A on devices without support (such as iPhone Safari)
+
 [Ver.1.02.00065.20261220_11-00-00]
 - Lock-on marker: an unlocked enemy is shown as a blue square; once locked it becomes a smaller red diamond
 - The diamond also shows the aiming-time progress (lockDuration): the left half fills for the left arm and the right half for the right arm, top to bottom; when both arms are ready the diamond lights up and blinks

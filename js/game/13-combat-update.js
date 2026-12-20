@@ -8,6 +8,7 @@
 
 function fireArmShot(armKey, weapon, target) {
   if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
+  triggerHaptic(weapon.vibrate);
   const muzzle = getArmMuzzleWorldPos(armKey);
   const aimPos = getEnemyCoreCenter(target);
   const dist = muzzle.distanceTo(aimPos);

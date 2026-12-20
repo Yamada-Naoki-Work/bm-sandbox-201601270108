@@ -77,7 +77,7 @@ WEAPON_FIELDS = [
     ("lockStartTime", "num"), ("lockCompletionTime", "num"), ("lockDuration", "num"),
     ("reloadTime", "num"), ("burstCount", "int"), ("burstInterval", "num"), ("pellets", "int"),
     ("spread", "num"), ("totalDamage", "num"), ("impactForce", "num"),
-    ("recoil", "num"), ("recoilKick", "num"), ("bulletSpeed", "num"),
+    ("recoil", "num"), ("recoilKick", "num"), ("vibrate", "num"), ("bulletSpeed", "num"),
     ("color", "hex"), ("cssColor", "css"), ("cssBg", "rgba"),
 ]
 ENEMY_GRENADE_KEYS = ["minRange", "maxRange", "blastRadius", "flightTime", "arcHeight",

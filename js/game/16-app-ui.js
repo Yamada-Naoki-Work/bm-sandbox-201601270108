@@ -297,6 +297,31 @@ if (audioToggleBtn) {
     audioToggleBtn.style.opacity = next ? '' : '0.55';
   });
 }
+// 発射時の振動（Vibration API。iPhone の Safari などは非対応）
+const hapticState = { enabled: true, supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' };
+function triggerHaptic(ms) {
+  if (!hapticState.enabled || !hapticState.supported || !(ms > 0)) return;
+  try { navigator.vibrate(ms); } catch (_) { /* 非対応・ユーザー操作前などは無視 */ }
+}
+if (vibrateToggleBtn) {
+  const refreshVibrateBtn = () => {
+    if (!hapticState.supported) {
+      vibrateToggleBtn.textContent = tx('btn.vibe_na');
+      vibrateToggleBtn.style.opacity = '0.4';
+      return;
+    }
+    vibrateToggleBtn.textContent = hapticState.enabled ? tx('btn.vibe_on') : tx('btn.vibe_off');
+    vibrateToggleBtn.style.opacity = hapticState.enabled ? '' : '0.55';
+  };
+  vibrateToggleBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!hapticState.supported) return;
+    hapticState.enabled = !hapticState.enabled;
+    if (hapticState.enabled) triggerHaptic(30);
+    refreshVibrateBtn();
+  });
+  refreshVibrateBtn();
+}
 if (highscoreBtn && highscoreModalOverlay) {
   highscoreBtn.addEventListener('click', (e) => {
     e.stopPropagation();
