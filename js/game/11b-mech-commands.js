@@ -43,6 +43,8 @@ function processMechCommands(m) {
 }
 
 function execMechCommand(m, cmd) {
+  // 再出撃の降下中は、照準の回転以外は受け付けない
+  if (m.dropLocked && cmd.type !== 'AIM') return;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;
     case 'FLICK': execFlick(m, cmd); break;
@@ -101,7 +103,7 @@ function execTap(m, cmd) {
       if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
     }
 
-    damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
+    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos);
     if (m.isLocal) {
       showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
     }

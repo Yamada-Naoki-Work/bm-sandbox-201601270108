@@ -12,9 +12,75 @@
 //   範囲内の機体が撃破されれば、その機体も 2 秒後に爆発する（誘爆）。吹き飛んだ残骸が別の機体のそばで爆発すれば連鎖する。
 //
 // 爆発の時刻・範囲・ダメージ・残骸の動きは固定ステップの中で決まる（全端末で同じ結果になる）。火花や砂煙は見た目だけ（fxRandom）。
-// 主な定義: WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
+// 主な定義: BLAST_LIFT_BASE, BLAST_LIFT_RATIO, BLAST_LIFT_MAX, applyBlastLift, RESPAWN_DROP_HEIGHT, DROP_CONTROL_HEIGHT, updateDropControl, playerAsTarget, applyDamageToTarget, WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
 // ============================================================================
 'use strict';
+
+// ---- 再出撃（すべてのユニット共通）------------------------------------------------
+// 再出撃は高度 RESPAWN_DROP_HEIGHT（地面から）からの自由落下。高度 DROP_CONTROL_HEIGHT 以下になると操作・攻撃できる
+const RESPAWN_DROP_HEIGHT = 20;
+const DROP_CONTROL_HEIGHT = 10;
+
+// 機体（mechs の要素）の降下中の操作禁止を、高度 DROP_CONTROL_HEIGHT 以下で解く（simulateMech から毎ステップ）
+function updateDropControl(m) {
+  if (!m.dropLocked) return;
+  const groundY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y);
+  if (m.isGrounded || m.pos.y - groundY <= DROP_CONTROL_HEIGHT) {
+    m.dropLocked = false;
+    if (m.isLocal) showActionFeedback(tx('fb.drop_control'), bmCss('emerald-400'));
+  }
+}
+
+// ---- 攻撃の対象（自機も敵と同じ形で狙えるようにする）---------------------------------
+// ライバル機などが自機を狙うときの対象。敵と同じく alive / pos / vel / name を持つ
+const playerAsTarget = {
+  isPlayerTarget: true,
+  name: 'PLAYER',
+  get alive() { return !mech.isDestroyed; },
+  get pos() { return mech.pos; },
+  get vel() { return mech.vel; }
+};
+
+// 対象が自機なら damagePlayer、敵なら damageEnemy
+function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos) {
+  if (!target) return;
+  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir);
+  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir);
+}
+
+// ---- 爆発の衝撃で吹き飛ぶ（すべての範囲爆発で共通）-----------------------------------
+// 爆発に巻き込まれたユニットは、水平の吹き飛ばしに加えて上向きの勢いを受け、原則として宙に浮いて吹っ飛ぶ。
+// 上向きの速さ = BLAST_LIFT_BASE + 水平の吹き飛ばしの強さ × BLAST_LIFT_RATIO（最大 BLAST_LIFT_MAX, m/秒）
+const BLAST_LIFT_BASE = 8.0;
+const BLAST_LIFT_RATIO = 0.3;
+const BLAST_LIFT_MAX = 16.0;
+
+function liftMech(m, lift) {
+  m.vel.y = Math.max(m.vel.y, lift);
+  m.isGrounded = false;
+  m.airBrakeActive = false;
+  m.airBrakeTimer = 0;
+  m.airBrakeRamp = 0;
+  if (m.isLocal) kickSpringCamera(0, lift * 0.35, 0);
+}
+
+// target: 自機（playerAsTarget か mech）・敵ユニット（地上メカ・ドローン・ライバル機）。撃破された残骸も吹き飛ぶ
+function applyBlastLift(target, impactForce) {
+  if (!target) return;
+  const lift = THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
+  if (target.isPlayerTarget || target === mech) {
+    liftMech(mech, lift);
+  } else if (target.kind === 'RIVAL') {
+    liftMech(target.mech, lift);
+  } else if (target.kind === 'DRONE') {
+    target.vy = Math.max(target.vy, lift);
+  } else {
+    // 地上の敵メカ: 着地するまで AI は動かず、勢いのまま飛ぶ（13-combat-update.js の落下処理）
+    target.dropVy = Math.max(target.dropVy || 0, lift);
+    target.falling = true;
+    target.blown = true;
+  }
+}
 
 const WRECK_EXPLODE_DELAY = 2.0;               // HP 0 から爆発までの秒数
 const WRECK_BLAST_RADIUS_SCALE = 3.0;          // 爆発半径 = モデルを包む球の半径 × これ
@@ -63,6 +129,16 @@ function emitWreckSparks(entity, dt) {
 
 // 敵の残骸の動き（敵は地面に沿って動く）。とどめの勢いで滑り、障害物には当たって止まる
 function moveEnemyWreck(e, dt) {
+  if (e.kind === 'RIVAL') {
+    // ライバル機の残骸の動きは機体のシミュレーション（integratePlayerMotion）。見た目だけ合わせる
+    e.rig.root.position.copy(e.pos);
+    e.rig.root.rotation.y = e.yaw;
+    return;
+  }
+  if (e.kind === 'DRONE') {
+    moveDroneWreck(e, dt);
+    return;
+  }
   const drag = Math.exp(-WRECK_GROUND_DRAG * dt);
   e.vel.x *= drag;
   e.vel.z *= drag;
@@ -84,8 +160,22 @@ function moveEnemyWreck(e, dt) {
   }
   e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
   e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-  e.pos.y = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
-  emitMechGroundFriction(e, e.pos, e.vel, e.yaw, true, tuning.groundDragFactor, WRECK_SLIDE_FRICTION_BONUS, 0, dt);
+  // 宙に浮いていれば（爆風で吹き飛んだ・落下中）重力で落ちる
+  const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+  let grounded = true;
+  if ((e.dropVy || 0) > 0 || e.pos.y > groundY + 0.05) {
+    e.dropVy = (e.dropVy || 0) - GRAVITY * dt;
+    e.pos.y += e.dropVy * dt;
+    if (e.pos.y <= groundY) {
+      e.pos.y = groundY;
+      e.dropVy = 0;
+    } else {
+      grounded = false;
+    }
+  } else {
+    e.pos.y = groundY;
+  }
+  emitMechGroundFriction(e, e.pos, e.vel, e.yaw, grounded, tuning.groundDragFactor, WRECK_SLIDE_FRICTION_BONUS, 0, dt);
   e.rig.root.position.copy(e.pos);
 }
 
@@ -94,7 +184,7 @@ function updateWrecks(dt) {
   const blasts = [];
   for (let i = 0; i < mechs.length; i++) {
     const m = mechs[i];
-    if (!m.isDestroyed || !(m.wreckTimer > 0)) continue;
+    if (m.ownerUnit || !m.isDestroyed || !(m.wreckTimer > 0)) continue;   // 敵として出ている機体は敵の側で数える
     // 機体の残骸の動きは integratePlayerMotion（抵抗だけ残骸用）。ここでは見た目を合わせる
     const rig = getMechRig(m);
     if (rig) {
@@ -143,6 +233,7 @@ function detonateWreck(blast) {
     const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
     if (dir.lengthSq() > 1e-6) dir.normalize();
     damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir);
+    applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
     const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
@@ -150,6 +241,7 @@ function detonateWreck(blast) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
       damagePlayer(damage, center, impact, dir);
+      applyBlastLift(playerAsTarget, impact);
     }
   }
 }

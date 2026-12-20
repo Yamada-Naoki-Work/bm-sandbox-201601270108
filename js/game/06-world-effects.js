@@ -396,7 +396,8 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
 
 // 全方向（上下左右）へ均等に飛び散る粒。爆発の炎に使う（07b-area-explosion.js）
 //   speedMin/Max: 初速（m/秒）、size: 粒の大きさの倍率、lifeMin/Max: 寿命（秒）
-function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax) {
+//   verticalScale: 上下方向の速さの倍率（1 = 均等な球。小さいほど横に広がる）
+function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax, verticalScale = 1) {
   for (let i = 0; i < count; i++) {
     const mat = acquireParticleMaterial(colorHex);
     const mesh = new THREE.Mesh(particleGeo, mat);
@@ -411,7 +412,7 @@ function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, li
     particles.push({
       mesh,
       vx: Math.cos(th) * h * sp,
-      vy: u * sp,
+      vy: u * sp * verticalScale,
       vz: Math.sin(th) * h * sp,
       life,
       maxLife: life,

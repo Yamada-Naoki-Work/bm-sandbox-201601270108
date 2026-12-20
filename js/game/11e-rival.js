@@ -1,0 +1,258 @@
+// ============================================================================
+// 11e-rival.js
+// 敵: ライバル機（自機と同じ性能のメカ。対人戦で駆け引きが成立するかを試すための相手）
+//
+//   ・機体は自機と同じ createMechState() で作り、同じ simulateMech()（ブースト・慣性・衝突・逆噴射など）で動く
+//   ・操作は AI が自機と同じコマンド（TAP / FLICK / AIM / RETRO。11b-mech-commands.js）を積んで行う。プレイヤーにできない動きはしない
+//   ・武装は自機の初期装備と同じ（左: BL ブレード、右: AR アサルトライフル）。照準合わせ・リロード・射程も自機と同じ処理（updateArmWeapon）
+//   ・HP・被弾コリジョン・再出撃までの時間も自機と同じ
+//   ・敵の一覧（enemies）には「敵ユニット」として入る。位置・速度は機体の状態をそのまま見せる（e.mech）
+//   呼び出し方: トップメニューの 1VS1（ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
+// 主な定義: RIVAL_RESPAWN_TIME, rivalSummoned, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
+// ============================================================================
+'use strict';
+
+const RIVAL_RESPAWN_TIME = 2.6;          // 撃破から再出撃まで（自機と同じ）
+const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
+const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
+const RIVAL_SPAWN_BY_AREA = {
+  TEST_ARENA: { x: 0, z: -30 },
+  VOXEL_CITY: { x: 10, z: -42 }
+};
+const RIVAL_DECIDE_MIN = 0.28;           // 動きを決め直す間隔（秒）
+const RIVAL_DECIDE_MAX = 0.65;
+const RIVAL_PREFERRED_RANGE = 34;        // 保とうとする距離（m）
+const RIVAL_LOCK_FOV = 0.45;             // 正面からこの角度（ラジアン）以内で、射線が通り続けるとロックオン
+const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下なら回避・接近を控える
+
+let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
+let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
+
+function getRivalSpawn() {
+  return RIVAL_SPAWN_BY_AREA[currentAreaKey] || RIVAL_SPAWN_BY_AREA.TEST_ARENA;
+}
+
+function createRivalUnit() {
+  const sp = getRivalSpawn();
+  const gy = getGroundHeightAt(sp.x, sp.z);
+  const m = createMechState({
+    id: 100,
+    isLocal: false,
+    spawn: { x: sp.x, y: gy, z: sp.z },
+    equippedArms: { LEFT: RIVAL_LOADOUT.LEFT, RIGHT: RIVAL_LOADOUT.RIGHT },
+    lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
+  });
+  m.yaw = Math.PI;   // 自機の方（+Z）を向く
+  const rig = buildMechRig(RIVAL_PALETTE, playerFrameStyle);
+  if (rig.leftGunMesh) rig.leftGunMesh.visible = false;
+  if (rig.leftBladeMesh) rig.leftBladeMesh.visible = true;
+  if (rig.rightGunMesh) rig.rightGunMesh.visible = true;
+  if (rig.rightBladeMesh) rig.rightBladeMesh.visible = false;
+  const e = {
+    kind: 'RIVAL',
+    id: 100,
+    name: 'RIVAL TA-17',
+    mech: m,
+    homeX: sp.x,
+    homeZ: sp.z,
+    get pos() { return m.pos; },
+    get vel() { return m.vel; },
+    get yaw() { return m.yaw; },
+    hp: m.maxHp,
+    maxHp: m.maxHp,
+    alive: true,
+    respawnTimer: 0,
+    hitRadius: m.hitRadius,
+    wreckTimer: 0,
+    wreckRadius: 0,
+    wreckSparkTimer: 0,
+    hitFlash: 0,
+    decideTimer: 0.5,
+    lockAcquire: 0,
+    lockLostTimer: 0,
+    slideSign: 1,
+    rig,
+    trailSet: createFighterMechTrailSet(false)
+  };
+  m.ownerUnit = e;
+  mechs.push(m);
+  rig.root.position.copy(m.pos);
+  rig.root.rotation.y = m.yaw;
+  return e;
+}
+
+// 敵の一覧から外すとき、機体を mechs からも外す
+function detachRivalMech(e) {
+  const i = mechs.indexOf(e.mech);
+  if (i >= 0) mechs.splice(i, 1);
+  e.mech.ownerUnit = null;
+}
+
+// 撃破時（damageEnemy から）: 機体も撃破状態にして、とどめの勢いのまま残骸として動かす
+function onRivalDestroyed(e) {
+  const m = e.mech;
+  m.isDestroyed = true;
+  m.wreckTimer = WRECK_EXPLODE_DELAY;
+  m.commands.length = 0;
+  m.lock.lockedTarget = null;
+}
+
+function respawnRivalUnit(e) {
+  const m = e.mech;
+  const sp = getRivalSpawn();
+  m.isDestroyed = false;
+  m.wreckTimer = 0;
+  m.hp = m.maxHp;
+  m.boostGauge = 100;
+  m.overheated = false;
+  m.state = 'IDLE';
+  m.boostSource = 'NONE';
+  m.airBrakeActive = false;
+  m.airBrakeTimer = 0;
+  m.airBrakeRamp = 0;
+  m.aim.pendingYaw = 0;
+  m.aim.pendingPitch = 0;
+  m.commands.length = 0;
+  m.pos.set(sp.x, getGroundHeightAt(sp.x, sp.z) + RESPAWN_DROP_HEIGHT, sp.z);
+  m.vel.set(0, 0, 0);
+  m.isGrounded = false;
+  m.dropLocked = true;
+  m.lock.lockedTarget = null;
+  m.lock.left = createArmLockState();
+  m.lock.right = createArmLockState();
+  e.hp = e.maxHp;
+  e.alive = true;
+  e.lockAcquire = 0;
+  e.rig.root.visible = true;
+}
+
+function wrapAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+// ロックオン: 自機が正面近くに見えて射線が通り続けたらロック（自機が照準を合わせ続けるのと同じ時間）
+function updateRivalLock(e, dt, target, dist) {
+  const lock = e.mech.lock;
+  const m = e.mech;
+  const toX = target.pos.x - m.pos.x;
+  const toZ = target.pos.z - m.pos.z;
+  const facing = Math.abs(wrapAngle(Math.atan2(-toX, -toZ) - m.yaw)) < RIVAL_LOCK_FOV;
+  const visible = target.alive && dist < WEAPONS.AR.maxRange && hasLineOfSight(m.pos, target.pos, false);
+  if (lock.lockedTarget) {
+    e.lockLostTimer = visible ? 0 : e.lockLostTimer + dt;
+    if (!target.alive || e.lockLostTimer > 0.6) {
+      lock.lockedTarget = null;
+      lock.left = createArmLockState();
+      lock.right = createArmLockState();
+      e.lockAcquire = 0;
+    }
+  } else if (visible && facing) {
+    e.lockAcquire += dt;
+    if (e.lockAcquire >= CAPTURE_HOLD_DURATION) {
+      lock.lockedTarget = target;
+      e.lockLostTimer = 0;
+    }
+  } else {
+    e.lockAcquire = Math.max(0, e.lockAcquire - dt * CAPTURE_DECAY_RATE);
+  }
+}
+
+// 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
+function decideRivalMove(e, target, dist) {
+  const m = e.mech;
+  const boostOk = !m.overheated && m.boostGauge > RIVAL_BOOST_RESERVE;
+  const r = simRandom();
+  if (getReadyMeleeArm(m)) {
+    queueMechCommand(m, { type: 'TAP' });            // 近接攻撃（ブレードが届く・使える）
+    return;
+  }
+  if (!boostOk) {
+    if (!m.isGrounded && m.vel.y < -4 && r < 0.4) queueMechCommand(m, { type: 'RETRO', initial: true });
+    return;
+  }
+  if (dist > RIVAL_PREFERRED_RANGE * 1.3) {
+    if (r < 0.75) queueMechCommand(m, { type: 'TAP' });   // 詰める
+    else queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
+  } else if (dist < WEAPONS.BL.maxRange * 1.6 && m.lock.lockedTarget) {
+    // ブレードの間合いの少し外: 飛び込むか、離れるか
+    if (r < 0.5) queueMechCommand(m, { type: 'TAP' });
+    else queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });
+  } else if (dist < RIVAL_PREFERRED_RANGE * 0.55) {
+    queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });   // 後退
+  } else if (r < 0.55) {
+    if (simRandom() < 0.35) e.slideSign = -e.slideSign;       // 横に滑って弾を避ける（ときどき切り返す）
+    queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
+  } else if (r < 0.68 && m.isGrounded) {
+    queueMechCommand(m, { type: 'FLICK', dx: 0, dy: -90 });  // ジャンプ
+  } else if (r < 0.78 && !m.isGrounded) {
+    queueMechCommand(m, { type: 'RETRO', initial: true });     // 空中で止まって撃つ
+  }
+}
+
+// 固定ステップごと（updateEnemies から）。機体そのものの動きは simulateMech が行う
+function updateRivalUnit(e, dt, elapsedSec, canCombat) {
+  const m = e.mech;
+  const target = playerAsTarget;
+  const dist = target.alive ? m.pos.distanceTo(target.pos) : 0;
+
+  if (!m.dropLocked && canCombat && target.alive) {
+    // 照準: 自機の方へ向ける（自機がロックオン時にカメラが追従するのと同じく、すぐ向く）
+    const desiredYaw = Math.atan2(-(target.pos.x - m.pos.x), -(target.pos.z - m.pos.z));
+    const diff = wrapAngle(desiredYaw - (m.yaw + m.aim.pendingYaw));
+    if (Math.abs(diff) > 0.002) queueMechCommand(m, { type: 'AIM', dYaw: diff, dPitch: 0, reset: false });
+
+    updateRivalLock(e, dt, target, dist);
+    e.decideTimer -= dt;
+    if (e.decideTimer <= 0) {
+      e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
+      if (enemyAttackEnabled) decideRivalMove(e, target, dist);
+    }
+  } else if (!target.alive) {
+    m.lock.lockedTarget = null;
+  }
+
+  // 武装（自機と同じ処理。敵の攻撃 OFF のときは撃たない）
+  const lockedTarget = enemyAttackEnabled ? m.lock.lockedTarget : null;
+  updateArmWeapon('LEFT', m.lock.left, lockedTarget, dist, dt, m);
+  updateArmWeapon('RIGHT', m.lock.right, lockedTarget, dist, dt, m);
+
+  // 見た目
+  if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+  e.rig.root.position.copy(m.pos);
+  e.rig.root.rotation.y = m.yaw;
+  const spd = Math.hypot(m.vel.x, m.vel.z);
+  if (m.isGrounded && spd > 0.6) {
+    const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, spd * 0.05);
+    e.rig.leftLeg.legPivot.rotation.x = stride;
+    e.rig.rightLeg.legPivot.rotation.x = -stride;
+  } else {
+    e.rig.leftLeg.legPivot.rotation.x = m.isGrounded ? e.rig.leftLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.26;
+    e.rig.rightLeg.legPivot.rotation.x = m.isGrounded ? e.rig.rightLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.14;
+  }
+  if (e.trailSet) {
+    const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
+    updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });
+  }
+}
+
+// 設定の「ライバル機」ボタン: 今の試合に出す／外す（ON のあいだは試合をやり直しても出る）
+function setRivalSummoned(on) {
+  rivalSummoned = on;
+  if (gameModeState.mode === 'DUEL') return;
+  const idx = enemies.findIndex((e) => e.kind === 'RIVAL');
+  if (on && idx < 0) {
+    enemies.push(createRivalUnit());
+  } else if (!on && idx >= 0) {
+    const e = enemies[idx];
+    if (lockSystem.lockedTarget === e) clearLockPreservingView(null, false);
+    if (e.trailSet) for (const tr of getTrailSetList(e.trailSet)) releaseVaporTrail(tr);
+    scene.remove(e.rig.root);
+    detachRivalMech(e);
+    enemies.splice(idx, 1);
+  }
+}
+
+// 敵の初期配置（地上の敵メカ・ドローン・ライバル機の定義がそろってから行う）
+spawnEnemies();

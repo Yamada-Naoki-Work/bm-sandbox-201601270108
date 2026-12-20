@@ -388,6 +388,12 @@ html, body {
   color: rgb(var(--c-sky-100));
   box-shadow: 0 6px 20px rgba(var(--c-sky-500), 0.24);
 }
+.mode-select-btn.duel {
+  background: rgba(var(--c-amber-500), 0.2);
+  border: 1.5px solid rgb(var(--c-amber-500));
+  color: rgb(var(--c-amber-100));
+  box-shadow: 0 6px 20px rgba(var(--c-amber-500), 0.22);
+}
 .mode-select-btn.mode-120 {
   background: rgba(var(--c-red-600), 0.25);
   border: 1.5px solid rgb(var(--c-red-400));
@@ -1901,6 +1907,10 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
             <span class="mode-btn-title" data-i18n="menu.m120.title">120秒モード</span>
             <span class="mode-btn-desc" data-i18n="menu.m120.desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
           </button>
+          <button type="button" class="mode-select-btn duel" id="startDuelModeBtn">
+            <span class="mode-btn-title" data-i18n="menu.duel.title">1VS1</span>
+            <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
+          </button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -2056,6 +2066,9 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <div class="slider-item">
           <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
         </div>
+        <div class="slider-item">
+          <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
+        </div>
         <div class="spec-box" id="weaponSpecBox"></div>
         <div class="slider-item">
           <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
@@ -2097,6 +2110,9 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <div class="slider-item">
           <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
         </div>
+        <div class="slider-item">
+          <button type="button" class="hud-btn secondary" id="invincibleDebugBtn" style="width:100%;" data-i18n="drawer.invincible_off">🐞 敵無敵: OFF</button>
+        </div>
       </div>
     </div>
 
@@ -2119,7 +2135,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00091.20261221_00-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00093.20261221_01-00-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2275,8 +2291,12 @@ const BM_TEXTS = {
     'drawer.highscore': '🏆 ハイスコア',
     'drawer.hs_record': '120秒モード記録',
     'drawer.inertia': '地上慣性（低いほど滑走）',
+    'drawer.invincible_off': '🐞 敵無敵: OFF',
+    'drawer.invincible_on': '🐞 敵無敵: ON（敵のHPが1より減らない）',
     'drawer.menu': '☰ メニュー',
     'drawer.reset_all': '↺ 設定をすべて初期値に戻す',
+    'drawer.rival_off': '🤖 ライバル機: OFF',
+    'drawer.rival_on': '🤖 ライバル機: ON（自機と同じ性能）',
     'drawer.sens': 'スワイプ感度（2.0x基準）',
     'drawer.spring': 'ばねカメラ追従',
     'errlog.empty': 'エラーは記録されていません。',
@@ -2293,6 +2313,8 @@ const BM_TEXTS = {
     'fb.cutback_left': 'CUTBACK LEFT 左切り返しスライド',
     'fb.cutback_right': 'CUTBACK RIGHT 右切り返しスライド',
     'fb.death_penalty': '自機撃破ペナルティ：残り時間 -{sec}秒',
+    'fb.drop_control': '高度10m：操作可能',
+    'fb.duel_start': '1VS1開始 ({area})！ 相手は自機と同じ性能のライバル機',
     'fb.enemy_ai_off': '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
     'fb.enemy_ai_on': '敵AIの攻撃動作: ON',
     'fb.enemy_down': '{name} 撃破！視線保持のままロック解除',
@@ -2309,6 +2331,8 @@ const BM_TEXTS = {
     'fb.redeploy_done': '再展開完了・戦闘再開',
     'fb.reset_done': 'リセット完了 ({area})',
     'fb.retro_brake': 'RETRO BRAKE 逆噴射で水平慣性を減衰',
+    'fb.rival_off': 'ライバル機を撤収',
+    'fb.rival_on': 'ライバル機が出撃（自機と同じ性能）',
     'fb.settings_reset': '設定を初期値に戻しました',
     'fb.slide_left': 'LEFT SLIDE 左高速スライド',
     'fb.slide_right': 'RIGHT SLIDE 右高速スライド',
@@ -2343,6 +2367,8 @@ const BM_TEXTS = {
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': '撃破',
     'm120.penalty_notice': '⚠ 自機撃破ペナルティ -{sec}秒',
+    'menu.duel.desc': '自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）',
+    'menu.duel.title': '1VS1',
     'menu.m120.desc': '120.00秒カウントダウン・撃破ペナルティ -10秒',
     'menu.m120.title': '120秒モード',
     'menu.subtitle': 'バトルエリアとプレイモードを選択してください',
@@ -2431,8 +2457,12 @@ const BM_TEXTS = {
     'drawer.highscore': '🏆 High scores',
     'drawer.hs_record': '120-second mode record',
     'drawer.inertia': 'Ground inertia (lower = more slide)',
+    'drawer.invincible_off': '🐞 Invincible enemies: OFF',
+    'drawer.invincible_on': '🐞 Invincible enemies: ON (enemy HP never drops below 1)',
     'drawer.menu': '☰ Menu',
     'drawer.reset_all': '↺ Reset all settings to default',
+    'drawer.rival_off': '🤖 Rival: OFF',
+    'drawer.rival_on': '🤖 Rival: ON (same performance as yours)',
     'drawer.sens': 'Swipe sensitivity (2.0x baseline)',
     'drawer.spring': 'Spring camera follow',
     'errlog.empty': 'No errors recorded.',
@@ -2449,6 +2479,8 @@ const BM_TEXTS = {
     'fb.cutback_left': 'CUTBACK LEFT: left reversal slide',
     'fb.cutback_right': 'CUTBACK RIGHT: right reversal slide',
     'fb.death_penalty': 'Player destroyed: remaining time -{sec} s',
+    'fb.drop_control': 'Altitude 10 m: controls online',
+    'fb.duel_start': '1VS1 started ({area})! Your rival has the same performance as you',
     'fb.enemy_ai_off': 'Enemy AI attacks: OFF (shooting and grenades stopped)',
     'fb.enemy_ai_on': 'Enemy AI attacks: ON',
     'fb.enemy_down': '{name} destroyed! Lock released, view kept',
@@ -2465,6 +2497,8 @@ const BM_TEXTS = {
     'fb.redeploy_done': 'Redeploy complete - combat resumed',
     'fb.reset_done': 'Reset complete ({area})',
     'fb.retro_brake': 'RETRO BRAKE: reverse thrust damps horizontal inertia',
+    'fb.rival_off': 'Rival withdrawn',
+    'fb.rival_on': 'Rival deployed (same performance as yours)',
     'fb.settings_reset': 'Settings reset to default',
     'fb.slide_left': 'LEFT SLIDE: fast left slide',
     'fb.slide_right': 'RIGHT SLIDE: fast right slide',
@@ -2499,6 +2533,8 @@ const BM_TEXTS = {
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': 'Kills',
     'm120.penalty_notice': '⚠ Player destroyed: penalty -{sec} s',
+    'menu.duel.desc': 'One-on-one with a rival of equal performance (PvP feel test)',
+    'menu.duel.title': '1VS1',
     'menu.m120.desc': '120.00 s countdown / death penalty -10 s',
     'menu.m120.title': '120-Second Mode',
     'menu.subtitle': 'Select a battle area and play mode',
@@ -3183,6 +3219,9 @@ const touchVizBtn = document.getElementById('touchVizBtn');
 const rangeVisBtn = document.getElementById('rangeVisBtn');
 const resetBtn = document.getElementById('resetBtn');
 const commsDebugBtn = document.getElementById('commsDebugBtn');
+const invincibleDebugBtn = document.getElementById('invincibleDebugBtn');
+const rivalBtn = document.getElementById('rivalBtn');
+const startDuelModeBtn = document.getElementById('startDuelModeBtn');
 const tuningResetBtn = document.getElementById('tuningResetBtn');
 const tuningBtn = document.getElementById('tuningBtn');
 const tuningDrawer = document.getElementById('tuningDrawer');
@@ -6841,7 +6880,8 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
 
 // 全方向（上下左右）へ均等に飛び散る粒。爆発の炎に使う（07b-area-explosion.js）
 //   speedMin/Max: 初速（m/秒）、size: 粒の大きさの倍率、lifeMin/Max: 寿命（秒）
-function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax) {
+//   verticalScale: 上下方向の速さの倍率（1 = 均等な球。小さいほど横に広がる）
+function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, lifeMin, lifeMax, verticalScale = 1) {
   for (let i = 0; i < count; i++) {
     const mat = acquireParticleMaterial(colorHex);
     const mesh = new THREE.Mesh(particleGeo, mat);
@@ -6856,7 +6896,7 @@ function spawnRadialParticles(pos, speedMin, speedMax, colorHex, count, size, li
     particles.push({
       mesh,
       vx: Math.cos(th) * h * sp,
-      vy: u * sp,
+      vy: u * sp * verticalScale,
       vz: Math.sin(th) * h * sp,
       life,
       maxLife: life,
@@ -7171,8 +7211,9 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       0.38 + fxRandom() * 0.12, 1.3 + fxRandom() * 0.6, dustHex
     );
   }
-  // 四方へ放物線を描いて飛ぶ土くれ
+  // 四方へ放物線を描いて飛ぶ土くれ（高く舞い上がりすぎないよう、上向きの速さは控えめにして上限を設ける）
   const clodCount = 40;
+  const clodUpScale = Math.min(s, 1.6);
   const base = new THREE.Color(dustHex);
   for (let i = 0; i < clodCount; i++) {
     if (frictionClods.length >= MAX_FRICTION_CLODS) frictionClods.shift();
@@ -7185,7 +7226,7 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       y: y + 0.1 + fxRandom() * 0.3,
       z: z + (fxRandom() - 0.5) * 0.8 * s,
       vx: Math.cos(ang) * speed,
-      vy: (6.0 + fxRandom() * 9.0) * s,
+      vy: (2.0 + fxRandom() * 3.5) * clodUpScale,
       vz: Math.sin(ang) * speed,
       groundY: y,
       size: (0.09 + fxRandom() * 0.15) * s,
@@ -7230,7 +7271,7 @@ function spawnWreckSparkBurst(cx, cy, cz, groundY, count) {
 }
 
 // ---- 範囲爆発の火花（全方向へ放射状に飛ぶ光の筋。07b-area-explosion.js から呼ぶ）-------------------
-function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax) {
+function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax, verticalScale = 1) {
   for (let i = 0; i < count; i++) {
     if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
     const u = fxRandom() * 2 - 1;
@@ -7241,7 +7282,7 @@ function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax) {
     frictionSparks.push({
       x: cx, y: cy, z: cz,
       vx: Math.cos(th) * h * speed,
-      vy: u * speed,
+      vy: u * speed * verticalScale,
       vz: Math.sin(th) * h * speed,
       groundY,
       heat: 1.0,
@@ -7724,6 +7765,7 @@ function disposeGroundFrictionEffects() {
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
 const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
+const AREA_EXPLOSION_DEBRIS_VERTICAL = 0.4; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球）
 const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
 const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
 const areaExplosions = [];
@@ -7795,14 +7837,15 @@ function spawnAreaExplosion(center, radius, opts = {}) {
     age: 0
   });
 
-  // ---- 全方向に飛び散る炎の粒と火花 ----
-  // 寿命のうちに半径くらいまで届く速さにする
+  // ---- 全方向に飛び散る炎の粒（破片）と火花 ----
+  // 寿命のうちに半径くらいまで届く速さにする。上下方向は AREA_EXPLOSION_DEBRIS_VERTICAL 倍に抑え、高く舞い上がりすぎないようにする
   const spd = radius / 0.36;
-  spawnRadialParticles(center, spd * 0.45, spd * 1.05, bmHex('red-500'), 34, 2.0, 0.32, 0.58);
-  spawnRadialParticles(center, spd * 0.35, spd * 0.95, bmHex('orange-500'), 34, 2.4, 0.30, 0.55);
-  spawnRadialParticles(center, spd * 0.25, spd * 0.75, bmHex('yellow-200'), 26, 1.8, 0.22, 0.42);
-  spawnRadialParticles(center, spd * 0.40, spd * 1.00, accentHex, 22, 1.6, 0.28, 0.50);
-  spawnBlastSparkBurst(center.x, center.y, center.z, groundY, Math.round(36 + radius * 4), 14 + radius * 1.6, 26 + radius * 2.4);
+  const vs = AREA_EXPLOSION_DEBRIS_VERTICAL;
+  spawnRadialParticles(center, spd * 0.45, spd * 1.05, bmHex('red-500'), 34, 2.0, 0.32, 0.58, vs);
+  spawnRadialParticles(center, spd * 0.35, spd * 0.95, bmHex('orange-500'), 34, 2.4, 0.30, 0.55, vs);
+  spawnRadialParticles(center, spd * 0.25, spd * 0.75, bmHex('yellow-200'), 26, 1.8, 0.22, 0.42, vs);
+  spawnRadialParticles(center, spd * 0.40, spd * 1.00, accentHex, 22, 1.6, 0.28, 0.50, vs);
+  spawnBlastSparkBurst(center.x, center.y, center.z, groundY, Math.round(36 + radius * 4), 14 + radius * 1.6, 26 + radius * 2.4, vs);
 }
 
 function disposeAreaExplosion(fx) {
@@ -8020,7 +8063,9 @@ function createMechState(opts = {}) {
     rightRecoil: 0,
     isDestroyed: false,
     respawnTimer: 0,
-    hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,  // 被弾のコリジョン半径（m）。爆発範囲の基準
+    hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,
+    dropLocked: false,                              // 再出撃の降下中（高度 DROP_CONTROL_HEIGHT 以下になるまで操作不可）
+    ownerUnit: null,                                // 敵として出ている機体（ライバル機）なら、その敵ユニット（11e-rival.js）  // 被弾のコリジョン半径（m）。爆発範囲の基準
     wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）
     wreckRadius: 0,                                 // 爆発の半径（m）
     wreckSparkTimer: 0,                             // 爆発予兆の火花を次に出すまでの秒（見た目だけ）
@@ -8041,12 +8086,12 @@ function getMechRig(m) {
   return m.isLocal ? playerRig : m.rig;
 }
 
-function getArmMuzzleWorldPos(armKey) {
+function getArmMuzzleWorldPos(armKey, m = mech) {
   const side = armKey === 'LEFT' ? -0.72 : 0.72;
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
+  const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
   const muzzleY = TORSO_CORE_Y + 0.14;
-  return mech.pos.clone()
+  return m.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
     .addScaledVector(fwd, 1.15);
@@ -8944,7 +8989,8 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
-  enemy.hp = Math.max(0, enemy.hp - dmg);
+  // デバッグ「敵無敵」: HP は 1 より下がらない
+  enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6);
@@ -8952,9 +8998,11 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 
   if (enemy.hp <= 0) {
     enemy.alive = false;
-    enemy.respawnTimer = 6.5;
+    // ライバル機は自機と同じ時間で再出撃する
+    enemy.respawnTimer = enemy.kind === 'RIVAL' ? RIVAL_RESPAWN_TIME : 6.5;
     // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
     startWreck(enemy, enemy.rig);
+    if (enemy.kind === 'RIVAL') onRivalDestroyed(enemy);
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.kills += 1;
       syncMode120TimerHUD();
@@ -9024,17 +9072,9 @@ function detonateGrenade(g) {
         blastDir.set(g.impactPos.x - g.sourceEnemyPos.x, 0, g.impactPos.z - g.sourceEnemyPos.z);
       }
       if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
-      const wasGrounded = mech.isGrounded;
-      damagePlayer(g.damage * falloff, g.sourceEnemyPos, g.impactForce * falloff * 0.42, blastDir);
-      if (wasGrounded && !mech.isDestroyed) {
-        const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6);
-        mech.vel.y = Math.max(mech.vel.y, upImpulse);
-        mech.isGrounded = false;
-        mech.airBrakeActive = false;
-        mech.airBrakeTimer = 0;
-        mech.airBrakeRamp = 0;
-        kickSpringCamera(0, upImpulse * 0.35, 0);
-      }
+      const impact = g.impactForce * falloff * 0.42;
+      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir);
+      applyBlastLift(playerAsTarget, impact);
     }
   }
 }
@@ -9195,6 +9235,7 @@ function updateGrenades(dt) {
             if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
             else dir.normalize();
             damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir);
+            applyBlastLift(e, g.impactForce * falloff * 0.25);
           }
         }
       } else {
@@ -9231,14 +9272,21 @@ function spawnEnemies() {
       }
     }
     scene.remove(e.rig.root);
+    if (e.kind === 'RIVAL') detachRivalMech(e);
   }
   enemies.length = 0;
 
+  // 1VS1 はライバル機だけ。それ以外は、地上の敵メカ＋空中ドローン（＋オプションで呼んだライバル機）
+  if (gameModeState.mode === 'DUEL') {
+    enemies.push(createRivalUnit());
+    return;
+  }
   const configs = ENEMY_CONFIGS_BY_AREA[currentAreaKey] || ENEMY_CONFIGS_BY_AREA.TEST_ARENA;
   configs.forEach((cfg, idx) => {
     const rig = buildMechRig(cfg.palette, cfg.style);
     const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
     const enemy = {
+      kind: 'MECH',
       id: idx + 1,
       name: cfg.name,
       homeX: cfg.x,
@@ -9256,6 +9304,9 @@ function spawnEnemies() {
       wreckTimer: 0,
       wreckRadius: 0,
       wreckSparkTimer: 0,
+      falling: false,
+      blown: false,
+      dropVy: 0,
       fireCooldown: 1.5 + idx * 0.7,
       fireRate: cfg.fireRate,
       grenadeReloadTimer: 2.2 + idx * 1.1,
@@ -9270,8 +9321,11 @@ function spawnEnemies() {
     rig.root.position.copy(enemy.pos);
     enemies.push(enemy);
   });
+  const droneConfigs = DRONE_CONFIGS_BY_AREA[currentAreaKey] || DRONE_CONFIGS_BY_AREA.TEST_ARENA;
+  droneConfigs.forEach((cfg, idx) => enemies.push(createDroneUnit(cfg, configs.length + idx + 1)));
+  if (rivalSummoned) enemies.push(createRivalUnit());
 }
-spawnEnemies();
+// 敵の初期配置は、ドローン・ライバル機の定義のあと（11e-rival.js の最後）で行う
 
 const projectiles = [];
 const playerBulletGeo = new THREE.BoxGeometry(0.14, 0.14, 1.35);
@@ -9380,6 +9434,8 @@ function processMechCommands(m) {
 }
 
 function execMechCommand(m, cmd) {
+  // 再出撃の降下中は、照準の回転以外は受け付けない
+  if (m.dropLocked && cmd.type !== 'AIM') return;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;
     case 'FLICK': execFlick(m, cmd); break;
@@ -9438,7 +9494,7 @@ function execTap(m, cmd) {
       if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
     }
 
-    damageEnemy(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE);
+    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos);
     if (m.isLocal) {
       showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
     }
@@ -9700,9 +9756,75 @@ function execEquip(m, cmd) {
 //   範囲内の機体が撃破されれば、その機体も 2 秒後に爆発する（誘爆）。吹き飛んだ残骸が別の機体のそばで爆発すれば連鎖する。
 //
 // 爆発の時刻・範囲・ダメージ・残骸の動きは固定ステップの中で決まる（全端末で同じ結果になる）。火花や砂煙は見た目だけ（fxRandom）。
-// 主な定義: WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
+// 主な定義: BLAST_LIFT_BASE, BLAST_LIFT_RATIO, BLAST_LIFT_MAX, applyBlastLift, RESPAWN_DROP_HEIGHT, DROP_CONTROL_HEIGHT, updateDropControl, playerAsTarget, applyDamageToTarget, WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
 // ============================================================================
 'use strict';
+
+// ---- 再出撃（すべてのユニット共通）------------------------------------------------
+// 再出撃は高度 RESPAWN_DROP_HEIGHT（地面から）からの自由落下。高度 DROP_CONTROL_HEIGHT 以下になると操作・攻撃できる
+const RESPAWN_DROP_HEIGHT = 20;
+const DROP_CONTROL_HEIGHT = 10;
+
+// 機体（mechs の要素）の降下中の操作禁止を、高度 DROP_CONTROL_HEIGHT 以下で解く（simulateMech から毎ステップ）
+function updateDropControl(m) {
+  if (!m.dropLocked) return;
+  const groundY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y);
+  if (m.isGrounded || m.pos.y - groundY <= DROP_CONTROL_HEIGHT) {
+    m.dropLocked = false;
+    if (m.isLocal) showActionFeedback(tx('fb.drop_control'), bmCss('emerald-400'));
+  }
+}
+
+// ---- 攻撃の対象（自機も敵と同じ形で狙えるようにする）---------------------------------
+// ライバル機などが自機を狙うときの対象。敵と同じく alive / pos / vel / name を持つ
+const playerAsTarget = {
+  isPlayerTarget: true,
+  name: 'PLAYER',
+  get alive() { return !mech.isDestroyed; },
+  get pos() { return mech.pos; },
+  get vel() { return mech.vel; }
+};
+
+// 対象が自機なら damagePlayer、敵なら damageEnemy
+function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos) {
+  if (!target) return;
+  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir);
+  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir);
+}
+
+// ---- 爆発の衝撃で吹き飛ぶ（すべての範囲爆発で共通）-----------------------------------
+// 爆発に巻き込まれたユニットは、水平の吹き飛ばしに加えて上向きの勢いを受け、原則として宙に浮いて吹っ飛ぶ。
+// 上向きの速さ = BLAST_LIFT_BASE + 水平の吹き飛ばしの強さ × BLAST_LIFT_RATIO（最大 BLAST_LIFT_MAX, m/秒）
+const BLAST_LIFT_BASE = 8.0;
+const BLAST_LIFT_RATIO = 0.3;
+const BLAST_LIFT_MAX = 16.0;
+
+function liftMech(m, lift) {
+  m.vel.y = Math.max(m.vel.y, lift);
+  m.isGrounded = false;
+  m.airBrakeActive = false;
+  m.airBrakeTimer = 0;
+  m.airBrakeRamp = 0;
+  if (m.isLocal) kickSpringCamera(0, lift * 0.35, 0);
+}
+
+// target: 自機（playerAsTarget か mech）・敵ユニット（地上メカ・ドローン・ライバル機）。撃破された残骸も吹き飛ぶ
+function applyBlastLift(target, impactForce) {
+  if (!target) return;
+  const lift = THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
+  if (target.isPlayerTarget || target === mech) {
+    liftMech(mech, lift);
+  } else if (target.kind === 'RIVAL') {
+    liftMech(target.mech, lift);
+  } else if (target.kind === 'DRONE') {
+    target.vy = Math.max(target.vy, lift);
+  } else {
+    // 地上の敵メカ: 着地するまで AI は動かず、勢いのまま飛ぶ（13-combat-update.js の落下処理）
+    target.dropVy = Math.max(target.dropVy || 0, lift);
+    target.falling = true;
+    target.blown = true;
+  }
+}
 
 const WRECK_EXPLODE_DELAY = 2.0;               // HP 0 から爆発までの秒数
 const WRECK_BLAST_RADIUS_SCALE = 3.0;          // 爆発半径 = モデルを包む球の半径 × これ
@@ -9751,6 +9873,16 @@ function emitWreckSparks(entity, dt) {
 
 // 敵の残骸の動き（敵は地面に沿って動く）。とどめの勢いで滑り、障害物には当たって止まる
 function moveEnemyWreck(e, dt) {
+  if (e.kind === 'RIVAL') {
+    // ライバル機の残骸の動きは機体のシミュレーション（integratePlayerMotion）。見た目だけ合わせる
+    e.rig.root.position.copy(e.pos);
+    e.rig.root.rotation.y = e.yaw;
+    return;
+  }
+  if (e.kind === 'DRONE') {
+    moveDroneWreck(e, dt);
+    return;
+  }
   const drag = Math.exp(-WRECK_GROUND_DRAG * dt);
   e.vel.x *= drag;
   e.vel.z *= drag;
@@ -9772,8 +9904,22 @@ function moveEnemyWreck(e, dt) {
   }
   e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
   e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-  e.pos.y = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
-  emitMechGroundFriction(e, e.pos, e.vel, e.yaw, true, tuning.groundDragFactor, WRECK_SLIDE_FRICTION_BONUS, 0, dt);
+  // 宙に浮いていれば（爆風で吹き飛んだ・落下中）重力で落ちる
+  const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+  let grounded = true;
+  if ((e.dropVy || 0) > 0 || e.pos.y > groundY + 0.05) {
+    e.dropVy = (e.dropVy || 0) - GRAVITY * dt;
+    e.pos.y += e.dropVy * dt;
+    if (e.pos.y <= groundY) {
+      e.pos.y = groundY;
+      e.dropVy = 0;
+    } else {
+      grounded = false;
+    }
+  } else {
+    e.pos.y = groundY;
+  }
+  emitMechGroundFriction(e, e.pos, e.vel, e.yaw, grounded, tuning.groundDragFactor, WRECK_SLIDE_FRICTION_BONUS, 0, dt);
   e.rig.root.position.copy(e.pos);
 }
 
@@ -9782,7 +9928,7 @@ function updateWrecks(dt) {
   const blasts = [];
   for (let i = 0; i < mechs.length; i++) {
     const m = mechs[i];
-    if (!m.isDestroyed || !(m.wreckTimer > 0)) continue;
+    if (m.ownerUnit || !m.isDestroyed || !(m.wreckTimer > 0)) continue;   // 敵として出ている機体は敵の側で数える
     // 機体の残骸の動きは integratePlayerMotion（抵抗だけ残骸用）。ここでは見た目を合わせる
     const rig = getMechRig(m);
     if (rig) {
@@ -9831,6 +9977,7 @@ function detonateWreck(blast) {
     const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
     if (dir.lengthSq() > 1e-6) dir.normalize();
     damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir);
+    applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
     const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
@@ -9838,9 +9985,545 @@ function detonateWreck(blast) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
       damagePlayer(damage, center, impact, dir);
+      applyBlastLift(playerAsTarget, impact);
     }
   }
 }
+
+// ============================================================================
+// 11d-drone.js
+// 敵: 空中浮遊ドローン（全マップ）
+//   ・地面（屋上を含む、真下の一番高い面）から 5〜10m の高さに浮かび、ゆっくり高度を変えながら自機の周りを回り込む
+//   ・武装は連射機銃（一発の威力が低い）。射程内で射線が通ると、短い間隔で連射して少し休む
+//   ・撃破されると落下しながら予兆の火花を散らし、2秒後に爆発（11c-wreck-explosion.js 共通）
+//   ・再出撃は高度 20m からの自由落下。高度 10m 以下でローターが効き始め、浮遊高度へ戻る
+//   位置 e.pos は他の敵と同じく「足元」の扱い（胴体の中心 = e.pos + TORSO_CORE_Y）。高度は胴体の中心で測る。
+//   動きと射撃は固定ステップの中で決まる（simRandom）。ローターの回転などの見た目だけ別。
+// 主な定義: DRONE_CONFIGS_BY_AREA, DRONE_ALT_MIN, DRONE_ALT_MAX, buildDroneRig, createDroneUnit, updateDroneUnit, respawnDroneUnit, moveDroneWreck
+// ============================================================================
+'use strict';
+
+const DRONE_ALT_MIN = 5;                 // 浮遊高度（真下の面から胴体の中心まで, m）
+const DRONE_ALT_MAX = 10;
+const DRONE_HP = 240;
+const DRONE_HIT_RADIUS = 1.1;
+const DRONE_MAX_SPEED = 11;              // 水平の最高速度（m/秒）
+const DRONE_ORBIT_RADIUS = 30;           // 自機の周りを回る半径（m）
+const DRONE_ENGAGE_RANGE = 150;          // これより遠ければ持ち場の周りを巡回
+// 連射機銃
+const DRONE_MG_DAMAGE = 8;               // 一発のダメージ（地上の敵メカの砲は 58）
+const DRONE_MG_INTERVAL = 0.08;          // 連射の間隔（秒）
+const DRONE_MG_BURST = 14;               // 1回の連射の弾数
+const DRONE_MG_PAUSE_MIN = 1.3;          // 連射のあとの休み（秒）
+const DRONE_MG_PAUSE_MAX = 2.2;
+const DRONE_MG_RANGE = 85;
+const DRONE_MG_SPEED = 120;
+const DRONE_MG_SPREAD = 0.045;
+const DRONE_MG_IMPACT = 0.5;
+
+const DRONE_CONFIGS_BY_AREA = {
+  TEST_ARENA: [
+    { name: 'DRONE-A1', x: -24, z: -8 },
+    { name: 'DRONE-A2', x: 26, z: -44 }
+  ],
+  VOXEL_CITY: [
+    { name: 'DRONE-C1', x: -30, z: -30 },
+    { name: 'DRONE-C2', x: 40, z: -70 },
+    { name: 'DRONE-C3', x: -60, z: -90 }
+  ]
+};
+
+// 真下の一番高い面（地面・屋上）の高さ
+function getDroneSurfaceY(x, z) {
+  return getSupportHeightAt(x, z, 1e4);
+}
+
+function buildDroneRig() {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  body.position.y = TORSO_CORE_Y;
+  root.add(body);
+  const hullMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-700'), roughness: 0.45, metalness: 0.7 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: bmHex('red-700'), roughness: 0.4, metalness: 0.5 });
+  const eyeMat = new THREE.MeshBasicMaterial({ color: bmHex('red-500') });
+  const rotorMat = new THREE.MeshBasicMaterial({ color: bmHex('slate-300'), transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.34, 1.15), hullMat);
+  body.add(hull);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.16, 0.7), accentMat);
+  top.position.y = 0.24;
+  body.add(top);
+  const eye = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.12, 0.06), eyeMat);
+  eye.position.set(0, 0.02, -0.6);
+  body.add(eye);
+  const gun = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 0.7), hullMat);
+  gun.position.set(0, -0.26, -0.35);
+  body.add(gun);
+
+  const rotors = [];
+  [[-0.78, -0.78], [0.78, -0.78], [-0.78, 0.78], [0.78, 0.78]].forEach(([x, z]) => {
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.9), hullMat);
+    arm.position.set(x * 0.55, 0.04, z * 0.55);
+    arm.rotation.y = Math.atan2(x, z);
+    body.add(arm);
+    const rotor = new THREE.Mesh(new THREE.CircleGeometry(0.42, 18), rotorMat);
+    rotor.rotation.x = -Math.PI / 2;
+    rotor.position.set(x, 0.16, z);
+    body.add(rotor);
+    rotors.push(rotor);
+  });
+
+  root.updateMatrixWorld(true);
+  const boundRadius = Math.round(new THREE.Box3().setFromObject(body).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
+  scene.add(root);
+  return { root, body, rotors, boundRadius };
+}
+
+function createDroneUnit(cfg, id) {
+  const rig = buildDroneRig();
+  const alt = (DRONE_ALT_MIN + DRONE_ALT_MAX) * 0.5;
+  const y = getDroneSurfaceY(cfg.x, cfg.z) + alt - TORSO_CORE_Y;
+  const e = {
+    kind: 'DRONE',
+    id,
+    name: cfg.name,
+    homeX: cfg.x,
+    homeZ: cfg.z,
+    phase: id * 1.7,
+    orbitDir: id % 2 === 0 ? 1 : -1,
+    pos: new THREE.Vector3(cfg.x, y, cfg.z),
+    vel: new THREE.Vector3(),
+    vy: 0,
+    yaw: 0,
+    hp: DRONE_HP,
+    maxHp: DRONE_HP,
+    alive: true,
+    respawnTimer: 0,
+    hitRadius: DRONE_HIT_RADIUS,
+    wreckTimer: 0,
+    wreckRadius: 0,
+    wreckSparkTimer: 0,
+    falling: false,
+    burstLeft: 0,
+    shotTimer: 0,
+    fireCooldown: 1.0 + id * 0.4,
+    hitFlash: 0,
+    rig
+  };
+  rig.root.position.copy(e.pos);
+  return e;
+}
+
+function updateDroneRigVisual(e, dt) {
+  const spin = (e.alive ? 60 : 12) * dt;
+  for (let i = 0; i < e.rig.rotors.length; i++) e.rig.rotors[i].rotation.z += (i % 2 === 0 ? spin : -spin);
+  e.rig.root.position.copy(e.pos);
+  e.rig.root.rotation.y = e.yaw;
+  // 進む向きへ少し傾ける
+  const fwd = e.vel.x * -Math.sin(e.yaw) + e.vel.z * -Math.cos(e.yaw);
+  const side = e.vel.x * Math.cos(e.yaw) + e.vel.z * -Math.sin(e.yaw);
+  e.rig.body.rotation.x += (THREE.MathUtils.clamp(-fwd * 0.03, -0.35, 0.35) - e.rig.body.rotation.x) * Math.min(1, dt * 6);
+  e.rig.body.rotation.z += (THREE.MathUtils.clamp(-side * 0.03, -0.35, 0.35) - e.rig.body.rotation.z) * Math.min(1, dt * 6);
+}
+
+function respawnDroneUnit(e) {
+  e.alive = true;
+  e.hp = e.maxHp;
+  e.pos.set(e.homeX, getDroneSurfaceY(e.homeX, e.homeZ) + RESPAWN_DROP_HEIGHT - TORSO_CORE_Y, e.homeZ);
+  e.vel.set(0, 0, 0);
+  e.vy = 0;
+  e.falling = true;
+  e.burstLeft = 0;
+  e.fireCooldown = 1.0;
+  e.rig.root.visible = true;
+  e.rig.body.rotation.set(0, 0, 0);
+}
+
+function updateDroneUnit(e, dt, elapsedSec, canCombat) {
+  const coreY = e.pos.y + TORSO_CORE_Y;
+  const surfaceY = getDroneSurfaceY(e.pos.x, e.pos.z);
+
+  // 再出撃の自由落下（高度 DROP_CONTROL_HEIGHT 以下でローターが効く）
+  if (e.falling) {
+    if (coreY - surfaceY > DROP_CONTROL_HEIGHT) {
+      e.vy -= GRAVITY * dt;
+      e.pos.y += e.vy * dt;
+      updateDroneRigVisual(e, dt);
+      return;
+    }
+    e.falling = false;
+  }
+
+  // ---- 水平の動き: 自機の周りを回り込む（遠ければ持ち場を巡回）----
+  const toPlayerX = mech.pos.x - e.pos.x;
+  const toPlayerZ = mech.pos.z - e.pos.z;
+  const distToPlayer = Math.hypot(toPlayerX, toPlayerZ);
+  const engage = canCombat && !mech.isDestroyed && Math.hypot(mech.pos.x - e.homeX, mech.pos.z - e.homeZ) < DRONE_ENGAGE_RANGE;
+  let goalX, goalZ;
+  if (engage) {
+    const ang = Math.atan2(e.pos.z - mech.pos.z, e.pos.x - mech.pos.x) + e.orbitDir * 0.5;
+    goalX = mech.pos.x + Math.cos(ang) * DRONE_ORBIT_RADIUS;
+    goalZ = mech.pos.z + Math.sin(ang) * DRONE_ORBIT_RADIUS;
+  } else {
+    const ang = elapsedSec * 0.3 + e.phase;
+    goalX = e.homeX + Math.cos(ang) * 14;
+    goalZ = e.homeZ + Math.sin(ang) * 14;
+  }
+  const gx = goalX - e.pos.x;
+  const gz = goalZ - e.pos.z;
+  const gd = Math.hypot(gx, gz);
+  const spd = Math.min(DRONE_MAX_SPEED, gd * 1.2);
+  const tvx = gd > 0.1 ? (gx / gd) * spd : 0;
+  const tvz = gd > 0.1 ? (gz / gd) * spd : 0;
+  const a = 1.0 - Math.exp(-2.5 * dt);
+  e.vel.x += (tvx - e.vel.x) * a;
+  e.vel.z += (tvz - e.vel.z) * a;
+
+  // 進む先の面が高ければ（建物）、高度を上げるまで水平移動を止める
+  const nx = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -ARENA_HALF + 4, ARENA_HALF - 4);
+  const nz = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -ARENA_HALF + 4, ARENA_HALF - 4);
+  const aheadY = getDroneSurfaceY(nx + e.vel.x * 0.5, nz + e.vel.z * 0.5);
+  if (aheadY > coreY - 1.5) {
+    e.vel.x *= 0.2;
+    e.vel.z *= 0.2;
+  } else {
+    e.pos.x = nx;
+    e.pos.z = nz;
+  }
+
+  // ---- 高度: 5〜10m の間をゆっくり上下する（真下と進む先の高い方の面から測る）----
+  const alt = DRONE_ALT_MIN + (DRONE_ALT_MAX - DRONE_ALT_MIN) * (0.5 + 0.5 * Math.sin(elapsedSec * 0.45 + e.phase));
+  const baseY = Math.max(surfaceY, aheadY);
+  const targetCoreY = baseY + alt;
+  e.vy += ((targetCoreY - coreY) * 6.0 - e.vy * 3.2) * dt;
+  e.pos.y += e.vy * dt;
+  // 面にめり込まない
+  const minFeetY = baseY + DRONE_ALT_MIN * 0.5 - TORSO_CORE_Y;
+  if (e.pos.y < minFeetY) {
+    e.pos.y = minFeetY;
+    if (e.vy < 0) e.vy = 0;
+  }
+
+  // ---- 向き: 自機を見る（遠ければ進む向き）----
+  const desiredYaw = engage
+    ? Math.atan2(-toPlayerX, -toPlayerZ)
+    : (Math.hypot(e.vel.x, e.vel.z) > 0.3 ? Math.atan2(-e.vel.x, -e.vel.z) : e.yaw);
+  let yawDiff = desiredYaw - e.yaw;
+  while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+  while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+  e.yaw += yawDiff * (1.0 - Math.exp(-5.0 * dt));
+
+  // ---- 連射機銃 ----
+  if (e.fireCooldown > 0) e.fireCooldown -= dt;
+  const core = getEnemyCoreCenter(e);
+  const playerCore = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  const inRange = engage && core.distanceTo(playerCore) <= DRONE_MG_RANGE;
+  if (e.burstLeft <= 0 && e.fireCooldown <= 0 && inRange && enemyAttackEnabled && hasLineOfSight(e.pos, mech.pos, false)) {
+    e.burstLeft = DRONE_MG_BURST;
+    e.shotTimer = 0;
+  }
+  if (e.burstLeft > 0) {
+    e.shotTimer -= dt;
+    if (e.shotTimer <= 0) {
+      e.shotTimer = DRONE_MG_INTERVAL;
+      e.burstLeft--;
+      if (inRange && enemyAttackEnabled) {
+        const muzzle = core.clone().add(new THREE.Vector3(0, -0.28, 0)).addScaledVector(new THREE.Vector3(-Math.sin(e.yaw), 0, -Math.cos(e.yaw)), 0.7);
+        const dir = playerCore.clone().addScaledVector(mech.vel, 0.12).sub(muzzle).normalize();
+        dir.x += (simRandom() - 0.5) * DRONE_MG_SPREAD;
+        dir.y += (simRandom() - 0.5) * DRONE_MG_SPREAD;
+        dir.z += (simRandom() - 0.5) * DRONE_MG_SPREAD;
+        dir.normalize();
+        spawnProjectile(muzzle, dir, DRONE_MG_SPEED, DRONE_MG_DAMAGE, bmHex('amber-400'), false, e.pos, DRONE_MG_IMPACT);
+      }
+      if (e.burstLeft <= 0) {
+        e.fireCooldown = DRONE_MG_PAUSE_MIN + (DRONE_MG_PAUSE_MAX - DRONE_MG_PAUSE_MIN) * simRandom();
+      }
+    }
+  }
+
+  if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+  updateDroneRigVisual(e, dt);
+}
+
+// 撃破されたドローンの残骸: 重力で落ち、とどめの勢いで流れる。面に落ちたら滑る
+function moveDroneWreck(e, dt) {
+  const drag = Math.exp(-WRECK_AIR_DRAG * dt);
+  e.vel.x *= drag;
+  e.vel.z *= drag;
+  e.vy -= GRAVITY * dt;
+  e.pos.x = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
+  e.pos.z = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
+  e.pos.y += e.vy * dt;
+  const floorFeetY = getSupportHeightAt(e.pos.x, e.pos.z, e.pos.y + TORSO_CORE_Y) - TORSO_CORE_Y + 0.25;
+  if (e.pos.y < floorFeetY) {
+    e.pos.y = floorFeetY;
+    e.vy = 0;
+    const g = Math.exp(-WRECK_GROUND_DRAG * 3 * dt);
+    e.vel.x *= g;
+    e.vel.z *= g;
+  }
+  updateDroneRigVisual(e, dt);
+}
+
+// ============================================================================
+// 11e-rival.js
+// 敵: ライバル機（自機と同じ性能のメカ。対人戦で駆け引きが成立するかを試すための相手）
+//
+//   ・機体は自機と同じ createMechState() で作り、同じ simulateMech()（ブースト・慣性・衝突・逆噴射など）で動く
+//   ・操作は AI が自機と同じコマンド（TAP / FLICK / AIM / RETRO。11b-mech-commands.js）を積んで行う。プレイヤーにできない動きはしない
+//   ・武装は自機の初期装備と同じ（左: BL ブレード、右: AR アサルトライフル）。照準合わせ・リロード・射程も自機と同じ処理（updateArmWeapon）
+//   ・HP・被弾コリジョン・再出撃までの時間も自機と同じ
+//   ・敵の一覧（enemies）には「敵ユニット」として入る。位置・速度は機体の状態をそのまま見せる（e.mech）
+//   呼び出し方: トップメニューの 1VS1（ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
+// 主な定義: RIVAL_RESPAWN_TIME, rivalSummoned, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
+// ============================================================================
+'use strict';
+
+const RIVAL_RESPAWN_TIME = 2.6;          // 撃破から再出撃まで（自機と同じ）
+const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
+const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
+const RIVAL_SPAWN_BY_AREA = {
+  TEST_ARENA: { x: 0, z: -30 },
+  VOXEL_CITY: { x: 10, z: -42 }
+};
+const RIVAL_DECIDE_MIN = 0.28;           // 動きを決め直す間隔（秒）
+const RIVAL_DECIDE_MAX = 0.65;
+const RIVAL_PREFERRED_RANGE = 34;        // 保とうとする距離（m）
+const RIVAL_LOCK_FOV = 0.45;             // 正面からこの角度（ラジアン）以内で、射線が通り続けるとロックオン
+const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下なら回避・接近を控える
+
+let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
+let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
+
+function getRivalSpawn() {
+  return RIVAL_SPAWN_BY_AREA[currentAreaKey] || RIVAL_SPAWN_BY_AREA.TEST_ARENA;
+}
+
+function createRivalUnit() {
+  const sp = getRivalSpawn();
+  const gy = getGroundHeightAt(sp.x, sp.z);
+  const m = createMechState({
+    id: 100,
+    isLocal: false,
+    spawn: { x: sp.x, y: gy, z: sp.z },
+    equippedArms: { LEFT: RIVAL_LOADOUT.LEFT, RIGHT: RIVAL_LOADOUT.RIGHT },
+    lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
+  });
+  m.yaw = Math.PI;   // 自機の方（+Z）を向く
+  const rig = buildMechRig(RIVAL_PALETTE, playerFrameStyle);
+  if (rig.leftGunMesh) rig.leftGunMesh.visible = false;
+  if (rig.leftBladeMesh) rig.leftBladeMesh.visible = true;
+  if (rig.rightGunMesh) rig.rightGunMesh.visible = true;
+  if (rig.rightBladeMesh) rig.rightBladeMesh.visible = false;
+  const e = {
+    kind: 'RIVAL',
+    id: 100,
+    name: 'RIVAL TA-17',
+    mech: m,
+    homeX: sp.x,
+    homeZ: sp.z,
+    get pos() { return m.pos; },
+    get vel() { return m.vel; },
+    get yaw() { return m.yaw; },
+    hp: m.maxHp,
+    maxHp: m.maxHp,
+    alive: true,
+    respawnTimer: 0,
+    hitRadius: m.hitRadius,
+    wreckTimer: 0,
+    wreckRadius: 0,
+    wreckSparkTimer: 0,
+    hitFlash: 0,
+    decideTimer: 0.5,
+    lockAcquire: 0,
+    lockLostTimer: 0,
+    slideSign: 1,
+    rig,
+    trailSet: createFighterMechTrailSet(false)
+  };
+  m.ownerUnit = e;
+  mechs.push(m);
+  rig.root.position.copy(m.pos);
+  rig.root.rotation.y = m.yaw;
+  return e;
+}
+
+// 敵の一覧から外すとき、機体を mechs からも外す
+function detachRivalMech(e) {
+  const i = mechs.indexOf(e.mech);
+  if (i >= 0) mechs.splice(i, 1);
+  e.mech.ownerUnit = null;
+}
+
+// 撃破時（damageEnemy から）: 機体も撃破状態にして、とどめの勢いのまま残骸として動かす
+function onRivalDestroyed(e) {
+  const m = e.mech;
+  m.isDestroyed = true;
+  m.wreckTimer = WRECK_EXPLODE_DELAY;
+  m.commands.length = 0;
+  m.lock.lockedTarget = null;
+}
+
+function respawnRivalUnit(e) {
+  const m = e.mech;
+  const sp = getRivalSpawn();
+  m.isDestroyed = false;
+  m.wreckTimer = 0;
+  m.hp = m.maxHp;
+  m.boostGauge = 100;
+  m.overheated = false;
+  m.state = 'IDLE';
+  m.boostSource = 'NONE';
+  m.airBrakeActive = false;
+  m.airBrakeTimer = 0;
+  m.airBrakeRamp = 0;
+  m.aim.pendingYaw = 0;
+  m.aim.pendingPitch = 0;
+  m.commands.length = 0;
+  m.pos.set(sp.x, getGroundHeightAt(sp.x, sp.z) + RESPAWN_DROP_HEIGHT, sp.z);
+  m.vel.set(0, 0, 0);
+  m.isGrounded = false;
+  m.dropLocked = true;
+  m.lock.lockedTarget = null;
+  m.lock.left = createArmLockState();
+  m.lock.right = createArmLockState();
+  e.hp = e.maxHp;
+  e.alive = true;
+  e.lockAcquire = 0;
+  e.rig.root.visible = true;
+}
+
+function wrapAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+// ロックオン: 自機が正面近くに見えて射線が通り続けたらロック（自機が照準を合わせ続けるのと同じ時間）
+function updateRivalLock(e, dt, target, dist) {
+  const lock = e.mech.lock;
+  const m = e.mech;
+  const toX = target.pos.x - m.pos.x;
+  const toZ = target.pos.z - m.pos.z;
+  const facing = Math.abs(wrapAngle(Math.atan2(-toX, -toZ) - m.yaw)) < RIVAL_LOCK_FOV;
+  const visible = target.alive && dist < WEAPONS.AR.maxRange && hasLineOfSight(m.pos, target.pos, false);
+  if (lock.lockedTarget) {
+    e.lockLostTimer = visible ? 0 : e.lockLostTimer + dt;
+    if (!target.alive || e.lockLostTimer > 0.6) {
+      lock.lockedTarget = null;
+      lock.left = createArmLockState();
+      lock.right = createArmLockState();
+      e.lockAcquire = 0;
+    }
+  } else if (visible && facing) {
+    e.lockAcquire += dt;
+    if (e.lockAcquire >= CAPTURE_HOLD_DURATION) {
+      lock.lockedTarget = target;
+      e.lockLostTimer = 0;
+    }
+  } else {
+    e.lockAcquire = Math.max(0, e.lockAcquire - dt * CAPTURE_DECAY_RATE);
+  }
+}
+
+// 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
+function decideRivalMove(e, target, dist) {
+  const m = e.mech;
+  const boostOk = !m.overheated && m.boostGauge > RIVAL_BOOST_RESERVE;
+  const r = simRandom();
+  if (getReadyMeleeArm(m)) {
+    queueMechCommand(m, { type: 'TAP' });            // 近接攻撃（ブレードが届く・使える）
+    return;
+  }
+  if (!boostOk) {
+    if (!m.isGrounded && m.vel.y < -4 && r < 0.4) queueMechCommand(m, { type: 'RETRO', initial: true });
+    return;
+  }
+  if (dist > RIVAL_PREFERRED_RANGE * 1.3) {
+    if (r < 0.75) queueMechCommand(m, { type: 'TAP' });   // 詰める
+    else queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
+  } else if (dist < WEAPONS.BL.maxRange * 1.6 && m.lock.lockedTarget) {
+    // ブレードの間合いの少し外: 飛び込むか、離れるか
+    if (r < 0.5) queueMechCommand(m, { type: 'TAP' });
+    else queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });
+  } else if (dist < RIVAL_PREFERRED_RANGE * 0.55) {
+    queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });   // 後退
+  } else if (r < 0.55) {
+    if (simRandom() < 0.35) e.slideSign = -e.slideSign;       // 横に滑って弾を避ける（ときどき切り返す）
+    queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
+  } else if (r < 0.68 && m.isGrounded) {
+    queueMechCommand(m, { type: 'FLICK', dx: 0, dy: -90 });  // ジャンプ
+  } else if (r < 0.78 && !m.isGrounded) {
+    queueMechCommand(m, { type: 'RETRO', initial: true });     // 空中で止まって撃つ
+  }
+}
+
+// 固定ステップごと（updateEnemies から）。機体そのものの動きは simulateMech が行う
+function updateRivalUnit(e, dt, elapsedSec, canCombat) {
+  const m = e.mech;
+  const target = playerAsTarget;
+  const dist = target.alive ? m.pos.distanceTo(target.pos) : 0;
+
+  if (!m.dropLocked && canCombat && target.alive) {
+    // 照準: 自機の方へ向ける（自機がロックオン時にカメラが追従するのと同じく、すぐ向く）
+    const desiredYaw = Math.atan2(-(target.pos.x - m.pos.x), -(target.pos.z - m.pos.z));
+    const diff = wrapAngle(desiredYaw - (m.yaw + m.aim.pendingYaw));
+    if (Math.abs(diff) > 0.002) queueMechCommand(m, { type: 'AIM', dYaw: diff, dPitch: 0, reset: false });
+
+    updateRivalLock(e, dt, target, dist);
+    e.decideTimer -= dt;
+    if (e.decideTimer <= 0) {
+      e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
+      if (enemyAttackEnabled) decideRivalMove(e, target, dist);
+    }
+  } else if (!target.alive) {
+    m.lock.lockedTarget = null;
+  }
+
+  // 武装（自機と同じ処理。敵の攻撃 OFF のときは撃たない）
+  const lockedTarget = enemyAttackEnabled ? m.lock.lockedTarget : null;
+  updateArmWeapon('LEFT', m.lock.left, lockedTarget, dist, dt, m);
+  updateArmWeapon('RIGHT', m.lock.right, lockedTarget, dist, dt, m);
+
+  // 見た目
+  if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+  e.rig.root.position.copy(m.pos);
+  e.rig.root.rotation.y = m.yaw;
+  const spd = Math.hypot(m.vel.x, m.vel.z);
+  if (m.isGrounded && spd > 0.6) {
+    const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, spd * 0.05);
+    e.rig.leftLeg.legPivot.rotation.x = stride;
+    e.rig.rightLeg.legPivot.rotation.x = -stride;
+  } else {
+    e.rig.leftLeg.legPivot.rotation.x = m.isGrounded ? e.rig.leftLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.26;
+    e.rig.rightLeg.legPivot.rotation.x = m.isGrounded ? e.rig.rightLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.14;
+  }
+  if (e.trailSet) {
+    const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
+    updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });
+  }
+}
+
+// 設定の「ライバル機」ボタン: 今の試合に出す／外す（ON のあいだは試合をやり直しても出る）
+function setRivalSummoned(on) {
+  rivalSummoned = on;
+  if (gameModeState.mode === 'DUEL') return;
+  const idx = enemies.findIndex((e) => e.kind === 'RIVAL');
+  if (on && idx < 0) {
+    enemies.push(createRivalUnit());
+  } else if (!on && idx >= 0) {
+    const e = enemies[idx];
+    if (lockSystem.lockedTarget === e) clearLockPreservingView(null, false);
+    if (e.trailSet) for (const tr of getTrailSetList(e.trailSet)) releaseVaporTrail(tr);
+    scene.remove(e.rig.root);
+    detachRivalMech(e);
+    enemies.splice(idx, 1);
+  }
+}
+
+// 敵の初期配置（地上の敵メカ・ドローン・ライバル機の定義がそろってから行う）
+spawnEnemies();
 
 // ============================================================================
 // 12-touch-input.js
@@ -10327,10 +11010,12 @@ if (centerSwapBtn) {
 // カメラの衝撃を従来の強さにする recoilKick の値（ATR 重ライフル）。これより小さい武器は比例して弱くなる
 const CAM_KICK_REF_RECOILKICK = 27.5;
 
-function fireArmShot(armKey, weapon, target) {
+// shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
+function fireArmShot(armKey, weapon, target, shooter = mech) {
   if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
-  triggerHaptic(weapon.vibrate);
-  const muzzle = getArmMuzzleWorldPos(armKey);
+  const isLocal = shooter.isLocal;
+  if (isLocal) triggerHaptic(weapon.vibrate);
+  const muzzle = getArmMuzzleWorldPos(armKey, shooter);
   const aimPos = getEnemyCoreCenter(target);
   const dist = muzzle.distanceTo(aimPos);
   const tof = dist / weapon.bulletSpeed;
@@ -10341,7 +11026,7 @@ function fireArmShot(armKey, weapon, target) {
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
-  const armState = armKey === 'LEFT' ? lockSystem.left : lockSystem.right;
+  const armState = armKey === 'LEFT' ? shooter.lock.left : shooter.lock.right;
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;
 
@@ -10352,11 +11037,11 @@ function fireArmShot(armKey, weapon, target) {
     dir.y += (simRandom() - 0.5) * sp;
     dir.z += (simRandom() - 0.5) * sp;
     dir.normalize();
-    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, true, mech.pos, impactPerPellet);
+    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet);
   }
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
-    const kickMul = getBoostThrustMultiplier();
+    const kickMul = getBoostThrustMultiplier(shooter);
     const kickSpeed = weapon.recoilKick * kickMul;
     const backX = -baseDir.x;
     const backZ = -baseDir.z;
@@ -10364,27 +11049,30 @@ function fireArmShot(armKey, weapon, target) {
     if (horizLen > 1e-4) {
       const nx = backX / horizLen;
       const nz = backZ / horizLen;
-      mech.vel.x += nx * kickSpeed;
-      mech.vel.z += nz * kickSpeed;
+      shooter.vel.x += nx * kickSpeed;
+      shooter.vel.z += nz * kickSpeed;
       // ばねカメラへの衝撃。ばねの座標はカメラ基準（x=横, z=前後）なので、押される向き（ワールド）を機体のヨーで回して渡す。
       // 大きさは recoilKick に比例させる（ATR=27.5 のとき従来の強さ。AR など小さな反動で大きく揺れないようにする）
-      const camKickScale = Math.min(1, weapon.recoilKick / CAM_KICK_REF_RECOILKICK);
-      const localKickX = nx * Math.cos(mech.yaw) + nz * -Math.sin(mech.yaw);
-      const localKickZ = nx * -Math.sin(mech.yaw) + nz * -Math.cos(mech.yaw);
-      kickSpringCamera(localKickX * 5.2 * kickMul * camKickScale, 0, localKickZ * 6.8 * kickMul * camKickScale);
+      if (isLocal) {
+        const camKickScale = Math.min(1, weapon.recoilKick / CAM_KICK_REF_RECOILKICK);
+        const localKickX = nx * Math.cos(mech.yaw) + nz * -Math.sin(mech.yaw);
+        const localKickZ = nx * -Math.sin(mech.yaw) + nz * -Math.cos(mech.yaw);
+        kickSpringCamera(localKickX * 5.2 * kickMul * camKickScale, 0, localKickZ * 6.8 * kickMul * camKickScale);
+        showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
+      }
       spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
-      showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
     }
   }
 
-  if (armKey === 'LEFT') mech.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
-  else mech.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
-  MechAudio.playShot(equippedArms[armKey]);
+  if (armKey === 'LEFT') shooter.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
+  else shooter.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
+  if (isLocal) MechAudio.playShot(shooter.equippedArms[armKey]);
   spawnParticles(muzzle, baseDir.clone().multiplyScalar(4), weapon.color, 3, 2);
 }
 
-function updateArmWeapon(armKey, armState, target, dist, dt) {
-  const weaponCode = equippedArms[armKey];
+// shooter: 撃つ機体（省略時は自機）。降下中（dropLocked）は撃たない
+function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
+  const weaponCode = shooter.equippedArms[armKey];
   const w = WEAPONS[weaponCode];
   if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
 
@@ -10435,7 +11123,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
   if (armState.burstRemaining > 0) {
     armState.burstTimer -= dt;
     if (armState.burstTimer <= 0) {
-      fireArmShot(armKey, w, target);
+      fireArmShot(armKey, w, target, shooter);
       armState.burstRemaining--;
       armState.burstTimer = w.burstInterval;
       if (armState.burstRemaining <= 0) {
@@ -10445,7 +11133,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
       }
     }
   } else if (target && target.alive && inRange) {
-    const muzzlePos = getArmMuzzleWorldPos(armKey);
+    const muzzlePos = getArmMuzzleWorldPos(armKey, shooter);
     const clearShot = hasBulletPathClear(muzzlePos, target.pos);
     if (clearShot) {
       armState.acquireTimer += dt;
@@ -10453,8 +11141,9 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      if (autoFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
-        if (weaponCode === 'GR') {
+      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked;
+      if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
+        if (weaponCode === 'GR' && shooter.isLocal) {
           spawnPlayerGrenade(w, target);
           armState.recoilDuration = w.recoil || 0.65;
           armState.recoilTimer = armState.recoilDuration;
@@ -10462,7 +11151,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
           armState.lockProgress = 0;
           armState.acquireTimer = 0;
         } else {
-          fireArmShot(armKey, w, target);
+          fireArmShot(armKey, w, target, shooter);
           if (w.burstCount > 1) {
             armState.burstRemaining = w.burstCount - 1;
             armState.burstTimer = w.burstInterval;
@@ -10661,14 +11350,64 @@ function updateEnemies(dt, elapsedSec) {
     if (!e.alive) {
       e.respawnTimer -= dt;
       if (e.respawnTimer <= 0 && !(e.wreckTimer > 0)) {
-        e.alive = true;
-        e.hp = e.maxHp;
-        e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);
-        e.vel.set(0, 0, 0);
-        e.rig.root.visible = true;
+        // 再出撃は高度 RESPAWN_DROP_HEIGHT からの自由落下（11c-wreck-explosion.js）
+        if (e.kind === 'RIVAL') {
+          respawnRivalUnit(e);
+        } else if (e.kind === 'DRONE') {
+          respawnDroneUnit(e);
+        } else {
+          e.alive = true;
+          e.hp = e.maxHp;
+          e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03 + RESPAWN_DROP_HEIGHT, e.homeZ);
+          e.vel.set(0, 0, 0);
+          e.falling = true;
+          e.blown = false;
+          e.dropVy = 0;
+          e.rig.root.visible = true;
+        }
         spawnParticles(getEnemyCoreCenter(e), new THREE.Vector3(0, 3, 0), bmHex('sky-400'), 14, 7);
       }
       continue;
+    }
+    if (e.kind === 'DRONE') {
+      updateDroneUnit(e, dt, elapsedSec, canCombat);
+      continue;
+    }
+    if (e.kind === 'RIVAL') {
+      updateRivalUnit(e, dt, elapsedSec, canCombat);
+      continue;
+    }
+
+    // 再出撃の自由落下。高度 DROP_CONTROL_HEIGHT より上では何もできない
+    if (e.falling) {
+      const fallGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+      e.dropVy -= GRAVITY * dt;
+      e.pos.y += e.dropVy * dt;
+      if (e.pos.y <= fallGroundY) {
+        e.pos.y = fallGroundY;
+        e.falling = false;
+        e.blown = false;
+        e.dropVy = 0;
+      } else if (e.blown || e.pos.y - fallGroundY > DROP_CONTROL_HEIGHT) {
+        // 爆風で吹き飛んでいるあいだは AI を止め、受けた勢いのまま飛ぶ
+        if (e.blown) {
+          const drag = Math.exp(-WRECK_AIR_DRAG * dt);
+          e.vel.x *= drag;
+          e.vel.z *= drag;
+          const bx = e.pos.x + e.vel.x * dt;
+          const bz = e.pos.z + e.vel.z * dt;
+          if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
+            e.pos.x = THREE.MathUtils.clamp(bx, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+            e.pos.z = THREE.MathUtils.clamp(bz, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+          } else {
+            e.vel.x = 0;
+            e.vel.z = 0;
+          }
+        }
+        e.rig.root.position.copy(e.pos);
+        e.rig.root.rotation.y = e.yaw;
+        continue;
+      }
     }
 
     const ang = elapsedSec * 0.45 + e.phase;
@@ -10723,7 +11462,9 @@ function updateEnemies(dt, elapsedSec) {
     e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
     e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
     const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
-    if (targetGroundY >= e.pos.y) {
+    if (e.falling) {
+      // 落下中（高度 DROP_CONTROL_HEIGHT 以下）は、高さは上の自由落下にまかせる
+    } else if (targetGroundY >= e.pos.y) {
       e.pos.y = targetGroundY;
     } else {
       e.pos.y += (targetGroundY - e.pos.y) * (1.0 - Math.exp(-16.0 * dt));
@@ -10962,6 +11703,7 @@ function updateProjectiles(dt) {
               (p.impactForce || 19.0) * falloff,
               dir
             );
+            applyBlastLift(e, (p.impactForce || 19.0) * falloff);
           }
         }
       }
@@ -11189,7 +11931,8 @@ function updatePlayerRespawn(dt, m = mech) {
     m.respawnTimer -= dt;
     if (m.respawnTimer <= 0 && !(m.wreckTimer > 0) && gameModeState.screen === 'PLAYING') {
       const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
-      const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
+      // 再出撃は高度 RESPAWN_DROP_HEIGHT からの自由落下。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
+      const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ) + RESPAWN_DROP_HEIGHT;
       m.isDestroyed = false;
       m.hp = m.maxHp;
       if (m.isLocal) syncArmorHudImmediate(1.0);
@@ -11204,7 +11947,9 @@ function updatePlayerRespawn(dt, m = mech) {
       m.airBrakeRamp = 0;
       m.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
       m.vel.set(0, 0, 0);
-      m.isGrounded = true;
+      m.isGrounded = false;
+      m.dropLocked = true;
+      m.commands.length = 0;
       const rig = getMechRig(m);
       if (rig) rig.root.visible = true;
       if (m.isLocal) showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
@@ -11620,7 +12365,9 @@ function updateLocalInput(now) {
 
 // 機体1機ぶんのシミュレーション（固定ステップ）。対人VS では全機体に対して呼ぶ
 function simulateMech(m, dt) {
-  updatePlayerRespawn(dt, m);
+  // 敵として出ている機体（ライバル機）の再出撃は敵側（11e-rival.js）で行う
+  if (!m.ownerUnit) updatePlayerRespawn(dt, m);
+  updateDropControl(m);
   updateAirBrake(dt, m);
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
@@ -12512,7 +13259,7 @@ function startMode(modeKey, opts = {}) {
   resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
   if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
-  gameModeState.mode = modeKey === 'MODE_120' ? 'MODE_120' : 'TEST';
+  gameModeState.mode = (modeKey === 'MODE_120' || modeKey === 'DUEL') ? modeKey : 'TEST';
   gameModeState.screen = 'PLAYING';
   gameModeState.timerRemaining = MODE_120_DURATION;
   gameModeState.kills = 0;
@@ -12525,7 +13272,7 @@ function startMode(modeKey, opts = {}) {
   resetAll(
     gameModeState.mode === 'MODE_120'
       ? tx('fb.mode120_start', { area: areaCfg.label })
-      : tx('fb.test_start', { area: areaCfg.label })
+      : (gameModeState.mode === 'DUEL' ? tx('fb.duel_start', { area: areaCfg.label }) : tx('fb.test_start', { area: areaCfg.label }))
   );
   // 開始時の司令部の通話
   showComms(gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', 4, undefined, 'callname.hq');
@@ -12572,6 +13319,14 @@ start120ModeBtn.addEventListener('click', () => {
   MechAudio.playUiClick();
   startMode('MODE_120');
 });
+
+if (startDuelModeBtn) {
+  startDuelModeBtn.addEventListener('click', () => {
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    startMode('DUEL');
+  });
+}
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
 if (menuOpenErrLogBtn) {
@@ -12675,6 +13430,26 @@ if (commsDebugBtn) {
   });
   commsDebugBtn.style.opacity = '0.55';
 }
+if (invincibleDebugBtn) {
+  invincibleDebugBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    debugEnemyInvincible = !debugEnemyInvincible;
+    invincibleDebugBtn.textContent = debugEnemyInvincible ? tx('drawer.invincible_on') : tx('drawer.invincible_off');
+    invincibleDebugBtn.style.opacity = debugEnemyInvincible ? '' : '0.55';
+  });
+  invincibleDebugBtn.style.opacity = '0.55';
+}
+if (rivalBtn) {
+  rivalBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    setRivalSummoned(!rivalSummoned);
+    rivalBtn.textContent = rivalSummoned ? tx('drawer.rival_on') : tx('drawer.rival_off');
+    showActionFeedback(rivalSummoned ? tx('fb.rival_on') : tx('fb.rival_off'), rivalSummoned ? bmCss('amber-400') : bmCss('slate-400'));
+  });
+}
+
 function updateCommsHud(dt) {
   updateCommsDebug(dt);
   if (commsState.remaining <= 0) return;
@@ -13007,6 +13782,8 @@ const GAME_PARTS = [
   'js/game/11-combat.js',
   'js/game/11b-mech-commands.js',
   'js/game/11c-wreck-explosion.js',
+  'js/game/11d-drone.js',
+  'js/game/11e-rival.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

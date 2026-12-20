@@ -95,7 +95,8 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
-  enemy.hp = Math.max(0, enemy.hp - dmg);
+  // デバッグ「敵無敵」: HP は 1 より下がらない
+  enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6);
@@ -103,9 +104,11 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 
   if (enemy.hp <= 0) {
     enemy.alive = false;
-    enemy.respawnTimer = 6.5;
+    // ライバル機は自機と同じ時間で再出撃する
+    enemy.respawnTimer = enemy.kind === 'RIVAL' ? RIVAL_RESPAWN_TIME : 6.5;
     // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
     startWreck(enemy, enemy.rig);
+    if (enemy.kind === 'RIVAL') onRivalDestroyed(enemy);
     if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
       gameModeState.kills += 1;
       syncMode120TimerHUD();
@@ -175,17 +178,9 @@ function detonateGrenade(g) {
         blastDir.set(g.impactPos.x - g.sourceEnemyPos.x, 0, g.impactPos.z - g.sourceEnemyPos.z);
       }
       if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
-      const wasGrounded = mech.isGrounded;
-      damagePlayer(g.damage * falloff, g.sourceEnemyPos, g.impactForce * falloff * 0.42, blastDir);
-      if (wasGrounded && !mech.isDestroyed) {
-        const upImpulse = THREE.MathUtils.clamp(4.2 + falloff * 3.4, 4.2, 7.6);
-        mech.vel.y = Math.max(mech.vel.y, upImpulse);
-        mech.isGrounded = false;
-        mech.airBrakeActive = false;
-        mech.airBrakeTimer = 0;
-        mech.airBrakeRamp = 0;
-        kickSpringCamera(0, upImpulse * 0.35, 0);
-      }
+      const impact = g.impactForce * falloff * 0.42;
+      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir);
+      applyBlastLift(playerAsTarget, impact);
     }
   }
 }
@@ -346,6 +341,7 @@ function updateGrenades(dt) {
             if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
             else dir.normalize();
             damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir);
+            applyBlastLift(e, g.impactForce * falloff * 0.25);
           }
         }
       } else {
@@ -382,14 +378,21 @@ function spawnEnemies() {
       }
     }
     scene.remove(e.rig.root);
+    if (e.kind === 'RIVAL') detachRivalMech(e);
   }
   enemies.length = 0;
 
+  // 1VS1 はライバル機だけ。それ以外は、地上の敵メカ＋空中ドローン（＋オプションで呼んだライバル機）
+  if (gameModeState.mode === 'DUEL') {
+    enemies.push(createRivalUnit());
+    return;
+  }
   const configs = ENEMY_CONFIGS_BY_AREA[currentAreaKey] || ENEMY_CONFIGS_BY_AREA.TEST_ARENA;
   configs.forEach((cfg, idx) => {
     const rig = buildMechRig(cfg.palette, cfg.style);
     const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
     const enemy = {
+      kind: 'MECH',
       id: idx + 1,
       name: cfg.name,
       homeX: cfg.x,
@@ -407,6 +410,9 @@ function spawnEnemies() {
       wreckTimer: 0,
       wreckRadius: 0,
       wreckSparkTimer: 0,
+      falling: false,
+      blown: false,
+      dropVy: 0,
       fireCooldown: 1.5 + idx * 0.7,
       fireRate: cfg.fireRate,
       grenadeReloadTimer: 2.2 + idx * 1.1,
@@ -421,8 +427,11 @@ function spawnEnemies() {
     rig.root.position.copy(enemy.pos);
     enemies.push(enemy);
   });
+  const droneConfigs = DRONE_CONFIGS_BY_AREA[currentAreaKey] || DRONE_CONFIGS_BY_AREA.TEST_ARENA;
+  droneConfigs.forEach((cfg, idx) => enemies.push(createDroneUnit(cfg, configs.length + idx + 1)));
+  if (rivalSummoned) enemies.push(createRivalUnit());
 }
-spawnEnemies();
+// 敵の初期配置は、ドローン・ライバル機の定義のあと（11e-rival.js の最後）で行う
 
 const projectiles = [];
 const playerBulletGeo = new THREE.BoxGeometry(0.14, 0.14, 1.35);

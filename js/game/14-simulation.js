@@ -157,7 +157,8 @@ function updatePlayerRespawn(dt, m = mech) {
     m.respawnTimer -= dt;
     if (m.respawnTimer <= 0 && !(m.wreckTimer > 0) && gameModeState.screen === 'PLAYING') {
       const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
-      const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
+      // 再出撃は高度 RESPAWN_DROP_HEIGHT からの自由落下。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
+      const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ) + RESPAWN_DROP_HEIGHT;
       m.isDestroyed = false;
       m.hp = m.maxHp;
       if (m.isLocal) syncArmorHudImmediate(1.0);
@@ -172,7 +173,9 @@ function updatePlayerRespawn(dt, m = mech) {
       m.airBrakeRamp = 0;
       m.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
       m.vel.set(0, 0, 0);
-      m.isGrounded = true;
+      m.isGrounded = false;
+      m.dropLocked = true;
+      m.commands.length = 0;
       const rig = getMechRig(m);
       if (rig) rig.root.visible = true;
       if (m.isLocal) showActionFeedback(tx('fb.redeploy_done'), bmCss('emerald-400'));
@@ -588,7 +591,9 @@ function updateLocalInput(now) {
 
 // 機体1機ぶんのシミュレーション（固定ステップ）。対人VS では全機体に対して呼ぶ
 function simulateMech(m, dt) {
-  updatePlayerRespawn(dt, m);
+  // 敵として出ている機体（ライバル機）の再出撃は敵側（11e-rival.js）で行う
+  if (!m.ownerUnit) updatePlayerRespawn(dt, m);
+  updateDropControl(m);
   updateAirBrake(dt, m);
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);

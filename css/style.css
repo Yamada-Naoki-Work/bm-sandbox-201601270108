@@ -378,6 +378,12 @@ html, body {
   color: rgb(var(--c-sky-100));
   box-shadow: 0 6px 20px rgba(var(--c-sky-500), 0.24);
 }
+.mode-select-btn.duel {
+  background: rgba(var(--c-amber-500), 0.2);
+  border: 1.5px solid rgb(var(--c-amber-500));
+  color: rgb(var(--c-amber-100));
+  box-shadow: 0 6px 20px rgba(var(--c-amber-500), 0.22);
+}
 .mode-select-btn.mode-120 {
   background: rgba(var(--c-red-600), 0.25);
   border: 1.5px solid rgb(var(--c-red-400));

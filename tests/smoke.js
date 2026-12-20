@@ -34,7 +34,7 @@ async function openPage(browser, opts = {}) {
     window.__step = (k, ms = 16.667) => { for (let i = 0; i < k; i++) { n += ms; for (const cb of q.splice(0)) cb(n); } };
   }, opts.rndSeed ?? 12345);
   if (THREE_SRC) await page.route(/three(\.min)?\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: THREE_SRC }));
-  await page.goto(DIST);
+  await page.goto(DIST, { timeout: 120000 });   // 端末が遅いと読み込みに 30 秒以上かかることがある
   await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
   await page.waitForTimeout(800);
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
@@ -391,6 +391,158 @@ async function openPage(browser, opts = {}) {
     check('共通爆発: 手榴弾でも範囲爆発エフェクトが出る', r.explosions === 1 && r.dust > 20, r);
     check('共通爆発: 炎が全周囲（下向きにも）に広がる', r.down > 20 && r.up > 20, r);
     check('共通爆発: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 11. ドローン・再出撃の自由落下・敵無敵デバッグ ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const out = {};
+      startMode('TEST', { seed: 21 }); window.__step(10);
+      const drones = () => enemies.filter((e) => e.kind === 'DRONE');
+      out.dronesArena = drones().length;
+      window.__step(300);
+      out.altArena = drones().map((d) => +(d.pos.y + TORSO_CORE_Y - getDroneSurfaceY(d.pos.x, d.pos.z)).toFixed(2));
+      // ドローンの機銃が自機に当たる（一発のダメージは小さい）
+      mech.hp = 1e5; mech.maxHp = 1e5;
+      const d0 = drones()[0];
+      mech.pos.set(d0.pos.x + 20, getGroundHeightAt(d0.pos.x + 20, d0.pos.z), d0.pos.z); mech.vel.set(0, 0, 0);
+      const hpBefore = mech.hp;
+      const hits = [];
+      const origDamage = damagePlayer;
+      damagePlayer = (dmg, ...rest) => { hits.push(dmg); return origDamage(dmg, ...rest); };
+      window.__step(240);
+      damagePlayer = origDamage;
+      out.droneHits = hits.filter((h) => h === DRONE_MG_DAMAGE).length;
+      out.hpLost = hpBefore - mech.hp;
+      // 敵無敵
+      debugEnemyInvincible = true;
+      damageEnemy(enemies[0], 99999, null);
+      out.invincible = { hp: enemies[0].hp, alive: enemies[0].alive };
+      debugEnemyInvincible = false;
+      // 地上の敵の再出撃: 高度 20m から落下
+      const g = enemies[0];
+      damageEnemy(g, 99999, null);
+      window.__step(Math.ceil(6.6 * 60));
+      out.gruntRespawn = { alive: g.alive, height: +(g.pos.y - getFootprintGroundHeightAt(g.pos.x, g.pos.z, 0.95)).toFixed(1), falling: g.falling };
+      window.__step(90);
+      out.gruntLanded = { falling: g.falling, height: +(g.pos.y - getFootprintGroundHeightAt(g.pos.x, g.pos.z, 0.95)).toFixed(2) };
+      // ドローンの再出撃: 落下してから浮遊高度へ
+      const d = drones()[1];
+      damageEnemy(d, 99999, null);
+      window.__step(Math.ceil(6.6 * 60));
+      out.droneRespawn = { alive: d.alive, alt: +(d.pos.y + TORSO_CORE_Y - getDroneSurfaceY(d.pos.x, d.pos.z)).toFixed(1), falling: d.falling };
+      window.__step(360);
+      out.droneSettled = +(d.pos.y + TORSO_CORE_Y - getDroneSurfaceY(d.pos.x, d.pos.z)).toFixed(2);
+      // 自機の再出撃: 高度 20m から落下、10m より上では操作できない
+      mech.maxHp = 1000; mech.hp = 1000;
+      damagePlayer(99999, null);
+      window.__step(157);
+      const gy = getGroundHeightAt(mech.pos.x, mech.pos.z);
+      out.playerRespawn = { destroyed: mech.isDestroyed, height: +(mech.pos.y - gy).toFixed(1), locked: mech.dropLocked };
+      const stateBefore = mech.state;
+      triggerTapAction(); window.__step(2);
+      out.tapWhileLocked = mech.state === stateBefore && mech.state !== 'BOOST';
+      for (let i = 0; i < 120 && mech.dropLocked; i++) window.__step(1);
+      out.unlockHeight = +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1);
+      switchBattleArea('VOXEL_CITY'); window.__step(5);
+      out.dronesCity = drones().length;
+      return out;
+    });
+    check('ドローン: 全マップに出る', r.dronesArena === 2 && r.dronesCity === 3, r);
+    check('ドローン: 浮遊高度は 5〜10m', r.altArena.every((a) => a >= 4.9 && a <= 10.1), r.altArena);
+    check('ドローン: 一発の威力が低い連射機銃で撃ってくる', r.droneHits >= 10, r);
+    check('敵無敵: HP が 1 より下がらない', r.invincible.hp === 1 && r.invincible.alive, r.invincible);
+    check('再出撃: 地上の敵は高度 20m 付近から落下して着地する', r.gruntRespawn.alive && r.gruntRespawn.height > 14 && r.gruntRespawn.falling && !r.gruntLanded.falling && r.gruntLanded.height < 0.2, r);
+    check('再出撃: ドローンは落下してから浮遊高度へ戻る', r.droneRespawn.alive && r.droneRespawn.alt > 14 && r.droneSettled >= 4.9 && r.droneSettled <= 10.1, r);
+    check('再出撃: 自機は高度 20m から落下、10m より上では操作できない', !r.playerRespawn.destroyed && r.playerRespawn.height > 19 && r.playerRespawn.locked && r.tapWhileLocked, r);
+    check('再出撃: 高度 10m 以下で操作できるようになる', r.unlockHeight <= 10.05 && r.unlockHeight > 8, r);
+    check('ドローン・再出撃: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 12. ライバル機（1VS1・設定から呼び出し） ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const out = {};
+      startMode('DUEL', { seed: 31 }); window.__step(5);
+      out.duelEnemies = enemies.map((e) => e.kind);
+      const rv = enemies[0];
+      out.inMechs = mechs.includes(rv.mech) && rv.mech.ownerUnit === rv;
+      out.samePerformance = rv.maxHp === mech.maxHp && rv.hitRadius === mech.hitRadius && rv.mech !== mech;
+      mech.hp = 1e5; mech.maxHp = 1e5;
+      const p0 = rv.pos.clone();
+      const cmds = {};
+      const orig = queueMechCommand;
+      queueMechCommand = (m, cmd) => { if (m === rv.mech) cmds[cmd.type] = (cmds[cmd.type] || 0) + 1; return orig(m, cmd); };
+      window.__step(60 * 12);
+      queueMechCommand = orig;
+      out.cmds = cmds;
+      out.moved = rv.pos.distanceTo(p0);
+      out.playerDamaged = 1e5 - mech.hp;
+      out.rivalLocked = Boolean(rv.mech.lock.lockedTarget) || cmds.TAP > 0;
+      // 撃破 → 残骸 → 爆発 → 高度 20m から再出撃
+      damageEnemy(rv, 99999, null, bmHex('sky-400'), 20, new THREE.Vector3(1, 0, 0));
+      out.wreck = { alive: rv.alive, mechDestroyed: rv.mech.isDestroyed };
+      window.__step(Math.ceil(2.7 * 60));
+      out.respawn = { alive: rv.alive, height: +(rv.pos.y - getGroundHeightAt(rv.pos.x, rv.pos.z)).toFixed(1), locked: rv.mech.dropLocked };
+      // 設定から呼び出し（テストモード）
+      startMode('TEST', { seed: 32 }); window.__step(5);
+      const n0 = enemies.length, m0 = mechs.length;
+      setRivalSummoned(true);
+      out.summon = { added: enemies.length - n0, mechsAdded: mechs.length - m0 };
+      startMode('TEST', { seed: 33 }); window.__step(5);
+      out.persists = enemies.some((e) => e.kind === 'RIVAL');
+      setRivalSummoned(false);
+      out.removed = { rival: enemies.some((e) => e.kind === 'RIVAL'), mechs: mechs.length };
+      return out;
+    });
+    check('ライバル機: 1VS1 はライバル機だけ', JSON.stringify(r.duelEnemies) === JSON.stringify(['RIVAL']), r.duelEnemies);
+    check('ライバル機: 自機と同じ機体の仕組み（mechs に入り、HP・被弾コリジョンも同じ）', r.inMechs && r.samePerformance, r);
+    check('ライバル機: 自機と同じコマンドで動き、攻撃してくる', r.cmds.AIM > 0 && (r.cmds.FLICK || 0) + (r.cmds.TAP || 0) > 5 && r.moved > 5 && r.playerDamaged > 0, r);
+    check('ライバル機: 撃破で残骸になり、高度 20m から再出撃する', !r.wreck.alive && r.wreck.mechDestroyed && r.respawn.alive && r.respawn.height > 15 && r.respawn.locked, r);
+    check('ライバル機: 設定から呼べて、試合をやり直しても残り、外せる', r.summon.added === 1 && r.summon.mechsAdded === 1 && r.persists && !r.removed.rival && r.removed.mechs === 1, r);
+    check('ライバル機: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 13. 爆発の衝撃で吹き飛ぶ（上向きの勢い）・破片と火花は高く舞い上がりすぎない ---
+  {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(10);
+      enemyAttackEnabled = false;
+      const [a, b] = enemies;
+      const place = (e, x, z) => { e.homeX = x; e.homeZ = z; e.patrolR = 0; e.pos.set(x, getFootprintGroundHeightAt(x, z, 0.95) + 0.03, z); e.vel.set(0, 0, 0); };
+      place(a, 0, -20);
+      place(b, 3, -20);
+      b.hp = 1e5; b.maxHp = 1e5;   // 撃破されずに吹き飛ぶのを見る
+      mech.hp = 1e5; mech.maxHp = 1e5;
+      mech.pos.set(-3, getGroundHeightAt(-3, -20), -20); mech.vel.set(0, 0, 0); mech.isGrounded = true;
+      window.__step(2);
+      damageEnemy(a, 99999, null);
+      window.__step(119);
+      const n0 = particles.length, s0 = frictionSparks.length;
+      const by0 = b.pos.y;
+      window.__step(3);
+      const newParts = particles.slice(n0);
+      const vyMax = Math.max(...newParts.map((p) => Math.abs(p.vy)));
+      const hMax = Math.max(...newParts.map((p) => Math.hypot(p.vx, p.vz)));
+      const out = {
+        player: { grounded: mech.isGrounded, vy: +mech.vel.y.toFixed(2) },
+        grunt: { blown: b.blown, falling: b.falling, rose: +(b.pos.y - by0).toFixed(2) },
+        vyMax: +vyMax.toFixed(1), hMax: +hMax.toFixed(1)
+      };
+      window.__step(90);
+      out.gruntLanded = { blown: b.blown, falling: b.falling };
+      return out;
+    });
+    check('吹き飛び: 爆発に巻き込まれた自機は宙に浮く', !r.player.grounded && r.player.vy > 3, r.player);
+    check('吹き飛び: 爆発に巻き込まれた敵メカも宙に浮いて飛び、着地する', r.grunt.blown && r.grunt.falling && r.grunt.rose > 0.1 && !r.gruntLanded.blown && !r.gruntLanded.falling, r);
+    check('爆発の破片: 上下方向の飛散は水平より抑えてある', r.vyMax <= r.hMax * 0.45 && r.vyMax > 1, r);
+    check('吹き飛び: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

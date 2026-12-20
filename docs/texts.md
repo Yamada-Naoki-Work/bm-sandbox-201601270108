@@ -58,6 +58,8 @@
 | menu.test.desc | 自由に挙動・武装・カメラをテスト | Freely test movement, weapons and camera |
 | menu.m120.title | 120秒モード | 120-Second Mode |
 | menu.m120.desc | 120.00秒カウントダウン・撃破ペナルティ -10秒 | 120.00 s countdown / death penalty -10 s |
+| menu.duel.title | 1VS1 | 1VS1 |
+| menu.duel.desc | 自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト） | One-on-one with a rival of equal performance (PvP feel test) |
 
 ## バトルエリア
 
@@ -76,6 +78,10 @@
 | fb.reset_done | リセット完了 ({area}) | Reset complete ({area}) |
 | fb.mode120_start | 120秒モード開始 ({area})！ 撃破ペナルティ -10秒 | 120-second mode started ({area})! Death penalty -10 s |
 | fb.test_start | テストモード開始 ({area}) | Test mode started ({area}) |
+| fb.duel_start | 1VS1開始 ({area})！ 相手は自機と同じ性能のライバル機 | 1VS1 started ({area})! Your rival has the same performance as you |
+| fb.rival_on | ライバル機が出撃（自機と同じ性能） | Rival deployed (same performance as yours) |
+| fb.rival_off | ライバル機を撤収 | Rival withdrawn |
+| fb.drop_control | 高度10m：操作可能 | Altitude 10 m: controls online |
 | fb.mode120_reset | 120秒モード リセット | 120-second mode reset |
 
 ## 120秒モード・リザルト・ハイスコア
@@ -135,6 +141,10 @@
 | drawer.cam_dist | カメラ引き距離 | Camera distance |
 | drawer.comms_debug_off | 🐞 通話デバッグ: OFF | 🐞 Comms debug: OFF |
 | drawer.comms_debug_on | 🐞 通話デバッグ: ON（全セリフを自動再生） | 🐞 Comms debug: ON (auto-plays all lines) |
+| drawer.rival_off | 🤖 ライバル機: OFF | 🤖 Rival: OFF |
+| drawer.rival_on | 🤖 ライバル機: ON（自機と同じ性能） | 🤖 Rival: ON (same performance as yours) |
+| drawer.invincible_off | 🐞 敵無敵: OFF | 🐞 Invincible enemies: OFF |
+| drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |
 | drawer.reset_all | ↺ 設定をすべて初期値に戻す | ↺ Reset all settings to default |
 | fb.settings_reset | 設定を初期値に戻しました | Settings reset to default |
 | drawer.spring | ばねカメラ追従 | Spring camera follow |

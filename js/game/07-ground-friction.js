@@ -287,8 +287,9 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       0.38 + fxRandom() * 0.12, 1.3 + fxRandom() * 0.6, dustHex
     );
   }
-  // 四方へ放物線を描いて飛ぶ土くれ
+  // 四方へ放物線を描いて飛ぶ土くれ（高く舞い上がりすぎないよう、上向きの速さは控えめにして上限を設ける）
   const clodCount = 40;
+  const clodUpScale = Math.min(s, 1.6);
   const base = new THREE.Color(dustHex);
   for (let i = 0; i < clodCount; i++) {
     if (frictionClods.length >= MAX_FRICTION_CLODS) frictionClods.shift();
@@ -301,7 +302,7 @@ function spawnBlastGroundDust(x, y, z, groundRadius, dustHex) {
       y: y + 0.1 + fxRandom() * 0.3,
       z: z + (fxRandom() - 0.5) * 0.8 * s,
       vx: Math.cos(ang) * speed,
-      vy: (6.0 + fxRandom() * 9.0) * s,
+      vy: (2.0 + fxRandom() * 3.5) * clodUpScale,
       vz: Math.sin(ang) * speed,
       groundY: y,
       size: (0.09 + fxRandom() * 0.15) * s,
@@ -346,7 +347,7 @@ function spawnWreckSparkBurst(cx, cy, cz, groundY, count) {
 }
 
 // ---- 範囲爆発の火花（全方向へ放射状に飛ぶ光の筋。07b-area-explosion.js から呼ぶ）-------------------
-function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax) {
+function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax, verticalScale = 1) {
   for (let i = 0; i < count; i++) {
     if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
     const u = fxRandom() * 2 - 1;
@@ -357,7 +358,7 @@ function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax) {
     frictionSparks.push({
       x: cx, y: cy, z: cz,
       vx: Math.cos(th) * h * speed,
-      vy: u * speed,
+      vy: u * speed * verticalScale,
       vz: Math.sin(th) * h * speed,
       groundY,
       heat: 1.0,

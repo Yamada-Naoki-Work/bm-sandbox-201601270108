@@ -195,7 +195,7 @@ function startMode(modeKey, opts = {}) {
   resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
   if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
-  gameModeState.mode = modeKey === 'MODE_120' ? 'MODE_120' : 'TEST';
+  gameModeState.mode = (modeKey === 'MODE_120' || modeKey === 'DUEL') ? modeKey : 'TEST';
   gameModeState.screen = 'PLAYING';
   gameModeState.timerRemaining = MODE_120_DURATION;
   gameModeState.kills = 0;
@@ -208,7 +208,7 @@ function startMode(modeKey, opts = {}) {
   resetAll(
     gameModeState.mode === 'MODE_120'
       ? tx('fb.mode120_start', { area: areaCfg.label })
-      : tx('fb.test_start', { area: areaCfg.label })
+      : (gameModeState.mode === 'DUEL' ? tx('fb.duel_start', { area: areaCfg.label }) : tx('fb.test_start', { area: areaCfg.label }))
   );
   // 開始時の司令部の通話
   showComms(gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', 4, undefined, 'callname.hq');
@@ -255,6 +255,14 @@ start120ModeBtn.addEventListener('click', () => {
   MechAudio.playUiClick();
   startMode('MODE_120');
 });
+
+if (startDuelModeBtn) {
+  startDuelModeBtn.addEventListener('click', () => {
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    startMode('DUEL');
+  });
+}
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
 if (menuOpenErrLogBtn) {
@@ -358,6 +366,26 @@ if (commsDebugBtn) {
   });
   commsDebugBtn.style.opacity = '0.55';
 }
+if (invincibleDebugBtn) {
+  invincibleDebugBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    debugEnemyInvincible = !debugEnemyInvincible;
+    invincibleDebugBtn.textContent = debugEnemyInvincible ? tx('drawer.invincible_on') : tx('drawer.invincible_off');
+    invincibleDebugBtn.style.opacity = debugEnemyInvincible ? '' : '0.55';
+  });
+  invincibleDebugBtn.style.opacity = '0.55';
+}
+if (rivalBtn) {
+  rivalBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    setRivalSummoned(!rivalSummoned);
+    rivalBtn.textContent = rivalSummoned ? tx('drawer.rival_on') : tx('drawer.rival_off');
+    showActionFeedback(rivalSummoned ? tx('fb.rival_on') : tx('fb.rival_off'), rivalSummoned ? bmCss('amber-400') : bmCss('slate-400'));
+  });
+}
+
 function updateCommsHud(dt) {
   updateCommsDebug(dt);
   if (commsState.remaining <= 0) return;

@@ -55,7 +55,9 @@ js/game/09-player-camera.js 機体状態（createMechState / mechs / mech）・�
 js/game/10-movement-routing.js 入力状態・衝突解決・長押し（逆噴射ブレーキ）
 js/game/11-combat.js        敵・手榴弾・ダメージ・弾丸
 js/game/11b-mech-commands.js 機体への操作コマンド（TAP/FLICK/AIM/RETRO/EQUIP）の実行。入力とシミュレーションの境目
-js/game/11c-wreck-explosion.js 撃破された機体の残骸と爆発（予兆の火花・とどめの勢いで滑る残骸・2秒後に爆発・範囲ダメージ・誘爆・地面の砂煙）
+js/game/11c-wreck-explosion.js 再出撃の自由落下（高度20m・10m以下で操作可）、撃破された機体の残骸と爆発（予兆の火花・とどめの勢いで滑る残骸・2秒後に爆発・範囲ダメージ・誘爆・地面の砂煙）
+js/game/11d-drone.js        敵: 空中浮遊ドローン（全マップ。浮遊高度 5〜10m・連射機銃）
+js/game/11e-rival.js        敵: ライバル機（自機と同じ性能。1VS1 と設定の「ライバル機」）
 js/game/12-touch-input.js   スワイプ/タップ/フリックの判定（コマンドに変換して積む）とポインタイベント
 js/game/13-combat-update.js 射撃・ロックオン・敵/弾/エフェクト更新
 js/game/14-simulation.js    機体リグ更新と物理シミュレーション（simulateMech / updateSimulation）

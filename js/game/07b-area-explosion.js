@@ -15,6 +15,7 @@
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
 const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
+const AREA_EXPLOSION_DEBRIS_VERTICAL = 0.4; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球）
 const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
 const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
 const areaExplosions = [];
@@ -86,14 +87,15 @@ function spawnAreaExplosion(center, radius, opts = {}) {
     age: 0
   });
 
-  // ---- 全方向に飛び散る炎の粒と火花 ----
-  // 寿命のうちに半径くらいまで届く速さにする
+  // ---- 全方向に飛び散る炎の粒（破片）と火花 ----
+  // 寿命のうちに半径くらいまで届く速さにする。上下方向は AREA_EXPLOSION_DEBRIS_VERTICAL 倍に抑え、高く舞い上がりすぎないようにする
   const spd = radius / 0.36;
-  spawnRadialParticles(center, spd * 0.45, spd * 1.05, bmHex('red-500'), 34, 2.0, 0.32, 0.58);
-  spawnRadialParticles(center, spd * 0.35, spd * 0.95, bmHex('orange-500'), 34, 2.4, 0.30, 0.55);
-  spawnRadialParticles(center, spd * 0.25, spd * 0.75, bmHex('yellow-200'), 26, 1.8, 0.22, 0.42);
-  spawnRadialParticles(center, spd * 0.40, spd * 1.00, accentHex, 22, 1.6, 0.28, 0.50);
-  spawnBlastSparkBurst(center.x, center.y, center.z, groundY, Math.round(36 + radius * 4), 14 + radius * 1.6, 26 + radius * 2.4);
+  const vs = AREA_EXPLOSION_DEBRIS_VERTICAL;
+  spawnRadialParticles(center, spd * 0.45, spd * 1.05, bmHex('red-500'), 34, 2.0, 0.32, 0.58, vs);
+  spawnRadialParticles(center, spd * 0.35, spd * 0.95, bmHex('orange-500'), 34, 2.4, 0.30, 0.55, vs);
+  spawnRadialParticles(center, spd * 0.25, spd * 0.75, bmHex('yellow-200'), 26, 1.8, 0.22, 0.42, vs);
+  spawnRadialParticles(center, spd * 0.40, spd * 1.00, accentHex, 22, 1.6, 0.28, 0.50, vs);
+  spawnBlastSparkBurst(center.x, center.y, center.z, groundY, Math.round(36 + radius * 4), 14 + radius * 1.6, 26 + radius * 2.4, vs);
 }
 
 function disposeAreaExplosion(fx) {

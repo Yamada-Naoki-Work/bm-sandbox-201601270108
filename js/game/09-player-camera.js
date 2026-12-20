@@ -68,7 +68,9 @@ function createMechState(opts = {}) {
     rightRecoil: 0,
     isDestroyed: false,
     respawnTimer: 0,
-    hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,  // 被弾のコリジョン半径（m）。爆発範囲の基準
+    hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,
+    dropLocked: false,                              // 再出撃の降下中（高度 DROP_CONTROL_HEIGHT 以下になるまで操作不可）
+    ownerUnit: null,                                // 敵として出ている機体（ライバル機）なら、その敵ユニット（11e-rival.js）  // 被弾のコリジョン半径（m）。爆発範囲の基準
     wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）
     wreckRadius: 0,                                 // 爆発の半径（m）
     wreckSparkTimer: 0,                             // 爆発予兆の火花を次に出すまでの秒（見た目だけ）
@@ -89,12 +91,12 @@ function getMechRig(m) {
   return m.isLocal ? playerRig : m.rig;
 }
 
-function getArmMuzzleWorldPos(armKey) {
+function getArmMuzzleWorldPos(armKey, m = mech) {
   const side = armKey === 'LEFT' ? -0.72 : 0.72;
-  const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-  const right = new THREE.Vector3(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw));
+  const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
   const muzzleY = TORSO_CORE_Y + 0.14;
-  return mech.pos.clone()
+  return m.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
     .addScaledVector(fwd, 1.15);

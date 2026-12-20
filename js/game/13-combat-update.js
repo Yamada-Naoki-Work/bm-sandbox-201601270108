@@ -9,10 +9,12 @@
 // カメラの衝撃を従来の強さにする recoilKick の値（ATR 重ライフル）。これより小さい武器は比例して弱くなる
 const CAM_KICK_REF_RECOILKICK = 27.5;
 
-function fireArmShot(armKey, weapon, target) {
+// shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
+function fireArmShot(armKey, weapon, target, shooter = mech) {
   if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
-  triggerHaptic(weapon.vibrate);
-  const muzzle = getArmMuzzleWorldPos(armKey);
+  const isLocal = shooter.isLocal;
+  if (isLocal) triggerHaptic(weapon.vibrate);
+  const muzzle = getArmMuzzleWorldPos(armKey, shooter);
   const aimPos = getEnemyCoreCenter(target);
   const dist = muzzle.distanceTo(aimPos);
   const tof = dist / weapon.bulletSpeed;
@@ -23,7 +25,7 @@ function fireArmShot(armKey, weapon, target) {
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
-  const armState = armKey === 'LEFT' ? lockSystem.left : lockSystem.right;
+  const armState = armKey === 'LEFT' ? shooter.lock.left : shooter.lock.right;
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;
 
@@ -34,11 +36,11 @@ function fireArmShot(armKey, weapon, target) {
     dir.y += (simRandom() - 0.5) * sp;
     dir.z += (simRandom() - 0.5) * sp;
     dir.normalize();
-    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, true, mech.pos, impactPerPellet);
+    spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet);
   }
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
-    const kickMul = getBoostThrustMultiplier();
+    const kickMul = getBoostThrustMultiplier(shooter);
     const kickSpeed = weapon.recoilKick * kickMul;
     const backX = -baseDir.x;
     const backZ = -baseDir.z;
@@ -46,27 +48,30 @@ function fireArmShot(armKey, weapon, target) {
     if (horizLen > 1e-4) {
       const nx = backX / horizLen;
       const nz = backZ / horizLen;
-      mech.vel.x += nx * kickSpeed;
-      mech.vel.z += nz * kickSpeed;
+      shooter.vel.x += nx * kickSpeed;
+      shooter.vel.z += nz * kickSpeed;
       // ばねカメラへの衝撃。ばねの座標はカメラ基準（x=横, z=前後）なので、押される向き（ワールド）を機体のヨーで回して渡す。
       // 大きさは recoilKick に比例させる（ATR=27.5 のとき従来の強さ。AR など小さな反動で大きく揺れないようにする）
-      const camKickScale = Math.min(1, weapon.recoilKick / CAM_KICK_REF_RECOILKICK);
-      const localKickX = nx * Math.cos(mech.yaw) + nz * -Math.sin(mech.yaw);
-      const localKickZ = nx * -Math.sin(mech.yaw) + nz * -Math.cos(mech.yaw);
-      kickSpringCamera(localKickX * 5.2 * kickMul * camKickScale, 0, localKickZ * 6.8 * kickMul * camKickScale);
+      if (isLocal) {
+        const camKickScale = Math.min(1, weapon.recoilKick / CAM_KICK_REF_RECOILKICK);
+        const localKickX = nx * Math.cos(mech.yaw) + nz * -Math.sin(mech.yaw);
+        const localKickZ = nx * -Math.sin(mech.yaw) + nz * -Math.cos(mech.yaw);
+        kickSpringCamera(localKickX * 5.2 * kickMul * camKickScale, 0, localKickZ * 6.8 * kickMul * camKickScale);
+        showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
+      }
       spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
-      showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
     }
   }
 
-  if (armKey === 'LEFT') mech.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
-  else mech.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
-  MechAudio.playShot(equippedArms[armKey]);
+  if (armKey === 'LEFT') shooter.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
+  else shooter.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
+  if (isLocal) MechAudio.playShot(shooter.equippedArms[armKey]);
   spawnParticles(muzzle, baseDir.clone().multiplyScalar(4), weapon.color, 3, 2);
 }
 
-function updateArmWeapon(armKey, armState, target, dist, dt) {
-  const weaponCode = equippedArms[armKey];
+// shooter: 撃つ機体（省略時は自機）。降下中（dropLocked）は撃たない
+function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
+  const weaponCode = shooter.equippedArms[armKey];
   const w = WEAPONS[weaponCode];
   if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
 
@@ -117,7 +122,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
   if (armState.burstRemaining > 0) {
     armState.burstTimer -= dt;
     if (armState.burstTimer <= 0) {
-      fireArmShot(armKey, w, target);
+      fireArmShot(armKey, w, target, shooter);
       armState.burstRemaining--;
       armState.burstTimer = w.burstInterval;
       if (armState.burstRemaining <= 0) {
@@ -127,7 +132,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
       }
     }
   } else if (target && target.alive && inRange) {
-    const muzzlePos = getArmMuzzleWorldPos(armKey);
+    const muzzlePos = getArmMuzzleWorldPos(armKey, shooter);
     const clearShot = hasBulletPathClear(muzzlePos, target.pos);
     if (clearShot) {
       armState.acquireTimer += dt;
@@ -135,8 +140,9 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      if (autoFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
-        if (weaponCode === 'GR') {
+      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked;
+      if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
+        if (weaponCode === 'GR' && shooter.isLocal) {
           spawnPlayerGrenade(w, target);
           armState.recoilDuration = w.recoil || 0.65;
           armState.recoilTimer = armState.recoilDuration;
@@ -144,7 +150,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt) {
           armState.lockProgress = 0;
           armState.acquireTimer = 0;
         } else {
-          fireArmShot(armKey, w, target);
+          fireArmShot(armKey, w, target, shooter);
           if (w.burstCount > 1) {
             armState.burstRemaining = w.burstCount - 1;
             armState.burstTimer = w.burstInterval;
@@ -343,14 +349,64 @@ function updateEnemies(dt, elapsedSec) {
     if (!e.alive) {
       e.respawnTimer -= dt;
       if (e.respawnTimer <= 0 && !(e.wreckTimer > 0)) {
-        e.alive = true;
-        e.hp = e.maxHp;
-        e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03, e.homeZ);
-        e.vel.set(0, 0, 0);
-        e.rig.root.visible = true;
+        // 再出撃は高度 RESPAWN_DROP_HEIGHT からの自由落下（11c-wreck-explosion.js）
+        if (e.kind === 'RIVAL') {
+          respawnRivalUnit(e);
+        } else if (e.kind === 'DRONE') {
+          respawnDroneUnit(e);
+        } else {
+          e.alive = true;
+          e.hp = e.maxHp;
+          e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03 + RESPAWN_DROP_HEIGHT, e.homeZ);
+          e.vel.set(0, 0, 0);
+          e.falling = true;
+          e.blown = false;
+          e.dropVy = 0;
+          e.rig.root.visible = true;
+        }
         spawnParticles(getEnemyCoreCenter(e), new THREE.Vector3(0, 3, 0), bmHex('sky-400'), 14, 7);
       }
       continue;
+    }
+    if (e.kind === 'DRONE') {
+      updateDroneUnit(e, dt, elapsedSec, canCombat);
+      continue;
+    }
+    if (e.kind === 'RIVAL') {
+      updateRivalUnit(e, dt, elapsedSec, canCombat);
+      continue;
+    }
+
+    // 再出撃の自由落下。高度 DROP_CONTROL_HEIGHT より上では何もできない
+    if (e.falling) {
+      const fallGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+      e.dropVy -= GRAVITY * dt;
+      e.pos.y += e.dropVy * dt;
+      if (e.pos.y <= fallGroundY) {
+        e.pos.y = fallGroundY;
+        e.falling = false;
+        e.blown = false;
+        e.dropVy = 0;
+      } else if (e.blown || e.pos.y - fallGroundY > DROP_CONTROL_HEIGHT) {
+        // 爆風で吹き飛んでいるあいだは AI を止め、受けた勢いのまま飛ぶ
+        if (e.blown) {
+          const drag = Math.exp(-WRECK_AIR_DRAG * dt);
+          e.vel.x *= drag;
+          e.vel.z *= drag;
+          const bx = e.pos.x + e.vel.x * dt;
+          const bz = e.pos.z + e.vel.z * dt;
+          if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
+            e.pos.x = THREE.MathUtils.clamp(bx, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+            e.pos.z = THREE.MathUtils.clamp(bz, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+          } else {
+            e.vel.x = 0;
+            e.vel.z = 0;
+          }
+        }
+        e.rig.root.position.copy(e.pos);
+        e.rig.root.rotation.y = e.yaw;
+        continue;
+      }
     }
 
     const ang = elapsedSec * 0.45 + e.phase;
@@ -405,7 +461,9 @@ function updateEnemies(dt, elapsedSec) {
     e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
     e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
     const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
-    if (targetGroundY >= e.pos.y) {
+    if (e.falling) {
+      // 落下中（高度 DROP_CONTROL_HEIGHT 以下）は、高さは上の自由落下にまかせる
+    } else if (targetGroundY >= e.pos.y) {
       e.pos.y = targetGroundY;
     } else {
       e.pos.y += (targetGroundY - e.pos.y) * (1.0 - Math.exp(-16.0 * dt));
@@ -644,6 +702,7 @@ function updateProjectiles(dt) {
               (p.impactForce || 19.0) * falloff,
               dir
             );
+            applyBlastLift(e, (p.impactForce || 19.0) * falloff);
           }
         }
       }

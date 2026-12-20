@@ -66,6 +66,10 @@
             <span class="mode-btn-title" data-i18n="menu.m120.title">120秒モード</span>
             <span class="mode-btn-desc" data-i18n="menu.m120.desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
           </button>
+          <button type="button" class="mode-select-btn duel" id="startDuelModeBtn">
+            <span class="mode-btn-title" data-i18n="menu.duel.title">1VS1</span>
+            <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
+          </button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -221,6 +225,9 @@
         <div class="slider-item">
           <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
         </div>
+        <div class="slider-item">
+          <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
+        </div>
         <div class="spec-box" id="weaponSpecBox"></div>
         <div class="slider-item">
           <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
@@ -262,6 +269,9 @@
         <div class="slider-item">
           <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
         </div>
+        <div class="slider-item">
+          <button type="button" class="hud-btn secondary" id="invincibleDebugBtn" style="width:100%;" data-i18n="drawer.invincible_off">🐞 敵無敵: OFF</button>
+        </div>
       </div>
     </div>
 
@@ -284,7 +294,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00091.20261221_00-00-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00093.20261221_01-00-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
