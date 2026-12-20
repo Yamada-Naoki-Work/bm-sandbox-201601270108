@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00077.20261220_17-00-00]
+- Comms HUD in landscape: anchored to the bottom of the screen (bottom 34px) instead of the top, so it fits any screen height
+
 [Ver.1.02.00076.20261220_16-30-00]
 - Comms HUD in landscape: moved down below the lower end of the reticle arcs (top 290px) so it no longer overlaps the reticle; portrait is unchanged
 

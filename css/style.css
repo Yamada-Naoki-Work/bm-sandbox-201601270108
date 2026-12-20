@@ -1172,9 +1172,9 @@ html, body {
   overflow-wrap: anywhere;
 }
 .comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px); }
-/* 横持ち: 画面が低く、照準の円弧と重なるので、円弧の下端より下（画面の下側）へ移す */
+/* 横持ち: 画面が低く、照準の円弧と重なるので、画面の下側へ移す。画面の高さが機種で違うため、top ではなく bottom 基準にする */
 @media (orientation: landscape) {
-  .comms-hud { --comms-top: 290px; }
+  .comms-hud { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 34px); }
 }
 html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 
