@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00163.20261221_17-54-49]
+- City map catapult: the launch point is now a fully random spot on the outer ring (random angle, simRandom so it stays deterministic per match seed), for both battle start and respawn, for the player and the rival. Units are shot toward the map center; at the top launch speed they land about 95 m inside the ring. The square test arena keeps the old rule (edge in line with the spawn point)
+- Test 25 now checks distance from the center (circle), that the launch heads to the center, and that 12 launches give 12 different angles covering all four quadrants
+
 [Ver.1.02.00162.20261221_17-48-47]
 - City map: a translucent blue wall now marks the circular boundary (addArenaBoundaryField). Each point of the wall fades by its horizontal distance from the player: fully clear beyond 45 m, rising to 30% opacity within 8 m (BOUNDARY_FIELD_*), so only the part near you shows. It also fades with height above the player, and has a faint 4 m grid with brighter lines (still capped at 30%). Visual only; the boundary itself is unchanged
 

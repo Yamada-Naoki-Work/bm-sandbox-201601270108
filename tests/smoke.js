@@ -1455,7 +1455,14 @@ async function openPage(browser, opts = {}) {
       switchBattleArea('VOXEL_CITY'); window.__step(2);
       startMode('TEST', { seed: 5 });
       const cfg = BATTLE_AREAS[currentAreaKey];
-      out.city = { area: currentAreaKey, locked: mech.dropLocked, h: +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1), edge: +Math.max(Math.abs(mech.pos.x), Math.abs(mech.pos.z)).toFixed(1), half: ARENA_HALF, hSpeed: +Math.hypot(mech.vel.x, mech.vel.z).toFixed(1) };
+      out.city = { area: currentAreaKey, locked: mech.dropLocked, h: +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1), edge: +Math.hypot(mech.pos.x, mech.pos.z).toFixed(1), half: ARENA_HALF, hSpeed: +Math.hypot(mech.vel.x, mech.vel.z).toFixed(1),
+        toCenter: (-(mech.pos.x * mech.vel.x + mech.pos.z * mech.vel.z) / (Math.hypot(mech.pos.x, mech.pos.z) * Math.hypot(mech.vel.x, mech.vel.z))) > 0.99 };
+      // 射出の位置は外周上のランダム: 何度も射出して角度がばらつくこと（バトル開始・再出撃で共通の catapultLaunch）
+      const angs = [];
+      for (let k = 0; k < 12; k++) { catapultLaunch(mech, cfg.spawnX, cfg.spawnZ); angs.push(Math.atan2(mech.pos.z, mech.pos.x)); }
+      const quad = new Set(angs.map((a) => Math.floor(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 2))));
+      out.randomAngles = { distinct: new Set(angs.map((a) => a.toFixed(3))).size, quadrants: quad.size };
+      startMode('TEST', { seed: 5 });
       for (let i = 0; i < 400 && !mech.isGrounded; i++) window.__step(1);
       out.landed = mech.isGrounded && !mech.dropLocked;
       // 市街地は円形: 角の方向へ走り続けても、半径 ARENA_HALF の円の内側で止まる（正方形の角までは行けない）
@@ -1467,7 +1474,8 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('バトル開始: 標準アリーナは出撃地点の地上から', r.arena.grounded && !r.arena.locked && r.arena.h < 0.5, r);
-    check('バトル開始: 市街地はマップ端の上空 30m からカタパルト射出し、着地して操作できる', r.city.area === 'VOXEL_CITY' && r.city.locked && r.city.h > 29 && r.city.edge > r.city.half - 6 && r.city.hSpeed >= 40 && r.landed, r);
+    check('バトル開始: 市街地はマップ端の上空 30m からカタパルト射出し、着地して操作できる', r.city.area === 'VOXEL_CITY' && r.city.locked && r.city.h > 29 && r.city.edge > r.city.half - 6 && r.city.hSpeed >= 40 && r.city.toCenter && r.landed, r);
+    check('市街地: カタパルトの射出地点は外周上のランダム（12回で全て違う角度、4方向とも出る）', r.randomAngles.distinct === 12 && r.randomAngles.quadrants === 4, r);
     check('市街地: 円形のマップ（角の方向へは半径の内側までしか行けない）', r.circle && r.cornerR < r.city.half - 2 && r.cornerR > r.city.half - 4 && r.outsideCorner, r);
     check('バトル開始: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

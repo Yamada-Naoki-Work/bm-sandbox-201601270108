@@ -484,7 +484,8 @@ function updateGameModeTimer(dt) {
 // ---------------------------------------------------------------- カタパルト射出（再出撃）
 // 再出撃（リスポーン）は、マップ端の上空 CATAPULT_HEIGHT から、出撃地点へ向けて強い推力で弾き出された状態で始まる。
 // 射出の位置: マップの中心から出撃地点の方向へ伸ばした先のマップ端（端から CATAPULT_EDGE_MARGIN 内側）。
-// 射出の速さ: 空中の抵抗と重力のもとで、だいたい出撃地点に着地する速さ（CATAPULT_SPEED_MIN〜MAX に収める）
+// 円形のマップ（市街地）: 射出の位置は外周上の完全ランダム（勝敗に関わるので simRandom）。マップの中心へ向けて弾き出す（バトル開始・再出撃で共通）。
+// 射出の速さ: 空中の抵抗と重力のもとで、だいたい出撃地点（円形なら中心）に着地する速さ（CATAPULT_SPEED_MIN〜MAX に収める。円形では上限で中心の手前 約95m に着地）
 const CATAPULT_HEIGHT = 30;            // 地面からの高さ（m）
 const CATAPULT_EDGE_MARGIN = 4;        // マップ端から内側へ（m）
 const CATAPULT_UP_SPEED = 4;           // 射出の上向きの速さ（m/秒）
@@ -492,13 +493,22 @@ const CATAPULT_SPEED_MIN = 40;         // 水平の速さの下限・上限（m/
 const CATAPULT_SPEED_MAX = 90;
 const CATAPULT_AIR_DRAG = 0.55;        // 空中で何もしていないときの水平の抵抗（integratePlayerMotion と同じ値）
 function catapultLaunch(m, targetX, targetZ) {
+  if (ARENA_CIRCLE) {
+    const ang = simRandom() * Math.PI * 2;
+    // 外周上のランダムな点から、中心を目標にする
+    targetX = 0; targetZ = 0;
+    return catapultLaunchFrom(m, Math.cos(ang) * (ARENA_HALF - CATAPULT_EDGE_MARGIN), Math.sin(ang) * (ARENA_HALF - CATAPULT_EDGE_MARGIN), targetX, targetZ);
+  }
   // 中心から出撃地点への向き（出撃地点が中心なら +Z 側の端から）
   let dx = targetX, dz = targetZ;
   if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
   // マップの端まで伸ばす（円形なら半径、正方形なら辺まで）
   const scale = ARENA_CIRCLE ? edge / Math.hypot(dx, dz) : edge / Math.max(Math.abs(dx), Math.abs(dz));
-  const sx = dx * scale, sz = dz * scale;
+  return catapultLaunchFrom(m, dx * scale, dz * scale, targetX, targetZ);
+}
+// 射出位置 (sx, sz) の上空から、(targetX, targetZ) へ向けて弾き出す
+function catapultLaunchFrom(m, sx, sz, targetX, targetZ) {
   const groundY = getGroundHeightAt(sx, sz);
   // 出撃地点へ向かう水平方向
   let hx = targetX - sx, hz = targetZ - sz;
