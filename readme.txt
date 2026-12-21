@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00169.20261221_19-42-30]
+- Network test page (tools/net-spike/): on a desktop PC (Windows, Mac or Linux) with a camera connected, the invite QR screen now shows "📷 Read with camera (desktop PC)". It opens the PC's webcam so the reply QR on the phone can simply be held up to it. The preview is mirrored like a mirror (easier to aim with a front-facing webcam), a higher resolution is requested, and a camera picker appears when there are two or more cameras. Phones do not show the button. A desktop PC joining as a client also uses this webcam mode to read the invite QR
+- The camera needs a secure page (https or localhost), so it works on the public GitHub Pages copy
+- tests/smoke.js: new section 31 (a fake webcam showing a reply QR: the PC button appears, the QR is read and applied, the preview is mirrored, and phones do not get the button). Test asset: tests/assets/fake-answer-qr.png
+
 [Ver.1.02.00168.20261221_19-33-31]
 - Main menu: pressing Test Mode now opens a small window before the battle. Choose enemy attacks (on / off) and which enemies appear: rival only, everything but the rival (the previous test mode, and the default), or everything. Press Launch to start, or Cancel to go back. The choice is remembered on this device (localStorage bm.testBattle.v1) and also updates the Enemy attack and Rival buttons in the settings panel (applyEnemyOptions in js/game/16-app-ui.js; testRivalOnly in js/game/11e-rival.js). Restarting the test battle keeps the same enemies
 - 120-second mode and 1VS1 started from the menu always use the standard setup (enemy attacks on, no extra rival), so test settings do not carry over into scored play

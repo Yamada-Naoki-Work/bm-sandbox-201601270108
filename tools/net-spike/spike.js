@@ -105,11 +105,63 @@ async function warmCamera() {
   }
 }
 
-async function openScanner(title, onText) {
+// デスクトップPC（Windows・Mac・Linux）か。iPad は Mac と名乗るので、タッチ対応で除く
+function isDesktopPc() {
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return false;
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return false;
+  return true;
+}
+// カメラ（映像入力）が1台以上つながっているか（許可の前でも台数は分かる）
+async function listCameras() {
+  try {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return [];
+    return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput');
+  } catch (_) { return []; }
+}
+// 招待QRの画面: デスクトップPCでカメラがあるときだけ「カメラで読み取る（デスクトップPC）」を出す
+async function updatePcScanButton() {
+  const show = window.isSecureContext && isDesktopPc() && (await listCameras()).length > 0;
+  $('btnScanAnswerPc').hidden = !show;
+}
+
+// デスクトップPC用: 正面のウェブカメラ（向きの指定なし・高めの解像度）。プレビューは鏡に映したように左右反転して見せる
+function scannerConstraints(pc) {
+  if (!pc) return { video: { facingMode: 'environment' }, audio: false };
+  const id = $('camSelect').value;
+  return { video: Object.assign({ width: { ideal: 1280 }, height: { ideal: 720 } }, id ? { deviceId: { exact: id } } : {}), audio: false };
+}
+async function startScanStream(pc) {
+  cancelAnimationFrame(scanRaf);
+  if (scanStream) scanStream.getTracks().forEach((t) => t.stop());
+  scanStream = await navigator.mediaDevices.getUserMedia(scannerConstraints(pc));
+  const video = $('scanVideo');
+  video.classList.toggle('mirror', pc);
+  video.srcObject = scanStream;
+  await video.play();
+  app.cameraWarm = true;
+  if (pc) {
+    // 許可のあとならカメラの名前が分かる。2台以上なら選べるようにする
+    const cams = await listCameras();
+    const sel = $('camSelect');
+    const cur = scanStream.getVideoTracks()[0] && scanStream.getVideoTracks()[0].getSettings().deviceId;
+    sel.innerHTML = '';
+    cams.forEach((c, i) => { const o = document.createElement('option'); o.value = c.deviceId; o.textContent = c.label || `カメラ ${i + 1}`; sel.appendChild(o); });
+    if (cur) sel.value = cur;
+    sel.hidden = cams.length < 2;
+  }
+  scanLoop();
+}
+
+// opts.pc: デスクトップPCのウェブカメラで読む
+async function openScanner(title, onText, opts = {}) {
   app.scanTarget = onText;
+  app.scanPc = !!opts.pc;
   $('scanTitle').textContent = title;
   $('scanError').textContent = '';
   $('pasteText').value = '';
+  $('scanPcHint').hidden = !opts.pc;
+  $('camSelect').hidden = true;
   updatePasteCount();
   show('scanScreen');
   if (!window.isSecureContext || !navigator.mediaDevices) {
@@ -117,12 +169,7 @@ async function openScanner(title, onText) {
     return;
   }
   try {
-    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    const video = $('scanVideo');
-    video.srcObject = scanStream;
-    await video.play();
-    app.cameraWarm = true;
-    scanLoop();
+    await startScanStream(!!opts.pc);
   } catch (e) {
     $('scanError').textContent = 'カメラを起動できません（' + e.name + '）。「写真で読む」か、下に相手の画面の数字を入力してください。';
   }
@@ -391,14 +438,15 @@ async function addGuest() {
     log(`枠${slot}: 数字のコード ${digits ? digits.length + '桁' : '作れず'}`);
     showCode('offer', text, `枠${slot} の招待`, digits);
     show('offerScreen');
+    updatePcScanButton();
   } catch (e) {
     log(`枠${slot}: 招待コード作成に失敗 ${e.message}`);
     alert(e.message);
   }
 }
 
-function scanAnswer() {
-  openScanner('クライアント画面の返事QRを読む', async (text) => {
+function scanAnswer(opts = {}) {
+  openScanner(opts.pc ? 'PCのカメラで返事QRを読む' : 'クライアント画面の返事QRを読む', async (text) => {
     try {
       const slot = await bmApplyAnswer(findPendingPeer(text), text);
       log(`枠${slot}: 返事コードを適用。接続待ち…`);
@@ -409,7 +457,7 @@ function scanAnswer() {
       alert(e.message);
       show('offerScreen');
     }
-  });
+  }, opts);
 }
 
 function findPendingPeer(answerText) {
@@ -425,7 +473,7 @@ async function startClient() {
   app.role = 'client';
   log('クライアントとして開始\n' + deviceSummary());
   await warmCamera();
-  openScanner('ホスト画面の招待QRを読む', acceptInvite);
+  openScanner('ホスト画面の招待QRを読む', acceptInvite, { pc: isDesktopPc() });
 }
 
 async function acceptInvite(text) {
@@ -462,7 +510,9 @@ window.addEventListener('DOMContentLoaded', () => {
   $('btnHost').onclick = startHost;
   $('btnClient').onclick = startClient;
   $('btnAddGuest').onclick = addGuest;
-  $('btnScanAnswer').onclick = scanAnswer;
+  $('btnScanAnswer').onclick = () => scanAnswer();
+  $('btnScanAnswerPc').onclick = () => scanAnswer({ pc: true });
+  $('camSelect').onchange = () => { startScanStream(true).catch((e) => { $('scanError').textContent = 'カメラを切り替えられません（' + e.name + '）'; }); };
   $('btnOfferBack').onclick = () => show('hostScreen');
   $('btnScanCancel').onclick = () => { closeScanner(); show(app.role === 'host' ? 'offerScreen' : 'menuScreen'); };
   $('btnPhoto').onclick = () => $('photoInput').click();

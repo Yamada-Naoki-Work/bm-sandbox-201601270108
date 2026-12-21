@@ -1670,6 +1670,41 @@ async function openPage(browser, opts = {}) {
     check('通信検証（数字のコード）: ICE の値の差し替えをブラウザが拒んでも、桁が増えるだけで接続できる', b.connected && b.offerDigits > a.offerDigits && b.errors.length === 0, b);
   }
 
+  // --- 31. 通信検証ページ: デスクトップPCでカメラがあれば「カメラで読み取る（デスクトップPC）」でウェブカメラから返事QRを読む ---
+  // 偽のカメラ（返事QRを映した映像）を使う。カメラは安全な接続でないと使えないので、ローカルのサーバーで開く
+  if (want('31')) {
+    const os = require('os');
+    const { execFileSync } = require('child_process');
+    const http = require('http');
+    const y4m = path.join(os.tmpdir(), 'bm-fake-answer-qr.y4m');
+    let out = {};
+    try {
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-loop', '1', '-i', path.join(__dirname, 'assets', 'fake-answer-qr.png'), '-vf', 'scale=-2:560,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=0x303030,format=yuv420p', '-t', '2', '-r', '10', y4m]);
+      const types = { '.html': 'text/html', '.js': 'application/javascript' };
+      const server = http.createServer((req, res) => {
+        const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+        if (!f.startsWith(ROOT) || !fs.existsSync(f)) { res.writeHead(404); res.end(); return; }
+        res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+      });
+      await new Promise((r) => server.listen(0, '127.0.0.1', r));
+      const url = `http://localhost:${server.address().port}/tools/net-spike/index.html`;
+      const camBrowser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${y4m}`] });
+      const open = async (ua) => { const c = await camBrowser.newContext(Object.assign({ viewport: { width: 1280, height: 800 } }, ua ? { userAgent: ua } : {})); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(url); await p.click('#btnHost'); await p.click('#btnAddGuest'); await p.waitForFunction(() => !document.getElementById('offerScreen').hidden, null, { timeout: 20000 }); await p.waitForTimeout(300); return { p, errs }; };
+      const pc = await open();
+      out.pcButton = await pc.p.evaluate(() => !document.getElementById('btnScanAnswerPc').hidden);
+      await pc.p.click('#btnScanAnswerPc');
+      out.applied = await pc.p.waitForFunction(() => /返事コードを適用/.test(document.getElementById('log').textContent), null, { timeout: 10000 }).then(() => true, () => false);
+      out.mirror = await pc.p.evaluate(() => document.getElementById('scanVideo').classList.contains('mirror'));
+      out.errors = pc.errs;
+      const phone = await open('Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36');
+      out.phoneHidden = await phone.p.evaluate(() => document.getElementById('btnScanAnswerPc').hidden);
+      await camBrowser.close();
+      server.close();
+    } catch (e) { out.fail = e.message; }
+    check('通信検証（PCのカメラ）: デスクトップPCでカメラがあればボタンを出し、ウェブカメラから返事QRを読んで適用する', out.pcButton && out.applied && out.mirror && out.errors.length === 0, out);
+    check('通信検証（PCのカメラ）: スマホではボタンを出さない', out.phoneHidden === true, out);
+  }
+
   endSection();
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
