@@ -74,6 +74,7 @@ tools/net-spike/              対人VS の通信検証ページ（開発用。�
 readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
 tests/smoke.js                スモークテストと挙動の指紋（fingerprint.json）
+docs/rig-spec.md              機体リグの取り決め（骨の名前・ソケット・座標と単位・ゲームの値と見た目の分離）。Blender・UE5 のモデルもこれに合わせる
 docs/texts.md                 画面表示テキストの元データ（キー｜ja｜en の表。編集して python build.py）
 ```
 

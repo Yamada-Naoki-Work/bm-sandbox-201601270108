@@ -1765,6 +1765,49 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 33. リグの取り決め（docs/rig-spec.md）: 骨の名前・ソケットがそろい、ゲームの大きさは見た目から測らない ---
+  if (want('33')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const out = {};
+      for (const style of ['VANGUARD', 'IRONCLAD']) {
+        const rig = buildMechRig(PLAYER_PALETTES[playerFrameStyle], style);
+        rig.root.updateMatrixWorld(true);
+        const names = new Set(); rig.root.traverse((o) => { if (o.name) names.add(o.name); });
+        const local = (n) => { const v = new THREE.Vector3(); rig.sockets[n].getWorldPosition(v); return v.sub(rig.root.position); };
+        out[style] = {
+          missingBones: RIG_BONES.filter((n) => !names.has(n)),
+          missingSockets: RIG_SOCKETS.filter((n) => !rig.sockets[n] || !names.has(n)),
+          bound: rig.boundRadius === MECH_BOUND_RADIUS[style],
+          // ソケットの位置の確かめ: 銃口は前（-Z）、背部の噴射口・脹脛のスラスターは後ろ（+Z）、踵は低い、胴の中心は TORSO_CORE_Y、左右は符号どおり
+          muzzleFront: local('muzzle_l').z < -0.5 && local('muzzle_r').z < -0.5,
+          backBehind: local('thruster_back_l').z > 0.4 && local('thruster_calf_r').z > 0.2,
+          heelLow: local('heel_anchor_l').y < 0.4,
+          core: Math.abs(local('core').y - TORSO_CORE_Y) < 1e-6,
+          sides: local('muzzle_l').x < 0 && local('muzzle_r').x > 0 && local('thruster_shoulder_l').x < 0 && local('thruster_shoulder_r').x > 0,
+          trailFromSockets: rig.trailAnchors.leftTip === rig.sockets.trail_tip_l && rig.trailAnchors.rightNozzle === rig.sockets.trail_nozzle_r
+        };
+        // 見た目に大きな部品を足しても、ゲームの大きさは変わらない（測っていない）
+        rig.root.add(new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10)));
+        out[style].stillFixed = rig.boundRadius === MECH_BOUND_RADIUS[style];
+        scene.remove(rig.root);
+      }
+      const drone = enemies.find((e) => e.kind === 'DRONE');
+      out.drone = drone && drone.rig.boundRadius === DRONE_BOUND_RADIUS;
+      out.values = { V: MECH_BOUND_RADIUS.VANGUARD, I: MECH_BOUND_RADIUS.IRONCLAD, D: DRONE_BOUND_RADIUS };
+      return out;
+    });
+    for (const style of ['VANGUARD', 'IRONCLAD']) {
+      const s = r[style];
+      check(`リグ（${style}）: 骨の名前とソケットがそろっている`, s.missingBones.length === 0 && s.missingSockets.length === 0, s);
+      check(`リグ（${style}）: ソケットの位置が取り決めどおり（銃口は前・噴射口は後ろ・左右・胴の中心）`, s.muzzleFront && s.backBehind && s.heelLow && s.core && s.sides && s.trailFromSockets, s);
+      check(`リグ（${style}）: 機体の大きさ（爆発の範囲の基準）は固定値で、見た目を変えても変わらない`, s.bound && s.stillFixed, s);
+    }
+    check('リグ: ドローンの大きさも固定値／値は 00174 まで測っていたものと同じ', r.drone && r.values.V === 2.37 && r.values.I === 2.45 && r.values.D === 1.72, r);
+    check('リグ: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   endSection();
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);

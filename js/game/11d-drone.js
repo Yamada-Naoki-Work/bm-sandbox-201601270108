@@ -17,6 +17,7 @@ const DRONE_ALT_MIN = 5;                 // 浮遊高度（真下の面から胴
 const DRONE_ALT_MAX = 10;
 const DRONE_HP = 240;
 const DRONE_HIT_RADIUS = 1.1;
+const DRONE_BOUND_RADIUS = 1.72;        // 機体を包む球の半径（m）。撃破時の爆発の範囲の基準。00174 まで見た目のモデルから測っていた値
 const DRONE_MAX_SPEED = 11;              // 水平の最高速度（m/秒）
 const DRONE_ORBIT_RADIUS = 30;           // 自機の周りを回る半径（m）
 const DRONE_ENGAGE_RANGE = 150;          // これより遠ければ持ち場の周りを巡回
@@ -115,8 +116,8 @@ function buildDroneRig() {
     rotors.push(rotor);
   });
 
-  root.updateMatrixWorld(true);
-  const boundRadius = Math.round(new THREE.Box3().setFromObject(body).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
+  // 大きさ（撃破時の爆発の範囲の基準）は見た目から測らず固定（DRONE_BOUND_RADIUS）
+  const boundRadius = DRONE_BOUND_RADIUS;
   scene.add(root);
   return { root, body, rotors, boundRadius };
 }

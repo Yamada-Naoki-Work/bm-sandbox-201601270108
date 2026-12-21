@@ -4,6 +4,13 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00175.20261221_21-40-22]
+- Preparation for replacing the box models with Blender models (and later UE5). New docs/rig-spec.md: gameplay sizes vs visuals, coordinate systems and units (three.js / Blender / UE5), bone names, sockets and material slots
+- Gameplay no longer measures the visual model: the size used for the wreck explosion damage radius is now a fixed value per frame (MECH_BOUND_RADIUS: VANGUARD 2.37 m, IRONCLAD 2.45 m) and for drones (DRONE_BOUND_RADIUS 1.72 m), the same values that were measured from the box models until now. Swapping models will no longer change explosion damage. The shot origin offsets are now named constants (MUZZLE_SIDE_OFFSET / MUZZLE_UP_OFFSET / MUZZLE_FWD_OFFSET in js/game/09-player-camera.js), still independent of the model
+- Rig parts now carry bone names modeled on the UE5 standard humanoid skeleton (root, pelvis, spine_01, thigh_l/r, calf_l/r, upperarm_l/r, plus wing_l/r on VANGUARD), and every rig has a named socket map (rig.sockets: core, muzzle, blade, back/shoulder/calf thrusters, heel anchors, trail points). The vapor trails now look up their start points by socket name
+- Behavior fingerprint updated: only visual particle counts changed (new marker objects take random numbers for their IDs); positions, HP and all other game values are identical
+- tests/smoke.js: new section 33 (all bones and sockets exist on both frames, socket positions follow the spec, sizes are fixed even if the visual model changes, values match the previous measurements)
+
 [Ver.1.02.00174.20261221_21-03-21]
 - Network test page, after the first real-device test (two iPhones, iOS 18.7 Safari: connected, round trip 12.5 ms average / 32 ms at 95%, jitter 8.4 ms, no loss; Safari also accepted the shortened ICE values):
   - The connected route no longer shows "undefined ⇄ undefined". Safari does not reveal candidate addresses in its statistics, so the route now shows the address when available, otherwise the candidate type (host, prflx, ...) and port; it also retries for up to about 1.5 s right after connecting (readRoute)

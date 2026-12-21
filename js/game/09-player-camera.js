@@ -98,15 +98,20 @@ function getMechRig(m) {
   return m.isLocal ? playerRig : m.rig;
 }
 
+// 弾の出る位置（ゲームの値）。見た目のモデルの銃口（ソケット muzzle_l/r）とは別に、機体の位置からの固定の距離で決める
+// （モデルを差し替えても弾道・射線の判定が変わらないように。docs/rig-spec.md）
+const MUZZLE_SIDE_OFFSET = 0.72;   // 左右（m）
+const MUZZLE_UP_OFFSET = 0.14;     // 胴の中心（TORSO_CORE_Y）からの高さ（m）
+const MUZZLE_FWD_OFFSET = 1.15;    // 前（m）
 function getArmMuzzleWorldPos(armKey, m = mech) {
-  const side = armKey === 'LEFT' ? -0.72 : 0.72;
+  const side = armKey === 'LEFT' ? -MUZZLE_SIDE_OFFSET : MUZZLE_SIDE_OFFSET;
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
-  const muzzleY = TORSO_CORE_Y + 0.14;
+  const muzzleY = TORSO_CORE_Y + MUZZLE_UP_OFFSET;
   return m.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
-    .addScaledVector(fwd, 1.15);
+    .addScaledVector(fwd, MUZZLE_FWD_OFFSET);
 }
 
 function createArmLockState() {

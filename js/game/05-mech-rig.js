@@ -1,12 +1,33 @@
 // ============================================================================
 // 05-mech-rig.js
 // 機体モデル（リグ）生成・フレーム切替
-// 主な定義: TORSO_CORE_Y, buildMechRig, PLAYER_PALETTES, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
+// 主な定義: TORSO_CORE_Y, MECH_BOUND_RADIUS, RIG_BONES, RIG_SOCKETS, buildMechRig, PLAYER_PALETTES, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
+// リグの取り決め（骨の名前・ソケット・座標と単位）は docs/rig-spec.md。Blender で作るモデルも同じ名前にそろえる
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 const TORSO_CORE_Y = 1.15;
+
+// 機体の大きさ（包む球の半径 m）。撃破時の爆発の範囲ダメージの基準（11c-wreck-explosion.js）。
+// 見た目のモデルから測らず、ゲームの値として固定する（モデルを差し替えても爆発の範囲が変わらないように）。
+// 値は 00174 まで箱のモデルから測っていたもの
+const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45 };
+
+// 骨（関節）の名前。UE の標準の人型骨格の名前に寄せる（docs/rig-spec.md）。three.js では Object3D.name に入れる
+const RIG_BONES = ['root', 'pelvis', 'spine_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r'];
+// ソケット（演出を付ける位置）の名前。どちらのフレームにも必ずある。見た目だけで、ゲームの判定には使わない
+const RIG_SOCKETS = [
+  'core',                                         // 胴の中心（root から高さ TORSO_CORE_Y）
+  'muzzle_l', 'muzzle_r',                         // 腕の銃の銃口（見た目。弾の出る位置は 09-player-camera.js の getArmMuzzleWorldPos で固定）
+  'blade_l', 'blade_r',                           // 腕のブレードの付け根
+  'thruster_back_l', 'thruster_back_r',           // 背部の主スラスターの噴射口（左右の代表）
+  'thruster_shoulder_l', 'thruster_shoulder_r',   // 腕の付け根の小型スラスター
+  'thruster_calf_l', 'thruster_calf_r',           // 脹脛の真後ろの小型スラスター
+  'heel_anchor_l', 'heel_anchor_r',               // 安定射撃のアンカー（踵）の根元
+  'trail_tip_l', 'trail_tip_r', 'trail_root_l', 'trail_root_r',   // 航跡（蒸気の尾）の起点
+  'trail_nozzle_l', 'trail_nozzle_r'              // 背部の噴射口の航跡
+];
 
 // ---------------------------------------------------------------- 噴射口の直後で放射状に広がるジェットの粒（見た目だけ）
 // 上半身に付けた THREE.Points 1つに、全ての噴射口の粒をまとめて描く。粒は上半身の座標で動く（噴射口に付いて回る）
@@ -102,6 +123,10 @@ function buildMechRig(palette, style = 'VANGUARD') {
   // 小型スラスターは見た目の追加なので、モデルの大きさ（boundRadius＝撃破時の爆発半径の基準）を測ったあとに付ける
   const deferredParts = [];
   const jetSprays = [];
+  // ソケット: 名前 → Object3D（演出はこの名前で位置を探す）
+  const sockets = {};
+  function nameSocket(obj, name) { obj.name = name; sockets[name] = obj; return obj; }
+  function addSocket(parent, name, x, y, z) { const o = new THREE.Object3D(); o.position.set(x, y, z); parent.add(o); return nameSocket(o, name); }
   // kind 'shoulder': 腕の付け根の外側。噴射口は外側・前寄り
   // kind 'calf'    : 脹脛の真後ろ（左右の中央）。噴射口は後ろ向き（+Z が機体の後ろ）
   function addSideThruster(parent, side, x, y, z, spray, kind) {
@@ -113,6 +138,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     if (calf) bell.position.set(x, y - 0.02, z + 0.07);
     else bell.position.set(x + side * 0.07, y, z - 0.06);
     parent.add(bell);
+    nameSocket(bell, `thruster_${calf ? 'calf' : 'shoulder'}_${side < 0 ? 'l' : 'r'}`);
     const length = 0.55;
     const fm = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
     const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
@@ -206,7 +232,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
       foot.position.set(0, -0.40, -0.08);
       foot.castShadow = true;
       shinGroup.add(foot);
-      const anchor = makeHeelAnchor(shinGroup, 0.17);
+      const anchor = nameSocket(makeHeelAnchor(shinGroup, 0.17), `heel_anchor_${side < 0 ? 'l' : 'r'}`);
+      legPivot.name = `thigh_${side < 0 ? 'l' : 'r'}`;
+      shinGroup.name = `calf_${side < 0 ? 'l' : 'r'}`;
 
       pelvisGroup.add(legPivot);
       return { legPivot, shinGroup, anchor };
@@ -396,7 +424,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
       const heelClaw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.22), accentMat);
       heelClaw.position.set(0, -0.40, 0.22);
       shinGroup.add(heelClaw);
-      const anchor = makeHeelAnchor(shinGroup, 0.24);
+      const anchor = nameSocket(makeHeelAnchor(shinGroup, 0.24), `heel_anchor_${side < 0 ? 'l' : 'r'}`);
+      legPivot.name = `thigh_${side < 0 ? 'l' : 'r'}`;
+      shinGroup.name = `calf_${side < 0 ? 'l' : 'r'}`;
 
       pelvisGroup.add(legPivot);
       return { legPivot, shinGroup, anchor };
@@ -537,9 +567,31 @@ function buildMechRig(palette, style = 'VANGUARD') {
     });
   }
 
-  // モデルの大きさ（モデルを包む球の半径 m）。撃破時の爆発範囲の基準（11c-wreck-explosion.js）
-  root.updateMatrixWorld(true);
-  const boundRadius = Math.round(new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
+  // 骨の名前（docs/rig-spec.md）
+  root.name = 'root';
+  pelvisGroup.name = 'pelvis';
+  torsoPivot.name = 'spine_01';
+  leftArmGroup.name = 'upperarm_l';
+  rightArmGroup.name = 'upperarm_r';
+  // ソケット: 銃口は銃の先端、ブレードは刃の付け根、胴の中心、背部の噴射口と航跡の起点
+  for (const [armGroup, gun, blade, sfx] of [[leftArmGroup, leftGunMesh, leftBladeMesh, 'l'], [rightArmGroup, rightGunMesh, rightBladeMesh, 'r']]) {
+    addSocket(armGroup, `muzzle_${sfx}`, gun.position.x, gun.position.y, gun.position.z - gun.geometry.parameters.depth / 2);
+    addSocket(armGroup, `blade_${sfx}`, blade.position.x, blade.position.y, blade.position.z + blade.geometry.parameters.depth / 2);
+  }
+  addSocket(root, 'core', 0, TORSO_CORE_Y, 0);
+  backThrusters.forEach((t) => {
+    const name = `thruster_back_${t.side < 0 ? 'l' : 'r'}`;
+    if (!sockets[name] && t.bell) nameSocket(t.bell, name);
+  });
+  nameSocket(trailAnchors.leftTip, 'trail_tip_l');
+  nameSocket(trailAnchors.rightTip, 'trail_tip_r');
+  nameSocket(trailAnchors.leftRoot, 'trail_root_l');
+  nameSocket(trailAnchors.rightRoot, 'trail_root_r');
+  nameSocket(trailAnchors.leftNozzle, 'trail_nozzle_l');
+  nameSocket(trailAnchors.rightNozzle, 'trail_nozzle_r');
+  if (wingBinders.length) wingBinders.forEach((w) => { w.pivot.name = `wing_${w.side < 0 ? 'l' : 'r'}`; });
+  // 機体の大きさは見た目から測らない（MECH_BOUND_RADIUS）
+  const boundRadius = MECH_BOUND_RADIUS[style] ?? MECH_BOUND_RADIUS.IRONCLAD;
   const jetSpray = createJetSpray(torsoPivot);   // 背部・腕の付け根のスラスター用
   jetSprays.push(jetSpray);
   deferredParts.forEach((fn) => fn());
@@ -571,7 +623,13 @@ function buildMechRig(palette, style = 'VANGUARD') {
     jetSpray,
     jetSprays,
     wingBinders,
-    trailAnchors
+    sockets,
+    // 航跡の起点は、ソケットの名前から引く（Blender のモデルに差し替えても同じ名前を付ければ動く）
+    trailAnchors: {
+      leftTip: sockets.trail_tip_l, rightTip: sockets.trail_tip_r,
+      leftRoot: sockets.trail_root_l, rightRoot: sockets.trail_root_r,
+      leftNozzle: sockets.trail_nozzle_l, rightNozzle: sockets.trail_nozzle_r
+    }
   };
 }
 
