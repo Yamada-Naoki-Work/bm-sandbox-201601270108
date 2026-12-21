@@ -71,8 +71,7 @@ function getDroneLookaheadSurfaceY(x, z, dirX, dirZ, dist, speed, coreY) {
   const spd = Math.max(1.0, speed);
   for (let i = 1; i <= DRONE_LOOKAHEAD_SAMPLES; i++) {
     const d = dist * (i / DRONE_LOOKAHEAD_SAMPLES);
-    const sx = THREE.MathUtils.clamp(x + dirX * d, -ARENA_HALF + 4, ARENA_HALF - 4);
-    const sz = THREE.MathUtils.clamp(z + dirZ * d, -ARENA_HALF + 4, ARENA_HALF - 4);
+    const { x: sx, z: sz } = clampArenaXZ(x + dirX * d, z + dirZ * d, 4);
     const y = getDroneSurfaceY(sx, sz);
     if (y > enterY && blockDist === Infinity) blockDist = d;
     const climbTime = Math.max(0, y + DRONE_ALT_MIN - coreY) / DRONE_CLIMB_SPEED;
@@ -245,9 +244,8 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
   const aheadY = Math.max(surfaceY, needY);
   if (ahead.blockDist < Infinity && hSpd > 1e-3) {
     // 上昇しきるまでに着く速さまで落とす（壁の 1m 手前で止まれる速さ）
-    const blockY = getDroneSurfaceY(
-      THREE.MathUtils.clamp(e.pos.x + dirX * ahead.blockDist, -ARENA_HALF + 4, ARENA_HALF - 4),
-      THREE.MathUtils.clamp(e.pos.z + dirZ * ahead.blockDist, -ARENA_HALF + 4, ARENA_HALF - 4));
+    const bc = clampArenaXZ(e.pos.x + dirX * ahead.blockDist, e.pos.z + dirZ * ahead.blockDist, 4);
+    const blockY = getDroneSurfaceY(bc.x, bc.z);
     const need = Math.max(aheadY, blockY) + DRONE_ENTER_CLEARANCE - coreY;
     const climbTime = Math.max(0.05, need / DRONE_CLIMB_SPEED);
     const cap = Math.max(0, ahead.blockDist - 1.0) / climbTime;
@@ -260,8 +258,7 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
 
   // 水平に動かす。高さが足りない面へは入らず、入れる軸だけ動いて壁に沿って滑る
   const enterLimitY = coreY - DRONE_ENTER_CLEARANCE;
-  const nx = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const nz = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -ARENA_HALF + 4, ARENA_HALF - 4);
+  const { x: nx, z: nz } = clampArenaXZ(e.pos.x + e.vel.x * dt, e.pos.z + e.vel.z * dt, 4);
   if (getDroneSurfaceY(nx, nz) <= enterLimitY) {
     e.pos.x = nx;
     e.pos.z = nz;
@@ -345,8 +342,7 @@ function moveDroneWreck(e, dt) {
   e.vel.x *= drag;
   e.vel.z *= drag;
   e.vy -= GRAVITY * dt;
-  e.pos.x = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
-  e.pos.z = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
+  { const c = clampArenaXZ(e.pos.x + e.vel.x * dt, e.pos.z + e.vel.z * dt, 3); e.pos.x = c.x; e.pos.z = c.z; }
   e.pos.y += e.vy * dt;
   const floorFeetY = getSupportHeightAt(e.pos.x, e.pos.z, e.pos.y + TORSO_CORE_Y) - TORSO_CORE_Y + 0.25;
   if (e.pos.y < floorFeetY) {

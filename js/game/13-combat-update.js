@@ -531,8 +531,7 @@ function updateEnemies(dt, elapsedSec) {
           const bx = e.pos.x + e.vel.x * dt;
           const bz = e.pos.z + e.vel.z * dt;
           if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
-            e.pos.x = THREE.MathUtils.clamp(bx, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-            e.pos.z = THREE.MathUtils.clamp(bz, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+            { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
             e.vel.x = 0;
             e.vel.z = 0;
@@ -545,8 +544,7 @@ function updateEnemies(dt, elapsedSec) {
     }
 
     const ang = elapsedSec * 0.45 + e.phase;
-    const desiredX = THREE.MathUtils.clamp(e.homeX + Math.cos(ang) * e.patrolR, -ARENA_HALF + 8, ARENA_HALF - 8);
-    const desiredZ = THREE.MathUtils.clamp(e.homeZ + Math.sin(ang * 0.7) * (e.patrolR * 0.65), -ARENA_HALF + 8, ARENA_HALF - 8);
+    const { x: desiredX, z: desiredZ } = clampArenaXZ(e.homeX + Math.cos(ang) * e.patrolR, e.homeZ + Math.sin(ang * 0.7) * (e.patrolR * 0.65), 8);
     const dx = desiredX - e.pos.x;
     const dz = desiredZ - e.pos.z;
     const dist = Math.hypot(dx, dz);
@@ -593,8 +591,7 @@ function updateEnemies(dt, elapsedSec) {
         else e.pos.z = maxZ;
       }
     }
-    e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-    e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+    { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
     const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
     if (e.falling) {
       // 落下中（高度 DROP_CONTROL_HEIGHT 以下）は、高さは上の自由落下にまかせる
@@ -663,8 +660,7 @@ function updateEnemies(dt, elapsedSec) {
       // 射線判定は弾道で行う: 放物線が途中で建物や天井に当たるなら投げない（少し待って再判定）。
       // 逆に、まっすぐは見えなくても放物線が障害物を越えて届くなら投げる
       const gStart = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.45, e.pos.z);
-      const gx = THREE.MathUtils.clamp(leadPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-      const gz = THREE.MathUtils.clamp(leadPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+      const { x: gx, z: gz } = clampArenaXZ(leadPos.x, leadPos.z, 4);
       const arc = traceGrenadeArc(gStart, new THREE.Vector3(gx, getGroundHeightAt(gx, gz), gz), ENEMY_GRENADE_SPEC.arcHeight);
       if (arc.blocked) {
         e.grenadeReloadTimer = ENEMY_GRENADE_ARC_RETRY;
@@ -764,7 +760,7 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
       return { kind, point, traveled: point.distanceTo(start) };
     }
     pos.set(nx, ny, nz);
-    if (Math.abs(pos.x) > ARENA_HALF + 4 || Math.abs(pos.z) > ARENA_HALF + 4) {
+    if (isOutsideArena(pos.x, pos.z, -4)) {
       if (pts) pts.push(pos.clone());
       return { kind: 'OUT', point: pos.clone(), traveled: pos.distanceTo(start) };
     }
@@ -964,8 +960,7 @@ function updateProjectiles(dt) {
       }
       if (
         p.life <= 0 ||
-        Math.abs(p.pos.x) > ARENA_HALF + 4 ||
-        Math.abs(p.pos.z) > ARENA_HALF + 4
+        isOutsideArena(p.pos.x, p.pos.z, -4)
       ) {
         if (p.isHeavyBlast && p.life > 0) {
           contactPos = p.pos.clone();

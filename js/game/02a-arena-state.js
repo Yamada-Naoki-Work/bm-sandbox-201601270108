@@ -41,6 +41,27 @@ const BATTLE_AREAS = {
 
 let currentAreaKey = 'TEST_ARENA';
 let ARENA_HALF = BATTLE_AREAS.TEST_ARENA.halfSize;
+// マップの形: false = 正方形（中心から ±ARENA_HALF）、true = 円形（中心から半径 ARENA_HALF）。市街地は円形（02c-arena-voxel-city.js）
+let ARENA_CIRCLE = false;
+// 位置 (x, z) を、マップの端から margin 内側に収める。返す値は使い回しの一時オブジェクト（すぐに読むこと）
+const _arenaClampOut = { x: 0, z: 0 };
+function clampArenaXZ(x, z, margin = 0) {
+  const lim = ARENA_HALF - margin;
+  if (ARENA_CIRCLE) {
+    const r = Math.hypot(x, z);
+    if (r > lim && r > 1e-6) { const k = lim / r; x *= k; z *= k; }
+  } else {
+    x = Math.max(-lim, Math.min(lim, x));
+    z = Math.max(-lim, Math.min(lim, z));
+  }
+  _arenaClampOut.x = x; _arenaClampOut.z = z;
+  return _arenaClampOut;
+}
+// 位置 (x, z) がマップの端から margin より外か（margin が負なら端の外側へ広げて判定）
+function isOutsideArena(x, z, margin = 0) {
+  const lim = ARENA_HALF - margin;
+  return ARENA_CIRCLE ? Math.hypot(x, z) > lim : (Math.abs(x) > lim || Math.abs(z) > lim);
+}
 
 const arenaGroup = new THREE.Group();
 scene.add(arenaGroup);

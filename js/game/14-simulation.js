@@ -496,7 +496,8 @@ function catapultLaunch(m, targetX, targetZ) {
   let dx = targetX, dz = targetZ;
   if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
-  const scale = edge / Math.max(Math.abs(dx), Math.abs(dz));   // 正方形のマップの端まで伸ばす
+  // マップの端まで伸ばす（円形なら半径、正方形なら辺まで）
+  const scale = ARENA_CIRCLE ? edge / Math.hypot(dx, dz) : edge / Math.max(Math.abs(dx), Math.abs(dz));
   const sx = dx * scale, sz = dz * scale;
   const groundY = getGroundHeightAt(sx, sz);
   // 出撃地点へ向かう水平方向

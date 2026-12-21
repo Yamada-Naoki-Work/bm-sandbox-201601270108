@@ -69,6 +69,47 @@ function addArenaBorderWalls(halfSize, wallHeight, wallColor) {
   });
 }
 
+// 円形のマップの外周の壁（半径 radius の円の外側に、細い板を segments 枚並べる）。描画は 1 つのメッシュにまとめる。
+// 視線の遮り（occluders）は板ごとの外接箱で登録する（板が短いので、外接箱が内側へはみ出すのは 1m 程度）
+function addArenaCircleWall(radius, wallHeight, wallColor, segments = 320) {
+  const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.72, metalness: 0.35 });
+  const thick = 2.5;
+  const rc = radius + thick / 2;
+  const segLen = 2 * Math.PI * rc / segments * 1.04;   // 継ぎ目に隙間が出ないよう少し長く
+  const boxes = [];
+  const geos = [];
+  for (let i = 0; i < segments; i++) {
+    const a = (i + 0.5) / segments * Math.PI * 2;
+    const cx = Math.cos(a) * rc, cz = Math.sin(a) * rc;
+    const g = new THREE.BoxGeometry(segLen, wallHeight, thick);
+    g.rotateY(-a + Math.PI / 2);
+    g.translate(cx, wallHeight / 2 - 2.0, cz);
+    geos.push(g);
+    const ex = Math.abs(Math.cos(a)) * thick / 2 + Math.abs(Math.sin(a)) * segLen / 2;
+    const ez = Math.abs(Math.sin(a)) * thick / 2 + Math.abs(Math.cos(a)) * segLen / 2;
+    boxes.push({ minX: cx - ex, maxX: cx + ex, minZ: cz - ez, maxZ: cz + ez });
+  }
+  // 1 つのジオメトリにまとめる
+  const merged = new THREE.BufferGeometry();
+  const pos = [], nor = [], idx = [];
+  let base = 0;
+  for (const g of geos) {
+    const p = g.attributes.position.array, n = g.attributes.normal.array, ix = g.index.array;
+    for (let k = 0; k < p.length; k++) { pos.push(p[k]); nor.push(n[k]); }
+    for (let k = 0; k < ix.length; k++) idx.push(ix[k] + base);
+    base += p.length / 3;
+    g.dispose();
+  }
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  merged.setIndex(idx);
+  const mesh = new THREE.Mesh(merged, wallMat);
+  arenaGroup.add(mesh);
+  for (const b of boxes) {
+    occluders.push({ obs: null, minX: b.minX, maxX: b.maxX, minY: -2.0, maxY: wallHeight - 2.0, minZ: b.minZ, maxZ: b.maxZ, meshMat: wallMat, extraMats: [], trimMat: null, opacity: 1.0, isTransparent: false });
+  }
+}
+
 // 複数の箱（軸に沿った直方体）を頂点色つきの 1 つのジオメトリにまとめる。
 // 建物の窓の帯・柱・鉄筋など、同じ建物の細かい部品を 1 回の描画で済ませるために使う（部品ごとの Mesh は描画回数が増えて重い）。
 //   boxes: [{ w, h, d, x, y, z, color }]（x, y, z は箱の中心。color は 0xRRGGBB）
@@ -336,6 +377,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
 function buildTestArena() {
   const half = BATTLE_AREAS.TEST_ARENA.halfSize;
   ARENA_HALF = half;
+  ARENA_CIRCLE = false;
   voxelTerrain.enabled = false;
   voxelTerrain.heights = null;
   voxelTerrain.cellMats = null;

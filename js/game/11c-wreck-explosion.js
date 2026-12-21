@@ -165,8 +165,7 @@ function moveEnemyWreck(e, dt) {
     e.vel.x = 0;
     e.vel.z = 0;
   }
-  e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-  e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+  { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
   // 宙に浮いていれば（爆風で吹き飛んだ・落下中）重力で落ちる
   const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
   let grounded = true;

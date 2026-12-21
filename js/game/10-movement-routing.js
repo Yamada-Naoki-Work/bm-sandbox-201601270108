@@ -54,10 +54,21 @@ const ROOF_STEP_LIP = 0.32;
 
 function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
   const arenaBound = ARENA_HALF - 2.45;
-  if (m.pos.x < -arenaBound) { m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
-  if (m.pos.x > arenaBound)  { m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
-  if (m.pos.z < -arenaBound) { m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
-  if (m.pos.z > arenaBound)  { m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
+  if (ARENA_CIRCLE) {
+    // 円形のマップ: 外へ出たら円の内側へ戻し、外向きの速さを消す（円に沿って滑る）
+    const r = Math.hypot(m.pos.x, m.pos.z);
+    if (r > arenaBound) {
+      const nx = m.pos.x / r, nz = m.pos.z / r;
+      m.pos.x = nx * arenaBound; m.pos.z = nz * arenaBound;
+      const vOut = m.vel.x * nx + m.vel.z * nz;
+      if (vOut > 0) { m.vel.x -= vOut * nx; m.vel.z -= vOut * nz; }
+    }
+  } else {
+    if (m.pos.x < -arenaBound) { m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
+    if (m.pos.x > arenaBound)  { m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
+    if (m.pos.z < -arenaBound) { m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
+    if (m.pos.z > arenaBound)  { m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
+  }
 
   const refFootY = Math.max(m.pos.y, prevY);
   const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);

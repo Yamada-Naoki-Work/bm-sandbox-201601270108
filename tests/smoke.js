@@ -1458,10 +1458,17 @@ async function openPage(browser, opts = {}) {
       out.city = { area: currentAreaKey, locked: mech.dropLocked, h: +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1), edge: +Math.max(Math.abs(mech.pos.x), Math.abs(mech.pos.z)).toFixed(1), half: ARENA_HALF, hSpeed: +Math.hypot(mech.vel.x, mech.vel.z).toFixed(1) };
       for (let i = 0; i < 400 && !mech.isGrounded; i++) window.__step(1);
       out.landed = mech.isGrounded && !mech.dropLocked;
+      // 市街地は円形: 角の方向へ走り続けても、半径 ARENA_HALF の円の内側で止まる（正方形の角までは行けない）
+      out.circle = ARENA_CIRCLE;
+      mech.pos.set(150, getGroundHeightAt(150, 150) + 1, 150); mech.vel.set(60, 0, 60);
+      for (let i = 0; i < 60; i++) window.__step(1);
+      out.cornerR = +Math.hypot(mech.pos.x, mech.pos.z).toFixed(1);
+      out.outsideCorner = isOutsideArena(240, 240, 0) && !isOutsideArena(160, 160, 0);
       return out;
     });
     check('バトル開始: 標準アリーナは出撃地点の地上から', r.arena.grounded && !r.arena.locked && r.arena.h < 0.5, r);
     check('バトル開始: 市街地はマップ端の上空 30m からカタパルト射出し、着地して操作できる', r.city.area === 'VOXEL_CITY' && r.city.locked && r.city.h > 29 && r.city.edge > r.city.half - 6 && r.city.hSpeed >= 40 && r.landed, r);
+    check('市街地: 円形のマップ（角の方向へは半径の内側までしか行けない）', r.circle && r.cornerR < r.city.half - 2 && r.cornerR > r.city.half - 4 && r.outsideCorner, r);
     check('バトル開始: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

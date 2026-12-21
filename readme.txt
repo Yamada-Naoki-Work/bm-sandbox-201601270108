@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00158.20261221_16-40-56]
+- The city map (VOXEL_CITY) is now round instead of square: the existing layout is simply cut to a circle of radius 246 m (the old half size) around the center. Nothing inside the circle moved, and all buildings lie inside it. Terrain cells outside the circle are not drawn and get no debris, and the square border walls are replaced by a ring wall around the circle (addArenaCircleWall in js/game/02b-arena-obstacles.js; trimming with VOXEL_VOID_MAT in js/game/02c-arena-voxel-city.js)
+- The map boundary is now handled by shape: ARENA_CIRCLE (true on the city map), clampArenaXZ and isOutsideArena in js/game/02a-arena-state.js. The player and rival slide along the circular edge, and ground enemies, drones, wrecks, grenade targets and out-of-bounds checks for bullets use the circle. The catapult launch point is on the circle. The standard arena stays square
+- tests/smoke.js: section 25 checks that the city is round (running toward a corner stops at the circle)
+
 [Ver.1.02.00157.20261221_16-33-33]
 - On the city map (VOXEL_CITY), the start of a battle is now also a catapult launch from 30 m above the map edge toward the spawn point, for the player and, in 1VS1, the rival mech (BATTLE_START_CATAPULT_AREAS in js/game/16-app-ui.js; startMode). The standard arena still starts on the ground at the spawn point
 - tests/smoke.js: new section 25 checks the ground start in the standard arena and the catapult start and landing on the city map

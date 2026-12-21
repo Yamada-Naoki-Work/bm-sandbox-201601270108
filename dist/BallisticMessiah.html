@@ -2406,7 +2406,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00157.20261221_16-33-33</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00158.20261221_16-40-56</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4840,6 +4840,27 @@ const BATTLE_AREAS = {
 
 let currentAreaKey = 'TEST_ARENA';
 let ARENA_HALF = BATTLE_AREAS.TEST_ARENA.halfSize;
+// マップの形: false = 正方形（中心から ±ARENA_HALF）、true = 円形（中心から半径 ARENA_HALF）。市街地は円形（02c-arena-voxel-city.js）
+let ARENA_CIRCLE = false;
+// 位置 (x, z) を、マップの端から margin 内側に収める。返す値は使い回しの一時オブジェクト（すぐに読むこと）
+const _arenaClampOut = { x: 0, z: 0 };
+function clampArenaXZ(x, z, margin = 0) {
+  const lim = ARENA_HALF - margin;
+  if (ARENA_CIRCLE) {
+    const r = Math.hypot(x, z);
+    if (r > lim && r > 1e-6) { const k = lim / r; x *= k; z *= k; }
+  } else {
+    x = Math.max(-lim, Math.min(lim, x));
+    z = Math.max(-lim, Math.min(lim, z));
+  }
+  _arenaClampOut.x = x; _arenaClampOut.z = z;
+  return _arenaClampOut;
+}
+// 位置 (x, z) がマップの端から margin より外か（margin が負なら端の外側へ広げて判定）
+function isOutsideArena(x, z, margin = 0) {
+  const lim = ARENA_HALF - margin;
+  return ARENA_CIRCLE ? Math.hypot(x, z) > lim : (Math.abs(x) > lim || Math.abs(z) > lim);
+}
 
 const arenaGroup = new THREE.Group();
 scene.add(arenaGroup);
@@ -5011,6 +5032,47 @@ function addArenaBorderWalls(halfSize, wallHeight, wallColor) {
       isTransparent: false
     });
   });
+}
+
+// 円形のマップの外周の壁（半径 radius の円の外側に、細い板を segments 枚並べる）。描画は 1 つのメッシュにまとめる。
+// 視線の遮り（occluders）は板ごとの外接箱で登録する（板が短いので、外接箱が内側へはみ出すのは 1m 程度）
+function addArenaCircleWall(radius, wallHeight, wallColor, segments = 320) {
+  const wallMat = new THREE.MeshStandardMaterial({ color: wallColor, roughness: 0.72, metalness: 0.35 });
+  const thick = 2.5;
+  const rc = radius + thick / 2;
+  const segLen = 2 * Math.PI * rc / segments * 1.04;   // 継ぎ目に隙間が出ないよう少し長く
+  const boxes = [];
+  const geos = [];
+  for (let i = 0; i < segments; i++) {
+    const a = (i + 0.5) / segments * Math.PI * 2;
+    const cx = Math.cos(a) * rc, cz = Math.sin(a) * rc;
+    const g = new THREE.BoxGeometry(segLen, wallHeight, thick);
+    g.rotateY(-a + Math.PI / 2);
+    g.translate(cx, wallHeight / 2 - 2.0, cz);
+    geos.push(g);
+    const ex = Math.abs(Math.cos(a)) * thick / 2 + Math.abs(Math.sin(a)) * segLen / 2;
+    const ez = Math.abs(Math.sin(a)) * thick / 2 + Math.abs(Math.cos(a)) * segLen / 2;
+    boxes.push({ minX: cx - ex, maxX: cx + ex, minZ: cz - ez, maxZ: cz + ez });
+  }
+  // 1 つのジオメトリにまとめる
+  const merged = new THREE.BufferGeometry();
+  const pos = [], nor = [], idx = [];
+  let base = 0;
+  for (const g of geos) {
+    const p = g.attributes.position.array, n = g.attributes.normal.array, ix = g.index.array;
+    for (let k = 0; k < p.length; k++) { pos.push(p[k]); nor.push(n[k]); }
+    for (let k = 0; k < ix.length; k++) idx.push(ix[k] + base);
+    base += p.length / 3;
+    g.dispose();
+  }
+  merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  merged.setIndex(idx);
+  const mesh = new THREE.Mesh(merged, wallMat);
+  arenaGroup.add(mesh);
+  for (const b of boxes) {
+    occluders.push({ obs: null, minX: b.minX, maxX: b.maxX, minY: -2.0, maxY: wallHeight - 2.0, minZ: b.minZ, maxZ: b.maxZ, meshMat: wallMat, extraMats: [], trimMat: null, opacity: 1.0, isTransparent: false });
+  }
 }
 
 // 複数の箱（軸に沿った直方体）を頂点色つきの 1 つのジオメトリにまとめる。
@@ -5280,6 +5342,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
 function buildTestArena() {
   const half = BATTLE_AREAS.TEST_ARENA.halfSize;
   ARENA_HALF = half;
+  ARENA_CIRCLE = false;
   voxelTerrain.enabled = false;
   voxelTerrain.heights = null;
   voxelTerrain.cellMats = null;
@@ -5432,9 +5495,12 @@ function raycastVoxelTerrain(ray, maxDist) {
   return null;
 }
 
+const VOXEL_VOID_MAT = 255;   // 円の外（地面なし）
+
 function buildVoxelCityArena() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
   ARENA_HALF = cfg.halfSize;
+  ARENA_CIRCLE = true;   // 市街地は円形（正方形の配置を、半径 halfSize の円で切り取る）
 
   const cellSize = 1.2;
   const gridCount = 410;
@@ -5659,6 +5725,21 @@ function buildVoxelCityArena() {
     }
   }
 
+  // 円形に切り取る: 中心から半径 halfSize より外のセルは「無し」（VOXEL_VOID_MAT）にし、地面の描画も残骸も置かない。
+  // 高さは円周の壁の下端（-2）まで下げておく（内側のセルとの段差の側面は、壁の裏に隠れる）
+  const circleR = cfg.halfSize;
+  for (let gz = 0; gz < gridCount; gz++) {
+    const wz = -halfSpan + (gz + 0.5) * cellSize;
+    for (let gx = 0; gx < gridCount; gx++) {
+      const wx = -halfSpan + (gx + 0.5) * cellSize;
+      if (Math.hypot(wx, wz) > circleR) {
+        const idx = gz * gridCount + gx;
+        cellMats[idx] = VOXEL_VOID_MAT;
+        heights[idx] = -2.0;
+      }
+    }
+  }
+
   const CHUNKS = 5;
   const chunkCells = Math.ceil(gridCount / CHUNKS);
   const voxelTex = createVoxelSurfaceTexture();
@@ -5749,7 +5830,7 @@ function buildVoxelCityArena() {
           const z1 = z0 + dCells * cellSize;
           const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
 
-          pushQuad(
+          if (matId !== VOXEL_VOID_MAT) pushQuad(
             positions, normals, uvs, colors,
             [x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0],
             0, 1, 0,
@@ -5934,7 +6015,7 @@ function buildVoxelCityArena() {
       if (Math.hypot(wx, wz - 48) < 14) continue;
       const idx = gz * gridCount + gx;
       const matId = cellMats[idx];
-      if (matId === 2) continue;
+      if (matId === 2 || matId === VOXEL_VOID_MAT) continue;
       const r2 = cellHash(gx, gz, 22);
       const r3 = cellHash(gx, gz, 23);
       const h = heights[idx];
@@ -5988,7 +6069,7 @@ function buildVoxelCityArena() {
     arenaGroup.add(debrisMesh);
   }
 
-  addArenaBorderWalls(halfSpan, 14, 0x262c36);
+  addArenaCircleWall(circleR, 14, 0x262c36);
 
   for (const b of cityBuildings) {
     createObstacle(b.x, b.z, b.w, b.h, b.d, false, {
@@ -9937,10 +10018,21 @@ const ROOF_STEP_LIP = 0.32;
 
 function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
   const arenaBound = ARENA_HALF - 2.45;
-  if (m.pos.x < -arenaBound) { m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
-  if (m.pos.x > arenaBound)  { m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
-  if (m.pos.z < -arenaBound) { m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
-  if (m.pos.z > arenaBound)  { m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
+  if (ARENA_CIRCLE) {
+    // 円形のマップ: 外へ出たら円の内側へ戻し、外向きの速さを消す（円に沿って滑る）
+    const r = Math.hypot(m.pos.x, m.pos.z);
+    if (r > arenaBound) {
+      const nx = m.pos.x / r, nz = m.pos.z / r;
+      m.pos.x = nx * arenaBound; m.pos.z = nz * arenaBound;
+      const vOut = m.vel.x * nx + m.vel.z * nz;
+      if (vOut > 0) { m.vel.x -= vOut * nx; m.vel.z -= vOut * nz; }
+    }
+  } else {
+    if (m.pos.x < -arenaBound) { m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
+    if (m.pos.x > arenaBound)  { m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
+    if (m.pos.z < -arenaBound) { m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
+    if (m.pos.z > arenaBound)  { m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
+  }
 
   const refFootY = Math.max(m.pos.y, prevY);
   const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);
@@ -10531,8 +10623,7 @@ function traceGrenadeArc(start, end, arcHeight, ignoreObs = null) {
 
 function spawnEnemyGrenade(enemy, targetPos) {
   const startPos = new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y + 0.45, enemy.pos.z);
-  const gx = THREE.MathUtils.clamp(targetPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const gz = THREE.MathUtils.clamp(targetPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+  const { x: gx, z: gz } = clampArenaXZ(targetPos.x, targetPos.z, 4);
   const gy = getGroundHeightAt(gx, gz);
   const impactPos = new THREE.Vector3(gx, gy, gz);
 
@@ -10588,11 +10679,9 @@ function computePlayerGrenadeImpact(weapon, target) {
       impactPos.set(mech.pos.x + hx * k, 0, mech.pos.z + hz * k);
       impactPos.y = getGroundHeightAt(impactPos.x, impactPos.z);
     }
-    impactPos.x = THREE.MathUtils.clamp(impactPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-    impactPos.z = THREE.MathUtils.clamp(impactPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+    { const c = clampArenaXZ(impactPos.x, impactPos.z, 4); impactPos.x = c.x; impactPos.z = c.z; }
   } else {
-    const tx0 = THREE.MathUtils.clamp(target.pos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-    const tz0 = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+    const { x: tx0, z: tz0 } = clampArenaXZ(target.pos.x, target.pos.z, 4);
     impactPos = new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
   }
   return impactPos;
@@ -11439,8 +11528,7 @@ function moveEnemyWreck(e, dt) {
     e.vel.x = 0;
     e.vel.z = 0;
   }
-  e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-  e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+  { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
   // 宙に浮いていれば（爆風で吹き飛んだ・落下中）重力で落ちる
   const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
   let grounded = true;
@@ -11600,8 +11688,7 @@ function getDroneLookaheadSurfaceY(x, z, dirX, dirZ, dist, speed, coreY) {
   const spd = Math.max(1.0, speed);
   for (let i = 1; i <= DRONE_LOOKAHEAD_SAMPLES; i++) {
     const d = dist * (i / DRONE_LOOKAHEAD_SAMPLES);
-    const sx = THREE.MathUtils.clamp(x + dirX * d, -ARENA_HALF + 4, ARENA_HALF - 4);
-    const sz = THREE.MathUtils.clamp(z + dirZ * d, -ARENA_HALF + 4, ARENA_HALF - 4);
+    const { x: sx, z: sz } = clampArenaXZ(x + dirX * d, z + dirZ * d, 4);
     const y = getDroneSurfaceY(sx, sz);
     if (y > enterY && blockDist === Infinity) blockDist = d;
     const climbTime = Math.max(0, y + DRONE_ALT_MIN - coreY) / DRONE_CLIMB_SPEED;
@@ -11774,9 +11861,8 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
   const aheadY = Math.max(surfaceY, needY);
   if (ahead.blockDist < Infinity && hSpd > 1e-3) {
     // 上昇しきるまでに着く速さまで落とす（壁の 1m 手前で止まれる速さ）
-    const blockY = getDroneSurfaceY(
-      THREE.MathUtils.clamp(e.pos.x + dirX * ahead.blockDist, -ARENA_HALF + 4, ARENA_HALF - 4),
-      THREE.MathUtils.clamp(e.pos.z + dirZ * ahead.blockDist, -ARENA_HALF + 4, ARENA_HALF - 4));
+    const bc = clampArenaXZ(e.pos.x + dirX * ahead.blockDist, e.pos.z + dirZ * ahead.blockDist, 4);
+    const blockY = getDroneSurfaceY(bc.x, bc.z);
     const need = Math.max(aheadY, blockY) + DRONE_ENTER_CLEARANCE - coreY;
     const climbTime = Math.max(0.05, need / DRONE_CLIMB_SPEED);
     const cap = Math.max(0, ahead.blockDist - 1.0) / climbTime;
@@ -11789,8 +11875,7 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
 
   // 水平に動かす。高さが足りない面へは入らず、入れる軸だけ動いて壁に沿って滑る
   const enterLimitY = coreY - DRONE_ENTER_CLEARANCE;
-  const nx = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const nz = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -ARENA_HALF + 4, ARENA_HALF - 4);
+  const { x: nx, z: nz } = clampArenaXZ(e.pos.x + e.vel.x * dt, e.pos.z + e.vel.z * dt, 4);
   if (getDroneSurfaceY(nx, nz) <= enterLimitY) {
     e.pos.x = nx;
     e.pos.z = nz;
@@ -11874,8 +11959,7 @@ function moveDroneWreck(e, dt) {
   e.vel.x *= drag;
   e.vel.z *= drag;
   e.vy -= GRAVITY * dt;
-  e.pos.x = THREE.MathUtils.clamp(e.pos.x + e.vel.x * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
-  e.pos.z = THREE.MathUtils.clamp(e.pos.z + e.vel.z * dt, -ARENA_HALF + 3, ARENA_HALF - 3);
+  { const c = clampArenaXZ(e.pos.x + e.vel.x * dt, e.pos.z + e.vel.z * dt, 3); e.pos.x = c.x; e.pos.z = c.z; }
   e.pos.y += e.vy * dt;
   const floorFeetY = getSupportHeightAt(e.pos.x, e.pos.z, e.pos.y + TORSO_CORE_Y) - TORSO_CORE_Y + 0.25;
   if (e.pos.y < floorFeetY) {
@@ -13191,8 +13275,7 @@ function updateEnemies(dt, elapsedSec) {
           const bx = e.pos.x + e.vel.x * dt;
           const bz = e.pos.z + e.vel.z * dt;
           if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
-            e.pos.x = THREE.MathUtils.clamp(bx, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-            e.pos.z = THREE.MathUtils.clamp(bz, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+            { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
             e.vel.x = 0;
             e.vel.z = 0;
@@ -13205,8 +13288,7 @@ function updateEnemies(dt, elapsedSec) {
     }
 
     const ang = elapsedSec * 0.45 + e.phase;
-    const desiredX = THREE.MathUtils.clamp(e.homeX + Math.cos(ang) * e.patrolR, -ARENA_HALF + 8, ARENA_HALF - 8);
-    const desiredZ = THREE.MathUtils.clamp(e.homeZ + Math.sin(ang * 0.7) * (e.patrolR * 0.65), -ARENA_HALF + 8, ARENA_HALF - 8);
+    const { x: desiredX, z: desiredZ } = clampArenaXZ(e.homeX + Math.cos(ang) * e.patrolR, e.homeZ + Math.sin(ang * 0.7) * (e.patrolR * 0.65), 8);
     const dx = desiredX - e.pos.x;
     const dz = desiredZ - e.pos.z;
     const dist = Math.hypot(dx, dz);
@@ -13253,8 +13335,7 @@ function updateEnemies(dt, elapsedSec) {
         else e.pos.z = maxZ;
       }
     }
-    e.pos.x = THREE.MathUtils.clamp(e.pos.x, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
-    e.pos.z = THREE.MathUtils.clamp(e.pos.z, -ARENA_HALF + 3.0, ARENA_HALF - 3.0);
+    { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
     const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
     if (e.falling) {
       // 落下中（高度 DROP_CONTROL_HEIGHT 以下）は、高さは上の自由落下にまかせる
@@ -13323,8 +13404,7 @@ function updateEnemies(dt, elapsedSec) {
       // 射線判定は弾道で行う: 放物線が途中で建物や天井に当たるなら投げない（少し待って再判定）。
       // 逆に、まっすぐは見えなくても放物線が障害物を越えて届くなら投げる
       const gStart = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.45, e.pos.z);
-      const gx = THREE.MathUtils.clamp(leadPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-      const gz = THREE.MathUtils.clamp(leadPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+      const { x: gx, z: gz } = clampArenaXZ(leadPos.x, leadPos.z, 4);
       const arc = traceGrenadeArc(gStart, new THREE.Vector3(gx, getGroundHeightAt(gx, gz), gz), ENEMY_GRENADE_SPEC.arcHeight);
       if (arc.blocked) {
         e.grenadeReloadTimer = ENEMY_GRENADE_ARC_RETRY;
@@ -13424,7 +13504,7 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
       return { kind, point, traveled: point.distanceTo(start) };
     }
     pos.set(nx, ny, nz);
-    if (Math.abs(pos.x) > ARENA_HALF + 4 || Math.abs(pos.z) > ARENA_HALF + 4) {
+    if (isOutsideArena(pos.x, pos.z, -4)) {
       if (pts) pts.push(pos.clone());
       return { kind: 'OUT', point: pos.clone(), traveled: pos.distanceTo(start) };
     }
@@ -13624,8 +13704,7 @@ function updateProjectiles(dt) {
       }
       if (
         p.life <= 0 ||
-        Math.abs(p.pos.x) > ARENA_HALF + 4 ||
-        Math.abs(p.pos.z) > ARENA_HALF + 4
+        isOutsideArena(p.pos.x, p.pos.z, -4)
       ) {
         if (p.isHeavyBlast && p.life > 0) {
           contactPos = p.pos.clone();
@@ -14223,7 +14302,8 @@ function catapultLaunch(m, targetX, targetZ) {
   let dx = targetX, dz = targetZ;
   if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
-  const scale = edge / Math.max(Math.abs(dx), Math.abs(dz));   // 正方形のマップの端まで伸ばす
+  // マップの端まで伸ばす（円形なら半径、正方形なら辺まで）
+  const scale = ARENA_CIRCLE ? edge / Math.hypot(dx, dz) : edge / Math.max(Math.abs(dx), Math.abs(dz));
   const sx = dx * scale, sz = dz * scale;
   const groundY = getGroundHeightAt(sx, sz);
   // 出撃地点へ向かう水平方向

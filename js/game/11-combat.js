@@ -389,8 +389,7 @@ function traceGrenadeArc(start, end, arcHeight, ignoreObs = null) {
 
 function spawnEnemyGrenade(enemy, targetPos) {
   const startPos = new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y + 0.45, enemy.pos.z);
-  const gx = THREE.MathUtils.clamp(targetPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-  const gz = THREE.MathUtils.clamp(targetPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+  const { x: gx, z: gz } = clampArenaXZ(targetPos.x, targetPos.z, 4);
   const gy = getGroundHeightAt(gx, gz);
   const impactPos = new THREE.Vector3(gx, gy, gz);
 
@@ -446,11 +445,9 @@ function computePlayerGrenadeImpact(weapon, target) {
       impactPos.set(mech.pos.x + hx * k, 0, mech.pos.z + hz * k);
       impactPos.y = getGroundHeightAt(impactPos.x, impactPos.z);
     }
-    impactPos.x = THREE.MathUtils.clamp(impactPos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-    impactPos.z = THREE.MathUtils.clamp(impactPos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+    { const c = clampArenaXZ(impactPos.x, impactPos.z, 4); impactPos.x = c.x; impactPos.z = c.z; }
   } else {
-    const tx0 = THREE.MathUtils.clamp(target.pos.x, -ARENA_HALF + 4, ARENA_HALF - 4);
-    const tz0 = THREE.MathUtils.clamp(target.pos.z, -ARENA_HALF + 4, ARENA_HALF - 4);
+    const { x: tx0, z: tz0 } = clampArenaXZ(target.pos.x, target.pos.z, 4);
     impactPos = new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
   }
   return impactPos;

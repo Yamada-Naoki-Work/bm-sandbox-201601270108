@@ -110,9 +110,12 @@ function raycastVoxelTerrain(ray, maxDist) {
   return null;
 }
 
+const VOXEL_VOID_MAT = 255;   // 円の外（地面なし）
+
 function buildVoxelCityArena() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
   ARENA_HALF = cfg.halfSize;
+  ARENA_CIRCLE = true;   // 市街地は円形（正方形の配置を、半径 halfSize の円で切り取る）
 
   const cellSize = 1.2;
   const gridCount = 410;
@@ -337,6 +340,21 @@ function buildVoxelCityArena() {
     }
   }
 
+  // 円形に切り取る: 中心から半径 halfSize より外のセルは「無し」（VOXEL_VOID_MAT）にし、地面の描画も残骸も置かない。
+  // 高さは円周の壁の下端（-2）まで下げておく（内側のセルとの段差の側面は、壁の裏に隠れる）
+  const circleR = cfg.halfSize;
+  for (let gz = 0; gz < gridCount; gz++) {
+    const wz = -halfSpan + (gz + 0.5) * cellSize;
+    for (let gx = 0; gx < gridCount; gx++) {
+      const wx = -halfSpan + (gx + 0.5) * cellSize;
+      if (Math.hypot(wx, wz) > circleR) {
+        const idx = gz * gridCount + gx;
+        cellMats[idx] = VOXEL_VOID_MAT;
+        heights[idx] = -2.0;
+      }
+    }
+  }
+
   const CHUNKS = 5;
   const chunkCells = Math.ceil(gridCount / CHUNKS);
   const voxelTex = createVoxelSurfaceTexture();
@@ -427,7 +445,7 @@ function buildVoxelCityArena() {
           const z1 = z0 + dCells * cellSize;
           const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
 
-          pushQuad(
+          if (matId !== VOXEL_VOID_MAT) pushQuad(
             positions, normals, uvs, colors,
             [x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0],
             0, 1, 0,
@@ -612,7 +630,7 @@ function buildVoxelCityArena() {
       if (Math.hypot(wx, wz - 48) < 14) continue;
       const idx = gz * gridCount + gx;
       const matId = cellMats[idx];
-      if (matId === 2) continue;
+      if (matId === 2 || matId === VOXEL_VOID_MAT) continue;
       const r2 = cellHash(gx, gz, 22);
       const r3 = cellHash(gx, gz, 23);
       const h = heights[idx];
@@ -666,7 +684,7 @@ function buildVoxelCityArena() {
     arenaGroup.add(debrisMesh);
   }
 
-  addArenaBorderWalls(halfSpan, 14, 0x262c36);
+  addArenaCircleWall(circleR, 14, 0x262c36);
 
   for (const b of cityBuildings) {
     createObstacle(b.x, b.z, b.w, b.h, b.d, false, {
