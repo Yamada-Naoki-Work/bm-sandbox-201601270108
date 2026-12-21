@@ -110,6 +110,62 @@ function raycastVoxelTerrain(ray, maxDist) {
   return null;
 }
 
+// ---------------------------------------------------------------- 境界の青い壁（見た目だけ）
+// 円形の境界に沿った半透明の青い壁。自機から遠い所は完全に透明で、近づくほど見え、最大で不透明度 30%。
+// 透明度は壁の各点と自機の水平距離で決める（自機の近くだけが浮かび上がる）。細い格子の線で壁らしさを出す
+const BOUNDARY_FIELD_HEIGHT = 60;        // 壁の高さ（m、地面の少し下から）
+const BOUNDARY_FIELD_MAX_OPACITY = 0.3;  // 最も近いときの不透明度
+const BOUNDARY_FIELD_FULL_DIST = 8;      // この距離（m）以内で最大
+const BOUNDARY_FIELD_FADE_DIST = 45;     // この距離（m）より遠いと完全に透明
+function addArenaBoundaryField(radius) {
+  const geo = new THREE.CylinderGeometry(radius, radius, BOUNDARY_FIELD_HEIGHT, 256, 1, true);
+  geo.translate(0, BOUNDARY_FIELD_HEIGHT / 2 - 2, 0);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uColor: { value: new THREE.Color(bmHex('sky-400')) },
+      uPlayer: { value: new THREE.Vector3() },
+      uMaxOpacity: { value: BOUNDARY_FIELD_MAX_OPACITY },
+      uNear: { value: BOUNDARY_FIELD_FULL_DIST },
+      uFar: { value: BOUNDARY_FIELD_FADE_DIST },
+      uRadius: { value: radius }
+    },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vWorld = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: `
+      uniform vec3 uColor, uPlayer;
+      uniform float uMaxOpacity, uNear, uFar, uRadius;
+      varying vec3 vWorld;
+      void main() {
+        float d = distance(vWorld.xz, uPlayer.xz);
+        float vis = 1.0 - smoothstep(uNear, uFar, d);
+        // 自機より高い所は高さの差でも薄れる（見上げたときに空まで青くならない）
+        float above = max(vWorld.y - uPlayer.y, 0.0);
+        vis *= 1.0 - smoothstep(uNear, uFar, above);
+        if (vis <= 0.0) discard;
+        // 細い格子（約 4m 間隔）。面は薄く、線は濃く。合計は最大値を超えない
+        float ang = atan(vWorld.z, vWorld.x) * uRadius;
+        vec2 g = abs(fract(vec2(ang, vWorld.y) / 4.0 - 0.5) - 0.5) / fwidth(vec2(ang, vWorld.y) / 4.0);
+        float line = 1.0 - clamp(min(g.x, g.y), 0.0, 1.0);
+        float a = uMaxOpacity * vis * mix(0.45, 1.0, line);
+        gl_FragColor = vec4(uColor, a);
+      }`,
+    extensions: { derivatives: true },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    fog: false
+  });
+  const field = new THREE.Mesh(geo, mat);
+  field.renderOrder = 10;
+  field.onBeforeRender = () => { mat.uniforms.uPlayer.value.copy(mech.pos); };
+  arenaGroup.add(field);
+}
+
 // ---------------------------------------------------------------- 夜景の窓
 // 外周の建物の窓明かり。暗い壁に、点いている窓（暖色・白・青白）がまばらに並ぶ。決まった並び（cellHash）
 function createCityWindowTexture() {
@@ -867,6 +923,7 @@ function buildVoxelCityArena() {
   addArenaCircleWall(circleR, CITY_RIM_WALL_HEIGHT, 0x3a414d);
   addCityOutskirts(circleR);
   addCityNightSky();
+  addArenaBoundaryField(circleR);
 
   for (const b of cityBuildings) {
     createObstacle(b.x, b.z, b.w, b.h, b.d, false, {

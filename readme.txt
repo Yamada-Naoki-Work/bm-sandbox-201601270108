@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00162.20261221_17-48-47]
+- City map: a translucent blue wall now marks the circular boundary (addArenaBoundaryField). Each point of the wall fades by its horizontal distance from the player: fully clear beyond 45 m, rising to 30% opacity within 8 m (BOUNDARY_FIELD_*), so only the part near you shows. It also fades with height above the player, and has a faint 4 m grid with brighter lines (still capped at 30%). Visual only; the boundary itself is unchanged
+
 [Ver.1.02.00161.20261221_17-30-55]
 - City map weather: overcast night. Dimmer, bluish moonlight through clouds (directional 0.42), cooler sky light with a warm bounce from the city below, and a little more haze (fog 0.0029, color 0x1a1d24)
 - New night sky for the city (addCityNightSky): a dome that follows the camera, dark at the top and hazy at the horizon, with a slowly drifting cloud layer whose underside is lit warm by the city near the horizon. Clouds use a seamless noise texture made from cellHash (no Math.random)
