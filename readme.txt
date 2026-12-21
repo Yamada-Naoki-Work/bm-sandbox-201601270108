@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00121.20261221_11-39-33]
+- Thruster flames start a little farther from the nozzle exit (0.04 m gap, THRUSTER_MOUTH_GAP), and the cone flames now fade out toward their root: they are transparent at the base and reach full strength about a third of the way along (vertex colors on the cone, THRUSTER_ROOT_FADE and makeThrusterConeGeometry in js/game/05-mech-rig.js). Applies to every back vernier and small thruster
+- New: small thrusters on the outer side of both calves, working exactly like the ones at the arm roots (firing forward and outward for thrust from the front or the side). They are mounted on the shins, so they follow the leg animation, and their direction is worked out in the shin's own frame. Each leg has its own jet spray (addSideThruster / addCalfThrusters in js/game/05-mech-rig.js). They are added after the model size is measured, so the wreck blast radius is unchanged. Visual only
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
+
 [Ver.1.02.00120.20261221_11-33-50]
 - The cone-shaped thruster flames no longer overlap the vernier nozzles: the flame (outer flame and core) now starts at the nozzle's exit instead of at the nozzle's middle. The nozzle still swivels around its center, and the flame base follows the exit every frame (placeThrusterAtMouth in js/game/14-simulation.js; pivot / mouth on each thruster in js/game/05-mech-rig.js). Applies to the back verniers and the shoulder thrusters. Visual only
 

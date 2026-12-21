@@ -65,6 +65,8 @@ const _thrQ2 = new THREE.Quaternion();
 const _thrSus = new THREE.Vector3();
 const _thrT = new THREE.Vector3();
 const _thrE = new THREE.Vector3();
+const _thrEw = new THREE.Vector3();
+const _thrEl = new THREE.Vector3();
 const _thrD = new THREE.Vector3();
 const _thrTmpColor = new THREE.Color();
 const _thrTmpCore = new THREE.Color();
@@ -98,7 +100,7 @@ function emitJetSpray(spray, key, cone, strength, color, scale, dt) {
   _jsU.set(Math.abs(_jsD.y) < 0.9 ? 0 : 1, Math.abs(_jsD.y) < 0.9 ? 1 : 0, 0).cross(_jsD).normalize();
   _jsV.crossVectors(_jsD, _jsU);
   spray.acc[key] = (spray.acc[key] || 0) + JET_SPRAY_RATE * Math.min(strength, 2.2) * dt;
-  while (spray.acc[key] >= 1 && spray.n < JET_SPRAY_MAX) {
+  while (spray.acc[key] >= 1 && spray.n < spray.max) {
     spray.acc[key] -= 1;
     const k = spray.n++;
     const a = fxRandom() * Math.PI * 2;
@@ -164,8 +166,9 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   _thrT.copy(_thrSus).multiplyScalar(sus);
   if (kick > 0 && m.thrusterKickDir) _thrT.addScaledVector(m.thrusterKickDir, kick);
   if (_thrT.lengthSq() < 1e-6) _thrT.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  _thrEw.copy(_thrT).normalize().negate();                         // 排気の向き（ワールド）
   rig.torsoPivot.getWorldQuaternion(_thrQ).invert();
-  _thrE.copy(_thrT).normalize().negate().applyQuaternion(_thrQ);   // 上半身の座標: +z が後ろ、+x が右
+  _thrE.copy(_thrEw).applyQuaternion(_thrQ);   // 上半身の座標: +z が後ろ、+x が右
 
   // 背部バーニア: 後ろ半球（真横より後ろ 5° まで）だけ首を振る。前へ噴くべき分は炎を小さくする
   const horiz = Math.hypot(_thrE.x, _thrE.z);
@@ -205,13 +208,15 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt);
   }
 
-  // 肩の小型スラスター: 前・外側へ噴く分（後退・制動・横の推力）を見せる
+  // 小型スラスター（腕の付け根・脹脛）: 前・外側へ噴く分（後退・制動・横の推力）を見せる。向きは取り付け先（上半身・脛）の座標で決める
   for (let i = 0; i < rig.shoulderThrusters.length; i++) {
     const t = rig.shoulderThrusters[i];
-    const fwdPart = Math.max(0, -_thrE.z);                 // 前へ噴く分
-    const outPart = Math.max(0, _thrE.x * t.side);         // この肩の外側へ噴く分
+    if (t.parent && t.parent !== rig.torsoPivot) { t.parent.getWorldQuaternion(_thrQ2).invert(); _thrEl.copy(_thrEw).applyQuaternion(_thrQ2); }
+    else _thrEl.copy(_thrE);
+    const fwdPart = Math.max(0, -_thrEl.z);                 // 前へ噴く分
+    const outPart = Math.max(0, _thrEl.x * t.side);         // この肩の外側へ噴く分
     const strength = Math.min(1, fwdPart + outPart) * power;
-    _thrD.set(t.side * Math.max(_thrE.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrE.y, -0.6, 0.3), Math.min(_thrE.z, THRUSTER_SHOULDER_MAX_BACK));
+    _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -0.6, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
     if (_thrD.lengthSq() < 1e-6 || strength < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
     _thrD.normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
@@ -227,9 +232,9 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     const wid = 0.8 + strength * 0.5;
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len, wid);
-    if (rig.jetSpray) emitJetSpray(rig.jetSpray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt);
+    if (t.spray) emitJetSpray(t.spray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt);
   }
-  if (rig.jetSpray) updateJetSpray(rig.jetSpray, dt);
+  if (rig.jetSprays) for (const sp of rig.jetSprays) updateJetSpray(sp, dt);
 }
 
 function updateMechRig(dt, elapsedSec) {

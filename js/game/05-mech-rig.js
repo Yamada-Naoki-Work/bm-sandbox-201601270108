@@ -26,10 +26,10 @@ function getJetSprayTexture() {
   jetSprayTexture = new THREE.CanvasTexture(c);
   return jetSprayTexture;
 }
-function createJetSpray(parent) {
+function createJetSpray(parent, max = JET_SPRAY_MAX) {
   const geo = new THREE.BufferGeometry();
-  const pos = new Float32Array(JET_SPRAY_MAX * 3);
-  const col = new Float32Array(JET_SPRAY_MAX * 3);
+  const pos = new Float32Array(max * 3);
+  const col = new Float32Array(max * 3);
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setDrawRange(0, 0);
@@ -42,7 +42,23 @@ function createJetSpray(parent) {
   points.renderOrder = 5;
   parent.add(points);
   // 粒ごとのデータ: 位置・速度・残り寿命・寿命・色
-  return { points, geo, pos, col, n: 0, px: new Float32Array(JET_SPRAY_MAX * 3), pv: new Float32Array(JET_SPRAY_MAX * 3), life: new Float32Array(JET_SPRAY_MAX), maxLife: new Float32Array(JET_SPRAY_MAX), pc: new Float32Array(JET_SPRAY_MAX * 3), acc: [] };
+  return { points, geo, pos, col, n: 0, max, px: new Float32Array(max * 3), pv: new Float32Array(max * 3), life: new Float32Array(max), maxLife: new Float32Array(max), pc: new Float32Array(max * 3), acc: [] };
+}
+
+// 噴射炎の円錐（根元＝原点、先端が +y）。根元に近いほど暗く（加算合成なので＝透明に）する頂点色付き
+const THRUSTER_ROOT_FADE = 0.32;
+const THRUSTER_MOUTH_GAP = 0.04;   // 噴射口の出口から炎の根元までのすき間（m）   // 根元から長さのこの割合までで、透明→不透明へ
+function makeThrusterConeGeometry(radius, length, radial) {
+  const geo = new THREE.ConeGeometry(radius, length, radial, 8, true).translate(0, length / 2, 0);
+  const p = geo.attributes.position;
+  const col = new Float32Array(p.count * 3);
+  for (let k = 0; k < p.count; k++) {
+    const t = THREE.MathUtils.clamp(p.getY(k) / length, 0, 1);
+    const a = THREE.MathUtils.smoothstep(t, 0, THRUSTER_ROOT_FADE);
+    col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = a;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return geo;
 }
 
 function buildMechRig(palette, style = 'VANGUARD') {
@@ -53,8 +69,8 @@ function buildMechRig(palette, style = 'VANGUARD') {
   const darkFrameMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 0.55, metalness: 0.78 });
   const visorMat = new THREE.MeshBasicMaterial({ color: palette.visor });
   // 背中の噴射炎: 外炎と白熱した芯の2層。加算合成で光らせ、色（色温度）と長さは推力に合わせて毎フレーム変える（14-simulation.js）
-  const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-  const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
+  const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
   const thrusterCores = [];
   const backThrusters = [];       // 背部バーニア: { side, bell, cone, core, length }
   const shoulderThrusters = [];   // 肩の小型スラスター: { side, bell, cone, core, flameMat, coreMat, length }
@@ -63,13 +79,13 @@ function buildMechRig(palette, style = 'VANGUARD') {
   function addThrusterFlame(parent, cx, cy, cz, radius, length, rotX, bell, side) {
     const baseY = cy - Math.cos(rotX) * length / 2;
     const baseZ = cz - Math.sin(rotX) * length / 2;
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 10, 1, true).translate(0, length / 2, 0), flameMat);
+    const cone = new THREE.Mesh(makeThrusterConeGeometry(radius, length, 10), flameMat);
     cone.rotation.x = rotX;
     cone.position.set(cx, baseY, baseZ);
     cone.renderOrder = 3;
     parent.add(cone);
     thrusterFlames.push(cone);
-    const core = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.5, length * 0.62, 10, 1, true).translate(0, length * 0.31, 0), flameCoreMat);
+    const core = new THREE.Mesh(makeThrusterConeGeometry(radius * 0.5, length * 0.62, 10), flameCoreMat);
     core.rotation.x = rotX;
     core.position.copy(cone.position);
     core.renderOrder = 4;
@@ -77,14 +93,16 @@ function buildMechRig(palette, style = 'VANGUARD') {
     thrusterCores.push(core);
     // 炎の根元は噴射口（bell）の出口に置く。首振りは bell の中心で回し、根元は毎フレーム出口へ合わせる（14-simulation.js）
     const pivot = bell ? bell.position.clone() : cone.position.clone();
-    const mouth = bell ? bell.geometry.parameters.height / 2 + 0.01 : 0;
+    const mouth = bell ? bell.geometry.parameters.height / 2 + THRUSTER_MOUTH_GAP : 0;
     backThrusters.push({ side, bell, cone, core, length, pivot, mouth });
   }
-  // 肩の小型スラスター（腕の付け根の外側。前・横からかかる推力＝後退・横滑り・制動を見せる）。噴射炎は左右で別の材質（強さが違うため）
+  // 小型スラスター（腕の付け根の外側・脹脛の外側）: 前・横からかかる推力＝後退・横滑り・制動を見せる。噴射炎は1基ずつ別の材質（強さが違うため）
+  //   parent の座標で向きを決める（脹脛のものは脚の動きに付いて回る）。spray はその parent に付けたジェットの粒
   const shoulderPodMat = darkFrameMat;
-  // 肩スラスターは見た目の追加なので、モデルの大きさ（boundRadius＝撃破時の爆発半径の基準）を測ったあとに付ける
+  // 小型スラスターは見た目の追加なので、モデルの大きさ（boundRadius＝撃破時の爆発半径の基準）を測ったあとに付ける
   const deferredParts = [];
-  function addShoulderThruster(parent, side, x, y, z) {
+  const jetSprays = [];
+  function addSideThruster(parent, side, x, y, z, spray, kind) {
     const pod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.2), shoulderPodMat);
     pod.position.set(x, y, z);
     parent.add(pod);
@@ -92,17 +110,25 @@ function buildMechRig(palette, style = 'VANGUARD') {
     bell.position.set(x + side * 0.07, y, z - 0.06);
     parent.add(bell);
     const length = 0.55;
-    const fm = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.06, length, 8, 1, true).translate(0, length / 2, 0), fm);
+    const fm = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
+    const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
+    const cone = new THREE.Mesh(makeThrusterConeGeometry(0.06, length, 8), fm);
     cone.position.copy(bell.position);
     cone.renderOrder = 3;
     parent.add(cone);
-    const core = new THREE.Mesh(new THREE.ConeGeometry(0.03, length * 0.6, 8, 1, true).translate(0, length * 0.3, 0), cm);
+    const core = new THREE.Mesh(makeThrusterConeGeometry(0.03, length * 0.6, 8), cm);
     core.position.copy(bell.position);
     core.renderOrder = 4;
     parent.add(core);
-    shoulderThrusters.push({ side, bell, cone, core, flameMat: fm, coreMat: cm, length, pivot: bell.position.clone(), mouth: 0.04 + 0.01 });
+    shoulderThrusters.push({ side, kind, parent, spray, bell, cone, core, flameMat: fm, coreMat: cm, length, pivot: bell.position.clone(), mouth: 0.04 + THRUSTER_MOUTH_GAP });
+  }
+  // 脹脛の外側の小型スラスター（腕の付け根のものと同じ働き）。脚ごとにジェットの粒を持つ
+  function addCalfThrusters(x, y, z) {
+    [[leftLeg, -1], [rightLeg, 1]].forEach(([leg, side]) => {
+      const spray = createJetSpray(leg.shinGroup, 128);
+      jetSprays.push(spray);
+      addSideThruster(leg.shinGroup, side, side * x, y, z, spray, 'calf');
+    });
   }
   // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
   // 根元はふくらはぎの後ろ（地面から約 0.25m）。打ち込むと斜め後ろ下へ伸び、先の 2/3 ほどが地面に刺さる
@@ -183,6 +209,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     }
     leftLeg = makeVanguardLeg(-1);
     rightLeg = makeVanguardLeg(1);
+    deferredParts.push(() => addCalfThrusters(0.20, -0.16, 0.08));
 
     torsoPivot = new THREE.Group();
     torsoPivot.position.y = 0.14;
@@ -215,7 +242,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
       sh.position.set(side * 0.62, 0.48, 0);
       sh.rotation.z = side * -0.18;
       torsoPivot.add(sh);
-      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.86, 0.38, 0.0));
+      deferredParts.push(() => addSideThruster(torsoPivot, side, side * 0.86, 0.38, 0.0, null, 'shoulder'));
     });
 
     rightArmGroup = new THREE.Group();
@@ -372,6 +399,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     }
     leftLeg = makeIroncladLeg(-1);
     rightLeg = makeIroncladLeg(1);
+    deferredParts.push(() => addCalfThrusters(0.18, -0.12, 0.10));
 
     torsoPivot = new THREE.Group();
     torsoPivot.position.y = 0.12;
@@ -394,7 +422,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
       optic.rotation.y = side * -0.26;
       optic.rotation.z = side * 0.16;
       torsoPivot.add(optic);
-      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.85, 0.38, 0.0));
+      deferredParts.push(() => addSideThruster(torsoPivot, side, side * 0.85, 0.38, 0.0, null, 'shoulder'));
     });
 
     const topHatch = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.14, 0.72), subMat);
@@ -508,8 +536,10 @@ function buildMechRig(palette, style = 'VANGUARD') {
   // モデルの大きさ（モデルを包む球の半径 m）。撃破時の爆発範囲の基準（11c-wreck-explosion.js）
   root.updateMatrixWorld(true);
   const boundRadius = Math.round(new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
+  const jetSpray = createJetSpray(torsoPivot);   // 背部・腕の付け根のスラスター用
+  jetSprays.push(jetSpray);
   deferredParts.forEach((fn) => fn());
-  const jetSpray = createJetSpray(torsoPivot);
+  shoulderThrusters.forEach((t) => { if (!t.spray) t.spray = jetSpray; });
 
   scene.add(root);
   return {
@@ -535,6 +565,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     backThrusters,
     shoulderThrusters,
     jetSpray,
+    jetSprays,
     wingBinders,
     trailAnchors
   };
