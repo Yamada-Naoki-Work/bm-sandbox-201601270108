@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00135.20261221_14-10-22]
+- New: "Add to Home Screen" button in the main menu. On browsers that support installing web apps (such as Chrome on Android), it opens the browser's install prompt. On iPhone / iPad Safari, which cannot add from a button, it shows how to do it from the Share button. Elsewhere, or if the prompt cannot be shown, it explains how to use the browser menu. The button is hidden when the game was started from the home screen (js/16-home-install.js)
+- Added a web app manifest (manifest.webmanifest: name, fullscreen display, dark theme) and home screen icons (icons/icon-192.png, icons/icon-512.png, icons/apple-touch-icon.png; the Winged Blade emblem on a dark background), plus the iOS home screen meta tags in index.html. The single-file build only shows the instructions, since it has no manifest or icon files next to it
+- New texts: menu.home_btn, home.*
+- tests/smoke.js: the startup test checks the button, the instructions window and the manifest link
+
 [Ver.1.02.00134.20261221_13-57-24]
 - New: pilot registration. The first time the main menu appears, a floating window asks for a pilot name and a Ballistic Messiah (mech) name and lets you choose one of 8 mech emblems (Winged Blade, Halo Cross, Eye of Judgment, Thunder Chevron, Iron Crown, Star Sigil, Raven, Aegis Lance). Names may use Japanese and are limited to 13 full-width characters (half-width characters count as half, so up to 26); the confirm button stays disabled while a name is empty or too long, and a counter shows the length. The entries are saved in the browser (localStorage) and can be changed later with the new "Pilot registration" button in the main menu (js/15-pilot-profile.js)
 - The pilot name, mech name and emblem are always shown during play, at 0.8 opacity: in portrait at the top left (at the head of the top-left HUD column), in landscape at the bottom on the side away from the operating thumb (bottom left when playing right-handed, bottom right when left-handed). The emblem sits on the side nearest the screen edge, with the pilot name on the first line and the mech name, one size larger, on the second line (syncPilotBadge, called every frame from js/game/17-main-loop.js)

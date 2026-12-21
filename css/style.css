@@ -353,6 +353,9 @@ html, body {
   letter-spacing: 0.12em;
   cursor: pointer;
 }
+.home-install-body { font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-200)); }
+.home-install-body b { color: rgb(var(--c-amber-400)); }
+.menu-area-btn.hidden { display: none; }
 .pilot-setup-ok:disabled { filter: grayscale(1); opacity: 0.4; cursor: default; }
 /* 起動直後: ゲーム本体の js を読み込むまで、ゲームが必要なボタンをグレーアウトし NOW LOADING… を出す */
 .menu-loading {

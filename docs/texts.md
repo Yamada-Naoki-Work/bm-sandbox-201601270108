@@ -57,6 +57,10 @@
 | menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
 | menu.loading | NOW LOADING… | NOW LOADING… |
 | menu.pilot_btn | パイロット登録 | Pilot registration |
+| menu.home_btn | ホーム画面に追加 | Add to Home Screen |
+| home.title | ホーム画面に追加 | Add to Home Screen |
+| home.guide_ios | Safari の画面下（iPad は右上）の<b>共有ボタン</b>（四角から上向きの矢印）をタップし、<b>「ホーム画面に追加」</b>を選んでください。<br>見つからないときは共有メニューを下へスクロールしてください。 | Tap the <b>Share</b> button (a square with an up arrow) at the bottom of Safari (top right on iPad), then choose <b>"Add to Home Screen"</b>.<br>If you cannot find it, scroll down the share menu. |
+| home.guide_other | ブラウザのメニュー（︙ や ≡）を開き、<b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>を選んでください。 | Open the browser menu (︙ or ≡) and choose <b>"Add to Home Screen"</b> or <b>"Install app"</b>. |
 | menu.test.title | テストモード | Test Mode |
 | menu.test.desc | 自由に挙動・武装・カメラをテスト | Freely test movement, weapons and camera |
 | menu.m120.title | 120秒モード | 120-Second Mode |

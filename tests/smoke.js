@@ -78,6 +78,18 @@ async function openPage(browser, opts = {}) {
       return { atBoot, afterOpen };
     });
     check('エラーログ: 0 件のあいだは画面上部の ERR LOG 表示を出さない（ログ画面を開いても）', !errTrig.atBoot && !errTrig.afterOpen, errTrig);
+    const home = await page.evaluate(() => {
+      const btn = document.getElementById('menuHomeInstallBtn');
+      const shown = getComputedStyle(btn).display !== 'none';
+      btn.click();   // テストのブラウザではインストール確認が出ないので、手順の案内になる
+      const ov = document.getElementById('homeInstallOverlay');
+      const r = { shown, open: ov.classList.contains('open'), text: document.getElementById('homeInstallBody').textContent };
+      document.getElementById('homeInstallCloseBtn').click();
+      r.closed = !ov.classList.contains('open');
+      r.manifest = Boolean(document.querySelector('link[rel="manifest"]'));
+      return r;
+    });
+    check('ホーム画面に追加: ボタンがあり、押すと手順の案内が開いて閉じられる（manifest も指定）', home.shown && home.open && home.text.includes('ホーム画面に追加') && home.closed && home.manifest, home);
     check('メニュー: バージョン表記が画面下と一致', /^Ver\.1\.02\.\d{5}\.\d{8}_\d\d-\d\d-\d\d$/.test(menu.version) && menu.version === menu.footer, menu);
     check('テキスト: 既定は日本語', menu.title === 'テストモード' && menu.lang === 'ja', menu);
     await page.evaluate(() => { BM_LANG = 'en'; applyStaticTexts(); });

@@ -6,8 +6,16 @@
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">
   <meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
   <title>BallisticMessiah</title>
+  <!-- ホーム画面に追加（js/16-home-install.js）: アプリとしての名前・アイコン -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="BMessiah">
+  <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00134.20261221_13-57-24">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00135.20261221_14-10-22">
 </head>
 <body>
   <button type="button" class="force-err-trigger" id="forceErrTrigger">ERR LOG (0)</button>
@@ -21,7 +29,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -76,6 +84,7 @@
             <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
           </button>
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
+          <button type="button" class="menu-area-btn" id="menuHomeInstallBtn" data-i18n="menu.home_btn">ホーム画面に追加</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -100,6 +109,15 @@
         </div>
         <div class="pilot-setup-msg" id="pilotSetupMsg" aria-live="polite"></div>
         <button type="button" class="pilot-setup-ok" id="pilotSetupOkBtn" data-i18n="pilot.ok" disabled>決定</button>
+      </div>
+    </div>
+
+    <!-- ホーム画面に追加の手順案内（js/16-home-install.js） -->
+    <div class="pilot-setup-overlay" id="homeInstallOverlay" role="dialog" aria-modal="true" aria-labelledby="homeInstallTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="homeInstallTitle" data-i18n="home.title">ホーム画面に追加</div>
+        <div class="home-install-body" id="homeInstallBody"></div>
+        <button type="button" class="pilot-setup-ok" id="homeInstallCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
 
@@ -325,7 +343,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00134.20261221_13-57-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00135.20261221_14-10-22</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -341,19 +359,20 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
 </body>
 </html>
