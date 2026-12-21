@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00172.20261221_20-43-42]
+- Drone machine gun toned down: half as many rounds per burst (DRONE_MG_BURST 14 -> 7) and half the rate of fire (DRONE_MG_INTERVAL 0.08 s -> 0.16 s between rounds, i.e. 12.5 -> 6.25 rounds/s). A burst still lasts about 1.1 s; the pause between bursts (1.3-2.2 s) and the damage per round (8) are unchanged, so drone damage over time is roughly halved
+- Behavior fingerprint updated (game values changed as intended: the player takes fewer drone hits, e.g. HP at the end of the idle-combat check 257 -> 516, and positions shift slightly after hits)
+
 [Ver.1.02.00171.20261221_20-11-39]
 - Calf thrusters moved from the outer side of each shin to directly behind the calf, centered left-right, just behind the calf armor (both frame designs; addCalfThrusters / addSideThruster kind 'calf' in js/game/05-mech-rig.js)
 - Because they now sit behind the leg, they fire backward and downward instead of forward/outward, so the flame never goes through the leg: they light up with forward boosts (exhaust backward) and with jumps and other upward thrust (exhaust downward). They never point forward (at least THRUSTER_CALF_MIN_BACK backward) and turn at most THRUSTER_CALF_MAX_SIDE to the sides (js/game/14-simulation.js). The shoulder thrusters are unchanged
