@@ -7,6 +7,7 @@
 'use strict';
 
 function resizeViewport() {
+  compassTopOffset = null;   // コンパスの位置は向きで変わるので測り直す（15-overlay2d.js）
   const { w, h } = getViewportSize();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const aspect = w / h;

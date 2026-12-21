@@ -207,13 +207,15 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 // 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
-const COMPASS_TOP_LIFT_PX = 20;
+const COMPASS_TOP_LIFT_PX = 20;            // 横画面
+const COMPASS_TOP_LIFT_PORTRAIT_PX = 64;   // 縦画面はさらに上（上部の UI の列と重ならないよう）
 let compassTopOffset = null;
 function getCompassTopOffset() {
   if (compassTopOffset === null) {
     const probe = document.getElementById('uiTopProbe');
     // コンパスだけは上部の UI より少し上に置く（下げた分から COMPASS_TOP_LIFT_PX 戻す。普段の表示＝下げていないときは変えない）
-    compassTopOffset = probe ? Math.max(0, probe.getBoundingClientRect().top - COMPASS_TOP_LIFT_PX) : 0;
+    const lift = layoutState.isLandscape ? COMPASS_TOP_LIFT_PX : COMPASS_TOP_LIFT_PORTRAIT_PX;
+    compassTopOffset = probe ? Math.max(0, probe.getBoundingClientRect().top - lift) : 0;
   }
   return compassTopOffset;
 }

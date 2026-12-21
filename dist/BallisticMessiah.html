@@ -289,6 +289,11 @@ html, body {
 }
 .main-menu-overlay.hidden { display: none; }
 html.ios-fullscreen { --ui-top-extra: 44px; }
+/* iPhone 全画面: ゲーム画面と全面のウィンドウは画面そのものの高さ（--ios-app-h、js/16-home-install.js）まで伸ばす */
+html.ios-fullscreen #viewport { height: var(--ios-app-h, 100lvh); }
+html.ios-fullscreen .main-menu-overlay,
+html.ios-fullscreen .pilot-setup-overlay { bottom: auto; height: var(--ios-app-h, 100%); }
+html.ios-fullscreen .build-version-footer { bottom: auto; top: calc(var(--ios-app-h, 100lvh) - 12px); }
 /* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
 .ui-top-probe { position: fixed; left: 0; width: 0; height: 0; top: calc(env(safe-area-inset-top, 0px) + var(--ui-top-extra)); pointer-events: none; visibility: hidden; }
 /* パイロット登録（js/15-pilot-profile.js）: メインメニューの上に重ねるフローティングウィンドウ */
@@ -1775,7 +1780,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 .build-version-footer {
   opacity: 0.8;
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 2px);
+  bottom: 2px;   /* 表示領域の下端ぎりぎり（ホームバーの安全領域は空けない） */
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
@@ -2383,7 +2388,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00141.20261221_15-17-56</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00142.20261221_15-23-58</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4340,6 +4345,18 @@ function syncPilotBadge(playing, landscape, hand) {
 
 // iPhone / iPad のホーム画面から全画面で起動したとき: 上端のぼかしに掛からないよう上部の UI を下げる（css の --ui-top-extra）
 if (window.navigator.standalone === true) document.documentElement.classList.add('ios-fullscreen');
+// iPhone の全画面起動では、ページの高さ（100% や 100vh・innerHeight）がステータスバーの分だけ短く報告され、
+// 画面下部にゲーム画面の無い帯ができる。画面そのものの高さ（screen。向きで縦横を入れ替える）を --ios-app-h に入れて、ゲーム画面の高さに使う
+function updateIosAppHeight() {
+  if (!document.documentElement.classList.contains('ios-fullscreen')) return;
+  const portrait = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : window.innerHeight >= window.innerWidth;
+  const a = window.screen.width, b = window.screen.height;
+  const h = Math.max(portrait ? Math.max(a, b) : Math.min(a, b), window.innerHeight);
+  document.documentElement.style.setProperty('--ios-app-h', `${h}px`);
+}
+updateIosAppHeight();
+window.addEventListener('resize', updateIosAppHeight);
+window.addEventListener('orientationchange', () => { [0, 80, 300, 700].forEach((ms) => setTimeout(updateIosAppHeight, ms)); });
 
 let homeInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -14979,13 +14996,15 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 // 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
-const COMPASS_TOP_LIFT_PX = 20;
+const COMPASS_TOP_LIFT_PX = 20;            // 横画面
+const COMPASS_TOP_LIFT_PORTRAIT_PX = 64;   // 縦画面はさらに上（上部の UI の列と重ならないよう）
 let compassTopOffset = null;
 function getCompassTopOffset() {
   if (compassTopOffset === null) {
     const probe = document.getElementById('uiTopProbe');
     // コンパスだけは上部の UI より少し上に置く（下げた分から COMPASS_TOP_LIFT_PX 戻す。普段の表示＝下げていないときは変えない）
-    compassTopOffset = probe ? Math.max(0, probe.getBoundingClientRect().top - COMPASS_TOP_LIFT_PX) : 0;
+    const lift = layoutState.isLandscape ? COMPASS_TOP_LIFT_PX : COMPASS_TOP_LIFT_PORTRAIT_PX;
+    compassTopOffset = probe ? Math.max(0, probe.getBoundingClientRect().top - lift) : 0;
   }
   return compassTopOffset;
 }
@@ -15456,6 +15475,7 @@ function drawOverlay2D() {
 'use strict';
 
 function resizeViewport() {
+  compassTopOffset = null;   // コンパスの位置は向きで変わるので測り直す（15-overlay2d.js）
   const { w, h } = getViewportSize();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const aspect = w / h;

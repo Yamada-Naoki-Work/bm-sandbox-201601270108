@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00142.20261221_15-23-58]
+- iPhone full screen (started from the home screen): the page height is reported shorter by the status bar height, which left an empty band at the bottom of the screen even without rotating. The game area, the main menu and the full-screen windows now use the real screen height (--ios-app-h, set from screen size and orientation in js/16-home-install.js and updated on resize and rotation)
+- The version label at the bottom is now right at the bottom edge of the visible area (2 px; previously it kept clear of the home bar safe area)
+- In portrait, the compass ring now sits higher, 64 px above the lowered top UI (COMPASS_TOP_LIFT_PORTRAIT_PX; landscape stays at 20 px) so it no longer overlaps the top UI row. The normal browser view is unchanged
+- tests/smoke.js: section 24 checks the full-height layout with a longer real screen and the new compass position
+
 [Ver.1.02.00141.20261221_15-17-56]
 - The compass ring now sits 20 px higher than the other top UI when the top UI is moved down (iPhone full screen from the home screen): it is lowered by the top safe area plus 24 px instead of plus 44 px (COMPASS_TOP_LIFT_PX in js/game/15-overlay2d.js). The normal browser view is unchanged
 

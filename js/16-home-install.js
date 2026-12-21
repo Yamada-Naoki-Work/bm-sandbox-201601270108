@@ -14,6 +14,18 @@
 
 // iPhone / iPad のホーム画面から全画面で起動したとき: 上端のぼかしに掛からないよう上部の UI を下げる（css の --ui-top-extra）
 if (window.navigator.standalone === true) document.documentElement.classList.add('ios-fullscreen');
+// iPhone の全画面起動では、ページの高さ（100% や 100vh・innerHeight）がステータスバーの分だけ短く報告され、
+// 画面下部にゲーム画面の無い帯ができる。画面そのものの高さ（screen。向きで縦横を入れ替える）を --ios-app-h に入れて、ゲーム画面の高さに使う
+function updateIosAppHeight() {
+  if (!document.documentElement.classList.contains('ios-fullscreen')) return;
+  const portrait = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : window.innerHeight >= window.innerWidth;
+  const a = window.screen.width, b = window.screen.height;
+  const h = Math.max(portrait ? Math.max(a, b) : Math.min(a, b), window.innerHeight);
+  document.documentElement.style.setProperty('--ios-app-h', `${h}px`);
+}
+updateIosAppHeight();
+window.addEventListener('resize', updateIosAppHeight);
+window.addEventListener('orientationchange', () => { [0, 80, 300, 700].forEach((ms) => setTimeout(updateIosAppHeight, ms)); });
 
 let homeInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {

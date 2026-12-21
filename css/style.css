@@ -271,6 +271,11 @@ html, body {
 }
 .main-menu-overlay.hidden { display: none; }
 html.ios-fullscreen { --ui-top-extra: 44px; }
+/* iPhone 全画面: ゲーム画面と全面のウィンドウは画面そのものの高さ（--ios-app-h、js/16-home-install.js）まで伸ばす */
+html.ios-fullscreen #viewport { height: var(--ios-app-h, 100lvh); }
+html.ios-fullscreen .main-menu-overlay,
+html.ios-fullscreen .pilot-setup-overlay { bottom: auto; height: var(--ios-app-h, 100%); }
+html.ios-fullscreen .build-version-footer { bottom: auto; top: calc(var(--ios-app-h, 100lvh) - 12px); }
 /* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
 .ui-top-probe { position: fixed; left: 0; width: 0; height: 0; top: calc(env(safe-area-inset-top, 0px) + var(--ui-top-extra)); pointer-events: none; visibility: hidden; }
 /* パイロット登録（js/15-pilot-profile.js）: メインメニューの上に重ねるフローティングウィンドウ */
@@ -1757,7 +1762,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 .build-version-footer {
   opacity: 0.8;
   position: fixed;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 2px);
+  bottom: 2px;   /* 表示領域の下端ぎりぎり（ホームバーの安全領域は空けない） */
   left: 50%;
   transform: translateX(-50%);
   z-index: 50;
