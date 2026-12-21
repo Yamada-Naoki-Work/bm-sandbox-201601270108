@@ -118,10 +118,11 @@
     }
     render();
 
+    // 起動に時間がかかっているだけ（通信が遅い・ホーム画面からの起動など）のことが多いので、
+    // 画面には出さず（ログ画面も開かず、エラーの数にも数えず）ログに記録だけする。読み込みの失敗は別途エラーとして出る
     setTimeout(function () {
       if (!bootReached && errorCount === 0) {
-        pushLog('BOOT_WATCHDOG', tx('errlog.watchdog'));
-        if (typeof window.__BM_OPEN_ERROR_LOG__ === 'function') window.__BM_OPEN_ERROR_LOG__();
+        pushLog('BOOT_WATCHDOG', tx('errlog.watchdog'), true);
       }
     }, 1800);
   });

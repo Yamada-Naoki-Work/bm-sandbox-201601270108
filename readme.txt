@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00137.20261221_14-43-25]
+- The startup watchdog (BOOT_WATCHDOG, "startup of the main script could not be confirmed") no longer pops up the error log. When loading takes more than 1.8 s, which is normal on a slow connection or when starting from the home screen, it is now only written to the log: the log window does not open, the "ERR LOG" badge does not appear and it is not counted as an error. Real loading failures are still reported as errors (js/00-error-log.js)
+- tests/smoke.js: new section 19b delays three.js by 2.6 s and checks that the watchdog note is only recorded, not shown
+
 [Ver.1.02.00136.20261221_14-18-15]
 - Fixed the "Add to Home Screen" button not appearing in in-app browsers (pages opened inside LINE, X, Instagram, Gmail and similar apps). Those browsers can report the same display mode as a home screen app, so the button was hidden as if the game were already installed. In-app browsers are now detected (detectInAppBrowser in js/16-home-install.js) and the button is always shown there
 - In-app browsers cannot add pages to the Home Screen themselves, so the button now explains how to reopen the page in Safari (iPhone / iPad) or Chrome (Android). In LINE an "Open in external browser" button reopens the page in the phone's browser (openExternalBrowser=1); everywhere in-app a "Copy URL" button copies the address to paste into the browser

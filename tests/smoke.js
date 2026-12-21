@@ -46,7 +46,7 @@ async function openPage(browser, opts = {}) {
   }, opts.rndSeed ?? 12345);
   // パイロット登録済みの状態で始める（未登録だと初回の登録ウィンドウがメニューを覆う）。opts.noProfile で未登録のまま
   if (!opts.noProfile) await page.addInitScript(() => { try { localStorage.setItem('bm.pilotProfile.v1', JSON.stringify({ pilot: 'テスト', mech: 'メサイア', emblem: 0 })); } catch (_) {} });
-  if (THREE_SRC) await page.route(/three(\.min)?\.js/, (r) => r.fulfill({ contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: THREE_SRC }));
+  if (THREE_SRC) await page.route(/three(\.min)?\.js/, async (r) => { if (opts.threeDelayMs) await new Promise((res) => setTimeout(res, opts.threeDelayMs)); r.fulfill({ contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: THREE_SRC }); });
   await page.goto(DIST, { timeout: 120000 });   // 端末が遅いと読み込みに 30 秒以上かかることがある
   await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
   await page.waitForTimeout(800);
@@ -1282,6 +1282,22 @@ async function openPage(browser, opts = {}) {
     check('安定射撃: 解除すると下半身が向きに追いつく', r.legFollow < 0.05, r);
     check('カバー: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
+  }
+
+  // --- 19b. 起動に時間がかかっても（three.js の読込が 1.8 秒を超えても）、起動の見張りのログは画面に出さない ---
+  if (want('19b')) {
+    if (!THREE_SRC) { console.log('  (19b は THREE_JS が必要なので飛ばす)'); }
+    else {
+      const { page, errors, ctx } = await openPage(browser, { threeDelayMs: 2600 });
+      const r = await page.evaluate(() => ({
+        panelOpen: document.getElementById('forceErrPanel').classList.contains('open'),
+        trigShown: getComputedStyle(document.getElementById('forceErrTrigger')).display !== 'none',
+        logged: document.getElementById('forceErrPre').textContent.includes('BOOT_WATCHDOG')
+      }));
+      check('起動の見張り: 読込が遅くてもログ画面を開かず、ERR LOG 表示も出さない（記録だけ）', !r.panelOpen && !r.trigShown && r.logged, r);
+      check('起動の見張り: ページ例外なし', errors.length === 0, errors);
+      await ctx.close();
+    }
   }
 
   // --- 22. パイロット登録（初回のウィンドウ・全角13文字以内・エンブレム8種）と、インゲームの常時表示（縦は左上、横は下部の指と反対側） ---
