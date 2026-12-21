@@ -7,7 +7,7 @@
   <meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
   <title>BallisticMessiah</title>
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00114.20261221_10-48-19">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00115.20261221_10-51-55">
 </head>
 <body>
   <button type="button" class="force-err-trigger" id="forceErrTrigger">ERR LOG (0)</button>
@@ -21,7 +21,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -41,7 +41,7 @@
     </div>
 
     <!-- 起動直後に表示するメインメニュー画面 -->
-    <div class="main-menu-overlay" id="mainMenuOverlay">
+    <div class="main-menu-overlay is-loading" id="mainMenuOverlay">
       <div class="main-menu-card">
         <div class="main-menu-kicker">BALLISTIC MESSIAH</div>
         <div class="main-menu-version" id="menuVersionLabel"></div>
@@ -53,20 +53,25 @@
             <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.test.label">TEST ARENA (1x)</span>
           </div>
           <div class="menu-area-row">
-            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
-            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
           </div>
         </div>
+        <!-- ゲーム本体の js を全て読み込むまで表示（js/90-boot.js の finishMenuLoading で消す） -->
+        <div class="menu-loading" id="menuLoading" role="status" aria-live="polite">
+          <span class="menu-loading-ring" aria-hidden="true"></span>
+          <span class="menu-loading-text" data-i18n="menu.loading">NOW LOADING…</span>
+        </div>
         <div class="main-menu-buttons">
-          <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn">
+          <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn" disabled data-wait-load>
             <span class="mode-btn-title" data-i18n="menu.test.title">テストモード</span>
             <span class="mode-btn-desc" data-i18n="menu.test.desc">自由に挙動・武装・カメラをテスト</span>
           </button>
-          <button type="button" class="mode-select-btn mode-120" id="start120ModeBtn">
+          <button type="button" class="mode-select-btn mode-120" id="start120ModeBtn" disabled data-wait-load>
             <span class="mode-btn-title" data-i18n="menu.m120.title">120秒モード</span>
             <span class="mode-btn-desc" data-i18n="menu.m120.desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
           </button>
-          <button type="button" class="mode-select-btn duel" id="startDuelModeBtn">
+          <button type="button" class="mode-select-btn duel" id="startDuelModeBtn" disabled data-wait-load>
             <span class="mode-btn-title" data-i18n="menu.duel.title">1VS1</span>
             <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
           </button>
@@ -294,7 +299,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00114.20261221_10-48-19</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00115.20261221_10-51-55</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -310,18 +315,18 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00114.20261221_10-48-19"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00115.20261221_10-51-55"></script>
 </body>
 </html>

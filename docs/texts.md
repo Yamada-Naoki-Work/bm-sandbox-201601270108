@@ -55,6 +55,7 @@
 | キー | ja | en |
 |---|---|---|
 | menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
+| menu.loading | NOW LOADING… | NOW LOADING… |
 | menu.test.title | テストモード | Test Mode |
 | menu.test.desc | 自由に挙動・武装・カメラをテスト | Freely test movement, weapons and camera |
 | menu.m120.title | 120秒モード | 120-Second Mode |

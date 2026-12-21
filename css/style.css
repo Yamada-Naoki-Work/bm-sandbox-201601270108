@@ -262,6 +262,39 @@ html, body {
   pointer-events: auto;
 }
 .main-menu-overlay.hidden { display: none; }
+/* 起動直後: ゲーム本体の js を読み込むまで、ゲームが必要なボタンをグレーアウトし NOW LOADING… を出す */
+.menu-loading {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 4px 0 10px;
+}
+.main-menu-overlay.is-loading .menu-loading { display: flex; }
+.menu-loading-ring {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid rgba(var(--c-sky-400), 0.25);
+  border-top-color: rgb(var(--c-sky-300));
+  animation: menuLoadingSpin 0.9s linear infinite;
+}
+.menu-loading-text {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  color: rgb(var(--c-sky-200));
+  animation: menuLoadingBlink 1.2s ease-in-out infinite;
+}
+@keyframes menuLoadingSpin { to { transform: rotate(360deg); } }
+@keyframes menuLoadingBlink { 50% { opacity: 0.45; } }
+.main-menu-overlay button[data-wait-load]:disabled {
+  filter: grayscale(1);
+  opacity: 0.4;
+  cursor: default;
+  pointer-events: none;
+  box-shadow: none;
+}
 .main-menu-card {
   width: min(420px, 92vw);
   background: rgba(var(--c-panel-bg), 0.95);

@@ -90,6 +90,14 @@ async function loadGameParts() {
     failure.alreadyReported = true;
     throw failure;
   }
+  finishMenuLoading();
+}
+
+// メインメニューの NOW LOADING… を消し、グレーアウトしていたボタンを押せるようにする（全パートの読込が成功したときだけ）
+function finishMenuLoading() {
+  const menu = document.getElementById('mainMenuOverlay');
+  if (menu) menu.classList.remove('is-loading');
+  document.querySelectorAll('button[data-wait-load]').forEach((b) => { b.disabled = false; });
 }
 
 const THREE_CDN_URLS = [
