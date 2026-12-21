@@ -1327,6 +1327,23 @@ async function openPage(browser, opts = {}) {
     check('パイロット登録: 未登録なら初回にウィンドウが出て、空欄では決定できない・エンブレムは8種', r.openAtFirst && r.emptyDisabled && r.emblems === 8, r);
     check('パイロット登録: 全角13文字・半角26文字まで（それを超えると決定できない）', r.over14 && r.ok13 && r.ok26 && r.over27, r);
     check('パイロット登録: 決定で保存され、ウィンドウが閉じる', r.closed && r.saved && r.saved.pilot === 'カナタ' && r.saved.mech === 'メサイア' && r.saved.emblem === 5, r);
+    // iPhone でキーボードが閉じてもページが上へずれたままになる症状の再現: ページをずらしてから入力欄を離れると、元に戻る
+    const scroll = await page.evaluate(async () => {
+      const html = document.documentElement, body = document.body;
+      const saved = [html.style.overflow, body.style.overflow, body.style.height];
+      html.style.overflow = 'auto'; body.style.overflow = 'visible'; body.style.height = '3000px';
+      openPilotSetup();
+      const inp = document.getElementById('pilotNameInput');
+      inp.focus(); window.scrollTo(0, 240);
+      const shifted = window.scrollY;
+      inp.blur();
+      await new Promise((res) => setTimeout(res, 450));
+      const after = window.scrollY;
+      closePilotSetup();
+      html.style.overflow = saved[0]; body.style.overflow = saved[1]; body.style.height = saved[2];
+      return { shifted, after };
+    });
+    check('パイロット登録: 入力欄を離れるとページのずれを戻す（iPhone のキーボード対策）', scroll.shifted > 100 && scroll.after === 0, scroll);
     await page.waitForFunction(() => !document.getElementById('mainMenuOverlay').classList.contains('is-loading'), null, { timeout: 30000 });
     await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
     const portrait = await page.evaluate(() => {

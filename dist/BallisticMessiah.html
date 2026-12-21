@@ -2378,7 +2378,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00138.20261221_14-49-37</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00139.20261221_15-01-55</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4207,6 +4207,24 @@ function openPilotSetup() {
 function closePilotSetup() {
   const ov = document.getElementById('pilotSetupOverlay');
   if (ov) ov.classList.remove('open');
+  resetPageScroll();
+}
+// iPhone（特にホーム画面からの全画面起動）では、文字入力でキーボードが出るとページ全体が上へずらされ、
+// キーボードを閉じても戻らないことがある。見た目と押せる位置がずれる（触った所より上のボタンが反応する）ので、元に戻す
+function resetPageScroll() {
+  const fix = () => {
+    if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+    const se = document.scrollingElement || document.documentElement;
+    if (se && se.scrollTop !== 0) se.scrollTop = 0;
+    if (document.body && document.body.scrollTop !== 0) document.body.scrollTop = 0;
+  };
+  fix();
+  setTimeout(fix, 60);    // キーボードが閉じる動きのあとにもう一度
+  setTimeout(fix, 350);
+}
+function isTextInputFocused() {
+  const a = document.activeElement;
+  return Boolean(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'));
 }
 function renderPilotSetupEmblems() {
   const grid = document.getElementById('pilotEmblemGrid');
@@ -4243,7 +4261,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const el = document.getElementById(id);
     el.addEventListener('input', validatePilotSetup);
     el.addEventListener('compositionend', validatePilotSetup);
+    // 入力欄から離れたら（キーボードが閉じたら）ページのずれを戻す。次の入力欄へ移ったときはそのまま
+    el.addEventListener('blur', () => setTimeout(() => { if (!isTextInputFocused()) resetPageScroll(); }, 0));
   });
+  // 画面の見える範囲が変わったとき（キーボードの開閉・回転）も、入力中でなければずれを戻す
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (!isTextInputFocused()) resetPageScroll(); });
+  window.addEventListener('scroll', () => { if (!isTextInputFocused() && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0); });
   document.getElementById('pilotEmblemGrid').addEventListener('click', (e) => {
     const b = e.target.closest('[data-emblem]');
     if (!b) return;
