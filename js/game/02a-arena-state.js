@@ -6,6 +6,26 @@
 // ============================================================================
 'use strict';
 
+// ---- 市街地の天候（夜・夕方・昼の曇天。天候以外は同じ）------------------------------------
+// バトル開始前にメインメニューで選ぶ（この端末に保存）。対人VS はホストの天候に揃える（開始の合図で送る）。
+// 光（月・太陽は雲越し）・空と雲の色・霧・外周のビルの窓明かりが変わる。光の向きや街の形は変えない
+const CITY_WEATHER_KEY = 'bm.cityWeather.v1';
+const CITY_WEATHERS = {
+  // 曇天の夜（00161 からの既定）: 月は雲に隠れ、地上の街明かりが雲の底をぼんやり照らす
+  NIGHT: { bgHex: 0x1a1d24, fogDensity: 0.0029, hemiSky: 0x6c7a90, hemiGround: 0x2a1e16, hemiIntensity: 0.78, dirColor: 0xa9b8d6, dirIntensity: 0.42,
+    skyZenith: 0x07080c, cloudLow: 0x3a3230, cloudHigh: 0x1a1c24, windowLight: 1.0 },
+  // 曇天の夕方: 雲の切れ目の低い夕日が雲の底を橙に染める。街明かりはつき始め
+  DUSK: { bgHex: 0x6b5a55, fogDensity: 0.0026, hemiSky: 0xb39c94, hemiGround: 0x3e2e24, hemiIntensity: 0.95, dirColor: 0xffb27a, dirIntensity: 0.78,
+    skyZenith: 0x2a2d3a, cloudLow: 0xc5826a, cloudHigh: 0x4b4653, windowLight: 0.55 },
+  // 曇天の昼: 一面の灰色の雲。影は薄く、窓明かりは消えている
+  DAY: { bgHex: 0x9aa3ad, fogDensity: 0.0024, hemiSky: 0xc8d0d8, hemiGround: 0x5c5852, hemiIntensity: 1.15, dirColor: 0xe9edf2, dirIntensity: 0.85,
+    skyZenith: 0x7d8894, cloudLow: 0xbac0c8, cloudHigh: 0x969fa9, windowLight: 0.0 }
+};
+const CITY_WEATHER_KEYS = ['NIGHT', 'DUSK', 'DAY'];
+let cityWeather = 'NIGHT';
+try { const w = localStorage.getItem(CITY_WEATHER_KEY); if (CITY_WEATHERS[w]) cityWeather = w; } catch (_) {}
+function getCityWeather() { return CITY_WEATHERS[cityWeather] || CITY_WEATHERS.NIGHT; }
+
 const BATTLE_AREAS = {
   TEST_ARENA: {
     id: 'TEST_ARENA',
@@ -27,14 +47,14 @@ const BATTLE_AREAS = {
     get label() { return tx('area.city.label'); },
     get shortLabel() { return tx('area.city.short'); },
     halfSize: 246,
-    // 天候: 曇天の夜。月は雲に隠れ、地上の街明かりが雲の底をぼんやり照らす（空は addCityNightSky）
-    bgHex: 0x1a1d24,        // 地平線付近の霞の色（霧と空の下端をこの色でそろえる）
-    fogDensity: 0.0029,
-    hemiSky: 0x6c7a90,      // 雲越しの薄い夜空の光
-    hemiGround: 0x2a1e16,   // 地上の街明かりの照り返し（暖色）
-    hemiIntensity: 0.78,
-    dirColor: 0xa9b8d6,     // 雲越しの月明かり（弱く青白い）
-    dirIntensity: 0.42,
+    // 天候（夜・夕方・昼の曇天）で変わる光と霧。値は CITY_WEATHERS（空は addCityNightSky）
+    get bgHex() { return getCityWeather().bgHex; },          // 地平線付近の霞の色（霧と空の下端をこの色でそろえる）
+    get fogDensity() { return getCityWeather().fogDensity; },
+    get hemiSky() { return getCityWeather().hemiSky; },
+    get hemiGround() { return getCityWeather().hemiGround; },
+    get hemiIntensity() { return getCityWeather().hemiIntensity; },
+    get dirColor() { return getCityWeather().dirColor; },
+    get dirIntensity() { return getCityWeather().dirIntensity; },
     spawnX: 0,
     spawnZ: 48
   }

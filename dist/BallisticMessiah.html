@@ -87,6 +87,7 @@
   --c-emerald-100: 209, 250, 229;   /* #d1fae5 */
   --c-emerald-200: 167, 243, 208;   /* #a7f3d0 */
   --c-emerald-400: 52, 211, 153;    /* #34d399 */
+  --c-teal-400: 45, 212, 191;       /* #2dd4bf */
   --c-emerald-500: 16, 185, 129;    /* #10b981 */
   --c-emerald-900: 6, 78, 59;       /* #064e3b */
   /* sky（水色） */
@@ -2074,6 +2075,51 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; line-height: 1.45; white-space: pre;
   background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-slate-200));
 }
+
+/* 撃破〜再出撃の待機（js/game/15c-respawn-view.js）。不透明度は HUD の上限 0.8。
+   中央（-LOCK ON- が出るあたり）に赤い -ENGAGE READY- とカウントダウン。メサイアに撃破されたら画面下に相手の情報 */
+.respawn-view { position: absolute; inset: 0; pointer-events: none; z-index: 14; opacity: 0.8; }
+.respawn-view.hidden { display: none; }
+.respawn-engage {
+  position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: rgb(var(--c-red-500));
+  /* 暗い縁取り（光彩ではない。下へわずかにずらした影） */
+  text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 0 1px 8px rgba(var(--c-slate-950), 0.85);
+  font-family: -apple-system, sans-serif;
+}
+.respawn-engage-title { font-size: 20px; font-weight: 900; letter-spacing: 0.04em; }
+.respawn-countdown { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+.killer-info {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);   /* 下の SWAP ボタン・自分の名前と重ならない高さ */
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 0 1px 6px rgba(var(--c-slate-950), 0.85);
+  max-width: calc(100vw - 24px);
+}
+.killer-info.hidden { display: none; }
+.killer-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.28em; color: rgb(var(--c-red-400)); }
+.killer-row { display: flex; align-items: center; gap: 10px; }
+.killer-emblem { width: 46px; height: 46px; flex: none; color: rgb(var(--c-sky-200)); filter: drop-shadow(0 1px 3px rgba(var(--c-slate-950), 0.9)); }
+.killer-emblem svg { width: 100%; height: 100%; display: block; }
+.killer-emblem .em-a { fill: rgb(var(--c-amber-400)); }
+.killer-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.killer-pilot { font-size: 12px; font-weight: 700; color: rgb(var(--c-slate-300)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.killer-mech { font-size: 18px; font-weight: 900; letter-spacing: 0.03em; color: rgb(var(--c-white)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.killer-weapon { font-size: 11px; font-weight: 700; color: rgb(var(--c-amber-400)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 市街地の天候の選択（メインメニュー。市街地のときだけ） */
+.menu-weather-row { display: flex; align-items: center; gap: 5px; margin-top: 7px; }
+.menu-weather-row.hidden { display: none; }
+.menu-weather-label { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: rgb(var(--c-slate-400)); margin-right: 2px; }
+.menu-weather-btn {
+  flex: 1; padding: 7px 2px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.8); border: 1px solid rgba(var(--c-slate-400), 0.3); color: rgb(var(--c-slate-300));
+}
+.menu-weather-btn.active { background: rgba(var(--c-amber-400), 0.2); border-color: rgb(var(--c-amber-400)); color: rgb(var(--c-white)); }
+
+/* 撃破者を映しているあいだは照準まわりの HUD を隠す */
+body.killcam .reticle-box { visibility: hidden; }
   </style>
 </head>
 <body>
@@ -2225,6 +2271,25 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
 
+    <!-- 撃破〜再出撃の待機（js/game/15c-respawn-view.js）: 中央に -ENGAGE READY- とカウントダウン、メサイアに撃破されたら画面下に相手の情報 -->
+    <div class="respawn-view hidden" id="respawnView" aria-live="polite">
+      <div class="respawn-engage">
+        <div class="respawn-engage-title" data-i18n="respawn.engage_ready">-ENGAGE READY-</div>
+        <div class="respawn-countdown" id="respawnCountdown">03.00s</div>
+      </div>
+      <div class="killer-info hidden" id="killerInfo">
+        <div class="killer-kicker" data-i18n="respawn.killed_by">KILLED BY</div>
+        <div class="killer-row">
+          <span class="killer-emblem"></span>
+          <span class="killer-text">
+            <span class="killer-pilot"></span>
+            <span class="killer-mech"></span>
+            <span class="killer-weapon"></span>
+          </span>
+        </div>
+      </div>
+    </div>
+
     <!-- 120秒モード用 赤半透明カウントダウンタイマー（やや下方配置＋近傍撃破数・ハイスコア・撃破ペナルティ通知） -->
     <div class="mode120-timer-banner" id="mode120TimerBanner">
       <div class="mode120-timer-top">
@@ -2254,6 +2319,13 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           <div class="menu-area-row">
             <button type="button" class="menu-area-btn arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
             <button type="button" class="menu-area-btn active city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+          </div>
+          <!-- 市街地の天候（js/game/02c-arena-voxel-city.js の setCityWeather）。市街地を選んでいるときだけ出す -->
+          <div class="menu-weather-row" id="menuWeatherRow">
+            <span class="menu-weather-label">WEATHER</span>
+            <button type="button" class="menu-weather-btn" data-weather="NIGHT" data-i18n="weather.night">夜の曇天</button>
+            <button type="button" class="menu-weather-btn" data-weather="DUSK" data-i18n="weather.dusk">夕方の曇天</button>
+            <button type="button" class="menu-weather-btn" data-weather="DAY" data-i18n="weather.day">昼の曇天</button>
           </div>
         </div>
         <!-- ゲーム本体の js を全て読み込むまで表示（js/90-boot.js の finishMenuLoading で消す） -->
@@ -2682,7 +2754,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00189.20261222_01-53-05</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00190.20261222_03-29-26</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2890,8 +2962,8 @@ const BM_TEXTS = {
     'fb.duel_start': '1VS1開始 ({area})！ 相手は自機と同じ性能のライバル機',
     'fb.enemy_ai_off': '敵AIの攻撃動作: OFF（射撃・榴弾停止）',
     'fb.enemy_ai_on': '敵AIの攻撃動作: ON',
-    'fb.enemy_down': '{name} 撃破！視線保持のままロック解除',
-    'fb.enemy_grenade': '⚠ {name} 榴弾発射！着弾範囲 半径{r}m に警戒',
+    'fb.enemy_down': '撃破！視線保持のままロック解除',
+    'fb.enemy_grenade': '⚠ 敵の榴弾発射！着弾範囲 半径{r}m に警戒',
     'fb.frontboost': 'FRONT BOOST 前進加速',
     'fb.grenade_throw': 'GRENADE 投擲！着弾範囲 半径{r}m',
     'fb.hardbrake': 'HARD BRAKE 急制動！',
@@ -2952,7 +3024,7 @@ const BM_TEXTS = {
     'lock.capturing_tag': 'CAPTURING {pct}%',
     'lock.free_fire_label': 'MANUAL FIRE：レティクル方向へ射撃',
     'lock.free_fire_tag': 'MANUAL {dist}m',
-    'lock.locked_label': 'LOCKED: {name}',
+    'lock.locked_label': 'LOCKED',
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': '撃破',
     'm120.penalty_notice': '⚠ 自機撃破ペナルティ -{sec}秒',
@@ -3027,10 +3099,15 @@ const BM_TEXTS = {
     'pilot.optional': '未入力でも始められます',
     'pilot.title': 'パイロット登録',
     'pilot.too_long': '全角13文字（半角26文字）以内で入力してください',
+    'respawn.engage_ready': '-ENGAGE READY-',
+    'respawn.finisher': 'とどめ: {weapon}',
+    'respawn.killed_by': 'KILLED BY',
     'result.deaths_label': '撃破された回数',
     'result.kills_label': '倒した敵の総数',
     'result.menu': 'メインメニュー',
     'result.retry': '↻ リトライ',
+    'rival.mech': 'TA-17 雷電',
+    'rival.pilot': 'クロウ',
     'runtimeerr.copied': 'コピーしました',
     'runtimeerr.copy_btn': 'エラー詳細をコピー',
     'runtimeerr.copy_failed': 'コピー不可',
@@ -3065,6 +3142,9 @@ const BM_TEXTS = {
     'tips.tap': '<b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b>',
     'tips.toggle_title': '操作TIPSの表示／非表示',
     'toast.initial': '左右腕独立武装・曲線HUD稼働中',
+    'weather.day': '昼の曇天',
+    'weather.dusk': '夕方の曇天',
+    'weather.night': '夜の曇天',
     'webgl.restored': 'WebGLコンテキスト復帰完了',
     'webgl.waiting': 'WebGLコンテキスト待機中...'
   },
@@ -3176,8 +3256,8 @@ const BM_TEXTS = {
     'fb.duel_start': '1VS1 started ({area})! Your rival has the same performance as you',
     'fb.enemy_ai_off': 'Enemy AI attacks: OFF (shooting and grenades stopped)',
     'fb.enemy_ai_on': 'Enemy AI attacks: ON',
-    'fb.enemy_down': '{name} destroyed! Lock released, view kept',
-    'fb.enemy_grenade': '⚠ {name} fired a grenade! Beware blast radius {r} m',
+    'fb.enemy_down': 'Target destroyed! Lock released, view kept',
+    'fb.enemy_grenade': '⚠ Enemy grenade! Beware blast radius {r} m',
     'fb.frontboost': 'FRONT BOOST: forward acceleration',
     'fb.grenade_throw': 'GRENADE thrown! Blast radius {r} m',
     'fb.hardbrake': 'HARD BRAKE!',
@@ -3238,7 +3318,7 @@ const BM_TEXTS = {
     'lock.capturing_tag': 'CAPTURING {pct}%',
     'lock.free_fire_label': 'MANUAL FIRE: firing at the reticle',
     'lock.free_fire_tag': 'MANUAL {dist}m',
-    'lock.locked_label': 'LOCKED: {name}',
+    'lock.locked_label': 'LOCKED',
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': 'Kills',
     'm120.penalty_notice': '⚠ Player destroyed: penalty -{sec} s',
@@ -3313,10 +3393,15 @@ const BM_TEXTS = {
     'pilot.optional': 'You can leave these blank',
     'pilot.title': 'PILOT REGISTRATION',
     'pilot.too_long': 'Use up to 13 full-width (26 half-width) characters',
+    'respawn.engage_ready': '-ENGAGE READY-',
+    'respawn.finisher': 'Finisher: {weapon}',
+    'respawn.killed_by': 'KILLED BY',
     'result.deaths_label': 'Times destroyed',
     'result.kills_label': 'Enemies defeated',
     'result.menu': 'Main Menu',
     'result.retry': '↻ Retry',
+    'rival.mech': 'TA-17 RAIDEN',
+    'rival.pilot': 'Crow',
     'runtimeerr.copied': 'Copied',
     'runtimeerr.copy_btn': 'Copy error details',
     'runtimeerr.copy_failed': 'Copy failed',
@@ -3351,6 +3436,9 @@ const BM_TEXTS = {
     'tips.tap': '<b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">BL equipped + locked within 15 m: slash</b>',
     'tips.toggle_title': 'Show / hide control tips',
     'toast.initial': 'Independent left/right arm weapons and curved HUD online',
+    'weather.day': 'Overcast day',
+    'weather.dusk': 'Overcast dusk',
+    'weather.night': 'Overcast night',
     'webgl.restored': 'WebGL context restored',
     'webgl.waiting': 'Waiting for WebGL context...'
   }
@@ -3404,6 +3492,7 @@ const BM_PALETTE = {
   'slate-700': 0x334155,
   'slate-800': 0x1e293b,
   'slate-900': 0x0f172a,
+  'slate-950': 0x020617,
   // stone
   'stone-800': 0x292524,
   // red
@@ -3438,6 +3527,8 @@ const BM_PALETTE = {
   'green-500': 0x22c55e,
   // emerald
   'emerald-400': 0x34d399,
+  // teal（青緑）
+  'teal-400': 0x2dd4bf,
   // sky
   'sky-200': 0xbae6fd,
   'sky-300': 0x7dd3fc,
@@ -18682,6 +18773,26 @@ scene.add(dirLight.target);
 // ============================================================================
 'use strict';
 
+// ---- 市街地の天候（夜・夕方・昼の曇天。天候以外は同じ）------------------------------------
+// バトル開始前にメインメニューで選ぶ（この端末に保存）。対人VS はホストの天候に揃える（開始の合図で送る）。
+// 光（月・太陽は雲越し）・空と雲の色・霧・外周のビルの窓明かりが変わる。光の向きや街の形は変えない
+const CITY_WEATHER_KEY = 'bm.cityWeather.v1';
+const CITY_WEATHERS = {
+  // 曇天の夜（00161 からの既定）: 月は雲に隠れ、地上の街明かりが雲の底をぼんやり照らす
+  NIGHT: { bgHex: 0x1a1d24, fogDensity: 0.0029, hemiSky: 0x6c7a90, hemiGround: 0x2a1e16, hemiIntensity: 0.78, dirColor: 0xa9b8d6, dirIntensity: 0.42,
+    skyZenith: 0x07080c, cloudLow: 0x3a3230, cloudHigh: 0x1a1c24, windowLight: 1.0 },
+  // 曇天の夕方: 雲の切れ目の低い夕日が雲の底を橙に染める。街明かりはつき始め
+  DUSK: { bgHex: 0x6b5a55, fogDensity: 0.0026, hemiSky: 0xb39c94, hemiGround: 0x3e2e24, hemiIntensity: 0.95, dirColor: 0xffb27a, dirIntensity: 0.78,
+    skyZenith: 0x2a2d3a, cloudLow: 0xc5826a, cloudHigh: 0x4b4653, windowLight: 0.55 },
+  // 曇天の昼: 一面の灰色の雲。影は薄く、窓明かりは消えている
+  DAY: { bgHex: 0x9aa3ad, fogDensity: 0.0024, hemiSky: 0xc8d0d8, hemiGround: 0x5c5852, hemiIntensity: 1.15, dirColor: 0xe9edf2, dirIntensity: 0.85,
+    skyZenith: 0x7d8894, cloudLow: 0xbac0c8, cloudHigh: 0x969fa9, windowLight: 0.0 }
+};
+const CITY_WEATHER_KEYS = ['NIGHT', 'DUSK', 'DAY'];
+let cityWeather = 'NIGHT';
+try { const w = localStorage.getItem(CITY_WEATHER_KEY); if (CITY_WEATHERS[w]) cityWeather = w; } catch (_) {}
+function getCityWeather() { return CITY_WEATHERS[cityWeather] || CITY_WEATHERS.NIGHT; }
+
 const BATTLE_AREAS = {
   TEST_ARENA: {
     id: 'TEST_ARENA',
@@ -18703,14 +18814,14 @@ const BATTLE_AREAS = {
     get label() { return tx('area.city.label'); },
     get shortLabel() { return tx('area.city.short'); },
     halfSize: 246,
-    // 天候: 曇天の夜。月は雲に隠れ、地上の街明かりが雲の底をぼんやり照らす（空は addCityNightSky）
-    bgHex: 0x1a1d24,        // 地平線付近の霞の色（霧と空の下端をこの色でそろえる）
-    fogDensity: 0.0029,
-    hemiSky: 0x6c7a90,      // 雲越しの薄い夜空の光
-    hemiGround: 0x2a1e16,   // 地上の街明かりの照り返し（暖色）
-    hemiIntensity: 0.78,
-    dirColor: 0xa9b8d6,     // 雲越しの月明かり（弱く青白い）
-    dirIntensity: 0.42,
+    // 天候（夜・夕方・昼の曇天）で変わる光と霧。値は CITY_WEATHERS（空は addCityNightSky）
+    get bgHex() { return getCityWeather().bgHex; },          // 地平線付近の霞の色（霧と空の下端をこの色でそろえる）
+    get fogDensity() { return getCityWeather().fogDensity; },
+    get hemiSky() { return getCityWeather().hemiSky; },
+    get hemiGround() { return getCityWeather().hemiGround; },
+    get hemiIntensity() { return getCityWeather().hemiIntensity; },
+    get dirColor() { return getCityWeather().dirColor; },
+    get dirIntensity() { return getCityWeather().dirIntensity; },
     spawnX: 0,
     spawnZ: 48
   }
@@ -19511,6 +19622,32 @@ function createCityCloudTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+let citySkyMat = null;      // 空の材質（天候を変えたとき色を差し替える）
+let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ）
+// 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
+function setCityWeather(key, save = true) {
+  if (!CITY_WEATHERS[key]) return;
+  cityWeather = key;
+  if (save) { try { localStorage.setItem(CITY_WEATHER_KEY, key); } catch (_) {} }
+  if (currentAreaKey !== 'VOXEL_CITY') return;
+  const w = getCityWeather();
+  scene.background.setHex(w.bgHex);
+  scene.fog.color.setHex(w.bgHex);
+  scene.fog.density = w.fogDensity;
+  hemiLight.color.setHex(w.hemiSky);
+  hemiLight.groundColor.setHex(w.hemiGround);
+  hemiLight.intensity = w.hemiIntensity;
+  dirLight.color.setHex(w.dirColor);
+  dirLight.intensity = w.dirIntensity;
+  if (citySkyMat) {
+    citySkyMat.uniforms.uHorizon.value.setHex(w.bgHex);
+    citySkyMat.uniforms.uZenith.value.setHex(w.skyZenith);
+    citySkyMat.uniforms.uCloudLow.value.setHex(w.cloudLow);
+    citySkyMat.uniforms.uCloudHigh.value.setHex(w.cloudHigh);
+  }
+  if (cityWindowMat) cityWindowMat.emissiveIntensity = w.windowLight;
+}
+
 function addCityNightSky() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
   const cloudTex = createCityCloudTexture();
@@ -19518,9 +19655,9 @@ function addCityNightSky() {
     uniforms: {
       uClouds: { value: cloudTex },
       uHorizon: { value: new THREE.Color(cfg.bgHex) },
-      uZenith: { value: new THREE.Color(0x07080c) },
-      uCloudLow: { value: new THREE.Color(0x3a3230) },    // 街明かりを受けた雲の底（地平線寄り）
-      uCloudHigh: { value: new THREE.Color(0x1a1c24) },   // 頭上の雲
+      uZenith: { value: new THREE.Color(getCityWeather().skyZenith) },
+      uCloudLow: { value: new THREE.Color(getCityWeather().cloudLow) },    // 雲の底（地平線寄り。夜は街明かり、夕方は夕日を受ける）
+      uCloudHigh: { value: new THREE.Color(getCityWeather().cloudHigh) },  // 頭上の雲
       uDrift: { value: new THREE.Vector2(0, 0) }
     },
     vertexShader: `
@@ -19552,6 +19689,7 @@ function addCityNightSky() {
     depthWrite: false,
     fog: false
   });
+  citySkyMat = mat;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(CITY_SKY_RADIUS, 32, 16), mat);
   sky.frustumCulled = false;
   sky.renderOrder = -1000;
@@ -19605,8 +19743,9 @@ function addCityOutskirts(innerR) {
   const windowTex = createCityWindowTexture();
   const mat = new THREE.MeshStandardMaterial({
     color: bmHex('white'), roughness: 0.85, metalness: 0.25,
-    emissive: bmHex('white'), emissiveMap: windowTex, emissiveIntensity: 1
+    emissive: bmHex('white'), emissiveMap: windowTex, emissiveIntensity: getCityWeather().windowLight
   });
+  cityWindowMat = mat;
   const mesh = new THREE.InstancedMesh(geo, mat, CITY_OUTSKIRTS_COUNT);
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
@@ -25223,14 +25362,23 @@ function onEnemyHpDepleted(enemy) {
   }
   showGuerrillaKillComms();
   spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
-  addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
+  // 撃破の表示（以前の「DESTROYED!」と同じ書体・同じ位置。青緑）
+  addWorldLabel(getEnemyCoreCenter(enemy), '-TARGET NEUTRALIZED-', bmCss('teal-400'), 1.45);
   if (lockSystem.lockedTarget === enemy) {
     clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
   }
 }
 
-function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
+// attack: 攻撃したメサイア（ライバル機・対人VS の相手）の { mech, weapon: 武器コード }。撃破されたときに「誰に・何で」を出すのに使う
+let playerLastHit = null;   // { entity, weapon, t }（最後にメサイアから受けた攻撃）
+const PLAYER_RESPAWN_WAIT = 3.0;          // 撃破から再出撃までの待機（秒）。この間「-ENGAGE READY-」とカウントダウン（15c-respawn-view.js）
+const KILLER_HIT_MEMORY = 2.5;            // 撃破の何秒前までのメサイアの攻撃を「とどめ」とみなすか
+function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, attack = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  if (attack && attack.mech) {
+    const ent = enemies.find((u) => u.mech === attack.mech);
+    if (ent && ent.profile) playerLastHit = { entity: ent, weapon: attack.weapon, t: simTime };
+  }
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
@@ -25251,7 +25399,11 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
 // 自機の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function destroyPlayerMech() {
   mech.isDestroyed = true;
-  mech.respawnTimer = 2.6;
+  mech.respawnTimer = PLAYER_RESPAWN_WAIT;
+  // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
+  const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
+  playerLastHit = null;
+  startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
   destroyFlashTimer = DESTROY_FLASH_DURATION;
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(mech, playerRig);
@@ -25291,7 +25443,7 @@ function detonateGrenade(g) {
       }
       if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
       const impact = g.impactForce * falloff * (g.impactScale ?? 0.42);
-      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir);
+      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir, g.attack || null);
       applyBlastLift(playerAsTarget, impact);
     }
   }
@@ -25513,6 +25665,7 @@ function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
     damage: weapon.totalDamage,
     impactForce: weapon.impactForce || ENEMY_GRENADE_SPEC.impactForce,
     impactScale: 0.25,
+    attack: { mech: shooter, weapon: weapon.code },
     elapsed: replay ? Math.max(0, replay.lead || 0) : 0,
     flightTime: ENEMY_GRENADE_SPEC.flightTime,
     mesh,
@@ -25917,7 +26070,7 @@ function execTap(m, cmd) {
       if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
     }
 
-    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos);
+    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos, m.isLocal ? null : { mech: m, weapon: 'BL' });
     if (m.isLocal) {
       showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
     }
@@ -26214,9 +26367,9 @@ const playerAsTarget = {
 };
 
 // 対象が自機なら damagePlayer、敵なら damageEnemy
-function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos) {
+function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null) {
   if (!target) return;
-  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir);
+  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack);
   else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir);
 }
 
@@ -26810,7 +26963,7 @@ function moveDroneWreck(e, dt) {
 // ============================================================================
 'use strict';
 
-const RIVAL_RESPAWN_TIME = 2.6;          // 撃破から再出撃まで（自機と同じ）
+const RIVAL_RESPAWN_TIME = 3.0;          // 撃破から再出撃まで（自機と同じ PLAYER_RESPAWN_WAIT）
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
 const RIVAL_SPAWN_BY_AREA = {
@@ -26831,6 +26984,7 @@ function getRivalSpawn() {
   return RIVAL_SPAWN_BY_AREA[currentAreaKey] || RIVAL_SPAWN_BY_AREA.TEST_ARENA;
 }
 
+const RIVAL_EMBLEM = 6;   // 一人プレイのライバル機のエンブレム（鴉）
 function createRivalUnit() {
   const sp = getRivalSpawn();
   const gy = getGroundHeightAt(sp.x, sp.z);
@@ -26851,6 +27005,8 @@ function createRivalUnit() {
     kind: 'RIVAL',
     id: 100,
     name: 'RIVAL TA-17',
+    // メサイアのパイロット情報（敵メサイア名称情報・撃破者の表示に使う）。一人プレイのライバル機は固定、対人VS は相手の登録内容（15b-net-match.js）
+    profile: { get pilot() { return tx('rival.pilot'); }, get mech() { return tx('rival.mech'); }, emblem: RIVAL_EMBLEM },
     mech: m,
     homeX: sp.x,
     homeZ: sp.z,
@@ -27678,6 +27834,8 @@ function updateReticleAimPoint() {
 
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
 // target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
+let lastLockLabelTarget = null;   // 「-LOCK ON-」を出した目標（同じ目標には続けて出さない）
+
 // replay: 対人VS で相手の端末が撃った弾を、こちらで同じ位置・向きで撃ち直すとき（15b-net-match.js の netReplayShot）
 //   { muzzle: Vector3, dirs: [Vector3...], lead: 秒 }。向きは届いたものを使い、乱数は使わない。lead 秒だけ弾を先に進める
 function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
@@ -27722,6 +27880,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
     }
     sentDirs.push(dir);
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
+    if (!isLocal) projectiles[projectiles.length - 1].attack = { mech: shooter, weapon: weapon.code };   // 撃破されたときの「とどめの武器」
     if (replay && replay.lead > 0) advanceProjectileForLead(projectiles[projectiles.length - 1], replay.lead);
   }
   // 対人VS: 自分の射撃は、撃った瞬間の位置・向きを相手の端末へ送る（相手の端末は自分では撃つかどうかを決めず、これで撃ち直す）
@@ -28029,10 +28188,17 @@ function updateLockOnAndOrbitCamera(dt) {
   reticleBox.classList.toggle('orbiting', Boolean(target && orbitLockCamEnabled));
   reticleBox.classList.toggle('melee', Boolean(meleeTarget));
 
+  // ロックオンした瞬間: 目標の位置に「-LOCK ON-」（撃破の表示と同じ書体・同じ位置。赤）
+  if (target && target.alive && target !== lastLockLabelTarget) {
+    addWorldLabel(getEnemyCoreCenter(target), '-LOCK ON-', bmCss('red-500'), 1.45);
+  }
+  lastLockLabelTarget = target && target.alive ? target : null;
+
   if (target && target.alive) {
-    reticleTag.textContent = `${target.name} ${dist.toFixed(0)}m`;
+    // 敵ユニットの名前は出さない（メサイアは「敵メサイア名称情報」を目標の近くに出す。15-overlay2d.js）
+    reticleTag.textContent = `${dist.toFixed(0)}m`;
     reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = tx('lock.locked_label', { name: target.name });
+    lockStageLabel.textContent = tx('lock.locked_label');
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
   } else if (aimPoint && !lockSystem.captureCandidate) {
@@ -28537,7 +28703,7 @@ function updateProjectiles(dt) {
         if (p.isHeavyBlast) {
           contactPos = p.pos.clone();   // ATR は爆発のダメージだけ（下の爆発の処理）
         } else {
-          damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
+          damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir, p.attack || null);
           spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
         }
         remove = true;
@@ -28595,7 +28761,7 @@ function updateProjectiles(dt) {
             dir.y = 0;
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
-            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, dir);
+            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, dir, p.attack || null);
             applyBlastLift(playerAsTarget, (p.impactForce || 19.0) * falloff);
           }
         }
@@ -30376,6 +30542,70 @@ function drawCompassRing(ctx, cssW) {
   ctx.restore();
 }
 
+// ---- 敵メサイア名称情報（ロックオンした目標がメサイア＝ライバル機・対人VS の相手のとき）----
+// 目標の近く（ロックオンの◇の右上）から、折れ曲がった細い線（鍵形のコネクター）を引き、その先にエンブレム・パイロット名・メサイア名。
+// 視界をなるべく塞がないよう、背景の板は付けず、小さめの文字に暗い縁取りだけ。不透明度は 80%（ENEMY_MESSIAH_INFO_ALPHA）。
+// 画面の右端に近いときは左側へ折り返す。エンブレムの絵は 15-pilot-profile.js の PILOT_EMBLEMS を画像にして使い回す
+const ENEMY_MESSIAH_INFO_ALPHA = 0.8;
+const ENEMY_MESSIAH_INFO_DIAG = 16;      // コネクターの斜めの部分（px）
+const ENEMY_MESSIAH_INFO_RUN = 14;       // 水平の部分（px）
+const ENEMY_MESSIAH_EMBLEM_PX = 22;
+const _emblemImageCache = new Map();
+// 起動時に全エンブレムの画像を作っておく（初めてロックオンした瞬間に絵が間に合わないため）
+setTimeout(() => { for (let i = 0; i < PILOT_EMBLEMS.length; i++) getEmblemImage(i); }, 0);
+function getEmblemImage(index, colorHex = '#bae6fd', accentHex = '#fbbf24') {
+  const key = `${index}|${colorHex}|${accentHex}`;
+  let img = _emblemImageCache.get(key);
+  if (img) return img;
+  const i = Math.max(0, Math.min(PILOT_EMBLEMS.length - 1, index | 0));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="128" height="128" color="${colorHex}" fill="${colorHex}">` +
+    `<style>.em-a{fill:${accentHex}}</style>${PILOT_EMBLEMS[i]}</svg>`;
+  img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  _emblemImageCache.set(key, img);
+  return img;
+}
+function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
+  const p = e.profile;
+  if (!p) return;
+  const flip = sx > cssW - 150;   // 右端に近いときは左へ
+  const dir = flip ? -1 : 1;
+  const ax = sx + dir * boxR * 0.72, ay = sy - boxR * 0.72;
+  const bx = ax + dir * ENEMY_MESSIAH_INFO_DIAG, by = ay - ENEMY_MESSIAH_INFO_DIAG;
+  const cx = bx + dir * ENEMY_MESSIAH_INFO_RUN;
+  ctx.save();
+  ctx.globalAlpha = ENEMY_MESSIAH_INFO_ALPHA;
+  // コネクター（根元に小さな点、斜め → 水平に折れる）。暗い太線を下に敷いて、明るい背景でも見えるようにする（光彩ではない）
+  const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, by); };
+  ctx.strokeStyle = bmRgba('slate-950', 0.85);
+  ctx.lineWidth = 3;
+  path(); ctx.stroke();
+  ctx.strokeStyle = bmCss('sky-200');
+  ctx.lineWidth = 1;
+  path(); ctx.stroke();
+  ctx.fillStyle = bmCss('sky-200');
+  ctx.beginPath(); ctx.arc(ax, ay, 1.6, 0, Math.PI * 2); ctx.fill();
+  // エンブレム（コネクターの先）と名前（文字は暗い縁取り）
+  const em = ENEMY_MESSIAH_EMBLEM_PX;
+  const img = getEmblemImage(p.emblem);
+  const emX = flip ? cx - 3 - em : cx + 3;
+  if (img.complete && img.naturalWidth > 0) ctx.drawImage(img, emX, by - em / 2, em, em);
+  const tx0 = flip ? emX - 4 : emX + em + 4;
+  ctx.textAlign = flip ? 'right' : 'left';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = bmRgba('slate-950', 0.85);
+  ctx.lineWidth = 2.5;
+  ctx.font = '700 9px -apple-system, sans-serif';
+  ctx.strokeText(p.pilot, tx0, by - 2);
+  ctx.fillStyle = bmCss('slate-300');
+  ctx.fillText(p.pilot, tx0, by - 2);
+  ctx.font = '900 11px -apple-system, sans-serif';
+  ctx.strokeText(p.mech, tx0, by + 10);
+  ctx.fillStyle = bmCss('white');
+  ctx.fillText(p.mech, tx0, by + 10);
+  ctx.restore();
+}
+
 function drawOverlay2D() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
@@ -30389,8 +30619,10 @@ function drawOverlay2D() {
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
 
+  // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
+  const killcam = respawnView.active && respawnView.killer;
   for (const e of enemies) {
-    if (!e.alive) continue;
+    if (!e.alive || killcam) continue;
     const core = getEnemyCoreCenter(e);
     const proj = core.clone().project(camera);
     if (proj.z > 1.0) continue;
@@ -30450,6 +30682,9 @@ function drawOverlay2D() {
     ctx2d.font = '700 10px -apple-system, sans-serif';
     ctx2d.textAlign = 'center';
     ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
+
+    // 敵メサイア名称情報（ロックオン中のメサイアだけ）
+    if (isLocked && e.profile) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
   }
 
   for (const lbl of floatingLabels) {
@@ -30822,11 +31057,13 @@ function netWriteAimHeader(v, o) {
 function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
   const seed = makeMatchSeed();
-  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey });
-  netBeginMatch('host', seed, currentAreaKey);
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather });
+  netBeginMatch('host', seed, currentAreaKey, cityWeather);
 }
 
-function netBeginMatch(role, seed, area) {
+function netBeginMatch(role, seed, area, weather) {
+  // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
+  if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
   Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
@@ -30840,6 +31077,7 @@ function netBeginMatch(role, seed, area) {
     e.netControlled = true;
     const p = BMNet.peerProfile;
     e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
+    e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), emblem: p && Number.isInteger(p.emblem) ? p.emblem : 0 };
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
@@ -30872,7 +31110,7 @@ function netEndByPeer(message) {
 
 // ---------------------------------------------------------------- 受信
 BMNet.on('ctrl', (m) => {
-  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area);
+  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
   else if (m.t === 'shot') netReplayShot(m);
   else if (m.t === 'gren') netReplayGrenade(m);
@@ -31109,6 +31347,113 @@ function netSendHostSnapshot(nowMs) {
 }
 
 // ============================================================================
+// 15c-respawn-view.js
+// 撃破されてから再出撃するまでの待機（PLAYER_RESPAWN_WAIT 秒、11-combat.js）の見せ方
+//  - 画面中央（ロックオンの「-LOCK ON-」が出るあたり）に赤い「-ENGAGE READY-」と、その下に再出撃までのカウントダウン（03.00s）
+//  - 撃破したのがメサイア（ライバル機・対人VS の相手）なら、待機のあいだその機体を正面からとらえるカメラにし、
+//    「KILLED BY」とエンブレム・パイロット名・メサイア名・とどめの武器を画面下に出す（ライバル意識を盛り立てる演出）
+//    カメラは機体の正面を、低い位置からゆっくり回り込みながら寄る（RESPAWN_CAM_*）。描画の直前に差し替え、直後に戻す
+//    （通常のカメラの計算は止めない。被弾のカメラシェイクと同じやり方）
+//  - 対人VS の参加側は、再出撃の時刻をホストが決める。カウントダウンは手元の時計で 3 秒から数える
+// 主な定義: respawnView, startRespawnView, updateRespawnView, applyRespawnCameraBeforeRender, restoreRespawnCameraAfterRender
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const RESPAWN_CAM_DIST_START = 15.0;    // 機体からの距離（m）: 始め → 終わり（ゆっくり寄る）
+const RESPAWN_CAM_DIST_END = 9.5;
+const RESPAWN_CAM_ANGLE_START = 0.75;   // 機体の正面からの角度（ラジアン）: 始め → 終わり（正面へ回り込む）
+const RESPAWN_CAM_ANGLE_END = -0.2;
+const RESPAWN_CAM_HEIGHT = 0.9;         // カメラの高さ（地面から m。低い位置から見上げる）
+const RESPAWN_CAM_LOOK_UP = 2.9;        // 見る点の高さ（足元から m。機体が画面の下寄りに入り、上に表示の余白ができる）
+const RESPAWN_CAM_FOV = 50;             // 寄りの画角（度）
+
+const respawnView = {
+  active: false,
+  remaining: 0,
+  killer: null,        // 撃破したメサイア（敵ユニット）。null ならカメラは通常のまま
+  weapon: null,        // とどめの武器のコード
+  elapsed: 0,
+  saved: null          // 差し替える前のカメラ
+};
+
+const respawnViewEl = document.getElementById('respawnView');
+const respawnCountEl = document.getElementById('respawnCountdown');
+const killerInfoEl = document.getElementById('killerInfo');
+
+function startRespawnView(killerEntity, weaponCode) {
+  respawnView.active = true;
+  respawnView.remaining = PLAYER_RESPAWN_WAIT;
+  respawnView.elapsed = 0;
+  respawnView.killer = killerEntity && killerEntity.profile ? killerEntity : null;
+  respawnView.weapon = respawnView.killer ? weaponCode : null;
+  if (killerInfoEl) {
+    const k = respawnView.killer;
+    killerInfoEl.classList.toggle('hidden', !k);
+    if (k) {
+      const w = WEAPONS[respawnView.weapon];
+      killerInfoEl.querySelector('.killer-emblem').innerHTML = pilotEmblemSvg(k.profile.emblem);
+      killerInfoEl.querySelector('.killer-pilot').textContent = k.profile.pilot;
+      killerInfoEl.querySelector('.killer-mech').textContent = k.profile.mech;
+      killerInfoEl.querySelector('.killer-weapon').textContent = w ? tx('respawn.finisher', { weapon: w.name }) : '';
+    }
+  }
+  syncRespawnViewDom();
+}
+
+function stopRespawnView() {
+  respawnView.active = false;
+  respawnView.killer = null;
+  syncRespawnViewDom();
+}
+
+function syncRespawnViewDom() {
+  // 撃破者を映しているあいだは、レティクルなど照準まわりの HUD を隠す（画面の中央を相手の機体と表示に空ける）
+  document.body.classList.toggle('killcam', Boolean(respawnView.active && respawnView.killer));
+  if (!respawnViewEl) return;
+  respawnViewEl.classList.toggle('hidden', !respawnView.active);
+  if (respawnView.active && respawnCountEl) respawnCountEl.textContent = `${respawnView.remaining.toFixed(2).padStart(5, '0')}s`;
+}
+
+// フレームごと（描画の前）。撃破中だけ数え、再出撃・試合の終わりで閉じる
+function updateRespawnView(frameDt) {
+  if (!respawnView.active) return;
+  if (!mech.isDestroyed || gameModeState.screen !== 'PLAYING') { stopRespawnView(); return; }
+  respawnView.elapsed += frameDt;
+  respawnView.remaining = Math.max(0, respawnView.remaining - frameDt);
+  syncRespawnViewDom();
+}
+
+const _rvTarget = new THREE.Vector3();
+function applyRespawnCameraBeforeRender() {
+  const k = respawnView.active ? respawnView.killer : null;
+  if (!k || !k.mech) return;
+  respawnView.saved = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
+  const u = THREE.MathUtils.clamp(respawnView.elapsed / PLAYER_RESPAWN_WAIT, 0, 1);
+  const e = 1 - Math.pow(1 - u, 2.2);   // 始めは速く、だんだんゆっくり
+  const ang = (k.mech.yaw || 0) + THREE.MathUtils.lerp(RESPAWN_CAM_ANGLE_START, RESPAWN_CAM_ANGLE_END, e);
+  const dist = THREE.MathUtils.lerp(RESPAWN_CAM_DIST_START, RESPAWN_CAM_DIST_END, e);
+  const p = k.mech.pos;
+  // 機体の前方 = (-sin yaw, 0, -cos yaw)。正面から ang だけ回り込んだ位置
+  const cx = p.x - Math.sin(ang) * dist, cz = p.z - Math.cos(ang) * dist;
+  const cy = Math.max(getGroundHeightAt(cx, cz), p.y) + RESPAWN_CAM_HEIGHT;
+  camera.position.set(cx, cy, cz);
+  _rvTarget.set(p.x, p.y + RESPAWN_CAM_LOOK_UP, p.z);
+  camera.lookAt(_rvTarget);
+  camera.fov = RESPAWN_CAM_FOV;
+  camera.updateProjectionMatrix();
+}
+function restoreRespawnCameraAfterRender() {
+  const s = respawnView.saved;
+  if (!s) return;
+  camera.position.copy(s.pos);
+  camera.quaternion.copy(s.quat);
+  camera.fov = s.fov;
+  camera.updateProjectionMatrix();
+  respawnView.saved = null;
+}
+
+// ============================================================================
 // 16-app-ui.js
 // リサイズ・リセット・エリア/モード切替・メニュー/ボタン配線
 // 主な定義: resizeViewport, resetAll, updateAreaButtonsUI, switchBattleArea, startMode, openMainMenu, menuOpenErrLogBtn, enemyAttackBtn, updateFrameButtonsUI
@@ -31301,7 +31646,22 @@ function updateAreaButtonsUI() {
   if (menuAreaCityBtn) {
     menuAreaCityBtn.classList.toggle('active', isCity);
   }
+  updateWeatherButtonsUI();
 }
+
+// 市街地の天候の選択（メインメニュー。市街地のときだけ出す）
+function updateWeatherButtonsUI() {
+  const row = document.getElementById('menuWeatherRow');
+  if (!row) return;
+  row.classList.toggle('hidden', currentAreaKey !== 'VOXEL_CITY');
+  row.querySelectorAll('.menu-weather-btn').forEach((b) => b.classList.toggle('active', b.dataset.weather === cityWeather));
+}
+document.querySelectorAll('#menuWeatherRow .menu-weather-btn').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  setCityWeather(b.dataset.weather);
+  updateWeatherButtonsUI();
+}));
 
 function switchBattleArea(areaKey) {
   if (!BATTLE_AREAS[areaKey] || currentAreaKey === areaKey) return;
@@ -31886,9 +32246,12 @@ function stepFrame(now) {
     if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
+    updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
+    applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     renderer.render(scene, camera);
     markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
     drawOverlay2D();
+    restoreRespawnCameraAfterRender();
     restoreCameraAfterHitShake();
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
     syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
@@ -31968,6 +32331,7 @@ const GAME_PARTS = [
   'js/game/14-simulation.js',
   'js/game/15-overlay2d.js',
   'js/game/15b-net-match.js',
+  'js/game/15c-respawn-view.js',
   'js/game/16-app-ui.js',
   'js/game/17-main-loop.js'
 ];

@@ -233,6 +233,32 @@ function createCityCloudTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+let citySkyMat = null;      // 空の材質（天候を変えたとき色を差し替える）
+let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ）
+// 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
+function setCityWeather(key, save = true) {
+  if (!CITY_WEATHERS[key]) return;
+  cityWeather = key;
+  if (save) { try { localStorage.setItem(CITY_WEATHER_KEY, key); } catch (_) {} }
+  if (currentAreaKey !== 'VOXEL_CITY') return;
+  const w = getCityWeather();
+  scene.background.setHex(w.bgHex);
+  scene.fog.color.setHex(w.bgHex);
+  scene.fog.density = w.fogDensity;
+  hemiLight.color.setHex(w.hemiSky);
+  hemiLight.groundColor.setHex(w.hemiGround);
+  hemiLight.intensity = w.hemiIntensity;
+  dirLight.color.setHex(w.dirColor);
+  dirLight.intensity = w.dirIntensity;
+  if (citySkyMat) {
+    citySkyMat.uniforms.uHorizon.value.setHex(w.bgHex);
+    citySkyMat.uniforms.uZenith.value.setHex(w.skyZenith);
+    citySkyMat.uniforms.uCloudLow.value.setHex(w.cloudLow);
+    citySkyMat.uniforms.uCloudHigh.value.setHex(w.cloudHigh);
+  }
+  if (cityWindowMat) cityWindowMat.emissiveIntensity = w.windowLight;
+}
+
 function addCityNightSky() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
   const cloudTex = createCityCloudTexture();
@@ -240,9 +266,9 @@ function addCityNightSky() {
     uniforms: {
       uClouds: { value: cloudTex },
       uHorizon: { value: new THREE.Color(cfg.bgHex) },
-      uZenith: { value: new THREE.Color(0x07080c) },
-      uCloudLow: { value: new THREE.Color(0x3a3230) },    // 街明かりを受けた雲の底（地平線寄り）
-      uCloudHigh: { value: new THREE.Color(0x1a1c24) },   // 頭上の雲
+      uZenith: { value: new THREE.Color(getCityWeather().skyZenith) },
+      uCloudLow: { value: new THREE.Color(getCityWeather().cloudLow) },    // 雲の底（地平線寄り。夜は街明かり、夕方は夕日を受ける）
+      uCloudHigh: { value: new THREE.Color(getCityWeather().cloudHigh) },  // 頭上の雲
       uDrift: { value: new THREE.Vector2(0, 0) }
     },
     vertexShader: `
@@ -274,6 +300,7 @@ function addCityNightSky() {
     depthWrite: false,
     fog: false
   });
+  citySkyMat = mat;
   const sky = new THREE.Mesh(new THREE.SphereGeometry(CITY_SKY_RADIUS, 32, 16), mat);
   sky.frustumCulled = false;
   sky.renderOrder = -1000;
@@ -327,8 +354,9 @@ function addCityOutskirts(innerR) {
   const windowTex = createCityWindowTexture();
   const mat = new THREE.MeshStandardMaterial({
     color: bmHex('white'), roughness: 0.85, metalness: 0.25,
-    emissive: bmHex('white'), emissiveMap: windowTex, emissiveIntensity: 1
+    emissive: bmHex('white'), emissiveMap: windowTex, emissiveIntensity: getCityWeather().windowLight
   });
+  cityWindowMat = mat;
   const mesh = new THREE.InstancedMesh(geo, mat, CITY_OUTSKIRTS_COUNT);
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();

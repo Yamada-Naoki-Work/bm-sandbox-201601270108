@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00189.20261222_01-53-05">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00190.20261222_03-29-26">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,10 +32,29 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
+
+    <!-- 撃破〜再出撃の待機（js/game/15c-respawn-view.js）: 中央に -ENGAGE READY- とカウントダウン、メサイアに撃破されたら画面下に相手の情報 -->
+    <div class="respawn-view hidden" id="respawnView" aria-live="polite">
+      <div class="respawn-engage">
+        <div class="respawn-engage-title" data-i18n="respawn.engage_ready">-ENGAGE READY-</div>
+        <div class="respawn-countdown" id="respawnCountdown">03.00s</div>
+      </div>
+      <div class="killer-info hidden" id="killerInfo">
+        <div class="killer-kicker" data-i18n="respawn.killed_by">KILLED BY</div>
+        <div class="killer-row">
+          <span class="killer-emblem"></span>
+          <span class="killer-text">
+            <span class="killer-pilot"></span>
+            <span class="killer-mech"></span>
+            <span class="killer-weapon"></span>
+          </span>
+        </div>
+      </div>
+    </div>
 
     <!-- 120秒モード用 赤半透明カウントダウンタイマー（やや下方配置＋近傍撃破数・ハイスコア・撃破ペナルティ通知） -->
     <div class="mode120-timer-banner" id="mode120TimerBanner">
@@ -66,6 +85,13 @@
           <div class="menu-area-row">
             <button type="button" class="menu-area-btn arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
             <button type="button" class="menu-area-btn active city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+          </div>
+          <!-- 市街地の天候（js/game/02c-arena-voxel-city.js の setCityWeather）。市街地を選んでいるときだけ出す -->
+          <div class="menu-weather-row" id="menuWeatherRow">
+            <span class="menu-weather-label">WEATHER</span>
+            <button type="button" class="menu-weather-btn" data-weather="NIGHT" data-i18n="weather.night">夜の曇天</button>
+            <button type="button" class="menu-weather-btn" data-weather="DUSK" data-i18n="weather.dusk">夕方の曇天</button>
+            <button type="button" class="menu-weather-btn" data-weather="DAY" data-i18n="weather.day">昼の曇天</button>
           </div>
         </div>
         <!-- ゲーム本体の js を全て読み込むまで表示（js/90-boot.js の finishMenuLoading で消す） -->
@@ -494,7 +520,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00189.20261222_01-53-05</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00190.20261222_03-29-26</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -510,28 +536,28 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00189.20261222_01-53-05"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00190.20261222_03-29-26"></script>
 </body>
 </html>

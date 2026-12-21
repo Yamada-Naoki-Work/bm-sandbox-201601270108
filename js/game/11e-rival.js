@@ -12,7 +12,7 @@
 // ============================================================================
 'use strict';
 
-const RIVAL_RESPAWN_TIME = 2.6;          // 撃破から再出撃まで（自機と同じ）
+const RIVAL_RESPAWN_TIME = 3.0;          // 撃破から再出撃まで（自機と同じ PLAYER_RESPAWN_WAIT）
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
 const RIVAL_SPAWN_BY_AREA = {
@@ -33,6 +33,7 @@ function getRivalSpawn() {
   return RIVAL_SPAWN_BY_AREA[currentAreaKey] || RIVAL_SPAWN_BY_AREA.TEST_ARENA;
 }
 
+const RIVAL_EMBLEM = 6;   // 一人プレイのライバル機のエンブレム（鴉）
 function createRivalUnit() {
   const sp = getRivalSpawn();
   const gy = getGroundHeightAt(sp.x, sp.z);
@@ -53,6 +54,8 @@ function createRivalUnit() {
     kind: 'RIVAL',
     id: 100,
     name: 'RIVAL TA-17',
+    // メサイアのパイロット情報（敵メサイア名称情報・撃破者の表示に使う）。一人プレイのライバル機は固定、対人VS は相手の登録内容（15b-net-match.js）
+    profile: { get pilot() { return tx('rival.pilot'); }, get mech() { return tx('rival.mech'); }, emblem: RIVAL_EMBLEM },
     mech: m,
     homeX: sp.x,
     homeZ: sp.z,

@@ -169,11 +169,13 @@ function netWriteAimHeader(v, o) {
 function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
   const seed = makeMatchSeed();
-  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey });
-  netBeginMatch('host', seed, currentAreaKey);
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather });
+  netBeginMatch('host', seed, currentAreaKey, cityWeather);
 }
 
-function netBeginMatch(role, seed, area) {
+function netBeginMatch(role, seed, area, weather) {
+  // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
+  if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
   Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
@@ -187,6 +189,7 @@ function netBeginMatch(role, seed, area) {
     e.netControlled = true;
     const p = BMNet.peerProfile;
     e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
+    e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), emblem: p && Number.isInteger(p.emblem) ? p.emblem : 0 };
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
@@ -219,7 +222,7 @@ function netEndByPeer(message) {
 
 // ---------------------------------------------------------------- 受信
 BMNet.on('ctrl', (m) => {
-  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area);
+  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
   else if (m.t === 'shot') netReplayShot(m);
   else if (m.t === 'gren') netReplayGrenade(m);

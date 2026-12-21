@@ -405,6 +405,70 @@ function drawCompassRing(ctx, cssW) {
   ctx.restore();
 }
 
+// ---- 敵メサイア名称情報（ロックオンした目標がメサイア＝ライバル機・対人VS の相手のとき）----
+// 目標の近く（ロックオンの◇の右上）から、折れ曲がった細い線（鍵形のコネクター）を引き、その先にエンブレム・パイロット名・メサイア名。
+// 視界をなるべく塞がないよう、背景の板は付けず、小さめの文字に暗い縁取りだけ。不透明度は 80%（ENEMY_MESSIAH_INFO_ALPHA）。
+// 画面の右端に近いときは左側へ折り返す。エンブレムの絵は 15-pilot-profile.js の PILOT_EMBLEMS を画像にして使い回す
+const ENEMY_MESSIAH_INFO_ALPHA = 0.8;
+const ENEMY_MESSIAH_INFO_DIAG = 16;      // コネクターの斜めの部分（px）
+const ENEMY_MESSIAH_INFO_RUN = 14;       // 水平の部分（px）
+const ENEMY_MESSIAH_EMBLEM_PX = 22;
+const _emblemImageCache = new Map();
+// 起動時に全エンブレムの画像を作っておく（初めてロックオンした瞬間に絵が間に合わないため）
+setTimeout(() => { for (let i = 0; i < PILOT_EMBLEMS.length; i++) getEmblemImage(i); }, 0);
+function getEmblemImage(index, colorHex = '#bae6fd', accentHex = '#fbbf24') {
+  const key = `${index}|${colorHex}|${accentHex}`;
+  let img = _emblemImageCache.get(key);
+  if (img) return img;
+  const i = Math.max(0, Math.min(PILOT_EMBLEMS.length - 1, index | 0));
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="128" height="128" color="${colorHex}" fill="${colorHex}">` +
+    `<style>.em-a{fill:${accentHex}}</style>${PILOT_EMBLEMS[i]}</svg>`;
+  img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  _emblemImageCache.set(key, img);
+  return img;
+}
+function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
+  const p = e.profile;
+  if (!p) return;
+  const flip = sx > cssW - 150;   // 右端に近いときは左へ
+  const dir = flip ? -1 : 1;
+  const ax = sx + dir * boxR * 0.72, ay = sy - boxR * 0.72;
+  const bx = ax + dir * ENEMY_MESSIAH_INFO_DIAG, by = ay - ENEMY_MESSIAH_INFO_DIAG;
+  const cx = bx + dir * ENEMY_MESSIAH_INFO_RUN;
+  ctx.save();
+  ctx.globalAlpha = ENEMY_MESSIAH_INFO_ALPHA;
+  // コネクター（根元に小さな点、斜め → 水平に折れる）。暗い太線を下に敷いて、明るい背景でも見えるようにする（光彩ではない）
+  const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, by); };
+  ctx.strokeStyle = bmRgba('slate-950', 0.85);
+  ctx.lineWidth = 3;
+  path(); ctx.stroke();
+  ctx.strokeStyle = bmCss('sky-200');
+  ctx.lineWidth = 1;
+  path(); ctx.stroke();
+  ctx.fillStyle = bmCss('sky-200');
+  ctx.beginPath(); ctx.arc(ax, ay, 1.6, 0, Math.PI * 2); ctx.fill();
+  // エンブレム（コネクターの先）と名前（文字は暗い縁取り）
+  const em = ENEMY_MESSIAH_EMBLEM_PX;
+  const img = getEmblemImage(p.emblem);
+  const emX = flip ? cx - 3 - em : cx + 3;
+  if (img.complete && img.naturalWidth > 0) ctx.drawImage(img, emX, by - em / 2, em, em);
+  const tx0 = flip ? emX - 4 : emX + em + 4;
+  ctx.textAlign = flip ? 'right' : 'left';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = bmRgba('slate-950', 0.85);
+  ctx.lineWidth = 2.5;
+  ctx.font = '700 9px -apple-system, sans-serif';
+  ctx.strokeText(p.pilot, tx0, by - 2);
+  ctx.fillStyle = bmCss('slate-300');
+  ctx.fillText(p.pilot, tx0, by - 2);
+  ctx.font = '900 11px -apple-system, sans-serif';
+  ctx.strokeText(p.mech, tx0, by + 10);
+  ctx.fillStyle = bmCss('white');
+  ctx.fillText(p.mech, tx0, by + 10);
+  ctx.restore();
+}
+
 function drawOverlay2D() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
@@ -418,8 +482,10 @@ function drawOverlay2D() {
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
 
+  // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
+  const killcam = respawnView.active && respawnView.killer;
   for (const e of enemies) {
-    if (!e.alive) continue;
+    if (!e.alive || killcam) continue;
     const core = getEnemyCoreCenter(e);
     const proj = core.clone().project(camera);
     if (proj.z > 1.0) continue;
@@ -479,6 +545,9 @@ function drawOverlay2D() {
     ctx2d.font = '700 10px -apple-system, sans-serif';
     ctx2d.textAlign = 'center';
     ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
+
+    // 敵メサイア名称情報（ロックオン中のメサイアだけ）
+    if (isLocked && e.profile) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
   }
 
   for (const lbl of floatingLabels) {

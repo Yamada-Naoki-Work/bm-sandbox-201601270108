@@ -1835,8 +1835,10 @@ async function openPage(browser, opts = {}) {
         clientWait: await C.page.evaluate(() => !document.getElementById('netWaitHost').hidden && document.getElementById('netStartBtn').hidden),
         peer: await C.page.textContent('#netReadyPeer')
       };
+      await H.page.evaluate(() => setCityWeather('DUSK', false));   // 天候はホストに揃う
       await H.page.click('#netStartBtn');
       await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
+      out.weather = await C.page.evaluate(() => ({ w: cityWeather, saved: localStorage.getItem('bm.cityWeather.v1') }));
       out.lobbyClosed = await C.page.evaluate(() => !document.getElementById('netOverlay').classList.contains('open'));
       await run(90);
       const snap = (pg) => pg.evaluate(() => { const e = netMatch.rival; const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
@@ -1877,6 +1879,7 @@ async function openPage(browser, opts = {}) {
     await H.ctx.close(); await C.ctx.close();
     check('対人VS: メニューの「対人VS」からホストの招待QR → 参加の返事QR で接続し、準備完了の画面（ホストは開始ボタン、参加側は待機）', out.ready && out.ready.hostBtn && out.ready.clientWait && /テスト/.test(out.ready.peer) && out.offerSvg, out);
     check('対人VS: 対戦開始で両方が 1VS1 を始め、配置が一致する（参加側の自機＝ホストのライバル機、AI は止める）', out.lobbyClosed && out.placeOk, out.start);
+    check('対人VS: 市街地の天候はホストに揃う（参加側の保存した選択は変えない）', out.weather && out.weather.w === 'DUSK' && out.weather.saved === null, out.weather);
     if (process.env.BM_VERBOSE) console.log('34:', JSON.stringify({ move: out.move, hp: out.hp, traffic: out.traffic, offerLen: out.offerLen }));
     const mv = out.move || {};
     check('対人VS: 参加側の操作（前ブースト）と向きがホストのライバル機に届き、位置が一致する', mv.hostRivalMoved > 3 && mv.clientMoved > 3 && mv.agree < 1.5 && Math.abs(mv.yaw - 0.8) < 0.3, mv);
@@ -2238,6 +2241,91 @@ async function openPage(browser, opts = {}) {
     check('対人VS: 弾（AR）も撃った端末の分だけ相手で撃ち直す（送った数 = 届いた数）', h.stats.shotOut > h.log.sentGren.length && c.stats.shotOut > c.log.sentGren.length && h.stats.shotOut === c.stats.shotIn && c.stats.shotOut === h.stats.shotIn, { h: h.stats, c: c.stats });
     check('対人VS: HP はホストが決める（両端末の HP が一致）', Math.abs(h.hp - c.rivalHp) < 1 && Math.abs(c.hp - h.rivalHp) < 1, { h: [h.hp, h.rivalHp], c: [c.hp, c.rivalHp] });
     check('対人VS（GR・ATR）: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out);
+  }
+
+  // --- 41. 敵の名前は出さない・敵メサイア名称情報・-LOCK ON- / -TARGET NEUTRALIZED-・市街地の天候・3秒の再出撃待機と撃破者の表示 ---
+  if (want('41')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(() => {
+      enemyAttackEnabled = false;
+      window.__step(60);
+      const out = {};
+      const labels = () => floatingLabels.map((l) => l.text);
+      // ふつうの敵をロックオン: 名前は出さない、目標に -LOCK ON-（赤）
+      const enemy = enemies.find((e) => e.alive && e.kind !== 'RIVAL');
+      resetLockState(enemy); window.__step(2);
+      out.lock = { tag: document.getElementById('reticleTag').textContent, stage: document.getElementById('lockStageLabel').textContent, labels: labels(), name: enemy.name };
+      // 撃破: -TARGET NEUTRALIZED-（青緑）。DESTROYED! は出ない
+      floatingLabels.length = 0;
+      damageEnemy(enemy, 99999, getEnemyCoreCenter(enemy)); window.__step(1);
+      out.kill = { labels: labels(), color: (floatingLabels.find((l) => /NEUTRALIZED/.test(l.text)) || {}).color };
+      // メサイア（ライバル機）をロックオン: 敵メサイア名称情報を描く
+      setRivalSummoned(true); window.__step(30);
+      const rival = enemies.find((e) => e.kind === 'RIVAL');
+      rival.mech.pos.set(mech.pos.x, mech.pos.y, mech.pos.z - 30); window.__step(2);
+      let drawn = null;
+      const orig = drawEnemyMessiahInfo;
+      drawEnemyMessiahInfo = (c, e, ...a) => { drawn = e.profile ? { pilot: e.profile.pilot, mech: e.profile.mech, emblem: e.profile.emblem } : null; return orig(c, e, ...a); };
+      resetLockState(rival); window.__step(2);
+      out.messiah = { drawn, profile: rival.profile && { pilot: rival.profile.pilot, mech: rival.profile.mech } };
+      drawEnemyMessiahInfo = orig;
+      // ふつうの敵には出さない
+      drawn = null;
+      // 3秒の再出撃待機: メサイアに撃破されると、そのメサイアを正面から映して、パイロット・メサイア名・とどめの武器を出す
+      mech.hp = 10;
+      damagePlayer(500, rival.mech.pos.clone(), 0, null, { mech: rival.mech, weapon: 'ATR' });
+      window.__step(1);
+      const rv = document.getElementById('respawnView'), ki = document.getElementById('killerInfo');
+      out.respawn = {
+        destroyed: mech.isDestroyed, shown: !rv.classList.contains('hidden'),
+        title: rv.querySelector('.respawn-engage-title').textContent, count: document.getElementById('respawnCountdown').textContent,
+        killer: !ki.classList.contains('hidden'), pilot: ki.querySelector('.killer-pilot').textContent, mech: ki.querySelector('.killer-mech').textContent,
+        weapon: ki.querySelector('.killer-weapon').textContent, emblem: !!ki.querySelector('.killer-emblem svg')
+      };
+      window.__step(60);
+      applyRespawnCameraBeforeRender();
+      const camDist = camera.position.distanceTo(rival.mech.pos);
+      const fwd = new THREE.Vector3(-Math.sin(rival.mech.yaw), 0, -Math.cos(rival.mech.yaw));
+      const toCam = camera.position.clone().sub(rival.mech.pos).setY(0).normalize();
+      restoreRespawnCameraAfterRender();
+      out.respawn.cam = { dist: +camDist.toFixed(2), front: +fwd.dot(toCam).toFixed(2), count1s: document.getElementById('respawnCountdown').textContent };
+      window.__step(100);   // 2.68 秒: まだ待機中
+      out.respawn.at268 = mech.isDestroyed;
+      window.__step(30);    // 3.18 秒: 再出撃
+      out.respawn.after = { destroyed: mech.isDestroyed, shown: !rv.classList.contains('hidden') };
+      // メサイア以外に撃破されたら、撃破者の表示は出さない（-ENGAGE READY- は出す）
+      window.__step(60);
+      mech.hp = 10; damagePlayer(500, mech.pos.clone()); window.__step(1);
+      out.plain = { shown: !rv.classList.contains('hidden'), killer: !ki.classList.contains('hidden') };
+      return out;
+    });
+    check('敵の名前は出さない（レティクルとロックの表示）・ロックオンした瞬間に目標へ -LOCK ON-', !r.lock.tag.includes(r.lock.name) && !r.lock.stage.includes(r.lock.name) && /m$/.test(r.lock.tag) && r.lock.labels.includes('-LOCK ON-'), r.lock);
+    check('撃破の表示は -TARGET NEUTRALIZED-（青緑）。DESTROYED! は出ない', r.kill.labels.includes('-TARGET NEUTRALIZED-') && !r.kill.labels.some((t) => /DESTROYED/.test(t)) && /45, 212, 191|2dd4bf/i.test(String(r.kill.color)), r.kill);
+    check('メサイアをロックオンすると敵メサイア名称情報（エンブレム・パイロット名・メサイア名）を描く', r.messiah.drawn && r.messiah.drawn.pilot === r.messiah.profile.pilot && r.messiah.drawn.mech === r.messiah.profile.mech, r.messiah);
+    check('撃破されると -ENGAGE READY- と 03.00s からのカウントダウン', r.respawn.destroyed && r.respawn.shown && r.respawn.title === '-ENGAGE READY-' && /^0[23]\.\d\ds$/.test(r.respawn.count) && /^0[12]\.\d\ds$/.test(r.respawn.cam.count1s), r.respawn);
+    check('メサイアに撃破されると、そのパイロット・メサイア名・エンブレム・とどめの武器を出し、カメラはその機体の正面から映す', r.respawn.killer && r.respawn.pilot === r.messiah.profile.pilot && r.respawn.mech === r.messiah.profile.mech && r.respawn.emblem && /ATR|重/.test(r.respawn.weapon + '') && r.respawn.weapon.length > 3 && r.respawn.cam.dist < 16 && r.respawn.cam.front > 0.5, r.respawn);
+    check('再出撃まで 3 秒（2.68 秒ではまだ待機、3.18 秒で再出撃し表示が消える）', r.respawn.at268 === true && r.respawn.after.destroyed === false && !r.respawn.after.shown, r.respawn);
+    check('メサイア以外に撃破されたら撃破者の表示は出さない（-ENGAGE READY- は出す）', r.plain.shown && !r.plain.killer, r.plain);
+    // 市街地の天候: メインメニューで 3 種から選べ、光・空・窓明かりが変わる（保存）
+    const w = await page.evaluate(() => {
+      openMainMenu();
+      const row = document.getElementById('menuWeatherRow');
+      const out = { arenaHidden: row.classList.contains('hidden') };
+      switchBattleArea('VOXEL_CITY');
+      out.cityShown = !row.classList.contains('hidden');
+      out.btns = [...row.querySelectorAll('.menu-weather-btn')].map((b) => b.dataset.weather);
+      const read = () => ({ bg: scene.background.getHex(), dir: +dirLight.intensity.toFixed(2), win: cityWindowMat.emissiveIntensity, zen: citySkyMat.uniforms.uZenith.value.getHex() });
+      out.night = read();
+      row.querySelector('[data-weather="DAY"]').click(); out.day = read();
+      row.querySelector('[data-weather="DUSK"]').click(); out.dusk = read();
+      out.active = row.querySelector('.menu-weather-btn.active').dataset.weather;
+      out.saved = localStorage.getItem('bm.cityWeather.v1');
+      return out;
+    });
+    check('市街地の天候: メインメニューで夜・夕方・昼の曇天を選べ（市街地のときだけ）、光・空・窓明かりが変わって保存される', w.arenaHidden && w.cityShown && w.btns.join() === 'NIGHT,DUSK,DAY' && w.day.bg !== w.night.bg && w.dusk.bg !== w.day.bg && w.day.win === 0 && w.night.win === 1 && w.day.zen !== w.night.zen && w.active === 'DUSK' && w.saved === 'DUSK', w);
+    check('敵メサイア・再出撃・天候: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
   }
 
   await browser.close();

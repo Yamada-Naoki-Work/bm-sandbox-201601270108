@@ -1,3 +1,10 @@
+Ver.1.02.00190
+- Removed enemy unit names from the HUD (reticle, lock label, toasts).
+- Enemy Messiah info: when locking on a Messiah (rival / other player), its emblem, pilot name and Messiah name appear next to the model with an elbow connector at 80% opacity.
+- "-LOCK ON-" (red) appears on the target at lock-on; kills now show "-TARGET NEUTRALIZED-" (teal) instead of "DESTROYED!".
+- City stage weather: overcast night / dusk / day, chosen in the main menu before battle; synced to the host in network VS.
+- Respawn: 3-second wait with "-ENGAGE READY-" and a countdown. If killed by a Messiah, a dramatic camera shows the killer from the front with its pilot, Messiah name, emblem and finishing weapon.
+
 BallisticMessiah リリースノート
 ================================
 更新のたびに、一番上へ新しいバージョンを追記します（形式は README.md の「ルール」を参照）。

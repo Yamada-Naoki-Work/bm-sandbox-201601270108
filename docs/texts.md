@@ -262,6 +262,19 @@
 | autofire.on | AUTO FIRE: ON | AUTO FIRE: ON |
 | autofire.off | AUTO FIRE: OFF | AUTO FIRE: OFF |
 
+## 撃破〜再出撃の待機・敵メサイア
+
+| キー | ja | en |
+|---|---|---|
+| respawn.engage_ready | -ENGAGE READY- | -ENGAGE READY- |
+| respawn.killed_by | KILLED BY | KILLED BY |
+| respawn.finisher | とどめ: {weapon} | Finisher: {weapon} |
+| rival.pilot | クロウ | Crow |
+| rival.mech | TA-17 雷電 | TA-17 RAIDEN |
+| weather.night | 夜の曇天 | Overcast night |
+| weather.dusk | 夕方の曇天 | Overcast dusk |
+| weather.day | 昼の曇天 | Overcast day |
+
 ## パラメータエディタ（開発者向け）
 
 | キー | ja | en |
@@ -310,7 +323,7 @@ HTML を含みます（`<b>` と色クラス）。
 | hud.destroyed | DESTROYED | DESTROYED |
 | lock.capturing_label | LOCK: CAPTURING | LOCK: CAPTURING |
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
-| lock.locked_label | LOCKED: {name} | LOCKED: {name} |
+| lock.locked_label | LOCKED | LOCKED |
 | lock.capturing_tag | CAPTURING {pct}% | CAPTURING {pct}% |
 | lock.free_fire_label | MANUAL FIRE：レティクル方向へ射撃 | MANUAL FIRE: firing at the reticle |
 | lock.free_fire_tag | MANUAL {dist}m | MANUAL {dist}m |
@@ -368,8 +381,8 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.boost_jump | BOOST JUMP! | BOOST JUMP! |
 | fb.melee_hit | {arm}ブレード斬撃ヒット！ ({target}) | {arm} blade slash hit! ({target}) |
 | fb.atheavy_recoil | ATHEAVY RECOIL 重反動ノックバック！ | ATHEAVY RECOIL: heavy knockback! |
-| fb.enemy_down | {name} 撃破！視線保持のままロック解除 | {name} destroyed! Lock released, view kept |
+| fb.enemy_down | 撃破！視線保持のままロック解除 | Target destroyed! Lock released, view kept |
 | fb.armor_critical | ARMOR CRITICAL - 緊急再展開中... | ARMOR CRITICAL - emergency redeploy... |
 | fb.redeploy_done | 再展開完了・戦闘再開 | Redeploy complete - combat resumed |
-| fb.enemy_grenade | ⚠ {name} 榴弾発射！着弾範囲 半径{r}m に警戒 | ⚠ {name} fired a grenade! Beware blast radius {r} m |
+| fb.enemy_grenade | ⚠ 敵の榴弾発射！着弾範囲 半径{r}m に警戒 | ⚠ Enemy grenade! Beware blast radius {r} m |
 | fb.grenade_throw | GRENADE 投擲！着弾範囲 半径{r}m | GRENADE thrown! Blast radius {r} m |

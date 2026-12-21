@@ -266,14 +266,23 @@ function onEnemyHpDepleted(enemy) {
   }
   showGuerrillaKillComms();
   spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
-  addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
+  // 撃破の表示（以前の「DESTROYED!」と同じ書体・同じ位置。青緑）
+  addWorldLabel(getEnemyCoreCenter(enemy), '-TARGET NEUTRALIZED-', bmCss('teal-400'), 1.45);
   if (lockSystem.lockedTarget === enemy) {
     clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
   }
 }
 
-function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
+// attack: 攻撃したメサイア（ライバル機・対人VS の相手）の { mech, weapon: 武器コード }。撃破されたときに「誰に・何で」を出すのに使う
+let playerLastHit = null;   // { entity, weapon, t }（最後にメサイアから受けた攻撃）
+const PLAYER_RESPAWN_WAIT = 3.0;          // 撃破から再出撃までの待機（秒）。この間「-ENGAGE READY-」とカウントダウン（15c-respawn-view.js）
+const KILLER_HIT_MEMORY = 2.5;            // 撃破の何秒前までのメサイアの攻撃を「とどめ」とみなすか
+function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, attack = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  if (attack && attack.mech) {
+    const ent = enemies.find((u) => u.mech === attack.mech);
+    if (ent && ent.profile) playerLastHit = { entity: ent, weapon: attack.weapon, t: simTime };
+  }
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
@@ -294,7 +303,11 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
 // 自機の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function destroyPlayerMech() {
   mech.isDestroyed = true;
-  mech.respawnTimer = 2.6;
+  mech.respawnTimer = PLAYER_RESPAWN_WAIT;
+  // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
+  const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
+  playerLastHit = null;
+  startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
   destroyFlashTimer = DESTROY_FLASH_DURATION;
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(mech, playerRig);
@@ -334,7 +347,7 @@ function detonateGrenade(g) {
       }
       if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
       const impact = g.impactForce * falloff * (g.impactScale ?? 0.42);
-      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir);
+      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir, g.attack || null);
       applyBlastLift(playerAsTarget, impact);
     }
   }
@@ -556,6 +569,7 @@ function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
     damage: weapon.totalDamage,
     impactForce: weapon.impactForce || ENEMY_GRENADE_SPEC.impactForce,
     impactScale: 0.25,
+    attack: { mech: shooter, weapon: weapon.code },
     elapsed: replay ? Math.max(0, replay.lead || 0) : 0,
     flightTime: ENEMY_GRENADE_SPEC.flightTime,
     mesh,

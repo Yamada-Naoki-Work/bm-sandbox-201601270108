@@ -68,6 +68,7 @@
   --c-emerald-100: 209, 250, 229;   /* #d1fae5 */
   --c-emerald-200: 167, 243, 208;   /* #a7f3d0 */
   --c-emerald-400: 52, 211, 153;    /* #34d399 */
+  --c-teal-400: 45, 212, 191;       /* #2dd4bf */
   --c-emerald-500: 16, 185, 129;    /* #10b981 */
   --c-emerald-900: 6, 78, 59;       /* #064e3b */
   /* sky（水色） */
@@ -2055,3 +2056,48 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; line-height: 1.45; white-space: pre;
   background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-slate-200));
 }
+
+/* 撃破〜再出撃の待機（js/game/15c-respawn-view.js）。不透明度は HUD の上限 0.8。
+   中央（-LOCK ON- が出るあたり）に赤い -ENGAGE READY- とカウントダウン。メサイアに撃破されたら画面下に相手の情報 */
+.respawn-view { position: absolute; inset: 0; pointer-events: none; z-index: 14; opacity: 0.8; }
+.respawn-view.hidden { display: none; }
+.respawn-engage {
+  position: absolute; left: 0; right: 0; top: 40%; transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  color: rgb(var(--c-red-500));
+  /* 暗い縁取り（光彩ではない。下へわずかにずらした影） */
+  text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 0 1px 8px rgba(var(--c-slate-950), 0.85);
+  font-family: -apple-system, sans-serif;
+}
+.respawn-engage-title { font-size: 20px; font-weight: 900; letter-spacing: 0.04em; }
+.respawn-countdown { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+.killer-info {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);   /* 下の SWAP ボタン・自分の名前と重ならない高さ */
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 0 1px 6px rgba(var(--c-slate-950), 0.85);
+  max-width: calc(100vw - 24px);
+}
+.killer-info.hidden { display: none; }
+.killer-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.28em; color: rgb(var(--c-red-400)); }
+.killer-row { display: flex; align-items: center; gap: 10px; }
+.killer-emblem { width: 46px; height: 46px; flex: none; color: rgb(var(--c-sky-200)); filter: drop-shadow(0 1px 3px rgba(var(--c-slate-950), 0.9)); }
+.killer-emblem svg { width: 100%; height: 100%; display: block; }
+.killer-emblem .em-a { fill: rgb(var(--c-amber-400)); }
+.killer-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.killer-pilot { font-size: 12px; font-weight: 700; color: rgb(var(--c-slate-300)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.killer-mech { font-size: 18px; font-weight: 900; letter-spacing: 0.03em; color: rgb(var(--c-white)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.killer-weapon { font-size: 11px; font-weight: 700; color: rgb(var(--c-amber-400)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 市街地の天候の選択（メインメニュー。市街地のときだけ） */
+.menu-weather-row { display: flex; align-items: center; gap: 5px; margin-top: 7px; }
+.menu-weather-row.hidden { display: none; }
+.menu-weather-label { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; color: rgb(var(--c-slate-400)); margin-right: 2px; }
+.menu-weather-btn {
+  flex: 1; padding: 7px 2px; border-radius: 8px; font-size: 11px; font-weight: 800; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.8); border: 1px solid rgba(var(--c-slate-400), 0.3); color: rgb(var(--c-slate-300));
+}
+.menu-weather-btn.active { background: rgba(var(--c-amber-400), 0.2); border-color: rgb(var(--c-amber-400)); color: rgb(var(--c-white)); }
+
+/* 撃破者を映しているあいだは照準まわりの HUD を隠す */
+body.killcam .reticle-box { visibility: hidden; }

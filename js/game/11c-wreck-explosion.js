@@ -42,9 +42,9 @@ const playerAsTarget = {
 };
 
 // 対象が自機なら damagePlayer、敵なら damageEnemy
-function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos) {
+function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null) {
   if (!target) return;
-  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir);
+  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack);
   else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir);
 }
 

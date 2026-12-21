@@ -101,6 +101,8 @@ function updateReticleAimPoint() {
 
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
 // target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
+let lastLockLabelTarget = null;   // 「-LOCK ON-」を出した目標（同じ目標には続けて出さない）
+
 // replay: 対人VS で相手の端末が撃った弾を、こちらで同じ位置・向きで撃ち直すとき（15b-net-match.js の netReplayShot）
 //   { muzzle: Vector3, dirs: [Vector3...], lead: 秒 }。向きは届いたものを使い、乱数は使わない。lead 秒だけ弾を先に進める
 function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
@@ -145,6 +147,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
     }
     sentDirs.push(dir);
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
+    if (!isLocal) projectiles[projectiles.length - 1].attack = { mech: shooter, weapon: weapon.code };   // 撃破されたときの「とどめの武器」
     if (replay && replay.lead > 0) advanceProjectileForLead(projectiles[projectiles.length - 1], replay.lead);
   }
   // 対人VS: 自分の射撃は、撃った瞬間の位置・向きを相手の端末へ送る（相手の端末は自分では撃つかどうかを決めず、これで撃ち直す）
@@ -452,10 +455,17 @@ function updateLockOnAndOrbitCamera(dt) {
   reticleBox.classList.toggle('orbiting', Boolean(target && orbitLockCamEnabled));
   reticleBox.classList.toggle('melee', Boolean(meleeTarget));
 
+  // ロックオンした瞬間: 目標の位置に「-LOCK ON-」（撃破の表示と同じ書体・同じ位置。赤）
+  if (target && target.alive && target !== lastLockLabelTarget) {
+    addWorldLabel(getEnemyCoreCenter(target), '-LOCK ON-', bmCss('red-500'), 1.45);
+  }
+  lastLockLabelTarget = target && target.alive ? target : null;
+
   if (target && target.alive) {
-    reticleTag.textContent = `${target.name} ${dist.toFixed(0)}m`;
+    // 敵ユニットの名前は出さない（メサイアは「敵メサイア名称情報」を目標の近くに出す。15-overlay2d.js）
+    reticleTag.textContent = `${dist.toFixed(0)}m`;
     reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = tx('lock.locked_label', { name: target.name });
+    lockStageLabel.textContent = tx('lock.locked_label');
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
   } else if (aimPoint && !lockSystem.captureCandidate) {
@@ -960,7 +970,7 @@ function updateProjectiles(dt) {
         if (p.isHeavyBlast) {
           contactPos = p.pos.clone();   // ATR は爆発のダメージだけ（下の爆発の処理）
         } else {
-          damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
+          damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir, p.attack || null);
           spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
         }
         remove = true;
@@ -1018,7 +1028,7 @@ function updateProjectiles(dt) {
             dir.y = 0;
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
-            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, dir);
+            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, dir, p.attack || null);
             applyBlastLift(playerAsTarget, (p.impactForce || 19.0) * falloff);
           }
         }

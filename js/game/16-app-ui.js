@@ -191,7 +191,22 @@ function updateAreaButtonsUI() {
   if (menuAreaCityBtn) {
     menuAreaCityBtn.classList.toggle('active', isCity);
   }
+  updateWeatherButtonsUI();
 }
+
+// 市街地の天候の選択（メインメニュー。市街地のときだけ出す）
+function updateWeatherButtonsUI() {
+  const row = document.getElementById('menuWeatherRow');
+  if (!row) return;
+  row.classList.toggle('hidden', currentAreaKey !== 'VOXEL_CITY');
+  row.querySelectorAll('.menu-weather-btn').forEach((b) => b.classList.toggle('active', b.dataset.weather === cityWeather));
+}
+document.querySelectorAll('#menuWeatherRow .menu-weather-btn').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  setCityWeather(b.dataset.weather);
+  updateWeatherButtonsUI();
+}));
 
 function switchBattleArea(areaKey) {
   if (!BATTLE_AREAS[areaKey] || currentAreaKey === areaKey) return;

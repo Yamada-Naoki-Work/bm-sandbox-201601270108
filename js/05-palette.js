@@ -23,6 +23,7 @@ const BM_PALETTE = {
   'slate-700': 0x334155,
   'slate-800': 0x1e293b,
   'slate-900': 0x0f172a,
+  'slate-950': 0x020617,
   // stone
   'stone-800': 0x292524,
   // red
@@ -57,6 +58,8 @@ const BM_PALETTE = {
   'green-500': 0x22c55e,
   // emerald
   'emerald-400': 0x34d399,
+  // teal（青緑）
+  'teal-400': 0x2dd4bf,
   // sky
   'sky-200': 0xbae6fd,
   'sky-300': 0x7dd3fc,
