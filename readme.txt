@@ -4,6 +4,13 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00179.20261221_22-38-42]
+- Fix: when a mech was destroyed, its thruster flames, jet sprays and vapor trails froze in place. They now keep updating and die out (thrust stops at destruction; the flames fade at the normal fall-off rate)
+- From destruction until the wreck explodes, mechs (player, rival, ground enemy mechs) now collapse onto one knee and hang their heads: the legs give way (about 0.5 s, with a small bounce as the knee hits the ground), then the upper body slumps forward, the arms hang limp with the guns drooping and the head drops. The kneeling side alternates between wrecks. In the air the collapse progresses slowly. Visual only (js/game/05-mech-rig.js applyWreckCollapsePose / clearWreckCollapsePose)
+- New bone "head" in the mech rig (VANGUARD: head; IRONCLAD: sensor nose). docs/rig-spec.md updated
+- Fingerprint updated (particle counts only, from the new bone object)
+- Test item 36
+
 [Ver.1.02.00178.20261221_22-23-28]
 - New developer tool "Parameter editor" (Settings > Developer > 🛠 Parameter editor): change weapon numbers (docs/weapons.md) and mech movement numbers on the spot. Changes apply immediately and are saved on this device (localStorage bm.paramOverrides.v1, differences only). "Export tables" outputs the changed rows in the docs table format plus a list of changes. Changed items are highlighted with their default value and a reset button. During online VS both devices use the docs values and the editor is locked (js/21-param-editor.js)
 - Mech movement numbers moved out of the code into docs/mech-params.md (generated js/06b-mech-params-data.js, read as MECH_PARAMS): boost / slide / jump / brake / back speeds and boost costs, gravity and drag, boost gauge recovery, stable burst and cover constants. Values unchanged (behaviour fingerprint unchanged)

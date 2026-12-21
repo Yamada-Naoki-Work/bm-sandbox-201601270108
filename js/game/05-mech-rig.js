@@ -15,7 +15,7 @@ const TORSO_CORE_Y = 1.15;
 const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45 };
 
 // 骨（関節）の名前。UE の標準の人型骨格の名前に寄せる（docs/rig-spec.md）。three.js では Object3D.name に入れる
-const RIG_BONES = ['root', 'pelvis', 'spine_01', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r'];
+const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r'];
 // ソケット（演出を付ける位置）の名前。どちらのフレームにも必ずある。見た目だけで、ゲームの判定には使わない
 const RIG_SOCKETS = [
   'core',                                         // 胴の中心（root から高さ TORSO_CORE_Y）
@@ -191,7 +191,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     leftNozzle: new THREE.Object3D(),
     rightNozzle: new THREE.Object3D()
   };
-  let leftLeg, rightLeg, torsoPivot, rightArmGroup, leftArmGroup;
+  let leftLeg, rightLeg, torsoPivot, headGroup, rightArmGroup, leftArmGroup;
   let leftGunMesh, rightGunMesh, leftBladeMesh, rightBladeMesh, leftBladeMat, rightBladeMat;
 
   if (style === 'VANGUARD') {
@@ -256,19 +256,23 @@ function buildMechRig(palette, style = 'VANGUARD') {
     cockpit.position.set(0, 0.28, -0.04);
     torsoPivot.add(cockpit);
 
+    // 頭（骨 head）: 首の付け根（胸の上端）で回す。撃破されると項垂れる
+    headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.58, 0.02);
+    torsoPivot.add(headGroup);
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.26, 0.36), mainMat);
-    head.position.set(0, 0.72, -0.02);
-    torsoPivot.add(head);
+    head.position.set(0, 0.72 - 0.58, -0.02 - 0.02);
+    headGroup.add(head);
 
     const visor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.08, 0.06), visorMat);
-    visor.position.set(0, 0.73, -0.19);
-    torsoPivot.add(visor);
+    visor.position.set(0, 0.73 - 0.58, -0.19 - 0.02);
+    headGroup.add(visor);
 
     [-1, 1].forEach((side) => {
       const vFin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.24, 0.04), mainMat);
-      vFin.position.set(side * 0.08, 0.88, -0.18);
+      vFin.position.set(side * 0.08, 0.88 - 0.58, -0.18 - 0.02);
       vFin.rotation.z = side * -0.42;
-      torsoPivot.add(vFin);
+      headGroup.add(vFin);
 
       const sh = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.30, 0.44), accentMat);
       sh.position.set(side * 0.62, 0.48, 0);
@@ -444,18 +448,22 @@ function buildMechRig(palette, style = 'VANGUARD') {
     chestMain.castShadow = true;
     torsoPivot.add(chestMain);
 
+    // 頭（骨 head）: センサーのある機首（キャノピー）。胸の上端・前寄りで回す。撃破されると項垂れる
+    headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.56, -0.18);
+    torsoPivot.add(headGroup);
     const canopyNose = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.64), accentMat);
-    canopyNose.position.set(0, 0.38, -0.32);
+    canopyNose.position.set(0, 0.38 - 0.56, -0.32 + 0.18);
     canopyNose.rotation.x = 0.34;
     canopyNose.castShadow = true;
-    torsoPivot.add(canopyNose);
+    headGroup.add(canopyNose);
 
     [-1, 1].forEach((side) => {
       const optic = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.055, 0.08), visorMat);
-      optic.position.set(side * 0.15, 0.44, -0.60);
+      optic.position.set(side * 0.15, 0.44 - 0.56, -0.60 + 0.18);
       optic.rotation.y = side * -0.26;
       optic.rotation.z = side * 0.16;
-      torsoPivot.add(optic);
+      headGroup.add(optic);
       deferredParts.push(() => addSideThruster(torsoPivot, side, side * 0.85, 0.38, 0.0, null, 'shoulder'));
     });
 
@@ -571,6 +579,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
   root.name = 'root';
   pelvisGroup.name = 'pelvis';
   torsoPivot.name = 'spine_01';
+  headGroup.name = 'head';
   leftArmGroup.name = 'upperarm_l';
   rightArmGroup.name = 'upperarm_r';
   // ソケット: 銃口は銃の先端、ブレードは刃の付け根、胴の中心、背部の噴射口と航跡の起点
@@ -604,6 +613,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     style,
     pelvisGroup,
     torsoPivot,
+    headGroup,
     leftLeg,
     rightLeg,
     leftArmGroup,
@@ -664,6 +674,80 @@ function applyCoverPose(rig, c) {
     leg.shinGroup.rotation.x += (-COVER_THIGH_ANGLE - leg.shinGroup.rotation.x) * e;
   }
   rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(COVER_THIGH_ANGLE)) * e;
+}
+
+// 撃破から爆発まで（残骸のあいだ）: 片膝から崩れ落ち、項垂れる（見た目だけ。ゲームの値は変えない）
+//   t: 撃破からの経過（秒。空中では遅く進める＝落ちながらは崩れきらない）、side: 地面に突く膝（1 = 右、-1 = 左）
+//   0〜WRECK_KNEEL_TIME: 力が抜けて膝が落ちる（加速して落ち、着いたところで小さく弾む）
+//   WRECK_SLUMP_DELAY から WRECK_SLUMP_TIME かけて: 上半身が前へ沈み、腕がだらりと垂れ、頭が項垂れる
+//   最初に呼ばれたときの姿勢から崩す（rig.wreckFrom）。再出撃などで通常の姿勢に戻るときは clearWreckCollapsePose
+const WRECK_KNEEL_TIME = 0.5;
+const WRECK_KNEEL_BOUNCE_TIME = 0.22;
+const WRECK_KNEEL_BOUNCE = 0.035;     // m
+const WRECK_SLUMP_DELAY = 0.2;
+const WRECK_SLUMP_TIME = 0.9;
+const WRECK_KNEEL_PELVIS_Y = 0.5;     // 膝を突いたときの腰の高さ（m。通常 0.84）
+const WRECK_KNEE_DOWN_THIGH = 0.12;   // 突いた脚: 腿はほぼ真下、すねは後ろへ寝かせる
+const WRECK_KNEE_DOWN_SHIN = -1.5;
+const WRECK_KNEE_UP_THIGH = 1.38;     // 立てた脚: 腿は前へほぼ水平、すねはほぼ垂直
+const WRECK_KNEE_UP_SHIN = -1.3;
+const WRECK_TORSO_KNEEL_LEAN = 0.3;   // 膝が落ちる勢いで前へ傾く（rad）
+const WRECK_TORSO_SLUMP = 0.32;       // さらに沈む（rad）
+const WRECK_TORSO_ROLL = 0.1;         // 突いた膝の側へ少し傾く（rad）
+const WRECK_ARM_LIMP_OUT = 0.1;       // 腕を少し外へ開いて垂らす（rad）
+const WRECK_ARM_DROOP = 0.45;         // 腕の先（銃）が下を向く（rad）
+const WRECK_HEAD_DROP = 0.62;         // 項垂れる角度（rad）
+function wreckEase(x) { x = THREE.MathUtils.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
+function applyWreckCollapsePose(rig, t, side = 1) {
+  if (!rig || !rig.leftLeg) return;
+  if (!rig.wreckFrom) {
+    rig.wreckFrom = {
+      lt: rig.leftLeg.legPivot.rotation.x, ls: rig.leftLeg.shinGroup.rotation.x,
+      rt: rig.rightLeg.legPivot.rotation.x, rs: rig.rightLeg.shinGroup.rotation.x,
+      py: rig.pelvisGroup.position.y, tx: rig.torsoPivot.rotation.x, tz: rig.torsoPivot.rotation.z,
+      ax: rig.leftArmGroup.rotation.x, bx: rig.rightArmGroup.rotation.x
+    };
+  }
+  const f = rig.wreckFrom;
+  const a = THREE.MathUtils.clamp(t / WRECK_KNEEL_TIME, 0, 1);
+  const k = a * a;                                         // 力が抜けて加速しながら落ちる
+  const bt = (t - WRECK_KNEEL_TIME) / WRECK_KNEEL_BOUNCE_TIME;
+  const bounce = bt > 0 && bt < 1 ? Math.sin(bt * Math.PI) * WRECK_KNEEL_BOUNCE * (1 - bt) : 0;
+  const s = wreckEase((t - WRECK_SLUMP_DELAY) / WRECK_SLUMP_TIME);
+  const down = side > 0 ? rig.rightLeg : rig.leftLeg;
+  const up = side > 0 ? rig.leftLeg : rig.rightLeg;
+  const L = THREE.MathUtils.lerp;
+  const fromDown = side > 0 ? [f.rt, f.rs] : [f.lt, f.ls];
+  const fromUp = side > 0 ? [f.lt, f.ls] : [f.rt, f.rs];
+  down.legPivot.rotation.x = L(fromDown[0], WRECK_KNEE_DOWN_THIGH, k);
+  down.shinGroup.rotation.x = L(fromDown[1], WRECK_KNEE_DOWN_SHIN, k);
+  up.legPivot.rotation.x = L(fromUp[0], WRECK_KNEE_UP_THIGH, k);
+  up.shinGroup.rotation.x = L(fromUp[1], WRECK_KNEE_UP_SHIN, k);
+  rig.pelvisGroup.position.y = L(f.py, WRECK_KNEEL_PELVIS_Y, k) + bounce;
+  const lean = L(f.tx, -WRECK_TORSO_KNEEL_LEAN, k) - WRECK_TORSO_SLUMP * s;
+  rig.torsoPivot.rotation.x = lean;
+  rig.torsoPivot.rotation.z = L(f.tz, 0, k) - side * WRECK_TORSO_ROLL * s;
+  // 腕は上半身の傾きを打ち消して真下へ垂らす（力が抜けたら、撃っていた姿勢から落ちる）
+  const hang = -lean - WRECK_ARM_DROOP * s;   // 銃の重さで手先が下を向く
+  rig.leftArmGroup.rotation.x = L(f.ax, hang, wreckEase(a * 1.4));
+  rig.rightArmGroup.rotation.x = L(f.bx, hang, wreckEase(a * 1.4));
+  rig.leftArmGroup.rotation.z = -WRECK_ARM_LIMP_OUT * s;
+  rig.rightArmGroup.rotation.z = WRECK_ARM_LIMP_OUT * s;
+  if (rig.headGroup) rig.headGroup.rotation.x = -WRECK_HEAD_DROP * s;
+  if (rig.leftBladeMat) rig.leftBladeMat.opacity *= 1 - a;   // ブレードの光も消える
+  if (rig.rightBladeMat) rig.rightBladeMat.opacity *= 1 - a;
+}
+// 崩れた姿勢を通常に戻す（再出撃したとき。通常の姿勢の更新が毎回は書かない回転も戻す）
+function clearWreckCollapsePose(rig) {
+  if (!rig || !rig.wreckFrom) return;
+  rig.wreckFrom = null;
+  for (const leg of [rig.leftLeg, rig.rightLeg]) { leg.legPivot.rotation.x = 0; leg.shinGroup.rotation.x = 0; }
+  rig.pelvisGroup.position.y = 0.84;
+  rig.torsoPivot.rotation.x = 0;
+  rig.torsoPivot.rotation.z = 0;
+  rig.leftArmGroup.rotation.set(0, 0, 0);
+  rig.rightArmGroup.rotation.set(0, 0, 0);
+  if (rig.headGroup) rig.headGroup.rotation.x = 0;
 }
 
 // 下半身と上半身の向き（見た目だけ）。安定射撃モード中とカバー中は下半身（脚）の向きを固定し、上半身だけで照準の向きを向く。

@@ -113,8 +113,14 @@ function getWreckBlastDamage(radius) {
 }
 
 // HP が 0 になった時点で呼ぶ。entity は機体（mechs の要素）か敵、rig はその見た目。とどめの攻撃の勢い（vel）はそのまま残す
+// 撃破から爆発までの崩れ落ちる姿勢（05-mech-rig.js の applyWreckCollapsePose）。地面に突く膝は撃破ごとに左右を入れ替える（見た目だけ）
+const WRECK_AIR_POSE_RATE = 0.3;   // 空中では姿勢の崩れを遅く進める（落ちながら膝を突ききらない）
+let wreckKneelToggle = 1;
 function startWreck(entity, rig) {
   entity.wreckTimer = WRECK_EXPLODE_DELAY;
+  entity.wreckPoseT = 0;
+  wreckKneelToggle = -wreckKneelToggle;
+  entity.wreckKneelSide = wreckKneelToggle;
   entity.wreckRadius = getWreckBlastRadius(rig ? rig.boundRadius : 0);
   entity.wreckSparkTimer = 0;
 }
@@ -209,6 +215,13 @@ function updateWrecks(dt) {
     const e = enemies[i];
     if (e.alive || !(e.wreckTimer > 0)) continue;
     moveEnemyWreck(e, dt);
+    if (e.kind !== 'DRONE' && e.rig && e.rig.leftLeg) {
+      // 機体（地上の敵メカ・ライバル機）は片膝から崩れ落ちて項垂れる。航跡は止めずに消えていかせる
+      const grounded = e.mech ? e.mech.isGrounded : true;
+      e.wreckPoseT = (e.wreckPoseT || 0) + dt * (grounded ? 1 : WRECK_AIR_POSE_RATE);
+      applyWreckCollapsePose(e.rig, e.wreckPoseT, e.wreckKneelSide || 1);
+      if (e.trailSet) updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: false, strakeActive: false, exhaustActive: false });
+    }
     e.wreckTimer -= dt;
     if (e.wreckTimer <= 0) {
       e.wreckTimer = 0;

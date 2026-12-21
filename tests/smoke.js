@@ -1950,6 +1950,50 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 36. 撃破から爆発まで: 噴射炎は止まらず消えていき、片膝から崩れ落ちて項垂れる。再出撃で元の姿勢に戻る ---
+  if (want('36')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(() => {
+      enemyAttackEnabled = false;
+      window.__step(240);
+      mech.pos.set(0, getGroundHeightAt(0, 42), 42); mech.vel.set(0, 0, 0); mech.yaw = 0;
+      window.__step(30);
+      execTap(mech, {}); window.__step(4);   // 前ブーストで噴いている最中に撃破
+      const rig = playerRig;
+      const out = { flameBefore: rig.flameMat.opacity };
+      damagePlayer(5000, mech.pos.clone().add(new THREE.Vector3(0, 0, -5)), 5, new THREE.Vector3(0, 0, 1));
+      window.__step(1);
+      out.flame0 = rig.flameMat.opacity;
+      window.__step(5);
+      out.flame1 = rig.flameMat.opacity;   // 止まらずに弱まっていく
+      window.__step(30);
+      out.flame2 = rig.flameMat.opacity;
+      window.__step(70);
+      out.pose = { destroyed: mech.isDestroyed, wreck: mech.wreckTimer, pelvis: rig.pelvisGroup.position.y, head: rig.headGroup.rotation.x, torso: rig.torsoPivot.rotation.x,
+        thighs: [rig.leftLeg.legPivot.rotation.x, rig.rightLeg.legPivot.rotation.x], shins: [rig.leftLeg.shinGroup.rotation.x, rig.rightLeg.shinGroup.rotation.x] };
+      window.__step(400);   // 爆発 → 再出撃
+      out.after = { destroyed: mech.isDestroyed, pelvis: rig.pelvisGroup.position.y, cover: isCoverActive(mech) || isStableBurstEngaged(mech), head: rig.headGroup.rotation.x, armZ: rig.leftArmGroup.rotation.z, kneelPose: !!rig.wreckFrom };
+      // ライバル機（敵の残骸）も同じく崩れ落ちる
+      setRivalSummoned(true); window.__step(30);
+      const e = enemies.find((u) => u.kind === 'RIVAL');
+      if (e) {
+        e.mech.pos.set(10, getGroundHeightAt(10, 60), 60); e.mech.vel.set(0, 0, 0); window.__step(60);
+        damageEnemy(e, 99999, getEnemyCoreCenter(e));
+        window.__step(70);
+        out.rival = { alive: e.alive, pelvis: e.rig.pelvisGroup.position.y, head: e.rig.headGroup.rotation.x };
+      }
+      return out;
+    });
+    check('撃破: 噴いていた噴射炎は撃破の瞬間に固まらず、消えていく', r.flameBefore > 0.05 && r.flame1 < r.flame0 && r.flame2 < 0.02, r);
+    const p = r.pose;
+    check('撃破: 爆発までのあいだ、片膝を突いて（腰が下がり、片方の腿は立ち片方のすねは寝る）項垂れる', p.destroyed && p.wreck > 0 && p.pelvis < 0.6 && p.head < -0.4 && p.torso < -0.4 && Math.max(...p.thighs) > 1.2 && Math.min(...p.shins) < -1.3, p);
+    check('撃破: 再出撃すると通常の姿勢に戻る', !r.after.destroyed && (r.after.pelvis > 0.7 || r.after.cover) && r.after.head === 0 && r.after.armZ === 0 && !r.after.kneelPose, r.after);
+    check('撃破: ライバル機の残骸も片膝を突いて項垂れる', r.rival && !r.rival.alive && r.rival.pelvis < 0.6 && r.rival.head < -0.4, r.rival);
+    check('撃破の姿勢: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

@@ -51,7 +51,7 @@ function getThrusterSustainTarget(m, isRetroThrusting) {
   let s = THRUSTER_SUSTAIN[m.state] || 0;
   if (m.state === 'JUMP' && m.vel.y <= 0) s = 0;   // ジャンプは上昇中だけ噴く
   if (isRetroThrusting) s = Math.max(s, THRUSTER_RETRO_SUSTAIN);
-  if (m.hp <= 0) s = 0;
+  if (m.hp <= 0 || m.isDestroyed) s = 0;   // 撃破されたら噴射は止まる（炎は THRUSTER_SUSTAIN_FALL で消えていく）
   return s;
 }
 // 続けて噴いている推力の向き（ワールド）: ブースト・スライド・突進は進む向き、ジャンプは上昇＋進む向き、逆噴射は速度の逆
@@ -359,8 +359,20 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   if (rig.jetSprays) for (const sp of rig.jetSprays) updateJetSpray(sp, dt);
 }
 
+// 撃破から爆発までの自機の見た目: 片膝から崩れ落ちて項垂れる。噴射炎・噴射の粒・航跡は止めずに消えていかせる
+function updateWreckedMechRig(dt, elapsedSec) {
+  if (!(mech.wreckTimer > 0)) return;   // 爆発したあとは機体ごと隠れている
+  playerRig.root.position.copy(mech.pos);
+  mech.wreckPoseT = (mech.wreckPoseT || 0) + dt * (mech.isGrounded ? 1 : WRECK_AIR_POSE_RATE);
+  applyWreckCollapsePose(playerRig, mech.wreckPoseT, mech.wreckKneelSide || 1);
+  updateThrusterFlames(dt, elapsedSec, false);
+  updateFighterMechTrails(playerRig, playerTrailSet, { wingtipActive: false, strakeActive: false, exhaustActive: false });
+}
+
 function updateMechRig(dt, elapsedSec) {
-  if (!playerRig || mech.isDestroyed) return;
+  if (!playerRig) return;
+  if (mech.isDestroyed) { updateWreckedMechRig(dt, elapsedSec); return; }
+  clearWreckCollapsePose(playerRig);
 
   mech.leftRecoil = Math.max(0, mech.leftRecoil - dt * 1.6);
   mech.rightRecoil = Math.max(0, mech.rightRecoil - dt * 1.6);

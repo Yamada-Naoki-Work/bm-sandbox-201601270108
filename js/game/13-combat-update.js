@@ -674,6 +674,7 @@ function updateEnemies(dt, elapsedSec) {
       e.hitFlash = Math.max(0, e.hitFlash - dt);
     }
 
+    clearWreckCollapsePose(e.rig);   // 再出撃したら撃破の崩れた姿勢を戻す
     e.rig.root.position.copy(e.pos);
     e.rig.root.rotation.y = e.yaw;
     const eSpd = Math.hypot(e.vel.x, e.vel.z);

@@ -38,13 +38,14 @@ UE5 へ移るときも同じ名前を使う。名前は UE の標準の人型骨
 | `root` | 機体全体 | ― | 足元 0 m |
 | `pelvis` | 腰（pelvisGroup） | root | 0.84 m |
 | `spine_01` | 上半身（torsoPivot） | pelvis | 約 0.97 m |
+| `head` | 頭（VANGUARD は頭部、IRONCLAD はセンサーのある機首）。撃破のあと項垂れる | spine_01 | 約 1.55 m（首の付け根） |
 | `thigh_l` / `thigh_r` | 腿の付け根（legPivot） | pelvis | 約 0.80 m |
 | `calf_l` / `calf_r` | 膝から下（shinGroup） | thigh | 約 0.42 m |
 | `upperarm_l` / `upperarm_r` | 腕の付け根（armGroup） | spine_01 | 約 1.35 m |
 | `wing_l` / `wing_r` | 背中の翼（VANGUARD だけ） | spine_01 | |
 
 - 左右は機体から見た左（`_l`）・右（`_r`）。
-- 今の動き（照準で上半身を回す、脚の向き、カバーの姿勢、スライドの傾き、アンカー）はこれらの骨の回転で作っている。Blender のモデルも同じ骨で動くように作る。
+- 今の動き（照準で上半身を回す、脚の向き、カバーの姿勢、スライドの傾き、アンカー、撃破から爆発までの片膝を突いて項垂れる姿勢）はこれらの骨の回転で作っている。Blender のモデルも同じ骨で動くように作る。
 
 ## 4. ソケット（演出を付ける位置）
 

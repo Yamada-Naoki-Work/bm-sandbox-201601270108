@@ -230,6 +230,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
 
   // 見た目
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+  clearWreckCollapsePose(e.rig);   // 再出撃したら撃破の崩れた姿勢を戻す
   e.rig.root.position.copy(m.pos);
   updateLegYawPose(e.rig, m, dt);
   e.rig.pelvisGroup.position.y = 0.84;
