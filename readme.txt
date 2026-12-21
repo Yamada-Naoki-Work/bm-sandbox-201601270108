@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00165.20261221_19-15-24]
+- Main menu: new "Network test page QR" button. It opens the same QR window, showing a QR code for the VS-mode network test page (tools/net-spike/), so every participating phone can scan it and open the page. The window title and description change to match; Copy URL and Send with another app work for this URL too
+- The test page URL is built from the site root: the folder the game is opened from, with a trailing dist/ removed so the single-HTML build also points at the right place. From file:// or localhost it uses the public GitHub Pages URL
+- tests/smoke.js: section 26 also decodes the network test page QR and checks that the game QR goes back to the game URL afterwards
+
 [Ver.1.02.00164.20261221_18-10-00]
 - Main menu: new "Share via QR code" button (js/18-share-qr.js). It opens a window with a QR code of the game's URL, so other people can scan it with their phone camera and play. Also shows the URL, a "Copy URL" button and, on devices that support it, a "Send with another app" button (system share sheet)
 - The shared URL is the page currently open, without query or hash (so the ?r= reload marker is dropped). When opened from file:// or localhost it uses the public GitHub Pages URL instead, since other phones cannot open those

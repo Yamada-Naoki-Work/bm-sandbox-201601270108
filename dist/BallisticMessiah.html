@@ -2150,6 +2150,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
           <button type="button" class="menu-area-btn" id="menuHomeInstallBtn" data-i18n="menu.home_btn">ホーム画面に追加</button>
           <button type="button" class="menu-area-btn" id="menuShareQrBtn" data-i18n="menu.share_btn">QRコードで遊んでもらう</button>
+          <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -2193,7 +2194,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     <div class="pilot-setup-overlay" id="shareQrOverlay" role="dialog" aria-modal="true" aria-labelledby="shareQrTitle">
       <div class="pilot-setup-card">
         <div class="pilot-setup-title" id="shareQrTitle" data-i18n="share.title">QRコードで遊んでもらう</div>
-        <div class="pilot-setup-desc" data-i18n="share.desc">相手のスマホのカメラでこのQRコードを読むと、ゲームが開きます</div>
+        <div class="pilot-setup-desc" id="shareQrDesc" data-i18n="share.desc">相手のスマホのカメラでこのQRコードを読むと、ゲームが開きます</div>
         <div class="share-qr-code" id="shareQrCode"></div>
         <div class="share-qr-url" id="shareQrUrl"></div>
         <button type="button" class="menu-area-btn" id="shareQrCopyBtn" data-i18n="home.copy_url">URLをコピー</button>
@@ -2424,7 +2425,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00164.20261221_18-10-00</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00165.20261221_19-15-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2688,6 +2689,7 @@ const BM_TEXTS = {
     'menu.loading': 'NOW LOADING…',
     'menu.m120.desc': '120.00秒カウントダウン・撃破ペナルティ -10秒',
     'menu.m120.title': '120秒モード',
+    'menu.netspike_btn': '通信検証ページのQR',
     'menu.pilot_btn': 'パイロット登録',
     'menu.share_btn': 'QRコードで遊んでもらう',
     'menu.subtitle': 'バトルエリアとプレイモードを選択してください',
@@ -2715,6 +2717,8 @@ const BM_TEXTS = {
     'runtimeerr.copy_failed': 'コピー不可',
     'runtimeerr.title': '⚠ RUNTIME ERROR DETECTED',
     'share.desc': '相手のスマホのカメラでこのQRコードを読むと、ゲームが開きます',
+    'share.net_desc': '対人VS の通信を試すページです。参加する全員のスマホのカメラで読んで開いてください',
+    'share.net_title': '通信検証ページ',
     'share.share_btn': 'ほかのアプリで送る',
     'share.title': 'QRコードで遊んでもらう',
     'spec.note': '左右別々に射程・ロック・リロードを独立演算します。',
@@ -2898,6 +2902,7 @@ const BM_TEXTS = {
     'menu.loading': 'NOW LOADING…',
     'menu.m120.desc': '120.00 s countdown / death penalty -10 s',
     'menu.m120.title': '120-Second Mode',
+    'menu.netspike_btn': 'Network test page QR',
     'menu.pilot_btn': 'Pilot registration',
     'menu.share_btn': 'Share via QR code',
     'menu.subtitle': 'Select a battle area and play mode',
@@ -2925,6 +2930,8 @@ const BM_TEXTS = {
     'runtimeerr.copy_failed': 'Copy failed',
     'runtimeerr.title': '⚠ RUNTIME ERROR DETECTED',
     'share.desc': 'Scan this QR code with another phone\'s camera to open the game',
+    'share.net_desc': 'A page for testing VS-mode networking. Scan it with every participating phone to open it',
+    'share.net_title': 'Network test page',
     'share.share_btn': 'Send with another app',
     'share.title': 'Share via QR code',
     'spec.note': 'Range, lock and reload are calculated independently for each arm.',
@@ -6886,23 +6893,36 @@ var qrcode = function() {
   <script>
 // ============================================================================
 // 18-share-qr.js
-// メインメニューの「QRコードで遊んでもらう」ボタン
+// メインメニューの「QRコードで遊んでもらう」「通信検証ページのQR」ボタン
+//  - 'game': このゲームの URL / 'netspike': 対人VS の通信検証ページ（tools/net-spike/）の URL
 //  - このゲームの URL を QR コードにしてウィンドウに出す。他の人がスマホのカメラで読むと、同じページが開く
 //  - URL のコピー、端末の共有メニュー（navigator.share がある端末だけ）も出す
 //  - 公開版（http / https）では今開いているページの URL（?r= などのクエリと # は外す）。
 //    file:// や localhost で開いているときは、他の端末から開けないので公開版の URL にする
 // QR コードは js/lib/qrcode.js（Kazuhiko Arase, MIT）で作る
-// 主な定義: getShareUrl / openShareQr
+// 主な定義: getShareUrl / openShareQr(kind)
 // ============================================================================
 'use strict';
 
 const SHARE_PUBLIC_URL = 'https://yamada-naoki-work.github.io/bm-sandbox-201601270108/';
 
-function getShareUrl() {
+const NET_SPIKE_PATH = 'tools/net-spike/';
+let shareQrKind = 'game';
+
+// 公開版のサイトの先頭（リポジトリの直下）。ローカルで開いているときは公開版
+function getShareSiteRoot() {
+  if (isLocalPage()) return SHARE_PUBLIC_URL;
+  // 単一HTML版（dist/BallisticMessiah.html）から開いたときも、リポジトリの直下を指す
+  return window.location.origin + window.location.pathname.replace(/[^/]*$/, '').replace(/dist\/$/, '');
+}
+function isLocalPage() {
   const loc = window.location;
-  if (!/^https?:$/.test(loc.protocol)) return SHARE_PUBLIC_URL;
-  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname) || /\.(localhost|test)$/.test(loc.hostname)) return SHARE_PUBLIC_URL;
-  return loc.origin + loc.pathname;
+  return !/^https?:$/.test(loc.protocol) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname) || /\.(localhost|test)$/.test(loc.hostname);
+}
+function getShareUrl(kind = shareQrKind) {
+  if (kind === 'netspike') return getShareSiteRoot() + NET_SPIKE_PATH;
+  if (isLocalPage()) return SHARE_PUBLIC_URL;
+  return window.location.origin + window.location.pathname;
 }
 
 // QR コードの SVG（白地に黒、周りに 4 マスの余白）。読み取りやすさを優先して誤り訂正は M
@@ -6923,9 +6943,13 @@ function buildShareQrSvg(text) {
     + `<rect width="${size}" height="${size}" fill="${bmCss('white')}"/><path d="${d}" fill="${bmCss('black')}"/></svg>`;
 }
 
-function openShareQr() {
+function openShareQr(kind = 'game') {
   const ov = document.getElementById('shareQrOverlay');
   if (!ov) return;
+  shareQrKind = kind;
+  const net = kind === 'netspike';
+  document.getElementById('shareQrTitle').textContent = tx(net ? 'share.net_title' : 'share.title');
+  document.getElementById('shareQrDesc').textContent = tx(net ? 'share.net_desc' : 'share.desc');
   const url = getShareUrl();
   document.getElementById('shareQrCode').innerHTML = buildShareQrSvg(url);
   document.getElementById('shareQrUrl').textContent = url;
@@ -6954,7 +6978,9 @@ async function shareShareUrl() {
 
 document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('menuShareQrBtn');
-  if (btn) btn.addEventListener('click', openShareQr);
+  if (btn) btn.addEventListener('click', () => openShareQr('game'));
+  const netBtn = document.getElementById('menuNetSpikeQrBtn');
+  if (netBtn) netBtn.addEventListener('click', () => openShareQr('netspike'));
   const copy = document.getElementById('shareQrCopyBtn');
   if (copy) copy.addEventListener('click', copyShareUrl);
   const share = document.getElementById('shareQrShareBtn');

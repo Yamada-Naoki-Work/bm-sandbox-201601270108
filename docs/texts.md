@@ -59,8 +59,11 @@
 | menu.pilot_btn | パイロット登録 | Pilot registration |
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |
 | menu.share_btn | QRコードで遊んでもらう | Share via QR code |
+| menu.netspike_btn | 通信検証ページのQR | Network test page QR |
 | share.title | QRコードで遊んでもらう | Share via QR code |
 | share.desc | 相手のスマホのカメラでこのQRコードを読むと、ゲームが開きます | Scan this QR code with another phone's camera to open the game |
+| share.net_title | 通信検証ページ | Network test page |
+| share.net_desc | 対人VS の通信を試すページです。参加する全員のスマホのカメラで読んで開いてください | A page for testing VS-mode networking. Scan it with every participating phone to open it |
 | share.share_btn | ほかのアプリで送る | Send with another app |
 | home.title | ホーム画面に追加 | Add to Home Screen |
 | home.guide_ios | Safari の画面下（iPad は右上）の<b>共有ボタン</b>（四角から上向きの矢印）をタップし、<b>「ホーム画面に追加」</b>を選んでください。<br>見つからないときは共有メニューを下へスクロールしてください。 | Tap the <b>Share</b> button (a square with an up arrow) at the bottom of Safari (top right on iPad), then choose <b>"Add to Home Screen"</b>.<br>If you cannot find it, scroll down the share menu. |

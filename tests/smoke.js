@@ -1481,7 +1481,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 26. メインメニューの「QRコードで遊んでもらう」: ゲームの URL の QR コードを出し、読み取ると公開版の URL になる ---
+  // --- 26. メインメニューの「QRコードで遊んでもらう」「通信検証ページのQR」: URL の QR コードを出し、読み取ると公開版の URL になる ---
   if (want('26')) {
     const { page, errors, ctx } = await openPage(browser);
     await page.evaluate(() => document.getElementById('menuShareQrBtn').click());
@@ -1506,6 +1506,26 @@ async function openPage(browser, opts = {}) {
     check('QRコード: メニューのボタンでウィンドウが開き、QR コードと URL を出す', r.open && r.svg && r.label.includes('QR') && r.url === r.want, r);
     check('QRコード: 読み取ると表示中の URL（ローカルで開いたときは公開版）になる', r.decoded === r.want && r.want === 'https://yamada-naoki-work.github.io/bm-sandbox-201601270108/', r);
     check('QRコード: 閉じるボタンで閉じる', r.closed, r);
+    // 通信検証ページのQR: 同じウィンドウで tools/net-spike/ の URL を出す
+    const n = await page.evaluate(async () => {
+      document.getElementById('menuNetSpikeQrBtn').click();
+      const svg = document.querySelector('#shareQrCode svg');
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
+      await img.decode();
+      const cv = document.createElement('canvas'); cv.width = cv.height = 400;
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 400, 400);
+      const code = jsQR(g.getImageData(0, 0, 400, 400).data, 400, 400);
+      const out = { title: document.getElementById('shareQrTitle').textContent, url: document.getElementById('shareQrUrl').textContent, decoded: code ? code.data : null };
+      document.getElementById('shareQrCloseBtn').click();
+      document.getElementById('menuShareQrBtn').click();
+      out.backToGame = document.getElementById('shareQrUrl').textContent;
+      document.getElementById('shareQrCloseBtn').click();
+      return out;
+    });
+    const NET_URL = 'https://yamada-naoki-work.github.io/bm-sandbox-201601270108/tools/net-spike/';
+    check('QRコード（通信検証ページ）: 検証ページの URL を出し、読み取ると同じ URL になる', n.title.includes('通信検証') && n.url === NET_URL && n.decoded === NET_URL, n);
+    check('QRコード: 通信検証ページのあとでも、遊んでもらう QR はゲームの URL に戻る', n.backToGame === r.want, n);
     check('QRコード: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
