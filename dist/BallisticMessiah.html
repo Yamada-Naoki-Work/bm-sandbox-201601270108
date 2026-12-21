@@ -1399,9 +1399,12 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   z-index: 12;
 }
 .pilot-badge-dock.side-right { left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
-/* 縦画面: 左下。下端は画面下部のバージョン表記（.build-version-footer）の上辺にそろえる。
-   名前は省略しない（SWAP ボタンと重なってもよい）。画面の幅を超えるときだけ省略する */
-.pilot-badge-dock.portrait { bottom: 11px; }
+/* 縦画面: 左右の中央。下端は画面下部のバージョン表記（.build-version-footer）の上辺にそろえる。
+   上からエンブレム・パイロット名・機体名の順に縦に並べる。名前は省略しない（SWAP ボタンと重なってもよい。押す操作は SWAP に届く）。
+   画面の幅を超えるときだけ省略する */
+.pilot-badge-dock.portrait { bottom: 11px; left: 50%; right: auto; transform: translateX(-50%); }
+.pilot-badge-dock.portrait .pilot-badge { flex-direction: column; gap: 2px; text-align: center; }
+.pilot-badge-dock.portrait .pilot-badge-text { align-items: center; }
 .pilot-badge-dock.portrait .pilot-badge,
 .pilot-badge-dock .pilot-badge { max-width: calc(100vw - 20px); }
 
@@ -2402,7 +2405,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00153.20261221_16-13-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00154.20261221_16-17-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4342,7 +4345,7 @@ function syncPilotBadge(playing, landscape, hand) {
   const badge = document.getElementById('pilotBadge');
   if (!badge) return;
   const show = Boolean(playing && pilotProfile);
-  // 縦画面: 左下（画面下部のバージョン表記の上辺が下限）。横画面: 下部の、操作している指と反対側
+  // 縦画面: 下部の左右中央（画面下部のバージョン表記の上辺が下限。エンブレムは名前の上）。横画面: 下部の、操作している指と反対側
   const side = landscape ? (hand === 'LEFT' ? 'right' : 'left') : 'left';
   const key = `${show}|${landscape}|${side}`;
   if (key === pilotBadgeState) return;

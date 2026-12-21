@@ -215,7 +215,7 @@ function syncPilotBadge(playing, landscape, hand) {
   const badge = document.getElementById('pilotBadge');
   if (!badge) return;
   const show = Boolean(playing && pilotProfile);
-  // 縦画面: 左下（画面下部のバージョン表記の上辺が下限）。横画面: 下部の、操作している指と反対側
+  // 縦画面: 下部の左右中央（画面下部のバージョン表記の上辺が下限。エンブレムは名前の上）。横画面: 下部の、操作している指と反対側
   const side = landscape ? (hand === 'LEFT' ? 'right' : 'left') : 'left';
   const key = `${show}|${landscape}|${side}`;
   if (key === pilotBadgeState) return;

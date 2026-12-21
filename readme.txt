@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00154.20261221_16-17-11]
+- Portrait: the emblem and names are now centered horizontally at the bottom, stacked as emblem, pilot name, mech name from top to bottom, with the bottom edge still resting on the version label. The emblem can overlap the lower part of the SWAP button; the badge ignores touches, so the button still works. Landscape is unchanged
+- tests/smoke.js: section 22 checks the centered position and that the emblem is above the pilot name
+
 [Ver.1.02.00153.20261221_16-13-24]
 - The pilot and mech names in the bottom badge are no longer cut off with "…" while there is room: the width limit that kept the portrait badge clear of the SWAP button was removed (the badge sits below the button, and overlapping is acceptable). Names are only shortened if they would run past the screen width (portrait and landscape)
 - tests/smoke.js: section 22 uses a 13-character pilot name and checks that the names are not cut off
