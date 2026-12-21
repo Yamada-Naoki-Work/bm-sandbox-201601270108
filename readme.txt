@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00118.20261221_11-20-37]
+- When the back verniers hit their swivel limit, their flames now weaken in proportion to how far the wanted exhaust direction goes past the limit (85 degrees from straight back): no weakening within the limit, down to 0.2x when the exhaust would have to point straight forward (THRUSTER_BACK_LIE_SCALE). Length, width, brightness and color temperature (toward red) are all reduced, scaled by the horizontal part of the thrust. Previously the flames started shrinking as soon as the exhaust pointed forward of sideways, independent of the limit. Visual only
+
 [Ver.1.02.00117.20261221_11-17-00]
 - Moved the shoulder thrusters to the roots of the arms: they now sit on the outer side of each arm joint (at the arm pivot height) instead of on top of the shoulders, for both frame styles (addShoulderThruster calls in js/game/05-mech-rig.js). Their behavior is unchanged. Visual only
 
