@@ -1396,13 +1396,13 @@ async function openPage(browser, opts = {}) {
       const { page, errors, ctx } = await openPage(browser);
       if (standalone) await page.evaluate(() => document.documentElement.classList.add('ios-fullscreen'));
       await page.click('#startTestModeBtn'); await page.evaluate(() => { compassTopOffset = null; window.__step(10); });
-      const r = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('ios-fullscreen'), hudTop: document.getElementById('hudTopLeft').getBoundingClientRect().top, compass: getCompassTopOffset() }));
+      const r = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('ios-fullscreen'), hudTop: document.getElementById('hudTopLeft').getBoundingClientRect().top, compass: getCompassTopOffset(), swapBottom: document.getElementById('centerSwapBtn').getBoundingClientRect().bottom }));
       await ctx.close();
       return { r, errors };
     };
     const normal = await measure(false), full = await measure(true);
     const statusBar = await (async () => { const { page: p4, ctx: c4 } = await openPage(browser); const v = await p4.evaluate(() => (document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]') || {}).content); await c4.close(); return v; })();
-    check('iPhone 全画面: ステータスバーの下からページを始める（black）ので、上部の UI もコンパスも下げない', statusBar === 'black' && full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop) < 1 && Math.abs(full.r.compass - normal.r.compass) < 1, { statusBar, normal: normal.r, full: full.r });
+    check('iPhone 全画面（縦）: ステータスバーの下からページを始め（black）、ぼかしを避けて上部の UI だけ 52px 下げる（コンパスは下げない）・SWAP は 36px 上げる', statusBar === 'black' && full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop - 52) < 1 && Math.abs(full.r.compass - normal.r.compass) < 1 && Math.abs(normal.r.swapBottom - full.r.swapBottom - 36) < 1, { statusBar, normal: normal.r, full: full.r });
     // 古い black-translucent のまま追加されたアイコン（ios-translucent）: 縦画面はコンパスをステータスバーの下へ、上部の UI はその下へ
     {
       const { page: p5, ctx: c5 } = await openPage(browser);

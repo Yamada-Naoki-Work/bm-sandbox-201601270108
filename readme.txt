@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00147.20261221_15-51-23]
+- iPhone home screen app, portrait only: iOS also blurs the top edge of the page, so the top UI except the compass (pilot badge column, TIPS / HUD buttons, communication text, timer, ERR LOG) is moved down by 52 px (--ui-top-extra). The compass stays where it is
+- iPhone home screen app, portrait only: the bottom UI, including the weapon swap (SWAP) button, is moved up by 36 px so it is no longer right at the screen edge and is easier to press (--ui-bottom-extra on .hud-bottom)
+- tests/smoke.js: section 24 checks both shifts and that the compass does not move
+
 [Ver.1.02.00146.20261221_15-44-21]
 - iPhone home screen icons added before 00144 keep the old "black-translucent" status bar setting (iOS stores it when the icon is added), so the page still starts under the status bar: the top edge is blurred and the bottom strip cannot be drawn into. The game now detects this (home screen launch, portrait, a top safe area greater than 0; detectTranslucentStatusBar in js/16-home-install.js) and then:
   - shows once per launch a note asking to delete the home screen icon and add it again from Safari (new text home.reinstall)

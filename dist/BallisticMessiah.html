@@ -293,7 +293,12 @@ html, body {
    古い black-translucent のまま追加されたアイコンでも同じ表示にするため、ぼかし分の下げ（--ui-top-extra）は 0 のまま */
 html.ios-fullscreen { --ui-top-extra: 0px; }
 /* 古い black-translucent のまま追加されたアイコンから起動した縦画面: 上端のぼかしの下にコンパス、その下に上部の UI を置く */
-@media (orientation: portrait) { html.ios-translucent { --ui-top-extra: 92px; } }
+@media (orientation: portrait) {
+  /* iPhone のホーム画面アプリの縦画面: ページ上端にも iOS のぼかしが掛かるので、コンパス以外の上部 UI を少し下げる（コンパスは下げない）。
+     下端は画面の際になって押しにくいので、武器交換ボタン（SWAP）を含む下部の UI を少し上げる */
+  html.ios-fullscreen { --ui-top-extra: 52px; --ui-bottom-extra: 36px; }
+  html.ios-translucent { --ui-top-extra: 92px; }
+}
 .safe-top-probe { position: fixed; left: 0; width: 0; height: 0; top: env(safe-area-inset-top, 0px); pointer-events: none; visibility: hidden; }
 /* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
 .ui-top-probe { position: fixed; left: 0; width: 0; height: 0; top: calc(env(safe-area-inset-top, 0px) + var(--ui-top-extra)); pointer-events: none; visibility: hidden; }
@@ -1644,7 +1649,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 .hud-bottom {
   opacity: 0.8;
   position: absolute;
-  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 34px);
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 34px + var(--ui-bottom-extra, 0px));
   left: 10px;
   right: 10px;
   display: flex;
@@ -2391,7 +2396,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00146.20261221_15-44-21</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00147.20261221_15-51-23</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
