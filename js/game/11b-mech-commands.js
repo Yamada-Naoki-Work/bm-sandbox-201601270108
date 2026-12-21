@@ -25,6 +25,8 @@ const MAX_QUEUED_COMMANDS = 512;
 
 function queueMechCommand(m, cmd) {
   if (cmd.tick === undefined) cmd.tick = simTick;
+  // 対人VS のクライアント: 自機の操作をホストへ送る（照準の回転は送らず、向きそのものを送る。15b-net-match.js）
+  if (m.isLocal && netIsClient()) netQueueOutgoingCommand(cmd);
   if (m.commands.length >= MAX_QUEUED_COMMANDS) m.commands.shift();
   m.commands.push(cmd);
 }

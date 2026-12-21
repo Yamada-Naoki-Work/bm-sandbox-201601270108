@@ -204,7 +204,10 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   const target = playerAsTarget;
   const dist = target.alive ? m.pos.distanceTo(target.pos) : 0;
 
-  if (!m.dropLocked && canCombat && target.alive) {
+  if (e.netControlled) {
+    // 対人VS: 相手のプレイヤーが動かす（操作・向き・ロックオンは通信で届く。15b-net-match.js）。AI は動かさない
+    if (!target.alive) m.lock.lockedTarget = null;
+  } else if (!m.dropLocked && canCombat && target.alive) {
     // 照準: 自機の方へ向ける（自機がロックオン時にカメラが追従するのと同じく、すぐ向く）
     const desiredYaw = Math.atan2(-(target.pos.x - m.pos.x), -(target.pos.z - m.pos.z));
     const diff = wrapAngle(desiredYaw - (m.yaw + m.aim.pendingYaw));

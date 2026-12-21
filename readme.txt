@@ -4,6 +4,18 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00177.20261221_22-07-20]
+- New main menu mode "VS (local)": two phones on the same Wi-Fi (or the host's tethering) connect by scanning each other's QR codes (no server) and play 1 vs 1. Host: "Host (show QR)", then scan the reply QR. Guest: "Join (scan QR)", then show the reply QR. When connected, the host presses "Start battle". QR reading uses the camera or "Read from photo" (js/20-net-link.js, js/lib/jsQR.js)
+- Match sync is host-authoritative (js/game/15b-net-match.js). Both phones start the same DUEL match from the host's seed; on each phone you are your own mech and the other player is the rival mech (its AI is switched off)
+  - Guest -> host: TAP / FLICK / RETRO / EQUIP commands batched once per frame on the reliable channel, each batch led by the mech's absolute facing and lock-on state; when there are no commands, facing and lock-on go every 1/30 s on the unreliable channel (8 bytes). Aim rotation deltas are not sent, because lock-on camera tracking changes the facing without commands
+  - Host -> guest: 20 Hz snapshot of both mechs (position 1/64 m, velocity 1/128 m/s, facing, pitch, HP, flags, state, boost, weapons) packed into 22 bytes per mech, 47 bytes per packet
+  - Guest: the other player is interpolated 80 ms behind (extrapolated by velocity up to 150 ms when a snapshot is late); your own mech moves immediately on your input (prediction) and is snapped to the host position when off by more than 4 m, otherwise nudged 25% per snapshot
+  - HP, kills and respawns are decided by the host. On the guest, hits still show sparks and shake but no longer reduce HP (damageEnemy / damagePlayer); destruction and respawn follow the host's flags (new onEnemyHpDepleted / destroyPlayerMech, split out of the damage functions)
+  - Measured in the two-page test: host sends about 0.9 KB/s, guest about 0.23 KB/s
+  - Returning to the main menu ends the match on both phones; a lost connection returns to the menu with a notice
+- Behavior fingerprint unchanged (single-player game values identical)
+- tests/smoke.js: new section 34 (two pages connect through the menu and QR contents, start the match, same placement, the guest's boost and facing reach the host, HP decided by the host, kill and respawn synced, traffic size, leaving returns both to the menu)
+
 [Ver.1.02.00176.20261221_21-48-35]
 - Network test page: connection info is now exchanged by QR code only (camera, or "Read from photo"). The digit code under the QR (96-125 digits), the manual code entry field and the copy/paste boxes are removed
 - The ICE ufrag/pwd replacement (bmSetLocalWithDerivedIce), which existed only to shorten the digit code, is removed; the QR carries the browser's own values

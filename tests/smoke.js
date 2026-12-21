@@ -1799,6 +1799,86 @@ async function openPage(browser, opts = {}) {
   }
 
   endSection();
+  // --- 34. 対人VS（ローカル通信）: 2台を QR の中身でつなぎ、1VS1 をホスト権威で同期する ---
+  if (want('34')) {
+    const H = await openPage(browser), C = await openPage(browser, { rndSeed: 777 });
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    // 両方のフレームを進め、届いた通信を処理させる（時間は手動で進むので、実時間の待ちも挟む）
+    const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
+    const out = {};
+    try {
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
+      await H.page.waitForFunction(() => document.getElementById('netOfferQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const offer = await H.page.evaluate(() => ({ code: document.getElementById('netOfferQr').dataset.code, svg: !!document.querySelector('#netOfferQr svg') }));
+      out.offerLen = offer.code.length; out.offerSvg = offer.svg;
+      await C.page.click('#menuNetVsBtn'); await C.page.click('#netJoinBtn');
+      await C.page.waitForFunction(() => !document.querySelector('[data-net-panel="scan"]').hidden, null, { timeout: 20000, polling: 100 });
+      await C.page.evaluate((t) => netDeliverScan(t), offer.code);
+      await C.page.waitForFunction(() => document.getElementById('netAnswerQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const answer = await C.page.evaluate(() => document.getElementById('netAnswerQr').dataset.code);
+      await H.page.click('#netScanAnswerBtn');
+      await H.page.evaluate((t) => netDeliverScan(t), answer);
+      await H.page.waitForFunction(() => !document.querySelector('[data-net-panel="ready"]').hidden, null, { timeout: 20000, polling: 100 });
+      await C.page.waitForFunction(() => !document.querySelector('[data-net-panel="ready"]').hidden, null, { timeout: 20000, polling: 100 });
+      await pause(200);
+      out.ready = {
+        hostBtn: await H.page.evaluate(() => !document.getElementById('netStartBtn').hidden),
+        clientWait: await C.page.evaluate(() => !document.getElementById('netWaitHost').hidden && document.getElementById('netStartBtn').hidden),
+        peer: await C.page.textContent('#netReadyPeer')
+      };
+      await H.page.click('#netStartBtn');
+      await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
+      out.lobbyClosed = await C.page.evaluate(() => !document.getElementById('netOverlay').classList.contains('open'));
+      await run(90);
+      const snap = (pg) => pg.evaluate(() => { const e = netMatch.rival; const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
+        return { me: r(mech.pos), meYaw: mech.yaw, meHp: mech.hp, meDead: mech.isDestroyed, rv: r(e.mech.pos), rvYaw: e.mech.yaw, rvHp: e.hp, rvAlive: e.alive, ai: !!e.netControlled, name: e.name, screen: gameModeState.screen, stats: netMatch.stats }; });
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+      let h = await snap(H.page), c = await snap(C.page);
+      out.start = { h, c };
+      out.placeOk = dist(c.me, h.rv) < 1.0 && dist(c.rv, h.me) < 1.0 && h.ai && c.ai && dist(h.me, h.rv) > 10;
+      // クライアントの操作（TAP＝前ブースト）がホストのライバル機を動かす。向きも届く
+      await C.page.evaluate(() => { mech.yaw = 0.8; queueMechCommand(mech, { type: 'TAP' }); });
+      await run(36);
+      h = await snap(H.page); c = await snap(C.page);
+      out.move = { hostRivalMoved: dist(h.rv, out.start.h.rv), clientMoved: dist(c.me, out.start.c.me), agree: dist(c.me, h.rv), yaw: h.rvYaw, clientSeesHost: dist(c.rv, h.me) };
+      // HP はホストが決める: ホストの攻撃はクライアントの HP に届き、クライアント側の当たりでは減らない
+      await H.page.evaluate(() => damageEnemy(netMatch.rival, 300, null));
+      await C.page.evaluate(() => damageEnemy(netMatch.rival, 300, null));
+      await run(24);
+      h = await snap(H.page); c = await snap(C.page);
+      out.hp = { clientMe: c.meHp, hostRival: h.rvHp, hostMe: h.meHp, clientRival: c.rvHp };
+      // 撃破と再出撃もホストの合図で
+      await H.page.evaluate(() => damageEnemy(netMatch.rival, 5000, null));
+      await run(24);
+      out.dead = (await snap(C.page)).meDead;
+      await run(360);
+      c = await snap(C.page); h = await snap(H.page);
+      out.respawn = { clientAlive: !c.meDead, hp: c.meHp, hostRivalAlive: h.rvAlive };
+      out.traffic = { host: h.stats, client: c.stats };
+      // ホストがメニューに戻ると、クライアントも戻る
+      await H.page.evaluate(() => openMainMenu());
+      await pause(400); await run(12);
+      out.left = await C.page.evaluate(() => ({ screen: gameModeState.screen, active: netMatch.active }));
+      out.errors = H.errors.concat(C.errors);
+    } catch (e) {
+      out.fail = e.message;
+      out.status = { h: await H.page.textContent('#netStatus').catch(() => ''), c: await C.page.textContent('#netStatus').catch(() => '') };
+      out.errors = H.errors.concat(C.errors);
+    }
+    await H.ctx.close(); await C.ctx.close();
+    check('対人VS: メニューの「対人VS」からホストの招待QR → 参加の返事QR で接続し、準備完了の画面（ホストは開始ボタン、参加側は待機）', out.ready && out.ready.hostBtn && out.ready.clientWait && /テスト/.test(out.ready.peer) && out.offerSvg, out);
+    check('対人VS: 対戦開始で両方が 1VS1 を始め、配置が一致する（参加側の自機＝ホストのライバル機、AI は止める）', out.lobbyClosed && out.placeOk, out.start);
+    if (process.env.BM_VERBOSE) console.log('34:', JSON.stringify({ move: out.move, hp: out.hp, traffic: out.traffic, offerLen: out.offerLen }));
+    const mv = out.move || {};
+    check('対人VS: 参加側の操作（前ブースト）と向きがホストのライバル機に届き、位置が一致する', mv.hostRivalMoved > 3 && mv.clientMoved > 3 && mv.agree < 1.5 && Math.abs(mv.yaw - 0.8) < 0.3, mv);
+    const hp = out.hp || {};
+    check('対人VS: HP はホストが決める（ホストの攻撃は参加側の自機に届き、参加側の当たりでは減らない）', hp.clientMe === 700 && hp.hostRival === 700 && hp.hostMe === 1000 && hp.clientRival === 1000, hp);
+    check('対人VS: 撃破と再出撃もホストの合図で同期する', out.dead === true && out.respawn && out.respawn.clientAlive && out.respawn.hp === 1000 && out.respawn.hostRivalAlive, out.respawn);
+    const tr = out.traffic || { host: {}, client: {} };
+    check('対人VS: 通信量（スナップショット 47バイト×20Hz 程度、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 47 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
+    check('対人VS: ホストがメニューに戻ると参加側もメニューに戻る・ページ例外なし', out.left && out.left.screen === 'MENU' && !out.left.active && out.errors && out.errors.length === 0, out);
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

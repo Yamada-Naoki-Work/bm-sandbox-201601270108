@@ -41,12 +41,14 @@ function stepFrame(now) {
     let steps = 0;
     while (simAccumulator >= SIM_DT && steps < MAX_SIM_STEPS_PER_FRAME) {
       updateSimulation(SIM_DT, simTime);
+      if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
       simAccumulator -= SIM_DT;
       simTime += SIM_DT;
       simTick++;
       steps++;
     }
     if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
+    if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     renderer.render(scene, camera);

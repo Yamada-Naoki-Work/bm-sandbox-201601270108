@@ -33,6 +33,7 @@ const GAME_PARTS = [
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',
   'js/game/15-overlay2d.js',
+  'js/game/15b-net-match.js',
   'js/game/16-app-ui.js',
   'js/game/17-main-loop.js'
 ];

@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00176.20261221_21-48-35">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00177.20261221_22-07-20">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -85,6 +85,10 @@
           <button type="button" class="mode-select-btn duel" id="startDuelModeBtn" disabled data-wait-load>
             <span class="mode-btn-title" data-i18n="menu.duel.title">1VS1</span>
             <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
+          </button>
+          <button type="button" class="mode-select-btn netvs" id="menuNetVsBtn" disabled data-wait-load>
+            <span class="mode-btn-title" data-i18n="menu.netvs.title">対人VS（ローカル）</span>
+            <span class="mode-btn-desc" data-i18n="menu.netvs.desc">同じWi-Fiの2台でQRを読み合って対戦（1VS1）</span>
           </button>
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
           <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
@@ -179,6 +183,42 @@
         <button type="button" class="menu-area-btn" id="shareQrCopyBtn" data-i18n="home.copy_url">URLをコピー</button>
         <button type="button" class="menu-area-btn hidden" id="shareQrShareBtn" data-i18n="share.share_btn">ほかのアプリで送る</button>
         <button type="button" class="pilot-setup-ok" id="shareQrCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+    </div>
+
+    <!-- 対人VS（ローカル通信）: QRを読み合って接続する（js/20-net-link.js）。試合中の同期は js/game/15b-net-match.js -->
+    <div class="pilot-setup-overlay" id="netOverlay" role="dialog" aria-modal="true" aria-labelledby="netTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="netTitle" data-i18n="net.title">対人VS（ローカル）</div>
+        <div data-net-panel="choose">
+          <div class="pilot-setup-desc" data-i18n="net.desc">2台とも同じWi-Fi（またはホストのテザリング）につないでください</div>
+          <button type="button" class="menu-area-btn" id="netHostBtn" data-i18n="net.host">ホストになる（QRを出す）</button>
+          <button type="button" class="menu-area-btn" id="netJoinBtn" data-i18n="net.join">参加する（QRを読む）</button>
+        </div>
+        <div data-net-panel="offer" hidden>
+          <div class="pilot-setup-desc" data-i18n="net.offer_desc">① 相手にこのQRを読んでもらう</div>
+          <div class="share-qr-code" id="netOfferQr"></div>
+          <button type="button" class="menu-area-btn" id="netScanAnswerBtn" data-i18n="net.scan_answer_btn">② 相手の返事QRを読む</button>
+        </div>
+        <div data-net-panel="scan" hidden>
+          <div class="pilot-setup-desc" id="netScanTitle"></div>
+          <video class="net-scan-video" id="netScanVideo" playsinline muted></video>
+          <canvas id="netScanCanvas" hidden></canvas>
+          <input type="file" id="netPhotoInput" accept="image/*" capture="environment" hidden>
+          <button type="button" class="menu-area-btn" id="netPhotoBtn" data-i18n="net.photo">写真で読む</button>
+          <button type="button" class="menu-area-btn" id="netScanCancelBtn" data-i18n="net.cancel">やめる</button>
+        </div>
+        <div data-net-panel="answer" hidden>
+          <div class="pilot-setup-desc" data-i18n="net.answer_desc">ホストにこのQRを読んでもらう</div>
+          <div class="share-qr-code" id="netAnswerQr"></div>
+        </div>
+        <div data-net-panel="ready" hidden>
+          <div class="net-ready-peer" id="netReadyPeer"></div>
+          <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
+          <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
+        </div>
+        <div class="net-status" id="netStatus" aria-live="polite"></div>
+        <button type="button" class="pilot-setup-ok" data-net-close data-i18n="net.close">切断して閉じる</button>
       </div>
     </div>
 
@@ -413,7 +453,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00176.20261221_21-48-35</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00177.20261221_22-07-20</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -429,24 +469,26 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00176.20261221_21-48-35"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
 </body>
 </html>

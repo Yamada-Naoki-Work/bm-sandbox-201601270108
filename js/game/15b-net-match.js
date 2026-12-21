@@ -1,0 +1,382 @@
+// ============================================================================
+// 15b-net-match.js
+// 対人VS（ローカル通信）の試合中の同期。接続とロビーは js/20-net-link.js（BMNet）
+//
+// 方式: ホストが正解を持つ（ホスト権威）
+//   ・両端末とも 1VS1（DUEL）と同じ試合を、ホストが配るシードで始める。どちらの端末でも「自分＝自機（mech）」「相手＝ライバル機」
+//     ホストのライバル機＝クライアントの自機、クライアントのライバル機＝ホストの自機（ライバル機の AI は止める: e.netControlled）
+//   ・クライアント → ホスト
+//       操作コマンド（TAP / FLICK / RETRO / EQUIP）: ctrl（確実・順序あり）で、そのフレームの分をまとめて1回。先頭に向き・ロックオン
+//       向き（yaw / pitch）とロックオンの有無: 操作が無いフレームは state（欠落OK）で 30Hz。照準の回転（AIM）は送らず、向きそのものを送る
+//         （ロックオン中のカメラ追従などで、自機の向きはコマンドを通らずに変わるため）
+//   ・ホスト → クライアント: スナップショット 20Hz（state）。2機の位置・速度・向き・HP・状態などを整数に丸めて 1機 22バイト、全体 47バイト
+//   ・クライアントでは
+//       相手機: スナップショットを NET_INTERP_DELAY_MS 遅らせて補間（届いていなければ速度で先読み、最大 NET_EXTRAPOLATE_MAX_MS）
+//       自機: 手元で先に動かし（予測）、ホストの位置と NET_SNAP_DIST 以上ずれたら合わせ、小さいずれは少しずつ寄せる
+//       HP・撃破・再出撃: ホストの値に従う（クライアントでは被弾しても HP を減らさない。11-combat.js）
+//   ・弾・爆発・火花などの見た目は各端末で作る（当たりと HP はホストだけが決める）
+// 通信量の目安: ホスト送信 約1KB/秒、クライアント送信 約0.3KB/秒（操作の多さで増える）
+// 主な定義: netMatch, netIsClient, netIsHost, netHostStartMatch, netBeginMatch, netQueueOutgoingCommand, netAfterSimStep, netFrame, netOnOpenMainMenu
+// ============================================================================
+'use strict';
+
+const NET_SNAPSHOT_HZ = 20;
+const NET_AIM_HZ = 30;
+const NET_INTERP_DELAY_MS = 80;          // 相手機はこれだけ遅らせて、届いた2つのスナップショットの間を補間する（20Hz＝50ms 間隔＋揺れ）
+const NET_EXTRAPOLATE_MAX_MS = 150;      // 次が届かないとき、最後の速度で先読みする上限
+const NET_SNAP_DIST = 4.0;               // 自機の位置がホストとこれ以上ずれたら、ホストの位置に合わせる（m）
+const NET_BLEND = 0.25;                  // それより小さいずれは、スナップショットごとにこの割合だけ寄せる
+const NET_BLEND_MIN = 0.05;              // これ以下のずれは直さない（m）
+
+const NET_MSG_CMD = 0x10;                // ctrl: 操作コマンドのまとめ
+const NET_MSG_AIM = 0x20;                // state: 向き・ロックオン
+const NET_MSG_SNAP = 0x30;               // state: スナップショット
+const NET_POS_SCALE = 64;                // 位置: 1/64 m（int16 で ±512m。市街地は半径 246m）
+const NET_VEL_SCALE = 128;               // 速度: 1/128 m/秒（int16 で ±256m/秒）
+const NET_PITCH_SCALE = 10000;           // 上下の向き: 1/10000 ラジアン
+const NET_MECH_BYTES = 22;
+const NET_SNAP_BYTES = 3 + NET_MECH_BYTES * 2;
+const NET_AIM_BYTES = 8;
+const NET_STATES = ['IDLE', 'BOOST', 'SLIDE', 'JUMP', 'MELEE', 'BRAKE'];
+const NET_CMD_CODES = { TAP: 1, FLICK: 2, RETRO: 3, EQUIP: 4 };
+const NET_WEAPON_KEYS = Object.keys(WEAPONS);
+// フラグ（スナップショット・向きのパケット）
+const NET_F_DESTROYED = 1, NET_F_LOCKED = 2, NET_F_GROUNDED = 4, NET_F_DROP = 8, NET_F_OVERHEAT = 16;
+
+const netMatch = {
+  active: false,
+  role: null,
+  rival: null,              // 相手を表す敵ユニット（ライバル機）
+  outCmds: [],              // このフレームに積まれた自機の操作（クライアント）
+  lastAimSendMs: -1e9,
+  lastSnapSendMs: -1e9,
+  seqOut: 0,
+  snapSeqIn: -1,
+  aimSeqIn: -1,
+  interp: [],               // 相手機のスナップショット { t, x, y, z, vx, vy, vz, yaw, pitch }
+  ownSnap: null,            // まだ自機に当てていない最新のスナップショット（自機の分）
+  stats: { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 }
+};
+
+function netIsActive() { return netMatch.active; }
+function netIsClient() { return netMatch.active && netMatch.role === 'client'; }
+function netIsHost() { return netMatch.active && netMatch.role === 'host'; }
+
+// ---------------------------------------------------------------- 数値の詰め方
+function netClampI16(v) { return Math.max(-32768, Math.min(32767, Math.round(v))); }
+function netYawToU16(yaw) { const t = yaw / (Math.PI * 2); return Math.round((t - Math.floor(t)) * 65536) & 0xffff; }
+function netU16ToYaw(u) { const a = (u / 65536) * Math.PI * 2; return a > Math.PI ? a - Math.PI * 2 : a; }
+function netSeqNewer(seq, last) { return last < 0 || (((seq - last) & 0xffff) !== 0 && ((seq - last) & 0xffff) < 0x8000); }
+function netWeaponIndex(key) { const i = NET_WEAPON_KEYS.indexOf(key); return i < 0 ? 15 : Math.min(15, i); }
+
+function netWriteMech(v, o, m, hp, flags) {
+  v.setInt16(o, netClampI16(m.pos.x * NET_POS_SCALE));
+  v.setInt16(o + 2, netClampI16(m.pos.y * NET_POS_SCALE));
+  v.setInt16(o + 4, netClampI16(m.pos.z * NET_POS_SCALE));
+  v.setInt16(o + 6, netClampI16(m.vel.x * NET_VEL_SCALE));
+  v.setInt16(o + 8, netClampI16(m.vel.y * NET_VEL_SCALE));
+  v.setInt16(o + 10, netClampI16(m.vel.z * NET_VEL_SCALE));
+  v.setUint16(o + 12, netYawToU16(m.yaw));
+  v.setInt16(o + 14, netClampI16(m.pitch * NET_PITCH_SCALE));
+  v.setUint16(o + 16, Math.max(0, Math.min(65535, Math.round(hp))));
+  v.setUint8(o + 18, flags | (m.isGrounded ? NET_F_GROUNDED : 0) | (m.dropLocked ? NET_F_DROP : 0) | (m.overheated ? NET_F_OVERHEAT : 0));
+  v.setUint8(o + 19, Math.max(0, NET_STATES.indexOf(m.state)));
+  v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
+  v.setUint8(o + 21, (netWeaponIndex(m.equippedArms.LEFT) << 4) | netWeaponIndex(m.equippedArms.RIGHT));
+}
+function netReadMech(v, o) {
+  const flags = v.getUint8(o + 18);
+  const eq = v.getUint8(o + 21);
+  return {
+    x: v.getInt16(o) / NET_POS_SCALE, y: v.getInt16(o + 2) / NET_POS_SCALE, z: v.getInt16(o + 4) / NET_POS_SCALE,
+    vx: v.getInt16(o + 6) / NET_VEL_SCALE, vy: v.getInt16(o + 8) / NET_VEL_SCALE, vz: v.getInt16(o + 10) / NET_VEL_SCALE,
+    yaw: netU16ToYaw(v.getUint16(o + 12)), pitch: v.getInt16(o + 14) / NET_PITCH_SCALE,
+    hp: v.getUint16(o + 16), flags,
+    destroyed: !!(flags & NET_F_DESTROYED), locked: !!(flags & NET_F_LOCKED),
+    grounded: !!(flags & NET_F_GROUNDED), drop: !!(flags & NET_F_DROP), overheated: !!(flags & NET_F_OVERHEAT),
+    state: NET_STATES[v.getUint8(o + 19)] || 'IDLE', boost: v.getUint8(o + 20) / 2.55,
+    left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15]
+  };
+}
+
+// 向き・ロックオンのヘッダー（操作コマンドのまとめと、向きだけのパケットで共通）: u16 yaw, i16 pitch, u8 flags
+function netWriteAimHeader(v, o) {
+  v.setUint16(o, netYawToU16(mech.yaw));
+  v.setInt16(o + 2, netClampI16(mech.pitch * NET_PITCH_SCALE));
+  const locked = !!(lockSystem.lockedTarget && lockSystem.lockedTarget === netMatch.rival);
+  v.setUint8(o + 4, locked ? NET_F_LOCKED : 0);
+}
+
+// ---------------------------------------------------------------- 試合の開始・終了
+// ホストの「対戦開始」（js/20-net-link.js のボタン）
+function netHostStartMatch() {
+  if (!BMNet.isConnected() || BMNet.role !== 'host') return;
+  const seed = makeMatchSeed();
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey });
+  netBeginMatch('host', seed, currentAreaKey);
+}
+
+function netBeginMatch(role, seed, area) {
+  closeNetLobby(true);
+  Object.assign(netMatch, { active: true, role, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
+  netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 };
+  applyEnemyOptions(true, 'NO_RIVAL');
+  if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
+  startMode('DUEL', { seed });
+  const e = enemies.find((u) => u.kind === 'RIVAL');
+  netMatch.rival = e || null;
+  if (e) {
+    e.netControlled = true;
+    const p = BMNet.peerProfile;
+    e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
+    // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
+    if (role === 'client') netSwapMechPlacement(mech, e.mech);
+  }
+  showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
+}
+
+function netSwapMechPlacement(a, b) {
+  const pos = a.pos.clone(), vel = a.vel.clone(), yaw = a.yaw, drop = a.dropLocked, g = a.isGrounded;
+  a.pos.copy(b.pos); a.vel.copy(b.vel); a.yaw = b.yaw; a.dropLocked = b.dropLocked; a.isGrounded = b.isGrounded;
+  b.pos.copy(pos); b.vel.copy(vel); b.yaw = yaw; b.dropLocked = drop; b.isGrounded = g;
+}
+
+// メインメニューへ戻るとき（openMainMenu から）: 相手に知らせて切断する
+function netOnOpenMainMenu() {
+  if (!netMatch.active) return;
+  netMatch.active = false;
+  BMNet.sendCtrl({ t: 'leave' });
+  setTimeout(() => BMNet.close(), 300);   // leave が届く時間を置いてから閉じる
+}
+
+function netEndByPeer(message) {
+  if (!netMatch.active) return;
+  netMatch.active = false;
+  BMNet.close();
+  openMainMenu();
+  showActionFeedback(message, bmCss('amber-400'));
+}
+
+// ---------------------------------------------------------------- 受信
+BMNet.on('ctrl', (m) => {
+  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area);
+  else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
+});
+BMNet.on('lost', () => netEndByPeer(tx('net.lost')));
+BMNet.on('ctrlBin', (buf) => {
+  if (!netIsHost() || buf.byteLength < 6) return;
+  const v = new DataView(buf);
+  if (v.getUint8(0) !== NET_MSG_CMD) return;
+  netApplyRemoteAim(v, 1);
+  const rm = netMatch.rival && netMatch.rival.mech;
+  if (!rm) return;
+  let o = 6;
+  while (o < buf.byteLength) {
+    const code = v.getUint8(o++);
+    if (code === NET_CMD_CODES.TAP) queueMechCommand(rm, { type: 'TAP' });
+    else if (code === NET_CMD_CODES.FLICK) { queueMechCommand(rm, { type: 'FLICK', dx: v.getInt16(o), dy: v.getInt16(o + 2) }); o += 4; }
+    else if (code === NET_CMD_CODES.RETRO) { queueMechCommand(rm, { type: 'RETRO', initial: v.getUint8(o) === 1 }); o += 1; }
+    else if (code === NET_CMD_CODES.EQUIP) {
+      const arm = v.getUint8(o) === 0 ? 'LEFT' : 'RIGHT', weapon = NET_WEAPON_KEYS[v.getUint8(o + 1)];
+      if (weapon) queueMechCommand(rm, { type: 'EQUIP', arm, weapon });
+      o += 2;
+    } else break;   // 知らない種類（版の違い）は残りを捨てる
+  }
+});
+BMNet.on('state', (buf) => {
+  if (!netMatch.active || buf.byteLength < 1) return;
+  const v = new DataView(buf);
+  const type = v.getUint8(0);
+  if (type === NET_MSG_AIM && netIsHost() && buf.byteLength >= NET_AIM_BYTES) {
+    const seq = v.getUint16(1);
+    if (!netSeqNewer(seq, netMatch.aimSeqIn)) return;   // 順序なしのチャネルなので、古いものは捨てる
+    netMatch.aimSeqIn = seq;
+    netApplyRemoteAim(v, 3);
+  } else if (type === NET_MSG_SNAP && netIsClient() && buf.byteLength >= NET_SNAP_BYTES) {
+    const seq = v.getUint16(1);
+    if (!netSeqNewer(seq, netMatch.snapSeqIn)) return;
+    netMatch.snapSeqIn = seq;
+    netMatch.stats.snapIn++;
+    const opp = netReadMech(v, 3);           // ホストの自機＝こちらの相手
+    const own = netReadMech(v, 3 + NET_MECH_BYTES);
+    netReceiveOpponent(opp);
+    netMatch.ownSnap = own;
+  }
+});
+
+// ホスト: クライアントの向き・ロックオンをライバル機に当てる
+function netApplyRemoteAim(v, o) {
+  const e = netMatch.rival;
+  if (!e) return;
+  const m = e.mech;
+  m.yaw = netU16ToYaw(v.getUint16(o));
+  m.pitch = v.getInt16(o + 2) / NET_PITCH_SCALE;
+  m.aim.pendingYaw = 0;
+  m.aim.pendingPitch = 0;
+  netSetRivalLock(e, !!(v.getUint8(o + 4) & NET_F_LOCKED));
+}
+
+// ライバル機（相手）のロックオン。相手から見た目標は、この端末の自機（playerAsTarget）
+function netSetRivalLock(e, locked) {
+  const lock = e.mech.lock;
+  const want = locked && e.alive && playerAsTarget.alive ? playerAsTarget : null;
+  if (lock.lockedTarget === want) return;
+  lock.lockedTarget = want;
+  if (!want) { lock.left = createArmLockState(); lock.right = createArmLockState(); }
+}
+
+// クライアント: 相手機のスナップショット（HP・撃破・装備・ロックオンはすぐ反映、位置は補間用に貯める）
+function netReceiveOpponent(s) {
+  const e = netMatch.rival;
+  if (!e) return;
+  const m = e.mech;
+  e.hp = s.hp;
+  m.state = s.state;
+  m.boostGauge = s.boost;
+  m.overheated = s.overheated;
+  if (s.left) m.equippedArms.LEFT = s.left;
+  if (s.right) m.equippedArms.RIGHT = s.right;
+  if (s.destroyed && e.alive) {
+    e.hp = 0;
+    onEnemyHpDepleted(e);
+    e.respawnTimer = 1e9;      // 再出撃はホストの合図（撃破の印が消えたとき）で
+  } else if (!s.destroyed && !e.alive) {
+    e.respawnTimer = 0;
+    netMatch.interp.length = 0;  // 残骸の位置から補間しない
+  }
+  netSetRivalLock(e, s.locked);
+  if (s.destroyed) return;
+  netMatch.interp.push({ t: performance.now(), x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, yaw: s.yaw, pitch: s.pitch, grounded: s.grounded, drop: s.drop });
+  if (netMatch.interp.length > 32) netMatch.interp.splice(0, netMatch.interp.length - 32);
+}
+
+// ---------------------------------------------------------------- 固定ステップごと（17-main-loop.js から）
+function netAfterSimStep() {
+  if (netMatch.role !== 'client') return;
+  if (netMatch.ownSnap) { netApplyOwnSnapshot(netMatch.ownSnap); netMatch.ownSnap = null; }
+  netApplyOpponentInterp(performance.now());
+}
+
+// 自機: HP・撃破・再出撃はホストに従い、位置は予測とのずれを直す
+function netApplyOwnSnapshot(s) {
+  if (s.destroyed && !mech.isDestroyed) {
+    mech.hp = 0;
+    destroyPlayerMech();
+    mech.respawnTimer = 1e9;   // 再出撃はホストの合図で
+    return;
+  }
+  if (!s.destroyed && mech.isDestroyed) { mech.respawnTimer = 0; return; }
+  if (s.destroyed) return;
+  if (s.hp < mech.hp) { const prev = mech.hp / mech.maxHp; mech.hp = s.hp; triggerArmorDamageEffect(prev); }
+  else mech.hp = s.hp;
+  // ホストの位置は少し前のものなので、片道の遅れの分だけ速度で進めてから比べる
+  const lag = Math.min(0.1, netEstimateOneWaySec());
+  const ex = s.x + s.vx * lag - mech.pos.x, ey = s.y + s.vy * lag - mech.pos.y, ez = s.z + s.vz * lag - mech.pos.z;
+  const err = Math.hypot(ex, ey, ez);
+  if (err > NET_SNAP_DIST) {
+    mech.pos.set(s.x + s.vx * lag, s.y + s.vy * lag, s.z + s.vz * lag);
+    mech.vel.set(s.vx, s.vy, s.vz);
+    mech.dropLocked = s.drop;
+    netMatch.stats.snaps++;
+  } else if (err > NET_BLEND_MIN) {
+    mech.pos.x += ex * NET_BLEND; mech.pos.y += ey * NET_BLEND; mech.pos.z += ez * NET_BLEND;
+    netMatch.stats.corrections++;
+  }
+}
+// 片道の遅れの目安（往復時間が分かれば半分。分からなければ 20ms）
+function netEstimateOneWaySec() { return (netMatch.rttMs > 0 ? netMatch.rttMs / 2 : 20) / 1000; }
+
+// 相手機: NET_INTERP_DELAY_MS 前の位置を、前後のスナップショットから補間する
+function netApplyOpponentInterp(nowMs) {
+  const e = netMatch.rival;
+  const buf = netMatch.interp;
+  if (!e || !e.alive || buf.length === 0) return;
+  const m = e.mech;
+  const t = nowMs - NET_INTERP_DELAY_MS;
+  while (buf.length >= 3 && buf[1].t <= t) buf.shift();   // 使い終わった古いものを捨てる（前後の2つは残す）
+  let a = buf[0], b = buf[1];
+  if (!b || t >= b.t) {
+    // 次がまだ届いていない: 最後のものから速度で先読み
+    const last = b || a;
+    const dt = Math.min(NET_EXTRAPOLATE_MAX_MS, Math.max(0, t - last.t)) / 1000;
+    m.pos.set(last.x + last.vx * dt, last.y + last.vy * dt, last.z + last.vz * dt);
+    m.vel.set(last.vx, last.vy, last.vz);
+    m.yaw = last.yaw; m.pitch = last.pitch; m.isGrounded = last.grounded; m.dropLocked = last.drop;
+  } else if (t <= a.t) {
+    m.pos.set(a.x, a.y, a.z); m.vel.set(a.vx, a.vy, a.vz); m.yaw = a.yaw; m.pitch = a.pitch; m.isGrounded = a.grounded; m.dropLocked = a.drop;
+  } else {
+    const k = (t - a.t) / Math.max(1, b.t - a.t);
+    m.pos.set(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k);
+    m.vel.set(a.vx + (b.vx - a.vx) * k, a.vy + (b.vy - a.vy) * k, a.vz + (b.vz - a.vz) * k);
+    m.yaw = a.yaw + wrapAngle(b.yaw - a.yaw) * k;
+    m.pitch = a.pitch + (b.pitch - a.pitch) * k;
+    m.isGrounded = b.grounded; m.dropLocked = b.drop;
+  }
+  m.aim.pendingYaw = 0;
+  m.aim.pendingPitch = 0;
+  m.commands.length = 0;
+  e.rig.root.position.copy(m.pos);
+}
+
+// ---------------------------------------------------------------- 送信（毎フレーム、17-main-loop.js から）
+function netQueueOutgoingCommand(cmd) {
+  if (cmd.type === 'AIM') return;   // 向きそのものを送るので、回転の差分は送らない
+  netMatch.outCmds.push(cmd);
+}
+
+function netFrame(nowMs) {
+  if (!BMNet.isConnected()) return;
+  if (netMatch.role === 'client') netSendClientInput(nowMs);
+  else netSendHostSnapshot(nowMs);
+}
+
+function netSendClientInput(nowMs) {
+  const cmds = netMatch.outCmds;
+  if (cmds.length > 0) {
+    let size = 6;
+    for (const c of cmds) size += c.type === 'FLICK' ? 5 : c.type === 'RETRO' ? 2 : c.type === 'EQUIP' ? 3 : 1;
+    const buf = new ArrayBuffer(size);
+    const v = new DataView(buf);
+    v.setUint8(0, NET_MSG_CMD);
+    netWriteAimHeader(v, 1);
+    let o = 6;
+    for (const c of cmds) {
+      v.setUint8(o++, NET_CMD_CODES[c.type] || 0);
+      if (c.type === 'FLICK') { v.setInt16(o, netClampI16(c.dx)); v.setInt16(o + 2, netClampI16(c.dy)); o += 4; }
+      else if (c.type === 'RETRO') v.setUint8(o++, c.initial ? 1 : 0);
+      else if (c.type === 'EQUIP') { v.setUint8(o, c.arm === 'LEFT' ? 0 : 1); v.setUint8(o + 1, netWeaponIndex(c.weapon)); o += 2; }
+    }
+    cmds.length = 0;
+    BMNet.sendCtrl(buf);
+    netMatch.lastAimSendMs = nowMs;
+    netMatch.stats.cmdOut++;
+    netMatch.stats.bytesOut += size;
+  } else if (nowMs - netMatch.lastAimSendMs >= 1000 / NET_AIM_HZ) {
+    const buf = new ArrayBuffer(NET_AIM_BYTES);
+    const v = new DataView(buf);
+    v.setUint8(0, NET_MSG_AIM);
+    v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
+    netWriteAimHeader(v, 3);
+    BMNet.sendState(buf);
+    netMatch.lastAimSendMs = nowMs;
+    netMatch.stats.aimOut++;
+    netMatch.stats.bytesOut += NET_AIM_BYTES;
+  }
+}
+
+function netSendHostSnapshot(nowMs) {
+  if (nowMs - netMatch.lastSnapSendMs < 1000 / NET_SNAPSHOT_HZ) return;
+  netMatch.lastSnapSendMs = nowMs;
+  const e = netMatch.rival;
+  if (!e) return;
+  const buf = new ArrayBuffer(NET_SNAP_BYTES);
+  const v = new DataView(buf);
+  v.setUint8(0, NET_MSG_SNAP);
+  v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
+  const hostLocked = !!(lockSystem.lockedTarget && lockSystem.lockedTarget === e);
+  netWriteMech(v, 3, mech, mech.hp, (mech.isDestroyed ? NET_F_DESTROYED : 0) | (hostLocked ? NET_F_LOCKED : 0));
+  netWriteMech(v, 3 + NET_MECH_BYTES, e.mech, e.hp, (!e.alive ? NET_F_DESTROYED : 0) | (e.mech.lock.lockedTarget ? NET_F_LOCKED : 0));
+  BMNet.sendState(buf);
+  netMatch.stats.snapOut++;
+  netMatch.stats.bytesOut += NET_SNAP_BYTES;
+}

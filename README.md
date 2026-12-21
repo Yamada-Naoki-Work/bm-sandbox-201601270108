@@ -43,6 +43,8 @@ js/16-home-install.js       メインメニューの「ホーム画面に追加�
 js/17-version-check.js      起動時に最新版（version.json）と比べ、古ければ読み直す
 js/lib/qrcode.js            QRコード生成ライブラリ（Kazuhiko Arase, MIT。tools/net-spike と同じもの）
 js/18-share-qr.js           メインメニューの「QRコードで遊んでもらう」「通信検証ページのQR」（URL を QR コードで表示）
+js/lib/jsQR.js              QRコード読み取りライブラリ（jsQR 1.4.0, Apache-2.0。jsQR.LICENSE.txt）
+js/20-net-link.js           対人VS（ローカル通信）: メニューのウィンドウ・QR往復の WebRTC 接続・送受信（BMNet）
 js/19-controls-settings.js  操作設定（上下入力の反転。メインメニューとインゲームの設定から開く。localStorage に保存）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
@@ -68,6 +70,7 @@ js/game/12-touch-input.js   スワイプ/タップ/フリックの判定（コ�
 js/game/13-combat-update.js 射撃・ロックオン・敵/弾/エフェクト更新
 js/game/14-simulation.js    機体リグ更新と物理シミュレーション（simulateMech / updateSimulation）
 js/game/15-overlay2d.js     2Dオーバーレイ描画
+js/game/15b-net-match.js    対人VS の試合中の同期（ホスト権威・コマンド/向き/スナップショット・補間と補正）
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）

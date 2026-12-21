@@ -1,0 +1,333 @@
+// ============================================================================
+// 20-net-link.js
+// 対人VS（ローカル通信）の接続部分: メインメニューの「対人VS」ウィンドウ、QR往復による WebRTC 接続、データの送受信
+//   ・サーバーは使わない。ホストの招待QRをクライアントが読み、クライアントの返事QRをホストが読むと直接つながる
+//   ・接続情報の形式は tools/net-spike/sdp-pack.js と同じ（BM1|…）。受け渡しは QR だけ（カメラか「写真で読む」）
+//   ・データチャネル2本: ctrl（確実・順序あり。ロビー・操作コマンド・撃破など）/ state（欠落OK・順序なし。照準・スナップショット）
+//   ・試合中の同期（何をいつ送るか）はゲーム本体の js/game/15b-net-match.js。ここは「つなぐ・送る・受け取る」だけ
+// まずは 1VS1（ホスト1＋クライアント1）。最大6人への拡張はこのファイルの枠（slot）を増やす
+// 主な定義: BMNet（role / isConnected / sendCtrl / sendState / on）、openNetLobby、netPackSignal、netUnpackSignal
+// ============================================================================
+'use strict';
+
+const NET_SIGNAL_VERSION = 'BM1';
+const NET_SETUP_CODE = { actpass: 'x', active: 'a', passive: 'p' };
+const NET_SETUP_NAME = { x: 'actpass', a: 'active', p: 'passive' };
+const NET_LOST_GRACE_MS = 3000;   // 'disconnected' がこの時間続いたら切断とみなす（一瞬の途切れは待つ）
+
+// ---------------------------------------------------------------- 接続情報（SDP）⇄ 短い文字列
+function netHexToB64u(hex) {
+  let bin = '';
+  hex.split(':').forEach((h) => { bin += String.fromCharCode(parseInt(h, 16)); });
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function netB64uToHex(b64u) {
+  const b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+  const bin = atob(b64 + '==='.slice((b64.length + 3) % 4));
+  const out = [];
+  for (let i = 0; i < bin.length; i++) out.push(bin.charCodeAt(i).toString(16).padStart(2, '0').toUpperCase());
+  return out.join(':');
+}
+// 他の端末から届かないアドレス（192.0.0.x は iPhone のモバイル通信の内部用）は QR に入れない
+function netIsUnreachableAddr(addr) { return /^(192\.0\.0\.|169\.254\.|127\.)/.test(addr) || /^(::1|fe80:)/i.test(addr); }
+
+function netParseLocalSdp(sdp) {
+  const get = (re) => { const m = sdp.match(re); return m ? m[1].trim() : ''; };
+  const ufrag = get(/a=ice-ufrag:(\S+)/);
+  const pwd = get(/a=ice-pwd:(\S+)/);
+  const fpm = sdp.match(/a=fingerprint:sha-256 ([0-9A-Fa-f:]+)/);
+  const setup = get(/a=setup:(\S+)/);
+  if (!ufrag || !pwd || !fpm || !setup) throw new Error('SDP に必要な項目がありません');
+  const cands = [];
+  const seen = new Set();
+  sdp.split(/\r?\n/).forEach((line) => {
+    const m = line.match(/^a=candidate:\S+ (\d) (\S+) \d+ (\S+) (\d+) typ (\S+)/i);
+    if (!m) return;
+    const [, component, proto, addr, port, typ] = m;
+    if (component !== '1' || proto.toLowerCase() !== 'udp' || typ !== 'host') return;
+    const key = addr + ' ' + port;
+    if (seen.has(key)) return;
+    seen.add(key);
+    cands.push({ addr, port: Number(port) });
+  });
+  if (cands.length === 0) throw new Error(tx('net.err_no_candidate'));
+  const usable = cands.filter((c) => !netIsUnreachableAddr(c.addr));
+  return { ufrag, pwd, fpHex: fpm[1].toUpperCase(), setupCode: NET_SETUP_CODE[setup] || 'x', cands: usable.length ? usable : cands };
+}
+
+function netPackSignal(kind, slot, sdp) {
+  const f = netParseLocalSdp(sdp);
+  return [NET_SIGNAL_VERSION, kind === 'offer' ? 'o' : 'a', String(slot), f.ufrag, f.pwd, f.setupCode, netHexToB64u(f.fpHex),
+    f.cands.map((c) => c.addr + ' ' + c.port).join(',')].join('|');
+}
+
+function netUnpackSignal(text) {
+  const parts = String(text).trim().split('|');
+  if (parts.length !== 8 || parts[0] !== NET_SIGNAL_VERSION) throw new Error(tx('net.err_not_code'));
+  const [, k, slotStr, ufrag, pwd, setupCode, fp, candStr] = parts;
+  const kind = k === 'o' ? 'offer' : k === 'a' ? 'answer' : null;
+  if (!kind) throw new Error(tx('net.err_not_code'));
+  const candidates = candStr.split(',').filter(Boolean).map((c) => { const [addr, port] = c.split(' '); return { addr, port: Number(port) }; });
+  const lines = ['v=0', `o=- ${Date.now()} 2 IN IP4 127.0.0.1`, 's=-', 't=0 0', 'a=group:BUNDLE 0', 'a=msid-semantic: WMS',
+    'm=application 9 UDP/DTLS/SCTP webrtc-datachannel', 'c=IN IP4 0.0.0.0'];
+  candidates.forEach((c, i) => lines.push(`a=candidate:${i + 1} 1 udp ${2122260223 - i * 256} ${c.addr} ${c.port} typ host generation 0`));
+  lines.push(`a=ice-ufrag:${ufrag}`, `a=ice-pwd:${pwd}`, 'a=ice-options:trickle', `a=fingerprint:sha-256 ${netB64uToHex(fp)}`,
+    `a=setup:${NET_SETUP_NAME[setupCode] || 'actpass'}`, 'a=mid:0', 'a=sctp-port:5000', 'a=max-message-size:262144');
+  return { kind, slot: Number(slotStr), sdp: lines.join('\r\n') + '\r\n' };
+}
+
+function netWaitIceGathering(pc, timeoutMs = 3000) {
+  if (pc.iceGatheringState === 'complete') return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => { pc.removeEventListener('icegatheringstatechange', check); clearTimeout(timer); resolve(); };
+    const check = () => { if (pc.iceGatheringState === 'complete') done(); };
+    const timer = setTimeout(done, timeoutMs);
+    pc.addEventListener('icegatheringstatechange', check);
+  });
+}
+
+// ---------------------------------------------------------------- 接続（1本）と送受信
+const BMNet = {
+  role: null,          // 'host' / 'client' / null
+  pc: null,
+  ctrl: null,
+  state: null,
+  peerProfile: null,   // 相手のパイロット名など（hello で受け取る）
+  handlers: {},        // 'ctrl'（文字列 JSON を解いた値）/ 'ctrlBin'（ArrayBuffer）/ 'state'（ArrayBuffer）/ 'open' / 'lost'
+  lostTimer: 0,
+  on(name, fn) { (this.handlers[name] = this.handlers[name] || []).push(fn); },
+  emit(name, arg) {
+    for (const fn of this.handlers[name] || []) {
+      try { fn(arg); } catch (e) { if (window.__BM_PUSH_ERROR_LOG__) window.__BM_PUSH_ERROR_LOG__('net ' + name + ': ' + (e && e.stack || e)); }
+    }
+  },
+  isConnected() { return !!(this.ctrl && this.ctrl.readyState === 'open'); },
+  sendCtrl(data) { if (this.isConnected()) this.ctrl.send(typeof data === 'string' || data instanceof ArrayBuffer ? data : JSON.stringify(data)); },
+  // 欠落してよいデータ。送信待ちが溜まっていたら捨てる（古い位置を送っても意味がない）
+  sendState(buf) { if (this.state && this.state.readyState === 'open' && this.state.bufferedAmount < 32 * 1024) this.state.send(buf); },
+
+  create(role) {
+    this.close();
+    this.role = role;
+    const pc = new RTCPeerConnection({ iceServers: [] });
+    // negotiated + 固定 id なので、どちらの端末から作っても同じチャネルにつながる
+    const ctrl = pc.createDataChannel('ctrl', { negotiated: true, id: 0, ordered: true });
+    const state = pc.createDataChannel('state', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
+    ctrl.binaryType = 'arraybuffer';
+    state.binaryType = 'arraybuffer';
+    ctrl.onopen = () => {
+      const p = typeof getPilotProfile === 'function' ? getPilotProfile() : null;
+      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0 }));
+      this.emit('open');
+    };
+    ctrl.onmessage = (ev) => {
+      if (typeof ev.data === 'string') {
+        let m = null;
+        try { m = JSON.parse(ev.data); } catch (_) { return; }
+        if (m.t === 'hello') { this.peerProfile = m; netRenderReady(); }
+        this.emit('ctrl', m);
+      } else {
+        this.emit('ctrlBin', ev.data);
+      }
+    };
+    state.onmessage = (ev) => { if (typeof ev.data !== 'string') this.emit('state', ev.data); };
+    pc.addEventListener('connectionstatechange', () => {
+      const s = pc.connectionState;
+      clearTimeout(this.lostTimer);
+      if (s === 'failed' || s === 'closed') this.lost(pc);
+      else if (s === 'disconnected') this.lostTimer = setTimeout(() => this.lost(pc), NET_LOST_GRACE_MS);
+    });
+    Object.assign(this, { pc, ctrl, state, peerProfile: null });
+  },
+  lost(pc) {
+    if (pc !== this.pc) return;
+    this.close();
+    this.emit('lost');
+  },
+  close() {
+    clearTimeout(this.lostTimer);
+    if (this.pc) { try { this.pc.close(); } catch (_) {} }
+    this.pc = null; this.ctrl = null; this.state = null; this.role = null; this.peerProfile = null;
+  },
+
+  // ホスト: 招待コード（QR の中身）を作る
+  async createInvite() {
+    this.create('host');
+    const pc = this.pc;
+    await pc.setLocalDescription(await pc.createOffer());
+    await netWaitIceGathering(pc);
+    return netPackSignal('offer', 1, pc.localDescription.sdp);
+  },
+  // クライアント: 招待コードを読んで返事コードを作る
+  async acceptInvite(text) {
+    const sig = netUnpackSignal(text);
+    if (sig.kind !== 'offer') throw new Error(tx('net.err_need_invite'));
+    this.create('client');
+    const pc = this.pc;
+    await pc.setRemoteDescription({ type: 'offer', sdp: sig.sdp });
+    await pc.setLocalDescription(await pc.createAnswer());
+    await netWaitIceGathering(pc);
+    return netPackSignal('answer', sig.slot, pc.localDescription.sdp);
+  },
+  // ホスト: 返事コードを読んで接続を完了させる
+  async applyAnswer(text) {
+    const sig = netUnpackSignal(text);
+    if (sig.kind !== 'answer') throw new Error(tx('net.err_need_answer'));
+    if (!this.pc || this.pc.signalingState !== 'have-local-offer') throw new Error(tx('net.err_need_invite'));
+    await this.pc.setRemoteDescription({ type: 'answer', sdp: sig.sdp });
+  }
+};
+window.BMNet = BMNet;
+
+// ---------------------------------------------------------------- 対人VS ウィンドウ（ロビー）
+const netLobby = { scanStream: null, scanRaf: 0, scanTarget: null, inMatch: false };
+function netEl(id) { return document.getElementById(id); }
+
+function netShowPanel(name) {
+  document.querySelectorAll('#netOverlay [data-net-panel]').forEach((el) => { el.hidden = el.dataset.netPanel !== name; });
+  netEl('netStatus').textContent = '';
+}
+function netSetStatus(text) { netEl('netStatus').textContent = text || ''; }
+function netShowError(e) { netEl('netStatus').textContent = (e && e.message) || String(e); }
+
+function openNetLobby() {
+  netEl('netOverlay').classList.add('open');
+  netShowPanel('choose');
+}
+function closeNetLobby(keepConnection = false) {
+  netCloseScanner();
+  netEl('netOverlay').classList.remove('open');
+  if (!keepConnection) BMNet.close();
+}
+
+async function netStartHost() {
+  netShowPanel('offer');
+  netSetStatus(tx('net.creating'));
+  try {
+    const text = await BMNet.createInvite();
+    netEl('netOfferQr').innerHTML = buildShareQrSvg(text);
+    netEl('netOfferQr').dataset.code = text;
+    netSetStatus('');
+  } catch (e) { netShowError(e); }
+}
+
+function netStartJoin() {
+  netOpenScanner(tx('net.scan_invite'), async (text) => {
+    netShowPanel('answer');
+    netSetStatus(tx('net.creating'));
+    try {
+      const answer = await BMNet.acceptInvite(text);
+      netEl('netAnswerQr').innerHTML = buildShareQrSvg(answer);
+      netEl('netAnswerQr').dataset.code = answer;
+      netSetStatus(tx('net.wait_host_scan'));
+    } catch (e) { netShowError(e); }
+  });
+}
+
+function netScanAnswer() {
+  netOpenScanner(tx('net.scan_answer'), async (text) => {
+    netShowPanel('offer');
+    try {
+      await BMNet.applyAnswer(text);
+      netSetStatus(tx('net.connecting'));
+    } catch (e) { netShowError(e); }
+  });
+}
+
+// つながったら「準備完了」画面（ホストは対戦開始ボタン、クライアントは待機）
+function netOnOpen() {
+  netShowPanel('ready');
+  netRenderReady();
+}
+function netRenderReady() {
+  const p = BMNet.peerProfile;
+  const name = typeof pilotDisplayName === 'function' ? pilotDisplayName(p ? p.pilot : '', 'pilot') : (p && p.pilot) || '';
+  netEl('netReadyPeer').textContent = tx('net.connected', { name });
+  const host = BMNet.role === 'host';
+  netEl('netStartBtn').hidden = !host;
+  netEl('netWaitHost').hidden = host;
+}
+
+// ---------------------------------------------------------------- QR の読み取り（カメラ・写真）
+function netDecodeImage(source, w, h) {
+  if (!w || !h || typeof jsQR !== 'function') return null;
+  const scale = Math.min(1, 720 / Math.max(w, h));
+  const cw = Math.round(w * scale), ch = Math.round(h * scale);
+  const c = netEl('netScanCanvas');
+  c.width = cw; c.height = ch;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(source, 0, 0, cw, ch);
+  const hit = jsQR(g.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: 'dontInvert' });
+  return hit ? hit.data : null;
+}
+
+async function netOpenScanner(title, onText) {
+  netLobby.scanTarget = onText;
+  netShowPanel('scan');
+  netEl('netScanTitle').textContent = title;
+  if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    netSetStatus(tx('net.cam_unavailable'));
+    return;
+  }
+  try {
+    netLobby.scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const v = netEl('netScanVideo');
+    v.srcObject = netLobby.scanStream;
+    await v.play();
+    netScanLoop();
+  } catch (e) {
+    netSetStatus(tx('net.cam_error', { name: e && e.name ? e.name : '' }));
+  }
+}
+function netScanLoop() {
+  const v = netEl('netScanVideo');
+  if (v.readyState >= 2 && v.videoWidth) {
+    const text = netDecodeImage(v, v.videoWidth, v.videoHeight);
+    if (text && text.startsWith(NET_SIGNAL_VERSION + '|')) { netDeliverScan(text); return; }
+  }
+  netLobby.scanRaf = requestAnimationFrame(netScanLoop);
+}
+function netCloseScanner() {
+  cancelAnimationFrame(netLobby.scanRaf);
+  if (netLobby.scanStream) netLobby.scanStream.getTracks().forEach((t) => t.stop());
+  netLobby.scanStream = null;
+  const v = netEl('netScanVideo');
+  if (v) v.srcObject = null;
+}
+// 読み取れた中身を渡す（テストからも呼ぶ）
+function netDeliverScan(text) {
+  netCloseScanner();
+  const cb = netLobby.scanTarget;
+  netLobby.scanTarget = null;
+  if (navigator.vibrate) navigator.vibrate(30);
+  if (cb) cb(String(text).trim());
+}
+function netScanFromPhoto(file) {
+  const img = new Image();
+  img.onload = () => {
+    const text = netDecodeImage(img, img.naturalWidth, img.naturalHeight);
+    URL.revokeObjectURL(img.src);
+    if (text && text.startsWith(NET_SIGNAL_VERSION + '|')) netDeliverScan(text);
+    else netSetStatus(tx('net.photo_fail'));
+  };
+  img.src = URL.createObjectURL(file);
+}
+
+// ---------------------------------------------------------------- 配線
+(function wireNetLobby() {
+  const ov = netEl('netOverlay');
+  if (!ov) return;
+  const click = (id, fn) => { const b = netEl(id); if (b) b.addEventListener('click', () => { if (typeof MechAudio !== 'undefined') { MechAudio.unlock(); MechAudio.playUiClick(); } fn(); }); };
+  click('menuNetVsBtn', openNetLobby);
+  click('netHostBtn', netStartHost);
+  click('netJoinBtn', netStartJoin);
+  click('netScanAnswerBtn', netScanAnswer);
+  click('netPhotoBtn', () => netEl('netPhotoInput').click());
+  click('netScanCancelBtn', () => { netCloseScanner(); netShowPanel(BMNet.role === 'host' ? 'offer' : 'choose'); });
+  click('netStartBtn', () => { if (typeof netHostStartMatch === 'function') netHostStartMatch(); });
+  document.querySelectorAll('#netOverlay [data-net-close]').forEach((b) => b.addEventListener('click', () => closeNetLobby(false)));
+  netEl('netPhotoInput').addEventListener('change', (e) => { if (e.target.files[0]) netScanFromPhoto(e.target.files[0]); e.target.value = ''; });
+  BMNet.on('open', netOnOpen);
+  // 試合前に切れたら、ウィンドウに知らせて最初の画面へ（試合中の切断は 15b-net-match.js）
+  BMNet.on('lost', () => { if (ov.classList.contains('open')) { netCloseScanner(); netShowPanel('choose'); netSetStatus(tx('net.lost')); } });
+})();

@@ -414,6 +414,12 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .share-qr-code svg { width: 100%; height: 100%; display: block; }
 .share-qr-url { font-size: 11px; text-align: center; word-break: break-all; color: rgb(var(--c-sky-300)); user-select: all; }
 .share-qr-url a { color: rgb(var(--c-sky-300)); text-decoration: underline; font-size: 12px; font-weight: 700; padding: 4px 0; display: inline-block; }
+/* 対人VS（js/20-net-link.js）: メニュー画面なので HUD の透明度の対象外 */
+.net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; margin: 6px 0; }
+.net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
+.net-status { font-size: 12px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 1em; white-space: pre-wrap; }
+#netOverlay [data-net-panel] { display: flex; flex-direction: column; gap: 9px; }
+#netOverlay [data-net-panel][hidden] { display: none; }
 .share-qr-url-hint { font-size: 10px; color: rgb(var(--c-slate-400)); margin-top: 2px; user-select: none; }
 .pilot-setup-ok:disabled { filter: grayscale(1); opacity: 0.4; cursor: default; }
 /* 起動直後: ゲーム本体の js を読み込むまで、ゲームが必要なボタンをグレーアウトし NOW LOADING… を出す */
@@ -570,6 +576,12 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   border: 1.5px solid rgb(var(--c-amber-500));
   color: rgb(var(--c-amber-100));
   box-shadow: 0 6px 20px rgba(var(--c-amber-500), 0.22);
+}
+.mode-select-btn.netvs {
+  background: rgba(var(--c-emerald-500), 0.2);
+  border: 1.5px solid rgb(var(--c-emerald-400));
+  color: rgb(var(--c-emerald-100));
+  box-shadow: 0 6px 20px rgba(var(--c-emerald-500), 0.22);
 }
 .mode-select-btn.mode-120 {
   background: rgba(var(--c-red-600), 0.25);

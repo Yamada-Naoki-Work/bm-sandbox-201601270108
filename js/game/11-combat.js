@@ -224,29 +224,33 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
   if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
   // デバッグ「敵無敵」: HP は 1 より下がらない
-  enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
+  // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
+  if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
   addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
 
-  if (enemy.hp <= 0) {
-    enemy.alive = false;
-    // ライバル機は自機と同じ時間で再出撃する
-    enemy.respawnTimer = enemy.kind === 'RIVAL' ? RIVAL_RESPAWN_TIME : 6.5;
-    // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
-    startWreck(enemy, enemy.rig);
-    if (enemy.kind === 'RIVAL') onRivalDestroyed(enemy);
-    if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
-      gameModeState.kills += 1;
-      syncMode120TimerHUD();
-    }
-    showGuerrillaKillComms();
-    spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
-    addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
-    if (lockSystem.lockedTarget === enemy) {
-      clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
-    }
+  if (enemy.hp <= 0) onEnemyHpDepleted(enemy);
+}
+
+// 敵の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
+function onEnemyHpDepleted(enemy) {
+  enemy.alive = false;
+  // ライバル機は自機と同じ時間で再出撃する
+  enemy.respawnTimer = enemy.kind === 'RIVAL' ? RIVAL_RESPAWN_TIME : 6.5;
+  // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+  startWreck(enemy, enemy.rig);
+  if (enemy.kind === 'RIVAL') onRivalDestroyed(enemy);
+  if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
+    gameModeState.kills += 1;
+    syncMode120TimerHUD();
+  }
+  showGuerrillaKillComms();
+  spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
+  addWorldLabel(getEnemyCoreCenter(enemy), 'DESTROYED!', bmCss('orange-500'), 1.45);
+  if (lockSystem.lockedTarget === enemy) {
+    clearLockPreservingView(tx('fb.enemy_down', { name: enemy.name }), false);
   }
 }
 
@@ -257,7 +261,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
   const prevRatio = mech.hp / mech.maxHp;
   const actual = dmg;
-  mech.hp = Math.max(0, mech.hp - actual);
+  if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
   triggerArmorDamageEffect(prevRatio);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
@@ -266,32 +270,35 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
     maxLife: 0.75
   });
 
-  if (mech.hp <= 0) {
-    mech.isDestroyed = true;
-    mech.respawnTimer = 2.6;
-    destroyFlashTimer = DESTROY_FLASH_DURATION;
-    // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
-    startWreck(mech, playerRig);
-    clearLockPreservingView(tx('fb.armor_critical'), false);
-    spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
+  if (mech.hp <= 0) destroyPlayerMech();
+}
 
-    if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
-      gameModeState.deaths += 1;
-      gameModeState.timerRemaining = Math.max(0, gameModeState.timerRemaining - MODE_120_DEATH_PENALTY);
-      gameModeState.penaltyFlashTimer = 0.65;
-      gameModeState.penaltyNoticeTimer = PENALTY_NOTICE_DURATION;
-      gameModeState.lastPenaltySec = MODE_120_DEATH_PENALTY;
-      syncMode120TimerHUD();
-      addWorldLabel(
-        mech.pos.clone().add(new THREE.Vector3(0, 1.8, 0)),
-        `-${MODE_120_DEATH_PENALTY.toFixed(0)}s PENALTY!`,
-        bmCss('red-500'),
-        1.35
-      );
-      showActionFeedback(tx('fb.death_penalty', { sec: MODE_120_DEATH_PENALTY.toFixed(0) }), bmCss('red-500'));
-      if (gameModeState.timerRemaining <= 0) {
-        finish120Mode();
-      }
+// 自機の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
+function destroyPlayerMech() {
+  mech.isDestroyed = true;
+  mech.respawnTimer = 2.6;
+  destroyFlashTimer = DESTROY_FLASH_DURATION;
+  // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+  startWreck(mech, playerRig);
+  clearLockPreservingView(tx('fb.armor_critical'), false);
+  spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
+
+  if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
+    gameModeState.deaths += 1;
+    gameModeState.timerRemaining = Math.max(0, gameModeState.timerRemaining - MODE_120_DEATH_PENALTY);
+    gameModeState.penaltyFlashTimer = 0.65;
+    gameModeState.penaltyNoticeTimer = PENALTY_NOTICE_DURATION;
+    gameModeState.lastPenaltySec = MODE_120_DEATH_PENALTY;
+    syncMode120TimerHUD();
+    addWorldLabel(
+      mech.pos.clone().add(new THREE.Vector3(0, 1.8, 0)),
+      `-${MODE_120_DEATH_PENALTY.toFixed(0)}s PENALTY!`,
+      bmCss('red-500'),
+      1.35
+    );
+    showActionFeedback(tx('fb.death_penalty', { sec: MODE_120_DEATH_PENALTY.toFixed(0) }), bmCss('red-500'));
+    if (gameModeState.timerRemaining <= 0) {
+      finish120Mode();
     }
   }
 }

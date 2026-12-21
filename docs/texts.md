@@ -81,7 +81,43 @@
 | menu.m120.title | 120秒モード | 120-Second Mode |
 | menu.m120.desc | 120.00秒カウントダウン・撃破ペナルティ -10秒 | 120.00 s countdown / death penalty -10 s |
 | menu.duel.title | 1VS1 | 1VS1 |
+| menu.netvs.title | 対人VS（ローカル） | VS (local) |
+| menu.netvs.desc | 同じWi-Fiの2台でQRを読み合って対戦（1VS1） | Two phones on the same Wi-Fi scan each other's QR and fight (1 vs 1) |
 | menu.duel.desc | 自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト） | One-on-one with a rival of equal performance (PvP feel test) |
+
+
+## 対人VS（ローカル通信）
+
+| キー | ja | en |
+|---|---|---|
+| net.title | 対人VS（ローカル） | VS (local) |
+| net.desc | 2台とも同じWi-Fi（またはホストのテザリング）につないでください | Connect both phones to the same Wi-Fi (or the host's tethering) |
+| net.host | ホストになる（QRを出す） | Host (show QR) |
+| net.join | 参加する（QRを読む） | Join (scan QR) |
+| net.offer_desc | ① 相手にこのQRを読んでもらう | 1. Let the other player scan this QR |
+| net.scan_answer_btn | ② 相手の返事QRを読む | 2. Scan the reply QR |
+| net.scan_invite | ホストの画面のQRを読んでください | Scan the QR on the host's screen |
+| net.scan_answer | 相手の画面の返事QRを読んでください | Scan the reply QR on the other screen |
+| net.answer_desc | ホストにこのQRを読んでもらう | Let the host scan this QR |
+| net.photo | 写真で読む | Read from photo |
+| net.cancel | やめる | Cancel |
+| net.creating | 準備中… | Preparing... |
+| net.wait_host_scan | ホストが読み取ると自動でつながります | Connects automatically when the host scans it |
+| net.connecting | 接続中… | Connecting... |
+| net.connected | {name} と接続しました | Connected to {name} |
+| net.start | 対戦開始 | Start battle |
+| net.wait_start | ホストが対戦を始めるのを待っています | Waiting for the host to start |
+| net.close | 切断して閉じる | Disconnect and close |
+| net.cam_unavailable | この接続（http）ではカメラを使えません。「写真で読む」で相手の画面のQRを撮ってください | The camera is not available on this connection (http). Use "Read from photo" to take a picture of the QR |
+| net.cam_error | カメラを起動できません（{name}）。「写真で読む」を使ってください | Cannot start the camera ({name}). Use "Read from photo" |
+| net.photo_fail | 写真からQRを読み取れませんでした。QR全体が大きく写るように撮り直してください | Could not read a QR from the photo. Retake it with the whole QR large in the frame |
+| net.lost | 相手との接続が切れました | The connection to the other player was lost |
+| net.peer_left | 相手が対戦をやめました | The other player left the battle |
+| net.err_no_candidate | 接続に使える経路がありません。Wi-Fi かテザリングにつないでください | No usable network route. Connect to Wi-Fi or tethering |
+| net.err_not_code | BallisticMessiah の対戦用QRではありません | This is not a BallisticMessiah battle QR |
+| net.err_need_invite | これは返事のQRです。ホストの画面のQRを読んでください | This is a reply QR. Scan the QR on the host's screen |
+| net.err_need_answer | これは招待のQRです。相手の画面の返事QRを読んでください | This is an invite QR. Scan the reply QR on the other screen |
+| fb.net_start | 対人VS 開始！ {area} | VS battle start! {area} |
 
 ## パイロット登録
 
