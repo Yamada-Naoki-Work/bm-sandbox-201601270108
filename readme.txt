@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00124.20261221_11-54-59]
+- For a split second when thrust starts (tap, flick or retro thrust), every thruster effect swells to show the mech being knocked away by the sudden thrust: the cone flames become up to 2.3x longer and 2.1x wider, and the radial jet spray throws out several times more particles with a wider spread. The swell follows the strength of the velocity change and fades within about 0.1 s (thrusterFlash, set in execMechCommand in js/game/11b-mech-commands.js; THRUSTER_FLASH_* in js/game/14-simulation.js). It is weakened along with the back flames when they hit their swivel limit, and applies to the small thrusters in proportion to their share of the thrust. Visual only
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
+
 [Ver.1.02.00123.20261221_11-49-03]
 - The radial jet spray at the root of the thruster flames now starts right at the nozzle exit instead of at the base of the cone flame (which sits 0.04 m farther out), and its outward speed along the exhaust is a little lower (5.5 to 4.5 m/s), so it stays close to the thruster model (JET_SPRAY_BACKSET, JET_SPRAY_SPEED in js/game/14-simulation.js). The cone flames are unchanged. Visual only
 

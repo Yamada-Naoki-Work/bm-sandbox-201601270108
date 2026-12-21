@@ -14,6 +14,12 @@ const playerTrailSet = createFighterMechTrailSet(true);
 const THRUSTER_SUSTAIN = { BOOST: 0.6, SLIDE: 0.5, MELEE: 0.7, JUMP: 0.55 };
 const THRUSTER_RETRO_SUSTAIN = 0.5;
 const THRUSTER_KICK_DECAY = 0.13;      // 「ドンッ」が引く速さ（秒。指数で減衰）
+// 推力が出た極短い瞬間（数フレーム）だけ、噴射エフェクトを大きく膨らませる（機体が急な推力で弾かれる表現）
+const THRUSTER_FLASH_DECAY = 0.04;     // 膨らみが引く速さ（秒。指数で減衰。約0.1秒でほぼ消える）
+const THRUSTER_FLASH_LENGTH = 1.3;     // 長さの膨らみ（強さ 1 で +130%）
+const THRUSTER_FLASH_WIDTH = 1.1;      // 太さの膨らみ（強さ 1 で +110%）
+const THRUSTER_FLASH_SPRAY = 4;        // 放射状の粒の量の増し分（強さ 1 で +4 倍ぶん）
+const THRUSTER_FLASH_SPREAD = 0.9;     // 放射状の粒の開きの増し分
 const THRUSTER_SUSTAIN_RISE = 18;      // 噴き始めの追従（/秒）
 const THRUSTER_SUSTAIN_FALL = 7;       // 噴き終わりの追従（/秒）
 // 色温度: 弱い＝赤橙 → 黄 → 白 → 強い「ドンッ」は青白（黒体放射の並び）
@@ -94,18 +100,18 @@ const JET_SPRAY_BACKSET = THRUSTER_MOUTH_GAP - 0.005;   // 粒の出どころ: �
 const _jsD = new THREE.Vector3();
 const _jsU = new THREE.Vector3();
 const _jsV = new THREE.Vector3();
-function emitJetSpray(spray, key, cone, strength, color, scale, dt) {
+function emitJetSpray(spray, key, cone, strength, color, scale, dt, flash = 0) {
   if (strength <= 0.01) { spray.acc[key] = 0; return; }
   _jsD.set(0, 1, 0).applyQuaternion(cone.quaternion);
   // 噴射の向きに垂直な2軸
   _jsU.set(Math.abs(_jsD.y) < 0.9 ? 0 : 1, Math.abs(_jsD.y) < 0.9 ? 1 : 0, 0).cross(_jsD).normalize();
   _jsV.crossVectors(_jsD, _jsU);
-  spray.acc[key] = (spray.acc[key] || 0) + JET_SPRAY_RATE * Math.min(strength, 2.2) * dt;
+  spray.acc[key] = (spray.acc[key] || 0) + JET_SPRAY_RATE * (Math.min(strength, 2.2) + flash * THRUSTER_FLASH_SPRAY) * dt;
   while (spray.acc[key] >= 1 && spray.n < spray.max) {
     spray.acc[key] -= 1;
     const k = spray.n++;
     const a = fxRandom() * Math.PI * 2;
-    const r = Math.sqrt(fxRandom()) * JET_SPRAY_RADIAL * scale;
+    const r = Math.sqrt(fxRandom()) * JET_SPRAY_RADIAL * scale * (1 + flash * THRUSTER_FLASH_SPREAD);
     const f = JET_SPRAY_SPEED * scale * (0.6 + fxRandom() * 0.6) * (0.8 + Math.min(strength, 2) * 0.25);
     // 粒は噴射口の出口から出す（円錐の炎の根元は出口から THRUSTER_MOUTH_GAP 離れているので、その分戻す）
     const ox = cone.position.x - _jsD.x * JET_SPRAY_BACKSET, oy = cone.position.y - _jsD.y * JET_SPRAY_BACKSET, oz = cone.position.z - _jsD.z * JET_SPRAY_BACKSET;
@@ -153,6 +159,9 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   const prev = m.thrusterSustain || 0;
   m.thrusterSustain = prev + (target - prev) * (1 - Math.exp(-(target > prev ? THRUSTER_SUSTAIN_RISE : THRUSTER_SUSTAIN_FALL) * dt));
   m.thrusterKick = (m.thrusterKick || 0) * Math.exp(-dt / THRUSTER_KICK_DECAY);
+  m.thrusterFlash = (m.thrusterFlash || 0) * Math.exp(-dt / THRUSTER_FLASH_DECAY);
+  if (m.thrusterFlash < 0.01) m.thrusterFlash = 0;
+  const flash = m.thrusterFlash;
   if (m.thrusterKick < 0.01) m.thrusterKick = 0;
   const sus = m.thrusterSustain, kick = m.thrusterKick;
   const power = sus + kick;                       // 0〜約2.2
@@ -203,11 +212,11 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     t.core.quaternion.copy(t.cone.quaternion);
     if (t.bell) t.bell.quaternion.copy(t.cone.quaternion);
     const flick = 1 + (Math.sin(elapsedSec * 47.0 + i * 1.7) * 0.6 + Math.sin(elapsedSec * 83.0 + i * 2.9) * 0.4) * (0.1 + kick * 0.18);
-    const len = (0.25 + sus * 1.3 + kick * 2.4) * flick * backScale;   // 長さ（従来の円錐の何倍）
-    const wid = (0.75 + sus * 0.35 + kick * 0.6) * (0.6 + 0.4 * backScale);
+    const len = (0.25 + sus * 1.3 + kick * 2.4) * flick * backScale * (1 + flash * THRUSTER_FLASH_LENGTH);   // 長さ（従来の円錐の何倍）
+    const wid = (0.75 + sus * 0.35 + kick * 0.6) * (0.6 + 0.4 * backScale) * (1 + flash * THRUSTER_FLASH_WIDTH);
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len * (0.9 + kick * 0.15), wid);
-    if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt);
+    if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt, flash * backScale);
   }
 
   // 小型スラスター（腕の付け根・脹脛）: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）を見せる。
@@ -233,11 +242,12 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     t.flameMat.opacity = THREE.MathUtils.clamp(strength * 1.2, 0, 0.9);
     t.coreMat.opacity = THREE.MathUtils.clamp(strength * 1.4 - 0.1, 0, 1);
     const flick = 1 + Math.sin(elapsedSec * 61.0 + i * 2.3) * (0.1 + kick * 0.15);
-    const len = (0.3 + strength * 1.2 + kick * share * 1.2) * flick;
-    const wid = 0.8 + strength * 0.5;
+    const sideFlash = flash * share;
+    const len = (0.3 + strength * 1.2 + kick * share * 1.2) * flick * (1 + sideFlash * THRUSTER_FLASH_LENGTH);
+    const wid = (0.8 + strength * 0.5) * (1 + sideFlash * THRUSTER_FLASH_WIDTH);
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len, wid);
-    if (t.spray) emitJetSpray(t.spray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt);
+    if (t.spray) emitJetSpray(t.spray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt, sideFlash);
   }
   if (rig.jetSprays) for (const sp of rig.jetSprays) updateJetSpray(sp, dt);
 }

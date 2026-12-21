@@ -70,6 +70,7 @@ function execMechCommand(m, cmd) {
     }
     if (kick > 0.05 && kick >= (m.thrusterKick || 0) * 0.6) {
       m.thrusterKick = Math.max(m.thrusterKick || 0, kick);
+      m.thrusterFlash = Math.max(m.thrusterFlash || 0, kick);   // 推力が出た極短い瞬間だけの膨らみ（弾かれる感じ）
       if (dir) m.thrusterKickDir.copy(dir);
       m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1;   // 噴射炎の向きを即座に合わせる合図
     }
