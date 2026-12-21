@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00131.20261221_13-35-42]
+- Area explosions now throw their flame particles and sparks evenly in every direction, so their vertical spread matches the spherical blast radius (AREA_EXPLOSION_DEBRIS_VERTICAL 0.4 to 1.0 in js/game/07b-area-explosion.js; the explosion sparks no longer get the upward reduction). Other sparks (wreck, ground friction, burst particles) and smoke are restored further, to x0.8 of their original upward speed (FX_SPARK_UP_SCALE / FX_SMOKE_UP_SCALE). Visual only
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
+
 [Ver.1.02.00130.20261221_13-31-59]
 - Partly restored the upward rise of sparks and blast smoke, which looked unnatural when held down too much: sparks x0.35 to x0.6, smoke x0.3 to x0.55 of their original upward speed (FX_SPARK_UP_SCALE / FX_SMOKE_UP_SCALE in js/game/06-world-effects.js). Visual only
 - tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)

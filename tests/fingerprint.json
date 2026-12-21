@@ -42,7 +42,7 @@
     240
    ]
   ],
-  "particles": 7,
+  "particles": 5,
   "kills": 0,
   "deaths": 0
  },
@@ -230,7 +230,7 @@
     240
    ]
   ],
-  "particles": 17,
+  "particles": 15,
   "kills": 0,
   "deaths": 0
  },
@@ -277,7 +277,7 @@
     240
    ]
   ],
-  "particles": 68,
+  "particles": 67,
   "kills": 0,
   "deaths": 0
  }

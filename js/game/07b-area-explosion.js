@@ -15,7 +15,7 @@
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
 const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
-const AREA_EXPLOSION_DEBRIS_VERTICAL = 0.4; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球）
+const AREA_EXPLOSION_DEBRIS_VERTICAL = 1.0; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球。球状の爆発範囲と上下の幅を揃える）
 const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
 const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
 const areaExplosions = [];

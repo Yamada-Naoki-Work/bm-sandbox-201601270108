@@ -359,7 +359,7 @@ function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax, ve
     frictionSparks.push({
       x: cx, y: cy, z: cz,
       vx: Math.cos(th) * h * speed,
-      vy: u * speed * verticalScale * (u > 0 ? FX_SPARK_UP_SCALE : 1),
+      vy: u * speed * verticalScale,   // 範囲爆発の火花は球状の爆発範囲に合わせて上下も均等（FX_SPARK_UP_SCALE は掛けない）
       vz: Math.sin(th) * h * speed,
       groundY,
       heat: 1.0,

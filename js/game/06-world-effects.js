@@ -408,8 +408,8 @@ function syncParticleInstances() {
 
 // 被弾・バーニアの粒ひとつひとつの大きさの倍率（散らばり・速さ・数は変えない）
 // 火花・煙が上へ吹き上がる速さの倍率（上向きの成分だけに掛ける。横・下はそのまま）
-const FX_SPARK_UP_SCALE = 0.6;    // 火花（爆発・残骸・摩擦・粒）
-const FX_SMOKE_UP_SCALE = 0.55;   // 煙（土煙・爆発の煙）
+const FX_SPARK_UP_SCALE = 0.8;    // 火花（残骸・摩擦・粒。範囲爆発の火花は球状で上下均等）
+const FX_SMOKE_UP_SCALE = 0.8;    // 煙（土煙・爆発の煙）
 const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・後退・逆噴射の噴射粒）
 
 // size: 粒ひとつの大きさの倍率（1 = 従来）

@@ -2197,7 +2197,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00130.20261221_13-31-59</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00131.20261221_13-35-42</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -7298,8 +7298,8 @@ function syncParticleInstances() {
 
 // 被弾・バーニアの粒ひとつひとつの大きさの倍率（散らばり・速さ・数は変えない）
 // 火花・煙が上へ吹き上がる速さの倍率（上向きの成分だけに掛ける。横・下はそのまま）
-const FX_SPARK_UP_SCALE = 0.6;    // 火花（爆発・残骸・摩擦・粒）
-const FX_SMOKE_UP_SCALE = 0.55;   // 煙（土煙・爆発の煙）
+const FX_SPARK_UP_SCALE = 0.8;    // 火花（残骸・摩擦・粒。範囲爆発の火花は球状で上下均等）
+const FX_SMOKE_UP_SCALE = 0.8;    // 煙（土煙・爆発の煙）
 const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・後退・逆噴射の噴射粒）
 
 // size: 粒ひとつの大きさの倍率（1 = 従来）
@@ -7709,7 +7709,7 @@ function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax, ve
     frictionSparks.push({
       x: cx, y: cy, z: cz,
       vx: Math.cos(th) * h * speed,
-      vy: u * speed * verticalScale * (u > 0 ? FX_SPARK_UP_SCALE : 1),
+      vy: u * speed * verticalScale,   // 範囲爆発の火花は球状の爆発範囲に合わせて上下も均等（FX_SPARK_UP_SCALE は掛けない）
       vz: Math.sin(th) * h * speed,
       groundY,
       heat: 1.0,
@@ -8229,7 +8229,7 @@ function disposeGroundFrictionEffects() {
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
 const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
-const AREA_EXPLOSION_DEBRIS_VERTICAL = 0.4; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球）
+const AREA_EXPLOSION_DEBRIS_VERTICAL = 1.0; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球。球状の爆発範囲と上下の幅を揃える）
 const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
 const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
 const areaExplosions = [];
