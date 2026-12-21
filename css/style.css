@@ -112,10 +112,15 @@ html, body {
   -webkit-user-select: none;
 }
 
+/* ゲーム画面は画面全体に固定する。iPhone のホーム画面から全画面で起動して横→縦に戻すと、
+   height: 100% が回転前の高さのまま残って画面下部に黒い帯ができるので、画面の大きさ（lvh）を直接使う */
 #viewport {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100lvh;
   overflow: hidden;
 }
 

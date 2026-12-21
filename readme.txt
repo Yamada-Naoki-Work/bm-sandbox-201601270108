@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00140.20261221_15-10-03]
+- Fixed a black band at the bottom of the screen after turning the iPhone from landscape back to portrait when started full screen from the home screen. The game area used height: 100%, which kept the old height after rotating; it is now fixed to the whole screen (position: fixed, height 100lvh with 100vh as fallback; #viewport in css/style.css). After a rotation the size is measured again a little later as well (80 / 300 / 700 ms, since iOS reports the new size late), the page shift is reset, and changes of the visible area also trigger a re-measure (js/game/16-app-ui.js)
+- tests/smoke.js: section 24 checks that after landscape and back to portrait the game area and canvas reach the bottom of the screen
+
 [Ver.1.02.00139.20261221_15-01-55]
 - Fixed main menu buttons reacting above where they were touched on iPhone (seen when started full screen from the home screen). Typing in the pilot registration window opens the keyboard, iOS shifts the whole page up, and the page could stay shifted after the keyboard closed, so the drawn buttons and their touch areas no longer matched. The page is now put back (scroll reset to 0) when leaving a name field, when the window closes, when the visible area changes (keyboard closing, rotation) and whenever the page gets scrolled while no field is being edited (resetPageScroll in js/15-pilot-profile.js)
 - tests/smoke.js: the pilot registration test checks that a shifted page is put back after leaving a name field

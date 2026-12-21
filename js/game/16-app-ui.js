@@ -36,6 +36,14 @@ function resizeViewport() {
 }
 
 window.addEventListener('resize', resizeViewport);
+// iPhone は回転の直後に画面の大きさを遅れて報告することがあるので、少しあとにも測り直す（ページのずれも戻す）
+window.addEventListener('orientationchange', () => {
+  [80, 300, 700].forEach((ms) => setTimeout(() => {
+    if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+    resizeViewport();
+  }, ms));
+});
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => resizeViewport());
 if (typeof ResizeObserver !== 'undefined' && viewportEl) {
   new ResizeObserver(() => resizeViewport()).observe(viewportEl);
 }

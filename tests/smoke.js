@@ -1402,6 +1402,16 @@ async function openPage(browser, opts = {}) {
     const cls = await page.evaluate(() => document.documentElement.classList.contains('ios-fullscreen'));
     await ctx.close();
     check('iPhone 全画面: ホーム画面からの起動（navigator.standalone）を見分ける', cls, cls);
+    // 横→縦に戻したとき、ゲーム画面（#viewport とキャンバス）が画面の下端まで埋まる
+    {
+      const { page: p2, ctx: c2 } = await openPage(browser);
+      await p2.click('#startTestModeBtn'); await p2.evaluate(() => window.__step(5));
+      await p2.setViewportSize({ width: 844, height: 390 }); await p2.evaluate(() => { window.dispatchEvent(new Event('resize')); window.__step(5); });
+      await p2.setViewportSize({ width: 390, height: 844 }); await p2.evaluate(() => { window.dispatchEvent(new Event('resize')); window.__step(5); });
+      const fill = await p2.evaluate(() => { const v = document.getElementById('viewport').getBoundingClientRect(), c = threeCanvas.getBoundingClientRect(); return { vh: innerHeight, vBottom: v.bottom, cBottom: c.bottom, rendererH: renderer.domElement.height / renderer.getPixelRatio() }; });
+      await c2.close();
+      check('回転: 横→縦に戻しても、ゲーム画面が画面の下端まで埋まる', Math.abs(fill.vBottom - fill.vh) < 1 && Math.abs(fill.cBottom - fill.vh) < 1 && Math.abs(fill.rendererH - fill.vh) < 2, fill);
+    }
     check('iPhone 全画面: ページ例外なし', normal.errors.length === 0 && full.errors.length === 0, [normal.errors, full.errors]);
   }
 
