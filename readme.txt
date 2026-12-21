@@ -4,6 +4,13 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00174.20261221_21-03-21]
+- Network test page, after the first real-device test (two iPhones, iOS 18.7 Safari: connected, round trip 12.5 ms average / 32 ms at 95%, jitter 8.4 ms, no loss; Safari also accepted the shortened ICE values):
+  - The connected route no longer shows "undefined ⇄ undefined". Safari does not reveal candidate addresses in its statistics, so the route now shows the address when available, otherwise the candidate type (host, prflx, ...) and port; it also retries for up to about 1.5 s right after connecting (readRoute)
+  - Digit code: the iPhone offered 192.0.0.2, an address used only inside the phone for mobile data (464XLAT) that other devices cannot reach, and the digit code picked it. Such addresses (192.0.0.x, 169.254.x.x, 127.x) are now skipped, and global IPv6 addresses are supported. Order: private IPv4, then global IPv6, then mDNS name, then other IPv4. An IPv6 code is 125 digits
+  - Digit code header reorganized to make room for the IPv6 type (setup now takes 1 bit, since an invite is always actpass). Codes from 00168-00173 cannot be read by this version (both phones need to reload)
+- tests/smoke.js: section 30 now also checks the iPhone case (192.0.0.2 + IPv6 picks the IPv6 and decodes back with slot and setup) and that a private IPv4 is preferred
+
 [Ver.1.02.00173.20261221_20-49-19]
 - Drone machine gun, corrected per request: the rate of fire within a burst is back to 0.08 s between rounds (00172 had slowed it to 0.16 s). Instead, the pause after each burst is doubled (DRONE_MG_PAUSE 1.3-2.2 s -> 2.6-4.4 s), so bursts come about half as often. Rounds per burst stay at 7 (from 00172)
 - A burst is now 7 rounds over about 0.56 s, then 2.6-4.4 s of rest (before 00172: 14 rounds over about 1.1 s, then 1.3-2.2 s)

@@ -307,21 +307,36 @@ function onStateMessage(entry, buf) {
   }
 }
 
+// つながった経路（自分 ⇄ 相手）。Safari は統計にアドレスを出さないので、候補の種類（host・prflx など）とポートで見せる。
+// つながった直後は統計がそろっていないことがあるので、少し待って何度か読み直す
+async function readRoute(pc) {
+  const fmt = (c) => {
+    if (!c) return '?';
+    const addr = c.address || c.ip;
+    const kind = c.candidateType || '';
+    const fam = addr ? (addr.includes(':') ? 'IPv6' : addr.endsWith('.local') ? 'mDNS' : 'IPv4') : '';
+    return addr ? `${addr}:${c.port}（${kind} ${fam}）` : `${kind || '?'}（アドレス非公開）:${c.port || '?'}`;
+  };
+  for (let tries = 0; tries < 5; tries++) {
+    try {
+      const report = await pc.getStats();
+      let pairId = null, pair = null;
+      report.forEach((r) => { if (r.type === 'transport' && r.selectedCandidatePairId) pairId = r.selectedCandidatePairId; });
+      report.forEach((r) => {
+        if (r.type !== 'candidate-pair') return;
+        if (r.id === pairId || (!pairId && (r.selected || (r.nominated && r.state === 'succeeded')))) pair = r;
+      });
+      if (pair) return `${fmt(report.get(pair.localCandidateId))} ⇄ ${fmt(report.get(pair.remoteCandidateId))}`;
+    } catch (_) { return ''; }   // getStats 非対応でも続行
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return '（経路の情報なし）';
+}
+
 async function onConnected(entry) {
   entry.stats = newStats();
   entry.stats.connectedAt = performance.now();
-  try {
-    const report = await entry.peer.pc.getStats();
-    let pairId = null;
-    report.forEach((r) => { if (r.type === 'transport' && r.selectedCandidatePairId) pairId = r.selectedCandidatePairId; });
-    report.forEach((r) => {
-      if (r.type === 'candidate-pair' && (r.id === pairId || (!pairId && r.nominated && r.state === 'succeeded'))) {
-        const loc = report.get(r.localCandidateId);
-        const rem = report.get(r.remoteCandidateId);
-        entry.route = `${loc ? (loc.address || loc.ip) : '?'} ⇄ ${rem ? (rem.address || rem.ip) : '?'}`;
-      }
-    });
-  } catch (_) { /* getStats 非対応でも続行 */ }
+  entry.route = await readRoute(entry.peer.pc);
   log(`枠${entry.slot}: 接続完了 ${entry.route || ''}`);
   if (app.role === 'client') show('clientConnectedScreen');
   renderPeers();

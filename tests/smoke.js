@@ -1667,6 +1667,25 @@ async function openPage(browser, opts = {}) {
       await H.c.close(); await C.c.close();
       return out;
     };
+    // 実機（iPhone）で出た候補: 192.0.0.2（モバイル通信の内部用で他の端末から届かない）と IPv6。数字のコードには IPv6 を入れる
+    const unit = await (async () => {
+      const c = await browser.newContext(); const p = await c.newPage(); await p.goto(SPIKE);
+      const r = await p.evaluate(() => {
+        const fp = Array.from({ length: 32 }, (_, i) => ((i * 37 + 11) & 255).toString(16).padStart(2, '0').toUpperCase()).join(':');
+        const ice = bmDeriveIce(fp, 'a');
+        const sdp = (setup) => ['v=0', `a=ice-ufrag:${ice.ufrag}`, `a=ice-pwd:${ice.pwd}`, `a=fingerprint:sha-256 ${fp}`, `a=setup:${setup}`,
+          'a=candidate:1 1 udp 2122260223 192.0.0.2 50000 typ host generation 0',
+          'a=candidate:2 1 udp 2122194687 240a:61:5235:456b:88b7:1beb:53a3:d523 50001 typ host generation 0'].join('\r\n');
+        const d = bmPackDigits('answer', 5, sdp('passive'));
+        const u = bmUnpackSignal(d);
+        const d2 = bmPackDigits('answer', 3, sdp('active').replace('192.0.0.2', '192.168.10.20'));
+        const u2 = bmUnpackSignal(d2);
+        return { len: d.length, cand: u.candidates[0], slot: u.slot, setup: /a=setup:passive/.test(u.sdp), fpOk: u.sdp.includes(fp), cand2: u2.candidates[0].addr, slot2: u2.slot, setup2: /a=setup:active/.test(u2.sdp), v6: bmIpv6ToBytes('240a:61::1').length };
+      });
+      await c.close(); return r;
+    })();
+    check('通信検証（数字のコード）: 192.0.0.x（iPhone のモバイル通信の内部用）は使わず IPv6 を入れ、元に戻せる（枠・setup も）', unit.cand.addr === '240a:61:5235:456b:88b7:1beb:53a3:d523' && unit.cand.port === 50001 && unit.slot === 5 && unit.setup && unit.fpOk && unit.len === 125 && unit.v6 === 16, unit);
+    check('通信検証（数字のコード）: プライベートな IPv4 があればそれを優先', unit.cand2 === '192.168.10.20' && unit.slot2 === 3 && unit.setup2, unit);
     const a = await run(true);
     const b = await run(false);
     check('通信検証（数字のコード）: 数字だけで接続できる（ICE の値を指紋から決めて短く）', a.connected && a.offerDigits <= 125 && a.answerDigits <= 125 && a.errors.length === 0, a);
