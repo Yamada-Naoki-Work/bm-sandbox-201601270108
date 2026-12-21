@@ -31,6 +31,7 @@ const TRACER_FAR_SCALE_MAX = 3.2;       // 広げる上限（倍）
 const GRENADE_SHELL_RADIUS = 0.2;       // 榴弾の弾体の太さ（半径, m）
 const GRENADE_SHELL_LENGTH = 0.95;      // 榴弾の弾体の長さ（m）
 const TRACER_BODY_SCALE = 0.6;          // 弾体（筋の太さ・長さ）全体の倍率。爆風・着弾のエフェクトには掛けない
+const TRACER_THICKNESS_SCALE = 0.5;     // 弾体の太さだけに掛ける倍率（長さは変えない）。全ての弾・榴弾に共通
 
 // 先端（z=0）が丸く太く、後ろ（z=-1）へ細くなる長さ 1・太さ 1 の形（+Z が進む向き）
 const tracerGeo = (() => {
@@ -73,7 +74,7 @@ function getTracerMaterials(colorHex, whiten) {
 function createTracerMesh(colorHex, radius, length, whiten = TRACER_CORE_WHITEN) {
   const mats = getTracerMaterials(colorHex, whiten);
   const root = new THREE.Group();
-  radius *= TRACER_BODY_SCALE;
+  radius *= TRACER_BODY_SCALE * TRACER_THICKNESS_SCALE;
   length *= TRACER_BODY_SCALE;
   const core = new THREE.Mesh(tracerGeo, mats.core);
   core.scale.set(radius, radius, length);

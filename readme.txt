@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00110.20261221_10-30-07]
+- All projectiles are thinner: the tracer thickness of every bullet and grenade (core and glow) is now 0.5x, while the length stays the same (TRACER_THICKNESS_SCALE in js/game/11-combat.js). The far-distance widening, trails, impact sparks and explosion effects are unchanged. Visual only
+
 [Ver.1.02.00109.20261221_10-27-58]
 - tests/smoke.js: added --only=<ids> (for example --only=18,21) to run only the listed test sections, numbered as in the '// --- N.' headers, so routine changes can be checked in seconds instead of about 5 minutes. Each section now prints how long it took, and the run prints the total time. The fingerprint (--update) is only checked or rewritten when section 4 is included. Game behavior is unchanged
 
