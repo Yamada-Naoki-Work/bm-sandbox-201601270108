@@ -4,6 +4,13 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00186.20261222_00-57-14]
+- Explosions now light up their surroundings: 2 point lights are always in the scene (intensity 0 while idle, no shadows) so adding light never forces shaders to be rebuilt mid-game. Each explosion takes a free light (or the oldest) that flashes up within 0.03 s and cools from white-hot to orange-red as it fades over 0.6 s; reach is 5x the blast radius (at least 24 m). A soft additive glow disc is also drawn on the ground under the blast (no light cost)
+- Dev tab: "💡 Explosion light: ON/OFF" removes the two lights from the scene for performance comparison on device (saved on this device). Turning it on or off rebuilds shaders once at that moment
+- Explosion fireballs are now soft-edged sprites (same look as the 00181 gradient) instead of a custom ShaderMaterial. In the cloud test environment that shader occasionally failed to link on the first explosion
+- Explosion materials are compiled at load time so the first explosion does not hitch
+- Test item 38; fingerprint updated (particle counts only)
+
 [Ver.1.02.00185.20261221_23-49-34]
 - In-game Settings (⚙) reorganised into tabs so it no longer runs off the bottom of the screen: General (120-second mode record / High scores / Menu, Controls), Handling (swipe sensitivity, ground inertia, boost thrust, camera distance, spring camera, reset all), Battle (enemy attacks, rival, weapon specs, battle area, mech frame), Dev (parameter editor, comms debug, enemy invincibility). The old "Developer ▸" fold-out is gone. The last tab used stays selected when Settings is reopened
 - The Settings panel height is now fitted to the real visible area below it (measured from where it opens, using visualViewport, not vh which is too tall on iPhone home-screen apps). Anything longer scrolls inside the panel, with the tab row pinned at the top. Re-fitted on resize and rotation

@@ -228,6 +228,8 @@
 | drawer.rival_off | 🤖 ライバル機: OFF | 🤖 Rival: OFF |
 | drawer.rival_on | 🤖 ライバル機: ON（自機と同じ性能） | 🤖 Rival: ON (same performance as yours) |
 | drawer.invincible_off | 🐞 敵無敵: OFF | 🐞 Invincible enemies: OFF |
+| drawer.explosion_light_on | 💡 爆発の光: ON | 💡 Explosion light: ON |
+| drawer.explosion_light_off | 💡 爆発の光: OFF | 💡 Explosion light: OFF |
 | drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |
 | drawer.controls | 🎮 操作設定 | 🎮 Controls |
 | drawer.tab_general | 一般 | General |

@@ -2055,10 +2055,10 @@ async function openPage(browser, opts = {}) {
       out.bullet = { layers: pr.mesh.children.length, trailAdd: pr.trail.mat.blending === THREE.AdditiveBlending, trailOp: pr.trail.mat.opacity };
       spawnAreaExplosion(new THREE.Vector3(0, 5, -20), 5);
       const fx2 = areaExplosions[areaExplosions.length - 1];
-      out.fireShader = ['outerMat', 'midMat', 'coreMat'].every((k) => fx2[k].isShaderMaterial && fx2[k].uniforms.uSoft.value > 0);
+      out.fireShader = ['outer', 'mid', 'core'].every((k) => fx2[k].isSprite && fx2[k].material.map && fx2[k].material.map.image.width === 128);
       // カタパルト: 最初の候補の前方を塞ぐと引き直して、前方 50m が空いた位置から射出する
       const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
-      const wall = { x: 0, z: edge - 25, w: 30, h: 80, d: 4, baseY: 0, topY: 80, halfW: 15, halfD: 2, isWaistHigh: false };
+      const wall = { x: 0, z: edge - 25, w: 12, h: 80, d: 4, baseY: 0, topY: 80, halfW: 6, halfD: 2, isWaistHigh: false };
       obstacles.push(wall);
       const m = { pos: new THREE.Vector3(), vel: new THREE.Vector3() };
       catapultLaunch(m, 0, 30);
@@ -2087,6 +2087,49 @@ async function openPage(browser, opts = {}) {
     check('カタパルト: 塞がれていなければ1回目の位置のまま（引き直さない）', r.noBlock.attempts === 1 && Math.abs(r.noBlock.x) < 1e-6, r.noBlock);
     check('カタパルト: 全部塞がれていても引き直しは3回まで（候補は4つ）', r.allBlocked.attempts === 4, r.allBlocked);
     check('爆発・マズルフラッシュ・カタパルト: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 38. 爆発の光: 常設の点光源（2個・影なし）が一瞬強く光って冷めながら消える。地面の光の円。開発タブで OFF にできる ---
+  if (want('38')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(() => {
+      enemyAttackEnabled = false;
+      window.__step(30);
+      const countLights = () => { let n = 0; scene.traverse((o) => { if (o.isPointLight) n++; }); return n; };
+      const out = { lightsBefore: countLights(), shadows: explosionLights.every((e) => !e.light.castShadow) };
+      const c = new THREE.Vector3(mech.pos.x, mech.pos.y + 2, mech.pos.z - 25);
+      spawnAreaExplosion(c, 7);
+      const fx = areaExplosions[areaExplosions.length - 1];
+      window.__step(3);
+      const el = explosionLights.find((e) => e.active);
+      out.peak = el ? { intensity: el.light.intensity, g: el.light.color.g, dist: el.light.distance } : null;
+      out.glow = fx.glow ? { visible: fx.glow.visible, op: fx.glowMat.opacity } : null;
+      window.__step(18);
+      out.mid = el ? { intensity: el.light.intensity, g: el.light.color.g } : null;
+      window.__step(30);
+      out.end = el ? { active: el.active, intensity: el.light.intensity } : null;
+      out.lightsAfter = countLights();
+      // 3つ同時でも光源は2個のまま（一番古いものを使い回す）
+      for (let i = 0; i < 3; i++) spawnAreaExplosion(c.clone().add(new THREE.Vector3(i * 10, 0, 0)), 6);
+      window.__step(1);
+      out.multi = { active: explosionLights.filter((e) => e.active).length, lights: countLights() };
+      window.__step(60);
+      // 開発タブの「爆発の光」で OFF → 光源を外し、爆発しても光らない。設定は保存
+      document.getElementById('explosionLightBtn').click();
+      out.off = { lights: countLights(), label: document.getElementById('explosionLightBtn').textContent, saved: localStorage.getItem('bm.explosionLight.v1') };
+      spawnAreaExplosion(c, 7); window.__step(3);
+      out.off.active = explosionLights.filter((e) => e.active).length;
+      document.getElementById('explosionLightBtn').click();
+      out.on = { lights: countLights(), label: document.getElementById('explosionLightBtn').textContent };
+      return out;
+    });
+    check('爆発の光: 光源は最初から2個置いてあり（影なし）、爆発しても数は変わらない', r.lightsBefore === 2 && r.lightsAfter === 2 && r.shadows && r.multi.lights === 2 && r.multi.active === 2, r);
+    check('爆発の光: 一瞬で強く光り（白熱）、冷めて赤橙になりながら約0.6秒で消える', r.peak && r.peak.intensity > 2 && r.peak.g > 0.8 && r.mid.intensity < r.peak.intensity && r.mid.g < r.peak.g && r.end && !r.end.active && r.end.intensity === 0, r);
+    check('爆発の光: 地面に光の円が出る', r.glow && r.glow.visible && r.glow.op > 0.2, r.glow);
+    check('爆発の光: 開発タブで OFF にすると光源を外して光らない（保存）、ON で戻る', r.off.lights === 0 && r.off.active === 0 && r.off.saved === 'off' && /OFF/.test(r.off.label) && r.on.lights === 2 && /ON/.test(r.on.label), r);
+    check('爆発の光: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 
