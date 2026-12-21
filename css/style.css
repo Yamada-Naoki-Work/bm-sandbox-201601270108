@@ -279,6 +279,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
      下端は画面の際になって押しにくいので、武器交換ボタン（SWAP）を含む下部の UI を少し上げる */
   html.ios-fullscreen { --ui-top-extra: 52px; --ui-bottom-extra: 36px; }
   html.ios-translucent { --ui-top-extra: 92px; }
+  /* エンブレムとパイロット名・機体名だけは少し上に戻す（コンパスと重なってもよい） */
+  html.ios-fullscreen .hud-top-left > .pilot-badge { margin-top: calc(-1 * var(--pilot-badge-lift)); }
+  html.ios-fullscreen { --pilot-badge-lift: 24px; }
 }
 .safe-top-probe { position: fixed; left: 0; width: 0; height: 0; top: env(safe-area-inset-top, 0px); pointer-events: none; visibility: hidden; }
 /* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
