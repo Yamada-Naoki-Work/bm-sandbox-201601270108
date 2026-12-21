@@ -231,10 +231,20 @@ const BM_TEXTS = {
     'param.reset_item': 'この項目を初期値に戻す',
     'param.reset_page': 'この画面を初期値に戻す',
     'param.tab_mech': '機体の動き',
+    'param.tab_texts': 'テキスト',
     'param.tab_weapons': '武器',
+    'param.text_changed': '変更したもの',
+    'param.text_hits': '{n} 件',
+    'param.text_more': 'ほか {n} 件（絞り込んでください）',
+    'param.text_note': '画面の文字はすぐ変わります（表示し直したときに変わるものもあります）。改行はそのまま改行で入力',
+    'param.text_search': '文字やキーで探す',
     'param.title': 'パラメータエディタ',
+    'param.warn_comms': '通話の文言は {lines} 行まで・1行 全角{ja}文字（en は {en} 文字）までです',
+    'param.warn_empty': '空欄の文言は、書き出した表はビルドで止まります',
     'param.warn_lock': 'ロック開始がロック完了より遅いと、書き出した表はビルドで止まります',
+    'param.warn_pipe': '「縦棒」は表に書けないため、書き出した表はビルドで止まります',
     'param.warn_range': '最小射程が最大射程より大きいと、書き出した表はビルドで止まります',
+    'param.warn_vars': '差し込み {vars} が初期値と違います（ja と en で揃える）',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'バリスティック・メサイア',
     'pilot.default_pilot': '名無しのパイロット',
@@ -525,10 +535,20 @@ const BM_TEXTS = {
     'param.reset_item': 'Reset this item',
     'param.reset_page': 'Reset this page',
     'param.tab_mech': 'Mech movement',
+    'param.tab_texts': 'Texts',
     'param.tab_weapons': 'Weapons',
+    'param.text_changed': 'Changed',
+    'param.text_hits': '{n} found',
+    'param.text_more': '{n} more (narrow the search)',
+    'param.text_note': 'Text changes at once (some update the next time they are shown). Type line breaks as-is',
+    'param.text_search': 'Search text or key',
     'param.title': 'Parameter editor',
+    'param.warn_comms': 'Call text is up to {lines} lines, {ja} full-width chars (en {en} chars) per line',
+    'param.warn_empty': 'An empty text will stop the build',
     'param.warn_lock': 'Lock start after lock completion will stop the build',
+    'param.warn_pipe': 'A vertical bar cannot go in the table, so the export will stop the build',
     'param.warn_range': 'Min range above max range will stop the build',
+    'param.warn_vars': 'Placeholders differ from the default {vars} (keep ja and en the same)',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'BALLISTIC MESSIAH',
     'pilot.default_pilot': 'NAMELESS PILOT',
@@ -592,6 +612,26 @@ const BM_TEXTS = {
     'webgl.waiting': 'Waiting for WebGL context...'
   }
 };
+
+// docs/texts.md の見出しごとのキー（表の順）。パラメータエディタのテキスト欄で使う
+const BM_TEXT_SECTIONS = [
+  ['共通', ['common.copy', 'common.copied', 'common.close', 'common.close_x']],
+  ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
+  ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
+  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
+  ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'respawn.finisher', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
+  ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
+  ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
+  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'lock.capturing_tag', 'lock.free_fire_label', 'lock.free_fire_tag', 'fb.target_locked', 'fb.swipe_unlock']],
+  ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
+];
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
 let BM_LANG = 'ja';

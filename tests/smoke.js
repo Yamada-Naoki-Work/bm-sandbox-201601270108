@@ -31,6 +31,22 @@ function check(name, cond, extra) {
   if (!cond) failed++;
 }
 
+// 読み込み直す（保存した値が次の起動で効くかを見るため）。検証環境の Chromium（file://・ヘッドレス）は、localStorage の
+// 書き込みを別のプロセスへ遅れて届けるため、すぐ読み込み直すと新しいページの起動時にはまだ空のことがある（数回に1回。
+// 起動後しばらくすると値が届く）。起動時に読んだ差分（paramOverrides）が保存した値と違えば、待ってから読み込み直す
+async function reloadKeepingStorage(page, key) {
+  const before = await page.evaluate((k) => localStorage.getItem(k), key);
+  for (let i = 0; i < 4; i++) {
+    if (i) await page.waitForTimeout(2000);
+    await page.reload({ timeout: 120000 });
+    await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    const ok = await page.evaluate((v) => v === null || JSON.stringify(paramOverrides) === v, before);
+    if (ok) return;
+    console.log(`  (検証環境: 起動時に ${key} がまだ届いていなかったので読み込み直す)`);
+  }
+}
+
 async function openPage(browser, opts = {}) {
   const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 }, deviceScaleFactor: opts.dpr ?? 1 }, opts.userAgent ? { userAgent: opts.userAgent } : {}));
   const page = await ctx.newPage();
@@ -1933,9 +1949,7 @@ async function openPage(browser, opts = {}) {
       out.exportText = buildParamExport();
       return out;
     });
-    await page.reload({ timeout: 120000 });
-    await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
-    await page.waitForTimeout(500);
+    await reloadKeepingStorage(page, 'bm.paramOverrides.v1');
     const b = await page.evaluate(() => {
       const out = { ls: localStorage.getItem('bm.paramOverrides.v1'), ar: WEAPONS.AR.maxRange, dmg: WEAPONS.AR.totalDamage, tap: MECH_PARAMS.TAP_BOOST_SPEED, bl: WEAPONS.BL.maxRange, btnLabel: document.getElementById('paramEditorBtn').textContent };
       // 対人VS のあいだは docs の表の値に戻し、エディタは変更不可。終わったら戻す
@@ -1953,11 +1967,11 @@ async function openPage(browser, opts = {}) {
     check('パラメータエディタ: 武器の数値の項目がすべて並び、増減ボタンと入力で値がすぐ WEAPONS に入る', a.weaponRows === a.weaponKeys && a.weaponKeys >= 15 && a.ar.maxRange === 160 && a.ar.totalDamage === 250 && a.ar.changedRow, a.ar);
     check('パラメータエディタ: 最小射程 > 最大射程は警告し、↺ で初期値に戻る', a.warn && a.minBack === 5, a);
     check('パラメータエディタ: 機体の動きの項目がすべて並び、前ブーストの速さを変えるとタップの前ブーストに効く', a.mechRows === a.mechKeys && a.tapSpeed === 28.5 && Math.abs(a.tapVel - 28.5) < 0.01 && a.closed, a);
-    check('パラメータエディタ: 差分だけを端末に保存し、ボタンに変更数を出す', JSON.stringify(a.saved) === JSON.stringify({ weapons: { AR: { maxRange: 160, totalDamage: 250 } }, mech: { TAP_BOOST_SPEED: 28.5 } }) && /3/.test(a.btnLabel), a.saved);
+    check('パラメータエディタ: 差分だけを端末に保存し、ボタンに変更数を出す', JSON.stringify(a.saved) === JSON.stringify({ weapons: { AR: { maxRange: 160, totalDamage: 250 } }, mech: { TAP_BOOST_SPEED: 28.5 }, texts: {} }) && /3/.test(a.btnLabel), a.saved);
     check('パラメータエディタ: 書き出しは docs の表の形（変えた行だけ）と変更点の一覧', a.exportText.includes('| 最大射程（m） `maxRange` | 10 | 160 | 300 | 40 | 210 |') && a.exportText.includes('| 総ダメージ `totalDamage` | 500 | 250 | 300 | 400 | 500 |') && a.exportText.includes('| 前ブーストの速さ（m/秒） `TAP_BOOST_SPEED` | 28.5 |') && a.exportText.includes('- AR maxRange: 150 → 160') && !a.exportText.includes('minRange'), a.exportText);
     check('パラメータエディタ: 読み込み直しても保存した値が効く', b.ar === 160 && b.dmg === 250 && b.tap === 28.5 && b.bl === 10 && /3/.test(b.btnLabel), b);
     check('パラメータエディタ: 対人VS のあいだは docs の値で動き変更不可、終わると戻る', b.suspended.ar === 150 && b.suspended.tap === 27.5 && b.suspended.inputsDisabled && b.suspended.note && b.resumed.ar === 160 && b.resumed.tap === 28.5, b);
-    check('パラメータエディタ: すべて初期値に戻すと docs の値になり、保存も空になる', b.reset.ar === 150 && b.reset.dmg === 200 && b.reset.tap === 27.5 && b.reset.saved === JSON.stringify({ weapons: {}, mech: {} }) && b.reset.export === '', b.reset);
+    check('パラメータエディタ: すべて初期値に戻すと docs の値になり、保存も空になる', b.reset.ar === 150 && b.reset.dmg === 200 && b.reset.tap === 27.5 && b.reset.saved === JSON.stringify({ weapons: {}, mech: {}, texts: {} }) && b.reset.export === '', b.reset);
     check('パラメータエディタ: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
@@ -2325,6 +2339,69 @@ async function openPage(browser, opts = {}) {
     });
     check('市街地の天候: メインメニューで夜・夕方・昼の曇天を選べ（市街地のときだけ）、光・空・窓明かりが変わって保存される', w.arenaHidden && w.cityShown && w.btns.join() === 'NIGHT,DUSK,DAY' && w.day.bg !== w.night.bg && w.dusk.bg !== w.day.bg && w.day.win === 0 && w.night.win === 1 && w.day.zen !== w.night.zen && w.active === 'DUSK' && w.saved === 'DUSK', w);
     check('敵メサイア・再出撃・天候: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 42. パラメータエディタのテキスト: docs/texts.md の文言（ja / en）をその場で変え、端末に保存し、表を書き出す ---
+  if (want('42')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
+    const a = await page.evaluate(() => {
+      openParamEditor();
+      document.getElementById('paramTabTexts').click();
+      const out = { tools: !document.getElementById('paramTextTools').classList.contains('hidden'), sections: document.querySelectorAll('#paramTextSection option').length - 1, secCount: BM_TEXT_SECTIONS.length };
+      out.firstRows = document.querySelectorAll('#paramList .param-text-row').length;
+      // 検索で「パラメータエディタ」のボタンの文言を探して変える（固定の文字はすぐ、ボタンの文字は作り直しで）
+      const search = document.getElementById('paramTextSearch');
+      paramEditorState.textQuery = 'common.close'; renderParamEditor();
+      const row = (k) => document.querySelector(`#paramList .param-text-row[data-key="${k}"]`);
+      const ta = (k, i) => row(k).querySelectorAll('.param-text-input')[i];
+      out.found = !!row('common.close');
+      const t = ta('common.close', 0); t.value = 'とじる'; t.dispatchEvent(new Event('input'));
+      out.applied = { tx: tx('common.close'), dom: document.getElementById('paramCloseBtn').textContent, changed: row('common.close').classList.contains('changed') };
+      // 改行入り・差し込みの検査（{n} を消すと警告）
+      paramEditorState.textQuery = 'param.changed_count'; renderParamEditor();
+      const c = ta('param.changed_count', 1); c.value = 'changed'; c.dispatchEvent(new Event('input'));
+      out.warnVars = row('param.changed_count').classList.contains('warn');
+      row('param.changed_count').querySelector('.param-reset').click();
+      out.varsBack = { en: BM_TEXTS.en['param.changed_count'], warn: row('param.changed_count').classList.contains('warn'), saved: 'param.changed_count' in paramOverrides.texts };
+      paramEditorState.textQuery = 'call.'; renderParamEditor();
+      const callKey = document.querySelector('#paramList .param-text-row').dataset.key;
+      const cta = ta(callKey, 0); cta.value = 'あ\nい\nう'; cta.dispatchEvent(new Event('input'));
+      out.warnComms = row(callKey).classList.contains('warn');
+      out.callKey = callKey;
+      // 「変更したもの」で一覧
+      paramEditorState.textQuery = ''; paramEditorState.textSection = '__changed__'; renderParamEditor();
+      out.changedList = [...document.querySelectorAll('#paramList .param-text-row')].map((r) => r.dataset.key).sort();
+      out.saved = JSON.parse(localStorage.getItem('bm.paramOverrides.v1') || '{}').texts;
+      out.exportText = buildParamExport();
+      out.btn = document.getElementById('paramEditorBtn').textContent;
+      // 対人VS 中も文言は変えられる
+      paramEditorSetSuspended(true);
+      paramEditorState.textSection = '__changed__'; renderParamEditor();
+      out.netEditable = [...document.querySelectorAll('#paramList .param-text-input')].every((i) => !i.disabled) && tx('common.close') === 'とじる';
+      paramEditorSetSuspended(false);
+      closeParamEditor();
+      return out;
+    });
+    await reloadKeepingStorage(page, 'bm.paramOverrides.v1');
+    const b = await page.evaluate((callKey) => {
+      const out = { tx: tx('common.close'), dom: document.getElementById('paramCloseBtn').textContent, call: tx(callKey) };
+      openParamEditor(); document.getElementById('paramTabTexts').click();
+      paramEditorState.textSection = '__changed__'; renderParamEditor();
+      document.getElementById('paramResetPageBtn').click();
+      out.reset = { tx: tx('common.close'), dom: document.getElementById('paramCloseBtn').textContent, saved: JSON.parse(localStorage.getItem('bm.paramOverrides.v1')).texts, export: buildParamExport() };
+      closeParamEditor();
+      return out;
+    }, a.callKey);
+    check('テキスト編集: パラメータエディタにテキストのタブがあり、docs/texts.md の見出しごとに選べる', a.tools && a.sections === a.secCount && a.firstRows > 0, a);
+    check('テキスト編集: 文言を変えるとすぐ tx() と画面の固定の文字に反映される', a.found && a.applied.tx === 'とじる' && a.applied.dom === 'とじる' && a.applied.changed, a.applied);
+    check('テキスト編集: 差し込み {n} を消す・通話の行数を超えると警告、↺ で戻る', a.warnVars && a.warnComms && a.varsBack.en === '{n} changed' && !a.varsBack.warn && !a.varsBack.saved, a);
+    check('テキスト編集: 差分だけを保存し、「変更したもの」に並び、ボタンに変更数', a.changedList.join() === ['common.close', a.callKey].sort().join() && a.saved['common.close'].ja === 'とじる' && !('en' in a.saved['common.close']) && /2/.test(a.btn), a);
+    check('テキスト編集: 書き出しは docs/texts.md の形（見出しごと・改行は \\n）と変更点', a.exportText.includes('■ docs/texts.md「## 共通」') && a.exportText.includes('| common.close | とじる | Close |') && a.exportText.includes(`| ${a.callKey} | あ\\nい\\nう |`) && a.exportText.includes('- common.close (ja): 閉じる → とじる'), a.exportText);
+    check('テキスト編集: 対人VS 中も文言は効いたまま変えられる', a.netEditable, a);
+    check('テキスト編集: 読み込み直しても効き、この画面を初期値に戻すと docs の文言に戻る', b.tx === 'とじる' && b.dom === 'とじる' && b.call === 'あ\nい\nう' && b.reset.tx === '閉じる' && b.reset.dom === '閉じる' && JSON.stringify(b.reset.saved) === '{}' && b.reset.export === '', b);
+    check('テキスト編集: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

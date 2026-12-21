@@ -2066,6 +2066,29 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-white));
 }
 .param-input:disabled, .param-step:disabled { opacity: 0.4; }
+.param-text-tools { display: flex; gap: 6px; }
+.param-text-tools.hidden { display: none; }
+.param-text-section, .param-text-search {
+  height: 32px; min-width: 0; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 800; font-family: inherit;
+  background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-white));
+}
+.param-text-section { flex: 1.1; }
+.param-text-search { flex: 1; }
+.param-text-note { font-size: 10px; color: rgb(var(--c-slate-400)); line-height: 1.4; }
+.param-text-row { flex-direction: column; align-items: stretch; gap: 4px; }
+.param-text-head { display: flex; align-items: center; gap: 6px; }
+.param-text-key { flex: 1; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.param-text-row .param-reset { width: 26px; height: 24px; }
+.param-text-field { display: flex; align-items: flex-start; gap: 6px; }
+.param-text-lang { flex: none; width: 20px; padding-top: 6px; font-size: 9px; font-weight: 900; color: rgb(var(--c-slate-400)); }
+.param-text-field.changed .param-text-lang { color: rgb(var(--c-amber-400)); }
+.param-text-input {
+  flex: 1; min-width: 0; min-height: 28px; resize: none; padding: 5px 7px; border-radius: 7px;
+  font-size: 13px; line-height: 1.35; font-family: inherit;
+  background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-white));
+}
+.param-text-field.changed .param-text-input { border-color: rgba(var(--c-amber-400), 0.7); }
+.param-row-warn.hidden { display: none; }
 .param-count { font-size: 11px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 14px; }
 .param-actions { display: flex; gap: 6px; }
 .param-export { display: flex; flex-direction: column; gap: 6px; }
@@ -2441,8 +2464,13 @@ body.killcam .reticle-box { visibility: hidden; }
         <div class="param-tabs">
           <button type="button" class="param-tab on" id="paramTabWeapons" data-tab="weapons" data-i18n="param.tab_weapons">武器</button>
           <button type="button" class="param-tab" id="paramTabMech" data-tab="mech" data-i18n="param.tab_mech">機体の動き</button>
+          <button type="button" class="param-tab" id="paramTabTexts" data-tab="texts" data-i18n="param.tab_texts">テキスト</button>
         </div>
         <div class="param-weapon-pick" id="paramWeaponPick"></div>
+        <div class="param-text-tools hidden" id="paramTextTools">
+          <select class="param-text-section" id="paramTextSection" aria-label="section"></select>
+          <input type="search" class="param-text-search" id="paramTextSearch" autocomplete="off" spellcheck="false">
+        </div>
         <div class="param-net-note hidden" id="paramNetNote" data-i18n="param.net_locked">対人VS 中は変更できません</div>
         <div class="param-list" id="paramList"></div>
         <div class="param-count" id="paramCount"></div>
@@ -2754,7 +2782,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00190.20261222_03-29-26</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00191.20261222_03-43-40</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3082,10 +3110,20 @@ const BM_TEXTS = {
     'param.reset_item': 'この項目を初期値に戻す',
     'param.reset_page': 'この画面を初期値に戻す',
     'param.tab_mech': '機体の動き',
+    'param.tab_texts': 'テキスト',
     'param.tab_weapons': '武器',
+    'param.text_changed': '変更したもの',
+    'param.text_hits': '{n} 件',
+    'param.text_more': 'ほか {n} 件（絞り込んでください）',
+    'param.text_note': '画面の文字はすぐ変わります（表示し直したときに変わるものもあります）。改行はそのまま改行で入力',
+    'param.text_search': '文字やキーで探す',
     'param.title': 'パラメータエディタ',
+    'param.warn_comms': '通話の文言は {lines} 行まで・1行 全角{ja}文字（en は {en} 文字）までです',
+    'param.warn_empty': '空欄の文言は、書き出した表はビルドで止まります',
     'param.warn_lock': 'ロック開始がロック完了より遅いと、書き出した表はビルドで止まります',
+    'param.warn_pipe': '「縦棒」は表に書けないため、書き出した表はビルドで止まります',
     'param.warn_range': '最小射程が最大射程より大きいと、書き出した表はビルドで止まります',
+    'param.warn_vars': '差し込み {vars} が初期値と違います（ja と en で揃える）',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'バリスティック・メサイア',
     'pilot.default_pilot': '名無しのパイロット',
@@ -3376,10 +3414,20 @@ const BM_TEXTS = {
     'param.reset_item': 'Reset this item',
     'param.reset_page': 'Reset this page',
     'param.tab_mech': 'Mech movement',
+    'param.tab_texts': 'Texts',
     'param.tab_weapons': 'Weapons',
+    'param.text_changed': 'Changed',
+    'param.text_hits': '{n} found',
+    'param.text_more': '{n} more (narrow the search)',
+    'param.text_note': 'Text changes at once (some update the next time they are shown). Type line breaks as-is',
+    'param.text_search': 'Search text or key',
     'param.title': 'Parameter editor',
+    'param.warn_comms': 'Call text is up to {lines} lines, {ja} full-width chars (en {en} chars) per line',
+    'param.warn_empty': 'An empty text will stop the build',
     'param.warn_lock': 'Lock start after lock completion will stop the build',
+    'param.warn_pipe': 'A vertical bar cannot go in the table, so the export will stop the build',
     'param.warn_range': 'Min range above max range will stop the build',
+    'param.warn_vars': 'Placeholders differ from the default {vars} (keep ja and en the same)',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'BALLISTIC MESSIAH',
     'pilot.default_pilot': 'NAMELESS PILOT',
@@ -3443,6 +3491,26 @@ const BM_TEXTS = {
     'webgl.waiting': 'Waiting for WebGL context...'
   }
 };
+
+// docs/texts.md の見出しごとのキー（表の順）。パラメータエディタのテキスト欄で使う
+const BM_TEXT_SECTIONS = [
+  ['共通', ['common.copy', 'common.copied', 'common.close', 'common.close_x']],
+  ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
+  ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
+  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
+  ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'respawn.finisher', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
+  ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
+  ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
+  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'lock.capturing_tag', 'lock.free_fire_label', 'lock.free_fire_tag', 'fb.target_locked', 'fb.swipe_unlock']],
+  ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
+];
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
 let BM_LANG = 'ja';
@@ -18146,6 +18214,8 @@ function netScanFromPhoto(file) {
 //  - 変えた値（docs の表の値との差分だけ）は、この端末の localStorage に保存し、次の起動でも当てる
 //  - 「表を書き出す」で、docs の表にそのまま貼れる形（変えた行だけ）と変更点の一覧を出す。正本へはそれを貼って反映する
 //  - 対人VS 中は、両方の端末で docs の表の値を使う（試合の始まりで差分を外し、終わったら戻す。エディタは変更不可）
+//  - テキスト（BM_TEXTS。元データ docs/texts.md）の ja / en も書き換えられる。文字は自分の画面にしか出ず対戦の結果に
+//    関わらないので、対人VS 中もそのまま使え、変更もできる
 // 主な定義: paramOverrides / applyParamOverrides / paramEditorSetSuspended / openParamEditor / buildParamExport
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
 // ============================================================================
@@ -18160,8 +18230,15 @@ const PARAM_WEAPON_INT_KEYS = ['burstCount', 'pellets'];   // 1以上の整数�
 const WEAPON_PARAM_DEFAULTS = Object.freeze(Object.fromEntries(Object.keys(WEAPONS).map((code) =>
   [code, Object.freeze(Object.fromEntries(PARAM_WEAPON_KEYS.map((k) => [k, WEAPONS[code][k]])))])));
 
-// 保存する差分: { weapons: { AR: { maxRange: 160 } }, mech: { TAP_BOOST_SPEED: 30 } }
-let paramOverrides = { weapons: {}, mech: {} };
+// docs/texts.md の文言（テキストの差分と書き出しの基準）。改行は本物の改行で持つ
+const TEXT_PARAM_LANGS = ['ja', 'en'];
+const TEXT_PARAM_DEFAULTS = Object.freeze(Object.fromEntries(TEXT_PARAM_LANGS.map((l) => [l, Object.freeze({ ...BM_TEXTS[l] })])));
+const TEXT_PARAM_SECTION_OF = Object.fromEntries(BM_TEXT_SECTIONS.flatMap(([t, ks]) => ks.map((k) => [k, t])));
+// 通話の文言の上限（build.py の COMMS_* と同じ値）
+const TEXT_COMMS_MAX_LINES = 2, TEXT_COMMS_JA_WIDTH = 22, TEXT_COMMS_EN_CHARS = 60;
+
+// 保存する差分: { weapons: { AR: { maxRange: 160 } }, mech: { TAP_BOOST_SPEED: 30 }, texts: { 'menu.start': { ja: '…' } } }
+let paramOverrides = { weapons: {}, mech: {}, texts: {} };
 let paramSuspended = false;   // 対人VS 中は true（docs の表の値で動かす）
 
 function paramRound(v) { return Math.round(v * 10000) / 10000; }
@@ -18170,7 +18247,7 @@ function loadParamOverrides() {
   try {
     const saved = JSON.parse(localStorage.getItem(PARAM_OVERRIDES_KEY) || 'null');
     if (!saved || typeof saved !== 'object') return;
-    const out = { weapons: {}, mech: {} };
+    const out = { weapons: {}, mech: {}, texts: {} };
     for (const [code, vals] of Object.entries(saved.weapons || {})) {
       if (!WEAPON_PARAM_DEFAULTS[code] || !vals || typeof vals !== 'object') continue;
       for (const [k, v] of Object.entries(vals)) {
@@ -18179,6 +18256,12 @@ function loadParamOverrides() {
     }
     for (const [k, v] of Object.entries(saved.mech || {})) {
       if (k in MECH_PARAMS_DEFAULTS && Number.isFinite(v) && v >= 0) out.mech[k] = v;
+    }
+    for (const [k, vals] of Object.entries(saved.texts || {})) {
+      if (!(k in TEXT_PARAM_DEFAULTS.ja) || !vals || typeof vals !== 'object') continue;
+      for (const l of TEXT_PARAM_LANGS) {
+        if (typeof vals[l] === 'string' && vals[l] !== TEXT_PARAM_DEFAULTS[l][k]) (out.texts[k] = out.texts[k] || {})[l] = vals[l];
+      }
     }
     paramOverrides = out;
   } catch (_) {}
@@ -18203,6 +18286,60 @@ function applyParamOverrides() {
   syncParamEditorButton();
 }
 
+// テキストの差分を当てる（docs の文言に戻してから）。画面の固定の文字も書き直す
+function applyTextOverrides() {
+  for (const l of TEXT_PARAM_LANGS) {
+    Object.assign(BM_TEXTS[l], TEXT_PARAM_DEFAULTS[l]);
+    for (const [k, vals] of Object.entries(paramOverrides.texts)) if (l in vals) BM_TEXTS[l][k] = vals[l];
+  }
+  try { applyStaticTexts(); } catch (_) {}
+  syncParamEditorButton();
+  // 文字を作り直す画面（メニューのボタン表示など）へ知らせる
+  try { document.dispatchEvent(new CustomEvent('bm-texts-changed')); } catch (_) {}
+}
+
+function getTextValue(key, lang) {
+  const o = paramOverrides.texts[key];
+  return o && lang in o ? o[lang] : TEXT_PARAM_DEFAULTS[lang][key];
+}
+
+// 文言を変える（docs の文言と同じなら差分から外す）。すぐ反映して保存する
+function setTextValue(key, lang, value) {
+  if (!(key in TEXT_PARAM_DEFAULTS[lang]) || typeof value !== 'string') return;
+  value = value.replace(/\r\n?/g, '\n');
+  const bag = paramOverrides.texts[key] || (paramOverrides.texts[key] = {});
+  if (value === TEXT_PARAM_DEFAULTS[lang][key]) delete bag[lang];
+  else bag[lang] = value;
+  if (!Object.keys(bag).length) delete paramOverrides.texts[key];
+  saveParamOverrides();
+  applyTextOverrides();
+}
+
+function textJaWidth(s) {
+  let w = 0;
+  for (const ch of s) w += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]|[\u{1f300}-\u{1faff}]/u.test(ch) ? 1 : 0.5;
+  return w;
+}
+
+// 書き出した表がビルドで止まる文言なら、その理由（docs/texts.md の規則と build.py の検査に合わせる）
+function textIssue(key) {
+  const ja = getTextValue(key, 'ja'), en = getTextValue(key, 'en');
+  if (/\|/.test(ja) || /\|/.test(en)) return tx('param.warn_pipe');
+  if (!ja.trim() || !en.trim()) return tx('param.warn_empty');
+  const vars = (s) => [...new Set((s.match(/\{(\w+)\}/g) || []))].sort().join(' ');
+  const want = vars(TEXT_PARAM_DEFAULTS.ja[key]);
+  if (vars(ja) !== want || vars(en) !== want) return tx('param.warn_vars', { vars: want || '—' });
+  const comms = key.startsWith('call.') ? TEXT_COMMS_MAX_LINES : key.startsWith('callname.') ? 1 : 0;
+  if (comms) {
+    const bad = (s, isJa) => {
+      const lines = s.split('\n');
+      return lines.length > comms || lines.some((ln) => (isJa ? textJaWidth(ln) > TEXT_COMMS_JA_WIDTH : ln.length > TEXT_COMMS_EN_CHARS));
+    };
+    if (bad(ja, true) || bad(en, false)) return tx('param.warn_comms', { lines: comms, ja: TEXT_COMMS_JA_WIDTH, en: TEXT_COMMS_EN_CHARS });
+  }
+  return '';
+}
+
 // 対人VS の始まり（true）と終わり（false）。15b-net-match.js から呼ぶ
 function paramEditorSetSuspended(on) {
   on = Boolean(on);
@@ -18213,7 +18350,7 @@ function paramEditorSetSuspended(on) {
 }
 
 function countParamOverrides() {
-  let n = Object.keys(paramOverrides.mech).length;
+  let n = Object.keys(paramOverrides.mech).length + Object.keys(paramOverrides.texts).length;
   for (const vals of Object.values(paramOverrides.weapons)) n += Object.keys(vals).length;
   return n;
 }
@@ -18298,6 +18435,22 @@ function buildParamExport() {
       changes.push(`- ${it.key}: ${paramFmt(MECH_PARAMS_DEFAULTS[it.key])} → ${paramFmt(paramOverrides.mech[it.key])}`);
     }
   }
+  // テキスト: docs/texts.md の見出しごとに、変えた行を「| キー | ja | en |」の形で（改行は \n と書く）
+  const esc = (s) => s.replace(/\n/g, '\\n');
+  for (const [title, keys] of BM_TEXT_SECTIONS) {
+    const ks = keys.filter((k) => paramOverrides.texts[k]);
+    if (!ks.length) continue;
+    if (out.length) out.push('');
+    out.push(`■ docs/texts.md「## ${title}」の、次の行を置き換える`);
+    out.push('| キー | ja | en |');
+    out.push('|---|---|---|');
+    for (const k of ks) {
+      out.push(`| ${k} | ${esc(getTextValue(k, 'ja'))} | ${esc(getTextValue(k, 'en'))} |`);
+      for (const l of TEXT_PARAM_LANGS) {
+        if (l in paramOverrides.texts[k]) changes.push(`- ${k} (${l}): ${esc(TEXT_PARAM_DEFAULTS[l][k])} → ${esc(paramOverrides.texts[k][l])}`);
+      }
+    }
+  }
   if (!changes.length) return '';
   return `BallisticMessiah パラメータエディタ（${getParamBuildLabel()}）\n\n` +
     out.join('\n') + '\n\n■ 変更点（docs の値 → 試した値）\n' + changes.join('\n') + '\n';
@@ -18309,7 +18462,9 @@ function getParamBuildLabel() {
 }
 
 // ---------------------------------------------------------------- 画面
-const paramEditorState = { open: false, tab: 'weapons', weapon: null };
+const paramEditorState = { open: false, tab: 'weapons', weapon: null, textSection: '', textQuery: '' };
+const TEXT_LIST_MAX = 60;   // 検索で一度に並べる数（多いと重いので）
+const TEXT_SECTION_CHANGED = '__changed__';
 
 function paramWeaponIssue(code, key) {
   const v = (k) => getParamValue('weapon', code, k);
@@ -18393,6 +18548,104 @@ function makeParamRow(scope, code, key, label) {
   return row;
 }
 
+// テキストの1行: キー・リセット・ja と en の入力欄（打つたびに反映、欄を離れたら表示を整える）
+function makeTextRow(key) {
+  const row = document.createElement('div');
+  row.className = 'param-row param-text-row';
+  row.dataset.key = key;
+  const head = document.createElement('div');
+  head.className = 'param-text-head';
+  const lab = document.createElement('div');
+  lab.className = 'param-row-sub param-text-key';
+  lab.textContent = key;
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'param-reset';
+  reset.textContent = '↺';
+  reset.title = tx('param.reset_item');
+  reset.setAttribute('aria-label', tx('param.reset_item'));
+  head.append(lab, reset);
+  const warn = document.createElement('div');
+  warn.className = 'param-row-warn';
+  row.append(head);
+
+  const fields = {};
+  const refresh = () => {
+    const changed = Boolean(paramOverrides.texts[key]);
+    const issue = textIssue(key);
+    row.classList.toggle('changed', changed);
+    row.classList.toggle('warn', Boolean(issue));
+    reset.disabled = !changed;
+    warn.textContent = issue;
+    warn.classList.toggle('hidden', !issue);
+    for (const l of TEXT_PARAM_LANGS) fields[l].wrap.classList.toggle('changed', l in (paramOverrides.texts[key] || {}));
+    const cnt = document.getElementById('paramCount');
+    const n = countParamOverrides();
+    if (cnt) cnt.textContent = n ? tx('param.changed_count', { n }) : '';
+    const box = document.getElementById('paramExportBox');
+    if (box && !box.classList.contains('hidden')) refreshParamExport();
+  };
+  for (const l of TEXT_PARAM_LANGS) {
+    const wrap = document.createElement('label');
+    wrap.className = 'param-text-field';
+    const tag = document.createElement('span');
+    tag.className = 'param-text-lang';
+    tag.textContent = l.toUpperCase();
+    const ta = document.createElement('textarea');
+    ta.className = 'param-text-input';
+    ta.rows = 1;
+    ta.spellcheck = false;
+    ta.value = getTextValue(key, l);
+    const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.min(120, ta.scrollHeight + 2) + 'px'; };
+    ta.addEventListener('input', () => { setTextValue(key, l, ta.value); fit(); refresh(); });
+    wrap.append(tag, ta);
+    row.append(wrap);
+    fields[l] = { wrap, ta, fit };
+  }
+  row.append(warn);
+  reset.addEventListener('click', () => {
+    for (const l of TEXT_PARAM_LANGS) { setTextValue(key, l, TEXT_PARAM_DEFAULTS[l][key]); fields[l].ta.value = TEXT_PARAM_DEFAULTS[l][key]; fields[l].fit(); }
+    refresh();
+  });
+  refresh();
+  requestAnimationFrame(() => { for (const l of TEXT_PARAM_LANGS) fields[l].fit(); });
+  return row;
+}
+
+// テキスト欄に並べるキー: 検索語があれば全体から（キー・ja・en・見出しに含む）、なければ選んだ見出し
+function getTextListKeys() {
+  const st = paramEditorState;
+  const q = st.textQuery.trim().toLowerCase();
+  const all = BM_TEXT_SECTIONS.flatMap(([, ks]) => ks);
+  if (q) {
+    return all.filter((k) => k.includes(q) || TEXT_PARAM_LANGS.some((l) => getTextValue(k, l).toLowerCase().includes(q) ||
+      TEXT_PARAM_DEFAULTS[l][k].toLowerCase().includes(q)) || TEXT_PARAM_SECTION_OF[k].toLowerCase().includes(q));
+  }
+  if (st.textSection === TEXT_SECTION_CHANGED) return all.filter((k) => paramOverrides.texts[k]);
+  const sec = BM_TEXT_SECTIONS.find(([t]) => t === st.textSection) || BM_TEXT_SECTIONS[0];
+  st.textSection = sec[0];
+  return sec[1];
+}
+
+function renderTextSectionPicker() {
+  const sel = document.getElementById('paramTextSection');
+  if (!sel) return;
+  const st = paramEditorState;
+  sel.textContent = '';
+  const add = (value, label) => { const o = document.createElement('option'); o.value = value; o.textContent = label; sel.append(o); };
+  const nChanged = Object.keys(paramOverrides.texts).length;
+  add(TEXT_SECTION_CHANGED, tx('param.text_changed') + (nChanged ? ` (${nChanged})` : ''));
+  for (const [t, ks] of BM_TEXT_SECTIONS) {
+    const n = ks.filter((k) => paramOverrides.texts[k]).length;
+    add(t, t + (n ? ` (${n})` : ''));
+  }
+  if (!st.textSection) st.textSection = BM_TEXT_SECTIONS[0][0];
+  sel.value = st.textSection;
+  const search = document.getElementById('paramTextSearch');
+  search.placeholder = tx('param.text_search');
+  if (search.value !== st.textQuery) search.value = st.textQuery;
+}
+
 function renderParamEditor() {
   const list = document.getElementById('paramList');
   if (!list) return;
@@ -18420,11 +18673,33 @@ function renderParamEditor() {
     b.addEventListener('click', () => { st.weapon = code; renderParamEditor(); });
     pick.append(b);
   }
-  document.getElementById('paramNetNote').classList.toggle('hidden', !paramSuspended);
+  const textTab = st.tab === 'texts';
+  document.getElementById('paramTextTools').classList.toggle('hidden', !textTab);
+  if (textTab) renderTextSectionPicker();
+  document.getElementById('paramNetNote').classList.toggle('hidden', !paramSuspended || textTab);
 
   const scrollTop = list.scrollTop;
   list.textContent = '';
-  if (st.tab === 'weapons') {
+  if (textTab) {
+    const note = document.createElement('div');
+    note.className = 'param-text-note';
+    note.textContent = tx('param.text_note');
+    list.append(note);
+    const keys = getTextListKeys();
+    if (st.textQuery.trim()) {
+      const h = document.createElement('div');
+      h.className = 'param-group';
+      h.textContent = tx('param.text_hits', { n: keys.length });
+      list.append(h);
+    }
+    for (const k of keys.slice(0, TEXT_LIST_MAX)) list.append(makeTextRow(k));
+    if (keys.length > TEXT_LIST_MAX) {
+      const more = document.createElement('div');
+      more.className = 'param-text-note';
+      more.textContent = tx('param.text_more', { n: keys.length - TEXT_LIST_MAX });
+      list.append(more);
+    }
+  } else if (st.tab === 'weapons') {
     for (const k of PARAM_WEAPON_KEYS) list.append(makeParamRow('weapon', st.weapon, k, WEAPON_PARAM_LABELS[k]));
   } else {
     for (const g of MECH_PARAM_GROUPS) {
@@ -18439,7 +18714,7 @@ function renderParamEditor() {
 
   const n = countParamOverrides();
   document.getElementById('paramCount').textContent = n ? tx('param.changed_count', { n }) : '';
-  document.getElementById('paramResetPageBtn').disabled = paramSuspended;
+  document.getElementById('paramResetPageBtn').disabled = paramSuspended && !textTab;
   document.getElementById('paramResetAllBtn').disabled = paramSuspended;
   const box = document.getElementById('paramExportBox');
   if (!box.classList.contains('hidden')) refreshParamExport();
@@ -18468,6 +18743,13 @@ function closeParamEditor() {
 }
 
 function resetParamPage() {
+  if (paramEditorState.tab === 'texts') {   // 今並んでいる文言だけ戻す
+    for (const k of getTextListKeys()) delete paramOverrides.texts[k];
+    saveParamOverrides();
+    applyTextOverrides();
+    renderParamEditor();
+    return;
+  }
   if (paramSuspended) return;
   if (paramEditorState.tab === 'weapons') delete paramOverrides.weapons[paramEditorState.weapon];
   else paramOverrides.mech = {};
@@ -18478,9 +18760,10 @@ function resetParamPage() {
 
 function resetAllParams() {
   if (paramSuspended) return;
-  paramOverrides = { weapons: {}, mech: {} };
+  paramOverrides = { weapons: {}, mech: {}, texts: {} };
   saveParamOverrides();
   applyParamOverrides();
+  applyTextOverrides();
   renderParamEditor();
   if (typeof showActionFeedback === 'function') showActionFeedback(tx('fb.param_reset'), bmCss('amber-400'));
 }
@@ -18504,6 +18787,7 @@ async function copyParamExport() {
 // 起動時: 保存してある差分を当てる（武器・機体の値は、ゲーム本体より先に読み込まれている）
 loadParamOverrides();
 applyParamOverrides();
+applyTextOverrides();
 
 document.addEventListener('DOMContentLoaded', () => {
   const btn = document.getElementById('paramEditorBtn');
@@ -18514,6 +18798,22 @@ document.addEventListener('DOMContentLoaded', () => {
     renderParamEditor();
   }));
   const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  const sel = document.getElementById('paramTextSection');
+  if (sel) sel.addEventListener('change', () => {
+    paramEditorState.textSection = sel.value;
+    paramEditorState.textQuery = '';
+    document.getElementById('paramList').scrollTop = 0;
+    renderParamEditor();
+  });
+  const search = document.getElementById('paramTextSearch');
+  if (search) {
+    let timer = 0;
+    search.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { paramEditorState.textQuery = search.value; document.getElementById('paramList').scrollTop = 0; renderParamEditor(); }, 180);
+    });
+    search.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') search.blur(); });
+  }
   on('paramResetPageBtn', resetParamPage);
   on('paramResetAllBtn', resetAllParams);
   on('paramExportBtn', () => {

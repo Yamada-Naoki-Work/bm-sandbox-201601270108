@@ -548,8 +548,12 @@ def check_comms_text(key, lang, value, where, max_lines=COMMS_MAX_LINES):
 def generate_texts_data():
     lines = read(TEXTS_MD).splitlines()
     table = {}
+    sections = []   # [(見出し, [キー...])]。パラメータエディタのテキスト欄の分類と書き出しに使う
     for n, ln in enumerate(lines, 1):
         s = ln.strip()
+        if s.startswith("## "):
+            sections.append((s[3:].strip(), []))
+            continue
         if not s.startswith("|"):
             continue
         cells = [c.strip() for c in s.strip("|").split("|")]
@@ -574,6 +578,9 @@ def generate_texts_data():
             check_comms_text(key, "ja", ja, f"{TEXTS_MD}:{n}", 1)
             check_comms_text(key, "en", en, f"{TEXTS_MD}:{n}", 1)
         table[key] = {"ja": ja.replace("\\n", "\n"), "en": en.replace("\\n", "\n")}
+        if not sections:
+            sections.append(("", []))
+        sections[-1][1].append(key)
     if not table:
         die(f"{TEXTS_MD}: 表が見つかりません")
 
@@ -607,6 +614,12 @@ def generate_texts_data():
             out.append(f"    {js_str(k)}: {js_str(table[k][lang])}" + ("," if i < len(items) - 1 else ""))
         out.append("  }" + ("," if lang != TEXT_LANGS[-1] else ""))
     out += ["};", "",
+        "// docs/texts.md の見出しごとのキー（表の順）。パラメータエディタのテキスト欄で使う",
+        "const BM_TEXT_SECTIONS = ["]
+    secs = [(t, ks) for t, ks in sections if ks]
+    for i, (t, ks) in enumerate(secs):
+        out.append(f"  [{js_str(t)}, [" + ", ".join(js_str(k) for k in ks) + "]]" + ("," if i < len(secs) - 1 else ""))
+    out += ["];", "",
         "// 表示言語（'ja' または 'en'）。切替UIは未実装",
         "let BM_LANG = 'ja';", "",
         "// キーから文字列を引く。{name} は vars の値で置き換える",

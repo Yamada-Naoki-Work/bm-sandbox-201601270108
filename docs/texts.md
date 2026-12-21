@@ -285,6 +285,16 @@
 | param.desc | 値はすぐゲームに反映され、この端末に保存されます。正本（docs の表）に入れるときは「表を書き出す」 | Changes apply at once and are saved on this device. Use "Export tables" to put them into the docs tables |
 | param.tab_weapons | 武器 | Weapons |
 | param.tab_mech | 機体の動き | Mech movement |
+| param.tab_texts | テキスト | Texts |
+| param.text_search | 文字やキーで探す | Search text or key |
+| param.text_changed | 変更したもの | Changed |
+| param.text_hits | {n} 件 | {n} found |
+| param.text_more | ほか {n} 件（絞り込んでください） | {n} more (narrow the search) |
+| param.text_note | 画面の文字はすぐ変わります（表示し直したときに変わるものもあります）。改行はそのまま改行で入力 | Text changes at once (some update the next time they are shown). Type line breaks as-is |
+| param.warn_pipe | 「縦棒」は表に書けないため、書き出した表はビルドで止まります | A vertical bar cannot go in the table, so the export will stop the build |
+| param.warn_empty | 空欄の文言は、書き出した表はビルドで止まります | An empty text will stop the build |
+| param.warn_vars | 差し込み {vars} が初期値と違います（ja と en で揃える） | Placeholders differ from the default {vars} (keep ja and en the same) |
+| param.warn_comms | 通話の文言は {lines} 行まで・1行 全角{ja}文字（en は {en} 文字）までです | Call text is up to {lines} lines, {ja} full-width chars (en {en} chars) per line |
 | param.changed_count | 変更 {n} 件 | {n} changed |
 | param.default_val | 初期値 {v} | Default {v} |
 | param.reset_item | この項目を初期値に戻す | Reset this item |

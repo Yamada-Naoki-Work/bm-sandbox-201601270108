@@ -1,3 +1,7 @@
+Ver.1.02.00191
+- Parameter editor: new "Texts" tab. Every screen text in docs/texts.md (ja / en) can be edited in-game by section or search; changes apply at once, are saved on the device, and are included in "Export tables" in the docs/texts.md format. Warns about text that would stop the build (vertical bar, empty, placeholder mismatch, call text length).
+- Text edits stay active during online VS (they only affect your own screen).
+
 Ver.1.02.00190
 - Removed enemy unit names from the HUD (reticle, lock label, toasts).
 - Enemy Messiah info: when locking on a Messiah (rival / other player), its emblem, pilot name and Messiah name appear next to the model with an elbow connector at 80% opacity.
