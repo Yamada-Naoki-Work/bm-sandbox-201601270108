@@ -40,6 +40,40 @@ function getThrusterSustainTarget(m, isRetroThrusting) {
   if (m.hp <= 0) s = 0;
   return s;
 }
+// 続けて噴いている推力の向き（ワールド）: ブースト・スライド・突進は進む向き、ジャンプは上昇＋進む向き、逆噴射は速度の逆
+function getThrusterSustainDir(m, isRetroThrusting, out) {
+  const hs = Math.hypot(m.vel.x, m.vel.z);
+  if (isRetroThrusting && THRUSTER_SUSTAIN[m.state] === undefined) {
+    if (hs > 0.5) return out.set(-m.vel.x / hs, 0, -m.vel.z / hs);
+    return out.set(Math.sin(m.yaw), 0, Math.cos(m.yaw));   // 止まっていれば後ろ向きの推力
+  }
+  if (m.state === 'JUMP') return out.set(m.vel.x * 0.25, Math.max(m.vel.y, 0), m.vel.z * 0.25).normalize();
+  if (hs > 0.5) return out.set(m.vel.x / hs, 0, m.vel.z / hs);
+  return out.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+}
+
+// 背部バーニアの首振りの限界: 真横より後ろ 5° まで（それより前へ噴くと炎が自機を貫くので嘘をつく）
+const THRUSTER_BACK_MAX_YAW = THREE.MathUtils.degToRad(85);
+const THRUSTER_BACK_LIE_SCALE = 0.3;    // 前へ噴くべきとき（後退・制動）の背部の炎の大きさ
+const THRUSTER_BACK_MAX_UP = 0.35;      // 炎が上へ向く限度（背中を焼かないよう）
+const THRUSTER_SHOULDER_INWARD = Math.sin(THREE.MathUtils.degToRad(5));   // 肩スラスターが内側へ向ける限度
+const THRUSTER_SHOULDER_MAX_BACK = Math.sin(THREE.MathUtils.degToRad(5)); // 肩スラスターが後ろへ向ける限度
+const THRUSTER_DIR_FOLLOW = 30;          // 向きの追従（/秒）。「ドンッ」の瞬間は即座に向ける
+const _thrY = new THREE.Vector3(0, 1, 0);
+const _thrQ = new THREE.Quaternion();
+const _thrQ2 = new THREE.Quaternion();
+const _thrSus = new THREE.Vector3();
+const _thrT = new THREE.Vector3();
+const _thrE = new THREE.Vector3();
+const _thrD = new THREE.Vector3();
+const _thrTmpColor = new THREE.Color();
+const _thrTmpCore = new THREE.Color();
+function aimThrusterPart(obj, dirLocal, dt) {
+  _thrQ2.setFromUnitVectors(_thrY, dirLocal);
+  if (dt <= 0) obj.quaternion.copy(_thrQ2);
+  else obj.quaternion.slerp(_thrQ2, 1 - Math.exp(-THRUSTER_DIR_FOLLOW * dt));
+}
+
 function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   const m = mech, rig = playerRig;
   const target = getThrusterSustainTarget(m, isRetroThrusting);
@@ -50,17 +84,72 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   const sus = m.thrusterSustain, kick = m.thrusterKick;
   const power = sus + kick;                       // 0〜約2.2
   const temp = 0.18 + sus * 0.7 + kick * 0.55;    // 色温度（0〜1）
-  thrusterTempColor(temp, rig.flameMat.color);
-  thrusterTempColor(temp + 0.3, rig.flameCoreMat.color);
+  const snap = (m.thrusterKickSerial || 0) !== (rig.thrusterKickSeen || 0);
+  rig.thrusterKickSeen = m.thrusterKickSerial || 0;
+  const aimDt = snap ? 0 : dt;
+  thrusterTempColor(temp, _thrTmpColor);
+  thrusterTempColor(temp + 0.3, _thrTmpCore);
+
+  // 推力の向き（ワールド）→ 上半身の座標へ。排気の向き E は推力の逆
+  getThrusterSustainDir(m, isRetroThrusting, _thrSus);
+  _thrT.copy(_thrSus).multiplyScalar(sus);
+  if (kick > 0 && m.thrusterKickDir) _thrT.addScaledVector(m.thrusterKickDir, kick);
+  if (_thrT.lengthSq() < 1e-6) _thrT.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  rig.torsoPivot.getWorldQuaternion(_thrQ).invert();
+  _thrE.copy(_thrT).normalize().negate().applyQuaternion(_thrQ);   // 上半身の座標: +z が後ろ、+x が右
+
+  // 背部バーニア: 後ろ半球（真横より後ろ 5° まで）だけ首を振る。前へ噴くべき分は炎を小さくする
+  const horiz = Math.hypot(_thrE.x, _thrE.z);
+  const rearness = horiz > 1e-4 ? _thrE.z / horiz : 1;           // 1 = 真後ろ、-1 = 真前
+  const backScale = rearness >= 0 ? 1 : THREE.MathUtils.lerp(1, THRUSTER_BACK_LIE_SCALE, Math.min(1, -rearness * 2));   // 真横より 30° 前で最小
+  rig.flameMat.color.copy(_thrTmpColor);
+  rig.flameCoreMat.color.copy(_thrTmpCore);
   rig.flameMat.opacity = THREE.MathUtils.clamp(power * 1.1, 0, 0.9);
   rig.flameCoreMat.opacity = THREE.MathUtils.clamp(power * 1.3 - 0.1, 0, 1);
-  for (let i = 0; i < rig.thrusterFlames.length; i++) {
-    // 細かいゆらぎ（強く噴くほど激しく）
+  for (let i = 0; i < rig.backThrusters.length; i++) {
+    const t = rig.backThrusters[i];
+    let yaw = Math.atan2(_thrE.x, _thrE.z);
+    if (Math.abs(yaw) > THRUSTER_BACK_MAX_YAW) {
+      // ほぼ真前へ噴くべきときは、左右それぞれ外側へ開く
+      const sign = Math.abs(_thrE.x) < 0.3 * horiz ? t.side : Math.sign(yaw);
+      yaw = sign * THRUSTER_BACK_MAX_YAW;
+    }
+    const ey = THREE.MathUtils.clamp(_thrE.y, -0.95, THRUSTER_BACK_MAX_UP);
+    const eh = Math.sqrt(Math.max(0, 1 - ey * ey));
+    _thrD.set(Math.sin(yaw) * eh, ey, Math.cos(yaw) * eh);
+    // 待機中は従来の向き（やや下向きの真後ろ）へ戻す
+    if (power < 0.02) _thrD.set(0, -0.2, 0.98).normalize();
+    aimThrusterPart(t.cone, _thrD, aimDt);
+    t.core.quaternion.copy(t.cone.quaternion);
+    if (t.bell) t.bell.quaternion.copy(t.cone.quaternion);
     const flick = 1 + (Math.sin(elapsedSec * 47.0 + i * 1.7) * 0.6 + Math.sin(elapsedSec * 83.0 + i * 2.9) * 0.4) * (0.1 + kick * 0.18);
-    const len = (0.25 + sus * 1.3 + kick * 2.4) * flick;   // 長さ（従来の円錐の何倍）
-    const wid = 0.75 + sus * 0.35 + kick * 0.6;            // 太さ
-    rig.thrusterFlames[i].scale.set(wid, len, wid);
-    rig.thrusterCores[i].scale.set(wid, len * (0.9 + kick * 0.15), wid);
+    const len = (0.25 + sus * 1.3 + kick * 2.4) * flick * backScale;   // 長さ（従来の円錐の何倍）
+    const wid = (0.75 + sus * 0.35 + kick * 0.6) * (0.6 + 0.4 * backScale);
+    t.cone.scale.set(wid, len, wid);
+    t.core.scale.set(wid, len * (0.9 + kick * 0.15), wid);
+  }
+
+  // 肩の小型スラスター: 前・外側へ噴く分（後退・制動・横の推力）を見せる
+  for (let i = 0; i < rig.shoulderThrusters.length; i++) {
+    const t = rig.shoulderThrusters[i];
+    const fwdPart = Math.max(0, -_thrE.z);                 // 前へ噴く分
+    const outPart = Math.max(0, _thrE.x * t.side);         // この肩の外側へ噴く分
+    const strength = Math.min(1, fwdPart + outPart) * power;
+    _thrD.set(t.side * Math.max(_thrE.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrE.y, -0.6, 0.3), Math.min(_thrE.z, THRUSTER_SHOULDER_MAX_BACK));
+    if (_thrD.lengthSq() < 1e-6 || strength < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
+    _thrD.normalize();
+    aimThrusterPart(t.cone, _thrD, aimDt);
+    t.core.quaternion.copy(t.cone.quaternion);
+    t.bell.quaternion.copy(t.cone.quaternion);
+    t.flameMat.color.copy(_thrTmpColor);
+    t.coreMat.color.copy(_thrTmpCore);
+    t.flameMat.opacity = THREE.MathUtils.clamp(strength * 1.2, 0, 0.9);
+    t.coreMat.opacity = THREE.MathUtils.clamp(strength * 1.4 - 0.1, 0, 1);
+    const flick = 1 + Math.sin(elapsedSec * 61.0 + i * 2.3) * (0.1 + kick * 0.15);
+    const len = (0.3 + strength * 1.2 + kick * Math.min(1, fwdPart + outPart) * 1.2) * flick;
+    const wid = 0.8 + strength * 0.5;
+    t.cone.scale.set(wid, len, wid);
+    t.core.scale.set(wid, len, wid);
   }
 }
 

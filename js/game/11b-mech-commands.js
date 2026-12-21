@@ -59,8 +59,20 @@ function execMechCommand(m, cmd) {
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') {
     const dv = Math.hypot(m.vel.x - vx0, m.vel.y - vy0, m.vel.z - vz0);
     let kick = Math.min(THRUSTER_KICK_MAX, dv / THRUSTER_KICK_DV);
-    if (cmd.type === 'RETRO' && cmd.initial) kick = Math.max(kick, THRUSTER_KICK_RETRO);
-    if (kick > 0.05) m.thrusterKick = Math.max(m.thrusterKick || 0, kick);
+    if (!m.thrusterKickDir) m.thrusterKickDir = new THREE.Vector3();
+    let dir = null;
+    if (dv > 0.5) dir = new THREE.Vector3(m.vel.x - vx0, m.vel.y - vy0, m.vel.z - vz0).multiplyScalar(1 / dv);
+    if (cmd.type === 'RETRO' && cmd.initial) {
+      kick = Math.max(kick, THRUSTER_KICK_RETRO);
+      // 逆噴射: 減速は数フレームかけて効くので、推力の向きは今の速度の逆（止まっていれば後ろ向き）
+      const hs = Math.hypot(vx0, vz0);
+      dir = hs > 0.5 ? new THREE.Vector3(-vx0 / hs, 0, -vz0 / hs) : new THREE.Vector3(Math.sin(m.yaw), 0, Math.cos(m.yaw));
+    }
+    if (kick > 0.05 && kick >= (m.thrusterKick || 0) * 0.6) {
+      m.thrusterKick = Math.max(m.thrusterKick || 0, kick);
+      if (dir) m.thrusterKickDir.copy(dir);
+      m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1;   // 噴射炎の向きを即座に合わせる合図
+    }
   }
 }
 const THRUSTER_KICK_DV = 30;       // この速度変化（m/秒）で「ドンッ」の強さ 1

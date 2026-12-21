@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00116.20261221_11-08-06]
+- The back verniers now swivel with the thrust the player creates: the nozzle and its flame turn around the nozzle so the exhaust points opposite to the thrust (forward boost: straight back; slides: to the side; jumps: downward). The direction of the "blast" is the velocity change of the tap, flick or retro thrust (thrusterKickDir), and the flames snap to it instantly; sustained thrust follows the boost, slide or jump direction, and retro thrust is opposite to the current velocity
+- When the exhaust would have to point forward (back steps, braking, retro thrust while moving forward), the back verniers would shoot through the mech, so they cheat: they swivel no further forward than 5 degrees behind straight sideways (THRUSTER_BACK_MAX_YAW, 85 degrees from straight back), each opens to its own side, and their flames shrink (down to 0.3x, THRUSTER_BACK_LIE_SCALE)
+- New: small shoulder thrusters on both shoulders. They fire forward and outward to show thrust coming from the front or the side (back steps, braking, retro thrust, slides), so the player and other players can read which way the mech is being pushed. Each shoulder only fires forward or to its own outer side, with the same color temperature as the back flames (addShoulderThruster in js/game/05-mech-rig.js; updateThrusterFlames in js/game/14-simulation.js). They are added after the model size (boundRadius) is measured, so the wreck blast radius is unchanged. Visual only
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed, because creating the new meshes shifts the visual random sequence; positions, HP, kills and all other game values are identical)
+
 [Ver.1.02.00115.20261221_10-51-55]
 - Main menu loading state: right after launch, until every game script has loaded, the battle area buttons and the three mode buttons are greyed out and cannot be pressed, and "NOW LOADING…" is shown with a spinning ring icon. When loading finishes (js/90-boot.js, finishMenuLoading), the indicator disappears and the buttons become active. If a script fails to load, the buttons stay disabled and the error is shown as before. The error log button works during loading
 - New text: menu.loading

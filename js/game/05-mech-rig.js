@@ -19,9 +19,11 @@ function buildMechRig(palette, style = 'VANGUARD') {
   const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
   const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
   const thrusterCores = [];
-  // 噴射炎を1本作る。根元（噴射口）を原点にして、伸び縮みしても噴射口から離れないようにする
-  //   (cx, cy, cz) は従来の円錐の中心位置、rotX は向き（先端が後ろへ）
-  function addThrusterFlame(parent, cx, cy, cz, radius, length, rotX) {
+  const backThrusters = [];       // 背部バーニア: { side, bell, cone, core, length }
+  const shoulderThrusters = [];   // 肩の小型スラスター: { side, bell, cone, core, flameMat, coreMat, length }
+  // 噴射炎を1本作る。根元（噴射口）を原点にして、伸び縮み・首振りしても噴射口から離れないようにする
+  //   (cx, cy, cz) は従来の円錐の中心位置、rotX は向き（先端が後ろへ）。bell は首振りさせる噴射口の部品
+  function addThrusterFlame(parent, cx, cy, cz, radius, length, rotX, bell, side) {
     const baseY = cy - Math.cos(rotX) * length / 2;
     const baseZ = cz - Math.sin(rotX) * length / 2;
     const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 10, 1, true).translate(0, length / 2, 0), flameMat);
@@ -36,6 +38,31 @@ function buildMechRig(palette, style = 'VANGUARD') {
     core.renderOrder = 4;
     parent.add(core);
     thrusterCores.push(core);
+    backThrusters.push({ side, bell, cone, core, length });
+  }
+  // 肩の小型スラスター（前・横からかかる推力＝後退・横滑り・制動を見せる）。噴射炎は左右で別の材質（強さが違うため）
+  const shoulderPodMat = darkFrameMat;
+  // 肩スラスターは見た目の追加なので、モデルの大きさ（boundRadius＝撃破時の爆発半径の基準）を測ったあとに付ける
+  const deferredParts = [];
+  function addShoulderThruster(parent, side, x, y, z) {
+    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.2), shoulderPodMat);
+    pod.position.set(x, y, z);
+    parent.add(pod);
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.08, 8), shoulderPodMat);
+    bell.position.set(x + side * 0.07, y, z - 0.06);
+    parent.add(bell);
+    const length = 0.55;
+    const fm = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const cm = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.06, length, 8, 1, true).translate(0, length / 2, 0), fm);
+    cone.position.copy(bell.position);
+    cone.renderOrder = 3;
+    parent.add(cone);
+    const core = new THREE.Mesh(new THREE.ConeGeometry(0.03, length * 0.6, 8, 1, true).translate(0, length * 0.3, 0), cm);
+    core.position.copy(bell.position);
+    core.renderOrder = 4;
+    parent.add(core);
+    shoulderThrusters.push({ side, bell, cone, core, flameMat: fm, coreMat: cm, length });
   }
   // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
   // 根元はふくらはぎの後ろ（地面から約 0.25m）。打ち込むと斜め後ろ下へ伸び、先の 2/3 ほどが地面に刺さる
@@ -148,6 +175,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
       sh.position.set(side * 0.62, 0.48, 0);
       sh.rotation.z = side * -0.18;
       torsoPivot.add(sh);
+      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.74, 0.66, 0.02));
     });
 
     rightArmGroup = new THREE.Group();
@@ -237,7 +265,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      addThrusterFlame(torsoPivot, tx, ty - 0.08, 1.12, 0.11, 0.95, Math.PI / 2 + 0.2);
+      addThrusterFlame(torsoPivot, tx, ty - 0.08, 1.12, 0.11, 0.95, Math.PI / 2 + 0.2, bell, tx < 0 ? -1 : 1);
     });
   } else {
     const pelvisArmor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.64), darkFrameMat);
@@ -326,6 +354,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
       optic.rotation.y = side * -0.26;
       optic.rotation.z = side * 0.16;
       torsoPivot.add(optic);
+      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.56, 0.68, 0.06));
     });
 
     const topHatch = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.14, 0.72), subMat);
@@ -432,13 +461,14 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      addThrusterFlame(torsoPivot, tx, 0.08, 1.32, 0.13, 1.05, Math.PI / 2 + 0.24);
+      addThrusterFlame(torsoPivot, tx, 0.08, 1.32, 0.13, 1.05, Math.PI / 2 + 0.24, bell, tx < 0 ? -1 : 1);
     });
   }
 
   // モデルの大きさ（モデルを包む球の半径 m）。撃破時の爆発範囲の基準（11c-wreck-explosion.js）
   root.updateMatrixWorld(true);
   const boundRadius = Math.round(new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
+  deferredParts.forEach((fn) => fn());
 
   scene.add(root);
   return {
@@ -461,6 +491,8 @@ function buildMechRig(palette, style = 'VANGUARD') {
     flameCoreMat,
     thrusterFlames,
     thrusterCores,
+    backThrusters,
+    shoulderThrusters,
     wingBinders,
     trailAnchors
   };
