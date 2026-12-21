@@ -206,6 +206,17 @@ const COMPASS_FRONT_TOP_Y = 34;        // 円環の最前面（正面）の目�
 const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失基準）の間の画面距離(px)
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
+// 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
+let compassTopOffset = null;
+function getCompassTopOffset() {
+  if (compassTopOffset === null) {
+    const probe = document.getElementById('uiTopProbe');
+    compassTopOffset = probe ? Math.max(0, probe.getBoundingClientRect().top) : 0;
+  }
+  return compassTopOffset;
+}
+window.addEventListener('resize', () => { compassTopOffset = null; });
+window.addEventListener('orientationchange', () => { compassTopOffset = null; });
 
 // ---------------------------------------------------------------------------
 // ロックオン表示  ＜◇＞
@@ -313,7 +324,7 @@ function drawCompassRing(ctx, cssW) {
 
   const cx = cssW * layoutState.currentReticleFracX;
   const f = THREE.MathUtils.clamp(cssW * 0.5 / Math.tan((COMPASS_VISIBLE_HALF_DEG * Math.PI) / 180), 120, 230);
-  const horizonY = COMPASS_FRONT_TOP_Y + COMPASS_RING_RISE_PX;
+  const horizonY = COMPASS_FRONT_TOP_Y + getCompassTopOffset() + COMPASS_RING_RISE_PX;
   const toRad = Math.PI / 180;
 
   ctx.save();

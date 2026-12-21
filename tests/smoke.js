@@ -1366,6 +1366,28 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 24. iPhone のホーム画面から全画面で起動したとき、上部の UI を上端のぼかしに掛からない位置まで下げる ---
+  if (want('24')) {
+    const measure = async (standalone) => {
+      const { page, errors, ctx } = await openPage(browser);
+      if (standalone) await page.evaluate(() => document.documentElement.classList.add('ios-fullscreen'));
+      await page.click('#startTestModeBtn'); await page.evaluate(() => { compassTopOffset = null; window.__step(10); });
+      const r = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('ios-fullscreen'), hudTop: document.getElementById('hudTopLeft').getBoundingClientRect().top, compass: getCompassTopOffset() }));
+      await ctx.close();
+      return { r, errors };
+    };
+    const normal = await measure(false), full = await measure(true);
+    check('iPhone 全画面: 上部の UI とコンパスを 44px 下げる（普段の表示は変えない）', full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop - 44) < 1 && Math.abs(full.r.compass - normal.r.compass - 44) < 1 && normal.r.compass < 1, { normal: normal.r, full: full.r });
+    // navigator.standalone（iPhone のホーム画面から起動）でクラスが付く
+    const { page, ctx } = await openPage(browser);
+    await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { get: () => true }); });
+    await page.reload(); await page.waitForTimeout(500);
+    const cls = await page.evaluate(() => document.documentElement.classList.contains('ios-fullscreen'));
+    await ctx.close();
+    check('iPhone 全画面: ホーム画面からの起動（navigator.standalone）を見分ける', cls, cls);
+    check('iPhone 全画面: ページ例外なし', normal.errors.length === 0 && full.errors.length === 0, [normal.errors, full.errors]);
+  }
+
   endSection();
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);

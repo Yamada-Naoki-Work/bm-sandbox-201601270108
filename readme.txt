@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00138.20261221_14-49-37]
+- When the game is started full screen from the iPhone / iPad home screen, iOS blurs the area under the status bar at the top, which hid the top UI. In that case the top UI is now moved down by 44 px more (--ui-top-extra in css/style.css; html.ios-fullscreen is set from navigator.standalone in js/16-home-install.js): the top-left HUD column with the pilot badge, the top-right buttons, the communication text, the 120-second mode timer, the ERR LOG badge, and the compass ring (which now also follows the top safe area; getCompassTopOffset in js/game/15-overlay2d.js). In a normal browser nothing changes
+- tests/smoke.js: new section 24 checks the 44 px shift of the top UI and compass in full screen, that the normal view is unchanged, and that navigator.standalone turns it on
+
 [Ver.1.02.00137.20261221_14-43-25]
 - The startup watchdog (BOOT_WATCHDOG, "startup of the main script could not be confirmed") no longer pops up the error log. When loading takes more than 1.8 s, which is normal on a slow connection or when starting from the home screen, it is now only written to the log: the log window does not open, the "ERR LOG" badge does not appear and it is not counted as an error. Real loading failures are still reported as errors (js/00-error-log.js)
 - tests/smoke.js: new section 19b delays three.js by 2.6 s and checks that the watchdog note is only recorded, not shown

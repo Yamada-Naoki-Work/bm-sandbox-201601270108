@@ -14,6 +14,9 @@
   /* HUDの光彩（グロー）：全HUD共通。ロックオン中の照準リングの光彩が基準（js/07-hud-alpha.js の HUD_GLOW_* と同じ値）
      ぼかし幅（グラデーションの階調）と透明度を揃え、色だけ各HUDで変える。重ね掛けはしない（1層のみ） */
   --hud-glow-blur: 16px;
+  /* iPhone のホーム画面から全画面で起動したとき、画面上端のステータスバーの下にぼかしが掛かるので、上部の UI をその分下げる
+     （html.ios-fullscreen は js/16-home-install.js が付ける）。上部の UI は top に var(--ui-top-extra) を足す */
+  --ui-top-extra: 0px;
   --hud-glow-alpha: 0.8;
   /* 基本 */
   --c-white: 255, 255, 255;   /* #ffffff */
@@ -138,7 +141,7 @@ html, body {
 .mode120-timer-banner {
   opacity: 0.8;
   position: fixed;
-  top: calc(max(10px, env(safe-area-inset-top)) + 68px);
+  top: calc(max(10px, env(safe-area-inset-top)) + 68px + var(--ui-top-extra));
   left: 50%;
   transform: translateX(-50%);
   z-index: 26;
@@ -262,6 +265,9 @@ html, body {
   pointer-events: auto;
 }
 .main-menu-overlay.hidden { display: none; }
+html.ios-fullscreen { --ui-top-extra: 44px; }
+/* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
+.ui-top-probe { position: fixed; left: 0; width: 0; height: 0; top: calc(env(safe-area-inset-top, 0px) + var(--ui-top-extra)); pointer-events: none; visibility: hidden; }
 /* パイロット登録（js/15-pilot-profile.js）: メインメニューの上に重ねるフローティングウィンドウ */
 .pilot-setup-overlay {
   position: fixed;
@@ -1317,7 +1323,7 @@ html, body {
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px); }
+.comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px + var(--ui-top-extra)); }
 /* 横持ち: 画面が低く、照準の円弧と重なるので、画面の下側へ移す。画面の高さが機種で違うため、top ではなく bottom 基準にする */
 @media (orientation: landscape) {
   .comms-hud { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 34px); }
@@ -1363,7 +1369,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .hud-top-left {
   opacity: 0.8;
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ui-top-extra));
   left: max(10px, env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: column;
@@ -1432,7 +1438,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .hud-top-right {
   opacity: 0.8;
   position: absolute;
-  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ui-top-extra));
   right: max(10px, env(safe-area-inset-right, 0px));
   display: flex;
   flex-direction: column;
@@ -1482,7 +1488,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
     width: 264px;
   }
   .mode120-timer-banner {
-    top: max(6px, env(safe-area-inset-top, 0px));
+    top: calc(max(6px, env(safe-area-inset-top, 0px)) + var(--ui-top-extra));
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
@@ -1824,7 +1830,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 /* どんな状況でも画面上にエラーログを出すための最前面トリガー＆パネル */
 .force-err-trigger {
   position: fixed;
-  top: calc(env(safe-area-inset-top, 0px) + 6px);
+  top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ui-top-extra));
   left: 50%;
   transform: translateX(-50%);
   z-index: 2147483646;

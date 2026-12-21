@@ -12,6 +12,9 @@
 // ============================================================================
 'use strict';
 
+// iPhone / iPad のホーム画面から全画面で起動したとき: 上端のぼかしに掛からないよう上部の UI を下げる（css の --ui-top-extra）
+if (window.navigator.standalone === true) document.documentElement.classList.add('ios-fullscreen');
+
 let homeInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();          // ブラウザが勝手に出すバナーは止め、ボタンから出す
