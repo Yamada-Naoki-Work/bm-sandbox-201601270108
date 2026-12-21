@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00153.20261221_16-13-24]
+- The pilot and mech names in the bottom badge are no longer cut off with "…" while there is room: the width limit that kept the portrait badge clear of the SWAP button was removed (the badge sits below the button, and overlapping is acceptable). Names are only shortened if they would run past the screen width (portrait and landscape)
+- tests/smoke.js: section 22 uses a 13-character pilot name and checks that the names are not cut off
+
 [Ver.1.02.00152.20261221_16-11-45]
 - New: automatic update on launch. At startup the game fetches version.json (written by build.py with the current version) bypassing the cache, and if it differs from the running version it reopens the page once with ?r=<latest version> so that the browser or home screen app gets the newest files; the parameter is removed from the address after loading. Each new version triggers at most one reload, so an outdated cache cannot cause a reload loop. Because home screen apps are often resumed rather than restarted, the check also runs when the app comes back to the foreground while the main menu is shown (never during play). Nothing happens in the single-file build or when version.json cannot be read (js/17-version-check.js)
 - Checked with a local server: no reload when the versions match; exactly one reload, then the clean address, when they differ

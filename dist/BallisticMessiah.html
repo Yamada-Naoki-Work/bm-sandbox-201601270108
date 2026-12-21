@@ -1399,9 +1399,11 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   z-index: 12;
 }
 .pilot-badge-dock.side-right { left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
-/* 縦画面: 左下。下端は画面下部のバージョン表記（.build-version-footer）の上辺にそろえる。中央の SWAP ボタンにかからない幅まで */
+/* 縦画面: 左下。下端は画面下部のバージョン表記（.build-version-footer）の上辺にそろえる。
+   名前は省略しない（SWAP ボタンと重なってもよい）。画面の幅を超えるときだけ省略する */
 .pilot-badge-dock.portrait { bottom: 11px; }
-.pilot-badge-dock.portrait .pilot-badge { max-width: calc(50vw - 46px); }
+.pilot-badge-dock.portrait .pilot-badge,
+.pilot-badge-dock .pilot-badge { max-width: calc(100vw - 20px); }
 
 /* 上部HUD（状態パネル・ロック状況・トースト・右上ボタン） */
 .hud-top-left {
@@ -2400,7 +2402,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00152.20261221_16-11-45</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00153.20261221_16-13-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

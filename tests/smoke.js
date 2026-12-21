@@ -1317,7 +1317,7 @@ async function openPage(browser, opts = {}) {
       out.ok26 = !ok.disabled;
       set(nameIn, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1');  // 半角 27 文字
       out.over27 = ok.disabled;
-      set(nameIn, 'カナタ');
+      set(nameIn, 'あいうえおかきくけこさしす');
       document.querySelector('#pilotEmblemGrid [data-emblem="5"]').click();
       ok.click();
       out.closed = !ov.classList.contains('open');
@@ -1326,7 +1326,7 @@ async function openPage(browser, opts = {}) {
     });
     check('パイロット登録: 未登録なら初回にウィンドウが出て、空欄のままでも決定できる・エンブレムは8種', r.openAtFirst && !r.emptyDisabled && r.emblems === 8, r);
     check('パイロット登録: 全角13文字・半角26文字まで（それを超えると決定できない）', r.over14 && r.ok13 && r.ok26 && r.over27, r);
-    check('パイロット登録: 決定で保存され、ウィンドウが閉じる', r.closed && r.saved && r.saved.pilot === 'カナタ' && r.saved.mech === 'メサイア' && r.saved.emblem === 5, r);
+    check('パイロット登録: 決定で保存され、ウィンドウが閉じる', r.closed && r.saved && r.saved.pilot === 'あいうえおかきくけこさしす' && r.saved.mech === 'メサイア' && r.saved.emblem === 5, r);
     // iPhone でキーボードが閉じてもページが上へずれたままになる症状の再現: ページをずらしてから入力欄を離れると、元に戻る
     const scroll = await page.evaluate(async () => {
       const html = document.documentElement, body = document.body;
@@ -1350,11 +1350,11 @@ async function openPage(browser, opts = {}) {
       const b = document.getElementById('pilotBadge'), r = b.getBoundingClientRect();
       const em = b.querySelector('.pilot-badge-emblem').getBoundingClientRect();
       const pl = b.querySelector('.pilot-badge-pilot'), mc = b.querySelector('.pilot-badge-mech');
-      return { shown: getComputedStyle(b).display !== 'none', inDock: b.parentNode.id === 'pilotBadgeDock', left: r.left, top: r.top, bottom: r.bottom, right: r.right, footerTop: document.getElementById('buildVersionFooter').getBoundingClientRect().top, swapLeft: document.getElementById('centerSwapBtn').getBoundingClientRect().left, emblemLeftOfText: em.right <= pl.getBoundingClientRect().left + 1,
+      return { shown: getComputedStyle(b).display !== 'none', inDock: b.parentNode.id === 'pilotBadgeDock', left: r.left, top: r.top, bottom: r.bottom, right: r.right, footerTop: document.getElementById('buildVersionFooter').getBoundingClientRect().top, clipped: [...b.querySelectorAll('.pilot-badge-pilot, .pilot-badge-mech')].some((el) => el.scrollWidth > el.clientWidth + 1), swapLeft: document.getElementById('centerSwapBtn').getBoundingClientRect().left, emblemLeftOfText: em.right <= pl.getBoundingClientRect().left + 1,
         pilot: pl.textContent, mech: mc.textContent, pilotSmaller: parseFloat(getComputedStyle(pl).fontSize) < parseFloat(getComputedStyle(mc).fontSize),
         opacity: parseFloat(getComputedStyle(b.parentNode).opacity) };
     });
-    check('常時表示（縦）: 左下（下端はバージョン表記の上辺）に、エンブレム・1行目パイロット名（小さめ）・2行目機体名、不透明度 0.8、SWAP にかからない', portrait.shown && portrait.inDock && portrait.left < 40 && Math.abs(portrait.bottom - portrait.footerTop) < 2 && portrait.right <= portrait.swapLeft && portrait.emblemLeftOfText && portrait.pilot === 'カナタ' && portrait.mech === 'メサイア' && portrait.pilotSmaller && Math.abs(portrait.opacity - 0.8) < 1e-6, portrait);
+    check('常時表示（縦）: 左下（下端はバージョン表記の上辺）に、エンブレム・1行目パイロット名（小さめ）・2行目機体名、不透明度 0.8、名前を省略しない', portrait.shown && portrait.inDock && portrait.left < 40 && Math.abs(portrait.bottom - portrait.footerTop) < 2 && !portrait.clipped && portrait.emblemLeftOfText && portrait.pilot === 'あいうえおかきくけこさしす' && portrait.mech === 'メサイア' && portrait.pilotSmaller && Math.abs(portrait.opacity - 0.8) < 1e-6, portrait);
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => { lastHandedSide = 'RIGHT'; window.dispatchEvent(new Event('resize')); window.__step(20); });
     const landR = await page.evaluate(() => { const b = document.getElementById('pilotBadge').getBoundingClientRect(); return { inDock: document.getElementById('pilotBadge').parentNode.id === 'pilotBadgeDock', left: b.left, bottom: b.bottom, vw: innerWidth, vh: innerHeight }; });
