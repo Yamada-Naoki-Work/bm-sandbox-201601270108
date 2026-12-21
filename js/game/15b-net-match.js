@@ -15,6 +15,11 @@
 //       自機: 手元で先に動かし（予測）、ホストの位置と NET_SNAP_DIST 以上ずれたら合わせ、小さいずれは少しずつ寄せる
 //       HP・撃破・再出撃: ホストの値に従う（クライアントでは被弾しても HP を減らさない。11-combat.js）
 //   ・弾・爆発・火花などの見た目は各端末で作る（当たりと HP はホストだけが決める）
+//   ・射撃（00189）: 撃つかどうかは、その機体を操作している端末だけが決める。撃った瞬間に銃口の位置と弾の向き（散弾は全弾）、
+//       榴弾は出発点と着弾点を ctrl で送り、相手の端末はそれで同じ弾を撃ち直す（相手機の武装は自分では撃たない）。
+//       撃った時刻（送り手の時計）を付けて送り、届くまでにかかった時間（NET_LEAD_MAX まで）だけ弾・榴弾を先に進めるので、
+//       着弾の時刻と場所が両端末で揃う。相手の時計とのずれ（netMatch.clockOffsetMs）と往復時間（netMatch.rttMs）は
+//       ctrl の ping / pong で 1 秒ごとに測る（時計のずれがまだ測れていなければ、往復時間の半分で代用）
 // 通信量の目安: ホスト送信 約1KB/秒、クライアント送信 約0.3KB/秒（操作の多さで増える）
 // 主な定義: netMatch, netIsClient, netIsHost, netHostStartMatch, netBeginMatch, netQueueOutgoingCommand, netAfterSimStep, netFrame, netOnOpenMainMenu
 // ============================================================================
@@ -27,6 +32,8 @@ const NET_EXTRAPOLATE_MAX_MS = 150;      // 次が届かないとき、最後の
 const NET_SNAP_DIST = 4.0;               // 自機の位置がホストとこれ以上ずれたら、ホストの位置に合わせる（m）
 const NET_BLEND = 0.25;                  // それより小さいずれは、スナップショットごとにこの割合だけ寄せる
 const NET_BLEND_MIN = 0.05;              // これ以下のずれは直さない（m）
+const NET_PING_INTERVAL_MS = 1000;       // 往復時間を測る間隔
+const NET_LEAD_MAX = 0.15;               // 相手の弾を先に進める上限（秒）
 
 const NET_MSG_CMD = 0x10;                // ctrl: 操作コマンドのまとめ
 const NET_MSG_AIM = 0x20;                // state: 向き・ロックオン
@@ -55,8 +62,58 @@ const netMatch = {
   aimSeqIn: -1,
   interp: [],               // 相手機のスナップショット { t, x, y, z, vx, vy, vz, yaw, pitch }
   ownSnap: null,            // まだ自機に当てていない最新のスナップショット（自機の分）
-  stats: { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 }
+  stats: { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 },
+  rttMs: 0,
+  clockOffsetMs: null,      // 相手の時計 − こちらの時計（ms。performance.now の差）
+  lastPingMs: -1e9
 };
+
+// ---------------------------------------------------------------- 射撃の送受信（00189）
+const netR = (v, k = 100) => Math.round(v * k) / k;
+function netSendShot(armKey, weapon, muzzle, dirs) {
+  if (!netMatch.active || !BMNet.isConnected()) return;
+  BMNet.sendCtrl({ t: 'shot', at: netR(performance.now(), 10), a: armKey === 'LEFT' ? 0 : 1, w: weapon.code, m: [netR(muzzle.x), netR(muzzle.y), netR(muzzle.z)],
+    d: dirs.map((d) => [netR(d.x, 10000), netR(d.y, 10000), netR(d.z, 10000)]) });
+  netMatch.stats.shotOut++;
+}
+function netSendGrenade(weapon, start, impact) {
+  if (!netMatch.active || !BMNet.isConnected()) return;
+  BMNet.sendCtrl({ t: 'gren', at: netR(performance.now(), 10), w: weapon.code, s: [netR(start.x), netR(start.y), netR(start.z)], i: [netR(impact.x), netR(impact.y), netR(impact.z)] });
+  netMatch.stats.shotOut++;
+}
+// 相手が撃ってから、こちらに届くまでにかかった時間（秒）。時計のずれが測れていれば実際の時間、まだなら往復時間の半分
+function netLeadSec(sentAt) {
+  let lead = netEstimateOneWaySec();
+  if (Number.isFinite(sentAt) && netMatch.clockOffsetMs !== null) lead = (performance.now() - (sentAt - netMatch.clockOffsetMs)) / 1000;
+  return THREE.MathUtils.clamp(lead, 0, NET_LEAD_MAX);
+}
+function netReplayShot(msg) {
+  const e = netMatch.rival;
+  if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w] || !Array.isArray(msg.d) || !msg.d.length) return;
+  netMatch.stats.shotIn++;
+  fireArmShot(msg.a === 0 ? 'LEFT' : 'RIGHT', WEAPONS[msg.w], null, e.mech, {
+    muzzle: new THREE.Vector3(msg.m[0], msg.m[1], msg.m[2]),
+    dirs: msg.d.map((d) => new THREE.Vector3(d[0], d[1], d[2])),
+    lead: netLeadSec(msg.at)
+  });
+}
+function netReplayGrenade(msg) {
+  const e = netMatch.rival;
+  if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w]) return;
+  netMatch.stats.shotIn++;
+  spawnMechHostileGrenade(WEAPONS[msg.w], null, e.mech, {
+    start: new THREE.Vector3(msg.s[0], msg.s[1], msg.s[2]),
+    impact: new THREE.Vector3(msg.i[0], msg.i[1], msg.i[2]),
+    lead: netLeadSec(msg.at)
+  });
+  e.mech.leftRecoil = Math.min(1.1, (WEAPONS[msg.w].recoil || 0.65) * 1.15);
+}
+// 往復時間: 1 秒ごとに ping を送り、pong の戻りで測る（ゆっくり追従させる）
+function netPing(nowMs) {
+  if (nowMs - netMatch.lastPingMs < NET_PING_INTERVAL_MS) return;
+  netMatch.lastPingMs = nowMs;
+  BMNet.sendCtrl({ t: 'ping', ts: performance.now() });
+}
 
 function netIsActive() { return netMatch.active; }
 function netIsClient() { return netMatch.active && netMatch.role === 'client'; }
@@ -119,8 +176,8 @@ function netHostStartMatch() {
 function netBeginMatch(role, seed, area) {
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
-  Object.assign(netMatch, { active: true, role, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
-  netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 };
+  Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
+  netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
   startMode('DUEL', { seed });
@@ -164,6 +221,19 @@ function netEndByPeer(message) {
 BMNet.on('ctrl', (m) => {
   if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
+  else if (m.t === 'shot') netReplayShot(m);
+  else if (m.t === 'gren') netReplayGrenade(m);
+  else if (m.t === 'ping') BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() });
+  else if (m.t === 'pong' && Number.isFinite(m.ts)) {
+    const now = performance.now();
+    const rtt = Math.max(0, now - m.ts);
+    netMatch.rttMs = netMatch.rttMs > 0 ? netMatch.rttMs * 0.8 + rtt * 0.2 : rtt;
+    // 時計のずれ: 相手が pong を作った時刻は、こちらの ping と受信のちょうど中間とみなす
+    if (Number.isFinite(m.rt)) {
+      const off = m.rt - (m.ts + now) / 2;
+      netMatch.clockOffsetMs = netMatch.clockOffsetMs === null ? off : netMatch.clockOffsetMs * 0.8 + off * 0.2;
+    }
+  }
 });
 BMNet.on('lost', () => netEndByPeer(tx('net.lost')));
 BMNet.on('ctrlBin', (buf) => {
@@ -329,6 +399,7 @@ function netQueueOutgoingCommand(cmd) {
 
 function netFrame(nowMs) {
   if (!BMNet.isConnected()) return;
+  netPing(nowMs);
   if (netMatch.role === 'client') netSendClientInput(nowMs);
   else netSendHostSnapshot(nowMs);
 }

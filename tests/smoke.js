@@ -2177,7 +2177,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 40. 対人VS: 参加側（クライアント）の GR 榴弾と ATR の爆発が、ホストの画面にも出る ---
+  // --- 40. 対人VS: 射撃は撃った端末が決めて送り、相手の端末で同じ位置・向き・着弾点で撃ち直す（榴弾の着弾の時刻と場所が揃う） ---
   if (want('40')) {
     const H = await openPage(browser), C = await openPage(browser, { rndSeed: 777 });
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -2199,37 +2199,44 @@ async function openPage(browser, opts = {}) {
       await H.page.click('#netStartBtn');
       await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
       await run(120);
-      // ホストで2機を 90m 離して止める（GR の射程 40〜300m）。参加側は左腕を GR にして、ホストをロックオンする
+      // ホストで2機を 90m 離して止める（GR の射程 40〜300m）。両方とも左腕 GR・右腕 AR にして、お互いをロックオン
       await H.page.evaluate(() => {
         const e = netMatch.rival, gy = (x, z) => getGroundHeightAt(x, z);
-        mech.pos.set(0, gy(0, 60), 60); mech.vel.set(0, 0, 0); mech.yaw = 0;
-        e.mech.pos.set(0, gy(0, -30), -30); e.mech.vel.set(0, 0, 0); e.mech.yaw = Math.PI;
-        window.__hostLog = { grenades: 0, explosions: 0, atrBlasts: 0 };
-        const sg = spawnMechHostileGrenade; spawnMechHostileGrenade = (...a) => { window.__hostLog.grenades++; return sg(...a); };
-        const se = spawnAreaExplosion; spawnAreaExplosion = (...a) => { window.__hostLog.explosions++; return se(...a); };
+        mech.pos.set(45, gy(45, 60), 60); mech.vel.set(0, 0, 0); mech.yaw = 0;
+        e.mech.pos.set(45, gy(45, -30), -30); e.mech.vel.set(0, 0, 0); e.mech.yaw = Math.PI;
       });
       await run(30);
-      await C.page.evaluate(() => {
-        queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'GR' });
-        queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'ATR' });
+      const hook = (pg) => pg.evaluate(() => {
+        window.__log = { sentGren: [], gotGren: [], booms: [] };
+        const sg = netSendGrenade; netSendGrenade = (w, s, i) => { window.__log.sentGren.push({ i: [i.x, i.y, i.z], t: performance.now() / 1000 }); return sg(w, s, i); };
+        const rg = spawnMechHostileGrenade; spawnMechHostileGrenade = (w, t, sh, rp) => { const r = rg(w, t, sh, rp); const g = activeGrenades[activeGrenades.length - 1]; window.__log.gotGren.push({ i: [g.impactPos.x, g.impactPos.y, g.impactPos.z], lead: rp ? rp.lead : null, t: simTime }); return r; };
+        const se = spawnAreaExplosion; spawnAreaExplosion = (c, r, o) => { window.__log.booms.push({ c: [c.x, c.z], t: performance.now() / 1000 }); return se(c, r, o); };
       });
+      await hook(H.page); await hook(C.page);
+      for (const pg of [H.page, C.page]) await pg.evaluate(() => { queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'GR' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); });
       await run(12);
-      await C.page.evaluate(() => { resetLockState(netMatch.rival); window.__cliLog = { grenades: 0 }; const sp = spawnPlayerGrenade; spawnPlayerGrenade = (...a) => { window.__cliLog.grenades++; return sp(...a); }; });
-      out.before = await H.page.evaluate(() => ({ rivalArms: netMatch.rival.mech.equippedArms, rivalLocked: !!netMatch.rival.mech.lock.lockedTarget, dist: mech.pos.distanceTo(netMatch.rival.mech.pos) }));
+      for (const pg of [H.page, C.page]) await pg.evaluate(() => resetLockState(netMatch.rival));
       await run(600);
-      out.client = await C.page.evaluate(() => ({ ...window.__cliLog, locked: !!lockSystem.lockedTarget }));
-      out.host = await H.page.evaluate(() => ({ ...window.__hostLog, hp: mech.hp, rivalLocked: !!netMatch.rival.mech.lock.lockedTarget, arms: netMatch.rival.mech.equippedArms,
-        path: ['LEFT', 'RIGHT'].map((k) => { const m = netMatch.rival.mech; const w = WEAPONS[m.equippedArms[k]]; const sp = computeShotPath(k, w, playerAsTarget, m); return sp ? { clear: sp.clear, n: (sp.points || []).length } : null; }),
-        drop: netMatch.rival.mech.dropLocked, attack: enemyAttackEnabled, alive: netMatch.rival.alive, screen: gameModeState.screen,
-        armState: ['left', 'right'].map((k) => { const a = netMatch.rival.mech.lock[k]; return { lp: +(a.lockProgress || 0).toFixed(2), aim: +(a.aimRemaining ?? -1).toFixed(2), reload: +(a.reloadTimer || 0).toFixed(2), pend: a.pendingReload }; }) }));
+      for (const pg of [H.page, C.page]) await pg.evaluate(() => { resetLockState(null); autoFire = false; });   // 撃つのをやめて、届いていない分を待つ
+      await run(240);
+      const get = (pg) => pg.evaluate(() => ({ log: window.__log, stats: netMatch.stats, rtt: netMatch.rttMs, off: netMatch.clockOffsetMs, hp: mech.hp, rivalHp: netMatch.rival.hp, pos: [mech.pos.x, mech.pos.y, mech.pos.z], rpos: [netMatch.rival.mech.pos.x, netMatch.rival.mech.pos.z] }));
+      out.h = await get(H.page); out.c = await get(C.page);
       out.errors = H.errors.concat(C.errors);
     } catch (e) {
       out.fail = e.message;
       out.errors = H.errors.concat(C.errors);
     }
     await H.ctx.close(); await C.ctx.close();
-    if (process.env.BM_VERBOSE) console.log('40:', JSON.stringify(out));
-    check('対人VS: 参加側が GR を撃つと、ホストにも榴弾が飛んで爆発し、ホストの自機にダメージ（HP はホストが決める）', out.client && out.client.grenades >= 1 && out.host && out.host.grenades >= 1 && out.host.explosions >= 1 && out.host.hp < 1000, out);
+    if (process.env.BM_VERBOSE) console.log('40:', JSON.stringify(out).slice(0, 1500));
+    const same = (a, b) => a.length > 0 && a.length === b.length && a.every((x, k) => Math.hypot(x.i[0] - b[k].i[0], x.i[2] - b[k].i[2]) < 0.05);
+    const h = out.h || { log: { sentGren: [], gotGren: [], booms: [] }, stats: {} }, c = out.c || { log: { sentGren: [], gotGren: [], booms: [] }, stats: {} };
+    check('対人VS: 参加側の榴弾はホストでも同じ数・同じ着弾点で飛ぶ（ホストは自分では撃たず、届いた榴弾を撃ち直す）', same(c.log.sentGren, h.log.gotGren), { sent: c.log.sentGren, got: h.log.gotGren });
+    check('対人VS: ホストの榴弾も参加側で同じ数・同じ着弾点で飛ぶ', same(h.log.sentGren, c.log.gotGren), { sent: h.log.sentGren, got: c.log.gotGren });
+    const boomGap = (own, other) => own.log.sentGren.map((g) => { const a = own.log.booms.find((b) => Math.hypot(b.c[0] - g.i[0], b.c[1] - g.i[2]) < 0.5 && b.t >= g.t); const b2 = other.log.booms.find((b) => Math.hypot(b.c[0] - g.i[0], b.c[1] - g.i[2]) < 0.5 && b.t >= g.t); return a && b2 ? +((b2.t - own.off / 1000) - a.t).toFixed(3) : null; });
+    out.gaps = { client: boomGap(c, h), host: boomGap(h, c) };
+    check('対人VS: 撃ち直す榴弾は届くまでの時間だけ先に進め、着弾の時刻が両端末でほぼ揃う（ずれ 0.05 秒以内。テストは 2 ページを 6 フレームずつ交互に進めるので、実機より通信の遅れが不揃い）', c.rtt > 0 && h.rtt > 0 && h.log.gotGren.every((g) => g.lead >= 0 && g.lead <= 0.15) && [...out.gaps.client, ...out.gaps.host].every((d) => d !== null && Math.abs(d) <= 0.05), { gaps: out.gaps, leads: h.log.gotGren.map((g) => g.lead) });
+    check('対人VS: 弾（AR）も撃った端末の分だけ相手で撃ち直す（送った数 = 届いた数）', h.stats.shotOut > h.log.sentGren.length && c.stats.shotOut > c.log.sentGren.length && h.stats.shotOut === c.stats.shotIn && c.stats.shotOut === h.stats.shotIn, { h: h.stats, c: c.stats });
+    check('対人VS: HP はホストが決める（両端末の HP が一致）', Math.abs(h.hp - c.rivalHp) < 1 && Math.abs(c.hp - h.rivalHp) < 1, { h: [h.hp, h.rivalHp], c: [c.hp, c.rivalHp] });
     check('対人VS（GR・ATR）: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out);
   }
 

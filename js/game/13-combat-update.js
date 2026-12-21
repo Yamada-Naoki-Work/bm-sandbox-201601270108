@@ -101,18 +101,25 @@ function updateReticleAimPoint() {
 
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
 // target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
-function fireArmShot(armKey, weapon, target, shooter = mech) {
-  if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
+// replay: 対人VS で相手の端末が撃った弾を、こちらで同じ位置・向きで撃ち直すとき（15b-net-match.js の netReplayShot）
+//   { muzzle: Vector3, dirs: [Vector3...], lead: 秒 }。向きは届いたものを使い、乱数は使わない。lead 秒だけ弾を先に進める
+function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
+  if (gameModeState.screen !== 'PLAYING') return;
+  if (!replay && (!target || !target.alive)) return;
   const isLocal = shooter.isLocal;
   if (isLocal) triggerHaptic(weapon.vibrate);
-  const muzzle = getArmMuzzleWorldPos(armKey, shooter);
-  const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
-  const dist = muzzle.distanceTo(aimPos);
-  const tof = dist / weapon.bulletSpeed;
-  aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
-  compensateBulletDrop(muzzle, aimPos, weapon.bulletSpeed);   // 緩和された重力で落ちる分だけ上を狙う
-
-  const baseDir = aimPos.sub(muzzle).normalize();
+  const muzzle = replay ? replay.muzzle.clone() : getArmMuzzleWorldPos(armKey, shooter);
+  let baseDir;
+  if (replay) {
+    baseDir = replay.dirs[0].clone();
+  } else {
+    const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+    const dist = muzzle.distanceTo(aimPos);
+    const tof = dist / weapon.bulletSpeed;
+    aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
+    compensateBulletDrop(muzzle, aimPos, weapon.bulletSpeed);   // 緩和された重力で落ちる分だけ上を狙う
+    baseDir = aimPos.sub(muzzle).normalize();
+  }
   const spreadMul = getStableBurstSpreadMul(shooter);   // 安定射撃モード（固定中）は弾がまとまる
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
@@ -122,15 +129,26 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;
 
-  for (let i = 0; i < weapon.pellets; i++) {
-    const dir = baseDir.clone();
-    const sp = weapon.spread * spreadMul;
-    dir.x += (simRandom() - 0.5) * sp;
-    dir.y += (simRandom() - 0.5) * sp;
-    dir.z += (simRandom() - 0.5) * sp;
-    dir.normalize();
+  const sentDirs = [];
+  const pelletCount = replay ? replay.dirs.length : weapon.pellets;
+  for (let i = 0; i < pelletCount; i++) {
+    let dir;
+    if (replay) {
+      dir = replay.dirs[i].clone().normalize();
+    } else {
+      dir = baseDir.clone();
+      const sp = weapon.spread * spreadMul;
+      dir.x += (simRandom() - 0.5) * sp;
+      dir.y += (simRandom() - 0.5) * sp;
+      dir.z += (simRandom() - 0.5) * sp;
+      dir.normalize();
+    }
+    sentDirs.push(dir);
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
+    if (replay && replay.lead > 0) advanceProjectileForLead(projectiles[projectiles.length - 1], replay.lead);
   }
+  // 対人VS: 自分の射撃は、撃った瞬間の位置・向きを相手の端末へ送る（相手の端末は自分では撃つかどうかを決めず、これで撃ち直す）
+  if (isLocal && !replay && typeof netSendShot === 'function') netSendShot(armKey, weapon, muzzle, sentDirs);
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
     const kickMul = getBoostThrustMultiplier(shooter);
@@ -223,7 +241,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     return { ratio, ready, outOfRange, firing: isRecoiling, firstShotRatio: 1.0 };
   }
 
-  if (armState.burstRemaining > 0) {
+  if (armState.burstRemaining > 0 && !shooter.netReplayOnly) {
     armState.burstTimer -= dt;
     if (armState.burstTimer <= 0) {
       fireArmShot(armKey, w, target, shooter);
@@ -247,7 +265,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked;
+      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly;   // 対人VS の相手は撃ち直しだけ
       if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
         if (weaponCode === 'GR') {
           spawnPlayerGrenade(w, target, shooter);   // 自機以外は自機を狙う榴弾（11-combat.js の spawnMechHostileGrenade）

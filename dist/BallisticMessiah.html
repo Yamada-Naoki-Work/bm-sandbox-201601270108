@@ -2682,7 +2682,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00188.20261222_01-35-49</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00189.20261222_01-53-05</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -25462,6 +25462,8 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
   appendVaporTrailPoint(trail, startPos, true);
 
   if (isCoverActive(mech)) mech.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
+  // 対人VS: 投げた瞬間の出発点と着弾点を相手の端末へ送る（相手の端末はこれで同じ榴弾を投げ、着弾の時刻を合わせる）
+  if (typeof netSendGrenade === 'function') netSendGrenade(weapon, startPos, impactPos);
   activeGrenades.push({
     isPlayerGrenade: true,
     ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ
@@ -25486,10 +25488,13 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
 
 // 自機以外の機体（ライバル機・対人VS の相手）の GR: 敵の榴弾と同じく自機を狙って飛び、爆発で自機にダメージ（detonateGrenade）。
 // 数値は武器（GR）の値。衝撃の倍率は自機の榴弾と同じ 0.25
-function spawnMechHostileGrenade(weapon, target, shooter) {
-  const startPos = getArmMuzzleWorldPos('LEFT', shooter);
-  const { x: gx, z: gz } = clampArenaXZ(target.pos.x, target.pos.z, 4);
-  const impactPos = new THREE.Vector3(gx, getGroundHeightAt(gx, gz), gz);
+// replay: 対人VS で相手の端末が投げた榴弾を撃ち直すとき { start, impact, lead }（出発点・着弾点は相手の端末の値、lead 秒だけ先に進める）
+function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
+  const startPos = replay ? replay.start.clone() : getArmMuzzleWorldPos('LEFT', shooter);
+  let impactPos;
+  if (replay) impactPos = replay.impact.clone();
+  else { const c = clampArenaXZ(target.pos.x, target.pos.z, 4); impactPos = new THREE.Vector3(c.x, getGroundHeightAt(c.x, c.z), c.z); }
+  const gx = impactPos.x, gz = impactPos.z;
   const mesh = createGrenadeShellMesh(weapon.color);
   updateTracerMesh(mesh, startPos, new THREE.Vector3(gx - startPos.x, 0, gz - startPos.z));
   scene.add(mesh);
@@ -25508,7 +25513,7 @@ function spawnMechHostileGrenade(weapon, target, shooter) {
     damage: weapon.totalDamage,
     impactForce: weapon.impactForce || ENEMY_GRENADE_SPEC.impactForce,
     impactScale: 0.25,
-    elapsed: 0,
+    elapsed: replay ? Math.max(0, replay.lead || 0) : 0,
     flightTime: ENEMY_GRENADE_SPEC.flightTime,
     mesh,
     marker,
@@ -25700,6 +25705,15 @@ const ATR_BLAST_RADIUS = 7.0;               // ATR 重ライフル弾の爆発�
 
 const projectiles = [];
 const _grenadeDirTmp = new THREE.Vector3();
+
+// 対人VS で遅れて届いた相手の弾を、届くまでの時間（lead 秒）だけ先に進める（見た目と当たりの時刻を相手の端末に合わせる）。
+// 途中の当たりは調べない（lead は 0.1 秒以下なので、進む距離は弾速 × 0.1 秒まで）
+function advanceProjectileForLead(p, lead) {
+  if (!p || !(lead > 0)) return;
+  p.pos.addScaledVector(p.vel, lead);
+  p.life -= lead;
+  updateTracerMesh(p.mesh, p.pos, p.vel);
+}
 
 // lockRange: 最大ロック可能距離（m）。発射地点からこの距離までは重力が緩和される
 // ignoreObs: この弾が無視する障害物（カバー中の機体が撃った弾は、接触している遮蔽物を通り抜ける）
@@ -27008,6 +27022,9 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   }
 
   // 武装（自機と同じ処理。敵の攻撃 OFF のときは撃たない）
+  // 対人VS の相手は、こちらでは弾を撃つかどうかを決めない（相手の端末が撃った弾が届いたら撃ち直す。15b-net-match.js の netReplayShot）。
+  // 近接（ブレード）の準備は進める（TAP の斬撃は操作コマンドで届き、ここで準備ができていれば斬る）
+  m.netReplayOnly = Boolean(e.netControlled);
   const lockedTarget = enemyAttackEnabled ? m.lock.lockedTarget : null;
   updateArmWeapon('LEFT', m.lock.left, lockedTarget, dist, dt, m);
   updateArmWeapon('RIGHT', m.lock.right, lockedTarget, dist, dt, m);
@@ -27661,18 +27678,25 @@ function updateReticleAimPoint() {
 
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
 // target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
-function fireArmShot(armKey, weapon, target, shooter = mech) {
-  if (!target || !target.alive || gameModeState.screen !== 'PLAYING') return;
+// replay: 対人VS で相手の端末が撃った弾を、こちらで同じ位置・向きで撃ち直すとき（15b-net-match.js の netReplayShot）
+//   { muzzle: Vector3, dirs: [Vector3...], lead: 秒 }。向きは届いたものを使い、乱数は使わない。lead 秒だけ弾を先に進める
+function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
+  if (gameModeState.screen !== 'PLAYING') return;
+  if (!replay && (!target || !target.alive)) return;
   const isLocal = shooter.isLocal;
   if (isLocal) triggerHaptic(weapon.vibrate);
-  const muzzle = getArmMuzzleWorldPos(armKey, shooter);
-  const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
-  const dist = muzzle.distanceTo(aimPos);
-  const tof = dist / weapon.bulletSpeed;
-  aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
-  compensateBulletDrop(muzzle, aimPos, weapon.bulletSpeed);   // 緩和された重力で落ちる分だけ上を狙う
-
-  const baseDir = aimPos.sub(muzzle).normalize();
+  const muzzle = replay ? replay.muzzle.clone() : getArmMuzzleWorldPos(armKey, shooter);
+  let baseDir;
+  if (replay) {
+    baseDir = replay.dirs[0].clone();
+  } else {
+    const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+    const dist = muzzle.distanceTo(aimPos);
+    const tof = dist / weapon.bulletSpeed;
+    aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
+    compensateBulletDrop(muzzle, aimPos, weapon.bulletSpeed);   // 緩和された重力で落ちる分だけ上を狙う
+    baseDir = aimPos.sub(muzzle).normalize();
+  }
   const spreadMul = getStableBurstSpreadMul(shooter);   // 安定射撃モード（固定中）は弾がまとまる
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
@@ -27682,15 +27706,26 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;
 
-  for (let i = 0; i < weapon.pellets; i++) {
-    const dir = baseDir.clone();
-    const sp = weapon.spread * spreadMul;
-    dir.x += (simRandom() - 0.5) * sp;
-    dir.y += (simRandom() - 0.5) * sp;
-    dir.z += (simRandom() - 0.5) * sp;
-    dir.normalize();
+  const sentDirs = [];
+  const pelletCount = replay ? replay.dirs.length : weapon.pellets;
+  for (let i = 0; i < pelletCount; i++) {
+    let dir;
+    if (replay) {
+      dir = replay.dirs[i].clone().normalize();
+    } else {
+      dir = baseDir.clone();
+      const sp = weapon.spread * spreadMul;
+      dir.x += (simRandom() - 0.5) * sp;
+      dir.y += (simRandom() - 0.5) * sp;
+      dir.z += (simRandom() - 0.5) * sp;
+      dir.normalize();
+    }
+    sentDirs.push(dir);
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
+    if (replay && replay.lead > 0) advanceProjectileForLead(projectiles[projectiles.length - 1], replay.lead);
   }
+  // 対人VS: 自分の射撃は、撃った瞬間の位置・向きを相手の端末へ送る（相手の端末は自分では撃つかどうかを決めず、これで撃ち直す）
+  if (isLocal && !replay && typeof netSendShot === 'function') netSendShot(armKey, weapon, muzzle, sentDirs);
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
     const kickMul = getBoostThrustMultiplier(shooter);
@@ -27783,7 +27818,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     return { ratio, ready, outOfRange, firing: isRecoiling, firstShotRatio: 1.0 };
   }
 
-  if (armState.burstRemaining > 0) {
+  if (armState.burstRemaining > 0 && !shooter.netReplayOnly) {
     armState.burstTimer -= dt;
     if (armState.burstTimer <= 0) {
       fireArmShot(armKey, w, target, shooter);
@@ -27807,7 +27842,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked;
+      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly;   // 対人VS の相手は撃ち直しだけ
       if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
         if (weaponCode === 'GR') {
           spawnPlayerGrenade(w, target, shooter);   // 自機以外は自機を狙う榴弾（11-combat.js の spawnMechHostileGrenade）
@@ -30633,6 +30668,11 @@ function drawOverlay2D() {
 //       自機: 手元で先に動かし（予測）、ホストの位置と NET_SNAP_DIST 以上ずれたら合わせ、小さいずれは少しずつ寄せる
 //       HP・撃破・再出撃: ホストの値に従う（クライアントでは被弾しても HP を減らさない。11-combat.js）
 //   ・弾・爆発・火花などの見た目は各端末で作る（当たりと HP はホストだけが決める）
+//   ・射撃（00189）: 撃つかどうかは、その機体を操作している端末だけが決める。撃った瞬間に銃口の位置と弾の向き（散弾は全弾）、
+//       榴弾は出発点と着弾点を ctrl で送り、相手の端末はそれで同じ弾を撃ち直す（相手機の武装は自分では撃たない）。
+//       撃った時刻（送り手の時計）を付けて送り、届くまでにかかった時間（NET_LEAD_MAX まで）だけ弾・榴弾を先に進めるので、
+//       着弾の時刻と場所が両端末で揃う。相手の時計とのずれ（netMatch.clockOffsetMs）と往復時間（netMatch.rttMs）は
+//       ctrl の ping / pong で 1 秒ごとに測る（時計のずれがまだ測れていなければ、往復時間の半分で代用）
 // 通信量の目安: ホスト送信 約1KB/秒、クライアント送信 約0.3KB/秒（操作の多さで増える）
 // 主な定義: netMatch, netIsClient, netIsHost, netHostStartMatch, netBeginMatch, netQueueOutgoingCommand, netAfterSimStep, netFrame, netOnOpenMainMenu
 // ============================================================================
@@ -30645,6 +30685,8 @@ const NET_EXTRAPOLATE_MAX_MS = 150;      // 次が届かないとき、最後の
 const NET_SNAP_DIST = 4.0;               // 自機の位置がホストとこれ以上ずれたら、ホストの位置に合わせる（m）
 const NET_BLEND = 0.25;                  // それより小さいずれは、スナップショットごとにこの割合だけ寄せる
 const NET_BLEND_MIN = 0.05;              // これ以下のずれは直さない（m）
+const NET_PING_INTERVAL_MS = 1000;       // 往復時間を測る間隔
+const NET_LEAD_MAX = 0.15;               // 相手の弾を先に進める上限（秒）
 
 const NET_MSG_CMD = 0x10;                // ctrl: 操作コマンドのまとめ
 const NET_MSG_AIM = 0x20;                // state: 向き・ロックオン
@@ -30673,8 +30715,58 @@ const netMatch = {
   aimSeqIn: -1,
   interp: [],               // 相手機のスナップショット { t, x, y, z, vx, vy, vz, yaw, pitch }
   ownSnap: null,            // まだ自機に当てていない最新のスナップショット（自機の分）
-  stats: { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 }
+  stats: { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 },
+  rttMs: 0,
+  clockOffsetMs: null,      // 相手の時計 − こちらの時計（ms。performance.now の差）
+  lastPingMs: -1e9
 };
+
+// ---------------------------------------------------------------- 射撃の送受信（00189）
+const netR = (v, k = 100) => Math.round(v * k) / k;
+function netSendShot(armKey, weapon, muzzle, dirs) {
+  if (!netMatch.active || !BMNet.isConnected()) return;
+  BMNet.sendCtrl({ t: 'shot', at: netR(performance.now(), 10), a: armKey === 'LEFT' ? 0 : 1, w: weapon.code, m: [netR(muzzle.x), netR(muzzle.y), netR(muzzle.z)],
+    d: dirs.map((d) => [netR(d.x, 10000), netR(d.y, 10000), netR(d.z, 10000)]) });
+  netMatch.stats.shotOut++;
+}
+function netSendGrenade(weapon, start, impact) {
+  if (!netMatch.active || !BMNet.isConnected()) return;
+  BMNet.sendCtrl({ t: 'gren', at: netR(performance.now(), 10), w: weapon.code, s: [netR(start.x), netR(start.y), netR(start.z)], i: [netR(impact.x), netR(impact.y), netR(impact.z)] });
+  netMatch.stats.shotOut++;
+}
+// 相手が撃ってから、こちらに届くまでにかかった時間（秒）。時計のずれが測れていれば実際の時間、まだなら往復時間の半分
+function netLeadSec(sentAt) {
+  let lead = netEstimateOneWaySec();
+  if (Number.isFinite(sentAt) && netMatch.clockOffsetMs !== null) lead = (performance.now() - (sentAt - netMatch.clockOffsetMs)) / 1000;
+  return THREE.MathUtils.clamp(lead, 0, NET_LEAD_MAX);
+}
+function netReplayShot(msg) {
+  const e = netMatch.rival;
+  if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w] || !Array.isArray(msg.d) || !msg.d.length) return;
+  netMatch.stats.shotIn++;
+  fireArmShot(msg.a === 0 ? 'LEFT' : 'RIGHT', WEAPONS[msg.w], null, e.mech, {
+    muzzle: new THREE.Vector3(msg.m[0], msg.m[1], msg.m[2]),
+    dirs: msg.d.map((d) => new THREE.Vector3(d[0], d[1], d[2])),
+    lead: netLeadSec(msg.at)
+  });
+}
+function netReplayGrenade(msg) {
+  const e = netMatch.rival;
+  if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w]) return;
+  netMatch.stats.shotIn++;
+  spawnMechHostileGrenade(WEAPONS[msg.w], null, e.mech, {
+    start: new THREE.Vector3(msg.s[0], msg.s[1], msg.s[2]),
+    impact: new THREE.Vector3(msg.i[0], msg.i[1], msg.i[2]),
+    lead: netLeadSec(msg.at)
+  });
+  e.mech.leftRecoil = Math.min(1.1, (WEAPONS[msg.w].recoil || 0.65) * 1.15);
+}
+// 往復時間: 1 秒ごとに ping を送り、pong の戻りで測る（ゆっくり追従させる）
+function netPing(nowMs) {
+  if (nowMs - netMatch.lastPingMs < NET_PING_INTERVAL_MS) return;
+  netMatch.lastPingMs = nowMs;
+  BMNet.sendCtrl({ t: 'ping', ts: performance.now() });
+}
 
 function netIsActive() { return netMatch.active; }
 function netIsClient() { return netMatch.active && netMatch.role === 'client'; }
@@ -30737,8 +30829,8 @@ function netHostStartMatch() {
 function netBeginMatch(role, seed, area) {
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
-  Object.assign(netMatch, { active: true, role, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
-  netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 };
+  Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
+  netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
   startMode('DUEL', { seed });
@@ -30782,6 +30874,19 @@ function netEndByPeer(message) {
 BMNet.on('ctrl', (m) => {
   if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
+  else if (m.t === 'shot') netReplayShot(m);
+  else if (m.t === 'gren') netReplayGrenade(m);
+  else if (m.t === 'ping') BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() });
+  else if (m.t === 'pong' && Number.isFinite(m.ts)) {
+    const now = performance.now();
+    const rtt = Math.max(0, now - m.ts);
+    netMatch.rttMs = netMatch.rttMs > 0 ? netMatch.rttMs * 0.8 + rtt * 0.2 : rtt;
+    // 時計のずれ: 相手が pong を作った時刻は、こちらの ping と受信のちょうど中間とみなす
+    if (Number.isFinite(m.rt)) {
+      const off = m.rt - (m.ts + now) / 2;
+      netMatch.clockOffsetMs = netMatch.clockOffsetMs === null ? off : netMatch.clockOffsetMs * 0.8 + off * 0.2;
+    }
+  }
 });
 BMNet.on('lost', () => netEndByPeer(tx('net.lost')));
 BMNet.on('ctrlBin', (buf) => {
@@ -30947,6 +31052,7 @@ function netQueueOutgoingCommand(cmd) {
 
 function netFrame(nowMs) {
   if (!BMNet.isConnected()) return;
+  netPing(nowMs);
   if (netMatch.role === 'client') netSendClientInput(nowMs);
   else netSendHostSnapshot(nowMs);
 }

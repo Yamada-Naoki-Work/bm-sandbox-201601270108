@@ -505,6 +505,8 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
   appendVaporTrailPoint(trail, startPos, true);
 
   if (isCoverActive(mech)) mech.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
+  // 対人VS: 投げた瞬間の出発点と着弾点を相手の端末へ送る（相手の端末はこれで同じ榴弾を投げ、着弾の時刻を合わせる）
+  if (typeof netSendGrenade === 'function') netSendGrenade(weapon, startPos, impactPos);
   activeGrenades.push({
     isPlayerGrenade: true,
     ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ
@@ -529,10 +531,13 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
 
 // 自機以外の機体（ライバル機・対人VS の相手）の GR: 敵の榴弾と同じく自機を狙って飛び、爆発で自機にダメージ（detonateGrenade）。
 // 数値は武器（GR）の値。衝撃の倍率は自機の榴弾と同じ 0.25
-function spawnMechHostileGrenade(weapon, target, shooter) {
-  const startPos = getArmMuzzleWorldPos('LEFT', shooter);
-  const { x: gx, z: gz } = clampArenaXZ(target.pos.x, target.pos.z, 4);
-  const impactPos = new THREE.Vector3(gx, getGroundHeightAt(gx, gz), gz);
+// replay: 対人VS で相手の端末が投げた榴弾を撃ち直すとき { start, impact, lead }（出発点・着弾点は相手の端末の値、lead 秒だけ先に進める）
+function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
+  const startPos = replay ? replay.start.clone() : getArmMuzzleWorldPos('LEFT', shooter);
+  let impactPos;
+  if (replay) impactPos = replay.impact.clone();
+  else { const c = clampArenaXZ(target.pos.x, target.pos.z, 4); impactPos = new THREE.Vector3(c.x, getGroundHeightAt(c.x, c.z), c.z); }
+  const gx = impactPos.x, gz = impactPos.z;
   const mesh = createGrenadeShellMesh(weapon.color);
   updateTracerMesh(mesh, startPos, new THREE.Vector3(gx - startPos.x, 0, gz - startPos.z));
   scene.add(mesh);
@@ -551,7 +556,7 @@ function spawnMechHostileGrenade(weapon, target, shooter) {
     damage: weapon.totalDamage,
     impactForce: weapon.impactForce || ENEMY_GRENADE_SPEC.impactForce,
     impactScale: 0.25,
-    elapsed: 0,
+    elapsed: replay ? Math.max(0, replay.lead || 0) : 0,
     flightTime: ENEMY_GRENADE_SPEC.flightTime,
     mesh,
     marker,
@@ -743,6 +748,15 @@ const ATR_BLAST_RADIUS = 7.0;               // ATR 重ライフル弾の爆発�
 
 const projectiles = [];
 const _grenadeDirTmp = new THREE.Vector3();
+
+// 対人VS で遅れて届いた相手の弾を、届くまでの時間（lead 秒）だけ先に進める（見た目と当たりの時刻を相手の端末に合わせる）。
+// 途中の当たりは調べない（lead は 0.1 秒以下なので、進む距離は弾速 × 0.1 秒まで）
+function advanceProjectileForLead(p, lead) {
+  if (!p || !(lead > 0)) return;
+  p.pos.addScaledVector(p.vel, lead);
+  p.life -= lead;
+  updateTracerMesh(p.mesh, p.pos, p.vel);
+}
 
 // lockRange: 最大ロック可能距離（m）。発射地点からこの距離までは重力が緩和される
 // ignoreObs: この弾が無視する障害物（カバー中の機体が撃った弾は、接触している遮蔽物を通り抜ける）

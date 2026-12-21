@@ -4,6 +4,14 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00189.20261222_01-53-05]
+- Online VS: shots are now decided only by the device that controls the mech, then replayed on the other device, so grenades land at the same time and place on both screens (and bullets fly the same). Before, each device decided on its own when the opponent fired (lock timing, line of fire), so shots and grenade impacts drifted apart or were missing
+  - When you fire, the muzzle position and every bullet direction (all shotgun pellets) are sent; for a grenade, its start and impact points. Each message carries the sender's clock time
+  - The receiving device no longer fires the opponent's guns by itself. It re-fires the received shots with exactly those positions/directions and advances them by the time the message took to arrive (up to 0.15 s), so impacts line up. Blade attacks still come through the TAP command as before
+  - Round-trip time and the clock difference between the two devices are measured with a ping every second (netMatch.rttMs / clockOffsetMs)
+  - HP is still decided by the host
+- Test item 40 rewritten (both sides fire GR and AR at each other: same number of shots and same impact points on both pages, impact times within 0.05 s, shots sent = shots received, HP agrees)
+
 [Ver.1.02.00188.20261222_01-35-49]
 - Fix (online VS): the guest's GR grenades did not appear on the host's screen (and never exploded there). On the host the guest's mech is the rival, and its GR line-of-fire check was done as a straight bullet path, so any obstacle between the two mechs (e.g. waist-high cover) made it "unable to fire" and the host never launched the grenade. Grenades from the rival / opponent are now checked along the real arc, like the local player's, so the host launches them and they explode and deal damage there. The same applies to the host's grenades on the guest's screen and to the single-player rival
 - Test item 40 (two pages: guest fires GR, host shows the grenade and explosion and takes damage)

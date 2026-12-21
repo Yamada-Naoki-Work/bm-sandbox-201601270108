@@ -224,6 +224,9 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   }
 
   // 武装（自機と同じ処理。敵の攻撃 OFF のときは撃たない）
+  // 対人VS の相手は、こちらでは弾を撃つかどうかを決めない（相手の端末が撃った弾が届いたら撃ち直す。15b-net-match.js の netReplayShot）。
+  // 近接（ブレード）の準備は進める（TAP の斬撃は操作コマンドで届き、ここで準備ができていれば斬る）
+  m.netReplayOnly = Boolean(e.netControlled);
   const lockedTarget = enemyAttackEnabled ? m.lock.lockedTarget : null;
   updateArmWeapon('LEFT', m.lock.left, lockedTarget, dist, dt, m);
   updateArmWeapon('RIGHT', m.lock.right, lockedTarget, dist, dt, m);
