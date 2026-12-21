@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00181.20261221_22-56-48]
+- Smoother explosion fire gradient: the three fireball layers now use a soft-edged shader. Each layer goes from a hot centre colour to an edge colour and fades smoothly to transparent towards its silhouette (outer: orange to dark red, middle: yellow-orange to orange, core: white to pale yellow), so the layers blend without visible steps (makeAreaFireMat in js/game/07b-area-explosion.js)
+- Brighter bullets and bullet trails: the core is whitened more (player/rival weapons 0.55 -> 0.75, enemy shots 0.25 -> 0.42), the glow layer is stronger (opacity 0.42 -> 0.78) and a wide soft halo layer was added. Bullet trails are now additive (glowing) with higher opacity (0.26 -> 0.62, enemy 0.28 -> 0.55) and a slightly whitened colour. Grenade shells get the same brighter body
+- Fingerprint updated (particle counts only)
+
 [Ver.1.02.00180.20261221_22-50-07]
 - Explosions now have a sonic boom: a spherical shock wave races out from the blast faster than the fireball (to 2.6x the blast radius in 0.3 s), drawn as a camera-facing white/pale blue ring (same ring pattern as the thruster sonic boom) with a fainter inner ring slightly behind (js/game/07b-area-explosion.js)
 - New muzzle flash for every solid-projectile shot (player, rival, ground enemy mechs, drones): a white-hot flash coloured on the flame temperature scale (white centre fading to yellow and orange) plus a short forward plume and bright streaks. Its size, length and number of streaks scale with the shot's impact force (strength = sqrt(impact / 19), so ATR is the biggest), and it is visible only for an instant (about 0.04 s for AR, 0.055 s for ATR). Replaces the weapon-coloured square particles at the muzzle (spawnMuzzleFlash in js/game/07-ground-friction.js). Grenade launches are unchanged

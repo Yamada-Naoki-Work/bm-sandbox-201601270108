@@ -2032,6 +2032,12 @@ async function openPage(browser, opts = {}) {
       const tgt = enemies.find((e) => e.alive && e.kind !== 'RIVAL');
       fireArmShot('RIGHT', WEAPONS.AR, tgt, mech);
       out.shotFlash = muzzleFlashPool.filter((f) => f.active).length;
+      // 弾は芯・光・にじむ光の3層で、尾は加算合成で光る。爆発の炎は縁へなめらかに透明になる材質
+      const pr = projectiles[projectiles.length - 1];
+      out.bullet = { layers: pr.mesh.children.length, trailAdd: pr.trail.mat.blending === THREE.AdditiveBlending, trailOp: pr.trail.mat.opacity };
+      spawnAreaExplosion(new THREE.Vector3(0, 5, -20), 5);
+      const fx2 = areaExplosions[areaExplosions.length - 1];
+      out.fireShader = ['outerMat', 'midMat', 'coreMat'].every((k) => fx2[k].isShaderMaterial && fx2[k].uniforms.uSoft.value > 0);
       // カタパルト: 最初の候補の前方を塞ぐと引き直して、前方 50m が空いた位置から射出する
       const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
       const wall = { x: 0, z: edge - 25, w: 30, h: 80, d: 4, baseY: 0, topY: 80, halfW: 15, halfD: 2, isWaistHigh: false };
@@ -2056,6 +2062,8 @@ async function openPage(browser, opts = {}) {
     check('マズルフラッシュ: 衝撃力に比例して派手（ATR は AR より大きく、光の筋も多い）', r.atr.size > r.ar.size * 1.5 && r.atr.sparks > r.ar.sparks, { ar: r.ar, atr: r.atr });
     check('マズルフラッシュ: 見えるのは一瞬（ATR でも 4 フレーム以内）・色は白熱（武器の色ではない）', r.ar.frames <= 3 && r.atr.frames <= 4 && r.ar.color === 'fff6e0', { ar: r.ar, atr: r.atr });
     check('マズルフラッシュ: 実際の射撃で出る', r.shotFlash >= 2, r.shotFlash);
+    check('弾: 芯・光・にじむ光の3層、尾は加算合成で光る（不透明度 0.5 以上）', r.bullet.layers === 3 && r.bullet.trailAdd && r.bullet.trailOp >= 0.5, r.bullet);
+    check('爆発: 炎の球は縁へなめらかに透明になる材質（3層とも）', r.fireShader === true, r.fireShader);
     check('カタパルト: 前方 50m が塞がれていれば射出位置を引き直し、空いた位置から射出する', r.reroll.attempts > 1 && r.reroll.attempts <= 4 && r.reroll.clear >= 50 && Math.abs(r.reroll.x) > 1, r.reroll);
     check('カタパルト: 塞がれていなければ1回目の位置のまま（引き直さない）', r.noBlock.attempts === 1 && Math.abs(r.noBlock.x) < 1e-6, r.noBlock);
     check('カタパルト: 全部塞がれていても引き直しは3回まで（候補は4つ）', r.allBlocked.attempts === 4, r.allBlocked);

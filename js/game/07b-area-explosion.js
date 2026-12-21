@@ -26,6 +26,50 @@ const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
 const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
 const areaExplosions = [];
 
+// 炎の球の材質: 球の中心ほど明るく芯の色、縁へなめらかに外周の色へ移って透明になる（縁の段差が出ないよう、
+// 視線と面の向きの角度でグラデーションを付ける。加算合成なので、3層の球が重なっても境目が目立たない）
+//   centerHex: 中心の色、edgeHex: 縁の色、soft: 縁の透明への落ち方（大きいほど縁が早く消える）
+const AREA_FIRE_VERT = `
+  varying vec3 vN;
+  varying vec3 vV;
+  void main() {
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vN = normalize(normalMatrix * normal);
+    vV = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+const AREA_FIRE_FRAG = `
+  uniform vec3 uCenter;
+  uniform vec3 uEdge;
+  uniform float uOpacity;
+  uniform float uSoft;
+  varying vec3 vN;
+  varying vec3 vV;
+  void main() {
+    float f = clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0);   // 1 = 球の中心、0 = 縁
+    float c = smoothstep(0.0, 1.0, f);
+    vec3 col = mix(uEdge, uCenter, c * c);
+    float a = pow(smoothstep(0.0, 1.0, f), uSoft) * uOpacity;
+    gl_FragColor = vec4(col, a);
+  }
+`;
+function makeAreaFireMat(centerHex, edgeHex, soft) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uCenter: { value: new THREE.Color(centerHex) },
+      uEdge: { value: new THREE.Color(edgeHex) },
+      uOpacity: { value: 1.0 },
+      uSoft: { value: soft }
+    },
+    vertexShader: AREA_FIRE_VERT,
+    fragmentShader: AREA_FIRE_FRAG,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+}
+
 function makeAreaExplosionMat(colorHex) {
   return new THREE.MeshBasicMaterial({
     color: colorHex,
@@ -44,13 +88,14 @@ function spawnAreaExplosion(center, radius, opts = {}) {
   // ---- 炎の球（全周囲に膨らむ）----
   const group = new THREE.Group();
   group.position.copy(center);
-  const outerMat = makeAreaExplosionMat(0xff5a1a);
+  // 外側の炎（中心 橙 → 縁 暗い赤）・中間（黄橙 → 橙）・白熱の芯（白 → 淡い黄）。どれも縁へなめらかに透明になる
+  const outerMat = makeAreaFireMat(0xff7424, 0x9c1c06, 0.9);
   const outer = new THREE.Mesh(areaFireballGeo, outerMat);
   group.add(outer);
-  const midMat = makeAreaExplosionMat(0xffa31a);
+  const midMat = makeAreaFireMat(0xffb43c, 0xff5a1a, 1.3);
   const mid = new THREE.Mesh(areaFireballGeo, midMat);
   group.add(mid);
-  const coreMat = makeAreaExplosionMat(0xfff2c4);
+  const coreMat = makeAreaFireMat(0xffffff, 0xffd27a, 1.8);
   const core = new THREE.Mesh(areaFireballGeo, coreMat);
   group.add(core);
   scene.add(group);
@@ -142,11 +187,11 @@ function updateAreaExplosions(dt) {
     const grow = 1.0 - Math.pow(1.0 - Math.min(1, prog * 2.2), 3);   // 最初の 45% で一気に膨らむ
     const r = fx.radius;
     fx.outer.scale.setScalar(Math.max(0.2, r * 0.95 * grow));
-    fx.outerMat.opacity = Math.pow(1.0 - prog, 1.4) * 0.85;
+    fx.outerMat.uniforms.uOpacity.value = Math.pow(1.0 - prog, 1.4) * 0.9;
     fx.mid.scale.setScalar(Math.max(0.2, r * 0.72 * grow));
-    fx.midMat.opacity = Math.pow(1.0 - prog, 1.8) * 0.95;
+    fx.midMat.uniforms.uOpacity.value = Math.pow(1.0 - prog, 1.8) * 0.95;
     fx.core.scale.setScalar(Math.max(0.15, r * 0.42 * Math.sin(Math.min(1, prog * 1.6) * Math.PI)));
-    fx.coreMat.opacity = Math.pow(1.0 - prog, 2.4);
+    fx.coreMat.uniforms.uOpacity.value = Math.pow(1.0 - prog, 2.4);
 
     const fp = Math.min(1, fx.age / AREA_EXPLOSION_FLASH_LIFE);
     const flashSize = r * (2.2 + 1.4 * fp);

@@ -34,6 +34,8 @@ function createVaporTrail(opts = {}) {
   const colorHex = opts.color !== undefined ? opts.color : bmHex('slate-300');
   const baseOpacity = opts.opacity !== undefined ? opts.opacity : 0.24;
   const lineWidth = opts.lineWidth || 1.2;
+  // additive: 加算合成で光らせる（弾の尾など）。尾の先へは暗く＝透明になる。通常の合成では尾の色の明るさを 0.78 倍に抑える
+  const additive = opts.additive === true;
 
   const quadCount = Math.max(1, maxPoints - 1);
   const positions = new Float32Array(quadCount * 6 * 3);
@@ -49,7 +51,8 @@ function createVaporTrail(opts = {}) {
     transparent: true,
     opacity: baseOpacity,
     depthWrite: false,
-    side: THREE.DoubleSide
+    side: THREE.DoubleSide,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
   });
   const mesh = new THREE.Mesh(geo, mat);
   mesh.visible = false;
@@ -62,8 +65,9 @@ function createVaporTrail(opts = {}) {
   const lineMat = new THREE.LineBasicMaterial({
     color: colorHex,
     transparent: true,
-    opacity: Math.min(0.32, baseOpacity * 0.85),
-    depthWrite: false
+    opacity: additive ? baseOpacity * 0.85 : Math.min(0.32, baseOpacity * 0.85),
+    depthWrite: false,
+    blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending
   });
   const lineMesh = new THREE.Line(lineGeo, lineMat);
   lineMesh.visible = false;
@@ -77,6 +81,7 @@ function createVaporTrail(opts = {}) {
     lifetime,
     baseColor: new THREE.Color(colorHex),
     baseOpacity,
+    colorGain: additive ? 1.0 : 0.78,
     width: Math.max(0.018, lineWidth * 0.026),
     detached: false,
     dead: false,
@@ -236,12 +241,12 @@ function rebuildVaporTrailGeometry(trail, camPos) {
     const bx0 = pB.pos.x - sx * wB, by0 = pB.pos.y - sy * wB, bz0 = pB.pos.z - sz * wB;
     const bx1 = pB.pos.x + sx * wB, by1 = pB.pos.y + sy * wB, bz1 = pB.pos.z + sz * wB;
 
-    const rA = trail.baseColor.r * ageFactorA * 0.78;
-    const gA = trail.baseColor.g * ageFactorA * 0.78;
-    const bA = trail.baseColor.b * ageFactorA * 0.78;
-    const rB = trail.baseColor.r * ageFactorB * 0.78;
-    const gB = trail.baseColor.g * ageFactorB * 0.78;
-    const bB = trail.baseColor.b * ageFactorB * 0.78;
+    const rA = trail.baseColor.r * ageFactorA * trail.colorGain;
+    const gA = trail.baseColor.g * ageFactorA * trail.colorGain;
+    const bA = trail.baseColor.b * ageFactorA * trail.colorGain;
+    const rB = trail.baseColor.r * ageFactorB * trail.colorGain;
+    const gB = trail.baseColor.g * ageFactorB * trail.colorGain;
+    const bB = trail.baseColor.b * ageFactorB * trail.colorGain;
 
     pArr[vIdx] = ax0; pArr[vIdx + 1] = ay0; pArr[vIdx + 2] = az0;
     cArr[vIdx] = rA;  cArr[vIdx + 1] = gA;  cArr[vIdx + 2] = bA;

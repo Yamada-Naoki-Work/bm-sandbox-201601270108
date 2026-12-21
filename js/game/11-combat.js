@@ -21,11 +21,18 @@ const TRACER_RADIUS_PLAYER = 0.065;     // 先端の太さ（半径, m）: 自�
 const TRACER_RADIUS_ENEMY = 0.12;       // 敵メカ・ドローンの弾（危険が見えるよう太く）
 const TRACER_RADIUS_HEAVY = 1.7;        // ATR 重ライフル弾は太さ × これ
 const TRACER_RADIUS_PELLET = 0.75;      // 散弾は 8 発まとめて飛ぶので細め
-const TRACER_CORE_WHITEN = 0.55;        // 芯の色を白へ寄せる割合（自機・ライバル機の武器の弾）
-const TRACER_CORE_WHITEN_ENEMY = 0.25;  // 敵メカ・ドローンの弾（赤・橙のまま見えるよう控えめ）
+const TRACER_CORE_WHITEN = 0.75;        // 芯の色を白へ寄せる割合（自機・ライバル機の武器の弾。白熱して見えるよう強め）
+const TRACER_CORE_WHITEN_ENEMY = 0.42;  // 敵メカ・ドローンの弾（赤・橙が分かる程度に）
 const TRACER_GLOW_SCALE = 2.6;          // 外側の光の太さ（芯の何倍）
 const TRACER_GLOW_LENGTH = 1.12;        // 外側の光の長さ（芯の何倍）
-const TRACER_GLOW_OPACITY = 0.42;
+const TRACER_GLOW_OPACITY = 0.78;
+const TRACER_HALO_SCALE = 5.2;          // いちばん外側のにじむ光の太さ（芯の何倍）
+const TRACER_HALO_LENGTH = 1.3;         // その長さ（芯の何倍）
+const TRACER_HALO_OPACITY = 0.26;
+// 弾の尾（航跡）: 加算合成で光らせる。色は武器の色を白へ少し寄せる
+const BULLET_TRAIL_OPACITY = 0.62;
+const BULLET_TRAIL_OPACITY_ENEMY = 0.55;
+const BULLET_TRAIL_WHITEN = 0.3;
 const TRACER_FAR_DIST = 22;             // カメラからこれより遠い弾は太さを広げる（m）
 const TRACER_FAR_SCALE_MAX = 3.2;       // 広げる上限（倍）
 const GRENADE_SHELL_RADIUS = 0.2;       // 榴弾の弾体の太さ（半径, m）
@@ -63,6 +70,13 @@ function getTracerMaterials(colorHex, whiten) {
         opacity: TRACER_GLOW_OPACITY,
         blending: THREE.AdditiveBlending,
         depthWrite: false
+      }),
+      halo: new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: TRACER_HALO_OPACITY,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
       })
     };
     _tracerMatCache.set(key, m);
@@ -81,8 +95,12 @@ function createTracerMesh(colorHex, radius, length, whiten = TRACER_CORE_WHITEN)
   const glow = new THREE.Mesh(tracerGeo, mats.glow);
   glow.scale.set(radius * TRACER_GLOW_SCALE, radius * TRACER_GLOW_SCALE, length * TRACER_GLOW_LENGTH);
   glow.renderOrder = 2;
+  const halo = new THREE.Mesh(tracerGeo, mats.halo);
+  halo.scale.set(radius * TRACER_HALO_SCALE, radius * TRACER_HALO_SCALE, length * TRACER_HALO_LENGTH);
+  halo.renderOrder = 2;
   root.add(core);
   root.add(glow);
+  root.add(halo);
   return root;
 }
 
@@ -701,13 +719,15 @@ function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourc
   const mesh = createTracerMesh(colorHex, radius, getTracerLength(speed), isMechWeapon ? TRACER_CORE_WHITEN : TRACER_CORE_WHITEN_ENEMY);
   updateTracerMesh(mesh, startPos, dir);
   scene.add(mesh);
+  const trailColor = new THREE.Color(isPlayer ? colorHex : bmHex('red-300')).lerp(new THREE.Color(bmHex('white')), BULLET_TRAIL_WHITEN);   // 敵（ライバル機を含む）の弾の尾は赤
   const trail = createVaporTrail({
     maxPoints: isPlayer ? 16 : 16,
     minRecordDist: isPlayer ? 0.55 : 0.42,
     lifetime: isPlayer ? 0.22 : 0.30,
-    color: isPlayer ? colorHex : bmHex('red-300'),   // 敵（ライバル機を含む）の弾の尾は赤
-    opacity: isPlayer ? 0.26 : 0.28,
-    lineWidth: isPlayer ? 1.0 : 1.15
+    color: trailColor.getHex(),
+    opacity: isPlayer ? BULLET_TRAIL_OPACITY : BULLET_TRAIL_OPACITY_ENEMY,
+    lineWidth: isPlayer ? 1.1 : 1.2,
+    additive: true
   });
   appendVaporTrailPoint(trail, startPos, true);
   projectiles.push({
