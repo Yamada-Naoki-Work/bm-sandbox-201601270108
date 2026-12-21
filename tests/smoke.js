@@ -1445,6 +1445,27 @@ async function openPage(browser, opts = {}) {
     check('iPhone 全画面: ページ例外なし', normal.errors.length === 0 && full.errors.length === 0, [normal.errors, full.errors]);
   }
 
+  // --- 25. 市街地マップではバトル開始もカタパルト射出（標準アリーナは地上から） ---
+  if (want('25')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const out = {};
+      startMode('TEST', { seed: 5 });
+      out.arena = { grounded: mech.isGrounded, locked: mech.dropLocked, h: +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1) };
+      switchBattleArea('VOXEL_CITY'); window.__step(2);
+      startMode('TEST', { seed: 5 });
+      const cfg = BATTLE_AREAS[currentAreaKey];
+      out.city = { area: currentAreaKey, locked: mech.dropLocked, h: +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1), edge: +Math.max(Math.abs(mech.pos.x), Math.abs(mech.pos.z)).toFixed(1), half: ARENA_HALF, hSpeed: +Math.hypot(mech.vel.x, mech.vel.z).toFixed(1) };
+      for (let i = 0; i < 400 && !mech.isGrounded; i++) window.__step(1);
+      out.landed = mech.isGrounded && !mech.dropLocked;
+      return out;
+    });
+    check('バトル開始: 標準アリーナは出撃地点の地上から', r.arena.grounded && !r.arena.locked && r.arena.h < 0.5, r);
+    check('バトル開始: 市街地はマップ端の上空 30m からカタパルト射出し、着地して操作できる', r.city.area === 'VOXEL_CITY' && r.city.locked && r.city.h > 29 && r.city.edge > r.city.half - 6 && r.city.hSpeed >= 40 && r.landed, r);
+    check('バトル開始: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   endSection();
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);

@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00157.20261221_16-33-33]
+- On the city map (VOXEL_CITY), the start of a battle is now also a catapult launch from 30 m above the map edge toward the spawn point, for the player and, in 1VS1, the rival mech (BATTLE_START_CATAPULT_AREAS in js/game/16-app-ui.js; startMode). The standard arena still starts on the ground at the spawn point
+- tests/smoke.js: new section 25 checks the ground start in the standard arena and the catapult start and landing on the city map
+
 [Ver.1.02.00156.20261221_16-28-05]
 - Redeploying after being destroyed is now a catapult launch: the mech appears 30 m above the map edge (on the line from the map center through its spawn point, 4 m inside the edge), facing the spawn point, and is flung toward it with a strong push (4 m/s upward plus a horizontal speed chosen so that, with air drag and gravity, it lands near the spawn point; limited to 40-90 m/s). The launch fires the full thruster "blast" and a sonic boom. Controls stay locked until the mech is 10 m above the ground, as before. Applies to the player and the rival mech (catapultLaunch and CATAPULT_* in js/game/14-simulation.js; used by updatePlayerRespawn and respawnRivalUnit). Ground enemies and drones still drop from above. The start of a match is unchanged
 - tests/smoke.js: section 11 checks the launch position at the map edge 30 m up, the speed and direction toward the spawn point, and landing within 20 m of the spawn point

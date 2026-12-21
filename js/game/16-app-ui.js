@@ -208,6 +208,9 @@ function switchBattleArea(areaKey) {
 updateAreaButtonsUI();
 
 // opts.seed: 試合のシード（対人VS ではホストが配る値を渡す。省略時は新しく作る）
+// バトル開始時もカタパルト射出にするマップ（それ以外のマップは出撃地点の地上から始まる）
+const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY'];
+
 function startMode(modeKey, opts = {}) {
   setMatchSeed(opts.seed ?? makeMatchSeed());
   resetMatchClock();
@@ -228,6 +231,13 @@ function startMode(modeKey, opts = {}) {
       ? tx('fb.mode120_start', { area: areaCfg.label })
       : (gameModeState.mode === 'DUEL' ? tx('fb.duel_start', { area: areaCfg.label }) : tx('fb.test_start', { area: areaCfg.label }))
   );
+  // 市街地マップでは、バトル開始もカタパルト射出（マップ端の上空から出撃地点へ弾き出される。14-simulation.js の catapultLaunch）
+  if (BATTLE_START_CATAPULT_AREAS.includes(currentAreaKey)) {
+    catapultLaunch(mech, areaCfg.spawnX, areaCfg.spawnZ);
+    for (const e of enemies) {
+      if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
+    }
+  }
   // 開始時の司令部の通話
   showComms(gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', 4, undefined, 'callname.hq');
 }
