@@ -1741,7 +1741,8 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 }
 .center-swap-btn.handed-positioned {
   position: fixed;
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 26px);
+  /* 下端からの高さは縦画面と同じ（.hud-bottom の bottom と同じ式） */
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 34px + var(--ui-bottom-extra, 0px));
   left: var(--swap-left, 50%);
   transform: translateX(-50%);
   transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease, left 0.16s ease;
@@ -2405,7 +2406,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00154.20261221_16-17-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00155.20261221_16-21-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -12424,8 +12425,10 @@ function applyHandedSwapButtonPosition() {
     return;
   }
   const activeHand = lastHandedSide === 'LEFT' ? 'LEFT' : 'RIGHT';
-  // 横持ち時は中央から少し離し、左右とも画面端から約13%（最小84px〜最大162px）の対称距離に配置
-  const thumbInset = Math.round(Math.max(84, Math.min(162, w * 0.13)));
+  // 横持ち時は利き腕（操作している手）側を基準に、縦画面と同じ位置に置く:
+  // 縦画面ではボタンが画面の左右中央＝手の側の端から「縦画面の幅の半分」にある。横画面の縦画面の幅は今の高さ h なので、
+  // 手の側の端から h / 2 の位置にする（親指の付け根からの距離が縦画面と同じになる）。高さも縦画面と同じ（CSS）
+  const thumbInset = Math.round(Math.max(84, h / 2));
   const targetLeft = activeHand === 'RIGHT'
     ? Math.round(w - thumbInset)
     : thumbInset;

@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00155.20261221_16-21-24]
+- Landscape: the weapon swap (SWAP) button is now placed like in portrait, measured from the side of the operating hand. In portrait it sits in the middle, half the portrait width from the hand's edge; in landscape it is now half the current height (the portrait width) from the edge on the hand's side, so the thumb reaches it the same way (was about 13% of the width, 84-162 px). Its height above the bottom edge is now the same as in portrait (applyHandedSwapButtonPosition in js/game/12-touch-input.js; .center-swap-btn.handed-positioned in css/style.css)
+- tests/smoke.js: section 22 checks the landscape SWAP position for both hands and its height
+
 [Ver.1.02.00154.20261221_16-17-11]
 - Portrait: the emblem and names are now centered horizontally at the bottom, stacked as emblem, pilot name, mech name from top to bottom, with the bottom edge still resting on the version label. The emblem can overlap the lower part of the SWAP button; the badge ignores touches, so the button still works. Landscape is unchanged
 - tests/smoke.js: section 22 checks the centered position and that the emblem is above the pilot name

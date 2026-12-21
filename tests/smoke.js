@@ -1357,10 +1357,13 @@ async function openPage(browser, opts = {}) {
     check('常時表示（縦）: 下部の左右中央（下端はバージョン表記の上辺）に、上からエンブレム・パイロット名（小さめ）・機体名、不透明度 0.8、名前を省略しない', portrait.shown && portrait.inDock && Math.abs(portrait.centerX - portrait.vw / 2) < 2 && Math.abs(portrait.bottom - portrait.footerTop) < 2 && !portrait.clipped && portrait.emblemAbove && portrait.pilot === 'あいうえおかきくけこさしす' && portrait.mech === 'メサイア' && portrait.pilotSmaller && Math.abs(portrait.opacity - 0.8) < 1e-6, portrait);
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => { lastHandedSide = 'RIGHT'; window.dispatchEvent(new Event('resize')); window.__step(20); });
+    const swapR = await page.evaluate(() => { applyHandedSwapButtonPosition(); const r = document.getElementById('centerSwapBtn').getBoundingClientRect(); return { cx: (r.left + r.right) / 2, bottomGap: innerHeight - r.bottom, w: innerWidth, h: innerHeight }; });
     const landR = await page.evaluate(() => { const b = document.getElementById('pilotBadge').getBoundingClientRect(); return { inDock: document.getElementById('pilotBadge').parentNode.id === 'pilotBadgeDock', left: b.left, bottom: b.bottom, vw: innerWidth, vh: innerHeight }; });
     await page.evaluate(() => { lastHandedSide = 'LEFT'; window.__step(5); });
     const landL = await page.evaluate(() => { const b = document.getElementById('pilotBadge'), r = b.getBoundingClientRect(); const em = b.querySelector('.pilot-badge-emblem').getBoundingClientRect(); return { right: r.right, vw: innerWidth, emblemRightOfText: em.left >= b.querySelector('.pilot-badge-pilot').getBoundingClientRect().right - 1 }; });
     check('常時表示（横）: 下部の、操作している指と反対側（右手なら左下）', landR.inDock && landR.left < 40 && landR.bottom > landR.vh - 60, landR);
+    const swapL = await page.evaluate(() => { applyHandedSwapButtonPosition(); window.__step(15); const r = document.getElementById('centerSwapBtn').getBoundingClientRect(); return { cx: (r.left + r.right) / 2, h: innerHeight }; });
+    check('SWAP（横）: 利き腕側の端から縦画面の幅の半分（今の高さの半分）・下端からの高さは縦画面と同じ', Math.abs(swapR.cx - (swapR.w - swapR.h / 2)) < 3 && Math.abs(swapL.cx - swapL.h / 2) < 3 && Math.abs(swapR.bottomGap - 46) < 2, { swapR, swapL });
     check('常時表示（横）: 左手なら右下で、エンブレムは画面の端側（右）', landL.right > landL.vw - 40 && landL.emblemRightOfText, landL);
     // 空欄で決定すると、インゲームでは既定の名前を出す
     const blank = await page.evaluate(() => {

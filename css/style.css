@@ -1722,7 +1722,8 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 }
 .center-swap-btn.handed-positioned {
   position: fixed;
-  bottom: calc(max(18px, env(safe-area-inset-bottom)) + 26px);
+  /* 下端からの高さは縦画面と同じ（.hud-bottom の bottom と同じ式） */
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 34px + var(--ui-bottom-extra, 0px));
   left: var(--swap-left, 50%);
   transform: translateX(-50%);
   transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease, left 0.16s ease;

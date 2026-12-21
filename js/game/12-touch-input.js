@@ -260,8 +260,10 @@ function applyHandedSwapButtonPosition() {
     return;
   }
   const activeHand = lastHandedSide === 'LEFT' ? 'LEFT' : 'RIGHT';
-  // 横持ち時は中央から少し離し、左右とも画面端から約13%（最小84px〜最大162px）の対称距離に配置
-  const thumbInset = Math.round(Math.max(84, Math.min(162, w * 0.13)));
+  // 横持ち時は利き腕（操作している手）側を基準に、縦画面と同じ位置に置く:
+  // 縦画面ではボタンが画面の左右中央＝手の側の端から「縦画面の幅の半分」にある。横画面の縦画面の幅は今の高さ h なので、
+  // 手の側の端から h / 2 の位置にする（親指の付け根からの距離が縦画面と同じになる）。高さも縦画面と同じ（CSS）
+  const thumbInset = Math.round(Math.max(84, h / 2));
   const targetLeft = activeHand === 'RIGHT'
     ? Math.round(w - thumbInset)
     : thumbInset;
