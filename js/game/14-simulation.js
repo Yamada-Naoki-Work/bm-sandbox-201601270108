@@ -208,15 +208,18 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt);
   }
 
-  // 小型スラスター（腕の付け根・脹脛）: 前・外側へ噴く分（後退・制動・横の推力）を見せる。向きは取り付け先（上半身・脛）の座標で決める
+  // 小型スラスター（腕の付け根・脹脛）: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）を見せる。
+  // 向きは取り付け先（上半身・脛）の座標で決める
   for (let i = 0; i < rig.shoulderThrusters.length; i++) {
     const t = rig.shoulderThrusters[i];
     if (t.parent && t.parent !== rig.torsoPivot) { t.parent.getWorldQuaternion(_thrQ2).invert(); _thrEl.copy(_thrEw).applyQuaternion(_thrQ2); }
     else _thrEl.copy(_thrE);
     const fwdPart = Math.max(0, -_thrEl.z);                 // 前へ噴く分
     const outPart = Math.max(0, _thrEl.x * t.side);         // この肩の外側へ噴く分
-    const strength = Math.min(1, fwdPart + outPart) * power;
-    _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -0.6, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
+    const downPart = Math.max(0, -_thrEw.y);                // 下へ噴く分（上昇推力。脚の傾きに左右されないようワールドの上下で測る）
+    const share = Math.min(1, fwdPart + outPart + downPart);
+    const strength = share * power;
+    _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
     if (_thrD.lengthSq() < 1e-6 || strength < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
     _thrD.normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
@@ -228,7 +231,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     t.flameMat.opacity = THREE.MathUtils.clamp(strength * 1.2, 0, 0.9);
     t.coreMat.opacity = THREE.MathUtils.clamp(strength * 1.4 - 0.1, 0, 1);
     const flick = 1 + Math.sin(elapsedSec * 61.0 + i * 2.3) * (0.1 + kick * 0.15);
-    const len = (0.3 + strength * 1.2 + kick * Math.min(1, fwdPart + outPart) * 1.2) * flick;
+    const len = (0.3 + strength * 1.2 + kick * share * 1.2) * flick;
     const wid = 0.8 + strength * 0.5;
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len, wid);

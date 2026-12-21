@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00122.20261221_11-45-12]
+- When the player creates upward thrust (jumps, and the small hop of a boost), the arm-root and calf thrusters now fire downward. Their strength now also counts the downward share of the exhaust (measured against world up/down so the leg angle does not matter), and they may now point fully downward (was limited to about 37 degrees below horizontal). Visual only
+
 [Ver.1.02.00121.20261221_11-39-33]
 - Thruster flames start a little farther from the nozzle exit (0.04 m gap, THRUSTER_MOUTH_GAP), and the cone flames now fade out toward their root: they are transparent at the base and reach full strength about a third of the way along (vertex colors on the cone, THRUSTER_ROOT_FADE and makeThrusterConeGeometry in js/game/05-mech-rig.js). Applies to every back vernier and small thruster
 - New: small thrusters on the outer side of both calves, working exactly like the ones at the arm roots (firing forward and outward for thrust from the front or the side). They are mounted on the shins, so they follow the leg animation, and their direction is worked out in the shin's own frame. Each leg has its own jet spray (addSideThruster / addCalfThrusters in js/game/05-mech-rig.js). They are added after the model size is measured, so the wreck blast radius is unchanged. Visual only
