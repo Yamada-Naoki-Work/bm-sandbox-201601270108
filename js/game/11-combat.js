@@ -205,10 +205,24 @@ function finish120Mode() {
   showActionFeedback(tx('fb.mode120_end', { kills: gameModeState.kills, deaths: gameModeState.deaths }), bmCss('red-400'));
 }
 
+// 被弾で照準合わせを押し戻す: 受けた衝撃力に比例して、照準合わせの進み（＜◇＞が閉じていく分）を減らす。
+// 衝撃力 AIM_SETBACK_FULL_FORCE で照準合わせが最初からやり直しになる（敵の弾 6.5 → 13%、近接 18.5 → 37%、榴弾の爆風 約27〜48 → 54〜96%）
+// ロックオン中の腕だけが対象（照準合わせ中でなければ何もしない）。自機とライバル機（同じ機体の仕組み）に効く
+const AIM_SETBACK_FULL_FORCE = 50;
+function applyAimSetbackOnHit(m, impactForce) {
+  if (!m || !m.lock || !(impactForce > 0)) return;
+  const frac = Math.min(1, impactForce / AIM_SETBACK_FULL_FORCE);
+  for (const arm of [m.lock.left, m.lock.right]) {
+    if (!arm || arm.aimRemaining === null || arm.aimRemaining === undefined || !(arm.aimDuration > 0)) continue;
+    arm.aimRemaining = Math.min(arm.aimDuration, arm.aimRemaining + arm.aimDuration * frac);
+  }
+}
+
 function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null) {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
+  if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
   // デバッグ「敵無敵」: HP は 1 より下がらない
   enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
   enemy.hitFlash = 0.14;
@@ -240,6 +254,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
+  applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
   const prevRatio = mech.hp / mech.maxHp;
   const actual = dmg;
   mech.hp = Math.max(0, mech.hp - actual);

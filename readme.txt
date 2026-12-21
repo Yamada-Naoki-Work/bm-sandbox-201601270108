@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00129.20261221_13-25-46]
+- Getting hit now pushes aiming back: the aiming progress of each locked-on arm (the time left until the first shot, lockDuration) is increased in proportion to the hit's impact force, up to a full restart at impact 50 (AIM_SETBACK_FULL_FORCE). For reference: enemy bullets 6.5 = 13% of the aiming time, melee 18.5 = 37%, grenade blasts about 27-48 = 54-96%. Arms that are not locked on are not affected. Applies to the player and the rival mech (applyAimSetbackOnHit in js/game/11-combat.js; each arm now remembers its aimDuration in js/game/13-combat-update.js)
+- tests/smoke.js: the aiming-time test (3b) now checks that hits push aiming back in proportion to the impact, at most to a full restart, and do nothing when not locked on
+- tests/fingerprint.json: re-baselined. This change affects play: in the scripted combat the player is hit while aiming, so shots come a little later and positions, HP and enemy positions shift slightly
+
 [Ver.1.02.00128.20261221_13-19-49]
 - Sparks and smoke no longer shoot up as much: only the upward part of their speed is scaled down (sparks x0.35, smoke x0.3; FX_SPARK_UP_SCALE / FX_SMOKE_UP_SCALE in js/game/06-world-effects.js). Covers explosion sparks, wreck sparks, ground-friction sparks, the generic burst particles, ground-friction dust and explosion smoke
 - Hit effects are now small sparks: when a bullet hits the player, an enemy or the rival mech, short thin streaks of light scatter from the hit point, biased to bounce back from the bullet and not flying up much (spawnHitSparks in js/game/07-ground-friction.js). They replace the colored square particles. HIT_FX_SCALE was removed

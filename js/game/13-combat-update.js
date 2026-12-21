@@ -194,6 +194,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     armState.aimRemaining = null;
   } else {
     if (armState.aimRemaining === null) armState.aimRemaining = Math.max(0, w.lockDuration);
+    armState.aimDuration = Math.max(0, w.lockDuration);   // 被弾で照準合わせを押し戻すときの上限（applyAimSetbackOnHit）
     const reloadFinished = armState.reloadTimer <= 0 && !armState.pendingReload &&
       armState.recoilTimer <= 0 && armState.burstRemaining <= 0;
     if (reloadFinished) {

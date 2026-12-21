@@ -143,12 +143,22 @@ async function openPage(browser, opts = {}) {
       const remainingDuringReload = b.aimRemaining; const tB = 1.0 + run(b, enemy, 8);
       // C: ロックが外れたら破棄される
       const c = createArmLockState(); run(c, enemy, 0.5); updateArmWeapon('LEFT', c, null, dist, dt);
-      return { lockDuration: w.lockDuration, tA, remainingDuringReload, tB, cAfterLost: c.aimRemaining, reloadTime: w.reloadTime };
+      // D: 被弾の衝撃力に比例して照準合わせが押し戻される（衝撃 AIM_SETBACK_FULL_FORCE で最初から）
+      const d = createArmLockState(); run(d, enemy, w.lockDuration * 0.5);
+      lockSystem.left = d; lockSystem.right = createArmLockState();
+      const dBefore = d.aimRemaining;
+      applyAimSetbackOnHit(mech, AIM_SETBACK_FULL_FORCE * 0.2);
+      const dSmall = d.aimRemaining;
+      applyAimSetbackOnHit(mech, AIM_SETBACK_FULL_FORCE * 3);
+      const dBig = d.aimRemaining;
+      const e2 = createArmLockState(); lockSystem.left = e2; applyAimSetbackOnHit(mech, 40);
+      return { lockDuration: w.lockDuration, tA, remainingDuringReload, tB, cAfterLost: c.aimRemaining, reloadTime: w.reloadTime, dBefore, dSmall, dBig, notLocked: e2.aimRemaining };
     });
     check('照準合わせ: リロード済みでも lockDuration 経つまで撃たない', r.tA >= r.lockDuration - 0.03 && r.tA <= r.lockDuration + 0.1, r);
     check('照準合わせ: リロード中は残り時間が減らない', Math.abs(r.remainingDuringReload - r.lockDuration) < 1e-6, r);
     check('照準合わせ: リロード完了後に lockDuration 数える', r.tB >= 2.0 + r.lockDuration - 0.05 && r.tB <= 2.0 + r.lockDuration + 0.1, r);
     check('照準合わせ: ロックが外れると破棄される', r.cAfterLost === null, r);
+    check('照準合わせ: 被弾の衝撃力に比例して押し戻され、最大で最初から（ロックオンしていなければ何もしない）', Math.abs(r.dSmall - r.dBefore - r.lockDuration * 0.2) < 1e-6 && Math.abs(r.dBig - r.lockDuration) < 1e-6 && r.notLocked === null, r);
     check('照準合わせ: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
