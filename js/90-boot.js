@@ -37,10 +37,17 @@ const GAME_PARTS = [
   'js/game/17-main-loop.js'
 ];
 
+// ブラウザや GitHub Pages のキャッシュで、新旧のファイルが混ざって読まれないよう、バージョン表記を ?v= に付ける
+function getBuildCacheKey() {
+  const el = document.getElementById('buildVersionFooter');
+  return el ? encodeURIComponent(el.textContent.trim()) : '';
+}
+
 function loadGamePart(url) {
   return new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    sc.src = url;
+    const key = getBuildCacheKey();
+    sc.src = key ? `${url}?v=${key}` : url;
     sc.onload = () => resolve();
     sc.onerror = () => reject(new Error(`Network error: ${url}`));
     document.head.appendChild(sc);

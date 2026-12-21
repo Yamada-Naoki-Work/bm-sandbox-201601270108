@@ -558,18 +558,34 @@ def check_no_math_random():
         die("Math.random() は使わず、simRandom()（勝敗に関わる）か fxRandom()（見た目だけ）を使ってください（js/08-rng.js）:\n" + "\n".join(bad))
 
 
+def stamp_cache_keys():
+    """index.html の css/js の読込に ?v=<バージョン表記> を付けて書き戻す（キャッシュで新旧のファイルが混ざらないように）。
+    ゲーム本体（js/game/*.js）は js/90-boot.js が同じ値を付けて読み込む。"""
+    html = read("index.html")
+    m = re.search(r'id="buildVersionFooter">([^<]+)<', html)
+    if not m:
+        die("index.html に #buildVersionFooter が見つかりません")
+    key = m.group(1).strip()
+    new = re.sub(r'(<script src="js/[^"?]+)(?:\?v=[^"]*)?(">)', lambda x: f"{x.group(1)}?v={key}{x.group(2)}", html)
+    new = re.sub(r'(<link rel="stylesheet" href="css/style\.css)(?:\?v=[^"]*)?(">)', lambda x: f"{x.group(1)}?v={key}{x.group(2)}", new)
+    if new != html:
+        (ROOT / "index.html").write_text(new, encoding="utf-8")
+    return new
+
+
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
     generate_weapons_data()
     generate_texts_data()
-    html = read("index.html")
+    html = stamp_cache_keys()
     check_robots_meta(html)
     check_no_math_random()
 
     # --- CSS ---
-    link = '<link rel="stylesheet" href="css/style.css">'
-    if html.count(link) != 1:
+    m_link = re.findall(r'<link rel="stylesheet" href="css/style\.css(?:\?v=[^"]*)?">', html)
+    if len(m_link) != 1:
         die("index.html に css/style.css の <link> が1個ありません")
+    link = m_link[0]
     css = read("css/style.css")
     check_palette_sync(css)
     check_hud_alpha(css)
@@ -607,7 +623,7 @@ def main():
             return ('<script type="text/plain" id="bm-game-bundle">\n' + bundle + "  </script>\n  " + tag)
         return tag
 
-    html = re.sub(r'<script src="(js/[^"]+)"></script>', inline, html)
+    html = re.sub(r'<script src="(js/[^"?]+)(?:\?v=[^"]*)?"></script>', inline, html)
     if not seen_boot:
         die("index.html に js/90-boot.js の <script> がありません")
 

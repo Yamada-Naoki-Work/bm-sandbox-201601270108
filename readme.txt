@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00114.20261221_10-48-19]
+- Fixed an "animate loop error" in updateThrusterFlames on the published (GitHub Pages) version right after an update. The browser had loaded the new js/game/14-simulation.js together with a cached old js/game/05-mech-rig.js, so the new flame core material did not exist. Every css/js file is now loaded with ?v=<version> so new and old files can no longer mix: build.py writes the version into the <link> and <script src> tags of index.html, and js/90-boot.js adds the same value when it loads the game parts (getBuildCacheKey). The single-file build is unaffected
+
 [Ver.1.02.00113.20261221_10-43-45]
 - The boost flames on the back now follow the thrust the player actively creates. They burn while boosting, sliding, rising in a jump, dashing into melee or using retro thrust, and go out when the mech is only coasting on inertia (previously they also burned whenever the mech moved faster than 14 m/s)
 - When a tap, flick or retro thrust changes the velocity sharply, the flames blast out for an instant: up to about 3x longer and wider, whiter, then settle within about 0.15 s. The strength follows the size of the velocity change (thrusterKick, measured in execMechCommand in js/game/11b-mech-commands.js; visual only, never read by the simulation)
