@@ -2406,7 +2406,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00159.20261221_16-55-42</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00160.20261221_17-19-12</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5495,6 +5495,71 @@ function raycastVoxelTerrain(ray, maxDist) {
   return null;
 }
 
+// ---------------------------------------------------------------- 外周の街並み（見た目だけ）
+// マップの端（円形の壁）から外を見回しても街が続いているように見せる。動けない場所なので当たり判定は持たない。
+//  - 地面: 壁の少し内側から CITY_OUTSKIRTS_GROUND_R まで、地形と同じ模様の平らな輪（地形より少し低いので、地形の内側には顔を出さない）
+//  - 大通り: マップの十字の大通りを、輪の上へまっすぐ延ばす
+//  - 建物: 壁の外 CITY_OUTSKIRTS_MIN_R〜MAX_R に、低い箱から高層の箱までを並べる（1 回の描画にまとめる）。遠いほど霧で薄れる
+const CITY_RIM_WALL_HEIGHT = 3.5;   // 外周の壁の高さ（下端は地面の 2m 下なので、地面から約 1.5m）
+const CITY_OUTSKIRTS_GROUND_R = 1100;
+const CITY_OUTSKIRTS_MIN_R = 262;
+const CITY_OUTSKIRTS_MAX_R = 900;
+const CITY_OUTSKIRTS_COUNT = 420;
+function addCityOutskirts(innerR) {
+  // 地面
+  const groundTex = createVoxelSurfaceTexture();
+  groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
+  const tile = 4.8;   // 地形と同じ模様の大きさ（m）
+  groundTex.repeat.set((CITY_OUTSKIRTS_GROUND_R * 2) / tile, (CITY_OUTSKIRTS_GROUND_R * 2) / tile);
+  const groundMat = new THREE.MeshStandardMaterial({ color: 0x3d424d, map: groundTex, roughness: 0.92, metalness: 0.1 });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(innerR - 6, CITY_OUTSKIRTS_GROUND_R, 160, 1), groundMat);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = -1.6;
+  arenaGroup.add(ring);
+  // 大通り（十字）
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x23272f, roughness: 0.95, metalness: 0.05 });
+  const roadLen = CITY_OUTSKIRTS_GROUND_R - innerR;
+  for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(28.8, roadLen), roadMat);
+    road.rotation.x = -Math.PI / 2;
+    road.rotation.z = Math.atan2(ax, az);
+    const mid = innerR + roadLen / 2;
+    road.position.set(ax * mid, -1.55, az * mid);
+    arenaGroup.add(road);
+  }
+  // 建物（決まった並び。cellHash を使うので毎回同じ街になる）
+  const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: bmHex('white'), roughness: 0.85, metalness: 0.25 });
+  const mesh = new THREE.InstancedMesh(geo, mat, CITY_OUTSKIRTS_COUNT);
+  const dummy = new THREE.Object3D();
+  const col = new THREE.Color();
+  let n = 0;
+  for (let i = 0; i < CITY_OUTSKIRTS_COUNT * 3 && n < CITY_OUTSKIRTS_COUNT; i++) {
+    const a = cellHash(i, 7, 31) * Math.PI * 2;
+    const t = Math.pow(cellHash(i, 11, 32), 0.8);
+    const r = CITY_OUTSKIRTS_MIN_R + (CITY_OUTSKIRTS_MAX_R - CITY_OUTSKIRTS_MIN_R) * t;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (Math.min(Math.abs(x), Math.abs(z)) < 22) continue;   // 大通りの上には建てない
+    const w = 10 + cellHash(i, 13, 33) * 20;
+    const d = 10 + cellHash(i, 17, 34) * 20;
+    const h = 8 + Math.pow(cellHash(i, 19, 35), 2.2) * (30 + 40 * t);   // 遠いほど高層が混じる
+    dummy.position.set(x, -1.6, z);
+    dummy.rotation.set(0, Math.round(cellHash(i, 23, 36) * 3) * 0.25 * Math.PI * (cellHash(i, 29, 37) < 0.7 ? 0 : 1), 0);
+    dummy.scale.set(w, h, d);
+    dummy.updateMatrix();
+    mesh.setMatrixAt(n, dummy.matrix);
+    const g = 0.17 + cellHash(i, 31, 38) * 0.12;
+    col.setRGB(g, g + 0.01, g + 0.03);
+    mesh.setColorAt(n, col);
+    n++;
+  }
+  mesh.count = n;
+  mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  mesh.frustumCulled = false;
+  arenaGroup.add(mesh);
+}
+
 function buildVoxelCityArena() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
   ARENA_HALF = cfg.halfSize;
@@ -6055,7 +6120,9 @@ function buildVoxelCityArena() {
     arenaGroup.add(debrisMesh);
   }
 
-  addArenaCircleWall(circleR, 14, 0x262c36);
+  // 外周の壁は低い縁石程度（地面から約 1.5m）にして、壁越しに外の街並みが見えるようにする（動ける範囲は ARENA_CIRCLE で別に制限）
+  addArenaCircleWall(circleR, CITY_RIM_WALL_HEIGHT, 0x3a414d);
+  addCityOutskirts(circleR);
 
   for (const b of cityBuildings) {
     createObstacle(b.x, b.z, b.w, b.h, b.d, false, {

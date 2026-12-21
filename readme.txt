@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00160.20261221_17-19-12]
+- City map: looking out from the edge, the city now seems to continue. The ring wall is now a low rim (about 1.5 m above the ground instead of 12 m; CITY_RIM_WALL_HEIGHT) so you can see past it; the playable area is still limited to the circle. Beyond it, a flat ground ring with the same surface pattern reaches 1,100 m out, the four main avenues continue straight on, and about 420 buildings of varied size stand between 262 m and 900 m, taller ones further out, fading into the fog (addCityOutskirts in js/game/02c-arena-voxel-city.js; drawn as one instanced mesh, visual only, no collisions)
+
 [Ver.1.02.00159.20261221_16-55-42]
 - City map: the ground and debris outside the circle are drawn again, so the streets continue beyond the ring wall. The playable area and the ring wall stay circular (only the terrain trimming from 00158 was removed)
 
