@@ -136,6 +136,10 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   meta は「行儀のよいクローラー」への依頼で、アクセス自体を止めるものではありません。
   公開先を限定したい場合は、ホスティング側の認証や `X-Robots-Tag` ヘッダーを併用してください。
 
+## 起動時のバトルエリア
+
+既定は市街地（`js/game/02a-arena-state.js` の `DEFAULT_BATTLE_AREA`）。開発・テスト用に、URL に `?area=TEST_ARENA`（または `test` / `city`）を付けると起動時のエリアを変えられます。`tests/smoke.js` は標準アリーナ前提のテストが多いため、`?area=TEST_ARENA` を付けて開きます（`openPage(browser, { area: null })` で既定のまま）。
+
 ## 武器の数値を変えるとき
 
 1. `docs/weapons.md` を開き、表の数値を書き換えます（武器の一覧、装備、敵の榴弾、敵の通常弾）。

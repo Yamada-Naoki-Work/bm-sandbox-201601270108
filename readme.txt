@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00167.20261221_19-23-24]
+- The default battle area is now the city map (VOXEL_CITY): the game starts there, and the main menu and the settings panel show it as selected (DEFAULT_BATTLE_AREA in js/game/02a-arena-state.js). The standard arena can still be chosen from the main menu as before
+- For development and tests, the starting area can be chosen with ?area= in the URL (TEST_ARENA / VOXEL_CITY, or test / city)
+- tests/smoke.js: pages are opened with ?area=TEST_ARENA so the existing tests keep starting in the standard arena; new section 28 opens without it and checks that the city is the default and that a match starts with the catapult launch
+
 [Ver.1.02.00166.20261221_19-19-23]
 - Options cleaned up. The in-game settings panel (⚙) now shows only the 120-second mode record (High scores / Menu), a new "🎮 Controls" button and a "🐞 Developer ▸" button. Everything for debugging and tuning (enemy attacks, rival, weapon specs, battle area, player frame, the tuning sliders, reset all, comms debug, invincible enemies) moved inside the Developer section, which opens only when pressed and folds again when the settings panel is closed. All the moved controls work as before
 - New Controls window (js/19-controls-settings.js), opened from the main menu ("Controls") and from the in-game settings panel. Its only item is "Invert vertical input": when ON, swiping up and down moves the view and aim the opposite way. Saved on this device (localStorage bm.controls.v1)

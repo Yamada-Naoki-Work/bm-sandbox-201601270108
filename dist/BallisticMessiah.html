@@ -2149,11 +2149,11 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <div class="menu-area-section">
           <div class="menu-area-label">
             <span>BATTLE AREA</span>
-            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.test.label">TEST ARENA (1x)</span>
+            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.city.label">戦場市街地 (5x)</span>
           </div>
           <div class="menu-area-row">
-            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
-            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+            <button type="button" class="menu-area-btn arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="menu-area-btn active city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
           </div>
         </div>
         <!-- ゲーム本体の js を全て読み込むまで表示（js/90-boot.js の finishMenuLoading で消す） -->
@@ -2412,7 +2412,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           </div>
           <div class="spec-box" id="weaponSpecBox"></div>
           <div class="slider-item">
-            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
+            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.city.label">戦場市街地 (5x)</span></div>
             <div style="display:flex;gap:5px;margin-top:2px;">
               <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
               <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
@@ -2477,7 +2477,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00166.20261221_19-19-23</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00167.20261221_19-23-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -7398,8 +7398,18 @@ const BATTLE_AREAS = {
   }
 };
 
-let currentAreaKey = 'TEST_ARENA';
-let ARENA_HALF = BATTLE_AREAS.TEST_ARENA.halfSize;
+// 起動したときのバトルエリア（既定は市街地）。開発・テスト用に URL の ?area=TEST_ARENA（または test / city）で変えられる
+const DEFAULT_BATTLE_AREA = 'VOXEL_CITY';
+function getBootAreaKey() {
+  try {
+    const q = (new URLSearchParams(window.location.search).get('area') || '').trim();
+    const key = { test: 'TEST_ARENA', city: 'VOXEL_CITY' }[q.toLowerCase()] || q.toUpperCase();
+    if (BATTLE_AREAS[key]) return key;
+  } catch (_) {}
+  return DEFAULT_BATTLE_AREA;
+}
+let currentAreaKey = getBootAreaKey();
+let ARENA_HALF = BATTLE_AREAS[currentAreaKey].halfSize;
 // マップの形: false = 正方形（中心から ±ARENA_HALF）、true = 円形（中心から半径 ARENA_HALF）。市街地は円形（02c-arena-voxel-city.js）
 let ARENA_CIRCLE = false;
 // 位置 (x, z) を、マップの端から margin 内側に収める。返す値は使い回しの一時オブジェクト（すぐに読むこと）

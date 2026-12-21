@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00166.20261221_19-19-23">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00167.20261221_19-23-24">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -61,11 +61,11 @@
         <div class="menu-area-section">
           <div class="menu-area-label">
             <span>BATTLE AREA</span>
-            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.test.label">TEST ARENA (1x)</span>
+            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.city.label">戦場市街地 (5x)</span>
           </div>
           <div class="menu-area-row">
-            <button type="button" class="menu-area-btn active arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
-            <button type="button" class="menu-area-btn city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+            <button type="button" class="menu-area-btn arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="menu-area-btn active city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
           </div>
         </div>
         <!-- ゲーム本体の js を全て読み込むまで表示（js/90-boot.js の finishMenuLoading で消す） -->
@@ -324,7 +324,7 @@
           </div>
           <div class="spec-box" id="weaponSpecBox"></div>
           <div class="slider-item">
-            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
+            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.city.label">戦場市街地 (5x)</span></div>
             <div style="display:flex;gap:5px;margin-top:2px;">
               <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
               <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
@@ -389,7 +389,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00166.20261221_19-19-23</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00167.20261221_19-23-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -405,24 +405,24 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00167.20261221_19-23-24"></script>
 </body>
 </html>

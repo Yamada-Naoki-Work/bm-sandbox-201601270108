@@ -47,7 +47,9 @@ async function openPage(browser, opts = {}) {
   // パイロット登録済みの状態で始める（未登録だと初回の登録ウィンドウがメニューを覆う）。opts.noProfile で未登録のまま
   if (!opts.noProfile) await page.addInitScript(() => { try { localStorage.setItem('bm.pilotProfile.v1', JSON.stringify({ pilot: 'テスト', mech: 'メサイア', emblem: 0 })); } catch (_) {} });
   if (THREE_SRC) await page.route(/three(\.min)?\.js/, async (r) => { if (opts.threeDelayMs) await new Promise((res) => setTimeout(res, opts.threeDelayMs)); r.fulfill({ contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: THREE_SRC }); });
-  await page.goto(DIST, { timeout: 120000 });   // 端末が遅いと読み込みに 30 秒以上かかることがある
+  // 既定のバトルエリアは市街地。これまでのテストは標準アリーナ前提なので、URL の ?area= で標準アリーナから始める（opts.area: null で既定のまま）
+  const area = opts.area === undefined ? 'TEST_ARENA' : opts.area;
+  await page.goto(DIST + (area ? `?area=${area}` : ''), { timeout: 120000 });   // 端末が遅いと読み込みに 30 秒以上かかることがある
   await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
   await page.waitForTimeout(800);
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
@@ -1581,6 +1583,23 @@ async function openPage(browser, opts = {}) {
     check('上下入力の反転: AIM コマンドの上下だけ逆になる（左右は同じ）', game.aim.normal[0] === game.aim.inverted[0] && game.aim.normal[1] !== 0 && game.aim.normal[1] === -game.aim.inverted[1], game.aim);
     check('上下入力の反転: 指の操作の表示は指の実際の動きのまま', game.vizDown === true, game);
     check('操作設定: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 28. 既定のバトルエリアは市街地（URL に ?area= がないとき） ---
+  if (want('28')) {
+    const { page, errors, ctx } = await openPage(browser, { area: null });
+    const r = await page.evaluate(() => ({
+      area: currentAreaKey, circle: ARENA_CIRCLE, halfOk: ARENA_HALF === BATTLE_AREAS.VOXEL_CITY.halfSize,
+      menuCity: document.getElementById('menuAreaCityBtn').classList.contains('active'),
+      menuTest: document.getElementById('menuAreaTestBtn').classList.contains('active'),
+      label: document.getElementById('menuAreaCurrentLabel').textContent,
+    }));
+    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(5));
+    const s = await page.evaluate(() => ({ area: currentAreaKey, locked: mech.dropLocked, h: +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1) }));
+    check('既定のエリア: 起動すると市街地（円形）で、メニューも市街地が選ばれている', r.area === 'VOXEL_CITY' && r.circle && r.halfOk && r.menuCity && !r.menuTest && r.label.includes('市街地'), r);
+    check('既定のエリア: そのまま開始すると市街地のカタパルト射出から始まる', s.area === 'VOXEL_CITY' && s.locked && s.h > 25, s);
+    check('既定のエリア: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

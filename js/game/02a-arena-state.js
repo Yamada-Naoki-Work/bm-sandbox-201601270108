@@ -40,8 +40,18 @@ const BATTLE_AREAS = {
   }
 };
 
-let currentAreaKey = 'TEST_ARENA';
-let ARENA_HALF = BATTLE_AREAS.TEST_ARENA.halfSize;
+// 起動したときのバトルエリア（既定は市街地）。開発・テスト用に URL の ?area=TEST_ARENA（または test / city）で変えられる
+const DEFAULT_BATTLE_AREA = 'VOXEL_CITY';
+function getBootAreaKey() {
+  try {
+    const q = (new URLSearchParams(window.location.search).get('area') || '').trim();
+    const key = { test: 'TEST_ARENA', city: 'VOXEL_CITY' }[q.toLowerCase()] || q.toUpperCase();
+    if (BATTLE_AREAS[key]) return key;
+  } catch (_) {}
+  return DEFAULT_BATTLE_AREA;
+}
+let currentAreaKey = getBootAreaKey();
+let ARENA_HALF = BATTLE_AREAS[currentAreaKey].halfSize;
 // マップの形: false = 正方形（中心から ±ARENA_HALF）、true = 円形（中心から半径 ARENA_HALF）。市街地は円形（02c-arena-voxel-city.js）
 let ARENA_CIRCLE = false;
 // 位置 (x, z) を、マップの端から margin 内側に収める。返す値は使い回しの一時オブジェクト（すぐに読むこと）
