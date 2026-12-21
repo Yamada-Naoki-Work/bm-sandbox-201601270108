@@ -122,10 +122,7 @@ function respawnRivalUnit(e) {
   m.aim.pendingYaw = 0;
   m.aim.pendingPitch = 0;
   m.commands.length = 0;
-  m.pos.set(sp.x, getGroundHeightAt(sp.x, sp.z) + RESPAWN_DROP_HEIGHT, sp.z);
-  m.vel.set(0, 0, 0);
-  m.isGrounded = false;
-  m.dropLocked = true;
+  catapultLaunch(m, sp.x, sp.z);   // 自機と同じくマップ端の上空からカタパルト射出（14-simulation.js）
   m.lock.lockedTarget = null;
   m.lock.left = createArmLockState();
   m.lock.right = createArmLockState();

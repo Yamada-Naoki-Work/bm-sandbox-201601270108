@@ -2406,7 +2406,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00155.20261221_16-21-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00156.20261221_16-28-05</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -12012,10 +12012,7 @@ function respawnRivalUnit(e) {
   m.aim.pendingYaw = 0;
   m.aim.pendingPitch = 0;
   m.commands.length = 0;
-  m.pos.set(sp.x, getGroundHeightAt(sp.x, sp.z) + RESPAWN_DROP_HEIGHT, sp.z);
-  m.vel.set(0, 0, 0);
-  m.isGrounded = false;
-  m.dropLocked = true;
+  catapultLaunch(m, sp.x, sp.z);   // 自機と同じくマップ端の上空からカタパルト射出（14-simulation.js）
   m.lock.lockedTarget = null;
   m.lock.left = createArmLockState();
   m.lock.right = createArmLockState();
@@ -14211,6 +14208,48 @@ function updateGameModeTimer(dt) {
   return true;
 }
 
+// ---------------------------------------------------------------- カタパルト射出（再出撃）
+// 再出撃（リスポーン）は、マップ端の上空 CATAPULT_HEIGHT から、出撃地点へ向けて強い推力で弾き出された状態で始まる。
+// 射出の位置: マップの中心から出撃地点の方向へ伸ばした先のマップ端（端から CATAPULT_EDGE_MARGIN 内側）。
+// 射出の速さ: 空中の抵抗と重力のもとで、だいたい出撃地点に着地する速さ（CATAPULT_SPEED_MIN〜MAX に収める）
+const CATAPULT_HEIGHT = 30;            // 地面からの高さ（m）
+const CATAPULT_EDGE_MARGIN = 4;        // マップ端から内側へ（m）
+const CATAPULT_UP_SPEED = 4;           // 射出の上向きの速さ（m/秒）
+const CATAPULT_SPEED_MIN = 40;         // 水平の速さの下限・上限（m/秒）
+const CATAPULT_SPEED_MAX = 90;
+const CATAPULT_AIR_DRAG = 0.55;        // 空中で何もしていないときの水平の抵抗（integratePlayerMotion と同じ値）
+function catapultLaunch(m, targetX, targetZ) {
+  // 中心から出撃地点への向き（出撃地点が中心なら +Z 側の端から）
+  let dx = targetX, dz = targetZ;
+  if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
+  const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
+  const scale = edge / Math.max(Math.abs(dx), Math.abs(dz));   // 正方形のマップの端まで伸ばす
+  const sx = dx * scale, sz = dz * scale;
+  const groundY = getGroundHeightAt(sx, sz);
+  // 出撃地点へ向かう水平方向
+  let hx = targetX - sx, hz = targetZ - sz;
+  const dist = Math.hypot(hx, hz);
+  if (dist < 1e-3) { hx = -sx; hz = -sz; }
+  const hl = Math.hypot(hx, hz) || 1;
+  hx /= hl; hz /= hl;
+  // 着地までの時間（上向き CATAPULT_UP_SPEED・重力 GRAVITY で高さ CATAPULT_HEIGHT を落ちる）と、そのあいだに dist だけ進む速さ
+  const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * GRAVITY * CATAPULT_HEIGHT)) / GRAVITY;
+  const want = dist * CATAPULT_AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-CATAPULT_AIR_DRAG * t));
+  const speed = THREE.MathUtils.clamp(want, CATAPULT_SPEED_MIN, CATAPULT_SPEED_MAX);
+  m.pos.set(sx, groundY + CATAPULT_HEIGHT, sz);
+  m.vel.set(hx * speed, CATAPULT_UP_SPEED, hz * speed);
+  m.yaw = Math.atan2(-hx, -hz);   // 前方 = (-sin yaw, 0, -cos yaw)
+  m.isGrounded = false;
+  m.dropLocked = true;
+  // 噴射炎の「ドンッ」とソニックブーム（見た目だけ）: 射出の瞬間に最大の強さで
+  if (!m.thrusterKickDir) m.thrusterKickDir = new THREE.Vector3();
+  m.thrusterKickDir.set(hx, CATAPULT_UP_SPEED / speed, hz).normalize();
+  m.thrusterKick = THRUSTER_KICK_MAX;
+  m.thrusterFlash = THRUSTER_KICK_MAX;
+  m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1;
+  m.thrusterKickType = 'CATAPULT';
+}
+
 // 撃破〜リスポーンの管理（復帰処理）
 // 撃破されてから再出撃するまでのあいだも、武器交換はできる（次の出撃に向けて持ち替えられる）
 function updatePlayerRespawn(dt, m = mech) {
@@ -14218,8 +14257,7 @@ function updatePlayerRespawn(dt, m = mech) {
     m.respawnTimer -= dt;
     if (m.respawnTimer <= 0 && !(m.wreckTimer > 0) && gameModeState.screen === 'PLAYING') {
       const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
-      // 再出撃は高度 RESPAWN_DROP_HEIGHT からの自由落下。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
-      const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ) + RESPAWN_DROP_HEIGHT;
+      // 再出撃はカタパルト射出（マップ端の上空から出撃地点へ弾き出される、catapultLaunch）。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
       m.isDestroyed = false;
       m.hp = m.maxHp;
       if (m.isLocal) syncArmorHudImmediate(1.0);
@@ -14241,10 +14279,7 @@ function updatePlayerRespawn(dt, m = mech) {
       m.stableBurst.still = 0;
       m.stableAnchor = 0;
       m.retroHoldTick = -1e9;
-      m.pos.set(areaCfg.spawnX, spawnY, areaCfg.spawnZ);
-      m.vel.set(0, 0, 0);
-      m.isGrounded = false;
-      m.dropLocked = true;
+      catapultLaunch(m, areaCfg.spawnX, areaCfg.spawnZ);
       m.commands.length = 0;
       const rig = getMechRig(m);
       if (rig) rig.root.visible = true;

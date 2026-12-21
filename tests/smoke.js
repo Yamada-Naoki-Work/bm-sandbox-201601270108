@@ -571,14 +571,20 @@ async function openPage(browser, opts = {}) {
       // 自機の再出撃: 高度 20m から落下、10m より上では操作できない
       mech.maxHp = 1000; mech.hp = 1000;
       damagePlayer(99999, null);
-      window.__step(157);
+      for (let i = 0; i < 400 && mech.isDestroyed; i++) window.__step(1);
       const gy = getGroundHeightAt(mech.pos.x, mech.pos.z);
       out.playerRespawn = { destroyed: mech.isDestroyed, height: +(mech.pos.y - gy).toFixed(1), locked: mech.dropLocked };
+      // カタパルト射出: マップ端の上空から、出撃地点へ向けて強い速さで弾き出される
+      const cfg = BATTLE_AREAS[currentAreaKey];
+      out.catapult = { edge: +Math.max(Math.abs(mech.pos.x), Math.abs(mech.pos.z)).toFixed(1), half: ARENA_HALF, hSpeed: +Math.hypot(mech.vel.x, mech.vel.z).toFixed(1),
+        towardSpawn: (cfg.spawnX - mech.pos.x) * mech.vel.x + (cfg.spawnZ - mech.pos.z) * mech.vel.z > 0, kick: mech.thrusterKick > 1 };
       const stateBefore = mech.state;
       triggerTapAction(); window.__step(2);
       out.tapWhileLocked = mech.state === stateBefore && mech.state !== 'BOOST';
       for (let i = 0; i < 120 && mech.dropLocked; i++) window.__step(1);
       out.unlockHeight = +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1);
+      for (let i = 0; i < 240 && !mech.isGrounded; i++) window.__step(1);
+      out.landFromSpawn = +Math.hypot(mech.pos.x - cfg.spawnX, mech.pos.z - cfg.spawnZ).toFixed(1);
       switchBattleArea('VOXEL_CITY'); window.__step(5);
       out.dronesCity = drones().length;
       return out;
@@ -589,7 +595,8 @@ async function openPage(browser, opts = {}) {
     check('敵無敵: HP が 1 より下がらない', r.invincible.hp === 1 && r.invincible.alive, r.invincible);
     check('再出撃: 地上の敵は高度 20m 付近から落下して着地する', r.gruntRespawn.alive && r.gruntRespawn.height > 14 && r.gruntRespawn.falling && !r.gruntLanded.falling && r.gruntLanded.height < 0.2, r);
     check('再出撃: ドローンは落下してから浮遊高度へ戻る', r.droneRespawn.alive && r.droneRespawn.alt > 14 && r.droneSettled >= 4.9 && r.droneSettled <= 10.1, r);
-    check('再出撃: 自機は高度 20m から落下、10m より上では操作できない', !r.playerRespawn.destroyed && r.playerRespawn.height > 19 && r.playerRespawn.locked && r.tapWhileLocked, r);
+    check('再出撃: 自機はカタパルト射出（マップ端の上空 30m から出撃地点へ強く弾き出される）、10m より上では操作できない', !r.playerRespawn.destroyed && r.playerRespawn.height > 29 && r.playerRespawn.locked && r.tapWhileLocked && r.catapult.edge > r.catapult.half - 6 && r.catapult.hSpeed >= 40 && r.catapult.towardSpawn && r.catapult.kick, r);
+    check('再出撃: カタパルト射出は出撃地点の近くに着地する', r.landFromSpawn < 20, r);
     check('再出撃: 高度 10m 以下で操作できるようになる', r.unlockHeight <= 10.05 && r.unlockHeight > 8, r);
     check('ドローン・再出撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -635,7 +642,7 @@ async function openPage(browser, opts = {}) {
     check('ライバル機: 1VS1 はライバル機だけ', JSON.stringify(r.duelEnemies) === JSON.stringify(['RIVAL']), r.duelEnemies);
     check('ライバル機: 自機と同じ機体の仕組み（mechs に入り、HP・被弾コリジョンも同じ）', r.inMechs && r.samePerformance, r);
     check('ライバル機: 自機と同じコマンドで動き、攻撃してくる', r.cmds.AIM > 0 && (r.cmds.FLICK || 0) + (r.cmds.TAP || 0) > 5 && r.moved > 5 && r.playerDamaged > 0, r);
-    check('ライバル機: 撃破で残骸になり、高度 20m から再出撃する', !r.wreck.alive && r.wreck.mechDestroyed && r.respawn.alive && r.respawn.height > 15 && r.respawn.locked, r);
+    check('ライバル機: 撃破で残骸になり、マップ端の上空からカタパルト射出で再出撃する', !r.wreck.alive && r.wreck.mechDestroyed && r.respawn.alive && r.respawn.height > 15 && r.respawn.locked, r);
     check('ライバル機: 設定から呼べて、試合をやり直しても残り、外せる', r.summon.added === 1 && r.summon.mechsAdded === 1 && r.persists && !r.removed.rival && r.removed.mechs === 1, r);
     check('ライバル機: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
