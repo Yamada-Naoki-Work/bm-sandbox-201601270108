@@ -1638,60 +1638,50 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 30. 通信検証ページ: カメラが使えないとき用の数字のコードだけで接続できる（打ち間違いは検査数字で止める） ---
+  // --- 30. 通信検証ページ: 接続情報の受け渡しは QR だけ（数字のコード・貼り付けは無い）。QR を読み戻して2ページを接続できる ---
   if (want('30')) {
     const SPIKE = 'file://' + path.join(ROOT, 'tools', 'net-spike', 'index.html');
-    const run = async (derived) => {
-      const mk = async () => { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(SPIKE); await p.evaluate((d) => { BM_TRY_DERIVED_ICE = d; }, derived); return { p, c, errs }; };
-      const H = await mk(), C = await mk();
-      const out = {};
-      try {
-        out.backLink = await H.p.evaluate(() => document.getElementById('backToGame').href);
-        await H.p.click('#btnHost'); await H.p.click('#btnAddGuest');
-        await H.p.waitForFunction(() => document.getElementById('offerDigits').dataset.digits, null, { timeout: 20000 });
-        const offer = await H.p.textContent('#offerDigits');
-        await C.p.click('#btnClient'); await C.p.waitForSelector('#pasteText', { state: 'visible' });
-        await C.p.fill('#pasteText', offer.replace(/\d(?=\D*$)/, (x) => String((+x + 1) % 10)));   // 最後の1桁だけ打ち間違い
-        await C.p.click('#btnPaste');
-        out.typo = (await C.p.textContent('#scanError')).includes('打ち間違');
-        await C.p.fill('#pasteText', offer.replace(/ /g, ''));
-        await C.p.click('#btnPaste');
-        await C.p.waitForFunction(() => document.getElementById('answerDigits').dataset.digits, null, { timeout: 20000 });
-        const answer = await C.p.textContent('#answerDigits');
-        await H.p.click('#btnScanAnswer'); await H.p.waitForSelector('#pasteText', { state: 'visible' });
-        await H.p.fill('#pasteText', answer); await H.p.click('#btnPaste');
-        out.connected = await H.p.waitForFunction(() => /接続中 1/.test(document.getElementById('hostCount').textContent), null, { timeout: 20000 }).then(() => true, () => false);
-        out.offerDigits = offer.replace(/\D/g, '').length; out.answerDigits = answer.replace(/\D/g, '').length;
-        out.errors = H.errs.concat(C.errs);
-      } catch (e) { out.fail = e.message; }
-      await H.c.close(); await C.c.close();
-      return out;
-    };
-    // 実機（iPhone）で出た候補: 192.0.0.2（モバイル通信の内部用で他の端末から届かない）と IPv6。数字のコードには IPv6 を入れる
-    const unit = await (async () => {
-      const c = await browser.newContext(); const p = await c.newPage(); await p.goto(SPIKE);
-      const r = await p.evaluate(() => {
+    // 画面の QR を jsQR で読み、カメラで読んだときと同じ deliverScan に渡す
+    const readQr = (p, id) => p.evaluate((cid) => {
+      const c = document.getElementById(cid); const g = c.getContext('2d');
+      const r = jsQR(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height);
+      return r ? r.data : null;
+    }, id);
+    const mk = async () => { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(SPIKE); return { p, c, errs }; };
+    const H = await mk(), C = await mk();
+    const out = {};
+    try {
+      out.backLink = await H.p.evaluate(() => document.getElementById('backToGame').href);
+      out.noFallback = await H.p.evaluate(() => ['pasteText', 'btnPaste', 'offerDigits', 'answerDigits', 'offerText', 'answerText', 'btnCopyOffer', 'btnCopyAnswer'].every((id) => !document.getElementById(id))
+        && typeof bmPackDigits === 'undefined' && typeof bmUnpackDigits === 'undefined' && typeof BM_TRY_DERIVED_ICE === 'undefined');
+      await H.p.click('#btnHost'); await H.p.click('#btnAddGuest');
+      await H.p.waitForSelector('#offerScreen:not([hidden])', { timeout: 20000 });
+      const offer = await readQr(H.p, 'offerQr');
+      await C.p.click('#btnClient'); await C.p.waitForSelector('#scanScreen:not([hidden])');
+      await C.p.evaluate((t) => deliverScan(t), offer);
+      await C.p.waitForSelector('#answerScreen:not([hidden])', { timeout: 20000 });
+      const answer = await readQr(C.p, 'answerQr');
+      await H.p.click('#btnScanAnswer'); await H.p.waitForSelector('#scanScreen:not([hidden])');
+      await H.p.evaluate((t) => deliverScan(t), answer);
+      out.connected = await H.p.waitForFunction(() => /接続中 1/.test(document.getElementById('hostCount').textContent), null, { timeout: 20000 }).then(() => true, () => false);
+      out.offerLen = offer && offer.length; out.answerLen = answer && answer.length;
+      out.errors = H.errs.concat(C.errs);
+      // 実機（iPhone）で出た 192.0.0.2（モバイル通信の内部用で他の端末から届かない）は QR に入れない。届く候補が無ければ残す
+      out.unit = await H.p.evaluate(() => {
         const fp = Array.from({ length: 32 }, (_, i) => ((i * 37 + 11) & 255).toString(16).padStart(2, '0').toUpperCase()).join(':');
-        const ice = bmDeriveIce(fp, 'a');
-        const sdp = (setup) => ['v=0', `a=ice-ufrag:${ice.ufrag}`, `a=ice-pwd:${ice.pwd}`, `a=fingerprint:sha-256 ${fp}`, `a=setup:${setup}`,
-          'a=candidate:1 1 udp 2122260223 192.0.0.2 50000 typ host generation 0',
-          'a=candidate:2 1 udp 2122194687 240a:61:5235:456b:88b7:1beb:53a3:d523 50001 typ host generation 0'].join('\r\n');
-        const d = bmPackDigits('answer', 5, sdp('passive'));
-        const u = bmUnpackSignal(d);
-        const d2 = bmPackDigits('answer', 3, sdp('active').replace('192.0.0.2', '192.168.10.20'));
-        const u2 = bmUnpackSignal(d2);
-        return { len: d.length, cand: u.candidates[0], slot: u.slot, setup: /a=setup:passive/.test(u.sdp), fpOk: u.sdp.includes(fp), cand2: u2.candidates[0].addr, slot2: u2.slot, setup2: /a=setup:active/.test(u2.sdp), v6: bmIpv6ToBytes('240a:61::1').length };
+        const sdp = (cands) => ['v=0', 'a=ice-ufrag:abcd', 'a=ice-pwd:abcdefghijklmnopqrstuvwx', `a=fingerprint:sha-256 ${fp}`, 'a=setup:passive']
+          .concat(cands.map((c, i) => `a=candidate:${i + 1} 1 udp 2122260223 ${c} ${50000 + i} typ host generation 0`)).join('\r\n');
+        const u = bmUnpackSignal(bmPackSignal('answer', 5, sdp(['192.0.0.2', '240a:61:5235:456b:88b7:1beb:53a3:d523', '192.168.10.20'])));
+        const only = bmUnpackSignal(bmPackSignal('answer', 2, sdp(['192.0.0.2'])));
+        return { addrs: u.candidates.map((c) => c.addr), slot: u.slot, setup: /a=setup:passive/.test(u.sdp), fpOk: u.sdp.includes(fp), only: only.candidates.map((c) => c.addr) };
       });
-      await c.close(); return r;
-    })();
-    check('通信検証（数字のコード）: 192.0.0.x（iPhone のモバイル通信の内部用）は使わず IPv6 を入れ、元に戻せる（枠・setup も）', unit.cand.addr === '240a:61:5235:456b:88b7:1beb:53a3:d523' && unit.cand.port === 50001 && unit.slot === 5 && unit.setup && unit.fpOk && unit.len === 125 && unit.v6 === 16, unit);
-    check('通信検証（数字のコード）: プライベートな IPv4 があればそれを優先', unit.cand2 === '192.168.10.20' && unit.slot2 === 3 && unit.setup2, unit);
-    const a = await run(true);
-    const b = await run(false);
-    check('通信検証（数字のコード）: 数字だけで接続できる（ICE の値を指紋から決めて短く）', a.connected && a.offerDigits <= 125 && a.answerDigits <= 125 && a.errors.length === 0, a);
-    check('通信検証（数字のコード）: 1桁の打ち間違いは検査数字で止める', a.typo, a);
-    check('通信検証: 「ゲームに戻る」はゲームの最上位（リポジトリ直下）を指す', a.backLink === 'file://' + ROOT + '/', a.backLink);
-    check('通信検証（数字のコード）: ICE の値の差し替えをブラウザが拒んでも、桁が増えるだけで接続できる', b.connected && b.offerDigits > a.offerDigits && b.errors.length === 0, b);
+    } catch (e) { out.fail = e.message; }
+    await H.c.close(); await C.c.close();
+    check('通信検証: 数字のコード・貼り付け・コピー欄が無い（QR だけ）', out.noFallback === true, out);
+    check('通信検証: 招待QR・返事QRを読み戻して接続できる', out.connected && out.errors && out.errors.length === 0, out);
+    check('通信検証: 「ゲームに戻る」はゲームの最上位（リポジトリ直下）を指す', out.backLink === 'file://' + ROOT + '/', out.backLink);
+    const u = out.unit || {};
+    check('通信検証: 他の端末から届かない 192.0.0.x は QR に入れない（届く候補が無いときは残す）', JSON.stringify(u.addrs) === JSON.stringify(['240a:61:5235:456b:88b7:1beb:53a3:d523', '192.168.10.20']) && u.slot === 5 && u.setup && u.fpOk && JSON.stringify(u.only) === '["192.0.0.2"]', u);
   }
 
   // --- 31. 通信検証ページ: デスクトップPCでカメラがあれば「カメラで読み取る（デスクトップPC）」でウェブカメラから返事QRを読む ---

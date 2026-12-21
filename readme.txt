@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00176.20261221_21-48-35]
+- Network test page: connection info is now exchanged by QR code only (camera, or "Read from photo"). The digit code under the QR (96-125 digits), the manual code entry field and the copy/paste boxes are removed
+- The ICE ufrag/pwd replacement (bmSetLocalWithDerivedIce), which existed only to shorten the digit code, is removed; the QR carries the browser's own values
+- Candidates that other devices cannot reach (192.0.0.x used inside iPhones for mobile data, 169.254.x.x, 127.x, ::1, fe80:) are left out of the QR, making it a little smaller. If no other candidate exists they are kept
+- tests/smoke.js: section 30 rewritten (no digit code or paste UI remains; two pages connect by reading each other's QR back with jsQR; unreachable candidates are dropped)
+
 [Ver.1.02.00175.20261221_21-40-22]
 - Preparation for replacing the box models with Blender models (and later UE5). New docs/rig-spec.md: gameplay sizes vs visuals, coordinate systems and units (three.js / Blender / UE5), bone names, sockets and material slots
 - Gameplay no longer measures the visual model: the size used for the wreck explosion damage radius is now a fixed value per frame (MECH_BOUND_RADIUS: VANGUARD 2.37 m, IRONCLAD 2.45 m) and for drones (DRONE_BOUND_RADIUS 1.72 m), the same values that were measured from the box models until now. Swapping models will no longer change explosion damage. The shot origin offsets are now named constants (MUZZLE_SIDE_OFFSET / MUZZLE_UP_OFFSET / MUZZLE_FWD_OFFSET in js/game/09-player-camera.js), still independent of the model
