@@ -25,10 +25,9 @@
     var pre = document.getElementById('forceErrPre');
     if (trig) {
       trig.textContent = 'ERR LOG (' + errorCount + ')';
-      if (errorCount > 0) {
-        trig.classList.add('has-error');
-        trig.classList.add('visible');
-      }
+      // エラーが 0 件のあいだは画面上部の「ERR LOG」表示を出さない（ログ画面はメニューの「エラーログを表示」から開ける）
+      trig.classList.toggle('has-error', errorCount > 0);
+      trig.classList.toggle('visible', errorCount > 0);
     }
     if (pre) {
       pre.textContent = logs.length ? logs.join('\n---\n') : tx('errlog.empty');
@@ -46,8 +45,6 @@
   window.__BM_PUSH_ERROR_LOG__ = pushLog;
   window.__BM_OPEN_ERROR_LOG__ = function () {
     var panel = document.getElementById('forceErrPanel');
-    var trig = document.getElementById('forceErrTrigger');
-    if (trig) trig.classList.add('visible');
     if (panel) panel.classList.add('open');
     render();
   };

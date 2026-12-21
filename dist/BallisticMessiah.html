@@ -1815,10 +1815,9 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
     var pre = document.getElementById('forceErrPre');
     if (trig) {
       trig.textContent = 'ERR LOG (' + errorCount + ')';
-      if (errorCount > 0) {
-        trig.classList.add('has-error');
-        trig.classList.add('visible');
-      }
+      // エラーが 0 件のあいだは画面上部の「ERR LOG」表示を出さない（ログ画面はメニューの「エラーログを表示」から開ける）
+      trig.classList.toggle('has-error', errorCount > 0);
+      trig.classList.toggle('visible', errorCount > 0);
     }
     if (pre) {
       pre.textContent = logs.length ? logs.join('\n---\n') : tx('errlog.empty');
@@ -1836,8 +1835,6 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   window.__BM_PUSH_ERROR_LOG__ = pushLog;
   window.__BM_OPEN_ERROR_LOG__ = function () {
     var panel = document.getElementById('forceErrPanel');
-    var trig = document.getElementById('forceErrTrigger');
-    if (trig) trig.classList.add('visible');
     if (panel) panel.classList.add('open');
     render();
   };
@@ -2197,7 +2194,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00131.20261221_13-35-42</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00132.20261221_13-38-52</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

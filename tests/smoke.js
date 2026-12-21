@@ -66,6 +66,16 @@ async function openPage(browser, opts = {}) {
       errPanel: !!document.querySelector('.force-err-panel.open')
     }));
     check('起動: エラーパネルが開いていない', !menu.errPanel);
+    const errTrig = await page.evaluate(() => {
+      const t = document.getElementById('forceErrTrigger');
+      const shown = () => getComputedStyle(t).display !== 'none';
+      const atBoot = shown();
+      window.__BM_OPEN_ERROR_LOG__();   // メニューの「エラーログを表示」と同じ
+      const afterOpen = shown();
+      document.getElementById('forceErrPanel').classList.remove('open');
+      return { atBoot, afterOpen };
+    });
+    check('エラーログ: 0 件のあいだは画面上部の ERR LOG 表示を出さない（ログ画面を開いても）', !errTrig.atBoot && !errTrig.afterOpen, errTrig);
     check('メニュー: バージョン表記が画面下と一致', /^Ver\.1\.02\.\d{5}\.\d{8}_\d\d-\d\d-\d\d$/.test(menu.version) && menu.version === menu.footer, menu);
     check('テキスト: 既定は日本語', menu.title === 'テストモード' && menu.lang === 'ja', menu);
     await page.evaluate(() => { BM_LANG = 'en'; applyStaticTexts(); });

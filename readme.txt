@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00132.20261221_13-38-52]
+- The "ERR LOG (n)" badge at the top of the screen is now hidden while there are no errors. Previously opening the log from the main menu ("Show error log") made the badge appear even with 0 errors and it stayed. The log panel can still be opened from the menu; the badge appears as soon as an error is recorded (js/00-error-log.js)
+- tests/smoke.js: the startup test checks that the badge stays hidden with 0 errors, also after opening the log
+
 [Ver.1.02.00131.20261221_13-35-42]
 - Area explosions now throw their flame particles and sparks evenly in every direction, so their vertical spread matches the spherical blast radius (AREA_EXPLOSION_DEBRIS_VERTICAL 0.4 to 1.0 in js/game/07b-area-explosion.js; the explosion sparks no longer get the upward reduction). Other sparks (wreck, ground friction, burst particles) and smoke are restored further, to x0.8 of their original upward speed (FX_SPARK_UP_SCALE / FX_SMOKE_UP_SCALE). Visual only
 - tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
