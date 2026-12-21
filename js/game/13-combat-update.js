@@ -936,7 +936,7 @@ function updateProjectiles(dt) {
           prevZ + (nextZ - prevZ) * res.t
         );
         damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
-        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), bmHex('red-500'), 6, 5);
+        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), bmHex('red-500'), 6, 5, HIT_FX_SCALE);
         remove = true;
       }
     }

@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00111.20261221_10-34-32]
+- Smaller hit effects: the sparks shown when a bullet hits the player, an enemy or the rival mech are now 0.5x in particle size, spread and speed (HIT_FX_SCALE in js/game/06-world-effects.js). Impact sparks on walls and the ground, destruction and explosion effects are unchanged
+- Smaller vernier (thruster) effects: the jet particles of the tap dash, slides, jumps, back steps and retro thrust, and the boost flames on the back, are now 0.5x (VERNIER_FX_SCALE). The flame cones now grow and shrink from the nozzle instead of from their middle, so they stay attached when short. spawnParticles takes a new scale argument (default 1). Visual only
+
 [Ver.1.02.00110.20261221_10-30-07]
 - All projectiles are thinner: the tracer thickness of every bullet and grenade (core and glow) is now 0.5x, while the length stays the same (TRACER_THICKNESS_SCALE in js/game/11-combat.js). The far-distance widening, trails, impact sparks and explosion effects are unchanged. Visual only
 

@@ -140,7 +140,7 @@ function execTap(m, cmd) {
     MechAudio.playBoost(isReBoost);
     if (ui) recordTapViz(ui.x, ui.y, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
   }
-  spawnParticles(m.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
+  spawnParticles(m.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
   if (m.isLocal) showActionFeedback(isReBoost ? tx('fb.reboost') : tx('fb.frontboost'), isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
 }
 
@@ -214,7 +214,7 @@ function execFlick(m, cmd) {
     m.state = 'SLIDE';
     m.boostSource = 'FLICK';
     if (m.isLocal) MechAudio.playBoost(false);
-    spawnParticles(m.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
+    spawnParticles(m.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4, VERNIER_FX_SCALE);
     if (m.isLocal) {
       showActionFeedback(
         isReversal ? (dirSign > 0 ? tx('fb.cutback_right') : tx('fb.cutback_left')) : (dirSign > 0 ? tx('fb.slide_right') : tx('fb.slide_left')),
@@ -244,7 +244,7 @@ function execFlick(m, cmd) {
       kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
       MechAudio.playBoost(true);
     }
-    spawnParticles(m.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
+    spawnParticles(m.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5, VERNIER_FX_SCALE);
     if (m.isLocal) showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
     vizColor = bmCss('sky-400');
     vizLabel = 'JUMP';
@@ -265,7 +265,7 @@ function execFlick(m, cmd) {
         kickSpringCamera(0, 0, -3.6 * boostMul);
         MechAudio.playBoost(false);
       }
-      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
+      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4, VERNIER_FX_SCALE);
       if (m.isLocal) showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
       vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
@@ -289,7 +289,7 @@ function execFlick(m, cmd) {
         kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
         MechAudio.playBoost(isChainBack);
       }
-      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
+      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
       if (m.isLocal) showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
       vizColor = bmCss('sky-400');
       vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
@@ -333,14 +333,14 @@ function execRetroThrust(m, cmd) {
 
   if (!wasAlreadyActive || cmd.initial) {
     if (m.isLocal) MechAudio.playBoost(false);
-    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
+    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8, VERNIER_FX_SCALE);
     if (m.isLocal) {
       showActionFeedback(tx('fb.retro_brake'), bmCss('sky-400'));
       if (ui && cmd.initial) recordTapViz(ui.x, ui.y, bmCss('sky-400'), 'BRAKE');
     }
   } else if (m.airBrakeParticleTimer <= 0) {
     m.airBrakeParticleTimer = 0.11;
-    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.18, 0, -m.vel.z * 0.18), bmHex('sky-300'), 2, 2.0);
+    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.18, 0, -m.vel.z * 0.18), bmHex('sky-300'), 2, 2.0, VERNIER_FX_SCALE);
   }
 }
 

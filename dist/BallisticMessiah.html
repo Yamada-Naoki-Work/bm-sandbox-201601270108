@@ -2147,7 +2147,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00110.20261221_10-30-07</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00111.20261221_10-34-32</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6401,9 +6401,11 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8), flameMat);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8).translate(0, 0.95 / 2, 0), flameMat);   // 根元を原点に（縮めても噴射口から離れない）
       cone.rotation.x = Math.PI / 2 + 0.2;
       cone.position.set(tx, ty - 0.08, 1.12);
+      cone.position.y -= Math.cos(cone.rotation.x) * 0.95 / 2;   // 従来の中心位置から根元の位置へ
+      cone.position.z -= Math.sin(cone.rotation.x) * 0.95 / 2;
       torsoPivot.add(cone);
       thrusterFlames.push(cone);
     });
@@ -6600,9 +6602,11 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8), flameMat);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8).translate(0, 1.05 / 2, 0), flameMat);   // 根元を原点に（縮めても噴射口から離れない）
       cone.rotation.x = Math.PI / 2 + 0.24;
       cone.position.set(tx, 0.08, 1.32);
+      cone.position.y -= Math.cos(cone.rotation.x) * 1.05 / 2;   // 従来の中心位置から根元の位置へ
+      cone.position.z -= Math.sin(cone.rotation.x) * 1.05 / 2;
       torsoPivot.add(cone);
       thrusterFlames.push(cone);
     });
@@ -7124,15 +7128,20 @@ function syncParticleInstances() {
   }
 }
 
-function spawnParticles(pos, velBase, colorHex, count, spread = 5) {
+// 被弾・バーニアの粒の大きさ（粒の大きさ・散らばり・飛ぶ速さにまとめて掛ける倍率）
+const HIT_FX_SCALE = 0.5;       // 被弾したときの火花（自機・敵・ライバル機）
+const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・逆噴射の噴射粒と、背中の噴射炎）
+
+// scale: 粒の大きさ・散らばり・速さの倍率（1 = 従来）
+function spawnParticles(pos, velBase, colorHex, count, spread = 5, scale = 1) {
   for (let i = 0; i < count; i++) {
-    const x = pos.x + (fxRandom() - 0.5) * 0.5;
-    const y = pos.y + 0.4 + fxRandom() * 0.8;
-    const z = pos.z + (fxRandom() - 0.5) * 0.5;
-    const vx = velBase.x + (fxRandom() - 0.5) * spread;
-    const vy = velBase.y + fxRandom() * (spread * 0.7);
-    const vz = velBase.z + (fxRandom() - 0.5) * spread;
-    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, 1);
+    const x = pos.x + (fxRandom() - 0.5) * 0.5 * scale;
+    const y = pos.y + (0.4 + fxRandom() * 0.8) * scale;
+    const z = pos.z + (fxRandom() - 0.5) * 0.5 * scale;
+    const vx = (velBase.x + (fxRandom() - 0.5) * spread) * scale;
+    const vy = (velBase.y + fxRandom() * (spread * 0.7)) * scale;
+    const vz = (velBase.z + (fxRandom() - 0.5) * spread) * scale;
+    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, scale);
   }
 }
 
@@ -9380,7 +9389,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
-  spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6);
+  spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6, HIT_FX_SCALE);
   addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
 
   if (enemy.hp <= 0) {
@@ -10037,7 +10046,7 @@ function execTap(m, cmd) {
     MechAudio.playBoost(isReBoost);
     if (ui) recordTapViz(ui.x, ui.y, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
   }
-  spawnParticles(m.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4);
+  spawnParticles(m.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
   if (m.isLocal) showActionFeedback(isReBoost ? tx('fb.reboost') : tx('fb.frontboost'), isReBoost ? bmCss('amber-500') : bmCss('sky-400'));
 }
 
@@ -10111,7 +10120,7 @@ function execFlick(m, cmd) {
     m.state = 'SLIDE';
     m.boostSource = 'FLICK';
     if (m.isLocal) MechAudio.playBoost(false);
-    spawnParticles(m.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4);
+    spawnParticles(m.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4, VERNIER_FX_SCALE);
     if (m.isLocal) {
       showActionFeedback(
         isReversal ? (dirSign > 0 ? tx('fb.cutback_right') : tx('fb.cutback_left')) : (dirSign > 0 ? tx('fb.slide_right') : tx('fb.slide_left')),
@@ -10141,7 +10150,7 @@ function execFlick(m, cmd) {
       kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
       MechAudio.playBoost(true);
     }
-    spawnParticles(m.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5);
+    spawnParticles(m.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5, VERNIER_FX_SCALE);
     if (m.isLocal) showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
     vizColor = bmCss('sky-400');
     vizLabel = 'JUMP';
@@ -10162,7 +10171,7 @@ function execFlick(m, cmd) {
         kickSpringCamera(0, 0, -3.6 * boostMul);
         MechAudio.playBoost(false);
       }
-      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4);
+      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4, VERNIER_FX_SCALE);
       if (m.isLocal) showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
       vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
@@ -10186,7 +10195,7 @@ function execFlick(m, cmd) {
         kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
         MechAudio.playBoost(isChainBack);
       }
-      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4);
+      spawnParticles(m.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
       if (m.isLocal) showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
       vizColor = bmCss('sky-400');
       vizLabel = isChainBack ? 'CHAIN BACK' : 'BACK';
@@ -10230,14 +10239,14 @@ function execRetroThrust(m, cmd) {
 
   if (!wasAlreadyActive || cmd.initial) {
     if (m.isLocal) MechAudio.playBoost(false);
-    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8);
+    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8, VERNIER_FX_SCALE);
     if (m.isLocal) {
       showActionFeedback(tx('fb.retro_brake'), bmCss('sky-400'));
       if (ui && cmd.initial) recordTapViz(ui.x, ui.y, bmCss('sky-400'), 'BRAKE');
     }
   } else if (m.airBrakeParticleTimer <= 0) {
     m.airBrakeParticleTimer = 0.11;
-    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.18, 0, -m.vel.z * 0.18), bmHex('sky-300'), 2, 2.0);
+    spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.18, 0, -m.vel.z * 0.18), bmHex('sky-300'), 2, 2.0, VERNIER_FX_SCALE);
   }
 }
 
@@ -12581,7 +12590,7 @@ function updateProjectiles(dt) {
           prevZ + (nextZ - prevZ) * res.t
         );
         damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
-        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), bmHex('red-500'), 6, 5);
+        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), bmHex('red-500'), 6, 5, HIT_FX_SCALE);
         remove = true;
       }
     }
@@ -12792,7 +12801,7 @@ function updateMechRig(dt, elapsedSec) {
   for (let i = 0; i < playerRig.thrusterFlames.length; i++) {
     const cone = playerRig.thrusterFlames[i];
     const pulse = 0.85 + Math.sin(elapsedSec * 36.0 + i * 1.7) * 0.22;
-    cone.scale.set(1.0, isBoosting ? pulse * 1.25 : 0.4, 1.0);
+    cone.scale.set(VERNIER_FX_SCALE, (isBoosting ? pulse * 1.25 : 0.4) * VERNIER_FX_SCALE, VERNIER_FX_SCALE);
   }
   for (let i = 0; i < playerRig.wingBinders.length; i++) {
     const wb = playerRig.wingBinders[i];
