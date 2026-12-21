@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00119.20261221_11-27-57]
+- Thruster flames now have a jet spray right at the nozzle: small glowing particles shoot out of each back vernier and shoulder thruster in the exhaust direction and fan out radially, then vanish within about 0.05-0.14 s, so the area just behind the nozzle reads as a spreading jet. The amount follows the thrust strength (including the swivel-limit weakening), and the color follows the flame's color temperature (JET_SPRAY_* and emitJetSpray / updateJetSpray in js/game/14-simulation.js; createJetSpray in js/game/05-mech-rig.js). It uses its own small particle pool (one THREE.Points per mech, up to 384 particles), separate from the explosion particles. Visual only
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed, because the spray uses the visual random sequence; all game values are identical)
+
 [Ver.1.02.00118.20261221_11-20-37]
 - When the back verniers hit their swivel limit, their flames now weaken in proportion to how far the wanted exhaust direction goes past the limit (85 degrees from straight back): no weakening within the limit, down to 0.2x when the exhaust would have to point straight forward (THRUSTER_BACK_LIE_SCALE). Length, width, brightness and color temperature (toward red) are all reduced, scaled by the horizontal part of the thrust. Previously the flames started shrinking as soon as the exhaust pointed forward of sideways, independent of the limit. Visual only
 

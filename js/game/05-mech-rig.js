@@ -8,6 +8,43 @@
 
 const TORSO_CORE_Y = 1.15;
 
+// ---------------------------------------------------------------- 噴射口の直後で放射状に広がるジェットの粒（見た目だけ）
+// 上半身に付けた THREE.Points 1つに、全ての噴射口の粒をまとめて描く。粒は上半身の座標で動く（噴射口に付いて回る）
+const JET_SPRAY_MAX = 384;
+let jetSprayTexture = null;
+function getJetSprayTexture() {
+  if (jetSprayTexture) return jetSprayTexture;
+  const c = document.createElement('canvas');
+  c.width = c.height = 32;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.4, 'rgba(255,255,255,0.8)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 32, 32);
+  jetSprayTexture = new THREE.CanvasTexture(c);
+  return jetSprayTexture;
+}
+function createJetSpray(parent) {
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(JET_SPRAY_MAX * 3);
+  const col = new Float32Array(JET_SPRAY_MAX * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setDrawRange(0, 0);
+  const mat = new THREE.PointsMaterial({
+    size: 0.2, map: getJetSprayTexture(), vertexColors: true, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+  });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  points.renderOrder = 5;
+  parent.add(points);
+  // 粒ごとのデータ: 位置・速度・残り寿命・寿命・色
+  return { points, geo, pos, col, n: 0, px: new Float32Array(JET_SPRAY_MAX * 3), pv: new Float32Array(JET_SPRAY_MAX * 3), life: new Float32Array(JET_SPRAY_MAX), maxLife: new Float32Array(JET_SPRAY_MAX), pc: new Float32Array(JET_SPRAY_MAX * 3), acc: [] };
+}
+
 function buildMechRig(palette, style = 'VANGUARD') {
   const root = new THREE.Group();
   const mainMat = new THREE.MeshStandardMaterial({ color: palette.main, roughness: 0.36, metalness: 0.45 });
@@ -469,6 +506,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
   root.updateMatrixWorld(true);
   const boundRadius = Math.round(new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere()).radius * 100) / 100;
   deferredParts.forEach((fn) => fn());
+  const jetSpray = createJetSpray(torsoPivot);
 
   scene.add(root);
   return {
@@ -493,6 +531,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     thrusterCores,
     backThrusters,
     shoulderThrusters,
+    jetSpray,
     wingBinders,
     trailAnchors
   };

@@ -74,6 +74,68 @@ function aimThrusterPart(obj, dirLocal, dt) {
   else obj.quaternion.slerp(_thrQ2, 1 - Math.exp(-THRUSTER_DIR_FOLLOW * dt));
 }
 
+// 噴射口の直後で放射状に広がるジェットの粒。噴射口から噴射の向きへ飛び出し、横へ大きく開きながらすぐ消える
+const JET_SPRAY_RATE = 420;          // 強さ 1 のときの1秒あたりの粒の数（噴射口1つ）
+const JET_SPRAY_SPEED = 5.5;         // 噴射の向きの速さ（m/秒）
+const JET_SPRAY_RADIAL = 6.5;        // 横へ広がる速さ（m/秒）＝放射状の開き具合
+const JET_SPRAY_LIFE_MIN = 0.045;
+const JET_SPRAY_LIFE_MAX = 0.14;
+const JET_SPRAY_DRAG = 12;            // 速さの減衰（/秒）
+const _jsD = new THREE.Vector3();
+const _jsU = new THREE.Vector3();
+const _jsV = new THREE.Vector3();
+function emitJetSpray(spray, key, cone, strength, color, scale, dt) {
+  if (strength <= 0.01) { spray.acc[key] = 0; return; }
+  _jsD.set(0, 1, 0).applyQuaternion(cone.quaternion);
+  // 噴射の向きに垂直な2軸
+  _jsU.set(Math.abs(_jsD.y) < 0.9 ? 0 : 1, Math.abs(_jsD.y) < 0.9 ? 1 : 0, 0).cross(_jsD).normalize();
+  _jsV.crossVectors(_jsD, _jsU);
+  spray.acc[key] = (spray.acc[key] || 0) + JET_SPRAY_RATE * Math.min(strength, 2.2) * dt;
+  while (spray.acc[key] >= 1 && spray.n < JET_SPRAY_MAX) {
+    spray.acc[key] -= 1;
+    const k = spray.n++;
+    const a = fxRandom() * Math.PI * 2;
+    const r = Math.sqrt(fxRandom()) * JET_SPRAY_RADIAL * scale;
+    const f = JET_SPRAY_SPEED * scale * (0.6 + fxRandom() * 0.6) * (0.8 + Math.min(strength, 2) * 0.25);
+    const ox = cone.position.x + _jsD.x * 0.03, oy = cone.position.y + _jsD.y * 0.03, oz = cone.position.z + _jsD.z * 0.03;
+    spray.px[k * 3] = ox; spray.px[k * 3 + 1] = oy; spray.px[k * 3 + 2] = oz;
+    spray.pv[k * 3] = _jsD.x * f + (_jsU.x * Math.cos(a) + _jsV.x * Math.sin(a)) * r;
+    spray.pv[k * 3 + 1] = _jsD.y * f + (_jsU.y * Math.cos(a) + _jsV.y * Math.sin(a)) * r;
+    spray.pv[k * 3 + 2] = _jsD.z * f + (_jsU.z * Math.cos(a) + _jsV.z * Math.sin(a)) * r;
+    const life = JET_SPRAY_LIFE_MIN + (JET_SPRAY_LIFE_MAX - JET_SPRAY_LIFE_MIN) * fxRandom();
+    spray.life[k] = life; spray.maxLife[k] = life;
+    spray.pc[k * 3] = color.r; spray.pc[k * 3 + 1] = color.g; spray.pc[k * 3 + 2] = color.b;
+  }
+  if (spray.acc[key] > 1) spray.acc[key] = 1;
+}
+function updateJetSpray(spray, dt) {
+  const drag = Math.exp(-JET_SPRAY_DRAG * dt);
+  let w = 0;
+  for (let k = 0; k < spray.n; k++) {
+    const life = spray.life[k] - dt;
+    if (life <= 0) continue;
+    const r = k * 3, o = w * 3;
+    spray.pv[r] *= drag; spray.pv[r + 1] *= drag; spray.pv[r + 2] *= drag;
+    spray.px[o] = spray.px[r] + spray.pv[r] * dt;
+    spray.px[o + 1] = spray.px[r + 1] + spray.pv[r + 1] * dt;
+    spray.px[o + 2] = spray.px[r + 2] + spray.pv[r + 2] * dt;
+    spray.pv[o] = spray.pv[r]; spray.pv[o + 1] = spray.pv[r + 1]; spray.pv[o + 2] = spray.pv[r + 2];
+    spray.pc[o] = spray.pc[r]; spray.pc[o + 1] = spray.pc[r + 1]; spray.pc[o + 2] = spray.pc[r + 2];
+    spray.life[w] = life; spray.maxLife[w] = spray.maxLife[k];
+    const fade = life / spray.maxLife[w];
+    spray.pos[o] = spray.px[o]; spray.pos[o + 1] = spray.px[o + 1]; spray.pos[o + 2] = spray.px[o + 2];
+    spray.col[o] = spray.pc[o] * fade; spray.col[o + 1] = spray.pc[o + 1] * fade; spray.col[o + 2] = spray.pc[o + 2] * fade;
+    w++;
+  }
+  spray.n = w;
+  spray.geo.setDrawRange(0, w);
+  spray.points.visible = w > 0;
+  if (w > 0) {
+    spray.geo.attributes.position.needsUpdate = true;
+    spray.geo.attributes.color.needsUpdate = true;
+  }
+}
+
 function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   const m = mech, rig = playerRig;
   const target = getThrusterSustainTarget(m, isRetroThrusting);
@@ -132,6 +194,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     const wid = (0.75 + sus * 0.35 + kick * 0.6) * (0.6 + 0.4 * backScale);
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len * (0.9 + kick * 0.15), wid);
+    if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt);
   }
 
   // 肩の小型スラスター: 前・外側へ噴く分（後退・制動・横の推力）を見せる
@@ -155,7 +218,9 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     const wid = 0.8 + strength * 0.5;
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len, wid);
+    if (rig.jetSpray) emitJetSpray(rig.jetSpray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt);
   }
+  if (rig.jetSpray) updateJetSpray(rig.jetSpray, dt);
 }
 
 function updateMechRig(dt, elapsedSec) {
