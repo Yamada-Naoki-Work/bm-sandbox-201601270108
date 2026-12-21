@@ -215,15 +215,17 @@ function syncPilotBadge(playing, landscape, hand) {
   const badge = document.getElementById('pilotBadge');
   if (!badge) return;
   const show = Boolean(playing && pilotProfile);
-  // 縦画面: 左上（上部HUDの列の先頭）。横画面: 下部の、操作している指と反対側
+  // 縦画面: 左下（画面下部のバージョン表記の上辺が下限）。横画面: 下部の、操作している指と反対側
   const side = landscape ? (hand === 'LEFT' ? 'right' : 'left') : 'left';
   const key = `${show}|${landscape}|${side}`;
   if (key === pilotBadgeState) return;
   pilotBadgeState = key;
   badge.classList.toggle('hidden', !show);
-  const host = landscape ? document.getElementById('pilotBadgeDock') : document.getElementById('hudTopLeft');
-  if (host && badge.parentNode !== host) host.insertBefore(badge, host.firstChild);
-  badge.classList.toggle('side-right', side === 'right');
   const dock = document.getElementById('pilotBadgeDock');
-  if (dock) dock.classList.toggle('side-right', side === 'right');
+  if (dock && badge.parentNode !== dock) dock.insertBefore(badge, dock.firstChild);
+  badge.classList.toggle('side-right', side === 'right');
+  if (dock) {
+    dock.classList.toggle('side-right', side === 'right');
+    dock.classList.toggle('portrait', !landscape);
+  }
 }

@@ -4,8 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
-[Ver.1.02.00148.20261221_15-57-48]
-- iPhone home screen app, portrait only: the emblem with the pilot and mech names is moved back up by 24 px (it is now 28 px below its normal position instead of 52 px; --pilot-badge-lift). It may overlap the compass. The rest of the top UI stays 52 px lower
+[Ver.1.02.00149.20261221_16-02-51]
+- Withdrew 00148 (moving the emblem and names up by 24 px in portrait)
+- In portrait, the emblem with the pilot and mech names now sits at the bottom left, moved straight down from its top-left position: its bottom edge rests on the top edge of the version label at the bottom of the screen. Its width is limited so it does not reach the SWAP button in the middle (.pilot-badge-dock.portrait in css/style.css; syncPilotBadge in js/15-pilot-profile.js now always uses the bottom dock). Landscape is unchanged
+- tests/smoke.js: section 22 checks the new portrait position (bottom left, resting on the version label, clear of SWAP)
 
 [Ver.1.02.00147.20261221_15-51-23]
 - iPhone home screen app, portrait only: iOS also blurs the top edge of the page, so the top UI except the compass (pilot badge column, TIPS / HUD buttons, communication text, timer, ERR LOG) is moved down by 52 px (--ui-top-extra). The compass stays where it is

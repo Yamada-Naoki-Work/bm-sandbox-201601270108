@@ -1350,11 +1350,11 @@ async function openPage(browser, opts = {}) {
       const b = document.getElementById('pilotBadge'), r = b.getBoundingClientRect();
       const em = b.querySelector('.pilot-badge-emblem').getBoundingClientRect();
       const pl = b.querySelector('.pilot-badge-pilot'), mc = b.querySelector('.pilot-badge-mech');
-      return { shown: getComputedStyle(b).display !== 'none', inTopLeft: b.parentNode.id === 'hudTopLeft', left: r.left, top: r.top, emblemLeftOfText: em.right <= pl.getBoundingClientRect().left + 1,
+      return { shown: getComputedStyle(b).display !== 'none', inDock: b.parentNode.id === 'pilotBadgeDock', left: r.left, top: r.top, bottom: r.bottom, right: r.right, footerTop: document.getElementById('buildVersionFooter').getBoundingClientRect().top, swapLeft: document.getElementById('centerSwapBtn').getBoundingClientRect().left, emblemLeftOfText: em.right <= pl.getBoundingClientRect().left + 1,
         pilot: pl.textContent, mech: mc.textContent, pilotSmaller: parseFloat(getComputedStyle(pl).fontSize) < parseFloat(getComputedStyle(mc).fontSize),
         opacity: parseFloat(getComputedStyle(b.parentNode).opacity) };
     });
-    check('常時表示（縦）: 左上に、エンブレム・1行目パイロット名（小さめ）・2行目機体名、不透明度 0.8', portrait.shown && portrait.inTopLeft && portrait.left < 40 && portrait.top < 60 && portrait.emblemLeftOfText && portrait.pilot === 'カナタ' && portrait.mech === 'メサイア' && portrait.pilotSmaller && Math.abs(portrait.opacity - 0.8) < 1e-6, portrait);
+    check('常時表示（縦）: 左下（下端はバージョン表記の上辺）に、エンブレム・1行目パイロット名（小さめ）・2行目機体名、不透明度 0.8、SWAP にかからない', portrait.shown && portrait.inDock && portrait.left < 40 && Math.abs(portrait.bottom - portrait.footerTop) < 2 && portrait.right <= portrait.swapLeft && portrait.emblemLeftOfText && portrait.pilot === 'カナタ' && portrait.mech === 'メサイア' && portrait.pilotSmaller && Math.abs(portrait.opacity - 0.8) < 1e-6, portrait);
     await page.setViewportSize({ width: 844, height: 390 });
     await page.evaluate(() => { lastHandedSide = 'RIGHT'; window.dispatchEvent(new Event('resize')); window.__step(20); });
     const landR = await page.evaluate(() => { const b = document.getElementById('pilotBadge').getBoundingClientRect(); return { inDock: document.getElementById('pilotBadge').parentNode.id === 'pilotBadgeDock', left: b.left, bottom: b.bottom, vw: innerWidth, vh: innerHeight }; });
@@ -1396,13 +1396,13 @@ async function openPage(browser, opts = {}) {
       const { page, errors, ctx } = await openPage(browser);
       if (standalone) await page.evaluate(() => document.documentElement.classList.add('ios-fullscreen'));
       await page.click('#startTestModeBtn'); await page.evaluate(() => { compassTopOffset = null; window.__step(10); });
-      const r = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('ios-fullscreen'), hudTop: document.getElementById('hudTopLeft').getBoundingClientRect().top, badgeTop: document.getElementById('pilotBadge').getBoundingClientRect().top, compass: getCompassTopOffset(), swapBottom: document.getElementById('centerSwapBtn').getBoundingClientRect().bottom }));
+      const r = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('ios-fullscreen'), hudTop: document.getElementById('hudTopLeft').getBoundingClientRect().top, compass: getCompassTopOffset(), swapBottom: document.getElementById('centerSwapBtn').getBoundingClientRect().bottom }));
       await ctx.close();
       return { r, errors };
     };
     const normal = await measure(false), full = await measure(true);
     const statusBar = await (async () => { const { page: p4, ctx: c4 } = await openPage(browser); const v = await p4.evaluate(() => (document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]') || {}).content); await c4.close(); return v; })();
-    check('iPhone 全画面（縦）: ステータスバーの下からページを始め（black）、ぼかしを避けて上部の UI だけ 52px 下げる（コンパスは下げない）・SWAP は 36px 上げる', statusBar === 'black' && full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop - 52) < 1 && Math.abs(full.r.compass - normal.r.compass) < 1 && Math.abs(normal.r.swapBottom - full.r.swapBottom - 36) < 1 && Math.abs(full.r.badgeTop - normal.r.badgeTop - (52 - 24)) < 1, { statusBar, normal: normal.r, full: full.r });
+    check('iPhone 全画面（縦）: ステータスバーの下からページを始め（black）、ぼかしを避けて上部の UI だけ 52px 下げる（コンパスは下げない）・SWAP は 36px 上げる', statusBar === 'black' && full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop - 52) < 1 && Math.abs(full.r.compass - normal.r.compass) < 1 && Math.abs(normal.r.swapBottom - full.r.swapBottom - 36) < 1, { statusBar, normal: normal.r, full: full.r });
     // 古い black-translucent のまま追加されたアイコン（ios-translucent）: 縦画面はコンパスをステータスバーの下へ、上部の UI はその下へ
     {
       const { page: p5, ctx: c5 } = await openPage(browser);

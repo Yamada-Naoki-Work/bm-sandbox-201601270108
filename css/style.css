@@ -279,9 +279,6 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
      下端は画面の際になって押しにくいので、武器交換ボタン（SWAP）を含む下部の UI を少し上げる */
   html.ios-fullscreen { --ui-top-extra: 52px; --ui-bottom-extra: 36px; }
   html.ios-translucent { --ui-top-extra: 92px; }
-  /* エンブレムとパイロット名・機体名だけは少し上に戻す（コンパスと重なってもよい） */
-  html.ios-fullscreen .hud-top-left > .pilot-badge { margin-top: calc(-1 * var(--pilot-badge-lift)); }
-  html.ios-fullscreen { --pilot-badge-lift: 24px; }
 }
 .safe-top-probe { position: fixed; left: 0; width: 0; height: 0; top: env(safe-area-inset-top, 0px); pointer-events: none; visibility: hidden; }
 /* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
@@ -1382,6 +1379,9 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   z-index: 12;
 }
 .pilot-badge-dock.side-right { left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
+/* 縦画面: 左下。下端は画面下部のバージョン表記（.build-version-footer）の上辺にそろえる。中央の SWAP ボタンにかからない幅まで */
+.pilot-badge-dock.portrait { bottom: 11px; }
+.pilot-badge-dock.portrait .pilot-badge { max-width: calc(50vw - 46px); }
 
 /* 上部HUD（状態パネル・ロック状況・トースト・右上ボタン） */
 .hud-top-left {
