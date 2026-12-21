@@ -207,7 +207,7 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 // 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
-const COMPASS_TOP_LIFT_PX = 20;            // 横画面
+const COMPASS_TOP_LIFT_PX = 9999;          // 横画面は下げない（画面の上端ぎりぎり。横画面の iPhone は上端にステータスバーのぼかしが無い）
 const COMPASS_TOP_LIFT_PORTRAIT_PX = 64;   // 縦画面はさらに上（上部の UI の列と重ならないよう）
 let compassTopOffset = null;
 function getCompassTopOffset() {
