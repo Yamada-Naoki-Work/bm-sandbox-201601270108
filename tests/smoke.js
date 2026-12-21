@@ -12,6 +12,17 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = 'file://' + path.join(ROOT, 'dist', 'BallisticMessiah.html');
 const FP_FILE = path.join(__dirname, 'fingerprint.json');
 const UPDATE = process.argv.includes('--update');
+// 一部の項目だけ流す: node tests/smoke.js --only=18,21  （項目番号は下の「// --- N.」。指紋の更新 --update は 4 を含めたときだけ効く）
+const ONLY = (process.argv.find((a) => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean);
+const T_START = Date.now();
+let curSection = null, curStart = 0;
+function endSection() { if (curSection) console.log(`  (${curSection}: ${((Date.now() - curStart) / 1000).toFixed(1)}秒)`); curSection = null; }
+function want(id) {
+  endSection();
+  if (ONLY.length && !ONLY.includes(id)) return false;
+  curSection = id; curStart = Date.now(); console.log(`--- ${id}`);
+  return true;
+}
 const THREE_SRC = process.env.THREE_JS ? fs.readFileSync(process.env.THREE_JS, 'utf8') : null;
 
 let failed = 0;
@@ -45,7 +56,7 @@ async function openPage(browser, opts = {}) {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
 
   // --- 1. 起動・メインメニュー ---
-  {
+  if (want('1')) {
     const { page, errors, ctx } = await openPage(browser);
     const menu = await page.evaluate(() => ({
       version: document.getElementById('menuVersionLabel').textContent,
@@ -64,7 +75,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 2. テストモード・操作・武器メニュー・撃破/復帰 ---
-  {
+  if (want('2')) {
     const { page, errors, ctx } = await openPage(browser);
     await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(30));
     const s0 = await page.evaluate(() => ({ x: mech.pos.x, z: mech.pos.z, hp: mech.hp, enemies: enemies.length }));
@@ -104,7 +115,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 3. 120秒モード・エリア切替 ---
-  {
+  if (want('3')) {
     const { page, errors, ctx } = await openPage(browser);
     await page.evaluate(() => startMode('MODE_120')); await page.evaluate(() => window.__step(120));
     const t = await page.evaluate(() => gameModeState.timerRemaining);
@@ -115,7 +126,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 3b. 照準合わせ時間（lockDuration） ---
-  {
+  if (want('3b')) {
     const { page, errors, ctx } = await openPage(browser);
     await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
     const r = await page.evaluate(() => {
@@ -144,7 +155,7 @@ async function openPage(browser, opts = {}) {
 
   // --- 4. 挙動の指紋（リファクタリングで挙動が変わっていないことの確認） ---
   // 試合のシードは固定する（ボタンから始めると、起動時に作られる three.js のオブジェクト数で乱数の消費が変わり、シードがずれるため）
-  {
+  if (want('4')) {
     const { page, errors, ctx } = await openPage(browser);
     await page.evaluate(() => startMode('TEST', { seed: 20261220 })); await page.evaluate(() => window.__step(30));
     const fp = await page.evaluate(() => {
@@ -181,7 +192,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 5. 決定性（対人VS の前提）: 同じシード・同じ入力なら、画面の更新間隔や見た目用の乱数が違っても結果が一致する ---
-  {
+  if (want('5')) {
     const scenario = async (rndSeed, frameMs, framesPerTick) => {
       const { page, errors, ctx } = await openPage(browser, { rndSeed });
       const out = await page.evaluate(([ms, k]) => {
@@ -211,7 +222,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 6. 入力とシミュレーションの分離: 自機に積んだコマンドを JSON にして別の機体に積むと、同じ動きになる ---
-  {
+  if (want('6')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 4242 }); window.__step(10);
@@ -255,7 +266,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 7. 逆噴射ブレーキ: 地上でも慣性を減衰できる（ブースト中・スライド中） ---
-  {
+  if (want('7')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       damagePlayer = () => {}; applyImpactImpulseToPlayer = () => {};
@@ -278,7 +289,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 8. ロックオン表示 ＜◇＞: リコイルで＜＞が外へ跳ね、リコイル終了で元の位置に戻る ---
-  {
+  if (want('8')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       const k = (rt, rd) => getLockChevronKick({ recoilTimer: rt, recoilDuration: rd });
@@ -294,7 +305,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 9. 撃破後の爆発: 2秒後に爆発、半径=モデルを包む球の3倍、ダメージ=max(100, 50×直径)、誘爆、球が地面に届けば砂煙、予兆の火花、残骸の勢い ---
-  {
+  if (want('9')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 11 }); window.__step(10);
@@ -345,7 +356,7 @@ async function openPage(browser, opts = {}) {
     check('爆発: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
-  {
+  if (!ONLY.length || ONLY.includes('9')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 12 }); window.__step(10);
@@ -364,7 +375,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  {
+  if (!ONLY.length || ONLY.includes('9')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 13 }); window.__step(10);
@@ -395,7 +406,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 10. 共通の範囲爆発エフェクト: 手榴弾にも同じ演出（全方向の炎・地面の砂煙）が出る ---
-  {
+  if (want('10')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 14 }); window.__step(10);
@@ -414,7 +425,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 11a. ドローン: 建物を越えるときに座標が跳ばない（滑らかに上昇して越える・建物にめり込まない） ---
-  {
+  if (want('11a')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       const out = {};
@@ -468,7 +479,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 11. ドローン・再出撃の自由落下・敵無敵デバッグ ---
-  {
+  if (want('11')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       const out = {};
@@ -551,7 +562,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 12. ライバル機（1VS1・設定から呼び出し） ---
-  {
+  if (want('12')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       const out = {};
@@ -597,7 +608,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 13. 爆発の衝撃で吹き飛ぶ（上向きの勢い）・破片と火花は高く舞い上がりすぎない ---
-  {
+  if (want('13')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(10);
@@ -636,7 +647,7 @@ async function openPage(browser, opts = {}) {
 
   // --- 14. 描画の軽量化（粒のまとめ描き・解像度の自動調整・薄れた土煙の早期消去・建物の部品のまとめ）---
   // スマホと同じく画素密度 2 の画面で開く（解像度を下げる余地があるように）
-  {
+  if (want('14')) {
     const { page, errors, ctx } = await openPage(browser, { dpr: 2 });
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(10);
@@ -682,7 +693,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 15. 安定射撃モード（止まってから長押しを続けるとアンカー固定。照準時間半減・集弾向上・押されにくい）---
-  {
+  if (want('15')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(20);
@@ -772,7 +783,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 16. 安定射撃モードの照準: 長押しの指のまま視点移動・ロックオンなしでレティクル方向へ射撃・榴弾はクロスヘアの地点へ ---
-  {
+  if (want('16')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(20);
@@ -860,7 +871,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 17. 弾の重力（ロック可能距離までは緩和）・安定射撃モードの射程外射撃・範囲ダメージの予兆円 ---
-  {
+  if (want('17')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(20);
@@ -962,7 +973,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 18. 安定射撃モード: 指が触れているあいだだけマニュアル射撃・肩越しズーム・射線は弾道どおり／ジャンプの着地で JUMP が残らない ---
-  {
+  if (want('18')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(20);
@@ -1036,7 +1047,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 19. 中身の伏せられた外部エラー（iPhone の Safari で共有メニューを開いたときなど）は画面に出さない ---
-  {
+  if (want('19')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       const trig = document.getElementById('forceErrTrigger');
@@ -1067,7 +1078,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 20. 射線判定は実際の弾の飛び方で行う（榴弾は天井に当たると撃てず、障害物を越えて撃てる）／榴弾は途中で建物に当たると爆発 ---
-  {
+  if (want('20')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(20);
@@ -1144,7 +1155,7 @@ async function openPage(browser, opts = {}) {
   }
 
   // --- 21. カバー状態（腰高の遮蔽物に接触中は遮蔽物越しに撃てる・ルールは安定射撃と同じ・低い姿勢で射撃の瞬間だけ戻る）／安定射撃中は下半身を固定 ---
-  {
+  if (want('21')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 41 }); window.__step(20);
@@ -1239,7 +1250,9 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  endSection();
   await browser.close();
+  console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
   process.exit(failed ? 1 : 0);
 })();

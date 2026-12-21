@@ -117,6 +117,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
 - **変更後は `python build.py` のあと `node tests/smoke.js` を実行します**（要 `npm i playwright`）。起動・操作・武器メニュー・撃破/復帰・各モード・挙動の指紋・決定性（同じシードと入力なら 60Hz/120Hz でも結果が一致）・コマンドの分離（JSON で受け取った別の機体が同じ動きになる）を確認します。
   オフラインでは環境変数 `THREE_JS` に three.min.js のパスを渡します。挙動を意図して変えたときだけ `--update` で指紋を更新します
   （乱数の消費順が変わる変更でも指紋は変わります）。
+  ふだんの更新では、直した部分に関係する項目だけを `--only=18,21` のように流して速さを優先します（項目番号は smoke.js の `// --- N.`。各項目と合計の秒数が出ます）。指紋の `--update` は 4 を含めたときだけ効きます。
 - **検索エンジン・AI学習向けクローラーによる自動取得を防ぐ指定を外しません。** `index.html` の `<head>` に次の2行を必ず置きます。
   ```html
   <meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">
