@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00173.20261221_20-49-19]
+- Drone machine gun, corrected per request: the rate of fire within a burst is back to 0.08 s between rounds (00172 had slowed it to 0.16 s). Instead, the pause after each burst is doubled (DRONE_MG_PAUSE 1.3-2.2 s -> 2.6-4.4 s), so bursts come about half as often. Rounds per burst stay at 7 (from 00172)
+- A burst is now 7 rounds over about 0.56 s, then 2.6-4.4 s of rest (before 00172: 14 rounds over about 1.1 s, then 1.3-2.2 s)
+- Behavior fingerprint updated (fewer drone hits than before 00172, e.g. HP at the end of the idle-combat check 257 -> 547)
+
 [Ver.1.02.00172.20261221_20-43-42]
 - Drone machine gun toned down: half as many rounds per burst (DRONE_MG_BURST 14 -> 7) and half the rate of fire (DRONE_MG_INTERVAL 0.08 s -> 0.16 s between rounds, i.e. 12.5 -> 6.25 rounds/s). A burst still lasts about 1.1 s; the pause between bursts (1.3-2.2 s) and the damage per round (8) are unchanged, so drone damage over time is roughly halved
 - Behavior fingerprint updated (game values changed as intended: the player takes fewer drone hits, e.g. HP at the end of the idle-combat check 257 -> 516, and positions shift slightly after hits)

@@ -35,10 +35,10 @@ const DRONE_BASE_RISE_RATE = 6.0;        // 高度の基準面が上がるとき
 const DRONE_BASE_FALL_RATE = 2.5;        // 下がるとき（下降は DRONE_DESCEND_SPEED で抑えるので、屋上の縁で高さが跳ねない）
 // 連射機銃
 const DRONE_MG_DAMAGE = 8;               // 一発のダメージ（地上の敵メカの砲は 58）
-const DRONE_MG_INTERVAL = 0.16;          // 連射の間隔（秒）。00172 で 0.08 → 0.16（発射頻度を半分）
+const DRONE_MG_INTERVAL = 0.08;          // 連射の間隔（秒）
 const DRONE_MG_BURST = 7;                // 1回の連射の弾数。00172 で 14 → 7（半分）
-const DRONE_MG_PAUSE_MIN = 1.3;          // 連射のあとの休み（秒）
-const DRONE_MG_PAUSE_MAX = 2.2;
+const DRONE_MG_PAUSE_MIN = 2.6;          // 連射のあとの休み（秒）。00173 で 1.3〜2.2 → 2.6〜4.4（倍。連射の回数を半分に）
+const DRONE_MG_PAUSE_MAX = 4.4;
 const DRONE_MG_RANGE = 85;
 const DRONE_MG_SPEED = 120;
 const DRONE_MG_SPREAD = 0.045;
