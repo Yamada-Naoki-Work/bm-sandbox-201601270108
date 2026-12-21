@@ -262,6 +262,98 @@ html, body {
   pointer-events: auto;
 }
 .main-menu-overlay.hidden { display: none; }
+/* パイロット登録（js/15-pilot-profile.js）: メインメニューの上に重ねるフローティングウィンドウ */
+.pilot-setup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(var(--c-black), 0.55);
+  pointer-events: auto;
+}
+.pilot-setup-overlay.open { display: flex; }
+.pilot-setup-card {
+  width: min(380px, 94vw);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: rgba(var(--c-panel-bg), 0.97);
+  border: 1.5px solid rgba(var(--c-amber-400), 0.55);
+  border-radius: 16px;
+  padding: 18px 16px 16px;
+  box-shadow: 0 18px 48px rgba(var(--c-black), 0.8);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  color: rgb(var(--c-slate-200));
+}
+.pilot-setup-title {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: rgb(var(--c-amber-400));
+}
+.pilot-setup-desc { font-size: 11px; text-align: center; color: rgb(var(--c-slate-400)); }
+.pilot-field { display: flex; flex-direction: column; gap: 5px; }
+.pilot-field-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: rgb(var(--c-sky-300));
+}
+.pilot-count, .pilot-emblem-name { font-size: 10px; font-weight: 700; color: rgb(var(--c-slate-400)); font-variant-numeric: tabular-nums; }
+.pilot-count.over { color: rgb(var(--c-red-400)); }
+.pilot-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: rgba(var(--c-slate-900), 0.9);
+  border: 1px solid rgba(var(--c-sky-400), 0.4);
+  color: rgb(var(--c-white));
+  font-size: 16px;   /* iPhone で入力時に拡大されないよう 16px 以上 */
+  font-weight: 700;
+  outline: none;
+}
+.pilot-input:focus { border-color: rgb(var(--c-amber-400)); }
+.pilot-emblem-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.pilot-emblem-btn {
+  aspect-ratio: 1;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(var(--c-slate-900), 0.85);
+  border: 1.5px solid rgba(var(--c-slate-400), 0.3);
+  color: rgb(var(--c-slate-300));
+  cursor: pointer;
+}
+.pilot-emblem-btn .em-a { fill: rgb(var(--c-slate-400)); }
+.pilot-emblem-btn.selected {
+  border-color: rgb(var(--c-amber-400));
+  background: rgba(var(--c-amber-400), 0.14);
+  color: rgb(var(--c-sky-200));
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-amber-400), var(--hud-glow-alpha));
+}
+.pilot-emblem-btn.selected .em-a { fill: rgb(var(--c-amber-400)); }
+.pilot-emblem { width: 100%; height: 100%; display: block; fill: currentColor; }
+.pilot-setup-msg { min-height: 14px; font-size: 10.5px; color: rgb(var(--c-red-400)); text-align: center; }
+.pilot-setup-ok {
+  padding: 11px;
+  border-radius: 10px;
+  background: rgba(var(--c-amber-400), 0.22);
+  border: 1.5px solid rgb(var(--c-amber-400));
+  color: rgb(var(--c-amber-100));
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+.pilot-setup-ok:disabled { filter: grayscale(1); opacity: 0.4; cursor: default; }
 /* 起動直後: ゲーム本体の js を読み込むまで、ゲームが必要なボタンをグレーアウトし NOW LOADING… を出す */
 .menu-loading {
   display: none;
@@ -1228,6 +1320,41 @@ html, body {
   .comms-hud { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 34px); }
 }
 html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
+
+/* パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js の syncPilotBadge）
+   縦画面: 上部HUD（.hud-top-left、不透明度 0.8）の列の先頭。横画面: 下部のドック（操作している指と反対側） */
+.pilot-badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  pointer-events: none;
+  max-width: min(230px, 60vw);
+  /* 文字の縁取り（暗い影。明るい背景でも読めるように） */
+  --pilot-dark-glow: 0 0 2px rgb(var(--c-slate-950)), 0 0 6px rgba(var(--c-slate-950), 0.8);
+  text-shadow: var(--pilot-dark-glow);
+}
+.pilot-badge.hidden { display: none; }
+.pilot-badge.side-right { flex-direction: row-reverse; text-align: right; }
+.pilot-badge-emblem {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  color: rgb(var(--c-sky-200));
+  filter: drop-shadow(0 1px 2px rgba(var(--c-slate-950), 0.9));   /* 暗い影（光彩ではない） */
+}
+.pilot-badge-emblem .em-a { fill: rgb(var(--c-amber-400)); }
+.pilot-badge-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+.pilot-badge-pilot { font-size: 10px; font-weight: 700; color: rgb(var(--c-slate-300)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilot-badge-mech { font-size: 12.5px; font-weight: 900; letter-spacing: 0.03em; color: rgb(var(--c-white)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pilot-badge-dock {
+  opacity: 0.8;
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  left: max(10px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+  z-index: 12;
+}
+.pilot-badge-dock.side-right { left: auto; right: max(10px, env(safe-area-inset-right, 0px)); }
 
 /* 上部HUD（状態パネル・ロック状況・トースト・右上ボタン） */
 .hud-top-left {

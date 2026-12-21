@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00134.20261221_13-57-24]
+- New: pilot registration. The first time the main menu appears, a floating window asks for a pilot name and a Ballistic Messiah (mech) name and lets you choose one of 8 mech emblems (Winged Blade, Halo Cross, Eye of Judgment, Thunder Chevron, Iron Crown, Star Sigil, Raven, Aegis Lance). Names may use Japanese and are limited to 13 full-width characters (half-width characters count as half, so up to 26); the confirm button stays disabled while a name is empty or too long, and a counter shows the length. The entries are saved in the browser (localStorage) and can be changed later with the new "Pilot registration" button in the main menu (js/15-pilot-profile.js)
+- The pilot name, mech name and emblem are always shown during play, at 0.8 opacity: in portrait at the top left (at the head of the top-left HUD column), in landscape at the bottom on the side away from the operating thumb (bottom left when playing right-handed, bottom right when left-handed). The emblem sits on the side nearest the screen edge, with the pilot name on the first line and the mech name, one size larger, on the second line (syncPilotBadge, called every frame from js/game/17-main-loop.js)
+- New texts: menu.pilot_btn, pilot.*, emblem.1-8
+- tests/smoke.js: the test page now starts with a registered pilot; new section 22 checks the first-time window, the length limits (13 full-width / 26 half-width), saving, and the badge position in portrait and in landscape for both hands
+
 [Ver.1.02.00133.20261221_13-42-56]
 - Each hit now pushes aiming back much harder: aiming restarts from the beginning at impact 20 instead of 50 (AIM_SETBACK_FULL_FORCE in js/game/11-combat.js). One enemy bullet (6.5) now pushes back 33% of the aiming time (was 13%), melee (18.5) 93%, and grenade blasts restart aiming. Hits still add up until aiming is back at the start
 - tests/fingerprint.json: re-baselined. This change affects play: in the scripted combat the player's shots come later after being hit, so positions, HP and enemy HP and positions change

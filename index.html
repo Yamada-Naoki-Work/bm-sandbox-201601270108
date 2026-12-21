@@ -7,7 +7,7 @@
   <meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
   <title>BallisticMessiah</title>
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00133.20261221_13-42-56">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00134.20261221_13-57-24">
 </head>
 <body>
   <button type="button" class="force-err-trigger" id="forceErrTrigger">ERR LOG (0)</button>
@@ -21,7 +21,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -75,8 +75,31 @@
             <span class="mode-btn-title" data-i18n="menu.duel.title">1VS1</span>
             <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
           </button>
+          <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
+      </div>
+    </div>
+
+    <!-- パイロット登録（メインメニューの初回表示時・メニューのボタンから。js/15-pilot-profile.js） -->
+    <div class="pilot-setup-overlay" id="pilotSetupOverlay" role="dialog" aria-modal="true" aria-labelledby="pilotSetupTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="pilotSetupTitle" data-i18n="pilot.title">パイロット登録</div>
+        <div class="pilot-setup-desc" data-i18n="pilot.desc">パイロット名と機体名を入力し、エンブレムを選んでください</div>
+        <label class="pilot-field">
+          <span class="pilot-field-head"><span data-i18n="pilot.name_label">パイロット名</span><span class="pilot-count" id="pilotNameCount"></span></span>
+          <input type="text" class="pilot-input" id="pilotNameInput" autocomplete="off" enterkeyhint="next">
+        </label>
+        <label class="pilot-field">
+          <span class="pilot-field-head"><span data-i18n="pilot.mech_label">バリスティック・メサイア名</span><span class="pilot-count" id="pilotMechCount"></span></span>
+          <input type="text" class="pilot-input" id="pilotMechInput" autocomplete="off" enterkeyhint="done">
+        </label>
+        <div class="pilot-field">
+          <span class="pilot-field-head"><span data-i18n="pilot.emblem_label">エンブレム</span><span class="pilot-emblem-name" id="pilotEmblemName"></span></span>
+          <div class="pilot-emblem-grid" id="pilotEmblemGrid"></div>
+        </div>
+        <div class="pilot-setup-msg" id="pilotSetupMsg" aria-live="polite"></div>
+        <button type="button" class="pilot-setup-ok" id="pilotSetupOkBtn" data-i18n="pilot.ok" disabled>決定</button>
       </div>
     </div>
 
@@ -185,7 +208,10 @@
       </div>
     </div>
 
+    <!-- パイロット名・機体名・エンブレムの常時表示。縦画面は上部HUDの列の先頭、横画面は下部のドックへ移す（syncPilotBadge） -->
+    <div class="pilot-badge-dock" id="pilotBadgeDock"></div>
     <div class="hud-top-left minimized" id="hudTopLeft">
+      <div class="pilot-badge hidden" id="pilotBadge"></div>
       <div class="panel-glass" id="statusPanel">
         <div class="state-row">
           <span class="state-badge" id="stateBadge">IDLE</span>
@@ -299,7 +325,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00133.20261221_13-42-56</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00134.20261221_13-57-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -315,18 +341,19 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00133.20261221_13-42-56"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00134.20261221_13-57-24"></script>
 </body>
 </html>

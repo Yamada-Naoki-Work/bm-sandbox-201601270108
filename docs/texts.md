@@ -56,12 +56,36 @@
 |---|---|---|
 | menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
 | menu.loading | NOW LOADING… | NOW LOADING… |
+| menu.pilot_btn | パイロット登録 | Pilot registration |
 | menu.test.title | テストモード | Test Mode |
 | menu.test.desc | 自由に挙動・武装・カメラをテスト | Freely test movement, weapons and camera |
 | menu.m120.title | 120秒モード | 120-Second Mode |
 | menu.m120.desc | 120.00秒カウントダウン・撃破ペナルティ -10秒 | 120.00 s countdown / death penalty -10 s |
 | menu.duel.title | 1VS1 | 1VS1 |
 | menu.duel.desc | 自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト） | One-on-one with a rival of equal performance (PvP feel test) |
+
+## パイロット登録
+
+| キー | ja | en |
+|---|---|---|
+| pilot.title | パイロット登録 | PILOT REGISTRATION |
+| pilot.desc | パイロット名と機体名を入力し、エンブレムを選んでください | Enter your pilot name and mech name, then choose an emblem |
+| pilot.name_label | パイロット名 | Pilot name |
+| pilot.mech_label | バリスティック・メサイア名 | Ballistic Messiah name |
+| pilot.name_ph | 例：カナタ | e.g. KANATA |
+| pilot.mech_ph | 例：アーク・ゼロ | e.g. ARC ZERO |
+| pilot.count | {n}/13 | {n}/13 |
+| pilot.too_long | 全角13文字（半角26文字）以内で入力してください | Use up to 13 full-width (26 half-width) characters |
+| pilot.emblem_label | エンブレム | Emblem |
+| pilot.ok | 決定 | CONFIRM |
+| emblem.1 | 翼剣 | Winged Blade |
+| emblem.2 | 光輪十字 | Halo Cross |
+| emblem.3 | 審判の眼 | Eye of Judgment |
+| emblem.4 | 雷鳴の山形 | Thunder Chevron |
+| emblem.5 | 鉄の王冠 | Iron Crown |
+| emblem.6 | 星の印章 | Star Sigil |
+| emblem.7 | 鴉 | Raven |
+| emblem.8 | 盾と槍 | Aegis Lance |
 
 ## バトルエリア
 

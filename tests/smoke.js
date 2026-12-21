@@ -44,6 +44,8 @@ async function openPage(browser, opts = {}) {
     const q = []; window.requestAnimationFrame = (cb) => { q.push(cb); return q.length; };
     window.__step = (k, ms = 16.667) => { for (let i = 0; i < k; i++) { n += ms; for (const cb of q.splice(0)) cb(n); } };
   }, opts.rndSeed ?? 12345);
+  // パイロット登録済みの状態で始める（未登録だと初回の登録ウィンドウがメニューを覆う）。opts.noProfile で未登録のまま
+  if (!opts.noProfile) await page.addInitScript(() => { try { localStorage.setItem('bm.pilotProfile.v1', JSON.stringify({ pilot: 'テスト', mech: 'メサイア', emblem: 0 })); } catch (_) {} });
   if (THREE_SRC) await page.route(/three(\.min)?\.js/, (r) => r.fulfill({ contentType: 'application/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: THREE_SRC }));
   await page.goto(DIST, { timeout: 120000 });   // 端末が遅いと読み込みに 30 秒以上かかることがある
   await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
@@ -1267,6 +1269,55 @@ async function openPage(browser, opts = {}) {
     check('安定射撃: 下半身の向きは固定され、上半身だけで照準する', r.legLock.phase === 'ANCHORED' && Math.abs(r.legLock.turned) > 0.8 && Math.abs(r.legLock.rootYaw) < 1e-3 && Math.abs(r.legLock.torsoYaw - r.legLock.turned) < 0.02, r.legLock);
     check('安定射撃: 解除すると下半身が向きに追いつく', r.legFollow < 0.05, r);
     check('カバー: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 22. パイロット登録（初回のウィンドウ・全角13文字以内・エンブレム8種）と、インゲームの常時表示（縦は左上、横は下部の指と反対側） ---
+  if (want('22')) {
+    const { page, errors, ctx } = await openPage(browser, { noProfile: true });
+    const r = await page.evaluate(() => {
+      const ov = document.getElementById('pilotSetupOverlay');
+      const nameIn = document.getElementById('pilotNameInput'), mechIn = document.getElementById('pilotMechInput');
+      const ok = document.getElementById('pilotSetupOkBtn');
+      const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input')); };
+      const out = { openAtFirst: ov.classList.contains('open'), emptyDisabled: ok.disabled, emblems: document.querySelectorAll('#pilotEmblemGrid [data-emblem]').length };
+      set(nameIn, 'あいうえおかきくけこさしすせ'); set(mechIn, 'メサイア');   // 14 文字
+      out.over14 = ok.disabled;
+      set(nameIn, 'あいうえおかきくけこさしす');   // 13 文字
+      out.ok13 = !ok.disabled;
+      set(nameIn, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');   // 半角 26 文字
+      out.ok26 = !ok.disabled;
+      set(nameIn, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ1');  // 半角 27 文字
+      out.over27 = ok.disabled;
+      set(nameIn, 'カナタ');
+      document.querySelector('#pilotEmblemGrid [data-emblem="5"]').click();
+      ok.click();
+      out.closed = !ov.classList.contains('open');
+      out.saved = JSON.parse(localStorage.getItem('bm.pilotProfile.v1') || 'null');
+      return out;
+    });
+    check('パイロット登録: 未登録なら初回にウィンドウが出て、空欄では決定できない・エンブレムは8種', r.openAtFirst && r.emptyDisabled && r.emblems === 8, r);
+    check('パイロット登録: 全角13文字・半角26文字まで（それを超えると決定できない）', r.over14 && r.ok13 && r.ok26 && r.over27, r);
+    check('パイロット登録: 決定で保存され、ウィンドウが閉じる', r.closed && r.saved && r.saved.pilot === 'カナタ' && r.saved.mech === 'メサイア' && r.saved.emblem === 5, r);
+    await page.waitForFunction(() => !document.getElementById('mainMenuOverlay').classList.contains('is-loading'), null, { timeout: 30000 });
+    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
+    const portrait = await page.evaluate(() => {
+      const b = document.getElementById('pilotBadge'), r = b.getBoundingClientRect();
+      const em = b.querySelector('.pilot-badge-emblem').getBoundingClientRect();
+      const pl = b.querySelector('.pilot-badge-pilot'), mc = b.querySelector('.pilot-badge-mech');
+      return { shown: getComputedStyle(b).display !== 'none', inTopLeft: b.parentNode.id === 'hudTopLeft', left: r.left, top: r.top, emblemLeftOfText: em.right <= pl.getBoundingClientRect().left + 1,
+        pilot: pl.textContent, mech: mc.textContent, pilotSmaller: parseFloat(getComputedStyle(pl).fontSize) < parseFloat(getComputedStyle(mc).fontSize),
+        opacity: parseFloat(getComputedStyle(b.parentNode).opacity) };
+    });
+    check('常時表示（縦）: 左上に、エンブレム・1行目パイロット名（小さめ）・2行目機体名、不透明度 0.8', portrait.shown && portrait.inTopLeft && portrait.left < 40 && portrait.top < 60 && portrait.emblemLeftOfText && portrait.pilot === 'カナタ' && portrait.mech === 'メサイア' && portrait.pilotSmaller && Math.abs(portrait.opacity - 0.8) < 1e-6, portrait);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.evaluate(() => { lastHandedSide = 'RIGHT'; window.dispatchEvent(new Event('resize')); window.__step(20); });
+    const landR = await page.evaluate(() => { const b = document.getElementById('pilotBadge').getBoundingClientRect(); return { inDock: document.getElementById('pilotBadge').parentNode.id === 'pilotBadgeDock', left: b.left, bottom: b.bottom, vw: innerWidth, vh: innerHeight }; });
+    await page.evaluate(() => { lastHandedSide = 'LEFT'; window.__step(5); });
+    const landL = await page.evaluate(() => { const b = document.getElementById('pilotBadge'), r = b.getBoundingClientRect(); const em = b.querySelector('.pilot-badge-emblem').getBoundingClientRect(); return { right: r.right, vw: innerWidth, emblemRightOfText: em.left >= b.querySelector('.pilot-badge-pilot').getBoundingClientRect().right - 1 }; });
+    check('常時表示（横）: 下部の、操作している指と反対側（右手なら左下）', landR.inDock && landR.left < 40 && landR.bottom > landR.vh - 60, landR);
+    check('常時表示（横）: 左手なら右下で、エンブレムは画面の端側（右）', landL.right > landL.vw - 40 && landL.emblemRightOfText, landL);
+    check('パイロット登録: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

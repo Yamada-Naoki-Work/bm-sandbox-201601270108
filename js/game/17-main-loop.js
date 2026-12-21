@@ -52,6 +52,8 @@ function stepFrame(now) {
     renderer.render(scene, camera);
     drawOverlay2D();
     restoreCameraAfterHitShake();
+    // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
+    syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
   } catch (err) {
     showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'));
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {
