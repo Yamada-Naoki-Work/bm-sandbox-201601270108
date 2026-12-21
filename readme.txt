@@ -4,6 +4,14 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00146.20261221_15-44-21]
+- iPhone home screen icons added before 00144 keep the old "black-translucent" status bar setting (iOS stores it when the icon is added), so the page still starts under the status bar: the top edge is blurred and the bottom strip cannot be drawn into. The game now detects this (home screen launch, portrait, a top safe area greater than 0; detectTranslucentStatusBar in js/16-home-install.js) and then:
+  - shows once per launch a note asking to delete the home screen icon and add it again from Safari (new text home.reinstall)
+  - lays out the portrait top so nothing is blurred: the compass sits just below the status bar blur (top safe area + 11 px; COMPASS_TRANSLUCENT_GAP_PX in js/game/15-overlay2d.js) and the top UI row below the compass (--ui-top-extra 92 px, portrait only)
+  The bottom strip itself can only be removed by adding the icon again
+- With an icon added from 00144 on, the page starts below the status bar: nothing is blurred, no strip remains, and the top UI and compass keep their normal positions
+- tests/smoke.js: section 24 checks the layout for old icons (top UI 92 px lower, compass 11 px below the safe area)
+
 [Ver.1.02.00145.20261221_15-34-47]
 - Pilot registration can now be confirmed with the names left blank (only names longer than 13 full-width characters block it). A note in the window says the fields are optional. Blank names are shown in play as "名無しのパイロット" / "NAMELESS PILOT" and "バリスティック・メサイア" / "BALLISTIC MESSIAH" (pilotDisplayName in js/15-pilot-profile.js)
 - New texts: pilot.default_pilot, pilot.default_mech, pilot.optional

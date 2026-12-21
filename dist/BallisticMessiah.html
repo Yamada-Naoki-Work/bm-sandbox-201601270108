@@ -292,6 +292,9 @@ html, body {
 /* iPhone のホーム画面アプリは、ステータスバーの下からページが始まる（status-bar-style: black）ので、上端のぼかしは掛からず下げる必要もない。
    古い black-translucent のまま追加されたアイコンでも同じ表示にするため、ぼかし分の下げ（--ui-top-extra）は 0 のまま */
 html.ios-fullscreen { --ui-top-extra: 0px; }
+/* 古い black-translucent のまま追加されたアイコンから起動した縦画面: 上端のぼかしの下にコンパス、その下に上部の UI を置く */
+@media (orientation: portrait) { html.ios-translucent { --ui-top-extra: 92px; } }
+.safe-top-probe { position: fixed; left: 0; width: 0; height: 0; top: env(safe-area-inset-top, 0px); pointer-events: none; visibility: hidden; }
 /* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
 .ui-top-probe { position: fixed; left: 0; width: 0; height: 0; top: calc(env(safe-area-inset-top, 0px) + var(--ui-top-extra)); pointer-events: none; visibility: hidden; }
 /* パイロット登録（js/15-pilot-profile.js）: メインメニューの上に重ねるフローティングウィンドウ */
@@ -1929,6 +1932,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
+  <div class="safe-top-probe" id="safeTopProbe"></div>
   <button type="button" class="force-err-trigger" id="forceErrTrigger">ERR LOG (0)</button>
   <div class="force-err-panel" id="forceErrPanel" role="dialog" aria-label="Error Log">
     <div class="force-err-head">
@@ -2387,7 +2391,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00145.20261221_15-34-47</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00146.20261221_15-44-21</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2619,6 +2623,7 @@ const BM_TEXTS = {
     'home.guide_ios': 'Safari の画面下（iPad は右上）の<b>共有ボタン</b>（四角から上向きの矢印）をタップし、<b>「ホーム画面に追加」</b>を選んでください。<br>見つからないときは共有メニューを下へスクロールしてください。',
     'home.guide_other': 'ブラウザのメニュー（︙ や ≡）を開き、<b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>を選んでください。',
     'home.open_external': '外部ブラウザで開く',
+    'home.reinstall': 'ホーム画面のアイコンが古い設定のままです。そのため画面の下に黒い帯が出たり、上端の表示がぼやけたりします。<br><b>ホーム画面のアイコンを削除</b>し、Safari でこのページを開いて<b>もう一度ホーム画面に追加</b>してください。',
     'home.title': 'ホーム画面に追加',
     'hs.best_deaths_label': '最小被撃破:',
     'hs.best_kills_label': '最大撃破:',
@@ -2824,6 +2829,7 @@ const BM_TEXTS = {
     'home.guide_ios': 'Tap the <b>Share</b> button (a square with an up arrow) at the bottom of Safari (top right on iPad), then choose <b>"Add to Home Screen"</b>.<br>If you cannot find it, scroll down the share menu.',
     'home.guide_other': 'Open the browser menu (︙ or ≡) and choose <b>"Add to Home Screen"</b> or <b>"Install app"</b>.',
     'home.open_external': 'Open in external browser',
+    'home.reinstall': 'The Home Screen icon still uses old settings, which causes a black band at the bottom and a blurred top edge.<br><b>Delete the Home Screen icon</b>, open this page in Safari and <b>add it to the Home Screen again</b>.',
     'home.title': 'Add to Home Screen',
     'hs.best_deaths_label': 'Fewest deaths:',
     'hs.best_kills_label': 'Most kills:',
@@ -4356,6 +4362,25 @@ function syncPilotBadge(playing, landscape, hand) {
 // iPhone / iPad のホーム画面から全画面で起動したとき: 上端のぼかしに掛からないよう上部の UI を下げる（css の --ui-top-extra）
 if (window.navigator.standalone === true) document.documentElement.classList.add('ios-fullscreen');
 
+// 古い設定（ステータスバーの裏まで描く black-translucent）のまま追加されたアイコンかどうか。
+// iOS はアイコンを追加した時点の設定を覚えていて、その場合は画面下部に何も描けない帯が残る（WebKit の不具合）。
+// 縦画面でページの上端に安全領域（ステータスバーの高さ）があれば、その設定で動いている。見つけたら、表示を合わせて入れ直しを案内する
+function detectTranslucentStatusBar() {
+  if (window.navigator.standalone !== true) return;
+  const portrait = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : window.innerHeight >= window.innerWidth;
+  const probe = document.getElementById('safeTopProbe');
+  if (!portrait || !probe) return;
+  if (probe.getBoundingClientRect().top > 0 && !document.documentElement.classList.contains('ios-translucent')) {
+    document.documentElement.classList.add('ios-translucent');
+    if (typeof compassTopOffset !== 'undefined') compassTopOffset = null;
+    let shown = false;
+    try { shown = sessionStorage.getItem('bm.reinstallNotice') === '1'; sessionStorage.setItem('bm.reinstallNotice', '1'); } catch (_) {}
+    if (!shown) openHomeInstallGuide('reinstall');
+  }
+}
+window.addEventListener('orientationchange', () => setTimeout(detectTranslucentStatusBar, 400));
+window.addEventListener('resize', detectTranslucentStatusBar);
+
 let homeInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();          // ブラウザが勝手に出すバナーは止め、ボタンから出す
@@ -4392,7 +4417,8 @@ function isIOSDevice() {
 function openHomeInstallGuide(kind) {
   const ov = document.getElementById('homeInstallOverlay');
   if (!ov) return;
-  const body = kind === 'ios' ? tx('home.guide_ios')
+  const body = kind === 'reinstall' ? tx('home.reinstall')
+    : kind === 'ios' ? tx('home.guide_ios')
     : kind === 'inapp' ? (isIOSDevice() ? tx('home.guide_inapp_ios') : tx('home.guide_inapp_android'))
     : tx('home.guide_other');
   document.getElementById('homeInstallBody').innerHTML = body;
@@ -4435,17 +4461,25 @@ async function onHomeInstallClick() {
   openHomeInstallGuide(isIOSDevice() ? 'ios' : 'other');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('menuHomeInstallBtn');
-  if (!btn) return;
-  if (isRunningFromHomeScreen()) { btn.classList.add('hidden'); return; }
-  btn.addEventListener('click', onHomeInstallClick);
+let homeInstallOverlayWired = false;
+function wireHomeInstallOverlay() {
+  if (homeInstallOverlayWired) return;
+  homeInstallOverlayWired = true;
   const ext = document.getElementById('homeInstallExternalBtn');
   if (ext) ext.addEventListener('click', openInExternalBrowser);
   const copy = document.getElementById('homeInstallCopyBtn');
   if (copy) copy.addEventListener('click', copyPageUrl);
   const close = document.getElementById('homeInstallCloseBtn');
   if (close) close.addEventListener('click', () => document.getElementById('homeInstallOverlay').classList.remove('open'));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('menuHomeInstallBtn');
+  if (!btn) return;
+  if (isRunningFromHomeScreen()) { btn.classList.add('hidden'); wireHomeInstallOverlay(); detectTranslucentStatusBar(); return; }
+  btn.addEventListener('click', onHomeInstallClick);
+  detectTranslucentStatusBar();
+  wireHomeInstallOverlay();
 });
   </script>
   <script type="text/plain" id="bm-game-bundle">
@@ -14994,15 +15028,18 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 // 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
-const COMPASS_TOP_LIFT_PX = 9999;          // 横画面は下げない（画面の上端ぎりぎり。横画面の iPhone は上端にステータスバーのぼかしが無い）
-const COMPASS_TOP_LIFT_PORTRAIT_PX = 64;   // 縦画面はさらに上（上部の UI の列と重ならないよう）
+// コンパスの縦位置: 普段は画面の上端近く（COMPASS_FRONT_TOP_Y）。
+// 古い設定（black-translucent）のままホーム画面に追加された iPhone の縦画面では、ページがステータスバーの裏から始まり上端にぼかしが掛かるので、
+// ステータスバーの下（安全領域＋COMPASS_TRANSLUCENT_GAP_PX）まで下げる（html.ios-translucent は js/16-home-install.js が付ける）
+const COMPASS_TRANSLUCENT_GAP_PX = 11;
 let compassTopOffset = null;
 function getCompassTopOffset() {
   if (compassTopOffset === null) {
-    const probe = document.getElementById('uiTopProbe');
-    // コンパスだけは上部の UI より少し上に置く（下げた分から COMPASS_TOP_LIFT_PX 戻す。普段の表示＝下げていないときは変えない）
-    const lift = layoutState.isLandscape ? COMPASS_TOP_LIFT_PX : COMPASS_TOP_LIFT_PORTRAIT_PX;
-    compassTopOffset = probe ? Math.max(0, probe.getBoundingClientRect().top - lift) : 0;
+    compassTopOffset = 0;
+    if (!layoutState.isLandscape && document.documentElement.classList.contains('ios-translucent')) {
+      const probe = document.getElementById('safeTopProbe');
+      compassTopOffset = (probe ? Math.max(0, probe.getBoundingClientRect().top) : 0) + COMPASS_TRANSLUCENT_GAP_PX;
+    }
   }
   return compassTopOffset;
 }

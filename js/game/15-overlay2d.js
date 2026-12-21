@@ -207,15 +207,18 @@ const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失�
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 // 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
-const COMPASS_TOP_LIFT_PX = 9999;          // 横画面は下げない（画面の上端ぎりぎり。横画面の iPhone は上端にステータスバーのぼかしが無い）
-const COMPASS_TOP_LIFT_PORTRAIT_PX = 64;   // 縦画面はさらに上（上部の UI の列と重ならないよう）
+// コンパスの縦位置: 普段は画面の上端近く（COMPASS_FRONT_TOP_Y）。
+// 古い設定（black-translucent）のままホーム画面に追加された iPhone の縦画面では、ページがステータスバーの裏から始まり上端にぼかしが掛かるので、
+// ステータスバーの下（安全領域＋COMPASS_TRANSLUCENT_GAP_PX）まで下げる（html.ios-translucent は js/16-home-install.js が付ける）
+const COMPASS_TRANSLUCENT_GAP_PX = 11;
 let compassTopOffset = null;
 function getCompassTopOffset() {
   if (compassTopOffset === null) {
-    const probe = document.getElementById('uiTopProbe');
-    // コンパスだけは上部の UI より少し上に置く（下げた分から COMPASS_TOP_LIFT_PX 戻す。普段の表示＝下げていないときは変えない）
-    const lift = layoutState.isLandscape ? COMPASS_TOP_LIFT_PX : COMPASS_TOP_LIFT_PORTRAIT_PX;
-    compassTopOffset = probe ? Math.max(0, probe.getBoundingClientRect().top - lift) : 0;
+    compassTopOffset = 0;
+    if (!layoutState.isLandscape && document.documentElement.classList.contains('ios-translucent')) {
+      const probe = document.getElementById('safeTopProbe');
+      compassTopOffset = (probe ? Math.max(0, probe.getBoundingClientRect().top) : 0) + COMPASS_TRANSLUCENT_GAP_PX;
+    }
   }
   return compassTopOffset;
 }

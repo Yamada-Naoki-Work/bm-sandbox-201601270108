@@ -1402,7 +1402,19 @@ async function openPage(browser, opts = {}) {
     };
     const normal = await measure(false), full = await measure(true);
     const statusBar = await (async () => { const { page: p4, ctx: c4 } = await openPage(browser); const v = await p4.evaluate(() => (document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]') || {}).content); await c4.close(); return v; })();
-    check('iPhone 全画面: ステータスバーの下からページを始める（black。black-translucent は画面下部に帯が残るので使わない）ので、上部の UI は下げない', statusBar === 'black' && full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop) < 1 && Math.abs(full.r.compass - normal.r.compass) < 1, { statusBar, normal: normal.r, full: full.r });
+    check('iPhone 全画面: ステータスバーの下からページを始める（black）ので、上部の UI もコンパスも下げない', statusBar === 'black' && full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop) < 1 && Math.abs(full.r.compass - normal.r.compass) < 1, { statusBar, normal: normal.r, full: full.r });
+    // 古い black-translucent のまま追加されたアイコン（ios-translucent）: 縦画面はコンパスをステータスバーの下へ、上部の UI はその下へ
+    {
+      const { page: p5, ctx: c5 } = await openPage(browser);
+      await p5.click('#startTestModeBtn');
+      const t = await p5.evaluate(() => {
+        const before = document.getElementById('hudTopLeft').getBoundingClientRect().top;
+        document.documentElement.classList.add('ios-fullscreen', 'ios-translucent'); compassTopOffset = null; window.__step(3);
+        return { dHud: document.getElementById('hudTopLeft').getBoundingClientRect().top - before, compass: getCompassTopOffset() };
+      });
+      await c5.close();
+      check('iPhone 全画面（古いアイコン）: 縦画面はコンパスをぼかしの下へ、上部の UI はさらにその下へ', Math.abs(t.dHud - 92) < 1 && Math.abs(t.compass - 11) < 1, t);
+    }
     // navigator.standalone（iPhone のホーム画面から起動）でクラスが付く
     const { page, ctx } = await openPage(browser);
     await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { get: () => true }); });

@@ -15,6 +15,25 @@
 // iPhone / iPad のホーム画面から全画面で起動したとき: 上端のぼかしに掛からないよう上部の UI を下げる（css の --ui-top-extra）
 if (window.navigator.standalone === true) document.documentElement.classList.add('ios-fullscreen');
 
+// 古い設定（ステータスバーの裏まで描く black-translucent）のまま追加されたアイコンかどうか。
+// iOS はアイコンを追加した時点の設定を覚えていて、その場合は画面下部に何も描けない帯が残る（WebKit の不具合）。
+// 縦画面でページの上端に安全領域（ステータスバーの高さ）があれば、その設定で動いている。見つけたら、表示を合わせて入れ直しを案内する
+function detectTranslucentStatusBar() {
+  if (window.navigator.standalone !== true) return;
+  const portrait = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : window.innerHeight >= window.innerWidth;
+  const probe = document.getElementById('safeTopProbe');
+  if (!portrait || !probe) return;
+  if (probe.getBoundingClientRect().top > 0 && !document.documentElement.classList.contains('ios-translucent')) {
+    document.documentElement.classList.add('ios-translucent');
+    if (typeof compassTopOffset !== 'undefined') compassTopOffset = null;
+    let shown = false;
+    try { shown = sessionStorage.getItem('bm.reinstallNotice') === '1'; sessionStorage.setItem('bm.reinstallNotice', '1'); } catch (_) {}
+    if (!shown) openHomeInstallGuide('reinstall');
+  }
+}
+window.addEventListener('orientationchange', () => setTimeout(detectTranslucentStatusBar, 400));
+window.addEventListener('resize', detectTranslucentStatusBar);
+
 let homeInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault();          // ブラウザが勝手に出すバナーは止め、ボタンから出す
@@ -51,7 +70,8 @@ function isIOSDevice() {
 function openHomeInstallGuide(kind) {
   const ov = document.getElementById('homeInstallOverlay');
   if (!ov) return;
-  const body = kind === 'ios' ? tx('home.guide_ios')
+  const body = kind === 'reinstall' ? tx('home.reinstall')
+    : kind === 'ios' ? tx('home.guide_ios')
     : kind === 'inapp' ? (isIOSDevice() ? tx('home.guide_inapp_ios') : tx('home.guide_inapp_android'))
     : tx('home.guide_other');
   document.getElementById('homeInstallBody').innerHTML = body;
@@ -94,15 +114,23 @@ async function onHomeInstallClick() {
   openHomeInstallGuide(isIOSDevice() ? 'ios' : 'other');
 }
 
-document.addEventListener('DOMContentLoaded', () => {
-  const btn = document.getElementById('menuHomeInstallBtn');
-  if (!btn) return;
-  if (isRunningFromHomeScreen()) { btn.classList.add('hidden'); return; }
-  btn.addEventListener('click', onHomeInstallClick);
+let homeInstallOverlayWired = false;
+function wireHomeInstallOverlay() {
+  if (homeInstallOverlayWired) return;
+  homeInstallOverlayWired = true;
   const ext = document.getElementById('homeInstallExternalBtn');
   if (ext) ext.addEventListener('click', openInExternalBrowser);
   const copy = document.getElementById('homeInstallCopyBtn');
   if (copy) copy.addEventListener('click', copyPageUrl);
   const close = document.getElementById('homeInstallCloseBtn');
   if (close) close.addEventListener('click', () => document.getElementById('homeInstallOverlay').classList.remove('open'));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('menuHomeInstallBtn');
+  if (!btn) return;
+  if (isRunningFromHomeScreen()) { btn.classList.add('hidden'); wireHomeInstallOverlay(); detectTranslucentStatusBar(); return; }
+  btn.addEventListener('click', onHomeInstallClick);
+  detectTranslucentStatusBar();
+  wireHomeInstallOverlay();
 });
