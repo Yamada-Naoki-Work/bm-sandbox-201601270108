@@ -785,9 +785,14 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
     return cached.res;
   }
   let res;
-  if (weapon.code === 'GR' && shooter.isLocal) {
-    const start = getArmMuzzleWorldPos('LEFT', shooter);   // 榴弾は左腕の銃口から出る（spawnPlayerGrenade）
-    const arc = traceGrenadeArc(start, computePlayerGrenadeImpact(weapon, target), ENEMY_GRENADE_SPEC.arcHeight, ignoreObs);
+  if (weapon.code === 'GR') {
+    // 榴弾は左腕の銃口から放物線で飛ぶ（spawnPlayerGrenade）。自機以外（ライバル機・対人VS の相手）も同じく放物線で判定する
+    // （以前は自機以外の GR をまっすぐな弾として判定していて、間の遮蔽物で「撃てない」になり、相手の画面で榴弾が出なかった。00188）
+    const start = getArmMuzzleWorldPos('LEFT', shooter);
+    let impact;
+    if (shooter.isLocal) impact = computePlayerGrenadeImpact(weapon, target);
+    else { const c = clampArenaXZ(target.pos.x, target.pos.z, 4); impact = new THREE.Vector3(c.x, getGroundHeightAt(c.x, c.z), c.z); }
+    const arc = traceGrenadeArc(start, impact, ENEMY_GRENADE_SPEC.arcHeight, ignoreObs);
     res = { points: arc.points, end: arc.end, endKind: arc.blocked ? 'BLOCKED' : 'TARGET', clear: target.isAimPoint || !arc.blocked };
   } else {
     const muzzle = getArmMuzzleWorldPos(armKey, shooter);

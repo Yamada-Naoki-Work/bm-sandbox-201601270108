@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00188.20261222_01-35-49]
+- Fix (online VS): the guest's GR grenades did not appear on the host's screen (and never exploded there). On the host the guest's mech is the rival, and its GR line-of-fire check was done as a straight bullet path, so any obstacle between the two mechs (e.g. waist-high cover) made it "unable to fire" and the host never launched the grenade. Grenades from the rival / opponent are now checked along the real arc, like the local player's, so the host launches them and they explode and deal damage there. The same applies to the host's grenades on the guest's screen and to the single-player rival
+- Test item 40 (two pages: guest fires GR, host shows the grenade and explosion and takes damage)
+
 [Ver.1.02.00187.20261222_01-23-14]
 - Fix: the explosion fireball was hard to see. Its sprites were drawn before the blast dust (render order) so the grey dust covered them, and since the sprites sit at the blast centre they were also hidden by the target mech, debris and ground in front. The fireball now draws after the dust and each layer is moved toward the camera by its radius (with its size compensated), like the near surface of a sphere
 - Fix (online VS and single-player rival): explosions from the opponent's shots were never drawn. Only the local player's ATR rounds exploded; the rival's / opponent's ATR rounds just disappeared, and their GR was fired as a plain bullet. Now the opponent's ATR rounds explode on impact and deal blast damage to you (falloff to 55% at the edge), and their GR is a real arcing grenade with the danger marker that explodes and damages you (impact scale 0.25, same as yours). In online VS the host still decides HP; the guest now sees the same explosions

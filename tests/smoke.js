@@ -2177,6 +2177,62 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 40. 対人VS: 参加側（クライアント）の GR 榴弾と ATR の爆発が、ホストの画面にも出る ---
+  if (want('40')) {
+    const H = await openPage(browser), C = await openPage(browser, { rndSeed: 777 });
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
+    const out = {};
+    try {
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
+      await H.page.waitForFunction(() => document.getElementById('netOfferQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const offer = await H.page.evaluate(() => document.getElementById('netOfferQr').dataset.code);
+      await C.page.click('#menuNetVsBtn'); await C.page.click('#netJoinBtn');
+      await C.page.waitForFunction(() => !document.querySelector('[data-net-panel="scan"]').hidden, null, { timeout: 20000, polling: 100 });
+      await C.page.evaluate((t) => netDeliverScan(t), offer);
+      await C.page.waitForFunction(() => document.getElementById('netAnswerQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const answer = await C.page.evaluate(() => document.getElementById('netAnswerQr').dataset.code);
+      await H.page.click('#netScanAnswerBtn');
+      await H.page.evaluate((t) => netDeliverScan(t), answer);
+      await H.page.waitForFunction(() => !document.querySelector('[data-net-panel="ready"]').hidden, null, { timeout: 20000, polling: 100 });
+      await pause(200);
+      await H.page.click('#netStartBtn');
+      await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
+      await run(120);
+      // ホストで2機を 90m 離して止める（GR の射程 40〜300m）。参加側は左腕を GR にして、ホストをロックオンする
+      await H.page.evaluate(() => {
+        const e = netMatch.rival, gy = (x, z) => getGroundHeightAt(x, z);
+        mech.pos.set(0, gy(0, 60), 60); mech.vel.set(0, 0, 0); mech.yaw = 0;
+        e.mech.pos.set(0, gy(0, -30), -30); e.mech.vel.set(0, 0, 0); e.mech.yaw = Math.PI;
+        window.__hostLog = { grenades: 0, explosions: 0, atrBlasts: 0 };
+        const sg = spawnMechHostileGrenade; spawnMechHostileGrenade = (...a) => { window.__hostLog.grenades++; return sg(...a); };
+        const se = spawnAreaExplosion; spawnAreaExplosion = (...a) => { window.__hostLog.explosions++; return se(...a); };
+      });
+      await run(30);
+      await C.page.evaluate(() => {
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'GR' });
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'ATR' });
+      });
+      await run(12);
+      await C.page.evaluate(() => { resetLockState(netMatch.rival); window.__cliLog = { grenades: 0 }; const sp = spawnPlayerGrenade; spawnPlayerGrenade = (...a) => { window.__cliLog.grenades++; return sp(...a); }; });
+      out.before = await H.page.evaluate(() => ({ rivalArms: netMatch.rival.mech.equippedArms, rivalLocked: !!netMatch.rival.mech.lock.lockedTarget, dist: mech.pos.distanceTo(netMatch.rival.mech.pos) }));
+      await run(600);
+      out.client = await C.page.evaluate(() => ({ ...window.__cliLog, locked: !!lockSystem.lockedTarget }));
+      out.host = await H.page.evaluate(() => ({ ...window.__hostLog, hp: mech.hp, rivalLocked: !!netMatch.rival.mech.lock.lockedTarget, arms: netMatch.rival.mech.equippedArms,
+        path: ['LEFT', 'RIGHT'].map((k) => { const m = netMatch.rival.mech; const w = WEAPONS[m.equippedArms[k]]; const sp = computeShotPath(k, w, playerAsTarget, m); return sp ? { clear: sp.clear, n: (sp.points || []).length } : null; }),
+        drop: netMatch.rival.mech.dropLocked, attack: enemyAttackEnabled, alive: netMatch.rival.alive, screen: gameModeState.screen,
+        armState: ['left', 'right'].map((k) => { const a = netMatch.rival.mech.lock[k]; return { lp: +(a.lockProgress || 0).toFixed(2), aim: +(a.aimRemaining ?? -1).toFixed(2), reload: +(a.reloadTimer || 0).toFixed(2), pend: a.pendingReload }; }) }));
+      out.errors = H.errors.concat(C.errors);
+    } catch (e) {
+      out.fail = e.message;
+      out.errors = H.errors.concat(C.errors);
+    }
+    await H.ctx.close(); await C.ctx.close();
+    if (process.env.BM_VERBOSE) console.log('40:', JSON.stringify(out));
+    check('対人VS: 参加側が GR を撃つと、ホストにも榴弾が飛んで爆発し、ホストの自機にダメージ（HP はホストが決める）', out.client && out.client.grenades >= 1 && out.host && out.host.grenades >= 1 && out.host.explosions >= 1 && out.host.hp < 1000, out);
+    check('対人VS（GR・ATR）: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out);
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
