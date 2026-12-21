@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00126.20261221_12-09-56]
+- More contrast in thruster flame thickness: while cruising the flames are now much thinner (base width 0.7 to 0.45, cruise growth 0.2 to 0.1), and at sudden thrust changes they get much thicker (blast width growth 0.6 to 1.3, split-second swell up to 3.6x wider, was 2.6x). THRUSTER_BASE_WID / THRUSTER_CRUISE_WID / THRUSTER_KICK_WID / THRUSTER_FLASH_WIDTH in js/game/14-simulation.js. Applies to the back verniers and the small thrusters. Visual only
+
 [Ver.1.02.00125.20261221_12-03-35]
 - Stronger contrast between steady thrust and sudden thrust changes in the thruster effects. While thrust is held (cruising), the flames are now shorter, thinner, dimmer and warmer (amber instead of near-white; THRUSTER_CRUISE_* in js/game/14-simulation.js). At the instant thrust changes sharply, they jump much bigger and hotter: the split-second swell is now up to 3x longer and 2.6x wider (was 2.3x / 2.1x), the color jumps to white and blue-white (THRUSTER_FLASH_TEMP), and the brightness comes mostly from the change itself. The "blast" after the swell settles faster (0.13 to 0.09 s), so the peak reads as a distinct hit before the flames drop back to cruising. Applies to the back verniers and the small thrusters. Visual only
 - tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
