@@ -638,6 +638,18 @@ html, body {
 }
 
 /* HUD：レティクル枠・円弧ゲージ（装甲／ブースト） */
+/* 被弾: レティクル HUD 全体を赤くし（.hit-red）、激しく表示・非表示を繰り返す（.hit-off）。09-player-camera.js */
+.reticle-box.hit-off { visibility: hidden; }
+.reticle-box.hit-red,
+.reticle-box.hit-red * {
+  color: rgb(var(--c-red-500)) !important;
+  border-color: rgb(var(--c-red-500)) !important;
+  stroke: rgb(var(--c-red-500)) !important;
+}
+.reticle-box.hit-red text { fill: rgb(var(--c-red-500)) !important; }
+.reticle-box.hit-red .reticle-cross,
+.reticle-box.hit-red .reticle-cross::before,
+.reticle-box.hit-red .reticle-cross::after { background-color: rgb(var(--c-red-500)) !important; }
 .reticle-box {
   position: absolute;
   top: 50%;

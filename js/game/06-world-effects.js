@@ -407,7 +407,9 @@ function syncParticleInstances() {
 }
 
 // 被弾・バーニアの粒ひとつひとつの大きさの倍率（散らばり・速さ・数は変えない）
-const HIT_FX_SCALE = 0.5;       // 被弾したときの火花（自機・敵・ライバル機）
+// 火花・煙が上へ吹き上がる速さの倍率（上向きの成分だけに掛ける。横・下はそのまま）
+const FX_SPARK_UP_SCALE = 0.35;   // 火花（爆発・残骸・摩擦・粒）
+const FX_SMOKE_UP_SCALE = 0.3;    // 煙（土煙・爆発の煙）
 const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・後退・逆噴射の噴射粒）
 
 // size: 粒ひとつの大きさの倍率（1 = 従来）
@@ -417,7 +419,7 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5, size = 1) {
     const y = pos.y + 0.4 + fxRandom() * 0.8;
     const z = pos.z + (fxRandom() - 0.5) * 0.5;
     const vx = velBase.x + (fxRandom() - 0.5) * spread;
-    const vy = velBase.y + fxRandom() * (spread * 0.7);
+    const vy = (velBase.y > 0 ? velBase.y * FX_SPARK_UP_SCALE : velBase.y) + fxRandom() * (spread * 0.7) * FX_SPARK_UP_SCALE;
     const vz = velBase.z + (fxRandom() - 0.5) * spread;
     pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, size);
   }

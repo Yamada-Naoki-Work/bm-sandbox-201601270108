@@ -48,8 +48,10 @@ function stepFrame(now) {
     }
     if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
+    applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     renderer.render(scene, camera);
     drawOverlay2D();
+    restoreCameraAfterHitShake();
   } catch (err) {
     showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'));
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {

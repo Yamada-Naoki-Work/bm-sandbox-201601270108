@@ -648,6 +648,18 @@ html, body {
 }
 
 /* HUD：レティクル枠・円弧ゲージ（装甲／ブースト） */
+/* 被弾: レティクル HUD 全体を赤くし（.hit-red）、激しく表示・非表示を繰り返す（.hit-off）。09-player-camera.js */
+.reticle-box.hit-off { visibility: hidden; }
+.reticle-box.hit-red,
+.reticle-box.hit-red * {
+  color: rgb(var(--c-red-500)) !important;
+  border-color: rgb(var(--c-red-500)) !important;
+  stroke: rgb(var(--c-red-500)) !important;
+}
+.reticle-box.hit-red text { fill: rgb(var(--c-red-500)) !important; }
+.reticle-box.hit-red .reticle-cross,
+.reticle-box.hit-red .reticle-cross::before,
+.reticle-box.hit-red .reticle-cross::after { background-color: rgb(var(--c-red-500)) !important; }
 .reticle-box {
   position: absolute;
   top: 50%;
@@ -2185,7 +2197,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00127.20261221_12-16-20</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00128.20261221_13-19-49</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -7285,7 +7297,9 @@ function syncParticleInstances() {
 }
 
 // 被弾・バーニアの粒ひとつひとつの大きさの倍率（散らばり・速さ・数は変えない）
-const HIT_FX_SCALE = 0.5;       // 被弾したときの火花（自機・敵・ライバル機）
+// 火花・煙が上へ吹き上がる速さの倍率（上向きの成分だけに掛ける。横・下はそのまま）
+const FX_SPARK_UP_SCALE = 0.35;   // 火花（爆発・残骸・摩擦・粒）
+const FX_SMOKE_UP_SCALE = 0.3;    // 煙（土煙・爆発の煙）
 const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・後退・逆噴射の噴射粒）
 
 // size: 粒ひとつの大きさの倍率（1 = 従来）
@@ -7295,7 +7309,7 @@ function spawnParticles(pos, velBase, colorHex, count, spread = 5, size = 1) {
     const y = pos.y + 0.4 + fxRandom() * 0.8;
     const z = pos.z + (fxRandom() - 0.5) * 0.5;
     const vx = velBase.x + (fxRandom() - 0.5) * spread;
-    const vy = velBase.y + fxRandom() * (spread * 0.7);
+    const vy = (velBase.y > 0 ? velBase.y * FX_SPARK_UP_SCALE : velBase.y) + fxRandom() * (spread * 0.7) * FX_SPARK_UP_SCALE;
     const vz = velBase.z + (fxRandom() - 0.5) * spread;
     pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, size);
   }
@@ -7572,7 +7586,7 @@ function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, ma
   blastDustCursor = (blastDustCursor + 1) % MAX_BLAST_DUST;
   puff.active = true;
   puff.x = x; puff.y = y; puff.z = z;
-  puff.vx = vx; puff.vy = vy; puff.vz = vz;
+  puff.vx = vx; puff.vy = vy > 0 ? vy * FX_SMOKE_UP_SCALE : vy; puff.vz = vz;
   puff.startSize = startSize;
   puff.endSize = endSize;
   puff.baseOpacity = opacity;
@@ -7670,7 +7684,7 @@ function spawnWreckSparkBurst(cx, cy, cz, groundY, count) {
       y: cy + (fxRandom() - 0.5) * 0.2,
       z: cz + (fxRandom() - 0.5) * 0.2,
       vx: Math.cos(ang) * horiz * speed,
-      vy: up * speed,
+      vy: up * speed * FX_SPARK_UP_SCALE,
       vz: Math.sin(ang) * horiz * speed,
       groundY,
       heat: 0.9 + fxRandom() * 0.1,
@@ -7695,12 +7709,42 @@ function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax, ve
     frictionSparks.push({
       x: cx, y: cy, z: cz,
       vx: Math.cos(th) * h * speed,
-      vy: u * speed * verticalScale,
+      vy: u * speed * verticalScale * (u > 0 ? FX_SPARK_UP_SCALE : 1),
       vz: Math.sin(th) * h * speed,
       groundY,
       heat: 1.0,
       width: 0.07 + fxRandom() * 0.05,
       streakScale: 0.05,
+      life: maxLife,
+      maxLife
+    });
+  }
+}
+
+// ---- 被弾の火花: 当たった点から小さな光の筋が短く散る（自機・敵・ライバル機）-------------------
+//   (dx, dy, dz) は弾の進む向き（跳ね返る向きの基準）。上へはあまり飛ばさない
+const HIT_SPARK_COUNT = 9;
+function spawnHitSparks(x, y, z, dx = 0, dy = 0, dz = 0, count = HIT_SPARK_COUNT) {
+  const len = Math.hypot(dx, dy, dz);
+  const bx = len > 1e-4 ? -dx / len : 0, by = len > 1e-4 ? -dy / len : 0, bz = len > 1e-4 ? -dz / len : 0;
+  for (let i = 0; i < count; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const u = fxRandom() * 2 - 1;
+    const th = fxRandom() * Math.PI * 2;
+    const h = Math.sqrt(1 - u * u);
+    const speed = 3.5 + fxRandom() * 6.5;
+    // 全方向＋跳ね返る向きへ少し偏らせる
+    let vx = Math.cos(th) * h * speed + bx * speed * 0.6;
+    let vy = u * speed + by * speed * 0.6;
+    let vz = Math.sin(th) * h * speed + bz * speed * 0.6;
+    if (vy > 0) vy *= FX_SPARK_UP_SCALE;
+    const maxLife = 0.07 + fxRandom() * 0.11;
+    frictionSparks.push({
+      x, y, z, vx, vy, vz,
+      groundY: getGroundHeightAt(x, z),
+      heat: 0.85 + fxRandom() * 0.15,
+      width: 0.018 + fxRandom() * 0.016,
+      streakScale: 0.018,
       life: maxLife,
       maxLife
     });
@@ -7716,7 +7760,7 @@ function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm
   const backOffset = 0.36 + frictionNorm * 0.42;
   const isLongFlyer = fxRandom() < 0.14;
   const speed = (4.6 + frictionNorm * 12.2) * (isLongFlyer ? (1.05 + fxRandom() * 0.28) : (0.55 + fxRandom() * 0.65));
-  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + fxRandom() * 0.8);
+  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + fxRandom() * 0.8) * FX_SPARK_UP_SCALE;
   const maxLife = (isLongFlyer ? 0.15 : 0.095) + fxRandom() * (0.12 + frictionNorm * 0.13);
   frictionSparks.push({
     x: fx - slipDirX * backOffset + (fxRandom() - 0.5) * 0.14,
@@ -7777,7 +7821,7 @@ function spawnFrictionDustPuff(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, dus
   puff.y = fy + 0.16 + fxRandom() * 0.18;
   puff.z = fz + (fxRandom() - 0.5) * 0.36;
   puff.vx = Math.cos(backAngle) * outSpeed;
-  puff.vy = 1.0 + frictionNorm * 2.4 + fxRandom() * 1.0;
+  puff.vy = (1.0 + frictionNorm * 2.4 + fxRandom() * 1.0) * FX_SMOKE_UP_SCALE;
   puff.vz = Math.sin(backAngle) * outSpeed;
   puff.startSize = (0.45 + frictionNorm * 0.55) * (0.8 + fxRandom() * 0.35);
   puff.endSize = puff.startSize + (1.15 + frictionNorm * 2.25) * (0.8 + fxRandom() * 0.38);
@@ -9071,6 +9115,69 @@ function updateCameraOcclusion(dt) {
   }
 }
 
+
+// ---------------------------------------------------------------- 被弾のフィードバック（見た目だけ）
+// 自機が被弾したとき: 受けた衝撃（impactForce）に比例したカメラシェイクと、レティクル HUD 全体を赤くして激しく点滅させる
+// カメラシェイクは描画の直前に足して、描画のあとで元に戻す（照準やシミュレーションには影響させない）
+const HIT_SHAKE_PER_FORCE = 1 / 40;    // 衝撃力 40 で強さ 1（敵の弾 6.5→0.16、近接 18.5→0.46、榴弾の爆風 約27〜48→0.7〜1.2）
+const HIT_SHAKE_MIN = 0.08;            // どんな被弾でも少しは揺らす
+const HIT_SHAKE_MAX = 2.0;
+const HIT_SHAKE_ANGLE = 0.022;         // 強さ 1 の揺れの角度（ラジアン）
+const HIT_SHAKE_OFFSET = 0.07;         // 強さ 1 の揺れの位置（m）
+const HIT_SHAKE_DECAY = 0.11;          // 揺れが引く速さ（秒。指数で減衰）
+const HIT_FLICKER_BASE = 0.22;         // レティクルの赤い点滅の長さ（秒）
+const HIT_FLICKER_PER_STRENGTH = 0.3;  // 強さ 1 あたりに足す長さ（秒）
+const HIT_FLICKER_STEP = 0.035;        // 表示・非表示を切り替える間隔（秒）
+const hitFeedback = { shake: 0, flicker: 0, stepTimer: 0, visible: true, saved: false, pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+
+function triggerHitFeedback(impactForce) {
+  const s = THREE.MathUtils.clamp((impactForce || 0) * HIT_SHAKE_PER_FORCE, HIT_SHAKE_MIN, HIT_SHAKE_MAX);
+  hitFeedback.shake = Math.max(hitFeedback.shake, s);
+  hitFeedback.flicker = Math.max(hitFeedback.flicker, HIT_FLICKER_BASE + Math.min(1, s) * HIT_FLICKER_PER_STRENGTH);
+}
+
+const _hitShakeEuler = new THREE.Euler();
+const _hitShakeQ = new THREE.Quaternion();
+// 描画の直前に呼ぶ（frameDt は実時間の秒）
+function applyHitFeedbackBeforeRender(frameDt) {
+  hitFeedback.shake *= Math.exp(-frameDt / HIT_SHAKE_DECAY);
+  if (hitFeedback.shake < 0.004) hitFeedback.shake = 0;
+  hitFeedback.saved = false;
+  if (hitFeedback.shake > 0) {
+    const s = hitFeedback.shake;
+    hitFeedback.pos.copy(camera.position);
+    hitFeedback.quat.copy(camera.quaternion);
+    hitFeedback.saved = true;
+    _hitShakeEuler.set((fxRandom() - 0.5) * 2 * HIT_SHAKE_ANGLE * s, (fxRandom() - 0.5) * 2 * HIT_SHAKE_ANGLE * s, (fxRandom() - 0.5) * 2 * HIT_SHAKE_ANGLE * s * 0.6);
+    camera.quaternion.multiply(_hitShakeQ.setFromEuler(_hitShakeEuler));
+    camera.position.x += (fxRandom() - 0.5) * 2 * HIT_SHAKE_OFFSET * s;
+    camera.position.y += (fxRandom() - 0.5) * 2 * HIT_SHAKE_OFFSET * s;
+    camera.position.z += (fxRandom() - 0.5) * 2 * HIT_SHAKE_OFFSET * s;
+  }
+  // レティクル HUD の赤い点滅
+  if (hitFeedback.flicker > 0) {
+    hitFeedback.flicker = Math.max(0, hitFeedback.flicker - frameDt);
+    hitFeedback.stepTimer -= frameDt;
+    if (hitFeedback.stepTimer <= 0) {
+      hitFeedback.stepTimer = HIT_FLICKER_STEP * (0.6 + fxRandom() * 0.8);
+      hitFeedback.visible = !hitFeedback.visible;
+    }
+    const on = hitFeedback.flicker > 0;
+    reticleBox.classList.toggle('hit-red', on);
+    reticleBox.classList.toggle('hit-off', on && !hitFeedback.visible);
+  } else if (reticleBox.classList.contains('hit-red')) {
+    reticleBox.classList.remove('hit-red', 'hit-off');
+    hitFeedback.visible = true;
+  }
+}
+// 描画のあとで呼ぶ（カメラを元に戻す）
+function restoreCameraAfterHitShake() {
+  if (!hitFeedback.saved) return;
+  camera.position.copy(hitFeedback.pos);
+  camera.quaternion.copy(hitFeedback.quat);
+  hitFeedback.saved = false;
+}
+
 // ============================================================================
 // 10-movement-routing.js
 // 入力状態・自機衝突解決・自動ルート・長押し移動
@@ -9545,7 +9652,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
-  spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6, HIT_FX_SCALE);
+  { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
   addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
 
   if (enemy.hp <= 0) {
@@ -9571,6 +9678,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToPlayer(impactForce, impulseDir);
+  triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   const prevRatio = mech.hp / mech.maxHp;
   const actual = dmg;
   mech.hp = Math.max(0, mech.hp - actual);
@@ -12771,7 +12879,7 @@ function updateProjectiles(dt) {
           prevZ + (nextZ - prevZ) * res.t
         );
         damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
-        spawnParticles(p.pos, new THREE.Vector3(0, 2.5, 0), bmHex('red-500'), 6, 5, HIT_FX_SCALE);
+        spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
         remove = true;
       }
     }
@@ -15392,8 +15500,10 @@ function stepFrame(now) {
     }
     if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
+    applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     renderer.render(scene, camera);
     drawOverlay2D();
+    restoreCameraAfterHitShake();
   } catch (err) {
     showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'));
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {

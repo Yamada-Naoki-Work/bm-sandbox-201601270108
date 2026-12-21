@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00128.20261221_13-19-49]
+- Sparks and smoke no longer shoot up as much: only the upward part of their speed is scaled down (sparks x0.35, smoke x0.3; FX_SPARK_UP_SCALE / FX_SMOKE_UP_SCALE in js/game/06-world-effects.js). Covers explosion sparks, wreck sparks, ground-friction sparks, the generic burst particles, ground-friction dust and explosion smoke
+- Hit effects are now small sparks: when a bullet hits the player, an enemy or the rival mech, short thin streaks of light scatter from the hit point, biased to bounce back from the bullet and not flying up much (spawnHitSparks in js/game/07-ground-friction.js). They replace the colored square particles. HIT_FX_SCALE was removed
+- When the player is hit, the camera shakes in proportion to the impact force (impact 40 = strength 1; enemy bullets about 0.16, melee about 0.46, grenade blasts about 0.7-1.2, any hit at least 0.08; fades in about 0.1 s), and the whole reticle HUD turns red and flickers on and off rapidly (about every 0.035 s) for 0.22 s plus up to 0.3 s more for strong hits (triggerHitFeedback / applyHitFeedbackBeforeRender in js/game/09-player-camera.js; .reticle-box.hit-red / .hit-off in css/style.css). The shake is added just before rendering and removed right after, so aiming and the simulation are not affected
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
+
 [Ver.1.02.00127.20261221_12-16-20]
 - New: sonic boom. When a tap or flick produces a sudden burst of thrust (velocity change of about 13.5 m/s or more), a white to blue-white shock ring appears around the mech's torso, at right angles to the thrust. It stays where it was made while the mech is flung away from it, expands quickly (0.7 m to up to 3 m) and fades out within about 0.3 s. A second, smaller ring slightly behind it gives it a cone-like shape. Size and brightness follow the strength of the burst; retro thrust (braking) does not make one, and at most one appears every 0.15 s (SONIC_BOOM_* and spawnSonicBoom / updateSonicBooms in js/game/14-simulation.js). Player mech only. Visual only
 - tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)

@@ -213,7 +213,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
-  spawnParticles(hitPos || getEnemyCoreCenter(enemy), new THREE.Vector3(0, 2.5, 0), colorHex, 7, 6, HIT_FX_SCALE);
+  { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
   addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
 
   if (enemy.hp <= 0) {
@@ -239,6 +239,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToPlayer(impactForce, impulseDir);
+  triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   const prevRatio = mech.hp / mech.maxHp;
   const actual = dmg;
   mech.hp = Math.max(0, mech.hp - actual);

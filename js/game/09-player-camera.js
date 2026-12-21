@@ -666,3 +666,66 @@ function updateCameraOcclusion(dt) {
     occ.isTransparent = wantTransparent;
   }
 }
+
+
+// ---------------------------------------------------------------- 被弾のフィードバック（見た目だけ）
+// 自機が被弾したとき: 受けた衝撃（impactForce）に比例したカメラシェイクと、レティクル HUD 全体を赤くして激しく点滅させる
+// カメラシェイクは描画の直前に足して、描画のあとで元に戻す（照準やシミュレーションには影響させない）
+const HIT_SHAKE_PER_FORCE = 1 / 40;    // 衝撃力 40 で強さ 1（敵の弾 6.5→0.16、近接 18.5→0.46、榴弾の爆風 約27〜48→0.7〜1.2）
+const HIT_SHAKE_MIN = 0.08;            // どんな被弾でも少しは揺らす
+const HIT_SHAKE_MAX = 2.0;
+const HIT_SHAKE_ANGLE = 0.022;         // 強さ 1 の揺れの角度（ラジアン）
+const HIT_SHAKE_OFFSET = 0.07;         // 強さ 1 の揺れの位置（m）
+const HIT_SHAKE_DECAY = 0.11;          // 揺れが引く速さ（秒。指数で減衰）
+const HIT_FLICKER_BASE = 0.22;         // レティクルの赤い点滅の長さ（秒）
+const HIT_FLICKER_PER_STRENGTH = 0.3;  // 強さ 1 あたりに足す長さ（秒）
+const HIT_FLICKER_STEP = 0.035;        // 表示・非表示を切り替える間隔（秒）
+const hitFeedback = { shake: 0, flicker: 0, stepTimer: 0, visible: true, saved: false, pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+
+function triggerHitFeedback(impactForce) {
+  const s = THREE.MathUtils.clamp((impactForce || 0) * HIT_SHAKE_PER_FORCE, HIT_SHAKE_MIN, HIT_SHAKE_MAX);
+  hitFeedback.shake = Math.max(hitFeedback.shake, s);
+  hitFeedback.flicker = Math.max(hitFeedback.flicker, HIT_FLICKER_BASE + Math.min(1, s) * HIT_FLICKER_PER_STRENGTH);
+}
+
+const _hitShakeEuler = new THREE.Euler();
+const _hitShakeQ = new THREE.Quaternion();
+// 描画の直前に呼ぶ（frameDt は実時間の秒）
+function applyHitFeedbackBeforeRender(frameDt) {
+  hitFeedback.shake *= Math.exp(-frameDt / HIT_SHAKE_DECAY);
+  if (hitFeedback.shake < 0.004) hitFeedback.shake = 0;
+  hitFeedback.saved = false;
+  if (hitFeedback.shake > 0) {
+    const s = hitFeedback.shake;
+    hitFeedback.pos.copy(camera.position);
+    hitFeedback.quat.copy(camera.quaternion);
+    hitFeedback.saved = true;
+    _hitShakeEuler.set((fxRandom() - 0.5) * 2 * HIT_SHAKE_ANGLE * s, (fxRandom() - 0.5) * 2 * HIT_SHAKE_ANGLE * s, (fxRandom() - 0.5) * 2 * HIT_SHAKE_ANGLE * s * 0.6);
+    camera.quaternion.multiply(_hitShakeQ.setFromEuler(_hitShakeEuler));
+    camera.position.x += (fxRandom() - 0.5) * 2 * HIT_SHAKE_OFFSET * s;
+    camera.position.y += (fxRandom() - 0.5) * 2 * HIT_SHAKE_OFFSET * s;
+    camera.position.z += (fxRandom() - 0.5) * 2 * HIT_SHAKE_OFFSET * s;
+  }
+  // レティクル HUD の赤い点滅
+  if (hitFeedback.flicker > 0) {
+    hitFeedback.flicker = Math.max(0, hitFeedback.flicker - frameDt);
+    hitFeedback.stepTimer -= frameDt;
+    if (hitFeedback.stepTimer <= 0) {
+      hitFeedback.stepTimer = HIT_FLICKER_STEP * (0.6 + fxRandom() * 0.8);
+      hitFeedback.visible = !hitFeedback.visible;
+    }
+    const on = hitFeedback.flicker > 0;
+    reticleBox.classList.toggle('hit-red', on);
+    reticleBox.classList.toggle('hit-off', on && !hitFeedback.visible);
+  } else if (reticleBox.classList.contains('hit-red')) {
+    reticleBox.classList.remove('hit-red', 'hit-off');
+    hitFeedback.visible = true;
+  }
+}
+// 描画のあとで呼ぶ（カメラを元に戻す）
+function restoreCameraAfterHitShake() {
+  if (!hitFeedback.saved) return;
+  camera.position.copy(hitFeedback.pos);
+  camera.quaternion.copy(hitFeedback.quat);
+  hitFeedback.saved = false;
+}

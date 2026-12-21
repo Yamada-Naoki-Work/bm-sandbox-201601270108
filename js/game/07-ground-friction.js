@@ -236,7 +236,7 @@ function spawnBlastDustPuff(x, y, z, vx, vy, vz, startSize, endSize, opacity, ma
   blastDustCursor = (blastDustCursor + 1) % MAX_BLAST_DUST;
   puff.active = true;
   puff.x = x; puff.y = y; puff.z = z;
-  puff.vx = vx; puff.vy = vy; puff.vz = vz;
+  puff.vx = vx; puff.vy = vy > 0 ? vy * FX_SMOKE_UP_SCALE : vy; puff.vz = vz;
   puff.startSize = startSize;
   puff.endSize = endSize;
   puff.baseOpacity = opacity;
@@ -334,7 +334,7 @@ function spawnWreckSparkBurst(cx, cy, cz, groundY, count) {
       y: cy + (fxRandom() - 0.5) * 0.2,
       z: cz + (fxRandom() - 0.5) * 0.2,
       vx: Math.cos(ang) * horiz * speed,
-      vy: up * speed,
+      vy: up * speed * FX_SPARK_UP_SCALE,
       vz: Math.sin(ang) * horiz * speed,
       groundY,
       heat: 0.9 + fxRandom() * 0.1,
@@ -359,12 +359,42 @@ function spawnBlastSparkBurst(cx, cy, cz, groundY, count, speedMin, speedMax, ve
     frictionSparks.push({
       x: cx, y: cy, z: cz,
       vx: Math.cos(th) * h * speed,
-      vy: u * speed * verticalScale,
+      vy: u * speed * verticalScale * (u > 0 ? FX_SPARK_UP_SCALE : 1),
       vz: Math.sin(th) * h * speed,
       groundY,
       heat: 1.0,
       width: 0.07 + fxRandom() * 0.05,
       streakScale: 0.05,
+      life: maxLife,
+      maxLife
+    });
+  }
+}
+
+// ---- 被弾の火花: 当たった点から小さな光の筋が短く散る（自機・敵・ライバル機）-------------------
+//   (dx, dy, dz) は弾の進む向き（跳ね返る向きの基準）。上へはあまり飛ばさない
+const HIT_SPARK_COUNT = 9;
+function spawnHitSparks(x, y, z, dx = 0, dy = 0, dz = 0, count = HIT_SPARK_COUNT) {
+  const len = Math.hypot(dx, dy, dz);
+  const bx = len > 1e-4 ? -dx / len : 0, by = len > 1e-4 ? -dy / len : 0, bz = len > 1e-4 ? -dz / len : 0;
+  for (let i = 0; i < count; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const u = fxRandom() * 2 - 1;
+    const th = fxRandom() * Math.PI * 2;
+    const h = Math.sqrt(1 - u * u);
+    const speed = 3.5 + fxRandom() * 6.5;
+    // 全方向＋跳ね返る向きへ少し偏らせる
+    let vx = Math.cos(th) * h * speed + bx * speed * 0.6;
+    let vy = u * speed + by * speed * 0.6;
+    let vz = Math.sin(th) * h * speed + bz * speed * 0.6;
+    if (vy > 0) vy *= FX_SPARK_UP_SCALE;
+    const maxLife = 0.07 + fxRandom() * 0.11;
+    frictionSparks.push({
+      x, y, z, vx, vy, vz,
+      groundY: getGroundHeightAt(x, z),
+      heat: 0.85 + fxRandom() * 0.15,
+      width: 0.018 + fxRandom() * 0.016,
+      streakScale: 0.018,
       life: maxLife,
       maxLife
     });
@@ -380,7 +410,7 @@ function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm
   const backOffset = 0.36 + frictionNorm * 0.42;
   const isLongFlyer = fxRandom() < 0.14;
   const speed = (4.6 + frictionNorm * 12.2) * (isLongFlyer ? (1.05 + fxRandom() * 0.28) : (0.55 + fxRandom() * 0.65));
-  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + fxRandom() * 0.8);
+  const upSpeed = (1.6 + frictionNorm * 4.8) * (0.45 + fxRandom() * 0.8) * FX_SPARK_UP_SCALE;
   const maxLife = (isLongFlyer ? 0.15 : 0.095) + fxRandom() * (0.12 + frictionNorm * 0.13);
   frictionSparks.push({
     x: fx - slipDirX * backOffset + (fxRandom() - 0.5) * 0.14,
@@ -441,7 +471,7 @@ function spawnFrictionDustPuff(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, dus
   puff.y = fy + 0.16 + fxRandom() * 0.18;
   puff.z = fz + (fxRandom() - 0.5) * 0.36;
   puff.vx = Math.cos(backAngle) * outSpeed;
-  puff.vy = 1.0 + frictionNorm * 2.4 + fxRandom() * 1.0;
+  puff.vy = (1.0 + frictionNorm * 2.4 + fxRandom() * 1.0) * FX_SMOKE_UP_SCALE;
   puff.vz = Math.sin(backAngle) * outSpeed;
   puff.startSize = (0.45 + frictionNorm * 0.55) * (0.8 + fxRandom() * 0.35);
   puff.endSize = puff.startSize + (1.15 + frictionNorm * 2.25) * (0.8 + fxRandom() * 0.38);
