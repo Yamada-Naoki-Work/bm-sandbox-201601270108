@@ -333,7 +333,7 @@ function detonateGrenade(g) {
         blastDir.set(g.impactPos.x - g.sourceEnemyPos.x, 0, g.impactPos.z - g.sourceEnemyPos.z);
       }
       if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
-      const impact = g.impactForce * falloff * 0.42;
+      const impact = g.impactForce * falloff * (g.impactScale ?? 0.42);
       damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir);
       applyBlastLift(playerAsTarget, impact);
     }
@@ -478,8 +478,11 @@ function computePlayerGrenadeImpact(weapon, target) {
   return impactPos;
 }
 
-function spawnPlayerGrenade(weapon, target) {
+// shooter: 投げる機体（省略時は自機）。自機以外（ライバル機・対人VS の相手）の榴弾は敵の榴弾として飛び、自機に当たる
+// （以前は自機以外の GR は弾丸として撃たれ、放物線も爆発も無かった。00187）
+function spawnPlayerGrenade(weapon, target, shooter = mech) {
   if (!target || !target.alive) return;
+  if (!shooter.isLocal) return spawnMechHostileGrenade(weapon, target, shooter);
   const startPos = getArmMuzzleWorldPos('LEFT');
   const impactPos = computePlayerGrenadeImpact(weapon, target);
   const gx = impactPos.x;
@@ -522,6 +525,39 @@ function spawnPlayerGrenade(weapon, target) {
 
   MechAudio.playShot('GR');
   showActionFeedback(tx('fb.grenade_throw', { r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), weapon.cssColor);
+}
+
+// 自機以外の機体（ライバル機・対人VS の相手）の GR: 敵の榴弾と同じく自機を狙って飛び、爆発で自機にダメージ（detonateGrenade）。
+// 数値は武器（GR）の値。衝撃の倍率は自機の榴弾と同じ 0.25
+function spawnMechHostileGrenade(weapon, target, shooter) {
+  const startPos = getArmMuzzleWorldPos('LEFT', shooter);
+  const { x: gx, z: gz } = clampArenaXZ(target.pos.x, target.pos.z, 4);
+  const impactPos = new THREE.Vector3(gx, getGroundHeightAt(gx, gz), gz);
+  const mesh = createGrenadeShellMesh(weapon.color);
+  updateTracerMesh(mesh, startPos, new THREE.Vector3(gx - startPos.x, 0, gz - startPos.z));
+  scene.add(mesh);
+  const marker = createGrenadeDangerMarker(gx, gz);
+  const trail = createVaporTrail({ maxPoints: 52, minRecordDist: 0.24, lifetime: 1.15, color: bmHex('orange-300'), opacity: 0.24, lineWidth: 1.3 });
+  appendVaporTrailPoint(trail, startPos, true);
+  if (isCoverActive(shooter)) shooter.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;
+  activeGrenades.push({
+    isPlayerGrenade: false,
+    ignoreObs: getCoverIgnoreObstacle(shooter),
+    sourceEnemyPos: shooter.pos.clone(),
+    startPos,
+    impactPos,
+    radius: ENEMY_GRENADE_SPEC.blastRadius,
+    arcHeight: ENEMY_GRENADE_SPEC.arcHeight,
+    damage: weapon.totalDamage,
+    impactForce: weapon.impactForce || ENEMY_GRENADE_SPEC.impactForce,
+    impactScale: 0.25,
+    elapsed: 0,
+    flightTime: ENEMY_GRENADE_SPEC.flightTime,
+    mesh,
+    marker,
+    trail
+  });
+  MechAudio.playBoost(true);
 }
 
 function updateGrenades(dt) {
@@ -741,8 +777,10 @@ function spawnProjectile(startPos, dir, speed, damage, colorHex, isPlayer, sourc
     impactForce,
     colorHex,
     isPlayer,
-    isHeavyBlast: Boolean(isPlayer && colorHex === WEAPONS.ATR.color),
-    blastRadius: (isPlayer && colorHex === WEAPONS.ATR.color) ? ATR_BLAST_RADIUS : 0.0,
+    // ATR 重ライフル弾は着弾で爆発する（自機の弾は敵に、自機以外＝ライバル機・対人VS の相手の弾は自機に範囲ダメージ）。
+    // 以前は自機の弾だけで、相手の ATR は爆発もしなかった（00187）
+    isHeavyBlast: Boolean(colorHex === WEAPONS.ATR.color),
+    blastRadius: (colorHex === WEAPONS.ATR.color) ? ATR_BLAST_RADIUS : 0.0,
     sourcePos: sourcePos ? sourcePos.clone() : startPos.clone(),
     life: 2.6,
     trail

@@ -249,8 +249,8 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       }
       const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked;
       if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
-        if (weaponCode === 'GR' && shooter.isLocal) {
-          spawnPlayerGrenade(w, target);
+        if (weaponCode === 'GR') {
+          spawnPlayerGrenade(w, target, shooter);   // 自機以外は自機を狙う榴弾（11-combat.js の spawnMechHostileGrenade）
           armState.recoilDuration = w.recoil || 0.65;
           armState.recoilTimer = armState.recoilDuration;
           armState.pendingReload = true;
@@ -934,8 +934,12 @@ function updateProjectiles(dt) {
           prevY + (nextY - prevY) * res.t,
           prevZ + (nextZ - prevZ) * res.t
         );
-        damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
-        spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
+        if (p.isHeavyBlast) {
+          contactPos = p.pos.clone();   // ATR は爆発のダメージだけ（下の爆発の処理）
+        } else {
+          damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir);
+          spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
+        }
         remove = true;
       }
     }
@@ -981,7 +985,21 @@ function updateProjectiles(dt) {
         );
         spawnAreaExplosion(contactPos.clone().setY(Math.max(blastGroundPos.y + 0.6, contactPos.y)), blastR, { accentHex: p.colorHex });
 
-        for (let j = 0; j < enemies.length; j++) {
+        // 自機以外（ライバル機・対人VS の相手）の ATR: 爆発の範囲に自機がいればダメージ（距離で 55% まで減る）
+        if (!p.isPlayer && !mech.isDestroyed && gameModeState.screen === 'PLAYING') {
+          const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+          const distToBlast = core.distanceTo(contactPos);
+          if (distToBlast <= blastR) {
+            const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(distToBlast / blastR, 0, 1);
+            const dir = core.clone().sub(contactPos);
+            dir.y = 0;
+            if (dir.lengthSq() < 1e-6) dir.copy(impDir);
+            else dir.normalize();
+            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, dir);
+            applyBlastLift(playerAsTarget, (p.impactForce || 19.0) * falloff);
+          }
+        }
+        for (let j = 0; p.isPlayer && j < enemies.length; j++) {
           const e = enemies[j];
           if (!e.alive) continue;
           const core = getEnemyCoreCenter(e);

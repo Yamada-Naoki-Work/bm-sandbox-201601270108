@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00187.20261222_01-23-14]
+- Fix: the explosion fireball was hard to see. Its sprites were drawn before the blast dust (render order) so the grey dust covered them, and since the sprites sit at the blast centre they were also hidden by the target mech, debris and ground in front. The fireball now draws after the dust and each layer is moved toward the camera by its radius (with its size compensated), like the near surface of a sphere
+- Fix (online VS and single-player rival): explosions from the opponent's shots were never drawn. Only the local player's ATR rounds exploded; the rival's / opponent's ATR rounds just disappeared, and their GR was fired as a plain bullet. Now the opponent's ATR rounds explode on impact and deal blast damage to you (falloff to 55% at the edge), and their GR is a real arcing grenade with the danger marker that explodes and damages you (impact scale 0.25, same as yours). In online VS the host still decides HP; the guest now sees the same explosions
+- Test item 39
+
 [Ver.1.02.00186.20261222_00-57-14]
 - Explosions now light up their surroundings: 2 point lights are always in the scene (intensity 0 while idle, no shadows) so adding light never forces shaders to be rebuilt mid-game. Each explosion takes a free light (or the oldest) that flashes up within 0.03 s and cools from white-hot to orange-red as it fades over 0.6 s; reach is 5x the blast radius (at least 24 m). A soft additive glow disc is also drawn on the ground under the blast (no light cost)
 - Dev tab: "💡 Explosion light: ON/OFF" removes the two lights from the scene for performance comparison on device (saved on this device). Turning it on or off rebuilds shaders once at that moment

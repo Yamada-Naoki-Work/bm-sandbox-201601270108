@@ -186,6 +186,8 @@ function spawnAreaExplosion(center, radius, opts = {}) {
   const coreMat = makeAreaFireMat(0xffffff, 0xffd27a, 1.8);
   const core = new THREE.Sprite(coreMat);
   group.add(core);
+  // 爆発の砂煙・土煙（renderOrder 3）より後に描く。砂煙に覆われて炎の球が見えなくなっていた（00187）
+  outer.renderOrder = mid.renderOrder = core.renderOrder = 4;
   scene.add(group);
 
   // ---- 閃光 ----
@@ -280,6 +282,8 @@ function disposeAreaExplosion(fx) {
   }
 }
 
+const AREA_FIRE_FRONT = 0.9;   // 炎の球の板をカメラ側へ寄せる量（半径の何倍）
+const _fireToCam = new THREE.Vector3();
 function updateAreaExplosions(dt) {
   updateExplosionLights(dt);
   for (let i = areaExplosions.length - 1; i >= 0; i--) {
@@ -294,11 +298,24 @@ function updateAreaExplosions(dt) {
     const grow = 1.0 - Math.pow(1.0 - Math.min(1, prog * 2.2), 3);   // 最初の 45% で一気に膨らむ
     const r = fx.radius;
     // Sprite の模様は直径いっぱいに球を描いているので、大きさは直径（半径 × 2）で渡す
-    fx.outer.scale.setScalar(2 * Math.max(0.2, r * 0.95 * grow));
+    const rOuter = Math.max(0.2, r * 0.95 * grow), rMid = Math.max(0.2, r * 0.72 * grow);
+    const rCore = Math.max(0.15, r * 0.42 * Math.sin(Math.min(1, prog * 1.6) * Math.PI));
+    // 炎の球は平らな板なので、爆心に置くと手前の機体・地面・瓦礫に隠れる（球なら手前の半分が見えていた）。
+    // 球の手前の面の位置へ、カメラの方向に半径ぶん寄せて描く（00187）
+    _fireToCam.copy(camera.position).sub(fx.group.position);
+    const camDist = _fireToCam.length();
+    if (camDist > 1e-3) _fireToCam.multiplyScalar(1 / camDist);
+    const near = (rr) => Math.min(rr * AREA_FIRE_FRONT, camDist * 0.5);
+    fx.outer.position.copy(_fireToCam).multiplyScalar(near(rOuter));
+    fx.mid.position.copy(_fireToCam).multiplyScalar(near(rMid));
+    fx.core.position.copy(_fireToCam).multiplyScalar(near(rCore));
+    // 寄せた分だけ手前で大きく見えるので、見かけの大きさが変わらないよう縮める
+    const keep = (rr) => (camDist > 1e-3 ? (camDist - near(rr)) / camDist : 1);
+    fx.outer.scale.setScalar(2 * rOuter * keep(rOuter));
     fx.outerMat.opacity = Math.pow(1.0 - prog, 1.4) * 0.9;
-    fx.mid.scale.setScalar(2 * Math.max(0.2, r * 0.72 * grow));
+    fx.mid.scale.setScalar(2 * rMid * keep(rMid));
     fx.midMat.opacity = Math.pow(1.0 - prog, 1.8) * 0.95;
-    fx.core.scale.setScalar(2 * Math.max(0.15, r * 0.42 * Math.sin(Math.min(1, prog * 1.6) * Math.PI)));
+    fx.core.scale.setScalar(2 * rCore * keep(rCore));
     fx.coreMat.opacity = Math.pow(1.0 - prog, 2.4);
 
     const fp = Math.min(1, fx.age / AREA_EXPLOSION_FLASH_LIFE);

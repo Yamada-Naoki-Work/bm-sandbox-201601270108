@@ -2133,6 +2133,50 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 39. 自機以外（ライバル機・対人VS の相手）の ATR は着弾で爆発し、GR は放物線の榴弾になる（自機に範囲ダメージ）。炎の球はカメラ側に寄せて描く ---
+  if (want('39')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(() => {
+      enemyAttackEnabled = false;
+      window.__step(60);
+      mech.pos.set(0, getGroundHeightAt(0, 62), 62); mech.vel.set(0, 0, 0); window.__step(10);
+      const out = {};
+      // 相手の ATR 弾（自機の弾ではない）: 自機に当たると爆発し、範囲ダメージ
+      const hp0 = mech.hp, ex0 = areaExplosions.length;
+      const from = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z - 15);
+      spawnProjectile(from, new THREE.Vector3(0, 0, 1), WEAPONS.ATR.bulletSpeed, WEAPONS.ATR.totalDamage, WEAPONS.ATR.color, false, from, WEAPONS.ATR.impactForce, WEAPONS.ATR.maxRange);
+      out.atrHeavy = projectiles[projectiles.length - 1].isHeavyBlast;
+      window.__step(20);
+      out.atr = { explosions: areaExplosions.length - ex0, dmg: hp0 - mech.hp };
+      // 相手の GR: 自機を狙う榴弾（危険域の表示つき）として飛び、爆発で自機にダメージ
+      mech.hp = mech.maxHp;
+      window.__step(60);   // 前の爆発が消えるのを待つ
+      const rival = { isLocal: false, pos: new THREE.Vector3(0, mech.pos.y, 30), yaw: 0, equippedArms: { LEFT: 'GR', RIGHT: 'AR' }, cover: null };
+      const g0 = activeGrenades.length;
+      spawnPlayerGrenade(WEAPONS.GR, playerAsTarget, rival);
+      const g = activeGrenades[activeGrenades.length - 1];
+      out.gr = { spawned: activeGrenades.length - g0, hostile: g && g.isPlayerGrenade === false, marker: Boolean(g && g.marker), dmgSpec: g && g.damage };
+      const ex1 = areaExplosions.length, hp1 = mech.hp;
+      window.__step(Math.ceil(ENEMY_GRENADE_SPEC.flightTime * 60) + 5);
+      out.gr.explosions = areaExplosions.length - ex1;
+      out.gr.dmg = hp1 - mech.hp;
+      // 炎の球は爆心からカメラの方向へ寄せて描く（手前の機体などに隠れない）
+      spawnAreaExplosion(new THREE.Vector3(0, 3, 0), 6);
+      const fx = areaExplosions[areaExplosions.length - 1];
+      window.__step(4);
+      const toCam = camera.position.clone().sub(fx.group.position).normalize();
+      const off = fx.outer.position.clone();
+      out.fire = { off: +off.length().toFixed(2), dot: +off.clone().normalize().dot(toCam).toFixed(3) };
+      return out;
+    });
+    check('相手の ATR 弾は着弾で爆発し、自機に範囲ダメージ（以前は爆発しなかった）', r.atrHeavy && r.atr.explosions >= 1 && r.atr.dmg > 0, r.atr);
+    check('相手の GR は自機を狙う榴弾（危険域の表示つき）になり、爆発して自機にダメージ', r.gr.spawned === 1 && r.gr.hostile && r.gr.marker && r.gr.explosions >= 1 && r.gr.dmg > 0, r.gr);
+    check('爆発の炎の球はカメラの方向へ寄せて描く', r.fire.off > 1 && r.fire.dot > 0.99, r.fire);
+    check('相手の ATR・GR: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
