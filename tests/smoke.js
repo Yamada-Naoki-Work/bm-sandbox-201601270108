@@ -103,7 +103,7 @@ async function openPage(browser, opts = {}) {
   // --- 2. テストモード・操作・武器メニュー・撃破/復帰 ---
   if (want('2')) {
     const { page, errors, ctx } = await openPage(browser);
-    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(30));
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(30));
     const s0 = await page.evaluate(() => ({ x: mech.pos.x, z: mech.pos.z, hp: mech.hp, enemies: enemies.length }));
     check('テストモード: 敵が配置されている', s0.enemies > 0, s0);
     await page.evaluate(() => { triggerTapAction(); window.__step(40); });
@@ -154,7 +154,7 @@ async function openPage(browser, opts = {}) {
   // --- 3b. 照準合わせ時間（lockDuration） ---
   if (want('3b')) {
     const { page, errors, ctx } = await openPage(browser);
-    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
     const r = await page.evaluate(() => {
       computeShotPath = () => ({ points: [], end: new THREE.Vector3(), endKind: 'TARGET', clear: true });   // 射線は常に通る前提にする
       autoFire = true; equippedArms.LEFT = 'AR';
@@ -1354,7 +1354,7 @@ async function openPage(browser, opts = {}) {
     });
     check('パイロット登録: 入力欄を離れるとページのずれを戻す（iPhone のキーボード対策）', scroll.shifted > 100 && scroll.after === 0, scroll);
     await page.waitForFunction(() => !document.getElementById('mainMenuOverlay').classList.contains('is-loading'), null, { timeout: 30000 });
-    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
     const portrait = await page.evaluate(() => {
       const b = document.getElementById('pilotBadge'), r = b.getBoundingClientRect();
       const em = b.querySelector('.pilot-badge-emblem').getBoundingClientRect();
@@ -1407,7 +1407,7 @@ async function openPage(browser, opts = {}) {
     const measure = async (standalone) => {
       const { page, errors, ctx } = await openPage(browser);
       if (standalone) await page.evaluate(() => document.documentElement.classList.add('ios-fullscreen'));
-      await page.click('#startTestModeBtn'); await page.evaluate(() => { compassTopOffset = null; window.__step(10); });
+      await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => { compassTopOffset = null; window.__step(10); });
       const r = await page.evaluate(() => ({ cls: document.documentElement.classList.contains('ios-fullscreen'), hudTop: document.getElementById('hudTopLeft').getBoundingClientRect().top, compass: getCompassTopOffset(), swapBottom: document.getElementById('centerSwapBtn').getBoundingClientRect().bottom }));
       await ctx.close();
       return { r, errors };
@@ -1418,7 +1418,7 @@ async function openPage(browser, opts = {}) {
     // 古い black-translucent のまま追加されたアイコン（ios-translucent）: 縦画面はコンパスをステータスバーの下へ、上部の UI はその下へ
     {
       const { page: p5, ctx: c5 } = await openPage(browser);
-      await p5.click('#startTestModeBtn');
+      await p5.click('#startTestModeBtn'); await p5.click('#testBattleStartBtn');
       const t = await p5.evaluate(() => {
         const before = document.getElementById('hudTopLeft').getBoundingClientRect().top;
         document.documentElement.classList.add('ios-fullscreen', 'ios-translucent'); compassTopOffset = null; window.__step(3);
@@ -1437,7 +1437,7 @@ async function openPage(browser, opts = {}) {
     // 横→縦に戻したとき、ゲーム画面（#viewport とキャンバス）が画面の下端まで埋まる
     {
       const { page: p2, ctx: c2 } = await openPage(browser);
-      await p2.click('#startTestModeBtn'); await p2.evaluate(() => window.__step(5));
+      await p2.click('#startTestModeBtn'); await p2.click('#testBattleStartBtn'); await p2.evaluate(() => window.__step(5));
       await p2.setViewportSize({ width: 844, height: 390 }); await p2.evaluate(() => { window.dispatchEvent(new Event('resize')); window.__step(5); });
       await p2.setViewportSize({ width: 390, height: 844 }); await p2.evaluate(() => { window.dispatchEvent(new Event('resize')); window.__step(5); });
       const fill = await p2.evaluate(() => { const v = document.getElementById('viewport').getBoundingClientRect(), c = threeCanvas.getBoundingClientRect(); return { vh: innerHeight, vBottom: v.bottom, cBottom: c.bottom, rendererH: renderer.domElement.height / renderer.getPixelRatio() }; });
@@ -1548,7 +1548,7 @@ async function openPage(browser, opts = {}) {
       out.menuBtn = shown('menuControlsBtn');
       return out;
     });
-    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
     const game = await page.evaluate(() => {
       const shown = (id) => { const el = document.getElementById(id); return !!el && el.offsetParent !== null; };
       const debugIds = ['enemyAttackBtn', 'rivalBtn', 'areaTestBtn', 'frameVanguardBtn', 'sensSlider', 'tuningResetBtn', 'commsDebugBtn', 'invincibleDebugBtn'];
@@ -1595,12 +1595,79 @@ async function openPage(browser, opts = {}) {
       menuTest: document.getElementById('menuAreaTestBtn').classList.contains('active'),
       label: document.getElementById('menuAreaCurrentLabel').textContent,
     }));
-    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(5));
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(5));
     const s = await page.evaluate(() => ({ area: currentAreaKey, locked: mech.dropLocked, h: +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1) }));
     check('既定のエリア: 起動すると市街地（円形）で、メニューも市街地が選ばれている', r.area === 'VOXEL_CITY' && r.circle && r.halfOk && r.menuCity && !r.menuTest && r.label.includes('市街地'), r);
     check('既定のエリア: そのまま開始すると市街地のカタパルト射出から始まる', s.area === 'VOXEL_CITY' && s.locked && s.h > 25, s);
     check('既定のエリア: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
+  }
+
+  // --- 29. テストモードの設定（メインメニュー → 敵の攻撃・出現する敵を選んで出撃） ---
+  if (want('29')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const kinds = () => page.evaluate(() => [...new Set(enemies.map((e) => e.kind))].sort().join(','));
+    const start = async (attack, set) => {
+      await page.evaluate(() => { if (gameModeState.screen !== 'MENU') openMainMenu(); });
+      await page.click('#startTestModeBtn');
+      const open = await page.evaluate(() => getComputedStyle(document.getElementById('testBattleOverlay')).display !== 'none');
+      const shown = await page.evaluate(() => ({ attack: document.querySelector('#testBattleOverlay [data-attack="on"]').classList.contains('selected'), enemies: (document.querySelector('#testBattleOverlay [data-enemies].selected') || {}).dataset.enemies }));
+      await page.click(`#testBattleOverlay [data-attack="${attack}"]`);
+      await page.click(`#testBattleOverlay [data-enemies="${set}"]`);
+      await page.click('#testBattleStartBtn');
+      await page.evaluate(() => window.__step(3));
+      return { open, shown, kinds: await kinds(), attack: await page.evaluate(() => enemyAttackEnabled), mode: await page.evaluate(() => gameModeState.mode), closed: await page.evaluate(() => getComputedStyle(document.getElementById('testBattleOverlay')).display === 'none') };
+    };
+    const rivalOnly = await start('off', 'RIVAL_ONLY');
+    const noRival = await start('on', 'NO_RIVAL');
+    const all = await start('on', 'ALL');
+    const remembered = await page.evaluate(() => { openMainMenu(); document.getElementById('startTestModeBtn').click(); const sel = document.querySelector('#testBattleOverlay [data-enemies].selected').dataset.enemies; document.getElementById('testBattleCancelBtn').click(); return { sel, saved: JSON.parse(localStorage.getItem('bm.testBattle.v1')), menu: gameModeState.screen }; });
+    await start('off', 'RIVAL_ONLY');
+    await page.evaluate(() => { openMainMenu(); document.getElementById('start120ModeBtn').click(); window.__step(3); });
+    const m120 = { kinds: await kinds(), attack: await page.evaluate(() => enemyAttackEnabled) };
+    check('テストモード: メニューのボタンで設定のウィンドウが開く（初期値は敵の攻撃あり・ライバル機以外のみ＝従来どおり）', rivalOnly.open && rivalOnly.shown.attack && rivalOnly.shown.enemies === 'NO_RIVAL', rivalOnly);
+    check('テストモード: ライバル機のみ・攻撃なし', rivalOnly.kinds === 'RIVAL' && rivalOnly.attack === false && rivalOnly.mode === 'TEST' && rivalOnly.closed, rivalOnly);
+    check('テストモード: ライバル機以外のみ（地上の敵メカとドローン）', noRival.kinds === 'DRONE,MECH' && noRival.attack === true, noRival);
+    check('テストモード: 全て出す', all.kinds === 'DRONE,MECH,RIVAL' && all.attack === true, all);
+    check('テストモード: 選んだ内容を覚え、やめるでメニューに戻る', remembered.sel === 'ALL' && remembered.saved.enemies === 'ALL' && remembered.menu === 'MENU', remembered);
+    check('120秒モード: テストモードの設定を持ち込まない（攻撃あり・ライバル機なし）', m120.kinds === 'DRONE,MECH' && m120.attack === true, m120);
+    check('テストモードの設定: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 30. 通信検証ページ: カメラが使えないとき用の数字のコードだけで接続できる（打ち間違いは検査数字で止める） ---
+  if (want('30')) {
+    const SPIKE = 'file://' + path.join(ROOT, 'tools', 'net-spike', 'index.html');
+    const run = async (derived) => {
+      const mk = async () => { const c = await browser.newContext({ viewport: { width: 390, height: 844 } }); const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message)); await p.goto(SPIKE); await p.evaluate((d) => { BM_TRY_DERIVED_ICE = d; }, derived); return { p, c, errs }; };
+      const H = await mk(), C = await mk();
+      const out = {};
+      try {
+        await H.p.click('#btnHost'); await H.p.click('#btnAddGuest');
+        await H.p.waitForFunction(() => document.getElementById('offerDigits').dataset.digits, null, { timeout: 20000 });
+        const offer = await H.p.textContent('#offerDigits');
+        await C.p.click('#btnClient'); await C.p.waitForSelector('#pasteText', { state: 'visible' });
+        await C.p.fill('#pasteText', offer.replace(/\d(?=\D*$)/, (x) => String((+x + 1) % 10)));   // 最後の1桁だけ打ち間違い
+        await C.p.click('#btnPaste');
+        out.typo = (await C.p.textContent('#scanError')).includes('打ち間違');
+        await C.p.fill('#pasteText', offer.replace(/ /g, ''));
+        await C.p.click('#btnPaste');
+        await C.p.waitForFunction(() => document.getElementById('answerDigits').dataset.digits, null, { timeout: 20000 });
+        const answer = await C.p.textContent('#answerDigits');
+        await H.p.click('#btnScanAnswer'); await H.p.waitForSelector('#pasteText', { state: 'visible' });
+        await H.p.fill('#pasteText', answer); await H.p.click('#btnPaste');
+        out.connected = await H.p.waitForFunction(() => /接続中 1/.test(document.getElementById('hostCount').textContent), null, { timeout: 20000 }).then(() => true, () => false);
+        out.offerDigits = offer.replace(/\D/g, '').length; out.answerDigits = answer.replace(/\D/g, '').length;
+        out.errors = H.errs.concat(C.errs);
+      } catch (e) { out.fail = e.message; }
+      await H.c.close(); await C.c.close();
+      return out;
+    };
+    const a = await run(true);
+    const b = await run(false);
+    check('通信検証（数字のコード）: 数字だけで接続できる（ICE の値を指紋から決めて短く）', a.connected && a.offerDigits <= 125 && a.answerDigits <= 125 && a.errors.length === 0, a);
+    check('通信検証（数字のコード）: 1桁の打ち間違いは検査数字で止める', a.typo, a);
+    check('通信検証（数字のコード）: ICE の値の差し替えをブラウザが拒んでも、桁が増えるだけで接続できる', b.connected && b.offerDigits > a.offerDigits && b.errors.length === 0, b);
   }
 
   endSection();

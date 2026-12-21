@@ -4,6 +4,13 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00168.20261221_19-33-31]
+- Main menu: pressing Test Mode now opens a small window before the battle. Choose enemy attacks (on / off) and which enemies appear: rival only, everything but the rival (the previous test mode, and the default), or everything. Press Launch to start, or Cancel to go back. The choice is remembered on this device (localStorage bm.testBattle.v1) and also updates the Enemy attack and Rival buttons in the settings panel (applyEnemyOptions in js/game/16-app-ui.js; testRivalOnly in js/game/11e-rival.js). Restarting the test battle keeps the same enemies
+- 120-second mode and 1VS1 started from the menu always use the standard setup (enemy attacks on, no extra rival), so test settings do not carry over into scored play
+- Network test page (tools/net-spike/): every invite and reply screen now also shows a digits-only code under the QR, for when a camera cannot be used. The other phone types it into the input on the scan screen (spaces optional; a live digit count helps), and a 2-digit check (ISO 7064 mod 97) catches typos before connecting. Pasting the old BM1 text still works
+- The digit code holds only what a serverless connection needs: the DTLS certificate fingerprint (32 bytes) and one connection candidate (an mDNS name when the camera was not allowed, otherwise a private IPv4 address and port). The ICE username/password are replaced with values derived from the fingerprint before the local description is set, so they do not need to be sent. Result: 125 digits with an mDNS name, 96 with an IPv4 address. If a browser refuses the replacement, the real ICE values are included instead (about 51 more digits) and it still connects
+- tests/smoke.js: existing tests confirm the new test-mode window; new section 29 (test mode options, remembered choice, 120-second mode not affected) and section 30 (connect two pages on the network test page with digit codes only, typo detection, and the fallback when ICE values cannot be replaced)
+
 [Ver.1.02.00167.20261221_19-23-24]
 - The default battle area is now the city map (VOXEL_CITY): the game starts there, and the main menu and the settings panel show it as selected (DEFAULT_BATTLE_AREA in js/game/02a-arena-state.js). The standard arena can still be chosen from the main menu as before
 - For development and tests, the starting area can be chosen with ?area= in the URL (TEST_ARENA / VOXEL_CITY, or test / city)

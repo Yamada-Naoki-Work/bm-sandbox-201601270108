@@ -32,6 +32,12 @@
     #log { white-space: pre-wrap; font: 11px/1.35 ui-monospace, monospace; color: #7f93a6; background: #070a0e;
            height: 160px; overflow: auto; padding: 8px; border-radius: 6px; margin-top: 16px; }
     .big { font-size: 22px; text-align: center; margin: 8px 0; }
+    .digits { font: 600 17px/1.6 ui-monospace, Menlo, monospace; letter-spacing: .04em; text-align: center; color: #fff;
+              background: #111821; border: 1px solid #2a3a4a; border-radius: 8px; padding: 8px 6px; word-spacing: .35em;
+              user-select: all; -webkit-user-select: all; }
+    .digits-label { text-align: center; font-size: 13px; color: #ffcf70; margin-top: 10px; }
+    #pasteText { height: 96px; font: 600 16px/1.5 ui-monospace, monospace; color: #e8f1fa; }
+    #pasteCount { text-align: right; font-size: 12px; color: #9fb3c6; min-height: 1em; }
   </style>
 </head>
 <body>
@@ -55,7 +61,9 @@
     <h2>① クライアントにこのQRを読んでもらう</h2>
     <canvas id="offerQr" class="qr"></canvas>
     <div id="offerCaption" class="caption"></div>
-    <button id="btnScanAnswer" class="primary">② クライアントの返事QRを読む</button>
+    <div id="offerDigitsLabel" class="digits-label"></div>
+    <div id="offerDigits" class="digits"></div>
+    <button id="btnScanAnswer" class="primary">② クライアントの返事QRを読む／数字を入力</button>
     <button id="btnOfferBack">ホスト画面に戻る</button>
     <textarea id="offerText" readonly></textarea>
     <button id="btnCopyOffer">招待コードをコピー</button>
@@ -71,14 +79,18 @@
       <button id="btnScanCancel">やめる</button>
     </div>
     <input id="photoInput" type="file" accept="image/*" capture="environment" hidden>
-    <textarea id="pasteText" placeholder="（PCでの確認用）コードを貼り付け"></textarea>
-    <button id="btnPaste">貼り付けたコードを使う</button>
+    <p class="caption">カメラが使えないとき: 相手の画面の<b>数字</b>を入力（スペースは無くてもよい）。コピーしたコードの貼り付けも可</p>
+    <textarea id="pasteText" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="例: 12345 67890 …"></textarea>
+    <div id="pasteCount"></div>
+    <button id="btnPaste" class="primary">入力したコードで接続</button>
   </section>
 
   <section id="answerScreen" class="screen" hidden>
     <h2>ホストにこのQRを読んでもらう</h2>
     <canvas id="answerQr" class="qr"></canvas>
     <div id="answerCaption" class="caption"></div>
+    <div id="answerDigitsLabel" class="digits-label"></div>
+    <div id="answerDigits" class="digits"></div>
     <p class="caption">ホストが読み取ると、自動で接続されます。</p>
     <textarea id="answerText" readonly></textarea>
     <button id="btnCopyAnswer">返事コードをコピー</button>

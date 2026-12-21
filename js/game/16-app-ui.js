@@ -272,15 +272,81 @@ if (menuAreaCityBtn) {
   });
 }
 
+// ---- テストモードの設定（メインメニューで「テストモード」を押すと開くウィンドウ） ----
+//   敵の攻撃: あり / なし
+//   出現する敵: RIVAL_ONLY（ライバル機のみ）/ NO_RIVAL（ライバル機以外のみ＝従来のテストモード）/ ALL（全て）
+// 選んだ内容はこの端末に保存し、次に開いたときの初期値にする
+const TEST_BATTLE_KEY = 'bm.testBattle.v1';
+const TEST_BATTLE_ENEMY_SETS = ['RIVAL_ONLY', 'NO_RIVAL', 'ALL'];
+const testBattleOptions = { attack: true, enemies: 'NO_RIVAL' };
+try {
+  const saved = JSON.parse(localStorage.getItem(TEST_BATTLE_KEY) || 'null');
+  if (saved) {
+    if (typeof saved.attack === 'boolean') testBattleOptions.attack = saved.attack;
+    if (TEST_BATTLE_ENEMY_SETS.includes(saved.enemies)) testBattleOptions.enemies = saved.enemies;
+  }
+} catch (_) {}
+
+function syncEnemyAttackButton() {
+  const btn = document.getElementById('enemyAttackBtn');
+  if (!btn) return;
+  btn.textContent = enemyAttackEnabled ? tx('drawer.enemy_atk_on') : tx('drawer.enemy_atk_off');
+  btn.classList.toggle('green', enemyAttackEnabled);
+  btn.classList.toggle('off', !enemyAttackEnabled);
+}
+function syncRivalButton() {
+  if (rivalBtn) rivalBtn.textContent = rivalSummoned ? tx('drawer.rival_on') : tx('drawer.rival_off');
+}
+// 敵の攻撃と出現する敵をまとめて設定する（試合を始める前に呼ぶ。設定画面のボタン表示も合わせる）
+function applyEnemyOptions(attack, enemySet) {
+  enemyAttackEnabled = attack;
+  testRivalOnly = enemySet === 'RIVAL_ONLY';
+  rivalSummoned = enemySet !== 'NO_RIVAL';
+  syncEnemyAttackButton();
+  syncRivalButton();
+}
+
+function renderTestBattleOptions() {
+  document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.classList.toggle('selected', (b.dataset.attack === 'on') === testBattleOptions.attack));
+  document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.classList.toggle('selected', b.dataset.enemies === testBattleOptions.enemies));
+}
+function openTestBattleOptions() {
+  renderTestBattleOptions();
+  document.getElementById('testBattleOverlay').classList.add('open');
+}
+function closeTestBattleOptions() {
+  document.getElementById('testBattleOverlay').classList.remove('open');
+}
+function startTestBattle() {
+  try { localStorage.setItem(TEST_BATTLE_KEY, JSON.stringify(testBattleOptions)); } catch (_) {}
+  closeTestBattleOptions();
+  applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
+  startMode('TEST');
+}
+
 startTestModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
-  startMode('TEST');
+  openTestBattleOptions();
 });
+document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.playUiClick();
+  testBattleOptions.attack = b.dataset.attack === 'on';
+  renderTestBattleOptions();
+}));
+document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.playUiClick();
+  testBattleOptions.enemies = b.dataset.enemies;
+  renderTestBattleOptions();
+}));
+document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startTestBattle(); });
+document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeTestBattleOptions(); });
 
+// 120秒モードと 1VS1 は、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
 start120ModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
+  applyEnemyOptions(true, 'NO_RIVAL');
   startMode('MODE_120');
 });
 
@@ -288,6 +354,7 @@ if (startDuelModeBtn) {
   startDuelModeBtn.addEventListener('click', () => {
     MechAudio.unlock();
     MechAudio.playUiClick();
+    applyEnemyOptions(true, 'NO_RIVAL');
     startMode('DUEL');
   });
 }
@@ -409,7 +476,7 @@ if (rivalBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     setRivalSummoned(!rivalSummoned);
-    rivalBtn.textContent = rivalSummoned ? tx('drawer.rival_on') : tx('drawer.rival_off');
+    syncRivalButton();
     showActionFeedback(rivalSummoned ? tx('fb.rival_on') : tx('fb.rival_off'), rivalSummoned ? bmCss('amber-400') : bmCss('slate-400'));
   });
 }
@@ -514,9 +581,7 @@ if (enemyAttackBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     enemyAttackEnabled = !enemyAttackEnabled;
-    enemyAttackBtn.textContent = enemyAttackEnabled ? tx('drawer.enemy_atk_on') : tx('drawer.enemy_atk_off');
-    enemyAttackBtn.classList.toggle('green', enemyAttackEnabled);
-    enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
+    syncEnemyAttackButton();
     showActionFeedback(
       enemyAttackEnabled ? tx('fb.enemy_ai_on') : tx('fb.enemy_ai_off'),
       enemyAttackEnabled ? bmCss('emerald-400') : bmCss('slate-400')

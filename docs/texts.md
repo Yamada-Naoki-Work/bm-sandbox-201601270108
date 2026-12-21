@@ -195,6 +195,16 @@
 | drawer.controls | 🎮 操作設定 | 🎮 Controls |
 | drawer.debug_closed | 🐞 開発者向け ▸ | 🐞 Developer ▸ |
 | drawer.debug_open | 🐞 開発者向け ▾ | 🐞 Developer ▾ |
+| testopt.title | テストモード | Test mode |
+| testopt.attack | 敵の攻撃 | Enemy attacks |
+| testopt.attack_on | あり | On |
+| testopt.attack_off | なし | Off |
+| testopt.enemies | 出現する敵 | Enemies |
+| testopt.rival_only | ライバル機のみ | Rival only |
+| testopt.no_rival | ライバル機以外のみ | All but the rival |
+| testopt.all | 全て出す | Everything |
+| testopt.start | 出撃 | Launch |
+| testopt.cancel | やめる | Cancel |
 | controls.title | 操作設定 | Controls |
 | controls.invert_y | 上下入力の反転 | Invert vertical input |
 | controls.invert_y_desc | スワイプの上下で、視点と照準が逆向きに動きます | Swiping up and down moves the view and aim the opposite way |

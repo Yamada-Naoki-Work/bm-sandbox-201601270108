@@ -396,6 +396,20 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .home-install-body { font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-200)); }
 .home-install-body b { color: rgb(var(--c-amber-400)); }
 .menu-area-btn.hidden { display: none; }
+/* テストモードの設定: 選択肢のボタン（選んでいるものを明るく） */
+.test-opt-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.test-opt-row.two { grid-template-columns: 1fr 1fr; }
+.test-opt-btn {
+  padding: 10px;
+  border-radius: 9px;
+  background: rgba(var(--c-slate-900), 0.85);
+  border: 1.5px solid rgba(var(--c-slate-400), 0.35);
+  color: rgb(var(--c-slate-300));
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.test-opt-btn.selected { background: rgba(var(--c-sky-400), 0.22); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
 /* 操作設定（js/19-controls-settings.js） */
 .controls-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--c-slate-900), 0.85); border: 1px solid rgba(var(--c-sky-400), 0.25); }
 .controls-row-text { flex: 1; min-width: 0; }
@@ -2218,6 +2232,30 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </div>
     </div>
 
+    <!-- テストモードの設定（js/game/16-app-ui.js の openTestBattleOptions）: 敵の攻撃と出現する敵を選んで出撃 -->
+    <div class="pilot-setup-overlay" id="testBattleOverlay" role="dialog" aria-modal="true" aria-labelledby="testBattleTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="testBattleTitle" data-i18n="testopt.title">テストモード</div>
+        <div class="pilot-field">
+          <div class="pilot-field-head"><span data-i18n="testopt.attack">敵の攻撃</span></div>
+          <div class="test-opt-row two">
+            <button type="button" class="test-opt-btn" data-attack="on" data-i18n="testopt.attack_on">あり</button>
+            <button type="button" class="test-opt-btn" data-attack="off" data-i18n="testopt.attack_off">なし</button>
+          </div>
+        </div>
+        <div class="pilot-field">
+          <div class="pilot-field-head"><span data-i18n="testopt.enemies">出現する敵</span></div>
+          <div class="test-opt-row">
+            <button type="button" class="test-opt-btn" data-enemies="RIVAL_ONLY" data-i18n="testopt.rival_only">ライバル機のみ</button>
+            <button type="button" class="test-opt-btn" data-enemies="NO_RIVAL" data-i18n="testopt.no_rival">ライバル機以外のみ</button>
+            <button type="button" class="test-opt-btn" data-enemies="ALL" data-i18n="testopt.all">全て出す</button>
+          </div>
+        </div>
+        <button type="button" class="pilot-setup-ok" id="testBattleStartBtn" data-i18n="testopt.start">出撃</button>
+        <button type="button" class="menu-area-btn" id="testBattleCancelBtn" data-i18n="testopt.cancel">やめる</button>
+      </div>
+    </div>
+
     <!-- 操作設定（js/19-controls-settings.js） -->
     <div class="pilot-setup-overlay" id="controlsOverlay" role="dialog" aria-modal="true" aria-labelledby="controlsTitle">
       <div class="pilot-setup-card">
@@ -2477,7 +2515,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00167.20261221_19-23-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00168.20261221_19-33-31</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2787,6 +2825,16 @@ const BM_TEXTS = {
     'spring.hard': '硬め',
     'spring.normal': '標準',
     'spring.soft': '柔らかめ',
+    'testopt.all': '全て出す',
+    'testopt.attack': '敵の攻撃',
+    'testopt.attack_off': 'なし',
+    'testopt.attack_on': 'あり',
+    'testopt.cancel': 'やめる',
+    'testopt.enemies': '出現する敵',
+    'testopt.no_rival': 'ライバル機以外のみ',
+    'testopt.rival_only': 'ライバル機のみ',
+    'testopt.start': '出撃',
+    'testopt.title': 'テストモード',
     'tips.curved_hud': '<b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト',
     'tips.flick': '<b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除',
     'tips.longtap': '<b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰）',
@@ -3009,6 +3057,16 @@ const BM_TEXTS = {
     'spring.hard': 'Firm',
     'spring.normal': 'Normal',
     'spring.soft': 'Soft',
+    'testopt.all': 'Everything',
+    'testopt.attack': 'Enemy attacks',
+    'testopt.attack_off': 'Off',
+    'testopt.attack_on': 'On',
+    'testopt.cancel': 'Cancel',
+    'testopt.enemies': 'Enemies',
+    'testopt.no_rival': 'All but the rival',
+    'testopt.rival_only': 'Rival only',
+    'testopt.start': 'Launch',
+    'testopt.title': 'Test mode',
     'tips.curved_hud': '<b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost',
     'tips.flick': '<b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock',
     'tips.longtap': '<b>Long-tap:</b> reverse-thrust brake (damps inertia on the ground or in the air)',
@@ -13657,6 +13715,11 @@ function spawnEnemies() {
     enemies.push(createRivalUnit());
     return;
   }
+  // テストモードの「ライバル機のみ」: 地上の敵メカ・ドローンは出さない（設定の「ライバル機」を OFF にすると敵なし）
+  if (gameModeState.mode === 'TEST' && testRivalOnly) {
+    if (rivalSummoned) enemies.push(createRivalUnit());
+    return;
+  }
   const configs = ENEMY_CONFIGS_BY_AREA[currentAreaKey] || ENEMY_CONFIGS_BY_AREA.TEST_ARENA;
   configs.forEach((cfg, idx) => {
     const rig = buildMechRig(cfg.palette, cfg.style);
@@ -14796,7 +14859,7 @@ function moveDroneWreck(e, dt) {
 //   ・HP・被弾コリジョン・再出撃までの時間も自機と同じ
 //   ・敵の一覧（enemies）には「敵ユニット」として入る。位置・速度は機体の状態をそのまま見せる（e.mech）
 //   呼び出し方: トップメニューの 1VS1（ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
-// 主な定義: RIVAL_RESPAWN_TIME, rivalSummoned, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
+// 主な定義: RIVAL_RESPAWN_TIME, rivalSummoned, testRivalOnly, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
 // ============================================================================
 'use strict';
 
@@ -14814,6 +14877,7 @@ const RIVAL_LOCK_FOV = 0.45;             // 正面からこの角度（ラジア
 const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下なら回避・接近を控える
 
 let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
+let testRivalOnly = false;               // テストモードで「ライバル機のみ」を選んだ（地上の敵メカ・ドローンを出さない）
 let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
 
 function getRivalSpawn() {
@@ -18793,15 +18857,81 @@ if (menuAreaCityBtn) {
   });
 }
 
+// ---- テストモードの設定（メインメニューで「テストモード」を押すと開くウィンドウ） ----
+//   敵の攻撃: あり / なし
+//   出現する敵: RIVAL_ONLY（ライバル機のみ）/ NO_RIVAL（ライバル機以外のみ＝従来のテストモード）/ ALL（全て）
+// 選んだ内容はこの端末に保存し、次に開いたときの初期値にする
+const TEST_BATTLE_KEY = 'bm.testBattle.v1';
+const TEST_BATTLE_ENEMY_SETS = ['RIVAL_ONLY', 'NO_RIVAL', 'ALL'];
+const testBattleOptions = { attack: true, enemies: 'NO_RIVAL' };
+try {
+  const saved = JSON.parse(localStorage.getItem(TEST_BATTLE_KEY) || 'null');
+  if (saved) {
+    if (typeof saved.attack === 'boolean') testBattleOptions.attack = saved.attack;
+    if (TEST_BATTLE_ENEMY_SETS.includes(saved.enemies)) testBattleOptions.enemies = saved.enemies;
+  }
+} catch (_) {}
+
+function syncEnemyAttackButton() {
+  const btn = document.getElementById('enemyAttackBtn');
+  if (!btn) return;
+  btn.textContent = enemyAttackEnabled ? tx('drawer.enemy_atk_on') : tx('drawer.enemy_atk_off');
+  btn.classList.toggle('green', enemyAttackEnabled);
+  btn.classList.toggle('off', !enemyAttackEnabled);
+}
+function syncRivalButton() {
+  if (rivalBtn) rivalBtn.textContent = rivalSummoned ? tx('drawer.rival_on') : tx('drawer.rival_off');
+}
+// 敵の攻撃と出現する敵をまとめて設定する（試合を始める前に呼ぶ。設定画面のボタン表示も合わせる）
+function applyEnemyOptions(attack, enemySet) {
+  enemyAttackEnabled = attack;
+  testRivalOnly = enemySet === 'RIVAL_ONLY';
+  rivalSummoned = enemySet !== 'NO_RIVAL';
+  syncEnemyAttackButton();
+  syncRivalButton();
+}
+
+function renderTestBattleOptions() {
+  document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.classList.toggle('selected', (b.dataset.attack === 'on') === testBattleOptions.attack));
+  document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.classList.toggle('selected', b.dataset.enemies === testBattleOptions.enemies));
+}
+function openTestBattleOptions() {
+  renderTestBattleOptions();
+  document.getElementById('testBattleOverlay').classList.add('open');
+}
+function closeTestBattleOptions() {
+  document.getElementById('testBattleOverlay').classList.remove('open');
+}
+function startTestBattle() {
+  try { localStorage.setItem(TEST_BATTLE_KEY, JSON.stringify(testBattleOptions)); } catch (_) {}
+  closeTestBattleOptions();
+  applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
+  startMode('TEST');
+}
+
 startTestModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
-  startMode('TEST');
+  openTestBattleOptions();
 });
+document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.playUiClick();
+  testBattleOptions.attack = b.dataset.attack === 'on';
+  renderTestBattleOptions();
+}));
+document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.playUiClick();
+  testBattleOptions.enemies = b.dataset.enemies;
+  renderTestBattleOptions();
+}));
+document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startTestBattle(); });
+document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeTestBattleOptions(); });
 
+// 120秒モードと 1VS1 は、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
 start120ModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
+  applyEnemyOptions(true, 'NO_RIVAL');
   startMode('MODE_120');
 });
 
@@ -18809,6 +18939,7 @@ if (startDuelModeBtn) {
   startDuelModeBtn.addEventListener('click', () => {
     MechAudio.unlock();
     MechAudio.playUiClick();
+    applyEnemyOptions(true, 'NO_RIVAL');
     startMode('DUEL');
   });
 }
@@ -18930,7 +19061,7 @@ if (rivalBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     setRivalSummoned(!rivalSummoned);
-    rivalBtn.textContent = rivalSummoned ? tx('drawer.rival_on') : tx('drawer.rival_off');
+    syncRivalButton();
     showActionFeedback(rivalSummoned ? tx('fb.rival_on') : tx('fb.rival_off'), rivalSummoned ? bmCss('amber-400') : bmCss('slate-400'));
   });
 }
@@ -19035,9 +19166,7 @@ if (enemyAttackBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     enemyAttackEnabled = !enemyAttackEnabled;
-    enemyAttackBtn.textContent = enemyAttackEnabled ? tx('drawer.enemy_atk_on') : tx('drawer.enemy_atk_off');
-    enemyAttackBtn.classList.toggle('green', enemyAttackEnabled);
-    enemyAttackBtn.classList.toggle('off', !enemyAttackEnabled);
+    syncEnemyAttackButton();
     showActionFeedback(
       enemyAttackEnabled ? tx('fb.enemy_ai_on') : tx('fb.enemy_ai_off'),
       enemyAttackEnabled ? bmCss('emerald-400') : bmCss('slate-400')

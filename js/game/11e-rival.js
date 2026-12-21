@@ -8,7 +8,7 @@
 //   ・HP・被弾コリジョン・再出撃までの時間も自機と同じ
 //   ・敵の一覧（enemies）には「敵ユニット」として入る。位置・速度は機体の状態をそのまま見せる（e.mech）
 //   呼び出し方: トップメニューの 1VS1（ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
-// 主な定義: RIVAL_RESPAWN_TIME, rivalSummoned, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
+// 主な定義: RIVAL_RESPAWN_TIME, rivalSummoned, testRivalOnly, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
 // ============================================================================
 'use strict';
 
@@ -26,6 +26,7 @@ const RIVAL_LOCK_FOV = 0.45;             // 正面からこの角度（ラジア
 const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下なら回避・接近を控える
 
 let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
+let testRivalOnly = false;               // テストモードで「ライバル機のみ」を選んだ（地上の敵メカ・ドローンを出さない）
 let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
 
 function getRivalSpawn() {

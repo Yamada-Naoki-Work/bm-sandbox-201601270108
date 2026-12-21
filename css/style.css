@@ -377,6 +377,20 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .home-install-body { font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-200)); }
 .home-install-body b { color: rgb(var(--c-amber-400)); }
 .menu-area-btn.hidden { display: none; }
+/* テストモードの設定: 選択肢のボタン（選んでいるものを明るく） */
+.test-opt-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
+.test-opt-row.two { grid-template-columns: 1fr 1fr; }
+.test-opt-btn {
+  padding: 10px;
+  border-radius: 9px;
+  background: rgba(var(--c-slate-900), 0.85);
+  border: 1.5px solid rgba(var(--c-slate-400), 0.35);
+  color: rgb(var(--c-slate-300));
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.test-opt-btn.selected { background: rgba(var(--c-sky-400), 0.22); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
 /* 操作設定（js/19-controls-settings.js） */
 .controls-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--c-slate-900), 0.85); border: 1px solid rgba(var(--c-sky-400), 0.25); }
 .controls-row-text { flex: 1; min-width: 0; }

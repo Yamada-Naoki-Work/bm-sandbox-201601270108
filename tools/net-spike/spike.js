@@ -70,10 +70,21 @@ function drawQr(canvas, text) {
   return n;
 }
 
-function showCode(prefix, text, caption) {
+// digits: カメラが使えないとき用の数字のコード（作れなかったときは null）
+function showCode(prefix, text, caption, digits) {
   const modules = drawQr($(prefix + 'Qr'), text);
   $(prefix + 'Text').value = text;
   $(prefix + 'Caption').textContent = `${caption}（${text.length}文字 / QR ${modules}×${modules}）`;
+  $(prefix + 'Digits').textContent = digits ? bmFormatDigits(digits) : '（この接続では数字のコードを作れません。QR かコピーで渡してください）';
+  $(prefix + 'DigitsLabel').textContent = digits ? `カメラが使えないときは、相手にこの数字（${digits.length}桁）を入力してもらう` : '';
+  $(prefix + 'Digits').dataset.digits = digits || '';
+}
+
+// 入力欄の数字の桁数を見せる（打ち込み中の目安）
+function updatePasteCount() {
+  const t = $('pasteText').value;
+  const n = t.replace(/\D/g, '').length;
+  $('pasteCount').textContent = t.includes('|') ? '' : n ? `${n} 桁` : '';
 }
 
 // ---------------------------------------------------------------- QR 読み取り
@@ -99,9 +110,10 @@ async function openScanner(title, onText) {
   $('scanTitle').textContent = title;
   $('scanError').textContent = '';
   $('pasteText').value = '';
+  updatePasteCount();
   show('scanScreen');
   if (!window.isSecureContext || !navigator.mediaDevices) {
-    $('scanError').textContent = 'この接続（http）ではカメラを使えません。「写真で読む」か、コードを貼り付けてください。';
+    $('scanError').textContent = 'この接続（http）ではカメラを使えません。「写真で読む」か、下に相手の画面の数字を入力してください。';
     return;
   }
   try {
@@ -112,7 +124,7 @@ async function openScanner(title, onText) {
     app.cameraWarm = true;
     scanLoop();
   } catch (e) {
-    $('scanError').textContent = 'カメラを起動できません（' + e.name + '）。「写真で読む」か、コードを貼り付けてください。';
+    $('scanError').textContent = 'カメラを起動できません（' + e.name + '）。「写真で読む」か、下に相手の画面の数字を入力してください。';
   }
 }
 
@@ -375,7 +387,9 @@ async function addGuest() {
     const text = await bmCreateOffer(entry.peer, slot);
     log(`枠${slot}: 招待コード作成 ${(performance.now() - t0).toFixed(0)}ms / 候補 ${bmUnpackSignal(text).candidates.map((c) => c.addr).join(', ')}`);
     entry.offerText = text;
-    showCode('offer', text, `枠${slot} の招待`);
+    const digits = bmPackDigits('offer', slot, entry.peer.pc.localDescription.sdp);
+    log(`枠${slot}: 数字のコード ${digits ? digits.length + '桁' : '作れず'}`);
+    showCode('offer', text, `枠${slot} の招待`, digits);
     show('offerScreen');
   } catch (e) {
     log(`枠${slot}: 招待コード作成に失敗 ${e.message}`);
@@ -425,7 +439,9 @@ async function acceptInvite(text) {
     const { slot, answerText } = await bmAcceptOffer(entry.peer, text);
     entry.slot = slot;
     log(`枠${slot}: 返事コード作成 ${(performance.now() - t0).toFixed(0)}ms / 候補 ${bmUnpackSignal(answerText).candidates.map((c) => c.addr).join(', ')}`);
-    showCode('answer', answerText, `枠${slot} の返事`);
+    const digits = bmPackDigits('answer', slot, entry.peer.pc.localDescription.sdp);
+    log(`枠${slot}: 数字のコード ${digits ? digits.length + '桁' : '作れず'}`);
+    showCode('answer', answerText, `枠${slot} の返事`, digits);
     show('answerScreen');
   } catch (e) {
     log('招待コードの処理に失敗: ' + e.message);
@@ -451,9 +467,15 @@ window.addEventListener('DOMContentLoaded', () => {
   $('btnScanCancel').onclick = () => { closeScanner(); show(app.role === 'host' ? 'offerScreen' : 'menuScreen'); };
   $('btnPhoto').onclick = () => $('photoInput').click();
   $('photoInput').onchange = (e) => { if (e.target.files[0]) scanFromPhoto(e.target.files[0]); e.target.value = ''; };
+  $('pasteText').addEventListener('input', updatePasteCount);
   $('btnPaste').onclick = () => {
     const t = $('pasteText').value.trim();
-    if (t) deliverScan(t);
+    if (!t) return;
+    // 数字のコードは、ここで打ち間違い（検査数字）と桁数を確かめてから渡す
+    if (!t.includes('|')) {
+      try { bmUnpackDigits(t); } catch (e) { $('scanError').textContent = e.message; return; }
+    }
+    deliverScan(t);
   };
   $('btnCopyOffer').onclick = () => copyText('offerText');
   $('btnCopyAnswer').onclick = () => copyText('answerText');

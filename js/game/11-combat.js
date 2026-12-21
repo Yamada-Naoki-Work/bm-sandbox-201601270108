@@ -609,6 +609,11 @@ function spawnEnemies() {
     enemies.push(createRivalUnit());
     return;
   }
+  // テストモードの「ライバル機のみ」: 地上の敵メカ・ドローンは出さない（設定の「ライバル機」を OFF にすると敵なし）
+  if (gameModeState.mode === 'TEST' && testRivalOnly) {
+    if (rivalSummoned) enemies.push(createRivalUnit());
+    return;
+  }
   const configs = ENEMY_CONFIGS_BY_AREA[currentAreaKey] || ENEMY_CONFIGS_BY_AREA.TEST_ARENA;
   configs.forEach((cfg, idx) => {
     const rig = buildMechRig(cfg.palette, cfg.style);
