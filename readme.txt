@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00127.20261221_12-16-20]
+- New: sonic boom. When a tap or flick produces a sudden burst of thrust (velocity change of about 13.5 m/s or more), a white to blue-white shock ring appears around the mech's torso, at right angles to the thrust. It stays where it was made while the mech is flung away from it, expands quickly (0.7 m to up to 3 m) and fades out within about 0.3 s. A second, smaller ring slightly behind it gives it a cone-like shape. Size and brightness follow the strength of the burst; retro thrust (braking) does not make one, and at most one appears every 0.15 s (SONIC_BOOM_* and spawnSonicBoom / updateSonicBooms in js/game/14-simulation.js). Player mech only. Visual only
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
+
 [Ver.1.02.00126.20261221_12-09-56]
 - More contrast in thruster flame thickness: while cruising the flames are now much thinner (base width 0.7 to 0.45, cruise growth 0.2 to 0.1), and at sudden thrust changes they get much thicker (blast width growth 0.6 to 1.3, split-second swell up to 3.6x wider, was 2.6x). THRUSTER_BASE_WID / THRUSTER_CRUISE_WID / THRUSTER_KICK_WID / THRUSTER_FLASH_WIDTH in js/game/14-simulation.js. Applies to the back verniers and the small thrusters. Visual only
 
