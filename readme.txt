@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00183.20261221_23-12-01]
+- Muzzle flash doubled in size: the star burst and the forward flame tongue are now 2x (MUZZLE_FLASH_SCALE in js/game/07-ground-friction.js). Duration, brightness and streaks are unchanged, and it still scales with the shot's impact force
+
 [Ver.1.02.00182.20261221_23-05-46]
 - Muzzle flash reworked into a sharp, instant ignition: a star-shaped burst (white-hot core with pointed rays fading to yellow and orange), a flame tongue that shoots forward along the barrel, and a few short streaks that fly straight out. Nothing falls under gravity any more (the streaks ignore gravity and drag, and their tails never stretch back behind the muzzle). It is brightest and largest on the first frame and gone within 1-2 frames (about 0.025 s for AR, 0.04 s for ATR). Size, tongue length and streak count still scale with the shot's impact force
 - Removed the weapon-coloured square particles that were thrown out at the muzzle on every shot with recoil kick (AR, GR, SG, ATR) and fell under gravity

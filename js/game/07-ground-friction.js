@@ -416,6 +416,7 @@ const MUZZLE_FLASH_SIZE_PER_S = 1.9;
 const MUZZLE_FLASH_TONGUE_LEN = 0.7;    // 炎の舌の長さ（m）＋強さ × MUZZLE_FLASH_TONGUE_LEN_PER_S
 const MUZZLE_FLASH_TONGUE_LEN_PER_S = 2.4;
 const MUZZLE_FLASH_TONGUE_WIDTH = 0.32; // 炎の舌の太さ（長さに対する割合）
+const MUZZLE_FLASH_SCALE = 2.0;        // 光芒と炎の舌の大きさ全体の倍率（00183 で 2倍に）
 const MAX_MUZZLE_FLASHES = 10;
 
 // 光芒の模様: 白熱の芯と、尖った光の筋（太い4本＋細い4本）。外へ黄→橙で透明に
@@ -519,8 +520,8 @@ function spawnMuzzleFlash(pos, dir, impact) {
   fl.active = true;
   fl.age = 0;
   fl.maxLife = MUZZLE_FLASH_LIFE + s * MUZZLE_FLASH_LIFE_PER_S;
-  fl.size = MUZZLE_FLASH_SIZE + s * MUZZLE_FLASH_SIZE_PER_S;
-  fl.len = MUZZLE_FLASH_TONGUE_LEN + s * MUZZLE_FLASH_TONGUE_LEN_PER_S;
+  fl.size = (MUZZLE_FLASH_SIZE + s * MUZZLE_FLASH_SIZE_PER_S) * MUZZLE_FLASH_SCALE;
+  fl.len = (MUZZLE_FLASH_TONGUE_LEN + s * MUZZLE_FLASH_TONGUE_LEN_PER_S) * MUZZLE_FLASH_SCALE;
   fl.size *= 0.85 + fxRandom() * 0.3;    // 毎回少しずつ形を変える
   fl.len *= 0.85 + fxRandom() * 0.3;
   fl.starMat.rotation = fxRandom() * Math.PI;
