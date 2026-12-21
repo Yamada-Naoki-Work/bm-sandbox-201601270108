@@ -2185,7 +2185,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00124.20261221_11-54-59</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00125.20261221_12-03-35</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -12913,11 +12913,17 @@ const playerTrailSet = createFighterMechTrailSet(true);
 // 操作で速度が急に変わったとき（m.thrusterKick、11b-mech-commands.js）は一瞬「ドンッ」と長く太く白く噴き出す
 const THRUSTER_SUSTAIN = { BOOST: 0.6, SLIDE: 0.5, MELEE: 0.7, JUMP: 0.55 };
 const THRUSTER_RETRO_SUSTAIN = 0.5;
-const THRUSTER_KICK_DECAY = 0.13;      // 「ドンッ」が引く速さ（秒。指数で減衰）
+const THRUSTER_KICK_DECAY = 0.09;      // 「ドンッ」が引く速さ（秒。指数で減衰）
 // 推力が出た極短い瞬間（数フレーム）だけ、噴射エフェクトを大きく膨らませる（機体が急な推力で弾かれる表現）
-const THRUSTER_FLASH_DECAY = 0.04;     // 膨らみが引く速さ（秒。指数で減衰。約0.1秒でほぼ消える）
-const THRUSTER_FLASH_LENGTH = 1.3;     // 長さの膨らみ（強さ 1 で +130%）
-const THRUSTER_FLASH_WIDTH = 1.1;      // 太さの膨らみ（強さ 1 で +110%）
+const THRUSTER_FLASH_DECAY = 0.05;     // 膨らみが引く速さ（秒。指数で減衰。約0.1秒でほぼ消える）
+const THRUSTER_FLASH_LENGTH = 2.0;     // 長さの膨らみ（強さ 1 で +200%）
+const THRUSTER_FLASH_WIDTH = 1.6;      // 太さの膨らみ（強さ 1 で +160%）
+// メリハリ: 噴き続けている間（巡航）は控えめ・暖色に抑え、推力が急に変わった瞬間だけ大きく白く青く跳ね上げる
+const THRUSTER_CRUISE_LEN = 0.9;       // 巡航の長さ（強さあたり）
+const THRUSTER_CRUISE_WID = 0.2;       // 巡航の太さ（強さあたり）
+const THRUSTER_CRUISE_TEMP = 0.5;      // 巡航の色温度（強さあたり。0.6 で琥珀色）
+const THRUSTER_CRUISE_OPACITY = 0.75;  // 巡航の明るさ（強さあたり）
+const THRUSTER_FLASH_TEMP = 0.6;       // 瞬間の色温度の跳ね上げ（白→青白へ）
 const THRUSTER_FLASH_SPRAY = 4;        // 放射状の粒の量の増し分（強さ 1 で +4 倍ぶん）
 const THRUSTER_FLASH_SPREAD = 0.9;     // 放射状の粒の開きの増し分
 const THRUSTER_SUSTAIN_RISE = 18;      // 噴き始めの追従（/秒）
@@ -13065,7 +13071,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   if (m.thrusterKick < 0.01) m.thrusterKick = 0;
   const sus = m.thrusterSustain, kick = m.thrusterKick;
   const power = sus + kick;                       // 0〜約2.2
-  const temp = 0.18 + sus * 0.7 + kick * 0.55;    // 色温度（0〜1）
+  const temp = 0.15 + sus * THRUSTER_CRUISE_TEMP + kick * 0.45 + flash * THRUSTER_FLASH_TEMP;    // 色温度（0〜1）
   const snap = (m.thrusterKickSerial || 0) !== (rig.thrusterKickSeen || 0);
   rig.thrusterKickSeen = m.thrusterKickSerial || 0;
   const aimDt = snap ? 0 : dt;
@@ -13092,8 +13098,9 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
   const backTemp = temp * (0.55 + 0.45 * backScale);
   thrusterTempColor(backTemp, rig.flameMat.color);
   thrusterTempColor(backTemp + 0.3, rig.flameCoreMat.color);
-  rig.flameMat.opacity = THREE.MathUtils.clamp(power * 1.1, 0, 0.9) * backScale;
-  rig.flameCoreMat.opacity = THREE.MathUtils.clamp(power * 1.3 - 0.1, 0, 1) * backScale;
+  const burst = kick + flash;   // 推力の急な変化の分
+  rig.flameMat.opacity = THREE.MathUtils.clamp(sus * THRUSTER_CRUISE_OPACITY + burst * 1.2, 0, 0.95) * backScale;
+  rig.flameCoreMat.opacity = THREE.MathUtils.clamp(sus * (THRUSTER_CRUISE_OPACITY - 0.15) + burst * 1.5, 0, 1) * backScale;
   for (let i = 0; i < rig.backThrusters.length; i++) {
     const t = rig.backThrusters[i];
     let yaw = Math.atan2(_thrE.x, _thrE.z);
@@ -13112,8 +13119,8 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     t.core.quaternion.copy(t.cone.quaternion);
     if (t.bell) t.bell.quaternion.copy(t.cone.quaternion);
     const flick = 1 + (Math.sin(elapsedSec * 47.0 + i * 1.7) * 0.6 + Math.sin(elapsedSec * 83.0 + i * 2.9) * 0.4) * (0.1 + kick * 0.18);
-    const len = (0.25 + sus * 1.3 + kick * 2.4) * flick * backScale * (1 + flash * THRUSTER_FLASH_LENGTH);   // 長さ（従来の円錐の何倍）
-    const wid = (0.75 + sus * 0.35 + kick * 0.6) * (0.6 + 0.4 * backScale) * (1 + flash * THRUSTER_FLASH_WIDTH);
+    const len = (0.2 + sus * THRUSTER_CRUISE_LEN + kick * 2.4) * flick * backScale * (1 + flash * THRUSTER_FLASH_LENGTH);   // 長さ（従来の円錐の何倍）
+    const wid = (0.7 + sus * THRUSTER_CRUISE_WID + kick * 0.6) * (0.6 + 0.4 * backScale) * (1 + flash * THRUSTER_FLASH_WIDTH);
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len * (0.9 + kick * 0.15), wid);
     if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt, flash * backScale);
@@ -13139,12 +13146,12 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     t.bell.quaternion.copy(t.cone.quaternion);
     t.flameMat.color.copy(_thrTmpColor);
     t.coreMat.color.copy(_thrTmpCore);
-    t.flameMat.opacity = THREE.MathUtils.clamp(strength * 1.2, 0, 0.9);
-    t.coreMat.opacity = THREE.MathUtils.clamp(strength * 1.4 - 0.1, 0, 1);
+    t.flameMat.opacity = THREE.MathUtils.clamp(share * (sus * THRUSTER_CRUISE_OPACITY + burst * 1.2), 0, 0.95);
+    t.coreMat.opacity = THREE.MathUtils.clamp(share * (sus * (THRUSTER_CRUISE_OPACITY - 0.15) + burst * 1.5), 0, 1);
     const flick = 1 + Math.sin(elapsedSec * 61.0 + i * 2.3) * (0.1 + kick * 0.15);
     const sideFlash = flash * share;
-    const len = (0.3 + strength * 1.2 + kick * share * 1.2) * flick * (1 + sideFlash * THRUSTER_FLASH_LENGTH);
-    const wid = (0.8 + strength * 0.5) * (1 + sideFlash * THRUSTER_FLASH_WIDTH);
+    const len = (0.25 + share * (sus * THRUSTER_CRUISE_LEN + kick * 1.8)) * flick * (1 + sideFlash * THRUSTER_FLASH_LENGTH);
+    const wid = (0.75 + share * (sus * THRUSTER_CRUISE_WID + kick * 0.5)) * (1 + sideFlash * THRUSTER_FLASH_WIDTH);
     t.cone.scale.set(wid, len, wid);
     t.core.scale.set(wid, len, wid);
     if (t.spray) emitJetSpray(t.spray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt, sideFlash);
