@@ -52,6 +52,7 @@ function stepFrame(now) {
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     renderer.render(scene, camera);
+    markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
     drawOverlay2D();
     restoreCameraAfterHitShake();
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）

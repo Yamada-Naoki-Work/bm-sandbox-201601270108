@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00184.20261221_23-41-47]
+- Fix: the muzzle flash was almost never visible. It aged inside the same simulation step it was fired in, so by the time the frame was drawn it had already faded (AR to about 10% brightness), and when a frame ran two simulation steps (frame drops, 30 fps phones) it disappeared before ever being drawn. Its lifetime now starts counting only after it has been drawn once (markMuzzleFlashesRendered right after renderer.render), so the first drawn frame always shows it at full size and brightness. The muzzle streaks likewise keep their lifetime until first drawn
+
 [Ver.1.02.00183.20261221_23-12-01]
 - Muzzle flash doubled in size: the star burst and the forward flame tongue are now 2x (MUZZLE_FLASH_SCALE in js/game/07-ground-friction.js). Duration, brightness and streaks are unchanged, and it still scales with the shot's impact force
 

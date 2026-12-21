@@ -2025,6 +2025,12 @@ async function openPage(browser, opts = {}) {
         res.vyKept = sp.every((p, i) => p.life <= 0 || Math.abs(p.vy - res.vy0[i]) < 1e-6);
         let frames = 0;
         while (muzzleFlashPool.some((f) => f.active) && frames < 60) { window.__step(1); frames++; }
+        // 1フレームにシミュレーションの刻みが2回あっても（処理落ち・30fps）、最初に描かれるフレームは最大の明るさで見える
+        spawnMuzzleFlash(new THREE.Vector3(0, 3, 0), new THREE.Vector3(0, 0, -1), impact);
+        updateParticlesAndEffects(SIM_DT); updateParticlesAndEffects(SIM_DT);
+        const fl = muzzleFlashPool.find((f) => f.active);
+        res.beforeRender = fl ? { op: fl.starMat.opacity, age: fl.age } : null;
+        window.__step(4);
         res.frames = frames;
         return res;
       };
@@ -2063,7 +2069,8 @@ async function openPage(browser, opts = {}) {
     });
     check('爆発: ソニックブームの輪が炎の球より大きく広がり、約0.3秒で消える', r.boom0.visible && r.boom0.op > 0.8 && r.boom1.visible && r.boom1.size > r.boom1.fire && r.boom1.size > r.boom0.size && !r.boom2.visible, r);
     check('マズルフラッシュ: 衝撃力に比例して派手（ATR は AR より光芒・炎の舌が大きく、光の筋も多い）', r.atr.size > r.ar.size * 1.3 && r.atr.len > r.ar.len * 1.3 && r.atr.sparks > r.ar.sparks, { ar: r.ar, atr: r.atr });
-    check('マズルフラッシュ: 見えるのは一瞬（AR 2フレーム・ATR 3フレーム以内）・光の筋は重力で落ちない', r.ar.frames <= 2 && r.atr.frames <= 3 && r.ar.noGravity && r.atr.noGravity && r.ar.vyKept && r.atr.vyKept, { ar: r.ar, atr: r.atr });
+    check('マズルフラッシュ: 処理落ちで刻みが2回あっても、描かれる前に消えず最大の明るさで出る', r.ar.beforeRender && r.ar.beforeRender.op === 1 && r.ar.beforeRender.age === 0 && r.atr.beforeRender && r.atr.beforeRender.op === 1, { ar: r.ar.beforeRender, atr: r.atr.beforeRender });
+    check('マズルフラッシュ: 見えるのは一瞬（最初に描かれてから AR 2フレーム・ATR 3フレーム以内）・光の筋は重力で落ちない', r.ar.frames <= 3 && r.atr.frames <= 4 && r.ar.noGravity && r.atr.noGravity && r.ar.vyKept && r.atr.vyKept, { ar: r.ar, atr: r.atr });
     check('マズルフラッシュ: 実際の射撃で出る', r.shotFlash >= 1, r.shotFlash);
     check('弾: 芯・光・にじむ光の3層、尾は加算合成で光る（不透明度 0.5 以上）', r.bullet.layers === 3 && r.bullet.trailAdd && r.bullet.trailOp >= 0.5, r.bullet);
     check('爆発: 炎の球は縁へなめらかに透明になる材質（3層とも）', r.fireShader === true, r.fireShader);

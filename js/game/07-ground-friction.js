@@ -406,6 +406,9 @@ function spawnHitSparks(x, y, z, dx = 0, dy = 0, dz = 0, count = HIT_SPARK_COUNT
 // 色は炎の色温度（中心は白熱、外へ黄→橙）。重力では落ちない（光の筋も重力・抵抗なしで直進して消える）。
 // 派手さは発射の衝撃力（武器の impactForce）に比例（強さ s = √(衝撃 / MUZZLE_FLASH_REF_IMPACT)、MUZZLE_FLASH_MIN_S〜MAX_S）。
 // 見えるのは 1〜2 フレーム（約 0.02〜0.04 秒）。出た瞬間が一番明るく大きく、すぐ消える
+// 00184: 寿命は「最初に画面に描かれてから」数える（markMuzzleFlashesRendered を描画の直後に呼ぶ）。
+//   以前は発射と同じシミュレーションの刻みで歳を取り、描かれる前にほぼ消えていた（1フレームに刻みが2回あると完全に消えていた）。
+//   最初に描かれるフレームは必ず最大の明るさ・大きさ。光の筋も最初に描かれるまで寿命を減らさない
 const MUZZLE_FLASH_REF_IMPACT = 19;     // この衝撃（ATR）で強さ 1
 const MUZZLE_FLASH_MIN_S = 0.3;
 const MUZZLE_FLASH_MAX_S = 1.25;
@@ -506,7 +509,7 @@ for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
   tongue.visible = false;
   tongue.renderOrder = 7;
   scene.add(tongue);
-  muzzleFlashPool.push({ active: false, star, starMat, tongue, tongueMat, age: 0, maxLife: 0.03, size: 1, len: 1 });
+  muzzleFlashPool.push({ active: false, star, starMat, tongue, tongueMat, age: 0, maxLife: 0.03, size: 1, len: 1, rendered: 0 });
 }
 function getMuzzleFlashStrength(impact) {
   return THREE.MathUtils.clamp(Math.sqrt(Math.max(0, impact) / MUZZLE_FLASH_REF_IMPACT), MUZZLE_FLASH_MIN_S, MUZZLE_FLASH_MAX_S);
@@ -519,6 +522,7 @@ function spawnMuzzleFlash(pos, dir, impact) {
   muzzleFlashCursor = (muzzleFlashCursor + 1) % MAX_MUZZLE_FLASHES;
   fl.active = true;
   fl.age = 0;
+  fl.rendered = 0;
   fl.maxLife = MUZZLE_FLASH_LIFE + s * MUZZLE_FLASH_LIFE_PER_S;
   fl.size = (MUZZLE_FLASH_SIZE + s * MUZZLE_FLASH_SIZE_PER_S) * MUZZLE_FLASH_SCALE;
   fl.len = (MUZZLE_FLASH_TONGUE_LEN + s * MUZZLE_FLASH_TONGUE_LEN_PER_S) * MUZZLE_FLASH_SCALE;
@@ -553,6 +557,7 @@ function spawnMuzzleFlash(pos, dir, impact) {
       width: (0.02 + fxRandom() * 0.016) * (0.8 + 0.6 * s),
       streakScale: 0.03,
       noGravity: true,
+      waitRender: true,
       life: maxLife,
       maxLife
     });
@@ -560,7 +565,7 @@ function spawnMuzzleFlash(pos, dir, impact) {
 }
 // 出た瞬間が一番明るく大きい。光芒は少し開き、炎の舌は少し伸びながら急に消える
 function updateMuzzleFlash(fl, dt) {
-  fl.age += dt;
+  if (fl.rendered > 0) fl.age += dt;   // まだ一度も描かれていなければ歳を取らない（最初のフレームは必ず最大で見える）
   if (fl.age >= fl.maxLife) { fl.active = false; fl.star.visible = false; fl.tongue.visible = false; return; }
   const t = fl.age / fl.maxLife;
   const fade = Math.pow(1 - t, 2.5);
@@ -571,6 +576,16 @@ function updateMuzzleFlash(fl, dt) {
   const wid = len * MUZZLE_FLASH_TONGUE_WIDTH * (1 - 0.3 * t);
   fl.tongue.scale.set(wid, wid, len);
   fl.tongueMat.opacity = fade;
+}
+// 描画の直後に呼ぶ（17-main-loop.js）: 描かれたマズルフラッシュと光の筋を「描かれた」にする
+function markMuzzleFlashesRendered() {
+  for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
+    const fl = muzzleFlashPool[i];
+    if (fl.active) fl.rendered++;
+  }
+  for (let i = 0; i < frictionSparks.length; i++) {
+    if (frictionSparks[i].waitRender) frictionSparks[i].waitRender = false;
+  }
 }
 function updateMuzzleFlashes(dt) {
   for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
@@ -755,7 +770,7 @@ function updateGroundFrictionEffects(dt) {
   let sparkVertCursor = 0;
   for (let i = frictionSparks.length - 1; i >= 0; i--) {
     const sp = frictionSparks[i];
-    sp.life -= dt;
+    if (!sp.waitRender) sp.life -= dt;   // マズルフラッシュの光の筋は、最初に描かれるまで寿命を減らさない
     if (sp.life <= 0) {
       frictionSparks.splice(i, 1);
       continue;
