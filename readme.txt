@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00150.20261221_16-05-54]
+- Fixed the emblem and names disappearing in portrait in the iPhone home screen app. The game area used 100lvh for its height, which iOS reports larger than the real visible area for home screen apps that do not draw behind the status bar (a known WebKit problem), so the bottom of the game area, where the badge now sits, was off screen. The game area is now pinned to the visible area on all four sides instead (top / right / bottom / left 0 on #viewport). This also brings the SWAP button and other bottom UI back up from the screen edge
+
 [Ver.1.02.00149.20261221_16-02-51]
 - Withdrew 00148 (moving the emblem and names up by 24 px in portrait)
 - In portrait, the emblem with the pilot and mech names now sits at the bottom left, moved straight down from its top-left position: its bottom edge rests on the top edge of the version label at the bottom of the screen. Its width is limited so it does not reach the SWAP button in the middle (.pilot-badge-dock.portrait in css/style.css; syncPilotBadge in js/15-pilot-profile.js now always uses the bottom dock). Landscape is unchanged
