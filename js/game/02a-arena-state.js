@@ -27,13 +27,14 @@ const BATTLE_AREAS = {
     get label() { return tx('area.city.label'); },
     get shortLabel() { return tx('area.city.short'); },
     halfSize: 246,
-    bgHex: 0x0d1118,
-    fogDensity: 0.0024,
-    hemiSky: 0x9fb8cc,
-    hemiGround: 0x261d17,
-    hemiIntensity: 0.92,
-    dirColor: 0xffe2c4,
-    dirIntensity: 1.15,
+    // 天候: 曇天の夜。月は雲に隠れ、地上の街明かりが雲の底をぼんやり照らす（空は addCityNightSky）
+    bgHex: 0x1a1d24,        // 地平線付近の霞の色（霧と空の下端をこの色でそろえる）
+    fogDensity: 0.0029,
+    hemiSky: 0x6c7a90,      // 雲越しの薄い夜空の光
+    hemiGround: 0x2a1e16,   // 地上の街明かりの照り返し（暖色）
+    hemiIntensity: 0.78,
+    dirColor: 0xa9b8d6,     // 雲越しの月明かり（弱く青白い）
+    dirIntensity: 0.42,
     spawnX: 0,
     spawnZ: 48
   }

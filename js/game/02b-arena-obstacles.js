@@ -19,9 +19,14 @@ function disposeArenaGroup() {
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const m of mats) {
         if (m && !disposedMats.has(m)) {
-          if (m.map && !disposedTexs.has(m.map)) {
-            disposedTexs.add(m.map);
-            m.map.dispose();
+          // 地図・発光の模様・シェーダーに渡した模様（市街地の窓や雲）も解放する
+          const texs = [m.map, m.emissiveMap];
+          if (m.uniforms) for (const k in m.uniforms) texs.push(m.uniforms[k] && m.uniforms[k].value);
+          for (const t of texs) {
+            if (t && t.isTexture && !disposedTexs.has(t)) {
+              disposedTexs.add(t);
+              t.dispose();
+            }
           }
           disposedMats.add(m);
           m.dispose();

@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00161.20261221_17-30-55]
+- City map weather: overcast night. Dimmer, bluish moonlight through clouds (directional 0.42), cooler sky light with a warm bounce from the city below, and a little more haze (fog 0.0029, color 0x1a1d24)
+- New night sky for the city (addCityNightSky): a dome that follows the camera, dark at the top and hazy at the horizon, with a slowly drifting cloud layer whose underside is lit warm by the city near the horizon. Clouds use a seamless noise texture made from cellHash (no Math.random)
+- Outskirts buildings now show scattered lit windows (warm, white and pale blue) on their sides; roofs stay dark (createCityWindowTexture)
+- Area cleanup now also frees emissive maps and textures passed to shader materials
+
 [Ver.1.02.00160.20261221_17-19-12]
 - City map: looking out from the edge, the city now seems to continue. The ring wall is now a low rim (about 1.5 m above the ground instead of 12 m; CITY_RIM_WALL_HEIGHT) so you can see past it; the playable area is still limited to the circle. Beyond it, a flat ground ring with the same surface pattern reaches 1,100 m out, the four main avenues continue straight on, and about 420 buildings of varied size stand between 262 m and 900 m, taller ones further out, fading into the fog (addCityOutskirts in js/game/02c-arena-voxel-city.js; drawn as one instanced mesh, visual only, no collisions)
 

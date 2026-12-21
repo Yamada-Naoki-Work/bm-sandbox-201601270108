@@ -110,6 +110,126 @@ function raycastVoxelTerrain(ray, maxDist) {
   return null;
 }
 
+// ---------------------------------------------------------------- 夜景の窓
+// 外周の建物の窓明かり。暗い壁に、点いている窓（暖色・白・青白）がまばらに並ぶ。決まった並び（cellHash）
+function createCityWindowTexture() {
+  const cols = 8, rows = 24, cw = 8, ch = 8;
+  const c = document.createElement('canvas');
+  c.width = cols * cw; c.height = rows * ch;
+  const g = c.getContext('2d');
+  g.fillStyle = '#000000';
+  g.fillRect(0, 0, c.width, c.height);
+  const lit = ['#ffb766', '#ffd9a0', '#e8eef8', '#9fc4ff', '#ffc884'];
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      if (x === 0 && y === rows - 1) continue;   // 左下は消灯のまま（屋上・底面用）
+      const on = cellHash(x, y, 41);
+      if (on > 0.34) continue;
+      g.globalAlpha = 0.35 + cellHash(x, y, 42) * 0.55;
+      g.fillStyle = lit[Math.floor(cellHash(x, y, 43) * lit.length) % lit.length];
+      g.fillRect(x * cw + 2, y * ch + 2, cw - 4, ch - 3);
+    }
+  }
+  g.globalAlpha = 1;
+  const tex = new THREE.CanvasTexture(c);
+  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  return tex;
+}
+
+// ---------------------------------------------------------------- 曇天の夜空
+// カメラを中心に付いて回る空の球（霧は使わず、下端を霧の色にそろえてつなぐ）。
+// 雲は一枚の高い雲の層として、方向から雲の層の位置を求めて模様を引く。雲の底は街明かりで暖かく、上ほど暗い。ゆっくり流れる
+const CITY_SKY_RADIUS = 700;   // カメラの far（760）より内側
+const CITY_CLOUD_DRIFT = [0.0035, 0.0012];   // 雲が流れる速さ（模様の単位/秒）
+function createCityCloudTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const img = g.createImageData(size, size);
+  // 繰り返してもつなぎ目が出ない値ノイズを重ねる
+  const noise = (x, y, period, salt) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y);
+    const fx = x - x0, fy = y - y0;
+    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+    const h = (ix, iy) => cellHash(((ix % period) + period) % period, ((iy % period) + period) % period, salt);
+    const a = h(x0, y0), b = h(x0 + 1, y0), cc = h(x0, y0 + 1), d = h(x0 + 1, y0 + 1);
+    return a + (b - a) * sx + (cc - a) * sy + (a - b - cc + d) * sx * sy;
+  };
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let v = 0, amp = 0.5, total = 0;
+      for (let o = 0; o < 5; o++) {
+        const period = 4 << o;
+        v += noise(x / size * period, y / size * period, period, 50 + o) * amp;
+        total += amp; amp *= 0.5;
+      }
+      v /= total;
+      const k = (y * size + x) * 4;
+      const byte = Math.max(0, Math.min(255, Math.round(v * 255)));
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = byte;
+      img.data[k + 3] = 255;
+    }
+  }
+  g.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+function addCityNightSky() {
+  const cfg = BATTLE_AREAS.VOXEL_CITY;
+  const cloudTex = createCityCloudTexture();
+  const mat = new THREE.ShaderMaterial({
+    uniforms: {
+      uClouds: { value: cloudTex },
+      uHorizon: { value: new THREE.Color(cfg.bgHex) },
+      uZenith: { value: new THREE.Color(0x07080c) },
+      uCloudLow: { value: new THREE.Color(0x3a3230) },    // 街明かりを受けた雲の底（地平線寄り）
+      uCloudHigh: { value: new THREE.Color(0x1a1c24) },   // 頭上の雲
+      uDrift: { value: new THREE.Vector2(0, 0) }
+    },
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }`,
+    fragmentShader: `
+      uniform sampler2D uClouds;
+      uniform vec3 uHorizon, uZenith, uCloudLow, uCloudHigh;
+      uniform vec2 uDrift;
+      varying vec3 vDir;
+      void main() {
+        vec3 d = normalize(vDir);
+        float up = clamp(d.y, 0.0, 1.0);
+        vec3 col = mix(uHorizon, uZenith, pow(up, 0.45));
+        // 雲の層: 方向を高い平面へ投影した位置で模様を引く（地平線ほど細かく遠い）
+        vec2 p = d.xz / (d.y + 0.08) * 0.35 + uDrift;
+        float n = texture2D(uClouds, p).r * 0.65 + texture2D(uClouds, p * 2.7 + 0.31).r * 0.35;
+        float cover = smoothstep(0.30, 0.72, n);
+        vec3 cloudCol = mix(uCloudLow, uCloudHigh, smoothstep(0.0, 0.55, up));
+        col = mix(col, cloudCol, cover * 0.92);
+        // 地平線付近は霞（霧の色）に溶かす
+        col = mix(uHorizon, col, smoothstep(-0.02, 0.16, d.y));
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false
+  });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(CITY_SKY_RADIUS, 32, 16), mat);
+  sky.frustumCulled = false;
+  sky.renderOrder = -1000;
+  sky.onBeforeRender = (_r, _s, cam) => {
+    sky.position.copy(cam.position);
+    sky.updateMatrixWorld();
+    const t = performance.now() / 1000;
+    mat.uniforms.uDrift.value.set(t * CITY_CLOUD_DRIFT[0], t * CITY_CLOUD_DRIFT[1]);
+  };
+  arenaGroup.add(sky);
+}
+
 // ---------------------------------------------------------------- 外周の街並み（見た目だけ）
 // マップの端（円形の壁）から外を見回しても街が続いているように見せる。動けない場所なので当たり判定は持たない。
 //  - 地面: 壁の少し内側から CITY_OUTSKIRTS_GROUND_R まで、地形と同じ模様の平らな輪（地形より少し低いので、地形の内側には顔を出さない）
@@ -144,7 +264,15 @@ function addCityOutskirts(innerR) {
   }
   // 建物（決まった並び。cellHash を使うので毎回同じ街になる）
   const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const mat = new THREE.MeshStandardMaterial({ color: bmHex('white'), roughness: 0.85, metalness: 0.25 });
+  // 屋上と底面は窓の模様を使わない（窓テクスチャの左下＝消灯の画素を指す）
+  const uv = geo.attributes.uv;
+  for (let v = 8; v < 16; v++) uv.setXY(v, 0.001, 0.001);
+  uv.needsUpdate = true;
+  const windowTex = createCityWindowTexture();
+  const mat = new THREE.MeshStandardMaterial({
+    color: bmHex('white'), roughness: 0.85, metalness: 0.25,
+    emissive: bmHex('white'), emissiveMap: windowTex, emissiveIntensity: 1
+  });
   const mesh = new THREE.InstancedMesh(geo, mat, CITY_OUTSKIRTS_COUNT);
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
@@ -738,6 +866,7 @@ function buildVoxelCityArena() {
   // 外周の壁は低い縁石程度（地面から約 1.5m）にして、壁越しに外の街並みが見えるようにする（動ける範囲は ARENA_CIRCLE で別に制限）
   addArenaCircleWall(circleR, CITY_RIM_WALL_HEIGHT, 0x3a414d);
   addCityOutskirts(circleR);
+  addCityNightSky();
 
   for (const b of cityBuildings) {
     createObstacle(b.x, b.z, b.w, b.h, b.d, false, {
