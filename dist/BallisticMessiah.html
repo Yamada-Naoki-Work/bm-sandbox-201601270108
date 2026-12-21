@@ -396,6 +396,24 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .home-install-body { font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-200)); }
 .home-install-body b { color: rgb(var(--c-amber-400)); }
 .menu-area-btn.hidden { display: none; }
+/* 操作設定（js/19-controls-settings.js） */
+.controls-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--c-slate-900), 0.85); border: 1px solid rgba(var(--c-sky-400), 0.25); }
+.controls-row-text { flex: 1; min-width: 0; }
+.controls-row-label { font-size: 14px; font-weight: 800; color: rgb(var(--c-white)); }
+.controls-row-desc { font-size: 11px; line-height: 1.5; color: rgb(var(--c-slate-400)); margin-top: 2px; }
+.controls-toggle {
+  min-width: 64px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(var(--c-slate-800), 0.9);
+  border: 1.5px solid rgba(var(--c-slate-400), 0.45);
+  color: rgb(var(--c-slate-300));
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+}
+.controls-toggle.on { background: rgba(var(--c-sky-400), 0.25); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
 /* QRコードで遊んでもらう（js/18-share-qr.js）: 読み取りやすいよう白地のまま不透明で出す（メニュー画面なので HUD の透明度の対象外） */
 .share-qr-code { width: min(240px, 70vw); aspect-ratio: 1; margin: 2px auto; border-radius: 8px; overflow: hidden; }
 .share-qr-code svg { width: 100%; height: 100%; display: block; }
@@ -1642,6 +1660,15 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   box-shadow: 0 12px 28px rgba(var(--c-black), 0.65);
 }
 .tuning-drawer.open { display: flex; }
+/* 開発者向け（デバッグ・調整）は「開発者向け」を押したときだけ開く */
+.drawer-debug-panel {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 2px 0 0 8px;
+  border-left: 2px solid rgba(var(--c-slate-400), 0.35);
+}
+.drawer-debug-panel.open { display: flex; }
 
 .spec-box {
   background: rgba(var(--c-slate-800), 0.65);
@@ -2148,6 +2175,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
             <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
           </button>
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
+          <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
           <button type="button" class="menu-area-btn" id="menuHomeInstallBtn" data-i18n="menu.home_btn">ホーム画面に追加</button>
           <button type="button" class="menu-area-btn" id="menuShareQrBtn" data-i18n="menu.share_btn">QRコードで遊んでもらう</button>
           <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
@@ -2187,6 +2215,21 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <button type="button" class="menu-area-btn hidden" id="homeInstallExternalBtn" data-i18n="home.open_external">外部ブラウザで開く</button>
         <button type="button" class="menu-area-btn hidden" id="homeInstallCopyBtn" data-i18n="home.copy_url">URLをコピー</button>
         <button type="button" class="pilot-setup-ok" id="homeInstallCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+    </div>
+
+    <!-- 操作設定（js/19-controls-settings.js） -->
+    <div class="pilot-setup-overlay" id="controlsOverlay" role="dialog" aria-modal="true" aria-labelledby="controlsTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="controlsTitle" data-i18n="controls.title">操作設定</div>
+        <div class="controls-row">
+          <div class="controls-row-text">
+            <div class="controls-row-label" data-i18n="controls.invert_y">上下入力の反転</div>
+            <div class="controls-row-desc" data-i18n="controls.invert_y_desc">スワイプの上下で、視点と照準が逆向きに動きます</div>
+          </div>
+          <button type="button" class="controls-toggle" id="controlsInvertYBtn" aria-pressed="false" data-i18n="controls.off">OFF</button>
+        </div>
+        <button type="button" class="pilot-setup-ok" id="controlsCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
 
@@ -2354,54 +2397,63 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
+          <button type="button" class="hud-btn" id="drawerControlsBtn" style="width:100%;" data-i18n="drawer.controls">🎮 操作設定</button>
         </div>
         <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
+          <button type="button" class="hud-btn secondary" id="debugMenuBtn" style="width:100%;" aria-expanded="false" data-i18n="drawer.debug_closed">🐞 開発者向け ▸</button>
         </div>
-        <div class="spec-box" id="weaponSpecBox"></div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
-          <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
-            <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+        <!-- 開発者向け（デバッグ・調整）: 「開発者向け」を押したときだけ開く。設定を閉じると畳む -->
+        <div class="drawer-debug-panel" id="debugMenuPanel">
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
           </div>
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
-          <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
-            <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
           </div>
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.sens">スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
-          <input type="range" id="sensSlider" min="0.5" max="3.5" step="0.1" value="2.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.inertia">地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
-          <input type="range" id="inertiaSlider" min="0.4" max="2.2" step="0.1" value="1.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.boost_power">ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
-          <input type="range" id="boostPowSlider" min="0.6" max="1.6" step="0.1" value="1.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
-          <input type="range" id="distSlider" min="7.6" max="16.4" step="0.4" value="11.2">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
-          <input type="range" id="springSlider" min="18" max="90" step="2" value="28">
-        </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="tuningResetBtn" style="width:100%;" data-i18n="drawer.reset_all">↺ 設定をすべて初期値に戻す</button>
-        </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
-        </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="invincibleDebugBtn" style="width:100%;" data-i18n="drawer.invincible_off">🐞 敵無敵: OFF</button>
+          <div class="spec-box" id="weaponSpecBox"></div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
+            <div style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+              <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+            </div>
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
+            <div style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
+              <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
+            </div>
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.sens">スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
+            <input type="range" id="sensSlider" min="0.5" max="3.5" step="0.1" value="2.0">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.inertia">地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
+            <input type="range" id="inertiaSlider" min="0.4" max="2.2" step="0.1" value="1.0">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.boost_power">ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
+            <input type="range" id="boostPowSlider" min="0.6" max="1.6" step="0.1" value="1.0">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
+            <input type="range" id="distSlider" min="7.6" max="16.4" step="0.4" value="11.2">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
+            <input type="range" id="springSlider" min="18" max="90" step="2" value="28">
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="tuningResetBtn" style="width:100%;" data-i18n="drawer.reset_all">↺ 設定をすべて初期値に戻す</button>
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="invincibleDebugBtn" style="width:100%;" data-i18n="drawer.invincible_off">🐞 敵無敵: OFF</button>
+          </div>
         </div>
       </div>
     </div>
@@ -2425,7 +2477,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00165.20261221_19-15-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00166.20261221_19-19-23</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2572,10 +2624,18 @@ const BM_TEXTS = {
     'common.close_x': '✕ 閉じる',
     'common.copied': 'コピー済',
     'common.copy': 'コピー',
+    'controls.invert_y': '上下入力の反転',
+    'controls.invert_y_desc': 'スワイプの上下で、視点と照準が逆向きに動きます',
+    'controls.off': 'OFF',
+    'controls.on': 'ON',
+    'controls.title': '操作設定',
     'drawer.boost_power': 'ブースト推力',
     'drawer.cam_dist': 'カメラ引き距離',
     'drawer.comms_debug_off': '🐞 通話デバッグ: OFF',
     'drawer.comms_debug_on': '🐞 通話デバッグ: ON（全セリフを自動再生）',
+    'drawer.controls': '🎮 操作設定',
+    'drawer.debug_closed': '🐞 開発者向け ▸',
+    'drawer.debug_open': '🐞 開発者向け ▾',
     'drawer.enemy_ai': '敵AIの攻撃動作',
     'drawer.enemy_atk_off': '敵の攻撃: OFF',
     'drawer.enemy_atk_on': '敵の攻撃: ON',
@@ -2683,6 +2743,7 @@ const BM_TEXTS = {
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': '撃破',
     'm120.penalty_notice': '⚠ 自機撃破ペナルティ -{sec}秒',
+    'menu.controls_btn': '操作設定',
     'menu.duel.desc': '自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）',
     'menu.duel.title': '1VS1',
     'menu.home_btn': 'ホーム画面に追加',
@@ -2785,10 +2846,18 @@ const BM_TEXTS = {
     'common.close_x': '✕ Close',
     'common.copied': 'Copied',
     'common.copy': 'Copy',
+    'controls.invert_y': 'Invert vertical input',
+    'controls.invert_y_desc': 'Swiping up and down moves the view and aim the opposite way',
+    'controls.off': 'OFF',
+    'controls.on': 'ON',
+    'controls.title': 'Controls',
     'drawer.boost_power': 'Boost thrust',
     'drawer.cam_dist': 'Camera distance',
     'drawer.comms_debug_off': '🐞 Comms debug: OFF',
     'drawer.comms_debug_on': '🐞 Comms debug: ON (auto-plays all lines)',
+    'drawer.controls': '🎮 Controls',
+    'drawer.debug_closed': '🐞 Developer ▸',
+    'drawer.debug_open': '🐞 Developer ▾',
     'drawer.enemy_ai': 'Enemy AI attacks',
     'drawer.enemy_atk_off': 'Enemy attack: OFF',
     'drawer.enemy_atk_on': 'Enemy attack: ON',
@@ -2896,6 +2965,7 @@ const BM_TEXTS = {
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': 'Kills',
     'm120.penalty_notice': '⚠ Player destroyed: penalty -{sec} s',
+    'menu.controls_btn': 'Controls',
     'menu.duel.desc': 'One-on-one with a rival of equal performance (PvP feel test)',
     'menu.duel.title': '1VS1',
     'menu.home_btn': 'Add to Home Screen',
@@ -6948,8 +7018,8 @@ function openShareQr(kind = 'game') {
   if (!ov) return;
   shareQrKind = kind;
   const net = kind === 'netspike';
-  document.getElementById('shareQrTitle').textContent = tx(net ? 'share.net_title' : 'share.title');
-  document.getElementById('shareQrDesc').textContent = tx(net ? 'share.net_desc' : 'share.desc');
+  document.getElementById('shareQrTitle').textContent = net ? tx('share.net_title') : tx('share.title');
+  document.getElementById('shareQrDesc').textContent = net ? tx('share.net_desc') : tx('share.desc');
   const url = getShareUrl();
   document.getElementById('shareQrCode').innerHTML = buildShareQrSvg(url);
   document.getElementById('shareQrUrl').textContent = url;
@@ -6987,6 +7057,64 @@ document.addEventListener('DOMContentLoaded', () => {
   if (share) share.addEventListener('click', shareShareUrl);
   const close = document.getElementById('shareQrCloseBtn');
   if (close) close.addEventListener('click', () => document.getElementById('shareQrOverlay').classList.remove('open'));
+});
+  </script>
+  <script>
+// ============================================================================
+// 19-controls-settings.js
+// 操作設定（メインメニューの「操作設定」と、インゲームの ⚙ 設定 →「操作設定」から開くウィンドウ）
+//  - 項目は「上下入力の反転」だけ。ON にすると、スワイプの上下で視点・照準が逆向きに動く
+//    （反転するのはスワイプ → AIM コマンドの変換だけ。指の操作を見せる演出（入力表示）は、指の実際の動きのまま）
+//  - この端末の好みなので localStorage に保存する（AIM コマンドには反転後の値が載るので、対人VS でもずれない）
+// 主な定義: controlSettings / openControlSettings / getAimPitchSign
+// ============================================================================
+'use strict';
+
+const CONTROL_SETTINGS_KEY = 'bm.controls.v1';
+const controlSettings = { invertY: false };
+try {
+  const saved = JSON.parse(localStorage.getItem(CONTROL_SETTINGS_KEY) || 'null');
+  if (saved && typeof saved === 'object') controlSettings.invertY = saved.invertY === true;
+} catch (_) {}
+
+function saveControlSettings() {
+  try { localStorage.setItem(CONTROL_SETTINGS_KEY, JSON.stringify(controlSettings)); } catch (_) {}
+}
+
+// スワイプの上下を照準の上下に変換するときの向き（反転 ON なら -1）
+function getAimPitchSign() {
+  return controlSettings.invertY ? -1 : 1;
+}
+
+function renderControlSettings() {
+  const btn = document.getElementById('controlsInvertYBtn');
+  if (!btn) return;
+  btn.textContent = controlSettings.invertY ? tx('controls.on') : tx('controls.off');
+  btn.classList.toggle('on', controlSettings.invertY);
+  btn.setAttribute('aria-pressed', controlSettings.invertY ? 'true' : 'false');
+}
+
+function openControlSettings() {
+  const ov = document.getElementById('controlsOverlay');
+  if (!ov) return;
+  renderControlSettings();
+  ov.classList.add('open');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const menuBtn = document.getElementById('menuControlsBtn');
+  if (menuBtn) menuBtn.addEventListener('click', openControlSettings);
+  const drawerBtn = document.getElementById('drawerControlsBtn');
+  if (drawerBtn) drawerBtn.addEventListener('click', openControlSettings);
+  const inv = document.getElementById('controlsInvertYBtn');
+  if (inv) inv.addEventListener('click', () => {
+    controlSettings.invertY = !controlSettings.invertY;
+    saveControlSettings();
+    renderControlSettings();
+  });
+  const close = document.getElementById('controlsCloseBtn');
+  if (close) close.addEventListener('click', () => document.getElementById('controlsOverlay').classList.remove('open'));
+  renderControlSettings();
 });
   </script>
   <script type="text/plain" id="bm-game-bundle">
@@ -14946,7 +15074,8 @@ function enqueueSwipeDelta(dx, dy) {
         1.45
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;
-  queueMechCommand(mech, { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85, reset: false });
+  // 操作設定の「上下入力の反転」はここだけで効かせる（指の動きの表示は画面上の実際の動きのまま）
+  queueMechCommand(mech, { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign(), reset: false });
 }
 
 function applySmoothSwipe(dt, m = mech) {
@@ -18939,11 +19068,28 @@ resetBtn.addEventListener('click', () => {
     resetAll();
   }
 });
+// 開発者向け（デバッグ・調整）の開閉。設定を閉じたら畳む（開き直すと畳んだ状態から）
+function setDebugMenuOpen(open) {
+  const panel = document.getElementById('debugMenuPanel');
+  const btn = document.getElementById('debugMenuBtn');
+  if (!panel || !btn) return;
+  panel.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  btn.textContent = open ? tx('drawer.debug_open') : tx('drawer.debug_closed');
+}
 tuningBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   tuningDrawer.classList.toggle('open');
+  if (!tuningDrawer.classList.contains('open')) setDebugMenuOpen(false);
 });
+{
+  const debugBtn = document.getElementById('debugMenuBtn');
+  if (debugBtn) debugBtn.addEventListener('click', () => {
+    MechAudio.playUiClick();
+    setDebugMenuOpen(!document.getElementById('debugMenuPanel').classList.contains('open'));
+  });
+}
 
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';

@@ -43,6 +43,7 @@ js/16-home-install.js       メインメニューの「ホーム画面に追加�
 js/17-version-check.js      起動時に最新版（version.json）と比べ、古ければ読み直す
 js/lib/qrcode.js            QRコード生成ライブラリ（Kazuhiko Arase, MIT。tools/net-spike と同じもの）
 js/18-share-qr.js           メインメニューの「QRコードで遊んでもらう」「通信検証ページのQR」（URL を QR コードで表示）
+js/19-controls-settings.js  操作設定（上下入力の反転。メインメニューとインゲームの設定から開く。localStorage に保存）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ

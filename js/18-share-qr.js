@@ -55,8 +55,8 @@ function openShareQr(kind = 'game') {
   if (!ov) return;
   shareQrKind = kind;
   const net = kind === 'netspike';
-  document.getElementById('shareQrTitle').textContent = tx(net ? 'share.net_title' : 'share.title');
-  document.getElementById('shareQrDesc').textContent = tx(net ? 'share.net_desc' : 'share.desc');
+  document.getElementById('shareQrTitle').textContent = net ? tx('share.net_title') : tx('share.title');
+  document.getElementById('shareQrDesc').textContent = net ? tx('share.net_desc') : tx('share.desc');
   const url = getShareUrl();
   document.getElementById('shareQrCode').innerHTML = buildShareQrSvg(url);
   document.getElementById('shareQrUrl').textContent = url;

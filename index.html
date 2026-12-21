@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00165.20261221_19-15-24">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00166.20261221_19-19-23">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -87,6 +87,7 @@
             <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
           </button>
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
+          <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
           <button type="button" class="menu-area-btn" id="menuHomeInstallBtn" data-i18n="menu.home_btn">ホーム画面に追加</button>
           <button type="button" class="menu-area-btn" id="menuShareQrBtn" data-i18n="menu.share_btn">QRコードで遊んでもらう</button>
           <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
@@ -126,6 +127,21 @@
         <button type="button" class="menu-area-btn hidden" id="homeInstallExternalBtn" data-i18n="home.open_external">外部ブラウザで開く</button>
         <button type="button" class="menu-area-btn hidden" id="homeInstallCopyBtn" data-i18n="home.copy_url">URLをコピー</button>
         <button type="button" class="pilot-setup-ok" id="homeInstallCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+    </div>
+
+    <!-- 操作設定（js/19-controls-settings.js） -->
+    <div class="pilot-setup-overlay" id="controlsOverlay" role="dialog" aria-modal="true" aria-labelledby="controlsTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="controlsTitle" data-i18n="controls.title">操作設定</div>
+        <div class="controls-row">
+          <div class="controls-row-text">
+            <div class="controls-row-label" data-i18n="controls.invert_y">上下入力の反転</div>
+            <div class="controls-row-desc" data-i18n="controls.invert_y_desc">スワイプの上下で、視点と照準が逆向きに動きます</div>
+          </div>
+          <button type="button" class="controls-toggle" id="controlsInvertYBtn" aria-pressed="false" data-i18n="controls.off">OFF</button>
+        </div>
+        <button type="button" class="pilot-setup-ok" id="controlsCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
 
@@ -293,54 +309,63 @@
           </div>
         </div>
         <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
+          <button type="button" class="hud-btn" id="drawerControlsBtn" style="width:100%;" data-i18n="drawer.controls">🎮 操作設定</button>
         </div>
         <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
+          <button type="button" class="hud-btn secondary" id="debugMenuBtn" style="width:100%;" aria-expanded="false" data-i18n="drawer.debug_closed">🐞 開発者向け ▸</button>
         </div>
-        <div class="spec-box" id="weaponSpecBox"></div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
-          <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
-            <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+        <!-- 開発者向け（デバッグ・調整）: 「開発者向け」を押したときだけ開く。設定を閉じると畳む -->
+        <div class="drawer-debug-panel" id="debugMenuPanel">
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
           </div>
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
-          <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
-            <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
           </div>
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.sens">スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
-          <input type="range" id="sensSlider" min="0.5" max="3.5" step="0.1" value="2.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.inertia">地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
-          <input type="range" id="inertiaSlider" min="0.4" max="2.2" step="0.1" value="1.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.boost_power">ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
-          <input type="range" id="boostPowSlider" min="0.6" max="1.6" step="0.1" value="1.0">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
-          <input type="range" id="distSlider" min="7.6" max="16.4" step="0.4" value="11.2">
-        </div>
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
-          <input type="range" id="springSlider" min="18" max="90" step="2" value="28">
-        </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="tuningResetBtn" style="width:100%;" data-i18n="drawer.reset_all">↺ 設定をすべて初期値に戻す</button>
-        </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
-        </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="invincibleDebugBtn" style="width:100%;" data-i18n="drawer.invincible_off">🐞 敵無敵: OFF</button>
+          <div class="spec-box" id="weaponSpecBox"></div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.test.label">TEST ARENA (1x)</span></div>
+            <div style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+              <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+            </div>
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
+            <div style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
+              <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
+            </div>
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.sens">スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
+            <input type="range" id="sensSlider" min="0.5" max="3.5" step="0.1" value="2.0">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.inertia">地上慣性（低いほど滑走）</span><span class="val" id="inertiaVal">1.0x</span></div>
+            <input type="range" id="inertiaSlider" min="0.4" max="2.2" step="0.1" value="1.0">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.boost_power">ブースト推力</span><span class="val" id="boostPowVal">1.0x</span></div>
+            <input type="range" id="boostPowSlider" min="0.6" max="1.6" step="0.1" value="1.0">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
+            <input type="range" id="distSlider" min="7.6" max="16.4" step="0.4" value="11.2">
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
+            <input type="range" id="springSlider" min="18" max="90" step="2" value="28">
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="tuningResetBtn" style="width:100%;" data-i18n="drawer.reset_all">↺ 設定をすべて初期値に戻す</button>
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="invincibleDebugBtn" style="width:100%;" data-i18n="drawer.invincible_off">🐞 敵無敵: OFF</button>
+          </div>
         </div>
       </div>
     </div>
@@ -364,7 +389,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00165.20261221_19-15-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00166.20261221_19-19-23</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -380,23 +405,24 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00165.20261221_19-15-24"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00166.20261221_19-19-23"></script>
 </body>
 </html>

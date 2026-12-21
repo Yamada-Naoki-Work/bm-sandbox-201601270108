@@ -24,7 +24,8 @@ function enqueueSwipeDelta(dx, dy) {
         1.45
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;
-  queueMechCommand(mech, { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85, reset: false });
+  // 操作設定の「上下入力の反転」はここだけで効かせる（指の動きの表示は画面上の実際の動きのまま）
+  queueMechCommand(mech, { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign(), reset: false });
 }
 
 function applySmoothSwipe(dt, m = mech) {

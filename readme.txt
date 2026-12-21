@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00166.20261221_19-19-23]
+- Options cleaned up. The in-game settings panel (⚙) now shows only the 120-second mode record (High scores / Menu), a new "🎮 Controls" button and a "🐞 Developer ▸" button. Everything for debugging and tuning (enemy attacks, rival, weapon specs, battle area, player frame, the tuning sliders, reset all, comms debug, invincible enemies) moved inside the Developer section, which opens only when pressed and folds again when the settings panel is closed. All the moved controls work as before
+- New Controls window (js/19-controls-settings.js), opened from the main menu ("Controls") and from the in-game settings panel. Its only item is "Invert vertical input": when ON, swiping up and down moves the view and aim the opposite way. Saved on this device (localStorage bm.controls.v1)
+- The inversion is applied only where a swipe is turned into an AIM command (enqueueSwipeDelta). The finger trail display (touch visualization) still follows the real finger movement. Since the AIM command carries the already-inverted value, other devices in VS see the same result
+- tests/smoke.js: new section 27 (controls window from the menu and in game, saved setting, developer section hidden by default and folded on close, only the vertical aim is inverted, finger display unaffected)
+
 [Ver.1.02.00165.20261221_19-15-24]
 - Main menu: new "Network test page QR" button. It opens the same QR window, showing a QR code for the VS-mode network test page (tools/net-spike/), so every participating phone can scan it and open the page. The window title and description change to match; Copy URL and Send with another app work for this URL too
 - The test page URL is built from the site root: the folder the game is opened from, with a trailing dist/ removed so the single-HTML build also points at the right place. From file:// or localhost it uses the public GitHub Pages URL

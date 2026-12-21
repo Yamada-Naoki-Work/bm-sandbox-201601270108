@@ -1530,6 +1530,60 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 27. 操作設定（メインメニューとインゲームの設定から開く・上下入力の反転）と、設定の開発者向けは畳んだ奥に置く ---
+  if (want('27')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const menu = await page.evaluate(() => {
+      const ov = document.getElementById('controlsOverlay');
+      const shown = (id) => { const el = document.getElementById(id); return !!el && el.offsetParent !== null; };
+      document.getElementById('menuControlsBtn').click();
+      const out = { open: getComputedStyle(ov).display !== 'none', label: document.getElementById('controlsInvertYBtn').textContent, items: ov.querySelectorAll('.controls-row').length };
+      document.getElementById('controlsInvertYBtn').click();
+      out.afterLabel = document.getElementById('controlsInvertYBtn').textContent;
+      out.saved = JSON.parse(localStorage.getItem('bm.controls.v1') || '{}').invertY === true;
+      document.getElementById('controlsCloseBtn').click();
+      out.closed = getComputedStyle(ov).display === 'none';
+      out.menuBtn = shown('menuControlsBtn');
+      return out;
+    });
+    await page.click('#startTestModeBtn'); await page.evaluate(() => window.__step(10));
+    const game = await page.evaluate(() => {
+      const shown = (id) => { const el = document.getElementById(id); return !!el && el.offsetParent !== null; };
+      const debugIds = ['enemyAttackBtn', 'rivalBtn', 'areaTestBtn', 'frameVanguardBtn', 'sensSlider', 'tuningResetBtn', 'commsDebugBtn', 'invincibleDebugBtn'];
+      if (document.getElementById('hudTopRight').classList.contains('minimized')) document.getElementById('hudMinToggleBtn').click();
+      document.getElementById('tuningBtn').click();
+      const out = { drawer: shown('tuningDrawer'), controlsBtn: shown('drawerControlsBtn'), debugBtn: shown('debugMenuBtn'), hiddenBefore: debugIds.filter(shown) };
+      document.getElementById('debugMenuBtn').click();
+      out.shownAfter = debugIds.filter(shown).length;
+      document.getElementById('tuningBtn').click(); document.getElementById('tuningBtn').click();   // 閉じて開き直すと畳まれている
+      out.reclosed = debugIds.filter(shown).length;
+      document.getElementById('drawerControlsBtn').click();
+      out.overlayFromGame = getComputedStyle(document.getElementById('controlsOverlay')).display !== 'none';
+      out.overlayLabel = document.getElementById('controlsInvertYBtn').textContent;
+      document.getElementById('controlsCloseBtn').click();
+      // 反転は AIM コマンドの上下だけ。左右はそのまま
+      const aim = () => { mech.commands.length = 0; enqueueSwipeDelta(10, 20); const c = mech.commands[mech.commands.length - 1]; mech.commands.length = 0; return c; };
+      controlSettings.invertY = false; const a = aim();
+      controlSettings.invertY = true; const b = aim();
+      out.aim = { normal: [a.dYaw, a.dPitch], inverted: [b.dYaw, b.dPitch] };
+      // 指の操作の表示は、反転していても指の実際の動き（下へ動かせば下へ）
+      const prevViz = touchVizEnabled; touchVizEnabled = true;
+      beginTouchViz(200, 300, performance.now());
+      updateActiveTouchViz(200, 360, performance.now() + 30);
+      out.vizDown = touchViz.active ? touchViz.active.y > 300 : null;
+      touchViz.active = null; touchVizEnabled = prevViz;
+      return out;
+    });
+    check('操作設定: メインメニューから開き、項目は上下入力の反転だけ（OFF → ON で保存）', menu.menuBtn && menu.open && menu.items === 1 && menu.label === 'OFF' && menu.afterLabel === 'ON' && menu.saved && menu.closed, menu);
+    check('設定: 操作設定と開発者向けのボタンがあり、デバッグ・調整の項目は最初は隠れている', game.drawer && game.controlsBtn && game.debugBtn && game.hiddenBefore.length === 0, game);
+    check('設定: 開発者向けを押すとデバッグ・調整の項目が出て、設定を閉じると畳まれる', game.shownAfter === 8 && game.reclosed === 0, game);
+    check('操作設定: インゲームの設定からも開け、保存した状態（ON）を出す', game.overlayFromGame && game.overlayLabel === 'ON', game);
+    check('上下入力の反転: AIM コマンドの上下だけ逆になる（左右は同じ）', game.aim.normal[0] === game.aim.inverted[0] && game.aim.normal[1] !== 0 && game.aim.normal[1] === -game.aim.inverted[1], game.aim);
+    check('上下入力の反転: 指の操作の表示は指の実際の動きのまま', game.vizDown === true, game);
+    check('操作設定: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   endSection();
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);

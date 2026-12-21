@@ -58,6 +58,7 @@
 | menu.loading | NOW LOADING… | NOW LOADING… |
 | menu.pilot_btn | パイロット登録 | Pilot registration |
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |
+| menu.controls_btn | 操作設定 | Controls |
 | menu.share_btn | QRコードで遊んでもらう | Share via QR code |
 | menu.netspike_btn | 通信検証ページのQR | Network test page QR |
 | share.title | QRコードで遊んでもらう | Share via QR code |
@@ -191,6 +192,14 @@
 | drawer.rival_on | 🤖 ライバル機: ON（自機と同じ性能） | 🤖 Rival: ON (same performance as yours) |
 | drawer.invincible_off | 🐞 敵無敵: OFF | 🐞 Invincible enemies: OFF |
 | drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |
+| drawer.controls | 🎮 操作設定 | 🎮 Controls |
+| drawer.debug_closed | 🐞 開発者向け ▸ | 🐞 Developer ▸ |
+| drawer.debug_open | 🐞 開発者向け ▾ | 🐞 Developer ▾ |
+| controls.title | 操作設定 | Controls |
+| controls.invert_y | 上下入力の反転 | Invert vertical input |
+| controls.invert_y_desc | スワイプの上下で、視点と照準が逆向きに動きます | Swiping up and down moves the view and aim the opposite way |
+| controls.on | ON | ON |
+| controls.off | OFF | OFF |
 | drawer.reset_all | ↺ 設定をすべて初期値に戻す | ↺ Reset all settings to default |
 | fb.settings_reset | 設定を初期値に戻しました | Settings reset to default |
 | drawer.spring | ばねカメラ追従 | Spring camera follow |

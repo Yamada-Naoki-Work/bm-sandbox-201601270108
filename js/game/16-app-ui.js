@@ -557,11 +557,28 @@ resetBtn.addEventListener('click', () => {
     resetAll();
   }
 });
+// 開発者向け（デバッグ・調整）の開閉。設定を閉じたら畳む（開き直すと畳んだ状態から）
+function setDebugMenuOpen(open) {
+  const panel = document.getElementById('debugMenuPanel');
+  const btn = document.getElementById('debugMenuBtn');
+  if (!panel || !btn) return;
+  panel.classList.toggle('open', open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  btn.textContent = open ? tx('drawer.debug_open') : tx('drawer.debug_closed');
+}
 tuningBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   tuningDrawer.classList.toggle('open');
+  if (!tuningDrawer.classList.contains('open')) setDebugMenuOpen(false);
 });
+{
+  const debugBtn = document.getElementById('debugMenuBtn');
+  if (debugBtn) debugBtn.addEventListener('click', () => {
+    MechAudio.playUiClick();
+    setDebugMenuOpen(!document.getElementById('debugMenuPanel').classList.contains('open'));
+  });
+}
 
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';
