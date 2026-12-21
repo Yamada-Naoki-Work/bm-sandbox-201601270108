@@ -46,6 +46,7 @@ function processMechCommands(m) {
 function execMechCommand(m, cmd) {
   // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
   if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
+  const vx0 = m.vel.x, vy0 = m.vel.y, vz0 = m.vel.z;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;
     case 'FLICK': execFlick(m, cmd); break;
@@ -54,7 +55,17 @@ function execMechCommand(m, cmd) {
     case 'EQUIP': execEquip(m, cmd); break;
     default: break;
   }
+  // 背中の噴射炎の「ドンッ」: 操作で速度が急に変わった分だけ一瞬激しく噴く（見た目だけ。シミュレーションでは読まない）
+  if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') {
+    const dv = Math.hypot(m.vel.x - vx0, m.vel.y - vy0, m.vel.z - vz0);
+    let kick = Math.min(THRUSTER_KICK_MAX, dv / THRUSTER_KICK_DV);
+    if (cmd.type === 'RETRO' && cmd.initial) kick = Math.max(kick, THRUSTER_KICK_RETRO);
+    if (kick > 0.05) m.thrusterKick = Math.max(m.thrusterKick || 0, kick);
+  }
 }
+const THRUSTER_KICK_DV = 30;       // この速度変化（m/秒）で「ドンッ」の強さ 1
+const THRUSTER_KICK_MAX = 1.6;
+const THRUSTER_KICK_RETRO = 0.7;   // 逆噴射の噴き始め（減速はその後の数フレームで効くので固定値）
 
 // ---------------------------------------------------------------- 共通
 function applyLowBoostHop(boostMul, m = mech) {

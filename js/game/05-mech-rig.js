@@ -15,7 +15,28 @@ function buildMechRig(palette, style = 'VANGUARD') {
   const accentMat = new THREE.MeshStandardMaterial({ color: palette.accent, roughness: 0.32, metalness: 0.52 });
   const darkFrameMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 0.55, metalness: 0.78 });
   const visorMat = new THREE.MeshBasicMaterial({ color: palette.visor });
-  const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0 });
+  // 背中の噴射炎: 外炎と白熱した芯の2層。加算合成で光らせ、色（色温度）と長さは推力に合わせて毎フレーム変える（14-simulation.js）
+  const flameMat = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flameCoreMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const thrusterCores = [];
+  // 噴射炎を1本作る。根元（噴射口）を原点にして、伸び縮みしても噴射口から離れないようにする
+  //   (cx, cy, cz) は従来の円錐の中心位置、rotX は向き（先端が後ろへ）
+  function addThrusterFlame(parent, cx, cy, cz, radius, length, rotX) {
+    const baseY = cy - Math.cos(rotX) * length / 2;
+    const baseZ = cz - Math.sin(rotX) * length / 2;
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(radius, length, 10, 1, true).translate(0, length / 2, 0), flameMat);
+    cone.rotation.x = rotX;
+    cone.position.set(cx, baseY, baseZ);
+    cone.renderOrder = 3;
+    parent.add(cone);
+    thrusterFlames.push(cone);
+    const core = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.5, length * 0.62, 10, 1, true).translate(0, length * 0.31, 0), flameCoreMat);
+    core.rotation.x = rotX;
+    core.position.copy(cone.position);
+    core.renderOrder = 4;
+    parent.add(core);
+    thrusterCores.push(core);
+  }
   // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
   // 根元はふくらはぎの後ろ（地面から約 0.25m）。打ち込むと斜め後ろ下へ伸び、先の 2/3 ほどが地面に刺さる
   const anchorMat = new THREE.MeshStandardMaterial({ color: bmHex('slate-300'), roughness: 0.35, metalness: 0.7, emissive: bmHex('amber-700'), emissiveIntensity: 0.35 });
@@ -216,11 +237,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8), flameMat);
-      cone.rotation.x = Math.PI / 2 + 0.2;
-      cone.position.set(tx, ty - 0.08, 1.12);
-      torsoPivot.add(cone);
-      thrusterFlames.push(cone);
+      addThrusterFlame(torsoPivot, tx, ty - 0.08, 1.12, 0.11, 0.95, Math.PI / 2 + 0.2);
     });
   } else {
     const pelvisArmor = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.22, 0.64), darkFrameMat);
@@ -415,11 +432,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8), flameMat);
-      cone.rotation.x = Math.PI / 2 + 0.24;
-      cone.position.set(tx, 0.08, 1.32);
-      torsoPivot.add(cone);
-      thrusterFlames.push(cone);
+      addThrusterFlame(torsoPivot, tx, 0.08, 1.32, 0.13, 1.05, Math.PI / 2 + 0.24);
     });
   }
 
@@ -445,7 +458,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
     leftBladeMat,
     rightBladeMat,
     flameMat,
+    flameCoreMat,
     thrusterFlames,
+    thrusterCores,
     wingBinders,
     trailAnchors
   };

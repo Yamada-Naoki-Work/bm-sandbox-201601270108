@@ -8,6 +8,62 @@
 
 const playerTrailSet = createFighterMechTrailSet(true);
 
+// ---------------------------------------------------------------- 背中の噴射炎（見た目だけ）
+// 推力はプレイヤーが起こしたものだけ: ブースト・スライド・ジャンプの上昇・近接の突進・逆噴射。慣性で滑っているだけなら噴かない
+// 操作で速度が急に変わったとき（m.thrusterKick、11b-mech-commands.js）は一瞬「ドンッ」と長く太く白く噴き出す
+const THRUSTER_SUSTAIN = { BOOST: 0.6, SLIDE: 0.5, MELEE: 0.7, JUMP: 0.55 };
+const THRUSTER_RETRO_SUSTAIN = 0.5;
+const THRUSTER_KICK_DECAY = 0.13;      // 「ドンッ」が引く速さ（秒。指数で減衰）
+const THRUSTER_SUSTAIN_RISE = 18;      // 噴き始めの追従（/秒）
+const THRUSTER_SUSTAIN_FALL = 7;       // 噴き終わりの追従（/秒）
+// 色温度: 弱い＝赤橙 → 黄 → 白 → 強い「ドンッ」は青白（黒体放射の並び）
+const THRUSTER_TEMP_RAMP = [
+  [0.00, bmHex('red-700')],
+  [0.20, bmHex('orange-500')],
+  [0.42, bmHex('amber-400')],
+  [0.62, bmHex('yellow-200')],
+  [0.82, bmHex('orange-50')],
+  [1.00, bmHex('sky-200')]
+].map(([t, h]) => [t, new THREE.Color(h)]);
+function thrusterTempColor(t, out) {
+  t = THREE.MathUtils.clamp(t, 0, 1);
+  const R = THRUSTER_TEMP_RAMP;
+  for (let i = 1; i < R.length; i++) {
+    if (t <= R[i][0]) return out.copy(R[i - 1][1]).lerp(R[i][1], (t - R[i - 1][0]) / (R[i][0] - R[i - 1][0]));
+  }
+  return out.copy(R[R.length - 1][1]);
+}
+function getThrusterSustainTarget(m, isRetroThrusting) {
+  let s = THRUSTER_SUSTAIN[m.state] || 0;
+  if (m.state === 'JUMP' && m.vel.y <= 0) s = 0;   // ジャンプは上昇中だけ噴く
+  if (isRetroThrusting) s = Math.max(s, THRUSTER_RETRO_SUSTAIN);
+  if (m.hp <= 0) s = 0;
+  return s;
+}
+function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
+  const m = mech, rig = playerRig;
+  const target = getThrusterSustainTarget(m, isRetroThrusting);
+  const prev = m.thrusterSustain || 0;
+  m.thrusterSustain = prev + (target - prev) * (1 - Math.exp(-(target > prev ? THRUSTER_SUSTAIN_RISE : THRUSTER_SUSTAIN_FALL) * dt));
+  m.thrusterKick = (m.thrusterKick || 0) * Math.exp(-dt / THRUSTER_KICK_DECAY);
+  if (m.thrusterKick < 0.01) m.thrusterKick = 0;
+  const sus = m.thrusterSustain, kick = m.thrusterKick;
+  const power = sus + kick;                       // 0〜約2.2
+  const temp = 0.18 + sus * 0.7 + kick * 0.55;    // 色温度（0〜1）
+  thrusterTempColor(temp, rig.flameMat.color);
+  thrusterTempColor(temp + 0.3, rig.flameCoreMat.color);
+  rig.flameMat.opacity = THREE.MathUtils.clamp(power * 1.1, 0, 0.9);
+  rig.flameCoreMat.opacity = THREE.MathUtils.clamp(power * 1.3 - 0.1, 0, 1);
+  for (let i = 0; i < rig.thrusterFlames.length; i++) {
+    // 細かいゆらぎ（強く噴くほど激しく）
+    const flick = 1 + (Math.sin(elapsedSec * 47.0 + i * 1.7) * 0.6 + Math.sin(elapsedSec * 83.0 + i * 2.9) * 0.4) * (0.1 + kick * 0.18);
+    const len = (0.25 + sus * 1.3 + kick * 2.4) * flick;   // 長さ（従来の円錐の何倍）
+    const wid = 0.75 + sus * 0.35 + kick * 0.6;            // 太さ
+    rig.thrusterFlames[i].scale.set(wid, len, wid);
+    rig.thrusterCores[i].scale.set(wid, len * (0.9 + kick * 0.15), wid);
+  }
+}
+
 function updateMechRig(dt, elapsedSec) {
   if (!playerRig || mech.isDestroyed) return;
 
@@ -76,13 +132,7 @@ function updateMechRig(dt, elapsedSec) {
       : 0.0;
   }
 
-  const flameOpacity = isBoosting ? THREE.MathUtils.clamp(0.45 + horizSpeed * 0.02, 0.45, 0.95) : 0.0;
-  playerRig.flameMat.opacity += (flameOpacity - playerRig.flameMat.opacity) * (1.0 - Math.exp(-16.0 * dt));
-  for (let i = 0; i < playerRig.thrusterFlames.length; i++) {
-    const cone = playerRig.thrusterFlames[i];
-    const pulse = 0.85 + Math.sin(elapsedSec * 36.0 + i * 1.7) * 0.22;
-    cone.scale.set(1.0, isBoosting ? pulse * 1.25 : 0.4, 1.0);
-  }
+  updateThrusterFlames(dt, elapsedSec, isRetroThrusting);
   for (let i = 0; i < playerRig.wingBinders.length; i++) {
     const wb = playerRig.wingBinders[i];
     const targetSpread = wb.baseZ + wb.side * (isBoosting ? -0.24 : 0.0);

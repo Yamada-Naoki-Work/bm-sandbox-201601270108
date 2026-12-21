@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00113.20261221_10-43-45]
+- The boost flames on the back now follow the thrust the player actively creates. They burn while boosting, sliding, rising in a jump, dashing into melee or using retro thrust, and go out when the mech is only coasting on inertia (previously they also burned whenever the mech moved faster than 14 m/s)
+- When a tap, flick or retro thrust changes the velocity sharply, the flames blast out for an instant: up to about 3x longer and wider, whiter, then settle within about 0.15 s. The strength follows the size of the velocity change (thrusterKick, measured in execMechCommand in js/game/11b-mech-commands.js; visual only, never read by the simulation)
+- The flame color follows the thrust like a color temperature: weak thrust is red-orange, then yellow and white, and the strongest blasts turn blue-white. Each flame now has an outer flame and a hotter, whiter core, drawn with additive blending, and grows from the nozzle (updateThrusterFlames and THRUSTER_* in js/game/14-simulation.js; addThrusterFlame in js/game/05-mech-rig.js)
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed; positions, HP, kills and all other game values are identical)
+
 [Ver.1.02.00112.20261221_10-36-52]
 - Corrected the previous change: only the size of each individual particle is reduced (0.5x) for hit sparks and vernier jet particles. Their spread, speed and count are back to how they were before 00111, and the boost flame cones on the back are back to their original size and shape (HIT_FX_SCALE / VERNIER_FX_SCALE in js/game/06-world-effects.js now only scale the particle size; the sixth argument of spawnParticles is now size). Visual only
 
