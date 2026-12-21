@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00141.20261221_15-17-56]
+- The compass ring now sits 20 px higher than the other top UI when the top UI is moved down (iPhone full screen from the home screen): it is lowered by the top safe area plus 24 px instead of plus 44 px (COMPASS_TOP_LIFT_PX in js/game/15-overlay2d.js). The normal browser view is unchanged
+
 [Ver.1.02.00140.20261221_15-10-03]
 - Fixed a black band at the bottom of the screen after turning the iPhone from landscape back to portrait when started full screen from the home screen. The game area used height: 100%, which kept the old height after rotating; it is now fixed to the whole screen (position: fixed, height 100lvh with 100vh as fallback; #viewport in css/style.css). After a rotation the size is measured again a little later as well (80 / 300 / 700 ms, since iOS reports the new size late), the page shift is reset, and changes of the visible area also trigger a re-measure (js/game/16-app-ui.js)
 - tests/smoke.js: section 24 checks that after landscape and back to portrait the game area and canvas reach the bottom of the screen

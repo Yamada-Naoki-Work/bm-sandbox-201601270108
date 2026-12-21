@@ -1394,7 +1394,8 @@ async function openPage(browser, opts = {}) {
       return { r, errors };
     };
     const normal = await measure(false), full = await measure(true);
-    check('iPhone 全画面: 上部の UI とコンパスを 44px 下げる（普段の表示は変えない）', full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop - 44) < 1 && Math.abs(full.r.compass - normal.r.compass - 44) < 1 && normal.r.compass < 1, { normal: normal.r, full: full.r });
+    const COMPASS_TOP_LIFT = 20;
+    check('iPhone 全画面: 上部の UI を 44px、コンパスは 20px 控えめに下げる（普段の表示は変えない）', full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop - 44) < 1 && Math.abs(full.r.compass - normal.r.compass - (44 - COMPASS_TOP_LIFT)) < 1 && normal.r.compass < 1, { normal: normal.r, full: full.r });
     // navigator.standalone（iPhone のホーム画面から起動）でクラスが付く
     const { page, ctx } = await openPage(browser);
     await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { get: () => true }); });
