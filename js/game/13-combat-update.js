@@ -154,7 +154,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
         kickSpringCamera(localKickX * 5.2 * kickMul * camKickScale, 0, localKickZ * 6.8 * kickMul * camKickScale);
         showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
       }
-      spawnParticles(muzzle, new THREE.Vector3(nx * 9, 1.5, nz * 9), weapon.color, 10, 4.5);
+      // 反動の噴き返しの四角い粒（重力で落ちる）は廃止。発射の光はマズルフラッシュ（spawnMuzzleFlash）だけ
     }
   }
 

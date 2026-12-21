@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00182.20261221_23-05-46]
+- Muzzle flash reworked into a sharp, instant ignition: a star-shaped burst (white-hot core with pointed rays fading to yellow and orange), a flame tongue that shoots forward along the barrel, and a few short streaks that fly straight out. Nothing falls under gravity any more (the streaks ignore gravity and drag, and their tails never stretch back behind the muzzle). It is brightest and largest on the first frame and gone within 1-2 frames (about 0.025 s for AR, 0.04 s for ATR). Size, tongue length and streak count still scale with the shot's impact force
+- Removed the weapon-coloured square particles that were thrown out at the muzzle on every shot with recoil kick (AR, GR, SG, ATR) and fell under gravity
+- Fingerprint updated (particle counts only)
+
 [Ver.1.02.00181.20261221_22-56-48]
 - Smoother explosion fire gradient: the three fireball layers now use a soft-edged shader. Each layer goes from a hot centre colour to an edge colour and fades smoothly to transparent towards its silhouette (outer: orange to dark red, middle: yellow-orange to orange, core: white to pale yellow), so the layers blend without visible steps (makeAreaFireMat in js/game/07b-area-explosion.js)
 - Brighter bullets and bullet trails: the core is whitened more (player/rival weapons 0.55 -> 0.75, enemy shots 0.25 -> 0.42), the glow layer is stronger (opacity 0.42 -> 0.78) and a wide soft halo layer was added. Bullet trails are now additive (glowing) with higher opacity (0.26 -> 0.62, enemy 0.28 -> 0.55) and a slightly whitened colour. Grenade shells get the same brighter body
