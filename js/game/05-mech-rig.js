@@ -75,7 +75,10 @@ function buildMechRig(palette, style = 'VANGUARD') {
     core.renderOrder = 4;
     parent.add(core);
     thrusterCores.push(core);
-    backThrusters.push({ side, bell, cone, core, length });
+    // 炎の根元は噴射口（bell）の出口に置く。首振りは bell の中心で回し、根元は毎フレーム出口へ合わせる（14-simulation.js）
+    const pivot = bell ? bell.position.clone() : cone.position.clone();
+    const mouth = bell ? bell.geometry.parameters.height / 2 + 0.01 : 0;
+    backThrusters.push({ side, bell, cone, core, length, pivot, mouth });
   }
   // 肩の小型スラスター（腕の付け根の外側。前・横からかかる推力＝後退・横滑り・制動を見せる）。噴射炎は左右で別の材質（強さが違うため）
   const shoulderPodMat = darkFrameMat;
@@ -99,7 +102,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     core.position.copy(bell.position);
     core.renderOrder = 4;
     parent.add(core);
-    shoulderThrusters.push({ side, bell, cone, core, flameMat: fm, coreMat: cm, length });
+    shoulderThrusters.push({ side, bell, cone, core, flameMat: fm, coreMat: cm, length, pivot: bell.position.clone(), mouth: 0.04 + 0.01 });
   }
   // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
   // 根元はふくらはぎの後ろ（地面から約 0.25m）。打ち込むと斜め後ろ下へ伸び、先の 2/3 ほどが地面に刺さる

@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00120.20261221_11-33-50]
+- The cone-shaped thruster flames no longer overlap the vernier nozzles: the flame (outer flame and core) now starts at the nozzle's exit instead of at the nozzle's middle. The nozzle still swivels around its center, and the flame base follows the exit every frame (placeThrusterAtMouth in js/game/14-simulation.js; pivot / mouth on each thruster in js/game/05-mech-rig.js). Applies to the back verniers and the shoulder thrusters. Visual only
+
 [Ver.1.02.00119.20261221_11-27-57]
 - Thruster flames now have a jet spray right at the nozzle: small glowing particles shoot out of each back vernier and shoulder thruster in the exhaust direction and fan out radially, then vanish within about 0.05-0.14 s, so the area just behind the nozzle reads as a spreading jet. The amount follows the thrust strength (including the swivel-limit weakening), and the color follows the flame's color temperature (JET_SPRAY_* and emitJetSpray / updateJetSpray in js/game/14-simulation.js; createJetSpray in js/game/05-mech-rig.js). It uses its own small particle pool (one THREE.Points per mech, up to 384 particles), separate from the explosion particles. Visual only
 - tests/fingerprint.json: re-baselined (only the visual particle counts changed, because the spray uses the visual random sequence; all game values are identical)

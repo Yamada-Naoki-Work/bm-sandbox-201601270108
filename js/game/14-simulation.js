@@ -68,6 +68,13 @@ const _thrE = new THREE.Vector3();
 const _thrD = new THREE.Vector3();
 const _thrTmpColor = new THREE.Color();
 const _thrTmpCore = new THREE.Color();
+// 炎（外炎・芯）の根元を噴射口の出口へ置く（噴射口の中心から、今の向きへ噴射口の半分の長さだけ先）
+const _thrMouthDir = new THREE.Vector3();
+function placeThrusterAtMouth(t) {
+  _thrMouthDir.set(0, 1, 0).applyQuaternion(t.cone.quaternion);
+  t.cone.position.copy(t.pivot).addScaledVector(_thrMouthDir, t.mouth);
+  t.core.position.copy(t.cone.position);
+}
 function aimThrusterPart(obj, dirLocal, dt) {
   _thrQ2.setFromUnitVectors(_thrY, dirLocal);
   if (dt <= 0) obj.quaternion.copy(_thrQ2);
@@ -187,6 +194,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     // 待機中は従来の向き（やや下向きの真後ろ）へ戻す
     if (power < 0.02) _thrD.set(0, -0.2, 0.98).normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
+    placeThrusterAtMouth(t);
     t.core.quaternion.copy(t.cone.quaternion);
     if (t.bell) t.bell.quaternion.copy(t.cone.quaternion);
     const flick = 1 + (Math.sin(elapsedSec * 47.0 + i * 1.7) * 0.6 + Math.sin(elapsedSec * 83.0 + i * 2.9) * 0.4) * (0.1 + kick * 0.18);
@@ -207,6 +215,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     if (_thrD.lengthSq() < 1e-6 || strength < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
     _thrD.normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
+    placeThrusterAtMouth(t);
     t.core.quaternion.copy(t.cone.quaternion);
     t.bell.quaternion.copy(t.cone.quaternion);
     t.flameMat.color.copy(_thrTmpColor);
