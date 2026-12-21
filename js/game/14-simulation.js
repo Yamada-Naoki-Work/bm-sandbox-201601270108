@@ -85,11 +85,12 @@ function aimThrusterPart(obj, dirLocal, dt) {
 
 // 噴射口の直後で放射状に広がるジェットの粒。噴射口から噴射の向きへ飛び出し、横へ大きく開きながらすぐ消える
 const JET_SPRAY_RATE = 420;          // 強さ 1 のときの1秒あたりの粒の数（噴射口1つ）
-const JET_SPRAY_SPEED = 5.5;         // 噴射の向きの速さ（m/秒）
+const JET_SPRAY_SPEED = 4.5;         // 噴射の向きの速さ（m/秒）
 const JET_SPRAY_RADIAL = 6.5;        // 横へ広がる速さ（m/秒）＝放射状の開き具合
 const JET_SPRAY_LIFE_MIN = 0.045;
 const JET_SPRAY_LIFE_MAX = 0.14;
 const JET_SPRAY_DRAG = 12;            // 速さの減衰（/秒）
+const JET_SPRAY_BACKSET = THRUSTER_MOUTH_GAP - 0.005;   // 粒の出どころ: 円錐の根元からこれだけ噴射口側（＝ほぼ出口）
 const _jsD = new THREE.Vector3();
 const _jsU = new THREE.Vector3();
 const _jsV = new THREE.Vector3();
@@ -106,7 +107,8 @@ function emitJetSpray(spray, key, cone, strength, color, scale, dt) {
     const a = fxRandom() * Math.PI * 2;
     const r = Math.sqrt(fxRandom()) * JET_SPRAY_RADIAL * scale;
     const f = JET_SPRAY_SPEED * scale * (0.6 + fxRandom() * 0.6) * (0.8 + Math.min(strength, 2) * 0.25);
-    const ox = cone.position.x + _jsD.x * 0.03, oy = cone.position.y + _jsD.y * 0.03, oz = cone.position.z + _jsD.z * 0.03;
+    // 粒は噴射口の出口から出す（円錐の炎の根元は出口から THRUSTER_MOUTH_GAP 離れているので、その分戻す）
+    const ox = cone.position.x - _jsD.x * JET_SPRAY_BACKSET, oy = cone.position.y - _jsD.y * JET_SPRAY_BACKSET, oz = cone.position.z - _jsD.z * JET_SPRAY_BACKSET;
     spray.px[k * 3] = ox; spray.px[k * 3 + 1] = oy; spray.px[k * 3 + 2] = oz;
     spray.pv[k * 3] = _jsD.x * f + (_jsU.x * Math.cos(a) + _jsV.x * Math.sin(a)) * r;
     spray.pv[k * 3 + 1] = _jsD.y * f + (_jsU.y * Math.cos(a) + _jsV.y * Math.sin(a)) * r;

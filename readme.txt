@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00123.20261221_11-49-03]
+- The radial jet spray at the root of the thruster flames now starts right at the nozzle exit instead of at the base of the cone flame (which sits 0.04 m farther out), and its outward speed along the exhaust is a little lower (5.5 to 4.5 m/s), so it stays close to the thruster model (JET_SPRAY_BACKSET, JET_SPRAY_SPEED in js/game/14-simulation.js). The cone flames are unchanged. Visual only
+
 [Ver.1.02.00122.20261221_11-45-12]
 - When the player creates upward thrust (jumps, and the small hop of a boost), the arm-root and calf thrusters now fire downward. Their strength now also counts the downward share of the exhaust (measured against world up/down so the leg angle does not matter), and they may now point fully downward (was limited to about 37 degrees below horizontal). Visual only
 
