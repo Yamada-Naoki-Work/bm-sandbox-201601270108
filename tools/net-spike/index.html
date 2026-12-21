@@ -12,6 +12,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: #0b0f14; color: #dbe4ee;
            font: 15px/1.5 system-ui, -apple-system, "Hiragino Sans", sans-serif; }
+    .back-link { display: inline-block; color: #7fc4ff; font-size: 14px; margin: 0 0 8px; padding: 4px 0; }
     h1 { font-size: 17px; margin: 0 0 12px; letter-spacing: .04em; }
     h2 { font-size: 16px; margin: 0 0 10px; }
     button { width: 100%; padding: 14px; margin: 6px 0; border: 1px solid rgba(120,170,220,.5); border-radius: 10px;
@@ -43,6 +44,7 @@
   </style>
 </head>
 <body>
+  <a id="backToGame" class="back-link" href="../../">← ゲームに戻る</a>
   <h1>BallisticMessiah 対人VS 通信検証</h1>
   <p id="secureWarn" class="warn" hidden>http で開いているためカメラが使えません。QRは「写真で読む」で読み取れます（HTTPS で開くとカメラで直接読めます）。</p>
 

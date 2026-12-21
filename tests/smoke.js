@@ -1518,15 +1518,18 @@ async function openPage(browser, opts = {}) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 400;
       const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 400, 400);
       const code = jsQR(g.getImageData(0, 0, 400, 400).data, 400, 400);
-      const out = { title: document.getElementById('shareQrTitle').textContent, url: document.getElementById('shareQrUrl').textContent, decoded: code ? code.data : null };
+      const link = document.getElementById('shareQrLink');
+      const out = { title: document.getElementById('shareQrTitle').textContent, url: link ? link.textContent : null, href: link ? link.href : null, decoded: code ? code.data : null };
       document.getElementById('shareQrCloseBtn').click();
       document.getElementById('menuShareQrBtn').click();
       out.backToGame = document.getElementById('shareQrUrl').textContent;
+      out.gameHasLink = !!document.querySelector('#shareQrUrl a');
       document.getElementById('shareQrCloseBtn').click();
       return out;
     });
     const NET_URL = 'https://yamada-naoki-work.github.io/bm-sandbox-201601270108/tools/net-spike/';
     check('QRコード（通信検証ページ）: 検証ページの URL を出し、読み取ると同じ URL になる', n.title.includes('通信検証') && n.url === NET_URL && n.decoded === NET_URL, n);
+    check('QRコード（通信検証ページ）: URL はリンクで、タップ／クリックで検証ページを開ける（ゲームの URL は文字だけ）', n.href === NET_URL && n.gameHasLink === false, n);
     check('QRコード: 通信検証ページのあとでも、遊んでもらう QR はゲームの URL に戻る', n.backToGame === r.want, n);
     check('QRコード: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -1643,6 +1646,7 @@ async function openPage(browser, opts = {}) {
       const H = await mk(), C = await mk();
       const out = {};
       try {
+        out.backLink = await H.p.evaluate(() => document.getElementById('backToGame').href);
         await H.p.click('#btnHost'); await H.p.click('#btnAddGuest');
         await H.p.waitForFunction(() => document.getElementById('offerDigits').dataset.digits, null, { timeout: 20000 });
         const offer = await H.p.textContent('#offerDigits');
@@ -1667,6 +1671,7 @@ async function openPage(browser, opts = {}) {
     const b = await run(false);
     check('通信検証（数字のコード）: 数字だけで接続できる（ICE の値を指紋から決めて短く）', a.connected && a.offerDigits <= 125 && a.answerDigits <= 125 && a.errors.length === 0, a);
     check('通信検証（数字のコード）: 1桁の打ち間違いは検査数字で止める', a.typo, a);
+    check('通信検証: 「ゲームに戻る」はゲームの最上位（リポジトリ直下）を指す', a.backLink === 'file://' + ROOT + '/', a.backLink);
     check('通信検証（数字のコード）: ICE の値の差し替えをブラウザが拒んでも、桁が増えるだけで接続できる', b.connected && b.offerDigits > a.offerDigits && b.errors.length === 0, b);
   }
 

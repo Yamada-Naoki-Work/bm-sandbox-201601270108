@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00170.20261221_20-05-16]
+- Main menu > Network test page QR: the URL under the QR code is now a link, so tapping or clicking it opens the network test page on this device (a short hint below says so). The game QR window keeps its URL as plain text
+- Network test page: new "← Back to game" link at the top, since the Home Screen app has no browser back button
+
 [Ver.1.02.00169.20261221_19-42-30]
 - Network test page (tools/net-spike/): on a desktop PC (Windows, Mac or Linux) with a camera connected, the invite QR screen now shows "📷 Read with camera (desktop PC)". It opens the PC's webcam so the reply QR on the phone can simply be held up to it. The preview is mirrored like a mirror (easier to aim with a front-facing webcam), a higher resolution is requested, and a camera picker appears when there are two or more cameras. Phones do not show the button. A desktop PC joining as a client also uses this webcam mode to read the invite QR
 - The camera needs a secure page (https or localhost), so it works on the public GitHub Pages copy

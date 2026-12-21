@@ -432,6 +432,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .share-qr-code { width: min(240px, 70vw); aspect-ratio: 1; margin: 2px auto; border-radius: 8px; overflow: hidden; }
 .share-qr-code svg { width: 100%; height: 100%; display: block; }
 .share-qr-url { font-size: 11px; text-align: center; word-break: break-all; color: rgb(var(--c-sky-300)); user-select: all; }
+.share-qr-url a { color: rgb(var(--c-sky-300)); text-decoration: underline; font-size: 12px; font-weight: 700; padding: 4px 0; display: inline-block; }
+.share-qr-url-hint { font-size: 10px; color: rgb(var(--c-slate-400)); margin-top: 2px; user-select: none; }
 .pilot-setup-ok:disabled { filter: grayscale(1); opacity: 0.4; cursor: default; }
 /* 起動直後: ゲーム本体の js を読み込むまで、ゲームが必要なボタンをグレーアウトし NOW LOADING… を出す */
 .menu-loading {
@@ -2515,7 +2517,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00169.20261221_19-42-30</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00170.20261221_20-05-16</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2817,6 +2819,7 @@ const BM_TEXTS = {
     'runtimeerr.title': '⚠ RUNTIME ERROR DETECTED',
     'share.desc': '相手のスマホのカメラでこのQRコードを読むと、ゲームが開きます',
     'share.net_desc': '対人VS の通信を試すページです。参加する全員のスマホのカメラで読んで開いてください',
+    'share.net_open_hint': '↑ タップするとこの端末で検証ページを開きます',
     'share.net_title': '通信検証ページ',
     'share.share_btn': 'ほかのアプリで送る',
     'share.title': 'QRコードで遊んでもらう',
@@ -3049,6 +3052,7 @@ const BM_TEXTS = {
     'runtimeerr.title': '⚠ RUNTIME ERROR DETECTED',
     'share.desc': 'Scan this QR code with another phone\'s camera to open the game',
     'share.net_desc': 'A page for testing VS-mode networking. Scan it with every participating phone to open it',
+    'share.net_open_hint': '↑ Tap to open the test page on this device',
     'share.net_title': 'Network test page',
     'share.share_btn': 'Send with another app',
     'share.title': 'Share via QR code',
@@ -7080,7 +7084,22 @@ function openShareQr(kind = 'game') {
   document.getElementById('shareQrDesc').textContent = net ? tx('share.net_desc') : tx('share.desc');
   const url = getShareUrl();
   document.getElementById('shareQrCode').innerHTML = buildShareQrSvg(url);
-  document.getElementById('shareQrUrl').textContent = url;
+  // 通信検証ページの URL はリンクにして、タップ／クリックでそのまま開けるようにする（ゲームの URL は今いるページなので文字だけ）
+  const urlBox = document.getElementById('shareQrUrl');
+  urlBox.textContent = '';
+  if (net) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.id = 'shareQrLink';
+    a.textContent = url;
+    urlBox.appendChild(a);
+    const hint = document.createElement('div');
+    hint.className = 'share-qr-url-hint';
+    hint.textContent = tx('share.net_open_hint');
+    urlBox.appendChild(hint);
+  } else {
+    urlBox.textContent = url;
+  }
   const copyBtn = document.getElementById('shareQrCopyBtn');
   if (copyBtn) copyBtn.textContent = tx('home.copy_url');
   const shareBtn = document.getElementById('shareQrShareBtn');

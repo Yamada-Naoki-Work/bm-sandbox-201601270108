@@ -59,7 +59,22 @@ function openShareQr(kind = 'game') {
   document.getElementById('shareQrDesc').textContent = net ? tx('share.net_desc') : tx('share.desc');
   const url = getShareUrl();
   document.getElementById('shareQrCode').innerHTML = buildShareQrSvg(url);
-  document.getElementById('shareQrUrl').textContent = url;
+  // 通信検証ページの URL はリンクにして、タップ／クリックでそのまま開けるようにする（ゲームの URL は今いるページなので文字だけ）
+  const urlBox = document.getElementById('shareQrUrl');
+  urlBox.textContent = '';
+  if (net) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.id = 'shareQrLink';
+    a.textContent = url;
+    urlBox.appendChild(a);
+    const hint = document.createElement('div');
+    hint.className = 'share-qr-url-hint';
+    hint.textContent = tx('share.net_open_hint');
+    urlBox.appendChild(hint);
+  } else {
+    urlBox.textContent = url;
+  }
   const copyBtn = document.getElementById('shareQrCopyBtn');
   if (copyBtn) copyBtn.textContent = tx('home.copy_url');
   const shareBtn = document.getElementById('shareQrShareBtn');
