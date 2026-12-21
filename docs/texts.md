@@ -230,8 +230,10 @@
 | drawer.invincible_off | 🐞 敵無敵: OFF | 🐞 Invincible enemies: OFF |
 | drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |
 | drawer.controls | 🎮 操作設定 | 🎮 Controls |
-| drawer.debug_closed | 🐞 開発者向け ▸ | 🐞 Developer ▸ |
-| drawer.debug_open | 🐞 開発者向け ▾ | 🐞 Developer ▾ |
+| drawer.tab_general | 一般 | General |
+| drawer.tab_tuning | 操作感 | Handling |
+| drawer.tab_battle | バトル | Battle |
+| drawer.tab_dev | 開発 | Dev |
 | testopt.title | テストモード | Test mode |
 | testopt.attack | 敵の攻撃 | Enemy attacks |
 | testopt.attack_on | あり | On |

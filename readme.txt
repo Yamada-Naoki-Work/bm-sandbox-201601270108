@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00185.20261221_23-49-34]
+- In-game Settings (⚙) reorganised into tabs so it no longer runs off the bottom of the screen: General (120-second mode record / High scores / Menu, Controls), Handling (swipe sensitivity, ground inertia, boost thrust, camera distance, spring camera, reset all), Battle (enemy attacks, rival, weapon specs, battle area, mech frame), Dev (parameter editor, comms debug, enemy invincibility). The old "Developer ▸" fold-out is gone. The last tab used stays selected when Settings is reopened
+- The Settings panel height is now fitted to the real visible area below it (measured from where it opens, using visualViewport, not vh which is too tall on iPhone home-screen apps). Anything longer scrolls inside the panel, with the tab row pinned at the top. Re-fitted on resize and rotation
+- Tests 27 and 35 updated
+
 [Ver.1.02.00184.20261221_23-41-47]
 - Fix: the muzzle flash was almost never visible. It aged inside the same simulation step it was fired in, so by the time the frame was drawn it had already faded (AR to about 10% brightness), and when a frame ran two simulation steps (frame drops, 30 fps phones) it disappeared before ever being drawn. Its lifetime now starts counting only after it has been drawn once (markMuzzleFlashesRendered right after renderer.render), so the first drawn frame always shows it at full size and brightness. The muzzle streaks likewise keep their lifetime until first drawn
 

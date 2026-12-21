@@ -1669,15 +1669,33 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   box-shadow: 0 12px 28px rgba(var(--c-black), 0.65);
 }
 .tuning-drawer.open { display: flex; }
-/* 開発者向け（デバッグ・調整）は「開発者向け」を押したときだけ開く */
-.drawer-debug-panel {
-  display: none;
-  flex-direction: column;
-  gap: 8px;
-  padding: 2px 0 0 8px;
-  border-left: 2px solid rgba(var(--c-slate-400), 0.35);
+/* 設定のタブ（一般・操作感・バトル・開発）。タブの列は上に固定し、中身だけスクロールする */
+.drawer-tabs {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  margin: -12px -12px 2px;
+  padding: 10px 10px 8px;
+  background: rgba(var(--c-panel-bg), 0.8);
+  border-bottom: 1px solid rgba(var(--c-sky-400), 0.25);
+  border-radius: 12px 12px 0 0;
 }
-.drawer-debug-panel.open { display: flex; }
+.drawer-tab {
+  flex: 1;
+  padding: 7px 2px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.8);
+  border: 1px solid rgba(var(--c-slate-400), 0.3);
+  color: rgb(var(--c-slate-300));
+}
+.drawer-tab.on { background: rgba(var(--c-sky-500), 0.26); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.drawer-tab-panel { display: none; flex-direction: column; gap: 8px; }
+.drawer-tab-panel.on { display: flex; }
 
 .spec-box {
   background: rgba(var(--c-slate-800), 0.65);

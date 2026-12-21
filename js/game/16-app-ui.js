@@ -623,28 +623,41 @@ resetBtn.addEventListener('click', () => {
     resetAll();
   }
 });
-// 開発者向け（デバッグ・調整）の開閉。設定を閉じたら畳む（開き直すと畳んだ状態から）
-function setDebugMenuOpen(open) {
-  const panel = document.getElementById('debugMenuPanel');
-  const btn = document.getElementById('debugMenuBtn');
-  if (!panel || !btn) return;
-  panel.classList.toggle('open', open);
-  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  btn.textContent = open ? tx('drawer.debug_open') : tx('drawer.debug_closed');
+// 設定はカテゴリごとのタブ（一般・操作感・バトル・開発）。最後に開いたタブを覚えておく（この起動のあいだ）
+let drawerTab = 'general';
+function setDrawerTab(tab) {
+  drawerTab = tab;
+  tuningDrawer.querySelectorAll('.drawer-tab').forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  tuningDrawer.querySelectorAll('.drawer-tab-panel').forEach((p) => p.classList.toggle('on', p.dataset.tab === tab));
+  tuningDrawer.scrollTop = 0;
+  fitTuningDrawer();
+}
+// 設定の高さを画面の下端までに収める（はみ出す分は中でスクロール）。
+// vh は使わない（iPhone のホーム画面アプリでは実際より大きく報告される）。開いた位置から、実際の表示領域の下端まで測る
+const DRAWER_BOTTOM_GAP = 12;   // px
+function fitTuningDrawer() {
+  if (!tuningDrawer.classList.contains('open')) return;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const top = tuningDrawer.getBoundingClientRect().top;
+  tuningDrawer.style.maxHeight = `${Math.max(160, Math.floor(vh - top - DRAWER_BOTTOM_GAP))}px`;
 }
 tuningBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   tuningDrawer.classList.toggle('open');
-  if (!tuningDrawer.classList.contains('open')) setDebugMenuOpen(false);
+  if (tuningDrawer.classList.contains('open')) setDrawerTab(drawerTab);
 });
-{
-  const debugBtn = document.getElementById('debugMenuBtn');
-  if (debugBtn) debugBtn.addEventListener('click', () => {
-    MechAudio.playUiClick();
-    setDebugMenuOpen(!document.getElementById('debugMenuPanel').classList.contains('open'));
-  });
-}
+tuningDrawer.querySelectorAll('.drawer-tab').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.playUiClick();
+  setDrawerTab(b.dataset.tab);
+}));
+window.addEventListener('resize', fitTuningDrawer);
+window.addEventListener('orientationchange', () => setTimeout(fitTuningDrawer, 300));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitTuningDrawer);
 
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';

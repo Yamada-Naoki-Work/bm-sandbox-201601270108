@@ -1535,7 +1535,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 27. 操作設定（メインメニューとインゲームの設定から開く・上下入力の反転）と、設定の開発者向けは畳んだ奥に置く ---
+  // --- 27. 操作設定（メインメニューとインゲームの設定から開く・上下入力の反転）と、設定のタブ（一般・操作感・バトル・開発） ---
   if (want('27')) {
     const { page, errors, ctx } = await openPage(browser);
     const menu = await page.evaluate(() => {
@@ -1557,10 +1557,18 @@ async function openPage(browser, opts = {}) {
       const debugIds = ['enemyAttackBtn', 'rivalBtn', 'areaTestBtn', 'frameVanguardBtn', 'sensSlider', 'tuningResetBtn', 'commsDebugBtn', 'invincibleDebugBtn'];
       if (document.getElementById('hudTopRight').classList.contains('minimized')) document.getElementById('hudMinToggleBtn').click();
       document.getElementById('tuningBtn').click();
-      const out = { drawer: shown('tuningDrawer'), controlsBtn: shown('drawerControlsBtn'), debugBtn: shown('debugMenuBtn'), hiddenBefore: debugIds.filter(shown) };
-      document.getElementById('debugMenuBtn').click();
-      out.shownAfter = debugIds.filter(shown).length;
-      document.getElementById('tuningBtn').click(); document.getElementById('tuningBtn').click();   // 閉じて開き直すと畳まれている
+      const out = { drawer: shown('tuningDrawer'), controlsBtn: shown('drawerControlsBtn'), tabs: [...document.querySelectorAll('#tuningDrawer .drawer-tab')].map((b) => b.dataset.tab), hiddenBefore: debugIds.filter(shown) };
+      // タブを順に開くと、そのタブの項目だけが出る。設定の下端は画面の中に収まる
+      const vh = window.innerHeight;
+      out.perTab = {};
+      for (const t of ['tuning', 'battle', 'dev']) {
+        document.querySelector(`#tuningDrawer .drawer-tab[data-tab="${t}"]`).click();
+        out.perTab[t] = { shown: debugIds.filter(shown), general: shown('drawerControlsBtn'), bottom: Math.round(document.getElementById('tuningDrawer').getBoundingClientRect().bottom), vh };
+      }
+      out.shownAfter = new Set(Object.values(out.perTab).flatMap((x) => x.shown)).size;
+      document.getElementById('tuningBtn').click(); document.getElementById('tuningBtn').click();   // 閉じて開き直すと、最後のタブのまま
+      out.reopenTab = document.querySelector('#tuningDrawer .drawer-tab.on').dataset.tab;
+      document.getElementById('drawerTabGeneral').click();
       out.reclosed = debugIds.filter(shown).length;
       document.getElementById('drawerControlsBtn').click();
       out.overlayFromGame = getComputedStyle(document.getElementById('controlsOverlay')).display !== 'none';
@@ -1580,8 +1588,9 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('操作設定: メインメニューから開き、項目は上下入力の反転だけ（OFF → ON で保存）', menu.menuBtn && menu.open && menu.items === 1 && menu.label === 'OFF' && menu.afterLabel === 'ON' && menu.saved && menu.closed, menu);
-    check('設定: 操作設定と開発者向けのボタンがあり、デバッグ・調整の項目は最初は隠れている', game.drawer && game.controlsBtn && game.debugBtn && game.hiddenBefore.length === 0, game);
-    check('設定: 開発者向けを押すとデバッグ・調整の項目が出て、設定を閉じると畳まれる', game.shownAfter === 8 && game.reclosed === 0, game);
+    check('設定: タブ（一般・操作感・バトル・開発）があり、最初は一般（操作設定）だけで調整・デバッグの項目は隠れている', game.drawer && game.controlsBtn && game.tabs.join() === 'general,tuning,battle,dev' && game.hiddenBefore.length === 0, game);
+    check('設定: 各タブにはそのカテゴリの項目だけが出て、全タブで調整・デバッグの項目がそろう', game.shownAfter === 8 && game.perTab.tuning.shown.join() === 'sensSlider,tuningResetBtn' && game.perTab.battle.shown.join() === 'enemyAttackBtn,rivalBtn,areaTestBtn,frameVanguardBtn' && game.perTab.dev.shown.join() === 'commsDebugBtn,invincibleDebugBtn' && !game.perTab.dev.general && game.reclosed === 0, game.perTab);
+    check('設定: 下端が画面の中に収まり（はみ出す分は中でスクロール）、開き直すと最後のタブのまま', Object.values(game.perTab).every((x) => x.bottom <= x.vh) && game.reopenTab === 'dev', game);
     check('操作設定: インゲームの設定からも開け、保存した状態（ON）を出す', game.overlayFromGame && game.overlayLabel === 'ON', game);
     check('上下入力の反転: AIM コマンドの上下だけ逆になる（左右は同じ）', game.aim.normal[0] === game.aim.inverted[0] && game.aim.normal[1] !== 0 && game.aim.normal[1] === -game.aim.inverted[1], game.aim);
     check('上下入力の反転: 指の操作の表示は指の実際の動きのまま', game.vizDown === true, game);
@@ -1888,7 +1897,7 @@ async function openPage(browser, opts = {}) {
       if (document.getElementById('hudTopRight').classList.contains('minimized')) document.getElementById('hudMinToggleBtn').click();
       document.getElementById('tuningBtn').click();
       const out = { hiddenBefore: !shown('paramEditorBtn') };
-      document.getElementById('debugMenuBtn').click();
+      document.getElementById('drawerTabDev').click();
       out.btnShown = shown('paramEditorBtn');
       document.getElementById('paramEditorBtn').click();
       const ov = document.getElementById('paramOverlay');
@@ -1925,7 +1934,7 @@ async function openPage(browser, opts = {}) {
     await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
     await page.waitForTimeout(500);
     const b = await page.evaluate(() => {
-      const out = { ar: WEAPONS.AR.maxRange, dmg: WEAPONS.AR.totalDamage, tap: MECH_PARAMS.TAP_BOOST_SPEED, bl: WEAPONS.BL.maxRange, btnLabel: document.getElementById('paramEditorBtn').textContent };
+      const out = { ls: localStorage.getItem('bm.paramOverrides.v1'), ar: WEAPONS.AR.maxRange, dmg: WEAPONS.AR.totalDamage, tap: MECH_PARAMS.TAP_BOOST_SPEED, bl: WEAPONS.BL.maxRange, btnLabel: document.getElementById('paramEditorBtn').textContent };
       // 対人VS のあいだは docs の表の値に戻し、エディタは変更不可。終わったら戻す
       paramEditorSetSuspended(true);
       openParamEditor();
@@ -1937,7 +1946,7 @@ async function openPage(browser, opts = {}) {
       closeParamEditor();
       return out;
     });
-    check('パラメータエディタ: 設定の開発者向けの中にボタンがあり、押すと開く', a.hiddenBefore && a.btnShown && a.open, a);
+    check('パラメータエディタ: 設定の開発タブにボタンがあり、押すと開く', a.hiddenBefore && a.btnShown && a.open, a);
     check('パラメータエディタ: 武器の数値の項目がすべて並び、増減ボタンと入力で値がすぐ WEAPONS に入る', a.weaponRows === a.weaponKeys && a.weaponKeys >= 15 && a.ar.maxRange === 160 && a.ar.totalDamage === 250 && a.ar.changedRow, a.ar);
     check('パラメータエディタ: 最小射程 > 最大射程は警告し、↺ で初期値に戻る', a.warn && a.minBack === 5, a);
     check('パラメータエディタ: 機体の動きの項目がすべて並び、前ブーストの速さを変えるとタップの前ブーストに効く', a.mechRows === a.mechKeys && a.tapSpeed === 28.5 && Math.abs(a.tapVel - 28.5) < 0.01 && a.closed, a);

@@ -1688,15 +1688,33 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   box-shadow: 0 12px 28px rgba(var(--c-black), 0.65);
 }
 .tuning-drawer.open { display: flex; }
-/* 開発者向け（デバッグ・調整）は「開発者向け」を押したときだけ開く */
-.drawer-debug-panel {
-  display: none;
-  flex-direction: column;
-  gap: 8px;
-  padding: 2px 0 0 8px;
-  border-left: 2px solid rgba(var(--c-slate-400), 0.35);
+/* 設定のタブ（一般・操作感・バトル・開発）。タブの列は上に固定し、中身だけスクロールする */
+.drawer-tabs {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  margin: -12px -12px 2px;
+  padding: 10px 10px 8px;
+  background: rgba(var(--c-panel-bg), 0.8);
+  border-bottom: 1px solid rgba(var(--c-sky-400), 0.25);
+  border-radius: 12px 12px 0 0;
 }
-.drawer-debug-panel.open { display: flex; }
+.drawer-tab {
+  flex: 1;
+  padding: 7px 2px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.8);
+  border: 1px solid rgba(var(--c-slate-400), 0.3);
+  color: rgb(var(--c-slate-300));
+}
+.drawer-tab.on { background: rgba(var(--c-sky-500), 0.26); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.drawer-tab-panel { display: none; flex-direction: column; gap: 8px; }
+.drawer-tab-panel.on { display: flex; }
 
 .spec-box {
   background: rgba(var(--c-slate-800), 0.65);
@@ -2561,45 +2579,26 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </div>
 
       <div class="tuning-drawer hud-collapsible" id="tuningDrawer">
-        <div class="slider-item">
-          <div class="slider-head"><span data-i18n="drawer.hs_record">120秒モード記録</span><span class="val" id="hsSummaryVal">0撃破</span></div>
-          <div style="display:flex;gap:5px;margin-top:2px;">
-            <button type="button" class="hud-btn gold" id="highscoreBtn" style="flex:1;" data-i18n="drawer.highscore">🏆 ハイスコア</button>
-            <button type="button" class="hud-btn secondary" id="openMenuFromDrawerBtn" style="flex:1;" data-i18n="drawer.menu">☰ メニュー</button>
-          </div>
+        <!-- 設定はカテゴリごとのタブ（16-app-ui.js の setDrawerTab）。高さは画面の下端までに収め、はみ出す分は中でスクロール（fitTuningDrawer） -->
+        <div class="drawer-tabs" role="tablist">
+          <button type="button" class="drawer-tab on" role="tab" data-tab="general" id="drawerTabGeneral" data-i18n="drawer.tab_general">一般</button>
+          <button type="button" class="drawer-tab" role="tab" data-tab="tuning" id="drawerTabTuning" data-i18n="drawer.tab_tuning">操作感</button>
+          <button type="button" class="drawer-tab" role="tab" data-tab="battle" id="drawerTabBattle" data-i18n="drawer.tab_battle">バトル</button>
+          <button type="button" class="drawer-tab" role="tab" data-tab="dev" id="drawerTabDev" data-i18n="drawer.tab_dev">開発</button>
         </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn" id="drawerControlsBtn" style="width:100%;" data-i18n="drawer.controls">🎮 操作設定</button>
-        </div>
-        <div class="slider-item">
-          <button type="button" class="hud-btn secondary" id="debugMenuBtn" style="width:100%;" aria-expanded="false" data-i18n="drawer.debug_closed">🐞 開発者向け ▸</button>
-        </div>
-        <!-- 開発者向け（デバッグ・調整）: 「開発者向け」を押したときだけ開く。設定を閉じると畳む -->
-        <div class="drawer-debug-panel" id="debugMenuPanel">
+        <div class="drawer-tab-panel on" role="tabpanel" data-tab="general">
           <div class="slider-item">
-            <button type="button" class="hud-btn" id="paramEditorBtn" style="width:100%;">🛠 パラメータエディタ</button>
-          </div>
-          <div class="slider-item">
-            <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
-          </div>
-          <div class="slider-item">
-            <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
-          </div>
-          <div class="spec-box" id="weaponSpecBox"></div>
-          <div class="slider-item">
-            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.city.label">戦場市街地 (5x)</span></div>
+            <div class="slider-head"><span data-i18n="drawer.hs_record">120秒モード記録</span><span class="val" id="hsSummaryVal">0撃破</span></div>
             <div style="display:flex;gap:5px;margin-top:2px;">
-              <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
-              <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+              <button type="button" class="hud-btn gold" id="highscoreBtn" style="flex:1;" data-i18n="drawer.highscore">🏆 ハイスコア</button>
+              <button type="button" class="hud-btn secondary" id="openMenuFromDrawerBtn" style="flex:1;" data-i18n="drawer.menu">☰ メニュー</button>
             </div>
           </div>
           <div class="slider-item">
-            <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
-            <div style="display:flex;gap:5px;margin-top:2px;">
-              <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
-              <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
-            </div>
+            <button type="button" class="hud-btn" id="drawerControlsBtn" style="width:100%;" data-i18n="drawer.controls">🎮 操作設定</button>
           </div>
+        </div>
+        <div class="drawer-tab-panel" role="tabpanel" data-tab="tuning">
           <div class="slider-item">
             <div class="slider-head"><span data-i18n="drawer.sens">スワイプ感度（2.0x基準）</span><span class="val" id="sensVal">2.0x</span></div>
             <input type="range" id="sensSlider" min="0.5" max="3.5" step="0.1" value="2.0">
@@ -2622,6 +2621,34 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
           </div>
           <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="tuningResetBtn" style="width:100%;" data-i18n="drawer.reset_all">↺ 設定をすべて初期値に戻す</button>
+          </div>
+        </div>
+        <div class="drawer-tab-panel" role="tabpanel" data-tab="battle">
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="rivalBtn" style="width:100%;" data-i18n="drawer.rival_off">🤖 ライバル機: OFF</button>
+          </div>
+          <div class="spec-box" id="weaponSpecBox"></div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="area.select">バトルエリア選択</span><span class="val" id="areaStyleVal" data-i18n="area.city.label">戦場市街地 (5x)</span></div>
+            <div style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn" id="areaTestBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+              <button type="button" class="hud-btn secondary" id="areaCityBtn" style="flex:1;" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+            </div>
+          </div>
+          <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.raiden.val">TA-17 RAIDEN (雷電型)</span></div>
+            <div style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn secondary" id="frameVanguardBtn" style="flex:1;" data-i18n="frame.vanguard.btn">案A: VANGUARD</button>
+              <button type="button" class="hud-btn" id="frameIroncladBtn" style="flex:1;background:rgba(56,189,248,0.28);border-color:#38bdf8;color:#fff;" data-i18n="frame.raiden.btn">TA-17 雷電型</button>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-tab-panel" role="tabpanel" data-tab="dev">
+          <div class="slider-item">
+            <button type="button" class="hud-btn" id="paramEditorBtn" style="width:100%;">🛠 パラメータエディタ</button>
           </div>
           <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
@@ -2652,7 +2679,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00184.20261221_23-41-47</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00185.20261221_23-49-34</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2809,8 +2836,6 @@ const BM_TEXTS = {
     'drawer.comms_debug_off': '🐞 通話デバッグ: OFF',
     'drawer.comms_debug_on': '🐞 通話デバッグ: ON（全セリフを自動再生）',
     'drawer.controls': '🎮 操作設定',
-    'drawer.debug_closed': '🐞 開発者向け ▸',
-    'drawer.debug_open': '🐞 開発者向け ▾',
     'drawer.enemy_ai': '敵AIの攻撃動作',
     'drawer.enemy_atk_off': '敵の攻撃: OFF',
     'drawer.enemy_atk_on': '敵の攻撃: ON',
@@ -2828,6 +2853,10 @@ const BM_TEXTS = {
     'drawer.rival_on': '🤖 ライバル機: ON（自機と同じ性能）',
     'drawer.sens': 'スワイプ感度（2.0x基準）',
     'drawer.spring': 'ばねカメラ追従',
+    'drawer.tab_battle': 'バトル',
+    'drawer.tab_dev': '開発',
+    'drawer.tab_general': '一般',
+    'drawer.tab_tuning': '操作感',
     'emblem.1': '翼剣',
     'emblem.2': '光輪十字',
     'emblem.3': '審判の眼',
@@ -3091,8 +3120,6 @@ const BM_TEXTS = {
     'drawer.comms_debug_off': '🐞 Comms debug: OFF',
     'drawer.comms_debug_on': '🐞 Comms debug: ON (auto-plays all lines)',
     'drawer.controls': '🎮 Controls',
-    'drawer.debug_closed': '🐞 Developer ▸',
-    'drawer.debug_open': '🐞 Developer ▾',
     'drawer.enemy_ai': 'Enemy AI attacks',
     'drawer.enemy_atk_off': 'Enemy attack: OFF',
     'drawer.enemy_atk_on': 'Enemy attack: ON',
@@ -3110,6 +3137,10 @@ const BM_TEXTS = {
     'drawer.rival_on': '🤖 Rival: ON (same performance as yours)',
     'drawer.sens': 'Swipe sensitivity (2.0x baseline)',
     'drawer.spring': 'Spring camera follow',
+    'drawer.tab_battle': 'Battle',
+    'drawer.tab_dev': 'Dev',
+    'drawer.tab_general': 'General',
+    'drawer.tab_tuning': 'Handling',
     'emblem.1': 'Winged Blade',
     'emblem.2': 'Halo Cross',
     'emblem.3': 'Eye of Judgment',
@@ -31372,28 +31403,41 @@ resetBtn.addEventListener('click', () => {
     resetAll();
   }
 });
-// 開発者向け（デバッグ・調整）の開閉。設定を閉じたら畳む（開き直すと畳んだ状態から）
-function setDebugMenuOpen(open) {
-  const panel = document.getElementById('debugMenuPanel');
-  const btn = document.getElementById('debugMenuBtn');
-  if (!panel || !btn) return;
-  panel.classList.toggle('open', open);
-  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  btn.textContent = open ? tx('drawer.debug_open') : tx('drawer.debug_closed');
+// 設定はカテゴリごとのタブ（一般・操作感・バトル・開発）。最後に開いたタブを覚えておく（この起動のあいだ）
+let drawerTab = 'general';
+function setDrawerTab(tab) {
+  drawerTab = tab;
+  tuningDrawer.querySelectorAll('.drawer-tab').forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  tuningDrawer.querySelectorAll('.drawer-tab-panel').forEach((p) => p.classList.toggle('on', p.dataset.tab === tab));
+  tuningDrawer.scrollTop = 0;
+  fitTuningDrawer();
+}
+// 設定の高さを画面の下端までに収める（はみ出す分は中でスクロール）。
+// vh は使わない（iPhone のホーム画面アプリでは実際より大きく報告される）。開いた位置から、実際の表示領域の下端まで測る
+const DRAWER_BOTTOM_GAP = 12;   // px
+function fitTuningDrawer() {
+  if (!tuningDrawer.classList.contains('open')) return;
+  const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  const top = tuningDrawer.getBoundingClientRect().top;
+  tuningDrawer.style.maxHeight = `${Math.max(160, Math.floor(vh - top - DRAWER_BOTTOM_GAP))}px`;
 }
 tuningBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   tuningDrawer.classList.toggle('open');
-  if (!tuningDrawer.classList.contains('open')) setDebugMenuOpen(false);
+  if (tuningDrawer.classList.contains('open')) setDrawerTab(drawerTab);
 });
-{
-  const debugBtn = document.getElementById('debugMenuBtn');
-  if (debugBtn) debugBtn.addEventListener('click', () => {
-    MechAudio.playUiClick();
-    setDebugMenuOpen(!document.getElementById('debugMenuPanel').classList.contains('open'));
-  });
-}
+tuningDrawer.querySelectorAll('.drawer-tab').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.playUiClick();
+  setDrawerTab(b.dataset.tab);
+}));
+window.addEventListener('resize', fitTuningDrawer);
+window.addEventListener('orientationchange', () => setTimeout(fitTuningDrawer, 300));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitTuningDrawer);
 
 function updateFrameButtonsUI() {
   const isVanguard = playerFrameStyle === 'VANGUARD';
