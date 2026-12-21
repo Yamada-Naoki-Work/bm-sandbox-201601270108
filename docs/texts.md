@@ -60,6 +60,11 @@
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |
 | home.title | ホーム画面に追加 | Add to Home Screen |
 | home.guide_ios | Safari の画面下（iPad は右上）の<b>共有ボタン</b>（四角から上向きの矢印）をタップし、<b>「ホーム画面に追加」</b>を選んでください。<br>見つからないときは共有メニューを下へスクロールしてください。 | Tap the <b>Share</b> button (a square with an up arrow) at the bottom of Safari (top right on iPad), then choose <b>"Add to Home Screen"</b>.<br>If you cannot find it, scroll down the share menu. |
+| home.guide_inapp_ios | アプリの中で開いたページ（LINE・X・Gmail など）からは、ホーム画面に追加できません。<br><b>Safari で開き直して</b>から、もう一度このボタンを押してください。<br>画面の右下や右上の <b>⋯ や共有ボタン</b>から「Safari で開く」を選ぶか、下のボタンで URL をコピーして Safari に貼り付けてください。 | Pages opened inside an app (LINE, X, Gmail, etc.) cannot be added to the Home Screen.<br><b>Reopen this page in Safari</b>, then press this button again.<br>Choose "Open in Safari" from the <b>⋯ or Share</b> button, or copy the URL below and paste it into Safari. |
+| home.guide_inapp_android | アプリの中で開いたページ（LINE・X・Gmail など）からは、ホーム画面に追加できません。<br><b>Chrome で開き直して</b>から、もう一度このボタンを押してください。<br>画面の <b>︙ メニュー</b>から「ブラウザで開く」を選ぶか、下のボタンで URL をコピーして Chrome に貼り付けてください。 | Pages opened inside an app (LINE, X, Gmail, etc.) cannot be added to the Home Screen.<br><b>Reopen this page in Chrome</b>, then press this button again.<br>Choose "Open in browser" from the <b>︙ menu</b>, or copy the URL below and paste it into Chrome. |
+| home.open_external | 外部ブラウザで開く | Open in external browser |
+| home.copy_url | URLをコピー | Copy URL |
+| home.copied | コピーしました | Copied |
 | home.guide_other | ブラウザのメニュー（︙ や ≡）を開き、<b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>を選んでください。 | Open the browser menu (︙ or ≡) and choose <b>"Add to Home Screen"</b> or <b>"Install app"</b>. |
 | menu.test.title | テストモード | Test Mode |
 | menu.test.desc | 自由に挙動・武装・カメラをテスト | Freely test movement, weapons and camera |

@@ -32,7 +32,7 @@ function check(name, cond, extra) {
 }
 
 async function openPage(browser, opts = {}) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: opts.dpr ?? 1 });
+  const ctx = await browser.newContext(Object.assign({ viewport: { width: 390, height: 844 }, deviceScaleFactor: opts.dpr ?? 1 }, opts.userAgent ? { userAgent: opts.userAgent } : {}));
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -1330,6 +1330,23 @@ async function openPage(browser, opts = {}) {
     check('常時表示（横）: 下部の、操作している指と反対側（右手なら左下）', landR.inDock && landR.left < 40 && landR.bottom > landR.vh - 60, landR);
     check('常時表示（横）: 左手なら右下で、エンブレムは画面の端側（右）', landL.right > landL.vw - 40 && landL.emblemRightOfText, landL);
     check('パイロット登録: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 23. ホーム画面に追加: アプリ内ブラウザ（LINE など）でもボタンを出し、Safari / Chrome で開き直す方法を案内する ---
+  if (want('23')) {
+    const { page, errors, ctx } = await openPage(browser, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Line/14.20.0' });
+    const r = await page.evaluate(() => {
+      const btn = document.getElementById('menuHomeInstallBtn');
+      const out = { inApp: detectInAppBrowser(), shown: getComputedStyle(btn).display !== 'none' };
+      btn.click();
+      out.text = document.getElementById('homeInstallBody').textContent;
+      out.ext = getComputedStyle(document.getElementById('homeInstallExternalBtn')).display !== 'none';
+      out.copy = getComputedStyle(document.getElementById('homeInstallCopyBtn')).display !== 'none';
+      return out;
+    });
+    check('ホーム画面に追加（アプリ内ブラウザ）: ボタンを出し、Safari で開き直す案内・外部ブラウザで開く・URL コピーを出す', r.inApp === 'line' && r.shown && r.text.includes('Safari') && r.ext && r.copy, r);
+    check('ホーム画面に追加（アプリ内ブラウザ）: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

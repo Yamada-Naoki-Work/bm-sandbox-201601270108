@@ -15,7 +15,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00135.20261221_14-10-22">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00136.20261221_14-18-15">
 </head>
 <body>
   <button type="button" class="force-err-trigger" id="forceErrTrigger">ERR LOG (0)</button>
@@ -29,7 +29,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -117,6 +117,8 @@
       <div class="pilot-setup-card">
         <div class="pilot-setup-title" id="homeInstallTitle" data-i18n="home.title">ホーム画面に追加</div>
         <div class="home-install-body" id="homeInstallBody"></div>
+        <button type="button" class="menu-area-btn hidden" id="homeInstallExternalBtn" data-i18n="home.open_external">外部ブラウザで開く</button>
+        <button type="button" class="menu-area-btn hidden" id="homeInstallCopyBtn" data-i18n="home.copy_url">URLをコピー</button>
         <button type="button" class="pilot-setup-ok" id="homeInstallCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
@@ -343,7 +345,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00135.20261221_14-10-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00136.20261221_14-18-15</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -359,20 +361,20 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00135.20261221_14-10-22"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00136.20261221_14-18-15"></script>
 </body>
 </html>

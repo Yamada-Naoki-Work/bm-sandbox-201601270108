@@ -2142,6 +2142,8 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       <div class="pilot-setup-card">
         <div class="pilot-setup-title" id="homeInstallTitle" data-i18n="home.title">ホーム画面に追加</div>
         <div class="home-install-body" id="homeInstallBody"></div>
+        <button type="button" class="menu-area-btn hidden" id="homeInstallExternalBtn" data-i18n="home.open_external">外部ブラウザで開く</button>
+        <button type="button" class="menu-area-btn hidden" id="homeInstallCopyBtn" data-i18n="home.copy_url">URLをコピー</button>
         <button type="button" class="pilot-setup-ok" id="homeInstallCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
@@ -2368,7 +2370,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00135.20261221_14-10-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00136.20261221_14-18-15</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2593,8 +2595,13 @@ const BM_TEXTS = {
     'frame.raiden.val': 'TA-17 RAIDEN (雷電型)',
     'frame.vanguard.btn': '案A: VANGUARD',
     'frame.vanguard.val': 'VANGUARD (高機動型)',
+    'home.copied': 'コピーしました',
+    'home.copy_url': 'URLをコピー',
+    'home.guide_inapp_android': 'アプリの中で開いたページ（LINE・X・Gmail など）からは、ホーム画面に追加できません。<br><b>Chrome で開き直して</b>から、もう一度このボタンを押してください。<br>画面の <b>︙ メニュー</b>から「ブラウザで開く」を選ぶか、下のボタンで URL をコピーして Chrome に貼り付けてください。',
+    'home.guide_inapp_ios': 'アプリの中で開いたページ（LINE・X・Gmail など）からは、ホーム画面に追加できません。<br><b>Safari で開き直して</b>から、もう一度このボタンを押してください。<br>画面の右下や右上の <b>⋯ や共有ボタン</b>から「Safari で開く」を選ぶか、下のボタンで URL をコピーして Safari に貼り付けてください。',
     'home.guide_ios': 'Safari の画面下（iPad は右上）の<b>共有ボタン</b>（四角から上向きの矢印）をタップし、<b>「ホーム画面に追加」</b>を選んでください。<br>見つからないときは共有メニューを下へスクロールしてください。',
     'home.guide_other': 'ブラウザのメニュー（︙ や ≡）を開き、<b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>を選んでください。',
+    'home.open_external': '外部ブラウザで開く',
     'home.title': 'ホーム画面に追加',
     'hs.best_deaths_label': '最小被撃破:',
     'hs.best_kills_label': '最大撃破:',
@@ -2790,8 +2797,13 @@ const BM_TEXTS = {
     'frame.raiden.val': 'TA-17 RAIDEN (lightning type)',
     'frame.vanguard.btn': 'Option A: VANGUARD',
     'frame.vanguard.val': 'VANGUARD (high mobility)',
+    'home.copied': 'Copied',
+    'home.copy_url': 'Copy URL',
+    'home.guide_inapp_android': 'Pages opened inside an app (LINE, X, Gmail, etc.) cannot be added to the Home Screen.<br><b>Reopen this page in Chrome</b>, then press this button again.<br>Choose "Open in browser" from the <b>︙ menu</b>, or copy the URL below and paste it into Chrome.',
+    'home.guide_inapp_ios': 'Pages opened inside an app (LINE, X, Gmail, etc.) cannot be added to the Home Screen.<br><b>Reopen this page in Safari</b>, then press this button again.<br>Choose "Open in Safari" from the <b>⋯ or Share</b> button, or copy the URL below and paste it into Safari.',
     'home.guide_ios': 'Tap the <b>Share</b> button (a square with an up arrow) at the bottom of Safari (top right on iPad), then choose <b>"Add to Home Screen"</b>.<br>If you cannot find it, scroll down the share menu.',
     'home.guide_other': 'Open the browser menu (︙ or ≡) and choose <b>"Add to Home Screen"</b> or <b>"Install app"</b>.',
+    'home.open_external': 'Open in external browser',
     'home.title': 'Add to Home Screen',
     'hs.best_deaths_label': 'Fewest deaths:',
     'hs.best_kills_label': 'Most kills:',
@@ -4282,7 +4294,9 @@ function syncPilotBadge(playing, landscape, hand) {
 //  - Android の Chrome など: ブラウザのインストール確認（beforeinstallprompt）を出す
 //  - iPhone / iPad の Safari: 仕組み上ボタンから追加できないので、共有ボタンからの手順を案内する
 //  - それ以外・確認が出せないとき: ブラウザのメニューからの手順を案内する
-//  - ホーム画面から起動しているとき（standalone / fullscreen）はボタンを出さない
+//  - アプリ内ブラウザ（LINE・X・Instagram・Gmail など）はホーム画面に追加できないので、Safari / Chrome で開き直す方法を案内する
+//    （LINE は外部ブラウザで開くボタン、それ以外は URL のコピー）
+//  - ホーム画面から起動しているとき（standalone / fullscreen）はボタンを出さない。アプリ内ブラウザは同じ判定に引っかかることがあるので除く
 // manifest.webmanifest と icons/ を使う（単一HTML版ではファイルが無いので、案内だけになる）
 // 主な定義: openHomeInstallGuide
 // ============================================================================
@@ -4299,10 +4313,20 @@ window.addEventListener('appinstalled', () => {
   if (btn) btn.classList.add('hidden');
 });
 
+// アプリ内ブラウザ（アプリの中で開いたページ）か。'line' / 'other' / ''
+function detectInAppBrowser() {
+  const ua = navigator.userAgent || '';
+  if (/\bLine\//i.test(ua)) return 'line';
+  if (/FBAN|FBAV|FB_IAB|Instagram|Twitter|MicroMessenger|KAKAOTALK|GSA\/|; wv\)/i.test(ua)) return 'other';
+  // iPhone / iPad で "Safari/" を名乗らないのはアプリ内の WebView（Chrome・Firefox・Edge の iOS 版は除く）
+  if (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)) return 'other';
+  return '';
+}
 function isRunningFromHomeScreen() {
   try {
-    if (window.navigator.standalone === true) return true;   // iOS
-    return ['standalone', 'fullscreen', 'minimal-ui'].some((m) => window.matchMedia && window.matchMedia(`(display-mode: ${m})`).matches);
+    if (window.navigator.standalone === true) return true;   // iOS のホーム画面から起動
+    if (detectInAppBrowser()) return false;
+    return ['standalone', 'fullscreen'].some((m) => window.matchMedia && window.matchMedia(`(display-mode: ${m})`).matches);
   } catch (_) { return false; }
 }
 function isIOSDevice() {
@@ -4314,11 +4338,37 @@ function isIOSDevice() {
 function openHomeInstallGuide(kind) {
   const ov = document.getElementById('homeInstallOverlay');
   if (!ov) return;
-  document.getElementById('homeInstallBody').innerHTML = kind === 'ios' ? tx('home.guide_ios') : tx('home.guide_other');
+  const body = kind === 'ios' ? tx('home.guide_ios')
+    : kind === 'inapp' ? (isIOSDevice() ? tx('home.guide_inapp_ios') : tx('home.guide_inapp_android'))
+    : tx('home.guide_other');
+  document.getElementById('homeInstallBody').innerHTML = body;
+  const inApp = detectInAppBrowser();
+  const extBtn = document.getElementById('homeInstallExternalBtn');
+  const copyBtn = document.getElementById('homeInstallCopyBtn');
+  if (extBtn) extBtn.classList.toggle('hidden', !(kind === 'inapp' && inApp === 'line'));
+  if (copyBtn) { copyBtn.classList.toggle('hidden', kind !== 'inapp'); copyBtn.textContent = tx('home.copy_url'); }
   ov.classList.add('open');
+}
+// LINE は URL に openExternalBrowser=1 を付けると外部ブラウザで開く
+function openInExternalBrowser() {
+  const u = new URL(window.location.href);
+  u.searchParams.set('openExternalBrowser', '1');
+  window.location.href = u.toString();
+}
+async function copyPageUrl() {
+  const btn = document.getElementById('homeInstallCopyBtn');
+  const url = window.location.href.split('#')[0];
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch (_) {
+    try {   // 古い WebView 向け
+      const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); ok = document.execCommand('copy'); ta.remove();
+    } catch (_) {}
+  }
+  if (btn) btn.textContent = ok ? tx('home.copied') : url;
 }
 
 async function onHomeInstallClick() {
+  if (detectInAppBrowser()) { openHomeInstallGuide('inapp'); return; }
   if (homeInstallPrompt) {
     const p = homeInstallPrompt;
     homeInstallPrompt = null;   // 確認は1回しか出せない
@@ -4336,6 +4386,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!btn) return;
   if (isRunningFromHomeScreen()) { btn.classList.add('hidden'); return; }
   btn.addEventListener('click', onHomeInstallClick);
+  const ext = document.getElementById('homeInstallExternalBtn');
+  if (ext) ext.addEventListener('click', openInExternalBrowser);
+  const copy = document.getElementById('homeInstallCopyBtn');
+  if (copy) copy.addEventListener('click', copyPageUrl);
   const close = document.getElementById('homeInstallCloseBtn');
   if (close) close.addEventListener('click', () => document.getElementById('homeInstallOverlay').classList.remove('open'));
 });

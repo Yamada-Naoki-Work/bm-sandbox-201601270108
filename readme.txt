@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00136.20261221_14-18-15]
+- Fixed the "Add to Home Screen" button not appearing in in-app browsers (pages opened inside LINE, X, Instagram, Gmail and similar apps). Those browsers can report the same display mode as a home screen app, so the button was hidden as if the game were already installed. In-app browsers are now detected (detectInAppBrowser in js/16-home-install.js) and the button is always shown there
+- In-app browsers cannot add pages to the Home Screen themselves, so the button now explains how to reopen the page in Safari (iPhone / iPad) or Chrome (Android). In LINE an "Open in external browser" button reopens the page in the phone's browser (openExternalBrowser=1); everywhere in-app a "Copy URL" button copies the address to paste into the browser
+- New texts: home.guide_inapp_ios, home.guide_inapp_android, home.open_external, home.copy_url, home.copied
+- tests/smoke.js: new section 23 checks the button and the guidance with a LINE user agent
+
 [Ver.1.02.00135.20261221_14-10-22]
 - New: "Add to Home Screen" button in the main menu. On browsers that support installing web apps (such as Chrome on Android), it opens the browser's install prompt. On iPhone / iPad Safari, which cannot add from a button, it shows how to do it from the Share button. Elsewhere, or if the prompt cannot be shown, it explains how to use the browser menu. The button is hidden when the game was started from the home screen (js/16-home-install.js)
 - Added a web app manifest (manifest.webmanifest: name, fullscreen display, dark theme) and home screen icons (icons/icon-192.png, icons/icon-512.png, icons/apple-touch-icon.png; the Winged Blade emblem on a dark background), plus the iOS home screen meta tags in index.html. The single-file build only shows the instructions, since it has no manifest or icon files next to it
