@@ -1372,7 +1372,8 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .pilot-badge-mech { font-size: 12.5px; font-weight: 900; letter-spacing: 0.03em; color: rgb(var(--c-white)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pilot-badge-dock {
   opacity: 0.8;
-  position: absolute;
+  /* 画面下部のバージョン表記（position: fixed）と同じ基準で置く。ゲーム画面の大きさの報告がずれても、バージョン表記が見えていれば一緒に見える */
+  position: fixed;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
   left: max(10px, env(safe-area-inset-left, 0px));
   pointer-events: none;
