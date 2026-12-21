@@ -2517,7 +2517,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00170.20261221_20-05-16</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00171.20261221_20-11-39</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -10014,12 +10014,16 @@ function buildMechRig(palette, style = 'VANGUARD') {
   // 小型スラスターは見た目の追加なので、モデルの大きさ（boundRadius＝撃破時の爆発半径の基準）を測ったあとに付ける
   const deferredParts = [];
   const jetSprays = [];
+  // kind 'shoulder': 腕の付け根の外側。噴射口は外側・前寄り
+  // kind 'calf'    : 脹脛の真後ろ（左右の中央）。噴射口は後ろ向き（+Z が機体の後ろ）
   function addSideThruster(parent, side, x, y, z, spray, kind) {
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.2), shoulderPodMat);
+    const calf = kind === 'calf';
+    const pod = new THREE.Mesh(calf ? new THREE.BoxGeometry(0.13, 0.16, 0.12) : new THREE.BoxGeometry(0.14, 0.12, 0.2), shoulderPodMat);
     pod.position.set(x, y, z);
     parent.add(pod);
     const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.08, 8), shoulderPodMat);
-    bell.position.set(x + side * 0.07, y, z - 0.06);
+    if (calf) bell.position.set(x, y - 0.02, z + 0.07);
+    else bell.position.set(x + side * 0.07, y, z - 0.06);
     parent.add(bell);
     const length = 0.55;
     const fm = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
@@ -10034,12 +10038,12 @@ function buildMechRig(palette, style = 'VANGUARD') {
     parent.add(core);
     shoulderThrusters.push({ side, kind, parent, spray, bell, cone, core, flameMat: fm, coreMat: cm, length, pivot: bell.position.clone(), mouth: 0.04 + THRUSTER_MOUTH_GAP });
   }
-  // 脹脛の外側の小型スラスター（腕の付け根のものと同じ働き）。脚ごとにジェットの粒を持つ
-  function addCalfThrusters(x, y, z) {
+  // 脹脛の真後ろの小型スラスター（左右の中央、脹脛の装甲の後ろ）。後ろ・下へ噴く。脚ごとにジェットの粒を持つ
+  function addCalfThrusters(y, z) {
     [[leftLeg, -1], [rightLeg, 1]].forEach(([leg, side]) => {
       const spray = createJetSpray(leg.shinGroup, 128);
       jetSprays.push(spray);
-      addSideThruster(leg.shinGroup, side, side * x, y, z, spray, 'calf');
+      addSideThruster(leg.shinGroup, side, 0, y, z, spray, 'calf');
     });
   }
   // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
@@ -10121,7 +10125,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     }
     leftLeg = makeVanguardLeg(-1);
     rightLeg = makeVanguardLeg(1);
-    deferredParts.push(() => addCalfThrusters(0.20, -0.16, 0.08));
+    deferredParts.push(() => addCalfThrusters(-0.14, 0.31));   // 脹脛の装甲（後ろ端 z=0.27）のすぐ後ろ
 
     torsoPivot = new THREE.Group();
     torsoPivot.position.y = 0.14;
@@ -10311,7 +10315,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     }
     leftLeg = makeIroncladLeg(-1);
     rightLeg = makeIroncladLeg(1);
-    deferredParts.push(() => addCalfThrusters(0.18, -0.12, 0.10));
+    deferredParts.push(() => addCalfThrusters(-0.14, 0.35));   // 脹脛の装甲（後ろ端 z=0.31）のすぐ後ろ
 
     torsoPivot = new THREE.Group();
     torsoPivot.position.y = 0.12;
@@ -16776,6 +16780,8 @@ const THRUSTER_BACK_LIE_SCALE = 0.2;    // 首振りの限界を超えた分（�
 const THRUSTER_BACK_MAX_UP = 0.35;      // 炎が上へ向く限度（背中を焼かないよう）
 const THRUSTER_SHOULDER_INWARD = Math.sin(THREE.MathUtils.degToRad(5));   // 肩スラスターが内側へ向ける限度
 const THRUSTER_SHOULDER_MAX_BACK = Math.sin(THREE.MathUtils.degToRad(5)); // 肩スラスターが後ろへ向ける限度
+const THRUSTER_CALF_MIN_BACK = 0.25;    // 脹脛の真後ろのスラスターは、少なくともこれだけ後ろへ噴く（前へは向けない。脚を突き抜けないように）
+const THRUSTER_CALF_MAX_SIDE = 0.35;    // 脹脛のスラスターが左右へ向ける限度
 const THRUSTER_DIR_FOLLOW = 30;          // 向きの追従（/秒）。「ドンッ」の瞬間は即座に向ける
 const _thrY = new THREE.Vector3(0, 1, 0);
 const _thrQ = new THREE.Quaternion();
@@ -17019,19 +17025,28 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt, flash * backScale);
   }
 
-  // 小型スラスター（腕の付け根・脹脛）: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）を見せる。
-  // 向きは取り付け先（上半身・脛）の座標で決める
+  // 小型スラスター（腕の付け根・脹脛）。向きは取り付け先（上半身・脛）の座標で決める
+  //   腕の付け根: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）
+  //   脹脛（真後ろ）: 後ろへ噴く分（前進のブースト）と、下へ噴く分（上昇推力）
   for (let i = 0; i < rig.shoulderThrusters.length; i++) {
     const t = rig.shoulderThrusters[i];
     if (t.parent && t.parent !== rig.torsoPivot) { t.parent.getWorldQuaternion(_thrQ2).invert(); _thrEl.copy(_thrEw).applyQuaternion(_thrQ2); }
     else _thrEl.copy(_thrE);
-    const fwdPart = Math.max(0, -_thrEl.z);                 // 前へ噴く分
-    const outPart = Math.max(0, _thrEl.x * t.side);         // この肩の外側へ噴く分
     const downPart = Math.max(0, -_thrEw.y);                // 下へ噴く分（上昇推力。脚の傾きに左右されないようワールドの上下で測る）
-    const share = Math.min(1, fwdPart + outPart + downPart);
+    let share;
+    if (t.kind === 'calf') {
+      const backPart = Math.max(0, _thrEl.z);               // 後ろへ噴く分
+      share = Math.min(1, backPart + downPart);
+      _thrD.set(THREE.MathUtils.clamp(_thrEl.x, -THRUSTER_CALF_MAX_SIDE, THRUSTER_CALF_MAX_SIDE), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.max(_thrEl.z, THRUSTER_CALF_MIN_BACK));
+      if (_thrD.lengthSq() < 1e-6 || share * power < 0.02) _thrD.set(0, -0.35, 0.94);
+    } else {
+      const fwdPart = Math.max(0, -_thrEl.z);               // 前へ噴く分
+      const outPart = Math.max(0, _thrEl.x * t.side);       // この肩の外側へ噴く分
+      share = Math.min(1, fwdPart + outPart + downPart);
+      _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
+      if (_thrD.lengthSq() < 1e-6 || share * power < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
+    }
     const strength = share * power;
-    _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
-    if (_thrD.lengthSq() < 1e-6 || strength < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
     _thrD.normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
     placeThrusterAtMouth(t);

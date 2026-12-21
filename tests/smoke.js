@@ -1710,6 +1710,42 @@ async function openPage(browser, opts = {}) {
     check('通信検証（PCのカメラ）: スマホではボタンを出さない', out.phoneHidden === true, out);
   }
 
+  // --- 32. 脹脛のスラスターは脹脛の真後ろ（左右の中央）にあり、後ろ・下へ噴く（前進のブーストで光り、脚を突き抜けない） ---
+  if (want('32')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
+    const r = await page.evaluate(() => {
+      const out = {};
+      for (const style of ['IRONCLAD', 'VANGUARD']) {
+        if (playerFrameStyle !== style) switchPlayerFrameStyle(style);
+        window.__step(2);
+        const calves = playerRig.shoulderThrusters.filter((t) => t.kind === 'calf');
+        // 遮蔽物から離れた場所で止めてから、前へブースト
+        mech.pos.set(0, getGroundHeightAt(0, 42) + 0.05, 42); mech.vel.set(0, 0, 0); mech.yaw = 0; window.__step(120);
+        const idle = Math.max(...calves.map((t) => t.flameMat.opacity));
+        queueMechCommand(mech, { type: 'TAP' }); window.__step(4);
+        const dir = new THREE.Vector3();
+        out[style] = {
+          count: calves.length,
+          centered: calves.every((t) => Math.abs(t.pivot.x) < 1e-6),
+          behind: calves.every((t) => t.pivot.z > 0.3),
+          idle: +idle.toFixed(3),
+          boost: +Math.min(...calves.map((t) => t.flameMat.opacity)).toFixed(3),
+          backward: calves.every((t) => dir.set(0, 1, 0).applyQuaternion(t.cone.quaternion).z >= THRUSTER_CALF_MIN_BACK - 0.05),
+          state: mech.state
+        };
+      }
+      return out;
+    });
+    for (const style of ['IRONCLAD', 'VANGUARD']) {
+      const s = r[style];
+      check(`脹脛のスラスター（${style}）: 左右の脚とも脹脛の真後ろ（左右の中央）にある`, s.count === 2 && s.centered && s.behind, s);
+      check(`脹脛のスラスター（${style}）: 前進のブーストで光り、後ろ向きに噴く（止まっているときは消えている）`, s.idle < 0.05 && s.boost > 0.2 && s.backward, s);
+    }
+    check('脹脛のスラスター: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   endSection();
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);

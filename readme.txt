@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00171.20261221_20-11-39]
+- Calf thrusters moved from the outer side of each shin to directly behind the calf, centered left-right, just behind the calf armor (both frame designs; addCalfThrusters / addSideThruster kind 'calf' in js/game/05-mech-rig.js)
+- Because they now sit behind the leg, they fire backward and downward instead of forward/outward, so the flame never goes through the leg: they light up with forward boosts (exhaust backward) and with jumps and other upward thrust (exhaust downward). They never point forward (at least THRUSTER_CALF_MIN_BACK backward) and turn at most THRUSTER_CALF_MAX_SIDE to the sides (js/game/14-simulation.js). The shoulder thrusters are unchanged
+- Visual only: the behavior fingerprint was updated because only the particle counts changed (positions, HP, kills and all other game values are identical)
+- tests/smoke.js: new section 32 (calf thrusters centered behind the calf on both frames, dark when idle, lit and pointing backward during a forward boost)
+
 [Ver.1.02.00170.20261221_20-05-16]
 - Main menu > Network test page QR: the URL under the QR code is now a link, so tapping or clicking it opens the network test page on this device (a short hint below says so). The game QR window keeps its URL as plain text
 - Network test page: new "← Back to game" link at the top, since the Home Screen app has no browser back button

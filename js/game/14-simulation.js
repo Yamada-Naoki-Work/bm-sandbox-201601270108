@@ -72,6 +72,8 @@ const THRUSTER_BACK_LIE_SCALE = 0.2;    // 首振りの限界を超えた分（�
 const THRUSTER_BACK_MAX_UP = 0.35;      // 炎が上へ向く限度（背中を焼かないよう）
 const THRUSTER_SHOULDER_INWARD = Math.sin(THREE.MathUtils.degToRad(5));   // 肩スラスターが内側へ向ける限度
 const THRUSTER_SHOULDER_MAX_BACK = Math.sin(THREE.MathUtils.degToRad(5)); // 肩スラスターが後ろへ向ける限度
+const THRUSTER_CALF_MIN_BACK = 0.25;    // 脹脛の真後ろのスラスターは、少なくともこれだけ後ろへ噴く（前へは向けない。脚を突き抜けないように）
+const THRUSTER_CALF_MAX_SIDE = 0.35;    // 脹脛のスラスターが左右へ向ける限度
 const THRUSTER_DIR_FOLLOW = 30;          // 向きの追従（/秒）。「ドンッ」の瞬間は即座に向ける
 const _thrY = new THREE.Vector3(0, 1, 0);
 const _thrQ = new THREE.Quaternion();
@@ -315,19 +317,28 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     if (rig.jetSpray) emitJetSpray(rig.jetSpray, 'b' + i, t.cone, power * backScale, rig.flameCoreMat.color, 1, dt, flash * backScale);
   }
 
-  // 小型スラスター（腕の付け根・脹脛）: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）を見せる。
-  // 向きは取り付け先（上半身・脛）の座標で決める
+  // 小型スラスター（腕の付け根・脹脛）。向きは取り付け先（上半身・脛）の座標で決める
+  //   腕の付け根: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）
+  //   脹脛（真後ろ）: 後ろへ噴く分（前進のブースト）と、下へ噴く分（上昇推力）
   for (let i = 0; i < rig.shoulderThrusters.length; i++) {
     const t = rig.shoulderThrusters[i];
     if (t.parent && t.parent !== rig.torsoPivot) { t.parent.getWorldQuaternion(_thrQ2).invert(); _thrEl.copy(_thrEw).applyQuaternion(_thrQ2); }
     else _thrEl.copy(_thrE);
-    const fwdPart = Math.max(0, -_thrEl.z);                 // 前へ噴く分
-    const outPart = Math.max(0, _thrEl.x * t.side);         // この肩の外側へ噴く分
     const downPart = Math.max(0, -_thrEw.y);                // 下へ噴く分（上昇推力。脚の傾きに左右されないようワールドの上下で測る）
-    const share = Math.min(1, fwdPart + outPart + downPart);
+    let share;
+    if (t.kind === 'calf') {
+      const backPart = Math.max(0, _thrEl.z);               // 後ろへ噴く分
+      share = Math.min(1, backPart + downPart);
+      _thrD.set(THREE.MathUtils.clamp(_thrEl.x, -THRUSTER_CALF_MAX_SIDE, THRUSTER_CALF_MAX_SIDE), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.max(_thrEl.z, THRUSTER_CALF_MIN_BACK));
+      if (_thrD.lengthSq() < 1e-6 || share * power < 0.02) _thrD.set(0, -0.35, 0.94);
+    } else {
+      const fwdPart = Math.max(0, -_thrEl.z);               // 前へ噴く分
+      const outPart = Math.max(0, _thrEl.x * t.side);       // この肩の外側へ噴く分
+      share = Math.min(1, fwdPart + outPart + downPart);
+      _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
+      if (_thrD.lengthSq() < 1e-6 || share * power < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
+    }
     const strength = share * power;
-    _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
-    if (_thrD.lengthSq() < 1e-6 || strength < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
     _thrD.normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
     placeThrusterAtMouth(t);

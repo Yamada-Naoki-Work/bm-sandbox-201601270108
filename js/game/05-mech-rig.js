@@ -102,12 +102,16 @@ function buildMechRig(palette, style = 'VANGUARD') {
   // 小型スラスターは見た目の追加なので、モデルの大きさ（boundRadius＝撃破時の爆発半径の基準）を測ったあとに付ける
   const deferredParts = [];
   const jetSprays = [];
+  // kind 'shoulder': 腕の付け根の外側。噴射口は外側・前寄り
+  // kind 'calf'    : 脹脛の真後ろ（左右の中央）。噴射口は後ろ向き（+Z が機体の後ろ）
   function addSideThruster(parent, side, x, y, z, spray, kind) {
-    const pod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.2), shoulderPodMat);
+    const calf = kind === 'calf';
+    const pod = new THREE.Mesh(calf ? new THREE.BoxGeometry(0.13, 0.16, 0.12) : new THREE.BoxGeometry(0.14, 0.12, 0.2), shoulderPodMat);
     pod.position.set(x, y, z);
     parent.add(pod);
     const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.08, 8), shoulderPodMat);
-    bell.position.set(x + side * 0.07, y, z - 0.06);
+    if (calf) bell.position.set(x, y - 0.02, z + 0.07);
+    else bell.position.set(x + side * 0.07, y, z - 0.06);
     parent.add(bell);
     const length = 0.55;
     const fm = new THREE.MeshBasicMaterial({ color: palette.visor, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false, vertexColors: true });
@@ -122,12 +126,12 @@ function buildMechRig(palette, style = 'VANGUARD') {
     parent.add(core);
     shoulderThrusters.push({ side, kind, parent, spray, bell, cone, core, flameMat: fm, coreMat: cm, length, pivot: bell.position.clone(), mouth: 0.04 + THRUSTER_MOUTH_GAP });
   }
-  // 脹脛の外側の小型スラスター（腕の付け根のものと同じ働き）。脚ごとにジェットの粒を持つ
-  function addCalfThrusters(x, y, z) {
+  // 脹脛の真後ろの小型スラスター（左右の中央、脹脛の装甲の後ろ）。後ろ・下へ噴く。脚ごとにジェットの粒を持つ
+  function addCalfThrusters(y, z) {
     [[leftLeg, -1], [rightLeg, 1]].forEach(([leg, side]) => {
       const spray = createJetSpray(leg.shinGroup, 128);
       jetSprays.push(spray);
-      addSideThruster(leg.shinGroup, side, side * x, y, z, spray, 'calf');
+      addSideThruster(leg.shinGroup, side, 0, y, z, spray, 'calf');
     });
   }
   // 安定射撃モードのアンカー（踵の杭）。普段は隠しておき、打ち込むときに踵から斜め後ろ下へ伸びて地面に刺さる
@@ -209,7 +213,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     }
     leftLeg = makeVanguardLeg(-1);
     rightLeg = makeVanguardLeg(1);
-    deferredParts.push(() => addCalfThrusters(0.20, -0.16, 0.08));
+    deferredParts.push(() => addCalfThrusters(-0.14, 0.31));   // 脹脛の装甲（後ろ端 z=0.27）のすぐ後ろ
 
     torsoPivot = new THREE.Group();
     torsoPivot.position.y = 0.14;
@@ -399,7 +403,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     }
     leftLeg = makeIroncladLeg(-1);
     rightLeg = makeIroncladLeg(1);
-    deferredParts.push(() => addCalfThrusters(0.18, -0.12, 0.10));
+    deferredParts.push(() => addCalfThrusters(-0.14, 0.35));   // 脹脛の装甲（後ろ端 z=0.31）のすぐ後ろ
 
     torsoPivot = new THREE.Group();
     torsoPivot.position.y = 0.12;
