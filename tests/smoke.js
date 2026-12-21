@@ -1394,8 +1394,8 @@ async function openPage(browser, opts = {}) {
       return { r, errors };
     };
     const normal = await measure(false), full = await measure(true);
-    const COMPASS_TOP_LIFT = 64;   // 縦画面（安全領域 0 のテスト環境では下げない）
-    check('iPhone 全画面: 上部の UI を 44px 下げ、縦画面のコンパスはそれより 64px 上（普段の表示は変えない）', full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop - 44) < 1 && Math.abs(full.r.compass - normal.r.compass - Math.max(0, 44 - COMPASS_TOP_LIFT)) < 1 && normal.r.compass < 1, { normal: normal.r, full: full.r });
+    const statusBar = await (async () => { const { page: p4, ctx: c4 } = await openPage(browser); const v = await p4.evaluate(() => (document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]') || {}).content); await c4.close(); return v; })();
+    check('iPhone 全画面: ステータスバーの下からページを始める（black。black-translucent は画面下部に帯が残るので使わない）ので、上部の UI は下げない', statusBar === 'black' && full.r.cls && Math.abs(full.r.hudTop - normal.r.hudTop) < 1 && Math.abs(full.r.compass - normal.r.compass) < 1, { statusBar, normal: normal.r, full: full.r });
     // navigator.standalone（iPhone のホーム画面から起動）でクラスが付く
     const { page, ctx } = await openPage(browser);
     await page.addInitScript(() => { Object.defineProperty(navigator, 'standalone', { get: () => true }); });
@@ -1411,19 +1411,7 @@ async function openPage(browser, opts = {}) {
       await p2.setViewportSize({ width: 390, height: 844 }); await p2.evaluate(() => { window.dispatchEvent(new Event('resize')); window.__step(5); });
       const fill = await p2.evaluate(() => { const v = document.getElementById('viewport').getBoundingClientRect(), c = threeCanvas.getBoundingClientRect(); return { vh: innerHeight, vBottom: v.bottom, cBottom: c.bottom, rendererH: renderer.domElement.height / renderer.getPixelRatio() }; });
       await c2.close();
-      // iPhone 全画面: ページの高さが短く報告されても、ゲーム画面と全面のウィンドウは画面そのものの高さ（--ios-app-h）まで伸ばす
-    {
-      const { page: p3, ctx: c3 } = await openPage(browser);
-      const r3 = await p3.evaluate(() => {
-        document.documentElement.classList.add('ios-fullscreen');
-        document.documentElement.style.setProperty('--ios-app-h', (innerHeight + 59) + 'px');   // 本当の画面は 59px 長いとする
-        const v = document.getElementById('viewport').getBoundingClientRect(), m = document.getElementById('mainMenuOverlay').getBoundingClientRect(), f = document.getElementById('buildVersionFooter').getBoundingClientRect();
-        return { want: innerHeight + 59, v: v.height, m: m.height, fBottom: f.bottom };
-      });
-      await c3.close();
-      check('iPhone 全画面: ゲーム画面・メニュー・バージョン表記を画面の高さまで伸ばす', Math.abs(r3.v - r3.want) < 1 && Math.abs(r3.m - r3.want) < 1 && r3.fBottom > r3.want - 4 && r3.fBottom <= r3.want, r3);
-    }
-    check('回転: 横→縦に戻しても、ゲーム画面が画面の下端まで埋まる', Math.abs(fill.vBottom - fill.vh) < 1 && Math.abs(fill.cBottom - fill.vh) < 1 && Math.abs(fill.rendererH - fill.vh) < 2, fill);
+      check('回転: 横→縦に戻しても、ゲーム画面が画面の下端まで埋まる', Math.abs(fill.vBottom - fill.vh) < 1 && Math.abs(fill.cBottom - fill.vh) < 1 && Math.abs(fill.rendererH - fill.vh) < 2, fill);
     }
     check('iPhone 全画面: ページ例外なし', normal.errors.length === 0 && full.errors.length === 0, [normal.errors, full.errors]);
   }

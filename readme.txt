@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00144.20261221_15-31-59]
+- Fixed the black strip at the bottom of the screen in the iPhone home screen app (portrait). It is a known WebKit problem with home screen web apps that draw behind the status bar ("black-translucent"): the page is laid out shorter than the screen by the status bar height and the strip below it cannot be drawn into by the page at all, so the earlier CSS workarounds could not fill it. The status bar style is now "black": the page starts below the status bar and reaches the bottom of the screen. Because the page no longer sits under the status bar, its blur no longer covers the top UI, so the extra 44 px shift of the top UI is removed (--ui-top-extra is 0) and the screen-height workaround (--ios-app-h) was removed
+- Note: iOS remembers the status bar style when the icon is added. Remove the home screen icon and add it again to get the new layout
+- tests/smoke.js: section 24 now checks the status bar style and that the top UI is not shifted
+
 [Ver.1.02.00143.20261221_15-28-28]
 - In landscape the compass ring is no longer lowered in iPhone full screen: it sits right at the top edge as in a normal browser (the status bar blur only affects portrait). COMPASS_TOP_LIFT_PX in js/game/15-overlay2d.js
 

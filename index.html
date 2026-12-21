@@ -11,11 +11,12 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <!-- black-translucent（ステータスバーの裏までページを描く）は使わない: iOS のホーム画面アプリでは画面下部に何も描けない帯が残る（WebKit の不具合 313800） -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00143.20261221_15-28-28">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00144.20261221_15-31-59">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -30,7 +31,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -346,7 +347,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00143.20261221_15-28-28</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00144.20261221_15-31-59</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -362,20 +363,20 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00143.20261221_15-28-28"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00144.20261221_15-31-59"></script>
 </body>
 </html>

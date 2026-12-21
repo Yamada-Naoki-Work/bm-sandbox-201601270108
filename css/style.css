@@ -270,12 +270,9 @@ html, body {
   pointer-events: auto;
 }
 .main-menu-overlay.hidden { display: none; }
-html.ios-fullscreen { --ui-top-extra: 44px; }
-/* iPhone 全画面: ゲーム画面と全面のウィンドウは画面そのものの高さ（--ios-app-h、js/16-home-install.js）まで伸ばす */
-html.ios-fullscreen #viewport { height: var(--ios-app-h, 100lvh); }
-html.ios-fullscreen .main-menu-overlay,
-html.ios-fullscreen .pilot-setup-overlay { bottom: auto; height: var(--ios-app-h, 100%); }
-html.ios-fullscreen .build-version-footer { bottom: auto; top: calc(var(--ios-app-h, 100lvh) - 12px); }
+/* iPhone のホーム画面アプリは、ステータスバーの下からページが始まる（status-bar-style: black）ので、上端のぼかしは掛からず下げる必要もない。
+   古い black-translucent のまま追加されたアイコンでも同じ表示にするため、ぼかし分の下げ（--ui-top-extra）は 0 のまま */
+html.ios-fullscreen { --ui-top-extra: 0px; }
 /* 上部の UI の基準位置を JS（コンパスの描画）が読むための見えない目印 */
 .ui-top-probe { position: fixed; left: 0; width: 0; height: 0; top: calc(env(safe-area-inset-top, 0px) + var(--ui-top-extra)); pointer-events: none; visibility: hidden; }
 /* パイロット登録（js/15-pilot-profile.js）: メインメニューの上に重ねるフローティングウィンドウ */
