@@ -81,7 +81,7 @@ function updateMechRig(dt, elapsedSec) {
   for (let i = 0; i < playerRig.thrusterFlames.length; i++) {
     const cone = playerRig.thrusterFlames[i];
     const pulse = 0.85 + Math.sin(elapsedSec * 36.0 + i * 1.7) * 0.22;
-    cone.scale.set(VERNIER_FX_SCALE, (isBoosting ? pulse * 1.25 : 0.4) * VERNIER_FX_SCALE, VERNIER_FX_SCALE);
+    cone.scale.set(1.0, isBoosting ? pulse * 1.25 : 0.4, 1.0);
   }
   for (let i = 0; i < playerRig.wingBinders.length; i++) {
     const wb = playerRig.wingBinders[i];

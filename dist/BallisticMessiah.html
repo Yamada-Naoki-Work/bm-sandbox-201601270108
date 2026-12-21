@@ -2147,7 +2147,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00111.20261221_10-34-32</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00112.20261221_10-36-52</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6401,11 +6401,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8).translate(0, 0.95 / 2, 0), flameMat);   // 根元を原点に（縮めても噴射口から離れない）
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8), flameMat);
       cone.rotation.x = Math.PI / 2 + 0.2;
       cone.position.set(tx, ty - 0.08, 1.12);
-      cone.position.y -= Math.cos(cone.rotation.x) * 0.95 / 2;   // 従来の中心位置から根元の位置へ
-      cone.position.z -= Math.sin(cone.rotation.x) * 0.95 / 2;
       torsoPivot.add(cone);
       thrusterFlames.push(cone);
     });
@@ -6602,11 +6600,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8).translate(0, 1.05 / 2, 0), flameMat);   // 根元を原点に（縮めても噴射口から離れない）
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8), flameMat);
       cone.rotation.x = Math.PI / 2 + 0.24;
       cone.position.set(tx, 0.08, 1.32);
-      cone.position.y -= Math.cos(cone.rotation.x) * 1.05 / 2;   // 従来の中心位置から根元の位置へ
-      cone.position.z -= Math.sin(cone.rotation.x) * 1.05 / 2;
       torsoPivot.add(cone);
       thrusterFlames.push(cone);
     });
@@ -7128,20 +7124,20 @@ function syncParticleInstances() {
   }
 }
 
-// 被弾・バーニアの粒の大きさ（粒の大きさ・散らばり・飛ぶ速さにまとめて掛ける倍率）
+// 被弾・バーニアの粒ひとつひとつの大きさの倍率（散らばり・速さ・数は変えない）
 const HIT_FX_SCALE = 0.5;       // 被弾したときの火花（自機・敵・ライバル機）
-const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・逆噴射の噴射粒と、背中の噴射炎）
+const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・後退・逆噴射の噴射粒）
 
-// scale: 粒の大きさ・散らばり・速さの倍率（1 = 従来）
-function spawnParticles(pos, velBase, colorHex, count, spread = 5, scale = 1) {
+// size: 粒ひとつの大きさの倍率（1 = 従来）
+function spawnParticles(pos, velBase, colorHex, count, spread = 5, size = 1) {
   for (let i = 0; i < count; i++) {
-    const x = pos.x + (fxRandom() - 0.5) * 0.5 * scale;
-    const y = pos.y + (0.4 + fxRandom() * 0.8) * scale;
-    const z = pos.z + (fxRandom() - 0.5) * 0.5 * scale;
-    const vx = (velBase.x + (fxRandom() - 0.5) * spread) * scale;
-    const vy = (velBase.y + fxRandom() * (spread * 0.7)) * scale;
-    const vz = (velBase.z + (fxRandom() - 0.5) * spread) * scale;
-    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, scale);
+    const x = pos.x + (fxRandom() - 0.5) * 0.5;
+    const y = pos.y + 0.4 + fxRandom() * 0.8;
+    const z = pos.z + (fxRandom() - 0.5) * 0.5;
+    const vx = velBase.x + (fxRandom() - 0.5) * spread;
+    const vy = velBase.y + fxRandom() * (spread * 0.7);
+    const vz = velBase.z + (fxRandom() - 0.5) * spread;
+    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, size);
   }
 }
 
@@ -12801,7 +12797,7 @@ function updateMechRig(dt, elapsedSec) {
   for (let i = 0; i < playerRig.thrusterFlames.length; i++) {
     const cone = playerRig.thrusterFlames[i];
     const pulse = 0.85 + Math.sin(elapsedSec * 36.0 + i * 1.7) * 0.22;
-    cone.scale.set(VERNIER_FX_SCALE, (isBoosting ? pulse * 1.25 : 0.4) * VERNIER_FX_SCALE, VERNIER_FX_SCALE);
+    cone.scale.set(1.0, isBoosting ? pulse * 1.25 : 0.4, 1.0);
   }
   for (let i = 0; i < playerRig.wingBinders.length; i++) {
     const wb = playerRig.wingBinders[i];

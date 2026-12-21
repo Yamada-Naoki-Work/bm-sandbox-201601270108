@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00112.20261221_10-36-52]
+- Corrected the previous change: only the size of each individual particle is reduced (0.5x) for hit sparks and vernier jet particles. Their spread, speed and count are back to how they were before 00111, and the boost flame cones on the back are back to their original size and shape (HIT_FX_SCALE / VERNIER_FX_SCALE in js/game/06-world-effects.js now only scale the particle size; the sixth argument of spawnParticles is now size). Visual only
+
 [Ver.1.02.00111.20261221_10-34-32]
 - Smaller hit effects: the sparks shown when a bullet hits the player, an enemy or the rival mech are now 0.5x in particle size, spread and speed (HIT_FX_SCALE in js/game/06-world-effects.js). Impact sparks on walls and the ground, destruction and explosion effects are unchanged
 - Smaller vernier (thruster) effects: the jet particles of the tap dash, slides, jumps, back steps and retro thrust, and the boost flames on the back, are now 0.5x (VERNIER_FX_SCALE). The flame cones now grow and shrink from the nozzle instead of from their middle, so they stay attached when short. spawnParticles takes a new scale argument (default 1). Visual only

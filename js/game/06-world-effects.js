@@ -406,20 +406,20 @@ function syncParticleInstances() {
   }
 }
 
-// 被弾・バーニアの粒の大きさ（粒の大きさ・散らばり・飛ぶ速さにまとめて掛ける倍率）
+// 被弾・バーニアの粒ひとつひとつの大きさの倍率（散らばり・速さ・数は変えない）
 const HIT_FX_SCALE = 0.5;       // 被弾したときの火花（自機・敵・ライバル機）
-const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・逆噴射の噴射粒と、背中の噴射炎）
+const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・後退・逆噴射の噴射粒）
 
-// scale: 粒の大きさ・散らばり・速さの倍率（1 = 従来）
-function spawnParticles(pos, velBase, colorHex, count, spread = 5, scale = 1) {
+// size: 粒ひとつの大きさの倍率（1 = 従来）
+function spawnParticles(pos, velBase, colorHex, count, spread = 5, size = 1) {
   for (let i = 0; i < count; i++) {
-    const x = pos.x + (fxRandom() - 0.5) * 0.5 * scale;
-    const y = pos.y + (0.4 + fxRandom() * 0.8) * scale;
-    const z = pos.z + (fxRandom() - 0.5) * 0.5 * scale;
-    const vx = (velBase.x + (fxRandom() - 0.5) * spread) * scale;
-    const vy = (velBase.y + fxRandom() * (spread * 0.7)) * scale;
-    const vz = (velBase.z + (fxRandom() - 0.5) * spread) * scale;
-    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, scale);
+    const x = pos.x + (fxRandom() - 0.5) * 0.5;
+    const y = pos.y + 0.4 + fxRandom() * 0.8;
+    const z = pos.z + (fxRandom() - 0.5) * 0.5;
+    const vx = velBase.x + (fxRandom() - 0.5) * spread;
+    const vy = velBase.y + fxRandom() * (spread * 0.7);
+    const vz = velBase.z + (fxRandom() - 0.5) * spread;
+    pushParticle(x, y, z, vx, vy, vz, colorHex, 0.25 + fxRandom() * 0.25, 0.5, size);
   }
 }
 

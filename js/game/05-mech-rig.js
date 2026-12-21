@@ -216,11 +216,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8).translate(0, 0.95 / 2, 0), flameMat);   // 根元を原点に（縮めても噴射口から離れない）
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.95, 8), flameMat);
       cone.rotation.x = Math.PI / 2 + 0.2;
       cone.position.set(tx, ty - 0.08, 1.12);
-      cone.position.y -= Math.cos(cone.rotation.x) * 0.95 / 2;   // 従来の中心位置から根元の位置へ
-      cone.position.z -= Math.sin(cone.rotation.x) * 0.95 / 2;
       torsoPivot.add(cone);
       thrusterFlames.push(cone);
     });
@@ -417,11 +415,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
         torsoPivot.add(trailAnchors.rightNozzle);
       }
 
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8).translate(0, 1.05 / 2, 0), flameMat);   // 根元を原点に（縮めても噴射口から離れない）
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.13, 1.05, 8), flameMat);
       cone.rotation.x = Math.PI / 2 + 0.24;
       cone.position.set(tx, 0.08, 1.32);
-      cone.position.y -= Math.cos(cone.rotation.x) * 1.05 / 2;   // 従来の中心位置から根元の位置へ
-      cone.position.z -= Math.sin(cone.rotation.x) * 1.05 / 2;
       torsoPivot.add(cone);
       thrusterFlames.push(cone);
     });
