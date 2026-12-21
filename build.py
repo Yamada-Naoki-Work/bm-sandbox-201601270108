@@ -20,6 +20,7 @@ BallisticMessiah: 分割ソース -> 単一HTML ビルド
 
 ロジックの書き換えは一切しません（ファイルの中身をそのまま並べるだけ）。
 """
+import json
 import re
 import sys
 import unicodedata
@@ -570,6 +571,10 @@ def stamp_cache_keys():
     new = re.sub(r'(<link rel="stylesheet" href="css/style\.css)(?:\?v=[^"]*)?(">)', lambda x: f"{x.group(1)}?v={key}{x.group(2)}", new)
     if new != html:
         (ROOT / "index.html").write_text(new, encoding="utf-8")
+    # 公開版の最新バージョン（js/17-version-check.js が起動時に読み、表示中の版と違えば読み直す）
+    vj = json.dumps({"version": key}, ensure_ascii=False) + "\n"
+    if not (ROOT / "version.json").exists() or (ROOT / "version.json").read_text(encoding="utf-8") != vj:
+        (ROOT / "version.json").write_text(vj, encoding="utf-8")
     return new
 
 

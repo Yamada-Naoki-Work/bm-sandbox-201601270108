@@ -40,6 +40,7 @@ js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD
 js/14-weapons-config.js     武器名の表示補助・チューニング値・トースト表示
 js/15-pilot-profile.js      パイロット登録（パイロット名・機体名・エンブレム8種）とインゲームの常時表示
 js/16-home-install.js       メインメニューの「ホーム画面に追加」（manifest.webmanifest・icons/ を使う）
+js/17-version-check.js      起動時に最新版（version.json）と比べ、古ければ読み直す
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ

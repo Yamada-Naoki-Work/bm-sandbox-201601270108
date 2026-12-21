@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00152.20261221_16-11-45]
+- New: automatic update on launch. At startup the game fetches version.json (written by build.py with the current version) bypassing the cache, and if it differs from the running version it reopens the page once with ?r=<latest version> so that the browser or home screen app gets the newest files; the parameter is removed from the address after loading. Each new version triggers at most one reload, so an outdated cache cannot cause a reload loop. Because home screen apps are often resumed rather than restarted, the check also runs when the app comes back to the foreground while the main menu is shown (never during play). Nothing happens in the single-file build or when version.json cannot be read (js/17-version-check.js)
+- Checked with a local server: no reload when the versions match; exactly one reload, then the clean address, when they differ
+
 [Ver.1.02.00151.20261221_16-09-06]
 - The emblem and names (bottom dock) are now positioned on the same basis as the version label at the bottom (position: fixed instead of inside the game area), so they stay on screen together with the version label even when the browser reports the game area size wrongly, including in Safari outside full screen. The screenshot of the problem was taken on 00149, where the game area was taller than the visible area; 00150 had already pinned the game area to the visible area
 
