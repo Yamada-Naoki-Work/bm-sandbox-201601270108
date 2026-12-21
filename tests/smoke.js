@@ -1481,6 +1481,35 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 26. メインメニューの「QRコードで遊んでもらう」: ゲームの URL の QR コードを出し、読み取ると公開版の URL になる ---
+  if (want('26')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.evaluate(() => document.getElementById('menuShareQrBtn').click());
+    await page.addScriptTag({ path: path.join(__dirname, '..', 'tools', 'net-spike', 'lib', 'jsQR.js') });
+    const r = await page.evaluate(async () => {
+      const ov = document.getElementById('shareQrOverlay');
+      const svg = document.querySelector('#shareQrCode svg');
+      const out = { open: getComputedStyle(ov).display !== 'none', svg: !!svg, url: document.getElementById('shareQrUrl').textContent, want: getShareUrl(), label: document.getElementById('menuShareQrBtn').textContent };
+      if (!svg) return out;
+      // SVG を画像にして読み取る（カメラで読むのと同じく、黒白の模様から URL を復元できるか）
+      const img = new Image();
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.outerHTML);
+      await img.decode();
+      const cv = document.createElement('canvas'); cv.width = cv.height = 400;
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 400, 400);
+      const code = jsQR(g.getImageData(0, 0, 400, 400).data, 400, 400);
+      out.decoded = code ? code.data : null;
+      document.getElementById('shareQrCloseBtn').click();
+      out.closed = getComputedStyle(ov).display === 'none';
+      return out;
+    });
+    check('QRコード: メニューのボタンでウィンドウが開き、QR コードと URL を出す', r.open && r.svg && r.label.includes('QR') && r.url === r.want, r);
+    check('QRコード: 読み取ると表示中の URL（ローカルで開いたときは公開版）になる', r.decoded === r.want && r.want === 'https://yamada-naoki-work.github.io/bm-sandbox-201601270108/', r);
+    check('QRコード: 閉じるボタンで閉じる', r.closed, r);
+    check('QRコード: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   endSection();
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);

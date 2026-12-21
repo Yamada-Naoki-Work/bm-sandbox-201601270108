@@ -377,6 +377,10 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .home-install-body { font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-200)); }
 .home-install-body b { color: rgb(var(--c-amber-400)); }
 .menu-area-btn.hidden { display: none; }
+/* QRコードで遊んでもらう（js/18-share-qr.js）: 読み取りやすいよう白地のまま不透明で出す（メニュー画面なので HUD の透明度の対象外） */
+.share-qr-code { width: min(240px, 70vw); aspect-ratio: 1; margin: 2px auto; border-radius: 8px; overflow: hidden; }
+.share-qr-code svg { width: 100%; height: 100%; display: block; }
+.share-qr-url { font-size: 11px; text-align: center; word-break: break-all; color: rgb(var(--c-sky-300)); user-select: all; }
 .pilot-setup-ok:disabled { filter: grayscale(1); opacity: 0.4; cursor: default; }
 /* 起動直後: ゲーム本体の js を読み込むまで、ゲームが必要なボタンをグレーアウトし NOW LOADING… を出す */
 .menu-loading {

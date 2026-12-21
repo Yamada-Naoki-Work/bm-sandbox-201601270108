@@ -4,6 +4,12 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00164.20261221_18-10-00]
+- Main menu: new "Share via QR code" button (js/18-share-qr.js). It opens a window with a QR code of the game's URL, so other people can scan it with their phone camera and play. Also shows the URL, a "Copy URL" button and, on devices that support it, a "Send with another app" button (system share sheet)
+- The shared URL is the page currently open, without query or hash (so the ?r= reload marker is dropped). When opened from file:// or localhost it uses the public GitHub Pages URL instead, since other phones cannot open those
+- The QR code is drawn as an SVG (white background, 4-module quiet zone, error correction M) using js/lib/qrcode.js (Kazuhiko Arase, MIT; same library as tools/net-spike)
+- tests/smoke.js: section 26 opens the window, decodes the shown QR code with jsQR and checks it reads back as the URL
+
 [Ver.1.02.00163.20261221_17-54-49]
 - City map catapult: the launch point is now a fully random spot on the outer ring (random angle, simRandom so it stays deterministic per match seed), for both battle start and respawn, for the player and the rival. Units are shot toward the map center; at the top launch speed they land about 95 m inside the ring. The square test arena keeps the old rule (edge in line with the spawn point)
 - Test 25 now checks distance from the center (circle), that the launch heads to the center, and that 12 launches give 12 different angles covering all four quadrants

@@ -58,6 +58,10 @@
 | menu.loading | NOW LOADING… | NOW LOADING… |
 | menu.pilot_btn | パイロット登録 | Pilot registration |
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |
+| menu.share_btn | QRコードで遊んでもらう | Share via QR code |
+| share.title | QRコードで遊んでもらう | Share via QR code |
+| share.desc | 相手のスマホのカメラでこのQRコードを読むと、ゲームが開きます | Scan this QR code with another phone's camera to open the game |
+| share.share_btn | ほかのアプリで送る | Send with another app |
 | home.title | ホーム画面に追加 | Add to Home Screen |
 | home.guide_ios | Safari の画面下（iPad は右上）の<b>共有ボタン</b>（四角から上向きの矢印）をタップし、<b>「ホーム画面に追加」</b>を選んでください。<br>見つからないときは共有メニューを下へスクロールしてください。 | Tap the <b>Share</b> button (a square with an up arrow) at the bottom of Safari (top right on iPad), then choose <b>"Add to Home Screen"</b>.<br>If you cannot find it, scroll down the share menu. |
 | home.guide_inapp_ios | アプリの中で開いたページ（LINE・X・Gmail など）からは、ホーム画面に追加できません。<br><b>Safari で開き直して</b>から、もう一度このボタンを押してください。<br>画面の右下や右上の <b>⋯ や共有ボタン</b>から「Safari で開く」を選ぶか、下のボタンで URL をコピーして Safari に貼り付けてください。 | Pages opened inside an app (LINE, X, Gmail, etc.) cannot be added to the Home Screen.<br><b>Reopen this page in Safari</b>, then press this button again.<br>Choose "Open in Safari" from the <b>⋯ or Share</b> button, or copy the URL below and paste it into Safari. |
