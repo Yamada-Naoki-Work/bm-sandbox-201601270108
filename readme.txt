@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00130.20261221_13-31-59]
+- Partly restored the upward rise of sparks and blast smoke, which looked unnatural when held down too much: sparks x0.35 to x0.6, smoke x0.3 to x0.55 of their original upward speed (FX_SPARK_UP_SCALE / FX_SMOKE_UP_SCALE in js/game/06-world-effects.js). Visual only
+- tests/fingerprint.json: re-baselined (only the visual particle counts changed; all game values are identical)
+
 [Ver.1.02.00129.20261221_13-25-46]
 - Getting hit now pushes aiming back: the aiming progress of each locked-on arm (the time left until the first shot, lockDuration) is increased in proportion to the hit's impact force, up to a full restart at impact 50 (AIM_SETBACK_FULL_FORCE). For reference: enemy bullets 6.5 = 13% of the aiming time, melee 18.5 = 37%, grenade blasts about 27-48 = 54-96%. Arms that are not locked on are not affected. Applies to the player and the rival mech (applyAimSetbackOnHit in js/game/11-combat.js; each arm now remembers its aimDuration in js/game/13-combat-update.js)
 - tests/smoke.js: the aiming-time test (3b) now checks that hits push aiming back in proportion to the impact, at most to a full restart, and do nothing when not locked on
