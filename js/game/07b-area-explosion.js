@@ -8,6 +8,8 @@
 //     ・炎の粒と火花の筋が全方向（上下左右）へ飛び散る。accentHex は武器ごとの差し色の粒
 //     ・爆心に大きな閃光
 //     ・爆発の球が真下の地面（屋上を含む）に届いていれば、球と地面が交わる円に衝撃波の輪と砂煙
+//     ・ソニックブーム: 爆心から球状の衝撃波が炎の球より速く広がる（どこから見ても円に見えるよう、カメラを向く輪で描く。
+//       推力のソニックブーム（14-simulation.js）と同じ輪の模様。白〜青白の外輪と、少し遅れて広がる淡い内輪）
 //   見た目だけの処理（乱数は fxRandom）。ダメージは呼び出し側で決める。
 // 主な定義: areaExplosions, spawnAreaExplosion, updateAreaExplosions, clearAreaExplosions
 // ============================================================================
@@ -15,6 +17,10 @@
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
 const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
+const AREA_SONIC_BOOM_LIFE = 0.3;           // 爆発のソニックブームが消えるまで（秒）
+const AREA_SONIC_BOOM_RADIUS = 2.6;         // 広がり終わりの半径（爆発の半径の何倍）
+const AREA_SONIC_BOOM_START = 0.25;         // 広がり始めの半径（爆発の半径の何倍）
+const AREA_SONIC_BOOM_COLOR = 0xdcebff;     // 白〜青白
 const AREA_EXPLOSION_DEBRIS_VERTICAL = 1.0; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球。球状の爆発範囲と上下の幅を揃える）
 const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
 const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
@@ -63,6 +69,17 @@ function spawnAreaExplosion(center, radius, opts = {}) {
   flash.renderOrder = 7;
   scene.add(flash);
 
+  // ---- ソニックブーム（球状の衝撃波。カメラを向く輪）----
+  const mkBoom = (opacity) => {
+    const mat = new THREE.SpriteMaterial({ map: getSonicBoomTexture(), color: AREA_SONIC_BOOM_COLOR, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const sp = new THREE.Sprite(mat);
+    sp.position.copy(center);
+    sp.renderOrder = 7;
+    scene.add(sp);
+    return { sp, mat };
+  };
+  const boom = mkBoom(1.0), boomInner = mkBoom(0.6);
+
   // ---- 地面（球が届いていれば衝撃波の輪と砂煙）----
   let ring = null;
   let ringMat = null;
@@ -82,7 +99,7 @@ function spawnAreaExplosion(center, radius, opts = {}) {
 
   areaExplosions.push({
     group, outer, outerMat, mid, midMat, core, coreMat,
-    flash, flashMat, ring, ringMat,
+    flash, flashMat, ring, ringMat, boom, boomInner,
     radius, groundRadius,
     age: 0
   });
@@ -105,6 +122,7 @@ function disposeAreaExplosion(fx) {
   fx.coreMat.dispose();
   scene.remove(fx.flash);
   fx.flashMat.dispose();
+  for (const b of [fx.boom, fx.boomInner]) { scene.remove(b.sp); b.mat.dispose(); }
   if (fx.ring) {
     scene.remove(fx.ring);
     fx.ringMat.dispose();
@@ -135,6 +153,17 @@ function updateAreaExplosions(dt) {
     fx.flash.scale.set(flashSize, flashSize, 1);
     fx.flashMat.opacity = Math.pow(1.0 - fp, 1.5);
     fx.flash.visible = fp < 1;
+
+    // ソニックブーム: 一気に広がって減速しながら消える。内輪は少し遅れて小さく
+    for (const [b, delay, scale, peak] of [[fx.boom, 0, 1, 1.0], [fx.boomInner, 0.04, 0.68, 0.55]]) {
+      const u = (fx.age - delay) / AREA_SONIC_BOOM_LIFE;
+      if (u < 0 || u >= 1) { b.sp.visible = false; continue; }
+      b.sp.visible = true;
+      const ease = 1 - Math.pow(1 - u, 3);
+      const br = r * scale * (AREA_SONIC_BOOM_START + (AREA_SONIC_BOOM_RADIUS - AREA_SONIC_BOOM_START) * ease);
+      b.sp.scale.set(br * 2, br * 2, 1);   // 輪の模様は板の端（半径 1 の板）にあるので直径で渡す
+      b.mat.opacity = peak * (1 - u) * (1 - u);
+    }
 
     if (fx.ring) {
       const ringEase = 1.0 - Math.pow(1.0 - prog, 3);

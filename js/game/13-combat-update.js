@@ -161,7 +161,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   if (armKey === 'LEFT') shooter.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
   else shooter.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
   if (isLocal) MechAudio.playShot(shooter.equippedArms[armKey]);
-  spawnParticles(muzzle, baseDir.clone().multiplyScalar(4), weapon.color, 3, 2);
+  spawnMuzzleFlash(muzzle, baseDir, weapon.impactForce || 0);   // マズルフラッシュ（衝撃力に比例して派手に、見えるのは一瞬。07-ground-friction.js）
 }
 
 // shooter: 撃つ機体（省略時は自機）。降下中（dropLocked）は撃たない
@@ -639,6 +639,7 @@ function updateEnemies(dt, elapsedSec) {
       compensateBulletDrop(muzzle, aimTarget, ENEMY_MECH_SHOT_SPEED);
       const shotDir = aimTarget.sub(muzzle).normalize();
       spawnProjectile(muzzle, shotDir, ENEMY_MECH_SHOT_SPEED, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE, ENEMY_MECH_ENGAGE_RANGE);
+      spawnMuzzleFlash(muzzle, shotDir, ENEMY_PROJECTILE_IMPACT_FORCE);
     }
 
     if (e.grenadeReloadTimer > 0) {

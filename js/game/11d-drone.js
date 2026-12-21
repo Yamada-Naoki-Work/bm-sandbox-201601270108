@@ -326,6 +326,7 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
         dir.z += (simRandom() - 0.5) * DRONE_MG_SPREAD;
         dir.normalize();
         spawnProjectile(muzzle, dir, DRONE_MG_SPEED, DRONE_MG_DAMAGE, bmHex('amber-400'), false, e.pos, DRONE_MG_IMPACT, DRONE_MG_RANGE);
+        spawnMuzzleFlash(muzzle, dir, DRONE_MG_IMPACT);
       }
       if (e.burstLeft <= 0) {
         e.fireCooldown = DRONE_MG_PAUSE_MIN + (DRONE_MG_PAUSE_MAX - DRONE_MG_PAUSE_MIN) * simRandom();

@@ -2652,7 +2652,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00179.20261221_22-38-42</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00180.20261221_22-50-07</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -22775,6 +22775,92 @@ function spawnHitSparks(x, y, z, dx = 0, dy = 0, dz = 0, count = HIT_SPARK_COUNT
   }
 }
 
+// ---- マズルフラッシュ（実体弾の発射。見た目だけ）--------------------------------------
+// 銃口に白熱の閃光（炎の色温度: 中心は白、外へ黄→橙）と、撃つ向きへ飛び出す短い光の筋。
+// 派手さは発射の衝撃力（武器の impactForce）に比例（強さ s = √(衝撃 / MUZZLE_FLASH_REF_IMPACT)、MUZZLE_FLASH_MIN_S〜MAX_S）。
+// 見えるのは本当に一瞬（閃光 約0.03〜0.06秒、筋 約0.02〜0.06秒）
+const MUZZLE_FLASH_REF_IMPACT = 19;     // この衝撃（ATR）で強さ 1
+const MUZZLE_FLASH_MIN_S = 0.3;
+const MUZZLE_FLASH_MAX_S = 1.25;
+const MUZZLE_FLASH_LIFE = 0.028;        // 閃光の長さ（秒）＋強さ × MUZZLE_FLASH_LIFE_PER_S
+const MUZZLE_FLASH_LIFE_PER_S = 0.026;
+const MUZZLE_FLASH_SIZE = 0.45;         // 閃光の大きさ（m）＋強さ × MUZZLE_FLASH_SIZE_PER_S
+const MUZZLE_FLASH_SIZE_PER_S = 1.7;
+const MUZZLE_FLASH_CORE_COLOR = 0xfff6e0;   // 白熱（わずかに暖色）。外周の黄〜橙は模様の側にある
+const MUZZLE_FLASH_PLUME_COLOR = 0xffd27a;  // 前へ伸びる炎（黄）
+const MAX_MUZZLE_FLASHES = 12;
+const muzzleFlashPool = [];
+let muzzleFlashCursor = 0;
+for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
+  const mat = new THREE.SpriteMaterial({ map: frictionFlashTex, color: MUZZLE_FLASH_CORE_COLOR, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.visible = false;
+  sprite.renderOrder = 7;
+  scene.add(sprite);
+  muzzleFlashPool.push({ active: false, sprite, mat, age: 0, maxLife: 0.05, size: 1, peak: 1 });
+}
+function getMuzzleFlashStrength(impact) {
+  return THREE.MathUtils.clamp(Math.sqrt(Math.max(0, impact) / MUZZLE_FLASH_REF_IMPACT), MUZZLE_FLASH_MIN_S, MUZZLE_FLASH_MAX_S);
+}
+function startMuzzleFlashSprite(x, y, z, size, life, colorHex, peak) {
+  const fl = muzzleFlashPool[muzzleFlashCursor];
+  muzzleFlashCursor = (muzzleFlashCursor + 1) % MAX_MUZZLE_FLASHES;
+  fl.active = true; fl.age = 0; fl.maxLife = life; fl.size = size; fl.peak = peak;
+  fl.mat.color.setHex(colorHex);
+  fl.mat.rotation = fxRandom() * Math.PI;
+  fl.mat.opacity = peak;
+  fl.sprite.position.set(x, y, z);
+  fl.sprite.scale.set(size, size, 1);
+  fl.sprite.visible = true;
+}
+// pos: 銃口（ワールド）、dir: 撃つ向き（単位ベクトル）、impact: 発射の衝撃力
+function spawnMuzzleFlash(pos, dir, impact) {
+  const s = getMuzzleFlashStrength(impact);
+  const life = MUZZLE_FLASH_LIFE + s * MUZZLE_FLASH_LIFE_PER_S;
+  const size = MUZZLE_FLASH_SIZE + s * MUZZLE_FLASH_SIZE_PER_S;
+  // 白熱の芯（銃口）と、前へ伸びる炎（少し前に小さめ・短め）
+  startMuzzleFlashSprite(pos.x, pos.y, pos.z, size, life, MUZZLE_FLASH_CORE_COLOR, 1.0);
+  const ahead = 0.25 + 0.45 * s;
+  startMuzzleFlashSprite(pos.x + dir.x * ahead, pos.y + dir.y * ahead, pos.z + dir.z * ahead, size * 0.7, life * 0.8, MUZZLE_FLASH_PLUME_COLOR, 0.9);
+  // 撃つ向きへ飛び出す光の筋（白熱。尾は橙）と、横へ散る短い筋
+  const groundY = getGroundHeightAt(pos.x, pos.z);
+  const n = Math.round(5 + 14 * s);
+  const side = Math.round(1 + 4 * s);
+  for (let i = 0; i < n + side; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const isSide = i >= n;
+    const cone = isSide ? 1.25 : 0.3;
+    let vx = dir.x + (fxRandom() - 0.5) * 2 * cone;
+    let vy = dir.y + (fxRandom() - 0.5) * 2 * cone;
+    let vz = dir.z + (fxRandom() - 0.5) * 2 * cone;
+    const l = Math.hypot(vx, vy, vz) || 1;
+    const speed = (isSide ? 8 + fxRandom() * 10 : 20 + fxRandom() * 30) * (0.7 + 0.5 * s);
+    vx = vx / l * speed; vy = vy / l * speed; vz = vz / l * speed;
+    const maxLife = (0.018 + fxRandom() * 0.03) * (0.8 + 0.4 * s);
+    frictionSparks.push({
+      x: pos.x, y: pos.y, z: pos.z, vx, vy, vz,
+      groundY,
+      heat: 1.0,
+      width: (0.022 + fxRandom() * 0.018) * (0.8 + 0.6 * s),
+      streakScale: 0.024,
+      life: maxLife,
+      maxLife
+    });
+  }
+}
+function updateMuzzleFlashes(dt) {
+  for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
+    const fl = muzzleFlashPool[i];
+    if (!fl.active) continue;
+    fl.age += dt;
+    if (fl.age >= fl.maxLife) { fl.active = false; fl.sprite.visible = false; continue; }
+    const t = fl.age / fl.maxLife;
+    const sc = fl.size * (0.8 + 0.5 * t);
+    fl.sprite.scale.set(sc, sc, 1);
+    fl.mat.opacity = fl.peak * (1 - t) * (1 - t);
+  }
+}
+
 function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign = 1) {
   if (frictionSparks.length >= MAX_FRICTION_SPARKS) {
     frictionSparks.shift();
@@ -22943,6 +23029,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
 }
 
 function updateGroundFrictionEffects(dt) {
+  updateMuzzleFlashes(dt);
   const camX = camera.position.x;
   const camY = camera.position.y;
   const camZ = camera.position.z;
@@ -23207,6 +23294,7 @@ function clearGroundFrictionEffects() {
     fl.active = false;
     fl.sprite.visible = false;
   }
+  for (const fl of muzzleFlashPool) { fl.active = false; fl.sprite.visible = false; }
   for (const puff of frictionDustPool.concat(blastDustPool)) {
     puff.active = false;
     puff.sprite.visible = false;
@@ -23227,6 +23315,7 @@ function disposeGroundFrictionEffects() {
     scene.remove(frictionFlashPool[i].sprite);
     frictionFlashPool[i].mat.dispose();
   }
+  for (const fl of muzzleFlashPool) { scene.remove(fl.sprite); fl.mat.dispose(); }
   frictionFlashTex.dispose();
 
   for (const puff of frictionDustPool.concat(blastDustPool)) {
@@ -23246,6 +23335,8 @@ function disposeGroundFrictionEffects() {
 //     ・炎の粒と火花の筋が全方向（上下左右）へ飛び散る。accentHex は武器ごとの差し色の粒
 //     ・爆心に大きな閃光
 //     ・爆発の球が真下の地面（屋上を含む）に届いていれば、球と地面が交わる円に衝撃波の輪と砂煙
+//     ・ソニックブーム: 爆心から球状の衝撃波が炎の球より速く広がる（どこから見ても円に見えるよう、カメラを向く輪で描く。
+//       推力のソニックブーム（14-simulation.js）と同じ輪の模様。白〜青白の外輪と、少し遅れて広がる淡い内輪）
 //   見た目だけの処理（乱数は fxRandom）。ダメージは呼び出し側で決める。
 // 主な定義: areaExplosions, spawnAreaExplosion, updateAreaExplosions, clearAreaExplosions
 // ============================================================================
@@ -23253,6 +23344,10 @@ function disposeGroundFrictionEffects() {
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
 const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
+const AREA_SONIC_BOOM_LIFE = 0.3;           // 爆発のソニックブームが消えるまで（秒）
+const AREA_SONIC_BOOM_RADIUS = 2.6;         // 広がり終わりの半径（爆発の半径の何倍）
+const AREA_SONIC_BOOM_START = 0.25;         // 広がり始めの半径（爆発の半径の何倍）
+const AREA_SONIC_BOOM_COLOR = 0xdcebff;     // 白〜青白
 const AREA_EXPLOSION_DEBRIS_VERTICAL = 1.0; // 破片（炎の粒）と火花の上下方向の速さの倍率（1 = 均等な球。球状の爆発範囲と上下の幅を揃える）
 const areaFireballGeo = new THREE.SphereGeometry(1.0, 20, 14);
 const areaShockRingGeo = new THREE.RingGeometry(0.8, 1.0, 64);
@@ -23301,6 +23396,17 @@ function spawnAreaExplosion(center, radius, opts = {}) {
   flash.renderOrder = 7;
   scene.add(flash);
 
+  // ---- ソニックブーム（球状の衝撃波。カメラを向く輪）----
+  const mkBoom = (opacity) => {
+    const mat = new THREE.SpriteMaterial({ map: getSonicBoomTexture(), color: AREA_SONIC_BOOM_COLOR, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const sp = new THREE.Sprite(mat);
+    sp.position.copy(center);
+    sp.renderOrder = 7;
+    scene.add(sp);
+    return { sp, mat };
+  };
+  const boom = mkBoom(1.0), boomInner = mkBoom(0.6);
+
   // ---- 地面（球が届いていれば衝撃波の輪と砂煙）----
   let ring = null;
   let ringMat = null;
@@ -23320,7 +23426,7 @@ function spawnAreaExplosion(center, radius, opts = {}) {
 
   areaExplosions.push({
     group, outer, outerMat, mid, midMat, core, coreMat,
-    flash, flashMat, ring, ringMat,
+    flash, flashMat, ring, ringMat, boom, boomInner,
     radius, groundRadius,
     age: 0
   });
@@ -23343,6 +23449,7 @@ function disposeAreaExplosion(fx) {
   fx.coreMat.dispose();
   scene.remove(fx.flash);
   fx.flashMat.dispose();
+  for (const b of [fx.boom, fx.boomInner]) { scene.remove(b.sp); b.mat.dispose(); }
   if (fx.ring) {
     scene.remove(fx.ring);
     fx.ringMat.dispose();
@@ -23373,6 +23480,17 @@ function updateAreaExplosions(dt) {
     fx.flash.scale.set(flashSize, flashSize, 1);
     fx.flashMat.opacity = Math.pow(1.0 - fp, 1.5);
     fx.flash.visible = fp < 1;
+
+    // ソニックブーム: 一気に広がって減速しながら消える。内輪は少し遅れて小さく
+    for (const [b, delay, scale, peak] of [[fx.boom, 0, 1, 1.0], [fx.boomInner, 0.04, 0.68, 0.55]]) {
+      const u = (fx.age - delay) / AREA_SONIC_BOOM_LIFE;
+      if (u < 0 || u >= 1) { b.sp.visible = false; continue; }
+      b.sp.visible = true;
+      const ease = 1 - Math.pow(1 - u, 3);
+      const br = r * scale * (AREA_SONIC_BOOM_START + (AREA_SONIC_BOOM_RADIUS - AREA_SONIC_BOOM_START) * ease);
+      b.sp.scale.set(br * 2, br * 2, 1);   // 輪の模様は板の端（半径 1 の板）にあるので直径で渡す
+      b.mat.opacity = peak * (1 - u) * (1 - u);
+    }
 
     if (fx.ring) {
       const ringEase = 1.0 - Math.pow(1.0 - prog, 3);
@@ -26215,6 +26333,7 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
         dir.z += (simRandom() - 0.5) * DRONE_MG_SPREAD;
         dir.normalize();
         spawnProjectile(muzzle, dir, DRONE_MG_SPEED, DRONE_MG_DAMAGE, bmHex('amber-400'), false, e.pos, DRONE_MG_IMPACT, DRONE_MG_RANGE);
+        spawnMuzzleFlash(muzzle, dir, DRONE_MG_IMPACT);
       }
       if (e.burstLeft <= 0) {
         e.fireCooldown = DRONE_MG_PAUSE_MIN + (DRONE_MG_PAUSE_MAX - DRONE_MG_PAUSE_MIN) * simRandom();
@@ -27184,7 +27303,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   if (armKey === 'LEFT') shooter.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
   else shooter.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
   if (isLocal) MechAudio.playShot(shooter.equippedArms[armKey]);
-  spawnParticles(muzzle, baseDir.clone().multiplyScalar(4), weapon.color, 3, 2);
+  spawnMuzzleFlash(muzzle, baseDir, weapon.impactForce || 0);   // マズルフラッシュ（衝撃力に比例して派手に、見えるのは一瞬。07-ground-friction.js）
 }
 
 // shooter: 撃つ機体（省略時は自機）。降下中（dropLocked）は撃たない
@@ -27662,6 +27781,7 @@ function updateEnemies(dt, elapsedSec) {
       compensateBulletDrop(muzzle, aimTarget, ENEMY_MECH_SHOT_SPEED);
       const shotDir = aimTarget.sub(muzzle).normalize();
       spawnProjectile(muzzle, shotDir, ENEMY_MECH_SHOT_SPEED, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE, ENEMY_MECH_ENGAGE_RANGE);
+      spawnMuzzleFlash(muzzle, shotDir, ENEMY_PROJECTILE_IMPACT_FORCE);
     }
 
     if (e.grenadeReloadTimer > 0) {
@@ -28600,23 +28720,54 @@ const CATAPULT_EDGE_MARGIN = 4;        // マップ端から内側へ（m）
 const CATAPULT_UP_SPEED = 4;           // 射出の上向きの速さ（m/秒）
 const CATAPULT_SPEED_MIN = 40;         // 水平の速さの下限・上限（m/秒）
 const CATAPULT_SPEED_MAX = 90;
+// 射出の前に、射出位置から前方 CATAPULT_CLEAR_DIST（水平距離）まで、飛ぶ軌道（重力・空中の抵抗）を障害物が塞いでいないか確かめる。
+// 塞がれていれば射出位置を引き直す（最大 CATAPULT_MAX_REROLLS 回。勝敗に関わるので simRandom）。
+//   円形のマップ: 外周上の角度を引き直す。正方形のマップ: 出撃地点側の辺の上で位置をずらす
+//   全部塞がれていたら、障害物までの距離が一番長い候補から射出する
+const CATAPULT_CLEAR_DIST = 50;        // 確かめる前方の距離（m、水平）
+const CATAPULT_MAX_REROLLS = 3;
+const CATAPULT_CLEAR_STEP = 0.05;      // 軌道を調べる時間の刻み（秒）
+const CATAPULT_CLEAR_SIDE = 1.2;       // 機体の幅のぶん、軌道の左右にもずらして調べる（m）
 function catapultLaunch(m, targetX, targetZ) {
-  if (ARENA_CIRCLE) {
-    const ang = simRandom() * Math.PI * 2;
-    // 外周上のランダムな点から、中心を目標にする
-    targetX = 0; targetZ = 0;
-    return catapultLaunchFrom(m, Math.cos(ang) * (ARENA_HALF - CATAPULT_EDGE_MARGIN), Math.sin(ang) * (ARENA_HALF - CATAPULT_EDGE_MARGIN), targetX, targetZ);
-  }
-  // 中心から出撃地点への向き（出撃地点が中心なら +Z 側の端から）
-  let dx = targetX, dz = targetZ;
-  if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
-  // マップの端まで伸ばす（円形なら半径、正方形なら辺まで）
-  const scale = ARENA_CIRCLE ? edge / Math.hypot(dx, dz) : edge / Math.max(Math.abs(dx), Math.abs(dz));
-  return catapultLaunchFrom(m, dx * scale, dz * scale, targetX, targetZ);
+  let best = null, tries = 0;
+  for (let attempt = 0; attempt <= CATAPULT_MAX_REROLLS; attempt++) {
+    tries++;
+    let sx, sz, tx = targetX, tz = targetZ;
+    if (ARENA_CIRCLE) {
+      // 外周上のランダムな点から、中心を目標にする
+      const ang = simRandom() * Math.PI * 2;
+      sx = Math.cos(ang) * edge; sz = Math.sin(ang) * edge;
+      tx = 0; tz = 0;
+    } else {
+      // 中心から出撃地点への向き（出撃地点が中心なら +Z 側の端から）をマップの端まで伸ばす
+      let dx = targetX, dz = targetZ;
+      if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
+      const scale = edge / Math.max(Math.abs(dx), Math.abs(dz));
+      sx = dx * scale; sz = dz * scale;
+      if (attempt > 0) {
+        // 引き直し: 同じ辺の上で、出撃地点への向きと垂直にずらす（辺の半分の範囲）
+        const along = (simRandom() * 2 - 1) * edge * 0.5;
+        if (Math.abs(sx) >= Math.abs(sz)) sz = THREE.MathUtils.clamp(sz + along, -edge, edge);
+        else sx = THREE.MathUtils.clamp(sx + along, -edge, edge);
+      }
+    }
+    const plan = planCatapultLaunch(sx, sz, tx, tz);
+    plan.clearDist = getCatapultClearDistance(plan);
+    plan.attempt = attempt;
+    if (!best || plan.clearDist > best.clearDist) best = plan;
+    if (plan.clearDist >= CATAPULT_CLEAR_DIST) break;
+  }
+  m.catapultAttempts = tries;              // テスト・調査用（候補をいくつ試したか）
+  m.catapultChosen = best.attempt + 1;     // 何番目の候補から射出したか
+  return applyCatapultLaunch(m, best);
 }
 // 射出位置 (sx, sz) の上空から、(targetX, targetZ) へ向けて弾き出す
 function catapultLaunchFrom(m, sx, sz, targetX, targetZ) {
+  return applyCatapultLaunch(m, planCatapultLaunch(sx, sz, targetX, targetZ));
+}
+// 射出の位置・向き・速さを決める（まだ機体には入れない）
+function planCatapultLaunch(sx, sz, targetX, targetZ) {
   const groundY = getGroundHeightAt(sx, sz);
   // 出撃地点へ向かう水平方向
   let hx = targetX - sx, hz = targetZ - sz;
@@ -28629,7 +28780,32 @@ function catapultLaunchFrom(m, sx, sz, targetX, targetZ) {
   const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * g * CATAPULT_HEIGHT)) / g;
   const want = dist * MECH_PARAMS.AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-MECH_PARAMS.AIR_DRAG * t));
   const speed = THREE.MathUtils.clamp(want, CATAPULT_SPEED_MIN, CATAPULT_SPEED_MAX);
-  m.pos.set(sx, groundY + CATAPULT_HEIGHT, sz);
+  return { sx, sz, y: groundY + CATAPULT_HEIGHT, hx, hz, speed };
+}
+// 射出位置から前方 CATAPULT_CLEAR_DIST まで、軌道が障害物・地面に当たらずに進める水平距離（当たらなければ CATAPULT_CLEAR_DIST）
+// 機体の胴の高さの軌道と、その左右（CATAPULT_CLEAR_SIDE）を調べる
+function getCatapultClearDistance(plan) {
+  const g = MECH_PARAMS.MECH_GRAVITY, drag = MECH_PARAMS.AIR_DRAG, dt = CATAPULT_CLEAR_STEP;
+  const sideX = -plan.hz * CATAPULT_CLEAR_SIDE, sideZ = plan.hx * CATAPULT_CLEAR_SIDE;
+  let x = plan.sx, y = plan.y + TORSO_CORE_Y, z = plan.sz;
+  let vh = plan.speed, vy = CATAPULT_UP_SPEED, travelled = 0;
+  for (let i = 0; i < 400 && travelled < CATAPULT_CLEAR_DIST; i++) {
+    vh *= Math.exp(-drag * dt);
+    vy -= g * dt;
+    const step = Math.min(vh * dt, CATAPULT_CLEAR_DIST - travelled);
+    const nx = x + plan.hx * step, ny = y + vy * dt, nz = z + plan.hz * step;
+    for (const off of [0, 1, -1]) {
+      const ox = sideX * off, oz = sideZ * off;
+      const th = segmentFirstTerrainHitT(x + ox, y, z + oz, nx + ox, ny, nz + oz);
+      if (th !== null) return travelled + step * th;
+    }
+    x = nx; y = ny; z = nz; travelled += step;
+  }
+  return CATAPULT_CLEAR_DIST;
+}
+function applyCatapultLaunch(m, plan) {
+  const { sx, sz, hx, hz, speed } = plan;
+  m.pos.set(sx, plan.y, sz);
   m.vel.set(hx * speed, CATAPULT_UP_SPEED, hz * speed);
   m.yaw = Math.atan2(-hx, -hz);   // 前方 = (-sin yaw, 0, -cos yaw)
   m.isGrounded = false;

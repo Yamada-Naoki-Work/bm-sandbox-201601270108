@@ -514,23 +514,54 @@ const CATAPULT_EDGE_MARGIN = 4;        // マップ端から内側へ（m）
 const CATAPULT_UP_SPEED = 4;           // 射出の上向きの速さ（m/秒）
 const CATAPULT_SPEED_MIN = 40;         // 水平の速さの下限・上限（m/秒）
 const CATAPULT_SPEED_MAX = 90;
+// 射出の前に、射出位置から前方 CATAPULT_CLEAR_DIST（水平距離）まで、飛ぶ軌道（重力・空中の抵抗）を障害物が塞いでいないか確かめる。
+// 塞がれていれば射出位置を引き直す（最大 CATAPULT_MAX_REROLLS 回。勝敗に関わるので simRandom）。
+//   円形のマップ: 外周上の角度を引き直す。正方形のマップ: 出撃地点側の辺の上で位置をずらす
+//   全部塞がれていたら、障害物までの距離が一番長い候補から射出する
+const CATAPULT_CLEAR_DIST = 50;        // 確かめる前方の距離（m、水平）
+const CATAPULT_MAX_REROLLS = 3;
+const CATAPULT_CLEAR_STEP = 0.05;      // 軌道を調べる時間の刻み（秒）
+const CATAPULT_CLEAR_SIDE = 1.2;       // 機体の幅のぶん、軌道の左右にもずらして調べる（m）
 function catapultLaunch(m, targetX, targetZ) {
-  if (ARENA_CIRCLE) {
-    const ang = simRandom() * Math.PI * 2;
-    // 外周上のランダムな点から、中心を目標にする
-    targetX = 0; targetZ = 0;
-    return catapultLaunchFrom(m, Math.cos(ang) * (ARENA_HALF - CATAPULT_EDGE_MARGIN), Math.sin(ang) * (ARENA_HALF - CATAPULT_EDGE_MARGIN), targetX, targetZ);
-  }
-  // 中心から出撃地点への向き（出撃地点が中心なら +Z 側の端から）
-  let dx = targetX, dz = targetZ;
-  if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
-  // マップの端まで伸ばす（円形なら半径、正方形なら辺まで）
-  const scale = ARENA_CIRCLE ? edge / Math.hypot(dx, dz) : edge / Math.max(Math.abs(dx), Math.abs(dz));
-  return catapultLaunchFrom(m, dx * scale, dz * scale, targetX, targetZ);
+  let best = null, tries = 0;
+  for (let attempt = 0; attempt <= CATAPULT_MAX_REROLLS; attempt++) {
+    tries++;
+    let sx, sz, tx = targetX, tz = targetZ;
+    if (ARENA_CIRCLE) {
+      // 外周上のランダムな点から、中心を目標にする
+      const ang = simRandom() * Math.PI * 2;
+      sx = Math.cos(ang) * edge; sz = Math.sin(ang) * edge;
+      tx = 0; tz = 0;
+    } else {
+      // 中心から出撃地点への向き（出撃地点が中心なら +Z 側の端から）をマップの端まで伸ばす
+      let dx = targetX, dz = targetZ;
+      if (Math.hypot(dx, dz) < 1e-3) { dx = 0; dz = 1; }
+      const scale = edge / Math.max(Math.abs(dx), Math.abs(dz));
+      sx = dx * scale; sz = dz * scale;
+      if (attempt > 0) {
+        // 引き直し: 同じ辺の上で、出撃地点への向きと垂直にずらす（辺の半分の範囲）
+        const along = (simRandom() * 2 - 1) * edge * 0.5;
+        if (Math.abs(sx) >= Math.abs(sz)) sz = THREE.MathUtils.clamp(sz + along, -edge, edge);
+        else sx = THREE.MathUtils.clamp(sx + along, -edge, edge);
+      }
+    }
+    const plan = planCatapultLaunch(sx, sz, tx, tz);
+    plan.clearDist = getCatapultClearDistance(plan);
+    plan.attempt = attempt;
+    if (!best || plan.clearDist > best.clearDist) best = plan;
+    if (plan.clearDist >= CATAPULT_CLEAR_DIST) break;
+  }
+  m.catapultAttempts = tries;              // テスト・調査用（候補をいくつ試したか）
+  m.catapultChosen = best.attempt + 1;     // 何番目の候補から射出したか
+  return applyCatapultLaunch(m, best);
 }
 // 射出位置 (sx, sz) の上空から、(targetX, targetZ) へ向けて弾き出す
 function catapultLaunchFrom(m, sx, sz, targetX, targetZ) {
+  return applyCatapultLaunch(m, planCatapultLaunch(sx, sz, targetX, targetZ));
+}
+// 射出の位置・向き・速さを決める（まだ機体には入れない）
+function planCatapultLaunch(sx, sz, targetX, targetZ) {
   const groundY = getGroundHeightAt(sx, sz);
   // 出撃地点へ向かう水平方向
   let hx = targetX - sx, hz = targetZ - sz;
@@ -543,7 +574,32 @@ function catapultLaunchFrom(m, sx, sz, targetX, targetZ) {
   const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * g * CATAPULT_HEIGHT)) / g;
   const want = dist * MECH_PARAMS.AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-MECH_PARAMS.AIR_DRAG * t));
   const speed = THREE.MathUtils.clamp(want, CATAPULT_SPEED_MIN, CATAPULT_SPEED_MAX);
-  m.pos.set(sx, groundY + CATAPULT_HEIGHT, sz);
+  return { sx, sz, y: groundY + CATAPULT_HEIGHT, hx, hz, speed };
+}
+// 射出位置から前方 CATAPULT_CLEAR_DIST まで、軌道が障害物・地面に当たらずに進める水平距離（当たらなければ CATAPULT_CLEAR_DIST）
+// 機体の胴の高さの軌道と、その左右（CATAPULT_CLEAR_SIDE）を調べる
+function getCatapultClearDistance(plan) {
+  const g = MECH_PARAMS.MECH_GRAVITY, drag = MECH_PARAMS.AIR_DRAG, dt = CATAPULT_CLEAR_STEP;
+  const sideX = -plan.hz * CATAPULT_CLEAR_SIDE, sideZ = plan.hx * CATAPULT_CLEAR_SIDE;
+  let x = plan.sx, y = plan.y + TORSO_CORE_Y, z = plan.sz;
+  let vh = plan.speed, vy = CATAPULT_UP_SPEED, travelled = 0;
+  for (let i = 0; i < 400 && travelled < CATAPULT_CLEAR_DIST; i++) {
+    vh *= Math.exp(-drag * dt);
+    vy -= g * dt;
+    const step = Math.min(vh * dt, CATAPULT_CLEAR_DIST - travelled);
+    const nx = x + plan.hx * step, ny = y + vy * dt, nz = z + plan.hz * step;
+    for (const off of [0, 1, -1]) {
+      const ox = sideX * off, oz = sideZ * off;
+      const th = segmentFirstTerrainHitT(x + ox, y, z + oz, nx + ox, ny, nz + oz);
+      if (th !== null) return travelled + step * th;
+    }
+    x = nx; y = ny; z = nz; travelled += step;
+  }
+  return CATAPULT_CLEAR_DIST;
+}
+function applyCatapultLaunch(m, plan) {
+  const { sx, sz, hx, hz, speed } = plan;
+  m.pos.set(sx, plan.y, sz);
   m.vel.set(hx * speed, CATAPULT_UP_SPEED, hz * speed);
   m.yaw = Math.atan2(-hx, -hz);   // 前方 = (-sin yaw, 0, -cos yaw)
   m.isGrounded = false;

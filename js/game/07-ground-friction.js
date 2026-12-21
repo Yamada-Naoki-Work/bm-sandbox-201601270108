@@ -401,6 +401,92 @@ function spawnHitSparks(x, y, z, dx = 0, dy = 0, dz = 0, count = HIT_SPARK_COUNT
   }
 }
 
+// ---- マズルフラッシュ（実体弾の発射。見た目だけ）--------------------------------------
+// 銃口に白熱の閃光（炎の色温度: 中心は白、外へ黄→橙）と、撃つ向きへ飛び出す短い光の筋。
+// 派手さは発射の衝撃力（武器の impactForce）に比例（強さ s = √(衝撃 / MUZZLE_FLASH_REF_IMPACT)、MUZZLE_FLASH_MIN_S〜MAX_S）。
+// 見えるのは本当に一瞬（閃光 約0.03〜0.06秒、筋 約0.02〜0.06秒）
+const MUZZLE_FLASH_REF_IMPACT = 19;     // この衝撃（ATR）で強さ 1
+const MUZZLE_FLASH_MIN_S = 0.3;
+const MUZZLE_FLASH_MAX_S = 1.25;
+const MUZZLE_FLASH_LIFE = 0.028;        // 閃光の長さ（秒）＋強さ × MUZZLE_FLASH_LIFE_PER_S
+const MUZZLE_FLASH_LIFE_PER_S = 0.026;
+const MUZZLE_FLASH_SIZE = 0.45;         // 閃光の大きさ（m）＋強さ × MUZZLE_FLASH_SIZE_PER_S
+const MUZZLE_FLASH_SIZE_PER_S = 1.7;
+const MUZZLE_FLASH_CORE_COLOR = 0xfff6e0;   // 白熱（わずかに暖色）。外周の黄〜橙は模様の側にある
+const MUZZLE_FLASH_PLUME_COLOR = 0xffd27a;  // 前へ伸びる炎（黄）
+const MAX_MUZZLE_FLASHES = 12;
+const muzzleFlashPool = [];
+let muzzleFlashCursor = 0;
+for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
+  const mat = new THREE.SpriteMaterial({ map: frictionFlashTex, color: MUZZLE_FLASH_CORE_COLOR, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const sprite = new THREE.Sprite(mat);
+  sprite.visible = false;
+  sprite.renderOrder = 7;
+  scene.add(sprite);
+  muzzleFlashPool.push({ active: false, sprite, mat, age: 0, maxLife: 0.05, size: 1, peak: 1 });
+}
+function getMuzzleFlashStrength(impact) {
+  return THREE.MathUtils.clamp(Math.sqrt(Math.max(0, impact) / MUZZLE_FLASH_REF_IMPACT), MUZZLE_FLASH_MIN_S, MUZZLE_FLASH_MAX_S);
+}
+function startMuzzleFlashSprite(x, y, z, size, life, colorHex, peak) {
+  const fl = muzzleFlashPool[muzzleFlashCursor];
+  muzzleFlashCursor = (muzzleFlashCursor + 1) % MAX_MUZZLE_FLASHES;
+  fl.active = true; fl.age = 0; fl.maxLife = life; fl.size = size; fl.peak = peak;
+  fl.mat.color.setHex(colorHex);
+  fl.mat.rotation = fxRandom() * Math.PI;
+  fl.mat.opacity = peak;
+  fl.sprite.position.set(x, y, z);
+  fl.sprite.scale.set(size, size, 1);
+  fl.sprite.visible = true;
+}
+// pos: 銃口（ワールド）、dir: 撃つ向き（単位ベクトル）、impact: 発射の衝撃力
+function spawnMuzzleFlash(pos, dir, impact) {
+  const s = getMuzzleFlashStrength(impact);
+  const life = MUZZLE_FLASH_LIFE + s * MUZZLE_FLASH_LIFE_PER_S;
+  const size = MUZZLE_FLASH_SIZE + s * MUZZLE_FLASH_SIZE_PER_S;
+  // 白熱の芯（銃口）と、前へ伸びる炎（少し前に小さめ・短め）
+  startMuzzleFlashSprite(pos.x, pos.y, pos.z, size, life, MUZZLE_FLASH_CORE_COLOR, 1.0);
+  const ahead = 0.25 + 0.45 * s;
+  startMuzzleFlashSprite(pos.x + dir.x * ahead, pos.y + dir.y * ahead, pos.z + dir.z * ahead, size * 0.7, life * 0.8, MUZZLE_FLASH_PLUME_COLOR, 0.9);
+  // 撃つ向きへ飛び出す光の筋（白熱。尾は橙）と、横へ散る短い筋
+  const groundY = getGroundHeightAt(pos.x, pos.z);
+  const n = Math.round(5 + 14 * s);
+  const side = Math.round(1 + 4 * s);
+  for (let i = 0; i < n + side; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const isSide = i >= n;
+    const cone = isSide ? 1.25 : 0.3;
+    let vx = dir.x + (fxRandom() - 0.5) * 2 * cone;
+    let vy = dir.y + (fxRandom() - 0.5) * 2 * cone;
+    let vz = dir.z + (fxRandom() - 0.5) * 2 * cone;
+    const l = Math.hypot(vx, vy, vz) || 1;
+    const speed = (isSide ? 8 + fxRandom() * 10 : 20 + fxRandom() * 30) * (0.7 + 0.5 * s);
+    vx = vx / l * speed; vy = vy / l * speed; vz = vz / l * speed;
+    const maxLife = (0.018 + fxRandom() * 0.03) * (0.8 + 0.4 * s);
+    frictionSparks.push({
+      x: pos.x, y: pos.y, z: pos.z, vx, vy, vz,
+      groundY,
+      heat: 1.0,
+      width: (0.022 + fxRandom() * 0.018) * (0.8 + 0.6 * s),
+      streakScale: 0.024,
+      life: maxLife,
+      maxLife
+    });
+  }
+}
+function updateMuzzleFlashes(dt) {
+  for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
+    const fl = muzzleFlashPool[i];
+    if (!fl.active) continue;
+    fl.age += dt;
+    if (fl.age >= fl.maxLife) { fl.active = false; fl.sprite.visible = false; continue; }
+    const t = fl.age / fl.maxLife;
+    const sc = fl.size * (0.8 + 0.5 * t);
+    fl.sprite.scale.set(sc, sc, 1);
+    fl.mat.opacity = fl.peak * (1 - t) * (1 - t);
+  }
+}
+
 function spawnFrictionSparkParticle(fx, fy, fz, slipDirX, slipDirZ, frictionNorm, sideSign = 1) {
   if (frictionSparks.length >= MAX_FRICTION_SPARKS) {
     frictionSparks.shift();
@@ -569,6 +655,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
 }
 
 function updateGroundFrictionEffects(dt) {
+  updateMuzzleFlashes(dt);
   const camX = camera.position.x;
   const camY = camera.position.y;
   const camZ = camera.position.z;
@@ -833,6 +920,7 @@ function clearGroundFrictionEffects() {
     fl.active = false;
     fl.sprite.visible = false;
   }
+  for (const fl of muzzleFlashPool) { fl.active = false; fl.sprite.visible = false; }
   for (const puff of frictionDustPool.concat(blastDustPool)) {
     puff.active = false;
     puff.sprite.visible = false;
@@ -853,6 +941,7 @@ function disposeGroundFrictionEffects() {
     scene.remove(frictionFlashPool[i].sprite);
     frictionFlashPool[i].mat.dispose();
   }
+  for (const fl of muzzleFlashPool) { scene.remove(fl.sprite); fl.mat.dispose(); }
   frictionFlashTex.dispose();
 
   for (const puff of frictionDustPool.concat(blastDustPool)) {

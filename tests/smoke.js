@@ -1994,6 +1994,75 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 37. 爆発のソニックブーム・マズルフラッシュ（衝撃力に比例・一瞬）・カタパルト射出の前方確認（塞がれていれば3回まで引き直す） ---
+  if (want('37')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(() => {
+      enemyAttackEnabled = false;
+      window.__step(60);
+      const out = {};
+      // 爆発のソニックブーム: 炎の球より大きく広がり、約0.3秒で消える
+      const c = new THREE.Vector3(0, 5, -20);
+      spawnAreaExplosion(c, 6);
+      const fx = areaExplosions[areaExplosions.length - 1];
+      window.__step(1);
+      out.boom0 = { visible: fx.boom.sp.visible, op: fx.boom.mat.opacity, size: fx.boom.sp.scale.x };
+      window.__step(9);
+      out.boom1 = { visible: fx.boom.sp.visible, size: fx.boom.sp.scale.x, fire: fx.outer.scale.x * 2 };
+      window.__step(12);
+      out.boom2 = { visible: fx.boom.sp.visible || fx.boomInner.sp.visible };
+      // マズルフラッシュ: 衝撃力に比例して派手に（ATR > AR）、見えるのは一瞬
+      const flashOf = (impact) => {
+        window.__step(30);
+        muzzleFlashPool.forEach((f) => { f.active = false; f.sprite.visible = false; });
+        const before = frictionSparks.length;
+        spawnMuzzleFlash(new THREE.Vector3(0, 3, 0), new THREE.Vector3(0, 0, -1), impact);
+        const act = muzzleFlashPool.filter((f) => f.active);
+        const res = { sparks: frictionSparks.length - before, size: Math.max(...act.map((f) => f.size)), life: Math.max(...act.map((f) => f.maxLife)), color: act[0].mat.color.getHexString() };
+        let frames = 0;
+        while (muzzleFlashPool.some((f) => f.active) && frames < 60) { window.__step(1); frames++; }
+        res.frames = frames;
+        return res;
+      };
+      out.ar = flashOf(WEAPONS.AR.impactForce);
+      out.atr = flashOf(WEAPONS.ATR.impactForce);
+      // 実際の射撃でも出る（武器の色の四角い粒ではなく、マズルフラッシュ）
+      muzzleFlashPool.forEach((f) => { f.active = false; });
+      const tgt = enemies.find((e) => e.alive && e.kind !== 'RIVAL');
+      fireArmShot('RIGHT', WEAPONS.AR, tgt, mech);
+      out.shotFlash = muzzleFlashPool.filter((f) => f.active).length;
+      // カタパルト: 最初の候補の前方を塞ぐと引き直して、前方 50m が空いた位置から射出する
+      const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
+      const wall = { x: 0, z: edge - 25, w: 30, h: 80, d: 4, baseY: 0, topY: 80, halfW: 15, halfD: 2, isWaistHigh: false };
+      obstacles.push(wall);
+      const m = { pos: new THREE.Vector3(), vel: new THREE.Vector3() };
+      catapultLaunch(m, 0, 30);
+      const plan = planCatapultLaunch(m.pos.x, m.pos.z, 0, 30);
+      out.reroll = { attempts: m.catapultAttempts, x: m.pos.x, z: m.pos.z, clear: getCatapultClearDistance(plan) };
+      // 塞がっていなければ1回目のまま
+      obstacles.pop();
+      catapultLaunch(m, 0, 30);
+      out.noBlock = { attempts: m.catapultAttempts, x: m.pos.x };
+      // どこから出しても塞がれていれば、4回（最初＋引き直し3回）試して一番遠くまで空いている候補
+      const big = { x: 0, z: 0, w: 2000, h: 200, d: 2000, baseY: 0, topY: 200, halfW: edge - 10, halfD: edge - 10, isWaistHigh: false };
+      obstacles.push(big);
+      catapultLaunch(m, 0, 30);
+      out.allBlocked = { attempts: m.catapultAttempts };
+      obstacles.pop();
+      return out;
+    });
+    check('爆発: ソニックブームの輪が炎の球より大きく広がり、約0.3秒で消える', r.boom0.visible && r.boom0.op > 0.8 && r.boom1.visible && r.boom1.size > r.boom1.fire && r.boom1.size > r.boom0.size && !r.boom2.visible, r);
+    check('マズルフラッシュ: 衝撃力に比例して派手（ATR は AR より大きく、光の筋も多い）', r.atr.size > r.ar.size * 1.5 && r.atr.sparks > r.ar.sparks, { ar: r.ar, atr: r.atr });
+    check('マズルフラッシュ: 見えるのは一瞬（ATR でも 4 フレーム以内）・色は白熱（武器の色ではない）', r.ar.frames <= 3 && r.atr.frames <= 4 && r.ar.color === 'fff6e0', { ar: r.ar, atr: r.atr });
+    check('マズルフラッシュ: 実際の射撃で出る', r.shotFlash >= 2, r.shotFlash);
+    check('カタパルト: 前方 50m が塞がれていれば射出位置を引き直し、空いた位置から射出する', r.reroll.attempts > 1 && r.reroll.attempts <= 4 && r.reroll.clear >= 50 && Math.abs(r.reroll.x) > 1, r.reroll);
+    check('カタパルト: 塞がれていなければ1回目の位置のまま（引き直さない）', r.noBlock.attempts === 1 && Math.abs(r.noBlock.x) < 1e-6, r.noBlock);
+    check('カタパルト: 全部塞がれていても引き直しは3回まで（候補は4つ）', r.allBlocked.attempts === 4, r.allBlocked);
+    check('爆発・マズルフラッシュ・カタパルト: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

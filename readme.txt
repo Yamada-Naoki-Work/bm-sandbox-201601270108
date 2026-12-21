@@ -4,6 +4,13 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00180.20261221_22-50-07]
+- Explosions now have a sonic boom: a spherical shock wave races out from the blast faster than the fireball (to 2.6x the blast radius in 0.3 s), drawn as a camera-facing white/pale blue ring (same ring pattern as the thruster sonic boom) with a fainter inner ring slightly behind (js/game/07b-area-explosion.js)
+- New muzzle flash for every solid-projectile shot (player, rival, ground enemy mechs, drones): a white-hot flash coloured on the flame temperature scale (white centre fading to yellow and orange) plus a short forward plume and bright streaks. Its size, length and number of streaks scale with the shot's impact force (strength = sqrt(impact / 19), so ATR is the biggest), and it is visible only for an instant (about 0.04 s for AR, 0.055 s for ATR). Replaces the weapon-coloured square particles at the muzzle (spawnMuzzleFlash in js/game/07-ground-friction.js). Grenade launches are unchanged
+- Catapult launch now checks the flight path 50 m ahead (horizontal) of the launch point, including the sides of the mech, for obstacles before launching. If blocked, it re-rolls the launch point up to 3 times (circular map: new random point on the rim; square map: shift along the same edge). If every candidate is blocked, it launches from the one with the longest clear distance
+- Fingerprint updated (particle counts only)
+- Test item 37
+
 [Ver.1.02.00179.20261221_22-38-42]
 - Fix: when a mech was destroyed, its thruster flames, jet sprays and vapor trails froze in place. They now keep updating and die out (thrust stops at destruction; the flames fade at the normal fall-off rate)
 - From destruction until the wreck explodes, mechs (player, rival, ground enemy mechs) now collapse onto one knee and hang their heads: the legs give way (about 0.5 s, with a small bounce as the knee hits the ground), then the upper body slumps forward, the arms hang limp with the guns drooping and the head drops. The kneeling side alternates between wrecks. In the air the collapse progresses slowly. Visual only (js/game/05-mech-rig.js applyWreckCollapsePose / clearWreckCollapsePose)
