@@ -4,6 +4,13 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00178.20261221_22-23-28]
+- New developer tool "Parameter editor" (Settings > Developer > 🛠 Parameter editor): change weapon numbers (docs/weapons.md) and mech movement numbers on the spot. Changes apply immediately and are saved on this device (localStorage bm.paramOverrides.v1, differences only). "Export tables" outputs the changed rows in the docs table format plus a list of changes. Changed items are highlighted with their default value and a reset button. During online VS both devices use the docs values and the editor is locked (js/21-param-editor.js)
+- Mech movement numbers moved out of the code into docs/mech-params.md (generated js/06b-mech-params-data.js, read as MECH_PARAMS): boost / slide / jump / brake / back speeds and boost costs, gravity and drag, boost gauge recovery, stable burst and cover constants. Values unchanged (behaviour fingerprint unchanged)
+- build.py also outputs WEAPON_PARAM_LABELS (labels of the weapon table) for the editor
+- Catapult launch now uses the mech gravity and air drag from MECH_PARAMS (same values as before)
+- Test item 35 (parameter editor)
+
 [Ver.1.02.00177.20261221_22-07-20]
 - New main menu mode "VS (local)": two phones on the same Wi-Fi (or the host's tethering) connect by scanning each other's QR codes (no server) and play 1 vs 1. Host: "Host (show QR)", then scan the reply QR. Guest: "Join (scan QR)", then show the reply QR. When connected, the host presses "Start battle". QR reading uses the camera or "Read from photo" (js/20-net-link.js, js/lib/jsQR.js)
 - Match sync is host-authoritative (js/game/15b-net-match.js). Both phones start the same DUEL match from the host's seed; on each phone you are your own mech and the other player is the rival mech (its AI is switched off)

@@ -118,6 +118,7 @@ function netHostStartMatch() {
 
 function netBeginMatch(role, seed, area) {
   closeNetLobby(true);
+  paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
   Object.assign(netMatch, { active: true, role, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
   netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 };
   applyEnemyOptions(true, 'NO_RIVAL');
@@ -145,6 +146,7 @@ function netSwapMechPlacement(a, b) {
 function netOnOpenMainMenu() {
   if (!netMatch.active) return;
   netMatch.active = false;
+  paramEditorSetSuspended(false);
   BMNet.sendCtrl({ t: 'leave' });
   setTimeout(() => BMNet.close(), 300);   // leave が届く時間を置いてから閉じる
 }
@@ -152,6 +154,7 @@ function netOnOpenMainMenu() {
 function netEndByPeer(message) {
   if (!netMatch.active) return;
   netMatch.active = false;
+  paramEditorSetSuspended(false);
   BMNet.close();
   openMainMenu();
   showActionFeedback(message, bmCss('amber-400'));

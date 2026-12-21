@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00177.20261221_22-07-20">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00178.20261221_22-23-28">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -170,6 +170,32 @@
           <button type="button" class="controls-toggle" id="controlsInvertYBtn" aria-pressed="false" data-i18n="controls.off">OFF</button>
         </div>
         <button type="button" class="pilot-setup-ok" id="controlsCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+    </div>
+
+    <!-- パラメータエディタ（js/21-param-editor.js）: ⚙ 設定 →「🐞 開発者向け」から開く -->
+    <div class="pilot-setup-overlay param-overlay" id="paramOverlay" role="dialog" aria-modal="true" aria-labelledby="paramTitle">
+      <div class="pilot-setup-card param-card">
+        <div class="pilot-setup-title" id="paramTitle" data-i18n="param.title">パラメータエディタ</div>
+        <div class="pilot-setup-desc" data-i18n="param.desc">値はすぐゲームに反映され、この端末に保存されます。</div>
+        <div class="param-tabs">
+          <button type="button" class="param-tab on" id="paramTabWeapons" data-tab="weapons" data-i18n="param.tab_weapons">武器</button>
+          <button type="button" class="param-tab" id="paramTabMech" data-tab="mech" data-i18n="param.tab_mech">機体の動き</button>
+        </div>
+        <div class="param-weapon-pick" id="paramWeaponPick"></div>
+        <div class="param-net-note hidden" id="paramNetNote" data-i18n="param.net_locked">対人VS 中は変更できません</div>
+        <div class="param-list" id="paramList"></div>
+        <div class="param-count" id="paramCount"></div>
+        <div class="param-actions">
+          <button type="button" class="menu-area-btn" id="paramResetPageBtn" data-i18n="param.reset_page">この画面を初期値に戻す</button>
+          <button type="button" class="menu-area-btn" id="paramResetAllBtn" data-i18n="param.reset_all">すべて初期値に戻す</button>
+        </div>
+        <button type="button" class="menu-area-btn" id="paramExportBtn" data-i18n="param.export">表を書き出す</button>
+        <div class="param-export hidden" id="paramExportBox">
+          <textarea class="param-export-text" id="paramExportText" readonly spellcheck="false"></textarea>
+          <button type="button" class="menu-area-btn" id="paramCopyBtn" data-i18n="param.copy">コピー</button>
+        </div>
+        <button type="button" class="pilot-setup-ok" id="paramCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
     </div>
 
@@ -381,6 +407,9 @@
         <!-- 開発者向け（デバッグ・調整）: 「開発者向け」を押したときだけ開く。設定を閉じると畳む -->
         <div class="drawer-debug-panel" id="debugMenuPanel">
           <div class="slider-item">
+            <button type="button" class="hud-btn" id="paramEditorBtn" style="width:100%;">🛠 パラメータエディタ</button>
+          </div>
+          <div class="slider-item">
             <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
           </div>
           <div class="slider-item">
@@ -453,7 +482,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00177.20261221_22-07-20</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00178.20261221_22-23-28</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -469,26 +498,28 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00177.20261221_22-07-20"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00178.20261221_22-23-28"></script>
 </body>
 </html>

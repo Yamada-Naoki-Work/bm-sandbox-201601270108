@@ -1983,3 +1983,57 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   user-select: text;
   -webkit-user-select: text;
 }
+
+/* パラメータエディタ（js/21-param-editor.js）: ⚙ 設定 →「🐞 開発者向け」から開く。武器と機体の動きの数値をその場で変える */
+.param-overlay { background: rgba(var(--c-black), 0.35); }
+.param-card { width: min(440px, 96vw); max-height: 94vh; gap: 9px; border-color: rgba(var(--c-sky-400), 0.55); }
+.param-tabs { display: flex; gap: 6px; }
+.param-tab {
+  flex: 1; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 900; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.85); border: 1px solid rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-300));
+}
+.param-tab.on { background: rgba(var(--c-sky-500), 0.26); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.param-weapon-pick { display: flex; gap: 5px; flex-wrap: wrap; }
+.param-weapon-pick.hidden { display: none; }
+.param-wpn {
+  flex: 1; min-width: 52px; padding: 6px 4px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.85); border: 1px solid rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-300));
+}
+.param-wpn.on { border-color: currentColor; background: rgba(var(--c-slate-700), 0.85); }
+.param-wpn .param-dot { display: inline-block; min-width: 14px; margin-left: 3px; padding: 0 3px; border-radius: 7px; font-size: 9px; background: rgba(var(--c-amber-400), 0.8); color: rgb(var(--c-black)); }
+.param-net-note { font-size: 11px; text-align: center; color: rgb(var(--c-amber-400)); }
+.param-net-note.hidden { display: none; }
+.param-list { display: flex; flex-direction: column; gap: 4px; }
+.param-group { margin-top: 6px; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; color: rgb(var(--c-sky-400)); }
+.param-row {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 9px;
+  background: rgba(var(--c-slate-900), 0.8); border: 1px solid rgba(var(--c-slate-400), 0.2);
+}
+.param-row.changed { border-color: rgba(var(--c-amber-400), 0.8); }
+.param-row.warn { border-color: rgba(var(--c-red-400), 0.8); }
+.param-row-text { flex: 1; min-width: 0; }
+.param-row-label { font-size: 12px; font-weight: 800; color: rgb(var(--c-white)); line-height: 1.3; }
+.param-row-sub { font-size: 9.5px; color: rgb(var(--c-slate-400)); word-break: break-all; }
+.param-row.changed .param-row-sub { color: rgb(var(--c-amber-400)); }
+.param-row-warn { font-size: 9.5px; color: rgb(var(--c-red-400)); }
+.param-step, .param-reset {
+  width: 30px; height: 30px; flex: none; border-radius: 8px; font-size: 15px; font-weight: 900; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.8); border: 1px solid rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-200));
+}
+.param-reset { font-size: 13px; color: rgb(var(--c-amber-400)); }
+.param-reset[disabled] { visibility: hidden; }
+.param-input {
+  width: 64px; height: 30px; flex: none; padding: 0 4px; border-radius: 8px; text-align: right;
+  font-size: 13px; font-weight: 800; font-family: inherit;
+  background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-white));
+}
+.param-input:disabled, .param-step:disabled { opacity: 0.4; }
+.param-count { font-size: 11px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 14px; }
+.param-actions { display: flex; gap: 6px; }
+.param-export { display: flex; flex-direction: column; gap: 6px; }
+.param-export.hidden { display: none; }
+.param-export-text {
+  width: 100%; height: 180px; resize: vertical; padding: 6px; border-radius: 8px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; line-height: 1.45; white-space: pre;
+  background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-slate-200));
+}

@@ -1,0 +1,113 @@
+// ============================================================================
+// 06b-mech-params-data.js  【自動生成ファイル。直接編集しないでください】
+// 元データ: docs/mech-params.md の表。変更はそちらを編集し、`python build.py` を実行します（このファイルが作り直されます）。
+// 主な定義: MECH_PARAMS（ゲームが読む値。パラメータエディタが書き換える）, MECH_PARAMS_DEFAULTS, MECH_PARAM_GROUPS
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
+// ============================================================================
+'use strict';
+
+const MECH_PARAMS = {
+  TAP_BOOST_COST: 16,
+  TAP_BOOST_SPEED: 27.5,
+  REBOOST_SPEED: 31.5,
+  LOW_HOP_SPEED: 5,
+  MELEE_COST: 18,
+  MELEE_DASH_MAX_SPEED: 34,
+  SLIDE_COST: 15,
+  SLIDE_SPEED: 26.5,
+  CUTBACK_SPEED: 20.5,
+  JUMP_COST: 18,
+  JUMP_UP_SPEED: 14.8,
+  JUMP_FWD_SPEED: 8.5,
+  BRAKE_COST: 10,
+  BRAKE_MIN_FWD_SPEED: 13.5,
+  BRAKE_KEEP: 0.14,
+  BACK_COST: 16,
+  BACK_SPEED: 30,
+  CHAIN_BACK_SPEED: 35,
+  MECH_GRAVITY: 28,
+  GROUND_DRAG: 2.4,
+  SLIDE_DRAG: 2.65,
+  BOOST_DRAG: 1.05,
+  BRAKE_DRAG: 7.5,
+  AIR_DRAG: 0.55,
+  AIR_DASH_DRAG: 0.35,
+  RETRO_BRAKE_RATE: 2.1,
+  BOOST_REGEN_GROUND: 28,
+  BOOST_REGEN_AIR: 10,
+  OVERHEAT_RECOVER_GROUND: 26,
+  OVERHEAT_RECOVER_AIR: 18,
+  OVERHEAT_THRUST_MUL: 0.3,
+  STABLE_BURST_ENTER_SPEED: 1.2,
+  STABLE_BURST_SETTLE_TIME: 0.12,
+  STABLE_BURST_DEPLOY_TIME: 0.28,
+  STABLE_BURST_GROUND_DRAG: 14,
+  STABLE_BURST_AIM_SPEED_MUL: 2,
+  STABLE_BURST_SPREAD_MUL: 0.5,
+  BRACED_IMPACT_THRESHOLD: 25,
+  COVER_CONTACT_MARGIN: 0.3,
+  COVER_LOST_GRACE: 0.15,
+  COVER_POP_TIME: 0.4
+};
+
+// docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
+const MECH_PARAMS_DEFAULTS = Object.freeze({ ...MECH_PARAMS });
+
+// 表の見出しと各項目の説明（パラメータエディタが表示・書き出しに使う）
+const MECH_PARAM_GROUPS = [
+  { title: '前ブースト（タップ）', items: [
+    { key: 'TAP_BOOST_COST', label: 'ブースト消費' },
+    { key: 'TAP_BOOST_SPEED', label: '前ブーストの速さ（m/秒）' },
+    { key: 'REBOOST_SPEED', label: '再加速の速さ（ブースト中のタップ、m/秒）' },
+    { key: 'LOW_HOP_SPEED', label: '地上での小ジャンプの上向きの速さ（m/秒）' }
+  ] },
+  { title: '近接攻撃（ブレードの突進）', items: [
+    { key: 'MELEE_COST', label: 'ブースト消費' },
+    { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' }
+  ] },
+  { title: 'フリック', items: [
+    { key: 'SLIDE_COST', label: 'スライドのブースト消費' },
+    { key: 'SLIDE_SPEED', label: 'スライドの速さ（m/秒）' },
+    { key: 'CUTBACK_SPEED', label: '切り返しの速さ（m/秒）' },
+    { key: 'JUMP_COST', label: 'ジャンプのブースト消費' },
+    { key: 'JUMP_UP_SPEED', label: 'ジャンプの上向きの速さ（m/秒）' },
+    { key: 'JUMP_FWD_SPEED', label: 'ジャンプの前向きの速さ（m/秒）' },
+    { key: 'BRAKE_COST', label: '急ブレーキのブースト消費' },
+    { key: 'BRAKE_MIN_FWD_SPEED', label: '急ブレーキになる前進の速さ（m/秒。これより遅いと後退）' },
+    { key: 'BRAKE_KEEP', label: '急ブレーキで残す速さの割合' },
+    { key: 'BACK_COST', label: '後退のブースト消費' },
+    { key: 'BACK_SPEED', label: '後退の速さ（m/秒）' },
+    { key: 'CHAIN_BACK_SPEED', label: '連続後退の速さ（m/秒）' }
+  ] },
+  { title: '重力と抵抗', items: [
+    { key: 'MECH_GRAVITY', label: '機体にかかる重力（m/秒²）' },
+    { key: 'GROUND_DRAG', label: '地上の抵抗（/秒。設定の「地上慣性」が掛かる）' },
+    { key: 'SLIDE_DRAG', label: '地上のスライド中の抵抗（/秒）' },
+    { key: 'BOOST_DRAG', label: '地上のブースト・近接中の抵抗（/秒）' },
+    { key: 'BRAKE_DRAG', label: '地上の急ブレーキ中の抵抗（/秒）' },
+    { key: 'AIR_DRAG', label: '空中の抵抗（/秒）' },
+    { key: 'AIR_DASH_DRAG', label: '空中のブースト・スライド・ジャンプ中の抵抗（/秒）' },
+    { key: 'RETRO_BRAKE_RATE', label: '逆噴射（ロングタップ）の減速の強さ（/秒）' }
+  ] },
+  { title: 'ブーストゲージ', items: [
+    { key: 'BOOST_REGEN_GROUND', label: '地上での回復（/秒）' },
+    { key: 'BOOST_REGEN_AIR', label: '空中での回復（/秒）' },
+    { key: 'OVERHEAT_RECOVER_GROUND', label: 'オーバーヒート中の地上での回復（/秒）' },
+    { key: 'OVERHEAT_RECOVER_AIR', label: 'オーバーヒート中の空中での回復（/秒）' },
+    { key: 'OVERHEAT_THRUST_MUL', label: 'オーバーヒート中の推力の倍率' }
+  ] },
+  { title: '安定射撃モード', items: [
+    { key: 'STABLE_BURST_ENTER_SPEED', label: '入れる水平の速さ（m/秒未満）' },
+    { key: 'STABLE_BURST_SETTLE_TIME', label: 'その速さが続く時間（秒）' },
+    { key: 'STABLE_BURST_DEPLOY_TIME', label: 'アンカーの打ち込み時間（秒）' },
+    { key: 'STABLE_BURST_GROUND_DRAG', label: '固定中の地面の抵抗（/秒）' },
+    { key: 'STABLE_BURST_AIM_SPEED_MUL', label: '固定中の照準合わせの速さの倍率' },
+    { key: 'STABLE_BURST_SPREAD_MUL', label: '固定中の弾のばらつきの倍率' },
+    { key: 'BRACED_IMPACT_THRESHOLD', label: '踏ん張りで無効にする衝撃（これ未満。カバーと共通）' }
+  ] },
+  { title: 'カバー', items: [
+    { key: 'COVER_CONTACT_MARGIN', label: '遮蔽物に接触とみなす距離（m）' },
+    { key: 'COVER_LOST_GRACE', label: '接触が途切れて解けるまで（秒）' },
+    { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' }
+  ] }
+];

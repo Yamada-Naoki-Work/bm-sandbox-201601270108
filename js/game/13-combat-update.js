@@ -117,7 +117,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
-  if (isCoverActive(shooter)) shooter.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ通常の姿勢に戻る
+  if (isCoverActive(shooter)) shooter.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;   // カバー中は撃つ瞬間だけ通常の姿勢に戻る
   const armState = armKey === 'LEFT' ? shooter.lock.left : shooter.lock.right;
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;

@@ -150,6 +150,32 @@ const equippedArms = {
   RIGHT: 'AR'
 };
 
+// 武器の一覧の各項目の説明（docs/weapons.md の表の左の列。パラメータエディタが表示に使う）
+const WEAPON_PARAM_LABELS = {
+  hudName: 'HUD表示名（8文字以内）',
+  name: '名称',
+  isMelee: '近接か（はい／いいえ）',
+  minRange: '最小射程（m）',
+  maxRange: '最大射程（m）',
+  lockStartTime: 'ロック開始（秒）',
+  lockCompletionTime: 'ロック完了（秒）',
+  lockDuration: '照準合わせ時間（秒）',
+  reloadTime: 'リロード（秒）',
+  burstCount: 'バースト数',
+  burstInterval: 'バースト間隔（秒）',
+  pellets: '1射の弾数',
+  spread: '拡散',
+  totalDamage: '総ダメージ',
+  impactForce: '衝撃',
+  recoil: '反動時間（秒）',
+  recoilKick: '反動ノックバック',
+  vibrate: '発射時の振動（ミリ秒）',
+  bulletSpeed: '弾速',
+  color: '3D色',
+  cssColor: 'HUD文字色',
+  cssBg: 'HUD背景色（色名 / 不透明度）'
+};
+
 const ENEMY_PROJECTILE_IMPACT_FORCE = 6.5;
 
 const ENEMY_GRENADE_SPEC = {

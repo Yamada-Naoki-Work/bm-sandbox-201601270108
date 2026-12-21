@@ -238,7 +238,7 @@ function resetLockState(newTarget = null) {
 }
 
 function getBoostThrustMultiplier(m = mech) {
-  return (m.overheated ? 0.30 : 1.0) * tuning.boostPowerScale;
+  return (m.overheated ? MECH_PARAMS.OVERHEAT_THRUST_MUL : 1.0) * tuning.boostPowerScale;
 }
 
 function consumeBoost(amount, m = mech) {

@@ -88,7 +88,7 @@ function applyLowBoostHop(boostMul, m = mech) {
   if (!m.isGrounded) return;
   const isFlickBoosting = (m.state === 'BOOST' || m.state === 'SLIDE') && m.boostSource === 'FLICK';
   if (isFlickBoosting) return;
-  m.vel.y = Math.max(m.vel.y, 5.0 * Math.min(1.15, boostMul));
+  m.vel.y = Math.max(m.vel.y, MECH_PARAMS.LOW_HOP_SPEED * Math.min(1.15, boostMul));
   m.isGrounded = false;
 }
 
@@ -103,7 +103,7 @@ function execTap(m, cmd) {
   const meleeArm = getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
-    consumeBoost(18, m);
+    consumeBoost(MECH_PARAMS.MELEE_COST, m);
     const boostMul = getBoostThrustMultiplier(m);
     const toE = meleeTarget.pos.clone().sub(m.pos);
     const dist = Math.max(0.1, toE.length());
@@ -111,8 +111,8 @@ function execTap(m, cmd) {
     if (toE.lengthSq() > 1e-4) toE.normalize();
 
     m.yaw = Math.atan2(-toE.x, -toE.z);
-    m.vel.x = toE.x * Math.min(34.0, dist * 3.1) * boostMul;
-    m.vel.z = toE.z * Math.min(34.0, dist * 3.1) * boostMul;
+    m.vel.x = toE.x * Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, dist * 3.1) * boostMul;
+    m.vel.z = toE.z * Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, dist * 3.1) * boostMul;
     m.state = 'MELEE';
     m.boostSource = 'NONE';
     m.stateTimer = 0.34;
@@ -140,11 +140,11 @@ function execTap(m, cmd) {
     return;
   }
 
-  consumeBoost(16, m);
+  consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
   const boostMul = getBoostThrustMultiplier(m);
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const isReBoost = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE';
-  const power = (isReBoost ? 31.5 : 27.5) * boostMul;
+  const power = (isReBoost ? MECH_PARAMS.REBOOST_SPEED : MECH_PARAMS.TAP_BOOST_SPEED) * boostMul;
 
   const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;
   const curSideVel = m.vel.x * (-fwd.z) + m.vel.z * fwd.x;
@@ -203,7 +203,7 @@ function execFlick(m, cmd) {
     const prevSideVel = m.vel.x * right.x + m.vel.z * right.z;
     const isOppositeMomentum = prevSideVel * dirSign < -0.5;
 
-    consumeBoost(15, m);
+    consumeBoost(MECH_PARAMS.SLIDE_COST, m);
     applyLowBoostHop(boostMul, m);
 
     let baseSideVel = prevSideVel;
@@ -212,7 +212,7 @@ function execFlick(m, cmd) {
       baseSideVel = prevSideVel * oppKeep;
     }
 
-    const baseSlideSpeed = (isReversal ? 20.5 : 26.5) * boostMul;
+    const baseSlideSpeed = (isReversal ? MECH_PARAMS.CUTBACK_SPEED : MECH_PARAMS.SLIDE_SPEED) * boostMul;
     const forwardCarry = (m.vel.x * fwd.x + m.vel.z * fwd.z) * (m.isGrounded ? 0.50 : 0.30);
     const targetSideVel = dirSign * baseSlideSpeed;
 
@@ -251,7 +251,7 @@ function execFlick(m, cmd) {
     vizColor = bmCss('pink-400');
     vizLabel = dirSign > 0 ? 'SLIDE R' : 'SLIDE L';
   } else if (dy < 0) {
-    consumeBoost(18, m);
+    consumeBoost(MECH_PARAMS.JUMP_COST, m);
     const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;
     if (curFwdVel < 0) {
       const oppKeep = m.isGrounded ? 0.50 : 0.18;
@@ -260,9 +260,9 @@ function execFlick(m, cmd) {
       m.vel.x = fwd.x * dampedFwd + right.x * sideVel;
       m.vel.z = fwd.z * dampedFwd + right.z * sideVel;
     }
-    m.vel.y = 14.8 * Math.min(1.18, boostMul);
-    m.vel.x += fwd.x * 8.5 * boostMul;
-    m.vel.z += fwd.z * 8.5 * boostMul;
+    m.vel.y = MECH_PARAMS.JUMP_UP_SPEED * Math.min(1.18, boostMul);
+    m.vel.x += fwd.x * MECH_PARAMS.JUMP_FWD_SPEED * boostMul;
+    m.vel.z += fwd.z * MECH_PARAMS.JUMP_FWD_SPEED * boostMul;
     m.isGrounded = false;
     m.state = 'JUMP';
     m.boostSource = 'FLICK';
@@ -281,10 +281,10 @@ function execFlick(m, cmd) {
     const isChainBack = (now - m.lastDownFlickTime) < CHAIN_BACK_WINDOW_SEC;
     m.lastDownFlickTime = now;
 
-    if (fwdSpeed > 13.5) {
-      consumeBoost(10, m);
-      m.vel.x *= 0.14;
-      m.vel.z *= 0.14;
+    if (fwdSpeed > MECH_PARAMS.BRAKE_MIN_FWD_SPEED) {
+      consumeBoost(MECH_PARAMS.BRAKE_COST, m);
+      m.vel.x *= MECH_PARAMS.BRAKE_KEEP;
+      m.vel.z *= MECH_PARAMS.BRAKE_KEEP;
       m.state = 'BRAKE';
       m.boostSource = 'NONE';
       m.stateTimer = 0.28;
@@ -297,8 +297,8 @@ function execFlick(m, cmd) {
       vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
     } else {
-      consumeBoost(16, m);
-      const backSpeed = (isChainBack ? 35.0 : 30.0) * boostMul;
+      consumeBoost(MECH_PARAMS.BACK_COST, m);
+      const backSpeed = (isChainBack ? MECH_PARAMS.CHAIN_BACK_SPEED : MECH_PARAMS.BACK_SPEED) * boostMul;
       let dampedFwd = fwdSpeed;
       if (fwdSpeed > 0) {
         const oppKeep = m.isGrounded ? 0.45 : 0.15;
@@ -344,7 +344,7 @@ function execAim(m, cmd) {
 }
 
 // ---------------------------------------------------------------- RETRO: 逆噴射ブレーキ（地上・空中）
-// 効き（減衰の強さ）は 14-simulation.js の integratePlayerMotion（RETRO_BRAKE_RATE）
+// 効き（減衰の強さ）は 14-simulation.js の integratePlayerMotion（MECH_PARAMS.RETRO_BRAKE_RATE）
 function execRetroThrust(m, cmd) {
   if (m.isDestroyed) return;
   m.retroHoldTick = simTick;   // 長押しが続いている印（安定射撃モードの判定）

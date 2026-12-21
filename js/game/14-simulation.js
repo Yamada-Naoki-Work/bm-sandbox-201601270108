@@ -502,7 +502,6 @@ const CATAPULT_EDGE_MARGIN = 4;        // マップ端から内側へ（m）
 const CATAPULT_UP_SPEED = 4;           // 射出の上向きの速さ（m/秒）
 const CATAPULT_SPEED_MIN = 40;         // 水平の速さの下限・上限（m/秒）
 const CATAPULT_SPEED_MAX = 90;
-const CATAPULT_AIR_DRAG = 0.55;        // 空中で何もしていないときの水平の抵抗（integratePlayerMotion と同じ値）
 function catapultLaunch(m, targetX, targetZ) {
   if (ARENA_CIRCLE) {
     const ang = simRandom() * Math.PI * 2;
@@ -527,9 +526,10 @@ function catapultLaunchFrom(m, sx, sz, targetX, targetZ) {
   if (dist < 1e-3) { hx = -sx; hz = -sz; }
   const hl = Math.hypot(hx, hz) || 1;
   hx /= hl; hz /= hl;
-  // 着地までの時間（上向き CATAPULT_UP_SPEED・重力 GRAVITY で高さ CATAPULT_HEIGHT を落ちる）と、そのあいだに dist だけ進む速さ
-  const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * GRAVITY * CATAPULT_HEIGHT)) / GRAVITY;
-  const want = dist * CATAPULT_AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-CATAPULT_AIR_DRAG * t));
+  // 着地までの時間（上向き CATAPULT_UP_SPEED・機体の重力 MECH_GRAVITY で高さ CATAPULT_HEIGHT を落ちる）と、そのあいだに dist だけ進む速さ（空中の抵抗 AIR_DRAG）
+  const g = MECH_PARAMS.MECH_GRAVITY;
+  const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * g * CATAPULT_HEIGHT)) / g;
+  const want = dist * MECH_PARAMS.AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-MECH_PARAMS.AIR_DRAG * t));
   const speed = THREE.MathUtils.clamp(want, CATAPULT_SPEED_MIN, CATAPULT_SPEED_MAX);
   m.pos.set(sx, groundY + CATAPULT_HEIGHT, sz);
   m.vel.set(hx * speed, CATAPULT_UP_SPEED, hz * speed);
@@ -635,7 +635,7 @@ function updateAirBrake(dt, m = mech) {
 // ブーストゲージの回復とオーバーヒート復帰
 function updateBoostGauge(dt, m = mech) {
   if (m.overheated) {
-    const ohRecov = m.isGrounded ? 26.0 : 18.0;
+    const ohRecov = m.isGrounded ? MECH_PARAMS.OVERHEAT_RECOVER_GROUND : MECH_PARAMS.OVERHEAT_RECOVER_AIR;
     m.boostGauge = Math.min(100, m.boostGauge + ohRecov * dt);
     if (m.boostGauge >= 100) {
       m.boostGauge = 100;
@@ -645,7 +645,7 @@ function updateBoostGauge(dt, m = mech) {
   } else {
     const isThrusting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'MELEE' || m.airBrakeActive;
     if (!isThrusting) {
-      const regen = m.isGrounded ? 28.0 : 10.0;
+      const regen = m.isGrounded ? MECH_PARAMS.BOOST_REGEN_GROUND : MECH_PARAMS.BOOST_REGEN_AIR;
       m.boostGauge = Math.min(100, m.boostGauge + regen * dt);
     }
   }
@@ -663,16 +663,10 @@ function updateBoostGauge(dt, m = mech) {
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
 //   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
-const STABLE_BURST_ENTER_SPEED = 1.2;        // m/秒
-const STABLE_BURST_SETTLE_TIME = 0.12;       // 秒
-const STABLE_BURST_DEPLOY_TIME = 0.28;       // 秒
+// 調整する数値（STABLE_BURST_* と BRACED_IMPACT_THRESHOLD）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
-const STABLE_BURST_GROUND_DRAG = 14.0;       // 地面の抵抗（/秒。通常は 2.4 前後）
-// 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限。これ以上（榴弾の爆風など）は受ける。
+// 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限 MECH_PARAMS.BRACED_IMPACT_THRESHOLD。これ以上（榴弾の爆風など）は受ける。
 // 目安: 敵の弾 6.5、ドローンの機銃 0.5、近接 18.5、重ライフル弾 19、残骸の爆発 約 1〜12、敵の榴弾の爆風 約 27〜48
-const BRACED_IMPACT_THRESHOLD = 25;
-const STABLE_BURST_AIM_SPEED_MUL = 2.0;
-const STABLE_BURST_SPREAD_MUL = 0.5;
 const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
 
 function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
@@ -681,7 +675,7 @@ function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
 // 強い衝撃はそのまま受け、安定射撃モードのアンカーは外れる（カバーは押し出されて接触が切れれば解ける）
 function resolveBracedImpact(m, impactForce) {
   if (!(impactForce > 0) || !isBracedStance(m) || !m.isGrounded) return impactForce;
-  if (impactForce < BRACED_IMPACT_THRESHOLD) return 0;
+  if (impactForce < MECH_PARAMS.BRACED_IMPACT_THRESHOLD) return 0;
   exitStableBurstMode(m, 'TORN');
   return impactForce;
 }
@@ -697,9 +691,7 @@ function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
 //   肩越しズーム・予兆円（isFiringStance / isBracedStance）
 //   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose）。
 //           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）
-const COVER_CONTACT_MARGIN = 0.3;       // m（機体の半径の外側にこれだけ余裕を見る）
-const COVER_LOST_GRACE = 0.15;          // 秒
-const COVER_POP_TIME = 0.4;             // 射撃のあと通常の姿勢でいる秒数
+//   調整する数値（COVER_*）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 function isCoverActive(m) { return Boolean(m.cover && m.cover.active); }
 // 照準・射撃のルールが効く構え（安定射撃モードの固定中、またはカバー中）
 function isFiringStance(m) { return isStableBurstAnchored(m) || isCoverActive(m); }
@@ -707,13 +699,13 @@ function isFiringStance(m) { return isStableBurstAnchored(m) || isCoverActive(m)
 function isBracedStance(m) { return isStableBurstEngaged(m) || isCoverActive(m); }
 // カバー中に自分の弾が無視する遮蔽物（なければ null）
 function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
-function getStableBurstAimSpeedMul(m) { return isFiringStance(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
-function getStableBurstSpreadMul(m) { return isFiringStance(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+function getStableBurstAimSpeedMul(m) { return isFiringStance(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0; }
+function getStableBurstSpreadMul(m) { return isFiringStance(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0; }
 
 // 接触している腰高の遮蔽物（いちばん近いもの。なければ null）
 function findTouchingCoverObstacle(m) {
   let best = null;
-  let bestD = MECH_RADIUS + COVER_CONTACT_MARGIN;
+  let bestD = MECH_RADIUS + MECH_PARAMS.COVER_CONTACT_MARGIN;
   for (let i = 0; i < obstacles.length; i++) {
     const o = obstacles[i];
     if (!o.isWaistHigh) continue;
@@ -746,7 +738,7 @@ function updateCoverState(dt, m = mech) {
     c.lostTimer = 0;
   } else if (c.active) {
     c.lostTimer += dt;
-    if (!can || c.lostTimer >= COVER_LOST_GRACE) {
+    if (!can || c.lostTimer >= MECH_PARAMS.COVER_LOST_GRACE) {
       c.active = false;
       c.obs = null;
       c.lostTimer = 0;
@@ -815,9 +807,9 @@ function updateStableBurstMode(dt, m = mech) {
 
   if (t.phase === 'NONE') {
     // 入るときだけ、長押しが続いていることが要る
-    if (holding && canStay && horiz < STABLE_BURST_ENTER_SPEED) {
+    if (holding && canStay && horiz < MECH_PARAMS.STABLE_BURST_ENTER_SPEED) {
       t.still += dt;
-      if (t.still >= STABLE_BURST_SETTLE_TIME) enterStableBurstMode(m);
+      if (t.still >= MECH_PARAMS.STABLE_BURST_SETTLE_TIME) enterStableBurstMode(m);
     } else {
       t.still = 0;
     }
@@ -825,7 +817,7 @@ function updateStableBurstMode(dt, m = mech) {
     exitStableBurstMode(m);
   } else {
     t.timer += dt;
-    if (t.phase === 'DEPLOYING' && t.timer >= STABLE_BURST_DEPLOY_TIME) {
+    if (t.phase === 'DEPLOYING' && t.timer >= MECH_PARAMS.STABLE_BURST_DEPLOY_TIME) {
       t.phase = 'ANCHORED';
       if (m.isLocal) showActionFeedback(tx('fb.stable_mode'), bmCss('amber-400'));
     }
@@ -833,9 +825,9 @@ function updateStableBurstMode(dt, m = mech) {
 
   // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む。
   // カバー中も踵のアンカーを打ち込む（打ち込みと同じ速さで伸びる）
-  if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / STABLE_BURST_DEPLOY_TIME);
+  if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / MECH_PARAMS.STABLE_BURST_DEPLOY_TIME);
   else if (t.phase === 'ANCHORED') m.stableAnchor = 1;
-  else if (isCoverActive(m)) m.stableAnchor = Math.min(1, m.stableAnchor + dt / STABLE_BURST_DEPLOY_TIME);
+  else if (isCoverActive(m)) m.stableAnchor = Math.min(1, m.stableAnchor + dt / MECH_PARAMS.STABLE_BURST_DEPLOY_TIME);
   else m.stableAnchor = Math.max(0, m.stableAnchor - STABLE_ANCHOR_RETRACT_RATE * dt);
 }
 
@@ -853,27 +845,27 @@ function updateActionStateTimer(dt, m = mech) {
 }
 
 // 逆噴射ブレーキの効き（水平速度の減衰率 /秒。地上・空中共通。通常の抵抗に上乗せされる）
-const RETRO_BRAKE_RATE = 2.1;
 
 // 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
 // 撃破後の残骸（爆発まで）も、重力・抵抗・衝突だけは働く（空中で撃破されれば落ちる）
 function integratePlayerMotion(dt, m = mech) {
   if (!m.isDestroyed || m.wreckTimer > 0) {
     const isAirDash = !m.isGrounded && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE');
-    let dragRate = 2.4 * tuning.groundDragFactor;
+    const P = MECH_PARAMS;
+    let dragRate = P.GROUND_DRAG * tuning.groundDragFactor;
     if (!m.isGrounded) {
-      dragRate = isAirDash ? 0.35 : 0.55;
+      dragRate = isAirDash ? P.AIR_DASH_DRAG : P.AIR_DRAG;
     } else if (m.state === 'SLIDE') {
-      dragRate = 2.65 * tuning.groundDragFactor;
+      dragRate = P.SLIDE_DRAG * tuning.groundDragFactor;
     } else if (m.state === 'BOOST' || m.state === 'MELEE') {
-      dragRate = 1.05 * tuning.groundDragFactor;
+      dragRate = P.BOOST_DRAG * tuning.groundDragFactor;
     } else if (m.state === 'BRAKE') {
-      dragRate = 7.5 * tuning.groundDragFactor;
+      dragRate = P.BRAKE_DRAG * tuning.groundDragFactor;
 
     }
 
     // 安定射撃モード: アンカーで地面に踏ん張る
-    if (m.isGrounded && isBracedStance(m)) dragRate = STABLE_BURST_GROUND_DRAG;
+    if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
     // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
     if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
 
@@ -890,12 +882,12 @@ function integratePlayerMotion(dt, m = mech) {
       m.vel.x *= subDrag;
       m.vel.z *= subDrag;
       if (retroFactor > 0) {
-        const horizRetro = Math.exp(-RETRO_BRAKE_RATE * retroFactor * subDt);
+        const horizRetro = Math.exp(-P.RETRO_BRAKE_RATE * retroFactor * subDt);
         m.vel.x *= horizRetro;
         m.vel.z *= horizRetro;
       }
       if (!m.isGrounded) {
-        m.vel.y -= GRAVITY * subDt;
+        m.vel.y -= P.MECH_GRAVITY * subDt;
       }
 
       const prevX = m.pos.x;

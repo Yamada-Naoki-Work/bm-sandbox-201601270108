@@ -258,6 +258,30 @@
 | autofire.on | AUTO FIRE: ON | AUTO FIRE: ON |
 | autofire.off | AUTO FIRE: OFF | AUTO FIRE: OFF |
 
+## パラメータエディタ（開発者向け）
+
+| キー | ja | en |
+|---|---|---|
+| drawer.param_editor | 🛠 パラメータエディタ | 🛠 Parameter editor |
+| drawer.param_editor_n | 🛠 パラメータエディタ（変更 {n}） | 🛠 Parameter editor ({n} changed) |
+| param.title | パラメータエディタ | Parameter editor |
+| param.desc | 値はすぐゲームに反映され、この端末に保存されます。正本（docs の表）に入れるときは「表を書き出す」 | Changes apply at once and are saved on this device. Use "Export tables" to put them into the docs tables |
+| param.tab_weapons | 武器 | Weapons |
+| param.tab_mech | 機体の動き | Mech movement |
+| param.changed_count | 変更 {n} 件 | {n} changed |
+| param.default_val | 初期値 {v} | Default {v} |
+| param.reset_item | この項目を初期値に戻す | Reset this item |
+| param.reset_page | この画面を初期値に戻す | Reset this page |
+| param.reset_all | すべて初期値に戻す | Reset everything |
+| param.export | 表を書き出す | Export tables |
+| param.export_none | 変更はありません（すべて docs の表の値です） | No changes (all values match the docs tables) |
+| param.copy | コピー | Copy |
+| param.copied | コピーしました | Copied |
+| param.net_locked | 対人VS 中は変更できません（両方の端末で docs の表の値を使います） | Cannot edit during online VS (both devices use the docs values) |
+| param.warn_range | 最小射程が最大射程より大きいと、書き出した表はビルドで止まります | Min range above max range will stop the build |
+| param.warn_lock | ロック開始がロック完了より遅いと、書き出した表はビルドで止まります | Lock start after lock completion will stop the build |
+| fb.param_reset | パラメータを初期値に戻しました | Parameters reset to default |
+
 ## 操作TIPS
 
 HTML を含みます（`<b>` と色クラス）。

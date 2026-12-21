@@ -765,7 +765,7 @@ async function openPage(browser, opts = {}) {
       // 被弾の押し出しは 1/4
       mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.knockAnchored = +mech.vel.x.toFixed(2);
       // しきい値（BRACED_IMPACT_THRESHOLD）のすぐ下でも全く動かない
-      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(BRACED_IMPACT_THRESHOLD - 0.5, new THREE.Vector3(1, 0, 0)); out.knockJustBelow = { vx: +mech.vel.x.toFixed(2), phase: mech.stableBurst.phase };
+      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(MECH_PARAMS.BRACED_IMPACT_THRESHOLD - 0.5, new THREE.Vector3(1, 0, 0)); out.knockJustBelow = { vx: +mech.vel.x.toFixed(2), phase: mech.stableBurst.phase };
       hold(10);
       // 小さな爆風はアンカーが持ちこたえる
       applyBlastLift(playerAsTarget, 0); out.smallBlast = { grounded: mech.isGrounded, phase: mech.stableBurst.phase, vy: mech.vel.y };
@@ -802,7 +802,7 @@ async function openPage(browser, opts = {}) {
       mech.vel.set(0, 0, 0); hold(60);
       out.beforeRestart = mech.stableBurst.phase;
       // 強い衝撃（榴弾クラス）はそのまま受け、アンカーが外れて押し出される
-      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(BRACED_IMPACT_THRESHOLD + 5, new THREE.Vector3(1, 0, 0));
+      mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(MECH_PARAMS.BRACED_IMPACT_THRESHOLD + 5, new THREE.Vector3(1, 0, 0));
       out.strongKnock = { vx: +mech.vel.x.toFixed(2), phase: mech.stableBurst.phase };
       startMode('TEST', { seed: 41 }); window.__step(2);
       out.afterRestart = { phase: mech.stableBurst.phase, anchor: mech.stableAnchor };
@@ -1250,7 +1250,7 @@ async function openPage(browser, opts = {}) {
       window.__step(30);
       // 強い衝撃（榴弾クラス）では押し出され、遮蔽物から離れてカバーが解ける
       mech.vel.set(0, 0, 0);
-      applyImpactImpulseToPlayer(BRACED_IMPACT_THRESHOLD + 10, new THREE.Vector3(0, 0, 1));
+      applyImpactImpulseToPlayer(MECH_PARAMS.BRACED_IMPACT_THRESHOLD + 10, new THREE.Vector3(0, 0, 1));
       out.strongPush = { vz: +mech.vel.z.toFixed(1) };
       window.__step(40);
       out.strongPush.coverAfter = isCoverActive(mech);
@@ -1877,6 +1877,77 @@ async function openPage(browser, opts = {}) {
     const tr = out.traffic || { host: {}, client: {} };
     check('対人VS: 通信量（スナップショット 47バイト×20Hz 程度、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 47 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
     check('対人VS: ホストがメニューに戻ると参加側もメニューに戻る・ページ例外なし', out.left && out.left.screen === 'MENU' && !out.left.active && out.errors && out.errors.length === 0, out);
+  }
+
+  // --- 35. パラメータエディタ（設定の開発者向けから開く）: 武器と機体の動きの数値をその場で変え、端末に保存し、表を書き出す ---
+  if (want('35')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
+    const a = await page.evaluate(() => {
+      const shown = (id) => { const el = document.getElementById(id); return !!el && el.offsetParent !== null; };
+      if (document.getElementById('hudTopRight').classList.contains('minimized')) document.getElementById('hudMinToggleBtn').click();
+      document.getElementById('tuningBtn').click();
+      const out = { hiddenBefore: !shown('paramEditorBtn') };
+      document.getElementById('debugMenuBtn').click();
+      out.btnShown = shown('paramEditorBtn');
+      document.getElementById('paramEditorBtn').click();
+      const ov = document.getElementById('paramOverlay');
+      out.open = getComputedStyle(ov).display !== 'none';
+      const row = (key) => document.querySelector(`#paramList .param-row[data-key="${key}"]`);
+      document.querySelector('#paramWeaponPick .param-wpn[data-code="AR"]').click();
+      out.weaponRows = document.querySelectorAll('#paramList .param-row').length;
+      out.weaponKeys = PARAM_WEAPON_KEYS.length;
+      row('maxRange').querySelector('.param-step[data-dir="1"]').click();   // 150 → 160（刻み 10）
+      const inp = row('totalDamage').querySelector('.param-input'); inp.value = '250'; inp.dispatchEvent(new Event('change'));
+      out.ar = { maxRange: WEAPONS.AR.maxRange, totalDamage: WEAPONS.AR.totalDamage, changedRow: row('maxRange').classList.contains('changed') };
+      // 最小射程を最大射程より大きくすると警告（値は入る）
+      const mr = row('minRange').querySelector('.param-input'); mr.value = '999'; mr.dispatchEvent(new Event('change'));
+      out.warn = row('minRange').classList.contains('warn');
+      row('minRange').querySelector('.param-reset').click();
+      out.minBack = WEAPONS.AR.minRange;
+      // 機体の動き: 前ブーストの速さ 27.5 → 28.5（刻み 1）。タップの前ブーストに効く
+      document.getElementById('paramTabMech').click();
+      out.mechRows = document.querySelectorAll('#paramList .param-row').length;
+      out.mechKeys = Object.keys(MECH_PARAMS_DEFAULTS).length;
+      row('TAP_BOOST_SPEED').querySelector('.param-step[data-dir="1"]').click();
+      out.tapSpeed = MECH_PARAMS.TAP_BOOST_SPEED;
+      document.getElementById('paramCloseBtn').click();
+      out.closed = getComputedStyle(ov).display === 'none';
+      mech.vel.set(0, 0, 0); mech.state = 'NORMAL'; mech.boostGauge = 100; mech.overheated = false;
+      execTap(mech, {});
+      out.tapVel = Math.hypot(mech.vel.x, mech.vel.z) / getBoostThrustMultiplier(mech);
+      out.saved = JSON.parse(localStorage.getItem('bm.paramOverrides.v1') || '{}');
+      out.btnLabel = document.getElementById('paramEditorBtn').textContent;
+      out.exportText = buildParamExport();
+      return out;
+    });
+    await page.reload({ timeout: 120000 });
+    await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
+    await page.waitForTimeout(500);
+    const b = await page.evaluate(() => {
+      const out = { ar: WEAPONS.AR.maxRange, dmg: WEAPONS.AR.totalDamage, tap: MECH_PARAMS.TAP_BOOST_SPEED, bl: WEAPONS.BL.maxRange, btnLabel: document.getElementById('paramEditorBtn').textContent };
+      // 対人VS のあいだは docs の表の値に戻し、エディタは変更不可。終わったら戻す
+      paramEditorSetSuspended(true);
+      openParamEditor();
+      out.suspended = { ar: WEAPONS.AR.maxRange, tap: MECH_PARAMS.TAP_BOOST_SPEED, inputsDisabled: [...document.querySelectorAll('#paramList .param-input')].every((i) => i.disabled), note: !document.getElementById('paramNetNote').classList.contains('hidden') };
+      paramEditorSetSuspended(false);
+      out.resumed = { ar: WEAPONS.AR.maxRange, tap: MECH_PARAMS.TAP_BOOST_SPEED };
+      document.getElementById('paramResetAllBtn').click();
+      out.reset = { ar: WEAPONS.AR.maxRange, dmg: WEAPONS.AR.totalDamage, tap: MECH_PARAMS.TAP_BOOST_SPEED, saved: localStorage.getItem('bm.paramOverrides.v1'), export: buildParamExport() };
+      closeParamEditor();
+      return out;
+    });
+    check('パラメータエディタ: 設定の開発者向けの中にボタンがあり、押すと開く', a.hiddenBefore && a.btnShown && a.open, a);
+    check('パラメータエディタ: 武器の数値の項目がすべて並び、増減ボタンと入力で値がすぐ WEAPONS に入る', a.weaponRows === a.weaponKeys && a.weaponKeys >= 15 && a.ar.maxRange === 160 && a.ar.totalDamage === 250 && a.ar.changedRow, a.ar);
+    check('パラメータエディタ: 最小射程 > 最大射程は警告し、↺ で初期値に戻る', a.warn && a.minBack === 5, a);
+    check('パラメータエディタ: 機体の動きの項目がすべて並び、前ブーストの速さを変えるとタップの前ブーストに効く', a.mechRows === a.mechKeys && a.tapSpeed === 28.5 && Math.abs(a.tapVel - 28.5) < 0.01 && a.closed, a);
+    check('パラメータエディタ: 差分だけを端末に保存し、ボタンに変更数を出す', JSON.stringify(a.saved) === JSON.stringify({ weapons: { AR: { maxRange: 160, totalDamage: 250 } }, mech: { TAP_BOOST_SPEED: 28.5 } }) && /3/.test(a.btnLabel), a.saved);
+    check('パラメータエディタ: 書き出しは docs の表の形（変えた行だけ）と変更点の一覧', a.exportText.includes('| 最大射程（m） `maxRange` | 10 | 160 | 300 | 40 | 210 |') && a.exportText.includes('| 総ダメージ `totalDamage` | 500 | 250 | 300 | 400 | 500 |') && a.exportText.includes('| 前ブーストの速さ（m/秒） `TAP_BOOST_SPEED` | 28.5 |') && a.exportText.includes('- AR maxRange: 150 → 160') && !a.exportText.includes('minRange'), a.exportText);
+    check('パラメータエディタ: 読み込み直しても保存した値が効く', b.ar === 160 && b.dmg === 250 && b.tap === 28.5 && b.bl === 10 && /3/.test(b.btnLabel), b);
+    check('パラメータエディタ: 対人VS のあいだは docs の値で動き変更不可、終わると戻る', b.suspended.ar === 150 && b.suspended.tap === 27.5 && b.suspended.inputsDisabled && b.suspended.note && b.resumed.ar === 160 && b.resumed.tap === 28.5, b);
+    check('パラメータエディタ: すべて初期値に戻すと docs の値になり、保存も空になる', b.reset.ar === 150 && b.reset.dmg === 200 && b.reset.tap === 27.5 && b.reset.saved === JSON.stringify({ weapons: {}, mech: {} }) && b.reset.export === '', b.reset);
+    check('パラメータエディタ: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
   }
 
   await browser.close();

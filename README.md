@@ -31,6 +31,7 @@ js/02-runtime-error.js      ランタイムエラーのオーバーレイ
 js/05-palette.js            JS側の色パレット（bmHex / bmCss / bmRgba）
 js/03-texts-data.js         画面表示テキスト ja/en と tx()（自動生成。元は docs/texts.md）
 js/06-weapons-data.js       武器・装備・敵榴弾の数値（自動生成。元は docs/weapons.md）
+js/06b-mech-params-data.js  機体の動きの数値 MECH_PARAMS（自動生成。元は docs/mech-params.md）
 js/07-hud-alpha.js          HUD透明度の範囲（20〜80%）と補正関数 hudAlpha()
 js/08-rng.js                乱数（simRandom: 勝敗に関わる・試合のシードで決まる / fxRandom: 見た目だけ）
 js/10-audio.js              効果音
@@ -45,6 +46,7 @@ js/lib/qrcode.js            QRコード生成ライブラリ（Kazuhiko Arase, M
 js/18-share-qr.js           メインメニューの「QRコードで遊んでもらう」「通信検証ページのQR」（URL を QR コードで表示）
 js/lib/jsQR.js              QRコード読み取りライブラリ（jsQR 1.4.0, Apache-2.0。jsQR.LICENSE.txt）
 js/20-net-link.js           対人VS（ローカル通信）: メニューのウィンドウ・QR往復の WebRTC 接続・送受信（BMNet）
+js/21-param-editor.js       パラメータエディタ（開発者向け）: 武器・機体の数値をその場で変え、端末に保存し、表を書き出す
 js/19-controls-settings.js  操作設定（上下入力の反転。メインメニューとインゲームの設定から開く。localStorage に保存）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
@@ -76,6 +78,7 @@ js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）�
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
 readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
+docs/mech-params.md           機体の動き（ブースト・スライド・ジャンプ・抵抗・ゲージ・安定射撃・カバー）の数値の元データ
 tests/smoke.js                スモークテストと挙動の指紋（fingerprint.json）
 docs/rig-spec.md              機体リグの取り決め（骨の名前・ソケット・座標と単位・ゲームの値と見た目の分離）。Blender・UE5 のモデルもこれに合わせる
 docs/texts.md                 画面表示テキストの元データ（キー｜ja｜en の表。編集して python build.py）
@@ -119,6 +122,8 @@ docs/texts.md                 画面表示テキストの元データ（キー�
 - 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
 - **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。
   編集したら `python build.py` を実行してください（`js/06-weapons-data.js` と `dist/` が作り直されます）。
+- **機体の動きの数値は `docs/mech-params.md` の表を編集して変更します**（ゲームは `MECH_PARAMS.<項目名>` で読む。`js/06b-mech-params-data.js` は自動生成）。新しく調整したい数値を足すときは、表に行を足し、build.py の `MECH_PARAM_KEYS` にも足します。
+- ゲーム内のパラメータエディタ（⚙ 設定 →「🐞 開発者向け」）で試した値は、この端末にだけ保存されます。正本に入れるときはエディタの「表を書き出す」の内容を docs の表に反映します。
   表の書式が崩れていると、`build.py` が場所を示して止まります。
 - **画面に出る文字列は `docs/texts.md` の表（キー｜ja｜en）を編集して変更します**（`js/03-texts-data.js` は自動生成）。
   コードでは `tx('キー', { name: 値 })`、HTML では `data-i18n="キー"`（HTMLを含む文は `data-i18n-html`、title属性は `data-i18n-title`）を使い、文字列を直接書きません。

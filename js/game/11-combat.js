@@ -483,7 +483,7 @@ function spawnPlayerGrenade(weapon, target) {
   });
   appendVaporTrailPoint(trail, startPos, true);
 
-  if (isCoverActive(mech)) mech.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
+  if (isCoverActive(mech)) mech.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
   activeGrenades.push({
     isPlayerGrenade: true,
     ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ

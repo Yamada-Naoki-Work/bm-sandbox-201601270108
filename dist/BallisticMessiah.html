@@ -2002,6 +2002,60 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   user-select: text;
   -webkit-user-select: text;
 }
+
+/* パラメータエディタ（js/21-param-editor.js）: ⚙ 設定 →「🐞 開発者向け」から開く。武器と機体の動きの数値をその場で変える */
+.param-overlay { background: rgba(var(--c-black), 0.35); }
+.param-card { width: min(440px, 96vw); max-height: 94vh; gap: 9px; border-color: rgba(var(--c-sky-400), 0.55); }
+.param-tabs { display: flex; gap: 6px; }
+.param-tab {
+  flex: 1; padding: 8px 6px; border-radius: 9px; font-size: 12px; font-weight: 900; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.85); border: 1px solid rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-300));
+}
+.param-tab.on { background: rgba(var(--c-sky-500), 0.26); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.param-weapon-pick { display: flex; gap: 5px; flex-wrap: wrap; }
+.param-weapon-pick.hidden { display: none; }
+.param-wpn {
+  flex: 1; min-width: 52px; padding: 6px 4px; border-radius: 8px; font-size: 11px; font-weight: 900; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.85); border: 1px solid rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-300));
+}
+.param-wpn.on { border-color: currentColor; background: rgba(var(--c-slate-700), 0.85); }
+.param-wpn .param-dot { display: inline-block; min-width: 14px; margin-left: 3px; padding: 0 3px; border-radius: 7px; font-size: 9px; background: rgba(var(--c-amber-400), 0.8); color: rgb(var(--c-black)); }
+.param-net-note { font-size: 11px; text-align: center; color: rgb(var(--c-amber-400)); }
+.param-net-note.hidden { display: none; }
+.param-list { display: flex; flex-direction: column; gap: 4px; }
+.param-group { margin-top: 6px; font-size: 11px; font-weight: 900; letter-spacing: 0.06em; color: rgb(var(--c-sky-400)); }
+.param-row {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 9px;
+  background: rgba(var(--c-slate-900), 0.8); border: 1px solid rgba(var(--c-slate-400), 0.2);
+}
+.param-row.changed { border-color: rgba(var(--c-amber-400), 0.8); }
+.param-row.warn { border-color: rgba(var(--c-red-400), 0.8); }
+.param-row-text { flex: 1; min-width: 0; }
+.param-row-label { font-size: 12px; font-weight: 800; color: rgb(var(--c-white)); line-height: 1.3; }
+.param-row-sub { font-size: 9.5px; color: rgb(var(--c-slate-400)); word-break: break-all; }
+.param-row.changed .param-row-sub { color: rgb(var(--c-amber-400)); }
+.param-row-warn { font-size: 9.5px; color: rgb(var(--c-red-400)); }
+.param-step, .param-reset {
+  width: 30px; height: 30px; flex: none; border-radius: 8px; font-size: 15px; font-weight: 900; cursor: pointer;
+  background: rgba(var(--c-slate-800), 0.8); border: 1px solid rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-200));
+}
+.param-reset { font-size: 13px; color: rgb(var(--c-amber-400)); }
+.param-reset[disabled] { visibility: hidden; }
+.param-input {
+  width: 64px; height: 30px; flex: none; padding: 0 4px; border-radius: 8px; text-align: right;
+  font-size: 13px; font-weight: 800; font-family: inherit;
+  background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-white));
+}
+.param-input:disabled, .param-step:disabled { opacity: 0.4; }
+.param-count { font-size: 11px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 14px; }
+.param-actions { display: flex; gap: 6px; }
+.param-export { display: flex; flex-direction: column; gap: 6px; }
+.param-export.hidden { display: none; }
+.param-export-text {
+  width: 100%; height: 180px; resize: vertical; padding: 6px; border-radius: 8px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; line-height: 1.45; white-space: pre;
+  background: rgba(var(--c-black), 0.6); border: 1px solid rgba(var(--c-slate-400), 0.4); color: rgb(var(--c-slate-200));
+}
   </style>
 </head>
 <body>
@@ -2289,6 +2343,32 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </div>
     </div>
 
+    <!-- パラメータエディタ（js/21-param-editor.js）: ⚙ 設定 →「🐞 開発者向け」から開く -->
+    <div class="pilot-setup-overlay param-overlay" id="paramOverlay" role="dialog" aria-modal="true" aria-labelledby="paramTitle">
+      <div class="pilot-setup-card param-card">
+        <div class="pilot-setup-title" id="paramTitle" data-i18n="param.title">パラメータエディタ</div>
+        <div class="pilot-setup-desc" data-i18n="param.desc">値はすぐゲームに反映され、この端末に保存されます。</div>
+        <div class="param-tabs">
+          <button type="button" class="param-tab on" id="paramTabWeapons" data-tab="weapons" data-i18n="param.tab_weapons">武器</button>
+          <button type="button" class="param-tab" id="paramTabMech" data-tab="mech" data-i18n="param.tab_mech">機体の動き</button>
+        </div>
+        <div class="param-weapon-pick" id="paramWeaponPick"></div>
+        <div class="param-net-note hidden" id="paramNetNote" data-i18n="param.net_locked">対人VS 中は変更できません</div>
+        <div class="param-list" id="paramList"></div>
+        <div class="param-count" id="paramCount"></div>
+        <div class="param-actions">
+          <button type="button" class="menu-area-btn" id="paramResetPageBtn" data-i18n="param.reset_page">この画面を初期値に戻す</button>
+          <button type="button" class="menu-area-btn" id="paramResetAllBtn" data-i18n="param.reset_all">すべて初期値に戻す</button>
+        </div>
+        <button type="button" class="menu-area-btn" id="paramExportBtn" data-i18n="param.export">表を書き出す</button>
+        <div class="param-export hidden" id="paramExportBox">
+          <textarea class="param-export-text" id="paramExportText" readonly spellcheck="false"></textarea>
+          <button type="button" class="menu-area-btn" id="paramCopyBtn" data-i18n="param.copy">コピー</button>
+        </div>
+        <button type="button" class="pilot-setup-ok" id="paramCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+    </div>
+
     <!-- QRコードで遊んでもらう（js/18-share-qr.js） -->
     <div class="pilot-setup-overlay" id="shareQrOverlay" role="dialog" aria-modal="true" aria-labelledby="shareQrTitle">
       <div class="pilot-setup-card">
@@ -2497,6 +2577,9 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
         <!-- 開発者向け（デバッグ・調整）: 「開発者向け」を押したときだけ開く。設定を閉じると畳む -->
         <div class="drawer-debug-panel" id="debugMenuPanel">
           <div class="slider-item">
+            <button type="button" class="hud-btn" id="paramEditorBtn" style="width:100%;">🛠 パラメータエディタ</button>
+          </div>
+          <div class="slider-item">
             <div class="slider-head"><span data-i18n="drawer.enemy_ai">敵AIの攻撃動作</span><button type="button" class="btn-toggle green" id="enemyAttackBtn" data-i18n="drawer.enemy_atk_on">敵の攻撃: ON</button></div>
           </div>
           <div class="slider-item">
@@ -2569,7 +2652,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00177.20261221_22-07-20</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00178.20261221_22-23-28</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2738,6 +2821,8 @@ const BM_TEXTS = {
     'drawer.invincible_off': '🐞 敵無敵: OFF',
     'drawer.invincible_on': '🐞 敵無敵: ON（敵のHPが1より減らない）',
     'drawer.menu': '☰ メニュー',
+    'drawer.param_editor': '🛠 パラメータエディタ',
+    'drawer.param_editor_n': '🛠 パラメータエディタ（変更 {n}）',
     'drawer.reset_all': '↺ 設定をすべて初期値に戻す',
     'drawer.rival_off': '🤖 ライバル機: OFF',
     'drawer.rival_on': '🤖 ライバル機: ON（自機と同じ性能）',
@@ -2782,6 +2867,7 @@ const BM_TEXTS = {
     'fb.mode120_start': '120秒モード開始 ({area})！ 撃破ペナルティ -10秒',
     'fb.net_start': '対人VS 開始！ {area}',
     'fb.overheat': 'OVERHEAT! 100%回復までブースト推力30%低下',
+    'fb.param_reset': 'パラメータを初期値に戻しました',
     'fb.reboost': 'RE-BOOST 連続加速！',
     'fb.redeploy_done': '再展開完了・戦闘再開',
     'fb.reset_done': 'リセット完了 ({area})',
@@ -2878,6 +2964,22 @@ const BM_TEXTS = {
     'net.title': '対人VS（ローカル）',
     'net.wait_host_scan': 'ホストが読み取ると自動でつながります',
     'net.wait_start': 'ホストが対戦を始めるのを待っています',
+    'param.changed_count': '変更 {n} 件',
+    'param.copied': 'コピーしました',
+    'param.copy': 'コピー',
+    'param.default_val': '初期値 {v}',
+    'param.desc': '値はすぐゲームに反映され、この端末に保存されます。正本（docs の表）に入れるときは「表を書き出す」',
+    'param.export': '表を書き出す',
+    'param.export_none': '変更はありません（すべて docs の表の値です）',
+    'param.net_locked': '対人VS 中は変更できません（両方の端末で docs の表の値を使います）',
+    'param.reset_all': 'すべて初期値に戻す',
+    'param.reset_item': 'この項目を初期値に戻す',
+    'param.reset_page': 'この画面を初期値に戻す',
+    'param.tab_mech': '機体の動き',
+    'param.tab_weapons': '武器',
+    'param.title': 'パラメータエディタ',
+    'param.warn_lock': 'ロック開始がロック完了より遅いと、書き出した表はビルドで止まります',
+    'param.warn_range': '最小射程が最大射程より大きいと、書き出した表はビルドで止まります',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'バリスティック・メサイア',
     'pilot.default_pilot': '名無しのパイロット',
@@ -3001,6 +3103,8 @@ const BM_TEXTS = {
     'drawer.invincible_off': '🐞 Invincible enemies: OFF',
     'drawer.invincible_on': '🐞 Invincible enemies: ON (enemy HP never drops below 1)',
     'drawer.menu': '☰ Menu',
+    'drawer.param_editor': '🛠 Parameter editor',
+    'drawer.param_editor_n': '🛠 Parameter editor ({n} changed)',
     'drawer.reset_all': '↺ Reset all settings to default',
     'drawer.rival_off': '🤖 Rival: OFF',
     'drawer.rival_on': '🤖 Rival: ON (same performance as yours)',
@@ -3045,6 +3149,7 @@ const BM_TEXTS = {
     'fb.mode120_start': '120-second mode started ({area})! Death penalty -10 s',
     'fb.net_start': 'VS battle start! {area}',
     'fb.overheat': 'OVERHEAT! Boost thrust -30% until fully recovered',
+    'fb.param_reset': 'Parameters reset to default',
     'fb.reboost': 'RE-BOOST: chained acceleration!',
     'fb.redeploy_done': 'Redeploy complete - combat resumed',
     'fb.reset_done': 'Reset complete ({area})',
@@ -3141,6 +3246,22 @@ const BM_TEXTS = {
     'net.title': 'VS (local)',
     'net.wait_host_scan': 'Connects automatically when the host scans it',
     'net.wait_start': 'Waiting for the host to start',
+    'param.changed_count': '{n} changed',
+    'param.copied': 'Copied',
+    'param.copy': 'Copy',
+    'param.default_val': 'Default {v}',
+    'param.desc': 'Changes apply at once and are saved on this device. Use "Export tables" to put them into the docs tables',
+    'param.export': 'Export tables',
+    'param.export_none': 'No changes (all values match the docs tables)',
+    'param.net_locked': 'Cannot edit during online VS (both devices use the docs values)',
+    'param.reset_all': 'Reset everything',
+    'param.reset_item': 'Reset this item',
+    'param.reset_page': 'Reset this page',
+    'param.tab_mech': 'Mech movement',
+    'param.tab_weapons': 'Weapons',
+    'param.title': 'Parameter editor',
+    'param.warn_lock': 'Lock start after lock completion will stop the build',
+    'param.warn_range': 'Min range above max range will stop the build',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'BALLISTIC MESSIAH',
     'pilot.default_pilot': 'NAMELESS PILOT',
@@ -3478,6 +3599,32 @@ const equippedArms = {
   RIGHT: 'AR'
 };
 
+// 武器の一覧の各項目の説明（docs/weapons.md の表の左の列。パラメータエディタが表示に使う）
+const WEAPON_PARAM_LABELS = {
+  hudName: 'HUD表示名（8文字以内）',
+  name: '名称',
+  isMelee: '近接か（はい／いいえ）',
+  minRange: '最小射程（m）',
+  maxRange: '最大射程（m）',
+  lockStartTime: 'ロック開始（秒）',
+  lockCompletionTime: 'ロック完了（秒）',
+  lockDuration: '照準合わせ時間（秒）',
+  reloadTime: 'リロード（秒）',
+  burstCount: 'バースト数',
+  burstInterval: 'バースト間隔（秒）',
+  pellets: '1射の弾数',
+  spread: '拡散',
+  totalDamage: '総ダメージ',
+  impactForce: '衝撃',
+  recoil: '反動時間（秒）',
+  recoilKick: '反動ノックバック',
+  vibrate: '発射時の振動（ミリ秒）',
+  bulletSpeed: '弾速',
+  color: '3D色',
+  cssColor: 'HUD文字色',
+  cssBg: 'HUD背景色（色名 / 不透明度）'
+};
+
 const ENEMY_PROJECTILE_IMPACT_FORCE = 6.5;
 
 const ENEMY_GRENADE_SPEC = {
@@ -3491,6 +3638,121 @@ const ENEMY_GRENADE_SPEC = {
   impactForce: 115,
   flashLeadTime: 1
 };
+  </script>
+  <script>
+// ============================================================================
+// 06b-mech-params-data.js  【自動生成ファイル。直接編集しないでください】
+// 元データ: docs/mech-params.md の表。変更はそちらを編集し、`python build.py` を実行します（このファイルが作り直されます）。
+// 主な定義: MECH_PARAMS（ゲームが読む値。パラメータエディタが書き換える）, MECH_PARAMS_DEFAULTS, MECH_PARAM_GROUPS
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
+// ============================================================================
+'use strict';
+
+const MECH_PARAMS = {
+  TAP_BOOST_COST: 16,
+  TAP_BOOST_SPEED: 27.5,
+  REBOOST_SPEED: 31.5,
+  LOW_HOP_SPEED: 5,
+  MELEE_COST: 18,
+  MELEE_DASH_MAX_SPEED: 34,
+  SLIDE_COST: 15,
+  SLIDE_SPEED: 26.5,
+  CUTBACK_SPEED: 20.5,
+  JUMP_COST: 18,
+  JUMP_UP_SPEED: 14.8,
+  JUMP_FWD_SPEED: 8.5,
+  BRAKE_COST: 10,
+  BRAKE_MIN_FWD_SPEED: 13.5,
+  BRAKE_KEEP: 0.14,
+  BACK_COST: 16,
+  BACK_SPEED: 30,
+  CHAIN_BACK_SPEED: 35,
+  MECH_GRAVITY: 28,
+  GROUND_DRAG: 2.4,
+  SLIDE_DRAG: 2.65,
+  BOOST_DRAG: 1.05,
+  BRAKE_DRAG: 7.5,
+  AIR_DRAG: 0.55,
+  AIR_DASH_DRAG: 0.35,
+  RETRO_BRAKE_RATE: 2.1,
+  BOOST_REGEN_GROUND: 28,
+  BOOST_REGEN_AIR: 10,
+  OVERHEAT_RECOVER_GROUND: 26,
+  OVERHEAT_RECOVER_AIR: 18,
+  OVERHEAT_THRUST_MUL: 0.3,
+  STABLE_BURST_ENTER_SPEED: 1.2,
+  STABLE_BURST_SETTLE_TIME: 0.12,
+  STABLE_BURST_DEPLOY_TIME: 0.28,
+  STABLE_BURST_GROUND_DRAG: 14,
+  STABLE_BURST_AIM_SPEED_MUL: 2,
+  STABLE_BURST_SPREAD_MUL: 0.5,
+  BRACED_IMPACT_THRESHOLD: 25,
+  COVER_CONTACT_MARGIN: 0.3,
+  COVER_LOST_GRACE: 0.15,
+  COVER_POP_TIME: 0.4
+};
+
+// docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
+const MECH_PARAMS_DEFAULTS = Object.freeze({ ...MECH_PARAMS });
+
+// 表の見出しと各項目の説明（パラメータエディタが表示・書き出しに使う）
+const MECH_PARAM_GROUPS = [
+  { title: '前ブースト（タップ）', items: [
+    { key: 'TAP_BOOST_COST', label: 'ブースト消費' },
+    { key: 'TAP_BOOST_SPEED', label: '前ブーストの速さ（m/秒）' },
+    { key: 'REBOOST_SPEED', label: '再加速の速さ（ブースト中のタップ、m/秒）' },
+    { key: 'LOW_HOP_SPEED', label: '地上での小ジャンプの上向きの速さ（m/秒）' }
+  ] },
+  { title: '近接攻撃（ブレードの突進）', items: [
+    { key: 'MELEE_COST', label: 'ブースト消費' },
+    { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' }
+  ] },
+  { title: 'フリック', items: [
+    { key: 'SLIDE_COST', label: 'スライドのブースト消費' },
+    { key: 'SLIDE_SPEED', label: 'スライドの速さ（m/秒）' },
+    { key: 'CUTBACK_SPEED', label: '切り返しの速さ（m/秒）' },
+    { key: 'JUMP_COST', label: 'ジャンプのブースト消費' },
+    { key: 'JUMP_UP_SPEED', label: 'ジャンプの上向きの速さ（m/秒）' },
+    { key: 'JUMP_FWD_SPEED', label: 'ジャンプの前向きの速さ（m/秒）' },
+    { key: 'BRAKE_COST', label: '急ブレーキのブースト消費' },
+    { key: 'BRAKE_MIN_FWD_SPEED', label: '急ブレーキになる前進の速さ（m/秒。これより遅いと後退）' },
+    { key: 'BRAKE_KEEP', label: '急ブレーキで残す速さの割合' },
+    { key: 'BACK_COST', label: '後退のブースト消費' },
+    { key: 'BACK_SPEED', label: '後退の速さ（m/秒）' },
+    { key: 'CHAIN_BACK_SPEED', label: '連続後退の速さ（m/秒）' }
+  ] },
+  { title: '重力と抵抗', items: [
+    { key: 'MECH_GRAVITY', label: '機体にかかる重力（m/秒²）' },
+    { key: 'GROUND_DRAG', label: '地上の抵抗（/秒。設定の「地上慣性」が掛かる）' },
+    { key: 'SLIDE_DRAG', label: '地上のスライド中の抵抗（/秒）' },
+    { key: 'BOOST_DRAG', label: '地上のブースト・近接中の抵抗（/秒）' },
+    { key: 'BRAKE_DRAG', label: '地上の急ブレーキ中の抵抗（/秒）' },
+    { key: 'AIR_DRAG', label: '空中の抵抗（/秒）' },
+    { key: 'AIR_DASH_DRAG', label: '空中のブースト・スライド・ジャンプ中の抵抗（/秒）' },
+    { key: 'RETRO_BRAKE_RATE', label: '逆噴射（ロングタップ）の減速の強さ（/秒）' }
+  ] },
+  { title: 'ブーストゲージ', items: [
+    { key: 'BOOST_REGEN_GROUND', label: '地上での回復（/秒）' },
+    { key: 'BOOST_REGEN_AIR', label: '空中での回復（/秒）' },
+    { key: 'OVERHEAT_RECOVER_GROUND', label: 'オーバーヒート中の地上での回復（/秒）' },
+    { key: 'OVERHEAT_RECOVER_AIR', label: 'オーバーヒート中の空中での回復（/秒）' },
+    { key: 'OVERHEAT_THRUST_MUL', label: 'オーバーヒート中の推力の倍率' }
+  ] },
+  { title: '安定射撃モード', items: [
+    { key: 'STABLE_BURST_ENTER_SPEED', label: '入れる水平の速さ（m/秒未満）' },
+    { key: 'STABLE_BURST_SETTLE_TIME', label: 'その速さが続く時間（秒）' },
+    { key: 'STABLE_BURST_DEPLOY_TIME', label: 'アンカーの打ち込み時間（秒）' },
+    { key: 'STABLE_BURST_GROUND_DRAG', label: '固定中の地面の抵抗（/秒）' },
+    { key: 'STABLE_BURST_AIM_SPEED_MUL', label: '固定中の照準合わせの速さの倍率' },
+    { key: 'STABLE_BURST_SPREAD_MUL', label: '固定中の弾のばらつきの倍率' },
+    { key: 'BRACED_IMPACT_THRESHOLD', label: '踏ん張りで無効にする衝撃（これ未満。カバーと共通）' }
+  ] },
+  { title: 'カバー', items: [
+    { key: 'COVER_CONTACT_MARGIN', label: '遮蔽物に接触とみなす距離（m）' },
+    { key: 'COVER_LOST_GRACE', label: '接触が途切れて解けるまで（秒）' },
+    { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' }
+  ] }
+];
   </script>
   <script>
 // ============================================================================
@@ -17746,6 +18008,395 @@ function netScanFromPhoto(file) {
   BMNet.on('lost', () => { if (ov.classList.contains('open')) { netCloseScanner(); netShowPanel('choose'); netSetStatus(tx('net.lost')); } });
 })();
   </script>
+  <script>
+// ============================================================================
+// 21-param-editor.js
+// パラメータエディタ（開発者向け。⚙ 設定 →「🐞 開発者向け」→「🛠 パラメータエディタ」から開く）
+//  - 武器の数値（WEAPONS。元データ docs/weapons.md）と機体の動きの数値（MECH_PARAMS。元データ docs/mech-params.md）を
+//    その場で変える。ゲームは毎回これらのオブジェクトから値を読むので、変えた値はすぐ効く
+//  - 変えた値（docs の表の値との差分だけ）は、この端末の localStorage に保存し、次の起動でも当てる
+//  - 「表を書き出す」で、docs の表にそのまま貼れる形（変えた行だけ）と変更点の一覧を出す。正本へはそれを貼って反映する
+//  - 対人VS 中は、両方の端末で docs の表の値を使う（試合の始まりで差分を外し、終わったら戻す。エディタは変更不可）
+// 主な定義: paramOverrides / applyParamOverrides / paramEditorSetSuspended / openParamEditor / buildParamExport
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
+// ============================================================================
+'use strict';
+
+const PARAM_OVERRIDES_KEY = 'bm.paramOverrides.v1';
+// 武器の数値のうち、エディタで扱う項目（数値で、色ではないもの。並びは docs/weapons.md の表の順）
+const PARAM_WEAPON_KEYS = Object.keys(WEAPON_PARAM_LABELS).filter((k) =>
+  k !== 'color' && Object.values(WEAPONS).every((w) => typeof w[k] === 'number'));
+const PARAM_WEAPON_INT_KEYS = ['burstCount', 'pellets'];   // 1以上の整数（build.py の型 int）
+// docs/weapons.md の値（エディタの差分と書き出しの基準）
+const WEAPON_PARAM_DEFAULTS = Object.freeze(Object.fromEntries(Object.keys(WEAPONS).map((code) =>
+  [code, Object.freeze(Object.fromEntries(PARAM_WEAPON_KEYS.map((k) => [k, WEAPONS[code][k]])))])));
+
+// 保存する差分: { weapons: { AR: { maxRange: 160 } }, mech: { TAP_BOOST_SPEED: 30 } }
+let paramOverrides = { weapons: {}, mech: {} };
+let paramSuspended = false;   // 対人VS 中は true（docs の表の値で動かす）
+
+function paramRound(v) { return Math.round(v * 10000) / 10000; }
+
+function loadParamOverrides() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PARAM_OVERRIDES_KEY) || 'null');
+    if (!saved || typeof saved !== 'object') return;
+    const out = { weapons: {}, mech: {} };
+    for (const [code, vals] of Object.entries(saved.weapons || {})) {
+      if (!WEAPON_PARAM_DEFAULTS[code] || !vals || typeof vals !== 'object') continue;
+      for (const [k, v] of Object.entries(vals)) {
+        if (PARAM_WEAPON_KEYS.includes(k) && Number.isFinite(v) && v >= 0) (out.weapons[code] = out.weapons[code] || {})[k] = v;
+      }
+    }
+    for (const [k, v] of Object.entries(saved.mech || {})) {
+      if (k in MECH_PARAMS_DEFAULTS && Number.isFinite(v) && v >= 0) out.mech[k] = v;
+    }
+    paramOverrides = out;
+  } catch (_) {}
+}
+
+function saveParamOverrides() {
+  try { localStorage.setItem(PARAM_OVERRIDES_KEY, JSON.stringify(paramOverrides)); } catch (_) {}
+}
+
+// docs の表の値に戻してから、差分を当てる（suspended なら当てない）
+function applyParamOverrides() {
+  for (const code of Object.keys(WEAPON_PARAM_DEFAULTS)) Object.assign(WEAPONS[code], WEAPON_PARAM_DEFAULTS[code]);
+  Object.assign(MECH_PARAMS, MECH_PARAMS_DEFAULTS);
+  if (!paramSuspended) {
+    for (const [code, vals] of Object.entries(paramOverrides.weapons)) Object.assign(WEAPONS[code], vals);
+    Object.assign(MECH_PARAMS, paramOverrides.mech);
+  }
+  // 射程リング・武器スペック表示は武器の値から作るので作り直す（ゲーム本体の読み込み前は何もしない）
+  if (typeof rebuildWeaponRangeVisuals === 'function') {
+    try { rebuildWeaponRangeVisuals(); } catch (_) {}
+  }
+  syncParamEditorButton();
+}
+
+// 対人VS の始まり（true）と終わり（false）。15b-net-match.js から呼ぶ
+function paramEditorSetSuspended(on) {
+  on = Boolean(on);
+  if (paramSuspended === on) return;
+  paramSuspended = on;
+  applyParamOverrides();
+  if (paramEditorState.open) renderParamEditor();
+}
+
+function countParamOverrides() {
+  let n = Object.keys(paramOverrides.mech).length;
+  for (const vals of Object.values(paramOverrides.weapons)) n += Object.keys(vals).length;
+  return n;
+}
+
+function getParamDefault(scope, code, key) {
+  return scope === 'mech' ? MECH_PARAMS_DEFAULTS[key] : WEAPON_PARAM_DEFAULTS[code][key];
+}
+function getParamOverride(scope, code, key) {
+  const bag = scope === 'mech' ? paramOverrides.mech : (paramOverrides.weapons[code] || {});
+  return key in bag ? bag[key] : undefined;
+}
+function getParamValue(scope, code, key) {
+  const o = getParamOverride(scope, code, key);
+  return o === undefined ? getParamDefault(scope, code, key) : o;
+}
+
+// 値を変える（docs の値と同じなら差分から外す）。すぐ反映して保存する
+function setParamValue(scope, code, key, value) {
+  if (paramSuspended || !Number.isFinite(value)) return;
+  const isInt = scope === 'weapon' && PARAM_WEAPON_INT_KEYS.includes(key);
+  value = isInt ? Math.max(1, Math.round(value)) : Math.max(0, paramRound(value));
+  const def = getParamDefault(scope, code, key);
+  if (scope === 'mech') {
+    if (value === def) delete paramOverrides.mech[key];
+    else paramOverrides.mech[key] = value;
+  } else {
+    const bag = paramOverrides.weapons[code] || (paramOverrides.weapons[code] = {});
+    if (value === def) delete bag[key];
+    else bag[key] = value;
+    if (!Object.keys(bag).length) delete paramOverrides.weapons[code];
+  }
+  saveParamOverrides();
+  applyParamOverrides();
+}
+
+// 増減ボタンの刻み（初期値の桁の1つ下。整数の項目は 1）
+function getParamStep(scope, code, key) {
+  if (scope === 'weapon' && PARAM_WEAPON_INT_KEYS.includes(key)) return 1;
+  const ref = Math.abs(getParamDefault(scope, code, key)) || Math.abs(getParamValue(scope, code, key));
+  if (!(ref > 0)) return 0.01;
+  return Math.pow(10, Math.floor(Math.log10(ref)) - 1);
+}
+
+function syncParamEditorButton() {
+  const btn = document.getElementById('paramEditorBtn');
+  if (!btn) return;
+  const n = countParamOverrides();
+  btn.textContent = n > 0 ? tx('drawer.param_editor_n', { n }) : tx('drawer.param_editor');
+  btn.classList.toggle('secondary', n === 0);
+}
+
+// ---------------------------------------------------------------- 書き出し
+function paramFmt(v) { return String(paramRound(v)); }
+
+// docs の表に貼れる形（変えた行だけ）＋変更点の一覧。変更が無ければ空文字
+function buildParamExport() {
+  const out = [];
+  const changes = [];
+  const codes = Object.keys(WEAPON_PARAM_DEFAULTS);
+  const wRows = PARAM_WEAPON_KEYS.filter((k) => codes.some((c) => getParamOverride('weapon', c, k) !== undefined));
+  if (wRows.length) {
+    out.push('■ docs/weapons.md「## 武器の一覧」の、次の行を置き換える');
+    out.push('| 項目 | ' + codes.map((c) => `**${c}**`).join(' | ') + ' |');
+    out.push('|---|' + codes.map(() => '---').join('|') + '|');
+    for (const k of wRows) {
+      out.push(`| ${WEAPON_PARAM_LABELS[k]} \`${k}\` | ` + codes.map((c) => paramFmt(getParamValue('weapon', c, k))).join(' | ') + ' |');
+      for (const c of codes) {
+        const o = getParamOverride('weapon', c, k);
+        if (o !== undefined) changes.push(`- ${c} ${k}: ${paramFmt(WEAPON_PARAM_DEFAULTS[c][k])} → ${paramFmt(o)}`);
+      }
+    }
+  }
+  for (const g of MECH_PARAM_GROUPS) {
+    const items = g.items.filter((it) => paramOverrides.mech[it.key] !== undefined);
+    if (!items.length) continue;
+    if (out.length) out.push('');
+    out.push(`■ docs/mech-params.md「## ${g.title}」の、次の行を置き換える`);
+    out.push('| 項目 | 値 |');
+    out.push('|---|---|');
+    for (const it of items) {
+      out.push(`| ${it.label} \`${it.key}\` | ${paramFmt(paramOverrides.mech[it.key])} |`);
+      changes.push(`- ${it.key}: ${paramFmt(MECH_PARAMS_DEFAULTS[it.key])} → ${paramFmt(paramOverrides.mech[it.key])}`);
+    }
+  }
+  if (!changes.length) return '';
+  return `BallisticMessiah パラメータエディタ（${getParamBuildLabel()}）\n\n` +
+    out.join('\n') + '\n\n■ 変更点（docs の値 → 試した値）\n' + changes.join('\n') + '\n';
+}
+
+function getParamBuildLabel() {
+  const el = document.getElementById('buildVersionFooter');
+  return el ? el.textContent.trim() : '';
+}
+
+// ---------------------------------------------------------------- 画面
+const paramEditorState = { open: false, tab: 'weapons', weapon: null };
+
+function paramWeaponIssue(code, key) {
+  const v = (k) => getParamValue('weapon', code, k);
+  if ((key === 'minRange' || key === 'maxRange') && v('minRange') > v('maxRange')) return tx('param.warn_range');
+  if ((key === 'lockStartTime' || key === 'lockCompletionTime') && v('lockStartTime') > v('lockCompletionTime')) return tx('param.warn_lock');
+  return '';
+}
+
+function makeParamRow(scope, code, key, label) {
+  const row = document.createElement('div');
+  row.className = 'param-row';
+  row.dataset.scope = scope;
+  row.dataset.code = code || '';
+  row.dataset.key = key;
+  const changed = getParamOverride(scope, code, key) !== undefined;
+  const issue = scope === 'weapon' ? paramWeaponIssue(code, key) : '';
+  row.classList.toggle('changed', changed);
+  row.classList.toggle('warn', Boolean(issue));
+
+  const text = document.createElement('div');
+  text.className = 'param-row-text';
+  const lab = document.createElement('div');
+  lab.className = 'param-row-label';
+  lab.textContent = label;
+  const sub = document.createElement('div');
+  sub.className = 'param-row-sub';
+  sub.textContent = key + (changed ? ' ・ ' + tx('param.default_val', { v: paramFmt(getParamDefault(scope, code, key)) }) : '');
+  text.append(lab, sub);
+  if (issue) {
+    const w = document.createElement('div');
+    w.className = 'param-row-warn';
+    w.textContent = issue;
+    text.append(w);
+  }
+
+  const minus = document.createElement('button');
+  minus.type = 'button';
+  minus.className = 'param-step';
+  minus.textContent = '−';
+  minus.dataset.dir = '-1';
+  const input = document.createElement('input');
+  input.className = 'param-input';
+  input.type = 'number';
+  input.inputMode = 'decimal';
+  input.min = '0';
+  input.step = 'any';
+  input.value = paramFmt(getParamValue(scope, code, key));
+  const plus = document.createElement('button');
+  plus.type = 'button';
+  plus.className = 'param-step';
+  plus.textContent = '+';
+  plus.dataset.dir = '1';
+  const reset = document.createElement('button');
+  reset.type = 'button';
+  reset.className = 'param-reset';
+  reset.textContent = '↺';
+  reset.title = tx('param.reset_item');
+  reset.setAttribute('aria-label', tx('param.reset_item'));
+  reset.disabled = !changed;
+
+  const locked = paramSuspended;
+  minus.disabled = plus.disabled = input.disabled = locked;
+  if (locked) reset.disabled = true;
+
+  const commit = (v) => { setParamValue(scope, code, key, v); renderParamEditor(); };
+  const stepBy = (dir) => {
+    const step = getParamStep(scope, code, key);
+    commit(getParamValue(scope, code, key) + dir * step);
+  };
+  minus.addEventListener('click', () => stepBy(-1));
+  plus.addEventListener('click', () => stepBy(1));
+  input.addEventListener('change', () => {
+    const v = parseFloat(input.value);
+    if (Number.isFinite(v)) commit(v);
+    else input.value = paramFmt(getParamValue(scope, code, key));
+  });
+  input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') input.blur(); });
+  reset.addEventListener('click', () => commit(getParamDefault(scope, code, key)));
+
+  row.append(text, minus, input, plus, reset);
+  return row;
+}
+
+function renderParamEditor() {
+  const list = document.getElementById('paramList');
+  if (!list) return;
+  const st = paramEditorState;
+  if (!st.weapon || !WEAPON_PARAM_DEFAULTS[st.weapon]) st.weapon = equippedArms.RIGHT in WEAPONS ? equippedArms.RIGHT : Object.keys(WEAPONS)[0];
+
+  document.querySelectorAll('#paramOverlay .param-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === st.tab));
+  const pick = document.getElementById('paramWeaponPick');
+  pick.classList.toggle('hidden', st.tab !== 'weapons');
+  pick.textContent = '';
+  for (const code of Object.keys(WEAPON_PARAM_DEFAULTS)) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'param-wpn' + (code === st.weapon ? ' on' : '');
+    b.dataset.code = code;
+    b.style.color = WEAPONS[code].cssColor;
+    b.textContent = code;
+    const n = Object.keys(paramOverrides.weapons[code] || {}).length;
+    if (n) {
+      const dot = document.createElement('span');
+      dot.className = 'param-dot';
+      dot.textContent = String(n);
+      b.append(dot);
+    }
+    b.addEventListener('click', () => { st.weapon = code; renderParamEditor(); });
+    pick.append(b);
+  }
+  document.getElementById('paramNetNote').classList.toggle('hidden', !paramSuspended);
+
+  const scrollTop = list.scrollTop;
+  list.textContent = '';
+  if (st.tab === 'weapons') {
+    for (const k of PARAM_WEAPON_KEYS) list.append(makeParamRow('weapon', st.weapon, k, WEAPON_PARAM_LABELS[k]));
+  } else {
+    for (const g of MECH_PARAM_GROUPS) {
+      const h = document.createElement('div');
+      h.className = 'param-group';
+      h.textContent = g.title;
+      list.append(h);
+      for (const it of g.items) list.append(makeParamRow('mech', null, it.key, it.label));
+    }
+  }
+  list.scrollTop = scrollTop;
+
+  const n = countParamOverrides();
+  document.getElementById('paramCount').textContent = n ? tx('param.changed_count', { n }) : '';
+  document.getElementById('paramResetPageBtn').disabled = paramSuspended;
+  document.getElementById('paramResetAllBtn').disabled = paramSuspended;
+  const box = document.getElementById('paramExportBox');
+  if (!box.classList.contains('hidden')) refreshParamExport();
+}
+
+function refreshParamExport() {
+  const text = buildParamExport();
+  document.getElementById('paramExportText').value = text || tx('param.export_none');
+  document.getElementById('paramCopyBtn').disabled = !text;
+}
+
+function openParamEditor() {
+  const ov = document.getElementById('paramOverlay');
+  if (!ov) return;
+  paramEditorState.open = true;
+  document.getElementById('paramExportBox').classList.add('hidden');
+  renderParamEditor();
+  ov.classList.add('open');
+}
+
+function closeParamEditor() {
+  paramEditorState.open = false;
+  const ov = document.getElementById('paramOverlay');
+  if (ov) ov.classList.remove('open');
+  if (typeof resetPageScroll === 'function') resetPageScroll();   // 数値入力でずれたページを戻す（iPhone）
+}
+
+function resetParamPage() {
+  if (paramSuspended) return;
+  if (paramEditorState.tab === 'weapons') delete paramOverrides.weapons[paramEditorState.weapon];
+  else paramOverrides.mech = {};
+  saveParamOverrides();
+  applyParamOverrides();
+  renderParamEditor();
+}
+
+function resetAllParams() {
+  if (paramSuspended) return;
+  paramOverrides = { weapons: {}, mech: {} };
+  saveParamOverrides();
+  applyParamOverrides();
+  renderParamEditor();
+  if (typeof showActionFeedback === 'function') showActionFeedback(tx('fb.param_reset'), bmCss('amber-400'));
+}
+
+async function copyParamExport() {
+  const ta = document.getElementById('paramExportText');
+  const btn = document.getElementById('paramCopyBtn');
+  let ok = false;
+  try {
+    await navigator.clipboard.writeText(ta.value);
+    ok = true;
+  } catch (_) {
+    try { ta.select(); ok = document.execCommand('copy'); } catch (_) {}
+  }
+  if (ok) {
+    btn.textContent = tx('param.copied');
+    setTimeout(() => { btn.textContent = tx('param.copy'); }, 1400);
+  }
+}
+
+// 起動時: 保存してある差分を当てる（武器・機体の値は、ゲーム本体より先に読み込まれている）
+loadParamOverrides();
+applyParamOverrides();
+
+document.addEventListener('DOMContentLoaded', () => {
+  const btn = document.getElementById('paramEditorBtn');
+  if (btn) btn.addEventListener('click', openParamEditor);
+  document.querySelectorAll('#paramOverlay .param-tab').forEach((b) => b.addEventListener('click', () => {
+    paramEditorState.tab = b.dataset.tab;
+    document.getElementById('paramList').scrollTop = 0;
+    renderParamEditor();
+  }));
+  const on = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+  on('paramResetPageBtn', resetParamPage);
+  on('paramResetAllBtn', resetAllParams);
+  on('paramExportBtn', () => {
+    const box = document.getElementById('paramExportBox');
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) refreshParamExport();
+  });
+  on('paramCopyBtn', copyParamExport);
+  on('paramCloseBtn', closeParamEditor);
+  syncParamEditorButton();
+});
+  </script>
   <script type="text/plain" id="bm-game-bundle">
 // ============================================================================
 // 01-scene-setup.js
@@ -22975,7 +23626,7 @@ function resetLockState(newTarget = null) {
 }
 
 function getBoostThrustMultiplier(m = mech) {
-  return (m.overheated ? 0.30 : 1.0) * tuning.boostPowerScale;
+  return (m.overheated ? MECH_PARAMS.OVERHEAT_THRUST_MUL : 1.0) * tuning.boostPowerScale;
 }
 
 function consumeBoost(amount, m = mech) {
@@ -24227,7 +24878,7 @@ function spawnPlayerGrenade(weapon, target) {
   });
   appendVaporTrailPoint(trail, startPos, true);
 
-  if (isCoverActive(mech)) mech.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
+  if (isCoverActive(mech)) mech.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
   activeGrenades.push({
     isPlayerGrenade: true,
     ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ
@@ -24587,7 +25238,7 @@ function applyLowBoostHop(boostMul, m = mech) {
   if (!m.isGrounded) return;
   const isFlickBoosting = (m.state === 'BOOST' || m.state === 'SLIDE') && m.boostSource === 'FLICK';
   if (isFlickBoosting) return;
-  m.vel.y = Math.max(m.vel.y, 5.0 * Math.min(1.15, boostMul));
+  m.vel.y = Math.max(m.vel.y, MECH_PARAMS.LOW_HOP_SPEED * Math.min(1.15, boostMul));
   m.isGrounded = false;
 }
 
@@ -24602,7 +25253,7 @@ function execTap(m, cmd) {
   const meleeArm = getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
-    consumeBoost(18, m);
+    consumeBoost(MECH_PARAMS.MELEE_COST, m);
     const boostMul = getBoostThrustMultiplier(m);
     const toE = meleeTarget.pos.clone().sub(m.pos);
     const dist = Math.max(0.1, toE.length());
@@ -24610,8 +25261,8 @@ function execTap(m, cmd) {
     if (toE.lengthSq() > 1e-4) toE.normalize();
 
     m.yaw = Math.atan2(-toE.x, -toE.z);
-    m.vel.x = toE.x * Math.min(34.0, dist * 3.1) * boostMul;
-    m.vel.z = toE.z * Math.min(34.0, dist * 3.1) * boostMul;
+    m.vel.x = toE.x * Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, dist * 3.1) * boostMul;
+    m.vel.z = toE.z * Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, dist * 3.1) * boostMul;
     m.state = 'MELEE';
     m.boostSource = 'NONE';
     m.stateTimer = 0.34;
@@ -24639,11 +25290,11 @@ function execTap(m, cmd) {
     return;
   }
 
-  consumeBoost(16, m);
+  consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
   const boostMul = getBoostThrustMultiplier(m);
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const isReBoost = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE';
-  const power = (isReBoost ? 31.5 : 27.5) * boostMul;
+  const power = (isReBoost ? MECH_PARAMS.REBOOST_SPEED : MECH_PARAMS.TAP_BOOST_SPEED) * boostMul;
 
   const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;
   const curSideVel = m.vel.x * (-fwd.z) + m.vel.z * fwd.x;
@@ -24702,7 +25353,7 @@ function execFlick(m, cmd) {
     const prevSideVel = m.vel.x * right.x + m.vel.z * right.z;
     const isOppositeMomentum = prevSideVel * dirSign < -0.5;
 
-    consumeBoost(15, m);
+    consumeBoost(MECH_PARAMS.SLIDE_COST, m);
     applyLowBoostHop(boostMul, m);
 
     let baseSideVel = prevSideVel;
@@ -24711,7 +25362,7 @@ function execFlick(m, cmd) {
       baseSideVel = prevSideVel * oppKeep;
     }
 
-    const baseSlideSpeed = (isReversal ? 20.5 : 26.5) * boostMul;
+    const baseSlideSpeed = (isReversal ? MECH_PARAMS.CUTBACK_SPEED : MECH_PARAMS.SLIDE_SPEED) * boostMul;
     const forwardCarry = (m.vel.x * fwd.x + m.vel.z * fwd.z) * (m.isGrounded ? 0.50 : 0.30);
     const targetSideVel = dirSign * baseSlideSpeed;
 
@@ -24750,7 +25401,7 @@ function execFlick(m, cmd) {
     vizColor = bmCss('pink-400');
     vizLabel = dirSign > 0 ? 'SLIDE R' : 'SLIDE L';
   } else if (dy < 0) {
-    consumeBoost(18, m);
+    consumeBoost(MECH_PARAMS.JUMP_COST, m);
     const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;
     if (curFwdVel < 0) {
       const oppKeep = m.isGrounded ? 0.50 : 0.18;
@@ -24759,9 +25410,9 @@ function execFlick(m, cmd) {
       m.vel.x = fwd.x * dampedFwd + right.x * sideVel;
       m.vel.z = fwd.z * dampedFwd + right.z * sideVel;
     }
-    m.vel.y = 14.8 * Math.min(1.18, boostMul);
-    m.vel.x += fwd.x * 8.5 * boostMul;
-    m.vel.z += fwd.z * 8.5 * boostMul;
+    m.vel.y = MECH_PARAMS.JUMP_UP_SPEED * Math.min(1.18, boostMul);
+    m.vel.x += fwd.x * MECH_PARAMS.JUMP_FWD_SPEED * boostMul;
+    m.vel.z += fwd.z * MECH_PARAMS.JUMP_FWD_SPEED * boostMul;
     m.isGrounded = false;
     m.state = 'JUMP';
     m.boostSource = 'FLICK';
@@ -24780,10 +25431,10 @@ function execFlick(m, cmd) {
     const isChainBack = (now - m.lastDownFlickTime) < CHAIN_BACK_WINDOW_SEC;
     m.lastDownFlickTime = now;
 
-    if (fwdSpeed > 13.5) {
-      consumeBoost(10, m);
-      m.vel.x *= 0.14;
-      m.vel.z *= 0.14;
+    if (fwdSpeed > MECH_PARAMS.BRAKE_MIN_FWD_SPEED) {
+      consumeBoost(MECH_PARAMS.BRAKE_COST, m);
+      m.vel.x *= MECH_PARAMS.BRAKE_KEEP;
+      m.vel.z *= MECH_PARAMS.BRAKE_KEEP;
       m.state = 'BRAKE';
       m.boostSource = 'NONE';
       m.stateTimer = 0.28;
@@ -24796,8 +25447,8 @@ function execFlick(m, cmd) {
       vizColor = bmCss('red-400');
       vizLabel = 'BRAKE';
     } else {
-      consumeBoost(16, m);
-      const backSpeed = (isChainBack ? 35.0 : 30.0) * boostMul;
+      consumeBoost(MECH_PARAMS.BACK_COST, m);
+      const backSpeed = (isChainBack ? MECH_PARAMS.CHAIN_BACK_SPEED : MECH_PARAMS.BACK_SPEED) * boostMul;
       let dampedFwd = fwdSpeed;
       if (fwdSpeed > 0) {
         const oppKeep = m.isGrounded ? 0.45 : 0.15;
@@ -24843,7 +25494,7 @@ function execAim(m, cmd) {
 }
 
 // ---------------------------------------------------------------- RETRO: 逆噴射ブレーキ（地上・空中）
-// 効き（減衰の強さ）は 14-simulation.js の integratePlayerMotion（RETRO_BRAKE_RATE）
+// 効き（減衰の強さ）は 14-simulation.js の integratePlayerMotion（MECH_PARAMS.RETRO_BRAKE_RATE）
 function execRetroThrust(m, cmd) {
   if (m.isDestroyed) return;
   m.retroHoldTick = simTick;   // 長押しが続いている印（安定射撃モードの判定）
@@ -26391,7 +27042,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech) {
   const dmgPerPellet = weapon.totalDamage / (weapon.pellets * weapon.burstCount);
   const impactPerPellet = (weapon.impactForce || 0) / (weapon.pellets * weapon.burstCount);
   const shotRecoil = weapon.recoil || 0.25;
-  if (isCoverActive(shooter)) shooter.coverPopTimer = COVER_POP_TIME;   // カバー中は撃つ瞬間だけ通常の姿勢に戻る
+  if (isCoverActive(shooter)) shooter.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;   // カバー中は撃つ瞬間だけ通常の姿勢に戻る
   const armState = armKey === 'LEFT' ? shooter.lock.left : shooter.lock.right;
   armState.recoilDuration = shotRecoil;
   armState.recoilTimer = shotRecoil;
@@ -27838,7 +28489,6 @@ const CATAPULT_EDGE_MARGIN = 4;        // マップ端から内側へ（m）
 const CATAPULT_UP_SPEED = 4;           // 射出の上向きの速さ（m/秒）
 const CATAPULT_SPEED_MIN = 40;         // 水平の速さの下限・上限（m/秒）
 const CATAPULT_SPEED_MAX = 90;
-const CATAPULT_AIR_DRAG = 0.55;        // 空中で何もしていないときの水平の抵抗（integratePlayerMotion と同じ値）
 function catapultLaunch(m, targetX, targetZ) {
   if (ARENA_CIRCLE) {
     const ang = simRandom() * Math.PI * 2;
@@ -27863,9 +28513,10 @@ function catapultLaunchFrom(m, sx, sz, targetX, targetZ) {
   if (dist < 1e-3) { hx = -sx; hz = -sz; }
   const hl = Math.hypot(hx, hz) || 1;
   hx /= hl; hz /= hl;
-  // 着地までの時間（上向き CATAPULT_UP_SPEED・重力 GRAVITY で高さ CATAPULT_HEIGHT を落ちる）と、そのあいだに dist だけ進む速さ
-  const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * GRAVITY * CATAPULT_HEIGHT)) / GRAVITY;
-  const want = dist * CATAPULT_AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-CATAPULT_AIR_DRAG * t));
+  // 着地までの時間（上向き CATAPULT_UP_SPEED・機体の重力 MECH_GRAVITY で高さ CATAPULT_HEIGHT を落ちる）と、そのあいだに dist だけ進む速さ（空中の抵抗 AIR_DRAG）
+  const g = MECH_PARAMS.MECH_GRAVITY;
+  const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * g * CATAPULT_HEIGHT)) / g;
+  const want = dist * MECH_PARAMS.AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-MECH_PARAMS.AIR_DRAG * t));
   const speed = THREE.MathUtils.clamp(want, CATAPULT_SPEED_MIN, CATAPULT_SPEED_MAX);
   m.pos.set(sx, groundY + CATAPULT_HEIGHT, sz);
   m.vel.set(hx * speed, CATAPULT_UP_SPEED, hz * speed);
@@ -27971,7 +28622,7 @@ function updateAirBrake(dt, m = mech) {
 // ブーストゲージの回復とオーバーヒート復帰
 function updateBoostGauge(dt, m = mech) {
   if (m.overheated) {
-    const ohRecov = m.isGrounded ? 26.0 : 18.0;
+    const ohRecov = m.isGrounded ? MECH_PARAMS.OVERHEAT_RECOVER_GROUND : MECH_PARAMS.OVERHEAT_RECOVER_AIR;
     m.boostGauge = Math.min(100, m.boostGauge + ohRecov * dt);
     if (m.boostGauge >= 100) {
       m.boostGauge = 100;
@@ -27981,7 +28632,7 @@ function updateBoostGauge(dt, m = mech) {
   } else {
     const isThrusting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'MELEE' || m.airBrakeActive;
     if (!isThrusting) {
-      const regen = m.isGrounded ? 28.0 : 10.0;
+      const regen = m.isGrounded ? MECH_PARAMS.BOOST_REGEN_GROUND : MECH_PARAMS.BOOST_REGEN_AIR;
       m.boostGauge = Math.min(100, m.boostGauge + regen * dt);
     }
   }
@@ -27999,16 +28650,10 @@ function updateBoostGauge(dt, m = mech) {
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
 //   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
-const STABLE_BURST_ENTER_SPEED = 1.2;        // m/秒
-const STABLE_BURST_SETTLE_TIME = 0.12;       // 秒
-const STABLE_BURST_DEPLOY_TIME = 0.28;       // 秒
+// 調整する数値（STABLE_BURST_* と BRACED_IMPACT_THRESHOLD）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
-const STABLE_BURST_GROUND_DRAG = 14.0;       // 地面の抵抗（/秒。通常は 2.4 前後）
-// 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限。これ以上（榴弾の爆風など）は受ける。
+// 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限 MECH_PARAMS.BRACED_IMPACT_THRESHOLD。これ以上（榴弾の爆風など）は受ける。
 // 目安: 敵の弾 6.5、ドローンの機銃 0.5、近接 18.5、重ライフル弾 19、残骸の爆発 約 1〜12、敵の榴弾の爆風 約 27〜48
-const BRACED_IMPACT_THRESHOLD = 25;
-const STABLE_BURST_AIM_SPEED_MUL = 2.0;
-const STABLE_BURST_SPREAD_MUL = 0.5;
 const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
 
 function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
@@ -28017,7 +28662,7 @@ function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
 // 強い衝撃はそのまま受け、安定射撃モードのアンカーは外れる（カバーは押し出されて接触が切れれば解ける）
 function resolveBracedImpact(m, impactForce) {
   if (!(impactForce > 0) || !isBracedStance(m) || !m.isGrounded) return impactForce;
-  if (impactForce < BRACED_IMPACT_THRESHOLD) return 0;
+  if (impactForce < MECH_PARAMS.BRACED_IMPACT_THRESHOLD) return 0;
   exitStableBurstMode(m, 'TORN');
   return impactForce;
 }
@@ -28033,9 +28678,7 @@ function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
 //   肩越しズーム・予兆円（isFiringStance / isBracedStance）
 //   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose）。
 //           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）
-const COVER_CONTACT_MARGIN = 0.3;       // m（機体の半径の外側にこれだけ余裕を見る）
-const COVER_LOST_GRACE = 0.15;          // 秒
-const COVER_POP_TIME = 0.4;             // 射撃のあと通常の姿勢でいる秒数
+//   調整する数値（COVER_*）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 function isCoverActive(m) { return Boolean(m.cover && m.cover.active); }
 // 照準・射撃のルールが効く構え（安定射撃モードの固定中、またはカバー中）
 function isFiringStance(m) { return isStableBurstAnchored(m) || isCoverActive(m); }
@@ -28043,13 +28686,13 @@ function isFiringStance(m) { return isStableBurstAnchored(m) || isCoverActive(m)
 function isBracedStance(m) { return isStableBurstEngaged(m) || isCoverActive(m); }
 // カバー中に自分の弾が無視する遮蔽物（なければ null）
 function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
-function getStableBurstAimSpeedMul(m) { return isFiringStance(m) ? STABLE_BURST_AIM_SPEED_MUL : 1.0; }
-function getStableBurstSpreadMul(m) { return isFiringStance(m) ? STABLE_BURST_SPREAD_MUL : 1.0; }
+function getStableBurstAimSpeedMul(m) { return isFiringStance(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0; }
+function getStableBurstSpreadMul(m) { return isFiringStance(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0; }
 
 // 接触している腰高の遮蔽物（いちばん近いもの。なければ null）
 function findTouchingCoverObstacle(m) {
   let best = null;
-  let bestD = MECH_RADIUS + COVER_CONTACT_MARGIN;
+  let bestD = MECH_RADIUS + MECH_PARAMS.COVER_CONTACT_MARGIN;
   for (let i = 0; i < obstacles.length; i++) {
     const o = obstacles[i];
     if (!o.isWaistHigh) continue;
@@ -28082,7 +28725,7 @@ function updateCoverState(dt, m = mech) {
     c.lostTimer = 0;
   } else if (c.active) {
     c.lostTimer += dt;
-    if (!can || c.lostTimer >= COVER_LOST_GRACE) {
+    if (!can || c.lostTimer >= MECH_PARAMS.COVER_LOST_GRACE) {
       c.active = false;
       c.obs = null;
       c.lostTimer = 0;
@@ -28151,9 +28794,9 @@ function updateStableBurstMode(dt, m = mech) {
 
   if (t.phase === 'NONE') {
     // 入るときだけ、長押しが続いていることが要る
-    if (holding && canStay && horiz < STABLE_BURST_ENTER_SPEED) {
+    if (holding && canStay && horiz < MECH_PARAMS.STABLE_BURST_ENTER_SPEED) {
       t.still += dt;
-      if (t.still >= STABLE_BURST_SETTLE_TIME) enterStableBurstMode(m);
+      if (t.still >= MECH_PARAMS.STABLE_BURST_SETTLE_TIME) enterStableBurstMode(m);
     } else {
       t.still = 0;
     }
@@ -28161,7 +28804,7 @@ function updateStableBurstMode(dt, m = mech) {
     exitStableBurstMode(m);
   } else {
     t.timer += dt;
-    if (t.phase === 'DEPLOYING' && t.timer >= STABLE_BURST_DEPLOY_TIME) {
+    if (t.phase === 'DEPLOYING' && t.timer >= MECH_PARAMS.STABLE_BURST_DEPLOY_TIME) {
       t.phase = 'ANCHORED';
       if (m.isLocal) showActionFeedback(tx('fb.stable_mode'), bmCss('amber-400'));
     }
@@ -28169,9 +28812,9 @@ function updateStableBurstMode(dt, m = mech) {
 
   // アンカーの伸び（見た目）: 打ち込み中は時間どおりに伸び、抜けると素早く引き込む。
   // カバー中も踵のアンカーを打ち込む（打ち込みと同じ速さで伸びる）
-  if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / STABLE_BURST_DEPLOY_TIME);
+  if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / MECH_PARAMS.STABLE_BURST_DEPLOY_TIME);
   else if (t.phase === 'ANCHORED') m.stableAnchor = 1;
-  else if (isCoverActive(m)) m.stableAnchor = Math.min(1, m.stableAnchor + dt / STABLE_BURST_DEPLOY_TIME);
+  else if (isCoverActive(m)) m.stableAnchor = Math.min(1, m.stableAnchor + dt / MECH_PARAMS.STABLE_BURST_DEPLOY_TIME);
   else m.stableAnchor = Math.max(0, m.stableAnchor - STABLE_ANCHOR_RETRACT_RATE * dt);
 }
 
@@ -28189,27 +28832,27 @@ function updateActionStateTimer(dt, m = mech) {
 }
 
 // 逆噴射ブレーキの効き（水平速度の減衰率 /秒。地上・空中共通。通常の抵抗に上乗せされる）
-const RETRO_BRAKE_RATE = 2.1;
 
 // 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
 // 撃破後の残骸（爆発まで）も、重力・抵抗・衝突だけは働く（空中で撃破されれば落ちる）
 function integratePlayerMotion(dt, m = mech) {
   if (!m.isDestroyed || m.wreckTimer > 0) {
     const isAirDash = !m.isGrounded && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE');
-    let dragRate = 2.4 * tuning.groundDragFactor;
+    const P = MECH_PARAMS;
+    let dragRate = P.GROUND_DRAG * tuning.groundDragFactor;
     if (!m.isGrounded) {
-      dragRate = isAirDash ? 0.35 : 0.55;
+      dragRate = isAirDash ? P.AIR_DASH_DRAG : P.AIR_DRAG;
     } else if (m.state === 'SLIDE') {
-      dragRate = 2.65 * tuning.groundDragFactor;
+      dragRate = P.SLIDE_DRAG * tuning.groundDragFactor;
     } else if (m.state === 'BOOST' || m.state === 'MELEE') {
-      dragRate = 1.05 * tuning.groundDragFactor;
+      dragRate = P.BOOST_DRAG * tuning.groundDragFactor;
     } else if (m.state === 'BRAKE') {
-      dragRate = 7.5 * tuning.groundDragFactor;
+      dragRate = P.BRAKE_DRAG * tuning.groundDragFactor;
 
     }
 
     // 安定射撃モード: アンカーで地面に踏ん張る
-    if (m.isGrounded && isBracedStance(m)) dragRate = STABLE_BURST_GROUND_DRAG;
+    if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
     // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
     if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
 
@@ -28226,12 +28869,12 @@ function integratePlayerMotion(dt, m = mech) {
       m.vel.x *= subDrag;
       m.vel.z *= subDrag;
       if (retroFactor > 0) {
-        const horizRetro = Math.exp(-RETRO_BRAKE_RATE * retroFactor * subDt);
+        const horizRetro = Math.exp(-P.RETRO_BRAKE_RATE * retroFactor * subDt);
         m.vel.x *= horizRetro;
         m.vel.z *= horizRetro;
       }
       if (!m.isGrounded) {
-        m.vel.y -= GRAVITY * subDt;
+        m.vel.y -= P.MECH_GRAVITY * subDt;
       }
 
       const prevX = m.pos.x;
@@ -29365,6 +30008,7 @@ function netHostStartMatch() {
 
 function netBeginMatch(role, seed, area) {
   closeNetLobby(true);
+  paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
   Object.assign(netMatch, { active: true, role, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
   netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0 };
   applyEnemyOptions(true, 'NO_RIVAL');
@@ -29392,6 +30036,7 @@ function netSwapMechPlacement(a, b) {
 function netOnOpenMainMenu() {
   if (!netMatch.active) return;
   netMatch.active = false;
+  paramEditorSetSuspended(false);
   BMNet.sendCtrl({ t: 'leave' });
   setTimeout(() => BMNet.close(), 300);   // leave が届く時間を置いてから閉じる
 }
@@ -29399,6 +30044,7 @@ function netOnOpenMainMenu() {
 function netEndByPeer(message) {
   if (!netMatch.active) return;
   netMatch.active = false;
+  paramEditorSetSuspended(false);
   BMNet.close();
   openMainMenu();
   showActionFeedback(message, bmCss('amber-400'));

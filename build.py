@@ -88,7 +88,7 @@ ENEMY_GRENADE_KEYS = ["minRange", "maxRange", "blastRadius", "flightTime", "arcH
                       "reloadTime", "damage", "impactForce", "flashLeadTime"]
 
 
-def md_section(lines, heading):
+def md_section(lines, heading, src=WEAPONS_MD):
     """`## 見出し` / `### 見出し` の本文（次の同レベル以上の見出しまで）を返す。"""
     level = len(heading) - len(heading.lstrip("#"))
     start = None
@@ -97,7 +97,7 @@ def md_section(lines, heading):
             start = i + 1
             break
     if start is None:
-        die(f"{WEAPONS_MD}: 見出し '{heading}' が見つかりません")
+        die(f"{src}: 見出し '{heading}' が見つかりません")
     end = len(lines)
     for j in range(start, len(lines)):
         m = re.match(r"(#+)\s", lines[j])
@@ -107,7 +107,7 @@ def md_section(lines, heading):
     return lines[start:end]
 
 
-def md_table(section, where):
+def md_table(section, where, src=WEAPONS_MD):
     """セクション内の最初の表を、セルのリストの行リストで返す（見出し行・区切り行は除く）。"""
     rows, started = [], False
     for ln in section:
@@ -121,14 +121,14 @@ def md_table(section, where):
         elif started:
             break
     if len(rows) < 2:
-        die(f"{WEAPONS_MD}: '{where}' の表が見つかりません")
+        die(f"{src}: '{where}' の表が見つかりません")
     return rows[1:], rows[0]
 
 
-def row_key(cell, where):
+def row_key(cell, where, src=WEAPONS_MD):
     m = re.search(r"`([^`]+)`", cell)
     if not m:
-        die(f"{WEAPONS_MD}: '{where}' の行 '{cell}' に、項目名（`バッククォート`で囲んだ名前）がありません")
+        die(f"{src}: '{where}' の行 '{cell}' に、項目名（`バッククォート`で囲んだ名前）がありません")
     return m.group(1)
 
 
@@ -173,8 +173,10 @@ def generate_weapons_data():
     if len(set(codes)) != len(codes):
         die(f"{WEAPONS_MD}: '武器の一覧' に同じ武器コードが重複しています")
     table = {}
+    labels = {}
     for cells in rows:
         key = row_key(cells[0], "武器の一覧")
+        labels[key] = re.sub(r"\s*`[^`]+`\s*", "", cells[0]).strip()
         if len(cells) != len(codes) + 1:
             die(f"{WEAPONS_MD}: '武器の一覧' の `{key}` の行の列数が、武器の数（{len(codes)}）と合いません")
         table[key] = cells[1:]
@@ -300,6 +302,13 @@ def generate_weapons_data():
     out.append(f"  RIGHT: {js_str(equipped['RIGHT'])}")
     out.append("};")
     out.append("")
+    out.append("// 武器の一覧の各項目の説明（docs/weapons.md の表の左の列。パラメータエディタが表示に使う）")
+    out.append("const WEAPON_PARAM_LABELS = {")
+    lk = [k for k, _ in WEAPON_FIELDS]
+    for ki, k in enumerate(lk):
+        out.append(f"  {k}: {js_str(labels[k])}" + ("," if ki < len(lk) - 1 else ""))
+    out.append("};")
+    out.append("")
     out.append(f"const ENEMY_PROJECTILE_IMPACT_FORCE = {impact};")
     out.append("")
     out.append("const ENEMY_GRENADE_SPEC = {")
@@ -312,6 +321,86 @@ def generate_weapons_data():
         with open(target, "w", encoding="utf-8", newline="\n") as fh:
             fh.write(new)
         print(f"generated {WEAPONS_JS}")
+
+
+# ---------------------------------------------------------------------------
+# 機体パラメータ: docs/mech-params.md（元データ）-> js/06b-mech-params-data.js（自動生成）
+# ---------------------------------------------------------------------------
+MECH_MD = "docs/mech-params.md"
+MECH_JS = "js/06b-mech-params-data.js"
+# 必須の項目（docs/mech-params.md の表に、これ以外があっても足りなくても止める）
+MECH_PARAM_KEYS = [
+    "TAP_BOOST_COST", "TAP_BOOST_SPEED", "REBOOST_SPEED", "LOW_HOP_SPEED",
+    "MELEE_COST", "MELEE_DASH_MAX_SPEED",
+    "SLIDE_COST", "SLIDE_SPEED", "CUTBACK_SPEED", "JUMP_COST", "JUMP_UP_SPEED", "JUMP_FWD_SPEED",
+    "BRAKE_COST", "BRAKE_MIN_FWD_SPEED", "BRAKE_KEEP", "BACK_COST", "BACK_SPEED", "CHAIN_BACK_SPEED",
+    "MECH_GRAVITY", "GROUND_DRAG", "SLIDE_DRAG", "BOOST_DRAG", "BRAKE_DRAG", "AIR_DRAG", "AIR_DASH_DRAG", "RETRO_BRAKE_RATE",
+    "BOOST_REGEN_GROUND", "BOOST_REGEN_AIR", "OVERHEAT_RECOVER_GROUND", "OVERHEAT_RECOVER_AIR", "OVERHEAT_THRUST_MUL",
+    "STABLE_BURST_ENTER_SPEED", "STABLE_BURST_SETTLE_TIME", "STABLE_BURST_DEPLOY_TIME", "STABLE_BURST_GROUND_DRAG",
+    "STABLE_BURST_AIM_SPEED_MUL", "STABLE_BURST_SPREAD_MUL", "BRACED_IMPACT_THRESHOLD",
+    "COVER_CONTACT_MARGIN", "COVER_LOST_GRACE", "COVER_POP_TIME",
+]
+
+
+def generate_mech_params_data():
+    lines = read(MECH_MD).splitlines()
+    groups = []   # (見出し, [(key, label, value)])
+    seen = {}
+    for i, ln in enumerate(lines):
+        m = re.match(r"##\s+(.+)$", ln)
+        if not m or ln.startswith("###"):
+            continue
+        title = m.group(1).strip()
+        rows, header = md_table(md_section(lines, ln.strip(), MECH_MD), title, MECH_MD)
+        items = []
+        for cells in rows:
+            key = row_key(cells[0], title, MECH_MD)
+            if len(cells) < 2 or not re.fullmatch(_NUM, cells[1]) or float(cells[1]) < 0:
+                die(f"{MECH_MD}: '{title}' の `{key}` は0以上の数値で書いてください（'{cells[1] if len(cells) > 1 else ''}'）")
+            if key in seen:
+                die(f"{MECH_MD}: `{key}` が2回出てきます（'{seen[key]}' と '{title}'）")
+            if key not in MECH_PARAM_KEYS:
+                die(f"{MECH_MD}: 未知の項目 `{key}` があります（build.py の MECH_PARAM_KEYS にもありません）")
+            seen[key] = title
+            label = re.sub(r"\s*`[^`]+`\s*", "", cells[0]).strip()
+            items.append((key, label, cells[1]))
+        groups.append((title, items))
+    for key in MECH_PARAM_KEYS:
+        if key not in seen:
+            die(f"{MECH_MD}: 項目 `{key}` の行がありません")
+
+    out = []
+    out.append("// ============================================================================")
+    out.append("// 06b-mech-params-data.js  【自動生成ファイル。直接編集しないでください】")
+    out.append("// 元データ: docs/mech-params.md の表。変更はそちらを編集し、`python build.py` を実行します（このファイルが作り直されます）。")
+    out.append("// 主な定義: MECH_PARAMS（ゲームが読む値。パラメータエディタが書き換える）, MECH_PARAMS_DEFAULTS, MECH_PARAM_GROUPS")
+    out.append("// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。")
+    out.append("// ============================================================================")
+    out.append("'use strict';")
+    out.append("")
+    out.append("const MECH_PARAMS = {")
+    flat = [it for _, items in groups for it in items]
+    for ki, (k, _, v) in enumerate(flat):
+        out.append(f"  {k}: {v}" + ("," if ki < len(flat) - 1 else ""))
+    out.append("};")
+    out.append("")
+    out.append("// docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）")
+    out.append("const MECH_PARAMS_DEFAULTS = Object.freeze({ ...MECH_PARAMS });")
+    out.append("")
+    out.append("// 表の見出しと各項目の説明（パラメータエディタが表示・書き出しに使う）")
+    out.append("const MECH_PARAM_GROUPS = [")
+    for gi, (title, items) in enumerate(groups):
+        out.append(f"  {{ title: {js_str(title)}, items: [")
+        for ii, (k, label, _) in enumerate(items):
+            out.append(f"    {{ key: {js_str(k)}, label: {js_str(label)} }}" + ("," if ii < len(items) - 1 else ""))
+        out.append("  ] }" + ("," if gi < len(groups) - 1 else ""))
+    out.append("];")
+    new = "\n".join(out) + "\n"
+    target = ROOT / MECH_JS
+    if not target.is_file() or target.read_bytes() != new.encode("utf-8"):
+        with open(target, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(new)
+        print(f"generated {MECH_JS}")
 
 
 def load_js_palette():
@@ -581,6 +670,7 @@ def stamp_cache_keys():
 def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
     generate_weapons_data()
+    generate_mech_params_data()
     generate_texts_data()
     html = stamp_cache_keys()
     check_robots_meta(html)
