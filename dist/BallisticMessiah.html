@@ -2406,7 +2406,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00158.20261221_16-40-56</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00159.20261221_16-55-42</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5495,12 +5495,10 @@ function raycastVoxelTerrain(ray, maxDist) {
   return null;
 }
 
-const VOXEL_VOID_MAT = 255;   // 円の外（地面なし）
-
 function buildVoxelCityArena() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
   ARENA_HALF = cfg.halfSize;
-  ARENA_CIRCLE = true;   // 市街地は円形（正方形の配置を、半径 halfSize の円で切り取る）
+  ARENA_CIRCLE = true;   // 市街地は円形（動ける範囲と外周の壁は半径 halfSize の円。円の外も地面と瓦礫は描く）
 
   const cellSize = 1.2;
   const gridCount = 410;
@@ -5725,20 +5723,8 @@ function buildVoxelCityArena() {
     }
   }
 
-  // 円形に切り取る: 中心から半径 halfSize より外のセルは「無し」（VOXEL_VOID_MAT）にし、地面の描画も残骸も置かない。
-  // 高さは円周の壁の下端（-2）まで下げておく（内側のセルとの段差の側面は、壁の裏に隠れる）
+  // 円形のマップ: 動ける範囲と外周の壁は半径 halfSize の円。円の外側も地面と瓦礫は描く（壁の向こうに街並みが続いて見える）
   const circleR = cfg.halfSize;
-  for (let gz = 0; gz < gridCount; gz++) {
-    const wz = -halfSpan + (gz + 0.5) * cellSize;
-    for (let gx = 0; gx < gridCount; gx++) {
-      const wx = -halfSpan + (gx + 0.5) * cellSize;
-      if (Math.hypot(wx, wz) > circleR) {
-        const idx = gz * gridCount + gx;
-        cellMats[idx] = VOXEL_VOID_MAT;
-        heights[idx] = -2.0;
-      }
-    }
-  }
 
   const CHUNKS = 5;
   const chunkCells = Math.ceil(gridCount / CHUNKS);
@@ -5830,7 +5816,7 @@ function buildVoxelCityArena() {
           const z1 = z0 + dCells * cellSize;
           const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
 
-          if (matId !== VOXEL_VOID_MAT) pushQuad(
+          pushQuad(
             positions, normals, uvs, colors,
             [x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0],
             0, 1, 0,
@@ -6015,7 +6001,7 @@ function buildVoxelCityArena() {
       if (Math.hypot(wx, wz - 48) < 14) continue;
       const idx = gz * gridCount + gx;
       const matId = cellMats[idx];
-      if (matId === 2 || matId === VOXEL_VOID_MAT) continue;
+      if (matId === 2) continue;
       const r2 = cellHash(gx, gz, 22);
       const r3 = cellHash(gx, gz, 23);
       const h = heights[idx];

@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00159.20261221_16-55-42]
+- City map: the ground and debris outside the circle are drawn again, so the streets continue beyond the ring wall. The playable area and the ring wall stay circular (only the terrain trimming from 00158 was removed)
+
 [Ver.1.02.00158.20261221_16-40-56]
 - The city map (VOXEL_CITY) is now round instead of square: the existing layout is simply cut to a circle of radius 246 m (the old half size) around the center. Nothing inside the circle moved, and all buildings lie inside it. Terrain cells outside the circle are not drawn and get no debris, and the square border walls are replaced by a ring wall around the circle (addArenaCircleWall in js/game/02b-arena-obstacles.js; trimming with VOXEL_VOID_MAT in js/game/02c-arena-voxel-city.js)
 - The map boundary is now handled by shape: ARENA_CIRCLE (true on the city map), clampArenaXZ and isOutsideArena in js/game/02a-arena-state.js. The player and rival slide along the circular edge, and ground enemies, drones, wrecks, grenade targets and out-of-bounds checks for bullets use the circle. The catapult launch point is on the circle. The standard arena stays square
