@@ -70,9 +70,14 @@ function cleanPilotName(s) {
   // 制御文字・改行を除き、前後の空白を落とす
   return String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
 }
+// 未入力（空欄）でもよい。長さだけ確かめる。空欄はインゲームの表示で既定の名前になる（pilotDisplayName）
 function isValidPilotName(s) {
+  return pilotNameUnits(cleanPilotName(s)) <= PILOT_NAME_MAX_UNITS;
+}
+function pilotDisplayName(s, kind) {
   const t = cleanPilotName(s);
-  return t.length > 0 && pilotNameUnits(t) <= PILOT_NAME_MAX_UNITS;
+  if (t) return t;
+  return kind === 'mech' ? tx('pilot.default_mech') : tx('pilot.default_pilot');
 }
 
 let pilotProfile = null;   // { pilot, mech, emblem } 未登録なら null
@@ -202,7 +207,7 @@ function renderPilotBadge() {
   if (!p) { badge.innerHTML = ''; return; }
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   badge.innerHTML = pilotEmblemSvg(p.emblem, 'pilot-badge-emblem') +
-    `<div class="pilot-badge-text"><div class="pilot-badge-pilot">${esc(p.pilot)}</div><div class="pilot-badge-mech">${esc(p.mech)}</div></div>`;
+    `<div class="pilot-badge-text"><div class="pilot-badge-pilot">${esc(pilotDisplayName(p.pilot, 'pilot'))}</div><div class="pilot-badge-mech">${esc(pilotDisplayName(p.mech, 'mech'))}</div></div>`;
 }
 // 毎フレーム呼ぶ。playing: 試合中か、landscape: 横画面か、hand: 操作している手（'LEFT'／'RIGHT'）
 let pilotBadgeState = '';

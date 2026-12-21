@@ -1324,7 +1324,7 @@ async function openPage(browser, opts = {}) {
       out.saved = JSON.parse(localStorage.getItem('bm.pilotProfile.v1') || 'null');
       return out;
     });
-    check('パイロット登録: 未登録なら初回にウィンドウが出て、空欄では決定できない・エンブレムは8種', r.openAtFirst && r.emptyDisabled && r.emblems === 8, r);
+    check('パイロット登録: 未登録なら初回にウィンドウが出て、空欄のままでも決定できる・エンブレムは8種', r.openAtFirst && !r.emptyDisabled && r.emblems === 8, r);
     check('パイロット登録: 全角13文字・半角26文字まで（それを超えると決定できない）', r.over14 && r.ok13 && r.ok26 && r.over27, r);
     check('パイロット登録: 決定で保存され、ウィンドウが閉じる', r.closed && r.saved && r.saved.pilot === 'カナタ' && r.saved.mech === 'メサイア' && r.saved.emblem === 5, r);
     // iPhone でキーボードが閉じてもページが上へずれたままになる症状の再現: ページをずらしてから入力欄を離れると、元に戻る
@@ -1362,6 +1362,13 @@ async function openPage(browser, opts = {}) {
     const landL = await page.evaluate(() => { const b = document.getElementById('pilotBadge'), r = b.getBoundingClientRect(); const em = b.querySelector('.pilot-badge-emblem').getBoundingClientRect(); return { right: r.right, vw: innerWidth, emblemRightOfText: em.left >= b.querySelector('.pilot-badge-pilot').getBoundingClientRect().right - 1 }; });
     check('常時表示（横）: 下部の、操作している指と反対側（右手なら左下）', landR.inDock && landR.left < 40 && landR.bottom > landR.vh - 60, landR);
     check('常時表示（横）: 左手なら右下で、エンブレムは画面の端側（右）', landL.right > landL.vw - 40 && landL.emblemRightOfText, landL);
+    // 空欄で決定すると、インゲームでは既定の名前を出す
+    const blank = await page.evaluate(() => {
+      savePilotProfile({ pilot: '', mech: '', emblem: 2 });
+      const b = document.getElementById('pilotBadge');
+      return { pilot: b.querySelector('.pilot-badge-pilot').textContent, mech: b.querySelector('.pilot-badge-mech').textContent, want: [tx('pilot.default_pilot'), tx('pilot.default_mech')] };
+    });
+    check('パイロット登録: 空欄なら既定の名前を表示する', blank.pilot === blank.want[0] && blank.mech === blank.want[1], blank);
     check('パイロット登録: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

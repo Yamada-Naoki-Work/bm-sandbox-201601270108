@@ -4,6 +4,11 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00145.20261221_15-34-47]
+- Pilot registration can now be confirmed with the names left blank (only names longer than 13 full-width characters block it). A note in the window says the fields are optional. Blank names are shown in play as "名無しのパイロット" / "NAMELESS PILOT" and "バリスティック・メサイア" / "BALLISTIC MESSIAH" (pilotDisplayName in js/15-pilot-profile.js)
+- New texts: pilot.default_pilot, pilot.default_mech, pilot.optional
+- tests/smoke.js: section 22 now expects blank names to be accepted and checks the default names in the badge
+
 [Ver.1.02.00144.20261221_15-31-59]
 - Fixed the black strip at the bottom of the screen in the iPhone home screen app (portrait). It is a known WebKit problem with home screen web apps that draw behind the status bar ("black-translucent"): the page is laid out shorter than the screen by the status bar height and the strip below it cannot be drawn into by the page at all, so the earlier CSS workarounds could not fill it. The status bar style is now "black": the page starts below the status bar and reaches the bottom of the screen. Because the page no longer sits under the status bar, its blur no longer covers the top UI, so the extra 44 px shift of the top UI is removed (--ui-top-extra is 0) and the screen-height workaround (--ios-app-h) was removed
 - Note: iOS remembers the status bar style when the icon is added. Remove the home screen icon and add it again to get the new layout

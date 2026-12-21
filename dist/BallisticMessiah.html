@@ -2136,6 +2136,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       <div class="pilot-setup-card">
         <div class="pilot-setup-title" id="pilotSetupTitle" data-i18n="pilot.title">パイロット登録</div>
         <div class="pilot-setup-desc" data-i18n="pilot.desc">パイロット名と機体名を入力し、エンブレムを選んでください</div>
+        <div class="pilot-setup-desc" data-i18n="pilot.optional">未入力でも始められます</div>
         <label class="pilot-field">
           <span class="pilot-field-head"><span data-i18n="pilot.name_label">パイロット名</span><span class="pilot-count" id="pilotNameCount"></span></span>
           <input type="text" class="pilot-input" id="pilotNameInput" autocomplete="off" enterkeyhint="next">
@@ -2386,7 +2387,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00144.20261221_15-31-59</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00145.20261221_15-34-47</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -2654,6 +2655,8 @@ const BM_TEXTS = {
     'menu.test.desc': '自由に挙動・武装・カメラをテスト',
     'menu.test.title': 'テストモード',
     'pilot.count': '{n}/13',
+    'pilot.default_mech': 'バリスティック・メサイア',
+    'pilot.default_pilot': '名無しのパイロット',
     'pilot.desc': 'パイロット名と機体名を入力し、エンブレムを選んでください',
     'pilot.emblem_label': 'エンブレム',
     'pilot.mech_label': 'バリスティック・メサイア名',
@@ -2661,6 +2664,7 @@ const BM_TEXTS = {
     'pilot.name_label': 'パイロット名',
     'pilot.name_ph': '例：カナタ',
     'pilot.ok': '決定',
+    'pilot.optional': '未入力でも始められます',
     'pilot.title': 'パイロット登録',
     'pilot.too_long': '全角13文字（半角26文字）以内で入力してください',
     'result.deaths_label': '撃破された回数',
@@ -2856,6 +2860,8 @@ const BM_TEXTS = {
     'menu.test.desc': 'Freely test movement, weapons and camera',
     'menu.test.title': 'Test Mode',
     'pilot.count': '{n}/13',
+    'pilot.default_mech': 'BALLISTIC MESSIAH',
+    'pilot.default_pilot': 'NAMELESS PILOT',
     'pilot.desc': 'Enter your pilot name and mech name, then choose an emblem',
     'pilot.emblem_label': 'Emblem',
     'pilot.mech_label': 'Ballistic Messiah name',
@@ -2863,6 +2869,7 @@ const BM_TEXTS = {
     'pilot.name_label': 'Pilot name',
     'pilot.name_ph': 'e.g. KANATA',
     'pilot.ok': 'CONFIRM',
+    'pilot.optional': 'You can leave these blank',
     'pilot.title': 'PILOT REGISTRATION',
     'pilot.too_long': 'Use up to 13 full-width (26 half-width) characters',
     'result.deaths_label': 'Times destroyed',
@@ -4173,9 +4180,14 @@ function cleanPilotName(s) {
   // 制御文字・改行を除き、前後の空白を落とす
   return String(s || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
 }
+// 未入力（空欄）でもよい。長さだけ確かめる。空欄はインゲームの表示で既定の名前になる（pilotDisplayName）
 function isValidPilotName(s) {
+  return pilotNameUnits(cleanPilotName(s)) <= PILOT_NAME_MAX_UNITS;
+}
+function pilotDisplayName(s, kind) {
   const t = cleanPilotName(s);
-  return t.length > 0 && pilotNameUnits(t) <= PILOT_NAME_MAX_UNITS;
+  if (t) return t;
+  return kind === 'mech' ? tx('pilot.default_mech') : tx('pilot.default_pilot');
 }
 
 let pilotProfile = null;   // { pilot, mech, emblem } 未登録なら null
@@ -4305,7 +4317,7 @@ function renderPilotBadge() {
   if (!p) { badge.innerHTML = ''; return; }
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   badge.innerHTML = pilotEmblemSvg(p.emblem, 'pilot-badge-emblem') +
-    `<div class="pilot-badge-text"><div class="pilot-badge-pilot">${esc(p.pilot)}</div><div class="pilot-badge-mech">${esc(p.mech)}</div></div>`;
+    `<div class="pilot-badge-text"><div class="pilot-badge-pilot">${esc(pilotDisplayName(p.pilot, 'pilot'))}</div><div class="pilot-badge-mech">${esc(pilotDisplayName(p.mech, 'mech'))}</div></div>`;
 }
 // 毎フレーム呼ぶ。playing: 試合中か、landscape: 横画面か、hand: 操作している手（'LEFT'／'RIGHT'）
 let pilotBadgeState = '';

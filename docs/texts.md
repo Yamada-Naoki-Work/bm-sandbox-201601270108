@@ -87,6 +87,9 @@
 | pilot.too_long | 全角13文字（半角26文字）以内で入力してください | Use up to 13 full-width (26 half-width) characters |
 | pilot.emblem_label | エンブレム | Emblem |
 | pilot.ok | 決定 | CONFIRM |
+| pilot.default_pilot | 名無しのパイロット | NAMELESS PILOT |
+| pilot.default_mech | バリスティック・メサイア | BALLISTIC MESSIAH |
+| pilot.optional | 未入力でも始められます | You can leave these blank |
 | emblem.1 | 翼剣 | Winged Blade |
 | emblem.2 | 光輪十字 | Halo Cross |
 | emblem.3 | 審判の眼 | Eye of Judgment |
