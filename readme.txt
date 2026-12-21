@@ -4,6 +4,10 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00133.20261221_13-42-56]
+- Each hit now pushes aiming back much harder: aiming restarts from the beginning at impact 20 instead of 50 (AIM_SETBACK_FULL_FORCE in js/game/11-combat.js). One enemy bullet (6.5) now pushes back 33% of the aiming time (was 13%), melee (18.5) 93%, and grenade blasts restart aiming. Hits still add up until aiming is back at the start
+- tests/fingerprint.json: re-baselined. This change affects play: in the scripted combat the player's shots come later after being hit, so positions, HP and enemy HP and positions change
+
 [Ver.1.02.00132.20261221_13-38-52]
 - The "ERR LOG (n)" badge at the top of the screen is now hidden while there are no errors. Previously opening the log from the main menu ("Show error log") made the badge appear even with 0 errors and it stayed. The log panel can still be opened from the menu; the badge appears as soon as an error is recorded (js/00-error-log.js)
 - tests/smoke.js: the startup test checks that the badge stays hidden with 0 errors, also after opening the log

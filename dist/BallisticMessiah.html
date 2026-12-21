@@ -2194,7 +2194,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00132.20261221_13-38-52</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00133.20261221_13-42-56</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -9642,9 +9642,9 @@ function finish120Mode() {
 }
 
 // 被弾で照準合わせを押し戻す: 受けた衝撃力に比例して、照準合わせの進み（＜◇＞が閉じていく分）を減らす。
-// 衝撃力 AIM_SETBACK_FULL_FORCE で照準合わせが最初からやり直しになる（敵の弾 6.5 → 13%、近接 18.5 → 37%、榴弾の爆風 約27〜48 → 54〜96%）
+// 衝撃力 AIM_SETBACK_FULL_FORCE で照準合わせが最初からやり直しになる（敵の弾 6.5 → 33%、近接 18.5 → 93%、榴弾の爆風 約27〜48 → 最初から）
 // ロックオン中の腕だけが対象（照準合わせ中でなければ何もしない）。自機とライバル機（同じ機体の仕組み）に効く
-const AIM_SETBACK_FULL_FORCE = 50;
+const AIM_SETBACK_FULL_FORCE = 20;
 function applyAimSetbackOnHit(m, impactForce) {
   if (!m || !m.lock || !(impactForce > 0)) return;
   const frac = Math.min(1, impactForce / AIM_SETBACK_FULL_FORCE);
