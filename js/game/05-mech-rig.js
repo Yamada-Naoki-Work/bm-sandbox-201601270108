@@ -40,7 +40,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
     thrusterCores.push(core);
     backThrusters.push({ side, bell, cone, core, length });
   }
-  // 肩の小型スラスター（前・横からかかる推力＝後退・横滑り・制動を見せる）。噴射炎は左右で別の材質（強さが違うため）
+  // 肩の小型スラスター（腕の付け根の外側。前・横からかかる推力＝後退・横滑り・制動を見せる）。噴射炎は左右で別の材質（強さが違うため）
   const shoulderPodMat = darkFrameMat;
   // 肩スラスターは見た目の追加なので、モデルの大きさ（boundRadius＝撃破時の爆発半径の基準）を測ったあとに付ける
   const deferredParts = [];
@@ -175,7 +175,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
       sh.position.set(side * 0.62, 0.48, 0);
       sh.rotation.z = side * -0.18;
       torsoPivot.add(sh);
-      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.74, 0.66, 0.02));
+      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.86, 0.38, 0.0));
     });
 
     rightArmGroup = new THREE.Group();
@@ -354,7 +354,7 @@ function buildMechRig(palette, style = 'VANGUARD') {
       optic.rotation.y = side * -0.26;
       optic.rotation.z = side * 0.16;
       torsoPivot.add(optic);
-      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.56, 0.68, 0.06));
+      deferredParts.push(() => addShoulderThruster(torsoPivot, side, side * 0.85, 0.38, 0.0));
     });
 
     const topHatch = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.14, 0.72), subMat);

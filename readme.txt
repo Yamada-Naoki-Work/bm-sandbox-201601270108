@@ -4,6 +4,9 @@ BallisticMessiah リリースノート
 画面に出るバージョン表記は index.html の #buildVersionFooter（メインメニューにも同じ値を表示）。
 ベースライン: BallisticMessiah_Prototype_202612181311_3.html
 
+[Ver.1.02.00117.20261221_11-17-00]
+- Moved the shoulder thrusters to the roots of the arms: they now sit on the outer side of each arm joint (at the arm pivot height) instead of on top of the shoulders, for both frame styles (addShoulderThruster calls in js/game/05-mech-rig.js). Their behavior is unchanged. Visual only
+
 [Ver.1.02.00116.20261221_11-08-06]
 - The back verniers now swivel with the thrust the player creates: the nozzle and its flame turn around the nozzle so the exhaust points opposite to the thrust (forward boost: straight back; slides: to the side; jumps: downward). The direction of the "blast" is the velocity change of the tap, flick or retro thrust (thrusterKickDir), and the flames snap to it instantly; sustained thrust follows the boost, slide or jump direction, and retro thrust is opposite to the current velocity
 - When the exhaust would have to point forward (back steps, braking, retro thrust while moving forward), the back verniers would shoot through the mech, so they cheat: they swivel no further forward than 5 degrees behind straight sideways (THRUSTER_BACK_MAX_YAW, 85 degrees from straight back), each opens to its own side, and their flames shrink (down to 0.3x, THRUSTER_BACK_LIE_SCALE)
