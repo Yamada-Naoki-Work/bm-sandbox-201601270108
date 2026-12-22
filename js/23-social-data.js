@@ -18,7 +18,7 @@ const SOCIAL_MAX_HOP = 2;   // 観測する範囲: 1 = 直接会った人、2 = 
 const SOCIAL_LIMITS = { cards: 1000, contacts: 6000, edgesPerPlayer: 20 };
 // 絆の重みとレベルの境目（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
 const SOCIAL_BOND_WEIGHTS = { battle: 2, light: 1, day: 5 };
-const SOCIAL_BOND_LEVELS = [1, 20, 60, 150, 300];
+const SOCIAL_BOND_LEVELS = [1, 20, 60, 150, 500];
 // 関係の判定: 判定に必要な試合数、友軍・敵の偏り、互角とみなす勝率の幅、フリーフォーオールの重み
 const SOCIAL_RELATION_RULE = { minMatches: 5, share: 0.65, evenLow: 0.35, evenHigh: 0.65, ffaWeight: 0.5 };
 const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'ffaA', 'ffaB', 'killA', 'killB', 'observe', 'days'];

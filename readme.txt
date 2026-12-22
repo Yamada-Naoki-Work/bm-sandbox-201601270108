@@ -1,3 +1,6 @@
+Ver.1.02.00232.20261223_02-03-34
+- Community: bond Lv5 now needs 500 points instead of 300, so that only the deepest bonds reach it.
+
 Ver.1.02.00231.20261223_01-53-56
 - Community simulation: fictional players now meet for a day and play 3-10 matches in a row with mostly the same members (before, every match was on a different day, so bonds grew too fast). "1 match" plays one match; "Play a day" plays the rest of the day at once.
 

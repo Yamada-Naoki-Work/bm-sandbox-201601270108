@@ -2914,7 +2914,7 @@ async function openPage(browser, opts = {}) {
       const base = (over) => Object.assign({ a: 'aaaa', b: 'bbbb', last: '2026-12', ally: 0, allyWin: 0, enemy: 0, winA: 0, winB: 0, ffa: 0, ffaA: 0, ffaB: 0, killA: 0, killB: 0, observe: 0, days: 1 }, over);
       out.rel = [base({ ally: 9, enemy: 1 }), base({ enemy: 10, winA: 5, winB: 5 }), base({ enemy: 10, winA: 1, winB: 9 }), base({ ally: 5, enemy: 5 }), base({ ally: 2 })].map((r) => socialRelation(r, 'aaaa'));
       out.relOther = socialRelation(base({ enemy: 10, winA: 1, winB: 9 }), 'bbbb');
-      out.bond = [socialBondValue(base({ ally: 5, enemy: 5 })), socialBondValue(base({ ally: 10 })), socialBondLevel(base({ ally: 60, enemy: 60, days: 12 }))];
+      out.bond = [socialBondValue(base({ ally: 5, enemy: 5 })), socialBondValue(base({ ally: 10 })), socialBondLevel(base({ ally: 100, enemy: 100, days: 20 })), socialBondLevel(base({ ally: 100, enemy: 99, days: 20 }))];
       // 7端末（6人＋オブザーバー）の1試合: 対戦 15 組・観戦 6 組
       const w = createSocialStore('p000');
       const players = [0, 1, 2, 3, 4, 5].map((i) => ({ id: 'p00' + i, team: i % 2, rank: i + 1, kills: {} }));
@@ -2949,7 +2949,7 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('コミュニティ: 関係（戦友・ライバル・天敵・腐れ縁・顔見知り）は回数から決まり、相手側からは逆に見える', d.rel.join() === 'comrade,rival,nemesis,mixed,acquaintance' && d.relOther === 'prey', d);
-    check('コミュニティ: 絆は友軍でも敵でも同じだけ深まる', d.bond[0] === 25 && d.bond[1] === 25 && d.bond[2] === 5, d.bond);
+    check('コミュニティ: 絆は友軍でも敵でも同じだけ深まる', d.bond[0] === 25 && d.bond[1] === 25 && d.bond[2] === 5 && d.bond[3] === 4, d.bond);
     check('コミュニティ: 6人＋オブザーバーで対戦 15 組・観戦 6 組、同じ日の会った日数は 1', d.pairs.join() === '21,15,6,true', d.pairs);
     check('コミュニティ: 渡すカードは直接会った人まで、その先の接触も渡さない。日付の内訳と初観測日は渡さない', d.pkg.cards.join() === 'n001,n002' && d.pkg.pairs.join() === 'n001n002' && !d.pkg.leak && d.hidden.join() === 'n001', d);
     check('コミュニティ: マージは2回受け取っても増えず、古い更新番号・壊れた値は入らない。初観測日は変わらない', d.merge1.cards === 2 && d.merge1.contacts === 1 && d.merge2.cards + d.merge2.contacts === 0 && d.old.cards + d.old.contacts === 0 && d.first === '2026-12-23', d);
