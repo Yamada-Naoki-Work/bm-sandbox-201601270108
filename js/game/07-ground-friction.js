@@ -401,6 +401,36 @@ function spawnHitSparks(x, y, z, dx = 0, dy = 0, dz = 0, count = HIT_SPARK_COUNT
   }
 }
 
+// ---- 踵のアンカーが地面に刺さる瞬間（警戒射撃に入る動き。05-mech-rig.js の updateMessiahStance から）----
+// 鋭い光芒（マズルフラッシュの仕組み、上向き）＋接地の閃光＋地面すれすれに放射状へ鋭く飛ぶ長い光の筋（白熱）
+const ANCHOR_STRIKE_SPARKS = 22;        // 光の筋の数（片足）
+const ANCHOR_STRIKE_IMPACT = 4;         // 光芒の強さ（マズルフラッシュの衝撃に換算。ATR が 19。大きすぎると機体が白く隠れる）
+const anchorStrikeTmp = new THREE.Vector3(), anchorStrikeUp = new THREE.Vector3(0, 1, 0);
+function spawnAnchorStrike(x, y, z, outX = 0, outZ = 0) {
+  spawnMuzzleFlash(anchorStrikeTmp.set(x, y + 0.03, z), anchorStrikeUp, ANCHOR_STRIKE_IMPACT);
+  spawnFrictionFootFlash(x, y - 0.06, z, 1);
+  const ol = Math.hypot(outX, outZ) || 1;
+  for (let i = 0; i < ANCHOR_STRIKE_SPARKS; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const th = fxRandom() * Math.PI * 2;
+    const speed = 11 + fxRandom() * 13;
+    // 地面すれすれの放射状（機体の外側へ少し偏らせる）。上へは少しだけ跳ねる
+    const vx = Math.cos(th) * speed + (outX / ol) * speed * 0.45;
+    const vz = Math.sin(th) * speed + (outZ / ol) * speed * 0.45;
+    const vy = (0.08 + fxRandom() * 0.32) * speed;
+    const maxLife = 0.1 + fxRandom() * 0.12;
+    frictionSparks.push({
+      x, y: y + 0.03, z, vx, vy, vz,
+      groundY: y,
+      heat: 1,
+      width: 0.022 + fxRandom() * 0.018,
+      streakScale: 0.05,
+      life: maxLife,
+      maxLife
+    });
+  }
+}
+
 // ---- マズルフラッシュ（実体弾の発射。見た目だけ）--------------------------------------
 // 一瞬の発火: 銃口に鋭い光芒（尖った光の筋が放射状に伸びる星形）と、撃つ向きへ鋭く伸びる炎の舌、まっすぐ飛ぶ短い光の筋。
 // 色は炎の色温度（中心は白熱、外へ黄→橙）。重力では落ちない（光の筋も重力・抵抗なしで直進して消える）。

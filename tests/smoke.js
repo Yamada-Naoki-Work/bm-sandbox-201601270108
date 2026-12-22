@@ -2668,7 +2668,7 @@ async function openPage(browser, opts = {}) {
       }
       // 入る動き: 左足 → 右足 → アンカー（足を開ききってから）。刺さった瞬間に火花
       const at = (t) => seqLog.find((x) => x.t >= t) || seqLog[seqLog.length - 1];
-      out.seq = { t010: at(0.10), t020: at(0.20), t030: at(0.30), t050: at(0.50), sparkJump };
+      out.seq = { t010: at(0.10), t020: at(0.18), t030: at(0.38), t050: at(0.65), lift: +stompLift(0.4).toFixed(2), sparkJump };
       out.phase = mech.stableBurst.phase;
       // ロックオンしていないので、警戒射撃範囲が捕まえる円（光彩あり）、レティクルの円の光彩は消える
       out.grow = { first: radii[0], max: Math.max(...radii), increasing: radii.every((v, i) => i === 0 || v >= radii[i - 1]), n: radii.length };
@@ -2759,7 +2759,7 @@ async function openPage(browser, opts = {}) {
     check('警戒射撃: ロックオンしていない間は警戒射撃範囲の中ならロックオンできる', r.subSd > 70 && r.captureSub, r);
     check('警戒射撃: 範囲の円の目盛りは一定の速さで回り続ける', Math.abs(r.spin - 0.45 * 30 / 60) < 0.02, r);
     check('立ち方: 警戒射撃中は足を肩幅に開き、半身にしない', r.alertFeet.l < -0.55 && r.alertFeet.r > 0.55 && Math.abs(r.alertFeet.half) < 0.03, r.alertFeet);
-    check('警戒射撃に入る動き: 左足 → 右足の順に肩幅へ開き、そのあと腰を落としながらアンカーを出し、刺さった瞬間に火花', r.seq.t010.wl > r.seq.t010.wr && r.seq.t010.anc === 0 && r.seq.t020.wl >= 0.99 && r.seq.t020.anc === 0 && r.seq.t030.wr >= 0.99 && r.seq.t030.anc > 0 && r.seq.t050.anc === 1 && r.seq.sparkJump > 0 && r.seq.sparkJump <= 20, r.seq);
+    check('警戒射撃に入る動き: 左足 → 右足の順に足を上げて踏ん張り肩幅へ開き、そのあと腰を落としながらアンカーを出し、刺さった瞬間に大きく鋭い火花', r.seq.t010.wl > r.seq.t010.wr && r.seq.t010.anc === 0 && Math.abs(r.seq.t020.wl - 1) < 0.01 && r.seq.t020.wr < 0.7 && r.seq.t020.anc === 0 && Math.abs(r.seq.t030.wr - 1) < 0.01 && r.seq.t030.anc === 0 && r.seq.t050.anc === 1 && r.seq.lift > 0.9 && r.seq.sparkJump >= 30, r.seq);
     check('警戒射撃中に撃破されたら、その時点で警戒射撃の立ち方を解く', r.destroyed.dead && r.destroyed.wl < 0.7 && r.destroyed.thighZ < 0.35 && !r.destroyed.anchor && r.destroyed.pelvis === 0.84, r.destroyed);
     check('警戒射撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

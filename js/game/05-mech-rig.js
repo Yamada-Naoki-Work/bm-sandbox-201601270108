@@ -877,11 +877,34 @@ function messiahStanceState(m) {
 
 // 警戒射撃に入るときの動き（安定射撃モードに入った瞬間から。カバーは除く）:
 //   左足を肩幅へ → 右足を肩幅へ → 腰を落としながら踵のアンカーを出す → 地面に刺さった瞬間に接地面から小さめの火花
-const ALERT_SEQ_LEFT = [0.0, 0.15];     // 左足を開く（秒: 始め, 終わり）
-const ALERT_SEQ_RIGHT = [0.12, 0.27];   // 右足を開く
-const ALERT_SEQ_ANCHOR = [0.25, 0.45];  // 腰を落としながらアンカーを出す
+// 00217: 足を開くときは大袈裟に踏ん張る: 足を高く上げ（反対側へ体重を移して傾く）→ 肩幅より外へ振り出して叩きつける → 腰が沈んで戻る＋土煙
+const ALERT_SEQ_LEFT = [0.0, 0.24];     // 左足を開く（秒: 始め, 終わり）
+const ALERT_SEQ_RIGHT = [0.2, 0.44];    // 右足を開く
+const ALERT_SEQ_ANCHOR = [0.42, 0.6];   // 腰を落としながらアンカーを出す
 const ALERT_PELVIS_DROP = 0.09;         // 警戒射撃で腰を落とす量（m。アンカーの分 STABLE_PELVIS_DROP に足す）
-const ALERT_ANCHOR_SPARKS = 7;          // アンカーが刺さったときの火花の数（片足。被弾の火花より少なめ）
+const STOMP_UP = 0.45;                  // 足を上げきる（各足の動きの割合）
+const STOMP_DOWN = 0.68;                // 叩きつける（ここで接地）
+const STOMP_THIGH = 0.95;               // 足を上げる腿の角度（rad）
+const STOMP_WEIGHT_BANK = 0.11;         // 足を上げるとき反対側へ傾ける（rad）
+const STOMP_DIP = 0.11;                 // 叩きつけた反動で腰が沈む量（m）
+const STOMP_OVERSHOOT = 2.4;            // 肩幅より外へ振り出す強さ（easeOutBack）
+function seqProg(t, [a, b]) { return THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); }
+// 足を上げる量（0〜1）: ゆっくり上げて、一気に叩きつける
+function stompLift(p) {
+  if (p <= 0 || p >= STOMP_DOWN) return 0;
+  if (p < STOMP_UP) return Math.sin((p / STOMP_UP) * Math.PI / 2);
+  const d = (p - STOMP_UP) / (STOMP_DOWN - STOMP_UP);
+  return 1 - d * d;
+}
+// 足の開き（0〜1）: 外へ振り出して少し行き過ぎ、叩きつけたあと肩幅に戻る
+function stompWidth(p) {
+  if (p <= 0) return 0;
+  const x = Math.min(1, p / STOMP_DOWN) - 1;
+  const w = 1 + (STOMP_OVERSHOOT + 1) * x * x * x + STOMP_OVERSHOOT * x * x;
+  return p < STOMP_DOWN ? w : 1;
+}
+// 叩きつけた反動（0〜1〜0）
+function stompDip(p) { return p > STOMP_DOWN && p < 1 ? Math.sin(((p - STOMP_DOWN) / (1 - STOMP_DOWN)) * Math.PI) : 0; }
 function seqEase(t, [a, b]) { const x = THREE.MathUtils.clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
 function isAlertStance(m) { return isStableBurstEngaged(m) && !isCoverActive(m) && !m.isDestroyed; }
 // 踵のアンカーの伸び（見た目）。警戒射撃に入る動きの最中は、足を開いたあとに出す。カバー中などは m.stableAnchor のまま
@@ -894,7 +917,7 @@ function getAnchorVisual(m) {
 function clearMessiahAlertPose(rig, m) {
   if (!rig || !rig.leftLeg || !m) return;
   const st = messiahStanceState(m);
-  st.seq = 0; st.sparked = false;
+  st.seq = 0; st.sparked = false; st.stompedL = st.stompedR = false;
   st.width = st.wl = st.wr = STANCE_GROUND_WIDTH;
   for (const [leg, side] of [[rig.leftLeg, -1], [rig.rightLeg, 1]]) {
     leg.legPivot.rotation.z = side * STANCE_THIGH_OUT * STANCE_GROUND_WIDTH;
@@ -918,9 +941,12 @@ function updateMessiahStance(rig, m, dt) {
   const k = 1 - Math.exp(-STANCE_BLEND_RATE * dt);
   const alert = isAlertStance(m);
   // 警戒射撃に入る動きの時間（抜けたら 0 に戻す。足は STANCE_BLEND_RATE でなめらかに閉じる）
-  if (alert) st.seq += dt; else { st.seq = 0; st.sparked = false; }
-  const aLeft = alert ? seqEase(st.seq, ALERT_SEQ_LEFT) : 0;
-  const aRight = alert ? seqEase(st.seq, ALERT_SEQ_RIGHT) : 0;
+  if (alert) st.seq += dt; else { st.seq = 0; st.sparked = false; st.stompedL = st.stompedR = false; }
+  const pL = alert ? seqProg(st.seq, ALERT_SEQ_LEFT) : 0, pR = alert ? seqProg(st.seq, ALERT_SEQ_RIGHT) : 0;
+  const aLeft = alert ? stompWidth(pL) : 0;
+  const aRight = alert ? stompWidth(pR) : 0;
+  const liftL = stompLift(pL), liftR = stompLift(pR);
+  const dip = Math.max(stompDip(pL), stompDip(pR));
   const aAnchor = alert ? seqEase(st.seq, ALERT_SEQ_ANCHOR) : 0;
   const air = !m.isGrounded && !m.isDestroyed;
   st.air += ((air ? 1 : 0) - st.air) * (1 - Math.exp(-12 * dt));
@@ -965,18 +991,12 @@ function updateMessiahStance(rig, m, dt) {
   const wlT = THREE.MathUtils.lerp(st.width, 1, aLeft), wrT = THREE.MathUtils.lerp(st.width, 1, aRight);
   st.wl = alert ? wlT : st.wl + (wlT - st.wl) * k;
   st.wr = alert ? wrT : st.wr + (wrT - st.wr) * k;
-  // アンカーが地面に刺さった瞬間、接地面から小さめの火花
-  if (alert && !st.sparked && aAnchor >= 0.92) {
-    st.sparked = true;
-    for (const leg of [rig.leftLeg, rig.rightLeg]) {
-      if (!leg.anchor) continue;
-      const p = new THREE.Vector3(0, -0.25, 0);
-      leg.anchor.updateMatrixWorld(true);
-      leg.anchor.localToWorld(p);
-      const gy = getGroundHeightAt(p.x, p.z);
-      spawnHitSparks(p.x, gy + 0.04, p.z, 0, -1, 0, ALERT_ANCHOR_SPARKS);
-    }
-  }
+  // 足を叩きつけた瞬間に土煙、アンカーが地面に刺さった瞬間に鋭い火花（下で姿勢を決めたあとに出す）
+  const stompNow = [];
+  if (alert && !st.stompedL && pL >= STOMP_DOWN) { st.stompedL = true; stompNow.push(rig.leftLeg); }
+  if (alert && !st.stompedR && pR >= STOMP_DOWN) { st.stompedR = true; stompNow.push(rig.rightLeg); }
+  const anchorNow = alert && !st.sparked && aAnchor >= 0.92;
+  if (anchorNow) st.sparked = true;
 
   const a = st.air;
   const legs = [[rig.leftLeg, -1, st.lt, st.ls, HALF_STANCE_STAGGER, st.wl], [rig.rightLeg, 1, st.rt, st.rs, -HALF_STANCE_STAGGER * 0.7, st.wr]];
@@ -994,7 +1014,7 @@ function updateMessiahStance(rig, m, dt) {
   for (const [leg, side, airT, airS, stagger, w] of legs) {
     // 空中の脚の振りは、地上の姿勢（歩き・ブーストの固定の姿勢）と入れ替える。足した分は覚えておき、次の刻みの最初に引く
     const t0 = leg.legPivot.rotation.x, s0 = leg.shinGroup.rotation.x;
-    const bend = side === innerSide ? innerBend : baseBend;
+    const bend = (side === innerSide ? innerBend : baseBend) + STOMP_THIGH * (side < 0 ? liftL : liftR);
     leg.legPivot.rotation.x = THREE.MathUtils.lerp(t0 + stagger * st.half + bend, airT, a);
     leg.shinGroup.rotation.x = THREE.MathUtils.lerp(s0 - 2 * bend, airS, a);
     st.add[idx++] = leg.legPivot.rotation.x - t0;
@@ -1004,12 +1024,39 @@ function updateMessiahStance(rig, m, dt) {
     drop += (COVER_THIGH_LENGTH * (1 - Math.cos(STANCE_THIGH_OUT * w)) + STANCE_SHIN_LENGTH * (1 - Math.cos(STANCE_SHIN_OUT * w))) * 0.5;
   }
   // 脚が斜めになって縮む分（左右の平均）＋ 警戒射撃で腰を落とす分（アンカーと一緒に）
-  rig.pelvisGroup.position.y -= drop * (1 - a) + ALERT_PELVIS_DROP * aAnchor + legLen * (1 - Math.cos(baseBend));
+  rig.pelvisGroup.position.y -= drop * (1 - a) + ALERT_PELVIS_DROP * aAnchor + legLen * (1 - Math.cos(baseBend)) + STOMP_DIP * dip;
   // 半身: 下半身だけを回し、上半身は照準の向きのまま（updateLegYawPose の向きに重ねる）
   rig.root.rotation.order = 'YXZ';
   rig.root.rotation.y += HALF_STANCE_YAW * st.half;
   rig.torsoPivot.rotation.y -= HALF_STANCE_YAW * st.half;
-  rig.root.rotation.z = st.bank + bank;
+  // 足を上げるあいだは反対側の足へ体重を移して傾く（左足を上げる → 右へ傾く）
+  rig.root.rotation.z = st.bank + bank + STOMP_WEIGHT_BANK * (liftR - liftL);
   rig.root.rotation.x = -st.lean;
   rig.root.position.y -= lift;
+  if (stompNow.length || anchorNow) emitAlertStanceFx(rig, stompNow, anchorNow);
+}
+
+// 足を叩きつけた土煙・アンカーが刺さった火花（足先・アンカーの先の真下の地面から）
+const alertFxTmp = new THREE.Vector3();
+function emitAlertStanceFx(rig, stompLegs, anchor) {
+  rig.root.updateMatrixWorld(true);
+  const cx = rig.root.position.x, cz = rig.root.position.z;
+  for (const leg of stompLegs) {
+    const p = alertFxTmp.set(0, -STANCE_SHIN_LENGTH, 0).applyMatrix4(leg.shinGroup.matrixWorld);
+    const gy = getSupportHeightAt(p.x, p.z, p.y + 0.5);
+    const dust = getSurfaceInfoAt(p.x, gy, p.z).dustHex;
+    for (let i = 0; i < 5; i++) {
+      const th = (i / 5) * Math.PI * 2 + fxRandom();
+      spawnBlastDustPuff(p.x, gy + 0.08, p.z, Math.cos(th) * 2.6, 0.5, Math.sin(th) * 2.6, 0.25, 0.9 + fxRandom() * 0.3, 0.5, 0.45 + fxRandom() * 0.2, dust);
+    }
+  }
+  if (anchor) {
+    for (const leg of [rig.leftLeg, rig.rightLeg]) {
+      if (!leg.anchor) continue;
+      const p = alertFxTmp.set(0, -0.25, 0);
+      leg.anchor.localToWorld(p);
+      const gy = getSupportHeightAt(p.x, p.z, p.y + 0.5);
+      spawnAnchorStrike(p.x, gy, p.z, p.x - cx, p.z - cz);
+    }
+  }
 }

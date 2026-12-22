@@ -1,3 +1,8 @@
+Ver.1.02.00217.20261222_13-52-37
+- Alert fire entry: each foot (left, then right) is lifted high with the weight shifted to the other side, swung out past shoulder width and stamped down; the pelvis dips from the impact and dust puffs up.
+- Heel anchor impact effect is bigger and sharper: a sharp starburst flash and long white-hot streaks flying out along the ground.
+- The entry motion now takes about 0.6 s (visual only; the mode and firing timing are unchanged).
+
 Ver.1.02.00216.20261222_13-46-36
 - Messiah half stance (outside alert fire) now weakens as forward/backward speed grows, and is gone at HALF_STANCE_FADE_SPEED (20 m/s).
 - Ground lateral braking: when sliding sideways and slowing down, the mech banks away from the slide like a ski hockey stop (feet drawn together, inside knee bent deep, feet stay on the ground). Tunable in docs/mech-params.md (BRAKE_BANK_MAX, BRAKE_BANK_FULL_DECEL). Visual only.
