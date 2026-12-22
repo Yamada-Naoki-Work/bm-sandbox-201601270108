@@ -104,7 +104,7 @@
 | net.host | ホストになる（QRを出す） | Host (show QR) |
 | net.join | 参加する（QRを読む） | Join (scan QR) |
 | net.mode_desc | つなぎ方を選んでください | Choose how to connect |
-| net.mode_hotspot | 📶 インターネット共有でつなぐ（このスマホが親機） | 📶 Connect via this phone's hotspot |
+| net.mode_hotspot | 📶 アドホック接続（このスマホが親機） | 📶 Ad hoc connection (this phone is the host) |
 | net.mode_wifi | 🛜 同じWi-Fiでつなぐ | 🛜 Connect on the same Wi-Fi |
 | net.hs_confirm | インターネット共有をオンにしてよいですか？ | Turn on the personal hotspot? |
 | net.hs_warn | ⚠ 次の画面に、パスワード入りの接続用QRを表示します。QRを読んだ人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外にQRを読まれないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください） | ⚠ The next screen shows a join QR that contains the password. Anyone who scans it can use this phone's connection while the hotspot is on. Do not let others scan it, and turn the hotspot off after the battle (change the password if you are concerned) |
@@ -112,7 +112,8 @@
 | net.hs_allow | 許可して手順を見る | Allow and show the steps |
 | net.hs_steps_ios | ① 設定 → インターネット共有 を開く\n② 「ほかの人の接続を許可」をオン\n③ そこに出ている「Wi-Fiのパスワード」と、ネットワーク名（設定 → 一般 → 情報 → 名前）を下に入力 | 1. Open Settings → Personal Hotspot\n2. Turn on "Allow Others to Join"\n3. Enter the Wi-Fi password shown there and the network name (Settings → General → About → Name) below |
 | net.hs_steps_android | ① 設定 → ネットワークとインターネット → アクセス ポイントとテザリング → Wi-Fi アクセス ポイント を開く\n② 「Wi-Fi アクセス ポイントの使用」をオン\n③ そこに出ている「アクセス ポイント名」と「パスワード」を下に入力 | 1. Open Settings → Network & internet → Hotspot & tethering → Wi-Fi hotspot\n2. Turn on "Use Wi-Fi hotspot"\n3. Enter the hotspot name and password shown there below |
-| net.hs_ssid | ネットワーク名 | Network name |
+| net.hs_ssid | ネットワーク名（端末名） | Network name (device name) |
+| net.hs_edit | ネットワーク名とパスワードを変更 | Change network name and password |
 | net.hs_pass | パスワード | Password |
 | net.hs_show | 表示する | Show |
 | net.hs_need | ネットワーク名とパスワードを入れてください | Enter the network name and password |

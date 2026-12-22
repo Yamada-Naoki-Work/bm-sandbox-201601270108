@@ -1,3 +1,7 @@
+Ver.1.02.00225.20261222_15-46-11
+- Hotspot screen: once the join QR is shown, the steps and the name/password fields are hidden; a "Change network name and password" button brings them back (the password must be re-entered).
+- The hotspot option is renamed "Ad hoc connection (this phone is the host)", and the network name label reads "Network name (device name)".
+
 Ver.1.02.00224.20261222_15-37-08
 - Hotspot connection: the password is no longer displayed (the guest joins by scanning the Wi-Fi QR with the standard camera, no typing needed). The password field is masked. Warning and join texts updated.
 

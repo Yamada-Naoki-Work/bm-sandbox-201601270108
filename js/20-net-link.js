@@ -224,6 +224,14 @@ function netOpenHotspotSteps() {
   netEl('netHsSsid').value = ssid;
   netEl('netHsPass').value = '';
   netEl('netHsCard').hidden = true;
+  netEl('netHsForm').hidden = false;
+}
+// 「ネットワーク名とパスワードを変更」: 表示を隠して入力に戻す（パスワードは入れ直し）
+function netEditHotspotInfo() {
+  netEl('netHsCard').hidden = true;
+  netEl('netHsForm').hidden = false;
+  netEl('netHsPass').value = '';
+  netSetStatus('');
 }
 // Wi-Fi の QR の文字（\ ; , : " は前に \ を付ける）
 function netWifiQrText(ssid, pass) {
@@ -238,6 +246,7 @@ function netShowHotspotInfo() {
   netEl('netHsSsidOut').textContent = ssid;
   netEl('netHsQr').innerHTML = buildShareQrSvg(netWifiQrText(ssid, pass));
   netEl('netHsCard').hidden = false;
+  netEl('netHsForm').hidden = true;   // 表示したら入力欄は隠す（00225）
   netEl('netHsCard').scrollIntoView({ block: 'nearest' });
 }
 
@@ -378,6 +387,7 @@ function netScanFromPhoto(file) {
   click('netModeHotspotBtn', () => netShowPanel('hsconfirm'));
   click('netHsAllowBtn', netOpenHotspotSteps);
   click('netHsShowBtn', netShowHotspotInfo);
+  click('netHsEditBtn', netEditHotspotInfo);
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
   document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);

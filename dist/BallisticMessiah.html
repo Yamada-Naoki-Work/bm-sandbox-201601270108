@@ -445,7 +445,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .net-warn { font-size: 12px; line-height: 1.5; color: rgb(var(--c-amber-200)); border: 1px solid rgb(var(--c-amber-400)); border-radius: 8px; padding: 8px 10px; }
 .net-hs-steps { font-size: 12px; line-height: 1.6; white-space: pre-line; color: rgb(var(--c-slate-200)); }
 .net-hs-label { font-size: 11px; color: rgb(var(--c-slate-400)); margin-top: 2px; }
-.net-hs-card { display: flex; flex-direction: column; gap: 6px; }
+.net-hs-card, .net-hs-form { display: flex; flex-direction: column; gap: 6px; }
+.net-hs-card[hidden], .net-hs-form[hidden] { display: none; }
 .net-hs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; color: rgb(var(--c-slate-400)); }
 .net-hs-row b { font-size: 18px; color: rgb(var(--c-slate-200)); word-break: break-all; text-align: right; user-select: all; }
 .net-log-toggle.on { border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
@@ -2623,7 +2624,7 @@ body.killcam .reticle-box { visibility: hidden; }
         <!-- ホストのつなぎ方（スマホのみ）: インターネット共有 か 同じWi-Fi（00223） -->
         <div data-net-panel="hostmode" hidden>
           <div class="pilot-setup-desc" data-i18n="net.mode_desc">つなぎ方を選んでください</div>
-          <button type="button" class="menu-area-btn" id="netModeHotspotBtn" data-i18n="net.mode_hotspot">📶 インターネット共有でつなぐ（このスマホが親機）</button>
+          <button type="button" class="menu-area-btn" id="netModeHotspotBtn" data-i18n="net.mode_hotspot">📶 アドホック接続（このスマホが親機）</button>
           <button type="button" class="menu-area-btn" id="netModeWifiBtn" data-i18n="net.mode_wifi">🛜 同じWi-Fiでつなぐ</button>
           <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
         </div>
@@ -2635,16 +2636,20 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
         </div>
         <div data-net-panel="hotspot" hidden>
-          <div class="net-hs-steps" id="netHsSteps"></div>
-          <label class="net-hs-label" data-i18n="net.hs_ssid" for="netHsSsid">ネットワーク名</label>
-          <input type="text" class="pilot-input" id="netHsSsid" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
-          <label class="net-hs-label" data-i18n="net.hs_pass" for="netHsPass">パスワード</label>
-          <input type="password" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
-          <button type="button" class="menu-area-btn" id="netHsShowBtn" data-i18n="net.hs_show">表示する</button>
+          <!-- 入力（手順・ネットワーク名・パスワード）。表示したあとは隠し、「変更」で戻す（00225） -->
+          <div class="net-hs-form" id="netHsForm">
+            <div class="net-hs-steps" id="netHsSteps"></div>
+            <label class="net-hs-label" data-i18n="net.hs_ssid" for="netHsSsid">ネットワーク名（端末名）</label>
+            <input type="text" class="pilot-input" id="netHsSsid" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+            <label class="net-hs-label" data-i18n="net.hs_pass" for="netHsPass">パスワード</label>
+            <input type="password" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+            <button type="button" class="menu-area-btn" id="netHsShowBtn" data-i18n="net.hs_show">表示する</button>
+          </div>
           <div class="net-hs-card" id="netHsCard" hidden>
-            <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名</span><b id="netHsSsidOut"></b></div>
+            <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名（端末名）</span><b id="netHsSsidOut"></b></div>
             <div class="share-qr-code" id="netHsQr"></div>
             <div class="pilot-setup-desc" data-i18n="net.hs_join_desc"></div>
+            <button type="button" class="menu-area-btn" id="netHsEditBtn" data-i18n="net.hs_edit">ネットワーク名とパスワードを変更</button>
             <button type="button" class="menu-area-btn" id="netHsNextBtn" data-i18n="net.hs_next">次へ（招待のQRを出す）</button>
           </div>
           <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
@@ -2925,7 +2930,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00224.20261222_15-37-08</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00225.20261222_15-46-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3232,13 +3237,14 @@ const BM_TEXTS = {
     'net.host': 'ホストになる（QRを出す）',
     'net.hs_allow': '許可して手順を見る',
     'net.hs_confirm': 'インターネット共有をオンにしてよいですか？',
+    'net.hs_edit': 'ネットワーク名とパスワードを変更',
     'net.hs_join_desc': '相手はスマホの標準のカメラでこのQRを読み、出てきた通知をタップしてつないでから（パスワードの入力は不要）、ゲームの「参加する」を押してください',
     'net.hs_need': 'ネットワーク名とパスワードを入れてください',
     'net.hs_next': '次へ（招待のQRを出す）',
     'net.hs_note': 'ブラウザのアプリからはインターネット共有を自動でオンにできないため、許可するとオンにする手順を出します',
     'net.hs_pass': 'パスワード',
     'net.hs_show': '表示する',
-    'net.hs_ssid': 'ネットワーク名',
+    'net.hs_ssid': 'ネットワーク名（端末名）',
     'net.hs_steps_android': '① 設定 → ネットワークとインターネット → アクセス ポイントとテザリング → Wi-Fi アクセス ポイント を開く\n② 「Wi-Fi アクセス ポイントの使用」をオン\n③ そこに出ている「アクセス ポイント名」と「パスワード」を下に入力',
     'net.hs_steps_ios': '① 設定 → インターネット共有 を開く\n② 「ほかの人の接続を許可」をオン\n③ そこに出ている「Wi-Fiのパスワード」と、ネットワーク名（設定 → 一般 → 情報 → 名前）を下に入力',
     'net.hs_warn': '⚠ 次の画面に、パスワード入りの接続用QRを表示します。QRを読んだ人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外にQRを読まれないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください）',
@@ -3250,7 +3256,7 @@ const BM_TEXTS = {
     'net.log_on': '📝 通信ログを記録する: ON',
     'net.lost': '相手との接続が切れました',
     'net.mode_desc': 'つなぎ方を選んでください',
-    'net.mode_hotspot': '📶 インターネット共有でつなぐ（このスマホが親機）',
+    'net.mode_hotspot': '📶 アドホック接続（このスマホが親機）',
     'net.mode_wifi': '🛜 同じWi-Fiでつなぐ',
     'net.offer_desc': '① 相手にこのQRを読んでもらう',
     'net.peer_left': '相手が対戦をやめました',
@@ -3557,13 +3563,14 @@ const BM_TEXTS = {
     'net.host': 'Host (show QR)',
     'net.hs_allow': 'Allow and show the steps',
     'net.hs_confirm': 'Turn on the personal hotspot?',
+    'net.hs_edit': 'Change network name and password',
     'net.hs_join_desc': 'The other player scans this QR with the phone\'s standard camera and taps the notification to join (no password typing), then taps "Join" in the game',
     'net.hs_need': 'Enter the network name and password',
     'net.hs_next': 'Next (show the invite QR)',
     'net.hs_note': 'A web app cannot turn the hotspot on by itself, so allowing shows the steps to turn it on',
     'net.hs_pass': 'Password',
     'net.hs_show': 'Show',
-    'net.hs_ssid': 'Network name',
+    'net.hs_ssid': 'Network name (device name)',
     'net.hs_steps_android': '1. Open Settings → Network & internet → Hotspot & tethering → Wi-Fi hotspot\n2. Turn on "Use Wi-Fi hotspot"\n3. Enter the hotspot name and password shown there below',
     'net.hs_steps_ios': '1. Open Settings → Personal Hotspot\n2. Turn on "Allow Others to Join"\n3. Enter the Wi-Fi password shown there and the network name (Settings → General → About → Name) below',
     'net.hs_warn': '⚠ The next screen shows a join QR that contains the password. Anyone who scans it can use this phone\'s connection while the hotspot is on. Do not let others scan it, and turn the hotspot off after the battle (change the password if you are concerned)',
@@ -3575,7 +3582,7 @@ const BM_TEXTS = {
     'net.log_on': '📝 Record network log: ON',
     'net.lost': 'The connection to the other player was lost',
     'net.mode_desc': 'Choose how to connect',
-    'net.mode_hotspot': '📶 Connect via this phone\'s hotspot',
+    'net.mode_hotspot': '📶 Ad hoc connection (this phone is the host)',
     'net.mode_wifi': '🛜 Connect on the same Wi-Fi',
     'net.offer_desc': '1. Let the other player scan this QR',
     'net.peer_left': 'The other player left the battle',
@@ -3684,7 +3691,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -18347,6 +18354,14 @@ function netOpenHotspotSteps() {
   netEl('netHsSsid').value = ssid;
   netEl('netHsPass').value = '';
   netEl('netHsCard').hidden = true;
+  netEl('netHsForm').hidden = false;
+}
+// 「ネットワーク名とパスワードを変更」: 表示を隠して入力に戻す（パスワードは入れ直し）
+function netEditHotspotInfo() {
+  netEl('netHsCard').hidden = true;
+  netEl('netHsForm').hidden = false;
+  netEl('netHsPass').value = '';
+  netSetStatus('');
 }
 // Wi-Fi の QR の文字（\ ; , : " は前に \ を付ける）
 function netWifiQrText(ssid, pass) {
@@ -18361,6 +18376,7 @@ function netShowHotspotInfo() {
   netEl('netHsSsidOut').textContent = ssid;
   netEl('netHsQr').innerHTML = buildShareQrSvg(netWifiQrText(ssid, pass));
   netEl('netHsCard').hidden = false;
+  netEl('netHsForm').hidden = true;   // 表示したら入力欄は隠す（00225）
   netEl('netHsCard').scrollIntoView({ block: 'nearest' });
 }
 
@@ -18501,6 +18517,7 @@ function netScanFromPhoto(file) {
   click('netModeHotspotBtn', () => netShowPanel('hsconfirm'));
   click('netHsAllowBtn', netOpenHotspotSteps);
   click('netHsShowBtn', netShowHotspotInfo);
+  click('netHsEditBtn', netEditHotspotInfo);
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
   document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);

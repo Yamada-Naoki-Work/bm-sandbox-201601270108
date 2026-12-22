@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00224.20261222_15-37-08">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00225.20261222_15-46-11">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop" id="introBackdrop"></div>
   <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
@@ -274,7 +274,7 @@
         <!-- ホストのつなぎ方（スマホのみ）: インターネット共有 か 同じWi-Fi（00223） -->
         <div data-net-panel="hostmode" hidden>
           <div class="pilot-setup-desc" data-i18n="net.mode_desc">つなぎ方を選んでください</div>
-          <button type="button" class="menu-area-btn" id="netModeHotspotBtn" data-i18n="net.mode_hotspot">📶 インターネット共有でつなぐ（このスマホが親機）</button>
+          <button type="button" class="menu-area-btn" id="netModeHotspotBtn" data-i18n="net.mode_hotspot">📶 アドホック接続（このスマホが親機）</button>
           <button type="button" class="menu-area-btn" id="netModeWifiBtn" data-i18n="net.mode_wifi">🛜 同じWi-Fiでつなぐ</button>
           <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
         </div>
@@ -286,16 +286,20 @@
           <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
         </div>
         <div data-net-panel="hotspot" hidden>
-          <div class="net-hs-steps" id="netHsSteps"></div>
-          <label class="net-hs-label" data-i18n="net.hs_ssid" for="netHsSsid">ネットワーク名</label>
-          <input type="text" class="pilot-input" id="netHsSsid" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
-          <label class="net-hs-label" data-i18n="net.hs_pass" for="netHsPass">パスワード</label>
-          <input type="password" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
-          <button type="button" class="menu-area-btn" id="netHsShowBtn" data-i18n="net.hs_show">表示する</button>
+          <!-- 入力（手順・ネットワーク名・パスワード）。表示したあとは隠し、「変更」で戻す（00225） -->
+          <div class="net-hs-form" id="netHsForm">
+            <div class="net-hs-steps" id="netHsSteps"></div>
+            <label class="net-hs-label" data-i18n="net.hs_ssid" for="netHsSsid">ネットワーク名（端末名）</label>
+            <input type="text" class="pilot-input" id="netHsSsid" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+            <label class="net-hs-label" data-i18n="net.hs_pass" for="netHsPass">パスワード</label>
+            <input type="password" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+            <button type="button" class="menu-area-btn" id="netHsShowBtn" data-i18n="net.hs_show">表示する</button>
+          </div>
           <div class="net-hs-card" id="netHsCard" hidden>
-            <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名</span><b id="netHsSsidOut"></b></div>
+            <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名（端末名）</span><b id="netHsSsidOut"></b></div>
             <div class="share-qr-code" id="netHsQr"></div>
             <div class="pilot-setup-desc" data-i18n="net.hs_join_desc"></div>
+            <button type="button" class="menu-area-btn" id="netHsEditBtn" data-i18n="net.hs_edit">ネットワーク名とパスワードを変更</button>
             <button type="button" class="menu-area-btn" id="netHsNextBtn" data-i18n="net.hs_next">次へ（招待のQRを出す）</button>
           </div>
           <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
@@ -576,7 +580,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00224.20261222_15-37-08</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00225.20261222_15-46-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -592,29 +596,29 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00224.20261222_15-37-08"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00225.20261222_15-46-11"></script>
 </body>
 </html>
