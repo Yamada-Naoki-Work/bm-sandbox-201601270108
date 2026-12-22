@@ -1179,7 +1179,9 @@ function updateChaseCamera(dt) {
       camGroundMinY = Math.max(camGroundMinY, obs.topY + 0.85);
     }
   }
+  let camFloorLift = 0;
   if (camPos.y < camGroundMinY) {
+    camFloorLift = camGroundMinY - camPos.y;
     camPos.y = camGroundMinY;
   }
 
@@ -1210,6 +1212,7 @@ function updateChaseCamera(dt) {
 
   camera.position.copy(camPos);
   camera.lookAt(lookTarget);
+  updateCameraJumpAbsorb(dt, camFloorLift, camGroundMinY);   // 段差・押し戻しの飛びを吸収（見た目だけ。09-player-camera.js）
   updateCameraOcclusion(dt);
 
   // 横画面では既に水平視野が広いため、ダッシュ時のFOV拡大量を抑えて広角歪み（縦画面とのパース差）を防ぐ

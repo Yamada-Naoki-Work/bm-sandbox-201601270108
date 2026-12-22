@@ -742,3 +742,75 @@ function restoreCameraAfterHitShake() {
   camera.quaternion.copy(hitFeedback.quat);
   hitFeedback.saved = false;
 }
+
+
+// ---------------------------------------------------------------- 段差・押し戻しの吸収（見た目だけ）
+// 段差を登る（最大 1.25m）・壁から押し戻される・カメラの床からの持ち上げなど、速度と関係なく座標が飛んだ分だけを
+// 逆向きのずれ（camJump.offset）として持ち、跳ね返らないばねで 0 へ戻す。ふだんの移動（速度の分）には効かない。
+// ずれはカメラの位置にだけ描画の直前に足し、直後に戻す（向きは変えないので照準・射撃・同期・挙動の記録に影響しない）。
+// 時間と上限は docs/mech-params.md の CAM_JUMP_*（パラメータエディタの「機体の動き」で調整できる）
+const CAM_JUMP_NOISE = 0.01;      // 1 刻みでこれ未満の飛びは無視（計算の誤差）
+const CAM_JUMP_TELEPORT = 6.0;    // 1 刻みでこれ以上動いたら吸収しない（再出撃・カタパルト・試合の開始）
+const CAM_JUMP_FLOOR_SLACK = 0.2; // 吸収中でも、カメラが床（持ち上げの高さ）からこれ以上潜らない
+const camJump = {
+  offset: new THREE.Vector3(),
+  vel: new THREE.Vector3(),
+  prevPos: null,
+  prevLift: 0,
+  floorY: -Infinity,
+  saved: null
+};
+
+function resetCameraJump() {
+  camJump.offset.set(0, 0, 0);
+  camJump.vel.set(0, 0, 0);
+  camJump.prevPos = null;
+  camJump.prevLift = 0;
+}
+
+// 追従カメラの更新の最後に呼ぶ（シミュレーションの刻みごと）。lift: 床からの持ち上げ量、floorY: 持ち上げの高さ
+const _cjD = new THREE.Vector3();
+function updateCameraJumpAbsorb(dt, lift, floorY) {
+  camJump.floorY = floorY;
+  if (!camJump.prevPos) {
+    camJump.prevPos = mech.pos.clone();
+    camJump.prevLift = lift;
+    return;
+  }
+  // 実際に動いた量 − 速度で動くはずの量 ＝ 飛んだ分
+  _cjD.copy(mech.pos).sub(camJump.prevPos).addScaledVector(mech.vel, -dt);
+  camJump.prevPos.copy(mech.pos);
+  const liftJump = lift - camJump.prevLift;
+  camJump.prevLift = lift;
+  if (_cjD.length() >= CAM_JUMP_TELEPORT || mech.isDestroyed) { camJump.offset.set(0, 0, 0); camJump.vel.set(0, 0, 0); return; }
+  if (_cjD.length() >= CAM_JUMP_NOISE) camJump.offset.sub(_cjD);
+  if (Math.abs(liftJump) >= CAM_JUMP_NOISE) camJump.offset.y -= liftJump;
+  const max = Math.max(0, MECH_PARAMS.CAM_JUMP_MAX);
+  if (camJump.offset.length() > max) camJump.offset.setLength(max);
+  // 跳ね返らないばね（臨界減衰）。吸収する時間 T で残り約 1 割
+  const step = (axis, T) => {
+    const w = 4 / Math.max(0.02, T);
+    const x = camJump.offset[axis], v = camJump.vel[axis];
+    const a = -w * w * x - 2 * w * v;
+    camJump.vel[axis] = v + a * dt;
+    camJump.offset[axis] = x + camJump.vel[axis] * dt;
+  };
+  step('x', MECH_PARAMS.CAM_JUMP_TIME_H);
+  step('z', MECH_PARAMS.CAM_JUMP_TIME_H);
+  step('y', MECH_PARAMS.CAM_JUMP_TIME_V);
+  if (camJump.offset.lengthSq() < 1e-6 && camJump.vel.lengthSq() < 1e-6) { camJump.offset.set(0, 0, 0); camJump.vel.set(0, 0, 0); }
+}
+
+// 描画の直前・直後（17-main-loop.js）
+function applyCameraJumpBeforeRender() {
+  if (camJump.offset.lengthSq() === 0 || isRespawnScreenShown()) return;
+  camJump.saved = camera.position.clone();
+  camera.position.add(camJump.offset);
+  const minY = camJump.floorY - CAM_JUMP_FLOOR_SLACK;
+  if (camera.position.y < minY) camera.position.y = Math.min(camJump.saved.y, minY);
+}
+function restoreCameraAfterJump() {
+  if (!camJump.saved) return;
+  camera.position.copy(camJump.saved);
+  camJump.saved = null;
+}

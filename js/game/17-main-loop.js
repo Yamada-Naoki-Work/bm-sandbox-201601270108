@@ -50,6 +50,7 @@ function stepFrame(now) {
     if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
     if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
+    applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
@@ -58,6 +59,7 @@ function stepFrame(now) {
     drawOverlay2D();
     restoreRespawnCameraAfterRender();
     restoreCameraAfterHitShake();
+    restoreCameraAfterJump();
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
     syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
   } catch (err) {

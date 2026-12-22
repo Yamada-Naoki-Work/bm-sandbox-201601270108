@@ -1,3 +1,6 @@
+Ver.1.02.00202
+- Camera: sudden position jumps not caused by velocity (stepping up ledges, wall push-out, the camera floor lift) are absorbed by a critically damped spring (vertical 0.25 s, horizontal 0.12 s, max 1.5 m). Visual only: applied just for rendering, camera direction unchanged, so aiming, sync and the behavior fingerprint are unaffected. Tunable in the parameter editor (CAM_JUMP_*).
+
 Ver.1.02.00201
 - Landscape killer camera: the killer is framed larger (about 78% of the screen height when fully zoomed) and closer to the center, overlapping the UI if needed for impact.
 

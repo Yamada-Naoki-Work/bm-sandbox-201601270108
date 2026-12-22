@@ -2484,6 +2484,58 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 44. カメラ: 段差・押し戻しで座標が飛んだ分だけ、ばねで吸収する（見た目だけ。照準・挙動には影響しない） ---
+  if (want('44')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(() => {
+      enemyAttackEnabled = false;
+      window.__step(60);
+      mech.pos.set(0, getGroundHeightAt(0, 45), 45); mech.vel.set(0, 0, 0);
+      window.__step(30);
+      const out = { still: +camJump.offset.length().toFixed(3) };
+      // ふだんの移動（前ブースト）では吸収しない
+      execTap(mech, {}); window.__step(20);
+      out.boost = +camJump.offset.length().toFixed(3);
+      mech.vel.set(0, 0, 0); window.__step(40);
+      // 段差を登ったように 1m 上へ飛ばす
+      const aimBefore = camera.getWorldDirection(new THREE.Vector3());
+      mech.pos.y += 1.0;
+      window.__step(1);
+      out.jumpY = +camJump.offset.y.toFixed(2);
+      // 描画のあいだだけカメラを下げ、向きは変えない
+      const before = camera.position.clone(), q = camera.quaternion.clone();
+      applyCameraJumpBeforeRender();
+      out.renderDy = +(camera.position.y - before.y).toFixed(2);
+      out.sameQuat = camera.quaternion.equals(q);
+      restoreCameraAfterJump();
+      out.restored = camera.position.equals(before);
+      window.__step(9);   // 0.17 秒
+      out.at017 = +camJump.offset.y.toFixed(2);
+      window.__step(9);   // 0.32 秒
+      out.at032 = +Math.abs(camJump.offset.y).toFixed(3);
+      // 横の押し戻し 0.5m は短く吸収
+      mech.pos.x += 0.5; window.__step(1);
+      out.pushX = +camJump.offset.x.toFixed(2);
+      window.__step(9);
+      out.pushAt015 = +Math.abs(camJump.offset.x).toFixed(3);
+      // 上限 1.5m
+      mech.pos.y += 3.0; window.__step(1);
+      out.capped = +camJump.offset.length().toFixed(2);
+      // 瞬間移動（再出撃・カタパルト）は吸収しない
+      window.__step(60);
+      mech.pos.x += 30; window.__step(1);
+      out.teleport = +camJump.offset.length().toFixed(3);
+      out.aimSame = camera.getWorldDirection(new THREE.Vector3()).angleTo(aimBefore) < 0.05;
+      return out;
+    });
+    check('カメラの吸収: 止まっている・ふだんの移動では吸収しない', r.still < 0.01 && r.boost < 0.05, r);
+    check('カメラの吸収: 1m 上へ飛ぶと描画のカメラは 1m 下から追いつき（向きは不変・描画後に戻す）、0.32 秒でほぼ追いつく', r.jumpY < -0.85 && r.renderDy < -0.85 && r.sameQuat && r.restored && r.at017 < -0.15 && r.at032 < 0.12, r);
+    check('カメラの吸収: 横の押し戻しは短く吸収、遅れは 1.5m まで、瞬間移動は吸収しない', r.pushX < -0.25 && r.pushAt015 < 0.06 && r.capped <= 1.5 && r.teleport === 0, r);
+    check('カメラの吸収: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

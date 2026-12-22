@@ -47,7 +47,10 @@ const MECH_PARAMS = {
   BRACED_IMPACT_THRESHOLD: 25,
   COVER_CONTACT_MARGIN: 0.3,
   COVER_LOST_GRACE: 0.15,
-  COVER_POP_TIME: 0.4
+  COVER_POP_TIME: 0.4,
+  CAM_JUMP_TIME_V: 0.25,
+  CAM_JUMP_TIME_H: 0.12,
+  CAM_JUMP_MAX: 1.5
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -109,5 +112,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'COVER_CONTACT_MARGIN', label: '遮蔽物に接触とみなす距離（m）' },
     { key: 'COVER_LOST_GRACE', label: '接触が途切れて解けるまで（秒）' },
     { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' }
+  ] },
+  { title: 'カメラ（段差・押し戻しの吸収）', items: [
+    { key: 'CAM_JUMP_TIME_V', label: '上下の飛びを吸収する時間（秒）' },
+    { key: 'CAM_JUMP_TIME_H', label: '左右・前後の飛びを吸収する時間（秒）' },
+    { key: 'CAM_JUMP_MAX', label: '遅れの上限（m）' }
   ] }
 ];
