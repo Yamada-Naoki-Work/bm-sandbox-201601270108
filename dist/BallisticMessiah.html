@@ -40,6 +40,9 @@
   /* 基本 */
   --c-white: 255, 255, 255;   /* #ffffff */
   --c-black: 0, 0, 0;         /* #000000 */
+  /* 起動画面（js/22-intro.js） */
+  --c-intro-black: 5, 5, 5;          /* #050505 */
+  --c-notice-gold: 255, 204, 136;    /* #ffcc88 */
   /* slate（グレー系・UIの地色と文字） */
   --c-slate-50:  248, 250, 252;   /* #f8fafc */
   --c-slate-100: 241, 245, 249;   /* #f1f5f9 */
@@ -2145,6 +2148,51 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
 /* 撃破者を映しているあいだは照準まわりの HUD を隠す */
 body.killcam .reticle-box { visibility: hidden; }
+
+/* ---------------------------------------------------------------- 起動画面（js/22-intro.js） */
+/* 注意 → タイトル → メインメニュー。HUD ではないので透明度ルールの対象外（build.py の HUD_ALPHA_CSS_EXEMPT）。
+   エラー表示（z-index 9999）より下、ほかの全画面より上。
+   黒い下地（.intro-backdrop）は読み込みの最初から出ていて、タイトルが消えるときに一緒に消える（途中でメニューが透けて見えないように） */
+.intro-backdrop {
+  position: fixed; inset: 0; z-index: 8999; background: rgb(var(--c-intro-black));
+  transition: opacity 0.6s ease;
+}
+.intro-backdrop.fading { opacity: 0; }
+.intro-backdrop.gone { display: none; }
+.boot-notice, .title-screen {
+  position: fixed; inset: 0; z-index: 9000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: transparent;
+  opacity: 0; visibility: hidden;
+  -webkit-user-select: none; user-select: none; cursor: pointer;
+}
+.boot-notice.shown, .title-screen.shown { opacity: 1; visibility: visible; }
+.boot-notice.gone, .title-screen.gone { display: none; }
+.boot-notice { transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+.boot-notice.shown { transition: opacity 0.3s ease, visibility 0s; }
+.title-screen { transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
+.title-screen.shown { transition: opacity 0.6s ease, visibility 0s; }
+.boot-notice-inner { width: min(360px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-notice-gold)); }
+.boot-notice-body { font-size: 14px; font-weight: 700; line-height: 1.8; color: rgb(var(--c-slate-200)); }
+.title-logo { width: min(360px, 88vw, 70vh); }
+.title-logo-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.title-logo-sub {
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 12px;
+  fill: rgb(var(--c-slate-200));
+}
+.title-logo-main {
+  font-family: "Times New Roman", "Hiragino Mincho ProN", Georgia, serif; font-size: 58px; font-weight: 700; letter-spacing: 7px;
+  stroke: rgba(var(--c-amber-700), 0.6); stroke-width: 0.6;
+}
+.title-tap {
+  margin-top: 4vh; font-size: 14px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em;
+  color: rgb(var(--c-white));
+  animation: titleTapBlink 2.4s ease-in-out infinite;
+}
+@keyframes titleTapBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+/* バージョン表記はインゲームと同じ位置（.build-version-footer と同じ）。画面の中に置くので z-index は画面の中で効く */
+.title-screen .title-version { z-index: 1; }
   </style>
 </head>
 <body>
@@ -2292,6 +2340,53 @@ body.killcam .reticle-box { visibility: hidden; }
   });
 })();
   </script>
+  <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
+  <div class="intro-backdrop" id="introBackdrop"></div>
+  <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
+    <div class="boot-notice-inner">
+      <div class="boot-notice-title" id="bootNoticeTitle" data-i18n="intro.notice_title">注意</div>
+      <div class="boot-notice-body" data-i18n="intro.notice_body">このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。</div>
+    </div>
+  </div>
+  <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="BALLISTIC MESSIAH">
+    <div class="title-logo" aria-hidden="true">
+      <svg class="title-logo-svg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="titleGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color: rgb(var(--c-amber-100))"/>
+            <stop offset="0.48" style="stop-color: rgb(var(--c-notice-gold))"/>
+            <stop offset="1" style="stop-color: rgb(var(--c-amber-700))"/>
+          </linearGradient>
+          <linearGradient id="titleSteel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color: rgb(var(--c-white))"/>
+            <stop offset="1" style="stop-color: rgb(var(--c-slate-500))"/>
+          </linearGradient>
+          <radialGradient id="titleHaloGlow" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0.55" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0"/>
+            <stop offset="0.8" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0.22"/>
+            <stop offset="1" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0"/>
+          </radialGradient>
+        </defs>
+        <!-- 光輪（照準の目盛り付き）と縦の刃: ダークファンタジー×ミリタリー。文字の上に置く -->
+        <circle cx="180" cy="66" r="62" fill="url(#titleHaloGlow)"/>
+        <circle cx="180" cy="66" r="48" fill="none" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1.6" stroke-opacity="0.75"/>
+        <circle cx="180" cy="66" r="41" fill="none" style="stroke: rgb(var(--c-notice-gold))" stroke-width="0.6" stroke-opacity="0.45" stroke-dasharray="2 5"/>
+        <g style="stroke: rgb(var(--c-notice-gold))" stroke-width="2" stroke-opacity="0.8">
+          <line x1="126" y1="66" x2="138" y2="66"/><line x1="222" y1="66" x2="234" y2="66"/>
+        </g>
+        <path d="M180 0 L185.5 50 L180 128 L174.5 50 Z" fill="url(#titleSteel)" opacity="0.8"/>
+        <path d="M156 50 L204 50 L200 55 L160 55 Z" fill="url(#titleSteel)" opacity="0.75"/>
+        <!-- 文字 -->
+        <text x="180" y="158" text-anchor="middle" class="title-logo-sub">BALLISTIC</text>
+        <text x="180" y="214" text-anchor="middle" class="title-logo-main" fill="url(#titleGold)">MESSIAH</text>
+        <line x1="40" y1="232" x2="166" y2="232" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1" stroke-opacity="0.6"/>
+        <line x1="194" y1="232" x2="320" y2="232" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1" stroke-opacity="0.6"/>
+        <path d="M180 227 L185 232 L180 237 L175 232 Z" style="fill: rgb(var(--c-notice-gold))"/>
+      </svg>
+    </div>
+    <div class="title-tap" data-i18n="intro.tap_to_start">TAP TO START</div>
+    <div class="build-version-footer title-version" id="titleVersion"></div>
+  </div>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -2790,7 +2885,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00192.20261222_09-30-30</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00193.20261222_10-02-36</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3056,6 +3151,9 @@ const BM_TEXTS = {
     'hud.ready': 'READY',
     'hud.reloading': 'RELOADING…',
     'hud.toggle_title': '上部HUDの展開／最小化',
+    'intro.notice_body': 'このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。',
+    'intro.notice_title': '注意',
+    'intro.tap_to_start': 'TAP TO START',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
     'lock.free_fire_label': 'MANUAL FIRE：レティクル方向へ射撃',
@@ -3361,6 +3459,9 @@ const BM_TEXTS = {
     'hud.ready': 'READY',
     'hud.reloading': 'RELOADING…',
     'hud.toggle_title': 'Expand / minimize top HUD',
+    'intro.notice_body': 'This app is a prototype under development. Please do not distribute it to anyone outside ILCA.',
+    'intro.notice_title': 'Notice',
+    'intro.tap_to_start': 'TAP TO START',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
     'lock.free_fire_label': 'MANUAL FIRE: firing at the reticle',
@@ -3507,6 +3608,7 @@ const BM_TEXT_SECTIONS = [
   ['共通', ['common.copy', 'common.copied', 'common.close', 'common.close_x']],
   ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
+  ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
@@ -3561,6 +3663,9 @@ const BM_PALETTE = {
   // 基本
   'white': 0xffffff,
   'black': 0x000000,
+  // 起動画面（js/22-intro.js）
+  'intro-black': 0x050505,   // 起動時の注意・タイトル画面の背景
+  'notice-gold': 0xffcc88,   // 起動時の注意の見出し・タイトルロゴの金
   // slate
   'slate-100': 0xf1f5f9,
   'slate-200': 0xe2e8f0,
@@ -18225,6 +18330,83 @@ function netScanFromPhoto(file) {
   // 試合前に切れたら、ウィンドウに知らせて最初の画面へ（試合中の切断は 15b-net-match.js）
   BMNet.on('lost', () => { if (ov.classList.contains('open')) { netCloseScanner(); netShowPanel('choose'); netSetStatus(tx('net.lost')); } });
 })();
+  </script>
+  <script>
+// ============================================================================
+// 22-intro.js
+// 起動画面: 注意（#bootNotice）→ タイトル（#titleScreen）→ メインメニュー。起動したときだけ（メニューへ戻るときは出さない）
+//  - 注意: 0.3秒で表示 → タップか 3秒で 0.3秒かけて消え、タイトルへ
+//  - タイトル: フェードで表示、「TAP TO START」がゆっくり点滅、下端にバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
+//  - メインメニューとゲーム本体の読み込みは裏で進む（NOW LOADING はメニューに出たまま）
+//  - テストは window.BM_SKIP_INTRO = true で飛ばす（tests/smoke.js の openPage）
+// 主な定義: introState, startIntro, skipIntro
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
+// ============================================================================
+'use strict';
+
+const INTRO_NOTICE_FADE = 0.3;   // 注意の表示・消える時間（秒）。css の .boot-notice と同じ
+const INTRO_NOTICE_HOLD = 3.0;   // 注意を出しておく時間（秒、表示しきってから）
+const INTRO_TITLE_FADE = 0.6;    // タイトルの表示・消える時間（秒）。css の .title-screen と同じ
+
+const introState = { stage: 'idle', timer: 0, startedAt: 0 };   // startedAt: 注意を出し始めた時刻（Date.now、テスト用）
+
+function introEl(id) { return document.getElementById(id); }
+
+function introShow(el) {
+  el.classList.remove('gone');
+  void el.offsetWidth;   // 表示の切り替えを確定させてからフェードを始める
+  el.classList.add('shown');
+}
+
+// フェードで消して、消えきったら画面から外す（消えているあいだもタップは受け止め、下の画面へ通さない）
+function introHide(el, sec, done) {
+  el.classList.remove('shown');
+  setTimeout(() => { el.classList.add('gone'); if (done) done(); }, sec * 1000);
+}
+
+function introToTitle() {
+  if (introState.stage !== 'notice') return;
+  introState.stage = 'notice-out';
+  clearTimeout(introState.timer);
+  introHide(introEl('bootNotice'), INTRO_NOTICE_FADE, () => {
+    const footer = introEl('buildVersionFooter');
+    introEl('titleVersion').textContent = footer ? footer.textContent : '';
+    introState.stage = 'title';
+    introShow(introEl('titleScreen'));
+  });
+}
+
+function introToMenu() {
+  if (introState.stage !== 'title') return;
+  introState.stage = 'title-out';
+  const back = introEl('introBackdrop');
+  back.classList.add('fading');
+  introHide(introEl('titleScreen'), INTRO_TITLE_FADE, () => { back.classList.add('gone'); introState.stage = 'done'; });
+}
+
+function startIntro() {
+  const notice = introEl('bootNotice'), title = introEl('titleScreen');
+  if (!notice || !title) return;
+  notice.addEventListener('click', introToTitle);
+  title.addEventListener('click', introToMenu);
+  introState.stage = 'notice';
+  introState.startedAt = Date.now();
+  introShow(notice);
+  introState.timer = setTimeout(introToTitle, (INTRO_NOTICE_FADE + INTRO_NOTICE_HOLD) * 1000);
+}
+
+// すぐにメインメニューを出す（テスト用）
+function skipIntro() {
+  clearTimeout(introState.timer);
+  for (const id of ['introBackdrop', 'bootNotice', 'titleScreen']) {
+    const el = introEl(id);
+    if (el) { el.classList.remove('shown'); el.classList.add('gone'); }
+  }
+  introState.stage = 'done';
+}
+
+if (window.BM_SKIP_INTRO) skipIntro();
+else startIntro();
   </script>
   <script>
 // ============================================================================

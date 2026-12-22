@@ -50,6 +50,14 @@
 | webgl.restored | WebGLコンテキスト復帰完了 | WebGL context restored |
 | toast.initial | 左右腕独立武装・曲線HUD稼働中 | Independent left/right arm weapons and curved HUD online |
 
+## 起動画面（注意・タイトル）
+
+| キー | ja | en |
+|---|---|---|
+| intro.notice_title | 注意 | Notice |
+| intro.notice_body | このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。 | This app is a prototype under development. Please do not distribute it to anyone outside ILCA. |
+| intro.tap_to_start | TAP TO START | TAP TO START |
+
 ## メインメニュー
 
 | キー | ja | en |

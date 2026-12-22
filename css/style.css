@@ -21,6 +21,9 @@
   /* 基本 */
   --c-white: 255, 255, 255;   /* #ffffff */
   --c-black: 0, 0, 0;         /* #000000 */
+  /* 起動画面（js/22-intro.js） */
+  --c-intro-black: 5, 5, 5;          /* #050505 */
+  --c-notice-gold: 255, 204, 136;    /* #ffcc88 */
   /* slate（グレー系・UIの地色と文字） */
   --c-slate-50:  248, 250, 252;   /* #f8fafc */
   --c-slate-100: 241, 245, 249;   /* #f1f5f9 */
@@ -2126,3 +2129,48 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
 /* 撃破者を映しているあいだは照準まわりの HUD を隠す */
 body.killcam .reticle-box { visibility: hidden; }
+
+/* ---------------------------------------------------------------- 起動画面（js/22-intro.js） */
+/* 注意 → タイトル → メインメニュー。HUD ではないので透明度ルールの対象外（build.py の HUD_ALPHA_CSS_EXEMPT）。
+   エラー表示（z-index 9999）より下、ほかの全画面より上。
+   黒い下地（.intro-backdrop）は読み込みの最初から出ていて、タイトルが消えるときに一緒に消える（途中でメニューが透けて見えないように） */
+.intro-backdrop {
+  position: fixed; inset: 0; z-index: 8999; background: rgb(var(--c-intro-black));
+  transition: opacity 0.6s ease;
+}
+.intro-backdrop.fading { opacity: 0; }
+.intro-backdrop.gone { display: none; }
+.boot-notice, .title-screen {
+  position: fixed; inset: 0; z-index: 9000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: transparent;
+  opacity: 0; visibility: hidden;
+  -webkit-user-select: none; user-select: none; cursor: pointer;
+}
+.boot-notice.shown, .title-screen.shown { opacity: 1; visibility: visible; }
+.boot-notice.gone, .title-screen.gone { display: none; }
+.boot-notice { transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
+.boot-notice.shown { transition: opacity 0.3s ease, visibility 0s; }
+.title-screen { transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
+.title-screen.shown { transition: opacity 0.6s ease, visibility 0s; }
+.boot-notice-inner { width: min(360px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-notice-gold)); }
+.boot-notice-body { font-size: 14px; font-weight: 700; line-height: 1.8; color: rgb(var(--c-slate-200)); }
+.title-logo { width: min(360px, 88vw, 70vh); }
+.title-logo-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.title-logo-sub {
+  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 12px;
+  fill: rgb(var(--c-slate-200));
+}
+.title-logo-main {
+  font-family: "Times New Roman", "Hiragino Mincho ProN", Georgia, serif; font-size: 58px; font-weight: 700; letter-spacing: 7px;
+  stroke: rgba(var(--c-amber-700), 0.6); stroke-width: 0.6;
+}
+.title-tap {
+  margin-top: 4vh; font-size: 14px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em;
+  color: rgb(var(--c-white));
+  animation: titleTapBlink 2.4s ease-in-out infinite;
+}
+@keyframes titleTapBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
+/* バージョン表記はインゲームと同じ位置（.build-version-footer と同じ）。画面の中に置くので z-index は画面の中で効く */
+.title-screen .title-version { z-index: 1; }

@@ -1,0 +1,75 @@
+// ============================================================================
+// 22-intro.js
+// 起動画面: 注意（#bootNotice）→ タイトル（#titleScreen）→ メインメニュー。起動したときだけ（メニューへ戻るときは出さない）
+//  - 注意: 0.3秒で表示 → タップか 3秒で 0.3秒かけて消え、タイトルへ
+//  - タイトル: フェードで表示、「TAP TO START」がゆっくり点滅、下端にバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
+//  - メインメニューとゲーム本体の読み込みは裏で進む（NOW LOADING はメニューに出たまま）
+//  - テストは window.BM_SKIP_INTRO = true で飛ばす（tests/smoke.js の openPage）
+// 主な定義: introState, startIntro, skipIntro
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
+// ============================================================================
+'use strict';
+
+const INTRO_NOTICE_FADE = 0.3;   // 注意の表示・消える時間（秒）。css の .boot-notice と同じ
+const INTRO_NOTICE_HOLD = 3.0;   // 注意を出しておく時間（秒、表示しきってから）
+const INTRO_TITLE_FADE = 0.6;    // タイトルの表示・消える時間（秒）。css の .title-screen と同じ
+
+const introState = { stage: 'idle', timer: 0, startedAt: 0 };   // startedAt: 注意を出し始めた時刻（Date.now、テスト用）
+
+function introEl(id) { return document.getElementById(id); }
+
+function introShow(el) {
+  el.classList.remove('gone');
+  void el.offsetWidth;   // 表示の切り替えを確定させてからフェードを始める
+  el.classList.add('shown');
+}
+
+// フェードで消して、消えきったら画面から外す（消えているあいだもタップは受け止め、下の画面へ通さない）
+function introHide(el, sec, done) {
+  el.classList.remove('shown');
+  setTimeout(() => { el.classList.add('gone'); if (done) done(); }, sec * 1000);
+}
+
+function introToTitle() {
+  if (introState.stage !== 'notice') return;
+  introState.stage = 'notice-out';
+  clearTimeout(introState.timer);
+  introHide(introEl('bootNotice'), INTRO_NOTICE_FADE, () => {
+    const footer = introEl('buildVersionFooter');
+    introEl('titleVersion').textContent = footer ? footer.textContent : '';
+    introState.stage = 'title';
+    introShow(introEl('titleScreen'));
+  });
+}
+
+function introToMenu() {
+  if (introState.stage !== 'title') return;
+  introState.stage = 'title-out';
+  const back = introEl('introBackdrop');
+  back.classList.add('fading');
+  introHide(introEl('titleScreen'), INTRO_TITLE_FADE, () => { back.classList.add('gone'); introState.stage = 'done'; });
+}
+
+function startIntro() {
+  const notice = introEl('bootNotice'), title = introEl('titleScreen');
+  if (!notice || !title) return;
+  notice.addEventListener('click', introToTitle);
+  title.addEventListener('click', introToMenu);
+  introState.stage = 'notice';
+  introState.startedAt = Date.now();
+  introShow(notice);
+  introState.timer = setTimeout(introToTitle, (INTRO_NOTICE_FADE + INTRO_NOTICE_HOLD) * 1000);
+}
+
+// すぐにメインメニューを出す（テスト用）
+function skipIntro() {
+  clearTimeout(introState.timer);
+  for (const id of ['introBackdrop', 'bootNotice', 'titleScreen']) {
+    const el = introEl(id);
+    if (el) { el.classList.remove('shown'); el.classList.add('gone'); }
+  }
+  introState.stage = 'done';
+}
+
+if (window.BM_SKIP_INTRO) skipIntro();
+else startIntro();

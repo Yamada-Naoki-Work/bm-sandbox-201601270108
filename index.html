@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00192.20261222_09-30-30">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00193.20261222_10-02-36">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,54 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
+  <div class="intro-backdrop" id="introBackdrop"></div>
+  <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
+    <div class="boot-notice-inner">
+      <div class="boot-notice-title" id="bootNoticeTitle" data-i18n="intro.notice_title">注意</div>
+      <div class="boot-notice-body" data-i18n="intro.notice_body">このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。</div>
+    </div>
+  </div>
+  <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="BALLISTIC MESSIAH">
+    <div class="title-logo" aria-hidden="true">
+      <svg class="title-logo-svg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="titleGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color: rgb(var(--c-amber-100))"/>
+            <stop offset="0.48" style="stop-color: rgb(var(--c-notice-gold))"/>
+            <stop offset="1" style="stop-color: rgb(var(--c-amber-700))"/>
+          </linearGradient>
+          <linearGradient id="titleSteel" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" style="stop-color: rgb(var(--c-white))"/>
+            <stop offset="1" style="stop-color: rgb(var(--c-slate-500))"/>
+          </linearGradient>
+          <radialGradient id="titleHaloGlow" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0.55" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0"/>
+            <stop offset="0.8" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0.22"/>
+            <stop offset="1" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0"/>
+          </radialGradient>
+        </defs>
+        <!-- 光輪（照準の目盛り付き）と縦の刃: ダークファンタジー×ミリタリー。文字の上に置く -->
+        <circle cx="180" cy="66" r="62" fill="url(#titleHaloGlow)"/>
+        <circle cx="180" cy="66" r="48" fill="none" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1.6" stroke-opacity="0.75"/>
+        <circle cx="180" cy="66" r="41" fill="none" style="stroke: rgb(var(--c-notice-gold))" stroke-width="0.6" stroke-opacity="0.45" stroke-dasharray="2 5"/>
+        <g style="stroke: rgb(var(--c-notice-gold))" stroke-width="2" stroke-opacity="0.8">
+          <line x1="126" y1="66" x2="138" y2="66"/><line x1="222" y1="66" x2="234" y2="66"/>
+        </g>
+        <path d="M180 0 L185.5 50 L180 128 L174.5 50 Z" fill="url(#titleSteel)" opacity="0.8"/>
+        <path d="M156 50 L204 50 L200 55 L160 55 Z" fill="url(#titleSteel)" opacity="0.75"/>
+        <!-- 文字 -->
+        <text x="180" y="158" text-anchor="middle" class="title-logo-sub">BALLISTIC</text>
+        <text x="180" y="214" text-anchor="middle" class="title-logo-main" fill="url(#titleGold)">MESSIAH</text>
+        <line x1="40" y1="232" x2="166" y2="232" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1" stroke-opacity="0.6"/>
+        <line x1="194" y1="232" x2="320" y2="232" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1" stroke-opacity="0.6"/>
+        <path d="M180 227 L185 232 L180 237 L175 232 Z" style="fill: rgb(var(--c-notice-gold))"/>
+      </svg>
+    </div>
+    <div class="title-tap" data-i18n="intro.tap_to_start">TAP TO START</div>
+    <div class="build-version-footer title-version" id="titleVersion"></div>
+  </div>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -531,7 +578,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00192.20261222_09-30-30</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00193.20261222_10-02-36</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -547,28 +594,29 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00192.20261222_09-30-30"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00193.20261222_10-02-36"></script>
 </body>
 </html>

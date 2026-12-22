@@ -1,3 +1,6 @@
+Ver.1.02.00193
+- New startup flow: a notice screen (#050505 background, header "注意" in #FFCC88, prototype / do-not-distribute message) fades in over 0.3 s and fades out after 3 s or on tap; then the title screen fades in with the BALLISTIC MESSIAH logo, a slowly blinking "TAP TO START" and the version at the in-game position; tapping fades out to the main menu. Shown only at launch; the main menu keeps loading in the background.
+
 Ver.1.02.00192
 - Main menu tidied: removed the "MAIN MENU" title; play modes in a 2x2 grid with shorter descriptions; Pilot registration and Controls side by side; Add to Home Screen, share QR, network test QR and error log moved under a "Share & more" toggle.
 

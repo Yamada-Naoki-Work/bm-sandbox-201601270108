@@ -53,6 +53,8 @@ async function openPage(browser, opts = {}) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   // 時間と乱数を固定し、フレームを手動で進める（結果を再現可能にする）
+  // 起動画面（注意・タイトル）は飛ばしてメインメニューから始める（opts.intro で出す。js/22-intro.js）
+  if (!opts.intro) await page.addInitScript(() => { window.BM_SKIP_INTRO = true; });
   await page.addInitScript((rndSeed) => {
     let seed = rndSeed;
     Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -2414,6 +2416,44 @@ async function openPage(browser, opts = {}) {
     check('テキスト編集: 対人VS 中も文言は効いたまま変えられる', a.netEditable, a);
     check('テキスト編集: 読み込み直しても効き、この画面を初期値に戻すと docs の文言に戻る', b.tx === 'とじる' && b.dom === 'とじる' && b.call === 'あ\nい\nう' && b.reset.tx === '閉じる' && b.reset.dom === '閉じる' && JSON.stringify(b.reset.saved) === '{}' && b.reset.export === '', b);
     check('テキスト編集: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 43. 起動画面: 注意（0.3秒で表示、タップか3秒で消える）→ タイトル（TAP TO START・バージョン）→ タップでメインメニュー ---
+  if (want('43')) {
+    const { page, errors, ctx } = await openPage(browser, { intro: true });
+    const st = () => page.evaluate(() => {
+      const vis = (id) => { const el = document.getElementById(id); const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && +cs.opacity > 0.5; };
+      const top = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+      return { stage: introState.stage, notice: vis('bootNotice'), title: vis('titleScreen'), backdrop: getComputedStyle(document.getElementById('introBackdrop')).display !== 'none',
+        menuOnTop: !!(top && top.closest('#mainMenuOverlay')), noticeText: document.getElementById('bootNotice').textContent.replace(/\s+/g, ''),
+        noticeColor: getComputedStyle(document.querySelector('.boot-notice-title')).color, bg: getComputedStyle(document.getElementById('introBackdrop')).backgroundColor,
+        tap: document.querySelector('.title-tap').textContent, anim: getComputedStyle(document.querySelector('.title-tap')).animationName,
+        ver: document.getElementById('titleVersion').textContent, footer: document.getElementById('buildVersionFooter').textContent };
+    });
+    const since = () => page.evaluate(() => (Date.now() - introState.startedAt) / 1000);
+    const waitUntil = async (sec) => { const t = await since(); if (t < sec) await page.waitForTimeout((sec - t) * 1000); };
+    const a = await st();                       // 注意
+    await waitUntil(3.0);
+    const b = await st();                       // 3.0秒: まだ注意（0.3秒で出て、3秒出す）
+    await waitUntil(4.6);
+    const c = await st();                       // 4.6秒: タイトル（3.3秒＋消える0.3秒＋出る0.6秒のあと）
+    await page.mouse.click(195, 400);
+    await page.waitForTimeout(150);
+    const d = await st();                       // 消えている途中: まだメニューには触れない
+    await page.waitForTimeout(800);
+    const e = await st();                       // メインメニュー
+    // 読み込み直して、注意をタップで飛ばす
+    await page.reload({ timeout: 120000 });
+    await page.waitForTimeout(600);
+    await page.mouse.click(195, 400);
+    await page.waitForTimeout(1100);
+    const f = await st();
+    check('起動画面: 最初は #050505 の地に注意（見出し #FFCC88「注意」と本文）、メニューは隠れて触れない', a.stage === 'notice' && a.notice && !a.title && !a.menuOnTop && a.noticeText.includes('注意') && a.noticeText.includes('ILCA社員以外への配布は控えてください') && a.noticeColor === 'rgb(255, 204, 136)' && a.bg === 'rgb(5, 5, 5)', a);
+    check('起動画面: 注意は3秒出してから消えてタイトルへ（TAP TO START が点滅、下端にインゲームと同じバージョン表記）', b.stage === 'notice' && c.stage === 'title' && c.title && !c.notice && c.tap === 'TAP TO START' && c.ver === c.footer && c.ver.startsWith('Ver.'), { b, c });
+    check('起動画面: タイトルをタップするとフェードで消えてメインメニュー（消えきるまでメニューには触れない）', d.stage === 'title-out' && !d.menuOnTop && e.stage === 'done' && !e.backdrop && e.menuOnTop, { d, e });
+    check('起動画面: 注意はタップでも飛ばせる', f.stage === 'title' && f.title, f);
+    check('起動画面: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 
