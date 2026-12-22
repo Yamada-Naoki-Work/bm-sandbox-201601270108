@@ -255,6 +255,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   e.rig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   e.rig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   applyCoverPose(e.rig, m.coverPose);
+  applyCrouchPose(e.rig, m);   // 段差・着地で膝を曲げる（05-mech-rig.js）
   if (e.trailSet) {
     const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
     updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });

@@ -805,11 +805,27 @@ function switchPlayerFrameStyle(newStyle) {
 const STEP_LIFT_MIN = 0.03;   // 1 刻みでこれ未満の上下の飛びは無視
 const STEP_LIFT_MAX = 2.0;    // これ以上の飛び（再出撃・カタパルト）は吸収しない
 function applyStepLift(m, rig, dt) {
-  const st = m.stepLift || (m.stepLift = { offset: 0, vel: 0, prevY: m.pos.y });
+  const st = m.stepLift || (m.stepLift = { offset: 0, vel: 0, prevY: m.pos.y, prevVy: 0, wasGrounded: true, crouch: 0, crouchTarget: 0 });
   const dy = m.pos.y - st.prevY - m.vel.y * dt;
   st.prevY = m.pos.y;
-  if (m.isDestroyed || Math.abs(dy) >= STEP_LIFT_MAX) { st.offset = 0; st.vel = 0; }
-  else if (Math.abs(dy) >= STEP_LIFT_MIN) st.offset = THREE.MathUtils.clamp(st.offset - dy, -STEP_LIFT_MAX, STEP_LIFT_MAX);
+  // 膝を曲げるきっかけ: 段差を上下した（飛んだ量に比例）・高所から着地した（落ちる速さに比例）
+  let kick = 0;
+  if (m.isDestroyed || Math.abs(dy) >= STEP_LIFT_MAX) { st.offset = 0; st.vel = 0; st.crouch = 0; st.crouchTarget = 0; }
+  else if (Math.abs(dy) >= STEP_LIFT_MIN) {
+    st.offset = THREE.MathUtils.clamp(st.offset - dy, -STEP_LIFT_MAX, STEP_LIFT_MAX);
+    if (m.isGrounded) kick = Math.max(kick, CROUCH_STEP_MIN + (CROUCH_STEP_MAX - CROUCH_STEP_MIN) * THREE.MathUtils.clamp(Math.abs(dy) / MAX_GROUND_STEP_UP, 0, 1));
+  }
+  if (m.isGrounded && !st.wasGrounded && !m.isDestroyed) {
+    const fall = -st.prevVy, lo = MECH_PARAMS.LAND_CROUCH_MIN_SPEED, hi = Math.max(lo + 0.1, MECH_PARAMS.LAND_CROUCH_FULL_SPEED);
+    if (fall > lo) kick = Math.max(kick, CROUCH_LAND_MIN + (1 - CROUCH_LAND_MIN) * THREE.MathUtils.clamp((fall - lo) / (hi - lo), 0, 1));
+  }
+  st.wasGrounded = Boolean(m.isGrounded);
+  st.prevVy = m.vel.y;
+  st.crouchTarget = Math.max(st.crouchTarget, kick);
+  // 素早く曲げ（CROUCH_BEND_RATE）、ゆっくり伸ばす（最大に曲げてから CROUCH_RECOVER_TIME 秒で戻る）
+  st.crouch += (st.crouchTarget - st.crouch) * (1 - Math.exp(-CROUCH_BEND_RATE * dt));
+  if (st.crouch >= st.crouchTarget - 0.02) st.crouchTarget = Math.max(0, st.crouchTarget - dt / Math.max(0.05, MECH_PARAMS.CROUCH_RECOVER_TIME));
+  if (st.crouch < 1e-3 && st.crouchTarget === 0) st.crouch = 0;
   if (st.offset !== 0 || st.vel !== 0) {
     const w = 4 / Math.max(0.02, MECH_PARAMS.STEP_LIFT_TIME);
     st.vel += (-w * w * st.offset - 2 * w * st.vel) * dt;
@@ -817,4 +833,24 @@ function applyStepLift(m, rig, dt) {
     if (Math.abs(st.offset) < 1e-3 && Math.abs(st.vel) < 1e-2) { st.offset = 0; st.vel = 0; }
   }
   rig.root.position.y = m.pos.y + st.offset;
+}
+
+// 膝を曲げて衝撃を受ける姿勢（段差・着地。c = m.stepLift.crouch 0〜1）。脚の姿勢を決めたあと（カバーの姿勢のあと）に呼ぶ。
+// カバーの姿勢と同じ形（腿を前へ、すねを同じだけ後ろへ、腰を落とす）で、角度は最大 CROUCH_THIGH_ANGLE
+const CROUCH_THIGH_ANGLE = 0.95;  // rad
+const CROUCH_STEP_MIN = 0.35;     // 段差での曲げ具合（小さい段差 → 最大の段差 1.25m）
+const CROUCH_STEP_MAX = 0.7;
+const CROUCH_LAND_MIN = 0.3;      // 着地で曲げ始めるときの曲げ具合
+const CROUCH_BEND_RATE = 40;      // 曲げる速さ（/秒、指数で近づく）
+function applyCrouchPose(rig, m) {
+  const c = m && m.stepLift ? m.stepLift.crouch : 0;
+  if (!rig || !(c > 0.001)) return;
+  const e = c * c * (3 - 2 * c);
+  for (const leg of [rig.leftLeg, rig.rightLeg]) {
+    const thigh = Math.max(leg.legPivot.rotation.x, CROUCH_THIGH_ANGLE * e);
+    const add = thigh - leg.legPivot.rotation.x;
+    leg.legPivot.rotation.x = thigh;
+    leg.shinGroup.rotation.x -= add;   // 膝を折る（すねは元の傾きのまま。足先は地面に残す）
+  }
+  rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(CROUCH_THIGH_ANGLE * e));
 }

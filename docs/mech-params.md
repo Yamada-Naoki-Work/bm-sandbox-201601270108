@@ -99,3 +99,6 @@
 | 左右・前後の飛びを吸収する時間（秒） `CAM_JUMP_TIME_H` | 0.12 |
 | 遅れの上限（m） `CAM_JUMP_MAX` | 1.5 |
 | 段差で機体のモデルを持ち上げる時間（秒） `STEP_LIFT_TIME` | 0.12 |
+| 段差・着地で曲げた膝が戻るまで（秒、最大に曲げたとき） `CROUCH_RECOVER_TIME` | 0.35 |
+| 着地で膝を曲げ始める落下の速さ（m/秒） `LAND_CROUCH_MIN_SPEED` | 8 |
+| 膝を最大に曲げる落下の速さ（m/秒） `LAND_CROUCH_FULL_SPEED` | 30 |

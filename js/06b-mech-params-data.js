@@ -51,7 +51,10 @@ const MECH_PARAMS = {
   CAM_JUMP_TIME_V: 0.25,
   CAM_JUMP_TIME_H: 0.12,
   CAM_JUMP_MAX: 1.5,
-  STEP_LIFT_TIME: 0.12
+  STEP_LIFT_TIME: 0.12,
+  CROUCH_RECOVER_TIME: 0.35,
+  LAND_CROUCH_MIN_SPEED: 8,
+  LAND_CROUCH_FULL_SPEED: 30
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -118,6 +121,9 @@ const MECH_PARAM_GROUPS = [
     { key: 'CAM_JUMP_TIME_V', label: '上下の飛びを吸収する時間（秒）' },
     { key: 'CAM_JUMP_TIME_H', label: '左右・前後の飛びを吸収する時間（秒）' },
     { key: 'CAM_JUMP_MAX', label: '遅れの上限（m）' },
-    { key: 'STEP_LIFT_TIME', label: '段差で機体のモデルを持ち上げる時間（秒）' }
+    { key: 'STEP_LIFT_TIME', label: '段差で機体のモデルを持ち上げる時間（秒）' },
+    { key: 'CROUCH_RECOVER_TIME', label: '段差・着地で曲げた膝が戻るまで（秒、最大に曲げたとき）' },
+    { key: 'LAND_CROUCH_MIN_SPEED', label: '着地で膝を曲げ始める落下の速さ（m/秒）' },
+    { key: 'LAND_CROUCH_FULL_SPEED', label: '膝を最大に曲げる落下の速さ（m/秒）' }
   ] }
 ];

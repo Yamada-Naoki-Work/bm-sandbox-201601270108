@@ -1,3 +1,6 @@
+Ver.1.02.00205
+- Mechs (yours and the rival's) now bend their knees when stepping up/down ledges (scaled by step height) and when landing from a height (scaled by fall speed, 8-30 m/s), then straighten over CROUCH_RECOVER_TIME (0.35 s at full bend). Visual only. Tunable in the parameter editor.
+
 Ver.1.02.00204
 - Stepping up/down ledges: the mech model (yours and the rival's) now rises/drops smoothly over STEP_LIFT_TIME (0.12 s) instead of snapping. Visual only: position, hit detection and muzzle positions are unchanged. Tunable in the parameter editor.
 

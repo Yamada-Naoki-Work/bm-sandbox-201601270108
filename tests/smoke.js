@@ -2504,6 +2504,7 @@ async function openPage(browser, opts = {}) {
       window.__step(1);
       out.jumpY = +camJump.offset.y.toFixed(2);
       out.modelDy = +(playerRig.root.position.y - mech.pos.y).toFixed(2);
+     
       // 描画のあいだだけカメラを下げ、向きは変えない
       const before = camera.position.clone(), q = camera.quaternion.clone();
       applyCameraJumpBeforeRender();
@@ -2526,6 +2527,28 @@ async function openPage(browser, opts = {}) {
       // 上限 1.5m
       mech.pos.y += 3.0; window.__step(1);
       out.capped = +camJump.offset.length().toFixed(2);
+      // 段差（地上で 1m 上がる）: 機体の座標だけで確かめる（試験場の地面は平らなので、applyStepLift を直接呼ぶ）
+      const fake = { pos: new THREE.Vector3(0, 0, 0), vel: new THREE.Vector3(), isGrounded: true, isDestroyed: false };
+      applyStepLift(fake, { root: new THREE.Object3D() }, 1 / 60);
+      fake.pos.y = 1.0;
+      for (let i = 0; i < 4; i++) applyStepLift(fake, { root: new THREE.Object3D() }, 1 / 60);
+      out.stepCrouch = +fake.stepLift.crouch.toFixed(2);
+      const legRig = { leftLeg: { legPivot: new THREE.Object3D(), shinGroup: new THREE.Object3D() }, rightLeg: { legPivot: new THREE.Object3D(), shinGroup: new THREE.Object3D() }, pelvisGroup: new THREE.Object3D() };
+      legRig.pelvisGroup.position.y = 0.84;
+      applyCrouchPose(legRig, fake);
+      out.stepThigh = +legRig.leftLeg.legPivot.rotation.x.toFixed(2);
+      out.stepShin = +legRig.leftLeg.shinGroup.rotation.x.toFixed(2);
+      out.stepPelvis = +legRig.pelvisGroup.position.y.toFixed(2);
+      // 高所から着地: 落ちる速さに比例して膝を曲げ、しばらくして戻る
+      window.__step(60);
+      mech.pos.y += 12; mech.vel.set(0, -10, 0); mech.isGrounded = false;
+      let maxCrouch = 0, n = 0;
+      while (!mech.isGrounded && n < 120) { window.__step(1); n++; }
+      for (let i = 0; i < 12; i++) { window.__step(1); maxCrouch = Math.max(maxCrouch, mech.stepLift.crouch); }
+      out.landCrouch = +maxCrouch.toFixed(2);
+      window.__step(40);
+      out.landAfter = +mech.stepLift.crouch.toFixed(3);
+      mech.vel.set(0, 0, 0); window.__step(30);
       // 瞬間移動（再出撃・カタパルト）は吸収しない
       window.__step(60);
       mech.pos.x += 30; window.__step(1);
@@ -2536,6 +2559,7 @@ async function openPage(browser, opts = {}) {
     check('カメラの吸収: 止まっている・ふだんの移動では吸収しない', r.still < 0.01 && r.boost < 0.05, r);
     check('カメラの吸収: 1m 上へ飛ぶと描画のカメラは 1m 下から追いつき（向きは不変・描画後に戻す）、0.32 秒でほぼ追いつく', r.jumpY < -0.85 && r.renderDy < -0.85 && r.sameQuat && r.restored && r.at017 < -0.15 && r.at032 < 0.12, r);
     check('段差: 機体のモデルは飛んだ分の下から 0.12 秒ほどで追いつく（座標は飛んだ先のまま）', r.modelDy < -0.6 && r.model008 < -0.05 && r.model008 > -0.6 && r.model017 < 0.05, r);
+    check('段差・着地で膝を曲げる: 1m の段差で曲げ（腿が前へ）、高所からの着地で大きく曲げ、0.9 秒ほどで戻る', r.stepCrouch > 0.3 && r.stepThigh > 0.2 && r.stepShin < -0.2 && r.stepPelvis < 0.84 && r.landCrouch > 0.6 && r.landAfter < 0.05, r);
     check('カメラの吸収: 横の押し戻しは短く吸収、遅れは 1.5m まで、瞬間移動は吸収しない', r.pushX < -0.25 && r.pushAt015 < 0.06 && r.capped <= 1.5 && r.teleport === 0, r);
     check('カメラの吸収: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
