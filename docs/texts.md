@@ -162,12 +162,15 @@
 | social.met | 会った人 | Met |
 | social.fof | 友人の友人 | Friends of friends |
 | social.demo | 試作: 表示しているのは架空のプレイヤーです | Prototype: the players shown are fictional |
-| social.match | 対戦する | Play a match |
+| social.match | 1試合 | 1 match |
+| social.day | 1日遊ぶ | Play a day |
 | social.replay | 広がりを再生 | Replay growth |
 | social.replay_stop | 再生を止める | Stop replay |
 | social.reset | 最初から | Start over |
-| social.note_new | {n}人と対戦。新しく{m}人を観測 | Met {n}. {m} new players observed |
-| social.note_same | {n}人と対戦。新しい人はいません | Met {n}. No new players |
+| social.note_match | 今日{m}戦目、{n}人と。 | Match {m} today with {n}.  |
+| social.note_day | {m}戦、{n}人と。 | {m} matches with {n}.  |
+| social.note_new | 新しく{m}人を観測 | {m} new players observed |
+| social.note_same | 新しい人はいません | No new players |
 | social.you | あなた | You |
 | social.bond | 絆 Lv{n} | Bond Lv{n} |
 | social.with_me | 友軍 {ally}　敵 {enemy}　乱戦 {ffa}　観戦 {observe} | Ally {ally} / Enemy {enemy} / FFA {ffa} / Watched {observe} |

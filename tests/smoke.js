@@ -2957,7 +2957,7 @@ async function openPage(browser, opts = {}) {
     await page.evaluate(() => { const raf = window.__step; document.getElementById('menuCommunityBtn').click(); raf(10); });
     const u = await page.evaluate(() => {
       const M = communityMap, seen = [], t0 = Date.now();
-      for (let i = 0; i < 25; i++) { document.getElementById('communityMatchBtn').click(); __step(2, 40); seen.push(Number(document.getElementById('communityPeople').textContent)); }
+      for (let i = 0; i < 25; i++) { document.getElementById('communityDayBtn').click(); __step(2, 40); seen.push(Number(document.getElementById('communityPeople').textContent)); }
       __step(260, 16.7);
       const nodes = [...M.nodes.values()];
       const inScreen = nodes.every((n) => { const x = (n.x - M.cam.x) * M.cam.s + M.w / 2, y = (n.y - M.cam.y) * M.cam.s + M.h / 2; return x > -2 && x < M.w + 2 && y > M.padTop - 8 && y < M.h - M.padBottom + 8; });
@@ -2990,7 +2990,7 @@ async function openPage(browser, opts = {}) {
       const revs = snapshotSocialRevs(M.store);
       document.getElementById('communityMatchBtn').click();
       document.querySelector('[data-filter="changed"]').click();
-      const want = Object.values(M.store.cards).filter((c) => c.id !== M.store.meId && (!revs.has(c.id) || c.rev > revs.get(c.id))).map((c) => c.id).sort();
+      const want = Object.values(M.store.cards).filter((c) => c.id !== M.store.meId && (!revs.has(c.id) || c.rev > revs.get(c.id) || communityList.changes.get(c.id) === 'observed')).map((c) => c.id).sort();
       out.changed = want.length > 0 && ids().sort().join() === want.join();
       document.querySelector('[data-filter="fof"]').click();
       out.fof = names().length > 0 && ids().every((id) => M.nodes.get(id).hop === 2);
@@ -3003,6 +3003,14 @@ async function openPage(browser, opts = {}) {
       closeCommunityMap();
       return out;
     });
+    const day = await page.evaluate(() => {
+      const d = createSocialDemo(7), dates = {};
+      for (let i = 0; i < 200; i++) { const r = d.playMatch(); dates[r.date] = (dates[r.date] || 0) + 1; }
+      const n = Object.values(dates).slice(0, -1), mine = Object.values(d.store.contacts).filter((r) => r.a === d.store.meId || r.b === d.store.meId);
+      const e = createSocialDemo(7), r1 = e.playMatch(), r2 = e.playDay();
+      return { min: Math.min(...n), max: Math.max(...n), days: Object.keys(dates).length, ok: mine.every((r) => r.days <= Object.keys(dates).length && r.days <= socialMatchCount(r) + r.observe), sameDay: r1.date === r2.date, sum: r2.matches + 1 === n[0] };
+    });
+    check('コミュニティ: 試作の対戦は1日に 3〜10 試合。会った日数は日数分だけ増え、「1日遊ぶ」はその日の残りを遊ぶ', day.min >= 3 && day.max <= 10 && day.ok && day.sameDay && day.sum, day);
     check('プレイヤーリスト: 全員が並び、既定は絆の深い順（会った人が先）', l.all && l.order, l);
     check('プレイヤーリスト: 対戦のあと「今回の変化」に、増えた人と更新された人だけが出る', l.changed, l);
     check('プレイヤーリスト: 絞り込み・検索・「マップで見る」', l.fof && l.search && l.toMap, l);

@@ -1,3 +1,6 @@
+Ver.1.02.00231.20261223_01-53-56
+- Community simulation: fictional players now meet for a day and play 3-10 matches in a row with mostly the same members (before, every match was on a different day, so bonds grew too fast). "1 match" plays one match; "Play a day" plays the rest of the day at once.
+
 Ver.1.02.00230.20261223_01-44-11
 - Community: new player list (Map / List switch at the top). Shows each observed player's name, mech, record, relationship and bond (or who they are known through) and last update date. Sort by bond, update or name; filter by met / friends of friends / changes from the last match; search by name or mech. Tap a row for details and "Show on map".
 - "Play a match" also works while the list is open: new, played and updated players are marked, so the merge can be followed.

@@ -1,10 +1,11 @@
 // ============================================================================
 // 24-social-demo.js
 // コミュニティマップの試作用: 架空のプレイヤー約500人の世界を作り、「対戦する」のたびに対戦と情報交換を再現する
+//  - 1日に集まって 3〜10 試合を続けて遊ぶ（顔ぶれはほぼ同じ。ときどき途中で帰る人・来る人がいる）。絆の「会った日」が実際に近い増え方になる
 //  - 交換とマージは本番と同じ関数（23-social-data.js）を通す。省いているのは署名だけ
 //  - この端末の本物のデータ（socialSelf）には触らない。画面を読み直すと最初に戻る
 //  - 対人VS とつないだら、このファイルごと削除する
-// 主な定義: createSocialDemo（{ store, date, playMatch() } を返す）
+// 主な定義: createSocialDemo（{ store, date, playMatch(), playDay() } を返す）
 // ============================================================================
 'use strict';
 
@@ -91,12 +92,22 @@ function createSocialDemo(seed = 20261223) {
     return (r) => r.a === p || r.b === p || hash01(p + r.a + r.b) < chance;
   }
 
+  let session = null;   // その日の集まり: { party, left: 残り試合数, played }
   function playMatch() {
-    if (met.size) day += ri(1, 9);
+    if (!session || !session.left) {
+      if (session) day += ri(1, 9);
+      session = { party: chooseParty(), left: ri(3, 10), played: 0 };
+    } else if (rnd() < 0.12) {
+      // 途中で帰る人・来る人
+      const p = session.party;
+      if (p.length > 1 && rnd() < 0.5) p.splice(ri(0, p.length - 1), 1);
+      else if (p.length < 6) { const come = [...met.keys()].filter((id) => !p.includes(id)); if (come.length) p.push(pick(come)); }
+    }
+    session.left--; session.played++;
     const date = iso(day);
-    const party = chooseParty();
+    const party = session.party.slice();
     let observer = null;
-    if (party.length === 6 || (party.length >= 3 && rnd() < 0.25)) observer = party.pop();
+    if (party.length === 6 || (party.length >= 3 && rnd() < 0.25)) observer = party.splice(ri(0, party.length - 1), 1)[0];   // 観戦は交代で
     const ids = [ME, ...party];
     const mode = ids.length >= 3 && rnd() < 0.3 ? 'FFA' : 'TEAM';
     const order = ids.map((id) => ({ id, r: rnd() })).sort((x, y) => x.r - y.r).map((x) => x.id);
@@ -110,8 +121,18 @@ function createSocialDemo(seed = 20261223) {
     for (const id of others) met.set(id, (met.get(id) || 0) + 1);
     // 全員からリストを受け取ってマージする
     for (const id of others) mergeSocialPackage(store, buildSocialPackage(world, id, knownBy(id)), date);
-    return { date, mode, others, observer };
+    return { date, mode, others, observer, nth: session.played };
+  }
+  // その日の残り（なければ次に集まる日）を最後まで遊ぶ
+  function playDay() {
+    const others = new Set(), fought = new Set();
+    let n = 0, r;
+    do {
+      r = playMatch(); n++;
+      for (const id of r.others) { others.add(id); if (id !== r.observer) fought.add(id); }
+    } while (session.left);
+    return { date: r.date, others: [...others], observers: [...others].filter((id) => !fought.has(id)), matches: n };
   }
 
-  return { store, playMatch, get date() { return iso(day); } };
+  return { store, playMatch, playDay, get date() { return iso(day); } };
 }

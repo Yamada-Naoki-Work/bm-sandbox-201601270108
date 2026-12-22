@@ -14,12 +14,12 @@ const communityList = { view: 'map', sort: 'bond', filter: 'all', query: '', ope
 function snapshotSocialRevs(store) {
   return new Map(Object.values(store.cards).map((c) => [c.id, c.rev]));
 }
-function noteSocialChanges(store, before, others, observer = null) {
+function noteSocialChanges(store, before, others, observers = []) {
   const met = new Set(others);
   communityList.changes = new Map();
   for (const c of Object.values(store.cards)) {
     if (c.id === store.meId) continue;
-    const kind = !before.has(c.id) ? 'new' : c.id === observer ? 'observed' : met.has(c.id) ? 'met' : c.rev > before.get(c.id) ? 'updated' : null;
+    const kind = !before.has(c.id) ? 'new' : observers.includes(c.id) ? 'observed' : met.has(c.id) ? 'met' : c.rev > before.get(c.id) ? 'updated' : null;
     if (kind) communityList.changes.set(c.id, kind);
   }
 }

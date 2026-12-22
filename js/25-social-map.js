@@ -374,17 +374,19 @@ function showMapNote(text) {
   el.classList.add('show');
 }
 
-function playMapMatch() {
+// wholeDay: その日の残りをまとめて遊ぶ。false なら1試合だけ
+function playMapMatch(wholeDay) {
   const M = communityMap;
   endMapReplay();
   selectMapNode(null);
   const before = snapshotSocialRevs(M.store);
-  const res = M.demo.playMatch();
-  noteSocialChanges(M.store, before, res.others, res.observer);
+  const res = wholeDay ? M.demo.playDay() : M.demo.playMatch();
+  noteSocialChanges(M.store, before, res.others, res.observers || [res.observer]);
   const added = rebuildMapGraph(performance.now());
   M.auto = true;
   renderMapStats();
-  showMapNote(added.length ? tx('social.note_new', { n: res.others.length, m: added.length }) : tx('social.note_same', { n: res.others.length }));
+  const head = wholeDay ? tx('social.note_day', { m: res.matches, n: res.others.length }) : tx('social.note_match', { m: res.nth, n: res.others.length });
+  showMapNote(head + (added.length ? tx('social.note_new', { m: added.length }) : tx('social.note_same')));
   document.getElementById('communityReplayBtn').disabled = false;
   renderCommunityList();
 }
@@ -504,7 +506,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!cv) return;
   document.getElementById('menuCommunityBtn').addEventListener('click', openCommunityMap);
   document.getElementById('communityCloseBtn').addEventListener('click', closeCommunityMap);
-  document.getElementById('communityMatchBtn').addEventListener('click', playMapMatch);
+  document.getElementById('communityMatchBtn').addEventListener('click', () => playMapMatch(false));
+  document.getElementById('communityDayBtn').addEventListener('click', () => playMapMatch(true));
   document.getElementById('communityReplayBtn').addEventListener('click', startMapReplay);
   document.getElementById('communityResetBtn').addEventListener('click', resetCommunityDemo);
   window.addEventListener('resize', resizeCommunityMap);

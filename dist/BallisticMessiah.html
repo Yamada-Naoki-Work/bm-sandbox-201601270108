@@ -461,7 +461,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-list { position: absolute; left: 0; display: none; flex-direction: column; gap: 8px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: 14px; }
 .community-overlay.list-view .community-list { display: flex; }
 .community-overlay.list-view .community-canvas, .community-overlay.list-view .community-legend, .community-overlay.list-view #communityReplayBtn { display: none; }
-.community-overlay.list-view .community-actions { grid-template-columns: 2fr 1fr; }
+.community-overlay.list-view .community-actions { grid-template-columns: 1fr 1.2fr 0.9fr; }
 .community-filters { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
 .community-filters::-webkit-scrollbar { display: none; }
 .community-filters button { flex: 1 0 auto; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid rgba(var(--c-slate-400), 0.35); background: rgba(var(--c-slate-900), 0.85); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; }
@@ -486,7 +486,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-row-detail { padding: 0 2px 12px 46px; }
 .community-row-detail .menu-area-btn { margin-top: 8px; min-height: 40px; padding: 0 16px; font-size: 12px; }
 .community-empty { padding: 36px 10px; text-align: center; font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-300)); }
-.community-actions { display: grid; grid-template-columns: 1.5fr 1.2fr 0.9fr; gap: 8px; }
+.community-actions { display: grid; grid-template-columns: 0.9fr 1.1fr 1.1fr 0.9fr; gap: 7px; }
+.community-actions button { padding-left: 4px; padding-right: 4px; }
+.community-actions .pilot-setup-ok { font-size: 14px; letter-spacing: 0; }
 .community-actions .menu-area-btn { font-size: 12px; min-height: 44px; }
 .community-actions .menu-area-btn:disabled { opacity: 0.4; cursor: default; }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -2701,7 +2703,8 @@ body.killcam .reticle-box { visibility: hidden; }
         </div>
         <div class="community-detail" id="communityDetail" hidden></div>
         <div class="community-actions">
-          <button type="button" class="pilot-setup-ok" id="communityMatchBtn" data-i18n="social.match">対戦する</button>
+          <button type="button" class="pilot-setup-ok" id="communityMatchBtn" data-i18n="social.match">1試合</button>
+          <button type="button" class="pilot-setup-ok" id="communityDayBtn" data-i18n="social.day">1日分</button>
           <button type="button" class="menu-area-btn" id="communityReplayBtn" data-i18n="social.replay" disabled>広がりを再生</button>
           <button type="button" class="menu-area-btn" id="communityResetBtn" data-i18n="social.reset">最初から</button>
         </div>
@@ -3074,7 +3077,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00230.20261223_01-44-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00231.20261223_01-53-56</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3479,6 +3482,7 @@ const BM_TEXTS = {
     'social.badge_observed': '観戦',
     'social.badge_updated': '更新',
     'social.bond': '絆 Lv{n}',
+    'social.day': '1日遊ぶ',
     'social.demo': '試作: 表示しているのは架空のプレイヤーです',
     'social.filter_all': '全員',
     'social.filter_changed': '今回の変化',
@@ -3488,10 +3492,12 @@ const BM_TEXTS = {
     'social.legend_foe': 'ライバル・天敵',
     'social.list_empty': 'まだ誰も観測していません。対戦すると、相手とその友人がここに並びます',
     'social.list_none': '当てはまる人はいません',
-    'social.match': '対戦する',
+    'social.match': '1試合',
     'social.met': '会った人',
-    'social.note_new': '{n}人と対戦。新しく{m}人を観測',
-    'social.note_same': '{n}人と対戦。新しい人はいません',
+    'social.note_day': '{m}戦、{n}人と。',
+    'social.note_match': '今日{m}戦目、{n}人と。',
+    'social.note_new': '新しく{m}人を観測',
+    'social.note_same': '新しい人はいません',
     'social.people': '人を観測',
     'social.record': '戦績 {w}勝 {l}敗　撃墜 {k}　被撃墜 {d}',
     'social.rel_acquaintance': '顔見知り',
@@ -3853,6 +3859,7 @@ const BM_TEXTS = {
     'social.badge_observed': 'Observed',
     'social.badge_updated': 'Updated',
     'social.bond': 'Bond Lv{n}',
+    'social.day': 'Play a day',
     'social.demo': 'Prototype: the players shown are fictional',
     'social.filter_all': 'All',
     'social.filter_changed': 'Changes',
@@ -3862,10 +3869,12 @@ const BM_TEXTS = {
     'social.legend_foe': 'Rival / Nemesis',
     'social.list_empty': 'No one observed yet. Play a match to see opponents and their friends here',
     'social.list_none': 'No matching players',
-    'social.match': 'Play a match',
+    'social.match': '1 match',
     'social.met': 'Met',
-    'social.note_new': 'Met {n}. {m} new players observed',
-    'social.note_same': 'Met {n}. No new players',
+    'social.note_day': '{m} matches with {n}.',
+    'social.note_match': 'Match {m} today with {n}.',
+    'social.note_new': '{m} new players observed',
+    'social.note_same': 'No new players',
     'social.people': 'observed',
     'social.record': 'Record {w}W {l}L / Kills {k} / Deaths {d}',
     'social.rel_acquaintance': 'Acquaintance',
@@ -3932,7 +3941,7 @@ const BM_TEXT_SECTIONS = [
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
-  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_new', 'social.note_same', 'social.you', 'social.bond', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
+  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.bond', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -19894,10 +19903,11 @@ document.addEventListener('DOMContentLoaded', () => {
 // ============================================================================
 // 24-social-demo.js
 // コミュニティマップの試作用: 架空のプレイヤー約500人の世界を作り、「対戦する」のたびに対戦と情報交換を再現する
+//  - 1日に集まって 3〜10 試合を続けて遊ぶ（顔ぶれはほぼ同じ。ときどき途中で帰る人・来る人がいる）。絆の「会った日」が実際に近い増え方になる
 //  - 交換とマージは本番と同じ関数（23-social-data.js）を通す。省いているのは署名だけ
 //  - この端末の本物のデータ（socialSelf）には触らない。画面を読み直すと最初に戻る
 //  - 対人VS とつないだら、このファイルごと削除する
-// 主な定義: createSocialDemo（{ store, date, playMatch() } を返す）
+// 主な定義: createSocialDemo（{ store, date, playMatch(), playDay() } を返す）
 // ============================================================================
 'use strict';
 
@@ -19984,12 +19994,22 @@ function createSocialDemo(seed = 20261223) {
     return (r) => r.a === p || r.b === p || hash01(p + r.a + r.b) < chance;
   }
 
+  let session = null;   // その日の集まり: { party, left: 残り試合数, played }
   function playMatch() {
-    if (met.size) day += ri(1, 9);
+    if (!session || !session.left) {
+      if (session) day += ri(1, 9);
+      session = { party: chooseParty(), left: ri(3, 10), played: 0 };
+    } else if (rnd() < 0.12) {
+      // 途中で帰る人・来る人
+      const p = session.party;
+      if (p.length > 1 && rnd() < 0.5) p.splice(ri(0, p.length - 1), 1);
+      else if (p.length < 6) { const come = [...met.keys()].filter((id) => !p.includes(id)); if (come.length) p.push(pick(come)); }
+    }
+    session.left--; session.played++;
     const date = iso(day);
-    const party = chooseParty();
+    const party = session.party.slice();
     let observer = null;
-    if (party.length === 6 || (party.length >= 3 && rnd() < 0.25)) observer = party.pop();
+    if (party.length === 6 || (party.length >= 3 && rnd() < 0.25)) observer = party.splice(ri(0, party.length - 1), 1)[0];   // 観戦は交代で
     const ids = [ME, ...party];
     const mode = ids.length >= 3 && rnd() < 0.3 ? 'FFA' : 'TEAM';
     const order = ids.map((id) => ({ id, r: rnd() })).sort((x, y) => x.r - y.r).map((x) => x.id);
@@ -20003,10 +20023,20 @@ function createSocialDemo(seed = 20261223) {
     for (const id of others) met.set(id, (met.get(id) || 0) + 1);
     // 全員からリストを受け取ってマージする
     for (const id of others) mergeSocialPackage(store, buildSocialPackage(world, id, knownBy(id)), date);
-    return { date, mode, others, observer };
+    return { date, mode, others, observer, nth: session.played };
+  }
+  // その日の残り（なければ次に集まる日）を最後まで遊ぶ
+  function playDay() {
+    const others = new Set(), fought = new Set();
+    let n = 0, r;
+    do {
+      r = playMatch(); n++;
+      for (const id of r.others) { others.add(id); if (id !== r.observer) fought.add(id); }
+    } while (session.left);
+    return { date: r.date, others: [...others], observers: [...others].filter((id) => !fought.has(id)), matches: n };
   }
 
-  return { store, playMatch, get date() { return iso(day); } };
+  return { store, playMatch, playDay, get date() { return iso(day); } };
 }
   </script>
   <script>
@@ -20386,17 +20416,19 @@ function showMapNote(text) {
   el.classList.add('show');
 }
 
-function playMapMatch() {
+// wholeDay: その日の残りをまとめて遊ぶ。false なら1試合だけ
+function playMapMatch(wholeDay) {
   const M = communityMap;
   endMapReplay();
   selectMapNode(null);
   const before = snapshotSocialRevs(M.store);
-  const res = M.demo.playMatch();
-  noteSocialChanges(M.store, before, res.others, res.observer);
+  const res = wholeDay ? M.demo.playDay() : M.demo.playMatch();
+  noteSocialChanges(M.store, before, res.others, res.observers || [res.observer]);
   const added = rebuildMapGraph(performance.now());
   M.auto = true;
   renderMapStats();
-  showMapNote(added.length ? tx('social.note_new', { n: res.others.length, m: added.length }) : tx('social.note_same', { n: res.others.length }));
+  const head = wholeDay ? tx('social.note_day', { m: res.matches, n: res.others.length }) : tx('social.note_match', { m: res.nth, n: res.others.length });
+  showMapNote(head + (added.length ? tx('social.note_new', { m: added.length }) : tx('social.note_same')));
   document.getElementById('communityReplayBtn').disabled = false;
   renderCommunityList();
 }
@@ -20516,7 +20548,8 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!cv) return;
   document.getElementById('menuCommunityBtn').addEventListener('click', openCommunityMap);
   document.getElementById('communityCloseBtn').addEventListener('click', closeCommunityMap);
-  document.getElementById('communityMatchBtn').addEventListener('click', playMapMatch);
+  document.getElementById('communityMatchBtn').addEventListener('click', () => playMapMatch(false));
+  document.getElementById('communityDayBtn').addEventListener('click', () => playMapMatch(true));
   document.getElementById('communityReplayBtn').addEventListener('click', startMapReplay);
   document.getElementById('communityResetBtn').addEventListener('click', resetCommunityDemo);
   window.addEventListener('resize', resizeCommunityMap);
@@ -20579,12 +20612,12 @@ const communityList = { view: 'map', sort: 'bond', filter: 'all', query: '', ope
 function snapshotSocialRevs(store) {
   return new Map(Object.values(store.cards).map((c) => [c.id, c.rev]));
 }
-function noteSocialChanges(store, before, others, observer = null) {
+function noteSocialChanges(store, before, others, observers = []) {
   const met = new Set(others);
   communityList.changes = new Map();
   for (const c of Object.values(store.cards)) {
     if (c.id === store.meId) continue;
-    const kind = !before.has(c.id) ? 'new' : c.id === observer ? 'observed' : met.has(c.id) ? 'met' : c.rev > before.get(c.id) ? 'updated' : null;
+    const kind = !before.has(c.id) ? 'new' : observers.includes(c.id) ? 'observed' : met.has(c.id) ? 'met' : c.rev > before.get(c.id) ? 'updated' : null;
     if (kind) communityList.changes.set(c.id, kind);
   }
 }
