@@ -1,3 +1,10 @@
+Ver.1.02.00227.20261223_01-03-43
+- Local VS: QR codes could not be read. The in-game scanner used to silently ignore anything that was not a VS code; a Wi-Fi QR (shown by a host using the ad hoc connection) now gets a message to scan it with the phone's own camera app first, then the host's invite QR here. Other QRs get "this is not a VS invite or reply QR". Scanning continues in both cases.
+- Invite and reply QRs use error correction L instead of M (fewer, larger modules) and are shown larger (up to 320 px / 84% of the width).
+- The camera asks for 1920x1080 (the default was often 640x480). Frames are read alternately as a whole and as the center 70% square in more detail, with an inverted-colors attempt every third frame; photos try all of these. The scan view shows a centered guide frame and a hint (about 20-30 cm away).
+- In a browser comparison with simulated camera frames (QR 22-60% of the frame height, tilted, blurred), the old reading missed about 1 in 4 small tilted codes and the new reading read all of them. Very small, out-of-focus codes still fail either way.
+- tests/smoke.js: new section 51 (fake camera: a Wi-Fi QR shows the guidance and is not taken as an invite, then a small, tilted, blurred invite QR is read).
+
 Ver.1.02.00226.20261223_00-43-25
 - New "Community" button in the main menu: a prototype of the community map. You are at the center; players you met, friends of friends, and unnamed players beyond them spread out in rings. Line thickness is the bond, color is the relationship (comrade / rival / mixed) and brightness is how recently you met. "Play a match" simulates a match and the list exchange with fictional players, and "Replay growth" replays how the community spread. Tap a point for details.
 - Social data foundation: player ID with a signing key, signed player cards, per-pair contact records, merging, bond and relationship calculation, first-observed dates, and export/import functions. Not connected to Local VS yet.
