@@ -2882,7 +2882,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00202.20261222_11-16-47</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00203.20261222_11-19-05</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5236,21 +5236,36 @@ if (window.navigator.standalone === true) document.documentElement.classList.add
 // 古い設定（ステータスバーの裏まで描く black-translucent）のまま追加されたアイコンかどうか。
 // iOS はアイコンを追加した時点の設定を覚えていて、その場合は画面下部に何も描けない帯が残る（WebKit の不具合）。
 // 縦画面でページの上端に安全領域（ステータスバーの高さ）があれば、その設定で動いている。見つけたら、表示を合わせて入れ直しを案内する
-function detectTranslucentStatusBar() {
-  if (window.navigator.standalone !== true) return;
+// 判定は起動時に縦画面で1回だけ（横画面で起動したら、最初に縦画面になったとき）。
+// 回転の途中は向きの判定と安全領域の値が一時的に食い違い、正しい設定でも上端に余白があるように見えることがあるため、
+// 回転のたびには調べない。さらに 0.5 秒あけて 2 回測り、両方ともステータスバーの高さ（20px 超）があるときだけ古い設定とみなす
+let translucentChecked = false;
+function readSafeTopProbe() {
   const portrait = window.matchMedia ? window.matchMedia('(orientation: portrait)').matches : window.innerHeight >= window.innerWidth;
   const probe = document.getElementById('safeTopProbe');
-  if (!portrait || !probe) return;
-  if (probe.getBoundingClientRect().top > 0 && !document.documentElement.classList.contains('ios-translucent')) {
+  if (!portrait || !probe || window.innerHeight < window.innerWidth) return null;
+  return probe.getBoundingClientRect().top;
+}
+function detectTranslucentStatusBar() {
+  if (translucentChecked || window.navigator.standalone !== true) return;
+  const first = readSafeTopProbe();
+  if (first === null) return;   // 横画面: 縦画面になってから調べる
+  translucentChecked = true;
+  if (first <= 20) return;
+  setTimeout(() => {
+    const second = readSafeTopProbe();
+    if (second === null || second <= 20 || document.documentElement.classList.contains('ios-translucent')) return;
     document.documentElement.classList.add('ios-translucent');
     if (typeof compassTopOffset !== 'undefined') compassTopOffset = null;
     let shown = false;
     try { shown = sessionStorage.getItem('bm.reinstallNotice') === '1'; sessionStorage.setItem('bm.reinstallNotice', '1'); } catch (_) {}
-    if (!shown) openHomeInstallGuide('reinstall');
-  }
+    // 案内はメインメニューにいるときだけ（バトル中は出さない）
+    const playing = typeof gameModeState !== 'undefined' && gameModeState.screen === 'PLAYING';
+    if (!shown && !playing) openHomeInstallGuide('reinstall');
+  }, 500);
 }
-window.addEventListener('orientationchange', () => setTimeout(detectTranslucentStatusBar, 400));
-window.addEventListener('resize', detectTranslucentStatusBar);
+// 横画面で起動したときだけ、最初に縦画面になったところで調べる（回転が落ち着いてから）
+window.addEventListener('orientationchange', () => { if (!translucentChecked) setTimeout(detectTranslucentStatusBar, 800); });
 
 let homeInstallPrompt = null;
 window.addEventListener('beforeinstallprompt', (e) => {

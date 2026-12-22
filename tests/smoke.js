@@ -2536,6 +2536,26 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 45. ホーム画面アプリ: 縦横を往復しても「アイコンを入れ直して」の案内を出さない（判定は起動時に1回だけ） ---
+  if (want('45')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(async () => {
+      Object.defineProperty(navigator, 'standalone', { get: () => true, configurable: true });
+      // 起動時は正しい設定（上端 0）。回転の途中で一時的に余白があるように見える
+      detectTranslucentStatusBar();
+      const probe = document.getElementById('safeTopProbe');
+      probe.getBoundingClientRect = () => ({ top: 47, bottom: 47, left: 0, right: 0, width: 0, height: 0 });
+      window.dispatchEvent(new Event('resize'));
+      window.dispatchEvent(new Event('orientationchange'));
+      await new Promise((res) => setTimeout(res, 1500));
+      return { cls: document.documentElement.classList.contains('ios-translucent'), open: document.getElementById('homeInstallOverlay').classList.contains('open') };
+    });
+    check('ホーム画面アプリ: 縦横を往復しても入れ直しの案内と表示の補正を出さない', !r.cls && !r.open, r);
+    check('ホーム画面アプリの判定: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
