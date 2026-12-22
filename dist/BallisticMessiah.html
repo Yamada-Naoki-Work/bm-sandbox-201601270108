@@ -1349,7 +1349,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .reticle-tag {
   opacity: 0.8;
   position: absolute;
-  bottom: calc(50% + 112px);
+  top: calc(50% + 36px);   /* 中央の円（.reticle-ring、半径 32px）の外縁のすぐ下 */
   left: 50%;
   transform: translateX(-50%);
   font-size: 10px;
@@ -1485,7 +1485,6 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 }
 
 .hud-top-left.minimized #statusPanel { display: none; }
-.hud-top-left.minimized .action-toast { display: none; }
 
 .panel-glass {
   background: rgba(var(--c-panel-bg), 0.8);
@@ -1530,6 +1529,18 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .bar-lock { width: 0%; height: 100%; background: linear-gradient(90deg, rgb(var(--c-amber-500)), rgb(var(--c-red-500))); }
 
 .action-toast {
+  /* レティクルの上（中心から 112px 上が下端）。HUD の最小化に関係なく常に出す */
+  opacity: 0.8;
+  position: absolute;
+  bottom: calc(50% + 112px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: calc(100vw - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: rgba(var(--c-slate-900), 0.88);
   border-left: 3px solid rgb(var(--c-sky-400));
   padding: 4px 8px;
@@ -2175,15 +2186,10 @@ body.killcam .reticle-box { visibility: hidden; }
 .boot-notice-inner { width: min(360px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-notice-gold)); }
 .boot-notice-body { font-size: 14px; font-weight: 700; line-height: 1.8; color: rgb(var(--c-slate-200)); }
-.title-logo { width: min(360px, 88vw, 70vh); }
-.title-logo-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.title-logo-sub {
-  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 12px;
-  fill: rgb(var(--c-slate-200));
-}
-.title-logo-main {
-  font-family: "Times New Roman", "Hiragino Mincho ProN", Georgia, serif; font-size: 58px; font-weight: 700; letter-spacing: 7px;
-  stroke: rgba(var(--c-amber-700), 0.6); stroke-width: 0.6;
+.title-logo {
+  /* 1行・白一色。フォントは画面の標準のまま */
+  font-size: clamp(22px, 7vw, 44px); font-weight: 900; letter-spacing: 0.12em; padding-left: 0.12em;
+  white-space: nowrap; color: rgb(var(--c-white));
 }
 .title-tap {
   margin-top: 4vh; font-size: 14px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em;
@@ -2349,41 +2355,7 @@ body.killcam .reticle-box { visibility: hidden; }
     </div>
   </div>
   <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="BALLISTIC MESSIAH">
-    <div class="title-logo" aria-hidden="true">
-      <svg class="title-logo-svg" viewBox="0 0 360 250" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="titleGold" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style="stop-color: rgb(var(--c-amber-100))"/>
-            <stop offset="0.48" style="stop-color: rgb(var(--c-notice-gold))"/>
-            <stop offset="1" style="stop-color: rgb(var(--c-amber-700))"/>
-          </linearGradient>
-          <linearGradient id="titleSteel" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style="stop-color: rgb(var(--c-white))"/>
-            <stop offset="1" style="stop-color: rgb(var(--c-slate-500))"/>
-          </linearGradient>
-          <radialGradient id="titleHaloGlow" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0.55" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0"/>
-            <stop offset="0.8" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0.22"/>
-            <stop offset="1" style="stop-color: rgb(var(--c-notice-gold)); stop-opacity: 0"/>
-          </radialGradient>
-        </defs>
-        <!-- 光輪（照準の目盛り付き）と縦の刃: ダークファンタジー×ミリタリー。文字の上に置く -->
-        <circle cx="180" cy="66" r="62" fill="url(#titleHaloGlow)"/>
-        <circle cx="180" cy="66" r="48" fill="none" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1.6" stroke-opacity="0.75"/>
-        <circle cx="180" cy="66" r="41" fill="none" style="stroke: rgb(var(--c-notice-gold))" stroke-width="0.6" stroke-opacity="0.45" stroke-dasharray="2 5"/>
-        <g style="stroke: rgb(var(--c-notice-gold))" stroke-width="2" stroke-opacity="0.8">
-          <line x1="126" y1="66" x2="138" y2="66"/><line x1="222" y1="66" x2="234" y2="66"/>
-        </g>
-        <path d="M180 0 L185.5 50 L180 128 L174.5 50 Z" fill="url(#titleSteel)" opacity="0.8"/>
-        <path d="M156 50 L204 50 L200 55 L160 55 Z" fill="url(#titleSteel)" opacity="0.75"/>
-        <!-- 文字 -->
-        <text x="180" y="158" text-anchor="middle" class="title-logo-sub">BALLISTIC</text>
-        <text x="180" y="214" text-anchor="middle" class="title-logo-main" fill="url(#titleGold)">MESSIAH</text>
-        <line x1="40" y1="232" x2="166" y2="232" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1" stroke-opacity="0.6"/>
-        <line x1="194" y1="232" x2="320" y2="232" style="stroke: rgb(var(--c-notice-gold))" stroke-width="1" stroke-opacity="0.6"/>
-        <path d="M180 227 L185 232 L180 237 L175 232 Z" style="fill: rgb(var(--c-notice-gold))"/>
-      </svg>
-    </div>
+    <div class="title-logo">BALLISTIC MESSIAH</div>
     <div class="title-tap" data-i18n="intro.tap_to_start">TAP TO START</div>
     <div class="build-version-footer title-version" id="titleVersion"></div>
   </div>
@@ -2713,6 +2685,8 @@ body.killcam .reticle-box { visibility: hidden; }
       <div class="reticle-cross"></div>
       <div class="reticle-tag hidden" id="reticleTag"></div>
     </div>
+    <!-- 行動の通知（showActionFeedback）。レティクルの上（以前ロックオン中の距離を出していた場所）に常に出す -->
+    <div class="action-toast" id="actionToast" data-i18n="toast.initial">左右腕独立武装・曲線HUD稼働中</div>
 
     <!-- 6方向ラジアル武器換装表示（8, 9, 10時＝左手 / 2, 3, 4時＝右手） -->
     <div class="weapon-radial-overlay" id="weaponRadialOverlay">
@@ -2761,7 +2735,6 @@ body.killcam .reticle-box { visibility: hidden; }
           <div class="bar-track"><div class="bar-lock" id="lockFill"></div></div>
         </div>
       </div>
-      <div class="action-toast" id="actionToast" data-i18n="toast.initial">左右腕独立武装・曲線HUD稼働中</div>
     </div>
 
     <div class="hud-top-right minimized" id="hudTopRight">
@@ -2885,7 +2858,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00193.20261222_10-02-36</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00194.20261222_10-12-42</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

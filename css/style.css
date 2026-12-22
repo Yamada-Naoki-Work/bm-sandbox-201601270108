@@ -1330,7 +1330,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .reticle-tag {
   opacity: 0.8;
   position: absolute;
-  bottom: calc(50% + 112px);
+  top: calc(50% + 36px);   /* 中央の円（.reticle-ring、半径 32px）の外縁のすぐ下 */
   left: 50%;
   transform: translateX(-50%);
   font-size: 10px;
@@ -1466,7 +1466,6 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 }
 
 .hud-top-left.minimized #statusPanel { display: none; }
-.hud-top-left.minimized .action-toast { display: none; }
 
 .panel-glass {
   background: rgba(var(--c-panel-bg), 0.8);
@@ -1511,6 +1510,18 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .bar-lock { width: 0%; height: 100%; background: linear-gradient(90deg, rgb(var(--c-amber-500)), rgb(var(--c-red-500))); }
 
 .action-toast {
+  /* レティクルの上（中心から 112px 上が下端）。HUD の最小化に関係なく常に出す */
+  opacity: 0.8;
+  position: absolute;
+  bottom: calc(50% + 112px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 12;
+  pointer-events: none;
+  white-space: nowrap;
+  max-width: calc(100vw - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
   background: rgba(var(--c-slate-900), 0.88);
   border-left: 3px solid rgb(var(--c-sky-400));
   padding: 4px 8px;
@@ -2156,15 +2167,10 @@ body.killcam .reticle-box { visibility: hidden; }
 .boot-notice-inner { width: min(360px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-notice-gold)); }
 .boot-notice-body { font-size: 14px; font-weight: 700; line-height: 1.8; color: rgb(var(--c-slate-200)); }
-.title-logo { width: min(360px, 88vw, 70vh); }
-.title-logo-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.title-logo-sub {
-  font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 19px; font-weight: 800; letter-spacing: 12px;
-  fill: rgb(var(--c-slate-200));
-}
-.title-logo-main {
-  font-family: "Times New Roman", "Hiragino Mincho ProN", Georgia, serif; font-size: 58px; font-weight: 700; letter-spacing: 7px;
-  stroke: rgba(var(--c-amber-700), 0.6); stroke-width: 0.6;
+.title-logo {
+  /* 1行・白一色。フォントは画面の標準のまま */
+  font-size: clamp(22px, 7vw, 44px); font-weight: 900; letter-spacing: 0.12em; padding-left: 0.12em;
+  white-space: nowrap; color: rgb(var(--c-white));
 }
 .title-tap {
   margin-top: 4vh; font-size: 14px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em;

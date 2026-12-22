@@ -1,3 +1,8 @@
+Ver.1.02.00194
+- Title screen: the logo is now a single white line "BALLISTIC MESSIAH" in the standard UI font; logo mark removed.
+- The action notice (e.g. "Altitude 10 m: controls online") is always shown (no longer hidden while the HUD is minimized) and sits above the reticle, where the lock-on distance used to be.
+- Lock-on distance moved to just below the outer edge of the central reticle circle.
+
 Ver.1.02.00193
 - New startup flow: a notice screen (#050505 background, header "注意" in #FFCC88, prototype / do-not-distribute message) fades in over 0.3 s and fades out after 3 s or on tap; then the title screen fades in with the BALLISTIC MESSIAH logo, a slowly blinking "TAP TO START" and the version at the in-game position; tapping fades out to the main menu. Shown only at launch; the main menu keeps loading in the background.
 
