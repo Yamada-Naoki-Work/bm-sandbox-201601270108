@@ -237,6 +237,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
   clearWreckCollapsePose(e.rig);   // 再出撃したら撃破の崩れた姿勢を戻す
   e.rig.root.position.copy(m.pos);
+  applyStepLift(m, e.rig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
   updateLegYawPose(e.rig, m, dt);
   e.rig.pelvisGroup.position.y = 0.84;
   applyStableBurstAnchorPose(e.rig, m.stableAnchor);

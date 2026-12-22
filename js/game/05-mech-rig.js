@@ -796,3 +796,25 @@ function switchPlayerFrameStyle(newStyle) {
   playerRig.root.visible = wasVisible;
   syncRigArmWeapons();
 }
+
+
+// ---------------------------------------------------------------- 段差で機体のモデルを滑らかに持ち上げる（見た目だけ）
+// 段差（最大 1.25m）を登る・降りると、機体の座標は 1 刻みで飛ぶ。モデル（rig.root）だけを飛んだ分の位置から
+// STEP_LIFT_TIME 秒かけて追いつかせる（跳ね返らないばね）。座標・当たり判定・弾の出る位置（MUZZLE_*_OFFSET）は座標のまま。
+// rig.root.position.copy(m.pos) の直後に呼ぶ。自機・ライバル機（対人VS の相手の補間の飛びも滑らかになる）
+const STEP_LIFT_MIN = 0.03;   // 1 刻みでこれ未満の上下の飛びは無視
+const STEP_LIFT_MAX = 2.0;    // これ以上の飛び（再出撃・カタパルト）は吸収しない
+function applyStepLift(m, rig, dt) {
+  const st = m.stepLift || (m.stepLift = { offset: 0, vel: 0, prevY: m.pos.y });
+  const dy = m.pos.y - st.prevY - m.vel.y * dt;
+  st.prevY = m.pos.y;
+  if (m.isDestroyed || Math.abs(dy) >= STEP_LIFT_MAX) { st.offset = 0; st.vel = 0; }
+  else if (Math.abs(dy) >= STEP_LIFT_MIN) st.offset = THREE.MathUtils.clamp(st.offset - dy, -STEP_LIFT_MAX, STEP_LIFT_MAX);
+  if (st.offset !== 0 || st.vel !== 0) {
+    const w = 4 / Math.max(0.02, MECH_PARAMS.STEP_LIFT_TIME);
+    st.vel += (-w * w * st.offset - 2 * w * st.vel) * dt;
+    st.offset += st.vel * dt;
+    if (Math.abs(st.offset) < 1e-3 && Math.abs(st.vel) < 1e-2) { st.offset = 0; st.vel = 0; }
+  }
+  rig.root.position.y = m.pos.y + st.offset;
+}

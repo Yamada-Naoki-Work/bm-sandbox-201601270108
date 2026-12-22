@@ -389,6 +389,7 @@ function updateMechRig(dt, elapsedSec) {
   mech.slideBlendFactor += (targetSlideBlend - mech.slideBlendFactor) * (1.0 - Math.exp(-blendRate * dt));
 
   playerRig.root.position.copy(mech.pos);
+  applyStepLift(mech, playerRig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
   updateLegYawPose(playerRig, mech, dt);   // 安定射撃モード中は下半身を固定し、上半身だけで照準（05-mech-rig.js）
 
   const isRetroThrusting = mech.airBrakeActive && mech.airBrakeTimer > 0;

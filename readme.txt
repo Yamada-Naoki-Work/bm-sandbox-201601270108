@@ -1,3 +1,6 @@
+Ver.1.02.00204
+- Stepping up/down ledges: the mech model (yours and the rival's) now rises/drops smoothly over STEP_LIFT_TIME (0.12 s) instead of snapping. Visual only: position, hit detection and muzzle positions are unchanged. Tunable in the parameter editor.
+
 Ver.1.02.00203
 - Fixed the "reinstall the Home Screen icon" notice appearing by mistake after rotating between portrait and landscape. The old-icon check now runs only once at launch in portrait (or on the first switch to portrait), needs two stable readings 0.5 s apart, and never opens the notice during battle.
 

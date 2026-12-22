@@ -2503,6 +2503,7 @@ async function openPage(browser, opts = {}) {
       mech.pos.y += 1.0;
       window.__step(1);
       out.jumpY = +camJump.offset.y.toFixed(2);
+      out.modelDy = +(playerRig.root.position.y - mech.pos.y).toFixed(2);
       // 描画のあいだだけカメラを下げ、向きは変えない
       const before = camera.position.clone(), q = camera.quaternion.clone();
       applyCameraJumpBeforeRender();
@@ -2510,7 +2511,10 @@ async function openPage(browser, opts = {}) {
       out.sameQuat = camera.quaternion.equals(q);
       restoreCameraAfterJump();
       out.restored = camera.position.equals(before);
-      window.__step(9);   // 0.17 秒
+      window.__step(4);   // 0.08 秒
+      out.model008 = +(playerRig.root.position.y - mech.pos.y).toFixed(2);
+      window.__step(5);   // 0.17 秒
+      out.model017 = +Math.abs(playerRig.root.position.y - mech.pos.y).toFixed(3);
       out.at017 = +camJump.offset.y.toFixed(2);
       window.__step(9);   // 0.32 秒
       out.at032 = +Math.abs(camJump.offset.y).toFixed(3);
@@ -2531,6 +2535,7 @@ async function openPage(browser, opts = {}) {
     });
     check('カメラの吸収: 止まっている・ふだんの移動では吸収しない', r.still < 0.01 && r.boost < 0.05, r);
     check('カメラの吸収: 1m 上へ飛ぶと描画のカメラは 1m 下から追いつき（向きは不変・描画後に戻す）、0.32 秒でほぼ追いつく', r.jumpY < -0.85 && r.renderDy < -0.85 && r.sameQuat && r.restored && r.at017 < -0.15 && r.at032 < 0.12, r);
+    check('段差: 機体のモデルは飛んだ分の下から 0.12 秒ほどで追いつく（座標は飛んだ先のまま）', r.modelDy < -0.6 && r.model008 < -0.05 && r.model008 > -0.6 && r.model017 < 0.05, r);
     check('カメラの吸収: 横の押し戻しは短く吸収、遅れは 1.5m まで、瞬間移動は吸収しない', r.pushX < -0.25 && r.pushAt015 < 0.06 && r.capped <= 1.5 && r.teleport === 0, r);
     check('カメラの吸収: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

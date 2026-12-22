@@ -50,7 +50,8 @@ const MECH_PARAMS = {
   COVER_POP_TIME: 0.4,
   CAM_JUMP_TIME_V: 0.25,
   CAM_JUMP_TIME_H: 0.12,
-  CAM_JUMP_MAX: 1.5
+  CAM_JUMP_MAX: 1.5,
+  STEP_LIFT_TIME: 0.12
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -116,6 +117,7 @@ const MECH_PARAM_GROUPS = [
   { title: 'カメラ（段差・押し戻しの吸収）', items: [
     { key: 'CAM_JUMP_TIME_V', label: '上下の飛びを吸収する時間（秒）' },
     { key: 'CAM_JUMP_TIME_H', label: '左右・前後の飛びを吸収する時間（秒）' },
-    { key: 'CAM_JUMP_MAX', label: '遅れの上限（m）' }
+    { key: 'CAM_JUMP_MAX', label: '遅れの上限（m）' },
+    { key: 'STEP_LIFT_TIME', label: '段差で機体のモデルを持ち上げる時間（秒）' }
   ] }
 ];
