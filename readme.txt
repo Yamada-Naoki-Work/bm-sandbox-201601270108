@@ -1,3 +1,8 @@
+Ver.1.02.00235.20261223_02-27-47
+- Community map: new layout. Players are grouped into separate "islands" by who plays with whom, instead of being lined up on rings (which turned into one big circle with many players). Islands with your deepest bonds are closest to you.
+- Matches between groups are drawn as one band between the islands: thicker = stronger ties, color = the most common relationship. Lines from you are fainter for shallow bonds. Selecting a player shows that player's individual lines.
+- Names that would cover other players' icons are hidden until you zoom in, and the header and buttons stay readable when the map is zoomed.
+
 Ver.1.02.00234.20261223_02-16-33
 - Community map: friends of friends who have played each other are now connected even when you know them through different friends. Groups gather into visible clusters, and the lines between clusters show how groups are linked.
 - The ID of a player the receiver may not know is sent only as a salted hash that changes every time; it can be matched only by someone who already observes that player, and is discarded otherwise.

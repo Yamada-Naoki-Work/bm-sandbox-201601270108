@@ -1,8 +1,9 @@
 // ============================================================================
 // 25-social-map.js
-// コミュニティマップ（メインメニューの「コミュニティ」）: 自分を中心に、観測できたプレイヤーの広がりを同心円で見せる
-//  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友人の友人。観測するのはここまで（SOCIAL_MAX_HOP）
-//  - 友人の友人どうしも、対戦していれば線でつなぐ。つながりの濃い集まりが、離れたかたまり（クラスター）に見えるように並べる
+// コミュニティマップ（メインメニューの「コミュニティ」）: 自分を中心に、観測できたプレイヤーの広がりを見せる
+//  - 会った人はエンブレム、友人の友人は白い点。観測するのはここまで（SOCIAL_MAX_HOP）
+//  - よく対戦している人どうしを1つの集団とみなし、集団ごとに「島」にまとめる。絆の深い人のいる島ほど自分の近く
+//  - 集団をまたぐ対戦は、島と島を結ぶ帯で見せる（太いほど結びつきが強い）
 //  - 線の太さ = 絆の深さ、線の色 = 関係の種類、線の明るさ = 最近会ったか
 //  - 対戦のあと、新しく観測した人と線が内側から順に灯る。「広がりを再生」は、最初の1人から今日までを観測した日の順に見せる
 //  - 絆に報酬はない。レベルや数値にせず、線の太さと中心からの近さだけで見せる
@@ -13,7 +14,7 @@
 
 const communityMap = {
   open: false, demo: null, store: null, graph: null,
-  nodes: new Map(), edges: [], bands: [], heat: 0,
+  nodes: new Map(), edges: [], groups: [], bridges: [], R: 90, heat: 0,
   cam: { x: 0, y: 0, s: 1 }, auto: true, selected: null, path: new Set(),
   replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, raf: 0, dirty: true
 };
@@ -41,15 +42,6 @@ function mapMonthsAgo(last, now) {
 function rebuildMapGraph(now) {
   const M = communityMap, store = M.store, g = socialGraph(store);
   M.graph = g;
-  const counts = [];
-  for (const [id, hop] of g.hop) counts[hop] = (counts[hop] || 0) + 1;
-  // 層の内側と外側の半径。人数が増えたら層を広げる
-  M.bands = [{ in: 0, out: 26 }];
-  for (let h = 1; h < counts.length; h++) {
-    const inner = M.bands[h - 1].out + (h === 1 ? 34 : 18), gap = mapKind(h).gap;
-    const outer = Math.max(inner + (h === 1 ? 62 : 84), Math.sqrt(inner * inner + counts[h] * gap * gap * (h === 1 ? 0.62 : 1.15)));
-    M.bands.push({ in: inner, out: outer });
-  }
   for (const id of [...M.nodes.keys()]) if (!g.hop.has(id)) M.nodes.delete(id);
   const order = [...g.hop.keys()];   // 内側から順
   const added = [];
@@ -59,21 +51,14 @@ function rebuildMapGraph(now) {
     let n = M.nodes.get(id);
     if (!n) {
       const p = parent && M.nodes.get(parent);
-      let ang = mapHash01(id) * Math.PI * 2;
-      if (hop === 1) ang = widestMapAngle(M);
-      else if (p) ang = Math.atan2(p.y, p.x) + (mapHash01(id) - 0.5) * 0.7;
-      const r0 = p ? Math.hypot(p.x, p.y) + 12 : 0;
-      n = { id, x: hop ? Math.cos(ang) * r0 : 0, y: hop ? Math.sin(ang) * r0 : 0, vx: 0, vy: 0, born: 0 };
+      const ang = mapHash01(id) * Math.PI * 2;
+      n = { id, x: p ? p.x + Math.cos(ang) * 14 : 0, y: p ? p.y + Math.sin(ang) * 14 : 0, vx: 0, vy: 0, born: 0 };
       M.nodes.set(id, n);
       n.born = reduced ? -1e9 : now + (hop <= 1 ? 100 : 450 + (hop - 2) * 520 + mapHash01(id + 'd') * 520);
       if (hop) added.push(n);
     }
     n.hop = hop; n.parent = parent;
-    const band = M.bands[hop];
-    if (hop === 0) n.tr = 0;
-    else if (hop === 1) {
-      n.tr = band.in + (band.out - band.in) * (1 - socialBondDepth(store.contacts[socialPairKey(store.meId, id)]));
-    } else n.tr = band.in + (band.out - band.in) * (0.12 + 0.76 * mapHash01(id + 'r'));
+    n.bond = hop === 1 ? socialBondDepth(store.contacts[socialPairKey(store.meId, id)]) : 0;
     n.first = store.first[id] || '';
   }
   const before = new Set(M.edges.map((e) => e.key));
@@ -90,7 +75,7 @@ function rebuildMapGraph(now) {
       first: store.first[key] || '', born: before.has(key) ? -1e9 : Math.max(a.born, b.born, now + 200) });
   }
   M.edges.sort((x, y) => (x.mine - y.mine) || (x.depth - y.depth));
-  assignMapAngles(M, new Set(added));
+  placeMapGroups(M, new Set(added));
   M.heat = 1;
   M.dirty = true;
   return added;
@@ -139,14 +124,14 @@ function groupMapNodes(list, links) {
   return new Map(list.map((n, i) => [n, owner[i]]));
 }
 
-// 目標の向きを決める: 集団ごとに1周を分け合い、間を空ける。結びつきのある集団は隣に、集団の中では知り合いどうしを近くに置く
-//  1周を 240 の向きに分け、1人ずつ「知り合いとの離れ具合 ＋ その向きの混み具合 ＋ いまの向きからのずれ」が最も小さい向きへ移す（自分の集団の範囲の中だけ）
-//  集団の順番も人の向きも、いまの並びをなるべく残す
-const MAP_DIRS = 240;
-const MAP_ANGLE_COST = { near: 1.6, crowd: 0.5, keep: 0.12, sweeps: 10 };
-function assignMapAngles(M, added) {
-  const N = MAP_DIRS, C = MAP_ANGLE_COST, TAU = Math.PI * 2, gapOf = (a, b) => { const d = Math.abs(a - b) % N; return d > N / 2 ? N - d : d; };
+// 集団ごとに1つの「島」を作り、島どうしが重ならないように自分のまわりへ詰める
+//  - 島の大きさは人数で決まる。絆の深い人がいる島ほど自分の近くに置く
+//  - 結びつきのある島どうしは近くに、前からある島はなるべく今の場所の近くに置く
+//  - 集団をまたぐ線は、島と島を結ぶ1本の帯（bridges）にまとめる。色は、いちばん多い関係の色
+const MAP_ISLAND = { me: 40, gap: 24, dirs: 72, step: 8 };
+function placeMapGroups(M, added) {
   const list = [...M.nodes.values()].filter((n) => n.hop).sort((x, y) => x.hop - y.hop || (x.id < y.id ? -1 : 1));
+  M.groups = []; M.bridges = []; M.R = 90;
   if (!list.length) return;
   const links = new Map(list.map((n) => [n, []]));
   for (const e of M.edges) {
@@ -154,8 +139,7 @@ function assignMapAngles(M, added) {
     const w = 1 + 1.5 * e.depth;
     links.get(e.a).push({ n: e.b, w }); links.get(e.b).push({ n: e.a, w });
   }
-  // 集団と、必要な幅
-  const groupOf = groupMapNodes(list, links), groups = [];
+  const groupOf = groupMapNodes(list, links);
   // 2人以下の集団は、いちばん結びつきの強い集団に入れる
   const sizeOf = new Map();
   for (const g of groupOf.values()) sizeOf.set(g, (sizeOf.get(g) || 0) + 1);
@@ -166,97 +150,61 @@ function assignMapAngles(M, added) {
     const to = [...pull].sort((x, y) => y[1] - x[1])[0];
     if (to) for (const n of mine) groupOf.set(n, to[0]);
   }
+  const byId = new Map();
   for (const n of list) {
-    const g = groupOf.get(n);
-    (groups[g] || (groups[g] = { list: [], count: [0, 0, 0], cx: 0, cy: 0 })).list.push(n);
+    const k = groupOf.get(n);
+    if (!byId.has(k)) byId.set(k, { list: [], x: 0, y: 0, r: 0, area: 0, close: 0, first: '9999', born: Infinity, tie: new Map() });
+    const g = byId.get(k);
+    g.list.push(n); n.group = g;
+    g.area += mapKind(n.hop).gap ** 2 * 0.82;
+    g.close = Math.max(g.close, n.bond);
+    if (n.first < g.first) g.first = n.first;
+    g.born = Math.min(g.born, n.born);
   }
-  for (let i = groups.length - 1; i >= 0; i--) if (!groups[i]) groups.splice(i, 1);
+  const groups = [...byId.values()].sort((x, y) => y.close - x.close || y.list.length - x.list.length || (x.list[0].id < y.list[0].id ? -1 : 1));
+  for (const n of list) for (const l of links.get(n)) if (l.n.group !== n.group) n.group.tie.set(l.n.group, (n.group.tie.get(l.n.group) || 0) + l.w);
+  const done = [];
   for (const g of groups) {
+    g.r = Math.max(17, Math.sqrt(g.area / Math.PI) + 5);
     const old = g.list.filter((n) => !added.has(n));
-    for (const n of old.length ? old : g.list) { const r = Math.hypot(n.x, n.y) || 1; g.cx += n.x / r; g.cy += n.y / r; }
-    for (const n of g.list) g.count[n.hop]++;
-    g.mean = Math.atan2(g.cy, g.cx);
-    g.span = 0.16;
-    for (const h of [1, 2]) {
-      if (!g.count[h]) continue;
-      const b = M.bands[h], rows = Math.max(1, (b.out - b.in) / mapKind(h).gap * (h === 1 ? 0.75 : 0.85));
-      g.span = Math.max(g.span, g.count[h] * mapKind(h).gap / rows / ((b.in + b.out) / 2));
-    }
-  }
-  groups.sort((x, y) => x.mean - y.mean || (x.list[0].id < y.list[0].id ? -1 : 1));
-  const need = groups.reduce((t, g) => t + g.span, 0), shrink = Math.min(1, TAU * 0.86 / need);
-  // 集団の間隔。結びつきのある集団どうしは、人数が少ないうちは離しすぎない（人が増えるにつれて1周に広がる）
-  const space = (TAU - need * shrink) / groups.length, tiedSpace = Math.min(space, 0.25 + 0.02 * list.length);
-  // 結びつきのある集団が隣り合うように、順番を入れ替えてみる（はっきり良くなるときだけ）
-  const at = new Map(), tie = groups.map(() => new Map());
-  const lay = (order) => { let p = 0; for (const g of order) { at.set(g, p + g.span * shrink / 2); p += g.span * shrink + (tie[g.i].size ? tiedSpace : space); } };
-  groups.forEach((g, i) => { g.i = i; for (const n of g.list) n.group = g; });
-  for (const n of list) for (const l of links.get(n)) if (l.n.group !== n.group) tie[n.group.i].set(l.n.group, (tie[n.group.i].get(l.n.group) || 0) + l.w);
-  const cost = (order) => { lay(order); let t = 0; for (const g of order) for (const [o, w] of tie[g.i]) { const d = Math.abs(at.get(g) - at.get(o)); t += w * Math.min(d, TAU - d); } return t; };
-  let order = groups.slice(), now = cost(order);
-  for (let round = 0; round < 6; round++) {
-    let better = false;
-    for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) {
-      const t = order.slice(); [t[i], t[j]] = [t[j], t[i]];
-      const c = cost(t);
-      if (c < now * 0.93) { order = t; now = c; better = true; }
-    }
-    if (!better) break;
-  }
-  lay(order);
-  // 全体の回転は、いまの向きとのずれがいちばん小さくなるように
-  let sx = 0, sy = 0;
-  for (const g of order) { const d = g.mean - at.get(g); sx += Math.cos(d) * g.list.length; sy += Math.sin(d) * g.list.length; }
-  const turn = Math.atan2(sy, sx), toDir = (r) => Math.round(((r / TAU) % 1 + 1) % 1 * N) % N;
-  const layers = [];
-  for (const g of order) {
-    const mid = at.get(g) + turn, half = Math.max(1, Math.round(g.span * shrink / 2 / TAU * N)), c = toDir(mid);
-    g.dirs = Array.from({ length: half * 2 + 1 }, (_, i) => (c - half + i + N) % N);
-    for (const n of g.list) {
-      const cur = toDir(Math.atan2(n.y, n.x) + mid - g.mean);   // 集団ごと動く分は、ずれに数えない
-      n.dir = g.dirs.reduce((b, d) => (gapOf(d, cur) < gapOf(b, cur) ? d : b), g.dirs[0]);
-      n.fixed = added.has(n) ? -1 : n.dir;
-      (layers[n.hop] || (layers[n.hop] = [])).push(n);
-    }
-  }
-  const kernels = layers.map((l, h) => {
-    const mid = (M.bands[h].in + M.bands[h].out) / 2, width = Math.max(4, mapKind(h).gap * 1.5 / (TAU * mid) * N);
-    return Array.from({ length: N }, (_, i) => C.crowd * Math.max(0, 1 - Math.min(i, N - i) / width));
-  });
-  const load = layers.map(() => new Float64Array(N));
-  const put = (n, sign) => { const L = load[n.hop], K = kernels[n.hop]; for (let i = 0; i < N; i++) L[i] += sign * K[(i - n.dir + N) % N]; };
-  const placed = new Set();
-  for (const n of list) if (n.fixed >= 0) { put(n, 1); placed.add(n); }
-  for (let sweep = 0; sweep < C.sweeps; sweep++) {
-    for (const n of list) {
-      if (placed.has(n)) put(n, -1);
-      const ls = links.get(n).filter((l) => placed.has(l.n)).map((l) => [l.n.dir, l.w * (l.n.hop <= n.hop ? 1 : 0.35)]);
-      const sum = ls.reduce((t, l) => t + l[1], 0);
-      let best = n.dir, bc = Infinity;
-      for (const i of n.group.dirs) {
-        let c = load[n.hop][i];
-        if (sum) { let t = 0; for (const l of ls) t += l[1] * gapOf(i, l[0]); c += C.near * t / sum / (N / 2) * (1 + Math.sqrt(sum)); }
-        if (n.fixed >= 0) c += C.keep * gapOf(i, n.fixed) / (N / 2);
-        if (c < bc - 1e-9) { bc = c; best = i; }
+    const px = old.reduce((t, n) => t + n.x, 0) / (old.length || 1), py = old.reduce((t, n) => t + n.y, 0) / (old.length || 1);
+    const near = MAP_ISLAND.me + g.r, tied = done.filter((o) => g.tie.has(o)), tieSum = tied.reduce((t, o) => t + g.tie.get(o), 0);
+    let best = Infinity;
+    for (let i = 0; i < MAP_ISLAND.dirs; i++) {
+      const a = (i / MAP_ISLAND.dirs - 0.25) * Math.PI * 2, c = Math.cos(a), q = Math.sin(a);
+      for (let d = near; ; d += MAP_ISLAND.step) {
+        const x = c * d, y = q * d;
+        if (done.some((o) => Math.hypot(o.x - x, o.y - y) < o.r + g.r + MAP_ISLAND.gap)) continue;
+        let cost = d + g.r;   // 外側へ張り出すほど損
+        if (old.length) cost += 0.35 * Math.hypot(px - x, py - y);
+        if (tieSum) { let t = 0; for (const o of tied) t += g.tie.get(o) * (Math.hypot(o.x - x, o.y - y) - o.r - g.r); cost += 0.3 * t / tieSum; }
+        if (cost < best - 1e-9) { best = cost; g.x = x; g.y = y; }
+        break;
       }
-      n.dir = best; put(n, 1); placed.add(n);
     }
+    done.push(g);
+    M.R = Math.max(M.R, Math.hypot(g.x, g.y) + g.r);
   }
-  for (const n of list) n.ta = n.dir / N * TAU;
-}
-// 第1層の点どうしの間が、いちばん空いている向き
-function widestMapAngle(M) {
-  const a = [...M.nodes.values()].filter((n) => n.hop === 1).map((n) => Math.atan2(n.y, n.x)).sort((x, y) => x - y);
-  if (!a.length) return -Math.PI / 2;
-  let best = 0, at = 0;
-  for (let i = 0; i < a.length; i++) {
-    const gap = (i + 1 < a.length ? a[i + 1] : a[0] + Math.PI * 2) - a[i];
-    if (gap > best) { best = gap; at = a[i] + gap / 2; }
+  M.groups = groups;
+  // 島と島を結ぶ帯
+  const pairs = new Map();
+  for (const e of M.edges) {
+    if (e.mine || e.a.group === e.b.group) continue;
+    const i = groups.indexOf(e.a.group), j = groups.indexOf(e.b.group), key = Math.min(i, j) + '|' + Math.max(i, j), w = 1 + 1.5 * e.depth;
+    if (!pairs.has(key)) pairs.set(key, { a: groups[Math.min(i, j)], b: groups[Math.max(i, j)], w: 0, colors: new Map(), first: '9999', born: Infinity });
+    const p = pairs.get(key);
+    p.w += w; p.colors.set(e.color, (p.colors.get(e.color) || 0) + w);
+    if (e.first < p.first) p.first = e.first;
+    p.born = Math.min(p.born, e.born);
   }
-  return at;
+  for (const p of pairs.values()) {
+    const top = [...p.colors].sort((x, y) => y[1] - x[1])[0];
+    p.color = top[1] > p.w * 0.5 ? top[0] : 'slate-300';
+    M.bridges.push(p);
+  }
 }
 
-// 1ステップ動かす。層の半径へ引く力、近い点どうしの反発、目標の向きへ寄る力
+// 1ステップ動かす。自分の島へ戻る力、近い点どうしの反発、島の中で知り合いどうしが寄る力
 function stepMapLayout() {
   const M = communityMap, k = M.heat;
   const cell = 46, grid = new Map(), list = [];
@@ -267,17 +215,13 @@ function stepMapLayout() {
     const c = grid.get(key);
     if (c) c.push(n); else grid.set(key, [n]);
   }
-  // 友人の友人どうしは、つながっていれば引き寄せる（向きだけでなく距離も縮め、かたまりにする）
+  // 島の中では、つながっている人どうしを引き寄せる
   for (const e of M.edges) {
-    if (e.a.hop !== 2 || e.b.hop !== 2 || e.a.group !== e.b.group) continue;   // 集団をまたぐ線では引き寄せない
-    const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || 1, rest = MAP_NODE[2].gap * 1.15;
+    if (e.mine || e.a.group !== e.b.group) continue;
+    const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || 1, rest = (mapKind(e.a.hop).gap + mapKind(e.b.hop).gap) * 0.55;
     if (d <= rest) continue;
-    const f = (d - rest) / d * (0.012 + 0.03 * e.depth) * k;
+    const f = Math.min(1, (d - rest) / d) * (0.012 + 0.03 * e.depth) * k / (1 + (e.a.group.list.length / 9) ** 2);   // 人数の多い島ほど弱く（全員が中心に重なるのを防ぐ）
     e.a.vx += dx * f; e.a.vy += dy * f; e.b.vx -= dx * f; e.b.vy -= dy * f;
-  }
-  for (const n of list) {
-    const r = Math.hypot(n.x, n.y) || 1, f = (n.hop === 2 ? 0.022 : 0.05) * k;
-    n.vx += (Math.cos(n.ta) * r - n.x) * f; n.vy += (Math.sin(n.ta) * r - n.y) * f;
   }
   for (const n of list) {
     const cx = Math.floor(n.x / cell), cy = Math.floor(n.y / cell);
@@ -294,10 +238,10 @@ function stepMapLayout() {
         n.vx += dx * f; n.vy += dy * f;
       }
     }
-    // 第2層は帯の中なら自由。はみ出したときだけ戻す
-    const r = Math.hypot(n.x, n.y) || 1, b = M.bands[n.hop], goal = n.hop === 2 ? Math.min(b.out - 6, Math.max(b.in + 8, r)) : n.tr;
-    const f = (goal - r) / r * (n.hop === 2 ? 0.3 : 0.12) * k;
-    n.vx += n.x * f; n.vy += n.y * f;
+    // 島の外に出た分は強く、中では弱く中心へ。絆の深い人は、島の中でも自分に近い側へ寄る
+    const g = n.group, dx = g.x - n.x, dy = g.y - n.y, d = Math.hypot(dx, dy) || 1, lim = Math.max(2, g.r - mapKind(n.hop).r - 3);
+    const f = (d > lim ? (d - lim) / d * 0.22 + 0.01 : 0.01) * k, gd = Math.hypot(g.x, g.y) || 1, lean = n.hop === 1 ? (0.6 * n.bond - 0.1) * k : -0.2 * k;
+    n.vx += dx * f - g.x / gd * lean; n.vy += dy * f - g.y / gd * lean;
   }
   for (const n of list) {
     n.vx *= 0.62; n.vy *= 0.62;
@@ -321,15 +265,10 @@ function mapEmblemImage(index) {
 }
 function mapNodeShown(n) { return !communityMap.replay || !n.hop || n.first <= communityMap.replay.date; }
 
-// 層の境目の円の半径。いちばん外の円まで画面に収める
-function mapRingRadius(hop) {
-  const b = communityMap.bands;
-  return hop ? (b[hop].out + (hop + 1 < b.length ? b[hop + 1].in : b[hop].out + 18)) / 2 : 0;
-}
 function fitMapCamera(instant) {
   const M = communityMap;
-  let R = 90;
-  for (const n of M.nodes.values()) if (mapNodeShown(n)) R = Math.max(R, Math.hypot(n.x, n.y) + mapKind(n.hop).r + 8, mapRingRadius(n.hop) + 3);
+  let R = M.replay ? 90 : M.R + 6;
+  for (const n of M.nodes.values()) if (mapNodeShown(n)) R = Math.max(R, Math.hypot(n.x, n.y) + mapKind(n.hop).r + 8);
   const availW = Math.max(120, M.w - M.padRight), availH = Math.max(120, M.h - M.padTop - M.padBottom);
   const s = Math.min(1.5, availW / 2 / R, availH / 2 / R);
   const tx0 = -M.padRight / 2 / s, ty = (M.padTop + availH / 2 - M.h / 2) / s;
@@ -350,13 +289,34 @@ function drawMap(now) {
   let busy = false;
   const grow = (born, ms) => { const t = (now - born) / ms; if (t < 1) busy = true; return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3); };
 
-  // 層の境目
+  // 自分からの距離の目安の円
   ctx.lineWidth = 1;
-  const shownHop = [...M.nodes.values()].reduce((m, n) => (mapNodeShown(n) ? Math.max(m, n.hop) : m), 0);
-  for (let i = 1; i <= shownHop; i++) {
-    const R = mapRingRadius(i) * s;
-    ctx.strokeStyle = bmRgba('sky-200', 0.17);
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = bmRgba('sky-200', 0.1);
+  for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(cx, cy, (M.R + 4) * i / 3 * s, 0, Math.PI * 2); ctx.stroke(); }
+
+  // 島と、島どうしを結ぶ帯
+  const quiet = M.selected ? 0.35 : 1;
+  for (const b of M.bridges) {
+    if (M.replay && (b.first > M.replay.date || b.a.first > M.replay.date || b.b.first > M.replay.date)) continue;
+    const g = M.replay ? 1 : grow(b.born, 700), dx = b.b.x - b.a.x, dy = b.b.y - b.a.y, d = Math.hypot(dx, dy) || 1;
+    if (!g) continue;
+    // 島の縁から縁へ。自分の上を通らないよう、外側へ少したわませる
+    const x1 = b.a.x + dx / d * b.a.r, y1 = b.a.y + dy / d * b.a.r, x2 = b.b.x - dx / d * b.b.r, y2 = b.b.y - dy / d * b.b.r;
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, md = Math.hypot(mx, my) || 1, bend = d * 0.16;
+    ctx.strokeStyle = bmRgba(b.color, 0.42 * g * quiet);
+    ctx.lineWidth = Math.max(1, Math.min(11, 1 + 1.1 * Math.sqrt(b.w)) * Math.max(0.45, Math.min(1, s)));
+    ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(X(x1), Y(y1)); ctx.quadraticCurveTo(X(mx + mx / md * bend), Y(my + my / md * bend), X(x2), Y(y2)); ctx.stroke();
+  }
+  for (const gr of M.groups) {
+    if (gr.list.length < 2) continue;
+    const part = M.replay ? gr.list.filter(mapNodeShown).length / gr.list.length : grow(gr.born, 700);
+    if (!part) continue;
+    const x = X(gr.x), y = Y(gr.y), rr = (gr.r + 7) * s * (0.6 + 0.4 * part);
+    ctx.fillStyle = bmRgba('slate-800', 0.62 * part);
+    ctx.strokeStyle = bmRgba('sky-200', 0.26 * part);
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
   const sel = M.selected, wScale = Math.max(0.42, Math.min(1.1, s * 1.15));
@@ -365,7 +325,10 @@ function drawMap(now) {
     if (M.replay && (e.first > M.replay.date || !mapNodeShown(e.a) || !mapNodeShown(e.b))) continue;
     const g = M.replay ? 1 : grow(e.born, 600);
     if (!g) continue;
-    let alpha = e.mine ? 0.9 * e.light + 0.08 : (e.a.hop === 2 && e.b.hop === 2 ? 0.7 : 0.34) * e.light + 0.1;   // 集団の中と、集団どうしの線を目立たせる
+    // 自分からの線は絆が深いほど濃く。集団をまたぐ線は帯にまとめてあるので、選んだ人の分だけ1本ずつ出す
+    const cross = !e.mine && e.a.group !== e.b.group;
+    if (cross && !(sel && (e.a.id === sel || e.b.id === sel))) continue;
+    let alpha = e.mine ? (0.14 + 0.95 * e.depth) * e.light + 0.05 : 0.62 * e.light + 0.12;
     let width = mapBondWidth(e.depth) * wScale * (e.mine ? 1 : 0.55);
     if (sel) {
       const onPath = M.path.has(e.a.id) && M.path.has(e.b.id) && (e.a.parent === e.b.id || e.b.parent === e.a.id);
@@ -375,7 +338,7 @@ function drawMap(now) {
     }
     // 線は内側の人から外側へ伸びる
     const p = e.a.hop <= e.b.hop ? e.a : e.b, q = p === e.a ? e.b : e.a;
-    ctx.strokeStyle = bmRgba(e.color, alpha);
+    ctx.strokeStyle = bmRgba(e.color, Math.min(1, alpha));
     ctx.lineWidth = Math.max(0.5, width);
     ctx.beginPath();
     ctx.moveTo(X(p.x), Y(p.y));
@@ -383,8 +346,8 @@ function drawMap(now) {
     ctx.stroke();
   }
 
-  const labels = [];
-  const zoom = Math.max(0.5, Math.min(1.35, s));
+  const labels = [], icons = [];
+  const zoom = Math.max(0.42, Math.min(1.35, s));
   for (const n of M.nodes.values()) {
     if (!mapNodeShown(n)) continue;
     const g = M.replay ? 1 : grow(n.born, 500);
@@ -418,6 +381,7 @@ function drawMap(now) {
       ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    if (n.hop < 2) icons.push([x - r, y - r, x + r, y + r, n]);
     if (g === 1 && (n.hop < 2 || s > 0.95 || sel === n.id)) labels.push({ n, x, y: y + r + 3, dim });
   }
 
@@ -433,6 +397,8 @@ function drawMap(now) {
     ctx.font = `700 ${size}px ${MAP_FONT}`;
     const name = l.n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you'));
     const tw = ctx.measureText(name).width, box = [l.x - tw / 2 - 2, l.y, l.x + tw / 2 + 2, l.y + size + 3];
+    // ほかの人のアイコンに重なる名前も省く（拡大すると出る）
+    if (l.n.hop && l.n.id !== sel && icons.some((p) => p[4] !== l.n && p[0] < box[2] && box[0] < p[2] && p[1] < box[3] && box[1] < p[3])) continue;
     if (placed.some((p) => p[0] < box[2] && box[0] < p[2] && p[1] < box[3] && box[1] < p[3])) continue;
     placed.push(box);
     ctx.globalAlpha = l.dim;
@@ -569,14 +535,13 @@ function resizeCommunityMap() {
   const ov = document.getElementById('communityOverlay');   // リスト表示中は canvas が隠れて大きさが 0 になるので、画面全体の方で測る
   M.w = ov.clientWidth; M.h = ov.clientHeight; M.dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(M.w * M.dpr); cv.height = Math.round(M.h * M.dpr);
-  M.padTop = document.getElementById('communityHead').offsetHeight + 6;
+  M.padTop = document.getElementById('communityHead').offsetHeight - 6;
   // 横画面ではボタンが右側に寄るので、その分は横に空ける
   const foot = document.getElementById('communityFoot'), side = foot.offsetWidth < M.w * 0.8;
-  M.padBottom = side ? 10 : foot.offsetHeight + 6;
+  M.padBottom = side ? 10 : foot.offsetHeight - 6;
   M.padRight = side ? foot.offsetWidth : 0;
   const list = document.getElementById('communityListPanel').style;
   list.top = M.padTop + 'px'; list.right = M.padRight + 'px'; list.bottom = (side ? 0 : M.padBottom) + 'px';
-  if (side) M.padTop = 10;
   M.dirty = true;
 }
 function resetCommunityDemo() {

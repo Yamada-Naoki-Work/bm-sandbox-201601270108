@@ -404,6 +404,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-head, .community-foot { position: absolute; left: 0; right: 0; pointer-events: none; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
 /* この画面にはコンパスがないので、上端のぼかしを避ける分（28px まで）だけ下げる */
 .community-head { top: 0; padding-top: calc(10px + min(28px, var(--ui-top-extra)) + env(safe-area-inset-top)); }
+/* 拡大した点や線が文字に重なっても読めるように、上下に濃い色を敷く */
+.community-head { padding-bottom: 14px; background: linear-gradient(rgba(var(--c-panel-bg-deep), 0.96) 72%, rgba(var(--c-panel-bg-deep), 0)); }
+.community-foot { padding-top: 14px; background: linear-gradient(rgba(var(--c-panel-bg-deep), 0), rgba(var(--c-panel-bg-deep), 0.96) 18%); }
 .community-foot { bottom: 0; padding-bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
 .community-head button, .community-foot button { pointer-events: auto; }
 .community-head-row { display: flex; align-items: center; justify-content: space-between; }
@@ -473,7 +476,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-actions .menu-area-btn { font-size: 12px; min-height: 44px; }
 .community-actions .menu-area-btn:disabled { opacity: 0.4; cursor: default; }
 @media (orientation: landscape) and (max-height: 500px) {
-  .community-foot { left: auto; width: min(380px, 46vw); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+  .community-foot { background: none; left: auto; width: min(380px, 46vw); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
 }
 /* 操作設定（js/19-controls-settings.js） */
 .controls-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--c-slate-900), 0.85); border: 1px solid rgba(var(--c-sky-400), 0.25); }
