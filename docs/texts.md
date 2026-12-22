@@ -141,6 +141,9 @@
 | net.close | 切断して閉じる | Disconnect and close |
 | net.cam_unavailable | この接続（http）ではカメラを使えません。「写真で読む」で相手の画面のQRを撮ってください | The camera is not available on this connection (http). Use "Read from photo" to take a picture of the QR |
 | net.cam_error | カメラを起動できません（{name}）。「写真で読む」を使ってください | Cannot start the camera ({name}). Use "Read from photo" |
+| net.scan_hint | QRを枠の中に大きく入れてください（20〜30cm ほど離すとピントが合います） | Fit the QR inside the frame (hold it about 20-30 cm away to focus) |
+| net.scan_wifi_qr | これは Wi-Fi の接続用のQRです。先にスマホの標準のカメラアプリで読んで Wi-Fi につないでから、ここでホストの招待QRを読んでください | This is a Wi-Fi QR. First scan it with the phone's own camera app to join the Wi-Fi, then scan the host's invite QR here |
+| net.scan_wrong_qr | 対人VS の招待・返事のQRではありません。相手の画面の「対人VS」のQRを読んでください | This is not a VS invite or reply QR. Scan the VS QR on the other screen |
 | net.photo_fail | 写真からQRを読み取れませんでした。QR全体が大きく写るように撮り直してください | Could not read a QR from the photo. Retake it with the whole QR large in the frame |
 | net.lost | 相手との接続が切れました | The connection to the other player was lost |
 | net.peer_left | 相手が対戦をやめました | The other player left the battle |

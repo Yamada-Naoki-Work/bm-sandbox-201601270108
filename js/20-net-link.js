@@ -255,7 +255,7 @@ async function netStartHost() {
   netSetStatus(tx('net.creating'));
   try {
     const text = await BMNet.createInvite();
-    netEl('netOfferQr').innerHTML = buildShareQrSvg(text);
+    netEl('netOfferQr').innerHTML = buildShareQrSvg(text, NET_QR_EC_LEVEL);
     netEl('netOfferQr').dataset.code = text;
     netSetStatus('');
   } catch (e) { netShowError(e); }
@@ -267,7 +267,7 @@ function netStartJoin() {
     netSetStatus(tx('net.creating'));
     try {
       const answer = await BMNet.acceptInvite(text);
-      netEl('netAnswerQr').innerHTML = buildShareQrSvg(answer);
+      netEl('netAnswerQr').innerHTML = buildShareQrSvg(answer, NET_QR_EC_LEVEL);
       netEl('netAnswerQr').dataset.code = answer;
       netSetStatus(tx('net.wait_host_scan'));
     } catch (e) { netShowError(e); }
@@ -312,28 +312,61 @@ function netRenderLogToggle() {
 }
 
 // ---------------------------------------------------------------- QR の読み取り（カメラ・写真）
-function netDecodeImage(source, w, h) {
-  if (!w || !h || typeof jsQR !== 'function') return null;
-  const scale = Math.min(1, 720 / Math.max(w, h));
-  const cw = Math.round(w * scale), ch = Math.round(h * scale);
+// 接続の QR（招待・返事）の誤り訂正。中身が 130〜200 文字あるので L にしてマスを減らす（M だと 49×49 前後で、画面越しに読みにくかった）
+const NET_QR_EC_LEVEL = 'L';
+// 読み取り: 1回目は画面全体を縮めて、2回目は中央の正方形を縮めずに読む（QR が小さく写っていてもマスの細かさを保つ）。
+// 3回に1回は白黒反転も試す（ダークモードの画面や反射で反転して見える場合）
+let netScanTry = 0;
+function netDecodeRegion(source, sx, sy, sw, sh, maxSide, invert) {
+  const scale = Math.min(1, maxSide / Math.max(sw, sh));
+  const cw = Math.max(1, Math.round(sw * scale)), ch = Math.max(1, Math.round(sh * scale));
   const c = netEl('netScanCanvas');
   c.width = cw; c.height = ch;
   const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(source, 0, 0, cw, ch);
-  const hit = jsQR(g.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: 'dontInvert' });
+  g.drawImage(source, sx, sy, sw, sh, 0, 0, cw, ch);
+  const hit = jsQR(g.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: invert ? 'attemptBoth' : 'dontInvert' });
   return hit ? hit.data : null;
+}
+function netDecodeImage(source, w, h, thorough) {
+  if (!w || !h || typeof jsQR !== 'function') return null;
+  const n = netScanTry++;
+  const invert = thorough || n % 3 === 2;
+  const side = Math.min(w, h);
+  const crop = () => netDecodeRegion(source, (w - side * 0.7) / 2, (h - side * 0.7) / 2, side * 0.7, side * 0.7, 1200, invert);
+  const full = () => netDecodeRegion(source, 0, 0, w, h, 960, invert);
+  if (thorough) return full() || crop() || netDecodeRegion(source, 0, 0, w, h, 1600, true);   // 写真: 全部試す
+  return n % 2 ? crop() : full();
+}
+// 読み取った中身の種類。接続の QR でなければ、何の QR かを案内する（Wi-Fi の QR はゲームの中からは Wi-Fi につなげない）
+function netClassifyScan(text) {
+  if (!text) return null;
+  if (text.startsWith(NET_SIGNAL_VERSION + '|')) return 'signal';
+  if (/^WIFI:/i.test(text)) return 'wifi';
+  return 'other';
+}
+function netHandleScanText(text) {
+  const kind = netClassifyScan(text);
+  if (kind === 'signal') { netDeliverScan(text); return true; }
+  if (kind && netLobby.lastScanNote !== text) {
+    netLobby.lastScanNote = text;
+    netSetStatus(kind === 'wifi' ? tx('net.scan_wifi_qr') : tx('net.scan_wrong_qr'));
+  }
+  return false;
 }
 
 async function netOpenScanner(title, onText) {
   netLobby.scanTarget = onText;
+  netLobby.lastScanNote = null;
   netShowPanel('scan');
   netEl('netScanTitle').textContent = title;
+  netSetStatus('');
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     netSetStatus(tx('net.cam_unavailable'));
     return;
   }
   try {
-    netLobby.scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    // 解像度は高めを希望（既定の 640×480 だと、画面の QR が小さく写ったときにマスがつぶれる）
+    netLobby.scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     const v = netEl('netScanVideo');
     v.srcObject = netLobby.scanStream;
     await v.play();
@@ -346,7 +379,7 @@ function netScanLoop() {
   const v = netEl('netScanVideo');
   if (v.readyState >= 2 && v.videoWidth) {
     const text = netDecodeImage(v, v.videoWidth, v.videoHeight);
-    if (text && text.startsWith(NET_SIGNAL_VERSION + '|')) { netDeliverScan(text); return; }
+    if (text && netHandleScanText(text)) return;
   }
   netLobby.scanRaf = requestAnimationFrame(netScanLoop);
 }
@@ -368,10 +401,10 @@ function netDeliverScan(text) {
 function netScanFromPhoto(file) {
   const img = new Image();
   img.onload = () => {
-    const text = netDecodeImage(img, img.naturalWidth, img.naturalHeight);
+    const text = netDecodeImage(img, img.naturalWidth, img.naturalHeight, true);
     URL.revokeObjectURL(img.src);
-    if (text && text.startsWith(NET_SIGNAL_VERSION + '|')) netDeliverScan(text);
-    else netSetStatus(tx('net.photo_fail'));
+    if (!text) netSetStatus(tx('net.photo_fail'));
+    else netHandleScanText(text);
   };
   img.src = URL.createObjectURL(file);
 }

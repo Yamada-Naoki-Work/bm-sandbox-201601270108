@@ -479,10 +479,16 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 /* QRコードで遊んでもらう（js/18-share-qr.js）: 読み取りやすいよう白地のまま不透明で出す（メニュー画面なので HUD の透明度の対象外） */
 .share-qr-code { width: min(240px, 70vw); aspect-ratio: 1; margin: 2px auto; border-radius: 8px; overflow: hidden; }
 .share-qr-code svg { width: 100%; height: 100%; display: block; }
+/* 対人VS の接続の QR は中身が長いので大きく出す（相手のカメラで読みやすく） */
+#netOfferQr, #netAnswerQr { width: min(320px, 84vw); }
 .share-qr-url { font-size: 11px; text-align: center; word-break: break-all; color: rgb(var(--c-sky-300)); user-select: all; }
 .share-qr-url a { color: rgb(var(--c-sky-300)); text-decoration: underline; font-size: 12px; font-weight: 700; padding: 4px 0; display: inline-block; }
 /* 対人VS（js/20-net-link.js）: メニュー画面なので HUD の透明度の対象外 */
-.net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; margin: 6px 0; }
+.net-scan-view { position: relative; margin: 6px 0; }
+.net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; }
+/* 読み取りの枠: 映像の中央の正方形（読み取りは中央 70% も細かく見るので、ここに入れると読みやすい） */
+.net-scan-guide { position: absolute; left: 50%; top: 50%; height: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(var(--c-sky-400), 0.8); border-radius: 8px; pointer-events: none; }
+.net-scan-hint { font-size: 11px; line-height: 1.5; text-align: center; color: rgb(var(--c-slate-400)); }
 .net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
 .net-log-toggle { font-size: 13px; }
 .net-hs-question { font-size: 15px; font-weight: 800; text-align: center; color: rgb(var(--c-slate-200)); margin: 2px 0; }
@@ -2738,7 +2744,11 @@ body.killcam .reticle-box { visibility: hidden; }
         </div>
         <div data-net-panel="scan" hidden>
           <div class="pilot-setup-desc" id="netScanTitle"></div>
-          <video class="net-scan-video" id="netScanVideo" playsinline muted></video>
+          <div class="net-scan-view">
+            <video class="net-scan-video" id="netScanVideo" playsinline muted></video>
+            <div class="net-scan-guide" aria-hidden="true"></div>
+          </div>
+          <div class="net-scan-hint" data-i18n="net.scan_hint">QRを枠の中に大きく入れてください（20〜30cm ほど離すとピントが合います）</div>
           <canvas id="netScanCanvas" hidden></canvas>
           <input type="file" id="netPhotoInput" accept="image/*" capture="environment" hidden>
           <button type="button" class="menu-area-btn" id="netPhotoBtn" data-i18n="net.photo">写真で読む</button>
@@ -3007,7 +3017,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00226.20261223_00-43-25</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00227.20261223_01-03-43</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3342,7 +3352,10 @@ const BM_TEXTS = {
     'net.photo_fail': '写真からQRを読み取れませんでした。QR全体が大きく写るように撮り直してください',
     'net.scan_answer': '相手の画面の返事QRを読んでください',
     'net.scan_answer_btn': '② 相手の返事QRを読む',
+    'net.scan_hint': 'QRを枠の中に大きく入れてください（20〜30cm ほど離すとピントが合います）',
     'net.scan_invite': 'ホストの画面のQRを読んでください',
+    'net.scan_wifi_qr': 'これは Wi-Fi の接続用のQRです。先にスマホの標準のカメラアプリで読んで Wi-Fi につないでから、ここでホストの招待QRを読んでください',
+    'net.scan_wrong_qr': '対人VS の招待・返事のQRではありません。相手の画面の「対人VS」のQRを読んでください',
     'net.start': '対戦開始',
     'net.title': '対人VS（ローカル）',
     'net.wait_host_scan': 'ホストが読み取ると自動でつながります',
@@ -3696,7 +3709,10 @@ const BM_TEXTS = {
     'net.photo_fail': 'Could not read a QR from the photo. Retake it with the whole QR large in the frame',
     'net.scan_answer': 'Scan the reply QR on the other screen',
     'net.scan_answer_btn': '2. Scan the reply QR',
+    'net.scan_hint': 'Fit the QR inside the frame (hold it about 20-30 cm away to focus)',
     'net.scan_invite': 'Scan the QR on the host\'s screen',
+    'net.scan_wifi_qr': 'This is a Wi-Fi QR. First scan it with the phone\'s own camera app to join the Wi-Fi, then scan the host\'s invite QR here',
+    'net.scan_wrong_qr': 'This is not a VS invite or reply QR. Scan the VS QR on the other screen',
     'net.start': 'Start battle',
     'net.title': 'VS (local)',
     'net.wait_host_scan': 'Connects automatically when the host scans it',
@@ -3824,7 +3840,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['コミュニティマップ', ['social.title', 'social.people', 'social.far_a', 'social.far_b', 'social.demo', 'social.match', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_new', 'social.note_same', 'social.you', 'social.anon', 'social.bond', 'social.with_me', 'social.versus', 'social.via', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
@@ -8010,9 +8026,10 @@ function getShareUrl(kind = shareQrKind) {
   return window.location.origin + window.location.pathname;
 }
 
-// QR コードの SVG（白地に黒、周りに 4 マスの余白）。読み取りやすさを優先して誤り訂正は M
-function buildShareQrSvg(text) {
-  const qr = qrcode(0, 'M');
+// QR コードの SVG（白地に黒、周りに 4 マスの余白）。誤り訂正は既定 M（URL など短いもの）。
+// 対人VS の接続の QR は中身が長いので L を渡す（マスが少なく大きくなり、画面をカメラで読むときに読みやすい）
+function buildShareQrSvg(text, ecLevel = 'M') {
+  const qr = qrcode(0, ecLevel);
   qr.addData(text);
   qr.make();
   const n = qr.getModuleCount();
@@ -18521,7 +18538,7 @@ async function netStartHost() {
   netSetStatus(tx('net.creating'));
   try {
     const text = await BMNet.createInvite();
-    netEl('netOfferQr').innerHTML = buildShareQrSvg(text);
+    netEl('netOfferQr').innerHTML = buildShareQrSvg(text, NET_QR_EC_LEVEL);
     netEl('netOfferQr').dataset.code = text;
     netSetStatus('');
   } catch (e) { netShowError(e); }
@@ -18533,7 +18550,7 @@ function netStartJoin() {
     netSetStatus(tx('net.creating'));
     try {
       const answer = await BMNet.acceptInvite(text);
-      netEl('netAnswerQr').innerHTML = buildShareQrSvg(answer);
+      netEl('netAnswerQr').innerHTML = buildShareQrSvg(answer, NET_QR_EC_LEVEL);
       netEl('netAnswerQr').dataset.code = answer;
       netSetStatus(tx('net.wait_host_scan'));
     } catch (e) { netShowError(e); }
@@ -18578,28 +18595,61 @@ function netRenderLogToggle() {
 }
 
 // ---------------------------------------------------------------- QR の読み取り（カメラ・写真）
-function netDecodeImage(source, w, h) {
-  if (!w || !h || typeof jsQR !== 'function') return null;
-  const scale = Math.min(1, 720 / Math.max(w, h));
-  const cw = Math.round(w * scale), ch = Math.round(h * scale);
+// 接続の QR（招待・返事）の誤り訂正。中身が 130〜200 文字あるので L にしてマスを減らす（M だと 49×49 前後で、画面越しに読みにくかった）
+const NET_QR_EC_LEVEL = 'L';
+// 読み取り: 1回目は画面全体を縮めて、2回目は中央の正方形を縮めずに読む（QR が小さく写っていてもマスの細かさを保つ）。
+// 3回に1回は白黒反転も試す（ダークモードの画面や反射で反転して見える場合）
+let netScanTry = 0;
+function netDecodeRegion(source, sx, sy, sw, sh, maxSide, invert) {
+  const scale = Math.min(1, maxSide / Math.max(sw, sh));
+  const cw = Math.max(1, Math.round(sw * scale)), ch = Math.max(1, Math.round(sh * scale));
   const c = netEl('netScanCanvas');
   c.width = cw; c.height = ch;
   const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(source, 0, 0, cw, ch);
-  const hit = jsQR(g.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: 'dontInvert' });
+  g.drawImage(source, sx, sy, sw, sh, 0, 0, cw, ch);
+  const hit = jsQR(g.getImageData(0, 0, cw, ch).data, cw, ch, { inversionAttempts: invert ? 'attemptBoth' : 'dontInvert' });
   return hit ? hit.data : null;
+}
+function netDecodeImage(source, w, h, thorough) {
+  if (!w || !h || typeof jsQR !== 'function') return null;
+  const n = netScanTry++;
+  const invert = thorough || n % 3 === 2;
+  const side = Math.min(w, h);
+  const crop = () => netDecodeRegion(source, (w - side * 0.7) / 2, (h - side * 0.7) / 2, side * 0.7, side * 0.7, 1200, invert);
+  const full = () => netDecodeRegion(source, 0, 0, w, h, 960, invert);
+  if (thorough) return full() || crop() || netDecodeRegion(source, 0, 0, w, h, 1600, true);   // 写真: 全部試す
+  return n % 2 ? crop() : full();
+}
+// 読み取った中身の種類。接続の QR でなければ、何の QR かを案内する（Wi-Fi の QR はゲームの中からは Wi-Fi につなげない）
+function netClassifyScan(text) {
+  if (!text) return null;
+  if (text.startsWith(NET_SIGNAL_VERSION + '|')) return 'signal';
+  if (/^WIFI:/i.test(text)) return 'wifi';
+  return 'other';
+}
+function netHandleScanText(text) {
+  const kind = netClassifyScan(text);
+  if (kind === 'signal') { netDeliverScan(text); return true; }
+  if (kind && netLobby.lastScanNote !== text) {
+    netLobby.lastScanNote = text;
+    netSetStatus(kind === 'wifi' ? tx('net.scan_wifi_qr') : tx('net.scan_wrong_qr'));
+  }
+  return false;
 }
 
 async function netOpenScanner(title, onText) {
   netLobby.scanTarget = onText;
+  netLobby.lastScanNote = null;
   netShowPanel('scan');
   netEl('netScanTitle').textContent = title;
+  netSetStatus('');
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     netSetStatus(tx('net.cam_unavailable'));
     return;
   }
   try {
-    netLobby.scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    // 解像度は高めを希望（既定の 640×480 だと、画面の QR が小さく写ったときにマスがつぶれる）
+    netLobby.scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     const v = netEl('netScanVideo');
     v.srcObject = netLobby.scanStream;
     await v.play();
@@ -18612,7 +18662,7 @@ function netScanLoop() {
   const v = netEl('netScanVideo');
   if (v.readyState >= 2 && v.videoWidth) {
     const text = netDecodeImage(v, v.videoWidth, v.videoHeight);
-    if (text && text.startsWith(NET_SIGNAL_VERSION + '|')) { netDeliverScan(text); return; }
+    if (text && netHandleScanText(text)) return;
   }
   netLobby.scanRaf = requestAnimationFrame(netScanLoop);
 }
@@ -18634,10 +18684,10 @@ function netDeliverScan(text) {
 function netScanFromPhoto(file) {
   const img = new Image();
   img.onload = () => {
-    const text = netDecodeImage(img, img.naturalWidth, img.naturalHeight);
+    const text = netDecodeImage(img, img.naturalWidth, img.naturalHeight, true);
     URL.revokeObjectURL(img.src);
-    if (text && text.startsWith(NET_SIGNAL_VERSION + '|')) netDeliverScan(text);
-    else netSetStatus(tx('net.photo_fail'));
+    if (!text) netSetStatus(tx('net.photo_fail'));
+    else netHandleScanText(text);
   };
   img.src = URL.createObjectURL(file);
 }

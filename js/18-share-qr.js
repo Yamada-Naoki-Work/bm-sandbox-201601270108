@@ -32,9 +32,10 @@ function getShareUrl(kind = shareQrKind) {
   return window.location.origin + window.location.pathname;
 }
 
-// QR コードの SVG（白地に黒、周りに 4 マスの余白）。読み取りやすさを優先して誤り訂正は M
-function buildShareQrSvg(text) {
-  const qr = qrcode(0, 'M');
+// QR コードの SVG（白地に黒、周りに 4 マスの余白）。誤り訂正は既定 M（URL など短いもの）。
+// 対人VS の接続の QR は中身が長いので L を渡す（マスが少なく大きくなり、画面をカメラで読むときに読みやすい）
+function buildShareQrSvg(text, ecLevel = 'M') {
+  const qr = qrcode(0, ecLevel);
   qr.addData(text);
   qr.make();
   const n = qr.getModuleCount();

@@ -460,10 +460,16 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 /* QRコードで遊んでもらう（js/18-share-qr.js）: 読み取りやすいよう白地のまま不透明で出す（メニュー画面なので HUD の透明度の対象外） */
 .share-qr-code { width: min(240px, 70vw); aspect-ratio: 1; margin: 2px auto; border-radius: 8px; overflow: hidden; }
 .share-qr-code svg { width: 100%; height: 100%; display: block; }
+/* 対人VS の接続の QR は中身が長いので大きく出す（相手のカメラで読みやすく） */
+#netOfferQr, #netAnswerQr { width: min(320px, 84vw); }
 .share-qr-url { font-size: 11px; text-align: center; word-break: break-all; color: rgb(var(--c-sky-300)); user-select: all; }
 .share-qr-url a { color: rgb(var(--c-sky-300)); text-decoration: underline; font-size: 12px; font-weight: 700; padding: 4px 0; display: inline-block; }
 /* 対人VS（js/20-net-link.js）: メニュー画面なので HUD の透明度の対象外 */
-.net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; margin: 6px 0; }
+.net-scan-view { position: relative; margin: 6px 0; }
+.net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; }
+/* 読み取りの枠: 映像の中央の正方形（読み取りは中央 70% も細かく見るので、ここに入れると読みやすい） */
+.net-scan-guide { position: absolute; left: 50%; top: 50%; height: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(var(--c-sky-400), 0.8); border-radius: 8px; pointer-events: none; }
+.net-scan-hint { font-size: 11px; line-height: 1.5; text-align: center; color: rgb(var(--c-slate-400)); }
 .net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
 .net-log-toggle { font-size: 13px; }
 .net-hs-question { font-size: 15px; font-weight: 800; text-align: center; color: rgb(var(--c-slate-200)); margin: 2px 0; }

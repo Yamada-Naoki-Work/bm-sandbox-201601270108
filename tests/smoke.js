@@ -2980,6 +2980,55 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 51. 対人VS の QR 読み取り（偽のカメラ）: Wi-Fi の QR は案内を出して読み続け、招待の QR は小さく傾いて写っても読める ---
+  if (want('51')) {
+    const os = require('os');
+    const { execFileSync } = require('child_process');
+    const http = require('http');
+    let out = {};
+    try {
+      // 招待の QR（誤り訂正 L）と Wi-Fi の QR の画像を作る（ゲームと同じ部品で SVG → PNG）
+      const qrcode = new Function(fs.readFileSync(path.join(ROOT, 'js', 'lib', 'qrcode.js'), 'utf8') + ';return qrcode;')();
+      const code = 'BM1|a|1|28hD|vUiOsFc9EeTqkKRghphkmj2s|a|jYFqOyjPZzYv-qqZIeSAwOPFaBmI8qWjseoy7W_NooY|47493c8b-f290-4a6e-818f-856bfadfe23f.local 45138,240a:61:5235:456b:88b7:1beb:53a3:d523 45139';
+      const svgFile = (text, ec, name) => { const q = qrcode(0, ec); q.addData(text, 'Byte'); q.make(); const f = path.join(os.tmpdir(), name + '.svg'); fs.writeFileSync(f, q.createSvgTag(8, 32)); return f; };
+      const png = (svg) => { const f = svg.replace(/\.svg$/, '.png'); execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', svg, f]); return f; };
+      const wifiPng = png(svgFile('WIFI:T:WPA;S:BM-Host;P:secret123;;', 'M', 'bm-wifi-qr'));
+      const invitePng = png(svgFile(code, 'L', 'bm-invite-qr'));
+      // 1.5秒 Wi-Fi の QR（大きく）→ 招待の QR（画面の高さの 26%・少し傾けてぼかす）を 1920×1080 の映像に
+      const y4m = path.join(os.tmpdir(), 'bm-net-scan.y4m');
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-loop', '1', '-t', '1.5', '-i', wifiPng, '-loop', '1', '-t', '6', '-i', invitePng, '-filter_complex',
+        '[0]scale=-2:600,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x3a3a3a,format=yuv420p,fps=10[a];' +
+        '[1]scale=-2:280,rotate=0.08:c=0x3a3a3a:ow=rotw(0.08):oh=roth(0.08),gblur=sigma=1.2,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=0x3a3a3a,format=yuv420p,fps=10[b];[a][b]concat=n=2:v=1[v]',
+        '-map', '[v]', y4m]);
+      const types = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json' };
+      const server = http.createServer((req, res) => {
+        const f = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]));
+        if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+        res.writeHead(200, { 'Content-Type': types[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(res);
+      });
+      await new Promise((r) => server.listen(0, '127.0.0.1', r));
+      const camBrowser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${y4m}`] });
+      const c = await camBrowser.newContext({ viewport: { width: 390, height: 844 } });
+      await c.addInitScript(() => { window.BM_SKIP_INTRO = true; localStorage.setItem('bm.pilotProfile.v1', JSON.stringify({ pilot: 't', mech: 'm', emblem: 0 })); });
+      const p = await c.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+      await p.route(/three(\.min)?\.js/, (r) => r.fulfill({ body: fs.readFileSync(process.env.THREE_JS, 'utf8'), headers: { 'Content-Type': 'application/javascript', 'Access-Control-Allow-Origin': '*' } }));
+      await p.goto(`http://localhost:${server.address().port}/dist/BallisticMessiah.html?area=TEST_ARENA`);
+      await p.waitForFunction(() => typeof netOpenScanner === 'function', null, { timeout: 60000, polling: 100 });
+      await p.evaluate(() => { window.__scanned = null; openNetLobby(); netOpenScanner('test', (t) => { window.__scanned = t; }); });
+      out.wifiNote = await p.waitForFunction(() => document.getElementById('netStatus').textContent.includes('Wi-Fi'), null, { timeout: 8000, polling: 100 }).then(() => true, () => false);
+      out.notTakenAsInvite = await p.evaluate(() => window.__scanned === null);
+      out.read = await p.waitForFunction(() => window.__scanned, null, { timeout: 15000, polling: 100 }).then(() => true, () => false);
+      out.text = await p.evaluate(() => window.__scanned);
+      out.res = await p.evaluate(() => { const t = netLobby.scanStream; return t ? null : 'closed'; });
+      out.guide = await p.evaluate(() => !!document.querySelector('.net-scan-guide'));
+      out.errors = errs;
+      await camBrowser.close(); server.close();
+      out.match = out.text === code;
+    } catch (e) { out.fail = e.message; }
+    check('対人VS の読み取り: Wi-Fi の QR は「カメラアプリで読んで」と案内し、招待として扱わない', out.wifiNote && out.notTakenAsInvite, out);
+    check('対人VS の読み取り: 小さく傾いてぼけた招待の QR（誤り訂正 L）も読み、カメラを止める', out.read && out.match && out.res === 'closed' && out.guide && out.errors.length === 0, out);
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
