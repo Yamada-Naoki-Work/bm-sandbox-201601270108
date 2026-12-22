@@ -2882,7 +2882,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00207.20261222_12-18-41</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00208.20261222_12-24-05</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -29548,8 +29548,8 @@ function updateParticlesAndEffects(dt) {
 // ---- 警戒射撃（安定射撃モードの固定中。カバー中は対象外）-------------------------------------------------------------
 // 警戒射撃範囲: レティクルを中心に、ロックオンできる範囲（RETICLE_RING_RADIUS_PX）の ALERT_FIRE_RANGE_MUL 倍の円（画面上）。
 // 範囲内のメインターゲット以外の敵＝サブターゲット（15-overlay2d.js が専用のマーカーと距離を描く）。
-// メインターゲットに射線が通らない腕は、範囲内で射線の通るサブターゲット（レティクルに近い順）を撃つ。
-// 狙う相手が変わると照準合わせは最初から（updateLockOnAndOrbitCamera）。射程のルールは安定射撃モードのまま（最大射程より遠くても撃つ）
+// メインターゲットに射線が通らない腕は、範囲内で射程内（最大射程より遠いサブは撃たない）・射線の通るサブターゲットのうち、
+// 自機に近いものを撃つ。狙う相手が変わると照準合わせは最初から（updateLockOnAndOrbitCamera）
 const ALERT_FIRE_RANGE_MUL = 3;
 const alertFire = {
   active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中）
@@ -29586,9 +29586,10 @@ function updateAlertFire(mainTarget) {
     if (!wpn || wpn.isMelee) continue;
     const mainPath = computeShotPath(key, wpn, mainTarget, mech);
     if (mainPath && mainPath.clear) continue;
-    for (const e of alertFire.subs) {
-      const d = e.pos.distanceTo(mech.pos);
-      if (d < wpn.minRange) continue;
+    // 近い順に、射程内（最小射程〜最大射程。安定射撃モードでも最大射程より遠いサブは撃たない）で射線が通るものを撃つ
+    const byDist = alertFire.subs.map((e) => ({ e, d: e.pos.distanceTo(mech.pos) })).sort((a, b) => a.d - b.d);
+    for (const { e, d } of byDist) {
+      if (d < wpn.minRange || d > wpn.maxRange) continue;
       const sp = computeShotPath(key, wpn, e, mech);
       if (sp && sp.clear) { const a = alertFire.arms[key]; a.target = e; a.dist = d; a.sub = true; break; }
     }

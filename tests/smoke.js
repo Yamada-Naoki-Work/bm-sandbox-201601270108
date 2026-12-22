@@ -2670,6 +2670,21 @@ async function openPage(browser, opts = {}) {
       for (let i = 0; i < 150; i++) window.__step(1);
       fireArmShot = origFire;
       out.shots = { sub: shots.filter((x) => x.target === 'SUB').length, main: shots.filter((x) => x.target === 'MAIN').length };
+      // 優先度と射程: 射線の判定を置き換えて（メインは通らない・サブは通る）、近い方を優先・最大射程より遠いサブは撃たない
+      const origPath = computeShotPath;
+      computeShotPath = (k, ww, t) => ({ clear: t !== main });
+      const third = enemies.find((e) => e.alive && e.kind === 'MECH' && e !== main && e !== sub);
+      const fwd = (d, side) => [mech.pos.x - Math.sin(mech.yaw) * d + Math.cos(mech.yaw) * side, mech.pos.z - Math.cos(mech.yaw) * d - Math.sin(mech.yaw) * side];
+      const far = fwd(60, 0), near = fwd(25, 2.5);
+      put(sub, far[0], far[1]); if (third) put(third, near[0], near[1]);
+      window.__step(1);
+      out.prio = { subs: alertFire.subs.length, nearFirstInList: alertFire.subs[0] === third, chosenNear: alertFire.arms[gunArm].target === third };
+      if (third) put(third, 200, 200);
+      const beyond = fwd(w.maxRange + 30, 0);
+      put(sub, beyond[0], beyond[1]);
+      window.__step(1);
+      out.beyond = { inRing: alertFire.subs.includes(sub), sub: alertFire.arms[gunArm].sub, maxRange: w.maxRange };
+      computeShotPath = origPath;
       // 安定射撃モードを抜けると範囲は消える
       queueMechCommand(mech, { type: 'TAP' }); window.__step(3);
       out.afterExit = { active: alertFire.active, subs: alertFire.subs.length };
@@ -2678,6 +2693,7 @@ async function openPage(browser, opts = {}) {
     check('警戒射撃: 安定射撃モードのときだけ、ロックオン範囲の 3 倍の警戒射撃範囲を出す', !r.beforeStance.active && r.phase === 'ANCHORED' && r.radius === 138 && !r.afterExit.active && r.afterExit.subs === 0, r);
     check('警戒射撃: メインに射線が通らなければ、範囲内で射線の通るサブターゲットへ切り替え、照準合わせは最初から', r.mainClear === false && r.placed && r.switch.sub && r.switch.target && r.switch.aimRemaining > 0, r);
     check('警戒射撃: サブターゲットを撃ち（メインは撃たない）、メインの◇はオレンジ半透明・サブのマーカーは赤', r.shots.sub > 0 && r.shots.main === 0 && r.draw.diamondSuppressed === true && r.draw.subAttacking === true, r);
+    check('警戒射撃: サブターゲットは自機に近い方を優先（レティクルに近い遠くの敵より）・最大射程より遠いサブは撃たない', r.prio.subs >= 2 && r.prio.chosenNear && r.beyond.inRing && !r.beyond.sub, r);
     check('警戒射撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

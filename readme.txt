@@ -1,3 +1,6 @@
+Ver.1.02.00208
+- Alert fire: sub-targets beyond the weapon's max range are no longer fired at (even in Stable Burst Mode), and among valid sub-targets the one closest to your mech is chosen first.
+
 Ver.1.02.00207
 - Stable Burst Mode: alert fire. While anchored, an alert-fire range (3x the lock-on capture radius, dashed ring around the reticle) is shown. Enemies inside it other than the main target become sub-targets with their own corner-bracket markers and distances. If an arm has no clear line of fire to the main target, it fires at the nearest sub-target in range with a clear line instead; switching targets restarts the aim-in time from zero. While firing at a sub-target, the main target's diamond turns orange and semi-transparent and the attacked sub-target's marker turns red (with that arm's aim chevron).
 
