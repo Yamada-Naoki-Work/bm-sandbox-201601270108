@@ -1312,6 +1312,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
 }
 
+/* 警戒射撃中でロックオンしていない間は、警戒射撃範囲の円（キャンバス）が捕まえる円になるので、こちらの光彩は消す */
+.reticle-box.alert-capture .reticle-ring { box-shadow: none; }
+
 .reticle-box.melee .reticle-ring {
   border-color: rgb(var(--c-orange-500));
   border-style: dashed;

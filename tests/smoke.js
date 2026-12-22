@@ -2630,10 +2630,16 @@ async function openPage(browser, opts = {}) {
       window.__step(5);
       out.beforeStance = { active: alertFire.active };
       // 安定射撃モードに入る（止まって逆噴射を押し続ける）
-      for (let i = 0; i < 40; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1); }
+      lockSystem.manualUnlockCooldown = 999;   // 入るまでは勝手にロックオンしない
+      const radii = [];
+      for (let i = 0; i < 60; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1); if (alertFire.active) radii.push(+alertFire.radiusPx.toFixed(1)); }
       out.phase = mech.stableBurst.phase;
-      lockSystem.manualUnlockCooldown = 999;
+      // ロックオンしていないので、警戒射撃範囲が捕まえる円（光彩あり）、レティクルの円の光彩は消える
+      out.grow = { first: radii[0], max: Math.max(...radii), increasing: radii.every((v, i) => i === 0 || v >= radii[i - 1]), n: radii.length };
+      out.unlockedRing = { capture: alertFire.captureRing, cls: reticleBox.classList.contains('alert-capture') };
       resetLockState(main);
+      window.__step(1);
+      out.lockedRing = { capture: alertFire.captureRing, cls: reticleBox.classList.contains('alert-capture') };
       // メインターゲット（遮蔽物の陰）に射線が通らないことを確かめ、サブターゲットを射線が通り範囲に入る場所へ
       const gunArm = WEAPONS[mech.equippedArms.RIGHT].isMelee ? 'LEFT' : 'RIGHT';
       const w = WEAPONS[mech.equippedArms[gunArm]];
@@ -2670,6 +2676,16 @@ async function openPage(browser, opts = {}) {
       for (let i = 0; i < 150; i++) window.__step(1);
       fireArmShot = origFire;
       out.shots = { sub: shots.filter((x) => x.target === 'SUB').length, main: shots.filter((x) => x.target === 'MAIN').length };
+      // ロックオンしていない間は、警戒射撃範囲の中ならロックオンできる（ふだんのロックオン範囲の外でも）
+      fireArmShot = origFire;
+      clearLockPreservingView(null, false);
+      put(main, 200, -200);
+      lockSystem.manualUnlockCooldown = 0;
+      { const { w: vw, h: vh } = getViewportSize(); const p2 = getEnemyCoreCenter(sub).project(camera); out.subSd = Math.round(Math.hypot((p2.x * 0.5 + 0.5) * vw - vw * layoutState.currentReticleFracX, (-p2.y * 0.5 + 0.5) * vh - vh * 0.5)); }
+      for (let i = 0; i < 40 && lockSystem.lockedTarget !== sub; i++) window.__step(1);
+      out.captureSub = lockSystem.lockedTarget === sub;
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      put(main, 0, -5); resetLockState(main); window.__step(1);
       // 優先度と射程: 射線の判定を置き換えて（メインは通らない・サブは通る）、近い方を優先・最大射程より遠いサブは撃たない
       const origPath = computeShotPath;
       computeShotPath = (k, ww, t) => ({ clear: t !== main });
@@ -2694,6 +2710,9 @@ async function openPage(browser, opts = {}) {
     check('警戒射撃: メインに射線が通らなければ、範囲内で射線の通るサブターゲットへ切り替え、照準合わせは最初から', r.mainClear === false && r.placed && r.switch.sub && r.switch.target && r.switch.aimRemaining > 0, r);
     check('警戒射撃: サブターゲットを撃ち（メインは撃たない）、メインの◇はオレンジ半透明・サブのマーカーは赤', r.shots.sub > 0 && r.shots.main === 0 && r.draw.diamondSuppressed === true && r.draw.subAttacking === true, r);
     check('警戒射撃: サブターゲットは自機に近い方を優先（レティクルに近い遠くの敵より）・最大射程より遠いサブは撃たない', r.prio.subs >= 2 && r.prio.chosenNear && r.beyond.inRing && !r.beyond.sub, r);
+    check('警戒射撃: 入るとロックオン範囲の円（46px）から警戒射撃範囲（138px）へ広がる', r.grow.n > 10 && r.grow.first < 80 && r.grow.max === 138 && r.grow.increasing, r.grow);
+    check('警戒射撃: ロックオンしていない間は警戒射撃範囲が捕まえる円（光彩、レティクルの円の光彩は消す）、ロックオン中は戻る', r.unlockedRing.capture && r.unlockedRing.cls && !r.lockedRing.capture && !r.lockedRing.cls, r);
+    check('警戒射撃: ロックオンしていない間は警戒射撃範囲の中ならロックオンできる', r.subSd > 70 && r.captureSub, r);
     check('警戒射撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

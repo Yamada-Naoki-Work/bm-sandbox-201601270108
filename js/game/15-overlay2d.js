@@ -761,17 +761,26 @@ function drawOverlay2D() {
 const ALERT_MAIN_SUPPRESSED_ALPHA = 0.4;   // サブターゲットを撃っているあいだのメインターゲットの◇
 const ALERT_SUB_HALF = 15;                 // サブターゲットのマーカーの大きさ（半辺 px）
 const ALERT_SUB_CORNER = 6;                // 角の長さ（px）
+// ロックオンしていない間（captureRing）は、この円がメインターゲットを捕まえる円になるので、
+// レティクルのロックオン範囲の円と同じ光彩を付ける（レティクルの円の光彩は消す。css の .reticle-box.alert-capture）
 function drawAlertFireRange(ctx, cssW, cssH) {
   const cx = cssW * layoutState.currentReticleFracX, cy = cssH * 0.5, r = alertFire.radiusPx;
+  if (!(r > 0)) return;
   ctx.save();
   ctx.globalAlpha = HUD_ALPHA_MAX;
   ctx.strokeStyle = bmRgba('sky-400', 0.42);
   ctx.lineWidth = 1.2;
-  applyHudGlow(ctx, bmCss('sky-400'), 0.6);
   ctx.setLineDash([6, 7]);
+  if (alertFire.captureRing) {
+    applyHudGlow(ctx, bmCss('sky-400'));
+    ctx.strokeStyle = bmRgba('sky-400', 0.55);
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([]);
+  }
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.shadowBlur = 0;
   ctx.setLineDash([]);
   ctx.strokeStyle = bmRgba('sky-400', 0.7);
   ctx.beginPath();

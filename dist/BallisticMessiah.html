@@ -1331,6 +1331,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
 }
 
+/* 警戒射撃中でロックオンしていない間は、警戒射撃範囲の円（キャンバス）が捕まえる円になるので、こちらの光彩は消す */
+.reticle-box.alert-capture .reticle-ring { box-shadow: none; }
+
 .reticle-box.melee .reticle-ring {
   border-color: rgb(var(--c-orange-500));
   border-style: dashed;
@@ -2882,7 +2885,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00209.20261222_12-28-48</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00210.20261222_12-43-19</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -28787,7 +28790,9 @@ function updateLockOnAndOrbitCamera(dt) {
       const worldDist = Math.max(4.0, core.distanceTo(camera.position));
       const apparentBonus = THREE.MathUtils.clamp(380 / worldDist, 4, 18);
       const holdBonus = lockSystem.captureCandidate === e ? RETICLE_HOLD_HYSTERESIS_PX : 0;
-      const effectiveRadius = RETICLE_RING_RADIUS_PX + apparentBonus + holdBonus;
+      // 警戒射撃中は、警戒射撃範囲がそのままロックオンできる範囲になる（メインターゲットを捕まえる円）
+      const baseRadius = alertFire.active ? Math.max(RETICLE_RING_RADIUS_PX, alertFire.radiusPx) : RETICLE_RING_RADIUS_PX;
+      const effectiveRadius = baseRadius + apparentBonus + holdBonus;
 
       if (sd <= effectiveRadius) {
         const score = sd - (lockSystem.captureCandidate === e ? 10 : 0);
@@ -28853,7 +28858,7 @@ function updateLockOnAndOrbitCamera(dt) {
   }
 
   // 警戒射撃（安定射撃モードの固定中）: メインターゲットに射線が通らない腕は、警戒射撃範囲のサブターゲットを撃つ
-  updateAlertFire(target && target.alive ? target : null);
+  updateAlertFire(target && target.alive ? target : null, dt);
   const armL = alertFire.arms.LEFT, armR = alertFire.arms.RIGHT;
   if (target && target.alive) {
     // 射線は実際の弾の飛び方に沿って描く（直射は重力で落ちる道筋、榴弾は放物線）。
@@ -29551,23 +29556,31 @@ function updateParticlesAndEffects(dt) {
 const ALERT_FIRE_RANGE_MUL = 3;
 const alertFire = {
   active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中）
-  radiusPx: 0,
+  radiusPx: 0,             // いまの半径（入ったときはロックオン範囲の円から広がる）
+  grow: 0,                 // 広がるアニメーションの進み（0〜1）
+  captureRing: false,      // メインターゲットを捕まえる円になっている（ロックオンしていない間）＝光彩を付ける
   subs: [],                // サブターゲット（敵）
   arms: { LEFT: { target: null, dist: 0, sub: false }, RIGHT: { target: null, dist: 0, sub: false } }
 };
 const _alertTmp = new THREE.Vector3();
 
-function updateAlertFire(mainTarget) {
+const ALERT_FIRE_GROW_TIME = 0.35;   // 警戒射撃に入ったとき、ロックオン範囲の円から警戒射撃範囲へ広がる時間（秒）
+function updateAlertFire(mainTarget, dt = 0) {
   // 安定射撃モードの固定中だけ（カバー中は対象外）
   const stance = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && isStableBurstAnchored(mech) && !isCoverActive(mech);
   alertFire.active = stance;
+  alertFire.grow = stance ? Math.min(1, alertFire.grow + dt / ALERT_FIRE_GROW_TIME) : 0;
+  const g = 1 - Math.pow(1 - alertFire.grow, 3);   // はじめ速く、終わりはゆっくり
+  alertFire.radiusPx = stance ? THREE.MathUtils.lerp(RETICLE_RING_RADIUS_PX, RETICLE_RING_RADIUS_PX * ALERT_FIRE_RANGE_MUL, g) : 0;
+  alertFire.captureRing = stance && !mainTarget;
+  // ロックオン範囲の円（レティクルの .reticle-ring）は、警戒射撃範囲が捕まえる円になっているあいだ光彩を描かない
+  if (typeof reticleBox !== 'undefined' && reticleBox) reticleBox.classList.toggle('alert-capture', alertFire.captureRing);
   alertFire.subs.length = 0;
   const mainDist = mainTarget ? mainTarget.pos.distanceTo(mech.pos) : 0;
   for (const key of ['LEFT', 'RIGHT']) { const a = alertFire.arms[key]; a.target = mainTarget; a.dist = mainDist; a.sub = false; }
   if (!stance) return;
   const { w, h } = getViewportSize();
   const cx = w * layoutState.currentReticleFracX, cy = h * 0.5;
-  alertFire.radiusPx = RETICLE_RING_RADIUS_PX * ALERT_FIRE_RANGE_MUL;
   const cand = [];
   for (const e of enemies) {
     if (!e.alive || e === mainTarget) continue;
@@ -31656,17 +31669,26 @@ function drawOverlay2D() {
 const ALERT_MAIN_SUPPRESSED_ALPHA = 0.4;   // サブターゲットを撃っているあいだのメインターゲットの◇
 const ALERT_SUB_HALF = 15;                 // サブターゲットのマーカーの大きさ（半辺 px）
 const ALERT_SUB_CORNER = 6;                // 角の長さ（px）
+// ロックオンしていない間（captureRing）は、この円がメインターゲットを捕まえる円になるので、
+// レティクルのロックオン範囲の円と同じ光彩を付ける（レティクルの円の光彩は消す。css の .reticle-box.alert-capture）
 function drawAlertFireRange(ctx, cssW, cssH) {
   const cx = cssW * layoutState.currentReticleFracX, cy = cssH * 0.5, r = alertFire.radiusPx;
+  if (!(r > 0)) return;
   ctx.save();
   ctx.globalAlpha = HUD_ALPHA_MAX;
   ctx.strokeStyle = bmRgba('sky-400', 0.42);
   ctx.lineWidth = 1.2;
-  applyHudGlow(ctx, bmCss('sky-400'), 0.6);
   ctx.setLineDash([6, 7]);
+  if (alertFire.captureRing) {
+    applyHudGlow(ctx, bmCss('sky-400'));
+    ctx.strokeStyle = bmRgba('sky-400', 0.55);
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([]);
+  }
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.shadowBlur = 0;
   ctx.setLineDash([]);
   ctx.strokeStyle = bmRgba('sky-400', 0.7);
   ctx.beginPath();
