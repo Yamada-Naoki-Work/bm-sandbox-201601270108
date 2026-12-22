@@ -2932,6 +2932,14 @@ async function openPage(browser, opts = {}) {
       out.pkg = { cards: pkg.cards.map((c) => c.id).sort(), pairs: pkg.contacts.map((r) => r.a + r.b), leak: JSON.stringify(pkg).includes('dayTag') || JSON.stringify(pkg).includes('first') };
       s.cards.n002.relay = false;
       out.hidden = buildSocialPackage(s, 'n001').cards.map((c) => c.id);
+      // 橋: n003 のIDは伏せて渡す。n003 をもう観測している人だけが n002-n003 の線を引ける
+      out.leak3 = JSON.stringify(pkg).includes('n003');
+      const see = createSocialStore('me00'), blind = createSocialStore('me00');
+      for (const t of [see, blind]) mergeSocialPackage(t, pkg, '2026-12-23');
+      see.cards.n003 = card('n003', 1);
+      out.bridge = [see, blind].map((t) => { mergeSocialPackage(t, openSocialBridges(t, pkg), '2026-12-23'); return [Boolean(t.contacts['n002|n003']), Object.keys(t.first).includes('n003')]; });
+      const long = 'x'.repeat(119) + 'aZ09-_|';
+      out.sha = await Promise.all(['', 'abc', long, long.slice(0, 55), long.slice(0, 64)].map(async (v) => socialB64(socialSha256(v)) === socialB64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v)))));
       // マージ: 古い更新番号・壊れた値は入らない。2回受け取っても増えない
       const t = createSocialStore('me00');
       out.merge1 = mergeSocialPackage(t, pkg, '2026-12-23');
@@ -2952,6 +2960,7 @@ async function openPage(browser, opts = {}) {
     check('コミュニティ: 絆は友軍でも敵でも同じだけ深まり、段階や頭打ちがない', d.bond[0] === 25 && d.bond[1] === 25 && d.bond.slice(2).every((v, i, a) => v > 0 && v < 1 && (!i || v > a[i - 1])), d.bond);
     check('コミュニティ: 6人＋オブザーバーで対戦 15 組・観戦 6 組、同じ日の会った日数は 1', d.pairs.join() === '21,15,6,true', d.pairs);
     check('コミュニティ: 渡すカードは直接会った人まで、その先の接触も渡さない。日付の内訳と初観測日は渡さない', d.pkg.cards.join() === 'n001,n002' && d.pkg.pairs.join() === 'n001n002' && !d.pkg.leak && d.hidden.join() === 'n001', d);
+    check('コミュニティ: 友人の友人どうしの線は、両方を観測しているときだけ引ける。知らない人のIDは渡らない', !d.leak3 && JSON.stringify(d.bridge) === '[[true,true],[false,false]]' && d.sha.every(Boolean), d);
     check('コミュニティ: マージは2回受け取っても増えず、古い更新番号・壊れた値は入らない。初観測日は変わらない', d.merge1.cards === 2 && d.merge1.contacts === 1 && d.merge2.cards + d.merge2.contacts === 0 && d.old.cards + d.old.contacts === 0 && d.first === '2026-12-23', d);
     check('コミュニティ: 署名の合わないカードは捨て、引き継ぎデータから同じIDに戻る', d.sign.good === 1 && d.sign.bad === 0 && d.sign.id === 22 && d.sign.same && d.sign.saved, d.sign);
     await page.evaluate(() => { const raf = window.__step; document.getElementById('menuCommunityBtn').click(); raf(10); });

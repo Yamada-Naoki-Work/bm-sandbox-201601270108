@@ -2,6 +2,7 @@
 // 25-social-map.js
 // コミュニティマップ（メインメニューの「コミュニティ」）: 自分を中心に、観測できたプレイヤーの広がりを同心円で見せる
 //  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友人の友人。観測するのはここまで（SOCIAL_MAX_HOP）
+//  - 友人の友人どうしも、対戦していれば線でつなぐ。つながりの濃い集まりが、離れたかたまり（クラスター）に見えるように並べる
 //  - 線の太さ = 絆の深さ、線の色 = 関係の種類、線の明るさ = 最近会ったか
 //  - 対戦のあと、新しく観測した人と線が内側から順に灯る。「広がりを再生」は、最初の1人から今日までを観測した日の順に見せる
 //  - 絆に報酬はない。レベルや数値にせず、線の太さと中心からの近さだけで見せる
@@ -46,7 +47,7 @@ function rebuildMapGraph(now) {
   M.bands = [{ in: 0, out: 26 }];
   for (let h = 1; h < counts.length; h++) {
     const inner = M.bands[h - 1].out + (h === 1 ? 34 : 18), gap = mapKind(h).gap;
-    const outer = Math.max(inner + (h === 1 ? 62 : 34), Math.sqrt(inner * inner + counts[h] * gap * gap * 0.62));
+    const outer = Math.max(inner + (h === 1 ? 62 : 84), Math.sqrt(inner * inner + counts[h] * gap * gap * (h === 1 ? 0.62 : 1.15)));
     M.bands.push({ in: inner, out: outer });
   }
   for (const id of [...M.nodes.keys()]) if (!g.hop.has(id)) M.nodes.delete(id);
@@ -101,13 +102,50 @@ function mapHash01(str) {
   h ^= h >>> 15; h = Math.imul(h, 2246822507);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
-// 目標の向きを決める: 直接の知り合いどうしは同じ向きに寄せ、知り合いでない人とは離して全周に広げる
-//  1周を 120 の向きに分け、1人ずつ「知り合いとの離れ具合 ＋ その向きの混み具合 ＋ いまの向きからのずれ」が最も小さい向きへ移す。
-//  内側の層から順に決め、何周か繰り返す。いまの向きも考えに入れるので、対戦のたびに並びが大きく入れ替わることはない
-const MAP_DIRS = 120;
-const MAP_ANGLE_COST = { near: 1.6, crowd: 0.5, wide: 1.1, keep: 0.12, sweeps: 14 };
+// つながりの濃い人どうしを集団に分ける（モジュラリティを上げる方向へ1人ずつ移し、まとまったら集団どうしでも繰り返す）
+// 自分とのつながりは数えない（自分は全員とつながっていて、入れると1つにまとまってしまう）。戻り値: Map(点 → 集団の番号)
+function groupMapNodes(list, links) {
+  let owner = list.map((_, i) => i);   // 点 → いまの段の番号
+  const index = new Map(list.map((n, i) => [n, i]));
+  let adj = list.map((n) => links.get(n).map((l) => [index.get(l.n), l.w]));
+  let self = list.map(() => 0);
+  for (let level = 0; level < 4; level++) {
+    const size = adj.length, com = adj.map((_, i) => i);
+    const deg = adj.map((a, i) => a.reduce((t, x) => t + x[1], self[i])), tot = deg.slice(), m2 = deg.reduce((t, d) => t + d, 0) || 1;
+    let any = false;
+    for (let pass = 0, moved = true; moved && pass < 20; pass++) {
+      moved = false;
+      for (let i = 0; i < size; i++) {
+        const w = new Map([[com[i], 0]]);
+        for (const [j, x] of adj[i]) if (j !== i) w.set(com[j], (w.get(com[j]) || 0) + x);
+        tot[com[i]] -= deg[i];
+        let best = com[i], bg = w.get(com[i]) - deg[i] * tot[com[i]] / m2;
+        for (const [c, x] of w) { const g = x - deg[i] * tot[c] / m2; if (g > bg + 1e-9) { bg = g; best = c; } }
+        tot[best] += deg[i];
+        if (best !== com[i]) { com[i] = best; moved = any = true; }
+      }
+    }
+    if (!any) break;
+    const ids = [...new Set(com)], num = new Map(ids.map((c, i) => [c, i]));
+    const nextAdj = ids.map(() => new Map()), nextSelf = ids.map(() => 0);
+    for (let i = 0; i < size; i++) {
+      const c = num.get(com[i]);
+      nextSelf[c] += self[i];
+      for (const [j, x] of adj[i]) { const d = num.get(com[j]); if (c === d) nextSelf[c] += x; else nextAdj[c].set(d, (nextAdj[c].get(d) || 0) + x); }
+    }
+    owner = owner.map((o) => num.get(com[o]));
+    adj = nextAdj.map((x) => [...x]); self = nextSelf;
+  }
+  return new Map(list.map((n, i) => [n, owner[i]]));
+}
+
+// 目標の向きを決める: 集団ごとに1周を分け合い、間を空ける。結びつきのある集団は隣に、集団の中では知り合いどうしを近くに置く
+//  1周を 240 の向きに分け、1人ずつ「知り合いとの離れ具合 ＋ その向きの混み具合 ＋ いまの向きからのずれ」が最も小さい向きへ移す（自分の集団の範囲の中だけ）
+//  集団の順番も人の向きも、いまの並びをなるべく残す
+const MAP_DIRS = 240;
+const MAP_ANGLE_COST = { near: 1.6, crowd: 0.5, keep: 0.12, sweeps: 10 };
 function assignMapAngles(M, added) {
-  const N = MAP_DIRS, C = MAP_ANGLE_COST, gapOf = (a, b) => { const d = Math.abs(a - b) % N; return d > N / 2 ? N - d : d; };
+  const N = MAP_DIRS, C = MAP_ANGLE_COST, TAU = Math.PI * 2, gapOf = (a, b) => { const d = Math.abs(a - b) % N; return d > N / 2 ? N - d : d; };
   const list = [...M.nodes.values()].filter((n) => n.hop).sort((x, y) => x.hop - y.hop || (x.id < y.id ? -1 : 1));
   if (!list.length) return;
   const links = new Map(list.map((n) => [n, []]));
@@ -116,16 +154,74 @@ function assignMapAngles(M, added) {
     const w = 1 + 1.5 * e.depth;
     links.get(e.a).push({ n: e.b, w }); links.get(e.b).push({ n: e.a, w });
   }
-  const layers = [];
-  for (const n of list) {
-    n.dir = Math.round(((Math.atan2(n.y, n.x) / (Math.PI * 2) + 1) % 1) * N) % N;
-    n.fixed = added.has(n) ? -1 : n.dir;
-    (layers[n.hop] || (layers[n.hop] = [])).push(n);
+  // 集団と、必要な幅
+  const groupOf = groupMapNodes(list, links), groups = [];
+  // 2人以下の集団は、いちばん結びつきの強い集団に入れる
+  const sizeOf = new Map();
+  for (const g of groupOf.values()) sizeOf.set(g, (sizeOf.get(g) || 0) + 1);
+  for (const [g, size] of [...sizeOf].sort((x, y) => x[1] - y[1] || x[0] - y[0])) {
+    if (size > 2) break;
+    const mine = list.filter((n) => groupOf.get(n) === g), pull = new Map();
+    for (const n of mine) for (const l of links.get(n)) { const o = groupOf.get(l.n); if (o !== g) pull.set(o, (pull.get(o) || 0) + l.w); }
+    const to = [...pull].sort((x, y) => y[1] - x[1])[0];
+    if (to) for (const n of mine) groupOf.set(n, to[0]);
   }
-  // 層ごとの混み具合: 隣とぶつからない幅の山（狭い）と、反対側まで続くなだらかな山（広い）
+  for (const n of list) {
+    const g = groupOf.get(n);
+    (groups[g] || (groups[g] = { list: [], count: [0, 0, 0], cx: 0, cy: 0 })).list.push(n);
+  }
+  for (let i = groups.length - 1; i >= 0; i--) if (!groups[i]) groups.splice(i, 1);
+  for (const g of groups) {
+    const old = g.list.filter((n) => !added.has(n));
+    for (const n of old.length ? old : g.list) { const r = Math.hypot(n.x, n.y) || 1; g.cx += n.x / r; g.cy += n.y / r; }
+    for (const n of g.list) g.count[n.hop]++;
+    g.mean = Math.atan2(g.cy, g.cx);
+    g.span = 0.16;
+    for (const h of [1, 2]) {
+      if (!g.count[h]) continue;
+      const b = M.bands[h], rows = Math.max(1, (b.out - b.in) / mapKind(h).gap * (h === 1 ? 0.75 : 0.85));
+      g.span = Math.max(g.span, g.count[h] * mapKind(h).gap / rows / ((b.in + b.out) / 2));
+    }
+  }
+  groups.sort((x, y) => x.mean - y.mean || (x.list[0].id < y.list[0].id ? -1 : 1));
+  const need = groups.reduce((t, g) => t + g.span, 0), shrink = Math.min(1, TAU * 0.86 / need);
+  // 集団の間隔。結びつきのある集団どうしは、人数が少ないうちは離しすぎない（人が増えるにつれて1周に広がる）
+  const space = (TAU - need * shrink) / groups.length, tiedSpace = Math.min(space, 0.25 + 0.02 * list.length);
+  // 結びつきのある集団が隣り合うように、順番を入れ替えてみる（はっきり良くなるときだけ）
+  const at = new Map(), tie = groups.map(() => new Map());
+  const lay = (order) => { let p = 0; for (const g of order) { at.set(g, p + g.span * shrink / 2); p += g.span * shrink + (tie[g.i].size ? tiedSpace : space); } };
+  groups.forEach((g, i) => { g.i = i; for (const n of g.list) n.group = g; });
+  for (const n of list) for (const l of links.get(n)) if (l.n.group !== n.group) tie[n.group.i].set(l.n.group, (tie[n.group.i].get(l.n.group) || 0) + l.w);
+  const cost = (order) => { lay(order); let t = 0; for (const g of order) for (const [o, w] of tie[g.i]) { const d = Math.abs(at.get(g) - at.get(o)); t += w * Math.min(d, TAU - d); } return t; };
+  let order = groups.slice(), now = cost(order);
+  for (let round = 0; round < 6; round++) {
+    let better = false;
+    for (let i = 0; i < order.length; i++) for (let j = i + 1; j < order.length; j++) {
+      const t = order.slice(); [t[i], t[j]] = [t[j], t[i]];
+      const c = cost(t);
+      if (c < now * 0.93) { order = t; now = c; better = true; }
+    }
+    if (!better) break;
+  }
+  lay(order);
+  // 全体の回転は、いまの向きとのずれがいちばん小さくなるように
+  let sx = 0, sy = 0;
+  for (const g of order) { const d = g.mean - at.get(g); sx += Math.cos(d) * g.list.length; sy += Math.sin(d) * g.list.length; }
+  const turn = Math.atan2(sy, sx), toDir = (r) => Math.round(((r / TAU) % 1 + 1) % 1 * N) % N;
+  const layers = [];
+  for (const g of order) {
+    const mid = at.get(g) + turn, half = Math.max(1, Math.round(g.span * shrink / 2 / TAU * N)), c = toDir(mid);
+    g.dirs = Array.from({ length: half * 2 + 1 }, (_, i) => (c - half + i + N) % N);
+    for (const n of g.list) {
+      const cur = toDir(Math.atan2(n.y, n.x) + mid - g.mean);   // 集団ごと動く分は、ずれに数えない
+      n.dir = g.dirs.reduce((b, d) => (gapOf(d, cur) < gapOf(b, cur) ? d : b), g.dirs[0]);
+      n.fixed = added.has(n) ? -1 : n.dir;
+      (layers[n.hop] || (layers[n.hop] = [])).push(n);
+    }
+  }
   const kernels = layers.map((l, h) => {
-    const mid = (M.bands[h].in + M.bands[h].out) / 2, width = Math.max(3, Math.min(N / 5, mapKind(h).gap * 1.5 / (Math.PI * 2 * mid) * N));
-    return Array.from({ length: N }, (_, i) => { const d = Math.min(i, N - i); return C.crowd * Math.max(0, 1 - d / width) + C.wide * (1 + Math.cos(d / N * Math.PI * 2)) / 2 / Math.max(3, l.length); });
+    const mid = (M.bands[h].in + M.bands[h].out) / 2, width = Math.max(4, mapKind(h).gap * 1.5 / (TAU * mid) * N);
+    return Array.from({ length: N }, (_, i) => C.crowd * Math.max(0, 1 - Math.min(i, N - i) / width));
   });
   const load = layers.map(() => new Float64Array(N));
   const put = (n, sign) => { const L = load[n.hop], K = kernels[n.hop]; for (let i = 0; i < N; i++) L[i] += sign * K[(i - n.dir + N) % N]; };
@@ -134,21 +230,19 @@ function assignMapAngles(M, added) {
   for (let sweep = 0; sweep < C.sweeps; sweep++) {
     for (const n of list) {
       if (placed.has(n)) put(n, -1);
-      const ls = links.get(n);
-      let sum = 0;
-      for (const l of ls) if (placed.has(l.n)) sum += l.w * (l.n.hop <= n.hop ? 1 : 0.35);
+      const ls = links.get(n).filter((l) => placed.has(l.n)).map((l) => [l.n.dir, l.w * (l.n.hop <= n.hop ? 1 : 0.35)]);
+      const sum = ls.reduce((t, l) => t + l[1], 0);
       let best = n.dir, bc = Infinity;
-      for (let i = 0; i < N; i++) {
+      for (const i of n.group.dirs) {
         let c = load[n.hop][i];
-        // 知り合いが多い人ほど強く引かれるが、人数に比例はさせない（混雑で弾かれる側に負けない程度）
-        if (sum) { let t = 0; for (const l of ls) if (placed.has(l.n)) t += l.w * (l.n.hop <= n.hop ? 1 : 0.35) * gapOf(i, l.n.dir); c += C.near * t / sum / (N / 2) * (1 + Math.sqrt(sum)); }
+        if (sum) { let t = 0; for (const l of ls) t += l[1] * gapOf(i, l[0]); c += C.near * t / sum / (N / 2) * (1 + Math.sqrt(sum)); }
         if (n.fixed >= 0) c += C.keep * gapOf(i, n.fixed) / (N / 2);
         if (c < bc - 1e-9) { bc = c; best = i; }
       }
       n.dir = best; put(n, 1); placed.add(n);
     }
   }
-  for (const n of list) n.ta = n.dir / N * Math.PI * 2;
+  for (const n of list) n.ta = n.dir / N * TAU;
 }
 // 第1層の点どうしの間が、いちばん空いている向き
 function widestMapAngle(M) {
@@ -173,8 +267,16 @@ function stepMapLayout() {
     const c = grid.get(key);
     if (c) c.push(n); else grid.set(key, [n]);
   }
+  // 友人の友人どうしは、つながっていれば引き寄せる（向きだけでなく距離も縮め、かたまりにする）
+  for (const e of M.edges) {
+    if (e.a.hop !== 2 || e.b.hop !== 2 || e.a.group !== e.b.group) continue;   // 集団をまたぐ線では引き寄せない
+    const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || 1, rest = MAP_NODE[2].gap * 1.15;
+    if (d <= rest) continue;
+    const f = (d - rest) / d * (0.012 + 0.03 * e.depth) * k;
+    e.a.vx += dx * f; e.a.vy += dy * f; e.b.vx -= dx * f; e.b.vy -= dy * f;
+  }
   for (const n of list) {
-    const r = Math.hypot(n.x, n.y) || 1, f = 0.05 * k;
+    const r = Math.hypot(n.x, n.y) || 1, f = (n.hop === 2 ? 0.022 : 0.05) * k;
     n.vx += (Math.cos(n.ta) * r - n.x) * f; n.vy += (Math.sin(n.ta) * r - n.y) * f;
   }
   for (const n of list) {
@@ -192,7 +294,9 @@ function stepMapLayout() {
         n.vx += dx * f; n.vy += dy * f;
       }
     }
-    const r = Math.hypot(n.x, n.y) || 1, f = (n.tr - r) / r * 0.12 * k;
+    // 第2層は帯の中なら自由。はみ出したときだけ戻す
+    const r = Math.hypot(n.x, n.y) || 1, b = M.bands[n.hop], goal = n.hop === 2 ? Math.min(b.out - 6, Math.max(b.in + 8, r)) : n.tr;
+    const f = (goal - r) / r * (n.hop === 2 ? 0.3 : 0.12) * k;
     n.vx += n.x * f; n.vy += n.y * f;
   }
   for (const n of list) {
@@ -261,7 +365,7 @@ function drawMap(now) {
     if (M.replay && (e.first > M.replay.date || !mapNodeShown(e.a) || !mapNodeShown(e.b))) continue;
     const g = M.replay ? 1 : grow(e.born, 600);
     if (!g) continue;
-    let alpha = e.mine ? 0.9 * e.light + 0.08 : 0.6 * e.light + 0.1;
+    let alpha = e.mine ? 0.9 * e.light + 0.08 : (e.a.hop === 2 && e.b.hop === 2 ? 0.7 : 0.34) * e.light + 0.1;   // 集団の中と、集団どうしの線を目立たせる
     let width = mapBondWidth(e.depth) * wScale * (e.mine ? 1 : 0.55);
     if (sel) {
       const onPath = M.path.has(e.a.id) && M.path.has(e.b.id) && (e.a.parent === e.b.id || e.b.parent === e.a.id);

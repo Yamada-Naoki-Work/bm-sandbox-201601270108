@@ -53,10 +53,10 @@ function createSocialDemo(seed = 20261223) {
     // 仲間内: 全員がどこかでつながり、中心の数人に集まりやすい
     for (let i = 1; i < group.length; i++) {
       link(group[i], group[Math.floor(rnd() * rnd() * i)], rnd() < 0.7);
-      for (let k = ri(0, 3); k > 0; k--) link(group[i], group[Math.floor(rnd() * i)], rnd() < 0.4);
+      for (let k = ri(1, 4); k > 0; k--) link(group[i], group[Math.floor(rnd() * i)], rnd() < 0.4);
     }
     // 仲間どうしの橋渡し
-    if (g > 0) for (let k = ri(1, 3); k > 0; k--) link(pick(group), pick(groups[Math.max(0, g - ri(1, 6))]), rnd() < 0.3);
+    if (g > 0) for (let k = ri(2, 6); k > 0; k--) link(pick(group), pick(groups[Math.max(0, g - ri(1, 6))]), rnd() < 0.3);
     groups.push(group);
   }
 
@@ -78,7 +78,7 @@ function createSocialDemo(seed = 20261223) {
     // 新しい人: たいていは友人の友人。たまに、まったく別の集まりの人
     const newcomers = rnd() < 0.55 ? 1 : 0;
     for (let i = 0; i < newcomers; i++) {
-      const pool = rnd() < 0.16 ? people : neighbours(pick(regulars));
+      const pool = rnd() < 0.3 ? people : neighbours(pick(regulars));
       const cand = pool.filter((id) => id !== ME && !met.has(id));
       if (cand.length) party.add(pick(cand));
     }
@@ -120,7 +120,9 @@ function createSocialDemo(seed = 20261223) {
     const others = observer ? [...party, observer] : party;
     for (const id of others) met.set(id, (met.get(id) || 0) + 1);
     // 全員からリストを受け取ってマージする
-    for (const id of others) mergeSocialPackage(store, buildSocialPackage(world, id, knownBy(id)), date);
+    const got = others.map((id) => buildSocialPackage(world, id, knownBy(id)));
+    for (const pkg of got) mergeSocialPackage(store, pkg, date);
+    for (const pkg of got) mergeSocialPackage(store, openSocialBridges(store, pkg), date);   // 友人の友人どうしの橋
     return { date, mode, others, observer, nth: session.played };
   }
   // その日の残り（なければ次に集まる日）を最後まで遊ぶ

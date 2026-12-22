@@ -5,17 +5,19 @@
 //  - カード: 名前・機体名・エンブレム・戦績。新旧は更新番号 rev で決める（端末の時計はずれるので、日付は表示専用）
 //  - 接触記録: 2人の組ごとの回数だけを持つ。関係（戦友・ライバルなど）と絆は、表示のときに回数から計算する（あとから基準を変えられる）
 //  - 広がる範囲: 友人の友人まで。渡すのは、本人と直接会った人のカードと、その人たちどうしの接触だけ。又聞きの情報は渡さないので、それより先へは伝わらない
+//  - 橋（bridges）: 友人の友人どうしが対戦していれば、別々の友人を通じて知った2人でも線でつなぐ。渡す側は、相手がその人を知っているか分からないので、
+//    知らないかもしれない方のIDを、毎回変わる合言葉つきのハッシュで伏せて渡す。受け取った側は、もう観測している人のものだけ照合でき、残りは捨てる
 //  - first（自分が初めて観測した日）はこの端末だけの値。ほかの人には渡さない。あとから復元できないので最初から記録する
 //  - DOM には触らない。UE5 へ移すときも同じ形で読めるよう、保存も通信も素の JSON
 //  - 対人VS との接続（試合前後の交換と、接触記録への両者の署名）は未実装
-// 主な定義: createSocialStore, recordSocialMatch, buildSocialPackage, verifySocialPackage, mergeSocialPackage,
+// 主な定義: createSocialStore, recordSocialMatch, buildSocialPackage, verifySocialPackage, mergeSocialPackage, openSocialBridges,
 //           socialBondValue, socialBondDepth, socialRelation, socialGraph, ensureSocialIdentity, exportSocialData, importSocialData
 // ============================================================================
 'use strict';
 
 const SOCIAL_STORAGE_KEY = 'bm.social.v1';
 const SOCIAL_MAX_HOP = 2;   // 観測する範囲: 1 = 直接会った人、2 = 友人の友人
-const SOCIAL_LIMITS = { cards: 1000, contacts: 6000, edgesPerPlayer: 20 };
+const SOCIAL_LIMITS = { cards: 1000, contacts: 6000, edgesPerPlayer: 20, bridges: 2000 };
 // 絆の重みと、深さが半分（0.5）になる値（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
 const SOCIAL_BOND_WEIGHTS = { battle: 2, light: 1, day: 5 };
 const SOCIAL_BOND_HALF = 150;
@@ -143,7 +145,64 @@ function buildSocialPackage(store, fromId, edgeFilter = null) {
   }
   const cards = [];
   for (const id of direct) if (store.cards[id] && !hidden(id)) cards.push(JSON.parse(JSON.stringify(store.cards[id])));
-  return { v: 1, from: fromId, cards, contacts };
+  // 橋: 片方だけが直接会った人の接触。もう片方のIDは伏せる
+  const salt = socialB64(crypto.getRandomValues(new Uint8Array(12)));
+  const bridges = [], perId = Object.create(null);
+  for (const rec of all.filter((r) => direct.has(r.a) !== direct.has(r.b)).sort((x, y) => socialBondValue(y) - socialBondValue(x))) {
+    if (edgeFilter && !edgeFilter(rec)) continue;
+    const near = direct.has(rec.a) ? 'a' : 'b', far = near === 'a' ? 'b' : 'a';
+    if ((perId[rec[near]] = (perId[rec[near]] || 0) + 1) > SOCIAL_LIMITS.edgesPerPlayer || bridges.length >= SOCIAL_LIMITS.bridges) continue;
+    const out = Object.assign({}, rec);
+    delete out.dayTag; delete out[far];
+    bridges.push({ far, code: socialMask(salt, rec[far]), rec: out });
+  }
+  return { v: 1, from: fromId, cards, contacts, salt, bridges };
+}
+// 伏せたIDのうち、自分がもう観測している人のものを元に戻す。戻り値は接触だけの交換データ（このあと verify → merge に通す）
+// 同じ場の全員のカードをマージし終えてから呼ぶ（あとから来たカードの人も照合できるように）
+function openSocialBridges(store, pkg) {
+  const out = { v: 1, from: pkg && pkg.from, cards: [], contacts: [] };
+  if (!pkg || !Array.isArray(pkg.bridges) || typeof pkg.salt !== 'string' || pkg.salt.length > 40) return out;
+  const known = new Map();
+  for (const id of Object.keys(store.cards)) if (id !== store.meId) known.set(socialMask(pkg.salt, id), id);
+  for (const b of pkg.bridges.slice(0, SOCIAL_LIMITS.bridges)) {
+    if (!b || !b.rec || (b.far !== 'a' && b.far !== 'b')) continue;
+    const id = known.get(b.code), near = b.rec[b.far === 'a' ? 'b' : 'a'];
+    if (!id || near === store.meId || typeof near !== 'string' || !Object.prototype.hasOwnProperty.call(store.cards, near)) continue;
+    out.contacts.push(Object.assign({}, b.rec, { [b.far]: id }));
+  }
+  return out;
+}
+function socialMask(salt, id) { return socialB64(socialSha256(salt + '|' + id)).slice(0, 16); }
+// SHA-256（同期版。crypto.subtle は非同期で、大量の短い文字列には向かないため）。入力は英数字だけ
+const SOCIAL_SHA_K = (() => {
+  const k = [], frac = (x) => Math.floor((x - Math.floor(x)) * 4294967296) | 0;
+  for (let n = 2; k.length < 64; n++) { let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; } if (p) k.push([frac(Math.cbrt(n)), frac(Math.sqrt(n))]); }
+  return k;
+})();
+function socialSha256(text) {
+  const n = text.length, blocks = ((n + 8) >> 6) + 1, w = new Int32Array(64), m = new Uint8Array(blocks * 64);
+  for (let i = 0; i < n; i++) m[i] = text.charCodeAt(i);
+  m[n] = 128;
+  new DataView(m.buffer).setUint32(blocks * 64 - 4, n * 8);
+  const h = SOCIAL_SHA_K.slice(0, 8).map((x) => x[1]), rot = (x, r) => (x >>> r) | (x << (32 - r));
+  for (let b = 0; b < blocks; b++) {
+    for (let i = 0; i < 16; i++) { const o = b * 64 + i * 4; w[i] = (m[o] << 24) | (m[o + 1] << 16) | (m[o + 2] << 8) | m[o + 3]; }
+    for (let i = 16; i < 64; i++) {
+      const x = w[i - 15], y = w[i - 2];
+      w[i] = (w[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ (x >>> 3)) + w[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ (y >>> 10))) | 0;
+    }
+    let [A, B, C, D, E, F, G, H] = h;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (H + (rot(E, 6) ^ rot(E, 11) ^ rot(E, 25)) + ((E & F) ^ (~E & G)) + SOCIAL_SHA_K[i][0] + w[i]) | 0;
+      const t2 = ((rot(A, 2) ^ rot(A, 13) ^ rot(A, 22)) + ((A & B) ^ (A & C) ^ (B & C))) | 0;
+      H = G; G = F; F = E; E = (D + t1) | 0; D = C; C = B; B = A; A = (t1 + t2) | 0;
+    }
+    [A, B, C, D, E, F, G, H].forEach((v, i) => { h[i] = (h[i] + v) | 0; });
+  }
+  const out = new Uint8Array(32), dv = new DataView(out.buffer);
+  h.forEach((v, i) => dv.setInt32(i * 4, v));
+  return out;
 }
 
 // ---------------------------------------------------------------- 交換: 受け取ったデータを確かめてマージする

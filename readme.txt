@@ -1,3 +1,7 @@
+Ver.1.02.00234.20261223_02-16-33
+- Community map: friends of friends who have played each other are now connected even when you know them through different friends. Groups gather into visible clusters, and the lines between clusters show how groups are linked.
+- The ID of a player the receiver may not know is sent only as a salted hash that changes every time; it can be matched only by someone who already observes that player, and is discarded otherwise.
+
 Ver.1.02.00233.20261223_02-07-04
 - Community: bond levels are removed. The bond is now shown only by the line thickness and the distance from the center, which change continuously. The list and the details show the same line instead of "Lv".
 
