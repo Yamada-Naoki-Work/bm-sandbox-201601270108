@@ -856,17 +856,85 @@ function applyCrouchPose(rig, m) {
 }
 
 
-// 足を肩幅に開く（メサイア＝自機・ライバル機。全部のモーションに重ねる）。脚の姿勢を決めたあと（膝を曲げる姿勢のあと）に呼ぶ。
-// 腿を外へ STANCE_THIGH_OUT、すねは外への傾きが STANCE_SHIN_OUT になるよう戻す（足先の傾きを抑える）。
-// 股関節（x ±0.32）から足先が肩（腕の付け根 x ±0.64〜0.68）の真下あたりへ。脚が斜めになって縮む分だけ腰を落とす（足が浮かない）
-const STANCE_THIGH_OUT = 0.48;   // rad
-const STANCE_SHIN_OUT = 0.26;    // rad（すねの、真下からの外への傾き）
+// メサイア（自機・ライバル機）の立ち方。脚の姿勢を決めたあと（膝を曲げる姿勢のあと）に呼ぶ（updateMessiahStance）
+//  - 警戒射撃（安定射撃モードの固定中。カバー中は除く）: 足を肩幅に開く（股関節 ±0.32 → 足先 約 ±0.6、腕の付け根の真下あたり）
+//  - それ以外の接地中: 肩幅よりやや閉じる（STANCE_GROUND_WIDTH）＋ いつも少し半身（下半身を右へ HALF_STANCE_YAW、左足を少し前）。
+//    半身の向きは固定（横画面の利き手の設定には関係しない）。上半身は照準の向きのまま
+//  - 空中: 慣性の強さと向きに合わせて脚を振る（進む向きの逆へ脚がなびく・横へ流れる・上昇で畳む・落下で着地に備えて開く）
+//  開き方: 腿を外へ STANCE_THIGH_OUT×幅、すねの外への傾きは STANCE_SHIN_OUT×幅（足先の傾きを抑える）。脚が縮む分だけ腰を落とす
+const STANCE_THIGH_OUT = 0.48;   // rad（幅 1 のとき）
+const STANCE_SHIN_OUT = 0.26;    // rad（すねの、真下からの外への傾き。幅 1 のとき）
 const STANCE_SHIN_LENGTH = 0.42; // 膝〜足先（m）
-function applyStanceWidth(rig) {
-  if (!rig || !rig.leftLeg) return;
-  for (const [leg, side] of [[rig.leftLeg, -1], [rig.rightLeg, 1]]) {
-    leg.legPivot.rotation.z = side * STANCE_THIGH_OUT;
-    leg.shinGroup.rotation.z = side * (STANCE_SHIN_OUT - STANCE_THIGH_OUT);
+const STANCE_GROUND_WIDTH = 0.6; // 警戒射撃以外の接地中の幅（肩幅 = 1）
+const STANCE_AIR_WIDTH = 0.45;   // 空中の基本の幅
+const HALF_STANCE_YAW = -0.32;   // 半身: 下半身の向き（rad。負 = 右へ回す＝左肩・左足が前）
+const HALF_STANCE_STAGGER = 0.14; // 半身: 左足を前・右足を後ろへ（腿の rad）
+const STANCE_BLEND_RATE = 8;     // 姿勢の切り替えの速さ（/秒）
+const AIR_POSE_RATE = 9;         // 空中の脚の動きの追従の速さ（/秒）
+function messiahStanceState(m) {
+  return m.messiahStance || (m.messiahStance = { width: STANCE_GROUND_WIDTH, half: 1, lt: 0, ls: 0, rt: 0, rs: 0, z: 0, air: 0, bank: 0, lean: 0, add: [0, 0, 0, 0] });
+}
+// 前の刻みで足した腿・すねの前後の角度を引いて、脚の姿勢の計算に戻す（脚の姿勢を決める前に呼ぶ。
+// 止まっているときの姿勢は前の値から少しずつ戻す計算なので、足したままだと積み重なる）
+function removeMessiahStanceOffsets(rig, m) {
+  if (!rig || !rig.leftLeg || !m || !m.messiahStance) return;
+  const ad = m.messiahStance.add;
+  rig.leftLeg.legPivot.rotation.x -= ad[0]; rig.leftLeg.shinGroup.rotation.x -= ad[1];
+  rig.rightLeg.legPivot.rotation.x -= ad[2]; rig.rightLeg.shinGroup.rotation.x -= ad[3];
+  ad[0] = ad[1] = ad[2] = ad[3] = 0;
+}
+function updateMessiahStance(rig, m, dt) {
+  if (!rig || !rig.leftLeg || !m) return;
+  const st = messiahStanceState(m);
+  const k = 1 - Math.exp(-STANCE_BLEND_RATE * dt);
+  const alert = isStableBurstAnchored(m) && !isCoverActive(m);
+  const air = !m.isGrounded && !m.isDestroyed;
+  st.air += ((air ? 1 : 0) - st.air) * (1 - Math.exp(-12 * dt));
+  st.half += ((alert || air ? 0 : 1) - st.half) * k;
+
+  // 空中: 機体から見た速さ（前・右・上）で脚の目標の角度を決める
+  const yaw = m.yaw || 0;
+  const fwd = m.vel.x * -Math.sin(yaw) + m.vel.z * -Math.cos(yaw);
+  const right = m.vel.x * Math.cos(yaw) + m.vel.z * -Math.sin(yaw);
+  const fN = THREE.MathUtils.clamp(fwd / 28, -1.2, 1.2), rN = THREE.MathUtils.clamp(right / 24, -1.2, 1.2);
+  const up = THREE.MathUtils.clamp(m.vel.y / 14, 0, 1), down = THREE.MathUtils.clamp(-m.vel.y / 24, 0, 1);
+  // 前へ進む → 脚は後ろへなびき、膝を畳む（左右で差をつける）。後ろへ → 脚は前へ投げ出す
+  let lt = -0.75 * Math.max(0, fN) + 0.55 * Math.max(0, -fN), rt = -0.4 * Math.max(0, fN) + 0.35 * Math.max(0, -fN);
+  let ls = -1.05 * Math.max(0, fN) - 0.25 * Math.max(0, -fN), rs = -0.45 * Math.max(0, fN) - 0.5 * Math.max(0, -fN);
+  // 上昇 → 両膝を抱え込む。落下 → 脚を伸ばし、少し曲げて着地に備える
+  lt += 0.55 * up - 0.1 * down; rt += 0.75 * up - 0.05 * down;
+  ls += -1.0 * up - 0.3 * down; rs += -1.2 * up - 0.25 * down;
+  const airWidth = STANCE_AIR_WIDTH + 0.5 * down + 0.25 * Math.abs(rN);
+  const zSwing = -0.55 * rN;   // 横へ進む → 脚は逆側へ流れる
+  const ka = 1 - Math.exp(-AIR_POSE_RATE * dt);
+  st.lt += (lt - st.lt) * ka; st.rt += (rt - st.rt) * ka;
+  st.ls += (ls - st.ls) * ka; st.rs += (rs - st.rs) * ka;
+  st.z += (zSwing - st.z) * ka;
+  // 機体を進む向きへ少し傾ける（横は内側へバンク、前へは前傾）
+  st.bank += ((air ? -0.16 * rN : 0) - st.bank) * ka;
+  st.lean += ((air ? 0.1 * fN : 0) - st.lean) * ka;
+
+  const widthTarget = alert ? 1 : (air ? airWidth : STANCE_GROUND_WIDTH);
+  st.width += (widthTarget - st.width) * k;
+
+  const a = st.air;
+  const legs = [[rig.leftLeg, -1, st.lt, st.ls, HALF_STANCE_STAGGER], [rig.rightLeg, 1, st.rt, st.rs, -HALF_STANCE_STAGGER * 0.7]];
+  let idx = 0;
+  for (const [leg, side, airT, airS, stagger] of legs) {
+    // 空中の脚の振りは、地上の姿勢（歩き・ブーストの固定の姿勢）と入れ替える。足した分は覚えておき、次の刻みの最初に引く
+    const t0 = leg.legPivot.rotation.x, s0 = leg.shinGroup.rotation.x;
+    leg.legPivot.rotation.x = THREE.MathUtils.lerp(t0 + stagger * st.half, airT, a);
+    leg.shinGroup.rotation.x = THREE.MathUtils.lerp(s0, airS, a);
+    st.add[idx++] = leg.legPivot.rotation.x - t0;
+    st.add[idx++] = leg.shinGroup.rotation.x - s0;
+    leg.legPivot.rotation.z = side * STANCE_THIGH_OUT * st.width + st.z * a;
+    leg.shinGroup.rotation.z = side * (STANCE_SHIN_OUT - STANCE_THIGH_OUT) * st.width;
   }
-  rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(STANCE_THIGH_OUT)) + STANCE_SHIN_LENGTH * (1 - Math.cos(STANCE_SHIN_OUT));
+  rig.pelvisGroup.position.y -= (COVER_THIGH_LENGTH * (1 - Math.cos(STANCE_THIGH_OUT * st.width)) + STANCE_SHIN_LENGTH * (1 - Math.cos(STANCE_SHIN_OUT * st.width))) * (1 - a);
+  // 半身: 下半身だけを回し、上半身は照準の向きのまま（updateLegYawPose の向きに重ねる）
+  rig.root.rotation.order = 'YXZ';
+  rig.root.rotation.y += HALF_STANCE_YAW * st.half;
+  rig.torsoPivot.rotation.y -= HALF_STANCE_YAW * st.half;
+  rig.root.rotation.z = st.bank;
+  rig.root.rotation.x = -st.lean;
 }

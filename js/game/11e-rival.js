@@ -236,6 +236,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   // 見た目
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
   clearWreckCollapsePose(e.rig);   // 再出撃したら撃破の崩れた姿勢を戻す
+  removeMessiahStanceOffsets(e.rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
   e.rig.root.position.copy(m.pos);
   applyStepLift(m, e.rig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
   updateLegYawPose(e.rig, m, dt);
@@ -256,7 +257,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   e.rig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   applyCoverPose(e.rig, m.coverPose);
   applyCrouchPose(e.rig, m);   // 段差・着地で膝を曲げる（05-mech-rig.js）
-  applyStanceWidth(e.rig);     // 足を肩幅に開く（05-mech-rig.js）
+  updateMessiahStance(e.rig, m, dt);   // 立ち方（05-mech-rig.js）
   if (e.trailSet) {
     const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
     updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });

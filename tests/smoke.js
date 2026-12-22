@@ -2487,7 +2487,7 @@ async function openPage(browser, opts = {}) {
       window.__step(1);
       out.jumpY = +camJump.offset.y.toFixed(2);
       out.modelDy = +(playerRig.root.position.y - mech.pos.y).toFixed(2);
-      { playerRig.root.updateMatrixWorld(true); const inv = playerRig.root.matrixWorld.clone().invert(); const f = (leg) => { const v = new THREE.Vector3(); leg.shinGroup.getWorldPosition(v); const d = new THREE.Vector3(0, -0.42, 0).applyMatrix4(leg.shinGroup.matrixWorld); return +d.applyMatrix4(inv).x.toFixed(2); }; out.stance = { footL: f(playerRig.leftLeg), footR: f(playerRig.rightLeg) }; }
+      { playerRig.root.updateMatrixWorld(true); const inv = playerRig.root.matrixWorld.clone().invert(); const f = (leg) => { const v = new THREE.Vector3(); leg.shinGroup.getWorldPosition(v); const d = new THREE.Vector3(0, -0.42, 0).applyMatrix4(leg.shinGroup.matrixWorld); return +d.applyMatrix4(inv).x.toFixed(2); }; out.stance = { footL: f(playerRig.leftLeg), footR: f(playerRig.rightLeg), half: +(playerRig.root.rotation.y - mech.legYaw).toFixed(2), torsoNet: +wrapAngle(playerRig.root.rotation.y + playerRig.torsoPivot.rotation.y - mech.yaw).toFixed(3) }; }
      
       // 描画のあいだだけカメラを下げ、向きは変えない
       const before = camera.position.clone(), q = camera.quaternion.clone();
@@ -2543,7 +2543,7 @@ async function openPage(browser, opts = {}) {
     check('カメラの吸収: 止まっている・ふだんの移動では吸収しない', r.still < 0.01 && r.boost < 0.05, r);
     check('カメラの吸収: 1m 上へ飛ぶと描画のカメラは 1m 下から追いつき（向きは不変・描画後に戻す）、0.32 秒でほぼ追いつく', r.jumpY < -0.85 && r.renderDy < -0.85 && r.sameQuat && r.restored && r.at017 < -0.15 && r.at032 < 0.12, r);
     check('段差: 機体のモデルは飛んだ分の下から 0.12 秒ほどで追いつく（座標は飛んだ先のまま）', r.modelDy < -0.6 && r.model008 < -0.05 && r.model008 > -0.6 && r.model017 < 0.05, r);
-    check('足を肩幅に開く: 自機の足先は股関節より外（肩の真下あたり）', r.stance && r.stance.footL < -0.5 && r.stance.footR > 0.5, r.stance);
+    check('立ち方: 接地中（警戒射撃以外）は肩幅よりやや閉じて開き、半身（下半身を右へ回し上半身は照準の向き）', r.stance && r.stance.footL < -0.38 && r.stance.footL > -0.56 && r.stance.footR > 0.38 && r.stance.footR < 0.56 && r.stance.half < -0.2 && Math.abs(r.stance.torsoNet) < 0.05, r.stance);
     check('段差・着地で膝を曲げる: 1m の段差で曲げ（腿が前へ）、高所からの着地で大きく曲げ、0.9 秒ほどで戻る', r.stepCrouch > 0.3 && r.stepThigh > 0.2 && r.stepShin < -0.2 && r.stepPelvis < 0.84 && r.landCrouch > 0.6 && r.landAfter < 0.05, r);
     check('カメラの吸収: 横の押し戻しは短く吸収、遅れは 1.5m まで、瞬間移動は吸収しない', r.pushX < -0.25 && r.pushAt015 < 0.06 && r.capped <= 1.5 && r.teleport === 0, r);
     check('カメラの吸収: ページ例外なし', errors.length === 0, errors);
@@ -2643,6 +2643,7 @@ async function openPage(browser, opts = {}) {
       // ロックオンしていないので、警戒射撃範囲が捕まえる円（光彩あり）、レティクルの円の光彩は消える
       out.grow = { first: radii[0], max: Math.max(...radii), increasing: radii.every((v, i) => i === 0 || v >= radii[i - 1]), n: radii.length };
       out.unlockedRing = { capture: alertFire.captureRing, cls: reticleBox.classList.contains('alert-capture') };
+      { playerRig.root.updateMatrixWorld(true); const inv = playerRig.root.matrixWorld.clone().invert(); const f = (leg) => +new THREE.Vector3(0, -0.42, 0).applyMatrix4(leg.shinGroup.matrixWorld).applyMatrix4(inv).x.toFixed(2); out.alertFeet = { l: f(playerRig.leftLeg), r: f(playerRig.rightLeg), half: +(playerRig.root.rotation.y - mech.legYaw).toFixed(2) }; }
       { const s0 = alertFire.spin; window.__step(30); out.spin = +(((alertFire.spin - s0) + Math.PI * 2) % (Math.PI * 2)).toFixed(3); }
       resetLockState(main);
       window.__step(1);
@@ -2721,6 +2722,7 @@ async function openPage(browser, opts = {}) {
     check('警戒射撃: ロックオンしていない間は警戒射撃範囲が捕まえる円（光彩、レティクルの円の光彩は消す）、ロックオン中は戻る', r.unlockedRing.capture && r.unlockedRing.cls && !r.lockedRing.capture && !r.lockedRing.cls, r);
     check('警戒射撃: ロックオンしていない間は警戒射撃範囲の中ならロックオンできる', r.subSd > 70 && r.captureSub, r);
     check('警戒射撃: 範囲の円の目盛りは一定の速さで回り続ける', Math.abs(r.spin - 0.45 * 30 / 60) < 0.02, r);
+    check('立ち方: 警戒射撃中は足を肩幅に開き、半身にしない', r.alertFeet.l < -0.55 && r.alertFeet.r > 0.55 && Math.abs(r.alertFeet.half) < 0.03, r.alertFeet);
     check('警戒射撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

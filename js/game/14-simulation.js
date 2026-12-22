@@ -388,6 +388,7 @@ function updateMechRig(dt, elapsedSec) {
   const blendRate = mech.state === 'SLIDE' ? (6.5 + mech.slideBlendFactor * 9.5) : 10.0;
   mech.slideBlendFactor += (targetSlideBlend - mech.slideBlendFactor) * (1.0 - Math.exp(-blendRate * dt));
 
+  removeMessiahStanceOffsets(playerRig, mech);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
   playerRig.root.position.copy(mech.pos);
   applyStepLift(mech, playerRig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
   updateLegYawPose(playerRig, mech, dt);   // 安定射撃モード中は下半身を固定し、上半身だけで照準（05-mech-rig.js）
@@ -424,7 +425,7 @@ function updateMechRig(dt, elapsedSec) {
   }
   applyCoverPose(playerRig, mech.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
   applyCrouchPose(playerRig, mech);            // 段差・着地で膝を曲げる（05-mech-rig.js）
-  applyStanceWidth(playerRig);                 // 足を肩幅に開く（05-mech-rig.js）
+  updateMessiahStance(playerRig, mech, dt);    // 立ち方（警戒射撃は肩幅・接地はやや閉じて半身・空中は慣性に合わせて脚を振る。05-mech-rig.js）
 
   const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
   const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;

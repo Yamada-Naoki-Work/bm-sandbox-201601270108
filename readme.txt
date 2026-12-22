@@ -1,3 +1,7 @@
+Ver.1.02.00214
+- Messiah stance reworked: shoulder-width feet only in alert fire (Stable Burst Mode anchored). Otherwise on the ground the feet are slightly narrower and the mech always stands slightly bladed (lower body turned right, left foot forward; upper body still faces the aim; fixed regardless of the landscape handedness setting).
+- In the air, the legs now react to the strength and direction of inertia: they trail behind when moving forward, swing forward when moving backward, flow to the opposite side when drifting sideways (with a slight body bank), tuck up while rising and spread to brace while falling. Visual only.
+
 Ver.1.02.00213
 - Messiah mechs (yours and the rival's) now stand with feet at shoulder width in every motion: thighs angled outward, shins brought back nearer vertical, pelvis lowered so the feet stay on the ground. Visual only.
 
