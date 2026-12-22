@@ -1,3 +1,7 @@
+Ver.1.02.00226.20261223_00-43-25
+- New "Community" button in the main menu: a prototype of the community map. You are at the center; players you met, friends of friends, and unnamed players beyond them spread out in rings. Line thickness is the bond, color is the relationship (comrade / rival / mixed) and brightness is how recently you met. "Play a match" simulates a match and the list exchange with fictional players, and "Replay growth" replays how the community spread. Tap a point for details.
+- Social data foundation: player ID with a signing key, signed player cards, per-pair contact records, merging, bond and relationship calculation, first-observed dates, and export/import functions. Not connected to Local VS yet.
+
 Ver.1.02.00225.20261222_15-46-11
 - Hotspot screen: once the join QR is shown, the steps and the name/password fields are hidden; a "Change network name and password" button brings them back (the password must be re-entered).
 - The hotspot option is renamed "Ad hoc connection (this phone is the host)", and the network name label reads "Network name (device name)".

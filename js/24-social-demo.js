@@ -1,0 +1,132 @@
+// ============================================================================
+// 24-social-demo.js
+// コミュニティマップの試作用: 架空のプレイヤー約500人の世界を作り、「対戦する」のたびに対戦と情報交換を再現する
+//  - 交換とマージは本番と同じ関数（23-social-data.js）を通す。省いているのは署名だけ
+//  - この端末の本物のデータ（socialSelf）には触らない。画面を読み直すと最初に戻る
+//  - 対人VS とつないだら、このファイルごと削除する
+// 主な定義: createSocialDemo（{ store, date, playMatch() } を返す）
+// ============================================================================
+'use strict';
+
+function createSocialDemo(seed = 20261223) {
+  let s = seed | 0;
+  const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const hash01 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+  const HEAD = ['クロ', 'ハヤ', 'ミナ', 'レン', 'ソラ', 'カイ', 'シノ', 'ユキ', 'アオ', 'トラ', 'ナギ', 'リク', 'セナ', 'ホタル', 'ツバメ', 'イブキ', 'ギン', 'スバル', 'マコト', 'ヒナ', 'Rook', 'Nox', 'Vega', 'Kite', 'Ash', 'Mira', 'Jin', 'Sable'];
+  const TAIL = ['', '', '', '丸', 'ノ介', '99', '07', 'X', '改', 'ちゃん', '先輩', '_jp', '兄', '姫', '零'];
+  const MECH = ['鉄鴉', '白夜', '残響', '灰被り', '雷丘', '孤月', '聖骸', '黒曜', '遠雷', '無銘', 'GRIEF', 'HALO', 'ORISON', 'VESPER', 'CINDER', 'REQUIEM'];
+  const day0 = Date.UTC(2026, 0, 10);
+  let day = 0;
+  const iso = (d) => new Date(day0 + d * 86400000).toISOString().slice(0, 10);
+
+  const world = createSocialStore();
+  const people = [], groups = [];
+  const addPerson = (group) => {
+    const id = 'demo-' + String(people.length).padStart(4, '0');
+    const matches = ri(4, 260), wins = Math.round(matches * (0.3 + rnd() * 0.4));
+    world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
+      stats: { matches, wins, losses: matches - wins, kills: Math.round(matches * (1 + rnd() * 3)), deaths: Math.round(matches * (1 + rnd() * 2)) } };
+    people.push(id); group.push(id);
+  };
+  const link = (x, y, strong) => {
+    const key = socialPairKey(x, y);
+    if (x === y || world.contacts[key]) return;
+    const n = strong ? ri(6, 90) : ri(1, 9), style = rnd(), skill = 0.15 + rnd() * 0.7;
+    const allyRate = style < 0.4 ? 0.85 : style < 0.75 ? 0.12 : 0.5;
+    const rec = { a: x < y ? x : y, b: x < y ? y : x, last: iso(-ri(0, strong ? 60 : 200)).slice(0, 7) };
+    for (const k of SOCIAL_COUNT_KEYS) rec[k] = 0;
+    for (let i = 0; i < n; i++) {
+      if (rnd() < 0.2) { rec.ffa++; if (rnd() < skill) rec.ffaA++; else rec.ffaB++; }
+      else if (rnd() < allyRate) { rec.ally++; if (rnd() < 0.5) rec.allyWin++; }
+      else { rec.enemy++; if (rnd() < skill) rec.winA++; else rec.winB++; }
+    }
+    rec.killA = ri(0, n); rec.killB = ri(0, n); rec.observe = ri(0, Math.ceil(n / 6));
+    rec.days = Math.max(1, Math.round(n / ri(4, 9)));
+    world.contacts[key] = rec;
+  };
+  for (let g = 0; g < 36; g++) {
+    const group = [];
+    for (let i = 0, n = ri(6, 22); i < n; i++) addPerson(group);
+    // 仲間内: 全員がどこかでつながり、中心の数人に集まりやすい
+    for (let i = 1; i < group.length; i++) {
+      link(group[i], group[Math.floor(rnd() * rnd() * i)], rnd() < 0.7);
+      for (let k = ri(0, 3); k > 0; k--) link(group[i], group[Math.floor(rnd() * i)], rnd() < 0.4);
+    }
+    // 仲間どうしの橋渡し
+    if (g > 0) for (let k = ri(1, 3); k > 0; k--) link(pick(group), pick(groups[Math.max(0, g - ri(1, 6))]), rnd() < 0.3);
+    groups.push(group);
+  }
+
+  const ME = 'demo-me';
+  const prof = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
+  world.cards[ME] = { id: ME, name: prof.pilot, mech: prof.mech, emblem: prof.emblem, rev: 1, relay: true, updated: iso(0), stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 } };
+  const store = createSocialStore(ME);
+  store.cards[ME] = world.cards[ME];
+  store.first[ME] = iso(0);
+  const met = new Map();   // 会った回数
+
+  const neighbours = (id) => Object.values(world.contacts).filter((r) => r.a === id || r.b === id).map((r) => socialPairOther(r, id));
+
+  function chooseParty() {
+    if (!met.size) return [groups[2][0]];
+    const size = Math.min(6, ri(1, 6));
+    const regulars = [...met.keys()].sort((x, y) => met.get(y) - met.get(x) || (x < y ? -1 : 1));
+    const party = new Set();
+    // 新しい人: たいていは友人の友人。たまに、まったく別の集まりの人
+    const newcomers = rnd() < 0.55 ? 1 : 0;
+    for (let i = 0; i < newcomers; i++) {
+      const pool = rnd() < 0.16 ? people : neighbours(pick(regulars));
+      const cand = pool.filter((id) => id !== ME && !met.has(id));
+      if (cand.length) party.add(pick(cand));
+    }
+    for (let guard = 0; party.size < size && guard < 40; guard++) party.add(regulars[Math.floor(rnd() * rnd() * rnd() * regulars.length)]);
+    return [...party].slice(0, 6);
+  }
+
+  // p の人が知っている接触: 近いほど確実に知っている。会うたびに少しずつ詳しくなる
+  function knownBy(p) {
+    const adj = new Map();
+    for (const r of Object.values(world.contacts)) {
+      if (!adj.has(r.a)) adj.set(r.a, []); if (!adj.has(r.b)) adj.set(r.b, []);
+      adj.get(r.a).push(r.b); adj.get(r.b).push(r.a);
+    }
+    const depth = new Map([[p, 0]]);
+    let front = [p];
+    for (let d = 1; d <= 4; d++) {
+      const next = [];
+      for (const x of front) for (const y of adj.get(x) || []) if (!depth.has(y)) { depth.set(y, d); next.push(y); }
+      front = next;
+    }
+    const chance = [1, 0.6, 0.28, 0.1], more = 0.03 * ((met.get(p) || 1) - 1);
+    return (r) => {
+      const d = Math.min(depth.has(r.a) ? depth.get(r.a) : 9, depth.has(r.b) ? depth.get(r.b) : 9);
+      return d < chance.length && hash01(p + r.a + r.b) < chance[d] + more;
+    };
+  }
+
+  function playMatch() {
+    if (met.size) day += ri(1, 9);
+    const date = iso(day);
+    const party = chooseParty();
+    let observer = null;
+    if (party.length === 6 || (party.length >= 3 && rnd() < 0.25)) observer = party.pop();
+    const ids = [ME, ...party];
+    const mode = ids.length >= 3 && rnd() < 0.3 ? 'FFA' : 'TEAM';
+    const order = ids.map((id) => ({ id, r: rnd() })).sort((x, y) => x.r - y.r).map((x) => x.id);
+    // いつも組む人・いつも敵になる人・どちらにもなる人がいる
+    const myTeam = ri(0, 1), habit = (id) => { const v = hash01(id + 'team'); return v < 0.42 ? 0.88 : v < 0.8 ? 0.1 : 0.5; };
+    const players = order.map((id, i) => ({ id, team: id === ME ? myTeam : (rnd() < habit(id) ? myTeam : 1 - myTeam), rank: i + 1, kills: {} }));
+    if (players.every((p) => p.team === myTeam)) players.find((p) => p.id !== ME).team = 1 - myTeam;
+    for (const p of players) for (const q of players) if (p !== q && (mode === 'FFA' || p.team !== q.team)) p.kills[q.id] = ri(0, 3);
+    recordSocialMatch(world, { date, mode, winTeam: mode === 'FFA' ? null : ri(0, 1), players, observer });
+    const others = observer ? [...party, observer] : party;
+    for (const id of others) met.set(id, (met.get(id) || 0) + 1);
+    // 全員からリストを受け取ってマージする
+    for (const id of others) mergeSocialPackage(store, buildSocialPackage(world, id, knownBy(id)), date);
+    return { date, mode, others };
+  }
+
+  return { store, playMatch, get date() { return iso(day); } };
+}

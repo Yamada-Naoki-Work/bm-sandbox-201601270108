@@ -68,6 +68,7 @@
 | menu.pilot_btn | パイロット登録 | Pilot registration |
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |
 | menu.controls_btn | 操作設定 | Controls |
+| menu.community_btn | コミュニティ | Community |
 | menu.share_btn | QRコードで遊んでもらう | Share via QR code |
 | menu.netspike_btn | 通信検証ページのQR | Network test page QR |
 | share.title | QRコードで遊んでもらう | Share via QR code |
@@ -148,6 +149,38 @@
 | net.err_need_invite | これは返事のQRです。ホストの画面のQRを読んでください | This is a reply QR. Scan the QR on the host's screen |
 | net.err_need_answer | これは招待のQRです。相手の画面の返事QRを読んでください | This is an invite QR. Scan the reply QR on the other screen |
 | fb.net_start | 対人VS 開始！ {area} | VS battle start! {area} |
+
+## コミュニティマップ
+
+| キー | ja | en |
+|---|---|---|
+| social.title | コミュニティ | Community |
+| social.people | 人を観測 | observed |
+| social.far_a | 最も遠い人まで | Farthest: via |
+| social.far_b | 人を介す | people |
+| social.demo | 試作: 表示しているのは架空のプレイヤーです | Prototype: the players shown are fictional |
+| social.match | 対戦する | Play a match |
+| social.replay | 広がりを再生 | Replay growth |
+| social.replay_stop | 再生を止める | Stop replay |
+| social.reset | 最初から | Start over |
+| social.note_new | {n}人と対戦。新しく{m}人を観測 | Met {n}. {m} new players observed |
+| social.note_same | {n}人と対戦。新しい人はいません | Met {n}. No new players |
+| social.you | あなた | You |
+| social.anon | 名前のない点。あなたから{n}人を介した先にいます | An unnamed point, {n} people away from you |
+| social.bond | 絆 Lv{n} | Bond Lv{n} |
+| social.with_me | 友軍 {ally}　敵 {enemy}　乱戦 {ffa}　観戦 {observe} | Ally {ally} / Enemy {enemy} / FFA {ffa} / Watched {observe} |
+| social.versus | 敵としての勝敗: あなた {w} − {l} 相手 | Head to head: you {w} - {l} them |
+| social.via | {name} の知り合い | Known through {name} |
+| social.record | 戦績 {w}勝 {l}敗　撃墜 {k}　被撃墜 {d} | Record {w}W {l}L / Kills {k} / Deaths {d} |
+| social.updated | 最終更新 {date} | Last updated {date} |
+| social.rel_comrade | 戦友 | Comrade |
+| social.rel_rival | ライバル | Rival |
+| social.rel_nemesis | 天敵 | Nemesis |
+| social.rel_prey | 得意な相手 | Favorable matchup |
+| social.rel_mixed | 腐れ縁 | Old ties |
+| social.rel_acquaintance | 顔見知り | Acquaintance |
+| social.legend_foe | ライバル・天敵 | Rival / Nemesis |
+| social.legend_bond | 太いほど深い絆 | Thicker = deeper bond |
 
 ## パイロット登録
 

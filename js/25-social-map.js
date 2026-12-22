@@ -1,0 +1,508 @@
+// ============================================================================
+// 25-social-map.js
+// コミュニティマップ（メインメニューの「コミュニティ」）: 自分を中心に、観測できたプレイヤーの広がりを同心円で見せる
+//  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友達の友達（名前まで分かる）／第3層から先: 名前のない点と線
+//  - 線の太さ = 絆の深さ、線の色 = 関係の種類、線の明るさ = 最近会ったか
+//  - 対戦のあと、新しく観測した人と線が内側から順に灯る。「広がりを再生」は、最初の1人から今日までを観測した日の順に見せる
+//  - 絆に報酬はない。次のレベルまでの残りなど、稼ぐことを促す表示は出さない
+//  - 今は試作で、中身は 24-social-demo.js の架空のプレイヤー（画面にもそう表示する）
+// 主な定義: openCommunityMap, closeCommunityMap, communityMap（open: 開いている間 true。3D描画を休ませるのにも使う）
+// ============================================================================
+'use strict';
+
+const communityMap = {
+  open: false, demo: null, store: null, graph: null,
+  nodes: new Map(), edges: [], bands: [], heat: 0,
+  cam: { x: 0, y: 0, s: 1 }, auto: true, selected: null, path: new Set(),
+  replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, kx: 1, ky: 1, raf: 0, dirty: true
+};
+const MAP_NODE = { 0: { r: 20, gap: 60 }, 1: { r: 14, gap: 46 }, 2: { r: 4.6, gap: 25 }, 3: { r: 2.6, gap: 16 } };
+const MAP_LEVEL_WIDTH = [0, 0.8, 1.5, 2.5, 3.8, 5.4];
+const MAP_REPLAY_MS = 9000;
+const MAP_FONT = '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
+const mapKind = (hop) => MAP_NODE[Math.min(3, hop)];
+
+function mapRelationColor(rel) {
+  if (rel === 'comrade') return 'sky-400';
+  if (rel === 'rival' || rel === 'nemesis' || rel === 'prey') return 'red-400';
+  if (rel === 'mixed') return 'violet-400';
+  return rel === 'unknown' ? 'sky-200' : 'slate-300';
+}
+function mapRelationName(rel) {
+  return { comrade: tx('social.rel_comrade'), rival: tx('social.rel_rival'), nemesis: tx('social.rel_nemesis'), prey: tx('social.rel_prey'), mixed: tx('social.rel_mixed') }[rel] || tx('social.rel_acquaintance');
+}
+function mapMonthsAgo(last, now) {
+  return (Number(now.slice(0, 4)) - Number(last.slice(0, 4))) * 12 + Number(now.slice(5, 7)) - Number(last.slice(5, 7));
+}
+
+// ---------------------------------------------------------------- 並べ方
+// データが変わったら呼ぶ。いまある点は動かしながら保ち、新しい点は1つ内側の人の場所から出す
+function rebuildMapGraph(now) {
+  const M = communityMap, store = M.store, g = socialGraph(store);
+  M.graph = g;
+  const counts = [];
+  for (const [id, hop] of g.hop) counts[hop] = (counts[hop] || 0) + 1;
+  // 層の内側と外側の半径。人数が増えたら層を広げる
+  M.bands = [{ in: 0, out: 26 }];
+  for (let h = 1; h < counts.length; h++) {
+    const inner = M.bands[h - 1].out + (h === 1 ? 34 : 26), gap = mapKind(h).gap;
+    const outer = Math.max(inner + (h === 1 ? 62 : 44), Math.sqrt(inner * inner + counts[h] * gap * gap * 0.62));
+    M.bands.push({ in: inner, out: outer });
+  }
+  for (const id of [...M.nodes.keys()]) if (!g.hop.has(id)) M.nodes.delete(id);
+  const order = [...g.hop.keys()];   // 内側から順
+  const added = [];
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const id of order) {
+    const hop = g.hop.get(id), parent = g.parent.get(id) || null;
+    let n = M.nodes.get(id);
+    if (!n) {
+      const p = parent && M.nodes.get(parent);
+      let ang = mapHash01(id) * Math.PI * 2;
+      if (hop === 1) ang = widestMapAngle(M);
+      else if (p) ang = Math.atan2(p.y, p.x) + (mapHash01(id) - 0.5) * 0.7;
+      const r0 = p ? Math.hypot(p.x, p.y) + 12 : 0;
+      n = { id, x: hop ? Math.cos(ang) * r0 : 0, y: hop ? Math.sin(ang) * r0 : 0, vx: 0, vy: 0, born: 0 };
+      M.nodes.set(id, n);
+      n.born = reduced ? -1e9 : now + (hop <= 1 ? 100 : 450 + (hop - 2) * 520 + mapHash01(id + 'd') * 520);
+      if (hop) added.push(n);
+    }
+    n.hop = hop; n.parent = parent;
+    const band = M.bands[hop];
+    if (hop === 0) n.tr = 0;
+    else if (hop === 1) {
+      const lv = socialBondLevel(store.contacts[socialPairKey(store.meId, id)]);
+      n.tr = band.in + (band.out - band.in) * (5 - lv) / 4;
+    } else n.tr = band.in + (band.out - band.in) * (0.12 + 0.76 * mapHash01(id + 'r'));
+    n.first = store.first[id] || '';
+  }
+  assignMapAngles(M);
+  const before = new Set(M.edges.map((e) => e.key));
+  M.edges = [];
+  const day = M.demo.date;
+  for (const [key, rec] of Object.entries(store.contacts)) {
+    const a = M.nodes.get(rec.a), b = M.nodes.get(rec.b);
+    if (!a || !b) continue;
+    const mine = rec.a === store.meId || rec.b === store.meId;
+    // 他人どうしの天敵・得意は見る向きで変わるが、色はどれも赤なので a から見た値でよい
+    const rel = socialRelation(rec, mine ? store.meId : rec.a);
+    const ago = mapMonthsAgo(rec.last, day);
+    M.edges.push({ key, a, b, mine, rel, lv: socialBondLevel(rec), color: mapRelationColor(rel), light: ago <= 0 ? 1 : ago === 1 ? 0.75 : ago === 2 ? 0.55 : 0.34,
+      first: store.first[key] || '', born: before.has(key) ? -1e9 : Math.max(a.born, b.born, now + 200) });
+  }
+  M.edges.sort((x, y) => (x.mine - y.mine) || (x.lv - y.lv));
+  M.heat = 1;
+  M.dirty = true;
+  return added;
+}
+// 同じ人がいつも同じ向きから出るよう、IDから決まる 0〜1 の値を使う
+function mapHash01(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+// 目標の向きを決める: 全周を、背後にいる人数に応じた幅で分け合う（片側に固まらず、同じ集まりは隣り合う）
+// 並び順はいまの向きのままにして、対戦のたびに点が大きく飛び回らないようにする
+function assignMapAngles(M) {
+  const kids = new Map();
+  for (const n of M.nodes.values()) if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); }
+  const weigh = (n) => { const c = kids.get(n.id) || []; n.weight = Math.max(n.hop === 1 ? 2.2 : 1, c.reduce((t, k) => t + weigh(k), 0) * 0.8); return n.weight; };
+  const norm = (a, c) => { let d = (a - c) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  const place = (n, from, span) => {
+    n.ta = from + span / 2;
+    const c = kids.get(n.id);
+    if (!c) return;
+    c.sort((x, y) => norm(Math.atan2(x.y, x.x), n.ta) - norm(Math.atan2(y.y, y.x), n.ta));
+    const total = c.reduce((t, k) => t + k.weight, 0);
+    let at = from;
+    for (const k of c) { const w = span * k.weight / total; place(k, at, w); at += w; }
+  };
+  const root = M.nodes.get(M.store.meId);
+  weigh(root);
+  const top = kids.get(root.id) || [];
+  top.sort((x, y) => Math.atan2(x.y, x.x) - Math.atan2(y.y, y.x));
+  const total = top.reduce((t, k) => t + k.weight, 0) || 1;
+  // 全体の回転は、いまの並びとのずれがいちばん小さくなる向きにする
+  let at = 0, sx = 0, sy = 0;
+  for (const k of top) { const w = Math.PI * 2 * k.weight / total, d = Math.atan2(k.y, k.x) - (at + w / 2); sx += Math.cos(d); sy += Math.sin(d); at += w; }
+  at = Math.atan2(sy, sx);
+  for (const k of top) { const w = Math.PI * 2 * k.weight / total; place(k, at, w); at += w; }
+}
+// 第1層の点どうしの間が、いちばん空いている向き
+function widestMapAngle(M) {
+  const a = [...M.nodes.values()].filter((n) => n.hop === 1).map((n) => Math.atan2(n.y, n.x)).sort((x, y) => x - y);
+  if (!a.length) return -Math.PI / 2;
+  let best = 0, at = 0;
+  for (let i = 0; i < a.length; i++) {
+    const gap = (i + 1 < a.length ? a[i + 1] : a[0] + Math.PI * 2) - a[i];
+    if (gap > best) { best = gap; at = a[i] + gap / 2; }
+  }
+  return at;
+}
+
+// 1ステップ動かす。層の半径へ引く力、近い点どうしの反発、目標の向きへ寄る力
+function stepMapLayout() {
+  const M = communityMap, k = M.heat;
+  const cell = 46, grid = new Map(), list = [];
+  for (const n of M.nodes.values()) {
+    if (!n.hop) { n.x = n.y = 0; continue; }
+    list.push(n);
+    const key = Math.floor(n.x / cell) * 4096 + Math.floor(n.y / cell);
+    const c = grid.get(key);
+    if (c) c.push(n); else grid.set(key, [n]);
+  }
+  for (const n of list) {
+    const r = Math.hypot(n.x, n.y) || 1, f = 0.05 * k;
+    n.vx += (Math.cos(n.ta) * r - n.x) * f; n.vy += (Math.sin(n.ta) * r - n.y) * f;
+  }
+  for (const n of list) {
+    const cx = Math.floor(n.x / cell), cy = Math.floor(n.y / cell);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const c = grid.get((cx + i) * 4096 + cy + j);
+      if (!c) continue;
+      for (const m of c) {
+        if (m === n) continue;
+        let dx = n.x - m.x, dy = n.y - m.y, d = Math.hypot(dx, dy);
+        const want = (mapKind(n.hop).gap + mapKind(m.hop).gap) / 2;
+        if (d >= want) continue;
+        if (d < 0.01) { dx = mapHash01(n.id) - 0.5; dy = mapHash01(m.id) - 0.5; d = Math.hypot(dx, dy) || 1; }
+        const f = (want - d) / d * 0.22 * k;
+        n.vx += dx * f; n.vy += dy * f;
+      }
+    }
+    const r = Math.hypot(n.x, n.y) || 1, f = (n.tr - r) / r * 0.12 * k;
+    n.vx += n.x * f; n.vy += n.y * f;
+  }
+  for (const n of list) {
+    n.vx *= 0.62; n.vy *= 0.62;
+    n.x += n.vx; n.y += n.vy;
+  }
+  M.heat = M.heat > 0.03 ? M.heat * 0.985 : 0;
+}
+
+// ---------------------------------------------------------------- 表示
+const mapEmblemCache = Object.create(null);
+function mapEmblemImage(index) {
+  let c = mapEmblemCache[index];
+  if (!c) {
+    c = mapEmblemCache[index] = new Image();
+    c.onload = () => { communityMap.dirty = true; };
+    const svg = pilotEmblemSvg(index).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" color="${bmCss('slate-100')}" fill="${bmCss('slate-100')}" `)
+      .replace(/class="em-a"/g, `fill="${bmCss('amber-400')}"`);
+    c.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  return c;
+}
+function mapNodeShown(n) { return !communityMap.replay || !n.hop || n.first <= communityMap.replay.date; }
+
+function fitMapCamera(instant) {
+  const M = communityMap;
+  let R = 90;
+  for (const n of M.nodes.values()) if (mapNodeShown(n)) R = Math.max(R, Math.hypot(n.x, n.y) + mapKind(n.hop).r + 12);
+  // 画面の長い方へ少し引き伸ばし、同心円を楕円にして画面を広く使う
+  const availW = Math.max(120, M.w - M.padRight), availH = Math.max(120, M.h - M.padTop - M.padBottom), ratio = availH / availW;
+  M.ky = Math.max(1, Math.min(1.45, ratio)); M.kx = Math.max(1, Math.min(1.45, 1 / ratio));
+  const s = Math.min(1.5, availW / 2 / R / M.kx, availH / 2 / R / M.ky);
+  const tx0 = -M.padRight / 2 / s, ty = (M.padTop + availH / 2 - M.h / 2) / s;
+  const c = M.cam, q = instant ? 1 : 0.07;
+  const ds = s - c.s, dx = -tx0 - c.x, dy = -ty - c.y;
+  c.s += ds * q; c.x += dx * q; c.y += dy * q;
+  return Math.abs(ds) > 0.0008 || Math.abs(dy) > 0.2 || Math.abs(dx) > 0.2;
+}
+
+function drawMap(now) {
+  const M = communityMap, cv = document.getElementById('communityCanvas'), ctx = cv.getContext('2d');
+  const { w, h, dpr, cam } = M, s = cam.s;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = bmCss('panel-bg-deep');
+  ctx.fillRect(0, 0, w, h);
+  const X = (x) => (x * M.kx - cam.x) * s + w / 2, Y = (y) => (y * M.ky - cam.y) * s + h / 2;
+  const cx = X(0), cy = Y(0);
+  let busy = false;
+  const grow = (born, ms) => { const t = (now - born) / ms; if (t < 1) busy = true; return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3); };
+
+  // 層の境目
+  ctx.lineWidth = 1;
+  const shownHop = [...M.nodes.values()].reduce((m, n) => (mapNodeShown(n) ? Math.max(m, n.hop) : m), 0);
+  for (let i = 1; i <= shownHop; i++) {
+    const R = (M.bands[i].out + (i + 1 < M.bands.length ? M.bands[i + 1].in : M.bands[i].out + 26)) / 2 * s;
+    ctx.strokeStyle = bmRgba('sky-200', i <= 2 ? 0.17 : 0.08);
+    ctx.beginPath(); ctx.ellipse(cx, cy, R * M.kx, R * M.ky, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  const sel = M.selected, wScale = Math.max(0.42, Math.min(1.1, s * 1.15));
+  ctx.lineCap = 'round';
+  for (const e of M.edges) {
+    if (M.replay && (e.first > M.replay.date || !mapNodeShown(e.a) || !mapNodeShown(e.b))) continue;
+    const g = M.replay ? 1 : grow(e.born, 600);
+    if (!g) continue;
+    const outer = Math.max(e.a.hop, e.b.hop) >= 3;
+    let alpha = e.mine ? 0.9 * e.light + 0.08 : outer ? 0.34 * e.light + 0.1 : 0.6 * e.light + 0.1;
+    let width = MAP_LEVEL_WIDTH[e.lv] * wScale * (e.mine ? 1 : 0.55);
+    if (sel) {
+      const onPath = M.path.has(e.a.id) && M.path.has(e.b.id) && (e.a.parent === e.b.id || e.b.parent === e.a.id);
+      if (onPath) { alpha = 1; width = Math.max(width, 1.6); }
+      else if (e.a.id === sel || e.b.id === sel) alpha = Math.max(alpha, 0.55);
+      else alpha *= 0.22;
+    }
+    // 線は内側の人から外側へ伸びる
+    const p = e.a.hop <= e.b.hop ? e.a : e.b, q = p === e.a ? e.b : e.a;
+    ctx.strokeStyle = bmRgba(e.color, alpha);
+    ctx.lineWidth = Math.max(0.5, width);
+    ctx.beginPath();
+    ctx.moveTo(X(p.x), Y(p.y));
+    ctx.lineTo(X(p.x + (q.x - p.x) * g), Y(p.y + (q.y - p.y) * g));
+    ctx.stroke();
+  }
+
+  const labels = [];
+  const zoom = Math.max(0.5, Math.min(1.35, s));
+  for (const n of M.nodes.values()) {
+    if (!mapNodeShown(n)) continue;
+    const g = M.replay ? 1 : grow(n.born, 500);
+    if (!g) continue;
+    const x = X(n.x), y = Y(n.y);
+    const flash = M.replay ? 0 : 1 - Math.min(1, Math.max(0, (now - n.born) / 1400));
+    if (flash > 0) busy = true;
+    if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
+    const r = Math.max(n.hop >= 3 ? 1.5 : 2.4, mapKind(n.hop).r * zoom) * g;
+    const dim = sel && sel !== n.id && !M.path.has(n.id) ? 0.35 : 1;
+    if (flash > 0 && n.hop) {
+      ctx.fillStyle = bmRgba('sky-200', 0.42 * flash);
+      ctx.beginPath(); ctx.arc(x, y, r + 9 * flash * zoom + 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = dim;
+    if (n.hop <= 1) {
+      const c = M.store.cards[n.id];
+      const edge = n.hop ? M.store.contacts[socialPairKey(M.store.meId, n.id)] : null;
+      ctx.fillStyle = bmCss('panel-bg');
+      ctx.strokeStyle = n.hop ? bmCss(mapRelationColor(socialRelation(edge, M.store.meId))) : bmCss('amber-400');
+      ctx.lineWidth = n.hop ? 1.5 : 2.2;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const img = mapEmblemImage(c ? c.emblem : 0);
+      if (img.complete && img.naturalWidth) ctx.drawImage(img, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
+    } else {
+      ctx.fillStyle = n.hop === 2 ? bmCss('white') : bmCss('sky-200');
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    if (sel === n.id) {
+      ctx.strokeStyle = bmCss('white'); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (g === 1 && n.hop <= 2 && (n.hop < 2 || s > 0.95 || sel === n.id)) labels.push({ n, x, y: y + r + 3, dim });
+  }
+
+  // 名前: 自分 → 選んだ人 → 絆の深い人の順に置き、重なるものは省く
+  const rank = (n) => (n.id === sel ? 1e7 : !n.hop ? 1e6 : n.hop === 1 ? 1000 + socialBondValue(M.store.contacts[socialPairKey(M.store.meId, n.id)]) : 0);
+  labels.sort((p, q) => rank(q.n) - rank(p.n));
+  const placed = [];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  for (const l of labels) {
+    const c = M.store.cards[l.n.id];
+    if (!c) continue;
+    const size = l.n.hop === 2 ? 10 : 11;
+    ctx.font = `700 ${size}px ${MAP_FONT}`;
+    const name = l.n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you'));
+    const tw = ctx.measureText(name).width, box = [l.x - tw / 2 - 2, l.y, l.x + tw / 2 + 2, l.y + size + 3];
+    if (placed.some((p) => p[0] < box[2] && box[0] < p[2] && p[1] < box[3] && box[1] < p[3])) continue;
+    placed.push(box);
+    ctx.globalAlpha = l.dim;
+    ctx.strokeStyle = bmRgba('panel-bg-deep', 0.9); ctx.lineWidth = 3;
+    ctx.strokeText(name, l.x, l.y);
+    ctx.fillStyle = l.n.hop ? bmCss(l.n.hop === 1 ? 'slate-100' : 'slate-300') : bmCss('amber-400');
+    ctx.fillText(name, l.x, l.y);
+    ctx.globalAlpha = 1;
+  }
+  return busy;
+}
+
+function mapFrame(now) {
+  const M = communityMap;
+  M.raf = 0;
+  if (!M.open) return;
+  let busy = false;
+  if (M.heat > 0) { stepMapLayout(); busy = true; }
+  if (M.replay) { stepMapReplay(now); busy = true; }
+  if (M.auto && fitMapCamera(false)) busy = true;
+  if (busy || M.dirty) { M.dirty = false; if (drawMap(now)) M.dirty = true; }
+  M.raf = requestAnimationFrame(mapFrame);
+}
+
+// ---------------------------------------------------------------- 数字と案内
+function renderMapStats() {
+  const M = communityMap;
+  let people = 0, far = 0;
+  for (const n of M.nodes.values()) if (n.hop && mapNodeShown(n)) { people++; far = Math.max(far, n.hop); }
+  document.getElementById('communityPeople').textContent = String(people);
+  document.getElementById('communityFar').textContent = String(Math.max(0, far - 1));
+  document.getElementById('communityDate').textContent = (M.replay ? M.replay.date : M.demo.date).replace(/-/g, '.');
+}
+function showMapNote(text) {
+  const el = document.getElementById('communityNote');
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;   // 続けて押したときも、出る動きを最初からやり直す
+  el.classList.add('show');
+}
+
+function playMapMatch() {
+  const M = communityMap;
+  endMapReplay();
+  selectMapNode(null);
+  const res = M.demo.playMatch();
+  const added = rebuildMapGraph(performance.now());
+  M.auto = true;
+  renderMapStats();
+  showMapNote(added.length ? tx('social.note_new', { n: res.others.length, m: added.length }) : tx('social.note_same', { n: res.others.length }));
+  document.getElementById('communityReplayBtn').disabled = false;
+}
+
+// ---------------------------------------------------------------- 広がりの再生
+function startMapReplay() {
+  const M = communityMap;
+  if (M.replay) { endMapReplay(); return; }
+  const dates = [...new Set([...M.nodes.values()].filter((n) => n.hop).map((n) => n.first))].sort();
+  if (!dates.length) return;
+  selectMapNode(null);
+  while (M.heat > 0) stepMapLayout();   // 並びを落ち着かせてから始める
+  M.replay = { dates, start: performance.now(), date: '', index: -1, ms: Math.min(MAP_REPLAY_MS, 900 + dates.length * 650) };
+  M.auto = true;
+  document.getElementById('communityReplayBtn').textContent = tx('social.replay_stop');
+}
+function stepMapReplay(now) {
+  const M = communityMap, r = M.replay, t = (now - r.start) / r.ms;
+  const i = Math.min(r.dates.length - 1, Math.floor(t * r.dates.length));
+  if (i !== r.index) { r.index = i; r.date = r.dates[Math.max(0, i)]; renderMapStats(); }
+  if (t >= 1.12) endMapReplay();
+}
+function endMapReplay() {
+  const M = communityMap;
+  if (!M.replay) return;
+  M.replay = null; M.dirty = true;
+  document.getElementById('communityReplayBtn').textContent = tx('social.replay');
+  renderMapStats();
+}
+
+// ---------------------------------------------------------------- 点をタップしたときの詳細
+function selectMapNode(id) {
+  const M = communityMap, box = document.getElementById('communityDetail');
+  M.selected = id; M.path = new Set(); M.dirty = true;
+  box.hidden = !id;
+  document.getElementById('communityLegend').hidden = Boolean(id);
+  if (!id) return;
+  for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
+  const n = M.nodes.get(id), c = n.hop <= 2 ? M.store.cards[id] : null;
+  const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  if (!c) {
+    box.innerHTML = `<div class="community-anon">${esc(tx('social.anon', { n: n.hop - 1 }))}</div>`;
+    return;
+  }
+  const rec = n.hop ? M.store.contacts[socialPairKey(M.store.meId, id)] : null;
+  const rows = [];
+  if (rec) {
+    const rel = socialRelation(rec, M.store.meId), meA = rec.a === M.store.meId;
+    rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${esc(mapRelationName(rel))}<span>${esc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
+    rows.push(`<div class="community-line">${esc(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }))}</div>`);
+    if (rec.enemy) rows.push(`<div class="community-line">${esc(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }))}</div>`);
+  } else if (n.hop === 2) {
+    const via = M.store.cards[n.parent];
+    rows.push(`<div class="community-line">${esc(tx('social.via', { name: via ? pilotDisplayName(via.name, 'pilot') : '?' }))}</div>`);
+  }
+  rows.push(`<div class="community-line">${esc(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }))}</div>`);
+  rows.push(`<div class="community-line dim">${esc(tx('social.updated', { date: c.updated.replace(/-/g, '.') }))}</div>`);
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${esc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${esc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${rows.join('')}`;
+}
+
+// ---------------------------------------------------------------- 開く・閉じる・指の操作
+function resizeCommunityMap() {
+  const M = communityMap, cv = document.getElementById('communityCanvas');
+  if (!M.open) return;
+  M.w = cv.clientWidth; M.h = cv.clientHeight; M.dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(M.w * M.dpr); cv.height = Math.round(M.h * M.dpr);
+  M.padTop = document.getElementById('communityHead').offsetHeight + 6;
+  // 横画面ではボタンが右側に寄るので、その分は横に空ける
+  const foot = document.getElementById('communityFoot'), side = foot.offsetWidth < M.w * 0.8;
+  M.padBottom = side ? 10 : foot.offsetHeight + 6;
+  M.padRight = side ? foot.offsetWidth : 0;
+  if (side) M.padTop = 10;
+  M.dirty = true;
+}
+function resetCommunityDemo() {
+  const M = communityMap;
+  endMapReplay();
+  M.demo = createSocialDemo();
+  M.store = M.demo.store;
+  M.nodes.clear(); M.edges = []; M.auto = true;
+  selectMapNode(null);
+  rebuildMapGraph(performance.now());
+  renderMapStats();
+  document.getElementById('communityReplayBtn').disabled = true;
+  document.getElementById('communityNote').classList.remove('show');
+}
+function openCommunityMap() {
+  const M = communityMap;
+  document.getElementById('communityOverlay').classList.add('open');
+  M.open = true;
+  if (!M.demo) resetCommunityDemo();
+  resizeCommunityMap();
+  if (M.auto) fitMapCamera(true);
+  if (!M.raf) M.raf = requestAnimationFrame(mapFrame);
+}
+function closeCommunityMap() {
+  endMapReplay();
+  communityMap.open = false;
+  document.getElementById('communityOverlay').classList.remove('open');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const M = communityMap, cv = document.getElementById('communityCanvas');
+  if (!cv) return;
+  document.getElementById('menuCommunityBtn').addEventListener('click', openCommunityMap);
+  document.getElementById('communityCloseBtn').addEventListener('click', closeCommunityMap);
+  document.getElementById('communityMatchBtn').addEventListener('click', playMapMatch);
+  document.getElementById('communityReplayBtn').addEventListener('click', startMapReplay);
+  document.getElementById('communityResetBtn').addEventListener('click', resetCommunityDemo);
+  window.addEventListener('resize', resizeCommunityMap);
+
+  const touches = new Map();
+  let moved = 0;
+  cv.addEventListener('pointerdown', (e) => {
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!touches.size) moved = 0; else moved = 99;   // 2本目の指が触れたらタップ扱いにしない
+    touches.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = touches.get(e.pointerId);
+    if (!p) return;
+    const pts = [...touches.values()], c = M.cam;
+    const other = pts.find((q) => q !== p);
+    const dx = e.offsetX - p.x, dy = e.offsetY - p.y;
+    moved += Math.hypot(dx, dy);
+    if (moved > 8) {
+      M.auto = false; M.dirty = true;
+      if (other) zoomMapAt((e.offsetX + other.x) / 2, (e.offsetY + other.y) / 2, Math.hypot(e.offsetX - other.x, e.offsetY - other.y) / Math.max(10, Math.hypot(p.x - other.x, p.y - other.y)));
+      const share = other ? 0.5 : 1;
+      c.x -= dx * share / c.s; c.y -= dy * share / c.s;
+    }
+    p.x = e.offsetX; p.y = e.offsetY;
+  });
+  const up = (e) => {
+    if (!touches.delete(e.pointerId) || e.type !== 'pointerup' || touches.size || moved > 8 || M.replay) return;
+    let best = null, bd = 24;
+    for (const n of M.nodes.values()) {
+      const d = Math.hypot((n.x * M.kx - M.cam.x) * M.cam.s + M.w / 2 - e.offsetX, (n.y * M.ky - M.cam.y) * M.cam.s + M.h / 2 - e.offsetY) - (n.hop <= 1 ? 6 : 0);
+      if (d < bd) { bd = d; best = n.id; }
+    }
+    selectMapNode(best === M.selected ? null : best);
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); M.auto = false; M.dirty = true; zoomMapAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+});
+function zoomMapAt(px, py, ratio) {
+  const M = communityMap, c = M.cam, s = Math.max(0.12, Math.min(4, c.s * ratio));
+  const wx = (px - M.w / 2) / c.s + c.x, wy = (py - M.h / 2) / c.s + c.y;
+  c.s = s; c.x = wx - (px - M.w / 2) / s; c.y = wy - (py - M.h / 2) / s;
+}

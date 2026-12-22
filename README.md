@@ -48,6 +48,9 @@ js/lib/jsQR.js              QRコード読み取りライブラリ（jsQR 1.4.0,
 js/20-net-link.js           対人VS（ローカル通信）: メニューのウィンドウ・QR往復の WebRTC 接続・送受信（BMNet）
 js/21-param-editor.js       パラメータエディタ（開発者向け）: 武器・機体の数値をその場で変え、端末に保存し、表を書き出す
 js/19-controls-settings.js  操作設定（上下入力の反転。メインメニューとインゲームの設定から開く。localStorage に保存）
+js/23-social-data.js        ソーシャル機能の土台（プレイヤーID・署名・カード・接触記録・マージ・絆と関係の計算・引き継ぎ用の書き出し）
+js/24-social-demo.js        コミュニティマップの試作用の架空プレイヤー（対人VS とつないだら削除する）
+js/25-social-map.js         コミュニティマップ（自分を中心にしたつながりの表示・広がりの再生）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ

@@ -100,6 +100,8 @@
   --c-sky-300: 125, 211, 252;   /* #7dd3fc */
   --c-sky-400: 56, 189, 248;    /* #38bdf8 */
   --c-sky-500: 14, 165, 233;    /* #0ea5e9 */
+  /* violet */
+  --c-violet-400: 167, 139, 250;   /* #a78bfa */
   /* pink */
   --c-pink-100: 252, 231, 243;   /* #fce7f3 */
   --c-pink-400: 244, 114, 182;   /* #f472b6 */
@@ -414,6 +416,48 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   cursor: pointer;
 }
 .test-opt-btn.selected { background: rgba(var(--c-sky-400), 0.22); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+/* コミュニティマップ（js/25-social-map.js） */
+.community-overlay { position: fixed; inset: 0; z-index: 72; display: none; background: rgb(var(--c-panel-bg-deep)); color: rgb(var(--c-slate-200)); pointer-events: auto; }
+.community-overlay.open { display: block; }
+.community-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+.community-head, .community-foot { position: absolute; left: 0; right: 0; pointer-events: none; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+.community-head { top: 0; padding-top: calc(10px + var(--ui-top-extra) + env(safe-area-inset-top)); }
+.community-foot { bottom: 0; padding-bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.community-head button, .community-foot button { pointer-events: auto; }
+.community-head-row { display: flex; align-items: center; justify-content: space-between; }
+.community-title { font-size: 18px; font-weight: 900; color: rgb(var(--c-amber-400)); }
+.menu-area-btn.community-small { flex: none; min-height: 40px; padding: 8px 14px; font-size: 13px; }
+.community-stats { display: flex; align-items: baseline; gap: 14px; margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.community-stats i { font-style: normal; color: rgb(var(--c-slate-300)); }
+.community-stats b { font-size: 22px; font-weight: 900; color: rgb(var(--c-white)); margin: 0 3px; }
+.community-stats span:first-child b { margin-left: 0; }
+.community-date { margin-left: auto; color: rgb(var(--c-slate-300)); }
+.community-demo { margin-top: 2px; font-size: 11px; color: rgb(var(--c-slate-400)); }
+.community-note { align-self: center; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: rgb(var(--c-white)); background: rgba(var(--c-slate-900), 0.9); opacity: 0; }
+.community-note.show { animation: communityNote 3.6s ease forwards; }
+@keyframes communityNote { 0% { opacity: 0; } 8% { opacity: 0.8; } 80% { opacity: 0.8; } 100% { opacity: 0; } }
+.community-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 11px; color: rgb(var(--c-slate-300)); }
+.community-legend[hidden], .community-detail[hidden] { display: none; }
+.community-legend span::before { content: ''; display: inline-block; width: 14px; height: 3px; border-radius: 2px; margin-right: 5px; vertical-align: middle; background: rgb(var(--c-slate-400)); }
+.community-legend .ally::before { background: rgb(var(--c-sky-400)); }
+.community-legend .foe::before { background: rgb(var(--c-red-400)); }
+.community-legend .mixed::before { background: rgb(var(--c-violet-400)); }
+.community-legend .bond::before { height: 6px; }
+.community-detail { padding: 12px 14px; border-radius: 12px; background: rgba(var(--c-panel-bg), 0.95); border: 1px solid rgba(var(--c-slate-400), 0.35); }
+.community-who { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.community-emblem { width: 34px; height: 34px; flex: none; color: rgb(var(--c-slate-100)); }
+.community-emblem .em-a { fill: rgb(var(--c-amber-400)); }
+.community-name { font-size: 15px; font-weight: 800; color: rgb(var(--c-white)); }
+.community-mech, .community-line, .community-anon { font-size: 12px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
+.community-line.dim { color: rgb(var(--c-slate-400)); }
+.community-rel { font-size: 15px; font-weight: 900; }
+.community-rel span { margin-left: 10px; color: rgb(var(--c-white)); }
+.community-actions { display: grid; grid-template-columns: 1.5fr 1.2fr 0.9fr; gap: 8px; }
+.community-actions .menu-area-btn { font-size: 12px; min-height: 44px; }
+.community-actions .menu-area-btn:disabled { opacity: 0.4; cursor: default; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .community-foot { left: auto; width: min(380px, 46vw); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+}
 /* 操作設定（js/19-controls-settings.js） */
 .controls-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(var(--c-slate-900), 0.85); border: 1px solid rgba(var(--c-sky-400), 0.25); }
 .controls-row-text { flex: 1; min-width: 0; }
@@ -2483,6 +2527,7 @@ body.killcam .reticle-box { visibility: hidden; }
         <div class="menu-sub-row">
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
           <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
+          <button type="button" class="menu-area-btn" id="menuCommunityBtn" data-i18n="menu.community_btn">コミュニティ</button>
         </div>
         <!-- 共有・その他（押したときだけ開く）: ホーム画面に追加・QR・通信検証・エラーログ -->
         <button type="button" class="menu-more-btn" id="menuMoreBtn" aria-expanded="false" aria-controls="menuMorePanel" data-i18n="menu.more">共有・その他</button>
@@ -2565,6 +2610,38 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="controls-toggle" id="controlsInvertYBtn" aria-pressed="false" data-i18n="controls.off">OFF</button>
         </div>
         <button type="button" class="pilot-setup-ok" id="controlsCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+    </div>
+
+    <!-- コミュニティマップ（js/25-social-map.js）。いまは試作で、中身は架空のプレイヤー -->
+    <div class="community-overlay" id="communityOverlay" role="dialog" aria-modal="true" aria-labelledby="communityTitle">
+      <canvas class="community-canvas" id="communityCanvas"></canvas>
+      <div class="community-head" id="communityHead">
+        <div class="community-head-row">
+          <div class="community-title" id="communityTitle" data-i18n="social.title">コミュニティ</div>
+          <button type="button" class="menu-area-btn community-small" id="communityCloseBtn" data-i18n="common.close">閉じる</button>
+        </div>
+        <div class="community-stats">
+          <span><b id="communityPeople">0</b><i data-i18n="social.people">人を観測</i></span>
+          <span><i data-i18n="social.far_a">最も遠い人まで</i><b id="communityFar">0</b><i data-i18n="social.far_b">人を介す</i></span>
+          <span class="community-date" id="communityDate"></span>
+        </div>
+        <div class="community-demo" data-i18n="social.demo">試作: 表示しているのは架空のプレイヤーです</div>
+      </div>
+      <div class="community-foot" id="communityFoot">
+        <div class="community-note" id="communityNote" aria-live="polite"></div>
+        <div class="community-legend" id="communityLegend">
+          <span class="ally" data-i18n="social.rel_comrade">戦友</span>
+          <span class="foe" data-i18n="social.legend_foe">ライバル・天敵</span>
+          <span class="mixed" data-i18n="social.rel_mixed">腐れ縁</span>
+          <span class="bond" data-i18n="social.legend_bond">太いほど深い絆</span>
+        </div>
+        <div class="community-detail" id="communityDetail" hidden></div>
+        <div class="community-actions">
+          <button type="button" class="pilot-setup-ok" id="communityMatchBtn" data-i18n="social.match">対戦する</button>
+          <button type="button" class="menu-area-btn" id="communityReplayBtn" data-i18n="social.replay" disabled>広がりを再生</button>
+          <button type="button" class="menu-area-btn" id="communityResetBtn" data-i18n="social.reset">最初から</button>
+        </div>
       </div>
     </div>
 
@@ -2930,7 +3007,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00225.20261222_15-46-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00226.20261223_00-43-25</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3205,6 +3282,7 @@ const BM_TEXTS = {
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': '撃破',
     'm120.penalty_notice': '⚠ 自機撃破ペナルティ -{sec}秒',
+    'menu.community_btn': 'コミュニティ',
     'menu.controls_btn': '操作設定',
     'menu.duel.desc': '同じ性能のライバル機と一騎打ち',
     'menu.duel.title': '1VS1',
@@ -3326,6 +3404,33 @@ const BM_TEXTS = {
     'share.net_title': '通信検証ページ',
     'share.share_btn': 'ほかのアプリで送る',
     'share.title': 'QRコードで遊んでもらう',
+    'social.anon': '名前のない点。あなたから{n}人を介した先にいます',
+    'social.bond': '絆 Lv{n}',
+    'social.demo': '試作: 表示しているのは架空のプレイヤーです',
+    'social.far_a': '最も遠い人まで',
+    'social.far_b': '人を介す',
+    'social.legend_bond': '太いほど深い絆',
+    'social.legend_foe': 'ライバル・天敵',
+    'social.match': '対戦する',
+    'social.note_new': '{n}人と対戦。新しく{m}人を観測',
+    'social.note_same': '{n}人と対戦。新しい人はいません',
+    'social.people': '人を観測',
+    'social.record': '戦績 {w}勝 {l}敗　撃墜 {k}　被撃墜 {d}',
+    'social.rel_acquaintance': '顔見知り',
+    'social.rel_comrade': '戦友',
+    'social.rel_mixed': '腐れ縁',
+    'social.rel_nemesis': '天敵',
+    'social.rel_prey': '得意な相手',
+    'social.rel_rival': 'ライバル',
+    'social.replay': '広がりを再生',
+    'social.replay_stop': '再生を止める',
+    'social.reset': '最初から',
+    'social.title': 'コミュニティ',
+    'social.updated': '最終更新 {date}',
+    'social.versus': '敵としての勝敗: あなた {w} − {l} 相手',
+    'social.via': '{name} の知り合い',
+    'social.with_me': '友軍 {ally}　敵 {enemy}　乱戦 {ffa}　観戦 {observe}',
+    'social.you': 'あなた',
     'spec.note': '左右別々に射程・ロック・リロードを独立演算します。',
     'spec.stats': '({min}〜{max}m / 威力{dmg} / 衝撃{imp})',
     'spring.hard': '硬め',
@@ -3531,6 +3636,7 @@ const BM_TEXTS = {
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': 'Kills',
     'm120.penalty_notice': '⚠ Player destroyed: penalty -{sec} s',
+    'menu.community_btn': 'Community',
     'menu.controls_btn': 'Controls',
     'menu.duel.desc': 'One-on-one with an equal rival',
     'menu.duel.title': '1VS1',
@@ -3652,6 +3758,33 @@ const BM_TEXTS = {
     'share.net_title': 'Network test page',
     'share.share_btn': 'Send with another app',
     'share.title': 'Share via QR code',
+    'social.anon': 'An unnamed point, {n} people away from you',
+    'social.bond': 'Bond Lv{n}',
+    'social.demo': 'Prototype: the players shown are fictional',
+    'social.far_a': 'Farthest: via',
+    'social.far_b': 'people',
+    'social.legend_bond': 'Thicker = deeper bond',
+    'social.legend_foe': 'Rival / Nemesis',
+    'social.match': 'Play a match',
+    'social.note_new': 'Met {n}. {m} new players observed',
+    'social.note_same': 'Met {n}. No new players',
+    'social.people': 'observed',
+    'social.record': 'Record {w}W {l}L / Kills {k} / Deaths {d}',
+    'social.rel_acquaintance': 'Acquaintance',
+    'social.rel_comrade': 'Comrade',
+    'social.rel_mixed': 'Old ties',
+    'social.rel_nemesis': 'Nemesis',
+    'social.rel_prey': 'Favorable matchup',
+    'social.rel_rival': 'Rival',
+    'social.replay': 'Replay growth',
+    'social.replay_stop': 'Stop replay',
+    'social.reset': 'Start over',
+    'social.title': 'Community',
+    'social.updated': 'Last updated {date}',
+    'social.versus': 'Head to head: you {w} - {l} them',
+    'social.via': 'Known through {name}',
+    'social.with_me': 'Ally {ally} / Enemy {enemy} / FFA {ffa} / Watched {observe}',
+    'social.you': 'You',
     'spec.note': 'Range, lock and reload are calculated independently for each arm.',
     'spec.stats': '({min}-{max} m / power {dmg} / impact {imp})',
     'spring.hard': 'Firm',
@@ -3690,8 +3823,9 @@ const BM_TEXT_SECTIONS = [
   ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
-  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
+  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['コミュニティマップ', ['social.title', 'social.people', 'social.far_a', 'social.far_b', 'social.demo', 'social.match', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_new', 'social.note_same', 'social.you', 'social.anon', 'social.bond', 'social.with_me', 'social.versus', 'social.via', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -3800,6 +3934,8 @@ const BM_PALETTE = {
   // blue
   'blue-400': 0x60a5fa,
   'blue-700': 0x1d4ed8,
+  // violet（コミュニティマップの「腐れ縁」）
+  'violet-400': 0xa78bfa,
   // pink
   'pink-400': 0xf472b6,
   // rose
@@ -19238,6 +19374,1042 @@ document.addEventListener('DOMContentLoaded', () => {
   syncParamEditorButton();
 });
   </script>
+  <script>
+// ============================================================================
+// 23-social-data.js
+// ソーシャル機能の土台（サーバーなし・インターネットなし。対戦した端末どうしでリストを交換してマージする）
+//  - プレイヤーID: 端末で作った鍵（ECDSA P-256）の公開鍵のハッシュ。カードには本人の署名を付け、中継した人が書き換えられないようにする
+//  - カード: 名前・機体名・エンブレム・戦績。新旧は更新番号 rev で決める（端末の時計はずれるので、日付は表示専用）
+//  - 接触記録: 2人の組ごとの回数だけを持つ。関係（戦友・ライバルなど）と絆は、表示のときに回数から計算する（あとから基準を変えられる）
+//  - 広がる範囲: 直接会った人のカードまでを渡す。その先は「誰と誰がつながっているか」だけの薄い記録（t: 1。名前も内訳もなし）
+//  - first（自分が初めて観測した日）はこの端末だけの値。ほかの人には渡さない。あとから復元できないので最初から記録する
+//  - DOM には触らない。UE5 へ移すときも同じ形で読めるよう、保存も通信も素の JSON
+//  - 対人VS との接続（試合前後の交換と、接触記録への両者の署名）は未実装
+// 主な定義: createSocialStore, recordSocialMatch, buildSocialPackage, verifySocialPackage, mergeSocialPackage,
+//           socialBondValue, socialBondLevel, socialRelation, socialGraph, ensureSocialIdentity, exportSocialData, importSocialData
+// ============================================================================
+'use strict';
+
+const SOCIAL_STORAGE_KEY = 'bm.social.v1';
+const SOCIAL_LIMITS = { cards: 1000, contacts: 6000, edgesPerPlayer: 20 };
+// 絆の重みとレベルの境目（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
+const SOCIAL_BOND_WEIGHTS = { battle: 2, light: 1, day: 5 };
+const SOCIAL_BOND_LEVELS = [1, 20, 60, 150, 300];
+// 関係の判定: 判定に必要な試合数、友軍・敵の偏り、互角とみなす勝率の幅、フリーフォーオールの重み
+const SOCIAL_RELATION_RULE = { minMatches: 5, share: 0.65, evenLow: 0.35, evenHigh: 0.65, ffaWeight: 0.5 };
+const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'ffaA', 'ffaB', 'killA', 'killB', 'observe', 'days'];
+const SOCIAL_STAT_KEYS = ['matches', 'wins', 'losses', 'kills', 'deaths'];
+
+function createSocialStore(meId = null) {
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [] };
+}
+
+// 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
+function socialPairKey(x, y) { return x < y ? x + '|' + y : y + '|' + x; }
+function socialPairOther(rec, id) { return rec.a === id ? rec.b : rec.a; }
+
+// ---------------------------------------------------------------- 絆と関係
+function socialMatchCount(rec) { return rec.ally + rec.enemy + rec.ffa; }
+function socialBondValue(rec) {
+  if (rec.t) return SOCIAL_BOND_LEVELS[Math.max(0, rec.lv - 1)];
+  const w = SOCIAL_BOND_WEIGHTS;
+  return w.battle * (rec.ally + rec.enemy) + w.light * (rec.ffa + rec.observe) + w.day * rec.days;
+}
+function socialBondLevel(rec) {
+  if (rec.t) return rec.lv;
+  const v = socialBondValue(rec);
+  let lv = 0;
+  for (const need of SOCIAL_BOND_LEVELS) if (v >= need) lv++;
+  return Math.max(1, lv);
+}
+// viewId から見た関係: 'comrade' 戦友 / 'rival' ライバル / 'nemesis' 天敵 / 'prey' 得意な相手 / 'mixed' 腐れ縁 / 'acquaintance' 顔見知り / 'unknown'（薄い記録）
+function socialRelation(rec, viewId) {
+  if (rec.t) return 'unknown';
+  const r = SOCIAL_RELATION_RULE;
+  if (socialMatchCount(rec) < r.minMatches) return 'acquaintance';
+  const enemy = rec.enemy + rec.ffa * r.ffaWeight;
+  const share = rec.ally / (rec.ally + enemy);
+  if (share >= r.share) return 'comrade';
+  if (1 - share < r.share) return 'mixed';
+  const a = rec.winA + rec.ffaA * r.ffaWeight, b = rec.winB + rec.ffaB * r.ffaWeight;
+  const rateA = a + b > 0 ? a / (a + b) : 0.5;
+  const rate = viewId === rec.b ? 1 - rateA : rateA;
+  if (rate < r.evenLow) return 'nemesis';
+  if (rate > r.evenHigh) return 'prey';
+  return 'rival';
+}
+
+// ---------------------------------------------------------------- 試合の結果を記録する
+// match: { date: 'YYYY-MM-DD', mode: 'TEAM' | 'FFA', winTeam, players: [{ id, team, rank, kills: { 相手ID: 回数 } }], observer: ID | null }
+// rank は小さいほど上位。全端末が同じ結果から同じ値を計算する。組の「会った日」は、その日の最初の試合でだけ増える
+function recordSocialMatch(store, match) {
+  const month = match.date.slice(0, 7);
+  const touch = (x, y) => {
+    const key = socialPairKey(x, y);
+    let rec = store.contacts[key];
+    if (!rec || rec.t) {
+      rec = { a: x < y ? x : y, b: x < y ? y : x, last: month, dayTag: '' };
+      for (const k of SOCIAL_COUNT_KEYS) rec[k] = 0;
+      store.contacts[key] = rec;
+    }
+    if (rec.dayTag !== match.date) { rec.days++; rec.dayTag = match.date; }
+    if (month > rec.last) rec.last = month;
+    if (!store.first[key]) store.first[key] = match.date;
+    return rec;
+  };
+  const ps = match.players;
+  for (let i = 0; i < ps.length; i++) {
+    for (let j = i + 1; j < ps.length; j++) {
+      const rec = touch(ps[i].id, ps[j].id);
+      const pa = rec.a === ps[i].id ? ps[i] : ps[j], pb = pa === ps[i] ? ps[j] : ps[i];
+      rec.killA += (pa.kills && pa.kills[pb.id]) || 0;
+      rec.killB += (pb.kills && pb.kills[pa.id]) || 0;
+      if (match.mode === 'FFA') {
+        rec.ffa++;
+        if (pa.rank < pb.rank) rec.ffaA++; else if (pb.rank < pa.rank) rec.ffaB++;
+      } else if (pa.team === pb.team) {
+        rec.ally++;
+        if (match.winTeam === pa.team) rec.allyWin++;
+      } else {
+        rec.enemy++;
+        if (match.winTeam === pa.team) rec.winA++; else if (match.winTeam === pb.team) rec.winB++;
+      }
+    }
+    if (match.observer) touch(ps[i].id, match.observer).observe++;
+  }
+  // 戦績（オブザーバーは変わらない）
+  for (const p of ps) {
+    const card = store.cards[p.id];
+    if (!card) continue;
+    const s = card.stats;
+    s.matches++;
+    const won = match.mode === 'FFA' ? p.rank === 1 : match.winTeam === p.team;
+    const lost = match.mode === 'FFA' ? p.rank !== 1 : (match.winTeam != null && match.winTeam !== p.team);
+    if (won) s.wins++; else if (lost) s.losses++;
+    for (const q of ps) {
+      if (q === p) continue;
+      s.kills += (p.kills && p.kills[q.id]) || 0;
+      s.deaths += (q.kills && q.kills[p.id]) || 0;
+    }
+    card.rev++;
+    card.updated = match.date;
+    delete card.sig;   // 中身が変わったので署名し直しが必要
+  }
+}
+
+// ---------------------------------------------------------------- 交換: 渡すデータを作る
+// fromId の人が渡す内容。カードは本人と直接会った人だけ。その先は薄い記録だけにする
+function buildSocialPackage(store, fromId, edgeFilter = null) {
+  const blocked = new Set(store.blocked);
+  // relay: false（自分を他人に広めない）の人は、カードも接触も第三者へ渡さない
+  const hidden = (id) => id !== fromId && (blocked.has(id) || (store.cards[id] && store.cards[id].relay === false));
+  const direct = new Set([fromId]);
+  const recs = [];
+  for (const rec of Object.values(store.contacts)) {
+    if (hidden(rec.a) || hidden(rec.b)) continue;
+    recs.push(rec);
+    if (!rec.t && (rec.a === fromId || rec.b === fromId)) direct.add(socialPairOther(rec, fromId));
+  }
+  // 1人あたり絆の深い順に上位だけ（どちらか一方の上位に入っていれば渡す）
+  recs.sort((x, y) => socialBondValue(y) - socialBondValue(x));
+  const used = Object.create(null);
+  const contacts = [];
+  for (const rec of recs) {
+    if (edgeFilter && !edgeFilter(rec)) continue;
+    const na = used[rec.a] || 0, nb = used[rec.b] || 0;
+    if (na >= SOCIAL_LIMITS.edgesPerPlayer && nb >= SOCIAL_LIMITS.edgesPerPlayer) continue;
+    used[rec.a] = na + 1; used[rec.b] = nb + 1;
+    if (!rec.t && direct.has(rec.a) && direct.has(rec.b)) {
+      const full = Object.assign({}, rec);
+      delete full.dayTag;   // 日まで分かる値は渡さない（渡すのは月まで）
+      contacts.push(full);
+    } else {
+      contacts.push({ t: 1, a: rec.a, b: rec.b, lv: socialBondLevel(rec), last: rec.last });
+    }
+  }
+  const cards = [];
+  for (const id of direct) if (store.cards[id] && !hidden(id)) cards.push(JSON.parse(JSON.stringify(store.cards[id])));
+  return { v: 1, from: fromId, cards, contacts };
+}
+
+// ---------------------------------------------------------------- 交換: 受け取ったデータを確かめてマージする
+const SOCIAL_ID_RE = /^[A-Za-z0-9_-]{4,32}$/;
+const SOCIAL_MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const SOCIAL_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function isSocialCount(n) { return Number.isInteger(n) && n >= 0 && n < 1e7; }
+
+// ほかの端末から来た値はそのまま信用しない。形が合わないものは捨てる
+function cleanSocialCard(c) {
+  if (!c || !SOCIAL_ID_RE.test(c.id) || !Number.isInteger(c.rev) || c.rev < 0) return null;
+  if (typeof c.name !== 'string' || typeof c.mech !== 'string' || !isValidPilotName(c.name) || !isValidPilotName(c.mech)) return null;
+  if (!Number.isInteger(c.emblem) || c.emblem < 0 || c.emblem >= PILOT_EMBLEMS.length) return null;
+  if (!SOCIAL_DATE_RE.test(c.updated) || !c.stats || !SOCIAL_STAT_KEYS.every((k) => isSocialCount(c.stats[k]))) return null;
+  const out = { id: c.id, name: cleanPilotName(c.name), mech: cleanPilotName(c.mech), emblem: c.emblem, stats: {}, rev: c.rev, updated: c.updated, relay: c.relay !== false };
+  for (const k of SOCIAL_STAT_KEYS) out.stats[k] = c.stats[k];
+  if (typeof c.pub === 'string' && c.pub.length <= 120) out.pub = c.pub;
+  if (typeof c.sig === 'string' && c.sig.length <= 120) out.sig = c.sig;
+  return out;
+}
+function cleanSocialContact(r) {
+  if (!r || !SOCIAL_ID_RE.test(r.a) || !SOCIAL_ID_RE.test(r.b) || !(r.a < r.b) || !SOCIAL_MONTH_RE.test(r.last)) return null;
+  if (r.t) {
+    if (!Number.isInteger(r.lv) || r.lv < 1 || r.lv > SOCIAL_BOND_LEVELS.length) return null;
+    return { t: 1, a: r.a, b: r.b, lv: r.lv, last: r.last };
+  }
+  if (!SOCIAL_COUNT_KEYS.every((k) => isSocialCount(r[k]))) return null;
+  const out = { a: r.a, b: r.b, last: r.last };
+  for (const k of SOCIAL_COUNT_KEYS) out[k] = r[k];
+  for (const k of ['sigA', 'sigB']) if (typeof r[k] === 'string' && r[k].length <= 120) out[k] = r[k];
+  return out;
+}
+
+// 新しい方を残す。戻り値: { cards, contacts } 新しく増えた・更新した件数
+function mergeSocialPackage(store, pkg, date) {
+  const result = { cards: 0, contacts: 0 };
+  if (!pkg || pkg.v !== 1 || !Array.isArray(pkg.cards) || !Array.isArray(pkg.contacts)) return result;
+  const blocked = new Set(store.blocked);
+  let nCards = Object.keys(store.cards).length, nContacts = Object.keys(store.contacts).length;
+  for (const raw of pkg.cards.slice(0, SOCIAL_LIMITS.cards)) {
+    const c = cleanSocialCard(raw);
+    if (!c || c.id === store.meId || blocked.has(c.id)) continue;   // 自分のカードは自分の端末が正本
+    const cur = store.cards[c.id];
+    if (cur ? c.rev <= cur.rev : nCards >= SOCIAL_LIMITS.cards) continue;
+    if (!cur) nCards++;
+    store.cards[c.id] = c;
+    if (!store.first[c.id]) store.first[c.id] = date;
+    result.cards++;
+  }
+  for (const raw of pkg.contacts.slice(0, SOCIAL_LIMITS.contacts)) {
+    const r = cleanSocialContact(raw);
+    if (!r || blocked.has(r.a) || blocked.has(r.b)) continue;
+    const key = socialPairKey(r.a, r.b), cur = store.contacts[key];
+    if (cur) {
+      // 詳しい記録は薄い記録より優先。同じ種類どうしなら、回数（薄い記録は絆のレベル）が多い方。回数は増える一方なので二重に数えない
+      if (!cur.t && r.t) continue;
+      if (cur.t === r.t) {
+        const v = (x) => (x.t ? x.lv : socialMatchCount(x) + x.observe);
+        if (v(r) < v(cur) || (v(r) === v(cur) && r.last <= cur.last)) continue;
+      }
+    } else if (nContacts >= SOCIAL_LIMITS.contacts) continue;
+    else nContacts++;
+    if (cur && cur.dayTag) r.dayTag = cur.dayTag;
+    store.contacts[key] = r;
+    if (!store.first[key]) store.first[key] = date;
+    for (const id of [r.a, r.b]) if (!store.first[id]) store.first[id] = date;
+    result.contacts++;
+  }
+  return result;
+}
+
+// ---------------------------------------------------------------- 自分を中心にしたつながり
+// 戻り値: { hop: Map(id → 自分から何本目か), adj: Map(id → [{ id, rec }]), parent: Map(id → 1つ内側の人), maxHop }
+function socialGraph(store) {
+  const adj = new Map();
+  const add = (x, y, rec) => { if (!adj.has(x)) adj.set(x, []); adj.get(x).push({ id: y, rec }); };
+  const blocked = new Set(store.blocked);
+  for (const rec of Object.values(store.contacts)) {
+    if (blocked.has(rec.a) || blocked.has(rec.b)) continue;
+    add(rec.a, rec.b, rec); add(rec.b, rec.a, rec);
+  }
+  const hop = new Map([[store.meId, 0]]), parent = new Map();
+  let frontier = [store.meId], maxHop = 0;
+  while (frontier.length) {
+    const next = [];
+    for (const id of frontier) {
+      for (const e of adj.get(id) || []) {
+        if (!hop.has(e.id)) { hop.set(e.id, hop.get(id) + 1); next.push(e.id); }
+      }
+    }
+    // 1つ内側の人のうち、絆が最も深い人の下に置く
+    for (const id of next) {
+      let best = null, bv = -1;
+      for (const e of adj.get(id)) {
+        if (hop.get(e.id) !== hop.get(id) - 1) continue;
+        const v = socialBondValue(e.rec);
+        if (v > bv) { bv = v; best = e.id; }
+      }
+      parent.set(id, best);
+    }
+    if (next.length) maxHop++;
+    frontier = next;
+  }
+  return { hop, adj, parent, maxHop };
+}
+
+// ---------------------------------------------------------------- 署名（ECDSA P-256 / SHA-256。UE5 側でも検証できる標準の形式）
+const SOCIAL_SIGN_ALG = { name: 'ECDSA', hash: 'SHA-256' };
+const SOCIAL_KEY_ALG = { name: 'ECDSA', namedCurve: 'P-256' };
+function socialB64(buf) {
+  let s = '';
+  for (const b of new Uint8Array(buf)) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+function socialUnB64(str) {
+  const s = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(s, (c) => c.charCodeAt(0));
+}
+async function socialIdOf(pub) {
+  return socialB64(await crypto.subtle.digest('SHA-256', socialUnB64(pub))).slice(0, 22);
+}
+// 署名する文字列。項目の順番を固定する（JSON のキーの並びに左右されないようにする）
+function socialCardText(c) {
+  return JSON.stringify(['card', 1, c.id, c.pub, c.name, c.mech, c.emblem, ...SOCIAL_STAT_KEYS.map((k) => c.stats[k]), c.rev, c.updated, c.relay !== false]);
+}
+function socialContactText(r) {
+  return JSON.stringify(['contact', 1, r.a, r.b, ...SOCIAL_COUNT_KEYS.map((k) => r[k]), r.last]);
+}
+async function socialSign(text, privJwk) {
+  const key = await crypto.subtle.importKey('jwk', privJwk, SOCIAL_KEY_ALG, false, ['sign']);
+  return socialB64(await crypto.subtle.sign(SOCIAL_SIGN_ALG, key, new TextEncoder().encode(text)));
+}
+async function socialVerify(text, sig, pub) {
+  try {
+    const key = await crypto.subtle.importKey('raw', socialUnB64(pub), SOCIAL_KEY_ALG, false, ['verify']);
+    return await crypto.subtle.verify(SOCIAL_SIGN_ALG, key, socialUnB64(sig), new TextEncoder().encode(text));
+  } catch (_) { return false; }
+}
+// 署名の合わないカード・詳しい接触記録を取り除く。対戦で受け取ったデータは、必ずこれを通してからマージする
+// 薄い記録は署名を持たない（名前も戦績も含まないので、点と線の見た目にしか影響しない）
+async function verifySocialPackage(store, pkg) {
+  const out = { v: 1, from: pkg && pkg.from, cards: [], contacts: [] };
+  if (!pkg || pkg.v !== 1 || !Array.isArray(pkg.cards) || !Array.isArray(pkg.contacts)) return out;
+  const pubs = Object.create(null);
+  for (const c of Object.values(store.cards)) if (c.pub) pubs[c.id] = c.pub;
+  for (const raw of pkg.cards.slice(0, SOCIAL_LIMITS.cards)) {
+    const c = cleanSocialCard(raw);
+    if (!c || !c.pub || !c.sig) continue;
+    let ok = false;
+    try { ok = (await socialIdOf(c.pub)) === c.id && await socialVerify(socialCardText(c), c.sig, c.pub); } catch (_) {}
+    if (ok) { out.cards.push(c); pubs[c.id] = c.pub; }
+  }
+  for (const raw of pkg.contacts.slice(0, SOCIAL_LIMITS.contacts)) {
+    const r = cleanSocialContact(raw);
+    if (!r) continue;
+    if (r.t) { out.contacts.push(r); continue; }
+    if (!r.sigA || !r.sigB || !pubs[r.a] || !pubs[r.b]) continue;
+    const text = socialContactText(r);
+    if (await socialVerify(text, r.sigA, pubs[r.a]) && await socialVerify(text, r.sigB, pubs[r.b])) out.contacts.push(r);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- この端末のデータ（本物。試作のダミーとは別）
+let socialSelf = null;   // { store, priv }
+function socialToday() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+function saveSocialData() {
+  if (!socialSelf) return false;
+  try { localStorage.setItem(SOCIAL_STORAGE_KEY, exportSocialData()); return true; } catch (_) { return false; }
+}
+// 引き継ぎ用の書き出し。本人の鍵を含むので、ほかの人に渡してはいけない
+function exportSocialData() {
+  return socialSelf ? JSON.stringify({ kind: 'bm-social', v: 1, priv: socialSelf.priv, store: socialSelf.store }) : '';
+}
+async function parseSocialData(text) {
+  const d = JSON.parse(text);
+  if (!d || d.kind !== 'bm-social' || d.v !== 1 || !d.priv || !d.store || !SOCIAL_ID_RE.test(d.store.meId)) throw new Error('social data: bad format');
+  const me = d.store.cards && d.store.cards[d.store.meId];
+  if (!me || !me.pub || (await socialIdOf(me.pub)) !== d.store.meId) throw new Error('social data: bad owner');
+  if (!(await socialVerify('check', await socialSign('check', d.priv), me.pub))) throw new Error('social data: bad key');
+  const store = createSocialStore(d.store.meId);
+  for (const c of Object.values(d.store.cards)) { const x = cleanSocialCard(c); if (x) store.cards[x.id] = x; }
+  for (const [key, r] of Object.entries(d.store.contacts || {})) {
+    const x = cleanSocialContact(r);
+    if (!x) continue;
+    if (typeof r.dayTag === 'string' && SOCIAL_DATE_RE.test(r.dayTag)) x.dayTag = r.dayTag;
+    store.contacts[socialPairKey(x.a, x.b)] = x;
+  }
+  for (const [k, v] of Object.entries(d.store.first || {})) if (SOCIAL_DATE_RE.test(v)) store.first[k] = v;
+  if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
+  return { store, priv: d.priv };
+}
+async function importSocialData(text) {
+  socialSelf = await parseSocialData(text);
+  saveSocialData();
+}
+// 保存済みなら読み、なければ新しいIDを作る。暗号機能が使えない環境（http で開いたときなど）では何もしない
+async function ensureSocialIdentity() {
+  if (socialSelf) return socialSelf;
+  if (!(window.crypto && crypto.subtle)) return null;
+  let raw = null;
+  try { raw = localStorage.getItem(SOCIAL_STORAGE_KEY); } catch (_) { return null; }
+  if (raw) {
+    // 読めないデータは上書きしない（IDは作り直せないため）
+    try { socialSelf = await parseSocialData(raw); } catch (e) { console.warn('social data could not be read', e); return null; }
+    return socialSelf;
+  }
+  const pair = await crypto.subtle.generateKey(SOCIAL_KEY_ALG, true, ['sign', 'verify']);
+  const pub = socialB64(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const jwk = await crypto.subtle.exportKey('jwk', pair.privateKey);
+  const id = await socialIdOf(pub), today = socialToday();
+  const store = createSocialStore(id);
+  const p = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
+  store.cards[id] = { id, pub, name: p.pilot, mech: p.mech, emblem: p.emblem, stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 }, rev: 1, updated: today, relay: true };
+  store.first[id] = today;
+  socialSelf = { store, priv: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d } };
+  await refreshOwnSocialCard();
+  return socialSelf;
+}
+// パイロット登録の内容を自分のカードに写し、変わっていれば更新番号を上げて署名し直す
+async function refreshOwnSocialCard() {
+  if (!socialSelf) return null;
+  const c = socialSelf.store.cards[socialSelf.store.meId], p = getPilotProfile();
+  if (p && (c.name !== p.pilot || c.mech !== p.mech || c.emblem !== p.emblem)) {
+    c.name = p.pilot; c.mech = p.mech; c.emblem = p.emblem; c.rev++; c.updated = socialToday(); delete c.sig;
+  }
+  if (!c.sig) { c.sig = await socialSign(socialCardText(c), socialSelf.priv); saveSocialData(); }
+  return c;
+}
+document.addEventListener('DOMContentLoaded', () => {
+  ensureSocialIdentity().then(refreshOwnSocialCard).catch((e) => console.warn('social identity', e));
+});
+  </script>
+  <script>
+// ============================================================================
+// 24-social-demo.js
+// コミュニティマップの試作用: 架空のプレイヤー約500人の世界を作り、「対戦する」のたびに対戦と情報交換を再現する
+//  - 交換とマージは本番と同じ関数（23-social-data.js）を通す。省いているのは署名だけ
+//  - この端末の本物のデータ（socialSelf）には触らない。画面を読み直すと最初に戻る
+//  - 対人VS とつないだら、このファイルごと削除する
+// 主な定義: createSocialDemo（{ store, date, playMatch() } を返す）
+// ============================================================================
+'use strict';
+
+function createSocialDemo(seed = 20261223) {
+  let s = seed | 0;
+  const rnd = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
+  const hash01 = (str) => { let h = 2166136261; for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+  const HEAD = ['クロ', 'ハヤ', 'ミナ', 'レン', 'ソラ', 'カイ', 'シノ', 'ユキ', 'アオ', 'トラ', 'ナギ', 'リク', 'セナ', 'ホタル', 'ツバメ', 'イブキ', 'ギン', 'スバル', 'マコト', 'ヒナ', 'Rook', 'Nox', 'Vega', 'Kite', 'Ash', 'Mira', 'Jin', 'Sable'];
+  const TAIL = ['', '', '', '丸', 'ノ介', '99', '07', 'X', '改', 'ちゃん', '先輩', '_jp', '兄', '姫', '零'];
+  const MECH = ['鉄鴉', '白夜', '残響', '灰被り', '雷丘', '孤月', '聖骸', '黒曜', '遠雷', '無銘', 'GRIEF', 'HALO', 'ORISON', 'VESPER', 'CINDER', 'REQUIEM'];
+  const day0 = Date.UTC(2026, 0, 10);
+  let day = 0;
+  const iso = (d) => new Date(day0 + d * 86400000).toISOString().slice(0, 10);
+
+  const world = createSocialStore();
+  const people = [], groups = [];
+  const addPerson = (group) => {
+    const id = 'demo-' + String(people.length).padStart(4, '0');
+    const matches = ri(4, 260), wins = Math.round(matches * (0.3 + rnd() * 0.4));
+    world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
+      stats: { matches, wins, losses: matches - wins, kills: Math.round(matches * (1 + rnd() * 3)), deaths: Math.round(matches * (1 + rnd() * 2)) } };
+    people.push(id); group.push(id);
+  };
+  const link = (x, y, strong) => {
+    const key = socialPairKey(x, y);
+    if (x === y || world.contacts[key]) return;
+    const n = strong ? ri(6, 90) : ri(1, 9), style = rnd(), skill = 0.15 + rnd() * 0.7;
+    const allyRate = style < 0.4 ? 0.85 : style < 0.75 ? 0.12 : 0.5;
+    const rec = { a: x < y ? x : y, b: x < y ? y : x, last: iso(-ri(0, strong ? 60 : 200)).slice(0, 7) };
+    for (const k of SOCIAL_COUNT_KEYS) rec[k] = 0;
+    for (let i = 0; i < n; i++) {
+      if (rnd() < 0.2) { rec.ffa++; if (rnd() < skill) rec.ffaA++; else rec.ffaB++; }
+      else if (rnd() < allyRate) { rec.ally++; if (rnd() < 0.5) rec.allyWin++; }
+      else { rec.enemy++; if (rnd() < skill) rec.winA++; else rec.winB++; }
+    }
+    rec.killA = ri(0, n); rec.killB = ri(0, n); rec.observe = ri(0, Math.ceil(n / 6));
+    rec.days = Math.max(1, Math.round(n / ri(4, 9)));
+    world.contacts[key] = rec;
+  };
+  for (let g = 0; g < 36; g++) {
+    const group = [];
+    for (let i = 0, n = ri(6, 22); i < n; i++) addPerson(group);
+    // 仲間内: 全員がどこかでつながり、中心の数人に集まりやすい
+    for (let i = 1; i < group.length; i++) {
+      link(group[i], group[Math.floor(rnd() * rnd() * i)], rnd() < 0.7);
+      for (let k = ri(0, 3); k > 0; k--) link(group[i], group[Math.floor(rnd() * i)], rnd() < 0.4);
+    }
+    // 仲間どうしの橋渡し
+    if (g > 0) for (let k = ri(1, 3); k > 0; k--) link(pick(group), pick(groups[Math.max(0, g - ri(1, 6))]), rnd() < 0.3);
+    groups.push(group);
+  }
+
+  const ME = 'demo-me';
+  const prof = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
+  world.cards[ME] = { id: ME, name: prof.pilot, mech: prof.mech, emblem: prof.emblem, rev: 1, relay: true, updated: iso(0), stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 } };
+  const store = createSocialStore(ME);
+  store.cards[ME] = world.cards[ME];
+  store.first[ME] = iso(0);
+  const met = new Map();   // 会った回数
+
+  const neighbours = (id) => Object.values(world.contacts).filter((r) => r.a === id || r.b === id).map((r) => socialPairOther(r, id));
+
+  function chooseParty() {
+    if (!met.size) return [groups[2][0]];
+    const size = Math.min(6, ri(1, 6));
+    const regulars = [...met.keys()].sort((x, y) => met.get(y) - met.get(x) || (x < y ? -1 : 1));
+    const party = new Set();
+    // 新しい人: たいていは友人の友人。たまに、まったく別の集まりの人
+    const newcomers = rnd() < 0.55 ? 1 : 0;
+    for (let i = 0; i < newcomers; i++) {
+      const pool = rnd() < 0.16 ? people : neighbours(pick(regulars));
+      const cand = pool.filter((id) => id !== ME && !met.has(id));
+      if (cand.length) party.add(pick(cand));
+    }
+    for (let guard = 0; party.size < size && guard < 40; guard++) party.add(regulars[Math.floor(rnd() * rnd() * rnd() * regulars.length)]);
+    return [...party].slice(0, 6);
+  }
+
+  // p の人が知っている接触: 近いほど確実に知っている。会うたびに少しずつ詳しくなる
+  function knownBy(p) {
+    const adj = new Map();
+    for (const r of Object.values(world.contacts)) {
+      if (!adj.has(r.a)) adj.set(r.a, []); if (!adj.has(r.b)) adj.set(r.b, []);
+      adj.get(r.a).push(r.b); adj.get(r.b).push(r.a);
+    }
+    const depth = new Map([[p, 0]]);
+    let front = [p];
+    for (let d = 1; d <= 4; d++) {
+      const next = [];
+      for (const x of front) for (const y of adj.get(x) || []) if (!depth.has(y)) { depth.set(y, d); next.push(y); }
+      front = next;
+    }
+    const chance = [1, 0.6, 0.28, 0.1], more = 0.03 * ((met.get(p) || 1) - 1);
+    return (r) => {
+      const d = Math.min(depth.has(r.a) ? depth.get(r.a) : 9, depth.has(r.b) ? depth.get(r.b) : 9);
+      return d < chance.length && hash01(p + r.a + r.b) < chance[d] + more;
+    };
+  }
+
+  function playMatch() {
+    if (met.size) day += ri(1, 9);
+    const date = iso(day);
+    const party = chooseParty();
+    let observer = null;
+    if (party.length === 6 || (party.length >= 3 && rnd() < 0.25)) observer = party.pop();
+    const ids = [ME, ...party];
+    const mode = ids.length >= 3 && rnd() < 0.3 ? 'FFA' : 'TEAM';
+    const order = ids.map((id) => ({ id, r: rnd() })).sort((x, y) => x.r - y.r).map((x) => x.id);
+    // いつも組む人・いつも敵になる人・どちらにもなる人がいる
+    const myTeam = ri(0, 1), habit = (id) => { const v = hash01(id + 'team'); return v < 0.42 ? 0.88 : v < 0.8 ? 0.1 : 0.5; };
+    const players = order.map((id, i) => ({ id, team: id === ME ? myTeam : (rnd() < habit(id) ? myTeam : 1 - myTeam), rank: i + 1, kills: {} }));
+    if (players.every((p) => p.team === myTeam)) players.find((p) => p.id !== ME).team = 1 - myTeam;
+    for (const p of players) for (const q of players) if (p !== q && (mode === 'FFA' || p.team !== q.team)) p.kills[q.id] = ri(0, 3);
+    recordSocialMatch(world, { date, mode, winTeam: mode === 'FFA' ? null : ri(0, 1), players, observer });
+    const others = observer ? [...party, observer] : party;
+    for (const id of others) met.set(id, (met.get(id) || 0) + 1);
+    // 全員からリストを受け取ってマージする
+    for (const id of others) mergeSocialPackage(store, buildSocialPackage(world, id, knownBy(id)), date);
+    return { date, mode, others };
+  }
+
+  return { store, playMatch, get date() { return iso(day); } };
+}
+  </script>
+  <script>
+// ============================================================================
+// 25-social-map.js
+// コミュニティマップ（メインメニューの「コミュニティ」）: 自分を中心に、観測できたプレイヤーの広がりを同心円で見せる
+//  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友達の友達（名前まで分かる）／第3層から先: 名前のない点と線
+//  - 線の太さ = 絆の深さ、線の色 = 関係の種類、線の明るさ = 最近会ったか
+//  - 対戦のあと、新しく観測した人と線が内側から順に灯る。「広がりを再生」は、最初の1人から今日までを観測した日の順に見せる
+//  - 絆に報酬はない。次のレベルまでの残りなど、稼ぐことを促す表示は出さない
+//  - 今は試作で、中身は 24-social-demo.js の架空のプレイヤー（画面にもそう表示する）
+// 主な定義: openCommunityMap, closeCommunityMap, communityMap（open: 開いている間 true。3D描画を休ませるのにも使う）
+// ============================================================================
+'use strict';
+
+const communityMap = {
+  open: false, demo: null, store: null, graph: null,
+  nodes: new Map(), edges: [], bands: [], heat: 0,
+  cam: { x: 0, y: 0, s: 1 }, auto: true, selected: null, path: new Set(),
+  replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, kx: 1, ky: 1, raf: 0, dirty: true
+};
+const MAP_NODE = { 0: { r: 20, gap: 60 }, 1: { r: 14, gap: 46 }, 2: { r: 4.6, gap: 25 }, 3: { r: 2.6, gap: 16 } };
+const MAP_LEVEL_WIDTH = [0, 0.8, 1.5, 2.5, 3.8, 5.4];
+const MAP_REPLAY_MS = 9000;
+const MAP_FONT = '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
+const mapKind = (hop) => MAP_NODE[Math.min(3, hop)];
+
+function mapRelationColor(rel) {
+  if (rel === 'comrade') return 'sky-400';
+  if (rel === 'rival' || rel === 'nemesis' || rel === 'prey') return 'red-400';
+  if (rel === 'mixed') return 'violet-400';
+  return rel === 'unknown' ? 'sky-200' : 'slate-300';
+}
+function mapRelationName(rel) {
+  return { comrade: tx('social.rel_comrade'), rival: tx('social.rel_rival'), nemesis: tx('social.rel_nemesis'), prey: tx('social.rel_prey'), mixed: tx('social.rel_mixed') }[rel] || tx('social.rel_acquaintance');
+}
+function mapMonthsAgo(last, now) {
+  return (Number(now.slice(0, 4)) - Number(last.slice(0, 4))) * 12 + Number(now.slice(5, 7)) - Number(last.slice(5, 7));
+}
+
+// ---------------------------------------------------------------- 並べ方
+// データが変わったら呼ぶ。いまある点は動かしながら保ち、新しい点は1つ内側の人の場所から出す
+function rebuildMapGraph(now) {
+  const M = communityMap, store = M.store, g = socialGraph(store);
+  M.graph = g;
+  const counts = [];
+  for (const [id, hop] of g.hop) counts[hop] = (counts[hop] || 0) + 1;
+  // 層の内側と外側の半径。人数が増えたら層を広げる
+  M.bands = [{ in: 0, out: 26 }];
+  for (let h = 1; h < counts.length; h++) {
+    const inner = M.bands[h - 1].out + (h === 1 ? 34 : 26), gap = mapKind(h).gap;
+    const outer = Math.max(inner + (h === 1 ? 62 : 44), Math.sqrt(inner * inner + counts[h] * gap * gap * 0.62));
+    M.bands.push({ in: inner, out: outer });
+  }
+  for (const id of [...M.nodes.keys()]) if (!g.hop.has(id)) M.nodes.delete(id);
+  const order = [...g.hop.keys()];   // 内側から順
+  const added = [];
+  const reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const id of order) {
+    const hop = g.hop.get(id), parent = g.parent.get(id) || null;
+    let n = M.nodes.get(id);
+    if (!n) {
+      const p = parent && M.nodes.get(parent);
+      let ang = mapHash01(id) * Math.PI * 2;
+      if (hop === 1) ang = widestMapAngle(M);
+      else if (p) ang = Math.atan2(p.y, p.x) + (mapHash01(id) - 0.5) * 0.7;
+      const r0 = p ? Math.hypot(p.x, p.y) + 12 : 0;
+      n = { id, x: hop ? Math.cos(ang) * r0 : 0, y: hop ? Math.sin(ang) * r0 : 0, vx: 0, vy: 0, born: 0 };
+      M.nodes.set(id, n);
+      n.born = reduced ? -1e9 : now + (hop <= 1 ? 100 : 450 + (hop - 2) * 520 + mapHash01(id + 'd') * 520);
+      if (hop) added.push(n);
+    }
+    n.hop = hop; n.parent = parent;
+    const band = M.bands[hop];
+    if (hop === 0) n.tr = 0;
+    else if (hop === 1) {
+      const lv = socialBondLevel(store.contacts[socialPairKey(store.meId, id)]);
+      n.tr = band.in + (band.out - band.in) * (5 - lv) / 4;
+    } else n.tr = band.in + (band.out - band.in) * (0.12 + 0.76 * mapHash01(id + 'r'));
+    n.first = store.first[id] || '';
+  }
+  assignMapAngles(M);
+  const before = new Set(M.edges.map((e) => e.key));
+  M.edges = [];
+  const day = M.demo.date;
+  for (const [key, rec] of Object.entries(store.contacts)) {
+    const a = M.nodes.get(rec.a), b = M.nodes.get(rec.b);
+    if (!a || !b) continue;
+    const mine = rec.a === store.meId || rec.b === store.meId;
+    // 他人どうしの天敵・得意は見る向きで変わるが、色はどれも赤なので a から見た値でよい
+    const rel = socialRelation(rec, mine ? store.meId : rec.a);
+    const ago = mapMonthsAgo(rec.last, day);
+    M.edges.push({ key, a, b, mine, rel, lv: socialBondLevel(rec), color: mapRelationColor(rel), light: ago <= 0 ? 1 : ago === 1 ? 0.75 : ago === 2 ? 0.55 : 0.34,
+      first: store.first[key] || '', born: before.has(key) ? -1e9 : Math.max(a.born, b.born, now + 200) });
+  }
+  M.edges.sort((x, y) => (x.mine - y.mine) || (x.lv - y.lv));
+  M.heat = 1;
+  M.dirty = true;
+  return added;
+}
+// 同じ人がいつも同じ向きから出るよう、IDから決まる 0〜1 の値を使う
+function mapHash01(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  h ^= h >>> 15; h = Math.imul(h, 2246822507);
+  return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
+}
+// 目標の向きを決める: 全周を、背後にいる人数に応じた幅で分け合う（片側に固まらず、同じ集まりは隣り合う）
+// 並び順はいまの向きのままにして、対戦のたびに点が大きく飛び回らないようにする
+function assignMapAngles(M) {
+  const kids = new Map();
+  for (const n of M.nodes.values()) if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); }
+  const weigh = (n) => { const c = kids.get(n.id) || []; n.weight = Math.max(n.hop === 1 ? 2.2 : 1, c.reduce((t, k) => t + weigh(k), 0) * 0.8); return n.weight; };
+  const norm = (a, c) => { let d = (a - c) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+  const place = (n, from, span) => {
+    n.ta = from + span / 2;
+    const c = kids.get(n.id);
+    if (!c) return;
+    c.sort((x, y) => norm(Math.atan2(x.y, x.x), n.ta) - norm(Math.atan2(y.y, y.x), n.ta));
+    const total = c.reduce((t, k) => t + k.weight, 0);
+    let at = from;
+    for (const k of c) { const w = span * k.weight / total; place(k, at, w); at += w; }
+  };
+  const root = M.nodes.get(M.store.meId);
+  weigh(root);
+  const top = kids.get(root.id) || [];
+  top.sort((x, y) => Math.atan2(x.y, x.x) - Math.atan2(y.y, y.x));
+  const total = top.reduce((t, k) => t + k.weight, 0) || 1;
+  // 全体の回転は、いまの並びとのずれがいちばん小さくなる向きにする
+  let at = 0, sx = 0, sy = 0;
+  for (const k of top) { const w = Math.PI * 2 * k.weight / total, d = Math.atan2(k.y, k.x) - (at + w / 2); sx += Math.cos(d); sy += Math.sin(d); at += w; }
+  at = Math.atan2(sy, sx);
+  for (const k of top) { const w = Math.PI * 2 * k.weight / total; place(k, at, w); at += w; }
+}
+// 第1層の点どうしの間が、いちばん空いている向き
+function widestMapAngle(M) {
+  const a = [...M.nodes.values()].filter((n) => n.hop === 1).map((n) => Math.atan2(n.y, n.x)).sort((x, y) => x - y);
+  if (!a.length) return -Math.PI / 2;
+  let best = 0, at = 0;
+  for (let i = 0; i < a.length; i++) {
+    const gap = (i + 1 < a.length ? a[i + 1] : a[0] + Math.PI * 2) - a[i];
+    if (gap > best) { best = gap; at = a[i] + gap / 2; }
+  }
+  return at;
+}
+
+// 1ステップ動かす。層の半径へ引く力、近い点どうしの反発、目標の向きへ寄る力
+function stepMapLayout() {
+  const M = communityMap, k = M.heat;
+  const cell = 46, grid = new Map(), list = [];
+  for (const n of M.nodes.values()) {
+    if (!n.hop) { n.x = n.y = 0; continue; }
+    list.push(n);
+    const key = Math.floor(n.x / cell) * 4096 + Math.floor(n.y / cell);
+    const c = grid.get(key);
+    if (c) c.push(n); else grid.set(key, [n]);
+  }
+  for (const n of list) {
+    const r = Math.hypot(n.x, n.y) || 1, f = 0.05 * k;
+    n.vx += (Math.cos(n.ta) * r - n.x) * f; n.vy += (Math.sin(n.ta) * r - n.y) * f;
+  }
+  for (const n of list) {
+    const cx = Math.floor(n.x / cell), cy = Math.floor(n.y / cell);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const c = grid.get((cx + i) * 4096 + cy + j);
+      if (!c) continue;
+      for (const m of c) {
+        if (m === n) continue;
+        let dx = n.x - m.x, dy = n.y - m.y, d = Math.hypot(dx, dy);
+        const want = (mapKind(n.hop).gap + mapKind(m.hop).gap) / 2;
+        if (d >= want) continue;
+        if (d < 0.01) { dx = mapHash01(n.id) - 0.5; dy = mapHash01(m.id) - 0.5; d = Math.hypot(dx, dy) || 1; }
+        const f = (want - d) / d * 0.22 * k;
+        n.vx += dx * f; n.vy += dy * f;
+      }
+    }
+    const r = Math.hypot(n.x, n.y) || 1, f = (n.tr - r) / r * 0.12 * k;
+    n.vx += n.x * f; n.vy += n.y * f;
+  }
+  for (const n of list) {
+    n.vx *= 0.62; n.vy *= 0.62;
+    n.x += n.vx; n.y += n.vy;
+  }
+  M.heat = M.heat > 0.03 ? M.heat * 0.985 : 0;
+}
+
+// ---------------------------------------------------------------- 表示
+const mapEmblemCache = Object.create(null);
+function mapEmblemImage(index) {
+  let c = mapEmblemCache[index];
+  if (!c) {
+    c = mapEmblemCache[index] = new Image();
+    c.onload = () => { communityMap.dirty = true; };
+    const svg = pilotEmblemSvg(index).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" color="${bmCss('slate-100')}" fill="${bmCss('slate-100')}" `)
+      .replace(/class="em-a"/g, `fill="${bmCss('amber-400')}"`);
+    c.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  return c;
+}
+function mapNodeShown(n) { return !communityMap.replay || !n.hop || n.first <= communityMap.replay.date; }
+
+function fitMapCamera(instant) {
+  const M = communityMap;
+  let R = 90;
+  for (const n of M.nodes.values()) if (mapNodeShown(n)) R = Math.max(R, Math.hypot(n.x, n.y) + mapKind(n.hop).r + 12);
+  // 画面の長い方へ少し引き伸ばし、同心円を楕円にして画面を広く使う
+  const availW = Math.max(120, M.w - M.padRight), availH = Math.max(120, M.h - M.padTop - M.padBottom), ratio = availH / availW;
+  M.ky = Math.max(1, Math.min(1.45, ratio)); M.kx = Math.max(1, Math.min(1.45, 1 / ratio));
+  const s = Math.min(1.5, availW / 2 / R / M.kx, availH / 2 / R / M.ky);
+  const tx0 = -M.padRight / 2 / s, ty = (M.padTop + availH / 2 - M.h / 2) / s;
+  const c = M.cam, q = instant ? 1 : 0.07;
+  const ds = s - c.s, dx = -tx0 - c.x, dy = -ty - c.y;
+  c.s += ds * q; c.x += dx * q; c.y += dy * q;
+  return Math.abs(ds) > 0.0008 || Math.abs(dy) > 0.2 || Math.abs(dx) > 0.2;
+}
+
+function drawMap(now) {
+  const M = communityMap, cv = document.getElementById('communityCanvas'), ctx = cv.getContext('2d');
+  const { w, h, dpr, cam } = M, s = cam.s;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = bmCss('panel-bg-deep');
+  ctx.fillRect(0, 0, w, h);
+  const X = (x) => (x * M.kx - cam.x) * s + w / 2, Y = (y) => (y * M.ky - cam.y) * s + h / 2;
+  const cx = X(0), cy = Y(0);
+  let busy = false;
+  const grow = (born, ms) => { const t = (now - born) / ms; if (t < 1) busy = true; return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3); };
+
+  // 層の境目
+  ctx.lineWidth = 1;
+  const shownHop = [...M.nodes.values()].reduce((m, n) => (mapNodeShown(n) ? Math.max(m, n.hop) : m), 0);
+  for (let i = 1; i <= shownHop; i++) {
+    const R = (M.bands[i].out + (i + 1 < M.bands.length ? M.bands[i + 1].in : M.bands[i].out + 26)) / 2 * s;
+    ctx.strokeStyle = bmRgba('sky-200', i <= 2 ? 0.17 : 0.08);
+    ctx.beginPath(); ctx.ellipse(cx, cy, R * M.kx, R * M.ky, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  const sel = M.selected, wScale = Math.max(0.42, Math.min(1.1, s * 1.15));
+  ctx.lineCap = 'round';
+  for (const e of M.edges) {
+    if (M.replay && (e.first > M.replay.date || !mapNodeShown(e.a) || !mapNodeShown(e.b))) continue;
+    const g = M.replay ? 1 : grow(e.born, 600);
+    if (!g) continue;
+    const outer = Math.max(e.a.hop, e.b.hop) >= 3;
+    let alpha = e.mine ? 0.9 * e.light + 0.08 : outer ? 0.34 * e.light + 0.1 : 0.6 * e.light + 0.1;
+    let width = MAP_LEVEL_WIDTH[e.lv] * wScale * (e.mine ? 1 : 0.55);
+    if (sel) {
+      const onPath = M.path.has(e.a.id) && M.path.has(e.b.id) && (e.a.parent === e.b.id || e.b.parent === e.a.id);
+      if (onPath) { alpha = 1; width = Math.max(width, 1.6); }
+      else if (e.a.id === sel || e.b.id === sel) alpha = Math.max(alpha, 0.55);
+      else alpha *= 0.22;
+    }
+    // 線は内側の人から外側へ伸びる
+    const p = e.a.hop <= e.b.hop ? e.a : e.b, q = p === e.a ? e.b : e.a;
+    ctx.strokeStyle = bmRgba(e.color, alpha);
+    ctx.lineWidth = Math.max(0.5, width);
+    ctx.beginPath();
+    ctx.moveTo(X(p.x), Y(p.y));
+    ctx.lineTo(X(p.x + (q.x - p.x) * g), Y(p.y + (q.y - p.y) * g));
+    ctx.stroke();
+  }
+
+  const labels = [];
+  const zoom = Math.max(0.5, Math.min(1.35, s));
+  for (const n of M.nodes.values()) {
+    if (!mapNodeShown(n)) continue;
+    const g = M.replay ? 1 : grow(n.born, 500);
+    if (!g) continue;
+    const x = X(n.x), y = Y(n.y);
+    const flash = M.replay ? 0 : 1 - Math.min(1, Math.max(0, (now - n.born) / 1400));
+    if (flash > 0) busy = true;
+    if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
+    const r = Math.max(n.hop >= 3 ? 1.5 : 2.4, mapKind(n.hop).r * zoom) * g;
+    const dim = sel && sel !== n.id && !M.path.has(n.id) ? 0.35 : 1;
+    if (flash > 0 && n.hop) {
+      ctx.fillStyle = bmRgba('sky-200', 0.42 * flash);
+      ctx.beginPath(); ctx.arc(x, y, r + 9 * flash * zoom + 2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = dim;
+    if (n.hop <= 1) {
+      const c = M.store.cards[n.id];
+      const edge = n.hop ? M.store.contacts[socialPairKey(M.store.meId, n.id)] : null;
+      ctx.fillStyle = bmCss('panel-bg');
+      ctx.strokeStyle = n.hop ? bmCss(mapRelationColor(socialRelation(edge, M.store.meId))) : bmCss('amber-400');
+      ctx.lineWidth = n.hop ? 1.5 : 2.2;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      const img = mapEmblemImage(c ? c.emblem : 0);
+      if (img.complete && img.naturalWidth) ctx.drawImage(img, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
+    } else {
+      ctx.fillStyle = n.hop === 2 ? bmCss('white') : bmCss('sky-200');
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    if (sel === n.id) {
+      ctx.strokeStyle = bmCss('white'); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (g === 1 && n.hop <= 2 && (n.hop < 2 || s > 0.95 || sel === n.id)) labels.push({ n, x, y: y + r + 3, dim });
+  }
+
+  // 名前: 自分 → 選んだ人 → 絆の深い人の順に置き、重なるものは省く
+  const rank = (n) => (n.id === sel ? 1e7 : !n.hop ? 1e6 : n.hop === 1 ? 1000 + socialBondValue(M.store.contacts[socialPairKey(M.store.meId, n.id)]) : 0);
+  labels.sort((p, q) => rank(q.n) - rank(p.n));
+  const placed = [];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  for (const l of labels) {
+    const c = M.store.cards[l.n.id];
+    if (!c) continue;
+    const size = l.n.hop === 2 ? 10 : 11;
+    ctx.font = `700 ${size}px ${MAP_FONT}`;
+    const name = l.n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you'));
+    const tw = ctx.measureText(name).width, box = [l.x - tw / 2 - 2, l.y, l.x + tw / 2 + 2, l.y + size + 3];
+    if (placed.some((p) => p[0] < box[2] && box[0] < p[2] && p[1] < box[3] && box[1] < p[3])) continue;
+    placed.push(box);
+    ctx.globalAlpha = l.dim;
+    ctx.strokeStyle = bmRgba('panel-bg-deep', 0.9); ctx.lineWidth = 3;
+    ctx.strokeText(name, l.x, l.y);
+    ctx.fillStyle = l.n.hop ? bmCss(l.n.hop === 1 ? 'slate-100' : 'slate-300') : bmCss('amber-400');
+    ctx.fillText(name, l.x, l.y);
+    ctx.globalAlpha = 1;
+  }
+  return busy;
+}
+
+function mapFrame(now) {
+  const M = communityMap;
+  M.raf = 0;
+  if (!M.open) return;
+  let busy = false;
+  if (M.heat > 0) { stepMapLayout(); busy = true; }
+  if (M.replay) { stepMapReplay(now); busy = true; }
+  if (M.auto && fitMapCamera(false)) busy = true;
+  if (busy || M.dirty) { M.dirty = false; if (drawMap(now)) M.dirty = true; }
+  M.raf = requestAnimationFrame(mapFrame);
+}
+
+// ---------------------------------------------------------------- 数字と案内
+function renderMapStats() {
+  const M = communityMap;
+  let people = 0, far = 0;
+  for (const n of M.nodes.values()) if (n.hop && mapNodeShown(n)) { people++; far = Math.max(far, n.hop); }
+  document.getElementById('communityPeople').textContent = String(people);
+  document.getElementById('communityFar').textContent = String(Math.max(0, far - 1));
+  document.getElementById('communityDate').textContent = (M.replay ? M.replay.date : M.demo.date).replace(/-/g, '.');
+}
+function showMapNote(text) {
+  const el = document.getElementById('communityNote');
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;   // 続けて押したときも、出る動きを最初からやり直す
+  el.classList.add('show');
+}
+
+function playMapMatch() {
+  const M = communityMap;
+  endMapReplay();
+  selectMapNode(null);
+  const res = M.demo.playMatch();
+  const added = rebuildMapGraph(performance.now());
+  M.auto = true;
+  renderMapStats();
+  showMapNote(added.length ? tx('social.note_new', { n: res.others.length, m: added.length }) : tx('social.note_same', { n: res.others.length }));
+  document.getElementById('communityReplayBtn').disabled = false;
+}
+
+// ---------------------------------------------------------------- 広がりの再生
+function startMapReplay() {
+  const M = communityMap;
+  if (M.replay) { endMapReplay(); return; }
+  const dates = [...new Set([...M.nodes.values()].filter((n) => n.hop).map((n) => n.first))].sort();
+  if (!dates.length) return;
+  selectMapNode(null);
+  while (M.heat > 0) stepMapLayout();   // 並びを落ち着かせてから始める
+  M.replay = { dates, start: performance.now(), date: '', index: -1, ms: Math.min(MAP_REPLAY_MS, 900 + dates.length * 650) };
+  M.auto = true;
+  document.getElementById('communityReplayBtn').textContent = tx('social.replay_stop');
+}
+function stepMapReplay(now) {
+  const M = communityMap, r = M.replay, t = (now - r.start) / r.ms;
+  const i = Math.min(r.dates.length - 1, Math.floor(t * r.dates.length));
+  if (i !== r.index) { r.index = i; r.date = r.dates[Math.max(0, i)]; renderMapStats(); }
+  if (t >= 1.12) endMapReplay();
+}
+function endMapReplay() {
+  const M = communityMap;
+  if (!M.replay) return;
+  M.replay = null; M.dirty = true;
+  document.getElementById('communityReplayBtn').textContent = tx('social.replay');
+  renderMapStats();
+}
+
+// ---------------------------------------------------------------- 点をタップしたときの詳細
+function selectMapNode(id) {
+  const M = communityMap, box = document.getElementById('communityDetail');
+  M.selected = id; M.path = new Set(); M.dirty = true;
+  box.hidden = !id;
+  document.getElementById('communityLegend').hidden = Boolean(id);
+  if (!id) return;
+  for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
+  const n = M.nodes.get(id), c = n.hop <= 2 ? M.store.cards[id] : null;
+  const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  if (!c) {
+    box.innerHTML = `<div class="community-anon">${esc(tx('social.anon', { n: n.hop - 1 }))}</div>`;
+    return;
+  }
+  const rec = n.hop ? M.store.contacts[socialPairKey(M.store.meId, id)] : null;
+  const rows = [];
+  if (rec) {
+    const rel = socialRelation(rec, M.store.meId), meA = rec.a === M.store.meId;
+    rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${esc(mapRelationName(rel))}<span>${esc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
+    rows.push(`<div class="community-line">${esc(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }))}</div>`);
+    if (rec.enemy) rows.push(`<div class="community-line">${esc(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }))}</div>`);
+  } else if (n.hop === 2) {
+    const via = M.store.cards[n.parent];
+    rows.push(`<div class="community-line">${esc(tx('social.via', { name: via ? pilotDisplayName(via.name, 'pilot') : '?' }))}</div>`);
+  }
+  rows.push(`<div class="community-line">${esc(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }))}</div>`);
+  rows.push(`<div class="community-line dim">${esc(tx('social.updated', { date: c.updated.replace(/-/g, '.') }))}</div>`);
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${esc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${esc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${rows.join('')}`;
+}
+
+// ---------------------------------------------------------------- 開く・閉じる・指の操作
+function resizeCommunityMap() {
+  const M = communityMap, cv = document.getElementById('communityCanvas');
+  if (!M.open) return;
+  M.w = cv.clientWidth; M.h = cv.clientHeight; M.dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.round(M.w * M.dpr); cv.height = Math.round(M.h * M.dpr);
+  M.padTop = document.getElementById('communityHead').offsetHeight + 6;
+  // 横画面ではボタンが右側に寄るので、その分は横に空ける
+  const foot = document.getElementById('communityFoot'), side = foot.offsetWidth < M.w * 0.8;
+  M.padBottom = side ? 10 : foot.offsetHeight + 6;
+  M.padRight = side ? foot.offsetWidth : 0;
+  if (side) M.padTop = 10;
+  M.dirty = true;
+}
+function resetCommunityDemo() {
+  const M = communityMap;
+  endMapReplay();
+  M.demo = createSocialDemo();
+  M.store = M.demo.store;
+  M.nodes.clear(); M.edges = []; M.auto = true;
+  selectMapNode(null);
+  rebuildMapGraph(performance.now());
+  renderMapStats();
+  document.getElementById('communityReplayBtn').disabled = true;
+  document.getElementById('communityNote').classList.remove('show');
+}
+function openCommunityMap() {
+  const M = communityMap;
+  document.getElementById('communityOverlay').classList.add('open');
+  M.open = true;
+  if (!M.demo) resetCommunityDemo();
+  resizeCommunityMap();
+  if (M.auto) fitMapCamera(true);
+  if (!M.raf) M.raf = requestAnimationFrame(mapFrame);
+}
+function closeCommunityMap() {
+  endMapReplay();
+  communityMap.open = false;
+  document.getElementById('communityOverlay').classList.remove('open');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const M = communityMap, cv = document.getElementById('communityCanvas');
+  if (!cv) return;
+  document.getElementById('menuCommunityBtn').addEventListener('click', openCommunityMap);
+  document.getElementById('communityCloseBtn').addEventListener('click', closeCommunityMap);
+  document.getElementById('communityMatchBtn').addEventListener('click', playMapMatch);
+  document.getElementById('communityReplayBtn').addEventListener('click', startMapReplay);
+  document.getElementById('communityResetBtn').addEventListener('click', resetCommunityDemo);
+  window.addEventListener('resize', resizeCommunityMap);
+
+  const touches = new Map();
+  let moved = 0;
+  cv.addEventListener('pointerdown', (e) => {
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!touches.size) moved = 0; else moved = 99;   // 2本目の指が触れたらタップ扱いにしない
+    touches.set(e.pointerId, { x: e.offsetX, y: e.offsetY });
+  });
+  cv.addEventListener('pointermove', (e) => {
+    const p = touches.get(e.pointerId);
+    if (!p) return;
+    const pts = [...touches.values()], c = M.cam;
+    const other = pts.find((q) => q !== p);
+    const dx = e.offsetX - p.x, dy = e.offsetY - p.y;
+    moved += Math.hypot(dx, dy);
+    if (moved > 8) {
+      M.auto = false; M.dirty = true;
+      if (other) zoomMapAt((e.offsetX + other.x) / 2, (e.offsetY + other.y) / 2, Math.hypot(e.offsetX - other.x, e.offsetY - other.y) / Math.max(10, Math.hypot(p.x - other.x, p.y - other.y)));
+      const share = other ? 0.5 : 1;
+      c.x -= dx * share / c.s; c.y -= dy * share / c.s;
+    }
+    p.x = e.offsetX; p.y = e.offsetY;
+  });
+  const up = (e) => {
+    if (!touches.delete(e.pointerId) || e.type !== 'pointerup' || touches.size || moved > 8 || M.replay) return;
+    let best = null, bd = 24;
+    for (const n of M.nodes.values()) {
+      const d = Math.hypot((n.x * M.kx - M.cam.x) * M.cam.s + M.w / 2 - e.offsetX, (n.y * M.ky - M.cam.y) * M.cam.s + M.h / 2 - e.offsetY) - (n.hop <= 1 ? 6 : 0);
+      if (d < bd) { bd = d; best = n.id; }
+    }
+    selectMapNode(best === M.selected ? null : best);
+  };
+  cv.addEventListener('pointerup', up);
+  cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); M.auto = false; M.dirty = true; zoomMapAt(e.offsetX, e.offsetY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+});
+function zoomMapAt(px, py, ratio) {
+  const M = communityMap, c = M.cam, s = Math.max(0.12, Math.min(4, c.s * ratio));
+  const wx = (px - M.w / 2) / c.s + c.x, wy = (py - M.h / 2) / c.s + c.y;
+  c.s = s; c.x = wx - (px - M.w / 2) / s; c.y = wy - (py - M.h / 2) / s;
+}
+  </script>
   <script type="text/plain" id="bm-game-bundle">
 // ============================================================================
 // 01-scene-setup.js
@@ -33917,7 +35089,7 @@ function stepFrame(now) {
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
-    renderer.render(scene, camera);
+    if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
     drawOverlay2D();
     restoreRespawnCameraAfterRender();

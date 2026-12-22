@@ -70,6 +70,8 @@ const BM_PALETTE = {
   // blue
   'blue-400': 0x60a5fa,
   'blue-700': 0x1d4ed8,
+  // violet（コミュニティマップの「腐れ縁」）
+  'violet-400': 0xa78bfa,
   // pink
   'pink-400': 0xf472b6,
   // rose
