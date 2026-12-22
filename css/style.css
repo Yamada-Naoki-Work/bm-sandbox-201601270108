@@ -483,13 +483,6 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   color: rgb(var(--c-slate-400));
   opacity: 0.6;
 }
-.main-menu-title {
-  font-size: 26px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: rgb(var(--c-slate-50));
-  text-shadow: 0 0 18px rgba(var(--c-sky-400), 0.35);
-}
 .main-menu-subtitle {
   font-size: 11px;
   color: rgb(var(--c-slate-400));
@@ -549,14 +542,28 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 .main-menu-buttons {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* モードは 2×2 */
+  gap: 10px;
   margin-top: 2px;
 }
+/* パイロット登録・操作設定（横並び） */
+.menu-sub-row { width: 100%; display: flex; gap: 8px; }
+/* 共有・その他（押したときだけ開く） */
+.menu-more-btn {
+  align-self: center; padding: 4px 12px; border: none; background: none; cursor: pointer;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: rgb(var(--c-slate-400));
+}
+.menu-more-btn::after { content: ' ▾'; }
+.menu-more-btn[aria-expanded="true"]::after { content: ' ▴'; }
+.menu-more-panel { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: -6px; }
+.menu-more-panel.hidden { display: none; }
+.menu-more-panel .menu-area-btn.hidden { display: none; }
 .mode-select-btn {
   width: 100%;
-  padding: 14px 16px;
+  min-width: 0;
+  padding: 12px 8px;
+  justify-content: center;
   border-radius: 12px;
   cursor: pointer;
   display: flex;
@@ -591,9 +598,10 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   box-shadow: 0 6px 20px rgba(var(--c-red-600), 0.28);
 }
 .mode-btn-title {
-  font-size: 16px;
+  font-size: 14px;
+  white-space: nowrap;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 .mode-btn-desc {
   font-size: 10px;
@@ -1584,17 +1592,10 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
     padding: 14px 18px;
     gap: 9px;
   }
-  .main-menu-title {
-    font-size: 21px;
-  }
   .main-menu-buttons {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-  }
-  .main-menu-buttons #menuOpenErrLogBtn {
-    grid-column: 1 / -1;
-    padding: 7px 10px;
   }
   .mode-select-btn {
     padding: 10px 12px;
@@ -1602,6 +1603,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   .mode-btn-title {
     font-size: 14px;
   }
+  .main-menu-subtitle { display: none; }   /* 横画面は高さが足りないので省く */
   .result-card {
     width: min(480px, 88vw);
     max-height: calc(100vh - 18px);

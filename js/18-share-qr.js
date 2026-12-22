@@ -98,7 +98,18 @@ async function shareShareUrl() {
   try { await navigator.share({ title: 'BALLISTIC MESSIAH', url: getShareUrl() }); } catch (_) {}   // 取り消しも例外になるので何もしない
 }
 
+// メインメニューの「共有・その他」: 押したときだけ下の段（ホーム画面に追加・QR・通信検証・エラーログ）を開く
+function setMenuMoreOpen(open) {
+  const btn = document.getElementById('menuMoreBtn');
+  const panel = document.getElementById('menuMorePanel');
+  if (!btn || !panel) return;
+  panel.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  const more = document.getElementById('menuMoreBtn');
+  if (more) more.addEventListener('click', () => setMenuMoreOpen(more.getAttribute('aria-expanded') !== 'true'));
   const btn = document.getElementById('menuShareQrBtn');
   if (btn) btn.addEventListener('click', () => openShareQr('game'));
   const netBtn = document.getElementById('menuNetSpikeQrBtn');

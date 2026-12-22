@@ -96,6 +96,18 @@ async function openPage(browser, opts = {}) {
       return { atBoot, afterOpen };
     });
     check('エラーログ: 0 件のあいだは画面上部の ERR LOG 表示を出さない（ログ画面を開いても）', !errTrig.atBoot && !errTrig.afterOpen, errTrig);
+    const more = await page.evaluate(() => {
+      const vis = (id) => { const el = document.getElementById(id); return !!el && el.offsetParent !== null; };
+      const ids = ['menuHomeInstallBtn', 'menuShareQrBtn', 'menuNetSpikeQrBtn', 'menuOpenErrLogBtn'];
+      const out = { title: !!document.querySelector('.main-menu-title') || /MAIN MENU/.test(document.getElementById('mainMenuOverlay').textContent),
+        before: ids.map(vis), main: ['menuPilotSetupBtn', 'menuControlsBtn'].map(vis) };
+      document.getElementById('menuMoreBtn').click();
+      out.after = ids.map(vis);
+      document.getElementById('menuMoreBtn').click();
+      out.closed = ids.map(vis);
+      return out;
+    });
+    check('メインメニュー: MAIN MENU の表示はなく、共有・その他は押したときだけ開く（パイロット登録・操作設定は常に出る）', !more.title && more.before.every((v) => !v) && more.after.every(Boolean) && more.closed.every((v) => !v) && more.main.every(Boolean), more);
     const home = await page.evaluate(() => {
       const btn = document.getElementById('menuHomeInstallBtn');
       const shown = getComputedStyle(btn).display !== 'none';

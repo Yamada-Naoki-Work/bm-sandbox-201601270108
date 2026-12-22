@@ -56,6 +56,7 @@
 |---|---|---|
 | menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
 | menu.loading | NOW LOADING… | NOW LOADING… |
+| menu.more | 共有・その他 | Share & more |
 | menu.pilot_btn | パイロット登録 | Pilot registration |
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |
 | menu.controls_btn | 操作設定 | Controls |
@@ -77,13 +78,13 @@
 | home.copied | コピーしました | Copied |
 | home.guide_other | ブラウザのメニュー（︙ や ≡）を開き、<b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>を選んでください。 | Open the browser menu (︙ or ≡) and choose <b>"Add to Home Screen"</b> or <b>"Install app"</b>. |
 | menu.test.title | テストモード | Test Mode |
-| menu.test.desc | 自由に挙動・武装・カメラをテスト | Freely test movement, weapons and camera |
+| menu.test.desc | 挙動・武装・カメラを自由に試す | Try movement, weapons and camera freely |
 | menu.m120.title | 120秒モード | 120-Second Mode |
-| menu.m120.desc | 120.00秒カウントダウン・撃破ペナルティ -10秒 | 120.00 s countdown / death penalty -10 s |
+| menu.m120.desc | 120秒で撃破数を競う（被撃破 -10秒） | Score kills in 120 s (-10 s per death) |
 | menu.duel.title | 1VS1 | 1VS1 |
 | menu.netvs.title | 対人VS（ローカル） | VS (local) |
-| menu.netvs.desc | 同じWi-Fiの2台でQRを読み合って対戦（1VS1） | Two phones on the same Wi-Fi scan each other's QR and fight (1 vs 1) |
-| menu.duel.desc | 自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト） | One-on-one with a rival of equal performance (PvP feel test) |
+| menu.netvs.desc | 同じWi-Fiの2台でQRを読み合って対戦 | Two phones on the same Wi-Fi, connect by QR |
+| menu.duel.desc | 同じ性能のライバル機と一騎打ち | One-on-one with an equal rival |
 
 
 ## 対人VS（ローカル通信）

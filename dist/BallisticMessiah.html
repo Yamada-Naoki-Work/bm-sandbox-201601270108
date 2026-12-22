@@ -502,13 +502,6 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   color: rgb(var(--c-slate-400));
   opacity: 0.6;
 }
-.main-menu-title {
-  font-size: 26px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: rgb(var(--c-slate-50));
-  text-shadow: 0 0 18px rgba(var(--c-sky-400), 0.35);
-}
 .main-menu-subtitle {
   font-size: 11px;
   color: rgb(var(--c-slate-400));
@@ -568,14 +561,28 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 .main-menu-buttons {
   width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* モードは 2×2 */
+  gap: 10px;
   margin-top: 2px;
 }
+/* パイロット登録・操作設定（横並び） */
+.menu-sub-row { width: 100%; display: flex; gap: 8px; }
+/* 共有・その他（押したときだけ開く） */
+.menu-more-btn {
+  align-self: center; padding: 4px 12px; border: none; background: none; cursor: pointer;
+  font-size: 11px; font-weight: 800; letter-spacing: 0.06em; color: rgb(var(--c-slate-400));
+}
+.menu-more-btn::after { content: ' ▾'; }
+.menu-more-btn[aria-expanded="true"]::after { content: ' ▴'; }
+.menu-more-panel { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: -6px; }
+.menu-more-panel.hidden { display: none; }
+.menu-more-panel .menu-area-btn.hidden { display: none; }
 .mode-select-btn {
   width: 100%;
-  padding: 14px 16px;
+  min-width: 0;
+  padding: 12px 8px;
+  justify-content: center;
   border-radius: 12px;
   cursor: pointer;
   display: flex;
@@ -610,9 +617,10 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   box-shadow: 0 6px 20px rgba(var(--c-red-600), 0.28);
 }
 .mode-btn-title {
-  font-size: 16px;
+  font-size: 14px;
+  white-space: nowrap;
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
 }
 .mode-btn-desc {
   font-size: 10px;
@@ -1603,17 +1611,10 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
     padding: 14px 18px;
     gap: 9px;
   }
-  .main-menu-title {
-    font-size: 21px;
-  }
   .main-menu-buttons {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
-  }
-  .main-menu-buttons #menuOpenErrLogBtn {
-    grid-column: 1 / -1;
-    padding: 7px 10px;
   }
   .mode-select-btn {
     padding: 10px 12px;
@@ -1621,6 +1622,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   .mode-btn-title {
     font-size: 14px;
   }
+  .main-menu-subtitle { display: none; }   /* 横画面は高さが足りないので省く */
   .result-card {
     width: min(480px, 88vw);
     max-height: calc(100vh - 18px);
@@ -2332,7 +2334,6 @@ body.killcam .reticle-box { visibility: hidden; }
       <div class="main-menu-card">
         <div class="main-menu-kicker">BALLISTIC MESSIAH</div>
         <div class="main-menu-version" id="menuVersionLabel"></div>
-        <div class="main-menu-title">MAIN MENU</div>
         <div class="main-menu-subtitle" data-i18n="menu.subtitle">バトルエリアとプレイモードを選択してください</div>
         <div class="menu-area-section">
           <div class="menu-area-label">
@@ -2373,8 +2374,15 @@ body.killcam .reticle-box { visibility: hidden; }
             <span class="mode-btn-title" data-i18n="menu.netvs.title">対人VS（ローカル）</span>
             <span class="mode-btn-desc" data-i18n="menu.netvs.desc">同じWi-Fiの2台でQRを読み合って対戦（1VS1）</span>
           </button>
+        </div>
+        <!-- 設定（よく使う）: パイロット登録・操作設定 -->
+        <div class="menu-sub-row">
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
           <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
+        </div>
+        <!-- 共有・その他（押したときだけ開く）: ホーム画面に追加・QR・通信検証・エラーログ -->
+        <button type="button" class="menu-more-btn" id="menuMoreBtn" aria-expanded="false" aria-controls="menuMorePanel" data-i18n="menu.more">共有・その他</button>
+        <div class="menu-more-panel hidden" id="menuMorePanel">
           <button type="button" class="menu-area-btn" id="menuHomeInstallBtn" data-i18n="menu.home_btn">ホーム画面に追加</button>
           <button type="button" class="menu-area-btn" id="menuShareQrBtn" data-i18n="menu.share_btn">QRコードで遊んでもらう</button>
           <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
@@ -2782,7 +2790,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00191.20261222_03-43-40</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00192.20261222_09-30-30</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3057,19 +3065,20 @@ const BM_TEXTS = {
     'm120.kills_label': '撃破',
     'm120.penalty_notice': '⚠ 自機撃破ペナルティ -{sec}秒',
     'menu.controls_btn': '操作設定',
-    'menu.duel.desc': '自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）',
+    'menu.duel.desc': '同じ性能のライバル機と一騎打ち',
     'menu.duel.title': '1VS1',
     'menu.home_btn': 'ホーム画面に追加',
     'menu.loading': 'NOW LOADING…',
-    'menu.m120.desc': '120.00秒カウントダウン・撃破ペナルティ -10秒',
+    'menu.m120.desc': '120秒で撃破数を競う（被撃破 -10秒）',
     'menu.m120.title': '120秒モード',
+    'menu.more': '共有・その他',
     'menu.netspike_btn': '通信検証ページのQR',
-    'menu.netvs.desc': '同じWi-Fiの2台でQRを読み合って対戦（1VS1）',
+    'menu.netvs.desc': '同じWi-Fiの2台でQRを読み合って対戦',
     'menu.netvs.title': '対人VS（ローカル）',
     'menu.pilot_btn': 'パイロット登録',
     'menu.share_btn': 'QRコードで遊んでもらう',
     'menu.subtitle': 'バトルエリアとプレイモードを選択してください',
-    'menu.test.desc': '自由に挙動・武装・カメラをテスト',
+    'menu.test.desc': '挙動・武装・カメラを自由に試す',
     'menu.test.title': 'テストモード',
     'net.answer_desc': 'ホストにこのQRを読んでもらう',
     'net.cam_error': 'カメラを起動できません（{name}）。「写真で読む」を使ってください',
@@ -3361,19 +3370,20 @@ const BM_TEXTS = {
     'm120.kills_label': 'Kills',
     'm120.penalty_notice': '⚠ Player destroyed: penalty -{sec} s',
     'menu.controls_btn': 'Controls',
-    'menu.duel.desc': 'One-on-one with a rival of equal performance (PvP feel test)',
+    'menu.duel.desc': 'One-on-one with an equal rival',
     'menu.duel.title': '1VS1',
     'menu.home_btn': 'Add to Home Screen',
     'menu.loading': 'NOW LOADING…',
-    'menu.m120.desc': '120.00 s countdown / death penalty -10 s',
+    'menu.m120.desc': 'Score kills in 120 s (-10 s per death)',
     'menu.m120.title': '120-Second Mode',
+    'menu.more': 'Share & more',
     'menu.netspike_btn': 'Network test page QR',
-    'menu.netvs.desc': 'Two phones on the same Wi-Fi scan each other\'s QR and fight (1 vs 1)',
+    'menu.netvs.desc': 'Two phones on the same Wi-Fi, connect by QR',
     'menu.netvs.title': 'VS (local)',
     'menu.pilot_btn': 'Pilot registration',
     'menu.share_btn': 'Share via QR code',
     'menu.subtitle': 'Select a battle area and play mode',
-    'menu.test.desc': 'Freely test movement, weapons and camera',
+    'menu.test.desc': 'Try movement, weapons and camera freely',
     'menu.test.title': 'Test Mode',
     'net.answer_desc': 'Let the host scan this QR',
     'net.cam_error': 'Cannot start the camera ({name}). Use "Read from photo"',
@@ -3497,7 +3507,7 @@ const BM_TEXT_SECTIONS = [
   ['共通', ['common.copy', 'common.copied', 'common.close', 'common.close_x']],
   ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
-  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
+  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
@@ -7694,7 +7704,18 @@ async function shareShareUrl() {
   try { await navigator.share({ title: 'BALLISTIC MESSIAH', url: getShareUrl() }); } catch (_) {}   // 取り消しも例外になるので何もしない
 }
 
+// メインメニューの「共有・その他」: 押したときだけ下の段（ホーム画面に追加・QR・通信検証・エラーログ）を開く
+function setMenuMoreOpen(open) {
+  const btn = document.getElementById('menuMoreBtn');
+  const panel = document.getElementById('menuMorePanel');
+  if (!btn || !panel) return;
+  panel.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  const more = document.getElementById('menuMoreBtn');
+  if (more) more.addEventListener('click', () => setMenuMoreOpen(more.getAttribute('aria-expanded') !== 'true'));
   const btn = document.getElementById('menuShareQrBtn');
   if (btn) btn.addEventListener('click', () => openShareQr('game'));
   const netBtn = document.getElementById('menuNetSpikeQrBtn');
