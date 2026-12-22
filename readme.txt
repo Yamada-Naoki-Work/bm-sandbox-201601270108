@@ -1,3 +1,6 @@
+Ver.1.02.00198
+- Respawn screen layout unified for portrait and landscape: ENGAGE READY sits right below the action notice; in landscape the KILLED BY info moves to the bottom center (SWAP and your name are at the sides), so the killer is framed in the gap between them.
+
 Ver.1.02.00197
 - Respawn screen now appears 1 s after your mech explodes (explosion 2 s after destruction), then counts down 3 s; respawn is 6 s after destruction (rival too).
 - Killer camera: the killer is framed between the ENGAGE READY countdown and the KILLED BY info (centered in that gap, camera backs off so it fits).
