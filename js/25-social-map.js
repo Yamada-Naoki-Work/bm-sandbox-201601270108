@@ -347,7 +347,9 @@ function mapFrame(now) {
   M.raf = 0;
   if (!M.open) return;
   let busy = false;
+  // リストを見ている間は、並びだけ進めて描かない
   if (M.heat > 0) { stepMapLayout(); busy = true; }
+  if (communityList.view === 'list') { M.dirty = true; M.raf = requestAnimationFrame(mapFrame); return; }
   if (M.replay) { stepMapReplay(now); busy = true; }
   if (M.auto && fitMapCamera(false)) busy = true;
   if (busy || M.dirty) { M.dirty = false; if (drawMap(now)) M.dirty = true; }
@@ -376,12 +378,15 @@ function playMapMatch() {
   const M = communityMap;
   endMapReplay();
   selectMapNode(null);
+  const before = snapshotSocialRevs(M.store);
   const res = M.demo.playMatch();
+  noteSocialChanges(M.store, before, res.others, res.observer);
   const added = rebuildMapGraph(performance.now());
   M.auto = true;
   renderMapStats();
   showMapNote(added.length ? tx('social.note_new', { n: res.others.length, m: added.length }) : tx('social.note_same', { n: res.others.length }));
   document.getElementById('communityReplayBtn').disabled = false;
+  renderCommunityList();
 }
 
 // ---------------------------------------------------------------- 広がりの再生
@@ -411,43 +416,57 @@ function endMapReplay() {
 }
 
 // ---------------------------------------------------------------- 点をタップしたときの詳細
-function selectMapNode(id) {
-  const M = communityMap, box = document.getElementById('communityDetail');
-  M.selected = id; M.path = new Set(); M.dirty = true;
-  box.hidden = !id;
-  document.getElementById('communityLegend').hidden = Boolean(id);
-  if (!id) return;
-  for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  const n = M.nodes.get(id), c = M.store.cards[id];
-  const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  if (!c) { box.hidden = true; return; }
+function socialEsc(v) {
+  return String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+// 友人の友人が、誰の知り合いか。何人かいるときは、自分と絆の深い順の先頭と残りの人数
+function communityViaText(n) {
+  const M = communityMap, via = M.store.cards[n.parent];
+  const more = (M.graph.adj.get(n.id) || []).filter((e) => M.graph.hop.get(e.id) === 1).length - 1;
+  const name = via ? pilotDisplayName(via.name, 'pilot') : '?';
+  return more > 0 ? tx('social.via_more', { name, n: more }) : tx('social.via', { name });
+}
+// 詳細の行。マップの詳細とリストの行を開いたときで共通（リストの行には関係と仲介の人がもう出ているので、withHead: false で省く）
+function communityDetailRows(id, withHead = true) {
+  const M = communityMap, n = M.nodes.get(id), c = M.store.cards[id];
   const rec = n.hop ? M.store.contacts[socialPairKey(M.store.meId, id)] : null;
-  const rows = [];
+  const rows = [], line = (text, cls = '') => rows.push(`<div class="community-line ${cls}">${socialEsc(text)}</div>`);
   if (rec) {
     const rel = socialRelation(rec, M.store.meId), meA = rec.a === M.store.meId;
-    rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${esc(mapRelationName(rel))}<span>${esc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
-    rows.push(`<div class="community-line">${esc(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }))}</div>`);
-    if (rec.enemy) rows.push(`<div class="community-line">${esc(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }))}</div>`);
-  } else if (n.hop === 2) {
-    const via = M.store.cards[n.parent];
-    rows.push(`<div class="community-line">${esc(tx('social.via', { name: via ? pilotDisplayName(via.name, 'pilot') : '?' }))}</div>`);
-  }
-  rows.push(`<div class="community-line">${esc(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }))}</div>`);
-  rows.push(`<div class="community-line dim">${esc(tx('social.updated', { date: c.updated.replace(/-/g, '.') }))}</div>`);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${esc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${esc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${rows.join('')}`;
+    if (withHead) rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}<span>${socialEsc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
+    line(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }));
+    if (rec.enemy) line(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }));
+    line(tx('social.last_met', { date: rec.last.replace('-', '.'), n: rec.days }));
+  } else if (n.hop === 2 && withHead) line(communityViaText(n));
+  line(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }));
+  if (withHead) line(tx('social.updated', { date: c.updated.replace(/-/g, '.') }), 'dim');
+  return rows.join('');
+}
+function selectMapNode(id) {
+  const M = communityMap, box = document.getElementById('communityDetail');
+  const n = id ? M.nodes.get(id) : null, c = n ? M.store.cards[id] : null;
+  M.selected = c ? id : null; M.path = new Set(); M.dirty = true;
+  box.hidden = !c;
+  document.getElementById('communityLegend').hidden = Boolean(c);
+  if (!c) return;
+  for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}`;
 }
 
 // ---------------------------------------------------------------- 開く・閉じる・指の操作
 function resizeCommunityMap() {
   const M = communityMap, cv = document.getElementById('communityCanvas');
   if (!M.open) return;
-  M.w = cv.clientWidth; M.h = cv.clientHeight; M.dpr = Math.min(2, window.devicePixelRatio || 1);
+  const ov = document.getElementById('communityOverlay');   // リスト表示中は canvas が隠れて大きさが 0 になるので、画面全体の方で測る
+  M.w = ov.clientWidth; M.h = ov.clientHeight; M.dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(M.w * M.dpr); cv.height = Math.round(M.h * M.dpr);
   M.padTop = document.getElementById('communityHead').offsetHeight + 6;
   // 横画面ではボタンが右側に寄るので、その分は横に空ける
   const foot = document.getElementById('communityFoot'), side = foot.offsetWidth < M.w * 0.8;
   M.padBottom = side ? 10 : foot.offsetHeight + 6;
   M.padRight = side ? foot.offsetWidth : 0;
+  const list = document.getElementById('communityListPanel').style;
+  list.top = M.padTop + 'px'; list.right = M.padRight + 'px'; list.bottom = (side ? 0 : M.padBottom) + 'px';
   if (side) M.padTop = 10;
   M.dirty = true;
 }
@@ -462,6 +481,8 @@ function resetCommunityDemo() {
   renderMapStats();
   document.getElementById('communityReplayBtn').disabled = true;
   document.getElementById('communityNote').classList.remove('show');
+  communityList.changes = new Map(); communityList.openId = null;
+  renderCommunityList();
 }
 function openCommunityMap() {
   const M = communityMap;

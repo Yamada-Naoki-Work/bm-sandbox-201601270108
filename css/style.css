@@ -416,7 +416,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-stats .community-sub b { font-size: 15px; }
 .community-date { margin-left: auto; color: rgb(var(--c-slate-300)); }
 .community-demo { margin-top: 2px; font-size: 11px; color: rgb(var(--c-slate-400)); }
-.community-note { align-self: center; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: rgb(var(--c-white)); background: rgba(var(--c-slate-900), 0.9); opacity: 0; }
+.community-note { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: rgb(var(--c-white)); background: rgba(var(--c-slate-900), 0.9); opacity: 0; }
 .community-note.show { animation: communityNote 3.6s ease forwards; }
 @keyframes communityNote { 0% { opacity: 0; } 8% { opacity: 0.8; } 80% { opacity: 0.8; } 100% { opacity: 0; } }
 .community-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 11px; color: rgb(var(--c-slate-300)); }
@@ -435,6 +435,38 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-line.dim { color: rgb(var(--c-slate-400)); }
 .community-rel { font-size: 15px; font-weight: 900; }
 .community-rel span { margin-left: 10px; color: rgb(var(--c-white)); }
+/* マップとリストの切り替え・プレイヤーリスト（js/26-social-list.js） */
+.community-tabs { display: flex; margin-left: auto; margin-right: 10px; border-radius: 9px; border: 1px solid rgba(var(--c-slate-400), 0.35); overflow: hidden; }
+.community-tabs button { min-height: 38px; padding: 0 13px; border: none; background: none; color: rgb(var(--c-slate-300)); font-size: 13px; font-weight: 800; cursor: pointer; }
+.community-tabs button.selected { background: rgba(var(--c-sky-400), 0.24); color: rgb(var(--c-white)); }
+.community-list { position: absolute; left: 0; display: none; flex-direction: column; gap: 8px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: 14px; }
+.community-overlay.list-view .community-list { display: flex; }
+.community-overlay.list-view .community-canvas, .community-overlay.list-view .community-legend, .community-overlay.list-view #communityReplayBtn { display: none; }
+.community-overlay.list-view .community-actions { grid-template-columns: 2fr 1fr; }
+.community-filters { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.community-filters::-webkit-scrollbar { display: none; }
+.community-filters button { flex: 1 0 auto; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid rgba(var(--c-slate-400), 0.35); background: rgba(var(--c-slate-900), 0.85); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.community-filters button.selected { background: rgba(var(--c-sky-400), 0.24); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.community-tools { display: grid; grid-template-columns: 1fr auto; gap: 6px; flex: none; }
+.community-tools .pilot-input { min-width: 0; padding: 7px 10px; }
+.community-rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.community-row { border-bottom: 1px solid rgba(var(--c-slate-400), 0.18); }
+.community-row-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 2px; border: none; background: none; color: inherit; text-align: left; cursor: pointer; }
+.community-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.community-row-name { display: flex; align-items: center; gap: 6px; }
+.community-row-name b { font-size: 15px; color: rgb(var(--c-white)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-row-name i { flex: none; padding: 1px 6px; border-radius: 5px; font-style: normal; font-size: 10px; font-weight: 800; color: rgb(var(--c-slate-950)); background: rgb(var(--c-slate-300)); }
+.community-row-name i.new { background: rgb(var(--c-amber-400)); }
+.community-row-name i.met, .community-row-name i.observed { background: rgb(var(--c-sky-300)); }
+.community-row-sub { font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-row-right { flex: none; max-width: 46%; display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; gap: 2px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.community-row-rel { font-size: 12px; font-weight: 800; }
+.community-row-bond { font-size: 13px; font-weight: 900; color: rgb(var(--c-white)); }
+.community-row-via { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-row-date { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-400)); }
+.community-row-detail { padding: 0 2px 12px 46px; }
+.community-row-detail .menu-area-btn { margin-top: 8px; min-height: 40px; padding: 0 16px; font-size: 12px; }
+.community-empty { padding: 36px 10px; text-align: center; font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-300)); }
 .community-actions { display: grid; grid-template-columns: 1.5fr 1.2fr 0.9fr; gap: 8px; }
 .community-actions .menu-area-btn { font-size: 12px; min-height: 44px; }
 .community-actions .menu-area-btn:disabled { opacity: 0.4; cursor: default; }

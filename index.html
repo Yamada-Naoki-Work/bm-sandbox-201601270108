@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00229.20261223_01-27-04">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00230.20261223_01-44-11">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop" id="introBackdrop"></div>
   <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
@@ -225,6 +225,10 @@
       <div class="community-head" id="communityHead">
         <div class="community-head-row">
           <div class="community-title" id="communityTitle" data-i18n="social.title">コミュニティ</div>
+          <div class="community-tabs" id="communityTabs">
+            <button type="button" class="selected" data-view="map" aria-pressed="true" data-i18n="social.tab_map">マップ</button>
+            <button type="button" data-view="list" aria-pressed="false" data-i18n="social.tab_list">リスト</button>
+          </div>
           <button type="button" class="menu-area-btn community-small" id="communityCloseBtn" data-i18n="common.close">閉じる</button>
         </div>
         <div class="community-stats">
@@ -234,6 +238,24 @@
           <span class="community-date" id="communityDate"></span>
         </div>
         <div class="community-demo" data-i18n="social.demo">試作: 表示しているのは架空のプレイヤーです</div>
+      </div>
+      <!-- プレイヤーリスト（js/26-social-list.js） -->
+      <div class="community-list" id="communityListPanel">
+        <div class="community-filters" id="communityFilters">
+          <button type="button" data-filter="all" data-i18n="social.filter_all">全員</button>
+          <button type="button" data-filter="met" data-i18n="social.met">会った人</button>
+          <button type="button" data-filter="fof" data-i18n="social.fof">友人の友人</button>
+          <button type="button" data-filter="changed"><span data-i18n="social.filter_changed">今回の変化</span> <b id="communityChangedCount">0</b></button>
+        </div>
+        <div class="community-tools">
+          <input type="search" class="pilot-input" id="communitySearch" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <select class="pilot-input" id="communitySort" aria-label="sort">
+            <option value="bond" data-i18n="social.sort_bond">絆の深い順</option>
+            <option value="updated" data-i18n="social.sort_updated">更新順</option>
+            <option value="name" data-i18n="social.sort_name">名前順</option>
+          </select>
+        </div>
+        <div class="community-rows" id="communityRows"></div>
       </div>
       <div class="community-foot" id="communityFoot">
         <div class="community-note" id="communityNote" aria-live="polite"></div>
@@ -618,7 +640,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00229.20261223_01-27-04</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00230.20261223_01-44-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -634,32 +656,33 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00229.20261223_01-27-04"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00230.20261223_01-44-11"></script>
 </body>
 </html>

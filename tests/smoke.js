@@ -2980,6 +2980,32 @@ async function openPage(browser, opts = {}) {
     check('コミュニティ: 直接の知り合いどうしは近い向きに並ぶ', u.near < 30, u.near);
     check('コミュニティ: 広がりの再生は少人数から始まり、最後に全員に戻る', u.early < u.late / 3 && u.late === u.seen[24] && u.ended, u);
     check('コミュニティ: 試作の対戦は、この端末の本物のデータに入らない', u.real === 0 && !u.open, u);
+    const l = await page.evaluate(() => {
+      const names = () => [...document.querySelectorAll('.community-row')], ids = () => names().map((r) => r.querySelector('[data-id]').dataset.id);
+      const M = communityMap, out = {};
+      openCommunityMap(); document.querySelector('[data-view="list"]').click();
+      out.all = names().length === M.nodes.size - 1;
+      const bonds = ids().map((id) => M.store.contacts[socialPairKey(M.store.meId, id)]).filter(Boolean).map(socialBondValue);
+      out.order = bonds.length > 3 && bonds.every((v, i) => !i || v <= bonds[i - 1]) && ids().slice(0, bonds.length).every((id) => M.nodes.get(id).hop === 1);
+      const revs = snapshotSocialRevs(M.store);
+      document.getElementById('communityMatchBtn').click();
+      document.querySelector('[data-filter="changed"]').click();
+      const want = Object.values(M.store.cards).filter((c) => c.id !== M.store.meId && (!revs.has(c.id) || c.rev > revs.get(c.id))).map((c) => c.id).sort();
+      out.changed = want.length > 0 && ids().sort().join() === want.join();
+      document.querySelector('[data-filter="fof"]').click();
+      out.fof = names().length > 0 && ids().every((id) => M.nodes.get(id).hop === 2);
+      const target = ids()[0], s = document.getElementById('communitySearch');
+      s.value = M.store.cards[target].name; s.dispatchEvent(new Event('input'));
+      out.search = ids().includes(target) && ids().every((id) => (M.store.cards[id].name + M.store.cards[id].mech).includes(s.value));
+      document.querySelector(`[data-id="${target}"]`).click();
+      document.querySelector('[data-map]').click();
+      out.toMap = communityList.view === 'map' && M.selected === target && !document.getElementById('communityDetail').hidden;
+      closeCommunityMap();
+      return out;
+    });
+    check('プレイヤーリスト: 全員が並び、既定は絆の深い順（会った人が先）', l.all && l.order, l);
+    check('プレイヤーリスト: 対戦のあと「今回の変化」に、増えた人と更新された人だけが出る', l.changed, l);
+    check('プレイヤーリスト: 絞り込み・検索・「マップで見る」', l.fof && l.search && l.toMap, l);
     check('コミュニティ: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

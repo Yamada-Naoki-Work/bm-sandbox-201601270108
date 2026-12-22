@@ -51,6 +51,7 @@ js/19-controls-settings.js  操作設定（上下入力の反転。メインメ�
 js/23-social-data.js        ソーシャル機能の土台（プレイヤーID・署名・カード・接触記録・マージ・絆と関係の計算・引き継ぎ用の書き出し）
 js/24-social-demo.js        コミュニティマップの試作用の架空プレイヤー（対人VS とつないだら削除する）
 js/25-social-map.js         コミュニティマップ（自分を中心にしたつながりの表示・広がりの再生）
+js/26-social-list.js        プレイヤーリスト（コミュニティ画面の「リスト」。並べ替え・絞り込み・検索・今回の変化）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ

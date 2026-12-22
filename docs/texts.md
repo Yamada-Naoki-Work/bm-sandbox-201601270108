@@ -173,6 +173,24 @@
 | social.with_me | 友軍 {ally}　敵 {enemy}　乱戦 {ffa}　観戦 {observe} | Ally {ally} / Enemy {enemy} / FFA {ffa} / Watched {observe} |
 | social.versus | 敵としての勝敗: あなた {w} − {l} 相手 | Head to head: you {w} - {l} them |
 | social.via | {name} の知り合い | Known through {name} |
+| social.via_more | {name} ほか{n}人の知り合い | Known through {name} and {n} more |
+| social.last_met | 最後に会った月 {date}　会った日数 {n} | Last met {date} / Days met {n} |
+| social.tab_map | マップ | Map |
+| social.tab_list | リスト | List |
+| social.filter_all | 全員 | All |
+| social.filter_changed | 今回の変化 | Changes |
+| social.sort_bond | 絆の深い順 | Deepest bond |
+| social.sort_updated | 更新順 | Recently updated |
+| social.sort_name | 名前順 | Name |
+| social.search | 名前・機体名で検索 | Search name or mech |
+| social.badge_new | 新規 | New |
+| social.badge_met | 対戦 | Played |
+| social.badge_observed | 観戦 | Observed |
+| social.badge_updated | 更新 | Updated |
+| social.row_record | {w}勝 {l}敗 | {w}W {l}L |
+| social.show_on_map | マップで見る | Show on map |
+| social.list_empty | まだ誰も観測していません。対戦すると、相手とその友人がここに並びます | No one observed yet. Play a match to see opponents and their friends here |
+| social.list_none | 当てはまる人はいません | No matching players |
 | social.record | 戦績 {w}勝 {l}敗　撃墜 {k}　被撃墜 {d} | Record {w}W {l}L / Kills {k} / Deaths {d} |
 | social.updated | 最終更新 {date} | Last updated {date} |
 | social.rel_comrade | 戦友 | Comrade |

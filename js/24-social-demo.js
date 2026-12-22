@@ -110,7 +110,7 @@ function createSocialDemo(seed = 20261223) {
     for (const id of others) met.set(id, (met.get(id) || 0) + 1);
     // 全員からリストを受け取ってマージする
     for (const id of others) mergeSocialPackage(store, buildSocialPackage(world, id, knownBy(id)), date);
-    return { date, mode, others };
+    return { date, mode, others, observer };
   }
 
   return { store, playMatch, get date() { return iso(day); } };

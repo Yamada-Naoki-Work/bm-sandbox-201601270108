@@ -435,7 +435,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-stats .community-sub b { font-size: 15px; }
 .community-date { margin-left: auto; color: rgb(var(--c-slate-300)); }
 .community-demo { margin-top: 2px; font-size: 11px; color: rgb(var(--c-slate-400)); }
-.community-note { align-self: center; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: rgb(var(--c-white)); background: rgba(var(--c-slate-900), 0.9); opacity: 0; }
+.community-note { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: rgb(var(--c-white)); background: rgba(var(--c-slate-900), 0.9); opacity: 0; }
 .community-note.show { animation: communityNote 3.6s ease forwards; }
 @keyframes communityNote { 0% { opacity: 0; } 8% { opacity: 0.8; } 80% { opacity: 0.8; } 100% { opacity: 0; } }
 .community-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: 11px; color: rgb(var(--c-slate-300)); }
@@ -454,6 +454,38 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-line.dim { color: rgb(var(--c-slate-400)); }
 .community-rel { font-size: 15px; font-weight: 900; }
 .community-rel span { margin-left: 10px; color: rgb(var(--c-white)); }
+/* マップとリストの切り替え・プレイヤーリスト（js/26-social-list.js） */
+.community-tabs { display: flex; margin-left: auto; margin-right: 10px; border-radius: 9px; border: 1px solid rgba(var(--c-slate-400), 0.35); overflow: hidden; }
+.community-tabs button { min-height: 38px; padding: 0 13px; border: none; background: none; color: rgb(var(--c-slate-300)); font-size: 13px; font-weight: 800; cursor: pointer; }
+.community-tabs button.selected { background: rgba(var(--c-sky-400), 0.24); color: rgb(var(--c-white)); }
+.community-list { position: absolute; left: 0; display: none; flex-direction: column; gap: 8px; padding-left: max(14px, env(safe-area-inset-left)); padding-right: 14px; }
+.community-overlay.list-view .community-list { display: flex; }
+.community-overlay.list-view .community-canvas, .community-overlay.list-view .community-legend, .community-overlay.list-view #communityReplayBtn { display: none; }
+.community-overlay.list-view .community-actions { grid-template-columns: 2fr 1fr; }
+.community-filters { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.community-filters::-webkit-scrollbar { display: none; }
+.community-filters button { flex: 1 0 auto; min-height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid rgba(var(--c-slate-400), 0.35); background: rgba(var(--c-slate-900), 0.85); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+.community-filters button.selected { background: rgba(var(--c-sky-400), 0.24); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.community-tools { display: grid; grid-template-columns: 1fr auto; gap: 6px; flex: none; }
+.community-tools .pilot-input { min-width: 0; padding: 7px 10px; }
+.community-rows { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.community-row { border-bottom: 1px solid rgba(var(--c-slate-400), 0.18); }
+.community-row-head { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 2px; border: none; background: none; color: inherit; text-align: left; cursor: pointer; }
+.community-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.community-row-name { display: flex; align-items: center; gap: 6px; }
+.community-row-name b { font-size: 15px; color: rgb(var(--c-white)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-row-name i { flex: none; padding: 1px 6px; border-radius: 5px; font-style: normal; font-size: 10px; font-weight: 800; color: rgb(var(--c-slate-950)); background: rgb(var(--c-slate-300)); }
+.community-row-name i.new { background: rgb(var(--c-amber-400)); }
+.community-row-name i.met, .community-row-name i.observed { background: rgb(var(--c-sky-300)); }
+.community-row-sub { font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-row-right { flex: none; max-width: 46%; display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; gap: 2px 8px; text-align: right; font-variant-numeric: tabular-nums; }
+.community-row-rel { font-size: 12px; font-weight: 800; }
+.community-row-bond { font-size: 13px; font-weight: 900; color: rgb(var(--c-white)); }
+.community-row-via { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-row-date { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-400)); }
+.community-row-detail { padding: 0 2px 12px 46px; }
+.community-row-detail .menu-area-btn { margin-top: 8px; min-height: 40px; padding: 0 16px; font-size: 12px; }
+.community-empty { padding: 36px 10px; text-align: center; font-size: 13px; line-height: 1.7; color: rgb(var(--c-slate-300)); }
 .community-actions { display: grid; grid-template-columns: 1.5fr 1.2fr 0.9fr; gap: 8px; }
 .community-actions .menu-area-btn { font-size: 12px; min-height: 44px; }
 .community-actions .menu-area-btn:disabled { opacity: 0.4; cursor: default; }
@@ -2627,6 +2659,10 @@ body.killcam .reticle-box { visibility: hidden; }
       <div class="community-head" id="communityHead">
         <div class="community-head-row">
           <div class="community-title" id="communityTitle" data-i18n="social.title">コミュニティ</div>
+          <div class="community-tabs" id="communityTabs">
+            <button type="button" class="selected" data-view="map" aria-pressed="true" data-i18n="social.tab_map">マップ</button>
+            <button type="button" data-view="list" aria-pressed="false" data-i18n="social.tab_list">リスト</button>
+          </div>
           <button type="button" class="menu-area-btn community-small" id="communityCloseBtn" data-i18n="common.close">閉じる</button>
         </div>
         <div class="community-stats">
@@ -2636,6 +2672,24 @@ body.killcam .reticle-box { visibility: hidden; }
           <span class="community-date" id="communityDate"></span>
         </div>
         <div class="community-demo" data-i18n="social.demo">試作: 表示しているのは架空のプレイヤーです</div>
+      </div>
+      <!-- プレイヤーリスト（js/26-social-list.js） -->
+      <div class="community-list" id="communityListPanel">
+        <div class="community-filters" id="communityFilters">
+          <button type="button" data-filter="all" data-i18n="social.filter_all">全員</button>
+          <button type="button" data-filter="met" data-i18n="social.met">会った人</button>
+          <button type="button" data-filter="fof" data-i18n="social.fof">友人の友人</button>
+          <button type="button" data-filter="changed"><span data-i18n="social.filter_changed">今回の変化</span> <b id="communityChangedCount">0</b></button>
+        </div>
+        <div class="community-tools">
+          <input type="search" class="pilot-input" id="communitySearch" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <select class="pilot-input" id="communitySort" aria-label="sort">
+            <option value="bond" data-i18n="social.sort_bond">絆の深い順</option>
+            <option value="updated" data-i18n="social.sort_updated">更新順</option>
+            <option value="name" data-i18n="social.sort_name">名前順</option>
+          </select>
+        </div>
+        <div class="community-rows" id="communityRows"></div>
       </div>
       <div class="community-foot" id="communityFoot">
         <div class="community-note" id="communityNote" aria-live="polite"></div>
@@ -3020,7 +3074,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00229.20261223_01-27-04</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00230.20261223_01-44-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3420,11 +3474,20 @@ const BM_TEXTS = {
     'share.net_title': '通信検証ページ',
     'share.share_btn': 'ほかのアプリで送る',
     'share.title': 'QRコードで遊んでもらう',
+    'social.badge_met': '対戦',
+    'social.badge_new': '新規',
+    'social.badge_observed': '観戦',
+    'social.badge_updated': '更新',
     'social.bond': '絆 Lv{n}',
     'social.demo': '試作: 表示しているのは架空のプレイヤーです',
+    'social.filter_all': '全員',
+    'social.filter_changed': '今回の変化',
     'social.fof': '友人の友人',
+    'social.last_met': '最後に会った月 {date}　会った日数 {n}',
     'social.legend_bond': '太いほど深い絆',
     'social.legend_foe': 'ライバル・天敵',
+    'social.list_empty': 'まだ誰も観測していません。対戦すると、相手とその友人がここに並びます',
+    'social.list_none': '当てはまる人はいません',
     'social.match': '対戦する',
     'social.met': '会った人',
     'social.note_new': '{n}人と対戦。新しく{m}人を観測',
@@ -3440,10 +3503,19 @@ const BM_TEXTS = {
     'social.replay': '広がりを再生',
     'social.replay_stop': '再生を止める',
     'social.reset': '最初から',
+    'social.row_record': '{w}勝 {l}敗',
+    'social.search': '名前・機体名で検索',
+    'social.show_on_map': 'マップで見る',
+    'social.sort_bond': '絆の深い順',
+    'social.sort_name': '名前順',
+    'social.sort_updated': '更新順',
+    'social.tab_list': 'リスト',
+    'social.tab_map': 'マップ',
     'social.title': 'コミュニティ',
     'social.updated': '最終更新 {date}',
     'social.versus': '敵としての勝敗: あなた {w} − {l} 相手',
     'social.via': '{name} の知り合い',
+    'social.via_more': '{name} ほか{n}人の知り合い',
     'social.with_me': '友軍 {ally}　敵 {enemy}　乱戦 {ffa}　観戦 {observe}',
     'social.you': 'あなた',
     'spec.note': '左右別々に射程・ロック・リロードを独立演算します。',
@@ -3776,11 +3848,20 @@ const BM_TEXTS = {
     'share.net_title': 'Network test page',
     'share.share_btn': 'Send with another app',
     'share.title': 'Share via QR code',
+    'social.badge_met': 'Played',
+    'social.badge_new': 'New',
+    'social.badge_observed': 'Observed',
+    'social.badge_updated': 'Updated',
     'social.bond': 'Bond Lv{n}',
     'social.demo': 'Prototype: the players shown are fictional',
+    'social.filter_all': 'All',
+    'social.filter_changed': 'Changes',
     'social.fof': 'Friends of friends',
+    'social.last_met': 'Last met {date} / Days met {n}',
     'social.legend_bond': 'Thicker = deeper bond',
     'social.legend_foe': 'Rival / Nemesis',
+    'social.list_empty': 'No one observed yet. Play a match to see opponents and their friends here',
+    'social.list_none': 'No matching players',
     'social.match': 'Play a match',
     'social.met': 'Met',
     'social.note_new': 'Met {n}. {m} new players observed',
@@ -3796,10 +3877,19 @@ const BM_TEXTS = {
     'social.replay': 'Replay growth',
     'social.replay_stop': 'Stop replay',
     'social.reset': 'Start over',
+    'social.row_record': '{w}W {l}L',
+    'social.search': 'Search name or mech',
+    'social.show_on_map': 'Show on map',
+    'social.sort_bond': 'Deepest bond',
+    'social.sort_name': 'Name',
+    'social.sort_updated': 'Recently updated',
+    'social.tab_list': 'List',
+    'social.tab_map': 'Map',
     'social.title': 'Community',
     'social.updated': 'Last updated {date}',
     'social.versus': 'Head to head: you {w} - {l} them',
     'social.via': 'Known through {name}',
+    'social.via_more': 'Known through {name} and {n} more',
     'social.with_me': 'Ally {ally} / Enemy {enemy} / FFA {ffa} / Watched {observe}',
     'social.you': 'You',
     'spec.note': 'Range, lock and reload are calculated independently for each arm.',
@@ -3842,7 +3932,7 @@ const BM_TEXT_SECTIONS = [
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
-  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_new', 'social.note_same', 'social.you', 'social.bond', 'social.with_me', 'social.versus', 'social.via', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
+  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_new', 'social.note_same', 'social.you', 'social.bond', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -19913,7 +20003,7 @@ function createSocialDemo(seed = 20261223) {
     for (const id of others) met.set(id, (met.get(id) || 0) + 1);
     // 全員からリストを受け取ってマージする
     for (const id of others) mergeSocialPackage(store, buildSocialPackage(world, id, knownBy(id)), date);
-    return { date, mode, others };
+    return { date, mode, others, observer };
   }
 
   return { store, playMatch, get date() { return iso(day); } };
@@ -20269,7 +20359,9 @@ function mapFrame(now) {
   M.raf = 0;
   if (!M.open) return;
   let busy = false;
+  // リストを見ている間は、並びだけ進めて描かない
   if (M.heat > 0) { stepMapLayout(); busy = true; }
+  if (communityList.view === 'list') { M.dirty = true; M.raf = requestAnimationFrame(mapFrame); return; }
   if (M.replay) { stepMapReplay(now); busy = true; }
   if (M.auto && fitMapCamera(false)) busy = true;
   if (busy || M.dirty) { M.dirty = false; if (drawMap(now)) M.dirty = true; }
@@ -20298,12 +20390,15 @@ function playMapMatch() {
   const M = communityMap;
   endMapReplay();
   selectMapNode(null);
+  const before = snapshotSocialRevs(M.store);
   const res = M.demo.playMatch();
+  noteSocialChanges(M.store, before, res.others, res.observer);
   const added = rebuildMapGraph(performance.now());
   M.auto = true;
   renderMapStats();
   showMapNote(added.length ? tx('social.note_new', { n: res.others.length, m: added.length }) : tx('social.note_same', { n: res.others.length }));
   document.getElementById('communityReplayBtn').disabled = false;
+  renderCommunityList();
 }
 
 // ---------------------------------------------------------------- 広がりの再生
@@ -20333,43 +20428,57 @@ function endMapReplay() {
 }
 
 // ---------------------------------------------------------------- 点をタップしたときの詳細
-function selectMapNode(id) {
-  const M = communityMap, box = document.getElementById('communityDetail');
-  M.selected = id; M.path = new Set(); M.dirty = true;
-  box.hidden = !id;
-  document.getElementById('communityLegend').hidden = Boolean(id);
-  if (!id) return;
-  for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  const n = M.nodes.get(id), c = M.store.cards[id];
-  const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  if (!c) { box.hidden = true; return; }
+function socialEsc(v) {
+  return String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+// 友人の友人が、誰の知り合いか。何人かいるときは、自分と絆の深い順の先頭と残りの人数
+function communityViaText(n) {
+  const M = communityMap, via = M.store.cards[n.parent];
+  const more = (M.graph.adj.get(n.id) || []).filter((e) => M.graph.hop.get(e.id) === 1).length - 1;
+  const name = via ? pilotDisplayName(via.name, 'pilot') : '?';
+  return more > 0 ? tx('social.via_more', { name, n: more }) : tx('social.via', { name });
+}
+// 詳細の行。マップの詳細とリストの行を開いたときで共通（リストの行には関係と仲介の人がもう出ているので、withHead: false で省く）
+function communityDetailRows(id, withHead = true) {
+  const M = communityMap, n = M.nodes.get(id), c = M.store.cards[id];
   const rec = n.hop ? M.store.contacts[socialPairKey(M.store.meId, id)] : null;
-  const rows = [];
+  const rows = [], line = (text, cls = '') => rows.push(`<div class="community-line ${cls}">${socialEsc(text)}</div>`);
   if (rec) {
     const rel = socialRelation(rec, M.store.meId), meA = rec.a === M.store.meId;
-    rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${esc(mapRelationName(rel))}<span>${esc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
-    rows.push(`<div class="community-line">${esc(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }))}</div>`);
-    if (rec.enemy) rows.push(`<div class="community-line">${esc(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }))}</div>`);
-  } else if (n.hop === 2) {
-    const via = M.store.cards[n.parent];
-    rows.push(`<div class="community-line">${esc(tx('social.via', { name: via ? pilotDisplayName(via.name, 'pilot') : '?' }))}</div>`);
-  }
-  rows.push(`<div class="community-line">${esc(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }))}</div>`);
-  rows.push(`<div class="community-line dim">${esc(tx('social.updated', { date: c.updated.replace(/-/g, '.') }))}</div>`);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${esc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${esc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${rows.join('')}`;
+    if (withHead) rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}<span>${socialEsc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
+    line(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }));
+    if (rec.enemy) line(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }));
+    line(tx('social.last_met', { date: rec.last.replace('-', '.'), n: rec.days }));
+  } else if (n.hop === 2 && withHead) line(communityViaText(n));
+  line(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }));
+  if (withHead) line(tx('social.updated', { date: c.updated.replace(/-/g, '.') }), 'dim');
+  return rows.join('');
+}
+function selectMapNode(id) {
+  const M = communityMap, box = document.getElementById('communityDetail');
+  const n = id ? M.nodes.get(id) : null, c = n ? M.store.cards[id] : null;
+  M.selected = c ? id : null; M.path = new Set(); M.dirty = true;
+  box.hidden = !c;
+  document.getElementById('communityLegend').hidden = Boolean(c);
+  if (!c) return;
+  for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}`;
 }
 
 // ---------------------------------------------------------------- 開く・閉じる・指の操作
 function resizeCommunityMap() {
   const M = communityMap, cv = document.getElementById('communityCanvas');
   if (!M.open) return;
-  M.w = cv.clientWidth; M.h = cv.clientHeight; M.dpr = Math.min(2, window.devicePixelRatio || 1);
+  const ov = document.getElementById('communityOverlay');   // リスト表示中は canvas が隠れて大きさが 0 になるので、画面全体の方で測る
+  M.w = ov.clientWidth; M.h = ov.clientHeight; M.dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(M.w * M.dpr); cv.height = Math.round(M.h * M.dpr);
   M.padTop = document.getElementById('communityHead').offsetHeight + 6;
   // 横画面ではボタンが右側に寄るので、その分は横に空ける
   const foot = document.getElementById('communityFoot'), side = foot.offsetWidth < M.w * 0.8;
   M.padBottom = side ? 10 : foot.offsetHeight + 6;
   M.padRight = side ? foot.offsetWidth : 0;
+  const list = document.getElementById('communityListPanel').style;
+  list.top = M.padTop + 'px'; list.right = M.padRight + 'px'; list.bottom = (side ? 0 : M.padBottom) + 'px';
   if (side) M.padTop = 10;
   M.dirty = true;
 }
@@ -20384,6 +20493,8 @@ function resetCommunityDemo() {
   renderMapStats();
   document.getElementById('communityReplayBtn').disabled = true;
   document.getElementById('communityNote').classList.remove('show');
+  communityList.changes = new Map(); communityList.openId = null;
+  renderCommunityList();
 }
 function openCommunityMap() {
   const M = communityMap;
@@ -20450,6 +20561,128 @@ function zoomMapAt(px, py, ratio) {
   const wx = (px - M.w / 2) / c.s + c.x, wy = (py - M.h / 2) / c.s + c.y;
   c.s = s; c.x = wx - (px - M.w / 2) / s; c.y = wy - (py - M.h / 2) / s;
 }
+  </script>
+  <script>
+// ============================================================================
+// 26-social-list.js
+// プレイヤーリスト（コミュニティ画面の「リスト」）: 観測できた人を一覧で見る。中身はマップと同じ communityMap.store
+//  - 並べ替え: 絆の深い順（既定）／更新の新しい順／名前順。絞り込み: 全員・会った人・友人の友人・今回の変化。名前と機体名で検索
+//  - 「今回の変化」は直前の対戦と情報交換で、新しく増えた人・カードが更新された人。リストを開いたまま対戦して、マージの様子を見られる
+//  - 行をタップすると詳細が開き、そこから「マップで見る」でその人を選んだ状態のマップへ移る
+// 主な定義: setCommunityView, renderCommunityList, snapshotSocialRevs, noteSocialChanges
+// ============================================================================
+'use strict';
+
+const communityList = { view: 'map', sort: 'bond', filter: 'all', query: '', openId: null, changes: new Map() };
+
+// 対戦の前に更新番号を控え、あとで比べて「新規」「更新」「対戦」「観戦」を決める
+function snapshotSocialRevs(store) {
+  return new Map(Object.values(store.cards).map((c) => [c.id, c.rev]));
+}
+function noteSocialChanges(store, before, others, observer = null) {
+  const met = new Set(others);
+  communityList.changes = new Map();
+  for (const c of Object.values(store.cards)) {
+    if (c.id === store.meId) continue;
+    const kind = !before.has(c.id) ? 'new' : c.id === observer ? 'observed' : met.has(c.id) ? 'met' : c.rev > before.get(c.id) ? 'updated' : null;
+    if (kind) communityList.changes.set(c.id, kind);
+  }
+}
+
+function communityListEntries() {
+  const M = communityMap, L = communityList, out = [];
+  const q = L.query.toLowerCase();
+  for (const n of M.nodes.values()) {
+    const card = M.store.cards[n.id];
+    if (!n.hop || !card) continue;
+    if (L.filter === 'met' && n.hop !== 1) continue;
+    if (L.filter === 'fof' && n.hop !== 2) continue;
+    if (L.filter === 'changed' && !L.changes.has(n.id)) continue;
+    const name = pilotDisplayName(card.name, 'pilot'), mech = pilotDisplayName(card.mech, 'mech');
+    if (q && !name.toLowerCase().includes(q) && !mech.toLowerCase().includes(q)) continue;
+    const rec = n.hop === 1 ? M.store.contacts[socialPairKey(M.store.meId, n.id)] : null;
+    // 友人の友人は、仲介している人と自分の絆の深い順
+    const viaRec = n.hop === 2 ? M.store.contacts[socialPairKey(M.store.meId, n.parent)] : null;
+    out.push({ n, card, name, mech, rec, bond: rec ? socialBondValue(rec) : -1, via: viaRec ? socialBondValue(viaRec) : 0 });
+  }
+  const byName = (a, b) => a.name.localeCompare(b.name, 'ja') || (a.n.id < b.n.id ? -1 : 1);
+  if (L.sort === 'bond') out.sort((a, b) => b.bond - a.bond || b.via - a.via || byName(a, b));
+  else if (L.sort === 'updated') out.sort((a, b) => (a.card.updated < b.card.updated ? 1 : a.card.updated > b.card.updated ? -1 : b.bond - a.bond || byName(a, b)));
+  else out.sort(byName);
+  return out;
+}
+
+function renderCommunityList() {
+  const L = communityList, box = document.getElementById('communityRows');
+  if (L.view !== 'list') return;
+  document.querySelectorAll('#communityFilters [data-filter]').forEach((b) => {
+    b.classList.toggle('selected', b.dataset.filter === L.filter);
+    b.setAttribute('aria-pressed', String(b.dataset.filter === L.filter));
+  });
+  document.getElementById('communityChangedCount').textContent = String(L.changes.size);
+  const list = communityListEntries();
+  if (!list.length) {
+    const why = !communityMap.graph || communityMap.nodes.size <= 1 ? tx('social.list_empty') : tx('social.list_none');
+    box.innerHTML = `<div class="community-empty">${socialEsc(why)}</div>`;
+    return;
+  }
+  const badge = { new: tx('social.badge_new'), met: tx('social.badge_met'), observed: tx('social.badge_observed'), updated: tx('social.badge_updated') };
+  box.innerHTML = list.map(({ n, card, name, mech, rec }) => {
+    const rel = rec ? socialRelation(rec, communityMap.store.meId) : null, kind = L.changes.get(n.id), open = L.openId === n.id;
+    const right = rec
+      ? `<span class="community-row-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}</span><span class="community-row-bond">${socialEsc(tx('social.bond', { n: socialBondLevel(rec) }))}</span>`
+      : `<span class="community-row-via">${socialEsc(communityViaText(n))}</span>`;
+    return `<div class="community-row${open ? ' open' : ''}">
+      <button type="button" class="community-row-head" data-id="${n.id}" aria-expanded="${open}">
+        ${pilotEmblemSvg(card.emblem, 'community-emblem')}
+        <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { w: card.stats.wins, l: card.stats.losses }))}</span></span>
+        <span class="community-row-right">${right}<span class="community-row-date">${card.updated.replace(/-/g, '.')}</span></span>
+      </button>
+      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function setCommunityView(view) {
+  const L = communityList, list = view === 'list';
+  L.view = view;
+  if (list) { endMapReplay(); selectMapNode(null); }
+  document.getElementById('communityOverlay').classList.toggle('list-view', list);
+  document.querySelectorAll('#communityTabs [data-view]').forEach((b) => {
+    b.classList.toggle('selected', b.dataset.view === view);
+    b.setAttribute('aria-pressed', String(b.dataset.view === view));
+  });
+  resizeCommunityMap();
+  renderCommunityList();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const L = communityList, rows = document.getElementById('communityRows');
+  if (!rows) return;
+  document.getElementById('communityTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-view]');
+    if (b) setCommunityView(b.dataset.view);
+  });
+  document.getElementById('communityFilters').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filter]');
+    if (!b) return;
+    L.filter = b.dataset.filter;
+    renderCommunityList();
+    rows.scrollTop = 0;
+  });
+  document.getElementById('communitySort').addEventListener('change', (e) => { L.sort = e.target.value; renderCommunityList(); rows.scrollTop = 0; });
+  const search = document.getElementById('communitySearch');
+  search.placeholder = tx('social.search');
+  search.addEventListener('input', () => { L.query = search.value.trim(); renderCommunityList(); });
+  search.addEventListener('blur', () => setTimeout(() => { if (!isTextInputFocused()) resetPageScroll(); }, 0));
+  rows.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-map]'), head = e.target.closest('[data-id]');
+    if (go) { setCommunityView('map'); communityMap.auto = true; selectMapNode(go.dataset.map); return; }
+    if (!head) return;
+    L.openId = L.openId === head.dataset.id ? null : head.dataset.id;
+    renderCommunityList();
+  });
+});
   </script>
   <script type="text/plain" id="bm-game-bundle">
 // ============================================================================

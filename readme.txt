@@ -1,3 +1,7 @@
+Ver.1.02.00230.20261223_01-44-11
+- Community: new player list (Map / List switch at the top). Shows each observed player's name, mech, record, relationship and bond (or who they are known through) and last update date. Sort by bond, update or name; filter by met / friends of friends / changes from the last match; search by name or mech. Tap a row for details and "Show on map".
+- "Play a match" also works while the list is open: new, played and updated players are marked, so the merge can be followed.
+
 Ver.1.02.00229.20261223_01-27-04
 - Community: the range is now limited to friends of friends. Players beyond that are no longer shown, and data about them is no longer sent or stored (the unnamed points and lines are removed).
 - Community map: the "farthest player" number is replaced by the number of players met and the number of friends of friends.
