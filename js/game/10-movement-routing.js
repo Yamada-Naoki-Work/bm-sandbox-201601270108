@@ -61,13 +61,15 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       const nx = m.pos.x / r, nz = m.pos.z / r;
       m.pos.x = nx * arenaBound; m.pos.z = nz * arenaBound;
       const vOut = m.vel.x * nx + m.vel.z * nz;
+      if (vOut > 0) noteCrashContact(m, -nx, -nz, vOut, nx * (arenaBound + MECH_RADIUS), m.pos.y + TORSO_CORE_Y, nz * (arenaBound + MECH_RADIUS));   // マップの外周の壁
       if (vOut > 0) { m.vel.x -= vOut * nx; m.vel.z -= vOut * nz; }
     }
   } else {
-    if (m.pos.x < -arenaBound) { m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
-    if (m.pos.x > arenaBound)  { m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
-    if (m.pos.z < -arenaBound) { m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
-    if (m.pos.z > arenaBound)  { m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
+    const wy = m.pos.y + TORSO_CORE_Y, wall = arenaBound + MECH_RADIUS;   // マップの外周の壁（衝突ダメージの判定）
+    if (m.pos.x < -arenaBound) { if (m.vel.x < 0) noteCrashContact(m, 1, 0, -m.vel.x, -wall, wy, m.pos.z); m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
+    if (m.pos.x > arenaBound)  { if (m.vel.x > 0) noteCrashContact(m, -1, 0, m.vel.x, wall, wy, m.pos.z); m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
+    if (m.pos.z < -arenaBound) { if (m.vel.z < 0) noteCrashContact(m, 0, 1, -m.vel.z, m.pos.x, wy, -wall); m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
+    if (m.pos.z > arenaBound)  { if (m.vel.z > 0) noteCrashContact(m, 0, -1, m.vel.z, m.pos.x, wy, wall); m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
   }
 
   const refFootY = Math.max(m.pos.y, prevY);
@@ -142,6 +144,9 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
         }
 
         if (sideX !== 0 || sideZ !== 0) {
+          // 衝突ダメージの判定（速さを 0 にする前。11f-crash.js）。面は障害物の外周（機体の半径の内側）
+          if (tX >= tZ) noteCrashContact(m, sideX, 0, Math.abs(m.vel.x), sideX < 0 ? obs.x - obs.halfW : obs.x + obs.halfW, m.pos.y + TORSO_CORE_Y, m.pos.z);
+          else noteCrashContact(m, 0, sideZ, Math.abs(m.vel.z), m.pos.x, m.pos.y + TORSO_CORE_Y, sideZ < 0 ? obs.z - obs.halfD : obs.z + obs.halfD);
           if (tX >= tZ) {
             m.pos.x = sideX < 0 ? minX : maxX;
             if (sideX < 0 && m.vel.x > 0) m.vel.x = 0;

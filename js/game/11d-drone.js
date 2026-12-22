@@ -264,12 +264,15 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
     e.pos.x = nx;
     e.pos.z = nz;
   } else if (getDroneSurfaceY(nx, e.pos.z) <= enterLimitY) {
+    noteCrashUnitBlocked(e, 0, -Math.sign(e.vel.z), Math.abs(e.vel.z));   // 衝突ダメージの判定（11f-crash.js）
     e.pos.x = nx;
     e.vel.z = 0;
   } else if (getDroneSurfaceY(e.pos.x, nz) <= enterLimitY) {
+    noteCrashUnitBlocked(e, -Math.sign(e.vel.x), 0, Math.abs(e.vel.x));
     e.pos.z = nz;
     e.vel.x = 0;
   } else {
+    noteCrashUnitBlocked(e);
     e.vel.x = 0;
     e.vel.z = 0;
   }

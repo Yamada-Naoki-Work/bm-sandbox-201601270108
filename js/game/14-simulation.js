@@ -1290,4 +1290,5 @@ function updateSimulation(dt, elapsedSec) {
 
   updateChaseCamera(dt);
   updateStatusHud(dt);
+  updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
 }

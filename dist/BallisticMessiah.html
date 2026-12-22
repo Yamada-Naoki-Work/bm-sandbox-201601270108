@@ -2882,7 +2882,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00205.20261222_11-39-51</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00206.20261222_12-00-35</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3153,8 +3153,6 @@ const BM_TEXTS = {
     'intro.tap_to_start': 'TAP TO START',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
-    'lock.free_fire_label': 'MANUAL FIRE：レティクル方向へ射撃',
-    'lock.free_fire_tag': 'MANUAL {dist}m',
     'lock.locked_label': 'LOCKED',
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': '撃破',
@@ -3460,8 +3458,6 @@ const BM_TEXTS = {
     'intro.tap_to_start': 'TAP TO START',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
-    'lock.free_fire_label': 'MANUAL FIRE: firing at the reticle',
-    'lock.free_fire_tag': 'MANUAL {dist}m',
     'lock.locked_label': 'LOCKED',
     'lock.scanning_label': 'LOCK: SCANNING',
     'm120.kills_label': 'Kills',
@@ -3613,7 +3609,7 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
-  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'lock.capturing_tag', 'lock.free_fire_label', 'lock.free_fire_tag', 'fb.target_locked', 'fb.swipe_unlock']],
+  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'lock.capturing_tag', 'fb.target_locked', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
@@ -4003,7 +3999,11 @@ const MECH_PARAMS = {
   STEP_LIFT_TIME: 0.12,
   CROUCH_RECOVER_TIME: 0.35,
   LAND_CROUCH_MIN_SPEED: 8,
-  LAND_CROUCH_FULL_SPEED: 30
+  LAND_CROUCH_FULL_SPEED: 30,
+  CRASH_EXT_RATIO: 0.5,
+  CRASH_MIN_SPEED: 12,
+  CRASH_DAMAGE_BASE: 40,
+  CRASH_DAMAGE_PER_SPEED: 8
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -4074,6 +4074,12 @@ const MECH_PARAM_GROUPS = [
     { key: 'CROUCH_RECOVER_TIME', label: '段差・着地で曲げた膝が戻るまで（秒、最大に曲げたとき）' },
     { key: 'LAND_CROUCH_MIN_SPEED', label: '着地で膝を曲げ始める落下の速さ（m/秒）' },
     { key: 'LAND_CROUCH_FULL_SPEED', label: '膝を最大に曲げる落下の速さ（m/秒）' }
+  ] },
+  { title: '衝突ダメージ', items: [
+    { key: 'CRASH_EXT_RATIO', label: '外から受けた勢いの割合（これ以上）' },
+    { key: 'CRASH_MIN_SPEED', label: 'ダメージを受けるぶつかる速さ（m/秒、これ以上）' },
+    { key: 'CRASH_DAMAGE_BASE', label: 'その速さでのダメージ' },
+    { key: 'CRASH_DAMAGE_PER_SPEED', label: '速さ 1m/秒ごとに増えるダメージ' }
   ] }
 ];
   </script>
@@ -25554,13 +25560,15 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       const nx = m.pos.x / r, nz = m.pos.z / r;
       m.pos.x = nx * arenaBound; m.pos.z = nz * arenaBound;
       const vOut = m.vel.x * nx + m.vel.z * nz;
+      if (vOut > 0) noteCrashContact(m, -nx, -nz, vOut, nx * (arenaBound + MECH_RADIUS), m.pos.y + TORSO_CORE_Y, nz * (arenaBound + MECH_RADIUS));   // マップの外周の壁
       if (vOut > 0) { m.vel.x -= vOut * nx; m.vel.z -= vOut * nz; }
     }
   } else {
-    if (m.pos.x < -arenaBound) { m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
-    if (m.pos.x > arenaBound)  { m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
-    if (m.pos.z < -arenaBound) { m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
-    if (m.pos.z > arenaBound)  { m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
+    const wy = m.pos.y + TORSO_CORE_Y, wall = arenaBound + MECH_RADIUS;   // マップの外周の壁（衝突ダメージの判定）
+    if (m.pos.x < -arenaBound) { if (m.vel.x < 0) noteCrashContact(m, 1, 0, -m.vel.x, -wall, wy, m.pos.z); m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
+    if (m.pos.x > arenaBound)  { if (m.vel.x > 0) noteCrashContact(m, -1, 0, m.vel.x, wall, wy, m.pos.z); m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
+    if (m.pos.z < -arenaBound) { if (m.vel.z < 0) noteCrashContact(m, 0, 1, -m.vel.z, m.pos.x, wy, -wall); m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
+    if (m.pos.z > arenaBound)  { if (m.vel.z > 0) noteCrashContact(m, 0, -1, m.vel.z, m.pos.x, wy, wall); m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
   }
 
   const refFootY = Math.max(m.pos.y, prevY);
@@ -25635,6 +25643,9 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
         }
 
         if (sideX !== 0 || sideZ !== 0) {
+          // 衝突ダメージの判定（速さを 0 にする前。11f-crash.js）。面は障害物の外周（機体の半径の内側）
+          if (tX >= tZ) noteCrashContact(m, sideX, 0, Math.abs(m.vel.x), sideX < 0 ? obs.x - obs.halfW : obs.x + obs.halfW, m.pos.y + TORSO_CORE_Y, m.pos.z);
+          else noteCrashContact(m, 0, sideZ, Math.abs(m.vel.z), m.pos.x, m.pos.y + TORSO_CORE_Y, sideZ < 0 ? obs.z - obs.halfD : obs.z + obs.halfD);
           if (tX >= tZ) {
             m.pos.x = sideX < 0 ? minX : maxX;
             if (sideX < 0 && m.vel.x > 0) m.vel.x = 0;
@@ -25939,8 +25950,11 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, -1);
   const maxKnockSpeed = 28.0;
+  const vx0 = enemy.vel.x, vz0 = enemy.vel.z;
   enemy.vel.x = THREE.MathUtils.clamp(enemy.vel.x + dir.x * impactForce, -maxKnockSpeed, maxKnockSpeed);
   enemy.vel.z = THREE.MathUtils.clamp(enemy.vel.z + dir.z * impactForce, -maxKnockSpeed, maxKnockSpeed);
+  // 外から受けた勢い（衝突ダメージの判定。11f-crash.js）
+  addExternalVelocity(enemy.kind === 'RIVAL' && enemy.mech ? enemy.mech : enemy, enemy.vel.x - vx0, enemy.vel.z - vz0);
 }
 
 function applyImpactImpulseToPlayer(impactForce, impulseDir) {
@@ -25956,8 +25970,10 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
   const maxPlayerKnock = 26.0;
+  const vx0 = mech.vel.x, vz0 = mech.vel.z;
   mech.vel.x = THREE.MathUtils.clamp(mech.vel.x + dir.x * impactForce, -maxPlayerKnock, maxPlayerKnock);
   mech.vel.z = THREE.MathUtils.clamp(mech.vel.z + dir.z * impactForce, -maxPlayerKnock, maxPlayerKnock);
+  addExternalVelocity(mech, mech.vel.x - vx0, mech.vel.z - vz0);   // 外から受けた勢い（衝突ダメージの判定。11f-crash.js）
   kickSpringCamera(-dir.x * impactForce * 0.25, 0, -dir.z * impactForce * 0.35);
 }
 
@@ -26229,28 +26245,10 @@ function spawnEnemyGrenade(enemy, targetPos) {
   showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
-// target: 敵（真下の地面に落とす）か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）。
-// 狙う地点のときは、クロスヘアの指す地点（建物の壁や屋上も含む）にちょうど落ちるよう、放物線の終点をそこに合わせる
-// （弾は一定の高さ arcHeight の放物線を一定時間 flightTime で飛ぶので、終点を決めれば射出角度が決まる）。
-// 何にも当たらない空を指しているときや最大射程より遠いときは、その方向の最大射程の地面に落とす。
+// target: 敵（真下の地面に落とす）
 function computePlayerGrenadeImpact(weapon, target) {
-  let impactPos;
-  if (target.isAimPoint) {
-    impactPos = target.point.clone();
-    const hx = impactPos.x - mech.pos.x;
-    const hz = impactPos.z - mech.pos.z;
-    const hd = Math.hypot(hx, hz);
-    if (target.hitKind === 'SKY' || hd > weapon.maxRange) {
-      const k = hd > 1e-3 ? Math.min(hd, weapon.maxRange) / hd : 0;
-      impactPos.set(mech.pos.x + hx * k, 0, mech.pos.z + hz * k);
-      impactPos.y = getGroundHeightAt(impactPos.x, impactPos.z);
-    }
-    { const c = clampArenaXZ(impactPos.x, impactPos.z, 4); impactPos.x = c.x; impactPos.z = c.z; }
-  } else {
-    const { x: tx0, z: tz0 } = clampArenaXZ(target.pos.x, target.pos.z, 4);
-    impactPos = new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
-  }
-  return impactPos;
+  const { x: tx0, z: tz0 } = clampArenaXZ(target.pos.x, target.pos.z, 4);
+  return new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
 }
 
 // shooter: 投げる機体（省略時は自機）。自機以外（ライバル機・対人VS の相手）の榴弾は敵の榴弾として飛び、自機に当たる
@@ -26267,7 +26265,7 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
   updateTracerMesh(mesh, startPos, new THREE.Vector3(gx - startPos.x, 0, gz - startPos.z));
   scene.add(mesh);
 
-  const marker = createGrenadeDangerMarker(gx, gz, target.isAimPoint ? impactPos.y : null);
+  const marker = createGrenadeDangerMarker(gx, gz, null);
   const flightTime = ENEMY_GRENADE_SPEC.flightTime;
   const trail = createVaporTrail({
     maxPoints: 52,
@@ -26285,7 +26283,7 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
   activeGrenades.push({
     isPlayerGrenade: true,
     ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ
-    targetEnemy: target.isAimPoint ? null : target,
+    targetEnemy: target,
     sourceEnemyPos: mech.pos.clone(),
     startPos,
     impactPos,
@@ -27522,12 +27520,15 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
     e.pos.x = nx;
     e.pos.z = nz;
   } else if (getDroneSurfaceY(nx, e.pos.z) <= enterLimitY) {
+    noteCrashUnitBlocked(e, 0, -Math.sign(e.vel.z), Math.abs(e.vel.z));   // 衝突ダメージの判定（11f-crash.js）
     e.pos.x = nx;
     e.vel.z = 0;
   } else if (getDroneSurfaceY(e.pos.x, nz) <= enterLimitY) {
+    noteCrashUnitBlocked(e, -Math.sign(e.vel.x), 0, Math.abs(e.vel.x));
     e.pos.z = nz;
     e.vel.x = 0;
   } else {
+    noteCrashUnitBlocked(e);
     e.vel.x = 0;
     e.vel.z = 0;
   }
@@ -27898,6 +27899,129 @@ function setRivalSummoned(on) {
 
 // 敵の初期配置（地上の敵メカ・ドローン・ライバル機の定義がそろってから行う）
 spawnEnemies();
+
+// ============================================================================
+// 11f-crash.js
+// 衝突ダメージ（全ユニット: 自機・ライバル機・地上の敵メカ・ドローン）
+//  - いまの水平の勢いのうち、自分の移動操作によらない分（被弾・爆風の吹き飛び＝外からの勢い）が CRASH_EXT_RATIO 以上で、
+//    障害物（建物・遮蔽物・マップの外周）へぶつかる速さが CRASH_MIN_SPEED 以上なら、速さに応じたダメージを受ける
+//  - ぶつかった面から、速さに応じた激しい破壊のエフェクト（火花・破片・砂煙・衝撃波）を出す
+//  - 外からの勢い（unit.crashExt {x, z}）: 被弾・爆風で速さを受けたとき、その変化分を足す（addExternalVelocity）。
+//    刻みごとに、水平の速さが落ちたら同じ割合で減らし、速さより大きくはしない（自分のダッシュで速くなれば割合が下がる）
+//  - 上下（着地）は対象外。カタパルト射出の降下中・撃破中は対象外
+//  - 数値は docs/mech-params.md の「衝突ダメージ」（パラメータエディタで調整できる）
+// 主な定義: addExternalVelocity, noteCrashContact, updateCrashTracking, spawnCrashEffect
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const CRASH_COOLDOWN = 0.35;   // 同じユニットが続けてダメージを受けない時間（秒）
+
+function crashExtOf(u) { return u.crashExt || (u.crashExt = { x: 0, z: 0, prevH: 0, cooldown: 0 }); }
+
+// 外から受けた水平の速さの変化（被弾・爆風）
+function addExternalVelocity(u, dvx, dvz) {
+  if (!u) return;
+  const c = crashExtOf(u);
+  c.x += dvx; c.z += dvz;
+}
+
+// 刻みの最後に呼ぶ（全ユニット）
+function updateCrashTracking(dt) {
+  const units = [mech];
+  for (const e of enemies) units.push(e.kind === 'RIVAL' && e.mech ? e.mech : e);
+  for (const u of units) {
+    if (!u || !u.vel) continue;
+    const c = crashExtOf(u);
+    if (c.cooldown > 0) c.cooldown = Math.max(0, c.cooldown - dt);
+    const h = Math.hypot(u.vel.x, u.vel.z);
+    const ext = Math.hypot(c.x, c.z);
+    if (ext > 1e-6) {
+      let k = 1;
+      if (h < c.prevH && c.prevH > 1e-6) k = h / c.prevH;   // 抵抗・停止で遅くなったら外からの勢いも同じ割合で減る
+      if (ext * k > h) k = h / ext;                          // 速さより大きくはしない
+      c.x *= k; c.z *= k;
+      if (Math.hypot(c.x, c.z) < 0.05) { c.x = 0; c.z = 0; }
+    }
+    c.prevH = h;
+  }
+}
+
+// 障害物に当たって止められる直前に呼ぶ（速さを 0 にする前）。
+//   (nx, nz): 面から外向きの向き（ユニットの側へ）、vInto: 面へ向かう速さ（m/秒、正）、(px, py, pz): 当たった点
+function noteCrashContact(u, nx, nz, vInto, px, py, pz) {
+  if (!u || !(vInto > 0) || u.isDestroyed || u.dropLocked || (u.alive === false)) return;
+  const c = crashExtOf(u);
+  if (c.cooldown > 0) return;
+  const P = MECH_PARAMS;
+  if (vInto < P.CRASH_MIN_SPEED) return;
+  const h = Math.hypot(u.vel.x, u.vel.z);
+  if (h < 1e-3) return;
+  const ratio = Math.hypot(c.x, c.z) / h;
+  if (ratio < P.CRASH_EXT_RATIO) return;
+  c.cooldown = CRASH_COOLDOWN;
+  c.x = 0; c.z = 0;
+  const dmg = Math.round(P.CRASH_DAMAGE_BASE + (vInto - P.CRASH_MIN_SPEED) * P.CRASH_DAMAGE_PER_SPEED);
+  const hit = new THREE.Vector3(px, py, pz);
+  spawnCrashEffect(hit, nx, nz, vInto);
+  if (u === mech) {
+    damagePlayer(dmg, hit.clone().addScaledVector(new THREE.Vector3(-nx, 0, -nz), 2), 0, null, null);
+    triggerHitFeedback(vInto * 1.4);
+  } else {
+    const ent = u.kind ? u : enemies.find((e) => e.mech === u);
+    if (ent && ent.alive) damageEnemy(ent, dmg, hit, bmHex('orange-400'), 0, null);
+  }
+  u.lastCrash = { speed: vInto, damage: dmg, t: simTime };
+}
+
+// 激しい破壊のエフェクト。(nx, nz) は面から外向き。強さは速さに比例
+const _crashTmp = new THREE.Vector3();
+function spawnCrashEffect(p, nx, nz, speed) {
+  const s = THREE.MathUtils.clamp((speed - MECH_PARAMS.CRASH_MIN_SPEED) / 15 + 0.35, 0.35, 1.6);
+  const gy = getGroundHeightAt(p.x, p.z);
+  // 火花: 面から外へ扇状に飛び散る
+  const sparks = Math.round(18 + 46 * s);
+  for (let i = 0; i < sparks; i++) {
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    const sp = (8 + fxRandom() * 18) * (0.6 + 0.5 * s);
+    const tx = -nz, tz = nx;   // 面に沿う向き
+    const side = (fxRandom() - 0.5) * 2.2, up = (fxRandom() - 0.25) * 1.4;
+    const len = Math.hypot(1, side, up);
+    const maxLife = 0.18 + fxRandom() * 0.3;
+    frictionSparks.push({
+      x: p.x, y: p.y, z: p.z,
+      vx: (nx + tx * side) / len * sp, vy: up / len * sp * FX_SPARK_UP_SCALE, vz: (nz + tz * side) / len * sp,
+      groundY: gy, heat: 0.9 + fxRandom() * 0.1, width: 0.04 + fxRandom() * 0.05, streakScale: 0.035,
+      life: maxLife, maxLife
+    });
+  }
+  // 壁の破片: 灰色の塊が面から外へ
+  _crashTmp.set(nx * (5 + 9 * s), 2 + 3 * s, nz * (5 + 9 * s));
+  spawnParticles(p, _crashTmp, bmHex('slate-400'), Math.round(10 + 26 * s), 7 + 7 * s, 1.3 + 0.6 * s);
+  spawnParticles(p, _crashTmp, bmHex('stone-800'), Math.round(6 + 14 * s), 6 + 6 * s, 1.6 + 0.8 * s);
+  // 砂煙: 面に沿って広がる
+  const puffs = Math.round(4 + 8 * s);
+  for (let i = 0; i < puffs; i++) {
+    const a = (fxRandom() - 0.5) * 2.4;
+    const vx = nx * (2 + 4 * s) + -nz * a * 3, vz = nz * (2 + 4 * s) + nx * a * 3;
+    spawnBlastDustPuff(p.x + nx * 0.4, p.y - 0.4 + fxRandom() * 1.2, p.z + nz * 0.4, vx, 0.6 + fxRandom() * 1.5, vz,
+      1.2 + 0.6 * s, 3.5 + 3 * s, 0.55, 0.9 + fxRandom() * 0.6, bmHex('slate-500'));
+  }
+  // 衝撃の閃光と衝撃波の輪（面と平行）
+  spawnRadialParticles(p, 4, 10 + 8 * s, bmHex('orange-300'), Math.round(6 + 10 * s), 1.1 + 0.4 * s, 0.08, 0.18, 0.8);
+  if (typeof spawnSonicBoom === 'function') spawnSonicBoom(p.clone(), new THREE.Vector3(nx, 0, nz), 0.5 + 0.6 * s, new THREE.Color(bmHex('white')));
+}
+
+// 地上の敵メカ・ドローン: 動けなかったとき（障害物に止められたとき）に呼ぶ。
+// 面の向きが分からないときは、進んでいた向きの逆を面の外向きとし、速さ全体をぶつかる速さとする
+function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
+  const h = Math.hypot(e.vel.x, e.vel.z);
+  if (h < 1e-3) return;
+  if (vInto < 0 || (nx === 0 && nz === 0)) { nx = -e.vel.x / h; nz = -e.vel.z / h; vInto = h; }
+  const r = e.kind === 'DRONE' ? 1.1 : MECH_RADIUS;
+  const y = e.kind === 'DRONE' ? e.pos.y + TORSO_CORE_Y : e.pos.y + TORSO_CORE_Y;
+  noteCrashContact(e, nx, nz, vInto, e.pos.x - nx * r, y, e.pos.z - nz * r);
+}
 
 // ============================================================================
 // 12-touch-input.js
@@ -28413,94 +28537,8 @@ const ENEMY_MECH_ENGAGE_RANGE = 135;
 const ENEMY_MECH_SHOT_SPEED = 42.0;
 const ENEMY_GRENADE_ARC_RETRY = 0.6;   // 榴弾の放物線が塞がっていたときの再判定までの秒数
 
-// ---- 安定射撃モードの自由射撃（ロックオンなしでレティクル方向へ撃つ）---------------------------
-// レティクル（画面の照準位置）からカメラの向きに光線を飛ばし、最初に当たった建物・地面・敵の地点を狙う。
-// 何にも当たらなければ FREE_AIM_MAX_DIST 先の点。照準合わせ（lockDuration）は飛ばす。
-// ※ カメラはこの端末だけのものなので、対人VS では狙う地点をコマンドで送る必要がある（いまは自機だけ）
-const FREE_AIM_MAX_DIST = 400;
-const FREE_AIM_ENEMY_RADIUS = 1.4;     // 敵に当たったとみなす球の半径（胴体の中心から）
-const FREE_AIM_GROUND_STEP = 1.5;      // 地面との交点を探す刻み（m）
-const freeAimTarget = {
-  isAimPoint: true,                    // 敵ではなく「狙う地点」であることの印（updateArmWeapon / fireArmShot）
-  alive: true,
-  name: '',
-  point: new THREE.Vector3(),          // 狙う地点
-  pos: new THREE.Vector3(),            // 地点の真下の地面（距離計算や地面基準の処理用）
-  vel: new THREE.Vector3(),
-  hitKind: 'SKY',                      // 'ENEMY' / 'WALL' / 'GROUND' / 'SKY'
-  hitEnemy: null
-};
-const _freeAimRaycaster = new THREE.Raycaster();
-const _freeAimNdc = new THREE.Vector2();
-const _freeAimTmp = new THREE.Vector3();
-
-function updateReticleAimPoint() {
-  _freeAimNdc.set(layoutState.currentReticleFracX * 2 - 1, 0);   // レティクルは画面の縦の中央
-  _freeAimRaycaster.setFromCamera(_freeAimNdc, camera);
-  const origin = _freeAimRaycaster.ray.origin;
-  const dir = _freeAimRaycaster.ray.direction;
-  let best = FREE_AIM_MAX_DIST;
-  let kind = 'SKY';
-  let hitEnemy = null;
-  // カメラは機体の後ろにあるので、カメラと機体の間にあるもの（カメラの後ろの建物や地面）は狙わない。
-  // 光線上で機体のいちばん近くの位置より先だけを見る
-  _freeAimTmp.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z).sub(origin);
-  const tMin = Math.max(0, _freeAimTmp.dot(dir)) + 0.5;
-
-  _freeAimRaycaster.far = FREE_AIM_MAX_DIST;
-  const wallHits = _freeAimRaycaster.intersectObjects(raycastWalls, false);
-  const coverObs = getCoverIgnoreObstacle(mech);
-  for (let i = 0; i < wallHits.length; i++) {
-    if (wallHits[i].distance < tMin) continue;
-    if (coverObs && wallHits[i].object === coverObs.mesh) continue;   // カバー中の遮蔽物は狙う先にしない
-    if (wallHits[i].distance < best) { best = wallHits[i].distance; kind = 'WALL'; }
-    break;
-  }
-
-  // 敵: 胴体の中心の球と光線の交点
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
-    if (!e.alive) continue;
-    const c = getEnemyCoreCenter(e);
-    _freeAimTmp.copy(c).sub(origin);
-    const along = _freeAimTmp.dot(dir);
-    if (along <= tMin || along - FREE_AIM_ENEMY_RADIUS > best) continue;
-    const perp2 = _freeAimTmp.lengthSq() - along * along;
-    const r2 = FREE_AIM_ENEMY_RADIUS * FREE_AIM_ENEMY_RADIUS;
-    if (perp2 > r2) continue;
-    const t = along - Math.sqrt(r2 - perp2);
-    if (t > tMin && t < best) { best = t; kind = 'ENEMY'; hitEnemy = e; }
-  }
-
-  // 地面（起伏あり）: 刻みながら地面より下に入った区間を探し、二分法で詰める
-  if (dir.y < 0 || voxelTerrain.enabled) {
-    let prevT = tMin;
-    for (let t = tMin + FREE_AIM_GROUND_STEP; t <= best; t += FREE_AIM_GROUND_STEP) {
-      const x = origin.x + dir.x * t, y = origin.y + dir.y * t, z = origin.z + dir.z * t;
-      if (y < getGroundHeightAt(x, z)) {
-        let lo = prevT, hi = t;
-        for (let k = 0; k < 8; k++) {
-          const mid = (lo + hi) * 0.5;
-          const my = origin.y + dir.y * mid;
-          if (my < getGroundHeightAt(origin.x + dir.x * mid, origin.z + dir.z * mid)) hi = mid;
-          else lo = mid;
-        }
-        if (hi < best) { best = hi; kind = 'GROUND'; hitEnemy = null; }
-        break;
-      }
-      prevT = t;
-    }
-  }
-
-  freeAimTarget.point.copy(origin).addScaledVector(dir, best);
-  freeAimTarget.pos.set(freeAimTarget.point.x, getGroundHeightAt(freeAimTarget.point.x, freeAimTarget.point.z), freeAimTarget.point.z);
-  freeAimTarget.hitKind = kind;
-  freeAimTarget.hitEnemy = hitEnemy;
-  return freeAimTarget;
-}
-
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
-// target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
+// target は敵（ロックオンした目標）
 let lastLockLabelTarget = null;   // 「-LOCK ON-」を出した目標（同じ目標には続けて出さない）
 
 // replay: 対人VS で相手の端末が撃った弾を、こちらで同じ位置・向きで撃ち直すとき（15b-net-match.js の netReplayShot）
@@ -28515,7 +28553,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
   if (replay) {
     baseDir = replay.dirs[0].clone();
   } else {
-    const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+    const aimPos = getEnemyCoreCenter(target);
     const dist = muzzle.distanceTo(aimPos);
     const tof = dist / weapon.bulletSpeed;
     aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
@@ -28590,9 +28628,6 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   const weaponCode = shooter.equippedArms[armKey];
   const w = WEAPONS[weaponCode];
   if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
-  // 狙う地点（自由射撃）: 近接武器は使わない。照準合わせ・射程・射線の確認は飛ばす
-  if (target && target.isAimPoint && w.isMelee) target = null;
-  const isAimPoint = Boolean(target && target.isAimPoint);
 
   if (armState.recoilTimer > 0) {
     armState.recoilTimer = Math.max(0, armState.recoilTimer - dt);
@@ -28610,8 +28645,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   // 照準合わせ（lockDuration）: ロックオン成立で残り時間を lockDuration にし、
   // ロックオン中かつリロードが終わっているあいだだけ減らす。0 になるまで射撃しない。
   // ロックが外れたら破棄し、次のロックオン（や武器換装）で数え直す。
-  if (!hasTarget || w.isMelee || isAimPoint) {
-    // 自由射撃でも null に戻しておく（次にロックオンしたときは照準合わせを最初から数える）
+  if (!hasTarget || w.isMelee) {
     armState.aimRemaining = null;
   } else {
     if (armState.aimRemaining === null) armState.aimRemaining = Math.max(0, w.lockDuration);
@@ -28623,16 +28657,16 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       armState.aimRemaining = Math.max(0, armState.aimRemaining - dt * getStableBurstAimSpeedMul(shooter));
     }
   }
-  const firstShotRatio = (w.isMelee || w.lockDuration <= 0 || isAimPoint)
+  const firstShotRatio = (w.isMelee || w.lockDuration <= 0)
     ? 1.0
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
   // 安定射撃モード（固定中）は、ロックオンした目標が最大射程より遠くても撃つ（最小射程は変えない）
   const beyondMaxOk = isFiringStance(shooter);   // カバー中も同じ
-  const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk)));
+  const inRange = hasTarget && dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk);
   // 射程外の表示は、射程外でも撃てる場合（安定射撃モード）も出す（途中から重力で落ちて届かないことがあるため）
-  const outOfRange = hasTarget && !isAimPoint && (dist < w.minRange || dist > w.maxRange);
+  const outOfRange = hasTarget && (dist < w.minRange || dist > w.maxRange);
 
   if (w.isMelee) {
     const isRecoiling = armState.recoilTimer > 0 || armState.pendingReload;
@@ -28657,14 +28691,12 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       }
     }
   } else if (target && target.alive && inRange) {
-    // 射線判定は実際の弾の飛び方で行う（computeShotPath）。マニュアル射撃（狙う地点）は判定しない
-    const shotPath = isAimPoint ? null : computeShotPath(armKey, w, target, shooter);
-    const clearShot = isAimPoint || Boolean(shotPath && shotPath.clear);
+    // 射線判定は実際の弾の飛び方で行う（computeShotPath）
+    const shotPath = computeShotPath(armKey, w, target, shooter);
+    const clearShot = Boolean(shotPath && shotPath.clear);
     if (clearShot) {
       armState.acquireTimer += dt;
-      if (isAimPoint) {
-        armState.lockProgress = 1.0;
-      } else if (armState.acquireTimer >= w.lockStartTime) {
+      if (armState.acquireTimer >= w.lockStartTime) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
@@ -28797,10 +28829,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const target = lockSystem.lockedTarget;
   let dist = 0;
-  // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ（マニュアル射撃）。
-  // マニュアル射撃は指をロングタップ／スワイプしているあいだだけ（指を離してもモードは続くが撃たない）。ロックオン中の射撃は従来どおり
-  const freeFire = !(target && target.alive) && isFiringStance(mech) && isStableBurstAiming();
-  const aimPoint = freeFire ? updateReticleAimPoint() : null;
+  // 撃つのはロックオンした目標だけ（安定射撃モードのロックオンなしの射撃＝マニュアル射撃は 00206 で削除）
 
   if (target && target.alive) {
     const targetCore = getEnemyCoreCenter(target);
@@ -28829,19 +28858,12 @@ function updateLockOnAndOrbitCamera(dt) {
     const wR = WEAPONS[equippedArms.RIGHT];
     drawArmShotLine('LEFT', wL, target, targetCore, dist, leftPredLine, leftPredMat);
     drawArmShotLine('RIGHT', wR, target, targetCore, dist, rightPredLine, rightPredMat);
-  } else if (aimPoint) {
-    dist = aimPoint.point.distanceTo(mech.pos);
-    const wL = WEAPONS[equippedArms.LEFT];
-    const wR = WEAPONS[equippedArms.RIGHT];
-    // 射線は弾道に合わせる（直射の弾は重力で落ちる道筋、榴弾は放物線）
-    drawArmShotLine('LEFT', wL, aimPoint, null, dist, leftPredLine, leftPredMat);
-    drawArmShotLine('RIGHT', wR, aimPoint, null, dist, rightPredLine, rightPredMat);
   } else {
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }
 
-  const armTarget = (target && target.alive) ? target : aimPoint;
+  const armTarget = (target && target.alive) ? target : null;
   const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armTarget, dist, dt);
   const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armTarget, dist, dt);
   updateStableImpactPreview(armTarget, dt);
@@ -28869,12 +28891,6 @@ function updateLockOnAndOrbitCamera(dt) {
     lockStageLabel.textContent = tx('lock.locked_label');
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
-  } else if (aimPoint && !lockSystem.captureCandidate) {
-    reticleTag.textContent = tx('lock.free_fire_tag', { dist: dist.toFixed(0) });
-    reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = tx('lock.free_fire_label');
-    lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
-    lockFill.style.width = '100%';
   } else if (lockSystem.captureCandidate) {
     reticleTag.textContent = tx('lock.capturing_tag', { pct: Math.round(captureRatio * 100) });
     reticleTag.classList.remove('hidden');
@@ -28962,6 +28978,7 @@ function updateEnemies(dt, elapsedSec) {
           if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
             { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
+            noteCrashUnitBlocked(e);   // 衝突ダメージの判定（11f-crash.js）
             e.vel.x = 0;
             e.vel.z = 0;
           }
@@ -28992,12 +29009,15 @@ function updateEnemies(dt, elapsedSec) {
       e.pos.x = nextX;
       e.pos.z = nextZ;
     } else if (!pointCollidesObstacle2D(nextX, e.pos.z, enemyPad)) {
+      noteCrashUnitBlocked(e, 0, -Math.sign(e.vel.z), Math.abs(e.vel.z));
       e.pos.x = nextX;
       e.vel.z = 0;
     } else if (!pointCollidesObstacle2D(e.pos.x, nextZ, enemyPad)) {
+      noteCrashUnitBlocked(e, -Math.sign(e.vel.x), 0, Math.abs(e.vel.x));
       e.pos.z = nextZ;
       e.vel.x = 0;
     } else {
+      noteCrashUnitBlocked(e);
       e.vel.x = 0;
       e.vel.z = 0;
     }
@@ -29202,12 +29222,12 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
 
 // その腕でいま撃ったときの弾の道筋と射線判定。
 //   返り値 { points, end, endKind, clear }（target がいない・近接武器なら null）
-//   clear: 狙った相手に届く（射程外の相手は、最大射程までの間に障害物がない）。狙う地点（マニュアル射撃）は常に true
+//   clear: 狙った相手に届く（射程外の相手は、最大射程までの間に障害物がない）
 function computeShotPath(armKey, weapon, target, shooter = mech) {
   if (!target || !target.alive || !weapon || weapon.isMelee) return null;
   const key = (shooter.isLocal ? 'L' : (shooter.id || 'R')) + ':' + armKey;
   const cached = shotPathCache.get(key);
-  const tpos = target.isAimPoint ? target.point : target.pos;
+  const tpos = target.pos;
   const ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
   if (cached && cached.tick === simTick && cached.target === target && cached.code === weapon.code &&
       cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs) {
@@ -29222,10 +29242,10 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
     if (shooter.isLocal) impact = computePlayerGrenadeImpact(weapon, target);
     else { const c = clampArenaXZ(target.pos.x, target.pos.z, 4); impact = new THREE.Vector3(c.x, getGroundHeightAt(c.x, c.z), c.z); }
     const arc = traceGrenadeArc(start, impact, ENEMY_GRENADE_SPEC.arcHeight, ignoreObs);
-    res = { points: arc.points, end: arc.end, endKind: arc.blocked ? 'BLOCKED' : 'TARGET', clear: target.isAimPoint || !arc.blocked };
+    res = { points: arc.points, end: arc.end, endKind: arc.blocked ? 'BLOCKED' : 'TARGET', clear: !arc.blocked };
   } else {
     const muzzle = getArmMuzzleWorldPos(armKey, shooter);
-    const core = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+    const core = getEnemyCoreCenter(target);
     const aimPos = core.clone();
     const tof = muzzle.distanceTo(aimPos) / weapon.bulletSpeed;
     aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
@@ -29233,7 +29253,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
     const dir = aimPos.sub(muzzle).normalize();
     const points = [];
     const r = simulateBulletPath(muzzle, dir, weapon.bulletSpeed, weapon.maxRange, {
-      targetCenter: target.isAimPoint ? null : core,
+      targetCenter: core,
       targetRadius: target.isPlayerTarget ? mech.hitRadius : (target.hitRadius || 1.2),
       targetEnemy: target,
       hitEnemies: shooter.isLocal,   // 自機の弾はほかの敵にも当たる（敵弾は自機にだけ当たる）
@@ -29241,7 +29261,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       points
     });
     const targetDist = muzzle.distanceTo(core);
-    const clear = target.isAimPoint || r.kind === 'TARGET' || r.kind === 'ENEMY' ||
+    const clear = r.kind === 'TARGET' || r.kind === 'ENEMY' ||
       r.traveled >= Math.min(targetDist, weapon.maxRange) - 0.5;
     res = { points, end: r.point, endKind: r.kind, clear };
   }
@@ -30806,6 +30826,7 @@ function updateSimulation(dt, elapsedSec) {
 
   updateChaseCamera(dt);
   updateStatusHud(dt);
+  updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
 }
 
 // ============================================================================
@@ -33110,6 +33131,7 @@ const GAME_PARTS = [
   'js/game/11c-wreck-explosion.js',
   'js/game/11d-drone.js',
   'js/game/11e-rival.js',
+  'js/game/11f-crash.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

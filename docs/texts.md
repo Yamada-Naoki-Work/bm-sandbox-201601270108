@@ -343,8 +343,6 @@ HTML を含みます（`<b>` と色クラス）。
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
 | lock.locked_label | LOCKED | LOCKED |
 | lock.capturing_tag | CAPTURING {pct}% | CAPTURING {pct}% |
-| lock.free_fire_label | MANUAL FIRE：レティクル方向へ射撃 | MANUAL FIRE: firing at the reticle |
-| lock.free_fire_tag | MANUAL {dist}m | MANUAL {dist}m |
 | fb.target_locked | TARGET LOCKED: {name} | TARGET LOCKED: {name} |
 | fb.swipe_unlock | スワイプ解除：フリー視点へ移行 | Swipe release: switched to free view |
 

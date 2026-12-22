@@ -1,3 +1,7 @@
+Ver.1.02.00206
+- Crash damage for all units (you, the rival, ground mechs, drones): when at least half of the current horizontal momentum comes from outside (hits, blasts) rather than your own movement, hitting an obstacle or the map wall at 12 m/s or more deals damage scaled by speed (40 + 8 per m/s over 12) and plays a violent destruction effect at the contact surface (sparks, wall debris, dust, shock ring). Landings are excluded. Tunable in the parameter editor (CRASH_*).
+- Removed the no-lock (manual) firing from Stable Burst Mode / cover: weapons fire only at a locked target. The MANUAL FIRE display and its texts are gone.
+
 Ver.1.02.00205
 - Mechs (yours and the rival's) now bend their knees when stepping up/down ledges (scaled by step height) and when landing from a height (scaled by fall speed, 8-30 m/s), then straighten over CROUCH_RECOVER_TIME (0.35 s at full bend). Visual only. Tunable in the parameter editor.
 

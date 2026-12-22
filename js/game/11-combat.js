@@ -176,8 +176,11 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, -1);
   const maxKnockSpeed = 28.0;
+  const vx0 = enemy.vel.x, vz0 = enemy.vel.z;
   enemy.vel.x = THREE.MathUtils.clamp(enemy.vel.x + dir.x * impactForce, -maxKnockSpeed, maxKnockSpeed);
   enemy.vel.z = THREE.MathUtils.clamp(enemy.vel.z + dir.z * impactForce, -maxKnockSpeed, maxKnockSpeed);
+  // 外から受けた勢い（衝突ダメージの判定。11f-crash.js）
+  addExternalVelocity(enemy.kind === 'RIVAL' && enemy.mech ? enemy.mech : enemy, enemy.vel.x - vx0, enemy.vel.z - vz0);
 }
 
 function applyImpactImpulseToPlayer(impactForce, impulseDir) {
@@ -193,8 +196,10 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);
   const maxPlayerKnock = 26.0;
+  const vx0 = mech.vel.x, vz0 = mech.vel.z;
   mech.vel.x = THREE.MathUtils.clamp(mech.vel.x + dir.x * impactForce, -maxPlayerKnock, maxPlayerKnock);
   mech.vel.z = THREE.MathUtils.clamp(mech.vel.z + dir.z * impactForce, -maxPlayerKnock, maxPlayerKnock);
+  addExternalVelocity(mech, mech.vel.x - vx0, mech.vel.z - vz0);   // 外から受けた勢い（衝突ダメージの判定。11f-crash.js）
   kickSpringCamera(-dir.x * impactForce * 0.25, 0, -dir.z * impactForce * 0.35);
 }
 
@@ -466,28 +471,10 @@ function spawnEnemyGrenade(enemy, targetPos) {
   showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
-// target: 敵（真下の地面に落とす）か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）。
-// 狙う地点のときは、クロスヘアの指す地点（建物の壁や屋上も含む）にちょうど落ちるよう、放物線の終点をそこに合わせる
-// （弾は一定の高さ arcHeight の放物線を一定時間 flightTime で飛ぶので、終点を決めれば射出角度が決まる）。
-// 何にも当たらない空を指しているときや最大射程より遠いときは、その方向の最大射程の地面に落とす。
+// target: 敵（真下の地面に落とす）
 function computePlayerGrenadeImpact(weapon, target) {
-  let impactPos;
-  if (target.isAimPoint) {
-    impactPos = target.point.clone();
-    const hx = impactPos.x - mech.pos.x;
-    const hz = impactPos.z - mech.pos.z;
-    const hd = Math.hypot(hx, hz);
-    if (target.hitKind === 'SKY' || hd > weapon.maxRange) {
-      const k = hd > 1e-3 ? Math.min(hd, weapon.maxRange) / hd : 0;
-      impactPos.set(mech.pos.x + hx * k, 0, mech.pos.z + hz * k);
-      impactPos.y = getGroundHeightAt(impactPos.x, impactPos.z);
-    }
-    { const c = clampArenaXZ(impactPos.x, impactPos.z, 4); impactPos.x = c.x; impactPos.z = c.z; }
-  } else {
-    const { x: tx0, z: tz0 } = clampArenaXZ(target.pos.x, target.pos.z, 4);
-    impactPos = new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
-  }
-  return impactPos;
+  const { x: tx0, z: tz0 } = clampArenaXZ(target.pos.x, target.pos.z, 4);
+  return new THREE.Vector3(tx0, getGroundHeightAt(tx0, tz0), tz0);
 }
 
 // shooter: 投げる機体（省略時は自機）。自機以外（ライバル機・対人VS の相手）の榴弾は敵の榴弾として飛び、自機に当たる
@@ -504,7 +491,7 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
   updateTracerMesh(mesh, startPos, new THREE.Vector3(gx - startPos.x, 0, gz - startPos.z));
   scene.add(mesh);
 
-  const marker = createGrenadeDangerMarker(gx, gz, target.isAimPoint ? impactPos.y : null);
+  const marker = createGrenadeDangerMarker(gx, gz, null);
   const flightTime = ENEMY_GRENADE_SPEC.flightTime;
   const trail = createVaporTrail({
     maxPoints: 52,
@@ -522,7 +509,7 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
   activeGrenades.push({
     isPlayerGrenade: true,
     ignoreObs: getCoverIgnoreObstacle(mech),   // カバー中は接触している遮蔽物を越えて飛ぶ
-    targetEnemy: target.isAimPoint ? null : target,
+    targetEnemy: target,
     sourceEnemyPos: mech.pos.clone(),
     startPos,
     impactPos,

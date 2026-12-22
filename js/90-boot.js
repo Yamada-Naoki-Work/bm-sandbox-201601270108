@@ -29,6 +29,7 @@ const GAME_PARTS = [
   'js/game/11c-wreck-explosion.js',
   'js/game/11d-drone.js',
   'js/game/11e-rival.js',
+  'js/game/11f-crash.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

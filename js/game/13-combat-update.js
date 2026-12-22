@@ -13,94 +13,8 @@ const ENEMY_MECH_ENGAGE_RANGE = 135;
 const ENEMY_MECH_SHOT_SPEED = 42.0;
 const ENEMY_GRENADE_ARC_RETRY = 0.6;   // 榴弾の放物線が塞がっていたときの再判定までの秒数
 
-// ---- 安定射撃モードの自由射撃（ロックオンなしでレティクル方向へ撃つ）---------------------------
-// レティクル（画面の照準位置）からカメラの向きに光線を飛ばし、最初に当たった建物・地面・敵の地点を狙う。
-// 何にも当たらなければ FREE_AIM_MAX_DIST 先の点。照準合わせ（lockDuration）は飛ばす。
-// ※ カメラはこの端末だけのものなので、対人VS では狙う地点をコマンドで送る必要がある（いまは自機だけ）
-const FREE_AIM_MAX_DIST = 400;
-const FREE_AIM_ENEMY_RADIUS = 1.4;     // 敵に当たったとみなす球の半径（胴体の中心から）
-const FREE_AIM_GROUND_STEP = 1.5;      // 地面との交点を探す刻み（m）
-const freeAimTarget = {
-  isAimPoint: true,                    // 敵ではなく「狙う地点」であることの印（updateArmWeapon / fireArmShot）
-  alive: true,
-  name: '',
-  point: new THREE.Vector3(),          // 狙う地点
-  pos: new THREE.Vector3(),            // 地点の真下の地面（距離計算や地面基準の処理用）
-  vel: new THREE.Vector3(),
-  hitKind: 'SKY',                      // 'ENEMY' / 'WALL' / 'GROUND' / 'SKY'
-  hitEnemy: null
-};
-const _freeAimRaycaster = new THREE.Raycaster();
-const _freeAimNdc = new THREE.Vector2();
-const _freeAimTmp = new THREE.Vector3();
-
-function updateReticleAimPoint() {
-  _freeAimNdc.set(layoutState.currentReticleFracX * 2 - 1, 0);   // レティクルは画面の縦の中央
-  _freeAimRaycaster.setFromCamera(_freeAimNdc, camera);
-  const origin = _freeAimRaycaster.ray.origin;
-  const dir = _freeAimRaycaster.ray.direction;
-  let best = FREE_AIM_MAX_DIST;
-  let kind = 'SKY';
-  let hitEnemy = null;
-  // カメラは機体の後ろにあるので、カメラと機体の間にあるもの（カメラの後ろの建物や地面）は狙わない。
-  // 光線上で機体のいちばん近くの位置より先だけを見る
-  _freeAimTmp.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z).sub(origin);
-  const tMin = Math.max(0, _freeAimTmp.dot(dir)) + 0.5;
-
-  _freeAimRaycaster.far = FREE_AIM_MAX_DIST;
-  const wallHits = _freeAimRaycaster.intersectObjects(raycastWalls, false);
-  const coverObs = getCoverIgnoreObstacle(mech);
-  for (let i = 0; i < wallHits.length; i++) {
-    if (wallHits[i].distance < tMin) continue;
-    if (coverObs && wallHits[i].object === coverObs.mesh) continue;   // カバー中の遮蔽物は狙う先にしない
-    if (wallHits[i].distance < best) { best = wallHits[i].distance; kind = 'WALL'; }
-    break;
-  }
-
-  // 敵: 胴体の中心の球と光線の交点
-  for (let i = 0; i < enemies.length; i++) {
-    const e = enemies[i];
-    if (!e.alive) continue;
-    const c = getEnemyCoreCenter(e);
-    _freeAimTmp.copy(c).sub(origin);
-    const along = _freeAimTmp.dot(dir);
-    if (along <= tMin || along - FREE_AIM_ENEMY_RADIUS > best) continue;
-    const perp2 = _freeAimTmp.lengthSq() - along * along;
-    const r2 = FREE_AIM_ENEMY_RADIUS * FREE_AIM_ENEMY_RADIUS;
-    if (perp2 > r2) continue;
-    const t = along - Math.sqrt(r2 - perp2);
-    if (t > tMin && t < best) { best = t; kind = 'ENEMY'; hitEnemy = e; }
-  }
-
-  // 地面（起伏あり）: 刻みながら地面より下に入った区間を探し、二分法で詰める
-  if (dir.y < 0 || voxelTerrain.enabled) {
-    let prevT = tMin;
-    for (let t = tMin + FREE_AIM_GROUND_STEP; t <= best; t += FREE_AIM_GROUND_STEP) {
-      const x = origin.x + dir.x * t, y = origin.y + dir.y * t, z = origin.z + dir.z * t;
-      if (y < getGroundHeightAt(x, z)) {
-        let lo = prevT, hi = t;
-        for (let k = 0; k < 8; k++) {
-          const mid = (lo + hi) * 0.5;
-          const my = origin.y + dir.y * mid;
-          if (my < getGroundHeightAt(origin.x + dir.x * mid, origin.z + dir.z * mid)) hi = mid;
-          else lo = mid;
-        }
-        if (hi < best) { best = hi; kind = 'GROUND'; hitEnemy = null; }
-        break;
-      }
-      prevT = t;
-    }
-  }
-
-  freeAimTarget.point.copy(origin).addScaledVector(dir, best);
-  freeAimTarget.pos.set(freeAimTarget.point.x, getGroundHeightAt(freeAimTarget.point.x, freeAimTarget.point.z), freeAimTarget.point.z);
-  freeAimTarget.hitKind = kind;
-  freeAimTarget.hitEnemy = hitEnemy;
-  return freeAimTarget;
-}
-
 // shooter: 撃つ機体（省略時は自機）。自機以外（ライバル機）の弾は敵弾として飛び、自機に当たる
-// target は敵か、狙う地点（freeAimTarget。安定射撃モードの自由射撃）
+// target は敵（ロックオンした目標）
 let lastLockLabelTarget = null;   // 「-LOCK ON-」を出した目標（同じ目標には続けて出さない）
 
 // replay: 対人VS で相手の端末が撃った弾を、こちらで同じ位置・向きで撃ち直すとき（15b-net-match.js の netReplayShot）
@@ -115,7 +29,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
   if (replay) {
     baseDir = replay.dirs[0].clone();
   } else {
-    const aimPos = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+    const aimPos = getEnemyCoreCenter(target);
     const dist = muzzle.distanceTo(aimPos);
     const tof = dist / weapon.bulletSpeed;
     aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
@@ -190,9 +104,6 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   const weaponCode = shooter.equippedArms[armKey];
   const w = WEAPONS[weaponCode];
   if (!w) return { ratio: 1, ready: true, outOfRange: false, firing: false };
-  // 狙う地点（自由射撃）: 近接武器は使わない。照準合わせ・射程・射線の確認は飛ばす
-  if (target && target.isAimPoint && w.isMelee) target = null;
-  const isAimPoint = Boolean(target && target.isAimPoint);
 
   if (armState.recoilTimer > 0) {
     armState.recoilTimer = Math.max(0, armState.recoilTimer - dt);
@@ -210,8 +121,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   // 照準合わせ（lockDuration）: ロックオン成立で残り時間を lockDuration にし、
   // ロックオン中かつリロードが終わっているあいだだけ減らす。0 になるまで射撃しない。
   // ロックが外れたら破棄し、次のロックオン（や武器換装）で数え直す。
-  if (!hasTarget || w.isMelee || isAimPoint) {
-    // 自由射撃でも null に戻しておく（次にロックオンしたときは照準合わせを最初から数える）
+  if (!hasTarget || w.isMelee) {
     armState.aimRemaining = null;
   } else {
     if (armState.aimRemaining === null) armState.aimRemaining = Math.max(0, w.lockDuration);
@@ -223,16 +133,16 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       armState.aimRemaining = Math.max(0, armState.aimRemaining - dt * getStableBurstAimSpeedMul(shooter));
     }
   }
-  const firstShotRatio = (w.isMelee || w.lockDuration <= 0 || isAimPoint)
+  const firstShotRatio = (w.isMelee || w.lockDuration <= 0)
     ? 1.0
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
   // 安定射撃モード（固定中）は、ロックオンした目標が最大射程より遠くても撃つ（最小射程は変えない）
   const beyondMaxOk = isFiringStance(shooter);   // カバー中も同じ
-  const inRange = hasTarget && (isAimPoint || (dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk)));
+  const inRange = hasTarget && dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk);
   // 射程外の表示は、射程外でも撃てる場合（安定射撃モード）も出す（途中から重力で落ちて届かないことがあるため）
-  const outOfRange = hasTarget && !isAimPoint && (dist < w.minRange || dist > w.maxRange);
+  const outOfRange = hasTarget && (dist < w.minRange || dist > w.maxRange);
 
   if (w.isMelee) {
     const isRecoiling = armState.recoilTimer > 0 || armState.pendingReload;
@@ -257,14 +167,12 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       }
     }
   } else if (target && target.alive && inRange) {
-    // 射線判定は実際の弾の飛び方で行う（computeShotPath）。マニュアル射撃（狙う地点）は判定しない
-    const shotPath = isAimPoint ? null : computeShotPath(armKey, w, target, shooter);
-    const clearShot = isAimPoint || Boolean(shotPath && shotPath.clear);
+    // 射線判定は実際の弾の飛び方で行う（computeShotPath）
+    const shotPath = computeShotPath(armKey, w, target, shooter);
+    const clearShot = Boolean(shotPath && shotPath.clear);
     if (clearShot) {
       armState.acquireTimer += dt;
-      if (isAimPoint) {
-        armState.lockProgress = 1.0;
-      } else if (armState.acquireTimer >= w.lockStartTime) {
+      if (armState.acquireTimer >= w.lockStartTime) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
@@ -397,10 +305,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const target = lockSystem.lockedTarget;
   let dist = 0;
-  // 安定射撃モード（固定中）でロックオンしていなければ、レティクルの指す地点へ撃つ（マニュアル射撃）。
-  // マニュアル射撃は指をロングタップ／スワイプしているあいだだけ（指を離してもモードは続くが撃たない）。ロックオン中の射撃は従来どおり
-  const freeFire = !(target && target.alive) && isFiringStance(mech) && isStableBurstAiming();
-  const aimPoint = freeFire ? updateReticleAimPoint() : null;
+  // 撃つのはロックオンした目標だけ（安定射撃モードのロックオンなしの射撃＝マニュアル射撃は 00206 で削除）
 
   if (target && target.alive) {
     const targetCore = getEnemyCoreCenter(target);
@@ -429,19 +334,12 @@ function updateLockOnAndOrbitCamera(dt) {
     const wR = WEAPONS[equippedArms.RIGHT];
     drawArmShotLine('LEFT', wL, target, targetCore, dist, leftPredLine, leftPredMat);
     drawArmShotLine('RIGHT', wR, target, targetCore, dist, rightPredLine, rightPredMat);
-  } else if (aimPoint) {
-    dist = aimPoint.point.distanceTo(mech.pos);
-    const wL = WEAPONS[equippedArms.LEFT];
-    const wR = WEAPONS[equippedArms.RIGHT];
-    // 射線は弾道に合わせる（直射の弾は重力で落ちる道筋、榴弾は放物線）
-    drawArmShotLine('LEFT', wL, aimPoint, null, dist, leftPredLine, leftPredMat);
-    drawArmShotLine('RIGHT', wR, aimPoint, null, dist, rightPredLine, rightPredMat);
   } else {
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }
 
-  const armTarget = (target && target.alive) ? target : aimPoint;
+  const armTarget = (target && target.alive) ? target : null;
   const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armTarget, dist, dt);
   const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armTarget, dist, dt);
   updateStableImpactPreview(armTarget, dt);
@@ -469,12 +367,6 @@ function updateLockOnAndOrbitCamera(dt) {
     lockStageLabel.textContent = tx('lock.locked_label');
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
-  } else if (aimPoint && !lockSystem.captureCandidate) {
-    reticleTag.textContent = tx('lock.free_fire_tag', { dist: dist.toFixed(0) });
-    reticleTag.classList.remove('hidden');
-    lockStageLabel.textContent = tx('lock.free_fire_label');
-    lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
-    lockFill.style.width = '100%';
   } else if (lockSystem.captureCandidate) {
     reticleTag.textContent = tx('lock.capturing_tag', { pct: Math.round(captureRatio * 100) });
     reticleTag.classList.remove('hidden');
@@ -562,6 +454,7 @@ function updateEnemies(dt, elapsedSec) {
           if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
             { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
+            noteCrashUnitBlocked(e);   // 衝突ダメージの判定（11f-crash.js）
             e.vel.x = 0;
             e.vel.z = 0;
           }
@@ -592,12 +485,15 @@ function updateEnemies(dt, elapsedSec) {
       e.pos.x = nextX;
       e.pos.z = nextZ;
     } else if (!pointCollidesObstacle2D(nextX, e.pos.z, enemyPad)) {
+      noteCrashUnitBlocked(e, 0, -Math.sign(e.vel.z), Math.abs(e.vel.z));
       e.pos.x = nextX;
       e.vel.z = 0;
     } else if (!pointCollidesObstacle2D(e.pos.x, nextZ, enemyPad)) {
+      noteCrashUnitBlocked(e, -Math.sign(e.vel.x), 0, Math.abs(e.vel.x));
       e.pos.z = nextZ;
       e.vel.x = 0;
     } else {
+      noteCrashUnitBlocked(e);
       e.vel.x = 0;
       e.vel.z = 0;
     }
@@ -802,12 +698,12 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
 
 // その腕でいま撃ったときの弾の道筋と射線判定。
 //   返り値 { points, end, endKind, clear }（target がいない・近接武器なら null）
-//   clear: 狙った相手に届く（射程外の相手は、最大射程までの間に障害物がない）。狙う地点（マニュアル射撃）は常に true
+//   clear: 狙った相手に届く（射程外の相手は、最大射程までの間に障害物がない）
 function computeShotPath(armKey, weapon, target, shooter = mech) {
   if (!target || !target.alive || !weapon || weapon.isMelee) return null;
   const key = (shooter.isLocal ? 'L' : (shooter.id || 'R')) + ':' + armKey;
   const cached = shotPathCache.get(key);
-  const tpos = target.isAimPoint ? target.point : target.pos;
+  const tpos = target.pos;
   const ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
   if (cached && cached.tick === simTick && cached.target === target && cached.code === weapon.code &&
       cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs) {
@@ -822,10 +718,10 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
     if (shooter.isLocal) impact = computePlayerGrenadeImpact(weapon, target);
     else { const c = clampArenaXZ(target.pos.x, target.pos.z, 4); impact = new THREE.Vector3(c.x, getGroundHeightAt(c.x, c.z), c.z); }
     const arc = traceGrenadeArc(start, impact, ENEMY_GRENADE_SPEC.arcHeight, ignoreObs);
-    res = { points: arc.points, end: arc.end, endKind: arc.blocked ? 'BLOCKED' : 'TARGET', clear: target.isAimPoint || !arc.blocked };
+    res = { points: arc.points, end: arc.end, endKind: arc.blocked ? 'BLOCKED' : 'TARGET', clear: !arc.blocked };
   } else {
     const muzzle = getArmMuzzleWorldPos(armKey, shooter);
-    const core = target.isAimPoint ? target.point.clone() : getEnemyCoreCenter(target);
+    const core = getEnemyCoreCenter(target);
     const aimPos = core.clone();
     const tof = muzzle.distanceTo(aimPos) / weapon.bulletSpeed;
     aimPos.addScaledVector(target.vel, Math.min(0.6, tof * 0.72));
@@ -833,7 +729,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
     const dir = aimPos.sub(muzzle).normalize();
     const points = [];
     const r = simulateBulletPath(muzzle, dir, weapon.bulletSpeed, weapon.maxRange, {
-      targetCenter: target.isAimPoint ? null : core,
+      targetCenter: core,
       targetRadius: target.isPlayerTarget ? mech.hitRadius : (target.hitRadius || 1.2),
       targetEnemy: target,
       hitEnemies: shooter.isLocal,   // 自機の弾はほかの敵にも当たる（敵弾は自機にだけ当たる）
@@ -841,7 +737,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       points
     });
     const targetDist = muzzle.distanceTo(core);
-    const clear = target.isAimPoint || r.kind === 'TARGET' || r.kind === 'ENEMY' ||
+    const clear = r.kind === 'TARGET' || r.kind === 'ENEMY' ||
       r.traveled >= Math.min(targetDist, weapon.maxRange) - 0.5;
     res = { points, end: r.point, endKind: r.kind, clear };
   }

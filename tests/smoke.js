@@ -855,7 +855,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 16. 安定射撃モードの照準: 長押しの指のまま視点移動・ロックオンなしでレティクル方向へ射撃・榴弾はクロスヘアの地点へ ---
+  // --- 16. 安定射撃モードの照準: 長押しの指のまま視点移動・ロックオンなしでは撃たない ---
   if (want('16')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
@@ -877,7 +877,7 @@ async function openPage(browser, opts = {}) {
       const fired = [];
       const origSpawn = spawnProjectile;
       spawnProjectile = function (startPos, dir, speed, ...rest) {
-        if (rest[2]) fired.push({ pos: startPos.clone(), vel: dir.clone().multiplyScalar(speed), aim: freeAimTarget.point.clone() });
+        if (rest[2]) fired.push({ pos: startPos.clone(), vel: dir.clone().multiplyScalar(speed), aim: null });
         return origSpawn.call(this, startPos, dir, speed, ...rest);
       };
       let anchoredStep = -1, firstShotStep = -1;
@@ -891,14 +891,7 @@ async function openPage(browser, opts = {}) {
       out.anchoredStep = anchoredStep;
       out.shotDelaySteps = firstShotStep - anchoredStep;
       const fwd = new THREE.Vector3(-Math.sin(mech.yaw), 0, -Math.cos(mech.yaw));
-      out.aimAhead = +freeAimTarget.point.clone().sub(mech.pos).setY(0).dot(fwd).toFixed(1);
-      out.freeFire = { fired: fired.length, kind: freeAimTarget.hitKind, locked: Boolean(lockSystem.lockedTarget), aimL: lockSystem.left.aimRemaining, tag: reticleTag.textContent };
-      if (fired.length) {
-        const p = fired[0];
-        const v = p.vel.clone().normalize();
-        const want = p.aim.clone().sub(p.pos).normalize();
-        out.freeFire.angleDeg = +(Math.acos(Math.min(1, v.dot(want))) * 180 / Math.PI).toFixed(1);
-      }
+      out.freeFire = { fired: fired.length, locked: Boolean(lockSystem.lockedTarget), tag: reticleTag.textContent, line: leftPredLine.visible || rightPredLine.visible };
       // 長押しの指のまま動かすと視点が回り、安定射撃モードは続く
       const yaw0 = mech.yaw;
       input.active = true; input.mode = 'LONG_TAP'; input.startX = 100; input.startY = 400; input.lastX = 100; input.lastY = 400;
@@ -918,27 +911,13 @@ async function openPage(browser, opts = {}) {
       for (let i = 0; i < 4; i++) { handleStableBurstSwipe(6, 0); updateLocalInput(performance.now()); window.__step(1); }
       out.lockAfterBig = Boolean(lockSystem.lockedTarget);
       out.phaseAfterUnlock = mech.stableBurst.phase;
-      // 榴弾: クロスヘアの指す地面に落ちるよう終点が合う
-      lockSystem.manualUnlockCooldown = 999;
-      const grArm = ARM_WEAPON_POOLS.LEFT.includes('GR') ? 'LEFT' : 'RIGHT';
-      queueMechCommand(mech, { type: 'EQUIP', arm: grArm, weapon: 'GR' });
-      updateLocalInput(performance.now()); window.__step(1);
-      const grState = grArm === 'LEFT' ? lockSystem.left : lockSystem.right;
-      grState.reloadTimer = 0; grState.pendingReload = false; grState.recoilTimer = 0; grState.burstRemaining = 0;
-      mech.pitch = FREE_PITCH_MAX * 0.6;   // 下向き（地面を指す。pitch は正が下）
-      const g0 = activeGrenades.length;
-      let aimAtLaunch = null;
-      for (let i = 0; i < 40 && activeGrenades.length === g0; i++) { aimAtLaunch = freeAimTarget.point.clone(); updateLocalInput(performance.now()); window.__step(1); }
-      const g = activeGrenades.slice(g0).find((x) => x.isPlayerGrenade);
-      out.grenade = g ? { grArm, kind: freeAimTarget.hitKind, miss: +g.impactPos.distanceTo(freeAimTarget.point).toFixed(2), dist: +Math.hypot(g.impactPos.x - mech.pos.x, g.impactPos.z - mech.pos.z).toFixed(1) } : { grArm, none: true, eq: mech.equippedArms };
       input.active = false; input.mode = 'IDLE';
       return out;
     });
-    check('安定射撃の照準: ロックオンなしでもレティクル方向へすぐ撃つ（照準合わせなし）',
-      r.phase === 'ANCHORED' && r.aimAhead > 1 && r.freeFire.fired > 0 && r.anchoredStep >= 0 && r.shotDelaySteps >= 0 && r.shotDelaySteps <= 3 && !r.freeFire.locked && r.freeFire.aimL === null && r.freeFire.angleDeg < 3 && /MANUAL/.test(r.freeFire.tag), r);
+    check('安定射撃の照準: ロックオンしていなければ撃たない（マニュアル射撃は削除）。射線も MANUAL の表示も出さない',
+      r.phase === 'ANCHORED' && r.anchoredStep >= 0 && r.freeFire.fired === 0 && !r.freeFire.locked && !r.freeFire.line && !/MANUAL/.test(r.freeFire.tag), r);
     check('安定射撃の照準: 長押しの指のまま視点が回り、モードは続く', Math.abs(r.swipe.dYaw) > 0.05 && r.swipe.phase === 'ANCHORED' && r.swipe.drift > 50, r.swipe);
     check('安定射撃の照準: ロックオン中は少しの指の動きでは外れず、大きく動かすと外れる', r.lockAfterSmall && !r.lockAfterBig && r.phaseAfterUnlock === 'ANCHORED', r);
-    check('安定射撃の照準: 榴弾はクロスヘアの指す地点に落ちる', r.grenade && !r.grenade.none && r.grenade.kind !== 'SKY' && r.grenade.miss < 0.3, r.grenade);
     check('安定射撃の照準: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
@@ -1009,27 +988,28 @@ async function openPage(browser, opts = {}) {
       const a2 = arm(); const st2 = updateArmWeapon(gunArm, a2, tgt, farDist, 0.016, mech);
       out.beyondStable = { phase: mech.stableBurst.phase, shots, outOfRange: st2.outOfRange };
       fireArmShot = origFire;
-      // (4) 予兆円: 範囲ダメージの武器（ATR・GR）だけ、予想着弾地点に爆発半径の円（マニュアル射撃なので指を触れている）
-      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999;
+      // (4) 予兆円: 範囲ダメージの武器（ATR・GR）だけ、ロックオンした目標の予想着弾地点に爆発半径の円
+      lockSystem.manualUnlockCooldown = 999;
       input.active = true; input.mode = 'LONG_TAP'; input.longTapFired = true; input.startX = input.lastX = 100; input.startY = input.lastY = 400;
-      mech.yaw += Math.PI; mech.pitch = FREE_PITCH_MAX * 0.5;
+      tgt.pos.set(mech.pos.x - Math.sin(mech.yaw) * 30, 0, mech.pos.z - Math.cos(mech.yaw) * 30); tgt.pos.y = getGroundHeightAt(tgt.pos.x, tgt.pos.z); tgt.homeX = tgt.pos.x; tgt.homeZ = tgt.pos.z; tgt.patrolR = 0; tgt.vel.set(0, 0, 0);
+      resetLockState(tgt);
       const atrArm = ARM_WEAPON_POOLS.LEFT.includes('ATR') ? 'LEFT' : 'RIGHT';
       const otherArm = atrArm === 'LEFT' ? 'RIGHT' : 'LEFT';
       queueMechCommand(mech, { type: 'EQUIP', arm: atrArm, weapon: 'ATR' });
       if (ARM_WEAPON_POOLS[otherArm].includes('AR')) queueMechCommand(mech, { type: 'EQUIP', arm: otherArm, weapon: 'AR' });
       hold(6);
       const mk = stableImpactPreview[atrArm];
-      out.atrPreview = mk ? { vis: mk.group.visible, miss: +mk.group.position.clone().setY(0).distanceTo(freeAimTarget.point.clone().setY(0)).toFixed(2), scale: +mk.group.scale.x.toFixed(3), kind: freeAimTarget.hitKind } : null;
+      out.atrPreview = mk ? { vis: mk.group.visible, miss: +mk.group.position.clone().setY(0).distanceTo((computeShotPath(atrArm, WEAPONS.ATR, tgt, mech) || { end: tgt.pos }).end.clone().setY(0)).toFixed(2), scale: +mk.group.scale.x.toFixed(3) } : null;
       const om = stableImpactPreview[otherArm];
       out.otherPreviewVisible = Boolean(om && om.group.visible);
-      // GR: 放物線の終点 = クロスヘアの地点
+      // GR: 放物線の終点 = 目標の足元
       const grArm = ARM_WEAPON_POOLS.LEFT.includes('GR') ? 'LEFT' : 'RIGHT';
       queueMechCommand(mech, { type: 'EQUIP', arm: grArm, weapon: 'GR' });
       hold(3);
       const gm = stableImpactPreview[grArm];
-      out.grPreview = gm ? { vis: gm.group.visible, miss: +gm.group.position.clone().setY(0).distanceTo(freeAimTarget.point.clone().setY(0)).toFixed(2) } : null;
+      out.grPreview = gm ? { vis: gm.group.visible, miss: +gm.group.position.clone().setY(0).distanceTo(tgt.pos.clone().setY(0)).toFixed(2) } : null;
       // 安定射撃モードを抜けると消える
-      input.active = false; input.mode = 'IDLE';
+      input.active = false; input.mode = 'IDLE'; clearLockPreservingView(null, false);
       queueMechCommand(mech, { type: 'TAP' }); window.__step(2);
       out.afterExit = [stableImpactPreview.LEFT, stableImpactPreview.RIGHT].filter(Boolean).some((m) => m.group.visible);
       return out;
@@ -1038,14 +1018,14 @@ async function openPage(browser, opts = {}) {
     check('弾の重力: ロック可能距離の中なら狙った高さに届き、外だと落ちる', r.errInRange !== null && Math.abs(r.errInRange) < 0.25 && r.errBeyond !== null && r.errBeyond < -2, r);
     check('安定射撃: 最大射程より遠いロックオン目標にも撃つ（通常は撃たない。射程外の表示は出す）',
       r.targetPlaced && r.beyondNormal.shots === 0 && r.beyondStable.phase === 'ANCHORED' && r.beyondStable.shots > 0 && r.beyondStable.outOfRange, r);
-    check('安定射撃: ATR の予想着弾地点に爆発半径の予兆円（範囲ダメージのない武器には出さない）',
-      r.atrPreview && r.atrPreview.vis && r.atrPreview.miss < 1.5 && Math.abs(r.atrPreview.scale - 7.0 / 8.15) < 0.01 && !r.otherPreviewVisible, r);
-    check('安定射撃: 榴弾の予兆円はクロスヘアの地点、モードを抜けると消える', r.grPreview && r.grPreview.vis && r.grPreview.miss < 0.3 && !r.afterExit, r);
+    check('安定射撃: ATR の予想着弾地点（射線の終点）に爆発半径の予兆円（範囲ダメージのない武器には出さない）',
+      r.atrPreview && r.atrPreview.vis && r.atrPreview.miss < 3 && Math.abs(r.atrPreview.scale - 7.0 / 8.15) < 0.01 && !r.otherPreviewVisible, r);
+    check('安定射撃: 榴弾の予兆円は目標の足元、モードを抜けると消える', r.grPreview && r.grPreview.vis && r.grPreview.miss < 3 && !r.afterExit, r);
     check('弾の重力・予兆円: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 
-  // --- 18. 安定射撃モード: 指が触れているあいだだけマニュアル射撃・肩越しズーム・射線は弾道どおり／ジャンプの着地で JUMP が残らない ---
+  // --- 18. 安定射撃モード: 肩越しズーム・ロックオンなしでは射線を出さない／ジャンプの着地で JUMP が残らない ---
   if (want('18')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
@@ -1079,7 +1059,7 @@ async function openPage(browser, opts = {}) {
       const endY = Math.max(ys[0], ys[ys.length - 1]);
       out.grLine = { n: pts.count, apexAbove: +(Math.max(...ys) - endY).toFixed(1), visible: leftPredLine.visible };
       const rp = rightPredLine.geometry.attributes.position;
-      out.directLine = { n: rp.count, visible: rightPredLine.visible, endToAim: +new THREE.Vector3(rp.getX(rp.count - 1), rp.getY(rp.count - 1), rp.getZ(rp.count - 1)).distanceTo(freeAimTarget.point).toFixed(2) };
+      out.directLine = { n: rp.count, visible: rightPredLine.visible };
       // 指を離す: モードは続くが、マニュアル射撃は止まり、ズームも戻る
       let shots = 0;
       const origSpawn = spawnProjectile;
@@ -1110,8 +1090,7 @@ async function openPage(browser, opts = {}) {
     });
     check('ジャンプの着地で JUMP が残らない', r.jumped === 'JUMP' && r.afterLanding === 'IDLE', r);
     check('安定射撃: 指を触れているあいだは肩越しにズーム（画角・距離が縮む）', r.phase === 'ANCHORED' && r.zoom.z > 0.95 && r.zoom.fovRatio < 0.75 && r.zoom.distRatio < 0.75, r.zoom);
-    check('安定射撃: マニュアル射撃の射線は弾道どおり（榴弾は放物線、直射は着弾点まで）',
-      r.grLine.visible && r.grLine.n > 10 && r.grLine.apexAbove > 10 && r.directLine.visible && r.directLine.n > 2 && r.directLine.endToAim < 1.5, r);
+    check('安定射撃: ロックオンしていなければ指を触れていても射線は出さない（マニュアル射撃は削除）', !r.grLine.visible && !r.directLine.visible, r);
     check('安定射撃: 指を離すとモードは続くがマニュアル射撃は止まり、ズームも戻る',
       r.released.phase === 'ANCHORED' && r.released.shots === 0 && r.released.zoom === 0 && !/MANUAL/.test(r.released.tag) && !r.released.lineVisible, r.released);
     check('安定射撃: 指を離していてもロックオン中は撃つ', r.lockedFireWithoutFinger.firing, r);
@@ -2582,6 +2561,54 @@ async function openPage(browser, opts = {}) {
     });
     check('ホーム画面アプリ: 縦横を往復しても入れ直しの案内と表示の補正を出さない', !r.cls && !r.open, r);
     check('ホーム画面アプリの判定: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 46. 衝突ダメージ: 外から受けた勢いが半分以上で、障害物へ 12m/秒以上でぶつかるとダメージと破壊のエフェクト ---
+  if (want('46')) {
+    const { page, errors, ctx } = await openPage(browser);
+    await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn');
+    const r = await page.evaluate(() => {
+      enemyAttackEnabled = false;
+      window.__step(60);
+      const obs = obstacles.filter((o) => o.halfW > 1 && o.halfD > 0.3).sort((a, b) => Math.hypot(a.x - mech.pos.x, a.z - mech.pos.z) - Math.hypot(b.x - mech.pos.x, b.z - mech.pos.z))[0];
+      const out = { obs: obs && { x: obs.x, z: obs.z, hw: obs.halfW, hd: obs.halfD } };
+      // 障害物の +z 側の面から 3m 離れて置き、-z 向き（障害物へ）に吹き飛ばす
+      const place = () => { mech.pos.set(obs.x, getGroundHeightAt(obs.x, obs.z + obs.halfD + MECH_RADIUS + 3), obs.z + obs.halfD + MECH_RADIUS + 3); mech.vel.set(0, 0, 0); mech.state = 'IDLE'; mech.yaw = 0; window.__step(30); mech.crashExt = null; mech.hp = mech.maxHp; };
+      const sparksBefore = () => frictionSparks.length;
+      // (1) 被弾で吹き飛ばされて激突 → ダメージ
+      place();
+      const s0 = sparksBefore();
+      applyImpactImpulseToPlayer(26, new THREE.Vector3(0, 0, -1));
+      let crash = null;
+      for (let i = 0; i < 40 && !crash; i++) { window.__step(1); if (mech.lastCrash && mech.lastCrash.t > simTime - 0.2) crash = mech.lastCrash; }
+      out.knock = { crash, hp: mech.hp, sparks: frictionSparks.length - s0 };
+      // (2) 自分のダッシュで同じくらいの速さでぶつかる → ダメージなし
+      mech.lastCrash = null; place();
+      execTap(mech, {});
+      const v0 = Math.hypot(mech.vel.x, mech.vel.z);
+      for (let i = 0; i < 40; i++) window.__step(1);
+      out.own = { v0: +v0.toFixed(1), crash: mech.lastCrash, hp: mech.hp };
+      // (3) 外からの勢いでも遅ければダメージなし
+      mech.lastCrash = null; place();
+      applyImpactImpulseToPlayer(10, new THREE.Vector3(0, 0, -1));
+      for (let i = 0; i < 60; i++) window.__step(1);
+      out.slow = { crash: mech.lastCrash, hp: mech.hp };
+      // (4) 地上の敵メカも同じ
+      const e = enemies.find((x) => x.alive && x.kind !== 'DRONE' && x.kind !== 'RIVAL');
+      if (e) {
+        e.pos.set(obs.x, getGroundHeightAt(obs.x, obs.z + obs.halfD + 4), obs.z + obs.halfD + MECH_RADIUS + 1.6); e.homeX = e.pos.x; e.homeZ = e.pos.z; e.patrolR = 0; e.vel.set(0, 0, 0); e.crashExt = null;
+        const hp0 = e.hp;
+        applyImpactImpulseToEnemy(e, 28, new THREE.Vector3(0, 0, -1));
+        for (let i = 0; i < 30; i++) window.__step(1);
+        out.enemy = { crash: e.lastCrash || null, dhp: hp0 - e.hp };
+      }
+      return out;
+    });
+    check('衝突ダメージ: 被弾で吹き飛ばされて障害物に激突するとダメージと破壊のエフェクト（火花など）', r.knock.crash && r.knock.crash.speed >= 12 && r.knock.hp < 1000 && r.knock.sparks > 15, r);
+    check('衝突ダメージ: 自分のダッシュでぶつかってもダメージなし・外からの勢いでも遅ければなし', r.own.v0 > 20 && !r.own.crash && r.own.hp === 1000 && !r.slow.crash && r.slow.hp === 1000, r);
+    check('衝突ダメージ: 地上の敵メカも吹き飛ばされて激突するとダメージ', r.enemy && r.enemy.crash && r.enemy.dhp > 0, r.enemy);
+    check('衝突ダメージ: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 
