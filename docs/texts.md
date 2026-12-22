@@ -142,6 +142,16 @@
 | net.cam_unavailable | この接続（http）ではカメラを使えません。「写真で読む」で相手の画面のQRを撮ってください | The camera is not available on this connection (http). Use "Read from photo" to take a picture of the QR |
 | net.cam_error | カメラを起動できません（{name}）。「写真で読む」を使ってください | Cannot start the camera ({name}). Use "Read from photo" |
 | net.scan_hint | QRを枠の中に大きく入れてください（20〜30cm ほど離すとピントが合います） | Fit the QR inside the frame (hold it about 20-30 cm away to focus) |
+| net.hs_next_note | 相手が Wi-Fi につないだのを確かめてから押してください（つなぐ前に出した招待QRには、相手が使える経路が入らないことがあります） | Press this after the other player has joined the Wi-Fi (an invite QR made before that may not include a route they can use) |
+| net.wifi_read | ホストの Wi-Fi の接続用QRを読みました。ゲームからは Wi-Fi に直接つなげないので、次のどちらかでつないでください | You scanned the host's Wi-Fi QR. The game cannot join Wi-Fi by itself, so join in one of these ways |
+| net.wifi_way_camera | Ⓐ おすすめ: ホームに戻り、スマホの標準のカメラアプリでホストのQRを読んで、出てきた通知をタップ（パスワードの入力は不要） | A (recommended): go to the home screen, scan the host's QR with the phone's standard camera app and tap the notification (no password typing) |
+| net.wifi_steps_ios | Ⓑ 下の「パスワードをコピー」を押してから、設定 → Wi-Fi →「{ssid}」を選び、パスワード欄に貼り付けて「接続」 | B: tap "Copy password" below, then Settings → Wi-Fi → choose "{ssid}", paste into the password field and tap Join |
+| net.wifi_steps_android | Ⓑ 下の「パスワードをコピー」を押してから、設定 → ネットワークとインターネット → Wi-Fi →「{ssid}」を選び、パスワード欄に貼り付けて「接続」 | B: tap "Copy password" below, then Settings → Network & internet → Wi-Fi → choose "{ssid}", paste into the password field and tap Connect |
+| net.wifi_copy | 🔑 パスワードをコピー | 🔑 Copy password |
+| net.wifi_copied | パスワードをコピーしました（画面には出しません） | Password copied (not shown on screen) |
+| net.wifi_copy_fail | コピーできませんでした。Ⓐ の標準のカメラアプリでつないでください | Could not copy. Join with the standard camera app (A) |
+| net.wifi_then | つないだら（Wi-Fi のマークがホストの名前になったら）ゲームに戻り、ホストに「次へ（招待のQRを出す）」を押してもらってから、下のボタンで招待QRを読んでください | After joining (when the Wi-Fi shows the host's name), come back to the game, ask the host to press "Next (show the invite QR)", then scan the invite QR with the button below |
+| net.wifi_resume | つないだので招待QRを読む | Joined: scan the invite QR |
 | net.scan_wifi_qr | これは Wi-Fi の接続用のQRです。先にスマホの標準のカメラアプリで読んで Wi-Fi につないでから、ここでホストの招待QRを読んでください | This is a Wi-Fi QR. First scan it with the phone's own camera app to join the Wi-Fi, then scan the host's invite QR here |
 | net.scan_wrong_qr | 対人VS の招待・返事のQRではありません。相手の画面の「対人VS」のQRを読んでください | This is not a VS invite or reply QR. Scan the VS QR on the other screen |
 | net.photo_fail | 写真からQRを読み取れませんでした。QR全体が大きく写るように撮り直してください | Could not read a QR from the photo. Retake it with the whole QR large in the frame |

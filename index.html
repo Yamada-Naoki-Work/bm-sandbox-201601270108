@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00236.20261223_02-43-29">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00237.20261223_02-50-42">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop" id="introBackdrop"></div>
   <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
@@ -404,8 +404,20 @@
             <div class="share-qr-code" id="netHsQr"></div>
             <div class="pilot-setup-desc" data-i18n="net.hs_join_desc"></div>
             <button type="button" class="menu-area-btn" id="netHsEditBtn" data-i18n="net.hs_edit">ネットワーク名とパスワードを変更</button>
+            <div class="pilot-setup-desc" data-i18n="net.hs_next_note">相手が Wi-Fi につないだのを確かめてから押してください</div>
             <button type="button" class="menu-area-btn" id="netHsNextBtn" data-i18n="net.hs_next">次へ（招待のQRを出す）</button>
           </div>
+          <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
+        </div>
+        <!-- 参加側がゲームの読み取りでホストの Wi-Fi の QR を読んだとき（00228）: つなぎ方を出して、招待の QR の読み取りに戻る -->
+        <div data-net-panel="wifijoin" hidden>
+          <div class="pilot-setup-desc" data-i18n="net.wifi_read">ホストの Wi-Fi の接続用QRを読みました。ゲームからは Wi-Fi に直接つなげないので、次のどちらかでつないでください</div>
+          <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名（端末名）</span><b id="netWifiSsid"></b></div>
+          <div class="net-hs-steps" data-i18n="net.wifi_way_camera"></div>
+          <div class="net-hs-steps" id="netWifiSteps"></div>
+          <button type="button" class="menu-area-btn" id="netWifiCopyBtn" data-i18n="net.wifi_copy">🔑 パスワードをコピー</button>
+          <div class="pilot-setup-desc" data-i18n="net.wifi_then"></div>
+          <button type="button" class="menu-area-btn net-start-btn" id="netWifiResumeBtn" data-i18n="net.wifi_resume">つないだので招待QRを読む</button>
           <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
         </div>
         <div data-net-panel="offer" hidden>
@@ -690,7 +702,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00236.20261223_02-43-29</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00237.20261223_02-50-42</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -706,35 +718,35 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00237.20261223_02-50-42"></script>
 </body>
 </html>

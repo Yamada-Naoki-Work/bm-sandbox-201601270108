@@ -262,16 +262,17 @@ async function netStartHost() {
 }
 
 function netStartJoin() {
-  netOpenScanner(tx('net.scan_invite'), async (text) => {
-    netShowPanel('answer');
-    netSetStatus(tx('net.creating'));
-    try {
-      const answer = await BMNet.acceptInvite(text);
-      netEl('netAnswerQr').innerHTML = buildShareQrSvg(answer, NET_QR_EC_LEVEL);
-      netEl('netAnswerQr').dataset.code = answer;
-      netSetStatus(tx('net.wait_host_scan'));
-    } catch (e) { netShowError(e); }
-  });
+  netOpenScanner(tx('net.scan_invite'), netOnInviteScanned, 'join');
+}
+async function netOnInviteScanned(text) {
+  netShowPanel('answer');
+  netSetStatus(tx('net.creating'));
+  try {
+    const answer = await BMNet.acceptInvite(text);
+    netEl('netAnswerQr').innerHTML = buildShareQrSvg(answer, NET_QR_EC_LEVEL);
+    netEl('netAnswerQr').dataset.code = answer;
+    netSetStatus(tx('net.wait_host_scan'));
+  } catch (e) { netShowError(e); }
 }
 
 function netScanAnswer() {
@@ -362,9 +363,62 @@ function netClassifyScan(text) {
   if (/^WIFI:/i.test(text)) return 'wifi';
   return 'other';
 }
+// WIFI:T:WPA;S:名前;P:パスワード;; を読む（\ の後ろの1文字はそのまま）
+function netParseWifiQr(text) {
+  const out = {};
+  const body = String(text).replace(/^WIFI:/i, '');
+  let key = '', val = '', inVal = false;
+  for (let i = 0; i < body.length; i++) {
+    const ch = body[i];
+    if (ch === '\\' && i + 1 < body.length) { (inVal ? (val += body[++i]) : (key += body[++i])); continue; }
+    if (!inVal && ch === ':') { inVal = true; continue; }
+    if (ch === ';') { if (key) out[key.toUpperCase()] = val; key = ''; val = ''; inVal = false; continue; }
+    if (inVal) val += ch; else key += ch;
+  }
+  return { ssid: out.S || '', pass: out.P || '', type: out.T || '' };
+}
+
+// 参加側がゲームの読み取りでホストの Wi-Fi の QR を読んだとき（00228）。
+// ブラウザのゲームからは Wi-Fi につなげないので、つなぎ方（標準のカメラ／パスワードをコピーして設定から）を出し、
+// つないだら同じ読み取り（招待の QR）に戻れるようにする。パスワードは画面に出さない（00224 の方針）
+function netShowWifiJoin(text) {
+  const wifi = netParseWifiQr(text);
+  netLobby.wifiPass = wifi.pass;
+  netLobby.resumeScan = { title: netEl('netScanTitle').textContent, cb: netLobby.scanTarget };
+  netCloseScanner();
+  netLobby.scanTarget = null;
+  if (navigator.vibrate) navigator.vibrate(30);
+  netShowPanel('wifijoin');
+  netEl('netWifiSsid').textContent = wifi.ssid || '?';
+  const ssidParam = { ssid: wifi.ssid || '?' };
+  netEl('netWifiSteps').textContent = /Android/i.test(navigator.userAgent) ? tx('net.wifi_steps_android', ssidParam) : tx('net.wifi_steps_ios', ssidParam);
+  netEl('netWifiCopyBtn').hidden = !wifi.pass;
+}
+async function netCopyWifiPass() {
+  const pass = netLobby.wifiPass || '';
+  let ok = false;
+  try { await navigator.clipboard.writeText(pass); ok = true; } catch (e) {
+    // 古いブラウザ: 見えない入力欄からコピー
+    const ta = document.createElement('textarea');
+    ta.value = pass; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+    ta.remove();
+  }
+  netSetStatus(ok ? tx('net.wifi_copied') : tx('net.wifi_copy_fail'));
+}
+function netResumeInviteScan() {
+  const r = netLobby.resumeScan;
+  netLobby.resumeScan = null;
+  if (r && r.cb) netOpenScanner(r.title, r.cb);
+  else netStartJoin();
+}
+
 function netHandleScanText(text) {
   const kind = netClassifyScan(text);
   if (kind === 'signal') { netDeliverScan(text); return true; }
+  // 参加の読み取り中に Wi-Fi の QR: つなぎ方の画面へ（ホストの返事の読み取りなど、それ以外では案内だけ）
+  if (kind === 'wifi' && netLobby.scanTarget && netLobby.scanPurpose === 'join') { netShowWifiJoin(text); return true; }
   if (kind && netLobby.lastScanNote !== text) {
     netLobby.lastScanNote = text;
     netSetStatus(kind === 'wifi' ? tx('net.scan_wifi_qr') : tx('net.scan_wrong_qr'));
@@ -372,8 +426,9 @@ function netHandleScanText(text) {
   return false;
 }
 
-async function netOpenScanner(title, onText) {
+async function netOpenScanner(title, onText, purpose = '') {
   netLobby.scanTarget = onText;
+  netLobby.scanPurpose = purpose;
   netLobby.lastScanNote = null;
   netShowPanel('scan');
   netEl('netScanTitle').textContent = title;
@@ -443,6 +498,8 @@ function netScanFromPhoto(file) {
   click('netHideEmblemBtn', toggleNetPeerEmblem);
   document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);
+  click('netWifiCopyBtn', netCopyWifiPass);
+  click('netWifiResumeBtn', netResumeInviteScan);
   click('netScanAnswerBtn', netScanAnswer);
   click('netPhotoBtn', () => netEl('netPhotoInput').click());
   click('netScanCancelBtn', () => { netCloseScanner(); netShowPanel(BMNet.role === 'host' ? 'offer' : 'choose'); });

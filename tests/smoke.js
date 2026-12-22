@@ -3031,7 +3031,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 51. 対人VS の QR 読み取り（偽のカメラ）: Wi-Fi の QR は案内を出して読み続け、招待の QR は小さく傾いて写っても読める ---
+  // --- 51. 対人VS の QR 読み取り（偽のカメラ）: Wi-Fi の QR はつなぎ方の画面を出して招待の読み取りに戻り、招待の QR は小さく傾いて写っても読める ---
   if (want('51')) {
     const os = require('os');
     const { execFileSync } = require('child_process');
@@ -3065,9 +3065,14 @@ async function openPage(browser, opts = {}) {
       await p.route(/three(\.min)?\.js/, (r) => r.fulfill({ body: fs.readFileSync(process.env.THREE_JS, 'utf8'), headers: { 'Content-Type': 'application/javascript', 'Access-Control-Allow-Origin': '*' } }));
       await p.goto(`http://localhost:${server.address().port}/dist/BallisticMessiah.html?area=TEST_ARENA`);
       await p.waitForFunction(() => typeof netOpenScanner === 'function', null, { timeout: 60000, polling: 100 });
-      await p.evaluate(() => { window.__scanned = null; openNetLobby(); netOpenScanner('test', (t) => { window.__scanned = t; }); });
-      out.wifiNote = await p.waitForFunction(() => document.getElementById('netStatus').textContent.includes('Wi-Fi'), null, { timeout: 8000, polling: 100 }).then(() => true, () => false);
+      // 「参加する」の読み取りで Wi-Fi の QR → つなぎ方の画面（ネットワーク名・パスワードのコピー）→「招待QRを読む」で読み取りに戻る（00228）
+      await p.evaluate(() => { window.__scanned = null; openNetLobby(); netOpenScanner('test', (t) => { window.__scanned = t; }, 'join'); });
+      out.wifiNote = await p.waitForFunction(() => !document.querySelector('[data-net-panel="wifijoin"]').hidden, null, { timeout: 8000, polling: 100 }).then(() => true, () => false);
+      out.wifiPanel = await p.evaluate(() => ({ ssid: document.getElementById('netWifiSsid').textContent, steps: document.getElementById('netWifiSteps').textContent,
+        passHidden: !document.querySelector('#netOverlay').innerText.includes('secret123'), pass: netLobby.wifiPass, copyBtn: !document.getElementById('netWifiCopyBtn').hidden, camStopped: !netLobby.scanStream }));
       out.notTakenAsInvite = await p.evaluate(() => window.__scanned === null);
+      out.parse = await p.evaluate(() => netParseWifiQr('WIFI:S:My\\;Net\\:1;T:WPA;P:p\\\\a\\"ss;H:false;;'));
+      await p.click('#netWifiResumeBtn');
       out.read = await p.waitForFunction(() => window.__scanned, null, { timeout: 15000, polling: 100 }).then(() => true, () => false);
       out.text = await p.evaluate(() => window.__scanned);
       out.res = await p.evaluate(() => { const t = netLobby.scanStream; return t ? null : 'closed'; });
@@ -3076,7 +3081,9 @@ async function openPage(browser, opts = {}) {
       await camBrowser.close(); server.close();
       out.match = out.text === code;
     } catch (e) { out.fail = e.message; }
-    check('対人VS の読み取り: Wi-Fi の QR は「カメラアプリで読んで」と案内し、招待として扱わない', out.wifiNote && out.notTakenAsInvite, out);
+    const wp = out.wifiPanel || {}, pr = out.parse || {};
+    check('対人VS の読み取り: 参加の読み取りで Wi-Fi の QR → つなぎ方の画面（ネットワーク名・設定の手順・パスワードはコピーだけで画面に出さない）、招待として扱わない', out.wifiNote && out.notTakenAsInvite && wp.ssid === 'BM-Host' && wp.steps.includes('BM-Host') && wp.passHidden && wp.pass === 'secret123' && wp.copyBtn && wp.camStopped, out);
+    check('対人VS の読み取り: Wi-Fi の QR の文字の解釈（\\ ; : " のエスケープ）', pr.ssid === 'My;Net:1' && pr.pass === 'p\\a"ss' && pr.type === 'WPA', pr);
     check('対人VS の読み取り: 小さく傾いてぼけた招待の QR（誤り訂正 L）も読み、カメラを止める', out.read && out.match && out.res === 'closed' && out.guide && out.errors.length === 0, out);
   }
 
