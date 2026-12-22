@@ -2313,15 +2313,17 @@ async function openPage(browser, opts = {}) {
         destroyed: mech.isDestroyed, shown: !rv.classList.contains('hidden'),
         title: rv.querySelector('.respawn-engage-title').textContent, count: document.getElementById('respawnCountdown').textContent,
         killer: !ki.classList.contains('hidden'), pilot: ki.querySelector('.killer-pilot').textContent, mech: ki.querySelector('.killer-mech').textContent,
-        weapon: ki.querySelector('.killer-weapon').textContent, emblem: !!ki.querySelector('.killer-emblem svg')
+        weapon: ki.querySelector('.killer-weapon').textContent, emblem: !!ki.querySelector('.killer-emblem svg'), atrName: WEAPONS.ATR.name
       };
       window.__step(60);
       applyRespawnCameraBeforeRender();
       const camDist = camera.position.distanceTo(rival.mech.pos);
       const fwd = new THREE.Vector3(-Math.sin(rival.mech.yaw), 0, -Math.cos(rival.mech.yaw));
       const toCam = camera.position.clone().sub(rival.mech.pos).setY(0).normalize();
+      camera.updateMatrixWorld();
+      const bb = new THREE.Box3().setFromObject(rival.rig.root), mid = bb.getCenter(new THREE.Vector3()).project(camera);
       restoreRespawnCameraAfterRender();
-      out.respawn.cam = { dist: +camDist.toFixed(2), front: +fwd.dot(toCam).toFixed(2), count1s: document.getElementById('respawnCountdown').textContent };
+      out.respawn.cam = { midY: +mid.y.toFixed(2), dist: +camDist.toFixed(2), front: +fwd.dot(toCam).toFixed(2), count1s: document.getElementById('respawnCountdown').textContent };
       window.__step(100);   // 2.68 秒: まだ待機中
       out.respawn.at268 = mech.isDestroyed;
       window.__step(30);    // 3.18 秒: 再出撃
@@ -2337,7 +2339,7 @@ async function openPage(browser, opts = {}) {
     check('撃破の表示は -TARGET NEUTRALIZED-（青緑）。DESTROYED! は出ない', r.kill.labels.includes('-TARGET NEUTRALIZED-') && !r.kill.labels.some((t) => /DESTROYED/.test(t)) && /45, 212, 191|2dd4bf/i.test(String(r.kill.color)), r.kill);
     check('メサイアをロックオンすると敵メサイア名称情報（エンブレム・パイロット名・メサイア名）を描く', r.messiah.drawn && r.messiah.drawn.pilot === r.messiah.profile.pilot && r.messiah.drawn.mech === r.messiah.profile.mech, r.messiah);
     check('撃破されると -ENGAGE READY- と 03.00s からのカウントダウン', r.respawn.destroyed && r.respawn.shown && r.respawn.title === '-ENGAGE READY-' && /^0[23]\.\d\ds$/.test(r.respawn.count) && /^0[12]\.\d\ds$/.test(r.respawn.cam.count1s), r.respawn);
-    check('メサイアに撃破されると、そのパイロット・メサイア名・エンブレム・とどめの武器を出し、カメラはその機体の正面から映す', r.respawn.killer && r.respawn.pilot === r.messiah.profile.pilot && r.respawn.mech === r.messiah.profile.mech && r.respawn.emblem && /ATR|重/.test(r.respawn.weapon + '') && r.respawn.weapon.length > 3 && r.respawn.cam.dist < 16 && r.respawn.cam.front > 0.5, r.respawn);
+    check('メサイアに撃破されると、そのパイロット・メサイア名・エンブレム・とどめの武器名（「とどめ」の文字なし）を出し、カメラはその機体の正面から上下中央に映す', r.respawn.killer && r.respawn.pilot === r.messiah.profile.pilot && r.respawn.mech === r.messiah.profile.mech && r.respawn.emblem && r.respawn.weapon === r.respawn.atrName && Math.abs(r.respawn.cam.midY) < 0.08 && r.respawn.cam.dist < 16 && r.respawn.cam.front > 0.5, r.respawn);
     check('再出撃まで 3 秒（2.68 秒ではまだ待機、3.18 秒で再出撃し表示が消える）', r.respawn.at268 === true && r.respawn.after.destroyed === false && !r.respawn.after.shown, r.respawn);
     check('メサイア以外に撃破されたら撃破者の表示は出さない（-ENGAGE READY- は出す）', r.plain.shown && !r.plain.killer, r.plain);
     // 市街地の天候: メインメニューで 3 種から選べ、光・空・窓明かりが変わる（保存）

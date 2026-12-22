@@ -17,7 +17,7 @@ const RESPAWN_CAM_DIST_END = 9.5;
 const RESPAWN_CAM_ANGLE_START = 0.75;   // 機体の正面からの角度（ラジアン）: 始め → 終わり（正面へ回り込む）
 const RESPAWN_CAM_ANGLE_END = -0.2;
 const RESPAWN_CAM_HEIGHT = 0.9;         // カメラの高さ（地面から m。低い位置から見上げる）
-const RESPAWN_CAM_LOOK_UP = 2.9;        // 見る点の高さ（足元から m。機体が画面の下寄りに入り、上に表示の余白ができる）
+const RESPAWN_CAM_LOOK_UP = 1.8;        // 見る点の高さ（足元から m）。機体のモデルの大きさが測れないときだけ使う。ふだんはモデルの上下の真ん中を見る（画面の上下中央に入る）
 const RESPAWN_CAM_FOV = 50;             // 寄りの画角（度）
 
 const respawnView = {
@@ -26,8 +26,10 @@ const respawnView = {
   killer: null,        // 撃破したメサイア（敵ユニット）。null ならカメラは通常のまま
   weapon: null,        // とどめの武器のコード
   elapsed: 0,
-  saved: null          // 差し替える前のカメラ
+  saved: null,         // 差し替える前のカメラ
+  lookUp: RESPAWN_CAM_LOOK_UP   // 見る点の高さ（足元から m）。撃破時に機体のモデルの上下の真ん中を測る
 };
+const _rvBox = new THREE.Box3();
 
 const respawnViewEl = document.getElementById('respawnView');
 const respawnCountEl = document.getElementById('respawnCountdown');
@@ -47,8 +49,15 @@ function startRespawnView(killerEntity, weaponCode) {
       killerInfoEl.querySelector('.killer-emblem').innerHTML = pilotEmblemSvg(k.profile.emblem);
       killerInfoEl.querySelector('.killer-pilot').textContent = k.profile.pilot;
       killerInfoEl.querySelector('.killer-mech').textContent = k.profile.mech;
-      killerInfoEl.querySelector('.killer-weapon').textContent = w ? tx('respawn.finisher', { weapon: w.name }) : '';
+      killerInfoEl.querySelector('.killer-weapon').textContent = w ? w.name : '';   // 武器の名前だけ（「とどめ」の文字は付けない）
     }
+  }
+  // 見る点: 撃破者のモデルの上下の真ん中（機体が画面の上下中央に入る）
+  respawnView.lookUp = RESPAWN_CAM_LOOK_UP;
+  const root = respawnView.killer && respawnView.killer.rig && respawnView.killer.rig.root;
+  if (root) {
+    _rvBox.setFromObject(root);
+    if (!_rvBox.isEmpty()) respawnView.lookUp = THREE.MathUtils.clamp((_rvBox.min.y + _rvBox.max.y) / 2 - respawnView.killer.mech.pos.y, 0.5, 4);
   }
   syncRespawnViewDom();
 }
@@ -90,7 +99,7 @@ function applyRespawnCameraBeforeRender() {
   const cx = p.x - Math.sin(ang) * dist, cz = p.z - Math.cos(ang) * dist;
   const cy = Math.max(getGroundHeightAt(cx, cz), p.y) + RESPAWN_CAM_HEIGHT;
   camera.position.set(cx, cy, cz);
-  _rvTarget.set(p.x, p.y + RESPAWN_CAM_LOOK_UP, p.z);
+  _rvTarget.set(p.x, p.y + respawnView.lookUp, p.z);
   camera.lookAt(_rvTarget);
   camera.fov = RESPAWN_CAM_FOV;
   camera.updateProjectionMatrix();

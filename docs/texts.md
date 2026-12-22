@@ -277,7 +277,6 @@
 |---|---|---|
 | respawn.engage_ready | -ENGAGE READY- | -ENGAGE READY- |
 | respawn.killed_by | KILLED BY | KILLED BY |
-| respawn.finisher | とどめ: {weapon} | Finisher: {weapon} |
 | rival.pilot | クロウ | Crow |
 | rival.mech | TA-17 雷電 | TA-17 RAIDEN |
 | weather.night | 夜の曇天 | Overcast night |

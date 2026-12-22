@@ -1,3 +1,6 @@
+Ver.1.02.00196
+- Killer camera: the killer's weapon is shown by name only (no "Finisher:" prefix), and the camera now aims at the vertical middle of the killer's model so it sits at the screen's vertical center.
+
 Ver.1.02.00195
 - Removed the lock-on distance below the reticle circle (the same distance is already shown under the target frame). The MANUAL / CAPTURING tags still appear there.
 
