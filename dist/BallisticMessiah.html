@@ -2120,8 +2120,8 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 .respawn-view { position: absolute; inset: 0; pointer-events: none; z-index: 14; opacity: 0.8; }
 .respawn-view.hidden { display: none; }
 .respawn-engage {
-  /* 縦横とも同じ決まり: 行動の通知（.action-toast、下端が中心から 112px 上）のすぐ下から並べる */
-  position: absolute; left: 0; right: 0; top: calc(50% - 104px);
+  /* 縦画面: 行動の通知（.action-toast、下端が中心から 112px 上・高さ約 24px）のすぐ上に置く（下の機体に被らないように） */
+  position: absolute; left: 0; right: 0; bottom: calc(50% + 142px);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   color: rgb(var(--c-red-500));
   /* 暗い縁取り（光彩ではない。下へわずかにずらした影） */
@@ -2129,7 +2129,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   font-family: -apple-system, sans-serif;
 }
 .respawn-engage-title { font-size: 20px; font-weight: 900; letter-spacing: 0.04em; }
-.respawn-countdown { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+.respawn-countdown { line-height: 1; font-size: 17px;   /* 大きさは JS が上の文字と同じ幅に合わせる（fitRespawnCountdown） */ font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
 .killer-info {
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);   /* 下の SWAP ボタン・自分の名前と重ならない高さ */
@@ -2143,18 +2143,21 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 @media (orientation: landscape) {
   /* 横画面: -ENGAGE READY- は左上、撃破者の表示は右上（右上のボタンの下）。中央を機体に空ける */
   .respawn-engage {
-    top: calc(env(safe-area-inset-top, 0px) + 44px); left: max(18px, env(safe-area-inset-left, 0px) + 12px); right: auto;
+    top: calc(env(safe-area-inset-top, 0px) + 44px); bottom: auto; left: max(18px, env(safe-area-inset-left, 0px) + 12px); right: auto;
     align-items: flex-start;
   }
+  /* 撃破者の表示: 画面の右半分の中央。大きさは縦画面の 1.5 倍。エンブレムが左、文字は左詰め。機体は左半分の中央に入る */
   .killer-info {
-    top: calc(env(safe-area-inset-top, 0px) + 44px); bottom: auto;
-    right: max(18px, env(safe-area-inset-right, 0px) + 12px); left: auto; transform: none;
-    align-items: flex-end; gap: 2px; max-width: 42vw;
+    left: 75%; right: auto; top: 50%; bottom: auto; transform: translate(-50%, -50%);
+    align-items: flex-start; gap: 4px; max-width: 48vw;
   }
-  .killer-row { flex-direction: row-reverse; }
-  .killer-text { align-items: flex-end; text-align: right; }
-  .killer-emblem { width: 38px; height: 38px; }
-  .killer-mech { font-size: 16px; }
+  .killer-info .killer-kicker { font-size: 15px; }
+  .killer-info .killer-row { gap: 14px; }
+  .killer-info .killer-text { align-items: flex-start; text-align: left; }
+  .killer-info .killer-emblem { width: 69px; height: 69px; }
+  .killer-info .killer-pilot { font-size: 18px; }
+  .killer-info .killer-mech { font-size: 27px; }
+  .killer-info .killer-weapon { font-size: 16.5px; }
 }
 /* 撃破の画面のあいだは SWAP ボタンを出さない（縦横とも。撃破中は使わない） */
 body.respawn-screen .center-swap-btn { visibility: hidden; }
@@ -2879,7 +2882,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00199.20261222_10-52-46</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00200.20261222_11-01-34</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -31942,13 +31945,25 @@ function measureKillerModel() {
   respawnView.height = THREE.MathUtils.clamp(_rvBox.max.y - _rvBox.min.y, 1, 10);
 }
 
-// 機体を入れる画面の範囲: 画面の上半分にある表示（行動の通知・-ENGAGE READY-・横画面の撃破者の表示）の下端から、
-// 下半分にある表示（縦画面の撃破者の表示）の上端まで。下半分に表示が無ければ画面の下端の少し上まで
+// カウントダウンの数字の幅を、直上の「-ENGAGE READY-」と同じにする（縦横共通）
+function fitRespawnCountdown() {
+  const title = respawnViewEl && respawnViewEl.querySelector('.respawn-engage-title');
+  if (!title || !respawnCountEl) return;
+  respawnCountEl.style.fontSize = '20px';
+  const tw = title.getBoundingClientRect().width, cw = respawnCountEl.getBoundingClientRect().width;
+  if (tw > 0 && cw > 0) respawnCountEl.style.fontSize = `${(20 * tw / cw).toFixed(1)}px`;
+}
+
+// 機体を入れる画面の範囲（縦: 上下の空き、横: 左右の位置）。
+// 縦画面: 画面の上半分にある表示（行動の通知・-ENGAGE READY-）の下端から、下半分にある表示（撃破者の表示）の上端まで。
+// 横画面: 撃破者の表示が右半分の中央にあるので、機体は左半分の中央。上下は左上の表示・行動の通知の下端から画面の下端の少し上まで
 function measureRespawnBand() {
-  const h = window.innerHeight || 1;
+  const h = window.innerHeight || 1, w = window.innerWidth || 1;
+  const landscape = w > h;
   let top = h * 0.12, bottom = h - 16;
   const els = [respawnCountEl, document.getElementById('actionToast')];
-  if (killerInfoEl && !killerInfoEl.classList.contains('hidden')) els.push(killerInfoEl);
+  if (!landscape && killerInfoEl && !killerInfoEl.classList.contains('hidden')) els.push(killerInfoEl);
+  const ndcX = landscape && killerInfoEl && !killerInfoEl.classList.contains('hidden') ? -0.5 : 0;
   for (const el of els) {
     if (!el) continue;
     const r = el.getBoundingClientRect();
@@ -31957,7 +31972,7 @@ function measureRespawnBand() {
     else bottom = Math.min(bottom, r.top - 8);
   }
   if (bottom - top < h * 0.15) { top = h * 0.3; bottom = h * 0.7; }
-  respawnView.band = { ndcY: 1 - (top + bottom) / h, frac: (bottom - top) / h };
+  respawnView.band = { ndcY: 1 - (top + bottom) / h, frac: (bottom - top) / h, ndcX };
 }
 
 function stopRespawnView() {
@@ -31984,7 +31999,7 @@ function updateRespawnView(frameDt) {
   respawnView.elapsed += frameDt;
   respawnView.remaining = Math.max(0, Math.min(RESPAWN_VIEW_COUNTDOWN, getPlayerRespawnWait() - respawnView.elapsed));
   syncRespawnViewDom();
-  if (!wasShown && isRespawnScreenShown()) measureRespawnBand();
+  if (!wasShown && isRespawnScreenShown()) { fitRespawnCountdown(); measureRespawnBand(); }
 }
 
 // 撃破者カメラの位置・見る点・上へ向ける角度（画面の上下の位置合わせ）。映していないときは null
@@ -32010,7 +32025,10 @@ function getRespawnCamView() {
   _rvTarget.set(p.x, p.y + respawnView.lookUp, p.z);
   // 見る点を画面の band.ndcY に置く: カメラを上へ（ndcY が負なら）傾ける
   const pitch = Math.atan(-band.ndcY * tanHalf);
-  return { pos: _rvPos, target: _rvTarget, pitch, halfHeight: respawnView.height / 2 };
+  // 横画面: 見る点を画面の band.ndcX に置く（右へ向けると見る点は左へ）
+  const aspect = (window.innerWidth || 1) / (window.innerHeight || 1);
+  const yaw = Math.atan(band.ndcX * tanHalf * aspect);
+  return { pos: _rvPos, target: _rvTarget, pitch, yaw, halfHeight: respawnView.height / 2 };
 }
 
 function applyRespawnCameraBeforeRender() {
@@ -32019,6 +32037,7 @@ function applyRespawnCameraBeforeRender() {
   respawnView.saved = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
   camera.position.copy(v.pos);
   camera.lookAt(v.target);
+  camera.rotateY(v.yaw);
   camera.rotateX(v.pitch);
   camera.fov = RESPAWN_CAM_FOV;
   camera.updateProjectionMatrix();
@@ -32032,6 +32051,12 @@ function restoreRespawnCameraAfterRender() {
   camera.updateProjectionMatrix();
   respawnView.saved = null;
 }
+
+// 画面の向き・大きさが変わったら、カウントダウンの大きさと機体を入れる範囲を測り直す
+window.addEventListener('resize', () => {
+  if (!isRespawnScreenShown()) return;
+  requestAnimationFrame(() => { fitRespawnCountdown(); measureRespawnBand(); });
+});
 
 // ============================================================================
 // 16-app-ui.js

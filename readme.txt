@@ -1,3 +1,8 @@
+Ver.1.02.00200
+- Respawn screen: the countdown digits are scaled to the same width as "-ENGAGE READY-" (both orientations).
+- Portrait: the ENGAGE READY block moves above the action notice so it no longer covers the killer.
+- Landscape: the KILLED BY info is 1.5x larger and centered in the right half (emblem left, text left-aligned); the killer is framed in the center of the left half.
+
 Ver.1.02.00199
 - Respawn screen (landscape): ENGAGE READY and the countdown move to the top left, the KILLED BY info to the top right (below the top-right buttons); the killer is framed in the open area below. The SWAP button is hidden while the respawn screen is shown (both orientations).
 

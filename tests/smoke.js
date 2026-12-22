@@ -2331,8 +2331,8 @@ async function openPage(browser, opts = {}) {
       const toPx = (ndc) => (1 - ndc) / 2 * innerHeight;
       const topPx = toPx(proj(bb.max.y)), botPx = toPx(proj(bb.min.y));
       restoreRespawnCameraAfterRender();
-      const cd = document.getElementById('respawnCountdown').getBoundingClientRect(), kr = ki.getBoundingClientRect();
-      out.respawn.cam = { topPx: Math.round(topPx), botPx: Math.round(botPx), countBottom: Math.round(cd.bottom), killerTop: Math.round(kr.top), midPx: Math.round((topPx + botPx) / 2), dist: +camDist.toFixed(2), front: +fwd.dot(toCam).toFixed(2), count1s: document.getElementById('respawnCountdown').textContent };
+      const cd = document.getElementById('respawnCountdown').getBoundingClientRect(), kr = ki.getBoundingClientRect(), tr = rv.querySelector('.respawn-engage-title').getBoundingClientRect(), toastR3 = document.getElementById('actionToast').getBoundingClientRect();
+      out.respawn.cam = { topPx: Math.round(topPx), botPx: Math.round(botPx), countBottom: Math.round(cd.bottom), toastBottom: Math.round(toastR3.bottom), countW: Math.round(cd.width), titleW: Math.round(tr.width), killerTop: Math.round(kr.top), midPx: Math.round((topPx + botPx) / 2), dist: +camDist.toFixed(2), front: +fwd.dot(toCam).toFixed(2), count1s: document.getElementById('respawnCountdown').textContent };
       // 撃破者カメラと撃破者のあいだの障害物は半透明になる
       const v = getRespawnCamView();
       const mx = (v.pos.x + v.target.x) / 2, my = (v.pos.y + v.target.y) / 2, mz = (v.pos.z + v.target.z) / 2;
@@ -2358,7 +2358,7 @@ async function openPage(browser, opts = {}) {
     check('撃破の画面は自機の爆発（2秒）から1秒たってから出る（それまではふだんのカメラ）', !r.pre.shown && !r.pre.killcam && !r.pre.cam && !r.pre.at285, r.pre);
     check('撃破の画面: -ENGAGE READY- と 03.00s からのカウントダウン', r.respawn.destroyed && r.respawn.shown && r.respawn.title === '-ENGAGE READY-' && /^02\.\d\ds$/.test(r.respawn.count) && /^01\.\d\ds$/.test(r.respawn.cam.count1s), r.respawn);
     check('メサイアに撃破されると、そのパイロット・メサイア名・エンブレム・とどめの武器名を出し、カメラはその機体の正面から映す', r.respawn.killer && r.respawn.pilot === r.messiah.profile.pilot && r.respawn.mech === r.messiah.profile.mech && r.respawn.emblem && r.respawn.weapon === r.respawn.atrName && r.respawn.cam.front > 0.5, r.respawn);
-    check('撃破者の機体は -ENGAGE READY- のカウントダウンと下の撃破者の表示のあいだに収まり、その真ん中に入る', r.respawn.cam.topPx >= r.respawn.cam.countBottom && r.respawn.cam.botPx <= r.respawn.cam.killerTop && Math.abs(r.respawn.cam.midPx - (r.respawn.cam.countBottom + r.respawn.cam.killerTop) / 2) < 10, r.respawn.cam);
+    check('縦画面: カウントダウンは行動の通知の上、数字は -ENGAGE READY- と同じ幅。機体は通知と撃破者の表示のあいだの真ん中に収まる', r.respawn.cam.countBottom <= r.respawn.cam.toastBottom - 20 && Math.abs(r.respawn.cam.countW - r.respawn.cam.titleW) <= 3 && r.respawn.cam.topPx >= r.respawn.cam.toastBottom && r.respawn.cam.botPx <= r.respawn.cam.killerTop && Math.abs(r.respawn.cam.midPx - (r.respawn.cam.toastBottom + r.respawn.cam.killerTop) / 2) < 12, r.respawn.cam);
     check('撃破者カメラと撃破者のあいだの障害物は半透明になる', r.respawn.occ.opacity < 0.5 && r.respawn.occ.transparent, r.respawn.occ);
     check('再出撃は撃破から 6 秒（爆発2秒＋1秒＋画面3秒。5.68 秒ではまだ待機、6.27 秒で再出撃し表示が消える）', r.respawn.at568 === true && r.respawn.after.destroyed === false && !r.respawn.after.shown, r.respawn);
     check('メサイア以外に撃破されたら撃破者の表示は出さない（-ENGAGE READY- は出す）', r.plain.shown && !r.plain.killer, r.plain);
