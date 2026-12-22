@@ -2281,6 +2281,12 @@ async function openPage(browser, opts = {}) {
       await run(30);
       await H.page.evaluate(() => damagePlayer(10, mech.pos.clone()));
       await run(60);
+      // 参加側の機体の HP が 1 未満の小数で生きているとき、参加側で 0 と出さない（00221）
+      await H.page.evaluate(() => { netMatch.rival.hp = 0.4; });
+      await run(18);
+      out.tinyHp = await C.page.evaluate(() => ({ hp: mech.hp, dead: mech.isDestroyed, pct: document.getElementById('armorArcPct') ? document.getElementById('armorArcPct').textContent : null }));
+      await H.page.evaluate(() => { netMatch.rival.hp = netMatch.rival.maxHp; });
+      await run(6);
       const get = (pg) => pg.evaluate(() => {
         const btn = document.getElementById('netLogCopyBtn');
         const text = buildNetLogText();
@@ -2305,6 +2311,7 @@ async function openPage(browser, opts = {}) {
     check('通信ログ: 「記録する」はホストだけが選べる（ロビーの準備完了の画面）', out.lobby && out.lobby.hostToggle && !out.lobby.clientToggle && /OFF/.test(out.lobby.label0) && /ON/.test(out.lobby.label1), out.lobby);
     check('通信ログ: 試合中は両端末で記録し、LOG ボタンだけ出す（ログの中身は画面に出さない）', out.h && out.h.on && out.c.on && out.h.btn && out.c.btn && !out.h.logInDom && !out.c.logInDom && out.h.own > 100 && out.h.peer > 100 && out.c.peer > 100, out.h && { h: [out.h.on, out.h.btn, out.h.own, out.h.peer], c: [out.c.on, out.c.btn, out.c.own, out.c.peer] });
     check('通信ログ: コピーする文は両端末（H・C）の送受信・操作・被弾・往復時間をホストの時計で時刻順に並べる', has(out.h, / H T snap /) && has(out.h, / C R snap /) && has(out.h, / C Q TAP/) && has(out.h, / H X O TAP/) && has(out.h, / H D S 10 /) && has(out.h, / C Y /) && /hostMs = clientMs \+ -?\d/.test(out.h.text) && times.every((t, i) => i === 0 || t >= times[i - 1]) && times[times.length - 1] <= 30000 && out.copied > 1000, { head: hl.slice(0, 7), n: body.length, last: times[times.length - 1] });
+    check('対人VS: HP が 1 未満の小数で生きているとき、参加側で HP 0（0.00%）と出さない', out.tinyHp && out.tinyHp.hp >= 1 && !out.tinyHp.dead && out.tinyHp.pct !== '0.00%', out.tinyHp);
     check('通信ログ: 試合を抜けると記録をやめ、LOG ボタンを隠す', out.after && !out.after.on && !out.after.btn, out.after);
     check('通信ログ: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out.fail || out.errors);
   }

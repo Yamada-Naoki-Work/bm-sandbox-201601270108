@@ -161,7 +161,8 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
   armorArcFill.classList.toggle('low-armor-blink', isLow);
 
-  armorArcPct.textContent = `${hpPct.toFixed(2)}%`;
+  // 生きているのに 0.00% と出さない（HP が 0 より大きければ最低 0.01%）
+  armorArcPct.textContent = `${(hpPct > 0 ? Math.max(0.01, hpPct) : 0).toFixed(2)}%`;
   armorArcPct.classList.toggle('low', isLow);
   armorArcPct.style.opacity = isArmorChanging ? '0.8' : '0.6';
 }

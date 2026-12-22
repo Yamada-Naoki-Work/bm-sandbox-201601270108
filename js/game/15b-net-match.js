@@ -140,7 +140,9 @@ function netWriteMech(v, o, m, hp, flags) {
   v.setInt16(o + 10, netClampI16(m.vel.z * NET_VEL_SCALE));
   v.setUint16(o + 12, netYawToU16(m.yaw));
   v.setInt16(o + 14, netClampI16(m.pitch * NET_PITCH_SCALE));
-  v.setUint16(o + 16, Math.max(0, Math.min(65535, Math.round(hp))));
+  // HP は切り上げて送る（00221: 小数の HP（範囲爆発の減衰・衝突ダメージなど）が 0.5 未満で生きていると、四捨五入で 0 になり、
+  //   参加側で「HP 0 なのに撃破されない」表示になっていた。生きていれば 1 以上を送る）
+  v.setUint16(o + 16, Math.max(0, Math.min(65535, Math.ceil(hp))));
   v.setUint8(o + 18, flags | (m.isGrounded ? NET_F_GROUNDED : 0) | (m.dropLocked ? NET_F_DROP : 0) | (m.overheated ? NET_F_OVERHEAT : 0));
   v.setUint8(o + 19, Math.max(0, NET_STATES.indexOf(m.state)));
   v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
