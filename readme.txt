@@ -1,3 +1,6 @@
+Ver.1.02.00219.20261222_14-10-07
+- Fixed an animate loop error in the rival mech update (a speed variable removed in 1.02.00218 was still used for its trails).
+
 Ver.1.02.00218.20261222_14-02-51
 - Heel anchor impact effect now stays visible: the starburst lasts 0.1 s, the white-hot streaks live 0.2-0.4 s, and two follow-up spark bursts come 0.05 s apart.
 - Removed the walking stride swing while the mech merely slides on inertia (legs no longer flutter back and forth).

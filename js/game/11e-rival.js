@@ -243,6 +243,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   e.rig.pelvisGroup.position.y = 0.84;
   applyStableBurstAnchorPose(e.rig, getAnchorVisual(m));
   e.rig.torsoPivot.rotation.x = -COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
+  const spd = Math.hypot(m.vel.x, m.vel.z);   // 航跡の出し方に使う
   // 脚を前後へ振る歩きの動きは廃止（00218、自機と同じ）。空中は滑る姿勢の角度（脚の振りは updateMessiahStance）
   if (m.isGrounded) {
     for (const leg of [e.rig.leftLeg, e.rig.rightLeg]) { leg.legPivot.rotation.x *= Math.exp(-8 * dt); leg.shinGroup.rotation.x *= Math.exp(-10 * dt); }
