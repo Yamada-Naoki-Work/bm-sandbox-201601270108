@@ -2554,6 +2554,14 @@ async function openPage(browser, opts = {}) {
           if (i === 9) { playerRig.root.updateMatrixWorld(true); const gy = getGroundHeightAt(mech.pos.x, mech.pos.z);
             for (const leg of [playerRig.leftLeg, playerRig.rightLeg]) { const d = new THREE.Vector3(0, -0.42, 0).applyMatrix4(leg.shinGroup.matrixWorld); footErr = Math.max(footErr, Math.abs(d.y - gy)); } }
         }
+        // 慣性で遅く滑るあいだ脚を前後へ振らない（バタつかない）・速いときの姿勢で膝を反らせない
+        mech.pos.set(0, getGroundHeightAt(0, 40), 40); mech.vel.set(0, 0, 0); window.__step(60);
+        let flips = 0, prevD = 0, prevX = playerRig.leftLeg.legPivot.rotation.x;
+        for (let i = 0; i < 40; i++) { mech.vel.set(0, 0, -3); window.__step(1); const x = playerRig.leftLeg.legPivot.rotation.x, d = x - prevX; if (Math.abs(d) > 1e-3 && Math.sign(d) !== Math.sign(prevD) && prevD !== 0) flips++; if (Math.abs(d) > 1e-3) prevD = d; prevX = x; }
+        mech.vel.set(0, 0, 0); window.__step(30);
+        let shinMax = -9;
+        for (let i = 0; i < 20; i++) { mech.vel.set(-24 * Math.sin(mech.yaw), 0, -24 * Math.cos(mech.yaw)); window.__step(1); if (mech.isGrounded) shinMax = Math.max(shinMax, playerRig.leftLeg.shinGroup.rotation.x, playerRig.rightLeg.shinGroup.rotation.x); }
+        out.legs = { flips, shinMax: +shinMax.toFixed(2) };
         out.ski = { halfIdle: +halfIdle.toFixed(2), halfFwd: +halfFwd.toFixed(2), maxBank: +maxBank.toFixed(2), footErr: +footErr.toFixed(2) };
       }
       return out;
@@ -2561,6 +2569,7 @@ async function openPage(browser, opts = {}) {
     check('カメラの吸収: 止まっている・ふだんの移動では吸収しない', r.still < 0.01 && r.boost < 0.05, r);
     check('カメラの吸収: 1m 上へ飛ぶと描画のカメラは 1m 下から追いつき（向きは不変・描画後に戻す）、0.32 秒でほぼ追いつく', r.jumpY < -0.85 && r.renderDy < -0.85 && r.sameQuat && r.restored && r.at017 < -0.15 && r.at032 < 0.12, r);
     check('段差: 機体のモデルは飛んだ分の下から 0.12 秒ほどで追いつく（座標は飛んだ先のまま）', r.modelDy < -0.6 && r.model008 < -0.05 && r.model008 > -0.6 && r.model017 < 0.05, r);
+    check('脚: 慣性で遅く滑るあいだ脚を前後へ振らない・地上で速いときは膝を反らせない（すねは前へ出ない）', r.legs.flips === 0 && r.legs.shinMax <= 0.01, r.legs);
     check('立ち方: 前後の速さが大きいほど半身を弱める（25m/秒でほぼ正面）', r.ski.halfIdle > 0.95 && r.ski.halfFwd < 0.05, r.ski);
     check('立ち方: 接地中に右へ横滑りして止まるとき、スキーのように左へ傾ける（足は地面の近く）', r.ski.maxBank > 0.25 && r.ski.footErr < 0.2, r.ski);
     check('立ち方: 接地中（警戒射撃以外）は肩幅よりやや閉じて開き、半身（下半身を右へ回し上半身は照準の向き）', r.stance && r.stance.footL < -0.38 && r.stance.footL > -0.56 && r.stance.footR > 0.38 && r.stance.footR < 0.56 && r.stance.half < -0.2 && Math.abs(r.stance.torsoNet) < 0.05, r.stance);
@@ -2664,11 +2673,11 @@ async function openPage(browser, opts = {}) {
         queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1);
         if (alertFire.active) radii.push(+alertFire.radiusPx.toFixed(1));
         const ms = mech.messiahStance;
-        if (ms && ms.seq > 0) { seqLog.push({ t: +ms.seq.toFixed(3), wl: +ms.wl.toFixed(2), wr: +ms.wr.toFixed(2), anc: +getAnchorVisual(mech).toFixed(2) }); if (ms.sparked && !sparkJump) sparkJump = frictionSparks.length - sp0; }
+        if (ms && ms.seq > 0) { seqLog.push({ t: +ms.seq.toFixed(3), wl: +ms.wl.toFixed(2), wr: +ms.wr.toFixed(2), anc: +getAnchorVisual(mech).toFixed(2) }); if (ms.sparked && !sparkJump) { sparkJump = frictionSparks.length - sp0; window.__strikeAt = ms.seq; } if (window.__strikeAt && ms.seq >= window.__strikeAt + 0.2 && !window.__sparksLater) window.__sparksLater = frictionSparks.filter((x) => x.heat === 1 && x.streakScale === 0.05).length; }
       }
       // 入る動き: 左足 → 右足 → アンカー（足を開ききってから）。刺さった瞬間に火花
       const at = (t) => seqLog.find((x) => x.t >= t) || seqLog[seqLog.length - 1];
-      out.seq = { t010: at(0.10), t020: at(0.18), t030: at(0.38), t050: at(0.65), lift: +stompLift(0.4).toFixed(2), sparkJump };
+      out.seq = { later: window.__sparksLater || 0, t010: at(0.10), t020: at(0.18), t030: at(0.38), t050: at(0.65), lift: +stompLift(0.4).toFixed(2), sparkJump };
       out.phase = mech.stableBurst.phase;
       // ロックオンしていないので、警戒射撃範囲が捕まえる円（光彩あり）、レティクルの円の光彩は消える
       out.grow = { first: radii[0], max: Math.max(...radii), increasing: radii.every((v, i) => i === 0 || v >= radii[i - 1]), n: radii.length };
@@ -2759,7 +2768,7 @@ async function openPage(browser, opts = {}) {
     check('警戒射撃: ロックオンしていない間は警戒射撃範囲の中ならロックオンできる', r.subSd > 70 && r.captureSub, r);
     check('警戒射撃: 範囲の円の目盛りは一定の速さで回り続ける', Math.abs(r.spin - 0.45 * 30 / 60) < 0.02, r);
     check('立ち方: 警戒射撃中は足を肩幅に開き、半身にしない', r.alertFeet.l < -0.55 && r.alertFeet.r > 0.55 && Math.abs(r.alertFeet.half) < 0.03, r.alertFeet);
-    check('警戒射撃に入る動き: 左足 → 右足の順に足を上げて踏ん張り肩幅へ開き、そのあと腰を落としながらアンカーを出し、刺さった瞬間に大きく鋭い火花', r.seq.t010.wl > r.seq.t010.wr && r.seq.t010.anc === 0 && Math.abs(r.seq.t020.wl - 1) < 0.01 && r.seq.t020.wr < 0.7 && r.seq.t020.anc === 0 && Math.abs(r.seq.t030.wr - 1) < 0.01 && r.seq.t030.anc === 0 && r.seq.t050.anc === 1 && r.seq.lift > 0.9 && r.seq.sparkJump >= 30, r.seq);
+    check('警戒射撃に入る動き: 左足 → 右足の順に足を上げて踏ん張り肩幅へ開き、そのあと腰を落としながらアンカーを出し、刺さった瞬間に大きく鋭い火花', r.seq.t010.wl > r.seq.t010.wr && r.seq.t010.anc === 0 && Math.abs(r.seq.t020.wl - 1) < 0.01 && r.seq.t020.wr < 0.7 && r.seq.t020.anc === 0 && Math.abs(r.seq.t030.wr - 1) < 0.01 && r.seq.t030.anc === 0 && r.seq.t050.anc === 1 && r.seq.lift > 0.9 && r.seq.sparkJump >= 30 && r.seq.later >= 20, r.seq);
     check('警戒射撃中に撃破されたら、その時点で警戒射撃の立ち方を解く', r.destroyed.dead && r.destroyed.wl < 0.7 && r.destroyed.thighZ < 0.35 && !r.destroyed.anchor && r.destroyed.pelvis === 0.84, r.destroyed);
     check('警戒射撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

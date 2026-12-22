@@ -1,3 +1,8 @@
+Ver.1.02.00218.20261222_14-02-51
+- Heel anchor impact effect now stays visible: the starburst lasts 0.1 s, the white-hot streaks live 0.2-0.4 s, and two follow-up spark bursts come 0.05 s apart.
+- Removed the walking stride swing while the mech merely slides on inertia (legs no longer flutter back and forth).
+- Ground boost / high-speed pose: knees bend slightly instead of the shins bending forward (the left foot no longer sticks out forward). Same for the rival mech.
+
 Ver.1.02.00217.20261222_13-52-37
 - Alert fire entry: each foot (left, then right) is lifted high with the weight shifted to the other side, swung out past shoulder width and stamped down; the pelvis dips from the impact and dust puffs up.
 - Heel anchor impact effect is bigger and sharper: a sharp starburst flash and long white-hot streaks flying out along the ground.

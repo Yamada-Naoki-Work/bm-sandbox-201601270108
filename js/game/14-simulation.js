@@ -406,17 +406,13 @@ function updateMechRig(dt, elapsedSec) {
   playerRig.torsoPivot.rotation.x += (targetPitchLean - playerRig.torsoPivot.rotation.x) * (1.0 - Math.exp(-12.0 * dt));
   playerRig.torsoPivot.rotation.z += (targetRollLean - playerRig.torsoPivot.rotation.z) * (1.0 - Math.exp(-torsoSmoothRate * dt));
 
+  // 00218: 地上のブースト・速いときは膝を軽く曲げて滑る姿勢（以前はすねを前へ反らせていて左足が前へ突き出て見えた）。
+  //   慣性で滑っているだけのときに歩くように脚を前後へ振る動きは廃止（遅い慣性で脚がバタついて見えた）
   if (!mech.isGrounded || isBoosting) {
-    playerRig.leftLeg.legPivot.rotation.x = 0.26;
-    playerRig.rightLeg.legPivot.rotation.x = 0.14;
-    playerRig.leftLeg.shinGroup.rotation.x = 0.34;
-    playerRig.rightLeg.shinGroup.rotation.x = 0.24;
-  } else if (horizSpeed > 0.6) {
-    const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, horizSpeed * 0.05);
-    playerRig.leftLeg.legPivot.rotation.x = stride;
-    playerRig.rightLeg.legPivot.rotation.x = -stride;
-    playerRig.leftLeg.shinGroup.rotation.x = Math.max(0, -stride * 0.7);
-    playerRig.rightLeg.shinGroup.rotation.x = Math.max(0, stride * 0.7);
+    playerRig.leftLeg.legPivot.rotation.x = GLIDE_THIGH_L;
+    playerRig.rightLeg.legPivot.rotation.x = GLIDE_THIGH_R;
+    playerRig.leftLeg.shinGroup.rotation.x = -GLIDE_THIGH_L * 1.6;
+    playerRig.rightLeg.shinGroup.rotation.x = -GLIDE_THIGH_R * 1.6;
   } else {
     playerRig.leftLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
     playerRig.rightLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
@@ -424,6 +420,7 @@ function updateMechRig(dt, elapsedSec) {
     playerRig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   }
   applyCoverPose(playerRig, mech.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
+  if (mech.isGrounded && isBoosting) playerRig.pelvisGroup.position.y -= glidePelvisDrop();
   applyCrouchPose(playerRig, mech);            // 段差・着地で膝を曲げる（05-mech-rig.js）
   updateMessiahStance(playerRig, mech, dt);    // 立ち方（警戒射撃は肩幅・接地はやや閉じて半身・空中は慣性に合わせて脚を振る。05-mech-rig.js）
 

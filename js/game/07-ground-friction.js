@@ -403,14 +403,19 @@ function spawnHitSparks(x, y, z, dx = 0, dy = 0, dz = 0, count = HIT_SPARK_COUNT
 
 // ---- 踵のアンカーが地面に刺さる瞬間（警戒射撃に入る動き。05-mech-rig.js の updateMessiahStance から）----
 // 鋭い光芒（マズルフラッシュの仕組み、上向き）＋接地の閃光＋地面すれすれに放射状へ鋭く飛ぶ長い光の筋（白熱）
-const ANCHOR_STRIKE_SPARKS = 22;        // 光の筋の数（片足）
+const ANCHOR_STRIKE_SPARKS = 22;        // 光の筋の数（片足。続けて出す 2 回はこの半分）
+const ANCHOR_STRIKE_FLASH_LIFE = 0.1;   // 光芒が見えている時間（秒。銃口の光は 1〜2 フレームだが、これは目で追えるだけ残す）
 const ANCHOR_STRIKE_IMPACT = 4;         // 光芒の強さ（マズルフラッシュの衝撃に換算。ATR が 19。大きすぎると機体が白く隠れる）
 const anchorStrikeTmp = new THREE.Vector3(), anchorStrikeUp = new THREE.Vector3(0, 1, 0);
-function spawnAnchorStrike(x, y, z, outX = 0, outZ = 0) {
-  spawnMuzzleFlash(anchorStrikeTmp.set(x, y + 0.03, z), anchorStrikeUp, ANCHOR_STRIKE_IMPACT);
+function spawnAnchorStrike(x, y, z, outX = 0, outZ = 0, followUp = false) {
+  if (!followUp) {
+    const fl = spawnMuzzleFlash(anchorStrikeTmp.set(x, y + 0.03, z), anchorStrikeUp, ANCHOR_STRIKE_IMPACT);
+    if (fl) fl.maxLife = ANCHOR_STRIKE_FLASH_LIFE;
+  }
   spawnFrictionFootFlash(x, y - 0.06, z, 1);
   const ol = Math.hypot(outX, outZ) || 1;
-  for (let i = 0; i < ANCHOR_STRIKE_SPARKS; i++) {
+  const n = followUp ? ANCHOR_STRIKE_SPARKS / 2 : ANCHOR_STRIKE_SPARKS;
+  for (let i = 0; i < n; i++) {
     if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
     const th = fxRandom() * Math.PI * 2;
     const speed = 11 + fxRandom() * 13;
@@ -418,13 +423,14 @@ function spawnAnchorStrike(x, y, z, outX = 0, outZ = 0) {
     const vx = Math.cos(th) * speed + (outX / ol) * speed * 0.45;
     const vz = Math.sin(th) * speed + (outZ / ol) * speed * 0.45;
     const vy = (0.08 + fxRandom() * 0.32) * speed;
-    const maxLife = 0.1 + fxRandom() * 0.12;
+    const maxLife = 0.2 + fxRandom() * 0.2;
     frictionSparks.push({
       x, y: y + 0.03, z, vx, vy, vz,
       groundY: y,
       heat: 1,
-      width: 0.022 + fxRandom() * 0.018,
+      width: 0.026 + fxRandom() * 0.02,
       streakScale: 0.05,
+      waitRender: true,
       life: maxLife,
       maxLife
     });
@@ -592,6 +598,7 @@ function spawnMuzzleFlash(pos, dir, impact) {
       maxLife
     });
   }
+  return fl;
 }
 // 出た瞬間が一番明るく大きい。光芒は少し開き、炎の舌は少し伸びながら急に消える
 function updateMuzzleFlash(fl, dt) {

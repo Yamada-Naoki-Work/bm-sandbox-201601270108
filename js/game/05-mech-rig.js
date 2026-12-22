@@ -871,6 +871,12 @@ const HALF_STANCE_YAW = -0.32;   // 半身: 下半身の向き（rad。負 = 右
 const HALF_STANCE_STAGGER = 0.14; // 半身: 左足を前・右足を後ろへ（腿の rad）
 const STANCE_BLEND_RATE = 8;     // 姿勢の切り替えの速さ（/秒）
 const AIR_POSE_RATE = 9;         // 空中の脚の動きの追従の速さ（/秒）
+// 地上のブースト・速いときの滑る姿勢（膝を軽く曲げる。腿を前へ、すねはその 1.6 倍戻す）
+const GLIDE_THIGH_L = 0.22, GLIDE_THIGH_R = 0.16;
+function glidePelvisDrop() {
+  const f = (t) => COVER_THIGH_LENGTH * (1 - Math.cos(t)) + STANCE_SHIN_LENGTH * (1 - Math.cos(0.6 * t));
+  return (f(GLIDE_THIGH_L) + f(GLIDE_THIGH_R)) / 2;
+}
 function messiahStanceState(m) {
   return m.messiahStance || (m.messiahStance = { width: STANCE_GROUND_WIDTH, wl: STANCE_GROUND_WIDTH, wr: STANCE_GROUND_WIDTH, half: 1, lt: 0, ls: 0, rt: 0, rs: 0, z: 0, air: 0, bank: 0, lean: 0, add: [0, 0, 0, 0], seq: 0, sparked: false, brake: 0, prevLat: 0 });
 }
@@ -941,7 +947,7 @@ function updateMessiahStance(rig, m, dt) {
   const k = 1 - Math.exp(-STANCE_BLEND_RATE * dt);
   const alert = isAlertStance(m);
   // 警戒射撃に入る動きの時間（抜けたら 0 に戻す。足は STANCE_BLEND_RATE でなめらかに閉じる）
-  if (alert) st.seq += dt; else { st.seq = 0; st.sparked = false; st.stompedL = st.stompedR = false; }
+  if (alert) st.seq += dt; else { st.seq = 0; st.sparked = false; st.stompedL = st.stompedR = false; st.strikeN = 0; }
   const pL = alert ? seqProg(st.seq, ALERT_SEQ_LEFT) : 0, pR = alert ? seqProg(st.seq, ALERT_SEQ_RIGHT) : 0;
   const aLeft = alert ? stompWidth(pL) : 0;
   const aRight = alert ? stompWidth(pR) : 0;
@@ -995,8 +1001,11 @@ function updateMessiahStance(rig, m, dt) {
   const stompNow = [];
   if (alert && !st.stompedL && pL >= STOMP_DOWN) { st.stompedL = true; stompNow.push(rig.leftLeg); }
   if (alert && !st.stompedR && pR >= STOMP_DOWN) { st.stompedR = true; stompNow.push(rig.rightLeg); }
-  const anchorNow = alert && !st.sparked && aAnchor >= 0.92;
-  if (anchorNow) st.sparked = true;
+  let anchorNow = alert && !st.sparked && aAnchor >= 0.92;
+  if (anchorNow) { st.sparked = true; st.strikeSeq = st.seq; st.strikeN = 0; }
+  // 刺さったあと 0.05 秒ごとに 2 回、火花を続けて出す（一瞬で見逃さないように）
+  let followUp = false;
+  if (alert && st.sparked && (st.strikeN || 0) < 2 && st.seq >= st.strikeSeq + 0.05 * ((st.strikeN || 0) + 1)) { st.strikeN = (st.strikeN || 0) + 1; followUp = true; }
 
   const a = st.air;
   const legs = [[rig.leftLeg, -1, st.lt, st.ls, HALF_STANCE_STAGGER, st.wl], [rig.rightLeg, 1, st.rt, st.rs, -HALF_STANCE_STAGGER * 0.7, st.wr]];
@@ -1033,12 +1042,12 @@ function updateMessiahStance(rig, m, dt) {
   rig.root.rotation.z = st.bank + bank + STOMP_WEIGHT_BANK * (liftR - liftL);
   rig.root.rotation.x = -st.lean;
   rig.root.position.y -= lift;
-  if (stompNow.length || anchorNow) emitAlertStanceFx(rig, stompNow, anchorNow);
+  if (stompNow.length || anchorNow || followUp) emitAlertStanceFx(rig, stompNow, anchorNow || followUp, followUp);
 }
 
 // 足を叩きつけた土煙・アンカーが刺さった火花（足先・アンカーの先の真下の地面から）
 const alertFxTmp = new THREE.Vector3();
-function emitAlertStanceFx(rig, stompLegs, anchor) {
+function emitAlertStanceFx(rig, stompLegs, anchor, followUp = false) {
   rig.root.updateMatrixWorld(true);
   const cx = rig.root.position.x, cz = rig.root.position.z;
   for (const leg of stompLegs) {
@@ -1056,7 +1065,7 @@ function emitAlertStanceFx(rig, stompLegs, anchor) {
       const p = alertFxTmp.set(0, -0.25, 0);
       leg.anchor.localToWorld(p);
       const gy = getSupportHeightAt(p.x, p.z, p.y + 0.5);
-      spawnAnchorStrike(p.x, gy, p.z, p.x - cx, p.z - cz);
+      spawnAnchorStrike(p.x, gy, p.z, p.x - cx, p.z - cz, followUp);
     }
   }
 }

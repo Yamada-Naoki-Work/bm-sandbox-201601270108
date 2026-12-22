@@ -243,18 +243,13 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   e.rig.pelvisGroup.position.y = 0.84;
   applyStableBurstAnchorPose(e.rig, getAnchorVisual(m));
   e.rig.torsoPivot.rotation.x = -COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
-  const spd = Math.hypot(m.vel.x, m.vel.z);
-  if (m.isGrounded && spd > 0.6) {
-    const stride = Math.sin(elapsedSec * 9.5) * Math.min(0.5, spd * 0.05);
-    e.rig.leftLeg.legPivot.rotation.x = stride;
-    e.rig.rightLeg.legPivot.rotation.x = -stride;
+  // 脚を前後へ振る歩きの動きは廃止（00218、自機と同じ）。空中は滑る姿勢の角度（脚の振りは updateMessiahStance）
+  if (m.isGrounded) {
+    for (const leg of [e.rig.leftLeg, e.rig.rightLeg]) { leg.legPivot.rotation.x *= Math.exp(-8 * dt); leg.shinGroup.rotation.x *= Math.exp(-10 * dt); }
   } else {
-    e.rig.leftLeg.legPivot.rotation.x = m.isGrounded ? e.rig.leftLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.26;
-    e.rig.rightLeg.legPivot.rotation.x = m.isGrounded ? e.rig.rightLeg.legPivot.rotation.x * Math.exp(-8 * dt) : 0.14;
+    e.rig.leftLeg.legPivot.rotation.x = GLIDE_THIGH_L; e.rig.rightLeg.legPivot.rotation.x = GLIDE_THIGH_R;
+    e.rig.leftLeg.shinGroup.rotation.x = -GLIDE_THIGH_L * 1.6; e.rig.rightLeg.shinGroup.rotation.x = -GLIDE_THIGH_R * 1.6;
   }
-  // すね（膝）はふだんまっすぐに戻す（カバーの低い姿勢で曲げたあと）
-  e.rig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
-  e.rig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   applyCoverPose(e.rig, m.coverPose);
   applyCrouchPose(e.rig, m);   // 段差・着地で膝を曲げる（05-mech-rig.js）
   updateMessiahStance(e.rig, m, dt);   // 立ち方（05-mech-rig.js）
