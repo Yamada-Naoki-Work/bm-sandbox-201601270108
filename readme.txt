@@ -1,3 +1,6 @@
+Ver.1.02.00195
+- Removed the lock-on distance below the reticle circle (the same distance is already shown under the target frame). The MANUAL / CAPTURING tags still appear there.
+
 Ver.1.02.00194
 - Title screen: the logo is now a single white line "BALLISTIC MESSIAH" in the standard UI font; logo mark removed.
 - The action notice (e.g. "Altitude 10 m: controls online") is always shown (no longer hidden while the HUD is minimized) and sits above the reticle, where the lock-on distance used to be.

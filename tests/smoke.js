@@ -2287,7 +2287,7 @@ async function openPage(browser, opts = {}) {
       const rb = document.getElementById('reticleBox').getBoundingClientRect(), cy = rb.top + rb.height / 2;
       const tagR = document.getElementById('reticleTag').getBoundingClientRect(), toastR = document.getElementById('actionToast').getBoundingClientRect();
       out.pos = { tagTop: Math.round(tagR.top - cy), toastBottom: Math.round(cy - toastR.bottom), toastShown: getComputedStyle(document.getElementById('actionToast')).display !== 'none', minimized: document.getElementById('hudTopRight').classList.contains('minimized') };
-      out.lock = { tag: document.getElementById('reticleTag').textContent, stage: document.getElementById('lockStageLabel').textContent, labels: labels(), name: enemy.name };
+      out.lock = { tagHidden: document.getElementById('reticleTag').classList.contains('hidden'), tag: document.getElementById('reticleTag').textContent, stage: document.getElementById('lockStageLabel').textContent, labels: labels(), name: enemy.name };
       // 撃破: -TARGET NEUTRALIZED-（青緑）。DESTROYED! は出ない
       floatingLabels.length = 0;
       damageEnemy(enemy, 99999, getEnemyCoreCenter(enemy)); window.__step(1);
@@ -2332,8 +2332,8 @@ async function openPage(browser, opts = {}) {
       out.plain = { shown: !rv.classList.contains('hidden'), killer: !ki.classList.contains('hidden') };
       return out;
     });
-    check('敵の名前は出さない（レティクルとロックの表示）・ロックオンした瞬間に目標へ -LOCK ON-', !r.lock.tag.includes(r.lock.name) && !r.lock.stage.includes(r.lock.name) && /m$/.test(r.lock.tag) && r.lock.labels.includes('-LOCK ON-'), r.lock);
-    check('ロックオン中の距離は中央の円の外縁のすぐ下、行動の通知は HUD 最小化中も出てレティクルの上（以前の距離の場所）', r.pos.tagTop >= 33 && r.pos.tagTop <= 40 && r.pos.toastShown && r.pos.minimized && r.pos.toastBottom >= 108 && r.pos.toastBottom <= 116, r.pos);
+    check('敵の名前は出さない（ロックの表示）・ロックオン中はレティクル下の距離を出さない（枠の下に同じ距離がある）・ロックオンした瞬間に目標へ -LOCK ON-', r.lock.tag === '' && r.lock.tagHidden && !r.lock.stage.includes(r.lock.name) && r.lock.labels.includes('-LOCK ON-'), r.lock);
+    check('行動の通知は HUD 最小化中も出てレティクルの上（以前の距離の場所）', r.pos.toastShown && r.pos.minimized && r.pos.toastBottom >= 108 && r.pos.toastBottom <= 116, r.pos);
     check('撃破の表示は -TARGET NEUTRALIZED-（青緑）。DESTROYED! は出ない', r.kill.labels.includes('-TARGET NEUTRALIZED-') && !r.kill.labels.some((t) => /DESTROYED/.test(t)) && /45, 212, 191|2dd4bf/i.test(String(r.kill.color)), r.kill);
     check('メサイアをロックオンすると敵メサイア名称情報（エンブレム・パイロット名・メサイア名）を描く', r.messiah.drawn && r.messiah.drawn.pilot === r.messiah.profile.pilot && r.messiah.drawn.mech === r.messiah.profile.mech, r.messiah);
     check('撃破されると -ENGAGE READY- と 03.00s からのカウントダウン', r.respawn.destroyed && r.respawn.shown && r.respawn.title === '-ENGAGE READY-' && /^0[23]\.\d\ds$/.test(r.respawn.count) && /^0[12]\.\d\ds$/.test(r.respawn.cam.count1s), r.respawn);

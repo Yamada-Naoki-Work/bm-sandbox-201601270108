@@ -463,8 +463,9 @@ function updateLockOnAndOrbitCamera(dt) {
 
   if (target && target.alive) {
     // 敵ユニットの名前は出さない（メサイアは「敵メサイア名称情報」を目標の近くに出す。15-overlay2d.js）
-    reticleTag.textContent = `${dist.toFixed(0)}m`;
-    reticleTag.classList.remove('hidden');
+    // 距離も出さない（目標の枠の下に同じ距離が出ているため。15-overlay2d.js）
+    reticleTag.textContent = '';
+    reticleTag.classList.add('hidden');
     lockStageLabel.textContent = tx('lock.locked_label');
     lockTimerLabel.textContent = `${dist.toFixed(1)}m`;
     lockFill.style.width = `${Math.round(Math.max(lockSystem.left.lockProgress, lockSystem.right.lockProgress) * 100)}%`;
