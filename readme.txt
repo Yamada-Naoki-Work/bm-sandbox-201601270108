@@ -1,3 +1,9 @@
+Ver.1.02.00237.20261223_02-50-42
+- VS (local), ad hoc connection: scanning the host's Wi-Fi QR with the in-game "Join" scanner no longer dead-ends with a notice. It opens a "join the Wi-Fi" screen showing the network name and two ways to join: (A, recommended) scan the host's QR with the phone's standard camera app and tap the notification, or (B) tap "Copy password" and paste it in Settings > Wi-Fi > the host's network. The password is copied but never shown. "Joined: scan the invite QR" returns to the same invite scanner
+- Host side: a note above "Next (show the invite QR)" asks to press it only after the other player has joined the Wi-Fi (an invite made before that may lack a route the guest can use)
+- Other scanners (e.g. the host reading the reply QR) still show the short Wi-Fi notice and keep scanning
+- tests/smoke.js: section 51 updated (Wi-Fi QR in the join scanner opens the join screen, password not shown, copy available, WIFI: escapes parsed, then the invite QR is read)
+
 Ver.1.02.00236.20261223_02-43-29
 - Emblem editor: create your own emblem by layering up to 16 parts (54 parts, 16 colors) from the pilot registration window. Drag to move, two fingers to resize and rotate, sliders for fine adjustment, mirror copy, undo and random. The emblem is stored as numbers, not an image, so it fits in the signed player card. Loading image files is intentionally not supported.
 - You can hide the emblem of a specific player: from the community map / list details, or from the ready screen of Local VS. A neutral mark is shown instead. The setting stays on your device and is not sent to anyone.
