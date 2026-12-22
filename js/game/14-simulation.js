@@ -397,7 +397,7 @@ function updateMechRig(dt, elapsedSec) {
   const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
   const hoverBob = isBoosting ? Math.sin(elapsedSec * 14.0) * 0.03 : 0;
   playerRig.pelvisGroup.position.y = 0.84 + hoverBob;
-  applyStableBurstAnchorPose(playerRig, mech.stableAnchor);
+  applyStableBurstAnchorPose(playerRig, getAnchorVisual(mech));   // 警戒射撃に入る動きでは、足を開いたあとにアンカーを出す（05-mech-rig.js）
 
   const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22) - COVER_TORSO_LEAN * coverPoseEase(mech.coverPose);
   const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;

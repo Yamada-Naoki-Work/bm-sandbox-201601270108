@@ -121,6 +121,8 @@ function startWreck(entity, rig) {
   entity.wreckPoseT = 0;
   // 立ち方の足した分はそのまま崩れる姿勢に含める（再出撃のあとで引かないように忘れる。05-mech-rig.js）
   { const ms = entity.messiahStance || (entity.mech && entity.mech.messiahStance); if (ms) ms.add.fill(0); }
+  // 警戒射撃の立ち方（肩幅・アンカー・腰の沈み）は撃破された時点で解く（05-mech-rig.js）
+  { const mm = entity.mech || entity; if (mm.messiahStance) clearMessiahAlertPose(rig, mm); }
   wreckKneelToggle = -wreckKneelToggle;
   entity.wreckKneelSide = wreckKneelToggle;
   entity.wreckRadius = getWreckBlastRadius(rig ? rig.boundRadius : 0);

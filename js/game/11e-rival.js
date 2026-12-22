@@ -241,7 +241,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   applyStepLift(m, e.rig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
   updateLegYawPose(e.rig, m, dt);
   e.rig.pelvisGroup.position.y = 0.84;
-  applyStableBurstAnchorPose(e.rig, m.stableAnchor);
+  applyStableBurstAnchorPose(e.rig, getAnchorVisual(m));
   e.rig.torsoPivot.rotation.x = -COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
   const spd = Math.hypot(m.vel.x, m.vel.z);
   if (m.isGrounded && spd > 0.6) {
