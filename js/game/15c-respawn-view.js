@@ -27,7 +27,11 @@ const RESPAWN_CAM_HEIGHT = 0.9;         // カメラの高さ（地面から m�
 const RESPAWN_CAM_LOOK_UP = 1.8;        // 見る点の高さ（足元から m）。機体のモデルの大きさが測れないときだけ使う。ふだんはモデルの上下の真ん中
 const RESPAWN_CAM_HEIGHT_FALLBACK = 3.6; // 機体の高さ（m）。測れないときだけ使う
 const RESPAWN_CAM_FOV = 50;             // 寄りの画角（度）
-const RESPAWN_CAM_FILL = 0.82;          // 機体の高さが、表示のあいだの空き（上下）の何割までに収まるようにするか
+const RESPAWN_CAM_FILL = 0.82;          // 縦画面: 機体の高さが、表示のあいだの空き（上下）の何割までに収まるようにするか
+// 横画面は迫力を優先: 表示に被ってもよいので、機体を大きく、やや左（左右の真ん中寄り）に映す
+const RESPAWN_CAM_LAND_NDC_X = -0.22;   // 機体の左右の位置（-1 が左端、0 が真ん中）
+const RESPAWN_CAM_LAND_FILL = 0.78;     // 寄りきったとき、機体の高さが画面の高さの何割になるか
+const RESPAWN_CAM_LAND_START = 1.7;     // 始めの距離は寄りきった距離の何倍か（ゆっくり寄る）
 
 const respawnView = {
   active: false,
@@ -110,7 +114,7 @@ function measureRespawnBand() {
   let top = h * 0.12, bottom = h - 16;
   const els = [respawnCountEl, document.getElementById('actionToast')];
   if (!landscape && killerInfoEl && !killerInfoEl.classList.contains('hidden')) els.push(killerInfoEl);
-  const ndcX = landscape && killerInfoEl && !killerInfoEl.classList.contains('hidden') ? -0.5 : 0;
+  const ndcX = landscape ? RESPAWN_CAM_LAND_NDC_X : 0;
   for (const el of els) {
     if (!el) continue;
     const r = el.getBoundingClientRect();
@@ -119,7 +123,8 @@ function measureRespawnBand() {
     else bottom = Math.min(bottom, r.top - 8);
   }
   if (bottom - top < h * 0.15) { top = h * 0.3; bottom = h * 0.7; }
-  respawnView.band = { ndcY: 1 - (top + bottom) / h, frac: (bottom - top) / h, ndcX };
+  if (landscape) { top = h * 0.12; bottom = h - 8; }   // 横画面は表示に被ってもよい（画面いっぱいを使う）
+  respawnView.band = { ndcY: 1 - (top + bottom) / h, frac: (bottom - top) / h, ndcX, landscape };
 }
 
 function stopRespawnView() {
@@ -163,7 +168,11 @@ function getRespawnCamView() {
   // 機体の高さが空きの RESPAWN_CAM_FILL 割に収まる距離より近づかない
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(RESPAWN_CAM_FOV / 2));
   const minDist = respawnView.height / (2 * tanHalf * Math.max(0.1, band.frac * RESPAWN_CAM_FILL));
-  const dist = Math.max(minDist, THREE.MathUtils.lerp(RESPAWN_CAM_DIST_START, RESPAWN_CAM_DIST_END, e));
+  let dist = Math.max(minDist, THREE.MathUtils.lerp(RESPAWN_CAM_DIST_START, RESPAWN_CAM_DIST_END, e));
+  if (band.landscape) {
+    const near = respawnView.height / (2 * tanHalf * RESPAWN_CAM_LAND_FILL);
+    dist = THREE.MathUtils.lerp(near * RESPAWN_CAM_LAND_START, near, e);
+  }
   const p = k.mech.pos;
   // 機体の前方 = (-sin yaw, 0, -cos yaw)。正面から ang だけ回り込んだ位置
   const cx = p.x - Math.sin(ang) * dist, cz = p.z - Math.cos(ang) * dist;

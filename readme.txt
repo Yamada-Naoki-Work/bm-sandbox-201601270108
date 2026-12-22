@@ -1,3 +1,6 @@
+Ver.1.02.00201
+- Landscape killer camera: the killer is framed larger (about 78% of the screen height when fully zoomed) and closer to the center, overlapping the UI if needed for impact.
+
 Ver.1.02.00200
 - Respawn screen: the countdown digits are scaled to the same width as "-ENGAGE READY-" (both orientations).
 - Portrait: the ENGAGE READY block moves above the action notice so it no longer covers the killer.
