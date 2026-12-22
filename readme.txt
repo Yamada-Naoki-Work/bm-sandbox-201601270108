@@ -1,3 +1,6 @@
+Ver.1.02.00233.20261223_02-07-04
+- Community: bond levels are removed. The bond is now shown only by the line thickness and the distance from the center, which change continuously. The list and the details show the same line instead of "Lv".
+
 Ver.1.02.00232.20261223_02-03-34
 - Community: bond Lv5 now needs 500 points instead of 300, so that only the deepest bonds reach it.
 

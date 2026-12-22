@@ -453,7 +453,6 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-mech, .community-line { font-size: 12px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
 .community-line.dim { color: rgb(var(--c-slate-400)); }
 .community-rel { font-size: 15px; font-weight: 900; }
-.community-rel span { margin-left: 10px; color: rgb(var(--c-white)); }
 /* マップとリストの切り替え・プレイヤーリスト（js/26-social-list.js） */
 .community-tabs { display: flex; margin-left: auto; margin-right: 10px; border-radius: 9px; border: 1px solid rgba(var(--c-slate-400), 0.35); overflow: hidden; }
 .community-tabs button { min-height: 38px; padding: 0 13px; border: none; background: none; color: rgb(var(--c-slate-300)); font-size: 13px; font-weight: 800; cursor: pointer; }
@@ -480,7 +479,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-row-sub { font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-row-right { flex: none; max-width: 46%; display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; gap: 2px 8px; text-align: right; font-variant-numeric: tabular-nums; }
 .community-row-rel { font-size: 12px; font-weight: 800; }
-.community-row-bond { font-size: 13px; font-weight: 900; color: rgb(var(--c-white)); }
+.community-bond-line { display: inline-block; width: 30px; border-radius: 4px; align-self: center; vertical-align: middle; }
+.community-rel .community-bond-line { margin-left: 10px; }
 .community-row-via { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-row-date { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-400)); }
 .community-row-detail { padding: 0 2px 12px 46px; }
@@ -3077,7 +3077,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00232.20261223_02-03-34</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00233.20261223_02-07-04</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3481,7 +3481,6 @@ const BM_TEXTS = {
     'social.badge_new': '新規',
     'social.badge_observed': '観戦',
     'social.badge_updated': '更新',
-    'social.bond': '絆 Lv{n}',
     'social.day': '1日遊ぶ',
     'social.demo': '試作: 表示しているのは架空のプレイヤーです',
     'social.filter_all': '全員',
@@ -3858,7 +3857,6 @@ const BM_TEXTS = {
     'social.badge_new': 'New',
     'social.badge_observed': 'Observed',
     'social.badge_updated': 'Updated',
-    'social.bond': 'Bond Lv{n}',
     'social.day': 'Play a day',
     'social.demo': 'Prototype: the players shown are fictional',
     'social.filter_all': 'All',
@@ -3941,7 +3939,7 @@ const BM_TEXT_SECTIONS = [
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
-  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.bond', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
+  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -19536,16 +19534,16 @@ document.addEventListener('DOMContentLoaded', () => {
 //  - DOM には触らない。UE5 へ移すときも同じ形で読めるよう、保存も通信も素の JSON
 //  - 対人VS との接続（試合前後の交換と、接触記録への両者の署名）は未実装
 // 主な定義: createSocialStore, recordSocialMatch, buildSocialPackage, verifySocialPackage, mergeSocialPackage,
-//           socialBondValue, socialBondLevel, socialRelation, socialGraph, ensureSocialIdentity, exportSocialData, importSocialData
+//           socialBondValue, socialBondDepth, socialRelation, socialGraph, ensureSocialIdentity, exportSocialData, importSocialData
 // ============================================================================
 'use strict';
 
 const SOCIAL_STORAGE_KEY = 'bm.social.v1';
 const SOCIAL_MAX_HOP = 2;   // 観測する範囲: 1 = 直接会った人、2 = 友人の友人
 const SOCIAL_LIMITS = { cards: 1000, contacts: 6000, edgesPerPlayer: 20 };
-// 絆の重みとレベルの境目（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
+// 絆の重みと、深さが半分（0.5）になる値（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
 const SOCIAL_BOND_WEIGHTS = { battle: 2, light: 1, day: 5 };
-const SOCIAL_BOND_LEVELS = [1, 20, 60, 150, 500];
+const SOCIAL_BOND_HALF = 150;
 // 関係の判定: 判定に必要な試合数、友軍・敵の偏り、互角とみなす勝率の幅、フリーフォーオールの重み
 const SOCIAL_RELATION_RULE = { minMatches: 5, share: 0.65, evenLow: 0.35, evenHigh: 0.65, ffaWeight: 0.5 };
 const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'ffaA', 'ffaB', 'killA', 'killB', 'observe', 'days'];
@@ -19565,11 +19563,10 @@ function socialBondValue(rec) {
   const w = SOCIAL_BOND_WEIGHTS;
   return w.battle * (rec.ally + rec.enemy) + w.light * (rec.ffa + rec.observe) + w.day * rec.days;
 }
-function socialBondLevel(rec) {
+// 絆の深さ 0〜1。段階（レベル）は設けない。深まるほど伸びは緩やかになるが、頭打ちにはならない
+function socialBondDepth(rec) {
   const v = socialBondValue(rec);
-  let lv = 0;
-  for (const need of SOCIAL_BOND_LEVELS) if (v >= need) lv++;
-  return Math.max(1, lv);
+  return v / (v + SOCIAL_BOND_HALF);
 }
 // viewId から見た関係: 'comrade' 戦友 / 'rival' ライバル / 'nemesis' 天敵 / 'prey' 得意な相手 / 'mixed' 腐れ縁 / 'acquaintance' 顔見知り
 function socialRelation(rec, viewId) {
@@ -20046,7 +20043,7 @@ function createSocialDemo(seed = 20261223) {
 //  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友人の友人。観測するのはここまで（SOCIAL_MAX_HOP）
 //  - 線の太さ = 絆の深さ、線の色 = 関係の種類、線の明るさ = 最近会ったか
 //  - 対戦のあと、新しく観測した人と線が内側から順に灯る。「広がりを再生」は、最初の1人から今日までを観測した日の順に見せる
-//  - 絆に報酬はない。次のレベルまでの残りなど、稼ぐことを促す表示は出さない
+//  - 絆に報酬はない。レベルや数値にせず、線の太さと中心からの近さだけで見せる
 //  - 今は試作で、中身は 24-social-demo.js の架空のプレイヤー（画面にもそう表示する）
 // 主な定義: openCommunityMap, closeCommunityMap, communityMap（open: 開いている間 true。3D描画を休ませるのにも使う）
 // ============================================================================
@@ -20059,7 +20056,7 @@ const communityMap = {
   replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, raf: 0, dirty: true
 };
 const MAP_NODE = { 0: { r: 20, gap: 60 }, 1: { r: 14, gap: 46 }, 2: { r: 4.6, gap: 25 } };
-const MAP_LEVEL_WIDTH = [0, 0.8, 1.5, 2.5, 3.8, 5.4];
+const mapBondWidth = (depth) => 0.8 + 6 * depth;   // 絆の深さ（0〜1）→ 線の太さ px。リストの線も同じ
 const MAP_REPLAY_MS = 9000;
 const MAP_FONT = '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
 const mapKind = (hop) => MAP_NODE[hop];
@@ -20113,8 +20110,7 @@ function rebuildMapGraph(now) {
     const band = M.bands[hop];
     if (hop === 0) n.tr = 0;
     else if (hop === 1) {
-      const lv = socialBondLevel(store.contacts[socialPairKey(store.meId, id)]);
-      n.tr = band.in + (band.out - band.in) * (5 - lv) / 4;
+      n.tr = band.in + (band.out - band.in) * (1 - socialBondDepth(store.contacts[socialPairKey(store.meId, id)]));
     } else n.tr = band.in + (band.out - band.in) * (0.12 + 0.76 * mapHash01(id + 'r'));
     n.first = store.first[id] || '';
   }
@@ -20128,10 +20124,10 @@ function rebuildMapGraph(now) {
     // 他人どうしの天敵・得意は見る向きで変わるが、色はどれも赤なので a から見た値でよい
     const rel = socialRelation(rec, mine ? store.meId : rec.a);
     const ago = mapMonthsAgo(rec.last, day);
-    M.edges.push({ key, a, b, mine, rel, lv: socialBondLevel(rec), color: mapRelationColor(rel), light: ago <= 0 ? 1 : ago === 1 ? 0.75 : ago === 2 ? 0.55 : 0.34,
+    M.edges.push({ key, a, b, mine, rel, depth: socialBondDepth(rec), color: mapRelationColor(rel), light: ago <= 0 ? 1 : ago === 1 ? 0.75 : ago === 2 ? 0.55 : 0.34,
       first: store.first[key] || '', born: before.has(key) ? -1e9 : Math.max(a.born, b.born, now + 200) });
   }
-  M.edges.sort((x, y) => (x.mine - y.mine) || (x.lv - y.lv));
+  M.edges.sort((x, y) => (x.mine - y.mine) || (x.depth - y.depth));
   assignMapAngles(M, new Set(added));
   M.heat = 1;
   M.dirty = true;
@@ -20156,7 +20152,7 @@ function assignMapAngles(M, added) {
   const links = new Map(list.map((n) => [n, []]));
   for (const e of M.edges) {
     if (!e.a.hop || !e.b.hop) continue;
-    const w = 0.7 + 0.3 * e.lv;
+    const w = 1 + 1.5 * e.depth;
     links.get(e.a).push({ n: e.b, w }); links.get(e.b).push({ n: e.a, w });
   }
   const layers = [];
@@ -20305,7 +20301,7 @@ function drawMap(now) {
     const g = M.replay ? 1 : grow(e.born, 600);
     if (!g) continue;
     let alpha = e.mine ? 0.9 * e.light + 0.08 : 0.6 * e.light + 0.1;
-    let width = MAP_LEVEL_WIDTH[e.lv] * wScale * (e.mine ? 1 : 0.55);
+    let width = mapBondWidth(e.depth) * wScale * (e.mine ? 1 : 0.55);
     if (sel) {
       const onPath = M.path.has(e.a.id) && M.path.has(e.b.id) && (e.a.parent === e.b.id || e.b.parent === e.a.id);
       if (onPath) { alpha = 1; width = Math.max(width, 1.6); }
@@ -20470,6 +20466,10 @@ function communityViaText(n) {
   const name = via ? pilotDisplayName(via.name, 'pilot') : '?';
   return more > 0 ? tx('social.via_more', { name, n: more }) : tx('social.via', { name });
 }
+// 絆の深さを表す線（マップの線と同じ色と太さ）
+function bondLineHtml(rec, rel) {
+  return `<span class="community-bond-line" role="img" aria-label="${socialEsc(tx('social.legend_bond'))}" style="height:${mapBondWidth(socialBondDepth(rec)).toFixed(1)}px;background:${bmCss(mapRelationColor(rel))}"></span>`;
+}
 // 詳細の行。マップの詳細とリストの行を開いたときで共通（リストの行には関係と仲介の人がもう出ているので、withHead: false で省く）
 function communityDetailRows(id, withHead = true) {
   const M = communityMap, n = M.nodes.get(id), c = M.store.cards[id];
@@ -20477,7 +20477,7 @@ function communityDetailRows(id, withHead = true) {
   const rows = [], line = (text, cls = '') => rows.push(`<div class="community-line ${cls}">${socialEsc(text)}</div>`);
   if (rec) {
     const rel = socialRelation(rec, M.store.meId), meA = rec.a === M.store.meId;
-    if (withHead) rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}<span>${socialEsc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
+    if (withHead) rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}${bondLineHtml(rec, rel)}</div>`);
     line(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }));
     if (rec.enemy) line(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }));
     line(tx('social.last_met', { date: rec.last.replace('-', '.'), n: rec.days }));
@@ -20663,7 +20663,7 @@ function renderCommunityList() {
   box.innerHTML = list.map(({ n, card, name, mech, rec }) => {
     const rel = rec ? socialRelation(rec, communityMap.store.meId) : null, kind = L.changes.get(n.id), open = L.openId === n.id;
     const right = rec
-      ? `<span class="community-row-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}</span><span class="community-row-bond">${socialEsc(tx('social.bond', { n: socialBondLevel(rec) }))}</span>`
+      ? `<span class="community-row-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}</span>${bondLineHtml(rec, rel)}`
       : `<span class="community-row-via">${socialEsc(communityViaText(n))}</span>`;
     return `<div class="community-row${open ? ' open' : ''}">
       <button type="button" class="community-row-head" data-id="${n.id}" aria-expanded="${open}">

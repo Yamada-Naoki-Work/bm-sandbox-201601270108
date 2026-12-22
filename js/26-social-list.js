@@ -65,7 +65,7 @@ function renderCommunityList() {
   box.innerHTML = list.map(({ n, card, name, mech, rec }) => {
     const rel = rec ? socialRelation(rec, communityMap.store.meId) : null, kind = L.changes.get(n.id), open = L.openId === n.id;
     const right = rec
-      ? `<span class="community-row-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}</span><span class="community-row-bond">${socialEsc(tx('social.bond', { n: socialBondLevel(rec) }))}</span>`
+      ? `<span class="community-row-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}</span>${bondLineHtml(rec, rel)}`
       : `<span class="community-row-via">${socialEsc(communityViaText(n))}</span>`;
     return `<div class="community-row${open ? ' open' : ''}">
       <button type="button" class="community-row-head" data-id="${n.id}" aria-expanded="${open}">

@@ -434,7 +434,6 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-mech, .community-line { font-size: 12px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
 .community-line.dim { color: rgb(var(--c-slate-400)); }
 .community-rel { font-size: 15px; font-weight: 900; }
-.community-rel span { margin-left: 10px; color: rgb(var(--c-white)); }
 /* マップとリストの切り替え・プレイヤーリスト（js/26-social-list.js） */
 .community-tabs { display: flex; margin-left: auto; margin-right: 10px; border-radius: 9px; border: 1px solid rgba(var(--c-slate-400), 0.35); overflow: hidden; }
 .community-tabs button { min-height: 38px; padding: 0 13px; border: none; background: none; color: rgb(var(--c-slate-300)); font-size: 13px; font-weight: 800; cursor: pointer; }
@@ -461,7 +460,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-row-sub { font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-row-right { flex: none; max-width: 46%; display: grid; grid-template-columns: auto auto; justify-content: end; align-items: baseline; gap: 2px 8px; text-align: right; font-variant-numeric: tabular-nums; }
 .community-row-rel { font-size: 12px; font-weight: 800; }
-.community-row-bond { font-size: 13px; font-weight: 900; color: rgb(var(--c-white)); }
+.community-bond-line { display: inline-block; width: 30px; border-radius: 4px; align-self: center; vertical-align: middle; }
+.community-rel .community-bond-line { margin-left: 10px; }
 .community-row-via { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-300)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .community-row-date { grid-column: 1 / -1; font-size: 11px; color: rgb(var(--c-slate-400)); }
 .community-row-detail { padding: 0 2px 12px 46px; }

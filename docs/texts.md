@@ -172,7 +172,6 @@
 | social.note_new | 新しく{m}人を観測 | {m} new players observed |
 | social.note_same | 新しい人はいません | No new players |
 | social.you | あなた | You |
-| social.bond | 絆 Lv{n} | Bond Lv{n} |
 | social.with_me | 友軍 {ally}　敵 {enemy}　乱戦 {ffa}　観戦 {observe} | Ally {ally} / Enemy {enemy} / FFA {ffa} / Watched {observe} |
 | social.versus | 敵としての勝敗: あなた {w} − {l} 相手 | Head to head: you {w} - {l} them |
 | social.via | {name} の知り合い | Known through {name} |

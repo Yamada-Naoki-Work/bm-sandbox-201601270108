@@ -4,7 +4,7 @@
 //  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友人の友人。観測するのはここまで（SOCIAL_MAX_HOP）
 //  - 線の太さ = 絆の深さ、線の色 = 関係の種類、線の明るさ = 最近会ったか
 //  - 対戦のあと、新しく観測した人と線が内側から順に灯る。「広がりを再生」は、最初の1人から今日までを観測した日の順に見せる
-//  - 絆に報酬はない。次のレベルまでの残りなど、稼ぐことを促す表示は出さない
+//  - 絆に報酬はない。レベルや数値にせず、線の太さと中心からの近さだけで見せる
 //  - 今は試作で、中身は 24-social-demo.js の架空のプレイヤー（画面にもそう表示する）
 // 主な定義: openCommunityMap, closeCommunityMap, communityMap（open: 開いている間 true。3D描画を休ませるのにも使う）
 // ============================================================================
@@ -17,7 +17,7 @@ const communityMap = {
   replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, raf: 0, dirty: true
 };
 const MAP_NODE = { 0: { r: 20, gap: 60 }, 1: { r: 14, gap: 46 }, 2: { r: 4.6, gap: 25 } };
-const MAP_LEVEL_WIDTH = [0, 0.8, 1.5, 2.5, 3.8, 5.4];
+const mapBondWidth = (depth) => 0.8 + 6 * depth;   // 絆の深さ（0〜1）→ 線の太さ px。リストの線も同じ
 const MAP_REPLAY_MS = 9000;
 const MAP_FONT = '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
 const mapKind = (hop) => MAP_NODE[hop];
@@ -71,8 +71,7 @@ function rebuildMapGraph(now) {
     const band = M.bands[hop];
     if (hop === 0) n.tr = 0;
     else if (hop === 1) {
-      const lv = socialBondLevel(store.contacts[socialPairKey(store.meId, id)]);
-      n.tr = band.in + (band.out - band.in) * (5 - lv) / 4;
+      n.tr = band.in + (band.out - band.in) * (1 - socialBondDepth(store.contacts[socialPairKey(store.meId, id)]));
     } else n.tr = band.in + (band.out - band.in) * (0.12 + 0.76 * mapHash01(id + 'r'));
     n.first = store.first[id] || '';
   }
@@ -86,10 +85,10 @@ function rebuildMapGraph(now) {
     // 他人どうしの天敵・得意は見る向きで変わるが、色はどれも赤なので a から見た値でよい
     const rel = socialRelation(rec, mine ? store.meId : rec.a);
     const ago = mapMonthsAgo(rec.last, day);
-    M.edges.push({ key, a, b, mine, rel, lv: socialBondLevel(rec), color: mapRelationColor(rel), light: ago <= 0 ? 1 : ago === 1 ? 0.75 : ago === 2 ? 0.55 : 0.34,
+    M.edges.push({ key, a, b, mine, rel, depth: socialBondDepth(rec), color: mapRelationColor(rel), light: ago <= 0 ? 1 : ago === 1 ? 0.75 : ago === 2 ? 0.55 : 0.34,
       first: store.first[key] || '', born: before.has(key) ? -1e9 : Math.max(a.born, b.born, now + 200) });
   }
-  M.edges.sort((x, y) => (x.mine - y.mine) || (x.lv - y.lv));
+  M.edges.sort((x, y) => (x.mine - y.mine) || (x.depth - y.depth));
   assignMapAngles(M, new Set(added));
   M.heat = 1;
   M.dirty = true;
@@ -114,7 +113,7 @@ function assignMapAngles(M, added) {
   const links = new Map(list.map((n) => [n, []]));
   for (const e of M.edges) {
     if (!e.a.hop || !e.b.hop) continue;
-    const w = 0.7 + 0.3 * e.lv;
+    const w = 1 + 1.5 * e.depth;
     links.get(e.a).push({ n: e.b, w }); links.get(e.b).push({ n: e.a, w });
   }
   const layers = [];
@@ -263,7 +262,7 @@ function drawMap(now) {
     const g = M.replay ? 1 : grow(e.born, 600);
     if (!g) continue;
     let alpha = e.mine ? 0.9 * e.light + 0.08 : 0.6 * e.light + 0.1;
-    let width = MAP_LEVEL_WIDTH[e.lv] * wScale * (e.mine ? 1 : 0.55);
+    let width = mapBondWidth(e.depth) * wScale * (e.mine ? 1 : 0.55);
     if (sel) {
       const onPath = M.path.has(e.a.id) && M.path.has(e.b.id) && (e.a.parent === e.b.id || e.b.parent === e.a.id);
       if (onPath) { alpha = 1; width = Math.max(width, 1.6); }
@@ -428,6 +427,10 @@ function communityViaText(n) {
   const name = via ? pilotDisplayName(via.name, 'pilot') : '?';
   return more > 0 ? tx('social.via_more', { name, n: more }) : tx('social.via', { name });
 }
+// 絆の深さを表す線（マップの線と同じ色と太さ）
+function bondLineHtml(rec, rel) {
+  return `<span class="community-bond-line" role="img" aria-label="${socialEsc(tx('social.legend_bond'))}" style="height:${mapBondWidth(socialBondDepth(rec)).toFixed(1)}px;background:${bmCss(mapRelationColor(rel))}"></span>`;
+}
 // 詳細の行。マップの詳細とリストの行を開いたときで共通（リストの行には関係と仲介の人がもう出ているので、withHead: false で省く）
 function communityDetailRows(id, withHead = true) {
   const M = communityMap, n = M.nodes.get(id), c = M.store.cards[id];
@@ -435,7 +438,7 @@ function communityDetailRows(id, withHead = true) {
   const rows = [], line = (text, cls = '') => rows.push(`<div class="community-line ${cls}">${socialEsc(text)}</div>`);
   if (rec) {
     const rel = socialRelation(rec, M.store.meId), meA = rec.a === M.store.meId;
-    if (withHead) rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}<span>${socialEsc(tx('social.bond', { n: socialBondLevel(rec) }))}</span></div>`);
+    if (withHead) rows.push(`<div class="community-rel" style="color:${bmCss(mapRelationColor(rel))}">${socialEsc(mapRelationName(rel))}${bondLineHtml(rec, rel)}</div>`);
     line(tx('social.with_me', { ally: rec.ally, enemy: rec.enemy, ffa: rec.ffa, observe: rec.observe }));
     if (rec.enemy) line(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }));
     line(tx('social.last_met', { date: rec.last.replace('-', '.'), n: rec.days }));

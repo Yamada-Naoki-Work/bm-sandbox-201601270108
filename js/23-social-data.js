@@ -9,16 +9,16 @@
 //  - DOM には触らない。UE5 へ移すときも同じ形で読めるよう、保存も通信も素の JSON
 //  - 対人VS との接続（試合前後の交換と、接触記録への両者の署名）は未実装
 // 主な定義: createSocialStore, recordSocialMatch, buildSocialPackage, verifySocialPackage, mergeSocialPackage,
-//           socialBondValue, socialBondLevel, socialRelation, socialGraph, ensureSocialIdentity, exportSocialData, importSocialData
+//           socialBondValue, socialBondDepth, socialRelation, socialGraph, ensureSocialIdentity, exportSocialData, importSocialData
 // ============================================================================
 'use strict';
 
 const SOCIAL_STORAGE_KEY = 'bm.social.v1';
 const SOCIAL_MAX_HOP = 2;   // 観測する範囲: 1 = 直接会った人、2 = 友人の友人
 const SOCIAL_LIMITS = { cards: 1000, contacts: 6000, edgesPerPlayer: 20 };
-// 絆の重みとレベルの境目（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
+// 絆の重みと、深さが半分（0.5）になる値（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
 const SOCIAL_BOND_WEIGHTS = { battle: 2, light: 1, day: 5 };
-const SOCIAL_BOND_LEVELS = [1, 20, 60, 150, 500];
+const SOCIAL_BOND_HALF = 150;
 // 関係の判定: 判定に必要な試合数、友軍・敵の偏り、互角とみなす勝率の幅、フリーフォーオールの重み
 const SOCIAL_RELATION_RULE = { minMatches: 5, share: 0.65, evenLow: 0.35, evenHigh: 0.65, ffaWeight: 0.5 };
 const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'ffaA', 'ffaB', 'killA', 'killB', 'observe', 'days'];
@@ -38,11 +38,10 @@ function socialBondValue(rec) {
   const w = SOCIAL_BOND_WEIGHTS;
   return w.battle * (rec.ally + rec.enemy) + w.light * (rec.ffa + rec.observe) + w.day * rec.days;
 }
-function socialBondLevel(rec) {
+// 絆の深さ 0〜1。段階（レベル）は設けない。深まるほど伸びは緩やかになるが、頭打ちにはならない
+function socialBondDepth(rec) {
   const v = socialBondValue(rec);
-  let lv = 0;
-  for (const need of SOCIAL_BOND_LEVELS) if (v >= need) lv++;
-  return Math.max(1, lv);
+  return v / (v + SOCIAL_BOND_HALF);
 }
 // viewId から見た関係: 'comrade' 戦友 / 'rival' ライバル / 'nemesis' 天敵 / 'prey' 得意な相手 / 'mixed' 腐れ縁 / 'acquaintance' 顔見知り
 function socialRelation(rec, viewId) {
