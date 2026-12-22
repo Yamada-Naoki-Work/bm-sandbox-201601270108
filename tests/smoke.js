@@ -1896,7 +1896,7 @@ async function openPage(browser, opts = {}) {
     check('対人VS: HP はホストが決める（ホストの攻撃は参加側の自機に届き、参加側の当たりでは減らない）', hp.clientMe === 700 && hp.hostRival === 700 && hp.hostMe === 1000 && hp.clientRival === 1000, hp);
     check('対人VS: 撃破と再出撃もホストの合図で同期する', out.dead === true && out.respawn && out.respawn.clientAlive && out.respawn.hp === 1000 && out.respawn.hostRivalAlive, out.respawn);
     const tr = out.traffic || { host: {}, client: {} };
-    check('対人VS: 通信量（スナップショット 47バイト×20Hz 程度、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 47 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
+    check('対人VS: 通信量（スナップショット 57バイト×20Hz 程度、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 57 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
     check('対人VS: ホストがメニューに戻ると参加側もメニューに戻る・ページ例外なし', out.left && out.left.screen === 'MENU' && !out.left.active && out.errors && out.errors.length === 0, out);
   }
 
@@ -2281,6 +2281,30 @@ async function openPage(browser, opts = {}) {
       await run(30);
       await H.page.evaluate(() => damagePlayer(10, mech.pos.clone()));
       await run(60);
+      // 相手の行動のエフェクト（00222）: ホストの自機のブースト（ドンッ・噴射炎）→ 参加側の相手機に出る。
+      // 参加側の自機のブースト → ホストの相手機に出る。ホストの安定射撃モード → 参加側でアンカー。ホストの衝突 → 参加側に破壊エフェクト
+      await H.page.evaluate(() => { mech.pos.set(30, getGroundHeightAt(30, 60), 60); mech.vel.set(0, 0, 0); });
+      await run(12);
+      await H.page.evaluate(() => { window.__kick0 = netMatch.rival.mech.thrusterKickSerial || 0; queueMechCommand(mech, { type: 'TAP' }); });
+      await C.page.evaluate(() => { window.__fl = 0; window.__kickSeen = 0; const f = () => { const m = netMatch.rival.mech; window.__fl = Math.max(window.__fl, netMatch.rival.rig.flameMat.opacity); window.__kickSeen = Math.max(window.__kickSeen, m.thrusterKick || 0); }; window.__fxHook = f; });
+      for (let i = 0; i < 8; i++) { await run(6); await C.page.evaluate(() => window.__fxHook()); }
+      out.fx = await C.page.evaluate(() => ({ flame: +window.__fl.toFixed(2), kick: +window.__kickSeen.toFixed(2) }));
+      await C.page.evaluate(() => { queueMechCommand(mech, { type: 'TAP' }); });
+      let hostFlame = 0;
+      for (let i = 0; i < 8; i++) { await run(6); hostFlame = Math.max(hostFlame, await H.page.evaluate(() => netMatch.rival.rig.flameMat.opacity)); }
+      out.fx.hostFlame = +hostFlame.toFixed(2);
+      await run(60);
+      // ホストで安定射撃モード（長押し）→ 参加側の相手機に打ち込み・アンカー
+      for (let i = 0; i < 40; i++) { await H.page.evaluate((i) => { mech.vel.set(0, 0, 0); queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1); }, i); if (i % 6 === 5) await C.page.evaluate(() => window.__step(6)); }
+      await run(30);
+      out.fx.stable = await C.page.evaluate(() => ({ phase: netMatch.rival.mech.stableBurst.phase, anchor: +getAnchorVisual(netMatch.rival.mech).toFixed(2), mirror: !!netMatch.rival.mech.netMirror }));
+      await H.page.evaluate(() => queueMechCommand(mech, { type: 'TAP' }));
+      await run(30);
+      // ホストの衝突 → 参加側に破壊エフェクト（届いた数）
+      await C.page.evaluate(() => { window.__crashFx = 0; const o = spawnCrashEffect; spawnCrashEffect = (...a) => { window.__crashFx++; return o(...a); }; });
+      await H.page.evaluate(() => { mech.crashExt = null; const c = crashExtOf(mech); c.x = 20; c.z = 0; mech.vel.set(20, 0, 0); noteCrashContact(mech, -1, 0, 20, mech.pos.x + 1, mech.pos.y + 1, mech.pos.z); mech.hp = mech.maxHp; });
+      await run(18);
+      out.fx.crash = await C.page.evaluate(() => window.__crashFx);
       // 参加側の機体の HP が 1 未満の小数で生きているとき、参加側で 0 と出さない（00221）
       await H.page.evaluate(() => { netMatch.rival.hp = 0.4; });
       await run(18);
@@ -2311,6 +2335,7 @@ async function openPage(browser, opts = {}) {
     check('通信ログ: 「記録する」はホストだけが選べる（ロビーの準備完了の画面）', out.lobby && out.lobby.hostToggle && !out.lobby.clientToggle && /OFF/.test(out.lobby.label0) && /ON/.test(out.lobby.label1), out.lobby);
     check('通信ログ: 試合中は両端末で記録し、LOG ボタンだけ出す（ログの中身は画面に出さない）', out.h && out.h.on && out.c.on && out.h.btn && out.c.btn && !out.h.logInDom && !out.c.logInDom && out.h.own > 100 && out.h.peer > 100 && out.c.peer > 100, out.h && { h: [out.h.on, out.h.btn, out.h.own, out.h.peer], c: [out.c.on, out.c.btn, out.c.own, out.c.peer] });
     check('通信ログ: コピーする文は両端末（H・C）の送受信・操作・被弾・往復時間をホストの時計で時刻順に並べる', has(out.h, / H T snap /) && has(out.h, / C R snap /) && has(out.h, / C Q TAP/) && has(out.h, / H X O TAP/) && has(out.h, / H D S 10 /) && has(out.h, / C Y /) && /hostMs = clientMs \+ -?\d/.test(out.h.text) && times.every((t, i) => i === 0 || t >= times[i - 1]) && times[times.length - 1] <= 30000 && out.copied > 1000, { head: hl.slice(0, 7), n: body.length, last: times[times.length - 1] });
+    check('対人VS: 相手の行動のエフェクトが出る（ブーストの噴射炎と「ドンッ」が両方向、安定射撃モードのアンカー、衝突の破壊エフェクト）', out.fx && out.fx.flame > 0.3 && out.fx.kick > 0.3 && out.fx.hostFlame > 0.3 && out.fx.stable.phase === 'ANCHORED' && out.fx.stable.anchor === 1 && out.fx.crash === 1, out.fx);
     check('対人VS: HP が 1 未満の小数で生きているとき、参加側で HP 0（0.00%）と出さない', out.tinyHp && out.tinyHp.hp >= 1 && !out.tinyHp.dead && out.tinyHp.pct !== '0.00%', out.tinyHp);
     check('通信ログ: 試合を抜けると記録をやめ、LOG ボタンを隠す', out.after && !out.after.on && !out.after.btn, out.after);
     check('通信ログ: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out.fail || out.errors);

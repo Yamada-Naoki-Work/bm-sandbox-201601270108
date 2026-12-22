@@ -61,7 +61,9 @@ function noteCrashContact(u, nx, nz, vInto, px, py, pz) {
   c.x = 0; c.z = 0;
   const dmg = Math.round(P.CRASH_DAMAGE_BASE + (vInto - P.CRASH_MIN_SPEED) * P.CRASH_DAMAGE_PER_SPEED);
   const hit = new THREE.Vector3(px, py, pz);
-  spawnCrashEffect(hit, nx, nz, vInto);
+  // 対人VS: 相手の機体の衝突エフェクトは相手の端末から届く（こちらの判定では出さない）。自分の機体の衝突は相手へ知らせる
+  if (!netIsOpponentMech(u)) spawnCrashEffect(hit, nx, nz, vInto);
+  if (u === mech && netMatch.active) netSendCrashFx(hit, nx, nz, vInto);
   if (u === mech) {
     damagePlayer(dmg, hit.clone().addScaledVector(new THREE.Vector3(-nx, 0, -nz), 2), 0, null, null);
     triggerHitFeedback(vInto * 1.4);

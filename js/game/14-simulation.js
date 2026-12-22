@@ -242,9 +242,10 @@ function updateSonicBooms(dt) {
 const _sbPos = new THREE.Vector3();
 const _sbColor = new THREE.Color();
 
-function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
-  const m = mech, rig = playerRig;
-  const target = getThrusterSustainTarget(m, isRetroThrusting);
+// 00222: 自機以外（ライバル機・対人VS の相手）にも使う（m, rig を渡す。dead＝撃破された残骸なら噴射は止める）
+function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = playerRig, dead = false) {
+  if (!rig || !rig.flameMat) return;
+  const target = dead ? 0 : getThrusterSustainTarget(m, isRetroThrusting);
   const prev = m.thrusterSustain || 0;
   m.thrusterSustain = prev + (target - prev) * (1 - Math.exp(-(target > prev ? THRUSTER_SUSTAIN_RISE : THRUSTER_SUSTAIN_FALL) * dt));
   m.thrusterKick = (m.thrusterKick || 0) * Math.exp(-dt / THRUSTER_KICK_DECAY);
@@ -265,7 +266,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting) {
     _sbPos.set(m.pos.x, m.pos.y + TORSO_CORE_Y, m.pos.z);
     spawnSonicBoom(_sbPos, m.thrusterKickDir, kick, thrusterTempColor(0.9, _sbColor));   // 衝撃波は白〜青白
   }
-  updateSonicBooms(dt);
+  if (m === mech) updateSonicBooms(dt);   // 衝撃波の輪の更新は 1 刻みに 1 回（自機の分のときに）
   thrusterTempColor(temp, _thrTmpColor);
   thrusterTempColor(temp + 0.3, _thrTmpCore);
 
@@ -821,6 +822,21 @@ function updateCoverState(dt, m = mech) {
   if (Math.abs(m.coverPose - poseTarget) < 0.002) m.coverPose = poseTarget;
 }
 
+// 参加側の相手機: 届いた状態のまま、打ち込みの時間・アンカーの伸び・カバーの姿勢だけ進める（updateStableBurstMode・updateCoverState の見た目の部分と同じ）
+function updateMirroredStanceState(dt, m) {
+  const t = m.stableBurst;
+  if (t.phase !== 'NONE') t.timer += dt;
+  if (t.phase === 'DEPLOYING') m.stableAnchor = Math.min(1, t.timer / MECH_PARAMS.STABLE_BURST_DEPLOY_TIME);
+  else if (t.phase === 'ANCHORED') m.stableAnchor = 1;
+  else if (isCoverActive(m)) m.stableAnchor = Math.min(1, m.stableAnchor + dt / MECH_PARAMS.STABLE_BURST_DEPLOY_TIME);
+  else m.stableAnchor = Math.max(0, m.stableAnchor - STABLE_ANCHOR_RETRACT_RATE * dt);
+  if (m.coverPopTimer > 0) m.coverPopTimer = Math.max(0, m.coverPopTimer - dt);
+  const poseTarget = (isCoverActive(m) && m.coverPopTimer <= 0) ? 1 : 0;
+  const rate = poseTarget > m.coverPose ? 7.0 : 26.0;
+  m.coverPose += (poseTarget - m.coverPose) * (1.0 - Math.exp(-rate * dt));
+  if (Math.abs(m.coverPose - poseTarget) < 0.002) m.coverPose = poseTarget;
+}
+
 function exitCoverState(m) {
   m.cover.active = false;
   m.cover.obs = null;
@@ -1260,8 +1276,9 @@ function simulateMech(m, dt) {
   if (!m.ownerUnit) updatePlayerRespawn(dt, m);
   updateDropControl(m);
   updateAirBrake(dt, m);
-  updateStableBurstMode(dt, m);
-  updateCoverState(dt, m);
+  // 対人VS の参加側の相手機（netMirror）は、安定射撃モード・カバーの出入りを自分で判定しない（ホストの状態が届く。15b-net-match.js）
+  if (m.netMirror) updateMirroredStanceState(dt, m);
+  else { updateStableBurstMode(dt, m); updateCoverState(dt, m); }
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
   integratePlayerMotion(dt, m);

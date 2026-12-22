@@ -41,7 +41,7 @@ const NET_MSG_SNAP = 0x30;               // state: スナップショット
 const NET_POS_SCALE = 64;                // 位置: 1/64 m（int16 で ±512m。市街地は半径 246m）
 const NET_VEL_SCALE = 128;               // 速度: 1/128 m/秒（int16 で ±256m/秒）
 const NET_PITCH_SCALE = 10000;           // 上下の向き: 1/10000 ラジアン
-const NET_MECH_BYTES = 22;
+const NET_MECH_BYTES = 27;               // 00222: 見た目の状態 5 バイトを追加（安定射撃・カバー・逆噴射・斬撃・「ドンッ」）
 const NET_SNAP_BYTES = 3 + NET_MECH_BYTES * 2;
 const NET_AIM_BYTES = 8;
 const NET_STATES = ['IDLE', 'BOOST', 'SLIDE', 'JUMP', 'MELEE', 'BRAKE'];
@@ -49,6 +49,9 @@ const NET_CMD_CODES = { TAP: 1, FLICK: 2, RETRO: 3, EQUIP: 4 };
 const NET_WEAPON_KEYS = Object.keys(WEAPONS);
 // フラグ（スナップショット・向きのパケット）
 const NET_F_DESTROYED = 1, NET_F_LOCKED = 2, NET_F_GROUNDED = 4, NET_F_DROP = 8, NET_F_OVERHEAT = 16;
+// 見た目の状態（00222）: 相手の端末で、相手の行動のエフェクト（アンカー・警戒射撃の構え・カバー・逆噴射・ブレードの斬撃・噴射の「ドンッ」とソニックブーム）を出すため
+const NET_V_STABLE_MASK = 3, NET_V_COVER = 4, NET_V_RETRO = 8, NET_V_MELEE_L = 16, NET_V_MELEE_R = 32, NET_V_KICK_RETRO = 64;
+const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED'];
 
 const netMatch = {
   active: false,
@@ -147,6 +150,16 @@ function netWriteMech(v, o, m, hp, flags) {
   v.setUint8(o + 19, Math.max(0, NET_STATES.indexOf(m.state)));
   v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
   v.setUint8(o + 21, (netWeaponIndex(m.equippedArms.LEFT) << 4) | netWeaponIndex(m.equippedArms.RIGHT));
+  // 見た目の状態
+  const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.stableBurst ? m.stableBurst.phase : 'NONE'));
+  v.setUint8(o + 22, sp | (isCoverActive(m) ? NET_V_COVER : 0) | (m.airBrakeActive && m.airBrakeTimer > 0 ? NET_V_RETRO : 0)
+    | ((m.leftMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_L : 0) | ((m.rightMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_R : 0)
+    | (m.thrusterKickType === 'RETRO' ? NET_V_KICK_RETRO : 0));
+  v.setUint8(o + 23, (m.thrusterKickSerial || 0) & 0xff);
+  v.setUint8(o + 24, Math.max(0, Math.min(255, Math.round((m.thrusterKick || 0) * 100))));
+  const kd = m.thrusterKickDir;
+  v.setUint8(o + 25, kd ? netYawToU16(Math.atan2(kd.x, kd.z)) >> 8 : 0);
+  v.setInt8(o + 26, kd ? Math.round(THREE.MathUtils.clamp(kd.y, -1, 1) * 127) : 0);
 }
 function netReadMech(v, o) {
   const flags = v.getUint8(o + 18);
@@ -159,7 +172,9 @@ function netReadMech(v, o) {
     destroyed: !!(flags & NET_F_DESTROYED), locked: !!(flags & NET_F_LOCKED),
     grounded: !!(flags & NET_F_GROUNDED), drop: !!(flags & NET_F_DROP), overheated: !!(flags & NET_F_OVERHEAT),
     state: NET_STATES[v.getUint8(o + 19)] || 'IDLE', boost: v.getUint8(o + 20) / 2.55,
-    left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15]
+    left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15],
+    vis: v.getUint8(o + 22), kickSerial: v.getUint8(o + 23), kick: v.getUint8(o + 24) / 100,
+    kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127
   };
 }
 
@@ -195,6 +210,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
   netMatch.rival = e || null;
   if (e) {
     e.netControlled = true;
+    e.mech.netMirror = false; e.mech.netPrevVis = 0; e.mech.netKickSerial = undefined;
     const p = BMNet.peerProfile;
     e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
     e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), emblem: p && Number.isInteger(p.emblem) ? p.emblem : 0 };
@@ -238,6 +254,7 @@ BMNet.on('ctrl', (m) => {
   if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
   else if (m.t === 'shot') netReplayShot(m);
+  else if (m.t === 'fx' && m.k === 'crash' && netMatch.active && Array.isArray(m.p)) spawnCrashEffect(new THREE.Vector3(m.p[0], m.p[1], m.p[2]), m.n[0], m.n[1], m.s);
   else if (m.t === 'gren') netReplayGrenade(m);
   else if (m.t === 'ping') { BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() }); netLogEv('T', 'pong', '-'); }
   else if (m.t === 'pong' && Number.isFinite(m.ts)) {
@@ -339,7 +356,8 @@ function netReceiveOpponent(s) {
   }
   netSetRivalLock(e, s.locked);
   if (s.destroyed) return;
-  netMatch.interp.push({ t: performance.now(), x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, yaw: s.yaw, pitch: s.pitch, grounded: s.grounded, drop: s.drop });
+  netMatch.interp.push({ t: performance.now(), x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, yaw: s.yaw, pitch: s.pitch, grounded: s.grounded, drop: s.drop,
+    vis: s.vis, kickSerial: s.kickSerial, kick: s.kick, kickYaw: s.kickYaw, kickY: s.kickY });
   if (netMatch.interp.length > 32) netMatch.interp.splice(0, netMatch.interp.length - 32);
 }
 
@@ -412,7 +430,53 @@ function netApplyOpponentInterp(nowMs) {
   m.aim.pendingPitch = 0;
   m.commands.length = 0;
   e.rig.root.position.copy(m.pos);
+  // 見た目の状態は、いま映している時刻までに届いた最新のもの（位置と同じく NET_INTERP_DELAY_MS 遅らせる）
+  let cur = null;
+  for (const s of buf) if (s.t <= t) cur = s;
+  if (cur) netApplyOpponentVisual(m, cur);
 }
+
+// 参加側: 相手機の見た目の状態を当てる（相手の端末で起きた行動のエフェクトを出す。シミュレーションでは決めない）
+function netApplyOpponentVisual(m, s) {
+  if (s.vis === undefined) return;
+  m.netMirror = true;   // 14-simulation.js: 安定射撃モード・カバーの出入りは自分で判定しない
+  const phase = NET_STABLE_PHASES[s.vis & NET_V_STABLE_MASK] || 'NONE';
+  const t = m.stableBurst;
+  if (phase !== t.phase) {
+    if (phase === 'DEPLOYING' || (phase === 'ANCHORED' && t.phase === 'NONE')) { enterStableBurstMode(m); if (phase === 'ANCHORED') t.timer = MECH_PARAMS.STABLE_BURST_DEPLOY_TIME; }
+    if (phase === 'NONE') exitStableBurstMode(m);
+    t.phase = phase;
+  }
+  const cover = !!(s.vis & NET_V_COVER);
+  if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
+  m.cover.active = cover;
+  if (s.vis & NET_V_RETRO) { m.airBrakeActive = true; m.airBrakeTimer = Math.max(m.airBrakeTimer, 0.1); }
+  if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) { m.leftMeleeSwingTimer = 0.34; m.meleeSwingTimer = 0.34; }
+  if ((s.vis & NET_V_MELEE_R) && !(m.netPrevVis & NET_V_MELEE_R)) { m.rightMeleeSwingTimer = 0.34; m.meleeSwingTimer = 0.34; }
+  m.netPrevVis = s.vis;
+  // 噴射の「ドンッ」: 相手の端末で起きた回数（serial）が進んだら、同じ強さ・向きで
+  if (m.netKickSerial === undefined) m.netKickSerial = s.kickSerial;
+  if (s.kickSerial !== m.netKickSerial) {
+    m.netKickSerial = s.kickSerial;
+    if (s.kick > 0.05) {
+      if (!m.thrusterKickDir) m.thrusterKickDir = new THREE.Vector3();
+      const h = Math.sqrt(Math.max(0, 1 - s.kickY * s.kickY));
+      m.thrusterKickDir.set(Math.sin(s.kickYaw) * h, s.kickY, Math.cos(s.kickYaw) * h);
+      m.thrusterKick = Math.max(m.thrusterKick || 0, s.kick);
+      m.thrusterFlash = Math.max(m.thrusterFlash || 0, s.kick);
+      m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1;
+      m.thrusterKickType = (s.vis & NET_V_KICK_RETRO) ? 'RETRO' : 'TAP';
+    }
+  }
+}
+
+// 衝突の破壊エフェクト: 自分の機体が壁にぶつかったら相手にも知らせる（相手の端末ではその機体の衝突を判定しないので。11f-crash.js）
+function netSendCrashFx(p, nx, nz, speed) {
+  if (!netMatch.active || !BMNet.isConnected()) return;
+  BMNet.sendCtrl({ t: 'fx', k: 'crash', p: [netR(p.x), netR(p.y), netR(p.z)], n: [netR(nx, 1000), netR(nz, 1000)], s: netR(speed, 10) });
+  netLogEv('T', 'fx', 'crash');
+}
+function netIsOpponentMech(u) { return netMatch.active && !!netMatch.rival && u === netMatch.rival.mech; }
 
 // ---------------------------------------------------------------- 送信（毎フレーム、17-main-loop.js から）
 function netQueueOutgoingCommand(cmd) {

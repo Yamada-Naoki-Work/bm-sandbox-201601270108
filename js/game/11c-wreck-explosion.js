@@ -225,6 +225,7 @@ function updateWrecks(dt) {
       e.wreckPoseT = (e.wreckPoseT || 0) + dt * (grounded ? 1 : WRECK_AIR_POSE_RATE);
       applyWreckCollapsePose(e.rig, e.wreckPoseT, e.wreckKneelSide || 1);
       if (e.trailSet) updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: false, strakeActive: false, exhaustActive: false });
+      if (e.kind === 'RIVAL' && e.mech) updateThrusterFlames(dt, simTime, false, e.mech, e.rig, true);   // 噴射炎は消えていく（00222）
     }
     e.wreckTimer -= dt;
     if (e.wreckTimer <= 0) {

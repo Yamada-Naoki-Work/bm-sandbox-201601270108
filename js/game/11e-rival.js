@@ -255,10 +255,28 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   applyCoverPose(e.rig, m.coverPose);
   applyCrouchPose(e.rig, m);   // 段差・着地で膝を曲げる（05-mech-rig.js）
   updateMessiahStance(e.rig, m, dt);   // 立ち方（05-mech-rig.js）
+  updateRivalArmFx(e, m, dt);   // 射撃の反動・ブレードの斬撃と光（00222）
+  // 噴射炎・噴射の粒・「ドンッ」・ソニックブーム（00222。自機と同じ。以前は炎が透明のままだった）
+  updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, e.rig);
   if (e.trailSet) {
     const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
     updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });
   }
+}
+
+// 腕の見た目（自機の updateMechRig と同じ）: 射撃の反動で腕が跳ね、ブレードは装備中に薄く光り、斬撃の瞬間に強く光って腕を振る
+function updateRivalArmFx(e, m, dt) {
+  m.leftRecoil = Math.max(0, (m.leftRecoil || 0) - dt * 1.6);
+  m.rightRecoil = Math.max(0, (m.rightRecoil || 0) - dt * 1.6);
+  m.meleeSwingTimer = Math.max(0, (m.meleeSwingTimer || 0) - dt);
+  m.leftMeleeSwingTimer = Math.max(0, (m.leftMeleeSwingTimer || 0) - dt);
+  m.rightMeleeSwingTimer = Math.max(0, (m.rightMeleeSwingTimer || 0) - dt);
+  const rig = e.rig;
+  const swing = (t) => (t > 0 ? Math.sin((1.0 - t / 0.34) * Math.PI) * 1.45 : 0);
+  if (rig.leftArmGroup) rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + swing(m.leftMeleeSwingTimer);
+  if (rig.rightArmGroup) rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + swing(m.rightMeleeSwingTimer);
+  if (rig.leftBladeMat) rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL' ? (m.leftMeleeSwingTimer > 0 ? 0.98 : 0.38) : 0;
+  if (rig.rightBladeMat) rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL' ? (m.rightMeleeSwingTimer > 0 ? 0.98 : 0.38) : 0;
 }
 
 // 設定の「ライバル機」ボタン: 今の試合に出す／外す（ON のあいだは試合をやり直しても出る）

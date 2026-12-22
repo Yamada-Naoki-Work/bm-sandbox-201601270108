@@ -1,3 +1,6 @@
+Ver.1.02.00222.20261222_15-11-55
+- Local VS: every effect caused by the opponent's actions is now shown on both devices. The rival / opponent mech now has working thruster flames, jet spray, thrust "kick", sonic booms, arm recoil, blade glow and melee swing (also for the AI rival). Snapshots carry the visual state (Stable Burst phase, cover, retro thrust, melee swing, thrust kick serial/strength/direction; 57 bytes per snapshot), so the client sees the opponent's anchors, alert stance, cover pose and boosts. Crash effects of your own mech are sent to the other device.
+
 Ver.1.02.00221.20261222_14-58-56
 - Local VS fix: HP in snapshots is rounded up, so a mech that is still alive with a fractional HP below 0.5 (area blast falloff, crash damage) no longer shows HP 0 on the client.
 - The armor percentage never shows 0.00% while HP is above zero (minimum 0.01%).
