@@ -1,3 +1,8 @@
+Ver.1.02.00228.20261223_01-18-51
+- Community map: the background rings are true circles, and the outermost ring always fits on screen.
+- Community map: players who know each other directly are placed close together, and players who do not are spread around the circle. Existing points keep their direction as much as possible between matches.
+- Community map: less empty space above the title in the iPhone home screen app.
+
 Ver.1.02.00227.20261223_01-03-43
 - Local VS: QR codes could not be read. The in-game scanner used to silently ignore anything that was not a VS code; a Wi-Fi QR (shown by a host using the ad hoc connection) now gets a message to scan it with the phone's own camera app first, then the host's invite QR here. Other QRs get "this is not a VS invite or reply QR". Scanning continues in both cases.
 - Invite and reply QRs use error correction L instead of M (fewer, larger modules) and are shown larger (up to 320 px / 84% of the width).

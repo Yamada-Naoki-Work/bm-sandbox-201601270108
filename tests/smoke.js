@@ -2960,9 +2960,12 @@ async function openPage(browser, opts = {}) {
       for (let i = 0; i < 25; i++) { document.getElementById('communityMatchBtn').click(); __step(2, 40); seen.push(Number(document.getElementById('communityPeople').textContent)); }
       __step(260, 16.7);
       const nodes = [...M.nodes.values()];
-      const inScreen = nodes.every((n) => { const x = (n.x * M.kx - M.cam.x) * M.cam.s + M.w / 2, y = (n.y * M.ky - M.cam.y) * M.cam.s + M.h / 2; return x > -2 && x < M.w + 2 && y > M.padTop - 8 && y < M.h - M.padBottom + 8; });
+      const inScreen = nodes.every((n) => { const x = (n.x - M.cam.x) * M.cam.s + M.w / 2, y = (n.y - M.cam.y) * M.cam.s + M.h / 2; return x > -2 && x < M.w + 2 && y > M.padTop - 8 && y < M.h - M.padBottom + 8; });
       const named = nodes.filter((n) => n.hop >= 3 && M.store.cards[n.id]).length;
       const noName = nodes.filter((n) => n.hop === 2 && !M.store.cards[n.id]).length;
+      // 知り合いどうしの向きの差（度）。ばらばらに置いたときの中央値は 90 度
+      const turn = (a, b) => { const d = Math.abs(Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x)) * 180 / Math.PI; return d > 180 ? 360 - d : d; };
+      const turns = M.edges.filter((e) => !e.mine).map((e) => turn(e.a, e.b)).sort((a, b) => a - b), near = turns[turns.length >> 1];
       const far = nodes.find((n) => n.hop === 2 && M.store.cards[n.id]); selectMapNode(far.id);
       const detail = document.getElementById('communityDetail').textContent;
       document.getElementById('communityReplayBtn').click(); __step(3, 16.7);
@@ -2970,10 +2973,11 @@ async function openPage(browser, opts = {}) {
       __step(700, 16.7);
       const late = Number(document.getElementById('communityPeople').textContent), ended = !M.replay;
       document.getElementById('communityCloseBtn').click();
-      return { seen, inScreen, named, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
+      return { seen, near, inScreen, named, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
     });
     check('コミュニティ: 対戦のたびに広がり、減らない', u.seen[0] > 0 && u.seen.every((v, i) => !i || v >= u.seen[i - 1]) && u.seen[24] > u.seen[0] * 3, u.seen);
     check('コミュニティ: 全体が画面に収まり、第3層の人に名前がなく、第2層の人に名前がある', u.inScreen && u.named === 0 && u.noName === 0, u);
+    check('コミュニティ: 直接の知り合いどうしは近い向きに並ぶ', u.near < 30, u.near);
     check('コミュニティ: 広がりの再生は少人数から始まり、最後に全員に戻る', u.early < u.late / 3 && u.late === u.seen[24] && u.ended, u);
     check('コミュニティ: 試作の対戦は、この端末の本物のデータに入らない', u.real === 0 && !u.open, u);
     check('コミュニティ: ページ例外なし', errors.length === 0, errors);

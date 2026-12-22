@@ -421,7 +421,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-overlay.open { display: block; }
 .community-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .community-head, .community-foot { position: absolute; left: 0; right: 0; pointer-events: none; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-.community-head { top: 0; padding-top: calc(10px + var(--ui-top-extra) + env(safe-area-inset-top)); }
+/* この画面にはコンパスがないので、上端のぼかしを避ける分（28px まで）だけ下げる */
+.community-head { top: 0; padding-top: calc(10px + min(28px, var(--ui-top-extra)) + env(safe-area-inset-top)); }
 .community-foot { bottom: 0; padding-bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
 .community-head button, .community-foot button { pointer-events: auto; }
 .community-head-row { display: flex; align-items: center; justify-content: space-between; }
@@ -3017,7 +3018,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00227.20261223_01-03-43</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00228.20261223_01-18-51</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -19967,7 +19968,7 @@ const communityMap = {
   open: false, demo: null, store: null, graph: null,
   nodes: new Map(), edges: [], bands: [], heat: 0,
   cam: { x: 0, y: 0, s: 1 }, auto: true, selected: null, path: new Set(),
-  replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, kx: 1, ky: 1, raf: 0, dirty: true
+  replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, raf: 0, dirty: true
 };
 const MAP_NODE = { 0: { r: 20, gap: 60 }, 1: { r: 14, gap: 46 }, 2: { r: 4.6, gap: 25 }, 3: { r: 2.6, gap: 16 } };
 const MAP_LEVEL_WIDTH = [0, 0.8, 1.5, 2.5, 3.8, 5.4];
@@ -19998,8 +19999,8 @@ function rebuildMapGraph(now) {
   // 層の内側と外側の半径。人数が増えたら層を広げる
   M.bands = [{ in: 0, out: 26 }];
   for (let h = 1; h < counts.length; h++) {
-    const inner = M.bands[h - 1].out + (h === 1 ? 34 : 26), gap = mapKind(h).gap;
-    const outer = Math.max(inner + (h === 1 ? 62 : 44), Math.sqrt(inner * inner + counts[h] * gap * gap * 0.62));
+    const inner = M.bands[h - 1].out + (h === 1 ? 34 : 18), gap = mapKind(h).gap;
+    const outer = Math.max(inner + (h === 1 ? 62 : 34), Math.sqrt(inner * inner + counts[h] * gap * gap * 0.62));
     M.bands.push({ in: inner, out: outer });
   }
   for (const id of [...M.nodes.keys()]) if (!g.hop.has(id)) M.nodes.delete(id);
@@ -20029,7 +20030,6 @@ function rebuildMapGraph(now) {
     } else n.tr = band.in + (band.out - band.in) * (0.12 + 0.76 * mapHash01(id + 'r'));
     n.first = store.first[id] || '';
   }
-  assignMapAngles(M);
   const before = new Set(M.edges.map((e) => e.key));
   M.edges = [];
   const day = M.demo.date;
@@ -20044,6 +20044,7 @@ function rebuildMapGraph(now) {
       first: store.first[key] || '', born: before.has(key) ? -1e9 : Math.max(a.born, b.born, now + 200) });
   }
   M.edges.sort((x, y) => (x.mine - y.mine) || (x.lv - y.lv));
+  assignMapAngles(M, new Set(added));
   M.heat = 1;
   M.dirty = true;
   return added;
@@ -20055,32 +20056,54 @@ function mapHash01(str) {
   h ^= h >>> 15; h = Math.imul(h, 2246822507);
   return ((h ^ (h >>> 13)) >>> 0) / 4294967296;
 }
-// 目標の向きを決める: 全周を、背後にいる人数に応じた幅で分け合う（片側に固まらず、同じ集まりは隣り合う）
-// 並び順はいまの向きのままにして、対戦のたびに点が大きく飛び回らないようにする
-function assignMapAngles(M) {
-  const kids = new Map();
-  for (const n of M.nodes.values()) if (n.parent) { if (!kids.has(n.parent)) kids.set(n.parent, []); kids.get(n.parent).push(n); }
-  const weigh = (n) => { const c = kids.get(n.id) || []; n.weight = Math.max(n.hop === 1 ? 2.2 : 1, c.reduce((t, k) => t + weigh(k), 0) * 0.8); return n.weight; };
-  const norm = (a, c) => { let d = (a - c) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
-  const place = (n, from, span) => {
-    n.ta = from + span / 2;
-    const c = kids.get(n.id);
-    if (!c) return;
-    c.sort((x, y) => norm(Math.atan2(x.y, x.x), n.ta) - norm(Math.atan2(y.y, y.x), n.ta));
-    const total = c.reduce((t, k) => t + k.weight, 0);
-    let at = from;
-    for (const k of c) { const w = span * k.weight / total; place(k, at, w); at += w; }
-  };
-  const root = M.nodes.get(M.store.meId);
-  weigh(root);
-  const top = kids.get(root.id) || [];
-  top.sort((x, y) => Math.atan2(x.y, x.x) - Math.atan2(y.y, y.x));
-  const total = top.reduce((t, k) => t + k.weight, 0) || 1;
-  // 全体の回転は、いまの並びとのずれがいちばん小さくなる向きにする
-  let at = 0, sx = 0, sy = 0;
-  for (const k of top) { const w = Math.PI * 2 * k.weight / total, d = Math.atan2(k.y, k.x) - (at + w / 2); sx += Math.cos(d); sy += Math.sin(d); at += w; }
-  at = Math.atan2(sy, sx);
-  for (const k of top) { const w = Math.PI * 2 * k.weight / total; place(k, at, w); at += w; }
+// 目標の向きを決める: 直接の知り合いどうしは同じ向きに寄せ、知り合いでない人とは離して全周に広げる
+//  1周を 120 の向きに分け、1人ずつ「知り合いとの離れ具合 ＋ その向きの混み具合 ＋ いまの向きからのずれ」が最も小さい向きへ移す。
+//  内側の層から順に決め、何周か繰り返す。いまの向きも考えに入れるので、対戦のたびに並びが大きく入れ替わることはない
+const MAP_DIRS = 120;
+const MAP_ANGLE_COST = { near: 1.6, crowd: 0.5, wide: 1.1, keep: 0.12, sweeps: 14 };
+function assignMapAngles(M, added) {
+  const N = MAP_DIRS, C = MAP_ANGLE_COST, gapOf = (a, b) => { const d = Math.abs(a - b) % N; return d > N / 2 ? N - d : d; };
+  const list = [...M.nodes.values()].filter((n) => n.hop).sort((x, y) => x.hop - y.hop || (x.id < y.id ? -1 : 1));
+  if (!list.length) return;
+  const links = new Map(list.map((n) => [n, []]));
+  for (const e of M.edges) {
+    if (!e.a.hop || !e.b.hop) continue;
+    const w = 0.7 + 0.3 * e.lv;
+    links.get(e.a).push({ n: e.b, w }); links.get(e.b).push({ n: e.a, w });
+  }
+  const layers = [];
+  for (const n of list) {
+    n.dir = Math.round(((Math.atan2(n.y, n.x) / (Math.PI * 2) + 1) % 1) * N) % N;
+    n.fixed = added.has(n) ? -1 : n.dir;
+    (layers[n.hop] || (layers[n.hop] = [])).push(n);
+  }
+  // 層ごとの混み具合: 隣とぶつからない幅の山（狭い）と、反対側まで続くなだらかな山（広い）
+  const kernels = layers.map((l, h) => {
+    const mid = (M.bands[h].in + M.bands[h].out) / 2, width = Math.max(3, Math.min(N / 5, mapKind(h).gap * 1.5 / (Math.PI * 2 * mid) * N));
+    return Array.from({ length: N }, (_, i) => { const d = Math.min(i, N - i); return C.crowd * Math.max(0, 1 - d / width) + C.wide * (1 + Math.cos(d / N * Math.PI * 2)) / 2 / Math.max(3, l.length); });
+  });
+  const load = layers.map(() => new Float64Array(N));
+  const put = (n, sign) => { const L = load[n.hop], K = kernels[n.hop]; for (let i = 0; i < N; i++) L[i] += sign * K[(i - n.dir + N) % N]; };
+  const placed = new Set();
+  for (const n of list) if (n.fixed >= 0) { put(n, 1); placed.add(n); }
+  for (let sweep = 0; sweep < C.sweeps; sweep++) {
+    for (const n of list) {
+      if (placed.has(n)) put(n, -1);
+      const ls = links.get(n);
+      let sum = 0;
+      for (const l of ls) if (placed.has(l.n)) sum += l.w * (l.n.hop <= n.hop ? 1 : 0.35);
+      let best = n.dir, bc = Infinity;
+      for (let i = 0; i < N; i++) {
+        let c = load[n.hop][i];
+        // 知り合いが多い人ほど強く引かれるが、人数に比例はさせない（混雑で弾かれる側に負けない程度）
+        if (sum) { let t = 0; for (const l of ls) if (placed.has(l.n)) t += l.w * (l.n.hop <= n.hop ? 1 : 0.35) * gapOf(i, l.n.dir); c += C.near * t / sum / (N / 2) * (1 + Math.sqrt(sum)); }
+        if (n.fixed >= 0) c += C.keep * gapOf(i, n.fixed) / (N / 2);
+        if (c < bc - 1e-9) { bc = c; best = i; }
+      }
+      n.dir = best; put(n, 1); placed.add(n);
+    }
+  }
+  for (const n of list) n.ta = n.dir / N * Math.PI * 2;
 }
 // 第1層の点どうしの間が、いちばん空いている向き
 function widestMapAngle(M) {
@@ -20149,14 +20172,17 @@ function mapEmblemImage(index) {
 }
 function mapNodeShown(n) { return !communityMap.replay || !n.hop || n.first <= communityMap.replay.date; }
 
+// 層の境目の円の半径。いちばん外の円まで画面に収める
+function mapRingRadius(hop) {
+  const b = communityMap.bands;
+  return hop ? (b[hop].out + (hop + 1 < b.length ? b[hop + 1].in : b[hop].out + 18)) / 2 : 0;
+}
 function fitMapCamera(instant) {
   const M = communityMap;
   let R = 90;
-  for (const n of M.nodes.values()) if (mapNodeShown(n)) R = Math.max(R, Math.hypot(n.x, n.y) + mapKind(n.hop).r + 12);
-  // 画面の長い方へ少し引き伸ばし、同心円を楕円にして画面を広く使う
-  const availW = Math.max(120, M.w - M.padRight), availH = Math.max(120, M.h - M.padTop - M.padBottom), ratio = availH / availW;
-  M.ky = Math.max(1, Math.min(1.45, ratio)); M.kx = Math.max(1, Math.min(1.45, 1 / ratio));
-  const s = Math.min(1.5, availW / 2 / R / M.kx, availH / 2 / R / M.ky);
+  for (const n of M.nodes.values()) if (mapNodeShown(n)) R = Math.max(R, Math.hypot(n.x, n.y) + mapKind(n.hop).r + 8, mapRingRadius(n.hop) + 3);
+  const availW = Math.max(120, M.w - M.padRight), availH = Math.max(120, M.h - M.padTop - M.padBottom);
+  const s = Math.min(1.5, availW / 2 / R, availH / 2 / R);
   const tx0 = -M.padRight / 2 / s, ty = (M.padTop + availH / 2 - M.h / 2) / s;
   const c = M.cam, q = instant ? 1 : 0.07;
   const ds = s - c.s, dx = -tx0 - c.x, dy = -ty - c.y;
@@ -20170,7 +20196,7 @@ function drawMap(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = bmCss('panel-bg-deep');
   ctx.fillRect(0, 0, w, h);
-  const X = (x) => (x * M.kx - cam.x) * s + w / 2, Y = (y) => (y * M.ky - cam.y) * s + h / 2;
+  const X = (x) => (x - cam.x) * s + w / 2, Y = (y) => (y - cam.y) * s + h / 2;
   const cx = X(0), cy = Y(0);
   let busy = false;
   const grow = (born, ms) => { const t = (now - born) / ms; if (t < 1) busy = true; return t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(1 - t, 3); };
@@ -20179,9 +20205,9 @@ function drawMap(now) {
   ctx.lineWidth = 1;
   const shownHop = [...M.nodes.values()].reduce((m, n) => (mapNodeShown(n) ? Math.max(m, n.hop) : m), 0);
   for (let i = 1; i <= shownHop; i++) {
-    const R = (M.bands[i].out + (i + 1 < M.bands.length ? M.bands[i + 1].in : M.bands[i].out + 26)) / 2 * s;
+    const R = mapRingRadius(i) * s;
     ctx.strokeStyle = bmRgba('sky-200', i <= 2 ? 0.17 : 0.08);
-    ctx.beginPath(); ctx.ellipse(cx, cy, R * M.kx, R * M.ky, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
   }
 
   const sel = M.selected, wScale = Math.max(0.42, Math.min(1.1, s * 1.15));
@@ -20445,7 +20471,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!touches.delete(e.pointerId) || e.type !== 'pointerup' || touches.size || moved > 8 || M.replay) return;
     let best = null, bd = 24;
     for (const n of M.nodes.values()) {
-      const d = Math.hypot((n.x * M.kx - M.cam.x) * M.cam.s + M.w / 2 - e.offsetX, (n.y * M.ky - M.cam.y) * M.cam.s + M.h / 2 - e.offsetY) - (n.hop <= 1 ? 6 : 0);
+      const d = Math.hypot((n.x - M.cam.x) * M.cam.s + M.w / 2 - e.offsetX, (n.y - M.cam.y) * M.cam.s + M.h / 2 - e.offsetY) - (n.hop <= 1 ? 6 : 0);
       if (d < bd) { bd = d; best = n.id; }
     }
     selectMapNode(best === M.selected ? null : best);

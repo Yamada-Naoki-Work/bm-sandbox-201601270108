@@ -402,7 +402,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-overlay.open { display: block; }
 .community-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
 .community-head, .community-foot { position: absolute; left: 0; right: 0; pointer-events: none; padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-.community-head { top: 0; padding-top: calc(10px + var(--ui-top-extra) + env(safe-area-inset-top)); }
+/* この画面にはコンパスがないので、上端のぼかしを避ける分（28px まで）だけ下げる */
+.community-head { top: 0; padding-top: calc(10px + min(28px, var(--ui-top-extra)) + env(safe-area-inset-top)); }
 .community-foot { bottom: 0; padding-bottom: calc(26px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
 .community-head button, .community-foot button { pointer-events: auto; }
 .community-head-row { display: flex; align-items: center; justify-content: space-between; }
