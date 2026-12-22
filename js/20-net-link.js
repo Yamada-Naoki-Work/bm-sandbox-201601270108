@@ -200,6 +200,47 @@ function closeNetLobby(keepConnection = false) {
   if (!keepConnection) BMNet.close();
 }
 
+// ---------------------------------------------------------------- ホストのつなぎ方（00223）
+// スマホのホストは「インターネット共有」か「同じWi-Fi」を選ぶ。インターネット共有は、ブラウザからはオン・オフも状態の確認もできない
+// （OS の機能で、ウェブのページには API が無い）ので、確認と注意喚起のあと、オンにする手順とネットワーク名・パスワードの入力欄を出す。
+// 入力したネットワーク名とパスワードは大きく表示し、相手がカメラで読むと参加できる Wi-Fi の QR（WIFI:T:WPA;S:..;P:..;;）も出す。
+// ネットワーク名だけ端末に覚える（パスワードは覚えない）
+const NET_HS_SSID_KEY = 'bm.hotspotSsid.v1';
+function netIsPhone() {
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod|Android/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function netIsIos() { return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function netChooseHost() {
+  if (netIsPhone()) netShowPanel('hostmode');
+  else netStartHost();   // PC はインターネット共有を使わない
+}
+function netOpenHotspotSteps() {
+  netShowPanel('hotspot');
+  netEl('netHsSteps').textContent = netIsIos() ? tx('net.hs_steps_ios') : tx('net.hs_steps_android');
+  let ssid = '';
+  try { ssid = localStorage.getItem(NET_HS_SSID_KEY) || ''; } catch (e) { /* 読めなければ空欄 */ }
+  netEl('netHsSsid').value = ssid;
+  netEl('netHsPass').value = '';
+  netEl('netHsCard').hidden = true;
+}
+// Wi-Fi の QR の文字（\ ; , : " は前に \ を付ける）
+function netWifiQrText(ssid, pass) {
+  const esc = (s) => String(s).replace(/([\\;,:"])/g, '\\$1');
+  return `WIFI:T:WPA;S:${esc(ssid)};P:${esc(pass)};;`;
+}
+function netShowHotspotInfo() {
+  const ssid = netEl('netHsSsid').value.trim(), pass = netEl('netHsPass').value;
+  if (!ssid || !pass) { netSetStatus(tx('net.hs_need')); return; }
+  try { localStorage.setItem(NET_HS_SSID_KEY, ssid); } catch (e) { /* 覚えられなくても続ける */ }
+  netSetStatus('');
+  netEl('netHsSsidOut').textContent = ssid;
+  netEl('netHsPassOut').textContent = pass;
+  netEl('netHsQr').innerHTML = buildShareQrSvg(netWifiQrText(ssid, pass));
+  netEl('netHsCard').hidden = false;
+  netEl('netHsCard').scrollIntoView({ block: 'nearest' });
+}
+
 async function netStartHost() {
   netShowPanel('offer');
   netSetStatus(tx('net.creating'));
@@ -332,7 +373,13 @@ function netScanFromPhoto(file) {
   if (!ov) return;
   const click = (id, fn) => { const b = netEl(id); if (b) b.addEventListener('click', () => { if (typeof MechAudio !== 'undefined') { MechAudio.unlock(); MechAudio.playUiClick(); } fn(); }); };
   click('menuNetVsBtn', openNetLobby);
-  click('netHostBtn', netStartHost);
+  click('netHostBtn', netChooseHost);
+  click('netModeWifiBtn', netStartHost);
+  click('netModeHotspotBtn', () => netShowPanel('hsconfirm'));
+  click('netHsAllowBtn', netOpenHotspotSteps);
+  click('netHsShowBtn', netShowHotspotInfo);
+  click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
+  document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);
   click('netScanAnswerBtn', netScanAnswer);
   click('netPhotoBtn', () => netEl('netPhotoInput').click());

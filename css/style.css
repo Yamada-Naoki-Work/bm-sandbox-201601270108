@@ -422,6 +422,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; margin: 6px 0; }
 .net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
 .net-log-toggle { font-size: 13px; }
+.net-hs-question { font-size: 15px; font-weight: 800; text-align: center; color: rgb(var(--c-slate-200)); margin: 2px 0; }
+.net-warn { font-size: 12px; line-height: 1.5; color: rgb(var(--c-amber-200)); border: 1px solid rgb(var(--c-amber-400)); border-radius: 8px; padding: 8px 10px; }
+.net-hs-steps { font-size: 12px; line-height: 1.6; white-space: pre-line; color: rgb(var(--c-slate-200)); }
+.net-hs-label { font-size: 11px; color: rgb(var(--c-slate-400)); margin-top: 2px; }
+.net-hs-card { display: flex; flex-direction: column; gap: 6px; }
+.net-hs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; color: rgb(var(--c-slate-400)); }
+.net-hs-row b { font-size: 18px; color: rgb(var(--c-slate-200)); word-break: break-all; text-align: right; user-select: all; }
 .net-log-toggle.on { border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .net-status { font-size: 12px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 1em; white-space: pre-wrap; }
 #netOverlay [data-net-panel] { display: flex; flex-direction: column; gap: 9px; }

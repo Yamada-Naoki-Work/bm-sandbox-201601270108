@@ -2341,6 +2341,40 @@ async function openPage(browser, opts = {}) {
     check('通信ログ: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out.fail || out.errors);
   }
 
+  // --- 49. 対人VS: スマホのホストは「インターネット共有」か「同じWi-Fi」を選ぶ。共有は確認・注意喚起のあと手順とネットワーク名・パスワード・Wi-Fi の QR ---
+  if (want('49')) {
+    const { page, errors, ctx } = await openPage(browser, { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+    const panel = () => page.evaluate(() => { const p = [...document.querySelectorAll('#netOverlay [data-net-panel]')].find((e) => !e.hidden); return p ? p.dataset.netPanel : null; });
+    const out = {};
+    await page.click('#menuNetVsBtn'); await page.click('#netHostBtn');
+    out.first = await panel();
+    await page.click('#netModeHotspotBtn');
+    out.confirm = await panel();
+    out.warn = await page.evaluate(() => { const w = document.querySelector('[data-net-panel="hsconfirm"] .net-warn'); return w ? w.textContent : ''; });
+    await page.click('#netHsAllowBtn');
+    out.steps = await page.evaluate(() => document.getElementById('netHsSteps').textContent);
+    await page.click('#netHsShowBtn');
+    out.need = await page.evaluate(() => document.getElementById('netStatus').textContent);
+    await page.fill('#netHsSsid', 'Naoki;iPhone'); await page.fill('#netHsPass', 'ab:cd"12');
+    await page.click('#netHsShowBtn');
+    out.card = await page.evaluate(() => {
+      const svg = document.querySelector('#netHsQr svg');
+      return { shown: !document.getElementById('netHsCard').hidden, ssid: document.getElementById('netHsSsidOut').textContent, pass: document.getElementById('netHsPassOut').textContent, wifi: netWifiQrText('Naoki;iPhone', 'ab:cd"12'), svg: !!svg, saved: localStorage.getItem('bm.hotspotSsid.v1') };
+    });
+    await page.click('#netHsNextBtn');
+    out.next = await panel();
+    out.passCleared = await page.evaluate(() => document.getElementById('netHsPass').value === '');
+    // 同じWi-Fi はそのまま招待の QR
+    await page.evaluate(() => { netShowPanel('choose'); BMNet.close(); });
+    await page.click('#netHostBtn'); await page.click('#netModeWifiBtn');
+    out.wifi = await panel();
+    await ctx.close();
+    check('対人VS: スマホのホストは最初につなぎ方（インターネット共有／同じWi-Fi）を選ぶ', out.first === 'hostmode' && out.wifi === 'offer', out);
+    check('対人VS: インターネット共有は、オンにしてよいか確認し、パスワードが知られる注意を出してから手順を出す', out.confirm === 'hsconfirm' && /パスワード/.test(out.warn) && /インターネット共有/.test(out.steps) && out.need.length > 0, out);
+    check('対人VS: 入力したネットワーク名・パスワードを大きく表示し、Wi-Fi の QR（特殊文字は \\ で）を出す。名前だけ覚え、パスワードは次へで消す', out.card.shown && out.card.ssid === 'Naoki;iPhone' && out.card.pass === 'ab:cd"12' && out.card.wifi === 'WIFI:T:WPA;S:Naoki\\;iPhone;P:ab\\:cd\\"12;;' && out.card.svg && out.card.saved === 'Naoki;iPhone' && out.next === 'offer' && out.passCleared, out.card);
+    check('対人VS（つなぎ方）: ページ例外なし', errors.length === 0, errors);
+  }
+
   // --- 41. 敵の名前は出さない・敵メサイア名称情報・-LOCK ON- / -TARGET NEUTRALIZED-・市街地の天候・3秒の再出撃待機と撃破者の表示 ---
   if (want('41')) {
     const { page, errors, ctx } = await openPage(browser);

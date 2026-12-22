@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00222.20261222_15-11-55">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00223.20261222_15-20-44">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop" id="introBackdrop"></div>
   <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
@@ -270,6 +270,36 @@
           <div class="pilot-setup-desc" data-i18n="net.desc">2台とも同じWi-Fi（またはホストのテザリング）につないでください</div>
           <button type="button" class="menu-area-btn" id="netHostBtn" data-i18n="net.host">ホストになる（QRを出す）</button>
           <button type="button" class="menu-area-btn" id="netJoinBtn" data-i18n="net.join">参加する（QRを読む）</button>
+        </div>
+        <!-- ホストのつなぎ方（スマホのみ）: インターネット共有 か 同じWi-Fi（00223） -->
+        <div data-net-panel="hostmode" hidden>
+          <div class="pilot-setup-desc" data-i18n="net.mode_desc">つなぎ方を選んでください</div>
+          <button type="button" class="menu-area-btn" id="netModeHotspotBtn" data-i18n="net.mode_hotspot">📶 インターネット共有でつなぐ（このスマホが親機）</button>
+          <button type="button" class="menu-area-btn" id="netModeWifiBtn" data-i18n="net.mode_wifi">🛜 同じWi-Fiでつなぐ</button>
+          <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
+        </div>
+        <div data-net-panel="hsconfirm" hidden>
+          <div class="net-hs-question" data-i18n="net.hs_confirm">インターネット共有をオンにしてよいですか？</div>
+          <div class="net-warn" data-i18n="net.hs_warn"></div>
+          <div class="pilot-setup-desc" data-i18n="net.hs_note"></div>
+          <button type="button" class="menu-area-btn" id="netHsAllowBtn" data-i18n="net.hs_allow">許可して手順を見る</button>
+          <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
+        </div>
+        <div data-net-panel="hotspot" hidden>
+          <div class="net-hs-steps" id="netHsSteps"></div>
+          <label class="net-hs-label" data-i18n="net.hs_ssid" for="netHsSsid">ネットワーク名</label>
+          <input type="text" class="pilot-input" id="netHsSsid" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+          <label class="net-hs-label" data-i18n="net.hs_pass" for="netHsPass">パスワード</label>
+          <input type="text" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+          <button type="button" class="menu-area-btn" id="netHsShowBtn" data-i18n="net.hs_show">表示する</button>
+          <div class="net-hs-card" id="netHsCard" hidden>
+            <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名</span><b id="netHsSsidOut"></b></div>
+            <div class="net-hs-row"><span data-i18n="net.hs_pass">パスワード</span><b id="netHsPassOut"></b></div>
+            <div class="share-qr-code" id="netHsQr"></div>
+            <div class="pilot-setup-desc" data-i18n="net.hs_join_desc"></div>
+            <button type="button" class="menu-area-btn" id="netHsNextBtn" data-i18n="net.hs_next">次へ（招待のQRを出す）</button>
+          </div>
+          <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
         </div>
         <div data-net-panel="offer" hidden>
           <div class="pilot-setup-desc" data-i18n="net.offer_desc">① 相手にこのQRを読んでもらう</div>
@@ -547,7 +577,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00222.20261222_15-11-55</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00223.20261222_15-20-44</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -563,29 +593,29 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00222.20261222_15-11-55"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00223.20261222_15-20-44"></script>
 </body>
 </html>

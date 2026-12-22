@@ -441,6 +441,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; margin: 6px 0; }
 .net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
 .net-log-toggle { font-size: 13px; }
+.net-hs-question { font-size: 15px; font-weight: 800; text-align: center; color: rgb(var(--c-slate-200)); margin: 2px 0; }
+.net-warn { font-size: 12px; line-height: 1.5; color: rgb(var(--c-amber-200)); border: 1px solid rgb(var(--c-amber-400)); border-radius: 8px; padding: 8px 10px; }
+.net-hs-steps { font-size: 12px; line-height: 1.6; white-space: pre-line; color: rgb(var(--c-slate-200)); }
+.net-hs-label { font-size: 11px; color: rgb(var(--c-slate-400)); margin-top: 2px; }
+.net-hs-card { display: flex; flex-direction: column; gap: 6px; }
+.net-hs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; color: rgb(var(--c-slate-400)); }
+.net-hs-row b { font-size: 18px; color: rgb(var(--c-slate-200)); word-break: break-all; text-align: right; user-select: all; }
 .net-log-toggle.on { border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .net-status { font-size: 12px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 1em; white-space: pre-wrap; }
 #netOverlay [data-net-panel] { display: flex; flex-direction: column; gap: 9px; }
@@ -2613,6 +2620,36 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="menu-area-btn" id="netHostBtn" data-i18n="net.host">ホストになる（QRを出す）</button>
           <button type="button" class="menu-area-btn" id="netJoinBtn" data-i18n="net.join">参加する（QRを読む）</button>
         </div>
+        <!-- ホストのつなぎ方（スマホのみ）: インターネット共有 か 同じWi-Fi（00223） -->
+        <div data-net-panel="hostmode" hidden>
+          <div class="pilot-setup-desc" data-i18n="net.mode_desc">つなぎ方を選んでください</div>
+          <button type="button" class="menu-area-btn" id="netModeHotspotBtn" data-i18n="net.mode_hotspot">📶 インターネット共有でつなぐ（このスマホが親機）</button>
+          <button type="button" class="menu-area-btn" id="netModeWifiBtn" data-i18n="net.mode_wifi">🛜 同じWi-Fiでつなぐ</button>
+          <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
+        </div>
+        <div data-net-panel="hsconfirm" hidden>
+          <div class="net-hs-question" data-i18n="net.hs_confirm">インターネット共有をオンにしてよいですか？</div>
+          <div class="net-warn" data-i18n="net.hs_warn"></div>
+          <div class="pilot-setup-desc" data-i18n="net.hs_note"></div>
+          <button type="button" class="menu-area-btn" id="netHsAllowBtn" data-i18n="net.hs_allow">許可して手順を見る</button>
+          <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
+        </div>
+        <div data-net-panel="hotspot" hidden>
+          <div class="net-hs-steps" id="netHsSteps"></div>
+          <label class="net-hs-label" data-i18n="net.hs_ssid" for="netHsSsid">ネットワーク名</label>
+          <input type="text" class="pilot-input" id="netHsSsid" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
+          <label class="net-hs-label" data-i18n="net.hs_pass" for="netHsPass">パスワード</label>
+          <input type="text" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+          <button type="button" class="menu-area-btn" id="netHsShowBtn" data-i18n="net.hs_show">表示する</button>
+          <div class="net-hs-card" id="netHsCard" hidden>
+            <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名</span><b id="netHsSsidOut"></b></div>
+            <div class="net-hs-row"><span data-i18n="net.hs_pass">パスワード</span><b id="netHsPassOut"></b></div>
+            <div class="share-qr-code" id="netHsQr"></div>
+            <div class="pilot-setup-desc" data-i18n="net.hs_join_desc"></div>
+            <button type="button" class="menu-area-btn" id="netHsNextBtn" data-i18n="net.hs_next">次へ（招待のQRを出す）</button>
+          </div>
+          <button type="button" class="menu-area-btn" data-net-back data-i18n="net.cancel">やめる</button>
+        </div>
         <div data-net-panel="offer" hidden>
           <div class="pilot-setup-desc" data-i18n="net.offer_desc">① 相手にこのQRを読んでもらう</div>
           <div class="share-qr-code" id="netOfferQr"></div>
@@ -2889,7 +2926,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00222.20261222_15-11-55</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00223.20261222_15-20-44</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3194,6 +3231,18 @@ const BM_TEXTS = {
     'net.err_no_candidate': '接続に使える経路がありません。Wi-Fi かテザリングにつないでください',
     'net.err_not_code': 'BallisticMessiah の対戦用QRではありません',
     'net.host': 'ホストになる（QRを出す）',
+    'net.hs_allow': '許可して手順を見る',
+    'net.hs_confirm': 'インターネット共有をオンにしてよいですか？',
+    'net.hs_join_desc': '相手はこのQRをカメラで読むか、Wi-Fi の設定でこのネットワークにつないでから「参加する」を押してください',
+    'net.hs_need': 'ネットワーク名とパスワードを入れてください',
+    'net.hs_next': '次へ（招待のQRを出す）',
+    'net.hs_note': 'ブラウザのアプリからはインターネット共有を自動でオンにできないため、許可するとオンにする手順を出します',
+    'net.hs_pass': 'パスワード',
+    'net.hs_show': '表示する',
+    'net.hs_ssid': 'ネットワーク名',
+    'net.hs_steps_android': '① 設定 → ネットワークとインターネット → アクセス ポイントとテザリング → Wi-Fi アクセス ポイント を開く\n② 「Wi-Fi アクセス ポイントの使用」をオン\n③ そこに出ている「アクセス ポイント名」と「パスワード」を下に入力',
+    'net.hs_steps_ios': '① 設定 → インターネット共有 を開く\n② 「ほかの人の接続を許可」をオン\n③ そこに出ている「Wi-Fiのパスワード」と、ネットワーク名（設定 → 一般 → 情報 → 名前）を下に入力',
+    'net.hs_warn': '⚠ 次の画面にネットワーク名とパスワードを表示します。パスワードを知った人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外に画面を見られないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください）',
     'net.join': '参加する（QRを読む）',
     'net.log_btn': '📋 LOG',
     'net.log_copied': '通信ログ（過去30秒・{n}件）をコピーしました',
@@ -3201,6 +3250,9 @@ const BM_TEXTS = {
     'net.log_off': '📝 通信ログを記録する: OFF',
     'net.log_on': '📝 通信ログを記録する: ON',
     'net.lost': '相手との接続が切れました',
+    'net.mode_desc': 'つなぎ方を選んでください',
+    'net.mode_hotspot': '📶 インターネット共有でつなぐ（このスマホが親機）',
+    'net.mode_wifi': '🛜 同じWi-Fiでつなぐ',
     'net.offer_desc': '① 相手にこのQRを読んでもらう',
     'net.peer_left': '相手が対戦をやめました',
     'net.photo': '写真で読む',
@@ -3504,6 +3556,18 @@ const BM_TEXTS = {
     'net.err_no_candidate': 'No usable network route. Connect to Wi-Fi or tethering',
     'net.err_not_code': 'This is not a BallisticMessiah battle QR',
     'net.host': 'Host (show QR)',
+    'net.hs_allow': 'Allow and show the steps',
+    'net.hs_confirm': 'Turn on the personal hotspot?',
+    'net.hs_join_desc': 'The other player scans this QR with the camera, or joins this network in Wi-Fi settings, then taps "Join"',
+    'net.hs_need': 'Enter the network name and password',
+    'net.hs_next': 'Next (show the invite QR)',
+    'net.hs_note': 'A web app cannot turn the hotspot on by itself, so allowing shows the steps to turn it on',
+    'net.hs_pass': 'Password',
+    'net.hs_show': 'Show',
+    'net.hs_ssid': 'Network name',
+    'net.hs_steps_android': '1. Open Settings → Network & internet → Hotspot & tethering → Wi-Fi hotspot\n2. Turn on "Use Wi-Fi hotspot"\n3. Enter the hotspot name and password shown there below',
+    'net.hs_steps_ios': '1. Open Settings → Personal Hotspot\n2. Turn on "Allow Others to Join"\n3. Enter the Wi-Fi password shown there and the network name (Settings → General → About → Name) below',
+    'net.hs_warn': '⚠ The next screen shows the network name and password. Anyone who knows the password can use this phone\'s connection while the hotspot is on. Keep the screen away from others, and turn the hotspot off after the battle (change the password if you are concerned)',
     'net.join': 'Join (scan QR)',
     'net.log_btn': '📋 LOG',
     'net.log_copied': 'Network log copied (last 30 s, {n} events)',
@@ -3511,6 +3575,9 @@ const BM_TEXTS = {
     'net.log_off': '📝 Record network log: OFF',
     'net.log_on': '📝 Record network log: ON',
     'net.lost': 'The connection to the other player was lost',
+    'net.mode_desc': 'Choose how to connect',
+    'net.mode_hotspot': '📶 Connect via this phone\'s hotspot',
+    'net.mode_wifi': '🛜 Connect on the same Wi-Fi',
     'net.offer_desc': '1. Let the other player scan this QR',
     'net.peer_left': 'The other player left the battle',
     'net.photo': 'Read from photo',
@@ -3618,7 +3685,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -18257,6 +18324,47 @@ function closeNetLobby(keepConnection = false) {
   if (!keepConnection) BMNet.close();
 }
 
+// ---------------------------------------------------------------- ホストのつなぎ方（00223）
+// スマホのホストは「インターネット共有」か「同じWi-Fi」を選ぶ。インターネット共有は、ブラウザからはオン・オフも状態の確認もできない
+// （OS の機能で、ウェブのページには API が無い）ので、確認と注意喚起のあと、オンにする手順とネットワーク名・パスワードの入力欄を出す。
+// 入力したネットワーク名とパスワードは大きく表示し、相手がカメラで読むと参加できる Wi-Fi の QR（WIFI:T:WPA;S:..;P:..;;）も出す。
+// ネットワーク名だけ端末に覚える（パスワードは覚えない）
+const NET_HS_SSID_KEY = 'bm.hotspotSsid.v1';
+function netIsPhone() {
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod|Android/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+function netIsIos() { return /iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function netChooseHost() {
+  if (netIsPhone()) netShowPanel('hostmode');
+  else netStartHost();   // PC はインターネット共有を使わない
+}
+function netOpenHotspotSteps() {
+  netShowPanel('hotspot');
+  netEl('netHsSteps').textContent = netIsIos() ? tx('net.hs_steps_ios') : tx('net.hs_steps_android');
+  let ssid = '';
+  try { ssid = localStorage.getItem(NET_HS_SSID_KEY) || ''; } catch (e) { /* 読めなければ空欄 */ }
+  netEl('netHsSsid').value = ssid;
+  netEl('netHsPass').value = '';
+  netEl('netHsCard').hidden = true;
+}
+// Wi-Fi の QR の文字（\ ; , : " は前に \ を付ける）
+function netWifiQrText(ssid, pass) {
+  const esc = (s) => String(s).replace(/([\\;,:"])/g, '\\$1');
+  return `WIFI:T:WPA;S:${esc(ssid)};P:${esc(pass)};;`;
+}
+function netShowHotspotInfo() {
+  const ssid = netEl('netHsSsid').value.trim(), pass = netEl('netHsPass').value;
+  if (!ssid || !pass) { netSetStatus(tx('net.hs_need')); return; }
+  try { localStorage.setItem(NET_HS_SSID_KEY, ssid); } catch (e) { /* 覚えられなくても続ける */ }
+  netSetStatus('');
+  netEl('netHsSsidOut').textContent = ssid;
+  netEl('netHsPassOut').textContent = pass;
+  netEl('netHsQr').innerHTML = buildShareQrSvg(netWifiQrText(ssid, pass));
+  netEl('netHsCard').hidden = false;
+  netEl('netHsCard').scrollIntoView({ block: 'nearest' });
+}
+
 async function netStartHost() {
   netShowPanel('offer');
   netSetStatus(tx('net.creating'));
@@ -18389,7 +18497,13 @@ function netScanFromPhoto(file) {
   if (!ov) return;
   const click = (id, fn) => { const b = netEl(id); if (b) b.addEventListener('click', () => { if (typeof MechAudio !== 'undefined') { MechAudio.unlock(); MechAudio.playUiClick(); } fn(); }); };
   click('menuNetVsBtn', openNetLobby);
-  click('netHostBtn', netStartHost);
+  click('netHostBtn', netChooseHost);
+  click('netModeWifiBtn', netStartHost);
+  click('netModeHotspotBtn', () => netShowPanel('hsconfirm'));
+  click('netHsAllowBtn', netOpenHotspotSteps);
+  click('netHsShowBtn', netShowHotspotInfo);
+  click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
+  document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);
   click('netScanAnswerBtn', netScanAnswer);
   click('netPhotoBtn', () => netEl('netPhotoInput').click());

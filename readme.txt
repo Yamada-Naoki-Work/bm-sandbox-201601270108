@@ -1,3 +1,6 @@
+Ver.1.02.00223.20261222_15-20-44
+- Local VS: on a phone, the host first chooses "Connect via this phone's hotspot" or "Connect on the same Wi-Fi". The hotspot option asks for confirmation with a warning that the password will be visible, then shows the steps to turn the hotspot on (iPhone / Android), fields for the network name and password, a large display of both and a Wi-Fi join QR the other player can scan with the camera. A web page cannot turn the hotspot on or check it, so the player turns it on in Settings. Only the network name is remembered; the password is cleared.
+
 Ver.1.02.00222.20261222_15-11-55
 - Local VS: every effect caused by the opponent's actions is now shown on both devices. The rival / opponent mech now has working thruster flames, jet spray, thrust "kick", sonic booms, arm recoil, blade glow and melee swing (also for the AI rival). Snapshots carry the visual state (Stable Burst phase, cover, retro thrust, melee swing, thrust kick serial/strength/direction; 57 bytes per snapshot), so the client sees the opponent's anchors, alert stance, cover pose and boosts. Crash effects of your own mech are sent to the other device.
 
