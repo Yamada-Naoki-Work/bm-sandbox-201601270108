@@ -203,7 +203,8 @@ function closeNetLobby(keepConnection = false) {
 // ---------------------------------------------------------------- ホストのつなぎ方（00223）
 // スマホのホストは「インターネット共有」か「同じWi-Fi」を選ぶ。インターネット共有は、ブラウザからはオン・オフも状態の確認もできない
 // （OS の機能で、ウェブのページには API が無い）ので、確認と注意喚起のあと、オンにする手順とネットワーク名・パスワードの入力欄を出す。
-// 入力したネットワーク名とパスワードは大きく表示し、相手がカメラで読むと参加できる Wi-Fi の QR（WIFI:T:WPA;S:..;P:..;;）も出す。
+// ネットワーク名と、相手がカメラで読むと参加できる Wi-Fi の QR（WIFI:T:WPA;S:..;P:..;;）を出す。
+// 00224: 相手はカメラで読めばパスワードを打たなくてよいので、パスワードは画面に出さない（入力欄も伏せ字）。
 // ネットワーク名だけ端末に覚える（パスワードは覚えない）
 const NET_HS_SSID_KEY = 'bm.hotspotSsid.v1';
 function netIsPhone() {
@@ -235,7 +236,6 @@ function netShowHotspotInfo() {
   try { localStorage.setItem(NET_HS_SSID_KEY, ssid); } catch (e) { /* 覚えられなくても続ける */ }
   netSetStatus('');
   netEl('netHsSsidOut').textContent = ssid;
-  netEl('netHsPassOut').textContent = pass;
   netEl('netHsQr').innerHTML = buildShareQrSvg(netWifiQrText(ssid, pass));
   netEl('netHsCard').hidden = false;
   netEl('netHsCard').scrollIntoView({ block: 'nearest' });

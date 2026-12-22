@@ -107,7 +107,7 @@
 | net.mode_hotspot | 📶 インターネット共有でつなぐ（このスマホが親機） | 📶 Connect via this phone's hotspot |
 | net.mode_wifi | 🛜 同じWi-Fiでつなぐ | 🛜 Connect on the same Wi-Fi |
 | net.hs_confirm | インターネット共有をオンにしてよいですか？ | Turn on the personal hotspot? |
-| net.hs_warn | ⚠ 次の画面にネットワーク名とパスワードを表示します。パスワードを知った人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外に画面を見られないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください） | ⚠ The next screen shows the network name and password. Anyone who knows the password can use this phone's connection while the hotspot is on. Keep the screen away from others, and turn the hotspot off after the battle (change the password if you are concerned) |
+| net.hs_warn | ⚠ 次の画面に、パスワード入りの接続用QRを表示します。QRを読んだ人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外にQRを読まれないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください） | ⚠ The next screen shows a join QR that contains the password. Anyone who scans it can use this phone's connection while the hotspot is on. Do not let others scan it, and turn the hotspot off after the battle (change the password if you are concerned) |
 | net.hs_note | ブラウザのアプリからはインターネット共有を自動でオンにできないため、許可するとオンにする手順を出します | A web app cannot turn the hotspot on by itself, so allowing shows the steps to turn it on |
 | net.hs_allow | 許可して手順を見る | Allow and show the steps |
 | net.hs_steps_ios | ① 設定 → インターネット共有 を開く\n② 「ほかの人の接続を許可」をオン\n③ そこに出ている「Wi-Fiのパスワード」と、ネットワーク名（設定 → 一般 → 情報 → 名前）を下に入力 | 1. Open Settings → Personal Hotspot\n2. Turn on "Allow Others to Join"\n3. Enter the Wi-Fi password shown there and the network name (Settings → General → About → Name) below |
@@ -116,7 +116,7 @@
 | net.hs_pass | パスワード | Password |
 | net.hs_show | 表示する | Show |
 | net.hs_need | ネットワーク名とパスワードを入れてください | Enter the network name and password |
-| net.hs_join_desc | 相手はこのQRをカメラで読むか、Wi-Fi の設定でこのネットワークにつないでから「参加する」を押してください | The other player scans this QR with the camera, or joins this network in Wi-Fi settings, then taps "Join" |
+| net.hs_join_desc | 相手はスマホの標準のカメラでこのQRを読み、出てきた通知をタップしてつないでから（パスワードの入力は不要）、ゲームの「参加する」を押してください | The other player scans this QR with the phone's standard camera and taps the notification to join (no password typing), then taps "Join" in the game |
 | net.hs_next | 次へ（招待のQRを出す） | Next (show the invite QR) |
 | net.offer_desc | ① 相手にこのQRを読んでもらう | 1. Let the other player scan this QR |
 | net.scan_answer_btn | ② 相手の返事QRを読む | 2. Scan the reply QR |

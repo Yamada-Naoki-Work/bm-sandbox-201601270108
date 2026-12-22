@@ -2639,11 +2639,10 @@ body.killcam .reticle-box { visibility: hidden; }
           <label class="net-hs-label" data-i18n="net.hs_ssid" for="netHsSsid">ネットワーク名</label>
           <input type="text" class="pilot-input" id="netHsSsid" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">
           <label class="net-hs-label" data-i18n="net.hs_pass" for="netHsPass">パスワード</label>
-          <input type="text" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
+          <input type="password" class="pilot-input" id="netHsPass" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done">
           <button type="button" class="menu-area-btn" id="netHsShowBtn" data-i18n="net.hs_show">表示する</button>
           <div class="net-hs-card" id="netHsCard" hidden>
             <div class="net-hs-row"><span data-i18n="net.hs_ssid">ネットワーク名</span><b id="netHsSsidOut"></b></div>
-            <div class="net-hs-row"><span data-i18n="net.hs_pass">パスワード</span><b id="netHsPassOut"></b></div>
             <div class="share-qr-code" id="netHsQr"></div>
             <div class="pilot-setup-desc" data-i18n="net.hs_join_desc"></div>
             <button type="button" class="menu-area-btn" id="netHsNextBtn" data-i18n="net.hs_next">次へ（招待のQRを出す）</button>
@@ -2926,7 +2925,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00223.20261222_15-20-44</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00224.20261222_15-37-08</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3233,7 +3232,7 @@ const BM_TEXTS = {
     'net.host': 'ホストになる（QRを出す）',
     'net.hs_allow': '許可して手順を見る',
     'net.hs_confirm': 'インターネット共有をオンにしてよいですか？',
-    'net.hs_join_desc': '相手はこのQRをカメラで読むか、Wi-Fi の設定でこのネットワークにつないでから「参加する」を押してください',
+    'net.hs_join_desc': '相手はスマホの標準のカメラでこのQRを読み、出てきた通知をタップしてつないでから（パスワードの入力は不要）、ゲームの「参加する」を押してください',
     'net.hs_need': 'ネットワーク名とパスワードを入れてください',
     'net.hs_next': '次へ（招待のQRを出す）',
     'net.hs_note': 'ブラウザのアプリからはインターネット共有を自動でオンにできないため、許可するとオンにする手順を出します',
@@ -3242,7 +3241,7 @@ const BM_TEXTS = {
     'net.hs_ssid': 'ネットワーク名',
     'net.hs_steps_android': '① 設定 → ネットワークとインターネット → アクセス ポイントとテザリング → Wi-Fi アクセス ポイント を開く\n② 「Wi-Fi アクセス ポイントの使用」をオン\n③ そこに出ている「アクセス ポイント名」と「パスワード」を下に入力',
     'net.hs_steps_ios': '① 設定 → インターネット共有 を開く\n② 「ほかの人の接続を許可」をオン\n③ そこに出ている「Wi-Fiのパスワード」と、ネットワーク名（設定 → 一般 → 情報 → 名前）を下に入力',
-    'net.hs_warn': '⚠ 次の画面にネットワーク名とパスワードを表示します。パスワードを知った人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外に画面を見られないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください）',
+    'net.hs_warn': '⚠ 次の画面に、パスワード入りの接続用QRを表示します。QRを読んだ人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外にQRを読まれないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください）',
     'net.join': '参加する（QRを読む）',
     'net.log_btn': '📋 LOG',
     'net.log_copied': '通信ログ（過去30秒・{n}件）をコピーしました',
@@ -3558,7 +3557,7 @@ const BM_TEXTS = {
     'net.host': 'Host (show QR)',
     'net.hs_allow': 'Allow and show the steps',
     'net.hs_confirm': 'Turn on the personal hotspot?',
-    'net.hs_join_desc': 'The other player scans this QR with the camera, or joins this network in Wi-Fi settings, then taps "Join"',
+    'net.hs_join_desc': 'The other player scans this QR with the phone\'s standard camera and taps the notification to join (no password typing), then taps "Join" in the game',
     'net.hs_need': 'Enter the network name and password',
     'net.hs_next': 'Next (show the invite QR)',
     'net.hs_note': 'A web app cannot turn the hotspot on by itself, so allowing shows the steps to turn it on',
@@ -3567,7 +3566,7 @@ const BM_TEXTS = {
     'net.hs_ssid': 'Network name',
     'net.hs_steps_android': '1. Open Settings → Network & internet → Hotspot & tethering → Wi-Fi hotspot\n2. Turn on "Use Wi-Fi hotspot"\n3. Enter the hotspot name and password shown there below',
     'net.hs_steps_ios': '1. Open Settings → Personal Hotspot\n2. Turn on "Allow Others to Join"\n3. Enter the Wi-Fi password shown there and the network name (Settings → General → About → Name) below',
-    'net.hs_warn': '⚠ The next screen shows the network name and password. Anyone who knows the password can use this phone\'s connection while the hotspot is on. Keep the screen away from others, and turn the hotspot off after the battle (change the password if you are concerned)',
+    'net.hs_warn': '⚠ The next screen shows a join QR that contains the password. Anyone who scans it can use this phone\'s connection while the hotspot is on. Do not let others scan it, and turn the hotspot off after the battle (change the password if you are concerned)',
     'net.join': 'Join (scan QR)',
     'net.log_btn': '📋 LOG',
     'net.log_copied': 'Network log copied (last 30 s, {n} events)',
@@ -18327,7 +18326,8 @@ function closeNetLobby(keepConnection = false) {
 // ---------------------------------------------------------------- ホストのつなぎ方（00223）
 // スマホのホストは「インターネット共有」か「同じWi-Fi」を選ぶ。インターネット共有は、ブラウザからはオン・オフも状態の確認もできない
 // （OS の機能で、ウェブのページには API が無い）ので、確認と注意喚起のあと、オンにする手順とネットワーク名・パスワードの入力欄を出す。
-// 入力したネットワーク名とパスワードは大きく表示し、相手がカメラで読むと参加できる Wi-Fi の QR（WIFI:T:WPA;S:..;P:..;;）も出す。
+// ネットワーク名と、相手がカメラで読むと参加できる Wi-Fi の QR（WIFI:T:WPA;S:..;P:..;;）を出す。
+// 00224: 相手はカメラで読めばパスワードを打たなくてよいので、パスワードは画面に出さない（入力欄も伏せ字）。
 // ネットワーク名だけ端末に覚える（パスワードは覚えない）
 const NET_HS_SSID_KEY = 'bm.hotspotSsid.v1';
 function netIsPhone() {
@@ -18359,7 +18359,6 @@ function netShowHotspotInfo() {
   try { localStorage.setItem(NET_HS_SSID_KEY, ssid); } catch (e) { /* 覚えられなくても続ける */ }
   netSetStatus('');
   netEl('netHsSsidOut').textContent = ssid;
-  netEl('netHsPassOut').textContent = pass;
   netEl('netHsQr').innerHTML = buildShareQrSvg(netWifiQrText(ssid, pass));
   netEl('netHsCard').hidden = false;
   netEl('netHsCard').scrollIntoView({ block: 'nearest' });
