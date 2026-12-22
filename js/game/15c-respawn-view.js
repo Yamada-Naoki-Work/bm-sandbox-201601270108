@@ -92,12 +92,20 @@ function measureKillerModel() {
   respawnView.height = THREE.MathUtils.clamp(_rvBox.max.y - _rvBox.min.y, 1, 10);
 }
 
-// 機体を入れる画面の範囲: 「-ENGAGE READY-」のカウントダウンの下端から、撃破者の表示（KILLED BY）の上端まで
+// 機体を入れる画面の範囲: 画面の上半分にある表示（行動の通知・-ENGAGE READY-・横画面の撃破者の表示）の下端から、
+// 下半分にある表示（縦画面の撃破者の表示）の上端まで。下半分に表示が無ければ画面の下端の少し上まで
 function measureRespawnBand() {
   const h = window.innerHeight || 1;
-  let top = h * 0.12, bottom = h * 0.88;
-  if (respawnCountEl) { const r = respawnCountEl.getBoundingClientRect(); if (r.height > 0) top = r.bottom + 8; }
-  if (killerInfoEl && !killerInfoEl.classList.contains('hidden')) { const r = killerInfoEl.getBoundingClientRect(); if (r.height > 0) bottom = r.top - 8; }
+  let top = h * 0.12, bottom = h - 16;
+  const els = [respawnCountEl, document.getElementById('actionToast')];
+  if (killerInfoEl && !killerInfoEl.classList.contains('hidden')) els.push(killerInfoEl);
+  for (const el of els) {
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (!(r.height > 0)) continue;
+    if (r.top + r.height / 2 < h / 2) top = Math.max(top, r.bottom + 8);
+    else bottom = Math.min(bottom, r.top - 8);
+  }
   if (bottom - top < h * 0.15) { top = h * 0.3; bottom = h * 0.7; }
   respawnView.band = { ndcY: 1 - (top + bottom) / h, frac: (bottom - top) / h };
 }
@@ -112,6 +120,7 @@ function syncRespawnViewDom() {
   const shown = isRespawnScreenShown();
   // 撃破者を映しているあいだは、レティクルなど照準まわりの HUD を隠す（画面の中央を相手の機体と表示に空ける）
   document.body.classList.toggle('killcam', Boolean(shown && respawnView.killer));
+  document.body.classList.toggle('respawn-screen', shown);
   if (!respawnViewEl) return;
   respawnViewEl.classList.toggle('hidden', !shown);
   if (shown && respawnCountEl) respawnCountEl.textContent = `${respawnView.remaining.toFixed(2).padStart(5, '0')}s`;

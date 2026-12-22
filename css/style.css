@@ -2122,10 +2122,23 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 /* 横画面: SWAP ボタンと自分の名前は左右の端にあるので、撃破者の表示は下端の中央へ（縦画面は SWAP の上）。
    機体はカウントダウンと撃破者の表示のあいだの真ん中に入る（15c-respawn-view.js が位置を測る） */
 @media (orientation: landscape) {
-  .killer-info { bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); gap: 2px; }
+  /* 横画面: -ENGAGE READY- は左上、撃破者の表示は右上（右上のボタンの下）。中央を機体に空ける */
+  .respawn-engage {
+    top: calc(env(safe-area-inset-top, 0px) + 44px); left: max(18px, env(safe-area-inset-left, 0px) + 12px); right: auto;
+    align-items: flex-start;
+  }
+  .killer-info {
+    top: calc(env(safe-area-inset-top, 0px) + 44px); bottom: auto;
+    right: max(18px, env(safe-area-inset-right, 0px) + 12px); left: auto; transform: none;
+    align-items: flex-end; gap: 2px; max-width: 42vw;
+  }
+  .killer-row { flex-direction: row-reverse; }
+  .killer-text { align-items: flex-end; text-align: right; }
   .killer-emblem { width: 38px; height: 38px; }
   .killer-mech { font-size: 16px; }
 }
+/* 撃破の画面のあいだは SWAP ボタンを出さない（縦横とも。撃破中は使わない） */
+body.respawn-screen .center-swap-btn { visibility: hidden; }
 .killer-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.28em; color: rgb(var(--c-red-400)); }
 .killer-row { display: flex; align-items: center; gap: 10px; }
 .killer-emblem { width: 46px; height: 46px; flex: none; color: rgb(var(--c-sky-200)); filter: drop-shadow(0 1px 3px rgba(var(--c-slate-950), 0.9)); }

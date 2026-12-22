@@ -1,3 +1,6 @@
+Ver.1.02.00199
+- Respawn screen (landscape): ENGAGE READY and the countdown move to the top left, the KILLED BY info to the top right (below the top-right buttons); the killer is framed in the open area below. The SWAP button is hidden while the respawn screen is shown (both orientations).
+
 Ver.1.02.00198
 - Respawn screen layout unified for portrait and landscape: ENGAGE READY sits right below the action notice; in landscape the KILLED BY info moves to the bottom center (SWAP and your name are at the sides), so the killer is framed in the gap between them.
 
