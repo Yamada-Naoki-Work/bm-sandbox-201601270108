@@ -730,7 +730,7 @@ function spawnEnemies() {
 // 全ての弾は重力で落ちる。発射地点から「最大ロック可能距離」（自機・ライバル機は武器の最大射程、敵は交戦距離）までは
 // 重力が BULLET_GRAVITY_IN_LOCK_RANGE 倍に緩和されて落ちにくく、それより先は BULLET_GRAVITY のまま落ちていく。
 // 撃つ側は、緩和された重力で落ちる分だけ少し上を狙う（compensateBulletDrop）ので、ロック可能距離の中なら狙った所に届く。
-// ロック可能距離より遠い目標（安定射撃モードの射程外射撃）には、途中から本来の重力で落ちて届かないことがある。
+// ロック可能距離より遠くへ飛んだ弾は、途中から本来の重力で落ちていく。
 const BULLET_GRAVITY = 9.8;                  // m/秒²
 const BULLET_GRAVITY_IN_LOCK_RANGE = 0.1;    // ロック可能距離の中での倍率
 function getBulletGravityAt(distFromOrigin, lockRange) {

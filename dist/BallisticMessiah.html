@@ -2882,7 +2882,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00208.20261222_12-24-05</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00209.20261222_12-28-48</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -26504,7 +26504,7 @@ function spawnEnemies() {
 // 全ての弾は重力で落ちる。発射地点から「最大ロック可能距離」（自機・ライバル機は武器の最大射程、敵は交戦距離）までは
 // 重力が BULLET_GRAVITY_IN_LOCK_RANGE 倍に緩和されて落ちにくく、それより先は BULLET_GRAVITY のまま落ちていく。
 // 撃つ側は、緩和された重力で落ちる分だけ少し上を狙う（compensateBulletDrop）ので、ロック可能距離の中なら狙った所に届く。
-// ロック可能距離より遠い目標（安定射撃モードの射程外射撃）には、途中から本来の重力で落ちて届かないことがある。
+// ロック可能距離より遠くへ飛んだ弾は、途中から本来の重力で落ちていく。
 const BULLET_GRAVITY = 9.8;                  // m/秒²
 const BULLET_GRAVITY_IN_LOCK_RANGE = 0.1;    // ロック可能距離の中での倍率
 function getBulletGravityAt(distFromOrigin, lockRange) {
@@ -28662,10 +28662,8 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
-  // 安定射撃モード（固定中）は、ロックオンした目標が最大射程より遠くても撃つ（最小射程は変えない）
-  const beyondMaxOk = isFiringStance(shooter);   // カバー中も同じ
-  const inRange = hasTarget && dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk);
-  // 射程外の表示は、射程外でも撃てる場合（安定射撃モード）も出す（途中から重力で落ちて届かないことがあるため）
+  // 最小射程〜最大射程の中だけ撃つ（安定射撃モード・カバー中も同じ。00209 で射程外射撃を廃止）
+  const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
   const outOfRange = hasTarget && (dist < w.minRange || dist > w.maxRange);
 
   if (w.isMelee) {
@@ -30359,7 +30357,7 @@ function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
 //             （ダッシュで遮蔽物にぶつかって止まると、そのままカバーに入る）
 //   抜ける : 接触が COVER_LOST_GRACE 秒途切れた・浮いた・撃破・再出撃の降下中・動き出す操作（タップ・フリック）
 //   カバー中は、その遮蔽物越しに撃てる（自分の弾と射線判定は、接触している遮蔽物を無視する）。
-//   それ以外のルールは安定射撃モード（固定中）と同じ: 照準時間半減・集弾向上・押されにくい・マニュアル射撃・射程外射撃・
+//   それ以外のルールは安定射撃モード（固定中）と同じ: 照準時間半減・集弾向上・押されにくい・
 //   肩越しズーム・予兆円（isFiringStance / isBracedStance）
 //   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose）。
 //           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）

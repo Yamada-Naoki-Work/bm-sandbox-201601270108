@@ -138,10 +138,8 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
-  // 安定射撃モード（固定中）は、ロックオンした目標が最大射程より遠くても撃つ（最小射程は変えない）
-  const beyondMaxOk = isFiringStance(shooter);   // カバー中も同じ
-  const inRange = hasTarget && dist >= w.minRange && (dist <= w.maxRange || beyondMaxOk);
-  // 射程外の表示は、射程外でも撃てる場合（安定射撃モード）も出す（途中から重力で落ちて届かないことがあるため）
+  // 最小射程〜最大射程の中だけ撃つ（安定射撃モード・カバー中も同じ。00209 で射程外射撃を廃止）
+  const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
   const outOfRange = hasTarget && (dist < w.minRange || dist > w.maxRange);
 
   if (w.isMelee) {

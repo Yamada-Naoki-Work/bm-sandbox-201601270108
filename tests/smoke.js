@@ -922,7 +922,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 17. 弾の重力（ロック可能距離までは緩和）・安定射撃モードの射程外射撃・範囲ダメージの予兆円 ---
+  // --- 17. 弾の重力（ロック可能距離までは緩和）・安定射撃モードでも最大射程より遠い目標は撃たない・範囲ダメージの予兆円 ---
   if (want('17')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
@@ -1016,8 +1016,8 @@ async function openPage(browser, opts = {}) {
     });
     check('弾の重力: ロック可能距離までは緩和（約 1/10）、その先は本来の重力', Math.abs(r.gNear - 0.98) < 0.2 && Math.abs(r.gFar - 9.8) < 1.0, r);
     check('弾の重力: ロック可能距離の中なら狙った高さに届き、外だと落ちる', r.errInRange !== null && Math.abs(r.errInRange) < 0.25 && r.errBeyond !== null && r.errBeyond < -2, r);
-    check('安定射撃: 最大射程より遠いロックオン目標にも撃つ（通常は撃たない。射程外の表示は出す）',
-      r.targetPlaced && r.beyondNormal.shots === 0 && r.beyondStable.phase === 'ANCHORED' && r.beyondStable.shots > 0 && r.beyondStable.outOfRange, r);
+    check('安定射撃: 最大射程より遠いロックオン目標は撃たない（通常も安定射撃モードも。射程外の表示は出す）',
+      r.targetPlaced && r.beyondNormal.shots === 0 && r.beyondStable.phase === 'ANCHORED' && r.beyondStable.shots === 0 && r.beyondStable.outOfRange, r);
     check('安定射撃: ATR の予想着弾地点（射線の終点）に爆発半径の予兆円（範囲ダメージのない武器には出さない）',
       r.atrPreview && r.atrPreview.vis && r.atrPreview.miss < 3 && Math.abs(r.atrPreview.scale - 7.0 / 8.15) < 0.01 && !r.otherPreviewVisible, r);
     check('安定射撃: 榴弾の予兆円は目標の足元、モードを抜けると消える', r.grPreview && r.grPreview.vis && r.grPreview.miss < 3 && !r.afterExit, r);

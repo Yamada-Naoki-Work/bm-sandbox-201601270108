@@ -1,3 +1,6 @@
+Ver.1.02.00209
+- Stable Burst Mode / cover no longer fire at a locked main target beyond the weapon's max range (the out-of-range firing rule is removed). The OUT OF RANGE display is unchanged.
+
 Ver.1.02.00208
 - Alert fire: sub-targets beyond the weapon's max range are no longer fired at (even in Stable Burst Mode), and among valid sub-targets the one closest to your mech is chosen first.
 
