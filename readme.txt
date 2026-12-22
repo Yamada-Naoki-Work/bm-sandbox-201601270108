@@ -1,3 +1,6 @@
+Ver.1.02.00213
+- Messiah mechs (yours and the rival's) now stand with feet at shoulder width in every motion: thighs angled outward, shins brought back nearer vertical, pelvis lowered so the feet stay on the ground. Visual only.
+
 Ver.1.02.00212
 - Startup screens: taps are accepted only after each screen has fully faded in (notice 0.3 s, title 0.6 s), so rapid tapping no longer makes the title flash in and out as if the transition replayed.
 

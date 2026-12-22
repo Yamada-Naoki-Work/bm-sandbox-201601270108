@@ -2487,6 +2487,7 @@ async function openPage(browser, opts = {}) {
       window.__step(1);
       out.jumpY = +camJump.offset.y.toFixed(2);
       out.modelDy = +(playerRig.root.position.y - mech.pos.y).toFixed(2);
+      { playerRig.root.updateMatrixWorld(true); const inv = playerRig.root.matrixWorld.clone().invert(); const f = (leg) => { const v = new THREE.Vector3(); leg.shinGroup.getWorldPosition(v); const d = new THREE.Vector3(0, -0.42, 0).applyMatrix4(leg.shinGroup.matrixWorld); return +d.applyMatrix4(inv).x.toFixed(2); }; out.stance = { footL: f(playerRig.leftLeg), footR: f(playerRig.rightLeg) }; }
      
       // 描画のあいだだけカメラを下げ、向きは変えない
       const before = camera.position.clone(), q = camera.quaternion.clone();
@@ -2542,6 +2543,7 @@ async function openPage(browser, opts = {}) {
     check('カメラの吸収: 止まっている・ふだんの移動では吸収しない', r.still < 0.01 && r.boost < 0.05, r);
     check('カメラの吸収: 1m 上へ飛ぶと描画のカメラは 1m 下から追いつき（向きは不変・描画後に戻す）、0.32 秒でほぼ追いつく', r.jumpY < -0.85 && r.renderDy < -0.85 && r.sameQuat && r.restored && r.at017 < -0.15 && r.at032 < 0.12, r);
     check('段差: 機体のモデルは飛んだ分の下から 0.12 秒ほどで追いつく（座標は飛んだ先のまま）', r.modelDy < -0.6 && r.model008 < -0.05 && r.model008 > -0.6 && r.model017 < 0.05, r);
+    check('足を肩幅に開く: 自機の足先は股関節より外（肩の真下あたり）', r.stance && r.stance.footL < -0.5 && r.stance.footR > 0.5, r.stance);
     check('段差・着地で膝を曲げる: 1m の段差で曲げ（腿が前へ）、高所からの着地で大きく曲げ、0.9 秒ほどで戻る', r.stepCrouch > 0.3 && r.stepThigh > 0.2 && r.stepShin < -0.2 && r.stepPelvis < 0.84 && r.landCrouch > 0.6 && r.landAfter < 0.05, r);
     check('カメラの吸収: 横の押し戻しは短く吸収、遅れは 1.5m まで、瞬間移動は吸収しない', r.pushX < -0.25 && r.pushAt015 < 0.06 && r.capped <= 1.5 && r.teleport === 0, r);
     check('カメラの吸収: ページ例外なし', errors.length === 0, errors);

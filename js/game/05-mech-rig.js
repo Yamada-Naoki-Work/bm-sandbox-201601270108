@@ -854,3 +854,19 @@ function applyCrouchPose(rig, m) {
   }
   rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(CROUCH_THIGH_ANGLE * e));
 }
+
+
+// 足を肩幅に開く（メサイア＝自機・ライバル機。全部のモーションに重ねる）。脚の姿勢を決めたあと（膝を曲げる姿勢のあと）に呼ぶ。
+// 腿を外へ STANCE_THIGH_OUT、すねは外への傾きが STANCE_SHIN_OUT になるよう戻す（足先の傾きを抑える）。
+// 股関節（x ±0.32）から足先が肩（腕の付け根 x ±0.64〜0.68）の真下あたりへ。脚が斜めになって縮む分だけ腰を落とす（足が浮かない）
+const STANCE_THIGH_OUT = 0.48;   // rad
+const STANCE_SHIN_OUT = 0.26;    // rad（すねの、真下からの外への傾き）
+const STANCE_SHIN_LENGTH = 0.42; // 膝〜足先（m）
+function applyStanceWidth(rig) {
+  if (!rig || !rig.leftLeg) return;
+  for (const [leg, side] of [[rig.leftLeg, -1], [rig.rightLeg, 1]]) {
+    leg.legPivot.rotation.z = side * STANCE_THIGH_OUT;
+    leg.shinGroup.rotation.z = side * (STANCE_SHIN_OUT - STANCE_THIGH_OUT);
+  }
+  rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(STANCE_THIGH_OUT)) + STANCE_SHIN_LENGTH * (1 - Math.cos(STANCE_SHIN_OUT));
+}

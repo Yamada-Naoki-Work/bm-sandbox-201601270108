@@ -2885,7 +2885,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00212.20261222_12-52-49</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00213.20261222_13-04-45</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -22692,6 +22692,22 @@ function applyCrouchPose(rig, m) {
   rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(CROUCH_THIGH_ANGLE * e));
 }
 
+
+// 足を肩幅に開く（メサイア＝自機・ライバル機。全部のモーションに重ねる）。脚の姿勢を決めたあと（膝を曲げる姿勢のあと）に呼ぶ。
+// 腿を外へ STANCE_THIGH_OUT、すねは外への傾きが STANCE_SHIN_OUT になるよう戻す（足先の傾きを抑える）。
+// 股関節（x ±0.32）から足先が肩（腕の付け根 x ±0.64〜0.68）の真下あたりへ。脚が斜めになって縮む分だけ腰を落とす（足が浮かない）
+const STANCE_THIGH_OUT = 0.48;   // rad
+const STANCE_SHIN_OUT = 0.26;    // rad（すねの、真下からの外への傾き）
+const STANCE_SHIN_LENGTH = 0.42; // 膝〜足先（m）
+function applyStanceWidth(rig) {
+  if (!rig || !rig.leftLeg) return;
+  for (const [leg, side] of [[rig.leftLeg, -1], [rig.rightLeg, 1]]) {
+    leg.legPivot.rotation.z = side * STANCE_THIGH_OUT;
+    leg.shinGroup.rotation.z = side * (STANCE_SHIN_OUT - STANCE_THIGH_OUT);
+  }
+  rig.pelvisGroup.position.y -= COVER_THIGH_LENGTH * (1 - Math.cos(STANCE_THIGH_OUT)) + STANCE_SHIN_LENGTH * (1 - Math.cos(STANCE_SHIN_OUT));
+}
+
 // ============================================================================
 // 06-world-effects.js
 // 予測線・ロックオンリング・蒸気トレイル・パーティクル・ワールドラベル
@@ -27885,6 +27901,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   e.rig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   applyCoverPose(e.rig, m.coverPose);
   applyCrouchPose(e.rig, m);   // 段差・着地で膝を曲げる（05-mech-rig.js）
+  applyStanceWidth(e.rig);     // 足を肩幅に開く（05-mech-rig.js）
   if (e.trailSet) {
     const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
     updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });
@@ -30048,6 +30065,7 @@ function updateMechRig(dt, elapsedSec) {
   }
   applyCoverPose(playerRig, mech.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
   applyCrouchPose(playerRig, mech);            // 段差・着地で膝を曲げる（05-mech-rig.js）
+  applyStanceWidth(playerRig);                 // 足を肩幅に開く（05-mech-rig.js）
 
   const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
   const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;

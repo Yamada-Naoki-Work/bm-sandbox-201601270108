@@ -424,6 +424,7 @@ function updateMechRig(dt, elapsedSec) {
   }
   applyCoverPose(playerRig, mech.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
   applyCrouchPose(playerRig, mech);            // 段差・着地で膝を曲げる（05-mech-rig.js）
+  applyStanceWidth(playerRig);                 // 足を肩幅に開く（05-mech-rig.js）
 
   const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
   const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
