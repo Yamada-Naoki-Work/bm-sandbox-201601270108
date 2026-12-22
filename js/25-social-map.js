@@ -1,7 +1,7 @@
 // ============================================================================
 // 25-social-map.js
 // コミュニティマップ（メインメニューの「コミュニティ」）: 自分を中心に、観測できたプレイヤーの広がりを同心円で見せる
-//  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友達の友達（名前まで分かる）／第3層から先: 名前のない点と線
+//  - 第1層: 直接会った人（絆が深いほど内側）／第2層: 友人の友人。観測するのはここまで（SOCIAL_MAX_HOP）
 //  - 線の太さ = 絆の深さ、線の色 = 関係の種類、線の明るさ = 最近会ったか
 //  - 対戦のあと、新しく観測した人と線が内側から順に灯る。「広がりを再生」は、最初の1人から今日までを観測した日の順に見せる
 //  - 絆に報酬はない。次のレベルまでの残りなど、稼ぐことを促す表示は出さない
@@ -16,17 +16,17 @@ const communityMap = {
   cam: { x: 0, y: 0, s: 1 }, auto: true, selected: null, path: new Set(),
   replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, raf: 0, dirty: true
 };
-const MAP_NODE = { 0: { r: 20, gap: 60 }, 1: { r: 14, gap: 46 }, 2: { r: 4.6, gap: 25 }, 3: { r: 2.6, gap: 16 } };
+const MAP_NODE = { 0: { r: 20, gap: 60 }, 1: { r: 14, gap: 46 }, 2: { r: 4.6, gap: 25 } };
 const MAP_LEVEL_WIDTH = [0, 0.8, 1.5, 2.5, 3.8, 5.4];
 const MAP_REPLAY_MS = 9000;
 const MAP_FONT = '"Hiragino Sans", "Noto Sans JP", system-ui, sans-serif';
-const mapKind = (hop) => MAP_NODE[Math.min(3, hop)];
+const mapKind = (hop) => MAP_NODE[hop];
 
 function mapRelationColor(rel) {
   if (rel === 'comrade') return 'sky-400';
   if (rel === 'rival' || rel === 'nemesis' || rel === 'prey') return 'red-400';
   if (rel === 'mixed') return 'violet-400';
-  return rel === 'unknown' ? 'sky-200' : 'slate-300';
+  return 'slate-300';
 }
 function mapRelationName(rel) {
   return { comrade: tx('social.rel_comrade'), rival: tx('social.rel_rival'), nemesis: tx('social.rel_nemesis'), prey: tx('social.rel_prey'), mixed: tx('social.rel_mixed') }[rel] || tx('social.rel_acquaintance');
@@ -252,7 +252,7 @@ function drawMap(now) {
   const shownHop = [...M.nodes.values()].reduce((m, n) => (mapNodeShown(n) ? Math.max(m, n.hop) : m), 0);
   for (let i = 1; i <= shownHop; i++) {
     const R = mapRingRadius(i) * s;
-    ctx.strokeStyle = bmRgba('sky-200', i <= 2 ? 0.17 : 0.08);
+    ctx.strokeStyle = bmRgba('sky-200', 0.17);
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
   }
 
@@ -262,8 +262,7 @@ function drawMap(now) {
     if (M.replay && (e.first > M.replay.date || !mapNodeShown(e.a) || !mapNodeShown(e.b))) continue;
     const g = M.replay ? 1 : grow(e.born, 600);
     if (!g) continue;
-    const outer = Math.max(e.a.hop, e.b.hop) >= 3;
-    let alpha = e.mine ? 0.9 * e.light + 0.08 : outer ? 0.34 * e.light + 0.1 : 0.6 * e.light + 0.1;
+    let alpha = e.mine ? 0.9 * e.light + 0.08 : 0.6 * e.light + 0.1;
     let width = MAP_LEVEL_WIDTH[e.lv] * wScale * (e.mine ? 1 : 0.55);
     if (sel) {
       const onPath = M.path.has(e.a.id) && M.path.has(e.b.id) && (e.a.parent === e.b.id || e.b.parent === e.a.id);
@@ -291,7 +290,7 @@ function drawMap(now) {
     const flash = M.replay ? 0 : 1 - Math.min(1, Math.max(0, (now - n.born) / 1400));
     if (flash > 0) busy = true;
     if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
-    const r = Math.max(n.hop >= 3 ? 1.5 : 2.4, mapKind(n.hop).r * zoom) * g;
+    const r = Math.max(2.4, mapKind(n.hop).r * zoom) * g;
     const dim = sel && sel !== n.id && !M.path.has(n.id) ? 0.35 : 1;
     if (flash > 0 && n.hop) {
       ctx.fillStyle = bmRgba('sky-200', 0.42 * flash);
@@ -308,7 +307,7 @@ function drawMap(now) {
       const img = mapEmblemImage(c ? c.emblem : 0);
       if (img.complete && img.naturalWidth) ctx.drawImage(img, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
     } else {
-      ctx.fillStyle = n.hop === 2 ? bmCss('white') : bmCss('sky-200');
+      ctx.fillStyle = bmCss('white');
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
     }
     if (sel === n.id) {
@@ -316,7 +315,7 @@ function drawMap(now) {
       ctx.beginPath(); ctx.arc(x, y, r + 5, 0, Math.PI * 2); ctx.stroke();
     }
     ctx.globalAlpha = 1;
-    if (g === 1 && n.hop <= 2 && (n.hop < 2 || s > 0.95 || sel === n.id)) labels.push({ n, x, y: y + r + 3, dim });
+    if (g === 1 && (n.hop < 2 || s > 0.95 || sel === n.id)) labels.push({ n, x, y: y + r + 3, dim });
   }
 
   // 名前: 自分 → 選んだ人 → 絆の深い人の順に置き、重なるものは省く
@@ -358,10 +357,11 @@ function mapFrame(now) {
 // ---------------------------------------------------------------- 数字と案内
 function renderMapStats() {
   const M = communityMap;
-  let people = 0, far = 0;
-  for (const n of M.nodes.values()) if (n.hop && mapNodeShown(n)) { people++; far = Math.max(far, n.hop); }
-  document.getElementById('communityPeople').textContent = String(people);
-  document.getElementById('communityFar').textContent = String(Math.max(0, far - 1));
+  const count = [0, 0, 0];
+  for (const n of M.nodes.values()) if (mapNodeShown(n)) count[n.hop]++;
+  document.getElementById('communityPeople').textContent = String(count[1] + count[2]);
+  document.getElementById('communityMet').textContent = String(count[1]);
+  document.getElementById('communityFof').textContent = String(count[2]);
   document.getElementById('communityDate').textContent = (M.replay ? M.replay.date : M.demo.date).replace(/-/g, '.');
 }
 function showMapNote(text) {
@@ -418,12 +418,9 @@ function selectMapNode(id) {
   document.getElementById('communityLegend').hidden = Boolean(id);
   if (!id) return;
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  const n = M.nodes.get(id), c = n.hop <= 2 ? M.store.cards[id] : null;
+  const n = M.nodes.get(id), c = M.store.cards[id];
   const esc = (v) => String(v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  if (!c) {
-    box.innerHTML = `<div class="community-anon">${esc(tx('social.anon', { n: n.hop - 1 }))}</div>`;
-    return;
-  }
+  if (!c) { box.hidden = true; return; }
   const rec = n.hop ? M.store.contacts[socialPairKey(M.store.meId, id)] : null;
   const rows = [];
   if (rec) {

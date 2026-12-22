@@ -4,7 +4,7 @@
 //  - プレイヤーID: 端末で作った鍵（ECDSA P-256）の公開鍵のハッシュ。カードには本人の署名を付け、中継した人が書き換えられないようにする
 //  - カード: 名前・機体名・エンブレム・戦績。新旧は更新番号 rev で決める（端末の時計はずれるので、日付は表示専用）
 //  - 接触記録: 2人の組ごとの回数だけを持つ。関係（戦友・ライバルなど）と絆は、表示のときに回数から計算する（あとから基準を変えられる）
-//  - 広がる範囲: 直接会った人のカードまでを渡す。その先は「誰と誰がつながっているか」だけの薄い記録（t: 1。名前も内訳もなし）
+//  - 広がる範囲: 友人の友人まで。渡すのは、本人と直接会った人のカードと、その人たちどうしの接触だけ。又聞きの情報は渡さないので、それより先へは伝わらない
 //  - first（自分が初めて観測した日）はこの端末だけの値。ほかの人には渡さない。あとから復元できないので最初から記録する
 //  - DOM には触らない。UE5 へ移すときも同じ形で読めるよう、保存も通信も素の JSON
 //  - 対人VS との接続（試合前後の交換と、接触記録への両者の署名）は未実装
@@ -14,6 +14,7 @@
 'use strict';
 
 const SOCIAL_STORAGE_KEY = 'bm.social.v1';
+const SOCIAL_MAX_HOP = 2;   // 観測する範囲: 1 = 直接会った人、2 = 友人の友人
 const SOCIAL_LIMITS = { cards: 1000, contacts: 6000, edgesPerPlayer: 20 };
 // 絆の重みとレベルの境目（保存しているのは回数だけなので、ここを変えると過去の記録にもそのまま効く）
 const SOCIAL_BOND_WEIGHTS = { battle: 2, light: 1, day: 5 };
@@ -34,20 +35,17 @@ function socialPairOther(rec, id) { return rec.a === id ? rec.b : rec.a; }
 // ---------------------------------------------------------------- 絆と関係
 function socialMatchCount(rec) { return rec.ally + rec.enemy + rec.ffa; }
 function socialBondValue(rec) {
-  if (rec.t) return SOCIAL_BOND_LEVELS[Math.max(0, rec.lv - 1)];
   const w = SOCIAL_BOND_WEIGHTS;
   return w.battle * (rec.ally + rec.enemy) + w.light * (rec.ffa + rec.observe) + w.day * rec.days;
 }
 function socialBondLevel(rec) {
-  if (rec.t) return rec.lv;
   const v = socialBondValue(rec);
   let lv = 0;
   for (const need of SOCIAL_BOND_LEVELS) if (v >= need) lv++;
   return Math.max(1, lv);
 }
-// viewId から見た関係: 'comrade' 戦友 / 'rival' ライバル / 'nemesis' 天敵 / 'prey' 得意な相手 / 'mixed' 腐れ縁 / 'acquaintance' 顔見知り / 'unknown'（薄い記録）
+// viewId から見た関係: 'comrade' 戦友 / 'rival' ライバル / 'nemesis' 天敵 / 'prey' 得意な相手 / 'mixed' 腐れ縁 / 'acquaintance' 顔見知り
 function socialRelation(rec, viewId) {
-  if (rec.t) return 'unknown';
   const r = SOCIAL_RELATION_RULE;
   if (socialMatchCount(rec) < r.minMatches) return 'acquaintance';
   const enemy = rec.enemy + rec.ffa * r.ffaWeight;
@@ -70,7 +68,7 @@ function recordSocialMatch(store, match) {
   const touch = (x, y) => {
     const key = socialPairKey(x, y);
     let rec = store.contacts[key];
-    if (!rec || rec.t) {
+    if (!rec) {
       rec = { a: x < y ? x : y, b: x < y ? y : x, last: month, dayTag: '' };
       for (const k of SOCIAL_COUNT_KEYS) rec[k] = 0;
       store.contacts[key] = rec;
@@ -121,34 +119,28 @@ function recordSocialMatch(store, match) {
 }
 
 // ---------------------------------------------------------------- 交換: 渡すデータを作る
-// fromId の人が渡す内容。カードは本人と直接会った人だけ。その先は薄い記録だけにする
+// fromId の人が渡す内容。本人と直接会った人のカードと、その人たちどうしの接触だけ（受け取った側から見て、友人の友人まで）
 function buildSocialPackage(store, fromId, edgeFilter = null) {
   const blocked = new Set(store.blocked);
   // relay: false（自分を他人に広めない）の人は、カードも接触も第三者へ渡さない
   const hidden = (id) => id !== fromId && (blocked.has(id) || (store.cards[id] && store.cards[id].relay === false));
+  const all = Object.values(store.contacts).filter((rec) => !hidden(rec.a) && !hidden(rec.b));
   const direct = new Set([fromId]);
-  const recs = [];
-  for (const rec of Object.values(store.contacts)) {
-    if (hidden(rec.a) || hidden(rec.b)) continue;
-    recs.push(rec);
-    if (!rec.t && (rec.a === fromId || rec.b === fromId)) direct.add(socialPairOther(rec, fromId));
-  }
-  // 1人あたり絆の深い順に上位だけ（どちらか一方の上位に入っていれば渡す）
+  for (const rec of all) if (rec.a === fromId || rec.b === fromId) direct.add(socialPairOther(rec, fromId));
+  const recs = all.filter((rec) => direct.has(rec.a) && direct.has(rec.b));
+  // 1人あたり絆の深い順に上位だけ（どちらか一方の上位に入っていれば渡す）。本人の接触は、カードの人が宙に浮かないよう必ず渡す
   recs.sort((x, y) => socialBondValue(y) - socialBondValue(x));
   const used = Object.create(null);
   const contacts = [];
   for (const rec of recs) {
     if (edgeFilter && !edgeFilter(rec)) continue;
     const na = used[rec.a] || 0, nb = used[rec.b] || 0;
-    if (na >= SOCIAL_LIMITS.edgesPerPlayer && nb >= SOCIAL_LIMITS.edgesPerPlayer) continue;
+    const own = rec.a === fromId || rec.b === fromId;
+    if (!own && na >= SOCIAL_LIMITS.edgesPerPlayer && nb >= SOCIAL_LIMITS.edgesPerPlayer) continue;
     used[rec.a] = na + 1; used[rec.b] = nb + 1;
-    if (!rec.t && direct.has(rec.a) && direct.has(rec.b)) {
-      const full = Object.assign({}, rec);
-      delete full.dayTag;   // 日まで分かる値は渡さない（渡すのは月まで）
-      contacts.push(full);
-    } else {
-      contacts.push({ t: 1, a: rec.a, b: rec.b, lv: socialBondLevel(rec), last: rec.last });
-    }
+    const out = Object.assign({}, rec);
+    delete out.dayTag;   // 日まで分かる値は渡さない（渡すのは月まで）
+    contacts.push(out);
   }
   const cards = [];
   for (const id of direct) if (store.cards[id] && !hidden(id)) cards.push(JSON.parse(JSON.stringify(store.cards[id])));
@@ -175,10 +167,6 @@ function cleanSocialCard(c) {
 }
 function cleanSocialContact(r) {
   if (!r || !SOCIAL_ID_RE.test(r.a) || !SOCIAL_ID_RE.test(r.b) || !(r.a < r.b) || !SOCIAL_MONTH_RE.test(r.last)) return null;
-  if (r.t) {
-    if (!Number.isInteger(r.lv) || r.lv < 1 || r.lv > SOCIAL_BOND_LEVELS.length) return null;
-    return { t: 1, a: r.a, b: r.b, lv: r.lv, last: r.last };
-  }
   if (!SOCIAL_COUNT_KEYS.every((k) => isSocialCount(r[k]))) return null;
   const out = { a: r.a, b: r.b, last: r.last };
   for (const k of SOCIAL_COUNT_KEYS) out[k] = r[k];
@@ -207,12 +195,9 @@ function mergeSocialPackage(store, pkg, date) {
     if (!r || blocked.has(r.a) || blocked.has(r.b)) continue;
     const key = socialPairKey(r.a, r.b), cur = store.contacts[key];
     if (cur) {
-      // 詳しい記録は薄い記録より優先。同じ種類どうしなら、回数（薄い記録は絆のレベル）が多い方。回数は増える一方なので二重に数えない
-      if (!cur.t && r.t) continue;
-      if (cur.t === r.t) {
-        const v = (x) => (x.t ? x.lv : socialMatchCount(x) + x.observe);
-        if (v(r) < v(cur) || (v(r) === v(cur) && r.last <= cur.last)) continue;
-      }
+      // 回数が多い方を残す。回数は増える一方なので二重に数えない
+      const v = (x) => socialMatchCount(x) + x.observe;
+      if (v(r) < v(cur) || (v(r) === v(cur) && r.last <= cur.last)) continue;
     } else if (nContacts >= SOCIAL_LIMITS.contacts) continue;
     else nContacts++;
     if (cur && cur.dayTag) r.dayTag = cur.dayTag;
@@ -236,7 +221,7 @@ function socialGraph(store) {
   }
   const hop = new Map([[store.meId, 0]]), parent = new Map();
   let frontier = [store.meId], maxHop = 0;
-  while (frontier.length) {
+  while (frontier.length && maxHop < SOCIAL_MAX_HOP) {
     const next = [];
     for (const id of frontier) {
       for (const e of adj.get(id) || []) {
@@ -291,8 +276,7 @@ async function socialVerify(text, sig, pub) {
     return await crypto.subtle.verify(SOCIAL_SIGN_ALG, key, socialUnB64(sig), new TextEncoder().encode(text));
   } catch (_) { return false; }
 }
-// 署名の合わないカード・詳しい接触記録を取り除く。対戦で受け取ったデータは、必ずこれを通してからマージする
-// 薄い記録は署名を持たない（名前も戦績も含まないので、点と線の見た目にしか影響しない）
+// 署名の合わないカード・接触記録を取り除く。対戦で受け取ったデータは、必ずこれを通してからマージする
 async function verifySocialPackage(store, pkg) {
   const out = { v: 1, from: pkg && pkg.from, cards: [], contacts: [] };
   if (!pkg || pkg.v !== 1 || !Array.isArray(pkg.cards) || !Array.isArray(pkg.contacts)) return out;
@@ -308,7 +292,6 @@ async function verifySocialPackage(store, pkg) {
   for (const raw of pkg.contacts.slice(0, SOCIAL_LIMITS.contacts)) {
     const r = cleanSocialContact(raw);
     if (!r) continue;
-    if (r.t) { out.contacts.push(r); continue; }
     if (!r.sigA || !r.sigB || !pubs[r.a] || !pubs[r.b]) continue;
     const text = socialContactText(r);
     if (await socialVerify(text, r.sigA, pubs[r.a]) && await socialVerify(text, r.sigB, pubs[r.b])) out.contacts.push(r);

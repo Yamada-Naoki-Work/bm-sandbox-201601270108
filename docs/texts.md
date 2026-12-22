@@ -159,8 +159,8 @@
 |---|---|---|
 | social.title | コミュニティ | Community |
 | social.people | 人を観測 | observed |
-| social.far_a | 最も遠い人まで | Farthest: via |
-| social.far_b | 人を介す | people |
+| social.met | 会った人 | Met |
+| social.fof | 友人の友人 | Friends of friends |
 | social.demo | 試作: 表示しているのは架空のプレイヤーです | Prototype: the players shown are fictional |
 | social.match | 対戦する | Play a match |
 | social.replay | 広がりを再生 | Replay growth |
@@ -169,7 +169,6 @@
 | social.note_new | {n}人と対戦。新しく{m}人を観測 | Met {n}. {m} new players observed |
 | social.note_same | {n}人と対戦。新しい人はいません | Met {n}. No new players |
 | social.you | あなた | You |
-| social.anon | 名前のない点。あなたから{n}人を介した先にいます | An unnamed point, {n} people away from you |
 | social.bond | 絆 Lv{n} | Bond Lv{n} |
 | social.with_me | 友軍 {ally}　敵 {enemy}　乱戦 {ffa}　観戦 {observe} | Ally {ally} / Enemy {enemy} / FFA {ffa} / Watched {observe} |
 | social.versus | 敵としての勝敗: あなた {w} − {l} 相手 | Head to head: you {w} - {l} them |

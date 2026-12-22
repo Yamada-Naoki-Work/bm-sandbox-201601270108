@@ -2922,21 +2922,21 @@ async function openPage(browser, opts = {}) {
       recordSocialMatch(w, m); recordSocialMatch(w, m);
       const recs = Object.values(w.contacts);
       out.pairs = [recs.length, recs.filter((r) => r.ally + r.enemy === 2).length, recs.filter((r) => r.observe === 2).length, recs.every((r) => r.days === 1)];
-      // 渡す範囲: p000-p001-x-y と並ぶとき、p001 が渡すカードは直接会った人まで。その先は薄い記録
+      // 渡す範囲: n001-n002-n003 と並ぶとき、n001 が渡すのは直接会った n002 まで。n003 のことは渡さない
       const card = (id, rev) => ({ id, name: id, mech: '', emblem: 0, stats: { matches: rev, wins: 0, losses: 0, kills: 0, deaths: 0 }, rev, updated: '2026-12-23', relay: true });
       const s = createSocialStore('n001');
       for (const id of ['n001', 'n002', 'n003', 'n004']) s.cards[id] = card(id, 2);
       s.contacts['n001|n002'] = base({ a: 'n001', b: 'n002', ally: 3, dayTag: '2026-12-23' });
       s.contacts['n002|n003'] = base({ a: 'n002', b: 'n003', ally: 3 });
       const pkg = buildSocialPackage(s, 'n001');
-      out.pkg = { cards: pkg.cards.map((c) => c.id).sort(), thin: pkg.contacts.filter((r) => r.t).length, leak: JSON.stringify(pkg).includes('dayTag') || JSON.stringify(pkg).includes('first') };
+      out.pkg = { cards: pkg.cards.map((c) => c.id).sort(), pairs: pkg.contacts.map((r) => r.a + r.b), leak: JSON.stringify(pkg).includes('dayTag') || JSON.stringify(pkg).includes('first') };
       s.cards.n002.relay = false;
       out.hidden = buildSocialPackage(s, 'n001').cards.map((c) => c.id);
       // マージ: 古い更新番号・壊れた値は入らない。2回受け取っても増えない
       const t = createSocialStore('me00');
       out.merge1 = mergeSocialPackage(t, pkg, '2026-12-23');
       out.merge2 = mergeSocialPackage(t, pkg, '2026-12-24');
-      out.old = mergeSocialPackage(t, { v: 1, cards: [card('n002', 1), Object.assign(card('n009', 1), { name: 5 }), Object.assign(card('n008', 1), { emblem: 99 })], contacts: [{ t: 1, a: 'zz', b: 'aa', lv: 9, last: 'x' }] }, '2026-12-24');
+      out.old = mergeSocialPackage(t, { v: 1, cards: [card('n002', 1), Object.assign(card('n009', 1), { name: 5 }), Object.assign(card('n008', 1), { emblem: 99 })], contacts: [{ a: 'zz', b: 'aa', last: 'x' }] }, '2026-12-24');
       out.first = t.first.n002;
       // 本物のID・署名・引き継ぎ
       const self = await ensureSocialIdentity();
@@ -2951,8 +2951,8 @@ async function openPage(browser, opts = {}) {
     check('コミュニティ: 関係（戦友・ライバル・天敵・腐れ縁・顔見知り）は回数から決まり、相手側からは逆に見える', d.rel.join() === 'comrade,rival,nemesis,mixed,acquaintance' && d.relOther === 'prey', d);
     check('コミュニティ: 絆は友軍でも敵でも同じだけ深まる', d.bond[0] === 25 && d.bond[1] === 25 && d.bond[2] === 5, d.bond);
     check('コミュニティ: 6人＋オブザーバーで対戦 15 組・観戦 6 組、同じ日の会った日数は 1', d.pairs.join() === '21,15,6,true', d.pairs);
-    check('コミュニティ: 渡すカードは直接会った人まで、その先は薄い記録だけ。日付の内訳と初観測日は渡さない', d.pkg.cards.join() === 'n001,n002' && d.pkg.thin === 1 && !d.pkg.leak && d.hidden.join() === 'n001', d);
-    check('コミュニティ: マージは2回受け取っても増えず、古い更新番号・壊れた値は入らない。初観測日は変わらない', d.merge1.cards === 2 && d.merge1.contacts === 2 && d.merge2.cards + d.merge2.contacts === 0 && d.old.cards + d.old.contacts === 0 && d.first === '2026-12-23', d);
+    check('コミュニティ: 渡すカードは直接会った人まで、その先の接触も渡さない。日付の内訳と初観測日は渡さない', d.pkg.cards.join() === 'n001,n002' && d.pkg.pairs.join() === 'n001n002' && !d.pkg.leak && d.hidden.join() === 'n001', d);
+    check('コミュニティ: マージは2回受け取っても増えず、古い更新番号・壊れた値は入らない。初観測日は変わらない', d.merge1.cards === 2 && d.merge1.contacts === 1 && d.merge2.cards + d.merge2.contacts === 0 && d.old.cards + d.old.contacts === 0 && d.first === '2026-12-23', d);
     check('コミュニティ: 署名の合わないカードは捨て、引き継ぎデータから同じIDに戻る', d.sign.good === 1 && d.sign.bad === 0 && d.sign.id === 22 && d.sign.same && d.sign.saved, d.sign);
     await page.evaluate(() => { const raf = window.__step; document.getElementById('menuCommunityBtn').click(); raf(10); });
     const u = await page.evaluate(() => {
@@ -2961,7 +2961,7 @@ async function openPage(browser, opts = {}) {
       __step(260, 16.7);
       const nodes = [...M.nodes.values()];
       const inScreen = nodes.every((n) => { const x = (n.x - M.cam.x) * M.cam.s + M.w / 2, y = (n.y - M.cam.y) * M.cam.s + M.h / 2; return x > -2 && x < M.w + 2 && y > M.padTop - 8 && y < M.h - M.padBottom + 8; });
-      const named = nodes.filter((n) => n.hop >= 3 && M.store.cards[n.id]).length;
+      const beyond = Object.keys(M.store.cards).length - nodes.length + nodes.filter((n) => n.hop > 2).length;
       const noName = nodes.filter((n) => n.hop === 2 && !M.store.cards[n.id]).length;
       // 知り合いどうしの向きの差（度）。ばらばらに置いたときの中央値は 90 度
       const turn = (a, b) => { const d = Math.abs(Math.atan2(a.y, a.x) - Math.atan2(b.y, b.x)) * 180 / Math.PI; return d > 180 ? 360 - d : d; };
@@ -2973,10 +2973,10 @@ async function openPage(browser, opts = {}) {
       __step(700, 16.7);
       const late = Number(document.getElementById('communityPeople').textContent), ended = !M.replay;
       document.getElementById('communityCloseBtn').click();
-      return { seen, near, inScreen, named, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
+      return { seen, near, inScreen, beyond, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
     });
     check('コミュニティ: 対戦のたびに広がり、減らない', u.seen[0] > 0 && u.seen.every((v, i) => !i || v >= u.seen[i - 1]) && u.seen[24] > u.seen[0] * 3, u.seen);
-    check('コミュニティ: 全体が画面に収まり、第3層の人に名前がなく、第2層の人に名前がある', u.inScreen && u.named === 0 && u.noName === 0, u);
+    check('コミュニティ: 全体が画面に収まり、友人の友人より先は届かず、全員に名前がある', u.inScreen && u.beyond === 0 && u.noName === 0, u);
     check('コミュニティ: 直接の知り合いどうしは近い向きに並ぶ', u.near < 30, u.near);
     check('コミュニティ: 広がりの再生は少人数から始まり、最後に全員に戻る', u.early < u.late / 3 && u.late === u.seen[24] && u.ended, u);
     check('コミュニティ: 試作の対戦は、この端末の本物のデータに入らない', u.real === 0 && !u.open, u);

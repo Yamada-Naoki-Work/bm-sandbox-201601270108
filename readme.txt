@@ -1,3 +1,7 @@
+Ver.1.02.00229.20261223_01-27-04
+- Community: the range is now limited to friends of friends. Players beyond that are no longer shown, and data about them is no longer sent or stored (the unnamed points and lines are removed).
+- Community map: the "farthest player" number is replaced by the number of players met and the number of friends of friends.
+
 Ver.1.02.00228.20261223_01-18-51
 - Community map: the background rings are true circles, and the outermost ring always fits on screen.
 - Community map: players who know each other directly are placed close together, and players who do not are spread around the circle. Existing points keep their direction as much as possible between matches.

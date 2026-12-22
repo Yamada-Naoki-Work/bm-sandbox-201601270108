@@ -409,10 +409,11 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-head-row { display: flex; align-items: center; justify-content: space-between; }
 .community-title { font-size: 18px; font-weight: 900; color: rgb(var(--c-amber-400)); }
 .menu-area-btn.community-small { flex: none; min-height: 40px; padding: 8px 14px; font-size: 13px; }
-.community-stats { display: flex; align-items: baseline; gap: 14px; margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.community-stats { display: flex; flex-wrap: wrap; white-space: nowrap; align-items: baseline; gap: 0 12px; margin-top: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .community-stats i { font-style: normal; color: rgb(var(--c-slate-300)); }
 .community-stats b { font-size: 22px; font-weight: 900; color: rgb(var(--c-white)); margin: 0 3px; }
 .community-stats span:first-child b { margin-left: 0; }
+.community-stats .community-sub b { font-size: 15px; }
 .community-date { margin-left: auto; color: rgb(var(--c-slate-300)); }
 .community-demo { margin-top: 2px; font-size: 11px; color: rgb(var(--c-slate-400)); }
 .community-note { align-self: center; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; color: rgb(var(--c-white)); background: rgba(var(--c-slate-900), 0.9); opacity: 0; }
@@ -430,7 +431,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-emblem { width: 34px; height: 34px; flex: none; color: rgb(var(--c-slate-100)); }
 .community-emblem .em-a { fill: rgb(var(--c-amber-400)); }
 .community-name { font-size: 15px; font-weight: 800; color: rgb(var(--c-white)); }
-.community-mech, .community-line, .community-anon { font-size: 12px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
+.community-mech, .community-line { font-size: 12px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
 .community-line.dim { color: rgb(var(--c-slate-400)); }
 .community-rel { font-size: 15px; font-weight: 900; }
 .community-rel span { margin-left: 10px; color: rgb(var(--c-white)); }

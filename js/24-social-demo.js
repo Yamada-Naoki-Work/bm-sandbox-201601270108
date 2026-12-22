@@ -85,25 +85,10 @@ function createSocialDemo(seed = 20261223) {
     return [...party].slice(0, 6);
   }
 
-  // p の人が知っている接触: 近いほど確実に知っている。会うたびに少しずつ詳しくなる
+  // p の人が知っている接触: 自分のものは全部、友人どうしのものは一部（会うたびに少しずつ詳しくなる）
   function knownBy(p) {
-    const adj = new Map();
-    for (const r of Object.values(world.contacts)) {
-      if (!adj.has(r.a)) adj.set(r.a, []); if (!adj.has(r.b)) adj.set(r.b, []);
-      adj.get(r.a).push(r.b); adj.get(r.b).push(r.a);
-    }
-    const depth = new Map([[p, 0]]);
-    let front = [p];
-    for (let d = 1; d <= 4; d++) {
-      const next = [];
-      for (const x of front) for (const y of adj.get(x) || []) if (!depth.has(y)) { depth.set(y, d); next.push(y); }
-      front = next;
-    }
-    const chance = [1, 0.6, 0.28, 0.1], more = 0.03 * ((met.get(p) || 1) - 1);
-    return (r) => {
-      const d = Math.min(depth.has(r.a) ? depth.get(r.a) : 9, depth.has(r.b) ? depth.get(r.b) : 9);
-      return d < chance.length && hash01(p + r.a + r.b) < chance[d] + more;
-    };
+    const chance = 0.6 + 0.04 * ((met.get(p) || 1) - 1);
+    return (r) => r.a === p || r.b === p || hash01(p + r.a + r.b) < chance;
   }
 
   function playMatch() {
