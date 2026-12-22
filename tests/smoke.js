@@ -2453,12 +2453,16 @@ async function openPage(browser, opts = {}) {
     await page.reload({ timeout: 120000 });
     await page.waitForTimeout(600);
     await page.mouse.click(195, 400);
-    await page.waitForTimeout(1100);
+    await page.waitForFunction(() => introState.stage === 'title', null, { timeout: 3000, polling: 20 });
+    await page.mouse.click(195, 400);   // 出かけのタイトルを連打しても消えない（表示しきってから受け付ける）
+    await page.waitForTimeout(150);
+    const fRapid = await page.evaluate(() => introState.stage);
+    await page.waitForTimeout(900);
     const f = await st();
     check('起動画面: 最初は #050505 の地に注意（見出し #FFCC88「注意」と本文）、メニューは隠れて触れない', a.stage === 'notice' && a.notice && !a.title && !a.menuOnTop && a.noticeText.includes('注意') && a.noticeText.includes('ILCA社員以外への配布は控えてください') && a.noticeColor === 'rgb(255, 204, 136)' && a.bg === 'rgb(5, 5, 5)', a);
     check('起動画面: 注意は3秒出してから消えてタイトルへ（TAP TO START が点滅、下端にインゲームと同じバージョン表記）', b.stage === 'notice' && c.stage === 'title' && c.title && !c.notice && c.tap === 'TAP TO START' && c.ver === c.footer && c.ver.startsWith('Ver.'), { b, c });
     check('起動画面: タイトルをタップするとフェードで消えてメインメニュー（消えきるまでメニューには触れない）', d.stage === 'title-out' && !d.menuOnTop && e.stage === 'done' && !e.backdrop && e.menuOnTop, { d, e });
-    check('起動画面: 注意はタップでも飛ばせる', f.stage === 'title' && f.title, f);
+    check('起動画面: 注意はタップでも飛ばせる。出かけの画面を連打しても飛ばない（表示しきってから受け付ける）', f.stage === 'title' && f.title && fRapid === 'title', { f, fRapid });
     check('起動画面: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

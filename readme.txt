@@ -1,3 +1,6 @@
+Ver.1.02.00212
+- Startup screens: taps are accepted only after each screen has fully faded in (notice 0.3 s, title 0.6 s), so rapid tapping no longer makes the title flash in and out as if the transition replayed.
+
 Ver.1.02.00211
 - Alert fire range marker: its dashes and tick marks now rotate continuously at a constant speed.
 - Stable Burst Mode no longer zooms the camera (over-the-shoulder zoom) when entering alert fire; the zoom remains only in cover.

@@ -14,7 +14,9 @@ const INTRO_NOTICE_FADE = 0.3;   // 注意の表示・消える時間（秒）�
 const INTRO_NOTICE_HOLD = 3.0;   // 注意を出しておく時間（秒、表示しきってから）
 const INTRO_TITLE_FADE = 0.6;    // タイトルの表示・消える時間（秒）。css の .title-screen と同じ
 
-const introState = { stage: 'idle', timer: 0, startedAt: 0 };   // startedAt: 注意を出し始めた時刻（Date.now、テスト用）
+const introState = { stage: 'idle', timer: 0, startedAt: 0, readyAt: 0 };
+// 表示しきるまで（フェードの途中）はタップを受け付けない。連打すると、出かけの画面がすぐ消えて
+// もう一度アニメーションしたように見えるため（readyAt: その画面のタップを受け付け始める時刻、Date.now）   // startedAt: 注意を出し始めた時刻（Date.now、テスト用）
 
 function introEl(id) { return document.getElementById(id); }
 
@@ -30,20 +32,24 @@ function introHide(el, sec, done) {
   setTimeout(() => { el.classList.add('gone'); if (done) done(); }, sec * 1000);
 }
 
-function introToTitle() {
+function introTapReady() { return Date.now() >= introState.readyAt; }
+
+function introToTitle(ev) {
   if (introState.stage !== 'notice') return;
+  if (ev && !introTapReady()) return;   // タップは表示しきってから（3秒の自動はそのまま）
   introState.stage = 'notice-out';
   clearTimeout(introState.timer);
   introHide(introEl('bootNotice'), INTRO_NOTICE_FADE, () => {
     const footer = introEl('buildVersionFooter');
     introEl('titleVersion').textContent = footer ? footer.textContent : '';
     introState.stage = 'title';
+    introState.readyAt = Date.now() + INTRO_TITLE_FADE * 1000;
     introShow(introEl('titleScreen'));
   });
 }
 
 function introToMenu() {
-  if (introState.stage !== 'title') return;
+  if (introState.stage !== 'title' || !introTapReady()) return;
   introState.stage = 'title-out';
   const back = introEl('introBackdrop');
   back.classList.add('fading');
@@ -57,6 +63,7 @@ function startIntro() {
   title.addEventListener('click', introToMenu);
   introState.stage = 'notice';
   introState.startedAt = Date.now();
+  introState.readyAt = introState.startedAt + INTRO_NOTICE_FADE * 1000;
   introShow(notice);
   introState.timer = setTimeout(introToTitle, (INTRO_NOTICE_FADE + INTRO_NOTICE_HOLD) * 1000);
 }
