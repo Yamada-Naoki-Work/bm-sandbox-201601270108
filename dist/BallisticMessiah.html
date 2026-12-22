@@ -2882,7 +2882,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00206.20261222_12-00-35</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00207.20261222_12-18-41</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -28852,20 +28852,30 @@ function updateLockOnAndOrbitCamera(dt) {
       mech.pitch += (desiredPitch - mech.pitch) * (1.0 - Math.exp(-pitchTrackRate * dt));
     }
 
+  }
+
+  // 警戒射撃（安定射撃モードの固定中）: メインターゲットに射線が通らない腕は、警戒射撃範囲のサブターゲットを撃つ
+  updateAlertFire(target && target.alive ? target : null);
+  const armL = alertFire.arms.LEFT, armR = alertFire.arms.RIGHT;
+  if (target && target.alive) {
     // 射線は実際の弾の飛び方に沿って描く（直射は重力で落ちる道筋、榴弾は放物線）。
-    // 障害物に塞がれて撃てない射線は薄く描く。近接武器は届く距離のときだけ、まっすぐの線
+    // 障害物に塞がれて撃てない射線は薄く描く。近接武器は届く距離のときだけ、まっすぐの線。警戒射撃中の腕はサブターゲットへ
     const wL = WEAPONS[equippedArms.LEFT];
     const wR = WEAPONS[equippedArms.RIGHT];
-    drawArmShotLine('LEFT', wL, target, targetCore, dist, leftPredLine, leftPredMat);
-    drawArmShotLine('RIGHT', wR, target, targetCore, dist, rightPredLine, rightPredMat);
+    drawArmShotLine('LEFT', wL, armL.target, getEnemyCoreCenter(armL.target), armL.dist, leftPredLine, leftPredMat);
+    drawArmShotLine('RIGHT', wR, armR.target, getEnemyCoreCenter(armR.target), armR.dist, rightPredLine, rightPredMat);
   } else {
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }
 
   const armTarget = (target && target.alive) ? target : null;
-  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armTarget, dist, dt);
-  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armTarget, dist, dt);
+  // 腕の狙う相手が変わったら照準合わせを最初から（警戒射撃に切り替える前は 0 から合わせ直す）
+  for (const [key, st, a] of [['LEFT', lockSystem.left, armL], ['RIGHT', lockSystem.right, armR]]) {
+    if (st.aimTarget !== a.target) { st.aimRemaining = null; st.aimTarget = a.target; }
+  }
+  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armL.target, armL.dist, dt);
+  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armR.target, armR.dist, dt);
   updateStableImpactPreview(armTarget, dt);
 
   const meleeTarget = getActiveMeleeTarget();
@@ -29533,6 +29543,61 @@ function updateParticlesAndEffects(dt) {
   updateGroundFrictionEffects(dt);
   updateTouchViz(dt);
 }
+
+
+// ---- 警戒射撃（安定射撃モードの固定中。カバー中は対象外）-------------------------------------------------------------
+// 警戒射撃範囲: レティクルを中心に、ロックオンできる範囲（RETICLE_RING_RADIUS_PX）の ALERT_FIRE_RANGE_MUL 倍の円（画面上）。
+// 範囲内のメインターゲット以外の敵＝サブターゲット（15-overlay2d.js が専用のマーカーと距離を描く）。
+// メインターゲットに射線が通らない腕は、範囲内で射線の通るサブターゲット（レティクルに近い順）を撃つ。
+// 狙う相手が変わると照準合わせは最初から（updateLockOnAndOrbitCamera）。射程のルールは安定射撃モードのまま（最大射程より遠くても撃つ）
+const ALERT_FIRE_RANGE_MUL = 3;
+const alertFire = {
+  active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中）
+  radiusPx: 0,
+  subs: [],                // サブターゲット（敵）
+  arms: { LEFT: { target: null, dist: 0, sub: false }, RIGHT: { target: null, dist: 0, sub: false } }
+};
+const _alertTmp = new THREE.Vector3();
+
+function updateAlertFire(mainTarget) {
+  // 安定射撃モードの固定中だけ（カバー中は対象外）
+  const stance = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && isStableBurstAnchored(mech) && !isCoverActive(mech);
+  alertFire.active = stance;
+  alertFire.subs.length = 0;
+  const mainDist = mainTarget ? mainTarget.pos.distanceTo(mech.pos) : 0;
+  for (const key of ['LEFT', 'RIGHT']) { const a = alertFire.arms[key]; a.target = mainTarget; a.dist = mainDist; a.sub = false; }
+  if (!stance) return;
+  const { w, h } = getViewportSize();
+  const cx = w * layoutState.currentReticleFracX, cy = h * 0.5;
+  alertFire.radiusPx = RETICLE_RING_RADIUS_PX * ALERT_FIRE_RANGE_MUL;
+  const cand = [];
+  for (const e of enemies) {
+    if (!e.alive || e === mainTarget) continue;
+    _alertTmp.copy(getEnemyCoreCenter(e)).project(camera);
+    if (_alertTmp.z < -1 || _alertTmp.z > 1) continue;
+    const sd = Math.hypot((_alertTmp.x * 0.5 + 0.5) * w - cx, (-_alertTmp.y * 0.5 + 0.5) * h - cy);
+    if (sd <= alertFire.radiusPx) cand.push({ e, sd });
+  }
+  cand.sort((a, b) => a.sd - b.sd);
+  for (const c of cand) alertFire.subs.push(c.e);
+  if (!mainTarget) return;
+  for (const key of ['LEFT', 'RIGHT']) {
+    const wpn = WEAPONS[mech.equippedArms[key]];
+    if (!wpn || wpn.isMelee) continue;
+    const mainPath = computeShotPath(key, wpn, mainTarget, mech);
+    if (mainPath && mainPath.clear) continue;
+    for (const e of alertFire.subs) {
+      const d = e.pos.distanceTo(mech.pos);
+      if (d < wpn.minRange) continue;
+      const sp = computeShotPath(key, wpn, e, mech);
+      if (sp && sp.clear) { const a = alertFire.arms[key]; a.target = e; a.dist = d; a.sub = true; break; }
+    }
+  }
+}
+function isAlertFiringAt(e) {
+  return (alertFire.arms.LEFT.sub && alertFire.arms.LEFT.target === e) || (alertFire.arms.RIGHT.sub && alertFire.arms.RIGHT.target === e);
+}
+function isAlertFiring() { return alertFire.arms.LEFT.sub || alertFire.arms.RIGHT.sub; }
 
 // ============================================================================
 // 14-simulation.js
@@ -31125,18 +31190,19 @@ function drawLockChevron(ctx, tipX, cy, dir, ratio) {
   }
 }
 
-function drawLockDiamond(ctx, cx, cy, r, occluded) {
+// suppressed: 警戒射撃でサブターゲットを撃っているあいだ（メインターゲットの◇はオレンジ・半透明）
+function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false) {
   const lRatio = lockSystem.left.firstShotRatio ?? 0;
   const rRatio = lockSystem.right.firstShotRatio ?? 0;
   ctx.save();
-  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.globalAlpha = suppressed ? ALERT_MAIN_SUPPRESSED_ALPHA : HUD_ALPHA_MAX;
   ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (occluded) ctx.setLineDash([4, 3]);
 
   // ◇（ロックオン成立）
-  ctx.strokeStyle = bmCss('red-500');
+  ctx.strokeStyle = suppressed ? bmCss('orange-400') : bmCss('red-500');
   ctx.beginPath();
   ctx.moveTo(cx, cy - r);
   ctx.lineTo(cx + r, cy);
@@ -31145,8 +31211,9 @@ function drawLockDiamond(ctx, cx, cy, r, occluded) {
   ctx.closePath();
   ctx.stroke();
 
-  // ＜＞（左腕・右腕の照準合わせとリコイル）
+  // ＜＞（左腕・右腕の照準合わせとリコイル）。警戒射撃中は撃っているサブターゲットの側に出すので、ここでは出さない
   ctx.setLineDash([]);
+  if (suppressed) { ctx.restore(); return; }
   const leftTip = cx - r - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left);
   const rightTip = cx + r + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right);
   drawLockChevron(ctx, leftTip, cy, -1, lRatio);
@@ -31309,6 +31376,7 @@ function drawOverlay2D() {
   ctx2d.scale(dpr, dpr);
 
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
+  if (alertFire.active && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
 
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
@@ -31352,8 +31420,11 @@ function drawOverlay2D() {
       continue;
     }
 
+    const isSub = alertFire.active && alertFire.subs.includes(e);
     if (isLocked) {
-      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible);
+      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible, isAlertFiring());
+    } else if (isSub) {
+      drawAlertSubMarker(ctx2d, sx, sy, isAlertFiringAt(e), e);
     } else {
       ctx2d.save();
       ctx2d.strokeStyle = bmRgba('sky-400', 0.78);
@@ -31578,6 +31649,64 @@ function drawOverlay2D() {
   }
 
   ctx2d.restore();
+}
+
+
+// ---- 警戒射撃（13-combat-update.js の alertFire）--------------------------------------------------------
+// 警戒射撃範囲: レティクルと同じ見た目（sky-400 の細い円・共通の光彩）で、点線の大きな円。上下左右に小さな目盛り
+const ALERT_MAIN_SUPPRESSED_ALPHA = 0.4;   // サブターゲットを撃っているあいだのメインターゲットの◇
+const ALERT_SUB_HALF = 15;                 // サブターゲットのマーカーの大きさ（半辺 px）
+const ALERT_SUB_CORNER = 6;                // 角の長さ（px）
+function drawAlertFireRange(ctx, cssW, cssH) {
+  const cx = cssW * layoutState.currentReticleFracX, cy = cssH * 0.5, r = alertFire.radiusPx;
+  ctx.save();
+  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.strokeStyle = bmRgba('sky-400', 0.42);
+  ctx.lineWidth = 1.2;
+  applyHudGlow(ctx, bmCss('sky-400'), 0.6);
+  ctx.setLineDash([6, 7]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = bmRgba('sky-400', 0.7);
+  ctx.beginPath();
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    ctx.moveTo(cx + dx * (r - 6), cy + dy * (r - 6));
+    ctx.lineTo(cx + dx * (r + 6), cy + dy * (r + 6));
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+// サブターゲットのマーカー: 四隅のかぎ括弧と中心の小さな点。撃っているあいだは赤
+// 撃っているあいだは、その相手を撃っている腕の照準合わせ（＜＞）もここに出す
+function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
+  const h = ALERT_SUB_HALF, c = ALERT_SUB_CORNER;
+  ctx.save();
+  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.strokeStyle = attacking ? bmCss('red-500') : bmRgba('sky-300', 0.9);
+  ctx.lineWidth = attacking ? 2 : 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const [ax, ay] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const x = sx + ax * h, y = sy + ay * h;
+    ctx.moveTo(x, y - ay * c); ctx.lineTo(x, y); ctx.lineTo(x - ax * c, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.beginPath();
+  ctx.arc(sx, sy, attacking ? 2.4 : 1.6, 0, Math.PI * 2);
+  ctx.fill();
+  if (attacking) {
+    ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
+    if (alertFire.arms.LEFT.sub && alertFire.arms.LEFT.target === e) {
+      drawLockChevron(ctx, sx - h - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left), sy, -1, lockSystem.left.firstShotRatio ?? 0);
+    }
+    if (alertFire.arms.RIGHT.sub && alertFire.arms.RIGHT.target === e) {
+      drawLockChevron(ctx, sx + h + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right), sy, 1, lockSystem.right.firstShotRatio ?? 0);
+    }
+  }
+  ctx.restore();
 }
 
 // ============================================================================

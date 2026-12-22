@@ -1,3 +1,6 @@
+Ver.1.02.00207
+- Stable Burst Mode: alert fire. While anchored, an alert-fire range (3x the lock-on capture radius, dashed ring around the reticle) is shown. Enemies inside it other than the main target become sub-targets with their own corner-bracket markers and distances. If an arm has no clear line of fire to the main target, it fires at the nearest sub-target in range with a clear line instead; switching targets restarts the aim-in time from zero. While firing at a sub-target, the main target's diamond turns orange and semi-transparent and the attacked sub-target's marker turns red (with that arm's aim chevron).
+
 Ver.1.02.00206
 - Crash damage for all units (you, the rival, ground mechs, drones): when at least half of the current horizontal momentum comes from outside (hits, blasts) rather than your own movement, hitting an obstacle or the map wall at 12 m/s or more deals damage scaled by speed (40 + 8 per m/s over 12) and plays a violent destruction effect at the contact surface (sparks, wall debris, dust, shock ring). Landings are excluded. Tunable in the parameter editor (CRASH_*).
 - Removed the no-lock (manual) firing from Stable Burst Mode / cover: weapons fire only at a locked target. The MANUAL FIRE display and its texts are gone.

@@ -328,20 +328,30 @@ function updateLockOnAndOrbitCamera(dt) {
       mech.pitch += (desiredPitch - mech.pitch) * (1.0 - Math.exp(-pitchTrackRate * dt));
     }
 
+  }
+
+  // 警戒射撃（安定射撃モードの固定中）: メインターゲットに射線が通らない腕は、警戒射撃範囲のサブターゲットを撃つ
+  updateAlertFire(target && target.alive ? target : null);
+  const armL = alertFire.arms.LEFT, armR = alertFire.arms.RIGHT;
+  if (target && target.alive) {
     // 射線は実際の弾の飛び方に沿って描く（直射は重力で落ちる道筋、榴弾は放物線）。
-    // 障害物に塞がれて撃てない射線は薄く描く。近接武器は届く距離のときだけ、まっすぐの線
+    // 障害物に塞がれて撃てない射線は薄く描く。近接武器は届く距離のときだけ、まっすぐの線。警戒射撃中の腕はサブターゲットへ
     const wL = WEAPONS[equippedArms.LEFT];
     const wR = WEAPONS[equippedArms.RIGHT];
-    drawArmShotLine('LEFT', wL, target, targetCore, dist, leftPredLine, leftPredMat);
-    drawArmShotLine('RIGHT', wR, target, targetCore, dist, rightPredLine, rightPredMat);
+    drawArmShotLine('LEFT', wL, armL.target, getEnemyCoreCenter(armL.target), armL.dist, leftPredLine, leftPredMat);
+    drawArmShotLine('RIGHT', wR, armR.target, getEnemyCoreCenter(armR.target), armR.dist, rightPredLine, rightPredMat);
   } else {
     leftPredLine.visible = false;
     rightPredLine.visible = false;
   }
 
   const armTarget = (target && target.alive) ? target : null;
-  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armTarget, dist, dt);
-  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armTarget, dist, dt);
+  // 腕の狙う相手が変わったら照準合わせを最初から（警戒射撃に切り替える前は 0 から合わせ直す）
+  for (const [key, st, a] of [['LEFT', lockSystem.left, armL], ['RIGHT', lockSystem.right, armR]]) {
+    if (st.aimTarget !== a.target) { st.aimRemaining = null; st.aimTarget = a.target; }
+  }
+  const leftStatus = updateArmWeapon('LEFT', lockSystem.left, armL.target, armL.dist, dt);
+  const rightStatus = updateArmWeapon('RIGHT', lockSystem.right, armR.target, armR.dist, dt);
   updateStableImpactPreview(armTarget, dt);
 
   const meleeTarget = getActiveMeleeTarget();
@@ -1009,3 +1019,58 @@ function updateParticlesAndEffects(dt) {
   updateGroundFrictionEffects(dt);
   updateTouchViz(dt);
 }
+
+
+// ---- 警戒射撃（安定射撃モードの固定中。カバー中は対象外）-------------------------------------------------------------
+// 警戒射撃範囲: レティクルを中心に、ロックオンできる範囲（RETICLE_RING_RADIUS_PX）の ALERT_FIRE_RANGE_MUL 倍の円（画面上）。
+// 範囲内のメインターゲット以外の敵＝サブターゲット（15-overlay2d.js が専用のマーカーと距離を描く）。
+// メインターゲットに射線が通らない腕は、範囲内で射線の通るサブターゲット（レティクルに近い順）を撃つ。
+// 狙う相手が変わると照準合わせは最初から（updateLockOnAndOrbitCamera）。射程のルールは安定射撃モードのまま（最大射程より遠くても撃つ）
+const ALERT_FIRE_RANGE_MUL = 3;
+const alertFire = {
+  active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中）
+  radiusPx: 0,
+  subs: [],                // サブターゲット（敵）
+  arms: { LEFT: { target: null, dist: 0, sub: false }, RIGHT: { target: null, dist: 0, sub: false } }
+};
+const _alertTmp = new THREE.Vector3();
+
+function updateAlertFire(mainTarget) {
+  // 安定射撃モードの固定中だけ（カバー中は対象外）
+  const stance = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && isStableBurstAnchored(mech) && !isCoverActive(mech);
+  alertFire.active = stance;
+  alertFire.subs.length = 0;
+  const mainDist = mainTarget ? mainTarget.pos.distanceTo(mech.pos) : 0;
+  for (const key of ['LEFT', 'RIGHT']) { const a = alertFire.arms[key]; a.target = mainTarget; a.dist = mainDist; a.sub = false; }
+  if (!stance) return;
+  const { w, h } = getViewportSize();
+  const cx = w * layoutState.currentReticleFracX, cy = h * 0.5;
+  alertFire.radiusPx = RETICLE_RING_RADIUS_PX * ALERT_FIRE_RANGE_MUL;
+  const cand = [];
+  for (const e of enemies) {
+    if (!e.alive || e === mainTarget) continue;
+    _alertTmp.copy(getEnemyCoreCenter(e)).project(camera);
+    if (_alertTmp.z < -1 || _alertTmp.z > 1) continue;
+    const sd = Math.hypot((_alertTmp.x * 0.5 + 0.5) * w - cx, (-_alertTmp.y * 0.5 + 0.5) * h - cy);
+    if (sd <= alertFire.radiusPx) cand.push({ e, sd });
+  }
+  cand.sort((a, b) => a.sd - b.sd);
+  for (const c of cand) alertFire.subs.push(c.e);
+  if (!mainTarget) return;
+  for (const key of ['LEFT', 'RIGHT']) {
+    const wpn = WEAPONS[mech.equippedArms[key]];
+    if (!wpn || wpn.isMelee) continue;
+    const mainPath = computeShotPath(key, wpn, mainTarget, mech);
+    if (mainPath && mainPath.clear) continue;
+    for (const e of alertFire.subs) {
+      const d = e.pos.distanceTo(mech.pos);
+      if (d < wpn.minRange) continue;
+      const sp = computeShotPath(key, wpn, e, mech);
+      if (sp && sp.clear) { const a = alertFire.arms[key]; a.target = e; a.dist = d; a.sub = true; break; }
+    }
+  }
+}
+function isAlertFiringAt(e) {
+  return (alertFire.arms.LEFT.sub && alertFire.arms.LEFT.target === e) || (alertFire.arms.RIGHT.sub && alertFire.arms.RIGHT.target === e);
+}
+function isAlertFiring() { return alertFire.arms.LEFT.sub || alertFire.arms.RIGHT.sub; }

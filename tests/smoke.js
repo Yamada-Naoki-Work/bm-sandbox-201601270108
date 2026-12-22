@@ -2612,6 +2612,76 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 47. 警戒射撃（安定射撃モード）: 範囲の表示・サブターゲットのマーカー・メインに射線が通らない腕はサブを撃つ ---
+  if (want('47')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 41 }); window.__step(20);
+      enemyAttackEnabled = false; autoFire = true; mech.hp = 1e6; mech.maxHp = 1e6;
+      const out = {};
+      const obs = obstacles.find((o) => o.z === 16 && o.x === 0);
+      const ground = enemies.filter((e) => e.alive && e.kind === 'MECH');
+      const [main, sub] = ground;
+      for (const e of enemies) if (e !== main && e !== sub) { e.pos.set(200, 0, 200); e.homeX = 200; e.homeZ = 200; e.patrolR = 0; }
+      const put = (e, x, z) => { e.pos.set(x, getFootprintGroundHeightAt(x, z, 0.95) + 0.03, z); e.homeX = x; e.homeZ = z; e.patrolR = 0; e.vel.set(0, 0, 0); };
+      // 機体は遮蔽物（x -4〜4, z 16）の右端の後ろ。メインは遮蔽物の陰、サブは遮蔽物の右を抜けた先
+      mech.pos.set(4.5, getGroundHeightAt(4.5, 23), 23); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.pitch = 0.05;
+      put(main, 0, -5); put(sub, 30, -20);
+      window.__step(5);
+      out.beforeStance = { active: alertFire.active };
+      // 安定射撃モードに入る（止まって逆噴射を押し続ける）
+      for (let i = 0; i < 40; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); window.__step(1); }
+      out.phase = mech.stableBurst.phase;
+      lockSystem.manualUnlockCooldown = 999;
+      resetLockState(main);
+      // メインターゲット（遮蔽物の陰）に射線が通らないことを確かめ、サブターゲットを射線が通り範囲に入る場所へ
+      const gunArm = WEAPONS[mech.equippedArms.RIGHT].isMelee ? 'LEFT' : 'RIGHT';
+      const w = WEAPONS[mech.equippedArms[gunArm]];
+      out.mainClear = (computeShotPath(gunArm, w, main, mech) || {}).clear;
+      let placed = false;
+      const diag = [];
+      for (const z of [-15, -20, -25, -30, -35, -40]) for (const x of [6, 7, 8, 9, 10, 11, 12]) {
+        if (placed) break;
+        put(sub, x, z);
+        window.__step(1);
+        const inRing = alertFire.subs.includes(sub), clear = (computeShotPath(gunArm, w, sub, mech) || {}).clear;
+        if (diag.length < 6) diag.push([x, z, inRing, clear]);
+        if (inRing && clear) placed = true;
+      }
+      out.diag = diag;
+      out.placed = placed;
+      out.radius = alertFire.radiusPx;
+      // 撃つ相手を記録
+      const shots = [];
+      const origFire = fireArmShot;
+      fireArmShot = function (armKey, weapon, target, ...rest) { shots.push({ armKey, target: target === sub ? 'SUB' : target === main ? 'MAIN' : 'OTHER' }); return origFire.call(this, armKey, weapon, target, ...rest); };
+      const st = gunArm === 'LEFT' ? lockSystem.left : lockSystem.right;
+      st.reloadTimer = 0; st.pendingReload = false; st.recoilTimer = 0; st.burstRemaining = 0;
+      window.__step(1);
+      out.switch = { sub: alertFire.arms[gunArm].sub, target: alertFire.arms[gunArm].target === sub, aimRemaining: st.aimRemaining, lockDuration: w.lockDuration * 1 };
+      // 描画: メインの◇はオレンジ半透明、サブのマーカーは赤
+      let diamondSuppressed = null, subAttacking = null;
+      const oD = drawLockDiamond, oS = drawAlertSubMarker;
+      drawLockDiamond = (c, x, y, rr, occ, supp) => { diamondSuppressed = supp; return oD(c, x, y, rr, occ, supp); };
+      drawAlertSubMarker = (c, x, y, att, e) => { if (e === sub) subAttacking = att; return oS(c, x, y, att, e); };
+      drawOverlay2D();
+      drawLockDiamond = oD; drawAlertSubMarker = oS;
+      out.draw = { diamondSuppressed, subAttacking };
+      for (let i = 0; i < 150; i++) window.__step(1);
+      fireArmShot = origFire;
+      out.shots = { sub: shots.filter((x) => x.target === 'SUB').length, main: shots.filter((x) => x.target === 'MAIN').length };
+      // 安定射撃モードを抜けると範囲は消える
+      queueMechCommand(mech, { type: 'TAP' }); window.__step(3);
+      out.afterExit = { active: alertFire.active, subs: alertFire.subs.length };
+      return out;
+    });
+    check('警戒射撃: 安定射撃モードのときだけ、ロックオン範囲の 3 倍の警戒射撃範囲を出す', !r.beforeStance.active && r.phase === 'ANCHORED' && r.radius === 138 && !r.afterExit.active && r.afterExit.subs === 0, r);
+    check('警戒射撃: メインに射線が通らなければ、範囲内で射線の通るサブターゲットへ切り替え、照準合わせは最初から', r.mainClear === false && r.placed && r.switch.sub && r.switch.target && r.switch.aimRemaining > 0, r);
+    check('警戒射撃: サブターゲットを撃ち（メインは撃たない）、メインの◇はオレンジ半透明・サブのマーカーは赤', r.shots.sub > 0 && r.shots.main === 0 && r.draw.diamondSuppressed === true && r.draw.subAttacking === true, r);
+    check('警戒射撃: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

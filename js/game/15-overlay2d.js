@@ -294,18 +294,19 @@ function drawLockChevron(ctx, tipX, cy, dir, ratio) {
   }
 }
 
-function drawLockDiamond(ctx, cx, cy, r, occluded) {
+// suppressed: 警戒射撃でサブターゲットを撃っているあいだ（メインターゲットの◇はオレンジ・半透明）
+function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false) {
   const lRatio = lockSystem.left.firstShotRatio ?? 0;
   const rRatio = lockSystem.right.firstShotRatio ?? 0;
   ctx.save();
-  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.globalAlpha = suppressed ? ALERT_MAIN_SUPPRESSED_ALPHA : HUD_ALPHA_MAX;
   ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (occluded) ctx.setLineDash([4, 3]);
 
   // ◇（ロックオン成立）
-  ctx.strokeStyle = bmCss('red-500');
+  ctx.strokeStyle = suppressed ? bmCss('orange-400') : bmCss('red-500');
   ctx.beginPath();
   ctx.moveTo(cx, cy - r);
   ctx.lineTo(cx + r, cy);
@@ -314,8 +315,9 @@ function drawLockDiamond(ctx, cx, cy, r, occluded) {
   ctx.closePath();
   ctx.stroke();
 
-  // ＜＞（左腕・右腕の照準合わせとリコイル）
+  // ＜＞（左腕・右腕の照準合わせとリコイル）。警戒射撃中は撃っているサブターゲットの側に出すので、ここでは出さない
   ctx.setLineDash([]);
+  if (suppressed) { ctx.restore(); return; }
   const leftTip = cx - r - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left);
   const rightTip = cx + r + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right);
   drawLockChevron(ctx, leftTip, cy, -1, lRatio);
@@ -478,6 +480,7 @@ function drawOverlay2D() {
   ctx2d.scale(dpr, dpr);
 
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
+  if (alertFire.active && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
 
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
@@ -521,8 +524,11 @@ function drawOverlay2D() {
       continue;
     }
 
+    const isSub = alertFire.active && alertFire.subs.includes(e);
     if (isLocked) {
-      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible);
+      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible, isAlertFiring());
+    } else if (isSub) {
+      drawAlertSubMarker(ctx2d, sx, sy, isAlertFiringAt(e), e);
     } else {
       ctx2d.save();
       ctx2d.strokeStyle = bmRgba('sky-400', 0.78);
@@ -747,4 +753,62 @@ function drawOverlay2D() {
   }
 
   ctx2d.restore();
+}
+
+
+// ---- 警戒射撃（13-combat-update.js の alertFire）--------------------------------------------------------
+// 警戒射撃範囲: レティクルと同じ見た目（sky-400 の細い円・共通の光彩）で、点線の大きな円。上下左右に小さな目盛り
+const ALERT_MAIN_SUPPRESSED_ALPHA = 0.4;   // サブターゲットを撃っているあいだのメインターゲットの◇
+const ALERT_SUB_HALF = 15;                 // サブターゲットのマーカーの大きさ（半辺 px）
+const ALERT_SUB_CORNER = 6;                // 角の長さ（px）
+function drawAlertFireRange(ctx, cssW, cssH) {
+  const cx = cssW * layoutState.currentReticleFracX, cy = cssH * 0.5, r = alertFire.radiusPx;
+  ctx.save();
+  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.strokeStyle = bmRgba('sky-400', 0.42);
+  ctx.lineWidth = 1.2;
+  applyHudGlow(ctx, bmCss('sky-400'), 0.6);
+  ctx.setLineDash([6, 7]);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = bmRgba('sky-400', 0.7);
+  ctx.beginPath();
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    ctx.moveTo(cx + dx * (r - 6), cy + dy * (r - 6));
+    ctx.lineTo(cx + dx * (r + 6), cy + dy * (r + 6));
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+// サブターゲットのマーカー: 四隅のかぎ括弧と中心の小さな点。撃っているあいだは赤
+// 撃っているあいだは、その相手を撃っている腕の照準合わせ（＜＞）もここに出す
+function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
+  const h = ALERT_SUB_HALF, c = ALERT_SUB_CORNER;
+  ctx.save();
+  ctx.globalAlpha = HUD_ALPHA_MAX;
+  ctx.strokeStyle = attacking ? bmCss('red-500') : bmRgba('sky-300', 0.9);
+  ctx.lineWidth = attacking ? 2 : 1.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (const [ax, ay] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const x = sx + ax * h, y = sy + ay * h;
+    ctx.moveTo(x, y - ay * c); ctx.lineTo(x, y); ctx.lineTo(x - ax * c, y);
+  }
+  ctx.stroke();
+  ctx.fillStyle = ctx.strokeStyle;
+  ctx.beginPath();
+  ctx.arc(sx, sy, attacking ? 2.4 : 1.6, 0, Math.PI * 2);
+  ctx.fill();
+  if (attacking) {
+    ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
+    if (alertFire.arms.LEFT.sub && alertFire.arms.LEFT.target === e) {
+      drawLockChevron(ctx, sx - h - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left), sy, -1, lockSystem.left.firstShotRatio ?? 0);
+    }
+    if (alertFire.arms.RIGHT.sub && alertFire.arms.RIGHT.target === e) {
+      drawLockChevron(ctx, sx + h + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right), sy, 1, lockSystem.right.firstShotRatio ?? 0);
+    }
+  }
+  ctx.restore();
 }
