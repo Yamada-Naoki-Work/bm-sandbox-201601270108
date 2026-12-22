@@ -440,6 +440,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 /* 対人VS（js/20-net-link.js）: メニュー画面なので HUD の透明度の対象外 */
 .net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; margin: 6px 0; }
 .net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
+.net-log-toggle { font-size: 13px; }
+.net-log-toggle.on { border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .net-status { font-size: 12px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 1em; white-space: pre-wrap; }
 #netOverlay [data-net-panel] { display: flex; flex-direction: column; gap: 9px; }
 #netOverlay [data-net-panel][hidden] { display: none; }
@@ -2630,6 +2632,7 @@ body.killcam .reticle-box { visibility: hidden; }
         </div>
         <div data-net-panel="ready" hidden>
           <div class="net-ready-peer" id="netReadyPeer"></div>
+          <button type="button" class="menu-area-btn net-log-toggle" id="netLogToggleBtn" data-i18n="net.log_off">📝 通信ログを記録する: OFF</button>
           <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
           <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
         </div>
@@ -2768,6 +2771,7 @@ body.killcam .reticle-box { visibility: hidden; }
       <div class="btn-row">
         <button type="button" class="btn-toggle hud-collapsible" id="orbitCamBtn">LOCK CAM: AUTO</button>
         <button type="button" class="btn-toggle green hud-collapsible" id="autoFireBtn">AUTO FIRE: ON</button>
+        <button type="button" class="hud-min-btn" id="netLogCopyBtn" data-i18n="net.log_btn" hidden>📋 LOG</button>
         <button type="button" class="hud-min-btn off" id="tipsToggleBtn" data-i18n-title="tips.toggle_title" data-i18n="tips.off" title="操作TIPSの表示／非表示">TIPS: OFF</button>
         <button type="button" class="hud-min-btn" id="hudMinToggleBtn" data-i18n-title="hud.toggle_title" title="上部HUDの展開／最小化">HUD ▼</button>
       </div>
@@ -2885,7 +2889,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00219.20261222_14-10-07</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00220.20261222_14-31-50</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3191,6 +3195,11 @@ const BM_TEXTS = {
     'net.err_not_code': 'BallisticMessiah の対戦用QRではありません',
     'net.host': 'ホストになる（QRを出す）',
     'net.join': '参加する（QRを読む）',
+    'net.log_btn': '📋 LOG',
+    'net.log_copied': '通信ログ（過去30秒・{n}件）をコピーしました',
+    'net.log_copy_fail': '通信ログをコピーできませんでした',
+    'net.log_off': '📝 通信ログを記録する: OFF',
+    'net.log_on': '📝 通信ログを記録する: ON',
     'net.lost': '相手との接続が切れました',
     'net.offer_desc': '① 相手にこのQRを読んでもらう',
     'net.peer_left': '相手が対戦をやめました',
@@ -3496,6 +3505,11 @@ const BM_TEXTS = {
     'net.err_not_code': 'This is not a BallisticMessiah battle QR',
     'net.host': 'Host (show QR)',
     'net.join': 'Join (scan QR)',
+    'net.log_btn': '📋 LOG',
+    'net.log_copied': 'Network log copied (last 30 s, {n} events)',
+    'net.log_copy_fail': 'Could not copy the network log',
+    'net.log_off': '📝 Record network log: OFF',
+    'net.log_on': '📝 Record network log: ON',
     'net.lost': 'The connection to the other player was lost',
     'net.offer_desc': '1. Let the other player scan this QR',
     'net.peer_left': 'The other player left the battle',
@@ -3604,7 +3618,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -18287,7 +18301,20 @@ function netRenderReady() {
   netEl('netReadyPeer').textContent = tx('net.connected', { name });
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
+  netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
+  netRenderLogToggle();
   netEl('netWaitHost').hidden = host;
+}
+
+// 「通信ログを記録する」（ホストだけ。localStorage に覚える。中身は js/game/15d-net-log.js）
+function netLogRequested() { try { return localStorage.getItem('bm.netLog.v1') === '1'; } catch (e) { return false; } }
+function netRenderLogToggle() {
+  const b = netEl('netLogToggleBtn');
+  if (!b) return;
+  const on = netLogRequested();
+  b.dataset.i18n = on ? 'net.log_on' : 'net.log_off';
+  b.textContent = on ? tx('net.log_on') : tx('net.log_off');
+  b.classList.toggle('on', on);
 }
 
 // ---------------------------------------------------------------- QR の読み取り（カメラ・写真）
@@ -18367,6 +18394,7 @@ function netScanFromPhoto(file) {
   click('netPhotoBtn', () => netEl('netPhotoInput').click());
   click('netScanCancelBtn', () => { netCloseScanner(); netShowPanel(BMNet.role === 'host' ? 'offer' : 'choose'); });
   click('netStartBtn', () => { if (typeof netHostStartMatch === 'function') netHostStartMatch(); });
+  click('netLogToggleBtn', () => { try { localStorage.setItem('bm.netLog.v1', netLogRequested() ? '0' : '1'); } catch (e) { /* 保存できなくても切り替えない */ } netRenderLogToggle(); });
   document.querySelectorAll('#netOverlay [data-net-close]').forEach((b) => b.addEventListener('click', () => closeNetLobby(false)));
   netEl('netPhotoInput').addEventListener('change', (e) => { if (e.target.files[0]) netScanFromPhoto(e.target.files[0]); e.target.value = ''; });
   BMNet.on('open', netOnOpen);
@@ -26294,6 +26322,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
   if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
+  if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10));
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
@@ -26305,6 +26334,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 // 敵の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function onEnemyHpDepleted(enemy) {
   enemy.alive = false;
+  if (netLog.on && enemy === netMatch.rival) netLogEv('K', 'O');
   // ライバル機は自機と同じ時間で再出撃する
   enemy.respawnTimer = enemy.kind === 'RIVAL' ? getPlayerRespawnWait() : 6.5;   // ライバル機は自機と同じ
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
@@ -26338,6 +26368,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   const prevRatio = mech.hp / mech.maxHp;
   const actual = dmg;
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
+  netLogEv('D', 'S', netR(actual, 10), netR(mech.hp, 10));
   triggerArmorDamageEffect(prevRatio);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
@@ -26352,6 +26383,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
 // 自機の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function destroyPlayerMech() {
   mech.isDestroyed = true;
+  netLogEv('K', 'S');
   mech.respawnTimer = getPlayerRespawnWait();   // 爆発（2秒）＋1秒＋「-ENGAGE READY-」の 3 秒（15c-respawn-view.js）
   // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
@@ -26899,6 +26931,7 @@ function queueMechCommand(m, cmd) {
   if (cmd.tick === undefined) cmd.tick = simTick;
   // 対人VS のクライアント: 自機の操作をホストへ送る（照準の回転は送らず、向きそのものを送る。15b-net-match.js）
   if (m.isLocal && netIsClient()) netQueueOutgoingCommand(cmd);
+  if (netLog.on && m.isLocal && cmd.type !== 'AIM') netLogEv('Q', cmd.type, cmd.type === 'RETRO' ? (cmd.initial ? 1 : 0) : '');   // 通信ログ（15d-net-log.js）
   if (m.commands.length >= MAX_QUEUED_COMMANDS) m.commands.shift();
   m.commands.push(cmd);
 }
@@ -26920,6 +26953,7 @@ function processMechCommands(m) {
 function execMechCommand(m, cmd) {
   // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
   if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
+  if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   const vx0 = m.vel.x, vy0 = m.vel.y, vz0 = m.vel.z;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;
@@ -27995,6 +28029,7 @@ function onRivalDestroyed(e) {
 
 function respawnRivalUnit(e) {
   const m = e.mech;
+  if (e === netMatch.rival) netLogEv('W', 'O');
   const sp = getRivalSpawn();
   m.isDestroyed = false;
   m.wreckTimer = 0;
@@ -30510,7 +30545,7 @@ function updatePlayerRespawn(dt, m = mech) {
       // 再出撃はカタパルト射出（マップ端の上空から出撃地点へ弾き出される、catapultLaunch）。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
       m.isDestroyed = false;
       m.hp = m.maxHp;
-      if (m.isLocal) syncArmorHudImmediate(1.0);
+      if (m.isLocal) { syncArmorHudImmediate(1.0); netLogEv('W', 'S'); }
       m.boostGauge = 100;
       m.overheated = false;
       m.state = 'IDLE';
@@ -32083,11 +32118,13 @@ function netSendShot(armKey, weapon, muzzle, dirs) {
   BMNet.sendCtrl({ t: 'shot', at: netR(performance.now(), 10), a: armKey === 'LEFT' ? 0 : 1, w: weapon.code, m: [netR(muzzle.x), netR(muzzle.y), netR(muzzle.z)],
     d: dirs.map((d) => [netR(d.x, 10000), netR(d.y, 10000), netR(d.z, 10000)]) });
   netMatch.stats.shotOut++;
+  netLogEv('T', 'shot', weapon.code);
 }
 function netSendGrenade(weapon, start, impact) {
   if (!netMatch.active || !BMNet.isConnected()) return;
   BMNet.sendCtrl({ t: 'gren', at: netR(performance.now(), 10), w: weapon.code, s: [netR(start.x), netR(start.y), netR(start.z)], i: [netR(impact.x), netR(impact.y), netR(impact.z)] });
   netMatch.stats.shotOut++;
+  netLogEv('T', 'gren', weapon.code);
 }
 // 相手が撃ってから、こちらに届くまでにかかった時間（秒）。時計のずれが測れていれば実際の時間、まだなら往復時間の半分
 function netLeadSec(sentAt) {
@@ -32099,6 +32136,7 @@ function netReplayShot(msg) {
   const e = netMatch.rival;
   if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w] || !Array.isArray(msg.d) || !msg.d.length) return;
   netMatch.stats.shotIn++;
+  netLogEv('P', 'shot', msg.w, netR(netLeadSec(msg.at) * 1000, 10));
   fireArmShot(msg.a === 0 ? 'LEFT' : 'RIGHT', WEAPONS[msg.w], null, e.mech, {
     muzzle: new THREE.Vector3(msg.m[0], msg.m[1], msg.m[2]),
     dirs: msg.d.map((d) => new THREE.Vector3(d[0], d[1], d[2])),
@@ -32109,6 +32147,7 @@ function netReplayGrenade(msg) {
   const e = netMatch.rival;
   if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w]) return;
   netMatch.stats.shotIn++;
+  netLogEv('P', 'gren', msg.w, netR(netLeadSec(msg.at) * 1000, 10));
   spawnMechHostileGrenade(WEAPONS[msg.w], null, e.mech, {
     start: new THREE.Vector3(msg.s[0], msg.s[1], msg.s[2]),
     impact: new THREE.Vector3(msg.i[0], msg.i[1], msg.i[2]),
@@ -32121,6 +32160,7 @@ function netPing(nowMs) {
   if (nowMs - netMatch.lastPingMs < NET_PING_INTERVAL_MS) return;
   netMatch.lastPingMs = nowMs;
   BMNet.sendCtrl({ t: 'ping', ts: performance.now() });
+  netLogEv('T', 'ping', '-');
 }
 
 function netIsActive() { return netMatch.active; }
@@ -32177,11 +32217,12 @@ function netWriteAimHeader(v, o) {
 function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
   const seed = makeMatchSeed();
-  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather });
-  netBeginMatch('host', seed, currentAreaKey, cityWeather);
+  const log = typeof netLogRequested === 'function' && netLogRequested();
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log });
+  netBeginMatch('host', seed, currentAreaKey, cityWeather, log);
 }
 
-function netBeginMatch(role, seed, area, weather) {
+function netBeginMatch(role, seed, area, weather, log = false) {
   // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
@@ -32201,6 +32242,7 @@ function netBeginMatch(role, seed, area, weather) {
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
+  if (log) netLogStart(); else netLogStop();   // 通信ログ（15d-net-log.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
 }
 
@@ -32214,6 +32256,7 @@ function netSwapMechPlacement(a, b) {
 function netOnOpenMainMenu() {
   if (!netMatch.active) return;
   netMatch.active = false;
+  netLogStop();
   paramEditorSetSuspended(false);
   BMNet.sendCtrl({ t: 'leave' });
   setTimeout(() => BMNet.close(), 300);   // leave が届く時間を置いてから閉じる
@@ -32222,6 +32265,7 @@ function netOnOpenMainMenu() {
 function netEndByPeer(message) {
   if (!netMatch.active) return;
   netMatch.active = false;
+  netLogStop();
   paramEditorSetSuspended(false);
   BMNet.close();
   openMainMenu();
@@ -32230,11 +32274,13 @@ function netEndByPeer(message) {
 
 // ---------------------------------------------------------------- 受信
 BMNet.on('ctrl', (m) => {
-  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather);
+  // 通信ログ（15d-net-log.js）: 受信。射撃は相手が送ってから届くまでの時間も
+  if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
+  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
   else if (m.t === 'shot') netReplayShot(m);
   else if (m.t === 'gren') netReplayGrenade(m);
-  else if (m.t === 'ping') BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() });
+  else if (m.t === 'ping') { BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() }); netLogEv('T', 'pong', '-'); }
   else if (m.t === 'pong' && Number.isFinite(m.ts)) {
     const now = performance.now();
     const rtt = Math.max(0, now - m.ts);
@@ -32244,6 +32290,7 @@ BMNet.on('ctrl', (m) => {
       const off = m.rt - (m.ts + now) / 2;
       netMatch.clockOffsetMs = netMatch.clockOffsetMs === null ? off : netMatch.clockOffsetMs * 0.8 + off * 0.2;
     }
+    netLogEv('Y', netR(rtt, 10), netMatch.clockOffsetMs === null ? '-' : netR(netMatch.clockOffsetMs, 10));
   }
 });
 BMNet.on('lost', () => netEndByPeer(tx('net.lost')));
@@ -32251,6 +32298,7 @@ BMNet.on('ctrlBin', (buf) => {
   if (!netIsHost() || buf.byteLength < 6) return;
   const v = new DataView(buf);
   if (v.getUint8(0) !== NET_MSG_CMD) return;
+  netLogEv('R', 'cmd', buf.byteLength);
   netApplyRemoteAim(v, 1);
   const rm = netMatch.rival && netMatch.rival.mech;
   if (!rm) return;
@@ -32275,12 +32323,14 @@ BMNet.on('state', (buf) => {
     const seq = v.getUint16(1);
     if (!netSeqNewer(seq, netMatch.aimSeqIn)) return;   // 順序なしのチャネルなので、古いものは捨てる
     netMatch.aimSeqIn = seq;
+    netLogEv('R', 'aim', seq);
     netApplyRemoteAim(v, 3);
   } else if (type === NET_MSG_SNAP && netIsClient() && buf.byteLength >= NET_SNAP_BYTES) {
     const seq = v.getUint16(1);
     if (!netSeqNewer(seq, netMatch.snapSeqIn)) return;
     netMatch.snapSeqIn = seq;
     netMatch.stats.snapIn++;
+    netLogEv('R', 'snap', seq);
     const opp = netReadMech(v, 3);           // ホストの自機＝こちらの相手
     const own = netReadMech(v, 3 + NET_MECH_BYTES);
     netReceiveOpponent(opp);
@@ -32362,9 +32412,11 @@ function netApplyOwnSnapshot(s) {
     mech.vel.set(s.vx, s.vy, s.vz);
     mech.dropLocked = s.drop;
     netMatch.stats.snaps++;
+    netLogEv('E', netR(err), 'snap');
   } else if (err > NET_BLEND_MIN) {
     mech.pos.x += ex * NET_BLEND; mech.pos.y += ey * NET_BLEND; mech.pos.z += ez * NET_BLEND;
     netMatch.stats.corrections++;
+    netLogEv('E', netR(err), 'blend');
   }
 }
 // 片道の遅れの目安（往復時間が分かれば半分。分からなければ 20ms）
@@ -32383,6 +32435,7 @@ function netApplyOpponentInterp(nowMs) {
     // 次がまだ届いていない: 最後のものから速度で先読み
     const last = b || a;
     const dt = Math.min(NET_EXTRAPOLATE_MAX_MS, Math.max(0, t - last.t)) / 1000;
+    if (dt > 0) netLogEv('I', netR(dt * 1000, 10));
     m.pos.set(last.x + last.vx * dt, last.y + last.vy * dt, last.z + last.vz * dt);
     m.vel.set(last.vx, last.vy, last.vz);
     m.yaw = last.yaw; m.pitch = last.pitch; m.isGrounded = last.grounded; m.dropLocked = last.drop;
@@ -32433,6 +32486,7 @@ function netSendClientInput(nowMs) {
     }
     cmds.length = 0;
     BMNet.sendCtrl(buf);
+    netLogEv('T', 'cmd', size);
     netMatch.lastAimSendMs = nowMs;
     netMatch.stats.cmdOut++;
     netMatch.stats.bytesOut += size;
@@ -32443,6 +32497,7 @@ function netSendClientInput(nowMs) {
     v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
     netWriteAimHeader(v, 3);
     BMNet.sendState(buf);
+    netLogEv('T', 'aim', netMatch.seqOut);
     netMatch.lastAimSendMs = nowMs;
     netMatch.stats.aimOut++;
     netMatch.stats.bytesOut += NET_AIM_BYTES;
@@ -32462,6 +32517,7 @@ function netSendHostSnapshot(nowMs) {
   netWriteMech(v, 3, mech, mech.hp, (mech.isDestroyed ? NET_F_DESTROYED : 0) | (hostLocked ? NET_F_LOCKED : 0));
   netWriteMech(v, 3 + NET_MECH_BYTES, e.mech, e.hp, (!e.alive ? NET_F_DESTROYED : 0) | (e.mech.lock.lockedTarget ? NET_F_LOCKED : 0));
   BMNet.sendState(buf);
+  netLogEv('T', 'snap', netMatch.seqOut);
   netMatch.stats.snapOut++;
   netMatch.stats.bytesOut += NET_SNAP_BYTES;
 }
@@ -32681,6 +32737,153 @@ window.addEventListener('resize', () => {
   if (!isRespawnScreenShown()) return;
   requestAnimationFrame(() => { fitRespawnCountdown(); measureRespawnBand(); });
 });
+
+// ============================================================================
+// js/game/15d-net-log.js — 対人VS（ローカル）の通信ログ（00220）
+// ----------------------------------------------------------------------------
+// ホストが「対戦開始」で「通信ログを記録する」を選ぶと、両方の端末が試合のあいだ行動のタイミングを ms 単位で記録する。
+// 画面にはログを出さない。試合中に右上の「LOG」ボタンを押すと、過去 NET_LOG_WINDOW_MS（30秒）の
+// 両方の端末のログを1つのテキストにしてクリップボードへコピーする（通信同期の調整に使う。Claude に貼ってもらう）。
+// 相手の端末のログは、記録中は NET_LOG_SEND_MS ごとに ctrl で送り合って手元に貯めておく
+// （ボタンを押した瞬間にコピーできるように。iPhone は押した操作の中でしかコピーできない）。
+// 時刻は各端末の performance.now()。ホストの時計にそろえた時刻は、参加側の時刻 + 参加側が測った時計のずれ（ホスト − 参加側）。
+// 主な定義: NET_LOG_WINDOW_MS, NET_LOG_SEND_MS, NET_LOG_CODES, netLog, netLogEv, netLogStart, netLogStop, netLogFrame, netLogWho, buildNetLogText, copyNetLog
+// ============================================================================
+'use strict';
+
+const NET_LOG_WINDOW_MS = 30000;   // コピーする長さ（過去 30 秒）
+const NET_LOG_SEND_MS = 500;       // 相手へ自分のログを送る間隔
+const NET_LOG_STORAGE_KEY = 'bm.netLog.v1';
+// ログの種類（コピーしたテキストの先頭にも説明を入れる）
+const NET_LOG_CODES = {
+  F: 'frame: steps(固定ステップの回数) dtMs(前のフレームからの時間)',
+  Q: 'command queued (自機の操作が積まれた): type [initial]',
+  X: 'command executed (操作が実行された): who(S=自機/O=相手) type tick',
+  T: 'sent: kind(cmd/aim/snap/shot/gren/ping/pong) seq|bytes',
+  R: 'received: kind seq|-  [leadMs=相手が送ってから届くまで（時計のずれで換算）]',
+  P: 'replayed opponent shot/grenade: kind weapon leadMs',
+  D: 'damage applied: target(S/O) dmg hpAfter',
+  K: 'destroyed: S/O',
+  W: 'respawned: S/O',
+  E: 'client own-position correction: errM snap|blend',
+  I: 'client opponent extrapolation (補間する次のスナップショットがまだ無い): ms',
+  Y: 'rtt/clock: rttMs clockOffsetMs(相手 − 自分)'
+};
+
+const netLog = { on: false, own: [], peer: [], pending: [], peerInfo: null, lastSendMs: 0 };
+
+// 記録（記録中だけ）。時刻は 0.1ms 単位
+function netLogEv(code, ...data) {
+  if (!netLog.on) return;
+  const e = [Math.round(performance.now() * 10) / 10, code, ...data];
+  netLog.own.push(e);
+  netLog.pending.push(e);
+}
+// 機体が自機か相手か（相手＝対人VS の相手のライバル機）
+function netLogWho(m) {
+  if (m === mech) return 'S';
+  if (netMatch.rival && m === netMatch.rival.mech) return 'O';
+  return null;
+}
+
+function netLogStart() {
+  netLog.on = true;
+  netLog.own.length = 0; netLog.peer.length = 0; netLog.pending.length = 0;
+  netLog.peerInfo = null;
+  netLog.lastSendMs = performance.now();
+  const b = document.getElementById('netLogCopyBtn');
+  if (b) b.hidden = false;
+}
+function netLogStop() {
+  netLog.on = false;
+  netLog.pending.length = 0;
+  const b = document.getElementById('netLogCopyBtn');
+  if (b) b.hidden = true;
+}
+
+function netLogTrim(list, latest) {
+  let i = 0;
+  while (i < list.length && list[i][0] < latest - NET_LOG_WINDOW_MS) i++;
+  if (i > 0) list.splice(0, i);
+}
+
+// 毎フレーム（17-main-loop.js の netFrame の後）: フレームの記録、相手へ送る、古いものを捨てる
+function netLogFrame(now, steps, frameDtMs) {
+  if (!netLog.on) return;
+  netLogEv('F', steps, Math.round(frameDtMs * 10) / 10);
+  const t = performance.now();
+  if (t - netLog.lastSendMs >= NET_LOG_SEND_MS && BMNet.isConnected()) {
+    netLog.lastSendMs = t;
+    BMNet.sendCtrl({ t: 'logb', i: { role: netMatch.role, off: netMatch.clockOffsetMs, rtt: netR(netMatch.rttMs, 10) }, ev: netLog.pending });
+    netLog.pending = [];
+  }
+  netLogTrim(netLog.own, t);
+  if (netLog.peer.length) netLogTrim(netLog.peer, netLog.peer[netLog.peer.length - 1][0]);
+}
+
+BMNet.on('ctrl', (m) => {
+  if (m.t !== 'logb' || !netLog.on || !Array.isArray(m.ev)) return;
+  netLog.peerInfo = m.i || null;
+  for (const e of m.ev) netLog.peer.push(e);
+});
+
+// コピーするテキスト: 両方の端末のログを、ホストの時計にそろえた時刻で1本に並べる
+function buildNetLogText() {
+  const myRole = netMatch.role || '?';
+  const peerRole = myRole === 'host' ? 'client' : 'host';
+  // 参加側の時刻 → ホストの時刻: + 参加側が測った時計のずれ（ホスト − 参加側）
+  let clientToHost = null;
+  if (myRole === 'client') clientToHost = netMatch.clockOffsetMs;
+  else if (netLog.peerInfo && Number.isFinite(netLog.peerInfo.off)) clientToHost = netLog.peerInfo.off;
+  else if (netMatch.clockOffsetMs !== null) clientToHost = -netMatch.clockOffsetMs;
+  const toHost = (role, t) => (role === 'client' ? t + (clientToHost || 0) : t);
+  const rows = [];
+  const add = (list, role) => { for (const e of list) rows.push([toHost(role, e[0]), role === 'host' ? 'H' : 'C', e]); };
+  add(netLog.own, myRole);
+  add(netLog.peer, peerRole);
+  rows.sort((a, b) => a[0] - b[0]);
+  const t0 = rows.length ? rows[0][0] : 0;
+  const ver = (document.getElementById('buildVersionFooter') || {}).textContent || '';
+  const lines = [
+    `BM NETLOG v1 | ${ver} | copied ${new Date().toISOString()} by ${myRole}`,
+    `area=${currentAreaKey} snapHz=${NET_SNAPSHOT_HZ} aimHz=${NET_AIM_HZ} interpDelayMs=${NET_INTERP_DELAY_MS} simDt=${SIM_DT}`,
+    `clock: hostMs = clientMs + ${clientToHost === null ? '?' : netR(clientToHost, 10)} | rtt(${myRole})=${netR(netMatch.rttMs, 10)}ms rtt(${peerRole})=${netLog.peerInfo ? netLog.peerInfo.rtt : '?'}ms`,
+    `events: H(host)=${rows.filter((r) => r[1] === 'H').length} C(client)=${rows.filter((r) => r[1] === 'C').length} | own stats ${JSON.stringify(netMatch.stats)}`,
+    'codes: ' + Object.entries(NET_LOG_CODES).map(([k, v]) => `${k}=${v}`).join(' / '),
+    'columns: tHost(ms, 先頭からの経過) dev code data... (rawMs=その端末の時計)',
+    '---'
+  ];
+  for (const [th, dev, e] of rows) lines.push(`${(th - t0).toFixed(1)} ${dev} ${e[1]} ${e.slice(2).join(' ')} raw=${e[0]}`);
+  return lines.join('\n');
+}
+
+// 右上の「LOG」ボタン: その場でクリップボードへ（押した操作の中で書く）
+function copyNetLog() {
+  const text = buildNetLogText();
+  const n = netLog.own.length + netLog.peer.length;
+  const done = () => showActionFeedback(tx('net.log_copied', { n }), bmCss('emerald-400'));
+  const fallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    if (ok) done(); else showActionFeedback(tx('net.log_copy_fail'), bmCss('amber-400'));
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
+  else fallback();
+  return text;
+}
+
+(function wireNetLog() {
+  const b = document.getElementById('netLogCopyBtn');
+  if (b) b.addEventListener('click', (e) => { e.stopPropagation(); copyNetLog(); });
+})();
 
 // ============================================================================
 // 16-app-ui.js
@@ -33473,6 +33676,7 @@ function stepFrame(now) {
     }
     if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
     if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
+    if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
@@ -33564,6 +33768,7 @@ const GAME_PARTS = [
   'js/game/15-overlay2d.js',
   'js/game/15b-net-match.js',
   'js/game/15c-respawn-view.js',
+  'js/game/15d-net-log.js',
   'js/game/16-app-ui.js',
   'js/game/17-main-loop.js'
 ];

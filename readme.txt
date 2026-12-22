@@ -1,3 +1,6 @@
+Ver.1.02.00220.20261222_14-31-50
+- Local VS: the host can turn on "Record network log" in the ready screen. Both devices then record every action timing in ms (frames, commands queued/executed, sends/receives, replayed shots, damage, kills, respawns, client corrections, extrapolation, RTT/clock offset). Nothing is shown on screen; a "📋 LOG" button at the top right copies the last 30 s of both devices' logs, merged on the host clock, to the clipboard.
+
 Ver.1.02.00219.20261222_14-10-07
 - Fixed an animate loop error in the rival mech update (a speed variable removed in 1.02.00218 was still used for its trails).
 

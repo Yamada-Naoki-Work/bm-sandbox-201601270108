@@ -27,6 +27,7 @@ function queueMechCommand(m, cmd) {
   if (cmd.tick === undefined) cmd.tick = simTick;
   // 対人VS のクライアント: 自機の操作をホストへ送る（照準の回転は送らず、向きそのものを送る。15b-net-match.js）
   if (m.isLocal && netIsClient()) netQueueOutgoingCommand(cmd);
+  if (netLog.on && m.isLocal && cmd.type !== 'AIM') netLogEv('Q', cmd.type, cmd.type === 'RETRO' ? (cmd.initial ? 1 : 0) : '');   // 通信ログ（15d-net-log.js）
   if (m.commands.length >= MAX_QUEUED_COMMANDS) m.commands.shift();
   m.commands.push(cmd);
 }
@@ -48,6 +49,7 @@ function processMechCommands(m) {
 function execMechCommand(m, cmd) {
   // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
   if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
+  if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   const vx0 = m.vel.x, vy0 = m.vel.y, vz0 = m.vel.z;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;

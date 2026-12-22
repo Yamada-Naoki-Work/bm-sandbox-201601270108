@@ -116,6 +116,11 @@
 | net.connected | {name} と接続しました | Connected to {name} |
 | net.start | 対戦開始 | Start battle |
 | net.wait_start | ホストが対戦を始めるのを待っています | Waiting for the host to start |
+| net.log_on | 📝 通信ログを記録する: ON | 📝 Record network log: ON |
+| net.log_off | 📝 通信ログを記録する: OFF | 📝 Record network log: OFF |
+| net.log_btn | 📋 LOG | 📋 LOG |
+| net.log_copied | 通信ログ（過去30秒・{n}件）をコピーしました | Network log copied (last 30 s, {n} events) |
+| net.log_copy_fail | 通信ログをコピーできませんでした | Could not copy the network log |
 | net.close | 切断して閉じる | Disconnect and close |
 | net.cam_unavailable | この接続（http）ではカメラを使えません。「写真で読む」で相手の画面のQRを撮ってください | The camera is not available on this connection (http). Use "Read from photo" to take a picture of the QR |
 | net.cam_error | カメラを起動できません（{name}）。「写真で読む」を使ってください | Cannot start the camera ({name}). Use "Read from photo" |

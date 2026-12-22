@@ -421,6 +421,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 /* 対人VS（js/20-net-link.js）: メニュー画面なので HUD の透明度の対象外 */
 .net-scan-video { width: 100%; max-height: 46vh; object-fit: cover; border-radius: 10px; background: rgb(var(--c-black)); display: block; margin: 6px 0; }
 .net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
+.net-log-toggle { font-size: 13px; }
+.net-log-toggle.on { border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .net-status { font-size: 12px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 1em; white-space: pre-wrap; }
 #netOverlay [data-net-panel] { display: flex; flex-direction: column; gap: 9px; }
 #netOverlay [data-net-panel][hidden] { display: none; }

@@ -245,7 +245,20 @@ function netRenderReady() {
   netEl('netReadyPeer').textContent = tx('net.connected', { name });
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
+  netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
+  netRenderLogToggle();
   netEl('netWaitHost').hidden = host;
+}
+
+// 「通信ログを記録する」（ホストだけ。localStorage に覚える。中身は js/game/15d-net-log.js）
+function netLogRequested() { try { return localStorage.getItem('bm.netLog.v1') === '1'; } catch (e) { return false; } }
+function netRenderLogToggle() {
+  const b = netEl('netLogToggleBtn');
+  if (!b) return;
+  const on = netLogRequested();
+  b.dataset.i18n = on ? 'net.log_on' : 'net.log_off';
+  b.textContent = on ? tx('net.log_on') : tx('net.log_off');
+  b.classList.toggle('on', on);
 }
 
 // ---------------------------------------------------------------- QR の読み取り（カメラ・写真）
@@ -325,6 +338,7 @@ function netScanFromPhoto(file) {
   click('netPhotoBtn', () => netEl('netPhotoInput').click());
   click('netScanCancelBtn', () => { netCloseScanner(); netShowPanel(BMNet.role === 'host' ? 'offer' : 'choose'); });
   click('netStartBtn', () => { if (typeof netHostStartMatch === 'function') netHostStartMatch(); });
+  click('netLogToggleBtn', () => { try { localStorage.setItem('bm.netLog.v1', netLogRequested() ? '0' : '1'); } catch (e) { /* 保存できなくても切り替えない */ } netRenderLogToggle(); });
   document.querySelectorAll('#netOverlay [data-net-close]').forEach((b) => b.addEventListener('click', () => closeNetLobby(false)));
   netEl('netPhotoInput').addEventListener('change', (e) => { if (e.target.files[0]) netScanFromPhoto(e.target.files[0]); e.target.value = ''; });
   BMNet.on('open', netOnOpen);

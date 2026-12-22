@@ -102,6 +102,7 @@ function onRivalDestroyed(e) {
 
 function respawnRivalUnit(e) {
   const m = e.mech;
+  if (e === netMatch.rival) netLogEv('W', 'O');
   const sp = getRivalSpawn();
   m.isDestroyed = false;
   m.wreckTimer = 0;

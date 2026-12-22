@@ -2250,6 +2250,65 @@ async function openPage(browser, opts = {}) {
     check('対人VS（GR・ATR）: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out);
   }
 
+  // --- 48. 対人VS の通信ログ: ホストが選ぶと両端末で記録し、LOG ボタンで過去30秒の両端末のログをコピー（画面には出さない） ---
+  if (want('48')) {
+    const H = await openPage(browser), C = await openPage(browser, { rndSeed: 778 });
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+    const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
+    const out = {};
+    try {
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
+      await H.page.waitForFunction(() => document.getElementById('netOfferQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const offer = await H.page.evaluate(() => document.getElementById('netOfferQr').dataset.code);
+      await C.page.click('#menuNetVsBtn'); await C.page.click('#netJoinBtn');
+      await C.page.waitForFunction(() => !document.querySelector('[data-net-panel="scan"]').hidden, null, { timeout: 20000, polling: 100 });
+      await C.page.evaluate((t) => netDeliverScan(t), offer);
+      await C.page.waitForFunction(() => document.getElementById('netAnswerQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const answer = await C.page.evaluate(() => document.getElementById('netAnswerQr').dataset.code);
+      await H.page.click('#netScanAnswerBtn');
+      await H.page.evaluate((t) => netDeliverScan(t), answer);
+      await H.page.waitForFunction(() => !document.querySelector('[data-net-panel="ready"]').hidden, null, { timeout: 20000, polling: 100 });
+      await pause(200);
+      out.lobby = await H.page.evaluate(() => ({ hostToggle: !document.getElementById('netLogToggleBtn').hidden, label0: document.getElementById('netLogToggleBtn').textContent }));
+      out.lobby.clientToggle = await C.page.evaluate(() => !document.getElementById('netLogToggleBtn').hidden);
+      await H.page.click('#netLogToggleBtn');
+      out.lobby.label1 = await H.page.evaluate(() => document.getElementById('netLogToggleBtn').textContent);
+      await H.page.click('#netStartBtn');
+      await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
+      await run(90);
+      // 参加側で操作（ホストで実行される）・ホストで被弾
+      await C.page.evaluate(() => { queueMechCommand(mech, { type: 'TAP' }); });
+      await run(30);
+      await H.page.evaluate(() => damagePlayer(10, mech.pos.clone()));
+      await run(60);
+      const get = (pg) => pg.evaluate(() => {
+        const btn = document.getElementById('netLogCopyBtn');
+        const text = buildNetLogText();
+        return { on: netLog.on, btn: !btn.hidden && getComputedStyle(btn).display !== 'none', own: netLog.own.length, peer: netLog.peer.length, text, logInDom: document.body.innerText.includes('BM NETLOG') };
+      });
+      out.h = await get(H.page); out.c = await get(C.page);
+      // ボタンを押すとクリップボードへ（検証環境ではコピーできないことがあるので、作ったテキストと通知を見る）
+      out.copied = await C.page.evaluate(() => { const t = copyNetLog(); return t.length; });
+      // 試合を抜けると記録をやめてボタンを隠す
+      await H.page.evaluate(() => openMainMenu());
+      await run(30);
+      out.after = await H.page.evaluate(() => ({ on: netLog.on, btn: !document.getElementById('netLogCopyBtn').hidden }));
+      out.errors = H.errors.concat(C.errors);
+    } catch (e) { out.fail = e.message; out.errors = H.errors.concat(C.errors); }
+    await H.ctx.close(); await C.ctx.close();
+    if (process.env.BM_VERBOSE && out.h) console.log('48:', out.h.text.split('\n').slice(0, 40).join('\n'), '\n...\n', out.h.text.split('\n').filter((l) => / [HC] [XQDPEKWY] /.test(l)).slice(0, 20).join('\n'));
+    const lines = (x) => (x && x.text ? x.text.split('\n') : []);
+    const has = (x, re) => lines(x).some((l) => re.test(l));
+    const hl = lines(out.h);
+    const body = hl.slice(hl.indexOf('---') + 1);
+    const times = body.map((l) => parseFloat(l));
+    check('通信ログ: 「記録する」はホストだけが選べる（ロビーの準備完了の画面）', out.lobby && out.lobby.hostToggle && !out.lobby.clientToggle && /OFF/.test(out.lobby.label0) && /ON/.test(out.lobby.label1), out.lobby);
+    check('通信ログ: 試合中は両端末で記録し、LOG ボタンだけ出す（ログの中身は画面に出さない）', out.h && out.h.on && out.c.on && out.h.btn && out.c.btn && !out.h.logInDom && !out.c.logInDom && out.h.own > 100 && out.h.peer > 100 && out.c.peer > 100, out.h && { h: [out.h.on, out.h.btn, out.h.own, out.h.peer], c: [out.c.on, out.c.btn, out.c.own, out.c.peer] });
+    check('通信ログ: コピーする文は両端末（H・C）の送受信・操作・被弾・往復時間をホストの時計で時刻順に並べる', has(out.h, / H T snap /) && has(out.h, / C R snap /) && has(out.h, / C Q TAP/) && has(out.h, / H X O TAP/) && has(out.h, / H D S 10 /) && has(out.h, / C Y /) && /hostMs = clientMs \+ -?\d/.test(out.h.text) && times.every((t, i) => i === 0 || t >= times[i - 1]) && times[times.length - 1] <= 30000 && out.copied > 1000, { head: hl.slice(0, 7), n: body.length, last: times[times.length - 1] });
+    check('通信ログ: 試合を抜けると記録をやめ、LOG ボタンを隠す', out.after && !out.after.on && !out.after.btn, out.after);
+    check('通信ログ: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out.fail || out.errors);
+  }
+
   // --- 41. 敵の名前は出さない・敵メサイア名称情報・-LOCK ON- / -TARGET NEUTRALIZED-・市街地の天候・3秒の再出撃待機と撃破者の表示 ---
   if (want('41')) {
     const { page, errors, ctx } = await openPage(browser);

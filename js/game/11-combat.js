@@ -249,6 +249,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
   if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
+  if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10));
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
@@ -260,6 +261,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 // 敵の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function onEnemyHpDepleted(enemy) {
   enemy.alive = false;
+  if (netLog.on && enemy === netMatch.rival) netLogEv('K', 'O');
   // ライバル機は自機と同じ時間で再出撃する
   enemy.respawnTimer = enemy.kind === 'RIVAL' ? getPlayerRespawnWait() : 6.5;   // ライバル機は自機と同じ
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
@@ -293,6 +295,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   const prevRatio = mech.hp / mech.maxHp;
   const actual = dmg;
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
+  netLogEv('D', 'S', netR(actual, 10), netR(mech.hp, 10));
   triggerArmorDamageEffect(prevRatio);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
@@ -307,6 +310,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
 // 自機の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function destroyPlayerMech() {
   mech.isDestroyed = true;
+  netLogEv('K', 'S');
   mech.respawnTimer = getPlayerRespawnWait();   // 爆発（2秒）＋1秒＋「-ENGAGE READY-」の 3 秒（15c-respawn-view.js）
   // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;

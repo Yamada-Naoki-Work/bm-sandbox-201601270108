@@ -75,11 +75,13 @@ function netSendShot(armKey, weapon, muzzle, dirs) {
   BMNet.sendCtrl({ t: 'shot', at: netR(performance.now(), 10), a: armKey === 'LEFT' ? 0 : 1, w: weapon.code, m: [netR(muzzle.x), netR(muzzle.y), netR(muzzle.z)],
     d: dirs.map((d) => [netR(d.x, 10000), netR(d.y, 10000), netR(d.z, 10000)]) });
   netMatch.stats.shotOut++;
+  netLogEv('T', 'shot', weapon.code);
 }
 function netSendGrenade(weapon, start, impact) {
   if (!netMatch.active || !BMNet.isConnected()) return;
   BMNet.sendCtrl({ t: 'gren', at: netR(performance.now(), 10), w: weapon.code, s: [netR(start.x), netR(start.y), netR(start.z)], i: [netR(impact.x), netR(impact.y), netR(impact.z)] });
   netMatch.stats.shotOut++;
+  netLogEv('T', 'gren', weapon.code);
 }
 // 相手が撃ってから、こちらに届くまでにかかった時間（秒）。時計のずれが測れていれば実際の時間、まだなら往復時間の半分
 function netLeadSec(sentAt) {
@@ -91,6 +93,7 @@ function netReplayShot(msg) {
   const e = netMatch.rival;
   if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w] || !Array.isArray(msg.d) || !msg.d.length) return;
   netMatch.stats.shotIn++;
+  netLogEv('P', 'shot', msg.w, netR(netLeadSec(msg.at) * 1000, 10));
   fireArmShot(msg.a === 0 ? 'LEFT' : 'RIGHT', WEAPONS[msg.w], null, e.mech, {
     muzzle: new THREE.Vector3(msg.m[0], msg.m[1], msg.m[2]),
     dirs: msg.d.map((d) => new THREE.Vector3(d[0], d[1], d[2])),
@@ -101,6 +104,7 @@ function netReplayGrenade(msg) {
   const e = netMatch.rival;
   if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w]) return;
   netMatch.stats.shotIn++;
+  netLogEv('P', 'gren', msg.w, netR(netLeadSec(msg.at) * 1000, 10));
   spawnMechHostileGrenade(WEAPONS[msg.w], null, e.mech, {
     start: new THREE.Vector3(msg.s[0], msg.s[1], msg.s[2]),
     impact: new THREE.Vector3(msg.i[0], msg.i[1], msg.i[2]),
@@ -113,6 +117,7 @@ function netPing(nowMs) {
   if (nowMs - netMatch.lastPingMs < NET_PING_INTERVAL_MS) return;
   netMatch.lastPingMs = nowMs;
   BMNet.sendCtrl({ t: 'ping', ts: performance.now() });
+  netLogEv('T', 'ping', '-');
 }
 
 function netIsActive() { return netMatch.active; }
@@ -169,11 +174,12 @@ function netWriteAimHeader(v, o) {
 function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
   const seed = makeMatchSeed();
-  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather });
-  netBeginMatch('host', seed, currentAreaKey, cityWeather);
+  const log = typeof netLogRequested === 'function' && netLogRequested();
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log });
+  netBeginMatch('host', seed, currentAreaKey, cityWeather, log);
 }
 
-function netBeginMatch(role, seed, area, weather) {
+function netBeginMatch(role, seed, area, weather, log = false) {
   // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
@@ -193,6 +199,7 @@ function netBeginMatch(role, seed, area, weather) {
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
+  if (log) netLogStart(); else netLogStop();   // 通信ログ（15d-net-log.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
 }
 
@@ -206,6 +213,7 @@ function netSwapMechPlacement(a, b) {
 function netOnOpenMainMenu() {
   if (!netMatch.active) return;
   netMatch.active = false;
+  netLogStop();
   paramEditorSetSuspended(false);
   BMNet.sendCtrl({ t: 'leave' });
   setTimeout(() => BMNet.close(), 300);   // leave が届く時間を置いてから閉じる
@@ -214,6 +222,7 @@ function netOnOpenMainMenu() {
 function netEndByPeer(message) {
   if (!netMatch.active) return;
   netMatch.active = false;
+  netLogStop();
   paramEditorSetSuspended(false);
   BMNet.close();
   openMainMenu();
@@ -222,11 +231,13 @@ function netEndByPeer(message) {
 
 // ---------------------------------------------------------------- 受信
 BMNet.on('ctrl', (m) => {
-  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather);
+  // 通信ログ（15d-net-log.js）: 受信。射撃は相手が送ってから届くまでの時間も
+  if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
+  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
   else if (m.t === 'shot') netReplayShot(m);
   else if (m.t === 'gren') netReplayGrenade(m);
-  else if (m.t === 'ping') BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() });
+  else if (m.t === 'ping') { BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() }); netLogEv('T', 'pong', '-'); }
   else if (m.t === 'pong' && Number.isFinite(m.ts)) {
     const now = performance.now();
     const rtt = Math.max(0, now - m.ts);
@@ -236,6 +247,7 @@ BMNet.on('ctrl', (m) => {
       const off = m.rt - (m.ts + now) / 2;
       netMatch.clockOffsetMs = netMatch.clockOffsetMs === null ? off : netMatch.clockOffsetMs * 0.8 + off * 0.2;
     }
+    netLogEv('Y', netR(rtt, 10), netMatch.clockOffsetMs === null ? '-' : netR(netMatch.clockOffsetMs, 10));
   }
 });
 BMNet.on('lost', () => netEndByPeer(tx('net.lost')));
@@ -243,6 +255,7 @@ BMNet.on('ctrlBin', (buf) => {
   if (!netIsHost() || buf.byteLength < 6) return;
   const v = new DataView(buf);
   if (v.getUint8(0) !== NET_MSG_CMD) return;
+  netLogEv('R', 'cmd', buf.byteLength);
   netApplyRemoteAim(v, 1);
   const rm = netMatch.rival && netMatch.rival.mech;
   if (!rm) return;
@@ -267,12 +280,14 @@ BMNet.on('state', (buf) => {
     const seq = v.getUint16(1);
     if (!netSeqNewer(seq, netMatch.aimSeqIn)) return;   // 順序なしのチャネルなので、古いものは捨てる
     netMatch.aimSeqIn = seq;
+    netLogEv('R', 'aim', seq);
     netApplyRemoteAim(v, 3);
   } else if (type === NET_MSG_SNAP && netIsClient() && buf.byteLength >= NET_SNAP_BYTES) {
     const seq = v.getUint16(1);
     if (!netSeqNewer(seq, netMatch.snapSeqIn)) return;
     netMatch.snapSeqIn = seq;
     netMatch.stats.snapIn++;
+    netLogEv('R', 'snap', seq);
     const opp = netReadMech(v, 3);           // ホストの自機＝こちらの相手
     const own = netReadMech(v, 3 + NET_MECH_BYTES);
     netReceiveOpponent(opp);
@@ -354,9 +369,11 @@ function netApplyOwnSnapshot(s) {
     mech.vel.set(s.vx, s.vy, s.vz);
     mech.dropLocked = s.drop;
     netMatch.stats.snaps++;
+    netLogEv('E', netR(err), 'snap');
   } else if (err > NET_BLEND_MIN) {
     mech.pos.x += ex * NET_BLEND; mech.pos.y += ey * NET_BLEND; mech.pos.z += ez * NET_BLEND;
     netMatch.stats.corrections++;
+    netLogEv('E', netR(err), 'blend');
   }
 }
 // 片道の遅れの目安（往復時間が分かれば半分。分からなければ 20ms）
@@ -375,6 +392,7 @@ function netApplyOpponentInterp(nowMs) {
     // 次がまだ届いていない: 最後のものから速度で先読み
     const last = b || a;
     const dt = Math.min(NET_EXTRAPOLATE_MAX_MS, Math.max(0, t - last.t)) / 1000;
+    if (dt > 0) netLogEv('I', netR(dt * 1000, 10));
     m.pos.set(last.x + last.vx * dt, last.y + last.vy * dt, last.z + last.vz * dt);
     m.vel.set(last.vx, last.vy, last.vz);
     m.yaw = last.yaw; m.pitch = last.pitch; m.isGrounded = last.grounded; m.dropLocked = last.drop;
@@ -425,6 +443,7 @@ function netSendClientInput(nowMs) {
     }
     cmds.length = 0;
     BMNet.sendCtrl(buf);
+    netLogEv('T', 'cmd', size);
     netMatch.lastAimSendMs = nowMs;
     netMatch.stats.cmdOut++;
     netMatch.stats.bytesOut += size;
@@ -435,6 +454,7 @@ function netSendClientInput(nowMs) {
     v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
     netWriteAimHeader(v, 3);
     BMNet.sendState(buf);
+    netLogEv('T', 'aim', netMatch.seqOut);
     netMatch.lastAimSendMs = nowMs;
     netMatch.stats.aimOut++;
     netMatch.stats.bytesOut += NET_AIM_BYTES;
@@ -454,6 +474,7 @@ function netSendHostSnapshot(nowMs) {
   netWriteMech(v, 3, mech, mech.hp, (mech.isDestroyed ? NET_F_DESTROYED : 0) | (hostLocked ? NET_F_LOCKED : 0));
   netWriteMech(v, 3 + NET_MECH_BYTES, e.mech, e.hp, (!e.alive ? NET_F_DESTROYED : 0) | (e.mech.lock.lockedTarget ? NET_F_LOCKED : 0));
   BMNet.sendState(buf);
+  netLogEv('T', 'snap', netMatch.seqOut);
   netMatch.stats.snapOut++;
   netMatch.stats.bytesOut += NET_SNAP_BYTES;
 }

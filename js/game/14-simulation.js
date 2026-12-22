@@ -624,7 +624,7 @@ function updatePlayerRespawn(dt, m = mech) {
       // 再出撃はカタパルト射出（マップ端の上空から出撃地点へ弾き出される、catapultLaunch）。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
       m.isDestroyed = false;
       m.hp = m.maxHp;
-      if (m.isLocal) syncArmorHudImmediate(1.0);
+      if (m.isLocal) { syncArmorHudImmediate(1.0); netLogEv('W', 'S'); }
       m.boostGauge = 100;
       m.overheated = false;
       m.state = 'IDLE';
