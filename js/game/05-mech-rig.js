@@ -872,7 +872,7 @@ const HALF_STANCE_STAGGER = 0.14; // 半身: 左足を前・右足を後ろへ�
 const STANCE_BLEND_RATE = 8;     // 姿勢の切り替えの速さ（/秒）
 const AIR_POSE_RATE = 9;         // 空中の脚の動きの追従の速さ（/秒）
 function messiahStanceState(m) {
-  return m.messiahStance || (m.messiahStance = { width: STANCE_GROUND_WIDTH, wl: STANCE_GROUND_WIDTH, wr: STANCE_GROUND_WIDTH, half: 1, lt: 0, ls: 0, rt: 0, rs: 0, z: 0, air: 0, bank: 0, lean: 0, add: [0, 0, 0, 0], seq: 0, sparked: false });
+  return m.messiahStance || (m.messiahStance = { width: STANCE_GROUND_WIDTH, wl: STANCE_GROUND_WIDTH, wr: STANCE_GROUND_WIDTH, half: 1, lt: 0, ls: 0, rt: 0, rs: 0, z: 0, air: 0, bank: 0, lean: 0, add: [0, 0, 0, 0], seq: 0, sparked: false, brake: 0, prevLat: 0 });
 }
 
 // 警戒射撃に入るときの動き（安定射撃モードに入った瞬間から。カバーは除く）:
@@ -924,11 +924,21 @@ function updateMessiahStance(rig, m, dt) {
   const aAnchor = alert ? seqEase(st.seq, ALERT_SEQ_ANCHOR) : 0;
   const air = !m.isGrounded && !m.isDestroyed;
   st.air += ((air ? 1 : 0) - st.air) * (1 - Math.exp(-12 * dt));
-  st.half += ((alert || air ? 0 : 1) - st.half) * k;
-
   // 空中: 機体から見た速さ（前・右・上）で脚の目標の角度を決める
   const yaw = m.yaw || 0;
   const fwd = m.vel.x * -Math.sin(yaw) + m.vel.z * -Math.cos(yaw);
+  // 半身: 警戒射撃・空中以外。前後の速さが大きいほど弱める（HALF_STANCE_FADE_SPEED で 0）
+  const halfFade = 1 - THREE.MathUtils.clamp(Math.abs(fwd) / Math.max(0.1, MECH_PARAMS.HALF_STANCE_FADE_SPEED), 0, 1);
+  st.half += ((alert || air ? 0 : halfFade) - st.half) * k;
+  // 横滑りの制動（接地中）: 下半身の向きから見た横の速さが減っていく強さで、滑る向きと逆へ傾ける（スキーの横滑りの停止）
+  const legYaw = rig.root.rotation.y;
+  const lat = m.vel.x * Math.cos(legYaw) + m.vel.z * -Math.sin(legYaw);
+  const latDecel = dt > 0 ? (Math.abs(st.prevLat) - Math.abs(lat)) / dt : 0;
+  st.prevLat = lat;
+  const brakeOn = m.isGrounded && !alert && !m.isDestroyed && Math.abs(lat) > 1.5;
+  const brakeT = brakeOn ? Math.sign(lat) * MECH_PARAMS.BRAKE_BANK_MAX * THREE.MathUtils.clamp(latDecel / Math.max(1, MECH_PARAMS.BRAKE_BANK_FULL_DECEL), 0, 1) * Math.min(1, Math.abs(lat) / 6) : 0;
+  st.brake += (brakeT - st.brake) * (1 - Math.exp(-(Math.abs(brakeT) > Math.abs(st.brake) ? 14 : 6) * dt));
+  const bk = Math.abs(st.brake) / Math.max(0.01, MECH_PARAMS.BRAKE_BANK_MAX);   // 0〜1
   const right = m.vel.x * Math.cos(yaw) + m.vel.z * -Math.sin(yaw);
   const fN = THREE.MathUtils.clamp(fwd / 28, -1.2, 1.2), rN = THREE.MathUtils.clamp(right / 24, -1.2, 1.2);
   const up = THREE.MathUtils.clamp(m.vel.y / 14, 0, 1), down = THREE.MathUtils.clamp(-m.vel.y / 24, 0, 1);
@@ -948,7 +958,8 @@ function updateMessiahStance(rig, m, dt) {
   st.bank += ((air ? -0.16 * rN : 0) - st.bank) * ka;
   st.lean += ((air ? 0.1 * fN : 0) - st.lean) * ka;
 
-  const baseW = air ? airWidth : STANCE_GROUND_WIDTH;
+  // 制動中はスキーのように足を寄せる
+  const baseW = air ? airWidth : THREE.MathUtils.lerp(STANCE_GROUND_WIDTH, 0.15, bk);
   st.width += (baseW - st.width) * k;
   // 左右の足の幅: 警戒射撃に入るときは左足・右足の順に肩幅へ（動きの時間どおり）。抜けるときはなめらかに戻す
   const wlT = THREE.MathUtils.lerp(st.width, 1, aLeft), wrT = THREE.MathUtils.lerp(st.width, 1, aRight);
@@ -971,11 +982,21 @@ function updateMessiahStance(rig, m, dt) {
   const legs = [[rig.leftLeg, -1, st.lt, st.ls, HALF_STANCE_STAGGER, st.wl], [rig.rightLeg, 1, st.rt, st.rs, -HALF_STANCE_STAGGER * 0.7, st.wr]];
   let idx = 0;
   let drop = 0;
+  // 制動で傾けると、傾ける側（内側）の足は地面より下へ、外側の足は上へずれる。
+  // 機体を外側の足の浮いた分だけ下げ、内側の膝をそのぶん深く曲げる（スキーの内脚）。外側の膝も少し曲げる
+  const bank = st.brake * (1 - a);
+  const footX = 0.32 + COVER_THIGH_LENGTH * Math.sin(STANCE_THIGH_OUT * st.width) + STANCE_SHIN_LENGTH * Math.sin(STANCE_SHIN_OUT * st.width);
+  const lift = footX * Math.sin(Math.abs(bank));
+  const innerSide = st.brake > 0 ? -1 : 1;   // 傾ける側（右へ滑る → 左へ傾ける → 左足が内側）
+  const legLen = COVER_THIGH_LENGTH + STANCE_SHIN_LENGTH;
+  const baseBend = 0.18 * bk * (1 - a);   // 両膝を少し曲げて腰を落とす
+  const innerBend = Math.acos(THREE.MathUtils.clamp(Math.cos(baseBend) - (2 * lift) / legLen, -1, 1));
   for (const [leg, side, airT, airS, stagger, w] of legs) {
     // 空中の脚の振りは、地上の姿勢（歩き・ブーストの固定の姿勢）と入れ替える。足した分は覚えておき、次の刻みの最初に引く
     const t0 = leg.legPivot.rotation.x, s0 = leg.shinGroup.rotation.x;
-    leg.legPivot.rotation.x = THREE.MathUtils.lerp(t0 + stagger * st.half, airT, a);
-    leg.shinGroup.rotation.x = THREE.MathUtils.lerp(s0, airS, a);
+    const bend = side === innerSide ? innerBend : baseBend;
+    leg.legPivot.rotation.x = THREE.MathUtils.lerp(t0 + stagger * st.half + bend, airT, a);
+    leg.shinGroup.rotation.x = THREE.MathUtils.lerp(s0 - 2 * bend, airS, a);
     st.add[idx++] = leg.legPivot.rotation.x - t0;
     st.add[idx++] = leg.shinGroup.rotation.x - s0;
     leg.legPivot.rotation.z = side * STANCE_THIGH_OUT * w + st.z * a;
@@ -983,11 +1004,12 @@ function updateMessiahStance(rig, m, dt) {
     drop += (COVER_THIGH_LENGTH * (1 - Math.cos(STANCE_THIGH_OUT * w)) + STANCE_SHIN_LENGTH * (1 - Math.cos(STANCE_SHIN_OUT * w))) * 0.5;
   }
   // 脚が斜めになって縮む分（左右の平均）＋ 警戒射撃で腰を落とす分（アンカーと一緒に）
-  rig.pelvisGroup.position.y -= drop * (1 - a) + ALERT_PELVIS_DROP * aAnchor;
+  rig.pelvisGroup.position.y -= drop * (1 - a) + ALERT_PELVIS_DROP * aAnchor + legLen * (1 - Math.cos(baseBend));
   // 半身: 下半身だけを回し、上半身は照準の向きのまま（updateLegYawPose の向きに重ねる）
   rig.root.rotation.order = 'YXZ';
   rig.root.rotation.y += HALF_STANCE_YAW * st.half;
   rig.torsoPivot.rotation.y -= HALF_STANCE_YAW * st.half;
-  rig.root.rotation.z = st.bank;
+  rig.root.rotation.z = st.bank + bank;
   rig.root.rotation.x = -st.lean;
+  rig.root.position.y -= lift;
 }

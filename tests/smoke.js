@@ -2538,11 +2538,31 @@ async function openPage(browser, opts = {}) {
       mech.pos.x += 30; window.__step(1);
       out.teleport = +camJump.offset.length().toFixed(3);
       out.aimSame = camera.getWorldDirection(new THREE.Vector3()).angleTo(aimBefore) < 0.05;
+      // 前後の速さで半身を弱める・横滑りの制動でスキーのように傾ける（足は地面から離れない）
+      {
+        mech.pos.set(0, getGroundHeightAt(0, 40), 40); mech.vel.set(0, 0, 0); mech.yaw = 0; window.__step(60);
+        const halfIdle = mech.messiahStance.half;
+        for (let i = 0; i < 40; i++) { mech.vel.set(-25 * Math.sin(mech.yaw), 0, -25 * Math.cos(mech.yaw)); window.__step(1); }
+        const halfFwd = mech.messiahStance.half;
+        mech.pos.set(0, getGroundHeightAt(0, 40), 40); mech.vel.set(0, 0, 0); window.__step(60);
+        const ry = playerRig.root.rotation.y;
+        mech.vel.set(26 * Math.cos(ry), 0, -26 * Math.sin(ry));
+        let maxBank = 0, footErr = 0;
+        for (let i = 0; i < 20; i++) {
+          window.__step(1);
+          maxBank = Math.max(maxBank, playerRig.root.rotation.z);
+          if (i === 9) { playerRig.root.updateMatrixWorld(true); const gy = getGroundHeightAt(mech.pos.x, mech.pos.z);
+            for (const leg of [playerRig.leftLeg, playerRig.rightLeg]) { const d = new THREE.Vector3(0, -0.42, 0).applyMatrix4(leg.shinGroup.matrixWorld); footErr = Math.max(footErr, Math.abs(d.y - gy)); } }
+        }
+        out.ski = { halfIdle: +halfIdle.toFixed(2), halfFwd: +halfFwd.toFixed(2), maxBank: +maxBank.toFixed(2), footErr: +footErr.toFixed(2) };
+      }
       return out;
     });
     check('カメラの吸収: 止まっている・ふだんの移動では吸収しない', r.still < 0.01 && r.boost < 0.05, r);
     check('カメラの吸収: 1m 上へ飛ぶと描画のカメラは 1m 下から追いつき（向きは不変・描画後に戻す）、0.32 秒でほぼ追いつく', r.jumpY < -0.85 && r.renderDy < -0.85 && r.sameQuat && r.restored && r.at017 < -0.15 && r.at032 < 0.12, r);
     check('段差: 機体のモデルは飛んだ分の下から 0.12 秒ほどで追いつく（座標は飛んだ先のまま）', r.modelDy < -0.6 && r.model008 < -0.05 && r.model008 > -0.6 && r.model017 < 0.05, r);
+    check('立ち方: 前後の速さが大きいほど半身を弱める（25m/秒でほぼ正面）', r.ski.halfIdle > 0.95 && r.ski.halfFwd < 0.05, r.ski);
+    check('立ち方: 接地中に右へ横滑りして止まるとき、スキーのように左へ傾ける（足は地面の近く）', r.ski.maxBank > 0.25 && r.ski.footErr < 0.2, r.ski);
     check('立ち方: 接地中（警戒射撃以外）は肩幅よりやや閉じて開き、半身（下半身を右へ回し上半身は照準の向き）', r.stance && r.stance.footL < -0.38 && r.stance.footL > -0.56 && r.stance.footR > 0.38 && r.stance.footR < 0.56 && r.stance.half < -0.2 && Math.abs(r.stance.torsoNet) < 0.05, r.stance);
     check('段差・着地で膝を曲げる: 1m の段差で曲げ（腿が前へ）、高所からの着地で大きく曲げ、0.9 秒ほどで戻る', r.stepCrouch > 0.3 && r.stepThigh > 0.2 && r.stepShin < -0.2 && r.stepPelvis < 0.84 && r.landCrouch > 0.6 && r.landAfter < 0.05, r);
     check('カメラの吸収: 横の押し戻しは短く吸収、遅れは 1.5m まで、瞬間移動は吸収しない', r.pushX < -0.25 && r.pushAt015 < 0.06 && r.capped <= 1.5 && r.teleport === 0, r);

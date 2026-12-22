@@ -55,6 +55,9 @@ const MECH_PARAMS = {
   CROUCH_RECOVER_TIME: 0.35,
   LAND_CROUCH_MIN_SPEED: 8,
   LAND_CROUCH_FULL_SPEED: 30,
+  HALF_STANCE_FADE_SPEED: 20,
+  BRAKE_BANK_MAX: 0.42,
+  BRAKE_BANK_FULL_DECEL: 45,
   CRASH_EXT_RATIO: 0.5,
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
@@ -129,6 +132,11 @@ const MECH_PARAM_GROUPS = [
     { key: 'CROUCH_RECOVER_TIME', label: '段差・着地で曲げた膝が戻るまで（秒、最大に曲げたとき）' },
     { key: 'LAND_CROUCH_MIN_SPEED', label: '着地で膝を曲げ始める落下の速さ（m/秒）' },
     { key: 'LAND_CROUCH_FULL_SPEED', label: '膝を最大に曲げる落下の速さ（m/秒）' }
+  ] },
+  { title: 'メサイアの立ち方', items: [
+    { key: 'HALF_STANCE_FADE_SPEED', label: '半身がなくなる前後の速さ（m/秒）' },
+    { key: 'BRAKE_BANK_MAX', label: '横滑りの制動で傾ける最大の角度（rad）' },
+    { key: 'BRAKE_BANK_FULL_DECEL', label: '最大に傾ける横の減速（m/秒²）' }
   ] },
   { title: '衝突ダメージ', items: [
     { key: 'CRASH_EXT_RATIO', label: '外から受けた勢いの割合（これ以上）' },

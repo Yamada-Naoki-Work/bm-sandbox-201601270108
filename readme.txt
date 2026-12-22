@@ -1,3 +1,7 @@
+Ver.1.02.00216.20261222_13-46-36
+- Messiah half stance (outside alert fire) now weakens as forward/backward speed grows, and is gone at HALF_STANCE_FADE_SPEED (20 m/s).
+- Ground lateral braking: when sliding sideways and slowing down, the mech banks away from the slide like a ski hockey stop (feet drawn together, inside knee bent deep, feet stay on the ground). Tunable in docs/mech-params.md (BRAKE_BANK_MAX, BRAKE_BANK_FULL_DECEL). Visual only.
+
 Ver.1.02.00215.20261222_13-38-12
 - Alert fire entry motion: left foot opens to shoulder width, then right foot, then the pelvis lowers while the heel anchors deploy; small sparks fly from the ground when the anchors bite.
 - Alert fire stance (shoulder width, anchors, lowered pelvis) is released the moment the mech is destroyed.
