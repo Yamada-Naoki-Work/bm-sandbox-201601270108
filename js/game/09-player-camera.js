@@ -612,18 +612,20 @@ function segmentIntersectsAABB3D(ax, ay, az, bx, by, bz, minX, minY, minZ, maxX,
 }
 
 function updateCameraOcclusion(dt) {
-  const cx = camera.position.x;
-  const cy = camera.position.y;
-  const cz = camera.position.z;
-  const tx = mech.pos.x;
-  const ty = mech.pos.y + TORSO_CORE_Y;
-  const tz = mech.pos.z;
+  // 撃破者カメラ（15c-respawn-view.js）のあいだは、そのカメラと撃破者のあいだの障害物を半透明にする
+  const rv = getRespawnCamView();
+  const cx = rv ? rv.pos.x : camera.position.x;
+  const cy = rv ? rv.pos.y : camera.position.y;
+  const cz = rv ? rv.pos.z : camera.position.z;
+  const tx = rv ? rv.target.x : mech.pos.x;
+  const ty = rv ? rv.target.y : mech.pos.y + TORSO_CORE_Y;
+  const tz = rv ? rv.target.z : mech.pos.z;
   const fadeAlpha = 1.0 - Math.exp(-14.0 * dt);
 
   for (let i = 0; i < occluders.length; i++) {
     const occ = occluders[i];
     let isStandingOnThis = false;
-    if (occ.obs) {
+    if (occ.obs && !rv) {
       const o = occ.obs;
       const pad = MECH_RADIUS + 0.25;
       if (
@@ -637,12 +639,18 @@ function updateCameraOcclusion(dt) {
       }
     }
 
-    const blocking = !isStandingOnThis && segmentIntersectsAABB3D(
+    let blocking = !isStandingOnThis && segmentIntersectsAABB3D(
       cx, cy, cz,
       tx, ty, tz,
       occ.minX, occ.minY, occ.minZ,
       occ.maxX, occ.maxY, occ.maxZ
     );
+    // 撃破者カメラでは機体の頭と足元への線も見る（機体のどこかが隠れたら半透明に）
+    if (rv && !blocking) {
+      for (const dy of [rv.halfHeight * 0.85, -rv.halfHeight * 0.85]) {
+        if (segmentIntersectsAABB3D(cx, cy, cz, tx, ty + dy, tz, occ.minX, occ.minY, occ.minZ, occ.maxX, occ.maxY, occ.maxZ)) { blocking = true; break; }
+      }
+    }
 
     const targetOpacity = blocking ? 0.24 : 1.0;
     occ.opacity += (targetOpacity - occ.opacity) * fadeAlpha;

@@ -256,7 +256,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 function onEnemyHpDepleted(enemy) {
   enemy.alive = false;
   // ライバル機は自機と同じ時間で再出撃する
-  enemy.respawnTimer = enemy.kind === 'RIVAL' ? RIVAL_RESPAWN_TIME : 6.5;
+  enemy.respawnTimer = enemy.kind === 'RIVAL' ? getPlayerRespawnWait() : 6.5;   // ライバル機は自機と同じ
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(enemy, enemy.rig);
   if (enemy.kind === 'RIVAL') onRivalDestroyed(enemy);
@@ -275,7 +275,6 @@ function onEnemyHpDepleted(enemy) {
 
 // attack: 攻撃したメサイア（ライバル機・対人VS の相手）の { mech, weapon: 武器コード }。撃破されたときに「誰に・何で」を出すのに使う
 let playerLastHit = null;   // { entity, weapon, t }（最後にメサイアから受けた攻撃）
-const PLAYER_RESPAWN_WAIT = 3.0;          // 撃破から再出撃までの待機（秒）。この間「-ENGAGE READY-」とカウントダウン（15c-respawn-view.js）
 const KILLER_HIT_MEMORY = 2.5;            // 撃破の何秒前までのメサイアの攻撃を「とどめ」とみなすか
 function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, attack = null) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
@@ -303,7 +302,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
 // 自機の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function destroyPlayerMech() {
   mech.isDestroyed = true;
-  mech.respawnTimer = PLAYER_RESPAWN_WAIT;
+  mech.respawnTimer = getPlayerRespawnWait();   // 爆発（2秒）＋1秒＋「-ENGAGE READY-」の 3 秒（15c-respawn-view.js）
   // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
   playerLastHit = null;

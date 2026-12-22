@@ -1,3 +1,8 @@
+Ver.1.02.00197
+- Respawn screen now appears 1 s after your mech explodes (explosion 2 s after destruction), then counts down 3 s; respawn is 6 s after destruction (rival too).
+- Killer camera: the killer is framed between the ENGAGE READY countdown and the KILLED BY info (centered in that gap, camera backs off so it fits).
+- Obstacles between the killer camera and the killer turn semi-transparent.
+
 Ver.1.02.00196
 - Killer camera: the killer's weapon is shown by name only (no "Finisher:" prefix), and the camera now aims at the vertical middle of the killer's model so it sits at the screen's vertical center.
 
