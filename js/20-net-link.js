@@ -117,7 +117,7 @@ const BMNet = {
     state.binaryType = 'arraybuffer';
     ctrl.onopen = () => {
       const p = typeof getPilotProfile === 'function' ? getPilotProfile() : null;
-      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0 }));
+      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, sid: socialSelf ? socialSelf.store.meId : '' }));
       this.emit('open');
     };
     ctrl.onmessage = (ev) => {
@@ -289,10 +289,28 @@ function netOnOpen() {
   netShowPanel('ready');
   netRenderReady();
 }
+// 相手のエンブレム。隠した相手なら代わりの絵、値がおかしければ1番目の絵
+function isPeerEmblemHidden(p) { return Boolean(p.hideEmblem || (socialSelf && p.sid && socialSelf.store.hiddenEmblems.includes(p.sid))); }
+function netPeerEmblem(p) {
+  if (p && isPeerEmblemHidden(p)) return 'hidden';
+  return p && isValidEmblem(p.emblem) ? p.emblem : 0;
+}
+function toggleNetPeerEmblem() {
+  const p = BMNet.peerProfile;
+  if (!p) return;
+  const hide = !isPeerEmblemHidden(p);
+  p.hideEmblem = hide;   // 相手のIDが分からないときも、この接続の間は隠す
+  if (socialSelf && typeof p.sid === 'string' && SOCIAL_ID_RE.test(p.sid)) { setSocialEmblemHidden(socialSelf.store, p.sid, hide); saveSocialData(); }
+  netRenderReady();
+}
 function netRenderReady() {
   const p = BMNet.peerProfile;
   const name = typeof pilotDisplayName === 'function' ? pilotDisplayName(p ? p.pilot : '', 'pilot') : (p && p.pilot) || '';
   netEl('netReadyPeer').textContent = tx('net.connected', { name });
+  netEl('netPeerEmblem').innerHTML = p ? pilotEmblemSvg(netPeerEmblem(p)) : '';
+  const hideBtn = netEl('netHideEmblemBtn');
+  hideBtn.hidden = !p;
+  hideBtn.textContent = p && isPeerEmblemHidden(p) ? tx('social.emblem_show') : tx('social.emblem_hide');
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
@@ -422,6 +440,7 @@ function netScanFromPhoto(file) {
   click('netHsShowBtn', netShowHotspotInfo);
   click('netHsEditBtn', netEditHotspotInfo);
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
+  click('netHideEmblemBtn', toggleNetPeerEmblem);
   document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);
   click('netScanAnswerBtn', netScanAnswer);

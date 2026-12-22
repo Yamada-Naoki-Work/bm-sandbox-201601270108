@@ -3080,6 +3080,63 @@ async function openPage(browser, opts = {}) {
     check('対人VS の読み取り: 小さく傾いてぼけた招待の QR（誤り訂正 L）も読み、カメラを止める', out.read && out.match && out.res === 'closed' && out.guide && out.errors.length === 0, out);
   }
 
+  // --- 52. エンブレム: 数値と文字列の変換・エディタの操作・登録への反映・特定の相手のエンブレムを隠す ---
+  if (want('52')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (q) => document.querySelector(q);
+      let k = 0; const seq = () => ((k = (k * 16807 + 11) % 2147483647) / 2147483647);
+      out.round = Array.from({ length: 50 }, () => encodeEmblem(makeRandomEmblem(seq))).every((c) => encodeEmblem(decodeEmblem(c)) === c && isValidEmblem(c));
+      const full = encodeEmblem(Array.from({ length: 20 }, () => ({ p: 0, x: 99, y: -99, w: 9, h: 0, r: -300, c: 0, f: 0 })));
+      out.full = [decodeEmblem(full).length, full.length];
+      out.bad = ['e1.', 'e1.AAAA', 'e1.<svg>', 'x', 8, -1, 1.5, null, full + 'AAAAAAAAAAA', 'hidden'].map(isValidEmblem);
+      out.unknownPart = emblemMarkup(encodeEmblem([{ p: 250, x: 0, y: 0, w: 1, h: 1, r: 0, c: 200, f: 0 }])).includes('undefined');
+      out.parts = emblemPartCount();
+      // エディタ
+      $('#menuPilotSetupBtn').click(); $('#pilotEmblemMakeBtn').click();
+      out.start = emblemEditor.layers.length;
+      $('#emblemAddBtn').click(); $('[data-part="18"]').click();
+      $('[data-tab="color"]').click(); $('[data-color="5"]').click();
+      $('[data-tab="adjust"]').click();
+      const x = $('#emblemSliders [data-k="x"]'); x.value = 12; x.dispatchEvent(new Event('input', { bubbles: true })); x.dispatchEvent(new Event('change', { bubbles: true }));
+      $('#emblemMirrorBtn').click();
+      const L = emblemEditor.layers;
+      out.mirror = [L.length, L[2].p, L[2].c, L[2].x, L[3].x, L[3].f];
+      $('#emblemDelBtn').click(); $('#emblemUndoBtn').click();
+      out.undo = emblemEditor.layers.length;
+      for (let i = 0; i < 20; i++) { const b = $('#emblemDupBtn'); if (!b.disabled) b.click(); }
+      out.max = [emblemEditor.layers.length, $('#emblemDupBtn').disabled, $('#emblemAddBtn').disabled];
+      $('#emblemRandomBtn').click();
+      $('#emblemOkBtn').click(); $('#pilotSetupOkBtn').click();
+      const saved = JSON.parse(localStorage.getItem('bm.pilotProfile.v1')).emblem;
+      out.saved = isCustomEmblem(saved) && $('#pilotBadge svg').innerHTML.includes('transform');
+      await ensureSocialIdentity(); const card = await refreshOwnSocialCard();
+      out.card = card.emblem === saved && (await verifySocialPackage(createSocialStore(), { v: 1, cards: [card], contacts: [] })).cards.length === 1;
+      // 隠す
+      openCommunityMap(); $('#communityDayBtn').click();
+      const M = communityMap, id = [...M.nodes.values()].find((n) => n.hop === 1).id;
+      selectMapNode(id);
+      const svg = () => $('#communityDetail .community-emblem').innerHTML, was = svg();
+      $('#communityDetail [data-hide-emblem]').click();
+      out.hide = [svg() !== was, svg().includes('stroke-dasharray'), M.store.hiddenEmblems.join() === id, JSON.stringify(buildSocialPackage(M.store, M.store.meId)).includes('hiddenEmblems')];
+      $('#communityDetail [data-hide-emblem]').click();
+      out.back = svg() === was;
+      closeCommunityMap();
+      BMNet.peerProfile = { t: 'hello', pilot: 'a', mech: 'b', emblem: saved, sid: 'peer0001' };
+      const net = [netPeerEmblem(BMNet.peerProfile)]; toggleNetPeerEmblem(); net.push(netPeerEmblem(BMNet.peerProfile), netPeerEmblem({ emblem: saved, sid: 'peer0001' }), netPeerEmblem({ emblem: '<img>' }));
+      out.net = net[0] === saved && net[1] === 'hidden' && net[2] === 'hidden' && net[3] === 0;
+      BMNet.peerProfile = null;
+      return out;
+    });
+    check('エンブレム: 数値⇔文字列が往復し、16枚・180文字以内。壊れた値は受け付けない', r.round && r.full[0] === 16 && r.full[1] <= 180 && r.bad.every((v) => v === false) && !r.unknownPart, r);
+    check('エンブレムエディタ: 追加・パーツ・色・位置・対称に複製・元に戻す・上限16枚', r.start === 2 && r.mirror.join() === '4,18,5,12,-12,1' && r.undo === 4 && r.max.join() === '16,true,true', r);
+    check('エンブレムエディタ: 登録とプレイヤーカード（署名つき）に反映される', r.saved && r.card, r);
+    check('エンブレム: 特定の相手のものを隠し、戻せる。設定は外へ渡さない（対人VS の相手も）', r.hide.join() === 'true,true,true,false' && r.back && r.net, r);
+    check('エンブレム: ページ例外なし', errors.length === 0, errors);
+    console.log('  パーツ数 ' + r.parts);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

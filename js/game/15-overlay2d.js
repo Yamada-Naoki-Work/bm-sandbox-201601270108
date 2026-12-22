@@ -422,9 +422,8 @@ function getEmblemImage(index, colorHex = '#bae6fd', accentHex = '#fbbf24') {
   const key = `${index}|${colorHex}|${accentHex}`;
   let img = _emblemImageCache.get(key);
   if (img) return img;
-  const i = Math.max(0, Math.min(PILOT_EMBLEMS.length - 1, index | 0));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="128" height="128" color="${colorHex}" fill="${colorHex}">` +
-    `<style>.em-a{fill:${accentHex}}</style>${PILOT_EMBLEMS[i]}</svg>`;
+    `<style>.em-a{fill:${accentHex}}</style>${emblemMarkup(index)}</svg>`;
   img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   _emblemImageCache.set(key, img);

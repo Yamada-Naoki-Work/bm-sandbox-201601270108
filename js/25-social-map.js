@@ -251,11 +251,13 @@ function stepMapLayout() {
 }
 
 // ---------------------------------------------------------------- 表示
-const mapEmblemCache = Object.create(null);
+const mapEmblemCache = new Map();
 function mapEmblemImage(index) {
-  let c = mapEmblemCache[index];
+  let c = mapEmblemCache.get(index);
   if (!c) {
-    c = mapEmblemCache[index] = new Image();
+    if (mapEmblemCache.size > 1200) mapEmblemCache.clear();
+    c = new Image();
+    mapEmblemCache.set(index, c);
     c.onload = () => { communityMap.dirty = true; };
     const svg = pilotEmblemSvg(index).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" color="${bmCss('slate-100')}" fill="${bmCss('slate-100')}" `)
       .replace(/class="em-a"/g, `fill="${bmCss('amber-400')}"`);
@@ -370,7 +372,7 @@ function drawMap(now) {
       ctx.strokeStyle = n.hop ? bmCss(mapRelationColor(socialRelation(edge, M.store.meId))) : bmCss('amber-400');
       ctx.lineWidth = n.hop ? 1.5 : 2.2;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      const img = mapEmblemImage(c ? c.emblem : 0);
+      const img = mapEmblemImage(socialEmblem(M.store, c));
       if (img.complete && img.naturalWidth) ctx.drawImage(img, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
     } else {
       ctx.fillStyle = bmCss('white');
@@ -517,6 +519,20 @@ function communityDetailRows(id, withHead = true) {
   if (withHead) line(tx('social.updated', { date: c.updated.replace(/-/g, '.') }), 'dim');
   return rows.join('');
 }
+// 相手のエンブレムを隠す／戻すボタン（マップの詳細とリストで共通）
+function emblemHideButton(id) {
+  const st = communityMap.store;
+  if (id === st.meId) return '';
+  return `<button type="button" class="menu-area-btn community-hide" data-hide-emblem="${id}">${socialEsc(st.hiddenEmblems.includes(id) ? tx('social.emblem_show') : tx('social.emblem_hide'))}</button>`;
+}
+function toggleCommunityEmblem(id) {
+  const st = communityMap.store;
+  setSocialEmblemHidden(st, id, !st.hiddenEmblems.includes(id));
+  if (socialSelf && st === socialSelf.store) saveSocialData();
+  if (communityMap.selected) selectMapNode(communityMap.selected);
+  communityMap.dirty = true;
+  renderCommunityList();
+}
 function selectMapNode(id) {
   const M = communityMap, box = document.getElementById('communityDetail');
   const n = id ? M.nodes.get(id) : null, c = n ? M.store.cards[id] : null;
@@ -525,7 +541,7 @@ function selectMapNode(id) {
   document.getElementById('communityLegend').hidden = Boolean(c);
   if (!c) return;
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}`;
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${emblemHideButton(id)}`;
 }
 
 // ---------------------------------------------------------------- 開く・閉じる・指の操作
@@ -583,6 +599,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('communityReplayBtn').addEventListener('click', startMapReplay);
   document.getElementById('communityResetBtn').addEventListener('click', resetCommunityDemo);
   window.addEventListener('resize', resizeCommunityMap);
+  document.getElementById('communityOverlay').addEventListener('click', (e) => { const b = e.target.closest('[data-hide-emblem]'); if (b) toggleCommunityEmblem(b.dataset.hideEmblem); });
 
   const touches = new Map();
   let moved = 0;

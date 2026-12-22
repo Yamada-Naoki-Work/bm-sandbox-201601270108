@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00235.20261223_02-27-47">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00236.20261223_02-43-29">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop" id="introBackdrop"></div>
   <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
@@ -166,6 +166,53 @@
         </div>
         <div class="pilot-setup-msg" id="pilotSetupMsg" aria-live="polite"></div>
         <button type="button" class="pilot-setup-ok" id="pilotSetupOkBtn" data-i18n="pilot.ok" disabled>決定</button>
+      </div>
+    </div>
+
+    <!-- エンブレムエディタ（js/27-emblem-editor.js）: パイロット登録の「エンブレムを作る」から -->
+    <div class="emblem-overlay" id="emblemOverlay" role="dialog" aria-modal="true" aria-labelledby="emblemTitle">
+      <div class="emblem-head">
+        <button type="button" class="menu-area-btn" id="emblemCancelBtn" data-i18n="emblemed.cancel">やめる</button>
+        <div class="emblem-title" id="emblemTitle" data-i18n="emblemed.title">エンブレム</div>
+        <button type="button" class="pilot-setup-ok" id="emblemOkBtn" data-i18n="pilot.ok">決定</button>
+      </div>
+      <div class="emblem-view">
+        <div class="emblem-stage" id="emblemStage"></div>
+        <div class="emblem-side">
+          <div class="emblem-mini big"></div>
+          <div class="emblem-mini"></div>
+          <button type="button" class="menu-area-btn" id="emblemUndoBtn" data-i18n="emblemed.undo">戻す</button>
+          <button type="button" class="menu-area-btn" id="emblemRandomBtn" data-i18n="emblemed.random">おまかせ</button>
+        </div>
+      </div>
+      <div class="emblem-work">
+        <div class="emblem-layer-head"><span data-i18n="emblemed.layers">重ね順（右ほど手前）</span><span id="emblemCount"></span></div>
+        <div class="emblem-layers" id="emblemLayers"></div>
+        <div class="emblem-tools">
+          <button type="button" class="menu-area-btn" id="emblemDownBtn" data-i18n="emblemed.down">奥へ</button>
+          <button type="button" class="menu-area-btn" id="emblemUpBtn" data-i18n="emblemed.up">手前へ</button>
+          <button type="button" class="menu-area-btn" id="emblemFlipBtn" data-i18n="emblemed.flip">反転</button>
+          <button type="button" class="menu-area-btn" id="emblemDupBtn" data-i18n="emblemed.dup">複製</button>
+          <button type="button" class="menu-area-btn" id="emblemMirrorBtn" data-i18n="emblemed.mirror">対称に複製</button>
+          <button type="button" class="menu-area-btn" id="emblemDelBtn" data-i18n="emblemed.del">削除</button>
+        </div>
+        <div class="community-tabs emblem-tabs" id="emblemTabs">
+          <button type="button" data-tab="part" data-i18n="emblemed.tab_part">パーツ</button>
+          <button type="button" data-tab="color" data-i18n="emblemed.tab_color">色</button>
+          <button type="button" data-tab="adjust" data-i18n="emblemed.tab_adjust">調整</button>
+        </div>
+        <div class="emblem-panel">
+          <div class="emblem-parts" id="emblemParts" data-emblem-panel="part"></div>
+          <div class="emblem-colors" id="emblemColors" data-emblem-panel="color" hidden></div>
+          <div class="emblem-sliders" id="emblemSliders" data-emblem-panel="adjust" hidden>
+            <label><span data-i18n="emblemed.size">大きさ</span><input type="range" data-k="s" min="5" max="255"></label>
+            <label><span data-i18n="emblemed.rot">回転</span><input type="range" data-k="r" min="-128" max="128"></label>
+            <label><span data-i18n="emblemed.x">左右</span><input type="range" data-k="x" min="-40" max="40" step="0.5"></label>
+            <label><span data-i18n="emblemed.y">上下</span><input type="range" data-k="y" min="-40" max="40" step="0.5"></label>
+            <label><span data-i18n="emblemed.w">横幅</span><input type="range" data-k="w" min="5" max="255"></label>
+            <label><span data-i18n="emblemed.h">高さ</span><input type="range" data-k="h" min="5" max="255"></label>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -384,6 +431,8 @@
         </div>
         <div data-net-panel="ready" hidden>
           <div class="net-ready-peer" id="netReadyPeer"></div>
+          <div class="net-peer-emblem" id="netPeerEmblem"></div>
+          <button type="button" class="menu-area-btn" id="netHideEmblemBtn" hidden></button>
           <button type="button" class="menu-area-btn net-log-toggle" id="netLogToggleBtn" data-i18n="net.log_off">📝 通信ログを記録する: OFF</button>
           <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
           <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
@@ -641,7 +690,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00235.20261223_02-27-47</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00236.20261223_02-43-29</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -657,33 +706,35 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00235.20261223_02-27-47"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00236.20261223_02-43-29"></script>
 </body>
 </html>

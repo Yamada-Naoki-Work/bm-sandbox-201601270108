@@ -416,6 +416,58 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   cursor: pointer;
 }
 .test-opt-btn.selected { background: rgba(var(--c-sky-400), 0.22); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+/* エンブレムエディタ（js/27-emblem-editor.js） */
+.pilot-emblem-btn.selected[data-custom] { color: inherit; }
+.pilot-emblem-make { grid-column: span 3; min-height: 44px; font-size: 13px; }
+.pilot-emblem-grid .pilot-emblem-make:nth-child(9) { grid-column: 1 / -1; }
+.net-peer-emblem { width: 56px; height: 56px; margin: 0 auto; color: rgb(var(--c-sky-200)); }
+.net-peer-emblem:empty { display: none; }
+.emblem-overlay { position: fixed; inset: 0; z-index: 74; display: none; flex-direction: column; gap: 8px; background: rgb(var(--c-panel-bg-deep)); color: rgb(var(--c-slate-200)); pointer-events: auto;
+  padding: calc(10px + min(28px, var(--ui-top-extra)) + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+.emblem-overlay.open { display: flex; }
+.emblem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.emblem-title { font-size: 17px; font-weight: 900; color: rgb(var(--c-amber-400)); }
+.emblem-head button { flex: none; min-width: 76px; min-height: 40px; padding: 6px 12px; font-size: 13px; letter-spacing: 0; }
+.emblem-view { display: flex; gap: 10px; justify-content: center; flex: none; }
+.emblem-stage { width: min(calc(100vw - 118px), 36vh); aspect-ratio: 1; border-radius: 12px; background: rgb(var(--c-panel-bg)); border: 1px solid rgba(var(--c-slate-400), 0.35); overflow: hidden; touch-action: none; }
+.emblem-stage svg { width: 100%; height: 100%; display: block; }
+.emblem-guide { stroke: rgba(var(--c-slate-400), 0.3); stroke-width: 0.25; fill: none; pointer-events: none; }
+.emblem-frame { fill: none; stroke: rgb(var(--c-sky-300)); stroke-width: 1.5; stroke-dasharray: 5 4; pointer-events: none; }
+.emblem-side { width: 80px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.emblem-mini { width: 22px; height: 22px; flex: none; }
+.emblem-mini.big { width: 46px; height: 46px; }
+.emblem-side button { width: 100%; flex: none; min-height: 40px; padding: 4px; font-size: 12px; margin-top: auto; }
+.emblem-side button + button { margin-top: 0; }
+.emblem-work { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.emblem-layer-head { display: flex; justify-content: space-between; font-size: 11px; color: rgb(var(--c-slate-300)); flex: none; }
+.emblem-layers { display: flex; gap: 6px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.emblem-layers button, .emblem-parts button { flex: none; width: 42px; height: 42px; padding: 5px; border-radius: 8px; border: 1.5px solid rgba(var(--c-slate-400), 0.3); background: rgba(var(--c-slate-800), 0.85); color: rgb(var(--c-slate-200)); font-size: 20px; line-height: 1; cursor: pointer; }
+.emblem-layers button.selected, .emblem-parts button.selected { border-color: rgb(var(--c-sky-300)); background: rgba(var(--c-sky-400), 0.24); }
+.emblem-layers svg, .emblem-parts svg { width: 100%; height: 100%; display: block; fill: currentColor; overflow: hidden; }
+.emblem-tools { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; flex: none; }
+.emblem-tools button { min-height: 38px; padding: 4px; font-size: 12px; }
+.emblem-overlay button:disabled { opacity: 0.4; cursor: default; }
+.community-tabs.emblem-tabs { margin: 0; flex: none; }
+.emblem-tabs button { flex: 1; }
+.emblem-panel { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.emblem-panel > [hidden] { display: none; }
+.emblem-parts { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 6px; }
+.emblem-parts button { width: 100%; height: auto; aspect-ratio: 1; padding: 7px; }
+.emblem-colors { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; padding: 3px; }
+.emblem-colors button { aspect-ratio: 1; border-radius: 8px; border: 1px solid rgba(var(--c-slate-400), 0.5); cursor: pointer; }
+.emblem-colors button.selected { outline: 2.5px solid rgb(var(--c-sky-300)); outline-offset: 1.5px; }
+.emblem-sliders { display: flex; flex-direction: column; gap: 4px; }
+.emblem-sliders label { display: grid; grid-template-columns: 52px 1fr; align-items: center; min-height: 34px; font-size: 13px; font-weight: 700; }
+.emblem-sliders input { width: 100%; height: 30px; accent-color: rgb(var(--c-sky-400)); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .emblem-overlay { grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; gap: 8px 14px; }
+  .emblem-overlay.open { display: grid; }
+  .emblem-head { grid-column: 1 / -1; }
+  .emblem-stage { width: min(40vw, calc(100vh - 90px)); align-self: start; }
+  .emblem-tools { grid-template-columns: repeat(6, 1fr); }
+}
+.community-hide { margin-top: 8px; min-height: 40px; padding: 0 16px; font-size: 12px; }
+
 /* コミュニティマップ（js/25-social-map.js） */
 .community-overlay { position: fixed; inset: 0; z-index: 72; display: none; background: rgb(var(--c-panel-bg-deep)); color: rgb(var(--c-slate-200)); pointer-events: auto; }
 .community-overlay.open { display: block; }
@@ -2608,6 +2660,53 @@ body.killcam .reticle-box { visibility: hidden; }
       </div>
     </div>
 
+    <!-- エンブレムエディタ（js/27-emblem-editor.js）: パイロット登録の「エンブレムを作る」から -->
+    <div class="emblem-overlay" id="emblemOverlay" role="dialog" aria-modal="true" aria-labelledby="emblemTitle">
+      <div class="emblem-head">
+        <button type="button" class="menu-area-btn" id="emblemCancelBtn" data-i18n="emblemed.cancel">やめる</button>
+        <div class="emblem-title" id="emblemTitle" data-i18n="emblemed.title">エンブレム</div>
+        <button type="button" class="pilot-setup-ok" id="emblemOkBtn" data-i18n="pilot.ok">決定</button>
+      </div>
+      <div class="emblem-view">
+        <div class="emblem-stage" id="emblemStage"></div>
+        <div class="emblem-side">
+          <div class="emblem-mini big"></div>
+          <div class="emblem-mini"></div>
+          <button type="button" class="menu-area-btn" id="emblemUndoBtn" data-i18n="emblemed.undo">戻す</button>
+          <button type="button" class="menu-area-btn" id="emblemRandomBtn" data-i18n="emblemed.random">おまかせ</button>
+        </div>
+      </div>
+      <div class="emblem-work">
+        <div class="emblem-layer-head"><span data-i18n="emblemed.layers">重ね順（右ほど手前）</span><span id="emblemCount"></span></div>
+        <div class="emblem-layers" id="emblemLayers"></div>
+        <div class="emblem-tools">
+          <button type="button" class="menu-area-btn" id="emblemDownBtn" data-i18n="emblemed.down">奥へ</button>
+          <button type="button" class="menu-area-btn" id="emblemUpBtn" data-i18n="emblemed.up">手前へ</button>
+          <button type="button" class="menu-area-btn" id="emblemFlipBtn" data-i18n="emblemed.flip">反転</button>
+          <button type="button" class="menu-area-btn" id="emblemDupBtn" data-i18n="emblemed.dup">複製</button>
+          <button type="button" class="menu-area-btn" id="emblemMirrorBtn" data-i18n="emblemed.mirror">対称に複製</button>
+          <button type="button" class="menu-area-btn" id="emblemDelBtn" data-i18n="emblemed.del">削除</button>
+        </div>
+        <div class="community-tabs emblem-tabs" id="emblemTabs">
+          <button type="button" data-tab="part" data-i18n="emblemed.tab_part">パーツ</button>
+          <button type="button" data-tab="color" data-i18n="emblemed.tab_color">色</button>
+          <button type="button" data-tab="adjust" data-i18n="emblemed.tab_adjust">調整</button>
+        </div>
+        <div class="emblem-panel">
+          <div class="emblem-parts" id="emblemParts" data-emblem-panel="part"></div>
+          <div class="emblem-colors" id="emblemColors" data-emblem-panel="color" hidden></div>
+          <div class="emblem-sliders" id="emblemSliders" data-emblem-panel="adjust" hidden>
+            <label><span data-i18n="emblemed.size">大きさ</span><input type="range" data-k="s" min="5" max="255"></label>
+            <label><span data-i18n="emblemed.rot">回転</span><input type="range" data-k="r" min="-128" max="128"></label>
+            <label><span data-i18n="emblemed.x">左右</span><input type="range" data-k="x" min="-40" max="40" step="0.5"></label>
+            <label><span data-i18n="emblemed.y">上下</span><input type="range" data-k="y" min="-40" max="40" step="0.5"></label>
+            <label><span data-i18n="emblemed.w">横幅</span><input type="range" data-k="w" min="5" max="255"></label>
+            <label><span data-i18n="emblemed.h">高さ</span><input type="range" data-k="h" min="5" max="255"></label>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ホーム画面に追加の手順案内（js/16-home-install.js） -->
     <div class="pilot-setup-overlay" id="homeInstallOverlay" role="dialog" aria-modal="true" aria-labelledby="homeInstallTitle">
       <div class="pilot-setup-card">
@@ -2823,6 +2922,8 @@ body.killcam .reticle-box { visibility: hidden; }
         </div>
         <div data-net-panel="ready" hidden>
           <div class="net-ready-peer" id="netReadyPeer"></div>
+          <div class="net-peer-emblem" id="netPeerEmblem"></div>
+          <button type="button" class="menu-area-btn" id="netHideEmblemBtn" hidden></button>
           <button type="button" class="menu-area-btn net-log-toggle" id="netLogToggleBtn" data-i18n="net.log_off">📝 通信ログを記録する: OFF</button>
           <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
           <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
@@ -3080,7 +3181,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00235.20261223_02-27-47</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00236.20261223_02-43-29</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3268,6 +3369,33 @@ const BM_TEXTS = {
     'emblem.6': '星の印章',
     'emblem.7': '鴉',
     'emblem.8': '盾と槍',
+    'emblemed.cancel': 'やめる',
+    'emblemed.color': '色{n}',
+    'emblemed.count': '{n} / {max}枚',
+    'emblemed.del': '削除',
+    'emblemed.down': '奥へ',
+    'emblemed.dup': '複製',
+    'emblemed.edit': '作ったエンブレムを編集',
+    'emblemed.flip': '反転',
+    'emblemed.h': '高さ',
+    'emblemed.layer': '{n}枚目',
+    'emblemed.layers': '重ね順（右ほど手前）',
+    'emblemed.make': 'エンブレムを作る',
+    'emblemed.mine': '自分で作ったエンブレム',
+    'emblemed.mirror': '対称に複製',
+    'emblemed.part': 'パーツ{n}',
+    'emblemed.random': 'おまかせ',
+    'emblemed.rot': '回転',
+    'emblemed.size': '大きさ',
+    'emblemed.tab_adjust': '調整',
+    'emblemed.tab_color': '色',
+    'emblemed.tab_part': 'パーツ',
+    'emblemed.title': 'エンブレム',
+    'emblemed.undo': '戻す',
+    'emblemed.up': '手前へ',
+    'emblemed.w': '横幅',
+    'emblemed.x': '左右',
+    'emblemed.y': '上下',
     'errlog.empty': 'エラーは記録されていません。',
     'errlog.external_ignored': 'ブラウザまたは外部スクリプトのエラー（中身が伏せられているため表示しません）',
     'errlog.show': 'エラーログを表示',
@@ -3486,6 +3614,8 @@ const BM_TEXTS = {
     'social.badge_updated': '更新',
     'social.day': '1日遊ぶ',
     'social.demo': '試作: 表示しているのは架空のプレイヤーです',
+    'social.emblem_hide': 'この人のエンブレムを隠す',
+    'social.emblem_show': 'この人のエンブレムを表示',
     'social.filter_all': '全員',
     'social.filter_changed': '今回の変化',
     'social.fof': '友人の友人',
@@ -3644,6 +3774,33 @@ const BM_TEXTS = {
     'emblem.6': 'Star Sigil',
     'emblem.7': 'Raven',
     'emblem.8': 'Aegis Lance',
+    'emblemed.cancel': 'Cancel',
+    'emblemed.color': 'Color {n}',
+    'emblemed.count': '{n} / {max}',
+    'emblemed.del': 'Delete',
+    'emblemed.down': 'Back',
+    'emblemed.dup': 'Duplicate',
+    'emblemed.edit': 'Edit your emblem',
+    'emblemed.flip': 'Flip',
+    'emblemed.h': 'Height',
+    'emblemed.layer': 'Layer {n}',
+    'emblemed.layers': 'Order (right = front)',
+    'emblemed.make': 'Create an emblem',
+    'emblemed.mine': 'Your emblem',
+    'emblemed.mirror': 'Mirror copy',
+    'emblemed.part': 'Part {n}',
+    'emblemed.random': 'Random',
+    'emblemed.rot': 'Rotate',
+    'emblemed.size': 'Size',
+    'emblemed.tab_adjust': 'Adjust',
+    'emblemed.tab_color': 'Color',
+    'emblemed.tab_part': 'Parts',
+    'emblemed.title': 'Emblem',
+    'emblemed.undo': 'Undo',
+    'emblemed.up': 'Front',
+    'emblemed.w': 'Width',
+    'emblemed.x': 'X',
+    'emblemed.y': 'Y',
     'errlog.empty': 'No errors recorded.',
     'errlog.external_ignored': 'Error from the browser or an external script (details hidden, not shown)',
     'errlog.show': 'Show error log',
@@ -3862,6 +4019,8 @@ const BM_TEXTS = {
     'social.badge_updated': 'Updated',
     'social.day': 'Play a day',
     'social.demo': 'Prototype: the players shown are fictional',
+    'social.emblem_hide': 'Hide this emblem',
+    'social.emblem_show': 'Show this emblem',
     'social.filter_all': 'All',
     'social.filter_changed': 'Changes',
     'social.fof': 'Friends of friends',
@@ -3942,7 +4101,8 @@ const BM_TEXT_SECTIONS = [
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
-  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
+  ['コミュニティマップ', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_bond']],
+  ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
   ['パイロット登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -5350,6 +5510,126 @@ function showActionFeedback(msg, accentColor = bmCss('sky-400')) {
   </script>
   <script>
 // ============================================================================
+// 14b-emblem.js
+// エンブレムのデータと描画。エンブレムは次のどちらかで表す
+//  - 整数 0〜7: 最初からある8種（15-pilot-profile.js の PILOT_EMBLEMS）
+//  - 文字列 'e1.…': パーツを重ねて作ったもの。1枚 8 バイト（パーツ・横・縦・横幅・高さ・回転・色・反転）を最大 16 枚
+//    数値だけなので画像は入らない（画像の読み込みは、著作権とストア審査の都合で作らない）。UE5 でも同じ数値から描ける
+//  - 'hidden': 隠した相手の代わりに出す絵（この端末での表示専用。保存も通信もしない）
+//  パーツと色の並び順は通信と保存に使うので、足すときは必ず末尾に足す（途中に入れたり並べ替えたりしない）
+// 主な定義: EMBLEM_PARTS, EMBLEM_COLORS, encodeEmblem, decodeEmblem, isValidEmblem, emblemMarkup, presetEmblemLayers, makeRandomEmblem
+// ============================================================================
+'use strict';
+
+const EMBLEM_MAX_LAYERS = 16;
+const EMBLEM_PREFIX = 'e1.';
+const EMBLEM_COLORS = ['white', 'slate-300', 'slate-500', 'slate-800', 'black', 'red-500', 'red-800', 'orange-500', 'amber-400', 'yellow-200', 'green-500', 'teal-400', 'sky-400', 'blue-700', 'violet-400', 'pink-400'];
+
+const EMBLEM_PARTS = (() => {
+  const poly = (n, r, rot = -90, r2 = 0) => {
+    const pts = [], m = r2 ? n * 2 : n;
+    for (let i = 0; i < m; i++) { const a = (rot + i * 360 / m) * Math.PI / 180, q = r2 && i % 2 ? r2 : r; pts.push((Math.cos(a) * q).toFixed(1) + ' ' + (Math.sin(a) * q).toFixed(1)); }
+    return 'M' + pts.join('L') + 'Z';
+  };
+  const fill = (d) => `<path d="${d}"/>`;
+  const line = (d, w = 4, cap = 'butt') => `<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="${cap}"/>`;
+  const hole = (d) => `<path fill-rule="evenodd" d="${d}"/>`;
+  const gear = () => { let d = ''; for (let i = 0; i < 8; i++) { const a = i * 45, p = (r, o) => { const q = (a + o) * Math.PI / 180; return (Math.cos(q) * r).toFixed(1) + ' ' + (Math.sin(q) * r).toFixed(1); }; d += (i ? 'L' : 'M') + p(19, -14) + 'L' + p(26, -9) + 'L' + p(26, 9) + 'L' + p(19, 14); } return d + 'Z'; };
+  const ring = (r) => `M${-r} 0A${r} ${r} 0 1 0 ${r} 0A${r} ${r} 0 1 0 ${-r} 0Z`;
+  return [
+    // 図形
+    fill(ring(24)), line(ring(22), 5), line(ring(24), 1.8), fill('M-24 0A24 24 0 0 1 24 0Z'),
+    fill('M-22-22H22V22H-22Z'), line('M-20-20H20V20H-20Z', 5), fill('M-26-3.5H26V3.5H-26Z'), fill(poly(3, 27)),
+    line(poly(3, 24), 4.5), fill('M0-27L18 0 0 27-18 0Z'), fill(poly(6, 25)), line(poly(6, 23), 4.5),
+    fill('M10-23A24 24 0 1 0 10 23A19 19 0 1 1 10-23Z'), fill(poly(5, 26, -90, 10.5)), fill(poly(4, 28, -90, 7)), fill(poly(8, 27, -90, 13)),
+    fill('M-26 6L0-16 26 6V16L0-6-26 16Z'), fill('M0-27L20-3H8V26H-8V-3H-20Z'), fill('M8-29L-14 3H-1L-9 29 15-6H2Z'), fill('M0-28C8-14 18-4 18 9A18 18 0 0 1-18 9C-18-4-8-14 0-28Z'),
+    fill('M-6-26H6V-6H26V6H6V26H-6V6H-26V-6H-6Z'), line(ring(17), 3) + line('M0-29V-9M0 9V29M-29 0H-9M9 0H29', 3), hole(gear() + ring(8)), line('M-23 10A25 25 0 0 1 23 10', 5, 'round'),
+    line('M-27 0C-20-12-13-12-9 0S2 12 9 0 20-12 27 0', 5, 'round'),
+    // 紋章
+    fill('M-22-24H22V0C22 15 11 23 0 29-11 23-22 15-22 0Z'), line('M-20-22H20V0C20 13 10 21 0 26-10 21-20 13-20 0Z', 4), fill('M0-30L4-22V10H13V15H4V24L0 30-4 24V15H-13V10H-4V-22Z'),
+    fill('M0-31L7-17 2.4-11V30H-2.4V-11L-7-17Z'), fill('M-24 13C-20-10-2-24 28-24 22-18 18-15 13-13 20-13 22-13 26-14 20-6 15-4 9-3 14-2 17-2 21-4 14 5 8 6 2 6 5 8 8 8 11 7 4 15-10 18-24 13Z'),
+    hole('M22-28C2-22-12-6-14 12L-24 27-20 29-10 16C8 14 20-2 22-28ZM14-16L-8 12-10 11 12-18Z'), fill('M-26-16L-14-3 0-22 14-3 26-16 21 16H-21Z'),
+    hole('M-29 0C-16-19 16-19 29 0 16 19-16 19-29 0ZM-9 0A9 9 0 1 0 9 0 9 9 0 1 0-9 0Z'), fill('M2-30C6-18 20-10 18 8 17 20 9 28 0 28-10 28-18 20-18 9-18 2-14-4-10-9-9-4-7-1-4 0-8-12-4-22 2-30Z'),
+    fill('M-22-26C-12-14-10 6-20 27-14 10-17-10-22-26ZM-4-28C6-14 8 8-2 29 4 10 2-12-4-28ZM14-26C24-12 26 6 16 27 22 10 20-10 14-26Z'), fill('M-10-26H10C12-6 6 14 0 29-6 14-12-6-10-26Z'),
+    hole('M-20-6C-20-34 20-34 20-6 20 2 17 7 12 10V22H5V16H2V22H-2V16H-5V22H-12V10C-17 7-20 2-20-6ZM-13-5A5.5 5.5 0 1 0-2-5 5.5 5.5 0 1 0-13-5ZM2-5A5.5 5.5 0 1 0 13-5 5.5 5.5 0 1 0 2-5ZM0 3L-3 9H3Z'),
+    fill('M-7 14C-22 12-30-4-24-26-20-12-12-6-4-4V14ZM7 14C22 12 30-4 24-26 20-12 12-6 4-4V14Z')
+  ];
+})();
+const EMBLEM_BASE_PARTS = EMBLEM_PARTS.length;   // この後ろに、最初からある8種を「本体」「差し色」に分けたパーツが続く（8種 × 2）
+function emblemPartMarkup(p) {
+  if (p < EMBLEM_BASE_PARTS) return EMBLEM_PARTS[p];
+  const k = p - EMBLEM_BASE_PARTS, src = PILOT_EMBLEMS[k >> 1];
+  if (!src) return '';
+  const els = src.match(/<[^>]+\/>/g) || [], accent = (k & 1) === 1;
+  return els.filter((e) => e.includes('class="em-a"') === accent).join('').replace(/class="em-a" ?/g, '');
+}
+function emblemPartCount() { return EMBLEM_BASE_PARTS + PILOT_EMBLEMS.length * 2; }
+
+// ---------------------------------------------------------------- 数値 ⇔ 文字列
+// 1枚: { p: パーツ, x, y: 位置 -40〜40, w, h: 倍率 0.05〜2.55, r: 回転 0〜255（1周 256）, c: 色, f: 左右反転 0/1 }
+function encodeEmblem(layers) {
+  let s = '';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, Math.round(v)));
+  for (const l of layers.slice(0, EMBLEM_MAX_LAYERS)) {
+    s += String.fromCharCode(l.p, clamp((l.x + 40) * 2, 0, 160), clamp((l.y + 40) * 2, 0, 160), clamp(l.w * 100, 5, 255), clamp(l.h * 100, 5, 255), ((Math.round(l.r) % 256) + 256) % 256, l.c, l.f ? 1 : 0);
+  }
+  return EMBLEM_PREFIX + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// 形が合わなければ null。知らないパーツ・色の番号は通す（新しい版の相手のもの。描くときに飛ばす）
+function decodeEmblem(code) {
+  if (typeof code !== 'string' || !code.startsWith(EMBLEM_PREFIX) || code.length > 180 || !/^[A-Za-z0-9_-]+$/.test(code.slice(3))) return null;
+  let s;
+  try { s = atob(code.slice(3).replace(/-/g, '+').replace(/_/g, '/')); } catch (_) { return null; }
+  if (!s.length || s.length % 8 || s.length / 8 > EMBLEM_MAX_LAYERS) return null;
+  const out = [];
+  for (let i = 0; i < s.length; i += 8) {
+    const b = (k) => s.charCodeAt(i + k);
+    if (b(1) > 160 || b(2) > 160 || b(3) < 5 || b(4) < 5 || b(7) > 1) return null;
+    out.push({ p: b(0), x: b(1) / 2 - 40, y: b(2) / 2 - 40, w: b(3) / 100, h: b(4) / 100, r: b(5), c: b(6), f: b(7) });
+  }
+  return out;
+}
+function isCustomEmblem(e) { return typeof e === 'string' && e.startsWith(EMBLEM_PREFIX); }
+function isValidEmblem(e) {
+  return Number.isInteger(e) ? e >= 0 && e < PILOT_EMBLEMS.length : Boolean(decodeEmblem(e));
+}
+
+// ---------------------------------------------------------------- 描画（<svg viewBox="-32 -32 64 64"> の中身）
+function emblemLayerMarkup(l, attrs = '') {
+  const color = bmCss(EMBLEM_COLORS[l.c] || 'white');
+  return `<g ${attrs} fill="${color}" color="${color}" transform="translate(${l.x} ${l.y}) rotate(${(l.r * 360 / 256).toFixed(1)}) scale(${l.f ? -l.w : l.w} ${l.h})">${emblemPartMarkup(l.p)}</g>`;
+}
+function emblemMarkup(e) {
+  if (e === 'hidden') return '<path d="M-22 0A22 22 0 1 0 22 0A22 22 0 1 0-22 0Z" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="7 5"/><path d="M-10-1.5H10V1.5H-10Z"/>';
+  const layers = isCustomEmblem(e) ? decodeEmblem(e) : null;
+  if (layers) return layers.map((l) => emblemLayerMarkup(l)).join('');
+  return PILOT_EMBLEMS[Math.max(0, Math.min(PILOT_EMBLEMS.length - 1, e | 0))];
+}
+
+// 最初からある8種を、編集できる2枚（本体と差し色）にする
+function presetEmblemLayers(i) {
+  const l = (k, c) => ({ p: EMBLEM_BASE_PARTS + i * 2 + k, x: 0, y: 0, w: 1, h: 1, r: 0, c, f: 0 });
+  return [l(0, 0), l(1, 8)];
+}
+
+// おまかせ: 地の形 ＋ 左右対称の飾り ＋ 中央の紋（rnd は 0〜1 を返す関数）
+function makeRandomEmblem(rnd) {
+  const pick = (a) => a[Math.floor(rnd() * a.length)], out = [];
+  const base = pick([0, 4, 10, 25, 9, 7]), dark = pick([3, 6, 13, 2]), light = pick([0, 8, 9, 12, 1]), accent = pick([5, 7, 8, 11, 12, 14, 15].filter((c) => c !== light));
+  const add = (p, c, o = {}) => out.push(Object.assign({ p, x: 0, y: 0, w: 1, h: 1, r: 0, c, f: 0 }, o));
+  add(base, dark, { w: 1.1, h: 1.1 });
+  if (rnd() < 0.6) add(pick([1, 2, 5, 11, 26]), accent, { w: 1.05, h: 1.05 });
+  if (rnd() < 0.7) {
+    const side = pick([29, 29, 30, 18, 34, 12]), s = 0.45 + rnd() * 0.2, x = 13 + rnd() * 4, y = -4 + rnd() * 8;
+    add(side, light, { x, y, w: s, h: s }); add(side, light, { x: -x, y, w: s, h: s, f: 1 });
+  }
+  const s = 0.5 + rnd() * 0.25;
+  add(pick([13, 14, 15, 18, 27, 28, 31, 32, 33, 35, 36, 37]), accent, { w: s, h: s, y: rnd() * 4 - 2 });
+  return out;
+}
+  </script>
+  <script>
+// ============================================================================
 // 15-pilot-profile.js
 // パイロット登録（パイロット名・バリスティック・メサイア名・機体エンブレム）
 //  - メインメニューの初回表示時にフローティングウィンドウで入力する（登録済みなら出さない。メニューのボタンから再編集できる）
@@ -5404,8 +5684,7 @@ function pilotEmblemName(i) {
 }
 
 function pilotEmblemSvg(index, extraClass = '') {
-  const i = Math.max(0, Math.min(PILOT_EMBLEMS.length - 1, index | 0));
-  return `<svg class="pilot-emblem ${extraClass}" viewBox="-32 -32 64 64" aria-hidden="true">${PILOT_EMBLEMS[i]}</svg>`;
+  return `<svg class="pilot-emblem ${extraClass}" viewBox="-32 -32 64 64" aria-hidden="true">${emblemMarkup(index)}</svg>`;
 }
 
 // 全角 2・半角 1 で数える（半角: ASCII の表示文字と半角カナ）
@@ -5437,7 +5716,7 @@ let pilotProfile = null;   // { pilot, mech, emblem } 未登録なら null
     const raw = window.localStorage && window.localStorage.getItem(PILOT_PROFILE_STORAGE_KEY);
     if (!raw) return;
     const p = JSON.parse(raw);
-    if (p && isValidPilotName(p.pilot) && isValidPilotName(p.mech) && Number.isInteger(p.emblem) && p.emblem >= 0 && p.emblem < PILOT_EMBLEMS.length) {
+    if (p && isValidPilotName(p.pilot) && isValidPilotName(p.mech) && isValidEmblem(p.emblem)) {
       pilotProfile = { pilot: cleanPilotName(p.pilot), mech: cleanPilotName(p.mech), emblem: p.emblem };
     }
   } catch (_) { /* 保存領域が使えない環境では毎回入力になる */ }
@@ -5493,8 +5772,12 @@ function renderPilotSetupEmblems() {
   grid.innerHTML = PILOT_EMBLEMS.map((_, i) =>
     `<button type="button" class="pilot-emblem-btn${i === pilotSetupEmblem ? ' selected' : ''}" data-emblem="${i}" aria-label="${pilotEmblemName(i)}">${pilotEmblemSvg(i)}</button>`
   ).join('');
+  // 自分で作ったエンブレム（あれば）と、エディタを開くボタン
+  const mine = isCustomEmblem(pilotSetupEmblem) ? pilotSetupEmblem : loadCustomEmblem();
+  grid.insertAdjacentHTML('beforeend', (mine ? `<button type="button" class="pilot-emblem-btn${mine === pilotSetupEmblem ? ' selected' : ''}" data-custom="${mine}" aria-label="${tx('emblemed.mine')}">${pilotEmblemSvg(mine)}</button>` : '') +
+    `<button type="button" class="menu-area-btn pilot-emblem-make" id="pilotEmblemMakeBtn">${mine ? tx('emblemed.edit') : tx('emblemed.make')}</button>`);
   const nameEl = document.getElementById('pilotEmblemName');
-  if (nameEl) nameEl.textContent = pilotEmblemName(pilotSetupEmblem);
+  if (nameEl) nameEl.textContent = isCustomEmblem(pilotSetupEmblem) ? tx('emblemed.mine') : pilotEmblemName(pilotSetupEmblem);
 }
 function updatePilotCounter(input, counter) {
   const u = pilotNameUnits(cleanPilotName(input.value));
@@ -5529,9 +5812,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (!isTextInputFocused()) resetPageScroll(); });
   window.addEventListener('scroll', () => { if (!isTextInputFocused() && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0); });
   document.getElementById('pilotEmblemGrid').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-emblem]');
+    if (e.target.closest('#pilotEmblemMakeBtn')) {
+      openEmblemEditor(isCustomEmblem(pilotSetupEmblem) ? pilotSetupEmblem : loadCustomEmblem() || pilotSetupEmblem, (code) => { pilotSetupEmblem = code; renderPilotSetupEmblems(); });
+      return;
+    }
+    const b = e.target.closest('[data-emblem], [data-custom]');
     if (!b) return;
-    pilotSetupEmblem = Number(b.dataset.emblem) || 0;
+    pilotSetupEmblem = b.dataset.custom || Number(b.dataset.emblem) || 0;
     renderPilotSetupEmblems();
   });
   document.getElementById('pilotSetupOkBtn').addEventListener('click', () => {
@@ -18501,7 +18788,7 @@ const BMNet = {
     state.binaryType = 'arraybuffer';
     ctrl.onopen = () => {
       const p = typeof getPilotProfile === 'function' ? getPilotProfile() : null;
-      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0 }));
+      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, sid: socialSelf ? socialSelf.store.meId : '' }));
       this.emit('open');
     };
     ctrl.onmessage = (ev) => {
@@ -18673,10 +18960,28 @@ function netOnOpen() {
   netShowPanel('ready');
   netRenderReady();
 }
+// 相手のエンブレム。隠した相手なら代わりの絵、値がおかしければ1番目の絵
+function isPeerEmblemHidden(p) { return Boolean(p.hideEmblem || (socialSelf && p.sid && socialSelf.store.hiddenEmblems.includes(p.sid))); }
+function netPeerEmblem(p) {
+  if (p && isPeerEmblemHidden(p)) return 'hidden';
+  return p && isValidEmblem(p.emblem) ? p.emblem : 0;
+}
+function toggleNetPeerEmblem() {
+  const p = BMNet.peerProfile;
+  if (!p) return;
+  const hide = !isPeerEmblemHidden(p);
+  p.hideEmblem = hide;   // 相手のIDが分からないときも、この接続の間は隠す
+  if (socialSelf && typeof p.sid === 'string' && SOCIAL_ID_RE.test(p.sid)) { setSocialEmblemHidden(socialSelf.store, p.sid, hide); saveSocialData(); }
+  netRenderReady();
+}
 function netRenderReady() {
   const p = BMNet.peerProfile;
   const name = typeof pilotDisplayName === 'function' ? pilotDisplayName(p ? p.pilot : '', 'pilot') : (p && p.pilot) || '';
   netEl('netReadyPeer').textContent = tx('net.connected', { name });
+  netEl('netPeerEmblem').innerHTML = p ? pilotEmblemSvg(netPeerEmblem(p)) : '';
+  const hideBtn = netEl('netHideEmblemBtn');
+  hideBtn.hidden = !p;
+  hideBtn.textContent = p && isPeerEmblemHidden(p) ? tx('social.emblem_show') : tx('social.emblem_hide');
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
@@ -18806,6 +19111,7 @@ function netScanFromPhoto(file) {
   click('netHsShowBtn', netShowHotspotInfo);
   click('netHsEditBtn', netEditHotspotInfo);
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
+  click('netHideEmblemBtn', toggleNetPeerEmblem);
   document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);
   click('netScanAnswerBtn', netScanAnswer);
@@ -19555,12 +19861,19 @@ const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'f
 const SOCIAL_STAT_KEYS = ['matches', 'wins', 'losses', 'kills', 'deaths'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [] };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [] };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
 function socialPairKey(x, y) { return x < y ? x + '|' + y : y + '|' + x; }
 function socialPairOther(rec, id) { return rec.a === id ? rec.b : rec.a; }
+
+// エンブレムを隠した相手（この端末だけの設定。相手にも、ほかの人にも伝わらない）
+function setSocialEmblemHidden(store, id, hide) {
+  store.hiddenEmblems = store.hiddenEmblems.filter((x) => x !== id);
+  if (hide) store.hiddenEmblems.push(id);
+}
+function socialEmblem(store, card) { return card && store.hiddenEmblems.includes(card.id) ? 'hidden' : card ? card.emblem : 0; }
 
 // ---------------------------------------------------------------- 絆と関係
 function socialMatchCount(rec) { return rec.ally + rec.enemy + rec.ffa; }
@@ -19743,7 +20056,7 @@ function isSocialCount(n) { return Number.isInteger(n) && n >= 0 && n < 1e7; }
 function cleanSocialCard(c) {
   if (!c || !SOCIAL_ID_RE.test(c.id) || !Number.isInteger(c.rev) || c.rev < 0) return null;
   if (typeof c.name !== 'string' || typeof c.mech !== 'string' || !isValidPilotName(c.name) || !isValidPilotName(c.mech)) return null;
-  if (!Number.isInteger(c.emblem) || c.emblem < 0 || c.emblem >= PILOT_EMBLEMS.length) return null;
+  if (!isValidEmblem(c.emblem)) return null;
   if (!SOCIAL_DATE_RE.test(c.updated) || !c.stats || !SOCIAL_STAT_KEYS.every((k) => isSocialCount(c.stats[k]))) return null;
   const out = { id: c.id, name: cleanPilotName(c.name), mech: cleanPilotName(c.mech), emblem: c.emblem, stats: {}, rev: c.rev, updated: c.updated, relay: c.relay !== false };
   for (const k of SOCIAL_STAT_KEYS) out.stats[k] = c.stats[k];
@@ -19915,6 +20228,7 @@ async function parseSocialData(text) {
   }
   for (const [k, v] of Object.entries(d.store.first || {})) if (SOCIAL_DATE_RE.test(v)) store.first[k] = v;
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
+  if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
   return { store, priv: d.priv };
 }
 async function importSocialData(text) {
@@ -19988,7 +20302,7 @@ function createSocialDemo(seed = 20261223) {
   const addPerson = (group) => {
     const id = 'demo-' + String(people.length).padStart(4, '0');
     const matches = ri(4, 260), wins = Math.round(matches * (0.3 + rnd() * 0.4));
-    world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
+    world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: rnd() < 0.55 ? encodeEmblem(makeRandomEmblem(rnd)) : ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
       stats: { matches, wins, losses: matches - wins, kills: Math.round(matches * (1 + rnd() * 3)), deaths: Math.round(matches * (1 + rnd() * 2)) } };
     people.push(id); group.push(id);
   };
@@ -20354,11 +20668,13 @@ function stepMapLayout() {
 }
 
 // ---------------------------------------------------------------- 表示
-const mapEmblemCache = Object.create(null);
+const mapEmblemCache = new Map();
 function mapEmblemImage(index) {
-  let c = mapEmblemCache[index];
+  let c = mapEmblemCache.get(index);
   if (!c) {
-    c = mapEmblemCache[index] = new Image();
+    if (mapEmblemCache.size > 1200) mapEmblemCache.clear();
+    c = new Image();
+    mapEmblemCache.set(index, c);
     c.onload = () => { communityMap.dirty = true; };
     const svg = pilotEmblemSvg(index).replace('<svg ', `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" color="${bmCss('slate-100')}" fill="${bmCss('slate-100')}" `)
       .replace(/class="em-a"/g, `fill="${bmCss('amber-400')}"`);
@@ -20473,7 +20789,7 @@ function drawMap(now) {
       ctx.strokeStyle = n.hop ? bmCss(mapRelationColor(socialRelation(edge, M.store.meId))) : bmCss('amber-400');
       ctx.lineWidth = n.hop ? 1.5 : 2.2;
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      const img = mapEmblemImage(c ? c.emblem : 0);
+      const img = mapEmblemImage(socialEmblem(M.store, c));
       if (img.complete && img.naturalWidth) ctx.drawImage(img, x - r * 0.68, y - r * 0.68, r * 1.36, r * 1.36);
     } else {
       ctx.fillStyle = bmCss('white');
@@ -20620,6 +20936,20 @@ function communityDetailRows(id, withHead = true) {
   if (withHead) line(tx('social.updated', { date: c.updated.replace(/-/g, '.') }), 'dim');
   return rows.join('');
 }
+// 相手のエンブレムを隠す／戻すボタン（マップの詳細とリストで共通）
+function emblemHideButton(id) {
+  const st = communityMap.store;
+  if (id === st.meId) return '';
+  return `<button type="button" class="menu-area-btn community-hide" data-hide-emblem="${id}">${socialEsc(st.hiddenEmblems.includes(id) ? tx('social.emblem_show') : tx('social.emblem_hide'))}</button>`;
+}
+function toggleCommunityEmblem(id) {
+  const st = communityMap.store;
+  setSocialEmblemHidden(st, id, !st.hiddenEmblems.includes(id));
+  if (socialSelf && st === socialSelf.store) saveSocialData();
+  if (communityMap.selected) selectMapNode(communityMap.selected);
+  communityMap.dirty = true;
+  renderCommunityList();
+}
 function selectMapNode(id) {
   const M = communityMap, box = document.getElementById('communityDetail');
   const n = id ? M.nodes.get(id) : null, c = n ? M.store.cards[id] : null;
@@ -20628,7 +20958,7 @@ function selectMapNode(id) {
   document.getElementById('communityLegend').hidden = Boolean(c);
   if (!c) return;
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(c.emblem, 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}`;
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${emblemHideButton(id)}`;
 }
 
 // ---------------------------------------------------------------- 開く・閉じる・指の操作
@@ -20686,6 +21016,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('communityReplayBtn').addEventListener('click', startMapReplay);
   document.getElementById('communityResetBtn').addEventListener('click', resetCommunityDemo);
   window.addEventListener('resize', resizeCommunityMap);
+  document.getElementById('communityOverlay').addEventListener('click', (e) => { const b = e.target.closest('[data-hide-emblem]'); if (b) toggleCommunityEmblem(b.dataset.hideEmblem); });
 
   const touches = new Map();
   let moved = 0;
@@ -20800,11 +21131,11 @@ function renderCommunityList() {
       : `<span class="community-row-via">${socialEsc(communityViaText(n))}</span>`;
     return `<div class="community-row${open ? ' open' : ''}">
       <button type="button" class="community-row-head" data-id="${n.id}" aria-expanded="${open}">
-        ${pilotEmblemSvg(card.emblem, 'community-emblem')}
+        ${pilotEmblemSvg(socialEmblem(communityMap.store, card), 'community-emblem')}
         <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { w: card.stats.wins, l: card.stats.losses }))}</span></span>
         <span class="community-row-right">${right}<span class="community-row-date">${card.updated.replace(/-/g, '.')}</span></span>
       </button>
-      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button></div>` : ''}
+      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
     </div>`;
   }).join('');
 }
@@ -20848,6 +21179,187 @@ document.addEventListener('DOMContentLoaded', () => {
     L.openId = L.openId === head.dataset.id ? null : head.dataset.id;
     renderCommunityList();
   });
+});
+  </script>
+  <script>
+// ============================================================================
+// 27-emblem-editor.js
+// エンブレムエディタ（パイロット登録の「エンブレムを作る」から開く）
+//  - パーツを最大 16 枚重ねて作る。絵の上を1本指で動かし、2本指で大きさと回転を変える。細かい調整はスライダー
+//  - 「決定」でパイロット登録に戻る（登録の「決定」を押すまでは保存しない）。作ったものは、8種に切り替えても残る
+//  - 実際に出る小ささでの見え方を、横に並べて見せる
+// 主な定義: openEmblemEditor, loadCustomEmblem, saveCustomEmblem
+// ============================================================================
+'use strict';
+
+const CUSTOM_EMBLEM_KEY = 'bm.customEmblem.v1';
+function loadCustomEmblem() {
+  try { const v = localStorage.getItem(CUSTOM_EMBLEM_KEY); return decodeEmblem(v) ? v : null; } catch (_) { return null; }
+}
+function saveCustomEmblem(code) { try { localStorage.setItem(CUSTOM_EMBLEM_KEY, code); } catch (_) {} }
+
+const emblemEditor = { layers: [], sel: 0, tab: 'part', undo: [], done: null, touches: new Map(), moved: false };
+const emblemEl = (id) => document.getElementById(id);
+
+function openEmblemEditor(start, onDone) {
+  const E = emblemEditor;
+  E.layers = (isCustomEmblem(start) && decodeEmblem(start)) || presetEmblemLayers(Number.isInteger(start) ? start : 0);
+  E.sel = E.layers.length - 1; E.undo = []; E.done = onDone; E.tab = 'part'; E.touches.clear();
+  emblemEl('emblemOverlay').classList.add('open');
+  renderEmblemEditor();
+}
+function closeEmblemEditor() { emblemEl('emblemOverlay').classList.remove('open'); emblemEditor.done = null; }
+
+// 変える前の状態を控える（同じ操作の途中では1回だけ呼ぶ）
+function markEmblemUndo() {
+  const E = emblemEditor, code = E.layers.length ? encodeEmblem(E.layers) : '';
+  if (E.undo[E.undo.length - 1] !== code) E.undo.push(code);
+  if (E.undo.length > 60) E.undo.shift();
+}
+function curEmblemLayer() { return emblemEditor.layers[emblemEditor.sel] || null; }
+function clampEmblemLayer(l) {
+  const c = (v, a, b) => Math.max(a, Math.min(b, v));
+  l.x = c(l.x, -40, 40); l.y = c(l.y, -40, 40); l.w = c(l.w, 0.05, 2.55); l.h = c(l.h, 0.05, 2.55); l.r = ((l.r % 256) + 256) % 256;
+}
+
+// 絵だけを描き直す（動かしている間はこれだけ呼ぶ）
+function renderEmblemStage() {
+  const E = emblemEditor;
+  const body = E.layers.map((l, i) => emblemLayerMarkup(l, `data-i="${i}"`)).join('');
+  emblemEl('emblemStage').innerHTML = `<svg viewBox="-32 -32 64 64" aria-hidden="true"><path class="emblem-guide" d="M0-32V32M-32 0H32"/>${body}${curEmblemLayer() ? '<g id="emblemFrame"></g>' : ''}</svg>`;
+  // 選んでいるパーツの囲み
+  const g = emblemEl('emblemStage').querySelector(`[data-i="${E.sel}"]`), frame = emblemEl('emblemFrame');
+  if (g && frame) {
+    const b = g.getBBox(), m = 2;
+    frame.setAttribute('transform', g.getAttribute('transform'));
+    frame.innerHTML = `<rect class="emblem-frame" vector-effect="non-scaling-stroke" x="${b.x - m}" y="${b.y - m}" width="${b.width + m * 2}" height="${b.height + m * 2}"/>`;
+  }
+  const small = `<svg viewBox="-32 -32 64 64" aria-hidden="true">${body}</svg>`;
+  document.querySelectorAll('.emblem-mini').forEach((el) => { el.innerHTML = small; });
+}
+function renderEmblemEditor() {
+  const E = emblemEditor, l = curEmblemLayer(), n = E.layers.length;
+  renderEmblemStage();
+  emblemEl('emblemCount').textContent = tx('emblemed.count', { n, max: EMBLEM_MAX_LAYERS });
+  emblemEl('emblemLayers').innerHTML = E.layers.map((x, i) => `<button type="button" class="${i === E.sel ? 'selected' : ''}" data-layer="${i}" aria-label="${tx('emblemed.layer', { n: i + 1 })}"><svg viewBox="-32 -32 64 64">${emblemLayerMarkup(Object.assign({}, x, { x: 0, y: 0, w: 0.9, h: 0.9 * Math.min(2, Math.max(0.4, x.h / x.w)) }))}</svg></button>`).join('') +
+    `<button type="button" class="add" id="emblemAddBtn" ${n >= EMBLEM_MAX_LAYERS ? 'disabled' : ''}>＋</button>`;
+  document.querySelectorAll('#emblemTabs [data-tab]').forEach((b) => { b.classList.toggle('selected', b.dataset.tab === E.tab); b.setAttribute('aria-pressed', String(b.dataset.tab === E.tab)); });
+  document.querySelectorAll('[data-emblem-panel]').forEach((p) => { p.hidden = p.dataset.emblemPanel !== E.tab; });
+  if (E.tab === 'part') {
+    const count = emblemPartCount();
+    emblemEl('emblemParts').innerHTML = Array.from({ length: count }, (_, i) => `<button type="button" class="${l && l.p === i ? 'selected' : ''}" data-part="${i}" aria-label="${tx('emblemed.part', { n: i + 1 })}"><svg viewBox="-32 -32 64 64">${emblemPartMarkup(i)}</svg></button>`).join('');
+  } else if (E.tab === 'color') {
+    emblemEl('emblemColors').innerHTML = EMBLEM_COLORS.map((c, i) => `<button type="button" class="${l && l.c === i ? 'selected' : ''}" data-color="${i}" style="background:${bmCss(c)}" aria-label="${tx('emblemed.color', { n: i + 1 })}"></button>`).join('');
+  } else syncEmblemSliders();
+  for (const id of ['emblemDupBtn', 'emblemMirrorBtn']) emblemEl(id).disabled = !l || n >= EMBLEM_MAX_LAYERS;
+  emblemEl('emblemFlipBtn').disabled = emblemEl('emblemDelBtn').disabled = !l;
+  emblemEl('emblemUpBtn').disabled = !l || E.sel >= n - 1;
+  emblemEl('emblemDownBtn').disabled = !l || E.sel <= 0;
+  emblemEl('emblemUndoBtn').disabled = !E.undo.length;
+  emblemEl('emblemOkBtn').disabled = !n;
+}
+function syncEmblemSliders() {
+  const l = curEmblemLayer();
+  document.querySelectorAll('#emblemSliders input').forEach((el) => {
+    el.disabled = !l;
+    if (!l) return;
+    const k = el.dataset.k;
+    el.value = k === 's' ? Math.sqrt(l.w * l.h) * 100 : k === 'r' ? (l.r > 128 ? l.r - 256 : l.r) : k === 'w' || k === 'h' ? l[k] * 100 : l[k];
+  });
+}
+function addEmblemLayer(layer) {
+  const E = emblemEditor;
+  if (E.layers.length >= EMBLEM_MAX_LAYERS) return;
+  markEmblemUndo();
+  E.layers.splice(E.sel + 1, 0, layer);
+  E.sel = Math.min(E.sel + 1, E.layers.length - 1);
+  renderEmblemEditor();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const E = emblemEditor, stage = emblemEl('emblemStage');
+  if (!stage) return;
+  const on = (id, fn) => emblemEl(id).addEventListener('click', fn);
+  on('emblemCancelBtn', closeEmblemEditor);
+  on('emblemOkBtn', () => { const code = encodeEmblem(E.layers), done = E.done; saveCustomEmblem(code); closeEmblemEditor(); if (done) done(code); });
+  on('emblemUndoBtn', () => {
+    if (!E.undo.length) return;
+    E.layers = decodeEmblem(E.undo.pop()) || [];
+    E.sel = Math.max(0, Math.min(E.sel, E.layers.length - 1));
+    renderEmblemEditor();
+  });
+  on('emblemRandomBtn', () => { markEmblemUndo(); E.layers = decodeEmblem(encodeEmblem(makeRandomEmblem(fxRandom))); E.sel = E.layers.length - 1; renderEmblemEditor(); });
+  on('emblemDupBtn', () => { const l = curEmblemLayer(); if (l) addEmblemLayer(Object.assign({}, l, { x: Math.min(40, l.x + 4), y: Math.min(40, l.y + 4) })); });
+  // 左右対称の位置に、反転した写しを置く
+  on('emblemMirrorBtn', () => { const l = curEmblemLayer(); if (l) addEmblemLayer(Object.assign({}, l, { x: -l.x, r: (256 - l.r) % 256, f: l.f ? 0 : 1 })); });
+  on('emblemFlipBtn', () => { const l = curEmblemLayer(); if (!l) return; markEmblemUndo(); l.f = l.f ? 0 : 1; renderEmblemEditor(); });
+  on('emblemDelBtn', () => { if (!curEmblemLayer()) return; markEmblemUndo(); E.layers.splice(E.sel, 1); E.sel = Math.max(0, E.sel - 1); renderEmblemEditor(); });
+  const swap = (d) => { const j = E.sel + d; if (!curEmblemLayer() || !E.layers[j]) return; markEmblemUndo(); [E.layers[E.sel], E.layers[j]] = [E.layers[j], E.layers[E.sel]]; E.sel = j; renderEmblemEditor(); };
+  on('emblemUpBtn', () => swap(1));
+  on('emblemDownBtn', () => swap(-1));
+  emblemEl('emblemTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { E.tab = b.dataset.tab; renderEmblemEditor(); } });
+  emblemEl('emblemLayers').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-layer]');
+    if (b) { E.sel = Number(b.dataset.layer); renderEmblemEditor(); return; }
+    if (e.target.closest('#emblemAddBtn')) { E.tab = 'part'; const l = curEmblemLayer(); addEmblemLayer({ p: 0, x: 0, y: 0, w: 0.6, h: 0.6, r: 0, c: l ? (l.c + 8) % EMBLEM_COLORS.length : 0, f: 0 }); }
+  });
+  emblemEl('emblemParts').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-part]');
+    if (!b) return;
+    const p = Number(b.dataset.part), l = curEmblemLayer();
+    if (!l) { addEmblemLayer({ p, x: 0, y: 0, w: 0.8, h: 0.8, r: 0, c: 0, f: 0 }); return; }
+    markEmblemUndo(); l.p = p; renderEmblemEditor();
+  });
+  emblemEl('emblemColors').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-color]'), l = curEmblemLayer();
+    if (!b || !l) return;
+    markEmblemUndo(); l.c = Number(b.dataset.color); renderEmblemEditor();
+  });
+  // スライダー: つまんでいる間は「元に戻す」1回分
+  let sliding = false;
+  emblemEl('emblemSliders').addEventListener('input', (e) => {
+    const l = curEmblemLayer(), k = e.target.dataset.k, v = Number(e.target.value);
+    if (!l || !k) return;
+    if (!sliding) { markEmblemUndo(); sliding = true; }
+    if (k === 's') { const q = v / 100 / Math.sqrt(l.w * l.h); l.w *= q; l.h *= q; } else if (k === 'w' || k === 'h') l[k] = v / 100; else l[k] = v;
+    clampEmblemLayer(l);
+    renderEmblemStage();
+  });
+  emblemEl('emblemSliders').addEventListener('change', () => { sliding = false; renderEmblemEditor(); });
+
+  // 絵の上の操作
+  stage.addEventListener('pointerdown', (e) => {
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
+    if (!E.touches.size) { E.moved = false; const hit = document.elementFromPoint(e.clientX, e.clientY), g = hit && hit.closest('[data-i]'); E.hit = g ? Number(g.dataset.i) : null; }
+    E.touches.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+  });
+  stage.addEventListener('pointermove', (e) => {
+    const t = E.touches.get(e.pointerId), l = curEmblemLayer();
+    if (!t || !l) return;
+    if (!E.moved) {
+      if (Math.hypot(e.clientX - t.x0, e.clientY - t.y0) < 5) return;
+      E.moved = true; markEmblemUndo(); E.free = { x: l.x, y: l.y };
+    }
+    const unit = 64 / stage.clientWidth, other = [...E.touches.values()].find((q) => q !== t), share = other ? 0.5 : 1;
+    if (other) {
+      const a0 = Math.atan2(t.y - other.y, t.x - other.x), a1 = Math.atan2(e.clientY - other.y, e.clientX - other.x);
+      const q = Math.hypot(e.clientX - other.x, e.clientY - other.y) / Math.max(20, Math.hypot(t.x - other.x, t.y - other.y));
+      l.w *= q; l.h *= q; l.r += (a1 - a0) / (Math.PI * 2) * 256;
+    }
+    E.free.x += (e.clientX - t.x) * unit * share; E.free.y += (e.clientY - t.y) * unit * share;
+    // 中心の近くでは吸い付く（左右対称に置きやすくする）
+    l.x = Math.abs(E.free.x) < 1.2 ? 0 : E.free.x; l.y = Math.abs(E.free.y) < 1.2 ? 0 : E.free.y;
+    clampEmblemLayer(l);
+    t.x = e.clientX; t.y = e.clientY;
+    renderEmblemStage();
+  });
+  const up = (e) => {
+    if (!E.touches.delete(e.pointerId) || E.touches.size) return;
+    if (!E.moved && e.type === 'pointerup' && E.hit !== null) E.sel = E.hit;   // 動かさなければ、触ったパーツを選ぶ
+    renderEmblemEditor();
+  };
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
 });
   </script>
   <script type="text/plain" id="bm-game-bundle">
@@ -33418,9 +33930,8 @@ function getEmblemImage(index, colorHex = '#bae6fd', accentHex = '#fbbf24') {
   const key = `${index}|${colorHex}|${accentHex}`;
   let img = _emblemImageCache.get(key);
   if (img) return img;
-  const i = Math.max(0, Math.min(PILOT_EMBLEMS.length - 1, index | 0));
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-32 -32 64 64" width="128" height="128" color="${colorHex}" fill="${colorHex}">` +
-    `<style>.em-a{fill:${accentHex}}</style>${PILOT_EMBLEMS[i]}</svg>`;
+    `<style>.em-a{fill:${accentHex}}</style>${emblemMarkup(index)}</svg>`;
   img = new Image();
   img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   _emblemImageCache.set(key, img);
@@ -34037,7 +34548,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
     e.mech.netMirror = false; e.mech.netPrevVis = 0; e.mech.netKickSerial = undefined;
     const p = BMNet.peerProfile;
     e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
-    e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), emblem: p && Number.isInteger(p.emblem) ? p.emblem : 0 };
+    e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), get emblem() { return netPeerEmblem(p); } };
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }

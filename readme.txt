@@ -1,3 +1,7 @@
+Ver.1.02.00236.20261223_02-43-29
+- Emblem editor: create your own emblem by layering up to 16 parts (54 parts, 16 colors) from the pilot registration window. Drag to move, two fingers to resize and rotate, sliders for fine adjustment, mirror copy, undo and random. The emblem is stored as numbers, not an image, so it fits in the signed player card. Loading image files is intentionally not supported.
+- You can hide the emblem of a specific player: from the community map / list details, or from the ready screen of Local VS. A neutral mark is shown instead. The setting stays on your device and is not sent to anyone.
+
 Ver.1.02.00235.20261223_02-27-47
 - Community map: new layout. Players are grouped into separate "islands" by who plays with whom, instead of being lined up on rings (which turned into one big circle with many players). Islands with your deepest bonds are closest to you.
 - Matches between groups are drawn as one band between the islands: thicker = stronger ties, color = the most common relationship. Lines from you are fainter for shallow bonds. Selecting a player shows that player's individual lines.

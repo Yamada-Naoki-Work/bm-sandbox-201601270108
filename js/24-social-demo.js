@@ -27,7 +27,7 @@ function createSocialDemo(seed = 20261223) {
   const addPerson = (group) => {
     const id = 'demo-' + String(people.length).padStart(4, '0');
     const matches = ri(4, 260), wins = Math.round(matches * (0.3 + rnd() * 0.4));
-    world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
+    world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: rnd() < 0.55 ? encodeEmblem(makeRandomEmblem(rnd)) : ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
       stats: { matches, wins, losses: matches - wins, kills: Math.round(matches * (1 + rnd() * 3)), deaths: Math.round(matches * (1 + rnd() * 2)) } };
     people.push(id); group.push(id);
   };

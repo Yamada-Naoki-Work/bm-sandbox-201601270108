@@ -190,6 +190,8 @@
 | social.badge_observed | 観戦 | Observed |
 | social.badge_updated | 更新 | Updated |
 | social.row_record | {w}勝 {l}敗 | {w}W {l}L |
+| social.emblem_hide | この人のエンブレムを隠す | Hide this emblem |
+| social.emblem_show | この人のエンブレムを表示 | Show this emblem |
 | social.show_on_map | マップで見る | Show on map |
 | social.list_empty | まだ誰も観測していません。対戦すると、相手とその友人がここに並びます | No one observed yet. Play a match to see opponents and their friends here |
 | social.list_none | 当てはまる人はいません | No matching players |
@@ -203,6 +205,38 @@
 | social.rel_acquaintance | 顔見知り | Acquaintance |
 | social.legend_foe | ライバル・天敵 | Rival / Nemesis |
 | social.legend_bond | 太いほど深い絆 | Thicker = deeper bond |
+
+## エンブレムエディタ
+
+| キー | ja | en |
+|---|---|---|
+| emblemed.title | エンブレム | Emblem |
+| emblemed.make | エンブレムを作る | Create an emblem |
+| emblemed.edit | 作ったエンブレムを編集 | Edit your emblem |
+| emblemed.mine | 自分で作ったエンブレム | Your emblem |
+| emblemed.cancel | やめる | Cancel |
+| emblemed.undo | 戻す | Undo |
+| emblemed.random | おまかせ | Random |
+| emblemed.layers | 重ね順（右ほど手前） | Order (right = front) |
+| emblemed.count | {n} / {max}枚 | {n} / {max} |
+| emblemed.layer | {n}枚目 | Layer {n} |
+| emblemed.part | パーツ{n} | Part {n} |
+| emblemed.color | 色{n} | Color {n} |
+| emblemed.down | 奥へ | Back |
+| emblemed.up | 手前へ | Front |
+| emblemed.flip | 反転 | Flip |
+| emblemed.dup | 複製 | Duplicate |
+| emblemed.mirror | 対称に複製 | Mirror copy |
+| emblemed.del | 削除 | Delete |
+| emblemed.tab_part | パーツ | Parts |
+| emblemed.tab_color | 色 | Color |
+| emblemed.tab_adjust | 調整 | Adjust |
+| emblemed.size | 大きさ | Size |
+| emblemed.rot | 回転 | Rotate |
+| emblemed.x | 左右 | X |
+| emblemed.y | 上下 | Y |
+| emblemed.w | 横幅 | Width |
+| emblemed.h | 高さ | Height |
 
 ## パイロット登録
 

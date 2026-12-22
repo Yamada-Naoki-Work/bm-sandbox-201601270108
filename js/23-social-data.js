@@ -27,12 +27,19 @@ const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'f
 const SOCIAL_STAT_KEYS = ['matches', 'wins', 'losses', 'kills', 'deaths'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [] };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [] };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
 function socialPairKey(x, y) { return x < y ? x + '|' + y : y + '|' + x; }
 function socialPairOther(rec, id) { return rec.a === id ? rec.b : rec.a; }
+
+// エンブレムを隠した相手（この端末だけの設定。相手にも、ほかの人にも伝わらない）
+function setSocialEmblemHidden(store, id, hide) {
+  store.hiddenEmblems = store.hiddenEmblems.filter((x) => x !== id);
+  if (hide) store.hiddenEmblems.push(id);
+}
+function socialEmblem(store, card) { return card && store.hiddenEmblems.includes(card.id) ? 'hidden' : card ? card.emblem : 0; }
 
 // ---------------------------------------------------------------- 絆と関係
 function socialMatchCount(rec) { return rec.ally + rec.enemy + rec.ffa; }
@@ -215,7 +222,7 @@ function isSocialCount(n) { return Number.isInteger(n) && n >= 0 && n < 1e7; }
 function cleanSocialCard(c) {
   if (!c || !SOCIAL_ID_RE.test(c.id) || !Number.isInteger(c.rev) || c.rev < 0) return null;
   if (typeof c.name !== 'string' || typeof c.mech !== 'string' || !isValidPilotName(c.name) || !isValidPilotName(c.mech)) return null;
-  if (!Number.isInteger(c.emblem) || c.emblem < 0 || c.emblem >= PILOT_EMBLEMS.length) return null;
+  if (!isValidEmblem(c.emblem)) return null;
   if (!SOCIAL_DATE_RE.test(c.updated) || !c.stats || !SOCIAL_STAT_KEYS.every((k) => isSocialCount(c.stats[k]))) return null;
   const out = { id: c.id, name: cleanPilotName(c.name), mech: cleanPilotName(c.mech), emblem: c.emblem, stats: {}, rev: c.rev, updated: c.updated, relay: c.relay !== false };
   for (const k of SOCIAL_STAT_KEYS) out.stats[k] = c.stats[k];
@@ -387,6 +394,7 @@ async function parseSocialData(text) {
   }
   for (const [k, v] of Object.entries(d.store.first || {})) if (SOCIAL_DATE_RE.test(v)) store.first[k] = v;
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
+  if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
   return { store, priv: d.priv };
 }
 async function importSocialData(text) {

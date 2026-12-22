@@ -53,8 +53,7 @@ function pilotEmblemName(i) {
 }
 
 function pilotEmblemSvg(index, extraClass = '') {
-  const i = Math.max(0, Math.min(PILOT_EMBLEMS.length - 1, index | 0));
-  return `<svg class="pilot-emblem ${extraClass}" viewBox="-32 -32 64 64" aria-hidden="true">${PILOT_EMBLEMS[i]}</svg>`;
+  return `<svg class="pilot-emblem ${extraClass}" viewBox="-32 -32 64 64" aria-hidden="true">${emblemMarkup(index)}</svg>`;
 }
 
 // 全角 2・半角 1 で数える（半角: ASCII の表示文字と半角カナ）
@@ -86,7 +85,7 @@ let pilotProfile = null;   // { pilot, mech, emblem } 未登録なら null
     const raw = window.localStorage && window.localStorage.getItem(PILOT_PROFILE_STORAGE_KEY);
     if (!raw) return;
     const p = JSON.parse(raw);
-    if (p && isValidPilotName(p.pilot) && isValidPilotName(p.mech) && Number.isInteger(p.emblem) && p.emblem >= 0 && p.emblem < PILOT_EMBLEMS.length) {
+    if (p && isValidPilotName(p.pilot) && isValidPilotName(p.mech) && isValidEmblem(p.emblem)) {
       pilotProfile = { pilot: cleanPilotName(p.pilot), mech: cleanPilotName(p.mech), emblem: p.emblem };
     }
   } catch (_) { /* 保存領域が使えない環境では毎回入力になる */ }
@@ -142,8 +141,12 @@ function renderPilotSetupEmblems() {
   grid.innerHTML = PILOT_EMBLEMS.map((_, i) =>
     `<button type="button" class="pilot-emblem-btn${i === pilotSetupEmblem ? ' selected' : ''}" data-emblem="${i}" aria-label="${pilotEmblemName(i)}">${pilotEmblemSvg(i)}</button>`
   ).join('');
+  // 自分で作ったエンブレム（あれば）と、エディタを開くボタン
+  const mine = isCustomEmblem(pilotSetupEmblem) ? pilotSetupEmblem : loadCustomEmblem();
+  grid.insertAdjacentHTML('beforeend', (mine ? `<button type="button" class="pilot-emblem-btn${mine === pilotSetupEmblem ? ' selected' : ''}" data-custom="${mine}" aria-label="${tx('emblemed.mine')}">${pilotEmblemSvg(mine)}</button>` : '') +
+    `<button type="button" class="menu-area-btn pilot-emblem-make" id="pilotEmblemMakeBtn">${mine ? tx('emblemed.edit') : tx('emblemed.make')}</button>`);
   const nameEl = document.getElementById('pilotEmblemName');
-  if (nameEl) nameEl.textContent = pilotEmblemName(pilotSetupEmblem);
+  if (nameEl) nameEl.textContent = isCustomEmblem(pilotSetupEmblem) ? tx('emblemed.mine') : pilotEmblemName(pilotSetupEmblem);
 }
 function updatePilotCounter(input, counter) {
   const u = pilotNameUnits(cleanPilotName(input.value));
@@ -178,9 +181,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (!isTextInputFocused()) resetPageScroll(); });
   window.addEventListener('scroll', () => { if (!isTextInputFocused() && (window.scrollY !== 0 || window.scrollX !== 0)) window.scrollTo(0, 0); });
   document.getElementById('pilotEmblemGrid').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-emblem]');
+    if (e.target.closest('#pilotEmblemMakeBtn')) {
+      openEmblemEditor(isCustomEmblem(pilotSetupEmblem) ? pilotSetupEmblem : loadCustomEmblem() || pilotSetupEmblem, (code) => { pilotSetupEmblem = code; renderPilotSetupEmblems(); });
+      return;
+    }
+    const b = e.target.closest('[data-emblem], [data-custom]');
     if (!b) return;
-    pilotSetupEmblem = Number(b.dataset.emblem) || 0;
+    pilotSetupEmblem = b.dataset.custom || Number(b.dataset.emblem) || 0;
     renderPilotSetupEmblems();
   });
   document.getElementById('pilotSetupOkBtn').addEventListener('click', () => {

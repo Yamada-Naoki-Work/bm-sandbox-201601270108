@@ -39,6 +39,7 @@ js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
 js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD
 js/14-weapons-config.js     武器名の表示補助・チューニング値・トースト表示
+js/14b-emblem.js            エンブレムのデータ（パーツ・色・数値と文字列の変換）と描画
 js/15-pilot-profile.js      パイロット登録（パイロット名・機体名・エンブレム8種）とインゲームの常時表示
 js/16-home-install.js       メインメニューの「ホーム画面に追加」（manifest.webmanifest・icons/ を使う）
 js/17-version-check.js      起動時に最新版（version.json）と比べ、古ければ読み直す
@@ -52,6 +53,7 @@ js/23-social-data.js        ソーシャル機能の土台（プレイヤーID�
 js/24-social-demo.js        コミュニティマップの試作用の架空プレイヤー（対人VS とつないだら削除する）
 js/25-social-map.js         コミュニティマップ（自分を中心にしたつながりの表示・広がりの再生）
 js/26-social-list.js        プレイヤーリスト（コミュニティ画面の「リスト」。並べ替え・絞り込み・検索・今回の変化）
+js/27-emblem-editor.js      エンブレムエディタ（パーツを最大16枚重ねて作る）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ

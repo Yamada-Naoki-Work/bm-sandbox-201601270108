@@ -213,7 +213,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
     e.mech.netMirror = false; e.mech.netPrevVis = 0; e.mech.netKickSerial = undefined;
     const p = BMNet.peerProfile;
     e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
-    e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), emblem: p && Number.isInteger(p.emblem) ? p.emblem : 0 };
+    e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), get emblem() { return netPeerEmblem(p); } };
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
