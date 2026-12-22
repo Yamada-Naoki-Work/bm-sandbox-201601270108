@@ -180,8 +180,9 @@ function updateReticleConvergenceVisual(progress, isLocked) {
 }
 
 const LOCK_ACQUIRE_SNAP_DURATION = 0.04;
-// ---- 安定射撃モードの肩越しズーム ------------------------------------------------------
-// 安定射撃モード中に指をロングタップ／スワイプしているあいだ（isStableBurstAiming）、カメラを肩越しに寄せて画角を狭め、
+// ---- 肩越しズーム ------------------------------------------------------
+// カバー中に指をロングタップ／スワイプしているあいだ（isStableBurstAiming かつカバー中）、カメラを肩越しに寄せて画角を狭め、
+// （安定射撃モードは警戒射撃の範囲を見せるためズームしない。00211）
 // 正確に狙えるようにする。springCam.stableZoom（0〜1）でなめらかに切り替える（14-simulation.js の updateChaseCamera）
 const STABLE_ZOOM_DIST = 0.42;      // カメラの距離 ×(1 - これ)
 const STABLE_ZOOM_SHOULDER = 0.12;  // 肩の横ずらし ×(1 + これ)

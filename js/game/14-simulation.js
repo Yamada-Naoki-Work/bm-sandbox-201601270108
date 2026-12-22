@@ -1129,8 +1129,8 @@ function updateChaseCamera(dt) {
 
   const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
   const vpNow = updateCameraLayout(dt);
-  // 安定射撃モードの肩越しズーム（09-player-camera.js）
-  const zoomTarget = isStableBurstAiming() ? 1 : 0;
+  // 肩越しズーム（09-player-camera.js）。カバー中だけ。安定射撃モード（警戒射撃）ではズームしない（00211）
+  const zoomTarget = isStableBurstAiming() && isCoverActive(mech) ? 1 : 0;
   springCam.stableZoom += (zoomTarget - springCam.stableZoom) * (1.0 - Math.exp(-STABLE_ZOOM_RATE * dt));
   if (Math.abs(springCam.stableZoom - zoomTarget) < 0.002) springCam.stableZoom = zoomTarget;
 

@@ -1031,18 +1031,21 @@ const alertFire = {
   active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中）
   radiusPx: 0,             // いまの半径（入ったときはロックオン範囲の円から広がる）
   grow: 0,                 // 広がるアニメーションの進み（0〜1）
+  spin: 0,                 // 円の目盛り・点線の回転（ラジアン。一定の速さで回り続ける）
   captureRing: false,      // メインターゲットを捕まえる円になっている（ロックオンしていない間）＝光彩を付ける
   subs: [],                // サブターゲット（敵）
   arms: { LEFT: { target: null, dist: 0, sub: false }, RIGHT: { target: null, dist: 0, sub: false } }
 };
 const _alertTmp = new THREE.Vector3();
 
+const ALERT_FIRE_SPIN_RATE = 0.45;   // 警戒射撃範囲の円の回る速さ（ラジアン/秒、時計回り）
 const ALERT_FIRE_GROW_TIME = 0.35;   // 警戒射撃に入ったとき、ロックオン範囲の円から警戒射撃範囲へ広がる時間（秒）
 function updateAlertFire(mainTarget, dt = 0) {
   // 安定射撃モードの固定中だけ（カバー中は対象外）
   const stance = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && isStableBurstAnchored(mech) && !isCoverActive(mech);
   alertFire.active = stance;
   alertFire.grow = stance ? Math.min(1, alertFire.grow + dt / ALERT_FIRE_GROW_TIME) : 0;
+  alertFire.spin = (alertFire.spin + dt * ALERT_FIRE_SPIN_RATE) % (Math.PI * 2);
   const g = 1 - Math.pow(1 - alertFire.grow, 3);   // はじめ速く、終わりはゆっくり
   alertFire.radiusPx = stance ? THREE.MathUtils.lerp(RETICLE_RING_RADIUS_PX, RETICLE_RING_RADIUS_PX * ALERT_FIRE_RANGE_MUL, g) : 0;
   alertFire.captureRing = stance && !mainTarget;

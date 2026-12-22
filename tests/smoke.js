@@ -1025,7 +1025,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 18. 安定射撃モード: 肩越しズーム・ロックオンなしでは射線を出さない／ジャンプの着地で JUMP が残らない ---
+  // --- 18. 安定射撃モード: ズームしない・ロックオンなしでは射線を出さない／ジャンプの着地で JUMP が残らない ---
   if (want('18')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
@@ -1089,7 +1089,7 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('ジャンプの着地で JUMP が残らない', r.jumped === 'JUMP' && r.afterLanding === 'IDLE', r);
-    check('安定射撃: 指を触れているあいだは肩越しにズーム（画角・距離が縮む）', r.phase === 'ANCHORED' && r.zoom.z > 0.95 && r.zoom.fovRatio < 0.75 && r.zoom.distRatio < 0.75, r.zoom);
+    check('安定射撃: 指を触れていてもズームしない（警戒射撃の範囲を見せる。ズームはカバー中だけ）', r.phase === 'ANCHORED' && r.zoom.z === 0 && r.zoom.fovRatio > 0.95, r.zoom);
     check('安定射撃: ロックオンしていなければ指を触れていても射線は出さない（マニュアル射撃は削除）', !r.grLine.visible && !r.directLine.visible, r);
     check('安定射撃: 指を離すとモードは続くがマニュアル射撃は止まり、ズームも戻る',
       r.released.phase === 'ANCHORED' && r.released.shots === 0 && r.released.zoom === 0 && !/MANUAL/.test(r.released.tag) && !r.released.lineVisible, r.released);
@@ -2637,6 +2637,7 @@ async function openPage(browser, opts = {}) {
       // ロックオンしていないので、警戒射撃範囲が捕まえる円（光彩あり）、レティクルの円の光彩は消える
       out.grow = { first: radii[0], max: Math.max(...radii), increasing: radii.every((v, i) => i === 0 || v >= radii[i - 1]), n: radii.length };
       out.unlockedRing = { capture: alertFire.captureRing, cls: reticleBox.classList.contains('alert-capture') };
+      { const s0 = alertFire.spin; window.__step(30); out.spin = +(((alertFire.spin - s0) + Math.PI * 2) % (Math.PI * 2)).toFixed(3); }
       resetLockState(main);
       window.__step(1);
       out.lockedRing = { capture: alertFire.captureRing, cls: reticleBox.classList.contains('alert-capture') };
@@ -2713,6 +2714,7 @@ async function openPage(browser, opts = {}) {
     check('警戒射撃: 入るとロックオン範囲の円（46px）から警戒射撃範囲（138px）へ広がる', r.grow.n > 10 && r.grow.first < 80 && r.grow.max === 138 && r.grow.increasing, r.grow);
     check('警戒射撃: ロックオンしていない間は警戒射撃範囲が捕まえる円（光彩、レティクルの円の光彩は消す）、ロックオン中は戻る', r.unlockedRing.capture && r.unlockedRing.cls && !r.lockedRing.capture && !r.lockedRing.cls, r);
     check('警戒射撃: ロックオンしていない間は警戒射撃範囲の中ならロックオンできる', r.subSd > 70 && r.captureSub, r);
+    check('警戒射撃: 範囲の円の目盛りは一定の速さで回り続ける', Math.abs(r.spin - 0.45 * 30 / 60) < 0.02, r);
     check('警戒射撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

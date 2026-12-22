@@ -1,3 +1,7 @@
+Ver.1.02.00211
+- Alert fire range marker: its dashes and tick marks now rotate continuously at a constant speed.
+- Stable Burst Mode no longer zooms the camera (over-the-shoulder zoom) when entering alert fire; the zoom remains only in cover.
+
 Ver.1.02.00210
 - Alert fire: on entering, the alert range ring grows from the lock-on ring (46 px) to its full size (138 px) over 0.35 s.
 - While no main target is locked in alert fire, the alert range becomes the lock-on capture range: its ring gets the same glow as the lock-on ring, and the reticle's lock-on ring loses its glow. Once locked, the ring returns to the dashed, glowless look.

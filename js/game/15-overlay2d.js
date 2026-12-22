@@ -777,14 +777,18 @@ function drawAlertFireRange(ctx, cssW, cssH) {
     ctx.lineWidth = 1.5;
     ctx.setLineDash([]);
   }
+  // 点線と目盛りは一定の速さで回り続ける（alertFire.spin）
+  ctx.lineDashOffset = -alertFire.spin * r;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
   ctx.strokeStyle = bmRgba('sky-400', 0.7);
   ctx.beginPath();
-  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+  for (let k = 0; k < 4; k++) {
+    const a = alertFire.spin + k * Math.PI / 2, dx = Math.cos(a), dy = Math.sin(a);
     ctx.moveTo(cx + dx * (r - 6), cy + dy * (r - 6));
     ctx.lineTo(cx + dx * (r + 6), cy + dy * (r + 6));
   }

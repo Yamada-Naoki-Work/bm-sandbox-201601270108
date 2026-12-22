@@ -2885,7 +2885,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00210.20261222_12-43-19</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00211.20261222_12-50-44</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -24865,8 +24865,9 @@ function updateReticleConvergenceVisual(progress, isLocked) {
 }
 
 const LOCK_ACQUIRE_SNAP_DURATION = 0.04;
-// ---- 安定射撃モードの肩越しズーム ------------------------------------------------------
-// 安定射撃モード中に指をロングタップ／スワイプしているあいだ（isStableBurstAiming）、カメラを肩越しに寄せて画角を狭め、
+// ---- 肩越しズーム ------------------------------------------------------
+// カバー中に指をロングタップ／スワイプしているあいだ（isStableBurstAiming かつカバー中）、カメラを肩越しに寄せて画角を狭め、
+// （安定射撃モードは警戒射撃の範囲を見せるためズームしない。00211）
 // 正確に狙えるようにする。springCam.stableZoom（0〜1）でなめらかに切り替える（14-simulation.js の updateChaseCamera）
 const STABLE_ZOOM_DIST = 0.42;      // カメラの距離 ×(1 - これ)
 const STABLE_ZOOM_SHOULDER = 0.12;  // 肩の横ずらし ×(1 + これ)
@@ -29558,18 +29559,21 @@ const alertFire = {
   active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中）
   radiusPx: 0,             // いまの半径（入ったときはロックオン範囲の円から広がる）
   grow: 0,                 // 広がるアニメーションの進み（0〜1）
+  spin: 0,                 // 円の目盛り・点線の回転（ラジアン。一定の速さで回り続ける）
   captureRing: false,      // メインターゲットを捕まえる円になっている（ロックオンしていない間）＝光彩を付ける
   subs: [],                // サブターゲット（敵）
   arms: { LEFT: { target: null, dist: 0, sub: false }, RIGHT: { target: null, dist: 0, sub: false } }
 };
 const _alertTmp = new THREE.Vector3();
 
+const ALERT_FIRE_SPIN_RATE = 0.45;   // 警戒射撃範囲の円の回る速さ（ラジアン/秒、時計回り）
 const ALERT_FIRE_GROW_TIME = 0.35;   // 警戒射撃に入ったとき、ロックオン範囲の円から警戒射撃範囲へ広がる時間（秒）
 function updateAlertFire(mainTarget, dt = 0) {
   // 安定射撃モードの固定中だけ（カバー中は対象外）
   const stance = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && isStableBurstAnchored(mech) && !isCoverActive(mech);
   alertFire.active = stance;
   alertFire.grow = stance ? Math.min(1, alertFire.grow + dt / ALERT_FIRE_GROW_TIME) : 0;
+  alertFire.spin = (alertFire.spin + dt * ALERT_FIRE_SPIN_RATE) % (Math.PI * 2);
   const g = 1 - Math.pow(1 - alertFire.grow, 3);   // はじめ速く、終わりはゆっくり
   alertFire.radiusPx = stance ? THREE.MathUtils.lerp(RETICLE_RING_RADIUS_PX, RETICLE_RING_RADIUS_PX * ALERT_FIRE_RANGE_MUL, g) : 0;
   alertFire.captureRing = stance && !mainTarget;
@@ -30742,8 +30746,8 @@ function updateChaseCamera(dt) {
 
   const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
   const vpNow = updateCameraLayout(dt);
-  // 安定射撃モードの肩越しズーム（09-player-camera.js）
-  const zoomTarget = isStableBurstAiming() ? 1 : 0;
+  // 肩越しズーム（09-player-camera.js）。カバー中だけ。安定射撃モード（警戒射撃）ではズームしない（00211）
+  const zoomTarget = isStableBurstAiming() && isCoverActive(mech) ? 1 : 0;
   springCam.stableZoom += (zoomTarget - springCam.stableZoom) * (1.0 - Math.exp(-STABLE_ZOOM_RATE * dt));
   if (Math.abs(springCam.stableZoom - zoomTarget) < 0.002) springCam.stableZoom = zoomTarget;
 
@@ -31685,14 +31689,18 @@ function drawAlertFireRange(ctx, cssW, cssH) {
     ctx.lineWidth = 1.5;
     ctx.setLineDash([]);
   }
+  // 点線と目盛りは一定の速さで回り続ける（alertFire.spin）
+  ctx.lineDashOffset = -alertFire.spin * r;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.stroke();
   ctx.shadowBlur = 0;
   ctx.setLineDash([]);
+  ctx.lineDashOffset = 0;
   ctx.strokeStyle = bmRgba('sky-400', 0.7);
   ctx.beginPath();
-  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+  for (let k = 0; k < 4; k++) {
+    const a = alertFire.spin + k * Math.PI / 2, dx = Math.cos(a), dy = Math.sin(a);
     ctx.moveTo(cx + dx * (r - 6), cy + dy * (r - 6));
     ctx.lineTo(cx + dx * (r + 6), cy + dy * (r + 6));
   }
