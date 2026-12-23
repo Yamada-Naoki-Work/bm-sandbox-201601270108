@@ -831,7 +831,9 @@ function updateMechGauge(cssW, cssH) {
   mechGaugeLineShade.setAttribute('d', d);
   mechGaugeDot.setAttribute('cx', f(ax));
   mechGaugeDot.setAttribute('cy', f(ay));
-  mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})${layout.s !== 1 ? ` scale(${layout.s})` : ''}`);
+  const t = `translate(${f(cx)} ${f(cy)})${layout.s !== 1 ? ` scale(${layout.s})` : ''}`;
+  mechGaugeRing.setAttribute('transform', t);
+  mechGaugeTexts.setAttribute('transform', t);
 }
 
 function drawOverlay2D() {

@@ -13,7 +13,7 @@
 
 const hudEditor = {
   open: false, sel: 'weapon', preview: false,
-  boxes: [],                      // { key, sx: 指の横の動きに対する x の向き, x, y, w, h }
+  boxes: [],                      // { key, sx, sy: 指の動き（px）→ x, y の値の倍率（向き込み）, x, y, w, h }
   undo: [], pointers: new Map(), drag: null, saved: null, panelFar: false
 };
 // 枠の大きさを測る要素（部品ごと。[要素の並び] が枠1つ。コンパスは描画の寸法から求める）
@@ -22,6 +22,10 @@ const HUD_EDIT_BOX = {
   boost: [['bottomArcBg', 'lowBoostAlert']],
   locktag: [['reticleTag']],
   gauge: [['mechGaugeRing']],
+  shield_pct: [['shieldArcPct']],
+  armor_pct: [['armorArcPct']],
+  shield_label: [['shieldGaugeLabel']],
+  armor_label: [['armorGaugeLabel']],
   toast: [['actionToast']],
   comms: [['commsHud']],
   timer: [['mode120TimerBanner']],
@@ -157,7 +161,7 @@ function measureHudBoxes(w) {
     if (HUD_EDIT_RESPAWN.includes(p.key) && !HUD_EDIT_RESPAWN.includes(E.sel)) continue;
     if (p.key === 'compass') {
       const r = getCompassRect(w);
-      E.boxes.push({ key: p.key, sx: 1, ...r });
+      E.boxes.push({ key: p.key, sx: 1, sy: 1, ...r });
       continue;
     }
     HUD_EDIT_BOX[p.key].forEach((ids, n) => {
@@ -169,7 +173,8 @@ function measureHudBoxes(w) {
         if (!(r.width > 0 && r.height > 0)) continue;
         x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
       }
-      if (x1 > x0) E.boxes.push({ key: p.key, sx: p.key === 'weapon' && n === 0 ? -1 : getHudSign(p.key), x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+      const k = p.svg ? 1 / getHudPart('gauge').s : 1;   // 自機ゲージの文字は、円と一緒に拡大縮小される
+      if (x1 > x0) E.boxes.push({ key: p.key, sx: k * (p.key === 'weapon' && n === 0 ? -1 : getHudSign(p.key)), sy: k, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     });
   }
 }
@@ -222,7 +227,7 @@ function commitHudEdit() {
 function moveHudPart(from, box, dx, dy) {
   const { w, h } = getViewportSize(), m = 16, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
   const lim = (d, c, size) => Math.min(Math.max(size - m - c, 0), Math.max(Math.min(m - c, 0), d));
-  setHudPart(hudEditor.sel, { x: from.x + lim(dx, cx, w) * box.sx, y: from.y + lim(dy, cy, h) });
+  setHudPart(hudEditor.sel, { x: from.x + lim(dx, cx, w) * box.sx, y: from.y + lim(dy, cy, h) * box.sy });
 }
 
 function hitHudBox(px, py) {
@@ -230,7 +235,9 @@ function hitHudBox(px, py) {
   for (const b of hudEditor.boxes) {
     const ex = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.w) / 2), ey = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.h) / 2);
     if (px < b.x - ex || px > b.x + b.w + ex || py < b.y - ey || py > b.y + b.h + ey) continue;
-    const score = b.key === hudEditor.sel ? -1 : b.w * b.h;   // 重なっているときは、選んでいる部品 → 小さい部品の順
+    // 重なっているときは、選んでいる部品 → 枠の中に触れた小さい部品 → 枠が近い部品の順
+    const off = Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
+    const score = b.key === hudEditor.sel ? -1 : off > 0 ? 1e6 + off : b.w * b.h;
     if (score < bestScore) { best = b; bestScore = score; }
   }
   return best;

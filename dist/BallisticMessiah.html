@@ -1120,7 +1120,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   pointer-events: none;
   z-index: 6;
 }
-/* 濃さはまとめて #mechGauge の opacity で決める（ふだん 0.4、値が変わっているあいだ 0.8。13-hud-arcs.js） */
+/* 濃さは #mechGaugeBody と文字それぞれの opacity で決める（ふだん 0.4、値が変わっているあいだ 0.8。13-hud-arcs.js） */
 .mech-gauge-line { fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
 .mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
@@ -1128,23 +1128,23 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .mech-gauge-rim { fill: none; stroke: rgb(var(--c-slate-400)); stroke-width: 1; opacity: 0.5; }
 /* 円は、半径の半分の円を半径と同じ太さの線で描いて扇形に減らす（13-hud-arcs.js の SHIELD_PIE_RADIUS・ARMOR_PIE_RADIUS とそろえる） */
 .shield-pie { fill: none; stroke-width: 30; }
-.armor-pie { fill: none; stroke-width: 24; }
+.armor-pie { fill: none; stroke-width: 15; }
 .armor-pie.low-armor-blink { animation: armorPieLowBlink 0.5s steps(2, end) infinite; }
 @keyframes armorPieLowBlink {   /* 赤のまま、はっきり明滅させる */
   0% { stroke-opacity: 0.8; }
   100% { stroke-opacity: 0; }
 }
-.mech-gauge-pct {
+.mech-gauge-text {
   font-size: 10px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  text-anchor: start;
+  text-anchor: middle;
   stroke: rgb(var(--c-slate-950));
   stroke-width: 2.5;
   stroke-linejoin: round;
   paint-order: stroke;
 }
-.mech-gauge-pct.shield { text-anchor: end; }
+.mech-gauge-text.label { font-size: 7px; stroke-width: 2; }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
 .arc-damage {
@@ -3377,15 +3377,22 @@ body.killcam .reticle-box { visibility: hidden; }
           <rect x="-90" y="-90" width="180" height="180" fill="url(#shieldPieFade)" />
         </mask>
       </defs>
-      <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
-      <path id="mechGaugeLine" class="mech-gauge-line" />
-      <circle id="mechGaugeDot" class="mech-gauge-dot" r="1.6" />
-      <g id="mechGaugeRing">
-        <circle class="mech-gauge-rim" r="29.5" />
-        <g mask="url(#shieldPieMask)"><path id="shieldArcFill" class="shield-pie" /></g>
-        <path id="armorArcFill" class="armor-pie" />
-        <text id="shieldArcPct" class="mech-gauge-pct shield" x="-1.5" y="30">100%</text>
-        <text id="armorArcPct" class="mech-gauge-pct" x="1.5" y="30">100%</text>
+      <g id="mechGaugeBody">
+        <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
+        <path id="mechGaugeLine" class="mech-gauge-line" />
+        <circle id="mechGaugeDot" class="mech-gauge-dot" r="1.6" />
+        <g id="mechGaugeRing">
+          <circle class="mech-gauge-rim" r="29.5" />
+          <g mask="url(#shieldPieMask)"><path id="shieldArcFill" class="shield-pie" /></g>
+          <path id="armorArcFill" class="armor-pie" />
+        </g>
+      </g>
+      <!-- 文字は1つずつ HUDエディタで動かせる（位置は 07b-hud-layout.js の svg。円と一緒に動く） -->
+      <g id="mechGaugeTexts">
+        <text id="shieldArcPct" class="mech-gauge-text" y="3.6">100%</text>
+        <text id="armorArcPct" class="mech-gauge-text" y="3.6">100%</text>
+        <text id="shieldGaugeLabel" class="mech-gauge-text label" y="2.5" data-i18n="hud.gauge_shield">SHIELD</text>
+        <text id="armorGaugeLabel" class="mech-gauge-text label" y="2.5" data-i18n="hud.gauge_armor">ARMOR</text>
       </g>
     </svg>
 
@@ -3611,7 +3618,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00290.20261223_23-03-35</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00291.20261223_23-29-22</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3959,6 +3966,8 @@ const BM_TEXTS = {
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
     'hud.fire': 'FIRE',
+    'hud.gauge_armor': 'ARMOR',
+    'hud.gauge_shield': 'SHIELD',
     'hud.low_boost': 'LOW BOOST',
     'hud.overheat': 'OVERHEAT',
     'hud.ready': 'READY',
@@ -3973,6 +3982,8 @@ const BM_TEXTS = {
     'hudedit.landscape': '横画面',
     'hudedit.no_change': 'まだ何も変えていません',
     'hudedit.open_btn': '📐 HUDエディタ',
+    'hudedit.p_armor_label': '文字 ARMOR',
+    'hudedit.p_armor_pct': 'アーマーの%',
     'hudedit.p_badge': '名前とエンブレム',
     'hudedit.p_boost': 'ブースト',
     'hudedit.p_buttons': '右上のボタン',
@@ -3982,6 +3993,8 @@ const BM_TEXTS = {
     'hudedit.p_gauge': '自機ゲージ',
     'hudedit.p_killer': '撃破者の表示',
     'hudedit.p_locktag': 'ロック中の文字',
+    'hudedit.p_shield_label': '文字 SHIELD',
+    'hudedit.p_shield_pct': 'シールドの%',
     'hudedit.p_swap': 'SWAP',
     'hudedit.p_timer': '残り時間',
     'hudedit.p_toast': '行動の通知',
@@ -4615,6 +4628,8 @@ const BM_TEXTS = {
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
     'hud.fire': 'FIRE',
+    'hud.gauge_armor': 'ARMOR',
+    'hud.gauge_shield': 'SHIELD',
     'hud.low_boost': 'LOW BOOST',
     'hud.overheat': 'OVERHEAT',
     'hud.ready': 'READY',
@@ -4629,6 +4644,8 @@ const BM_TEXTS = {
     'hudedit.landscape': 'Landscape',
     'hudedit.no_change': 'Nothing changed yet',
     'hudedit.open_btn': '📐 HUD editor',
+    'hudedit.p_armor_label': 'Word ARMOR',
+    'hudedit.p_armor_pct': 'Armor %',
     'hudedit.p_badge': 'Name & emblem',
     'hudedit.p_boost': 'Boost',
     'hudedit.p_buttons': 'Top buttons',
@@ -4638,6 +4655,8 @@ const BM_TEXTS = {
     'hudedit.p_gauge': 'Mech gauge',
     'hudedit.p_killer': 'Killer info',
     'hudedit.p_locktag': 'Lock text',
+    'hudedit.p_shield_label': 'Word SHIELD',
+    'hudedit.p_shield_pct': 'Shield %',
     'hudedit.p_swap': 'SWAP',
     'hudedit.p_timer': 'Timer',
     'hudedit.p_toast': 'Action notice',
@@ -5044,11 +5063,11 @@ const BM_TEXT_SECTIONS = [
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
-  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
+  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
-  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
+  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
@@ -5652,6 +5671,11 @@ const HUD_PARTS = [
   { key: 'boost', a: 0.2, els: ['hudBoost'] },
   { key: 'locktag', a: 0.8, els: ['reticleTag'], ax: [0.5, 0.5] },
   { key: 'gauge', a: 0.4, els: [], mirror: true },
+  // 自機ゲージの文字。svg: [要素, 円の中心から見た元の位置 x, y]。x, y の単位は円と一緒に拡大縮小される
+  { key: 'shield_pct', a: 0.4, els: [], svg: ['shieldArcPct', -16, 26.4] },
+  { key: 'armor_pct', a: 0.4, els: [], svg: ['armorArcPct', 16, 26.4] },
+  { key: 'shield_label', a: 0.4, els: [], svg: ['shieldGaugeLabel', -16, 36] },
+  { key: 'armor_label', a: 0.4, els: [], svg: ['armorGaugeLabel', 16, 36] },
   { key: 'compass', a: 0.2, els: [] },
   { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },
@@ -5704,6 +5728,7 @@ function applyHudLayout() {
     hudAlphaNow[p.key] = v.a;
     if (v.a === p.a) document.documentElement.style.removeProperty(`--hud-a-${p.key}`);
     else document.documentElement.style.setProperty(`--hud-a-${p.key}`, v.a);
+    if (p.svg) document.getElementById(p.svg[0]).setAttribute('transform', `translate(${p.svg[1] + v.x} ${p.svg[2] + v.y}) scale(${v.s})`);
     const moved = v.x !== 0 || v.y !== 0 || v.s !== 1;
     p.els.forEach((id, n) => {
       const el = document.getElementById(id);
@@ -6014,6 +6039,8 @@ const bottomArcDamage = document.getElementById('bottomArcDamage');
 const bottomArcFill = document.getElementById('bottomArcFill');
 const armorArcPct = document.getElementById('armorArcPct');
 const shieldArcPct = document.getElementById('shieldArcPct');
+const shieldGaugeLabel = document.getElementById('shieldGaugeLabel');
+const armorGaugeLabel = document.getElementById('armorGaugeLabel');
 
 const leftEquippedTag = document.getElementById('leftEquippedTag');
 const rightEquippedTag = document.getElementById('rightEquippedTag');
@@ -6300,7 +6327,7 @@ const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
 // どちらも12時から扇形に減る（シールドは反時計回りの線なので12時から時計回りに欠け、アーマーはその逆に欠ける）。
 // 扇形は、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .shield-pie・.armor-pie とそろえる）
 const SHIELD_PIE_RADIUS = 30;
-const ARMOR_PIE_RADIUS = 24;
+const ARMOR_PIE_RADIUS = 15;
 const describeRing = (r, sweep = 1) => `M 0 ${-r} A ${r} ${r} 0 1 ${sweep} 0 ${r} A ${r} ${r} 0 1 ${sweep} 0 ${-r}`;
 const armorArcPath = describeRing(ARMOR_PIE_RADIUS / 2);
 const shieldArcPath = describeRing(SHIELD_PIE_RADIUS / 2, 0);
@@ -6408,14 +6435,15 @@ function syncArmorHudImmediate(ratio) {
 const RING_BLINK_INTERVAL = 0.05;       // 明 → 暗 → 明 … の間隔（秒）
 const RING_BLINK_DARK = HUD_ALPHA_MIN / HUD_ALPHA_MAX;   // 暗いときの濃さ（全体の 0.8 に掛けて 0.2 になる）
 
-const PCT_WHITEN = 0.6;   // %の文字は、薄いときも読めるように、円の色を白へ寄せる
+const MECH_GAUGE_ALPHA = [[document.getElementById('mechGaugeBody'), 'gauge'], [shieldArcPct, 'shield_pct'], [armorArcPct, 'armor_pct'], [shieldGaugeLabel, 'shield_label'], [armorGaugeLabel, 'armor_label']];
+const PCT_WHITEN = 0.6;   // 文字は、薄いときも読めるように、円の色を白へ寄せる
 function whitenCss(hex, k) {   // '#rrggbb' を白へ k だけ寄せる（このファイルは three.js より先に読まれる）
   const v = parseInt(hex.slice(1), 16), f = (c) => Math.round(c + (255 - c) * k);
   return `rgb(${f(v >> 16)}, ${f((v >> 8) & 255)}, ${f(v & 255)})`;
 }
 
 // state: { prev, hold（変化中の残り秒）, hit（点滅の残り秒）, blink }
-function updateMechGaugePie(state, ratio, dt, fillEl, pctEl, arcLen, color) {
+function updateMechGaugePie(state, ratio, dt, fillEl, pctEl, labelEl, arcLen, color) {
   const d = ratio - state.prev;
   state.hold = d < -0.00005 ? ARMOR_HOLD_ON_DAMAGE : d > 0.00002 ? Math.max(state.hold, GAUGE_CHANGE_HOLD_DURATION) : Math.max(0, state.hold - dt);
   state.hit = d < -0.00005 ? ARMOR_HOLD_ON_DAMAGE : Math.max(0, state.hit - dt);
@@ -6427,14 +6455,15 @@ function updateMechGaugePie(state, ratio, dt, fillEl, pctEl, arcLen, color) {
   fillEl.style.opacity = ratio <= 0.002 ? 0 : hit && Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? RING_BLINK_DARK : 1;
   fillEl.style.filter = hit ? `${hudGlowFilter(color)} ${hudGlowFilter(color)}` : 'none';   // 光彩の強さは共通なので、重ねて強くする
   pctEl.textContent = `${Math.ceil(ratio * 100 - 1e-6)}%`;   // 整数に切り上げ（残っているのに 0% と出さない）
-  pctEl.style.fill = whitenCss(color, PCT_WHITEN);
-  mechGauge.style.opacity = armorHudState.hold > 0 || shieldHudState.hold > 0 ? HUD_ALPHA_MAX : hudIdleAlpha('gauge');
+  pctEl.style.fill = labelEl.style.fill = whitenCss(color, PCT_WHITEN);
+  const changing = armorHudState.hold > 0 || shieldHudState.hold > 0;
+  for (const [el, key] of MECH_GAUGE_ALPHA) el.style.opacity = changing ? HUD_ALPHA_MAX : hudIdleAlpha(key);
 }
 
 const ARMOR_LOW_RATIO = 0.3;   // これを下回ると赤で点滅
 function updateArmorArcHUD(actualRatio, dt) {
   const r = Math.max(0, Math.min(1, actualRatio)), low = r < ARMOR_LOW_RATIO;
-  updateMechGaugePie(armorHudState, r, dt, armorArcFill, armorArcPct, armorArcLen, bmCss(low ? 'red-500' : 'emerald-400'));
+  updateMechGaugePie(armorHudState, r, dt, armorArcFill, armorArcPct, armorGaugeLabel, armorArcLen, bmCss(low ? 'red-500' : 'emerald-400'));
   armorArcFill.classList.toggle('low-armor-blink', low && armorHudState.hit <= 0);   // 減った直後は上の激しい点滅だけにする
 }
 
@@ -6443,7 +6472,7 @@ const shieldArcLen = safeArcLength(shieldArcFill, 360, SHIELD_PIE_RADIUS / 2);
 shieldArcFill.style.strokeDasharray = `${shieldArcLen}`;
 function updateShieldArcHUD(ratio, dt) {
   const r = Math.max(0, Math.min(1, ratio));
-  updateMechGaugePie(shieldHudState, r, dt, shieldArcFill, shieldArcPct, shieldArcLen, '#' + getShieldColor(r).getHexString());
+  updateMechGaugePie(shieldHudState, r, dt, shieldArcFill, shieldArcPct, shieldGaugeLabel, shieldArcLen, '#' + getShieldColor(r).getHexString());
 }
 
 function updateCurvedReticleHUD(
@@ -36775,7 +36804,9 @@ function updateMechGauge(cssW, cssH) {
   mechGaugeLineShade.setAttribute('d', d);
   mechGaugeDot.setAttribute('cx', f(ax));
   mechGaugeDot.setAttribute('cy', f(ay));
-  mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})${layout.s !== 1 ? ` scale(${layout.s})` : ''}`);
+  const t = `translate(${f(cx)} ${f(cy)})${layout.s !== 1 ? ` scale(${layout.s})` : ''}`;
+  mechGaugeRing.setAttribute('transform', t);
+  mechGaugeTexts.setAttribute('transform', t);
 }
 
 function drawOverlay2D() {
@@ -40182,7 +40213,7 @@ function renderViewerFx() {
 
 const hudEditor = {
   open: false, sel: 'weapon', preview: false,
-  boxes: [],                      // { key, sx: 指の横の動きに対する x の向き, x, y, w, h }
+  boxes: [],                      // { key, sx, sy: 指の動き（px）→ x, y の値の倍率（向き込み）, x, y, w, h }
   undo: [], pointers: new Map(), drag: null, saved: null, panelFar: false
 };
 // 枠の大きさを測る要素（部品ごと。[要素の並び] が枠1つ。コンパスは描画の寸法から求める）
@@ -40191,6 +40222,10 @@ const HUD_EDIT_BOX = {
   boost: [['bottomArcBg', 'lowBoostAlert']],
   locktag: [['reticleTag']],
   gauge: [['mechGaugeRing']],
+  shield_pct: [['shieldArcPct']],
+  armor_pct: [['armorArcPct']],
+  shield_label: [['shieldGaugeLabel']],
+  armor_label: [['armorGaugeLabel']],
   toast: [['actionToast']],
   comms: [['commsHud']],
   timer: [['mode120TimerBanner']],
@@ -40326,7 +40361,7 @@ function measureHudBoxes(w) {
     if (HUD_EDIT_RESPAWN.includes(p.key) && !HUD_EDIT_RESPAWN.includes(E.sel)) continue;
     if (p.key === 'compass') {
       const r = getCompassRect(w);
-      E.boxes.push({ key: p.key, sx: 1, ...r });
+      E.boxes.push({ key: p.key, sx: 1, sy: 1, ...r });
       continue;
     }
     HUD_EDIT_BOX[p.key].forEach((ids, n) => {
@@ -40338,7 +40373,8 @@ function measureHudBoxes(w) {
         if (!(r.width > 0 && r.height > 0)) continue;
         x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
       }
-      if (x1 > x0) E.boxes.push({ key: p.key, sx: p.key === 'weapon' && n === 0 ? -1 : getHudSign(p.key), x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+      const k = p.svg ? 1 / getHudPart('gauge').s : 1;   // 自機ゲージの文字は、円と一緒に拡大縮小される
+      if (x1 > x0) E.boxes.push({ key: p.key, sx: k * (p.key === 'weapon' && n === 0 ? -1 : getHudSign(p.key)), sy: k, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     });
   }
 }
@@ -40391,7 +40427,7 @@ function commitHudEdit() {
 function moveHudPart(from, box, dx, dy) {
   const { w, h } = getViewportSize(), m = 16, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
   const lim = (d, c, size) => Math.min(Math.max(size - m - c, 0), Math.max(Math.min(m - c, 0), d));
-  setHudPart(hudEditor.sel, { x: from.x + lim(dx, cx, w) * box.sx, y: from.y + lim(dy, cy, h) });
+  setHudPart(hudEditor.sel, { x: from.x + lim(dx, cx, w) * box.sx, y: from.y + lim(dy, cy, h) * box.sy });
 }
 
 function hitHudBox(px, py) {
@@ -40399,7 +40435,9 @@ function hitHudBox(px, py) {
   for (const b of hudEditor.boxes) {
     const ex = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.w) / 2), ey = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.h) / 2);
     if (px < b.x - ex || px > b.x + b.w + ex || py < b.y - ey || py > b.y + b.h + ey) continue;
-    const score = b.key === hudEditor.sel ? -1 : b.w * b.h;   // 重なっているときは、選んでいる部品 → 小さい部品の順
+    // 重なっているときは、選んでいる部品 → 枠の中に触れた小さい部品 → 枠が近い部品の順
+    const off = Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
+    const score = b.key === hudEditor.sel ? -1 : off > 0 ? 1e6 + off : b.w * b.h;
     if (score < bestScore) { best = b; bestScore = score; }
   }
   return best;

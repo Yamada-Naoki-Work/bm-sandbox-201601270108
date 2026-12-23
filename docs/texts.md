@@ -654,6 +654,8 @@ HTML を含みます（`<b>` と色クラス）。
 | hud.ready | READY | READY |
 | hud.overheat | OVERHEAT | OVERHEAT |
 | hud.low_boost | LOW BOOST | LOW BOOST |
+| hud.gauge_shield | SHIELD | SHIELD |
+| hud.gauge_armor | ARMOR | ARMOR |
 | hud.destroyed | DESTROYED | DESTROYED |
 | lock.capturing_label | LOCK: CAPTURING | LOCK: CAPTURING |
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
@@ -769,6 +771,10 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_boost | ブースト | Boost |
 | hudedit.p_locktag | ロック中の文字 | Lock text |
 | hudedit.p_gauge | 自機ゲージ | Mech gauge |
+| hudedit.p_shield_pct | シールドの% | Shield % |
+| hudedit.p_armor_pct | アーマーの% | Armor % |
+| hudedit.p_shield_label | 文字 SHIELD | Word SHIELD |
+| hudedit.p_armor_label | 文字 ARMOR | Word ARMOR |
 | hudedit.p_compass | コンパス | Compass |
 | hudedit.p_toast | 行動の通知 | Action notice |
 | hudedit.p_comms | 通話 | Radio |

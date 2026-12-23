@@ -1,3 +1,8 @@
+Ver.1.02.00291.20261223_23-29-22
+- The armor circle is smaller, so more of the shield circle is visible.
+- The gauge now shows the words SHIELD and ARMOR.
+- HUD editor: the two percentages and the two words can each be moved, resized and faded separately.
+
 Ver.1.02.00290.20261223_23-03-35
 - New look for the shield and armor gauge: the outer circle is filled with the current shield color and fades toward the center, and a slightly smaller solid circle inside shows armor (emerald, blinking red below 30%).
 - Shield and armor percentages now sit on the bottom edge of the circle.

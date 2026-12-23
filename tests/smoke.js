@@ -3119,7 +3119,7 @@ async function openPage(browser, opts = {}) {
       startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false; autoFire = false;
       clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999; window.__step(90);
       const op = (el) => +getComputedStyle(el).opacity;
-      const gauges = () => ({ l: +leftArcFill.style.opacity, r: +rightArcFill.style.opacity, hp: +mechGauge.style.opacity, boost: +bottomArcFill.style.opacity });
+      const gauges = () => ({ l: +leftArcFill.style.opacity, r: +rightArcFill.style.opacity, hp: +mechGaugeBody.style.opacity, boost: +bottomArcFill.style.opacity });
       const out = { calm: gauges() };
       // 左右の武器のゲージ: 発射で減った直後も、増えているあいだも濃い
       lockSystem.right.reloadTimer = 0.5; window.__step(2); out.reload = gauges();
@@ -3203,12 +3203,12 @@ async function openPage(browser, opts = {}) {
       fresh(); lastHandedSide = 'RIGHT'; window.__step(90); const g1 = ring(), x1 = mechX(); lastHandedSide = 'LEFT'; window.__step(90); const g2 = ring(), x2 = mechX(); lastHandedSide = 'RIGHT';
       mech.shield = 100; mech.shieldDelay = 9; mech.hp = 400.5; window.__step(2);
       const shown = (el, len) => 1 - parseFloat(el.style.strokeDashoffset) / len;
-      out.ring = { left: g1.x < x1, right: g2.x > x2, inside: [g1, g2].every((g) => g.x >= 30 && g.x <= 360), vis: g1.vis, r: [SHIELD_PIE_RADIUS, ARMOR_PIE_RADIUS], shield: shown(shieldArcFill, shieldArcLen), armor: shown(armorArcFill, armorArcLen), pct: armorArcPct.textContent, spct: shieldArcPct.textContent, color: [shieldArcFill, shieldArcPct, armorArcFill].map((el) => el.style.stroke || el.style.fill), line: [armorArcPct, shieldArcPct].map((el) => { const b = el.getBBox(); return [+el.getAttribute('y'), b.x + b.width / 2]; }), turn: [shieldArcFill, armorArcFill].map((el) => Math.sign(el.getPointAtLength(5).x)) };
+      out.ring = { left: g1.x < x1, right: g2.x > x2, inside: [g1, g2].every((g) => g.x >= 30 && g.x <= 360), vis: g1.vis, r: [SHIELD_PIE_RADIUS, ARMOR_PIE_RADIUS], shield: shown(shieldArcFill, shieldArcLen), armor: shown(armorArcFill, armorArcLen), pct: armorArcPct.textContent, spct: shieldArcPct.textContent, color: [shieldArcFill, shieldArcPct, armorArcFill].map((el) => el.style.stroke || el.style.fill), line: [armorArcPct, shieldArcPct].map((el) => { const m = el.transform.baseVal.consolidate().matrix; return [m.f + 3.6, m.e]; }), words: [shieldGaugeLabel.textContent, armorGaugeLabel.textContent], turn: [shieldArcFill, armorArcFill].map((el) => Math.sign(el.getPointAtLength(5).x)) };
       // 変わっているあいだは赤い光彩で点滅、落ち着くと 0.8 のまま光彩なし。変わっていない側は点滅しない
-      window.__step(90); const seen = new Set(); out.ring.rest = [+mechGauge.style.opacity, +shieldArcFill.style.opacity, shieldArcFill.style.filter];
-      mech.shield = 90; for (let i = 0; i < 20; i++) { window.__step(1); seen.add(+shieldArcFill.style.opacity); if (+armorArcFill.style.opacity !== 1 || +mechGauge.style.opacity !== 0.8) out.ring.other = true; }
-      out.ring.blink = [...seen].sort(); out.ring.glow = shieldArcFill.style.filter.includes('drop-shadow'); window.__step(60); out.ring.settled = [+mechGauge.style.opacity, shieldArcFill.style.filter];
-      mech.shield = 100; window.__step(3); out.ring.heal = [+mechGauge.style.opacity, +shieldArcFill.style.opacity, shieldArcFill.style.filter];
+      window.__step(90); const seen = new Set(); out.ring.rest = [+mechGaugeBody.style.opacity, +shieldArcFill.style.opacity, shieldArcFill.style.filter];
+      mech.shield = 90; for (let i = 0; i < 20; i++) { window.__step(1); seen.add(+shieldArcFill.style.opacity); if (+armorArcFill.style.opacity !== 1 || +mechGaugeBody.style.opacity !== 0.8) out.ring.other = true; }
+      out.ring.blink = [...seen].sort(); out.ring.glow = shieldArcFill.style.filter.includes('drop-shadow'); window.__step(60); out.ring.settled = [+mechGaugeBody.style.opacity, shieldArcFill.style.filter];
+      mech.shield = 100; window.__step(3); out.ring.heal = [+mechGaugeBody.style.opacity, +shieldArcFill.style.opacity, shieldArcFill.style.filter];
       // ばねの遅れ: 視点を回すと円環が遅れ、止めると戻る。線の根元は機体に付いたまま
       window.__step(60); const lag = () => Math.hypot(mechGaugeLag.x, mechGaugeLag.y); out.lag = { rest: lag(), max: 0 };
       for (let i = 0; i < 15; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: 0.05, dPitch: 0, reset: false }); window.__step(1); out.lag.max = Math.max(out.lag.max, lag()); }
@@ -3233,7 +3233,7 @@ async function openPage(browser, opts = {}) {
     check('シールド: 当たりの範囲は機体と同じ。カバー中も割れたあとも変わらない', r.radius[0] === 1.35 && r.radius[1] === 1.35 && r.radius[2] === 1.35, r.radius);
     check('実際の弾: 機体をそれた弾はシールドにも当たらない。ATR の直撃は背面なら一撃・正面は1倍、シールドが1でも残っていれば防ぐ', !r.shotErr && r.shots.missBody[1] === 0 && r.shots.missShield[0] === 0 && r.shots.hitShield[0] > 0 && r.shots.hitShield[1] === 0 && r.shots.atrBack[1] === 800 && r.shots.atrFront[1] > 300 && r.shots.atrShield[1] === 0, { shots: r.shots, err: r.shotErr });
     check('アーマー: 0 で撃破、シールドは消え、再出撃で両方満タン', r.dead && r.hidden && eq(r.back.slice(1), [400, 800]) && !r.back[0], r);
-    check('円環のゲージ: 外側の円がシールド・内側の円がアーマー。両方の%が円の下辺の線上に並ぶ。シールドはアーマーと逆回りに減る。手と反対側に出て画面内に収まり、撃破中は隠れる', eq(r.ring.turn, [-1, 1]) && r.ring.left && r.ring.right && r.ring.inside && r.ring.vis === 'visible' && r.ring.r[0] > r.ring.r[1] && Math.abs(r.ring.shield - 0.25) < 0.01 && Math.abs(r.ring.armor - 0.5) < 0.01 && r.ring.pct === '51%' && r.ring.spct === '25%' && r.ring.color[1] !== 'rgb(255, 255, 255)' && r.ring.color[2] === 'rgb(52, 211, 153)' && eq(r.ring.line.map((q) => q[0]), [30, 30]) && r.ring.line[0][1] > 5 && r.ring.line[1][1] < -5 && r.ring.tiny === '1%' && r.ring.dead === 'hidden', r.ring);
+    check('円環のゲージ: 外側の円がシールド・内側の円がアーマー。両方の%が円の下辺の線上に並ぶ。シールドはアーマーと逆回りに減る。手と反対側に出て画面内に収まり、撃破中は隠れる', eq(r.ring.turn, [-1, 1]) && r.ring.left && r.ring.right && r.ring.inside && r.ring.vis === 'visible' && r.ring.r[0] > r.ring.r[1] && Math.abs(r.ring.shield - 0.25) < 0.01 && Math.abs(r.ring.armor - 0.5) < 0.01 && r.ring.pct === '51%' && r.ring.spct === '25%' && r.ring.color[1] !== 'rgb(255, 255, 255)' && r.ring.color[2] === 'rgb(52, 211, 153)' && eq(r.ring.line.map((q) => q[0]), [30, 30]) && r.ring.line[0][1] > 5 && r.ring.line[1][1] < -5 && r.ring.words.join() === 'SHIELD,ARMOR' && r.ring.tiny === '1%' && r.ring.dead === 'hidden', r.ring);
     check('円環のゲージ: ふだん 0.4、変わっているあいだ全体が 0.8。減った側だけ光彩を出して点滅し、回復では点滅しない', eq(r.ring.rest.slice(0, 2), [0.4, 1]) && r.ring.rest[2] === 'none' && eq(r.ring.blink, [0.25, 1]) && eq(r.ring.heal.slice(0, 2), [0.8, 1]) && r.ring.heal[2] === 'none' && r.ring.glow && !r.ring.other && r.ring.settled[0] === 0.4 && r.ring.settled[1] === 'none', r.ring);
     check('円環のゲージ: 視点の回転に少し遅れて付いてきて、止まると戻る', r.lag.rest < 0.5 && r.lag.max > 5 && r.lag.max <= 20.01 && r.lag.back < 0.5 && r.lag.dot < 80, r.lag);
     check('円環のゲージ: 引き出し線は必ず一度曲がる。根元は胴の中心寄り', r.line.min > 15 && r.line.any > 5 && r.line.root > 3 && r.line.root < 25, r.line);
@@ -3797,17 +3797,25 @@ async function openPage(browser, opts = {}) {
     // 指で動かす: 行動の通知を右下へ。左の武器を外へ → 右も外へ。SWAP はボタンとして反応しない
     const t0 = await box('toast'); await drag(t0, [t0[0] + 30, t0[1] + 50]); const t1 = await box('toast');
     const wl0 = await box('weapon', 0), wr0 = await box('weapon', 1); await drag(wl0, [wl0[0] - 20, wl0[1] + 10]); const wl1 = await box('weapon', 0), wr1 = await box('weapon', 1);
+    // 自機ゲージの文字は1つずつ動く。円を大きくしていても指と同じだけ動く。円を動かすと一緒に動く
+    const texts = {}; for (const k of ['shield_pct', 'armor_pct', 'shield_label', 'armor_label']) {
+      await page.evaluate(() => { selectHudPart('swap'); setHudPart('gauge', { s: 1.5 }); __step(1); });
+      const a = await box(k), others = await page.evaluate((k) => JSON.stringify(hudEditor.boxes.filter((b) => b.key !== k)), k); await drag(a, [a[0] + 33, a[1] + 60]); const b = await box(k);
+      texts[k] = [b[0] - a[0], b[1] - a[1], others === await page.evaluate((k) => JSON.stringify(hudEditor.boxes.filter((b) => b.key !== k)), k)];
+      await page.evaluate((k) => { setHudPart(k, { x: 0, y: 0 }); }, k);
+    }
+    const follow = await page.evaluate(() => { __step(1); const at = () => hudEditor.boxes.filter((b) => ['gauge', 'shield_pct', 'armor_label'].includes(b.key)).map((b) => b.y); const a = at(); setHudPart('gauge', { y: 40 }); __step(1); const b = at(); setHudPart('gauge', { y: 0, s: 1 }); saveHudLayout(); __step(1); return b.map((y, i) => y - a[i]); });
     // 画面の外へは中心が出ない
     await page.evaluate(() => { selectHudPart('swap'); __step(1); }); const s0 = await box('swap'); await drag(s0, [s0[0], 5]); const s1 = await box('swap');
     const r2 = await page.evaluate(() => {
       const out = {}, $ = (id) => document.getElementById(id);
       const mid = (key, n = 0) => { __step(1); const b = hudEditor.boxes.filter((x) => x.key === key)[n]; return [b.x + b.w / 2, b.y + b.h / 2, b.w]; };
       // 大きさを変えても中心は動かない（中央寄せの部品も、描画側の部品も）
-      out.scale = ['toast', 'timer', 'comms', 'badge', 'swap', 'locktag', 'gauge', 'compass', 'killer', 'engage'].filter((k) => { selectHudPart(k); const a = mid(k); const z = k === 'gauge' ? 0.7 : 1.4; setHudPart(k, { s: z });   /* 自機ゲージは画面の端に収める動きがあるので小さくして確かめる */ const b = mid(k); setHudPart(k, { s: 1 }); return Math.abs(a[0] - b[0]) > 1.5 || (k !== 'compass' && Math.abs(a[1] - b[1]) > 1.5) || Math.abs(b[2] / a[2] - z) > (k === 'gauge' ? 0.12 : 0.03); });
+      out.scale = ['toast', 'timer', 'comms', 'badge', 'swap', 'locktag', 'gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'compass', 'killer', 'engage'].filter((k) => { selectHudPart(k); const a = mid(k); const z = k === 'gauge' ? 0.7 : 1.4; setHudPart(k, { s: z });   /* 自機ゲージは画面の端に収める動きがあるので小さくして確かめる */ const b = mid(k); setHudPart(k, { s: 1 }); return Math.abs(a[0] - b[0]) > 1.5 || (k !== 'compass' && Math.abs(a[1] - b[1]) > 1.5) || Math.abs(b[2] / a[2] - z) > (k === 'gauge' ? 0.12 : 0.03); });
       // 濃さ: 値を表す HUD はふだんの濃さだけ、範囲は 0.2〜0.8
       setHudPart('gauge', { a: 0.5 }); setHudPart('weapon', { a: 0.05 }); setHudPart('toast', { a: 2 }); setHudPart('comms', { a: 0.4 }); setHudPart('buttons', { a: 0.4 });
       __step(60);
-      out.alpha = [mechGauge.style.opacity, getHudPart('weapon').a, getHudPart('toast').a, getComputedStyle(commsHud).opacity, getComputedStyle($('hudBtnRow1')).opacity];
+      out.alpha = [mechGaugeBody.style.opacity, getHudPart('weapon').a, getHudPart('toast').a, getComputedStyle(commsHud).opacity, getComputedStyle($('hudBtnRow1')).opacity];
       selectHudPart('timer'); __step(1);
       const sl = $('hudEditScale'); sl.value = 1.3; sl.dispatchEvent(new Event('input')); sl.dispatchEvent(new Event('change'));
       out.slider = getHudPart('timer').s; $('hudEditUndoBtn').click(); out.undo = getHudPart('timer').s;
@@ -3846,6 +3854,7 @@ async function openPage(browser, opts = {}) {
     const near = (a, b) => Math.abs(a - b) <= 1.5;
     check('HUDエディタ: 何も変えていなければ HUD に何も足さない・開くとゲームが止まり全部の部品に枠', r.none && r.open && r.keys.length === 0, r);
     check('HUDエディタ: 指で動かす（通知・左右の武器は外向きに対称・画面の外へは出ない）', near(t1[0], t0[0] + 30) && near(t1[1], t0[1] + 50) && near(wl1[0], wl0[0] - 20) && near(wr1[0], wr0[0] + 20) && near(wr1[1], wr0[1] + 10) && s1[1] >= 14, { t0, t1, wl0, wl1, wr0, wr1, s0, s1 });
+    check('HUDエディタ: 自機ゲージの%と SHIELD・ARMOR の文字は1つずつ動く・円に付いてくる', Object.values(texts).every((t) => near(t[0], 33) && near(t[1], 60) && t[2]) && follow.every((y) => near(y, 40)), { texts, follow });
     check('HUDエディタ: 大きさを変えても中心はそのまま・濃さは 0.2〜0.8・スライダー・戻す・1px・元に', r2.scale.length === 0 && r2.alpha.join() === '0.5,0.2,0.8,0.4,0.4' && r2.slider === 1.3 && r2.undo === 1 && r2.nudge === 1 && r2.reset === '{"x":0,"y":0,"s":1,"a":0.8}' && r2.preview === 'hidden', r2);
     check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.weapon.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8}},"landscape":{}}', r2);
     check('HUDエディタ: 横画面は別々・左手で反転・閉じるとゲームは開く前のまま、HUD の変更だけ残る。ページ例外なし', r3.clean && r3.mirror.every(Boolean) && r4.restored && r4.resumed >= 9 && r4.stays && r4.cleared && errors.length === 0, { r3, r4, errors });

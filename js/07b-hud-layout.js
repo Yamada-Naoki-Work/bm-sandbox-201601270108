@@ -22,6 +22,11 @@ const HUD_PARTS = [
   { key: 'boost', a: 0.2, els: ['hudBoost'] },
   { key: 'locktag', a: 0.8, els: ['reticleTag'], ax: [0.5, 0.5] },
   { key: 'gauge', a: 0.4, els: [], mirror: true },
+  // 自機ゲージの文字。svg: [要素, 円の中心から見た元の位置 x, y]。x, y の単位は円と一緒に拡大縮小される
+  { key: 'shield_pct', a: 0.4, els: [], svg: ['shieldArcPct', -16, 26.4] },
+  { key: 'armor_pct', a: 0.4, els: [], svg: ['armorArcPct', 16, 26.4] },
+  { key: 'shield_label', a: 0.4, els: [], svg: ['shieldGaugeLabel', -16, 36] },
+  { key: 'armor_label', a: 0.4, els: [], svg: ['armorGaugeLabel', 16, 36] },
   { key: 'compass', a: 0.2, els: [] },
   { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },
@@ -74,6 +79,7 @@ function applyHudLayout() {
     hudAlphaNow[p.key] = v.a;
     if (v.a === p.a) document.documentElement.style.removeProperty(`--hud-a-${p.key}`);
     else document.documentElement.style.setProperty(`--hud-a-${p.key}`, v.a);
+    if (p.svg) document.getElementById(p.svg[0]).setAttribute('transform', `translate(${p.svg[1] + v.x} ${p.svg[2] + v.y}) scale(${v.s})`);
     const moved = v.x !== 0 || v.y !== 0 || v.s !== 1;
     p.els.forEach((id, n) => {
       const el = document.getElementById(id);

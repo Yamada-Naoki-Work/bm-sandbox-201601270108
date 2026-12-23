@@ -57,6 +57,8 @@ const bottomArcDamage = document.getElementById('bottomArcDamage');
 const bottomArcFill = document.getElementById('bottomArcFill');
 const armorArcPct = document.getElementById('armorArcPct');
 const shieldArcPct = document.getElementById('shieldArcPct');
+const shieldGaugeLabel = document.getElementById('shieldGaugeLabel');
+const armorGaugeLabel = document.getElementById('armorGaugeLabel');
 
 const leftEquippedTag = document.getElementById('leftEquippedTag');
 const rightEquippedTag = document.getElementById('rightEquippedTag');

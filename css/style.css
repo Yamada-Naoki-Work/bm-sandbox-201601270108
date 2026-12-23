@@ -1101,7 +1101,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   pointer-events: none;
   z-index: 6;
 }
-/* 濃さはまとめて #mechGauge の opacity で決める（ふだん 0.4、値が変わっているあいだ 0.8。13-hud-arcs.js） */
+/* 濃さは #mechGaugeBody と文字それぞれの opacity で決める（ふだん 0.4、値が変わっているあいだ 0.8。13-hud-arcs.js） */
 .mech-gauge-line { fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
 .mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
@@ -1109,23 +1109,23 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .mech-gauge-rim { fill: none; stroke: rgb(var(--c-slate-400)); stroke-width: 1; opacity: 0.5; }
 /* 円は、半径の半分の円を半径と同じ太さの線で描いて扇形に減らす（13-hud-arcs.js の SHIELD_PIE_RADIUS・ARMOR_PIE_RADIUS とそろえる） */
 .shield-pie { fill: none; stroke-width: 30; }
-.armor-pie { fill: none; stroke-width: 24; }
+.armor-pie { fill: none; stroke-width: 15; }
 .armor-pie.low-armor-blink { animation: armorPieLowBlink 0.5s steps(2, end) infinite; }
 @keyframes armorPieLowBlink {   /* 赤のまま、はっきり明滅させる */
   0% { stroke-opacity: 0.8; }
   100% { stroke-opacity: 0; }
 }
-.mech-gauge-pct {
+.mech-gauge-text {
   font-size: 10px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  text-anchor: start;
+  text-anchor: middle;
   stroke: rgb(var(--c-slate-950));
   stroke-width: 2.5;
   stroke-linejoin: round;
   paint-order: stroke;
 }
-.mech-gauge-pct.shield { text-anchor: end; }
+.mech-gauge-text.label { font-size: 7px; stroke-width: 2; }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
 .arc-damage {
