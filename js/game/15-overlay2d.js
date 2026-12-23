@@ -650,6 +650,12 @@ function drawCoverShotHud(ctx, cssW, cssH) {
   ctx.restore();
 }
 
+// 索敵範囲（m）。敵の枠・◇・距離を表示する距離の上限。
+// 将来は I.D.O.L. の固有パラメーターになる。装備した I.D.O.L. の値を返すように、ここだけを差し替える
+function getSearchRange(m) {
+  return MECH_PARAMS.SEARCH_RANGE;
+}
+
 function drawOverlay2D() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
@@ -667,8 +673,12 @@ function drawOverlay2D() {
   // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
   const killcam = respawnView.active && respawnView.killer;
   if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
+  const searchRange = getSearchRange(mech);
   for (const e of enemies) {
     if (!e.alive || killcam) continue;
+    const dist = e.pos.distanceTo(mech.pos);
+    // 索敵範囲の外は表示しない（ロックオン中・警戒射撃で狙っている相手は除く）
+    if (dist > searchRange && lockSystem.lockedTarget !== e && !(alertFire.active && isAlertFiringAt(e))) continue;
     const core = getEnemyCoreCenter(e);
     const proj = core.clone().project(camera);
     if (proj.z > 1.0) continue;
@@ -679,7 +689,6 @@ function drawOverlay2D() {
 
     const isLocked = lockSystem.lockedTarget === e;
     const isVisible = isEnemyVisibleFromCamera(e);
-    const dist = e.pos.distanceTo(mech.pos);
     const boxR = isLocked ? 13 : 16; // ロック中は小さな◇（半対角 boxR）、未ロックは□（半辺 boxR）
 
     if (!isVisible && !isLocked) {

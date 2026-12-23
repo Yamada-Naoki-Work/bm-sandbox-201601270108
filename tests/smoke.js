@@ -2860,6 +2860,34 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 54. 索敵範囲: これより遠い敵の枠・◇・距離は出さない（ロックオン中の相手は出す） ---
+  if (want('54')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false;
+      const e = enemies.find((x) => x.alive); enemies.forEach((x) => { if (x !== e) x.alive = false; });
+      clearLockPreservingView(null, false);
+      const oV = isEnemyVisibleFromCamera; let vis = true; isEnemyVisibleFromCamera = () => vis;
+      camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+      const f = camera.getWorldDirection(new THREE.Vector3());
+      const shown = (d) => {
+        e.pos.copy(mech.pos).addScaledVector(f, d);
+        const texts = [], oF = ctx2d.fillText; ctx2d.fillText = function (t) { texts.push(String(t)); return oF.apply(this, arguments); };
+        drawOverlay2D(); ctx2d.fillText = oF; return texts.includes(`${e.pos.distanceTo(mech.pos).toFixed(0)}m`);
+      };
+      const out = { base: MECH_PARAMS.SEARCH_RANGE, near: shown(490), far: shown(510) };
+      vis = false; out.hidNear = shown(490); out.hidFar = shown(510); vis = true;
+      MECH_PARAMS.SEARCH_RANGE = 80; out.set80 = [shown(75), shown(85)];
+      lockSystem.lockedTarget = e; out.lockedFar = shown(85); lockSystem.lockedTarget = null;
+      MECH_PARAMS.SEARCH_RANGE = MECH_PARAMS_DEFAULTS.SEARCH_RANGE; isEnemyVisibleFromCamera = oV;
+      return out;
+    });
+    check('索敵範囲: 500m より遠い敵の枠・グレーの◇・距離は出さない', r.base === 500 && r.near && !r.far && r.hidNear && !r.hidFar, r);
+    check('索敵範囲: 数値を変えるとすぐ効き、ロックオン中の相手は範囲外でも出す', r.set80[0] && !r.set80[1] && r.lockedFar, r);
+    check('索敵範囲: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 53. 長押し中に指がずれても安定射撃モードに入る・メインが射程外ならサブターゲットを撃つ ---
   if (want('53')) {
     const { page, errors, ctx } = await openPage(browser);

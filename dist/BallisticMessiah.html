@@ -3203,7 +3203,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00249.20261223_12-47-10</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00250.20261223_14-30-53</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4561,7 +4561,8 @@ const MECH_PARAMS = {
   CRASH_EXT_RATIO: 0.5,
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
-  CRASH_DAMAGE_PER_SPEED: 8
+  CRASH_DAMAGE_PER_SPEED: 8,
+  SEARCH_RANGE: 500
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -4643,6 +4644,9 @@ const MECH_PARAM_GROUPS = [
     { key: 'CRASH_MIN_SPEED', label: 'ダメージを受けるぶつかる速さ（m/秒、これ以上）' },
     { key: 'CRASH_DAMAGE_BASE', label: 'その速さでのダメージ' },
     { key: 'CRASH_DAMAGE_PER_SPEED', label: '速さ 1m/秒ごとに増えるダメージ' }
+  ] },
+  { title: 'I.D.O.L.（索敵）', items: [
+    { key: 'SEARCH_RANGE', label: '索敵範囲（m、これより遠い敵は表示しない）' }
   ] }
 ];
   </script>
@@ -34449,6 +34453,12 @@ function drawCoverShotHud(ctx, cssW, cssH) {
   ctx.restore();
 }
 
+// 索敵範囲（m）。敵の枠・◇・距離を表示する距離の上限。
+// 将来は I.D.O.L. の固有パラメーターになる。装備した I.D.O.L. の値を返すように、ここだけを差し替える
+function getSearchRange(m) {
+  return MECH_PARAMS.SEARCH_RANGE;
+}
+
 function drawOverlay2D() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
@@ -34466,8 +34476,12 @@ function drawOverlay2D() {
   // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
   const killcam = respawnView.active && respawnView.killer;
   if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
+  const searchRange = getSearchRange(mech);
   for (const e of enemies) {
     if (!e.alive || killcam) continue;
+    const dist = e.pos.distanceTo(mech.pos);
+    // 索敵範囲の外は表示しない（ロックオン中・警戒射撃で狙っている相手は除く）
+    if (dist > searchRange && lockSystem.lockedTarget !== e && !(alertFire.active && isAlertFiringAt(e))) continue;
     const core = getEnemyCoreCenter(e);
     const proj = core.clone().project(camera);
     if (proj.z > 1.0) continue;
@@ -34478,7 +34492,6 @@ function drawOverlay2D() {
 
     const isLocked = lockSystem.lockedTarget === e;
     const isVisible = isEnemyVisibleFromCamera(e);
-    const dist = e.pos.distanceTo(mech.pos);
     const boxR = isLocked ? 13 : 16; // ロック中は小さな◇（半対角 boxR）、未ロックは□（半辺 boxR）
 
     if (!isVisible && !isLocked) {

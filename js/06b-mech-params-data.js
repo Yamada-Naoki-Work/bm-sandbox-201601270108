@@ -61,7 +61,8 @@ const MECH_PARAMS = {
   CRASH_EXT_RATIO: 0.5,
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
-  CRASH_DAMAGE_PER_SPEED: 8
+  CRASH_DAMAGE_PER_SPEED: 8,
+  SEARCH_RANGE: 500
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -143,5 +144,8 @@ const MECH_PARAM_GROUPS = [
     { key: 'CRASH_MIN_SPEED', label: 'ダメージを受けるぶつかる速さ（m/秒、これ以上）' },
     { key: 'CRASH_DAMAGE_BASE', label: 'その速さでのダメージ' },
     { key: 'CRASH_DAMAGE_PER_SPEED', label: '速さ 1m/秒ごとに増えるダメージ' }
+  ] },
+  { title: 'I.D.O.L.（索敵）', items: [
+    { key: 'SEARCH_RANGE', label: '索敵範囲（m、これより遠い敵は表示しない）' }
   ] }
 ];
