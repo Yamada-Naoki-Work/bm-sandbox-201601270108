@@ -673,11 +673,9 @@ function updateLongTapInput(now) {
       commitSwipeMode(now);
     }
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
-    const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
-    // 安定射撃モード中は指を動かして視点を回すので、指が動いても長押しは続いている扱い
-    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isBracedStance(mech)) {
-      triggerRetroThrust(input.lastX, input.lastY, false);
-    }
+    // 長押しが成立したあとは、指がずれても離すまで続いている扱い。
+    // （以前は約14px ずれると切れて、慣性が強く止まるまで長いときに安定射撃モードへ入れなかった）
+    triggerRetroThrust(input.lastX, input.lastY, false);
   }
 }
 

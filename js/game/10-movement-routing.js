@@ -10,7 +10,7 @@
 const LONG_TAP_DURATION = 460;
 const LONG_TAP_GAUGE_DELAY = 210;
 const LONG_TAP_MAX_DRIFT = 9;
-const LONG_TAP_MAX_TRAVEL = 11;
+const LONG_TAP_MAX_TRAVEL = 24;   // 指の細かい震えの合計（px）。位置のずれは LONG_TAP_MAX_DRIFT で見るので、震えだけで長押しが切れないよう広めにする
 const TAP_MAX_DIST = 14;
 const FLICK_MIN_DIST = 18;
 const FLICK_MAX_DURATION = 215;

@@ -2851,6 +2851,49 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 53. 長押し中に指がずれても安定射撃モードに入る・メインが射程外ならサブターゲットを撃つ ---
+  if (want('53')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const out = {};
+      const ev = (t, x) => threeCanvas.dispatchEvent(new PointerEvent(t, { pointerId: 1, isPrimary: true, pointerType: 'touch', clientX: x, clientY: 600, bubbles: true, buttons: 1 }));
+      const hold = (air, drift, jit) => {
+        startMode('TEST', { seed: 1 }); window.__step(200); enemyAttackEnabled = false; autoFire = false;
+        mech.pos.set(0, getGroundHeightAt(0, 45) + air, 45); mech.isGrounded = !air; mech.vel.set(30, 0, 0); mech.state = 'IDLE'; exitCoverState(mech);
+        ev('pointerdown', 200);
+        for (let i = 0; i < 180; i++) {
+          ev('pointermove', 200 + drift * Math.min(1, Math.max(0, (i / 60 - 0.5) / 0.6)) + jit * Math.sin(i * 1.9)); window.__step(1);
+          if (isStableBurstEngaged(mech)) break;
+        }
+        const ok = isStableBurstEngaged(mech); ev('pointerup', 200); window.__step(2); return ok;
+      };
+      out.hold = { ground: hold(0, 40, 0), air: hold(15, 40, 0), jitter: hold(0, 0, 0.5) };
+      // サブターゲット
+      startMode('TEST', { seed: 1 }); window.__step(200); enemyAttackEnabled = false; autoFire = false;
+      mech.pos.set(0, getGroundHeightAt(0, 45), 45); mech.vel.set(0, 0, 0); mech.isGrounded = true; exitCoverState(mech);
+      equippedArms.RIGHT = 'AR'; equippedArms.LEFT = 'AR';
+      const w = WEAPONS.AR, main = enemies[0], sub = enemies[1];
+      const cv = getViewportSize(), oPath = computeShotPath; let mainClear = true;
+      computeShotPath = (k, ww, t) => ({ clear: t === main ? mainClear : t === sub, points: [], end: null, endKind: 'NONE' });
+      enemies.forEach((e) => { if (e !== main && e !== sub) e.alive = false; });
+      enterStableBurstMode(mech); mech.stableBurst.phase = 'ANCHORED';
+      const at = (e, d) => { const f = camera.getWorldDirection(new THREE.Vector3()); e.pos.set(mech.pos.x + f.x * d, mech.pos.y, mech.pos.z + f.z * d); };
+      const tick = (n) => { for (let i = 0; i < n; i++) updateAlertFire(main, 1 / 60); return alertFire.arms.RIGHT.target === sub; };
+      camera.updateMatrixWorld(); at(sub, 40); at(main, w.maxRange - 20);
+      out.sub = { inRange: tick(40) };
+      mainClear = false; out.sub.blink = tick(3); mainClear = true; tick(3);          // 一瞬だけ塞がっても切り替えない
+      at(main, w.maxRange + 30); out.sub.outOfRange = tick(30);                        // 射程外ならサブ
+      at(main, w.maxRange - 20); out.sub.back1 = tick(3); out.sub.back = tick(30);     // 撃てる状態が続いたらメインへ戻る
+      mainClear = false; out.sub.blocked = tick(30);
+      computeShotPath = oPath;
+      return out;
+    });
+    check('長押し: ブレーキ中に指がずれても・空中からでも・指が震えても、止まれば安定射撃モードに入る', r.hold.ground && r.hold.air && r.hold.jitter, r.hold);
+    check('警戒射撃: メインが射程外・射線なしならサブターゲットを撃つ。一瞬の変化では切り替えない', !r.sub.inRange && !r.sub.blink && r.sub.outOfRange && r.sub.back1 && !r.sub.back && r.sub.blocked, r.sub);
+    check('長押し・サブターゲット: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 47. 警戒射撃（安定射撃モード）: 範囲の表示・サブターゲットのマーカー・メインに射線が通らない腕はサブを撃つ ---
   if (want('47')) {
     const { page, errors, ctx } = await openPage(browser);

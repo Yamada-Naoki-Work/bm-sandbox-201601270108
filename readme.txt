@@ -1,3 +1,8 @@
+Ver.1.02.00245.20261223_10-32-13
+- Fix: a long tap sometimes did not lead to Stable Burst Mode. If the finger drifted about 14 px while braking, the hold was silently dropped; this happened most with high speed or when braking in the air. Once the long tap has started, it now lasts until the finger is lifted. Small finger tremor no longer cancels a long tap before it starts.
+- Fix: in Stable Burst Mode, an arm did nothing when the main target was out of its range. It now fires at a sub target in range, as it already did when the line of fire was blocked.
+- Alert fire no longer restarts aiming because of momentary changes: an arm switches between main and sub targets after the change has lasted 0.25 s, and keeps its current sub target unless another one is at least 8 m closer.
+
 Ver.1.02.00244.20261223_10-06-47
 - Startup: the screen is completely black for the first 0.5 seconds, then the notice fades in (0.3 s). The notice accepts a tap once it is fully shown, stays for 3 seconds and fades out to the title as before.
 

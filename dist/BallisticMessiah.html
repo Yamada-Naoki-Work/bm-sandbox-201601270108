@@ -3203,7 +3203,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00244.20261223_10-06-47</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00245.20261223_10-32-13</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -28321,7 +28321,7 @@ function restoreCameraAfterJump() {
 const LONG_TAP_DURATION = 460;
 const LONG_TAP_GAUGE_DELAY = 210;
 const LONG_TAP_MAX_DRIFT = 9;
-const LONG_TAP_MAX_TRAVEL = 11;
+const LONG_TAP_MAX_TRAVEL = 24;   // 指の細かい震えの合計（px）。位置のずれは LONG_TAP_MAX_DRIFT で見るので、震えだけで長押しが切れないよう広めにする
 const TAP_MAX_DIST = 14;
 const FLICK_MIN_DIST = 18;
 const FLICK_MAX_DURATION = 215;
@@ -31700,7 +31700,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
   }
 
-  // 警戒射撃（安定射撃モードの固定中）: メインターゲットに射線が通らない腕は、警戒射撃範囲のサブターゲットを撃つ
+  // 警戒射撃（安定射撃モードの固定中）: メインターゲットを撃てない（射線が通らない・射程外）腕は、警戒射撃範囲のサブターゲットを撃つ
   updateAlertFire(target && target.alive ? target : null, dt);
   const armL = alertFire.arms.LEFT, armR = alertFire.arms.RIGHT;
   if (target && target.alive) {
@@ -32394,7 +32394,7 @@ function updateParticlesAndEffects(dt) {
 // ---- 警戒射撃（安定射撃モードの固定中。カバー中は対象外）-------------------------------------------------------------
 // 警戒射撃範囲: レティクルを中心に、ロックオンできる範囲（RETICLE_RING_RADIUS_PX）の ALERT_FIRE_RANGE_MUL 倍の円（画面上）。
 // 範囲内のメインターゲット以外の敵＝サブターゲット（15-overlay2d.js が専用のマーカーと距離を描く）。
-// メインターゲットに射線が通らない腕は、範囲内で射程内（最大射程より遠いサブは撃たない）・射線の通るサブターゲットのうち、
+// メインターゲットを撃てない（射線が通らない・射程外）腕は、範囲内で射程内（最大射程より遠いサブは撃たない）・射線の通るサブターゲットのうち、
 // 自機に近いものを撃つ。狙う相手が変わると照準合わせは最初から（updateLockOnAndOrbitCamera）
 const ALERT_FIRE_RANGE_MUL = 3;
 const alertFire = {
@@ -32404,8 +32404,15 @@ const alertFire = {
   spin: 0,                 // 円の目盛り・点線の回転（ラジアン。一定の速さで回り続ける）
   captureRing: false,      // メインターゲットを捕まえる円になっている（ロックオンしていない間）＝光彩を付ける
   subs: [],                // サブターゲット（敵）
-  arms: { LEFT: { target: null, dist: 0, sub: false }, RIGHT: { target: null, dist: 0, sub: false } }
+  arms: { LEFT: { target: null, dist: 0, sub: false }, RIGHT: { target: null, dist: 0, sub: false } },
+  // 腕ごとの切り替えの待ち（秒）: メインを撃てる／撃てない状態が続いた時間、狙っているサブターゲットと撃てない時間
+  hold: {
+    LEFT: { main: null, sub: null, mainOkFor: 0, mainNgFor: 0, subNgFor: 0 },
+    RIGHT: { main: null, sub: null, mainOkFor: 0, mainNgFor: 0, subNgFor: 0 }
+  }
 };
+const ALERT_SWITCH_DELAY = 0.25;     // 撃てる／撃てないがこの時間続いたら狙う相手を切り替える（秒）
+const ALERT_SUB_NEARER_M = 8;        // 狙っているサブターゲットより、これ以上近い相手がいたらすぐ切り替える（m）
 const _alertTmp = new THREE.Vector3();
 
 const ALERT_FIRE_SPIN_RATE = 0.45;   // 警戒射撃範囲の円の回る速さ（ラジアン/秒、時計回り）
@@ -32424,6 +32431,7 @@ function updateAlertFire(mainTarget, dt = 0) {
   alertFire.subs.length = 0;
   const mainDist = mainTarget ? mainTarget.pos.distanceTo(mech.pos) : 0;
   for (const key of ['LEFT', 'RIGHT']) { const a = alertFire.arms[key]; a.target = mainTarget; a.dist = mainDist; a.sub = false; }
+  if (!stance || !mainTarget) for (const key of ['LEFT', 'RIGHT']) { const o = alertFire.hold[key]; o.main = null; o.sub = null; o.subNgFor = 0; }
   if (!stance) return;
   const { w, h } = getViewportSize();
   const cx = w * layoutState.currentReticleFracX, cy = h * 0.5;
@@ -32441,15 +32449,36 @@ function updateAlertFire(mainTarget, dt = 0) {
   for (const key of ['LEFT', 'RIGHT']) {
     const wpn = WEAPONS[mech.equippedArms[key]];
     if (!wpn || wpn.isMelee) continue;
+    const a = alertFire.arms[key], hold = alertFire.hold[key];
+    // メインを撃てる = 射程内で射線が通る。一瞬だけ塞がった・通っただけでは切り替えない（照準合わせがやり直しになるため）
     const mainPath = computeShotPath(key, wpn, mainTarget, mech);
-    if (mainPath && mainPath.clear) continue;
+    const mainOk = mainDist >= wpn.minRange && mainDist <= wpn.maxRange && Boolean(mainPath && mainPath.clear);
+    if (hold.main !== mainTarget) { hold.main = mainTarget; hold.mainOkFor = 0; hold.mainNgFor = ALERT_SWITCH_DELAY; }
+    hold.mainOkFor = mainOk ? hold.mainOkFor + dt : 0;
+    hold.mainNgFor = mainOk ? 0 : hold.mainNgFor + dt;
+    if (!hold.sub && hold.mainNgFor < ALERT_SWITCH_DELAY) continue;
+    if (hold.sub && hold.mainOkFor >= ALERT_SWITCH_DELAY) { hold.sub = null; continue; }
+    if (!hold.sub && mainOk) continue;
     // 近い順に、射程内（最小射程〜最大射程。安定射撃モードでも最大射程より遠いサブは撃たない）で射線が通るものを撃つ
-    const byDist = alertFire.subs.map((e) => ({ e, d: e.pos.distanceTo(mech.pos) })).sort((a, b) => a.d - b.d);
-    for (const { e, d } of byDist) {
-      if (d < wpn.minRange || d > wpn.maxRange) continue;
-      const sp = computeShotPath(key, wpn, e, mech);
-      if (sp && sp.clear) { const a = alertFire.arms[key]; a.target = e; a.dist = d; a.sub = true; break; }
+    const inRange = (d) => d >= wpn.minRange && d <= wpn.maxRange;
+    const clearTo = (e) => { const sp = computeShotPath(key, wpn, e, mech); return Boolean(sp && sp.clear); };
+    let best = null, bestD = Infinity;
+    for (const e of alertFire.subs) {
+      const d = e.pos.distanceTo(mech.pos);
+      if (d < bestD && inRange(d) && clearTo(e)) { best = e; bestD = d; }
     }
+    // いま狙っているサブターゲットは、はっきり近い相手がいるか、しばらく撃てなくなるまで変えない
+    const cur = hold.sub;
+    if (cur && cur !== best) {
+      const curD = cur.alive && cur !== mainTarget ? cur.pos.distanceTo(mech.pos) : Infinity;
+      const curOk = inRange(curD) && alertFire.subs.includes(cur) && clearTo(cur);
+      hold.subNgFor = curOk ? 0 : hold.subNgFor + dt;
+      if (inRange(curD) && hold.subNgFor < ALERT_SWITCH_DELAY && !(best && bestD < curD - ALERT_SUB_NEARER_M)) { best = cur; bestD = curD; }
+    }
+    if (best !== cur) hold.subNgFor = 0;
+    else if (best && alertFire.subs.includes(best) && clearTo(best)) hold.subNgFor = 0;
+    hold.sub = best;
+    if (best) { a.target = best; a.dist = bestD; a.sub = true; }
   }
 }
 function isAlertFiringAt(e) {
@@ -33132,11 +33161,9 @@ function updateLongTapInput(now) {
       commitSwipeMode(now);
     }
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
-    const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
-    // 安定射撃モード中は指を動かして視点を回すので、指が動いても長押しは続いている扱い
-    if (drift < LONG_TAP_MAX_DRIFT * 1.5 || isBracedStance(mech)) {
-      triggerRetroThrust(input.lastX, input.lastY, false);
-    }
+    // 長押しが成立したあとは、指がずれても離すまで続いている扱い。
+    // （以前は約14px ずれると切れて、慣性が強く止まるまで長いときに安定射撃モードへ入れなかった）
+    triggerRetroThrust(input.lastX, input.lastY, false);
   }
 }
 
