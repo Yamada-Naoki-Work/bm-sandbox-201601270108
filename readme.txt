@@ -1,3 +1,6 @@
+Ver.1.02.00248.20261223_11-13-28
+- Aim markers changed shape from ( ) to < >. The left arm is "<" and the right arm is ">"; when both are on target they frame the red diamond. Colors, the center dot, L / R and the motion are unchanged.
+
 Ver.1.02.00247.20261223_11-11-29
 - Aim markers stay solid during recoil (while they are kicked outward and return). They become semi-transparent only after the recoil ends, for example while reloading.
 

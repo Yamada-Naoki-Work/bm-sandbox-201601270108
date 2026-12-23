@@ -228,10 +228,10 @@ window.addEventListener('orientationchange', () => { compassTopOffset = null; })
 // ---------------------------------------------------------------------------
 // ロックオン表示  ◇ と左右の照準マーカー
 //   ◇ : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
-//   照準マーカー : 左腕「(・」= 水色・L、右腕「・)」= 橙・R（色は武器換装のメニューと同じ）。
-//     照準器を左右に割った形。◇から離れた自分の側の外（真横〜斜め下）に現れ、照準合わせ（firstShotRatio 0→1）に合わせて
+//   照準マーカー : 左腕「＜・」= 水色・L、右腕「・＞」= 橙・R（色は武器換装のメニューと同じ）。
+//     ◇から離れた自分の側の外（真横〜斜め下）に現れ、照準合わせ（firstShotRatio 0→1）に合わせて
 //     手ブレしながら◇へ寄る。どの武器も同じ距離から出るので、照準合わせ時間の短い武器ほど速い。
-//     ◇の中心に着いた瞬間が照準合わせの完了（手ブレも 0 になり、白く光って赤くなり線が太くなる）。両腕がそろうと丸い照準器になる。
+//     ◇の中心に着いた瞬間が照準合わせの完了（手ブレも 0 になり、白く光って赤くなり線が太くなる）。両腕がそろうと ＜◇＞ になる。
 //     リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
 // ---------------------------------------------------------------------------
 const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇の線の太さ（他のHUDと同じ細線）
@@ -243,7 +243,8 @@ const AIM_MARKER_ANGLE_UP = 0.1;        // 現れる向き: 真横から上へ�
 const AIM_MARKER_ANGLE_DOWN = 0.75;
 const AIM_MARKER_EASE = 1.3;            // 寄り方。1 で等速、大きいほど始めが速く最後がゆっくり
 const AIM_MARKER_SWAY_EASE = 0.55;      // 手ブレの収まり方。小さいほど最後まで揺れる
-const AIM_MARKER_ARC = 0.8;             // 弧の上下の半分の角度（rad）
+const AIM_MARKER_CHEVRON_W = 8;         // ＜＞ の横幅（px）
+const AIM_MARKER_CHEVRON_H = 13;        // ＜＞ の上下の半分の高さ（px）
 const AIM_MARKER_FLASH_TIME = 0.22;     // 完了の瞬間に光る時間（秒）
 const AIM_MARKER_COLORS = { LEFT: 'sky-400', RIGHT: 'orange-400' };
 const AIM_MARKER_DONE_COLOR = 'red-500';
@@ -317,7 +318,7 @@ function getLockChevronKick(armState) {
   return LOCK_CHEVRON_KICK * (1 - q * q * (3 - 2 * q));
 }
 
-// 照準マーカーを1つ描く。cx, cy は◇の中心、r は弧の半径
+// 照準マーカーを1つ描く。cx, cy は◇の中心、r は中心から ＜＞ の先端までの距離
 function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
   const v = updateAimMarkerView(armKey, armState);
   const side = armKey === 'LEFT' ? -1 : 1;
@@ -327,17 +328,17 @@ function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
   const done = v.ratio >= 1;
   const flash = v.flashAt >= 0 ? THREE.MathUtils.clamp(1 - (simTime - v.flashAt) / AIM_MARKER_FLASH_TIME, 0, 1) : 0;
   const color = bmCss(done ? AIM_MARKER_DONE_COLOR : AIM_MARKER_COLORS[armKey]);   // 完了で赤（左右は形・位置・L/R で見分ける）
-  const mid = side < 0 ? Math.PI : 0;
   const shape = () => {
     ctx.beginPath();
-    ctx.arc(x, y, r, mid - AIM_MARKER_ARC, mid + AIM_MARKER_ARC);
-    ctx.moveTo(x + side * r, y);
-    ctx.lineTo(x + side * (r - 5), y);
+    ctx.moveTo(x + side * (r - AIM_MARKER_CHEVRON_W), y - AIM_MARKER_CHEVRON_H);
+    ctx.lineTo(x + side * r, y);
+    ctx.lineTo(x + side * (r - AIM_MARKER_CHEVRON_W), y + AIM_MARKER_CHEVRON_H);
   };
   ctx.save();
   ctx.globalAlpha = AIM_MARKER_WAIT_ALPHA + (HUD_ALPHA_MAX - AIM_MARKER_WAIT_ALPHA) * v.solid;
   ctx.setLineDash([]);
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   // 明るい背景でも見えるように暗い線を下に敷く
   ctx.strokeStyle = bmRgba('slate-950', 0.6);
   ctx.lineWidth = done ? 4.6 : 3.8;
