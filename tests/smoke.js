@@ -3212,6 +3212,13 @@ async function openPage(browser, opts = {}) {
       window.__step(60); const lag = () => Math.hypot(mechGaugeLag.x, mechGaugeLag.y); out.lag = { rest: lag(), max: 0 };
       for (let i = 0; i < 15; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: 0.05, dPitch: 0, reset: false }); window.__step(1); out.lag.max = Math.max(out.lag.max, lag()); }
       out.lag.dot = Math.abs(+mechGaugeDot.getAttribute('cx') - mechX()); window.__step(90); out.lag.back = lag();
+      // 線は、視点を激しく振っても・円環をどこへ動かしても、必ず一度だけ曲がる。根元は胴の中心寄り
+      const bend = (p) => { const a = (i) => Math.atan2(p[i + 1][1] - p[i][1], p[i + 1][0] - p[i][0]), d = Math.abs(a(1) - a(0)) * 180 / Math.PI; return p.length === 3 ? Math.min(d, 360 - d) : 0; };
+      const line = () => { const n = mechGaugeLine.getAttribute('d').match(/-?[\d.]+/g).map(Number); return [[n[0], n[1]], [n[2], n[3]], [n[4], n[5]]]; };
+      out.line = { min: 180, any: 180 };
+      for (let i = 0; i < 80; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: i % 20 < 10 ? 0.05 : -0.05, dPitch: i % 14 < 7 ? 0.04 : -0.04, reset: false }); window.__step(1); drawOverlay2D(); out.line.min = Math.min(out.line.min, bend(line())); }
+      for (let i = 0; i < 360; i += 5) for (const d of [34, 45, 70, 140]) out.line.any = Math.min(out.line.any, bend(getMechGaugeLine(200, 400, 200 + d * Math.cos(i * Math.PI / 180), 400 + d * Math.sin(i * Math.PI / 180), 30)));
+      window.__step(90); drawOverlay2D(); out.line.root = Math.abs(+mechGaugeDot.getAttribute('cx') - mechX());
       mech.hp = 0.3; window.__step(1); out.ring.tiny = armorArcPct.textContent;
       mech.shield = 0; damagePlayer(300, null, 0, V(0, -1)); window.__step(2); out.ring.dead = ring().vis;
       return out;
@@ -3228,6 +3235,7 @@ async function openPage(browser, opts = {}) {
     check('円環のゲージ: 外周の円環がシールド・内側の円グラフがアーマー・中心がアーマーの%。シールドはアーマーと逆回りに減る。手と反対側に出て画面内に収まり、撃破中は隠れる', eq(r.ring.turn, [-1, 1]) && r.ring.left && r.ring.right && r.ring.inside && r.ring.vis === 'visible' && r.ring.r[0] > r.ring.r[1] && Math.abs(r.ring.shield - 0.25) < 0.01 && Math.abs(r.ring.armor - 0.5) < 0.01 && r.ring.pct === '51%' && r.ring.tiny === '1%' && r.ring.dead === 'hidden', r.ring);
     check('円環のゲージ: ふだん 0.8、値が変わった側だけ赤い光彩で点滅し、落ち着くと戻る', eq(r.ring.rest.slice(0, 2), [0.8, 0.8]) && r.ring.rest[2] === 'none' && eq(r.ring.blink, [0.2, 0.8]) && r.ring.glow && !r.ring.other && r.ring.settled[0] === 0.8 && r.ring.settled[1] === 'none', r.ring);
     check('円環のゲージ: 視点の回転に少し遅れて付いてきて、止まると戻る', r.lag.rest < 0.5 && r.lag.max > 5 && r.lag.max <= 20.01 && r.lag.back < 0.5 && r.lag.dot < 80, r.lag);
+    check('円環のゲージ: 引き出し線は必ず一度曲がる。根元は胴の中心寄り', r.line.min > 15 && r.line.any > 5 && r.line.root > 3 && r.line.root < 25, r.line);
     check('シールド: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

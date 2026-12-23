@@ -1,3 +1,6 @@
+Ver.1.02.00289.20261223_22-50-40
+- The line from your mech to the shield and armor gauge now starts closer to the center of the body, and it always bends once.
+
 Ver.1.02.00288.20261223_22-38-17
 - Prototype: social accounts. In the actor registration window you can add your IDs for X, Instagram, YouTube, TikTok, Twitch, Bluesky and Discord. Everything is private until you set it to Public one by one.
 - Public IDs are given only to players you have met directly and are never relayed to friends of friends. They appear in the C.A.R.N.E.T. map and list details; tapping one asks for confirmation and then opens the profile outside the game (Discord: copy only). Fictional players' IDs cannot be opened.

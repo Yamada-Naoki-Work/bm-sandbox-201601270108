@@ -3647,7 +3647,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00288.20261223_22-38-17</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00289.20261223_22-50-40</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -36764,7 +36764,10 @@ function getSearchRange(m) {
 // ---- 自機のゲージ（外周＝シールド、内周＝アーマー、中心＝アーマーの%）--------------------------------------------------
 // 自機の胴の横から鍵形の線（斜め → 水平）で引き出す円環。操作している手と反対側に出し、手が変わったら反対側へ滑らせる。
 // 値・色・濃さは 13-hud-arcs.js（updateArmorArcHUD・updateShieldArcHUD）、ここは位置と線だけ
-const MECH_GAUGE_BODY_M = 0.8;          // 線の根元（胴の中心から横へ。m）
+const MECH_GAUGE_BODY_M = 0.8;          // 円環の位置の基準（胴の中心から横へ。m）
+const MECH_GAUGE_ANCHOR = 0.45;         // 線の根元（上の基準に対する割合。0＝胴の中心）
+const MECH_GAUGE_MIN_DROP = 8;          // 線の根元と円環の中心の高さの差の下限（px）。線が必ず一度曲がるようにする
+const MECH_GAUGE_MIN_LEG = 6;           // 曲がり角の前後の長さの下限（px）
 const MECH_GAUGE_DIAG = 14;             // 斜めの部分（px）
 const MECH_GAUGE_RUN = 10;              // 水平の部分（px）
 const MECH_GAUGE_MARGIN = 8;            // 画面の端との間（px）
@@ -36797,6 +36800,18 @@ function updateMechGaugeLag(ax, ay, cssW, dt, reset) {
   const over = Math.hypot(g.x, g.y) / MECH_GAUGE_LAG_MAX;
   if (over > 1) { g.x /= over; g.y /= over; }
 }
+// 線の根元 (ax, ay) から円環（中心 cx, cy・半径 r）の縁までの点。必ず一度だけ曲がる。根元が円環に隠れているときは null
+function getMechGaugeLine(ax, ay, cx, cy, r) {
+  const dir = cx < ax ? -1 : 1, ex = cx - dir * r, w = dir * (ex - ax);
+  if (w >= MECH_GAUGE_MIN_LEG * 2 && Math.abs(cy - ay) >= 1) {   // 斜め45度 → 水平
+    return [[ax, ay], [ax + dir * THREE.MathUtils.clamp(Math.abs(cy - ay), MECH_GAUGE_MIN_LEG, w - MECH_GAUGE_MIN_LEG), cy], [ex, cy]];
+  }
+  // 円環が真上・真下に近いとき（HUDエディタで動かした・画面の端）: 縁までの途中を横へ折る
+  const len = Math.hypot(cx - ax, cy - ay), gap = len - r;
+  if (gap < 2) return null;
+  const ux = (cx - ax) / len, uy = (cy - ay) / len, k = Math.min(MECH_GAUGE_DIAG, gap) * 0.5;
+  return [[ax, ay], [ax + ux * gap * 0.5 - uy * k, ay + uy * gap * 0.5 + ux * k], [ax + ux * gap, ay + uy * gap]];
+}
 function updateMechGauge(cssW, cssH) {
   const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - mechGaugeView.time) / 1000));
   mechGaugeView.time = now;
@@ -36817,14 +36832,15 @@ function updateMechGauge(cssW, cssH) {
   const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
   const pad = r + MECH_GAUGE_MARGIN;
   updateMechGaugeLag(mx, my, cssW, dt, appeared || hudEditor.open);
-  const ax = mx + s * body, ay = my;
-  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_OUTER) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
-  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG + layout.y + mechGaugeLag.y, pad, cssH - pad);
-  const dir = (layout.x || layout.y ? cx - mechGaugeLag.x - ax : s) < 0 ? -1 : 1;
-  const ex = cx - dir * r;                                                  // 円環の縁
-  const bx = dir > 0 ? Math.min(ax + MECH_GAUGE_DIAG, ex) : Math.max(ax - MECH_GAUGE_DIAG, ex);
+  const ax = mx + s * body * MECH_GAUGE_ANCHOR, ay = my;
+  const cx = THREE.MathUtils.clamp(mx + s * body + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_OUTER) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
+  // 遅れて付いてくるあいだも、根元と同じ高さにはしない（線がまっすぐになるため）
+  const drop = MECH_GAUGE_DIAG + layout.y, below = drop >= 0;
+  const cy = THREE.MathUtils.clamp(ay + (below ? Math.max(MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y) : Math.min(-MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y)), pad, cssH - pad);
   const f = (v) => v.toFixed(1);
-  const d = `M ${f(ax)} ${f(ay)} L ${f(bx)} ${f(cy)} L ${f(ex)} ${f(cy)}`;
+  const pts = getMechGaugeLine(ax, ay, cx, cy, r);
+  const d = pts ? 'M ' + pts.map((q) => `${f(q[0])} ${f(q[1])}`).join(' L ') : '';
+  mechGaugeDot.style.visibility = pts ? '' : 'hidden';
   mechGaugeLine.setAttribute('d', d);
   mechGaugeLineShade.setAttribute('d', d);
   mechGaugeDot.setAttribute('cx', f(ax));
