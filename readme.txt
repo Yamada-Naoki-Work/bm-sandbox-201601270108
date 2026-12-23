@@ -1,3 +1,6 @@
+Ver.1.02.00251.20261223_14-32-36
+- Search range (SEARCH_RANGE) changed from 500 m to 300 m.
+
 Ver.1.02.00250.20261223_14-30-53
 - New value: search range (SEARCH_RANGE, 500 m for now). Enemies farther away than this no longer show a frame, a gray diamond or a distance. The locked target and a target being fired at in alert fire are always shown. Lock-on distance is unchanged. The value is in docs/mech-params.md and the in-game parameter editor, and is meant to become an individual I.D.O.L. parameter later.
 

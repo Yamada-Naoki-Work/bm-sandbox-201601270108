@@ -2875,14 +2875,14 @@ async function openPage(browser, opts = {}) {
         const texts = [], oF = ctx2d.fillText; ctx2d.fillText = function (t) { texts.push(String(t)); return oF.apply(this, arguments); };
         drawOverlay2D(); ctx2d.fillText = oF; return texts.includes(`${e.pos.distanceTo(mech.pos).toFixed(0)}m`);
       };
-      const out = { base: MECH_PARAMS.SEARCH_RANGE, near: shown(490), far: shown(510) };
-      vis = false; out.hidNear = shown(490); out.hidFar = shown(510); vis = true;
+      const out = { base: MECH_PARAMS.SEARCH_RANGE, near: shown(290), far: shown(310) };
+      vis = false; out.hidNear = shown(290); out.hidFar = shown(310); vis = true;
       MECH_PARAMS.SEARCH_RANGE = 80; out.set80 = [shown(75), shown(85)];
       lockSystem.lockedTarget = e; out.lockedFar = shown(85); lockSystem.lockedTarget = null;
       MECH_PARAMS.SEARCH_RANGE = MECH_PARAMS_DEFAULTS.SEARCH_RANGE; isEnemyVisibleFromCamera = oV;
       return out;
     });
-    check('索敵範囲: 500m より遠い敵の枠・グレーの◇・距離は出さない', r.base === 500 && r.near && !r.far && r.hidNear && !r.hidFar, r);
+    check('索敵範囲: 300m より遠い敵の枠・グレーの◇・距離は出さない', r.base === 300 && r.near && !r.far && r.hidNear && !r.hidFar, r);
     check('索敵範囲: 数値を変えるとすぐ効き、ロックオン中の相手は範囲外でも出す', r.set80[0] && !r.set80[1] && r.lockedFar, r);
     check('索敵範囲: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

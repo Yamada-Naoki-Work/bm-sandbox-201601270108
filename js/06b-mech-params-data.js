@@ -62,7 +62,7 @@ const MECH_PARAMS = {
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
   CRASH_DAMAGE_PER_SPEED: 8,
-  SEARCH_RANGE: 500
+  SEARCH_RANGE: 300
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
