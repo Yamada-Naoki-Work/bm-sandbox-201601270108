@@ -79,3 +79,8 @@ UE ではマテリアルインスタンスで色を変え、敵・味方・ラ�
 | `frame` | 関節・銃などの暗い部分 |
 
 噴射炎・粒・航跡はモデルに含めない（ゲーム側のエフェクト）。
+
+## 6. Blender の標準ヒューマノイドリグとの対応
+
+今の機体は `tools/blender/` の道具で、Blender 標準の Rigify「Basic Human」の骨に付けた .blend / .glb に書き出せる。
+骨の名前の対応、使い方、作り直し方は `tools/blender/README.md`。**骨や部品を変えたら、`make_blend.py` の `DRIVE`・`FIT` も合わせて直す。**

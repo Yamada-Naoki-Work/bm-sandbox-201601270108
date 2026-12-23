@@ -86,6 +86,7 @@ js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。
 js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
+tools/blender/                今の機体を Blender の標準ヒューマノイドリグの .blend / .glb に書き出す道具（開発用。使い方は中の README.md）
 readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
 docs/mech-params.md           機体の動き（ブースト・スライド・ジャンプ・抵抗・ゲージ・安定射撃・カバー）の数値の元データ

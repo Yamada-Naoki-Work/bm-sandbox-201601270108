@@ -1,3 +1,6 @@
+Ver.1.02.00275.20261223_20-15-02
+- New developer tool (tools/blender): exports the current mechs to Blender with the standard Rigify humanoid skeleton, a control rig and all 22 game motions. The game itself has not changed.
+
 Ver.1.02.00274.20261223_20-03-38
 - The inside of the shield and armor rings is filled with orange at 80% opacity. The armor percentage is now white so it stays readable.
 
