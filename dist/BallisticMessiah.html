@@ -3200,7 +3200,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00238.20261223_09-14-47</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00239.20261223_09-28-22</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -20645,8 +20645,72 @@ function groupMapNodes(list, links) {
   return new Map(list.map((n, i) => [n, owner[i]]));
 }
 
+// 島の中の席。k 人を間隔 gap で中心のまわりに並べる輪: [{ r: 半径, n: 人数 }]（内側から）
+//  5人までは1つの輪（1人なら中心）。それより多いときは、外側の輪がちょうど埋まるように内側の人数を決める
+function ringSeats(k, gap) {
+  if (k <= 0) return [];
+  if (k === 1) return [{ r: 0, n: 1 }];
+  if (k <= 5) return [{ r: gap / 2 / Math.sin(Math.PI / k), n: k }];
+  for (let inner = 1; inner < k; inner++) {
+    const rings = ringSeats(inner, gap), R = rings[rings.length - 1].r + gap;
+    if (Math.floor(Math.PI * 2 * R / gap) >= k - inner) return [...rings, { r: R, n: k - inner }];
+  }
+  return [];
+}
+function islandRings(g) {
+  const n1 = g.list.filter((n) => n.hop === 1).length, n2 = g.list.length - n1, g1 = MAP_NODE[1].gap, g2 = MAP_NODE[2].gap;
+  const met = ringSeats(n1, g1);
+  if (!n2) return { met, fof: [], r: met[met.length - 1].r + MAP_NODE[1].r + 5 };
+  if (!n1) { const fof = ringSeats(n2, g2); return { met, fof, r: fof[fof.length - 1].r + MAP_NODE[2].r + 7 }; }
+  // 友人の友人の輪。1つに入りきらなければ、半径に比例して分ける
+  const base = met[met.length - 1].r + (g1 + g2) / 2 + 2, radii = [];
+  for (let room = 0; room < n2;) { const r = base + radii.length * g2; radii.push(r); room += Math.floor(Math.PI * 2 * r / g2); }
+  const sum = radii.reduce((t, r) => t + r, 0), fof = [];
+  let left = n2;
+  radii.forEach((r, i) => { const n = i === radii.length - 1 ? left : Math.min(left, Math.round(n2 * r / sum)); left -= n; if (n) fof.push({ r, n }); });
+  return { met, fof, r: fof[fof.length - 1].r + MAP_NODE[2].r + 7 };
+}
+// 誰をどの席に置くか: 知り合いどうしが近く、絆の深い人が自分に近く、いまの場所からあまり動かないように決める
+//  席の向きは、自分から島の中心への線をはさんで左右対称にする（手前の人と奥の人の線が重ならない）
+function seatMapIsland(g, links, added) {
+  const axis = Math.atan2(-g.y, -g.x), dist = (a, b) => Math.hypot(a.tx - b.tx, a.ty - b.ty);
+  const old = g.list.filter((n) => !added.has(n)), ox = old.reduce((t, n) => t + n.x, 0) / (old.length || 1), oy = old.reduce((t, n) => t + n.y, 0) / (old.length || 1);
+  const inside = new Map(g.list.map((n) => [n, links.get(n).filter((l) => l.n.group === g)]));
+  for (const [hop, rings] of [[1, g.rings.met], [2, g.rings.fof]]) {
+    const people = g.list.filter((n) => n.hop === hop), seats = [];
+    for (const ring of rings) for (let i = 0; i < ring.n; i++) {
+      const a = axis + (i + 0.5) / ring.n * Math.PI * 2;
+      seats.push({ tx: g.x + Math.cos(a) * ring.r, ty: g.y + Math.sin(a) * ring.r });
+    }
+    const cost = (n) => {
+      let c = n.bond * Math.hypot(n.tx, n.ty) * 1.2;
+      if (!added.has(n)) c += 0.25 * Math.hypot(n.tx - g.x - (n.x - ox), n.ty - g.y - (n.y - oy));
+      for (const l of inside.get(n)) if (l.n.tx !== undefined && l.n.hop <= hop) c += l.w * dist(n, l.n) * (l.n.hop < hop ? 0.5 : 0.25);
+      return c;
+    };
+    for (const n of people) n.tx = n.ty = undefined;
+    // まず、つながりの多い人から空いているいちばん良い席へ。そのあと2人ずつ入れ替えて良くする
+    const free = seats.slice();
+    for (const n of people.slice().sort((x, y) => y.bond - x.bond || inside.get(y).length - inside.get(x).length)) {
+      let best = 0, bc = Infinity;
+      free.forEach((s, i) => { n.tx = s.tx; n.ty = s.ty; const c = cost(n); if (c < bc - 1e-9) { bc = c; best = i; } });
+      Object.assign(n, free.splice(best, 1)[0]);
+    }
+    const swap = (a, b) => { [a.tx, b.tx] = [b.tx, a.tx]; [a.ty, b.ty] = [b.ty, a.ty]; };
+    for (let round = 0, moved = true; moved && round < 6; round++) {
+      moved = false;
+      for (let i = 0; i < people.length; i++) for (let j = i + 1; j < people.length; j++) {
+        const a = people[i], b = people[j], before = cost(a) + cost(b);
+        swap(a, b);
+        if (cost(a) + cost(b) < before - 0.01) moved = true; else swap(a, b);
+      }
+    }
+  }
+}
+
 // 集団ごとに1つの「島」を作り、島どうしが重ならないように自分のまわりへ詰める
-//  - 島の大きさは人数で決まる。絆の深い人がいる島ほど自分の近くに置く
+//  - 島の中は、中心を基準に等間隔で並べる。内側に会った人、その外側に友人の友人（islandRings・seatMapIsland）
+//  - 島の大きさは並べた結果で決まる。絆の深い人がいる島ほど自分の近くに置く
 //  - 結びつきのある島どうしは近くに、前からある島はなるべく今の場所の近くに置く
 //  - 集団をまたぐ線は、島と島を結ぶ1本の帯（bridges）にまとめる。色は、いちばん多い関係の色。帯の根元からは、対戦した本人まで細い線を出す
 const MAP_ISLAND = { me: 40, gap: 46, dirs: 72, step: 8 };
@@ -20674,10 +20738,9 @@ function placeMapGroups(M, added) {
   const byId = new Map();
   for (const n of list) {
     const k = groupOf.get(n);
-    if (!byId.has(k)) byId.set(k, { list: [], x: 0, y: 0, r: 0, area: 0, close: 0, first: '9999', born: Infinity, tie: new Map() });
+    if (!byId.has(k)) byId.set(k, { list: [], x: 0, y: 0, r: 0, close: 0, first: '9999', born: Infinity, tie: new Map() });
     const g = byId.get(k);
     g.list.push(n); n.group = g;
-    g.area += mapKind(n.hop).gap ** 2 * 0.82;
     g.close = Math.max(g.close, n.bond);
     if (n.first < g.first) g.first = n.first;
     g.born = Math.min(g.born, n.born);
@@ -20686,7 +20749,8 @@ function placeMapGroups(M, added) {
   for (const n of list) for (const l of links.get(n)) if (l.n.group !== n.group) n.group.tie.set(l.n.group, (n.group.tie.get(l.n.group) || 0) + l.w);
   const done = [];
   for (const g of groups) {
-    g.r = Math.max(17, Math.sqrt(g.area / Math.PI) + 5);
+    g.rings = islandRings(g);
+    g.r = g.rings.r;
     const old = g.list.filter((n) => !added.has(n));
     const px = old.reduce((t, n) => t + n.x, 0) / (old.length || 1), py = old.reduce((t, n) => t + n.y, 0) / (old.length || 1);
     const near = MAP_ISLAND.me + g.r, tied = done.filter((o) => g.tie.has(o)), tieSum = tied.reduce((t, o) => t + g.tie.get(o), 0);
@@ -20704,6 +20768,7 @@ function placeMapGroups(M, added) {
       }
     }
     done.push(g);
+    seatMapIsland(g, links, added);
     M.R = Math.max(M.R, Math.hypot(g.x, g.y) + g.r);
   }
   M.groups = groups;
@@ -20762,50 +20827,17 @@ function mapGroupName(g) {
   return tx('social.group_of', { name: c ? pilotDisplayName(c.name, 'pilot') : '?' });
 }
 
-// 1ステップ動かす。自分の島へ戻る力、近い点どうしの反発、島の中で知り合いどうしが寄る力
+// 1ステップ動かす。それぞれの席（tx, ty）へなめらかに寄せる
 function stepMapLayout() {
-  const M = communityMap, k = M.heat;
-  const cell = 46, grid = new Map(), list = [];
+  const M = communityMap;
   for (const n of M.nodes.values()) {
     if (!n.hop) { n.x = n.y = 0; continue; }
-    list.push(n);
-    const key = Math.floor(n.x / cell) * 4096 + Math.floor(n.y / cell);
-    const c = grid.get(key);
-    if (c) c.push(n); else grid.set(key, [n]);
-  }
-  // 島の中では、つながっている人どうしを引き寄せる
-  for (const e of M.edges) {
-    if (e.mine || e.a.group !== e.b.group) continue;
-    const dx = e.b.x - e.a.x, dy = e.b.y - e.a.y, d = Math.hypot(dx, dy) || 1, rest = (mapKind(e.a.hop).gap + mapKind(e.b.hop).gap) * 0.55;
-    if (d <= rest) continue;
-    const f = Math.min(1, (d - rest) / d) * (0.012 + 0.03 * e.depth) * k / (1 + (e.a.group.list.length / 9) ** 2);   // 人数の多い島ほど弱く（全員が中心に重なるのを防ぐ）
-    e.a.vx += dx * f; e.a.vy += dy * f; e.b.vx -= dx * f; e.b.vy -= dy * f;
-  }
-  for (const n of list) {
-    const cx = Math.floor(n.x / cell), cy = Math.floor(n.y / cell);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      const c = grid.get((cx + i) * 4096 + cy + j);
-      if (!c) continue;
-      for (const m of c) {
-        if (m === n) continue;
-        let dx = n.x - m.x, dy = n.y - m.y, d = Math.hypot(dx, dy);
-        const want = (mapKind(n.hop).gap + mapKind(m.hop).gap) / 2;
-        if (d >= want) continue;
-        if (d < 0.01) { dx = mapHash01(n.id) - 0.5; dy = mapHash01(m.id) - 0.5; d = Math.hypot(dx, dy) || 1; }
-        const f = (want - d) / d * 0.22 * k;
-        n.vx += dx * f; n.vy += dy * f;
-      }
-    }
-    // 島の外に出た分は強く、中では弱く中心へ。絆の深い人は、島の中でも自分に近い側へ寄る
-    const g = n.group, dx = g.x - n.x, dy = g.y - n.y, d = Math.hypot(dx, dy) || 1, lim = Math.max(2, g.r - mapKind(n.hop).r - 3);
-    const f = (d > lim ? (d - lim) / d * 0.22 + 0.01 : 0.01) * k, gd = Math.hypot(g.x, g.y) || 1, lean = n.hop === 1 ? (0.6 * n.bond - 0.1) * k : -0.2 * k;
-    n.vx += dx * f - g.x / gd * lean; n.vy += dy * f - g.y / gd * lean;
-  }
-  for (const n of list) {
-    n.vx *= 0.62; n.vy *= 0.62;
+    n.vx = (n.vx + (n.tx - n.x) * 0.05) * 0.72;
+    n.vy = (n.vy + (n.ty - n.y) * 0.05) * 0.72;
     n.x += n.vx; n.y += n.vy;
   }
-  M.heat = M.heat > 0.03 ? M.heat * 0.985 : 0;
+  M.heat = M.heat > 0.05 ? M.heat * 0.98 : 0;
+  if (!M.heat) for (const n of M.nodes.values()) if (n.hop) { n.x = n.tx; n.y = n.ty; n.vx = n.vy = 0; }
 }
 
 // ---------------------------------------------------------------- 表示
@@ -20969,7 +21001,7 @@ function drawMap(now) {
     }
     ctx.globalAlpha = 1;
     if (n.hop < 2) icons.push([x - r, y - r, x + r, y + r, n]);
-    if (g === 1 && (n.hop < 2 || s > 0.95 || sel === n.id || (team && team.has(n.id)))) labels.push({ n, x, y: y + r + 3, dim });
+    if (g === 1 && (n.hop < 2 || s > 0.95 || sel === n.id || (team && team.has(n.id)))) labels.push({ n, x, y: y + r + 3, r, dim });
   }
 
   // 帯の数字 = 対戦したことのある組の数
@@ -20996,16 +21028,22 @@ function drawMap(now) {
     const size = l.n.hop === 2 ? 10 : 11;
     ctx.font = `700 ${size}px ${MAP_FONT}`;
     const name = l.n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you'));
-    const tw = ctx.measureText(name).width, box = [l.x - tw / 2 - 2, l.y, l.x + tw / 2 + 2, l.y + size + 3];
-    // ほかの人のアイコンに重なる名前も省く（拡大すると出る）
-    if (l.n.hop && l.n.id !== sel && icons.some((p) => p[4] !== l.n && p[0] < box[2] && box[0] < p[2] && p[1] < box[3] && box[1] < p[3])) continue;
-    if (placed.some((p) => p[0] < box[2] && box[0] < p[2] && p[1] < box[3] && box[1] < p[3])) continue;
+    // 下・上・右・左の順に、ほかの人のアイコンやほかの名前に重ならない所へ置く。どこにも置けなければ省く（拡大すると出る）
+    const tw = ctx.measureText(name).width, hit = (q, b) => q[0] < b[2] && b[0] < q[2] && q[1] < b[3] && b[1] < q[3];
+    let at = null, box = null;
+    for (const [x, y] of [[l.x, l.y], [l.x, l.y - l.r * 2 - 6 - size], [l.x + l.r + 4 + tw / 2, l.y - l.r - 3 - size / 2], [l.x - l.r - 4 - tw / 2, l.y - l.r - 3 - size / 2]]) {
+      const b = [x - tw / 2 - 2, y, x + tw / 2 + 2, y + size + 3];
+      const free = !placed.some((q) => hit(q, b)) && !icons.some((q) => q[4] !== l.n && hit(q, b));
+      if (free || (!at && (!l.n.hop || l.n.id === sel))) { at = [x, y]; box = b; }
+      if (free) break;
+    }
+    if (!at) continue;
     placed.push(box);
     ctx.globalAlpha = l.dim;
     ctx.strokeStyle = bmRgba('panel-bg-deep', 0.9); ctx.lineWidth = 3;
-    ctx.strokeText(name, l.x, l.y);
+    ctx.strokeText(name, at[0], at[1]);
     ctx.fillStyle = l.n.hop ? bmCss(l.n.hop === 1 ? 'slate-100' : 'slate-300') : bmCss('amber-400');
-    ctx.fillText(name, l.x, l.y);
+    ctx.fillText(name, at[0], at[1]);
     ctx.globalAlpha = 1;
   }
   return busy;

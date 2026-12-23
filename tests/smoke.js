@@ -2979,6 +2979,9 @@ async function openPage(browser, opts = {}) {
       const near = mid(M.edges.filter((e) => !e.mine).map((e) => dist(e.a, e.b))) / mid(all);
       const inside = ppl.filter((n) => dist(n, n.group) < n.group.r + 8).length / ppl.length;
       const apart = M.groups.every((a, i) => M.groups.every((b, j) => i <= j || dist(a, b) > a.r + b.r + 10));
+      // 島の中: 会った人が2人以上なら、その重心が円の中心に一致し、だれも重ならない
+      const balanced = M.groups.filter((g) => g.list.filter((n) => n.hop === 1).length > 1).every((g) => { const f = g.list.filter((n) => n.hop === 1); return Math.hypot(f.reduce((t, n) => t + n.x, 0) / f.length - g.x, f.reduce((t, n) => t + n.y, 0) / f.length - g.y) < 1; }) &&
+        [...Array(80)].every((_, k) => ringSeats(k, 46).reduce((t, r) => t + r.n, 0) === k) && ppl.every((a) => ppl.every((b) => a.id >= b.id || dist(a, b) > (mapKind(a.hop).r + mapKind(b.hop).r)));
       // 帯: 両端が島の縁に付き、自分のアイコンを横切らない。タップで組の一覧
       const bands = M.bridges.length && M.bridges.every((b) => Math.abs(dist({ x: b.pts[0][0], y: b.pts[0][1] }, b.a) - mapIslandRim(b.a)) < 1 && b.pts.every((q) => Math.hypot(q[0], q[1]) > 30));
       selectMapBridge(M.bridges[0]);
@@ -2990,11 +2993,12 @@ async function openPage(browser, opts = {}) {
       __step(700, 16.7);
       const late = Number(document.getElementById('communityPeople').textContent), ended = !M.replay;
       document.getElementById('communityCloseBtn').click();
-      return { seen, bands, bandInfo, near, inside, apart, groups: M.groups.length, inScreen, beyond, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
+      return { seen, balanced, bands, bandInfo, near, inside, apart, groups: M.groups.length, inScreen, beyond, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
     });
     check('コミュニティ: 対戦のたびに広がり、減らない', u.seen[0] > 0 && u.seen.every((v, i) => !i || v >= u.seen[i - 1]) && u.seen[24] > u.seen[0] * 3, u.seen);
     check('コミュニティ: 全体が画面に収まり、友人の友人より先は届かず、全員に名前がある', u.inScreen && u.beyond === 0 && u.noName === 0, u);
     check('コミュニティ: 集団ごとに島に分かれて重ならず、知り合いどうしは近くにいる', u.near < 0.6 && u.inside > 0.95 && u.apart && u.groups > 1, u);
+    check('コミュニティ: 島の中の友人は、円の中心を基準に釣り合って並び、重ならない', u.balanced, u);
     check('コミュニティ: 集団どうしの帯は島の縁から縁へ届き、自分をよけ、タップで誰と誰かが分かる', u.bands && u.bandInfo, u);
     check('コミュニティ: 広がりの再生は少人数から始まり、最後に全員に戻る', u.early < u.late / 3 && u.late === u.seen[24] && u.ended, u);
     check('コミュニティ: 試作の対戦は、この端末の本物のデータに入らない', u.real === 0 && !u.open, u);

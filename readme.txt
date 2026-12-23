@@ -1,3 +1,6 @@
+Ver.1.02.00239.20261223_09-28-22
+- Community map: friends inside a group are now arranged evenly around the center of the circle, with friends of friends evenly spaced outside them. People who know each other sit next to each other as much as possible, and your deepest bonds sit on your side. Names move above or beside the icon when there is no room below.
+
 Ver.1.02.00238.20261223_09-14-47
 - Community map: links between groups are easier to read. The bands now run from rim to rim, go around you and other groups, and thin lines lead from the band to the players who actually played each other. The number on a band is the number of pairs. Tap a band to see who played whom.
 
