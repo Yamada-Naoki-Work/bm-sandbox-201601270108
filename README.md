@@ -37,7 +37,7 @@ js/08-rng.js                乱数（simRandom: 勝敗に関わる・試合の�
 js/10-audio.js              効果音
 js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
-js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD
+js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD・自機の円環ゲージの値（位置は 15-overlay2d.js）
 js/14-weapons-config.js     武器名の表示補助・チューニング値・トースト表示
 js/14b-emblem.js            エンブレムのデータ（パーツ・色・数値と文字列の変換）と描画
 js/15-pilot-profile.js      パイロット登録（パイロット名・機体名・エンブレム8種）とインゲームの常時表示

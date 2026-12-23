@@ -2418,7 +2418,7 @@ async function openPage(browser, opts = {}) {
     check('通信ログ: 試合中は両端末で記録し、LOG ボタンだけ出す（ログの中身は画面に出さない）', out.h && out.h.on && out.c.on && out.h.btn && out.c.btn && !out.h.logInDom && !out.c.logInDom && out.h.own > 100 && out.h.peer > 100 && out.c.peer > 100, out.h && { h: [out.h.on, out.h.btn, out.h.own, out.h.peer], c: [out.c.on, out.c.btn, out.c.own, out.c.peer] });
     check('通信ログ: コピーする文は両端末（H・C）の送受信・操作・被弾・往復時間をホストの時計で時刻順に並べる', has(out.h, / H T snap /) && has(out.h, / C R snap /) && has(out.h, / C Q TAP/) && has(out.h, / H X O TAP/) && has(out.h, / H D S 10 /) && has(out.h, / C Y /) && /hostMs = clientMs \+ -?\d/.test(out.h.text) && times.every((t, i) => i === 0 || t >= times[i - 1]) && times[times.length - 1] <= 30000 && out.copied > 1000, { head: hl.slice(0, 7), n: body.length, last: times[times.length - 1] });
     check('対人VS: 相手の行動のエフェクトが出る（ブーストの噴射炎と「ドンッ」が両方向、安定射撃モードのアンカー、衝突の破壊エフェクト）', out.fx && out.fx.flame > 0.3 && out.fx.kick > 0.3 && out.fx.hostFlame > 0.3 && out.fx.stable.phase === 'ANCHORED' && out.fx.stable.anchor === 1 && out.fx.crash === 1, out.fx);
-    check('対人VS: HP が 1 未満の小数で生きているとき、参加側で HP 0（0.00%）と出さない', out.tinyHp && out.tinyHp.hp >= 1 && !out.tinyHp.dead && out.tinyHp.pct !== '0.00%', out.tinyHp);
+    check('対人VS: HP が 1 未満の小数で生きているとき、参加側で HP 0（0%）と出さない', out.tinyHp && out.tinyHp.hp >= 1 && !out.tinyHp.dead && out.tinyHp.pct !== '0%', out.tinyHp);
     check('通信ログ: 試合を抜けると記録をやめ、LOG ボタンを隠す', out.after && !out.after.on && !out.after.btn, out.after);
     check('通信ログ: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out.fail || out.errors);
   }
@@ -3168,6 +3168,15 @@ async function openPage(browser, opts = {}) {
       // 撃破と再出撃
       fresh(); mech.shield = 0; damagePlayer(300, null, 0, V(0, -1)); out.dead = mech.isDestroyed; window.__step(3); out.hidden = !mech.shieldFx.ball.visible; window.__step(Math.ceil(6.2 * 60)); out.back = [mech.isDestroyed, mech.shield, mech.hp];
       out.arc = +shieldArcFill.style.strokeDashoffset;
+      // 円環のゲージ: 外周＝シールド、内周＝アーマー、中心＝アーマーの%。操作している手と反対側、撃破中は隠す
+      const ring = () => { drawOverlay2D(); const t = mechGaugeRing.getAttribute('transform').match(/-?[\d.]+/g).map(Number); return { x: t[0], y: t[1], vis: mechGauge.style.visibility }; };
+      const mechX = () => new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z).project(camera).x * 195 + 195;
+      fresh(); lastHandedSide = 'RIGHT'; window.__step(90); const g1 = ring(), x1 = mechX(); lastHandedSide = 'LEFT'; window.__step(90); const g2 = ring(), x2 = mechX(); lastHandedSide = 'RIGHT';
+      mech.shield = 100; mech.shieldDelay = 9; mech.hp = 400.5; window.__step(2);
+      const shown = (el, len) => 1 - parseFloat(el.style.strokeDashoffset) / len;
+      out.ring = { left: g1.x < x1, right: g2.x > x2, inside: [g1, g2].every((g) => g.x >= 26 && g.x <= 364), vis: g1.vis, r: [SHIELD_ARC_RADIUS, ARMOR_ARC_RADIUS], shield: shown(shieldArcFill, shieldArcLen), armor: shown(armorArcFill, armorArcLen), pct: armorArcPct.textContent };
+      mech.hp = 0.3; window.__step(1); out.ring.tiny = armorArcPct.textContent;
+      mech.shield = 0; damagePlayer(300, null, 0, V(0, -1)); window.__step(2); out.ring.dead = ring().vis;
       return out;
     });
     const eq = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.01);
@@ -3179,6 +3188,7 @@ async function openPage(browser, opts = {}) {
     check('シールド: 当たりの範囲は機体と同じ。カバー中も割れたあとも変わらない', r.radius[0] === 1.35 && r.radius[1] === 1.35 && r.radius[2] === 1.35, r.radius);
     check('実際の弾: 機体をそれた弾はシールドにも当たらない。ATR の直撃は背面なら一撃・正面は1倍、シールドが1でも残っていれば防ぐ', !r.shotErr && r.shots.missBody[1] === 0 && r.shots.missShield[0] === 0 && r.shots.hitShield[0] > 0 && r.shots.hitShield[1] === 0 && r.shots.atrBack[1] === 800 && r.shots.atrFront[1] > 300 && r.shots.atrShield[1] === 0, { shots: r.shots, err: r.shotErr });
     check('アーマー: 0 で撃破、シールドは消え、再出撃で両方満タン', r.dead && r.hidden && eq(r.back.slice(1), [400, 800]) && !r.back[0], r);
+    check('円環のゲージ: 外周がシールド・内周がアーマー・中心がアーマーの%。手と反対側に出て画面内に収まり、撃破中は隠れる', r.ring.left && r.ring.right && r.ring.inside && r.ring.vis === 'visible' && r.ring.r[0] > r.ring.r[1] && Math.abs(r.ring.shield - 0.25) < 0.01 && Math.abs(r.ring.armor - 0.5) < 0.01 && r.ring.pct === '51%' && r.ring.tiny === '1%' && r.ring.dead === 'hidden', r.ring);
     check('シールド: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

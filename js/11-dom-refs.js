@@ -39,6 +39,11 @@ const hsBestKills = document.getElementById('hsBestKills');
 const hsBestDeaths = document.getElementById('hsBestDeaths');
 const highscoreList = document.getElementById('highscoreList');
 
+const mechGauge = document.getElementById('mechGauge');
+const mechGaugeLineShade = document.getElementById('mechGaugeLineShade');
+const mechGaugeLine = document.getElementById('mechGaugeLine');
+const mechGaugeDot = document.getElementById('mechGaugeDot');
+const mechGaugeRing = document.getElementById('mechGaugeRing');
 const shieldArcBg = document.getElementById('shieldArcBg');
 const shieldArcFill = document.getElementById('shieldArcFill');
 const armorArcBg = document.getElementById('armorArcBg');

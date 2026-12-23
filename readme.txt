@@ -1,3 +1,7 @@
+Ver.1.02.00268.20261223_19-05-41
+- The shield and armor gauges moved from above the reticle to a double ring that hangs off your mech on a keyed connector line: the outer ring is the shield, the inner ring is the armor, and the number in the center is the armor in percent.
+- The ring appears on the side opposite to the hand you are playing with, and slides over when you switch hands.
+
 Ver.1.02.00267.20261223_18-55-23
 - New developer tool: model and motion viewer. Open it from the main menu (Share & more) or from Settings, Dev tab. The game is paused while it is open.
 - Shows every mech in the game (player, rival, ground enemies, drone) with 22 motions for Messiahs, 4 for ground enemies and 5 for the drone. Motions run on the same movement values and pose code as the game, including values changed in the parameter editor. World effects such as dust and sparks are not shown; thruster flames are.

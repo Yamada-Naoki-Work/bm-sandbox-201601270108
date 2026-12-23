@@ -1028,15 +1028,30 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 #leftArcFill, #rightArcFill { stroke: rgb(var(--c-green-500)); }
 #bottomArcFill { stroke: rgb(var(--c-sky-400)); }
 
+/* 自機から引き出す円環のゲージ（シールド・アーマー） */
+.mech-gauge {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 6;
+}
+.mech-gauge-line { fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
+.mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
+.mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
+body.killcam .mech-gauge { visibility: hidden !important; }
+
 .armor-arc-bg {
-  opacity: 0.8;
+  opacity: 0.2;
   fill: none;
-  stroke: rgba(var(--c-slate-900), 0.16);
-  stroke-width: 2.4;
-  stroke-linecap: round;
+  stroke: rgb(var(--c-slate-400));
+  stroke-width: 1.6;
 }
 
-/* 装甲（HP）ゲージ：ブーストゲージ（.arc-fill）を上下反転した位置に置き、通常色はオレンジ */
+/* アーマー（通常色はオレンジ）とシールド（色は残量で変わる）の円環 */
 .armor-arc-fill {
   fill: none;
   stroke: rgb(var(--c-orange-500));
@@ -1050,25 +1065,21 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 
 .armor-arc-pct {
-  position: absolute;
-  bottom: calc(50% + 92px);
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 13px;
-  line-height: 1;
+  font-size: 12px;
   font-weight: 900;
-  letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
-  color: rgb(var(--c-orange-400));
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: rgb(var(--c-orange-400));
+  stroke: rgb(var(--c-slate-950));
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
   opacity: 0.2;
-  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
-  white-space: nowrap;
-  pointer-events: none;
-  transition: color 0.15s ease, text-shadow 0.15s ease;
+  transition: fill 0.15s ease;
 }
 .armor-arc-pct.low {
-  color: rgb(var(--c-alert-red-soft));
-  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
+  fill: rgb(var(--c-alert-red-soft));
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 
@@ -2062,8 +2073,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 /* 武器展開メニュー表示中は、レティクル周辺のステータス表示（READY / OUT OF RANGE など）を目立たなくする */
 .reticle-box.radial-menu-open .reload-status-tag,
 .reticle-box.radial-menu-open .oor-alert,
-.reticle-box.radial-menu-open .low-boost-alert,
-.reticle-box.radial-menu-open .armor-arc-pct {
+.reticle-box.radial-menu-open .low-boost-alert {
   opacity: 0.2 !important;
 }
 .center-swap-btn.selecting {

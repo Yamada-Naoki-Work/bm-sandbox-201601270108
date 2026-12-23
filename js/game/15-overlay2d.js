@@ -732,6 +732,50 @@ function getSearchRange(m) {
   return MECH_PARAMS.SEARCH_RANGE;
 }
 
+// ---- 自機のゲージ（外周＝シールド、内周＝アーマー、中心＝アーマーの%）--------------------------------------------------
+// 自機の胴の横から鍵形の線（斜め → 水平）で引き出す円環。操作している手と反対側に出し、手が変わったら反対側へ滑らせる。
+// 値・色・濃さは 13-hud-arcs.js（updateArmorArcHUD・updateShieldArcHUD）、ここは位置と線だけ
+const MECH_GAUGE_BODY_M = 0.8;          // 線の根元（胴の中心から横へ。m）
+const MECH_GAUGE_DIAG = 14;             // 斜めの部分（px）
+const MECH_GAUGE_RUN = 10;              // 水平の部分（px）
+const MECH_GAUGE_MARGIN = 8;            // 画面の端との間（px）
+const MECH_GAUGE_SWITCH_RATE = 9;       // 反対側へ移る速さ（1/秒）
+const mechGaugeView = { side: 0, time: 0 };
+const _mgV = new THREE.Vector3(), _mgR = new THREE.Vector3();
+function updateMechGauge(cssW, cssH) {
+  const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - mechGaugeView.time) / 1000));
+  mechGaugeView.time = now;
+  _mgV.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  _mgR.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(MECH_GAUGE_BODY_M).add(_mgV);
+  _mgV.project(camera);
+  _mgR.project(camera);
+  const show = !mech.isDestroyed && _mgV.z < 1;
+  mechGauge.style.visibility = show ? 'visible' : 'hidden';
+  if (!show) { mechGaugeView.side = 0; return; }
+  const target = lastHandedSide === 'LEFT' ? 1 : -1;
+  if (!mechGaugeView.side) mechGaugeView.side = target;
+  mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
+  const s = mechGaugeView.side, r = SHIELD_ARC_RADIUS, dir = s < 0 ? -1 : 1;
+  const mx = (_mgV.x * 0.5 + 0.5) * cssW, my = (-_mgV.y * 0.5 + 0.5) * cssH;
+  const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
+  const pad = r + MECH_GAUGE_MARGIN;
+  const ax = mx + s * body, ay = my;
+  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + r), pad, cssW - pad);
+  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG, pad, cssH - pad);
+  const ex = cx - dir * r;                                                  // 円環の縁
+  const bx = dir > 0 ? Math.min(ax + MECH_GAUGE_DIAG, ex) : Math.max(ax - MECH_GAUGE_DIAG, ex);
+  const f = (v) => v.toFixed(1);
+  const d = `M ${f(ax)} ${f(ay)} L ${f(bx)} ${f(cy)} L ${f(ex)} ${f(cy)}`;
+  mechGaugeLine.setAttribute('d', d);
+  mechGaugeLineShade.setAttribute('d', d);
+  mechGaugeDot.setAttribute('cx', f(ax));
+  mechGaugeDot.setAttribute('cy', f(ay));
+  mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})`);
+  // 線の濃さは、どちらかの値が変わっているあいだだけ上げる
+  const alpha = armorHudState.holdTimer > 0 || shieldHudState.hold > 0 ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  mechGaugeLine.style.opacity = mechGaugeLineShade.style.opacity = mechGaugeDot.style.opacity = alpha;
+}
+
 function drawOverlay2D() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
@@ -748,6 +792,7 @@ function drawOverlay2D() {
 
   // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
   const killcam = respawnView.active && respawnView.killer;
+  updateMechGauge(cssW, cssH);
   if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
   if (!killcam) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);

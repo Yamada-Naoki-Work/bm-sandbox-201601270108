@@ -21,12 +21,12 @@ const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
-const ARMOR_ARC_RADIUS = ARC_RADIUS;
-// 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
-const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);
-// シールドは装甲のすぐ外側に、同じ角度の弧で重ねる
-const SHIELD_ARC_RADIUS = ARC_RADIUS + 5;
-const shieldArcPath = describeArc(SHIELD_ARC_RADIUS, -36, 36);
+// アーマーとシールドは、自機から鍵形の線で引き出す円環（#mechGauge）。12時から時計回りに一周、外周＝シールド、内周＝アーマー
+const ARMOR_ARC_RADIUS = 21;
+const SHIELD_ARC_RADIUS = 26;
+const describeRing = (r) => `M 0 ${-r} A ${r} ${r} 0 1 1 0 ${r} A ${r} ${r} 0 1 1 0 ${-r}`;
+const armorArcPath = describeRing(ARMOR_ARC_RADIUS);
+const shieldArcPath = describeRing(SHIELD_ARC_RADIUS);
 shieldArcBg.setAttribute('d', shieldArcPath);
 shieldArcFill.setAttribute('d', shieldArcPath);
 armorArcBg.setAttribute('d', armorArcPath);
@@ -51,7 +51,7 @@ function safeArcLength(pathEl, spanDeg, radius = ARC_RADIUS) {
   }
 }
 
-const armorArcLen = safeArcLength(armorArcFill, 72, ARMOR_ARC_RADIUS);
+const armorArcLen = safeArcLength(armorArcFill, 360, ARMOR_ARC_RADIUS);
 const leftArcLen = safeArcLength(leftArcFill, 76);
 const rightArcLen = safeArcLength(rightArcFill, 76);
 const bottomArcLen = safeArcLength(bottomArcFill, 72);
@@ -164,18 +164,17 @@ function updateArmorArcHUD(actualRatio, dt) {
   }
   armorArcFill.style.strokeWidth = isArmorChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   armorArcFill.style.filter = isArmorChanging ? hudGlowFilter(gaugeColor) : 'none';
-  armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
   armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 変わっているあいだは点滅で薄くしない
 
-  // 生きているのに 0.00% と出さない（HP が 0 より大きければ最低 0.01%）
-  armorArcPct.textContent = `${(hpPct > 0 ? Math.max(0.01, hpPct) : 0).toFixed(2)}%`;
+  // 整数に切り上げ（生きているのに 0% と出さない）
+  armorArcPct.textContent = `${Math.ceil(hpPct - 1e-6)}%`;
   armorArcPct.classList.toggle('low', isLow);
   armorArcPct.classList.toggle('changing', isArmorChanging);
   armorArcPct.style.opacity = isArmorChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
 }
 
 // シールドのゲージ。色は残量で青→赤（11g-shield.js の getShieldColor）
-const shieldArcLen = safeArcLength(shieldArcFill, 72, SHIELD_ARC_RADIUS);
+const shieldArcLen = safeArcLength(shieldArcFill, 360, SHIELD_ARC_RADIUS);
 shieldArcFill.style.strokeDasharray = `${shieldArcLen}`;
 const shieldHudState = { prev: 1, hold: 0 };
 function updateShieldArcHUD(ratio, dt) {

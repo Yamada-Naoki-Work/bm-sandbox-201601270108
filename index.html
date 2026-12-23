@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00267.20261223_18-55-23">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00268.20261223_19-05-41">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -557,14 +557,23 @@
 
     <div class="comms-hud hidden" id="commsHud" aria-live="polite"><div class="comms-name hidden" id="commsName"></div><div class="comms-text" id="commsText"></div></div>
 
-    <div class="reticle-box" id="reticleBox">
-      <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+    <!-- 自機から鍵形の線で引き出す円環のゲージ（外周＝シールド、内周＝アーマー、中心＝アーマーの%）。位置は 15-overlay2d.js の updateMechGauge -->
+    <svg class="mech-gauge" id="mechGauge" style="visibility: hidden">
+      <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
+      <path id="mechGaugeLine" class="mech-gauge-line" />
+      <circle id="mechGaugeDot" class="mech-gauge-dot" r="1.6" />
+      <g id="mechGaugeRing">
         <path id="shieldArcBg" class="armor-arc-bg" />
         <path id="shieldArcFill" class="armor-arc-fill" />
         <path id="armorArcBg" class="armor-arc-bg" />
         <path id="armorArcDamage" class="arc-damage" />
         <path id="armorArcFill" class="armor-arc-fill" />
+        <text id="armorArcPct" class="armor-arc-pct" x="0" y="0">100%</text>
+      </g>
+    </svg>
 
+    <div class="reticle-box" id="reticleBox">
+      <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
         <path id="leftArcBg" class="arc-bg" />
         <path id="leftArcFill" class="arc-fill" />
         <text x="-95" y="0" class="arc-label" id="leftArcLabel">L</text>
@@ -578,7 +587,6 @@
         <path id="bottomArcFill" class="arc-fill" />
       </svg>
 
-      <div class="armor-arc-pct" id="armorArcPct">100.00%</div>
       <div class="equipped-weapon-tag left" id="leftEquippedTag">BLADE</div>
       <div class="equipped-weapon-tag right" id="rightEquippedTag">RIFLE3B</div>
       <div class="oor-alert left" id="leftOorAlert">OUT OF RANGE</div>
@@ -772,7 +780,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00267.20261223_18-55-23</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00268.20261223_19-05-41</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -788,35 +796,35 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00267.20261223_18-55-23"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
 </body>
 </html>
