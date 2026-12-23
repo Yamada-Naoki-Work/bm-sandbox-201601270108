@@ -1,3 +1,6 @@
+Ver.1.02.00283.20261223_21-32-48
+- The armor pie chart now fades out toward its center.
+
 Ver.1.02.00282.20261223_21-32-11
 - The shield ring now drains the other way round: it empties clockwise from the top. The armor pie is unchanged.
 

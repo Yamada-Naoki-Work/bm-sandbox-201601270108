@@ -3345,15 +3345,27 @@ body.killcam .reticle-box { visibility: hidden; }
 
     <!-- 自機から鍵形の線で引き出す円環のゲージ（外周の円環＝シールド、内側の円グラフ＝アーマー、中心＝アーマーの%）。位置は 15-overlay2d.js の updateMechGauge -->
     <svg class="mech-gauge" id="mechGauge" style="visibility: hidden">
+      <!-- 円グラフは内側ほど透明（中心 0 → 縁 1 を、いまの濃さに掛ける）。縁の外は 1 のままなので、赤い光彩は切れない -->
+      <defs>
+        <radialGradient id="armorPieFade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="22">
+          <stop offset="0" stop-color="#fff" stop-opacity="0" />
+          <stop offset="1" stop-color="#fff" stop-opacity="1" />
+        </radialGradient>
+        <mask id="armorPieMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
+          <rect x="-90" y="-90" width="180" height="180" fill="url(#armorPieFade)" />
+        </mask>
+      </defs>
       <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
       <path id="mechGaugeLine" class="mech-gauge-line" />
       <circle id="mechGaugeDot" class="mech-gauge-dot" r="1.6" />
       <g id="mechGaugeRing">
-        <circle id="mechGaugeCore" class="mech-gauge-core" r="22" />
         <path id="shieldArcBg" class="armor-arc-bg shield-ring" />
         <path id="shieldArcFill" class="armor-arc-fill shield-ring" />
-        <path id="armorArcDamage" class="arc-damage armor-pie" />
-        <path id="armorArcFill" class="armor-arc-fill armor-pie" />
+        <g mask="url(#armorPieMask)">
+          <circle id="mechGaugeCore" class="mech-gauge-core" r="22" />
+          <path id="armorArcDamage" class="arc-damage armor-pie" />
+          <path id="armorArcFill" class="armor-arc-fill armor-pie" />
+        </g>
         <text id="armorArcPct" class="armor-arc-pct" x="0" y="0">100%</text>
       </g>
     </svg>
@@ -3580,7 +3592,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00282.20261223_21-32-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00283.20261223_21-32-48</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
