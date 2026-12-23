@@ -50,6 +50,7 @@ js/lib/jsQR.js              QRコード読み取りライブラリ（jsQR 1.4.0,
 js/20-net-link.js           対人VS（ローカル通信）: メニューのウィンドウ・QR往復の WebRTC 接続・送受信（BMNet）
 js/21-param-editor.js       パラメータエディタ（開発者向け）: 武器・機体の数値をその場で変え、端末に保存し、表を書き出す
 js/19-controls-settings.js  操作設定（上下入力の反転。メインメニューとインゲームの設定から開く。localStorage に保存）
+js/19b-finger-profile.js   指の癖に合わせた操作の判定の値と学習（標準の値は FINGER_DEFAULTS。縦画面・横画面別々に localStorage）
 js/23-social-data.js        ソーシャル機能の土台（プレイヤーID・署名・カード・接触記録・マージ・絆と関係の計算・引き継ぎ用の書き出し）
 js/24-social-demo.js        カルネのマップの試作用の架空プレイヤー（対人VS とつないだら削除する）
 js/25-social-map.js         カルネのマップ（自分を中心にしたつながりの表示・広がりの再生）
@@ -85,6 +86,7 @@ js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン
 js/game/16b-model-viewer.js モデル・モーションビューワー（開発者向け。フリーカメラ・コマ送り・ポーズ・名前のコピー）
 js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。ゲームの関数でエフェクトを出し、コマ送りで見る）
 js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
+js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。シオンの頼みに答える動きを見本に、判定の値を合わせる）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
 tools/blender/                今の機体を Blender の標準ヒューマノイドリグの .blend / .glb に書き出し、Blender で作った動きをゲーム用に書き出す道具（開発用。使い方は中の README.md）

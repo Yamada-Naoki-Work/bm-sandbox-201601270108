@@ -574,6 +574,37 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   cursor: pointer;
 }
 .controls-toggle.on { background: rgba(var(--c-sky-400), 0.25); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.controls-row-btns { display: flex; flex-direction: column; gap: 6px; }
+.controls-toggle.hidden { display: none; }
+/* 指の癖の調整（js/game/16e-finger-tune.js） */
+.finger-tune-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 40; display: none; align-items: center; gap: 12px; opacity: 0.8;
+  top: calc(env(safe-area-inset-top, 0px) + 172px + var(--ui-top-extra)); padding: 6px 8px 6px 14px; border-radius: 999px; pointer-events: none;
+  background: rgba(var(--c-slate-950), 0.6); border: 1px solid rgba(var(--c-sky-400), 0.5); color: rgb(var(--c-sky-100)); font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+body.finger-tune .finger-tune-bar { display: flex; }
+.finger-tune-dots { display: flex; gap: 5px; }
+.finger-tune-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgb(var(--c-sky-400)); }
+.finger-tune-dots i.on { background: rgb(var(--c-sky-400)); }
+.finger-tune-quit { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(var(--c-slate-400), 0.6); background: rgba(var(--c-slate-800), 0.8); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; }
+body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tune #hudBtnRow1, body.finger-tune #actionToast { visibility: hidden; pointer-events: none; }
+@media (orientation: landscape) { .finger-tune-bar { top: calc(env(safe-area-inset-top, 0px) + 40px); } }
+#fingerResultSay { white-space: pre-line; font-size: 13px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
+.finger-score { display: flex; justify-content: center; gap: 28px; text-align: center; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-400)); }
+.finger-score b { display: block; font-size: 24px; color: rgb(var(--c-slate-300)); }
+.finger-score .you b { color: rgb(var(--c-sky-300)); }
+.finger-table { width: 100%; border-collapse: collapse; font-size: 12px; color: rgb(var(--c-slate-400)); }
+.finger-table td { padding: 5px 4px; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); }
+.finger-table td:last-child { text-align: right; }
+.finger-table .chg { color: rgb(var(--c-sky-300)); font-weight: 800; }
+.finger-result-btns { display: flex; gap: 8px; }
+.finger-result-btns .controls-toggle { flex: 1; min-width: 0; min-height: 44px; font-size: 12px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #fingerResultOverlay .pilot-setup-card { width: min(620px, 94vw); padding: 10px 16px; gap: 8px; }
+  .finger-table tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .finger-table tr { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); }
+  .finger-table td { border: none; font-size: 11px; }
+}
 /* QRコードで遊んでもらう（js/18-share-qr.js）: 読み取りやすいよう白地のまま不透明で出す（メニュー画面なので HUD の透明度の対象外） */
 .share-qr-code { width: min(240px, 70vw); aspect-ratio: 1; margin: 2px auto; border-radius: 8px; overflow: hidden; }
 .share-qr-code svg { width: 100%; height: 100%; display: block; }
@@ -2930,6 +2961,27 @@ body.killcam .reticle-box { visibility: hidden; }
       </div>
     </div>
 
+    <!-- 指の癖の調整（js/game/16e-finger-tune.js）: 調整中の進み具合と、結果のウィンドウ -->
+    <div class="finger-tune-bar" id="fingerTuneBar">
+      <div class="finger-tune-step" id="fingerTuneStep"></div>
+      <div class="finger-tune-dots" id="fingerTuneDots"></div>
+      <button type="button" class="finger-tune-quit" id="fingerTuneQuitBtn" data-i18n="finger.quit">やめる</button>
+    </div>
+    <div class="pilot-setup-overlay" id="fingerResultOverlay" role="dialog" aria-modal="true" aria-labelledby="fingerResultTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="fingerResultTitle" data-i18n="finger.result_title">指の癖の調整</div>
+        <div class="pilot-setup-desc" id="fingerResultSay"></div>
+        <div class="finger-score" id="fingerResultScore"></div>
+        <table class="finger-table"><tbody id="fingerResultTable"></tbody></table>
+        <button type="button" class="pilot-setup-ok" id="fingerApplyBtn" data-i18n="finger.apply">合わせる</button>
+        <div class="finger-result-btns">
+          <button type="button" class="controls-toggle" id="fingerKeepBtn" data-i18n="finger.keep">標準のまま</button>
+          <button type="button" class="controls-toggle" id="fingerRetryBtn" data-i18n="finger.retry">やり直す</button>
+          <button type="button" class="controls-toggle" id="fingerCopyBtn" data-i18n="finger.copy">結果をコピー</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 操作設定（js/19-controls-settings.js） -->
     <div class="pilot-setup-overlay" id="controlsOverlay" role="dialog" aria-modal="true" aria-labelledby="controlsTitle">
       <div class="pilot-setup-card">
@@ -2940,6 +2992,18 @@ body.killcam .reticle-box { visibility: hidden; }
             <div class="controls-row-desc" data-i18n="controls.invert_y_desc">スワイプの上下で、視点と照準が逆向きに動きます</div>
           </div>
           <button type="button" class="controls-toggle" id="controlsInvertYBtn" aria-pressed="false" data-i18n="controls.off">OFF</button>
+        </div>
+        <!-- 指の癖に合わせる（試作。js/19b-finger-profile.js・js/game/16e-finger-tune.js） -->
+        <div class="controls-row">
+          <div class="controls-row-text">
+            <div class="controls-row-label" data-i18n="finger.label">指の癖に合わせる（試作）</div>
+            <div class="controls-row-desc" data-i18n="finger.desc">あなたの動かし方に、操作の判定を合わせます</div>
+            <div class="controls-row-desc" id="fingerStateText"></div>
+          </div>
+          <div class="controls-row-btns">
+            <button type="button" class="controls-toggle" id="fingerTuneBtn" disabled data-wait-load data-i18n="finger.start">始める</button>
+            <button type="button" class="controls-toggle" id="fingerResetBtn" data-i18n="finger.reset">標準に戻す</button>
+          </div>
         </div>
         <button type="button" class="pilot-setup-ok" id="controlsCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
@@ -3516,7 +3580,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00280.20261223_21-16-29</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00281.20261223_21-20-14</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3656,8 +3720,22 @@ const BM_TEXTS = {
     'call.guerrilla_kill_8': 'あいつだけ別格だ。\n妬ましいほどにな……。',
     'call.hq_start_120': '制限時間は120秒。\n一機でも多く撃墜しろ。',
     'call.hq_start_test': 'こちら司令部。\nテスト演習を開始する。',
+    'call.tune_down': '後ろへ、下がってください。',
+    'call.tune_hello': 'はじめまして。\nあなたの動かし方を、教えてください。',
+    'call.tune_hint_flick': '行きたいほうへ、\n指で払ってください。',
+    'call.tune_hint_hold': '指を置いたまま、\n待ってください。',
+    'call.tune_hint_look': '画面の上で、\n指をゆっくり滑らせてください。',
+    'call.tune_hint_near': '画面を、軽く叩いてください。',
+    'call.tune_hold': '止まって、構えてください。',
+    'call.tune_left': '左へ、避けてください。',
+    'call.tune_look': '周りを、見てください。',
+    'call.tune_mix': '覚えました。\n続けて、いくつか試します。',
+    'call.tune_near': '前へ、寄ってください。',
+    'call.tune_right': '右へ、避けてください。',
+    'call.tune_up': '上へ、跳んでください。',
     'callname.guerrilla': 'ゲリラ兵',
     'callname.hq': '司令部',
+    'callname.idol': 'シオン',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
     'common.close': '閉じる',
@@ -3783,6 +3861,40 @@ const BM_TEXTS = {
     'fb.swipe_unlock': 'スワイプ解除：フリー視点へ移行',
     'fb.target_locked': 'TARGET LOCKED: {name}',
     'fb.test_start': 'テストモード開始 ({area})',
+    'finger.apply': '合わせる',
+    'finger.copied': 'コピーしました',
+    'finger.copy': '結果をコピー',
+    'finger.desc': 'あなたの動かし方に、操作の判定を合わせます',
+    'finger.keep': '標準のまま',
+    'finger.label': '指の癖に合わせる（試作）',
+    'finger.quit': 'やめる',
+    'finger.r_flick_dir': 'フリックの傾き',
+    'finger.r_flick_dist': 'フリックの長さ',
+    'finger.r_flick_speed': 'フリックの速さ',
+    'finger.r_flick_time': 'フリックの時間',
+    'finger.r_hold': '長押しの時間',
+    'finger.r_tap': 'タップのぶれ',
+    'finger.reset': '標準に戻す',
+    'finger.result_same': '標準のままで、あなたの動きに合っています',
+    'finger.result_say': '追従リンクの遊びを、あなたに合わせられます。\n合わせますか？',
+    'finger.result_title': '指の癖の調整',
+    'finger.retry': 'やり直す',
+    'finger.score': '{n}/{all}',
+    'finger.score_std': '標準',
+    'finger.score_you': 'あなた用',
+    'finger.standard': '標準',
+    'finger.start': '始める',
+    'finger.state': '縦画面: {p}　横画面: {l}',
+    'finger.step': '観測 {n}/{all}',
+    'finger.step_mix': '確認',
+    'finger.tuned': '調整済み',
+    'finger.u_none': '補正なし',
+    'finger.u_px_max': '{v}px まで',
+    'finger.u_px_min': '{v}px から',
+    'finger.u_sec': '{v}秒',
+    'finger.u_sec_max': '{v}秒まで',
+    'finger.u_speed': '毎秒{v}px から',
+    'finger.u_tilt': '最大{v}度を補正',
     'frame.raiden.btn': 'TA-17 雷電型',
     'frame.raiden.val': 'TA-17 RAIDEN (雷電型)',
     'frame.vanguard.btn': '案A: VANGUARD',
@@ -4234,8 +4346,22 @@ const BM_TEXTS = {
     'call.guerrilla_kill_8': 'He is in a class of his own.\nI almost envy him...',
     'call.hq_start_120': 'Time limit: 120 seconds.\nTake down as many as you can.',
     'call.hq_start_test': 'HQ here.\nStarting the test drill.',
+    'call.tune_down': 'Please fall back.',
+    'call.tune_hello': 'Nice to meet you.\nShow me how you move.',
+    'call.tune_hint_flick': 'Flick your finger\nthe way you want to go.',
+    'call.tune_hint_hold': 'Keep your finger down\nand wait.',
+    'call.tune_hint_look': 'Slide your finger\nslowly on the screen.',
+    'call.tune_hint_near': 'Tap the screen lightly.',
+    'call.tune_hold': 'Please stop and brace.',
+    'call.tune_left': 'Please dodge left.',
+    'call.tune_look': 'Please look around.',
+    'call.tune_mix': 'Learned.\nLet us try a few more.',
+    'call.tune_near': 'Please move forward.',
+    'call.tune_right': 'Please dodge right.',
+    'call.tune_up': 'Please jump up.',
     'callname.guerrilla': 'Guerrilla',
     'callname.hq': 'HQ',
+    'callname.idol': 'Shion',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
     'common.close': 'Close',
@@ -4361,6 +4487,40 @@ const BM_TEXTS = {
     'fb.swipe_unlock': 'Swipe release: switched to free view',
     'fb.target_locked': 'TARGET LOCKED: {name}',
     'fb.test_start': 'Test mode started ({area})',
+    'finger.apply': 'Apply',
+    'finger.copied': 'Copied',
+    'finger.copy': 'Copy result',
+    'finger.desc': 'Adjusts gesture detection to the way you move',
+    'finger.keep': 'Keep standard',
+    'finger.label': 'Fit to your fingers (prototype)',
+    'finger.quit': 'Quit',
+    'finger.r_flick_dir': 'Flick tilt',
+    'finger.r_flick_dist': 'Flick length',
+    'finger.r_flick_speed': 'Flick speed',
+    'finger.r_flick_time': 'Flick time',
+    'finger.r_hold': 'Hold time',
+    'finger.r_tap': 'Tap wobble',
+    'finger.reset': 'Reset',
+    'finger.result_same': 'The standard settings already fit you',
+    'finger.result_say': 'The linkage can be adjusted to you.\nApply it?',
+    'finger.result_title': 'Finger tuning',
+    'finger.retry': 'Retry',
+    'finger.score': '{n}/{all}',
+    'finger.score_std': 'Standard',
+    'finger.score_you': 'Yours',
+    'finger.standard': 'Standard',
+    'finger.start': 'Start',
+    'finger.state': 'Portrait: {p} / Landscape: {l}',
+    'finger.step': 'Observing {n}/{all}',
+    'finger.step_mix': 'Check',
+    'finger.tuned': 'Tuned',
+    'finger.u_none': 'none',
+    'finger.u_px_max': 'up to {v} px',
+    'finger.u_px_min': 'from {v} px',
+    'finger.u_sec': '{v} s',
+    'finger.u_sec_max': 'up to {v} s',
+    'finger.u_speed': 'from {v} px/s',
+    'finger.u_tilt': 'corrects up to {v} deg',
     'frame.raiden.btn': 'TA-17 Raiden',
     'frame.raiden.val': 'TA-17 RAIDEN (lightning type)',
     'frame.vanguard.btn': 'Option A: VANGUARD',
@@ -4787,14 +4947,14 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hold', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_hint_hold', 'call.tune_mix', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
@@ -9412,9 +9572,205 @@ document.addEventListener('DOMContentLoaded', () => {
   </script>
   <script>
 // ============================================================================
+// 19b-finger-profile.js
+// 指の癖に合わせた操作の判定（タップ・フリック・スワイプ・長押しの境目）の値と、その学習
+//  - 正本の値は FINGER_DEFAULTS（全員共通の標準）。調整（js/game/16e-finger-tune.js）をした端末だけ、縦画面・横画面別々に自分の値を持つ
+//  - 学習は「何のつもりで入れた動きか」が分かっている見本から、その人の動きが正しく読める値を、決めた範囲の中で探す
+//    （標準で読めるものは標準のまま。遅いフリックと速いスワイプのように境目が重なるときは、両方の見本が一番よく読める所にする）
+//  - 判定の手順（createGesture / gestureMove / gestureTick / gestureUp）は 12-touch-input.js・14-simulation.js の updateLongTapInput と同じ。
+//    片方を変えたらもう片方も変える（tests/smoke.js の項目65で、実際の操作と一致することを確かめている）
+//  - この端末の操作の好みなので localStorage に保存する。判定したあとのコマンドだけを使うので、対人VS の同期には影響しない
+//  - DOM には触らない。UE5 へ移すときもこの計算をそのまま使えるようにする
+// 主な定義: FINGER_DEFAULTS, fingerProfile, getFingerParams, saveFingerParams, resetFingerParams, classifyGesture, correctFlickVector, learnFingerParams
+// ============================================================================
+'use strict';
+
+const FINGER_PROFILE_KEY = 'bm.fingerProfile.v1';
+const FINGER_DEFAULTS = Object.freeze({
+  tapMaxDist: 14,        // タップとみなす動きの上限（px）
+  flickMinDist: 18,      // フリックとみなす動きの下限（px）
+  flickMaxMs: 215,       // フリックの最長時間
+  flickPauseMs: 85,      // 払ったあと、指を離すまでに止まっていてよい時間
+  flickStraight: 0.84,   // まっすぐさ（直線距離 ÷ 動いた道のり）
+  flickMinSpeed: 0.34,   // 速さの下限（px/ミリ秒）
+  stopMs: 50,            // 動いたあと指がこれだけ止まったらスワイプにする
+  holdMs: 460,           // 長押しが成立するまでの時間
+  holdDrift: 9, holdTravel: 24,   // 長押し中の指のずれ・震えの上限（px）
+  dirR: 0, dirL: 0, dirU: 0, dirD: 0   // フリックの向きの癖（度。画面の上で時計回りが +）
+});
+// 調整で動かせる範囲
+const FINGER_LIMITS = Object.freeze({
+  tapMaxDist: [6, 22], flickMinDist: [10, 26], flickMaxMs: [160, 360], flickStraight: [0.66, 0.84], flickMinSpeed: [0.16, 0.46],
+  stopMs: [50, 120], holdMs: [300, 650], holdDrift: [9, 16], holdTravel: [24, 40], dir: [-25, 25]
+});
+const FLICK_DIRS = [['R', 0], ['D', 90], ['L', 180], ['U', -90]];
+
+const fingerProfile = { portrait: null, landscape: null };
+function sanitizeFingerParams(p) {
+  if (!p || typeof p !== 'object') return null;
+  const out = {};
+  for (const k of Object.keys(FINGER_DEFAULTS)) {
+    const v = Number(p[k]), lim = FINGER_LIMITS[k.startsWith('dir') ? 'dir' : k];
+    if (!Number.isFinite(v)) return null;
+    out[k] = lim ? Math.min(lim[1], Math.max(lim[0], v)) : v;
+  }
+  out.flickPauseMs = Math.min(160, Math.max(85, out.flickPauseMs));
+  return out;
+}
+try {
+  const saved = JSON.parse(localStorage.getItem(FINGER_PROFILE_KEY) || 'null');
+  if (saved && saved.v === 1) for (const o of ['portrait', 'landscape']) fingerProfile[o] = sanitizeFingerParams(saved[o]);
+} catch (_) {}
+function getFingerParams(landscape) { return fingerProfile[landscape ? 'landscape' : 'portrait'] || FINGER_DEFAULTS; }
+function storeFingerProfile() {
+  try { localStorage.setItem(FINGER_PROFILE_KEY, JSON.stringify({ v: 1, ...fingerProfile })); } catch (_) {}
+}
+function saveFingerParams(landscape, params) { fingerProfile[landscape ? 'landscape' : 'portrait'] = sanitizeFingerParams(params); storeFingerProfile(); }
+function resetFingerParams() { fingerProfile.portrait = fingerProfile.landscape = null; storeFingerProfile(); }
+
+// ---------------------------------------------------------------- 判定の手順（1本の指の、置いてから離すまで）
+function createGesture(P, x, y, t) {
+  return { P, mode: 'PENDING', x0: x, y0: y, x, y, t0: t, lastMove: t, travel: 0, win: [{ x, y, t }] };
+}
+function gestureSpeeds(g, net, t) {
+  const o = g.win[0], el = t - g.t0;
+  return { recent: Math.hypot(g.x - o.x, g.y - o.y) / Math.max(16, t - o.t), avg: net / Math.max(16, el) };
+}
+function gestureTick(g, t) {
+  if (g.mode !== 'PENDING') return g.mode;
+  const P = g.P;
+  if (Math.hypot(g.x - g.x0, g.y - g.y0) < P.holdDrift && g.travel <= P.holdTravel) {
+    if (t - g.t0 >= P.holdMs) g.mode = 'HOLD';
+  } else if (t - g.lastMove > P.stopMs) g.mode = 'SWIPE';
+  return g.mode;
+}
+function gestureMove(g, x, y, t) {
+  const step = Math.hypot(x - g.x, y - g.y), P = g.P;
+  g.x = x; g.y = y; g.travel += step;
+  if (step > 1.2) g.lastMove = t;
+  g.win.push({ x, y, t });
+  while (g.win.length > 2 && t - g.win[0].t > 120) g.win.shift();
+  if (g.mode !== 'PENDING') return g.mode;
+  const net = Math.hypot(x - g.x0, y - g.y0), el = t - g.t0;
+  if (net >= P.flickMinDist * 0.85) {
+    const v = gestureSpeeds(g, net, t);
+    if (el > P.flickMaxMs || (net >= P.flickMinDist && net / Math.max(1, g.travel) < P.flickStraight) ||
+        (el >= 75 && v.recent < P.flickMinSpeed && v.avg < P.flickMinSpeed)) g.mode = 'SWIPE';
+  }
+  return g.mode;
+}
+function gestureUp(g, t) {
+  if (g.mode !== 'PENDING') return g.mode;
+  const P = g.P, net = Math.hypot(g.x - g.x0, g.y - g.y0), el = t - g.t0;
+  if (net <= P.tapMaxDist && g.travel <= P.tapMaxDist + 4 && el < P.holdMs) return (g.mode = 'TAP');
+  if (net >= P.flickMinDist && el <= P.flickMaxMs && t - g.lastMove <= P.flickPauseMs && net / Math.max(1, g.travel) >= P.flickStraight) {
+    const v = gestureSpeeds(g, net, t);
+    if (v.recent >= P.flickMinSpeed && v.avg >= P.flickMinSpeed * 0.85) return (g.mode = 'FLICK');
+  }
+  return (g.mode = net > P.tapMaxDist ? 'SWIPE' : 'NONE');
+}
+
+// フリックの向き: 癖のずれを引いて、一番近い上下左右を選ぶ。返り値は長さが同じで、選んだ向きにまっすぐなベクトル
+const angleDiff = (a, b) => ((a - b + 540) % 360) - 180;
+function flickDirection(dx, dy, P) {
+  const a = Math.atan2(dy, dx) * 180 / Math.PI;
+  let best = null, bestD = Infinity;
+  for (const [k, base] of FLICK_DIRS) {
+    const d = Math.abs(angleDiff(a, base + P['dir' + k]));
+    if (d < bestD) { bestD = d; best = k; }
+  }
+  return best;
+}
+function correctFlickVector(dx, dy, P) {
+  if (!P.dirR && !P.dirL && !P.dirU && !P.dirD) return { dx, dy };
+  const len = Math.hypot(dx, dy), k = flickDirection(dx, dy, P);
+  return k === 'R' ? { dx: len, dy: 0 } : k === 'L' ? { dx: -len, dy: 0 } : k === 'U' ? { dx: 0, dy: -len } : { dx: 0, dy: len };
+}
+
+// 見本: { kind: 'TAP'|'FLICK'|'SWIPE'|'HOLD', dir: 'R'|'L'|'U'|'D'|undefined, pts: [[t, x, y], …], end: 離した時刻 }（時刻は置いた瞬間から、位置は置いた所から）
+function classifyGesture(s, P, stretch = 1) {
+  const g = createGesture(P, s.pts[0][1], s.pts[0][2], 0);
+  let t = 0;
+  const run = (to) => { while (t + 16 < to) { t += 16; gestureTick(g, t); } };
+  for (let i = 1; i < s.pts.length; i++) { const p = s.pts[i], pt = p[0] * stretch; run(pt); gestureMove(g, p[1], p[2], pt); }
+  run(s.end * stretch);
+  const type = gestureUp(g, s.end * stretch);
+  return { type, dir: type === 'FLICK' ? flickDirection(g.x - g.x0, g.y - g.y0, P) : undefined };
+}
+function gestureMatches(s, P, stretch = 1) {
+  const r = classifyGesture(s, P, stretch);
+  return r.type === s.kind && (s.kind !== 'FLICK' || !s.dir || r.dir === s.dir);
+}
+function measureGesture(s) {
+  let travel = 0, lastMove = 0, pause = 0, drift = 0;
+  for (let i = 1; i < s.pts.length; i++) {
+    const a = s.pts[i - 1], b = s.pts[i], d = Math.hypot(b[1] - a[1], b[2] - a[2]);
+    travel += d; drift = Math.max(drift, Math.hypot(b[1] - s.pts[0][1], b[2] - s.pts[0][2]));
+    if (d > 1.2) { if (travel > 8) pause = Math.max(pause, b[0] - lastMove); lastMove = b[0]; }
+  }
+  const e = s.pts[s.pts.length - 1], dx = e[1] - s.pts[0][1], dy = e[2] - s.pts[0][2], net = Math.hypot(dx, dy);
+  if (travel > 8) pause = Math.max(pause, s.end - lastMove);
+  return { dx, dy, net, travel, drift, ms: s.end, pause, straight: net / Math.max(1, travel) };
+}
+
+function learnFingerParams(samples) {
+  const P = { ...FINGER_DEFAULTS }, D = FINGER_DEFAULTS, L = FINGER_LIMITS;
+  const clamp = (k, v) => Math.min(L[k][1], Math.max(L[k][0], v));
+  const of = (kind) => samples.filter((s) => s.kind === kind);
+  const m = (list) => list.map(measureGesture);
+  const taps = m(of('TAP')), flicks = m(of('FLICK')), holds = m(of('HOLD'));
+  const max = (l, f) => l.reduce((a, x) => Math.max(a, f(x)), 0), min = (l, f) => l.reduce((a, x) => Math.min(a, f(x)), Infinity);
+  // タップとフリックの距離の境目
+  if (taps.length) P.tapMaxDist = clamp('tapMaxDist', Math.max(D.tapMaxDist, max(taps, (x) => Math.max(x.net * 1.25 + 1, x.travel * 1.15 - 4))));
+  if (flicks.length) P.flickMinDist = clamp('flickMinDist', Math.min(D.flickMinDist, min(flicks, (x) => x.net) * 0.75));
+  if (P.flickMinDist < P.tapMaxDist + 2) {
+    const mid = flicks.length && taps.length ? (max(taps, (x) => x.net) + min(flicks, (x) => x.net)) / 2 : (P.tapMaxDist + P.flickMinDist) / 2;
+    P.tapMaxDist = clamp('tapMaxDist', Math.min(P.tapMaxDist, Math.max(mid - 1, P.flickMinDist - 2)));
+    P.flickMinDist = clamp('flickMinDist', Math.max(P.flickMinDist, P.tapMaxDist + 2));
+  }
+  // 長押し: 長めのタップより長く、いつもの長押しより短く
+  const needMs = max(taps, (x) => x.ms) * 1.4;
+  if (needMs > D.holdMs) P.holdMs = clamp('holdMs', needMs);
+  if (holds.length && min(holds, (x) => x.ms) * 0.85 < P.holdMs) P.holdMs = clamp('holdMs', Math.max(needMs, min(holds, (x) => x.ms) * 0.85));
+  if (holds.length) {
+    P.holdDrift = clamp('holdDrift', max(holds, (x) => x.drift) * 1.25 + 0.5);
+    P.holdTravel = clamp('holdTravel', max(holds, (x) => x.travel) * 1.2);
+  }
+  // フリックの途中・最後に指が止まる癖
+  if (flicks.length) P.stopMs = clamp('stopMs', max(flicks, (x) => x.pause) * 1.25);
+  P.flickPauseMs = Math.max(D.flickPauseMs, P.stopMs + 35);
+  // 向きの癖: 向きごとの平均のずれ（小さいものは直さない）
+  for (const [k, base] of FLICK_DIRS) {
+    const list = m(samples.filter((s) => s.kind === 'FLICK' && s.dir === k));
+    if (!list.length) continue;
+    const off = list.reduce((a, x) => a + angleDiff(Math.atan2(x.dy, x.dx) * 180 / Math.PI, base), 0) / list.length;
+    if (Math.abs(off) > 4) P['dir' + k] = Math.round(Math.min(L.dir[1], Math.max(L.dir[0], off)) * 10) / 10;
+  }
+  // フリックとスワイプの境目（時間・速さ・まっすぐさ）: 少し遅いフリック・少し速いスワイプも読める値を選ぶ。同じ点数なら標準に近い方
+  const tests = [];
+  for (const s of of('FLICK')) tests.push([s, 1, 2], [s, 1.15, 1]);
+  for (const s of of('SWIPE')) tests.push([s, 1, 2], [s, 0.88, 1]);
+  let best = null;
+  const range = (lo, hi, step) => { const a = []; for (let v = lo; v <= hi + 1e-9; v += step) a.push(Math.round(v * 1000) / 1000); return a; };
+  const msList = [D.flickMaxMs, ...range(L.flickMaxMs[0], L.flickMaxMs[1], 15)], spList = [D.flickMinSpeed, ...range(L.flickMinSpeed[0], L.flickMinSpeed[1], 0.03)];
+  for (const flickStraight of [0.84, 0.78, 0.72, 0.66]) for (const flickMaxMs of msList) for (const flickMinSpeed of spList) {
+    const Q = { ...P, flickMaxMs, flickMinSpeed, flickStraight };
+    let score = 0;
+    for (const [s, k, w] of tests) if (gestureMatches(s, Q, k)) score += w;
+    score -= 0.02 * (Math.abs(flickMaxMs - D.flickMaxMs) / 125 + Math.abs(flickMinSpeed - D.flickMinSpeed) / 0.18 + (D.flickStraight - flickStraight) / 0.18);
+    if (!best || score > best.score + 1e-9) best = { score, flickMaxMs, flickMinSpeed, flickStraight };
+  }
+  Object.assign(P, { flickMaxMs: best.flickMaxMs, flickMinSpeed: best.flickMinSpeed, flickStraight: best.flickStraight });
+  for (const k of ['tapMaxDist', 'flickMinDist', 'holdMs', 'holdDrift', 'holdTravel', 'stopMs', 'flickPauseMs']) P[k] = Math.round(P[k] * 10) / 10;
+  return sanitizeFingerParams(P);
+}
+  </script>
+  <script>
+// ============================================================================
 // 19-controls-settings.js
 // 操作設定（メインメニューの「操作設定」と、インゲームの ⚙ 設定 →「操作設定」から開くウィンドウ）
-//  - 項目は「上下入力の反転」だけ。ON にすると、スワイプの上下で視点・照準が逆向きに動く
+//  - 「指の癖に合わせる」（試作）: 調整を始める・標準に戻す（値は 19b-finger-profile.js、調整の画面は game/16e-finger-tune.js）
+//  - 「上下入力の反転」: ON にすると、スワイプの上下で視点・照準が逆向きに動く
 //    （反転するのはスワイプ → AIM コマンドの変換だけ。指の操作を見せる演出（入力表示）は、指の実際の動きのまま）
 //  - この端末の好みなので localStorage に保存する（AIM コマンドには反転後の値が載るので、対人VS でもずれない）
 // 主な定義: controlSettings / openControlSettings / getAimPitchSign
@@ -9443,6 +9799,12 @@ function renderControlSettings() {
   btn.textContent = controlSettings.invertY ? tx('controls.on') : tx('controls.off');
   btn.classList.toggle('on', controlSettings.invertY);
   btn.setAttribute('aria-pressed', controlSettings.invertY ? 'true' : 'false');
+  // 指の癖に合わせる: 縦画面・横画面それぞれの状態
+  const st = (o) => tx(fingerProfile[o] ? 'finger.tuned' : 'finger.standard');
+  const text = document.getElementById('fingerStateText');
+  if (text) text.textContent = tx('finger.state', { p: st('portrait'), l: st('landscape') });
+  const reset = document.getElementById('fingerResetBtn');
+  if (reset) reset.classList.toggle('hidden', !fingerProfile.portrait && !fingerProfile.landscape);
 }
 
 function openControlSettings() {
@@ -9463,6 +9825,12 @@ document.addEventListener('DOMContentLoaded', () => {
     saveControlSettings();
     renderControlSettings();
   });
+  const tune = document.getElementById('fingerTuneBtn');
+  if (tune) tune.addEventListener('click', () => {
+    if (startFingerTune()) document.getElementById('controlsOverlay').classList.remove('open');
+  });
+  const reset = document.getElementById('fingerResetBtn');
+  if (reset) reset.addEventListener('click', () => { resetFingerParams(); renderControlSettings(); });
   const close = document.getElementById('controlsCloseBtn');
   if (close) close.addEventListener('click', () => document.getElementById('controlsOverlay').classList.remove('open'));
   renderControlSettings();
@@ -29477,17 +29845,28 @@ function restoreCameraAfterJump() {
 'use strict';
 
 // タップ・フリック・スワイプの判別閾値（慣性パラメータには非干渉）
-const LONG_TAP_DURATION = 460;
-const LONG_TAP_GAUGE_DELAY = 210;
-const LONG_TAP_MAX_DRIFT = 9;
-const LONG_TAP_MAX_TRAVEL = 24;   // 指の細かい震えの合計（px）。位置のずれは LONG_TAP_MAX_DRIFT で見るので、震えだけで長押しが切れないよう広めにする
-const TAP_MAX_DIST = 14;
-const FLICK_MIN_DIST = 18;
-const FLICK_MAX_DURATION = 215;
-const FLICK_PAUSE_LIMIT = 85;
-const FLICK_MIN_STRAIGHTNESS = 0.84;
-const FLICK_MIN_SPEED = 0.34;
-const SWIPE_STOP_COMMIT_MS = 50;
+// 値は js/19b-finger-profile.js（標準の値、または「指の癖に合わせる」で調整したこの端末の値）。applyFingerParams で入れ替える
+let LONG_TAP_DURATION = FINGER_DEFAULTS.holdMs;
+let LONG_TAP_GAUGE_DELAY = 210;
+let LONG_TAP_MAX_DRIFT = FINGER_DEFAULTS.holdDrift;
+let LONG_TAP_MAX_TRAVEL = FINGER_DEFAULTS.holdTravel;   // 指の細かい震えの合計（px）。位置のずれは LONG_TAP_MAX_DRIFT で見るので、震えだけで長押しが切れないよう広めにする
+let TAP_MAX_DIST = FINGER_DEFAULTS.tapMaxDist;
+let FLICK_MIN_DIST = FINGER_DEFAULTS.flickMinDist;
+let FLICK_MAX_DURATION = FINGER_DEFAULTS.flickMaxMs;
+let FLICK_PAUSE_LIMIT = FINGER_DEFAULTS.flickPauseMs;
+let FLICK_MIN_STRAIGHTNESS = FINGER_DEFAULTS.flickStraight;
+let FLICK_MIN_SPEED = FINGER_DEFAULTS.flickMinSpeed;
+let SWIPE_STOP_COMMIT_MS = FINGER_DEFAULTS.stopMs;
+let activeFingerParams = FINGER_DEFAULTS;
+
+function applyFingerParams(P) {
+  if (P === activeFingerParams) return;
+  activeFingerParams = P;
+  LONG_TAP_DURATION = P.holdMs; LONG_TAP_GAUGE_DELAY = Math.round(P.holdMs * 210 / 460);
+  LONG_TAP_MAX_DRIFT = P.holdDrift; LONG_TAP_MAX_TRAVEL = P.holdTravel;
+  TAP_MAX_DIST = P.tapMaxDist; FLICK_MIN_DIST = P.flickMinDist; FLICK_MAX_DURATION = P.flickMaxMs; FLICK_PAUSE_LIMIT = P.flickPauseMs;
+  FLICK_MIN_STRAIGHTNESS = P.flickStraight; FLICK_MIN_SPEED = P.flickMinSpeed; SWIPE_STOP_COMMIT_MS = P.stopMs;
+}
 
 const input = {
   active: false,
@@ -32270,6 +32649,13 @@ const swipeSmooth = mech.aim;
 const SWIPE_SMOOTH_RATE = 24.0;
 let autoLevelIdleTimer = 0;
 
+// 指の癖の調整の状態（16e-finger-tune.js）
+const fingerTune = {
+  active: false, step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, landscape: false,
+  ptr: null,          // 指が触れているあいだ: { id, g: 判定の状態, pts, t0, held }
+  waitUntil: 0, next: null, askedAt: 0, saved: null
+};
+
 // スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
 // 感度はこの端末のカメラの画角で決まるので、変換は入力側で行う
 function enqueueSwipeDelta(dx, dy) {
@@ -32544,6 +32930,8 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   if (gameModeState.screen !== 'PLAYING') return;
   recordHandedSideFromClientX(e.clientX);
   const now = performance.now();
+  if (fingerTune.active) { fingerTuneDown(e, now); return; }   // 指の癖の調整中（16e-finger-tune.js）
+  applyFingerParams(getFingerParams(layoutState.isLandscape));
   if (input.active) {
     if (e.isPrimary || e.pointerId === input.pointerId || (now - input.lastMoveTime) > 800) {
       cancelActiveInput();
@@ -32574,6 +32962,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
 });
 
 threeCanvas.addEventListener('pointermove', (e) => {
+  if (fingerTune.active) { fingerTuneMove(e, performance.now()); return; }
   if (!input.active || e.pointerId !== input.pointerId || gameModeState.screen !== 'PLAYING') return;
   if (e.pointerType === 'mouse' && e.buttons === 0) {
     handlePointerEnd(e);
@@ -32636,6 +33025,7 @@ threeCanvas.addEventListener('pointermove', (e) => {
 });
 
 function handlePointerEnd(e) {
+  if (fingerTune.active) { fingerTuneUp(e, performance.now()); return; }
   if (!input.active || e.pointerId !== input.pointerId) return;
   const now = performance.now();
   const netDx = e.clientX - input.startX;
@@ -32649,7 +33039,8 @@ function handlePointerEnd(e) {
     if (netDist <= TAP_MAX_DIST && input.totalTravel <= TAP_MAX_DIST + 4 && elapsed < LONG_TAP_DURATION) {
       triggerTapAction(e.clientX, e.clientY);
     } else if (evaluateFlickEligibility(netDist, elapsed, pauseSinceMove, now)) {
-      triggerFlickAction(netDx, netDy, input.startX, input.startY, e.clientX, e.clientY, elapsed);
+      const v = correctFlickVector(netDx, netDy, activeFingerParams);   // 向きの癖を直す（調整していなければそのまま）
+      triggerFlickAction(v.dx, v.dy, input.startX, input.startY, e.clientX, e.clientY, elapsed);
     } else if (netDist > TAP_MAX_DIST) {
       commitSwipeMode(now);
     }
@@ -34589,6 +34980,7 @@ function updatePlayerRespawn(dt, m = mech) {
 
 // 長押し・スワイプ確定などの入力判定
 function updateLongTapInput(now) {
+  if (fingerTune.active) { updateFingerTune(now); return; }   // 指の癖の調整中（16e-finger-tune.js）
   if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;
@@ -39696,6 +40088,259 @@ function buildHudLayoutExport() {
 })();
 
 // ============================================================================
+// 16e-finger-tune.js
+// 指の癖の調整（試作。メインメニュー・⚙ 設定の「操作設定」→「指の癖に合わせる」。ストーリーのプロローグに入れる予定）
+//  - 相棒（シオン）は操作の名前を言わず、してほしい行動だけを頼む。頼んだ行動は1つなので、入れた動きが「何のつもり」かが分かる
+//  - 観測のあいだは、動きが標準の判定と違っても、機体は頼まれた行動をする（明らかに違う動きだけ採らず、2回続いたら言い方を変える）
+//  - 観測が終わったら値を学習し（19b-finger-profile.js の learnFingerParams）、いろいろ混ぜた「確認」はその値で判定する。最後に標準との比較を見せ、合わせるかを選ぶ
+//  - 敵のいないテストモードで動く。終わるとメインメニューへ戻る
+// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, startFingerTune, endFingerTune, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const FINGER_STEPS = [
+  { kind: 'SWIPE', say: 'look', hint: 'look', n: 3 },
+  { kind: 'TAP', say: 'near', hint: 'near', n: 5 },
+  { kind: 'FLICK', dirs: ['R', 'L', 'R', 'L'], hint: 'flick', n: 4 },
+  { kind: 'FLICK', dirs: ['U', 'D', 'U', 'D'], hint: 'flick', n: 4 },
+  { kind: 'HOLD', say: 'hold', hint: 'hold', n: 3 }
+];
+const FINGER_MIX = [['FLICK', 'R'], ['TAP'], ['SWIPE'], ['FLICK', 'L'], ['HOLD'], ['TAP'], ['FLICK', 'U'], ['SWIPE'], ['FLICK', 'D'], ['TAP']];
+const FINGER_SAY = { SWIPE: 'look', TAP: 'near', HOLD: 'hold', R: 'right', L: 'left', U: 'up', D: 'down' };
+const FINGER_VEC = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
+const FINGER_HELLO_SEC = 2.6;       // 始まりの挨拶。このあいだの入力は採らない
+const FINGER_NEXT_MS = 650;         // 1回採ってから次を頼むまで
+const FINGER_IDLE_HINT_MS = 7000;   // 何もしないでいると、動かし方を言う
+const FINGER_HOLD_ACT_MS = 180;     // 「構えて」のとき、指を置いてから機体が止まり始めるまで
+
+// 状態 fingerTune は 12-touch-input.js（読み込みの途中で指が触れても困らないよう、入力の側に置く）
+const fingerEl = (id) => document.getElementById(id);
+
+// ---------------------------------------------------------------- 始める・終わる
+function startFingerTune() {
+  if (fingerTune.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
+  const T = fingerTune;
+  T.saved = { attack: enemyAttackEnabled, rivalOnly: testRivalOnly, rival: rivalSummoned, area: currentAreaKey, viz: touchVizEnabled };
+  tuningDrawer.classList.remove('open');
+  if (currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
+  // 敵のいないテストモード
+  enemyAttackEnabled = false; testRivalOnly = true; rivalSummoned = false;
+  touchVizEnabled = true;
+  startMode('TEST');
+  T.active = true;
+  T.landscape = layoutState.isLandscape;
+  document.body.classList.add('finger-tune');
+  resetFingerTune();
+  return true;
+}
+function resetFingerTune() {
+  const T = fingerTune;
+  Object.assign(T, { step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, ptr: null });
+  fingerEl('fingerResultOverlay').classList.remove('open');
+  showComms('call.tune_hello', 999, undefined, 'callname.idol');
+  waitFingerTune(FINGER_HELLO_SEC * 1000, askFinger);
+  renderFingerBar();
+}
+function endFingerTune() {
+  const T = fingerTune, S = T.saved;
+  if (!T.active) return;
+  T.active = false; T.ptr = null; T.next = null;
+  clearTouchViz();
+  enemyAttackEnabled = S.attack; testRivalOnly = S.rivalOnly; rivalSummoned = S.rival; touchVizEnabled = S.viz;
+  document.body.classList.remove('finger-tune');
+  fingerEl('fingerResultOverlay').classList.remove('open');
+  commsState.remaining = 0; commsHud.classList.add('hidden');
+  if (currentAreaKey !== S.area) switchBattleArea(S.area);
+  openMainMenu();
+}
+function waitFingerTune(ms, fn) { fingerTune.waitUntil = performance.now() + ms; fingerTune.next = fn; }
+
+// ---------------------------------------------------------------- 頼む
+function currentFingerAsk() {
+  const T = fingerTune;
+  if (T.mix) { const [kind, dir] = FINGER_MIX[T.count]; return { kind, dir }; }
+  const s = FINGER_STEPS[T.step];
+  return { kind: s.kind, dir: s.dirs ? s.dirs[T.count] : undefined, hint: s.hint };
+}
+function askFinger() {
+  const a = currentFingerAsk();
+  fingerTune.askedAt = performance.now();
+  showComms(`call.tune_${FINGER_SAY[a.dir || a.kind]}`, 999, undefined, 'callname.idol');
+  renderFingerBar();
+}
+function hintFinger() {
+  const a = currentFingerAsk();
+  fingerTune.askedAt = performance.now(); fingerTune.miss = 0;
+  showComms(`call.tune_hint_${a.kind === 'FLICK' ? 'flick' : FINGER_SAY[a.kind]}`, 999, undefined, 'callname.idol');
+}
+function renderFingerBar() {
+  const T = fingerTune, all = T.mix ? FINGER_MIX.length : FINGER_STEPS[T.step].n;
+  fingerEl('fingerTuneStep').textContent = T.mix ? tx('finger.step_mix') : tx('finger.step', { n: T.step + 1, all: FINGER_STEPS.length });
+  fingerEl('fingerTuneDots').innerHTML = Array.from({ length: all }, (_, i) => `<i class="${i < T.count ? 'on' : ''}"></i>`).join('');
+}
+
+// ---------------------------------------------------------------- 指の入力
+function fingerTuneDown(e, now) {
+  const T = fingerTune;
+  if (T.next || T.ptr) return;
+  T.ptr = { id: e.pointerId, t0: now, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, pts: [[0, 0, 0]], held: false, swiping: false,
+    g: createGesture(T.mix ? T.params : FINGER_DEFAULTS, 0, 0, 0) };
+  beginTouchViz(e.clientX, e.clientY, now);
+  try { threeCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+}
+function fingerTuneMove(e, now) {
+  const T = fingerTune, p = T.ptr;
+  if (!p || e.pointerId !== p.id) return;
+  if (e.pointerType === 'mouse' && e.buttons === 0) { fingerTuneUp(e, now); return; }
+  const dx = e.clientX - p.lx, dy = e.clientY - p.ly;
+  p.lx = e.clientX; p.ly = e.clientY;
+  if (p.pts.length < 600) p.pts.push([now - p.t0, e.clientX - p.x0, e.clientY - p.y0]);
+  updateActiveTouchViz(e.clientX, e.clientY, now);
+  const mode = gestureMove(p.g, e.clientX - p.x0, e.clientY - p.y0, now - p.t0);
+  // 視点: 観測では「周りを見て」のあいだ、確認では判定がスワイプになったら動かす
+  if (T.mix ? mode === 'SWIPE' : currentFingerAsk().kind === 'SWIPE') {
+    enqueueSwipeDelta(p.swiping || !T.mix ? dx : e.clientX - p.x0, p.swiping || !T.mix ? dy : e.clientY - p.y0);
+    p.swiping = true;
+  }
+}
+function updateFingerTune(now) {
+  const T = fingerTune, p = T.ptr;
+  mech.boostGauge = 100; mech.overheated = false;   // 続けて動いても息切れしない
+  if (T.landscape !== layoutState.isLandscape && !fingerEl('fingerResultOverlay').classList.contains('open')) {
+    T.landscape = layoutState.isLandscape;   // 端末を回したら、その向きで最初から
+    resetFingerTune();
+    return;
+  }
+  if (T.next && now >= T.waitUntil) { const f = T.next; T.next = null; f(); }
+  if (!p) {
+    if (!T.next && T.askedAt && now - T.askedAt > FINGER_IDLE_HINT_MS) hintFinger();
+    return;
+  }
+  const el = now - p.t0;
+  const mode = gestureTick(p.g, el);
+  if (T.mix ? mode === 'HOLD' : currentFingerAsk().kind === 'HOLD' && el >= FINGER_HOLD_ACT_MS) {
+    triggerRetroThrust(p.lx, p.ly, !p.held);
+    p.held = true;
+  }
+}
+function fingerTuneUp(e, now) {
+  const T = fingerTune, p = T.ptr;
+  if (!p || (e.pointerId !== undefined && e.pointerId !== p.id)) return;
+  T.ptr = null;
+  try { threeCanvas.releasePointerCapture(p.id); } catch (_) {}
+  if (e.type === 'pointercancel') { finishTouchViz(false); return; }   // OS に取られた指は採らない
+  const a = currentFingerAsk();
+  const s = { kind: a.kind, dir: a.dir, pts: p.pts, end: now - p.t0 };
+  if (!T.mix) {
+    const ok = isPlausibleFinger(s);
+    finishTouchViz(a.kind === 'SWIPE');
+    if (!ok) { if (++T.miss >= 2) hintFinger(); return; }
+    performFinger(a.kind, a.dir, p, s);
+  } else {
+    const type = gestureUp(p.g, s.end), got = { type, dir: type === 'FLICK' ? flickDirection(p.lx - p.x0, p.ly - p.y0, T.params) : undefined };
+    finishTouchViz(type === 'SWIPE');
+    if (type === 'TAP' || type === 'FLICK') performFinger(type, got.dir, p, s);
+    if (!isPlausibleFinger(s)) { if (++T.miss >= 2) hintFinger(); return; }   // 頼みと明らかに違う動きは、確認の点数にも入れない
+    T.mixLog.push(type === a.kind && got.dir === a.dir);
+  }
+  T.samples.push(s);
+  T.miss = 0; T.count++;
+  MechAudio.playUiClick();
+  renderFingerBar();
+  waitFingerTune(FINGER_NEXT_MS, nextFinger);
+}
+// 頼まれた行動を機体にさせる
+function performFinger(kind, dir, p, s) {
+  if (kind === 'TAP') triggerTapAction(p.lx, p.ly);
+  else if (kind === 'FLICK') {
+    const len = Math.max(40, Math.hypot(p.lx - p.x0, p.ly - p.y0)), v = FINGER_VEC[dir];
+    triggerFlickAction(v[0] * len, v[1] * len, p.x0, p.y0, p.lx, p.ly, s.end);
+  }
+}
+// 頼んだ行動のつもりとして採ってよい動きか（かなり緩い。別の操作としか読めないものだけ断る）
+function isPlausibleFinger(s) {
+  const q = measureGesture(s);
+  if (s.kind === 'TAP') return q.net <= 30 && q.travel <= 45 && q.ms <= 800;
+  if (s.kind === 'SWIPE') return q.travel >= 30 && q.ms >= 150;
+  if (s.kind === 'HOLD') return q.ms >= 350 && q.drift <= 30;
+  const base = FLICK_DIRS.find((d) => d[0] === s.dir)[1];
+  return q.net >= 9 && q.ms <= 700 && q.straight >= 0.6 && Math.abs(angleDiff(Math.atan2(q.dy, q.dx) * 180 / Math.PI, base)) <= 55;
+}
+function nextFinger() {
+  const T = fingerTune;
+  if (T.count < (T.mix ? FINGER_MIX.length : FINGER_STEPS[T.step].n)) { askFinger(); return; }
+  T.count = 0;
+  if (T.mix) { showFingerResult(); return; }
+  if (T.step < FINGER_STEPS.length - 1) { T.step++; askFinger(); return; }
+  T.params = learnFingerParams(T.samples);
+  T.mix = true;
+  showComms('call.tune_mix', 999, undefined, 'callname.idol');
+  renderFingerBar();
+  waitFingerTune(2200, askFinger);
+}
+
+// ---------------------------------------------------------------- 結果
+function fingerScore(P) { return fingerTune.samples.filter((s) => gestureMatches(s, P)).length; }
+function getFingerRows(P) {
+  const sec = (v) => (v / 1000).toFixed(2), n = (v) => String(Math.round(v));
+  const tilt = (Q) => Math.max(...['dirR', 'dirL', 'dirU', 'dirD'].map((k) => Math.abs(Q[k])));
+  const D = FINGER_DEFAULTS;
+  return [
+    ['r_flick_time', (Q) => tx('finger.u_sec_max', { v: sec(Q.flickMaxMs) })], ['r_flick_dist', (Q) => tx('finger.u_px_min', { v: n(Q.flickMinDist) })],
+    ['r_flick_speed', (Q) => tx('finger.u_speed', { v: n(Q.flickMinSpeed * 1000) })], ['r_flick_dir', (Q) => (tilt(Q) ? tx('finger.u_tilt', { v: n(tilt(Q)) }) : tx('finger.u_none'))],
+    ['r_tap', (Q) => tx('finger.u_px_max', { v: n(Q.tapMaxDist) })], ['r_hold', (Q) => tx('finger.u_sec', { v: sec(Q.holdMs) })]
+  ].map(([key, f]) => ({ label: tx(`finger.${key}`), from: f(D), to: f(P) }));
+}
+function showFingerResult() {
+  const T = fingerTune;
+  T.params = learnFingerParams(T.samples);   // 確認の動きも見本に足して、もう一度
+  const all = T.samples.length, std = fingerScore(FINGER_DEFAULTS), you = fingerScore(T.params);
+  const same = Object.keys(FINGER_DEFAULTS).every((k) => FINGER_DEFAULTS[k] === T.params[k]);
+  fingerEl('fingerResultSay').textContent = tx(same ? 'finger.result_same' : 'finger.result_say');
+  fingerEl('fingerResultScore').innerHTML = [['score_std', std, ''], ['score_you', you, 'you']]
+    .map(([k, n, c]) => `<div class="${c}">${tx(`finger.${k}`)}<b>${tx('finger.score', { n, all })}</b></div>`).join('');
+  fingerEl('fingerResultTable').innerHTML = getFingerRows(T.params)
+    .map((r) => `<tr><td>${r.label}</td><td class="${r.from !== r.to ? 'chg' : ''}">${r.from !== r.to ? `${r.from} → ${r.to}` : r.from}</td></tr>`).join('');
+  fingerEl('fingerApplyBtn').classList.toggle('hidden', same);
+  commsHud.classList.add('hidden');
+  T.askedAt = 0;
+  fingerEl('fingerResultOverlay').classList.add('open');
+}
+// 実機の動きを Claude が見て、学習の決め方を直すための書き出し
+function buildFingerExport() {
+  const T = fingerTune, r = (v) => Math.round(v * 10) / 10;
+  const list = T.samples.map((s, i) => { const q = measureGesture(s); return [i + 1, s.kind + (s.dir || ''), `${r(q.ms)}ms`, `${r(q.net)}px`, `travel ${r(q.travel)}`, `pause ${r(q.pause)}`,
+    s.kind === 'FLICK' ? `angle ${r(Math.atan2(q.dy, q.dx) * 180 / Math.PI)}` : '', `std ${classifyGesture(s, FINGER_DEFAULTS).type}`, `you ${classifyGesture(s, T.params).type}`].filter(Boolean).join(' / '); });
+  const pack = T.samples.map((s) => [s.kind, s.dir || '', r(s.end), s.pts.map((p) => p.map(r).join(',')).join(';')]);
+  return [`FINGER TUNE ${document.getElementById('buildVersionFooter').textContent} ${T.landscape ? 'landscape' : 'portrait'} ${window.innerWidth}x${window.innerHeight} dpr ${window.devicePixelRatio}`,
+    navigator.userAgent, `params ${JSON.stringify(T.params)}`, `std ${fingerScore(FINGER_DEFAULTS)} you ${fingerScore(T.params)} all ${T.samples.length} mix ${T.mixLog.filter(Boolean).length}/${T.mixLog.length}`,
+    ...list, `raw ${JSON.stringify(pack)}`].join('\n');
+}
+fingerEl('fingerTuneQuitBtn').addEventListener('click', endFingerTune);
+fingerEl('fingerKeepBtn').addEventListener('click', endFingerTune);
+fingerEl('fingerRetryBtn').addEventListener('click', resetFingerTune);
+fingerEl('fingerApplyBtn').addEventListener('click', () => {
+  saveFingerParams(fingerTune.landscape, fingerTune.params);
+  renderControlSettings();
+  endFingerTune();
+});
+fingerEl('fingerCopyBtn').addEventListener('click', async () => {
+  const text = buildFingerExport();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+  }
+  if (ok) {
+    fingerEl('fingerCopyBtn').textContent = tx('finger.copied');
+    setTimeout(() => { fingerEl('fingerCopyBtn').textContent = tx('finger.copy'); }, 1500);
+  }
+});
+
+// ============================================================================
 // 17-main-loop.js
 // メインループ（固定ステップの stepFrame/animate）・ウォッチドッグ・起動
 // 主な定義: SIM_HZ, SIM_DT, MAX_SIM_STEPS_PER_FRAME, lastFrameTime, lastTickWallMs, simAccumulator, simTime, simTick, resetMatchClock, stepFrame, animate, watchdogId
@@ -39848,6 +40493,7 @@ const GAME_PARTS = [
   'js/game/16b-model-viewer.js',
   'js/game/16c-effect-viewer.js',
   'js/game/16d-hud-editor.js',
+  'js/game/16e-finger-tune.js',
   'js/game/17-main-loop.js'
 ];
 

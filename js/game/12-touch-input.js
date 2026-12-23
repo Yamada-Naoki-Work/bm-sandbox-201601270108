@@ -11,6 +11,13 @@ const swipeSmooth = mech.aim;
 const SWIPE_SMOOTH_RATE = 24.0;
 let autoLevelIdleTimer = 0;
 
+// 指の癖の調整の状態（16e-finger-tune.js）
+const fingerTune = {
+  active: false, step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, landscape: false,
+  ptr: null,          // 指が触れているあいだ: { id, g: 判定の状態, pts, t0, held }
+  waitUntil: 0, next: null, askedAt: 0, saved: null
+};
+
 // スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
 // 感度はこの端末のカメラの画角で決まるので、変換は入力側で行う
 function enqueueSwipeDelta(dx, dy) {
@@ -285,6 +292,8 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   if (gameModeState.screen !== 'PLAYING') return;
   recordHandedSideFromClientX(e.clientX);
   const now = performance.now();
+  if (fingerTune.active) { fingerTuneDown(e, now); return; }   // 指の癖の調整中（16e-finger-tune.js）
+  applyFingerParams(getFingerParams(layoutState.isLandscape));
   if (input.active) {
     if (e.isPrimary || e.pointerId === input.pointerId || (now - input.lastMoveTime) > 800) {
       cancelActiveInput();
@@ -315,6 +324,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
 });
 
 threeCanvas.addEventListener('pointermove', (e) => {
+  if (fingerTune.active) { fingerTuneMove(e, performance.now()); return; }
   if (!input.active || e.pointerId !== input.pointerId || gameModeState.screen !== 'PLAYING') return;
   if (e.pointerType === 'mouse' && e.buttons === 0) {
     handlePointerEnd(e);
@@ -377,6 +387,7 @@ threeCanvas.addEventListener('pointermove', (e) => {
 });
 
 function handlePointerEnd(e) {
+  if (fingerTune.active) { fingerTuneUp(e, performance.now()); return; }
   if (!input.active || e.pointerId !== input.pointerId) return;
   const now = performance.now();
   const netDx = e.clientX - input.startX;
@@ -390,7 +401,8 @@ function handlePointerEnd(e) {
     if (netDist <= TAP_MAX_DIST && input.totalTravel <= TAP_MAX_DIST + 4 && elapsed < LONG_TAP_DURATION) {
       triggerTapAction(e.clientX, e.clientY);
     } else if (evaluateFlickEligibility(netDist, elapsed, pauseSinceMove, now)) {
-      triggerFlickAction(netDx, netDy, input.startX, input.startY, e.clientX, e.clientY, elapsed);
+      const v = correctFlickVector(netDx, netDy, activeFingerParams);   // 向きの癖を直す（調整していなければそのまま）
+      triggerFlickAction(v.dx, v.dy, input.startX, input.startY, e.clientX, e.clientY, elapsed);
     } else if (netDist > TAP_MAX_DIST) {
       commitSwipeMode(now);
     }

@@ -1670,7 +1670,7 @@ async function openPage(browser, opts = {}) {
       touchViz.active = null; touchVizEnabled = prevViz;
       return out;
     });
-    check('操作設定: メインメニューから開き、項目は上下入力の反転だけ（OFF → ON で保存）', menu.menuBtn && menu.open && menu.items === 1 && menu.label === 'OFF' && menu.afterLabel === 'ON' && menu.saved && menu.closed, menu);
+    check('操作設定: メインメニューから開き、項目は上下入力の反転と指の癖（OFF → ON で保存）', menu.menuBtn && menu.open && menu.items === 2 && menu.label === 'OFF' && menu.afterLabel === 'ON' && menu.saved && menu.closed, menu);
     check('設定: タブ（一般・操作感・バトル・開発）があり、最初は一般（操作設定）だけで調整・デバッグの項目は隠れている', game.drawer && game.controlsBtn && game.tabs.join() === 'general,tuning,battle,dev' && game.hiddenBefore.length === 0, game);
     check('設定: 各タブにはそのカテゴリの項目だけが出て、全タブで調整・デバッグの項目がそろう', game.shownAfter === 8 && game.perTab.tuning.shown.join() === 'sensSlider,tuningResetBtn' && game.perTab.battle.shown.join() === 'enemyAttackBtn,rivalBtn,areaTestBtn,frameVanguardBtn' && game.perTab.dev.shown.join() === 'commsDebugBtn,invincibleDebugBtn' && !game.perTab.dev.general && game.reclosed === 0, game.perTab);
     check('設定: 下端が画面の中に収まり（はみ出す分は中でスクロール）、開き直すと最後のタブのまま', Object.values(game.perTab).every((x) => x.bottom <= x.vh) && game.reopenTab === 'dev', game);
@@ -3868,6 +3868,94 @@ async function openPage(browser, opts = {}) {
     check('Blenderの動き: ジャンプだけの置き換え・急に飛ばない・終わったら戻る・撃破で残らない', r.jump[0] < 1e-6 && Math.abs(r.jump[1] - 1) < 0.01 && r.jump[2] < 0.25 && r.jump[3] < 1e-6 && r.mid > 0.5 && r.wreck && r.joints, r);
     check('Blenderの動き: ビューワーで読み込んで再生・試合で使う動作を選ぶ・元の動きは元のまま・消す', r.view[0] === 'BLENDER:ひじ曲げ' && r.view[1] === 61 && Math.abs(r.end - 1.2) < 0.01 && r.ui && r.use && r.plain && r.auto && r.del, r);
     check('Blenderの動き: 壊れたファイルは断る・端末に保存・ページ例外なし', r.bad.every(Boolean) && r.kept && r.saved.join() === 'ひじ曲げ,ひじ曲げ' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 65. 指の癖に合わせる（19b-finger-profile.js・16e-finger-tune.js）: 判定の一致・学習・調整の流れ・保存と標準 ---
+  if (want('65')) {
+    const { page, errors, ctx } = await openPage(browser, { rndSeed: 5 });
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (id) => document.getElementById(id), cv = threeCanvas;
+      renderer.render = () => {}; drawOverlay2D = () => {};   // 絵は見ないので描かない（時間の節約）
+      const fire = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+      // 1本の指の動き: ms かけて angle（度。画面の右が 0、下が 90）へ dist、弓なり bow、最後に pause だけ止まってから離す
+      const draw = (ms, dist, angle, o = {}) => {
+        const x0 = 200, y0 = 420, a = angle * Math.PI / 180, dt = 8, n = Math.max(1, Math.round(ms / dt));
+        fire('pointerdown', x0, y0);
+        for (let i = 1; i <= n; i++) { __step(1, dt); if (dist || o.jit) { const u = i / n, d = dist * u, b = (o.bow || 0) * Math.sin(Math.PI * u) + (o.jit || 0) * (i % 2); fire('pointermove', x0 + Math.cos(a) * d - Math.sin(a) * b, y0 + Math.sin(a) * d + Math.cos(a) * b); } }
+        for (let t = 0; t < (o.pause || 0); t += dt) __step(1, dt);
+        const last = [x0 + Math.cos(a) * dist, y0 + Math.sin(a) * dist];
+        fire('pointerup', last[0], last[1]); __step(1, dt);
+      };
+      // ① 判定の手順の写し（classifyGesture）が、実際の操作と同じ結果になる
+      const seen = [];
+      const keep = [triggerTapAction, triggerFlickAction, handleLongPressDestination, commitSwipeMode];
+      triggerTapAction = () => seen.push('TAP'); triggerFlickAction = () => seen.push('FLICK'); handleLongPressDestination = () => { seen.push('HOLD'); return null; };
+      commitSwipeMode = (now) => { if (input.mode !== 'SWIPE') seen.push('SWIPE'); keep[3](now); };
+      startMode('TEST'); __step(30);
+      const cases = [];
+      for (const ms of [40, 90, 208, 240, 330, 480]) for (const d of [0, 6, 13, 17, 60, 150]) for (const o of [{}, { pause: 64 }, { bow: 25 }]) cases.push([ms, d, 20, o]);
+      const slowP = { ...FINGER_DEFAULTS, flickMaxMs: 320, flickMinSpeed: 0.2, flickStraight: 0.72, stopMs: 90, flickPauseMs: 125, holdMs: 380, tapMaxDist: 12, flickMinDist: 14 };
+      const diff = []; out.kinds = {};
+      for (const P of [null, slowP]) {
+        fingerProfile.portrait = P;
+        for (const c of cases) {
+          seen.length = 0;
+          const pts = [[0, 0, 0]]; let t0 = 0, end = 0;
+          const down = () => { t0 = performance.now(); }, mv = (e) => { if (input.active) pts.push([performance.now() - t0, e.clientX - 200, e.clientY - 420]); }, up = () => { end = performance.now() - t0; };
+          cv.addEventListener('pointerdown', down, { once: true, capture: true }); cv.addEventListener('pointermove', mv, true); cv.addEventListener('pointerup', up, { once: true, capture: true });
+          draw(...c); cv.removeEventListener('pointermove', mv, true);
+          const live = seen[0] || 'NONE', mine = classifyGesture({ pts, end }, P || FINGER_DEFAULTS).type;
+          out.kinds[live] = (out.kinds[live] || 0) + 1;
+          if (live !== mine) diff.push([P ? 'slow' : 'std', JSON.stringify(c), live, mine]);
+        }
+      }
+      out.cases = cases.length * 2; out.diff = diff.slice(0, 5); out.nd = diff.length;
+      [triggerTapAction, triggerFlickAction, handleLongPressDestination, commitSwipeMode] = keep;
+      fingerProfile.portrait = null; openMainMenu();
+      // ② 調整の流れ。フリックが遅く（約0.27秒）、12度傾く人。返り値は結果のウィンドウまでの記録
+      const style = { slow: { f: [272, 80, 12], swipe: [700, 130] }, plain: { f: [90, 80, 0], swipe: [500, 130] } };
+      const BASE = { R: 0, L: 180, U: -90, D: 90 };
+      const answer = (st) => {
+        const a = currentFingerAsk();
+        if (a.kind === 'TAP') draw(80, 0, 0); else if (a.kind === 'HOLD') draw(800, 0, 0); else if (a.kind === 'SWIPE') draw(st.swipe[0], st.swipe[1], 10);
+        else draw(st.f[0], st.f[1], BASE[a.dir] + st.f[2]);
+      };
+      const runTune = (st, hook) => { let g = 0; while (!$('fingerResultOverlay').classList.contains('open') && g++ < 4000) { if (fingerTune.next || fingerTune.ptr) __step(3, 16.667); else { if (hook) hook(); answer(st); } } };
+      enemyAttackEnabled = true;
+      $('menuControlsBtn').click(); out.state0 = $('fingerStateText').textContent; $('fingerTuneBtn').click();
+      out.start = [fingerTune.active, enemies.length, $('controlsOverlay').classList.contains('open'), commsName.textContent, commsText.textContent, getComputedStyle($('fingerTuneBar')).display];
+      __step(200);
+      out.ask1 = commsText.textContent;
+      // 明らかに違う動き（見回すところで叩く）は採らず、2回で言い方を変える
+      draw(60, 0, 0); draw(60, 0, 0); out.hint = [fingerTune.samples.length, commsText.textContent];
+      let moved = null;
+      runTune(style.slow, () => { const a = currentFingerAsk(); if (!moved && a.kind === 'FLICK' && !fingerTune.mix) { const p = mech.pos.clone(), yaw = mech.yaw; answer(style.slow); __step(30); moved = [a.dir, (mech.pos.x - p.x) * Math.cos(yaw) - (mech.pos.z - p.z) * Math.sin(yaw)]; while (fingerTune.next) __step(3); } });
+      out.moved = moved;
+      out.res = { n: fingerTune.samples.length, std: fingerScore(FINGER_DEFAULTS), you: fingerScore(fingerTune.params), mix: fingerTune.mixLog.filter(Boolean).length + '/' + fingerTune.mixLog.length, P: fingerTune.params, rows: $('fingerResultTable').textContent, card: $('fingerResultOverlay').firstElementChild.getBoundingClientRect().height, h: innerHeight };
+      out.exp = buildFingerExport().split('\n').length;
+      $('fingerApplyBtn').click();
+      out.end = [fingerTune.active, gameModeState.screen, enemyAttackEnabled, testRivalOnly, document.body.classList.contains('finger-tune'), JSON.parse(localStorage.getItem('bm.fingerProfile.v1')).portrait.flickMaxMs === out.res.P.flickMaxMs, fingerProfile.landscape];
+      // ③ 調整した値が試合で効く: 遅いフリックがフリックになり、傾きが直る。標準に戻すと元どおり
+      const got = []; const tf = triggerFlickAction; triggerFlickAction = (dx, dy) => got.push([dx, dy]);
+      const one = () => { got.length = 0; startMode('TEST'); __step(20); draw(272, 80, 12); const g = got[0] || null; openMainMenu(); return g; };
+      out.after = one(); $('menuControlsBtn').click(); out.state1 = $('fingerStateText').textContent; $('fingerResetBtn').click(); out.state2 = $('fingerStateText').textContent; $('controlsCloseBtn').click();
+      out.back = one(); triggerFlickAction = tf;
+      // ④ 標準で合っている人は標準のまま
+      startFingerTune(); __step(200); runTune(style.plain);
+      out.plain = [JSON.stringify(fingerTune.params) === JSON.stringify(FINGER_DEFAULTS), $('fingerApplyBtn').classList.contains('hidden'), fingerScore(FINGER_DEFAULTS) === fingerTune.samples.length];
+      $('fingerKeepBtn').click();
+      // ⑤ 途中でやめる・壊れた保存値は使わない
+      startFingerTune(); __step(20); $('fingerTuneQuitBtn').click(); out.quit = [fingerTune.active, gameModeState.screen, fingerProfile.portrait];
+      out.bad = [sanitizeFingerParams({}), sanitizeFingerParams({ ...FINGER_DEFAULTS, flickMaxMs: 99999 }).flickMaxMs, sanitizeFingerParams(null)];
+      return out;
+    });
+    check('指の癖: 判定の手順の写しが、実際の操作の結果と全部一致する（標準の値・調整した値）', r.nd === 0 && Object.keys(r.kinds).length >= 4, r);
+    check('指の癖: 操作設定から始まり、敵なし・シオンが行動だけを頼む。違う動きは採らず、2回で言い方を変える', r.start[0] && r.start[1] === 0 && !r.start[2] && r.start[3] === 'シオン' && r.start[4].startsWith('はじめまして') && r.start[5] === 'flex' && r.ask1.startsWith('周りを') && r.hint[0] === 0 && r.hint[1].includes('滑らせて'), r);
+    check('指の癖: 標準では読めない遅いフリックでも、観測中は頼まれた向きへ動く', r.moved && r.moved[0] === 'R' && r.moved[1] > 1, r.moved);
+    check('指の癖: 遅くて傾いたフリックを学習し、標準より正しく読める', r.res.n === 29 && r.res.std < 20 && r.res.you === 29 && r.res.mix === '10/10' && r.res.P.flickMaxMs > 270 && Math.abs(r.res.P.dirR - 12) < 3 && r.res.card <= r.res.h && r.exp > 30, r.res);
+    check('指の癖: 合わせると保存され、元の設定でメニューに戻る。試合で効き、標準に戻せる', r.end.join() === 'false,MENU,true,false,false,true,' && r.after && r.after[1] === 0 && r.after[0] > 70 && r.state0 === r.state2 && r.state1 !== r.state0 && r.back === null, r);
+    check('指の癖: 標準で合う人は標準のまま・途中でやめられる・壊れた値は使わない・ページ例外なし', r.plain.every(Boolean) && r.quit.join() === 'false,MENU,' && r.bad[0] === null && r.bad[1] === 360 && r.bad[2] === null && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

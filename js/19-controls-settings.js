@@ -1,7 +1,8 @@
 // ============================================================================
 // 19-controls-settings.js
 // 操作設定（メインメニューの「操作設定」と、インゲームの ⚙ 設定 →「操作設定」から開くウィンドウ）
-//  - 項目は「上下入力の反転」だけ。ON にすると、スワイプの上下で視点・照準が逆向きに動く
+//  - 「指の癖に合わせる」（試作）: 調整を始める・標準に戻す（値は 19b-finger-profile.js、調整の画面は game/16e-finger-tune.js）
+//  - 「上下入力の反転」: ON にすると、スワイプの上下で視点・照準が逆向きに動く
 //    （反転するのはスワイプ → AIM コマンドの変換だけ。指の操作を見せる演出（入力表示）は、指の実際の動きのまま）
 //  - この端末の好みなので localStorage に保存する（AIM コマンドには反転後の値が載るので、対人VS でもずれない）
 // 主な定義: controlSettings / openControlSettings / getAimPitchSign
@@ -30,6 +31,12 @@ function renderControlSettings() {
   btn.textContent = controlSettings.invertY ? tx('controls.on') : tx('controls.off');
   btn.classList.toggle('on', controlSettings.invertY);
   btn.setAttribute('aria-pressed', controlSettings.invertY ? 'true' : 'false');
+  // 指の癖に合わせる: 縦画面・横画面それぞれの状態
+  const st = (o) => tx(fingerProfile[o] ? 'finger.tuned' : 'finger.standard');
+  const text = document.getElementById('fingerStateText');
+  if (text) text.textContent = tx('finger.state', { p: st('portrait'), l: st('landscape') });
+  const reset = document.getElementById('fingerResetBtn');
+  if (reset) reset.classList.toggle('hidden', !fingerProfile.portrait && !fingerProfile.landscape);
 }
 
 function openControlSettings() {
@@ -50,6 +57,12 @@ document.addEventListener('DOMContentLoaded', () => {
     saveControlSettings();
     renderControlSettings();
   });
+  const tune = document.getElementById('fingerTuneBtn');
+  if (tune) tune.addEventListener('click', () => {
+    if (startFingerTune()) document.getElementById('controlsOverlay').classList.remove('open');
+  });
+  const reset = document.getElementById('fingerResetBtn');
+  if (reset) reset.addEventListener('click', () => { resetFingerParams(); renderControlSettings(); });
   const close = document.getElementById('controlsCloseBtn');
   if (close) close.addEventListener('click', () => document.getElementById('controlsOverlay').classList.remove('open'));
   renderControlSettings();

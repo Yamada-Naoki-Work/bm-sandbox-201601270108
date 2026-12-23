@@ -1,3 +1,8 @@
+Ver.1.02.00281.20261223_21-20-14
+- Prototype: "Fit to your fingers" in Controls. Your partner Shion asks for an action (look around, move forward, dodge, jump, fall back, stop) without naming the gesture, and the way you respond becomes the setting for taps, flicks, swipes and holds.
+- It learns flick time, length, speed and tilt, tap wobble and hold time, within safe limits. At the end it compares the standard settings with yours, and you choose whether to apply them.
+- Portrait and landscape are tuned separately and saved on the device. You can go back to the standard settings at any time. Nothing changes unless you apply it.
+
 Ver.1.02.00280.20261223_21-16-29
 - The shield ring around the armor pie chart is about three times thicker.
 

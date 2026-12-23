@@ -555,6 +555,37 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   cursor: pointer;
 }
 .controls-toggle.on { background: rgba(var(--c-sky-400), 0.25); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.controls-row-btns { display: flex; flex-direction: column; gap: 6px; }
+.controls-toggle.hidden { display: none; }
+/* 指の癖の調整（js/game/16e-finger-tune.js） */
+.finger-tune-bar {
+  position: fixed; left: 50%; transform: translateX(-50%); z-index: 40; display: none; align-items: center; gap: 12px; opacity: 0.8;
+  top: calc(env(safe-area-inset-top, 0px) + 172px + var(--ui-top-extra)); padding: 6px 8px 6px 14px; border-radius: 999px; pointer-events: none;
+  background: rgba(var(--c-slate-950), 0.6); border: 1px solid rgba(var(--c-sky-400), 0.5); color: rgb(var(--c-sky-100)); font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+body.finger-tune .finger-tune-bar { display: flex; }
+.finger-tune-dots { display: flex; gap: 5px; }
+.finger-tune-dots i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid rgb(var(--c-sky-400)); }
+.finger-tune-dots i.on { background: rgb(var(--c-sky-400)); }
+.finger-tune-quit { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(var(--c-slate-400), 0.6); background: rgba(var(--c-slate-800), 0.8); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; }
+body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tune #hudBtnRow1, body.finger-tune #actionToast { visibility: hidden; pointer-events: none; }
+@media (orientation: landscape) { .finger-tune-bar { top: calc(env(safe-area-inset-top, 0px) + 40px); } }
+#fingerResultSay { white-space: pre-line; font-size: 13px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
+.finger-score { display: flex; justify-content: center; gap: 28px; text-align: center; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-400)); }
+.finger-score b { display: block; font-size: 24px; color: rgb(var(--c-slate-300)); }
+.finger-score .you b { color: rgb(var(--c-sky-300)); }
+.finger-table { width: 100%; border-collapse: collapse; font-size: 12px; color: rgb(var(--c-slate-400)); }
+.finger-table td { padding: 5px 4px; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); }
+.finger-table td:last-child { text-align: right; }
+.finger-table .chg { color: rgb(var(--c-sky-300)); font-weight: 800; }
+.finger-result-btns { display: flex; gap: 8px; }
+.finger-result-btns .controls-toggle { flex: 1; min-width: 0; min-height: 44px; font-size: 12px; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #fingerResultOverlay .pilot-setup-card { width: min(620px, 94vw); padding: 10px 16px; gap: 8px; }
+  .finger-table tbody { display: grid; grid-template-columns: 1fr 1fr; column-gap: 20px; }
+  .finger-table tr { display: flex; justify-content: space-between; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); }
+  .finger-table td { border: none; font-size: 11px; }
+}
 /* QRコードで遊んでもらう（js/18-share-qr.js）: 読み取りやすいよう白地のまま不透明で出す（メニュー画面なので HUD の透明度の対象外） */
 .share-qr-code { width: min(240px, 70vw); aspect-ratio: 1; margin: 2px auto; border-radius: 8px; overflow: hidden; }
 .share-qr-code svg { width: 100%; height: 100%; display: block; }

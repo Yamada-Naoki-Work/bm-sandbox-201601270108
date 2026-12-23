@@ -7,17 +7,28 @@
 'use strict';
 
 // タップ・フリック・スワイプの判別閾値（慣性パラメータには非干渉）
-const LONG_TAP_DURATION = 460;
-const LONG_TAP_GAUGE_DELAY = 210;
-const LONG_TAP_MAX_DRIFT = 9;
-const LONG_TAP_MAX_TRAVEL = 24;   // 指の細かい震えの合計（px）。位置のずれは LONG_TAP_MAX_DRIFT で見るので、震えだけで長押しが切れないよう広めにする
-const TAP_MAX_DIST = 14;
-const FLICK_MIN_DIST = 18;
-const FLICK_MAX_DURATION = 215;
-const FLICK_PAUSE_LIMIT = 85;
-const FLICK_MIN_STRAIGHTNESS = 0.84;
-const FLICK_MIN_SPEED = 0.34;
-const SWIPE_STOP_COMMIT_MS = 50;
+// 値は js/19b-finger-profile.js（標準の値、または「指の癖に合わせる」で調整したこの端末の値）。applyFingerParams で入れ替える
+let LONG_TAP_DURATION = FINGER_DEFAULTS.holdMs;
+let LONG_TAP_GAUGE_DELAY = 210;
+let LONG_TAP_MAX_DRIFT = FINGER_DEFAULTS.holdDrift;
+let LONG_TAP_MAX_TRAVEL = FINGER_DEFAULTS.holdTravel;   // 指の細かい震えの合計（px）。位置のずれは LONG_TAP_MAX_DRIFT で見るので、震えだけで長押しが切れないよう広めにする
+let TAP_MAX_DIST = FINGER_DEFAULTS.tapMaxDist;
+let FLICK_MIN_DIST = FINGER_DEFAULTS.flickMinDist;
+let FLICK_MAX_DURATION = FINGER_DEFAULTS.flickMaxMs;
+let FLICK_PAUSE_LIMIT = FINGER_DEFAULTS.flickPauseMs;
+let FLICK_MIN_STRAIGHTNESS = FINGER_DEFAULTS.flickStraight;
+let FLICK_MIN_SPEED = FINGER_DEFAULTS.flickMinSpeed;
+let SWIPE_STOP_COMMIT_MS = FINGER_DEFAULTS.stopMs;
+let activeFingerParams = FINGER_DEFAULTS;
+
+function applyFingerParams(P) {
+  if (P === activeFingerParams) return;
+  activeFingerParams = P;
+  LONG_TAP_DURATION = P.holdMs; LONG_TAP_GAUGE_DELAY = Math.round(P.holdMs * 210 / 460);
+  LONG_TAP_MAX_DRIFT = P.holdDrift; LONG_TAP_MAX_TRAVEL = P.holdTravel;
+  TAP_MAX_DIST = P.tapMaxDist; FLICK_MIN_DIST = P.flickMinDist; FLICK_MAX_DURATION = P.flickMaxMs; FLICK_PAUSE_LIMIT = P.flickPauseMs;
+  FLICK_MIN_STRAIGHTNESS = P.flickStraight; FLICK_MIN_SPEED = P.flickMinSpeed; SWIPE_STOP_COMMIT_MS = P.stopMs;
+}
 
 const input = {
   active: false,

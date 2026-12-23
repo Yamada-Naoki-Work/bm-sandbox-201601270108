@@ -665,6 +665,7 @@ function updatePlayerRespawn(dt, m = mech) {
 
 // 長押し・スワイプ確定などの入力判定
 function updateLongTapInput(now) {
+  if (fingerTune.active) { updateFingerTune(now); return; }   // 指の癖の調整中（16e-finger-tune.js）
   if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;

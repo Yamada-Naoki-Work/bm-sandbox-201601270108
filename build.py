@@ -636,7 +636,7 @@ def generate_texts_data():
         for m in re.finditer(r'data-i18n(?:-html|-title)?="([a-z0-9_.]+)"', t):
             used.add((m.group(1), p.relative_to(ROOT).as_posix()))
     # tx(`viewer.m_${...}`) のように組み立てるキー: 頭が一致する行は使われているとみなす
-    prefixes = tuple(m for p in scan if p.name != "03-texts-data.js" for m in re.findall(r"\btx\(`([a-z0-9_.]+)\$\{", p.read_text(encoding="utf-8")))
+    prefixes = tuple(m for p in scan if p.name != "03-texts-data.js" for m in re.findall(r"\b(?:tx|showComms)\(`([a-z0-9_.]+)\$\{", p.read_text(encoding="utf-8")))
     for key, where in sorted(used):
         if key not in table:
             die(f"{where}: テキストキー '{key}' が {TEXTS_MD} にありません")

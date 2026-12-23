@@ -386,6 +386,40 @@
 | controls.invert_y_desc | スワイプの上下で、視点と照準が逆向きに動きます | Swiping up and down moves the view and aim the opposite way |
 | controls.on | ON | ON |
 | controls.off | OFF | OFF |
+| finger.label | 指の癖に合わせる（試作） | Fit to your fingers (prototype) |
+| finger.desc | あなたの動かし方に、操作の判定を合わせます | Adjusts gesture detection to the way you move |
+| finger.state | 縦画面: {p}　横画面: {l} | Portrait: {p} / Landscape: {l} |
+| finger.tuned | 調整済み | Tuned |
+| finger.standard | 標準 | Standard |
+| finger.start | 始める | Start |
+| finger.reset | 標準に戻す | Reset |
+| finger.quit | やめる | Quit |
+| finger.step | 観測 {n}/{all} | Observing {n}/{all} |
+| finger.step_mix | 確認 | Check |
+| finger.result_title | 指の癖の調整 | Finger tuning |
+| finger.result_say | 追従リンクの遊びを、あなたに合わせられます。\n合わせますか？ | The linkage can be adjusted to you.\nApply it? |
+| finger.result_same | 標準のままで、あなたの動きに合っています | The standard settings already fit you |
+| finger.score_std | 標準 | Standard |
+| finger.score_you | あなた用 | Yours |
+| finger.score | {n}/{all} | {n}/{all} |
+| finger.apply | 合わせる | Apply |
+| finger.keep | 標準のまま | Keep standard |
+| finger.retry | やり直す | Retry |
+| finger.copy | 結果をコピー | Copy result |
+| finger.copied | コピーしました | Copied |
+| finger.r_flick_time | フリックの時間 | Flick time |
+| finger.r_flick_dist | フリックの長さ | Flick length |
+| finger.r_flick_speed | フリックの速さ | Flick speed |
+| finger.r_flick_dir | フリックの傾き | Flick tilt |
+| finger.r_tap | タップのぶれ | Tap wobble |
+| finger.r_hold | 長押しの時間 | Hold time |
+| finger.u_sec_max | {v}秒まで | up to {v} s |
+| finger.u_sec | {v}秒 | {v} s |
+| finger.u_px_min | {v}px から | from {v} px |
+| finger.u_px_max | {v}px まで | up to {v} px |
+| finger.u_speed | 毎秒{v}px から | from {v} px/s |
+| finger.u_tilt | 最大{v}度を補正 | corrects up to {v} deg |
+| finger.u_none | 補正なし | none |
 | drawer.reset_all | ↺ 設定をすべて初期値に戻す | ↺ Reset all settings to default |
 | fb.settings_reset | 設定を初期値に戻しました | Settings reset to default |
 | drawer.spring | ばねカメラ追従 | Spring camera follow |
@@ -620,8 +654,22 @@ HTML を含みます（`<b>` と色クラス）。
 |---|---|---|
 | callname.hq | 司令部 | HQ |
 | callname.guerrilla | ゲリラ兵 | Guerrilla |
+| callname.idol | シオン | Shion |
 | call.hq_start_test | こちら司令部。\nテスト演習を開始する。 | HQ here.\nStarting the test drill. |
 | call.hq_start_120 | 制限時間は120秒。\n一機でも多く撃墜しろ。 | Time limit: 120 seconds.\nTake down as many as you can. |
+| call.tune_hello | はじめまして。\nあなたの動かし方を、教えてください。 | Nice to meet you.\nShow me how you move. |
+| call.tune_look | 周りを、見てください。 | Please look around. |
+| call.tune_near | 前へ、寄ってください。 | Please move forward. |
+| call.tune_right | 右へ、避けてください。 | Please dodge right. |
+| call.tune_left | 左へ、避けてください。 | Please dodge left. |
+| call.tune_up | 上へ、跳んでください。 | Please jump up. |
+| call.tune_down | 後ろへ、下がってください。 | Please fall back. |
+| call.tune_hold | 止まって、構えてください。 | Please stop and brace. |
+| call.tune_hint_look | 画面の上で、\n指をゆっくり滑らせてください。 | Slide your finger\nslowly on the screen. |
+| call.tune_hint_near | 画面を、軽く叩いてください。 | Tap the screen lightly. |
+| call.tune_hint_flick | 行きたいほうへ、\n指で払ってください。 | Flick your finger\nthe way you want to go. |
+| call.tune_hint_hold | 指を置いたまま、\n待ってください。 | Keep your finger down\nand wait. |
+| call.tune_mix | 覚えました。\n続けて、いくつか試します。 | Learned.\nLet us try a few more. |
 | call.guerrilla_kill_1 | あいつ、化け物か……。\n一瞬で落とされた！ | Is he even human...?\nDown in a heartbeat! |
 | call.guerrilla_kill_2 | なんでお前だけ、\nそんなに強いんだ……！ | Why is it only you\nwho gets to be that strong...! |
 | call.guerrilla_kill_3 | くそっ、あの機体……\n俺にもあれがあれば！ | Damn that machine...\nIf only I had one like it! |
