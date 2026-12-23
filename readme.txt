@@ -1,3 +1,6 @@
+Ver.1.02.00255.20261223_14-58-59
+- The lock-on circle is now also split by weapon side while locked on: the left half follows the left weapon and the right half the right weapon. The half of a weapon that is out of range turns semi-transparent orange, including its glow.
+
 Ver.1.02.00254.20261223_14-55-19
 - New out-of-range display while locked on, judged separately for the left and right weapon. When the target is too close or too far for a weapon, that side's half of the center diamond turns semi-transparent orange, and an orange bracket - "(" for the left arm, ")" for the right arm - appears outside the lock-on circle. The farther the target is from the weapon's range, the farther the bracket moves away from the circle.
 

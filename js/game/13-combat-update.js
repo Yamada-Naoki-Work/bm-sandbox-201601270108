@@ -389,6 +389,10 @@ function updateLockOnAndOrbitCamera(dt) {
   updateReticleConvergenceVisual(captureRatio, Boolean(target));
 
   reticleBox.classList.toggle('locked', Boolean(target));
+  // 射程外の武器の側の半分だけ、円を半透明のオレンジにする（css の .range-out-l / .range-out-r）
+  const ringDist = target ? target.pos.distanceTo(mech.pos) : 0;
+  reticleBox.classList.toggle('range-out-l', Boolean(target) && getArmRangeExcess('LEFT', ringDist) > 0);
+  reticleBox.classList.toggle('range-out-r', Boolean(target) && getArmRangeExcess('RIGHT', ringDist) > 0);
   reticleBox.classList.toggle('locking', !target && captureRatio > 0);
   reticleBox.classList.toggle('orbiting', Boolean(target && orbitLockCamEnabled));
   reticleBox.classList.toggle('melee', Boolean(meleeTarget));

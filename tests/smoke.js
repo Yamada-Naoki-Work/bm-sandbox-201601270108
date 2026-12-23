@@ -2995,6 +2995,16 @@ async function openPage(browser, opts = {}) {
         return { l: half[0], r: half[1], left: arcs.filter((a) => a[0] < 0).length > 0, right: arcs.filter((a) => a[0] > 0).length > 0, x: arcs.map((a) => a[0]) };
       };
       const out = { AR: [WEAPONS.AR.minRange, WEAPONS.AR.maxRange], none: at('AR', 'AR', 60), rightFar: at('AR', 'SG', 60), rightFarther: at('AR', 'SG', 120), leftNear: at('GR', 'AR', 30), leftNearer: at('GR', 'AR', 10), both: at('BL', 'SG', 90) };
+      // 円の左右の半分（::before＝左、::after＝右）
+      const ring = (L, R, d) => {
+        mech.equippedArms.LEFT = L; mech.equippedArms.RIGHT = R; e.pos.set(mech.pos.x, mech.pos.y, mech.pos.z - d); lockSystem.lockedTarget = e;
+        updateLockOnAndOrbitCamera(1 / 600);
+        const el = document.querySelector('.reticle-ring'), p = (q) => { const cs = getComputedStyle(el, q); return cs.content === 'none' ? null : norm(cs.borderTopColor) + ' ' + cs.opacity; };
+        return [p('::before'), p('::after')];
+      };
+      out.ring = { none: ring('AR', 'AR', 60), right: ring('AR', 'SG', 60), left: ring('GR', 'AR', 30), both: ring('BL', 'SG', 90) };
+      const O = orange + ' 0.625', D = red + ' 1';
+      out.ringOk = JSON.stringify(out.ring) === JSON.stringify({ none: [null, null], right: [D, O], left: [O, D], both: [O, O] });
       lockSystem.lockedTarget = null;
       const c = document.createElement('canvas').getContext('2d'); let n = 0; c.arc = () => n++;
       for (let k = 0; k < 30; k++) { simTime += 1 / 60; n = 0; drawRangeOutBrackets(c, 390, 844); }
@@ -3004,6 +3014,7 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('射程外の表示: ◇は射程外の武器の側の半分だけ半透明のオレンジになる', r.color, r);
+    check('射程外の表示: ロックオン範囲円も、射程外の武器の側の半分だけ半透明のオレンジになる', r.ringOk, r.ring);
     check('射程外の表示: ( ) は近すぎ・遠すぎの両方で、射程外の武器の側だけに出る。ロックオンしていないと出ない', !r.none.left && !r.none.right && !r.rightFar.left && r.rightFar.right && r.leftNear.left && !r.leftNear.right && r.both.left && r.both.right && r.unlocked === 0, r);
     check('射程外の表示: ( ) は射程から離れるほど円から遠ざかる', Math.abs(r.rightFarther.x[0]) > Math.abs(r.rightFar.x[0]) + 5 && Math.abs(r.leftNearer.x[0]) > Math.abs(r.leftNear.x[0]) + 3, r);
     check('射程外の表示: ページ例外なし', errors.length === 0, errors);

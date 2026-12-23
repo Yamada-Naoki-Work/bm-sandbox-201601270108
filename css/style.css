@@ -1478,6 +1478,43 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   transform: scale(1.06);
 }
 
+/* ロックオン中の相手が射程外の武器があるとき: 円を左右の半分に分けて描く（左半分＝左の武器、右半分＝右の武器）。
+   射程外の側だけ半透明のオレンジ（0.8 × 0.625 = 0.5。◇・( ) の RANGE_OUT_ALPHA とそろえる）。クラスは 13-combat-update.js が付ける */
+.reticle-box.locked.range-out-l .reticle-ring,
+.reticle-box.locked.range-out-r .reticle-ring {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  transition: none;
+}
+.reticle-box.locked.range-out-l .reticle-ring::before,
+.reticle-box.locked.range-out-l .reticle-ring::after,
+.reticle-box.locked.range-out-r .reticle-ring::before,
+.reticle-box.locked.range-out-r .reticle-ring::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  box-sizing: border-box;
+  border: 2px solid rgb(var(--c-red-500));
+  border-radius: 50%;
+  background: rgba(var(--c-red-500), 0.08);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
+}
+.reticle-box.locked .reticle-ring::before { clip-path: inset(-60px 50% -60px -60px); }
+.reticle-box.locked .reticle-ring::after { clip-path: inset(-60px -60px -60px 50%); }
+.reticle-box.locked.melee .reticle-ring::before,
+.reticle-box.locked.melee .reticle-ring::after { border-color: rgb(var(--c-orange-500)); border-style: dashed; }
+.reticle-box.locked.range-out-l .reticle-ring::before,
+.reticle-box.locked.range-out-r .reticle-ring::after {
+  opacity: 0.625;
+  border-color: rgb(var(--c-orange-400));
+  border-style: solid;
+  background: rgba(var(--c-orange-400), 0.08);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
+}
+.reticle-box.hit-red .reticle-ring::before,
+.reticle-box.hit-red .reticle-ring::after { border-color: rgb(var(--c-red-500)) !important; }
+
 .reticle-cross::before, .reticle-cross::after {
   opacity: 0.8;
   content: "";
