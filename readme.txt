@@ -1,3 +1,6 @@
+Ver.1.02.00292.20261223_23-39-22
+- The armor gauge is ring-like again: it fades out toward its center, the same way as the shield. Sizes are unchanged.
+
 Ver.1.02.00291.20261223_23-29-22
 - The armor circle is smaller, so more of the shield circle is visible.
 - The gauge now shows the words SHIELD and ARMOR.

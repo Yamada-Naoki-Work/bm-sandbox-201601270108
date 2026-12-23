@@ -3366,7 +3366,7 @@ body.killcam .reticle-box { visibility: hidden; }
 
     <!-- 自機から鍵形の線で引き出す円環のゲージ（外側の円＝シールド、内側の円＝アーマー、下辺に両方の%）。位置は 15-overlay2d.js の updateMechGauge -->
     <svg class="mech-gauge" id="mechGauge" style="visibility: hidden">
-      <!-- 外側の円＝シールド（いまのシールドの色。中心へ向かって透明）、内側の少し小さい円＝アーマー（1色で塗りつぶす）、円の下辺の線上に両方の% -->
+      <!-- 外側の円＝シールド（いまのシールドの色。中心へ向かって透明）、内側の小さい円＝アーマー（同じく中心へ向かって透明） -->
       <defs>
         <radialGradient id="shieldPieFade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="30">
           <stop offset="0" stop-color="#fff" stop-opacity="0" />
@@ -3376,6 +3376,13 @@ body.killcam .reticle-box { visibility: hidden; }
         <mask id="shieldPieMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
           <rect x="-90" y="-90" width="180" height="180" fill="url(#shieldPieFade)" />
         </mask>
+        <radialGradient id="armorPieFade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="15">
+          <stop offset="0" stop-color="#fff" stop-opacity="0" />
+          <stop offset="1" stop-color="#fff" stop-opacity="1" />
+        </radialGradient>
+        <mask id="armorPieMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
+          <rect x="-90" y="-90" width="180" height="180" fill="url(#armorPieFade)" />
+        </mask>
       </defs>
       <g id="mechGaugeBody">
         <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
@@ -3384,7 +3391,7 @@ body.killcam .reticle-box { visibility: hidden; }
         <g id="mechGaugeRing">
           <circle class="mech-gauge-rim" r="29.5" />
           <g mask="url(#shieldPieMask)"><path id="shieldArcFill" class="shield-pie" /></g>
-          <path id="armorArcFill" class="armor-pie" />
+          <g mask="url(#armorPieMask)"><path id="armorArcFill" class="armor-pie" /></g>
         </g>
       </g>
       <!-- 文字は1つずつ HUDエディタで動かせる（位置は 07b-hud-layout.js の svg。円と一緒に動く） -->
@@ -3618,7 +3625,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00291.20261223_23-29-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00292.20261223_23-39-22</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

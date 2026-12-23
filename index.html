@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00291.20261223_23-29-22">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00292.20261223_23-39-22">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -672,7 +672,7 @@
 
     <!-- 自機から鍵形の線で引き出す円環のゲージ（外側の円＝シールド、内側の円＝アーマー、下辺に両方の%）。位置は 15-overlay2d.js の updateMechGauge -->
     <svg class="mech-gauge" id="mechGauge" style="visibility: hidden">
-      <!-- 外側の円＝シールド（いまのシールドの色。中心へ向かって透明）、内側の少し小さい円＝アーマー（1色で塗りつぶす）、円の下辺の線上に両方の% -->
+      <!-- 外側の円＝シールド（いまのシールドの色。中心へ向かって透明）、内側の小さい円＝アーマー（同じく中心へ向かって透明） -->
       <defs>
         <radialGradient id="shieldPieFade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="30">
           <stop offset="0" stop-color="#fff" stop-opacity="0" />
@@ -682,6 +682,13 @@
         <mask id="shieldPieMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
           <rect x="-90" y="-90" width="180" height="180" fill="url(#shieldPieFade)" />
         </mask>
+        <radialGradient id="armorPieFade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="15">
+          <stop offset="0" stop-color="#fff" stop-opacity="0" />
+          <stop offset="1" stop-color="#fff" stop-opacity="1" />
+        </radialGradient>
+        <mask id="armorPieMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
+          <rect x="-90" y="-90" width="180" height="180" fill="url(#armorPieFade)" />
+        </mask>
       </defs>
       <g id="mechGaugeBody">
         <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
@@ -690,7 +697,7 @@
         <g id="mechGaugeRing">
           <circle class="mech-gauge-rim" r="29.5" />
           <g mask="url(#shieldPieMask)"><path id="shieldArcFill" class="shield-pie" /></g>
-          <path id="armorArcFill" class="armor-pie" />
+          <g mask="url(#armorPieMask)"><path id="armorArcFill" class="armor-pie" /></g>
         </g>
       </g>
       <!-- 文字は1つずつ HUDエディタで動かせる（位置は 07b-hud-layout.js の svg。円と一緒に動く） -->
@@ -924,7 +931,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00291.20261223_23-29-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00292.20261223_23-39-22</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -940,40 +947,40 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/06c-rig-motions-data.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/06c-rig-motions-data.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
 
-  <script src="js/07b-hud-layout.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/08-rng.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/19b-finger-profile.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/23b-social-sns.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/28-sns-window.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00291.20261223_23-29-22"></script>
+  <script src="js/07b-hud-layout.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/19b-finger-profile.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/23b-social-sns.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/28-sns-window.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00292.20261223_23-39-22"></script>
 </body>
 </html>
