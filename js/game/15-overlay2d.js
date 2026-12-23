@@ -813,13 +813,13 @@ function updateMechGauge(cssW, cssH) {
   if (appeared) mechGaugeView.side = target;
   mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
   const layout = getHudPart('gauge');   // 位置・大きさ（07b-hud-layout.js）
-  const s = mechGaugeView.side, r = SHIELD_PIE_RADIUS * layout.s;
+  const s = mechGaugeView.side, r = SHIELD_RADIUS_MAX * layout.s;
   const mx = (_mgV.x * 0.5 + 0.5) * cssW, my = (-_mgV.y * 0.5 + 0.5) * cssH;
   const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
   const pad = r + MECH_GAUGE_MARGIN;
   updateMechGaugeLag(mx, my, cssW, dt, appeared || hudEditor.open);
   const ax = mx + s * body * MECH_GAUGE_ANCHOR, ay = my;
-  const cx = THREE.MathUtils.clamp(mx + s * body + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_PIE_RADIUS) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
+  const cx = THREE.MathUtils.clamp(mx + s * body + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_RADIUS_MAX) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
   // 遅れて付いてくるあいだも、根元と同じ高さにはしない（線がまっすぐになるため）
   const drop = MECH_GAUGE_DIAG + layout.y, below = drop >= 0;
   const cy = THREE.MathUtils.clamp(ay + (below ? Math.max(MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y) : Math.min(-MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y)), pad, cssH - pad);

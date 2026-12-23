@@ -1,3 +1,6 @@
+Ver.1.02.00295.20261224_00-06-33
+- The shield gauge now shrinks toward the armor ring as the shield goes down, instead of being cut away like a clock. It grows back when the shield recovers.
+
 Ver.1.02.00294.20261224_00-02-51
 - Prototype: a Record screen ("戦績" in the main menu) with fictional numbers. Story and versus are counted separately, versus also by rule (placeholder rules). Shows sorties, wins, kills, evasion, total play time, assembly, I.D.O.L., social accounts, the six most used weapons (by equipped time) and the accuracy of every weapon.
 - Players you have met directly have a "View record" button in C.A.R.N.E.T. (versus record, accuracy, evasion, weapons, assembly and I.D.O.L. as of your last meeting). Friends of friends show only sorties, wins and kills.

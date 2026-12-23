@@ -1,7 +1,7 @@
 // ============================================================================
 // 13-hud-arcs.js
 // 円弧HUD（装甲・ブースト等）と曲面レティクルHUD
-// 主な定義: describeArc, ARC_RADIUS, SHIELD_PIE_RADIUS, ARMOR_RING_OUTER, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
+// 主な定義: describeArc, ARC_RADIUS, SHIELD_RADIUS_MAX, ARMOR_RING_OUTER, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -22,16 +22,16 @@ const ARC_RADIUS = 80;
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
 // アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。外側の円＝シールド、内側の輪＝アーマー。
-// どちらも12時から扇形に減る（シールドは反時計回りの線なので12時から時計回りに欠け、アーマーはその逆に欠ける）。
-// 扇形は、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .shield-pie とそろえる。アーマーは .armor-ring）
-const SHIELD_PIE_RADIUS = 30;
+// シールドは円のまま小さくなり、0 でアーマーの輪の縁まで縮んで消える。アーマーは12時から反時計回りに欠ける
+const SHIELD_RADIUS_MAX = 30;                             // 満タンのときのシールドの円
+const SHIELD_FADE_WIDTH = 11.4;                           // 縁から内側へ透明になるまでの幅（アーマーの輪に近づくと、すき間に合わせて狭くなる）
+const SHIELD_FADE_WIDTH_MIN = 2;
+const SHIELD_SHRINK_RATE = 14;                            // 大きさが今の値に追いつく速さ（1/秒）
 const ARMOR_RING_OUTER = 15;                              // アーマーの輪の外側の縁
 const ARMOR_RING_WIDTH = 5;
 const ARMOR_RING_RADIUS = ARMOR_RING_OUTER - ARMOR_RING_WIDTH / 2;
-const describeRing = (r, sweep = 1) => `M 0 ${-r} A ${r} ${r} 0 1 ${sweep} 0 ${r} A ${r} ${r} 0 1 ${sweep} 0 ${-r}`;
+const describeRing = (r) => `M 0 ${-r} A ${r} ${r} 0 1 1 0 ${r} A ${r} ${r} 0 1 1 0 ${-r}`;
 const armorArcPath = describeRing(ARMOR_RING_RADIUS);
-const shieldArcPath = describeRing(SHIELD_PIE_RADIUS / 2, 0);
-shieldArcFill.setAttribute('d', shieldArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
 
 leftArcBg.setAttribute('d', describeArc(ARC_RADIUS, 232, 308));
@@ -143,16 +143,14 @@ function whitenCss(hex, k) {   // '#rrggbb' を白へ k だけ寄せる（この
 }
 
 // state: { prev, hold（変化中の残り秒）, hit（点滅の残り秒）, blink }
-function updateMechGaugePie(state, ratio, dt, fillEl, pctEl, labelEl, arcLen, color) {
+function updateMechGaugePie(state, ratio, dt, fillEl, pctEl, labelEl, color, empty) {
   const d = ratio - state.prev;
   state.hold = d < -0.00005 ? ARMOR_HOLD_ON_DAMAGE : d > 0.00002 ? Math.max(state.hold, GAUGE_CHANGE_HOLD_DURATION) : Math.max(0, state.hold - dt);
   state.hit = d < -0.00005 ? ARMOR_HOLD_ON_DAMAGE : Math.max(0, state.hit - dt);
   state.prev = ratio;
   const hit = state.hit > 0;
   state.blink = hit ? state.blink + dt : 0;
-  fillEl.style.strokeDashoffset = `${arcLen * (1 - ratio)}`;
-  fillEl.style.stroke = color;
-  fillEl.style.opacity = ratio <= 0.002 ? 0 : hit && Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? RING_BLINK_DARK : 1;
+  fillEl.style.opacity = empty ? 0 : hit && Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? RING_BLINK_DARK : 1;
   fillEl.style.filter = hit ? `${hudGlowFilter(color)} ${hudGlowFilter(color)}` : 'none';   // 光彩の強さは共通なので、重ねて強くする
   pctEl.textContent = `${Math.ceil(ratio * 100 - 1e-6)}%`;   // 整数に切り上げ（残っているのに 0% と出さない）
   pctEl.style.fill = labelEl.style.fill = whitenCss(color, PCT_WHITEN);
@@ -163,16 +161,26 @@ function updateMechGaugePie(state, ratio, dt, fillEl, pctEl, labelEl, arcLen, co
 const ARMOR_LOW_RATIO = 0.3;   // これを下回ると赤で点滅
 function updateArmorArcHUD(actualRatio, dt) {
   const r = Math.max(0, Math.min(1, actualRatio)), low = r < ARMOR_LOW_RATIO;
-  updateMechGaugePie(armorHudState, r, dt, armorArcFill, armorArcPct, armorGaugeLabel, armorArcLen, bmCss(low ? 'red-500' : 'emerald-400'));
+  const color = bmCss(low ? 'red-500' : 'emerald-400');
+  armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - r)}`;
+  armorArcFill.style.stroke = color;
+  updateMechGaugePie(armorHudState, r, dt, armorArcFill, armorArcPct, armorGaugeLabel, color, r <= 0.002);
   armorArcFill.classList.toggle('low-armor-blink', low && armorHudState.hit <= 0);   // 減った直後は上の激しい点滅だけにする
 }
 
 // シールドの色は残量で変わる（11g-shield.js の getShieldColor）
-const shieldArcLen = safeArcLength(shieldArcFill, 360, SHIELD_PIE_RADIUS / 2);
-shieldArcFill.style.strokeDasharray = `${shieldArcLen}`;
+const shieldPieFade = document.getElementById('shieldPieFade'), shieldPieInner = document.getElementById('shieldPieInner');
+let shieldShown = 1;   // 表示中の大きさ（0〜1）。一度に減っても、縮んでいくのが見えるように少し遅れて追いつく
 function updateShieldArcHUD(ratio, dt) {
-  const r = Math.max(0, Math.min(1, ratio));
-  updateMechGaugePie(shieldHudState, r, dt, shieldArcFill, shieldArcPct, shieldGaugeLabel, shieldArcLen, '#' + getShieldColor(r).getHexString());
+  const r = Math.max(0, Math.min(1, ratio)), color = '#' + getShieldColor(r).getHexString();
+  shieldShown = dt > 0 && Math.abs(r - shieldShown) > 0.002 ? shieldShown + (r - shieldShown) * (1 - Math.exp(-SHIELD_SHRINK_RATE * dt)) : r;
+  const gap = (SHIELD_RADIUS_MAX - ARMOR_RING_OUTER) * shieldShown, radius = ARMOR_RING_OUTER + gap;
+  const fade = Math.max(SHIELD_FADE_WIDTH_MIN, Math.min(SHIELD_FADE_WIDTH, gap));
+  shieldArcFill.setAttribute('r', radius.toFixed(2));
+  shieldPieFade.setAttribute('r', radius.toFixed(2));
+  shieldPieInner.setAttribute('offset', (1 - fade / radius).toFixed(3));
+  shieldArcFill.style.fill = color;
+  updateMechGaugePie(shieldHudState, r, dt, shieldArcFill, shieldArcPct, shieldGaugeLabel, color, shieldShown <= 0.002);
 }
 
 function updateCurvedReticleHUD(
