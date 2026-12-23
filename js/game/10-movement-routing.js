@@ -1,24 +1,17 @@
 // ============================================================================
 // 10-movement-routing.js
 // 入力状態・自機衝突解決・自動ルート・長押し移動
-// 主な定義: LONG_TAP_DURATION, LONG_TAP_GAUGE_DELAY, LONG_TAP_MAX_DRIFT, LONG_TAP_MAX_TRAVEL, TAP_MAX_DIST, FLICK_MIN_DIST, FLICK_MAX_DURATION, FLICK_PAUSE_LIMIT, FLICK_MIN_STRAIGHTNESS, FLICK_MIN_SPEED, SWIPE_STOP_COMMIT_MS, input, longTapPulse, isStationaryLongTapCandidate, … (+12)
+// 主な定義: LONG_TAP_DURATION, LONG_TAP_GAUGE_DELAY, LONG_TAP_MAX_DRIFT, LONG_TAP_MAX_TRAVEL, input, longTapPulse, isStationaryLongTapCandidate, … (+12)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-// タップ・フリック・スワイプの判別閾値（慣性パラメータには非干渉）
+// 長押しの閾値。タップ・フリック・スワイプの判別は 19b-finger-profile.js の createGesture〜gestureUp
 // 値は js/19b-finger-profile.js（標準の値、または「指の癖に合わせる」で調整したこの端末の値）。applyFingerParams で入れ替える
 let LONG_TAP_DURATION = FINGER_DEFAULTS.holdMs;
 let LONG_TAP_GAUGE_DELAY = 210;
 let LONG_TAP_MAX_DRIFT = FINGER_DEFAULTS.holdDrift;
 let LONG_TAP_MAX_TRAVEL = FINGER_DEFAULTS.holdTravel;   // 指の細かい震えの合計（px）。位置のずれは LONG_TAP_MAX_DRIFT で見るので、震えだけで長押しが切れないよう広めにする
-let TAP_MAX_DIST = FINGER_DEFAULTS.tapMaxDist;
-let FLICK_MIN_DIST = FINGER_DEFAULTS.flickMinDist;
-let FLICK_MAX_DURATION = FINGER_DEFAULTS.flickMaxMs;
-let FLICK_PAUSE_LIMIT = FINGER_DEFAULTS.flickPauseMs;
-let FLICK_MIN_STRAIGHTNESS = FINGER_DEFAULTS.flickStraight;
-let FLICK_MIN_SPEED = FINGER_DEFAULTS.flickMinSpeed;
-let SWIPE_STOP_COMMIT_MS = FINGER_DEFAULTS.stopMs;
 let activeFingerParams = FINGER_DEFAULTS;
 
 function applyFingerParams(P) {
@@ -26,8 +19,6 @@ function applyFingerParams(P) {
   activeFingerParams = P;
   LONG_TAP_DURATION = P.holdMs; LONG_TAP_GAUGE_DELAY = Math.round(P.holdMs * 210 / 460);
   LONG_TAP_MAX_DRIFT = P.holdDrift; LONG_TAP_MAX_TRAVEL = P.holdTravel;
-  TAP_MAX_DIST = P.tapMaxDist; FLICK_MIN_DIST = P.flickMinDist; FLICK_MAX_DURATION = P.flickMaxMs; FLICK_PAUSE_LIMIT = P.flickPauseMs;
-  FLICK_MIN_STRAIGHTNESS = P.flickStraight; FLICK_MIN_SPEED = P.flickMinSpeed; SWIPE_STOP_COMMIT_MS = P.stopMs;
 }
 
 const input = {
@@ -44,7 +35,9 @@ const input = {
   stableSwipeAccum: 0,   // 安定射撃モード中、ロックオンを外すまでの指の移動量（px）
   deferredDx: 0,
   deferredDy: 0,
-  samples: [],
+  g: null,               // 判定の状態（19b-finger-profile.js の createGesture）
+  swipeLocked: false,    // ロックオンを保ったままのスワイプ（はっきり動かすまで外さない）
+  swipeYaw: 0, aimYaw: 0, aimPitch: 0,   // スワイプの前の機体の向きと、この指で回した視点の合計（フリックだったときに戻す）
   longTapFired: false,
   longTapPreview: null
 };

@@ -3948,7 +3948,7 @@ async function openPage(browser, opts = {}) {
       startMode('TEST'); __step(30);
       const cases = [];
       for (const ms of [40, 90, 208, 240, 330, 480]) for (const d of [0, 6, 13, 17, 60, 150]) for (const o of [{}, { pause: 64 }, { bow: 25 }]) cases.push([ms, d, 20, o]);
-      const slowP = { ...FINGER_DEFAULTS, flickMaxMs: 320, flickMinSpeed: 0.2, flickStraight: 0.72, stopMs: 90, flickPauseMs: 125, holdMs: 380, tapMaxDist: 12, flickMinDist: 14 };
+      const slowP = { ...FINGER_DEFAULTS, flickMaxMs: 340, flickMinSpeed: 0.18, flickStraight: 0.68, stopMs: 90, flickPauseMs: 125, holdMs: 380, tapMaxDist: 12, flickMinDist: 14 };
       const diff = []; out.kinds = {};
       for (const P of [null, slowP]) {
         fingerProfile.portrait = P;
@@ -3958,7 +3958,7 @@ async function openPage(browser, opts = {}) {
           const down = () => { t0 = performance.now(); }, mv = (e) => { if (input.active) pts.push([performance.now() - t0, e.clientX - 200, e.clientY - 420]); }, up = () => { end = performance.now() - t0; };
           cv.addEventListener('pointerdown', down, { once: true, capture: true }); cv.addEventListener('pointermove', mv, true); cv.addEventListener('pointerup', up, { once: true, capture: true });
           draw(...c); cv.removeEventListener('pointermove', mv, true);
-          const live = seen[0] || 'NONE', mine = classifyGesture({ pts, end }, P || FINGER_DEFAULTS).type;
+          const live = seen[seen.length - 1] || 'NONE', mine = classifyGesture({ pts, end }, P || FINGER_DEFAULTS).type;
           out.kinds[live] = (out.kinds[live] || 0) + 1;
           if (live !== mine) diff.push([P ? 'slow' : 'std', JSON.stringify(c), live, mine]);
         }
@@ -3966,8 +3966,8 @@ async function openPage(browser, opts = {}) {
       out.cases = cases.length * 2; out.diff = diff.slice(0, 5); out.nd = diff.length;
       [triggerTapAction, triggerFlickAction, handleLongPressDestination, commitSwipeMode] = keep;
       fingerProfile.portrait = null; openMainMenu();
-      // ② 調整の流れ。フリックが遅く（約0.27秒）、12度傾く人。返り値は結果のウィンドウまでの記録
-      const style = { slow: { f: [272, 80, 12], swipe: [700, 130] }, plain: { f: [90, 80, 0], swipe: [500, 130] } };
+      // ② 調整の流れ。フリックが遅く（約0.34秒）、12度傾く人。返り値は結果のウィンドウまでの記録
+      const style = { slow: { f: [336, 70, 12], swipe: [700, 130] }, plain: { f: [90, 80, 0], swipe: [500, 130] } };
       const BASE = { R: 0, L: 180, U: -90, D: 90 };
       const answer = (st) => {
         const a = currentFingerAsk();
@@ -3991,7 +3991,7 @@ async function openPage(browser, opts = {}) {
       out.end = [fingerTune.active, gameModeState.screen, enemyAttackEnabled, testRivalOnly, document.body.classList.contains('finger-tune'), JSON.parse(localStorage.getItem('bm.fingerProfile.v1')).portrait.flickMaxMs === out.res.P.flickMaxMs, fingerProfile.landscape];
       // ③ 調整した値が試合で効く: 遅いフリックがフリックになり、傾きが直る。標準に戻すと元どおり
       const got = []; const tf = triggerFlickAction; triggerFlickAction = (dx, dy) => got.push([dx, dy]);
-      const one = () => { got.length = 0; startMode('TEST'); __step(20); draw(272, 80, 12); const g = got[0] || null; openMainMenu(); return g; };
+      const one = () => { got.length = 0; startMode('TEST'); __step(20); draw(336, 70, 12); const g = got[0] || null; openMainMenu(); return g; };
       out.after = one(); $('menuControlsBtn').click(); out.state1 = $('fingerStateText').textContent; $('fingerResetBtn').click(); out.state2 = $('fingerStateText').textContent; $('controlsCloseBtn').click();
       out.back = one(); triggerFlickAction = tf;
       // ④ 標準で合っている人は標準のまま
@@ -4007,7 +4007,7 @@ async function openPage(browser, opts = {}) {
     check('指の癖: 操作設定から始まり、敵なし・シオンが行動だけを頼む。違う動きは採らず、2回で言い方を変える', r.start[0] && r.start[1] === 0 && !r.start[2] && r.start[3] === 'シオン' && r.start[4].startsWith('はじめまして') && r.start[5] === 'flex' && r.ask1.startsWith('周りを') && r.hint[0] === 0 && r.hint[1].includes('滑らせて'), r);
     check('指の癖: 標準では読めない遅いフリックでも、観測中は頼まれた向きへ動く', r.moved && r.moved[0] === 'R' && r.moved[1] > 1, r.moved);
     check('指の癖: 遅くて傾いたフリックを学習し、標準より正しく読める', r.res.n === 25 && r.res.std < 20 && r.res.you === 25 && r.res.mix === '9/9' && r.res.P.holdMs === 460 && !r.res.rows.includes('長押し') && r.res.P.flickMaxMs > 270 && Math.abs(r.res.P.dirR - 12) < 3 && r.res.card <= r.res.h && r.exp > 26, r.res);
-    check('指の癖: 合わせると保存され、射撃の練習へ続く。やめると元の設定でメニューに戻る。試合で効き、標準に戻せる', r.next && r.end.join() === 'false,MENU,true,false,false,true,' && r.after && r.after[1] === 0 && r.after[0] > 70 && r.state0 === r.state2 && r.state1 !== r.state0 && r.back === null, r);
+    check('指の癖: 合わせると保存され、射撃の練習へ続く。やめると元の設定でメニューに戻る。試合で効き、標準に戻せる', r.next && r.end.join() === 'false,MENU,true,false,false,true,' && r.after && r.after[1] === 0 && r.after[0] > 60 && r.state0 === r.state2 && r.state1 !== r.state0 && r.back === null, r);
     check('指の癖: 標準で合う人は標準のまま・途中でやめられる・壊れた値は使わない・ページ例外なし', r.plain.every(Boolean) && r.quit.join() === 'false,MENU,' && r.bad[0] === null && r.bad[1] === 360 && r.bad[2] === null && errors.length === 0, { r, errors });
     await ctx.close();
   }
@@ -4162,6 +4162,48 @@ async function openPage(browser, opts = {}) {
     check('戦績: 会った人は対戦の公開分だけ、友人の友人には出ない', r.person === 'true,true,true,true' && r.fof, r);
     check('戦績: 自分の画面はストーリーと対戦・ルール別・全武器。敗北と被撃破は出さない', r.mine === '4,2,true' && r.story === '3,true' && r.words, r);
     check('戦績: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 69. フリックがスワイプにならない（離したときに決める・視点を戻す・ロックオンを保つ・ゆるめた標準の値） ---
+  if (want('69')) {
+    const { page, errors, ctx } = await openPage(browser, { rndSeed: 5 });
+    const r = await page.evaluate(() => {
+      const out = { kinds: {} };
+      renderer.render = () => {}; drawOverlay2D = () => {};
+      const fire = (type, x, y) => threeCanvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+      const X = 200, Y = 420;
+      // rest: 触れてから動き始めるまで、ms: 動く時間、px: 距離、bow: 弓なりの深さ、tail: 止まってから離すまで。速さは人の指のように 0 から上がって 0 へ下がる
+      const draw = ({ rest = 0, ms = 110, px = 70, bow = 0, tail = 0, ang = 0 }) => {
+        const c = Math.cos(ang), s = Math.sin(ang), n = Math.max(1, Math.round(ms / 8)); let x = X, y = Y;
+        fire('pointerdown', X, Y);
+        for (let t = 0; t < rest; t += 8) __step(1, 8);
+        for (let i = 1; i <= n; i++) { __step(1, 8); const u = i / n, e = u * u * (3 - 2 * u), d = px * e, b = bow * Math.sin(Math.PI * e); x = X + c * d - s * b; y = Y + s * d + c * b; fire('pointermove', x, y); }
+        for (let t = 0; t < tail; t += 8) __step(1, 8);
+        fire('pointerup', x, y);
+      };
+      const got = [], q = queueMechCommand;
+      const fresh = () => { startMode('TEST', { seed: 1 }); __step(200); enemyAttackEnabled = false; autoFire = false; clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999; mech.pos.set(0, getGroundHeightAt(0, 45), 45); mech.vel.set(0, 0, 0); __step(5); got.length = 0; };
+      queueMechCommand = (m, c) => { if (m === mech) got.push(c); return q(m, c); };
+      const kind = (o) => { fresh(); draw(o); __step(2); return got.some((c) => c.type === 'FLICK') ? 'FLICK' : got.some((c) => c.type === 'TAP') ? 'TAP' : got.some((c) => c.type === 'AIM' && c.dYaw) ? 'SWIPE' : 'NONE'; };
+      out.flick = [{}, { rest: 40 }, { rest: 80 }, { rest: 150 }, { ms: 200 }, { ms: 260 }, { px: 32 }, { px: 45 }, { tail: 60 }, { tail: 80 }, { bow: 22 }, { ms: 220, px: 140 }, { rest: 80, ms: 180, bow: 12, tail: 40 }].filter((o) => kind(o) !== 'FLICK');
+      out.swipe = [{ ms: 300, px: 25 }, { ms: 200, px: 30 }, { ms: 500, px: 130 }, { ms: 900, px: 300 }, { ms: 350, px: 160 }, { ms: 200, px: 90, tail: 200 }, { ms: 250, px: 80, bow: 60 }].filter((o) => kind(o) !== 'SWIPE');
+      out.tap = [{ px: 0, ms: 80 }, { px: 10, ms: 60 }].filter((o) => kind(o) !== 'TAP');
+      // 視点が回り始めてからフリックと分かったとき: 回った分を戻し、回る前の向きを基準に動く
+      fresh(); const yaw0 = mech.yaw; draw({ ms: 272, px: 160 }); const turned = Math.abs(mech.yaw - yaw0); __step(1);
+      const f = got.find((c) => c.type === 'FLICK'); const side = Math.atan2(mech.vel.z, mech.vel.x); __step(60);
+      out.undo = { turned, flick: Boolean(f && f.yaw !== undefined && Math.abs(f.yaw - yaw0) < 1e-6), side, back: Math.abs(mech.yaw - yaw0) };
+      // ロックオン: 短いスワイプ・フリックでは外れない。はっきり動かすと外れ、そのまま視点が回る
+      const lock = (o) => { fresh(); const e = enemies.find((x) => x.alive); lockSystem.lockedTarget = e; __step(1); lockSystem.lockedTarget = e; got.length = 0; draw(o); const k = got.map((c) => c.type + (c.dYaw ? '*' : '')).join(); return [lockSystem.lockedTarget === e, k.includes('FLICK'), k.includes('AIM*')]; };
+      out.lock = { short: lock({ ms: 400, px: 40 }), curved: lock({ ms: 240, px: 80, bow: 60 }), flick: lock({ rest: 80, ms: 250, px: 90 }), long: lock({ ms: 600, px: 170 }) };
+      queueMechCommand = q;
+      return out;
+    });
+    check('フリック: 間を置く・遅い・短い・弧を描く・離すのが遅い動きもフリックになる', r.flick.length === 0, r.flick);
+    check('フリック: 見回す動きはスワイプ、叩く動きはタップのまま', r.swipe.length === 0 && r.tap.length === 0, r);
+    check('フリック: 途中で回った視点は戻り、回る前の向きを基準に動く', r.undo.turned > 0.01 && r.undo.flick && Math.abs(r.undo.side) < 0.02 && r.undo.back < 0.01, r.undo);
+    check('スワイプ: 短い動きとフリックではロックオンが外れず、はっきり動かすと外れて視点が回る', r.lock.short.join() === 'true,false,false' && r.lock.curved.join() === 'true,false,false' && r.lock.flick.join() === 'true,true,false' && r.lock.long.join() === 'false,false,true', r.lock);
+    check('フリック: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

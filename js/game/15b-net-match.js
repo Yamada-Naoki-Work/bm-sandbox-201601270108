@@ -665,6 +665,8 @@ function netSendClientInput(nowMs) {
     const v = new DataView(buf);
     v.setUint8(0, NET_MSG_CMD);
     netWriteAimHeader(v, 1);
+    const turned = cmds.find((c) => c.type === 'FLICK' && c.yaw !== undefined);
+    if (turned) v.setUint16(1, netYawToU16(turned.yaw));   // スワイプの分を戻しているフリックは、回る前の向きが基準（12-touch-input.js）
     v.setUint32(6, (cmds[0].tick >>> 0));   // 00284: この操作を実行した参加側のステップ番号
     let o = NET_CMD_HDR;
     for (const c of cmds) {

@@ -1,7 +1,7 @@
 // ============================================================================
 // 12-touch-input.js
 // スワイプ/タップ/フリックの判定（機体へのコマンドに変換して積む）とポインタイベント登録
-// 主な定義: swipeSmooth, SWIPE_SMOOTH_RATE, autoLevelIdleTimer, enqueueSwipeDelta, applySmoothSwipe, triggerTapAction, beginTouchViz, updateActiveTouchViz, recordFlickViz, finishTouchViz, updateTouchViz, clearTouchViz, … (+9)
+// 主な定義: swipeSmooth, SWIPE_SMOOTH_RATE, autoLevelIdleTimer, enqueueSwipeDelta, applySmoothSwipe, commitSwipeMode, moveSwipeAim, undoSwipeAim, triggerTapAction, beginTouchViz, updateActiveTouchViz, recordFlickViz, finishTouchViz, updateTouchViz, clearTouchViz, … (+9)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -32,7 +32,9 @@ function enqueueSwipeDelta(dx, dy) {
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;
   // 操作設定の「上下入力の反転」はここだけで効かせる（指の動きの表示は画面上の実際の動きのまま）
-  queueMechCommand(mech, { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign(), reset: false });
+  const cmd = { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign(), reset: false };
+  queueMechCommand(mech, cmd);
+  return cmd;
 }
 
 function applySmoothSwipe(dt, m = mech) {
@@ -171,10 +173,10 @@ function clearTouchViz() {
   touchViz.fadingTrails.length = 0;
 }
 
-// フリック: FLICK コマンドを積む（実行は次の固定ステップ。11b-mech-commands.js の execFlick）
-function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, endY = null, elapsedMs = 120) {
+// フリック: FLICK コマンドを積む（yaw: 基準の向き。スワイプとして少し回った視点を戻しているときに、回る前の向き。実行は次の固定ステップ。11b-mech-commands.js の execFlick）
+function triggerFlickAction(dx, dy, startX = null, startY = null, endX = null, endY = null, elapsedMs = 120, yaw = undefined) {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
-  queueMechCommand(mech, { type: 'FLICK', dx, dy, ui: { startX, startY, endX, endY, elapsedMs } });
+  queueMechCommand(mech, { type: 'FLICK', dx, dy, yaw, ui: { startX, startY, endX, endY, elapsedMs } });
 }
 
 function computeLongTapGaugeAnchor(tx, ty, cssW, cssH) {
@@ -183,20 +185,6 @@ function computeLongTapGaugeAnchor(tx, ty, cssW, cssH) {
   const gx = THREE.MathUtils.clamp(tx, radius + 14, Math.max(radius + 14, cssW - radius - 14));
   const gy = THREE.MathUtils.clamp(ty + offsetY, radius + 14, Math.max(radius + 14, cssH - radius - 14));
   return { gx, gy, radius };
-}
-
-function evaluateFlickEligibility(netDist, elapsedMs, pauseSinceMove, now) {
-  if (netDist < FLICK_MIN_DIST) return false;
-  if (elapsedMs > FLICK_MAX_DURATION || pauseSinceMove > FLICK_PAUSE_LIMIT) return false;
-  const straightness = netDist / Math.max(1, input.totalTravel);
-  if (straightness < FLICK_MIN_STRAIGHTNESS) return false;
-
-  const oldest = input.samples[0];
-  const winDt = oldest ? Math.max(16, now - oldest.t) : Math.max(16, elapsedMs);
-  const recentDist = oldest ? Math.hypot(input.lastX - oldest.x, input.lastY - oldest.y) : netDist;
-  const recentSpeed = recentDist / winDt;
-  const avgSpeed = netDist / Math.max(16, elapsedMs);
-  return recentSpeed >= FLICK_MIN_SPEED && avgSpeed >= FLICK_MIN_SPEED * 0.85;
 }
 
 // 安定射撃モード中のスワイプ（長押しの指のまま）
@@ -217,24 +205,39 @@ function handleStableBurstSwipe(dx, dy) {
   enqueueSwipeDelta(dx, dy);
 }
 
+// スワイプ: 視点を動かし始める。指を離したときにフリックと分かったら undoSwipeAim で戻す。
+// ロックオン中は、はっきり動かす（SWIPE_UNLOCK_PX かつフリックの時間を過ぎる）まで視点もロックオンもそのまま
+const SWIPE_UNLOCK_PX = 60;
+const SWIPE_UNLOCK_TRAVEL_PX = 150;   // 行ったり来たりする動きは、動いた道のりで見る
 function commitSwipeMode(now) {
   if (input.mode === 'SWIPE') return;
   input.mode = 'SWIPE';
+  if (input.g && input.g.mode === 'PENDING') input.g.mode = 'SWIPE';
   input.longTapPreview = null;
-  const hadLock = Boolean(lockSystem.lockedTarget);
-  if (hadLock) {
-    clearLockPreservingView(tx('fb.swipe_unlock'), true);
-    input.deferredDx = 0;
-    input.deferredDy = 0;
-    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
-  } else {
-    if (Math.abs(input.deferredDx) > 0.01 || Math.abs(input.deferredDy) > 0.01) {
-      enqueueSwipeDelta(input.deferredDx, input.deferredDy);
-    }
-    input.deferredDx = 0;
-    input.deferredDy = 0;
-  }
+  input.swipeYaw = mech.yaw + mech.aim.pendingYaw;
+  input.swipeLocked = Boolean(lockSystem.lockedTarget);
+  if (!input.swipeLocked) moveSwipeAim(input.deferredDx, input.deferredDy, now);
+  input.deferredDx = 0;
+  input.deferredDy = 0;
   input.lastMoveTime = now;
+}
+function moveSwipeAim(dx, dy, now) {
+  if (input.swipeLocked && lockSystem.lockedTarget) {
+    const g = input.g;
+    if (now - g.moveStart <= g.P.flickMaxMs || (gestureNet(g) < SWIPE_UNLOCK_PX && g.travel < SWIPE_UNLOCK_TRAVEL_PX)) return;
+    clearLockPreservingView(tx('fb.swipe_unlock'), true);
+    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
+    input.swipeLocked = false;
+    return;
+  }
+  input.swipeLocked = false;
+  if (Math.abs(dx) <= 0.01 && Math.abs(dy) <= 0.01) return;
+  const c = enqueueSwipeDelta(dx, dy);
+  input.aimYaw += c.dYaw;
+  input.aimPitch += c.dPitch;
+}
+function undoSwipeAim() {
+  if (input.aimYaw || input.aimPitch) queueMechCommand(mech, { type: 'AIM', dYaw: -input.aimYaw, dPitch: -input.aimPitch, reset: false });
 }
 
 function cancelActiveInput() {
@@ -314,7 +317,9 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.stableSwipeAccum = 0;
   input.deferredDx = 0;
   input.deferredDy = 0;
-  input.samples = [{ x: e.clientX, y: e.clientY, t: now }];
+  input.g = createGesture(activeFingerParams, e.clientX, e.clientY, now);
+  input.swipeLocked = false;
+  input.aimYaw = input.aimPitch = 0;
   input.longTapFired = false;
   input.longTapPreview = !mech.isDestroyed ? { type: 'BRAKE' } : null;
   syncCenterSwapDimState();
@@ -342,13 +347,10 @@ threeCanvas.addEventListener('pointermove', (e) => {
   }
   updateActiveTouchViz(e.clientX, e.clientY, now);
 
-  input.samples.push({ x: e.clientX, y: e.clientY, t: now });
-  while (input.samples.length > 2 && (now - input.samples[0].t) > 120) {
-    input.samples.shift();
-  }
+  const judged = gestureMove(input.g, e.clientX, e.clientY, now);
 
   if (input.mode === 'SWIPE') {
-    enqueueSwipeDelta(dx, dy);
+    moveSwipeAim(dx, dy, now);
     return;
   }
   if (input.mode === 'LONG_TAP') {
@@ -360,50 +362,27 @@ threeCanvas.addEventListener('pointermove', (e) => {
   input.deferredDx += dx;
   input.deferredDy += dy;
 
-  const netDx = e.clientX - input.startX;
-  const netDy = e.clientY - input.startY;
-  const netDist = Math.hypot(netDx, netDy);
-  const elapsed = now - input.startTime;
-
-  if (netDist >= LONG_TAP_MAX_DRIFT || input.totalTravel > LONG_TAP_MAX_TRAVEL) {
-    input.longTapPreview = null;
-  }
-
-  if (netDist >= FLICK_MIN_DIST * 0.85) {
-    const straightness = netDist / Math.max(1, input.totalTravel);
-    const oldest = input.samples[0];
-    const winDt = oldest ? Math.max(16, now - oldest.t) : Math.max(16, elapsed);
-    const recentSpeed = Math.hypot(e.clientX - oldest.x, e.clientY - oldest.y) / winDt;
-    const avgSpeed = netDist / Math.max(16, elapsed);
-
-    if (
-      elapsed > FLICK_MAX_DURATION ||
-      (netDist >= FLICK_MIN_DIST && straightness < FLICK_MIN_STRAIGHTNESS) ||
-      (elapsed >= 75 && recentSpeed < FLICK_MIN_SPEED && avgSpeed < FLICK_MIN_SPEED)
-    ) {
-      commitSwipeMode(now);
-    }
-  }
+  if (gestureNet(input.g) >= LONG_TAP_MAX_DRIFT || input.totalTravel > LONG_TAP_MAX_TRAVEL) input.longTapPreview = null;
+  if (judged === 'SWIPE') commitSwipeMode(now);
 });
 
 function handlePointerEnd(e) {
   if (fingerTune.active) { fingerTuneUp(e, performance.now()); return; }
   if (!input.active || e.pointerId !== input.pointerId) return;
-  const now = performance.now();
-  const netDx = e.clientX - input.startX;
-  const netDy = e.clientY - input.startY;
-  const netDist = Math.hypot(netDx, netDy);
-  const elapsed = now - input.startTime;
-  const pauseSinceMove = now - input.lastMoveTime;
-  const wasSwipe = input.mode === 'SWIPE';
+  const now = performance.now(), g = input.g;
+  let wasSwipe = input.mode === 'SWIPE';
 
-  if (gameModeState.screen === 'PLAYING' && input.mode === 'PENDING' && !input.longTapFired) {
-    if (netDist <= TAP_MAX_DIST && input.totalTravel <= TAP_MAX_DIST + 4 && elapsed < LONG_TAP_DURATION) {
+  // 離したときに決める: 途中でスワイプとして視点が動いていても、動き全体がフリックならフリック（回った視点は戻す）
+  if (gameModeState.screen === 'PLAYING' && (input.mode === 'PENDING' || wasSwipe) && !input.longTapFired) {
+    const type = gestureUp(g, now);
+    if (type === 'TAP') {
       triggerTapAction(e.clientX, e.clientY);
-    } else if (evaluateFlickEligibility(netDist, elapsed, pauseSinceMove, now)) {
-      const v = correctFlickVector(netDx, netDy, activeFingerParams);   // 向きの癖を直す（調整していなければそのまま）
-      triggerFlickAction(v.dx, v.dy, input.startX, input.startY, e.clientX, e.clientY, elapsed);
-    } else if (netDist > TAP_MAX_DIST) {
+    } else if (type === 'FLICK') {
+      const v = correctFlickVector(g.x - g.x0, g.y - g.y0, g.P);   // 向きの癖を直す（調整していなければそのまま）
+      if (wasSwipe) undoSwipeAim();
+      triggerFlickAction(v.dx, v.dy, g.x0, g.y0, g.x, g.y, now - g.t0, wasSwipe && input.aimYaw ? input.swipeYaw : undefined);
+      wasSwipe = false;
+    } else if (type === 'SWIPE') {
       commitSwipeMode(now);
     }
   }

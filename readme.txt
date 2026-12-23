@@ -1,3 +1,8 @@
+Ver.1.02.00297.20261224_00-23-04
+- Flicks are much less likely to be read as swipes. A flick is now decided when you lift your finger, from the whole movement; time spent resting your finger before moving no longer counts. If the view had started to turn, it turns back.
+- Shorter, slower and more curved flicks are accepted.
+- A short swipe no longer drops your lock-on. Move your finger clearly (about 60 px) to release it.
+
 Ver.1.02.00296.20261224_00-17-23
 - Versus hotspot setup (iPhone): the join QR screen now tells the host to open Settings → Personal Hotspot and stay there until the other player joins, because an iPhone hotspot is only visible to others while that screen is open (this caused "could not join" after scanning the Wi-Fi QR with the camera). Added troubleshooting steps under the QR, a note that the network name must match exactly, and a "Check what I typed" toggle for the password field (the password is still never shown on the QR card).
 

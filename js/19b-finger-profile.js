@@ -4,8 +4,10 @@
 //  - 正本の値は FINGER_DEFAULTS（全員共通の標準）。調整（js/game/16e-finger-tune.js）をした端末だけ、縦画面・横画面別々に自分の値を持つ
 //  - 学習は「何のつもりで入れた動きか」が分かっている見本から、その人の動きが正しく読める値を、決めた範囲の中で探す
 //    （標準で読めるものは標準のまま。遅いフリックと速いスワイプのように境目が重なるときは、両方の見本が一番よく読める所にする）
-//  - 判定の手順（createGesture / gestureMove / gestureTick / gestureUp）は 12-touch-input.js・14-simulation.js の updateLongTapInput と同じ。
-//    片方を変えたらもう片方も変える（tests/smoke.js の項目65で、実際の操作と一致することを確かめている）
+//  - 判定の手順（createGesture / gestureMove / gestureTick / gestureUp）は実際の操作（12-touch-input.js）もこれを使う。長押しの成立だけは
+//    14-simulation.js の updateLongTapInput にもある（tests/smoke.js の項目65で、一致することを確かめている）
+//  - フリックかどうかは、指を離したときの動き全体で決める。途中でスワイプとして視点が動き始めていても、条件を満たせばフリックになる
+//    （12-touch-input.js が、そのあいだに回った視点を戻す）
 //  - この端末の操作の好みなので localStorage に保存する。判定したあとのコマンドだけを使うので、対人VS の同期には影響しない
 //  - DOM には触らない。UE5 へ移すときもこの計算をそのまま使えるようにする
 // 主な定義: FINGER_DEFAULTS, fingerProfile, getFingerParams, saveFingerParams, resetFingerParams, classifyGesture, correctFlickVector, learnFingerParams
@@ -16,11 +18,11 @@ const FINGER_PROFILE_KEY = 'bm.fingerProfile.v1';
 const FINGER_DEFAULTS = Object.freeze({
   tapMaxDist: 14,        // タップとみなす動きの上限（px）
   flickMinDist: 18,      // フリックとみなす動きの下限（px）
-  flickMaxMs: 215,       // フリックの最長時間
-  flickPauseMs: 85,      // 払ったあと、指を離すまでに止まっていてよい時間
-  flickStraight: 0.84,   // まっすぐさ（直線距離 ÷ 動いた道のり）
-  flickMinSpeed: 0.34,   // 速さの下限（px/ミリ秒）
-  stopMs: 50,            // 動いたあと指がこれだけ止まったらスワイプにする
+  flickMaxMs: 280,       // フリックの最長時間（指が動き始めてから、動き終わるまで。触れて待っていた時間は数えない）
+  flickPauseMs: 100,     // 払ったあと、指を離すまでに止まっていてよい時間
+  flickStraight: 0.74,   // まっすぐさ（直線距離 ÷ 動いた道のり）
+  flickMinSpeed: 0.24,   // 速さの下限（px/ミリ秒。動き始めから動き終わりまでの平均）
+  stopMs: 50,            // 動いたあと指がこれだけ止まったら、視点を動かし始める
   holdMs: 460,           // 長押しが成立するまでの時間
   holdDrift: 9, holdTravel: 24,   // 長押し中の指のずれ・震えの上限（px）
   dirR: 0, dirL: 0, dirU: 0, dirD: 0   // フリックの向きの癖（度。画面の上で時計回りが +）
@@ -56,17 +58,16 @@ function saveFingerParams(landscape, params) { fingerProfile[landscape ? 'landsc
 function resetFingerParams() { fingerProfile.portrait = fingerProfile.landscape = null; storeFingerProfile(); }
 
 // ---------------------------------------------------------------- 判定の手順（1本の指の、置いてから離すまで）
+const GESTURE_START_PX = 3;        // これだけ動いたら「動き始めた」とみなす
+const SWIPE_COMMIT_MS = 215;       // 動き始めからこれを過ぎたら、離すのを待たずに視点を動かし始める
 function createGesture(P, x, y, t) {
-  return { P, mode: 'PENDING', x0: x, y0: y, x, y, t0: t, lastMove: t, travel: 0, win: [{ x, y, t }] };
+  return { P, mode: 'PENDING', x0: x, y0: y, x, y, t0: t, last: t, moveStart: -1, lastMove: t, travel: 0 };
 }
-function gestureSpeeds(g, net, t) {
-  const o = g.win[0], el = t - g.t0;
-  return { recent: Math.hypot(g.x - o.x, g.y - o.y) / Math.max(16, t - o.t), avg: net / Math.max(16, el) };
-}
+function gestureNet(g) { return Math.hypot(g.x - g.x0, g.y - g.y0); }
 function gestureTick(g, t) {
   if (g.mode !== 'PENDING') return g.mode;
   const P = g.P;
-  if (Math.hypot(g.x - g.x0, g.y - g.y0) < P.holdDrift && g.travel <= P.holdTravel) {
+  if (gestureNet(g) < P.holdDrift && g.travel <= P.holdTravel) {
     if (t - g.t0 >= P.holdMs) g.mode = 'HOLD';
   } else if (t - g.lastMove > P.stopMs) g.mode = 'SWIPE';
   return g.mode;
@@ -74,27 +75,27 @@ function gestureTick(g, t) {
 function gestureMove(g, x, y, t) {
   const step = Math.hypot(x - g.x, y - g.y), P = g.P;
   g.x = x; g.y = y; g.travel += step;
+  const net = gestureNet(g);
+  if (g.moveStart < 0 && net >= GESTURE_START_PX) g.moveStart = Math.max(g.last, t - 16);   // 止まっていた指からは移動の知らせが来ないので、最大でも1コマ前から
+  g.last = t;
   if (step > 1.2) g.lastMove = t;
-  g.win.push({ x, y, t });
-  while (g.win.length > 2 && t - g.win[0].t > 120) g.win.shift();
-  if (g.mode !== 'PENDING') return g.mode;
-  const net = Math.hypot(x - g.x0, y - g.y0), el = t - g.t0;
-  if (net >= P.flickMinDist * 0.85) {
-    const v = gestureSpeeds(g, net, t);
-    if (el > P.flickMaxMs || (net >= P.flickMinDist && net / Math.max(1, g.travel) < P.flickStraight) ||
-        (el >= 75 && v.recent < P.flickMinSpeed && v.avg < P.flickMinSpeed)) g.mode = 'SWIPE';
-  }
+  if (g.mode !== 'PENDING' || net < P.flickMinDist * 0.85) return g.mode;
+  const ms = Math.max(16, t - g.moveStart);
+  if (ms > Math.min(SWIPE_COMMIT_MS, P.flickMaxMs) || (net >= P.flickMinDist && net / Math.max(1, g.travel) < P.flickStraight) ||
+      (ms >= 75 && net / ms < P.flickMinSpeed)) g.mode = 'SWIPE';
   return g.mode;
 }
+function isFlickGesture(g, t) {
+  const P = g.P, net = gestureNet(g), ms = Math.max(16, g.lastMove - g.moveStart);
+  return g.moveStart >= 0 && net >= P.flickMinDist && ms <= P.flickMaxMs && t - g.lastMove <= P.flickPauseMs &&
+    net / Math.max(1, g.travel) >= P.flickStraight && net / ms >= P.flickMinSpeed;
+}
 function gestureUp(g, t) {
-  if (g.mode !== 'PENDING') return g.mode;
-  const P = g.P, net = Math.hypot(g.x - g.x0, g.y - g.y0), el = t - g.t0;
-  if (net <= P.tapMaxDist && g.travel <= P.tapMaxDist + 4 && el < P.holdMs) return (g.mode = 'TAP');
-  if (net >= P.flickMinDist && el <= P.flickMaxMs && t - g.lastMove <= P.flickPauseMs && net / Math.max(1, g.travel) >= P.flickStraight) {
-    const v = gestureSpeeds(g, net, t);
-    if (v.recent >= P.flickMinSpeed && v.avg >= P.flickMinSpeed * 0.85) return (g.mode = 'FLICK');
-  }
-  return (g.mode = net > P.tapMaxDist ? 'SWIPE' : 'NONE');
+  if (g.mode === 'HOLD') return g.mode;
+  const P = g.P, net = gestureNet(g);
+  if (g.mode === 'PENDING' && net <= P.tapMaxDist && g.travel <= P.tapMaxDist + 4 && t - g.t0 < P.holdMs) return (g.mode = 'TAP');
+  if (isFlickGesture(g, t)) return (g.mode = 'FLICK');
+  return (g.mode = g.mode === 'SWIPE' || net > P.tapMaxDist ? 'SWIPE' : 'NONE');
 }
 
 // フリックの向き: 癖のずれを引いて、一番近い上下左右を選ぶ。返り値は長さが同じで、選んだ向きにまっすぐなベクトル
@@ -175,11 +176,11 @@ function learnFingerParams(samples) {
   let best = null;
   const range = (lo, hi, step) => { const a = []; for (let v = lo; v <= hi + 1e-9; v += step) a.push(Math.round(v * 1000) / 1000); return a; };
   const msList = [D.flickMaxMs, ...range(L.flickMaxMs[0], L.flickMaxMs[1], 15)], spList = [D.flickMinSpeed, ...range(L.flickMinSpeed[0], L.flickMinSpeed[1], 0.03)];
-  for (const flickStraight of [0.84, 0.78, 0.72, 0.66]) for (const flickMaxMs of msList) for (const flickMinSpeed of spList) {
+  for (const flickStraight of [D.flickStraight, 0.84, 0.79, 0.7, 0.66]) for (const flickMaxMs of msList) for (const flickMinSpeed of spList) {
     const Q = { ...P, flickMaxMs, flickMinSpeed, flickStraight };
     let score = 0;
     for (const [s, k, w] of tests) if (gestureMatches(s, Q, k)) score += w;
-    score -= 0.02 * (Math.abs(flickMaxMs - D.flickMaxMs) / 125 + Math.abs(flickMinSpeed - D.flickMinSpeed) / 0.18 + (D.flickStraight - flickStraight) / 0.18);
+    score -= 0.02 * (Math.abs(flickMaxMs - D.flickMaxMs) / 125 + Math.abs(flickMinSpeed - D.flickMinSpeed) / 0.18 + Math.abs(D.flickStraight - flickStraight) / 0.18);
     if (!best || score > best.score + 1e-9) best = { score, flickMaxMs, flickMinSpeed, flickStraight };
   }
   Object.assign(P, { flickMaxMs: best.flickMaxMs, flickMinSpeed: best.flickMinSpeed, flickStraight: best.flickStraight });

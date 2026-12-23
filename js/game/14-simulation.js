@@ -680,7 +680,7 @@ function updateLongTapInput(now) {
         }
         input.longTapPreview = null;
       }
-    } else if ((now - input.lastMoveTime) > SWIPE_STOP_COMMIT_MS) {
+    } else if ((now - input.lastMoveTime) > activeFingerParams.stopMs) {
       commitSwipeMode(now);
     }
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {

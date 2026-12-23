@@ -189,8 +189,9 @@ function execFlick(m, cmd) {
   const absX = Math.abs(dx);
   const absY = Math.abs(dy);
   const boostMul = getBoostThrustMultiplier(m);
-  const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
-  const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
+  const yaw = cmd.yaw === undefined ? m.yaw : cmd.yaw;
+  const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
 
   let vizColor = bmCss('pink-400');
   let vizLabel = 'FLICK';
