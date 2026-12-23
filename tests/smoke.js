@@ -3814,6 +3814,63 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 64. Blender の動き（05b-rig-motion.js）: 読み込み・試合での置き換え・なじませ・試合の結果は変わらない・保存・壊れたファイル ---
+  if (want('64')) {
+    const { page, errors, ctx } = await openPage(browser, { rndSeed: 11, shield: true });
+    const r = await page.evaluate(async () => {
+      const out = {}, V = modelViewer, $ = (id) => document.getElementById(id);
+      const q = (ax, a) => { const s = Math.sin(a / 2), v = [0, 0, 0, Math.cos(a / 2)]; v[ax] = s; return v; };
+      // 1秒の動き: 左ひじを 0 → 1.2 ラジアン曲げ、右の足首は 0.3 で固定
+      const make = (name, o = {}) => Object.assign({ format: 'bm-motion', v: 1, name, fps: 60, frames: 61, loop: false, root: {},
+        bones: { lowerarm_l: { r: Array.from({ length: 61 }, (_, i) => q(0, 1.2 * i / 60)).flat() }, foot_r: { r: q(0, 0.3) } } }, o);
+      const file = (d, name = 'a.json') => new File([typeof d === 'string' ? d : JSON.stringify(d)], name);
+      const elbow = () => playerRig.motionRest.lowerarm_l.node.quaternion, ang = (x) => 2 * Math.acos(Math.min(1, Math.abs(x.w)));
+      const play = () => {   // 動く・撃つ・跳ぶ を同じ手順で。返り値は試合の値と、ひじが最も曲がった角度
+        startMode('TEST', { seed: 777 }); let most = 0; const run = (n) => { for (let i = 0; i < n; i++) { __step(1); most = Math.max(most, ang(elbow())); } };
+        run(30); triggerTapAction(); run(45); triggerFlickAction(90, 0, 150, 500, 240, 500, 110); run(50); triggerTapAction(); run(20); triggerFlickAction(0, -90, 200, 600, 200, 510, 110); run(200);
+        return [JSON.stringify([simTick, simRng.getState(), mech.pos, mech.vel, mech.yaw, mech.hp, mech.boostGauge, enemies.map((e) => [e.pos, e.hp]), playerRig.root.position]), most];
+      };
+      const a = play(); out.none = a[1] === 0 && !mech.rigMotion && rigMotions.active === 0;
+      for (const s of RIG_MOTION_SLOTS) importRigMotion(JSON.stringify(make(s, { loop: s === 'IDLE' })));
+      const b = play(); out.same = a[0] === b[0]; out.bent = b[1];
+      for (const s of RIG_MOTION_SLOTS) removeRigMotion(s);
+      __step(30); out.back = ang(elbow()) < 1e-6 && ang(playerRig.motionRest.foot_r.node.quaternion) < 1e-6 && !playerRig.motionStash && rigMotions.active === 0;
+      // ジャンプだけ置き換える: 1刻みで飛ばない（なじませる）・終わったら元の姿勢へ
+      importRigMotion(make('JUMP', { bones: { lowerarm_l: { r: q(0, 1.0) } } }));
+      startMode('TEST', { seed: 5 }); __step(60); const before = ang(elbow()); triggerFlickAction(0, -90, 200, 600, 200, 510, 110);
+      let jump = 0, step = 0, last = ang(elbow()); for (let i = 0; i < 400; i++) { __step(1); const n = ang(elbow()); step = Math.max(step, Math.abs(n - last)); jump = Math.max(jump, n); last = n; }
+      out.jump = [before, jump, step, last];
+      // 撃破 → 再出撃で、重ねた関節が残らない
+      triggerFlickAction(0, -90, 200, 600, 200, 510, 110); __step(12); out.mid = ang(elbow()); removeRigMotion('JUMP');
+      applyWreckCollapsePose(playerRig, 0.5, 1); clearWreckCollapsePose(playerRig); out.wreck = ang(elbow()) < 1e-6 && !playerRig.motionStash;
+      // VANGUARD にも新しい関節がある
+      const rr = buildMechRig(PLAYER_PALETTES.VANGUARD || Object.values(PLAYER_PALETTES)[0], 'VANGUARD'); out.joints = ['lowerarm_l', 'hand_r', 'foot_l', 'ball_r'].every((n) => rr.motionRest[n]);
+      // モーションビューワー
+      openModelViewer(); setViewerModel('PLAYER_IRONCLAD');
+      await loadViewerClips([file(make('ひじ曲げ'))]);
+      out.view = [V.motion.key, V.clip.length, ang(V.rig.motionRest.lowerarm_l.node.quaternion)]; setViewerFrame(V.clip.length - 1); out.end = ang(V.rig.motionRest.lowerarm_l.node.quaternion);
+      const wide = (id) => $(id).getBoundingClientRect().width;
+      out.wide = [wide('viewerClipFile'), wide('viewerClipSlot') > 120];
+      out.ui = out.wide.join() === '0,true' && $('viewerClipSlot').value === '' && $('viewerClipSlot').options.length === RIG_MOTION_SLOTS.length + 1;
+      $('viewerClipSlot').value = 'JUMP'; $('viewerClipSlot').dispatchEvent(new Event('change')); out.use = rigMotions.use.JUMP === 'ひじ曲げ' && rigMotions.active === 1;
+      setViewerMotion('JUMP'); setViewerFrame(30); out.plain = ang(V.rig.motionRest.lowerarm_l.node.quaternion) < 1e-6;   // 元からある動きは元のまま
+      await loadViewerClips([file(make('JUMP', { loop: true }))]); out.auto = rigMotions.use.JUMP === 'JUMP' && getRigMotionSlotOf('ひじ曲げ') === '';
+      // 壊れたファイルは断る（いまの動きはそのまま）
+      const n = rigMotions.clips.size; out.bad = [];
+      for (const d of ['{', '{}', make('x', { v: 2 }), make('x', { frames: 99999 }), make('x', { bones: {} }), make('', {}), make('x', { bones: { head: { r: [0, 0, 0] } } }), make('x', { bones: { head: { r: [0, 0, null, 1] } } })]) { await loadViewerClips([file(d, 'bad.json')]); out.bad.push($('viewerCopyMsg').textContent === tx('viewer.clip_bad', { name: 'bad.json' })); }
+      out.kept = rigMotions.clips.size === n;
+      $('viewerClipDelBtn').click(); out.del = !rigMotions.clips.has('JUMP') && !V.motion.clip && rigMotions.active === 0;
+      setRigMotionUse('ひじ曲げ', 'COVER'); closeModelViewer();
+      const s = JSON.parse(localStorage.getItem('bm.rigMotions.v1')); out.saved = [s.clips.map((c) => c.name).join(), s.use.COVER];
+      return out;
+    });
+    check('Blenderの動き: 全部の動作を置き換えても試合の値は同じ。ひじが曲がり、外すと元の姿勢', r.none && r.same && r.bent > 1 && r.back, r);
+    check('Blenderの動き: ジャンプだけの置き換え・急に飛ばない・終わったら戻る・撃破で残らない', r.jump[0] < 1e-6 && Math.abs(r.jump[1] - 1) < 0.01 && r.jump[2] < 0.25 && r.jump[3] < 1e-6 && r.mid > 0.5 && r.wreck && r.joints, r);
+    check('Blenderの動き: ビューワーで読み込んで再生・試合で使う動作を選ぶ・元の動きは元のまま・消す', r.view[0] === 'BLENDER:ひじ曲げ' && r.view[1] === 61 && Math.abs(r.end - 1.2) < 0.01 && r.ui && r.use && r.plain && r.auto && r.del, r);
+    check('Blenderの動き: 壊れたファイルは断る・端末に保存・ページ例外なし', r.bad.every(Boolean) && r.kept && r.saved.join() === 'ひじ曲げ,ひじ曲げ' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

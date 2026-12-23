@@ -164,7 +164,7 @@ function startViewerFx() {
   setFxRandomSource(createRng(F.seed * 7919).next);
   simTime = 0; simTick = 0;
   applyViewerFrameData(V.rest);
-  V.rig.wreckFrom = null; V.rig.thrusterKickSeen = 0;
+  V.rig.wreckFrom = null; V.rig.motionStash = null; V.rig.thrusterKickSeen = 0;
   V.rig.root.visible = Boolean(e.motion);
   if (V.rig.jetSprays) for (const s of V.rig.jetSprays) { s.points.visible = true; s.n = 0; s.acc = []; s.geo.setDrawRange(0, 0); }
   if (!e.motion) return;

@@ -64,6 +64,7 @@ js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
 js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築
 js/game/05-mech-rig.js      機体モデル
+js/game/05b-rig-motion.js   Blender で作った動きの読み込みと再生（見た目だけ。assets/motions/*.json → build.py が js/06c-rig-motions-data.js にする）
 js/game/06-world-effects.js 予測線・ロックオンリング・蒸気トレイル・パーティクル
 js/game/07-ground-friction.js 接地摩擦エフェクト・爆発の砂煙
 js/game/07b-area-explosion.js ゲーム共通の範囲爆発エフェクト（spawnAreaExplosion。残骸・手榴弾・重砲弾の爆発すべて）
@@ -86,7 +87,7 @@ js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。
 js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
-tools/blender/                今の機体を Blender の標準ヒューマノイドリグの .blend / .glb に書き出す道具（開発用。使い方は中の README.md）
+tools/blender/                今の機体を Blender の標準ヒューマノイドリグの .blend / .glb に書き出し、Blender で作った動きをゲーム用に書き出す道具（開発用。使い方は中の README.md）
 readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
 docs/mech-params.md           機体の動き（ブースト・スライド・ジャンプ・抵抗・ゲージ・安定射撃・カバー）の数値の元データ

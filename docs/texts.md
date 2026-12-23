@@ -523,6 +523,23 @@
 | viewer.b_upperarm_r | 右腕 | R arm |
 | viewer.b_wing_l | 左翼 | L wing |
 | viewer.b_wing_r | 右翼 | R wing |
+| viewer.b_foot_l | 左足 | L foot |
+| viewer.b_foot_r | 右足 | R foot |
+| viewer.b_ball_l | 左つま先 | L toes |
+| viewer.b_ball_r | 右つま先 | R toes |
+| viewer.b_lowerarm_l | 左ひじ | L elbow |
+| viewer.b_lowerarm_r | 右ひじ | R elbow |
+| viewer.b_hand_l | 左手 | L hand |
+| viewer.b_hand_r | 右手 | R hand |
+| viewer.clip_load | 📥 Blenderの動き | 📥 Blender motion |
+| viewer.clip_delete | 🗑 | 🗑 |
+| viewer.clip_group | Blenderの動き | Blender motions |
+| viewer.clip_unused | 試合で使わない | Not used in battle |
+| viewer.clip_use | 試合: {slot} | Battle: {slot} |
+| viewer.clip_loaded | 読み込みました: {name} | Loaded: {name} |
+| viewer.clip_loaded_use | 読み込みました: {name}（試合の「{slot}」で使います） | Loaded: {name} (used for {slot} in battle) |
+| viewer.clip_bad | 読み込めないファイルです: {name} | Cannot read this file: {name} |
+| viewer.clip_save_fail | 端末に保存できませんでした（この起動中だけ使えます） | Could not save on this device (works until you close the app) |
 | viewer.open_fx_btn | 💥 エフェクトビューワー | 💥 Effect viewer |
 | viewer.tab_motion | モデル・モーション | Model & motion |
 | viewer.effect | エフェクト | Effect |

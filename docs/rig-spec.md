@@ -41,10 +41,15 @@ UE5 へ移るときも同じ名前を使う。名前は UE の標準の人型骨
 | `head` | 頭（VANGUARD は頭部、IRONCLAD はセンサーのある機首）。撃破のあと項垂れる | spine_01 | 約 1.55 m（首の付け根） |
 | `thigh_l` / `thigh_r` | 腿の付け根（legPivot） | pelvis | 約 0.80 m |
 | `calf_l` / `calf_r` | 膝から下（shinGroup） | thigh | 約 0.42 m |
+| `foot_l` / `foot_r` | 足首から先 | calf | 足首 |
+| `ball_l` / `ball_r` | つま先 | foot | つま先の付け根 |
 | `upperarm_l` / `upperarm_r` | 腕の付け根（armGroup） | spine_01 | 約 1.35 m |
+| `lowerarm_l` / `lowerarm_r` | ひじから先 | upperarm | ひじ |
+| `hand_l` / `hand_r` | 手首から先。銃とブレードもここに付く | lowerarm | 手首 |
 | `wing_l` / `wing_r` | 背中の翼（VANGUARD だけ） | spine_01 | |
 
 - 左右は機体から見た左（`_l`）・右（`_r`）。
+- ひじ・手首・足首・つま先（00277 で追加）は、Blender で作った動き（`js/game/05b-rig-motion.js`）だけが使う。計算で作る動きでは曲げない。
 - 今の動き（照準で上半身を回す、脚の向き、カバーの姿勢、スライドの傾き、アンカー、撃破から爆発までの片膝を突いて項垂れる姿勢）はこれらの骨の回転で作っている。Blender のモデルも同じ骨で動くように作る。
 
 ## 4. ソケット（演出を付ける位置）
@@ -54,8 +59,8 @@ UE5 へ移るときも同じ名前を使う。名前は UE の標準の人型骨
 | 名前 | 付く骨 | 使い道 |
 |---|---|---|
 | `core` | root | 胴の中心 |
-| `muzzle_l` / `muzzle_r` | upperarm | 銃口（演出用） |
-| `blade_l` / `blade_r` | upperarm | ブレードの付け根 |
+| `muzzle_l` / `muzzle_r` | hand | 銃口（演出用） |
+| `blade_l` / `blade_r` | hand | ブレードの付け根 |
 | `thruster_back_l` / `thruster_back_r` | spine_01 | 背部の主スラスターの噴射口。噴射炎は噴射口の向きの +Y 方向へ伸びる |
 | `thruster_shoulder_l` / `thruster_shoulder_r` | spine_01 | 腕の付け根の小型スラスター |
 | `thruster_calf_l` / `thruster_calf_r` | calf | 脹脛の真後ろの小型スラスター |
@@ -83,4 +88,5 @@ UE ではマテリアルインスタンスで色を変え、敵・味方・ラ�
 ## 6. Blender の標準ヒューマノイドリグとの対応
 
 今の機体は `tools/blender/` の道具で、Blender 標準の Rigify「Basic Human」の骨に付けた .blend / .glb に書き出せる。
+Blender で作った動きは、JSON に書き出してゲームで再生できる（見た目だけ。当たり判定・弾の出る位置・移動は変わらない）。
 骨の名前の対応、使い方、作り直し方は `tools/blender/README.md`。**骨や部品を変えたら、`make_blend.py` の `DRIVE`・`FIT` も合わせて直す。**

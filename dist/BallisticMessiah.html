@@ -2495,10 +2495,12 @@ body.killcam .reticle-box { visibility: hidden; }
 .viewer-btn.toggle.on { color: rgb(var(--c-white)); border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.3); }
 .viewer-btn.big { min-height: 46px; }
 .viewer-btn.play { font-size: 17px; border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.4); }
+.viewer-clip-slot { flex: 1.6; min-width: 0; height: 38px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(var(--c-sky-400), 0.5); background: rgb(var(--c-slate-900)); color: rgb(var(--c-white)); font-size: 16px; font-weight: 700; }
+.viewer-clip-del { flex: none; width: 46px; }
 .viewer-seek { flex: 1; min-width: 0; height: 30px; }
 .viewer-frame { flex: none; min-width: 74px; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .viewer-hint { font-size: 11px; text-align: center; color: rgb(var(--c-slate-300)); }
-.viewer-hint.hidden, .viewer-pose.hidden, .viewer-row.hidden { display: none; }
+.viewer-hint.hidden, .viewer-pose.hidden, .viewer-row.hidden, .viewer-row > .hidden { display: none; }
 .viewer-top [data-viewer-mode] { min-height: 34px; }
 .viewer-pick select:disabled { color: rgba(var(--c-slate-400), 0.55); border-color: rgba(var(--c-slate-400), 0.2); }
 .viewer-pose { display: flex; flex-direction: column; gap: 7px; }
@@ -3068,6 +3070,12 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="viewer-btn" id="viewerBgBtn">背景: 暗い</button>
           <button type="button" class="viewer-btn" id="viewerSeedBtn">🎲 形 1</button>
         </div>
+        <div class="viewer-row" id="viewerClipRow">
+          <button type="button" class="viewer-btn" id="viewerClipLoadBtn" data-i18n="viewer.clip_load">📥 Blenderの動き</button>
+          <select class="viewer-clip-slot hidden" id="viewerClipSlot" aria-label="slot"></select>
+          <button type="button" class="viewer-btn viewer-clip-del hidden" id="viewerClipDelBtn" data-i18n="viewer.clip_delete">🗑</button>
+          <input type="file" class="hidden" id="viewerClipFile" accept=".json,application/json" multiple>
+        </div>
         <div class="viewer-hint" id="viewerPoseHint" data-i18n="viewer.hint">停止すると、関節を動かしてポーズを取れます</div>
         <div class="viewer-pose hidden" id="viewerPose">
           <div class="viewer-bones" id="viewerBones"></div>
@@ -3499,7 +3507,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00276.20261223_20-27-44</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00277.20261223_20-45-06</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4047,10 +4055,18 @@ const BM_TEXTS = {
     'tips.tap': '<b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b>',
     'tips.toggle_title': '操作TIPSの表示／非表示',
     'toast.initial': '左右腕独立武装・曲線HUD稼働中',
+    'viewer.b_ball_l': '左つま先',
+    'viewer.b_ball_r': '右つま先',
     'viewer.b_calf_l': '左すね',
     'viewer.b_calf_r': '右すね',
     'viewer.b_drone_body': '本体',
+    'viewer.b_foot_l': '左足',
+    'viewer.b_foot_r': '右足',
+    'viewer.b_hand_l': '左手',
+    'viewer.b_hand_r': '右手',
     'viewer.b_head': '頭',
+    'viewer.b_lowerarm_l': '左ひじ',
+    'viewer.b_lowerarm_r': '右ひじ',
     'viewer.b_pelvis': '腰',
     'viewer.b_root': '全体',
     'viewer.b_spine_01': '上半身',
@@ -4062,6 +4078,15 @@ const BM_TEXTS = {
     'viewer.b_wing_r': '右翼',
     'viewer.bg_bright': '背景: 明るい',
     'viewer.bg_dark': '背景: 暗い',
+    'viewer.clip_bad': '読み込めないファイルです: {name}',
+    'viewer.clip_delete': '🗑',
+    'viewer.clip_group': 'Blenderの動き',
+    'viewer.clip_load': '📥 Blenderの動き',
+    'viewer.clip_loaded': '読み込みました: {name}',
+    'viewer.clip_loaded_use': '読み込みました: {name}（試合の「{slot}」で使います）',
+    'viewer.clip_save_fail': '端末に保存できませんでした（この起動中だけ使えます）',
+    'viewer.clip_unused': '試合で使わない',
+    'viewer.clip_use': '試合: {slot}',
     'viewer.copied': 'コピーしました: {text}',
     'viewer.copy_all': '📋 全部',
     'viewer.copy_fail': 'コピーできませんでした',
@@ -4608,10 +4633,18 @@ const BM_TEXTS = {
     'tips.tap': '<b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">BL equipped + locked within 15 m: slash</b>',
     'tips.toggle_title': 'Show / hide control tips',
     'toast.initial': 'Independent left/right arm weapons and curved HUD online',
+    'viewer.b_ball_l': 'L toes',
+    'viewer.b_ball_r': 'R toes',
     'viewer.b_calf_l': 'L calf',
     'viewer.b_calf_r': 'R calf',
     'viewer.b_drone_body': 'Body',
+    'viewer.b_foot_l': 'L foot',
+    'viewer.b_foot_r': 'R foot',
+    'viewer.b_hand_l': 'L hand',
+    'viewer.b_hand_r': 'R hand',
     'viewer.b_head': 'Head',
+    'viewer.b_lowerarm_l': 'L elbow',
+    'viewer.b_lowerarm_r': 'R elbow',
     'viewer.b_pelvis': 'Pelvis',
     'viewer.b_root': 'Whole',
     'viewer.b_spine_01': 'Torso',
@@ -4623,6 +4656,15 @@ const BM_TEXTS = {
     'viewer.b_wing_r': 'R wing',
     'viewer.bg_bright': 'Backdrop: bright',
     'viewer.bg_dark': 'Backdrop: dark',
+    'viewer.clip_bad': 'Cannot read this file: {name}',
+    'viewer.clip_delete': '🗑',
+    'viewer.clip_group': 'Blender motions',
+    'viewer.clip_load': '📥 Blender motion',
+    'viewer.clip_loaded': 'Loaded: {name}',
+    'viewer.clip_loaded_use': 'Loaded: {name} (used for {slot} in battle)',
+    'viewer.clip_save_fail': 'Could not save on this device (works until you close the app)',
+    'viewer.clip_unused': 'Not used in battle',
+    'viewer.clip_use': 'Battle: {slot}',
     'viewer.copied': 'Copied: {text}',
     'viewer.copy_all': '📋 All',
     'viewer.copy_fail': 'Could not copy',
@@ -4739,7 +4781,7 @@ const BM_TEXT_SECTIONS = [
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
@@ -5242,6 +5284,17 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
     { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' }
   ] }
+];
+  </script>
+  <script>
+// ============================================================================
+// 06c-rig-motions-data.js  【自動生成ファイル。直接編集しないでください】
+// 元データ: assets/motions/*.json（Blender から書き出した動き）。ファイルを置いて `python build.py` を実行します。
+// 主な定義: RIG_MOTION_DATA（05b-rig-motion.js が読む）
+// ============================================================================
+'use strict';
+
+const RIG_MOTION_DATA = [
 ];
   </script>
   <script>
@@ -25187,6 +25240,249 @@ function rebuildWeaponRangeVisuals() {
 rebuildWeaponRangeVisuals();
 
 // ============================================================================
+// 05b-rig-motion.js
+// Blender で作った動き（骨のコマごとの回転）を、機体（メサイア）の見た目に重ねて再生する
+//  - 動きのファイルは tools/blender/bm_motion.py が書き出す JSON（形は下の parseRigMotion、使い方は tools/blender/README.md）
+//  - 計算で作る姿勢（applyPlayerRigPose・applyRivalRigPose）のあとに重ね、次の刻みの前に元へ戻す（restoreRigMotion）。
+//    見た目だけで、当たり判定・弾の出る位置・移動は変わらない。地上の敵メカとドローンは対象外
+//  - 動きの置き場所: リポジトリの assets/motions/*.json（全員に効く。build.py が 06c-rig-motions-data.js にする）と、
+//    この端末で読み込んだもの（モーションビューワーから。localStorage。端末の設定が優先）
+// 主な定義: RIG_MOTION_BONES, RIG_MOTION_SLOTS, rigMotions, parseRigMotion, importRigMotion, setRigMotionUse, captureRigRest, restoreRigMotion, updateRigMotion, applyRigMotionFrame
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const RIG_MOTION_BONES = ['pelvis', 'spine_01', 'head', 'upperarm_l', 'lowerarm_l', 'hand_l', 'upperarm_r', 'lowerarm_r', 'hand_r',
+  'thigh_l', 'calf_l', 'foot_l', 'ball_l', 'thigh_r', 'calf_r', 'foot_r', 'ball_r', 'wing_l', 'wing_r'];
+// 試合で置き換えられる動作。名前はモーションビューワーの動きと同じ（docs/texts.md の viewer.m_*）
+const RIG_MOTION_SLOTS = ['IDLE', 'FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'JUMP', 'BACK_BOOST', 'HARD_BRAKE', 'RETRO_BRAKE',
+  'STABLE_BURST', 'COVER', 'LANDING', 'SHOT_R', 'SHOT_L', 'SLASH_R', 'SLASH_L'];
+const RIG_MOTION_BLEND = 0.12;          // 動きの切り替わりをなじませる時間（秒）
+const RIG_MOTION_LAND_SPEED = 8;        // これより速く落ちて着地したら LANDING（m/秒）
+const RIG_MOTION_MAX_FRAMES = 1800;
+const RIG_MOTION_STORE = 'bm.rigMotions.v1';
+
+// clips: 名前 → 動き。use: 動作 → 名前（'' は「使わない」）。user: この端末で読み込んだもの
+const rigMotions = { clips: new Map(), use: {}, active: 0 };
+
+// ---------------------------------------------------------------- 動きのファイル
+// { format:'bm-motion', v:1, name, fps, frames, loop, slot?, root:{r,p}, bones:{ 骨: {r:[x,y,z,w,…], p:[x,y,z,…]} } }
+//   r: 親の骨から見た、基準の姿勢からの回転（四元数）。p: 同じく位置のずれ（m）。1コマ分だけなら、ずっと同じ値
+//   座標はゲームと同じ（右・上・後ろ）
+function parseRigMotion(text) {
+  const d = typeof text === 'string' ? JSON.parse(text) : text;
+  if (!d || d.format !== 'bm-motion' || d.v !== 1) throw new Error('format');
+  const n = d.frames, okNum = (a, k) => Array.isArray(a) && (a.length === k || a.length === k * n) && a.every(Number.isFinite);
+  if (!Number.isInteger(n) || n < 1 || n > RIG_MOTION_MAX_FRAMES || !(d.fps > 0 && d.fps <= 240) || typeof d.name !== 'string' || !d.name.trim()) throw new Error('range');
+  const track = (t) => {
+    if (!t) return null;
+    if ((t.r && !okNum(t.r, 4)) || (t.p && !okNum(t.p, 3))) throw new Error('track');
+    return { r: t.r || null, p: t.p || null };
+  };
+  const bones = {};
+  for (const b of RIG_MOTION_BONES) if (d.bones && d.bones[b]) bones[b] = track(d.bones[b]);
+  if (!Object.keys(bones).length) throw new Error('bones');
+  return { format: d.format, v: 1, name: d.name.trim().slice(0, 40), fps: d.fps, frames: n, loop: !!d.loop,
+    slot: RIG_MOTION_SLOTS.includes(d.slot) ? d.slot : null, root: track(d.root), bones };
+}
+function refreshRigMotionUse() { rigMotions.active = RIG_MOTION_SLOTS.filter((s) => getRigMotionFor(s)).length; }
+function getRigMotionFor(slot) { return rigMotions.clips.get(rigMotions.use[slot]) || null; }
+function saveRigMotions() {
+  refreshRigMotionUse();
+  const clips = [...rigMotions.clips.values()].filter((c) => c.user).map(({ user, ...c }) => c);
+  try { localStorage.setItem(RIG_MOTION_STORE, JSON.stringify({ clips, use: rigMotions.use })); return true; } catch (_) { return false; }
+}
+// 読み込む。名前が動作と同じ（JUMP など）か slot があれば、その動作で使うようにする。返り値 { clip, saved }
+function importRigMotion(text) {
+  const clip = parseRigMotion(text);
+  clip.user = true;
+  rigMotions.clips.set(clip.name, clip);
+  const slot = clip.slot || (RIG_MOTION_SLOTS.includes(clip.name) ? clip.name : null);
+  if (slot) rigMotions.use[slot] = clip.name;
+  return { clip, slot, saved: saveRigMotions() };
+}
+function getRigMotionSlotOf(name) { return RIG_MOTION_SLOTS.find((s) => rigMotions.use[s] === name) || ''; }
+function setRigMotionUse(name, slot) {
+  for (const s of RIG_MOTION_SLOTS) if (rigMotions.use[s] === name) rigMotions.use[s] = '';
+  if (slot) rigMotions.use[slot] = name;
+  return saveRigMotions();
+}
+function removeRigMotion(name) {
+  rigMotions.clips.delete(name);
+  for (const s of Object.keys(rigMotions.use)) if (rigMotions.use[s] === name) delete rigMotions.use[s];
+  loadBuiltInRigMotions(false);   // 同じ名前の、最初から入っている動きがあれば戻す
+  return saveRigMotions();
+}
+function loadBuiltInRigMotions(overwrite) {
+  for (const d of RIG_MOTION_DATA) {
+    if (!overwrite && rigMotions.clips.has(d.name)) continue;
+    const clip = parseRigMotion(d);
+    rigMotions.clips.set(clip.name, clip);
+    const slot = clip.slot || (RIG_MOTION_SLOTS.includes(clip.name) ? clip.name : null);
+    if (slot && rigMotions.use[slot] === undefined) rigMotions.use[slot] = clip.name;
+  }
+}
+(function loadRigMotions() {
+  loadBuiltInRigMotions(true);
+  try {
+    const s = JSON.parse(localStorage.getItem(RIG_MOTION_STORE) || 'null');
+    if (s) {
+      for (const c of s.clips || []) { try { const clip = parseRigMotion(c); clip.user = true; rigMotions.clips.set(clip.name, clip); } catch (_) { /* 壊れた動きは飛ばす */ } }
+      for (const [k, v] of Object.entries(s.use || {})) if (RIG_MOTION_SLOTS.includes(k) && typeof v === 'string') rigMotions.use[k] = v;
+    }
+  } catch (_) { /* 保存が使えない環境 */ }
+  refreshRigMotionUse();
+})();
+
+// ---------------------------------------------------------------- 再生
+// 基準の姿勢（全部の関節の回転が 0）を覚える。buildMechRig の最後で呼ぶ
+function captureRigRest(root) {
+  const nodes = {};
+  root.traverse((o) => { if (RIG_MOTION_BONES.includes(o.name)) nodes[o.name] = { node: o, p: o.position.clone(), q: o.quaternion.clone() }; });
+  return nodes;
+}
+const _rmQ = new THREE.Quaternion(), _rmQ2 = new THREE.Quaternion(), _rmP = new THREE.Vector3(), _rmX = new THREE.Vector3(1, 0, 0), _rmY = new THREE.Vector3(0, 1, 0);
+// t 秒の回転と位置のずれ（コマの間は補間）
+function sampleRigTrack(clip, tr, t, q, p) {
+  const f = THREE.MathUtils.clamp(t * clip.fps, 0, clip.frames - 1), i = Math.floor(f), k = f - i;
+  q.identity(); p.set(0, 0, 0);
+  if (!tr) return;
+  if (tr.r) {
+    if (tr.r.length === 4) q.fromArray(tr.r);
+    else { q.fromArray(tr.r, i * 4); if (k > 0) q.slerp(_rmQ2.fromArray(tr.r, (i + 1) * 4), k); }
+    q.normalize();
+  }
+  if (tr.p) {
+    if (tr.p.length === 3) p.fromArray(tr.p);
+    else { p.fromArray(tr.p, i * 3); if (k > 0) { const j = (i + 1) * 3; p.x += (tr.p[j] - p.x) * k; p.y += (tr.p[j + 1] - p.y) * k; p.z += (tr.p[j + 2] - p.z) * k; } }
+  }
+}
+// 重ねた分を外し、計算の姿勢に戻す（計算の姿勢は前の刻みの値から続けて求めるため）
+function restoreRigMotion(rig) {
+  const s = rig.motionStash;
+  if (!s) return;
+  rig.motionStash = null;
+  for (const [o, px, py, pz, rx, ry, rz] of s) { o.position.set(px, py, pz); o.rotation.set(rx, ry, rz); }
+}
+function stashRigPose(rig) {
+  const s = [];
+  const put = (o) => s.push([o, o.position.x, o.position.y, o.position.z, o.rotation.x, o.rotation.y, o.rotation.z]);
+  put(rig.root);
+  for (const n in rig.motionRest) put(rig.motionRest[n].node);
+  rig.motionStash = s;
+}
+
+function snapshotRigPose(rig, yaw) {
+  const o = { yaw, root: { q: rig.root.quaternion.clone(), p: rig.root.position.clone() } };
+  for (const n in rig.motionRest) { const b = rig.motionRest[n].node; o[n] = { q: b.quaternion.clone(), p: b.position.clone() }; }
+  return o;
+}
+
+// いまの動作。rest: 何もしていない（1回きりの動きは、この間は最後まで続ける）
+function pickRigMotionSlot(m, st) {
+  if (m.leftMeleeSwingTimer > 0) return { slot: 'SLASH_L' };
+  if (m.rightMeleeSwingTimer > 0) return { slot: 'SLASH_R' };
+  if (isStableBurstEngaged(m)) return { slot: 'STABLE_BURST' };
+  if (isCoverActive(m)) return { slot: 'COVER' };
+  const fwd = -m.vel.x * Math.sin(m.yaw) - m.vel.z * Math.cos(m.yaw), side = m.vel.x * Math.cos(m.yaw) - m.vel.z * Math.sin(m.yaw);
+  if (m.state === 'BOOST') {
+    if (fwd < 0) return { slot: 'BACK_BOOST' };
+    return { slot: m.boostStage === 2 && getRigMotionFor('RE_BOOST') ? 'RE_BOOST' : 'FRONT_BOOST' };
+  }
+  if (m.state === 'SLIDE') return { slot: side >= 0 ? 'SLIDE_R' : 'SLIDE_L' };
+  if (m.state === 'JUMP') return { slot: 'JUMP' };
+  if (m.state === 'BRAKE') return { slot: 'HARD_BRAKE' };
+  if (m.airBrakeActive) return { slot: 'RETRO_BRAKE' };
+  if (m.isGrounded && !st.grounded && st.fall > RIG_MOTION_LAND_SPEED) return { slot: 'LANDING' };
+  return { slot: m.isGrounded ? 'IDLE' : null, rest: true };
+}
+
+// 計算の姿勢のあとに毎刻み呼ぶ
+function updateRigMotion(m, rig, dt) {
+  let st = m.rigMotion;
+  if (!rigMotions.active && !(st && (st.clip || st.k < 1))) return;
+  if (!st) st = m.rigMotion = { clip: null, slot: null, t: 0, timer: 0, grounded: true, fall: 0, k: 1, from: null, out: null, rec: { l: 0, r: 0 }, shot: { l: null, r: null } };
+  const want = pickRigMotionSlot(m, st);
+  st.fall = m.isGrounded ? 0 : Math.max(0, -m.vel.y);
+  st.grounded = m.isGrounded;
+  const again = m.stateTimer > st.timer + 0.05;   // 同じ動作をもう一度した（連続ブーストなど）
+  st.timer = m.stateTimer;
+  st.t += dt;
+  const done = !st.clip || (!st.clip.loop && st.t * st.clip.fps >= st.clip.frames - 1);
+  let slot = want.slot;
+  if (want.rest && st.clip && !done && st.slot !== 'IDLE' && st.slot !== 'COVER' && st.slot !== 'STABLE_BURST' && rigMotions.clips.get(st.clip.name) === st.clip) slot = st.slot;
+  const clip = slot ? getRigMotionFor(slot) : null;
+  if (clip !== st.clip || (clip && slot === want.slot && !want.rest && (slot !== st.slot || again))) {
+    st.from = st.out || snapshotRigPose(rig, Number.isFinite(m.legYaw) ? m.legYaw : m.yaw);   // 直前の見た目からなじませる
+    st.k = 0;
+    st.clip = clip; st.t = 0;
+  }
+  st.slot = slot;
+  // 射撃: 撃った腕だけに重ねる（移動の動きはそのまま）
+  for (const [s, key, rec] of [['l', 'SHOT_L', m.leftRecoil || 0], ['r', 'SHOT_R', m.rightRecoil || 0]]) {
+    if (rec > st.rec[s] + 0.05) { const c = getRigMotionFor(key); st.shot[s] = c ? { c, t: 0 } : null; }
+    else if (st.shot[s]) { st.shot[s].t += dt; if (st.shot[s].t * st.shot[s].c.fps > st.shot[s].c.frames + RIG_MOTION_BLEND * st.shot[s].c.fps) st.shot[s] = null; }
+    st.rec[s] = rec;
+  }
+  st.k = Math.min(1, st.k + dt / RIG_MOTION_BLEND);
+  if (!st.clip && st.k >= 1 && !st.shot.l && !st.shot.r) { st.out = st.from = null; return; }
+
+  stashRigPose(rig);
+  if (st.clip && st.clip.loop) st.t %= st.clip.frames / st.clip.fps;
+  const mix = st.from && st.k < 1 ? st.k * st.k * (3 - 2 * st.k) : 1;
+  const legYaw = Number.isFinite(m.legYaw) ? m.legYaw : m.yaw;
+  const out = {};
+  const write = (name, node, q, p) => {   // q, p が null なら計算の姿勢のまま。from から mix だけ寄せる
+    if (q) { node.quaternion.copy(q); if (p) node.position.copy(p); }
+    const f = mix < 1 && st.from[name];
+    if (f) { _rmQ2.copy(node.quaternion); node.quaternion.copy(f.q).slerp(_rmQ2, mix); if (name !== 'root') node.position.lerpVectors(f.p, node.position, mix); }
+    out[name] = { q: node.quaternion.clone(), p: node.position.clone() };
+  };
+  if (st.clip) { sampleRigTrack(st.clip, st.clip.root, st.t, _rmQ, _rmP); _rmQ.premultiply(_rmQ2.setFromAxisAngle(_rmY, legYaw)); }
+  if (st.from && st.from.root && mix < 1) st.from.root.q.premultiply(_rmQ2.setFromAxisAngle(_rmY, wrapAngle(legYaw - st.from.yaw)));   // 向きを変えながらでも、なじませる元がずれないように
+  write('root', rig.root, st.clip ? _rmQ : null, null);   // 位置はゲームの移動のまま
+  if (st.from) st.from.yaw = legYaw;
+  out.yaw = legYaw;
+  for (const name in rig.motionRest) {
+    const r = rig.motionRest[name];
+    if (!st.clip || !st.clip.bones[name]) { write(name, r.node, null, null); continue; }
+    sampleRigTrack(st.clip, st.clip.bones[name], st.t, _rmQ, _rmP);
+    _rmQ.multiply(r.q); _rmP.add(r.p);
+    if (name === 'spine_01') _rmQ.premultiply(_rmQ2.setFromAxisAngle(_rmY, wrapAngle(m.yaw - legYaw)));   // 脚を固定していても照準の向きを向く
+    const arm = name === 'upperarm_l' ? 'l' : name === 'upperarm_r' ? 'r' : null;
+    if (arm && !st.shot[arm] && st.rec[arm] > 0) _rmQ.premultiply(_rmQ2.setFromAxisAngle(_rmX, st.rec[arm] * 0.9));   // 射撃の反動
+    write(name, r.node, _rmQ, _rmP);
+  }
+  st.out = out;
+  for (const s of ['l', 'r']) {
+    const sh = st.shot[s];
+    if (!sh) continue;
+    const len = (sh.c.frames - 1) / sh.c.fps, w = Math.min(1, sh.t / 0.03, Math.max(0, 1 - (sh.t - len) / RIG_MOTION_BLEND));
+    for (const b of ['upperarm_', 'lowerarm_', 'hand_']) {
+      const r = rig.motionRest[b + s];
+      if (!r || !sh.c.bones[b + s]) continue;
+      sampleRigTrack(sh.c, sh.c.bones[b + s], sh.t, _rmQ, _rmP);
+      r.node.quaternion.slerp(_rmQ.multiply(r.q), w);
+      r.node.position.lerp(_rmP.add(r.p), w);
+    }
+  }
+}
+
+// 1コマ分をそのまま当てる（モーションビューワー用。機体の移動も Blender のとおり）
+function applyRigMotionFrame(rig, clip, frame) {
+  const t = frame / clip.fps;
+  sampleRigTrack(clip, clip.root, t, _rmQ, _rmP);
+  rig.root.quaternion.copy(_rmQ);
+  rig.root.position.copy(_rmP);
+  for (const name in rig.motionRest) {
+    const r = rig.motionRest[name];
+    sampleRigTrack(clip, clip.bones[name], t, _rmQ, _rmP);
+    r.node.quaternion.copy(_rmQ.multiply(r.q));
+    r.node.position.copy(_rmP.add(r.p));
+  }
+}
+
+// ============================================================================
 // 05-mech-rig.js
 // 機体モデル（リグ）生成・フレーム切替
 // 主な定義: TORSO_CORE_Y, MECH_BOUND_RADIUS, RIG_BONES, RIG_SOCKETS, buildMechRig, PLAYER_PALETTES, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
@@ -25203,7 +25499,9 @@ const TORSO_CORE_Y = 1.15;
 const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45 };
 
 // 骨（関節）の名前。UE の標準の人型骨格の名前に寄せる（docs/rig-spec.md）。three.js では Object3D.name に入れる
-const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r'];
+const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r',
+  'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'];
+// ひじ・手・足首・つま先は、計算で作る姿勢では曲げない（00276）。Blender の動き（05b-rig-motion.js）とモーションビューワーで使う
 // ソケット（演出を付ける位置）の名前。どちらのフレームにも必ずある。見た目だけで、ゲームの判定には使わない
 const RIG_SOCKETS = [
   'core',                                         // 胴の中心（root から高さ TORSO_CORE_Y）
@@ -25365,6 +25663,17 @@ function buildMechRig(palette, style = 'VANGUARD') {
     return pivot;
   }
 
+  // 関節を1つ足す（位置は親の座標）
+  function addJoint(parent, name, x, y, z) { const g = new THREE.Group(); g.name = name; g.position.set(x, y, z); parent.add(g); return g; }
+  // 腕: ひじ・手首。銃とブレードは手に付ける。(ey, ez)・(wy, wz) は腕の付け根から見た位置
+  function addArmJoints(armGroup, sfx, ey, ez, wy, wz) {
+    const lower = addJoint(armGroup, `lowerarm_${sfx}`, 0, ey, ez);
+    const hand = addJoint(lower, `hand_${sfx}`, 0, wy - ey, wz - ez);
+    // 腕の付け根の座標で置いた部品を、ひじから先・手へ移す
+    const attach = (o, joint) => { o.position.y -= joint === hand ? wy : ey; o.position.z -= joint === hand ? wz : ez; joint.add(o); };
+    return { lower, hand, attach };
+  }
+
   const pelvisGroup = new THREE.Group();
   pelvisGroup.position.y = 0.84;
   root.add(pelvisGroup);
@@ -25416,10 +25725,18 @@ function buildMechRig(palette, style = 'VANGUARD') {
       calfThruster.position.set(0, -0.14, 0.20);
       shinGroup.add(calfThruster);
 
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.54), accentMat);
-      foot.position.set(0, -0.40, -0.08);
+      // 足は足首とつま先で曲がるように、つま先の関節（すねから z=-0.19）で前後に分ける
+      const sfx = side < 0 ? 'l' : 'r';
+      const footJoint = addJoint(shinGroup, `foot_${sfx}`, 0, -0.32, 0.07);
+      const ballJoint = addJoint(footJoint, `ball_${sfx}`, 0, -0.06, -0.26);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.38), accentMat);
+      foot.position.set(0, -0.08, -0.07);
       foot.castShadow = true;
-      shinGroup.add(foot);
+      footJoint.add(foot);
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.16), accentMat);
+      toe.position.set(0, -0.02, -0.08);
+      toe.castShadow = true;
+      ballJoint.add(toe);
       const anchor = nameSocket(makeHeelAnchor(shinGroup, 0.17), `heel_anchor_${side < 0 ? 'l' : 'r'}`);
       legPivot.name = `thigh_${side < 0 ? 'l' : 'r'}`;
       shinGroup.name = `calf_${side < 0 ? 'l' : 'r'}`;
@@ -25473,35 +25790,43 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightArmGroup.position.set(0.64, 0.38, 0);
     torsoPivot.add(rightArmGroup);
 
-    const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.54, 0.24), subMat);
-    rArm.position.set(0, -0.26, -0.04);
-    rightArmGroup.add(rArm);
+    const rightArm = addArmJoints(rightArmGroup, 'r', -0.25, 0.03, -0.44, -0.05);
+    const rUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.24), subMat);   // ひじ（y=-0.25）で上下に分ける
+    rUpper.position.set(0, -0.12, -0.04);
+    rightArmGroup.add(rUpper);
+    const rFore = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.28, 0.24), subMat);
+    rFore.position.set(0, -0.39, -0.04);
+    rightArm.attach(rFore, rightArm.lower);
 
     rightGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.15), darkFrameMat);
     rightGunMesh.position.set(0, -0.44, -0.58);
-    rightArmGroup.add(rightGunMesh);
+    rightArm.attach(rightGunMesh, rightArm.hand);
 
     rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.48, -1.12);
-    rightArmGroup.add(rightBladeMesh);
+    rightArm.attach(rightBladeMesh, rightArm.hand);
 
     leftArmGroup = new THREE.Group();
     leftArmGroup.position.set(-0.64, 0.38, 0);
     torsoPivot.add(leftArmGroup);
 
-    const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.54, 0.24), subMat);
-    lArm.position.set(0, -0.26, -0.04);
-    leftArmGroup.add(lArm);
+    const leftArm = addArmJoints(leftArmGroup, 'l', -0.25, 0.03, -0.44, -0.05);
+    const lUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.24), subMat);   // ひじ（y=-0.25）で上下に分ける
+    lUpper.position.set(0, -0.12, -0.04);
+    leftArmGroup.add(lUpper);
+    const lFore = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.28, 0.24), subMat);
+    lFore.position.set(0, -0.39, -0.04);
+    leftArm.attach(lFore, leftArm.lower);
 
     leftGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.96), darkFrameMat);
     leftGunMesh.position.set(0, -0.44, -0.48);
-    leftArmGroup.add(leftGunMesh);
+    leftArm.attach(leftGunMesh, leftArm.hand);
 
     leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.48, -1.12);
-    leftArmGroup.add(leftBladeMesh);
+    leftArm.attach(leftBladeMesh, leftArm.hand);
 
     [-1, 1].forEach((side) => {
       const binderPivot = new THREE.Group();
@@ -25601,21 +25926,24 @@ function buildMechRig(palette, style = 'VANGUARD') {
 
       const rollerWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), darkFrameMat);
       rollerWheel.rotation.z = Math.PI / 2;
-      rollerWheel.position.set(side * 0.13, -0.34, 0.16);
-      shinGroup.add(rollerWheel);
+      const sfx = side < 0 ? 'l' : 'r';
+      const footJoint = addJoint(shinGroup, `foot_${sfx}`, 0, -0.34, 0.13);
+      const ballJoint = addJoint(footJoint, `ball_${sfx}`, 0, -0.06, -0.24);
+      rollerWheel.position.set(side * 0.13, 0, 0.03);
+      footJoint.add(rollerWheel);
 
       const footCore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.44), darkFrameMat);
-      footCore.position.set(0, -0.40, -0.02);
+      footCore.position.set(0, -0.06, -0.15);
       footCore.castShadow = true;
-      shinGroup.add(footCore);
+      footJoint.add(footCore);
 
       const toeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.26), mainMat);
-      toeGuard.position.set(0, -0.40, -0.24);
-      shinGroup.add(toeGuard);
+      toeGuard.position.set(0, 0, -0.13);
+      ballJoint.add(toeGuard);
 
       const heelClaw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.22), accentMat);
-      heelClaw.position.set(0, -0.40, 0.22);
-      shinGroup.add(heelClaw);
+      heelClaw.position.set(0, -0.06, 0.09);
+      footJoint.add(heelClaw);
       const anchor = nameSocket(makeHeelAnchor(shinGroup, 0.24), `heel_anchor_${side < 0 ? 'l' : 'r'}`);
       legPivot.name = `thigh_${side < 0 ? 'l' : 'r'}`;
       shinGroup.name = `calf_${side < 0 ? 'l' : 'r'}`;
@@ -25700,43 +26028,45 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightArmGroup.position.set(0.68, 0.38, 0);
     torsoPivot.add(rightArmGroup);
 
+    const rightArm = addArmJoints(rightArmGroup, 'r', -0.28, 0.03, -0.47, -0.05);
     const rUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.30, 0.24), darkFrameMat);
     rUpper.position.set(0, -0.15, 0);
     rightArmGroup.add(rUpper);
 
     const rFore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.28), mainMat);
     rFore.position.set(0, -0.42, -0.06);
-    rightArmGroup.add(rFore);
+    rightArm.attach(rFore, rightArm.lower);
 
     rightGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 1.30), darkFrameMat);
     rightGunMesh.position.set(0, -0.50, -0.66);
-    rightArmGroup.add(rightGunMesh);
+    rightArm.attach(rightGunMesh, rightArm.hand);
 
     rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.52, -1.16);
-    rightArmGroup.add(rightBladeMesh);
+    rightArm.attach(rightBladeMesh, rightArm.hand);
 
     leftArmGroup = new THREE.Group();
     leftArmGroup.position.set(-0.68, 0.38, 0);
     torsoPivot.add(leftArmGroup);
 
+    const leftArm = addArmJoints(leftArmGroup, 'l', -0.28, 0.03, -0.47, -0.05);
     const lUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.30, 0.24), darkFrameMat);
     lUpper.position.set(0, -0.15, 0);
     leftArmGroup.add(lUpper);
 
     const lFore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.28), mainMat);
     lFore.position.set(0, -0.42, -0.06);
-    leftArmGroup.add(lFore);
+    leftArm.attach(lFore, leftArm.lower);
 
     leftGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.02), darkFrameMat);
     leftGunMesh.position.set(0, -0.50, -0.52);
-    leftArmGroup.add(leftGunMesh);
+    leftArm.attach(leftGunMesh, leftArm.hand);
 
     leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.52, -1.16);
-    leftArmGroup.add(leftBladeMesh);
+    leftArm.attach(leftBladeMesh, leftArm.hand);
 
     [-0.26, 0.26].forEach((fx) => {
       const ventFin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.26), accentMat);
@@ -25771,9 +26101,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
   leftArmGroup.name = 'upperarm_l';
   rightArmGroup.name = 'upperarm_r';
   // ソケット: 銃口は銃の先端、ブレードは刃の付け根、胴の中心、背部の噴射口と航跡の起点
-  for (const [armGroup, gun, blade, sfx] of [[leftArmGroup, leftGunMesh, leftBladeMesh, 'l'], [rightArmGroup, rightGunMesh, rightBladeMesh, 'r']]) {
-    addSocket(armGroup, `muzzle_${sfx}`, gun.position.x, gun.position.y, gun.position.z - gun.geometry.parameters.depth / 2);
-    addSocket(armGroup, `blade_${sfx}`, blade.position.x, blade.position.y, blade.position.z + blade.geometry.parameters.depth / 2);
+  for (const [gun, blade, sfx] of [[leftGunMesh, leftBladeMesh, 'l'], [rightGunMesh, rightBladeMesh, 'r']]) {
+    addSocket(gun.parent, `muzzle_${sfx}`, gun.position.x, gun.position.y, gun.position.z - gun.geometry.parameters.depth / 2);
+    addSocket(blade.parent, `blade_${sfx}`, blade.position.x, blade.position.y, blade.position.z + blade.geometry.parameters.depth / 2);
   }
   addSocket(root, 'core', 0, TORSO_CORE_Y, 0);
   backThrusters.forEach((t) => {
@@ -25797,6 +26127,8 @@ function buildMechRig(palette, style = 'VANGUARD') {
   scene.add(root);
   return {
     boundRadius,
+    motionRest: captureRigRest(root),   // 基準の姿勢（05b-rig-motion.js）
+    motionStash: null,
     root,
     style,
     pelvisGroup,
@@ -25929,6 +26261,7 @@ function applyWreckCollapsePose(rig, t, side = 1) {
 function clearWreckCollapsePose(rig) {
   if (!rig || !rig.wreckFrom) return;
   rig.wreckFrom = null;
+  restoreRigMotion(rig);   // 撃破の直前に重ねていた Blender の動きも外す（05b-rig-motion.js）
   for (const leg of [rig.leftLeg, rig.rightLeg]) { leg.legPivot.rotation.x = 0; leg.shinGroup.rotation.x = 0; }
   rig.pelvisGroup.position.y = 0.84;
   rig.torsoPivot.rotation.x = 0;
@@ -31516,6 +31849,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
 
 // ライバル機（対人VS の相手も）の姿勢。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
 function applyRivalRigPose(m, rig, dt, elapsedSec) {
+  restoreRigMotion(rig);   // 前の刻みで重ねた Blender の動きを外す（05b-rig-motion.js）
   clearWreckCollapsePose(rig);   // 再出撃したら撃破の崩れた姿勢を戻す
   removeMessiahStanceOffsets(rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
   rig.root.position.copy(m.pos);
@@ -31537,6 +31871,7 @@ function applyRivalRigPose(m, rig, dt, elapsedSec) {
   updateRivalArmFx({ rig }, m, dt);   // 射撃の反動・ブレードの斬撃と光（00222）
   // 噴射炎・噴射の粒・「ドンッ」・ソニックブーム（00222。自機と同じ。以前は炎が透明のままだった）
   updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, rig);
+  updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
 }
 
 // 腕の見た目（自機の updateMechRig と同じ）: 射撃の反動で腕が跳ね、ブレードは装備中に薄く光り、斬撃の瞬間に強く光って腕を振る
@@ -33949,6 +34284,7 @@ function updateWreckedMechRig(dt, elapsedSec) {
 
 // 自機の姿勢（撃破されていないとき）。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
 function applyPlayerRigPose(m, rig, dt, elapsedSec) {
+  restoreRigMotion(rig);   // 前の刻みで重ねた Blender の動きを外す（05b-rig-motion.js）
   clearWreckCollapsePose(rig);
 
   m.leftRecoil = Math.max(0, m.leftRecoil - dt * 1.6);
@@ -34023,6 +34359,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
     const targetSpread = wb.baseZ + wb.side * (isBoosting ? -0.24 : 0.0);
     wb.pivot.rotation.z += (targetSpread - wb.pivot.rotation.z) * (1.0 - Math.exp(-10.0 * dt));
   }
+  updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
   return { localVx, isBoosting, isRetroThrusting };
 }
 
@@ -37843,10 +38180,13 @@ const VIEWER_DRONE_MOTIONS = [
   { key: 'FLY_RIGHT', dur: 2.0, v: [DRONE_MAX_SPEED, 0] },
   { key: 'FLY_LEFT', dur: 2.0, v: [-DRONE_MAX_SPEED, 0] }
 ];
+const VIEWER_CLIP_PREFIX = 'BLENDER:';   // Blender の動き（05b-rig-motion.js）
 function getViewerMotions(kind) {
-  return kind === 'DRONE' ? VIEWER_DRONE_MOTIONS : kind === 'MECH' ? VIEWER_ENEMY_MOTIONS : VIEWER_MESSIAH_MOTIONS;
+  if (kind === 'DRONE') return VIEWER_DRONE_MOTIONS;
+  if (kind === 'MECH') return VIEWER_ENEMY_MOTIONS;
+  return [...VIEWER_MESSIAH_MOTIONS, ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
 }
-function viewerMotionLabel(key) { return tx(`viewer.m_${key.toLowerCase()}`); }
+function viewerMotionLabel(key) { return key.startsWith(VIEWER_CLIP_PREFIX) ? key.slice(VIEWER_CLIP_PREFIX.length) : tx(`viewer.m_${key.toLowerCase()}`); }
 
 // ---------------------------------------------------------------- 状態
 const modelViewer = {
@@ -38021,13 +38361,20 @@ function applyViewerFrameData(a) {
 // 選んだ動きを最初から最後まで進めて、全コマを記録する。ゲームの時刻・画面の状態は借りて、終わったら必ず元に戻す
 function bakeViewerClip() {
   const V = modelViewer;
-  const saved = { simTime, simTick, screen: gameModeState.screen, muted: worldFxMuted };
+  const saved = { simTime, simTick, screen: gameModeState.screen, muted: worldFxMuted, clips: rigMotions.active };
   const frames = [];
   applyViewerFrameData(V.rest);
   V.rig.wreckFrom = null;
+  V.rig.motionStash = null;
+  if (V.motion.clip) {   // Blender の動きは、計算せずにそのまま当てる
+    const n = Math.max(2, Math.round(V.motion.dur * VIEWER_FPS));
+    for (let i = 0; i < n; i++) { applyRigMotionFrame(V.rig, V.motion.clip, i * V.motion.clip.fps / VIEWER_FPS); frames.push(captureViewerFrame()); }
+    return frames;
+  }
   V.rig.thrusterKickSeen = 0;   // 前に記録した動きの「ドンッ」の合図を忘れる
   try {
     worldFxMuted = true;
+    rigMotions.active = 0;   // 元からある動きは、Blender の動きに置き換えていても、計算の姿勢のまま見せる
     gameModeState.screen = 'PLAYING';
     simTime = 0; simTick = 0;
     const step = V.model.kind === 'DRONE' ? makeViewerDroneStepper() : V.model.kind === 'MECH' ? makeViewerEnemyStepper() : makeViewerMessiahStepper();
@@ -38038,6 +38385,7 @@ function bakeViewerClip() {
     simTime = saved.simTime; simTick = saved.simTick;
     gameModeState.screen = saved.screen;
     worldFxMuted = saved.muted;
+    rigMotions.active = saved.clips;
   }
   return frames;
 }
@@ -38236,7 +38584,7 @@ function rotateViewerBoneByDrag(bone, dx, dy) {
   recordViewerPose(bone);
 }
 // 関節から先のおおよその位置（つかんで回す向きを決めるため）
-const VIEWER_BONE_TIPS = { root: [0, 1.6, 0], pelvis: [0, 0.5, 0], spine_01: [0, 0.6, 0], head: [0, 0.2, -0.3], thigh: [0, -0.38, 0], calf: [0, -0.42, 0], upperarm: [0, -0.46, -0.5], wing: [0, 0.8, 0.1], drone_body: [0, 0, -0.6] };
+const VIEWER_BONE_TIPS = { root: [0, 1.6, 0], pelvis: [0, 0.5, 0], spine_01: [0, 0.6, 0], head: [0, 0.2, -0.3], thigh: [0, -0.38, 0], calf: [0, -0.42, 0], upperarm: [0, -0.27, 0.03], lowerarm: [0, -0.2, -0.1], hand: [0, -0.03, -0.5], foot: [0, -0.06, -0.25], ball: [0, 0, -0.2], wing: [0, 0.8, 0.1], drone_body: [0, 0, -0.6] };
 function getViewerBoneTip(bone) {
   const t = VIEWER_BONE_TIPS[bone.name] || VIEWER_BONE_TIPS[bone.name.replace(/_[lr]$/, '')] || [0, 0.4, 0];
   return bone.localToWorld(new THREE.Vector3(...t));
@@ -38420,7 +38768,14 @@ function fillViewerMotions() {
     }
     return;
   }
-  for (const m of getViewerMotions(modelViewer.model.kind)) sel.appendChild(new Option(viewerMotionLabel(m.key), m.key));
+  const list = getViewerMotions(modelViewer.model.kind), clips = list.filter((m) => m.clip);
+  for (const m of list) if (!m.clip) sel.appendChild(new Option(viewerMotionLabel(m.key), m.key));
+  if (clips.length) {
+    const og = document.createElement('optgroup');
+    og.label = tx('viewer.clip_group');
+    for (const m of clips) og.appendChild(new Option(viewerMotionLabel(m.key), m.key));
+    sel.appendChild(og);
+  }
 }
 function syncViewerTimeline() {
   const V = modelViewer, s = viewerEl('viewerSeek');
@@ -38446,6 +38801,17 @@ function syncViewerUi() {
   viewerEl('viewerGroundBtn').textContent = viewerFx.earth ? tx('viewer.ground_earth') : tx('viewer.ground_hard');
   viewerEl('viewerBgBtn').textContent = viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark');
   viewerEl('viewerSeedBtn').textContent = `🎲 ${tx('viewer.shape', { n: viewerFx.seed })}`;
+  const clip = !fx && V.motion && V.motion.clip;
+  viewerEl('viewerClipRow').classList.toggle('hidden', fx || V.model.group !== 'messiah');
+  viewerEl('viewerClipSlot').classList.toggle('hidden', !clip);
+  viewerEl('viewerClipDelBtn').classList.toggle('hidden', !clip || !clip.user);
+  if (clip) {
+    const s = viewerEl('viewerClipSlot');
+    s.textContent = '';
+    s.appendChild(new Option(tx('viewer.clip_unused'), ''));
+    for (const k of RIG_MOTION_SLOTS) s.appendChild(new Option(tx('viewer.clip_use', { slot: viewerMotionLabel(k) }), k));
+    s.value = getRigMotionSlotOf(clip.name);
+  }
   viewerEl('viewerPose').classList.toggle('hidden', V.playing || fx);
   viewerEl('viewerPoseHint').classList.toggle('hidden', !V.playing || fx);
   if (!V.playing && !fx) syncViewerPose();
@@ -38520,6 +38886,31 @@ function closeModelViewer() {
   resizeViewport();   // 隠していた HUD の位置を測り直す
 }
 
+// ---------------------------------------------------------------- Blender の動き（05b-rig-motion.js）
+async function loadViewerClips(files) {
+  let last = null, msg = '';
+  for (const f of files) {
+    try {
+      const { clip, slot, saved } = importRigMotion(await f.text());
+      last = clip;
+      msg = !saved ? tx('viewer.clip_save_fail') : slot ? tx('viewer.clip_loaded_use', { name: clip.name, slot: viewerMotionLabel(slot) }) : tx('viewer.clip_loaded', { name: clip.name });
+    } catch (_) { msg = tx('viewer.clip_bad', { name: f.name }); }
+  }
+  if (last) {
+    modelViewer.playing = true;
+    fillViewerMotions();
+    setViewerMotion(VIEWER_CLIP_PREFIX + last.name);
+  }
+  if (msg) showViewerMsg(msg);
+}
+function showViewerMsg(text) {
+  const msg = viewerEl('viewerCopyMsg');
+  msg.textContent = text;
+  msg.classList.add('show');
+  clearTimeout(copyViewerText.timer);
+  copyViewerText.timer = setTimeout(() => msg.classList.remove('show'), 3200);
+}
+
 // ---------------------------------------------------------------- 操作の配線
 (function wireModelViewer() {
   const V = modelViewer;
@@ -38534,6 +38925,10 @@ function closeModelViewer() {
   on('viewerBgBtn', () => { viewerFx.bright = !viewerFx.bright; refreshFx(); });
   on('viewerSeedBtn', () => { viewerFx.seed = viewerFx.seed % 99 + 1; refreshFx(); });
   on('viewerCloseBtn', closeModelViewer);
+  on('viewerClipLoadBtn', () => viewerEl('viewerClipFile').click());
+  viewerEl('viewerClipFile').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; loadViewerClips(fs); });
+  viewerEl('viewerClipSlot').addEventListener('change', (e) => { if (!setRigMotionUse(V.motion.clip.name, e.target.value)) showViewerMsg(tx('viewer.clip_save_fail')); });
+  on('viewerClipDelBtn', () => { removeRigMotion(V.motion.clip.name); fillViewerMotions(); setViewerMotion(V.motion.key); });
   viewerEl('viewerModel').addEventListener('change', (e) => setViewerModel(e.target.value));
   viewerEl('viewerMotion').addEventListener('change', (e) => (V.mode === 'fx' ? setViewerEffect : setViewerMotion)(e.target.value));
   on('viewerCopyModelBtn', () => copyViewerText(getViewerModelName()));
@@ -38801,7 +39196,7 @@ function startViewerFx() {
   setFxRandomSource(createRng(F.seed * 7919).next);
   simTime = 0; simTick = 0;
   applyViewerFrameData(V.rest);
-  V.rig.wreckFrom = null; V.rig.thrusterKickSeen = 0;
+  V.rig.wreckFrom = null; V.rig.motionStash = null; V.rig.thrusterKickSeen = 0;
   V.rig.root.visible = Boolean(e.motion);
   if (V.rig.jetSprays) for (const s of V.rig.jetSprays) { s.points.visible = true; s.n = 0; s.acc = []; s.geo.setDrawRange(0, 0); }
   if (!e.motion) return;
@@ -39414,6 +39809,7 @@ const GAME_PARTS = [
   'js/game/02d-arena-environment.js',
   'js/game/03-range-visuals.js',
   'js/game/04-weapon-radial.js',
+  'js/game/05b-rig-motion.js',
   'js/game/05-mech-rig.js',
   'js/game/06-world-effects.js',
   'js/game/07-ground-friction.js',

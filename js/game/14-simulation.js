@@ -373,6 +373,7 @@ function updateWreckedMechRig(dt, elapsedSec) {
 
 // 自機の姿勢（撃破されていないとき）。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
 function applyPlayerRigPose(m, rig, dt, elapsedSec) {
+  restoreRigMotion(rig);   // 前の刻みで重ねた Blender の動きを外す（05b-rig-motion.js）
   clearWreckCollapsePose(rig);
 
   m.leftRecoil = Math.max(0, m.leftRecoil - dt * 1.6);
@@ -447,6 +448,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
     const targetSpread = wb.baseZ + wb.side * (isBoosting ? -0.24 : 0.0);
     wb.pivot.rotation.z += (targetSpread - wb.pivot.rotation.z) * (1.0 - Math.exp(-10.0 * dt));
   }
+  updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
   return { localVx, isBoosting, isRetroThrusting };
 }
 

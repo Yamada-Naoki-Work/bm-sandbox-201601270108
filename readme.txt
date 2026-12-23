@@ -1,3 +1,8 @@
+Ver.1.02.00277.20261223_20-45-06
+- Motions made in Blender can now be played in the game. Export from the new "BM" tab in Blender, then load the file with the "Blender motion" button in the motion viewer.
+- A loaded motion can replace an action in battle (idle, boost, slide, jump, brakes, stable fire, cover, landing, shots, blades). It blends in smoothly and is saved on this device. Only the look changes; hits, muzzle position and movement stay the same.
+- Mechs now have elbow, wrist, ankle and toe joints. The normal motions look the same as before.
+
 Ver.1.02.00276.20261223_20-27-44
 - Renamed to match the story: "Community" is now "C.A.R.N.E.T." and pilots are now called "actors" (registration, name field and default name).
 - The menu button has a short description: the people you have fought.

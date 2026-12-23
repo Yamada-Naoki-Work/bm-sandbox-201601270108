@@ -18,12 +18,14 @@ CI = C.inverted()
 # ゲームの骨 → 標準の骨。この骨だけがゲームの動きで回る（ほかの骨は、基準の姿勢のまま親に付いて動く）
 DRIVE = {'pelvis': 'spine', 'spine_01': 'spine.001', 'head': 'spine.006',
          'thigh_l': 'thigh.L', 'thigh_r': 'thigh.R', 'calf_l': 'shin.L', 'calf_r': 'shin.R',
-         'upperarm_l': 'upper_arm.L', 'upperarm_r': 'upper_arm.R', 'wing_l': 'wing.L', 'wing_r': 'wing.R'}
+         'foot_l': 'foot.L', 'foot_r': 'foot.R', 'ball_l': 'toe.L', 'ball_r': 'toe.R', 'upperarm_l': 'upper_arm.L', 'upperarm_r': 'upper_arm.R',
+         'lowerarm_l': 'forearm.L', 'lowerarm_r': 'forearm.R', 'hand_l': 'hand.L', 'hand_r': 'hand.R', 'wing_l': 'wing.L', 'wing_r': 'wing.R'}
 
-# 関節の位置（ゲームの座標。左右は右側＝+x）。回転の中心がゲームと同じになるよう、DRIVE の骨の根元は rest から取る
+# 骨の先だけを決める値（ゲームの座標）。関節の位置（骨の根元）は全部ゲームの rest から取る
+#   neck: 首の付け根の (高さ, 前後)。hand: 手の先（手首から）。toe: つま先の先の (高さ, 前後)。heel: かかとの前後
 FIT = {
-    'IRONCLAD': dict(neck=(1.42, -.04), elbow=(-.28, .03), wrist=(-.47, -.05), hand=(-.50, -.21), ankle=(.10, .05), ball=(.04, -.19), toe=(.04, -.44), heel=.22),
-    'VANGUARD': dict(neck=(1.50, .01), elbow=(-.25, .03), wrist=(-.44, -.05), hand=(-.45, -.21), ankle=(.10, .09), ball=(.04, -.17), toe=(.04, -.33), heel=.19),
+    'IRONCLAD': dict(neck=(1.42, -.04), hand=(-.03, -.16), toe=(.04, -.44), heel=.22),
+    'VANGUARD': dict(neck=(1.50, .01), hand=(-.01, -.16), toe=(.04, -.33), heel=.19),
 }
 MATS = {'main': (.36, .45), 'sub': (.48, .68), 'accent': (.32, .52), 'frame': (.55, .78), 'visor': (.4, 0), 'blade': (.4, 0)}   # 粗さ・金属
 
@@ -51,18 +53,16 @@ def joints(style, rest):
     mid = (V((0, ny, nz)) + hd) / 2
     j.update({'spine.004': (V((0, ny, nz)), mid), 'spine.005': (mid, hd), 'spine.006': (hd, hd + V((0, .24, 0)))})
     for S, s, k in (('.L', -1, 'l'), ('.R', 1, 'r')):
-        a, t, c = o[f'upperarm_{k}'], o[f'thigh_{k}'], o[f'calf_{k}']
-        at = lambda q: V((a.x, a.y + q[0], a.z + q[1]))
-        lg = lambda q: V((t.x, q[0], q[1]))
+        a, el, w_, t, c, an, ba = (o[f'{n}_{k}'] for n in ('upperarm', 'lowerarm', 'hand', 'thigh', 'calf', 'foot', 'ball'))
         j['shoulder' + S] = (V((s * .08, a.y - .02, -.03)), V((a.x - s * .06, a.y, 0)))
-        j['upper_arm' + S] = (a, at(f['elbow']))
-        j['forearm' + S] = (at(f['elbow']), at(f['wrist']))
-        j['hand' + S] = (at(f['wrist']), at(f['hand']))
+        j['upper_arm' + S] = (a, el)
+        j['forearm' + S] = (el, w_)
+        j['hand' + S] = (w_, w_ + V((0, *f['hand'])))
         j['pelvis' + S] = (o['pelvis'], V((s * .24, o['pelvis'].y + .10, -.08)))
         j['thigh' + S] = (t, c)
-        j['shin' + S] = (c, lg(f['ankle']))
-        j['foot' + S] = (lg(f['ankle']), lg(f['ball']))
-        j['toe' + S] = (lg(f['ball']), lg(f['toe']))
+        j['shin' + S] = (c, an)
+        j['foot' + S] = (an, ba)
+        j['toe' + S] = (ba, V((t.x, *f['toe'])))
         j['heel.02' + S] = (V((t.x + .07, 0, f['heel'])), V((t.x - .07, 0, f['heel'])))   # 内外の向きは左右とも +X（Blender）へ
         if f'wing_{k}' in o:
             w = mat4(rest[f'wing_{k}'])
@@ -106,24 +106,18 @@ def make_armature(style, J):
     return ob
 
 
-def bone_for(part, c, J):
+def bone_for(part, c):
     """部品を付ける標準の骨。c: 部品の中心（ゲームの座標）"""
-    g, S = part['bone'], '.L' if c.x < 0 else '.R'
+    g = part['bone']
     if g in ('root', 'pelvis'):
         return 'spine'
     if g == 'spine_01':
-        return 'shoulder' + S if abs(c.x) > .5 else 'spine.003'
-    if g.startswith('upperarm'):
-        return 'hand' + S if part['kind'] != 'body' else 'upper_arm' + S if c.y > J['upper_arm' + S][1].y else 'forearm' + S
-    if g.startswith('calf'):
-        if c.y > .16:
-            return 'shin' + S
-        return 'toe' + S if c.z < J['toe' + S][0].z else 'foot' + S
+        return 'shoulder' + ('.L' if c.x < 0 else '.R') if abs(c.x) > .5 else 'spine.003'
     return DRIVE[g]
 
 
-def part_meshes(part, style, J):
-    """部品 → [(骨, bmesh)]。1つの箱が関節をまたぐ所（VANGUARD の腕と足）は、関節で切り分ける"""
+def part_mesh(part):
+    """部品 → (骨, bmesh)"""
     m = C @ mat4(part['matrix'])
     bm = bmesh.new()
     pos = np.array(part['pos']).reshape(-1, 3)
@@ -138,24 +132,7 @@ def part_meshes(part, style, J):
     bmesh.ops.dissolve_limit(bm, angle_limit=.01, verts=bm.verts, edges=bm.edges)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     c = CI @ (sum((v.co for v in bm.verts), V()) / len(bm.verts))
-    S, cut = '.L' if c.x < 0 else '.R', None
-    if style == 'VANGUARD' and part['kind'] == 'body':
-        if part['bone'].startswith('upperarm'):
-            cut = ('forearm' + S, 'upper_arm' + S, V((0, 0, 1)))
-        elif part['bone'].startswith('calf') and c.y < .1:
-            cut = ('toe' + S, 'foot' + S, V((0, 1, 0)))
-    if not cut:
-        return [(bone_for(part, c, J), bm)]
-    a, b, no = cut                                    # a: 先の側、b: 根元の側（no の向き）
-    co, res = g2b(J[a][0]), []
-    for name, keep in ((a, 'clear_outer'), (b, 'clear_inner')):
-        x = bm.copy()
-        bmesh.ops.bisect_plane(x, geom=x.verts[:] + x.edges[:] + x.faces[:], plane_co=co, plane_no=no, **{keep: True})
-        bmesh.ops.holes_fill(x, edges=[e for e in x.edges if e.is_boundary], sides=0)
-        bmesh.ops.recalc_face_normals(x, faces=x.faces)
-        res.append((name, x))
-    bm.free()
-    return res
+    return bone_for(part, c), bm
 
 
 def make_materials(style, colors):
@@ -175,11 +152,11 @@ def make_materials(style, colors):
     return r
 
 
-def make_meshes(d, J, mats, arm, col):
+def make_meshes(d, mats, arm, col):
     groups = {}
     for part in d['parts']:
-        for bone, bm in part_meshes(part, d['style'], J):
-            groups.setdefault(part['kind'], []).append((bone, part['slot'], bm))
+        bone, bm = part_mesh(part)
+        groups.setdefault(part['kind'], []).append((bone, part['slot'], bm))
     objs = []
     for kind, items in groups.items():
         me = bpy.data.meshes.new(f"{d['style']}_{kind}")
@@ -213,13 +190,13 @@ def make_meshes(d, J, mats, arm, col):
     return objs
 
 
-def make_sockets(d, J, arm, col):
+def make_sockets(d, arm, col):
     for n, s in d['sockets'].items():
         e = bpy.data.objects.new(f"{n}", None)
         e.empty_display_type, e.empty_display_size = 'SPHERE', .04
         col.objects.link(e)
         g, S = s['bone'], '.L' if s['pos'][0] < 0 else '.R'
-        bone = ('hand' + S if g.startswith('upperarm') else 'shoulder' + S if n.startswith('thruster_shoulder') else 'spine.003' if g == 'spine_01' else DRIVE.get(g))
+        bone = ('shoulder' + S if n.startswith('thruster_shoulder') else 'spine.003' if g == 'spine_01' else DRIVE.get(g))
         e.parent = arm
         if bone:
             e.parent_type, e.parent_bone = 'BONE', bone
@@ -324,6 +301,12 @@ def add_control_rig(style, arm, meshes, col):
         c.objects.unlink(ctrl)
     col.objects.link(ctrl)
     ctrl.show_in_front = True
+    for p in ctrl.pose.bones:   # 硬い機体なので、IK の手足を届かない所へ伸ばさない
+        if 'IK_Stretch' in p:
+            p['IK_Stretch'] = 0.0
+    for b in ctrl.data.bones:   # 変形用の骨を、しなる骨（B-Bone）から曲がらない骨にする
+        if b.name.startswith('DEF-'):
+            b.bbone_segments = 1
     sc = bpy.context.scene
     sc['CONTROL_RIG'] = False
     sc.id_properties_ui('CONTROL_RIG').update(description='オンにすると、機体が Rigify の操作用リグ（IK）で動く。オフはゲームの動き（標準の骨）')
@@ -372,8 +355,8 @@ def build(style):
     for c in list(arm.users_collection):
         c.objects.unlink(arm)
     cols['RIG'].objects.link(arm)
-    meshes = make_meshes(d, J, make_materials(style, d['colors']), arm, cols['MODEL'])
-    make_sockets(d, J, arm, cols['SOCKETS'])
+    meshes = make_meshes(d, make_materials(style, d['colors']), arm, cols['MODEL'])
+    make_sockets(d, arm, cols['SOCKETS'])
     arm['game_version'] = d['version']
     acts = make_actions(d, arm)
     err = check(d, arm, acts)
@@ -383,6 +366,10 @@ def build(style):
     arm.animation_data.action = acts[0][0]
     sc.frame_set(1)
     bpy.ops.export_scene.gltf(filepath=glb, export_format='GLB', export_animation_mode='ACTIONS', export_yup=True, export_force_sampling=True, export_extras=True)
+    # 動きをゲーム用に書き出す道具（bm_motion.py）を入れておく。スクリプトの自動実行を許可して開くと「BM」タブが出る
+    tx = bpy.data.texts.new('bm_motion.py')
+    tx.from_string(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bm_motion.py'), encoding='utf8').read())
+    tx.use_module = True
     ctrl = add_control_rig(style, arm, meshes, cols['RIG'])
     sc.frame_start, sc.frame_end = 1, len(acts[0][1]['frames'])
     sc.frame_set(1)

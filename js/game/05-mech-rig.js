@@ -15,7 +15,9 @@ const TORSO_CORE_Y = 1.15;
 const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45 };
 
 // 骨（関節）の名前。UE の標準の人型骨格の名前に寄せる（docs/rig-spec.md）。three.js では Object3D.name に入れる
-const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'upperarm_l', 'upperarm_r'];
+const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r',
+  'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'];
+// ひじ・手・足首・つま先は、計算で作る姿勢では曲げない（00276）。Blender の動き（05b-rig-motion.js）とモーションビューワーで使う
 // ソケット（演出を付ける位置）の名前。どちらのフレームにも必ずある。見た目だけで、ゲームの判定には使わない
 const RIG_SOCKETS = [
   'core',                                         // 胴の中心（root から高さ TORSO_CORE_Y）
@@ -177,6 +179,17 @@ function buildMechRig(palette, style = 'VANGUARD') {
     return pivot;
   }
 
+  // 関節を1つ足す（位置は親の座標）
+  function addJoint(parent, name, x, y, z) { const g = new THREE.Group(); g.name = name; g.position.set(x, y, z); parent.add(g); return g; }
+  // 腕: ひじ・手首。銃とブレードは手に付ける。(ey, ez)・(wy, wz) は腕の付け根から見た位置
+  function addArmJoints(armGroup, sfx, ey, ez, wy, wz) {
+    const lower = addJoint(armGroup, `lowerarm_${sfx}`, 0, ey, ez);
+    const hand = addJoint(lower, `hand_${sfx}`, 0, wy - ey, wz - ez);
+    // 腕の付け根の座標で置いた部品を、ひじから先・手へ移す
+    const attach = (o, joint) => { o.position.y -= joint === hand ? wy : ey; o.position.z -= joint === hand ? wz : ez; joint.add(o); };
+    return { lower, hand, attach };
+  }
+
   const pelvisGroup = new THREE.Group();
   pelvisGroup.position.y = 0.84;
   root.add(pelvisGroup);
@@ -228,10 +241,18 @@ function buildMechRig(palette, style = 'VANGUARD') {
       calfThruster.position.set(0, -0.14, 0.20);
       shinGroup.add(calfThruster);
 
-      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.54), accentMat);
-      foot.position.set(0, -0.40, -0.08);
+      // 足は足首とつま先で曲がるように、つま先の関節（すねから z=-0.19）で前後に分ける
+      const sfx = side < 0 ? 'l' : 'r';
+      const footJoint = addJoint(shinGroup, `foot_${sfx}`, 0, -0.32, 0.07);
+      const ballJoint = addJoint(footJoint, `ball_${sfx}`, 0, -0.06, -0.26);
+      const foot = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.38), accentMat);
+      foot.position.set(0, -0.08, -0.07);
       foot.castShadow = true;
-      shinGroup.add(foot);
+      footJoint.add(foot);
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.16), accentMat);
+      toe.position.set(0, -0.02, -0.08);
+      toe.castShadow = true;
+      ballJoint.add(toe);
       const anchor = nameSocket(makeHeelAnchor(shinGroup, 0.17), `heel_anchor_${side < 0 ? 'l' : 'r'}`);
       legPivot.name = `thigh_${side < 0 ? 'l' : 'r'}`;
       shinGroup.name = `calf_${side < 0 ? 'l' : 'r'}`;
@@ -285,35 +306,43 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightArmGroup.position.set(0.64, 0.38, 0);
     torsoPivot.add(rightArmGroup);
 
-    const rArm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.54, 0.24), subMat);
-    rArm.position.set(0, -0.26, -0.04);
-    rightArmGroup.add(rArm);
+    const rightArm = addArmJoints(rightArmGroup, 'r', -0.25, 0.03, -0.44, -0.05);
+    const rUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.24), subMat);   // ひじ（y=-0.25）で上下に分ける
+    rUpper.position.set(0, -0.12, -0.04);
+    rightArmGroup.add(rUpper);
+    const rFore = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.28, 0.24), subMat);
+    rFore.position.set(0, -0.39, -0.04);
+    rightArm.attach(rFore, rightArm.lower);
 
     rightGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.15), darkFrameMat);
     rightGunMesh.position.set(0, -0.44, -0.58);
-    rightArmGroup.add(rightGunMesh);
+    rightArm.attach(rightGunMesh, rightArm.hand);
 
     rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.48, -1.12);
-    rightArmGroup.add(rightBladeMesh);
+    rightArm.attach(rightBladeMesh, rightArm.hand);
 
     leftArmGroup = new THREE.Group();
     leftArmGroup.position.set(-0.64, 0.38, 0);
     torsoPivot.add(leftArmGroup);
 
-    const lArm = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.54, 0.24), subMat);
-    lArm.position.set(0, -0.26, -0.04);
-    leftArmGroup.add(lArm);
+    const leftArm = addArmJoints(leftArmGroup, 'l', -0.25, 0.03, -0.44, -0.05);
+    const lUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.26, 0.24), subMat);   // ひじ（y=-0.25）で上下に分ける
+    lUpper.position.set(0, -0.12, -0.04);
+    leftArmGroup.add(lUpper);
+    const lFore = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.28, 0.24), subMat);
+    lFore.position.set(0, -0.39, -0.04);
+    leftArm.attach(lFore, leftArm.lower);
 
     leftGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 0.96), darkFrameMat);
     leftGunMesh.position.set(0, -0.44, -0.48);
-    leftArmGroup.add(leftGunMesh);
+    leftArm.attach(leftGunMesh, leftArm.hand);
 
     leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.48, -1.12);
-    leftArmGroup.add(leftBladeMesh);
+    leftArm.attach(leftBladeMesh, leftArm.hand);
 
     [-1, 1].forEach((side) => {
       const binderPivot = new THREE.Group();
@@ -413,21 +442,24 @@ function buildMechRig(palette, style = 'VANGUARD') {
 
       const rollerWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.08, 12), darkFrameMat);
       rollerWheel.rotation.z = Math.PI / 2;
-      rollerWheel.position.set(side * 0.13, -0.34, 0.16);
-      shinGroup.add(rollerWheel);
+      const sfx = side < 0 ? 'l' : 'r';
+      const footJoint = addJoint(shinGroup, `foot_${sfx}`, 0, -0.34, 0.13);
+      const ballJoint = addJoint(footJoint, `ball_${sfx}`, 0, -0.06, -0.24);
+      rollerWheel.position.set(side * 0.13, 0, 0.03);
+      footJoint.add(rollerWheel);
 
       const footCore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.10, 0.44), darkFrameMat);
-      footCore.position.set(0, -0.40, -0.02);
+      footCore.position.set(0, -0.06, -0.15);
       footCore.castShadow = true;
-      shinGroup.add(footCore);
+      footJoint.add(footCore);
 
       const toeGuard = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.09, 0.26), mainMat);
-      toeGuard.position.set(0, -0.40, -0.24);
-      shinGroup.add(toeGuard);
+      toeGuard.position.set(0, 0, -0.13);
+      ballJoint.add(toeGuard);
 
       const heelClaw = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.10, 0.22), accentMat);
-      heelClaw.position.set(0, -0.40, 0.22);
-      shinGroup.add(heelClaw);
+      heelClaw.position.set(0, -0.06, 0.09);
+      footJoint.add(heelClaw);
       const anchor = nameSocket(makeHeelAnchor(shinGroup, 0.24), `heel_anchor_${side < 0 ? 'l' : 'r'}`);
       legPivot.name = `thigh_${side < 0 ? 'l' : 'r'}`;
       shinGroup.name = `calf_${side < 0 ? 'l' : 'r'}`;
@@ -512,43 +544,45 @@ function buildMechRig(palette, style = 'VANGUARD') {
     rightArmGroup.position.set(0.68, 0.38, 0);
     torsoPivot.add(rightArmGroup);
 
+    const rightArm = addArmJoints(rightArmGroup, 'r', -0.28, 0.03, -0.47, -0.05);
     const rUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.30, 0.24), darkFrameMat);
     rUpper.position.set(0, -0.15, 0);
     rightArmGroup.add(rUpper);
 
     const rFore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.28), mainMat);
     rFore.position.set(0, -0.42, -0.06);
-    rightArmGroup.add(rFore);
+    rightArm.attach(rFore, rightArm.lower);
 
     rightGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 1.30), darkFrameMat);
     rightGunMesh.position.set(0, -0.50, -0.66);
-    rightArmGroup.add(rightGunMesh);
+    rightArm.attach(rightGunMesh, rightArm.hand);
 
     rightBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     rightBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), rightBladeMat);
     rightBladeMesh.position.set(0, -0.52, -1.16);
-    rightArmGroup.add(rightBladeMesh);
+    rightArm.attach(rightBladeMesh, rightArm.hand);
 
     leftArmGroup = new THREE.Group();
     leftArmGroup.position.set(-0.68, 0.38, 0);
     torsoPivot.add(leftArmGroup);
 
+    const leftArm = addArmJoints(leftArmGroup, 'l', -0.28, 0.03, -0.47, -0.05);
     const lUpper = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.30, 0.24), darkFrameMat);
     lUpper.position.set(0, -0.15, 0);
     leftArmGroup.add(lUpper);
 
     const lFore = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.28), mainMat);
     lFore.position.set(0, -0.42, -0.06);
-    leftArmGroup.add(lFore);
+    leftArm.attach(lFore, leftArm.lower);
 
     leftGunMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.02), darkFrameMat);
     leftGunMesh.position.set(0, -0.50, -0.52);
-    leftArmGroup.add(leftGunMesh);
+    leftArm.attach(leftGunMesh, leftArm.hand);
 
     leftBladeMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), transparent: true, opacity: 0.0 });
     leftBladeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 2.05), leftBladeMat);
     leftBladeMesh.position.set(0, -0.52, -1.16);
-    leftArmGroup.add(leftBladeMesh);
+    leftArm.attach(leftBladeMesh, leftArm.hand);
 
     [-0.26, 0.26].forEach((fx) => {
       const ventFin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.26), accentMat);
@@ -583,9 +617,9 @@ function buildMechRig(palette, style = 'VANGUARD') {
   leftArmGroup.name = 'upperarm_l';
   rightArmGroup.name = 'upperarm_r';
   // ソケット: 銃口は銃の先端、ブレードは刃の付け根、胴の中心、背部の噴射口と航跡の起点
-  for (const [armGroup, gun, blade, sfx] of [[leftArmGroup, leftGunMesh, leftBladeMesh, 'l'], [rightArmGroup, rightGunMesh, rightBladeMesh, 'r']]) {
-    addSocket(armGroup, `muzzle_${sfx}`, gun.position.x, gun.position.y, gun.position.z - gun.geometry.parameters.depth / 2);
-    addSocket(armGroup, `blade_${sfx}`, blade.position.x, blade.position.y, blade.position.z + blade.geometry.parameters.depth / 2);
+  for (const [gun, blade, sfx] of [[leftGunMesh, leftBladeMesh, 'l'], [rightGunMesh, rightBladeMesh, 'r']]) {
+    addSocket(gun.parent, `muzzle_${sfx}`, gun.position.x, gun.position.y, gun.position.z - gun.geometry.parameters.depth / 2);
+    addSocket(blade.parent, `blade_${sfx}`, blade.position.x, blade.position.y, blade.position.z + blade.geometry.parameters.depth / 2);
   }
   addSocket(root, 'core', 0, TORSO_CORE_Y, 0);
   backThrusters.forEach((t) => {
@@ -609,6 +643,8 @@ function buildMechRig(palette, style = 'VANGUARD') {
   scene.add(root);
   return {
     boundRadius,
+    motionRest: captureRigRest(root),   // 基準の姿勢（05b-rig-motion.js）
+    motionStash: null,
     root,
     style,
     pelvisGroup,
@@ -741,6 +777,7 @@ function applyWreckCollapsePose(rig, t, side = 1) {
 function clearWreckCollapsePose(rig) {
   if (!rig || !rig.wreckFrom) return;
   rig.wreckFrom = null;
+  restoreRigMotion(rig);   // 撃破の直前に重ねていた Blender の動きも外す（05b-rig-motion.js）
   for (const leg of [rig.leftLeg, rig.rightLeg]) { leg.legPivot.rotation.x = 0; leg.shinGroup.rotation.x = 0; }
   rig.pelvisGroup.position.y = 0.84;
   rig.torsoPivot.rotation.x = 0;

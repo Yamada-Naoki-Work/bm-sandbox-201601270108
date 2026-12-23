@@ -17,6 +17,7 @@ const GAME_PARTS = [
   'js/game/02d-arena-environment.js',
   'js/game/03-range-visuals.js',
   'js/game/04-weapon-radial.js',
+  'js/game/05b-rig-motion.js',
   'js/game/05-mech-rig.js',
   'js/game/06-world-effects.js',
   'js/game/07-ground-friction.js',
