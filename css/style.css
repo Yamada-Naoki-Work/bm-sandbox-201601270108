@@ -709,6 +709,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 /* パイロット登録・操作設定（横並び） */
 .menu-sub-row { width: 100%; display: flex; gap: 8px; }
+/* ボタン名の下に添える小さな説明（カルネ） */
+.menu-area-btn-desc { display: block; white-space: pre-line; margin-top: 2px; font-size: 9px; font-weight: 600; line-height: 1.25; letter-spacing: 0; opacity: 0.75; }
 /* 共有・その他（押したときだけ開く） */
 .menu-more-btn {
   align-self: center; padding: 4px 12px; border: none; background: none; cursor: pointer;

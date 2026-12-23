@@ -41,7 +41,7 @@ js/12-mode-state.js         120秒モード・ハイスコア
 js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD・自機の円環ゲージの値（位置は 15-overlay2d.js）
 js/14-weapons-config.js     武器名の表示補助・チューニング値・トースト表示
 js/14b-emblem.js            エンブレムのデータ（パーツ・色・数値と文字列の変換）と描画
-js/15-pilot-profile.js      パイロット登録（パイロット名・機体名・エンブレム8種）とインゲームの常時表示
+js/15-pilot-profile.js      アクター登録（アクター名・機体名・エンブレム8種）とインゲームの常時表示
 js/16-home-install.js       メインメニューの「ホーム画面に追加」（manifest.webmanifest・icons/ を使う）
 js/17-version-check.js      起動時に最新版（version.json）と比べ、古ければ読み直す
 js/lib/qrcode.js            QRコード生成ライブラリ（Kazuhiko Arase, MIT。tools/net-spike と同じもの）
@@ -51,9 +51,9 @@ js/20-net-link.js           対人VS（ローカル通信）: メニューのウ
 js/21-param-editor.js       パラメータエディタ（開発者向け）: 武器・機体の数値をその場で変え、端末に保存し、表を書き出す
 js/19-controls-settings.js  操作設定（上下入力の反転。メインメニューとインゲームの設定から開く。localStorage に保存）
 js/23-social-data.js        ソーシャル機能の土台（プレイヤーID・署名・カード・接触記録・マージ・絆と関係の計算・引き継ぎ用の書き出し）
-js/24-social-demo.js        コミュニティマップの試作用の架空プレイヤー（対人VS とつないだら削除する）
-js/25-social-map.js         コミュニティマップ（自分を中心にしたつながりの表示・広がりの再生）
-js/26-social-list.js        プレイヤーリスト（コミュニティ画面の「リスト」。並べ替え・絞り込み・検索・今回の変化）
+js/24-social-demo.js        カルネのマップの試作用の架空プレイヤー（対人VS とつないだら削除する）
+js/25-social-map.js         カルネのマップ（自分を中心にしたつながりの表示・広がりの再生）
+js/26-social-list.js        プレイヤーリスト（カルネの画面の「リスト」。並べ替え・絞り込み・検索・今回の変化）
 js/27-emblem-editor.js      エンブレムエディタ（パーツを最大16枚重ねて作る）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト

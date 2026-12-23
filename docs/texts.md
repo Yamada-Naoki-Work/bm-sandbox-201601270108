@@ -65,10 +65,11 @@
 | menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
 | menu.loading | NOW LOADING… | NOW LOADING… |
 | menu.more | 共有・その他 | Share & more |
-| menu.pilot_btn | パイロット登録 | Pilot registration |
+| menu.pilot_btn | アクター登録 | Actor registration |
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |
 | menu.controls_btn | 操作設定 | Controls |
-| menu.community_btn | コミュニティ | Community |
+| menu.community_btn | カルネ | C.A.R.N.E.T. |
+| menu.community_desc | 戦った相手との\nつながり | The people you have fought |
 | menu.share_btn | QRコードで遊んでもらう | Share via QR code |
 | menu.netspike_btn | 通信検証ページのQR | Network test page QR |
 | share.title | QRコードで遊んでもらう | Share via QR code |
@@ -163,11 +164,11 @@
 | net.err_need_answer | これは招待のQRです。相手の画面の返事QRを読んでください | This is an invite QR. Scan the reply QR on the other screen |
 | fb.net_start | 対人VS 開始！ {area} | VS battle start! {area} |
 
-## コミュニティマップ
+## カルネ（C.A.R.N.E.T.。つながりのマップとリスト）
 
 | キー | ja | en |
 |---|---|---|
-| social.title | コミュニティ | Community |
+| social.title | カルネ | C.A.R.N.E.T. |
 | social.people | 人を観測 | observed |
 | social.met | 会った人 | Met |
 | social.fof | 友人の友人 | Friends of friends |
@@ -252,13 +253,13 @@
 | emblemed.w | 横幅 | Width |
 | emblemed.h | 高さ | Height |
 
-## パイロット登録
+## アクター登録
 
 | キー | ja | en |
 |---|---|---|
-| pilot.title | パイロット登録 | PILOT REGISTRATION |
-| pilot.desc | パイロット名と機体名を入力し、エンブレムを選んでください | Enter your pilot name and mech name, then choose an emblem |
-| pilot.name_label | パイロット名 | Pilot name |
+| pilot.title | アクター登録 | ACTOR REGISTRATION |
+| pilot.desc | アクター名と機体名を入力し、エンブレムを選んでください | Enter your actor name and mech name, then choose an emblem |
+| pilot.name_label | アクター名 | Actor name |
 | pilot.mech_label | バリスティック・メサイア名 | Ballistic Messiah name |
 | pilot.name_ph | 例：カナタ | e.g. KANATA |
 | pilot.mech_ph | 例：アーク・ゼロ | e.g. ARC ZERO |
@@ -266,7 +267,7 @@
 | pilot.too_long | 全角13文字（半角26文字）以内で入力してください | Use up to 13 full-width (26 half-width) characters |
 | pilot.emblem_label | エンブレム | Emblem |
 | pilot.ok | 決定 | CONFIRM |
-| pilot.default_pilot | 名無しのパイロット | NAMELESS PILOT |
+| pilot.default_pilot | 名無しのアクター | NAMELESS ACTOR |
 | pilot.default_mech | バリスティック・メサイア | BALLISTIC MESSIAH |
 | pilot.optional | 未入力でも始められます | You can leave these blank |
 | emblem.1 | 翼剣 | Winged Blade |
@@ -402,7 +403,7 @@
 |---|---|---|
 | respawn.engage_ready | -ENGAGE READY- | -ENGAGE READY- |
 | respawn.killed_by | KILLED BY | KILLED BY |
-| rival.pilot | クロウ | Crow |
+| rival.pilot | 名無しのアクター | NAMELESS ACTOR |
 | rival.mech | TA-17 雷電 | TA-17 RAIDEN |
 | weather.night | 夜の曇天 | Overcast night |
 | weather.dusk | 夕方の曇天 | Overcast dusk |

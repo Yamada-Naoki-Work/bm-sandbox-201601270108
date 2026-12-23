@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00275.20261223_20-15-02">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00276.20261223_20-27-44">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -132,9 +132,9 @@
         </div>
         <!-- 設定（よく使う）: パイロット登録・操作設定 -->
         <div class="menu-sub-row">
-          <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">パイロット登録</button>
+          <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">アクター登録</button>
           <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
-          <button type="button" class="menu-area-btn" id="menuCommunityBtn" data-i18n="menu.community_btn">コミュニティ</button>
+          <button type="button" class="menu-area-btn" id="menuCommunityBtn"><span data-i18n="menu.community_btn">カルネ</span><span class="menu-area-btn-desc" data-i18n="menu.community_desc">戦った相手との&#10;つながり</span></button>
         </div>
         <!-- 共有・その他（押したときだけ開く）: ホーム画面に追加・QR・通信検証・エラーログ -->
         <button type="button" class="menu-more-btn" id="menuMoreBtn" aria-expanded="false" aria-controls="menuMorePanel" data-i18n="menu.more">共有・その他</button>
@@ -153,11 +153,11 @@
     <!-- パイロット登録（メインメニューの初回表示時・メニューのボタンから。js/15-pilot-profile.js） -->
     <div class="pilot-setup-overlay" id="pilotSetupOverlay" role="dialog" aria-modal="true" aria-labelledby="pilotSetupTitle">
       <div class="pilot-setup-card">
-        <div class="pilot-setup-title" id="pilotSetupTitle" data-i18n="pilot.title">パイロット登録</div>
-        <div class="pilot-setup-desc" data-i18n="pilot.desc">パイロット名と機体名を入力し、エンブレムを選んでください</div>
+        <div class="pilot-setup-title" id="pilotSetupTitle" data-i18n="pilot.title">アクター登録</div>
+        <div class="pilot-setup-desc" data-i18n="pilot.desc">アクター名と機体名を入力し、エンブレムを選んでください</div>
         <div class="pilot-setup-desc" data-i18n="pilot.optional">未入力でも始められます</div>
         <label class="pilot-field">
-          <span class="pilot-field-head"><span data-i18n="pilot.name_label">パイロット名</span><span class="pilot-count" id="pilotNameCount"></span></span>
+          <span class="pilot-field-head"><span data-i18n="pilot.name_label">アクター名</span><span class="pilot-count" id="pilotNameCount"></span></span>
           <input type="text" class="pilot-input" id="pilotNameInput" autocomplete="off" enterkeyhint="next">
         </label>
         <label class="pilot-field">
@@ -275,7 +275,7 @@
       <canvas class="community-canvas" id="communityCanvas"></canvas>
       <div class="community-head" id="communityHead">
         <div class="community-head-row">
-          <div class="community-title" id="communityTitle" data-i18n="social.title">コミュニティ</div>
+          <div class="community-title" id="communityTitle" data-i18n="social.title">カルネ</div>
           <div class="community-tabs" id="communityTabs">
             <button type="button" class="selected" data-view="map" aria-pressed="true" data-i18n="social.tab_map">マップ</button>
             <button type="button" data-view="list" aria-pressed="false" data-i18n="social.tab_list">リスト</button>
@@ -836,7 +836,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00275.20261223_20-15-02</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00276.20261223_20-27-44</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -852,36 +852,36 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
 
-  <script src="js/07b-hud-layout.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/08-rng.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00275.20261223_20-15-02"></script>
+  <script src="js/07b-hud-layout.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00276.20261223_20-27-44"></script>
 </body>
 </html>

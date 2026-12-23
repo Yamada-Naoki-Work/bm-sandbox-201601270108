@@ -1,3 +1,8 @@
+Ver.1.02.00276.20261223_20-27-44
+- Renamed to match the story: "Community" is now "C.A.R.N.E.T." and pilots are now called "actors" (registration, name field and default name).
+- The menu button has a short description: the people you have fought.
+- The rival in single player is now shown as "NAMELESS ACTOR" instead of "Crow". Saved names and emblems are unchanged.
+
 Ver.1.02.00275.20261223_20-15-02
 - New developer tool (tools/blender): exports the current mechs to Blender with the standard Rigify humanoid skeleton, a control rig and all 22 game motions. The game itself has not changed.
 
