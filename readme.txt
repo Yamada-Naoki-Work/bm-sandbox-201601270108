@@ -1,3 +1,7 @@
+Ver.1.02.00286.20261223_22-21-11
+- Prototype: a firing lesson in Controls, which also follows straight on from "Fit to your fingers". Your mech fires by itself when it can, so the lesson teaches how to make that happen, in four short scenes: lock on by looking, get within range, clear the line of fire, and keep moving because hits push the sights back.
+- Shion only says why the mech cannot fire yet and what to do. You cannot be shot down, and every scene can be finished.
+
 Ver.1.02.00285.20261223_22-15-22
 - VS (local) sync tuned from the device log (iPhone x2, 30 s): RTT 6 ms median, but some packets arrive 25-39 ms late every 1-2 s
 - Snapshots are now sent every 3 simulation steps (exactly 20 Hz) instead of by milliseconds (the log showed a 50/67 ms mix), and at once when a mech is destroyed or respawns (respawn reached the guest 62 ms late before). Aim packets every 2 steps (exactly 30 Hz; they were effectively 20 Hz)

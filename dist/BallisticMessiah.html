@@ -589,6 +589,10 @@ body.finger-tune .finger-tune-bar { display: flex; }
 .finger-tune-quit { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(var(--c-slate-400), 0.6); background: rgba(var(--c-slate-800), 0.8); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; }
 body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tune #hudBtnRow1, body.finger-tune #actionToast { visibility: hidden; pointer-events: none; }
 @media (orientation: landscape) { .finger-tune-bar { top: calc(env(safe-area-inset-top, 0px) + 40px); } }
+/* 射撃の練習（js/game/16f-fire-lesson.js）: 場面が替わるときの短い暗転 */
+.lesson-cut { position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+.lesson-cut.on { animation: lessonCut 0.45s ease-out; }
+@keyframes lessonCut { from { background-color: rgb(var(--c-slate-950)); } to { background-color: transparent; } }
 #fingerResultSay { white-space: pre-line; font-size: 13px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
 .finger-score { display: flex; justify-content: center; gap: 28px; text-align: center; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-400)); }
 .finger-score b { display: block; font-size: 24px; color: rgb(var(--c-slate-300)); }
@@ -2962,6 +2966,7 @@ body.killcam .reticle-box { visibility: hidden; }
     </div>
 
     <!-- 指の癖の調整（js/game/16e-finger-tune.js）: 調整中の進み具合と、結果のウィンドウ -->
+    <div class="lesson-cut" id="lessonCut"></div>
     <div class="finger-tune-bar" id="fingerTuneBar">
       <div class="finger-tune-step" id="fingerTuneStep"></div>
       <div class="finger-tune-dots" id="fingerTuneDots"></div>
@@ -3004,6 +3009,14 @@ body.killcam .reticle-box { visibility: hidden; }
             <button type="button" class="controls-toggle" id="fingerTuneBtn" disabled data-wait-load data-i18n="finger.start">始める</button>
             <button type="button" class="controls-toggle" id="fingerResetBtn" data-i18n="finger.reset">標準に戻す</button>
           </div>
+        </div>
+        <!-- 射撃の練習（試作。js/game/16f-fire-lesson.js） -->
+        <div class="controls-row">
+          <div class="controls-row-text">
+            <div class="controls-row-label" data-i18n="lesson.label">射撃の練習（試作）</div>
+            <div class="controls-row-desc" data-i18n="lesson.desc">機体が撃てる場所の作り方を、動いて覚えます</div>
+          </div>
+          <button type="button" class="controls-toggle" id="fireLessonBtn" disabled data-wait-load data-i18n="finger.start">始める</button>
         </div>
         <button type="button" class="pilot-setup-ok" id="controlsCloseBtn" data-i18n="common.close">閉じる</button>
       </div>
@@ -3592,7 +3605,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00285.20261223_22-15-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00286.20261223_22-21-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3732,6 +3745,16 @@ const BM_TEXTS = {
     'call.guerrilla_kill_8': 'あいつだけ別格だ。\n妬ましいほどにな……。',
     'call.hq_start_120': '制限時間は120秒。\n一機でも多く撃墜しろ。',
     'call.hq_start_test': 'こちら司令部。\nテスト演習を開始する。',
+    'call.lesson_clear': '射線が、通りました。',
+    'call.lesson_done': '撃破を、確認しました。',
+    'call.lesson_end': '撃つのは、機体です。\n撃てる場所へは、あなたが。',
+    'call.lesson_evade': '撃ってきます。\n横へ、避けてください。',
+    'call.lesson_far': 'ここからは、届きません。\n寄ってください。',
+    'call.lesson_hit': '当たると、照準が戻されます。\n動き続けてください。',
+    'call.lesson_look': 'あの標的を、見てください。',
+    'call.lesson_near': '届きます。\nそのまま、待ってください。',
+    'call.lesson_wait': '照準を、合わせています。\n重なれば、機体が撃ちます。',
+    'call.lesson_wall': '壁に、遮られています。\n横へ、避けてください。',
     'call.tune_down': '後ろへ、下がってください。',
     'call.tune_hello': 'はじめまして。\nあなたの動かし方を、教えてください。',
     'call.tune_hint_flick': '行きたいほうへ、\n指で払ってください。',
@@ -3968,6 +3991,9 @@ const BM_TEXTS = {
     'intro.notice_body': 'このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。',
     'intro.notice_title': '注意',
     'intro.tap_to_start': 'TAP TO START',
+    'lesson.desc': '機体が撃てる場所の作り方を、動いて覚えます',
+    'lesson.label': '射撃の練習（試作）',
+    'lesson.step': '射撃 {n}/{all}',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
     'lock.locked_label': 'LOCKED',
@@ -4356,6 +4382,16 @@ const BM_TEXTS = {
     'call.guerrilla_kill_8': 'He is in a class of his own.\nI almost envy him...',
     'call.hq_start_120': 'Time limit: 120 seconds.\nTake down as many as you can.',
     'call.hq_start_test': 'HQ here.\nStarting the test drill.',
+    'call.lesson_clear': 'The line of fire is clear.',
+    'call.lesson_done': 'Target down, confirmed.',
+    'call.lesson_end': 'The mech does the firing.\nYou take it to where it can.',
+    'call.lesson_evade': 'It is firing at you.\nPlease dodge to the side.',
+    'call.lesson_far': 'It is out of reach.\nPlease move closer.',
+    'call.lesson_hit': 'Each hit pushes the sights back.\nPlease keep moving.',
+    'call.lesson_look': 'Please look at that target.',
+    'call.lesson_near': 'In range.\nPlease hold there.',
+    'call.lesson_wait': 'Aligning the sights.\nWhen they meet, the mech fires.',
+    'call.lesson_wall': 'The wall is in the way.\nPlease dodge to the side.',
     'call.tune_down': 'Please fall back.',
     'call.tune_hello': 'Nice to meet you.\nShow me how you move.',
     'call.tune_hint_flick': 'Flick your finger\nthe way you want to go.',
@@ -4592,6 +4628,9 @@ const BM_TEXTS = {
     'intro.notice_body': 'This app is a prototype under development. Please do not distribute it to anyone outside ILCA.',
     'intro.notice_title': 'Notice',
     'intro.tap_to_start': 'TAP TO START',
+    'lesson.desc': 'Learn by moving how to let your mech fire',
+    'lesson.label': 'Firing lesson (prototype)',
+    'lesson.step': 'Firing {n}/{all}',
     'lock.capturing_label': 'LOCK: CAPTURING',
     'lock.capturing_tag': 'CAPTURING {pct}%',
     'lock.locked_label': 'LOCKED',
@@ -4955,14 +4994,14 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
@@ -9831,6 +9870,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const tune = document.getElementById('fingerTuneBtn');
   if (tune) tune.addEventListener('click', () => {
     if (startFingerTune()) document.getElementById('controlsOverlay').classList.remove('open');
+  });
+  const lesson = document.getElementById('fireLessonBtn');   // 射撃の練習（game/16f-fire-lesson.js）
+  if (lesson) lesson.addEventListener('click', () => {
+    if (startFireLesson()) document.getElementById('controlsOverlay').classList.remove('open');
   });
   const reset = document.getElementById('fingerResetBtn');
   if (reset) reset.addEventListener('click', () => { resetFingerParams(); renderControlSettings(); });
@@ -30795,6 +30838,47 @@ const ENEMY_CONFIGS_BY_AREA = {
   ]
 };
 
+// 地上の敵メカ1機を作る（cfg は ENEMY_CONFIGS_BY_AREA の形。射撃の練習の標的 16f-fire-lesson.js も使う）
+function createGroundEnemyUnit(cfg, idx) {
+  const rig = buildMechRig(cfg.palette, cfg.style);
+  const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
+  const enemy = {
+    kind: 'MECH',
+    id: idx + 1,
+    name: cfg.name,
+    homeX: cfg.x,
+    homeZ: cfg.z,
+    patrolR: cfg.patrolR,
+    phase: idx * 2.1,
+    pos: new THREE.Vector3(cfg.x, spawnY, cfg.z),
+    vel: new THREE.Vector3(),
+    yaw: 0,
+    hp: cfg.hp,
+    maxHp: cfg.hp,
+    alive: true,
+    respawnTimer: 0,
+    hitRadius: ENEMY_HIT_RADIUS,
+    wreckTimer: 0,
+    wreckRadius: 0,
+    wreckSparkTimer: 0,
+    falling: false,
+    blown: false,
+    dropVy: 0,
+    fireCooldown: 1.5 + idx * 0.7,
+    fireRate: cfg.fireRate,
+    grenadeReloadTimer: 2.2 + idx * 1.1,
+    hitFlash: 0,
+    prevVelX: 0,
+    prevVelZ: 0,
+    frictionSparkAcc: 0,
+    frictionDustAcc: 0,
+    rig,
+    trailSet: createFighterMechTrailSet(false)
+  };
+  rig.root.position.copy(enemy.pos);
+  return enemy;
+}
+
 function spawnEnemies() {
   for (const e of enemies) {
     if (e.trailSet) {
@@ -30818,45 +30902,7 @@ function spawnEnemies() {
     return;
   }
   const configs = ENEMY_CONFIGS_BY_AREA[currentAreaKey] || ENEMY_CONFIGS_BY_AREA.TEST_ARENA;
-  configs.forEach((cfg, idx) => {
-    const rig = buildMechRig(cfg.palette, cfg.style);
-    const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
-    const enemy = {
-      kind: 'MECH',
-      id: idx + 1,
-      name: cfg.name,
-      homeX: cfg.x,
-      homeZ: cfg.z,
-      patrolR: cfg.patrolR,
-      phase: idx * 2.1,
-      pos: new THREE.Vector3(cfg.x, spawnY, cfg.z),
-      vel: new THREE.Vector3(),
-      yaw: 0,
-      hp: cfg.hp,
-      maxHp: cfg.hp,
-      alive: true,
-      respawnTimer: 0,
-      hitRadius: ENEMY_HIT_RADIUS,
-      wreckTimer: 0,
-      wreckRadius: 0,
-      wreckSparkTimer: 0,
-      falling: false,
-      blown: false,
-      dropVy: 0,
-      fireCooldown: 1.5 + idx * 0.7,
-      fireRate: cfg.fireRate,
-      grenadeReloadTimer: 2.2 + idx * 1.1,
-      hitFlash: 0,
-      prevVelX: 0,
-      prevVelZ: 0,
-      frictionSparkAcc: 0,
-      frictionDustAcc: 0,
-      rig,
-      trailSet: createFighterMechTrailSet(false)
-    };
-    rig.root.position.copy(enemy.pos);
-    enemies.push(enemy);
-  });
+  configs.forEach((cfg, idx) => enemies.push(createGroundEnemyUnit(cfg, idx)));
   const droneConfigs = DRONE_CONFIGS_BY_AREA[currentAreaKey] || DRONE_CONFIGS_BY_AREA.TEST_ARENA;
   droneConfigs.forEach((cfg, idx) => enemies.push(createDroneUnit(cfg, configs.length + idx + 1)));
   if (rivalSummoned) enemies.push(createRivalUnit());
@@ -34988,7 +35034,7 @@ function updateLongTapInput(now) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;
     if (drift < LONG_TAP_MAX_DRIFT && input.totalTravel <= LONG_TAP_MAX_TRAVEL) {
-      if (elapsedMs >= LONG_TAP_DURATION) {
+      if (elapsedMs >= LONG_TAP_DURATION && !fireLesson.active) {   // 射撃の練習では長押し（安定射撃モード）を使わない
         input.longTapFired = true;
         input.mode = 'LONG_TAP';
         const res = handleLongPressDestination(input.startX, input.startY);
@@ -35642,6 +35688,7 @@ function updateSimulation(dt, elapsedSec) {
   updateStatusHud(dt);
   updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
+  if (fireLesson.active) updateFireLesson(dt);   // 射撃の練習（16f-fire-lesson.js）
 }
 
 // ============================================================================
@@ -38329,6 +38376,7 @@ const GUERRILLA_KILL_CALLS = [
 ];
 let lastGuerrillaCallIdx = -1;
 function showGuerrillaKillComms() {
+  if (fireLesson.active) return;   // 射撃の練習の標的は喋らない（16f-fire-lesson.js）
   let idx = Math.floor(fxRandom() * GUERRILLA_KILL_CALLS.length);
   if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(fxRandom() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
   lastGuerrillaCallIdx = idx;
@@ -40228,8 +40276,8 @@ function buildHudLayoutExport() {
 //  - 相棒（シオン）は操作の名前を言わず、してほしい行動だけを頼む。頼んだ行動は1つなので、入れた動きが「何のつもり」かが分かる
 //  - 観測のあいだは、動きが標準の判定と違っても、機体は頼まれた行動をする（明らかに違う動きだけ採らず、2回続いたら言い方を変える）
 //  - 観測が終わったら値を学習し（19b-finger-profile.js の learnFingerParams）、いろいろ混ぜた「確認」はその値で判定する。最後に標準との比較を見せ、合わせるかを選ぶ
-//  - 敵のいないテストモードで動く。終わるとメインメニューへ戻る
-// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, startFingerTune, endFingerTune, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
+//  - 敵のいないテストモードで動く。結果を決めると射撃の練習（16f-fire-lesson.js）へ続く。途中でやめるとメインメニューへ戻る
+// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, enterTuneStage, leaveTuneStage, startFingerTune, endFingerTune, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -40251,19 +40299,32 @@ const FINGER_IDLE_HINT_MS = 7000;   // 何もしないでいると、動かし�
 const fingerEl = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- 始める・終わる
-function startFingerTune() {
-  if (fingerTune.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
-  const T = fingerTune;
-  T.saved = { attack: enemyAttackEnabled, rivalOnly: testRivalOnly, rival: rivalSummoned, area: currentAreaKey, viz: touchVizEnabled };
+// 練習の舞台（敵のいないテストモード）に入る・出る。射撃の練習（16f-fire-lesson.js）と共通。返り値は、出るときに戻す元の設定
+function enterTuneStage() {
+  const saved = { attack: enemyAttackEnabled, rivalOnly: testRivalOnly, rival: rivalSummoned, area: currentAreaKey, viz: touchVizEnabled };
   tuningDrawer.classList.remove('open');
   if (currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
   // 敵のいないテストモード
   enemyAttackEnabled = false; testRivalOnly = true; rivalSummoned = false;
   touchVizEnabled = true;
   startMode('TEST');
+  document.body.classList.add('finger-tune');
+  return saved;
+}
+function leaveTuneStage(S) {
+  clearTouchViz();
+  enemyAttackEnabled = S.attack; testRivalOnly = S.rivalOnly; rivalSummoned = S.rival; touchVizEnabled = S.viz;
+  document.body.classList.remove('finger-tune');
+  commsState.remaining = 0; commsHud.classList.add('hidden');
+  if (currentAreaKey !== S.area) switchBattleArea(S.area);
+  openMainMenu();
+}
+function startFingerTune() {
+  if (fingerTune.active || fireLesson.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
+  const T = fingerTune;
+  T.saved = enterTuneStage();
   T.active = true;
   T.landscape = layoutState.isLandscape;
-  document.body.classList.add('finger-tune');
   resetFingerTune();
   return true;
 }
@@ -40275,17 +40336,14 @@ function resetFingerTune() {
   waitFingerTune(FINGER_HELLO_SEC * 1000, askFinger);
   renderFingerBar();
 }
-function endFingerTune() {
-  const T = fingerTune, S = T.saved;
+// toLesson: 結果を決めたあとは、そのまま射撃の練習へ続ける。途中でやめたときはメニューへ
+function endFingerTune(toLesson = false) {
+  const T = fingerTune;
   if (!T.active) return;
   T.active = false; T.ptr = null; T.next = null;
-  clearTouchViz();
-  enemyAttackEnabled = S.attack; testRivalOnly = S.rivalOnly; rivalSummoned = S.rival; touchVizEnabled = S.viz;
-  document.body.classList.remove('finger-tune');
   fingerEl('fingerResultOverlay').classList.remove('open');
-  commsState.remaining = 0; commsHud.classList.add('hidden');
-  if (currentAreaKey !== S.area) switchBattleArea(S.area);
-  openMainMenu();
+  if (toLesson) startFireLesson(T.saved);
+  else leaveTuneStage(T.saved);
 }
 function waitFingerTune(ms, fn) { fingerTune.waitUntil = performance.now() + ms; fingerTune.next = fn; }
 
@@ -40444,13 +40502,13 @@ function buildFingerExport() {
     navigator.userAgent, `params ${JSON.stringify(T.params)}`, `std ${fingerScore(FINGER_DEFAULTS)} you ${fingerScore(T.params)} all ${T.samples.length} mix ${T.mixLog.filter(Boolean).length}/${T.mixLog.length}`,
     ...list, `raw ${JSON.stringify(pack)}`].join('\n');
 }
-fingerEl('fingerTuneQuitBtn').addEventListener('click', endFingerTune);
-fingerEl('fingerKeepBtn').addEventListener('click', endFingerTune);
+fingerEl('fingerTuneQuitBtn').addEventListener('click', () => { endFingerTune(); endFireLesson(); });
+fingerEl('fingerKeepBtn').addEventListener('click', () => endFingerTune(true));
 fingerEl('fingerRetryBtn').addEventListener('click', resetFingerTune);
 fingerEl('fingerApplyBtn').addEventListener('click', () => {
   saveFingerParams(fingerTune.landscape, fingerTune.params);
   renderControlSettings();
-  endFingerTune();
+  endFingerTune(true);
 });
 fingerEl('fingerCopyBtn').addEventListener('click', async () => {
   const text = buildFingerExport();
@@ -40466,6 +40524,172 @@ fingerEl('fingerCopyBtn').addEventListener('click', async () => {
     setTimeout(() => { fingerEl('fingerCopyBtn').textContent = tx('finger.copy'); }, 1500);
   }
 });
+
+// ============================================================================
+// 16f-fire-lesson.js
+// 射撃の練習（試作。「操作設定」→「射撃の練習」。指の癖の調整（16e-finger-tune.js）の結果を決めると、そのまま続く）
+//  - 撃つのは機体なので、撃ち方ではなく「撃てる状態の作り方」を4つの場面で体験させる
+//      ① 円に入れるとロックオンし、照準が重なると撃つ  ② 射程の外では撃たない  ③ 壁があると撃たない  ④ 被弾すると照準が戻される
+//  - 相棒（シオン）は、いま撃てない理由と、してほしい行動だけを言う。失敗は無い（自機は撃破されない）
+//  - 場面ごとに標的を1機だけ置く。武器は左右とも AR。長押し（安定射撃モード）と武器の換装は使わない
+// 主な定義: FIRE_LESSONS, fireLesson, startFireLesson, endFireLesson, startLessonScene, updateFireLesson
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const LESSON_X = 60;                // 標準アリーナの、遮蔽物の無い列
+// from: 自機の z、dist: 標的までの距離、turn: 標的を正面からずらす角度（度。右が正）、hp: 標的の HP
+const FIRE_LESSONS = [
+  { key: 'look', from: 80, dist: 55, turn: 14, hp: 350 },
+  { key: 'range', from: 100, beyond: 16, hp: 350 },                    // 距離は AR の最大射程＋beyond
+  { key: 'wall', from: 90, dist: 52, hp: 350, wall: { ahead: 24, w: 12, h: 11, d: 2 } },
+  { key: 'evade', from: 80, dist: 45, hp: 700, shoot: 0.5, ease: 15, shootEase: 1.4 }   // shoot: 標的が撃つ間隔（秒。立ったままだと照準がほぼ進まない）。ease 秒たったら shootEase に緩める
+];
+const LESSON_HINT = { look: 'call.tune_hint_look', far: 'call.tune_hint_near', wall: 'call.tune_hint_flick', evade: 'call.tune_hint_flick', hit: 'call.tune_hint_flick' };
+const LESSON_LINE_MIN_SEC = 1.4;    // 1つの言葉を出しておく最短の時間
+const LESSON_HINT_SEC = 8;          // 進まないとき、指の動かし方を言うまで
+const LESSON_NEXT_SEC = 2.6;        // 撃破してから次の場面まで（残骸の爆発を見せる）
+const LESSON_END_SEC = 4.5;
+const LESSON_MIN_HP = 0.4;          // 自機のアーマーはこの割合より減らない
+const LESSON_TARGET_PALETTE = { main: bmHex('slate-500'), sub: bmHex('slate-700'), accent: bmHex('amber-500'), visor: bmHex('amber-400') };
+
+const fireLesson = { active: false, saved: null, arms: null, scene: 0, target: null, line: '', lineAt: 0, t: 0, wait: 0, shotTimer: 0, hitTimer: 0, prevDef: 0, blocked: false, blockTimer: 0, wallBuilt: false, unlocked: 0 };
+
+function setLessonArms(left, right) {
+  equippedArms.LEFT = left; equippedArms.RIGHT = right;
+  syncRigArmWeapons();
+  rebuildWeaponRangeVisuals();
+}
+function startFireLesson(saved = null) {
+  const L = fireLesson;
+  if (L.active || fingerTune.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
+  L.saved = saved || enterTuneStage();
+  L.arms = { left: equippedArms.LEFT, right: equippedArms.RIGHT, auto: autoFire, inv: debugEnemyInvincible };
+  L.active = true;
+  autoFire = true; debugEnemyInvincible = false;
+  setLessonArms('AR', 'AR');
+  startLessonScene(0);
+  return true;
+}
+function endFireLesson() {
+  const L = fireLesson;
+  if (!L.active) return;
+  L.active = false; L.target = null;
+  autoFire = L.arms.auto; debugEnemyInvincible = L.arms.inv;
+  setLessonArms(L.arms.left, L.arms.right);
+  clearLessonWall();
+  resetAll();
+  leaveTuneStage(L.saved);
+}
+// 場面の壁を片付ける（アリーナを作り直す）
+function clearLessonWall() {
+  if (!fireLesson.wallBuilt) return;
+  fireLesson.wallBuilt = false;
+  applyBattleAreaEnvironment('TEST_ARENA');
+}
+
+function startLessonScene(i) {
+  const L = fireLesson, S = FIRE_LESSONS[i];
+  clearLessonWall();
+  resetAll();
+  Object.assign(L, { scene: i, line: '', lineAt: 0, t: 0, wait: 0, shotTimer: 0, hitTimer: 0, blocked: Boolean(S.wall), blockTimer: 0, unlocked: 0 });
+  mech.pos.set(LESSON_X, getGroundHeightAt(LESSON_X, S.from), S.from);
+  const dist = S.dist || Math.min(195, WEAPONS.AR.maxRange + S.beyond), a = (S.turn || 0) * Math.PI / 180;
+  const cfg = { name: 'TARGET', x: LESSON_X + Math.sin(a) * dist, z: S.from - Math.cos(a) * dist, patrolR: 0, hp: S.hp, fireRate: 9, style: 'IRONCLAD', palette: LESSON_TARGET_PALETTE };
+  L.target = createGroundEnemyUnit(cfg, 0);
+  L.target.yaw = Math.PI;
+  enemies.push(L.target);
+  if (S.wall) {
+    createObstacle(LESSON_X, S.from - S.wall.ahead, S.wall.w, S.wall.h, S.wall.d, false);
+    L.wallBuilt = true;
+  }
+  // ロックオンを覚えるのは①だけ。②からはロックオンした状態で始める（壁の向こうは自分では捕まえられない）
+  if (i > 0) resetLockState(L.target);
+  else mech.pitch = solvePitchForWorldTarget(getEnemyCoreCenter(L.target), getTargetHandedLayout(getViewportSize().w, getViewportSize().h).shoulder);   // 横に動かすだけで円に入る高さ
+  L.prevDef = mech.hp + mech.shield;
+  const cut = fingerEl('lessonCut');
+  cut.classList.remove('on'); void cut.offsetWidth; cut.classList.add('on');
+  fingerEl('fingerTuneStep').textContent = tx('lesson.step', { n: i + 1, all: FIRE_LESSONS.length });
+  renderLessonDots();
+  sayLesson(getLessonLine());
+}
+function renderLessonDots() {
+  const L = fireLesson, done = L.scene + (L.wait > 0 ? 1 : 0);
+  fingerEl('fingerTuneDots').innerHTML = FIRE_LESSONS.map((_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('');
+}
+
+function sayLesson(line) {
+  const L = fireLesson;
+  L.line = line; L.lineAt = L.t; L.hinted = false;
+  showComms(`call.lesson_${line}`, 999, undefined, 'callname.idol');
+}
+// いま言うこと: 撃てない理由か、待てば撃てること
+function getLessonLine() {
+  const L = fireLesson, key = FIRE_LESSONS[L.scene].key;
+  if (lockSystem.lockedTarget !== L.target) return 'look';
+  if (key === 'range') return L.target.pos.distanceTo(mech.pos) > WEAPONS.AR.maxRange ? 'far' : 'near';
+  if (key === 'wall') return L.blocked ? 'wall' : 'clear';
+  if (key === 'evade') return L.hitTimer > 0 ? 'hit' : 'evade';
+  return 'wait';
+}
+// 固定ステップごと（14-simulation.js の updateSimulation の最後）
+function updateFireLesson(dt) {
+  const L = fireLesson, S = FIRE_LESSONS[L.scene], e = L.target;
+  L.t += dt;
+  autoLevelIdleTimer = 0;   // 視点の高さを自動で戻さない（標的の高さに合わせてあるため）
+  // 自機は撃破されない。息切れもしない
+  const def = mech.hp + mech.shield;
+  if (def < L.prevDef - 0.5) L.hitTimer = 4;
+  L.hitTimer = Math.max(0, L.hitTimer - dt);
+  mech.hp = Math.max(mech.hp, mech.maxHp * LESSON_MIN_HP);
+  L.prevDef = mech.hp + mech.shield;
+  if (!mech.overheated) mech.boostGauge = Math.max(mech.boostGauge, 50);
+
+  if (L.wait > 0) {
+    L.wait -= dt;
+    if (L.wait > 0) return;
+    if (L.scene < FIRE_LESSONS.length - 1) startLessonScene(L.scene + 1);
+    else if (L.line !== 'end') { sayLesson('end'); L.wait = LESSON_END_SEC; }
+    else endFireLesson();
+    return;
+  }
+  if (!e.alive) {
+    e.respawnTimer = Infinity;
+    sayLesson('done');
+    L.wait = LESSON_NEXT_SEC;
+    renderLessonDots();
+    return;
+  }
+  if (S.wall) {
+    L.blockTimer -= dt;
+    if (L.blockTimer <= 0) {
+      L.blockTimer = 0.1;
+      L.blocked = !['LEFT', 'RIGHT'].some((arm) => { const p = computeShotPath(arm, WEAPONS.AR, e, mech); return p && p.clear; });
+    }
+    // 壁の裏にいるままロックオンを外したら、少しして戻す（自分では捕まえ直せないため）
+    L.unlocked = lockSystem.lockedTarget || !L.blocked ? 0 : L.unlocked + dt;
+    if (L.unlocked > 1.5) { resetLockState(e); L.unlocked = 0; }
+  }
+  if (S.shoot) {
+    L.shotTimer -= dt;
+    if (L.shotTimer <= 0) { L.shotTimer = L.t > S.ease ? S.shootEase : S.shoot; fireLessonTarget(e); }
+  }
+  const line = getLessonLine();
+  if (line !== L.line) { if (L.t - L.lineAt >= LESSON_LINE_MIN_SEC) sayLesson(line); }
+  else if (!L.hinted && LESSON_HINT[line] && L.t - L.lineAt > LESSON_HINT_SEC) {
+    L.hinted = true;
+    showComms(LESSON_HINT[line], 999, undefined, 'callname.idol');
+  }
+}
+// 標的の射撃: いまの位置を狙うだけなので、動いていれば当たらない
+function fireLessonTarget(e) {
+  const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
+  const aim = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  compensateBulletDrop(muzzle, aim, ENEMY_MECH_SHOT_SPEED);
+  const dir = aim.sub(muzzle).normalize();
+  spawnProjectile(muzzle, dir, ENEMY_MECH_SHOT_SPEED, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE, ENEMY_MECH_ENGAGE_RANGE);
+  spawnMuzzleFlash(muzzle, dir, ENEMY_PROJECTILE_IMPACT_FORCE);
+}
 
 // ============================================================================
 // 17-main-loop.js
@@ -40631,6 +40855,7 @@ const GAME_PARTS = [
   'js/game/16c-effect-viewer.js',
   'js/game/16d-hud-editor.js',
   'js/game/16e-finger-tune.js',
+  'js/game/16f-fire-lesson.js',
   'js/game/17-main-loop.js'
 ];
 

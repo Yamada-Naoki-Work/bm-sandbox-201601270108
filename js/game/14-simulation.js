@@ -670,7 +670,7 @@ function updateLongTapInput(now) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;
     if (drift < LONG_TAP_MAX_DRIFT && input.totalTravel <= LONG_TAP_MAX_TRAVEL) {
-      if (elapsedMs >= LONG_TAP_DURATION) {
+      if (elapsedMs >= LONG_TAP_DURATION && !fireLesson.active) {   // 射撃の練習では長押し（安定射撃モード）を使わない
         input.longTapFired = true;
         input.mode = 'LONG_TAP';
         const res = handleLongPressDestination(input.startX, input.startY);
@@ -1324,4 +1324,5 @@ function updateSimulation(dt, elapsedSec) {
   updateStatusHud(dt);
   updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
+  if (fireLesson.active) updateFireLesson(dt);   // 射撃の練習（16f-fire-lesson.js）
 }

@@ -87,6 +87,7 @@ js/game/16b-model-viewer.js モデル・モーションビューワー（開発�
 js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。ゲームの関数でエフェクトを出し、コマ送りで見る）
 js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
 js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。シオンの頼みに答える動きを見本に、判定の値を合わせる）
+js/game/16f-fire-lesson.js  射撃の練習（試作。指の癖の調整の続き。ロックオン・射程・射線・被弾の4場面）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
 tools/blender/                今の機体を Blender の標準ヒューマノイドリグの .blend / .glb に書き出し、Blender で作った動きをゲーム用に書き出す道具（開発用。使い方は中の README.md）

@@ -420,6 +420,9 @@
 | finger.u_speed | 毎秒{v}px から | from {v} px/s |
 | finger.u_tilt | 最大{v}度を補正 | corrects up to {v} deg |
 | finger.u_none | 補正なし | none |
+| lesson.label | 射撃の練習（試作） | Firing lesson (prototype) |
+| lesson.desc | 機体が撃てる場所の作り方を、動いて覚えます | Learn by moving how to let your mech fire |
+| lesson.step | 射撃 {n}/{all} | Firing {n}/{all} |
 | drawer.reset_all | ↺ 設定をすべて初期値に戻す | ↺ Reset all settings to default |
 | fb.settings_reset | 設定を初期値に戻しました | Settings reset to default |
 | drawer.spring | ばねカメラ追従 | Spring camera follow |
@@ -668,6 +671,16 @@ HTML を含みます（`<b>` と色クラス）。
 | call.tune_hint_near | 画面を、軽く叩いてください。 | Tap the screen lightly. |
 | call.tune_hint_flick | 行きたいほうへ、\n指で払ってください。 | Flick your finger\nthe way you want to go. |
 | call.tune_mix | 覚えました。\n続けて、いくつか試します。 | Learned.\nLet us try a few more. |
+| call.lesson_look | あの標的を、見てください。 | Please look at that target. |
+| call.lesson_wait | 照準を、合わせています。\n重なれば、機体が撃ちます。 | Aligning the sights.\nWhen they meet, the mech fires. |
+| call.lesson_far | ここからは、届きません。\n寄ってください。 | It is out of reach.\nPlease move closer. |
+| call.lesson_near | 届きます。\nそのまま、待ってください。 | In range.\nPlease hold there. |
+| call.lesson_wall | 壁に、遮られています。\n横へ、避けてください。 | The wall is in the way.\nPlease dodge to the side. |
+| call.lesson_clear | 射線が、通りました。 | The line of fire is clear. |
+| call.lesson_evade | 撃ってきます。\n横へ、避けてください。 | It is firing at you.\nPlease dodge to the side. |
+| call.lesson_hit | 当たると、照準が戻されます。\n動き続けてください。 | Each hit pushes the sights back.\nPlease keep moving. |
+| call.lesson_done | 撃破を、確認しました。 | Target down, confirmed. |
+| call.lesson_end | 撃つのは、機体です。\n撃てる場所へは、あなたが。 | The mech does the firing.\nYou take it to where it can. |
 | call.guerrilla_kill_1 | あいつ、化け物か……。\n一瞬で落とされた！ | Is he even human...?\nDown in a heartbeat! |
 | call.guerrilla_kill_2 | なんでお前だけ、\nそんなに強いんだ……！ | Why is it only you\nwho gets to be that strong...! |
 | call.guerrilla_kill_3 | くそっ、あの機体……\n俺にもあれがあれば！ | Damn that machine...\nIf only I had one like it! |

@@ -44,6 +44,7 @@ const GAME_PARTS = [
   'js/game/16c-effect-viewer.js',
   'js/game/16d-hud-editor.js',
   'js/game/16e-finger-tune.js',
+  'js/game/16f-fire-lesson.js',
   'js/game/17-main-loop.js'
 ];
 

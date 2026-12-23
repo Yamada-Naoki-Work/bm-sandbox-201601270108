@@ -61,6 +61,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (tune) tune.addEventListener('click', () => {
     if (startFingerTune()) document.getElementById('controlsOverlay').classList.remove('open');
   });
+  const lesson = document.getElementById('fireLessonBtn');   // 射撃の練習（game/16f-fire-lesson.js）
+  if (lesson) lesson.addEventListener('click', () => {
+    if (startFireLesson()) document.getElementById('controlsOverlay').classList.remove('open');
+  });
   const reset = document.getElementById('fingerResetBtn');
   if (reset) reset.addEventListener('click', () => { resetFingerParams(); renderControlSettings(); });
   const close = document.getElementById('controlsCloseBtn');

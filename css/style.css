@@ -570,6 +570,10 @@ body.finger-tune .finger-tune-bar { display: flex; }
 .finger-tune-quit { pointer-events: auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(var(--c-slate-400), 0.6); background: rgba(var(--c-slate-800), 0.8); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; }
 body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tune #hudBtnRow1, body.finger-tune #actionToast { visibility: hidden; pointer-events: none; }
 @media (orientation: landscape) { .finger-tune-bar { top: calc(env(safe-area-inset-top, 0px) + 40px); } }
+/* 射撃の練習（js/game/16f-fire-lesson.js）: 場面が替わるときの短い暗転 */
+.lesson-cut { position: fixed; inset: 0; z-index: 39; pointer-events: none; }
+.lesson-cut.on { animation: lessonCut 0.45s ease-out; }
+@keyframes lessonCut { from { background-color: rgb(var(--c-slate-950)); } to { background-color: transparent; } }
 #fingerResultSay { white-space: pre-line; font-size: 13px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
 .finger-score { display: flex; justify-content: center; gap: 28px; text-align: center; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-400)); }
 .finger-score b { display: block; font-size: 24px; color: rgb(var(--c-slate-300)); }

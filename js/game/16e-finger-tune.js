@@ -4,8 +4,8 @@
 //  - 相棒（シオン）は操作の名前を言わず、してほしい行動だけを頼む。頼んだ行動は1つなので、入れた動きが「何のつもり」かが分かる
 //  - 観測のあいだは、動きが標準の判定と違っても、機体は頼まれた行動をする（明らかに違う動きだけ採らず、2回続いたら言い方を変える）
 //  - 観測が終わったら値を学習し（19b-finger-profile.js の learnFingerParams）、いろいろ混ぜた「確認」はその値で判定する。最後に標準との比較を見せ、合わせるかを選ぶ
-//  - 敵のいないテストモードで動く。終わるとメインメニューへ戻る
-// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, startFingerTune, endFingerTune, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
+//  - 敵のいないテストモードで動く。結果を決めると射撃の練習（16f-fire-lesson.js）へ続く。途中でやめるとメインメニューへ戻る
+// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, enterTuneStage, leaveTuneStage, startFingerTune, endFingerTune, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -27,19 +27,32 @@ const FINGER_IDLE_HINT_MS = 7000;   // 何もしないでいると、動かし�
 const fingerEl = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- 始める・終わる
-function startFingerTune() {
-  if (fingerTune.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
-  const T = fingerTune;
-  T.saved = { attack: enemyAttackEnabled, rivalOnly: testRivalOnly, rival: rivalSummoned, area: currentAreaKey, viz: touchVizEnabled };
+// 練習の舞台（敵のいないテストモード）に入る・出る。射撃の練習（16f-fire-lesson.js）と共通。返り値は、出るときに戻す元の設定
+function enterTuneStage() {
+  const saved = { attack: enemyAttackEnabled, rivalOnly: testRivalOnly, rival: rivalSummoned, area: currentAreaKey, viz: touchVizEnabled };
   tuningDrawer.classList.remove('open');
   if (currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
   // 敵のいないテストモード
   enemyAttackEnabled = false; testRivalOnly = true; rivalSummoned = false;
   touchVizEnabled = true;
   startMode('TEST');
+  document.body.classList.add('finger-tune');
+  return saved;
+}
+function leaveTuneStage(S) {
+  clearTouchViz();
+  enemyAttackEnabled = S.attack; testRivalOnly = S.rivalOnly; rivalSummoned = S.rival; touchVizEnabled = S.viz;
+  document.body.classList.remove('finger-tune');
+  commsState.remaining = 0; commsHud.classList.add('hidden');
+  if (currentAreaKey !== S.area) switchBattleArea(S.area);
+  openMainMenu();
+}
+function startFingerTune() {
+  if (fingerTune.active || fireLesson.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
+  const T = fingerTune;
+  T.saved = enterTuneStage();
   T.active = true;
   T.landscape = layoutState.isLandscape;
-  document.body.classList.add('finger-tune');
   resetFingerTune();
   return true;
 }
@@ -51,17 +64,14 @@ function resetFingerTune() {
   waitFingerTune(FINGER_HELLO_SEC * 1000, askFinger);
   renderFingerBar();
 }
-function endFingerTune() {
-  const T = fingerTune, S = T.saved;
+// toLesson: 結果を決めたあとは、そのまま射撃の練習へ続ける。途中でやめたときはメニューへ
+function endFingerTune(toLesson = false) {
+  const T = fingerTune;
   if (!T.active) return;
   T.active = false; T.ptr = null; T.next = null;
-  clearTouchViz();
-  enemyAttackEnabled = S.attack; testRivalOnly = S.rivalOnly; rivalSummoned = S.rival; touchVizEnabled = S.viz;
-  document.body.classList.remove('finger-tune');
   fingerEl('fingerResultOverlay').classList.remove('open');
-  commsState.remaining = 0; commsHud.classList.add('hidden');
-  if (currentAreaKey !== S.area) switchBattleArea(S.area);
-  openMainMenu();
+  if (toLesson) startFireLesson(T.saved);
+  else leaveTuneStage(T.saved);
 }
 function waitFingerTune(ms, fn) { fingerTune.waitUntil = performance.now() + ms; fingerTune.next = fn; }
 
@@ -220,13 +230,13 @@ function buildFingerExport() {
     navigator.userAgent, `params ${JSON.stringify(T.params)}`, `std ${fingerScore(FINGER_DEFAULTS)} you ${fingerScore(T.params)} all ${T.samples.length} mix ${T.mixLog.filter(Boolean).length}/${T.mixLog.length}`,
     ...list, `raw ${JSON.stringify(pack)}`].join('\n');
 }
-fingerEl('fingerTuneQuitBtn').addEventListener('click', endFingerTune);
-fingerEl('fingerKeepBtn').addEventListener('click', endFingerTune);
+fingerEl('fingerTuneQuitBtn').addEventListener('click', () => { endFingerTune(); endFireLesson(); });
+fingerEl('fingerKeepBtn').addEventListener('click', () => endFingerTune(true));
 fingerEl('fingerRetryBtn').addEventListener('click', resetFingerTune);
 fingerEl('fingerApplyBtn').addEventListener('click', () => {
   saveFingerParams(fingerTune.landscape, fingerTune.params);
   renderControlSettings();
-  endFingerTune();
+  endFingerTune(true);
 });
 fingerEl('fingerCopyBtn').addEventListener('click', async () => {
   const text = buildFingerExport();

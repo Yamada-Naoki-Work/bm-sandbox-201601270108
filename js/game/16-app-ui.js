@@ -450,6 +450,7 @@ const GUERRILLA_KILL_CALLS = [
 ];
 let lastGuerrillaCallIdx = -1;
 function showGuerrillaKillComms() {
+  if (fireLesson.active) return;   // 射撃の練習の標的は喋らない（16f-fire-lesson.js）
   let idx = Math.floor(fxRandom() * GUERRILLA_KILL_CALLS.length);
   if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(fxRandom() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
   lastGuerrillaCallIdx = idx;

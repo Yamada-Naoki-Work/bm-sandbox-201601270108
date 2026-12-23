@@ -668,6 +668,47 @@ const ENEMY_CONFIGS_BY_AREA = {
   ]
 };
 
+// 地上の敵メカ1機を作る（cfg は ENEMY_CONFIGS_BY_AREA の形。射撃の練習の標的 16f-fire-lesson.js も使う）
+function createGroundEnemyUnit(cfg, idx) {
+  const rig = buildMechRig(cfg.palette, cfg.style);
+  const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
+  const enemy = {
+    kind: 'MECH',
+    id: idx + 1,
+    name: cfg.name,
+    homeX: cfg.x,
+    homeZ: cfg.z,
+    patrolR: cfg.patrolR,
+    phase: idx * 2.1,
+    pos: new THREE.Vector3(cfg.x, spawnY, cfg.z),
+    vel: new THREE.Vector3(),
+    yaw: 0,
+    hp: cfg.hp,
+    maxHp: cfg.hp,
+    alive: true,
+    respawnTimer: 0,
+    hitRadius: ENEMY_HIT_RADIUS,
+    wreckTimer: 0,
+    wreckRadius: 0,
+    wreckSparkTimer: 0,
+    falling: false,
+    blown: false,
+    dropVy: 0,
+    fireCooldown: 1.5 + idx * 0.7,
+    fireRate: cfg.fireRate,
+    grenadeReloadTimer: 2.2 + idx * 1.1,
+    hitFlash: 0,
+    prevVelX: 0,
+    prevVelZ: 0,
+    frictionSparkAcc: 0,
+    frictionDustAcc: 0,
+    rig,
+    trailSet: createFighterMechTrailSet(false)
+  };
+  rig.root.position.copy(enemy.pos);
+  return enemy;
+}
+
 function spawnEnemies() {
   for (const e of enemies) {
     if (e.trailSet) {
@@ -691,45 +732,7 @@ function spawnEnemies() {
     return;
   }
   const configs = ENEMY_CONFIGS_BY_AREA[currentAreaKey] || ENEMY_CONFIGS_BY_AREA.TEST_ARENA;
-  configs.forEach((cfg, idx) => {
-    const rig = buildMechRig(cfg.palette, cfg.style);
-    const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
-    const enemy = {
-      kind: 'MECH',
-      id: idx + 1,
-      name: cfg.name,
-      homeX: cfg.x,
-      homeZ: cfg.z,
-      patrolR: cfg.patrolR,
-      phase: idx * 2.1,
-      pos: new THREE.Vector3(cfg.x, spawnY, cfg.z),
-      vel: new THREE.Vector3(),
-      yaw: 0,
-      hp: cfg.hp,
-      maxHp: cfg.hp,
-      alive: true,
-      respawnTimer: 0,
-      hitRadius: ENEMY_HIT_RADIUS,
-      wreckTimer: 0,
-      wreckRadius: 0,
-      wreckSparkTimer: 0,
-      falling: false,
-      blown: false,
-      dropVy: 0,
-      fireCooldown: 1.5 + idx * 0.7,
-      fireRate: cfg.fireRate,
-      grenadeReloadTimer: 2.2 + idx * 1.1,
-      hitFlash: 0,
-      prevVelX: 0,
-      prevVelZ: 0,
-      frictionSparkAcc: 0,
-      frictionDustAcc: 0,
-      rig,
-      trailSet: createFighterMechTrailSet(false)
-    };
-    rig.root.position.copy(enemy.pos);
-    enemies.push(enemy);
-  });
+  configs.forEach((cfg, idx) => enemies.push(createGroundEnemyUnit(cfg, idx)));
   const droneConfigs = DRONE_CONFIGS_BY_AREA[currentAreaKey] || DRONE_CONFIGS_BY_AREA.TEST_ARENA;
   droneConfigs.forEach((cfg, idx) => enemies.push(createDroneUnit(cfg, configs.length + idx + 1)));
   if (rivalSummoned) enemies.push(createRivalUnit());

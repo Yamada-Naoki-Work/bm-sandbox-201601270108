@@ -1670,7 +1670,7 @@ async function openPage(browser, opts = {}) {
       touchViz.active = null; touchVizEnabled = prevViz;
       return out;
     });
-    check('操作設定: メインメニューから開き、項目は上下入力の反転と指の癖（OFF → ON で保存）', menu.menuBtn && menu.open && menu.items === 2 && menu.label === 'OFF' && menu.afterLabel === 'ON' && menu.saved && menu.closed, menu);
+    check('操作設定: メインメニューから開き、項目は上下入力の反転・指の癖・射撃の練習（OFF → ON で保存）', menu.menuBtn && menu.open && menu.items === 3 && menu.label === 'OFF' && menu.afterLabel === 'ON' && menu.saved && menu.closed, menu);
     check('設定: タブ（一般・操作感・バトル・開発）があり、最初は一般（操作設定）だけで調整・デバッグの項目は隠れている', game.drawer && game.controlsBtn && game.tabs.join() === 'general,tuning,battle,dev' && game.hiddenBefore.length === 0, game);
     check('設定: 各タブにはそのカテゴリの項目だけが出て、全タブで調整・デバッグの項目がそろう', game.shownAfter === 8 && game.perTab.tuning.shown.join() === 'sensSlider,tuningResetBtn' && game.perTab.battle.shown.join() === 'enemyAttackBtn,rivalBtn,areaTestBtn,frameVanguardBtn' && game.perTab.dev.shown.join() === 'commsDebugBtn,invincibleDebugBtn' && !game.perTab.dev.general && game.reclosed === 0, game.perTab);
     check('設定: 下端が画面の中に収まり（はみ出す分は中でスクロール）、開き直すと最後のタブのまま', Object.values(game.perTab).every((x) => x.bottom <= x.vh) && game.reopenTab === 'dev', game);
@@ -3942,7 +3942,7 @@ async function openPage(browser, opts = {}) {
       out.moved = moved;
       out.res = { n: fingerTune.samples.length, std: fingerScore(FINGER_DEFAULTS), you: fingerScore(fingerTune.params), mix: fingerTune.mixLog.filter(Boolean).length + '/' + fingerTune.mixLog.length, P: fingerTune.params, rows: $('fingerResultTable').textContent, card: $('fingerResultOverlay').firstElementChild.getBoundingClientRect().height, h: innerHeight };
       out.exp = buildFingerExport().split('\n').length;
-      $('fingerApplyBtn').click();
+      $('fingerApplyBtn').click(); out.next = fireLesson.active; $('fingerTuneQuitBtn').click();
       out.end = [fingerTune.active, gameModeState.screen, enemyAttackEnabled, testRivalOnly, document.body.classList.contains('finger-tune'), JSON.parse(localStorage.getItem('bm.fingerProfile.v1')).portrait.flickMaxMs === out.res.P.flickMaxMs, fingerProfile.landscape];
       // ③ 調整した値が試合で効く: 遅いフリックがフリックになり、傾きが直る。標準に戻すと元どおり
       const got = []; const tf = triggerFlickAction; triggerFlickAction = (dx, dy) => got.push([dx, dy]);
@@ -3952,7 +3952,7 @@ async function openPage(browser, opts = {}) {
       // ④ 標準で合っている人は標準のまま
       startFingerTune(); __step(200); runTune(style.plain);
       out.plain = [JSON.stringify(fingerTune.params) === JSON.stringify(FINGER_DEFAULTS), $('fingerApplyBtn').classList.contains('hidden'), fingerScore(FINGER_DEFAULTS) === fingerTune.samples.length];
-      $('fingerKeepBtn').click();
+      $('fingerKeepBtn').click(); $('fingerTuneQuitBtn').click();
       // ⑤ 途中でやめる・壊れた保存値は使わない
       startFingerTune(); __step(20); $('fingerTuneQuitBtn').click(); out.quit = [fingerTune.active, gameModeState.screen, fingerProfile.portrait];
       out.bad = [sanitizeFingerParams({}), sanitizeFingerParams({ ...FINGER_DEFAULTS, flickMaxMs: 99999 }).flickMaxMs, sanitizeFingerParams(null)];
@@ -3962,8 +3962,56 @@ async function openPage(browser, opts = {}) {
     check('指の癖: 操作設定から始まり、敵なし・シオンが行動だけを頼む。違う動きは採らず、2回で言い方を変える', r.start[0] && r.start[1] === 0 && !r.start[2] && r.start[3] === 'シオン' && r.start[4].startsWith('はじめまして') && r.start[5] === 'flex' && r.ask1.startsWith('周りを') && r.hint[0] === 0 && r.hint[1].includes('滑らせて'), r);
     check('指の癖: 標準では読めない遅いフリックでも、観測中は頼まれた向きへ動く', r.moved && r.moved[0] === 'R' && r.moved[1] > 1, r.moved);
     check('指の癖: 遅くて傾いたフリックを学習し、標準より正しく読める', r.res.n === 25 && r.res.std < 20 && r.res.you === 25 && r.res.mix === '9/9' && r.res.P.holdMs === 460 && !r.res.rows.includes('長押し') && r.res.P.flickMaxMs > 270 && Math.abs(r.res.P.dirR - 12) < 3 && r.res.card <= r.res.h && r.exp > 26, r.res);
-    check('指の癖: 合わせると保存され、元の設定でメニューに戻る。試合で効き、標準に戻せる', r.end.join() === 'false,MENU,true,false,false,true,' && r.after && r.after[1] === 0 && r.after[0] > 70 && r.state0 === r.state2 && r.state1 !== r.state0 && r.back === null, r);
+    check('指の癖: 合わせると保存され、射撃の練習へ続く。やめると元の設定でメニューに戻る。試合で効き、標準に戻せる', r.next && r.end.join() === 'false,MENU,true,false,false,true,' && r.after && r.after[1] === 0 && r.after[0] > 70 && r.state0 === r.state2 && r.state1 !== r.state0 && r.back === null, r);
     check('指の癖: 標準で合う人は標準のまま・途中でやめられる・壊れた値は使わない・ページ例外なし', r.plain.every(Boolean) && r.quit.join() === 'false,MENU,' && r.bad[0] === null && r.bad[1] === 360 && r.bad[2] === null && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 66. 射撃の練習（16f-fire-lesson.js）: ロックオン・射程・射線・被弾の4場面 ---
+  if (want('66')) {
+    const { page, errors, ctx } = await openPage(browser, { rndSeed: 5, shield: true });
+    const r = await page.evaluate(() => {
+      const out = { say: [] }, $ = (id) => document.getElementById(id), cv = threeCanvas, L = fireLesson;
+      renderer.render = () => {}; drawOverlay2D = () => {};
+      const fire = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+      const note = () => { const t = commsText.textContent.split('\n')[0]; if (out.say[out.say.length - 1] !== t) out.say.push(t); };
+      const step = (n) => { for (let i = 0; i < n; i++) { __step(1); note(); } };
+      const draw = (ms, dx, dy) => { const n = Math.max(1, Math.round(ms / 16.667)); fire('pointerdown', 200, 420); for (let i = 1; i <= n; i++) { step(1); if (dx || dy) fire('pointermove', 200 + dx * i / n, 420 + dy * i / n); } fire('pointerup', 200 + dx, 420 + dy); step(1); };
+      let shots = 0; const fs = fireArmShot; fireArmShot = (...a) => { if (!a[3] || a[3] === mech) shots++; return fs(...a); };
+      const until = (f, act, max) => { let g = 0; while (!f() && g++ < max) act(); return g; };
+      equippedArms.LEFT = 'BL'; equippedArms.RIGHT = 'ATR'; enemyAttackEnabled = true;
+      $('menuControlsBtn').click(); $('fireLessonBtn').click();
+      const info = () => ({ scene: L.scene, n: enemies.length, step: $('fingerTuneStep').textContent, arms: equippedArms.LEFT + equippedArms.RIGHT, shots, t: +L.t.toFixed(1) });
+      const next = (i) => until(() => L.scene === i && L.wait <= 0, () => step(5), 400);
+      // ① 見て、ロックオンすると撃つ。長押ししても安定射撃モードに入らない
+      step(60); out.s1 = info(); out.off = !lockSystem.lockedTarget;
+      draw(900, 0, 0); step(30); out.stable = mech.stableBurst.phase;
+      out.swipes = until(() => lockSystem.lockedTarget, () => { draw(300, 25, 0); step(40); }, 30);
+      until(() => L.wait > 0, () => step(1), 900); out.shots1 = shots;
+      // ② 射程の外では撃たない。寄ると撃つ
+      next(1); shots = 0; step(330); out.s2 = info(); out.far = L.target.pos.distanceTo(mech.pos);
+      out.taps = until(() => L.target.pos.distanceTo(mech.pos) <= WEAPONS.AR.maxRange, () => { draw(60, 0, 0); step(40); }, 12);
+      until(() => L.wait > 0, () => step(1), 900); out.kill2 = L.wait > 0 && shots > 0;
+      // ③ 壁があると撃たない。横へ避けると撃つ
+      next(2); shots = 0; step(330); out.s3 = info(); out.obs = obstacles.length;
+      out.flicks = until(() => !L.blocked, () => { draw(90, 90, 0); step(45); }, 8);
+      until(() => L.wait > 0, () => step(1), 900); out.kill3 = L.wait > 0 && shots > 0;
+      // ④ 止まっていると、当たって撃つのが遅れる。動けば撃てる。自機は撃破されない
+      next(3); shots = 0; step(240); out.s4 = info(); out.obsBack = obstacles.length; out.hurt = mech.hp + mech.shield < mech.maxHp + mech.shieldMax;
+      let k = 0; const t0 = L.t; until(() => L.wait > 0, () => { draw(90, k++ % 2 ? 90 : -90, 0); step(30); }, 40); out.evade = +(L.t - t0).toFixed(1); out.kill4 = L.wait > 0;
+      until(() => !L.active, () => step(5), 400);
+      out.end = [L.active, gameModeState.screen, equippedArms.LEFT + equippedArms.RIGHT, enemyAttackEnabled, testRivalOnly, document.body.classList.contains('finger-tune'), commsHud.classList.contains('hidden')];
+      // 立ったままでも、いつかは撃てて進む（失敗が無い）
+      startFireLesson(); startLessonScene(3); L.target.maxHp = L.target.hp = 350; until(() => L.wait > 0, () => step(10), 400); out.still = [L.wait > 0, +L.t.toFixed(1), mech.isDestroyed];
+      $('fingerTuneQuitBtn').click(); out.quit = [L.active, gameModeState.screen, equippedArms.LEFT + equippedArms.RIGHT];
+      // 指の癖の調整の結果を決めると、続けて始まる
+      startFingerTune(); endFingerTune(true); out.cont = [fingerTune.active, L.active, document.body.classList.contains('finger-tune')]; endFireLesson(); out.cont.push(gameModeState.screen);
+      return out;
+    });
+    check('射撃の練習: 見てロックオンすると撃つ。長押しでは安定射撃モードに入らない', r.s1.n === 1 && r.off && r.s1.arms === 'ARAR' && r.stable === 'NONE' && r.swipes <= 3 && r.shots1 > 0, r);
+    check('射撃の練習: 射程の外・壁の向こうでは撃たず、寄る・横へ避けると撃つ。壁は片付く', r.s2.shots === 0 && r.far > 150 && r.kill2 && r.s3.shots === 0 && r.kill3 && r.taps <= 4 && r.flicks <= 4 && r.obs === r.obsBack + 1, r);
+    check('射撃の練習: 止まると被弾で遅れ、動けば撃てる。撃破されず、立ったままでも進む', r.hurt && r.s4.shots === 0 && r.kill4 && r.still[0] && !r.still[2], r);
+    check('射撃の練習: 終わると元の武器・設定でメニューへ。途中でやめられ、指の調整から続けて始まる・ページ例外なし', r.end.join() === 'false,MENU,BLATR,true,false,false,true' && r.quit.join() === 'false,MENU,BLATR' && r.cont.join() === 'false,true,true,MENU' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 
