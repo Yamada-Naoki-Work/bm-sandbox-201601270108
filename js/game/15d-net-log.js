@@ -25,7 +25,8 @@ const NET_LOG_CODES = {
   D: 'damage applied: target(S/O) dmg armorAfter shieldAfter',
   K: 'destroyed: S/O',
   W: 'respawned: S/O',
-  E: 'client own-position correction (00284: 同じステップの自分の位置との差): errM snap|blend',
+  E: 'client own-position correction (同じステップの自分の位置との差): errM snap|blend / 00287: 速度の差 dvMps vel',
+  S: 'host: tick mapping shift (00287: 処理落ちでステップ番号の対応がずれた): shiftTicks newOffset',
   I: 'client opponent extrapolation (補間する次のスナップショットがまだ無い): ms',
   Y: 'rtt/clock: rttMs clockOffsetMs(相手 − 自分)'
 };

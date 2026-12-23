@@ -1,6 +1,13 @@
-Ver.1.02.00287.20261223_22-34-00
+Ver.1.02.00288.20261223_22-38-17
 - Prototype: social accounts. In the actor registration window you can add your IDs for X, Instagram, YouTube, TikTok, Twitch, Bluesky and Discord. Everything is private until you set it to Public one by one.
 - Public IDs are given only to players you have met directly and are never relayed to friends of friends. They appear in the C.A.R.N.E.T. map and list details; tapping one asks for confirmation and then opens the profile outside the game (Discord: copy only). Fictional players' IDs cannot be opened.
+
+Ver.1.02.00287.20261223_22-32-22
+- VS (local) sync, second pass from the 00285 device log: send intervals are now exact (snapshots 50 ms x554, aim ~33 ms) and median position correction fell from 0.11 m to 0.08 m, but three kinds of long-lasting errors remained
+- Velocity is now reconciled too: the guest compares the host's velocity with its own at the same step and applies 60% of the difference (over 0.5 m/s). Knockback that happened only on the host (melee hit, blast) previously left a 1-1.3 m error for 0.5-1 s because only the position was nudged
+- Step mapping drift: when either phone drops simulation steps (the guest had a 136 ms frame), the host now detects it from the median of the step differences in aim packets (2+ steps moved) and shifts the mapping. Before, a 0.37 m error lasted about 1 s until the next command. New log code S
+- During a VS match, a slow frame catches up to 15 steps (0.25 s) instead of 5, so the two phones' steps stay aligned
+- tests/smoke.js: section 34 adds host-only knockback reaching the guest and the step-mapping drift detection
 
 Ver.1.02.00286.20261223_22-21-11
 - Prototype: a firing lesson in Controls, which also follows straight on from "Fit to your fingers". Your mech fires by itself when it can, so the lesson teaches how to make that happen, in four short scenes: lock on by looking, get within range, clear the line of fire, and keep moving because hits push the sights back.

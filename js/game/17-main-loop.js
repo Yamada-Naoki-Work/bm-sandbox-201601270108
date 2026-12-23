@@ -51,7 +51,8 @@ function stepFrame(now) {
     updateLocalInput(now);
     simAccumulator += snapFrameDtToSteps(frameDt);
     let steps = 0;
-    while (simAccumulator >= SIM_DT && steps < MAX_SIM_STEPS_PER_FRAME) {
+    const maxSteps = netMatch.active ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく
+    while (simAccumulator >= SIM_DT && steps < maxSteps) {
       updateSimulation(SIM_DT, simTime);
       if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
       simAccumulator -= SIM_DT;
@@ -59,7 +60,7 @@ function stepFrame(now) {
       simTick++;
       steps++;
     }
-    if (steps === MAX_SIM_STEPS_PER_FRAME && simAccumulator >= SIM_DT) simAccumulator = 0;
+    if (steps === maxSteps && simAccumulator >= SIM_DT) simAccumulator = 0;
     if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
