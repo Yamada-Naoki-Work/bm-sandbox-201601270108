@@ -466,6 +466,7 @@ HTML を含みます（`<b>` と色クラス）。
 | lock.capturing_label | LOCK: CAPTURING | LOCK: CAPTURING |
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
 | lock.locked_label | LOCKED | LOCKED |
+| hud.cover_shot | SHOOT FROM COVER | SHOOT FROM COVER |
 | lock.capturing_tag | CAPTURING {pct}% | CAPTURING {pct}% |
 | fb.target_locked | TARGET LOCKED: {name} | TARGET LOCKED: {name} |
 | fb.swipe_unlock | スワイプ解除：フリー視点へ移行 | Swipe release: switched to free view |

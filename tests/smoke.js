@@ -1281,12 +1281,19 @@ async function openPage(browser, opts = {}) {
       standAt(0.05);
       window.__step(30);
       out.inCover = { active: isCoverActive(mech), obsMatch: mech.cover.obs === cov, badge: stateBadge.textContent, pose: +mech.coverPose.toFixed(2), pelvisY: +playerRig.pelvisGroup.position.y.toFixed(2) };
+      // 遮蔽物の輪郭の強調と SHOOT FROM COVER（コネクターの先の文字が画面に収まる）
+      const coverHud = () => {
+        const texts = [], oF = ctx2d.fillText; ctx2d.fillText = function (t, x, y) { if (t === 'SHOOT FROM COVER') { const wd = ctx2d.measureText(t).width; texts.push(ctx2d.textAlign === 'right' ? [x - wd, x, y] : [x, x + wd, y]); } return oF.apply(this, arguments); };
+        drawOverlay2D(); ctx2d.fillText = oF; return texts;
+      };
+      { const vp = getViewportSize(), t = coverHud(), poly = getObstacleScreenOutline(cov, vp.w, vp.h);
+        out.coverHud = { n: t.length, fits: t.length === 1 && t[0][0] >= 0 && t[0][1] <= vp.w && t[0][2] > 0 && t[0][2] < vp.h, outline: poly ? poly.length : 0, finite: !!poly && poly.every((q) => Number.isFinite(q.x) && Number.isFinite(q.y)) }; }
       // カバー中も踵のアンカーを打ち込み、下半身を固定して上半身だけで照準する
       out.coverAnchor = { anchor: +mech.stableAnchor.toFixed(2), visible: playerRig.leftLeg.anchor.visible };
       const cBase = mech.cover.baseYaw;
       for (let i = 0; i < 15; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: 0.04, dPitch: 0, reset: false }); window.__step(1); }
       window.__step(15);
-      out.coverLegLock = { turned: +(mech.yaw - cBase).toFixed(2), rootYaw: +(playerRig.root.rotation.y - cBase).toFixed(3), torsoYaw: +playerRig.torsoPivot.rotation.y.toFixed(2), stillCover: isCoverActive(mech) };
+      out.coverLegLock = { turned: +(mech.yaw - cBase).toFixed(2), rootYaw: +(playerRig.root.rotation.y - cBase - HALF_STANCE_YAW).toFixed(3), torsoYaw: +(playerRig.torsoPivot.rotation.y + HALF_STANCE_YAW).toFixed(2), stillCover: isCoverActive(mech) };
       // ルールは安定射撃と同じ
       out.rules = { aim: getStableBurstAimSpeedMul(mech), spread: getStableBurstSpreadMul(mech), stance: isFiringStance(mech) };
       mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.rules.knock = +mech.vel.x.toFixed(2); mech.vel.set(0, 0, 0);
@@ -1326,6 +1333,7 @@ async function openPage(browser, opts = {}) {
       window.__step(40);
       shotPathCache.clear();
       const pOut = computeShotPath('RIGHT', WEAPONS.AR, tgt, mech);
+      out.coverHudAway = coverHud().length;
       out.away = { active: isCoverActive(mech), clear: pOut.clear, kind: pOut.endKind, badge: stateBadge.textContent, anchor: +mech.stableAnchor.toFixed(2) };
       // タップ（動き出す操作）でカバーから出る
       standAt(0.05); window.__step(10);
@@ -1342,10 +1350,11 @@ async function openPage(browser, opts = {}) {
       window.__step(20);
       out.legLock = { phase: mech.stableBurst.phase, turned: +(mech.yaw - base).toFixed(2), rootYaw: +(playerRig.root.rotation.y - base).toFixed(3), torsoYaw: +playerRig.torsoPivot.rotation.y.toFixed(2) };
       queueMechCommand(mech, { type: 'TAP' }); window.__step(40);
-      out.legFollow = +Math.abs(wrapAngle(playerRig.root.rotation.y - mech.yaw)).toFixed(3);
+      out.legFollow = +Math.abs(wrapAngle(playerRig.root.rotation.y - mech.yaw - HALF_STANCE_YAW * mech.messiahStance.half)).toFixed(3);   // 半身（00214。前後の速さで弱まる）の分を引く
       return out;
     });
     check('カバー: 腰高の遮蔽物に接触するとカバー状態になり、姿勢が低くなる', r.coverObs && r.inCover.active && r.inCover.obsMatch && r.inCover.badge === 'COVER' && r.inCover.pose > 0.95 && r.inCover.pelvisY < 0.7, r.inCover);
+    check('カバー: 遮蔽物の輪郭を強調し SHOOT FROM COVER を画面内に出す。カバーが解けると消える', r.coverHud.n === 1 && r.coverHud.fits && r.coverHud.outline >= 4 && r.coverHud.finite && r.coverHudAway === 0, { on: r.coverHud, away: r.coverHudAway });
     check('カバー: 踵のアンカーを打ち込む', r.coverAnchor.anchor === 1 && r.coverAnchor.visible, r.coverAnchor);
     check('カバー: 下半身は固定され、上半身だけで照準する', r.coverLegLock.stillCover && Math.abs(r.coverLegLock.turned) > 0.4 && Math.abs(r.coverLegLock.rootYaw) < 1e-3 && Math.abs(r.coverLegLock.torsoYaw - r.coverLegLock.turned) < 0.02, r.coverLegLock);
     check('カバー: ルールは安定射撃と同じ（照準時間半減・集弾向上・弱い衝撃は無効）', r.rules.aim === 2 && r.rules.spread === 0.5 && r.rules.stance && r.rules.knock === 0 && !r.rules.lifted, r.rules);

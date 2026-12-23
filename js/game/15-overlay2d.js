@@ -539,6 +539,115 @@ function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
   ctx.restore();
 }
 
+// ---- カバーショット（カバー中＝遮蔽物越しに撃てるあいだ）------------------------------------------------------------
+// 接触している遮蔽物の画面上の輪郭を光らせ、鍵形のコネクターで「SHOOT FROM COVER」を引き出す。
+// 線の作りは敵メサイア名称情報（drawEnemyMessiahInfo）とそろえる。色は遮蔽物の縁と同じ emerald-400
+const COVER_SHOT_ALPHA = 0.8;
+const COVER_SHOT_DIAG = 16;
+const COVER_SHOT_RUN = 14;
+const COVER_SHOT_TEXT_W = 128;           // 文字の幅の目安（画面の端で折り返す判定用。px）
+const COVER_SHOT_FADE_TIME = 0.18;       // 出るとき・消えるときの時間（秒）
+const coverShotView = { obs: null, k: 0, time: 0 };
+const _coverV = new THREE.Vector3();
+
+// 遮蔽物の箱を画面へ写した外形（凸包、反時計回りとは限らない）。カメラの後ろに回った部分は手前の面で切る
+function getObstacleScreenOutline(o, cssW, cssH) {
+  const near = 0.3, view = [], pts = [];
+  camera.updateMatrixWorld();
+  for (let i = 0; i < 8; i++) {
+    _coverV.set(o.x + (i & 1 ? o.halfW : -o.halfW), i & 2 ? o.topY : o.baseY, o.z + (i & 4 ? o.halfD : -o.halfD));
+    view.push(_coverV.clone().applyMatrix4(camera.matrixWorldInverse));
+  }
+  const add = (v) => {
+    _coverV.copy(v).applyMatrix4(camera.projectionMatrix);
+    pts.push({ x: (_coverV.x * 0.5 + 0.5) * cssW, y: (-_coverV.y * 0.5 + 0.5) * cssH });
+  };
+  for (let i = 0; i < 8; i++) {
+    if (view[i].z <= -near) add(view[i]);
+    for (const bit of [1, 2, 4]) {
+      const j = i | bit;
+      if (j === i || (view[i].z <= -near) === (view[j].z <= -near)) continue;
+      add(view[i].clone().lerp(view[j], (-near - view[i].z) / (view[j].z - view[i].z)));
+    }
+  }
+  if (pts.length < 3) return null;
+  pts.sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (a, b, c) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const half = (list) => {
+    const h = [];
+    for (const p of list) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); }
+    h.pop();
+    return h;
+  };
+  return half(pts).concat(half(pts.slice().reverse()));
+}
+
+// 外形の、横位置 x での上側（bottom なら下側）の高さ
+function getOutlineEdgeY(poly, x, bottom = false) {
+  let best = NaN;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i], b = poly[(i + 1) % poly.length];
+    if (x < Math.min(a.x, b.x) || x > Math.max(a.x, b.x)) continue;
+    const y = Math.abs(b.x - a.x) < 1e-3 ? (bottom ? Math.max(a.y, b.y) : Math.min(a.y, b.y)) : a.y + (b.y - a.y) * (x - a.x) / (b.x - a.x);
+    if (!(bottom ? best > y : best < y)) best = y;
+  }
+  return best;
+}
+
+function drawCoverShotHud(ctx, cssW, cssH) {
+  const v = coverShotView;
+  const on = isCoverActive(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  const dt = THREE.MathUtils.clamp(simTime - v.time, 0, 0.1);
+  v.time = simTime;
+  if (on) { if (v.obs !== mech.cover.obs) { v.obs = mech.cover.obs; v.k = 0; } }
+  v.k = THREE.MathUtils.clamp(v.k + (on ? dt : -dt) / COVER_SHOT_FADE_TIME, 0, 1);
+  if (!v.obs || v.k <= 0) { if (!on) v.obs = null; return; }
+  const poly = getObstacleScreenOutline(v.obs, cssW, cssH);
+  if (!poly || poly.length < 3) return;
+  const color = bmCss('emerald-400');
+  ctx.save();
+  ctx.globalAlpha = COVER_SHOT_ALPHA * v.k;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // 輪郭
+  ctx.beginPath();
+  poly.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  ctx.closePath();
+  ctx.fillStyle = bmRgba('emerald-400', 0.07);
+  ctx.fill();
+  applyHudGlow(ctx, color);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  // コネクター: 縦画面は輪郭の下の辺から右下へ（上はレティクルと武器の表示に重なる）、横画面は上の辺から左上へ（下は通話の文字に重なる）。
+  // 入りきらないときは反対の横向きへ
+  const down = cssH > cssW;
+  const minX = Math.min(...poly.map((p) => p.x)), maxX = Math.max(...poly.map((p) => p.x));
+  const need = COVER_SHOT_DIAG + COVER_SHOT_RUN + 4 + COVER_SHOT_TEXT_W + 6;
+  let dir = down ? 1 : -1, ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX);
+  if (dir > 0 ? ax > cssW - need : ax < need) { dir = -dir; ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX); }
+  const edgeY = getOutlineEdgeY(poly, ax, down);
+  if (Number.isFinite(edgeY)) {
+    const ay = THREE.MathUtils.clamp(edgeY, 60, down ? cssH * 0.76 : cssH - 60);
+    const bx = ax + dir * COVER_SHOT_DIAG, by = ay + (down ? COVER_SHOT_DIAG : -COVER_SHOT_DIAG), cx = bx + dir * COVER_SHOT_RUN;
+    const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, by); };
+    ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 3; path(); ctx.stroke();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.2; path(); ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(ax, ay, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.font = '900 11px -apple-system, sans-serif';
+    ctx.textAlign = dir < 0 ? 'right' : 'left';
+    ctx.textBaseline = 'middle';
+    ctx.strokeStyle = bmRgba('slate-950', 0.85);
+    ctx.lineWidth = 2.5;
+    const label = tx('hud.cover_shot');
+    ctx.strokeText(label, cx + dir * 4, by);
+    ctx.fillText(label, cx + dir * 4, by);
+  }
+  ctx.restore();
+}
+
 function drawOverlay2D() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
@@ -555,6 +664,7 @@ function drawOverlay2D() {
 
   // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
   const killcam = respawnView.active && respawnView.killer;
+  if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
   for (const e of enemies) {
     if (!e.alive || killcam) continue;
     const core = getEnemyCoreCenter(e);

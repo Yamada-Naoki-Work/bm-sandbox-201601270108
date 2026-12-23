@@ -1,3 +1,6 @@
+Ver.1.02.00246.20261223_11-01-55
+- Cover: while you can fire over your cover, the outline of that cover object is highlighted in green and an angled connector line leads to the label "SHOOT FROM COVER". It fades in and out quickly and disappears as soon as you leave the cover.
+
 Ver.1.02.00245.20261223_10-32-13
 - Fix: a long tap sometimes did not lead to Stable Burst Mode. If the finger drifted about 14 px while braking, the hold was silently dropped; this happened most with high speed or when braking in the air. Once the long tap has started, it now lasts until the finger is lifted. Small finger tremor no longer cancels a long tap before it starts.
 - Fix: in Stable Burst Mode, an arm did nothing when the main target was out of its range. It now fires at a sub target in range, as it already did when the line of fire was blocked.
