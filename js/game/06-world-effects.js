@@ -418,7 +418,10 @@ const FX_SMOKE_UP_SCALE = 0.8;    // 煙（土煙・爆発の煙）
 const VERNIER_FX_SCALE = 0.5;   // バーニア（ダッシュ・スライド・ジャンプ・後退・逆噴射の噴射粒）
 
 // size: 粒ひとつの大きさの倍率（1 = 従来）
+// true のあいだは、場面に置くエフェクト（粒・土煙・アンカーの火花・ソニックブーム）を出さない。ビューワーがモーションを記録するあいだだけ立てる
+let worldFxMuted = false;
 function spawnParticles(pos, velBase, colorHex, count, spread = 5, size = 1) {
+  if (worldFxMuted) return;
   for (let i = 0; i < count; i++) {
     const x = pos.x + (fxRandom() - 0.5) * 0.5;
     const y = pos.y + 0.4 + fxRandom() * 0.8;

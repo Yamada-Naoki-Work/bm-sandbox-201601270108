@@ -212,6 +212,7 @@ function getSonicBoomSlot() {
 const _sbQ = new THREE.Quaternion();
 const _sbZ = new THREE.Vector3(0, 0, 1);
 function spawnSonicBoom(pos, thrustDir, strength, color) {
+  if (worldFxMuted) return;
   const b = getSonicBoomSlot();
   b.active = true; b.t = 0; b.strength = Math.min(1.5, strength);
   b.group.position.copy(pos);
@@ -370,83 +371,89 @@ function updateWreckedMechRig(dt, elapsedSec) {
   updateFighterMechTrails(playerRig, playerTrailSet, { wingtipActive: false, strakeActive: false, exhaustActive: false });
 }
 
-function updateMechRig(dt, elapsedSec) {
-  if (!playerRig) return;
-  if (mech.isDestroyed) { updateWreckedMechRig(dt, elapsedSec); return; }
-  clearWreckCollapsePose(playerRig);
+// 自機の姿勢（撃破されていないとき）。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
+function applyPlayerRigPose(m, rig, dt, elapsedSec) {
+  clearWreckCollapsePose(rig);
 
-  mech.leftRecoil = Math.max(0, mech.leftRecoil - dt * 1.6);
-  mech.rightRecoil = Math.max(0, mech.rightRecoil - dt * 1.6);
-  mech.meleeSwingTimer = Math.max(0, mech.meleeSwingTimer - dt);
-  mech.leftMeleeSwingTimer = Math.max(0, mech.leftMeleeSwingTimer - dt);
-  mech.rightMeleeSwingTimer = Math.max(0, mech.rightMeleeSwingTimer - dt);
+  m.leftRecoil = Math.max(0, m.leftRecoil - dt * 1.6);
+  m.rightRecoil = Math.max(0, m.rightRecoil - dt * 1.6);
+  m.meleeSwingTimer = Math.max(0, m.meleeSwingTimer - dt);
+  m.leftMeleeSwingTimer = Math.max(0, m.leftMeleeSwingTimer - dt);
+  m.rightMeleeSwingTimer = Math.max(0, m.rightMeleeSwingTimer - dt);
 
-  const localVx = mech.vel.x * Math.cos(mech.yaw) + mech.vel.z * -Math.sin(mech.yaw);
-  const localVz = mech.vel.x * -Math.sin(mech.yaw) + mech.vel.z * -Math.cos(mech.yaw);
-  const horizSpeed = Math.hypot(mech.vel.x, mech.vel.z);
+  const localVx = m.vel.x * Math.cos(m.yaw) + m.vel.z * -Math.sin(m.yaw);
+  const localVz = m.vel.x * -Math.sin(m.yaw) + m.vel.z * -Math.cos(m.yaw);
+  const horizSpeed = Math.hypot(m.vel.x, m.vel.z);
 
-  const targetSlideBlend = mech.state === 'SLIDE' ? 1.0 : 0.0;
-  const blendRate = mech.state === 'SLIDE' ? (6.5 + mech.slideBlendFactor * 9.5) : 10.0;
-  mech.slideBlendFactor += (targetSlideBlend - mech.slideBlendFactor) * (1.0 - Math.exp(-blendRate * dt));
+  const targetSlideBlend = m.state === 'SLIDE' ? 1.0 : 0.0;
+  const blendRate = m.state === 'SLIDE' ? (6.5 + m.slideBlendFactor * 9.5) : 10.0;
+  m.slideBlendFactor += (targetSlideBlend - m.slideBlendFactor) * (1.0 - Math.exp(-blendRate * dt));
 
-  removeMessiahStanceOffsets(playerRig, mech);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
-  playerRig.root.position.copy(mech.pos);
-  applyStepLift(mech, playerRig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
-  updateLegYawPose(playerRig, mech, dt);   // 安定射撃モード中は下半身を固定し、上半身だけで照準（05-mech-rig.js）
+  removeMessiahStanceOffsets(rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
+  rig.root.position.copy(m.pos);
+  applyStepLift(m, rig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
+  updateLegYawPose(rig, m, dt);   // 安定射撃モード中は下半身を固定し、上半身だけで照準（05-mech-rig.js）
 
-  const isRetroThrusting = mech.airBrakeActive && mech.airBrakeTimer > 0;
-  const isBoosting = mech.state === 'BOOST' || mech.state === 'SLIDE' || mech.state === 'JUMP' || mech.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
+  const isRetroThrusting = m.airBrakeActive && m.airBrakeTimer > 0;
+  const isBoosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE' || isRetroThrusting || horizSpeed > 14.0;
   const hoverBob = isBoosting ? Math.sin(elapsedSec * 14.0) * 0.03 : 0;
-  playerRig.pelvisGroup.position.y = 0.84 + hoverBob;
-  applyStableBurstAnchorPose(playerRig, getAnchorVisual(mech));   // 警戒射撃に入る動きでは、足を開いたあとにアンカーを出す（05-mech-rig.js）
+  rig.pelvisGroup.position.y = 0.84 + hoverBob;
+  applyStableBurstAnchorPose(rig, getAnchorVisual(m));   // 警戒射撃に入る動きでは、足を開いたあとにアンカーを出す（05-mech-rig.js）
 
-  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22) - COVER_TORSO_LEAN * coverPoseEase(mech.coverPose);
-  const rollScale = mech.state === 'SLIDE' ? (0.0045 + 0.0095 * mech.slideBlendFactor) : 0.014;
+  const targetPitchLean = THREE.MathUtils.clamp(-localVz * 0.011, -0.26, 0.22) - COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
+  const rollScale = m.state === 'SLIDE' ? (0.0045 + 0.0095 * m.slideBlendFactor) : 0.014;
   const targetRollLean = THREE.MathUtils.clamp(-localVx * rollScale, -0.24, 0.24);
-  const torsoSmoothRate = mech.state === 'SLIDE' ? (7.0 + 7.0 * mech.slideBlendFactor) : 12.0;
-  playerRig.torsoPivot.rotation.x += (targetPitchLean - playerRig.torsoPivot.rotation.x) * (1.0 - Math.exp(-12.0 * dt));
-  playerRig.torsoPivot.rotation.z += (targetRollLean - playerRig.torsoPivot.rotation.z) * (1.0 - Math.exp(-torsoSmoothRate * dt));
+  const torsoSmoothRate = m.state === 'SLIDE' ? (7.0 + 7.0 * m.slideBlendFactor) : 12.0;
+  rig.torsoPivot.rotation.x += (targetPitchLean - rig.torsoPivot.rotation.x) * (1.0 - Math.exp(-12.0 * dt));
+  rig.torsoPivot.rotation.z += (targetRollLean - rig.torsoPivot.rotation.z) * (1.0 - Math.exp(-torsoSmoothRate * dt));
 
   // 00218: 地上のブースト・速いときは膝を軽く曲げて滑る姿勢（以前はすねを前へ反らせていて左足が前へ突き出て見えた）。
   //   慣性で滑っているだけのときに歩くように脚を前後へ振る動きは廃止（遅い慣性で脚がバタついて見えた）
-  if (!mech.isGrounded || isBoosting) {
-    playerRig.leftLeg.legPivot.rotation.x = GLIDE_THIGH_L;
-    playerRig.rightLeg.legPivot.rotation.x = GLIDE_THIGH_R;
-    playerRig.leftLeg.shinGroup.rotation.x = -GLIDE_THIGH_L * 1.6;
-    playerRig.rightLeg.shinGroup.rotation.x = -GLIDE_THIGH_R * 1.6;
+  if (!m.isGrounded || isBoosting) {
+    rig.leftLeg.legPivot.rotation.x = GLIDE_THIGH_L;
+    rig.rightLeg.legPivot.rotation.x = GLIDE_THIGH_R;
+    rig.leftLeg.shinGroup.rotation.x = -GLIDE_THIGH_L * 1.6;
+    rig.rightLeg.shinGroup.rotation.x = -GLIDE_THIGH_R * 1.6;
   } else {
-    playerRig.leftLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
-    playerRig.rightLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
-    playerRig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
-    playerRig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
+    rig.leftLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
+    rig.rightLeg.legPivot.rotation.x *= Math.exp(-10 * dt);
+    rig.leftLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
+    rig.rightLeg.shinGroup.rotation.x *= Math.exp(-10 * dt);
   }
-  applyCoverPose(playerRig, mech.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
-  if (mech.isGrounded && isBoosting) playerRig.pelvisGroup.position.y -= glidePelvisDrop();
-  applyCrouchPose(playerRig, mech);            // 段差・着地で膝を曲げる（05-mech-rig.js）
-  updateMessiahStance(playerRig, mech, dt);    // 立ち方（警戒射撃は肩幅・接地はやや閉じて半身・空中は慣性に合わせて脚を振る。05-mech-rig.js）
+  applyCoverPose(rig, m.coverPose);   // カバー中の低い姿勢（射撃の瞬間だけ戻る）
+  if (m.isGrounded && isBoosting) rig.pelvisGroup.position.y -= glidePelvisDrop();
+  applyCrouchPose(rig, m);            // 段差・着地で膝を曲げる（05-mech-rig.js）
+  updateMessiahStance(rig, m, dt);    // 立ち方（警戒射撃は肩幅・接地はやや閉じて半身・空中は慣性に合わせて脚を振る。05-mech-rig.js）
 
-  const leftSwing = mech.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
-  const rightSwing = mech.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - mech.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
-  playerRig.leftArmGroup.rotation.x = mech.leftRecoil * 0.9 + leftSwing;
-  playerRig.rightArmGroup.rotation.x = mech.rightRecoil * 0.9 + rightSwing;
+  const leftSwing = m.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - m.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
+  const rightSwing = m.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - m.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
+  rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + leftSwing;
+  rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + rightSwing;
 
-  if (playerRig.leftBladeMat) {
-    playerRig.leftBladeMat.opacity = equippedArms.LEFT === 'BL'
-      ? (mech.leftMeleeSwingTimer > 0 ? 0.98 : 0.38)
+  if (rig.leftBladeMat) {
+    rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL'
+      ? (m.leftMeleeSwingTimer > 0 ? 0.98 : 0.38)
       : 0.0;
   }
-  if (playerRig.rightBladeMat) {
-    playerRig.rightBladeMat.opacity = equippedArms.RIGHT === 'BL'
-      ? (mech.rightMeleeSwingTimer > 0 ? 0.98 : 0.38)
+  if (rig.rightBladeMat) {
+    rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL'
+      ? (m.rightMeleeSwingTimer > 0 ? 0.98 : 0.38)
       : 0.0;
   }
 
-  updateThrusterFlames(dt, elapsedSec, isRetroThrusting);
-  for (let i = 0; i < playerRig.wingBinders.length; i++) {
-    const wb = playerRig.wingBinders[i];
+  updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m, rig);
+  for (let i = 0; i < rig.wingBinders.length; i++) {
+    const wb = rig.wingBinders[i];
     const targetSpread = wb.baseZ + wb.side * (isBoosting ? -0.24 : 0.0);
     wb.pivot.rotation.z += (targetSpread - wb.pivot.rotation.z) * (1.0 - Math.exp(-10.0 * dt));
   }
+  return { localVx, isBoosting, isRetroThrusting };
+}
+
+function updateMechRig(dt, elapsedSec) {
+  if (!playerRig) return;
+  if (mech.isDestroyed) { updateWreckedMechRig(dt, elapsedSec); return; }
+  const { localVx, isBoosting, isRetroThrusting } = applyPlayerRigPose(mech, playerRig, dt, elapsedSec);
 
   const mechSpeed = Math.hypot(mech.vel.x, mech.vel.y, mech.vel.z);
   const hasHighLoadManeuver =
@@ -930,29 +937,35 @@ function updateActionStateTimer(dt, m = mech) {
 
 // 逆噴射ブレーキの効き（水平速度の減衰率 /秒。地上・空中共通。通常の抵抗に上乗せされる）
 
+// 水平速度の抵抗（/秒）
+function getMechDragRate(m) {
+  const isAirDash = !m.isGrounded && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE');
+  const P = MECH_PARAMS;
+  let dragRate = P.GROUND_DRAG * tuning.groundDragFactor;
+  if (!m.isGrounded) {
+    dragRate = isAirDash ? P.AIR_DASH_DRAG : P.AIR_DRAG;
+  } else if (m.state === 'SLIDE') {
+    dragRate = P.SLIDE_DRAG * tuning.groundDragFactor;
+  } else if (m.state === 'BOOST' || m.state === 'MELEE') {
+    dragRate = P.BOOST_DRAG * tuning.groundDragFactor;
+  } else if (m.state === 'BRAKE') {
+    dragRate = P.BRAKE_DRAG * tuning.groundDragFactor;
+
+  }
+
+  // 安定射撃モード: アンカーで地面に踏ん張る
+  if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
+  // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
+  if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
+  return dragRate;
+}
+
 // 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
 // 撃破後の残骸（爆発まで）も、重力・抵抗・衝突だけは働く（空中で撃破されれば落ちる）
 function integratePlayerMotion(dt, m = mech) {
   if (!m.isDestroyed || m.wreckTimer > 0) {
-    const isAirDash = !m.isGrounded && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE');
     const P = MECH_PARAMS;
-    let dragRate = P.GROUND_DRAG * tuning.groundDragFactor;
-    if (!m.isGrounded) {
-      dragRate = isAirDash ? P.AIR_DASH_DRAG : P.AIR_DRAG;
-    } else if (m.state === 'SLIDE') {
-      dragRate = P.SLIDE_DRAG * tuning.groundDragFactor;
-    } else if (m.state === 'BOOST' || m.state === 'MELEE') {
-      dragRate = P.BOOST_DRAG * tuning.groundDragFactor;
-    } else if (m.state === 'BRAKE') {
-      dragRate = P.BRAKE_DRAG * tuning.groundDragFactor;
-
-    }
-
-    // 安定射撃モード: アンカーで地面に踏ん張る
-    if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
-    // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
-    if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
-
+    const dragRate = getMechDragRate(m);
     const estDisp = Math.hypot(m.vel.x * dt, m.vel.y * dt, m.vel.z * dt);
     const subSteps = Math.min(10, Math.max(1, Math.ceil(estDisp / 0.38)));
     const subDt = dt / subSteps;

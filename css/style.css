@@ -2431,3 +2431,46 @@ body.killcam .reticle-box { visibility: hidden; }
 @keyframes titleTapBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
 /* バージョン表記はインゲームと同じ位置（.build-version-footer と同じ）。画面の中に置くので z-index は画面の中で効く */
 .title-screen .title-version { z-index: 1; }
+
+/* モデル・モーションビューワー（js/game/16b-model-viewer.js）。開いているあいだは HUD とメニューを隠し、3D の上に操作だけ重ねる */
+.viewer-overlay { position: fixed; inset: 0; z-index: 80; display: none; color: rgb(var(--c-white)); pointer-events: none; -webkit-user-select: none; user-select: none; }
+.viewer-overlay.open { display: block; }
+.viewer-open #viewport > *:not(#threeCanvas):not(#viewerOverlay) { display: none !important; }
+.viewer-stage { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
+.viewer-top, .viewer-panel { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; gap: 7px; padding: 8px 10px; background: rgba(var(--c-panel-bg), 0.88); pointer-events: auto; }
+.viewer-top { top: 0; padding-top: calc(8px + env(safe-area-inset-top, 0px) + var(--ui-top-extra)); }
+.viewer-panel { bottom: 0; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.viewer-pick, .viewer-row { display: flex; align-items: center; gap: 6px; }
+.viewer-pick > span { flex: none; width: 58px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-300)); }
+.viewer-pick select { flex: 1; min-width: 0; height: 38px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(var(--c-sky-400), 0.5); background: rgb(var(--c-slate-900)); color: rgb(var(--c-white)); font-size: 16px; font-weight: 700; }
+.viewer-btn { flex: 1; min-height: 38px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(var(--c-slate-400), 0.45); background: rgba(var(--c-slate-800), 0.92); color: rgb(var(--c-white)); font-size: 12px; font-weight: 800; white-space: nowrap; cursor: pointer; touch-action: manipulation; -webkit-touch-callout: none; }
+.viewer-pick .viewer-btn { flex: none; width: 62px; }
+.viewer-btn:active { background: rgba(var(--c-sky-500), 0.4); }
+.viewer-btn:disabled { color: rgba(var(--c-slate-400), 0.55); border-color: rgba(var(--c-slate-400), 0.2); cursor: default; }
+.viewer-btn.toggle { color: rgb(var(--c-slate-400)); }
+.viewer-btn.toggle.on { color: rgb(var(--c-white)); border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.3); }
+.viewer-btn.big { min-height: 46px; }
+.viewer-btn.play { font-size: 17px; border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.4); }
+.viewer-seek { flex: 1; min-width: 0; height: 30px; }
+.viewer-frame { flex: none; min-width: 74px; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.viewer-hint { font-size: 11px; text-align: center; color: rgb(var(--c-slate-300)); }
+.viewer-hint.hidden, .viewer-pose.hidden { display: none; }
+.viewer-pose { display: flex; flex-direction: column; gap: 7px; }
+.viewer-bones { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
+.viewer-bones::-webkit-scrollbar { display: none; }
+.viewer-chip { flex: none; min-height: 36px; padding: 0 11px; border-radius: 18px; border: 1px solid rgba(var(--c-slate-400), 0.45); background: rgba(var(--c-slate-800), 0.92); color: rgb(var(--c-slate-300)); font-size: 12px; font-weight: 800; }
+.viewer-chip.edited { border-color: rgb(var(--c-pink-400)); color: rgb(var(--c-pink-400)); }
+.viewer-chip.on { border-color: rgb(var(--c-amber-400)); color: rgb(var(--c-black)); background: rgb(var(--c-amber-400)); }
+.viewer-axis { display: flex; align-items: center; gap: 8px; height: 32px; font-size: 13px; font-weight: 900; }
+.viewer-axis span { flex: none; width: 14px; }
+.viewer-axis input { flex: 1; min-width: 0; height: 30px; }
+.viewer-axis b { flex: none; width: 52px; text-align: right; font-variant-numeric: tabular-nums; }
+.viewer-axis.x span { color: rgb(var(--c-red-400)); }
+.viewer-axis.y span { color: rgb(var(--c-emerald-400)); }
+.viewer-axis.z span { color: rgb(var(--c-sky-400)); }
+.viewer-copy-msg { display: none; position: absolute; left: 10px; right: 10px; top: calc(100% + 8px); padding: 8px 10px; border-radius: 8px; background: rgb(var(--c-slate-900)); font-size: 12px; font-weight: 700; text-align: center; pointer-events: none; }
+.viewer-copy-msg.show { display: block; }
+@media (orientation: landscape) {
+  .viewer-top { right: auto; width: min(420px, calc(100vw - 330px)); padding-left: calc(10px + env(safe-area-inset-left, 0px)); border-radius: 0 0 10px 0; }
+  .viewer-panel { left: auto; top: 0; width: 320px; overflow-y: auto; justify-content: flex-end; justify-content: safe flex-end; padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
+}

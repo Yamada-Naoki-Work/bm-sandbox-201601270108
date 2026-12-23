@@ -443,6 +443,20 @@ function updateLockOnAndOrbitCamera(dt) {
   );
 }
 
+// 地上の敵メカの脚（歩き）。見た目だけ。モデル・モーションビューワーも同じ計算を使う
+function applyGroundEnemyLegPose(rig, eSpd, elapsedSec, phase, dt) {
+  if (eSpd > 0.35) {
+    const stride = Math.sin(elapsedSec * 7.5 + phase) * 0.36;
+    rig.leftLeg.legPivot.rotation.x = stride;
+    rig.rightLeg.legPivot.rotation.x = -stride;
+    rig.leftLeg.shinGroup.rotation.x = Math.max(0, -stride * 0.65);
+    rig.rightLeg.shinGroup.rotation.x = Math.max(0, stride * 0.65);
+  } else {
+    rig.leftLeg.legPivot.rotation.x *= Math.exp(-8 * dt);
+    rig.rightLeg.legPivot.rotation.x *= Math.exp(-8 * dt);
+  }
+}
+
 function updateEnemies(dt, elapsedSec) {
   const canCombat = gameModeState.screen === 'PLAYING';
   for (const e of enemies) {
@@ -648,16 +662,7 @@ function updateEnemies(dt, elapsedSec) {
     e.rig.root.position.copy(e.pos);
     e.rig.root.rotation.y = e.yaw;
     const eSpd = Math.hypot(e.vel.x, e.vel.z);
-    if (eSpd > 0.35) {
-      const stride = Math.sin(elapsedSec * 7.5 + e.phase) * 0.36;
-      e.rig.leftLeg.legPivot.rotation.x = stride;
-      e.rig.rightLeg.legPivot.rotation.x = -stride;
-      e.rig.leftLeg.shinGroup.rotation.x = Math.max(0, -stride * 0.65);
-      e.rig.rightLeg.shinGroup.rotation.x = Math.max(0, stride * 0.65);
-    } else {
-      e.rig.leftLeg.legPivot.rotation.x *= Math.exp(-8 * dt);
-      e.rig.rightLeg.legPivot.rotation.x *= Math.exp(-8 * dt);
-    }
+    applyGroundEnemyLegPose(e.rig, eSpd, elapsedSec, e.phase, dt);
 
     if (e.trailSet) {
       const eTurning = Math.abs(yawDiff) > 0.035;

@@ -3600,6 +3600,72 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 61. モデル・モーションビューワー: 全モデル・全モーションの記録、再生・コマ送り、ポーズ、コピー、ゲームへの影響なし ---
+  if (want('61')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(async () => {
+      const out = {}, V = modelViewer, $ = (id) => document.getElementById(id);
+      let copied = null;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
+      $('startTestModeBtn').click(); $('testBattleStartBtn').click(); __step(30);
+      const state = () => JSON.stringify([simTick, simTime, gameModeState.screen, worldFxMuted, mech.pos, mech.hp, scene.children.length, playerRig.leftLeg.legPivot.rotation.x, enemies.map((e) => [e.pos, e.hp])]);
+      const before = state();
+      $('drawerViewerBtn').click(); __step(3);
+      out.open = V.open && getComputedStyle($('overlay2d')).display === 'none' && getComputedStyle($('viewerOverlay')).display !== 'none';
+      // 全部の組み合わせ: NaN がない・コマごとに違う（待機・浮遊以外）・同じ動きを記録し直すと同じ
+      out.bad = []; out.count = 0;
+      for (const md of V.models) {
+        setViewerModel(md.key);
+        for (const mo of getViewerMotions(md.kind)) {
+          setViewerMotion(mo.key); out.count++;
+          const c = V.clip, nan = c.some((a) => a.some((v) => !Number.isFinite(v)));
+          const moves = c.some((a) => a.slice(0, V.nodes.length * 10).some((v, i) => Math.abs(v - c[0][i]) > 0.02));
+          if (nan || (mo.key !== 'IDLE' && !moves) || viewerMotionLabel(mo.key).startsWith('viewer.')) out.bad.push([md.key, mo.key, nan, moves]);
+        }
+      }
+      setViewerModel('PLAYER_IRONCLAD'); setViewerMotion('JUMP');
+      const a = V.clip.map((x) => x.slice(0, V.nodes.length * 10)); setViewerMotion('JUMP');
+      out.diff = Math.max(...a.map((x, f) => x.reduce((q, v, i) => Math.max(q, Math.abs(v - V.clip[f][i])), 0))); out.same = out.diff < 1e-4;
+      const ys = V.clip.map((x) => x[V.nodes.indexOf(V.rig.root) * 10 + 1]);
+      out.jump = [Math.max(...ys), ys[ys.length - 1]];
+      // 再生・停止・コマ送り
+      setViewerPlaying(true); __step(20); out.played = V.frame;
+      $('viewerPlayBtn').click(); const f0 = V.frame; __step(10); out.stopped = V.frame === f0;
+      const tap = (id) => { for (const t of ['pointerdown', 'pointerup']) $(id).dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: 9 })); };
+      tap('viewerNextBtn'); const f1 = V.frame; tap('viewerPrevBtn'); tap('viewerPrevBtn'); out.steps = [f1 - f0, V.frame - f0];
+      // 床を離れた回り込み（1本指）と、2本指の拡大
+      const ev = (t, id, x, y) => $('viewerStage').dispatchEvent(new PointerEvent(t, { bubbles: true, pointerId: id, clientX: x, clientY: y, button: 0 }));
+      setViewerView(Math.PI, 0); __step(30);
+      const y0 = V.cam.yaw; ev('pointerdown', 1, 20, 130); ev('pointermove', 1, 70, 150); ev('pointerup', 1, 70, 150); out.orbit = V.cam.yaw !== y0 && V.cam.pitch > 0;
+      const d0 = V.cam.dist; ev('pointerdown', 1, 20, 130); ev('pointerdown', 2, 60, 130); ev('pointermove', 2, 140, 130); ev('pointerup', 2, 140, 130); ev('pointerup', 1, 20, 130); out.zoom = V.cam.dist < d0;
+      // 関節の丸印を引っぱる
+      setViewerView(Math.PI, 0); __step(30);
+      const arm = V.bones.find((b) => b.name === 'upperarm_l'), scr = (v) => { v.project(V.camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; };
+      const p = scr(arm.getWorldPosition(new THREE.Vector3())), tip0 = scr(getViewerBoneTip(arm)), base = arm.rotation.toArray().slice(0, 3);
+      ev('pointerdown', 1, ...p); out.sel = V.sel.name; ev('pointermove', 1, p[0] + 40, p[1]); ev('pointerup', 1, p[0] + 40, p[1]); __step(1);
+      out.follow = scr(getViewerBoneTip(arm))[0] - tip0[0];   // 先が指の向き（右）へ動く
+      $('viewerAxis_x').value = 45; $('viewerAxis_x').dispatchEvent(new Event('input', { bubbles: true })); $('viewerAxis_x').dispatchEvent(new Event('change', { bubbles: true }));
+      out.slider = Math.round(arm.rotation.x * 180 / Math.PI);
+      $('viewerMirrorBtn').click(); const armR = V.bones.find((b) => b.name === 'upperarm_r');
+      out.mirror = Math.abs(armR.rotation.x - arm.rotation.x) < 1e-6 && Math.abs(armR.rotation.z + arm.rotation.z) < 1e-6;
+      const posed = arm.rotation.x; tap('viewerNextBtn'); const other = arm.rotation.x; tap('viewerPrevBtn'); out.keep = arm.rotation.x === posed && other !== posed;
+      // コピー
+      $('viewerCopyModelBtn').click(); out.cModel = copied; $('viewerCopyMotionBtn').click(); out.cMotion = copied; $('viewerCopyAllBtn').click(); out.cAll = copied;
+      $('viewerPoseResetBtn').click(); out.reset = Math.abs(arm.rotation.x - base[0]) < 1e-6 && !V.edits.size;
+      $('viewerUndoBtn').click(); out.undo = Math.abs(arm.rotation.x - posed) < 1e-6;
+      $('viewerCloseBtn').click();
+      out.untouched = state() === before; out.closed = !V.open && getComputedStyle($('overlay2d')).display !== 'none';
+      const t = simTick; __step(10); out.resumed = simTick - t;
+      return out;
+    });
+    check(`ビューワー: 全モデル・全モーション（${r.count} 通り）を記録でき、記録し直しても同じ`, r.open && r.count > 90 && r.bad.length === 0 && r.same && r.jump[0] > 2 && r.jump[1] < 0.01, r);
+    check('ビューワー: 再生・停止・コマ送り・コマ戻し・回り込み・2本指の拡大', r.played > 10 && r.stopped && r.steps.join() === '1,-1' && r.orbit && r.zoom, r);
+    check('ビューワー: 丸印を引くと関節が指の向きへ回る。スライダー・反対側へ写す・コマごとに覚える・元に戻す', r.sel === 'upperarm_l' && r.follow > 5 && r.slider === 45 && r.mirror && r.keep && r.reset && r.undo, r);
+    check('ビューワー: モデル名・モーション名・まとめ（コマと関節の角度つき）をコピー', r.cModel.includes('[PLAYER_IRONCLAD]') && r.cMotion.includes('[JUMP]') && r.cAll.includes('upperarm_l: 45'), r);
+    check('ビューワー: 閉じるとゲームは開く前のまま続く・ページ例外なし', r.untouched && r.closed && r.resumed >= 9 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

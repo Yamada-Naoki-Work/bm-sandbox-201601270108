@@ -1048,6 +1048,7 @@ function updateMessiahStance(rig, m, dt) {
 // 足を叩きつけた土煙・アンカーが刺さった火花（足先・アンカーの先の真下の地面から）
 const alertFxTmp = new THREE.Vector3();
 function emitAlertStanceFx(rig, stompLegs, anchor, followUp = false) {
+  if (worldFxMuted) return;
   rig.root.updateMatrixWorld(true);
   const cx = rig.root.position.x, cz = rig.root.position.z;
   for (const leg of stompLegs) {

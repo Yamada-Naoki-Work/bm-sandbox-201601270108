@@ -36,6 +36,7 @@ function stepFrame(now) {
   lastTickWallMs = performance.now();
 
   try {
+    if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     updateLocalInput(now);
     simAccumulator += frameDt;
     let steps = 0;

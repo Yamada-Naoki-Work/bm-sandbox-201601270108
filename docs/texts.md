@@ -442,6 +442,88 @@
 | param.warn_lock | ロック開始がロック完了より遅いと、書き出した表はビルドで止まります | Lock start after lock completion will stop the build |
 | fb.param_reset | パラメータを初期値に戻しました | Parameters reset to default |
 
+## モデル・モーションビューワー（開発者向け）
+
+| キー | ja | en |
+|---|---|---|
+| viewer.open_btn | 🧍 モデル・モーションビューワー | 🧍 Model & motion viewer |
+| viewer.model | モデル | Model |
+| viewer.motion | モーション | Motion |
+| viewer.frame | コマ | Frame |
+| viewer.copy_name | 📋 名前 | 📋 Name |
+| viewer.copy_all | 📋 全部 | 📋 All |
+| viewer.copied | コピーしました: {text} | Copied: {text} |
+| viewer.copy_fail | コピーできませんでした | Could not copy |
+| viewer.pose_head | ポーズ（変えた関節。角度 X, Y, Z 度、かっこ内は元の角度） | Pose (changed joints; X, Y, Z in degrees, original in brackets) |
+| viewer.move | 移動 | moved |
+| viewer.view_free | 斜め | Angle |
+| viewer.view_front | 正面 | Front |
+| viewer.view_side | 横 | Side |
+| viewer.view_back | 背面 | Back |
+| viewer.view_top | 上 | Top |
+| viewer.follow | 追従 | Follow |
+| viewer.play | 再生 | Play |
+| viewer.pause | 停止 | Pause |
+| viewer.prev | ◀ 1コマ | ◀ Frame |
+| viewer.next | 1コマ ▶ | Frame ▶ |
+| viewer.loop | ループ | Loop |
+| viewer.hint | 停止すると、関節を動かしてポーズを取れます | Pause to move the joints and pose the model |
+| viewer.mode_rot | 回転 | Rotate |
+| viewer.mode_pos | 移動 | Move |
+| viewer.mirror | 反対側へ写す | Mirror |
+| viewer.joints | 丸印 | Handles |
+| viewer.undo | ↶ 戻す | ↶ Undo |
+| viewer.reset_bone | この関節を元に | Reset joint |
+| viewer.reset_pose | 全部を元に | Reset all |
+| viewer.group_messiah | メサイア | Messiah |
+| viewer.group_enemy | 地上の敵 | Ground enemies |
+| viewer.group_drone | ドローン | Drone |
+| viewer.model_ironclad | 自機 TA-17 雷電型 | Player TA-17 Raiden |
+| viewer.model_vanguard | 自機 VANGUARD | Player VANGUARD |
+| viewer.model_rival | ライバル機 {style} | Rival {style} |
+| viewer.model_drone | ドローン | Drone |
+| viewer.m_idle | 待機 | Idle |
+| viewer.m_front_boost | 前ブースト | Front boost |
+| viewer.m_re_boost | 再加速 | Re-boost |
+| viewer.m_slide_r | 右スライド | Slide right |
+| viewer.m_slide_l | 左スライド | Slide left |
+| viewer.m_cutback | 切り返し | Cutback |
+| viewer.m_jump | ジャンプ | Jump |
+| viewer.m_back_boost | 後退 | Back boost |
+| viewer.m_chain_back | 連続後退 | Chain back |
+| viewer.m_hard_brake | 急ブレーキ | Hard brake |
+| viewer.m_retro_brake | 逆噴射ブレーキ | Retro brake |
+| viewer.m_stable_burst | 安定射撃 | Stable burst |
+| viewer.m_cover | カバー | Cover |
+| viewer.m_shot_r | 射撃（右腕） | Shot (right) |
+| viewer.m_shot_l | 射撃（左腕） | Shot (left) |
+| viewer.m_slash_r | ブレード（右腕） | Blade (right) |
+| viewer.m_slash_l | ブレード（左腕） | Blade (left) |
+| viewer.m_step_up | 段差を上る | Step up |
+| viewer.m_landing | 高所から着地 | Landing |
+| viewer.m_turn | 旋回 | Turn |
+| viewer.m_wreck_r | 撃破（右膝） | Destroyed (right knee) |
+| viewer.m_wreck_l | 撃破（左膝） | Destroyed (left knee) |
+| viewer.m_walk | 歩行 | Walk |
+| viewer.m_hover | 浮遊 | Hover |
+| viewer.m_fly_forward | 前進 | Fly forward |
+| viewer.m_fly_back | 後退 | Fly back |
+| viewer.m_fly_right | 右移動 | Fly right |
+| viewer.m_fly_left | 左移動 | Fly left |
+| viewer.b_root | 全体 | Whole |
+| viewer.b_pelvis | 腰 | Pelvis |
+| viewer.b_spine_01 | 上半身 | Torso |
+| viewer.b_head | 頭 | Head |
+| viewer.b_thigh_l | 左もも | L thigh |
+| viewer.b_thigh_r | 右もも | R thigh |
+| viewer.b_calf_l | 左すね | L calf |
+| viewer.b_calf_r | 右すね | R calf |
+| viewer.b_upperarm_l | 左腕 | L arm |
+| viewer.b_upperarm_r | 右腕 | R arm |
+| viewer.b_wing_l | 左翼 | L wing |
+| viewer.b_wing_r | 右翼 | R wing |
+| viewer.b_drone_body | 本体 | Body |
+
 ## 操作TIPS
 
 HTML を含みます（`<b>` と色クラス）。

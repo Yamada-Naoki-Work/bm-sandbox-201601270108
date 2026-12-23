@@ -238,32 +238,37 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
 
   // 見た目
   if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
-  clearWreckCollapsePose(e.rig);   // 再出撃したら撃破の崩れた姿勢を戻す
-  removeMessiahStanceOffsets(e.rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
-  e.rig.root.position.copy(m.pos);
-  applyStepLift(m, e.rig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
-  updateLegYawPose(e.rig, m, dt);
-  e.rig.pelvisGroup.position.y = 0.84;
-  applyStableBurstAnchorPose(e.rig, getAnchorVisual(m));
-  e.rig.torsoPivot.rotation.x = -COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
+  applyRivalRigPose(m, e.rig, dt, elapsedSec);
   const spd = Math.hypot(m.vel.x, m.vel.z);   // 航跡の出し方に使う
-  // 脚を前後へ振る歩きの動きは廃止（00218、自機と同じ）。空中は滑る姿勢の角度（脚の振りは updateMessiahStance）
-  if (m.isGrounded) {
-    for (const leg of [e.rig.leftLeg, e.rig.rightLeg]) { leg.legPivot.rotation.x *= Math.exp(-8 * dt); leg.shinGroup.rotation.x *= Math.exp(-10 * dt); }
-  } else {
-    e.rig.leftLeg.legPivot.rotation.x = GLIDE_THIGH_L; e.rig.rightLeg.legPivot.rotation.x = GLIDE_THIGH_R;
-    e.rig.leftLeg.shinGroup.rotation.x = -GLIDE_THIGH_L * 1.6; e.rig.rightLeg.shinGroup.rotation.x = -GLIDE_THIGH_R * 1.6;
-  }
-  applyCoverPose(e.rig, m.coverPose);
-  applyCrouchPose(e.rig, m);   // 段差・着地で膝を曲げる（05-mech-rig.js）
-  updateMessiahStance(e.rig, m, dt);   // 立ち方（05-mech-rig.js）
-  updateRivalArmFx(e, m, dt);   // 射撃の反動・ブレードの斬撃と光（00222）
-  // 噴射炎・噴射の粒・「ドンッ」・ソニックブーム（00222。自機と同じ。以前は炎が透明のままだった）
-  updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, e.rig);
   if (e.trailSet) {
     const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.airBrakeActive;
     updateFighterMechTrails(e.rig, e.trailSet, { wingtipActive: spd > 6.5, strakeActive: spd > 5.5, exhaustActive: boosting || spd > 9 });
   }
+}
+
+// ライバル機（対人VS の相手も）の姿勢。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
+function applyRivalRigPose(m, rig, dt, elapsedSec) {
+  clearWreckCollapsePose(rig);   // 再出撃したら撃破の崩れた姿勢を戻す
+  removeMessiahStanceOffsets(rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
+  rig.root.position.copy(m.pos);
+  applyStepLift(m, rig, dt);   // 段差の上下の飛びをモデルだけ滑らかに（05-mech-rig.js）
+  updateLegYawPose(rig, m, dt);
+  rig.pelvisGroup.position.y = 0.84;
+  applyStableBurstAnchorPose(rig, getAnchorVisual(m));
+  rig.torsoPivot.rotation.x = -COVER_TORSO_LEAN * coverPoseEase(m.coverPose);
+  // 脚を前後へ振る歩きの動きは廃止（00218、自機と同じ）。空中は滑る姿勢の角度（脚の振りは updateMessiahStance）
+  if (m.isGrounded) {
+    for (const leg of [rig.leftLeg, rig.rightLeg]) { leg.legPivot.rotation.x *= Math.exp(-8 * dt); leg.shinGroup.rotation.x *= Math.exp(-10 * dt); }
+  } else {
+    rig.leftLeg.legPivot.rotation.x = GLIDE_THIGH_L; rig.rightLeg.legPivot.rotation.x = GLIDE_THIGH_R;
+    rig.leftLeg.shinGroup.rotation.x = -GLIDE_THIGH_L * 1.6; rig.rightLeg.shinGroup.rotation.x = -GLIDE_THIGH_R * 1.6;
+  }
+  applyCoverPose(rig, m.coverPose);
+  applyCrouchPose(rig, m);   // 段差・着地で膝を曲げる（05-mech-rig.js）
+  updateMessiahStance(rig, m, dt);   // 立ち方（05-mech-rig.js）
+  updateRivalArmFx({ rig }, m, dt);   // 射撃の反動・ブレードの斬撃と光（00222）
+  // 噴射炎・噴射の粒・「ドンッ」・ソニックブーム（00222。自機と同じ。以前は炎が透明のままだった）
+  updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, rig);
 }
 
 // 腕の見た目（自機の updateMechRig と同じ）: 射撃の反動で腕が跳ね、ブレードは装備中に薄く光り、斬撃の瞬間に強く光って腕を振る

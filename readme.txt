@@ -1,3 +1,11 @@
+Ver.1.02.00267.20261223_18-55-23
+- New developer tool: model and motion viewer. Open it from the main menu (Share & more) or from Settings, Dev tab. The game is paused while it is open.
+- Shows every mech in the game (player, rival, ground enemies, drone) with 22 motions for Messiahs, 4 for ground enemies and 5 for the drone. Motions run on the same movement values and pose code as the game, including values changed in the parameter editor. World effects such as dust and sparks are not shown; thruster flames are.
+- Free camera: one finger orbits, two fingers pan and zoom (mouse: left, right, wheel), plus front / side / back / top buttons.
+- Pause, step one frame forward or back (hold to repeat), scrub, slow playback (x0.5, x0.25, x0.1) and loop.
+- While paused, drag a joint handle or use the X / Y / Z sliders to pose the model. Poses are kept per frame until the page is reloaded, with undo, mirror to the other side and reset.
+- Copy the model name, the motion name, or everything (model, motion, frame and changed joint angles) to the clipboard.
+
 Ver.1.02.00266.20261223_18-31-26
 - The shield is a true sphere again (it was stretched vertically). Radius 1.35 m, the same as the mech's hit area, centered on the mech.
 

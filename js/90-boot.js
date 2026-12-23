@@ -39,6 +39,7 @@ const GAME_PARTS = [
   'js/game/15c-respawn-view.js',
   'js/game/15d-net-log.js',
   'js/game/16-app-ui.js',
+  'js/game/16b-model-viewer.js',
   'js/game/17-main-loop.js'
 ];
 
