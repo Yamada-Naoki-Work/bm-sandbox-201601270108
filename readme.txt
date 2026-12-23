@@ -1,3 +1,6 @@
+Ver.1.02.00249.20261223_12-47-10
+- Camera shake when your mech is hit is about 1.4 times stronger for every kind of hit (also when you are slammed into an obstacle). It still scales with the impact and lasts the same time. Aiming is not affected.
+
 Ver.1.02.00248.20261223_11-13-28
 - Aim markers changed shape from ( ) to < >. The left arm is "<" and the right arm is ">"; when both are on target they frame the red diamond. Colors, the center dot, L / R and the motion are unchanged.
 

@@ -688,8 +688,8 @@ function updateCameraOcclusion(dt) {
 const HIT_SHAKE_PER_FORCE = 1 / 40;    // 衝撃力 40 で強さ 1（敵の弾 6.5→0.16、近接 18.5→0.46、榴弾の爆風 約27〜48→0.7〜1.2）
 const HIT_SHAKE_MIN = 0.08;            // どんな被弾でも少しは揺らす
 const HIT_SHAKE_MAX = 2.0;
-const HIT_SHAKE_ANGLE = 0.022;         // 強さ 1 の揺れの角度（ラジアン）
-const HIT_SHAKE_OFFSET = 0.07;         // 強さ 1 の揺れの位置（m）
+const HIT_SHAKE_ANGLE = 0.031;         // 強さ 1 の揺れの角度（ラジアン。00249 で 1.4倍）
+const HIT_SHAKE_OFFSET = 0.1;          // 強さ 1 の揺れの位置（m。00249 で 1.4倍）
 const HIT_SHAKE_DECAY = 0.11;          // 揺れが引く速さ（秒。指数で減衰）
 const HIT_FLICKER_BASE = 0.22;         // レティクルの赤い点滅の長さ（秒）
 const HIT_FLICKER_PER_STRENGTH = 0.3;  // 強さ 1 あたりに足す長さ（秒）
