@@ -253,6 +253,30 @@
 | emblemed.w | 横幅 | Width |
 | emblemed.h | 高さ | Height |
 
+## SNS
+
+| キー | ja | en |
+|---|---|---|
+| sns.title | SNS | Social accounts |
+| sns.setup | SNSを登録（任意） | Add social accounts (optional) |
+| sns.setup_n | SNSを登録（公開中 {n}） | Social accounts ({n} public) |
+| sns.desc | 「公開」にしたものだけが、直接対戦した相手に渡ります。友人の友人には届きません | Only accounts set to Public are given to players you have met. Friends of friends never receive them |
+| sns.warn | 公開をやめても、次に会うまでは相手の端末に残ります | If you stop sharing, the ID stays on their device until you meet again |
+| sns.placeholder | ID または URL | ID or URL |
+| sns.public | 公開 | Public |
+| sns.private | 非公開 | Private |
+| sns.bad | このIDは使えません | This ID cannot be used |
+| sns.copy_only | 開けないため、IDのコピーだけになります | Cannot be opened; copy only |
+| sns.cancel | やめる | Cancel |
+| sns.own_note | 会った相手に見えるSNS | Accounts shown to players you have met |
+| sns.leave_note | ゲームの外に移動します。IDは本人の申告で、持ち主かどうかは確認していません | You are leaving the game. The ID was entered by the player and ownership is not verified |
+| sns.copy_note | このSNSはIDから開けません。コピーしてアプリで検索してください | This service cannot be opened from an ID. Copy it and search in the app |
+| sns.demo_note | 架空のプレイヤーのIDなので開けません。自分のSNSを登録すると、開く動きを試せます | This is a fictional player, so it cannot be opened. Add your own account to try the link |
+| sns.open | 開く | Open |
+| sns.copy | IDをコピー | Copy ID |
+| sns.copied | コピーしました | Copied |
+| sns.copy_fail | コピーできませんでした | Could not copy |
+
 ## アクター登録
 
 | キー | ja | en |

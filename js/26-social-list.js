@@ -70,10 +70,10 @@ function renderCommunityList() {
     return `<div class="community-row${open ? ' open' : ''}">
       <button type="button" class="community-row-head" data-id="${n.id}" aria-expanded="${open}">
         ${pilotEmblemSvg(socialEmblem(communityMap.store, card), 'community-emblem')}
-        <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { w: card.stats.wins, l: card.stats.losses }))}</span></span>
+        <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}${visibleSnsLinks(snsLinksOf(n.id)).length ? '<i class="sns">SNS</i>' : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { w: card.stats.wins, l: card.stats.losses }))}</span></span>
         <span class="community-row-right">${right}<span class="community-row-date">${card.updated.replace(/-/g, '.')}</span></span>
       </button>
-      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
+      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
     </div>`;
   }).join('');
 }

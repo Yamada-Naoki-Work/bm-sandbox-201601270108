@@ -473,6 +473,24 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-pair span:first-child { text-align: right; }
 .community-pair i { font-style: normal; font-size: 11px; min-width: 56px; text-align: right; }
 .community-legend .band::before { content: '2'; width: 16px; height: 16px; border-radius: 50%; text-align: center; font-size: 9px; font-weight: 800; color: rgb(var(--c-white)); background: rgb(var(--c-panel-bg)); border: 1.3px solid rgb(var(--c-slate-300)); box-sizing: border-box; line-height: 12px; }
+/* SNS（js/28-sns-window.js） */
+.pilot-setup-overlay.sns-overlay { z-index: 76; }
+.sns-setup-btn { width: 100%; min-height: 42px; font-size: 13px; }
+.sns-desc { font-size: 12px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
+.sns-desc.warn { color: rgb(var(--c-amber-400)); }
+.sns-rows { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; text-align: left; }
+.sns-row { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 2px 8px; font-size: 13px; font-weight: 700; }
+.sns-row .pilot-input { min-width: 0; width: 100%; padding: 7px 9px; }
+.sns-row .controls-toggle { min-width: 62px; padding-left: 6px; padding-right: 6px; }
+.sns-row .controls-toggle:disabled { opacity: 0.4; }
+.sns-row-msg { grid-column: 2 / -1; min-height: 14px; font-size: 11px; font-weight: 400; color: rgb(var(--c-slate-400)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sns-row-msg.bad { color: rgb(var(--c-red-400)); }
+.sns-open-url { font-size: 12px; color: rgb(var(--c-sky-300)); word-break: break-all; }
+.sns-open-go { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+.sns-open-go[hidden] { display: none; }
+.sns-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sns-chip { max-width: 100%; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: 9px; border: 1px solid rgba(var(--c-sky-400), 0.5); background: rgba(var(--c-sky-400), 0.14); color: rgb(var(--c-slate-100)); font-size: 12px; cursor: pointer; pointer-events: auto; }
+.sns-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--c-sky-200)); }
 .community-hide { margin-top: 8px; min-height: 40px; padding: 0 16px; font-size: 12px; }
 
 /* コミュニティマップ（js/25-social-map.js） */
@@ -2878,6 +2896,7 @@ body.killcam .reticle-box { visibility: hidden; }
           <span class="pilot-field-head"><span data-i18n="pilot.emblem_label">エンブレム</span><span class="pilot-emblem-name" id="pilotEmblemName"></span></span>
           <div class="pilot-emblem-grid" id="pilotEmblemGrid"></div>
         </div>
+        <button type="button" class="menu-area-btn sns-setup-btn" id="snsSetupBtn"></button>
         <div class="pilot-setup-msg" id="pilotSetupMsg" aria-live="polite"></div>
         <button type="button" class="pilot-setup-ok" id="pilotSetupOkBtn" data-i18n="pilot.ok" disabled>決定</button>
       </div>
@@ -2927,6 +2946,29 @@ body.killcam .reticle-box { visibility: hidden; }
             <label><span data-i18n="emblemed.h">高さ</span><input type="range" data-k="h" min="5" max="255"></label>
           </div>
         </div>
+      </div>
+    </div>
+
+    <!-- SNS のIDの登録と、開く前の確認（js/28-sns-window.js） -->
+    <div class="pilot-setup-overlay sns-overlay" id="snsOverlay" role="dialog" aria-modal="true" aria-labelledby="snsTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="snsTitle" data-i18n="sns.title">SNS</div>
+        <div class="sns-desc" data-i18n="sns.desc">「公開」にしたものだけが、直接対戦した相手に渡ります。友人の友人には届きません</div>
+        <div class="sns-desc warn" data-i18n="sns.warn">公開をやめても、次に会うまでは相手の端末に残ります</div>
+        <div class="sns-rows" id="snsRows"></div>
+        <button type="button" class="pilot-setup-ok" id="snsOkBtn" data-i18n="pilot.ok">決定</button>
+        <button type="button" class="menu-area-btn" id="snsCancelBtn" data-i18n="sns.cancel">やめる</button>
+      </div>
+    </div>
+    <div class="pilot-setup-overlay sns-overlay" id="snsOpenOverlay" role="dialog" aria-modal="true" aria-labelledby="snsOpenId">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-desc" id="snsOpenWho"></div>
+        <div class="pilot-setup-title" id="snsOpenId"></div>
+        <div class="sns-open-url" id="snsOpenUrl"></div>
+        <div class="sns-desc" id="snsOpenNote"></div>
+        <a class="pilot-setup-ok sns-open-go" id="snsOpenGo" target="_blank" rel="noopener noreferrer nofollow" referrerpolicy="no-referrer" data-i18n="sns.open">開く</a>
+        <button type="button" class="menu-area-btn" id="snsCopyBtn"></button>
+        <button type="button" class="menu-area-btn" id="snsOpenCancelBtn" data-i18n="sns.cancel">やめる</button>
       </div>
     </div>
 
@@ -3605,7 +3647,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00286.20261223_22-21-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00287.20261223_22-34-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4136,6 +4178,25 @@ const BM_TEXTS = {
     'share.net_title': '通信検証ページ',
     'share.share_btn': 'ほかのアプリで送る',
     'share.title': 'QRコードで遊んでもらう',
+    'sns.bad': 'このIDは使えません',
+    'sns.cancel': 'やめる',
+    'sns.copied': 'コピーしました',
+    'sns.copy': 'IDをコピー',
+    'sns.copy_fail': 'コピーできませんでした',
+    'sns.copy_note': 'このSNSはIDから開けません。コピーしてアプリで検索してください',
+    'sns.copy_only': '開けないため、IDのコピーだけになります',
+    'sns.demo_note': '架空のプレイヤーのIDなので開けません。自分のSNSを登録すると、開く動きを試せます',
+    'sns.desc': '「公開」にしたものだけが、直接対戦した相手に渡ります。友人の友人には届きません',
+    'sns.leave_note': 'ゲームの外に移動します。IDは本人の申告で、持ち主かどうかは確認していません',
+    'sns.open': '開く',
+    'sns.own_note': '会った相手に見えるSNS',
+    'sns.placeholder': 'ID または URL',
+    'sns.private': '非公開',
+    'sns.public': '公開',
+    'sns.setup': 'SNSを登録（任意）',
+    'sns.setup_n': 'SNSを登録（公開中 {n}）',
+    'sns.title': 'SNS',
+    'sns.warn': '公開をやめても、次に会うまでは相手の端末に残ります',
     'social.badge_met': '対戦',
     'social.badge_new': '新規',
     'social.badge_observed': '観戦',
@@ -4773,6 +4834,25 @@ const BM_TEXTS = {
     'share.net_title': 'Network test page',
     'share.share_btn': 'Send with another app',
     'share.title': 'Share via QR code',
+    'sns.bad': 'This ID cannot be used',
+    'sns.cancel': 'Cancel',
+    'sns.copied': 'Copied',
+    'sns.copy': 'Copy ID',
+    'sns.copy_fail': 'Could not copy',
+    'sns.copy_note': 'This service cannot be opened from an ID. Copy it and search in the app',
+    'sns.copy_only': 'Cannot be opened; copy only',
+    'sns.demo_note': 'This is a fictional player, so it cannot be opened. Add your own account to try the link',
+    'sns.desc': 'Only accounts set to Public are given to players you have met. Friends of friends never receive them',
+    'sns.leave_note': 'You are leaving the game. The ID was entered by the player and ownership is not verified',
+    'sns.open': 'Open',
+    'sns.own_note': 'Accounts shown to players you have met',
+    'sns.placeholder': 'ID or URL',
+    'sns.private': 'Private',
+    'sns.public': 'Public',
+    'sns.setup': 'Add social accounts (optional)',
+    'sns.setup_n': 'Social accounts ({n} public)',
+    'sns.title': 'Social accounts',
+    'sns.warn': 'If you stop sharing, the ID stays on their device until you meet again',
     'social.badge_met': 'Played',
     'social.badge_new': 'New',
     'social.badge_observed': 'Observed',
@@ -4991,6 +5071,7 @@ const BM_TEXT_SECTIONS = [
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
+  ['SNS', ['sns.title', 'sns.setup', 'sns.setup_n', 'sns.desc', 'sns.warn', 'sns.placeholder', 'sns.public', 'sns.private', 'sns.bad', 'sns.copy_only', 'sns.cancel', 'sns.own_note', 'sns.leave_note', 'sns.copy_note', 'sns.demo_note', 'sns.open', 'sns.copy', 'sns.copied', 'sns.copy_fail']],
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
@@ -21247,7 +21328,7 @@ const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'f
 const SOCIAL_STAT_KEYS = ['matches', 'wins', 'losses', 'kills', 'deaths'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [] };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {} };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
@@ -21348,7 +21429,8 @@ function recordSocialMatch(store, match) {
 
 // ---------------------------------------------------------------- 交換: 渡すデータを作る
 // fromId の人が渡す内容。本人と直接会った人のカードと、その人たちどうしの接触だけ（受け取った側から見て、友人の友人まで）
-function buildSocialPackage(store, fromId, edgeFilter = null) {
+// SNS のIDは、渡す本人の分だけを入れる（ほかの人の分は中継しない）。相手（toId）をブロックしていれば入れない
+function buildSocialPackage(store, fromId, edgeFilter = null, toId = null) {
   const blocked = new Set(store.blocked);
   // relay: false（自分を他人に広めない）の人は、カードも接触も第三者へ渡さない
   const hidden = (id) => id !== fromId && (blocked.has(id) || (store.cards[id] && store.cards[id].relay === false));
@@ -21383,7 +21465,9 @@ function buildSocialPackage(store, fromId, edgeFilter = null) {
     delete out.dayTag; delete out[far];
     bridges.push({ far, code: socialMask(salt, rec[far]), rec: out });
   }
-  return { v: 1, from: fromId, cards, contacts, salt, bridges };
+  const pkg = { v: 1, from: fromId, cards, contacts, salt, bridges };
+  if (store.sns[fromId] && !(toId && blocked.has(toId))) pkg.sns = JSON.parse(JSON.stringify(store.sns[fromId]));
+  return pkg;
 }
 // 伏せたIDのうち、自分がもう観測している人のものを元に戻す。戻り値は接触だけの交換データ（このあと verify → merge に通す）
 // 同じ場の全員のカードをマージし終えてから呼ぶ（あとから来たカードの人も照合できるように）
@@ -21464,6 +21548,9 @@ function mergeSocialPackage(store, pkg, date) {
   const result = { cards: 0, contacts: 0 };
   if (!pkg || pkg.v !== 1 || !Array.isArray(pkg.cards) || !Array.isArray(pkg.contacts)) return result;
   const blocked = new Set(store.blocked);
+  // SNS: 渡してきた本人の記録だけを受け取る。番号が新しければ置き換える（公開をやめた空の記録も含む）
+  const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
+  if (sns && sns.id === pkg.from && sns.id !== store.meId && !blocked.has(sns.id) && !(store.sns[sns.id] && store.sns[sns.id].rev >= sns.rev)) store.sns[sns.id] = sns;
   let nCards = Object.keys(store.cards).length, nContacts = Object.keys(store.contacts).length;
   for (const raw of pkg.cards.slice(0, SOCIAL_LIMITS.cards)) {
     const c = cleanSocialCard(raw);
@@ -21581,6 +21668,9 @@ async function verifySocialPackage(store, pkg) {
     const text = socialContactText(r);
     if (await socialVerify(text, r.sigA, pubs[r.a]) && await socialVerify(text, r.sigB, pubs[r.b])) out.contacts.push(r);
   }
+  // from は名乗りにすぎないので、対人VS につなぐときは、接続した相手のIDと同じかを必ず確かめること
+  const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
+  if (sns && sns.sig && sns.id === pkg.from && pubs[sns.id] && await socialVerify(snsRecordText(sns), sns.sig, pubs[sns.id])) out.sns = sns;
   return out;
 }
 
@@ -21615,6 +21705,7 @@ async function parseSocialData(text) {
   for (const [k, v] of Object.entries(d.store.first || {})) if (SOCIAL_DATE_RE.test(v)) store.first[k] = v;
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
   if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
+  for (const r of Object.values(d.store.sns || {})) { const x = cleanSnsRecord(r); if (x) store.sns[x.id] = x; }
   return { store, priv: d.priv };
 }
 async function importSocialData(text) {
@@ -21655,8 +21746,115 @@ async function refreshOwnSocialCard() {
   return c;
 }
 document.addEventListener('DOMContentLoaded', () => {
-  ensureSocialIdentity().then(refreshOwnSocialCard).catch((e) => console.warn('social identity', e));
+  ensureSocialIdentity().then(refreshOwnSocialCard).then(refreshOwnSnsRecord).catch((e) => console.warn('social identity', e));
 });
+  </script>
+  <script>
+// ============================================================================
+// 23b-social-sns.js
+// プレイヤーの SNS のID（データ）。画面は 28-sns-window.js
+//  - 渡すのは直接会った相手だけ。プレイヤーカードとは別の記録（store.sns[ID]）にし、友人の友人へは中継しない
+//    （buildSocialPackage は渡す本人の記録しか入れず、mergeSocialPackage は渡した本人の記録しか受け取らない）
+//  - 通信するのはIDの文字だけ。URL はこちらで組み立て、受け取った URL は使わない（怪しいサイトへ誘導されないようにする）
+//  - IDは本人の申告。署名で分かるのは「そのプレイヤーが登録した」ことだけで、SNS の持ち主かどうかは確かめられない
+//  - 公開をやめると、空の記録が新しい番号で渡り、次に会ったときに相手の端末からも消える（それまでは残る）
+//  - 自分の入力は localStorage bm.sns.v1（{ 種類: { id, on } }。on = 公開。既定は非公開）
+// 主な定義: SNS_SERVICES, normalizeSnsId, snsUrl, cleanSnsRecord, loadOwnSns, saveOwnSns, publicOwnSns, refreshOwnSnsRecord
+// ============================================================================
+'use strict';
+
+const OWN_SNS_KEY = 'bm.sns.v1';
+// at: 表示で @ を付けるか。url が無いものは、IDのコピーだけ（Discord はユーザー名から開けない）
+const SNS_SERVICES = {
+  x: { name: 'X', at: true, re: /^[A-Za-z0-9_]{1,15}$/, hosts: ['x.com', 'twitter.com'], url: (id) => 'https://x.com/' + id },
+  instagram: { name: 'Instagram', at: true, re: /^[A-Za-z0-9_.]{1,30}$/, hosts: ['instagram.com'], url: (id) => 'https://www.instagram.com/' + id + '/' },
+  youtube: { name: 'YouTube', at: true, re: /^[\p{L}\p{N}_.\-·]{3,30}$/u, hosts: ['youtube.com'], url: (id) => 'https://www.youtube.com/@' + encodeURIComponent(id) },
+  tiktok: { name: 'TikTok', at: true, re: /^[A-Za-z0-9_.]{2,24}$/, hosts: ['tiktok.com'], url: (id) => 'https://www.tiktok.com/@' + id },
+  twitch: { name: 'Twitch', at: false, re: /^[A-Za-z0-9_]{3,25}$/, hosts: ['twitch.tv'], url: (id) => 'https://www.twitch.tv/' + id },
+  bluesky: { name: 'Bluesky', at: true, re: /^(?=.{4,100}$)([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z][A-Za-z0-9-]*$/, hosts: ['bsky.app'], url: (id) => 'https://bsky.app/profile/' + id },
+  discord: { name: 'Discord', at: false, re: /^[a-z0-9_.]{2,32}$/, hosts: [], url: null }
+};
+// 人のページではなく、設定やログアウトなどの画面になる名前。IDとして受け付けない
+const SNS_RESERVED = new Set(['home', 'explore', 'settings', 'logout', 'login', 'signup', 'i', 'intent', 'share', 'search', 'messages', 'notifications', 'compose', 'account', 'accounts', 'direct', 'reels', 'reel', 'stories', 'p', 'directory', 'downloads', 'jobs', 'turbo', 'wallet', 'subscriptions', 'inventory', 'drops', 'friends', 'prime', 'privacy', 'tos', 'about', 'hashtag', 'developer', 'store']);
+
+function isValidSnsId(kind, id) {
+  const s = Object.prototype.hasOwnProperty.call(SNS_SERVICES, kind) ? SNS_SERVICES[kind] : null;
+  return Boolean(s && typeof id === 'string' && s.re.test(id) && !/^\.+$/.test(id) && !SNS_RESERVED.has(id.toLowerCase()));
+}
+// 入力をIDにそろえる。先頭の @ や、貼り付けたプロフィールの URL からも取り出す。使えなければ ''
+function normalizeSnsId(kind, text) {
+  const s = SNS_SERVICES[kind];
+  let v = String(text || '').normalize('NFKC').replace(/\s+/g, '');
+  if (!s || !v) return '';
+  if (v.includes('/')) {
+    let u;
+    try { u = new URL(/^https?:\/\//i.test(v) ? v : 'https://' + v); } catch (_) { return ''; }
+    if (!s.hosts.includes(u.hostname.toLowerCase().replace(/^(www|m|mobile)\./, ''))) return '';
+    const parts = u.pathname.split('/').filter(Boolean);
+    try { v = decodeURIComponent((kind === 'bluesky' ? parts[1] : parts[0]) || ''); } catch (_) { return ''; }
+    // YouTube と TikTok のプロフィールは必ず @ から始まる（動画などの URL を取り違えない）
+    if ((kind === 'youtube' || kind === 'tiktok') && !v.startsWith('@')) return '';
+  }
+  v = v.replace(/^@/, '');
+  if (kind === 'bluesky' && v && !v.includes('.')) v += '.bsky.social';
+  if (kind === 'discord') v = v.toLowerCase();
+  return isValidSnsId(kind, v) ? v : '';
+}
+function snsUrl(kind, id) { return isValidSnsId(kind, id) && SNS_SERVICES[kind].url ? SNS_SERVICES[kind].url(id) : ''; }
+function snsLabel(kind, id) { return (SNS_SERVICES[kind].at ? '@' : '') + id; }
+
+// ---------------------------------------------------------------- 渡す記録 { id, links: { 種類: ID }, rev, updated, sig }
+// 知らない種類も形だけ確かめて残す（新しい版の相手の署名が合わなくならないように）。表示は知っている種類だけ
+function cleanSnsRecord(r) {
+  if (!r || typeof r !== 'object' || !SOCIAL_ID_RE.test(r.id) || !Number.isInteger(r.rev) || r.rev < 0 || !SOCIAL_DATE_RE.test(r.updated)) return null;
+  if (!r.links || typeof r.links !== 'object' || Array.isArray(r.links)) return null;
+  const keys = Object.keys(r.links);
+  if (keys.length > 16) return null;
+  const links = {};
+  for (const k of keys) {
+    if (!/^[a-z]{1,16}$/.test(k) || typeof r.links[k] !== 'string' || r.links[k].length > 100) return null;
+    links[k] = r.links[k];
+  }
+  const out = { id: r.id, links, rev: r.rev, updated: r.updated };
+  if (typeof r.sig === 'string' && r.sig.length <= 120) out.sig = r.sig;
+  return out;
+}
+function snsRecordText(r) {
+  return JSON.stringify(['sns', 1, r.id, Object.keys(r.links).sort().map((k) => [k, r.links[k]]), r.rev, r.updated]);
+}
+// 表示できるものだけ [[種類, ID]]（並びは SNS_SERVICES の順）
+function visibleSnsLinks(links) {
+  return Object.keys(SNS_SERVICES).filter((k) => links && isValidSnsId(k, links[k])).map((k) => [k, links[k]]);
+}
+
+// ---------------------------------------------------------------- 自分の登録
+function loadOwnSns() {
+  const out = {};
+  try {
+    const d = JSON.parse(localStorage.getItem(OWN_SNS_KEY) || '{}');
+    for (const k of Object.keys(SNS_SERVICES)) if (d[k] && isValidSnsId(k, d[k].id)) out[k] = { id: d[k].id, on: d[k].on === true };
+  } catch (_) {}
+  return out;
+}
+function saveOwnSns(own) { try { localStorage.setItem(OWN_SNS_KEY, JSON.stringify(own)); } catch (_) {} }
+function publicOwnSns() {
+  const own = loadOwnSns(), out = {};
+  for (const k of Object.keys(own)) if (own[k].on) out[k] = own[k].id;
+  return out;
+}
+// 公開しているものを署名つきの記録にする。変わったときだけ番号を上げる。一度も公開していなければ作らない
+async function refreshOwnSnsRecord() {
+  if (!socialSelf) return null;
+  const store = socialSelf.store, id = store.meId, links = publicOwnSns(), cur = store.sns[id];
+  if (!cur && !Object.keys(links).length) return null;
+  const same = cur && JSON.stringify(Object.entries(cur.links).sort()) === JSON.stringify(Object.entries(links).sort());
+  if (same && cur.sig) return cur;
+  const rec = { id, links, rev: cur ? cur.rev + (same ? 0 : 1) : 1, updated: socialToday() };
+  rec.sig = await socialSign(snsRecordText(rec), socialSelf.priv);
+  store.sns[id] = rec;
+  saveSocialData();
+  return rec;
+}
   </script>
   <script>
 // ============================================================================
@@ -21719,6 +21917,15 @@ function createSocialDemo(seed = 20261223) {
     // 仲間どうしの橋渡し
     if (g > 0) for (let k = ri(2, 6); k > 0; k--) link(pick(group), pick(groups[Math.max(0, g - ri(1, 6))]), rnd() < 0.3);
     groups.push(group);
+  }
+
+  // SNS: 6割ほどの人が1〜3種類を公開している（架空のID。画面からは開けない）
+  const kinds = Object.keys(SNS_SERVICES);
+  for (const id of people) {
+    if (hash01(id + 'sns') > 0.6) continue;
+    const links = {}, base = 'demo_' + id.slice(5);
+    for (let i = 0, n = 1 + Math.floor(hash01(id + 'n') * 3); i < n; i++) { const k = kinds[Math.floor(hash01(id + 'k' + i) * kinds.length)]; links[k] = k === 'bluesky' ? base.replace('_', '-') + '.example' : base; }
+    world.sns[id] = { id, links, rev: 1, updated: iso(0) };
   }
 
   const ME = 'demo-me';
@@ -22459,7 +22666,7 @@ function selectMapNode(id) {
   document.getElementById('communityLegend').hidden = Boolean(c);
   if (!c) { resizeCommunityMap(); return; }
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${emblemHideButton(id)}`;
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${snsChipsHtml(id)}${emblemHideButton(id)}`;
   resizeCommunityMap();
 }
 
@@ -22659,10 +22866,10 @@ function renderCommunityList() {
     return `<div class="community-row${open ? ' open' : ''}">
       <button type="button" class="community-row-head" data-id="${n.id}" aria-expanded="${open}">
         ${pilotEmblemSvg(socialEmblem(communityMap.store, card), 'community-emblem')}
-        <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { w: card.stats.wins, l: card.stats.losses }))}</span></span>
+        <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}${visibleSnsLinks(snsLinksOf(n.id)).length ? '<i class="sns">SNS</i>' : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { w: card.stats.wins, l: card.stats.losses }))}</span></span>
         <span class="community-row-right">${right}<span class="community-row-date">${card.updated.replace(/-/g, '.')}</span></span>
       </button>
-      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
+      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
     </div>`;
   }).join('');
 }
@@ -22887,6 +23094,120 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   stage.addEventListener('pointerup', up);
   stage.addEventListener('pointercancel', up);
+});
+  </script>
+  <script>
+// ============================================================================
+// 28-sns-window.js
+// SNS の画面: 自分のIDの登録（アクター登録の「SNSを登録」から）と、相手の SNS を開く前の確認
+//  - 既定は非公開。IDを入れただけでは公開されず、1つずつ「公開」にする
+//  - 開くときは必ず確認を挟む（ゲームの外に出ること・本人の申告であること・行き先の URL を見せる）
+//  - 架空のプレイヤーのIDは開けない（たまたま同じIDの実在の人へ飛ばないようにする）
+// 主な定義: openSnsSetup, snsChipsHtml, openSnsConfirm
+// ============================================================================
+'use strict';
+
+const snsWindow = { draft: {}, opening: null };
+const snsEl = (id) => document.getElementById(id);
+
+function renderSnsSetup() {
+  snsEl('snsRows').innerHTML = Object.entries(SNS_SERVICES).map(([k, s]) => `<div class="sns-row" data-kind="${k}">
+      <label for="snsInput_${k}">${s.name}</label>
+      <input type="text" class="pilot-input" id="snsInput_${k}" value="${socialEsc(snsWindow.draft[k].text)}" placeholder="${socialEsc(k === 'bluesky' ? 'name.bsky.social' : tx('sns.placeholder'))}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="200" enterkeyhint="done">
+      <button type="button" class="controls-toggle" data-toggle="${k}"></button>
+      <div class="sns-row-msg"></div>
+    </div>`).join('');
+  syncSnsSetup();
+}
+function syncSnsSetup() {
+  let ok = true;
+  for (const [k, s] of Object.entries(SNS_SERVICES)) {
+    const d = snsWindow.draft[k], row = document.querySelector(`#snsRows [data-kind="${k}"]`), btn = row.querySelector('[data-toggle]'), msg = row.querySelector('.sns-row-msg');
+    const id = normalizeSnsId(k, d.text), bad = Boolean(d.text.trim()) && !id;
+    if (!id) d.on = false;
+    if (bad) ok = false;
+    btn.disabled = !id;
+    btn.classList.toggle('on', d.on);
+    btn.setAttribute('aria-pressed', String(d.on));
+    btn.textContent = d.on ? tx('sns.public') : tx('sns.private');
+    msg.classList.toggle('bad', bad);
+    msg.textContent = bad ? tx('sns.bad') : id ? (s.url ? snsUrl(k, id).replace('https://', '') : tx('sns.copy_only')) : '';
+  }
+  snsEl('snsOkBtn').disabled = !ok;
+}
+function openSnsSetup() {
+  const own = loadOwnSns();
+  for (const k of Object.keys(SNS_SERVICES)) snsWindow.draft[k] = own[k] ? { text: own[k].id, on: own[k].on } : { text: '', on: false };
+  renderSnsSetup();
+  snsEl('snsOverlay').classList.add('open');
+}
+function closeSnsSetup() { snsEl('snsOverlay').classList.remove('open'); resetPageScroll(); renderSnsSummary(); }
+// アクター登録のボタンに、公開している数を出す
+function renderSnsSummary() {
+  const n = Object.keys(publicOwnSns()).length;
+  snsEl('snsSetupBtn').textContent = n ? tx('sns.setup_n', { n }) : tx('sns.setup');
+}
+
+// ---------------------------------------------------------------- 相手の詳細に出すボタン
+// 直接会った人（と自分）だけ。友人の友人の分は、そもそも届かない
+function snsLinksOf(id) {
+  const M = communityMap, n = M.nodes.get(id);
+  if (id === M.store.meId) return publicOwnSns();
+  const rec = n && n.hop === 1 && !M.store.blocked.includes(id) ? M.store.sns[id] : null;
+  return rec ? rec.links : null;
+}
+function snsChipsHtml(id) {
+  const me = id === communityMap.store.meId, list = visibleSnsLinks(snsLinksOf(id));
+  const chips = list.map(([k, v]) => `<button type="button" class="sns-chip" data-sns="${k}" data-sns-of="${id}"><b>${SNS_SERVICES[k].name}</b><span>${socialEsc(snsLabel(k, v))}</span></button>`).join('');
+  if (me) return `<div class="community-line dim">${socialEsc(tx('sns.own_note'))}</div><div class="sns-chips">${chips}<button type="button" class="sns-chip" data-sns-setup><b>${socialEsc(tx('sns.setup'))}</b></button></div>`;
+  return chips ? `<div class="sns-chips">${chips}</div>` : '';
+}
+function openSnsConfirm(personId, kind) {
+  const links = snsLinksOf(personId), id = links && links[kind];
+  if (!isValidSnsId(kind, id)) return;
+  const url = snsUrl(kind, id), me = personId === communityMap.store.meId, demo = !me && Boolean(communityMap.demo) && communityMap.store === communityMap.demo.store;
+  snsWindow.opening = id;
+  const c = communityMap.store.cards[personId];
+  snsEl('snsOpenWho').textContent = `${me ? tx('social.you') : pilotDisplayName(c ? c.name : '', 'pilot')} ／ ${SNS_SERVICES[kind].name}`;
+  snsEl('snsOpenId').textContent = snsLabel(kind, id);
+  snsEl('snsOpenUrl').textContent = url;
+  snsEl('snsOpenNote').textContent = demo ? tx('sns.demo_note') : url ? tx('sns.leave_note') : tx('sns.copy_note');
+  const go = snsEl('snsOpenGo');
+  if (url && !demo) go.setAttribute('href', url); else go.removeAttribute('href');
+  go.hidden = !url || demo;
+  snsEl('snsCopyBtn').textContent = tx('sns.copy');
+  snsEl('snsOpenOverlay').classList.add('open');
+}
+function closeSnsConfirm() { snsEl('snsOpenOverlay').classList.remove('open'); snsEl('snsOpenGo').removeAttribute('href'); snsWindow.opening = null; }
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!snsEl('snsOverlay')) return;
+  snsEl('snsSetupBtn').addEventListener('click', openSnsSetup);
+  snsEl('snsCancelBtn').addEventListener('click', closeSnsSetup);
+  snsEl('snsRows').addEventListener('input', (e) => { const row = e.target.closest('[data-kind]'); if (row) { snsWindow.draft[row.dataset.kind].text = e.target.value; syncSnsSetup(); } });
+  snsEl('snsRows').addEventListener('focusout', () => setTimeout(() => { if (!isTextInputFocused()) resetPageScroll(); }, 0));
+  snsEl('snsRows').addEventListener('click', (e) => { const b = e.target.closest('[data-toggle]'); if (b) { const d = snsWindow.draft[b.dataset.toggle]; d.on = !d.on; syncSnsSetup(); } });
+  snsEl('snsOkBtn').addEventListener('click', () => {
+    const own = {};
+    for (const k of Object.keys(SNS_SERVICES)) { const id = normalizeSnsId(k, snsWindow.draft[k].text); if (id) own[k] = { id, on: snsWindow.draft[k].on }; }
+    saveOwnSns(own);
+    refreshOwnSnsRecord().catch((e) => console.warn('sns record', e));
+    closeSnsSetup();
+    if (communityMap.open && communityMap.selected) selectMapNode(communityMap.selected);
+  });
+  snsEl('communityOverlay').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-sns]');
+    if (b) openSnsConfirm(b.dataset.snsOf, b.dataset.sns);
+    else if (e.target.closest('[data-sns-setup]')) openSnsSetup();
+  });
+  snsEl('snsOpenCancelBtn').addEventListener('click', closeSnsConfirm);
+  snsEl('snsOpenGo').addEventListener('click', () => setTimeout(closeSnsConfirm, 0));
+  snsEl('snsCopyBtn').addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(snsWindow.opening || ''); ok = true; } catch (_) {}
+    snsEl('snsCopyBtn').textContent = ok ? tx('sns.copied') : tx('sns.copy_fail');
+  });
+  renderSnsSummary();
 });
   </script>
   <script type="text/plain" id="bm-game-bundle">

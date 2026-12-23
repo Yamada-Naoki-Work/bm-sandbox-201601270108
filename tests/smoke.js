@@ -4015,6 +4015,61 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 67. SNS: IDの整形・URL・直接会った相手だけに渡る・公開の取り消し・署名・登録と確認の画面 ---
+  if (want('67')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (q) => document.querySelector(q), N = normalizeSnsId;
+      out.norm = [N('x', ' @Abc_1 '), N('x', 'https://twitter.com/abc?s=20'), N('youtube', 'https://www.youtube.com/@ab-c/videos'), N('bluesky', 'abc'), N('bluesky', 'https://bsky.app/profile/a.example'), N('discord', 'Abc.d')];
+      out.bad = [N('x', 'https://evil.example/abc'), N('x', 'https://x.com.evil.example/abc'), N('x', 'logout'), N('x', 'a b/../c'), N('x', '1234567890123456'), N('instagram', '..'), N('youtube', 'https://youtube.com/watch?v=abc'), N('tiktok', 'a"><b'), N('nope', 'abc'), N('constructor', 'abc')];
+      out.url = [snsUrl('x', 'abc'), snsUrl('tiktok', 'abc'), snsUrl('x', '../a'), snsUrl('discord', 'abc'), snsUrl('youtube', 'あいう')];
+      // 渡る範囲: b は本人の分だけ渡す。a の分を持っていても中継しない。名乗りと違う人の記録・古い番号は受け取らない
+      const rec = (id, links, rev) => ({ id, links, rev, updated: '2026-12-23' });
+      const b = createSocialStore('bbbb'); b.sns = { aaaa: rec('aaaa', { x: 'a1' }, 1), bbbb: rec('bbbb', { x: 'b1' }, 2) };
+      const pkg = buildSocialPackage(b, 'bbbb'), me = createSocialStore('meme');
+      mergeSocialPackage(me, pkg, '2026-12-23');
+      out.only = [Object.keys(me.sns).join(), JSON.stringify(pkg).includes('a1')];
+      mergeSocialPackage(me, Object.assign({}, pkg, { sns: rec('aaaa', { x: 'a1' }, 9) }), '2026-12-23');
+      mergeSocialPackage(me, Object.assign({}, pkg, { sns: rec('bbbb', { x: 'old' }, 1) }), '2026-12-23');
+      out.guard = Object.keys(me.sns).join() + me.sns.bbbb.links.x;
+      mergeSocialPackage(me, Object.assign({}, pkg, { sns: rec('bbbb', {}, 3) }), '2026-12-23');
+      out.revoke = visibleSnsLinks(me.sns.bbbb.links).length;
+      b.blocked = ['meme']; out.blocked = 'sns' in buildSocialPackage(b, 'bbbb', null, 'meme');
+      // 登録の画面: 入れただけでは非公開
+      $('#menuPilotSetupBtn').click(); $('#snsSetupBtn').click();
+      const type = (k, v) => { const el = $('#snsInput_' + k); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
+      type('x', '@me_x'); type('twitch', 'me_tw');
+      out.off = $('[data-toggle="x"]').getAttribute('aria-pressed');
+      type('instagram', 'だめ'); out.okDisabled = $('#snsOkBtn').disabled; type('instagram', '');
+      $('[data-toggle="x"]').click(); $('#snsOkBtn').click(); $('#pilotSetupOkBtn').click();
+      out.pub = JSON.stringify(publicOwnSns());
+      await ensureSocialIdentity(); await refreshOwnSocialCard(); await refreshOwnSnsRecord();
+      const mine = buildSocialPackage(socialSelf.store, socialSelf.store.meId), good = await verifySocialPackage(createSocialStore(), mine);
+      const forged = JSON.parse(JSON.stringify(mine)); forged.sns.links.x = 'other';
+      out.sign = [Boolean(good.sns), Boolean((await verifySocialPackage(createSocialStore(), forged)).sns), JSON.stringify(mine).includes('me_tw')];
+      const rev = socialSelf.store.sns[socialSelf.store.meId].rev; await importSocialData(exportSocialData()); await refreshOwnSnsRecord();
+      out.keep = socialSelf.store.sns[socialSelf.store.meId].rev === rev;
+      // マップ: 会った人にだけ出る。架空の人は開けず、自分のは開ける
+      openCommunityMap(); for (let i = 0; i < 12; i++) $('#communityDayBtn').click();
+      const M = communityMap, has = [...M.nodes.values()].filter((n) => visibleSnsLinks(snsLinksOf(n.id)).length && n.hop);
+      out.hop = has.length > 0 && has.every((n) => n.hop === 1) && Object.keys(M.store.sns).every((id) => M.nodes.get(id).hop === 1);
+      selectMapNode(has[0].id); $('#communityDetail [data-sns]').click();
+      out.demo = $('#snsOpenOverlay').classList.contains('open') && $('#snsOpenGo').hidden && !$('#snsOpenGo').hasAttribute('href');
+      $('#snsOpenCancelBtn').click();
+      selectMapNode(M.store.meId); $('#communityDetail [data-sns="x"]').click();
+      out.own = [$('#snsOpenGo').href, $('#snsOpenGo').rel.includes('noopener'), $('#snsOpenGo').hidden].join();
+      $('#snsOpenCancelBtn').click(); closeCommunityMap();
+      return out;
+    });
+    check('SNS: 入力や URL からIDを取り出し、おかしな値・別サイト・設定画面の名前は受け付けない', r.norm.join() === 'Abc_1,abc,ab-c,abc.bsky.social,a.example,abc.d' && r.bad.every((v) => v === ''), r);
+    check('SNS: URL はこちらで組み立てる（Discord は無し）', r.url.join() === 'https://x.com/abc,https://www.tiktok.com/@abc,,,https://www.youtube.com/@%E3%81%82%E3%81%84%E3%81%86', r.url);
+    check('SNS: 本人の分だけ渡り、中継されない。取り消し・ブロックも効く', r.only.join() === 'bbbb,false' && r.guard === 'bbbbb1' && r.revoke === 0 && !r.blocked, r);
+    check('SNS: 既定は非公開で、公開にしたものだけが署名つきで渡る', r.off === 'false' && r.okDisabled && r.pub === '{"x":"me_x"}' && r.sign.join() === 'true,false,false' && r.keep, r);
+    check('SNS: 会った人にだけ出る。架空の人は開けず、自分のものは確認のあと開ける', r.hop && r.demo && r.own === 'https://x.com/me_x,true,false', r);
+    check('SNS: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

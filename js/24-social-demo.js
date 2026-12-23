@@ -60,6 +60,15 @@ function createSocialDemo(seed = 20261223) {
     groups.push(group);
   }
 
+  // SNS: 6割ほどの人が1〜3種類を公開している（架空のID。画面からは開けない）
+  const kinds = Object.keys(SNS_SERVICES);
+  for (const id of people) {
+    if (hash01(id + 'sns') > 0.6) continue;
+    const links = {}, base = 'demo_' + id.slice(5);
+    for (let i = 0, n = 1 + Math.floor(hash01(id + 'n') * 3); i < n; i++) { const k = kinds[Math.floor(hash01(id + 'k' + i) * kinds.length)]; links[k] = k === 'bluesky' ? base.replace('_', '-') + '.example' : base; }
+    world.sns[id] = { id, links, rev: 1, updated: iso(0) };
+  }
+
   const ME = 'demo-me';
   const prof = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
   world.cards[ME] = { id: ME, name: prof.pilot, mech: prof.mech, emblem: prof.emblem, rev: 1, relay: true, updated: iso(0), stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 } };

@@ -454,6 +454,24 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-pair span:first-child { text-align: right; }
 .community-pair i { font-style: normal; font-size: 11px; min-width: 56px; text-align: right; }
 .community-legend .band::before { content: '2'; width: 16px; height: 16px; border-radius: 50%; text-align: center; font-size: 9px; font-weight: 800; color: rgb(var(--c-white)); background: rgb(var(--c-panel-bg)); border: 1.3px solid rgb(var(--c-slate-300)); box-sizing: border-box; line-height: 12px; }
+/* SNS（js/28-sns-window.js） */
+.pilot-setup-overlay.sns-overlay { z-index: 76; }
+.sns-setup-btn { width: 100%; min-height: 42px; font-size: 13px; }
+.sns-desc { font-size: 12px; line-height: 1.6; color: rgb(var(--c-slate-300)); }
+.sns-desc.warn { color: rgb(var(--c-amber-400)); }
+.sns-rows { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; text-align: left; }
+.sns-row { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 2px 8px; font-size: 13px; font-weight: 700; }
+.sns-row .pilot-input { min-width: 0; width: 100%; padding: 7px 9px; }
+.sns-row .controls-toggle { min-width: 62px; padding-left: 6px; padding-right: 6px; }
+.sns-row .controls-toggle:disabled { opacity: 0.4; }
+.sns-row-msg { grid-column: 2 / -1; min-height: 14px; font-size: 11px; font-weight: 400; color: rgb(var(--c-slate-400)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sns-row-msg.bad { color: rgb(var(--c-red-400)); }
+.sns-open-url { font-size: 12px; color: rgb(var(--c-sky-300)); word-break: break-all; }
+.sns-open-go { display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
+.sns-open-go[hidden] { display: none; }
+.sns-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sns-chip { max-width: 100%; min-height: 36px; display: inline-flex; align-items: center; gap: 6px; padding: 0 11px; border-radius: 9px; border: 1px solid rgba(var(--c-sky-400), 0.5); background: rgba(var(--c-sky-400), 0.14); color: rgb(var(--c-slate-100)); font-size: 12px; cursor: pointer; pointer-events: auto; }
+.sns-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: rgb(var(--c-sky-200)); }
 .community-hide { margin-top: 8px; min-height: 40px; padding: 0 16px; font-size: 12px; }
 
 /* コミュニティマップ（js/25-social-map.js） */

@@ -1,3 +1,7 @@
+Ver.1.02.00287.20261223_22-34-00
+- Prototype: social accounts. In the actor registration window you can add your IDs for X, Instagram, YouTube, TikTok, Twitch, Bluesky and Discord. Everything is private until you set it to Public one by one.
+- Public IDs are given only to players you have met directly and are never relayed to friends of friends. They appear in the C.A.R.N.E.T. map and list details; tapping one asks for confirmation and then opens the profile outside the game (Discord: copy only). Fictional players' IDs cannot be opened.
+
 Ver.1.02.00286.20261223_22-21-11
 - Prototype: a firing lesson in Controls, which also follows straight on from "Fit to your fingers". Your mech fires by itself when it can, so the lesson teaches how to make that happen, in four short scenes: lock on by looking, get within range, clear the line of fire, and keep moving because hits push the sights back.
 - Shion only says why the mech cannot fire yet and what to do. You cannot be shot down, and every scene can be finished.

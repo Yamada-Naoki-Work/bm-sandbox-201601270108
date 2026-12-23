@@ -27,7 +27,7 @@ const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'f
 const SOCIAL_STAT_KEYS = ['matches', 'wins', 'losses', 'kills', 'deaths'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [] };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {} };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
@@ -128,7 +128,8 @@ function recordSocialMatch(store, match) {
 
 // ---------------------------------------------------------------- 交換: 渡すデータを作る
 // fromId の人が渡す内容。本人と直接会った人のカードと、その人たちどうしの接触だけ（受け取った側から見て、友人の友人まで）
-function buildSocialPackage(store, fromId, edgeFilter = null) {
+// SNS のIDは、渡す本人の分だけを入れる（ほかの人の分は中継しない）。相手（toId）をブロックしていれば入れない
+function buildSocialPackage(store, fromId, edgeFilter = null, toId = null) {
   const blocked = new Set(store.blocked);
   // relay: false（自分を他人に広めない）の人は、カードも接触も第三者へ渡さない
   const hidden = (id) => id !== fromId && (blocked.has(id) || (store.cards[id] && store.cards[id].relay === false));
@@ -163,7 +164,9 @@ function buildSocialPackage(store, fromId, edgeFilter = null) {
     delete out.dayTag; delete out[far];
     bridges.push({ far, code: socialMask(salt, rec[far]), rec: out });
   }
-  return { v: 1, from: fromId, cards, contacts, salt, bridges };
+  const pkg = { v: 1, from: fromId, cards, contacts, salt, bridges };
+  if (store.sns[fromId] && !(toId && blocked.has(toId))) pkg.sns = JSON.parse(JSON.stringify(store.sns[fromId]));
+  return pkg;
 }
 // 伏せたIDのうち、自分がもう観測している人のものを元に戻す。戻り値は接触だけの交換データ（このあと verify → merge に通す）
 // 同じ場の全員のカードをマージし終えてから呼ぶ（あとから来たカードの人も照合できるように）
@@ -244,6 +247,9 @@ function mergeSocialPackage(store, pkg, date) {
   const result = { cards: 0, contacts: 0 };
   if (!pkg || pkg.v !== 1 || !Array.isArray(pkg.cards) || !Array.isArray(pkg.contacts)) return result;
   const blocked = new Set(store.blocked);
+  // SNS: 渡してきた本人の記録だけを受け取る。番号が新しければ置き換える（公開をやめた空の記録も含む）
+  const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
+  if (sns && sns.id === pkg.from && sns.id !== store.meId && !blocked.has(sns.id) && !(store.sns[sns.id] && store.sns[sns.id].rev >= sns.rev)) store.sns[sns.id] = sns;
   let nCards = Object.keys(store.cards).length, nContacts = Object.keys(store.contacts).length;
   for (const raw of pkg.cards.slice(0, SOCIAL_LIMITS.cards)) {
     const c = cleanSocialCard(raw);
@@ -361,6 +367,9 @@ async function verifySocialPackage(store, pkg) {
     const text = socialContactText(r);
     if (await socialVerify(text, r.sigA, pubs[r.a]) && await socialVerify(text, r.sigB, pubs[r.b])) out.contacts.push(r);
   }
+  // from は名乗りにすぎないので、対人VS につなぐときは、接続した相手のIDと同じかを必ず確かめること
+  const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
+  if (sns && sns.sig && sns.id === pkg.from && pubs[sns.id] && await socialVerify(snsRecordText(sns), sns.sig, pubs[sns.id])) out.sns = sns;
   return out;
 }
 
@@ -395,6 +404,7 @@ async function parseSocialData(text) {
   for (const [k, v] of Object.entries(d.store.first || {})) if (SOCIAL_DATE_RE.test(v)) store.first[k] = v;
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
   if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
+  for (const r of Object.values(d.store.sns || {})) { const x = cleanSnsRecord(r); if (x) store.sns[x.id] = x; }
   return { store, priv: d.priv };
 }
 async function importSocialData(text) {
@@ -435,5 +445,5 @@ async function refreshOwnSocialCard() {
   return c;
 }
 document.addEventListener('DOMContentLoaded', () => {
-  ensureSocialIdentity().then(refreshOwnSocialCard).catch((e) => console.warn('social identity', e));
+  ensureSocialIdentity().then(refreshOwnSocialCard).then(refreshOwnSnsRecord).catch((e) => console.warn('social identity', e));
 });
