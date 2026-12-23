@@ -137,6 +137,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
     ? 1.0
     : (armState.aimRemaining === null ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.aimRemaining / w.lockDuration, 0, 1));
   const firstShotReady = firstShotRatio >= 1.0;
+  armState.canShoot = false;   // 射撃の条件が全部そろっているか（照準マーカーの濃さ用。表示だけに使う）
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
   // 最小射程〜最大射程の中だけ撃つ（安定射撃モード・カバー中も同じ。00209 で射程外射撃を廃止）
   const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
@@ -149,10 +150,12 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       ? 1.0
       : (isRecoiling ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
     armState.lockProgress = (hasTarget && inRange && ready) ? 1.0 : 0.0;
+    armState.canShoot = armState.lockProgress >= 1.0 && !shooter.dropLocked;
     return { ratio, ready, outOfRange, firing: isRecoiling, firstShotRatio: 1.0 };
   }
 
   if (armState.burstRemaining > 0 && !shooter.netReplayOnly) {
+    armState.canShoot = true;   // 連射の途中
     armState.burstTimer -= dt;
     if (armState.burstTimer <= 0) {
       fireArmShot(armKey, w, target, shooter);
@@ -176,6 +179,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       }
       const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly;   // 対人VS の相手は撃ち直しだけ
       if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
+        armState.canShoot = true;
         if (weaponCode === 'GR') {
           spawnPlayerGrenade(w, target, shooter);   // 自機以外は自機を狙う榴弾（11-combat.js の spawnMechHostileGrenade）
           armState.recoilDuration = w.recoil || 0.65;

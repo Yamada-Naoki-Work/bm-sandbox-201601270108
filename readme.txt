@@ -1,3 +1,6 @@
+Ver.1.02.00242.20261223_10-01-08
+- A completed (red) aim marker is now semi-transparent while the weapon cannot fire yet for another reason: out of range, line of fire blocked, reloading, recoil, or lock progress not finished. It becomes solid when every condition is met, stays solid during a burst, and fades back in 0.2 s after the shot. Firing rules are unchanged.
+
 Ver.1.02.00241.20261223_09-57-22
 - Aim markers turn red when aiming is complete (after the white flash). While aiming they keep the side colors (left = sky blue, right = orange). If a hit pushes the aim back, the side color returns.
 
