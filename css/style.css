@@ -476,7 +476,6 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-tabs.record-tabs[hidden] { display: none; }
 .record-tabs button { flex: 1; }
 .record-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
-.record-tiles.three { grid-template-columns: repeat(3, 1fr); }
 .record-tile { padding: 9px 4px; border-radius: 10px; background: rgb(var(--c-panel-bg)); text-align: center; }
 .record-tile span { display: block; font-size: 11px; color: rgb(var(--c-slate-300)); }
 .record-tile b { display: block; margin-top: 2px; font-size: 20px; font-weight: 900; color: rgb(var(--c-white)); }
@@ -489,6 +488,11 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .record-table thead th { font-size: 11px; font-weight: 600; color: rgb(var(--c-slate-300)); }
 .record-table tbody th { text-align: left; font-weight: 700; color: rgb(var(--c-slate-200)); }
 .record-table td { font-weight: 800; color: rgb(var(--c-white)); }
+.record-missions { table-layout: fixed; }
+.record-missions thead th { position: sticky; top: 0; background: rgb(var(--c-panel-bg-deep)); }
+.record-missions tbody th { padding: 10px 4px 0; border-bottom: none; font-size: 14px; color: rgb(var(--c-white)); }
+.record-missions tbody th i { margin-right: 8px; font-style: normal; font-size: 11px; font-weight: 600; color: rgb(var(--c-slate-400)); }
+.record-missions td { padding-top: 3px; padding-bottom: 9px; }
 .record-bars { margin-top: 8px; display: flex; flex-direction: column; gap: 9px; }
 .record-bar { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 3px 10px; }
 .record-bar-name { grid-column: 1 / -1; font-size: 12px; color: rgb(var(--c-slate-200)); }

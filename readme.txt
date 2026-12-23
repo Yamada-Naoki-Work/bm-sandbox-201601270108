@@ -1,3 +1,6 @@
+Ver.1.02.00298.20261224_00-34-34
+- Record screen (prototype): the Story tab now lists each mission with sorties, clears, kills, accuracy (all weapons) and evasion. Only missions you have flown are listed. Mission names and numbers are placeholders.
+
 Ver.1.02.00297.20261224_00-23-04
 - Flicks are much less likely to be read as swipes. A flick is now decided when you lift your finger, from the whole movement; time spent resting your finger before moving no longer counts. If the view had started to turn, it turns back.
 - Shorter, slower and more curved flicks are accepted.

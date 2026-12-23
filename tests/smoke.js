@@ -4126,6 +4126,11 @@ async function openPage(browser, opts = {}) {
       out.hit = weaponHitRows(w).map((x) => x.key + x.rate).join();
       let k = 5; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
       out.sum = Array.from({ length: 200 }, () => { const m = Math.floor(rnd() * 200), win = Math.floor(rnd() * (m + 1)), q = makeDemoRecord(rnd, m, win, m * 2), t = ruleTotals(q.vs); return t.sorties === m && t.wins === win && t.kills === m * 2 && Object.values(q.vs.rules).every((x) => x.wins <= x.sorties && x.wins >= 0) && Object.values(q.vs.weapons).every((x) => x.hits <= x.shots); }).every(Boolean);
+      // 任務別: 合計が全体と一致し、出撃していない任務は出ない
+      out.missions = Array.from({ length: 100 }, () => {
+        const s = makeDemoRecord(rnd, 10, 5, 20).story, t = missionTotals(s), ws = Object.values(s.weapons), sum = (k) => ws.reduce((a, w) => a + w[k], 0);
+        return t.sorties === s.sorties && t.kills === s.kills && t.shots === sum('shots') && t.hits === sum('hits') && t.aimed === s.aimed && t.evaded === s.evaded && Object.values(s.missions).every((m) => m.clears <= m.sorties && m.hits >= 0 && m.hits <= m.shots && m.evaded >= 0 && m.evaded <= m.aimed);
+      }).every(Boolean) && missionRows({ missions: { SHO1: { sorties: 1, clears: 0, kills: 0, shots: 10, hits: 5, aimed: 60, evaded: 30 }, KI1: { sorties: 0 } } }).map((m) => m.id + m.hit + m.evasion).join() === 'SHO1null0.5';
       // 渡る範囲: 本人の分だけ。カードに敗北・被撃破は入らない
       openCommunityMap(); for (let i = 0; i < 10; i++) $('#communityDayBtn').click();
       const M = communityMap, ids = Object.keys(M.store.profiles);
@@ -4152,7 +4157,7 @@ async function openPage(browser, opts = {}) {
       $('#menuRecordBtn').click();
       out.mine = [document.querySelectorAll('.record-tile').length, document.querySelectorAll('.record-table tbody tr').length, document.querySelectorAll('.record-sec:last-of-type .record-bar').length === Object.keys(WEAPONS).length].join();
       $('[data-mode="story"]').click();
-      out.story = [document.querySelectorAll('.record-tile').length, !$('.record-table')].join();
+      out.story = [document.querySelectorAll('.record-tile').length, document.querySelectorAll('.record-missions tbody').length === missionRows(recordView.data.story).length, document.querySelectorAll('.record-missions tbody:first-of-type td').length].join();
       out.words = !/敗|被撃/.test($('#recordOverlay').textContent);
       $('#recordCloseBtn').click();
       return out;
@@ -4160,7 +4165,7 @@ async function openPage(browser, opts = {}) {
     check('戦績: 率は50回から。使用率は装備時間の順、命中率は全武器', r.rate[0] === null && r.rate[1] === 0.5 && r.top === 'AR0.6,BL0.3,SG0.1' && r.hit === 'BLnull,AR0.4,GRnull,SGnull,ATRnull' && r.sum, r);
     check('戦績: 公開分は直接会った人だけに、本人の分だけが署名つきで渡る', r.scope && r.own && r.bad && r.sign === 'true,false' && r.resign, r);
     check('戦績: 会った人は対戦の公開分だけ、友人の友人には出ない', r.person === 'true,true,true,true' && r.fof, r);
-    check('戦績: 自分の画面はストーリーと対戦・ルール別・全武器。敗北と被撃破は出さない', r.mine === '4,2,true' && r.story === '3,true' && r.words, r);
+    check('戦績: 自分の画面はストーリー（任務別）と対戦（ルール別）・全武器。敗北と被撃破は出さない', r.mine === '4,2,true' && r.story === '4,true,5' && r.missions && r.words, r);
     check('戦績: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

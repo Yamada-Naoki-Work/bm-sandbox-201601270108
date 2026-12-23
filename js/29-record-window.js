@@ -1,7 +1,7 @@
 // ============================================================================
 // 29-record-window.js
 // 戦績画面: 自分の全部（メインメニューの「戦績」）と、直接会った人の公開分（カルネの詳細の「戦績を見る」）
-//  - 自分: 名刺（名前・機体・アイドル・アセンブル・SNS）、ストーリー／対戦の切り替え、対戦はルール別の表
+//  - 自分: 名刺（名前・機体・アイドル・アセンブル・SNS）、ストーリー／対戦の切り替え、対戦はルール別・ストーリーは任務別の表
 //  - 会った人: 対戦の分だけ。前に会ったときの内容なので、その日付を出す。友人の友人には、そもそも届かない
 //  - 今は試作で、数字は架空（画面にもそう表示する）
 // 主な定義: openOwnRecord, openPersonRecord, recordButtonHtml
@@ -30,6 +30,17 @@ function recSection(title, note, body) {
   return `<section class="record-sec"><h3>${socialEsc(title)}</h3>${note ? `<p>${socialEsc(note)}</p>` : ''}${body}</section>`;
 }
 
+// 任務別の表。1つの任務を2行（名前・数字）にして、スマホの幅でも5項目を並べる
+function recMissions(story) {
+  const names = {
+    KI1: tx('record.m_ki1'), KI2: tx('record.m_ki2'), KI3: tx('record.m_ki3'), SHO1: tx('record.m_sho1'), SHO2: tx('record.m_sho2'), SHO3: tx('record.m_sho3'),
+    SHO4: tx('record.m_sho4'), SHO5: tx('record.m_sho5'), SHO6: tx('record.m_sho6'), SHO7: tx('record.m_sho7'), SHO8: tx('record.m_sho8')
+  };
+  const chapter = (id) => (id.startsWith('KI') ? tx('record.ch_ki', { n: id.slice(2) }) : tx('record.ch_sho', { n: id.slice(3) }));
+  const head = [tx('record.sorties'), tx('record.clears'), tx('record.kills'), tx('record.hit_rate'), tx('record.evasion')];
+  return `<table class="record-table record-missions"><thead><tr>${head.map((h) => `<th scope="col">${socialEsc(h)}</th>`).join('')}</tr></thead>${missionRows(story).map((m) => `<tbody><tr><th colspan="5" scope="rowgroup"><i>${socialEsc(chapter(m.id))}</i>${socialEsc(names[m.id])}</th></tr><tr><td>${recNum(m.sorties)}</td><td>${recNum(m.clears)}</td><td>${recNum(m.kills)}</td><td>${recPct(m.hit)}</td><td>${recPct(m.evasion)}</td></tr></tbody>`).join('')}</table>`;
+}
+
 function renderRecord() {
   const v = recordView, d = v.data, m = v.mode === 'story' && d.story ? d.story : d.vs, vs = m === d.vs;
   recEl('recordTabs').hidden = !d.story;
@@ -46,12 +57,13 @@ function renderRecord() {
   const evade = recTile(tx('record.evasion'), recPct(recordRate(m.evaded, m.aimed)));
   let tiles;
   if (vs) { const t = d.totals; tiles = recTile(tx('record.sorties'), recNum(t.sorties)) + recTile(tx('record.wins'), recNum(t.wins)) + recTile(tx('record.kills'), recNum(t.kills)) + evade; }
-  else tiles = recTile(tx('record.sorties'), recNum(m.sorties)) + recTile(tx('record.kills'), recNum(m.kills)) + evade;
-  let html = `<div class="record-tiles${vs ? '' : ' three'}">${tiles}</div>`;
+  else tiles = recTile(tx('record.sorties'), recNum(m.sorties)) + recTile(tx('record.clears'), recNum(missionTotals(m).clears)) + recTile(tx('record.kills'), recNum(m.kills)) + evade;
+  let html = `<div class="record-tiles">${tiles}</div>`;
   if (vs && m.rules) {
     const names = { FFA: tx('record.rule_ffa'), TEAM: tx('record.rule_team') };
     html += recSection(tx('record.by_rule'), tx('record.by_rule_note'), `<table class="record-table"><thead><tr><th></th><th>${socialEsc(tx('record.sorties'))}</th><th>${socialEsc(tx('record.wins'))}</th><th>${socialEsc(tx('record.kills'))}</th></tr></thead><tbody>${RECORD_RULES.map((r) => `<tr><th>${socialEsc(names[r])}</th><td>${recNum(m.rules[r].sorties)}</td><td>${recNum(m.rules[r].wins)}</td><td>${recNum(m.rules[r].kills)}</td></tr>`).join('')}</tbody></table>`);
   }
+  if (!vs) html += recSection(tx('record.by_mission'), tx('record.by_mission_note'), recMissions(m));
   const top = topWeapons(m.weapons).map((x) => ({ name: recWeapon(x.key), rate: x.share }));
   html += recSection(tx('record.usage', { n: RECORD_TOP_WEAPONS }), tx('record.usage_note'), top.length ? recBars(top) : '<p>—</p>');
   html += recSection(tx('record.accuracy'), tx('record.accuracy_note', { n: RECORD_MIN_COUNT }), recBars(weaponHitRows(m.weapons).map((x) => ({ name: recWeapon(x.key), rate: x.rate }))));

@@ -284,6 +284,23 @@
 | record.by_rule_note | ルールは仮の2種類です | Two placeholder rules |
 | record.rule_ffa | フリーフォーオール | Free-for-all |
 | record.rule_team | チーム戦 | Team battle |
+| record.clears | クリア | Clears |
+| record.hit_rate | 命中率 | Accuracy |
+| record.by_mission | 任務別 | By mission |
+| record.by_mission_note | 出撃した任務だけを表示します。任務の名前は仮です | Only missions you have flown are shown. Mission names are placeholders |
+| record.ch_ki | 起{n} | 1-{n} |
+| record.ch_sho | 承{n} | 2-{n} |
+| record.m_ki1 | はじめまして | Nice to meet you |
+| record.m_ki2 | 撃て | Fire |
+| record.m_ki3 | 名前は？ | Your name? |
+| record.m_sho1 | 踏ん張れ | Hold your ground |
+| record.m_sho2 | 隠れろ | Take cover |
+| record.m_sho3 | 逃げろ | Run |
+| record.m_sho4 | 遊べ | Play |
+| record.m_sho5 | 帰るぞ | Let's go home |
+| record.m_sho6 | 待ってろ | Wait for us |
+| record.m_sho7 | 聞こえてる | I hear you |
+| record.m_sho8 | 行ってこい | Off you go |
 | record.usage | 武器使用率 トップ{n} | Most used weapons (top {n}) |
 | record.usage_note | 装備していた時間の割合（左右の腕の合計） | Share of equipped time (both arms combined) |
 | record.accuracy | 武器の命中率 | Weapon accuracy |
