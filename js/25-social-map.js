@@ -14,7 +14,7 @@
 
 const communityMap = {
   open: false, demo: null, store: null, graph: null,
-  nodes: new Map(), edges: [], groups: [], bridges: [], R: 90, heat: 0,
+  nodes: new Map(), edges: [], groups: [], bridges: [], bridge: null, R: 90, heat: 0,
   cam: { x: 0, y: 0, s: 1 }, auto: true, selected: null, path: new Set(),
   replay: null, w: 0, h: 0, dpr: 1, padTop: 0, padBottom: 0, padRight: 0, raf: 0, dirty: true
 };
@@ -127,11 +127,11 @@ function groupMapNodes(list, links) {
 // 集団ごとに1つの「島」を作り、島どうしが重ならないように自分のまわりへ詰める
 //  - 島の大きさは人数で決まる。絆の深い人がいる島ほど自分の近くに置く
 //  - 結びつきのある島どうしは近くに、前からある島はなるべく今の場所の近くに置く
-//  - 集団をまたぐ線は、島と島を結ぶ1本の帯（bridges）にまとめる。色は、いちばん多い関係の色
-const MAP_ISLAND = { me: 40, gap: 24, dirs: 72, step: 8 };
+//  - 集団をまたぐ線は、島と島を結ぶ1本の帯（bridges）にまとめる。色は、いちばん多い関係の色。帯の根元からは、対戦した本人まで細い線を出す
+const MAP_ISLAND = { me: 40, gap: 46, dirs: 72, step: 8 };
 function placeMapGroups(M, added) {
   const list = [...M.nodes.values()].filter((n) => n.hop).sort((x, y) => x.hop - y.hop || (x.id < y.id ? -1 : 1));
-  M.groups = []; M.bridges = []; M.R = 90;
+  M.groups = []; M.bridges = []; M.bridge = null; M.R = 90;
   if (!list.length) return;
   const links = new Map(list.map((n) => [n, []]));
   for (const e of M.edges) {
@@ -191,8 +191,9 @@ function placeMapGroups(M, added) {
   for (const e of M.edges) {
     if (e.mine || e.a.group === e.b.group) continue;
     const i = groups.indexOf(e.a.group), j = groups.indexOf(e.b.group), key = Math.min(i, j) + '|' + Math.max(i, j), w = 1 + 1.5 * e.depth;
-    if (!pairs.has(key)) pairs.set(key, { a: groups[Math.min(i, j)], b: groups[Math.max(i, j)], w: 0, colors: new Map(), first: '9999', born: Infinity });
+    if (!pairs.has(key)) pairs.set(key, { a: groups[Math.min(i, j)], b: groups[Math.max(i, j)], w: 0, colors: new Map(), edges: [], first: '9999', born: Infinity });
     const p = pairs.get(key);
+    p.edges.push(e);
     p.w += w; p.colors.set(e.color, (p.colors.get(e.color) || 0) + w);
     if (e.first < p.first) p.first = e.first;
     p.born = Math.min(p.born, e.born);
@@ -200,8 +201,44 @@ function placeMapGroups(M, added) {
   for (const p of pairs.values()) {
     const top = [...p.colors].sort((x, y) => y[1] - x[1])[0];
     p.color = top[1] > p.w * 0.5 ? top[0] : 'slate-300';
+    routeMapBridge(M, p);
     M.bridges.push(p);
   }
+  // 帯が多いときは、結びつきの強い 12 本だけを目立たせる（残りは細く薄く。タップすれば同じように見られる）
+  M.bridges.sort((x, y) => x.w - y.w);
+  M.bridges.forEach((p, i) => { p.minor = i < M.bridges.length - 12; });
+}
+// 島の縁の半径（囲みの円と同じ）
+const mapIslandRim = (g) => (g.list.length < 2 ? mapKind(g.list[0].hop).r + 3 : g.r + 7);
+// 帯の道筋を決める: 自分と、間にあるほかの島をなるべくよける曲がり方を選ぶ。p.pts は島の縁から縁までの点
+function routeMapBridge(M, p) {
+  const { a, b } = p, dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d;
+  let best = Infinity;
+  for (const off of [0, 0.15, 0.3, 0.5, 0.75, 1.05, 1.4]) for (const side of [1, -1]) {
+    const cx = (a.x + b.x) / 2 + nx * off * d * side, cy = (a.y + b.y) / 2 + ny * off * d * side, pts = [];
+    let cost = off * d * 0.5;
+    for (let i = 0; i <= 40; i++) {
+      const t = i / 40, u = 1 - t, x = u * u * a.x + 2 * u * t * cx + t * t * b.x, y = u * u * a.y + 2 * u * t * cy + t * t * b.y;
+      if (Math.hypot(x - a.x, y - a.y) < mapIslandRim(a) || Math.hypot(x - b.x, y - b.y) < mapIslandRim(b)) continue;
+      pts.push([x, y]);
+      if (Math.hypot(x, y) < 42) cost += 60;
+      for (const g of M.groups) if (g !== a && g !== b && Math.hypot(x - g.x, y - g.y) < mapIslandRim(g) + 5) cost += 14;
+    }
+    if (pts.length > 1 && cost < best) { best = cost; p.pts = pts; }
+  }
+  if (!p.pts) p.pts = [[a.x + dx / 2 - dx / d, a.y + dy / 2 - dy / d], [a.x + dx / 2 + dx / d, a.y + dy / 2 + dy / d]];
+  // 端は島の縁にぴったり付ける
+  const snap = (g, q) => { const r = Math.hypot(q[0] - g.x, q[1] - g.y) || 1, k = mapIslandRim(g) / r; return [g.x + (q[0] - g.x) * k, g.y + (q[1] - g.y) * k]; };
+  p.pts = [snap(a, p.pts[0]), ...p.pts.slice(1, -1), snap(b, p.pts[p.pts.length - 1])];
+  // 数字は、ほかの島に重ならない点のうち、いちばん真ん中に置く
+  const half = (p.pts.length - 1) / 2, order = p.pts.map((q, i) => [Math.abs(i - half), q]).sort((x, y) => x[0] - y[0]);
+  p.mid = (order.find(([, q]) => M.groups.every((g) => g === a || g === b || Math.hypot(q[0] - g.x, q[1] - g.y) > mapIslandRim(g) + 8)) || order[0])[1];
+  for (const q of p.pts) M.R = Math.max(M.R, Math.hypot(q[0], q[1]) + 4);
+}
+// 集団の呼び名: 自分と絆のいちばん深い人（いなければ先頭の人）の名前を借りる
+function mapGroupName(g) {
+  const top = g.list.slice().sort((x, y) => x.hop - y.hop || y.bond - x.bond)[0], c = communityMap.store.cards[top.id];
+  return tx('social.group_of', { name: c ? pilotDisplayName(c.name, 'pilot') : '?' });
 }
 
 // 1ステップ動かす。自分の島へ戻る力、近い点どうしの反発、島の中で知り合いどうしが寄る力
@@ -297,18 +334,28 @@ function drawMap(now) {
   for (let i = 1; i <= 3; i++) { ctx.beginPath(); ctx.arc(cx, cy, (M.R + 4) * i / 3 * s, 0, Math.PI * 2); ctx.stroke(); }
 
   // 島と、島どうしを結ぶ帯
-  const quiet = M.selected ? 0.35 : 1;
+  const quiet = M.selected || M.bridge ? 0.3 : 1, bandScale = Math.max(0.5, Math.min(1, s)), shownBridges = [];
   for (const b of M.bridges) {
     if (M.replay && (b.first > M.replay.date || b.a.first > M.replay.date || b.b.first > M.replay.date)) continue;
-    const g = M.replay ? 1 : grow(b.born, 700), dx = b.b.x - b.a.x, dy = b.b.y - b.a.y, d = Math.hypot(dx, dy) || 1;
+    const g = M.replay ? 1 : grow(b.born, 700);
     if (!g) continue;
-    // 島の縁から縁へ。自分の上を通らないよう、外側へ少したわませる
-    const x1 = b.a.x + dx / d * b.a.r, y1 = b.a.y + dy / d * b.a.r, x2 = b.b.x - dx / d * b.b.r, y2 = b.b.y - dy / d * b.b.r;
-    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, md = Math.hypot(mx, my) || 1, bend = d * 0.16;
-    ctx.strokeStyle = bmRgba(b.color, 0.42 * g * quiet);
-    ctx.lineWidth = Math.max(1, Math.min(11, 1 + 1.1 * Math.sqrt(b.w)) * Math.max(0.45, Math.min(1, s)));
-    ctx.lineCap = 'butt';
-    ctx.beginPath(); ctx.moveTo(X(x1), Y(y1)); ctx.quadraticCurveTo(X(mx + mx / md * bend), Y(my + my / md * bend), X(x2), Y(y2)); ctx.stroke();
+    const on = M.bridge === b;
+    if (b.minor && !on) {
+      ctx.strokeStyle = bmRgba(b.color, 0.24 * quiet * g); ctx.lineWidth = 1;
+      ctx.beginPath(); b.pts.forEach((q, i) => { if (i) ctx.lineTo(X(q[0]), Y(q[1])); else ctx.moveTo(X(q[0]), Y(q[1])); }); ctx.stroke();
+      continue;
+    }
+    const width = Math.max(2.5, Math.min(11, 2 + 1.3 * Math.sqrt(b.w)) * bandScale) * (on ? 1.3 : 1);
+    shownBridges.push([b, on ? 1 : quiet, width]);
+    // 暗い縁取りを敷いて、交わる線やほかの帯と見分けられるようにする
+    ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+    const last = Math.max(1, Math.round((b.pts.length - 1) * g));
+    for (const [color, w, alpha] of [['panel-bg-deep', width + 4, 0.9], [b.color, width, on ? 1 : 0.8 * quiet]]) {
+      ctx.strokeStyle = bmRgba(color, alpha); ctx.lineWidth = w;
+      ctx.beginPath();
+      for (let i = 0; i <= last; i++) { const q = b.pts[i]; if (i) ctx.lineTo(X(q[0]), Y(q[1])); else ctx.moveTo(X(q[0]), Y(q[1])); }
+      ctx.stroke();
+    }
   }
   for (const gr of M.groups) {
     if (gr.list.length < 2) continue;
@@ -321,6 +368,22 @@ function drawMap(now) {
     ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
 
+  // 帯の根元（丸）から、対戦した本人まで
+  for (const [b, k, width] of shownBridges) {
+    const ends = [[b.a, b.pts[0]], [b.b, b.pts[b.pts.length - 1]]];
+    for (const [g, q] of ends) {
+      if (g.list.length > 1) for (const e of b.edges) {
+        const n = e.a.group === g ? e.a : e.b;
+        if (!mapNodeShown(n) || (M.replay && e.first > M.replay.date)) continue;
+        ctx.strokeStyle = bmRgba(e.color, 0.75 * k); ctx.lineWidth = Math.max(0.8, 1.6 * bandScale);
+        ctx.beginPath(); ctx.moveTo(X(q[0]), Y(q[1])); ctx.lineTo(X(n.x), Y(n.y)); ctx.stroke();
+      }
+      ctx.fillStyle = bmRgba(b.color, k);
+      ctx.beginPath(); ctx.arc(X(q[0]), Y(q[1]), width * 0.5 + 2 * bandScale, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  const team = M.bridge ? new Set(M.bridge.edges.flatMap((e) => [e.a.id, e.b.id])) : null;
   const sel = M.selected, wScale = Math.max(0.42, Math.min(1.1, s * 1.15));
   ctx.lineCap = 'round';
   for (const e of M.edges) {
@@ -338,6 +401,7 @@ function drawMap(now) {
       else if (e.a.id === sel || e.b.id === sel) alpha = Math.max(alpha, 0.55);
       else alpha *= 0.22;
     }
+    if (team) alpha *= 0.22;
     // 線は内側の人から外側へ伸びる
     const p = e.a.hop <= e.b.hop ? e.a : e.b, q = p === e.a ? e.b : e.a;
     ctx.strokeStyle = bmRgba(e.color, Math.min(1, alpha));
@@ -359,7 +423,7 @@ function drawMap(now) {
     if (flash > 0) busy = true;
     if (x < -40 || y < -40 || x > w + 40 || y > h + 40) continue;
     const r = Math.max(2.4, mapKind(n.hop).r * zoom) * g;
-    const dim = sel && sel !== n.id && !M.path.has(n.id) ? 0.35 : 1;
+    const dim = (sel && sel !== n.id && !M.path.has(n.id)) || (team && n.hop && !team.has(n.id)) ? 0.35 : 1;
     if (flash > 0 && n.hop) {
       ctx.fillStyle = bmRgba('sky-200', 0.42 * flash);
       ctx.beginPath(); ctx.arc(x, y, r + 9 * flash * zoom + 2, 0, Math.PI * 2); ctx.fill();
@@ -384,7 +448,20 @@ function drawMap(now) {
     }
     ctx.globalAlpha = 1;
     if (n.hop < 2) icons.push([x - r, y - r, x + r, y + r, n]);
-    if (g === 1 && (n.hop < 2 || s > 0.95 || sel === n.id)) labels.push({ n, x, y: y + r + 3, dim });
+    if (g === 1 && (n.hop < 2 || s > 0.95 || sel === n.id || (team && team.has(n.id)))) labels.push({ n, x, y: y + r + 3, dim });
+  }
+
+  // 帯の数字 = 対戦したことのある組の数
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const [b, k] of shownBridges) {
+    const x = X(b.mid[0]), y = Y(b.mid[1]), r = s < 0.6 ? 7.5 : 10;
+    ctx.globalAlpha = k;
+    ctx.fillStyle = bmCss('panel-bg'); ctx.strokeStyle = bmCss(b.color); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = bmCss('white'); ctx.font = `800 ${s < 0.6 ? 9 : 12}px ${MAP_FONT}`;
+    ctx.fillText(String(b.edges.length), x, y + 0.5);
+    ctx.globalAlpha = 1;
+    icons.push([x - r, y - r, x + r, y + r, null]);
   }
 
   // 名前: 自分 → 選んだ人 → 絆の深い人の順に置き、重なるものは省く
@@ -536,12 +613,31 @@ function toggleCommunityEmblem(id) {
 function selectMapNode(id) {
   const M = communityMap, box = document.getElementById('communityDetail');
   const n = id ? M.nodes.get(id) : null, c = n ? M.store.cards[id] : null;
-  M.selected = c ? id : null; M.path = new Set(); M.dirty = true;
+  M.selected = c ? id : null; M.bridge = null; M.path = new Set(); M.dirty = true;
   box.hidden = !c;
   document.getElementById('communityLegend').hidden = Boolean(c);
-  if (!c) return;
+  if (!c) { resizeCommunityMap(); return; }
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
   box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${emblemHideButton(id)}`;
+  resizeCommunityMap();
+}
+
+// 帯をタップしたときの詳細: どの集団とどの集団か、誰と誰が対戦したか
+function selectMapBridge(b) {
+  const M = communityMap, box = document.getElementById('communityDetail');
+  selectMapNode(null);
+  if (!b) return;
+  M.bridge = b;
+  document.getElementById('communityLegend').hidden = true;
+  const name = (n) => { const c = M.store.cards[n.id]; return c ? pilotDisplayName(c.name, 'pilot') : '?'; };
+  const rel = (e) => (e.color === 'red-400' ? 'rival' : e.rel);   // 他人どうしは、どちらから見ても同じ呼び方にする
+  const list = b.edges.slice().sort((x, y) => y.depth - x.depth), top = list.slice(0, 5);
+  box.innerHTML = `<div class="community-bridge-title">${socialEsc(mapGroupName(b.a))}<span style="color:${bmCss(b.color)}">⇄</span>${socialEsc(mapGroupName(b.b))}</div>` +
+    `<div class="community-line dim">${socialEsc(tx('social.bridge_count', { n: list.length }))}</div>` +
+    top.map((e) => { const [p, q] = e.a.group === b.a ? [e.a, e.b] : [e.b, e.a]; return `<div class="community-pair"><span>${socialEsc(name(p))}</span>${bondLineHtml(M.store.contacts[e.key], e.rel)}<span>${socialEsc(name(q))}</span><i style="color:${bmCss(e.color)}">${socialEsc(mapRelationName(rel(e)))}</i></div>`; }).join('') +
+    (list.length > top.length ? `<div class="community-line dim">${socialEsc(tx('social.bridge_more', { n: list.length - top.length }))}</div>` : '');
+  box.hidden = false;
+  resizeCommunityMap();   // 詳細に隠れないよう、地図を上へ寄せる
 }
 
 // ---------------------------------------------------------------- 開く・閉じる・指の操作
@@ -630,7 +726,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const d = Math.hypot((n.x - M.cam.x) * M.cam.s + M.w / 2 - e.offsetX, (n.y - M.cam.y) * M.cam.s + M.h / 2 - e.offsetY) - (n.hop <= 1 ? 6 : 0);
       if (d < bd) { bd = d; best = n.id; }
     }
-    selectMapNode(best === M.selected ? null : best);
+    if (best) { selectMapNode(best === M.selected ? null : best); return; }
+    // 人に当たらなければ、帯
+    let band = null, bb = 20;
+    for (const b of M.bridges) for (const q of b.pts) {
+      const d = Math.hypot((q[0] - M.cam.x) * M.cam.s + M.w / 2 - e.offsetX, (q[1] - M.cam.y) * M.cam.s + M.h / 2 - e.offsetY);
+      if (d < bb) { bb = d; band = b; }
+    }
+    selectMapBridge(band === M.bridge ? null : band);
   };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);

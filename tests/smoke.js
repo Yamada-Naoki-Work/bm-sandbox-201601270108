@@ -2979,6 +2979,10 @@ async function openPage(browser, opts = {}) {
       const near = mid(M.edges.filter((e) => !e.mine).map((e) => dist(e.a, e.b))) / mid(all);
       const inside = ppl.filter((n) => dist(n, n.group) < n.group.r + 8).length / ppl.length;
       const apart = M.groups.every((a, i) => M.groups.every((b, j) => i <= j || dist(a, b) > a.r + b.r + 10));
+      // 帯: 両端が島の縁に付き、自分のアイコンを横切らない。タップで組の一覧
+      const bands = M.bridges.length && M.bridges.every((b) => Math.abs(dist({ x: b.pts[0][0], y: b.pts[0][1] }, b.a) - mapIslandRim(b.a)) < 1 && b.pts.every((q) => Math.hypot(q[0], q[1]) > 30));
+      selectMapBridge(M.bridges[0]);
+      const bandInfo = M.bridge === M.bridges[0] && document.querySelectorAll('#communityDetail .community-pair').length === Math.min(5, M.bridges[0].edges.length);
       const far = nodes.find((n) => n.hop === 2 && M.store.cards[n.id]); selectMapNode(far.id);
       const detail = document.getElementById('communityDetail').textContent;
       document.getElementById('communityReplayBtn').click(); __step(3, 16.7);
@@ -2986,11 +2990,12 @@ async function openPage(browser, opts = {}) {
       __step(700, 16.7);
       const late = Number(document.getElementById('communityPeople').textContent), ended = !M.replay;
       document.getElementById('communityCloseBtn').click();
-      return { seen, near, inside, apart, groups: M.groups.length, inScreen, beyond, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
+      return { seen, bands, bandInfo, near, inside, apart, groups: M.groups.length, inScreen, beyond, noName, detail, early, late, ended, open: M.open, real: Object.keys(socialSelf.store.contacts).length, ms: Date.now() - t0 };
     });
     check('コミュニティ: 対戦のたびに広がり、減らない', u.seen[0] > 0 && u.seen.every((v, i) => !i || v >= u.seen[i - 1]) && u.seen[24] > u.seen[0] * 3, u.seen);
     check('コミュニティ: 全体が画面に収まり、友人の友人より先は届かず、全員に名前がある', u.inScreen && u.beyond === 0 && u.noName === 0, u);
     check('コミュニティ: 集団ごとに島に分かれて重ならず、知り合いどうしは近くにいる', u.near < 0.6 && u.inside > 0.95 && u.apart && u.groups > 1, u);
+    check('コミュニティ: 集団どうしの帯は島の縁から縁へ届き、自分をよけ、タップで誰と誰かが分かる', u.bands && u.bandInfo, u);
     check('コミュニティ: 広がりの再生は少人数から始まり、最後に全員に戻る', u.early < u.late / 3 && u.late === u.seen[24] && u.ended, u);
     check('コミュニティ: 試作の対戦は、この端末の本物のデータに入らない', u.real === 0 && !u.open, u);
     const l = await page.evaluate(() => {

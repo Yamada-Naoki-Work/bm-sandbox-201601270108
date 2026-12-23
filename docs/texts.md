@@ -214,6 +214,10 @@
 | social.rel_mixed | 腐れ縁 | Old ties |
 | social.rel_acquaintance | 顔見知り | Acquaintance |
 | social.legend_foe | ライバル・天敵 | Rival / Nemesis |
+| social.legend_band | 集団どうしの対戦（組の数） | Pairs linking two groups |
+| social.group_of | {name}の集まり | {name}'s group |
+| social.bridge_count | 対戦したことのある組 {n} | {n} pairs have played |
+| social.bridge_more | ほか{n}組 | {n} more pairs |
 | social.legend_bond | 太いほど深い絆 | Thicker = deeper bond |
 
 ## エンブレムエディタ

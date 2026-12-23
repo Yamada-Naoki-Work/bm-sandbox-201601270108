@@ -1,3 +1,6 @@
+Ver.1.02.00238.20261223_09-14-47
+- Community map: links between groups are easier to read. The bands now run from rim to rim, go around you and other groups, and thin lines lead from the band to the players who actually played each other. The number on a band is the number of pairs. Tap a band to see who played whom.
+
 Ver.1.02.00237.20261223_02-50-42
 - VS (local), ad hoc connection: scanning the host's Wi-Fi QR with the in-game "Join" scanner no longer dead-ends with a notice. It opens a "join the Wi-Fi" screen showing the network name and two ways to join: (A, recommended) scan the host's QR with the phone's standard camera app and tap the notification, or (B) tap "Copy password" and paste it in Settings > Wi-Fi > the host's network. The password is copied but never shown. "Joined: scan the invite QR" returns to the same invite scanner
 - Host side: a note above "Next (show the invite QR)" asks to press it only after the other player has joined the Wi-Fi (an invite made before that may lack a route the guest can use)
