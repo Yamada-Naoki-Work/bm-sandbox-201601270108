@@ -1,3 +1,7 @@
+Ver.1.02.00271.20261223_19-47-11
+- The shield and armor rings, their connector line and the armor percentage are now always shown at 80% opacity.
+- While a value is changing, its ring blinks rapidly with a red glow.
+
 Ver.1.02.00270.20261223_19-42-17
 - The shield effect is easier to see: more opaque when hit and while recovering, for both your own mech and opponents.
 

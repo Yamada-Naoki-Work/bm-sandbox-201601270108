@@ -771,9 +771,6 @@ function updateMechGauge(cssW, cssH) {
   mechGaugeDot.setAttribute('cx', f(ax));
   mechGaugeDot.setAttribute('cy', f(ay));
   mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})`);
-  // 線の濃さは、どちらかの値が変わっているあいだだけ上げる
-  const alpha = armorHudState.holdTimer > 0 || shieldHudState.hold > 0 ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-  mechGaugeLine.style.opacity = mechGaugeLineShade.style.opacity = mechGaugeDot.style.opacity = alpha;
 }
 
 function drawOverlay2D() {

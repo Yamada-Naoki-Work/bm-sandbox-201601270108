@@ -1039,9 +1039,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   pointer-events: none;
   z-index: 6;
 }
-.mech-gauge-line { fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
+.mech-gauge-line { opacity: 0.8; fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
-.mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
+.mech-gauge-dot { opacity: 0.8; fill: rgb(var(--c-sky-200)); }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
 .armor-arc-bg {
@@ -1057,7 +1057,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   stroke: rgb(var(--c-orange-500));
   stroke-width: 1.6;
   stroke-linecap: round;
-  opacity: 0.2;
+  opacity: 0.8;
   transition: stroke 0.12s ease;
 }
 .armor-arc-fill.low-armor-blink {
@@ -1075,7 +1075,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   stroke-width: 2.5;
   stroke-linejoin: round;
   paint-order: stroke;
-  opacity: 0.2;
+  opacity: 0.8;
   transition: fill 0.15s ease;
 }
 .armor-arc-pct.low {

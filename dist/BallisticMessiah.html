@@ -1058,9 +1058,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   pointer-events: none;
   z-index: 6;
 }
-.mech-gauge-line { fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
+.mech-gauge-line { opacity: 0.8; fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
-.mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
+.mech-gauge-dot { opacity: 0.8; fill: rgb(var(--c-sky-200)); }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
 .armor-arc-bg {
@@ -1076,7 +1076,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   stroke: rgb(var(--c-orange-500));
   stroke-width: 1.6;
   stroke-linecap: round;
-  opacity: 0.2;
+  opacity: 0.8;
   transition: stroke 0.12s ease;
 }
 .armor-arc-fill.low-armor-blink {
@@ -1094,7 +1094,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   stroke-width: 2.5;
   stroke-linejoin: round;
   paint-order: stroke;
-  opacity: 0.2;
+  opacity: 0.8;
   transition: fill 0.15s ease;
 }
 .armor-arc-pct.low {
@@ -3412,7 +3412,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00270.20261223_19-42-17</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00271.20261223_19-47-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5756,8 +5756,8 @@ bottomArcFill.style.strokeDasharray = `${bottomArcLen}`;
 bottomArcFill.style.strokeDashoffset = '0';
 
 // 装甲（HP）ゲージの変動演出はブーストゲージと同じルール：
-// 減少時は 0.45秒、回復時は GAUGE_CHANGE_HOLD_DURATION の間「変動中」とみなし、不透明・太線・発光で表示する
-const ARMOR_HOLD_ON_DAMAGE = 0.45;
+// 減少時は ARMOR_HOLD_ON_DAMAGE、回復時は GAUGE_CHANGE_HOLD_DURATION の間「変動中」とみなす（表示は applyRingChangeBlink）
+const ARMOR_HOLD_ON_DAMAGE = 0.6;
 const armorHudState = {
   prevRatio: 1.0,
   holdTimer: 0,
@@ -5845,22 +5845,33 @@ function updateArmorArcHUD(actualRatio, dt) {
   renderGaugeTrail(armorArcDamage, armorHudState.trail, clamped, armorArcLen);
 
   armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - clamped)}`;
-  const gaugeColor = isLow ? 'red-500' : 'orange-500';
-  armorArcFill.style.stroke = bmCss(gaugeColor);
-  if (clamped <= 0.002) {
-    armorArcFill.style.opacity = '0';
-  } else {
-    armorArcFill.style.opacity = isArmorChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-  }
-  armorArcFill.style.strokeWidth = isArmorChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
-  armorArcFill.style.filter = isArmorChanging ? hudGlowFilter(gaugeColor) : 'none';
-  armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 変わっているあいだは点滅で薄くしない
+  armorArcFill.style.stroke = bmCss(isLow ? 'red-500' : 'orange-500');
+  const alpha = applyRingChangeBlink(armorHudState, isArmorChanging, dt, armorArcBg, armorArcFill, clamped <= 0.002);
+  armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 残りわずかの警告。変わっているあいだは下の点滅だけにする
 
   // 整数に切り上げ（生きているのに 0% と出さない）
   armorArcPct.textContent = `${Math.ceil(hpPct - 1e-6)}%`;
   armorArcPct.classList.toggle('low', isLow);
   armorArcPct.classList.toggle('changing', isArmorChanging);
-  armorArcPct.style.opacity = isArmorChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  armorArcPct.style.opacity = alpha;
+  armorArcPct.style.filter = isArmorChanging ? RING_CHANGE_GLOW : 'none';
+}
+
+// 円環のゲージの濃さと点滅: ふだんから HUD_ALPHA_MAX。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
+const RING_BLINK_INTERVAL = 0.05;       // 明 → 暗 → 明 … の間隔（秒）
+const RING_DAMAGE_HOLD = ARMOR_HOLD_ON_DAMAGE;   // 減ったあと点滅を続ける時間（秒）
+const RING_CHANGE_GLOW = [1, 2, 3].map(() => hudGlowFilter('red-500')).join(' ');   // 光彩の強さは共通なので、重ねて強くする
+function applyRingChangeBlink(state, changing, dt, bgEl, fillEl, empty) {
+  state.blink = changing ? (state.blink || 0) + dt : 0;
+  const alpha = changing && Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? HUD_ALPHA_MIN : HUD_ALPHA_MAX;
+  fillEl.style.opacity = empty ? '0' : alpha;
+  fillEl.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
+  fillEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
+  // 残りが少なくても円環全体が光るように、下地の円も赤く光らせる
+  bgEl.style.stroke = changing ? bmCss('red-500') : '';
+  bgEl.style.opacity = changing ? hudAlpha(alpha * 0.6) : '';
+  bgEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
+  return alpha;
 }
 
 // シールドのゲージ。色は残量で青→赤（11g-shield.js の getShieldColor）
@@ -5869,15 +5880,12 @@ shieldArcFill.style.strokeDasharray = `${shieldArcLen}`;
 const shieldHudState = { prev: 1, hold: 0 };
 function updateShieldArcHUD(ratio, dt) {
   const r = Math.max(0, Math.min(1, ratio));
-  shieldHudState.hold = Math.abs(r - shieldHudState.prev) > 0.00005 ? GAUGE_CHANGE_HOLD_DURATION : Math.max(0, shieldHudState.hold - dt);
+  const d = r - shieldHudState.prev;
+  shieldHudState.hold = d < -0.00005 ? RING_DAMAGE_HOLD : d > 0.00005 ? Math.max(shieldHudState.hold, GAUGE_CHANGE_HOLD_DURATION) : Math.max(0, shieldHudState.hold - dt);
   shieldHudState.prev = r;
-  const changing = shieldHudState.hold > 0;
-  const color = '#' + getShieldColor(r).getHexString();
   shieldArcFill.style.strokeDashoffset = `${shieldArcLen * (1 - r)}`;
-  shieldArcFill.style.stroke = color;
-  shieldArcFill.style.opacity = r <= 0.002 ? '0' : changing ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-  shieldArcFill.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
-  shieldArcFill.style.filter = changing ? hudGlowFilter(color) : 'none';
+  shieldArcFill.style.stroke = '#' + getShieldColor(r).getHexString();
+  applyRingChangeBlink(shieldHudState, shieldHudState.hold > 0, dt, shieldArcBg, shieldArcFill, r <= 0.002);
 }
 
 function updateCurvedReticleHUD(
@@ -35391,9 +35399,6 @@ function updateMechGauge(cssW, cssH) {
   mechGaugeDot.setAttribute('cx', f(ax));
   mechGaugeDot.setAttribute('cy', f(ay));
   mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})`);
-  // 線の濃さは、どちらかの値が変わっているあいだだけ上げる
-  const alpha = armorHudState.holdTimer > 0 || shieldHudState.hold > 0 ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-  mechGaugeLine.style.opacity = mechGaugeLineShade.style.opacity = mechGaugeDot.style.opacity = alpha;
 }
 
 function drawOverlay2D() {

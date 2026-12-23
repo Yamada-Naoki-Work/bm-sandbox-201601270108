@@ -3114,7 +3114,7 @@ async function openPage(browser, opts = {}) {
       out.wrap = updateHudChange(v, 359.92, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 359.99, hold: 0, k: 0 }, 0.01, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 10, hold: 0, k: 0 }, 11, 3, 1 / 60, 360) === 1;
       return out;
     });
-    check('値の変化で濃く: 左右の武器・装甲・ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.2', r.reload.r === 0.8 && ['l', 'r', 'hp', 'pct', 'boost'].every((k) => r.after[k] === 0.2) && r.calm.l === 0.2 && r.hpBoost.hp === 0.8 && r.hpBoost.pct === 0.8 && r.hpBoost.boost === 0.8 && r.trail === 0.8 && r.lowPct, r);
+    check('値の変化で濃く: 左右の武器・ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.2。アーマーの円環はいつも 0.8', r.reload.r === 0.8 && r.after.hp === 0.8 && r.after.pct === 0.8 && ['l', 'r', 'boost'].every((k) => r.after[k] === 0.2) && r.calm.l === 0.2 && r.hpBoost.hp === 0.8 && r.hpBoost.pct === 0.8 && r.hpBoost.boost === 0.8 && r.trail === 0.8 && r.lowPct, r);
     check('値の変化で濃く: 武器を替えた側の名前だけ濃くなる', !r.tag.before && r.tag.right && !r.tag.left, r.tag);
     check('値の変化で濃く: 射程外の ( ) は距離が変わっているあいだ 0.8、止まると 0.2', r.bracketStill === 0.2 && r.bracketMove === 0.8 && r.bracketRest === 0.2 && r.wrap, r);
     check('値の変化で濃く: ページ例外なし', errors.length === 0, errors);
@@ -3175,6 +3175,10 @@ async function openPage(browser, opts = {}) {
       mech.shield = 100; mech.shieldDelay = 9; mech.hp = 400.5; window.__step(2);
       const shown = (el, len) => 1 - parseFloat(el.style.strokeDashoffset) / len;
       out.ring = { left: g1.x < x1, right: g2.x > x2, inside: [g1, g2].every((g) => g.x >= 26 && g.x <= 364), vis: g1.vis, r: [SHIELD_ARC_RADIUS, ARMOR_ARC_RADIUS], shield: shown(shieldArcFill, shieldArcLen), armor: shown(armorArcFill, armorArcLen), pct: armorArcPct.textContent };
+      // 変わっているあいだは赤い光彩で点滅、落ち着くと 0.8 のまま光彩なし。変わっていない側は点滅しない
+      window.__step(90); const seen = new Set(); out.ring.rest = [+shieldArcFill.style.opacity, +armorArcFill.style.opacity, shieldArcFill.style.filter];
+      mech.shield = 90; for (let i = 0; i < 20; i++) { window.__step(1); seen.add(+shieldArcFill.style.opacity); if (+armorArcFill.style.opacity !== 0.8) out.ring.other = true; }
+      out.ring.blink = [...seen].sort(); out.ring.glow = shieldArcFill.style.filter.includes('drop-shadow'); window.__step(60); out.ring.settled = [+shieldArcFill.style.opacity, shieldArcFill.style.filter];
       mech.hp = 0.3; window.__step(1); out.ring.tiny = armorArcPct.textContent;
       mech.shield = 0; damagePlayer(300, null, 0, V(0, -1)); window.__step(2); out.ring.dead = ring().vis;
       return out;
@@ -3189,6 +3193,7 @@ async function openPage(browser, opts = {}) {
     check('実際の弾: 機体をそれた弾はシールドにも当たらない。ATR の直撃は背面なら一撃・正面は1倍、シールドが1でも残っていれば防ぐ', !r.shotErr && r.shots.missBody[1] === 0 && r.shots.missShield[0] === 0 && r.shots.hitShield[0] > 0 && r.shots.hitShield[1] === 0 && r.shots.atrBack[1] === 800 && r.shots.atrFront[1] > 300 && r.shots.atrShield[1] === 0, { shots: r.shots, err: r.shotErr });
     check('アーマー: 0 で撃破、シールドは消え、再出撃で両方満タン', r.dead && r.hidden && eq(r.back.slice(1), [400, 800]) && !r.back[0], r);
     check('円環のゲージ: 外周がシールド・内周がアーマー・中心がアーマーの%。手と反対側に出て画面内に収まり、撃破中は隠れる', r.ring.left && r.ring.right && r.ring.inside && r.ring.vis === 'visible' && r.ring.r[0] > r.ring.r[1] && Math.abs(r.ring.shield - 0.25) < 0.01 && Math.abs(r.ring.armor - 0.5) < 0.01 && r.ring.pct === '51%' && r.ring.tiny === '1%' && r.ring.dead === 'hidden', r.ring);
+    check('円環のゲージ: ふだん 0.8、値が変わった側だけ赤い光彩で点滅し、落ち着くと戻る', eq(r.ring.rest.slice(0, 2), [0.8, 0.8]) && r.ring.rest[2] === 'none' && eq(r.ring.blink, [0.2, 0.8]) && r.ring.glow && !r.ring.other && r.ring.settled[0] === 0.8 && r.ring.settled[1] === 'none', r.ring);
     check('シールド: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
