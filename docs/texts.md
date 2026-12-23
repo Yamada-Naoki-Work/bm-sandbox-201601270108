@@ -522,6 +522,36 @@
 | viewer.b_upperarm_r | 右腕 | R arm |
 | viewer.b_wing_l | 左翼 | L wing |
 | viewer.b_wing_r | 右翼 | R wing |
+| viewer.open_fx_btn | 💥 エフェクトビューワー | 💥 Effect viewer |
+| viewer.tab_motion | モデル・モーション | Model & motion |
+| viewer.effect | エフェクト | Effect |
+| viewer.ground_hard | 地面: 硬い | Ground: hard |
+| viewer.ground_earth | 地面: 土 | Ground: earth |
+| viewer.bg_dark | 背景: 暗い | Backdrop: dark |
+| viewer.bg_bright | 背景: 明るい | Backdrop: bright |
+| viewer.shape | 形 {n} | Shape {n} |
+| viewer.eg_blast | 爆発 | Explosions |
+| viewer.eg_shot | 射撃 | Shots |
+| viewer.eg_hit | 命中・接地 | Hits |
+| viewer.eg_shield | シールド | Shield |
+| viewer.eg_move | 機体の動き | Mech movement |
+| viewer.e_blast_atr | 重ライフル弾の着弾 | Heavy rifle impact |
+| viewer.e_blast_grenade | 榴弾の爆発 | Grenade blast |
+| viewer.e_blast_wreck | 機体の爆発 | Mech blast |
+| viewer.e_blast_air | 空中の爆発（ドローン） | Air blast (drone) |
+| viewer.e_destroy | 撃破から爆発まで | Destroyed to blast |
+| viewer.e_shot_ar | アサルトライフル | Assault rifle |
+| viewer.e_shot_sg | ショットガン | Shotgun |
+| viewer.e_shot_atr | 対戦車重ライフル | Anti-tank rifle |
+| viewer.e_shot_enemy | 敵メカの砲 | Enemy cannon |
+| viewer.e_shot_drone | ドローンの機銃 | Drone machine gun |
+| viewer.e_grenade | 榴弾（発射から爆発まで） | Grenade (launch to blast) |
+| viewer.e_hit_sparks | 被弾の火花 | Hit sparks |
+| viewer.e_anchor_strike | アンカーの打ち込み | Anchor strike |
+| viewer.e_crash | 障害物への激突 | Crash into an obstacle |
+| viewer.e_shield_hit | シールドの被弾 | Shield hit |
+| viewer.e_shield_break | シールド消失 | Shield down |
+| viewer.e_shield_regen | シールドの回復 | Shield recovery |
 | viewer.b_drone_body | 本体 | Body |
 
 ## 操作TIPS

@@ -2483,7 +2483,9 @@ body.killcam .reticle-box { visibility: hidden; }
 .viewer-seek { flex: 1; min-width: 0; height: 30px; }
 .viewer-frame { flex: none; min-width: 74px; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .viewer-hint { font-size: 11px; text-align: center; color: rgb(var(--c-slate-300)); }
-.viewer-hint.hidden, .viewer-pose.hidden { display: none; }
+.viewer-hint.hidden, .viewer-pose.hidden, .viewer-row.hidden { display: none; }
+.viewer-top [data-viewer-mode] { min-height: 34px; }
+.viewer-pick select:disabled { color: rgba(var(--c-slate-400), 0.55); border-color: rgba(var(--c-slate-400), 0.2); }
 .viewer-pose { display: flex; flex-direction: column; gap: 7px; }
 .viewer-bones { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
 .viewer-bones::-webkit-scrollbar { display: none; }
@@ -2760,6 +2762,7 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="menu-area-btn" id="menuShareQrBtn" data-i18n="menu.share_btn">QRコードで遊んでもらう</button>
           <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
           <button type="button" class="menu-area-btn" id="menuViewerBtn" disabled data-wait-load data-i18n="viewer.open_btn">🧍 モデル・モーションビューワー</button>
+          <button type="button" class="menu-area-btn" id="menuFxViewerBtn" disabled data-wait-load data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -2977,6 +2980,10 @@ body.killcam .reticle-box { visibility: hidden; }
     <div class="viewer-overlay" id="viewerOverlay" role="dialog" aria-modal="true" aria-label="Model viewer">
       <div class="viewer-stage" id="viewerStage"></div>
       <div class="viewer-top" id="viewerTop">
+        <div class="viewer-row">
+          <button type="button" class="viewer-btn toggle" data-viewer-mode="motion" data-i18n="viewer.tab_motion">モデル・モーション</button>
+          <button type="button" class="viewer-btn toggle" data-viewer-mode="fx" data-i18n="viewer.effect">エフェクト</button>
+        </div>
         <div class="viewer-pick">
           <span data-i18n="viewer.model">モデル</span>
           <select id="viewerModel" aria-label="model"></select>
@@ -2984,7 +2991,7 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="viewer-btn" id="viewerCloseBtn" data-i18n="common.close">閉じる</button>
         </div>
         <div class="viewer-pick">
-          <span data-i18n="viewer.motion">モーション</span>
+          <span id="viewerMotionLabel" data-i18n="viewer.motion">モーション</span>
           <select id="viewerMotion" aria-label="motion"></select>
           <button type="button" class="viewer-btn" id="viewerCopyMotionBtn" data-i18n="viewer.copy_name">📋 名前</button>
           <button type="button" class="viewer-btn" id="viewerCopyAllBtn" data-i18n="viewer.copy_all">📋 全部</button>
@@ -3010,6 +3017,11 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="viewer-btn big" id="viewerNextBtn" data-i18n="viewer.next">1コマ ▶</button>
           <button type="button" class="viewer-btn big" id="viewerSpeedBtn">×1</button>
           <button type="button" class="viewer-btn big toggle" id="viewerLoopBtn" data-i18n="viewer.loop">ループ</button>
+        </div>
+        <div class="viewer-row hidden" id="viewerFxRow">
+          <button type="button" class="viewer-btn" id="viewerGroundBtn">地面: 硬い</button>
+          <button type="button" class="viewer-btn" id="viewerBgBtn">背景: 暗い</button>
+          <button type="button" class="viewer-btn" id="viewerSeedBtn">🎲 形 1</button>
         </div>
         <div class="viewer-hint" id="viewerPoseHint" data-i18n="viewer.hint">停止すると、関節を動かしてポーズを取れます</div>
         <div class="viewer-pose hidden" id="viewerPose">
@@ -3366,6 +3378,9 @@ body.killcam .reticle-box { visibility: hidden; }
             <button type="button" class="hud-btn" id="drawerViewerBtn" style="width:100%;" data-i18n="viewer.open_btn">🧍 モデル・モーションビューワー</button>
           </div>
           <div class="slider-item">
+            <button type="button" class="hud-btn" id="drawerFxViewerBtn" style="width:100%;" data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="explosionLightBtn" style="width:100%;" data-i18n="drawer.explosion_light_on">💡 爆発の光: ON</button>
           </div>
           <div class="slider-item">
@@ -3397,7 +3412,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00268.20261223_19-05-41</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00269.20261223_19-14-54</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3927,12 +3942,39 @@ const BM_TEXTS = {
     'viewer.b_upperarm_r': '右腕',
     'viewer.b_wing_l': '左翼',
     'viewer.b_wing_r': '右翼',
+    'viewer.bg_bright': '背景: 明るい',
+    'viewer.bg_dark': '背景: 暗い',
     'viewer.copied': 'コピーしました: {text}',
     'viewer.copy_all': '📋 全部',
     'viewer.copy_fail': 'コピーできませんでした',
     'viewer.copy_name': '📋 名前',
+    'viewer.e_anchor_strike': 'アンカーの打ち込み',
+    'viewer.e_blast_air': '空中の爆発（ドローン）',
+    'viewer.e_blast_atr': '重ライフル弾の着弾',
+    'viewer.e_blast_grenade': '榴弾の爆発',
+    'viewer.e_blast_wreck': '機体の爆発',
+    'viewer.e_crash': '障害物への激突',
+    'viewer.e_destroy': '撃破から爆発まで',
+    'viewer.e_grenade': '榴弾（発射から爆発まで）',
+    'viewer.e_hit_sparks': '被弾の火花',
+    'viewer.e_shield_break': 'シールド消失',
+    'viewer.e_shield_hit': 'シールドの被弾',
+    'viewer.e_shield_regen': 'シールドの回復',
+    'viewer.e_shot_ar': 'アサルトライフル',
+    'viewer.e_shot_atr': '対戦車重ライフル',
+    'viewer.e_shot_drone': 'ドローンの機銃',
+    'viewer.e_shot_enemy': '敵メカの砲',
+    'viewer.e_shot_sg': 'ショットガン',
+    'viewer.effect': 'エフェクト',
+    'viewer.eg_blast': '爆発',
+    'viewer.eg_hit': '命中・接地',
+    'viewer.eg_move': '機体の動き',
+    'viewer.eg_shield': 'シールド',
+    'viewer.eg_shot': '射撃',
     'viewer.follow': '追従',
     'viewer.frame': 'コマ',
+    'viewer.ground_earth': '地面: 土',
+    'viewer.ground_hard': '地面: 硬い',
     'viewer.group_drone': 'ドローン',
     'viewer.group_enemy': '地上の敵',
     'viewer.group_messiah': 'メサイア',
@@ -3979,12 +4021,15 @@ const BM_TEXTS = {
     'viewer.move': '移動',
     'viewer.next': '1コマ ▶',
     'viewer.open_btn': '🧍 モデル・モーションビューワー',
+    'viewer.open_fx_btn': '💥 エフェクトビューワー',
     'viewer.pause': '停止',
     'viewer.play': '再生',
     'viewer.pose_head': 'ポーズ（変えた関節。角度 X, Y, Z 度、かっこ内は元の角度）',
     'viewer.prev': '◀ 1コマ',
     'viewer.reset_bone': 'この関節を元に',
     'viewer.reset_pose': '全部を元に',
+    'viewer.shape': '形 {n}',
+    'viewer.tab_motion': 'モデル・モーション',
     'viewer.undo': '↶ 戻す',
     'viewer.view_back': '背面',
     'viewer.view_free': '斜め',
@@ -4427,12 +4472,39 @@ const BM_TEXTS = {
     'viewer.b_upperarm_r': 'R arm',
     'viewer.b_wing_l': 'L wing',
     'viewer.b_wing_r': 'R wing',
+    'viewer.bg_bright': 'Backdrop: bright',
+    'viewer.bg_dark': 'Backdrop: dark',
     'viewer.copied': 'Copied: {text}',
     'viewer.copy_all': '📋 All',
     'viewer.copy_fail': 'Could not copy',
     'viewer.copy_name': '📋 Name',
+    'viewer.e_anchor_strike': 'Anchor strike',
+    'viewer.e_blast_air': 'Air blast (drone)',
+    'viewer.e_blast_atr': 'Heavy rifle impact',
+    'viewer.e_blast_grenade': 'Grenade blast',
+    'viewer.e_blast_wreck': 'Mech blast',
+    'viewer.e_crash': 'Crash into an obstacle',
+    'viewer.e_destroy': 'Destroyed to blast',
+    'viewer.e_grenade': 'Grenade (launch to blast)',
+    'viewer.e_hit_sparks': 'Hit sparks',
+    'viewer.e_shield_break': 'Shield down',
+    'viewer.e_shield_hit': 'Shield hit',
+    'viewer.e_shield_regen': 'Shield recovery',
+    'viewer.e_shot_ar': 'Assault rifle',
+    'viewer.e_shot_atr': 'Anti-tank rifle',
+    'viewer.e_shot_drone': 'Drone machine gun',
+    'viewer.e_shot_enemy': 'Enemy cannon',
+    'viewer.e_shot_sg': 'Shotgun',
+    'viewer.effect': 'Effect',
+    'viewer.eg_blast': 'Explosions',
+    'viewer.eg_hit': 'Hits',
+    'viewer.eg_move': 'Mech movement',
+    'viewer.eg_shield': 'Shield',
+    'viewer.eg_shot': 'Shots',
     'viewer.follow': 'Follow',
     'viewer.frame': 'Frame',
+    'viewer.ground_earth': 'Ground: earth',
+    'viewer.ground_hard': 'Ground: hard',
     'viewer.group_drone': 'Drone',
     'viewer.group_enemy': 'Ground enemies',
     'viewer.group_messiah': 'Messiah',
@@ -4479,12 +4551,15 @@ const BM_TEXTS = {
     'viewer.move': 'moved',
     'viewer.next': 'Frame ▶',
     'viewer.open_btn': '🧍 Model & motion viewer',
+    'viewer.open_fx_btn': '💥 Effect viewer',
     'viewer.pause': 'Pause',
     'viewer.play': 'Play',
     'viewer.pose_head': 'Pose (changed joints; X, Y, Z in degrees, original in brackets)',
     'viewer.prev': '◀ Frame',
     'viewer.reset_bone': 'Reset joint',
     'viewer.reset_pose': 'Reset all',
+    'viewer.shape': 'Shape {n}',
+    'viewer.tab_motion': 'Model & motion',
     'viewer.undo': '↶ Undo',
     'viewer.view_back': 'Back',
     'viewer.view_free': 'Angle',
@@ -4515,7 +4590,7 @@ const BM_TEXT_SECTIONS = [
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
@@ -5122,8 +5197,11 @@ function simRandom() {
   return simRng.next();
 }
 
+// エフェクトビューワー（16c-effect-viewer.js）が、毎回同じ見た目にするために差し替える。ふだんは null
+let fxRandomSource = null;
+function setFxRandomSource(fn) { fxRandomSource = fn; }
 function fxRandom() {
-  return Math.random();
+  return fxRandomSource ? fxRandomSource() : Math.random();
 }
 
 // 新しい試合のシードを作る（ローカルの試合用。対人VS ではホストが作って全員に配る）
@@ -25925,6 +26003,7 @@ const slashArcMesh = new THREE.Mesh(
 slashArcMesh.rotation.x = -Math.PI / 2;
 scene.add(slashArcMesh);
 let slashEffectTimer = 0;
+let slashArcMech = null;   // 斬撃の弧を出す機体（null = 自機。エフェクトビューワーが使う）
 
 const vaporTrails = [];
 const _tmpWorldAnchor = new THREE.Vector3();
@@ -33096,8 +33175,9 @@ function updateParticlesAndEffects(dt) {
     slashEffectTimer = Math.max(0, slashEffectTimer - dt);
     const ratio = slashEffectTimer / 0.28;
     slashArcMesh.visible = true;
-    slashArcMesh.position.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
-    slashArcMesh.rotation.z = mech.yaw + (mech.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
+    const sm = slashArcMech || mech;
+    slashArcMesh.position.set(sm.pos.x, sm.pos.y + TORSO_CORE_Y, sm.pos.z);
+    slashArcMesh.rotation.z = sm.yaw + (sm.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
     slashArcMesh.material.opacity = ratio * 0.92;
   } else {
     slashArcMesh.visible = false;
@@ -35883,6 +35963,7 @@ function netHostStartMatch() {
 }
 
 function netBeginMatch(role, seed, area, weather, log = false) {
+  closeModelViewer();   // ビューワーが預かっている弾・敵・障害物を、試合を作る前に戻す
   // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
@@ -37361,7 +37442,7 @@ springSlider.addEventListener('input', () => {
 
 const VIEWER_FPS = 60;
 const VIEWER_WARMUP = 60;          // 記録の前に、立ち姿勢が落ち着くまで進めるコマ数
-const VIEWER_SPEEDS = [0.1, 0.25, 0.5, 1];
+const VIEWER_SPEEDS = [0.05, 0.1, 0.25, 0.5, 1];
 const VIEWER_FOV = 40;
 const VIEWER_JOINT_PICK_PX = 30;   // 関節の丸印に触れたとみなす距離（px）
 const VIEWER_JOINT_DRAG = 0.011;   // 丸印を引っぱったときの回転（rad/px）
@@ -37447,6 +37528,8 @@ function viewerMotionLabel(key) { return tx(`viewer.m_${key.toLowerCase()}`); }
 // ---------------------------------------------------------------- 状態
 const modelViewer = {
   open: false,
+  mode: 'motion',                   // 'motion'（モデル・モーション）/ 'fx'（エフェクト。16c-effect-viewer.js）
+  effect: null, stageGroup: null,
   scene: null, camera: null, light: null, ground: null, markers: [],
   models: [], model: null, motion: null, rig: null, bones: [],
   nodes: [], mats: [], rest: null, clip: null,
@@ -37464,28 +37547,41 @@ function buildViewerScene() {
   const V = modelViewer;
   V.scene = new THREE.Scene();
   V.scene.background = new THREE.Color(bmHex('slate-800'));
-  V.scene.add(new THREE.HemisphereLight(bmHex('white'), bmHex('slate-700'), 0.95));
+  // 床と光はひとまとめにして、エフェクトのときはゲームの場面へ移す
+  V.stageGroup = new THREE.Group();
+  V.scene.add(V.stageGroup);
+  V.hemi = new THREE.HemisphereLight(bmHex('white'), bmHex('slate-700'), 0.95);
   V.light = new THREE.DirectionalLight(bmHex('white'), 1.0);
   V.light.castShadow = true;
   V.light.shadow.mapSize.set(1024, 1024);
   Object.assign(V.light.shadow.camera, { near: 1, far: 40, left: -5, right: 5, top: 5, bottom: -5 });
-  V.scene.add(V.light, V.light.target);
   V.ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 1 }));
   V.ground.rotation.x = -Math.PI / 2;
   V.ground.receiveShadow = true;
-  const grid = new THREE.GridHelper(300, 300, bmHex('sky-400'), bmHex('slate-300'));   // 1 目盛り = 1m
+  const grid = V.grid = new THREE.GridHelper(300, 300, bmHex('sky-400'), bmHex('slate-300'));   // 1 目盛り = 1m
   grid.position.y = 0.004;
   grid.material.transparent = true;
   grid.material.opacity = 0.4;
-  V.scene.add(V.ground, grid);
+  V.stageGroup.add(V.hemi, V.light, V.light.target, V.ground, grid);
+  setViewerStageLook(true);
   V.camera = new THREE.PerspectiveCamera(VIEWER_FOV, 1, 0.05, 400);
+}
+
+// 舞台の明るさ（光るエフェクトは暗いほうが見やすい）
+function setViewerStageLook(bright) {
+  const V = modelViewer;
+  V.hemi.intensity = bright ? 0.95 : 0.6;
+  V.light.intensity = bright ? 1.0 : 0.7;
+  V.grid.material.opacity = bright ? 0.4 : 0.14;
+  V.ground.material.color.setHex(bmHex(bright ? 'slate-800' : 'slate-900'));
+  V.scene.background.setHex(bmHex(bright ? 'slate-800' : 'slate-950'));
 }
 
 // 1機ぶんの部品を捨てる（模様は噴射の粒と共有なので捨てない）
 function disposeViewerRig() {
   const V = modelViewer;
   if (V.rig) {
-    V.scene.remove(V.rig.root);
+    V.rig.root.parent.remove(V.rig.root);
     V.rig.root.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) o.material.dispose();
@@ -37504,7 +37600,7 @@ function setViewerModel(key) {
   V.model = model;
   viewerEl('viewerModel').value = model.key;
   const rig = model.kind === 'DRONE' ? buildDroneRig() : buildMechRig(model.palette, model.style);
-  V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す
+  if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;
   if (rig.jetSprays) for (const s of rig.jetSprays) s.points.visible = false;   // 噴射の粒は記録しない
@@ -37530,7 +37626,33 @@ function setViewerModel(key) {
   V.sel = V.bones.find((b) => b.name === 'spine_01') || V.bones[V.bones.length - 1];
   V.posMode = false;
   fillViewerMotions();
-  setViewerMotion(prevMotion);
+  if (V.mode === 'fx') setViewerEffect(V.effect ? V.effect.key : null); else setViewerMotion(prevMotion);
+}
+
+// エフェクトを選ぶ。見る距離はエフェクトの大きさに合わせる
+function setViewerEffect(key) {
+  const V = modelViewer, prev = V.effect;
+  V.effect = VIEWER_EFFECTS.find((x) => x.key === key) || VIEWER_EFFECTS[0];
+  viewerEl('viewerMotion').value = V.effect.key;
+  V.time = 0; V.frame = 0; viewerFx.count = 0;
+  if (V.effect !== prev) setViewerView(V.cam.yaw, V.cam.pitch);
+  updateViewerCamera(true);
+  setViewerFrame(0);
+  syncViewerUi();
+}
+function getViewerLength() { return modelViewer.mode === 'fx' ? getViewerFxLength() : modelViewer.clip.length; }
+
+function setViewerMode(mode) {
+  const V = modelViewer;
+  if (V.mode === mode) return;
+  if (mode === 'motion') { V.mode = mode; leaveViewerFx(); } else { V.mode = mode; V.undo = []; enterViewerFx(); }
+  fillViewerModels();
+  const ok = V.models.some((x) => x.key === V.model.key);
+  V.playing = true;
+  setViewerModel(ok ? V.model.key : 'PLAYER_' + playerFrameStyle);
+  setViewerView(V.cam.yaw, V.cam.pitch);
+  updateViewerCamera(true);
+  setViewerFrame(0);
 }
 
 function setViewerMotion(key) {
@@ -37597,8 +37719,9 @@ function bakeViewerClip() {
   return frames;
 }
 
-function makeViewerMessiahStepper() {
-  const V = modelViewer, mo = V.motion, rig = V.rig, dt = SIM_DT;
+// withFx: 地面の摩擦のエフェクトも出す（エフェクトビューワー）
+function makeViewerMessiahStepper(mo = modelViewer.motion, withFx = false) {
+  const V = modelViewer, rig = V.rig, dt = SIM_DT;
   const rival = V.model.kind === 'RIVAL';
   const base = rival ? RIVAL_LOADOUT : equippedArms;
   const arms = {};
@@ -37609,7 +37732,7 @@ function makeViewerMessiahStepper() {
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() } });
   m.viewerGroundY = 0;
   let wreckT = 0;
-  return (i) => {
+  const step = (i) => {
     const t = i / VIEWER_FPS;
     if (i === 0 && mo.start) mo.start(m);
     if (i >= 0 && mo.at) for (const [at, fn] of mo.at) if (Math.round(at * VIEWER_FPS) === i) fn(m);
@@ -37626,11 +37749,17 @@ function makeViewerMessiahStepper() {
     if (isCoverActive(m) || m.coverPose > 0) updateMirroredStanceState(dt, m);
     else updateStableBurstMode(dt, m);
     updateActionStateTimer(dt, m);
-    integrateViewerMotion(m, dt);
+    const landVy = integrateViewerMotion(m, dt);
+    if (withFx && i >= 0) {
+      const bonus = m.state === 'BRAKE' ? 1.85 : m.state === 'SLIDE' ? 1.38 : m.state === 'BOOST' || m.state === 'MELEE' ? 1.15 : 1;   // integratePlayerMotion と同じ
+      emitMechGroundFriction(m, m.pos, m.vel, m.yaw, m.isGrounded, tuning.groundDragFactor, bonus, landVy, dt);
+    }
     if (rival) applyRivalRigPose(m, rig, dt, simTime); else applyPlayerRigPose(m, rig, dt, simTime);
   };
+  step.m = m;
+  return step;
 }
-// integratePlayerMotion の、平らな地面だけの版
+// integratePlayerMotion の、平らな地面だけの版。着地したコマは落ちていた速さを返す
 function integrateViewerMotion(m, dt) {
   const r = m.airBrakeRamp * m.airBrakeRamp * (3 - 2 * m.airBrakeRamp);
   const k = Math.exp(-(getMechDragRate(m) + (r > 0.001 ? MECH_PARAMS.RETRO_BRAKE_RATE * r : 0)) * dt);
@@ -37638,9 +37767,12 @@ function integrateViewerMotion(m, dt) {
   if (!m.isGrounded) m.vel.y -= MECH_PARAMS.MECH_GRAVITY * dt;
   m.pos.addScaledVector(m.vel, dt);
   if (!m.isGrounded && m.vel.y <= 0 && m.pos.y <= m.viewerGroundY) {
+    const v = -m.vel.y;
     m.pos.y = m.viewerGroundY; m.vel.y = 0; m.isGrounded = true;
     endJumpOnLanding(m);
+    return v;
   }
+  return 0;
 }
 
 function makeViewerEnemyStepper() {
@@ -37674,7 +37806,8 @@ function makeViewerDroneStepper() {
 function viewerEditKey() { const V = modelViewer; return `${V.model.key}|${V.motion.key}|${V.frame}`; }
 function setViewerFrame(f) {
   const V = modelViewer;
-  V.frame = THREE.MathUtils.clamp(Math.round(f), 0, V.clip.length - 1);
+  V.frame = THREE.MathUtils.clamp(Math.round(f), 0, getViewerLength() - 1);
+  if (V.mode === 'fx') { showViewerFxFrame(V.frame); return; }
   applyViewerFrameData(V.clip[V.frame]);
   if (!V.playing) applyViewerEdits();
 }
@@ -37689,7 +37822,7 @@ function applyViewerEdits() {
 
 function setViewerPlaying(on) {
   const V = modelViewer;
-  if (on && V.frame >= V.clip.length - 1) V.frame = 0;
+  if (on && V.frame >= getViewerLength() - 1) V.frame = 0;
   V.playing = on;
   V.time = V.frame / VIEWER_FPS;
   V.undo = [];
@@ -37698,7 +37831,7 @@ function setViewerPlaying(on) {
 }
 // コマ送り・コマ戻し（端まで行ったら反対の端へ）。再生中なら止める
 function stepViewerFrame(d) {
-  const V = modelViewer, n = V.clip.length;
+  const V = modelViewer, n = getViewerLength();
   seekViewerFrame((V.frame + d + n) % n);
 }
 function seekViewerFrame(f) {
@@ -37789,6 +37922,8 @@ function getViewerBoneTip(bone) {
 // ---------------------------------------------------------------- カメラ
 function getViewerFocus(out) {
   const V = modelViewer, r = V.rig.root.position;
+  const e = V.mode === 'fx' ? V.effect : null;
+  if (e && !(e.motion && V.follow)) { const [z, y] = e.focus || [0, 1.05]; return out.set(0, y, z).add(V.cam.pan); }
   out.set(V.follow ? r.x : 0, (V.follow ? r.y : 0) + 1.05, V.follow ? r.z : 0);
   return out.add(V.cam.pan);
 }
@@ -37802,7 +37937,8 @@ function setViewerView(yaw, pitch) {
   const V = modelViewer, c = V.cam, f = getViewerFreeRect();
   c.yaw = yaw; c.pitch = pitch; c.pan.set(0, 0, 0);
   const k = 1 / Math.tan(THREE.MathUtils.degToRad(VIEWER_FOV / 2));
-  c.dist = Math.max(1.5 * k * f.h / (f.y1 - f.y0), 1.5 * k * f.h / (f.x1 - f.x0));   // 高さ・幅 3m が空いた範囲に収まる
+  const half = (V.mode === 'fx' && V.effect && V.effect.size || 3) / 2;   // 高さ・幅 3m（エフェクトはその大きさ）が空いた範囲に収まる
+  c.dist = Math.max(half * k * f.h / (f.y1 - f.y0), half * k * f.h / (f.x1 - f.x0));
 }
 function updateViewerCamera(snap = false) {
   const V = modelViewer, c = V.cam, cam = V.camera, f = getViewerFreeRect();
@@ -37830,7 +37966,7 @@ function panViewer(dx, dy) {
   V.cam.pan.addScaledVector(_vv1.set(1, 0, 0).applyQuaternion(V.camera.quaternion), -dx * s);
   V.cam.pan.addScaledVector(_vv1.set(0, 1, 0).applyQuaternion(V.camera.quaternion), dy * s);
 }
-function zoomViewer(k) { modelViewer.cam.dist = THREE.MathUtils.clamp(modelViewer.cam.dist * k, 0.5, 60); }
+function zoomViewer(k) { modelViewer.cam.dist = THREE.MathUtils.clamp(modelViewer.cam.dist * k, 0.5, 120); }
 
 // ---------------------------------------------------------------- 毎フレーム（17-main-loop.js の stepFrame から。ゲームは進めない）
 function updateModelViewerFrame(frameDt) {
@@ -37839,13 +37975,15 @@ function updateModelViewerFrame(frameDt) {
   if (V.playing) {
     V.time += frameDt * V.speed;
     let f = Math.floor(V.time * VIEWER_FPS + 1e-4);
-    if (f >= V.clip.length) {
-      if (V.loop) { f %= V.clip.length; V.time = f / VIEWER_FPS; } else { f = V.clip.length - 1; V.playing = false; }
+    const n = getViewerLength();
+    if (f >= n) {
+      if (V.loop) { f %= n; V.time = f / VIEWER_FPS; } else { f = n - 1; V.playing = false; }
     }
     setViewerFrame(f);
     if (V.playing) syncViewerTimeline(); else { V.time = f / VIEWER_FPS; syncViewerUi(); }
   }
   updateViewerCamera();
+  if (V.mode === 'fx') { renderViewerFx(); return; }
   updateViewerMarkers();
   renderer.render(V.scene, V.camera);
 }
@@ -37866,7 +38004,7 @@ function updateViewerMarkers() {
 }
 function pickViewerJoint(x, y) {
   const V = modelViewer;
-  if (V.playing || !V.showJoints) return null;
+  if (V.playing || !V.showJoints || V.mode === 'fx') return null;
   const { w, h } = getViewportSize();
   let best = null, bd = VIEWER_JOINT_PICK_PX;
   for (const b of V.bones) {
@@ -37896,10 +38034,18 @@ async function copyViewerText(text, btn) {
   return ok;
 }
 function getViewerModelName() { const m = modelViewer.model; return `${m.label} [${m.key}]`; }
+function getViewerEffectName() { const e = modelViewer.effect; return `${viewerEffectLabel(e)} [${e.key}]`; }
 function getViewerMotionName() { const k = modelViewer.motion.key; return `${viewerMotionLabel(k)} [${k}]`; }
 const viewerDeg = (r) => Math.round(THREE.MathUtils.radToDeg(r) * 10) / 10;
 function buildViewerCopyText() {
   const V = modelViewer;
+  if (V.mode === 'fx') {
+    const out = [`${tx('viewer.effect')}: ${getViewerEffectName()}`];
+    if (V.effect.motion) out.push(`${tx('viewer.model')}: ${getViewerModelName()}`);
+    out.push(`${tx('viewer.frame')}: ${V.frame + 1} / ${getViewerLength()} (${(V.frame / VIEWER_FPS).toFixed(3)}s)`,
+      `${viewerFx.earth ? tx('viewer.ground_earth') : tx('viewer.ground_hard')} / ${viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark')} / ${tx('viewer.shape', { n: viewerFx.seed })}`);
+    return out.join('\n');
+  }
   const lines = [
     `${tx('viewer.model')}: ${getViewerModelName()}`,
     `${tx('viewer.motion')}: ${getViewerMotionName()}`,
@@ -37925,9 +38071,10 @@ function buildViewerCopyText() {
 // ---------------------------------------------------------------- 画面
 function fillViewerModels() {
   const V = modelViewer, sel = viewerEl('viewerModel');
-  V.models = getViewerModels();
+  V.models = getViewerModels().filter((x) => V.mode !== 'fx' || x.group === 'messiah');
   sel.textContent = '';
   for (const g of ['messiah', 'enemy', 'drone']) {
+    if (!V.models.some((x) => x.group === g)) continue;
     const og = document.createElement('optgroup');
     og.label = tx(`viewer.group_${g}`);
     for (const m of V.models.filter((x) => x.group === g)) og.appendChild(new Option(m.label, m.key));
@@ -37937,13 +38084,22 @@ function fillViewerModels() {
 function fillViewerMotions() {
   const sel = viewerEl('viewerMotion');
   sel.textContent = '';
+  if (modelViewer.mode === 'fx') {
+    for (const g of ['blast', 'shot', 'hit', 'shield', 'move']) {
+      const og = document.createElement('optgroup');
+      og.label = tx(`viewer.eg_${g}`);
+      for (const e of VIEWER_EFFECTS.filter((x) => x.group === g)) og.appendChild(new Option(viewerEffectLabel(e), e.key));
+      sel.appendChild(og);
+    }
+    return;
+  }
   for (const m of getViewerMotions(modelViewer.model.kind)) sel.appendChild(new Option(viewerMotionLabel(m.key), m.key));
 }
 function syncViewerTimeline() {
   const V = modelViewer, s = viewerEl('viewerSeek');
-  s.max = V.clip.length - 1;
+  s.max = getViewerLength() - 1;
   s.value = V.frame;
-  viewerEl('viewerFrameLabel').textContent = `${V.frame + 1} / ${V.clip.length}`;
+  viewerEl('viewerFrameLabel').textContent = `${V.frame + 1} / ${getViewerLength()}`;
 }
 function syncViewerUi() {
   const V = modelViewer;
@@ -37954,9 +38110,18 @@ function syncViewerUi() {
   viewerEl('viewerLoopBtn').classList.toggle('on', V.loop);
   viewerEl('viewerFollowBtn').classList.toggle('on', V.follow);
   viewerEl('viewerJointsBtn').classList.toggle('on', V.showJoints);
-  viewerEl('viewerPose').classList.toggle('hidden', V.playing);
-  viewerEl('viewerPoseHint').classList.toggle('hidden', !V.playing);
-  if (!V.playing) syncViewerPose();
+  const fx = V.mode === 'fx';
+  document.querySelectorAll('#viewerOverlay [data-viewer-mode]').forEach((b) => b.classList.toggle('on', b.dataset.viewerMode === V.mode));
+  viewerEl('viewerMotionLabel').textContent = fx ? tx('viewer.effect') : tx('viewer.motion');
+  viewerEl('viewerModel').disabled = viewerEl('viewerCopyModelBtn').disabled = fx && !V.effect.motion;
+  viewerEl('viewerFollowBtn').disabled = fx && !V.effect.motion;
+  viewerEl('viewerFxRow').classList.toggle('hidden', !fx);
+  viewerEl('viewerGroundBtn').textContent = viewerFx.earth ? tx('viewer.ground_earth') : tx('viewer.ground_hard');
+  viewerEl('viewerBgBtn').textContent = viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark');
+  viewerEl('viewerSeedBtn').textContent = `🎲 ${tx('viewer.shape', { n: viewerFx.seed })}`;
+  viewerEl('viewerPose').classList.toggle('hidden', V.playing || fx);
+  viewerEl('viewerPoseHint').classList.toggle('hidden', !V.playing || fx);
+  if (!V.playing && !fx) syncViewerPose();
 }
 function syncViewerPose() {
   const V = modelViewer, ed = V.edits.get(viewerEditKey()) || {};
@@ -37996,7 +38161,7 @@ function syncViewerPose() {
   viewerEl('viewerPoseResetBtn').disabled = !Object.keys(ed).length;
 }
 
-function openModelViewer() {
+function openModelViewer(mode = 'motion') {
   const V = modelViewer;
   if (V.open || netMatch.active) return;
   cancelActiveInput();
@@ -38004,18 +38169,22 @@ function openModelViewer() {
   if (!V.scene) buildViewerScene();
   document.body.classList.add('viewer-open');
   viewerEl('viewerOverlay').classList.add('open');
+  V.mode = mode;
+  if (mode === 'fx') enterViewerFx();
   fillViewerModels();
   V.playing = true;
-  setViewerModel(V.model ? V.model.key : 'PLAYER_' + playerFrameStyle);
+  setViewerModel(V.model && V.models.includes(V.models.find((x) => x.key === V.model.key)) ? V.model.key : 'PLAYER_' + playerFrameStyle);
   V.open = true;
   setViewerView(Math.PI - 0.6, 0.18);
   updateViewerCamera(true);
+  setViewerFrame(0);
 }
 function closeModelViewer() {
   const V = modelViewer;
   if (!V.open) return;
   V.open = false;
   V.pointers.clear(); V.drag = null;
+  leaveViewerFx();
   disposeViewerRig();
   V.clip = null; V.nodes = []; V.mats = []; V.bones = [];
   viewerEl('viewerOverlay').classList.remove('open');
@@ -38028,13 +38197,20 @@ function closeModelViewer() {
 (function wireModelViewer() {
   const V = modelViewer;
   const on = (id, fn) => viewerEl(id).addEventListener('click', fn);
-  on('menuViewerBtn', openModelViewer);
-  on('drawerViewerBtn', openModelViewer);
+  on('menuViewerBtn', () => openModelViewer());
+  on('drawerViewerBtn', () => openModelViewer());
+  on('menuFxViewerBtn', () => openModelViewer('fx'));
+  on('drawerFxViewerBtn', () => openModelViewer('fx'));
+  document.querySelectorAll('#viewerOverlay [data-viewer-mode]').forEach((b) => b.addEventListener('click', () => setViewerMode(b.dataset.viewerMode)));
+  const refreshFx = () => { applyViewerFxPlace(); viewerFx.count = 0; setViewerFrame(V.frame); syncViewerUi(); };
+  on('viewerGroundBtn', () => { viewerFx.earth = !viewerFx.earth; refreshFx(); });
+  on('viewerBgBtn', () => { viewerFx.bright = !viewerFx.bright; refreshFx(); });
+  on('viewerSeedBtn', () => { viewerFx.seed = viewerFx.seed % 99 + 1; refreshFx(); });
   on('viewerCloseBtn', closeModelViewer);
   viewerEl('viewerModel').addEventListener('change', (e) => setViewerModel(e.target.value));
-  viewerEl('viewerMotion').addEventListener('change', (e) => setViewerMotion(e.target.value));
+  viewerEl('viewerMotion').addEventListener('change', (e) => (V.mode === 'fx' ? setViewerEffect : setViewerMotion)(e.target.value));
   on('viewerCopyModelBtn', () => copyViewerText(getViewerModelName()));
-  on('viewerCopyMotionBtn', () => copyViewerText(getViewerMotionName()));
+  on('viewerCopyMotionBtn', () => copyViewerText(V.mode === 'fx' ? getViewerEffectName() : getViewerMotionName()));
   on('viewerCopyAllBtn', () => copyViewerText(buildViewerCopyText()));
   on('viewerPlayBtn', () => setViewerPlaying(!V.playing));
   on('viewerSpeedBtn', () => { V.speed = VIEWER_SPEEDS[(VIEWER_SPEEDS.indexOf(V.speed) + VIEWER_SPEEDS.length - 1) % VIEWER_SPEEDS.length]; syncViewerUi(); });
@@ -38131,6 +38307,248 @@ function closeModelViewer() {
     e.preventDefault();
   });
 })();
+
+// ============================================================================
+// 16c-effect-viewer.js
+// エフェクトビューワー（開発者向け。モデル・モーションビューワー 16b-model-viewer.js と同じ画面の「エフェクト」）
+//  - 爆発・射撃・命中・シールド・機体の動きに付くエフェクトを、ゲームの関数そのもの（spawnAreaExplosion, updateProjectiles など）で出す。
+//    数値や模様を直せば、ここにもそのまま出る
+//  - 見た目の乱数（fxRandom）を決まった並びに差し替えるので、同じ「形」なら毎回同じに見える。コマ戻しは、最初から計算し直して作る
+//  - エフェクトは three.js の場面 scene に出る作りなので、開いているあいだは scene の中のゲームの物を隠し、弾・敵・障害物などの一覧を
+//    預かって（enterViewerFx）空の平らな場所として使い、閉じるときに全部戻す（leaveViewerFx）。その間ゲームは止まっている
+// エフェクトを足すとき: VIEWER_EFFECTS に1行足し、docs/texts.md に viewer.e_<キー> を足す
+// 主な定義: VIEWER_EFFECTS, viewerFx, enterViewerFx, leaveViewerFx, showViewerFxFrame
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const viewerFx = { active: false, stash: null, step: null, count: 0, m: null, trailSet: null, seed: 1, earth: false, bright: false, camSaved: null };
+
+// ---------------------------------------------------------------- エフェクトの一覧
+// at: [秒, 処理] の並び。each: 毎コマの処理(t, i)。dur: 長さ（秒）。size: 画面に収める大きさ（m）。focus: 見る点 [前, 高さ]
+// motion: 機体の動き（VIEWER_MESSIAH_MOTIONS のキー）に付くエフェクトとして、機体ごと出す
+const _vfC = (y, z = 0) => new THREE.Vector3(0, y, z);
+const VIEWER_FX_SHOT_DIR = [0, -0.075, -1];   // 少し下へ撃って、約17m 先の地面に当てる
+function viewerFxShot(speed, color, isPlayer, impact, range, spread, pellets, impactTotal) {
+  const base = new THREE.Vector3(...VIEWER_FX_SHOT_DIR).normalize(), muzzle = _vfC(TORSO_CORE_Y + MUZZLE_UP_OFFSET);
+  for (let i = 0; i < pellets; i++) {
+    const d = base.clone();
+    d.x += (fxRandom() - 0.5) * spread; d.y += (fxRandom() - 0.5) * spread; d.z += (fxRandom() - 0.5) * spread;
+    spawnProjectile(muzzle, d.normalize(), speed, 0, color, isPlayer, null, impact, range);
+  }
+  spawnMuzzleFlash(muzzle, base, impactTotal);
+}
+// 武器の数値（連射の数・間隔・散弾の数・ばらつき）は、そのときの WEAPONS から読む
+const vfWeapon = (code) => (t, i) => {
+  const w = WEAPONS[code];
+  for (let k = 0; k < w.burstCount; k++) {
+    if (i === Math.round((0.1 + k * w.burstInterval) * VIEWER_FPS)) viewerFxShot(w.bulletSpeed, w.color, true, 0, w.maxRange, w.spread, w.pellets, w.impactForce);
+  }
+};
+function vfDroneShots(t, i) {
+  for (let k = 0; k < DRONE_MG_BURST; k++) {
+    if (i === Math.round((0.1 + k * DRONE_MG_INTERVAL) * VIEWER_FPS)) viewerFxShot(DRONE_MG_SPEED, bmHex('amber-400'), false, 0, DRONE_MG_RANGE, DRONE_MG_SPREAD, 1, DRONE_MG_IMPACT);
+  }
+}
+const vfBlast = (y, r, accent) => () => spawnAreaExplosion(_vfC(y), r(), { accentHex: accent() });
+const vfShieldHit = (amount) => () => { const m = viewerFx.m; m.shield = Math.max(0, m.shield - m.shieldMax * amount); noteShieldHit(m, new THREE.Vector3(0.5, 0, 1)); };
+const VIEWER_EFFECTS = [
+  { key: 'BLAST_ATR', group: 'blast', dur: 1.9, size: 15, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ATR_BLAST_RADIUS, () => WEAPONS.ATR.color)]] },
+  { key: 'BLAST_GRENADE', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ENEMY_GRENADE_SPEC.blastRadius, () => bmHex('red-500'))]] },
+  { key: 'BLAST_WRECK', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(TORSO_CORE_Y, () => getWreckBlastRadius(MECH_BOUND_RADIUS.IRONCLAD), () => bmHex('amber-400'))]] },
+  { key: 'BLAST_AIR', group: 'blast', dur: 1.2, size: 16, focus: [0, 7], at: [[0.1, vfBlast(8, () => getWreckBlastRadius(DRONE_BOUND_RADIUS), () => bmHex('amber-400'))]] },
+  { key: 'DESTROY', group: 'blast', dur: WRECK_EXPLODE_DELAY + 1.9, size: 13, focus: [0, 2.2], motion: 'WRECK_R',
+    each: (t) => { const m = viewerFx.m; if (t < WRECK_EXPLODE_DELAY) { m.wreckTimer = WRECK_EXPLODE_DELAY - t; emitWreckSparks(m, SIM_DT); } },
+    at: [[0, () => { viewerFx.m.wreckSparkTimer = 0; spawnParticles(_vfC(TORSO_CORE_Y), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8); }],
+      [WRECK_EXPLODE_DELAY, () => { modelViewer.rig.root.visible = false; vfBlast(TORSO_CORE_Y, () => getWreckBlastRadius(modelViewer.rig.boundRadius), () => bmHex('amber-400'))(); }]] },
+
+  { key: 'SHOT_AR', group: 'shot', dur: 0.8, size: 9, focus: [-4, 1], each: vfWeapon('AR') },
+  { key: 'SHOT_SG', group: 'shot', dur: 0.7, size: 9, focus: [-4, 1], each: vfWeapon('SG') },
+  { key: 'SHOT_ATR', group: 'shot', dur: 2.0, size: 20, focus: [-9, 1.5], each: vfWeapon('ATR') },
+  { key: 'SHOT_ENEMY', group: 'shot', dur: 1.0, size: 9, focus: [-4, 1], at: [[0.1, () => viewerFxShot(ENEMY_MECH_SHOT_SPEED, bmHex('red-500'), false, 0, ENEMY_MECH_ENGAGE_RANGE, 0, 1, ENEMY_PROJECTILE_IMPACT_FORCE)]] },
+  { key: 'SHOT_DRONE', group: 'shot', dur: 1.1, size: 9, focus: [-4, 1], each: vfDroneShots },
+  { key: 'GRENADE', group: 'shot', dur: 0.1 + ENEMY_GRENADE_SPEC.flightTime + 1.9, size: 40, focus: [-14, 7], at: [[0.1, () => {
+    spawnMechHostileGrenade(WEAPONS.GR, null, viewerFx.m || createMechState({ id: -1, spawn: { x: 0, y: 0, z: 0 } }), { start: _vfC(1.3), impact: _vfC(0, -28), lead: 0 });
+    const g = activeGrenades[activeGrenades.length - 1];   // 自機の榴弾の色（spawnPlayerGrenade と同じ）
+    g.isPlayerGrenade = true;
+    g.trail.baseColor.setHex(bmHex('emerald-400'));
+  }]] },
+
+  { key: 'HIT_SPARKS', group: 'hit', dur: 0.4, size: 2.4, focus: [0, 1.15], at: [[0.05, () => spawnHitSparks(0, TORSO_CORE_Y, 0, 0, 0, -1)]] },
+  { key: 'ANCHOR_STRIKE', group: 'hit', dur: 0.7, size: 4, focus: [0, 0.6], at: [[0.05, () => spawnAnchorStrike(0, 0, 0)], [0.1, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)], [0.15, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)]] },
+  { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(TORSO_CORE_Y), 0, 1, 24)]] },
+
+  { key: 'SHIELD_HIT', group: 'shield', dur: 1.0, motion: 'IDLE', shield: 1, at: [[0.1, vfShieldHit(0.15)], [0.3, vfShieldHit(0.15)], [0.5, vfShieldHit(0.15)]] },
+  { key: 'SHIELD_BREAK', group: 'shield', dur: 0.9, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
+  { key: 'SHIELD_REGEN', group: 'shield', dur: 2.2, motion: 'IDLE', shield: 0,
+    each: (t) => { const m = viewerFx.m; if (t > 0.1) m.shield = Math.min(m.shieldMax, m.shield + m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME) * SIM_DT); } },
+
+  ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'LANDING']
+    .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 5, slash: k.startsWith('SLASH'),
+      at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
+];
+function viewerEffectLabel(e) { return e.group === 'move' ? viewerMotionLabel(e.motion) : tx(`viewer.e_${e.key.toLowerCase()}`); }
+function getViewerFxLength() {
+  const e = modelViewer.effect;
+  return Math.round((e.dur || VIEWER_MESSIAH_MOTIONS.find((x) => x.key === e.motion).dur) * VIEWER_FPS);
+}
+
+// ---------------------------------------------------------------- 場所を借りる・返す
+const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, particles, frictionSparks, frictionClods, vaporTrails, floatingLabels, hitIndicators, obstacles, enemies];
+// 使い回しのエフェクトの部品（出ていないときは自分で隠れる）。隠す対象から外す
+function isViewerFxPart(o) {
+  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh ||
+    explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
+    frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
+    frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);
+}
+function enterViewerFx() {
+  const F = viewerFx, V = modelViewer;
+  if (F.active) return;
+  F.stash = {
+    lists: viewerFxLists().map((a) => a.splice(0)),
+    hidden: scene.children.filter((o) => !isViewerFxPart(o)).map((o) => [o, o.visible]),
+    terrain: { ...voxelTerrain }, background: scene.background, fog: scene.fog,
+    simTime, simTick, slash: slashEffectTimer, flash: destroyFlashTimer, rng: simRng.getState(), sound: MechAudio.isEnabled(),
+    cam: { p: camera.position.clone(), q: camera.quaternion.clone() }
+  };
+  F.active = true;
+  for (const [o] of F.stash.hidden) o.visible = false;
+  MechAudio.setEnabled(false);
+  scene.fog = new THREE.FogExp2(0x000000, 0);   // 霧の種類は変えない（材質の作り直しを避ける）
+  scene.add(V.stageGroup);
+  if (V.rig) scene.add(V.rig.root);
+  clearViewerFx();
+  applyViewerFxPlace();
+}
+function leaveViewerFx() {
+  const F = viewerFx, V = modelViewer, S = F.stash;
+  if (!F.active) return;
+  clearViewerFx();
+  V.scene.add(V.stageGroup);
+  if (V.rig) {
+    V.scene.add(V.rig.root);
+    if (V.rig.jetSprays) for (const s of V.rig.jetSprays) s.points.visible = false;
+  }
+  viewerFxLists().forEach((a, i) => { a.length = 0; a.push(...S.lists[i]); });
+  for (const [o, vis] of S.hidden) o.visible = vis;
+  Object.assign(voxelTerrain, S.terrain);
+  scene.background = S.background; scene.fog = S.fog;
+  simTime = S.simTime; simTick = S.simTick;
+  slashEffectTimer = S.slash; destroyFlashTimer = S.flash;
+  simRng.setState(S.rng);
+  MechAudio.setEnabled(S.sound);
+  camera.position.copy(S.cam.p); camera.quaternion.copy(S.cam.q); camera.updateMatrixWorld(true);
+  setFxRandomSource(null);
+  F.active = false; F.stash = null;
+  setViewerStageLook(true);
+}
+// 地面の種類（硬い＝火花、土＝土煙）と明るさ
+function applyViewerFxPlace() {
+  const F = viewerFx;
+  Object.assign(voxelTerrain, { enabled: true, cellSize: 1, gridCount: 1, halfSpan: 0, heights: new Float32Array(1), cellMats: new Uint8Array([F.earth ? 6 : 0]) });
+  setViewerStageLook(F.bright);
+  scene.background = modelViewer.scene.background;
+}
+// 出ているエフェクトを全部片付ける
+function clearViewerFx() {
+  const F = viewerFx;
+  clearAllProjectiles();
+  clearAllGrenades();
+  clearAllVaporTrails();
+  particles.length = 0;
+  syncParticleInstances();
+  clearGroundFrictionEffects();
+  frictionFlashCursor = frictionDustCursor = blastDustCursor = muzzleFlashCursor = 0;   // 枠の使う順（＝重なり順）も毎回同じにする
+  for (const b of sonicBooms) { b.active = false; b.t = 0; b.group.visible = false; }
+  slashEffectTimer = 0; slashArcMesh.visible = false; slashArcMech = null;
+  floatingLabels.length = hitIndicators.length = 0;
+  if (F.m) disposeMechShieldFx(F.m);
+  F.m = null; F.trailSet = null; F.step = null; F.count = 0;
+}
+
+// ---------------------------------------------------------------- 計算
+function startViewerFx() {
+  const F = viewerFx, V = modelViewer, e = V.effect;
+  clearViewerFx();
+  setFxRandomSource(createRng(F.seed * 7919).next);
+  simTime = 0; simTick = 0;
+  applyViewerFrameData(V.rest);
+  V.rig.wreckFrom = null; V.rig.thrusterKickSeen = 0;
+  V.rig.root.visible = Boolean(e.motion);
+  if (V.rig.jetSprays) for (const s of V.rig.jetSprays) { s.points.visible = true; s.n = 0; s.acc = []; s.geo.setDrawRange(0, 0); }
+  if (!e.motion) return;
+  F.step = makeViewerMessiahStepper(VIEWER_MESSIAH_MOTIONS.find((x) => x.key === e.motion), true);
+  F.m = F.step.m;
+  if (e.shield !== undefined) F.m.shield = F.m.shieldMax * e.shield;
+  else F.m.shield = F.m.shieldMax;
+  worldFxMuted = true;
+  runViewerAsPlaying(() => { for (let i = 0; i < VIEWER_WARMUP; i++) { F.step(-1); simTime += SIM_DT; simTick++; } });
+  worldFxMuted = false;
+  F.trailSet = createFighterMechTrailSet(V.model.kind === 'PLAYER');
+}
+// 操作コマンドはプレイ中しか受け付けないので、そのあいだだけプレイ中にする
+function runViewerAsPlaying(fn) {
+  const screen = gameModeState.screen;
+  gameModeState.screen = 'PLAYING';
+  try { fn(); } finally { gameModeState.screen = screen; }
+}
+function stepViewerFx() {
+  const F = viewerFx, V = modelViewer, e = V.effect, i = F.count, t = i / VIEWER_FPS, dt = SIM_DT;
+  if (i > 0) markMuzzleFlashesRendered();   // 前のコマは描かれたものとして、一瞬の光の寿命を進める
+  if (F.step) {
+    runViewerAsPlaying(() => F.step(i));
+    if (e.slash && i === Math.round(0.2 * VIEWER_FPS) && V.model.kind === 'PLAYER') { slashEffectTimer = 0.28; slashArcMech = F.m; F.m.lastSlashArm = e.motion === 'SLASH_L' ? 'LEFT' : 'RIGHT'; }
+  }
+  if (e.at) for (const [at, fn] of e.at) if (Math.round(at * VIEWER_FPS) === i) fn();
+  if (e.each) e.each(t, i);
+  // ゲームと同じ順番（updateSimulation）。敵も障害物も居ないので、弾は地面にだけ当たる
+  const screen = gameModeState.screen;
+  gameModeState.screen = 'MENU';
+  try {
+    updateGrenades(dt);
+    updateProjectiles(dt);
+    updateParticlesAndEffects(dt);
+    updateSonicBooms(dt);
+    if (F.trailSet && !(e.motion || '').startsWith('WRECK')) updateViewerFxTrails(F.m);
+    updateVaporTrails(dt, camera.position);
+    if (e.shield !== undefined) updateMechShieldFx(F.m, dt);
+  } finally { gameModeState.screen = screen; }
+  simTime += dt; simTick++;
+  F.count++;
+}
+// 航跡を出す条件は updateMechRig と同じ
+function updateViewerFxTrails(m) {
+  const sp = Math.hypot(m.vel.x, m.vel.y, m.vel.z), localVx = m.vel.x * Math.cos(m.yaw) - m.vel.z * Math.sin(m.yaw);
+  const retro = m.airBrakeActive && m.airBrakeTimer > 0;
+  const boosting = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE' || retro || Math.hypot(m.vel.x, m.vel.z) > 14;
+  const load = m.state === 'SLIDE' || m.state === 'MELEE' || m.state === 'BRAKE' || Math.abs(localVx) > 8;
+  updateFighterMechTrails(modelViewer.rig, viewerFx.trailSet, {
+    wingtipActive: sp > 6.5 && (load || !m.isGrounded || boosting),
+    strakeActive: boosting || sp > 15,
+    exhaustActive: boosting || retro || sp > 9
+  });
+}
+// 見ているカメラの位置を、エフェクトの計算（カメラを向く板など）に使うカメラへ写す
+function syncViewerFxCamera() {
+  const c = modelViewer.camera;
+  camera.position.copy(c.position); camera.quaternion.copy(c.quaternion); camera.updateMatrixWorld(true);
+}
+// コマ f（0 から）の状態にする。前へは続きから、後ろへは最初から計算し直す
+function showViewerFxFrame(f) {
+  syncViewerFxCamera();
+  if (f + 1 < viewerFx.count || viewerFx.count === 0) startViewerFx();
+  while (viewerFx.count < f + 1) stepViewerFx();
+}
+// 描く直前: 止めたままカメラを動かしても、カメラを向く部品の向きが合うように作り直す（時間は進めない）
+function renderViewerFx() {
+  syncViewerFxCamera();
+  updateAreaExplosions(0);
+  updateGroundFrictionEffects(0);
+  updateVaporTrails(0, camera.position);
+  syncParticleInstances();
+  renderer.render(scene, modelViewer.camera);
+}
 
 // ============================================================================
 // 17-main-loop.js
@@ -38280,6 +38698,7 @@ const GAME_PARTS = [
   'js/game/15d-net-log.js',
   'js/game/16-app-ui.js',
   'js/game/16b-model-viewer.js',
+  'js/game/16c-effect-viewer.js',
   'js/game/17-main-loop.js'
 ];
 

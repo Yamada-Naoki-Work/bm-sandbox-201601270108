@@ -23,6 +23,7 @@ const slashArcMesh = new THREE.Mesh(
 slashArcMesh.rotation.x = -Math.PI / 2;
 scene.add(slashArcMesh);
 let slashEffectTimer = 0;
+let slashArcMech = null;   // 斬撃の弧を出す機体（null = 自機。エフェクトビューワーが使う）
 
 const vaporTrails = [];
 const _tmpWorldAnchor = new THREE.Vector3();

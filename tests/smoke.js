@@ -3676,6 +3676,57 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 62. エフェクトビューワー: 全エフェクト、コマ戻しの再現、地面・形の切り替え、ゲームの物を預かって全部戻す ---
+  if (want('62')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'VOXEL_CITY', shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}, V = modelViewer, F = viewerFx, $ = (id) => document.getElementById(id);
+      let copied = null;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { copied = t; } } });
+      $('startTestModeBtn').click(); $('testBattleStartBtn').click(); __step(60);
+      spawnProjectile(mech.pos.clone().setY(mech.pos.y + 20), new THREE.Vector3(0, 0.3, -1).normalize(), 40, 1, bmHex('red-500'), false);   // 飛んでいる弾も預けて戻す
+      __step(2);
+      const state = () => JSON.stringify([simTick, simTime, gameModeState.screen, simRng.getState(), MechAudio.isEnabled(), mech.pos, mech.hp, scene.children.length, scene.children.filter((o) => o.visible).length, enemies.map((e) => [e.pos, e.hp]), obstacles.length, projectiles.map((p) => p.pos), vaporTrails.length, getGroundHeightAt(5, 9), scene.background.getHex(), scene.fog.density, camera.position, slashEffectTimer]);
+      const calm = () => { particles.length = 0; syncParticleInstances(); clearGroundFrictionEffects(); };
+      calm(); const before = state();
+      $('drawerFxViewerBtn').click(); __step(2);
+      out.open = V.open && V.mode === 'fx' && enemies.length === 0 && getGroundHeightAt(5, 9) === 0;
+      setViewerPlaying(false);
+      // いま出ている物のあらまし（粒・火花・土煙・土くれ・爆発・弾・航跡・一瞬の光・輪・シールド・噴射の粒）
+      const snap = () => { const n = (a) => a.length, act = (a) => a.filter((x) => x.active).length; return [n(particles), n(frictionSparks), n(frictionClods), act(frictionDustPool), act(blastDustPool), n(areaExplosions), n(projectiles), n(activeGrenades), vaporTrails.filter((x) => x.points.length > 1).length, act(muzzleFlashPool), act(sonicBooms), F.m && F.m.shieldFx && F.m.shieldFx.ball.visible ? 1 : 0, V.rig.jetSprays.reduce((a, s) => a + s.n, 0)]; };
+      const exact = () => JSON.stringify([snap(), particles.slice(0, 40).map((p) => [p.x, p.y, p.z]), frictionSparks.slice(0, 40).map((p) => [p.x, p.y, p.life]), blastDustPool.filter((p) => p.active).map((p) => [p.x, p.mat.opacity]), V.rig.root.position]);
+      out.bad = []; out.count = 0;
+      for (const e of VIEWER_EFFECTS) {
+        setViewerEffect(e.key); out.count++;
+        const n = getViewerLength(); let any = 0, mid = null;
+        for (let f = 0; f < n; f++) { setViewerFrame(f); const s = snap(); if (s.some((v, k) => v > 0 && k !== 8)) any++; if (f === 20) mid = exact(); }
+        __step(1);
+        setViewerFrame(20); const same = exact() === mid;   // コマ戻し
+        if (!any || !same || JSON.stringify(mid).includes('null,null') || viewerEffectLabel(e).startsWith('viewer.')) out.bad.push([e.key, any, same]);
+      }
+      const at = (key, f) => { setViewerEffect(key); setViewerFrame(f); return snap(); };
+      out.muzzle = [at('SHOT_AR', 6)[9], at('SHOT_AR', 9)[9] <= 1];
+      out.atr = at('SHOT_ATR', 20)[5]; out.grenade = [at('GRENADE', 20)[7], at('GRENADE', getViewerLength() - 100)[5]];
+      const hard = at('MOVE_SLIDE_R', 60); $('viewerGroundBtn').click(); const soft = snap(); $('viewerGroundBtn').click();
+      out.ground = [hard[1] > 0 && hard[3] === 0, soft[3] > 0 && soft[1] === 0];
+      setViewerEffect('BLAST_ATR'); setViewerFrame(15); const s1 = exact(); $('viewerSeedBtn').click(); out.seed = exact() !== s1; F.seed = 1;
+      $('viewerCopyMotionBtn').click(); out.name = copied; $('viewerCopyAllBtn').click(); out.all = copied;
+      setViewerPlaying(true); const f0 = V.frame; __step(10); out.play = V.frame - f0;
+      setViewerMode('motion'); __step(2); out.back = !F.active && enemies.length > 0 && V.clip.length > 0;
+      setViewerMode('fx'); __step(2);
+      $('viewerCloseBtn').click();
+      const after = state(); out.restored = after === before; if (!out.restored) out.diff = [before.slice(0, 900), after.slice(0, 900)];
+      out.random = fxRandom() !== fxRandom() && fxRandomSource === null;
+      const t = simTick; __step(10); out.resumed = simTick - t;
+      return out;
+    });
+    check(`エフェクトビューワー: 全 ${r.count} 種が出て、コマを戻しても同じ`, r.open && r.count > 25 && r.bad.length === 0, r);
+    check('エフェクトビューワー: 弾は地面に当たり爆発・榴弾・一瞬の光・硬い地面は火花／土は土煙・形の切り替え・再生', r.muzzle[0] === 1 && r.muzzle[1] && r.atr === 1 && r.grenade.join() === '1,1' && r.ground.every(Boolean) && r.seed && r.play >= 9, r);
+    check('エフェクトビューワー: 名前とまとめをコピー', r.name.includes('[BLAST_ATR]') && r.all.split('\n').length === 3, r);
+    check('エフェクトビューワー: 切り替え・閉じると、弾・敵・地形・乱数・音・カメラが開く前のまま。ページ例外なし', r.back && r.restored && r.random && r.resumed >= 9 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

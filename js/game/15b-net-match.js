@@ -200,6 +200,7 @@ function netHostStartMatch() {
 }
 
 function netBeginMatch(role, seed, area, weather, log = false) {
+  closeModelViewer();   // ビューワーが預かっている弾・敵・障害物を、試合を作る前に戻す
   // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);

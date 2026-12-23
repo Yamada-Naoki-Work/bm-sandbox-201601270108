@@ -2464,7 +2464,9 @@ body.killcam .reticle-box { visibility: hidden; }
 .viewer-seek { flex: 1; min-width: 0; height: 30px; }
 .viewer-frame { flex: none; min-width: 74px; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .viewer-hint { font-size: 11px; text-align: center; color: rgb(var(--c-slate-300)); }
-.viewer-hint.hidden, .viewer-pose.hidden { display: none; }
+.viewer-hint.hidden, .viewer-pose.hidden, .viewer-row.hidden { display: none; }
+.viewer-top [data-viewer-mode] { min-height: 34px; }
+.viewer-pick select:disabled { color: rgba(var(--c-slate-400), 0.55); border-color: rgba(var(--c-slate-400), 0.2); }
 .viewer-pose { display: flex; flex-direction: column; gap: 7px; }
 .viewer-bones { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; }
 .viewer-bones::-webkit-scrollbar { display: none; }

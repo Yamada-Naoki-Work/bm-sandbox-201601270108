@@ -1,3 +1,9 @@
+Ver.1.02.00269.20261223_19-14-54
+- New developer tool: effect viewer. Open it from the main menu (Share & more), from Settings, Dev tab, or with the tab at the top of the model and motion viewer.
+- Explosions, shots, hits, the shield, and the effects that come with each mech movement (thruster flames and spray, sonic boom, friction sparks, trails). They are produced by the game's own code on flat ground.
+- Same free camera, pause, frame step, scrub and copy as the model viewer. Stepping back shows exactly the same picture. Slowest playback is now x0.05.
+- Switches for the ground (hard: sparks, earth: dust), the backdrop (dark, bright) and the random shape of the effect.
+
 Ver.1.02.00268.20261223_19-05-41
 - The shield and armor gauges moved from above the reticle to a double ring that hangs off your mech on a keyed connector line: the outer ring is the shield, the inner ring is the armor, and the number in the center is the armor in percent.
 - The ring appears on the side opposite to the hand you are playing with, and slides over when you switch hands.

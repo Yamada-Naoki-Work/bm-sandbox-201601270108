@@ -1046,8 +1046,9 @@ function updateParticlesAndEffects(dt) {
     slashEffectTimer = Math.max(0, slashEffectTimer - dt);
     const ratio = slashEffectTimer / 0.28;
     slashArcMesh.visible = true;
-    slashArcMesh.position.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
-    slashArcMesh.rotation.z = mech.yaw + (mech.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
+    const sm = slashArcMech || mech;
+    slashArcMesh.position.set(sm.pos.x, sm.pos.y + TORSO_CORE_Y, sm.pos.z);
+    slashArcMesh.rotation.z = sm.yaw + (sm.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
     slashArcMesh.material.opacity = ratio * 0.92;
   } else {
     slashArcMesh.visible = false;

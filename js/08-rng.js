@@ -31,8 +31,11 @@ function simRandom() {
   return simRng.next();
 }
 
+// エフェクトビューワー（16c-effect-viewer.js）が、毎回同じ見た目にするために差し替える。ふだんは null
+let fxRandomSource = null;
+function setFxRandomSource(fn) { fxRandomSource = fn; }
 function fxRandom() {
-  return Math.random();
+  return fxRandomSource ? fxRandomSource() : Math.random();
 }
 
 // 新しい試合のシードを作る（ローカルの試合用。対人VS ではホストが作って全員に配る）

@@ -15,7 +15,7 @@
 
 const VIEWER_FPS = 60;
 const VIEWER_WARMUP = 60;          // 記録の前に、立ち姿勢が落ち着くまで進めるコマ数
-const VIEWER_SPEEDS = [0.1, 0.25, 0.5, 1];
+const VIEWER_SPEEDS = [0.05, 0.1, 0.25, 0.5, 1];
 const VIEWER_FOV = 40;
 const VIEWER_JOINT_PICK_PX = 30;   // 関節の丸印に触れたとみなす距離（px）
 const VIEWER_JOINT_DRAG = 0.011;   // 丸印を引っぱったときの回転（rad/px）
@@ -101,6 +101,8 @@ function viewerMotionLabel(key) { return tx(`viewer.m_${key.toLowerCase()}`); }
 // ---------------------------------------------------------------- 状態
 const modelViewer = {
   open: false,
+  mode: 'motion',                   // 'motion'（モデル・モーション）/ 'fx'（エフェクト。16c-effect-viewer.js）
+  effect: null, stageGroup: null,
   scene: null, camera: null, light: null, ground: null, markers: [],
   models: [], model: null, motion: null, rig: null, bones: [],
   nodes: [], mats: [], rest: null, clip: null,
@@ -118,28 +120,41 @@ function buildViewerScene() {
   const V = modelViewer;
   V.scene = new THREE.Scene();
   V.scene.background = new THREE.Color(bmHex('slate-800'));
-  V.scene.add(new THREE.HemisphereLight(bmHex('white'), bmHex('slate-700'), 0.95));
+  // 床と光はひとまとめにして、エフェクトのときはゲームの場面へ移す
+  V.stageGroup = new THREE.Group();
+  V.scene.add(V.stageGroup);
+  V.hemi = new THREE.HemisphereLight(bmHex('white'), bmHex('slate-700'), 0.95);
   V.light = new THREE.DirectionalLight(bmHex('white'), 1.0);
   V.light.castShadow = true;
   V.light.shadow.mapSize.set(1024, 1024);
   Object.assign(V.light.shadow.camera, { near: 1, far: 40, left: -5, right: 5, top: 5, bottom: -5 });
-  V.scene.add(V.light, V.light.target);
   V.ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshStandardMaterial({ color: bmHex('slate-800'), roughness: 1 }));
   V.ground.rotation.x = -Math.PI / 2;
   V.ground.receiveShadow = true;
-  const grid = new THREE.GridHelper(300, 300, bmHex('sky-400'), bmHex('slate-300'));   // 1 目盛り = 1m
+  const grid = V.grid = new THREE.GridHelper(300, 300, bmHex('sky-400'), bmHex('slate-300'));   // 1 目盛り = 1m
   grid.position.y = 0.004;
   grid.material.transparent = true;
   grid.material.opacity = 0.4;
-  V.scene.add(V.ground, grid);
+  V.stageGroup.add(V.hemi, V.light, V.light.target, V.ground, grid);
+  setViewerStageLook(true);
   V.camera = new THREE.PerspectiveCamera(VIEWER_FOV, 1, 0.05, 400);
+}
+
+// 舞台の明るさ（光るエフェクトは暗いほうが見やすい）
+function setViewerStageLook(bright) {
+  const V = modelViewer;
+  V.hemi.intensity = bright ? 0.95 : 0.6;
+  V.light.intensity = bright ? 1.0 : 0.7;
+  V.grid.material.opacity = bright ? 0.4 : 0.14;
+  V.ground.material.color.setHex(bmHex(bright ? 'slate-800' : 'slate-900'));
+  V.scene.background.setHex(bmHex(bright ? 'slate-800' : 'slate-950'));
 }
 
 // 1機ぶんの部品を捨てる（模様は噴射の粒と共有なので捨てない）
 function disposeViewerRig() {
   const V = modelViewer;
   if (V.rig) {
-    V.scene.remove(V.rig.root);
+    V.rig.root.parent.remove(V.rig.root);
     V.rig.root.traverse((o) => {
       if (o.geometry) o.geometry.dispose();
       if (o.material) o.material.dispose();
@@ -158,7 +173,7 @@ function setViewerModel(key) {
   V.model = model;
   viewerEl('viewerModel').value = model.key;
   const rig = model.kind === 'DRONE' ? buildDroneRig() : buildMechRig(model.palette, model.style);
-  V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す
+  if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;
   if (rig.jetSprays) for (const s of rig.jetSprays) s.points.visible = false;   // 噴射の粒は記録しない
@@ -184,7 +199,33 @@ function setViewerModel(key) {
   V.sel = V.bones.find((b) => b.name === 'spine_01') || V.bones[V.bones.length - 1];
   V.posMode = false;
   fillViewerMotions();
-  setViewerMotion(prevMotion);
+  if (V.mode === 'fx') setViewerEffect(V.effect ? V.effect.key : null); else setViewerMotion(prevMotion);
+}
+
+// エフェクトを選ぶ。見る距離はエフェクトの大きさに合わせる
+function setViewerEffect(key) {
+  const V = modelViewer, prev = V.effect;
+  V.effect = VIEWER_EFFECTS.find((x) => x.key === key) || VIEWER_EFFECTS[0];
+  viewerEl('viewerMotion').value = V.effect.key;
+  V.time = 0; V.frame = 0; viewerFx.count = 0;
+  if (V.effect !== prev) setViewerView(V.cam.yaw, V.cam.pitch);
+  updateViewerCamera(true);
+  setViewerFrame(0);
+  syncViewerUi();
+}
+function getViewerLength() { return modelViewer.mode === 'fx' ? getViewerFxLength() : modelViewer.clip.length; }
+
+function setViewerMode(mode) {
+  const V = modelViewer;
+  if (V.mode === mode) return;
+  if (mode === 'motion') { V.mode = mode; leaveViewerFx(); } else { V.mode = mode; V.undo = []; enterViewerFx(); }
+  fillViewerModels();
+  const ok = V.models.some((x) => x.key === V.model.key);
+  V.playing = true;
+  setViewerModel(ok ? V.model.key : 'PLAYER_' + playerFrameStyle);
+  setViewerView(V.cam.yaw, V.cam.pitch);
+  updateViewerCamera(true);
+  setViewerFrame(0);
 }
 
 function setViewerMotion(key) {
@@ -251,8 +292,9 @@ function bakeViewerClip() {
   return frames;
 }
 
-function makeViewerMessiahStepper() {
-  const V = modelViewer, mo = V.motion, rig = V.rig, dt = SIM_DT;
+// withFx: 地面の摩擦のエフェクトも出す（エフェクトビューワー）
+function makeViewerMessiahStepper(mo = modelViewer.motion, withFx = false) {
+  const V = modelViewer, rig = V.rig, dt = SIM_DT;
   const rival = V.model.kind === 'RIVAL';
   const base = rival ? RIVAL_LOADOUT : equippedArms;
   const arms = {};
@@ -263,7 +305,7 @@ function makeViewerMessiahStepper() {
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() } });
   m.viewerGroundY = 0;
   let wreckT = 0;
-  return (i) => {
+  const step = (i) => {
     const t = i / VIEWER_FPS;
     if (i === 0 && mo.start) mo.start(m);
     if (i >= 0 && mo.at) for (const [at, fn] of mo.at) if (Math.round(at * VIEWER_FPS) === i) fn(m);
@@ -280,11 +322,17 @@ function makeViewerMessiahStepper() {
     if (isCoverActive(m) || m.coverPose > 0) updateMirroredStanceState(dt, m);
     else updateStableBurstMode(dt, m);
     updateActionStateTimer(dt, m);
-    integrateViewerMotion(m, dt);
+    const landVy = integrateViewerMotion(m, dt);
+    if (withFx && i >= 0) {
+      const bonus = m.state === 'BRAKE' ? 1.85 : m.state === 'SLIDE' ? 1.38 : m.state === 'BOOST' || m.state === 'MELEE' ? 1.15 : 1;   // integratePlayerMotion と同じ
+      emitMechGroundFriction(m, m.pos, m.vel, m.yaw, m.isGrounded, tuning.groundDragFactor, bonus, landVy, dt);
+    }
     if (rival) applyRivalRigPose(m, rig, dt, simTime); else applyPlayerRigPose(m, rig, dt, simTime);
   };
+  step.m = m;
+  return step;
 }
-// integratePlayerMotion の、平らな地面だけの版
+// integratePlayerMotion の、平らな地面だけの版。着地したコマは落ちていた速さを返す
 function integrateViewerMotion(m, dt) {
   const r = m.airBrakeRamp * m.airBrakeRamp * (3 - 2 * m.airBrakeRamp);
   const k = Math.exp(-(getMechDragRate(m) + (r > 0.001 ? MECH_PARAMS.RETRO_BRAKE_RATE * r : 0)) * dt);
@@ -292,9 +340,12 @@ function integrateViewerMotion(m, dt) {
   if (!m.isGrounded) m.vel.y -= MECH_PARAMS.MECH_GRAVITY * dt;
   m.pos.addScaledVector(m.vel, dt);
   if (!m.isGrounded && m.vel.y <= 0 && m.pos.y <= m.viewerGroundY) {
+    const v = -m.vel.y;
     m.pos.y = m.viewerGroundY; m.vel.y = 0; m.isGrounded = true;
     endJumpOnLanding(m);
+    return v;
   }
+  return 0;
 }
 
 function makeViewerEnemyStepper() {
@@ -328,7 +379,8 @@ function makeViewerDroneStepper() {
 function viewerEditKey() { const V = modelViewer; return `${V.model.key}|${V.motion.key}|${V.frame}`; }
 function setViewerFrame(f) {
   const V = modelViewer;
-  V.frame = THREE.MathUtils.clamp(Math.round(f), 0, V.clip.length - 1);
+  V.frame = THREE.MathUtils.clamp(Math.round(f), 0, getViewerLength() - 1);
+  if (V.mode === 'fx') { showViewerFxFrame(V.frame); return; }
   applyViewerFrameData(V.clip[V.frame]);
   if (!V.playing) applyViewerEdits();
 }
@@ -343,7 +395,7 @@ function applyViewerEdits() {
 
 function setViewerPlaying(on) {
   const V = modelViewer;
-  if (on && V.frame >= V.clip.length - 1) V.frame = 0;
+  if (on && V.frame >= getViewerLength() - 1) V.frame = 0;
   V.playing = on;
   V.time = V.frame / VIEWER_FPS;
   V.undo = [];
@@ -352,7 +404,7 @@ function setViewerPlaying(on) {
 }
 // コマ送り・コマ戻し（端まで行ったら反対の端へ）。再生中なら止める
 function stepViewerFrame(d) {
-  const V = modelViewer, n = V.clip.length;
+  const V = modelViewer, n = getViewerLength();
   seekViewerFrame((V.frame + d + n) % n);
 }
 function seekViewerFrame(f) {
@@ -443,6 +495,8 @@ function getViewerBoneTip(bone) {
 // ---------------------------------------------------------------- カメラ
 function getViewerFocus(out) {
   const V = modelViewer, r = V.rig.root.position;
+  const e = V.mode === 'fx' ? V.effect : null;
+  if (e && !(e.motion && V.follow)) { const [z, y] = e.focus || [0, 1.05]; return out.set(0, y, z).add(V.cam.pan); }
   out.set(V.follow ? r.x : 0, (V.follow ? r.y : 0) + 1.05, V.follow ? r.z : 0);
   return out.add(V.cam.pan);
 }
@@ -456,7 +510,8 @@ function setViewerView(yaw, pitch) {
   const V = modelViewer, c = V.cam, f = getViewerFreeRect();
   c.yaw = yaw; c.pitch = pitch; c.pan.set(0, 0, 0);
   const k = 1 / Math.tan(THREE.MathUtils.degToRad(VIEWER_FOV / 2));
-  c.dist = Math.max(1.5 * k * f.h / (f.y1 - f.y0), 1.5 * k * f.h / (f.x1 - f.x0));   // 高さ・幅 3m が空いた範囲に収まる
+  const half = (V.mode === 'fx' && V.effect && V.effect.size || 3) / 2;   // 高さ・幅 3m（エフェクトはその大きさ）が空いた範囲に収まる
+  c.dist = Math.max(half * k * f.h / (f.y1 - f.y0), half * k * f.h / (f.x1 - f.x0));
 }
 function updateViewerCamera(snap = false) {
   const V = modelViewer, c = V.cam, cam = V.camera, f = getViewerFreeRect();
@@ -484,7 +539,7 @@ function panViewer(dx, dy) {
   V.cam.pan.addScaledVector(_vv1.set(1, 0, 0).applyQuaternion(V.camera.quaternion), -dx * s);
   V.cam.pan.addScaledVector(_vv1.set(0, 1, 0).applyQuaternion(V.camera.quaternion), dy * s);
 }
-function zoomViewer(k) { modelViewer.cam.dist = THREE.MathUtils.clamp(modelViewer.cam.dist * k, 0.5, 60); }
+function zoomViewer(k) { modelViewer.cam.dist = THREE.MathUtils.clamp(modelViewer.cam.dist * k, 0.5, 120); }
 
 // ---------------------------------------------------------------- 毎フレーム（17-main-loop.js の stepFrame から。ゲームは進めない）
 function updateModelViewerFrame(frameDt) {
@@ -493,13 +548,15 @@ function updateModelViewerFrame(frameDt) {
   if (V.playing) {
     V.time += frameDt * V.speed;
     let f = Math.floor(V.time * VIEWER_FPS + 1e-4);
-    if (f >= V.clip.length) {
-      if (V.loop) { f %= V.clip.length; V.time = f / VIEWER_FPS; } else { f = V.clip.length - 1; V.playing = false; }
+    const n = getViewerLength();
+    if (f >= n) {
+      if (V.loop) { f %= n; V.time = f / VIEWER_FPS; } else { f = n - 1; V.playing = false; }
     }
     setViewerFrame(f);
     if (V.playing) syncViewerTimeline(); else { V.time = f / VIEWER_FPS; syncViewerUi(); }
   }
   updateViewerCamera();
+  if (V.mode === 'fx') { renderViewerFx(); return; }
   updateViewerMarkers();
   renderer.render(V.scene, V.camera);
 }
@@ -520,7 +577,7 @@ function updateViewerMarkers() {
 }
 function pickViewerJoint(x, y) {
   const V = modelViewer;
-  if (V.playing || !V.showJoints) return null;
+  if (V.playing || !V.showJoints || V.mode === 'fx') return null;
   const { w, h } = getViewportSize();
   let best = null, bd = VIEWER_JOINT_PICK_PX;
   for (const b of V.bones) {
@@ -550,10 +607,18 @@ async function copyViewerText(text, btn) {
   return ok;
 }
 function getViewerModelName() { const m = modelViewer.model; return `${m.label} [${m.key}]`; }
+function getViewerEffectName() { const e = modelViewer.effect; return `${viewerEffectLabel(e)} [${e.key}]`; }
 function getViewerMotionName() { const k = modelViewer.motion.key; return `${viewerMotionLabel(k)} [${k}]`; }
 const viewerDeg = (r) => Math.round(THREE.MathUtils.radToDeg(r) * 10) / 10;
 function buildViewerCopyText() {
   const V = modelViewer;
+  if (V.mode === 'fx') {
+    const out = [`${tx('viewer.effect')}: ${getViewerEffectName()}`];
+    if (V.effect.motion) out.push(`${tx('viewer.model')}: ${getViewerModelName()}`);
+    out.push(`${tx('viewer.frame')}: ${V.frame + 1} / ${getViewerLength()} (${(V.frame / VIEWER_FPS).toFixed(3)}s)`,
+      `${viewerFx.earth ? tx('viewer.ground_earth') : tx('viewer.ground_hard')} / ${viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark')} / ${tx('viewer.shape', { n: viewerFx.seed })}`);
+    return out.join('\n');
+  }
   const lines = [
     `${tx('viewer.model')}: ${getViewerModelName()}`,
     `${tx('viewer.motion')}: ${getViewerMotionName()}`,
@@ -579,9 +644,10 @@ function buildViewerCopyText() {
 // ---------------------------------------------------------------- 画面
 function fillViewerModels() {
   const V = modelViewer, sel = viewerEl('viewerModel');
-  V.models = getViewerModels();
+  V.models = getViewerModels().filter((x) => V.mode !== 'fx' || x.group === 'messiah');
   sel.textContent = '';
   for (const g of ['messiah', 'enemy', 'drone']) {
+    if (!V.models.some((x) => x.group === g)) continue;
     const og = document.createElement('optgroup');
     og.label = tx(`viewer.group_${g}`);
     for (const m of V.models.filter((x) => x.group === g)) og.appendChild(new Option(m.label, m.key));
@@ -591,13 +657,22 @@ function fillViewerModels() {
 function fillViewerMotions() {
   const sel = viewerEl('viewerMotion');
   sel.textContent = '';
+  if (modelViewer.mode === 'fx') {
+    for (const g of ['blast', 'shot', 'hit', 'shield', 'move']) {
+      const og = document.createElement('optgroup');
+      og.label = tx(`viewer.eg_${g}`);
+      for (const e of VIEWER_EFFECTS.filter((x) => x.group === g)) og.appendChild(new Option(viewerEffectLabel(e), e.key));
+      sel.appendChild(og);
+    }
+    return;
+  }
   for (const m of getViewerMotions(modelViewer.model.kind)) sel.appendChild(new Option(viewerMotionLabel(m.key), m.key));
 }
 function syncViewerTimeline() {
   const V = modelViewer, s = viewerEl('viewerSeek');
-  s.max = V.clip.length - 1;
+  s.max = getViewerLength() - 1;
   s.value = V.frame;
-  viewerEl('viewerFrameLabel').textContent = `${V.frame + 1} / ${V.clip.length}`;
+  viewerEl('viewerFrameLabel').textContent = `${V.frame + 1} / ${getViewerLength()}`;
 }
 function syncViewerUi() {
   const V = modelViewer;
@@ -608,9 +683,18 @@ function syncViewerUi() {
   viewerEl('viewerLoopBtn').classList.toggle('on', V.loop);
   viewerEl('viewerFollowBtn').classList.toggle('on', V.follow);
   viewerEl('viewerJointsBtn').classList.toggle('on', V.showJoints);
-  viewerEl('viewerPose').classList.toggle('hidden', V.playing);
-  viewerEl('viewerPoseHint').classList.toggle('hidden', !V.playing);
-  if (!V.playing) syncViewerPose();
+  const fx = V.mode === 'fx';
+  document.querySelectorAll('#viewerOverlay [data-viewer-mode]').forEach((b) => b.classList.toggle('on', b.dataset.viewerMode === V.mode));
+  viewerEl('viewerMotionLabel').textContent = fx ? tx('viewer.effect') : tx('viewer.motion');
+  viewerEl('viewerModel').disabled = viewerEl('viewerCopyModelBtn').disabled = fx && !V.effect.motion;
+  viewerEl('viewerFollowBtn').disabled = fx && !V.effect.motion;
+  viewerEl('viewerFxRow').classList.toggle('hidden', !fx);
+  viewerEl('viewerGroundBtn').textContent = viewerFx.earth ? tx('viewer.ground_earth') : tx('viewer.ground_hard');
+  viewerEl('viewerBgBtn').textContent = viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark');
+  viewerEl('viewerSeedBtn').textContent = `🎲 ${tx('viewer.shape', { n: viewerFx.seed })}`;
+  viewerEl('viewerPose').classList.toggle('hidden', V.playing || fx);
+  viewerEl('viewerPoseHint').classList.toggle('hidden', !V.playing || fx);
+  if (!V.playing && !fx) syncViewerPose();
 }
 function syncViewerPose() {
   const V = modelViewer, ed = V.edits.get(viewerEditKey()) || {};
@@ -650,7 +734,7 @@ function syncViewerPose() {
   viewerEl('viewerPoseResetBtn').disabled = !Object.keys(ed).length;
 }
 
-function openModelViewer() {
+function openModelViewer(mode = 'motion') {
   const V = modelViewer;
   if (V.open || netMatch.active) return;
   cancelActiveInput();
@@ -658,18 +742,22 @@ function openModelViewer() {
   if (!V.scene) buildViewerScene();
   document.body.classList.add('viewer-open');
   viewerEl('viewerOverlay').classList.add('open');
+  V.mode = mode;
+  if (mode === 'fx') enterViewerFx();
   fillViewerModels();
   V.playing = true;
-  setViewerModel(V.model ? V.model.key : 'PLAYER_' + playerFrameStyle);
+  setViewerModel(V.model && V.models.includes(V.models.find((x) => x.key === V.model.key)) ? V.model.key : 'PLAYER_' + playerFrameStyle);
   V.open = true;
   setViewerView(Math.PI - 0.6, 0.18);
   updateViewerCamera(true);
+  setViewerFrame(0);
 }
 function closeModelViewer() {
   const V = modelViewer;
   if (!V.open) return;
   V.open = false;
   V.pointers.clear(); V.drag = null;
+  leaveViewerFx();
   disposeViewerRig();
   V.clip = null; V.nodes = []; V.mats = []; V.bones = [];
   viewerEl('viewerOverlay').classList.remove('open');
@@ -682,13 +770,20 @@ function closeModelViewer() {
 (function wireModelViewer() {
   const V = modelViewer;
   const on = (id, fn) => viewerEl(id).addEventListener('click', fn);
-  on('menuViewerBtn', openModelViewer);
-  on('drawerViewerBtn', openModelViewer);
+  on('menuViewerBtn', () => openModelViewer());
+  on('drawerViewerBtn', () => openModelViewer());
+  on('menuFxViewerBtn', () => openModelViewer('fx'));
+  on('drawerFxViewerBtn', () => openModelViewer('fx'));
+  document.querySelectorAll('#viewerOverlay [data-viewer-mode]').forEach((b) => b.addEventListener('click', () => setViewerMode(b.dataset.viewerMode)));
+  const refreshFx = () => { applyViewerFxPlace(); viewerFx.count = 0; setViewerFrame(V.frame); syncViewerUi(); };
+  on('viewerGroundBtn', () => { viewerFx.earth = !viewerFx.earth; refreshFx(); });
+  on('viewerBgBtn', () => { viewerFx.bright = !viewerFx.bright; refreshFx(); });
+  on('viewerSeedBtn', () => { viewerFx.seed = viewerFx.seed % 99 + 1; refreshFx(); });
   on('viewerCloseBtn', closeModelViewer);
   viewerEl('viewerModel').addEventListener('change', (e) => setViewerModel(e.target.value));
-  viewerEl('viewerMotion').addEventListener('change', (e) => setViewerMotion(e.target.value));
+  viewerEl('viewerMotion').addEventListener('change', (e) => (V.mode === 'fx' ? setViewerEffect : setViewerMotion)(e.target.value));
   on('viewerCopyModelBtn', () => copyViewerText(getViewerModelName()));
-  on('viewerCopyMotionBtn', () => copyViewerText(getViewerMotionName()));
+  on('viewerCopyMotionBtn', () => copyViewerText(V.mode === 'fx' ? getViewerEffectName() : getViewerMotionName()));
   on('viewerCopyAllBtn', () => copyViewerText(buildViewerCopyText()));
   on('viewerPlayBtn', () => setViewerPlaying(!V.playing));
   on('viewerSpeedBtn', () => { V.speed = VIEWER_SPEEDS[(VIEWER_SPEEDS.indexOf(V.speed) + VIEWER_SPEEDS.length - 1) % VIEWER_SPEEDS.length]; syncViewerUi(); });

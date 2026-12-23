@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00268.20261223_19-05-41">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00269.20261223_19-14-54">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -143,6 +143,7 @@
           <button type="button" class="menu-area-btn" id="menuShareQrBtn" data-i18n="menu.share_btn">QRコードで遊んでもらう</button>
           <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
           <button type="button" class="menu-area-btn" id="menuViewerBtn" disabled data-wait-load data-i18n="viewer.open_btn">🧍 モデル・モーションビューワー</button>
+          <button type="button" class="menu-area-btn" id="menuFxViewerBtn" disabled data-wait-load data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -360,6 +361,10 @@
     <div class="viewer-overlay" id="viewerOverlay" role="dialog" aria-modal="true" aria-label="Model viewer">
       <div class="viewer-stage" id="viewerStage"></div>
       <div class="viewer-top" id="viewerTop">
+        <div class="viewer-row">
+          <button type="button" class="viewer-btn toggle" data-viewer-mode="motion" data-i18n="viewer.tab_motion">モデル・モーション</button>
+          <button type="button" class="viewer-btn toggle" data-viewer-mode="fx" data-i18n="viewer.effect">エフェクト</button>
+        </div>
         <div class="viewer-pick">
           <span data-i18n="viewer.model">モデル</span>
           <select id="viewerModel" aria-label="model"></select>
@@ -367,7 +372,7 @@
           <button type="button" class="viewer-btn" id="viewerCloseBtn" data-i18n="common.close">閉じる</button>
         </div>
         <div class="viewer-pick">
-          <span data-i18n="viewer.motion">モーション</span>
+          <span id="viewerMotionLabel" data-i18n="viewer.motion">モーション</span>
           <select id="viewerMotion" aria-label="motion"></select>
           <button type="button" class="viewer-btn" id="viewerCopyMotionBtn" data-i18n="viewer.copy_name">📋 名前</button>
           <button type="button" class="viewer-btn" id="viewerCopyAllBtn" data-i18n="viewer.copy_all">📋 全部</button>
@@ -393,6 +398,11 @@
           <button type="button" class="viewer-btn big" id="viewerNextBtn" data-i18n="viewer.next">1コマ ▶</button>
           <button type="button" class="viewer-btn big" id="viewerSpeedBtn">×1</button>
           <button type="button" class="viewer-btn big toggle" id="viewerLoopBtn" data-i18n="viewer.loop">ループ</button>
+        </div>
+        <div class="viewer-row hidden" id="viewerFxRow">
+          <button type="button" class="viewer-btn" id="viewerGroundBtn">地面: 硬い</button>
+          <button type="button" class="viewer-btn" id="viewerBgBtn">背景: 暗い</button>
+          <button type="button" class="viewer-btn" id="viewerSeedBtn">🎲 形 1</button>
         </div>
         <div class="viewer-hint" id="viewerPoseHint" data-i18n="viewer.hint">停止すると、関節を動かしてポーズを取れます</div>
         <div class="viewer-pose hidden" id="viewerPose">
@@ -749,6 +759,9 @@
             <button type="button" class="hud-btn" id="drawerViewerBtn" style="width:100%;" data-i18n="viewer.open_btn">🧍 モデル・モーションビューワー</button>
           </div>
           <div class="slider-item">
+            <button type="button" class="hud-btn" id="drawerFxViewerBtn" style="width:100%;" data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="explosionLightBtn" style="width:100%;" data-i18n="drawer.explosion_light_on">💡 爆発の光: ON</button>
           </div>
           <div class="slider-item">
@@ -780,7 +793,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00268.20261223_19-05-41</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00269.20261223_19-14-54</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -796,35 +809,35 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00268.20261223_19-05-41"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00269.20261223_19-14-54"></script>
 </body>
 </html>
