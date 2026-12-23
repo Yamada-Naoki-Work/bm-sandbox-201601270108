@@ -374,15 +374,19 @@ function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
 //   レティクルの円（ロックオン範囲円）: ◇と同じく、射程外の腕の側の半分を半透明のオレンジにする（css の .range-out-l / .range-out-r）
 //   ( ) : 射程外の腕の側だけ、レティクルの円（ロックオン範囲円）の外側に半透明のオレンジで出す。左腕「(」、右腕「)」
 //         近すぎ・遠すぎのどちらでも、射程から離れるほど円から遠ざかる
+//   △ : 遠すぎるときは ( ) の内側に内向き（近づけ）、近すぎるときは ( ) の外側に外向き（離れろ）
 const RANGE_OUT_COLOR = 'orange-400';
 const RANGE_OUT_ALPHA = 0.5;
 const RANGE_OUT_RING_PX = 32;          // レティクルの円の半径（css の .reticle-ring）
-const RANGE_OUT_GAP_PX = 6;            // 射程の境目での円とのすき間
-const RANGE_OUT_TRAVEL_PX = 36;        // いちばん遠ざかったときの移動量（武器の表示の弧に重ならない範囲）
+const RANGE_OUT_GAP_PX = 10;           // 射程の境目での円とのすき間（内側の △ が入る幅）
+const RANGE_OUT_TRAVEL_PX = 32;        // いちばん遠ざかったときの移動量（武器の表示の弧に重ならない範囲）
 const RANGE_OUT_SCALE_M = 50;          // 射程からこの距離（m）離れると、移動量の約63%まで遠ざかる
 const RANGE_OUT_ARC = 0.7;             // 弧の上下の半分の角度（rad）
+const RANGE_OUT_TRI_DEPTH = 4.5;       // △ の奥行き（px）。遠すぎ＝( ) の内側に内向き、近すぎ＝( ) の外側に外向き
+const RANGE_OUT_TRI_HALF = 4;          // △ の底辺の半分（px）
+const RANGE_OUT_TRI_GAP = 2.6;         // ( ) の線の中心と △ の底辺のすき間（px）
 const RANGE_OUT_FADE_TIME = 0.12;      // 出る・消える時間（秒）
-const rangeOutViews = { LEFT: { k: 0, off: 0 }, RIGHT: { k: 0, off: 0 }, time: 0 };
+const rangeOutViews = { LEFT: { k: 0, off: 0, near: false }, RIGHT: { k: 0, off: 0, near: false }, time: 0 };
 
 // 射程（最小〜最大）から外れている距離（m）。射程内なら 0
 function getArmRangeExcess(armKey, dist) {
@@ -405,6 +409,7 @@ function drawRangeOutBrackets(ctx, cssW, cssH) {
     const v = rangeOutViews[key];
     const excess = target ? getArmRangeExcess(key, dist) : 0;
     if (excess > 0) {
+      v.near = dist < WEAPONS[mech.equippedArms[key]].minRange;
       const off = getRangeOutOffsetPx(excess);
       // 武器の切り替えなどで急に変わったときは滑らかに動かす
       v.off = v.k <= 0 ? off : v.off + (off - v.off) * (1 - Math.exp(-dt * 16));
@@ -422,6 +427,15 @@ function drawRangeOutBrackets(ctx, cssW, cssH) {
     ctx.strokeStyle = bmCss(RANGE_OUT_COLOR);
     ctx.lineWidth = 2.6;
     arc(); ctx.stroke();
+    const dir = v.near ? side : -side;   // △ の向き（画面の右 = 1）
+    const baseX = cx + side * (v.off + RANGE_OUT_RING_PX + RANGE_OUT_GAP_PX) + dir * RANGE_OUT_TRI_GAP;
+    ctx.beginPath();
+    ctx.moveTo(baseX + dir * RANGE_OUT_TRI_DEPTH, cy);
+    ctx.lineTo(baseX, cy - RANGE_OUT_TRI_HALF);
+    ctx.lineTo(baseX, cy + RANGE_OUT_TRI_HALF);
+    ctx.closePath();
+    ctx.fillStyle = bmCss(RANGE_OUT_COLOR);
+    ctx.fill();
     ctx.restore();
   }
 }

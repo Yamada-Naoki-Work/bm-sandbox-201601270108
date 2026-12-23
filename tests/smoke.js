@@ -2995,6 +2995,22 @@ async function openPage(browser, opts = {}) {
         return { l: half[0], r: half[1], left: arcs.filter((a) => a[0] < 0).length > 0, right: arcs.filter((a) => a[0] > 0).length > 0, x: arcs.map((a) => a[0]) };
       };
       const out = { AR: [WEAPONS.AR.minRange, WEAPONS.AR.maxRange], none: at('AR', 'AR', 60), rightFar: at('AR', 'SG', 60), rightFarther: at('AR', 'SG', 120), leftNear: at('GR', 'AR', 30), leftNearer: at('GR', 'AR', 10), both: at('BL', 'SG', 90) };
+      // △: 遠すぎ＝( ) の内側に内向き、近すぎ＝外側に外向き
+      const tri = (L, R, d, side) => {
+        mech.equippedArms.LEFT = L; mech.equippedArms.RIGHT = R; e.pos.set(mech.pos.x, mech.pos.y, mech.pos.z - d); lockSystem.lockedTarget = e;
+        const c = document.createElement('canvas').getContext('2d'); for (let k = 0; k < 60; k++) { simTime += 1 / 60; drawRangeOutBrackets(c, 390, 844); }
+        const x0 = 390 * layoutState.currentReticleFracX, pts = []; let arcX = null;
+        const oA = c.arc, oM = c.moveTo, oL = c.lineTo;
+        c.arc = function (x, y, rr) { if ((x - x0) * side > 0) arcX = x + side * rr; return oA.apply(this, arguments); };
+        c.moveTo = function (x) { if ((x - x0) * side > 0) pts.push(x); return oM.apply(this, arguments); };
+        c.lineTo = function (x) { if ((x - x0) * side > 0) pts.push(x); return oL.apply(this, arguments); };
+        drawRangeOutBrackets(c, 390, 844);
+        const out2 = (x) => (x - x0) * side;   // 中心からの距離
+        return { n: pts.length, tip: out2(pts[0]), base: out2(pts[1]), arc: out2(arcX) };
+      };
+      const far = [tri('BL', 'AR', 60, -1), tri('AR', 'SG', 42, 1)], near = [tri('GR', 'AR', 38, -1), tri('AR', 'ATR', 5, 1)];
+      out.tri = { far, near };
+      out.triOk = far.every((t) => t.n === 3 && t.tip < t.base && t.base < t.arc && t.tip > 33) && near.every((t) => t.n === 3 && t.tip > t.base && t.base > t.arc);
       // 円の左右の半分（::before＝左、::after＝右）
       const ring = (L, R, d) => {
         mech.equippedArms.LEFT = L; mech.equippedArms.RIGHT = R; e.pos.set(mech.pos.x, mech.pos.y, mech.pos.z - d); lockSystem.lockedTarget = e;
@@ -3024,6 +3040,7 @@ async function openPage(browser, opts = {}) {
     check('射程外の表示: ロックオン範囲円も、射程外の武器の側の半分だけ半透明のオレンジになる', r.ringOk, r.ring);
     check('ロックオン範囲円: 11時〜1時・5時〜7時は切り取り、左右の弧に分かれる', r.cut.hidden.every((v) => !v) && r.cut.shown.every((v) => v), r.cut);
     check('射程外の表示: ( ) は近すぎ・遠すぎの両方で、射程外の武器の側だけに出る。ロックオンしていないと出ない', !r.none.left && !r.none.right && !r.rightFar.left && r.rightFar.right && r.leftNear.left && !r.leftNear.right && r.both.left && r.both.right && r.unlocked === 0, r);
+    check('射程外の表示: △ は遠すぎなら ( ) の内側に内向き（円に重ならない）、近すぎなら外側に外向き', r.triOk, r.tri);
     check('射程外の表示: ( ) は射程から離れるほど円から遠ざかる', Math.abs(r.rightFarther.x[0]) > Math.abs(r.rightFar.x[0]) + 5 && Math.abs(r.leftNearer.x[0]) > Math.abs(r.leftNear.x[0]) + 3, r);
     check('射程外の表示: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

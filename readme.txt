@@ -1,3 +1,6 @@
+Ver.1.02.00257.20261223_15-12-18
+- The out-of-range brackets now have a very small triangle. Too far: inside the bracket, pointing inward. Too close: outside the bracket, pointing outward. The brackets start slightly farther from the lock-on circle to make room for it.
+
 Ver.1.02.00256.20261223_15-05-24
 - The lock-on circle no longer has its top (11 to 1 o'clock) and bottom (5 to 7 o'clock) parts, so it reads as two separate arcs for the left and right weapon. This applies before and after lock-on. The area where enemies can be locked is unchanged.
 
