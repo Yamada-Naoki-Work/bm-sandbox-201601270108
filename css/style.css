@@ -81,6 +81,7 @@
   --c-sky-300: 125, 211, 252;   /* #7dd3fc */
   --c-sky-400: 56, 189, 248;    /* #38bdf8 */
   --c-sky-500: 14, 165, 233;    /* #0ea5e9 */
+  --c-blue-700: 29, 78, 216;     /* #1d4ed8 */
   /* violet */
   --c-violet-400: 167, 139, 250;   /* #a78bfa */
   /* pink */
@@ -1050,7 +1051,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .mech-gauge-line { opacity: var(--hud-a-gauge, 0.8); fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
 /* 円環の内側の塗り。アーマーの線（半径21）が読めるように、少し小さい円にする */
-.mech-gauge-core { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-orange-500)); }
+.mech-gauge-core { opacity: 0.3; fill: rgb(var(--c-blue-700)); }   /* 内側の塗りだけは、円環（0.8）より薄い固定の濃さ */
 .mech-gauge-dot { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-sky-200)); }
 body.killcam .mech-gauge { visibility: hidden !important; }
 

@@ -1,3 +1,6 @@
+Ver.1.02.00278.20261223_20-52-07
+- The inside of the shield and armor rings is now deep blue at 30% opacity (it was orange at 80%).
+
 Ver.1.02.00277.20261223_20-45-06
 - Motions made in Blender can now be played in the game. Export from the new "BM" tab in Blender, then load the file with the "Blender motion" button in the motion viewer.
 - A loaded motion can replace an action in battle (idle, boost, slide, jump, brakes, stable fire, cover, landing, shots, blades). It blends in smoothly and is saved on this device. Only the look changes; hits, muzzle position and movement stay the same.
