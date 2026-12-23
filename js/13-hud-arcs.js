@@ -19,8 +19,8 @@ function describeArc(radius, startAngleDeg, endAngleDeg) {
 
 const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
-const GAUGE_WIDTH = '3';            // ふだん
-const GAUGE_WIDTH_CHANGING = '4';   // 値が変わっているあいだ
+const GAUGE_WIDTH = '1.6';           // ふだん
+const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
 const ARMOR_ARC_RADIUS = ARC_RADIUS;
 // 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
 const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);

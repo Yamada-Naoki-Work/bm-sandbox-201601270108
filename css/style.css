@@ -1014,13 +1014,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   opacity: 0.8;
   fill: none;
   stroke: rgba(var(--c-slate-900), 0.16);
-  stroke-width: 4;
+  stroke-width: 2.4;
   stroke-linecap: round;
 }
 
 .arc-fill {
   fill: none;
-  stroke-width: 3;
+  stroke-width: 1.6;
   stroke-linecap: round;
   opacity: 0.2;
   transition: stroke 0.12s ease;
@@ -1032,7 +1032,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   opacity: 0.8;
   fill: none;
   stroke: rgba(var(--c-slate-900), 0.16);
-  stroke-width: 4;
+  stroke-width: 2.4;
   stroke-linecap: round;
 }
 
@@ -1040,7 +1040,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .armor-arc-fill {
   fill: none;
   stroke: rgb(var(--c-orange-500));
-  stroke-width: 3;
+  stroke-width: 1.6;
   stroke-linecap: round;
   opacity: 0.2;
   transition: stroke 0.12s ease;
@@ -1077,7 +1077,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .arc-damage {
   fill: none;
   stroke: rgb(var(--c-white));
-  stroke-width: 3;
+  stroke-width: 1.6;
   stroke-linecap: round;
   opacity: 0;
 }
@@ -1094,13 +1094,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   0% {
     stroke: rgb(var(--c-white));
     stroke-opacity: 0.8;
-    stroke-width: 3.2;
+    stroke-width: 1.8;
     filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
   }
   100% {
     stroke: rgb(var(--c-slate-200));
     stroke-opacity: 0.2;
-    stroke-width: 3.2;
+    stroke-width: 1.8;
     filter: none;
   }
 }
@@ -1397,13 +1397,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   from {
     stroke: rgb(var(--c-alert-red));
     stroke-opacity: 0.8;
-    stroke-width: 4;
+    stroke-width: 2.4;
     filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-alert-red), var(--hud-glow-alpha)));
   }
   to {
     stroke: rgb(var(--c-yellow-200));
     stroke-opacity: 0.2;
-    stroke-width: 2.8;
+    stroke-width: 1.5;
     filter: none;
   }
 }

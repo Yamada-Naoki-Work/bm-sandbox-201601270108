@@ -1033,13 +1033,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   opacity: 0.8;
   fill: none;
   stroke: rgba(var(--c-slate-900), 0.16);
-  stroke-width: 4;
+  stroke-width: 2.4;
   stroke-linecap: round;
 }
 
 .arc-fill {
   fill: none;
-  stroke-width: 3;
+  stroke-width: 1.6;
   stroke-linecap: round;
   opacity: 0.2;
   transition: stroke 0.12s ease;
@@ -1051,7 +1051,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   opacity: 0.8;
   fill: none;
   stroke: rgba(var(--c-slate-900), 0.16);
-  stroke-width: 4;
+  stroke-width: 2.4;
   stroke-linecap: round;
 }
 
@@ -1059,7 +1059,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .armor-arc-fill {
   fill: none;
   stroke: rgb(var(--c-orange-500));
-  stroke-width: 3;
+  stroke-width: 1.6;
   stroke-linecap: round;
   opacity: 0.2;
   transition: stroke 0.12s ease;
@@ -1096,7 +1096,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .arc-damage {
   fill: none;
   stroke: rgb(var(--c-white));
-  stroke-width: 3;
+  stroke-width: 1.6;
   stroke-linecap: round;
   opacity: 0;
 }
@@ -1113,13 +1113,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   0% {
     stroke: rgb(var(--c-white));
     stroke-opacity: 0.8;
-    stroke-width: 3.2;
+    stroke-width: 1.8;
     filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
   }
   100% {
     stroke: rgb(var(--c-slate-200));
     stroke-opacity: 0.2;
-    stroke-width: 3.2;
+    stroke-width: 1.8;
     filter: none;
   }
 }
@@ -1416,13 +1416,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   from {
     stroke: rgb(var(--c-alert-red));
     stroke-opacity: 0.8;
-    stroke-width: 4;
+    stroke-width: 2.4;
     filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-alert-red), var(--hud-glow-alpha)));
   }
   to {
     stroke: rgb(var(--c-yellow-200));
     stroke-opacity: 0.2;
-    stroke-width: 2.8;
+    stroke-width: 1.5;
     filter: none;
   }
 }
@@ -3270,7 +3270,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00262.20261223_15-33-10</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00263.20261223_15-57-16</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5326,8 +5326,8 @@ function describeArc(radius, startAngleDeg, endAngleDeg) {
 
 const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
-const GAUGE_WIDTH = '3';            // ふだん
-const GAUGE_WIDTH_CHANGING = '4';   // 値が変わっているあいだ
+const GAUGE_WIDTH = '1.6';           // ふだん
+const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
 const ARMOR_ARC_RADIUS = ARC_RADIUS;
 // 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
 const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);

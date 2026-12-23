@@ -1,3 +1,6 @@
+Ver.1.02.00263.20261223_15-57-16
+- The armor (HP), boost and reload gauges are thinner again, about half of the previous version.
+
 Ver.1.02.00262.20261223_15-33-10
 - The armor (HP), boost and reload gauges are now thinner, a little over half of their former width. They still get slightly thicker while their value changes.
 
