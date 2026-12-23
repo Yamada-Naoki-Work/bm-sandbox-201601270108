@@ -15,7 +15,10 @@ function getHudWeaponName(weaponKey) {
 
 let autoFire = true;
 let orbitLockCamEnabled = true;
-let rangeVisEnabled = true;
+// 自機を中心とした射程円の常時表示（⚙ 設定 → 一般。既定は OFF）。武器交換の直後に広がる演出は、この設定に関係なく出る
+const RANGE_VIS_KEY = 'bm.rangeVis.v1';
+let rangeVisEnabled = false;
+try { rangeVisEnabled = localStorage.getItem(RANGE_VIS_KEY) === 'on'; } catch (_) {}
 let touchVizEnabled = true;
 let enemyAttackEnabled = true;
 const BASE_SWIPE_SENS = 0.0042;

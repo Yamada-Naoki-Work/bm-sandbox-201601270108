@@ -336,7 +336,8 @@
 | btn.vibe_on | 📳 振動: ON | 📳 Vibration: ON |
 | btn.vibe_off | 📳 振動: OFF | 📳 Vibration: OFF |
 | btn.vibe_na | 📳 振動: 非対応 | 📳 Vibration: N/A |
-| btn.range | ◎ 射程線 | ◎ Range lines |
+| btn.range_on | ◎ 射程円の表示: ON | ◎ Range circles: ON |
+| btn.range_off | ◎ 射程円の表示: OFF | ◎ Range circles: OFF |
 | btn.reset | ↺ リセット | ↺ Reset |
 | btn.settings | ⚙ 設定 | ⚙ Settings |
 | drawer.hs_record | 120秒モード記録 | 120-second mode record |

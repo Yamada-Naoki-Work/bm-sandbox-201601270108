@@ -616,12 +616,18 @@ if (touchVizBtn) {
   });
 }
 
+function syncRangeVisButton() {
+  rangeVisBtn.textContent = rangeVisEnabled ? tx('btn.range_on') : tx('btn.range_off');
+  rangeVisBtn.style.opacity = rangeVisEnabled ? '' : '0.55';
+}
 rangeVisBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   rangeVisEnabled = !rangeVisEnabled;
-  rangeVisBtn.style.opacity = rangeVisEnabled ? '' : '0.5';
+  try { localStorage.setItem(RANGE_VIS_KEY, rangeVisEnabled ? 'on' : 'off'); } catch (_) {}
+  syncRangeVisButton();
 });
+syncRangeVisButton();
 
 resetBtn.addEventListener('click', () => {
   MechAudio.unlock();

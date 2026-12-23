@@ -3046,6 +3046,28 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 58. 射程円の常時表示は設定の「一般」へ（既定 OFF・保存）。武器交換の直後の演出は OFF でも出る ---
+  if (want('58')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 1 }); window.__step(30); enemyAttackEnabled = false; autoFire = false;
+      const btn = document.getElementById('rangeVisBtn');
+      const out = { inGeneral: !!btn.closest('.drawer-tab-panel[data-tab="general"]'), label: btn.textContent, def: rangeVisGroup.visible };
+      queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'ATR' }); window.__step(10);
+      out.swap = { pulses: rangeSwapPulses.length, inScene: rangeSwapPulses.every((p) => p.group.visible && p.group.parent === scene), group: rangeVisGroup.visible };
+      window.__step(90); out.swapEnd = rangeSwapPulses.length;
+      btn.click(); window.__step(2);
+      out.on = { vis: rangeVisGroup.visible, label: btn.textContent, saved: localStorage.getItem('bm.rangeVis.v1') };
+      btn.click(); window.__step(2);
+      out.off = { vis: rangeVisGroup.visible, saved: localStorage.getItem('bm.rangeVis.v1') };
+      return out;
+    });
+    check('射程円: 既定では出さず、設定の「一般」のボタンで切り替えて保存する', r.inGeneral && /OFF/.test(r.label) && !r.def && r.on.vis && /ON/.test(r.on.label) && r.on.saved === 'on' && !r.off.vis && r.off.saved === 'off', r);
+    check('射程円: OFF でも武器交換の直後の演出は出て、終わると消える', r.swap.pulses === 1 && r.swap.inScene && !r.swap.group && r.swapEnd === 0, r);
+    check('射程円: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 53. 長押し中に指がずれても安定射撃モードに入る・メインが射程外ならサブターゲットを撃つ ---
   if (want('53')) {
     const { page, errors, ctx } = await openPage(browser);

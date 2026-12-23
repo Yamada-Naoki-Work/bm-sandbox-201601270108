@@ -1,3 +1,6 @@
+Ver.1.02.00258.20261223_15-18-06
+- The range circles around your mech are now an option and are off by default (Settings, General tab: Range circles). The choice is saved on the device. The button was moved there from the HUD row at the top right. The circle that spreads out right after a weapon swap is still always shown.
+
 Ver.1.02.00257.20261223_15-12-18
 - The out-of-range brackets now have a very small triangle. Too far: inside the bracket, pointing inward. Too close: outside the bracket, pointing outward. The brackets start slightly farther from the lock-on circle to make room for it.
 
