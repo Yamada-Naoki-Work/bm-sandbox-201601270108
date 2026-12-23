@@ -3151,7 +3151,7 @@ async function openPage(browser, opts = {}) {
       mech.shieldDelay = 0; window.__step(3); v.push(fx.ball.visible); window.__step(90); v.push(fx.ball.visible, mech.shield === 400);
       out.vis = v;
       const hues = [1, 0.75, 0.5, 0.25, 0].map((t) => { const h = { h: 0, s: 0, l: 0 }; getShieldColor(t).getHSL(h); return Math.round(h.h * 360); }); out.hues = hues;
-      // 当たりの半径: シールドがあるときは球、カバー中・割れたあとは機体
+      // 当たりの半径
       fresh(); const rad = () => getUnitHitRadius(mech); out.radius = [rad()]; const oC = isCoverActive; isCoverActive = () => true; out.radius.push(rad()); isCoverActive = oC; mech.shield = 0; out.radius.push(rad());
       // 本物の弾（自機の ATR と AR → ライバル機）: シールド・方向・直撃と爆風
       const shoot = (code, sh, side, yaw) => {
@@ -3164,7 +3164,7 @@ async function openPage(browser, opts = {}) {
         for (let i = 0; i < 30; i++) { e.mech.vel.set(0, 0, 0); updateProjectiles(1 / 60); }
         return [sh - e.mech.shield, 800 - e.hp].map((x) => Math.round(x));
       };
-      try { out.shots = { missBody: shoot('AR', 0, 3, 0), hitShield: shoot('AR', 400, 3, 0), atrBack: shoot('ATR', 0, 0.72, 0), atrFront: shoot('ATR', 0, 0.72, Math.PI), atrShield: shoot('ATR', 1, 0.72, 0) }; } catch (e) { out.shotErr = e.message; }
+      try { out.shots = { missBody: shoot('AR', 0, 3, 0), missShield: shoot('AR', 400, 3, 0), hitShield: shoot('AR', 400, 0.72, 0), atrBack: shoot('ATR', 0, 0.72, 0), atrFront: shoot('ATR', 0, 0.72, Math.PI), atrShield: shoot('ATR', 1, 0.72, 0) }; } catch (e) { out.shotErr = e.message; }
       // 撃破と再出撃
       fresh(); mech.shield = 0; damagePlayer(300, null, 0, V(0, -1)); out.dead = mech.isDestroyed; window.__step(3); out.hidden = !mech.shieldFx.ball.visible; window.__step(Math.ceil(6.2 * 60)); out.back = [mech.isDestroyed, mech.shield, mech.hp];
       out.arc = +shieldArcFill.style.strokeDashoffset;
@@ -3176,8 +3176,8 @@ async function openPage(browser, opts = {}) {
     check('アーマー: 弾とブレードは正面1倍・真横1.5倍・背面3倍で滑らか、爆発と衝突は常に1倍', eq(r.bullet, [100, 150, 300]) && eq(r.meleeDir, [100, 150, 300]) && eq(r.blast, [100, 100, 100]) && eq(r.crash, [100, 100, 100]) && r.smooth && Math.abs(r.rivalBack - 300) < 0.01, r);
     check('シールド: 被弾から4秒で回復が始まり、1.5秒で全快。途中で受けると待ち直す', Math.abs(r.regen.start - 4) < 0.1 && Math.abs(r.regen.full - 5.5) < 0.12 && r.restart === 200, { regen: r.regen, restart: r.restart });
     check('シールド: ふだんは見えず、被弾で一瞬、回復中は見える。色は青から赤へ緑を通らず変わる', JSON.stringify(r.vis) === '[false,true,false,true,false,true]' && r.hues[0] > 190 && r.hues.slice(1, 4).every((h, i) => h > r.hues[i] || h < 20) && (r.hues[4] < 5 || r.hues[4] > 355), { vis: r.vis, hues: r.hues });
-    check('シールド: 当たりは機体より大きい球。カバー中と割れたあとは機体と同じ', r.radius[0] === 2.5 && r.radius[1] === 1.35 && r.radius[2] === 1.35, r.radius);
-    check('実際の弾: それた弾もシールドの球なら当たる。ATR の直撃は背面なら一撃・正面は1倍、シールドが1でも残っていれば防ぐ', !r.shotErr && r.shots.missBody[1] === 0 && r.shots.hitShield[0] === 0 + 67 && r.shots.hitShield[1] === 0 && r.shots.atrBack[1] === 800 && r.shots.atrFront[1] > 300 && r.shots.atrShield[1] === 0, { shots: r.shots, err: r.shotErr });
+    check('シールド: 当たりの範囲は機体と同じ。カバー中も割れたあとも変わらない', r.radius[0] === 1.35 && r.radius[1] === 1.35 && r.radius[2] === 1.35, r.radius);
+    check('実際の弾: 機体をそれた弾はシールドにも当たらない。ATR の直撃は背面なら一撃・正面は1倍、シールドが1でも残っていれば防ぐ', !r.shotErr && r.shots.missBody[1] === 0 && r.shots.missShield[0] === 0 && r.shots.hitShield[0] > 0 && r.shots.hitShield[1] === 0 && r.shots.atrBack[1] === 800 && r.shots.atrFront[1] > 300 && r.shots.atrShield[1] === 0, { shots: r.shots, err: r.shotErr });
     check('アーマー: 0 で撃破、シールドは消え、再出撃で両方満タン', r.dead && r.hidden && eq(r.back.slice(1), [400, 800]) && !r.back[0], r);
     check('シールド: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

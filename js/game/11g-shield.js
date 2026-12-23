@@ -2,7 +2,8 @@
 // 11g-shield.js
 // メサイアの HP の2層構造: バリスティックシールド（回復する）とアーマー（m.hp / e.hp。回復しない）
 //  - 対象はメサイア（自機・ライバル機・対人VS の相手）。地上の敵メカとドローンは従来の HP だけ
-//  - シールド: 機体を中心とした球（SHIELD_RADIUS）で弾を受ける。カバー中は機体に沿って縮む（被弾の範囲は機体と同じ）。
+//  - シールド: 機体を包む球（SHIELD_RADIUS）。手足の動きが収まり、腕の銃の銃口は外へ突き出る大きさ。
+//      弾を受ける範囲は、機体の被弾の半径（hitRadius）と大きい方。いまの値では機体と同じで、カバー中も変わらない。
 //      0 になったときの余ったダメージはアーマーへ通さない。最後の被弾から SHIELD_REGEN_DELAY 秒で回復が始まり、SHIELD_REGEN_TIME 秒で全快する速さで戻る
 //  - アーマー: 弾とブレードは、受けた方向（上半身の向きが基準）で倍率が滑らかに変わる。正面 1倍 → 真横 1.5倍 → 背面 3倍（ARMOR_BACK_MUL）
 //      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
@@ -20,7 +21,7 @@ function resetMechDefense(m) {
   if (m.shieldFx) { m.shieldFx.prev = m.shield; m.shieldFx.flash = 0; m.shieldFx.regen = 0; m.shieldFx.spot = 0; }
 }
 
-// 弾を受ける球の半径。u: 敵ユニット（e）か機体（m）。シールドがあるメサイアは機体より大きい
+// 弾を受ける球の半径。u: 敵ユニット（e）か機体（m）。シールドを hitRadius より大きくしたときだけ、シールドの間は広がる（カバー中は広げない）
 function getUnitHitRadius(u) {
   const m = u.mech || u;
   if (m.shield > 0 && !isCoverActive(m)) return Math.max(u.hitRadius, MECH_PARAMS.SHIELD_RADIUS);
@@ -68,7 +69,9 @@ const SHIELD_FLASH_ALPHA = 0.5;
 const SHIELD_REGEN_ALPHA = 0.26;      // 回復中の濃さ
 const SHIELD_LOCAL_ALPHA_MUL = 0.55;  // 自機のシールドは照準に重なるので薄くする
 const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
-const SHIELD_COVER_RADIUS = 1.6;      // カバー中（機体に沿って縮んだとき）の見た目の半径（m）
+const SHIELD_CENTER_DROP = 0.2;       // 球の中心を胴の中心（TORSO_CORE_Y）から下げる距離（m）。足先まで入れるため
+const SHIELD_CENTER_BACK = 0.15;       // 球の中心を背中側へずらす距離（m）。背中の噴射口まで入れ、左右の銃口を前へ出すため
+const SHIELD_HEIGHT_MUL = 1.22;       // 縦の伸び。横幅は銃口が出る大きさのまま、頭と足を入れる
 const SHIELD_FULL_COLOR = 'sky-400';
 const SHIELD_EMPTY_COLOR = 'red-500';
 
@@ -144,7 +147,7 @@ function getMechShieldFx(m) {
     return sp;
   };
   m.shieldFx = { ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
-    prev: m.shield, flash: 0, regen: 0, spot: 0, dir: new THREE.Vector3(0, 0, 1), radius: MECH_PARAMS.SHIELD_RADIUS };
+    prev: m.shield, flash: 0, regen: 0, spot: 0, dir: new THREE.Vector3(0, 0, 1) };
   return m.shieldFx;
 }
 
@@ -163,7 +166,7 @@ function updateMechShieldFx(m, dt) {
     fx.ball.visible = fx.glow.visible = false;
     return;
   }
-  const cx = m.pos.x, cy = m.pos.y + TORSO_CORE_Y, cz = m.pos.z;
+  const cx = m.pos.x + Math.sin(m.yaw) * SHIELD_CENTER_BACK, cy = m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z + Math.cos(m.yaw) * SHIELD_CENTER_BACK;
   fx.flash = Math.max(0, fx.flash - dt);
   fx.spot = Math.max(0, fx.spot - dt);
   fx.regen = Math.max(0, fx.regen - dt);
@@ -178,8 +181,7 @@ function updateMechShieldFx(m, dt) {
     }
   }
   fx.prev = m.shield;
-  const r = isCoverActive(m) ? SHIELD_COVER_RADIUS : MECH_PARAMS.SHIELD_RADIUS;
-  fx.radius += (r - fx.radius) * (1 - Math.exp(-dt * 14));
+  const r = MECH_PARAMS.SHIELD_RADIUS;
   const ratio = m.shieldMax > 0 ? m.shield / m.shieldMax : 0;
   const f = fx.flash / SHIELD_FLASH_TIME;
   const own = m.isLocal ? SHIELD_LOCAL_ALPHA_MUL : 1;
@@ -188,14 +190,14 @@ function updateMechShieldFx(m, dt) {
   fx.glow.visible = fx.spot > 0;
   if (!fx.ball.visible && !fx.glow.visible) return;
   const color = getShieldColor(ratio);
-  const size = fx.radius * 2 * (1 + 0.05 * f);
+  const size = r * 2 * (1 + 0.05 * f);
   fx.ball.position.set(cx, cy, cz);
-  fx.ball.scale.set(size, size, 1);
+  fx.ball.scale.set(size, size * SHIELD_HEIGHT_MUL, 1);
   fx.ball.material.color.copy(color);
   fx.ball.material.opacity = alpha;
   const g = fx.spot / SHIELD_FLASH_TIME;
-  fx.glow.position.set(cx + fx.dir.x * fx.radius * 0.95, cy, cz + fx.dir.z * fx.radius * 0.95);
-  fx.glow.scale.set(1.6 + (1 - g) * 1.2, 1.6 + (1 - g) * 1.2, 1);
+  fx.glow.position.set(cx + fx.dir.x * r * 0.95, cy, cz + fx.dir.z * r * 0.95);
+  fx.glow.scale.set(r * (0.75 + (1 - g) * 0.6), r * (0.75 + (1 - g) * 0.6), 1);
   fx.glow.material.color.copy(color);
   fx.glow.material.opacity = 0.8 * g * own;
 }

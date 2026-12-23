@@ -1,3 +1,7 @@
+Ver.1.02.00265.20261223_18-24-32
+- The shield is much smaller (radius 2.5 m to 1.1 m): it now wraps the mech's range of motion, and the gun muzzles stick out through it.
+- Because of this, shots that narrowly miss the mech no longer hit the shield. The hit area is the same as the mech's, in and out of cover.
+
 Ver.1.02.00264.20261223_16-43-40
 - Two-layer HP for Messiahs (you, the rival and your opponent in versus). Ground enemies and drones are unchanged.
 - Ballistic Shield (400): a sphere slightly larger than the mech that takes hits first. Normally invisible; it shows for a moment when hit and while recovering, and changes smoothly from blue to red as it runs out. Recovery starts 4 seconds after the last hit and takes 1.5 seconds from empty to full. Damage beyond what is left of the shield does not reach the armor. While in cover the shield shrinks to the shape of the mech.

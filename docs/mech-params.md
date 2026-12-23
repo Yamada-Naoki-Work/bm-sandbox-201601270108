@@ -145,6 +145,6 @@
 | アーマーの最大値（次の出撃から） `ARMOR_MAX` | 800 |
 | 背面から受けたときの倍率 `ARMOR_BACK_MUL` | 3 |
 | シールドの最大値（次の出撃から） `SHIELD_MAX` | 400 |
-| シールドの半径（m） `SHIELD_RADIUS` | 2.5 |
+| シールドの半径（m、機体の動きが収まり銃口は出る大きさ） `SHIELD_RADIUS` | 1.1 |
 | 被弾してから回復が始まるまで（秒） `SHIELD_REGEN_DELAY` | 4 |
 | 0 から全快するまで（秒） `SHIELD_REGEN_TIME` | 1.5 |
