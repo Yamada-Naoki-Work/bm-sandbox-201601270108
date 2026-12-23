@@ -1047,6 +1047,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 .mech-gauge-line { opacity: var(--hud-a-gauge, 0.8); fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
+/* 円環の内側の塗り。アーマーの線（半径21）が読めるように、少し小さい円にする */
+.mech-gauge-core { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-orange-500)); }
 .mech-gauge-dot { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-sky-200)); }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
@@ -1076,7 +1078,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
   dominant-baseline: central;
-  fill: rgb(var(--c-orange-400));
+  fill: rgb(var(--c-white));   /* オレンジの塗りの上なので白 */
   stroke: rgb(var(--c-slate-950));
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -1085,7 +1087,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   transition: fill 0.15s ease;
 }
 .armor-arc-pct.low {
-  fill: rgb(var(--c-alert-red-soft));
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 

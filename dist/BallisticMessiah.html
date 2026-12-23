@@ -1066,6 +1066,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 .mech-gauge-line { opacity: var(--hud-a-gauge, 0.8); fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
+/* 円環の内側の塗り。アーマーの線（半径21）が読めるように、少し小さい円にする */
+.mech-gauge-core { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-orange-500)); }
 .mech-gauge-dot { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-sky-200)); }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
@@ -1095,7 +1097,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
   dominant-baseline: central;
-  fill: rgb(var(--c-orange-400));
+  fill: rgb(var(--c-white));   /* オレンジの塗りの上なので白 */
   stroke: rgb(var(--c-slate-950));
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -1104,7 +1106,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   transition: fill 0.15s ease;
 }
 .armor-arc-pct.low {
-  fill: rgb(var(--c-alert-red-soft));
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 
@@ -3264,6 +3265,7 @@ body.killcam .reticle-box { visibility: hidden; }
       <path id="mechGaugeLine" class="mech-gauge-line" />
       <circle id="mechGaugeDot" class="mech-gauge-dot" r="1.6" />
       <g id="mechGaugeRing">
+        <circle id="mechGaugeCore" class="mech-gauge-core" r="18" />
         <path id="shieldArcBg" class="armor-arc-bg" />
         <path id="shieldArcFill" class="armor-arc-fill" />
         <path id="armorArcBg" class="armor-arc-bg" />
@@ -3495,7 +3497,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00273.20261223_19-57-49</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00274.20261223_20-03-38</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

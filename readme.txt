@@ -1,3 +1,6 @@
+Ver.1.02.00274.20261223_20-03-38
+- The inside of the shield and armor rings is filled with orange at 80% opacity. The armor percentage is now white so it stays readable.
+
 Ver.1.02.00273.20261223_19-57-49
 - The shield and armor rings now trail slightly behind your mech and the camera on a spring, and swing back into place. The connector line stays attached to the mech and stretches.
 
