@@ -21,16 +21,16 @@ const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
-// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。12時から時計回りに一周、外周の円環＝シールド、内側の円グラフ＝アーマー。
+// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。12時から一周、外周の円環＝シールド（反時計回りの線なので、減るときは12時から時計回りに欠ける）、内側の円グラフ＝アーマー（時計回りの線。逆に欠ける）。
 // 円グラフは、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .armor-pie とそろえる）
 const ARMOR_PIE_RADIUS = 22;
 const ARMOR_ARC_RADIUS = ARMOR_PIE_RADIUS / 2;
 const SHIELD_GAUGE_WIDTH = 5;                // シールドの円環の太さ（css の .shield-ring とそろえる）。値が変わっているあいだは +1
 const SHIELD_ARC_RADIUS = 27.5;
 const SHIELD_ARC_OUTER = SHIELD_ARC_RADIUS + SHIELD_GAUGE_WIDTH / 2;   // 円環の外側の縁
-const describeRing = (r) => `M 0 ${-r} A ${r} ${r} 0 1 1 0 ${r} A ${r} ${r} 0 1 1 0 ${-r}`;
+const describeRing = (r, sweep = 1) => `M 0 ${-r} A ${r} ${r} 0 1 ${sweep} 0 ${r} A ${r} ${r} 0 1 ${sweep} 0 ${-r}`;
 const armorArcPath = describeRing(ARMOR_ARC_RADIUS);
-const shieldArcPath = describeRing(SHIELD_ARC_RADIUS);
+const shieldArcPath = describeRing(SHIELD_ARC_RADIUS, 0);
 shieldArcBg.setAttribute('d', shieldArcPath);
 shieldArcFill.setAttribute('d', shieldArcPath);
 armorArcDamage.setAttribute('d', armorArcPath);

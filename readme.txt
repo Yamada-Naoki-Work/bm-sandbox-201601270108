@@ -1,3 +1,6 @@
+Ver.1.02.00282.20261223_21-32-11
+- The shield ring now drains the other way round: it empties clockwise from the top. The armor pie is unchanged.
+
 Ver.1.02.00281.20261223_21-20-14
 - Prototype: "Fit to your fingers" in Controls. Your partner Shion asks for an action (look around, move forward, dodge, jump, fall back, stop) without naming the gesture, and the way you respond becomes the setting for taps, flicks, swipes and holds.
 - It learns flick time, length, speed and tilt, tap wobble and hold time, within safe limits. At the end it compares the standard settings with yours, and you choose whether to apply them.
