@@ -1,3 +1,6 @@
+Ver.1.02.00244.20261223_10-06-47
+- Startup: the screen is completely black for the first 0.5 seconds, then the notice fades in (0.3 s). The notice accepts a tap once it is fully shown, stays for 3 seconds and fades out to the title as before.
+
 Ver.1.02.00243.20261223_10-04-22
 - Startup: the notice screen no longer fades in; it is shown from the first frame and accepts a tap right away. It still stays for 3 seconds and fades out to the title.
 

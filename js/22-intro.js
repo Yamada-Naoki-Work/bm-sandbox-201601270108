@@ -1,7 +1,8 @@
 // ============================================================================
 // 22-intro.js
-// 起動画面: 注意（#bootNotice）→ タイトル（#titleScreen）→ メインメニュー。起動したときだけ（メニューへ戻るときは出さない）
-//  - 注意: 起動直後から出ている（フェードインなし。index.html で最初から .shown）→ タップか 3秒で 0.3秒かけて消え、タイトルへ
+// 起動画面: 黒い画面（0.5秒）→ 注意（#bootNotice）→ タイトル（#titleScreen）→ メインメニュー。起動したときだけ（メニューへ戻るときは出さない）
+//  - 黒い画面: 何も出さず真っ黒（#000000）。タップは受け付けない
+//  - 注意: 0.3秒で表示 → 表示しきってからタップか 3秒で 0.3秒かけて消え、タイトルへ
 //  - タイトル: フェードで表示、「TAP TO START」がゆっくり点滅、下端にバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
 //  - メインメニューとゲーム本体の読み込みは裏で進む（NOW LOADING はメニューに出たまま）
 //  - テストは window.BM_SKIP_INTRO = true で飛ばす（tests/smoke.js の openPage）
@@ -10,8 +11,9 @@
 // ============================================================================
 'use strict';
 
-const INTRO_NOTICE_FADE = 0.3;   // 注意が消える時間（秒）。css の .boot-notice と同じ
-const INTRO_NOTICE_HOLD = 3.0;   // 注意を出しておく時間（秒）
+const INTRO_BLACK_HOLD = 0.5;    // 起動直後の黒い画面（秒）。画面に黒が出た時刻（index.html の BM_BOOT_AT）から数える
+const INTRO_NOTICE_FADE = 0.3;   // 注意の表示・消える時間（秒）。css の .boot-notice と同じ
+const INTRO_NOTICE_HOLD = 3.0;   // 注意を出しておく時間（秒、表示しきってから）
 const INTRO_TITLE_FADE = 0.6;    // タイトルの表示・消える時間（秒）。css の .title-screen と同じ
 
 const introState = { stage: 'idle', timer: 0, startedAt: 0, readyAt: 0 };
@@ -56,15 +58,24 @@ function introToMenu() {
   introHide(introEl('titleScreen'), INTRO_TITLE_FADE, () => { back.classList.add('gone'); introState.stage = 'done'; });
 }
 
+function introShowNotice() {
+  if (introState.stage !== 'black') return;
+  introState.stage = 'notice';
+  introState.startedAt = Date.now();
+  introState.readyAt = introState.startedAt + INTRO_NOTICE_FADE * 1000;
+  introEl('introBackdrop').classList.remove('boot-black');
+  introShow(introEl('bootNotice'));
+  introState.timer = setTimeout(introToTitle, (INTRO_NOTICE_FADE + INTRO_NOTICE_HOLD) * 1000);
+}
+
 function startIntro() {
   const notice = introEl('bootNotice'), title = introEl('titleScreen');
   if (!notice || !title) return;
   notice.addEventListener('click', introToTitle);
   title.addEventListener('click', introToMenu);
-  introState.stage = 'notice';
-  introState.startedAt = Date.now();
-  introState.readyAt = introState.startedAt;
-  introState.timer = setTimeout(introToTitle, INTRO_NOTICE_HOLD * 1000);
+  introState.stage = 'black';
+  const passed = Math.max(0, Date.now() - (window.BM_BOOT_AT || Date.now()));   // 読み込みで既に黒かった分は引く
+  introState.timer = setTimeout(introShowNotice, Math.max(0, INTRO_BLACK_HOLD * 1000 - passed));
 }
 
 // すぐにメインメニューを出す（テスト用）

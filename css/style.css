@@ -2331,8 +2331,10 @@ body.killcam .reticle-box { visibility: hidden; }
    黒い下地（.intro-backdrop）は読み込みの最初から出ていて、タイトルが消えるときに一緒に消える（途中でメニューが透けて見えないように） */
 .intro-backdrop {
   position: fixed; inset: 0; z-index: 8999; background: rgb(var(--c-intro-black));
-  transition: opacity 0.6s ease;
+  transition: opacity 0.6s ease, background-color 0.3s ease;
 }
+/* 起動直後の 0.5秒は真っ黒（#000000）。注意のフェードインと一緒に intro-black へ移る */
+.intro-backdrop.boot-black { background: rgb(var(--c-black)); }
 .intro-backdrop.fading { opacity: 0; }
 .intro-backdrop.gone { display: none; }
 .boot-notice, .title-screen {
@@ -2345,7 +2347,7 @@ body.killcam .reticle-box { visibility: hidden; }
 .boot-notice.shown, .title-screen.shown { opacity: 1; visibility: visible; }
 .boot-notice.gone, .title-screen.gone { display: none; }
 .boot-notice { transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
-.boot-notice.shown { transition: none; }   /* 起動直後はフェードインせず、最初から出ている */
+.boot-notice.shown { transition: opacity 0.3s ease, visibility 0s; }
 .title-screen { transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
 .title-screen.shown { transition: opacity 0.6s ease, visibility 0s; }
 .boot-notice-inner { width: min(360px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
