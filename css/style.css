@@ -1107,11 +1107,11 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
 /* 外側の円の縁（シールドが減った所でも、円の大きさが分かるように） */
 .mech-gauge-rim { fill: none; stroke: rgb(var(--c-slate-400)); stroke-width: 1; opacity: 0.5; }
-/* 円は、半径の半分の円を半径と同じ太さの線で描いて扇形に減らす（13-hud-arcs.js の SHIELD_PIE_RADIUS・ARMOR_PIE_RADIUS とそろえる） */
+/* 円は、半径の半分の円を半径と同じ太さの線で描いて扇形に減らす（シールド）。アーマーは輪。太さは 13-hud-arcs.js の SHIELD_PIE_RADIUS・ARMOR_RING_WIDTH とそろえる */
 .shield-pie { fill: none; stroke-width: 30; }
-.armor-pie { fill: none; stroke-width: 15; }
-.armor-pie.low-armor-blink { animation: armorPieLowBlink 0.5s steps(2, end) infinite; }
-@keyframes armorPieLowBlink {   /* 赤のまま、はっきり明滅させる */
+.armor-ring { fill: none; stroke-width: 5; }
+.armor-ring.low-armor-blink { animation: armorRingLowBlink 0.5s steps(2, end) infinite; }
+@keyframes armorRingLowBlink {   /* 赤のまま、はっきり明滅させる */
   0% { stroke-opacity: 0.8; }
   100% { stroke-opacity: 0; }
 }

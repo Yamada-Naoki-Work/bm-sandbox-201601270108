@@ -1,3 +1,6 @@
+Ver.1.02.00293.20261223_23-44-48
+- The shield gauge fades out over a shorter distance from its edge, and the armor gauge is now a solid ring with no gradient.
+
 Ver.1.02.00292.20261223_23-39-22
 - The armor gauge is ring-like again: it fades out toward its center, the same way as the shield. Sizes are unchanged.
 

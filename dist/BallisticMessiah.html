@@ -1126,11 +1126,11 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
 /* 外側の円の縁（シールドが減った所でも、円の大きさが分かるように） */
 .mech-gauge-rim { fill: none; stroke: rgb(var(--c-slate-400)); stroke-width: 1; opacity: 0.5; }
-/* 円は、半径の半分の円を半径と同じ太さの線で描いて扇形に減らす（13-hud-arcs.js の SHIELD_PIE_RADIUS・ARMOR_PIE_RADIUS とそろえる） */
+/* 円は、半径の半分の円を半径と同じ太さの線で描いて扇形に減らす（シールド）。アーマーは輪。太さは 13-hud-arcs.js の SHIELD_PIE_RADIUS・ARMOR_RING_WIDTH とそろえる */
 .shield-pie { fill: none; stroke-width: 30; }
-.armor-pie { fill: none; stroke-width: 15; }
-.armor-pie.low-armor-blink { animation: armorPieLowBlink 0.5s steps(2, end) infinite; }
-@keyframes armorPieLowBlink {   /* 赤のまま、はっきり明滅させる */
+.armor-ring { fill: none; stroke-width: 5; }
+.armor-ring.low-armor-blink { animation: armorRingLowBlink 0.5s steps(2, end) infinite; }
+@keyframes armorRingLowBlink {   /* 赤のまま、はっきり明滅させる */
   0% { stroke-opacity: 0.8; }
   100% { stroke-opacity: 0; }
 }
@@ -3366,22 +3366,15 @@ body.killcam .reticle-box { visibility: hidden; }
 
     <!-- 自機から鍵形の線で引き出す円環のゲージ（外側の円＝シールド、内側の円＝アーマー、下辺に両方の%）。位置は 15-overlay2d.js の updateMechGauge -->
     <svg class="mech-gauge" id="mechGauge" style="visibility: hidden">
-      <!-- 外側の円＝シールド（いまのシールドの色。中心へ向かって透明）、内側の小さい円＝アーマー（同じく中心へ向かって透明） -->
+      <!-- 外側の円＝シールド（いまのシールドの色。縁から内側へ短く透明になる）、内側の輪＝アーマー（1色） -->
       <defs>
         <radialGradient id="shieldPieFade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="30">
-          <stop offset="0" stop-color="#fff" stop-opacity="0" />
+          <stop offset="0.62" stop-color="#fff" stop-opacity="0" />
           <stop offset="1" stop-color="#fff" stop-opacity="1" />
         </radialGradient>
         <!-- 縁の外は 1 のままなので、光彩は切れない -->
         <mask id="shieldPieMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
           <rect x="-90" y="-90" width="180" height="180" fill="url(#shieldPieFade)" />
-        </mask>
-        <radialGradient id="armorPieFade" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="15">
-          <stop offset="0" stop-color="#fff" stop-opacity="0" />
-          <stop offset="1" stop-color="#fff" stop-opacity="1" />
-        </radialGradient>
-        <mask id="armorPieMask" maskUnits="userSpaceOnUse" x="-90" y="-90" width="180" height="180">
-          <rect x="-90" y="-90" width="180" height="180" fill="url(#armorPieFade)" />
         </mask>
       </defs>
       <g id="mechGaugeBody">
@@ -3391,7 +3384,7 @@ body.killcam .reticle-box { visibility: hidden; }
         <g id="mechGaugeRing">
           <circle class="mech-gauge-rim" r="29.5" />
           <g mask="url(#shieldPieMask)"><path id="shieldArcFill" class="shield-pie" /></g>
-          <g mask="url(#armorPieMask)"><path id="armorArcFill" class="armor-pie" /></g>
+          <path id="armorArcFill" class="armor-ring" />
         </g>
       </g>
       <!-- 文字は1つずつ HUDエディタで動かせる（位置は 07b-hud-layout.js の svg。円と一緒に動く） -->
@@ -3625,7 +3618,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00292.20261223_23-39-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00293.20261223_23-44-48</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6310,7 +6303,7 @@ closeHintBtn.addEventListener('click', (e) => {
 // ============================================================================
 // 13-hud-arcs.js
 // 円弧HUD（装甲・ブースト等）と曲面レティクルHUD
-// 主な定義: describeArc, ARC_RADIUS, SHIELD_PIE_RADIUS, ARMOR_PIE_RADIUS, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
+// 主な定義: describeArc, ARC_RADIUS, SHIELD_PIE_RADIUS, ARMOR_RING_OUTER, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -6330,13 +6323,15 @@ const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
-// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。外側の円＝シールド、内側の少し小さい円＝アーマー。
+// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。外側の円＝シールド、内側の輪＝アーマー。
 // どちらも12時から扇形に減る（シールドは反時計回りの線なので12時から時計回りに欠け、アーマーはその逆に欠ける）。
-// 扇形は、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .shield-pie・.armor-pie とそろえる）
+// 扇形は、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .shield-pie とそろえる。アーマーは .armor-ring）
 const SHIELD_PIE_RADIUS = 30;
-const ARMOR_PIE_RADIUS = 15;
+const ARMOR_RING_OUTER = 15;                              // アーマーの輪の外側の縁
+const ARMOR_RING_WIDTH = 5;
+const ARMOR_RING_RADIUS = ARMOR_RING_OUTER - ARMOR_RING_WIDTH / 2;
 const describeRing = (r, sweep = 1) => `M 0 ${-r} A ${r} ${r} 0 1 ${sweep} 0 ${r} A ${r} ${r} 0 1 ${sweep} 0 ${-r}`;
-const armorArcPath = describeRing(ARMOR_PIE_RADIUS / 2);
+const armorArcPath = describeRing(ARMOR_RING_RADIUS);
 const shieldArcPath = describeRing(SHIELD_PIE_RADIUS / 2, 0);
 shieldArcFill.setAttribute('d', shieldArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
@@ -6359,7 +6354,7 @@ function safeArcLength(pathEl, spanDeg, radius = ARC_RADIUS) {
   }
 }
 
-const armorArcLen = safeArcLength(armorArcFill, 360, ARMOR_PIE_RADIUS / 2);
+const armorArcLen = safeArcLength(armorArcFill, 360, ARMOR_RING_RADIUS);
 const leftArcLen = safeArcLength(leftArcFill, 76);
 const rightArcLen = safeArcLength(rightArcFill, 76);
 const bottomArcLen = safeArcLength(bottomArcFill, 72);

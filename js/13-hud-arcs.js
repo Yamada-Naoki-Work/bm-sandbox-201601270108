@@ -1,7 +1,7 @@
 // ============================================================================
 // 13-hud-arcs.js
 // 円弧HUD（装甲・ブースト等）と曲面レティクルHUD
-// 主な定義: describeArc, ARC_RADIUS, SHIELD_PIE_RADIUS, ARMOR_PIE_RADIUS, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
+// 主な定義: describeArc, ARC_RADIUS, SHIELD_PIE_RADIUS, ARMOR_RING_OUTER, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -21,13 +21,15 @@ const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
-// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。外側の円＝シールド、内側の少し小さい円＝アーマー。
+// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。外側の円＝シールド、内側の輪＝アーマー。
 // どちらも12時から扇形に減る（シールドは反時計回りの線なので12時から時計回りに欠け、アーマーはその逆に欠ける）。
-// 扇形は、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .shield-pie・.armor-pie とそろえる）
+// 扇形は、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .shield-pie とそろえる。アーマーは .armor-ring）
 const SHIELD_PIE_RADIUS = 30;
-const ARMOR_PIE_RADIUS = 15;
+const ARMOR_RING_OUTER = 15;                              // アーマーの輪の外側の縁
+const ARMOR_RING_WIDTH = 5;
+const ARMOR_RING_RADIUS = ARMOR_RING_OUTER - ARMOR_RING_WIDTH / 2;
 const describeRing = (r, sweep = 1) => `M 0 ${-r} A ${r} ${r} 0 1 ${sweep} 0 ${r} A ${r} ${r} 0 1 ${sweep} 0 ${-r}`;
-const armorArcPath = describeRing(ARMOR_PIE_RADIUS / 2);
+const armorArcPath = describeRing(ARMOR_RING_RADIUS);
 const shieldArcPath = describeRing(SHIELD_PIE_RADIUS / 2, 0);
 shieldArcFill.setAttribute('d', shieldArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
@@ -50,7 +52,7 @@ function safeArcLength(pathEl, spanDeg, radius = ARC_RADIUS) {
   }
 }
 
-const armorArcLen = safeArcLength(armorArcFill, 360, ARMOR_PIE_RADIUS / 2);
+const armorArcLen = safeArcLength(armorArcFill, 360, ARMOR_RING_RADIUS);
 const leftArcLen = safeArcLength(leftArcFill, 76);
 const rightArcLen = safeArcLength(rightArcFill, 76);
 const bottomArcLen = safeArcLength(bottomArcFill, 72);
