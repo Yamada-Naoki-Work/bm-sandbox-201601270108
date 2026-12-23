@@ -1,3 +1,6 @@
+Ver.1.02.00280.20261223_21-16-29
+- The shield ring around the armor pie chart is about three times thicker.
+
 Ver.1.02.00279.20261223_20-59-38
 - The armor gauge next to your mech is now a pie chart instead of a ring. The shield stays as the outer ring.
 

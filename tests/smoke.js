@@ -3174,7 +3174,7 @@ async function openPage(browser, opts = {}) {
       fresh(); lastHandedSide = 'RIGHT'; window.__step(90); const g1 = ring(), x1 = mechX(); lastHandedSide = 'LEFT'; window.__step(90); const g2 = ring(), x2 = mechX(); lastHandedSide = 'RIGHT';
       mech.shield = 100; mech.shieldDelay = 9; mech.hp = 400.5; window.__step(2);
       const shown = (el, len) => 1 - parseFloat(el.style.strokeDashoffset) / len;
-      out.ring = { left: g1.x < x1, right: g2.x > x2, inside: [g1, g2].every((g) => g.x >= 26 && g.x <= 364), vis: g1.vis, r: [SHIELD_ARC_RADIUS, ARMOR_PIE_RADIUS], shield: shown(shieldArcFill, shieldArcLen), armor: shown(armorArcFill, armorArcLen), pct: armorArcPct.textContent };
+      out.ring = { left: g1.x < x1, right: g2.x > x2, inside: [g1, g2].every((g) => g.x >= 30 && g.x <= 360), vis: g1.vis, r: [SHIELD_ARC_RADIUS, ARMOR_PIE_RADIUS], shield: shown(shieldArcFill, shieldArcLen), armor: shown(armorArcFill, armorArcLen), pct: armorArcPct.textContent };
       // 変わっているあいだは赤い光彩で点滅、落ち着くと 0.8 のまま光彩なし。変わっていない側は点滅しない
       window.__step(90); const seen = new Set(); out.ring.rest = [+shieldArcFill.style.opacity, +armorArcFill.style.opacity, shieldArcFill.style.filter];
       mech.shield = 90; for (let i = 0; i < 20; i++) { window.__step(1); seen.add(+shieldArcFill.style.opacity); if (+armorArcFill.style.opacity !== 0.8) out.ring.other = true; }

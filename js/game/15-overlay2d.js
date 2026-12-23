@@ -798,13 +798,13 @@ function updateMechGauge(cssW, cssH) {
   if (appeared) mechGaugeView.side = target;
   mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
   const layout = getHudPart('gauge');   // 位置・大きさ（07b-hud-layout.js）
-  const s = mechGaugeView.side, r = SHIELD_ARC_RADIUS * layout.s;
+  const s = mechGaugeView.side, r = SHIELD_ARC_OUTER * layout.s;
   const mx = (_mgV.x * 0.5 + 0.5) * cssW, my = (-_mgV.y * 0.5 + 0.5) * cssH;
   const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
   const pad = r + MECH_GAUGE_MARGIN;
   updateMechGaugeLag(mx, my, cssW, dt, appeared || hudEditor.open);
   const ax = mx + s * body, ay = my;
-  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_RADIUS) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
+  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_OUTER) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
   const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG + layout.y + mechGaugeLag.y, pad, cssH - pad);
   const dir = (layout.x || layout.y ? cx - mechGaugeLag.x - ax : s) < 0 ? -1 : 1;
   const ex = cx - dir * r;                                                  // 円環の縁

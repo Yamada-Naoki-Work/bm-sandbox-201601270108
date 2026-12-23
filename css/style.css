@@ -1113,6 +1113,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 
 /* アーマーの円グラフ: 半径の半分（11）の円を、太さ 22 の線で描いて扇形にする（13-hud-arcs.js の ARMOR_PIE_RADIUS） */
 .armor-pie { stroke-width: 22; stroke-linecap: butt; }
+.shield-ring { stroke-width: 5; stroke-linecap: butt; }   /* シールドの円環の太さ（SHIELD_GAUGE_WIDTH） */
 .arc-damage.armor-pie.flashing { animation-name: armorPieDamageBlink; }
 @keyframes armorPieDamageBlink {
   0% { stroke: rgb(var(--c-white)); stroke-opacity: 0.8; }
