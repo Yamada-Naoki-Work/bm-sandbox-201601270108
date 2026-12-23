@@ -3203,7 +3203,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00253.20261223_14-40-45</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00254.20261223_14-55-19</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -34210,24 +34210,81 @@ function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
   ctx.restore();
 }
 
+// ---- ロックオン中の相手が武器の射程（最小〜最大）の外にいるときの表示。左右の武器で別々に判定する --------------------
+//   ◇ : 射程外の腕の側の半分（左腕＝左半分、右腕＝右半分）を半透明のオレンジにする
+//   ( ) : 射程外の腕の側だけ、レティクルの円（ロックオン範囲円）の外側に半透明のオレンジで出す。左腕「(」、右腕「)」
+//         近すぎ・遠すぎのどちらでも、射程から離れるほど円から遠ざかる
+const RANGE_OUT_COLOR = 'orange-400';
+const RANGE_OUT_ALPHA = 0.5;
+const RANGE_OUT_RING_PX = 32;          // レティクルの円の半径（css の .reticle-ring）
+const RANGE_OUT_GAP_PX = 6;            // 射程の境目での円とのすき間
+const RANGE_OUT_TRAVEL_PX = 36;        // いちばん遠ざかったときの移動量（武器の表示の弧に重ならない範囲）
+const RANGE_OUT_SCALE_M = 50;          // 射程からこの距離（m）離れると、移動量の約63%まで遠ざかる
+const RANGE_OUT_ARC = 0.7;             // 弧の上下の半分の角度（rad）
+const RANGE_OUT_FADE_TIME = 0.12;      // 出る・消える時間（秒）
+const rangeOutViews = { LEFT: { k: 0, off: 0 }, RIGHT: { k: 0, off: 0 }, time: 0 };
+
+// 射程（最小〜最大）から外れている距離（m）。射程内なら 0
+function getArmRangeExcess(armKey, dist) {
+  const w = WEAPONS[mech.equippedArms[armKey]];
+  return w ? Math.max(0, w.minRange - dist, dist - w.maxRange) : 0;
+}
+
+// 外れている距離 → 円から遠ざかる量（px）。離れるほど大きく、RANGE_OUT_TRAVEL_PX で頭打ち
+function getRangeOutOffsetPx(excess) {
+  return RANGE_OUT_TRAVEL_PX * (1 - Math.exp(-excess / RANGE_OUT_SCALE_M));
+}
+
+function drawRangeOutBrackets(ctx, cssW, cssH) {
+  const target = lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : null;
+  const dist = target ? target.pos.distanceTo(mech.pos) : 0;
+  const dt = THREE.MathUtils.clamp(simTime - rangeOutViews.time, 0, 0.1);
+  rangeOutViews.time = simTime;
+  const cx = cssW * layoutState.currentReticleFracX, cy = cssH * 0.5;
+  for (const key of ['LEFT', 'RIGHT']) {
+    const v = rangeOutViews[key];
+    const excess = target ? getArmRangeExcess(key, dist) : 0;
+    if (excess > 0) {
+      const off = getRangeOutOffsetPx(excess);
+      // 武器の切り替えなどで急に変わったときは滑らかに動かす
+      v.off = v.k <= 0 ? off : v.off + (off - v.off) * (1 - Math.exp(-dt * 16));
+    }
+    v.k = THREE.MathUtils.clamp(v.k + (excess > 0 ? dt : -dt) / RANGE_OUT_FADE_TIME, 0, 1);
+    if (v.k <= 0) continue;
+    const side = key === 'LEFT' ? -1 : 1, mid = side < 0 ? Math.PI : 0;
+    const arc = () => { ctx.beginPath(); ctx.arc(cx + side * v.off, cy, RANGE_OUT_RING_PX + RANGE_OUT_GAP_PX, mid - RANGE_OUT_ARC, mid + RANGE_OUT_ARC); };
+    ctx.save();
+    ctx.globalAlpha = RANGE_OUT_ALPHA * v.k;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = bmRgba('slate-950', 0.6);
+    ctx.lineWidth = 4.6;
+    arc(); ctx.stroke();
+    ctx.strokeStyle = bmCss(RANGE_OUT_COLOR);
+    ctx.lineWidth = 2.6;
+    arc(); ctx.stroke();
+    ctx.restore();
+  }
+}
+
 // suppressed: 警戒射撃でサブターゲットを撃っているあいだ（メインターゲットの◇はオレンジ・半透明）
-function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false) {
+// outL, outR: 左・右の武器の射程外か（その側の半分をオレンジ・半透明にする）
+function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false, outL = false, outR = false) {
   ctx.save();
-  ctx.globalAlpha = suppressed ? ALERT_MAIN_SUPPRESSED_ALPHA : HUD_ALPHA_MAX;
   ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (occluded) ctx.setLineDash([4, 3]);
 
-  // ◇（ロックオン成立）
-  ctx.strokeStyle = suppressed ? bmCss('orange-400') : bmCss('red-500');
-  ctx.beginPath();
-  ctx.moveTo(cx, cy - r);
-  ctx.lineTo(cx + r, cy);
-  ctx.lineTo(cx, cy + r);
-  ctx.lineTo(cx - r, cy);
-  ctx.closePath();
-  ctx.stroke();
+  // ◇（ロックオン成立）。左半分＝左の武器、右半分＝右の武器
+  for (const [side, out] of [[-1, outL], [1, outR]]) {
+    ctx.globalAlpha = suppressed ? ALERT_MAIN_SUPPRESSED_ALPHA : out ? RANGE_OUT_ALPHA : HUD_ALPHA_MAX;
+    ctx.strokeStyle = suppressed || out ? bmCss(RANGE_OUT_COLOR) : bmCss('red-500');
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + side * r, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.stroke();
+  }
 
   // 左右の照準マーカー。警戒射撃中は撃っているサブターゲットの側に出すので、ここでは出さない
   if (!suppressed) {
@@ -34514,6 +34571,7 @@ function drawOverlay2D() {
   // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
   const killcam = respawnView.active && respawnView.killer;
   if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
+  if (!killcam) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);
   for (const e of enemies) {
     if (!e.alive || killcam) continue;
@@ -34556,7 +34614,7 @@ function drawOverlay2D() {
 
     const isSub = alertFire.active && alertFire.subs.includes(e);
     if (isLocked) {
-      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible, isAlertFiring());
+      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible, isAlertFiring(), getArmRangeExcess('LEFT', dist) > 0, getArmRangeExcess('RIGHT', dist) > 0);
     } else if (isSub) {
       drawAlertSubMarker(ctx2d, sx, sy, isAlertFiringAt(e), e);
     } else {

@@ -1,3 +1,6 @@
+Ver.1.02.00254.20261223_14-55-19
+- New out-of-range display while locked on, judged separately for the left and right weapon. When the target is too close or too far for a weapon, that side's half of the center diamond turns semi-transparent orange, and an orange bracket - "(" for the left arm, ")" for the right arm - appears outside the lock-on circle. The farther the target is from the weapon's range, the farther the bracket moves away from the circle.
+
 Ver.1.02.00253.20261223_14-40-45
 - Swapping to a shorter-range weapon now releases the lock-on if the locked target was within reach before the swap and is beyond the maximum range of both arms after it. The view stays where it is. The same target is not locked again by itself; it can be locked once it is in range, after the reticle has been moved off it, or after swapping back to a weapon that reaches it.
 

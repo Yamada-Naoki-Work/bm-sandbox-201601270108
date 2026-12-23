@@ -2972,6 +2972,44 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 57. ロックオン中の射程外の表示: ◇の半分がオレンジ・円の外に ( )。左右の武器で別々 ---
+  if (want('57')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((x) => x.alive);
+      const g = document.createElement('canvas').getContext('2d');
+      const norm = (c) => { g.fillStyle = c; return g.fillStyle; };
+      const orange = norm(bmCss('orange-400')), red = norm(bmCss('red-500'));
+      const at = (L, R, d) => {
+        mech.equippedArms.LEFT = L; mech.equippedArms.RIGHT = R;
+        e.pos.set(mech.pos.x, mech.pos.y, mech.pos.z - d); lockSystem.lockedTarget = e;
+        const c = document.createElement('canvas').getContext('2d'); c.canvas.width = 390; c.canvas.height = 844;
+        for (let k = 0; k < 60; k++) { simTime += 1 / 60; drawRangeOutBrackets(c, 390, 844); }
+        // ◇の左右の色と濃さ、( ) の位置
+        const half = [], arcs = []; const oS = c.stroke, oA = c.arc; let n = 0;
+        c.stroke = function () { if (n < 2) half.push([c.strokeStyle, +c.globalAlpha.toFixed(2)]); n++; return oS.apply(this, arguments); };
+        drawLockDiamond(c, 100, 100, 13, false, false, getArmRangeExcess('LEFT', d) > 0, getArmRangeExcess('RIGHT', d) > 0);
+        c.stroke = oS; c.arc = function (x, y, rr) { arcs.push([+(x - 390 * layoutState.currentReticleFracX).toFixed(1), rr]); return oA.apply(this, arguments); };
+        drawRangeOutBrackets(c, 390, 844);
+        return { l: half[0], r: half[1], left: arcs.filter((a) => a[0] < 0).length > 0, right: arcs.filter((a) => a[0] > 0).length > 0, x: arcs.map((a) => a[0]) };
+      };
+      const out = { AR: [WEAPONS.AR.minRange, WEAPONS.AR.maxRange], none: at('AR', 'AR', 60), rightFar: at('AR', 'SG', 60), rightFarther: at('AR', 'SG', 120), leftNear: at('GR', 'AR', 30), leftNearer: at('GR', 'AR', 10), both: at('BL', 'SG', 90) };
+      lockSystem.lockedTarget = null;
+      const c = document.createElement('canvas').getContext('2d'); let n = 0; c.arc = () => n++;
+      for (let k = 0; k < 30; k++) { simTime += 1 / 60; n = 0; drawRangeOutBrackets(c, 390, 844); }
+      out.unlocked = n; out.orange = orange; out.red = red;
+      const isO = (h) => h[0] === orange && h[1] === 0.5, isR = (h) => h[0] === red && h[1] === 0.8;
+      out.color = isR(out.none.l) && isR(out.none.r) && isR(out.rightFar.l) && isO(out.rightFar.r) && isO(out.leftNear.l) && isR(out.leftNear.r) && isO(out.both.l) && isO(out.both.r);
+      return out;
+    });
+    check('射程外の表示: ◇は射程外の武器の側の半分だけ半透明のオレンジになる', r.color, r);
+    check('射程外の表示: ( ) は近すぎ・遠すぎの両方で、射程外の武器の側だけに出る。ロックオンしていないと出ない', !r.none.left && !r.none.right && !r.rightFar.left && r.rightFar.right && r.leftNear.left && !r.leftNear.right && r.both.left && r.both.right && r.unlocked === 0, r);
+    check('射程外の表示: ( ) は射程から離れるほど円から遠ざかる', Math.abs(r.rightFarther.x[0]) > Math.abs(r.rightFar.x[0]) + 5 && Math.abs(r.leftNearer.x[0]) > Math.abs(r.leftNear.x[0]) + 3, r);
+    check('射程外の表示: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 53. 長押し中に指がずれても安定射撃モードに入る・メインが射程外ならサブターゲットを撃つ ---
   if (want('53')) {
     const { page, errors, ctx } = await openPage(browser);
