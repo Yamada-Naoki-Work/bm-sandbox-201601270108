@@ -1,3 +1,6 @@
+Ver.1.02.00260.20261223_15-27-01
+- HUD elements that show a value are now all 40% opaque while the value is not changing (it was 24% to 68% depending on the element), and 80% while it changes. This covers the armor, boost and weapon gauges, the armor percentage, the L / R labels, the weapon names, the compass, the out-of-range display (brackets, half diamond, half circle) and aim markers that are waiting to fire.
+
 Ver.1.02.00259.20261223_15-24-29
 - HUD elements are now drawn at 80% opacity while the value they show is changing, and return to their normal opacity shortly after it settles. New or stronger for: left / right weapon gauges (also right after firing), the lost part of the armor and boost gauges, the armor percentage at low armor, the weapon name for 1.2 s after a swap, the out-of-range brackets while the distance changes, and the compass while the heading changes.
 

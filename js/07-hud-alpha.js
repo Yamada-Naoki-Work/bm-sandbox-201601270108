@@ -12,6 +12,7 @@
 
 const HUD_ALPHA_MIN = 0.2;
 const HUD_ALPHA_MAX = 0.8;
+const HUD_ALPHA_IDLE = 0.4;   // 値を表す HUD の、値が変わっていないときの不透明度（変わっているあいだは HUD_ALPHA_MAX。css の値もそろえる）
 
 function hudAlpha(value) {
   if (!(value > 0)) return 0;
@@ -59,7 +60,7 @@ function updateHudChange(v, value, minRate, dt, wrap = 0) {
   else v.k = Math.max(0, v.k - dt / HUD_CHANGE_FADE);
   return v.k;
 }
-// ふだんの濃さ base と上限のあいだを k で混ぜる
-function hudChangeAlpha(base, k) {
-  return base + (HUD_ALPHA_MAX - base) * k;
+// 値が変わっていないときの濃さと上限のあいだを k で混ぜる
+function hudChangeAlpha(k) {
+  return HUD_ALPHA_IDLE + (HUD_ALPHA_MAX - HUD_ALPHA_IDLE) * k;
 }

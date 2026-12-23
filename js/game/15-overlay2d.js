@@ -200,7 +200,6 @@ function drawTouchInputVisualizer(ctx) {
 // ---------------------------------------------------------------------------
 const COMPASS_ENABLED = true;
 const compassChange = { prev: NaN, hold: 0, k: 0, time: 0 };
-const COMPASS_OPACITY = 0.5;           // コンパス全体の不透明度（半透明）
 const COMPASS_TICK_COUNT = 60;
 const COMPASS_VISIBLE_HALF_DEG = 58;   // これより正面から外れた目盛りは描かない（円環の後ろ側）
 const COMPASS_FRONT_TOP_Y = 34;        // 円環の最前面（正面）の目盛り上端の画面Y(px)
@@ -252,7 +251,7 @@ const AIM_MARKER_DONE_COLOR = 'red-500';
 // 照準合わせが完了していても、ほかの射撃条件（射程・射線・リロード・ロック進行など）がそろっていない間は半透明。
 // リコイル中（外へ跳ねて戻るまで）は濃いまま。
 // 条件がそろうとすぐ撃つので、濃くなるのは一瞬で、薄くなるのは AIM_MARKER_FADE_TIME かける（撃った瞬間が見えるように）
-const AIM_MARKER_WAIT_ALPHA = 0.3;
+const AIM_MARKER_WAIT_ALPHA = HUD_ALPHA_IDLE;
 const AIM_MARKER_FADE_TIME = 0.2;
 const aimMarkerViews = { LEFT: { serial: 0 }, RIGHT: { serial: 0 } };
 
@@ -377,7 +376,7 @@ function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
 //         近すぎ・遠すぎのどちらでも、射程から離れるほど円から遠ざかる
 //   △ : 遠すぎるときは ( ) の内側に内向き（近づけ）、近すぎるときは ( ) の外側に外向き（離れろ）
 const RANGE_OUT_COLOR = 'orange-400';
-const RANGE_OUT_ALPHA = 0.5;
+const RANGE_OUT_ALPHA = HUD_ALPHA_IDLE;
 const RANGE_OUT_RING_PX = 32;          // レティクルの円の半径（css の .reticle-ring）
 const RANGE_OUT_GAP_PX = 10;           // 射程の境目での円とのすき間（内側の △ が入る幅）
 const RANGE_OUT_TRAVEL_PX = 32;        // いちばん遠ざかったときの移動量（武器の表示の弧に重ならない範囲）
@@ -422,7 +421,7 @@ function drawRangeOutBrackets(ctx, cssW, cssH) {
     const side = key === 'LEFT' ? -1 : 1, mid = side < 0 ? Math.PI : 0;
     const arc = () => { ctx.beginPath(); ctx.arc(cx + side * v.off, cy, RANGE_OUT_RING_PX + RANGE_OUT_GAP_PX, mid - RANGE_OUT_ARC, mid + RANGE_OUT_ARC); };
     ctx.save();
-    ctx.globalAlpha = hudChangeAlpha(RANGE_OUT_ALPHA, changing) * v.k;
+    ctx.globalAlpha = hudChangeAlpha(changing) * v.k;
     ctx.lineCap = 'round';
     ctx.strokeStyle = bmRgba('slate-950', 0.6);
     ctx.lineWidth = 4.6;
@@ -485,7 +484,7 @@ function drawCompassRing(ctx, cssW) {
   ctx.save();
   const compassDt = THREE.MathUtils.clamp(simTime - compassChange.time, 0, 0.1);
   compassChange.time = simTime;
-  ctx.globalAlpha = hudChangeAlpha(COMPASS_OPACITY, updateHudChange(compassChange, headingDeg, 3, compassDt, 360));   // 方位が変わっているあいだは濃く
+  ctx.globalAlpha = hudChangeAlpha(updateHudChange(compassChange, headingDeg, 3, compassDt, 360));   // 方位が変わっているあいだは濃く
   ctx.lineCap = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';

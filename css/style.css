@@ -1022,7 +1022,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   fill: none;
   stroke-width: 5.5;
   stroke-linecap: round;
-  opacity: 0.36;
+  opacity: 0.4;
   transition: stroke 0.12s ease;
 }
 #leftArcFill, #rightArcFill { stroke: rgb(var(--c-green-500)); }
@@ -1042,7 +1042,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   stroke: rgb(var(--c-orange-500));
   stroke-width: 5.5;
   stroke-linecap: round;
-  opacity: 0.24;
+  opacity: 0.4;
   transition: stroke 0.12s ease;
 }
 .armor-arc-fill.low-armor-blink {
@@ -1060,7 +1060,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--c-orange-400));
-  opacity: 0.26;
+  opacity: 0.4;
   text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
@@ -1115,7 +1115,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   font-size: 9px;
   font-weight: 900;
   fill: rgb(var(--c-slate-300));
-  fill-opacity: 0.36;
+  fill-opacity: 0.5;   /* 0.8 × 0.5 = 0.4 */
   text-anchor: middle;
   dominant-baseline: central;
   letter-spacing: 0.05em;
@@ -1137,7 +1137,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   background: rgba(var(--c-panel-bg), 0.18);
   border: 1px solid rgba(var(--c-slate-400), 0.18);
   color: rgb(var(--c-slate-50));
-  opacity: 0.38;
+  opacity: 0.4;
   text-shadow: 0 1px 2px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
@@ -1507,7 +1507,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 
 /* ロックオン中の相手が射程外の武器があるとき: 円を左右の半分に分けて描く（左半分＝左の武器、右半分＝右の武器）。
-   射程外の側だけ半透明のオレンジ（0.8 × 0.625 = 0.5。◇・( ) の RANGE_OUT_ALPHA とそろえる）。クラスは 13-combat-update.js が付ける */
+   射程外の側だけ半透明のオレンジ（0.8 × 0.5 = 0.4。◇・( ) の RANGE_OUT_ALPHA とそろえる）。クラスは 13-combat-update.js が付ける */
 .reticle-box.locked.range-out-l .reticle-ring,
 .reticle-box.locked.range-out-r .reticle-ring {
   border-color: transparent;
@@ -1534,7 +1534,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .reticle-box.locked.melee .reticle-ring::after { border-color: rgb(var(--c-orange-500)); border-style: dashed; }
 .reticle-box.locked.range-out-l .reticle-ring::before,
 .reticle-box.locked.range-out-r .reticle-ring::after {
-  opacity: 0.625;
+  opacity: 0.5;
   border-color: rgb(var(--c-orange-400));
   border-style: solid;
   background: rgba(var(--c-orange-400), 0.08);
