@@ -200,13 +200,13 @@
 | social.badge_met | 対戦 | Played |
 | social.badge_observed | 観戦 | Observed |
 | social.badge_updated | 更新 | Updated |
-| social.row_record | {w}勝 {l}敗 | {w}W {l}L |
+| social.row_record | 出撃 {n}　勝利 {w} | {n} sorties, {w} wins |
 | social.emblem_hide | この人のエンブレムを隠す | Hide this emblem |
 | social.emblem_show | この人のエンブレムを表示 | Show this emblem |
 | social.show_on_map | マップで見る | Show on map |
 | social.list_empty | まだ誰も観測していません。対戦すると、相手とその友人がここに並びます | No one observed yet. Play a match to see opponents and their friends here |
 | social.list_none | 当てはまる人はいません | No matching players |
-| social.record | 戦績 {w}勝 {l}敗　撃墜 {k}　被撃墜 {d} | Record {w}W {l}L / Kills {k} / Deaths {d} |
+| social.record | 出撃 {n}　勝利 {w}　撃破 {k} | Sorties {n} / Wins {w} / Kills {k} |
 | social.updated | 最終更新 {date} | Last updated {date} |
 | social.rel_comrade | 戦友 | Comrade |
 | social.rel_rival | ライバル | Rival |
@@ -252,6 +252,38 @@
 | emblemed.y | 上下 | Y |
 | emblemed.w | 横幅 | Width |
 | emblemed.h | 高さ | Height |
+
+## 戦績
+
+| キー | ja | en |
+|---|---|---|
+| record.title | 戦績 | Record |
+| record.demo | 試作: 数字は架空です | Prototype: the numbers are fictional |
+| record.open | 戦績を見る | View record |
+| record.tab_vs | 対戦 | Versus |
+| record.tab_story | ストーリー | Story |
+| record.sorties | 出撃 | Sorties |
+| record.wins | 勝利 | Wins |
+| record.kills | 撃破 | Kills |
+| record.evasion | 回避率 | Evasion |
+| record.total_time | 総プレイ時間 | Total play time |
+| record.hm | {h}時間{m}分 | {h}h {m}m |
+| record.m | {m}分 | {m}m |
+| record.as_of | 前に会ったときの内容（{date}） | As of your last meeting ({date}) |
+| record.asm_frame | フレーム | Frame |
+| record.asm_left | 左腕 | Left arm |
+| record.asm_right | 右腕 | Right arm |
+| record.idol | アイドル | I.D.O.L. |
+| record.idol_default | シオン | Shion |
+| record.by_rule | ルール別 | By rule |
+| record.by_rule_note | ルールは仮の2種類です | Two placeholder rules |
+| record.rule_ffa | フリーフォーオール | Free-for-all |
+| record.rule_team | チーム戦 | Team battle |
+| record.usage | 武器使用率 トップ{n} | Most used weapons (top {n}) |
+| record.usage_note | 装備していた時間の割合（左右の腕の合計） | Share of equipped time (both arms combined) |
+| record.accuracy | 武器の命中率 | Weapon accuracy |
+| record.accuracy_note | 1回の発射で1発でも当たれば命中。発射{n}回未満は「—」 | A trigger pull counts as a hit if any round lands. Under {n} shots shows "—" |
+| record.evasion_note | 回避率: 自分を狙った攻撃のうち、当たらなかった割合。遮蔽物で防いだ分も含みます | Evasion: share of attacks aimed at you that did not hit, including those stopped by cover |
 
 ## SNS
 

@@ -3428,7 +3428,7 @@ async function openPage(browser, opts = {}) {
       const recs = Object.values(w.contacts);
       out.pairs = [recs.length, recs.filter((r) => r.ally + r.enemy === 2).length, recs.filter((r) => r.observe === 2).length, recs.every((r) => r.days === 1)];
       // 渡す範囲: n001-n002-n003 と並ぶとき、n001 が渡すのは直接会った n002 まで。n003 のことは渡さない
-      const card = (id, rev) => ({ id, name: id, mech: '', emblem: 0, stats: { matches: rev, wins: 0, losses: 0, kills: 0, deaths: 0 }, rev, updated: '2026-12-23', relay: true });
+      const card = (id, rev) => ({ id, name: id, mech: '', emblem: 0, stats: { matches: rev, wins: 0, kills: 0 }, rev, updated: '2026-12-23', relay: true });
       const s = createSocialStore('n001');
       for (const id of ['n001', 'n002', 'n003', 'n004']) s.cards[id] = card(id, 2);
       s.contacts['n001|n002'] = base({ a: 'n001', b: 'n002', ally: 3, dayTag: '2026-12-23' });
@@ -4106,6 +4106,56 @@ async function openPage(browser, opts = {}) {
     check('SNS: 既定は非公開で、公開にしたものだけが署名つきで渡る', r.off === 'false' && r.okDisabled && r.pub === '{"x":"me_x"}' && r.sign.join() === 'true,false,false' && r.keep, r);
     check('SNS: 会った人にだけ出る。架空の人は開けず、自分のものは確認のあと開ける', r.hop && r.demo && r.own === 'https://x.com/me_x,true,false', r);
     check('SNS: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 68. 戦績: 計算の決まり・公開の範囲・画面 ---
+  if (want('68')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (q) => document.querySelector(q);
+      out.rate = [recordRate(20, 49), recordRate(25, 50)];
+      const w = { AR: { t: 600, shots: 100, hits: 40 }, BL: { t: 300, shots: 10, hits: 10 }, SG: { t: 100, shots: 0, hits: 0 }, ATR: { t: 0, shots: 0, hits: 0 } };
+      out.top = topWeapons(w).map((x) => x.key + x.share.toFixed(1)).join();
+      out.hit = weaponHitRows(w).map((x) => x.key + x.rate).join();
+      let k = 5; const rnd = () => ((k = (k * 16807) % 2147483647) / 2147483647);
+      out.sum = Array.from({ length: 200 }, () => { const m = Math.floor(rnd() * 200), win = Math.floor(rnd() * (m + 1)), q = makeDemoRecord(rnd, m, win, m * 2), t = ruleTotals(q.vs); return t.sorties === m && t.wins === win && t.kills === m * 2 && Object.values(q.vs.rules).every((x) => x.wins <= x.sorties && x.wins >= 0) && Object.values(q.vs.weapons).every((x) => x.hits <= x.shots); }).every(Boolean);
+      // 渡る範囲: 本人の分だけ。カードに敗北・被撃破は入らない
+      openCommunityMap(); for (let i = 0; i < 10; i++) $('#communityDayBtn').click();
+      const M = communityMap, ids = Object.keys(M.store.profiles);
+      out.scope = ids.length > 0 && ids.every((id) => M.nodes.get(id).hop === 1);
+      const pkg = buildSocialPackage(M.store, ids[0]);
+      out.own = pkg.profile.id === ids[0] && !JSON.stringify(pkg).match(/losses|deaths|story/);
+      const bad = (f) => { const p = JSON.parse(JSON.stringify(pkg.profile)); f(p); return cleanRecordProfile(p); };
+      out.bad = [bad((p) => { p.vs.evaded = p.vs.aimed + 1; }), bad((p) => { p.vs.weapons.AR = { t: 1, shots: 1, hits: 2 }; }), bad((p) => { p.asm.left = '<b>'; }), bad((p) => { delete p.idol; })].every((v) => v === null) && Boolean(bad(() => {}));
+      // 署名つきで往復する
+      await ensureSocialIdentity(); const card = await refreshOwnSocialCard(), st = socialSelf.store, me = st.meId;
+      const prof = recordProfile(me, makeDemoRecord(rnd, 10, 5, 20), makeDemoAssembly(rnd), 'シオン', 1, '2026-12-23');
+      prof.sig = await socialSign(recordProfileText(prof), socialSelf.priv); st.profiles[me] = prof;
+      const mine = buildSocialPackage(st, me), forged = JSON.parse(JSON.stringify(mine)); forged.profile.vs.evaded = 0;
+      out.sign = [Boolean((await verifySocialPackage(createSocialStore(), mine)).profile), Boolean((await verifySocialPackage(createSocialStore(), forged)).profile)].join();
+      card.sig = 'AAAA'; const before = card.rev; await refreshOwnSocialCard();
+      out.resign = card.rev === before + 1 && (await verifySocialPackage(createSocialStore(), { v: 1, cards: [card], contacts: [] })).cards.length === 1;
+      // 画面
+      selectMapNode(ids[0]); $('#communityDetail [data-record]').click();
+      const c = M.store.cards[ids[0]];
+      out.person = [$('#recordTabs').hidden, !$('.record-table'), $('.record-tile b').textContent === String(c.stats.matches), $('#recordCard').textContent.includes(c.updated.replace(/-/g, '.'))].join();
+      const fof = [...M.nodes.values()].find((n) => n.hop === 2); selectMapNode(fof.id);
+      out.fof = !$('#communityDetail [data-record]');
+      $('#recordCloseBtn').click(); closeCommunityMap();
+      $('#menuRecordBtn').click();
+      out.mine = [document.querySelectorAll('.record-tile').length, document.querySelectorAll('.record-table tbody tr').length, document.querySelectorAll('.record-sec:last-of-type .record-bar').length === Object.keys(WEAPONS).length].join();
+      $('[data-mode="story"]').click();
+      out.story = [document.querySelectorAll('.record-tile').length, !$('.record-table')].join();
+      out.words = !/敗|被撃/.test($('#recordOverlay').textContent);
+      $('#recordCloseBtn').click();
+      return out;
+    });
+    check('戦績: 率は50回から。使用率は装備時間の順、命中率は全武器', r.rate[0] === null && r.rate[1] === 0.5 && r.top === 'AR0.6,BL0.3,SG0.1' && r.hit === 'BLnull,AR0.4,GRnull,SGnull,ATRnull' && r.sum, r);
+    check('戦績: 公開分は直接会った人だけに、本人の分だけが署名つきで渡る', r.scope && r.own && r.bad && r.sign === 'true,false' && r.resign, r);
+    check('戦績: 会った人は対戦の公開分だけ、友人の友人には出ない', r.person === 'true,true,true,true' && r.fof, r);
+    check('戦績: 自分の画面はストーリーと対戦・ルール別・全武器。敗北と被撃破は出さない', r.mine === '4,2,true' && r.story === '3,true' && r.words, r);
+    check('戦績: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

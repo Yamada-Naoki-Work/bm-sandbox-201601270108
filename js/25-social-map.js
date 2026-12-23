@@ -630,7 +630,7 @@ function communityDetailRows(id, withHead = true) {
     if (rec.enemy) line(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }));
     line(tx('social.last_met', { date: rec.last.replace('-', '.'), n: rec.days }));
   } else if (n.hop === 2 && withHead) line(communityViaText(n));
-  line(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }));
+  line(tx('social.record', { n: c.stats.matches, w: c.stats.wins, k: c.stats.kills }));
   if (withHead) line(tx('social.updated', { date: c.updated.replace(/-/g, '.') }), 'dim');
   return rows.join('');
 }
@@ -656,7 +656,7 @@ function selectMapNode(id) {
   document.getElementById('communityLegend').hidden = Boolean(c);
   if (!c) { resizeCommunityMap(); return; }
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${snsChipsHtml(id)}${emblemHideButton(id)}`;
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${snsChipsHtml(id)}${recordButtonHtml(id)}${emblemHideButton(id)}`;
   resizeCommunityMap();
 }
 

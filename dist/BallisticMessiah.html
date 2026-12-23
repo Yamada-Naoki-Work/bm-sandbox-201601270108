@@ -473,6 +473,51 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-pair span:first-child { text-align: right; }
 .community-pair i { font-style: normal; font-size: 11px; min-width: 56px; text-align: right; }
 .community-legend .band::before { content: '2'; width: 16px; height: 16px; border-radius: 50%; text-align: center; font-size: 9px; font-weight: 800; color: rgb(var(--c-white)); background: rgb(var(--c-panel-bg)); border: 1.3px solid rgb(var(--c-slate-300)); box-sizing: border-box; line-height: 12px; }
+/* 戦績（js/29-record-window.js） */
+.record-overlay { position: fixed; inset: 0; z-index: 74; display: none; flex-direction: column; gap: 6px; background: rgb(var(--c-panel-bg-deep)); color: rgb(var(--c-slate-200)); pointer-events: auto;
+  padding: calc(10px + min(28px, var(--ui-top-extra)) + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+.record-overlay.open { display: flex; }
+.record-head { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.record-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.record-card { padding: 12px 14px; border-radius: 12px; background: rgb(var(--c-panel-bg)); border: 1px solid rgba(var(--c-slate-400), 0.3); }
+.record-who { display: flex; align-items: center; gap: 12px; }
+.record-emblem { width: 48px; height: 48px; flex: none; color: rgb(var(--c-slate-100)); }
+.record-emblem .em-a { fill: rgb(var(--c-amber-400)); }
+.record-asm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 12px 0 0; }
+.record-asm > div { min-width: 0; }
+.record-asm dt { font-size: 11px; color: rgb(var(--c-slate-400)); }
+.record-asm dd { margin: 1px 0 0; font-size: 12px; font-weight: 700; color: rgb(var(--c-slate-100)); }
+.record-sns-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: rgb(var(--c-sky-200)); }
+.record-sns b { color: rgb(var(--c-slate-300)); }
+.record-total { margin-top: 10px; font-size: 12px; color: rgb(var(--c-slate-300)); }
+.record-total b { font-size: 14px; color: rgb(var(--c-white)); }
+.community-tabs.record-tabs { margin: 12px 0 0; }
+.community-tabs.record-tabs[hidden] { display: none; }
+.record-tabs button { flex: 1; }
+.record-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+.record-tiles.three { grid-template-columns: repeat(3, 1fr); }
+.record-tile { padding: 9px 4px; border-radius: 10px; background: rgb(var(--c-panel-bg)); text-align: center; }
+.record-tile span { display: block; font-size: 11px; color: rgb(var(--c-slate-300)); }
+.record-tile b { display: block; margin-top: 2px; font-size: 20px; font-weight: 900; color: rgb(var(--c-white)); }
+.record-sec { margin-top: 18px; }
+.record-sec h3 { margin: 0; font-size: 14px; font-weight: 800; color: rgb(var(--c-white)); }
+.record-sec p, .record-foot { margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: rgb(var(--c-slate-400)); }
+.record-foot { margin-top: 18px; }
+.record-table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.record-table th, .record-table td { padding: 7px 4px; text-align: right; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); }
+.record-table thead th { font-size: 11px; font-weight: 600; color: rgb(var(--c-slate-300)); }
+.record-table tbody th { text-align: left; font-weight: 700; color: rgb(var(--c-slate-200)); }
+.record-table td { font-weight: 800; color: rgb(var(--c-white)); }
+.record-bars { margin-top: 8px; display: flex; flex-direction: column; gap: 9px; }
+.record-bar { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 3px 10px; }
+.record-bar-name { grid-column: 1 / -1; font-size: 12px; color: rgb(var(--c-slate-200)); }
+.record-bar-track { height: 9px; border-radius: 0 4px 4px 0; background: rgba(var(--c-slate-400), 0.14); }
+.record-bar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: rgb(var(--c-sky-400)); }
+.record-bar-value { text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: rgb(var(--c-white)); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .record-scroll { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: start; }
+  .community-tabs.record-tabs { margin-top: 0; }
+}
 /* SNS（js/28-sns-window.js） */
 .pilot-setup-overlay.sns-overlay { z-index: 76; }
 .sns-setup-btn { width: 100%; min-height: 42px; font-size: 13px; }
@@ -782,6 +827,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 }
 /* パイロット登録・操作設定（横並び） */
 .menu-sub-row { width: 100%; display: flex; gap: 8px; }
+.menu-sub-row.four { display: grid; grid-template-columns: 1fr 1fr; }
 /* ボタン名の下に添える小さな説明（カルネ） */
 .menu-area-btn-desc { display: block; white-space: pre-line; margin-top: 2px; font-size: 9px; font-weight: 600; line-height: 1.25; letter-spacing: 0; opacity: 0.75; }
 /* 共有・その他（押したときだけ開く） */
@@ -2825,8 +2871,9 @@ body.killcam .reticle-box { visibility: hidden; }
           </button>
         </div>
         <!-- 設定（よく使う）: パイロット登録・操作設定 -->
-        <div class="menu-sub-row">
+        <div class="menu-sub-row four">
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">アクター登録</button>
+          <button type="button" class="menu-area-btn" id="menuRecordBtn" data-i18n="record.title">戦績</button>
           <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
           <button type="button" class="menu-area-btn" id="menuCommunityBtn"><span data-i18n="menu.community_btn">カルネ</span><span class="menu-area-btn-desc" data-i18n="menu.community_desc">戦った相手との&#10;つながり</span></button>
         </div>
@@ -2911,6 +2958,25 @@ body.killcam .reticle-box { visibility: hidden; }
             <label><span data-i18n="emblemed.w">横幅</span><input type="range" data-k="w" min="5" max="255"></label>
             <label><span data-i18n="emblemed.h">高さ</span><input type="range" data-k="h" min="5" max="255"></label>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 戦績（js/29-record-window.js）。いまは試作で、数字は架空 -->
+    <div class="record-overlay" id="recordOverlay" role="dialog" aria-modal="true" aria-labelledby="recordTitle">
+      <div class="record-head">
+        <div class="community-title" id="recordTitle" data-i18n="record.title">戦績</div>
+        <button type="button" class="menu-area-btn community-small" id="recordCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+      <div class="community-demo" data-i18n="record.demo">試作: 数字は架空です</div>
+      <div class="record-scroll" id="recordScroll">
+        <div class="record-card" id="recordCard"></div>
+        <div class="record-main">
+          <div class="community-tabs record-tabs" id="recordTabs">
+            <button type="button" data-mode="vs" data-i18n="record.tab_vs">対戦</button>
+            <button type="button" data-mode="story" data-i18n="record.tab_story">ストーリー</button>
+          </div>
+          <div id="recordBody"></div>
         </div>
       </div>
     </div>
@@ -3618,7 +3684,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00293.20261223_23-44-48</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00294.20261224_00-02-51</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4137,6 +4203,33 @@ const BM_TEXTS = {
     'pilot.optional': '未入力でも始められます',
     'pilot.title': 'アクター登録',
     'pilot.too_long': '全角13文字（半角26文字）以内で入力してください',
+    'record.accuracy': '武器の命中率',
+    'record.accuracy_note': '1回の発射で1発でも当たれば命中。発射{n}回未満は「—」',
+    'record.as_of': '前に会ったときの内容（{date}）',
+    'record.asm_frame': 'フレーム',
+    'record.asm_left': '左腕',
+    'record.asm_right': '右腕',
+    'record.by_rule': 'ルール別',
+    'record.by_rule_note': 'ルールは仮の2種類です',
+    'record.demo': '試作: 数字は架空です',
+    'record.evasion': '回避率',
+    'record.evasion_note': '回避率: 自分を狙った攻撃のうち、当たらなかった割合。遮蔽物で防いだ分も含みます',
+    'record.hm': '{h}時間{m}分',
+    'record.idol': 'アイドル',
+    'record.idol_default': 'シオン',
+    'record.kills': '撃破',
+    'record.m': '{m}分',
+    'record.open': '戦績を見る',
+    'record.rule_ffa': 'フリーフォーオール',
+    'record.rule_team': 'チーム戦',
+    'record.sorties': '出撃',
+    'record.tab_story': 'ストーリー',
+    'record.tab_vs': '対戦',
+    'record.title': '戦績',
+    'record.total_time': '総プレイ時間',
+    'record.usage': '武器使用率 トップ{n}',
+    'record.usage_note': '装備していた時間の割合（左右の腕の合計）',
+    'record.wins': '勝利',
     'respawn.engage_ready': '-ENGAGE READY-',
     'respawn.killed_by': 'KILLED BY',
     'result.deaths_label': '撃破された回数',
@@ -4201,7 +4294,7 @@ const BM_TEXTS = {
     'social.note_new': '新しく{m}人を観測',
     'social.note_same': '新しい人はいません',
     'social.people': '人を観測',
-    'social.record': '戦績 {w}勝 {l}敗　撃墜 {k}　被撃墜 {d}',
+    'social.record': '出撃 {n}　勝利 {w}　撃破 {k}',
     'social.rel_acquaintance': '顔見知り',
     'social.rel_comrade': '戦友',
     'social.rel_mixed': '腐れ縁',
@@ -4211,7 +4304,7 @@ const BM_TEXTS = {
     'social.replay': '広がりを再生',
     'social.replay_stop': '再生を止める',
     'social.reset': '最初から',
-    'social.row_record': '{w}勝 {l}敗',
+    'social.row_record': '出撃 {n}　勝利 {w}',
     'social.search': '名前・機体名で検索',
     'social.show_on_map': 'マップで見る',
     'social.sort_bond': '絆の深い順',
@@ -4799,6 +4892,33 @@ const BM_TEXTS = {
     'pilot.optional': 'You can leave these blank',
     'pilot.title': 'ACTOR REGISTRATION',
     'pilot.too_long': 'Use up to 13 full-width (26 half-width) characters',
+    'record.accuracy': 'Weapon accuracy',
+    'record.accuracy_note': 'A trigger pull counts as a hit if any round lands. Under {n} shots shows "—"',
+    'record.as_of': 'As of your last meeting ({date})',
+    'record.asm_frame': 'Frame',
+    'record.asm_left': 'Left arm',
+    'record.asm_right': 'Right arm',
+    'record.by_rule': 'By rule',
+    'record.by_rule_note': 'Two placeholder rules',
+    'record.demo': 'Prototype: the numbers are fictional',
+    'record.evasion': 'Evasion',
+    'record.evasion_note': 'Evasion: share of attacks aimed at you that did not hit, including those stopped by cover',
+    'record.hm': '{h}h {m}m',
+    'record.idol': 'I.D.O.L.',
+    'record.idol_default': 'Shion',
+    'record.kills': 'Kills',
+    'record.m': '{m}m',
+    'record.open': 'View record',
+    'record.rule_ffa': 'Free-for-all',
+    'record.rule_team': 'Team battle',
+    'record.sorties': 'Sorties',
+    'record.tab_story': 'Story',
+    'record.tab_vs': 'Versus',
+    'record.title': 'Record',
+    'record.total_time': 'Total play time',
+    'record.usage': 'Most used weapons (top {n})',
+    'record.usage_note': 'Share of equipped time (both arms combined)',
+    'record.wins': 'Wins',
     'respawn.engage_ready': '-ENGAGE READY-',
     'respawn.killed_by': 'KILLED BY',
     'result.deaths_label': 'Times destroyed',
@@ -4863,7 +4983,7 @@ const BM_TEXTS = {
     'social.note_new': '{m} new players observed',
     'social.note_same': 'No new players',
     'social.people': 'observed',
-    'social.record': 'Record {w}W {l}L / Kills {k} / Deaths {d}',
+    'social.record': 'Sorties {n} / Wins {w} / Kills {k}',
     'social.rel_acquaintance': 'Acquaintance',
     'social.rel_comrade': 'Comrade',
     'social.rel_mixed': 'Old ties',
@@ -4873,7 +4993,7 @@ const BM_TEXTS = {
     'social.replay': 'Replay growth',
     'social.replay_stop': 'Stop replay',
     'social.reset': 'Start over',
-    'social.row_record': '{w}W {l}L',
+    'social.row_record': '{n} sorties, {w} wins',
     'social.search': 'Search name or mech',
     'social.show_on_map': 'Show on map',
     'social.sort_bond': 'Deepest bond',
@@ -5054,6 +5174,7 @@ const BM_TEXT_SECTIONS = [
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
+  ['戦績', ['record.title', 'record.demo', 'record.open', 'record.tab_vs', 'record.tab_story', 'record.sorties', 'record.wins', 'record.kills', 'record.evasion', 'record.total_time', 'record.hm', 'record.m', 'record.as_of', 'record.asm_frame', 'record.asm_left', 'record.asm_right', 'record.idol', 'record.idol_default', 'record.by_rule', 'record.by_rule_note', 'record.rule_ffa', 'record.rule_team', 'record.usage', 'record.usage_note', 'record.accuracy', 'record.accuracy_note', 'record.evasion_note']],
   ['SNS', ['sns.title', 'sns.setup', 'sns.setup_n', 'sns.desc', 'sns.warn', 'sns.placeholder', 'sns.public', 'sns.private', 'sns.bad', 'sns.copy_only', 'sns.cancel', 'sns.own_note', 'sns.leave_note', 'sns.copy_note', 'sns.demo_note', 'sns.open', 'sns.copy', 'sns.copied', 'sns.copy_fail']],
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
@@ -21287,10 +21408,10 @@ const SOCIAL_BOND_HALF = 150;
 // 関係の判定: 判定に必要な試合数、友軍・敵の偏り、互角とみなす勝率の幅、フリーフォーオールの重み
 const SOCIAL_RELATION_RULE = { minMatches: 5, share: 0.65, evenLow: 0.35, evenHigh: 0.65, ffaWeight: 0.5 };
 const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'ffaA', 'ffaB', 'killA', 'killB', 'observe', 'days'];
-const SOCIAL_STAT_KEYS = ['matches', 'wins', 'losses', 'kills', 'deaths'];
+const SOCIAL_STAT_KEYS = ['matches', 'wins', 'kills'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {} };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {}, profiles: {} };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
@@ -21376,12 +21497,10 @@ function recordSocialMatch(store, match) {
     const s = card.stats;
     s.matches++;
     const won = match.mode === 'FFA' ? p.rank === 1 : match.winTeam === p.team;
-    const lost = match.mode === 'FFA' ? p.rank !== 1 : (match.winTeam != null && match.winTeam !== p.team);
-    if (won) s.wins++; else if (lost) s.losses++;
+    if (won) s.wins++;
     for (const q of ps) {
       if (q === p) continue;
       s.kills += (p.kills && p.kills[q.id]) || 0;
-      s.deaths += (q.kills && q.kills[p.id]) || 0;
     }
     card.rev++;
     card.updated = match.date;
@@ -21429,6 +21548,7 @@ function buildSocialPackage(store, fromId, edgeFilter = null, toId = null) {
   }
   const pkg = { v: 1, from: fromId, cards, contacts, salt, bridges };
   if (store.sns[fromId] && !(toId && blocked.has(toId))) pkg.sns = JSON.parse(JSON.stringify(store.sns[fromId]));
+  if (store.profiles[fromId] && !(toId && blocked.has(toId))) pkg.profile = JSON.parse(JSON.stringify(store.profiles[fromId]));
   return pkg;
 }
 // 伏せたIDのうち、自分がもう観測している人のものを元に戻す。戻り値は接触だけの交換データ（このあと verify → merge に通す）
@@ -21513,6 +21633,8 @@ function mergeSocialPackage(store, pkg, date) {
   // SNS: 渡してきた本人の記録だけを受け取る。番号が新しければ置き換える（公開をやめた空の記録も含む）
   const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
   if (sns && sns.id === pkg.from && sns.id !== store.meId && !blocked.has(sns.id) && !(store.sns[sns.id] && store.sns[sns.id].rev >= sns.rev)) store.sns[sns.id] = sns;
+  const prof = pkg.profile ? cleanRecordProfile(pkg.profile) : null;   // 戦績の公開分。扱いは SNS と同じ
+  if (prof && prof.id === pkg.from && prof.id !== store.meId && !blocked.has(prof.id) && !(store.profiles[prof.id] && store.profiles[prof.id].rev >= prof.rev)) store.profiles[prof.id] = prof;
   let nCards = Object.keys(store.cards).length, nContacts = Object.keys(store.contacts).length;
   for (const raw of pkg.cards.slice(0, SOCIAL_LIMITS.cards)) {
     const c = cleanSocialCard(raw);
@@ -21595,7 +21717,7 @@ async function socialIdOf(pub) {
 }
 // 署名する文字列。項目の順番を固定する（JSON のキーの並びに左右されないようにする）
 function socialCardText(c) {
-  return JSON.stringify(['card', 1, c.id, c.pub, c.name, c.mech, c.emblem, ...SOCIAL_STAT_KEYS.map((k) => c.stats[k]), c.rev, c.updated, c.relay !== false]);
+  return JSON.stringify(['card', 2, c.id, c.pub, c.name, c.mech, c.emblem, ...SOCIAL_STAT_KEYS.map((k) => c.stats[k]), c.rev, c.updated, c.relay !== false]);
 }
 function socialContactText(r) {
   return JSON.stringify(['contact', 1, r.a, r.b, ...SOCIAL_COUNT_KEYS.map((k) => r[k]), r.last]);
@@ -21633,6 +21755,8 @@ async function verifySocialPackage(store, pkg) {
   // from は名乗りにすぎないので、対人VS につなぐときは、接続した相手のIDと同じかを必ず確かめること
   const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
   if (sns && sns.sig && sns.id === pkg.from && pubs[sns.id] && await socialVerify(snsRecordText(sns), sns.sig, pubs[sns.id])) out.sns = sns;
+  const prof = pkg.profile ? cleanRecordProfile(pkg.profile) : null;
+  if (prof && prof.sig && prof.id === pkg.from && pubs[prof.id] && await socialVerify(recordProfileText(prof), prof.sig, pubs[prof.id])) out.profile = prof;
   return out;
 }
 
@@ -21668,6 +21792,7 @@ async function parseSocialData(text) {
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
   if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
   for (const r of Object.values(d.store.sns || {})) { const x = cleanSnsRecord(r); if (x) store.sns[x.id] = x; }
+  for (const r of Object.values(d.store.profiles || {})) { const x = cleanRecordProfile(r); if (x) store.profiles[x.id] = x; }
   return { store, priv: d.priv };
 }
 async function importSocialData(text) {
@@ -21691,7 +21816,7 @@ async function ensureSocialIdentity() {
   const id = await socialIdOf(pub), today = socialToday();
   const store = createSocialStore(id);
   const p = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
-  store.cards[id] = { id, pub, name: p.pilot, mech: p.mech, emblem: p.emblem, stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 }, rev: 1, updated: today, relay: true };
+  store.cards[id] = { id, pub, name: p.pilot, mech: p.mech, emblem: p.emblem, stats: { matches: 0, wins: 0, kills: 0 }, rev: 1, updated: today, relay: true };
   store.first[id] = today;
   socialSelf = { store, priv: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d } };
   await refreshOwnSocialCard();
@@ -21704,6 +21829,8 @@ async function refreshOwnSocialCard() {
   if (p && (c.name !== p.pilot || c.mech !== p.mech || c.emblem !== p.emblem)) {
     c.name = p.pilot; c.mech = p.mech; c.emblem = p.emblem; c.rev++; c.updated = socialToday(); delete c.sig;
   }
+  // 署名の対象が変わった（版が上がった）ときは、合わなくなった署名を作り直す
+  if (c.sig && !(await socialVerify(socialCardText(c), c.sig, c.pub))) { c.rev++; delete c.sig; }
   if (!c.sig) { c.sig = await socialSign(socialCardText(c), socialSelf.priv); saveSocialData(); }
   return c;
 }
@@ -21820,6 +21947,118 @@ async function refreshOwnSnsRecord() {
   </script>
   <script>
 // ============================================================================
+// 23c-record-data.js
+// 戦績データの定義と計算（画面は 29-record-window.js）。保存するのは回数と秒だけで、率は表示のときに計算する
+//  決まり（2026-12-23 ユーザー決定）:
+//  - 出撃: 1試合・1任務で1回（試合中の再出撃は数えない）
+//  - 命中: 1回の発射で1発でも当たれば1（散弾・3点バーストも1回と数える。近接は1振り）
+//  - 回避: 自分を狙った攻撃のうち、機体にもシールドにも当たらなかったもの。遮蔽物で止まった弾も回避に含める
+//  - 武器使用率: 装備していた時間の割合（左右の腕の合計を 100% とする）
+//  - 率はすべてストーリーと対戦で分ける。回数が少ないうちは「—」（RECORD_MIN_COUNT）
+//  - 勝利数だけを出し、敗北数・被撃破数は出さない（カルネのカードにも入れない）
+//  記録の形: { v: 1, story: MODE, vs: MODE + rules }
+//    MODE = { sorties, kills, time: 秒, aimed: 狙われた攻撃, evaded: 避けた攻撃, weapons: { 武器: { t: 装備秒, shots, hits } } }
+//    rules = { FFA: { sorties, wins, kills }, TEAM: {…} }（対戦ルールは未確定。仮の2種）
+//  直接会った人に渡すのは profile（対戦の率・武器・アセンブル・アイドル）だけ。SNS と同じく、本人の分だけで中継しない
+//  実戦からの記録は未実装（今は架空のデータ）
+// 主な定義: RECORD_RULES, blankRecord, recordRate, topWeapons, weaponHitRows, ruleTotals, recordProfile, cleanRecordProfile, makeDemoRecord
+// ============================================================================
+'use strict';
+
+const RECORD_RULES = ['FFA', 'TEAM'];
+const RECORD_MIN_COUNT = 50;
+const RECORD_TOP_WEAPONS = 6;
+
+function blankRecordMode() { return { sorties: 0, kills: 0, time: 0, aimed: 0, evaded: 0, weapons: {} }; }
+function blankRecord() {
+  const vs = blankRecordMode();
+  vs.rules = {};
+  for (const r of RECORD_RULES) vs.rules[r] = { sorties: 0, wins: 0, kills: 0 };
+  return { v: 1, story: blankRecordMode(), vs };
+}
+// 率（0〜1）。母数が少なければ null（画面では「—」）
+function recordRate(part, whole) { return whole >= RECORD_MIN_COUNT ? part / whole : null; }
+function ruleTotals(vs) {
+  const t = { sorties: 0, wins: 0, kills: 0 };
+  for (const r of Object.values(vs.rules)) for (const k of Object.keys(t)) t[k] += r[k];
+  return t;
+}
+// 装備時間の長い順に上位。[{ key, share }]
+function topWeapons(weapons, n = RECORD_TOP_WEAPONS) {
+  const total = Object.values(weapons).reduce((t, w) => t + w.t, 0);
+  if (!total) return [];
+  return Object.keys(weapons).filter((k) => weapons[k].t > 0).sort((a, b) => weapons[b].t - weapons[a].t || (a < b ? -1 : 1)).slice(0, n).map((key) => ({ key, share: weapons[key].t / total }));
+}
+// 全武器の命中率。並びは武器の表の順で固定（使っていない武器も出す）
+function weaponHitRows(weapons) {
+  return Object.keys(WEAPONS).map((key) => { const w = weapons[key] || { shots: 0, hits: 0 }; return { key, rate: recordRate(w.hits, w.shots) }; });
+}
+
+// ---------------------------------------------------------------- 直接会った人に渡す分
+// { id, vs: { aimed, evaded, weapons }, asm: { frame, left, right }, idol, rev, updated, sig }
+function recordProfile(id, record, asm, idol, rev, updated) {
+  const weapons = {};
+  for (const [k, w] of Object.entries(record.vs.weapons)) weapons[k] = { t: Math.round(w.t), shots: w.shots, hits: w.hits };
+  return { id, vs: { aimed: record.vs.aimed, evaded: record.vs.evaded, weapons }, asm: { frame: asm.frame, left: asm.left, right: asm.right }, idol, rev, updated };
+}
+const RECORD_KEY_RE = /^[A-Z0-9_]{1,16}$/;
+// 受け取った値を確かめる。知らない武器・部位の名前は形だけ見て残す（表示のときに飛ばす）
+function cleanRecordProfile(p) {
+  const n = (v) => Number.isInteger(v) && v >= 0 && v < 1e9;
+  if (!p || typeof p !== 'object' || !SOCIAL_ID_RE.test(p.id) || !Number.isInteger(p.rev) || p.rev < 0 || !SOCIAL_DATE_RE.test(p.updated)) return null;
+  if (!p.vs || !n(p.vs.aimed) || !n(p.vs.evaded) || p.vs.evaded > p.vs.aimed || !p.vs.weapons || typeof p.vs.weapons !== 'object') return null;
+  const keys = Object.keys(p.vs.weapons), weapons = {};
+  if (keys.length > 60) return null;
+  for (const k of keys) {
+    const w = p.vs.weapons[k];
+    if (!RECORD_KEY_RE.test(k) || !w || !n(w.t) || !n(w.shots) || !n(w.hits) || w.hits > w.shots) return null;
+    weapons[k] = { t: w.t, shots: w.shots, hits: w.hits };
+  }
+  const a = p.asm;
+  if (!a || !['frame', 'left', 'right'].every((k) => typeof a[k] === 'string' && RECORD_KEY_RE.test(a[k]))) return null;
+  if (typeof p.idol !== 'string' || !isValidPilotName(p.idol)) return null;
+  const out = { id: p.id, vs: { aimed: p.vs.aimed, evaded: p.vs.evaded, weapons }, asm: { frame: a.frame, left: a.left, right: a.right }, idol: cleanPilotName(p.idol), rev: p.rev, updated: p.updated };
+  if (typeof p.sig === 'string' && p.sig.length <= 120) out.sig = p.sig;
+  return out;
+}
+function recordProfileText(p) {
+  return JSON.stringify(['profile', 1, p.id, p.vs.aimed, p.vs.evaded, Object.keys(p.vs.weapons).sort().map((k) => [k, p.vs.weapons[k].t, p.vs.weapons[k].shots, p.vs.weapons[k].hits]), p.asm.frame, p.asm.left, p.asm.right, p.idol, p.rev, p.updated]);
+}
+
+// ---------------------------------------------------------------- 試作用の架空の記録（実戦の記録ができたら削除する）
+// matches・wins・kills を渡すと、対戦の合計がその数になるように分ける（カルネのカードの数字と食い違わないように）
+function makeDemoRecord(rnd, matches, wins, kills) {
+  const rec = blankRecord(), ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+  const base = { BL: 0.5, AR: 0.34, GR: 0.27, SG: 0.46, ATR: 0.4 };
+  const fill = (m, minutes, skill) => {
+    m.time = Math.round(m.sorties * minutes * 60);
+    for (const pool of [ARM_WEAPON_POOLS.LEFT, ARM_WEAPON_POOLS.RIGHT]) {
+      const w = pool.map(() => Math.pow(rnd(), 2) + 0.03), sum = w.reduce((t, v) => t + v, 0);
+      pool.forEach((k, i) => {
+        const o = m.weapons[k] || (m.weapons[k] = { t: 0, shots: 0, hits: 0 }), t = Math.round(m.time * w[i] / sum), shots = Math.round(t / (k === 'BL' ? 16 : k === 'ATR' || k === 'GR' ? 12 : 5));
+        o.t += t; o.shots += shots; o.hits += Math.min(shots, Math.round(shots * Math.min(0.9, (base[k] || 0.35) * skill * (0.85 + rnd() * 0.3))));
+      });
+    }
+    m.aimed = Math.round(m.time / 3.2);
+    m.evaded = Math.round(m.aimed * Math.min(0.85, 0.5 * (0.8 + rnd() * 0.5)));
+  };
+  rec.story.sorties = ri(8, 40); rec.story.kills = rec.story.sorties * ri(6, 14);
+  fill(rec.story, 7, 1.25);
+  const f = 0.25 + rnd() * 0.4, F = rec.vs.rules.FFA, T = rec.vs.rules.TEAM;
+  F.sorties = Math.round(matches * f); T.sorties = matches - F.sorties;
+  F.wins = Math.min(F.sorties, Math.max(wins - T.sorties, Math.round(wins * f * 0.7))); T.wins = wins - F.wins;
+  F.kills = Math.round(kills * f); T.kills = kills - F.kills;
+  rec.vs.sorties = matches; rec.vs.kills = kills;
+  fill(rec.vs, 5, 0.75 + rnd() * 0.4);
+  return rec;
+}
+function makeDemoAssembly(rnd) {
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  return { frame: pick(['IRONCLAD', 'VANGUARD']), left: pick(ARM_WEAPON_POOLS.LEFT), right: pick(ARM_WEAPON_POOLS.RIGHT) };
+}
+  </script>
+  <script>
+// ============================================================================
 // 24-social-demo.js
 // コミュニティマップの試作用: 架空のプレイヤー約500人の世界を作り、「対戦する」のたびに対戦と情報交換を再現する
 //  - 1日に集まって 3〜10 試合を続けて遊ぶ（顔ぶれはほぼ同じ。ときどき途中で帰る人・来る人がいる）。絆の「会った日」が実際に近い増え方になる
@@ -21849,7 +22088,7 @@ function createSocialDemo(seed = 20261223) {
     const id = 'demo-' + String(people.length).padStart(4, '0');
     const matches = ri(4, 260), wins = Math.round(matches * (0.3 + rnd() * 0.4));
     world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: rnd() < 0.55 ? encodeEmblem(makeRandomEmblem(rnd)) : ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
-      stats: { matches, wins, losses: matches - wins, kills: Math.round(matches * (1 + rnd() * 3)), deaths: Math.round(matches * (1 + rnd() * 2)) } };
+      stats: { matches, wins, kills: Math.round(matches * (1 + rnd() * 3)) } };
     people.push(id); group.push(id);
   };
   const link = (x, y, strong) => {
@@ -21890,9 +22129,17 @@ function createSocialDemo(seed = 20261223) {
     world.sns[id] = { id, links, rev: 1, updated: iso(0) };
   }
 
+  // 戦績の公開分（架空）。渡す直前に、その時点のカードの数字に合わせて作る
+  const IDOLS = ['シオン', 'ハル', 'リラ', 'ユズ', 'ORCA', 'ミオ'];
+  const makeProfile = (id) => {
+    let h = Math.floor(hash01(id + 'rec') * 2147483646) + 1;
+    const r = () => { h = (h * 16807) % 2147483647; return h / 2147483647; }, c = world.cards[id];
+    world.profiles[id] = recordProfile(id, makeDemoRecord(r, c.stats.matches, c.stats.wins, c.stats.kills), makeDemoAssembly(r), IDOLS[Math.floor(r() * IDOLS.length)], c.rev, c.updated);
+  };
+
   const ME = 'demo-me';
   const prof = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
-  world.cards[ME] = { id: ME, name: prof.pilot, mech: prof.mech, emblem: prof.emblem, rev: 1, relay: true, updated: iso(0), stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 } };
+  world.cards[ME] = { id: ME, name: prof.pilot, mech: prof.mech, emblem: prof.emblem, rev: 1, relay: true, updated: iso(0), stats: { matches: 0, wins: 0, kills: 0 } };
   const store = createSocialStore(ME);
   store.cards[ME] = world.cards[ME];
   store.first[ME] = iso(0);
@@ -21950,6 +22197,7 @@ function createSocialDemo(seed = 20261223) {
     const others = observer ? [...party, observer] : party;
     for (const id of others) met.set(id, (met.get(id) || 0) + 1);
     // 全員からリストを受け取ってマージする
+    others.forEach(makeProfile);
     const got = others.map((id) => buildSocialPackage(world, id, knownBy(id)));
     for (const pkg of got) mergeSocialPackage(store, pkg, date);
     for (const pkg of got) mergeSocialPackage(store, openSocialBridges(store, pkg), date);   // 友人の友人どうしの橋
@@ -22602,7 +22850,7 @@ function communityDetailRows(id, withHead = true) {
     if (rec.enemy) line(tx('social.versus', { w: meA ? rec.winA : rec.winB, l: meA ? rec.winB : rec.winA }));
     line(tx('social.last_met', { date: rec.last.replace('-', '.'), n: rec.days }));
   } else if (n.hop === 2 && withHead) line(communityViaText(n));
-  line(tx('social.record', { w: c.stats.wins, l: c.stats.losses, k: c.stats.kills, d: c.stats.deaths }));
+  line(tx('social.record', { n: c.stats.matches, w: c.stats.wins, k: c.stats.kills }));
   if (withHead) line(tx('social.updated', { date: c.updated.replace(/-/g, '.') }), 'dim');
   return rows.join('');
 }
@@ -22628,7 +22876,7 @@ function selectMapNode(id) {
   document.getElementById('communityLegend').hidden = Boolean(c);
   if (!c) { resizeCommunityMap(); return; }
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${snsChipsHtml(id)}${emblemHideButton(id)}`;
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${snsChipsHtml(id)}${recordButtonHtml(id)}${emblemHideButton(id)}`;
   resizeCommunityMap();
 }
 
@@ -22828,10 +23076,10 @@ function renderCommunityList() {
     return `<div class="community-row${open ? ' open' : ''}">
       <button type="button" class="community-row-head" data-id="${n.id}" aria-expanded="${open}">
         ${pilotEmblemSvg(socialEmblem(communityMap.store, card), 'community-emblem')}
-        <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}${visibleSnsLinks(snsLinksOf(n.id)).length ? '<i class="sns">SNS</i>' : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { w: card.stats.wins, l: card.stats.losses }))}</span></span>
+        <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}${visibleSnsLinks(snsLinksOf(n.id)).length ? '<i class="sns">SNS</i>' : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { n: card.stats.matches, w: card.stats.wins }))}</span></span>
         <span class="community-row-right">${right}<span class="community-row-date">${card.updated.replace(/-/g, '.')}</span></span>
       </button>
-      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
+      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}${recordButtonHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
     </div>`;
   }).join('');
 }
@@ -23170,6 +23418,104 @@ document.addEventListener('DOMContentLoaded', () => {
     snsEl('snsCopyBtn').textContent = ok ? tx('sns.copied') : tx('sns.copy_fail');
   });
   renderSnsSummary();
+});
+  </script>
+  <script>
+// ============================================================================
+// 29-record-window.js
+// 戦績画面: 自分の全部（メインメニューの「戦績」）と、直接会った人の公開分（カルネの詳細の「戦績を見る」）
+//  - 自分: 名刺（名前・機体・アイドル・アセンブル・SNS）、ストーリー／対戦の切り替え、対戦はルール別の表
+//  - 会った人: 対戦の分だけ。前に会ったときの内容なので、その日付を出す。友人の友人には、そもそも届かない
+//  - 今は試作で、数字は架空（画面にもそう表示する）
+// 主な定義: openOwnRecord, openPersonRecord, recordButtonHtml
+// ============================================================================
+'use strict';
+
+const recordView = { mode: 'vs', data: null, demoOwn: null };
+const recEl = (id) => document.getElementById(id);
+
+const recNum = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const recPct = (r) => (r === null ? '—' : (r * 100).toFixed(1) + '%');
+function recTime(sec) {
+  const m = Math.round(sec / 60);
+  return m >= 60 ? tx('record.hm', { h: Math.floor(m / 60), m: m % 60 }) : tx('record.m', { m });
+}
+const recWeapon = (k) => (WEAPONS[k] ? WEAPONS[k].name : k);
+
+function recTile(label, value, sub = '') {
+  return `<div class="record-tile"><span>${socialEsc(label)}</span><b>${socialEsc(value)}</b>${sub ? `<i>${socialEsc(sub)}</i>` : ''}</div>`;
+}
+// 横棒。1系列なので色は1つ、値は棒の右に文字で出す。長さはどの表も 0〜100%。rate が null なら棒なしの「—」
+function recBars(rows) {
+  return `<div class="record-bars">${rows.map((r) => `<div class="record-bar"><span class="record-bar-name">${socialEsc(r.name)}</span><span class="record-bar-track">${r.rate === null ? '' : `<span class="record-bar-fill" style="width:${(Math.max(0.01, r.rate) * 100).toFixed(1)}%"></span>`}</span><span class="record-bar-value">${recPct(r.rate)}</span></div>`).join('')}</div>`;
+}
+function recSection(title, note, body) {
+  return `<section class="record-sec"><h3>${socialEsc(title)}</h3>${note ? `<p>${socialEsc(note)}</p>` : ''}${body}</section>`;
+}
+
+function renderRecord() {
+  const v = recordView, d = v.data, m = v.mode === 'story' && d.story ? d.story : d.vs, vs = m === d.vs;
+  recEl('recordTabs').hidden = !d.story;
+  document.querySelectorAll('#recordTabs [data-mode]').forEach((b) => { const on = b.dataset.mode === (vs ? 'vs' : 'story'); b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on)); });
+  // 名刺
+  const asm = [['record.asm_frame', d.asm.frame], ['record.asm_left', recWeapon(d.asm.left)], ['record.asm_right', recWeapon(d.asm.right)], ['record.idol', d.idol || '—']];
+  const label = { 'record.asm_frame': tx('record.asm_frame'), 'record.asm_left': tx('record.asm_left'), 'record.asm_right': tx('record.asm_right'), 'record.idol': tx('record.idol') };
+  const sns = visibleSnsLinks(d.sns).map(([k, id]) => `<span class="record-sns"><b>${SNS_SERVICES[k].name}</b> ${socialEsc(snsLabel(k, id))}</span>`).join('');
+  recEl('recordCard').innerHTML = `<div class="record-who">${pilotEmblemSvg(d.emblem, 'record-emblem')}<div><div class="community-name">${socialEsc(d.name)}</div><div class="community-mech">${socialEsc(d.mech)}</div></div></div>` +
+    `<dl class="record-asm">${asm.map(([k, x]) => `<div><dt>${socialEsc(label[k])}</dt><dd>${socialEsc(x)}</dd></div>`).join('')}</dl>` +
+    (sns || d.own ? `<div class="record-sns-row">${sns}${d.own ? `<button type="button" class="sns-chip" id="recordSnsBtn"><b>${socialEsc(tx('sns.setup'))}</b></button>` : ''}</div>` : '') +
+    (d.own ? `<div class="record-total">${socialEsc(tx('record.total_time'))} <b>${socialEsc(recTime(d.story.time + d.vs.time))}</b></div>` : `<div class="record-total">${socialEsc(tx('record.as_of', { date: d.updated.replace(/-/g, '.') }))}</div>`);
+  // 本文
+  const evade = recTile(tx('record.evasion'), recPct(recordRate(m.evaded, m.aimed)));
+  let tiles;
+  if (vs) { const t = d.totals; tiles = recTile(tx('record.sorties'), recNum(t.sorties)) + recTile(tx('record.wins'), recNum(t.wins)) + recTile(tx('record.kills'), recNum(t.kills)) + evade; }
+  else tiles = recTile(tx('record.sorties'), recNum(m.sorties)) + recTile(tx('record.kills'), recNum(m.kills)) + evade;
+  let html = `<div class="record-tiles${vs ? '' : ' three'}">${tiles}</div>`;
+  if (vs && m.rules) {
+    const names = { FFA: tx('record.rule_ffa'), TEAM: tx('record.rule_team') };
+    html += recSection(tx('record.by_rule'), tx('record.by_rule_note'), `<table class="record-table"><thead><tr><th></th><th>${socialEsc(tx('record.sorties'))}</th><th>${socialEsc(tx('record.wins'))}</th><th>${socialEsc(tx('record.kills'))}</th></tr></thead><tbody>${RECORD_RULES.map((r) => `<tr><th>${socialEsc(names[r])}</th><td>${recNum(m.rules[r].sorties)}</td><td>${recNum(m.rules[r].wins)}</td><td>${recNum(m.rules[r].kills)}</td></tr>`).join('')}</tbody></table>`);
+  }
+  const top = topWeapons(m.weapons).map((x) => ({ name: recWeapon(x.key), rate: x.share }));
+  html += recSection(tx('record.usage', { n: RECORD_TOP_WEAPONS }), tx('record.usage_note'), top.length ? recBars(top) : '<p>—</p>');
+  html += recSection(tx('record.accuracy'), tx('record.accuracy_note', { n: RECORD_MIN_COUNT }), recBars(weaponHitRows(m.weapons).map((x) => ({ name: recWeapon(x.key), rate: x.rate }))));
+  html += `<p class="record-foot">${socialEsc(tx('record.evasion_note'))}</p>`;
+  recEl('recordBody').innerHTML = html;
+}
+function showRecord(data) {
+  recordView.data = data;
+  recordView.mode = 'vs';
+  renderRecord();
+  recEl('recordOverlay').classList.add('open');
+  recEl('recordScroll').scrollTop = 0;
+}
+function openOwnRecord() {
+  const v = recordView, p = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
+  if (!v.demoOwn) {
+    let s = 77; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    v.demoOwn = { record: makeDemoRecord(rnd, 214, 117, 486), asm: { frame: 'IRONCLAD', left: equippedArms.LEFT, right: equippedArms.RIGHT } };
+  }
+  const r = v.demoOwn.record;
+  showRecord({ own: true, name: pilotDisplayName(p.pilot, 'pilot'), mech: pilotDisplayName(p.mech, 'mech'), emblem: p.emblem, asm: v.demoOwn.asm, idol: tx('record.idol_default'), sns: publicOwnSns(), story: r.story, vs: r.vs, totals: ruleTotals(r.vs) });
+}
+// 会った人の公開分。無ければ null
+function personRecord(id) {
+  const M = communityMap, n = M.nodes.get(id), c = M.store.cards[id], p = M.store.profiles[id];
+  if (!n || n.hop !== 1 || !c || !p || M.store.blocked.includes(id)) return null;
+  return { own: false, name: pilotDisplayName(c.name, 'pilot'), mech: pilotDisplayName(c.mech, 'mech'), emblem: socialEmblem(M.store, c), asm: p.asm, idol: p.idol, sns: snsLinksOf(id), story: null, vs: p.vs, totals: { sorties: c.stats.matches, wins: c.stats.wins, kills: c.stats.kills }, updated: p.updated };
+}
+function openPersonRecord(id) { const d = personRecord(id); if (d) showRecord(d); }
+function recordButtonHtml(id) {
+  return personRecord(id) ? `<button type="button" class="menu-area-btn community-hide" data-record="${id}">${socialEsc(tx('record.open'))}</button> ` : '';
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!recEl('recordOverlay')) return;
+  recEl('menuRecordBtn').addEventListener('click', openOwnRecord);
+  recEl('recordCloseBtn').addEventListener('click', () => recEl('recordOverlay').classList.remove('open'));
+  recEl('recordTabs').addEventListener('click', (e) => { const b = e.target.closest('[data-mode]'); if (b) { recordView.mode = b.dataset.mode; renderRecord(); } });
+  recEl('recordCard').addEventListener('click', (e) => { if (e.target.closest('#recordSnsBtn')) openSnsSetup(); });
+  recEl('snsOkBtn').addEventListener('click', () => { if (recEl('recordOverlay').classList.contains('open') && recordView.data.own) { recordView.data.sns = publicOwnSns(); renderRecord(); } });
+  recEl('communityOverlay').addEventListener('click', (e) => { const b = e.target.closest('[data-record]'); if (b) openPersonRecord(b.dataset.record); });
 });
   </script>
   <script type="text/plain" id="bm-game-bundle">

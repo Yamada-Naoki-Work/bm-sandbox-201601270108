@@ -24,10 +24,10 @@ const SOCIAL_BOND_HALF = 150;
 // 関係の判定: 判定に必要な試合数、友軍・敵の偏り、互角とみなす勝率の幅、フリーフォーオールの重み
 const SOCIAL_RELATION_RULE = { minMatches: 5, share: 0.65, evenLow: 0.35, evenHigh: 0.65, ffaWeight: 0.5 };
 const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'ffaA', 'ffaB', 'killA', 'killB', 'observe', 'days'];
-const SOCIAL_STAT_KEYS = ['matches', 'wins', 'losses', 'kills', 'deaths'];
+const SOCIAL_STAT_KEYS = ['matches', 'wins', 'kills'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {} };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {}, profiles: {} };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
@@ -113,12 +113,10 @@ function recordSocialMatch(store, match) {
     const s = card.stats;
     s.matches++;
     const won = match.mode === 'FFA' ? p.rank === 1 : match.winTeam === p.team;
-    const lost = match.mode === 'FFA' ? p.rank !== 1 : (match.winTeam != null && match.winTeam !== p.team);
-    if (won) s.wins++; else if (lost) s.losses++;
+    if (won) s.wins++;
     for (const q of ps) {
       if (q === p) continue;
       s.kills += (p.kills && p.kills[q.id]) || 0;
-      s.deaths += (q.kills && q.kills[p.id]) || 0;
     }
     card.rev++;
     card.updated = match.date;
@@ -166,6 +164,7 @@ function buildSocialPackage(store, fromId, edgeFilter = null, toId = null) {
   }
   const pkg = { v: 1, from: fromId, cards, contacts, salt, bridges };
   if (store.sns[fromId] && !(toId && blocked.has(toId))) pkg.sns = JSON.parse(JSON.stringify(store.sns[fromId]));
+  if (store.profiles[fromId] && !(toId && blocked.has(toId))) pkg.profile = JSON.parse(JSON.stringify(store.profiles[fromId]));
   return pkg;
 }
 // 伏せたIDのうち、自分がもう観測している人のものを元に戻す。戻り値は接触だけの交換データ（このあと verify → merge に通す）
@@ -250,6 +249,8 @@ function mergeSocialPackage(store, pkg, date) {
   // SNS: 渡してきた本人の記録だけを受け取る。番号が新しければ置き換える（公開をやめた空の記録も含む）
   const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
   if (sns && sns.id === pkg.from && sns.id !== store.meId && !blocked.has(sns.id) && !(store.sns[sns.id] && store.sns[sns.id].rev >= sns.rev)) store.sns[sns.id] = sns;
+  const prof = pkg.profile ? cleanRecordProfile(pkg.profile) : null;   // 戦績の公開分。扱いは SNS と同じ
+  if (prof && prof.id === pkg.from && prof.id !== store.meId && !blocked.has(prof.id) && !(store.profiles[prof.id] && store.profiles[prof.id].rev >= prof.rev)) store.profiles[prof.id] = prof;
   let nCards = Object.keys(store.cards).length, nContacts = Object.keys(store.contacts).length;
   for (const raw of pkg.cards.slice(0, SOCIAL_LIMITS.cards)) {
     const c = cleanSocialCard(raw);
@@ -332,7 +333,7 @@ async function socialIdOf(pub) {
 }
 // 署名する文字列。項目の順番を固定する（JSON のキーの並びに左右されないようにする）
 function socialCardText(c) {
-  return JSON.stringify(['card', 1, c.id, c.pub, c.name, c.mech, c.emblem, ...SOCIAL_STAT_KEYS.map((k) => c.stats[k]), c.rev, c.updated, c.relay !== false]);
+  return JSON.stringify(['card', 2, c.id, c.pub, c.name, c.mech, c.emblem, ...SOCIAL_STAT_KEYS.map((k) => c.stats[k]), c.rev, c.updated, c.relay !== false]);
 }
 function socialContactText(r) {
   return JSON.stringify(['contact', 1, r.a, r.b, ...SOCIAL_COUNT_KEYS.map((k) => r[k]), r.last]);
@@ -370,6 +371,8 @@ async function verifySocialPackage(store, pkg) {
   // from は名乗りにすぎないので、対人VS につなぐときは、接続した相手のIDと同じかを必ず確かめること
   const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
   if (sns && sns.sig && sns.id === pkg.from && pubs[sns.id] && await socialVerify(snsRecordText(sns), sns.sig, pubs[sns.id])) out.sns = sns;
+  const prof = pkg.profile ? cleanRecordProfile(pkg.profile) : null;
+  if (prof && prof.sig && prof.id === pkg.from && pubs[prof.id] && await socialVerify(recordProfileText(prof), prof.sig, pubs[prof.id])) out.profile = prof;
   return out;
 }
 
@@ -405,6 +408,7 @@ async function parseSocialData(text) {
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
   if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
   for (const r of Object.values(d.store.sns || {})) { const x = cleanSnsRecord(r); if (x) store.sns[x.id] = x; }
+  for (const r of Object.values(d.store.profiles || {})) { const x = cleanRecordProfile(r); if (x) store.profiles[x.id] = x; }
   return { store, priv: d.priv };
 }
 async function importSocialData(text) {
@@ -428,7 +432,7 @@ async function ensureSocialIdentity() {
   const id = await socialIdOf(pub), today = socialToday();
   const store = createSocialStore(id);
   const p = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
-  store.cards[id] = { id, pub, name: p.pilot, mech: p.mech, emblem: p.emblem, stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 }, rev: 1, updated: today, relay: true };
+  store.cards[id] = { id, pub, name: p.pilot, mech: p.mech, emblem: p.emblem, stats: { matches: 0, wins: 0, kills: 0 }, rev: 1, updated: today, relay: true };
   store.first[id] = today;
   socialSelf = { store, priv: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y, d: jwk.d } };
   await refreshOwnSocialCard();
@@ -441,6 +445,8 @@ async function refreshOwnSocialCard() {
   if (p && (c.name !== p.pilot || c.mech !== p.mech || c.emblem !== p.emblem)) {
     c.name = p.pilot; c.mech = p.mech; c.emblem = p.emblem; c.rev++; c.updated = socialToday(); delete c.sig;
   }
+  // 署名の対象が変わった（版が上がった）ときは、合わなくなった署名を作り直す
+  if (c.sig && !(await socialVerify(socialCardText(c), c.sig, c.pub))) { c.rev++; delete c.sig; }
   if (!c.sig) { c.sig = await socialSign(socialCardText(c), socialSelf.priv); saveSocialData(); }
   return c;
 }

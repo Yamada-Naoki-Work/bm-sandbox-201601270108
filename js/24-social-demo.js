@@ -28,7 +28,7 @@ function createSocialDemo(seed = 20261223) {
     const id = 'demo-' + String(people.length).padStart(4, '0');
     const matches = ri(4, 260), wins = Math.round(matches * (0.3 + rnd() * 0.4));
     world.cards[id] = { id, name: pick(HEAD) + pick(TAIL), mech: pick(MECH), emblem: rnd() < 0.55 ? encodeEmblem(makeRandomEmblem(rnd)) : ri(0, PILOT_EMBLEMS.length - 1), rev: matches + 1, relay: true, updated: iso(-ri(0, 90)),
-      stats: { matches, wins, losses: matches - wins, kills: Math.round(matches * (1 + rnd() * 3)), deaths: Math.round(matches * (1 + rnd() * 2)) } };
+      stats: { matches, wins, kills: Math.round(matches * (1 + rnd() * 3)) } };
     people.push(id); group.push(id);
   };
   const link = (x, y, strong) => {
@@ -69,9 +69,17 @@ function createSocialDemo(seed = 20261223) {
     world.sns[id] = { id, links, rev: 1, updated: iso(0) };
   }
 
+  // 戦績の公開分（架空）。渡す直前に、その時点のカードの数字に合わせて作る
+  const IDOLS = ['シオン', 'ハル', 'リラ', 'ユズ', 'ORCA', 'ミオ'];
+  const makeProfile = (id) => {
+    let h = Math.floor(hash01(id + 'rec') * 2147483646) + 1;
+    const r = () => { h = (h * 16807) % 2147483647; return h / 2147483647; }, c = world.cards[id];
+    world.profiles[id] = recordProfile(id, makeDemoRecord(r, c.stats.matches, c.stats.wins, c.stats.kills), makeDemoAssembly(r), IDOLS[Math.floor(r() * IDOLS.length)], c.rev, c.updated);
+  };
+
   const ME = 'demo-me';
   const prof = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
-  world.cards[ME] = { id: ME, name: prof.pilot, mech: prof.mech, emblem: prof.emblem, rev: 1, relay: true, updated: iso(0), stats: { matches: 0, wins: 0, losses: 0, kills: 0, deaths: 0 } };
+  world.cards[ME] = { id: ME, name: prof.pilot, mech: prof.mech, emblem: prof.emblem, rev: 1, relay: true, updated: iso(0), stats: { matches: 0, wins: 0, kills: 0 } };
   const store = createSocialStore(ME);
   store.cards[ME] = world.cards[ME];
   store.first[ME] = iso(0);
@@ -129,6 +137,7 @@ function createSocialDemo(seed = 20261223) {
     const others = observer ? [...party, observer] : party;
     for (const id of others) met.set(id, (met.get(id) || 0) + 1);
     // 全員からリストを受け取ってマージする
+    others.forEach(makeProfile);
     const got = others.map((id) => buildSocialPackage(world, id, knownBy(id)));
     for (const pkg of got) mergeSocialPackage(store, pkg, date);
     for (const pkg of got) mergeSocialPackage(store, openSocialBridges(store, pkg), date);   // 友人の友人どうしの橋

@@ -1,3 +1,8 @@
+Ver.1.02.00294.20261224_00-02-51
+- Prototype: a Record screen ("戦績" in the main menu) with fictional numbers. Story and versus are counted separately, versus also by rule (placeholder rules). Shows sorties, wins, kills, evasion, total play time, assembly, I.D.O.L., social accounts, the six most used weapons (by equipped time) and the accuracy of every weapon.
+- Players you have met directly have a "View record" button in C.A.R.N.E.T. (versus record, accuracy, evasion, weapons, assembly and I.D.O.L. as of your last meeting). Friends of friends show only sorties, wins and kills.
+- Losses and deaths are no longer shown or stored in player cards.
+
 Ver.1.02.00293.20261223_23-44-48
 - The shield gauge fades out over a shorter distance from its edge, and the armor gauge is now a solid ring with no gradient.
 

@@ -454,6 +454,51 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .community-pair span:first-child { text-align: right; }
 .community-pair i { font-style: normal; font-size: 11px; min-width: 56px; text-align: right; }
 .community-legend .band::before { content: '2'; width: 16px; height: 16px; border-radius: 50%; text-align: center; font-size: 9px; font-weight: 800; color: rgb(var(--c-white)); background: rgb(var(--c-panel-bg)); border: 1.3px solid rgb(var(--c-slate-300)); box-sizing: border-box; line-height: 12px; }
+/* 戦績（js/29-record-window.js） */
+.record-overlay { position: fixed; inset: 0; z-index: 74; display: none; flex-direction: column; gap: 6px; background: rgb(var(--c-panel-bg-deep)); color: rgb(var(--c-slate-200)); pointer-events: auto;
+  padding: calc(10px + min(28px, var(--ui-top-extra)) + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); }
+.record-overlay.open { display: flex; }
+.record-head { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.record-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+.record-card { padding: 12px 14px; border-radius: 12px; background: rgb(var(--c-panel-bg)); border: 1px solid rgba(var(--c-slate-400), 0.3); }
+.record-who { display: flex; align-items: center; gap: 12px; }
+.record-emblem { width: 48px; height: 48px; flex: none; color: rgb(var(--c-slate-100)); }
+.record-emblem .em-a { fill: rgb(var(--c-amber-400)); }
+.record-asm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 12px 0 0; }
+.record-asm > div { min-width: 0; }
+.record-asm dt { font-size: 11px; color: rgb(var(--c-slate-400)); }
+.record-asm dd { margin: 1px 0 0; font-size: 12px; font-weight: 700; color: rgb(var(--c-slate-100)); }
+.record-sns-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: rgb(var(--c-sky-200)); }
+.record-sns b { color: rgb(var(--c-slate-300)); }
+.record-total { margin-top: 10px; font-size: 12px; color: rgb(var(--c-slate-300)); }
+.record-total b { font-size: 14px; color: rgb(var(--c-white)); }
+.community-tabs.record-tabs { margin: 12px 0 0; }
+.community-tabs.record-tabs[hidden] { display: none; }
+.record-tabs button { flex: 1; }
+.record-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
+.record-tiles.three { grid-template-columns: repeat(3, 1fr); }
+.record-tile { padding: 9px 4px; border-radius: 10px; background: rgb(var(--c-panel-bg)); text-align: center; }
+.record-tile span { display: block; font-size: 11px; color: rgb(var(--c-slate-300)); }
+.record-tile b { display: block; margin-top: 2px; font-size: 20px; font-weight: 900; color: rgb(var(--c-white)); }
+.record-sec { margin-top: 18px; }
+.record-sec h3 { margin: 0; font-size: 14px; font-weight: 800; color: rgb(var(--c-white)); }
+.record-sec p, .record-foot { margin: 2px 0 0; font-size: 11px; line-height: 1.5; color: rgb(var(--c-slate-400)); }
+.record-foot { margin-top: 18px; }
+.record-table { width: 100%; margin-top: 6px; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.record-table th, .record-table td { padding: 7px 4px; text-align: right; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); }
+.record-table thead th { font-size: 11px; font-weight: 600; color: rgb(var(--c-slate-300)); }
+.record-table tbody th { text-align: left; font-weight: 700; color: rgb(var(--c-slate-200)); }
+.record-table td { font-weight: 800; color: rgb(var(--c-white)); }
+.record-bars { margin-top: 8px; display: flex; flex-direction: column; gap: 9px; }
+.record-bar { display: grid; grid-template-columns: 1fr 52px; align-items: center; gap: 3px 10px; }
+.record-bar-name { grid-column: 1 / -1; font-size: 12px; color: rgb(var(--c-slate-200)); }
+.record-bar-track { height: 9px; border-radius: 0 4px 4px 0; background: rgba(var(--c-slate-400), 0.14); }
+.record-bar-fill { display: block; height: 100%; border-radius: 0 4px 4px 0; background: rgb(var(--c-sky-400)); }
+.record-bar-value { text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: rgb(var(--c-white)); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .record-scroll { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: start; }
+  .community-tabs.record-tabs { margin-top: 0; }
+}
 /* SNS（js/28-sns-window.js） */
 .pilot-setup-overlay.sns-overlay { z-index: 76; }
 .sns-setup-btn { width: 100%; min-height: 42px; font-size: 13px; }
@@ -763,6 +808,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 }
 /* パイロット登録・操作設定（横並び） */
 .menu-sub-row { width: 100%; display: flex; gap: 8px; }
+.menu-sub-row.four { display: grid; grid-template-columns: 1fr 1fr; }
 /* ボタン名の下に添える小さな説明（カルネ） */
 .menu-area-btn-desc { display: block; white-space: pre-line; margin-top: 2px; font-size: 9px; font-weight: 600; line-height: 1.25; letter-spacing: 0; opacity: 0.75; }
 /* 共有・その他（押したときだけ開く） */
