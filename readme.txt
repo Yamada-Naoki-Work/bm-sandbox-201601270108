@@ -1,3 +1,13 @@
+Ver.1.02.00285.20261223_22-15-22
+- VS (local) sync tuned from the device log (iPhone x2, 30 s): RTT 6 ms median, but some packets arrive 25-39 ms late every 1-2 s
+- Snapshots are now sent every 3 simulation steps (exactly 20 Hz) instead of by milliseconds (the log showed a 50/67 ms mix), and at once when a mech is destroyed or respawns (respawn reached the guest 62 ms late before). Aim packets every 2 steps (exactly 30 Hz; they were effectively 20 Hz)
+- Snapshots carry the host step number. The guest interpolates the opponent on the host's step timeline (mapped to the local clock from the earliest-arriving packets) instead of arrival time, so late packets no longer distort the opponent's speed (39 times in the log, up to x3.6). The interpolation delay adapts to the arrival jitter (98th percentile + 56 ms, 66-130 ms)
+- Own-mech reconciliation: the guest sends its step number with commands; the host returns which guest step each snapshot corresponds to, and the guest compares it with its own position at that step (3 s history) instead of its current position. The constant 0.1-0.26 m pull-back after every snapshot (236 corrections in 30 s) is gone; real errors are blended in at 20% per step
+- Host smooths the guest's aim (30 Hz) toward the received direction; command batches still apply the exact direction
+- Frame steps: frame intervals within 1.2 ms of the step length (or half of it) count as exactly that, removing the alternating 0-step / 2-step frames (about 30 per 30 s on the host)
+- Packet sizes: snapshot 67 bytes, aim 12 bytes, command header 10 bytes. Not compatible with older versions (both phones must update)
+- tests/smoke.js: section 34 updated (positions agree after the mech stops, step mapping known, adaptive delay in range)
+
 Ver.1.02.00284.20261223_22-14-49
 - "Fit to your fingers": removed the "stop and brace" (long press / stable burst) step. It now asks for looking, moving forward, dodging, jumping and falling back only. Long press keeps its standard timing, and is lengthened only for players who tap slowly.
 

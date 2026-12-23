@@ -29,6 +29,16 @@ function resetMatchClock() {
   simTick = 0;
 }
 
+// 00284: 画面の更新間隔が SIM_DT（または半分）とほぼ同じなら、ちょうどその値として数える。
+// 60Hz の画面で間隔が 16ms と 17ms に揺れると、ステップ数が「0 → 2」と交互になって動きがカクついていた（対人VS の通信ログで 30 秒に約 30 回）。
+// ずれは 1.2ms 以内だけ丸めるので、時間の進みはほとんど変わらない
+const FRAME_SNAP_TOLERANCE = 0.0012;
+function snapFrameDtToSteps(dt) {
+  const half = SIM_DT / 2;
+  const k = Math.round(dt / half);
+  return k >= 1 && k <= 4 && Math.abs(dt - k * half) < FRAME_SNAP_TOLERANCE ? k * half : dt;
+}
+
 function stepFrame(now) {
   trackRenderScale(now - lastFrameTime);
   const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
@@ -39,7 +49,7 @@ function stepFrame(now) {
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
     updateLocalInput(now);
-    simAccumulator += frameDt;
+    simAccumulator += snapFrameDtToSteps(frameDt);
     let steps = 0;
     while (simAccumulator >= SIM_DT && steps < MAX_SIM_STEPS_PER_FRAME) {
       updateSimulation(SIM_DT, simTime);

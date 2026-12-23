@@ -3592,7 +3592,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00284.20261223_22-14-49</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00285.20261223_22-15-22</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -36840,7 +36840,11 @@ function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
 //       操作コマンド（TAP / FLICK / RETRO / EQUIP）: ctrl（確実・順序あり）で、そのフレームの分をまとめて1回。先頭に向き・ロックオン
 //       向き（yaw / pitch）とロックオンの有無: 操作が無いフレームは state（欠落OK）で 30Hz。照準の回転（AIM）は送らず、向きそのものを送る
 //         （ロックオン中のカメラ追従などで、自機の向きはコマンドを通らずに変わるため）
-//   ・ホスト → クライアント: スナップショット 20Hz（state）。2機の位置・速度・向き・HP・状態などを整数に丸めて 1機 22バイト、全体 47バイト
+//   ・ホスト → クライアント: スナップショット 20Hz（state）。2機の位置・速度・向き・HP・状態などを整数に丸めて 1機 28バイト、全体 67バイト
+//   ・00284（実機の通信ログから）: 送る間隔はシミュレーションのステップで数える（20Hz＝3 ステップ、向き 30Hz＝2 ステップ）。
+//     スナップショットにホストのステップ番号と「参加側のどのステップに当たるか」を載せ、参加側は
+//       相手機: 届いた時刻ではなくホストのステップ時刻で補間（Wi-Fi の遅れのムラでカクつかない）、遅れは届き方の揺れで自動調整
+//       自機: 同じステップの自分の位置と比べて、ずれだけを少しずつ寄せる（以前は遅れの分だけ常に後ろへ引っ張られていた）
 //   ・クライアントでは
 //       相手機: スナップショットを NET_INTERP_DELAY_MS 遅らせて補間（届いていなければ速度で先読み、最大 NET_EXTRAPOLATE_MAX_MS）
 //       自機: 手元で先に動かし（予測）、ホストの位置と NET_SNAP_DIST 以上ずれたら合わせ、小さいずれは少しずつ寄せる
@@ -36858,7 +36862,18 @@ function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
 
 const NET_SNAPSHOT_HZ = 20;
 const NET_AIM_HZ = 30;
-const NET_INTERP_DELAY_MS = 80;          // 相手機はこれだけ遅らせて、届いた2つのスナップショットの間を補間する（20Hz＝50ms 間隔＋揺れ）
+const NET_INTERP_DELAY_MS = 80;          // 相手機の補間の遅れの初期値（00284 から届き方の揺れで自動調整: NET_INTERP_DELAY_MIN〜MAX）
+const NET_INTERP_DELAY_MIN = 66;         // 00284: 自動調整の下限（送信間隔 50ms ＋ 最低限のゆとり）
+const NET_INTERP_DELAY_MAX = 130;        // 上限
+const NET_SNAP_EVERY_STEPS = 3;          // 00284: スナップショットはシミュレーションの 3 ステップごと（ちょうど 20Hz。以前は ms で判定して 50/67ms が混ざっていた）
+const NET_AIM_EVERY_STEPS = 2;           // 00284: 向きは 2 ステップごと（ちょうど 30Hz。以前は実質 20Hz）
+const NET_TIMEBASE_WINDOW = 40;          // 00284: 届いた時刻の基準（いちばん早く届いた便）を探す件数（約 2 秒分）
+const NET_JITTER_WINDOW = 100;           // 00284: 届き方の揺れを測る件数（約 5 秒分）
+const NET_HIST_TICKS = 180;              // 00284: 参加側の自機の位置の履歴（3 秒分。ホストの位置と同じ時点どうしで比べる）
+const NET_CORR_RATE = 0.2;               // 00284: 位置のずれは 1 ステップにこの割合ずつ寄せる（約 0.1 秒でほぼ寄る）
+const NET_CORR_MIN = 0.03;               // 00284: これ以下のずれは直さない（m）
+const NET_AIM_SMOOTH = 0.5;              // 00284: ホスト側で、相手の向きを 1 ステップにこの割合ずつ寄せる（30Hz の段差をならす）
+const NET_NO_TICK = 0xffffffff;
 const NET_EXTRAPOLATE_MAX_MS = 150;      // 次が届かないとき、最後の速度で先読みする上限
 const NET_SNAP_DIST = 4.0;               // 自機の位置がホストとこれ以上ずれたら、ホストの位置に合わせる（m）
 const NET_BLEND = 0.25;                  // それより小さいずれは、スナップショットごとにこの割合だけ寄せる
@@ -36873,8 +36888,10 @@ const NET_POS_SCALE = 64;                // 位置: 1/64 m（int16 で ±512m。
 const NET_VEL_SCALE = 128;               // 速度: 1/128 m/秒（int16 で ±256m/秒）
 const NET_PITCH_SCALE = 10000;           // 上下の向き: 1/10000 ラジアン
 const NET_MECH_BYTES = 28;               // 00264: シールド 1 バイトを追加。 00222: 見た目の状態 5 バイトを追加（安定射撃・カバー・逆噴射・斬撃・「ドンッ」）
-const NET_SNAP_BYTES = 3 + NET_MECH_BYTES * 2;
-const NET_AIM_BYTES = 8;
+const NET_SNAP_HDR = 11;                 // 00284: 種類 1・番号 2・ホストのステップ番号 4・参加側の対応するステップ番号 4
+const NET_SNAP_BYTES = NET_SNAP_HDR + NET_MECH_BYTES * 2;
+const NET_AIM_BYTES = 12;                // 00284: 参加側のステップ番号 4 バイトを追加
+const NET_CMD_HDR = 10;                  // 00284: 種類 1・向き 5・参加側のステップ番号 4
 const NET_STATES = ['IDLE', 'BOOST', 'SLIDE', 'JUMP', 'MELEE', 'BRAKE'];
 const NET_CMD_CODES = { TAP: 1, FLICK: 2, RETRO: 3, EQUIP: 4 };
 const NET_WEAPON_KEYS = Object.keys(WEAPONS);
@@ -36899,7 +36916,18 @@ const netMatch = {
   stats: { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 },
   rttMs: 0,
   clockOffsetMs: null,      // 相手の時計 − こちらの時計（ms。performance.now の差）
-  lastPingMs: -1e9
+  lastPingMs: -1e9,
+  // 00284
+  lastSnapTick: -1e9,       // ホスト: 最後にスナップショットを送ったステップ
+  lastAimTick: -1e9,        // 参加側: 最後に向きを送ったステップ
+  sentDead: null,           // ホスト: 最後に送った撃破の状態（変わったらすぐ送る）
+  remoteTickOff: null,      // ホスト: 参加側のステップ番号 − ホストのステップ番号（届いた操作から）
+  tbSamples: [],            // 参加側: 届いた時刻 − ホストのステップ時刻（ms）
+  tbBase: null,             // その最小（いちばん早く届いた便）＝ホストのステップ時刻をこちらの時計に直す基準
+  interpDelayMs: NET_INTERP_DELAY_MS,
+  hist: [],                 // 参加側: 自機の位置の履歴（ステップ番号ごと）
+  corr: null,               // 参加側: まだ寄せていない位置のずれ
+  aimTarget: null           // ホスト: 相手の向きの目標（30Hz）
 };
 
 // ---------------------------------------------------------------- 射撃の送受信（00189）
@@ -37036,7 +37064,8 @@ function netBeginMatch(role, seed, area, weather, log = false) {
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
-  Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null });
+  Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null,
+    lastSnapTick: -1e9, lastAimTick: -1e9, sentDead: null, remoteTickOff: null, remoteTickFromCmd: false, tbSamples: [], tbBase: null, interpDelayMs: NET_INTERP_DELAY_MS, hist: [], corr: null, aimTarget: null });
   netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
@@ -37106,14 +37135,15 @@ BMNet.on('ctrl', (m) => {
 });
 BMNet.on('lost', () => netEndByPeer(tx('net.lost')));
 BMNet.on('ctrlBin', (buf) => {
-  if (!netIsHost() || buf.byteLength < 6) return;
+  if (!netIsHost() || buf.byteLength < NET_CMD_HDR) return;
   const v = new DataView(buf);
   if (v.getUint8(0) !== NET_MSG_CMD) return;
   netLogEv('R', 'cmd', buf.byteLength);
-  netApplyRemoteAim(v, 1);
+  netApplyRemoteAim(v, 1, true);   // 操作の向きはそのまま（フリックの方向などが変わらないように）
+  netNoteRemoteTick(v.getUint32(6), true);
   const rm = netMatch.rival && netMatch.rival.mech;
   if (!rm) return;
-  let o = 6;
+  let o = NET_CMD_HDR;
   while (o < buf.byteLength) {
     const code = v.getUint8(o++);
     if (code === NET_CMD_CODES.TAP) queueMechCommand(rm, { type: 'TAP' });
@@ -37135,31 +37165,64 @@ BMNet.on('state', (buf) => {
     if (!netSeqNewer(seq, netMatch.aimSeqIn)) return;   // 順序なしのチャネルなので、古いものは捨てる
     netMatch.aimSeqIn = seq;
     netLogEv('R', 'aim', seq);
-    netApplyRemoteAim(v, 3);
+    netApplyRemoteAim(v, 3, false);
+    netNoteRemoteTick(v.getUint32(8), false);
   } else if (type === NET_MSG_SNAP && netIsClient() && buf.byteLength >= NET_SNAP_BYTES) {
     const seq = v.getUint16(1);
     if (!netSeqNewer(seq, netMatch.snapSeqIn)) return;
     netMatch.snapSeqIn = seq;
     netMatch.stats.snapIn++;
     netLogEv('R', 'snap', seq);
-    const opp = netReadMech(v, 3);           // ホストの自機＝こちらの相手
-    const own = netReadMech(v, 3 + NET_MECH_BYTES);
-    netReceiveOpponent(opp);
+    const hostTick = v.getUint32(3), ackTick = v.getUint32(7);
+    netNoteSnapTiming(hostTick, performance.now());
+    const opp = netReadMech(v, NET_SNAP_HDR);           // ホストの自機＝こちらの相手
+    const own = netReadMech(v, NET_SNAP_HDR + NET_MECH_BYTES);
+    own.ackTick = ackTick;
+    netReceiveOpponent(opp, hostTick);
     netMatch.ownSnap = own;
   }
 });
 
 // ホスト: クライアントの向き・ロックオンをライバル機に当てる
-function netApplyRemoteAim(v, o) {
+function netApplyRemoteAim(v, o, exact) {
   const e = netMatch.rival;
   if (!e) return;
   const m = e.mech;
-  m.yaw = netU16ToYaw(v.getUint16(o));
-  m.pitch = v.getInt16(o + 2) / NET_PITCH_SCALE;
+  const yaw = netU16ToYaw(v.getUint16(o)), pitch = v.getInt16(o + 2) / NET_PITCH_SCALE;
+  if (exact) { m.yaw = yaw; m.pitch = pitch; netMatch.aimTarget = null; }
+  else netMatch.aimTarget = { yaw, pitch };   // 00284: 向きだけの便は、ステップごとに少しずつ寄せる（netAfterSimStep）
   m.aim.pendingYaw = 0;
   m.aim.pendingPitch = 0;
   netSetRivalLock(e, !!(v.getUint8(o + 4) & NET_F_LOCKED));
 }
+
+// 00284 ホスト: 参加側のステップ番号と、こちらで実行するステップ番号の差を覚える。
+// スナップショットに「参加側のどのステップの位置に当たるか」を載せ、参加側は同じ時点の自分の位置と比べる（遅れの分の偏りが出ない）
+// 対応は操作の便で決める（ホストの動きは操作を実行した時点で決まるため）。向きだけの便は届き方の揺れで1〜2ステップぶれるので、
+// 操作がまだ一度も届いていないときだけ使う
+function netNoteRemoteTick(clientTick, fromCommand) {
+  if (fromCommand || !netMatch.remoteTickFromCmd) netMatch.remoteTickOff = clientTick - simTick;
+  if (fromCommand) netMatch.remoteTickFromCmd = true;
+}
+
+// 00284 参加側: スナップショットの届いた時刻から、ホストのステップ時刻をこちらの時計に直す基準と、届き方の揺れを測る
+function netNoteSnapTiming(hostTick, nowMs) {
+  const sample = nowMs - hostTick * SIM_DT * 1000;
+  const a = netMatch.tbSamples;
+  a.push(sample);
+  if (a.length > NET_JITTER_WINDOW) a.shift();
+  let base = Infinity;
+  for (let i = Math.max(0, a.length - NET_TIMEBASE_WINDOW); i < a.length; i++) base = Math.min(base, a[i]);
+  netMatch.tbBase = base;
+  // 揺れ（基準より遅れて届いた分）の 98% 値 ＋ 送信間隔 ＋ ゆとり 6ms を補間の遅れにする
+  // （00284 の実機ログ: 1〜2 秒おきに 25〜39ms 遅れる便があり、98% 値なら補間が間に合わない便はほぼ無くなる。静かな回線では短くなる）
+  const late = a.map((x) => x - base).sort((p, q) => p - q);
+  const p98 = late[Math.min(late.length - 1, Math.floor(late.length * 0.98))];
+  const want = 1000 / NET_SNAPSHOT_HZ + Math.max(10, p98) + 6;
+  netMatch.interpDelayMs = Math.max(NET_INTERP_DELAY_MIN, Math.min(NET_INTERP_DELAY_MAX, want));
+}
+// ホストのステップ番号 → こちらの時計（ms）
+function netHostTickToLocalMs(tick) { return tick * SIM_DT * 1000 + (netMatch.tbBase || 0); }
 
 // ライバル機（相手）のロックオン。相手から見た目標は、この端末の自機（playerAsTarget）
 function netSetRivalLock(e, locked) {
@@ -37171,7 +37234,7 @@ function netSetRivalLock(e, locked) {
 }
 
 // クライアント: 相手機のスナップショット（HP・撃破・装備・ロックオンはすぐ反映、位置は補間用に貯める）
-function netReceiveOpponent(s) {
+function netReceiveOpponent(s, hostTick) {
   const e = netMatch.rival;
   if (!e) return;
   const m = e.mech;
@@ -37192,16 +37255,49 @@ function netReceiveOpponent(s) {
   }
   netSetRivalLock(e, s.locked);
   if (s.destroyed) return;
-  netMatch.interp.push({ t: performance.now(), x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, yaw: s.yaw, pitch: s.pitch, grounded: s.grounded, drop: s.drop,
+  netMatch.interp.push({ tick: hostTick, t: 0, x: s.x, y: s.y, z: s.z, vx: s.vx, vy: s.vy, vz: s.vz, yaw: s.yaw, pitch: s.pitch, grounded: s.grounded, drop: s.drop,
     vis: s.vis, kickSerial: s.kickSerial, kick: s.kick, kickYaw: s.kickYaw, kickY: s.kickY });
   if (netMatch.interp.length > 32) netMatch.interp.splice(0, netMatch.interp.length - 32);
 }
 
 // ---------------------------------------------------------------- 固定ステップごと（17-main-loop.js から）
 function netAfterSimStep() {
-  if (netMatch.role !== 'client') return;
+  if (netMatch.role !== 'client') {
+    // ホスト: 相手の向き（30Hz）をならして当てる
+    const tg = netMatch.aimTarget, e = netMatch.rival;
+    if (tg && e) {
+      e.mech.yaw += wrapAngle(tg.yaw - e.mech.yaw) * NET_AIM_SMOOTH;
+      e.mech.pitch += (tg.pitch - e.mech.pitch) * NET_AIM_SMOOTH;
+    }
+    return;
+  }
   if (netMatch.ownSnap) { netApplyOwnSnapshot(netMatch.ownSnap); netMatch.ownSnap = null; }
+  netApplyOwnCorrection();
+  netRecordOwnHistory();
   netApplyOpponentInterp(performance.now());
+}
+
+// 00284 参加側: 自機の位置をステップ番号ごとに覚える（ホストの位置と同じ時点どうしで比べるため）
+function netRecordOwnHistory() {
+  const h = netMatch.hist;
+  h.push({ tick: simTick, x: mech.pos.x, y: mech.pos.y, z: mech.pos.z });
+  if (h.length > NET_HIST_TICKS) h.shift();
+}
+function netFindOwnHistory(tick) {
+  const h = netMatch.hist;
+  if (!h.length) return null;
+  const i = tick - h[0].tick;
+  return i >= 0 && i < h.length && h[i].tick === tick ? h[i] : null;
+}
+// まだ寄せていないずれを、ステップごとに少しずつ当てる（履歴も同じだけずらす＝次の比較で二重に直さない）
+function netApplyOwnCorrection() {
+  const c = netMatch.corr;
+  if (!c || mech.isDestroyed) return;
+  const dx = c.x * NET_CORR_RATE, dy = c.y * NET_CORR_RATE, dz = c.z * NET_CORR_RATE;
+  mech.pos.x += dx; mech.pos.y += dy; mech.pos.z += dz;
+  for (const p of netMatch.hist) { p.x += dx; p.y += dy; p.z += dz; }
+  c.x -= dx; c.y -= dy; c.z -= dz;
+  if (Math.hypot(c.x, c.y, c.z) < 0.005) netMatch.corr = null;
 }
 
 // 自機: HP・撃破・再出撃はホストに従い、位置は予測とのずれを直す
@@ -37210,14 +37306,35 @@ function netApplyOwnSnapshot(s) {
     mech.hp = 0;
     destroyPlayerMech();
     mech.respawnTimer = 1e9;   // 再出撃はホストの合図で
+    netMatch.hist.length = 0; netMatch.corr = null;
     return;
   }
-  if (!s.destroyed && mech.isDestroyed) { mech.respawnTimer = 0; return; }
+  if (!s.destroyed && mech.isDestroyed) { mech.respawnTimer = 0; netMatch.hist.length = 0; netMatch.corr = null; return; }
   if (s.destroyed) return;
   if (s.hp < mech.hp) { const prev = mech.hp / mech.maxHp; mech.hp = s.hp; triggerArmorDamageEffect(prev); }
   else mech.hp = s.hp;
   mech.shield = s.shield * mech.shieldMax;
-  // ホストの位置は少し前のものなので、片道の遅れの分だけ速度で進めてから比べる
+  // 00284: ホストの位置は「参加側のどのステップに当たるか」（ackTick）が分かるので、そのときの自分の位置と比べる。
+  // 遅れの分の偏り（以前は常に 0.1〜0.26m 後ろへ引っ張られていた）が出ない。ずれは少しずつ寄せる（netApplyOwnCorrection）
+  const past = s.ackTick !== NET_NO_TICK ? netFindOwnHistory(s.ackTick) : null;
+  if (past) {
+    const cx = s.x - past.x, cy = s.y - past.y, cz = s.z - past.z;
+    const err = Math.hypot(cx, cy, cz);
+    if (err > NET_SNAP_DIST) {
+      mech.pos.set(mech.pos.x + cx, mech.pos.y + cy, mech.pos.z + cz);
+      mech.vel.set(s.vx, s.vy, s.vz);
+      mech.dropLocked = s.drop;
+      netMatch.hist.length = 0; netMatch.corr = null;
+      netMatch.stats.snaps++;
+      netLogEv('E', netR(err), 'snap');
+    } else if (err > NET_CORR_MIN) {
+      netMatch.corr = { x: cx, y: cy, z: cz };   // 履歴は寄せた分だけずらしてあるので、足さずに置き換える
+      netMatch.stats.corrections++;
+      netLogEv('E', netR(err), 'blend');
+    } else netMatch.corr = null;
+    return;
+  }
+  // 対応するステップが分からないとき（開始直後・再出撃直後）: 片道の遅れの分だけ速度で進めてから比べる
   const lag = Math.min(0.1, netEstimateOneWaySec());
   const ex = s.x + s.vx * lag - mech.pos.x, ey = s.y + s.vy * lag - mech.pos.y, ez = s.z + s.vz * lag - mech.pos.z;
   const err = Math.hypot(ex, ey, ez);
@@ -37242,7 +37359,10 @@ function netApplyOpponentInterp(nowMs) {
   const buf = netMatch.interp;
   if (!e || !e.alive || buf.length === 0) return;
   const m = e.mech;
-  const t = nowMs - NET_INTERP_DELAY_MS;
+  // 00284: 各スナップショットの時刻は、届いた時刻ではなくホストのステップ時刻（いちばん早く届いた便を基準にこちらの時計へ直す）。
+  // Wi-Fi で一部の便が 25〜40ms 遅れても、補間の間隔は揃ったまま（カクつかない）
+  for (const s of buf) s.t = netHostTickToLocalMs(s.tick);
+  const t = nowMs - netMatch.interpDelayMs;
   while (buf.length >= 3 && buf[1].t <= t) buf.shift();   // 使い終わった古いものを捨てる（前後の2つは残す）
   let a = buf[0], b = buf[1];
   if (!b || t >= b.t) {
@@ -37331,13 +37451,14 @@ function netFrame(nowMs) {
 function netSendClientInput(nowMs) {
   const cmds = netMatch.outCmds;
   if (cmds.length > 0) {
-    let size = 6;
+    let size = NET_CMD_HDR;
     for (const c of cmds) size += c.type === 'FLICK' ? 5 : c.type === 'RETRO' ? 2 : c.type === 'EQUIP' ? 3 : 1;
     const buf = new ArrayBuffer(size);
     const v = new DataView(buf);
     v.setUint8(0, NET_MSG_CMD);
     netWriteAimHeader(v, 1);
-    let o = 6;
+    v.setUint32(6, (cmds[0].tick >>> 0));   // 00284: この操作を実行した参加側のステップ番号
+    let o = NET_CMD_HDR;
     for (const c of cmds) {
       v.setUint8(o++, NET_CMD_CODES[c.type] || 0);
       if (c.type === 'FLICK') { v.setInt16(o, netClampI16(c.dx)); v.setInt16(o + 2, netClampI16(c.dy)); o += 4; }
@@ -37348,34 +37469,45 @@ function netSendClientInput(nowMs) {
     BMNet.sendCtrl(buf);
     netLogEv('T', 'cmd', size);
     netMatch.lastAimSendMs = nowMs;
+    netMatch.lastAimTick = simTick;
     netMatch.stats.cmdOut++;
     netMatch.stats.bytesOut += size;
-  } else if (nowMs - netMatch.lastAimSendMs >= 1000 / NET_AIM_HZ) {
+  } else if (simTick - netMatch.lastAimTick >= NET_AIM_EVERY_STEPS) {
     const buf = new ArrayBuffer(NET_AIM_BYTES);
     const v = new DataView(buf);
     v.setUint8(0, NET_MSG_AIM);
     v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
     netWriteAimHeader(v, 3);
+    v.setUint32(8, simTick >>> 0);   // 00284: 参加側の次のステップ番号
     BMNet.sendState(buf);
     netLogEv('T', 'aim', netMatch.seqOut);
     netMatch.lastAimSendMs = nowMs;
+    netMatch.lastAimTick = simTick;
     netMatch.stats.aimOut++;
     netMatch.stats.bytesOut += NET_AIM_BYTES;
   }
 }
 
 function netSendHostSnapshot(nowMs) {
-  if (nowMs - netMatch.lastSnapSendMs < 1000 / NET_SNAPSHOT_HZ) return;
-  netMatch.lastSnapSendMs = nowMs;
   const e = netMatch.rival;
   if (!e) return;
+  // 00284: シミュレーションのステップで数えて送る（ちょうど 20Hz）。撃破・再出撃は次を待たずにすぐ送る
+  const dead = (mech.isDestroyed ? 1 : 0) | (!e.alive ? 2 : 0);
+  if (simTick - netMatch.lastSnapTick < NET_SNAP_EVERY_STEPS && dead === netMatch.sentDead) return;
+  netMatch.lastSnapTick = simTick;
+  netMatch.lastSnapSendMs = nowMs;
+  netMatch.sentDead = dead;
   const buf = new ArrayBuffer(NET_SNAP_BYTES);
   const v = new DataView(buf);
   v.setUint8(0, NET_MSG_SNAP);
   v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
+  // ホストの状態は「ステップ simTick の直前」＝参加側のステップ simTick + 差 の直前に当たる（参加側は各ステップの後の位置を覚えている）
+  const lastStep = Math.max(0, simTick - 1);
+  v.setUint32(3, lastStep >>> 0);
+  v.setUint32(7, netMatch.remoteTickOff === null ? NET_NO_TICK : ((lastStep + netMatch.remoteTickOff) >>> 0));
   const hostLocked = !!(lockSystem.lockedTarget && lockSystem.lockedTarget === e);
-  netWriteMech(v, 3, mech, mech.hp, (mech.isDestroyed ? NET_F_DESTROYED : 0) | (hostLocked ? NET_F_LOCKED : 0));
-  netWriteMech(v, 3 + NET_MECH_BYTES, e.mech, e.hp, (!e.alive ? NET_F_DESTROYED : 0) | (e.mech.lock.lockedTarget ? NET_F_LOCKED : 0));
+  netWriteMech(v, NET_SNAP_HDR, mech, mech.hp, (mech.isDestroyed ? NET_F_DESTROYED : 0) | (hostLocked ? NET_F_LOCKED : 0));
+  netWriteMech(v, NET_SNAP_HDR + NET_MECH_BYTES, e.mech, e.hp, (!e.alive ? NET_F_DESTROYED : 0) | (e.mech.lock.lockedTarget ? NET_F_LOCKED : 0));
   BMNet.sendState(buf);
   netLogEv('T', 'snap', netMatch.seqOut);
   netMatch.stats.snapOut++;
@@ -37625,7 +37757,7 @@ const NET_LOG_CODES = {
   D: 'damage applied: target(S/O) dmg armorAfter shieldAfter',
   K: 'destroyed: S/O',
   W: 'respawned: S/O',
-  E: 'client own-position correction: errM snap|blend',
+  E: 'client own-position correction (00284: 同じステップの自分の位置との差): errM snap|blend',
   I: 'client opponent extrapolation (補間する次のスナップショットがまだ無い): ms',
   Y: 'rtt/clock: rttMs clockOffsetMs(相手 − 自分)'
 };
@@ -37706,7 +37838,7 @@ function buildNetLogText() {
   const ver = (document.getElementById('buildVersionFooter') || {}).textContent || '';
   const lines = [
     `BM NETLOG v1 | ${ver} | copied ${new Date().toISOString()} by ${myRole}`,
-    `area=${currentAreaKey} snapHz=${NET_SNAPSHOT_HZ} aimHz=${NET_AIM_HZ} interpDelayMs=${NET_INTERP_DELAY_MS} simDt=${SIM_DT}`,
+    `area=${currentAreaKey} snapHz=${NET_SNAPSHOT_HZ}(every ${NET_SNAP_EVERY_STEPS} steps) aimHz=${NET_AIM_HZ}(every ${NET_AIM_EVERY_STEPS} steps) interpDelayMs=${netR(netMatch.interpDelayMs, 10)}(auto ${NET_INTERP_DELAY_MIN}-${NET_INTERP_DELAY_MAX}) tickOff=${netMatch.remoteTickOff} simDt=${SIM_DT}`,
     `clock: hostMs = clientMs + ${clientToHost === null ? '?' : netR(clientToHost, 10)} | rtt(${myRole})=${netR(netMatch.rttMs, 10)}ms rtt(${peerRole})=${netLog.peerInfo ? netLog.peerInfo.rtt : '?'}ms`,
     `events: H(host)=${rows.filter((r) => r[1] === 'H').length} C(client)=${rows.filter((r) => r[1] === 'C').length} | own stats ${JSON.stringify(netMatch.stats)}`,
     'codes: ' + Object.entries(NET_LOG_CODES).map(([k, v]) => `${k}=${v}`).join(' / '),
@@ -40366,6 +40498,16 @@ function resetMatchClock() {
   simTick = 0;
 }
 
+// 00284: 画面の更新間隔が SIM_DT（または半分）とほぼ同じなら、ちょうどその値として数える。
+// 60Hz の画面で間隔が 16ms と 17ms に揺れると、ステップ数が「0 → 2」と交互になって動きがカクついていた（対人VS の通信ログで 30 秒に約 30 回）。
+// ずれは 1.2ms 以内だけ丸めるので、時間の進みはほとんど変わらない
+const FRAME_SNAP_TOLERANCE = 0.0012;
+function snapFrameDtToSteps(dt) {
+  const half = SIM_DT / 2;
+  const k = Math.round(dt / half);
+  return k >= 1 && k <= 4 && Math.abs(dt - k * half) < FRAME_SNAP_TOLERANCE ? k * half : dt;
+}
+
 function stepFrame(now) {
   trackRenderScale(now - lastFrameTime);
   const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
@@ -40376,7 +40518,7 @@ function stepFrame(now) {
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
     updateLocalInput(now);
-    simAccumulator += frameDt;
+    simAccumulator += snapFrameDtToSteps(frameDt);
     let steps = 0;
     while (simAccumulator >= SIM_DT && steps < MAX_SIM_STEPS_PER_FRAME) {
       updateSimulation(SIM_DT, simTime);

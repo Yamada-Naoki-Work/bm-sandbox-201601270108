@@ -1935,6 +1935,14 @@ async function openPage(browser, opts = {}) {
       await run(36);
       h = await snap(H.page); c = await snap(C.page);
       out.move = { hostRivalMoved: dist(h.rv, out.start.h.rv), clientMoved: dist(c.me, out.start.c.me), agree: dist(c.me, h.rv), yaw: h.rvYaw, clientSeesHost: dist(c.rv, h.me) };
+      // 00284: 参加側は操作した瞬間に動く（ホストは遅れて動く）ので、動いている最中は差があってよい。止まったあとに一致すること、
+      // ホストがステップ番号の対応を知っていること、補間の遅れが自動調整の範囲にあることを確かめる
+      await run(150);
+      h = await snap(H.page); c = await snap(C.page);
+      out.move.agreeAfterStop = dist(c.me, h.rv);
+      out.move.tickOff = await H.page.evaluate(() => netMatch.remoteTickOff);
+      out.move.interpDelay = await C.page.evaluate(() => netMatch.interpDelayMs);
+      out.move.histLen = await C.page.evaluate(() => netMatch.hist.length);
       // HP はホストが決める: ホストの攻撃はクライアントの HP に届き、クライアント側の当たりでは減らない
       await H.page.evaluate(() => damageEnemy(netMatch.rival, 300, null));
       await C.page.evaluate(() => damageEnemy(netMatch.rival, 300, null));
@@ -1972,13 +1980,13 @@ async function openPage(browser, opts = {}) {
     check('対人VS: 市街地の天候はホストに揃う（参加側の保存した選択は変えない）', out.weather && out.weather.w === 'DUSK' && out.weather.saved === null, out.weather);
     if (process.env.BM_VERBOSE) console.log('34:', JSON.stringify({ move: out.move, hp: out.hp, traffic: out.traffic, offerLen: out.offerLen }));
     const mv = out.move || {};
-    check('対人VS: 参加側の操作（前ブースト）と向きがホストのライバル機に届き、位置が一致する', mv.hostRivalMoved > 3 && mv.clientMoved > 3 && mv.agree < 1.5 && Math.abs(mv.yaw - 0.8) < 0.3, mv);
+    check('対人VS: 参加側の操作（前ブースト）と向きがホストのライバル機に届き、止まったあとの位置が一致する（ステップ番号の対応・補間の遅れの自動調整）', mv.hostRivalMoved > 3 && mv.clientMoved > 3 && mv.agree < 2.5 && mv.agreeAfterStop < 0.3 && Number.isFinite(mv.tickOff) && mv.interpDelay >= 66 && mv.interpDelay <= 130 && mv.histLen > 100 && Math.abs(mv.yaw - 0.8) < 0.3, mv);
     const hp = out.hp || {};
     check('対人VS: HP はホストが決める（ホストの攻撃は参加側の自機に届き、参加側の当たりでは減らない）', hp.clientMe === 500 && hp.hostRival === 500 && hp.hostMe === 800 && hp.clientRival === 800, hp);
     check('対人VS: シールドもホストの値が参加側に届く（先にシールドが減り、割れた余りはアーマーに通らない）', out.hp0 && out.hp0.clientMe === 800 && out.hp0.hostRival === 800 && Math.abs(out.shield1.cMe - 100) < 3 && out.shield1.hRival === 100 && out.shield1.hMe === 400 && out.shield2.cMe === 0 && out.shield2.hRival === 0, { s1: out.shield1, s2: out.shield2, hp0: out.hp0 });
     check('対人VS: 撃破と再出撃もホストの合図で同期する', out.dead === true && out.respawn && out.respawn.clientAlive && out.respawn.hp === 800 && out.respawn.hostRivalAlive, out.respawn);
     const tr = out.traffic || { host: {}, client: {} };
-    check('対人VS: 通信量（スナップショット 59バイト×20Hz 程度、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 59 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
+    check('対人VS: 通信量（スナップショット 67バイト×20Hz、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 67 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
     check('対人VS: ホストがメニューに戻ると参加側もメニューに戻る・ページ例外なし', out.left && out.left.screen === 'MENU' && !out.left.active && out.errors && out.errors.length === 0, out);
   }
 

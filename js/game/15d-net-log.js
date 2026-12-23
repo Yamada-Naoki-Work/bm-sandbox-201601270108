@@ -25,7 +25,7 @@ const NET_LOG_CODES = {
   D: 'damage applied: target(S/O) dmg armorAfter shieldAfter',
   K: 'destroyed: S/O',
   W: 'respawned: S/O',
-  E: 'client own-position correction: errM snap|blend',
+  E: 'client own-position correction (00284: 同じステップの自分の位置との差): errM snap|blend',
   I: 'client opponent extrapolation (補間する次のスナップショットがまだ無い): ms',
   Y: 'rtt/clock: rttMs clockOffsetMs(相手 − 自分)'
 };
@@ -106,7 +106,7 @@ function buildNetLogText() {
   const ver = (document.getElementById('buildVersionFooter') || {}).textContent || '';
   const lines = [
     `BM NETLOG v1 | ${ver} | copied ${new Date().toISOString()} by ${myRole}`,
-    `area=${currentAreaKey} snapHz=${NET_SNAPSHOT_HZ} aimHz=${NET_AIM_HZ} interpDelayMs=${NET_INTERP_DELAY_MS} simDt=${SIM_DT}`,
+    `area=${currentAreaKey} snapHz=${NET_SNAPSHOT_HZ}(every ${NET_SNAP_EVERY_STEPS} steps) aimHz=${NET_AIM_HZ}(every ${NET_AIM_EVERY_STEPS} steps) interpDelayMs=${netR(netMatch.interpDelayMs, 10)}(auto ${NET_INTERP_DELAY_MIN}-${NET_INTERP_DELAY_MAX}) tickOff=${netMatch.remoteTickOff} simDt=${SIM_DT}`,
     `clock: hostMs = clientMs + ${clientToHost === null ? '?' : netR(clientToHost, 10)} | rtt(${myRole})=${netR(netMatch.rttMs, 10)}ms rtt(${peerRole})=${netLog.peerInfo ? netLog.peerInfo.rtt : '?'}ms`,
     `events: H(host)=${rows.filter((r) => r[1] === 'H').length} C(client)=${rows.filter((r) => r[1] === 'C').length} | own stats ${JSON.stringify(netMatch.stats)}`,
     'codes: ' + Object.entries(NET_LOG_CODES).map(([k, v]) => `${k}=${v}`).join(' / '),
