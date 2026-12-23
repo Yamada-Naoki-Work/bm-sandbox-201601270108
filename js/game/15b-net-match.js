@@ -43,6 +43,11 @@ const NET_CORR_RATE = 0.2;               // 00284: 位置のずれは 1 ステ�
 const NET_CORR_MIN = 0.03;               // 00284: これ以下のずれは直さない（m）
 const NET_AIM_SMOOTH = 0.5;              // 00284: ホスト側で、相手の向きを 1 ステップにこの割合ずつ寄せる（30Hz の段差をならす）
 const NET_NO_TICK = 0xffffffff;
+const NET_VEL_CORR = 0.6;                // 00287: ホストとの速度の差（被弾の吹き飛びなど）は、スナップショットごとにこの割合を一度に当てる
+const NET_VEL_CORR_MIN = 0.5;            // これ以下の速度の差は直さない（m/秒）
+const NET_TICK_SHIFT_MIN = 2;            // 00287: 向きの便で測るステップ番号の差（中央値）がこれ以上動いたら、処理落ちで対応がずれたとみなす
+const NET_AIM_OFF_WINDOW = 9;            // その中央値を取る件数
+const NET_MAX_SIM_STEPS = 15;            // 00287: 対戦中は処理落ちしても最大 15 ステップ（0.25 秒）まで追いつく（捨てると相手との刻みがずれる）
 const NET_EXTRAPOLATE_MAX_MS = 150;      // 次が届かないとき、最後の速度で先読みする上限
 const NET_SNAP_DIST = 4.0;               // 自機の位置がホストとこれ以上ずれたら、ホストの位置に合わせる（m）
 const NET_BLEND = 0.25;                  // それより小さいずれは、スナップショットごとにこの割合だけ寄せる
@@ -234,7 +239,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
   Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null,
-    lastSnapTick: -1e9, lastAimTick: -1e9, sentDead: null, remoteTickOff: null, remoteTickFromCmd: false, tbSamples: [], tbBase: null, interpDelayMs: NET_INTERP_DELAY_MS, hist: [], corr: null, aimTarget: null });
+    lastSnapTick: -1e9, lastAimTick: -1e9, sentDead: null, remoteTickOff: null, remoteTickFromCmd: false, aimOffs: [], aimOffBaseAtCmd: null, tbSamples: [], tbBase: null, interpDelayMs: NET_INTERP_DELAY_MS, hist: [], corr: null, aimTarget: null });
   netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
@@ -369,9 +374,35 @@ function netApplyRemoteAim(v, o, exact) {
 // スナップショットに「参加側のどのステップの位置に当たるか」を載せ、参加側は同じ時点の自分の位置と比べる（遅れの分の偏りが出ない）
 // 対応は操作の便で決める（ホストの動きは操作を実行した時点で決まるため）。向きだけの便は届き方の揺れで1〜2ステップぶれるので、
 // 操作がまだ一度も届いていないときだけ使う
+// 00287: どちらかの端末が処理落ちでステップを飛ばすと、対応がずれたまま次の操作まで続く（ログで 0.37m のずれが約 1 秒）。
+// 向きの便（30Hz）の差の中央値を見張り、操作が届いたときから 2 ステップ以上動いたら、その分だけ対応を動かす
 function netNoteRemoteTick(clientTick, fromCommand) {
-  if (fromCommand || !netMatch.remoteTickFromCmd) netMatch.remoteTickOff = clientTick - simTick;
-  if (fromCommand) netMatch.remoteTickFromCmd = true;
+  const off = clientTick - simTick;
+  if (fromCommand) {
+    netMatch.remoteTickOff = off;
+    netMatch.remoteTickFromCmd = true;
+    netMatch.aimOffBaseAtCmd = netAimOffMedian();
+    return;
+  }
+  const a = netMatch.aimOffs;
+  a.push(off);
+  if (a.length > NET_AIM_OFF_WINDOW) a.shift();
+  if (!netMatch.remoteTickFromCmd) { netMatch.remoteTickOff = off; return; }
+  const med = netAimOffMedian();
+  if (med === null) return;
+  if (netMatch.aimOffBaseAtCmd === null) { netMatch.aimOffBaseAtCmd = med; return; }
+  const shift = med - netMatch.aimOffBaseAtCmd;
+  if (Math.abs(shift) >= NET_TICK_SHIFT_MIN) {
+    netMatch.remoteTickOff += shift;
+    netMatch.aimOffBaseAtCmd = med;
+    netLogEv('S', shift, netMatch.remoteTickOff);
+  }
+}
+function netAimOffMedian() {
+  const a = netMatch.aimOffs;
+  if (a.length < 5) return null;
+  const b = a.slice().sort((p, q) => p - q);
+  return b[b.length >> 1];
 }
 
 // 00284 参加側: スナップショットの届いた時刻から、ホストのステップ時刻をこちらの時計に直す基準と、届き方の揺れを測る
@@ -449,7 +480,7 @@ function netAfterSimStep() {
 // 00284 参加側: 自機の位置をステップ番号ごとに覚える（ホストの位置と同じ時点どうしで比べるため）
 function netRecordOwnHistory() {
   const h = netMatch.hist;
-  h.push({ tick: simTick, x: mech.pos.x, y: mech.pos.y, z: mech.pos.z });
+  h.push({ tick: simTick, x: mech.pos.x, y: mech.pos.y, z: mech.pos.z, vx: mech.vel.x, vy: mech.vel.y, vz: mech.vel.z });
   if (h.length > NET_HIST_TICKS) h.shift();
 }
 function netFindOwnHistory(tick) {
@@ -501,6 +532,14 @@ function netApplyOwnSnapshot(s) {
       netMatch.stats.corrections++;
       netLogEv('E', netR(err), 'blend');
     } else netMatch.corr = null;
+    // 00287: 速度の差も直す。ホストでだけ起きた吹き飛び（近接・爆風・被弾の勢い）を受け取らないと、位置だけ寄せても離れ続ける
+    // （ログ: 近接を受けた直後に 1.2m 前後のずれが 0.5〜1 秒続いた）。次のスナップショットの比べる時点は、たいてい当てた後のステップになる
+    const dvx = s.vx - past.vx, dvy = s.vy - past.vy, dvz = s.vz - past.vz;
+    const dv = Math.hypot(dvx, dvy, dvz);
+    if (dv > NET_VEL_CORR_MIN && err <= NET_SNAP_DIST) {
+      mech.vel.x += dvx * NET_VEL_CORR; mech.vel.y += dvy * NET_VEL_CORR; mech.vel.z += dvz * NET_VEL_CORR;
+      netLogEv('E', netR(dv), 'vel');
+    }
     return;
   }
   // 対応するステップが分からないとき（開始直後・再出撃直後）: 片道の遅れの分だけ速度で進めてから比べる

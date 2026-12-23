@@ -1943,6 +1943,24 @@ async function openPage(browser, opts = {}) {
       out.move.tickOff = await H.page.evaluate(() => netMatch.remoteTickOff);
       out.move.interpDelay = await C.page.evaluate(() => netMatch.interpDelayMs);
       out.move.histLen = await C.page.evaluate(() => netMatch.hist.length);
+      // 00287: ホストでだけ起きた吹き飛び（近接・爆風）は、速度ごと参加側へ届く
+      const kb0 = (await snap(C.page)).me;
+      await H.page.evaluate(() => { netMatch.rival.mech.vel.x += 22; });
+      await run(120);
+      h = await snap(H.page); c = await snap(C.page);
+      out.knock = { clientMoved: dist(c.me, kb0), agree: dist(c.me, h.rv) };
+      // 00287: 処理落ちでステップ番号の対応がずれたら、向きの便の中央値の動きで直す（ホスト側の判定だけを確かめる）
+      out.shift = await H.page.evaluate(() => {
+        const save = { off: netMatch.remoteTickOff, a: netMatch.aimOffs.slice(), b: netMatch.aimOffBaseAtCmd, st: simTick };
+        netMatch.aimOffs.length = 0; netMatch.aimOffBaseAtCmd = null;
+        netNoteRemoteTick(simTick - 10, true);
+        for (let i = 0; i < 9; i++) netNoteRemoteTick(simTick - 11 + (i === 4 ? -3 : 0), false);   // 1 件だけ遅れた便
+        const noShift = netMatch.remoteTickOff;
+        for (let i = 0; i < 9; i++) netNoteRemoteTick(simTick - 14, false);   // 参加側が 3 ステップ飛ばした
+        const shifted = netMatch.remoteTickOff;
+        netMatch.remoteTickOff = save.off; netMatch.aimOffs = save.a; netMatch.aimOffBaseAtCmd = save.b;
+        return { noShift, shifted };
+      });
       // HP はホストが決める: ホストの攻撃はクライアントの HP に届き、クライアント側の当たりでは減らない
       await H.page.evaluate(() => damageEnemy(netMatch.rival, 300, null));
       await C.page.evaluate(() => damageEnemy(netMatch.rival, 300, null));
@@ -1981,6 +1999,9 @@ async function openPage(browser, opts = {}) {
     if (process.env.BM_VERBOSE) console.log('34:', JSON.stringify({ move: out.move, hp: out.hp, traffic: out.traffic, offerLen: out.offerLen }));
     const mv = out.move || {};
     check('対人VS: 参加側の操作（前ブースト）と向きがホストのライバル機に届き、止まったあとの位置が一致する（ステップ番号の対応・補間の遅れの自動調整）', mv.hostRivalMoved > 3 && mv.clientMoved > 3 && mv.agree < 2.5 && mv.agreeAfterStop < 0.3 && Number.isFinite(mv.tickOff) && mv.interpDelay >= 66 && mv.interpDelay <= 130 && mv.histLen > 100 && Math.abs(mv.yaw - 0.8) < 0.3, mv);
+    const kn = out.knock || {}, sh = out.shift || {};
+    check('対人VS: ホストでだけ起きた吹き飛びは速度ごと参加側へ届き、止まったあと位置が一致する（00287）', kn.clientMoved > 3 && kn.agree < 0.5, kn);
+    check('対人VS: 処理落ちでステップ番号の対応がずれたら向きの便で直す（1 件の遅れでは動かさない）', sh.noShift === -10 && sh.shifted === -13, sh);
     const hp = out.hp || {};
     check('対人VS: HP はホストが決める（ホストの攻撃は参加側の自機に届き、参加側の当たりでは減らない）', hp.clientMe === 500 && hp.hostRival === 500 && hp.hostMe === 800 && hp.clientRival === 800, hp);
     check('対人VS: シールドもホストの値が参加側に届く（先にシールドが減り、割れた余りはアーマーに通らない）', out.hp0 && out.hp0.clientMe === 800 && out.hp0.hostRival === 800 && Math.abs(out.shield1.cMe - 100) < 3 && out.shield1.hRival === 100 && out.shield1.hMe === 400 && out.shield2.cMe === 0 && out.shield2.hRival === 0, { s1: out.shield1, s2: out.shield2, hp0: out.hp0 });
