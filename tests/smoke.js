@@ -2467,7 +2467,10 @@ async function openPage(browser, opts = {}) {
     await page.click('#netHsShowBtn');
     out.need = await page.evaluate(() => document.getElementById('netStatus').textContent);
     await page.fill('#netHsSsid', 'Naoki;iPhone'); await page.fill('#netHsPass', 'ab:cd"12');
+    await page.click('#netHsPeekBtn');
+    out.peek = await page.evaluate(() => document.getElementById('netHsPass').type);
     await page.click('#netHsShowBtn');
+    out.afterShow = await page.evaluate(() => ({ type: document.getElementById('netHsPass').type, join: document.getElementById('netHsJoinDesc').textContent, trouble: document.getElementById('netHsTrouble').textContent }));
     out.card = await page.evaluate(() => {
       const svg = document.querySelector('#netHsQr svg');
       return { shown: !document.getElementById('netHsCard').hidden, ssid: document.getElementById('netHsSsidOut').textContent, passShown: document.getElementById('netHsCard').textContent.includes('ab:cd"12'), passType: document.getElementById('netHsPass').type, wifi: netWifiQrText('Naoki;iPhone', 'ab:cd"12'), svg: !!svg, saved: localStorage.getItem('bm.hotspotSsid.v1') };
@@ -2490,6 +2493,7 @@ async function openPage(browser, opts = {}) {
     check('対人VS: スマホのホストは最初につなぎ方（インターネット共有／同じWi-Fi）を選ぶ', out.first === 'hostmode' && out.wifi === 'offer', out);
     check('対人VS: インターネット共有は、オンにしてよいか確認し、パスワードが知られる注意を出してから手順を出す', out.confirm === 'hsconfirm' && /パスワード/.test(out.warn) && /インターネット共有/.test(out.steps) && out.need.length > 0, out);
     check('対人VS: 入力したネットワーク名を表示し（パスワードは画面に出さない）、Wi-Fi の QR（特殊文字は \\ で）を出す。名前だけ覚え、パスワードは次へで消す', out.card.shown && out.card.ssid === 'Naoki;iPhone' && !out.card.passShown && out.card.passType === 'password' && out.card.wifi === 'WIFI:T:WPA;S:Naoki\\;iPhone;P:ab\\:cd\\"12;;' && out.card.svg && out.card.saved === 'Naoki;iPhone' && out.card.formHidden && out.card.label === 'ネットワーク名（端末名）' && /アドホック接続/.test(out.card.modeLabel) && out.card.edit.form && out.card.edit.card && out.card.edit.ssid === 'Naoki;iPhone' && out.card.edit.pass === '' && out.next === 'offer' && out.passCleared, out.card);
+    check('対人VS（00296）: パスワードは「入力を確かめる」で見られ、表示すると伏せ字に戻る。iPhone は共有の画面を開いたまま待つ案内と、失敗したときの見直し', out.peek === 'text' && out.afterShow.type === 'password' && /インターネット共有 の画面を開き/.test(out.afterShow.join) && /接続に失敗しました/.test(out.afterShow.trouble), { peek: out.peek, afterShow: out.afterShow });
     check('対人VS（つなぎ方）: ページ例外なし', errors.length === 0, errors);
   }
 

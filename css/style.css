@@ -675,6 +675,8 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .net-hs-card, .net-hs-form { display: flex; flex-direction: column; gap: 6px; }
 .net-hs-card[hidden], .net-hs-form[hidden] { display: none; }
 .net-hs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12px; color: rgb(var(--c-slate-400)); }
+.net-hs-peek { align-self: flex-end; background: none; border: none; padding: 2px 4px; font-size: 11px; color: rgb(var(--c-slate-400)); text-decoration: underline; }
+.net-hs-trouble { font-size: 11px; line-height: 1.55; color: rgb(var(--c-slate-400)); }
 .net-hs-row b { font-size: 18px; color: rgb(var(--c-slate-200)); word-break: break-all; text-align: right; user-select: all; }
 .net-log-toggle.on { border-color: rgb(var(--c-emerald-400)); color: rgb(var(--c-emerald-100)); }
 .net-status { font-size: 12px; text-align: center; color: rgb(var(--c-amber-400)); min-height: 1em; white-space: pre-wrap; }

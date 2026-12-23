@@ -112,7 +112,7 @@
 | net.hs_warn | ⚠ 次の画面に、パスワード入りの接続用QRを表示します。QRを読んだ人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外にQRを読まれないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください） | ⚠ The next screen shows a join QR that contains the password. Anyone who scans it can use this phone's connection while the hotspot is on. Do not let others scan it, and turn the hotspot off after the battle (change the password if you are concerned) |
 | net.hs_note | ブラウザのアプリからはインターネット共有を自動でオンにできないため、許可するとオンにする手順を出します | A web app cannot turn the hotspot on by itself, so allowing shows the steps to turn it on |
 | net.hs_allow | 許可して手順を見る | Allow and show the steps |
-| net.hs_steps_ios | ① 設定 → インターネット共有 を開く\n② 「ほかの人の接続を許可」をオン\n③ そこに出ている「Wi-Fiのパスワード」と、ネットワーク名（設定 → 一般 → 情報 → 名前）を下に入力 | 1. Open Settings → Personal Hotspot\n2. Turn on "Allow Others to Join"\n3. Enter the Wi-Fi password shown there and the network name (Settings → General → About → Name) below |
+| net.hs_steps_ios | ① 設定 → インターネット共有 を開く\n② 「ほかの人の接続を許可」をオン\n③ そこに出ている「Wi-Fiのパスワード」と、ネットワーク名（設定 → 一般 → 情報 → 名前）を下に入力。名前は記号・空白まで同じにする（長押しでコピーして貼ると確実） | 1. Open Settings → Personal Hotspot\n2. Turn on "Allow Others to Join"\n3. Enter the Wi-Fi password shown there and the network name (Settings → General → About → Name) below. The name must match exactly, including symbols and spaces (copy and paste it to be safe) |
 | net.hs_steps_android | ① 設定 → ネットワークとインターネット → アクセス ポイントとテザリング → Wi-Fi アクセス ポイント を開く\n② 「Wi-Fi アクセス ポイントの使用」をオン\n③ そこに出ている「アクセス ポイント名」と「パスワード」を下に入力 | 1. Open Settings → Network & internet → Hotspot & tethering → Wi-Fi hotspot\n2. Turn on "Use Wi-Fi hotspot"\n3. Enter the hotspot name and password shown there below |
 | net.hs_ssid | ネットワーク名（端末名） | Network name (device name) |
 | net.hs_edit | ネットワーク名とパスワードを変更 | Change network name and password |
@@ -120,6 +120,11 @@
 | net.hs_show | 表示する | Show |
 | net.hs_need | ネットワーク名とパスワードを入れてください | Enter the network name and password |
 | net.hs_join_desc | 相手はスマホの標準のカメラでこのQRを読み、出てきた通知をタップしてつないでから（パスワードの入力は不要）、ゲームの「参加する」を押してください | The other player scans this QR with the phone's standard camera and taps the notification to join (no password typing), then taps "Join" in the game |
+| net.hs_join_desc_ios | 相手はスマホの標準のカメラでこのQRを読みます。通知が出たら、相手がタップする前に、このスマホで 設定 → インターネット共有 の画面を開き、相手がつながるまでその画面のまま待ってください（iPhoneはこの画面を開いているあいだしか、ほかの人から見えません）。つながったらゲームに戻って「次へ」を押し、相手はゲームの「参加する」を押します | The other player scans this QR with the phone's standard camera. When the notification appears, before they tap it, open Settings → Personal Hotspot on this phone and stay on that screen until they join (an iPhone is only visible to others while that screen is open). Then come back to the game and tap "Next"; the other player taps "Join" in the game |
+| net.hs_trouble_ios | 「接続に失敗しました」と出たとき: ①このスマホで インターネット共有 の画面を開いたまま、相手にもう一度通知をタップしてもらう ②だめなら「ほかの人の接続を許可」をオフ→オンにしてすぐ試す ③ネットワーク名とパスワードが1文字も違わないか、「変更」から「👁 入力を確かめる」で見直す ④相手の機種が古いときは「互換性を優先」をオン | If it says it could not join: 1) keep Personal Hotspot open on this phone and have the other player tap the notification again 2) if that fails, turn "Allow Others to Join" off and on and try right away 3) check that the network name and password match exactly ("Change", then "👁 Check what I typed") 4) for older phones, turn on "Maximize Compatibility" |
+| net.hs_trouble_android | 「接続に失敗しました」と出たとき: ①Wi-Fi アクセス ポイントがオンのままか確かめる ②ネットワーク名とパスワードが1文字も違わないか、「変更」から「👁 入力を確かめる」で見直す ③相手の機種が古いときは、アクセス ポイントの帯域を 2.4GHz にする | If it says it could not join: 1) check that the Wi-Fi hotspot is still on 2) check that the network name and password match exactly ("Change", then "👁 Check what I typed") 3) for older phones, set the hotspot band to 2.4 GHz |
+| net.hs_pass_peek | 👁 入力を確かめる | 👁 Check what I typed |
+| net.hs_pass_hide | 🙈 隠す | 🙈 Hide |
 | net.hs_next | 次へ（招待のQRを出す） | Next (show the invite QR) |
 | net.offer_desc | ① 相手にこのQRを読んでもらう | 1. Let the other player scan this QR |
 | net.scan_answer_btn | ② 相手の返事QRを読む | 2. Scan the reply QR |

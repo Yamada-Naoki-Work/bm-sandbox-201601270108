@@ -223,14 +223,21 @@ function netOpenHotspotSteps() {
   try { ssid = localStorage.getItem(NET_HS_SSID_KEY) || ''; } catch (e) { /* 読めなければ空欄 */ }
   netEl('netHsSsid').value = ssid;
   netEl('netHsPass').value = '';
+  netSetPassPeek(false);
   netEl('netHsCard').hidden = true;
   netEl('netHsForm').hidden = false;
+}
+// 00296: パスワードの打ち間違いを確かめるときだけ入力欄を見せる。表示（カード）へ進むと必ず伏せ字に戻す
+function netSetPassPeek(on) {
+  netEl('netHsPass').type = on ? 'text' : 'password';
+  netEl('netHsPeekBtn').textContent = tx(on ? 'net.hs_pass_hide' : 'net.hs_pass_peek');
 }
 // 「ネットワーク名とパスワードを変更」: 表示を隠して入力に戻す（パスワードは入れ直し）
 function netEditHotspotInfo() {
   netEl('netHsCard').hidden = true;
   netEl('netHsForm').hidden = false;
   netEl('netHsPass').value = '';
+  netSetPassPeek(false);
   netSetStatus('');
 }
 // Wi-Fi の QR の文字（\ ; , : " は前に \ を付ける）
@@ -243,7 +250,12 @@ function netShowHotspotInfo() {
   if (!ssid || !pass) { netSetStatus(tx('net.hs_need')); return; }
   try { localStorage.setItem(NET_HS_SSID_KEY, ssid); } catch (e) { /* 覚えられなくても続ける */ }
   netSetStatus('');
+  netSetPassPeek(false);
   netEl('netHsSsidOut').textContent = ssid;
+  // 00296: iPhone の共有は「インターネット共有」の画面を開いているあいだしか見えないので、相手が通知をタップする前に開いてもらう
+  const ios = netIsIos();
+  netEl('netHsJoinDesc').textContent = tx(ios ? 'net.hs_join_desc_ios' : 'net.hs_join_desc');
+  netEl('netHsTrouble').textContent = tx(ios ? 'net.hs_trouble_ios' : 'net.hs_trouble_android');
   netEl('netHsQr').innerHTML = buildShareQrSvg(netWifiQrText(ssid, pass));
   netEl('netHsCard').hidden = false;
   netEl('netHsForm').hidden = true;   // 表示したら入力欄は隠す（00225）
@@ -494,6 +506,7 @@ function netScanFromPhoto(file) {
   click('netHsAllowBtn', netOpenHotspotSteps);
   click('netHsShowBtn', netShowHotspotInfo);
   click('netHsEditBtn', netEditHotspotInfo);
+  click('netHsPeekBtn', () => netSetPassPeek(netEl('netHsPass').type === 'password'));
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
   click('netHideEmblemBtn', toggleNetPeerEmblem);
   document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));

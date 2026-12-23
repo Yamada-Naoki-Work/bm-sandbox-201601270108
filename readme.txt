@@ -1,3 +1,6 @@
+Ver.1.02.00296.20261224_00-17-23
+- Versus hotspot setup (iPhone): the join QR screen now tells the host to open Settings → Personal Hotspot and stay there until the other player joins, because an iPhone hotspot is only visible to others while that screen is open (this caused "could not join" after scanning the Wi-Fi QR with the camera). Added troubleshooting steps under the QR, a note that the network name must match exactly, and a "Check what I typed" toggle for the password field (the password is still never shown on the QR card).
+
 Ver.1.02.00295.20261224_00-06-33
 - The shield gauge now shrinks toward the armor ring as the shield goes down, instead of being cut away like a clock. It grows back when the shield recovers.
 
