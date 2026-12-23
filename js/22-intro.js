@@ -1,7 +1,7 @@
 // ============================================================================
 // 22-intro.js
 // 起動画面: 注意（#bootNotice）→ タイトル（#titleScreen）→ メインメニュー。起動したときだけ（メニューへ戻るときは出さない）
-//  - 注意: 0.3秒で表示 → タップか 3秒で 0.3秒かけて消え、タイトルへ
+//  - 注意: 起動直後から出ている（フェードインなし。index.html で最初から .shown）→ タップか 3秒で 0.3秒かけて消え、タイトルへ
 //  - タイトル: フェードで表示、「TAP TO START」がゆっくり点滅、下端にバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
 //  - メインメニューとゲーム本体の読み込みは裏で進む（NOW LOADING はメニューに出たまま）
 //  - テストは window.BM_SKIP_INTRO = true で飛ばす（tests/smoke.js の openPage）
@@ -10,8 +10,8 @@
 // ============================================================================
 'use strict';
 
-const INTRO_NOTICE_FADE = 0.3;   // 注意の表示・消える時間（秒）。css の .boot-notice と同じ
-const INTRO_NOTICE_HOLD = 3.0;   // 注意を出しておく時間（秒、表示しきってから）
+const INTRO_NOTICE_FADE = 0.3;   // 注意が消える時間（秒）。css の .boot-notice と同じ
+const INTRO_NOTICE_HOLD = 3.0;   // 注意を出しておく時間（秒）
 const INTRO_TITLE_FADE = 0.6;    // タイトルの表示・消える時間（秒）。css の .title-screen と同じ
 
 const introState = { stage: 'idle', timer: 0, startedAt: 0, readyAt: 0 };
@@ -63,9 +63,8 @@ function startIntro() {
   title.addEventListener('click', introToMenu);
   introState.stage = 'notice';
   introState.startedAt = Date.now();
-  introState.readyAt = introState.startedAt + INTRO_NOTICE_FADE * 1000;
-  introShow(notice);
-  introState.timer = setTimeout(introToTitle, (INTRO_NOTICE_FADE + INTRO_NOTICE_HOLD) * 1000);
+  introState.readyAt = introState.startedAt;
+  introState.timer = setTimeout(introToTitle, INTRO_NOTICE_HOLD * 1000);
 }
 
 // すぐにメインメニューを出す（テスト用）

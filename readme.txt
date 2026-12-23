@@ -1,3 +1,6 @@
+Ver.1.02.00243.20261223_10-04-22
+- Startup: the notice screen no longer fades in; it is shown from the first frame and accepts a tap right away. It still stays for 3 seconds and fades out to the title.
+
 Ver.1.02.00242.20261223_10-01-08
 - A completed (red) aim marker is now semi-transparent while the weapon cannot fire yet for another reason: out of range, line of fire blocked, reloading, recoil, or lock progress not finished. It becomes solid when every condition is met, stays solid during a burst, and fades back in 0.2 s after the shot. Firing rules are unchanged.
 

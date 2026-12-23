@@ -2615,7 +2615,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 43. 起動画面: 注意（0.3秒で表示、タップか3秒で消える）→ タイトル（TAP TO START・バージョン）→ タップでメインメニュー ---
+  // --- 43. 起動画面: 注意（最初から表示、タップか3秒で消える）→ タイトル（TAP TO START・バージョン）→ タップでメインメニュー ---
   if (want('43')) {
     const { page, errors, ctx } = await openPage(browser, { intro: true });
     const st = () => page.evaluate(() => {
@@ -2630,18 +2630,21 @@ async function openPage(browser, opts = {}) {
     const since = () => page.evaluate(() => (Date.now() - introState.startedAt) / 1000);
     const waitUntil = async (sec) => { const t = await since(); if (t < sec) await page.waitForTimeout((sec - t) * 1000); };
     const a = await st();                       // 注意
-    await waitUntil(3.0);
-    const b = await st();                       // 3.0秒: まだ注意（0.3秒で出て、3秒出す）
+    await waitUntil(2.6);
+    const b = await st();                       // 2.6秒: まだ注意（3秒出す）
     await waitUntil(4.6);
-    const c = await st();                       // 4.6秒: タイトル（3.3秒＋消える0.3秒＋出る0.6秒のあと）
+    const c = await st();                       // 4.6秒: タイトル（3秒＋消える0.3秒＋出る0.6秒のあと）
     await page.mouse.click(195, 400);
     await page.waitForTimeout(150);
     const d = await st();                       // 消えている途中: まだメニューには触れない
     await page.waitForTimeout(800);
     const e = await st();                       // メインメニュー
     // 読み込み直して、注意をタップで飛ばす
+    await page.addInitScript(() => { window.__fades = []; document.addEventListener('transitionrun', (ev) => { if (ev.propertyName === 'opacity') window.__fades.push(ev.target.id); }, true); });
     await page.reload({ timeout: 120000 });
     await page.waitForTimeout(600);
+    const noFade = await page.evaluate(() => ({ stage: introState.stage, fades: window.__fades.filter((x) => x === 'bootNotice').length, opacity: getComputedStyle(document.getElementById('bootNotice')).opacity }));
+    check('起動画面: 起動直後の注意はフェードインしない（最初から出ている）', noFade.stage === 'notice' && noFade.fades === 0 && noFade.opacity === '1', noFade);
     await page.mouse.click(195, 400);
     await page.waitForFunction(() => introState.stage === 'title', null, { timeout: 3000, polling: 20 });
     await page.mouse.click(195, 400);   // 出かけのタイトルを連打しても消えない（表示しきってから受け付ける）
