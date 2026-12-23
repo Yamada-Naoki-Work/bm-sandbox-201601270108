@@ -1,3 +1,6 @@
+Ver.1.02.00299.20261224_02-17-24
+- Swiping while locked on now moves the view right away. The lock-on is kept, and the reticle follows the target, until the movement is certain to be a swipe; then the lock is released and the view keeps moving. If it turns out to be a flick, the lock-on stays and the view returns to the target.
+
 Ver.1.02.00298.20261224_00-34-34
 - Record screen (prototype): the Story tab now lists each mission with sorties, clears, kills, accuracy (all weapons) and evasion. Only missions you have flown are listed. Mission names and numbers are placeholders.
 

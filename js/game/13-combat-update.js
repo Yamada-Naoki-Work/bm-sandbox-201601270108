@@ -341,7 +341,7 @@ function updateLockOnAndOrbitCamera(dt) {
     const targetCore = getEnemyCoreCenter(target);
     dist = target.pos.distanceTo(mech.pos);
 
-    if (orbitLockCamEnabled) {
+    if (orbitLockCamEnabled && !lockSystem.freeLook) {
       const rampT = THREE.MathUtils.clamp(springCam.lockEngageTimer / 0.04, 0, 1);
       const engageEase = rampT * rampT * (3 - 2 * rampT);
 

@@ -21,7 +21,7 @@ const fingerTune = {
 // スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
 // 感度はこの端末のカメラの画角で決まるので、変換は入力側で行う
 function enqueueSwipeDelta(dx, dy) {
-  const isLockedOrbit = Boolean(lockSystem.lockedTarget && orbitLockCamEnabled);
+  const isLockedOrbit = Boolean(lockSystem.lockedTarget && orbitLockCamEnabled && !lockSystem.freeLook);
   const fovScale = isLockedOrbit
     ? 1.0
     : THREE.MathUtils.clamp(
@@ -206,38 +206,49 @@ function handleStableBurstSwipe(dx, dy) {
 }
 
 // スワイプ: 視点を動かし始める。指を離したときにフリックと分かったら undoSwipeAim で戻す。
-// ロックオン中は、はっきり動かす（SWIPE_UNLOCK_PX かつフリックの時間を過ぎる）まで視点もロックオンもそのまま
-const SWIPE_UNLOCK_PX = 60;
-const SWIPE_UNLOCK_TRAVEL_PX = 150;   // 行ったり来たりする動きは、動いた道のりで見る
+// ロックオン中も同じように視点が動くが、ロックオンはスワイプと確定するまで外さない（lockSystem.freeLook。
+// レティクルは目標に付いていく。15-overlay2d.js の updateReticleShift）。フリックやタップの震えだったら、ロックオンの視点に戻る
 function commitSwipeMode(now) {
   if (input.mode === 'SWIPE') return;
   input.mode = 'SWIPE';
   if (input.g && input.g.mode === 'PENDING') input.g.mode = 'SWIPE';
   input.longTapPreview = null;
   input.swipeYaw = mech.yaw + mech.aim.pendingYaw;
-  input.swipeLocked = Boolean(lockSystem.lockedTarget);
-  if (!input.swipeLocked) moveSwipeAim(input.deferredDx, input.deferredDy, now);
+  if (lockSystem.lockedTarget) {
+    if (orbitLockCamEnabled) syncFreeAimWithCurrentCamera();   // 今の見え方のまま、自由な視点へ
+    lockSystem.freeLook = true;
+    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
+  }
+  moveSwipeAim(input.deferredDx, input.deferredDy);
   input.deferredDx = 0;
   input.deferredDy = 0;
   input.lastMoveTime = now;
 }
-function moveSwipeAim(dx, dy, now) {
-  if (input.swipeLocked && lockSystem.lockedTarget) {
-    const g = input.g;
-    if (now - g.moveStart <= g.P.flickMaxMs || (gestureNet(g) < SWIPE_UNLOCK_PX && g.travel < SWIPE_UNLOCK_TRAVEL_PX)) return;
-    clearLockPreservingView(tx('fb.swipe_unlock'), true);
-    queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
-    input.swipeLocked = false;
-    return;
-  }
-  input.swipeLocked = false;
+function moveSwipeAim(dx, dy) {
   if (Math.abs(dx) <= 0.01 && Math.abs(dy) <= 0.01) return;
   const c = enqueueSwipeDelta(dx, dy);
   input.aimYaw += c.dYaw;
   input.aimPitch += c.dPitch;
 }
+// スワイプと確定したらロックオンを外す（視点はそのまま続く）。released: 指を離して、フリックではなかった
+function updateSwipeLock(now, released = false) {
+  if (!lockSystem.freeLook) return;
+  const g = input.g, P = g.P;
+  if (gestureNet(g) <= P.tapMaxDist && g.travel <= P.tapMaxDist * 3) return;   // 叩くつもりの指の震えでは外さない
+  if (!released && !isSwipeCertain(g, now)) return;
+  resetLockState(null);
+  lockSystem.manualUnlockCooldown = 0.42;
+  showActionFeedback(tx('fb.swipe_unlock'), bmCss('sky-400'));
+}
+// ロックオンの視点に戻す（フリックだった・指を離した・入力が取り消された）
+function endSwipeFreeLook() {
+  if (!lockSystem.freeLook) return;
+  lockSystem.freeLook = false;
+  queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
+}
 function undoSwipeAim() {
-  if (input.aimYaw || input.aimPitch) queueMechCommand(mech, { type: 'AIM', dYaw: -input.aimYaw, dPitch: -input.aimPitch, reset: false });
+  if (lockSystem.freeLook) endSwipeFreeLook();   // ロックオン中は、目標を追う視点が戻してくれる
+  else if (input.aimYaw || input.aimPitch) queueMechCommand(mech, { type: 'AIM', dYaw: -input.aimYaw, dPitch: -input.aimPitch, reset: false });
 }
 
 function cancelActiveInput() {
@@ -245,6 +256,7 @@ function cancelActiveInput() {
     try { threeCanvas.releasePointerCapture(input.pointerId); } catch (_) {}
   }
   finishTouchViz(false);
+  endSwipeFreeLook();
   input.active = false;
   input.pointerId = null;
   input.mode = 'IDLE';
@@ -317,7 +329,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.stableSwipeAccum = 0;
   input.deferredDx = 0;
   input.deferredDy = 0;
-  input.g = createGesture(activeFingerParams, e.clientX, e.clientY, now);
+  input.g = createGesture(activeFingerParams, e.clientX, e.clientY, now, lockSystem.lockedTarget ? SWIPE_COMMIT_LOCKED_MS : SWIPE_COMMIT_MS);
   input.swipeLocked = false;
   input.aimYaw = input.aimPitch = 0;
   input.longTapFired = false;
@@ -350,7 +362,8 @@ threeCanvas.addEventListener('pointermove', (e) => {
   const judged = gestureMove(input.g, e.clientX, e.clientY, now);
 
   if (input.mode === 'SWIPE') {
-    moveSwipeAim(dx, dy, now);
+    moveSwipeAim(dx, dy);
+    updateSwipeLock(now);
     return;
   }
   if (input.mode === 'LONG_TAP') {
@@ -384,8 +397,10 @@ function handlePointerEnd(e) {
       wasSwipe = false;
     } else if (type === 'SWIPE') {
       commitSwipeMode(now);
+      updateSwipeLock(now, true);
     }
   }
+  endSwipeFreeLook();
 
   finishTouchViz(wasSwipe);
 

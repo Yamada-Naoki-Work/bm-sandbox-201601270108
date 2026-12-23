@@ -60,8 +60,9 @@ function resetFingerParams() { fingerProfile.portrait = fingerProfile.landscape 
 // ---------------------------------------------------------------- 判定の手順（1本の指の、置いてから離すまで）
 const GESTURE_START_PX = 3;        // これだけ動いたら「動き始めた」とみなす
 const SWIPE_COMMIT_MS = 215;       // 動き始めからこれを過ぎたら、離すのを待たずに視点を動かし始める
-function createGesture(P, x, y, t) {
-  return { P, mode: 'PENDING', x0: x, y0: y, x, y, t0: t, last: t, moveStart: -1, lastMove: t, travel: 0 };
+const SWIPE_COMMIT_LOCKED_MS = 120; // ロックオン中。フリックだったら目標へ戻るので、早めに動かし始めてスワイプを軽くする（判定の結果は変わらない）
+function createGesture(P, x, y, t, commitMs = SWIPE_COMMIT_MS) {
+  return { P, commitMs, mode: 'PENDING', x0: x, y0: y, x, y, t0: t, last: t, moveStart: -1, lastMove: t, travel: 0 };
 }
 function gestureNet(g) { return Math.hypot(g.x - g.x0, g.y - g.y0); }
 function gestureTick(g, t) {
@@ -81,7 +82,7 @@ function gestureMove(g, x, y, t) {
   if (step > 1.2) g.lastMove = t;
   if (g.mode !== 'PENDING' || net < P.flickMinDist * 0.85) return g.mode;
   const ms = Math.max(16, t - g.moveStart);
-  if (ms > Math.min(SWIPE_COMMIT_MS, P.flickMaxMs) || (net >= P.flickMinDist && net / Math.max(1, g.travel) < P.flickStraight) ||
+  if (ms > Math.min(g.commitMs, P.flickMaxMs) || (net >= P.flickMinDist && net / Math.max(1, g.travel) < P.flickStraight) ||
       (ms >= 75 && net / ms < P.flickMinSpeed)) g.mode = 'SWIPE';
   return g.mode;
 }
@@ -89,6 +90,11 @@ function isFlickGesture(g, t) {
   const P = g.P, net = gestureNet(g), ms = Math.max(16, g.lastMove - g.moveStart);
   return g.moveStart >= 0 && net >= P.flickMinDist && ms <= P.flickMaxMs && t - g.lastMove <= P.flickPauseMs &&
     net / Math.max(1, g.travel) >= P.flickStraight && net / ms >= P.flickMinSpeed;
+}
+// 今すぐ離しても、この先動かしても、もうフリックにはならない（スワイプが確定した）
+function isSwipeCertain(g, t) {
+  const P = g.P;
+  return g.moveStart >= 0 && (g.lastMove - g.moveStart > P.flickMaxMs || (t - g.moveStart > P.flickMaxMs && t - g.lastMove > P.flickPauseMs));
 }
 function gestureUp(g, t) {
   if (g.mode === 'HOLD') return g.mode;

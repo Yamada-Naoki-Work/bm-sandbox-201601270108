@@ -683,6 +683,8 @@ function updateLongTapInput(now) {
     } else if ((now - input.lastMoveTime) > activeFingerParams.stopMs) {
       commitSwipeMode(now);
     }
+  } else if (input.active && input.mode === 'SWIPE') {
+    updateSwipeLock(now);
   } else if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'LONG_TAP' && !mech.isDestroyed) {
     // 長押しが成立したあとは、指がずれても離すまで続いている扱い。
     // （以前は約14px ずれると切れて、慣性が強く止まるまで長いときに安定射撃モードへ入れなかった）
@@ -1157,7 +1159,7 @@ function updateChaseCamera(dt) {
   const localVx = mech.vel.x * Math.cos(mech.yaw) + mech.vel.z * -Math.sin(mech.yaw);
   const localVz = mech.vel.x * -Math.sin(mech.yaw) + mech.vel.z * -Math.cos(mech.yaw);
 
-  const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled);
+  const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled && !lockSystem.freeLook);
   const vpNow = updateCameraLayout(dt);
   // 肩越しズーム（09-player-camera.js）。カバー中だけ。安定射撃モード（警戒射撃）ではズームしない（00211）
   const zoomTarget = isStableBurstAiming() && isCoverActive(mech) ? 1 : 0;

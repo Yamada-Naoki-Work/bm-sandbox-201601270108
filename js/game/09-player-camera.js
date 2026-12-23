@@ -134,6 +134,7 @@ function createArmLockState() {
 
 const lockSystem = {
   lockedTarget: null,
+  freeLook: false,      // ロックオンしたまま、視点だけスワイプで動かしている（スワイプかフリックか決まるまで。12-touch-input.js）
   captureCandidate: null,
   captureTimer: 0,
   manualUnlockCooldown: 0,
@@ -233,6 +234,7 @@ let unlockDampTimer = 0;
 
 function resetLockState(newTarget = null) {
   lockSystem.lockedTarget = newTarget;
+  lockSystem.freeLook = false;
   lockSystem.rangeBlocked = null;
   resetCaptureState();
   resetArmLock(lockSystem.left, 'LEFT');

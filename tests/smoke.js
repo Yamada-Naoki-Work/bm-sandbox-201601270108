@@ -4174,7 +4174,7 @@ async function openPage(browser, opts = {}) {
   if (want('69')) {
     const { page, errors, ctx } = await openPage(browser, { rndSeed: 5 });
     const r = await page.evaluate(() => {
-      const out = { kinds: {} };
+      const out = { kinds: {} }, draw0 = drawOverlay2D;
       renderer.render = () => {}; drawOverlay2D = () => {};
       const fire = (type, x, y) => threeCanvas.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
       const X = 200, Y = 420;
@@ -4198,16 +4198,30 @@ async function openPage(browser, opts = {}) {
       fresh(); const yaw0 = mech.yaw; draw({ ms: 272, px: 160 }); const turned = Math.abs(mech.yaw - yaw0); __step(1);
       const f = got.find((c) => c.type === 'FLICK'); const side = Math.atan2(mech.vel.z, mech.vel.x); __step(60);
       out.undo = { turned, flick: Boolean(f && f.yaw !== undefined && Math.abs(f.yaw - yaw0) < 1e-6), side, back: Math.abs(mech.yaw - yaw0) };
-      // ロックオン: 短いスワイプ・フリックでは外れない。はっきり動かすと外れ、そのまま視点が回る
-      const lock = (o) => { fresh(); const e = enemies.find((x) => x.alive); lockSystem.lockedTarget = e; __step(1); lockSystem.lockedTarget = e; got.length = 0; draw(o); const k = got.map((c) => c.type + (c.dYaw ? '*' : '')).join(); return [lockSystem.lockedTarget === e, k.includes('FLICK'), k.includes('AIM*')]; };
-      out.lock = { short: lock({ ms: 400, px: 40 }), curved: lock({ ms: 240, px: 80, bow: 60 }), flick: lock({ rest: 80, ms: 250, px: 90 }), long: lock({ ms: 600, px: 170 }) };
+      // ロックオン中: 視点はすぐ動き、ロックオンはスワイプと確定するまで外れない。そのあいだレティクルは目標に付いていく
+      drawOverlay2D = draw0;
+      const at = () => { const p = getEnemyCoreCenter(lockT).project(camera), { w, h } = getViewportSize(), b = reticleBox.getBoundingClientRect(), v = threeCanvas.getBoundingClientRect(); return Math.hypot(b.x + b.width / 2 - v.x - (p.x * 0.5 + 0.5) * w, b.y + b.height / 2 - v.y - (0.5 - p.y * 0.5) * h); };
+      let lockT = null;
+      const lock = (o) => {
+        fresh(); lockT = enemies.find((x) => x.alive); resetLockState(lockT); __step(90); drawOverlay2D(); got.length = 0;
+        const log = { look: 0, follow: 0, free: 0 }, dir0 = camera.getWorldDirection(new THREE.Vector3()), step = __step;
+        const cam = () => camera.getWorldDirection(new THREE.Vector3()).angleTo(dir0); let jump = 0, prev = cam();
+        const mv = () => { drawOverlay2D(); const c = cam(); if (log.free && !lockSystem.freeLook) jump = Math.max(jump, Math.abs(c - prev)); prev = c;   // 視点が切り替わったあとの飛び
+          if (lockSystem.freeLook) { log.free++; log.look = Math.max(log.look, c); log.follow = Math.max(log.follow, at()); } };
+        threeCanvas.addEventListener('pointermove', mv); draw(o); threeCanvas.removeEventListener('pointermove', mv);
+        const kept = lockSystem.lockedTarget === lockT, end = cam(); step(1); drawOverlay2D(); jump = Math.max(jump, Math.abs(cam() - prev)); step(60); drawOverlay2D();
+        return { kept, flick: got.some((c) => c.type === 'FLICK'), ...log, end, jump, later: cam(), shift: [reticleShift.x, reticleShift.y], freeNow: lockSystem.freeLook };
+      };
+      out.lock = { flick: lock({ ms: 272, px: 120 }), short: lock({ ms: 400, px: 40 }), long: lock({ ms: 600, px: 170 }), shake: lock({ ms: 200, px: 11, tail: 80 }), quick: lock({ ms: 90, px: 70 }), fast: lock({ ms: 350, px: 240 }) };
       queueMechCommand = q;
       return out;
     });
     check('フリック: 間を置く・遅い・短い・弧を描く・離すのが遅い動きもフリックになる', r.flick.length === 0, r.flick);
     check('フリック: 見回す動きはスワイプ、叩く動きはタップのまま', r.swipe.length === 0 && r.tap.length === 0, r);
     check('フリック: 途中で回った視点は戻り、回る前の向きを基準に動く', r.undo.turned > 0.01 && r.undo.flick && Math.abs(r.undo.side) < 0.02 && r.undo.back < 0.01, r.undo);
-    check('スワイプ: 短い動きとフリックではロックオンが外れず、はっきり動かすと外れて視点が回る', r.lock.short.join() === 'true,false,false' && r.lock.curved.join() === 'true,false,false' && r.lock.flick.join() === 'true,true,false' && r.lock.long.join() === 'false,false,true', r.lock);
+const L = r.lock;
+    check('スワイプ: ロックオン中もすぐ視点が動き、フリックならロックオンを保って元の視点へ戻る', L.flick.kept && L.flick.flick && L.flick.free > 3 && L.flick.look > 0.02 && L.quick.kept && L.quick.flick && L.shake.kept && !L.shake.flick && [L.flick, L.shake].every((x) => !x.freeNow && x.shift.join() === '0,0'), L);
+    check('スワイプ: 確定したらロックオンが外れて、視点が飛ばずに続く。それまでレティクルは目標に付いていく', !L.short.kept && !L.long.kept && L.long.free > 3 && L.long.look > 0.02 && L.long.end > 0.3 && !L.fast.kept && L.fast.free > 10 && [L.long, L.flick, L.short].every((x) => x.follow < 2 && x.jump < 0.12), L);
     check('フリック: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

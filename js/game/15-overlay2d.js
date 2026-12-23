@@ -400,12 +400,32 @@ function getRangeOutOffsetPx(excess) {
   return RANGE_OUT_TRAVEL_PX * (1 - Math.exp(-excess / RANGE_OUT_SCALE_M));
 }
 
+// レティクル（円・( )・武器とブーストの弧）の、画面の中心からのずれ。ロックオンしたまま視点だけ動かしているあいだ（lockSystem.freeLook）は
+// 目標に付いていき、終わったらすばやく戻る
+const RETICLE_SHIFT_RETURN_RATE = 16;   // 戻る速さ（1/秒）
+const reticleShift = { x: 0, y: 0, k: 0, tx: 0, ty: 0, time: 0 };
+function updateReticleShift(cssW, cssH) {
+  const v = reticleShift, dt = THREE.MathUtils.clamp(simTime - v.time, 0, 0.1), target = lockSystem.lockedTarget;
+  v.time = simTime;
+  const on = lockSystem.freeLook && target && target.alive;
+  v.k = on ? 1 : v.k * Math.exp(-RETICLE_SHIFT_RETURN_RATE * dt);
+  if (v.k < 0.02) v.k = 0;
+  if (v.k > 0 && target && target.alive) {
+    const p = getEnemyCoreCenter(target).project(camera);
+    if (p.z <= 1) { v.tx = (p.x * 0.5 + 0.5 - layoutState.currentReticleFracX) * cssW; v.ty = -p.y * 0.5 * cssH; }
+  }
+  const x = v.tx * v.k, y = v.ty * v.k;
+  if (x === v.x && y === v.y) return;
+  v.x = x; v.y = y;
+  reticleBox.style.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : '';
+}
+
 function drawRangeOutBrackets(ctx, cssW, cssH) {
   const target = lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : null;
   const dist = target ? target.pos.distanceTo(mech.pos) : 0;
   const dt = THREE.MathUtils.clamp(simTime - rangeOutViews.time, 0, 0.1);
   rangeOutViews.time = simTime;
-  const cx = cssW * layoutState.currentReticleFracX, cy = cssH * 0.5;
+  const cx = cssW * layoutState.currentReticleFracX + reticleShift.x, cy = cssH * 0.5 + reticleShift.y;
   for (const key of ['LEFT', 'RIGHT']) {
     const v = rangeOutViews[key];
     const excess = target ? getArmRangeExcess(key, dist) : 0;
@@ -844,6 +864,7 @@ function drawOverlay2D() {
   ctx2d.save();
   ctx2d.scale(dpr, dpr);
 
+  updateReticleShift(cssW, cssH);
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
   if (alertFire.active && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
 
@@ -1143,7 +1164,7 @@ const ALERT_SUB_CORNER = 6;                // 角の長さ（px）
 // ロックオンしていない間（captureRing）は、この円がメインターゲットを捕まえる円になるので、
 // レティクルのロックオン範囲の円と同じ光彩を付ける（レティクルの円の光彩は消す。css の .reticle-box.alert-capture）
 function drawAlertFireRange(ctx, cssW, cssH) {
-  const cx = cssW * layoutState.currentReticleFracX, cy = cssH * 0.5, r = alertFire.radiusPx;
+  const cx = cssW * layoutState.currentReticleFracX + reticleShift.x, cy = cssH * 0.5 + reticleShift.y, r = alertFire.radiusPx;
   if (!(r > 0)) return;
   ctx.save();
   ctx.globalAlpha = HUD_ALPHA_MAX;

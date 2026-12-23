@@ -36,7 +36,6 @@ const input = {
   deferredDx: 0,
   deferredDy: 0,
   g: null,               // 判定の状態（19b-finger-profile.js の createGesture）
-  swipeLocked: false,    // ロックオンを保ったままのスワイプ（はっきり動かすまで外さない）
   swipeYaw: 0, aimYaw: 0, aimPitch: 0,   // スワイプの前の機体の向きと、この指で回した視点の合計（フリックだったときに戻す）
   longTapFired: false,
   longTapPreview: null
