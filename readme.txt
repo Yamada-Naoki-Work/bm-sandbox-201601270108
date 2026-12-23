@@ -1,3 +1,6 @@
+Ver.1.02.00270.20261223_19-42-17
+- The shield effect is easier to see: more opaque when hit and while recovering, for both your own mech and opponents.
+
 Ver.1.02.00269.20261223_19-14-54
 - New developer tool: effect viewer. Open it from the main menu (Share & more), from Settings, Dev tab, or with the tab at the top of the model and motion viewer.
 - Explosions, shots, hits, the shield, and the effects that come with each mech movement (thruster flames and spray, sonic boom, friction sparks, trails). They are produced by the game's own code on flat ground.

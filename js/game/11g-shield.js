@@ -65,9 +65,9 @@ function updateMechShields(dt) {
 
 // ---------------------------------------------------------------- 見た目
 const SHIELD_FLASH_TIME = 0.28;       // 被弾で見える時間（秒）
-const SHIELD_FLASH_ALPHA = 0.5;
-const SHIELD_REGEN_ALPHA = 0.26;      // 回復中の濃さ
-const SHIELD_LOCAL_ALPHA_MUL = 0.55;  // 自機のシールドは照準に重なるので薄くする
+const SHIELD_FLASH_ALPHA = 0.9;
+const SHIELD_REGEN_ALPHA = 0.6;      // 回復中の濃さ
+const SHIELD_LOCAL_ALPHA_MUL = 0.8;  // 自機のシールドは照準に重なるので薄くする
 const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
 const SHIELD_CENTER_DROP = 0.2;       // 球の中心を胴の中心（TORSO_CORE_Y）から下げる距離（m）。足先まで入れるため
 const SHIELD_FULL_COLOR = 'sky-400';
@@ -116,8 +116,8 @@ function getShieldTextures() {
   g.fillRect(0, 0, N, N);
   g.globalCompositeOperation = 'source-over';
   gr = g.createRadialGradient(R, R, 0, R, R, R);
-  gr.addColorStop(0, 'rgba(255,255,255,0.05)');
-  gr.addColorStop(0.75, 'rgba(255,255,255,0.14)');
+  gr.addColorStop(0, 'rgba(255,255,255,0.1)');
+  gr.addColorStop(0.75, 'rgba(255,255,255,0.24)');
   gr.addColorStop(0.95, 'rgba(255,255,255,0.8)');
   gr.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = gr;
@@ -197,7 +197,7 @@ function updateMechShieldFx(m, dt) {
   fx.glow.position.set(cx + fx.dir.x * r * 0.95, cy, cz + fx.dir.z * r * 0.95);
   fx.glow.scale.set(r * (0.75 + (1 - g) * 0.6), r * (0.75 + (1 - g) * 0.6), 1);
   fx.glow.material.color.copy(color);
-  fx.glow.material.opacity = 0.8 * g * own;
+  fx.glow.material.opacity = g * own;
 }
 
 // 機体を一覧から外すとき
