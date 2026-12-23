@@ -1,3 +1,6 @@
+Ver.1.02.00266.20261223_18-31-26
+- The shield is a true sphere again (it was stretched vertically). Radius 1.35 m, the same as the mech's hit area, centered on the mech.
+
 Ver.1.02.00265.20261223_18-24-32
 - The shield is much smaller (radius 2.5 m to 1.1 m): it now wraps the mech's range of motion, and the gun muzzles stick out through it.
 - Because of this, shots that narrowly miss the mech no longer hit the shield. The hit area is the same as the mech's, in and out of cover.

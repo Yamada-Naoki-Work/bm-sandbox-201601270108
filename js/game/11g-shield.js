@@ -2,7 +2,7 @@
 // 11g-shield.js
 // メサイアの HP の2層構造: バリスティックシールド（回復する）とアーマー（m.hp / e.hp。回復しない）
 //  - 対象はメサイア（自機・ライバル機・対人VS の相手）。地上の敵メカとドローンは従来の HP だけ
-//  - シールド: 機体を包む球（SHIELD_RADIUS）。手足の動きが収まり、腕の銃の銃口は外へ突き出る大きさ。
+//  - シールド: 機体を包む球（SHIELD_RADIUS）。手足の動きが収まる大きさ。
 //      弾を受ける範囲は、機体の被弾の半径（hitRadius）と大きい方。いまの値では機体と同じで、カバー中も変わらない。
 //      0 になったときの余ったダメージはアーマーへ通さない。最後の被弾から SHIELD_REGEN_DELAY 秒で回復が始まり、SHIELD_REGEN_TIME 秒で全快する速さで戻る
 //  - アーマー: 弾とブレードは、受けた方向（上半身の向きが基準）で倍率が滑らかに変わる。正面 1倍 → 真横 1.5倍 → 背面 3倍（ARMOR_BACK_MUL）
@@ -70,8 +70,6 @@ const SHIELD_REGEN_ALPHA = 0.26;      // 回復中の濃さ
 const SHIELD_LOCAL_ALPHA_MUL = 0.55;  // 自機のシールドは照準に重なるので薄くする
 const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
 const SHIELD_CENTER_DROP = 0.2;       // 球の中心を胴の中心（TORSO_CORE_Y）から下げる距離（m）。足先まで入れるため
-const SHIELD_CENTER_BACK = 0.15;       // 球の中心を背中側へずらす距離（m）。背中の噴射口まで入れ、左右の銃口を前へ出すため
-const SHIELD_HEIGHT_MUL = 1.22;       // 縦の伸び。横幅は銃口が出る大きさのまま、頭と足を入れる
 const SHIELD_FULL_COLOR = 'sky-400';
 const SHIELD_EMPTY_COLOR = 'red-500';
 
@@ -166,7 +164,7 @@ function updateMechShieldFx(m, dt) {
     fx.ball.visible = fx.glow.visible = false;
     return;
   }
-  const cx = m.pos.x + Math.sin(m.yaw) * SHIELD_CENTER_BACK, cy = m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z + Math.cos(m.yaw) * SHIELD_CENTER_BACK;
+  const cx = m.pos.x, cy = m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
   fx.flash = Math.max(0, fx.flash - dt);
   fx.spot = Math.max(0, fx.spot - dt);
   fx.regen = Math.max(0, fx.regen - dt);
@@ -192,7 +190,7 @@ function updateMechShieldFx(m, dt) {
   const color = getShieldColor(ratio);
   const size = r * 2 * (1 + 0.05 * f);
   fx.ball.position.set(cx, cy, cz);
-  fx.ball.scale.set(size, size * SHIELD_HEIGHT_MUL, 1);
+  fx.ball.scale.set(size, size, 1);
   fx.ball.material.color.copy(color);
   fx.ball.material.opacity = alpha;
   const g = fx.spot / SHIELD_FLASH_TIME;

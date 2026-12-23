@@ -66,7 +66,7 @@ const MECH_PARAMS = {
   ARMOR_MAX: 800,
   ARMOR_BACK_MUL: 3,
   SHIELD_MAX: 400,
-  SHIELD_RADIUS: 1.1,
+  SHIELD_RADIUS: 1.35,
   SHIELD_REGEN_DELAY: 4,
   SHIELD_REGEN_TIME: 1.5
 };
@@ -158,7 +158,7 @@ const MECH_PARAM_GROUPS = [
     { key: 'ARMOR_MAX', label: 'アーマーの最大値（次の出撃から）' },
     { key: 'ARMOR_BACK_MUL', label: '背面から受けたときの倍率' },
     { key: 'SHIELD_MAX', label: 'シールドの最大値（次の出撃から）' },
-    { key: 'SHIELD_RADIUS', label: 'シールドの半径（m、機体の動きが収まり銃口は出る大きさ）' },
+    { key: 'SHIELD_RADIUS', label: 'シールドの半径（m、機体の動きが収まる大きさ）' },
     { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
     { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' }
   ] }
