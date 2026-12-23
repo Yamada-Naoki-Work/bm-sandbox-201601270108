@@ -1,3 +1,6 @@
+Ver.1.02.00262.20261223_15-33-10
+- The armor (HP), boost and reload gauges are now thinner, a little over half of their former width. They still get slightly thicker while their value changes.
+
 Ver.1.02.00261.20261223_15-31-06
 - HUD elements that show a value are now 20% opaque (was 40%) while the value is not changing. They are still 80% opaque while it changes.
 

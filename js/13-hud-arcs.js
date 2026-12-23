@@ -18,6 +18,9 @@ function describeArc(radius, startAngleDeg, endAngleDeg) {
 }
 
 const ARC_RADIUS = 80;
+// ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
+const GAUGE_WIDTH = '3';            // ふだん
+const GAUGE_WIDTH_CHANGING = '4';   // 値が変わっているあいだ
 const ARMOR_ARC_RADIUS = ARC_RADIUS;
 // 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
 const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);
@@ -154,7 +157,7 @@ function updateArmorArcHUD(actualRatio, dt) {
   } else {
     armorArcFill.style.opacity = isArmorChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
   }
-  armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
+  armorArcFill.style.strokeWidth = isArmorChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   armorArcFill.style.filter = isArmorChanging ? hudGlowFilter(gaugeColor) : 'none';
   armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
   armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 変わっているあいだは点滅で薄くしない
@@ -236,7 +239,7 @@ function updateCurvedReticleHUD(
   leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
   leftArcFill.style.opacity = leftChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-  leftArcFill.style.strokeWidth = leftChanging ? '7.2' : '5.5';
+  leftArcFill.style.strokeWidth = leftChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   leftArcFill.style.filter = leftChanging ? hudGlowFilter(leftOutOfRange ? 'orange-500' : (leftReady ? 'green-500' : 'red-500')) : 'none';
   leftArcLabel.style.fillOpacity = leftChanging ? '1' : '';
   leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
@@ -245,7 +248,7 @@ function updateCurvedReticleHUD(
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
   rightArcFill.style.opacity = rightChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-  rightArcFill.style.strokeWidth = rightChanging ? '7.2' : '5.5';
+  rightArcFill.style.strokeWidth = rightChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   rightArcFill.style.filter = rightChanging ? hudGlowFilter(rightOutOfRange ? 'orange-500' : (rightReady ? 'green-500' : 'red-500')) : 'none';
   rightArcLabel.style.fillOpacity = rightChanging ? '1' : '';
   rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
@@ -276,7 +279,7 @@ function updateCurvedReticleHUD(
   if (isOverheated) {
     bottomArcFill.style.stroke = bmCss('alert-red');
     bottomArcFill.style.opacity = '0.8';
-    bottomArcFill.style.strokeWidth = '7.2';
+    bottomArcFill.style.strokeWidth = GAUGE_WIDTH_CHANGING;
     bottomArcFill.style.filter = hudGlowFilter('alert-red');
     bottomArcBg.style.stroke = '';
     bottomArcFill.classList.remove('low-boost-blink');
@@ -288,7 +291,7 @@ function updateCurvedReticleHUD(
   } else if (isLowBoost) {
     bottomArcFill.style.stroke = bmCss('red-500');
     bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-    bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
+    bottomArcFill.style.strokeWidth = boostChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
     bottomArcFill.style.filter = boostChanging ? hudGlowFilter('red-500') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('overheat-blink');
@@ -300,7 +303,7 @@ function updateCurvedReticleHUD(
   } else {
     bottomArcFill.style.stroke = bmCss('sky-400');
     bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
-    bottomArcFill.style.strokeWidth = boostChanging ? '7.2' : '5.5';
+    bottomArcFill.style.strokeWidth = boostChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
     bottomArcFill.style.filter = boostChanging ? hudGlowFilter('sky-400') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
     bottomArcFill.classList.remove('low-boost-blink', 'overheat-blink');
