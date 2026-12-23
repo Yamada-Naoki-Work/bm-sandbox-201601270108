@@ -1,3 +1,6 @@
+Ver.1.02.00252.20261223_14-33-43
+- Lock-on now prefers enemies within the range of an equipped weapon (either arm, from its minimum to its maximum range) over enemies that are closer to the reticle but out of range. Among enemies in range, the one closest to the reticle is chosen as before. If no enemy in the reticle is in range, one out of range can still be locked.
+
 Ver.1.02.00251.20261223_14-32-36
 - Search range (SEARCH_RANGE) changed from 500 m to 300 m.
 

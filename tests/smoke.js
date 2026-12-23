@@ -2888,6 +2888,48 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 55. ロックオン: 武器の射程内の相手を優先し、いなければ射程外の相手も捕まえる ---
+  if (want('55')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const oLos = hasLineOfSight;
+      // far: レティクルの真ん中、near: 少し外れた所（どちらもロックオンできる円の中）
+      const pick = (left, right, farD, nearD) => {
+        startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false; hasLineOfSight = () => true;
+        equippedArms.LEFT = left; equippedArms.RIGHT = right;
+        const [far, near] = enemies.filter((e) => e.alive); enemies.forEach((e) => { if (e !== far && e !== near) e.alive = false; });
+        clearLockPreservingView(null, false); resetCaptureState(); lockSystem.manualUnlockCooldown = 0;
+        camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+        const { w, h } = getViewportSize();
+        const put = (e, px, d) => {
+          const ndc = new THREE.Vector3(((w * layoutState.currentReticleFracX + px) / w) * 2 - 1, 0, 0.5).unproject(camera);
+          const dir = ndc.sub(camera.position).normalize();
+          let t = d; for (let k = 0; k < 20; k++) { e.pos.copy(camera.position).addScaledVector(dir, t); e.pos.y -= getEnemyCoreCenter(e).y - e.pos.y; t += d - e.pos.distanceTo(mech.pos); }
+        };
+        put(far, 0, farD);
+        if (nearD) put(near, 30, nearD); else near.alive = false;
+        for (let k = 0; k < 120 && !lockSystem.lockedTarget; k++) {
+          updateLockOnAndOrbitCamera(1 / 60);
+          if (lockSystem.captureCandidate && k === 0) break;
+        }
+        const c = lockSystem.lockedTarget || lockSystem.captureCandidate; hasLineOfSight = oLos;
+        return c === far ? 'far' : c === near ? 'near' : 'none';
+      };
+      const AR = WEAPONS.AR, SG = WEAPONS.SG;
+      return {
+        prefer: pick('AR', 'AR', AR.maxRange + 40, AR.maxRange - 40),
+        onlyFar: pick('AR', 'AR', AR.maxRange + 40, 0),
+        both: pick('AR', 'AR', AR.maxRange - 10, AR.maxRange - 40),
+        eitherArm: pick('SG', 'AR', AR.maxRange + 40, SG.maxRange + 10),
+        noneIn: pick('SG', 'SG', SG.maxRange + 60, SG.maxRange + 20)
+      };
+    });
+    check('ロックオン: 武器の射程内の相手を、レティクルにより近い射程外の相手より優先する（左右どちらかの射程内なら対象）', r.prefer === 'near' && r.eitherArm === 'near', r);
+    check('ロックオン: 射程内どうし・射程外どうしはレティクルに近い方。射程内にいなければ射程外も捕まえる', r.both === 'far' && r.noneIn === 'far' && r.onlyFar === 'far', r);
+    check('ロックオン: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 53. 長押し中に指がずれても安定射撃モードに入る・メインが射程外ならサブターゲットを撃つ ---
   if (want('53')) {
     const { page, errors, ctx } = await openPage(browser);

@@ -235,6 +235,16 @@ function drawArmShotLine(armKey, weapon, target, targetCore, dist, line, mat) {
   mat.opacity = path.clear ? PRED_LINE_OPACITY : PRED_LINE_BLOCKED_OPACITY;
 }
 
+// 装備している左右どちらかの武器の射程（最小〜最大）に入っているか。slack: 範囲を広げる余裕（m）
+function isInEquippedWeaponRange(m, dist, slack = 0) {
+  for (const key of ['LEFT', 'RIGHT']) {
+    const w = WEAPONS[m.equippedArms[key]];
+    if (w && dist >= w.minRange - slack && dist <= w.maxRange + slack) return true;
+  }
+  return false;
+}
+const LOCK_RANGE_HYSTERESIS_M = 3;   // 捕まえ始めた相手は、射程の境目を少し出入りしても射程内とみなす（m）
+
 function updateLockOnAndOrbitCamera(dt) {
   if (lockSystem.manualUnlockCooldown > 0) {
     lockSystem.manualUnlockCooldown = Math.max(0, lockSystem.manualUnlockCooldown - dt);
@@ -252,6 +262,7 @@ function updateLockOnAndOrbitCamera(dt) {
   if (allowCapture) {
     let bestCandidate = null;
     let bestScore = Infinity;
+    let bestInRange = false;
 
     for (const e of enemies) {
       if (!e.alive) continue;
@@ -273,9 +284,12 @@ function updateLockOnAndOrbitCamera(dt) {
 
       if (sd <= effectiveRadius) {
         const score = sd - (lockSystem.captureCandidate === e ? 10 : 0);
-        if (score < bestScore) {
+        // 武器の射程内の相手を優先し、その中でレティクルに近い順。射程内にいなければ射程外の相手も捕まえる
+        const inRange = isInEquippedWeaponRange(mech, e.pos.distanceTo(mech.pos), lockSystem.captureCandidate === e ? LOCK_RANGE_HYSTERESIS_M : 0);
+        if (inRange === bestInRange ? score < bestScore : inRange) {
           bestScore = score;
           bestCandidate = e;
+          bestInRange = inRange;
         }
       }
     }
