@@ -469,6 +469,7 @@ HTML を含みます（`<b>` と色クラス）。
 | hud.cover_shot | SHOOT FROM COVER | SHOOT FROM COVER |
 | lock.capturing_tag | CAPTURING {pct}% | CAPTURING {pct}% |
 | fb.target_locked | TARGET LOCKED: {name} | TARGET LOCKED: {name} |
+| fb.range_unlock | 射程外のためロックオン解除 | Lock released: target out of range |
 | fb.swipe_unlock | スワイプ解除：フリー視点へ移行 | Swipe release: switched to free view |
 
 ## 武器換装・スペック表示

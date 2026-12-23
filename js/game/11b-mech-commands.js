@@ -379,6 +379,9 @@ function execEquip(m, cmd) {
   const weaponKey = cmd.weapon;
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
+  const lockTarget = m.isLocal && lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : null;
+  const lockDist = lockTarget ? lockTarget.pos.distanceTo(m.pos) : 0;
+  const wasInReach = lockTarget && lockDist <= getEquippedMaxRange(m);
   m.equippedArms[armKey] = weaponKey;
   if (m.lock) resetArmLock(armKey === 'LEFT' ? m.lock.left : m.lock.right, armKey);
   if (!m.isLocal) return;
@@ -386,4 +389,9 @@ function execEquip(m, cmd) {
   rebuildWeaponRangeVisuals();
   triggerRangeSwapPulse(armKey, weaponKey);
   showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
+  // 射程の短い武器に替えて、ロックオン中の相手が両腕とも最大射程の外になったら、ロックオンを解除する
+  if (wasInReach && lockDist > getEquippedMaxRange(m)) {
+    clearLockPreservingView(tx('fb.range_unlock'), false);
+    lockSystem.rangeBlocked = lockTarget;
+  }
 }

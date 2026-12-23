@@ -133,6 +133,7 @@ const lockSystem = {
   captureCandidate: null,
   captureTimer: 0,
   manualUnlockCooldown: 0,
+  rangeBlocked: null,   // 武器の切り替えで射程外になって解除した相手（自動で捕まえ直さない。updateLockOnAndOrbitCamera で解ける）
   left: createArmLockState(),
   right: createArmLockState()
 };
@@ -228,6 +229,7 @@ let unlockDampTimer = 0;
 
 function resetLockState(newTarget = null) {
   lockSystem.lockedTarget = newTarget;
+  lockSystem.rangeBlocked = null;
   resetCaptureState();
   resetArmLock(lockSystem.left, 'LEFT');
   resetArmLock(lockSystem.right, 'RIGHT');

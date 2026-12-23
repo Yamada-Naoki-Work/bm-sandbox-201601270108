@@ -1,3 +1,6 @@
+Ver.1.02.00253.20261223_14-40-45
+- Swapping to a shorter-range weapon now releases the lock-on if the locked target was within reach before the swap and is beyond the maximum range of both arms after it. The view stays where it is. The same target is not locked again by itself; it can be locked once it is in range, after the reticle has been moved off it, or after swapping back to a weapon that reaches it.
+
 Ver.1.02.00252.20261223_14-33-43
 - Lock-on now prefers enemies within the range of an equipped weapon (either arm, from its minimum to its maximum range) over enemies that are closer to the reticle but out of range. Among enemies in range, the one closest to the reticle is chosen as before. If no enemy in the reticle is in range, one out of range can still be locked.
 

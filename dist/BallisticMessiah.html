@@ -3203,7 +3203,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00252.20261223_14-33-43</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00253.20261223_14-40-45</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3450,6 +3450,7 @@ const BM_TEXTS = {
     'fb.net_start': '対人VS 開始！ {area}',
     'fb.overheat': 'OVERHEAT! 100%回復までブースト推力30%低下',
     'fb.param_reset': 'パラメータを初期値に戻しました',
+    'fb.range_unlock': '射程外のためロックオン解除',
     'fb.reboost': 'RE-BOOST 連続加速！',
     'fb.redeploy_done': '再展開完了・戦闘再開',
     'fb.reset_done': 'リセット完了 ({area})',
@@ -3870,6 +3871,7 @@ const BM_TEXTS = {
     'fb.net_start': 'VS battle start! {area}',
     'fb.overheat': 'OVERHEAT! Boost thrust -30% until fully recovered',
     'fb.param_reset': 'Parameters reset to default',
+    'fb.range_unlock': 'Lock released: target out of range',
     'fb.reboost': 'RE-BOOST: chained acceleration!',
     'fb.redeploy_done': 'Redeploy complete - combat resumed',
     'fb.reset_done': 'Reset complete ({area})',
@@ -4162,7 +4164,7 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
-  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.swipe_unlock']],
+  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
@@ -27632,6 +27634,7 @@ const lockSystem = {
   captureCandidate: null,
   captureTimer: 0,
   manualUnlockCooldown: 0,
+  rangeBlocked: null,   // 武器の切り替えで射程外になって解除した相手（自動で捕まえ直さない。updateLockOnAndOrbitCamera で解ける）
   left: createArmLockState(),
   right: createArmLockState()
 };
@@ -27727,6 +27730,7 @@ let unlockDampTimer = 0;
 
 function resetLockState(newTarget = null) {
   lockSystem.lockedTarget = newTarget;
+  lockSystem.rangeBlocked = null;
   resetCaptureState();
   resetArmLock(lockSystem.left, 'LEFT');
   resetArmLock(lockSystem.right, 'RIGHT');
@@ -29802,6 +29806,9 @@ function execEquip(m, cmd) {
   const weaponKey = cmd.weapon;
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
+  const lockTarget = m.isLocal && lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : null;
+  const lockDist = lockTarget ? lockTarget.pos.distanceTo(m.pos) : 0;
+  const wasInReach = lockTarget && lockDist <= getEquippedMaxRange(m);
   m.equippedArms[armKey] = weaponKey;
   if (m.lock) resetArmLock(armKey === 'LEFT' ? m.lock.left : m.lock.right, armKey);
   if (!m.isLocal) return;
@@ -29809,6 +29816,11 @@ function execEquip(m, cmd) {
   rebuildWeaponRangeVisuals();
   triggerRangeSwapPulse(armKey, weaponKey);
   showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
+  // 射程の短い武器に替えて、ロックオン中の相手が両腕とも最大射程の外になったら、ロックオンを解除する
+  if (wasInReach && lockDist > getEquippedMaxRange(m)) {
+    clearLockPreservingView(tx('fb.range_unlock'), false);
+    lockSystem.rangeBlocked = lockTarget;
+  }
 }
 
 // ============================================================================
@@ -31615,6 +31627,10 @@ function isInEquippedWeaponRange(m, dist, slack = 0) {
   }
   return false;
 }
+// 左右の武器の最大射程の長い方（m）
+function getEquippedMaxRange(m) {
+  return Math.max(...['LEFT', 'RIGHT'].map((key) => { const w = WEAPONS[m.equippedArms[key]]; return w ? w.maxRange : 0; }));
+}
 const LOCK_RANGE_HYSTERESIS_M = 3;   // 捕まえ始めた相手は、射程の境目を少し出入りしても射程内とみなす（m）
 
 function updateLockOnAndOrbitCamera(dt) {
@@ -31635,6 +31651,7 @@ function updateLockOnAndOrbitCamera(dt) {
     let bestCandidate = null;
     let bestScore = Infinity;
     let bestInRange = false;
+    let blockedInRing = false;
 
     for (const e of enemies) {
       if (!e.alive) continue;
@@ -31655,6 +31672,11 @@ function updateLockOnAndOrbitCamera(dt) {
       const effectiveRadius = baseRadius + apparentBonus + holdBonus;
 
       if (sd <= effectiveRadius) {
+        // 武器の切り替えで射程外になって解除した相手は、射程に入るか、一度レティクルの円から外すまで捕まえ直さない
+        if (lockSystem.rangeBlocked === e) {
+          if (e.pos.distanceTo(mech.pos) > getEquippedMaxRange(mech)) { blockedInRing = true; continue; }
+          lockSystem.rangeBlocked = null;
+        }
         const score = sd - (lockSystem.captureCandidate === e ? 10 : 0);
         // 武器の射程内の相手を優先し、その中でレティクルに近い順。射程内にいなければ射程外の相手も捕まえる
         const inRange = isInEquippedWeaponRange(mech, e.pos.distanceTo(mech.pos), lockSystem.captureCandidate === e ? LOCK_RANGE_HYSTERESIS_M : 0);
@@ -31665,6 +31687,8 @@ function updateLockOnAndOrbitCamera(dt) {
         }
       }
     }
+
+    if (!blockedInRing) lockSystem.rangeBlocked = null;
 
     if (bestCandidate && !isFastPanning) {
       if (lockSystem.captureCandidate === bestCandidate) {

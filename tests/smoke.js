@@ -2930,6 +2930,48 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 56. 武器の切り替えでロックオン中の相手が射程外になったら、ロックオンを解除する ---
+  if (want('56')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const oLos = hasLineOfSight;
+      const run = (left, right, arm, next, d) => {
+        startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false; autoFire = false; hasLineOfSight = () => true;
+        mech.equippedArms.LEFT = left; mech.equippedArms.RIGHT = right;
+        const e = enemies.find((x) => x.alive); enemies.forEach((x) => { if (x !== e) x.alive = false; });
+        const f = camera.getWorldDirection(new THREE.Vector3()); f.y = 0; f.normalize();
+        const hold = () => e.pos.set(mech.pos.x + f.x * d, mech.pos.y, mech.pos.z + f.z * d);
+        hold(); resetLockState(e); lockSystem.manualUnlockCooldown = 0;
+        const tick = (n) => { for (let k = 0; k < n; k++) { hold(); camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); updateLockOnAndOrbitCamera(1 / 60); updateChaseCamera(1 / 60); } };
+        tick(60);
+        const before = lockSystem.lockedTarget === e;
+        execEquip(mech, { type: 'EQUIP', arm, weapon: next });
+        const after = lockSystem.lockedTarget === e;
+        tick(90);
+        return { before, after, later: lockSystem.lockedTarget === e, tick, e, setD: (v) => { d = v; } };
+      };
+      const pub = (x) => ({ before: x.before, after: x.after, later: x.later });
+      const out = {};
+      const a = run('BL', 'AR', 'RIGHT', 'SG', 100); out.toShort = pub(a);
+      a.setD(30); a.tick(60); out.closeIn = lockSystem.lockedTarget === a.e;               // 射程に入れば、また捕まえる
+      const b = run('BL', 'AR', 'RIGHT', 'SG', 100);
+      mech.yaw += 1.2; b.tick(40); const released = lockSystem.rangeBlocked === null; mech.yaw -= 1.2; b.tick(90);
+      out.reaim = { released, locked: lockSystem.lockedTarget === b.e };                    // 一度外して狙い直せば捕まえる
+      const c = run('BL', 'AR', 'RIGHT', 'SG', 100); execEquip(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); c.tick(60);
+      out.backToLong = lockSystem.lockedTarget === c.e;
+      out.otherArm = pub(run('AR', 'AR', 'RIGHT', 'SG', 100));                              // もう片方の腕で届く
+      out.stillIn = pub(run('BL', 'AR', 'RIGHT', 'SG', 30));
+      out.wasOut = pub(run('BL', 'AR', 'RIGHT', 'SG', 200));                                // もともと射程外
+      hasLineOfSight = oLos;
+      return out;
+    });
+    check('武器の切り替え: ロックオン中の相手が射程外になったら解除し、勝手に捕まえ直さない', r.toShort.before && !r.toShort.after && !r.toShort.later, r);
+    check('武器の切り替え: 射程に入る・狙い直す・長い武器に戻すと、またロックオンできる', r.closeIn && r.reaim.released && r.reaim.locked && r.backToLong, r);
+    check('武器の切り替え: もう片方の腕で届く・替えても射程内・もともと射程外なら解除しない', r.otherArm.after && r.stillIn.after && r.wasOut.after, r);
+    check('武器の切り替え: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 53. 長押し中に指がずれても安定射撃モードに入る・メインが射程外ならサブターゲットを撃つ ---
   if (want('53')) {
     const { page, errors, ctx } = await openPage(browser);

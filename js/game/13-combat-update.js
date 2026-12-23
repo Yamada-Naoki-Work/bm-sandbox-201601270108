@@ -243,6 +243,10 @@ function isInEquippedWeaponRange(m, dist, slack = 0) {
   }
   return false;
 }
+// 左右の武器の最大射程の長い方（m）
+function getEquippedMaxRange(m) {
+  return Math.max(...['LEFT', 'RIGHT'].map((key) => { const w = WEAPONS[m.equippedArms[key]]; return w ? w.maxRange : 0; }));
+}
 const LOCK_RANGE_HYSTERESIS_M = 3;   // 捕まえ始めた相手は、射程の境目を少し出入りしても射程内とみなす（m）
 
 function updateLockOnAndOrbitCamera(dt) {
@@ -263,6 +267,7 @@ function updateLockOnAndOrbitCamera(dt) {
     let bestCandidate = null;
     let bestScore = Infinity;
     let bestInRange = false;
+    let blockedInRing = false;
 
     for (const e of enemies) {
       if (!e.alive) continue;
@@ -283,6 +288,11 @@ function updateLockOnAndOrbitCamera(dt) {
       const effectiveRadius = baseRadius + apparentBonus + holdBonus;
 
       if (sd <= effectiveRadius) {
+        // 武器の切り替えで射程外になって解除した相手は、射程に入るか、一度レティクルの円から外すまで捕まえ直さない
+        if (lockSystem.rangeBlocked === e) {
+          if (e.pos.distanceTo(mech.pos) > getEquippedMaxRange(mech)) { blockedInRing = true; continue; }
+          lockSystem.rangeBlocked = null;
+        }
         const score = sd - (lockSystem.captureCandidate === e ? 10 : 0);
         // 武器の射程内の相手を優先し、その中でレティクルに近い順。射程内にいなければ射程外の相手も捕まえる
         const inRange = isInEquippedWeaponRange(mech, e.pos.distanceTo(mech.pos), lockSystem.captureCandidate === e ? LOCK_RANGE_HYSTERESIS_M : 0);
@@ -293,6 +303,8 @@ function updateLockOnAndOrbitCamera(dt) {
         }
       }
     }
+
+    if (!blockedInRing) lockSystem.rangeBlocked = null;
 
     if (bestCandidate && !isFastPanning) {
       if (lockSystem.captureCandidate === bestCandidate) {
