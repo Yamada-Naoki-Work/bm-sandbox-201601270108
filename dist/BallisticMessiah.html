@@ -3200,7 +3200,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00239.20261223_09-28-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00240.20261223_09-52-02</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -28801,7 +28801,7 @@ function finish120Mode() {
   showActionFeedback(tx('fb.mode120_end', { kills: gameModeState.kills, deaths: gameModeState.deaths }), bmCss('red-400'));
 }
 
-// 被弾で照準合わせを押し戻す: 受けた衝撃力に比例して、照準合わせの進み（＜◇＞が閉じていく分）を減らす。
+// 被弾で照準合わせを押し戻す: 受けた衝撃力に比例して、照準合わせの進み（照準マーカーが◇へ寄った分）を減らす。
 // 衝撃力 AIM_SETBACK_FULL_FORCE で照準合わせが最初からやり直しになる（敵の弾 6.5 → 33%、近接 18.5 → 93%、榴弾の爆風 約27〜48 → 最初から）
 // ロックオン中の腕だけが対象（照準合わせ中でなければ何もしない）。自機とライバル機（同じ機体の仕組み）に効く
 const AIM_SETBACK_FULL_FORCE = 20;
@@ -33171,7 +33171,7 @@ function updateBoostGauge(dt, m = mech) {
 //   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
 //                   衝撃力が BRACED_IMPACT_THRESHOLD 未満の被弾・爆風は無効（押されも浮きもせず、その場から全くズレない）。
 //                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
-//   固定（ANCHORED）のあいだ: 照準時間（＜◇＞の照準合わせ）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
+//   固定（ANCHORED）のあいだ: 照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
 //   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
@@ -33979,21 +33979,76 @@ window.addEventListener('resize', () => { compassTopOffset = null; });
 window.addEventListener('orientationchange', () => { compassTopOffset = null; });
 
 // ---------------------------------------------------------------------------
-// ロックオン表示  ＜◇＞
-//   ◇   : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
-//   ＜＞ : 左「＜」= 左腕、右「＞」= 右腕の照準合わせ（firstShotRatio 0→1）。
-//          始まる前は青（ロックオン前の□と同じ色）。経過とともに先端（上下の中央）から上下の端へ向かって赤くなり
-//          （青との境目に白い点）、完了で全体が赤。
-//          リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
+// ロックオン表示  ◇ と左右の照準マーカー
+//   ◇ : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
+//   照準マーカー : 左腕「(・」= 水色・L、右腕「・)」= 橙・R（色は武器換装のメニューと同じ）。
+//     照準器を左右に割った形。◇から離れた自分の側の外（真横〜斜め下）に現れ、照準合わせ（firstShotRatio 0→1）に合わせて
+//     手ブレしながら◇へ寄る。どの武器も同じ距離から出るので、照準合わせ時間の短い武器ほど速い。
+//     ◇の中心に着いた瞬間が照準合わせの完了（手ブレも 0 になり、白く光って線が太くなる）。両腕がそろうと丸い照準器になる。
+//     リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
 // ---------------------------------------------------------------------------
-const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇と＜＞の線の太さ（他のHUDと同じ細線）
-const LOCK_CHEVRON_GAP = 5;             // ◇の左右の頂点から＜＞の先端までの距離(px)
-const LOCK_CHEVRON_WIDTH = 6;           // ＜＞の横幅(px)
-const LOCK_CHEVRON_HALF_HEIGHT = 10;    // ＜＞の上下の半分の高さ(px)
+const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇の線の太さ（他のHUDと同じ細線）
 const LOCK_CHEVRON_KICK = 8;            // リコイルではじかれる最大距離(px)
 const LOCK_CHEVRON_KICK_OUT = 0.15;     // リコイル時間のうち、はじかれて外へ出るまでの割合（残りで戻る）
 
-// リコイルの経過（0→1）から、＜＞が外側へずれる量（px）を返す。最初に素早く外へ跳ね、リコイル終了でちょうど 0 に戻る
+const AIM_MARKER_START_PX = 50;         // 現れる位置（◇の中心から）
+const AIM_MARKER_ANGLE_UP = 0.1;        // 現れる向き: 真横から上へ／下へ（rad）。上は HP バーと敵の名前があるので下寄り
+const AIM_MARKER_ANGLE_DOWN = 0.75;
+const AIM_MARKER_EASE = 1.3;            // 寄り方。1 で等速、大きいほど始めが速く最後がゆっくり
+const AIM_MARKER_SWAY_EASE = 0.55;      // 手ブレの収まり方。小さいほど最後まで揺れる
+const AIM_MARKER_ARC = 0.8;             // 弧の上下の半分の角度（rad）
+const AIM_MARKER_FLASH_TIME = 0.22;     // 完了の瞬間に光る時間（秒）
+const AIM_MARKER_COLORS = { LEFT: 'sky-400', RIGHT: 'orange-400' };
+const aimMarkerViews = { LEFT: { serial: 0 }, RIGHT: { serial: 0 } };
+
+// 0〜1 の決まった値（乱数を消費しない。見た目の乱数の順番も変えないため）
+function aimMarkerHash(n) {
+  const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+// ◇の中心から見た照準マーカーの位置。serial: 何回目の照準合わせか（現れる向きと揺れ方が毎回変わる）、t: 秒
+// 手ブレ = 呼吸と構えのゆっくりした揺れ ＋ 鼓動の小さな跳ね ＋ 筋肉の細かい震え。中心に近づくほど収まり、完了で 0
+function getAimMarkerOffset(armKey, ratio, t, serial) {
+  const rest = 1 - THREE.MathUtils.clamp(ratio, 0, 1);
+  if (rest <= 0) return { x: 0, y: 0 };
+  const side = armKey === 'LEFT' ? -1 : 1;
+  const seed = serial * 7 + (side < 0 ? 0 : 501);
+  const ph = (k) => aimMarkerHash(seed + k) * Math.PI * 2;
+  const wave = (hz, k) => Math.sin(t * hz * Math.PI * 2 + ph(k));
+  const angle = -AIM_MARKER_ANGLE_UP + (AIM_MARKER_ANGLE_UP + AIM_MARKER_ANGLE_DOWN) * aimMarkerHash(seed);
+  const dist = AIM_MARKER_START_PX * Math.pow(rest, AIM_MARKER_EASE);
+  const beat = Math.exp(-9 * ((t * 1.25 + aimMarkerHash(seed + 6)) % 1));
+  const swayX = 4.2 * wave(0.57, 1) + 2.4 * wave(1.31, 2) + 0.55 * wave(8.3, 3);
+  const swayY = 5.0 * wave(0.46, 4) + 2.2 * wave(1.13, 5) + 0.55 * wave(9.7, 1) - 1.8 * beat;
+  const sway = Math.pow(rest, AIM_MARKER_SWAY_EASE);
+  return { x: side * Math.cos(angle) * dist + swayX * sway, y: Math.sin(angle) * dist + swayY * sway };
+}
+
+// 表示用の進み具合。進むときはそのまま、被弾で押し戻されたときは瞬間移動せずに素早く外へ流れる。
+// 目標・武器が変わったとき、しばらく描いていなかったときは、新しい照準合わせとして出し直す
+function updateAimMarkerView(armKey, armState) {
+  const v = aimMarkerViews[armKey];
+  const ratio = armState.firstShotRatio ?? 0;
+  const weapon = equippedArms[armKey];
+  const dt = simTime - v.time;
+  if (!(dt >= 0 && dt < 0.15) || v.target !== armState.aimTarget || v.weapon !== weapon) {
+    v.serial++;
+    v.target = armState.aimTarget;
+    v.weapon = weapon;
+    v.ratio = ratio;
+    v.flashAt = -1;
+  } else if (ratio >= v.ratio) {
+    if (ratio >= 1 && v.ratio < 1) v.flashAt = simTime;
+    v.ratio = ratio;
+  } else {
+    v.ratio += (ratio - v.ratio) * (1 - Math.exp(-dt * 18));
+  }
+  v.time = simTime;
+  return v;
+}
+
+// リコイルの経過（0→1）から、照準マーカーが外側へずれる量（px）を返す。最初に素早く外へ跳ね、リコイル終了でちょうど 0 に戻る
 function getLockChevronKick(armState) {
   const dur = armState.recoilDuration || 0;
   if (!(dur > 0) || !(armState.recoilTimer > 0)) return 0;
@@ -34005,52 +34060,58 @@ function getLockChevronKick(armState) {
   return LOCK_CHEVRON_KICK * (1 - q * q * (3 - 2 * q));
 }
 
-// ＜ または ＞ を1つ描く。tipX は先端（◇側と反対を向く頂点）の x、dir は外向き（＜ = -1、＞ = +1）
-//   照準合わせ前: 青（ロックオン前の□と同じ色）
-//   照準合わせ中: 先端から上下の端へ赤が伸び、青との境目に白い点を置く
-//   完了: 全体が赤
-const LOCK_CHEVRON_EDGE_DOT_RADIUS = 1.0;   // 青と赤の境目の白い点の半径(px)
-
-function drawLockChevron(ctx, tipX, cy, dir, ratio) {
-  const endX = tipX - dir * LOCK_CHEVRON_WIDTH;
-  const h = LOCK_CHEVRON_HALF_HEIGHT;
-  const pointAt = (toY, t) => [tipX + (endX - tipX) * t, cy + (toY - cy) * t];
-  const arm = (toY, t) => {
-    const [x, y] = pointAt(toY, t);
-    ctx.moveTo(tipX, cy);
-    ctx.lineTo(x, y);
-  };
-  // 下地（青）
-  ctx.strokeStyle = bmRgba('sky-400', 0.78);
-  ctx.beginPath();
-  arm(cy - h, 1);
-  arm(cy + h, 1);
-  ctx.stroke();
-  // 照準合わせの進捗（赤）: 先端から上下の端へ伸びる
-  const t = THREE.MathUtils.clamp(ratio, 0, 1);
-  if (t > 0) {
-    ctx.strokeStyle = bmCss('red-500');
+// 照準マーカーを1つ描く。cx, cy は◇の中心、r は弧の半径
+function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
+  const v = updateAimMarkerView(armKey, armState);
+  const side = armKey === 'LEFT' ? -1 : 1;
+  const off = getAimMarkerOffset(armKey, v.ratio, simTime, v.serial);
+  const x = cx + off.x + side * getLockChevronKick(armState);
+  const y = cy + off.y;
+  const done = v.ratio >= 1;
+  const flash = v.flashAt >= 0 ? THREE.MathUtils.clamp(1 - (simTime - v.flashAt) / AIM_MARKER_FLASH_TIME, 0, 1) : 0;
+  const color = bmCss(AIM_MARKER_COLORS[armKey]);
+  const mid = side < 0 ? Math.PI : 0;
+  const shape = () => {
     ctx.beginPath();
-    arm(cy - h, t);
-    arm(cy + h, t);
-    ctx.stroke();
+    ctx.arc(x, y, r, mid - AIM_MARKER_ARC, mid + AIM_MARKER_ARC);
+    ctx.moveTo(x + side * r, y);
+    ctx.lineTo(x + side * (r - 5), y);
+  };
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineCap = 'round';
+  // 明るい背景でも見えるように暗い線を下に敷く
+  ctx.strokeStyle = bmRgba('slate-950', 0.6);
+  ctx.lineWidth = done ? 4.6 : 3.8;
+  shape(); ctx.stroke();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = done ? 2.6 : 1.8;
+  shape(); ctx.stroke();
+  if (flash > 0) {
+    ctx.strokeStyle = bmRgba('white', flash);
+    ctx.lineWidth = 2.6 + 1.6 * flash;
+    shape(); ctx.stroke();
   }
-  // 青と赤の境目（照準合わせ中だけ）
-  if (t > 0 && t < 1) {
-    ctx.fillStyle = bmRgba('white', 0.95);
-    [cy - h, cy + h].forEach((toY) => {
-      const [x, y] = pointAt(toY, t);
-      ctx.beginPath();
-      ctx.arc(x, y, LOCK_CHEVRON_EDGE_DOT_RADIUS, 0, Math.PI * 2);
-      ctx.fill();
-    });
-  }
+  // 狙っている点
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, 1.9, 0, Math.PI * 2);
+  ctx.fill();
+  // L / R
+  ctx.font = '900 10px -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = bmRgba('slate-950', 0.7);
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  const label = side < 0 ? 'L' : 'R', lx = x + side * (r + 9);
+  ctx.strokeText(label, lx, y + 0.5);
+  ctx.fillText(label, lx, y + 0.5);
+  ctx.restore();
 }
 
 // suppressed: 警戒射撃でサブターゲットを撃っているあいだ（メインターゲットの◇はオレンジ・半透明）
 function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false) {
-  const lRatio = lockSystem.left.firstShotRatio ?? 0;
-  const rRatio = lockSystem.right.firstShotRatio ?? 0;
   ctx.save();
   ctx.globalAlpha = suppressed ? ALERT_MAIN_SUPPRESSED_ALPHA : HUD_ALPHA_MAX;
   ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
@@ -34068,13 +34129,11 @@ function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false) {
   ctx.closePath();
   ctx.stroke();
 
-  // ＜＞（左腕・右腕の照準合わせとリコイル）。警戒射撃中は撃っているサブターゲットの側に出すので、ここでは出さない
-  ctx.setLineDash([]);
-  if (suppressed) { ctx.restore(); return; }
-  const leftTip = cx - r - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left);
-  const rightTip = cx + r + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right);
-  drawLockChevron(ctx, leftTip, cy, -1, lRatio);
-  drawLockChevron(ctx, rightTip, cy, 1, rRatio);
+  // 左右の照準マーカー。警戒射撃中は撃っているサブターゲットの側に出すので、ここでは出さない
+  if (!suppressed) {
+    drawAimMarker(ctx, 'LEFT', lockSystem.left, cx, cy, r + 7);
+    drawAimMarker(ctx, 'RIGHT', lockSystem.right, cx, cy, r + 7);
+  }
   ctx.restore();
 }
 
@@ -34548,7 +34607,7 @@ function drawAlertFireRange(ctx, cssW, cssH) {
   ctx.restore();
 }
 // サブターゲットのマーカー: 四隅のかぎ括弧と中心の小さな点。撃っているあいだは赤
-// 撃っているあいだは、その相手を撃っている腕の照準合わせ（＜＞）もここに出す
+// 撃っているあいだは、その相手を撃っている腕の照準マーカーもここに出す
 function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
   const h = ALERT_SUB_HALF, c = ALERT_SUB_CORNER;
   ctx.save();
@@ -34567,12 +34626,8 @@ function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
   ctx.arc(sx, sy, attacking ? 2.4 : 1.6, 0, Math.PI * 2);
   ctx.fill();
   if (attacking) {
-    ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
-    if (alertFire.arms.LEFT.sub && alertFire.arms.LEFT.target === e) {
-      drawLockChevron(ctx, sx - h - LOCK_CHEVRON_GAP - LOCK_CHEVRON_WIDTH - getLockChevronKick(lockSystem.left), sy, -1, lockSystem.left.firstShotRatio ?? 0);
-    }
-    if (alertFire.arms.RIGHT.sub && alertFire.arms.RIGHT.target === e) {
-      drawLockChevron(ctx, sx + h + LOCK_CHEVRON_GAP + LOCK_CHEVRON_WIDTH + getLockChevronKick(lockSystem.right), sy, 1, lockSystem.right.firstShotRatio ?? 0);
+    for (const [key, st] of [['LEFT', lockSystem.left], ['RIGHT', lockSystem.right]]) {
+      if (alertFire.arms[key].sub && alertFire.arms[key].target === e) drawAimMarker(ctx, key, st, sx, sy, h + 9);
     }
   }
   ctx.restore();

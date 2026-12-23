@@ -228,7 +228,7 @@ function finish120Mode() {
   showActionFeedback(tx('fb.mode120_end', { kills: gameModeState.kills, deaths: gameModeState.deaths }), bmCss('red-400'));
 }
 
-// 被弾で照準合わせを押し戻す: 受けた衝撃力に比例して、照準合わせの進み（＜◇＞が閉じていく分）を減らす。
+// 被弾で照準合わせを押し戻す: 受けた衝撃力に比例して、照準合わせの進み（照準マーカーが◇へ寄った分）を減らす。
 // 衝撃力 AIM_SETBACK_FULL_FORCE で照準合わせが最初からやり直しになる（敵の弾 6.5 → 33%、近接 18.5 → 93%、榴弾の爆風 約27〜48 → 最初から）
 // ロックオン中の腕だけが対象（照準合わせ中でなければ何もしない）。自機とライバル機（同じ機体の仕組み）に効く
 const AIM_SETBACK_FULL_FORCE = 20;

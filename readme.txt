@@ -1,3 +1,8 @@
+Ver.1.02.00240.20261223_09-52-02
+- Aiming display reworked. When a lock-on is made, one marker per arm appears a little away from the red diamond and drifts in with a natural hand sway (breathing, heartbeat, fine tremor). Aiming is complete when the marker reaches the center of the diamond: it flashes white, turns bold and stops swaying. Markers always start at the same distance, so weapons with a shorter aiming time move in faster.
+- The two sides can be told apart at a glance: left arm = sky blue, left half of a scope, "L", coming from the left; right arm = orange, right half, "R", coming from the right (same colors as the weapon wheel).
+- Being hit pushes the marker back outward smoothly. Recoil still kicks it outward. The same markers are used on sub targets during alert fire. Aiming times and firing rules are unchanged.
+
 Ver.1.02.00239.20261223_09-28-22
 - Community map: friends inside a group are now arranged evenly around the center of the circle, with friends of friends evenly spaced outside them. People who know each other sit next to each other as much as possible, and your deepest bonds sit on your side. Names move above or beside the icon when there is no room below.
 

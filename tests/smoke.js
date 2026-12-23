@@ -354,7 +354,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 8. ロックオン表示 ＜◇＞: リコイルで＜＞が外へ跳ね、リコイル終了で元の位置に戻る ---
+  // --- 8. ロックオン表示: 左右の照準マーカーが手ブレしながら◇へ寄る。リコイルで外へ跳ね、終了で元の位置に戻る ---
   if (want('8')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
@@ -364,6 +364,39 @@ async function openPage(browser, opts = {}) {
       drawLockDiamond(c.getContext('2d'), 100, 50, 13, false);
       return { none: k(0, 0.5), start: k(0.5, 0.5), peak: k(0.5 * (1 - LOCK_CHEVRON_KICK_OUT), 0.5), mid: k(0.2, 0.5), end: k(1e-9, 0.5) };
     });
+    const m = await page.evaluate(() => {
+      const out = { startOk: true, doneOk: true, nearOk: true, jumpMax: 0, reversals: 0, hitJump: 0, hitEnd: 0 };
+      for (let serial = 1; serial <= 40; serial++) for (const key of ['LEFT', 'RIGHT']) {
+        const side = key === 'LEFT' ? -1 : 1;
+        const s = getAimMarkerOffset(key, 0, serial * 0.37, serial);
+        if (s.x * side < 20 || Math.hypot(s.x, s.y) > 66) out.startOk = false;
+        const e = getAimMarkerOffset(key, 1, serial * 0.37, serial);
+        if (e.x !== 0 || e.y !== 0) out.doneOk = false;
+        const n = getAimMarkerOffset(key, 0.97, serial * 0.37, serial);
+        if (Math.hypot(n.x, n.y) > 4) out.nearOk = false;
+        // 1.6 秒の照準合わせを 60Hz でたどる: 飛ばない・一直線ではない（縦の動きの向きが何度も変わる）
+        let prev = s, dir = 0;
+        for (let i = 1; i <= 96; i++) {
+          const q = getAimMarkerOffset(key, i / 96, serial * 0.37 + i / 60, serial);
+          out.jumpMax = Math.max(out.jumpMax, Math.hypot(q.x - prev.x, q.y - prev.y));
+          const d = Math.sign(q.y - prev.y); if (d && dir && d !== dir) out.reversals++; if (d) dir = d;
+          prev = q;
+        }
+      }
+      out.reversals /= 80;
+      // 被弾の押し戻し: 瞬間移動せず外へ流れる。完了の瞬間に光る
+      const st = { firstShotRatio: 0.8, aimTarget: null };
+      const t0 = simTime;
+      updateAimMarkerView('LEFT', st); st.firstShotRatio = 0.2;
+      simTime += 1 / 60; out.hitJump = 0.8 - updateAimMarkerView('LEFT', st).ratio;
+      for (let i = 0; i < 30; i++) { simTime += 1 / 60; out.hitEnd = updateAimMarkerView('LEFT', st).ratio; }
+      st.firstShotRatio = 1; simTime += 1 / 60; out.flash = updateAimMarkerView('LEFT', st).flashAt === simTime;
+      simTime = t0;
+      return out;
+    });
+    check('照準マーカー: 左は左・右は右の離れた所に現れ、完了で◇の中心にぴったり重なる', m.startOk && m.doneOk && m.nearOk, m);
+    check('照準マーカー: 手ブレしながら滑らかに寄る（飛ばない・一直線ではない）', m.jumpMax < 5 && m.reversals > 6, m);
+    check('照準マーカー: 被弾の押し戻しは滑らかに外へ流れ、完了の瞬間に光る', m.hitJump > 0 && m.hitJump < 0.3 && Math.abs(m.hitEnd - 0.2) < 0.01 && m.flash, m);
     check('ロック表示: リコイルなしでは動かない', r.none === 0, r);
     check('ロック表示: リコイル開始直後に外へ跳ねて最大になり、終了で戻る', r.start === 0 && Math.abs(r.peak - 8) < 1e-6 && r.mid > 0 && r.mid < r.peak && r.end < 1e-6, r);
     check('ロック表示: ページ例外なし', errors.length === 0, errors);
