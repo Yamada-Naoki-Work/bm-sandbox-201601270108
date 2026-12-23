@@ -22,7 +22,7 @@ const NET_LOG_CODES = {
   T: 'sent: kind(cmd/aim/snap/shot/gren/ping/pong) seq|bytes',
   R: 'received: kind seq|-  [leadMs=相手が送ってから届くまで（時計のずれで換算）]',
   P: 'replayed opponent shot/grenade: kind weapon leadMs',
-  D: 'damage applied: target(S/O) dmg hpAfter',
+  D: 'damage applied: target(S/O) dmg armorAfter shieldAfter',
   K: 'destroyed: S/O',
   W: 'respawned: S/O',
   E: 'client own-position correction: errM snap|blend',

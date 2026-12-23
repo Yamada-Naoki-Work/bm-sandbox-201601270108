@@ -39,6 +39,8 @@ const hsBestKills = document.getElementById('hsBestKills');
 const hsBestDeaths = document.getElementById('hsBestDeaths');
 const highscoreList = document.getElementById('highscoreList');
 
+const shieldArcBg = document.getElementById('shieldArcBg');
+const shieldArcFill = document.getElementById('shieldArcFill');
 const armorArcBg = document.getElementById('armorArcBg');
 const armorArcDamage = document.getElementById('armorArcDamage');
 const armorArcFill = document.getElementById('armorArcFill');

@@ -62,7 +62,13 @@ const MECH_PARAMS = {
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
   CRASH_DAMAGE_PER_SPEED: 8,
-  SEARCH_RANGE: 300
+  SEARCH_RANGE: 300,
+  ARMOR_MAX: 800,
+  ARMOR_BACK_MUL: 3,
+  SHIELD_MAX: 400,
+  SHIELD_RADIUS: 2.5,
+  SHIELD_REGEN_DELAY: 4,
+  SHIELD_REGEN_TIME: 1.5
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -147,5 +153,13 @@ const MECH_PARAM_GROUPS = [
   ] },
   { title: 'I.D.O.L.（索敵）', items: [
     { key: 'SEARCH_RANGE', label: '索敵範囲（m、これより遠い敵は表示しない）' }
+  ] },
+  { title: 'シールドとアーマー', items: [
+    { key: 'ARMOR_MAX', label: 'アーマーの最大値（次の出撃から）' },
+    { key: 'ARMOR_BACK_MUL', label: '背面から受けたときの倍率' },
+    { key: 'SHIELD_MAX', label: 'シールドの最大値（次の出撃から）' },
+    { key: 'SHIELD_RADIUS', label: 'シールドの半径（m）' },
+    { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
+    { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' }
   ] }
 ];

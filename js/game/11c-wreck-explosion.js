@@ -42,10 +42,10 @@ const playerAsTarget = {
 };
 
 // 対象が自機なら damagePlayer、敵なら damageEnemy
-function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null) {
+function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null, kind = 'bullet') {
   if (!target) return;
-  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack);
-  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir);
+  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack, kind);
+  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir, kind);
 }
 
 // ---- 爆発の衝撃で吹き飛ぶ（すべての範囲爆発で共通）-----------------------------------
@@ -256,7 +256,7 @@ function detonateWreck(blast) {
     if (core.distanceTo(center) > radius + e.hitRadius) continue;
     const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
     if (dir.lengthSq() > 1e-6) dir.normalize();
-    damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir);
+    damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir, 'blast');
     applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
@@ -264,7 +264,7 @@ function detonateWreck(blast) {
     if (core.distanceTo(center) <= radius + mech.hitRadius) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
-      damagePlayer(damage, center, impact, dir);
+      damagePlayer(damage, center, impact, dir, null, 'blast');
       applyBlastLift(playerAsTarget, impact);
     }
   }

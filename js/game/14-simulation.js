@@ -625,6 +625,7 @@ function updatePlayerRespawn(dt, m = mech) {
       // 再出撃はカタパルト射出（マップ端の上空から出撃地点へ弾き出される、catapultLaunch）。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
       m.isDestroyed = false;
       m.hp = m.maxHp;
+      resetMechDefense(m);
       if (m.isLocal) { syncArmorHudImmediate(1.0); netLogEv('W', 'S'); }
       m.boostGauge = 100;
       m.overheated = false;
@@ -1259,6 +1260,7 @@ function updateStatusHud(dt) {
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
 
   updateArmorArcHUD(mech.hp / mech.maxHp, dt);
+  updateShieldArcHUD(mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0, dt);
 }
 
 // この端末のタッチ入力のうち、時間の経過で確定するもの（長押し判定など）。
@@ -1304,5 +1306,6 @@ function updateSimulation(dt, elapsedSec) {
 
   updateChaseCamera(dt);
   updateStatusHud(dt);
+  updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
 }

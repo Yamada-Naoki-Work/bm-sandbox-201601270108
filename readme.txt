@@ -1,3 +1,12 @@
+Ver.1.02.00264.20261223_16-43-40
+- Two-layer HP for Messiahs (you, the rival and your opponent in versus). Ground enemies and drones are unchanged.
+- Ballistic Shield (400): a sphere slightly larger than the mech that takes hits first. Normally invisible; it shows for a moment when hit and while recovering, and changes smoothly from blue to red as it runs out. Recovery starts 4 seconds after the last hit and takes 1.5 seconds from empty to full. Damage beyond what is left of the shield does not reach the armor. While in cover the shield shrinks to the shape of the mech.
+- Armor (800, was HP 1000): does not recover; at 0 the mech is destroyed. Direct hits and the blade are multiplied by direction, smoothly from x1 in front through x1.5 at the side to x3 from behind. Explosions and collisions are always x1.
+- The blade ignores the shield and hits the armor directly.
+- A direct hit from the anti-tank rifle uses the direction multiplier; its blast on others is x1.
+- HUD: a thin shield gauge just outside the armor gauge, and a shield bar above the armor bar of a locked Messiah. Damage numbers are light blue on a shield and red on hits from behind.
+- All values are in docs/mech-params.md and the parameter editor.
+
 Ver.1.02.00263.20261223_15-57-16
 - The armor (HP), boost and reload gauges are thinner again, about half of the previous version.
 

@@ -79,7 +79,9 @@ function resetAll(customFeedback = null) {
   mech.pitch = DEFAULT_FREE_PITCH;
   mech.legYaw = 0;
   mech.isGrounded = true;
+  mech.maxHp = MECH_PARAMS.ARMOR_MAX;
   mech.hp = mech.maxHp;
+  resetMechDefense(mech);
   syncArmorHudImmediate(1.0);
   mech.state = 'IDLE';
   mech.boostSource = 'NONE';

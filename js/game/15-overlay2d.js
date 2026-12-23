@@ -811,6 +811,14 @@ function drawOverlay2D() {
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
       ctx2d.fillStyle = bmCss('red-500');
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
+      // メサイアはその上にシールド（色は残量で青→赤）
+      if (e.mech && e.mech.shieldMax > 0) {
+        const sr = THREE.MathUtils.clamp(e.mech.shield / e.mech.shieldMax, 0, 1);
+        ctx2d.fillStyle = bmRgba('slate-900', 0.85);
+        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW, 3);
+        ctx2d.fillStyle = '#' + getShieldColor(sr).getHexString();
+        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW * sr, 3);
+      }
     }
 
     ctx2d.fillStyle = bmCss('slate-200');

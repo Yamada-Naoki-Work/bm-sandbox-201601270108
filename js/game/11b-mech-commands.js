@@ -135,7 +135,7 @@ function execTap(m, cmd) {
       if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
     }
 
-    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos, m.isLocal ? null : { mech: m, weapon: 'BL' });
+    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos, m.isLocal ? null : { mech: m, weapon: 'BL' }, 'melee');
     if (m.isLocal) {
       showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
     }

@@ -41,7 +41,7 @@ const NET_MSG_SNAP = 0x30;               // state: スナップショット
 const NET_POS_SCALE = 64;                // 位置: 1/64 m（int16 で ±512m。市街地は半径 246m）
 const NET_VEL_SCALE = 128;               // 速度: 1/128 m/秒（int16 で ±256m/秒）
 const NET_PITCH_SCALE = 10000;           // 上下の向き: 1/10000 ラジアン
-const NET_MECH_BYTES = 27;               // 00222: 見た目の状態 5 バイトを追加（安定射撃・カバー・逆噴射・斬撃・「ドンッ」）
+const NET_MECH_BYTES = 28;               // 00264: シールド 1 バイトを追加。 00222: 見た目の状態 5 バイトを追加（安定射撃・カバー・逆噴射・斬撃・「ドンッ」）
 const NET_SNAP_BYTES = 3 + NET_MECH_BYTES * 2;
 const NET_AIM_BYTES = 8;
 const NET_STATES = ['IDLE', 'BOOST', 'SLIDE', 'JUMP', 'MELEE', 'BRAKE'];
@@ -160,6 +160,8 @@ function netWriteMech(v, o, m, hp, flags) {
   const kd = m.thrusterKickDir;
   v.setUint8(o + 25, kd ? netYawToU16(Math.atan2(kd.x, kd.z)) >> 8 : 0);
   v.setInt8(o + 26, kd ? Math.round(THREE.MathUtils.clamp(kd.y, -1, 1) * 127) : 0);
+  // シールドの割合（0〜255。少しでも残っていれば 1 以上）
+  v.setUint8(o + 27, m.shieldMax > 0 ? Math.max(0, Math.min(255, Math.ceil((m.shield / m.shieldMax) * 255))) : 0);
 }
 function netReadMech(v, o) {
   const flags = v.getUint8(o + 18);
@@ -174,7 +176,8 @@ function netReadMech(v, o) {
     state: NET_STATES[v.getUint8(o + 19)] || 'IDLE', boost: v.getUint8(o + 20) / 2.55,
     left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15],
     vis: v.getUint8(o + 22), kickSerial: v.getUint8(o + 23), kick: v.getUint8(o + 24) / 100,
-    kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127
+    kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127,
+    shield: v.getUint8(o + 27) / 255
   };
 }
 
@@ -341,6 +344,7 @@ function netReceiveOpponent(s) {
   if (!e) return;
   const m = e.mech;
   e.hp = s.hp;
+  if (!s.destroyed) m.shield = s.shield * m.shieldMax;
   m.state = s.state;
   m.boostGauge = s.boost;
   m.overheated = s.overheated;
@@ -380,6 +384,7 @@ function netApplyOwnSnapshot(s) {
   if (s.destroyed) return;
   if (s.hp < mech.hp) { const prev = mech.hp / mech.maxHp; mech.hp = s.hp; triggerArmorDamageEffect(prev); }
   else mech.hp = s.hp;
+  mech.shield = s.shield * mech.shieldMax;
   // ホストの位置は少し前のものなので、片道の遅れの分だけ速度で進めてから比べる
   const lag = Math.min(0.1, netEstimateOneWaySec());
   const ex = s.x + s.vx * lag - mech.pos.x, ey = s.y + s.vy * lag - mech.pos.y, ez = s.z + s.vz * lag - mech.pos.z;

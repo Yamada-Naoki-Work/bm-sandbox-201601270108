@@ -35,7 +35,9 @@ function check(name, cond, extra) {
 // 書き込みを別のプロセスへ遅れて届けるため、すぐ読み込み直すと新しいページの起動時にはまだ空のことがある（数回に1回。
 // 起動後しばらくすると値が届く）。起動時に読んだ差分（paramOverrides）が保存した値と違えば、待ってから読み込み直す
 async function reloadKeepingStorage(page, key) {
-  const before = await page.evaluate((k) => localStorage.getItem(k), key);
+  // 書き込みが遅れて届くことがあるので、値が入るまで少し待つ（以前は null のまま「比べるものなし」で通していた）
+  let before = null;
+  for (let i = 0; i < 20 && before === null; i++) { before = await page.evaluate((k) => localStorage.getItem(k), key); if (before === null) await page.waitForTimeout(150); }
   for (let i = 0; i < 4; i++) {
     if (i) await page.waitForTimeout(2000);
     await page.reload({ timeout: 120000 });
@@ -71,6 +73,11 @@ async function openPage(browser, opts = {}) {
   await page.waitForFunction(() => typeof THREE !== 'undefined' && document.getElementById('threeCanvas'), null, { timeout: 20000 });
   await page.waitForTimeout(800);
   await page.addStyleTag({ content: '*,*::before,*::after{animation:none!important;transition:none!important}' });
+  // シールドと方向の倍率（11g-shield.js）は、それを見るテスト（opts.shield）だけで効かせる。ほかはアーマー 1000 だけの機体で見る
+  if (!opts.shield) await page.waitForFunction(() => typeof mech !== 'undefined' && typeof resetMechDefense === 'function', null, { timeout: 20000, polling: 50 }).then(() => page.evaluate(() => {
+    for (const P of [MECH_PARAMS, MECH_PARAMS_DEFAULTS]) Object.assign(P, { SHIELD_MAX: 0, ARMOR_MAX: 1000, ARMOR_BACK_MUL: 1 });
+    mech.maxHp = mech.hp = 1000; resetMechDefense(mech); syncArmorHudImmediate(1);
+  })).catch(() => {});
   return { page, errors, ctx };
 }
 
@@ -222,7 +229,7 @@ async function openPage(browser, opts = {}) {
   // --- 4. 挙動の指紋（リファクタリングで挙動が変わっていないことの確認） ---
   // 試合のシードは固定する（ボタンから始めると、起動時に作られる three.js のオブジェクト数で乱数の消費が変わり、シードがずれるため）
   if (want('4')) {
-    const { page, errors, ctx } = await openPage(browser);
+    const { page, errors, ctx } = await openPage(browser, { shield: true });
     await page.evaluate(() => startMode('TEST', { seed: 20261220 })); await page.evaluate(() => window.__step(30));
     const fp = await page.evaluate(() => {
       const r = (v) => Math.round(v * 1000) / 1000;
@@ -260,7 +267,7 @@ async function openPage(browser, opts = {}) {
   // --- 5. 決定性（対人VS の前提）: 同じシード・同じ入力なら、画面の更新間隔や見た目用の乱数が違っても結果が一致する ---
   if (want('5')) {
     const scenario = async (rndSeed, frameMs, framesPerTick) => {
-      const { page, errors, ctx } = await openPage(browser, { rndSeed });
+      const { page, errors, ctx } = await openPage(browser, { rndSeed, shield: true });
       const out = await page.evaluate(([ms, k]) => {
         const r = (v) => Math.round(v * 1e6) / 1e6;
         const run = (ticks) => window.__step(ticks * k, ms);
@@ -716,7 +723,7 @@ async function openPage(browser, opts = {}) {
       // 撃破 → 残骸 → 爆発 → 高度 20m から再出撃
       damageEnemy(rv, 99999, null, bmHex('sky-400'), 20, new THREE.Vector3(1, 0, 0));
       out.wreck = { alive: rv.alive, mechDestroyed: rv.mech.isDestroyed };
-      window.__step(Math.ceil(2.7 * 60));
+      window.__step(Math.ceil((getPlayerRespawnWait() + 0.1) * 60));
       out.respawn = { alive: rv.alive, height: +(rv.pos.y - getGroundHeightAt(rv.pos.x, rv.pos.z)).toFixed(1), locked: rv.mech.dropLocked };
       // 設定から呼び出し（テストモード）
       startMode('TEST', { seed: 32 }); window.__step(5);
@@ -771,7 +778,7 @@ async function openPage(browser, opts = {}) {
     });
     check('吹き飛び: 爆発に巻き込まれた自機は宙に浮く', !r.player.grounded && r.player.vy > 3, r.player);
     check('吹き飛び: 爆発に巻き込まれた敵メカも宙に浮いて飛び、着地する', r.grunt.blown && r.grunt.falling && r.grunt.rose > 0.1 && !r.gruntLanded.blown && !r.gruntLanded.falling, r);
-    check('爆発の破片: 上下方向の飛散は水平より抑えてある', r.vyMax <= r.hMax * 0.45 && r.vyMax > 1, r);
+    check('爆発の破片: 上下にも水平と同じくらい飛び散る（00131 で球状の爆発範囲にそろえた）', r.vyMax <= r.hMax * 1.1 && r.vyMax > r.hMax * 0.6, r);
     check('吹き飛び: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
@@ -1933,6 +1940,13 @@ async function openPage(browser, opts = {}) {
       await C.page.evaluate(() => damageEnemy(netMatch.rival, 300, null));
       await run(24);
       h = await snap(H.page); c = await snap(C.page);
+      const sh = async () => ({ cMe: await C.page.evaluate(() => mech.shield), hRival: await H.page.evaluate(() => netMatch.rival.mech.shield), hMe: await H.page.evaluate(() => mech.shield) });
+      out.shield1 = await sh();   // 1発目: シールドで受ける（アーマーは減らない）
+      out.hp0 = { clientMe: c.meHp, hostRival: h.rvHp };
+      await H.page.evaluate(() => damageEnemy(netMatch.rival, 300, null)); await run(12);
+      out.shield2 = await sh();   // 2発目: シールドが割れる（余りは通らない）
+      await H.page.evaluate(() => damageEnemy(netMatch.rival, 300, null)); await run(24);
+      h = await snap(H.page); c = await snap(C.page);
       out.hp = { clientMe: c.meHp, hostRival: h.rvHp, hostMe: h.meHp, clientRival: c.rvHp };
       // 撃破と再出撃もホストの合図で
       await H.page.evaluate(() => damageEnemy(netMatch.rival, 5000, null));
@@ -1960,10 +1974,11 @@ async function openPage(browser, opts = {}) {
     const mv = out.move || {};
     check('対人VS: 参加側の操作（前ブースト）と向きがホストのライバル機に届き、位置が一致する', mv.hostRivalMoved > 3 && mv.clientMoved > 3 && mv.agree < 1.5 && Math.abs(mv.yaw - 0.8) < 0.3, mv);
     const hp = out.hp || {};
-    check('対人VS: HP はホストが決める（ホストの攻撃は参加側の自機に届き、参加側の当たりでは減らない）', hp.clientMe === 700 && hp.hostRival === 700 && hp.hostMe === 1000 && hp.clientRival === 1000, hp);
-    check('対人VS: 撃破と再出撃もホストの合図で同期する', out.dead === true && out.respawn && out.respawn.clientAlive && out.respawn.hp === 1000 && out.respawn.hostRivalAlive, out.respawn);
+    check('対人VS: HP はホストが決める（ホストの攻撃は参加側の自機に届き、参加側の当たりでは減らない）', hp.clientMe === 500 && hp.hostRival === 500 && hp.hostMe === 800 && hp.clientRival === 800, hp);
+    check('対人VS: シールドもホストの値が参加側に届く（先にシールドが減り、割れた余りはアーマーに通らない）', out.hp0 && out.hp0.clientMe === 800 && out.hp0.hostRival === 800 && Math.abs(out.shield1.cMe - 100) < 3 && out.shield1.hRival === 100 && out.shield1.hMe === 400 && out.shield2.cMe === 0 && out.shield2.hRival === 0, { s1: out.shield1, s2: out.shield2, hp0: out.hp0 });
+    check('対人VS: 撃破と再出撃もホストの合図で同期する', out.dead === true && out.respawn && out.respawn.clientAlive && out.respawn.hp === 800 && out.respawn.hostRivalAlive, out.respawn);
     const tr = out.traffic || { host: {}, client: {} };
-    check('対人VS: 通信量（スナップショット 57バイト×20Hz 程度、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 57 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
+    check('対人VS: 通信量（スナップショット 59バイト×20Hz 程度、参加側は向きのパケットが主）', tr.host.snapOut > 0 && tr.host.bytesOut / tr.host.snapOut === 59 && tr.client.aimOut > 0 && tr.client.cmdOut >= 1, tr);
     check('対人VS: ホストがメニューに戻ると参加側もメニューに戻る・ページ例外なし', out.left && out.left.screen === 'MENU' && !out.left.active && out.errors && out.errors.length === 0, out);
   }
 
@@ -3103,6 +3118,68 @@ async function openPage(browser, opts = {}) {
     check('値の変化で濃く: 武器を替えた側の名前だけ濃くなる', !r.tag.before && r.tag.right && !r.tag.left, r.tag);
     check('値の変化で濃く: 射程外の ( ) は距離が変わっているあいだ 0.8、止まると 0.2', r.bracketStill === 0.2 && r.bracketMove === 0.8 && r.bracketRest === 0.2 && r.wrap, r);
     check('値の変化で濃く: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 60. シールドとアーマー（11g-shield.js） ---
+  if (want('60')) {
+    const { page, errors, ctx } = await openPage(browser, { shield: true });
+    const r = await page.evaluate(() => {
+      const V = (x, z) => new THREE.Vector3(x, 0, z), out = {};
+      const fresh = (yaw = 0) => { startMode('DUEL', { seed: 9 }); window.__step(5); enemyAttackEnabled = false; autoFire = false; mech.yaw = yaw; mech.dropLocked = false; return enemies.find((e) => e.mech); };
+      let rv = fresh();
+      out.max = [mech.shield, mech.shieldMax, mech.hp, mech.maxHp, rv.mech.shield, rv.hp];
+      // シールドで受ける・余りは通らない・ブレードは無視
+      const hit = (d, dir, kind) => { const a = [mech.shield, mech.hp]; damagePlayer(d, null, 0, dir, null, kind); return [a[0] - mech.shield, +(a[1] - mech.hp).toFixed(3)]; };
+      out.absorb = hit(300, V(0, 1), 'bullet'); out.noOverflow = hit(500, V(0, 1), 'bullet');
+      fresh(); out.melee = hit(100, V(0, 1), 'melee');
+      // 方向（yaw 0 の正面は -Z。正面から来る弾は +Z へ進む）
+      const dirs = (kind) => ['front', 'side', 'back'].map((k) => { fresh(); mech.shield = 0; return hit(100, k === 'front' ? V(0, 1) : k === 'side' ? V(1, 0) : V(0, -1), kind)[1]; });
+      out.bullet = dirs('bullet'); out.blast = dirs('blast'); out.crash = dirs('crash'); out.meleeDir = dirs('melee');
+      const mul = [...Array(37)].map((_, i) => getArmorDirectionMul(mech, V(Math.sin(i * Math.PI / 36), Math.cos(i * Math.PI / 36))));
+      out.smooth = mul.every((v, i) => !i || (v >= mul[i - 1] && v - mul[i - 1] < 0.12));
+      // 敵（ライバル機）にも同じ
+      rv = fresh(); rv.mech.yaw = 0; rv.mech.shield = 0; damageEnemy(rv, 100, null, undefined, 0, V(0, -1)); out.rivalBack = 800 - rv.hp;
+      // 回復: 4秒待ち、1.5秒で全快。途中で受けると待ち直す
+      fresh(); damagePlayer(9999, null, 0, V(0, 1)); const at = {}; mech.dropLocked = false;
+      for (let i = 1; i <= 400; i++) { window.__step(1); if (at.start === undefined && mech.shield > 0) at.start = i / 60; if (at.full === undefined && mech.shield >= 400) at.full = i / 60; }
+      out.regen = at;
+      fresh(); damagePlayer(100, null, 0, V(0, 1)); window.__step(200); damagePlayer(100, null, 0, V(0, 1)); window.__step(100); out.restart = mech.shield;
+      // 見た目: ふだん見えない・被弾で一瞬・回復中は見える・色は青→赤
+      fresh(); window.__step(5); const fx = mech.shieldFx; const v = [fx.ball.visible];
+      damagePlayer(100, null, 0, V(0, 1)); window.__step(1); v.push(fx.ball.visible); window.__step(40); v.push(fx.ball.visible);
+      mech.shieldDelay = 0; window.__step(3); v.push(fx.ball.visible); window.__step(90); v.push(fx.ball.visible, mech.shield === 400);
+      out.vis = v;
+      const hues = [1, 0.75, 0.5, 0.25, 0].map((t) => { const h = { h: 0, s: 0, l: 0 }; getShieldColor(t).getHSL(h); return Math.round(h.h * 360); }); out.hues = hues;
+      // 当たりの半径: シールドがあるときは球、カバー中・割れたあとは機体
+      fresh(); const rad = () => getUnitHitRadius(mech); out.radius = [rad()]; const oC = isCoverActive; isCoverActive = () => true; out.radius.push(rad()); isCoverActive = oC; mech.shield = 0; out.radius.push(rad());
+      // 本物の弾（自機の ATR と AR → ライバル機）: シールド・方向・直撃と爆風
+      const shoot = (code, sh, side, yaw) => {
+        const e = fresh(); mech.pos.set(60, getGroundHeightAt(60, 60), 60); mech.vel.set(0, 0, 0);
+        e.mech.pos.set(60 + side, getGroundHeightAt(60 + side, 40), 40); e.mech.vel.set(0, 0, 0); e.mech.yaw = yaw; e.mech.shield = sh; clearAllProjectiles();
+        const at = getEnemyCoreCenter(e).clone(); at.x = 60 + 0.72; at.y = mech.pos.y + TORSO_CORE_Y + MUZZLE_UP_OFFSET;
+        const dir = new THREE.Vector3(0, 0, -1);
+        fireArmShot('RIGHT', WEAPONS[code], e, mech, { muzzle: getArmMuzzleWorldPos('RIGHT'), dirs: Array.from({ length: WEAPONS[code].pellets }, () => dir.clone()), lead: 0 });
+        mech.lock.right.burstRemaining = 0;
+        for (let i = 0; i < 30; i++) { e.mech.vel.set(0, 0, 0); updateProjectiles(1 / 60); }
+        return [sh - e.mech.shield, 800 - e.hp].map((x) => Math.round(x));
+      };
+      try { out.shots = { missBody: shoot('AR', 0, 3, 0), hitShield: shoot('AR', 400, 3, 0), atrBack: shoot('ATR', 0, 0.72, 0), atrFront: shoot('ATR', 0, 0.72, Math.PI), atrShield: shoot('ATR', 1, 0.72, 0) }; } catch (e) { out.shotErr = e.message; }
+      // 撃破と再出撃
+      fresh(); mech.shield = 0; damagePlayer(300, null, 0, V(0, -1)); out.dead = mech.isDestroyed; window.__step(3); out.hidden = !mech.shieldFx.ball.visible; window.__step(Math.ceil(6.2 * 60)); out.back = [mech.isDestroyed, mech.shield, mech.hp];
+      out.arc = +shieldArcFill.style.strokeDashoffset;
+      return out;
+    });
+    const eq = (a, b) => a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) < 0.01);
+    check('シールド: 自機とライバル機が シールド400・アーマー800 で始まる', eq(r.max, [400, 400, 800, 800, 400, 800]), r.max);
+    check('シールド: 先にシールドが減り、割れたときの余りは通らない。ブレードは無視してアーマーへ', eq(r.absorb, [300, 0]) && eq(r.noOverflow, [100, 0]) && eq(r.melee, [0, 100]), r);
+    check('アーマー: 弾とブレードは正面1倍・真横1.5倍・背面3倍で滑らか、爆発と衝突は常に1倍', eq(r.bullet, [100, 150, 300]) && eq(r.meleeDir, [100, 150, 300]) && eq(r.blast, [100, 100, 100]) && eq(r.crash, [100, 100, 100]) && r.smooth && Math.abs(r.rivalBack - 300) < 0.01, r);
+    check('シールド: 被弾から4秒で回復が始まり、1.5秒で全快。途中で受けると待ち直す', Math.abs(r.regen.start - 4) < 0.1 && Math.abs(r.regen.full - 5.5) < 0.12 && r.restart === 200, { regen: r.regen, restart: r.restart });
+    check('シールド: ふだんは見えず、被弾で一瞬、回復中は見える。色は青から赤へ緑を通らず変わる', JSON.stringify(r.vis) === '[false,true,false,true,false,true]' && r.hues[0] > 190 && r.hues.slice(1, 4).every((h, i) => h > r.hues[i] || h < 20) && (r.hues[4] < 5 || r.hues[4] > 355), { vis: r.vis, hues: r.hues });
+    check('シールド: 当たりは機体より大きい球。カバー中と割れたあとは機体と同じ', r.radius[0] === 2.5 && r.radius[1] === 1.35 && r.radius[2] === 1.35, r.radius);
+    check('実際の弾: それた弾もシールドの球なら当たる。ATR の直撃は背面なら一撃・正面は1倍、シールドが1でも残っていれば防ぐ', !r.shotErr && r.shots.missBody[1] === 0 && r.shots.hitShield[0] === 0 + 67 && r.shots.hitShield[1] === 0 && r.shots.atrBack[1] === 800 && r.shots.atrFront[1] > 300 && r.shots.atrShield[1] === 0, { shots: r.shots, err: r.shotErr });
+    check('アーマー: 0 で撃破、シールドは消え、再出撃で両方満タン', r.dead && r.hidden && eq(r.back.slice(1), [400, 800]) && !r.back[0], r);
+    check('シールド: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

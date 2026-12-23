@@ -241,19 +241,24 @@ function applyAimSetbackOnHit(m, impactForce) {
   }
 }
 
-function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null) {
+// kind: 'bullet'（弾の直撃）・'melee'・'blast'・'crash'。メサイアのシールドと方向の倍率に使う（11g-shield.js）
+function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
   if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
+  const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir) : null;
+  if (def && !def.shield) dmg = def.armor;
+  const armorDmg = def && def.shield ? 0 : dmg;
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
-  if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
-  if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10));
+  if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - armorDmg);
+  if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10), netR(enemy.mech.shield, 10));
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
-  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
+  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`,
+    def && def.shield ? bmCss('sky-300') : def && def.mul >= 2 ? bmCss('red-500') : bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);   // シールド＝水色、背面＝赤
 
   if (enemy.hp <= 0) onEnemyHpDepleted(enemy);
 }
@@ -283,7 +288,7 @@ function onEnemyHpDepleted(enemy) {
 // attack: 攻撃したメサイア（ライバル機・対人VS の相手）の { mech, weapon: 武器コード }。撃破されたときに「誰に・何で」を出すのに使う
 let playerLastHit = null;   // { entity, weapon, t }（最後にメサイアから受けた攻撃）
 const KILLER_HIT_MEMORY = 2.5;            // 撃破の何秒前までのメサイアの攻撃を「とどめ」とみなすか
-function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, attack = null) {
+function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, attack = null, kind = 'bullet') {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   if (attack && attack.mech) {
     const ent = enemies.find((u) => u.mech === attack.mech);
@@ -293,10 +298,11 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
   const prevRatio = mech.hp / mech.maxHp;
-  const actual = dmg;
+  const def = resolveMechDamage(mech, dmg, kind, impulseDir);
+  const actual = def.armor;   // アーマーに通るダメージ（シールドで受けたら 0）
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
-  netLogEv('D', 'S', netR(actual, 10), netR(mech.hp, 10));
-  triggerArmorDamageEffect(prevRatio);
+  netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
+  if (actual > 0) triggerArmorDamageEffect(prevRatio);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
     sourcePos: sourceWorldPos ? sourceWorldPos.clone() : mech.pos.clone(),
@@ -355,7 +361,7 @@ function detonateGrenade(g) {
       }
       if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
       const impact = g.impactForce * falloff * (g.impactScale ?? 0.42);
-      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir, g.attack || null);
+      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir, g.attack || null, 'blast');
       applyBlastLift(playerAsTarget, impact);
     }
   }
@@ -632,7 +638,7 @@ function updateGrenades(dt) {
             const dir = new THREE.Vector3(e.pos.x - g.impactPos.x, 0, e.pos.z - g.impactPos.z);
             if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
             else dir.normalize();
-            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir);
+            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir, 'blast');
             applyBlastLift(e, g.impactForce * falloff * 0.25);
           }
         }

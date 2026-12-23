@@ -24,6 +24,11 @@ const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
 const ARMOR_ARC_RADIUS = ARC_RADIUS;
 // 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
 const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);
+// シールドは装甲のすぐ外側に、同じ角度の弧で重ねる
+const SHIELD_ARC_RADIUS = ARC_RADIUS + 5;
+const shieldArcPath = describeArc(SHIELD_ARC_RADIUS, -36, 36);
+shieldArcBg.setAttribute('d', shieldArcPath);
+shieldArcFill.setAttribute('d', shieldArcPath);
 armorArcBg.setAttribute('d', armorArcPath);
 armorArcDamage.setAttribute('d', armorArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
@@ -167,6 +172,23 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcPct.classList.toggle('low', isLow);
   armorArcPct.classList.toggle('changing', isArmorChanging);
   armorArcPct.style.opacity = isArmorChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+}
+
+// シールドのゲージ。色は残量で青→赤（11g-shield.js の getShieldColor）
+const shieldArcLen = safeArcLength(shieldArcFill, 72, SHIELD_ARC_RADIUS);
+shieldArcFill.style.strokeDasharray = `${shieldArcLen}`;
+const shieldHudState = { prev: 1, hold: 0 };
+function updateShieldArcHUD(ratio, dt) {
+  const r = Math.max(0, Math.min(1, ratio));
+  shieldHudState.hold = Math.abs(r - shieldHudState.prev) > 0.00005 ? GAUGE_CHANGE_HOLD_DURATION : Math.max(0, shieldHudState.hold - dt);
+  shieldHudState.prev = r;
+  const changing = shieldHudState.hold > 0;
+  const color = '#' + getShieldColor(r).getHexString();
+  shieldArcFill.style.strokeDashoffset = `${shieldArcLen * (1 - r)}`;
+  shieldArcFill.style.stroke = color;
+  shieldArcFill.style.opacity = r <= 0.002 ? '0' : changing ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  shieldArcFill.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
+  shieldArcFill.style.filter = changing ? hudGlowFilter(color) : 'none';
 }
 
 function updateCurvedReticleHUD(

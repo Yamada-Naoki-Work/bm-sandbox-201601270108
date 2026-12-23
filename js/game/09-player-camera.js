@@ -44,8 +44,12 @@ function createMechState(opts = {}) {
     pitch: DEFAULT_FREE_PITCH,
     legYaw: 0,
     isGrounded: true,
-    hp: 1000,
-    maxHp: 1000,
+    hp: MECH_PARAMS.ARMOR_MAX,                      // アーマー（回復しない。0 で撃破）
+    maxHp: MECH_PARAMS.ARMOR_MAX,
+    shield: MECH_PARAMS.SHIELD_MAX,                 // バリスティックシールド（11g-shield.js）
+    shieldMax: MECH_PARAMS.SHIELD_MAX,
+    shieldDelay: 0,                                 // 回復が始まるまでの残り秒
+    shieldFx: null,                                 // シールドの見た目
     state: 'IDLE',
     boostSource: 'NONE',
     lastSlideSign: 0,

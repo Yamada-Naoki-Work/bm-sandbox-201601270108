@@ -511,6 +511,7 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.stable_mode | STABLE BURST MODE 安定射撃モード：照準時間半減・集弾向上 | STABLE BURST MODE: anchored, aim time halved, tighter grouping |
 | fb.stable_release | アンカー解除 | ANCHOR RELEASED |
 | fb.stable_torn | アンカー破断 爆風で吹き飛ばされた | ANCHOR TORN: blown away by the blast |
+| fb.shield_down | SHIELD DOWN シールド消失 | SHIELD DOWN |
 | fb.cover_in | COVER 遮蔽物越しに射撃可能 | COVER: you can fire over the cover |
 | fb.reboost | RE-BOOST 連続加速！ | RE-BOOST: chained acceleration! |
 | fb.frontboost | FRONT BOOST 前進加速 | FRONT BOOST: forward acceleration |

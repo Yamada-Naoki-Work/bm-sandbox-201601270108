@@ -159,6 +159,7 @@ const BM_TEXTS = {
     'fb.rival_off': 'ライバル機を撤収',
     'fb.rival_on': 'ライバル機が出撃（自機と同じ性能）',
     'fb.settings_reset': '設定を初期値に戻しました',
+    'fb.shield_down': 'SHIELD DOWN シールド消失',
     'fb.slide_left': 'LEFT SLIDE 左高速スライド',
     'fb.slide_right': 'RIGHT SLIDE 右高速スライド',
     'fb.stable_mode': 'STABLE BURST MODE 安定射撃モード：照準時間半減・集弾向上',
@@ -581,6 +582,7 @@ const BM_TEXTS = {
     'fb.rival_off': 'Rival withdrawn',
     'fb.rival_on': 'Rival deployed (same performance as yours)',
     'fb.settings_reset': 'Settings reset to default',
+    'fb.shield_down': 'SHIELD DOWN',
     'fb.slide_left': 'LEFT SLIDE: fast left slide',
     'fb.slide_right': 'RIGHT SLIDE: fast right slide',
     'fb.stable_mode': 'STABLE BURST MODE: anchored, aim time halved, tighter grouping',
@@ -869,7 +871,7 @@ const BM_TEXT_SECTIONS = [
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
 ];
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装

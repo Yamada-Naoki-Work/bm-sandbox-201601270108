@@ -3062,6 +3062,8 @@ body.killcam .reticle-box { visibility: hidden; }
 
     <div class="reticle-box" id="reticleBox">
       <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+        <path id="shieldArcBg" class="armor-arc-bg" />
+        <path id="shieldArcFill" class="armor-arc-fill" />
         <path id="armorArcBg" class="armor-arc-bg" />
         <path id="armorArcDamage" class="arc-damage" />
         <path id="armorArcFill" class="armor-arc-fill" />
@@ -3270,7 +3272,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00263.20261223_15-57-16</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00264.20261223_16-43-40</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3526,6 +3528,7 @@ const BM_TEXTS = {
     'fb.rival_off': 'ライバル機を撤収',
     'fb.rival_on': 'ライバル機が出撃（自機と同じ性能）',
     'fb.settings_reset': '設定を初期値に戻しました',
+    'fb.shield_down': 'SHIELD DOWN シールド消失',
     'fb.slide_left': 'LEFT SLIDE 左高速スライド',
     'fb.slide_right': 'RIGHT SLIDE 右高速スライド',
     'fb.stable_mode': 'STABLE BURST MODE 安定射撃モード：照準時間半減・集弾向上',
@@ -3948,6 +3951,7 @@ const BM_TEXTS = {
     'fb.rival_off': 'Rival withdrawn',
     'fb.rival_on': 'Rival deployed (same performance as yours)',
     'fb.settings_reset': 'Settings reset to default',
+    'fb.shield_down': 'SHIELD DOWN',
     'fb.slide_left': 'LEFT SLIDE: fast left slide',
     'fb.slide_right': 'RIGHT SLIDE: fast right slide',
     'fb.stable_mode': 'STABLE BURST MODE: anchored, aim time halved, tighter grouping',
@@ -4236,7 +4240,7 @@ const BM_TEXT_SECTIONS = [
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
 ];
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
@@ -4633,7 +4637,13 @@ const MECH_PARAMS = {
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
   CRASH_DAMAGE_PER_SPEED: 8,
-  SEARCH_RANGE: 300
+  SEARCH_RANGE: 300,
+  ARMOR_MAX: 800,
+  ARMOR_BACK_MUL: 3,
+  SHIELD_MAX: 400,
+  SHIELD_RADIUS: 2.5,
+  SHIELD_REGEN_DELAY: 4,
+  SHIELD_REGEN_TIME: 1.5
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -4718,6 +4728,14 @@ const MECH_PARAM_GROUPS = [
   ] },
   { title: 'I.D.O.L.（索敵）', items: [
     { key: 'SEARCH_RANGE', label: '索敵範囲（m、これより遠い敵は表示しない）' }
+  ] },
+  { title: 'シールドとアーマー', items: [
+    { key: 'ARMOR_MAX', label: 'アーマーの最大値（次の出撃から）' },
+    { key: 'ARMOR_BACK_MUL', label: '背面から受けたときの倍率' },
+    { key: 'SHIELD_MAX', label: 'シールドの最大値（次の出撃から）' },
+    { key: 'SHIELD_RADIUS', label: 'シールドの半径（m）' },
+    { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
+    { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' }
   ] }
 ];
   </script>
@@ -5033,6 +5051,8 @@ const hsBestKills = document.getElementById('hsBestKills');
 const hsBestDeaths = document.getElementById('hsBestDeaths');
 const highscoreList = document.getElementById('highscoreList');
 
+const shieldArcBg = document.getElementById('shieldArcBg');
+const shieldArcFill = document.getElementById('shieldArcFill');
 const armorArcBg = document.getElementById('armorArcBg');
 const armorArcDamage = document.getElementById('armorArcDamage');
 const armorArcFill = document.getElementById('armorArcFill');
@@ -5331,6 +5351,11 @@ const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
 const ARMOR_ARC_RADIUS = ARC_RADIUS;
 // 装甲ゲージはブーストゲージ（216°→144°）を上下反転した形（-36°→36°、同半径・同スパン72°）
 const armorArcPath = describeArc(ARMOR_ARC_RADIUS, -36, 36);
+// シールドは装甲のすぐ外側に、同じ角度の弧で重ねる
+const SHIELD_ARC_RADIUS = ARC_RADIUS + 5;
+const shieldArcPath = describeArc(SHIELD_ARC_RADIUS, -36, 36);
+shieldArcBg.setAttribute('d', shieldArcPath);
+shieldArcFill.setAttribute('d', shieldArcPath);
 armorArcBg.setAttribute('d', armorArcPath);
 armorArcDamage.setAttribute('d', armorArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
@@ -5474,6 +5499,23 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcPct.classList.toggle('low', isLow);
   armorArcPct.classList.toggle('changing', isArmorChanging);
   armorArcPct.style.opacity = isArmorChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+}
+
+// シールドのゲージ。色は残量で青→赤（11g-shield.js の getShieldColor）
+const shieldArcLen = safeArcLength(shieldArcFill, 72, SHIELD_ARC_RADIUS);
+shieldArcFill.style.strokeDasharray = `${shieldArcLen}`;
+const shieldHudState = { prev: 1, hold: 0 };
+function updateShieldArcHUD(ratio, dt) {
+  const r = Math.max(0, Math.min(1, ratio));
+  shieldHudState.hold = Math.abs(r - shieldHudState.prev) > 0.00005 ? GAUGE_CHANGE_HOLD_DURATION : Math.max(0, shieldHudState.hold - dt);
+  shieldHudState.prev = r;
+  const changing = shieldHudState.hold > 0;
+  const color = '#' + getShieldColor(r).getHexString();
+  shieldArcFill.style.strokeDashoffset = `${shieldArcLen * (1 - r)}`;
+  shieldArcFill.style.stroke = color;
+  shieldArcFill.style.opacity = r <= 0.002 ? '0' : changing ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  shieldArcFill.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
+  shieldArcFill.style.filter = changing ? hudGlowFilter(color) : 'none';
 }
 
 function updateCurvedReticleHUD(
@@ -27654,8 +27696,12 @@ function createMechState(opts = {}) {
     pitch: DEFAULT_FREE_PITCH,
     legYaw: 0,
     isGrounded: true,
-    hp: 1000,
-    maxHp: 1000,
+    hp: MECH_PARAMS.ARMOR_MAX,                      // アーマー（回復しない。0 で撃破）
+    maxHp: MECH_PARAMS.ARMOR_MAX,
+    shield: MECH_PARAMS.SHIELD_MAX,                 // バリスティックシールド（11g-shield.js）
+    shieldMax: MECH_PARAMS.SHIELD_MAX,
+    shieldDelay: 0,                                 // 回復が始まるまでの残り秒
+    shieldFx: null,                                 // シールドの見た目
     state: 'IDLE',
     boostSource: 'NONE',
     lastSlideSign: 0,
@@ -28946,19 +28992,24 @@ function applyAimSetbackOnHit(m, impactForce) {
   }
 }
 
-function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null) {
+// kind: 'bullet'（弾の直撃）・'melee'・'blast'・'crash'。メサイアのシールドと方向の倍率に使う（11g-shield.js）
+function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
   if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
+  const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir) : null;
+  if (def && !def.shield) dmg = def.armor;
+  const armorDmg = def && def.shield ? 0 : dmg;
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
-  if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - dmg);
-  if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10));
+  if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - armorDmg);
+  if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10), netR(enemy.mech.shield, 10));
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
   { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
-  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`, bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);
+  addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`,
+    def && def.shield ? bmCss('sky-300') : def && def.mul >= 2 ? bmCss('red-500') : bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);   // シールド＝水色、背面＝赤
 
   if (enemy.hp <= 0) onEnemyHpDepleted(enemy);
 }
@@ -28988,7 +29039,7 @@ function onEnemyHpDepleted(enemy) {
 // attack: 攻撃したメサイア（ライバル機・対人VS の相手）の { mech, weapon: 武器コード }。撃破されたときに「誰に・何で」を出すのに使う
 let playerLastHit = null;   // { entity, weapon, t }（最後にメサイアから受けた攻撃）
 const KILLER_HIT_MEMORY = 2.5;            // 撃破の何秒前までのメサイアの攻撃を「とどめ」とみなすか
-function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, attack = null) {
+function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, attack = null, kind = 'bullet') {
   if (mech.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   if (attack && attack.mech) {
     const ent = enemies.find((u) => u.mech === attack.mech);
@@ -28998,10 +29049,11 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
   const prevRatio = mech.hp / mech.maxHp;
-  const actual = dmg;
+  const def = resolveMechDamage(mech, dmg, kind, impulseDir);
+  const actual = def.armor;   // アーマーに通るダメージ（シールドで受けたら 0）
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
-  netLogEv('D', 'S', netR(actual, 10), netR(mech.hp, 10));
-  triggerArmorDamageEffect(prevRatio);
+  netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
+  if (actual > 0) triggerArmorDamageEffect(prevRatio);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
     sourcePos: sourceWorldPos ? sourceWorldPos.clone() : mech.pos.clone(),
@@ -29060,7 +29112,7 @@ function detonateGrenade(g) {
       }
       if (blastDir.lengthSq() > 1e-6) blastDir.normalize();
       const impact = g.impactForce * falloff * (g.impactScale ?? 0.42);
-      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir, g.attack || null);
+      damagePlayer(g.damage * falloff, g.sourceEnemyPos, impact, blastDir, g.attack || null, 'blast');
       applyBlastLift(playerAsTarget, impact);
     }
   }
@@ -29337,7 +29389,7 @@ function updateGrenades(dt) {
             const dir = new THREE.Vector3(e.pos.x - g.impactPos.x, 0, e.pos.z - g.impactPos.z);
             if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
             else dir.normalize();
-            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir);
+            damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir, 'blast');
             applyBlastLift(e, g.impactForce * falloff * 0.25);
           }
         }
@@ -29671,7 +29723,7 @@ function execTap(m, cmd) {
       if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
     }
 
-    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos, m.isLocal ? null : { mech: m, weapon: 'BL' });
+    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos, m.isLocal ? null : { mech: m, weapon: 'BL' }, 'melee');
     if (m.isLocal) {
       showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
     }
@@ -29976,10 +30028,10 @@ const playerAsTarget = {
 };
 
 // 対象が自機なら damagePlayer、敵なら damageEnemy
-function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null) {
+function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null, kind = 'bullet') {
   if (!target) return;
-  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack);
-  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir);
+  if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack, kind);
+  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir, kind);
 }
 
 // ---- 爆発の衝撃で吹き飛ぶ（すべての範囲爆発で共通）-----------------------------------
@@ -30190,7 +30242,7 @@ function detonateWreck(blast) {
     if (core.distanceTo(center) > radius + e.hitRadius) continue;
     const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
     if (dir.lengthSq() > 1e-6) dir.normalize();
-    damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir);
+    damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir, 'blast');
     applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
@@ -30198,7 +30250,7 @@ function detonateWreck(blast) {
     if (core.distanceTo(center) <= radius + mech.hitRadius) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
-      damagePlayer(damage, center, impact, dir);
+      damagePlayer(damage, center, impact, dir, null, 'blast');
       applyBlastLift(playerAsTarget, impact);
     }
   }
@@ -30657,6 +30709,7 @@ function detachRivalMech(e) {
   const i = mechs.indexOf(e.mech);
   if (i >= 0) mechs.splice(i, 1);
   e.mech.ownerUnit = null;
+  disposeMechShieldFx(e.mech);
 }
 
 // 撃破時（damageEnemy から）: 機体も撃破状態にして、とどめの勢いのまま残骸として動かす
@@ -30675,6 +30728,7 @@ function respawnRivalUnit(e) {
   m.isDestroyed = false;
   m.wreckTimer = 0;
   m.hp = m.maxHp;
+  resetMechDefense(m);
   m.boostGauge = 100;
   m.overheated = false;
   m.state = 'IDLE';
@@ -30934,11 +30988,11 @@ function noteCrashContact(u, nx, nz, vInto, px, py, pz) {
   if (!netIsOpponentMech(u)) spawnCrashEffect(hit, nx, nz, vInto);
   if (u === mech && netMatch.active) netSendCrashFx(hit, nx, nz, vInto);
   if (u === mech) {
-    damagePlayer(dmg, hit.clone().addScaledVector(new THREE.Vector3(-nx, 0, -nz), 2), 0, null, null);
+    damagePlayer(dmg, hit.clone().addScaledVector(new THREE.Vector3(-nx, 0, -nz), 2), 0, null, null, 'crash');
     triggerHitFeedback(vInto * 1.4);
   } else {
     const ent = u.kind ? u : enemies.find((e) => e.mech === u);
-    if (ent && ent.alive) damageEnemy(ent, dmg, hit, bmHex('orange-400'), 0, null);
+    if (ent && ent.alive) damageEnemy(ent, dmg, hit, bmHex('orange-400'), 0, null, 'crash');
   }
   u.lastCrash = { speed: vInto, damage: dmg, t: simTime };
 }
@@ -30990,6 +31044,216 @@ function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
   const r = e.kind === 'DRONE' ? 1.1 : MECH_RADIUS;
   const y = e.kind === 'DRONE' ? e.pos.y + TORSO_CORE_Y : e.pos.y + TORSO_CORE_Y;
   noteCrashContact(e, nx, nz, vInto, e.pos.x - nx * r, y, e.pos.z - nz * r);
+}
+
+// ============================================================================
+// 11g-shield.js
+// メサイアの HP の2層構造: バリスティックシールド（回復する）とアーマー（m.hp / e.hp。回復しない）
+//  - 対象はメサイア（自機・ライバル機・対人VS の相手）。地上の敵メカとドローンは従来の HP だけ
+//  - シールド: 機体を中心とした球（SHIELD_RADIUS）で弾を受ける。カバー中は機体に沿って縮む（被弾の範囲は機体と同じ）。
+//      0 になったときの余ったダメージはアーマーへ通さない。最後の被弾から SHIELD_REGEN_DELAY 秒で回復が始まり、SHIELD_REGEN_TIME 秒で全快する速さで戻る
+//  - アーマー: 弾とブレードは、受けた方向（上半身の向きが基準）で倍率が滑らかに変わる。正面 1倍 → 真横 1.5倍 → 背面 3倍（ARMOR_BACK_MUL）
+//      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
+//  - 対人VS: 計算と回復はホストだけ。参加側はスナップショットの値を使う（15b-net-match.js）。演出は値の変化から両方で出す
+// 数値は docs/mech-params.md の「シールドとアーマー」
+// 主な定義: resetMechDefense, getUnitHitRadius, resolveMechDamage, updateMechShields, getShieldColor, disposeMechShieldFx
+// ============================================================================
+'use strict';
+
+// シールドとアーマーを満タンにする（出撃・再出撃）
+function resetMechDefense(m) {
+  m.shieldMax = MECH_PARAMS.SHIELD_MAX;
+  m.shield = m.shieldMax;
+  m.shieldDelay = 0;
+  if (m.shieldFx) { m.shieldFx.prev = m.shield; m.shieldFx.flash = 0; m.shieldFx.regen = 0; m.shieldFx.spot = 0; }
+}
+
+// 弾を受ける球の半径。u: 敵ユニット（e）か機体（m）。シールドがあるメサイアは機体より大きい
+function getUnitHitRadius(u) {
+  const m = u.mech || u;
+  if (m.shield > 0 && !isCoverActive(m)) return Math.max(u.hitRadius, MECH_PARAMS.SHIELD_RADIUS);
+  return u.hitRadius || 1.2;
+}
+
+// アーマーの方向の倍率。dir: 弾の進む向き（水平の単位ベクトル）
+function getArmorDirectionMul(m, dir) {
+  const h = dir ? Math.hypot(dir.x, dir.z) : 0;
+  if (h < 1e-6) return 1;
+  const cos = (dir.x * Math.sin(m.yaw) + dir.z * Math.cos(m.yaw)) / h;   // 1 = 真正面から、-1 = 真後ろから
+  const t = THREE.MathUtils.clamp((1 - cos) / 2, 0, 1);
+  return 1 + (MECH_PARAMS.ARMOR_BACK_MUL - 1) * t * t;
+}
+
+// 受けたダメージをシールドとアーマーに分ける。kind: 'bullet'（弾の直撃）・'melee'（ブレード）・'blast'（爆発）・'crash'（衝突）
+//   返り値 { armor: アーマーに通るダメージ, shield: シールドで受けたか, mul: 方向の倍率 }
+function resolveMechDamage(m, dmg, kind, dir) {
+  const host = !netIsClient();
+  if (host && dmg > 0) m.shieldDelay = MECH_PARAMS.SHIELD_REGEN_DELAY;
+  if (kind !== 'melee' && m.shield > 0) {
+    if (host) m.shield = Math.max(0, m.shield - dmg);
+    noteShieldHit(m, dir);
+    return { armor: 0, shield: true, mul: 1 };
+  }
+  const mul = kind === 'bullet' || kind === 'melee' ? getArmorDirectionMul(m, dir) : 1;
+  return { armor: dmg * mul, shield: false, mul };
+}
+
+// 1刻みごと: 回復（ホスト・一人プレイ）と演出
+function updateMechShields(dt) {
+  for (const m of mechs) {
+    if (!(m.shieldMax > 0) && !m.shieldFx) continue;
+    if (!m.isDestroyed && !netIsClient() && m.shield < m.shieldMax) {
+      if (m.shieldDelay > 0) m.shieldDelay = Math.max(0, m.shieldDelay - dt);
+      else m.shield = Math.min(m.shieldMax, m.shield + (m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME)) * dt);
+    }
+    updateMechShieldFx(m, dt);
+  }
+}
+
+// ---------------------------------------------------------------- 見た目
+const SHIELD_FLASH_TIME = 0.28;       // 被弾で見える時間（秒）
+const SHIELD_FLASH_ALPHA = 0.5;
+const SHIELD_REGEN_ALPHA = 0.26;      // 回復中の濃さ
+const SHIELD_LOCAL_ALPHA_MUL = 0.55;  // 自機のシールドは照準に重なるので薄くする
+const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
+const SHIELD_COVER_RADIUS = 1.6;      // カバー中（機体に沿って縮んだとき）の見た目の半径（m）
+const SHIELD_FULL_COLOR = 'sky-400';
+const SHIELD_EMPTY_COLOR = 'red-500';
+
+// シールド値の割合 → 色（青 → 紫 → 赤へ無段階）
+const _shieldA = { h: 0, s: 0, l: 0 }, _shieldB = { h: 0, s: 0, l: 0 }, _shieldColor = new THREE.Color();
+new THREE.Color(bmHex(SHIELD_FULL_COLOR)).getHSL(_shieldA);
+new THREE.Color(bmHex(SHIELD_EMPTY_COLOR)).getHSL(_shieldB);
+if (_shieldB.h < _shieldA.h) _shieldB.h += 1;   // 緑を通らず、紫の側を回る
+function getShieldColor(ratio) {
+  const t = 1 - THREE.MathUtils.clamp(ratio, 0, 1), mix = THREE.MathUtils.lerp;
+  return _shieldColor.setHSL(mix(_shieldA.h, _shieldB.h, t) % 1, mix(_shieldA.s, _shieldB.s, t), mix(_shieldA.l, _shieldB.l, t));
+}
+
+// 球の模様（縁ほど濃い輪＋六角の網目）。球はどこから見ても円なので、カメラを向く板1枚で描く
+let shieldTexture = null, shieldSpotTexture = null;
+function getShieldTextures() {
+  if (shieldTexture) return;
+  const N = 256, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d'), R = N / 2;
+  g.strokeStyle = 'rgba(255,255,255,0.55)';
+  g.lineWidth = 1.2;
+  const s = 15, w = s * Math.sqrt(3);
+  for (let row = -1; row * s * 1.5 < N + s; row++) {
+    for (let col = -1; col * w < N + w; col++) {
+      const hx = col * w + (row & 1 ? w / 2 : 0), hy = row * s * 1.5;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 3 * k + Math.PI / 6;
+        g[k ? 'lineTo' : 'moveTo'](hx + s * Math.cos(a), hy + s * Math.sin(a));
+      }
+      g.closePath();
+      g.stroke();
+    }
+  }
+  // 網目は中心で薄く、縁で濃く
+  g.globalCompositeOperation = 'destination-in';
+  let gr = g.createRadialGradient(R, R, 0, R, R, R);
+  gr.addColorStop(0, 'rgba(255,255,255,0.12)');
+  gr.addColorStop(0.7, 'rgba(255,255,255,0.4)');
+  gr.addColorStop(0.97, 'rgba(255,255,255,1)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, N, N);
+  g.globalCompositeOperation = 'source-over';
+  gr = g.createRadialGradient(R, R, 0, R, R, R);
+  gr.addColorStop(0, 'rgba(255,255,255,0.05)');
+  gr.addColorStop(0.75, 'rgba(255,255,255,0.14)');
+  gr.addColorStop(0.95, 'rgba(255,255,255,0.8)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, N, N);
+  shieldTexture = new THREE.CanvasTexture(c);
+  const c2 = document.createElement('canvas');
+  c2.width = c2.height = 64;
+  const g2 = c2.getContext('2d'), gr2 = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr2.addColorStop(0, 'rgba(255,255,255,1)');
+  gr2.addColorStop(0.35, 'rgba(255,255,255,0.5)');
+  gr2.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = gr2;
+  g2.fillRect(0, 0, 64, 64);
+  shieldSpotTexture = new THREE.CanvasTexture(c2);
+}
+
+function getMechShieldFx(m) {
+  if (m.shieldFx) return m.shieldFx;
+  getShieldTextures();
+  const make = (map, blending) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, opacity: 0, blending }));
+    sp.renderOrder = 5;
+    sp.visible = false;
+    scene.add(sp);
+    return sp;
+  };
+  m.shieldFx = { ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
+    prev: m.shield, flash: 0, regen: 0, spot: 0, dir: new THREE.Vector3(0, 0, 1), radius: MECH_PARAMS.SHIELD_RADIUS };
+  return m.shieldFx;
+}
+
+// シールドで受けた: 一瞬見せる。dir: 弾・爆風の進む向き
+function noteShieldHit(m, dir) {
+  const fx = getMechShieldFx(m);
+  fx.flash = SHIELD_FLASH_TIME;
+  fx.spot = SHIELD_FLASH_TIME;
+  if (dir && Math.hypot(dir.x, dir.z) > 1e-6) fx.dir.set(-dir.x, 0, -dir.z).normalize();
+}
+
+function updateMechShieldFx(m, dt) {
+  const fx = getMechShieldFx(m);
+  if (m.isDestroyed) {
+    fx.prev = 0; fx.flash = 0; fx.regen = 0; fx.spot = 0;
+    fx.ball.visible = fx.glow.visible = false;
+    return;
+  }
+  const cx = m.pos.x, cy = m.pos.y + TORSO_CORE_Y, cz = m.pos.z;
+  fx.flash = Math.max(0, fx.flash - dt);
+  fx.spot = Math.max(0, fx.spot - dt);
+  fx.regen = Math.max(0, fx.regen - dt);
+  // 値の変化から出す演出（参加側はスナップショットで値が変わる）
+  if (m.shield > fx.prev + 1e-6) fx.regen = SHIELD_REGEN_FADE;
+  else if (m.shield < fx.prev - 1e-6) {
+    fx.flash = Math.max(fx.flash, SHIELD_FLASH_TIME);
+    if (m.shield <= 0) {   // 割れた: 赤い破片が散る
+      const at = new THREE.Vector3(cx, cy, cz);
+      spawnRadialParticles(at, 6, 13, bmHex(SHIELD_EMPTY_COLOR), 22, 1.4, 0.22, 0.42, 1);
+      if (m.isLocal) showActionFeedback(tx('fb.shield_down'), bmCss('red-500'));
+    }
+  }
+  fx.prev = m.shield;
+  const r = isCoverActive(m) ? SHIELD_COVER_RADIUS : MECH_PARAMS.SHIELD_RADIUS;
+  fx.radius += (r - fx.radius) * (1 - Math.exp(-dt * 14));
+  const ratio = m.shieldMax > 0 ? m.shield / m.shieldMax : 0;
+  const f = fx.flash / SHIELD_FLASH_TIME;
+  const own = m.isLocal ? SHIELD_LOCAL_ALPHA_MUL : 1;
+  const alpha = own * Math.max(SHIELD_FLASH_ALPHA * f, SHIELD_REGEN_ALPHA * Math.min(1, fx.regen / SHIELD_REGEN_FADE));
+  fx.ball.visible = alpha > 0.005;
+  fx.glow.visible = fx.spot > 0;
+  if (!fx.ball.visible && !fx.glow.visible) return;
+  const color = getShieldColor(ratio);
+  const size = fx.radius * 2 * (1 + 0.05 * f);
+  fx.ball.position.set(cx, cy, cz);
+  fx.ball.scale.set(size, size, 1);
+  fx.ball.material.color.copy(color);
+  fx.ball.material.opacity = alpha;
+  const g = fx.spot / SHIELD_FLASH_TIME;
+  fx.glow.position.set(cx + fx.dir.x * fx.radius * 0.95, cy, cz + fx.dir.z * fx.radius * 0.95);
+  fx.glow.scale.set(1.6 + (1 - g) * 1.2, 1.6 + (1 - g) * 1.2, 1);
+  fx.glow.material.color.copy(color);
+  fx.glow.material.opacity = 0.8 * g * own;
+}
+
+// 機体を一覧から外すとき
+function disposeMechShieldFx(m) {
+  const fx = m.shieldFx;
+  if (!fx) return;
+  for (const sp of [fx.ball, fx.glow]) { scene.remove(sp); sp.material.dispose(); }
+  m.shieldFx = null;
 }
 
 // ============================================================================
@@ -32215,7 +32479,8 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
         if (!e.alive || e === opts.targetEnemy) continue;
         const c = getEnemyCoreCenter(e);
         const res = segmentPointClosest(pos.x, pos.y, pos.z, nx, ny, nz, c.x, c.y, c.z);
-        if (res.distSq < e.hitRadius * e.hitRadius && res.t < hitT) { hitT = res.t; kind = 'ENEMY'; }
+        const hr = getUnitHitRadius(e);
+        if (res.distSq < hr * hr && res.t < hitT) { hitT = res.t; kind = 'ENEMY'; }
       }
     }
     if (kind) {
@@ -32267,7 +32532,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
     const points = [];
     const r = simulateBulletPath(muzzle, dir, weapon.bulletSpeed, weapon.maxRange, {
       targetCenter: core,
-      targetRadius: target.isPlayerTarget ? mech.hitRadius : (target.hitRadius || 1.2),
+      targetRadius: getUnitHitRadius(target.isPlayerTarget ? mech : target),
       targetEnemy: target,
       hitEnemies: shooter.isLocal,   // 自機の弾はほかの敵にも当たる（敵弾は自機にだけ当たる）
       ignoreObs,
@@ -32364,6 +32629,7 @@ function updateProjectiles(dt) {
 
     let remove = false;
     let contactPos = null;
+    let directHit = null;   // 弾が直接当たった相手（ATR は爆発でダメージを与えるが、直撃した相手には弾として方向の倍率をかける）
     const impDir = new THREE.Vector3(p.vel.x, 0, p.vel.z);
     if (impDir.lengthSq() > 1e-6) impDir.normalize();
 
@@ -32375,7 +32641,8 @@ function updateProjectiles(dt) {
         if (!e.alive) continue;
         const core = getEnemyCoreCenter(e);
         const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, core.x, core.y, core.z);
-        if (res.distSq < e.hitRadius * e.hitRadius && res.t <= bestEnemyT) {
+        const hr = getUnitHitRadius(e);   // メサイアはシールドの球で受ける（11g-shield.js）
+        if (res.distSq < hr * hr && res.t <= bestEnemyT) {
           bestEnemyT = res.t;
           hitEnemy = e;
         }
@@ -32387,6 +32654,7 @@ function updateProjectiles(dt) {
           prevZ + (nextZ - prevZ) * bestEnemyT
         );
         contactPos = p.pos.clone();
+        directHit = hitEnemy;
         if (!p.isHeavyBlast) {
           damageEnemy(hitEnemy, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir);
         }
@@ -32395,7 +32663,8 @@ function updateProjectiles(dt) {
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
       const pCoreY = mech.pos.y + TORSO_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
-      if (res.distSq < mech.hitRadius * mech.hitRadius && res.t <= wallT) {
+      const hr = getUnitHitRadius(mech);
+      if (res.distSq < hr * hr && res.t <= wallT) {
         p.pos.set(
           prevX + (nextX - prevX) * res.t,
           prevY + (nextY - prevY) * res.t,
@@ -32403,6 +32672,7 @@ function updateProjectiles(dt) {
         );
         if (p.isHeavyBlast) {
           contactPos = p.pos.clone();   // ATR は爆発のダメージだけ（下の爆発の処理）
+          directHit = mech;
         } else {
           damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir, p.attack || null);
           spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
@@ -32462,7 +32732,8 @@ function updateProjectiles(dt) {
             dir.y = 0;
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
-            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, dir, p.attack || null);
+            const direct = directHit === mech;
+            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, direct ? impDir : dir, p.attack || null, direct ? 'bullet' : 'blast');
             applyBlastLift(playerAsTarget, (p.impactForce || 19.0) * falloff);
           }
         }
@@ -32483,7 +32754,8 @@ function updateProjectiles(dt) {
               core,
               p.colorHex,
               (p.impactForce || 19.0) * falloff,
-              dir
+              directHit === e && e.mech ? impDir : dir,
+              directHit === e ? 'bullet' : 'blast'
             );
             applyBlastLift(e, (p.impactForce || 19.0) * falloff);
           }
@@ -33270,6 +33542,7 @@ function updatePlayerRespawn(dt, m = mech) {
       // 再出撃はカタパルト射出（マップ端の上空から出撃地点へ弾き出される、catapultLaunch）。高度 DROP_CONTROL_HEIGHT 以下で操作できるようになる
       m.isDestroyed = false;
       m.hp = m.maxHp;
+      resetMechDefense(m);
       if (m.isLocal) { syncArmorHudImmediate(1.0); netLogEv('W', 'S'); }
       m.boostGauge = 100;
       m.overheated = false;
@@ -33904,6 +34177,7 @@ function updateStatusHud(dt) {
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
 
   updateArmorArcHUD(mech.hp / mech.maxHp, dt);
+  updateShieldArcHUD(mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0, dt);
 }
 
 // この端末のタッチ入力のうち、時間の経過で確定するもの（長押し判定など）。
@@ -33949,6 +34223,7 @@ function updateSimulation(dt, elapsedSec) {
 
   updateChaseCamera(dt);
   updateStatusHud(dt);
+  updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
 }
 
@@ -34765,6 +35040,14 @@ function drawOverlay2D() {
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
       ctx2d.fillStyle = bmCss('red-500');
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
+      // メサイアはその上にシールド（色は残量で青→赤）
+      if (e.mech && e.mech.shieldMax > 0) {
+        const sr = THREE.MathUtils.clamp(e.mech.shield / e.mech.shieldMax, 0, 1);
+        ctx2d.fillStyle = bmRgba('slate-900', 0.85);
+        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW, 3);
+        ctx2d.fillStyle = '#' + getShieldColor(sr).getHexString();
+        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW * sr, 3);
+      }
     }
 
     ctx2d.fillStyle = bmCss('slate-200');
@@ -35085,7 +35368,7 @@ const NET_MSG_SNAP = 0x30;               // state: スナップショット
 const NET_POS_SCALE = 64;                // 位置: 1/64 m（int16 で ±512m。市街地は半径 246m）
 const NET_VEL_SCALE = 128;               // 速度: 1/128 m/秒（int16 で ±256m/秒）
 const NET_PITCH_SCALE = 10000;           // 上下の向き: 1/10000 ラジアン
-const NET_MECH_BYTES = 27;               // 00222: 見た目の状態 5 バイトを追加（安定射撃・カバー・逆噴射・斬撃・「ドンッ」）
+const NET_MECH_BYTES = 28;               // 00264: シールド 1 バイトを追加。 00222: 見た目の状態 5 バイトを追加（安定射撃・カバー・逆噴射・斬撃・「ドンッ」）
 const NET_SNAP_BYTES = 3 + NET_MECH_BYTES * 2;
 const NET_AIM_BYTES = 8;
 const NET_STATES = ['IDLE', 'BOOST', 'SLIDE', 'JUMP', 'MELEE', 'BRAKE'];
@@ -35204,6 +35487,8 @@ function netWriteMech(v, o, m, hp, flags) {
   const kd = m.thrusterKickDir;
   v.setUint8(o + 25, kd ? netYawToU16(Math.atan2(kd.x, kd.z)) >> 8 : 0);
   v.setInt8(o + 26, kd ? Math.round(THREE.MathUtils.clamp(kd.y, -1, 1) * 127) : 0);
+  // シールドの割合（0〜255。少しでも残っていれば 1 以上）
+  v.setUint8(o + 27, m.shieldMax > 0 ? Math.max(0, Math.min(255, Math.ceil((m.shield / m.shieldMax) * 255))) : 0);
 }
 function netReadMech(v, o) {
   const flags = v.getUint8(o + 18);
@@ -35218,7 +35503,8 @@ function netReadMech(v, o) {
     state: NET_STATES[v.getUint8(o + 19)] || 'IDLE', boost: v.getUint8(o + 20) / 2.55,
     left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15],
     vis: v.getUint8(o + 22), kickSerial: v.getUint8(o + 23), kick: v.getUint8(o + 24) / 100,
-    kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127
+    kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127,
+    shield: v.getUint8(o + 27) / 255
   };
 }
 
@@ -35385,6 +35671,7 @@ function netReceiveOpponent(s) {
   if (!e) return;
   const m = e.mech;
   e.hp = s.hp;
+  if (!s.destroyed) m.shield = s.shield * m.shieldMax;
   m.state = s.state;
   m.boostGauge = s.boost;
   m.overheated = s.overheated;
@@ -35424,6 +35711,7 @@ function netApplyOwnSnapshot(s) {
   if (s.destroyed) return;
   if (s.hp < mech.hp) { const prev = mech.hp / mech.maxHp; mech.hp = s.hp; triggerArmorDamageEffect(prev); }
   else mech.hp = s.hp;
+  mech.shield = s.shield * mech.shieldMax;
   // ホストの位置は少し前のものなので、片道の遅れの分だけ速度で進めてから比べる
   const lag = Math.min(0.1, netEstimateOneWaySec());
   const ex = s.x + s.vx * lag - mech.pos.x, ey = s.y + s.vy * lag - mech.pos.y, ez = s.z + s.vz * lag - mech.pos.z;
@@ -35829,7 +36117,7 @@ const NET_LOG_CODES = {
   T: 'sent: kind(cmd/aim/snap/shot/gren/ping/pong) seq|bytes',
   R: 'received: kind seq|-  [leadMs=相手が送ってから届くまで（時計のずれで換算）]',
   P: 'replayed opponent shot/grenade: kind weapon leadMs',
-  D: 'damage applied: target(S/O) dmg hpAfter',
+  D: 'damage applied: target(S/O) dmg armorAfter shieldAfter',
   K: 'destroyed: S/O',
   W: 'respawned: S/O',
   E: 'client own-position correction: errM snap|blend',
@@ -36033,7 +36321,9 @@ function resetAll(customFeedback = null) {
   mech.pitch = DEFAULT_FREE_PITCH;
   mech.legYaw = 0;
   mech.isGrounded = true;
+  mech.maxHp = MECH_PARAMS.ARMOR_MAX;
   mech.hp = mech.maxHp;
+  resetMechDefense(mech);
   syncArmorHudImmediate(1.0);
   mech.state = 'IDLE';
   mech.boostSource = 'NONE';
@@ -36835,6 +37125,7 @@ const GAME_PARTS = [
   'js/game/11d-drone.js',
   'js/game/11e-rival.js',
   'js/game/11f-crash.js',
+  'js/game/11g-shield.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

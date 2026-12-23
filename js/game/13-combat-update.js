@@ -722,7 +722,8 @@ function simulateBulletPath(start, dir, speed, lockRange, opts = {}) {
         if (!e.alive || e === opts.targetEnemy) continue;
         const c = getEnemyCoreCenter(e);
         const res = segmentPointClosest(pos.x, pos.y, pos.z, nx, ny, nz, c.x, c.y, c.z);
-        if (res.distSq < e.hitRadius * e.hitRadius && res.t < hitT) { hitT = res.t; kind = 'ENEMY'; }
+        const hr = getUnitHitRadius(e);
+        if (res.distSq < hr * hr && res.t < hitT) { hitT = res.t; kind = 'ENEMY'; }
       }
     }
     if (kind) {
@@ -774,7 +775,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
     const points = [];
     const r = simulateBulletPath(muzzle, dir, weapon.bulletSpeed, weapon.maxRange, {
       targetCenter: core,
-      targetRadius: target.isPlayerTarget ? mech.hitRadius : (target.hitRadius || 1.2),
+      targetRadius: getUnitHitRadius(target.isPlayerTarget ? mech : target),
       targetEnemy: target,
       hitEnemies: shooter.isLocal,   // 自機の弾はほかの敵にも当たる（敵弾は自機にだけ当たる）
       ignoreObs,
@@ -871,6 +872,7 @@ function updateProjectiles(dt) {
 
     let remove = false;
     let contactPos = null;
+    let directHit = null;   // 弾が直接当たった相手（ATR は爆発でダメージを与えるが、直撃した相手には弾として方向の倍率をかける）
     const impDir = new THREE.Vector3(p.vel.x, 0, p.vel.z);
     if (impDir.lengthSq() > 1e-6) impDir.normalize();
 
@@ -882,7 +884,8 @@ function updateProjectiles(dt) {
         if (!e.alive) continue;
         const core = getEnemyCoreCenter(e);
         const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, core.x, core.y, core.z);
-        if (res.distSq < e.hitRadius * e.hitRadius && res.t <= bestEnemyT) {
+        const hr = getUnitHitRadius(e);   // メサイアはシールドの球で受ける（11g-shield.js）
+        if (res.distSq < hr * hr && res.t <= bestEnemyT) {
           bestEnemyT = res.t;
           hitEnemy = e;
         }
@@ -894,6 +897,7 @@ function updateProjectiles(dt) {
           prevZ + (nextZ - prevZ) * bestEnemyT
         );
         contactPos = p.pos.clone();
+        directHit = hitEnemy;
         if (!p.isHeavyBlast) {
           damageEnemy(hitEnemy, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir);
         }
@@ -902,7 +906,8 @@ function updateProjectiles(dt) {
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
       const pCoreY = mech.pos.y + TORSO_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
-      if (res.distSq < mech.hitRadius * mech.hitRadius && res.t <= wallT) {
+      const hr = getUnitHitRadius(mech);
+      if (res.distSq < hr * hr && res.t <= wallT) {
         p.pos.set(
           prevX + (nextX - prevX) * res.t,
           prevY + (nextY - prevY) * res.t,
@@ -910,6 +915,7 @@ function updateProjectiles(dt) {
         );
         if (p.isHeavyBlast) {
           contactPos = p.pos.clone();   // ATR は爆発のダメージだけ（下の爆発の処理）
+          directHit = mech;
         } else {
           damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir, p.attack || null);
           spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
@@ -969,7 +975,8 @@ function updateProjectiles(dt) {
             dir.y = 0;
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
-            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, dir, p.attack || null);
+            const direct = directHit === mech;
+            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, direct ? impDir : dir, p.attack || null, direct ? 'bullet' : 'blast');
             applyBlastLift(playerAsTarget, (p.impactForce || 19.0) * falloff);
           }
         }
@@ -990,7 +997,8 @@ function updateProjectiles(dt) {
               core,
               p.colorHex,
               (p.impactForce || 19.0) * falloff,
-              dir
+              directHit === e && e.mech ? impDir : dir,
+              directHit === e ? 'bullet' : 'blast'
             );
             applyBlastLift(e, (p.impactForce || 19.0) * falloff);
           }

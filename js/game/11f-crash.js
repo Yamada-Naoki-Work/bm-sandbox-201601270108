@@ -65,11 +65,11 @@ function noteCrashContact(u, nx, nz, vInto, px, py, pz) {
   if (!netIsOpponentMech(u)) spawnCrashEffect(hit, nx, nz, vInto);
   if (u === mech && netMatch.active) netSendCrashFx(hit, nx, nz, vInto);
   if (u === mech) {
-    damagePlayer(dmg, hit.clone().addScaledVector(new THREE.Vector3(-nx, 0, -nz), 2), 0, null, null);
+    damagePlayer(dmg, hit.clone().addScaledVector(new THREE.Vector3(-nx, 0, -nz), 2), 0, null, null, 'crash');
     triggerHitFeedback(vInto * 1.4);
   } else {
     const ent = u.kind ? u : enemies.find((e) => e.mech === u);
-    if (ent && ent.alive) damageEnemy(ent, dmg, hit, bmHex('orange-400'), 0, null);
+    if (ent && ent.alive) damageEnemy(ent, dmg, hit, bmHex('orange-400'), 0, null, 'crash');
   }
   u.lastCrash = { speed: vInto, damage: dmg, t: simTime };
 }

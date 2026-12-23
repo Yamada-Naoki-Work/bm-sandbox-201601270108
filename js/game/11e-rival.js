@@ -89,6 +89,7 @@ function detachRivalMech(e) {
   const i = mechs.indexOf(e.mech);
   if (i >= 0) mechs.splice(i, 1);
   e.mech.ownerUnit = null;
+  disposeMechShieldFx(e.mech);
 }
 
 // 撃破時（damageEnemy から）: 機体も撃破状態にして、とどめの勢いのまま残骸として動かす
@@ -107,6 +108,7 @@ function respawnRivalUnit(e) {
   m.isDestroyed = false;
   m.wreckTimer = 0;
   m.hp = m.maxHp;
+  resetMechDefense(m);
   m.boostGauge = 100;
   m.overheated = false;
   m.state = 'IDLE';
