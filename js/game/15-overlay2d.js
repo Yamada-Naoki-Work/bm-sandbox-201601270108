@@ -747,7 +747,7 @@ function getSearchRange(m) {
   return MECH_PARAMS.SEARCH_RANGE;
 }
 
-// ---- 自機のゲージ（外周＝シールド、内周＝アーマー、中心＝アーマーの%）--------------------------------------------------
+// ---- 自機のゲージ（外側の円＝シールド、内側の円＝アーマー、下辺に両方の%）--------------------------------------------------
 // 自機の胴の横から鍵形の線（斜め → 水平）で引き出す円環。操作している手と反対側に出し、手が変わったら反対側へ滑らせる。
 // 値・色・濃さは 13-hud-arcs.js（updateArmorArcHUD・updateShieldArcHUD）、ここは位置と線だけ
 const MECH_GAUGE_BODY_M = 0.8;          // 円環の位置の基準（胴の中心から横へ。m）
@@ -813,13 +813,13 @@ function updateMechGauge(cssW, cssH) {
   if (appeared) mechGaugeView.side = target;
   mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
   const layout = getHudPart('gauge');   // 位置・大きさ（07b-hud-layout.js）
-  const s = mechGaugeView.side, r = SHIELD_ARC_OUTER * layout.s;
+  const s = mechGaugeView.side, r = SHIELD_PIE_RADIUS * layout.s;
   const mx = (_mgV.x * 0.5 + 0.5) * cssW, my = (-_mgV.y * 0.5 + 0.5) * cssH;
   const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
   const pad = r + MECH_GAUGE_MARGIN;
   updateMechGaugeLag(mx, my, cssW, dt, appeared || hudEditor.open);
   const ax = mx + s * body * MECH_GAUGE_ANCHOR, ay = my;
-  const cx = THREE.MathUtils.clamp(mx + s * body + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_OUTER) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
+  const cx = THREE.MathUtils.clamp(mx + s * body + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_PIE_RADIUS) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
   // 遅れて付いてくるあいだも、根元と同じ高さにはしない（線がまっすぐになるため）
   const drop = MECH_GAUGE_DIAG + layout.y, below = drop >= 0;
   const cy = THREE.MathUtils.clamp(ay + (below ? Math.max(MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y) : Math.min(-MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y)), pad, cssH - pad);

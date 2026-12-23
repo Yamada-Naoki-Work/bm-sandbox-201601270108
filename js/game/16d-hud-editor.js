@@ -104,7 +104,7 @@ function closeHudEditor() {
 // 見本の値との切り替えを「値が変わった」とみなして点滅させない
 function settleHudRings(armor, shield) {
   syncArmorHudImmediate(armor);
-  shieldHudState.prev = shield; shieldHudState.hold = 0;
+  Object.assign(shieldHudState, { prev: shield, hold: 0, hit: 0 });
   updateArmorArcHUD(armor, 0); updateShieldArcHUD(shield, 0);
 }
 

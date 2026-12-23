@@ -1101,52 +1101,32 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   pointer-events: none;
   z-index: 6;
 }
-.mech-gauge-line { opacity: var(--hud-a-gauge, 0.8); fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
+/* 濃さはまとめて #mechGauge の opacity で決める（ふだん 0.4、値が変わっているあいだ 0.8。13-hud-arcs.js） */
+.mech-gauge-line { fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
-/* 円グラフの下地（アーマーが減った所に見える） */
-.mech-gauge-core { opacity: 0.3; fill: rgb(var(--c-blue-700)); }   /* 下地だけは、円グラフ（0.8）より薄い固定の濃さ */
-.mech-gauge-dot { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-sky-200)); }
-body.killcam .mech-gauge { visibility: hidden !important; }
-
-.armor-arc-bg {
-  opacity: 0.2;
-  fill: none;
-  stroke: rgb(var(--c-slate-400));
-  stroke-width: 1.6;
+.mech-gauge-dot { fill: rgb(var(--c-sky-200)); }
+/* 外側の円の縁（シールドが減った所でも、円の大きさが分かるように） */
+.mech-gauge-rim { fill: none; stroke: rgb(var(--c-slate-400)); stroke-width: 1; opacity: 0.5; }
+/* 円は、半径の半分の円を半径と同じ太さの線で描いて扇形に減らす（13-hud-arcs.js の SHIELD_PIE_RADIUS・ARMOR_PIE_RADIUS とそろえる） */
+.shield-pie { fill: none; stroke-width: 30; }
+.armor-pie { fill: none; stroke-width: 24; }
+.armor-pie.low-armor-blink { animation: armorPieLowBlink 0.5s steps(2, end) infinite; }
+@keyframes armorPieLowBlink {   /* 赤のまま、はっきり明滅させる */
+  0% { stroke-opacity: 0.8; }
+  100% { stroke-opacity: 0; }
 }
-
-/* アーマーの円グラフ（通常色はオレンジ）とシールドの円環（色は残量で変わる） */
-.armor-arc-fill {
-  fill: none;
-  stroke: rgb(var(--c-orange-500));
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  opacity: var(--hud-a-gauge, 0.8);
-  transition: stroke 0.12s ease;
-}
-.armor-arc-fill.low-armor-blink {
-  animation: arcRedBlink 0.35s ease-in-out infinite alternate;
-}
-
-.armor-arc-pct {
-  font-size: 12px;
+.mech-gauge-pct {
+  font-size: 10px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
-  text-anchor: middle;
-  dominant-baseline: central;
-  fill: rgb(var(--c-white));   /* オレンジの円グラフの上なので白 */
+  text-anchor: start;
   stroke: rgb(var(--c-slate-950));
   stroke-width: 2.5;
   stroke-linejoin: round;
   paint-order: stroke;
-  opacity: var(--hud-a-gauge, 0.8);
-  transition: fill 0.15s ease;
 }
-.armor-arc-pct.low {
-  animation: armorPctPulse 0.42s ease-in-out infinite alternate;
-}
-
-.armor-arc-pct.low.changing { animation: none; }
+.mech-gauge-pct.shield { text-anchor: end; }
+body.killcam .mech-gauge { visibility: hidden !important; }
 
 .arc-damage {
   fill: none;
@@ -1164,15 +1144,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
 }
 
-/* アーマーの円グラフ: 半径の半分（11）の円を、太さ 22 の線で描いて扇形にする（13-hud-arcs.js の ARMOR_PIE_RADIUS） */
-.armor-pie { stroke-width: 22; stroke-linecap: butt; }
-.shield-ring { stroke-width: 5; stroke-linecap: butt; }   /* シールドの円環の太さ（SHIELD_GAUGE_WIDTH） */
-.arc-damage.armor-pie.flashing { animation-name: armorPieDamageBlink; }
-@keyframes armorPieDamageBlink {
-  0% { stroke: rgb(var(--c-white)); stroke-opacity: 0.8; }
-  100% { stroke: rgb(var(--c-slate-200)); stroke-opacity: 0.2; }
-}
-
 @keyframes arcDamageBlink {
   0% {
     stroke: rgb(var(--c-white));
@@ -1186,11 +1157,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
     stroke-width: 1.8;
     filter: none;
   }
-}
-
-@keyframes armorPctPulse {
-  from { opacity: 0.8; }
-  to   { opacity: 0.44; }
 }
 
 .arc-label {

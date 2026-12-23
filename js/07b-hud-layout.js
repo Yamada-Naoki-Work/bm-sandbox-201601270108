@@ -21,7 +21,7 @@ const HUD_PARTS = [
   { key: 'weapon', a: 0.2, els: ['hudArmLeft', 'hudArmRight'] },
   { key: 'boost', a: 0.2, els: ['hudBoost'] },
   { key: 'locktag', a: 0.8, els: ['reticleTag'], ax: [0.5, 0.5] },
-  { key: 'gauge', a: 0.8, els: [], mirror: true },
+  { key: 'gauge', a: 0.4, els: [], mirror: true },
   { key: 'compass', a: 0.2, els: [] },
   { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },

@@ -297,12 +297,11 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
-  const prevRatio = mech.hp / mech.maxHp;
   const def = resolveMechDamage(mech, dmg, kind, impulseDir);
   const actual = def.armor;   // アーマーに通るダメージ（シールドで受けたら 0）
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
   netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
-  if (actual > 0) triggerArmorDamageEffect(prevRatio);
+  if (actual > 0) triggerArmorDamageEffect();
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
     sourcePos: sourceWorldPos ? sourceWorldPos.clone() : mech.pos.clone(),

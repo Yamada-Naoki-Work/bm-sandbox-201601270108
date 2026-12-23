@@ -511,7 +511,7 @@ function netApplyOwnSnapshot(s) {
   }
   if (!s.destroyed && mech.isDestroyed) { mech.respawnTimer = 0; netMatch.hist.length = 0; netMatch.corr = null; return; }
   if (s.destroyed) return;
-  if (s.hp < mech.hp) { const prev = mech.hp / mech.maxHp; mech.hp = s.hp; triggerArmorDamageEffect(prev); }
+  if (s.hp < mech.hp) { mech.hp = s.hp; triggerArmorDamageEffect(); }
   else mech.hp = s.hp;
   mech.shield = s.shield * mech.shieldMax;
   // 00284: ホストの位置は「参加側のどのステップに当たるか」（ackTick）が分かるので、そのときの自分の位置と比べる。

@@ -1,3 +1,8 @@
+Ver.1.02.00290.20261223_23-03-35
+- New look for the shield and armor gauge: the outer circle is filled with the current shield color and fades toward the center, and a slightly smaller solid circle inside shows armor (emerald, blinking red below 30%).
+- Shield and armor percentages now sit on the bottom edge of the circle.
+- The gauge is 40% opaque at rest and 80% while a value is changing.
+
 Ver.1.02.00289.20261223_22-50-40
 - The line from your mech to the shield and armor gauge now starts closer to the center of the body, and it always bends once.
 
