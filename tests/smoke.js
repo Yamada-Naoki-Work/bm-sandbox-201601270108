@@ -402,8 +402,8 @@ async function openPage(browser, opts = {}) {
       simTime += 1; const cl = colorAt('LEFT', 0.5), cr = colorAt('RIGHT', 0.5);
       simTime += 1; const dl = colorAt('LEFT', 1), dr = colorAt('RIGHT', 1);
       // 濃さ: 完了しても撃てない間は半透明、撃てるときは濃い、合わせている間は濃い
-      const solid = (ratio, canShoot) => { const s = { firstShotRatio: ratio, canShoot, aimTarget: null }; let v; for (let i = 0; i < 20; i++) { simTime += 1 / 60; v = updateAimMarkerView('LEFT', s); } return v.solid; };
-      out.solid = [solid(0.5, false), solid(1, false), solid(1, true), solid(1, false)];
+      const solid = (ratio, canShoot, recoilTimer = 0) => { const s = { firstShotRatio: ratio, canShoot, recoilTimer, aimTarget: null }; let v; for (let i = 0; i < 20; i++) { simTime += 1 / 60; v = updateAimMarkerView('LEFT', s); } return v.solid; };
+      out.solid = [solid(0.5, false), solid(1, false), solid(1, true), solid(1, false), solid(1, false, 0.5)];
       // 実際の武器の判定: 射程外・射線なし・リロード中は撃てない、全部そろうと撃てる
       { startMode('TEST', { seed: 3 }); window.__step(5);
         const oPath = computeShotPath; let clear = true; computeShotPath = () => ({ clear });
@@ -418,7 +418,7 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('照準マーカー: 合わせている間は左＝水色・右＝橙、完了で赤', m.colors, m);
-    check('照準マーカー: 完了しても射程外・射線なし・リロード中は半透明、撃てるときと合わせている間は濃い', JSON.stringify(m.solid) === '[1,0,1,0]' && m.can.ok && !m.can.far && !m.can.reload && !m.can.blocked, { solid: m.solid, can: m.can });
+    check('照準マーカー: 完了しても射程外・射線なし・リロード中は半透明、撃てるとき・合わせている間・リコイル中は濃い', JSON.stringify(m.solid) === '[1,0,1,0,1]' && m.can.ok && !m.can.far && !m.can.reload && !m.can.blocked, { solid: m.solid, can: m.can });
     check('照準マーカー: 左は左・右は右の離れた所に現れ、完了で◇の中心にぴったり重なる', m.startOk && m.doneOk && m.nearOk, m);
     check('照準マーカー: 手ブレしながら滑らかに寄る（飛ばない・一直線ではない）', m.jumpMax < 5 && m.reversals > 6, m);
     check('照準マーカー: 被弾の押し戻しは滑らかに外へ流れ、完了の瞬間に光る', m.hitJump > 0 && m.hitJump < 0.3 && Math.abs(m.hitEnd - 0.2) < 0.01 && m.flash, m);

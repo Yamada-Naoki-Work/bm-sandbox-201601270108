@@ -247,7 +247,8 @@ const AIM_MARKER_ARC = 0.8;             // 弧の上下の半分の角度（rad�
 const AIM_MARKER_FLASH_TIME = 0.22;     // 完了の瞬間に光る時間（秒）
 const AIM_MARKER_COLORS = { LEFT: 'sky-400', RIGHT: 'orange-400' };
 const AIM_MARKER_DONE_COLOR = 'red-500';
-// 照準合わせが完了していても、ほかの射撃条件（射程・射線・リロード・反動・ロック進行など）がそろっていない間は半透明。
+// 照準合わせが完了していても、ほかの射撃条件（射程・射線・リロード・ロック進行など）がそろっていない間は半透明。
+// リコイル中（外へ跳ねて戻るまで）は濃いまま。
 // 条件がそろうとすぐ撃つので、濃くなるのは一瞬で、薄くなるのは AIM_MARKER_FADE_TIME かける（撃った瞬間が見えるように）
 const AIM_MARKER_WAIT_ALPHA = 0.3;
 const AIM_MARKER_FADE_TIME = 0.2;
@@ -297,8 +298,8 @@ function updateAimMarkerView(armKey, armState) {
   } else {
     v.ratio += (ratio - v.ratio) * (1 - Math.exp(-dt * 18));
   }
-  // 濃さ（1 = 撃てる・照準合わせ中、0 = 完了したが条件待ち）
-  if (v.ratio < 1 || armState.canShoot) v.solid = 1;
+  // 濃さ（1 = 撃てる・照準合わせ中・リコイル中、0 = 完了したが条件待ち）
+  if (v.ratio < 1 || armState.canShoot || armState.recoilTimer > 0) v.solid = 1;
   else if (dt > 0) v.solid = Math.max(0, v.solid - dt / AIM_MARKER_FADE_TIME);
   v.time = simTime;
   return v;

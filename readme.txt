@@ -1,3 +1,6 @@
+Ver.1.02.00247.20261223_11-11-29
+- Aim markers stay solid during recoil (while they are kicked outward and return). They become semi-transparent only after the recoil ends, for example while reloading.
+
 Ver.1.02.00246.20261223_11-01-55
 - Cover: while you can fire over your cover, the outline of that cover object is highlighted in green and an angled connector line leads to the label "SHOOT FROM COVER". It fades in and out quickly and disappears as soon as you leave the cover.
 
