@@ -391,9 +391,21 @@ async function openPage(browser, opts = {}) {
       simTime += 1 / 60; out.hitJump = 0.8 - updateAimMarkerView('LEFT', st).ratio;
       for (let i = 0; i < 30; i++) { simTime += 1 / 60; out.hitEnd = updateAimMarkerView('LEFT', st).ratio; }
       st.firstShotRatio = 1; simTime += 1 / 60; out.flash = updateAimMarkerView('LEFT', st).flashAt === simTime;
+      // 色: 合わせている間は左右の色、完了で赤
+      const colorAt = (key, ratio) => {
+        const used = [], g = document.createElement('canvas').getContext('2d'), oFill = g.fillText.bind(g);
+        g.fillText = (...a) => { used.push(g.fillStyle); oFill(...a); };
+        drawAimMarker(g, key, { firstShotRatio: ratio, aimTarget: null }, 100, 50, 20);
+        return used[0];
+      };
+      const hex = (n) => { const g = document.createElement('canvas').getContext('2d'); g.fillStyle = bmCss(n); return g.fillStyle; };
+      simTime += 1; const cl = colorAt('LEFT', 0.5), cr = colorAt('RIGHT', 0.5);
+      simTime += 1; const dl = colorAt('LEFT', 1), dr = colorAt('RIGHT', 1);
+      out.colors = cl === hex('sky-400') && cr === hex('orange-400') && dl === hex('red-500') && dr === hex('red-500');
       simTime = t0;
       return out;
     });
+    check('照準マーカー: 合わせている間は左＝水色・右＝橙、完了で赤', m.colors, m);
     check('照準マーカー: 左は左・右は右の離れた所に現れ、完了で◇の中心にぴったり重なる', m.startOk && m.doneOk && m.nearOk, m);
     check('照準マーカー: 手ブレしながら滑らかに寄る（飛ばない・一直線ではない）', m.jumpMax < 5 && m.reversals > 6, m);
     check('照準マーカー: 被弾の押し戻しは滑らかに外へ流れ、完了の瞬間に光る', m.hitJump > 0 && m.hitJump < 0.3 && Math.abs(m.hitEnd - 0.2) < 0.01 && m.flash, m);

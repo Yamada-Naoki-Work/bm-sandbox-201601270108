@@ -1,3 +1,6 @@
+Ver.1.02.00241.20261223_09-57-22
+- Aim markers turn red when aiming is complete (after the white flash). While aiming they keep the side colors (left = sky blue, right = orange). If a hit pushes the aim back, the side color returns.
+
 Ver.1.02.00240.20261223_09-52-02
 - Aiming display reworked. When a lock-on is made, one marker per arm appears a little away from the red diamond and drifts in with a natural hand sway (breathing, heartbeat, fine tremor). Aiming is complete when the marker reaches the center of the diamond: it flashes white, turns bold and stops swaying. Markers always start at the same distance, so weapons with a shorter aiming time move in faster.
 - The two sides can be told apart at a glance: left arm = sky blue, left half of a scope, "L", coming from the left; right arm = orange, right half, "R", coming from the right (same colors as the weapon wheel).

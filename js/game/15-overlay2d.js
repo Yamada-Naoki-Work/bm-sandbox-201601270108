@@ -231,7 +231,7 @@ window.addEventListener('orientationchange', () => { compassTopOffset = null; })
 //   照準マーカー : 左腕「(・」= 水色・L、右腕「・)」= 橙・R（色は武器換装のメニューと同じ）。
 //     照準器を左右に割った形。◇から離れた自分の側の外（真横〜斜め下）に現れ、照準合わせ（firstShotRatio 0→1）に合わせて
 //     手ブレしながら◇へ寄る。どの武器も同じ距離から出るので、照準合わせ時間の短い武器ほど速い。
-//     ◇の中心に着いた瞬間が照準合わせの完了（手ブレも 0 になり、白く光って線が太くなる）。両腕がそろうと丸い照準器になる。
+//     ◇の中心に着いた瞬間が照準合わせの完了（手ブレも 0 になり、白く光って赤くなり線が太くなる）。両腕がそろうと丸い照準器になる。
 //     リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
 // ---------------------------------------------------------------------------
 const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇の線の太さ（他のHUDと同じ細線）
@@ -246,6 +246,7 @@ const AIM_MARKER_SWAY_EASE = 0.55;      // 手ブレの収まり方。小さい�
 const AIM_MARKER_ARC = 0.8;             // 弧の上下の半分の角度（rad）
 const AIM_MARKER_FLASH_TIME = 0.22;     // 完了の瞬間に光る時間（秒）
 const AIM_MARKER_COLORS = { LEFT: 'sky-400', RIGHT: 'orange-400' };
+const AIM_MARKER_DONE_COLOR = 'red-500';
 const aimMarkerViews = { LEFT: { serial: 0 }, RIGHT: { serial: 0 } };
 
 // 0〜1 の決まった値（乱数を消費しない。見た目の乱数の順番も変えないため）
@@ -316,7 +317,7 @@ function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
   const y = cy + off.y;
   const done = v.ratio >= 1;
   const flash = v.flashAt >= 0 ? THREE.MathUtils.clamp(1 - (simTime - v.flashAt) / AIM_MARKER_FLASH_TIME, 0, 1) : 0;
-  const color = bmCss(AIM_MARKER_COLORS[armKey]);
+  const color = bmCss(done ? AIM_MARKER_DONE_COLOR : AIM_MARKER_COLORS[armKey]);   // 完了で赤（左右は形・位置・L/R で見分ける）
   const mid = side < 0 ? Math.PI : 0;
   const shape = () => {
     ctx.beginPath();
