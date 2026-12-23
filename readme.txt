@@ -1,3 +1,6 @@
+Ver.1.02.00279.20261223_20-59-38
+- The armor gauge next to your mech is now a pie chart instead of a ring. The shield stays as the outer ring.
+
 Ver.1.02.00278.20261223_20-52-07
 - The inside of the shield and armor rings is now deep blue at 30% opacity (it was orange at 80%).
 

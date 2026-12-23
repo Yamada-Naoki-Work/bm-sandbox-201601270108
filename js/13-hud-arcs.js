@@ -21,15 +21,16 @@ const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
-// アーマーとシールドは、自機から鍵形の線で引き出す円環（#mechGauge）。12時から時計回りに一周、外周＝シールド、内周＝アーマー
-const ARMOR_ARC_RADIUS = 21;
+// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。12時から時計回りに一周、外周の円環＝シールド、内側の円グラフ＝アーマー。
+// 円グラフは、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .armor-pie とそろえる）
+const ARMOR_PIE_RADIUS = 22;
+const ARMOR_ARC_RADIUS = ARMOR_PIE_RADIUS / 2;
 const SHIELD_ARC_RADIUS = 26;
 const describeRing = (r) => `M 0 ${-r} A ${r} ${r} 0 1 1 0 ${r} A ${r} ${r} 0 1 1 0 ${-r}`;
 const armorArcPath = describeRing(ARMOR_ARC_RADIUS);
 const shieldArcPath = describeRing(SHIELD_ARC_RADIUS);
 shieldArcBg.setAttribute('d', shieldArcPath);
 shieldArcFill.setAttribute('d', shieldArcPath);
-armorArcBg.setAttribute('d', armorArcPath);
 armorArcDamage.setAttribute('d', armorArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
 
@@ -156,7 +157,7 @@ function updateArmorArcHUD(actualRatio, dt) {
 
   armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - clamped)}`;
   armorArcFill.style.stroke = bmCss(isLow ? 'red-500' : 'orange-500');
-  const alpha = applyRingChangeBlink(armorHudState, isArmorChanging, dt, armorArcBg, armorArcFill, clamped <= 0.002);
+  const alpha = applyRingChangeBlink(armorHudState, isArmorChanging, dt, mechGaugeCore, armorArcFill, clamped <= 0.002, ARMOR_PIE_RADIUS);
   armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 残りわずかの警告。変わっているあいだは下の点滅だけにする
 
   // 整数に切り上げ（生きているのに 0% と出さない）
@@ -167,18 +168,19 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcPct.style.filter = isArmorChanging ? RING_CHANGE_GLOW : 'none';
 }
 
-// 円環のゲージの濃さと点滅: ふだんは HUD_ALPHA_MAX（07b-hud-layout.js の gauge）。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
+// 円環・円グラフの濃さと点滅: ふだんは HUD_ALPHA_MAX（07b-hud-layout.js の gauge）。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
 const RING_BLINK_INTERVAL = 0.05;       // 明 → 暗 → 明 … の間隔（秒）
 const RING_DAMAGE_HOLD = ARMOR_HOLD_ON_DAMAGE;   // 減ったあと点滅を続ける時間（秒）
 const RING_CHANGE_GLOW = [1, 2, 3].map(() => hudGlowFilter('red-500')).join(' ');   // 光彩の強さは共通なので、重ねて強くする
-function applyRingChangeBlink(state, changing, dt, bgEl, fillEl, empty) {
+// pieWidth: アーマーの円グラフのとき（太さは変えず、下地は線ではなく塗りの色を変える）
+function applyRingChangeBlink(state, changing, dt, bgEl, fillEl, empty, pieWidth = 0) {
   state.blink = changing ? (state.blink || 0) + dt : 0;
   const alpha = !changing ? hudIdleAlpha('gauge') : Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? HUD_ALPHA_MIN : HUD_ALPHA_MAX;
   fillEl.style.opacity = empty ? '0' : alpha;
-  fillEl.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
+  fillEl.style.strokeWidth = pieWidth || (changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH);
   fillEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
-  // 残りが少なくても円環全体が光るように、下地の円も赤く光らせる
-  bgEl.style.stroke = changing ? bmCss('red-500') : '';
+  // 残りが少なくても全体が光るように、下地の円も赤く光らせる
+  bgEl.style[pieWidth ? 'fill' : 'stroke'] = changing ? bmCss('red-500') : '';
   bgEl.style.opacity = changing ? hudAlpha(alpha * 0.6) : '';
   bgEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
   return alpha;

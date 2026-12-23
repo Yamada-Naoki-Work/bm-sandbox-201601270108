@@ -1069,8 +1069,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 .mech-gauge-line { opacity: var(--hud-a-gauge, 0.8); fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
-/* 円環の内側の塗り。アーマーの線（半径21）が読めるように、少し小さい円にする */
-.mech-gauge-core { opacity: 0.3; fill: rgb(var(--c-blue-700)); }   /* 内側の塗りだけは、円環（0.8）より薄い固定の濃さ */
+/* 円グラフの下地（アーマーが減った所に見える） */
+.mech-gauge-core { opacity: 0.3; fill: rgb(var(--c-blue-700)); }   /* 下地だけは、円グラフ（0.8）より薄い固定の濃さ */
 .mech-gauge-dot { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-sky-200)); }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
@@ -1081,7 +1081,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   stroke-width: 1.6;
 }
 
-/* アーマー（通常色はオレンジ）とシールド（色は残量で変わる）の円環 */
+/* アーマーの円グラフ（通常色はオレンジ）とシールドの円環（色は残量で変わる） */
 .armor-arc-fill {
   fill: none;
   stroke: rgb(var(--c-orange-500));
@@ -1100,7 +1100,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   font-variant-numeric: tabular-nums;
   text-anchor: middle;
   dominant-baseline: central;
-  fill: rgb(var(--c-white));   /* オレンジの塗りの上なので白 */
+  fill: rgb(var(--c-white));   /* オレンジの円グラフの上なので白 */
   stroke: rgb(var(--c-slate-950));
   stroke-width: 2.5;
   stroke-linejoin: round;
@@ -1128,6 +1128,14 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .arc-damage.draining {
   opacity: 0.8;
   filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
+}
+
+/* アーマーの円グラフ: 半径の半分（11）の円を、太さ 22 の線で描いて扇形にする（13-hud-arcs.js の ARMOR_PIE_RADIUS） */
+.armor-pie { stroke-width: 22; stroke-linecap: butt; }
+.arc-damage.armor-pie.flashing { animation-name: armorPieDamageBlink; }
+@keyframes armorPieDamageBlink {
+  0% { stroke: rgb(var(--c-white)); stroke-opacity: 0.8; }
+  100% { stroke: rgb(var(--c-slate-200)); stroke-opacity: 0.2; }
 }
 
 @keyframes arcDamageBlink {
@@ -3270,18 +3278,17 @@ body.killcam .reticle-box { visibility: hidden; }
 
     <div class="comms-hud hidden" id="commsHud" aria-live="polite"><div class="comms-name hidden" id="commsName"></div><div class="comms-text" id="commsText"></div></div>
 
-    <!-- 自機から鍵形の線で引き出す円環のゲージ（外周＝シールド、内周＝アーマー、中心＝アーマーの%）。位置は 15-overlay2d.js の updateMechGauge -->
+    <!-- 自機から鍵形の線で引き出す円環のゲージ（外周の円環＝シールド、内側の円グラフ＝アーマー、中心＝アーマーの%）。位置は 15-overlay2d.js の updateMechGauge -->
     <svg class="mech-gauge" id="mechGauge" style="visibility: hidden">
       <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
       <path id="mechGaugeLine" class="mech-gauge-line" />
       <circle id="mechGaugeDot" class="mech-gauge-dot" r="1.6" />
       <g id="mechGaugeRing">
-        <circle id="mechGaugeCore" class="mech-gauge-core" r="18" />
+        <circle id="mechGaugeCore" class="mech-gauge-core" r="22" />
         <path id="shieldArcBg" class="armor-arc-bg" />
         <path id="shieldArcFill" class="armor-arc-fill" />
-        <path id="armorArcBg" class="armor-arc-bg" />
-        <path id="armorArcDamage" class="arc-damage" />
-        <path id="armorArcFill" class="armor-arc-fill" />
+        <path id="armorArcDamage" class="arc-damage armor-pie" />
+        <path id="armorArcFill" class="armor-arc-fill armor-pie" />
         <text id="armorArcPct" class="armor-arc-pct" x="0" y="0">100%</text>
       </g>
     </svg>
@@ -3508,7 +3515,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00278.20261223_20-52-07</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00279.20261223_20-59-38</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5743,7 +5750,7 @@ const mechGaugeDot = document.getElementById('mechGaugeDot');
 const mechGaugeRing = document.getElementById('mechGaugeRing');
 const shieldArcBg = document.getElementById('shieldArcBg');
 const shieldArcFill = document.getElementById('shieldArcFill');
-const armorArcBg = document.getElementById('armorArcBg');
+const mechGaugeCore = document.getElementById('mechGaugeCore');
 const armorArcDamage = document.getElementById('armorArcDamage');
 const armorArcFill = document.getElementById('armorArcFill');
 const leftArcBg = document.getElementById('leftArcBg');
@@ -6038,15 +6045,16 @@ const ARC_RADIUS = 80;
 // ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
-// アーマーとシールドは、自機から鍵形の線で引き出す円環（#mechGauge）。12時から時計回りに一周、外周＝シールド、内周＝アーマー
-const ARMOR_ARC_RADIUS = 21;
+// アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。12時から時計回りに一周、外周の円環＝シールド、内側の円グラフ＝アーマー。
+// 円グラフは、半径の半分の円を、半径と同じ太さの線で描いたもの（css の .armor-pie とそろえる）
+const ARMOR_PIE_RADIUS = 22;
+const ARMOR_ARC_RADIUS = ARMOR_PIE_RADIUS / 2;
 const SHIELD_ARC_RADIUS = 26;
 const describeRing = (r) => `M 0 ${-r} A ${r} ${r} 0 1 1 0 ${r} A ${r} ${r} 0 1 1 0 ${-r}`;
 const armorArcPath = describeRing(ARMOR_ARC_RADIUS);
 const shieldArcPath = describeRing(SHIELD_ARC_RADIUS);
 shieldArcBg.setAttribute('d', shieldArcPath);
 shieldArcFill.setAttribute('d', shieldArcPath);
-armorArcBg.setAttribute('d', armorArcPath);
 armorArcDamage.setAttribute('d', armorArcPath);
 armorArcFill.setAttribute('d', armorArcPath);
 
@@ -6173,7 +6181,7 @@ function updateArmorArcHUD(actualRatio, dt) {
 
   armorArcFill.style.strokeDashoffset = `${armorArcLen * (1 - clamped)}`;
   armorArcFill.style.stroke = bmCss(isLow ? 'red-500' : 'orange-500');
-  const alpha = applyRingChangeBlink(armorHudState, isArmorChanging, dt, armorArcBg, armorArcFill, clamped <= 0.002);
+  const alpha = applyRingChangeBlink(armorHudState, isArmorChanging, dt, mechGaugeCore, armorArcFill, clamped <= 0.002, ARMOR_PIE_RADIUS);
   armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 残りわずかの警告。変わっているあいだは下の点滅だけにする
 
   // 整数に切り上げ（生きているのに 0% と出さない）
@@ -6184,18 +6192,19 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcPct.style.filter = isArmorChanging ? RING_CHANGE_GLOW : 'none';
 }
 
-// 円環のゲージの濃さと点滅: ふだんは HUD_ALPHA_MAX（07b-hud-layout.js の gauge）。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
+// 円環・円グラフの濃さと点滅: ふだんは HUD_ALPHA_MAX（07b-hud-layout.js の gauge）。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
 const RING_BLINK_INTERVAL = 0.05;       // 明 → 暗 → 明 … の間隔（秒）
 const RING_DAMAGE_HOLD = ARMOR_HOLD_ON_DAMAGE;   // 減ったあと点滅を続ける時間（秒）
 const RING_CHANGE_GLOW = [1, 2, 3].map(() => hudGlowFilter('red-500')).join(' ');   // 光彩の強さは共通なので、重ねて強くする
-function applyRingChangeBlink(state, changing, dt, bgEl, fillEl, empty) {
+// pieWidth: アーマーの円グラフのとき（太さは変えず、下地は線ではなく塗りの色を変える）
+function applyRingChangeBlink(state, changing, dt, bgEl, fillEl, empty, pieWidth = 0) {
   state.blink = changing ? (state.blink || 0) + dt : 0;
   const alpha = !changing ? hudIdleAlpha('gauge') : Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? HUD_ALPHA_MIN : HUD_ALPHA_MAX;
   fillEl.style.opacity = empty ? '0' : alpha;
-  fillEl.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
+  fillEl.style.strokeWidth = pieWidth || (changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH);
   fillEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
-  // 残りが少なくても円環全体が光るように、下地の円も赤く光らせる
-  bgEl.style.stroke = changing ? bmCss('red-500') : '';
+  // 残りが少なくても全体が光るように、下地の円も赤く光らせる
+  bgEl.style[pieWidth ? 'fill' : 'stroke'] = changing ? bmCss('red-500') : '';
   bgEl.style.opacity = changing ? hudAlpha(alpha * 0.6) : '';
   bgEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
   return alpha;
