@@ -1,3 +1,6 @@
+Ver.1.02.00256.20261223_15-05-24
+- The lock-on circle no longer has its top (11 to 1 o'clock) and bottom (5 to 7 o'clock) parts, so it reads as two separate arcs for the left and right weapon. This applies before and after lock-on. The area where enemies can be locked is unchanged.
+
 Ver.1.02.00255.20261223_14-58-59
 - The lock-on circle is now also split by weapon side while locked on: the left half follows the left weapon and the right half the right weapon. The half of a weapon that is out of range turns semi-transparent orange, including its glow.
 

@@ -3003,6 +3003,13 @@ async function openPage(browser, opts = {}) {
         return [p('::before'), p('::after')];
       };
       out.ring = { none: ring('AR', 'AR', 60), right: ring('AR', 'SG', 60), left: ring('GR', 'AR', 30), both: ring('BL', 'SG', 90) };
+      // 円の切り取り: 円周上（半径 32px）の 11時〜1時・5時〜7時は見えず、ほかは見える
+      { const g2 = document.createElement('canvas').getContext('2d'), P = new Path2D(), cp = getComputedStyle(document.querySelector('.reticle-ring')).clipPath;
+        const nums = [...cp.matchAll(/calc\(50% ([+-]) ([\d.]+)px\)|(50%)/g)].map((m) => m[3] ? 0 : (m[1] === '-' ? -1 : 1) * +m[2]);
+        for (let k = 0; k < nums.length; k += 2) (k ? P.lineTo(nums[k] + 200, nums[k + 1] + 200) : P.moveTo(nums[k] + 200, nums[k + 1] + 200));
+        P.closePath();
+        const vis = (deg) => { const t = deg * Math.PI / 180; return g2.isPointInPath(P, 200 + 32 * Math.sin(t), 200 - 32 * Math.cos(t)); };
+        out.cut = { hidden: [0, 25, -25, 155, 180, 205].map(vis), shown: [35, 60, 90, 120, 145, 215, 240, 270, 300, 325].map(vis) }; }
       const O = orange + ' 0.625', D = red + ' 1';
       out.ringOk = JSON.stringify(out.ring) === JSON.stringify({ none: [null, null], right: [D, O], left: [O, D], both: [O, O] });
       lockSystem.lockedTarget = null;
@@ -3015,6 +3022,7 @@ async function openPage(browser, opts = {}) {
     });
     check('射程外の表示: ◇は射程外の武器の側の半分だけ半透明のオレンジになる', r.color, r);
     check('射程外の表示: ロックオン範囲円も、射程外の武器の側の半分だけ半透明のオレンジになる', r.ringOk, r.ring);
+    check('ロックオン範囲円: 11時〜1時・5時〜7時は切り取り、左右の弧に分かれる', r.cut.hidden.every((v) => !v) && r.cut.shown.every((v) => v), r.cut);
     check('射程外の表示: ( ) は近すぎ・遠すぎの両方で、射程外の武器の側だけに出る。ロックオンしていないと出ない', !r.none.left && !r.none.right && !r.rightFar.left && r.rightFar.right && r.leftNear.left && !r.leftNear.right && r.both.left && r.both.right && r.unlocked === 0, r);
     check('射程外の表示: ( ) は射程から離れるほど円から遠ざかる', Math.abs(r.rightFarther.x[0]) > Math.abs(r.rightFar.x[0]) + 5 && Math.abs(r.leftNearer.x[0]) > Math.abs(r.leftNear.x[0]) + 3, r);
     check('射程外の表示: ページ例外なし', errors.length === 0, errors);

@@ -1424,6 +1424,30 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   border-radius: 50%;
   box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   transition: transform 0.08s ease-out, border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
+  /* 11時〜1時・5時〜7時（中心から ±30°）の線と光彩を切り取り、左右の弧に分ける。内側（半径 28px まで）の淡い塗りは残す */
+  clip-path: polygon(
+    calc(50% - 14.0px) calc(50% - 24.2px),
+    calc(50% - 9.6px) calc(50% - 26.3px),
+    calc(50% - 4.9px) calc(50% - 27.6px),
+    calc(50% + 0.0px) calc(50% - 28.0px),
+    calc(50% + 4.9px) calc(50% - 27.6px),
+    calc(50% + 9.6px) calc(50% - 26.3px),
+    calc(50% + 14.0px) calc(50% - 24.2px),
+    calc(50% + 55.0px) calc(50% - 95.3px),
+    calc(50% + 110.0px) calc(50% - 95.3px),
+    calc(50% + 110.0px) calc(50% + 95.3px),
+    calc(50% + 55.0px) calc(50% + 95.3px),
+    calc(50% + 14.0px) calc(50% + 24.2px),
+    calc(50% + 9.6px) calc(50% + 26.3px),
+    calc(50% + 4.9px) calc(50% + 27.6px),
+    calc(50% + 0.0px) calc(50% + 28.0px),
+    calc(50% - 4.9px) calc(50% + 27.6px),
+    calc(50% - 9.6px) calc(50% + 26.3px),
+    calc(50% - 14.0px) calc(50% + 24.2px),
+    calc(50% - 55.0px) calc(50% + 95.3px),
+    calc(50% - 110.0px) calc(50% + 95.3px),
+    calc(50% - 110.0px) calc(50% - 95.3px),
+    calc(50% - 55.0px) calc(50% - 95.3px));
 }
 
 .reticle-converge {
