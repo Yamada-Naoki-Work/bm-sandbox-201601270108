@@ -1,3 +1,6 @@
+Ver.1.02.00261.20261223_15-31-06
+- HUD elements that show a value are now 20% opaque (was 40%) while the value is not changing. They are still 80% opaque while it changes.
+
 Ver.1.02.00260.20261223_15-27-01
 - HUD elements that show a value are now all 40% opaque while the value is not changing (it was 24% to 68% depending on the element), and 80% while it changes. This covers the armor, boost and weapon gauges, the armor percentage, the L / R labels, the weapon names, the compass, the out-of-range display (brackets, half diamond, half circle) and aim markers that are waiting to fire.
 

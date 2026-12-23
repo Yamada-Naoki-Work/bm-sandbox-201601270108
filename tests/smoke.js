@@ -3026,13 +3026,13 @@ async function openPage(browser, opts = {}) {
         P.closePath();
         const vis = (deg) => { const t = deg * Math.PI / 180; return g2.isPointInPath(P, 200 + 32 * Math.sin(t), 200 - 32 * Math.cos(t)); };
         out.cut = { hidden: [0, 25, -25, 155, 180, 205].map(vis), shown: [35, 60, 90, 120, 145, 215, 240, 270, 300, 325].map(vis) }; }
-      const O = orange + ' 0.5', D = red + ' 1';
+      const O = orange + ' 0.25', D = red + ' 1';
       out.ringOk = JSON.stringify(out.ring) === JSON.stringify({ none: [null, null], right: [D, O], left: [O, D], both: [O, O] });
       lockSystem.lockedTarget = null;
       const c = document.createElement('canvas').getContext('2d'); let n = 0; c.arc = () => n++;
       for (let k = 0; k < 30; k++) { simTime += 1 / 60; n = 0; drawRangeOutBrackets(c, 390, 844); }
       out.unlocked = n; out.orange = orange; out.red = red;
-      const isO = (h) => h[0] === orange && h[1] === 0.4, isR = (h) => h[0] === red && h[1] === 0.8;
+      const isO = (h) => h[0] === orange && h[1] === 0.2, isR = (h) => h[0] === red && h[1] === 0.8;
       out.color = isR(out.none.l) && isR(out.none.r) && isR(out.rightFar.l) && isO(out.rightFar.r) && isO(out.leftNear.l) && isR(out.leftNear.r) && isO(out.both.l) && isO(out.both.r);
       return out;
     });
@@ -3099,9 +3099,9 @@ async function openPage(browser, opts = {}) {
       out.wrap = updateHudChange(v, 359.92, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 359.99, hold: 0, k: 0 }, 0.01, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 10, hold: 0, k: 0 }, 11, 3, 1 / 60, 360) === 1;
       return out;
     });
-    check('値の変化で濃く: 左右の武器・装甲・ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.4', r.reload.r === 0.8 && ['l', 'r', 'hp', 'pct', 'boost'].every((k) => r.after[k] === 0.4) && r.calm.l === 0.4 && r.hpBoost.hp === 0.8 && r.hpBoost.pct === 0.8 && r.hpBoost.boost === 0.8 && r.trail === 0.8 && r.lowPct, r);
+    check('値の変化で濃く: 左右の武器・装甲・ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.2', r.reload.r === 0.8 && ['l', 'r', 'hp', 'pct', 'boost'].every((k) => r.after[k] === 0.2) && r.calm.l === 0.2 && r.hpBoost.hp === 0.8 && r.hpBoost.pct === 0.8 && r.hpBoost.boost === 0.8 && r.trail === 0.8 && r.lowPct, r);
     check('値の変化で濃く: 武器を替えた側の名前だけ濃くなる', !r.tag.before && r.tag.right && !r.tag.left, r.tag);
-    check('値の変化で濃く: 射程外の ( ) は距離が変わっているあいだ 0.8、止まると 0.4', r.bracketStill === 0.4 && r.bracketMove === 0.8 && r.bracketRest === 0.4 && r.wrap, r);
+    check('値の変化で濃く: 射程外の ( ) は距離が変わっているあいだ 0.8、止まると 0.2', r.bracketStill === 0.2 && r.bracketMove === 0.8 && r.bracketRest === 0.2 && r.wrap, r);
     check('値の変化で濃く: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

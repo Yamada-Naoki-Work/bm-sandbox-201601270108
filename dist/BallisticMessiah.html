@@ -1041,7 +1041,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   fill: none;
   stroke-width: 5.5;
   stroke-linecap: round;
-  opacity: 0.4;
+  opacity: 0.2;
   transition: stroke 0.12s ease;
 }
 #leftArcFill, #rightArcFill { stroke: rgb(var(--c-green-500)); }
@@ -1061,7 +1061,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   stroke: rgb(var(--c-orange-500));
   stroke-width: 5.5;
   stroke-linecap: round;
-  opacity: 0.4;
+  opacity: 0.2;
   transition: stroke 0.12s ease;
 }
 .armor-arc-fill.low-armor-blink {
@@ -1079,7 +1079,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
   color: rgb(var(--c-orange-400));
-  opacity: 0.4;
+  opacity: 0.2;
   text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-500), var(--hud-glow-alpha)), 0 1px 3px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
@@ -1134,7 +1134,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   font-size: 9px;
   font-weight: 900;
   fill: rgb(var(--c-slate-300));
-  fill-opacity: 0.5;   /* 0.8 × 0.5 = 0.4 */
+  fill-opacity: 0.25;   /* 0.8 × 0.25 = 0.2 */
   text-anchor: middle;
   dominant-baseline: central;
   letter-spacing: 0.05em;
@@ -1156,7 +1156,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   background: rgba(var(--c-panel-bg), 0.18);
   border: 1px solid rgba(var(--c-slate-400), 0.18);
   color: rgb(var(--c-slate-50));
-  opacity: 0.4;
+  opacity: 0.2;
   text-shadow: 0 1px 2px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
@@ -1526,7 +1526,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 
 /* ロックオン中の相手が射程外の武器があるとき: 円を左右の半分に分けて描く（左半分＝左の武器、右半分＝右の武器）。
-   射程外の側だけ半透明のオレンジ（0.8 × 0.5 = 0.4。◇・( ) の RANGE_OUT_ALPHA とそろえる）。クラスは 13-combat-update.js が付ける */
+   射程外の側だけ半透明のオレンジ（0.8 × 0.25 = 0.2。◇・( ) の RANGE_OUT_ALPHA とそろえる）。クラスは 13-combat-update.js が付ける */
 .reticle-box.locked.range-out-l .reticle-ring,
 .reticle-box.locked.range-out-r .reticle-ring {
   border-color: transparent;
@@ -1553,7 +1553,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .reticle-box.locked.melee .reticle-ring::after { border-color: rgb(var(--c-orange-500)); border-style: dashed; }
 .reticle-box.locked.range-out-l .reticle-ring::before,
 .reticle-box.locked.range-out-r .reticle-ring::after {
-  opacity: 0.5;
+  opacity: 0.25;
   border-color: rgb(var(--c-orange-400));
   border-style: solid;
   background: rgba(var(--c-orange-400), 0.08);
@@ -3270,7 +3270,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00260.20261223_15-27-01</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00261.20261223_15-31-06</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4736,7 +4736,7 @@ const MECH_PARAM_GROUPS = [
 
 const HUD_ALPHA_MIN = 0.2;
 const HUD_ALPHA_MAX = 0.8;
-const HUD_ALPHA_IDLE = 0.4;   // 値を表す HUD の、値が変わっていないときの不透明度（変わっているあいだは HUD_ALPHA_MAX。css の値もそろえる）
+const HUD_ALPHA_IDLE = 0.2;   // 値を表す HUD の、値が変わっていないときの不透明度（変わっているあいだは HUD_ALPHA_MAX。css の値もそろえる）
 
 function hudAlpha(value) {
   if (!(value > 0)) return 0;

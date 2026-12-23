@@ -12,7 +12,7 @@
 
 const HUD_ALPHA_MIN = 0.2;
 const HUD_ALPHA_MAX = 0.8;
-const HUD_ALPHA_IDLE = 0.4;   // 値を表す HUD の、値が変わっていないときの不透明度（変わっているあいだは HUD_ALPHA_MAX。css の値もそろえる）
+const HUD_ALPHA_IDLE = 0.2;   // 値を表す HUD の、値が変わっていないときの不透明度（変わっているあいだは HUD_ALPHA_MAX。css の値もそろえる）
 
 function hudAlpha(value) {
   if (!(value > 0)) return 0;
