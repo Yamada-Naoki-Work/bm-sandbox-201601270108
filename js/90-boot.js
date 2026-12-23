@@ -41,6 +41,7 @@ const GAME_PARTS = [
   'js/game/16-app-ui.js',
   'js/game/16b-model-viewer.js',
   'js/game/16c-effect-viewer.js',
+  'js/game/16d-hud-editor.js',
   'js/game/17-main-loop.js'
 ];
 

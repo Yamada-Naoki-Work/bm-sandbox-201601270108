@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00271.20261223_19-47-11">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00272.20261223_19-49-34">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -53,7 +53,7 @@
 
     <!-- 撃破〜再出撃の待機（js/game/15c-respawn-view.js）: 中央に -ENGAGE READY- とカウントダウン、メサイアに撃破されたら画面下に相手の情報 -->
     <div class="respawn-view hidden" id="respawnView" aria-live="polite">
-      <div class="respawn-engage">
+      <div class="respawn-engage" id="respawnEngage">
         <div class="respawn-engage-title" data-i18n="respawn.engage_ready">-ENGAGE READY-</div>
         <div class="respawn-countdown" id="respawnCountdown">03.00s</div>
       </div>
@@ -144,6 +144,7 @@
           <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
           <button type="button" class="menu-area-btn" id="menuViewerBtn" disabled data-wait-load data-i18n="viewer.open_btn">🧍 モデル・モーションビューワー</button>
           <button type="button" class="menu-area-btn" id="menuFxViewerBtn" disabled data-wait-load data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
+          <button type="button" class="menu-area-btn" id="menuHudEditBtn" disabled data-wait-load data-i18n="hudedit.open_btn">📐 HUDエディタ</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -426,6 +427,36 @@
       </div>
     </div>
 
+    <!-- HUDエディタ（js/game/16d-hud-editor.js）: 開発者向け。本物の HUD の上に枠を重ねる -->
+    <div class="hud-edit-overlay" id="hudEditOverlay" role="dialog" aria-modal="true" aria-label="HUD editor">
+      <div class="hud-edit-boxes" id="hudEditBoxes"></div>
+      <div class="hud-edit-stage" id="hudEditStage"></div>
+      <div class="hud-edit-panel" id="hudEditPanel">
+        <div class="viewer-row">
+          <span class="hud-edit-side" id="hudEditSide">縦画面</span>
+          <button type="button" class="viewer-btn" id="hudEditHandBtn">✋ 右手</button>
+          <button type="button" class="viewer-btn" id="hudEditPreviewBtn" data-i18n="hudedit.preview">👁 見る</button>
+          <button type="button" class="viewer-btn" id="hudEditCloseBtn" data-i18n="common.close">閉じる</button>
+        </div>
+        <div class="viewer-bones" id="hudEditParts"></div>
+        <label class="hud-edit-axis"><span data-i18n="hudedit.size">大きさ</span><input type="range" id="hudEditScale" min="0.5" max="2" step="0.05" value="1"><b id="hudEditScaleVal">×1.00</b></label>
+        <label class="hud-edit-axis"><span data-i18n="hudedit.alpha">濃さ</span><input type="range" id="hudEditAlpha" min="0.2" max="0.8" step="0.05" value="0.8"><b id="hudEditAlphaVal">80%</b></label>
+        <div class="viewer-row">
+          <button type="button" class="viewer-btn" data-nudge="-1,0">◀</button>
+          <button type="button" class="viewer-btn" data-nudge="0,-1">▲</button>
+          <button type="button" class="viewer-btn" data-nudge="0,1">▼</button>
+          <button type="button" class="viewer-btn" data-nudge="1,0">▶</button>
+          <span class="hud-edit-pos" id="hudEditPos">x 0  y 0</span>
+        </div>
+        <div class="viewer-row">
+          <button type="button" class="viewer-btn" id="hudEditUndoBtn" data-i18n="viewer.undo">↶ 戻す</button>
+          <button type="button" class="viewer-btn" id="hudEditResetBtn" data-i18n="hudedit.reset">この部品を元に</button>
+          <button type="button" class="viewer-btn" id="hudEditResetAllBtn" data-i18n="hudedit.reset_all">全部を元に</button>
+        </div>
+        <button type="button" class="viewer-btn hud-edit-copy" id="hudEditCopyBtn" data-i18n="hudedit.copy">📋 値をコピー</button>
+      </div>
+    </div>
+
     <!-- QRコードで遊んでもらう（js/18-share-qr.js） -->
     <div class="pilot-setup-overlay" id="shareQrOverlay" role="dialog" aria-modal="true" aria-labelledby="shareQrTitle">
       <div class="pilot-setup-card">
@@ -583,27 +614,35 @@
     </svg>
 
     <div class="reticle-box" id="reticleBox">
-      <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
-        <path id="leftArcBg" class="arc-bg" />
-        <path id="leftArcFill" class="arc-fill" />
-        <text x="-95" y="0" class="arc-label" id="leftArcLabel">L</text>
-
-        <path id="rightArcBg" class="arc-bg" />
-        <path id="rightArcFill" class="arc-fill" />
-        <text x="95" y="0" class="arc-label" id="rightArcLabel">R</text>
-
-        <path id="bottomArcBg" class="arc-bg" />
-        <path id="bottomArcDamage" class="arc-damage" />
-        <path id="bottomArcFill" class="arc-fill" />
-      </svg>
-
-      <div class="equipped-weapon-tag left" id="leftEquippedTag">BLADE</div>
-      <div class="equipped-weapon-tag right" id="rightEquippedTag">RIFLE3B</div>
-      <div class="oor-alert left" id="leftOorAlert">OUT OF RANGE</div>
-      <div class="oor-alert right" id="rightOorAlert">OUT OF RANGE</div>
-      <div class="reload-status-tag left" id="leftReloadStatusTag">READY</div>
-      <div class="reload-status-tag right" id="rightReloadStatusTag">READY</div>
-      <div class="low-boost-alert" id="lowBoostAlert">LOW BOOST</div>
+      <!-- 左右の武器・ブーストは、まとまりごとに位置と大きさを変えられる（js/07b-hud-layout.js） -->
+      <div class="reticle-part" id="hudArmLeft">
+        <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+          <path id="leftArcBg" class="arc-bg" />
+          <path id="leftArcFill" class="arc-fill" />
+          <text x="-95" y="0" class="arc-label" id="leftArcLabel">L</text>
+        </svg>
+        <div class="equipped-weapon-tag left" id="leftEquippedTag">BLADE</div>
+        <div class="oor-alert left" id="leftOorAlert">OUT OF RANGE</div>
+        <div class="reload-status-tag left" id="leftReloadStatusTag">READY</div>
+      </div>
+      <div class="reticle-part" id="hudArmRight">
+        <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+          <path id="rightArcBg" class="arc-bg" />
+          <path id="rightArcFill" class="arc-fill" />
+          <text x="95" y="0" class="arc-label" id="rightArcLabel">R</text>
+        </svg>
+        <div class="equipped-weapon-tag right" id="rightEquippedTag">RIFLE3B</div>
+        <div class="oor-alert right" id="rightOorAlert">OUT OF RANGE</div>
+        <div class="reload-status-tag right" id="rightReloadStatusTag">READY</div>
+      </div>
+      <div class="reticle-part" id="hudBoost">
+        <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+          <path id="bottomArcBg" class="arc-bg" />
+          <path id="bottomArcDamage" class="arc-damage" />
+          <path id="bottomArcFill" class="arc-fill" />
+        </svg>
+        <div class="low-boost-alert" id="lowBoostAlert">LOW BOOST</div>
+      </div>
 
       <div class="reticle-orbit"></div>
       <div class="reticle-ring"></div>
@@ -664,14 +703,14 @@
     </div>
 
     <div class="hud-top-right minimized" id="hudTopRight">
-      <div class="btn-row">
+      <div class="btn-row" id="hudBtnRow1">
         <button type="button" class="btn-toggle hud-collapsible" id="orbitCamBtn">LOCK CAM: AUTO</button>
         <button type="button" class="btn-toggle green hud-collapsible" id="autoFireBtn">AUTO FIRE: ON</button>
         <button type="button" class="hud-min-btn" id="netLogCopyBtn" data-i18n="net.log_btn" hidden>📋 LOG</button>
         <button type="button" class="hud-min-btn off" id="tipsToggleBtn" data-i18n-title="tips.toggle_title" data-i18n="tips.off" title="操作TIPSの表示／非表示">TIPS: OFF</button>
         <button type="button" class="hud-min-btn" id="hudMinToggleBtn" data-i18n-title="hud.toggle_title" title="上部HUDの展開／最小化">HUD ▼</button>
       </div>
-      <div class="btn-row hud-collapsible">
+      <div class="btn-row hud-collapsible" id="hudBtnRow2">
         <button type="button" class="hud-btn secondary" id="areaQuickBtn">🗺</button>
         <button type="button" class="hud-btn secondary" id="audioToggleBtn">🔊 SE: ON</button>
         <button type="button" class="hud-btn secondary" id="vibrateToggleBtn" data-i18n="btn.vibe_on">📳 振動: ON</button>
@@ -762,6 +801,9 @@
             <button type="button" class="hud-btn" id="drawerFxViewerBtn" style="width:100%;" data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
           </div>
           <div class="slider-item">
+            <button type="button" class="hud-btn" id="drawerHudEditBtn" style="width:100%;" data-i18n="hudedit.open_btn">📐 HUDエディタ</button>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="explosionLightBtn" style="width:100%;" data-i18n="drawer.explosion_light_on">💡 爆発の光: ON</button>
           </div>
           <div class="slider-item">
@@ -793,7 +835,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00271.20261223_19-47-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00272.20261223_19-49-34</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -809,35 +851,36 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
 
-  <script src="js/08-rng.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00271.20261223_19-47-11"></script>
+  <script src="js/07b-hud-layout.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00272.20261223_19-49-34"></script>
 </body>
 </html>

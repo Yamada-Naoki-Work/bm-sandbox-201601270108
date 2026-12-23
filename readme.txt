@@ -1,3 +1,10 @@
+Ver.1.02.00272.20261223_19-49-34
+- New developer tool: HUD editor. Open it from the main menu (Share & more) or from Settings, Dev tab. The game is paused while it is open and the real HUD stays on screen.
+- 13 parts can be adjusted: weapons, boost, lock text, mech gauge, compass, action notice, radio, timer, SWAP, name and emblem, top buttons, respawn countdown, killer info. Drag to move, pinch or use the slider to resize, and set the resting opacity between 20% and 80%.
+- Portrait and landscape have separate layouts. Parts that switch sides with the playing hand are mirrored.
+- Changes are saved on the device and take effect in the game at once. Undo, reset one part, reset all, and copy the values as text.
+- The default layout has not changed.
+
 Ver.1.02.00271.20261223_19-47-11
 - The shield and armor rings, their connector line and the armor percentage are now always shown at 80% opacity.
 - While a value is changing, its ring blinks rapidly with a red glow.

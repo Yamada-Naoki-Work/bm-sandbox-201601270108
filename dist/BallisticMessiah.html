@@ -169,7 +169,7 @@ html, body {
 
 /* 120秒モード用：やや下方に配置した赤半透明カウントダウンタイマー＆近傍スコア・ペナルティ通知 */
 .mode120-timer-banner {
-  opacity: 0.8;
+  opacity: var(--hud-a-timer, 0.8);
   position: fixed;
   top: calc(max(10px, env(safe-area-inset-top)) + 68px + var(--ui-top-extra));
   left: 50%;
@@ -1018,6 +1018,12 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   justify-content: center;
 }
 
+/* 左右の武器・ブーストのまとまり。枠はレティクルと同じ大きさ（中の位置は中心からの距離で決める）。拡大の中心はそれぞれの弧 */
+.reticle-part { position: absolute; inset: 0; pointer-events: none; }
+#hudArmLeft { transform-origin: calc(50% - 88px) 50%; }
+#hudArmRight { transform-origin: calc(50% + 88px) 50%; }
+#hudBoost { transform-origin: 50% calc(50% + 86px); }
+
 .curved-hud-svg {
   position: absolute;
   width: 268px;
@@ -1041,7 +1047,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   fill: none;
   stroke-width: 1.6;
   stroke-linecap: round;
-  opacity: 0.2;
+  opacity: var(--hud-a-weapon, 0.2);
   transition: stroke 0.12s ease;
 }
 #leftArcFill, #rightArcFill { stroke: rgb(var(--c-green-500)); }
@@ -1058,9 +1064,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   pointer-events: none;
   z-index: 6;
 }
-.mech-gauge-line { opacity: 0.8; fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
+.mech-gauge-line { opacity: var(--hud-a-gauge, 0.8); fill: none; stroke: rgb(var(--c-sky-200)); stroke-width: 1; }
 .mech-gauge-line.shade { stroke: rgb(var(--c-slate-950)); stroke-width: 3; }
-.mech-gauge-dot { opacity: 0.8; fill: rgb(var(--c-sky-200)); }
+.mech-gauge-dot { opacity: var(--hud-a-gauge, 0.8); fill: rgb(var(--c-sky-200)); }
 body.killcam .mech-gauge { visibility: hidden !important; }
 
 .armor-arc-bg {
@@ -1076,7 +1082,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   stroke: rgb(var(--c-orange-500));
   stroke-width: 1.6;
   stroke-linecap: round;
-  opacity: 0.8;
+  opacity: var(--hud-a-gauge, 0.8);
   transition: stroke 0.12s ease;
 }
 .armor-arc-fill.low-armor-blink {
@@ -1094,7 +1100,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   stroke-width: 2.5;
   stroke-linejoin: round;
   paint-order: stroke;
-  opacity: 0.8;
+  opacity: var(--hud-a-gauge, 0.8);
   transition: fill 0.15s ease;
 }
 .armor-arc-pct.low {
@@ -1145,7 +1151,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   font-size: 9px;
   font-weight: 900;
   fill: rgb(var(--c-slate-300));
-  fill-opacity: 0.25;   /* 0.8 × 0.25 = 0.2 */
+  fill-opacity: calc(var(--hud-a-weapon, 0.2) / 0.8);   /* 0.8 を掛けて、ふだんの濃さになる */
   text-anchor: middle;
   dominant-baseline: central;
   letter-spacing: 0.05em;
@@ -1167,7 +1173,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   background: rgba(var(--c-panel-bg), 0.18);
   border: 1px solid rgba(var(--c-slate-400), 0.18);
   color: rgb(var(--c-slate-50));
-  opacity: 0.2;
+  opacity: var(--hud-a-weapon, 0.2);
   text-shadow: 0 1px 2px rgba(var(--c-black), 0.95);
   white-space: nowrap;
   pointer-events: none;
@@ -1583,7 +1589,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .reticle-cross::after  { left: 50%; top: 45px; bottom: 45px; width: 1px; transform: translateX(-50%); }
 
 .reticle-tag {
-  opacity: 0.8;
+  opacity: var(--hud-a-locktag, 0.8);
   position: absolute;
   top: calc(50% + 36px);   /* 中央の円（.reticle-ring、半径 32px）の外縁のすぐ下 */
   left: 50%;
@@ -1607,7 +1613,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   --comms-font: 14px;
   /* 暗い光彩は不透明寄りに濃くして、白い背景の上でも読めるようにする */
   --comms-glow: 0 0 1px rgb(var(--c-slate-950)), 0 0 2px rgb(var(--c-slate-950)), 0 0 3px rgba(var(--c-slate-950), 0.95), 0 0 5px rgba(var(--c-slate-950), 0.9), 0 0 8px rgba(var(--c-slate-950), 0.75), 0 0 12px rgba(var(--c-slate-950), 0.5);
-  opacity: 0.8;
+  opacity: var(--hud-a-comms, 0.8);
   position: absolute;
   top: var(--comms-top);
   left: 50%;
@@ -1688,7 +1694,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .pilot-badge-pilot { font-size: 10px; font-weight: 700; color: rgb(var(--c-slate-300)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pilot-badge-mech { font-size: 12.5px; font-weight: 900; letter-spacing: 0.03em; color: rgb(var(--c-white)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pilot-badge-dock {
-  opacity: 0.8;
+  opacity: var(--hud-a-badge, 0.8);
   /* 画面下部のバージョン表記（position: fixed）と同じ基準で置く。ゲーム画面の大きさの報告がずれても、バージョン表記が見えていれば一緒に見える */
   position: fixed;
   bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
@@ -1766,7 +1772,7 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 
 .action-toast {
   /* レティクルの上（中心から 112px 上が下端）。HUD の最小化に関係なく常に出す */
-  opacity: 0.8;
+  opacity: var(--hud-a-toast, 0.8);
   position: absolute;
   bottom: calc(50% + 112px);
   left: 50%;
@@ -1788,7 +1794,6 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 }
 
 .hud-top-right {
-  opacity: 0.8;
   position: absolute;
   top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ui-top-extra));
   right: max(10px, env(safe-area-inset-right, 0px));
@@ -1798,6 +1803,11 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
   gap: 6px;
   z-index: 20;
 }
+
+/* 設定の引き出しは動かさず、ボタンの列だけを動かす（js/07b-hud-layout.js）。拡大の中心は列全体の右上 */
+.hud-top-right .btn-row { opacity: var(--hud-a-buttons, 0.8); transform-origin: 100% 0; }
+#hudBtnRow2 { transform-origin: 100% -34px; }
+.hud-top-right .tuning-drawer { opacity: 0.8; }
 
 .hud-top-right.minimized .hud-collapsible { display: none; }
 .hud-top-right.minimized .tuning-drawer { display: none; }
@@ -2059,7 +2069,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   gap: 2px;
   overflow: hidden;
   touch-action: none;
-  opacity: 0.8;
+  opacity: var(--hud-a-swap, 0.8);
   transition: transform 0.1s ease, border-color 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease, opacity 0.14s ease;
 }
 .center-swap-btn:active {
@@ -2352,10 +2362,11 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 
 /* 撃破〜再出撃の待機（js/game/15c-respawn-view.js）。不透明度は HUD の上限 0.8。
    中央（-LOCK ON- が出るあたり）に赤い -ENGAGE READY- とカウントダウン。メサイアに撃破されたら画面下に相手の情報 */
-.respawn-view { position: absolute; inset: 0; pointer-events: none; z-index: 14; opacity: 0.8; }
+.respawn-view { position: absolute; inset: 0; pointer-events: none; z-index: 14; }
 .respawn-view.hidden { display: none; }
 .respawn-engage {
   /* 縦画面: 行動の通知（.action-toast、下端が中心から 112px 上・高さ約 24px）のすぐ上に置く（下の機体に被らないように） */
+  opacity: var(--hud-a-engage, 0.8);
   position: absolute; left: 0; right: 0; bottom: calc(50% + 142px);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
   color: rgb(var(--c-red-500));
@@ -2366,6 +2377,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
 .respawn-engage-title { font-size: 20px; font-weight: 900; letter-spacing: 0.04em; }
 .respawn-countdown { line-height: 1; font-size: 17px;   /* 大きさは JS が上の文字と同じ幅に合わせる（fitRespawnCountdown） */ font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
 .killer-info {
+  opacity: var(--hud-a-killer, 0.8);
   position: absolute; left: 50%; transform: translateX(-50%);
   bottom: calc(env(safe-area-inset-bottom, 0px) + 150px);   /* 下の SWAP ボタン・自分の名前と重ならない高さ */
   display: flex; flex-direction: column; align-items: center; gap: 4px;
@@ -2504,6 +2516,35 @@ body.killcam .reticle-box { visibility: hidden; }
 @media (orientation: landscape) {
   .viewer-top { right: auto; width: min(420px, calc(100vw - 330px)); padding-left: calc(10px + env(safe-area-inset-left, 0px)); border-radius: 0 0 10px 0; }
   .viewer-panel { left: auto; top: 0; width: 320px; overflow-y: auto; justify-content: flex-end; justify-content: safe flex-end; padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
+}
+
+/* HUDエディタ（js/game/16d-hud-editor.js）。本物の HUD を出したまま、枠と操作パネルを重ねる */
+.hud-edit-overlay { position: fixed; inset: 0; z-index: 80; display: none; color: rgb(var(--c-white)); -webkit-user-select: none; user-select: none; }
+.hud-edit-overlay.open { display: block; }
+.hud-edit-stage { position: absolute; inset: 0; touch-action: none; }
+.hud-edit-boxes { position: absolute; inset: 0; pointer-events: none; }
+.hud-edit-box { position: absolute; box-sizing: border-box; border: 1px dashed rgba(var(--c-sky-200), 0.7); border-radius: 6px; }
+.hud-edit-box.edited { border-color: rgb(var(--c-pink-400)); }
+.hud-edit-box.on { border: 2px solid rgb(var(--c-amber-400)); background: rgba(var(--c-amber-400), 0.1); }
+.hud-edit-panel { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 7px; padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px)); background: rgba(var(--c-panel-bg), 0.92); }
+.hud-edit-panel.far { bottom: auto; top: 0; padding: calc(8px + env(safe-area-inset-top, 0px) + var(--ui-top-extra)) 10px 10px; }
+.hud-edit-overlay.dragging .hud-edit-panel, .hud-edit-overlay.preview .hud-edit-panel, .hud-edit-overlay.preview .hud-edit-boxes { visibility: hidden; }
+.hud-edit-side { flex: 1.2; font-size: 14px; font-weight: 900; color: rgb(var(--c-amber-400)); }
+.hud-edit-pos { flex: 1.8; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: pre; }
+.hud-edit-axis { display: flex; align-items: center; gap: 8px; height: 32px; font-size: 12px; font-weight: 800; }
+.hud-edit-axis span { flex: none; width: 46px; color: rgb(var(--c-slate-300)); }
+.hud-edit-axis input { flex: 1; min-width: 0; height: 30px; }
+.hud-edit-axis b { flex: none; width: 52px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
+.hud-edit-copy { flex: none; border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.4); }
+.hud-edit #viewport > *:not(#threeCanvas):not(#overlay2d):not(#respawnView):not(#mode120TimerBanner):not(#commsHud):not(#mechGauge):not(#reticleBox):not(#actionToast):not(#pilotBadgeDock):not(#hudTopRight):not(.hud-bottom):not(#buildVersionFooter):not(#hudEditOverlay),
+.hud-edit .hint-bar, .hud-edit .hud-collapsible { display: none !important; }
+.hud-edit .mode120-timer-banner { display: flex; }
+.hud-edit .low-boost-alert { opacity: 0.8; }
+.hud-edit .respawn-view { display: none; }
+.hud-edit.hud-edit-respawn .respawn-view { display: block; }
+@media (orientation: landscape) {
+  .hud-edit-panel, .hud-edit-panel.far { top: 0; bottom: 0; left: auto; right: 0; width: 310px; overflow-y: auto; justify-content: center; justify-content: safe center; padding: 8px calc(10px + env(safe-area-inset-right, 0px)) 8px 10px; }
+  .hud-edit-panel.far { left: 0; right: auto; padding: 8px 10px 8px calc(10px + env(safe-area-inset-left, 0px)); }
 }
   </style>
 </head>
@@ -2672,7 +2713,7 @@ body.killcam .reticle-box { visibility: hidden; }
 
     <!-- 撃破〜再出撃の待機（js/game/15c-respawn-view.js）: 中央に -ENGAGE READY- とカウントダウン、メサイアに撃破されたら画面下に相手の情報 -->
     <div class="respawn-view hidden" id="respawnView" aria-live="polite">
-      <div class="respawn-engage">
+      <div class="respawn-engage" id="respawnEngage">
         <div class="respawn-engage-title" data-i18n="respawn.engage_ready">-ENGAGE READY-</div>
         <div class="respawn-countdown" id="respawnCountdown">03.00s</div>
       </div>
@@ -2763,6 +2804,7 @@ body.killcam .reticle-box { visibility: hidden; }
           <button type="button" class="menu-area-btn" id="menuNetSpikeQrBtn" data-i18n="menu.netspike_btn">通信検証ページのQR</button>
           <button type="button" class="menu-area-btn" id="menuViewerBtn" disabled data-wait-load data-i18n="viewer.open_btn">🧍 モデル・モーションビューワー</button>
           <button type="button" class="menu-area-btn" id="menuFxViewerBtn" disabled data-wait-load data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
+          <button type="button" class="menu-area-btn" id="menuHudEditBtn" disabled data-wait-load data-i18n="hudedit.open_btn">📐 HUDエディタ</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -3045,6 +3087,36 @@ body.killcam .reticle-box { visibility: hidden; }
       </div>
     </div>
 
+    <!-- HUDエディタ（js/game/16d-hud-editor.js）: 開発者向け。本物の HUD の上に枠を重ねる -->
+    <div class="hud-edit-overlay" id="hudEditOverlay" role="dialog" aria-modal="true" aria-label="HUD editor">
+      <div class="hud-edit-boxes" id="hudEditBoxes"></div>
+      <div class="hud-edit-stage" id="hudEditStage"></div>
+      <div class="hud-edit-panel" id="hudEditPanel">
+        <div class="viewer-row">
+          <span class="hud-edit-side" id="hudEditSide">縦画面</span>
+          <button type="button" class="viewer-btn" id="hudEditHandBtn">✋ 右手</button>
+          <button type="button" class="viewer-btn" id="hudEditPreviewBtn" data-i18n="hudedit.preview">👁 見る</button>
+          <button type="button" class="viewer-btn" id="hudEditCloseBtn" data-i18n="common.close">閉じる</button>
+        </div>
+        <div class="viewer-bones" id="hudEditParts"></div>
+        <label class="hud-edit-axis"><span data-i18n="hudedit.size">大きさ</span><input type="range" id="hudEditScale" min="0.5" max="2" step="0.05" value="1"><b id="hudEditScaleVal">×1.00</b></label>
+        <label class="hud-edit-axis"><span data-i18n="hudedit.alpha">濃さ</span><input type="range" id="hudEditAlpha" min="0.2" max="0.8" step="0.05" value="0.8"><b id="hudEditAlphaVal">80%</b></label>
+        <div class="viewer-row">
+          <button type="button" class="viewer-btn" data-nudge="-1,0">◀</button>
+          <button type="button" class="viewer-btn" data-nudge="0,-1">▲</button>
+          <button type="button" class="viewer-btn" data-nudge="0,1">▼</button>
+          <button type="button" class="viewer-btn" data-nudge="1,0">▶</button>
+          <span class="hud-edit-pos" id="hudEditPos">x 0  y 0</span>
+        </div>
+        <div class="viewer-row">
+          <button type="button" class="viewer-btn" id="hudEditUndoBtn" data-i18n="viewer.undo">↶ 戻す</button>
+          <button type="button" class="viewer-btn" id="hudEditResetBtn" data-i18n="hudedit.reset">この部品を元に</button>
+          <button type="button" class="viewer-btn" id="hudEditResetAllBtn" data-i18n="hudedit.reset_all">全部を元に</button>
+        </div>
+        <button type="button" class="viewer-btn hud-edit-copy" id="hudEditCopyBtn" data-i18n="hudedit.copy">📋 値をコピー</button>
+      </div>
+    </div>
+
     <!-- QRコードで遊んでもらう（js/18-share-qr.js） -->
     <div class="pilot-setup-overlay" id="shareQrOverlay" role="dialog" aria-modal="true" aria-labelledby="shareQrTitle">
       <div class="pilot-setup-card">
@@ -3202,27 +3274,35 @@ body.killcam .reticle-box { visibility: hidden; }
     </svg>
 
     <div class="reticle-box" id="reticleBox">
-      <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
-        <path id="leftArcBg" class="arc-bg" />
-        <path id="leftArcFill" class="arc-fill" />
-        <text x="-95" y="0" class="arc-label" id="leftArcLabel">L</text>
-
-        <path id="rightArcBg" class="arc-bg" />
-        <path id="rightArcFill" class="arc-fill" />
-        <text x="95" y="0" class="arc-label" id="rightArcLabel">R</text>
-
-        <path id="bottomArcBg" class="arc-bg" />
-        <path id="bottomArcDamage" class="arc-damage" />
-        <path id="bottomArcFill" class="arc-fill" />
-      </svg>
-
-      <div class="equipped-weapon-tag left" id="leftEquippedTag">BLADE</div>
-      <div class="equipped-weapon-tag right" id="rightEquippedTag">RIFLE3B</div>
-      <div class="oor-alert left" id="leftOorAlert">OUT OF RANGE</div>
-      <div class="oor-alert right" id="rightOorAlert">OUT OF RANGE</div>
-      <div class="reload-status-tag left" id="leftReloadStatusTag">READY</div>
-      <div class="reload-status-tag right" id="rightReloadStatusTag">READY</div>
-      <div class="low-boost-alert" id="lowBoostAlert">LOW BOOST</div>
+      <!-- 左右の武器・ブーストは、まとまりごとに位置と大きさを変えられる（js/07b-hud-layout.js） -->
+      <div class="reticle-part" id="hudArmLeft">
+        <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+          <path id="leftArcBg" class="arc-bg" />
+          <path id="leftArcFill" class="arc-fill" />
+          <text x="-95" y="0" class="arc-label" id="leftArcLabel">L</text>
+        </svg>
+        <div class="equipped-weapon-tag left" id="leftEquippedTag">BLADE</div>
+        <div class="oor-alert left" id="leftOorAlert">OUT OF RANGE</div>
+        <div class="reload-status-tag left" id="leftReloadStatusTag">READY</div>
+      </div>
+      <div class="reticle-part" id="hudArmRight">
+        <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+          <path id="rightArcBg" class="arc-bg" />
+          <path id="rightArcFill" class="arc-fill" />
+          <text x="95" y="0" class="arc-label" id="rightArcLabel">R</text>
+        </svg>
+        <div class="equipped-weapon-tag right" id="rightEquippedTag">RIFLE3B</div>
+        <div class="oor-alert right" id="rightOorAlert">OUT OF RANGE</div>
+        <div class="reload-status-tag right" id="rightReloadStatusTag">READY</div>
+      </div>
+      <div class="reticle-part" id="hudBoost">
+        <svg class="curved-hud-svg" viewBox="-134 -134 268 268">
+          <path id="bottomArcBg" class="arc-bg" />
+          <path id="bottomArcDamage" class="arc-damage" />
+          <path id="bottomArcFill" class="arc-fill" />
+        </svg>
+        <div class="low-boost-alert" id="lowBoostAlert">LOW BOOST</div>
+      </div>
 
       <div class="reticle-orbit"></div>
       <div class="reticle-ring"></div>
@@ -3283,14 +3363,14 @@ body.killcam .reticle-box { visibility: hidden; }
     </div>
 
     <div class="hud-top-right minimized" id="hudTopRight">
-      <div class="btn-row">
+      <div class="btn-row" id="hudBtnRow1">
         <button type="button" class="btn-toggle hud-collapsible" id="orbitCamBtn">LOCK CAM: AUTO</button>
         <button type="button" class="btn-toggle green hud-collapsible" id="autoFireBtn">AUTO FIRE: ON</button>
         <button type="button" class="hud-min-btn" id="netLogCopyBtn" data-i18n="net.log_btn" hidden>📋 LOG</button>
         <button type="button" class="hud-min-btn off" id="tipsToggleBtn" data-i18n-title="tips.toggle_title" data-i18n="tips.off" title="操作TIPSの表示／非表示">TIPS: OFF</button>
         <button type="button" class="hud-min-btn" id="hudMinToggleBtn" data-i18n-title="hud.toggle_title" title="上部HUDの展開／最小化">HUD ▼</button>
       </div>
-      <div class="btn-row hud-collapsible">
+      <div class="btn-row hud-collapsible" id="hudBtnRow2">
         <button type="button" class="hud-btn secondary" id="areaQuickBtn">🗺</button>
         <button type="button" class="hud-btn secondary" id="audioToggleBtn">🔊 SE: ON</button>
         <button type="button" class="hud-btn secondary" id="vibrateToggleBtn" data-i18n="btn.vibe_on">📳 振動: ON</button>
@@ -3381,6 +3461,9 @@ body.killcam .reticle-box { visibility: hidden; }
             <button type="button" class="hud-btn" id="drawerFxViewerBtn" style="width:100%;" data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
           </div>
           <div class="slider-item">
+            <button type="button" class="hud-btn" id="drawerHudEditBtn" style="width:100%;" data-i18n="hudedit.open_btn">📐 HUDエディタ</button>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="explosionLightBtn" style="width:100%;" data-i18n="drawer.explosion_light_on">💡 爆発の光: ON</button>
           </div>
           <div class="slider-item">
@@ -3412,7 +3495,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00271.20261223_19-47-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00272.20261223_19-49-34</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3709,6 +3792,36 @@ const BM_TEXTS = {
     'hud.ready': 'READY',
     'hud.reloading': 'RELOADING…',
     'hud.toggle_title': '上部HUDの展開／最小化',
+    'hudedit.alpha': '濃さ',
+    'hudedit.changes': '変更点',
+    'hudedit.copied': 'コピーしました',
+    'hudedit.copy': '📋 値をコピー',
+    'hudedit.hand_left': '✋ 左手',
+    'hudedit.hand_right': '✋ 右手',
+    'hudedit.landscape': '横画面',
+    'hudedit.no_change': 'まだ何も変えていません',
+    'hudedit.open_btn': '📐 HUDエディタ',
+    'hudedit.p_badge': '名前とエンブレム',
+    'hudedit.p_boost': 'ブースト',
+    'hudedit.p_buttons': '右上のボタン',
+    'hudedit.p_comms': '通話',
+    'hudedit.p_compass': 'コンパス',
+    'hudedit.p_engage': '再出撃の表示',
+    'hudedit.p_gauge': '自機ゲージ',
+    'hudedit.p_killer': '撃破者の表示',
+    'hudedit.p_locktag': 'ロック中の文字',
+    'hudedit.p_swap': 'SWAP',
+    'hudedit.p_timer': '残り時間',
+    'hudedit.p_toast': '行動の通知',
+    'hudedit.p_weapon': '左右の武器',
+    'hudedit.portrait': '縦画面',
+    'hudedit.preview': '👁 見る',
+    'hudedit.reset': 'この部品を元に',
+    'hudedit.reset_all': '全部を元に',
+    'hudedit.sample_name': '通話の相手',
+    'hudedit.sample_text': '通話の文字はここに出ます\n2行まで表示します',
+    'hudedit.size': '大きさ',
+    'hudedit.title': 'HUDエディタ',
     'intro.notice_body': 'このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。',
     'intro.notice_title': '注意',
     'intro.tap_to_start': 'TAP TO START',
@@ -4239,6 +4352,36 @@ const BM_TEXTS = {
     'hud.ready': 'READY',
     'hud.reloading': 'RELOADING…',
     'hud.toggle_title': 'Expand / minimize top HUD',
+    'hudedit.alpha': 'Opacity',
+    'hudedit.changes': 'Changes',
+    'hudedit.copied': 'Copied',
+    'hudedit.copy': '📋 Copy values',
+    'hudedit.hand_left': '✋ Left',
+    'hudedit.hand_right': '✋ Right',
+    'hudedit.landscape': 'Landscape',
+    'hudedit.no_change': 'Nothing changed yet',
+    'hudedit.open_btn': '📐 HUD editor',
+    'hudedit.p_badge': 'Name & emblem',
+    'hudedit.p_boost': 'Boost',
+    'hudedit.p_buttons': 'Top buttons',
+    'hudedit.p_comms': 'Radio',
+    'hudedit.p_compass': 'Compass',
+    'hudedit.p_engage': 'Respawn count',
+    'hudedit.p_gauge': 'Mech gauge',
+    'hudedit.p_killer': 'Killer info',
+    'hudedit.p_locktag': 'Lock text',
+    'hudedit.p_swap': 'SWAP',
+    'hudedit.p_timer': 'Timer',
+    'hudedit.p_toast': 'Action notice',
+    'hudedit.p_weapon': 'Weapons',
+    'hudedit.portrait': 'Portrait',
+    'hudedit.preview': '👁 View',
+    'hudedit.reset': 'Reset part',
+    'hudedit.reset_all': 'Reset all',
+    'hudedit.sample_name': 'Speaker',
+    'hudedit.sample_text': 'Radio messages appear here\nup to two lines',
+    'hudedit.size': 'Size',
+    'hudedit.title': 'HUD editor',
     'intro.notice_body': 'This app is a prototype under development. Please do not distribute it to anyone outside ILCA.',
     'intro.notice_title': 'Notice',
     'intro.tap_to_start': 'TAP TO START',
@@ -4595,7 +4738,8 @@ const BM_TEXT_SECTIONS = [
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'call.hq_start_test', 'call.hq_start_120', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']]
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
+  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
@@ -5158,11 +5302,134 @@ function updateHudChange(v, value, minRate, dt, wrap = 0) {
   return v.k;
 }
 // 値が変わっていないときの濃さと上限のあいだを k で混ぜる
-function hudChangeAlpha(k) {
-  return HUD_ALPHA_IDLE + (HUD_ALPHA_MAX - HUD_ALPHA_IDLE) * k;
+function hudChangeAlpha(k, idle = HUD_ALPHA_IDLE) {
+  return idle + (HUD_ALPHA_MAX - idle) * k;
 }
   </script>
 
+  <script>
+// ============================================================================
+// 07b-hud-layout.js
+// HUD の部品ごとの位置・大きさ・濃さ（縦画面と横画面で別々）
+//  - 正本は下の HUD_LAYOUT_BASE（変えた部品だけを書く。空なら css・各描画処理の元の配置のまま）
+//  - HUDエディタ（js/game/16d-hud-editor.js）で変えた分は、この端末の localStorage に差分として保存し、正本に重ねる
+//  - x, y: 元の位置からのずれ（px。右・下が正）、s: 大きさ（倍率）、a: ふだんの濃さ（HUD_ALPHA_MIN〜HUD_ALPHA_MAX。値が変わっているあいだは常に HUD_ALPHA_MAX）
+//    mirror の部品は、左手で操作しているとき x が左右反転する。左右の武器（weapon）は x が外向き
+// 部品を足すとき: HUD_PARTS に1行足し、css の opacity を var(--hud-a-<key>, 元の値) にし、docs/texts.md に hudedit.p_<key> を足す
+// 主な定義: HUD_LAYOUT_BASE, HUD_PARTS, hudLayout, getHudPart, hudIdleAlpha, applyHudLayout, syncHudLayout, setHudPart, saveHudLayout, loadHudLayout
+// ============================================================================
+'use strict';
+
+const HUD_LAYOUT_BASE = {
+  portrait: {},
+  landscape: {}
+};
+
+// a: 元の濃さ。els: 動かす要素（canvas・SVG の中に描く部品は空。描画側が getHudPart を読む）
+// ax, ay: 元の css が transform: translate(-50%) で中央に寄せている割合（[縦画面, 横画面]）。大きさを変えても中心がずれないように打ち消す
+const HUD_PARTS = [
+  { key: 'weapon', a: 0.2, els: ['hudArmLeft', 'hudArmRight'] },
+  { key: 'boost', a: 0.2, els: ['hudBoost'] },
+  { key: 'locktag', a: 0.8, els: ['reticleTag'], ax: [0.5, 0.5] },
+  { key: 'gauge', a: 0.8, els: [], mirror: true },
+  { key: 'compass', a: 0.2, els: [] },
+  { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
+  { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },
+  { key: 'timer', a: 0.8, els: ['mode120TimerBanner'], ax: [0.5, 0.5] },
+  { key: 'swap', a: 0.8, els: ['centerSwapBtn'], ax: [0, 0.5], mirror: true },
+  { key: 'badge', a: 0.8, els: ['pilotBadgeDock'], ax: [0.5, 0], mirror: true },
+  { key: 'buttons', a: 0.8, els: ['hudBtnRow1', 'hudBtnRow2'] },
+  { key: 'engage', a: 0.8, els: ['respawnEngage'] },
+  { key: 'killer', a: 0.8, els: ['killerInfo'], ax: [0.5, 0.5], ay: [0, 0.5] }
+];
+const HUD_PART_BY_KEY = Object.fromEntries(HUD_PARTS.map((p) => [p.key, p]));
+const HUD_SCALE_MIN = 0.5, HUD_SCALE_MAX = 2, HUD_OFFSET_MAX = 2000;
+const HUD_LAYOUT_KEY = 'bm.hudLayout.v1';
+
+const hudLayout = { over: { portrait: {}, landscape: {} }, landscape: false, hand: 'RIGHT', applied: '' };
+
+function getHudBase(key, landscape = hudLayout.landscape) {
+  return { x: 0, y: 0, s: 1, a: HUD_PART_BY_KEY[key].a, ...(HUD_LAYOUT_BASE[landscape ? 'landscape' : 'portrait'][key] || {}) };
+}
+function getHudPart(key, landscape = hudLayout.landscape) {
+  return { ...getHudBase(key, landscape), ...(hudLayout.over[landscape ? 'landscape' : 'portrait'][key] || {}) };
+}
+// x の向き（左手の操作で左右が反転する部品は -1）。縦画面では自機ゲージだけが手で左右に入れ替わる
+function getHudSign(key, landscape = hudLayout.landscape, hand = hudLayout.hand) {
+  return HUD_PART_BY_KEY[key].mirror && hand === 'LEFT' && (landscape || key === 'gauge') ? -1 : 1;
+}
+const hudAlphaNow = Object.fromEntries(HUD_PARTS.map((p) => [p.key, p.a]));
+function hudIdleAlpha(key) { return hudAlphaNow[key]; }
+
+function cleanHudPart(v) {
+  const num = (n, lo, hi, step) => Math.round(Math.min(hi, Math.max(lo, n)) / step) * step;
+  const fix = (n) => Number(n.toFixed(2));
+  return {
+    x: fix(num(v.x, -HUD_OFFSET_MAX, HUD_OFFSET_MAX, 1)), y: fix(num(v.y, -HUD_OFFSET_MAX, HUD_OFFSET_MAX, 1)),
+    s: fix(num(v.s, HUD_SCALE_MIN, HUD_SCALE_MAX, 0.05)), a: fix(num(v.a, HUD_ALPHA_MIN, HUD_ALPHA_MAX, 0.05))
+  };
+}
+// 値を変えて画面に反映する（保存は saveHudLayout）。正本と同じになったら差分から消す
+function setHudPart(key, change, landscape = hudLayout.landscape) {
+  const base = getHudBase(key, landscape), v = cleanHudPart({ ...getHudPart(key, landscape), ...change });
+  const map = hudLayout.over[landscape ? 'landscape' : 'portrait'];
+  if (Object.keys(v).every((k) => v[k] === base[k])) delete map[key]; else map[key] = v;
+  applyHudLayout();
+}
+
+function applyHudLayout() {
+  const i = hudLayout.landscape ? 1 : 0;
+  for (const p of HUD_PARTS) {
+    const v = getHudPart(p.key), sign = getHudSign(p.key);
+    hudAlphaNow[p.key] = v.a;
+    if (v.a === p.a) document.documentElement.style.removeProperty(`--hud-a-${p.key}`);
+    else document.documentElement.style.setProperty(`--hud-a-${p.key}`, v.a);
+    const moved = v.x !== 0 || v.y !== 0 || v.s !== 1;
+    p.els.forEach((id, n) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const x = v.x * (p.key === 'weapon' && n === 0 ? -1 : sign);
+      const cx = p.ax ? p.ax[i] : 0, cy = p.ay ? p.ay[i] : 0;
+      const pct = (c) => `${(-c * 100 * (1 - v.s)).toFixed(3)}%`;
+      // transform とは別の translate / scale を使う（css・JS の transform による演出と重ねられる）
+      el.style.translate = moved ? `calc(${x}px + ${pct(cx)}) calc(${v.y}px + ${pct(cy)})` : '';
+      el.style.scale = v.s !== 1 ? String(v.s) : '';
+    });
+  }
+  hudLayout.applied = `${hudLayout.landscape}|${hudLayout.hand}`;
+}
+// 画面の向き・操作している手が変わったら当て直す（17-main-loop.js が毎フレーム呼ぶ）
+function syncHudLayout(landscape, hand) {
+  if (hudLayout.applied === `${landscape}|${hand}`) return;
+  hudLayout.landscape = landscape;
+  hudLayout.hand = hand;
+  applyHudLayout();
+}
+
+function parseHudOverrides(saved) {
+  const out = { portrait: {}, landscape: {} };
+  for (const side of Object.keys(out)) {
+    const map = saved && typeof saved === 'object' && saved[side];
+    if (!map || typeof map !== 'object') continue;
+    for (const [key, v] of Object.entries(map)) {
+      if (!(key in HUD_PART_BY_KEY) || !v || !['x', 'y', 's', 'a'].every((k) => Number.isFinite(v[k]))) continue;
+      out[side][key] = cleanHudPart(v);
+    }
+  }
+  return out;
+}
+function saveHudLayout() {
+  try {
+    const o = hudLayout.over;
+    if (Object.keys(o.portrait).length + Object.keys(o.landscape).length) localStorage.setItem(HUD_LAYOUT_KEY, JSON.stringify(o));
+    else localStorage.removeItem(HUD_LAYOUT_KEY);
+  } catch (_) {}
+}
+function loadHudLayout() {
+  try { hudLayout.over = parseHudOverrides(JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY) || 'null')); } catch (_) {}
+}
+loadHudLayout();
+  </script>
   <script>
 // ============================================================================
 // 08-rng.js
@@ -5857,13 +6124,13 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcPct.style.filter = isArmorChanging ? RING_CHANGE_GLOW : 'none';
 }
 
-// 円環のゲージの濃さと点滅: ふだんから HUD_ALPHA_MAX。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
+// 円環のゲージの濃さと点滅: ふだんは HUD_ALPHA_MAX（07b-hud-layout.js の gauge）。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
 const RING_BLINK_INTERVAL = 0.05;       // 明 → 暗 → 明 … の間隔（秒）
 const RING_DAMAGE_HOLD = ARMOR_HOLD_ON_DAMAGE;   // 減ったあと点滅を続ける時間（秒）
 const RING_CHANGE_GLOW = [1, 2, 3].map(() => hudGlowFilter('red-500')).join(' ');   // 光彩の強さは共通なので、重ねて強くする
 function applyRingChangeBlink(state, changing, dt, bgEl, fillEl, empty) {
   state.blink = changing ? (state.blink || 0) + dt : 0;
-  const alpha = changing && Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? HUD_ALPHA_MIN : HUD_ALPHA_MAX;
+  const alpha = !changing ? hudIdleAlpha('gauge') : Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? HUD_ALPHA_MIN : HUD_ALPHA_MAX;
   fillEl.style.opacity = empty ? '0' : alpha;
   fillEl.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   fillEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
@@ -5957,7 +6224,7 @@ function updateCurvedReticleHUD(
 
   leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
-  leftArcFill.style.opacity = leftChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  leftArcFill.style.opacity = leftChanging ? HUD_ALPHA_MAX : hudIdleAlpha('weapon');
   leftArcFill.style.strokeWidth = leftChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   leftArcFill.style.filter = leftChanging ? hudGlowFilter(leftOutOfRange ? 'orange-500' : (leftReady ? 'green-500' : 'red-500')) : 'none';
   leftArcLabel.style.fillOpacity = leftChanging ? '1' : '';
@@ -5966,7 +6233,7 @@ function updateCurvedReticleHUD(
 
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
-  rightArcFill.style.opacity = rightChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  rightArcFill.style.opacity = rightChanging ? HUD_ALPHA_MAX : hudIdleAlpha('weapon');
   rightArcFill.style.strokeWidth = rightChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   rightArcFill.style.filter = rightChanging ? hudGlowFilter(rightOutOfRange ? 'orange-500' : (rightReady ? 'green-500' : 'red-500')) : 'none';
   rightArcLabel.style.fillOpacity = rightChanging ? '1' : '';
@@ -6009,7 +6276,7 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.add('overheat');
   } else if (isLowBoost) {
     bottomArcFill.style.stroke = bmCss('red-500');
-    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : hudIdleAlpha('boost');
     bottomArcFill.style.strokeWidth = boostChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
     bottomArcFill.style.filter = boostChanging ? hudGlowFilter('red-500') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
@@ -6021,7 +6288,7 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.add('active');
   } else {
     bottomArcFill.style.stroke = bmCss('sky-400');
-    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : hudIdleAlpha('boost');
     bottomArcFill.style.strokeWidth = boostChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
     bottomArcFill.style.filter = boostChanging ? hudGlowFilter('sky-400') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
@@ -34832,6 +35099,7 @@ const COMPASS_TICK_COUNT = 60;
 const COMPASS_VISIBLE_HALF_DEG = 58;   // これより正面から外れた目盛りは描かない（円環の後ろ側）
 const COMPASS_FRONT_TOP_Y = 34;        // 円環の最前面（正面）の目盛り上端の画面Y(px)
 const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失基準）の間の画面距離(px)
+const COMPASS_PIVOT_Y = 18;            // 大きさを変えるときの中心（正面の目盛り上端から下へ px）
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 // 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
@@ -35098,6 +35366,13 @@ function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false, outL = fa
   ctx.restore();
 }
 
+// コンパスが画面に占める範囲（HUDエディタの枠。16d-hud-editor.js）
+function getCompassRect(cssW) {
+  const v = getHudPart('compass'), half = Math.min(cssW / 2, 230 * Math.tan((COMPASS_VISIBLE_HALF_DEG * Math.PI) / 180)) - 8;
+  const cx = cssW * layoutState.currentReticleFracX + v.x, cy = COMPASS_FRONT_TOP_Y + getCompassTopOffset() + COMPASS_PIVOT_Y + v.y;
+  return { x: cx - half * v.s, y: cy - 34 * v.s, w: half * 2 * v.s, h: 66 * v.s };
+}
+
 function drawCompassRing(ctx, cssW) {
   camera.getWorldDirection(_compassDir);
   if (Math.hypot(_compassDir.x, _compassDir.z) < 1e-4) return;
@@ -35112,7 +35387,14 @@ function drawCompassRing(ctx, cssW) {
   ctx.save();
   const compassDt = THREE.MathUtils.clamp(simTime - compassChange.time, 0, 0.1);
   compassChange.time = simTime;
-  ctx.globalAlpha = hudChangeAlpha(updateHudChange(compassChange, headingDeg, 3, compassDt, 360));   // 方位が変わっているあいだは濃く
+  const layout = getHudPart('compass');   // 位置・大きさ・濃さ（07b-hud-layout.js）
+  if (layout.x || layout.y || layout.s !== 1) {
+    const py = COMPASS_FRONT_TOP_Y + getCompassTopOffset() + COMPASS_PIVOT_Y;
+    ctx.translate(cx + layout.x, py + layout.y);
+    ctx.scale(layout.s, layout.s);
+    ctx.translate(-cx, -py);
+  }
+  ctx.globalAlpha = hudChangeAlpha(updateHudChange(compassChange, headingDeg, 3, compassDt, 360), layout.a);   // 方位が変わっているあいだは濃く
   ctx.lineCap = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -35383,13 +35665,15 @@ function updateMechGauge(cssW, cssH) {
   const target = lastHandedSide === 'LEFT' ? 1 : -1;
   if (!mechGaugeView.side) mechGaugeView.side = target;
   mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
-  const s = mechGaugeView.side, r = SHIELD_ARC_RADIUS, dir = s < 0 ? -1 : 1;
+  const layout = getHudPart('gauge');   // 位置・大きさ（07b-hud-layout.js）
+  const s = mechGaugeView.side, r = SHIELD_ARC_RADIUS * layout.s;
   const mx = (_mgV.x * 0.5 + 0.5) * cssW, my = (-_mgV.y * 0.5 + 0.5) * cssH;
   const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
   const pad = r + MECH_GAUGE_MARGIN;
   const ax = mx + s * body, ay = my;
-  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + r), pad, cssW - pad);
-  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG, pad, cssH - pad);
+  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_RADIUS) - s * layout.x, pad, cssW - pad);
+  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG + layout.y, pad, cssH - pad);
+  const dir = (layout.x || layout.y ? cx - ax : s) < 0 ? -1 : 1;
   const ex = cx - dir * r;                                                  // 円環の縁
   const bx = dir > 0 ? Math.min(ax + MECH_GAUGE_DIAG, ex) : Math.max(ax - MECH_GAUGE_DIAG, ex);
   const f = (v) => v.toFixed(1);
@@ -35398,7 +35682,7 @@ function updateMechGauge(cssW, cssH) {
   mechGaugeLineShade.setAttribute('d', d);
   mechGaugeDot.setAttribute('cx', f(ax));
   mechGaugeDot.setAttribute('cy', f(ay));
-  mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})`);
+  mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})${layout.s !== 1 ? ` scale(${layout.s})` : ''}`);
 }
 
 function drawOverlay2D() {
@@ -38022,7 +38306,7 @@ function pickViewerJoint(x, y) {
 }
 
 // ---------------------------------------------------------------- コピー
-async function copyViewerText(text, btn) {
+async function copyTextToClipboard(text) {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {
     const ta = document.createElement('textarea');
@@ -38031,6 +38315,10 @@ async function copyViewerText(text, btn) {
     try { ta.select(); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (_) {}
     ta.remove();
   }
+  return ok;
+}
+async function copyViewerText(text) {
+  const ok = await copyTextToClipboard(text);
   const msg = viewerEl('viewerCopyMsg');
   msg.textContent = ok ? tx('viewer.copied', { text: text.split('\n')[0] }) : tx('viewer.copy_fail');
   msg.classList.add('show');
@@ -38168,7 +38456,7 @@ function syncViewerPose() {
 
 function openModelViewer(mode = 'motion') {
   const V = modelViewer;
-  if (V.open || netMatch.active) return;
+  if (V.open || hudEditor.open || netMatch.active) return;
   cancelActiveInput();
   cancelRadialSwapSession();
   if (!V.scene) buildViewerScene();
@@ -38556,6 +38844,416 @@ function renderViewerFx() {
 }
 
 // ============================================================================
+// 16d-hud-editor.js
+// HUDエディタ（開発者向け。メインメニューの「共有・その他」と、⚙ 設定 →「開発」から開く）
+//  - 開いているあいだゲームは止まり、本物の HUD をそのまま画面に出す（ふだん出ていない部品は見本を出す）
+//  - 部品を指で動かし、2本指かスライダーで大きさ、スライダーで濃さを変える。縦画面と横画面は別々（端末を回すと切り替わる）
+//  - 変えた値はすぐ保存され、実際のゲームにも効く。書き出しは 07b-hud-layout.js の HUD_LAYOUT_BASE にそのまま貼れる形
+//  - クロスヘア（円と十字）は照準の位置・つかまえる範囲そのものなので、ここでは動かせない
+// 部品の一覧と値の扱いは 07b-hud-layout.js
+// 主な定義: hudEditor, HUD_EDIT_BOX, openHudEditor, closeHudEditor, updateHudEditorFrame, buildHudLayoutExport
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const hudEditor = {
+  open: false, sel: 'weapon', preview: false,
+  boxes: [],                      // { key, sx: 指の横の動きに対する x の向き, x, y, w, h }
+  undo: [], pointers: new Map(), drag: null, saved: null, panelFar: false
+};
+// 枠の大きさを測る要素（部品ごと。[要素の並び] が枠1つ。コンパスは描画の寸法から求める）
+const HUD_EDIT_BOX = {
+  weapon: [['leftArcBg', 'leftArcLabel', 'leftEquippedTag', 'leftReloadStatusTag'], ['rightArcBg', 'rightArcLabel', 'rightEquippedTag', 'rightReloadStatusTag']],
+  boost: [['bottomArcBg', 'lowBoostAlert']],
+  locktag: [['reticleTag']],
+  gauge: [['mechGaugeRing']],
+  toast: [['actionToast']],
+  comms: [['commsHud']],
+  timer: [['mode120TimerBanner']],
+  swap: [['centerSwapBtn']],
+  badge: [['pilotBadgeDock']],
+  buttons: [['hudBtnRow1']],
+  engage: [['respawnEngage']],
+  killer: [['killerInfo']]
+};
+const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品。選んだときだけ見本を出す
+const HUD_EDIT_TOUCH_MIN = 44;
+const hudEditEl = (id) => document.getElementById(id);
+const hudEditLabel = (key) => tx(`hudedit.p_${key}`);
+
+// ---------------------------------------------------------------- 開く・閉じる
+function openHudEditor() {
+  const E = hudEditor;
+  if (E.open || modelViewer.open || netMatch.active) return;
+  cancelActiveInput();
+  cancelRadialSwapSession();
+  E.saved = {
+    hand: lastHandedSide, frac: layoutState.currentReticleFracX, landscape: layoutState.isLandscape,
+    reticleClass: reticleBox.className, tagText: reticleTag.textContent, tagClass: reticleTag.className,
+    commsClass: commsHud.className, name: commsName.textContent, nameClass: commsName.className, text: commsText.textContent,
+    killer: killerInfoEl.innerHTML, killerClass: killerInfoEl.className, count: respawnCountEl.textContent, countSize: respawnCountEl.style.fontSize,
+    cam: { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov }, spring: Object.fromEntries(HUD_EDIT_CAM_KEYS.map((k) => [k, springCam[k]])),
+    rig: { pos: playerRig.root.position.clone(), yaw: playerRig.root.rotation.y, visible: playerRig.root.visible },
+    bodyClass: ['killcam', 'respawn-screen'].filter((c) => document.body.classList.contains(c))
+  };
+  E.open = true;
+  E.preview = false; E.undo = []; E.drag = null; E.pointers.clear();
+  document.body.classList.remove(...E.saved.bodyClass);
+  document.body.classList.add('hud-edit');
+  // 見本
+  reticleBox.className = 'reticle-box';
+  reticleTag.className = 'reticle-tag'; reticleTag.textContent = tx('lock.capturing_tag', { pct: 50 });
+  commsHud.className = 'comms-hud';
+  commsName.className = 'comms-name'; commsName.textContent = tx('hudedit.sample_name');
+  commsText.textContent = tx('hudedit.sample_text');
+  killerInfoEl.className = 'killer-info';
+  killerInfoEl.querySelector('.killer-emblem').innerHTML = pilotEmblemSvg(pilotProfile ? pilotProfile.emblem : 0);
+  killerInfoEl.querySelector('.killer-pilot').textContent = 'PILOT';
+  killerInfoEl.querySelector('.killer-mech').textContent = 'MESSIAH';
+  killerInfoEl.querySelector('.killer-weapon').textContent = WEAPONS.AR.name;
+  respawnCountEl.textContent = '03.00s';
+  hudEditEl('hudEditOverlay').classList.add('open');
+  settleHudRings(1, 1);
+  selectHudPart(E.sel);
+  fitRespawnCountdown();
+  updateHudEditorFrame(0);
+}
+function closeHudEditor() {
+  const E = hudEditor, S = E.saved;
+  if (!E.open) return;
+  endHudDrag();
+  E.open = false;
+  E.pointers.clear();
+  hudEditEl('hudEditOverlay').classList.remove('open');
+  document.body.classList.remove('hud-edit', 'hud-edit-respawn');
+  document.body.classList.add(...S.bodyClass);
+  reticleBox.className = S.reticleClass;
+  reticleTag.className = S.tagClass; reticleTag.textContent = S.tagText;
+  commsHud.className = S.commsClass;
+  commsName.className = S.nameClass; commsName.textContent = S.name; commsText.textContent = S.text;
+  killerInfoEl.innerHTML = S.killer; killerInfoEl.className = S.killerClass;
+  respawnCountEl.textContent = S.count; respawnCountEl.style.fontSize = S.countSize;
+  lastHandedSide = S.hand;
+  if (S.landscape === layoutState.isLandscape) { layoutState.currentReticleFracX = S.frac; Object.assign(springCam, S.spring); }
+  camera.position.copy(S.cam.pos); camera.quaternion.copy(S.cam.quat); camera.fov = S.cam.fov;
+  playerRig.root.position.copy(S.rig.pos); playerRig.root.rotation.y = S.rig.yaw; playerRig.root.visible = S.rig.visible;
+  syncHudLayout(layoutState.isLandscape, lastHandedSide);
+  syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
+  if (gameModeState.screen !== 'PLAYING') { ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height); }
+  respawnView.band = null;   // 部品の位置が変わったので、機体を入れる範囲を測り直す（15c-respawn-view.js）
+  settleHudRings(mech.hp / mech.maxHp, mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0);
+  simAccumulator = 0;
+  resizeViewport();
+}
+
+// 見本の値との切り替えを「値が変わった」とみなして点滅させない
+function settleHudRings(armor, shield) {
+  syncArmorHudImmediate(armor);
+  shieldHudState.prev = shield; shieldHudState.hold = 0;
+  updateArmorArcHUD(armor, 0); updateShieldArcHUD(shield, 0);
+}
+
+// ---------------------------------------------------------------- 毎フレーム（ゲームの代わりに stepFrame が呼ぶ）
+function updateHudEditorFrame(dt) {
+  const E = hudEditor;
+  const { w, h } = getViewportSize();
+  placeHudEditCamera(w, h);
+  syncHudLayout(layoutState.isLandscape, lastHandedSide);
+  syncPilotBadge(true, layoutState.isLandscape, lastHandedSide);
+  updateArmorArcHUD(1, dt);
+  updateShieldArcHUD(1, dt);
+  updateCurvedReticleHUD(1, true, false, 1, true, false, 1, false, false);
+  renderer.render(scene, camera);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height);
+  ctx2d.save();
+  ctx2d.scale(dpr, dpr);
+  drawCompassRing(ctx2d, w);
+  ctx2d.restore();
+  updateMechGauge(w, h);
+  measureHudBoxes(w);
+  drawHudBoxes();
+  const side = layoutState.isLandscape ? 'landscape' : 'portrait';
+  if (hudEditEl('hudEditOverlay').dataset.side !== side) { hudEditEl('hudEditOverlay').dataset.side = side; placeHudEditPanel(); syncHudEditUi(); }
+}
+
+// カメラはふだんの追従カメラの位置に置く（メニューから開いても、自機と自機ゲージが試合中と同じ所に見える）
+const HUD_EDIT_CAM_KEYS = ['currentShoulder', 'lookLateralFactor', 'camDistScale', 'camHeightBase', 'stableZoom'];
+function placeHudEditCamera(w, h) {
+  const L = getTargetHandedLayout(w, h);
+  layoutState.isLandscape = L.isLandscape;
+  layoutState.currentReticleFracX = layoutState.targetReticleFracX = L.reticleFracX;
+  Object.assign(springCam, { currentShoulder: L.shoulder, lookLateralFactor: L.lookLateralFactor, camDistScale: L.camDistScale, camHeightBase: L.camHeight, stableZoom: 0 });
+  const f = computeCameraFrame(mech.yaw, mech.pitch, L.shoulder);
+  camera.fov = currentBaseFov;
+  camera.position.copy(f.baseCam);
+  camera.lookAt(f.freeLook);
+  applyCameraReticleViewOffset(w, h);
+  camera.updateMatrixWorld();
+  playerRig.root.position.copy(mech.pos);
+  playerRig.root.rotation.y = mech.yaw;
+  playerRig.root.visible = !mech.isDestroyed;
+}
+
+function measureHudBoxes(w) {
+  const E = hudEditor;
+  E.boxes = [];
+  for (const p of HUD_PARTS) {
+    if (HUD_EDIT_RESPAWN.includes(p.key) && !HUD_EDIT_RESPAWN.includes(E.sel)) continue;
+    if (p.key === 'compass') {
+      const r = getCompassRect(w);
+      E.boxes.push({ key: p.key, sx: 1, ...r });
+      continue;
+    }
+    HUD_EDIT_BOX[p.key].forEach((ids, n) => {
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (const id of ids) {
+        const el = hudEditEl(id);
+        if (!el || el.style.visibility === 'hidden') continue;
+        const r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) continue;
+        x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+      }
+      if (x1 > x0) E.boxes.push({ key: p.key, sx: p.key === 'weapon' && n === 0 ? -1 : getHudSign(p.key), x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+    });
+  }
+}
+
+function drawHudBoxes() {
+  const E = hudEditor, host = hudEditEl('hudEditBoxes');
+  while (host.children.length < E.boxes.length) host.appendChild(document.createElement('div'));
+  [...host.children].forEach((el, i) => {
+    const b = E.boxes[i];
+    el.hidden = !b;
+    if (!b) return;
+    const v = hudLayout.over[layoutState.isLandscape ? 'landscape' : 'portrait'][b.key];
+    el.className = `hud-edit-box${b.key === E.sel ? ' on' : ''}${v ? ' edited' : ''}`;
+    el.style.left = `${b.x - 4}px`; el.style.top = `${b.y - 4}px`; el.style.width = `${b.w + 8}px`; el.style.height = `${b.h + 8}px`;
+  });
+}
+
+// ---------------------------------------------------------------- 操作
+function selectHudPart(key) {
+  hudEditor.sel = key;
+  document.body.classList.toggle('hud-edit-respawn', HUD_EDIT_RESPAWN.includes(key));
+  measureHudBoxes(getViewportSize().w);
+  placeHudEditPanel();
+  syncHudEditUi();
+}
+// 操作パネルは、選んだ部品と反対側へ置く（縦画面は上下、横画面は左右）
+function placeHudEditPanel() {
+  const E = hudEditor, { w, h } = getViewportSize(), bs = E.boxes.filter((b) => b.key === E.sel);
+  if (bs.length) {
+    const c = layoutState.isLandscape
+      ? bs.reduce((a, b) => a + b.x + b.w / 2, 0) / bs.length / w
+      : bs.reduce((a, b) => a + b.y + b.h / 2, 0) / bs.length / h;
+    if (c > 0.52) E.panelFar = true; else if (c < 0.48) E.panelFar = false;
+  }
+  hudEditEl('hudEditPanel').classList.toggle('far', E.panelFar);
+}
+function pushHudUndo() {
+  const s = JSON.stringify(hudLayout.over);
+  if (hudEditor.undo[hudEditor.undo.length - 1] !== s) hudEditor.undo.push(s);
+  if (hudEditor.undo.length > 100) hudEditor.undo.shift();
+}
+// 1回の操作のあと: 何も変わっていなければ「戻す」の記録を捨て、保存する
+function commitHudEdit() {
+  const u = hudEditor.undo;
+  if (u.length && u[u.length - 1] === JSON.stringify(hudLayout.over)) u.pop();
+  saveHudLayout();
+  syncHudEditUi();
+}
+// 指・ボタンの動き（px）を、部品の中心が画面の外へ出ない範囲に収めて当てる
+function moveHudPart(from, box, dx, dy) {
+  const { w, h } = getViewportSize(), m = 16, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+  const lim = (d, c, size) => Math.min(Math.max(size - m - c, 0), Math.max(Math.min(m - c, 0), d));
+  setHudPart(hudEditor.sel, { x: from.x + lim(dx, cx, w) * box.sx, y: from.y + lim(dy, cy, h) });
+}
+
+function hitHudBox(px, py) {
+  let best = null, bestScore = Infinity;
+  for (const b of hudEditor.boxes) {
+    const ex = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.w) / 2), ey = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.h) / 2);
+    if (px < b.x - ex || px > b.x + b.w + ex || py < b.y - ey || py > b.y + b.h + ey) continue;
+    const score = b.key === hudEditor.sel ? -1 : b.w * b.h;   // 重なっているときは、選んでいる部品 → 小さい部品の順
+    if (score < bestScore) { best = b; bestScore = score; }
+  }
+  return best;
+}
+function endHudDrag() {
+  const E = hudEditor;
+  if (!E.drag) return;
+  const changed = E.drag.moved;
+  E.drag = null;
+  hudEditEl('hudEditOverlay').classList.remove('dragging');
+  if (!changed) return;
+  commitHudEdit();
+  measureHudBoxes(getViewportSize().w);
+  placeHudEditPanel();
+}
+function onHudEditDown(e) {
+  const E = hudEditor;
+  if (E.preview) { setHudEditPreview(false); return; }
+  E.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { hudEditEl('hudEditStage').setPointerCapture(e.pointerId); } catch (_) {}
+  if (E.pointers.size === 1) {
+    const b = hitHudBox(e.clientX, e.clientY);
+    if (!b) return;
+    if (b.key !== E.sel) selectHudPart(b.key);
+    E.drag = { box: { ...b }, x: e.clientX, y: e.clientY, from: getHudPart(b.key), moved: false };
+  } else if (E.pointers.size === 2) {
+    // 2本指: 選んでいる部品の大きさ
+    const [p, q] = [...E.pointers.values()];
+    E.drag = { pinch: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), from: getHudPart(E.sel), moved: Boolean(E.drag && E.drag.moved) };
+  }
+}
+function onHudEditMove(e) {
+  const E = hudEditor, p = E.pointers.get(e.pointerId), D = E.drag;
+  if (!p) return;
+  p.x = e.clientX; p.y = e.clientY;
+  if (!D) return;
+  const dx = e.clientX - D.x, dy = e.clientY - D.y;
+  let dist = 0;
+  if (D.pinch) { const [a, b] = [...E.pointers.values()]; if (!b) return; dist = Math.hypot(a.x - b.x, a.y - b.y); }
+  if (!D.moved) {
+    if (D.pinch ? Math.abs(dist - D.pinch) < 6 : Math.hypot(dx, dy) < 4) return;   // 触れただけでは動かさない
+    pushHudUndo();
+    D.moved = true;
+  }
+  hudEditEl('hudEditOverlay').classList.add('dragging');
+  if (D.pinch) setHudPart(E.sel, { s: D.from.s * dist / D.pinch });
+  else moveHudPart(D.from, D.box, dx, dy);
+  syncHudEditValues();
+}
+function onHudEditUp(e) {
+  const E = hudEditor;
+  if (!E.pointers.delete(e.pointerId)) return;
+  if (E.drag && (E.drag.pinch || E.pointers.size === 0)) endHudDrag();
+}
+function setHudEditPreview(on) {
+  hudEditor.preview = on;
+  hudEditEl('hudEditOverlay').classList.toggle('preview', on);
+}
+
+// ---------------------------------------------------------------- 表示
+function syncHudEditValues() {
+  const v = getHudPart(hudEditor.sel);
+  hudEditEl('hudEditScale').value = v.s;
+  hudEditEl('hudEditAlpha').value = v.a;
+  hudEditEl('hudEditScaleVal').textContent = `×${v.s.toFixed(2)}`;
+  hudEditEl('hudEditAlphaVal').textContent = `${Math.round(v.a * 100)}%`;
+  hudEditEl('hudEditPos').textContent = `x ${v.x}  y ${v.y}`;
+}
+function syncHudEditUi() {
+  const E = hudEditor, land = layoutState.isLandscape, over = hudLayout.over[land ? 'landscape' : 'portrait'];
+  hudEditEl('hudEditSide').textContent = tx(land ? 'hudedit.landscape' : 'hudedit.portrait');
+  hudEditEl('hudEditHandBtn').textContent = lastHandedSide === 'LEFT' ? tx('hudedit.hand_left') : tx('hudedit.hand_right');
+  const host = hudEditEl('hudEditParts');
+  if (!host.children.length) {
+    for (const p of HUD_PARTS) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.part = p.key;
+      host.appendChild(b);
+    }
+  }
+  for (const b of host.children) {
+    b.className = `viewer-chip${b.dataset.part === E.sel ? ' on' : ''}${over[b.dataset.part] ? ' edited' : ''}`;
+    b.textContent = hudEditLabel(b.dataset.part);
+    if (b.dataset.part === E.sel && b.scrollIntoView) {
+      const r = b.offsetLeft - host.offsetLeft;
+      if (r < host.scrollLeft || r + b.offsetWidth > host.scrollLeft + host.clientWidth) host.scrollLeft = r - 40;
+    }
+  }
+  hudEditEl('hudEditUndoBtn').disabled = !E.undo.length;
+  hudEditEl('hudEditResetBtn').disabled = !over[E.sel];
+  hudEditEl('hudEditResetAllBtn').disabled = !Object.keys(over).length;
+  syncHudEditValues();
+}
+
+// ---------------------------------------------------------------- 書き出し
+function buildHudLayoutExport() {
+  const sides = [['portrait', tx('hudedit.portrait')], ['landscape', tx('hudedit.landscape')]];
+  const changes = [], code = [];
+  for (const [side, label] of sides) {
+    const land = side === 'landscape', rows = [];
+    for (const p of HUD_PARTS) {
+      const v = getHudPart(p.key, land), b = getHudBase(p.key, land), d = { x: 0, y: 0, s: 1, a: p.a };
+      const diff = Object.keys(d).filter((k) => v[k] !== d[k]);
+      if (diff.length) rows.push(`    ${p.key}: { ${diff.map((k) => `${k}: ${v[k]}`).join(', ')} }`);
+      if (hudLayout.over[side][p.key]) changes.push(`- ${label} ${hudEditLabel(p.key)}: ` + Object.keys(d).filter((k) => v[k] !== b[k]).map((k) => `${k} ${b[k]} → ${v[k]}`).join(', '));
+    }
+    code.push(`  ${side}: {${rows.length ? `\n${rows.join(',\n')}\n  ` : ''}}`);
+  }
+  if (!changes.length) return '';
+  const { w, h } = getViewportSize();
+  return `BallisticMessiah ${tx('hudedit.title')}（${getParamBuildLabel()}、${Math.round(w)}×${Math.round(h)}）\n\n` +
+    `■ js/07b-hud-layout.js\nconst HUD_LAYOUT_BASE = {\n${code.join(',\n')}\n};\n\n■ ${tx('hudedit.changes')}\n${changes.join('\n')}\n`;
+}
+
+// ---------------------------------------------------------------- 操作の配線
+(function wireHudEditor() {
+  const E = hudEditor;
+  const on = (id, fn) => hudEditEl(id).addEventListener('click', fn);
+  on('menuHudEditBtn', openHudEditor);
+  on('drawerHudEditBtn', openHudEditor);
+  on('hudEditCloseBtn', closeHudEditor);
+  on('hudEditPreviewBtn', () => setHudEditPreview(true));
+  on('hudEditHandBtn', () => {
+    lastHandedSide = lastHandedSide === 'LEFT' ? 'RIGHT' : 'LEFT';
+    resizeViewport();
+    updateHudEditorFrame(0);
+    placeHudEditPanel();
+    syncHudEditUi();
+  });
+  hudEditEl('hudEditParts').addEventListener('click', (e) => { if (e.target.dataset.part) selectHudPart(e.target.dataset.part); });
+  for (const [id, k] of [['hudEditScale', 's'], ['hudEditAlpha', 'a']]) {
+    const el = hudEditEl(id);
+    let editing = false;
+    el.addEventListener('input', () => {
+      if (!editing) { pushHudUndo(); editing = true; }
+      setHudPart(E.sel, { [k]: Number(el.value) });
+      syncHudEditValues();
+    });
+    el.addEventListener('change', () => { editing = false; commitHudEdit(); });
+  }
+  // 1px ずつ動かす（押し続けると続けて動く）
+  document.querySelectorAll('#hudEditPanel [data-nudge]').forEach((b) => {
+    const [dx, dy] = b.dataset.nudge.split(',').map(Number);
+    let timer = 0;
+    const step = () => {
+      measureHudBoxes(getViewportSize().w);
+      const box = E.boxes.filter((x) => x.key === E.sel).pop();   // 左右の武器は右側を基準（x は外向き）
+      if (box) moveHudPart(getHudPart(E.sel), box, dx, dy);
+      syncHudEditValues();
+    };
+    const stop = () => { if (!timer) return; clearTimeout(timer); timer = 0; commitHudEdit(); };
+    const repeat = () => { step(); timer = setTimeout(repeat, 40); };
+    b.addEventListener('pointerdown', () => { stop(); pushHudUndo(); step(); timer = setTimeout(repeat, 400); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, stop);
+    b.addEventListener('contextmenu', (e) => e.preventDefault());
+  });
+  on('hudEditUndoBtn', () => {
+    if (!E.undo.length) return;
+    hudLayout.over = parseHudOverrides(JSON.parse(E.undo.pop()));
+    applyHudLayout(); saveHudLayout(); syncHudEditUi();
+  });
+  on('hudEditResetBtn', () => { pushHudUndo(); setHudPart(E.sel, getHudBase(E.sel)); commitHudEdit(); });
+  on('hudEditResetAllBtn', () => { pushHudUndo(); hudLayout.over[layoutState.isLandscape ? 'landscape' : 'portrait'] = {}; applyHudLayout(); commitHudEdit(); });
+  on('hudEditCopyBtn', (e) => {
+    const text = buildHudLayoutExport(), btn = e.currentTarget;
+    const say = (msg) => { btn.textContent = msg; setTimeout(() => { btn.textContent = tx('hudedit.copy'); }, 1600); };
+    if (!text) { say(tx('hudedit.no_change')); return; }
+    copyTextToClipboard(text).then((ok) => say(ok ? tx('hudedit.copied') : tx('viewer.copy_fail')));
+  });
+  const stage = hudEditEl('hudEditStage');
+  stage.addEventListener('pointerdown', onHudEditDown);
+  stage.addEventListener('pointermove', onHudEditMove);
+  stage.addEventListener('pointerup', onHudEditUp);
+  stage.addEventListener('pointercancel', onHudEditUp);
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+})();
+
+// ============================================================================
 // 17-main-loop.js
 // メインループ（固定ステップの stepFrame/animate）・ウォッチドッグ・起動
 // 主な定義: SIM_HZ, SIM_DT, MAX_SIM_STEPS_PER_FRAME, lastFrameTime, lastTickWallMs, simAccumulator, simTime, simTick, resetMatchClock, stepFrame, animate, watchdogId
@@ -38594,6 +39292,7 @@ function stepFrame(now) {
 
   try {
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
+    if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
     updateLocalInput(now);
     simAccumulator += frameDt;
     let steps = 0;
@@ -38609,6 +39308,7 @@ function stepFrame(now) {
     if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
+    syncHudLayout(layoutState.isLandscape, lastHandedSide);   // HUD の位置・大きさ（js/07b-hud-layout.js）
     applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
@@ -38704,6 +39404,7 @@ const GAME_PARTS = [
   'js/game/16-app-ui.js',
   'js/game/16b-model-viewer.js',
   'js/game/16c-effect-viewer.js',
+  'js/game/16d-hud-editor.js',
   'js/game/17-main-loop.js'
 ];
 

@@ -642,3 +642,38 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.redeploy_done | 再展開完了・戦闘再開 | Redeploy complete - combat resumed |
 | fb.enemy_grenade | ⚠ 敵の榴弾発射！着弾範囲 半径{r}m に警戒 | ⚠ Enemy grenade! Beware blast radius {r} m |
 | fb.grenade_throw | GRENADE 投擲！着弾範囲 半径{r}m | GRENADE thrown! Blast radius {r} m |
+
+## HUDエディタ（開発者向け）
+
+| キー | ja | en |
+|---|---|---|
+| hudedit.open_btn | 📐 HUDエディタ | 📐 HUD editor |
+| hudedit.title | HUDエディタ | HUD editor |
+| hudedit.portrait | 縦画面 | Portrait |
+| hudedit.landscape | 横画面 | Landscape |
+| hudedit.hand_right | ✋ 右手 | ✋ Right |
+| hudedit.hand_left | ✋ 左手 | ✋ Left |
+| hudedit.preview | 👁 見る | 👁 View |
+| hudedit.size | 大きさ | Size |
+| hudedit.alpha | 濃さ | Opacity |
+| hudedit.reset | この部品を元に | Reset part |
+| hudedit.reset_all | 全部を元に | Reset all |
+| hudedit.copy | 📋 値をコピー | 📋 Copy values |
+| hudedit.copied | コピーしました | Copied |
+| hudedit.no_change | まだ何も変えていません | Nothing changed yet |
+| hudedit.changes | 変更点 | Changes |
+| hudedit.sample_name | 通話の相手 | Speaker |
+| hudedit.sample_text | 通話の文字はここに出ます\n2行まで表示します | Radio messages appear here\nup to two lines |
+| hudedit.p_weapon | 左右の武器 | Weapons |
+| hudedit.p_boost | ブースト | Boost |
+| hudedit.p_locktag | ロック中の文字 | Lock text |
+| hudedit.p_gauge | 自機ゲージ | Mech gauge |
+| hudedit.p_compass | コンパス | Compass |
+| hudedit.p_toast | 行動の通知 | Action notice |
+| hudedit.p_comms | 通話 | Radio |
+| hudedit.p_timer | 残り時間 | Timer |
+| hudedit.p_swap | SWAP | SWAP |
+| hudedit.p_badge | 名前とエンブレム | Name & emblem |
+| hudedit.p_buttons | 右上のボタン | Top buttons |
+| hudedit.p_engage | 再出撃の表示 | Respawn count |
+| hudedit.p_killer | 撃破者の表示 | Killer info |

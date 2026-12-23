@@ -590,7 +590,7 @@ function pickViewerJoint(x, y) {
 }
 
 // ---------------------------------------------------------------- コピー
-async function copyViewerText(text, btn) {
+async function copyTextToClipboard(text) {
   let ok = false;
   try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {
     const ta = document.createElement('textarea');
@@ -599,6 +599,10 @@ async function copyViewerText(text, btn) {
     try { ta.select(); ta.setSelectionRange(0, text.length); ok = document.execCommand('copy'); } catch (_) {}
     ta.remove();
   }
+  return ok;
+}
+async function copyViewerText(text) {
+  const ok = await copyTextToClipboard(text);
   const msg = viewerEl('viewerCopyMsg');
   msg.textContent = ok ? tx('viewer.copied', { text: text.split('\n')[0] }) : tx('viewer.copy_fail');
   msg.classList.add('show');
@@ -736,7 +740,7 @@ function syncViewerPose() {
 
 function openModelViewer(mode = 'motion') {
   const V = modelViewer;
-  if (V.open || netMatch.active) return;
+  if (V.open || hudEditor.open || netMatch.active) return;
   cancelActiveInput();
   cancelRadialSwapSession();
   if (!V.scene) buildViewerScene();

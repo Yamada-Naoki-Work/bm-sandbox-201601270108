@@ -33,6 +33,7 @@ js/03-texts-data.js         画面表示テキスト ja/en と tx()（自動生�
 js/06-weapons-data.js       武器・装備・敵榴弾の数値（自動生成。元は docs/weapons.md）
 js/06b-mech-params-data.js  機体の動きの数値 MECH_PARAMS（自動生成。元は docs/mech-params.md）
 js/07-hud-alpha.js          HUD透明度の範囲（20〜80%）と補正関数 hudAlpha()
+js/07b-hud-layout.js        HUDの部品ごとの位置・大きさ・濃さ（正本は HUD_LAYOUT_BASE。縦画面・横画面で別々）
 js/08-rng.js                乱数（simRandom: 勝敗に関わる・試合のシードで決まる / fxRandom: 見た目だけ）
 js/10-audio.js              効果音
 js/11-dom-refs.js           DOM要素の参照
@@ -82,6 +83,7 @@ js/game/15b-net-match.js    対人VS の試合中の同期（ホスト権威・�
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/16b-model-viewer.js モデル・モーションビューワー（開発者向け。フリーカメラ・コマ送り・ポーズ・名前のコピー）
 js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。ゲームの関数でエフェクトを出し、コマ送りで見る）
+js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
 readme.txt                    リリースノート（バージョン履歴。新しい順）
@@ -129,6 +131,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   コマンドは数値と文字列だけにします（通信でそのまま送るため）。タップ位置など画面演出だけに使う値は `cmd.ui` に入れます（通信では送らない）。
 - **機体の姿勢の計算は `applyPlayerRigPose`・`applyRivalRigPose`・`applyGroundEnemyLegPose`・`updateDroneRigVisual` に書きます。** モデル・モーションビューワー（`16b-model-viewer.js`）が同じ関数を使うので、直した動きはビューワーにもそのまま出ます。動きの種類を足したら `VIEWER_MESSIAH_MOTIONS` などにも1行足します。
 - **エフェクトの種類を足したら、エフェクトビューワーの `VIEWER_EFFECTS`（`16c-effect-viewer.js`）にも1行足します。** 場面に置いたままにする部品（使い回しの枠）を増やしたときは `isViewerFxPart` と `clearViewerFx` にも足します。
+- **HUD の位置・大きさ・ふだんの濃さは `js/07b-hud-layout.js` の `HUD_LAYOUT_BASE` で変えます**（HUDエディタの書き出しをそのまま貼る）。HUD の部品を足したら `HUD_PARTS` に1行足し、濃さは css の `var(--hud-a-<キー>, 元の値)` か `hudIdleAlpha('<キー>')` を使います。
 - 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
 - **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。
   編集したら `python build.py` を実行してください（`js/06-weapons-data.js` と `dist/` が作り直されます）。

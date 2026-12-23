@@ -61,6 +61,6 @@ function updateHudChange(v, value, minRate, dt, wrap = 0) {
   return v.k;
 }
 // 値が変わっていないときの濃さと上限のあいだを k で混ぜる
-function hudChangeAlpha(k) {
-  return HUD_ALPHA_IDLE + (HUD_ALPHA_MAX - HUD_ALPHA_IDLE) * k;
+function hudChangeAlpha(k, idle = HUD_ALPHA_IDLE) {
+  return idle + (HUD_ALPHA_MAX - idle) * k;
 }

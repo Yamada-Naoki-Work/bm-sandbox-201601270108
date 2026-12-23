@@ -204,6 +204,7 @@ const COMPASS_TICK_COUNT = 60;
 const COMPASS_VISIBLE_HALF_DEG = 58;   // これより正面から外れた目盛りは描かない（円環の後ろ側）
 const COMPASS_FRONT_TOP_Y = 34;        // 円環の最前面（正面）の目盛り上端の画面Y(px)
 const COMPASS_RING_RISE_PX = 34;       // 正面と地平線（円環の消失基準）の間の画面距離(px)
+const COMPASS_PIVOT_Y = 18;            // 大きさを変えるときの中心（正面の目盛り上端から下へ px）
 const COMPASS_CARDINALS = { 0: 'N', 90: 'E', 180: 'S', 270: 'W' };
 const _compassDir = new THREE.Vector3();
 // 上部の UI の基準位置（安全領域＋iPhone 全画面のぼかし分。css の .ui-top-probe）。画面の向きや大きさが変わったら測り直す
@@ -470,6 +471,13 @@ function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false, outL = fa
   ctx.restore();
 }
 
+// コンパスが画面に占める範囲（HUDエディタの枠。16d-hud-editor.js）
+function getCompassRect(cssW) {
+  const v = getHudPart('compass'), half = Math.min(cssW / 2, 230 * Math.tan((COMPASS_VISIBLE_HALF_DEG * Math.PI) / 180)) - 8;
+  const cx = cssW * layoutState.currentReticleFracX + v.x, cy = COMPASS_FRONT_TOP_Y + getCompassTopOffset() + COMPASS_PIVOT_Y + v.y;
+  return { x: cx - half * v.s, y: cy - 34 * v.s, w: half * 2 * v.s, h: 66 * v.s };
+}
+
 function drawCompassRing(ctx, cssW) {
   camera.getWorldDirection(_compassDir);
   if (Math.hypot(_compassDir.x, _compassDir.z) < 1e-4) return;
@@ -484,7 +492,14 @@ function drawCompassRing(ctx, cssW) {
   ctx.save();
   const compassDt = THREE.MathUtils.clamp(simTime - compassChange.time, 0, 0.1);
   compassChange.time = simTime;
-  ctx.globalAlpha = hudChangeAlpha(updateHudChange(compassChange, headingDeg, 3, compassDt, 360));   // 方位が変わっているあいだは濃く
+  const layout = getHudPart('compass');   // 位置・大きさ・濃さ（07b-hud-layout.js）
+  if (layout.x || layout.y || layout.s !== 1) {
+    const py = COMPASS_FRONT_TOP_Y + getCompassTopOffset() + COMPASS_PIVOT_Y;
+    ctx.translate(cx + layout.x, py + layout.y);
+    ctx.scale(layout.s, layout.s);
+    ctx.translate(-cx, -py);
+  }
+  ctx.globalAlpha = hudChangeAlpha(updateHudChange(compassChange, headingDeg, 3, compassDt, 360), layout.a);   // 方位が変わっているあいだは濃く
   ctx.lineCap = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
@@ -755,13 +770,15 @@ function updateMechGauge(cssW, cssH) {
   const target = lastHandedSide === 'LEFT' ? 1 : -1;
   if (!mechGaugeView.side) mechGaugeView.side = target;
   mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
-  const s = mechGaugeView.side, r = SHIELD_ARC_RADIUS, dir = s < 0 ? -1 : 1;
+  const layout = getHudPart('gauge');   // 位置・大きさ（07b-hud-layout.js）
+  const s = mechGaugeView.side, r = SHIELD_ARC_RADIUS * layout.s;
   const mx = (_mgV.x * 0.5 + 0.5) * cssW, my = (-_mgV.y * 0.5 + 0.5) * cssH;
   const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
   const pad = r + MECH_GAUGE_MARGIN;
   const ax = mx + s * body, ay = my;
-  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + r), pad, cssW - pad);
-  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG, pad, cssH - pad);
+  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_RADIUS) - s * layout.x, pad, cssW - pad);
+  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG + layout.y, pad, cssH - pad);
+  const dir = (layout.x || layout.y ? cx - ax : s) < 0 ? -1 : 1;
   const ex = cx - dir * r;                                                  // 円環の縁
   const bx = dir > 0 ? Math.min(ax + MECH_GAUGE_DIAG, ex) : Math.max(ax - MECH_GAUGE_DIAG, ex);
   const f = (v) => v.toFixed(1);
@@ -770,7 +787,7 @@ function updateMechGauge(cssW, cssH) {
   mechGaugeLineShade.setAttribute('d', d);
   mechGaugeDot.setAttribute('cx', f(ax));
   mechGaugeDot.setAttribute('cy', f(ay));
-  mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})`);
+  mechGaugeRing.setAttribute('transform', `translate(${f(cx)} ${f(cy)})${layout.s !== 1 ? ` scale(${layout.s})` : ''}`);
 }
 
 function drawOverlay2D() {

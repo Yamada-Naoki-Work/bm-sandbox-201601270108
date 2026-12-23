@@ -37,6 +37,7 @@ function stepFrame(now) {
 
   try {
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
+    if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
     updateLocalInput(now);
     simAccumulator += frameDt;
     let steps = 0;
@@ -52,6 +53,7 @@ function stepFrame(now) {
     if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
+    syncHudLayout(layoutState.isLandscape, lastHandedSide);   // HUD の位置・大きさ（js/07b-hud-layout.js）
     applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）

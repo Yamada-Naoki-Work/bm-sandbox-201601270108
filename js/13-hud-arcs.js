@@ -167,13 +167,13 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcPct.style.filter = isArmorChanging ? RING_CHANGE_GLOW : 'none';
 }
 
-// 円環のゲージの濃さと点滅: ふだんから HUD_ALPHA_MAX。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
+// 円環のゲージの濃さと点滅: ふだんは HUD_ALPHA_MAX（07b-hud-layout.js の gauge）。値が変わっているあいだは、赤い光彩を付けて激しく点滅させる
 const RING_BLINK_INTERVAL = 0.05;       // 明 → 暗 → 明 … の間隔（秒）
 const RING_DAMAGE_HOLD = ARMOR_HOLD_ON_DAMAGE;   // 減ったあと点滅を続ける時間（秒）
 const RING_CHANGE_GLOW = [1, 2, 3].map(() => hudGlowFilter('red-500')).join(' ');   // 光彩の強さは共通なので、重ねて強くする
 function applyRingChangeBlink(state, changing, dt, bgEl, fillEl, empty) {
   state.blink = changing ? (state.blink || 0) + dt : 0;
-  const alpha = changing && Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? HUD_ALPHA_MIN : HUD_ALPHA_MAX;
+  const alpha = !changing ? hudIdleAlpha('gauge') : Math.floor(state.blink / RING_BLINK_INTERVAL) % 2 === 1 ? HUD_ALPHA_MIN : HUD_ALPHA_MAX;
   fillEl.style.opacity = empty ? '0' : alpha;
   fillEl.style.strokeWidth = changing ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   fillEl.style.filter = changing ? RING_CHANGE_GLOW : 'none';
@@ -267,7 +267,7 @@ function updateCurvedReticleHUD(
 
   leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
-  leftArcFill.style.opacity = leftChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  leftArcFill.style.opacity = leftChanging ? HUD_ALPHA_MAX : hudIdleAlpha('weapon');
   leftArcFill.style.strokeWidth = leftChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   leftArcFill.style.filter = leftChanging ? hudGlowFilter(leftOutOfRange ? 'orange-500' : (leftReady ? 'green-500' : 'red-500')) : 'none';
   leftArcLabel.style.fillOpacity = leftChanging ? '1' : '';
@@ -276,7 +276,7 @@ function updateCurvedReticleHUD(
 
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
-  rightArcFill.style.opacity = rightChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+  rightArcFill.style.opacity = rightChanging ? HUD_ALPHA_MAX : hudIdleAlpha('weapon');
   rightArcFill.style.strokeWidth = rightChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
   rightArcFill.style.filter = rightChanging ? hudGlowFilter(rightOutOfRange ? 'orange-500' : (rightReady ? 'green-500' : 'red-500')) : 'none';
   rightArcLabel.style.fillOpacity = rightChanging ? '1' : '';
@@ -319,7 +319,7 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.add('overheat');
   } else if (isLowBoost) {
     bottomArcFill.style.stroke = bmCss('red-500');
-    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : hudIdleAlpha('boost');
     bottomArcFill.style.strokeWidth = boostChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
     bottomArcFill.style.filter = boostChanging ? hudGlowFilter('red-500') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
@@ -331,7 +331,7 @@ function updateCurvedReticleHUD(
     lowBoostAlert.classList.add('active');
   } else {
     bottomArcFill.style.stroke = bmCss('sky-400');
-    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : HUD_ALPHA_IDLE;
+    bottomArcFill.style.opacity = boostChanging ? HUD_ALPHA_MAX : hudIdleAlpha('boost');
     bottomArcFill.style.strokeWidth = boostChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
     bottomArcFill.style.filter = boostChanging ? hudGlowFilter('sky-400') : 'none';
     bottomArcBg.style.stroke = boostChanging ? bmRgba('slate-900', 0.50) : '';
