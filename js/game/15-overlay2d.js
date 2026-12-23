@@ -755,8 +755,34 @@ const MECH_GAUGE_DIAG = 14;             // 斜めの部分（px）
 const MECH_GAUGE_RUN = 10;              // 水平の部分（px）
 const MECH_GAUGE_MARGIN = 8;            // 画面の端との間（px）
 const MECH_GAUGE_SWITCH_RATE = 9;       // 反対側へ移る速さ（1/秒）
+// 円環は、線の根元（機体）の動きと視点の回転に、ばねで少し遅れて付いてくる（線の根元は機体に付いたまま、線が伸び縮みする）
+const MECH_GAUGE_SPRING_FREQ = 13;      // ばねの速さ（rad/秒）。小さいほど遅れが大きい
+const MECH_GAUGE_SPRING_DAMP = 0.62;    // 1 未満で、止まるときに少し行き過ぎて戻る
+const MECH_GAUGE_TURN_PX = 110;         // 視点を 1rad 回したときに置いていかれる量（px）
+const MECH_GAUGE_LAG_MAX = 20;          // 遅れの上限（px）
 const mechGaugeView = { side: 0, time: 0 };
+const mechGaugeLag = { x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, yaw: 0, pitch: 0, w: 0 };
 const _mgV = new THREE.Vector3(), _mgR = new THREE.Vector3();
+// ax, ay: 機体の画面上の位置。reset: 遅れを 0 に戻す（出た直後・HUDエディタ中）
+function updateMechGaugeLag(ax, ay, cssW, dt, reset) {
+  const g = mechGaugeLag, dir = camera.getWorldDirection(_mgR);
+  const yaw = Math.atan2(-dir.x, -dir.z), pitch = Math.asin(THREE.MathUtils.clamp(dir.y, -1, 1));
+  const dYaw = Math.atan2(Math.sin(yaw - g.yaw), Math.cos(yaw - g.yaw)), dPitch = pitch - g.pitch;
+  const dx = g.ax - ax, dy = g.ay - ay;
+  // 画面の回転・再出撃などの飛びは追いかけない
+  const jump = reset || g.w !== cssW || Math.hypot(dx, dy) > 90 || Math.abs(dYaw) > 0.6;
+  Object.assign(g, { ax, ay, yaw, pitch, w: cssW });
+  if (jump) { g.x = g.y = g.vx = g.vy = 0; return; }
+  g.x += dx + dYaw * MECH_GAUGE_TURN_PX;
+  g.y += dy + dPitch * MECH_GAUGE_TURN_PX;
+  const n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, w = MECH_GAUGE_SPRING_FREQ, c = 2 * MECH_GAUGE_SPRING_DAMP * w;
+  for (let i = 0; i < n; i++) {
+    g.vx += (-w * w * g.x - c * g.vx) * h; g.x += g.vx * h;
+    g.vy += (-w * w * g.y - c * g.vy) * h; g.y += g.vy * h;
+  }
+  const over = Math.hypot(g.x, g.y) / MECH_GAUGE_LAG_MAX;
+  if (over > 1) { g.x /= over; g.y /= over; }
+}
 function updateMechGauge(cssW, cssH) {
   const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - mechGaugeView.time) / 1000));
   mechGaugeView.time = now;
@@ -768,17 +794,19 @@ function updateMechGauge(cssW, cssH) {
   mechGauge.style.visibility = show ? 'visible' : 'hidden';
   if (!show) { mechGaugeView.side = 0; return; }
   const target = lastHandedSide === 'LEFT' ? 1 : -1;
-  if (!mechGaugeView.side) mechGaugeView.side = target;
+  const appeared = !mechGaugeView.side;
+  if (appeared) mechGaugeView.side = target;
   mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
   const layout = getHudPart('gauge');   // 位置・大きさ（07b-hud-layout.js）
   const s = mechGaugeView.side, r = SHIELD_ARC_RADIUS * layout.s;
   const mx = (_mgV.x * 0.5 + 0.5) * cssW, my = (-_mgV.y * 0.5 + 0.5) * cssH;
   const body = Math.min(cssW * 0.2, Math.abs(_mgR.x - _mgV.x) * 0.5 * cssW);
   const pad = r + MECH_GAUGE_MARGIN;
+  updateMechGaugeLag(mx, my, cssW, dt, appeared || hudEditor.open);
   const ax = mx + s * body, ay = my;
-  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_RADIUS) - s * layout.x, pad, cssW - pad);
-  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG + layout.y, pad, cssH - pad);
-  const dir = (layout.x || layout.y ? cx - ax : s) < 0 ? -1 : 1;
+  const cx = THREE.MathUtils.clamp(ax + s * (MECH_GAUGE_DIAG + MECH_GAUGE_RUN + SHIELD_ARC_RADIUS) - s * layout.x + mechGaugeLag.x, pad, cssW - pad);
+  const cy = THREE.MathUtils.clamp(ay + MECH_GAUGE_DIAG + layout.y + mechGaugeLag.y, pad, cssH - pad);
+  const dir = (layout.x || layout.y ? cx - mechGaugeLag.x - ax : s) < 0 ? -1 : 1;
   const ex = cx - dir * r;                                                  // 円環の縁
   const bx = dir > 0 ? Math.min(ax + MECH_GAUGE_DIAG, ex) : Math.max(ax - MECH_GAUGE_DIAG, ex);
   const f = (v) => v.toFixed(1);

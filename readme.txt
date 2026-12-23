@@ -1,3 +1,6 @@
+Ver.1.02.00273.20261223_19-57-49
+- The shield and armor rings now trail slightly behind your mech and the camera on a spring, and swing back into place. The connector line stays attached to the mech and stretches.
+
 Ver.1.02.00272.20261223_19-49-34
 - New developer tool: HUD editor. Open it from the main menu (Share & more) or from Settings, Dev tab. The game is paused while it is open and the real HUD stays on screen.
 - 13 parts can be adjusted: weapons, boost, lock text, mech gauge, compass, action notice, radio, timer, SWAP, name and emblem, top buttons, respawn countdown, killer info. Drag to move, pinch or use the slider to resize, and set the resting opacity between 20% and 80%.
