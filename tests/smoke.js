@@ -3918,7 +3918,7 @@ async function openPage(browser, opts = {}) {
       const BASE = { R: 0, L: 180, U: -90, D: 90 };
       const answer = (st) => {
         const a = currentFingerAsk();
-        if (a.kind === 'TAP') draw(80, 0, 0); else if (a.kind === 'HOLD') draw(800, 0, 0); else if (a.kind === 'SWIPE') draw(st.swipe[0], st.swipe[1], 10);
+        if (a.kind === 'TAP') draw(80, 0, 0); else if (a.kind === 'SWIPE') draw(st.swipe[0], st.swipe[1], 10);
         else draw(st.f[0], st.f[1], BASE[a.dir] + st.f[2]);
       };
       const runTune = (st, hook) => { let g = 0; while (!$('fingerResultOverlay').classList.contains('open') && g++ < 4000) { if (fingerTune.next || fingerTune.ptr) __step(3, 16.667); else { if (hook) hook(); answer(st); } } };
@@ -3953,7 +3953,7 @@ async function openPage(browser, opts = {}) {
     check('指の癖: 判定の手順の写しが、実際の操作の結果と全部一致する（標準の値・調整した値）', r.nd === 0 && Object.keys(r.kinds).length >= 4, r);
     check('指の癖: 操作設定から始まり、敵なし・シオンが行動だけを頼む。違う動きは採らず、2回で言い方を変える', r.start[0] && r.start[1] === 0 && !r.start[2] && r.start[3] === 'シオン' && r.start[4].startsWith('はじめまして') && r.start[5] === 'flex' && r.ask1.startsWith('周りを') && r.hint[0] === 0 && r.hint[1].includes('滑らせて'), r);
     check('指の癖: 標準では読めない遅いフリックでも、観測中は頼まれた向きへ動く', r.moved && r.moved[0] === 'R' && r.moved[1] > 1, r.moved);
-    check('指の癖: 遅くて傾いたフリックを学習し、標準より正しく読める', r.res.n === 29 && r.res.std < 20 && r.res.you === 29 && r.res.mix === '10/10' && r.res.P.flickMaxMs > 270 && Math.abs(r.res.P.dirR - 12) < 3 && r.res.card <= r.res.h && r.exp > 30, r.res);
+    check('指の癖: 遅くて傾いたフリックを学習し、標準より正しく読める', r.res.n === 25 && r.res.std < 20 && r.res.you === 25 && r.res.mix === '9/9' && r.res.P.holdMs === 460 && !r.res.rows.includes('長押し') && r.res.P.flickMaxMs > 270 && Math.abs(r.res.P.dirR - 12) < 3 && r.res.card <= r.res.h && r.exp > 26, r.res);
     check('指の癖: 合わせると保存され、元の設定でメニューに戻る。試合で効き、標準に戻せる', r.end.join() === 'false,MENU,true,false,false,true,' && r.after && r.after[1] === 0 && r.after[0] > 70 && r.state0 === r.state2 && r.state1 !== r.state0 && r.back === null, r);
     check('指の癖: 標準で合う人は標準のまま・途中でやめられる・壊れた値は使わない・ページ例外なし', r.plain.every(Boolean) && r.quit.join() === 'false,MENU,' && r.bad[0] === null && r.bad[1] === 360 && r.bad[2] === null && errors.length === 0, { r, errors });
     await ctx.close();

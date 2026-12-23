@@ -14,16 +14,14 @@ const FINGER_STEPS = [
   { kind: 'SWIPE', say: 'look', hint: 'look', n: 3 },
   { kind: 'TAP', say: 'near', hint: 'near', n: 5 },
   { kind: 'FLICK', dirs: ['R', 'L', 'R', 'L'], hint: 'flick', n: 4 },
-  { kind: 'FLICK', dirs: ['U', 'D', 'U', 'D'], hint: 'flick', n: 4 },
-  { kind: 'HOLD', say: 'hold', hint: 'hold', n: 3 }
+  { kind: 'FLICK', dirs: ['U', 'D', 'U', 'D'], hint: 'flick', n: 4 }
 ];
-const FINGER_MIX = [['FLICK', 'R'], ['TAP'], ['SWIPE'], ['FLICK', 'L'], ['HOLD'], ['TAP'], ['FLICK', 'U'], ['SWIPE'], ['FLICK', 'D'], ['TAP']];
-const FINGER_SAY = { SWIPE: 'look', TAP: 'near', HOLD: 'hold', R: 'right', L: 'left', U: 'up', D: 'down' };
+const FINGER_MIX = [['FLICK', 'R'], ['TAP'], ['SWIPE'], ['FLICK', 'L'], ['TAP'], ['FLICK', 'U'], ['SWIPE'], ['FLICK', 'D'], ['TAP']];
+const FINGER_SAY = { SWIPE: 'look', TAP: 'near', R: 'right', L: 'left', U: 'up', D: 'down' };
 const FINGER_VEC = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
 const FINGER_HELLO_SEC = 2.6;       // 始まりの挨拶。このあいだの入力は採らない
 const FINGER_NEXT_MS = 650;         // 1回採ってから次を頼むまで
 const FINGER_IDLE_HINT_MS = 7000;   // 何もしないでいると、動かし方を言う
-const FINGER_HOLD_ACT_MS = 180;     // 「構えて」のとき、指を置いてから機体が止まり始めるまで
 
 // 状態 fingerTune は 12-touch-input.js（読み込みの途中で指が触れても困らないよう、入力の側に置く）
 const fingerEl = (id) => document.getElementById(id);
@@ -95,7 +93,7 @@ function renderFingerBar() {
 function fingerTuneDown(e, now) {
   const T = fingerTune;
   if (T.next || T.ptr) return;
-  T.ptr = { id: e.pointerId, t0: now, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, pts: [[0, 0, 0]], held: false, swiping: false,
+  T.ptr = { id: e.pointerId, t0: now, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, pts: [[0, 0, 0]], swiping: false,
     g: createGesture(T.mix ? T.params : FINGER_DEFAULTS, 0, 0, 0) };
   beginTouchViz(e.clientX, e.clientY, now);
   try { threeCanvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -128,12 +126,7 @@ function updateFingerTune(now) {
     if (!T.next && T.askedAt && now - T.askedAt > FINGER_IDLE_HINT_MS) hintFinger();
     return;
   }
-  const el = now - p.t0;
-  const mode = gestureTick(p.g, el);
-  if (T.mix ? mode === 'HOLD' : currentFingerAsk().kind === 'HOLD' && el >= FINGER_HOLD_ACT_MS) {
-    triggerRetroThrust(p.lx, p.ly, !p.held);
-    p.held = true;
-  }
+  gestureTick(p.g, now - p.t0);   // 長押し（逆噴射・安定射撃モード）はここでは頼まず、機体にもさせない
 }
 function fingerTuneUp(e, now) {
   const T = fingerTune, p = T.ptr;
@@ -174,7 +167,6 @@ function isPlausibleFinger(s) {
   const q = measureGesture(s);
   if (s.kind === 'TAP') return q.net <= 30 && q.travel <= 45 && q.ms <= 800;
   if (s.kind === 'SWIPE') return q.travel >= 30 && q.ms >= 150;
-  if (s.kind === 'HOLD') return q.ms >= 350 && q.drift <= 30;
   const base = FLICK_DIRS.find((d) => d[0] === s.dir)[1];
   return q.net >= 9 && q.ms <= 700 && q.straight >= 0.6 && Math.abs(angleDiff(Math.atan2(q.dy, q.dx) * 180 / Math.PI, base)) <= 55;
 }
@@ -200,7 +192,7 @@ function getFingerRows(P) {
   return [
     ['r_flick_time', (Q) => tx('finger.u_sec_max', { v: sec(Q.flickMaxMs) })], ['r_flick_dist', (Q) => tx('finger.u_px_min', { v: n(Q.flickMinDist) })],
     ['r_flick_speed', (Q) => tx('finger.u_speed', { v: n(Q.flickMinSpeed * 1000) })], ['r_flick_dir', (Q) => (tilt(Q) ? tx('finger.u_tilt', { v: n(tilt(Q)) }) : tx('finger.u_none'))],
-    ['r_tap', (Q) => tx('finger.u_px_max', { v: n(Q.tapMaxDist) })], ['r_hold', (Q) => tx('finger.u_sec', { v: sec(Q.holdMs) })]
+    ['r_tap', (Q) => tx('finger.u_px_max', { v: n(Q.tapMaxDist) })], ...(P.holdMs !== D.holdMs ? [['r_hold', (Q) => tx('finger.u_sec', { v: sec(Q.holdMs) })]] : [])   // ゆっくり叩く人だけ、長押しと間違えないよう延びる
   ].map(([key, f]) => ({ label: tx(`finger.${key}`), from: f(D), to: f(P) }));
 }
 function showFingerResult() {

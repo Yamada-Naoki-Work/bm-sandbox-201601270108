@@ -3592,7 +3592,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00283.20261223_21-32-48</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00284.20261223_22-14-49</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3735,10 +3735,8 @@ const BM_TEXTS = {
     'call.tune_down': '後ろへ、下がってください。',
     'call.tune_hello': 'はじめまして。\nあなたの動かし方を、教えてください。',
     'call.tune_hint_flick': '行きたいほうへ、\n指で払ってください。',
-    'call.tune_hint_hold': '指を置いたまま、\n待ってください。',
     'call.tune_hint_look': '画面の上で、\n指をゆっくり滑らせてください。',
     'call.tune_hint_near': '画面を、軽く叩いてください。',
-    'call.tune_hold': '止まって、構えてください。',
     'call.tune_left': '左へ、避けてください。',
     'call.tune_look': '周りを、見てください。',
     'call.tune_mix': '覚えました。\n続けて、いくつか試します。',
@@ -4361,10 +4359,8 @@ const BM_TEXTS = {
     'call.tune_down': 'Please fall back.',
     'call.tune_hello': 'Nice to meet you.\nShow me how you move.',
     'call.tune_hint_flick': 'Flick your finger\nthe way you want to go.',
-    'call.tune_hint_hold': 'Keep your finger down\nand wait.',
     'call.tune_hint_look': 'Slide your finger\nslowly on the screen.',
     'call.tune_hint_near': 'Tap the screen lightly.',
-    'call.tune_hold': 'Please stop and brace.',
     'call.tune_left': 'Please dodge left.',
     'call.tune_look': 'Please look around.',
     'call.tune_mix': 'Learned.\nLet us try a few more.',
@@ -4966,7 +4962,7 @@ const BM_TEXT_SECTIONS = [
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hold', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_hint_hold', 'call.tune_mix', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
@@ -9730,7 +9726,7 @@ function learnFingerParams(samples) {
   const clamp = (k, v) => Math.min(L[k][1], Math.max(L[k][0], v));
   const of = (kind) => samples.filter((s) => s.kind === kind);
   const m = (list) => list.map(measureGesture);
-  const taps = m(of('TAP')), flicks = m(of('FLICK')), holds = m(of('HOLD'));
+  const taps = m(of('TAP')), flicks = m(of('FLICK'));
   const max = (l, f) => l.reduce((a, x) => Math.max(a, f(x)), 0), min = (l, f) => l.reduce((a, x) => Math.min(a, f(x)), Infinity);
   // タップとフリックの距離の境目
   if (taps.length) P.tapMaxDist = clamp('tapMaxDist', Math.max(D.tapMaxDist, max(taps, (x) => Math.max(x.net * 1.25 + 1, x.travel * 1.15 - 4))));
@@ -9740,14 +9736,9 @@ function learnFingerParams(samples) {
     P.tapMaxDist = clamp('tapMaxDist', Math.min(P.tapMaxDist, Math.max(mid - 1, P.flickMinDist - 2)));
     P.flickMinDist = clamp('flickMinDist', Math.max(P.flickMinDist, P.tapMaxDist + 2));
   }
-  // 長押し: 長めのタップより長く、いつもの長押しより短く
+  // 長押しは頼まない（標準のまま）。ゆっくり叩く人だけ、タップが長押しにならないように延ばす
   const needMs = max(taps, (x) => x.ms) * 1.4;
   if (needMs > D.holdMs) P.holdMs = clamp('holdMs', needMs);
-  if (holds.length && min(holds, (x) => x.ms) * 0.85 < P.holdMs) P.holdMs = clamp('holdMs', Math.max(needMs, min(holds, (x) => x.ms) * 0.85));
-  if (holds.length) {
-    P.holdDrift = clamp('holdDrift', max(holds, (x) => x.drift) * 1.25 + 0.5);
-    P.holdTravel = clamp('holdTravel', max(holds, (x) => x.travel) * 1.2);
-  }
   // フリックの途中・最後に指が止まる癖
   if (flicks.length) P.stopMs = clamp('stopMs', max(flicks, (x) => x.pause) * 1.25);
   P.flickPauseMs = Math.max(D.flickPauseMs, P.stopMs + 35);
@@ -9773,7 +9764,7 @@ function learnFingerParams(samples) {
     if (!best || score > best.score + 1e-9) best = { score, flickMaxMs, flickMinSpeed, flickStraight };
   }
   Object.assign(P, { flickMaxMs: best.flickMaxMs, flickMinSpeed: best.flickMinSpeed, flickStraight: best.flickStraight });
-  for (const k of ['tapMaxDist', 'flickMinDist', 'holdMs', 'holdDrift', 'holdTravel', 'stopMs', 'flickPauseMs']) P[k] = Math.round(P[k] * 10) / 10;
+  for (const k of ['tapMaxDist', 'flickMinDist', 'holdMs', 'stopMs', 'flickPauseMs']) P[k] = Math.round(P[k] * 10) / 10;
   return sanitizeFingerParams(P);
 }
   </script>
@@ -40115,16 +40106,14 @@ const FINGER_STEPS = [
   { kind: 'SWIPE', say: 'look', hint: 'look', n: 3 },
   { kind: 'TAP', say: 'near', hint: 'near', n: 5 },
   { kind: 'FLICK', dirs: ['R', 'L', 'R', 'L'], hint: 'flick', n: 4 },
-  { kind: 'FLICK', dirs: ['U', 'D', 'U', 'D'], hint: 'flick', n: 4 },
-  { kind: 'HOLD', say: 'hold', hint: 'hold', n: 3 }
+  { kind: 'FLICK', dirs: ['U', 'D', 'U', 'D'], hint: 'flick', n: 4 }
 ];
-const FINGER_MIX = [['FLICK', 'R'], ['TAP'], ['SWIPE'], ['FLICK', 'L'], ['HOLD'], ['TAP'], ['FLICK', 'U'], ['SWIPE'], ['FLICK', 'D'], ['TAP']];
-const FINGER_SAY = { SWIPE: 'look', TAP: 'near', HOLD: 'hold', R: 'right', L: 'left', U: 'up', D: 'down' };
+const FINGER_MIX = [['FLICK', 'R'], ['TAP'], ['SWIPE'], ['FLICK', 'L'], ['TAP'], ['FLICK', 'U'], ['SWIPE'], ['FLICK', 'D'], ['TAP']];
+const FINGER_SAY = { SWIPE: 'look', TAP: 'near', R: 'right', L: 'left', U: 'up', D: 'down' };
 const FINGER_VEC = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
 const FINGER_HELLO_SEC = 2.6;       // 始まりの挨拶。このあいだの入力は採らない
 const FINGER_NEXT_MS = 650;         // 1回採ってから次を頼むまで
 const FINGER_IDLE_HINT_MS = 7000;   // 何もしないでいると、動かし方を言う
-const FINGER_HOLD_ACT_MS = 180;     // 「構えて」のとき、指を置いてから機体が止まり始めるまで
 
 // 状態 fingerTune は 12-touch-input.js（読み込みの途中で指が触れても困らないよう、入力の側に置く）
 const fingerEl = (id) => document.getElementById(id);
@@ -40196,7 +40185,7 @@ function renderFingerBar() {
 function fingerTuneDown(e, now) {
   const T = fingerTune;
   if (T.next || T.ptr) return;
-  T.ptr = { id: e.pointerId, t0: now, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, pts: [[0, 0, 0]], held: false, swiping: false,
+  T.ptr = { id: e.pointerId, t0: now, x0: e.clientX, y0: e.clientY, lx: e.clientX, ly: e.clientY, pts: [[0, 0, 0]], swiping: false,
     g: createGesture(T.mix ? T.params : FINGER_DEFAULTS, 0, 0, 0) };
   beginTouchViz(e.clientX, e.clientY, now);
   try { threeCanvas.setPointerCapture(e.pointerId); } catch (_) {}
@@ -40229,12 +40218,7 @@ function updateFingerTune(now) {
     if (!T.next && T.askedAt && now - T.askedAt > FINGER_IDLE_HINT_MS) hintFinger();
     return;
   }
-  const el = now - p.t0;
-  const mode = gestureTick(p.g, el);
-  if (T.mix ? mode === 'HOLD' : currentFingerAsk().kind === 'HOLD' && el >= FINGER_HOLD_ACT_MS) {
-    triggerRetroThrust(p.lx, p.ly, !p.held);
-    p.held = true;
-  }
+  gestureTick(p.g, now - p.t0);   // 長押し（逆噴射・安定射撃モード）はここでは頼まず、機体にもさせない
 }
 function fingerTuneUp(e, now) {
   const T = fingerTune, p = T.ptr;
@@ -40275,7 +40259,6 @@ function isPlausibleFinger(s) {
   const q = measureGesture(s);
   if (s.kind === 'TAP') return q.net <= 30 && q.travel <= 45 && q.ms <= 800;
   if (s.kind === 'SWIPE') return q.travel >= 30 && q.ms >= 150;
-  if (s.kind === 'HOLD') return q.ms >= 350 && q.drift <= 30;
   const base = FLICK_DIRS.find((d) => d[0] === s.dir)[1];
   return q.net >= 9 && q.ms <= 700 && q.straight >= 0.6 && Math.abs(angleDiff(Math.atan2(q.dy, q.dx) * 180 / Math.PI, base)) <= 55;
 }
@@ -40301,7 +40284,7 @@ function getFingerRows(P) {
   return [
     ['r_flick_time', (Q) => tx('finger.u_sec_max', { v: sec(Q.flickMaxMs) })], ['r_flick_dist', (Q) => tx('finger.u_px_min', { v: n(Q.flickMinDist) })],
     ['r_flick_speed', (Q) => tx('finger.u_speed', { v: n(Q.flickMinSpeed * 1000) })], ['r_flick_dir', (Q) => (tilt(Q) ? tx('finger.u_tilt', { v: n(tilt(Q)) }) : tx('finger.u_none'))],
-    ['r_tap', (Q) => tx('finger.u_px_max', { v: n(Q.tapMaxDist) })], ['r_hold', (Q) => tx('finger.u_sec', { v: sec(Q.holdMs) })]
+    ['r_tap', (Q) => tx('finger.u_px_max', { v: n(Q.tapMaxDist) })], ...(P.holdMs !== D.holdMs ? [['r_hold', (Q) => tx('finger.u_sec', { v: sec(Q.holdMs) })]] : [])   // ゆっくり叩く人だけ、長押しと間違えないよう延びる
   ].map(([key, f]) => ({ label: tx(`finger.${key}`), from: f(D), to: f(P) }));
 }
 function showFingerResult() {

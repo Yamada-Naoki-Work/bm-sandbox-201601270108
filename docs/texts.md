@@ -664,11 +664,9 @@ HTML を含みます（`<b>` と色クラス）。
 | call.tune_left | 左へ、避けてください。 | Please dodge left. |
 | call.tune_up | 上へ、跳んでください。 | Please jump up. |
 | call.tune_down | 後ろへ、下がってください。 | Please fall back. |
-| call.tune_hold | 止まって、構えてください。 | Please stop and brace. |
 | call.tune_hint_look | 画面の上で、\n指をゆっくり滑らせてください。 | Slide your finger\nslowly on the screen. |
 | call.tune_hint_near | 画面を、軽く叩いてください。 | Tap the screen lightly. |
 | call.tune_hint_flick | 行きたいほうへ、\n指で払ってください。 | Flick your finger\nthe way you want to go. |
-| call.tune_hint_hold | 指を置いたまま、\n待ってください。 | Keep your finger down\nand wait. |
 | call.tune_mix | 覚えました。\n続けて、いくつか試します。 | Learned.\nLet us try a few more. |
 | call.guerrilla_kill_1 | あいつ、化け物か……。\n一瞬で落とされた！ | Is he even human...?\nDown in a heartbeat! |
 | call.guerrilla_kill_2 | なんでお前だけ、\nそんなに強いんだ……！ | Why is it only you\nwho gets to be that strong...! |

@@ -145,7 +145,7 @@ function learnFingerParams(samples) {
   const clamp = (k, v) => Math.min(L[k][1], Math.max(L[k][0], v));
   const of = (kind) => samples.filter((s) => s.kind === kind);
   const m = (list) => list.map(measureGesture);
-  const taps = m(of('TAP')), flicks = m(of('FLICK')), holds = m(of('HOLD'));
+  const taps = m(of('TAP')), flicks = m(of('FLICK'));
   const max = (l, f) => l.reduce((a, x) => Math.max(a, f(x)), 0), min = (l, f) => l.reduce((a, x) => Math.min(a, f(x)), Infinity);
   // タップとフリックの距離の境目
   if (taps.length) P.tapMaxDist = clamp('tapMaxDist', Math.max(D.tapMaxDist, max(taps, (x) => Math.max(x.net * 1.25 + 1, x.travel * 1.15 - 4))));
@@ -155,14 +155,9 @@ function learnFingerParams(samples) {
     P.tapMaxDist = clamp('tapMaxDist', Math.min(P.tapMaxDist, Math.max(mid - 1, P.flickMinDist - 2)));
     P.flickMinDist = clamp('flickMinDist', Math.max(P.flickMinDist, P.tapMaxDist + 2));
   }
-  // 長押し: 長めのタップより長く、いつもの長押しより短く
+  // 長押しは頼まない（標準のまま）。ゆっくり叩く人だけ、タップが長押しにならないように延ばす
   const needMs = max(taps, (x) => x.ms) * 1.4;
   if (needMs > D.holdMs) P.holdMs = clamp('holdMs', needMs);
-  if (holds.length && min(holds, (x) => x.ms) * 0.85 < P.holdMs) P.holdMs = clamp('holdMs', Math.max(needMs, min(holds, (x) => x.ms) * 0.85));
-  if (holds.length) {
-    P.holdDrift = clamp('holdDrift', max(holds, (x) => x.drift) * 1.25 + 0.5);
-    P.holdTravel = clamp('holdTravel', max(holds, (x) => x.travel) * 1.2);
-  }
   // フリックの途中・最後に指が止まる癖
   if (flicks.length) P.stopMs = clamp('stopMs', max(flicks, (x) => x.pause) * 1.25);
   P.flickPauseMs = Math.max(D.flickPauseMs, P.stopMs + 35);
@@ -188,6 +183,6 @@ function learnFingerParams(samples) {
     if (!best || score > best.score + 1e-9) best = { score, flickMaxMs, flickMinSpeed, flickStraight };
   }
   Object.assign(P, { flickMaxMs: best.flickMaxMs, flickMinSpeed: best.flickMinSpeed, flickStraight: best.flickStraight });
-  for (const k of ['tapMaxDist', 'flickMinDist', 'holdMs', 'holdDrift', 'holdTravel', 'stopMs', 'flickPauseMs']) P[k] = Math.round(P[k] * 10) / 10;
+  for (const k of ['tapMaxDist', 'flickMinDist', 'holdMs', 'stopMs', 'flickPauseMs']) P[k] = Math.round(P[k] * 10) / 10;
   return sanitizeFingerParams(P);
 }

@@ -1,3 +1,6 @@
+Ver.1.02.00284.20261223_22-14-49
+- "Fit to your fingers": removed the "stop and brace" (long press / stable burst) step. It now asks for looking, moving forward, dodging, jumping and falling back only. Long press keeps its standard timing, and is lengthened only for players who tap slowly.
+
 Ver.1.02.00283.20261223_21-32-48
 - The armor pie chart now fades out toward its center.
 
