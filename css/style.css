@@ -1072,20 +1072,21 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 
+.armor-arc-pct.low.changing { animation: none; }
+
 .arc-damage {
   fill: none;
   stroke: rgb(var(--c-white));
   stroke-width: 5.5;
   stroke-linecap: round;
-  stroke-opacity: 0.34;
   opacity: 0;
 }
 .arc-damage.flashing {
-  opacity: 0.34;
+  opacity: 0.8;
   animation: arcDamageBlink 0.06s steps(2, end) infinite;
 }
 .arc-damage.draining {
-  opacity: 0.24;
+  opacity: 0.8;
   filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
 }
 
@@ -1144,6 +1145,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 装備が変わった直後（04-weapon-radial.js の markEquippedTagChanged）。1.2秒は上限の濃さ、そのあと元へ */
+.equipped-weapon-tag { transition: opacity 0.2s ease; }
+.equipped-weapon-tag.changed { opacity: 0.8; }
 .equipped-weapon-tag.menu-open { opacity: 0; }
 
 /* 6方向ラジアル武器換装オーバーレイ（8/9/10時＝左手、2/3/4時＝右手） */

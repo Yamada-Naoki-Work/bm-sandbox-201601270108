@@ -1091,20 +1091,21 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   animation: armorPctPulse 0.42s ease-in-out infinite alternate;
 }
 
+.armor-arc-pct.low.changing { animation: none; }
+
 .arc-damage {
   fill: none;
   stroke: rgb(var(--c-white));
   stroke-width: 5.5;
   stroke-linecap: round;
-  stroke-opacity: 0.34;
   opacity: 0;
 }
 .arc-damage.flashing {
-  opacity: 0.34;
+  opacity: 0.8;
   animation: arcDamageBlink 0.06s steps(2, end) infinite;
 }
 .arc-damage.draining {
-  opacity: 0.24;
+  opacity: 0.8;
   filter: drop-shadow(0 0 var(--hud-glow-blur) rgba(var(--c-white), var(--hud-glow-alpha)));
 }
 
@@ -1163,6 +1164,9 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* 装備が変わった直後（04-weapon-radial.js の markEquippedTagChanged）。1.2秒は上限の濃さ、そのあと元へ */
+.equipped-weapon-tag { transition: opacity 0.2s ease; }
+.equipped-weapon-tag.changed { opacity: 0.8; }
 .equipped-weapon-tag.menu-open { opacity: 0; }
 
 /* 6方向ラジアル武器換装オーバーレイ（8/9/10時＝左手、2/3/4時＝右手） */
@@ -3266,7 +3270,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00258.20261223_15-18-06</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00259.20261223_15-24-29</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4762,6 +4766,27 @@ function applyHudGlow(ctx, color, scale = 1) {
   ctx.shadowColor = hudGlowRgba(color);
   ctx.shadowBlur = HUD_GLOW_BLUR_PX * scale;
 }
+
+// ---- 値が変わっているHUDは不透明度を上限（0.8）にする -------------------------------------------------------------
+// ふだんは控えめな濃さの HUD も、表している値が変わっているあいだ（変化が止まってから HUD_CHANGE_HOLD 秒まで）は HUD_ALPHA_MAX で描く。
+// v: 状態 { prev, hold, k }、value: 今の値、minRate: これより速い変化だけを「変わった」とみなす（1秒あたり）、dt: 秒、wrap: 角度など一周する値の周期
+// 戻り値 k: 1 = 変わっている、0 = 落ち着いている（あいだは HUD_CHANGE_FADE 秒で薄くなる）
+const HUD_CHANGE_HOLD = 0.28;
+const HUD_CHANGE_FADE = 0.2;
+function updateHudChange(v, value, minRate, dt, wrap = 0) {
+  if (!(dt > 0)) return v.k;
+  let d = Number.isFinite(v.prev) ? Math.abs(value - v.prev) : 0;
+  if (wrap > 0) d = Math.min(d % wrap, wrap - (d % wrap));
+  v.prev = value;
+  if (d / dt > minRate) { v.hold = HUD_CHANGE_HOLD; v.k = 1; }
+  else if (v.hold > 0) v.hold = Math.max(0, v.hold - dt);
+  else v.k = Math.max(0, v.k - dt / HUD_CHANGE_FADE);
+  return v.k;
+}
+// ふだんの濃さ base と上限のあいだを k で混ぜる
+function hudChangeAlpha(base, k) {
+  return base + (HUD_ALPHA_MAX - base) * k;
+}
   </script>
 
   <script>
@@ -5379,7 +5404,7 @@ function renderGaugeTrail(damageEl, trail, actual, arcLen) {
     const isFlashing = trail.flash > 0;
     damageEl.classList.toggle('flashing', isFlashing);
     damageEl.classList.toggle('draining', !isFlashing);
-    damageEl.style.opacity = isFlashing ? '0.62' : '0.48';
+    damageEl.style.opacity = '0.8';   // 減った分＝値の変化そのものなので上限の濃さ
   } else {
     damageEl.classList.remove('flashing', 'draining');
     damageEl.style.opacity = '0';
@@ -5440,11 +5465,12 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
   armorArcFill.style.filter = isArmorChanging ? hudGlowFilter(gaugeColor) : 'none';
   armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
-  armorArcFill.classList.toggle('low-armor-blink', isLow);
+  armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 変わっているあいだは点滅で薄くしない
 
   // 生きているのに 0.00% と出さない（HP が 0 より大きければ最低 0.01%）
   armorArcPct.textContent = `${(hpPct > 0 ? Math.max(0.01, hpPct) : 0).toFixed(2)}%`;
   armorArcPct.classList.toggle('low', isLow);
+  armorArcPct.classList.toggle('changing', isArmorChanging);
   armorArcPct.style.opacity = isArmorChanging ? '0.8' : '0.6';
 }
 
@@ -5513,23 +5539,23 @@ function updateCurvedReticleHUD(
   const rightChanging = curvedGaugeChangeState.rightHoldTimer > 0;
   const boostChanging = curvedGaugeChangeState.boostHoldTimer > 0;
 
-  // リロードゲージ増加中は視認性を高め、リロード完了＆非変動時は半透明へ抑える
-  const leftIncreasing = !leftReady && (deltaL > 0.0002 || leftChanging);
-  const rightIncreasing = !rightReady && (deltaR > 0.0002 || rightChanging);
+  // 値が変わっているあいだ（リロードの増加・発射で減った直後）は上限の濃さ・太線・発光、落ち着いたら半透明へ抑える
 
   leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
-  leftArcFill.style.opacity = leftIncreasing ? '0.8' : (leftReady && !leftChanging ? '0.36' : '0.68');
-  leftArcFill.style.strokeWidth = leftIncreasing ? '7.2' : '5.5';
-  leftArcFill.style.filter = leftIncreasing ? hudGlowFilter('red-500') : 'none';
+  leftArcFill.style.opacity = leftChanging ? '0.8' : (leftReady ? '0.36' : '0.68');
+  leftArcFill.style.strokeWidth = leftChanging ? '7.2' : '5.5';
+  leftArcFill.style.filter = leftChanging ? hudGlowFilter(leftOutOfRange ? 'orange-500' : (leftReady ? 'green-500' : 'red-500')) : 'none';
+  leftArcLabel.style.fillOpacity = leftChanging ? '1' : '';
   leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   leftOorAlert.classList.toggle('active', leftOutOfRange);
 
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
-  rightArcFill.style.opacity = rightIncreasing ? '0.8' : (rightReady && !rightChanging ? '0.36' : '0.68');
-  rightArcFill.style.strokeWidth = rightIncreasing ? '7.2' : '5.5';
-  rightArcFill.style.filter = rightIncreasing ? hudGlowFilter('red-500') : 'none';
+  rightArcFill.style.opacity = rightChanging ? '0.8' : (rightReady ? '0.36' : '0.68');
+  rightArcFill.style.strokeWidth = rightChanging ? '7.2' : '5.5';
+  rightArcFill.style.filter = rightChanging ? hudGlowFilter(rightOutOfRange ? 'orange-500' : (rightReady ? 'green-500' : 'red-500')) : 'none';
+  rightArcLabel.style.fillOpacity = rightChanging ? '1' : '';
   rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   rightOorAlert.classList.toggle('active', rightOutOfRange);
 
@@ -24341,6 +24367,19 @@ function cancelRadialSwapSession() {
   setRadialMenuOpen(false);
 }
 
+// 装備中の武器名を書き換え、変わったときは少しのあいだ濃く出す
+const EQUIPPED_TAG_CHANGED_MS = 1200;
+function markEquippedTagChanged(el, name) {
+  const first = el._weaponName === undefined;   // 起動時の最初の書き込みは「変わった」に数えない
+  if (el._weaponName === name) return;
+  el._weaponName = name;
+  el.textContent = name;
+  if (first) return;
+  el.classList.add('changed');
+  clearTimeout(el._changedTimer);
+  el._changedTimer = setTimeout(() => el.classList.remove('changed'), EQUIPPED_TAG_CHANGED_MS);
+}
+
 function rebuildWeaponRangeVisuals() {
   const wL = WEAPONS[equippedArms.LEFT];
   const wR = WEAPONS[equippedArms.RIGHT];
@@ -24438,12 +24477,12 @@ function rebuildWeaponRangeVisuals() {
   }
 
   if (leftEquippedTag) {
-    leftEquippedTag.textContent = getHudWeaponName(equippedArms.LEFT);
+    markEquippedTagChanged(leftEquippedTag, getHudWeaponName(equippedArms.LEFT));
     leftEquippedTag.style.color = wL.cssColor;
     leftEquippedTag.style.borderColor = wL.cssColor;
   }
   if (rightEquippedTag) {
-    rightEquippedTag.textContent = getHudWeaponName(equippedArms.RIGHT);
+    markEquippedTagChanged(rightEquippedTag, getHudWeaponName(equippedArms.RIGHT));
     rightEquippedTag.style.color = wR.cssColor;
     rightEquippedTag.style.borderColor = wR.cssColor;
   }
@@ -34112,6 +34151,7 @@ function drawTouchInputVisualizer(ctx) {
 //   ワールド座標の方位: N = -Z、E = +X、S = +Z、W = -X（yaw=0 で北向き）
 // ---------------------------------------------------------------------------
 const COMPASS_ENABLED = true;
+const compassChange = { prev: NaN, hold: 0, k: 0, time: 0 };
 const COMPASS_OPACITY = 0.5;           // コンパス全体の不透明度（半透明）
 const COMPASS_TICK_COUNT = 60;
 const COMPASS_VISIBLE_HALF_DEG = 58;   // これより正面から外れた目盛りは描かない（円環の後ろ側）
@@ -34299,7 +34339,7 @@ const RANGE_OUT_TRI_DEPTH = 4.5;       // △ の奥行き（px）。遠すぎ�
 const RANGE_OUT_TRI_HALF = 4;          // △ の底辺の半分（px）
 const RANGE_OUT_TRI_GAP = 2.6;         // ( ) の線の中心と △ の底辺のすき間（px）
 const RANGE_OUT_FADE_TIME = 0.12;      // 出る・消える時間（秒）
-const rangeOutViews = { LEFT: { k: 0, off: 0, near: false }, RIGHT: { k: 0, off: 0, near: false }, time: 0 };
+const rangeOutViews = { LEFT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, RIGHT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, time: 0 };
 
 // 射程（最小〜最大）から外れている距離（m）。射程内なら 0
 function getArmRangeExcess(armKey, dist) {
@@ -34328,11 +34368,13 @@ function drawRangeOutBrackets(ctx, cssW, cssH) {
       v.off = v.k <= 0 ? off : v.off + (off - v.off) * (1 - Math.exp(-dt * 16));
     }
     v.k = THREE.MathUtils.clamp(v.k + (excess > 0 ? dt : -dt) / RANGE_OUT_FADE_TIME, 0, 1);
+    // 射程から外れている距離が変わっているあいだ（1m/秒より速く）は濃くする
+    const changing = updateHudChange(v.change, excess, 1, dt);
     if (v.k <= 0) continue;
     const side = key === 'LEFT' ? -1 : 1, mid = side < 0 ? Math.PI : 0;
     const arc = () => { ctx.beginPath(); ctx.arc(cx + side * v.off, cy, RANGE_OUT_RING_PX + RANGE_OUT_GAP_PX, mid - RANGE_OUT_ARC, mid + RANGE_OUT_ARC); };
     ctx.save();
-    ctx.globalAlpha = RANGE_OUT_ALPHA * v.k;
+    ctx.globalAlpha = hudChangeAlpha(RANGE_OUT_ALPHA, changing) * v.k;
     ctx.lineCap = 'round';
     ctx.strokeStyle = bmRgba('slate-950', 0.6);
     ctx.lineWidth = 4.6;
@@ -34393,7 +34435,9 @@ function drawCompassRing(ctx, cssW) {
   const toRad = Math.PI / 180;
 
   ctx.save();
-  ctx.globalAlpha = COMPASS_OPACITY;
+  const compassDt = THREE.MathUtils.clamp(simTime - compassChange.time, 0, 0.1);
+  compassChange.time = simTime;
+  ctx.globalAlpha = hudChangeAlpha(COMPASS_OPACITY, updateHudChange(compassChange, headingDeg, 3, compassDt, 360));   // 方位が変わっているあいだは濃く
   ctx.lineCap = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';

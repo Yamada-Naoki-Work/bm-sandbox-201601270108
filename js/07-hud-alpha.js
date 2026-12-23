@@ -42,3 +42,24 @@ function applyHudGlow(ctx, color, scale = 1) {
   ctx.shadowColor = hudGlowRgba(color);
   ctx.shadowBlur = HUD_GLOW_BLUR_PX * scale;
 }
+
+// ---- 値が変わっているHUDは不透明度を上限（0.8）にする -------------------------------------------------------------
+// ふだんは控えめな濃さの HUD も、表している値が変わっているあいだ（変化が止まってから HUD_CHANGE_HOLD 秒まで）は HUD_ALPHA_MAX で描く。
+// v: 状態 { prev, hold, k }、value: 今の値、minRate: これより速い変化だけを「変わった」とみなす（1秒あたり）、dt: 秒、wrap: 角度など一周する値の周期
+// 戻り値 k: 1 = 変わっている、0 = 落ち着いている（あいだは HUD_CHANGE_FADE 秒で薄くなる）
+const HUD_CHANGE_HOLD = 0.28;
+const HUD_CHANGE_FADE = 0.2;
+function updateHudChange(v, value, minRate, dt, wrap = 0) {
+  if (!(dt > 0)) return v.k;
+  let d = Number.isFinite(v.prev) ? Math.abs(value - v.prev) : 0;
+  if (wrap > 0) d = Math.min(d % wrap, wrap - (d % wrap));
+  v.prev = value;
+  if (d / dt > minRate) { v.hold = HUD_CHANGE_HOLD; v.k = 1; }
+  else if (v.hold > 0) v.hold = Math.max(0, v.hold - dt);
+  else v.k = Math.max(0, v.k - dt / HUD_CHANGE_FADE);
+  return v.k;
+}
+// ふだんの濃さ base と上限のあいだを k で混ぜる
+function hudChangeAlpha(base, k) {
+  return base + (HUD_ALPHA_MAX - base) * k;
+}

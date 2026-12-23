@@ -312,6 +312,19 @@ function cancelRadialSwapSession() {
   setRadialMenuOpen(false);
 }
 
+// 装備中の武器名を書き換え、変わったときは少しのあいだ濃く出す
+const EQUIPPED_TAG_CHANGED_MS = 1200;
+function markEquippedTagChanged(el, name) {
+  const first = el._weaponName === undefined;   // 起動時の最初の書き込みは「変わった」に数えない
+  if (el._weaponName === name) return;
+  el._weaponName = name;
+  el.textContent = name;
+  if (first) return;
+  el.classList.add('changed');
+  clearTimeout(el._changedTimer);
+  el._changedTimer = setTimeout(() => el.classList.remove('changed'), EQUIPPED_TAG_CHANGED_MS);
+}
+
 function rebuildWeaponRangeVisuals() {
   const wL = WEAPONS[equippedArms.LEFT];
   const wR = WEAPONS[equippedArms.RIGHT];
@@ -409,12 +422,12 @@ function rebuildWeaponRangeVisuals() {
   }
 
   if (leftEquippedTag) {
-    leftEquippedTag.textContent = getHudWeaponName(equippedArms.LEFT);
+    markEquippedTagChanged(leftEquippedTag, getHudWeaponName(equippedArms.LEFT));
     leftEquippedTag.style.color = wL.cssColor;
     leftEquippedTag.style.borderColor = wL.cssColor;
   }
   if (rightEquippedTag) {
-    rightEquippedTag.textContent = getHudWeaponName(equippedArms.RIGHT);
+    markEquippedTagChanged(rightEquippedTag, getHudWeaponName(equippedArms.RIGHT));
     rightEquippedTag.style.color = wR.cssColor;
     rightEquippedTag.style.borderColor = wR.cssColor;
   }

@@ -3068,6 +3068,44 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 59. 値が変わっているHUDは不透明度 0.8、落ち着くとふだんの濃さへ戻る ---
+  if (want('59')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false; autoFire = false;
+      clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999; window.__step(90);
+      const op = (el) => +getComputedStyle(el).opacity;
+      const gauges = () => ({ l: +leftArcFill.style.opacity, r: +rightArcFill.style.opacity, hp: +armorArcFill.style.opacity, pct: +armorArcPct.style.opacity, boost: +bottomArcFill.style.opacity });
+      const out = { calm: gauges() };
+      // 左右の武器のゲージ: 発射で減った直後も、増えているあいだも濃い
+      lockSystem.right.reloadTimer = 0.5; window.__step(2); out.reload = gauges();
+      window.__step(90); out.after = gauges();
+      const oldHp = mech.hp; mech.hp *= 0.8; mech.boostGauge = 60; window.__step(2); out.hpBoost = gauges(); out.trail = +armorArcDamage.style.opacity;
+      mech.hp = oldHp * 0.2; window.__step(2); out.lowPct = armorArcPct.classList.contains('changing') && getComputedStyle(armorArcPct).animationName === 'none' && !armorArcFill.classList.contains('low-armor-blink');
+      mech.hp = oldHp; window.__step(120);
+      // 装備の名前
+      const before = rightEquippedTag.classList.contains('changed');
+      queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'ATR' }); window.__step(2);
+      out.tag = { before, right: rightEquippedTag.classList.contains('changed'), left: leftEquippedTag.classList.contains('changed') };
+      // キャンバスの HUD（( ) とコンパス）
+      const e = enemies.find((x) => x.alive); mech.equippedArms.LEFT = 'AR'; mech.equippedArms.RIGHT = 'SG'; lockSystem.lockedTarget = e;
+      const c = document.createElement('canvas').getContext('2d');
+      const draw = (d) => { e.pos.set(mech.pos.x, mech.pos.y, mech.pos.z - d); simTime += 1 / 60; let a = 0; const oS = c.stroke; c.stroke = function () { a = c.globalAlpha; return oS.apply(this, arguments); }; drawRangeOutBrackets(c, 390, 844); c.stroke = oS; return +a.toFixed(2); };
+      let a; for (let k = 0; k < 60; k++) a = draw(80); out.bracketStill = a;
+      for (let k = 0; k < 10; k++) a = draw(80 + k * 0.1); out.bracketMove = a;
+      for (let k = 0; k < 60; k++) a = draw(81); out.bracketRest = a;
+      lockSystem.lockedTarget = null;
+      const v = { prev: NaN, hold: 0, k: 0 }; updateHudChange(v, 359.9, 3, 1 / 60, 360);
+      out.wrap = updateHudChange(v, 359.92, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 359.99, hold: 0, k: 0 }, 0.01, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 10, hold: 0, k: 0 }, 11, 3, 1 / 60, 360) === 1;
+      return out;
+    });
+    check('値の変化で濃く: 左右の武器・装甲・ブーストのゲージは変わっているあいだ 0.8、落ち着くと薄い', r.reload.r === 0.8 && r.after.r === 0.36 && r.calm.l === 0.36 && r.hpBoost.hp === 0.8 && r.hpBoost.pct === 0.8 && r.hpBoost.boost === 0.8 && r.trail === 0.8 && r.after.hp < 0.5 && r.lowPct, r);
+    check('値の変化で濃く: 武器を替えた側の名前だけ濃くなる', !r.tag.before && r.tag.right && !r.tag.left, r.tag);
+    check('値の変化で濃く: 射程外の ( ) は距離が変わっているあいだ 0.8、止まると 0.5', r.bracketStill === 0.5 && r.bracketMove === 0.8 && r.bracketRest === 0.5 && r.wrap, r);
+    check('値の変化で濃く: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 53. 長押し中に指がずれても安定射撃モードに入る・メインが射程外ならサブターゲットを撃つ ---
   if (want('53')) {
     const { page, errors, ctx } = await openPage(browser);

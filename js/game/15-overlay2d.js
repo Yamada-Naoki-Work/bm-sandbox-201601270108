@@ -199,6 +199,7 @@ function drawTouchInputVisualizer(ctx) {
 //   ワールド座標の方位: N = -Z、E = +X、S = +Z、W = -X（yaw=0 で北向き）
 // ---------------------------------------------------------------------------
 const COMPASS_ENABLED = true;
+const compassChange = { prev: NaN, hold: 0, k: 0, time: 0 };
 const COMPASS_OPACITY = 0.5;           // コンパス全体の不透明度（半透明）
 const COMPASS_TICK_COUNT = 60;
 const COMPASS_VISIBLE_HALF_DEG = 58;   // これより正面から外れた目盛りは描かない（円環の後ろ側）
@@ -386,7 +387,7 @@ const RANGE_OUT_TRI_DEPTH = 4.5;       // △ の奥行き（px）。遠すぎ�
 const RANGE_OUT_TRI_HALF = 4;          // △ の底辺の半分（px）
 const RANGE_OUT_TRI_GAP = 2.6;         // ( ) の線の中心と △ の底辺のすき間（px）
 const RANGE_OUT_FADE_TIME = 0.12;      // 出る・消える時間（秒）
-const rangeOutViews = { LEFT: { k: 0, off: 0, near: false }, RIGHT: { k: 0, off: 0, near: false }, time: 0 };
+const rangeOutViews = { LEFT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, RIGHT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, time: 0 };
 
 // 射程（最小〜最大）から外れている距離（m）。射程内なら 0
 function getArmRangeExcess(armKey, dist) {
@@ -415,11 +416,13 @@ function drawRangeOutBrackets(ctx, cssW, cssH) {
       v.off = v.k <= 0 ? off : v.off + (off - v.off) * (1 - Math.exp(-dt * 16));
     }
     v.k = THREE.MathUtils.clamp(v.k + (excess > 0 ? dt : -dt) / RANGE_OUT_FADE_TIME, 0, 1);
+    // 射程から外れている距離が変わっているあいだ（1m/秒より速く）は濃くする
+    const changing = updateHudChange(v.change, excess, 1, dt);
     if (v.k <= 0) continue;
     const side = key === 'LEFT' ? -1 : 1, mid = side < 0 ? Math.PI : 0;
     const arc = () => { ctx.beginPath(); ctx.arc(cx + side * v.off, cy, RANGE_OUT_RING_PX + RANGE_OUT_GAP_PX, mid - RANGE_OUT_ARC, mid + RANGE_OUT_ARC); };
     ctx.save();
-    ctx.globalAlpha = RANGE_OUT_ALPHA * v.k;
+    ctx.globalAlpha = hudChangeAlpha(RANGE_OUT_ALPHA, changing) * v.k;
     ctx.lineCap = 'round';
     ctx.strokeStyle = bmRgba('slate-950', 0.6);
     ctx.lineWidth = 4.6;
@@ -480,7 +483,9 @@ function drawCompassRing(ctx, cssW) {
   const toRad = Math.PI / 180;
 
   ctx.save();
-  ctx.globalAlpha = COMPASS_OPACITY;
+  const compassDt = THREE.MathUtils.clamp(simTime - compassChange.time, 0, 0.1);
+  compassChange.time = simTime;
+  ctx.globalAlpha = hudChangeAlpha(COMPASS_OPACITY, updateHudChange(compassChange, headingDeg, 3, compassDt, 360));   // 方位が変わっているあいだは濃く
   ctx.lineCap = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';

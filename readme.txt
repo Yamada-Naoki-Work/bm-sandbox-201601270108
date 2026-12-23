@@ -1,3 +1,6 @@
+Ver.1.02.00259.20261223_15-24-29
+- HUD elements are now drawn at 80% opacity while the value they show is changing, and return to their normal opacity shortly after it settles. New or stronger for: left / right weapon gauges (also right after firing), the lost part of the armor and boost gauges, the armor percentage at low armor, the weapon name for 1.2 s after a swap, the out-of-range brackets while the distance changes, and the compass while the heading changes.
+
 Ver.1.02.00258.20261223_15-18-06
 - The range circles around your mech are now an option and are off by default (Settings, General tab: Range circles). The choice is saved on the device. The button was moved there from the HUD row at the top right. The circle that spreads out right after a weapon swap is still always shown.
 

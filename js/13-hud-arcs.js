@@ -98,7 +98,7 @@ function renderGaugeTrail(damageEl, trail, actual, arcLen) {
     const isFlashing = trail.flash > 0;
     damageEl.classList.toggle('flashing', isFlashing);
     damageEl.classList.toggle('draining', !isFlashing);
-    damageEl.style.opacity = isFlashing ? '0.62' : '0.48';
+    damageEl.style.opacity = '0.8';   // 減った分＝値の変化そのものなので上限の濃さ
   } else {
     damageEl.classList.remove('flashing', 'draining');
     damageEl.style.opacity = '0';
@@ -159,11 +159,12 @@ function updateArmorArcHUD(actualRatio, dt) {
   armorArcFill.style.strokeWidth = isArmorChanging ? '7.2' : '5.5';
   armorArcFill.style.filter = isArmorChanging ? hudGlowFilter(gaugeColor) : 'none';
   armorArcBg.style.stroke = isArmorChanging ? bmRgba('slate-900', 0.50) : '';
-  armorArcFill.classList.toggle('low-armor-blink', isLow);
+  armorArcFill.classList.toggle('low-armor-blink', isLow && !isArmorChanging);   // 変わっているあいだは点滅で薄くしない
 
   // 生きているのに 0.00% と出さない（HP が 0 より大きければ最低 0.01%）
   armorArcPct.textContent = `${(hpPct > 0 ? Math.max(0.01, hpPct) : 0).toFixed(2)}%`;
   armorArcPct.classList.toggle('low', isLow);
+  armorArcPct.classList.toggle('changing', isArmorChanging);
   armorArcPct.style.opacity = isArmorChanging ? '0.8' : '0.6';
 }
 
@@ -232,23 +233,23 @@ function updateCurvedReticleHUD(
   const rightChanging = curvedGaugeChangeState.rightHoldTimer > 0;
   const boostChanging = curvedGaugeChangeState.boostHoldTimer > 0;
 
-  // リロードゲージ増加中は視認性を高め、リロード完了＆非変動時は半透明へ抑える
-  const leftIncreasing = !leftReady && (deltaL > 0.0002 || leftChanging);
-  const rightIncreasing = !rightReady && (deltaR > 0.0002 || rightChanging);
+  // 値が変わっているあいだ（リロードの増加・発射で減った直後）は上限の濃さ・太線・発光、落ち着いたら半透明へ抑える
 
   leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
   leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
-  leftArcFill.style.opacity = leftIncreasing ? '0.8' : (leftReady && !leftChanging ? '0.36' : '0.68');
-  leftArcFill.style.strokeWidth = leftIncreasing ? '7.2' : '5.5';
-  leftArcFill.style.filter = leftIncreasing ? hudGlowFilter('red-500') : 'none';
+  leftArcFill.style.opacity = leftChanging ? '0.8' : (leftReady ? '0.36' : '0.68');
+  leftArcFill.style.strokeWidth = leftChanging ? '7.2' : '5.5';
+  leftArcFill.style.filter = leftChanging ? hudGlowFilter(leftOutOfRange ? 'orange-500' : (leftReady ? 'green-500' : 'red-500')) : 'none';
+  leftArcLabel.style.fillOpacity = leftChanging ? '1' : '';
   leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   leftOorAlert.classList.toggle('active', leftOutOfRange);
 
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
-  rightArcFill.style.opacity = rightIncreasing ? '0.8' : (rightReady && !rightChanging ? '0.36' : '0.68');
-  rightArcFill.style.strokeWidth = rightIncreasing ? '7.2' : '5.5';
-  rightArcFill.style.filter = rightIncreasing ? hudGlowFilter('red-500') : 'none';
+  rightArcFill.style.opacity = rightChanging ? '0.8' : (rightReady ? '0.36' : '0.68');
+  rightArcFill.style.strokeWidth = rightChanging ? '7.2' : '5.5';
+  rightArcFill.style.filter = rightChanging ? hudGlowFilter(rightOutOfRange ? 'orange-500' : (rightReady ? 'green-500' : 'red-500')) : 'none';
+  rightArcLabel.style.fillOpacity = rightChanging ? '1' : '';
   rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   rightOorAlert.classList.toggle('active', rightOutOfRange);
 
