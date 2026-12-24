@@ -4948,7 +4948,7 @@ const L = r.lock;
     const T = r.t, at = (t) => T.find((q) => q[0] >= t);
     check('ブレード: ふだんは刀身を外側へ180度畳み、光らず、仮の刃と仮の銃は出ない', r.idle.shown && !r.idle.light && r.idle.fold === 180 && r.idle.ghost !== 1 && r.idle.gun, r.idle);
     check('ブレード: 時計回りに一回転し、10時（300°）を向くまでに開ききって光る', Math.abs(at(0.57)[1] - 360) < 25 && at(0.47)[2] < 2 && T.filter((q) => q[1] > 20 && q[1] < 90).every((q) => q[2] > 150) && at(0.50)[5] > 0.9 && T.every((q, i) => !i || q[0] > 0.56 || q[1] >= T[i - 1][1] - 1), T.filter((_, i) => i % 3 === 0));
-    check('ブレード: 右斜め上へ振り上げ、軌跡が出る。床には入らない', at(0.74)[3] > 0.8 && at(0.74)[4] > 4 && T.some((q) => q[8]) && T.every((q) => q[4] > 0.05), at(0.74));
+    check('ブレード: 右斜め上へ振り上げ、軌跡が出る。床には入らない', at(0.74)[3] > 0.8 && at(0.74)[4] > 3.4 && T.some((q) => q[8]) && T.every((q) => q[4] > 0.05), at(0.74));
     check('ブレード: 左腕を右下へ下ろしながら畳み、待機へ戻る。以前の斬撃の輪は出ない', at(1.09)[7] < 1.5 && at(1.09)[6] > at(1.5)[6] && at(1.16)[2] > 178 && r.after.fold === 180 && !r.after.light && !r.after.trail && r.after.slash === null && !r.ring, [at(1.09), at(1.5), r.after, r.ring]);
     check('ブレード: 届く前に離れた相手には当たらず、持ち替えると取り消し', r.miss.armed && !r.miss.cut && r.near.armed && r.near.cut && r.swap.armed && !r.swap.cut && !r.miss.left && !r.swap.left, [r.miss, r.near, r.swap]);
     check('ブレード: ダメージはタップではなく刃が届いたときに1回・ページ例外なし', r.dmg === 500 && r.early === 0 && !r.nan && errors.length === 0, { d: r.dmg, errors });

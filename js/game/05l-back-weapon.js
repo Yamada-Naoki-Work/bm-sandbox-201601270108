@@ -92,6 +92,7 @@ function attachBackWeapon(key, bone, style) {
   W.mount = W.meshes[n] = new THREE.Mesh(G[n], getDesignWeaponMaterial());
   W.mount.name = W.gimbal.name + '_mount'; W.mount.castShadow = W.mount.receiveShadow = true;
   W.gimbal.position.fromArray(W.meta.pivot); W.gimbal.quaternion.copy(W.fold);
+  W.gimbal.scale.setScalar(WEAPON_SIZE);      // 支柱は機体の側の部品なので、大きさはそのまま
   bone.add(W.mount, W.gimbal);
   if (W.mortar) { addMortarLegs(W, bone, W.meta.legBase); setMortarPose(W, 0, 0, 0, 1, 9); }
   else setBackWeaponPose(W, 0, 0, 9);
@@ -137,7 +138,7 @@ function updateBackWeapon(B, m, dt) {
       if (mo && mo.aimDir) {
         const w = mo.w.aim, d = _bk.w.copy(mo.aimDir).multiplyScalar(mo.aimDist || 60);
         d.x += m.pos.x; d.y += m.pos.y + 2.55 * getFrameSize(B); d.z += m.pos.z;
-        d.sub(W.gimbal.getWorldPosition(_bk.v)); d.y -= W.meta.muzzle[1] * getFrameSize(B);
+        d.sub(W.gimbal.getWorldPosition(_bk.v)); d.y -= W.meta.muzzle[1] * WEAPON_SIZE * getFrameSize(B);
         const lim = BACK_WEAPON_YAW / FDEG;
         yaw = THREE.MathUtils.clamp(fWrap((Math.atan2(-d.x, -d.z) - body) * FDEG) / FDEG, -lim, lim) * w;
         pitch = THREE.MathUtils.clamp(Math.atan2(d.y, Math.hypot(d.x, d.z)) * FDEG, ...BACK_WEAPON_PITCH) / FDEG * w;
@@ -207,7 +208,7 @@ function updateShellCasings(dt) {
     const p = c.mesh.position.addScaledVector(c.vel, dt), y = getGroundHeightAt(p.x, p.z) + 0.05;
     c.mesh.rotation.x += c.spin * dt;
     if (p.y < y) { p.y = y; if (c.vel.y < -1.2) { c.vel.y *= -0.34; c.vel.x *= 0.5; c.vel.z *= 0.5; c.spin *= 0.4; } else { c.vel.set(0, 0, 0); c.spin = 0; c.mesh.rotation.x = 0; } }
-    c.mesh.scale.setScalar(Math.min(1, Math.max(1e-4, c.life / 0.25)));
+    c.mesh.scale.setScalar(WEAPON_SIZE * Math.min(1, Math.max(1e-4, c.life / 0.25)));
     if (c.life <= 0) c.mesh.visible = false;
   }
 }

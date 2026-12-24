@@ -1,3 +1,8 @@
+Ver.1.02.00397.20261225_03-27-16
+- All weapon models are now 70% of their previous size (one value: WEAPON_SIZE in 05i-weapon-models.js). Damage, range and reload are unchanged.
+- Melee: the area hit by the plasma blade and the pile bunker is shorter to match (forward reach 3.9 -> 3.1 m, side reach 0.5 -> 0.35 m).
+- Melee effects (crescent, slash, muzzle blast, shock rings, sparks) are scaled down by the same rate.
+
 Ver.1.02.00396.20261225_03-24-48
 - The game now starts with Hraesvelgr, the armored mech, instead of the bare inner frame. The solo opponent uses the same mech as you, so it changes too. You can still pick the inner frame in Settings > Battle.
 

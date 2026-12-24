@@ -12,6 +12,10 @@
 // ============================================================================
 'use strict';
 
+// 武器のモデルの大きさ（形のデータに対する倍率）。腕の武器はマウントの面、肩の武器は首振りの中心を基点に縮む。
+// 変えたら、近接の届く距離（docs/mech-params.md の MELEE_REACH・MELEE_HIT_WIDTH）も、刃と杭の長さに合わせる。近接のエフェクト（14d）は自動で付いてくる
+const WEAPON_SIZE = 0.7;
+
 const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
   AR: { file: 'weapon-ar', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
   BL: { file: 'weapon-bl', label: () => tx('viewer.model_weapon_bl') },   // 05h-weapon-bl.js。刀身の折り畳みと光は 05j
@@ -20,7 +24,7 @@ const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
 const DESIGN_WEAPON_COLORS = [0x9c8a6c, 0x74664f, 0x2c3036, 0x33373c, 0x666d75, 0x0c0e10];   // 機体（銀・緑）とも夜の背景とも見分けられる砂色と黒
-const WEAPON_KICK_BACK = 0.1;   // 1発ごとに後ろへ下がる量（m、実寸）
+const WEAPON_KICK_BACK = 0.1 * WEAPON_SIZE;   // 1発ごとに後ろへ下がる量（m、実寸）
 const WEAPON_KICK_RATE = 22;      // 戻る速さ（1/秒）
 
 const designWeaponGeo = new Map();
@@ -87,6 +91,7 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   const { meta } = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], S = meta.slots[WEAPONS[key].mount].map((v) => new THREE.Vector3(...v));
   const M = new THREE.Matrix4().makeBasis(S[0], S[1], S[2]).setPosition(S[3]);
   M.setPosition(S[3].addScaledVector(S[1], lift));
+  M.scale(new THREE.Vector3(WEAPON_SIZE, WEAPON_SIZE, WEAPON_SIZE));
   if (side === 'r') M.premultiply(new THREE.Matrix4().makeScale(-1, 1, 1));
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
@@ -125,8 +130,8 @@ function updateDesignPile(w, m, side, dt, shown) {
   if (before < -1e-6 && w.pile !== null && w.pile >= -1e-6 && shown && !worldFxMuted) {
     const arm = w.mesh.parent, L = window.BM_MODEL_FILES[DESIGN_WEAPONS[w.key].file].meta.stroke;
     arm.updateWorldMatrix(true, false);
-    const d = _pile.d.copy(w.back).negate().transformDirection(arm.matrixWorld), p = arm.localToWorld(_pile.p.copy(w.muzzle)).addScaledVector(d, L * 0.6);
-    spawnPileFire(p, d, arm.localToWorld(_pile.q.copy(w.muzzle).addScaledVector(w.back, 1.6)), m);   // 14d-melee-fx.js
+    const d = _pile.d.copy(w.back).negate().transformDirection(arm.matrixWorld), p = arm.localToWorld(_pile.p.copy(w.muzzle)).addScaledVector(d, L * 0.6 * WEAPON_SIZE);
+    spawnPileFire(p, d, arm.localToWorld(_pile.q.copy(w.muzzle).addScaledVector(w.back, 1.6 * WEAPON_SIZE)), m);   // 14d-melee-fx.js
     playMechSound('pile', m);
   }
 }

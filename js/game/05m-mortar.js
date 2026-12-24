@@ -40,12 +40,13 @@ function buildMortar(key) {
 }
 // 二脚。base: 下の端の場所（parent の座標。右・左）
 function addMortarLegs(W, parent, base) {
-  base.forEach((p, i) => { W.legs.push({ s: i ? -1 : 1, base: new THREE.Vector3(...p), a: W.part('legA#' + i, parent, false, false), b: W.part('legB#' + i, parent, false, false) }); });
+  base.forEach((p, i) => { W.legs.push({ s: i ? -1 : 1, base: new THREE.Vector3(...p).sub(W.gimbal.position).multiplyScalar(WEAPON_SIZE).add(W.gimbal.position), a: W.part('legA#' + i, parent, false, false), b: W.part('legB#' + i, parent, false, false) }); });
+  for (const l of W.legs) for (const o of [l.a, l.b]) o.scale.setScalar(WEAPON_SIZE);
 }
 function placeMortarLegs(W) {
   const [x, y, z] = W.meta.legTop;
   for (const l of W.legs) {
-    const top = _mo.a.set(l.s * x, y, z).applyQuaternion(W.gimbal.quaternion).add(W.gimbal.position), d = _mo.b.copy(top).sub(l.base).normalize();
+    const top = _mo.a.set(l.s * x, y, z).multiplyScalar(WEAPON_SIZE).applyQuaternion(W.gimbal.quaternion).add(W.gimbal.position), d = _mo.b.copy(top).sub(l.base).normalize();
     l.a.position.copy(l.base); l.a.quaternion.setFromUnitVectors(_mo.z, d);
     l.b.position.copy(top); l.b.quaternion.setFromUnitVectors(_mo.z, d.negate());
   }
