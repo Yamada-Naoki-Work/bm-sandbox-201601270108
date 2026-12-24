@@ -12,8 +12,8 @@ const MechAudio = (() => {
   let enabled = true;
   let lastLowArmorBeep = 0;
 
-  function ensureContext() {
-    if (!enabled) return null;
+  function ensureContext(force = false) {   // force: SE が OFF でも用意する（BGM のため）
+    if (!enabled && !force) return null;
     try {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -78,7 +78,7 @@ const MechAudio = (() => {
   }
 
   return {
-    unlock() { ensureContext(); },
+    unlock() { ensureContext(true); },
     getContext() { return ctx; },   // まだ作っていなければ null（10b・16k が同じものを使う）
     isEnabled() { return enabled; },
     setEnabled(flag) { enabled = Boolean(flag); },

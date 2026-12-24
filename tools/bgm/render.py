@@ -156,6 +156,9 @@ mix=sosfilt(butter(2,34,'high',output='sos',fs=SR),mix,axis=0)
 for k in st: print(k,round(rms(st[k]),1))
 g=.62/np.quantile(np.abs(mix),.9995); mix=np.tanh(mix*g*1.15)/np.tanh(1.15)*.93
 mix[-int(.4*SR):]*=np.linspace(1,0,int(.4*SR))[:,None]
+# 序（はじめの4小節）と引きを持ち上げる。低い声だけで始まるので、スマホのスピーカーでは無音に聞こえるため
+_b=4*BEAT*SR; _db=np.interp(np.arange(len(mix)),[0,3.3*_b,4*_b,27.9*_b,28.3*_b,31.5*_b,32*_b,34*_b],[5,5,0,0,2.5,2.5,0,0]); mix=mix*(10**(_db/20))[:,None]
+mix=np.where(np.abs(mix)>.8,np.sign(mix)*(.8+.15*np.tanh((np.abs(mix)-.8)/.15)),mix)
 np.save('mix.npy',mix.astype('f4')); (mix.astype('f4')).tofile('mix.f32')
 np.stack([st['合唱'][:,0],st['合唱'][:,1]],1).astype('f4').tofile('choir.f32')
 print('ループ',LOOP,'全体',N/SR,'最大',np.abs(mix).max()); 

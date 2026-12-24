@@ -5233,7 +5233,7 @@ const L = r.lock;
       window.fetch = async (u) => { asked.push(u); return { ok: true, arrayBuffer: async () => bytes.buffer.slice(0) }; };
       const P = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} });
       const fake = { get currentTime() { return now; }, destination: {}, decodeAudioData: async () => buf, createGain: () => ({ gain: P(), connect() {}, disconnect() {} }),
-        createBufferSource: () => ({ connect() {}, disconnect() {}, addEventListener() {}, start(t) { started.push(+t.toFixed(3)); }, stop() { out.stops = (out.stops || 0) + 1; } }) };
+        createBufferSource: () => ({ connect() {}, disconnect() {}, addEventListener() {}, start(t, o) { started.push(+t.toFixed(3)); if (o) out.offset = +o.toFixed(2); }, stop() { out.stops = (out.stops || 0) + 1; } }) };
       MechAudio.getContext = () => fake; const snd = updateSoundscape; updateSoundscape = () => {};
       setBgmEnabled(true); updateBgm(); await new Promise((ok) => setTimeout(ok, 50)); out.asked = asked.slice(); out.menu = started.length;
       startMode('DUEL', { seed: 5 }); updateBgm();
@@ -5244,11 +5244,12 @@ const L = r.lock;
       setBgmEnabled(true); updateBgm(); out.back = started.length === n + 1;
       gameModeState.screen = 'MENU'; updateBgm(); out.menuStop = !bgm.out; gameModeState.screen = 'PLAYING';
       currentAreaKey = 'TEST_ARENA'; updateBgm(); out.other = !bgm.out && !bgm.buffer; currentAreaKey = 'TOKYO_CITY';
-      window.fetch = async () => { throw new Error('file'); }; updateBgm(); await new Promise((ok) => setTimeout(ok, 30)); for (let i = 0; i < 5; i++) updateBgm(); out.fail = bgm.failed === 'TOKYO_CITY' && !bgm.out;
+      window.fetch = async () => { throw new Error('file'); }; updateBgm(); await new Promise((ok) => setTimeout(ok, 30)); for (let i = 0; i < 5; i++) updateBgm(); out.fail = bgm.failed === 'TOKYO_CITY' && !bgm.out; out.failLabel = bgmToggleBtn.textContent;
+      window.fetch = async () => ({ ok: true, arrayBuffer: async () => bytes.buffer.slice(0) }); bgm.retryAt = 0; updateBgm(); await new Promise((ok) => setTimeout(ok, 30)); updateBgm(); out.retry = Boolean(bgm.out) && !bgm.failed;
       updateSoundscape = snd; return out;
     }, mp3).catch((e) => ({ err: String(e) }));
-    check('BGM: 東京ステージを選ぶと1回だけ読み込み、試合が始まると鳴り、ちょうど1周（83.48秒）ごとに重ねて続く', !r.err && r.asked.length === 1 && /assets\/bgm\/tokyo\.mp3$/.test(r.asked[0]) && r.menu === 0 && r.first === 3 && r.gaps.every((g) => Math.abs(g - r.loop) < 0.02), r);
-    check('BGM: ON/OFF が効いて保存され、メニュー・ほかのマップでは止まる。読み込めなくても何も起きない', !r.err && r.off && r.offSilent && r.saved === 'off' && /OFF/.test(r.label) && r.back && r.menuStop && r.other && r.fail, r);
+    check('BGM: 東京ステージを選ぶと1回だけ読み込み、試合が始まると鳴り、ちょうど1周（83.48秒）ごとに重ねて続く', !r.err && r.asked.length === 1 && /assets\/bgm\/tokyo\.mp3$/.test(r.asked[0]) && r.menu === 0 && r.first === 3 && Math.abs(r.gaps[0] + r.offset - r.loop) < 0.02 && Math.abs(r.gaps[1] - r.loop) < 0.02, r);
+    check('BGM: ON/OFF が効いて保存され、メニュー・ほかのマップでは止まる。読み込みに失敗したらボタンに出て、あとで読み直す', !r.err && r.off && r.offSilent && r.saved === 'off' && /OFF/.test(r.label) && r.back && r.menuStop && r.other && r.fail && /失敗/.test(r.failLabel) && r.retry, r);
     check('BGM: 曲のファイルが1周ぶん＋余韻の長さで、割れていない。ページ例外なし', !r.err && r.dur > r.loop + 3 && r.dur < r.loop + 6 && r.peak < 1 && r.rms > -22 && errors.length === 0, { r, errors });
     await ctx.close();
   }

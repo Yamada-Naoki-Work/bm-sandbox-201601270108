@@ -27,10 +27,20 @@ const ENV_WEATHER_WIND = { NIGHT: 0.8, DUSK: 1.0, DAY: 1.1 };   // 天候ごと�
 
 const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, live: false, nextEnv: 0, gust: 0, clock: 0, servo: 0, frameAcc: 0, log: null };
 
+// SE と BGM の合流点。重なっても割れないように、頭だけ押さえる
+function getSoundOut(ac) {
+  if (mechSound.outCtx !== ac) {
+    const L = ac.createDynamicsCompressor ? ac.createDynamicsCompressor() : null;
+    if (L) { L.threshold.value = -4; L.knee.value = 3; L.ratio.value = 20; L.attack.value = 0.002; L.release.value = 0.12; L.connect(ac.destination); }
+    mechSound.outCtx = ac; mechSound.out = L || ac.destination;
+  }
+  return mechSound.out;
+}
+
 function getSoundEngine() {
   const ac = MechAudio.getContext();   // 画面に触れて音が使えるようになるまでは null
   if (!ac || !MechAudio.isEnabled()) return null;
-  if (mechSound.ctx !== ac) { mechSound.ctx = ac; mechSound.engine = buildSoundEngine(ac, ac.destination); }
+  if (mechSound.ctx !== ac) { mechSound.ctx = ac; mechSound.engine = buildSoundEngine(ac, getSoundOut(ac)); }
   return mechSound.engine;
 }
 

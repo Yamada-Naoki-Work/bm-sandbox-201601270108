@@ -1,3 +1,9 @@
+Ver.1.02.00374.20261224_23-45-35
+- Tokyo stage music is louder, its quiet opening is raised, and a match now starts closer to the melody (about 5 seconds in).
+- The BGM button now shows why there is no music: OFF, no track for this map, loading, or failed. A failed download is retried after a few seconds.
+- Music now also starts when SE is off.
+- Sound effects and music share a limiter so they do not distort together.
+
 Ver.1.02.00373.20261224_23-42-52
 - New weapon labels: a key-shaped connector from each weapon model in use shows its category, model number and name.
   - Normally only the left and right weapons in use are labelled (40% opacity; 80% for a moment after a swap).
