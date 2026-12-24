@@ -1,3 +1,6 @@
+Ver.1.02.00375.20261224_23-47-12
+- Home screen: the app icon is now the orange emblem from the title logo on black (with a maskable version for Android), and the app name is "Ballistic Messiah". Icons added earlier keep the old look until they are removed and added again.
+
 Ver.1.02.00374.20261224_23-45-35
 - Tokyo stage music is louder, its quiet opening is raised, and a match now starts closer to the melody (about 5 seconds in).
 - The BGM button now shows why there is no music: OFF, no track for this map, loading, or failed. A failed download is retried after a few seconds.

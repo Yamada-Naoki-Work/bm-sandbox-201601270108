@@ -125,7 +125,7 @@ async function openPage(browser, opts = {}) {
       const r = { shown, open: ov.classList.contains('open'), text: document.getElementById('homeInstallBody').textContent };
       document.getElementById('homeInstallCloseBtn').click();
       r.closed = !ov.classList.contains('open');
-      r.manifest = Boolean(document.querySelector('link[rel="manifest"]'));
+      r.manifest = Boolean(document.querySelector('link[rel="manifest"]')) && document.querySelector('meta[name="apple-mobile-web-app-title"]').content === 'Ballistic Messiah';
       return r;
     });
     check('ホーム画面に追加: ボタンがあり、押すと手順の案内が開いて閉じられる（manifest も指定）', home.shown && home.open && home.text.includes('ホーム画面に追加') && home.closed && home.manifest, home);
