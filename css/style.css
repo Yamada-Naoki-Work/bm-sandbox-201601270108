@@ -1717,7 +1717,20 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   line-height: 1.3;
   letter-spacing: 0.06em;
   white-space: nowrap;
+  position: relative;
 }
+/* 話者のカテゴリ（ENEMY・FRIEND・I.D.O.L.）。名前の上に、本文のルビと同じ大きさで重ねる */
+.comms-name[data-cat]::before {
+  content: attr(data-cat);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.1em);
+  transform: translateX(-50%);
+  font-size: calc(var(--comms-font) * 0.55);
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+.comms-hud.has-ruby .comms-name[data-cat]::before { bottom: calc(100% - 0.35em); }
 .comms-name.hidden { display: none; }
 .comms-text {
   font-size: var(--comms-font);

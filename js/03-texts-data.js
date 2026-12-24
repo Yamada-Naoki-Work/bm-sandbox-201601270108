@@ -80,6 +80,9 @@ const BM_TEXTS = {
     'common.close_x': '✕ 閉じる',
     'common.copied': 'コピー済',
     'common.copy': 'コピー',
+    'comms.cat_enemy': 'ENEMY',
+    'comms.cat_friend': 'FRIEND',
+    'comms.cat_idol': 'I.D.O.L.',
     'controls.invert_y': '上下入力の反転',
     'controls.invert_y_desc': 'スワイプの上下で、視点と照準が逆向きに動きます',
     'controls.off': 'OFF',
@@ -865,6 +868,9 @@ const BM_TEXTS = {
     'common.close_x': '✕ Close',
     'common.copied': 'Copied',
     'common.copy': 'Copy',
+    'comms.cat_enemy': 'ENEMY',
+    'comms.cat_friend': 'FRIEND',
+    'comms.cat_idol': 'I.D.O.L.',
     'controls.invert_y': 'Invert vertical input',
     'controls.invert_y_desc': 'Swiping up and down moves the view and aim the opposite way',
     'controls.off': 'OFF',
@@ -1598,7 +1604,7 @@ const BM_TEXT_SECTIONS = [
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];

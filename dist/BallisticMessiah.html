@@ -1736,7 +1736,20 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   line-height: 1.3;
   letter-spacing: 0.06em;
   white-space: nowrap;
+  position: relative;
 }
+/* 話者のカテゴリ（ENEMY・FRIEND・I.D.O.L.）。名前の上に、本文のルビと同じ大きさで重ねる */
+.comms-name[data-cat]::before {
+  content: attr(data-cat);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 0.1em);
+  transform: translateX(-50%);
+  font-size: calc(var(--comms-font) * 0.55);
+  line-height: 1;
+  letter-spacing: 0.08em;
+}
+.comms-hud.has-ruby .comms-name[data-cat]::before { bottom: calc(100% - 0.35em); }
 .comms-name.hidden { display: none; }
 .comms-text {
   font-size: var(--comms-font);
@@ -3457,7 +3470,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="comms-hud hidden" id="commsHud" aria-live="polite"><div class="comms-name hidden" id="commsName"></div><div class="comms-text" id="commsText"></div></div>
+    <div class="comms-hud hidden" id="commsHud" aria-live="polite"><div class="comms-name hidden" id="commsName" data-cat="FRIEND"></div><div class="comms-text" id="commsText"></div></div>
 
     <!-- 自機から鍵形の線で引き出す円環のゲージ（外側の円＝シールド、内側の円＝アーマー、下辺に両方の%）。位置は 15-overlay2d.js の updateMechGauge -->
     <svg class="mech-gauge" id="mechGauge" style="visibility: hidden">
@@ -3715,7 +3728,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00314.20261224_13-14-54</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00315.20261224_13-16-41</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3892,6 +3905,9 @@ const BM_TEXTS = {
     'common.close_x': '✕ 閉じる',
     'common.copied': 'コピー済',
     'common.copy': 'コピー',
+    'comms.cat_enemy': 'ENEMY',
+    'comms.cat_friend': 'FRIEND',
+    'comms.cat_idol': 'I.D.O.L.',
     'controls.invert_y': '上下入力の反転',
     'controls.invert_y_desc': 'スワイプの上下で、視点と照準が逆向きに動きます',
     'controls.off': 'OFF',
@@ -4677,6 +4693,9 @@ const BM_TEXTS = {
     'common.close_x': '✕ Close',
     'common.copied': 'Copied',
     'common.copy': 'Copy',
+    'comms.cat_enemy': 'ENEMY',
+    'comms.cat_friend': 'FRIEND',
+    'comms.cat_idol': 'I.D.O.L.',
     'controls.invert_y': 'Invert vertical input',
     'controls.invert_y_desc': 'Swiping up and down moves the view and aim the opposite way',
     'controls.off': 'OFF',
@@ -5410,7 +5429,7 @@ const BM_TEXT_SECTIONS = [
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
@@ -41228,7 +41247,16 @@ if (audioToggleBtn) {
 const commsState = { remaining: 0 };
 // speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
 // callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
-function showComms(key, seconds = 4, vars, speakerKey) {
+// 話者のカテゴリ（名前の上の小さな文字）: 敵は SPEAKER_ENEMY_KEYS に足すか callname.enemy_* の形のキーにする。
+// 同じ人が敵味方を行き来する場面では、showComms の最後の引数 cat（'enemy'・'friend'・'idol'）で台詞ごとに指定する
+const SPEAKER_CATEGORY_TEXTS = { enemy: () => tx('comms.cat_enemy'), friend: () => tx('comms.cat_friend'), idol: () => tx('comms.cat_idol') };
+const SPEAKER_ENEMY_KEYS = new Set(['callname.guerrilla']);
+const isIdolSpeaker = (key) => /^callname\.idol(_|$)/.test(key || '');
+function getSpeakerCategory(key) {
+  if (isIdolSpeaker(key)) return 'idol';
+  return SPEAKER_ENEMY_KEYS.has(key) || /^callname\.enemy_/.test(key) ? 'enemy' : 'friend';
+}
+function showComms(key, seconds = 4, vars, speakerKey, cat) {
   if (!commsHud || !commsText) return;
   let ruby = renderRubyText(commsText, key, vars);
   // 表示の瞬間の白い光彩アニメーションを毎回やり直す
@@ -41238,8 +41266,9 @@ function showComms(key, seconds = 4, vars, speakerKey) {
     if (speakerKey) ruby = renderRubyText(commsName, speakerKey) || ruby;
     else commsName.textContent = '';
     commsName.classList.toggle('hidden', !speakerKey);
+    if (speakerKey) commsName.dataset.cat = SPEAKER_CATEGORY_TEXTS[cat || getSpeakerCategory(speakerKey)]();
   }
-  commsHud.classList.toggle('idol', /^callname\.idol(_|$)/.test(speakerKey || ''));
+  commsHud.classList.toggle('idol', isIdolSpeaker(speakerKey));
   commsHud.classList.toggle('has-ruby', ruby);
   commsHud.classList.remove('hidden');
   commsHud.classList.add('glow-in');

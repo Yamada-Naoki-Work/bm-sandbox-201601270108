@@ -1,3 +1,6 @@
+Ver.1.02.00315.20261224_13-16-41
+- Radio calls: the speaker category (ENEMY, FRIEND or I.D.O.L.) is now shown in small text above the speaker name.
+
 Ver.1.02.00314.20261224_13-14-54
 - The mech frame now has a weapon-aiming camera beyond each wrist: a gimbal with a main lens, a small rangefinder lens and an illuminator. It turns toward the target on its own, separately from the arm, and looks around when idle.
 - The head camera now glows strongly. The darker the surroundings (weather, area, or the shadow of a building), the larger and denser the bloom, with a horizontal streak. It flickers out when the mech is destroyed.

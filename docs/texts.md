@@ -9,6 +9,7 @@
 - キーが `call.` で始まる文言は、通話テキストHUDに出ます。**最大2行**で、日本語は**1行が全角22文字以内**（半角は0.5文字）、en（将来のドイツ語も）は**1行が60文字以内**です。超えると `build.py` が止まります。
 - キーが `callname.` で始まる文言は、通話の**話者名**です（通話本文の枠の上辺・左右中央に出ます）。**1行だけ**で、1行の上限は本文と同じです。
 - **話者の色**: 話者名のキーが `callname.idol`・`callname.idol_*`（例 `callname.idol_stay`）なら I.D.O.L. として**オレンジ**、それ以外は人間として白で出ます。
+- **話者のカテゴリ**: 名前の上に ENEMY・FRIEND・I.D.O.L. のどれかが小さく出ます（`comms.cat_*`）。ゲリラ兵（`callname.guerrilla`）と `callname.enemy_*` は ENEMY、`callname.idol`・`callname.idol_*` は I.D.O.L.、ほかは FRIEND です。
 - **用語とルビ**: 台詞の ja の欄では、`docs/terms.md` の用語を `《積層型観測知性》` のように括ります。《》ごと画面に出て、ルビは表から自動で付きます。呼び名の「アイドル」「ファン」「カルネ」は括らずに書き、ルビ（I.D.O.L. など）が自動で付きます。
 - 用語ではない言葉のルビは `[撃墜:げきつい]` と書きます（`[` `:` `]` は画面に出ません）。《》は文字数に数え（全角2文字分）、ルビの文字は本文の 0.55 倍で、本文より長くなる所はルビの幅で数えます。どれも日本語表示のときだけです。
 - 表示言語は `js/03-texts-data.js` の `BM_LANG`（既定 `ja`）で決まります。切替UIはまだありません。
@@ -816,6 +817,9 @@ HTML を含みます（`<b>` と色クラス）。
 | callname.hq | 司令部 | HQ |
 | callname.guerrilla | ゲリラ兵 | Guerrilla |
 | callname.idol | シオン | Shion |
+| comms.cat_enemy | ENEMY | ENEMY |
+| comms.cat_friend | FRIEND | FRIEND |
+| comms.cat_idol | I.D.O.L. | I.D.O.L. |
 | call.debug_ruby_human | 《A.C.T.O.R.》は、\n《積層型観測知性》の声を聞け。 | All A.C.T.O.R.s,\nlisten to your I.D.O.L. |
 | call.debug_ruby_idol | 《C.A.R.N.E.T.》に、敵影なし。\n[撃墜:げきつい]数、更新しました。 | C.A.R.N.E.T. shows no enemies.\nKill count updated. |
 | call.debug_ruby_name | 《I.D.O.L.》とは、\n《Intelligence Device Observation Layer》 | I.D.O.L. stands for\nIntelligence Device Observation Layer. |

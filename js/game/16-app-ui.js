@@ -449,7 +449,16 @@ if (audioToggleBtn) {
 const commsState = { remaining: 0 };
 // speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
 // callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
-function showComms(key, seconds = 4, vars, speakerKey) {
+// 話者のカテゴリ（名前の上の小さな文字）: 敵は SPEAKER_ENEMY_KEYS に足すか callname.enemy_* の形のキーにする。
+// 同じ人が敵味方を行き来する場面では、showComms の最後の引数 cat（'enemy'・'friend'・'idol'）で台詞ごとに指定する
+const SPEAKER_CATEGORY_TEXTS = { enemy: () => tx('comms.cat_enemy'), friend: () => tx('comms.cat_friend'), idol: () => tx('comms.cat_idol') };
+const SPEAKER_ENEMY_KEYS = new Set(['callname.guerrilla']);
+const isIdolSpeaker = (key) => /^callname\.idol(_|$)/.test(key || '');
+function getSpeakerCategory(key) {
+  if (isIdolSpeaker(key)) return 'idol';
+  return SPEAKER_ENEMY_KEYS.has(key) || /^callname\.enemy_/.test(key) ? 'enemy' : 'friend';
+}
+function showComms(key, seconds = 4, vars, speakerKey, cat) {
   if (!commsHud || !commsText) return;
   let ruby = renderRubyText(commsText, key, vars);
   // 表示の瞬間の白い光彩アニメーションを毎回やり直す
@@ -459,8 +468,9 @@ function showComms(key, seconds = 4, vars, speakerKey) {
     if (speakerKey) ruby = renderRubyText(commsName, speakerKey) || ruby;
     else commsName.textContent = '';
     commsName.classList.toggle('hidden', !speakerKey);
+    if (speakerKey) commsName.dataset.cat = SPEAKER_CATEGORY_TEXTS[cat || getSpeakerCategory(speakerKey)]();
   }
-  commsHud.classList.toggle('idol', /^callname\.idol(_|$)/.test(speakerKey || ''));
+  commsHud.classList.toggle('idol', isIdolSpeaker(speakerKey));
   commsHud.classList.toggle('has-ruby', ruby);
   commsHud.classList.remove('hidden');
   commsHud.classList.add('glow-in');
