@@ -1,3 +1,7 @@
+Ver.1.02.00398.20261225_08-32-32
+- Comms: a very short electronic tone now plays just before each line appears. The tone depends on the speaker: I.D.O.L. (three clear rising notes), ENEMY (a rough falling buzz), FRIEND (two short radio beeps).
+- The text and the voice appear 0.15 s later, right after the tone. With SE off there is no tone and no delay.
+
 Ver.1.02.00397.20261225_03-27-16
 - All weapon models are now 70% of their previous size (one value: WEAPON_SIZE in 05i-weapon-models.js). Damage, range and reload are unchanged.
 - Melee: the area hit by the plasma blade and the pile bunker is shorter to match (forward reach 3.9 -> 3.1 m, side reach 0.5 -> 0.35 m).

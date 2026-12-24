@@ -5851,6 +5851,38 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 106. 通話の着信音（16q）: カテゴリごとに違う短い音。鳴り終わってから文字と声が出る。SE OFF なら待たない ---
+  if (want('106')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(async () => {
+      const out = { snd: {} }; renderer.render = () => {};
+      for (const cat of ['idol', 'enemy', 'friend']) {
+        const oc = new OfflineAudioContext(1, 22050, 44100); scheduleCommsRing(oc, oc.destination, cat, 0.01);
+        const d = (await oc.startRendering()).getChannelData(0); let peak = 0, end = 0, zc = 0, lp = 0, lo = 0, all = 0;
+        for (let i = 1; i < d.length; i++) { peak = Math.max(peak, Math.abs(d[i])); if (Math.abs(d[i]) > 0.002) end = i / 44100; if (d[i] * d[i - 1] < 0) zc++; lp += (d[i] - lp) * 0.08; lo += lp * lp; all += d[i] * d[i]; }
+        out.snd[cat] = { peak, end: end - 0.01, zc, low: lo / all };
+      }
+      const rings = [], voices = [], keep = MechAudio.getContext, org = scheduleCommsRing;
+      const vis = () => getComputedStyle(commsHud).visibility + (commsHud.classList.contains('glow-in') ? '+' : '');
+      updateSoundscape = () => {}; updateBgm = () => {}; updateVoice = () => {}; getSoundEngine = () => null; getSoundOut = () => null; playVoice = (k, d) => { voices.push(d); };
+      startMode('DUEL', { seed: 5 }); __step(2); resetIdolCalls(); updateIdolCalls = () => {};
+      MechAudio.getContext = () => ({ state: 'running', currentTime: 3 }); scheduleCommsRing = (a, o, cat) => { rings.push(cat); }; voices.length = 0;
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+      const frames = () => { const v = [vis()]; for (let i = 0; i < 16; i++) { __step(1); v.push(vis()); } return [v[0], v.findIndex((x) => x === 'visible+')]; };
+      showComms('call.idol_kill_1', 1, undefined, 'callname.idol'); out.idol = frames(); out.remain = commsState.remaining;
+      showComms('call.guerrilla_kill_1', 2, undefined, 'callname.guerrilla'); out.enemy = frames();
+      showComms('call.hq_start_test', 2, undefined, 'callname.hq'); out.friend = frames();
+      showComms('call.hq_start_test', 2, undefined, 'callname.hq', 'enemy'); out.rings = rings.join(); out.voices = voices.slice();
+      MechAudio.setEnabled(false); showComms('call.hq_start_test', 2, undefined, 'callname.hq'); out.off = [vis(), rings.length, voices[voices.length - 1]];
+      MechAudio.setEnabled(true); MechAudio.getContext = keep; scheduleCommsRing = org;
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    const S = r.snd || {};
+    check('着信音: 3種類とも文字が出る前に鳴り終わり、割れず、高さがはっきり違う', !r.err && Object.values(S).every((s) => s.peak > 0.05 && s.peak < 0.6 && s.end < 0.15) && S.idol.zc > S.friend.zc * 1.3 && S.idol.zc > S.enemy.zc * 1.3 && S.enemy.low > S.friend.low * 1.3, r);
+    check('着信音: 話者のカテゴリで鳴り分け、鳴り終わってから文字と声が出る。SE OFF なら待たない。ページ例外なし', !r.err && [r.idol, r.enemy, r.friend].every((f) => f[0] === 'hidden' && f[1] >= 8 && f[1] <= 11) && r.rings === 'idol,enemy,friend,enemy' && r.voices.every((v) => v === 0.15) && r.off[0] === 'visible+' && r.off[1] === 4 && r.off[2] === 0 && errors.length === 0, [r, errors]);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

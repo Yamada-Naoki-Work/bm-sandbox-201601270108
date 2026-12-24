@@ -104,8 +104,8 @@ function presentComms(item) {
     showComms(item.key, item.seconds, item.vars, item.speaker);
   }
   commsState.prio = item.prio;
-  idolCalls.shownAt = simTime;
-  idolCalls.freeAt = simTime + commsState.remaining + IDOL_GAP;
+  idolCalls.shownAt = simTime + commsState.wait;   // 着信音のぶん遅れて出る
+  idolCalls.freeAt = idolCalls.shownAt + commsState.remaining + IDOL_GAP;
 }
 function sayIdol(ev, vars) {
   const D = IDOL_CALLS[ev];

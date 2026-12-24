@@ -514,7 +514,7 @@ if (audioToggleBtn) {
   });
 }
 // 通話テキストHUD（文言は docs/texts.md の call.* ）。表示時間はシミュレーション時間で数える
-const commsState = { remaining: 0, prio: 0 };   // prio: 出ている通話の優先度（16j-idol-calls.js）
+const commsState = { remaining: 0, prio: 0, wait: 0 };   // prio: 出ている通話の優先度（16j-idol-calls.js）。wait: 着信音のあいだ、文字を待たせる残り（秒。16q-comms-ring.js）
 // speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
 // callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
 // 話者のカテゴリ（名前の上の小さな文字）: 敵は SPEAKER_ENEMY_KEYS に足すか callname.enemy_* の形のキーにする。
@@ -528,6 +528,7 @@ function getSpeakerCategory(key) {
 }
 function showComms(key, seconds = 4, vars, speakerKey, cat) {
   if (!commsHud || !commsText) return;
+  const category = cat || getSpeakerCategory(speakerKey);
   let ruby = renderRubyText(commsText, key, vars);
   // 表示の瞬間の白い光彩アニメーションを毎回やり直す
   commsHud.classList.remove('glow-in');
@@ -536,15 +537,17 @@ function showComms(key, seconds = 4, vars, speakerKey, cat) {
     if (speakerKey) ruby = renderRubyText(commsName, speakerKey) || ruby;
     else commsName.textContent = '';
     commsName.classList.toggle('hidden', !speakerKey);
-    if (speakerKey) commsName.dataset.cat = SPEAKER_CATEGORY_TEXTS[cat || getSpeakerCategory(speakerKey)]();
+    if (speakerKey) commsName.dataset.cat = SPEAKER_CATEGORY_TEXTS[category]();
   }
   commsHud.classList.toggle('idol', isIdolSpeaker(speakerKey));
   commsHud.classList.toggle('has-ruby', ruby);
   commsHud.classList.remove('hidden');
-  commsHud.classList.add('glow-in');
+  commsState.wait = playCommsRing(category);   // 着信音 → 文字と声
+  commsHud.classList.toggle('ringing', commsState.wait > 0);
+  if (commsState.wait <= 0) commsHud.classList.add('glow-in');
   commsState.remaining = seconds;
   commsState.prio = 0;
-  playVoice(key);   // 声のある台詞だけ（16n-voice.js）
+  playVoice(key, commsState.wait);   // 声のある台詞だけ（16n-voice.js）
   syncCommsRule();
 }
 // 話者名の下の罫線を、本文のいちばん長い行の幅にそろえる（文字の大きさに対する割合で持つので、画面を回しても合う）
@@ -620,6 +623,12 @@ if (rivalBtn) {
 function updateCommsHud(dt) {
   updateCommsDebug(dt);
   if (commsState.remaining <= 0) return;
+  if (commsState.wait > 0) {   // 着信音が鳴っているあいだは、まだ文字を出さない
+    commsState.wait -= dt;
+    if (commsState.wait > 0) return;
+    commsHud.classList.remove('ringing');
+    commsHud.classList.add('glow-in');
+  }
   commsState.remaining -= dt;
   if (commsState.remaining <= 0 && commsHud) commsHud.classList.add('hidden');
 }

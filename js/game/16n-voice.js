@@ -85,8 +85,8 @@ function stopVoice() {
   if (voice.se) voice.se.gain.setTargetAtTime(1, t, 0.10);
 }
 
-// 通話の文字が出るたびに呼ぶ（16-app-ui.js の showComms）。声の無い台詞なら、前の声を止めるだけ
-function playVoice(key) {
+// 通話の文字が出るたびに呼ぶ（16-app-ui.js の showComms）。声の無い台詞なら、前の声を止めるだけ。delay: 着信音を待つ秒数
+function playVoice(key, delay = 0) {
   stopVoice();
   const clip = VOICE_CLIPS[key], ac = MechAudio.getContext();
   if (!clip || !ac || !voice.enabled || !voice.buffer || document.hidden) return;
@@ -94,7 +94,7 @@ function playVoice(key) {
   src.buffer = voice.buffer; gain.gain.value = VOICE_GAIN;
   src.connect(gain); gain.connect(getSoundOut(ac));
   src.addEventListener('ended', () => { src.disconnect(); gain.disconnect(); if (voice.src === src) stopVoice(); });
-  src.start(ac.currentTime, clip[0], clip[1]);
+  src.start(ac.currentTime + delay, clip[0], clip[1]);
   Object.assign(voice, { src, gain, dur: clip[1], key });
   getBgmBus(ac).gain.setTargetAtTime(VOICE_BGM_DUCK, ac.currentTime, 0.05);
   if (voice.se) voice.se.gain.setTargetAtTime(VOICE_SE_DUCK, ac.currentTime, 0.04);
