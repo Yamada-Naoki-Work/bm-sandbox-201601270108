@@ -3829,7 +3829,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00367.20261224_23-03-33</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00368.20261224_23-07-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5959,7 +5959,7 @@ const WEAPONS = {
     name: 'VB-01 プラズマブレード',
     isMelee: true,
     minRange: 0,
-    maxRange: 10,
+    maxRange: 25,
     lockStartTime: 0.05,
     lockCompletionTime: 0.14,
     lockDuration: 1.2,
@@ -5977,7 +5977,7 @@ const WEAPONS = {
     color: bmHex('orange-500'),
     cssColor: bmCss('orange-500'),
     cssBg: bmRgba('orange-500', 0.45),
-    desc: '0m〜10mの近接ブレード。ロックオン対象が10m以内でタップすると高速突進斬撃を発動。'
+    desc: '0m〜25mの近接ブレード。ロックオン対象が25m以内でタップすると高速突進斬撃を発動。'
   },
   AR: {
     code: 'AR',
@@ -6176,9 +6176,10 @@ const MECH_PARAMS = {
   REBOOST_SPEED: 31.5,
   LOW_HOP_SPEED: 5,
   MELEE_COST: 18,
-  MELEE_DASH_MAX_SPEED: 34,
+  MELEE_DASH_MAX_SPEED: 80,
+  MELEE_MISS_SPEED: 30,
   MELEE_STOP_DIST: 3,
-  MELEE_WINDUP: 0.54,
+  MELEE_WINDUP: 0.4,
   MELEE_REACH: 3.9,
   MELEE_HIT_WIDTH: 0.5,
   SLIDE_COST: 15,
@@ -6246,8 +6247,8 @@ const MECH_PARAMS = {
   CAR_BLAST_DAMAGE: 60,
   CAR_BLAST_IMPACT: 6,
   RIVAL_DODGE_CHANCE: 0.65,
-  RIVAL_REACT_MIN: 0.18,
-  RIVAL_REACT_MAX: 0.36
+  RIVAL_REACT_MIN: 0.13,
+  RIVAL_REACT_MAX: 0.27
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -6264,6 +6265,7 @@ const MECH_PARAM_GROUPS = [
   { title: '近接攻撃（ブレード・パイルバンカーの踏み込み）', items: [
     { key: 'MELEE_COST', label: 'ブースト消費' },
     { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' },
+    { key: 'MELEE_MISS_SPEED', label: '空振りしたあとに残る速さの上限（m/秒。大きいほど遠くまで滑り抜ける）' },
     { key: 'MELEE_STOP_DIST', label: '踏み込みの間合い（刃が届く瞬間の、相手までの水平距離のめやす、m）' },
     { key: 'MELEE_WINDUP', label: 'ブレードのタップから刃が届き始めるまで（秒。長いほど避けやすい。動きも、ほかの近接武器も同じ割合で伸び縮みする）' },
     { key: 'MELEE_REACH', label: '刃が前へ届く距離（機体の中心から、m）' },
@@ -30154,7 +30156,7 @@ function updateDesignPile(w, m, side, dt, shown) {
   if (w.pile === null) { w.mesh.userData.pile.position.z = 0; return; }
   if (w.pile < 0 && m.melee && m.melee.off) { w.pile = null; return; }      // 途中でやめた
   const before = w.pile;
-  w.pile += w.pile < 0 ? dt * getMeleeRate() : dt;
+  w.pile += dt * getMeleeRate();
   w.kick = setDesignPile(w.mesh, w.key, w.pile) * 2.2;
   if (w.pile > PILE_OUT + PILE_HOLD + PILE_BACK || m.isDestroyed) w.pile = null;
   if (before < -1e-6 && w.pile !== null && w.pile >= -1e-6 && shown && !worldFxMuted) {
@@ -38209,7 +38211,7 @@ function decideRivalMove(e, target, dist) {
   if (dist > RIVAL_PREFERRED_RANGE * 1.3) {
     if (r < 0.75) queueMechCommand(m, { type: 'TAP' });   // 詰める
     else queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
-  } else if (dist < WEAPONS.BL.maxRange * 1.6 && m.lock.lockedTarget) {
+  } else if (dist < WEAPONS.BL.maxRange + 6 && m.lock.lockedTarget) {
     // ブレードの間合いの少し外: 飛び込むか、離れるか
     if (r < 0.5) queueMechCommand(m, { type: 'TAP' });
     else queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });
@@ -38854,6 +38856,12 @@ function cancelMeleeAttack(m) {
   const a = m.melee;
   if (!a || a.off || a.t >= getMeleeAttack(m).hit[1]) return;
   a.off = true;
+  limitMeleeSpeed(m);
+}
+// 遠くから踏み込むほど速いので、外したときに滑りすぎないよう抑える
+function limitMeleeSpeed(m) {
+  const v = Math.hypot(m.vel.x, m.vel.z), k = v > MECH_PARAMS.MELEE_MISS_SPEED ? MECH_PARAMS.MELEE_MISS_SPEED / v : 1;
+  m.vel.x *= k; m.vel.z *= k;
 }
 
 // 相手が刃の届く範囲にいるか: 機体から前へ MELEE_REACH の線から、横幅＋相手の半径まで
@@ -38903,6 +38911,7 @@ function updateMeleeAttack(dt, m) {
     if (t && t.alive && isInMeleeReach(m, a, t)) strikeMelee(m, a);
     else if (a.t >= A.hit[1]) {
       a.struck = true;
+      limitMeleeSpeed(m);
       if (t && t.alive) {      // 避けられた
         if (m.isLocal) showActionFeedback(tx('fb.melee_miss'), bmCss('slate-300'));
         else if (t.isPlayerTarget) showActionFeedback(tx('fb.melee_dodged'), bmCss('sky-400'));
@@ -38911,7 +38920,7 @@ function updateMeleeAttack(dt, m) {
   }
   // 体の向きを視点の向きへ戻す
   if (a.off || a.t >= A.release) {
-    a.hold = Math.max(0, a.hold - dt / (a.off ? MELEE_BODY_RETURN * 0.5 : MELEE_BODY_RETURN));
+    a.hold = Math.max(0, a.hold - dt * getMeleeRate() / (a.off ? MELEE_BODY_RETURN * 0.5 : MELEE_BODY_RETURN));
     if (a.hold <= 0) m.melee = null;
   }
 }

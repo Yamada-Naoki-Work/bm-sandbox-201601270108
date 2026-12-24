@@ -81,6 +81,12 @@ function cancelMeleeAttack(m) {
   const a = m.melee;
   if (!a || a.off || a.t >= getMeleeAttack(m).hit[1]) return;
   a.off = true;
+  limitMeleeSpeed(m);
+}
+// 遠くから踏み込むほど速いので、外したときに滑りすぎないよう抑える
+function limitMeleeSpeed(m) {
+  const v = Math.hypot(m.vel.x, m.vel.z), k = v > MECH_PARAMS.MELEE_MISS_SPEED ? MECH_PARAMS.MELEE_MISS_SPEED / v : 1;
+  m.vel.x *= k; m.vel.z *= k;
 }
 
 // 相手が刃の届く範囲にいるか: 機体から前へ MELEE_REACH の線から、横幅＋相手の半径まで
@@ -130,6 +136,7 @@ function updateMeleeAttack(dt, m) {
     if (t && t.alive && isInMeleeReach(m, a, t)) strikeMelee(m, a);
     else if (a.t >= A.hit[1]) {
       a.struck = true;
+      limitMeleeSpeed(m);
       if (t && t.alive) {      // 避けられた
         if (m.isLocal) showActionFeedback(tx('fb.melee_miss'), bmCss('slate-300'));
         else if (t.isPlayerTarget) showActionFeedback(tx('fb.melee_dodged'), bmCss('sky-400'));
@@ -138,7 +145,7 @@ function updateMeleeAttack(dt, m) {
   }
   // 体の向きを視点の向きへ戻す
   if (a.off || a.t >= A.release) {
-    a.hold = Math.max(0, a.hold - dt / (a.off ? MELEE_BODY_RETURN * 0.5 : MELEE_BODY_RETURN));
+    a.hold = Math.max(0, a.hold - dt * getMeleeRate() / (a.off ? MELEE_BODY_RETURN * 0.5 : MELEE_BODY_RETURN));
     if (a.hold <= 0) m.melee = null;
   }
 }

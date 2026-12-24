@@ -4721,10 +4721,10 @@ const L = r.lock;
         res.dmg = Math.round(h0 - hp()); res.gap = +(A.pos.z - D.pos.z).toFixed(1);
         return res;
       };
-      out.still = [3, 6, 9.5].map((d) => run(d, -1)); out.dodge = [0.1, 0.25, 0.35].map((t) => run(8, t)); out.late = run(8, 0.5);
+      out.still = [3, 6, 9.5, 17, 24.5].map((d) => run(d, -1)); out.dodge = [0.08, 0.16, 0.24].map((t) => run(8, t)); out.far = [run(24, 0.2), run(27, -1)]; out.late = run(8, 0.37);
       out.mash = run(8, -1, { mash: true }); out.cancel = run(8, -1, { cancel: true });
-      mech.equippedArms.LEFT = 'PB'; out.pile = [run(7, -1, { pile: true }), run(7, 0.2, { pile: true })];
-      out.rivalHit = run(8, -1, { rival: true }); out.rivalMiss = run(8, 0.25, { rival: true });
+      mech.equippedArms.LEFT = 'PB'; out.pile = [run(7, -1, { pile: true }), run(7, 0.14, { pile: true })];
+      out.rivalHit = run(8, -1, { rival: true }); out.rivalMiss = run(8, 0.18, { rival: true });
       // 対人VS の参加側の相手機: 動きだけ出て、ダメージは入らない
       { rm.melee = null; const h = mech.hp; mirrorMeleeAttack(rm, 'LEFT'); __step(20); out.mirror = [Boolean(rm.melee)]; __step(60); out.mirror.push(rm.melee === null, mech.hp === h); }
       // ライバル機の AI: 見てから横へ避ける。片側が壁なら空いている側へ。気づかなければ当たる。敵の攻撃 OFF では動かない
@@ -4740,16 +4740,17 @@ const L = r.lock;
         simRandom = rnd; if (wall) obstacles.pop();
         const q = { hit: e.hp < e.maxHp, at, x: +(rm.pos.x - 60).toFixed(1) }; e.netControlled = true; enemyAttackEnabled = false; return q;
       };
-      out.ai = { dodge: ai(1, 0.2), late: ai(1, 0.53), blind: ai(0, 0.2), off: ai(1, 0.2, { off: true }), right: ai(1, 0.2, { wall: 1 }), left: ai(1, 0.2, { wall: -1 }) };
+      out.ai = { dodge: ai(1, 0.2), late: ai(1, 0.39), blind: ai(0, 0.2), off: ai(1, 0.2, { off: true }), right: ai(1, 0.2, { wall: 1 }), left: ai(1, 0.2, { wall: -1 }) };
       [P.RIVAL_DODGE_CHANCE, P.RIVAL_REACT_MIN, P.RIVAL_REACT_MAX] = keep;
       const k = MECH_PARAMS.MELEE_WINDUP; MECH_PARAMS.MELEE_WINDUP = 0.8; out.slow = run(8, -1); MECH_PARAMS.MELEE_WINDUP = k;
       return out;
     });
-    check('近接: 動かない相手には刃が届いたときに当たる（タップの瞬間ではない）', r.still.every((q) => q.dmg > 0 && q.hit >= 30 && q.hit <= 38 && q.gap > 0.5), r.still);
+    check('近接: 動かない相手には刃が届いたときに当たる（タップの瞬間ではない）', r.still.every((q) => q.dmg > 0 && q.hit >= 22 && q.hit <= 30 && q.gap > 0.5), r.still);
     check('近接: タップのあとの横移動で避けられる。遅れると当たる', r.dodge.every((q) => q.dmg === 0) && r.late.dmg > 0, { d: r.dodge, l: r.late });
+    check('近接: 25m 近くからでも届き、横移動で避けられ、25m より遠いと斬らない。空振りで滑りすぎない', r.far.every((q) => q.dmg === 0) && r.far[0].gap > -35, r.far);
     check('近接: 体の向きはタップの瞬間に固定、視点は相手を追う', r.dodge.every((q) => q.body < 0.01 && q.view > 0.5), r.dodge);
     check('近接: 連打しても攻撃は続き1回だけ当たる。フリックでやめられる', r.mash.dmg === r.still[1].dmg && r.mash.hit > 0 && r.cancel.dmg === 0, { m: r.mash, c: r.cancel });
-    check('近接: パイルバンカーも同じ（0.42秒後に当たる・横移動で避けられる）', r.pile[0].dmg > 0 && r.pile[0].hit >= 23 && r.pile[0].hit <= 29 && r.pile[1].dmg === 0, r.pile);
+    check('近接: パイルバンカーも同じ（0.31秒後に当たる・横移動で避けられる）', r.pile[0].dmg > 0 && r.pile[0].hit >= 17 && r.pile[0].hit <= 23 && r.pile[1].dmg === 0, r.pile);
     check('近接: 相手の攻撃も同じ（当たる・避けられる）', r.rivalHit.dmg > 0 && r.rivalMiss.dmg === 0 && r.rivalMiss.body < 0.01, { h: r.rivalHit, m: r.rivalMiss });
     check('近接: 対人VS の参加側では、相手機の動きだけ出てダメージは入らない', r.mirror.every(Boolean), r.mirror);
     check('近接: ライバル機は見てから避ける（反応 0.2秒で避け、遅すぎる・気づかないと当たる。敵の攻撃 OFF では動かない）', !r.ai.dodge.hit && r.ai.dodge.at >= 11 && r.ai.dodge.at <= 16 && r.ai.late.hit && r.ai.blind.hit && r.ai.off.hit, r.ai);
@@ -4830,7 +4831,7 @@ const L = r.lock;
     await ctx.close();
   }
 
-  // --- 80. パイルバンカー（PB。05i・11b）: 換装 → 踏み込み → 0.42秒後に杭と一緒にダメージ。逃げた相手には当たらない ---
+  // --- 80. パイルバンカー（PB。05i・11b）: 換装 → 踏み込み → 0.31秒後に杭と一緒にダメージ。逃げた相手には当たらない ---
   if (want('80')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
     const r = await page.evaluate(() => {
@@ -4860,7 +4861,7 @@ const L = r.lock;
     }).catch((x) => ({ err: String(x) }));
     const h = r.hit || {};
     check('パイルバンカー: 左腕に換装でき、モデルが出る（ブレードの刃は出ない）', !r.err && r.model.join() === 'true,false,false' && r.slot === 'LEFT' && r.nodes && r.ready === 'LEFT', r);
-    check('パイルバンカー: タップの約0.42秒後に、杭が前へ出て、シールドを無視して 700 のダメージ', !r.err && h.dmg === 700 && Math.abs(h.hitAt - 0.43) < 0.05 && h.outAt >= h.hitAt - 0.02 && h.outAt < 0.54 && h.facing > 0.85 && h.shield[0] === h.shield[1], h);
+    check('パイルバンカー: タップの約0.31秒後に、杭が前へ出て、シールドを無視して 700 のダメージ', !r.err && h.dmg === 700 && Math.abs(h.hitAt - 0.32) < 0.05 && h.outAt >= h.hitAt - 0.02 && h.outAt < 0.42 && h.facing > 0.85 && h.shield[0] === h.shield[1], h);
     check('パイルバンカー: 杭が戻る。姿勢が崩れない。音は杭だけで、斬撃の光は出ない', !r.err && h.back < 1.45 && h.low > 0.6 && h.arc === 0 && h.sounds.join() === 'pile', h);
     check('パイルバンカー: 再装填中と 8m より遠い相手には出せず、逃げた相手には当たらない', !r.err && r.reload[0] === null && r.reload[1] && r.far === null && r.miss[0] && r.miss[1] === null, r);
     check('ブレードに持ち替えると、刃が届いてから 500 のダメージ', !r.err && r.blade[0] === 0 && r.blade[1] && r.blade[2] && r.blade[3] === 500 && r.blade[4] === null, r.blade);

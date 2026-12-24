@@ -224,7 +224,7 @@ function decideRivalMove(e, target, dist) {
   if (dist > RIVAL_PREFERRED_RANGE * 1.3) {
     if (r < 0.75) queueMechCommand(m, { type: 'TAP' });   // 詰める
     else queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
-  } else if (dist < WEAPONS.BL.maxRange * 1.6 && m.lock.lockedTarget) {
+  } else if (dist < WEAPONS.BL.maxRange + 6 && m.lock.lockedTarget) {
     // ブレードの間合いの少し外: 飛び込むか、離れるか
     if (r < 0.5) queueMechCommand(m, { type: 'TAP' });
     else queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });

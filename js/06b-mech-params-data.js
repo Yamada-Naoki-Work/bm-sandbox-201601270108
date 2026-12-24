@@ -12,9 +12,10 @@ const MECH_PARAMS = {
   REBOOST_SPEED: 31.5,
   LOW_HOP_SPEED: 5,
   MELEE_COST: 18,
-  MELEE_DASH_MAX_SPEED: 34,
+  MELEE_DASH_MAX_SPEED: 80,
+  MELEE_MISS_SPEED: 30,
   MELEE_STOP_DIST: 3,
-  MELEE_WINDUP: 0.54,
+  MELEE_WINDUP: 0.4,
   MELEE_REACH: 3.9,
   MELEE_HIT_WIDTH: 0.5,
   SLIDE_COST: 15,
@@ -82,8 +83,8 @@ const MECH_PARAMS = {
   CAR_BLAST_DAMAGE: 60,
   CAR_BLAST_IMPACT: 6,
   RIVAL_DODGE_CHANCE: 0.65,
-  RIVAL_REACT_MIN: 0.18,
-  RIVAL_REACT_MAX: 0.36
+  RIVAL_REACT_MIN: 0.13,
+  RIVAL_REACT_MAX: 0.27
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -100,6 +101,7 @@ const MECH_PARAM_GROUPS = [
   { title: '近接攻撃（ブレード・パイルバンカーの踏み込み）', items: [
     { key: 'MELEE_COST', label: 'ブースト消費' },
     { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' },
+    { key: 'MELEE_MISS_SPEED', label: '空振りしたあとに残る速さの上限（m/秒。大きいほど遠くまで滑り抜ける）' },
     { key: 'MELEE_STOP_DIST', label: '踏み込みの間合い（刃が届く瞬間の、相手までの水平距離のめやす、m）' },
     { key: 'MELEE_WINDUP', label: 'ブレードのタップから刃が届き始めるまで（秒。長いほど避けやすい。動きも、ほかの近接武器も同じ割合で伸び縮みする）' },
     { key: 'MELEE_REACH', label: '刃が前へ届く距離（機体の中心から、m）' },

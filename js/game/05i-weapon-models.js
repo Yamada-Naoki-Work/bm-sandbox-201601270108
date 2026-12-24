@@ -113,7 +113,7 @@ function updateDesignPile(w, m, side, dt, shown) {
   if (w.pile === null) { w.mesh.userData.pile.position.z = 0; return; }
   if (w.pile < 0 && m.melee && m.melee.off) { w.pile = null; return; }      // 途中でやめた
   const before = w.pile;
-  w.pile += w.pile < 0 ? dt * getMeleeRate() : dt;
+  w.pile += dt * getMeleeRate();
   w.kick = setDesignPile(w.mesh, w.key, w.pile) * 2.2;
   if (w.pile > PILE_OUT + PILE_HOLD + PILE_BACK || m.isDestroyed) w.pile = null;
   if (before < -1e-6 && w.pile !== null && w.pile >= -1e-6 && shown && !worldFxMuted) {

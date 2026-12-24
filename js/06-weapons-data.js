@@ -14,7 +14,7 @@ const WEAPONS = {
     name: 'VB-01 プラズマブレード',
     isMelee: true,
     minRange: 0,
-    maxRange: 10,
+    maxRange: 25,
     lockStartTime: 0.05,
     lockCompletionTime: 0.14,
     lockDuration: 1.2,
@@ -32,7 +32,7 @@ const WEAPONS = {
     color: bmHex('orange-500'),
     cssColor: bmCss('orange-500'),
     cssBg: bmRgba('orange-500', 0.45),
-    desc: '0m〜10mの近接ブレード。ロックオン対象が10m以内でタップすると高速突進斬撃を発動。'
+    desc: '0m〜25mの近接ブレード。ロックオン対象が25m以内でタップすると高速突進斬撃を発動。'
   },
   AR: {
     code: 'AR',

@@ -1,3 +1,9 @@
+Ver.1.02.00368.20261224_23-07-24
+- Plasma blade range extended from 10 m to 25 m; the dash now accelerates enough (cap 34 -> 80 m/s) to connect from the edge.
+- Melee attacks are about 1.35x faster overall (blade 0.54 -> 0.40 s, pile bunker 0.42 -> 0.31 s to impact, recovery included).
+- After a miss the leftover dash speed is capped (MELEE_MISS_SPEED 30 m/s) so long dashes do not overshoot too far.
+- Rival mech reaction time to melee shortened to match (0.13-0.27 s).
+
 Ver.1.02.00367.20261224_23-03-33
 - Cars and vans (Tokyo and Kawasaki) now also blow up when a bullet hits them directly. Any unit's bullet counts, and one hit is enough.
 - Bullets pass through the car and keep flying, so cars still do not work as cover. Shots that skim just over the roof (within 0.45 m) count as hits.
