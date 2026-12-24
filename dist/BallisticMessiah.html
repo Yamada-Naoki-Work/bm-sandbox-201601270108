@@ -3756,7 +3756,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00335.20261224_17-12-17</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00336.20261224_17-15-45</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -24855,16 +24855,16 @@ function getFootprintGroundHeightAt(x, z, radius = 0.85) {
   return maxH;
 }
 
-// メサイア（自機・ライバル機・対人VS の相手）の大きさ。全高 3.33m（実寸）。
+// 機体（自機・ライバル機・対人VS の相手・地上の敵メカ）の大きさ。メサイアの全高 3.33m（実寸）に合わせた倍率。
 // 機体まわりの値（当たり・胴の高さ・弾の出る位置・骨組みのリグ）は、もともと全高 約2.26m の機体に合わせて決めたもので、それにこの倍率を掛けて使う。
-// 地上の敵メカ・ドローンは対象外（もとの大きさのまま）
+// ドローンだけは対象外（もとの大きさのまま）
 const MESSIAH_SIZE = 1 / 0.68;
-const UNIT_RADIUS = 1.15;                          // 障害物との当たりの半径（m）: 地上の敵メカ・ドローン
-const MECH_RADIUS = UNIT_RADIUS * MESSIAH_SIZE;    // 同: メサイア（約1.69m）
+const UNIT_RADIUS = 1.15;                          // 障害物との当たりの半径（m）: ドローン
+const MECH_RADIUS = UNIT_RADIUS * MESSIAH_SIZE;    // 同: 機体（約1.69m）
 const UNIT_FOOT_RADIUS = 0.78;                     // 足元の地面の高さを調べる半径（m）
 // 被弾のコリジョン（胴体の中心からこの半径に入った弾が当たる）。撃破時の爆発範囲の基準にもなる（11c-wreck-explosion.js）
 const PLAYER_HIT_RADIUS = 2.0;
-const ENEMY_HIT_RADIUS = 1.55;
+const ENEMY_HIT_RADIUS = 2.3;
 
 // skipOverhead: 下をくぐれる頭上の障害物（passUnder）の上面を数えない
 // size: 乗っている物の大きさ（メサイアは MESSIAH_SIZE）
@@ -25303,10 +25303,11 @@ function buildTestArena() {
 
   addArenaBorderWalls(half, 6, bmHex('slate-800'));
 
-  createObstacle(0, -12, 7.5, 1.85, 1.4, true);
-  createObstacle(-15, -6, 1.5, 1.85, 7.5, true);
-  createObstacle(15, -6, 1.5, 1.85, 7.5, true);
-  createObstacle(0, 16, 8.0, 1.85, 1.4, true);
+  // 腰高の遮蔽物（実寸の機体の、立ったときの頭より少し低い高さ）
+  createObstacle(0, -12, 7.5, 2.7, 1.4, true);
+  createObstacle(-15, -6, 1.5, 2.7, 7.5, true);
+  createObstacle(15, -6, 1.5, 2.7, 7.5, true);
+  createObstacle(0, 16, 8.0, 2.7, 1.4, true);
 
   createObstacle(-14, -26, 6.0, 9.5, 6.0, false);
   createObstacle(14, -26, 6.0, 9.5, 6.0, false);
@@ -25474,7 +25475,7 @@ function updateBoundaryRipples(dt) {
   for (const e of enemies) {
     if (!e.alive) continue;
     if (e.mech) noteBoundaryTouch(e.mech, 2.45, MESSIAH_CORE_Y, dt);
-    else noteBoundaryTouch(e, e.kind === 'DRONE' ? 4 : 3, TORSO_CORE_Y, dt);
+    else noteBoundaryTouch(e, e.kind === 'DRONE' ? 4 : 3, getUnitCoreY(e), dt);
   }
 }
 function addArenaBoundaryField(radius) {
@@ -26375,7 +26376,7 @@ function buildVoxelCityArena() {
   ];
 
   for (const c of cityCovers) {
-    createObstacle(c.x, c.z, c.w, 1.42, c.d, true, {
+    createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, {
       color: 0x3b413d,
       trimColor: bmHex('emerald-400'),
       capColor: 0x564f46,
@@ -30017,9 +30018,9 @@ function getGlowPoint(node, pts, normal) {
 'use strict';
 
 const TORSO_CORE_Y = 1.15;
-const MESSIAH_CORE_Y = TORSO_CORE_Y * MESSIAH_SIZE;   // メサイアの胴の中心の高さ（約1.69m）
-// 胴の中心の高さ。u: 機体（m）・敵ユニット（e）・自機を的にするときの印（playerAsTarget）。メサイアだけ高い
-function getUnitCoreY(u) { return u.mech || u.commands || u.isPlayerTarget ? MESSIAH_CORE_Y : TORSO_CORE_Y; }
+const MESSIAH_CORE_Y = TORSO_CORE_Y * MESSIAH_SIZE;   // 機体の胴の中心の高さ（約1.69m。地上の敵メカも同じ）
+// 胴の中心の高さ。u: 機体（m）・敵ユニット（e）・自機を的にするときの印（playerAsTarget）。ドローンだけ低い
+function getUnitCoreY(u) { return u.kind === 'DRONE' ? TORSO_CORE_Y : MESSIAH_CORE_Y; }
 
 // 機体の大きさ（包む球の半径 m）。撃破時の爆発の範囲ダメージの基準（11c-wreck-explosion.js）。
 // 見た目のモデルから測らず、ゲームの値として固定する（モデルを差し替えても爆発の範囲が変わらないように）。
@@ -30096,7 +30097,7 @@ function makeThrusterConeGeometry(radius, length, radial) {
   return geo;
 }
 
-// メサイア（自機・ライバル機）のリグ。骨組みごと実寸に拡大する（噴射・杭・刃・航跡の起点も一緒に大きくなる）
+// 試合に出す機体（自機・ライバル機・地上の敵メカ）のリグ。骨組みごと実寸に拡大する（噴射・杭・刃・航跡の起点も一緒に大きくなる）
 function buildMessiahRig(palette, style, frameBody) {
   const rig = buildMechRig(palette, style, frameBody);
   rig.root.scale.setScalar(MESSIAH_SIZE);
@@ -34745,7 +34746,7 @@ function traceGrenadeArc(start, end, arcHeight, ignoreObs = null) {
 }
 
 function spawnEnemyGrenade(enemy, targetPos) {
-  const startPos = new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y + 0.45, enemy.pos.z);
+  const startPos = new THREE.Vector3(enemy.pos.x, enemy.pos.y + MESSIAH_CORE_Y + 0.45 * MESSIAH_SIZE, enemy.pos.z);
   const { x: gx, z: gz } = clampArenaXZ(targetPos.x, targetPos.z, 4);
   const gy = getGroundHeightAt(gx, gz);
   const impactPos = new THREE.Vector3(gx, gy, gz);
@@ -34984,8 +34985,8 @@ const ENEMY_CONFIGS_BY_AREA = {
 
 // 地上の敵メカ1機を作る（cfg は ENEMY_CONFIGS_BY_AREA の形。射撃の練習の標的 16f-fire-lesson.js も使う）
 function createGroundEnemyUnit(cfg, idx) {
-  const rig = buildMechRig(cfg.palette, cfg.style);
-  const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
+  const rig = buildMessiahRig(cfg.palette, cfg.style);
+  const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95 * MESSIAH_SIZE) + 0.03;
   const enemy = {
     kind: 'MECH',
     id: idx + 1,
@@ -35713,7 +35714,7 @@ function moveEnemyWreck(e, dt) {
   e.vel.z *= drag;
   const nextX = e.pos.x + e.vel.x * dt;
   const nextZ = e.pos.z + e.vel.z * dt;
-  const pad = UNIT_RADIUS + 0.45;
+  const pad = MECH_RADIUS + 0.45;
   if (!pointCollidesObstacle2D(nextX, nextZ, pad)) {
     e.pos.x = nextX;
     e.pos.z = nextZ;
@@ -35729,7 +35730,7 @@ function moveEnemyWreck(e, dt) {
   }
   { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
   // 宙に浮いていれば（爆風で吹き飛んだ・落下中）重力で落ちる
-  const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+  const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95 * MESSIAH_SIZE) + 0.03;
   let grounded = true;
   if ((e.dropVy || 0) > 0 || e.pos.y > groundY + 0.05) {
     e.dropVy = (e.dropVy || 0) - GRAVITY * dt;
@@ -36635,8 +36636,8 @@ function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
   const h = Math.hypot(e.vel.x, e.vel.z);
   if (h < 1e-3) return;
   if (vInto < 0 || (nx === 0 && nz === 0)) { nx = -e.vel.x / h; nz = -e.vel.z / h; vInto = h; }
-  const r = e.kind === 'DRONE' ? 1.1 : UNIT_RADIUS;
-  const y = e.kind === 'DRONE' ? e.pos.y + TORSO_CORE_Y : e.pos.y + TORSO_CORE_Y;
+  const r = e.kind === 'DRONE' ? 1.1 : MECH_RADIUS;
+  const y = e.pos.y + getUnitCoreY(e);
   noteCrashContact(e, nx, nz, vInto, e.pos.x - nx * r, y, e.pos.z - nz * r);
 }
 
@@ -37989,7 +37990,7 @@ function updateEnemies(dt, elapsedSec) {
         } else {
           e.alive = true;
           e.hp = e.maxHp;
-          e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03 + RESPAWN_DROP_HEIGHT, e.homeZ);
+          e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95 * MESSIAH_SIZE) + 0.03 + RESPAWN_DROP_HEIGHT, e.homeZ);
           e.vel.set(0, 0, 0);
           e.falling = true;
           e.blown = false;
@@ -38012,7 +38013,7 @@ function updateEnemies(dt, elapsedSec) {
 
     // 再出撃の自由落下。高度 DROP_CONTROL_HEIGHT より上では何もできない
     if (e.falling) {
-      const fallGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+      const fallGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95 * MESSIAH_SIZE) + 0.03;
       e.dropVy -= GRAVITY * dt;
       e.pos.y += e.dropVy * dt;
       if (e.pos.y <= fallGroundY) {
@@ -38028,7 +38029,7 @@ function updateEnemies(dt, elapsedSec) {
           e.vel.z *= drag;
           const bx = e.pos.x + e.vel.x * dt;
           const bz = e.pos.z + e.vel.z * dt;
-          if (!pointCollidesObstacle2D(bx, bz, UNIT_RADIUS + 0.45, null, e.pos.y)) {
+          if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
             { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
             noteCrashUnitBlocked(e);   // 衝突ダメージの判定（11f-crash.js）
@@ -38057,7 +38058,7 @@ function updateEnemies(dt, elapsedSec) {
     }
     const nextX = e.pos.x + e.vel.x * dt;
     const nextZ = e.pos.z + e.vel.z * dt;
-    const enemyPad = UNIT_RADIUS + 0.45;
+    const enemyPad = MECH_RADIUS + 0.45;
     if (!pointCollidesObstacle2D(nextX, nextZ, enemyPad)) {
       e.pos.x = nextX;
       e.pos.z = nextZ;
@@ -38094,7 +38095,7 @@ function updateEnemies(dt, elapsedSec) {
       }
     }
     { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
-    const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+    const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95 * MESSIAH_SIZE) + 0.03;
     if (e.falling) {
       // 落下中（高度 DROP_CONTROL_HEIGHT 以下）は、高さは上の自由落下にまかせる
     } else if (targetGroundY >= e.pos.y) {
@@ -38119,7 +38120,7 @@ function updateEnemies(dt, elapsedSec) {
 
     const toPlayer = mech.pos.clone().sub(e.pos);
     const distToPlayer = toPlayer.length();
-    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false, null, TORSO_CORE_Y, MESSIAH_CORE_Y);
+    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false, null, MESSIAH_CORE_Y, MESSIAH_CORE_Y);
 
     const desiredYaw = hasLos
       ? Math.atan2(-toPlayer.x, -toPlayer.z)
@@ -38132,7 +38133,7 @@ function updateEnemies(dt, elapsedSec) {
     e.fireCooldown -= dt;
     if (enemyAttackEnabled && hasLos && e.fireCooldown <= 0) {
       e.fireCooldown = e.fireRate + simRandom() * 0.6;
-      const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
+      const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + MESSIAH_CORE_Y + 0.18 * MESSIAH_SIZE, e.pos.z);
       const aimTarget = new THREE.Vector3(
         mech.pos.x + (simRandom() - 0.5) * 1.4,
         mech.pos.y + MESSIAH_CORE_Y + (simRandom() - 0.5) * 0.6,
@@ -38162,7 +38163,7 @@ function updateEnemies(dt, elapsedSec) {
       );
       // 射線判定は弾道で行う: 放物線が途中で建物や天井に当たるなら投げない（少し待って再判定）。
       // 逆に、まっすぐは見えなくても放物線が障害物を越えて届くなら投げる
-      const gStart = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.45, e.pos.z);
+      const gStart = new THREE.Vector3(e.pos.x, e.pos.y + MESSIAH_CORE_Y + 0.45 * MESSIAH_SIZE, e.pos.z);
       const { x: gx, z: gz } = clampArenaXZ(leadPos.x, leadPos.z, 4);
       const arc = traceGrenadeArc(gStart, new THREE.Vector3(gx, getGroundHeightAt(gx, gz), gz), ENEMY_GRENADE_SPEC.arcHeight);
       if (arc.blocked) {
@@ -43538,7 +43539,7 @@ function getViewerModels() {
     { key: 'RIVAL_VANGUARD', group: 'messiah', label: tx('viewer.model_rival', { style: 'VANGUARD' }), kind: 'RIVAL', style: 'VANGUARD', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
   ];
   for (const cfgs of Object.values(ENEMY_CONFIGS_BY_AREA)) {
-    for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette });
+    for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette, ...VIEWER_MESSIAH_VIEW });
   }
   list.push({ key: 'DRONE', group: 'drone', label: tx('viewer.model_drone'), kind: 'DRONE' });
   list.push(...getViewerDesignModels());   // 設計中のモデル（16g-viewer-design-model.js）
@@ -43703,7 +43704,7 @@ function setViewerModel(key) {
   disposeViewerRig();
   V.model = model;
   viewerEl('viewerModel').value = model.key;
-  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : (model.kind === 'PLAYER' || model.kind === 'RIVAL' ? buildMessiahRig : buildMechRig)(model.palette, model.style);
+  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : buildMessiahRig(model.palette, model.style);
   if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;
@@ -45797,7 +45798,7 @@ function updateFireLesson(dt) {
 }
 // 標的の射撃: いまの位置を狙うだけなので、動いていれば当たらない
 function fireLessonTarget(e) {
-  const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
+  const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + MESSIAH_CORE_Y + 0.18 * MESSIAH_SIZE, e.pos.z);
   const aim = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   compensateBulletDrop(muzzle, aim, ENEMY_MECH_SHOT_SPEED);
   const dir = aim.sub(muzzle).normalize();
@@ -45886,6 +45887,7 @@ function buildDummyRig(cfg) {
   add(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 8), white, 0, TORSO_CORE_Y + 0.86, 0, Math.PI / 2);
   for (const [r, mat, d] of [[0.44, orange, 0.17], [0.28, white, 0.18], [0.13, orange, 0.19]]) add(new THREE.CylinderGeometry(r, r, d, 16), mat, 0, TORSO_CORE_Y, 0, Math.PI / 2);
   if (cfg.fly) add(new THREE.ConeGeometry(0.34, 0.6, 8), orange, 0, -0.3, 0, Math.PI);          // 浮いている印
+  root.scale.setScalar(MESSIAH_SIZE);
   scene.add(root);
   return { root, mats: [white, orange] };
 }
@@ -45894,7 +45896,7 @@ function placeDummy(cfg, sx, sz) {
   const span = cfg.move || 0;
   const free = (x, z) => [-1, -0.5, 0, 0.5, 1].every((k) => {
     const px = x + span * k, y = getGroundHeightAt(px, z) + (cfg.fly || 0);
-    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, UNIT_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
+    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, MECH_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
   });
   for (let i = 0; i < 24; i++) {
     const x = sx + cfg.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2, z = sz - cfg.ahead;

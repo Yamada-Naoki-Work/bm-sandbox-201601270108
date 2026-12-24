@@ -8,9 +8,9 @@
 'use strict';
 
 const TORSO_CORE_Y = 1.15;
-const MESSIAH_CORE_Y = TORSO_CORE_Y * MESSIAH_SIZE;   // メサイアの胴の中心の高さ（約1.69m）
-// 胴の中心の高さ。u: 機体（m）・敵ユニット（e）・自機を的にするときの印（playerAsTarget）。メサイアだけ高い
-function getUnitCoreY(u) { return u.mech || u.commands || u.isPlayerTarget ? MESSIAH_CORE_Y : TORSO_CORE_Y; }
+const MESSIAH_CORE_Y = TORSO_CORE_Y * MESSIAH_SIZE;   // 機体の胴の中心の高さ（約1.69m。地上の敵メカも同じ）
+// 胴の中心の高さ。u: 機体（m）・敵ユニット（e）・自機を的にするときの印（playerAsTarget）。ドローンだけ低い
+function getUnitCoreY(u) { return u.kind === 'DRONE' ? TORSO_CORE_Y : MESSIAH_CORE_Y; }
 
 // 機体の大きさ（包む球の半径 m）。撃破時の爆発の範囲ダメージの基準（11c-wreck-explosion.js）。
 // 見た目のモデルから測らず、ゲームの値として固定する（モデルを差し替えても爆発の範囲が変わらないように）。
@@ -87,7 +87,7 @@ function makeThrusterConeGeometry(radius, length, radial) {
   return geo;
 }
 
-// メサイア（自機・ライバル機）のリグ。骨組みごと実寸に拡大する（噴射・杭・刃・航跡の起点も一緒に大きくなる）
+// 試合に出す機体（自機・ライバル機・地上の敵メカ）のリグ。骨組みごと実寸に拡大する（噴射・杭・刃・航跡の起点も一緒に大きくなる）
 function buildMessiahRig(palette, style, frameBody) {
   const rig = buildMechRig(palette, style, frameBody);
   rig.root.scale.setScalar(MESSIAH_SIZE);

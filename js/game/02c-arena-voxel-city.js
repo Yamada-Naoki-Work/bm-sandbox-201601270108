@@ -157,7 +157,7 @@ function updateBoundaryRipples(dt) {
   for (const e of enemies) {
     if (!e.alive) continue;
     if (e.mech) noteBoundaryTouch(e.mech, 2.45, MESSIAH_CORE_Y, dt);
-    else noteBoundaryTouch(e, e.kind === 'DRONE' ? 4 : 3, TORSO_CORE_Y, dt);
+    else noteBoundaryTouch(e, e.kind === 'DRONE' ? 4 : 3, getUnitCoreY(e), dt);
   }
 }
 function addArenaBoundaryField(radius) {
@@ -1058,7 +1058,7 @@ function buildVoxelCityArena() {
   ];
 
   for (const c of cityCovers) {
-    createObstacle(c.x, c.z, c.w, 1.42, c.d, true, {
+    createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, {
       color: 0x3b413d,
       trimColor: bmHex('emerald-400'),
       capColor: 0x564f46,

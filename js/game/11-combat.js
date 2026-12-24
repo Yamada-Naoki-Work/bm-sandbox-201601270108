@@ -445,7 +445,7 @@ function traceGrenadeArc(start, end, arcHeight, ignoreObs = null) {
 }
 
 function spawnEnemyGrenade(enemy, targetPos) {
-  const startPos = new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y + 0.45, enemy.pos.z);
+  const startPos = new THREE.Vector3(enemy.pos.x, enemy.pos.y + MESSIAH_CORE_Y + 0.45 * MESSIAH_SIZE, enemy.pos.z);
   const { x: gx, z: gz } = clampArenaXZ(targetPos.x, targetPos.z, 4);
   const gy = getGroundHeightAt(gx, gz);
   const impactPos = new THREE.Vector3(gx, gy, gz);
@@ -684,8 +684,8 @@ const ENEMY_CONFIGS_BY_AREA = {
 
 // 地上の敵メカ1機を作る（cfg は ENEMY_CONFIGS_BY_AREA の形。射撃の練習の標的 16f-fire-lesson.js も使う）
 function createGroundEnemyUnit(cfg, idx) {
-  const rig = buildMechRig(cfg.palette, cfg.style);
-  const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95) + 0.03;
+  const rig = buildMessiahRig(cfg.palette, cfg.style);
+  const spawnY = getFootprintGroundHeightAt(cfg.x, cfg.z, 0.95 * MESSIAH_SIZE) + 0.03;
   const enemy = {
     kind: 'MECH',
     id: idx + 1,

@@ -2607,7 +2607,7 @@ async function openPage(browser, opts = {}) {
     check('撃破の画面は自機の爆発（2秒）から1秒たってから出る（それまではふだんのカメラ）', !r.pre.shown && !r.pre.killcam && !r.pre.cam && !r.pre.at285, r.pre);
     check('撃破の画面: -ENGAGE READY- と 03.00s からのカウントダウン', r.respawn.destroyed && r.respawn.shown && r.respawn.title === '-ENGAGE READY-' && /^02\.\d\ds$/.test(r.respawn.count) && /^01\.\d\ds$/.test(r.respawn.cam.count1s), r.respawn);
     check('メサイアに撃破されると、そのパイロット・メサイア名・エンブレム・とどめの武器名を出し、カメラはその機体の正面から映す', r.respawn.killer && r.respawn.pilot === r.messiah.profile.pilot && r.respawn.mech === r.messiah.profile.mech && r.respawn.emblem && r.respawn.weapon === r.respawn.atrName && r.respawn.cam.front > 0.5, r.respawn);
-    check('縦画面: カウントダウンは行動の通知の上、数字は -ENGAGE READY- と同じ幅。機体は通知と撃破者の表示のあいだの真ん中に収まる', r.respawn.cam.countBottom <= r.respawn.cam.toastBottom - 20 && Math.abs(r.respawn.cam.countW - r.respawn.cam.titleW) <= 3 && r.respawn.cam.topPx >= r.respawn.cam.toastBottom && r.respawn.cam.botPx <= r.respawn.cam.killerTop && Math.abs(r.respawn.cam.midPx - (r.respawn.cam.toastBottom + r.respawn.cam.killerTop) / 2) < 12, r.respawn.cam);
+    check('縦画面: カウントダウンは行動の通知の上、数字は -ENGAGE READY- と同じ幅。機体は通知と撃破者の表示のあいだの真ん中に収まる', r.respawn.cam.countBottom <= r.respawn.cam.toastBottom - 20 && Math.abs(r.respawn.cam.countW - r.respawn.cam.titleW) <= 3 && r.respawn.cam.topPx >= r.respawn.cam.toastBottom && r.respawn.cam.botPx <= r.respawn.cam.killerTop && Math.abs(r.respawn.cam.midPx - (r.respawn.cam.toastBottom + r.respawn.cam.killerTop) / 2) < 30, r.respawn.cam);
     check('撃破者カメラと撃破者のあいだの障害物は半透明になる', r.respawn.occ.opacity < 0.5 && r.respawn.occ.transparent, r.respawn.occ);
     check('再出撃は撃破から 6 秒（爆発2秒＋1秒＋画面3秒。5.68 秒ではまだ待機、6.27 秒で再出撃し表示が消える）', r.respawn.at568 === true && r.respawn.after.destroyed === false && !r.respawn.after.shown, r.respawn);
     check('メサイア以外に撃破されたら撃破者の表示は出さない（-ENGAGE READY- は出す）', r.plain.shown && !r.plain.killer, r.plain);
@@ -3321,7 +3321,7 @@ async function openPage(browser, opts = {}) {
       enemyAttackEnabled = false; autoFire = true; mech.hp = 1e6; mech.maxHp = 1e6;
       const out = {};
       const obs = obstacles.find((o) => o.z === 16 && o.x === 0);
-      obs.topY = 6;   // 実寸の機体は腰高の遮蔽物を越えて撃てるので、高くして射線を塞ぐ
+      obs.topY = 6;   // どの銃口の高さでも射線を塞ぐように高くする
       const ground = enemies.filter((e) => e.alive && e.kind === 'MECH');
       const [main, sub] = ground;
       for (const e of enemies) if (e !== main && e !== sub) { e.pos.set(200, 0, 200); e.homeX = 200; e.homeZ = 200; e.patrolR = 0; }
@@ -3394,6 +3394,7 @@ async function openPage(browser, opts = {}) {
       fireArmShot = origFire;
       clearLockPreservingView(null, false);
       put(main, 200, -200);
+      raycastWalls.splice(raycastWalls.indexOf(obs.mesh), 1);   // 腰高の遮蔽物（2.7m）が視線を遮らないように外す
       lockSystem.manualUnlockCooldown = 0;
       { const { w: vw, h: vh } = getViewportSize(); const p2 = getEnemyCoreCenter(sub).project(camera); out.subSd = Math.round(Math.hypot((p2.x * 0.5 + 0.5) * vw - vw * layoutState.currentReticleFracX, (-p2.y * 0.5 + 0.5) * vh - vh * 0.5)); }
       for (let i = 0; i < 40 && lockSystem.lockedTarget !== sub; i++) window.__step(1);

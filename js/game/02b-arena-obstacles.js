@@ -412,10 +412,11 @@ function buildTestArena() {
 
   addArenaBorderWalls(half, 6, bmHex('slate-800'));
 
-  createObstacle(0, -12, 7.5, 1.85, 1.4, true);
-  createObstacle(-15, -6, 1.5, 1.85, 7.5, true);
-  createObstacle(15, -6, 1.5, 1.85, 7.5, true);
-  createObstacle(0, 16, 8.0, 1.85, 1.4, true);
+  // 腰高の遮蔽物（実寸の機体の、立ったときの頭より少し低い高さ）
+  createObstacle(0, -12, 7.5, 2.7, 1.4, true);
+  createObstacle(-15, -6, 1.5, 2.7, 7.5, true);
+  createObstacle(15, -6, 1.5, 2.7, 7.5, true);
+  createObstacle(0, 16, 8.0, 2.7, 1.4, true);
 
   createObstacle(-14, -26, 6.0, 9.5, 6.0, false);
   createObstacle(14, -26, 6.0, 9.5, 6.0, false);

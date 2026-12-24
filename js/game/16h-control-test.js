@@ -79,6 +79,7 @@ function buildDummyRig(cfg) {
   add(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 8), white, 0, TORSO_CORE_Y + 0.86, 0, Math.PI / 2);
   for (const [r, mat, d] of [[0.44, orange, 0.17], [0.28, white, 0.18], [0.13, orange, 0.19]]) add(new THREE.CylinderGeometry(r, r, d, 16), mat, 0, TORSO_CORE_Y, 0, Math.PI / 2);
   if (cfg.fly) add(new THREE.ConeGeometry(0.34, 0.6, 8), orange, 0, -0.3, 0, Math.PI);          // 浮いている印
+  root.scale.setScalar(MESSIAH_SIZE);
   scene.add(root);
   return { root, mats: [white, orange] };
 }
@@ -87,7 +88,7 @@ function placeDummy(cfg, sx, sz) {
   const span = cfg.move || 0;
   const free = (x, z) => [-1, -0.5, 0, 0.5, 1].every((k) => {
     const px = x + span * k, y = getGroundHeightAt(px, z) + (cfg.fly || 0);
-    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, UNIT_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
+    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, MECH_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
   });
   for (let i = 0; i < 24; i++) {
     const x = sx + cfg.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2, z = sz - cfg.ahead;

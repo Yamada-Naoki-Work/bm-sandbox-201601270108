@@ -471,7 +471,7 @@ function updateEnemies(dt, elapsedSec) {
         } else {
           e.alive = true;
           e.hp = e.maxHp;
-          e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95) + 0.03 + RESPAWN_DROP_HEIGHT, e.homeZ);
+          e.pos.set(e.homeX, getFootprintGroundHeightAt(e.homeX, e.homeZ, 0.95 * MESSIAH_SIZE) + 0.03 + RESPAWN_DROP_HEIGHT, e.homeZ);
           e.vel.set(0, 0, 0);
           e.falling = true;
           e.blown = false;
@@ -494,7 +494,7 @@ function updateEnemies(dt, elapsedSec) {
 
     // 再出撃の自由落下。高度 DROP_CONTROL_HEIGHT より上では何もできない
     if (e.falling) {
-      const fallGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+      const fallGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95 * MESSIAH_SIZE) + 0.03;
       e.dropVy -= GRAVITY * dt;
       e.pos.y += e.dropVy * dt;
       if (e.pos.y <= fallGroundY) {
@@ -510,7 +510,7 @@ function updateEnemies(dt, elapsedSec) {
           e.vel.z *= drag;
           const bx = e.pos.x + e.vel.x * dt;
           const bz = e.pos.z + e.vel.z * dt;
-          if (!pointCollidesObstacle2D(bx, bz, UNIT_RADIUS + 0.45, null, e.pos.y)) {
+          if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
             { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
             noteCrashUnitBlocked(e);   // 衝突ダメージの判定（11f-crash.js）
@@ -539,7 +539,7 @@ function updateEnemies(dt, elapsedSec) {
     }
     const nextX = e.pos.x + e.vel.x * dt;
     const nextZ = e.pos.z + e.vel.z * dt;
-    const enemyPad = UNIT_RADIUS + 0.45;
+    const enemyPad = MECH_RADIUS + 0.45;
     if (!pointCollidesObstacle2D(nextX, nextZ, enemyPad)) {
       e.pos.x = nextX;
       e.pos.z = nextZ;
@@ -576,7 +576,7 @@ function updateEnemies(dt, elapsedSec) {
       }
     }
     { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
-    const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+    const targetGroundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95 * MESSIAH_SIZE) + 0.03;
     if (e.falling) {
       // 落下中（高度 DROP_CONTROL_HEIGHT 以下）は、高さは上の自由落下にまかせる
     } else if (targetGroundY >= e.pos.y) {
@@ -601,7 +601,7 @@ function updateEnemies(dt, elapsedSec) {
 
     const toPlayer = mech.pos.clone().sub(e.pos);
     const distToPlayer = toPlayer.length();
-    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false, null, TORSO_CORE_Y, MESSIAH_CORE_Y);
+    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false, null, MESSIAH_CORE_Y, MESSIAH_CORE_Y);
 
     const desiredYaw = hasLos
       ? Math.atan2(-toPlayer.x, -toPlayer.z)
@@ -614,7 +614,7 @@ function updateEnemies(dt, elapsedSec) {
     e.fireCooldown -= dt;
     if (enemyAttackEnabled && hasLos && e.fireCooldown <= 0) {
       e.fireCooldown = e.fireRate + simRandom() * 0.6;
-      const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
+      const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + MESSIAH_CORE_Y + 0.18 * MESSIAH_SIZE, e.pos.z);
       const aimTarget = new THREE.Vector3(
         mech.pos.x + (simRandom() - 0.5) * 1.4,
         mech.pos.y + MESSIAH_CORE_Y + (simRandom() - 0.5) * 0.6,
@@ -644,7 +644,7 @@ function updateEnemies(dt, elapsedSec) {
       );
       // 射線判定は弾道で行う: 放物線が途中で建物や天井に当たるなら投げない（少し待って再判定）。
       // 逆に、まっすぐは見えなくても放物線が障害物を越えて届くなら投げる
-      const gStart = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.45, e.pos.z);
+      const gStart = new THREE.Vector3(e.pos.x, e.pos.y + MESSIAH_CORE_Y + 0.45 * MESSIAH_SIZE, e.pos.z);
       const { x: gx, z: gz } = clampArenaXZ(leadPos.x, leadPos.z, 4);
       const arc = traceGrenadeArc(gStart, new THREE.Vector3(gx, getGroundHeightAt(gx, gz), gz), ENEMY_GRENADE_SPEC.arcHeight);
       if (arc.blocked) {

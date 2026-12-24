@@ -1,3 +1,8 @@
+Ver.1.02.00336.20261224_17-15-45
+- Ground enemy mechs are now the same scale as you (about 1.5 times larger than before), including their hit area, muzzle height, collision size and wreck blast radius. Practice dummies grew too. Their HP, speed and attacks are unchanged. Drones keep their size.
+- Waist-high cover is taller to match: 1.85 m to 2.7 m in the Test Arena, 1.42 m to 2.1 m in the old city. A standing mech can hide behind it again, and can still shoot over it while in the cover state.
+- Tokyo is unchanged.
+
 Ver.1.02.00335.20261224_17-12-17
 - Tokyo stage (prototype): richer meshes and materials.
   - Signs no longer carry any text (colors and simple shapes only).

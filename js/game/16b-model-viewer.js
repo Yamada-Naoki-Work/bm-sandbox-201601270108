@@ -32,7 +32,7 @@ function getViewerModels() {
     { key: 'RIVAL_VANGUARD', group: 'messiah', label: tx('viewer.model_rival', { style: 'VANGUARD' }), kind: 'RIVAL', style: 'VANGUARD', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
   ];
   for (const cfgs of Object.values(ENEMY_CONFIGS_BY_AREA)) {
-    for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette });
+    for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette, ...VIEWER_MESSIAH_VIEW });
   }
   list.push({ key: 'DRONE', group: 'drone', label: tx('viewer.model_drone'), kind: 'DRONE' });
   list.push(...getViewerDesignModels());   // 設計中のモデル（16g-viewer-design-model.js）
@@ -197,7 +197,7 @@ function setViewerModel(key) {
   disposeViewerRig();
   V.model = model;
   viewerEl('viewerModel').value = model.key;
-  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : (model.kind === 'PLAYER' || model.kind === 'RIVAL' ? buildMessiahRig : buildMechRig)(model.palette, model.style);
+  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : buildMessiahRig(model.palette, model.style);
   if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;

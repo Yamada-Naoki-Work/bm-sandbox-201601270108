@@ -163,7 +163,7 @@ function moveEnemyWreck(e, dt) {
   e.vel.z *= drag;
   const nextX = e.pos.x + e.vel.x * dt;
   const nextZ = e.pos.z + e.vel.z * dt;
-  const pad = UNIT_RADIUS + 0.45;
+  const pad = MECH_RADIUS + 0.45;
   if (!pointCollidesObstacle2D(nextX, nextZ, pad)) {
     e.pos.x = nextX;
     e.pos.z = nextZ;
@@ -179,7 +179,7 @@ function moveEnemyWreck(e, dt) {
   }
   { const c = clampArenaXZ(e.pos.x, e.pos.z, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
   // 宙に浮いていれば（爆風で吹き飛んだ・落下中）重力で落ちる
-  const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95) + 0.03;
+  const groundY = getFootprintGroundHeightAt(e.pos.x, e.pos.z, 0.95 * MESSIAH_SIZE) + 0.03;
   let grounded = true;
   if ((e.dropVy || 0) > 0 || e.pos.y > groundY + 0.05) {
     e.dropVy = (e.dropVy || 0) - GRAVITY * dt;
