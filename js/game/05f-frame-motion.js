@@ -105,6 +105,16 @@ const FRAME_POSES = (() => {
   D('BLOW_LR', { pel: [0, 0, -0.30], yaw: 0, pit: 16, lean: 26, twist: -14, side: 4, head: -8, L: { x: 0.24, y: -0.28, z: 0.16, yaw: 8, pit: 16 }, R: { x: -0.36, y: 0.22, z: 0.12, yaw: -18, pit: 46 }, AL: [4, 76, -14, 112], AR: [26, -4, -6, 30] });
   // 起き上がり: 片膝を深く折ってしゃがみ、両手を床の近くに残す
   D('BLOW_U', { pel: [0, 0.04, -0.70], yaw: -8, pit: 28, lean: 56, twist: 6, head: -60, L: { x: 0.52, y: -0.42, yaw: 24 }, R: { x: -0.56, y: 0.40, yaw: -34, heel: 34 }, AL: [42, 14, 24, 54], AR: [46, 20, 28, 60] });
+  // とどめで滑る（m.blow.slide）。B1: 前から撃たれ、胸を折って両腕を投げ出しながら下がる → B2: 腕を振り回して後ろへのけぞる
+  D('SLIDE_B1', { pel: [0, 0.20, -0.52], yaw: 8, pit: 0, rol: 3, lean: 46, twist: -16, side: 5, head: 14, L: { x: 0.42, y: -0.40, yaw: 16 }, R: { x: -0.48, y: -0.06, yaw: -28 }, AL: [40, 34, 26, 44], AR: [62, 24, 46, 30] });
+  D('SLIDE_B2', { pel: [0, 0.14, -0.44], yaw: -8, pit: -12, rol: -4, lean: -8, twist: 14, side: -6, head: -10, L: { x: 0.36, y: -0.34, yaw: 12 }, R: { x: -0.42, y: 0.04, yaw: -24 }, AL: [88, 30, 84, 60], AR: [74, -8, 70, 24] });
+  // F: 後ろから撃たれ、大きく反り返って腰から前へ押し出される
+  D('SLIDE_F1', { pel: [0.02, -0.20, -0.46], yaw: -8, pit: -18, rol: 3, lean: -34, twist: 14, side: 5, head: -50, L: { x: 0.34, y: -0.20, yaw: 12 }, R: { x: -0.40, y: 0.26, yaw: -20, heel: 34 }, AL: [82, -40, 84, -18], AR: [70, -62, 72, -44] });
+  // S: 左から撃たれて右へ倒れかけ、右足で踏ん張る（_M は左へ）
+  D('SLIDE_S', { pel: [-0.20, 0.02, -0.48], yaw: -8, pit: 10, rol: 20, lean: 18, twist: 12, side: -34, head: -6, L: { x: 0.50, y: 0.10, z: 0.20, yaw: 16, pit: 24 }, R: { x: -0.52, y: -0.08, yaw: -34 }, AL: [92, 6, 88, 28], AR: [30, -40, 14, -14] });
+  // 転倒: BT 足をすくわれて後ろへ（両足が跳ね上がる）、FT 前へつんのめる
+  D('SLIDE_BT', { pel: [0, 0.06, -0.26], yaw: 4, pit: 16, lean: 26, twist: -8, side: 4, head: 24, L: { x: 0.30, y: -0.48, z: 0.24, yaw: 10, pit: -10 }, R: { x: -0.36, y: -0.36, z: 0.12, yaw: -14 }, AL: [84, 40, 80, 66], AR: [78, 12, 74, 34] });
+  D('SLIDE_FT', { pel: [0, -0.04, -0.24], yaw: -4, pit: 2, lean: -6, twist: 8, side: -4, head: -44, L: { x: 0.30, y: 0.34, z: 0.14, yaw: 12, pit: 56 }, R: { x: -0.36, y: 0.16, z: 0.07, yaw: -16, pit: 46 }, AL: [52, 58, 40, 74], AR: [64, 36, 50, 56] });
   // 気を失って転がる: 力の抜けた手足を軽く畳む。転がりながら、手足と頭は重力の向きへ垂れる（updateFrameRoll）
   D('BLOW_X', { pel: [0, 0, -0.34], yaw: 0, pit: 18, rol: 4, lean: 34, twist: 10, side: 5, head: 16, L: { x: 0.30, y: -0.26, z: 0.22, yaw: 14, pit: 20 }, R: { x: -0.28, y: 0.10, z: 0.12, yaw: -16, pit: 44 }, AL: [22, 0, 10, 20], AR: [26, -20, 14, 0] });
   // 撃破: 腰が砕けて片膝 → 前へ崩れて項垂れる
@@ -918,6 +928,40 @@ function finishFrameBody(rig, m, anchor) {
   else updateFrameLinks(B);
 }
 
+// とどめで滑って転倒する（m.blow.slide）: 足を地面に着けたまま滑り、b.trip で足を引っ掛けて、進む向きへ倒れる
+const FRAME_SLIDE = { turn: [0.22, 0.62], swing: [0.36, 0.86], fall: 0.36, over: 96, lie: 90 };   // 横から: 体を捻る時刻、のけぞり始め〜終わり（秒）、倒れるまで（秒）、倒れる角度（度。落ちてから lie へ戻る）
+function updateFrameSlide(rig, m, side) {
+  const B = rig.frame, mo = B.mo, b = m.blow, T = _fm.t, P = FRAME_POSES, dt = SIM_DT, Q = FRAME_SLIDE, t = b.age;
+  if (b !== mo.blowSeen || !mo.slide) { beginFrameTum(mo, b); mo.slide = mo.tum; mo.tum = null; }
+  const u = mo.slide, back = u.kind === 'B', front = u.kind === 'F', sfx = side > 0 ? '' : '_M';
+  // 横から撃たれたら、よろけたあと撃たれた側へ体を捻り、前から撃たれた動きに合流する
+  const face = front ? u.yaw : back ? u.yaw : u.yaw + fWrap((Math.atan2(-b.x, -b.z) + Math.PI - u.yaw) * FDEG) / FDEG * fSmooth((t - Q.turn[0]) / (Q.turn[1] - Q.turn[0]));
+  mo.yaw += fWrap((face - mo.yaw) * FDEG) / FDEG * (1 - Math.exp(-(back || front ? 16 : 26) * dt));
+  mo.time += dt; mo.w.aim = 0; mo.wreckFrom = null; mo.thrust = 0; mo.planted = false;
+  if (mo.slash) { mo.slash = null; mo.turn = 0; }
+  if (front) { T.set(P['SLIDE_F1' + sfx]); const w = Math.sin(t * 13) * (1 - fSmooth((t - 0.5) / 0.4)); fAdd(T, 'La1', 16 * w); fAdd(T, 'Ra1', -16 * w); fAdd(T, 'lean', -26 * fSmooth((t - 0.1) / 0.6)); fAdd(T, 'pit', -6 * fSmooth((t - 0.1) / 0.6)); fAdd(T, 'La0', 14 * fSmooth(t / 0.6)); fAdd(T, 'Ra0', 18 * fSmooth(t / 0.6)); }
+  else {
+    T.set(P['SLIDE_B1' + sfx]);
+    if (!back) { const w = 1 - fSmooth((t - Q.turn[0]) / (Q.turn[1] - Q.turn[0])); fMix(T, P[u.kind === 'R' ? 'SLIDE_S' : 'SLIDE_S_M'], w); }
+    fMix(T, P['SLIDE_B2' + sfx], fSmooth((t - Q.swing[0]) / (Q.swing[1] - Q.swing[0])));
+    const w = Math.sin(t * 17) * fSmooth((t - 0.4) / 0.2); fAdd(T, 'La1', 26 * w); fAdd(T, 'Ra1', -26 * w); fAdd(T, 'La3', 20 * w); fAdd(T, 'Ra3', -20 * w);      // 腕を振り回して立て直そうとする
+  }
+  if (b.trip) {
+    const s = t - b.trip, k = Math.min(1, s / Q.fall);
+    if (!mo.tum) mo.tum = { ...u, a: 0, g: 0, on: true };
+    T.set(P[(front ? 'SLIDE_FT' : 'SLIDE_BT') + sfx]);
+    fMix(T, P[(front ? 'BLOW_P' : 'BLOW_S') + sfx], fSmooth((s - Q.fall) / 0.24));
+    for (const c of ['Lz', 'Rz']) T[FC[c]] = Math.max(0.05, T[FC[c]]);
+    mo.tum.a = Q.over * Math.pow(k, 1.35) - (Q.over - Q.lie) * fSmooth((s - Q.fall) / 0.2);
+  }
+  stepFrameSprings(mo, T, dt);
+  poseFrameBody(rig, m, b.trip ? 1 : 0, dt);
+  levelFrameGuns(rig, m, -90);
+  finishFrameBody(rig, m, 0);
+  syncFrameGuns(B, m, dt);
+  updateFrameGlow(B, m, 0, t);
+}
+
 // 気を失って転がる（m.blow.dead）: 一回転して落ちたら体が横倒しになり、進む速さに合わせてゴロゴロと転がり続ける
 const FRAME_ROLL = { air: 400, radius: 0.95, max: 820, tilt: 74, fall: 5.5 };   // 宙での回転（度/秒）、転がる半径（m。小さいほど速く回る）、回転の上限、横倒しの角度・倒れる速さ（/秒）
 function updateFrameRoll(rig, m, side) {
@@ -957,7 +1001,7 @@ function updateFrameWreck(rig, m, t, side) {
   const B = rig.frame;
   if (!B) return;
   if (!B.mo) B.mo = createFrameMotion(rig.root.rotation.y);
-  if (m && m.blow && m.blow.dead) { updateFrameRoll(rig, m, side); return; }      // 吹き飛んで気を失っている
+  if (m && m.blow && m.blow.dead) { (m.blow.slide ? updateFrameSlide : updateFrameRoll)(rig, m, side); return; }      // 吹き飛んで気を失っている
   const mo = B.mo, sfx = side > 0 ? '' : '_M', P = FRAME_POSES, T = _fm.t;
   if (!mo.wreckFrom) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
   if (mo.tum) {      // 吹き飛んでいる途中で撃破された: 回りきって足から落ちる

@@ -747,6 +747,10 @@
 | viewer.m_wreck_blow_f | 撃破（前へ吹き飛び転がる） | Destroyed (rolling forward) |
 | viewer.m_wreck_blow_r | 撃破（右へ吹き飛び転がる） | Destroyed (rolling right) |
 | viewer.m_wreck_blow_l | 撃破（左へ吹き飛び転がる） | Destroyed (rolling left) |
+| viewer.m_wreck_slide_b | 撃破（前から: 滑り下がって転倒） | Destroyed (hit from front: skid and fall) |
+| viewer.m_wreck_slide_f | 撃破（後ろから: 反り返って転倒） | Destroyed (hit from behind: arch and fall) |
+| viewer.m_wreck_slide_r | 撃破（左から: 捻って転倒） | Destroyed (hit from left: twist and fall) |
+| viewer.m_wreck_slide_l | 撃破（右から: 捻って転倒） | Destroyed (hit from right: twist and fall) |
 | viewer.m_walk | 歩行 | Walk |
 | viewer.m_hover | 浮遊 | Hover |
 | viewer.m_fly_forward | 前進 | Fly forward |

@@ -171,7 +171,7 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir, fatal = false
   // ライバル機（自機と同じ機体）も、安定射撃モードでは弱い衝撃を受けない
   if (enemy.kind === 'RIVAL' && enemy.mech) {
     impactForce = resolveBracedImpact(enemy.mech, impactForce);
-    if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir, fatal)) return;
+    if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir, fatal) || (fatal && startFatalSlide(enemy.mech, impactForce, impulseDir))) return;
     if (isInBlowGrace(enemy.mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
     noteFrameHit(enemy.mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   }
@@ -196,6 +196,7 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir, fatal = false) {
     return;
   }
   if (startMechBlow(mech, impactForce, impulseDir, fatal)) { kickSpringCamera(-impulseDir.x * 11, 2, -impulseDir.z * 16); return; }
+  if (fatal && startFatalSlide(mech, impactForce, impulseDir)) { kickSpringCamera(-impulseDir.x * 7, 0.5, -impulseDir.z * 10); return; }
   if (isInBlowGrace(mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
   noteFrameHit(mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6

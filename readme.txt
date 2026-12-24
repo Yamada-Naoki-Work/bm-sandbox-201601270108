@@ -1,3 +1,10 @@
+Ver.1.02.00395.20261225_03-21-58
+- New finishing-blow pattern for medium impact. The MESSIAH stays on its feet, skids away from the hit, then trips as if it caught a foot on a step, falls and explodes.
+  - Hit from the front: it is driven backward with flailing arms and falls on its back.
+  - Hit from the left or right: it staggers sideways, twists toward the attacker, then falls the same way.
+  - Hit from behind: it skids forward with its body arched far back and falls face down.
+- Destruction now has three levels by impact: collapse on the spot (weak), skid and fall (medium), blown away and rolling (strong). The time to the explosion is 2 seconds for all of them.
+
 Ver.1.02.00394.20261225_03-17-39
 - Cover: aiming takes 1.5x as long and shots spread 10% wider while in cover (multiplied with the stable fire bonuses when both are active).
 

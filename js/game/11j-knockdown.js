@@ -7,8 +7,12 @@
 //   そのあいだは操作できない。KNOCKDOWN_CANCEL 秒を過ぎたら、フリックで受け身を取って抜けられる（11b-mech-commands.js）
 //   HP が 0 になる一撃（衝撃は FATAL_IMPACT_MUL 倍）で吹き飛んだら、気を失ったまま起き上がらずに転がり続け（b.dead）、
 //   勢いが残っているうちに爆発する。撃破から爆発までは、どの倒れ方でも WRECK_EXPLODE_DELAY 秒（11c-wreck-explosion.js）
+//   とどめの倒れ方は、受けた衝撃（2倍したあと）で3段階:
+//     強 KNOCKDOWN_FORCE 以上    吹き飛んで転がる（b.dead）
+//     中 FATAL_SLIDE_FORCE 以上  立ったまま滑り、足を引っ掛けたように転倒する（b.slide。地上だけ）
+//     弱                         その場で片膝から崩れる（05f の updateFrameWreck）
 //   回転と姿勢は見た目だけ（05f-frame-motion.js の updateFrameBlow）。当たり判定は立っているときと同じ
-// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow, settleFatalBlow
+// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow, settleFatalBlow, startFatalSlide
 // ============================================================================
 'use strict';
 
@@ -55,9 +59,38 @@ function settleFatalBlow(m) {
   if (!b) return;
   if (b.fatal || b.t < BLOW_PHASE.rise) { b.dead = true; b.thud = 0; } else m.blow = null;
 }
+// とどめの中くらいの衝撃: 押された向きへ、足で地面を削りながら滑り出す。始まったら true
+//   dir.volley: 散弾のように同時に当たる弾を合わせた衝撃（13-combat-update.js）
+const FATAL_TRIP = { at: 0.92, keep: 0.86, up: 4.4 };       // 足を引っ掛ける時刻（秒）・残る速さの割合・つんのめって浮く速さ（m/秒）
+const FATAL_SLIDE_BOUNCES = [[0.82, 2.2], [0.9, 1.0]];
+const FATAL_SLIDE_MAX_HEIGHT = 1.5;                         // これより高く浮いていたら滑らない（m）
+function startFatalSlide(m, force, dir) {
+  const h = dir ? Math.hypot(dir.x, dir.z) : 0, f = Math.max(force, ((dir && dir.volley) || 0) * MECH_PARAMS.FATAL_IMPACT_MUL);
+  if (h < 1e-6 || f < MECH_PARAMS.FATAL_SLIDE_FORCE || m.isDestroyed || m.dropLocked) return false;
+  if (!m.isGrounded && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) > FATAL_SLIDE_MAX_HEIGHT) return false;
+  beginMechBlow(m, dir.x / h, dir.z / h);
+  m.blow.fatal = m.blow.slide = true;
+  m.vel.set(m.blow.x * MECH_PARAMS.FATAL_SLIDE_SPEED, Math.min(0, m.vel.y), m.blow.z * MECH_PARAMS.FATAL_SLIDE_SPEED);
+  return true;
+}
+function updateFatalSlide(dt, m) {
+  const b = m.blow;
+  if (!m.isGrounded) return;
+  if (!b.trip) {
+    if (b.age < FATAL_TRIP.at) return;
+    b.trip = b.age;
+    m.vel.x *= FATAL_TRIP.keep; m.vel.z *= FATAL_TRIP.keep; m.vel.y = FATAL_TRIP.up; m.isGrounded = false;
+    emitBlowImpact(m, 0.5);
+  } else if (b.hits < FATAL_SLIDE_BOUNCES.length) {
+    const [keep, up] = FATAL_SLIDE_BOUNCES[b.hits++];
+    m.vel.x *= keep; m.vel.z *= keep; m.vel.y = up; m.isGrounded = false;
+    emitBlowImpact(m, b.hits === 1 ? 1 : 0.45);
+  }
+}
 function updateFatalRoll(dt, m) {
   const b = m.blow;
   b.age += dt;
+  if (b.slide) { updateFatalSlide(dt, m); return; }
   if (!m.isGrounded || b.age < 0.05) return;
   if (b.hits < FATAL_BOUNCES.length) {
     const [keep, up] = FATAL_BOUNCES[b.hits++];

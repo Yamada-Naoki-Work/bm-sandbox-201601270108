@@ -62,6 +62,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
     sentDirs.push(dir);
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
     showProjectileFromBack(projectiles[projectiles.length - 1], armKey, shooter, target);   // 背部の武器: 見た目だけ砲口から出す（05l）
+    if (weapon.pellets > 1) projectiles[projectiles.length - 1].volley = impactPerPellet * weapon.pellets;
     if (!isLocal) projectiles[projectiles.length - 1].attack = { mech: shooter, weapon: weapon.code };   // 撃破されたときの「とどめの武器」
     if (replay && replay.lead > 0) advanceProjectileForLead(projectiles[projectiles.length - 1], replay.lead);
   }
@@ -888,6 +889,7 @@ function updateProjectiles(dt) {
     let directHit = null;   // 弾が直接当たった相手（ATR は爆発でダメージを与えるが、直撃した相手には弾として方向の倍率をかける）
     const impDir = new THREE.Vector3(p.vel.x, 0, p.vel.z);
     { const h = impDir.length(); if (h > 1e-3) { impDir.divideScalar(h); impDir.rise = p.vel.y / h; } }      // rise: 上下の傾き（正面の盾の判定。11i-shield-guard.js）
+    impDir.volley = p.volley || 0;      // 散弾: 1射ぶんを合わせた衝撃（とどめの倒れ方を決める。11j-knockdown.js）
 
     if (p.isPlayer) {
       let hitEnemy = null;
