@@ -2,11 +2,12 @@
 // 02e-arena-tokyo.js
 // 東京・繁華街の雑居ビル街（半壊。試作）
 //  - 機体 3.33m（実寸）が基準。道路は日本の道路構造令（第4種）と区画線の設置様式に合わせる。1階 = 3m、1スパン = 約3m。x = 東、z = 南
-//  - ビルの高さは「連続ジャンプの回数」で決める: 1回 3.8m・2回 約7m・3回 約10m・ゲージ全部で約20m → 2階建て(6m)=2回、3階建て(9m)=3回 … 7階建て(21m)が上限
+//  - ビルの高さは「連続ジャンプの回数」で決める: 1回 3.8m・2回 約7m・3回 約10m・ゲージ全部で約20m → 2階建て(6m)=2回、3階建て(9m)=3回 … 7階建て(21m)まで。ところどころに 10〜18 階の高層を混ぜる（TOKYO_LOT_FIXED）
 //  - 街区（TOKYO_BLOCKS_X × TOKYO_BLOCKS_Z）を間口 12〜17m ほど の敷地に割り、決まった乱数で階数・外壁・看板を決める（毎回同じ街になる）
 //  - ビルは 1 棟 1 回の描画。外壁・店先・看板の模様は 1 枚の画像（createTokyoAtlas）にまとめ、材質だけ棟ごとに複製する（カメラとの間に入ったら半透明にするため）
 //  - 動けない部分は obstacles（箱）、瓦礫の山と陥没の坂は voxelTerrain.heights（1m の格子の高さ）で表す。見た目もその高さから作る
 //  - 下をくぐれる障害物は passUnder: true
+//  - 遠景に折れ曲がった東京スカイツリー（buildTokyoTree）
 //  - 乗用車・街灯は壊れる小物（見た目だけ。当たり判定なし・同期なし。updateAreaProps）
 // 主な定義: TOKYO_ROAD_TYPES, TOKYO_ROADS_NS, TOKYO_BLOCKS_X, TOKYO_LOT_RULES, TOKYO_LAUNCH_POINTS, TOKYO_RAMPS, TokyoMesher, getTokyoLots, buildTokyoCityArena, resetAreaProps, updateAreaProps
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -43,7 +44,9 @@ const TOKYO_WALK_Y = 0.05, TOKYO_CURB = 0.15;   // 歩道の面は車道より 5
 const TOKYO_LOT_RULES = { floors: [[0, 0.08], [1, 0.10], [2, 0.24], [3, 0.25], [4, 0.17], [5, 0.10], [6, 0.04], [7, 0.02]], minFront: 12, maxFront: 17 };
 // 決めておく敷地 [その敷地に入る点 x, z, 階数, 'broken' = 道路側が崩れている / 'none' = 建てない]
 const TOKYO_LOT_FIXED = [[30, -12, 0, 'none'], [66, 24, 0, 'none'], [30, 24, 6], [-30, 30, 5, 'broken'], [30, -45, 5, 'broken'], [-30, -92, 4, 'broken'], [30, -145, 5, 'broken'], [-30, 155, 4, 'broken'], [30, 108, 3], [-110, 0, 4, 'broken'], [110, -100, 5, 'broken'],
-  [190, 30, 4, 'broken'], [-190, -45, 4, 'broken'], [66, 125, 4, 'broken'], [-66, -150, 4, 'broken'], [-150, 110, 5, 'broken']];
+  [190, 30, 4, 'broken'], [-190, -45, 4, 'broken'], [66, 125, 4, 'broken'], [-66, -150, 4, 'broken'], [-150, 110, 5, 'broken'],
+  // 高層ビル（10〜18階。周りの屋上から見上げる目印。地上からは一度に登れない）
+  [30, 65, 12], [-30, -45, 14], [30, -95, 11], [-30, 108, 16], [66, 60, 13], [-66, -95, 10], [110, -45, 15], [-110, 62, 12], [-110, -145, 18], [145, 110, 14], [-145, -45, 11], [66, -140, 12], [150, -100, 17], [-66, 195, 12]];
 // 倒れたビル: 根元の位置・傾き(度)・幅(x)・奥行き(z)・長さ(もとの高さ)
 const TOKYO_TOPPLED = [
   { x: 14, y: 4.2, z: -12, deg: 84, w: 9, d: 13, len: 15, cell: 1, tint: 0xc9b79c },    // 大通りへ横倒し。上に乗れる（高さ約9〜10m）
@@ -275,6 +278,7 @@ function getTokyoLots() {
 }
 // 面 1 枚に外壁の模様を貼る。a→b は面の下の辺（外から見て左→右）、f0〜f1 は階
 function addTokyoFacade(M, ax, az, bx, bz, f0, f1, n, cell, tint, id) {
+  if (f1 - f0 > 8) { addTokyoFacade(M, ax, az, bx, bz, f0, f0 + 8, n, cell, tint, id); addTokyoFacade(M, ax, az, bx, bz, f0 + 8, f1, n, cell, tint, id + 7); return; }   // 模様は 8 階分まで
   const len = Math.hypot(bx - ax, bz - az), bays = Math.max(1, Math.round(len / 3)), sf = Math.floor(tokyoRnd(id, 14) * (9 - (f1 - f0)));
   for (let b = 0; b < bays;) {
     const sb = b ? 0 : Math.floor(tokyoRnd(id, 15) * 5), m = Math.min(8 - sb, bays - b), t0 = b / bays, t1 = (b + m) / bays;
@@ -337,11 +341,15 @@ function addTokyoRoof(M, { x0, x1, z0, z1, id }, h) {
 }
 // ふつうのビル
 function addTokyoBuilding(lot, mats) {
-  const { x0, x1, z0, z1, floors, id } = lot, h = floors * TOKYO_FLOOR, M = new TokyoMesher(TOKYO_FLAT_UV), tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)], cell = Math.floor(tokyoRnd(id, 18) * 3), faces = tokyoFaces(lot);
+  const { x0, x1, z0, z1, floors, id } = lot, h = floors * TOKYO_FLOOR, M = new TokyoMesher(TOKYO_FLAT_UV), tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)], tall = floors >= 10, cell = tall ? 1 + id % 2 : Math.floor(tokyoRnd(id, 18) * 3), faces = tokyoFaces(lot);
   faces.forEach((f, s) => {
     const [ax, az, bx, bz, n, street] = f;
     if (street) { addTokyoShopfront(M, f, id * 4 + s, tint); if (floors > 1) addTokyoFacade(M, ax, az, bx, bz, 1, floors, n, cell, tint, id * 4 + s); }
-    else M.quad([[ax, 0, az], [bx, 0, bz], [bx, h, bz], [ax, h, az]], n, null, tint, 0.62);   // 隣と接する壁は無地
+    else {   // 隣と接する壁は無地。高層は隣より上に窓がある
+      const top = tall ? 7 : floors;
+      M.quad([[ax, 0, az], [bx, 0, bz], [bx, top * TOKYO_FLOOR, bz], [ax, top * TOKYO_FLOOR, az]], n, null, tint, 0.62);
+      if (tall) addTokyoFacade(M, ax, az, bx, bz, top, floors, n, cell, tint, id * 4 + s);
+    }
   });
   addTokyoRoof(M, lot, h);
   addTokyoSigns(M, lot, faces, h);
@@ -606,7 +614,7 @@ function addAreaProps(kind, items, M, mat, colors) {
     setAreaPropMatrix(p);
   });
 }
-function clearAreaProps() { areaProps.list.length = 0; areaProps.meshes = {}; }
+function clearAreaProps() { tokyoTree = null; tokyoFacadeMats = []; areaProps.list.length = 0; areaProps.meshes = {}; }
 // 試合のやり直しで元に戻す（16-app-ui.js の resetAll）
 function resetAreaProps() {
   for (const p of areaProps.list) if (p.hit) { p.hit = false; p.fall = 0; setAreaPropMatrix(p); }
@@ -693,13 +701,13 @@ function buildTokyoBarriers(mats) {
   }
   if (parts.length) { M.mesh(mat); addTokyoOccluder(parts, [mat]); }
 }
-// 動けない外側の街並み（見た目だけ。同じ低さの雑居ビル。遠くにだけ中層が混じる）
+// 動けない外側の街並み（見た目だけ。同じ低さの雑居ビル。ところどころに高層が混じる）
 function buildTokyoOutskirts(mats) {
   const M = new TokyoMesher(TOKYO_FLAT_UV);
   for (let gx = -21; gx <= 21; gx++) for (let gz = -21; gz <= 21; gz++) {
     const x = gx * 27, z = gz * 27, d = Math.hypot(x, z), id = (gx + 30) * 61 + gz + 30;
     if (d < 268 || d > 560 || Math.abs(x) < 27 || Math.abs(z + 70) < 23 || Math.abs(z - 90) < 23) continue;
-    const w = 9 + tokyoRnd(id, 21) * 3, e = 9 + tokyoRnd(id, 22) * 3, nf = Math.min(8, 2 + Math.floor(Math.pow(tokyoRnd(id, 23), 1.5) * (4 + d / 110))), h = nf * TOKYO_FLOOR, tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 25) * 8)], cell = Math.floor(tokyoRnd(id, 24) * 3);
+    const w = 9 + tokyoRnd(id, 21) * 3, e = 9 + tokyoRnd(id, 22) * 3, nf = tokyoRnd(id, 26) < 0.07 ? 10 + Math.floor(tokyoRnd(id, 27) * 11) : Math.min(8, 2 + Math.floor(Math.pow(tokyoRnd(id, 23), 1.5) * (4 + d / 110))), h = nf * TOKYO_FLOOR, tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 25) * 8)], cell = Math.floor(tokyoRnd(id, 24) * 3);
     tokyoFaces({ x0: x - w, x1: x + w, z0: z - e, z1: z + e }).forEach(([ax, az, bx, bz, n], s) => { if (n[0] * x + n[2] * z < 0) addTokyoFacade(M, ax, az, bx, bz, 0, nf, n, cell, tint, id * 4 + s); });   // 中心から見える面だけ
     M.quad([[x - w, h, z + e], [x + w, h, z + e], [x + w, h, z - e], [x - w, h, z - e]], [0, 1, 0], null, TOKYO_CONCRETE_DARK);
   }
@@ -707,9 +715,82 @@ function buildTokyoOutskirts(mats) {
   return m;
 }
 
+// ---------------------------------------------------------------- 遠景: 折れ曲がった東京スカイツリー（見た目だけ）
+// 高さ 634m の塔が TOKYO_TREE の位置にあるものとして描く。描画の範囲（カメラの far 760m）より遠いので、カメラから TOKYO_TREE_DRAW の距離に縮めて置く（見える大きさと方向は変わらない）
+// 空の次に描いてから奥行きを消すので、街のビルは必ず手前に出る。霧はかけず、天候の霞の色を頂点の色に混ぜておく（setTokyoTreeHaze）
+// ※ 実在の建物。商品として出す前に、名称・形の使用の可否を確かめる
+const TOKYO_TREE = { x: 75, z: -1080, bend: 372, angle: 118, lean: 3 };   // bend: 折れた高さ（m）、angle: 折れた上の部分の傾き（度。90 で水平、180 で真下）
+const TOKYO_TREE_DRAW = 600;
+let tokyoTree = null;
+function buildTokyoTree() {
+  const M = new TokyoMesher(), steel = 0xd9e0e6, dark = 0x59636c, RAD = Math.PI / 180, up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  const beam = (a, b, w, hex) => { v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v.length(); if (l < 0.1) return; e.setFromQuaternion(q.setFromUnitVectors(up, v.multiplyScalar(1 / l))); M.boxC((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l, w, hex, [e.x, e.y, e.z]); };
+  // 断面: 足元は一辺 68m の三角形、上へいくほど円になる
+  const N = 12, radius = (a, h) => { const t = Math.min(1, h / 300), R = 34 - 17 * t, k = ((a % (Math.PI * 2 / 3)) + Math.PI * 2 / 3) % (Math.PI * 2 / 3) - Math.PI / 3, tri = 19.6 / Math.cos(k); return THREE.MathUtils.lerp(Math.min(39, tri), R, t); };
+  // 折れた所より上は、折れ目を中心に西（大通りの側）へ倒す
+  const la = TOKYO_TREE.lean * RAD, ba = TOKYO_TREE.angle * RAD, B = TOKYO_TREE.bend;
+  const low = (p) => [p[0] * Math.cos(la) - p[1] * Math.sin(la), p[0] * Math.sin(la) + p[1] * Math.cos(la), p[2]], hinge = low([-12, B, 0]);
+  const high = (p) => { const x = p[0] + 12, y = p[1] - B; return [hinge[0] + x * Math.cos(ba) - y * Math.sin(ba), hinge[1] + x * Math.sin(ba) + y * Math.cos(ba), p[2]]; };
+  const ring = (h, i, r = null) => { const a = i / N * Math.PI * 2, R = r ?? radius(a, h); return [Math.cos(a) * R, h, Math.sin(a) * R]; };
+  // 鋼管の格子
+  const lattice = (h0, h1, step, tf, w, r = null, miss = 0) => {
+    for (let h = h0, k = 0; h < h1 - 1; h += step, k++) for (let i = 0; i < N; i++) {
+      const t = Math.min(h1, h + step), j = (i + 1) % N;
+      if (tokyoRnd(k * 40 + i, 71) < miss) continue;
+      beam(tf(ring(h, i, r)), tf(ring(t, i, r)), w, steel);
+      beam(tf(ring(h, (k + i) % 2 ? i : j, r)), tf(ring(t, (k + i) % 2 ? j : i, r)), w * 0.7, steel);
+      if (k % 2 === 0) beam(tf(ring(h, i, r)), tf(ring(h, j, r)), w * 0.7, steel);
+    }
+  };
+  // 回転体（心柱・展望台）: [[高さ, 半径], …]
+  const lathe = (pts, tf, hex) => {
+    for (let k = 0; k < pts.length - 1; k++) for (let i = 0; i < N; i++) {
+      const p = [ring(pts[k][0], i + 1, pts[k][1]), ring(pts[k][0], i, pts[k][1]), ring(pts[k + 1][0], i, pts[k + 1][1]), ring(pts[k + 1][0], i + 1, pts[k + 1][1])].map(tf), a = (i + 0.5) / N * Math.PI * 2;
+      M.quad(p, [Math.cos(a), 0, Math.sin(a)], null, hex, 0.78 + 0.22 * Math.cos(a - 2.2));
+    }
+  };
+  lattice(0, 336, 14, low, 3.4);
+  lathe([[0, 11], [336, 10]], low, 0x8b959d);
+  lathe([[334, 17], [346, 28], [350, 30], [362, 30], [366, 26], [371, 25]], low, steel);          // 第1展望台
+  lathe([[349, 30.6], [357, 30.6]], low, dark);
+  lattice(B - 4, B + 16, 10, low, 2.2, 13, 0.55);                                              // 折れ残って上へ突き出た骨組み
+  lattice(B + 6, 444, 13, high, 3, 12.5, 0.1);
+  lathe([[B + 14, 6], [444, 7.5]], high, 0x8b959d);
+  lathe([[442, 12], [449, 19], [452, 20], [460, 20], [464, 13]], high, steel);                     // 第2展望台
+  lathe([[451, 20.5], [456, 20.5]], high, dark);
+  lattice(464, 497, 11, high, 2.4, 9); lathe([[497, 6], [560, 5.4], [562, 4.2], [612, 3.6], [634, 1.2]], high, steel);   // ゲイン塔
+  // 折れ目で引きちぎれて垂れた鋼管
+  for (let i = 0; i < 16; i++) { const a = low(ring(B, i % N, 13)), b = high(ring(B + 8 + tokyoRnd(i, 72) * 10, (i * 5) % N, 11)), m = [(a[0] + b[0]) / 2 + (tokyoRnd(i, 73) - 0.5) * 18, (a[1] + b[1]) / 2 - tokyoRnd(i, 74) * 22, (a[2] + b[2]) / 2 + (tokyoRnd(i, 75) - 0.5) * 14]; beam(a, m, 1.6, dark); if (i % 3) beam(m, b, 1.6, dark); }
+  const base = M.pos.length / 3;
+  // 消え残った赤い障害灯
+  for (const p of [ring(160, 2), ring(160, 7), ring(335, 5, 19), ring(362, 3, 31), ring(362, 9, 31), ring(388, 6, 13)]) { const c = low(p); M.boxC(c[0], c[1], c[2], 4.5, 4.5, 4.5, 0xff3a26); }
+  const mesh = M.mesh(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), false);
+  mesh.receiveShadow = false; mesh.frustumCulled = false; mesh.renderOrder = -999;
+  mesh.onBeforeRender = (_r, _s, cam) => {
+    const dx = TOKYO_TREE.x - cam.position.x, dy = -cam.position.y, dz = TOKYO_TREE.z - cam.position.z, k = TOKYO_TREE_DRAW / Math.hypot(dx, dz);
+    mesh.position.set(cam.position.x + dx * k, cam.position.y + dy * k, cam.position.z + dz * k);
+    mesh.scale.setScalar(k);
+    mesh.updateMatrixWorld();
+  };
+  mesh.onAfterRender = (r) => r.clearDepth();
+  tokyoTree = { mesh, src: Float32Array.from(M.col), lights: base };
+  setTokyoTreeHaze();
+}
+// 天候の霞の色を混ぜる（低い所ほど濃い）。夜は輪郭がわずかに分かる程度
+function setTokyoTreeHaze() {
+  if (!tokyoTree) return;
+  const g = tokyoTree.mesh.geometry, col = g.attributes.color, y = g.attributes.position, w = getCityWeather(), haze = new THREE.Color(w.bgHex), lit = Math.min(1, w.hemiIntensity * 0.62), tone = new THREE.Color(w.hemiSky).lerp(new THREE.Color(w.dirColor), 0.4);
+  for (let i = 0; i < col.count; i++) {
+    const s = tokyoTree.src, lamp = i >= tokyoTree.lights, k = lamp ? 0.15 : THREE.MathUtils.clamp(0.6 - y.getY(i) / 1000, 0.22, 0.6);
+    const c = [tone.r, tone.g, tone.b].map((t, j) => s[i * 3 + j] * (lamp ? 1 : t * lit));
+    col.setXYZ(i, c[0] + (haze.r - c[0]) * k, c[1] + (haze.g - c[1]) * k, c[2] + (haze.b - c[2]) * k);
+  }
+  col.needsUpdate = true;
+}
+
 // ---------------------------------------------------------------- 組み立て
 let tokyoFacadeMats = [];   // 窓明かりを持つ材質（天候で明るさを変える）
-function setTokyoWindowLight(v) { for (const m of tokyoFacadeMats) m.emissiveIntensity = v; }
+function setTokyoWindowLight(v) { setTokyoTreeHaze(); for (const m of tokyoFacadeMats) m.emissiveIntensity = v; }
 function buildTokyoCityArena() {
   const cfg = BATTLE_AREAS.TOKYO_CITY;
   ARENA_HALF = cfg.halfSize;
@@ -732,5 +813,6 @@ function buildTokyoCityArena() {
   buildTokyoContainers(mats);
   buildTokyoVehiclesAndProps(mats);
   addCityNightSky();
+  buildTokyoTree();
   addArenaBoundaryField(cfg.halfSize);
 }

@@ -1,3 +1,7 @@
+Ver.1.02.00326.20261224_14-08-23
+- Tokyo (prototype): a few high-rises (10 to 18 stories) now stand among the small buildings, inside the area and in the surrounding city.
+- A broken Tokyo Skytree, folded over just above its first observation deck, stands in the distance to the north, beyond the main avenue. A few red warning lights are still on. It is scenery only.
+
 Ver.1.02.00325.20261224_14-05-38
 - When no enemy is locked on, the mech (player and rival) now carries its arm weapons with the forearms opened outward, so that the shape of each weapon can be recognized from behind. The weapons keep this angle while boosting, sliding, jumping and landing.
 - Aiming at a locked target, damage and where bullets come from are unchanged.
