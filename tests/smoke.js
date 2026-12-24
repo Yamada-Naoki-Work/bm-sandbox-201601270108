@@ -4628,6 +4628,34 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 78. 境界の壁の波紋: 触れた瞬間に触れた点から1つ、滑ると弱い波紋、止まっていると出ない ---
+  if (want('78')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'VOXEL_CITY' });
+    const r = await page.evaluate(() => {
+      const out = {}, live = () => boundaryRipples.filter((q) => q.z >= 0).length;
+      startMode('DUEL', { seed: 3 }); window.__step(10); enemyAttackEnabled = false; autoFire = false;
+      const rv = enemies.find((e) => e.mech); rv.netControlled = true; rv.pos.set(0, 80, 0);
+      const put = (m, x, z, vx, vz) => { m.dropLocked = false; m.pos.set(x, getGroundHeightAt(x, z) + 12, z); m.vel.set(vx, 0, vz); m.boundaryTouch = null; };
+      const R = ARENA_HALF, wallS = (x, z) => Math.atan2(z, x) * R;
+      const count = (steps) => { const seen = []; const o = spawnBoundaryRipple; spawnBoundaryRipple = (x, y, z, s) => { const ok = o(x, y, z, s); seen.push({ x, y, z, s, ok }); return ok; }; for (let i = 0; i < steps; i++) window.__step(1); spawnBoundaryRipple = o; return seen; };
+      put(mech, R - 8, 0, 0, 0); out.idleIn = count(20).length;
+      put(mech, R - 8, 0, 40, 0); const a = count(25); out.hit = { n: a.length, s: a[0] && a[0].s, ok: a[0] && a[0].ok, at: a[0] && Math.abs(wallS(a[0].x, a[0].z)) < 1, high: a[0] && a[0].y - mech.pos.y, live: live() };
+      mech.vel.set(0, 0, 0); out.stay = count(30).length; count(90); out.gone = live();
+      put(mech, R - 8, 0, 8, 0); const b = count(60); out.soft = b.length && b[0].s;
+      put(mech, R - 2.46, 0, 5, 30); out.slide = count(40).map((q) => +q.s.toFixed(2));
+      count(100); put(rv.mech, 0, R - 8, 0, 40); rv.pos.set(0, mech.pos.y, R - 8); out.rival = count(40).filter((q) => q.z > R - 10).length;
+      for (let i = 0; i < 9; i++) spawnBoundaryRipple(R, 5, i, 0.5); out.cap = live();
+      renderer.render(scene, camera); out.gl = renderer.getContext().getError();
+      startMode('DUEL', { seed: 4 }); switchBattleArea('TEST_ARENA'); window.__step(5); out.none = spawnBoundaryRipple(100, 5, 0, 1);
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    check('波紋: 触れた瞬間に触れた点から1つ。止まっていると増えず、1.3秒で消える', !r.err && r.idleIn === 0 && r.hit.n === 1 && r.hit.ok && r.hit.at && r.hit.live === 1 && r.stay === 0 && r.gone === 0, r);
+    check('波紋: 速くぶつかるほど強い。滑ると弱い波紋が続く。ライバル機でも出る', !r.err && r.hit.s > r.soft + 0.2 && r.slide.length >= 2 && r.slide.slice(1).every((s) => s === 0.3) && r.rival >= 1, r);
+    check('波紋: 数の上限を守り、壁の無いステージでは出ない', !r.err && r.cap === 6 && r.none === false && r.gl === 0, r);
+    check('波紋: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

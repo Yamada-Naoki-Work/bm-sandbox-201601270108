@@ -117,6 +117,49 @@ const BOUNDARY_FIELD_HEIGHT = 60;        // 壁の高さ（m、地面の少し�
 const BOUNDARY_FIELD_MAX_OPACITY = 0.3;  // 最も近いときの不透明度
 const BOUNDARY_FIELD_FULL_DIST = 8;      // この距離（m）以内で最大
 const BOUNDARY_FIELD_FADE_DIST = 45;     // この距離（m）より遠いと完全に透明
+// 触れたときの波紋: 触れた点から同心円の波が壁の上を広がり、格子の線も一緒に揺れる
+const BOUNDARY_RIPPLE_MAX = 6;           // 同時に出る波紋の数（足りないときは一番古いものを使い回す）
+const BOUNDARY_RIPPLE_LIFE = 1.3;        // 消えるまで（秒）
+const BOUNDARY_RIPPLE_SPEED = 13;        // 波の先頭が広がる速さ（m/秒）
+const BOUNDARY_RIPPLE_OPACITY = 0.8;     // 波の山の不透明度（最も強いとき）
+const BOUNDARY_RIPPLE_SLIDE_M = 5;       // 壁に沿って滑るとき、この距離（m）ごとに弱い波紋を1つ
+const boundaryRipples = Array.from({ length: BOUNDARY_RIPPLE_MAX }, () => new THREE.Vector4(0, 0, -1, 0));   // x: 円周に沿った位置（m）、y: 高さ、z: 経った時間（-1 = 空き）、w: 強さ
+let boundaryField = null;                // 今のステージの壁（無いステージでは arenaGroup に付いていない）
+
+// (x, z) の方向の壁の、高さ y の点から波紋を出す。strength は 0〜1
+function spawnBoundaryRipple(x, y, z, strength) {
+  if (!boundaryField || boundaryField.parent !== arenaGroup || worldFxMuted) return false;
+  const slot = boundaryRipples.find((r) => r.z < 0) || boundaryRipples.reduce((a, b) => (a.z >= b.z ? a : b));
+  slot.set(Math.atan2(z, x) * boundaryField.userData.radius, y, 0, Math.min(1, strength));
+  return true;
+}
+
+// 1刻みごと: 波紋の時間を進め、壁に触れたユニットを探す。位置だけで決めるので、対人VS の両端末で同じように出る（見た目だけ）
+//   margin: 端からこの距離で止められる（機体は 10-movement-routing.js、地上の敵は 13、ドローンは 11d の値）
+function noteBoundaryTouch(u, margin, coreY, dt) {
+  const r = Math.hypot(u.pos.x, u.pos.z), gap = ARENA_HALF - r - margin, ang = Math.atan2(u.pos.z, u.pos.x);
+  const b = u.boundaryTouch || (u.boundaryTouch = { on: true, r, ang, slide: 0 });   // 現れた瞬間は「触れた」としない
+  const vOut = (r - b.r) / dt, along = Math.abs(Math.atan2(Math.sin(ang - b.ang), Math.cos(ang - b.ang))) * r;
+  b.r = r; b.ang = ang;
+  if (gap > (b.on ? 0.5 : 0.03)) { b.on = false; return; }
+  if (!b.on) {
+    b.on = true; b.slide = 0;
+    spawnBoundaryRipple(u.pos.x, u.pos.y + coreY, u.pos.z, 0.4 + Math.max(0, vOut) / 40);
+  } else if ((b.slide += Math.min(along, 2)) >= BOUNDARY_RIPPLE_SLIDE_M) {
+    b.slide = 0;
+    spawnBoundaryRipple(u.pos.x, u.pos.y + coreY, u.pos.z, 0.3);
+  }
+}
+function updateBoundaryRipples(dt) {
+  for (const r of boundaryRipples) if (r.z >= 0 && (r.z += dt) >= BOUNDARY_RIPPLE_LIFE) r.z = -1;
+  if (!boundaryField || boundaryField.parent !== arenaGroup) return;
+  if (!mech.isDestroyed) noteBoundaryTouch(mech, 2.45, MESSIAH_CORE_Y, dt);
+  for (const e of enemies) {
+    if (!e.alive) continue;
+    if (e.mech) noteBoundaryTouch(e.mech, 2.45, MESSIAH_CORE_Y, dt);
+    else noteBoundaryTouch(e, e.kind === 'DRONE' ? 4 : 3, TORSO_CORE_Y, dt);
+  }
+}
 function addArenaBoundaryField(radius) {
   const geo = new THREE.CylinderGeometry(radius, radius, BOUNDARY_FIELD_HEIGHT, 256, 1, true);
   geo.translate(0, BOUNDARY_FIELD_HEIGHT / 2 - 2, 0);
@@ -127,7 +170,8 @@ function addArenaBoundaryField(radius) {
       uMaxOpacity: { value: BOUNDARY_FIELD_MAX_OPACITY },
       uNear: { value: BOUNDARY_FIELD_FULL_DIST },
       uFar: { value: BOUNDARY_FIELD_FADE_DIST },
-      uRadius: { value: radius }
+      uRadius: { value: radius },
+      uRipples: { value: boundaryRipples }
     },
     vertexShader: `
       varying vec3 vWorld;
@@ -139,20 +183,42 @@ function addArenaBoundaryField(radius) {
     fragmentShader: `
       uniform vec3 uColor, uPlayer;
       uniform float uMaxOpacity, uNear, uFar, uRadius;
+      uniform vec4 uRipples[${BOUNDARY_RIPPLE_MAX}];
       varying vec3 vWorld;
       void main() {
+        vec2 wall = vec2(atan(vWorld.z, vWorld.x) * uRadius, vWorld.y);
+        // 波紋: 先頭が広がり、後ろに輪が続いて弱まる。crest = 山の明るさ、bend = 格子の線をずらす量（m）
+        float crest = 0.0;
+        vec2 bend = vec2(0.0);
+        for (int i = 0; i < ${BOUNDARY_RIPPLE_MAX}; i++) {
+          vec4 r = uRipples[i];
+          if (r.z < 0.0) continue;
+          vec2 q = wall - r.xy;
+          float turn = 6.2831853 * uRadius;
+          q.x -= turn * floor(q.x / turn + 0.5);
+          float d = length(q);
+          float back = r.z * ${BOUNDARY_RIPPLE_SPEED.toFixed(1)} + 0.6 - d;   // 波の先頭からの遅れ（m）
+          if (back < 0.0) continue;
+          float f = 1.0 - r.z / ${BOUNDARY_RIPPLE_LIFE.toFixed(2)};
+          float amp = r.w * f * f * exp(-back * 0.32) * smoothstep(0.0, 0.5, back) / (1.0 + d * 0.06);
+          float w = cos((back - 0.6) * 3.3);
+          crest += amp * pow(0.5 + 0.5 * w, 3.0);
+          bend += (d > 0.01 ? q / d : vec2(0.0)) * amp * w * 0.9;
+        }
+        crest = min(crest * 1.5, 1.0);
         float d = distance(vWorld.xz, uPlayer.xz);
         float vis = 1.0 - smoothstep(uNear, uFar, d);
         // 自機より高い所は高さの差でも薄れる（見上げたときに空まで青くならない）
         float above = max(vWorld.y - uPlayer.y, 0.0);
         vis *= 1.0 - smoothstep(uNear, uFar, above);
-        if (vis <= 0.0) discard;
+        if (vis <= 0.0 && crest <= 0.004) discard;
         // 細い格子（約 4m 間隔）。面は薄く、線は濃く。合計は最大値を超えない
-        float ang = atan(vWorld.z, vWorld.x) * uRadius;
-        vec2 g = abs(fract(vec2(ang, vWorld.y) / 4.0 - 0.5) - 0.5) / fwidth(vec2(ang, vWorld.y) / 4.0);
+        vec2 cell = (wall + bend) / 4.0;
+        vec2 g = abs(fract(cell - 0.5) - 0.5) / fwidth(cell);
         float line = 1.0 - clamp(min(g.x, g.y), 0.0, 1.0);
         float a = uMaxOpacity * vis * mix(0.45, 1.0, line);
-        gl_FragColor = vec4(uColor, a);
+        a += (${BOUNDARY_RIPPLE_OPACITY.toFixed(2)} - a) * crest;
+        gl_FragColor = vec4(mix(uColor, vec3(1.0), crest * 0.55), a);
       }`,
     extensions: { derivatives: true },
     transparent: true,
@@ -162,6 +228,9 @@ function addArenaBoundaryField(radius) {
   });
   const field = new THREE.Mesh(geo, mat);
   field.renderOrder = 10;
+  field.userData.radius = radius;
+  boundaryField = field;
+  for (const r of boundaryRipples) r.z = -1;
   field.onBeforeRender = () => { mat.uniforms.uPlayer.value.copy(mech.pos); };
   arenaGroup.add(field);
 }

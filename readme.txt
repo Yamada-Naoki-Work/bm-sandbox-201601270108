@@ -1,3 +1,6 @@
+Ver.1.02.00332.20261224_16-26-43
+- Touching the edge of the battle area now sends ripples across the blue boundary wall. Faster impacts make stronger ripples, and sliding along the wall leaves smaller ones.
+
 Ver.1.02.00331.20261224_16-16-56
 - Mechs (you, the opponent and network rivals) are now real size: 3.33 m tall, about 1.5 times larger than before, matching the scale of the Tokyo stage.
 - Everything tied to the body grew with them: hit area, shield, collision with obstacles, muzzle positions, thruster flames, anchors, blade arc, wreck blast radius and sonic boom.

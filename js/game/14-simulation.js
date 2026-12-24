@@ -1332,6 +1332,7 @@ function updateSimulation(dt, elapsedSec) {
   updateIdolCalls();         // 相棒の通話（16j-idol-calls.js）
   updateMechSoundEvents(dt); // 機体の動きの音（16k-mech-sounds.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
+  updateBoundaryRipples(dt);   // 境界の壁に触れたときの波紋（02c-arena-voxel-city.js）
   if (controlTest.active) updateControlTest();   // 操作テスト（16h-control-test.js）
   if (fireLesson.active) updateFireLesson(dt);   // 射撃の練習（16f-fire-lesson.js）
 }
