@@ -165,12 +165,12 @@ function buildViewerScene() {
 
 // 舞台の明るさ（光るエフェクトは暗いほうが見やすい）
 function setViewerStageLook(bright) {
-  const V = modelViewer;
-  V.hemi.intensity = bright ? 0.95 : 0.6;
-  V.light.intensity = bright ? 1.0 : 0.7;
-  V.grid.material.opacity = bright ? 0.4 : 0.14;
-  V.ground.material.color.setHex(bmHex(bright ? 'slate-800' : 'slate-900'));
-  V.scene.background.setHex(bmHex(bright ? 'slate-800' : 'slate-950'));
+  const V = modelViewer, night = bright && V.night;     // night: 「🌙 暗所」（カメラの光のにじみを見る。モデル・モーションのときだけ）
+  V.hemi.intensity = night ? 0.3 : bright ? 0.95 : 0.6;
+  V.light.intensity = night ? 0.12 : bright ? 1.0 : 0.7;
+  V.grid.material.opacity = night ? 0.08 : bright ? 0.4 : 0.14;
+  V.ground.material.color.setHex(bmHex(bright && !night ? 'slate-800' : 'slate-900'));
+  V.scene.background.setHex(bmHex(bright && !night ? 'slate-800' : 'slate-950'));
 }
 
 // 1機ぶんの部品を捨てる（模様は噴射の粒と共有なので捨てない）
@@ -730,6 +730,8 @@ function syncViewerUi() {
   viewerEl('viewerSpeedBtn').textContent = `×${V.speed}`;
   viewerEl('viewerLoopBtn').classList.toggle('on', V.loop);
   viewerEl('viewerFollowBtn').classList.toggle('on', V.follow);
+  viewerEl('viewerNightBtn').classList.toggle('on', Boolean(V.night));
+  viewerEl('viewerNightBtn').classList.toggle('hidden', V.mode === 'fx');
   viewerEl('viewerJointsBtn').classList.toggle('on', V.showJoints);
   const fx = V.mode === 'fx';
   document.querySelectorAll('#viewerOverlay [data-viewer-mode]').forEach((b) => b.classList.toggle('on', b.dataset.viewerMode === V.mode));
@@ -877,6 +879,7 @@ function showViewerMsg(text) {
   on('viewerPlayBtn', () => setViewerPlaying(!V.playing));
   on('viewerSpeedBtn', () => { V.speed = VIEWER_SPEEDS[(VIEWER_SPEEDS.indexOf(V.speed) + VIEWER_SPEEDS.length - 1) % VIEWER_SPEEDS.length]; syncViewerUi(); });
   on('viewerLoopBtn', () => { V.loop = !V.loop; syncViewerUi(); });
+  on('viewerNightBtn', () => { V.night = !V.night; setViewerStageLook(true); syncViewerUi(); });
   on('viewerFollowBtn', () => { V.follow = !V.follow; syncViewerUi(); });
   on('viewerJointsBtn', () => { V.showJoints = !V.showJoints; syncViewerUi(); });
   document.querySelectorAll('#viewerOverlay [data-view]').forEach((b) => b.addEventListener('click', () => {

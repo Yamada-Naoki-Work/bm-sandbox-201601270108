@@ -20,8 +20,8 @@ const DESIGN_MODELS = [
   { key: 'DESIGN_FRAME', parts: [1, 3], label: () => tx('viewer.model_design_frame') }
 ];
 const DESIGN_VIEW = { size: 4.4, focusY: 1.68 };     // 全高 3.33m（アンテナ込み 3.45m）が収まる大きさと、見る高さ
-// 色（部品の材質の番号順。装甲と単眼は今の自機 IRONCLAD と同じ）: 装甲の主・装甲の副・噴射口など、骨組みの 板・差し色・暗い部分・鋼・黒、パイロット、単眼、仮の武器
-const DESIGN_COLORS = [PLAYER_PALETTES.IRONCLAD.main, PLAYER_PALETTES.IRONCLAD.accent, 0x2b2f34, 0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, PLAYER_PALETTES.IRONCLAD.visor, 0x5b6067];
+// 色（部品の材質の番号順。装甲と単眼は今の自機 IRONCLAD と同じ）: 装甲の主・装甲の副・噴射口など、骨組みの 板・差し色・暗い部分・鋼・黒、パイロット、頭部カメラ、仮の武器、手首のレンズ（カメラの光の色は 05g-frame-glow.js）
+const DESIGN_COLORS = [PLAYER_PALETTES.IRONCLAD.main, PLAYER_PALETTES.IRONCLAD.accent, 0x2b2f34, 0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, 0x0b0d10, 0x5b6067, 0x0b0d10];
 const DESIGN_JOINTS = ['root', 'pelvis', 'spine_lower', 'spine_01', 'neck', 'head',
   ...['clavicle', 'upperarm', 'upperarm_twist', 'lowerarm', 'hip', 'thigh', 'thigh_twist', 'shin', 'calf', 'foot', 'ball', 'thruster_back', 'thruster_shoulder', 'thruster_calf'].flatMap((n) => [n + '_l', n + '_r'])];
 // ポーズ（設計で当たりを確かめた姿勢）。基本姿勢から動いて、止まって、戻る
@@ -94,6 +94,8 @@ function buildDesignRig(model) {
     new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.6, metalness: 0.15 }),
     new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.68, metalness: 0.1 })
   ];
+  const glow = createGlowUniforms(PLAYER_PALETTES.FRAME.glow), lens = {};
+  for (const t of mats) lightFrameMaterial(t, glow, 0, 0, 0);
   const links = meta.links.map((k) => ({ ...k, na: node[k.a], nb: node[k.b], p: new THREE.Vector3(...k.p), q: new THREE.Vector3(...k.q), d: new THREE.Vector3(...k.d), ends: [null, null],
     r0: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...k.d)) }));
   for (const m of meta.meshes) {
@@ -101,15 +103,18 @@ function buildDesignRig(model) {
     const count = frameOnly ? m.n2 : m.n1;   // 並びは「装甲つきでも見える面 → フレームだけのときに見える面」
     if (!count) continue;
     const g = new THREE.BufferGeometry();
-    const src = new Uint8Array(buf, m.c, m.nv * 4), col = new Uint8Array(m.nv * 3);
+    const src = new Uint8Array(buf, m.c, m.nv * 4), col = new Uint8Array(m.nv * 3), gl = new Uint8Array(m.nv);
     for (let i = 0; i < m.nv; i++) {
-      const c = rgb[src[i * 4]], ao = src[i * 4 + (frameOnly ? 2 : 1)] / 255, k = src[i * 4] === 9 ? 1 : 0.16 + 0.84 * Math.pow(ao, 0.7);   // 奥まった所を暗く（焼き込み済みの陰）
+      const c = rgb[src[i * 4]], ao = src[i * 4 + (frameOnly ? 2 : 1)] / 255, k = 0.16 + 0.84 * Math.pow(ao, 0.7);   // 奥まった所を暗く（焼き込み済みの陰）
       for (let j = 0; j < 3; j++) col[i * 3 + j] = c[j] * k;
+      gl[i] = markFrameGlow(src[i * 4]);
     }
     const pos = new Float32Array(m.nv * 3), sp = new Int16Array(buf, m.p, m.nv * 4);
     for (let i = 0; i < m.nv; i++) for (let j = 0; j < 3; j++) pos[i * 3 + j] = sp[i * 4 + j] * meta.scale;
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+    g.setAttribute('glow', new THREE.BufferAttribute(gl, 1, true));
+    if (m.n && m.k === 1) for (let i = 0; i < m.nv; i++) if (gl[i]) (lens[m.n] = lens[m.n] || []).push(new THREE.Vector3().fromBufferAttribute(g.attributes.position, i));
     g.setIndex(new THREE.BufferAttribute(m.w ? new Uint32Array(buf, m.i, count) : new Uint16Array(buf, m.i, count), 1));
     const mesh = new THREE.Mesh(g, mats[m.k === 0 ? 0 : 1]);
     mesh.castShadow = mesh.receiveShadow = true;
@@ -120,7 +125,8 @@ function buildDesignRig(model) {
   for (const s of ['l', 'r']) node['heel_claw_' + s].visible = false;
   if (model.show && !controlTest.starting) for (const s of ['l', 'r']) attachDesignWeapon(model.show, node['lowerarm_' + s], s).mesh.userData.viewerSkip = true;
   scene.add(root);   // ほかの機体と同じく、作った時点ではゲームの場面に入れる
-  const rig = { root, node, links, jointNames: DESIGN_JOINTS, design: true };
+  const pt = (n, ax) => getGlowPoint(node[n], getFrontPoints(lens[n], ax), ax);
+  const rig = { root, node, links, jointNames: DESIGN_JOINTS, design: true, glow: createFrameGlow({ eye: pt('head', new THREE.Vector3(0, 0, -1)), l: pt('wristcam_l', FRAME_CAM_AXIS.l), r: pt('wristcam_r', FRAME_CAM_AXIS.r) }, glow) };
   poseDesignRig(rig, meta.base, meta.base, 0, 0, 0);
   return rig;
 }

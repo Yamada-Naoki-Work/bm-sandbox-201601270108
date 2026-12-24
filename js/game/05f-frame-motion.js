@@ -341,7 +341,9 @@ function updateFrameBody(rig, m, dt) {
   updateFrameFeet(mo, m, T, dt, plant, S);
   poseFrameBody(rig, m, s.air, dt);
   if (mo.w.aim > 0.01) aimFrameArms(rig, m, mo.w.aim * (1 - s.slash * 0.9));
+  aimFrameWristCams(B, m, dt, mo.w.aim * (1 - s.slash));
   finishFrameBody(rig, m, getAnchorVisual(m));
+  updateFrameGlow(B, m, dt);
   if (B.guns) syncFrameGuns(B, m, dt);
 }
 
@@ -435,6 +437,29 @@ function aimFrameArms(rig, m, w) {
   B.root.updateMatrixWorld(true);
 }
 
+// 手首の照準カメラを、腕とは別に的へ向ける。狙っていないときは、左右別々にゆっくり辺りを見る
+const FRAME_CAM_MAX = 0.52;            // 腕の向きから振れる角度（ラジアン）
+function aimFrameWristCams(B, m, dt, w) {
+  const mo = B.mo;
+  for (const s of ['l', 'r']) {
+    const cam = B.node['wristcam_' + s], arm = B.node['lowerarm_' + s];
+    if (!cam) continue;
+    const o = s === 'l' ? 0 : 2.3, n = mo.time, ax = FRAME_CAM_AXIS[s];
+    const d = _fm.v.copy(mo.aimDir || ax).multiplyScalar(mo.aimDist || 60);
+    d.x += m.pos.x; d.y += m.pos.y + 2.55 * B.root.scale.x; d.z += m.pos.z;
+    d.sub(cam.getWorldPosition(_fm.v2)).normalize().applyQuaternion(arm.getWorldQuaternion(_fm.q).invert());
+    // 見回し: 止まっては、すばやく次の向きへ
+    const step = (r, p) => { const x = n * r + p, i = Math.floor(x), h = (k) => { const v = Math.sin(k * 127.1 + o * 31.7 + p * 7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }; return h(i) + (h(i + 1) - h(i)) * fSmooth((x - i - 0.72) / 0.28); };
+    _fm.v2.set(0, 1, 0).addScaledVector(ax, -ax.y).normalize(); _fm.v3.crossVectors(ax, _fm.v2);
+    const look = _fm.v2.multiplyScalar(0.2 * step(0.55, o)).addScaledVector(_fm.v3, 0.42 * step(0.7, o + 1.7)).add(ax).normalize();
+    d.lerp(look, 1 - Math.min(1, w)).normalize();
+    _fm.q2.setFromUnitVectors(ax, d);
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(_fm.q2.w)));
+    if (ang > FRAME_CAM_MAX) _fm.q2.copy(_fm.q3.identity().slerp(_fm.q2, FRAME_CAM_MAX / ang));
+    cam.quaternion.slerp(_fm.q2, dt > 0 ? 1 - Math.exp(-15 * dt) : 1);
+  }
+}
+
 // 杭・噴射口・銃・ダンパーを合わせる
 function finishFrameBody(rig, m, anchor) {
   const B = rig.frame, S = B.root.scale.x;
@@ -487,6 +512,7 @@ function updateFrameWreck(rig, m, t, side) {
   const air = m && !m.isGrounded && m.viewerGroundY === undefined ? 1 : 0;
   poseFrameBody(rig, m || { pos: rig.root.position, isGrounded: true, viewerGroundY: 0 }, air, 0);
   finishFrameBody(rig, m, 0);
+  updateFrameGlow(B, m, 0, t);
 }
 
 // 銃の先の世界の位置（反動の光を出す所。弾の出る位置は変えない）

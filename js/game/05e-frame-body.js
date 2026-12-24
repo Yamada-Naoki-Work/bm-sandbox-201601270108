@@ -12,16 +12,17 @@
 
 const FRAME_SCALE = 0.68;             // 実寸（全高 3.33m）を、ゲームの機体の大きさ（約2m。当たり判定は変えない）に合わせる倍率
 const FRAME_HIDDEN_LAYER = 7;         // 見えない骨組みにしたリグを入れておく描画の層
-// 色（材質の番号順）: 装甲2・噴射口・板・差し色・暗い部分・鋼・黒・パイロット・単眼・仮の武器
-const FRAME_COLORS = [0x5c674f, 0x46513b, 0x2b2f34, 0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, 0xef4444, 0x5b6067];
+// 色（材質の番号順）: 装甲2・噴射口・板・差し色・暗い部分・鋼・黒・パイロット・頭部カメラ・仮の武器・手首のレンズ（カメラの光の色は 05g-frame-glow.js）
+const FRAME_COLORS = [0x5c674f, 0x46513b, 0x2b2f34, 0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, 0x0b0d10, 0x5b6067, 0x0b0d10];
 const FRAME_JOINTS = ['root', 'pelvis', 'spine_lower', 'spine_01', 'neck', 'head',
   ...['clavicle', 'upperarm', 'upperarm_twist', 'lowerarm', 'hip', 'thigh', 'thigh_twist', 'shin', 'calf', 'foot', 'ball'].flatMap((n) => [n + '_l', n + '_r'])];
 const FRAME_AIM_AXIS = { l: new THREE.Vector3(-0.925, 0.369, -0.09).normalize(), r: new THREE.Vector3(0.925, 0.369, -0.09).normalize() };   // 前腕の銃の向き（関節の座標）
+const FRAME_CAM_AXIS = { l: new THREE.Vector3(-0.929, 0.369, 0).normalize(), r: new THREE.Vector3(0.929, 0.369, 0).normalize() };             // 手首の照準カメラ（関節 wristcam_l/r）のレンズの向き
 const frameGeoCache = new Map();
 let frameBin = null;
 
 function getFrameGeometry(palette, copy) {
-  const key = `${palette.visor}|${copy ? palette.main : ''}`;
+  const key = copy ? palette.main : '';
   if (frameGeoCache.has(key)) return frameGeoCache.get(key);
   const { meta, bin } = FRAME_BODY_DATA;
   if (!frameBin) {
@@ -31,37 +32,25 @@ function getFrameGeometry(palette, copy) {
   }
   const { nv, ni, scale } = meta, buf = frameBin.buffer;
   const sp = new Int16Array(buf, 0, nv * 3), idx = new Uint16Array(buf, nv * 6, ni), at = new Uint8Array(buf, nv * 6 + ni * 2, nv * 3);
-  const pos = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4);
+  const pos = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), gl = new Uint8Array(nv);
   const hex = FRAME_COLORS.slice();
-  hex[9] = palette.visor;
   if (copy) for (const k of [3, 4]) hex[k] = new THREE.Color(hex[k]).lerp(new THREE.Color(palette.main), 0.3).getHex();   // 自機の写し（ライバル機）は、板の色を少しだけ寄せて見分ける
   for (let i = 0; i < nv; i++) {
-    const m = at[i * 3], c = hex[m], k = m === 9 ? 1 : 0.32 + 0.68 * Math.pow(at[i * 3 + 1] / 255, 0.7);
+    const m = at[i * 3], c = hex[m], k = 0.32 + 0.68 * Math.pow(at[i * 3 + 1] / 255, 0.7);
     for (let j = 0; j < 3; j++) pos[i * 3 + j] = sp[i * 3 + j] * scale;
     col[i * 3] = ((c >> 16) & 255) * k; col[i * 3 + 1] = ((c >> 8) & 255) * k; col[i * 3 + 2] = (c & 255) * k;
-    si[i * 4] = at[i * 3 + 2]; sw[i * 4] = 255;
+    si[i * 4] = at[i * 3 + 2]; sw[i * 4] = 255; gl[i] = markFrameGlow(m);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  g.setAttribute('glow', new THREE.BufferAttribute(gl, 1, true));
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.6, 0), 3);
   frameGeoCache.set(key, g);
   return g;
-}
-
-// 夜の市街地でも形が分かるように、自分の色で少し光らせ、輪郭にだけ薄い光を足す（自機は空色、ライバル機は橙）
-function lightFrameMaterial(mat, rimHex) {
-  const rim = new THREE.Color(rimHex);
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.frameRim = { value: rim };
-    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform vec3 frameRim;\nvoid main() {')
-      .replace('#include <emissivemap_fragment>', `float frRim = 1.0 - abs(dot(normal, normalize(vViewPosition)));
-  float frEye = step(0.4, diffuseColor.r - diffuseColor.g);
-  totalEmissiveRadiance += diffuseColor.rgb * (0.34 + 0.9 * frEye) + frameRim * (frRim * frRim * frRim * 0.30 * (1.0 - frEye));`);
-  };
 }
 
 // 関節の木（three.js の座標・実寸m）。設計中のモデル（16g）も同じ名前の関節を持つ
@@ -97,7 +86,9 @@ function createFrameBody(palette, copy = false) {
       ends: [linkBones[`L${j}_0`] || null, linkBones[`L${j}_1`] || null], d: dir, r0: new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir) };
   });
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, skinning: true, roughness: 0.62, metalness: 0.18 });
-  lightFrameMaterial(mat, copy ? palette.accent : bmHex('sky-300'));
+  // 夜の市街地でも形が分かるように、自分の色で少し光らせ、輪郭にだけ薄い光を足す（自機は空色、ライバル機は橙）
+  const glow = createGlowUniforms(palette.glow === undefined ? palette.visor : palette.glow);
+  lightFrameMaterial(mat, glow, copy ? palette.accent : bmHex('sky-300'), 0.34, 0.3);
   const mesh = new THREE.SkinnedMesh(getFrameGeometry(palette, copy), mat);
   mesh.name = 'frame_mesh';
   mesh.castShadow = mesh.receiveShadow = true;
@@ -107,7 +98,20 @@ function createFrameBody(palette, copy = false) {
   // 銃の先（反動の光を出す所）
   const tip = {};
   for (const s of ['l', 'r']) tip[s] = getFrameGunTip(mesh.geometry, meta.bones.indexOf('w_lowerarm_' + s), FRAME_AIM_AXIS[s]);
-  return { root, node, links, mesh, tip, thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+  // カメラの光（頭部カメラ・手首の主レンズ）
+  const lens = (bone, n) => getGlowPoint(node[bone], getFrameBonePoints(mesh.geometry, meta.bones.indexOf(bone), n), n);
+  const glowFx = createFrameGlow({ eye: lens('head', new THREE.Vector3(0, 0, -1)), l: lens('wristcam_l', FRAME_CAM_AXIS.l), r: lens('wristcam_r', FRAME_CAM_AXIS.r) }, glow);
+  return { root, node, links, mesh, tip, glow: glowFx, thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+}
+// 関節に付いた光る面の点。n の向きにいちばん前の束だけ（下の小さいレンズは除く）
+function getFrameBonePoints(g, bone, n) {
+  const a = g.attributes.position, si = g.attributes.skinIndex, gl = g.attributes.glow, v = new THREE.Vector3(), pts = [];
+  for (let i = 0; i < a.count; i++) if (si.getX(i) === bone && gl.getX(i)) pts.push(v.fromBufferAttribute(a, i).clone());
+  return getFrontPoints(pts, n);
+}
+function getFrontPoints(pts, n) {
+  const far = Math.max(...pts.map((p) => p.dot(n)));
+  return pts.filter((p) => p.dot(n) > far - 0.024);
 }
 function getFrameGunTip(g, bone, ax) {
   const a = g.attributes.position, si = g.attributes.skinIndex, v = new THREE.Vector3(), pts = [];

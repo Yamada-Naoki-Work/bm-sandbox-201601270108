@@ -599,6 +599,7 @@
 | viewer.view_back | 背面 | Back |
 | viewer.view_top | 上 | Top |
 | viewer.follow | 追従 | Follow |
+| viewer.night | 🌙 暗所 | 🌙 Dark |
 | viewer.play | 再生 | Play |
 | viewer.pause | 停止 | Pause |
 | viewer.prev | ◀ 1コマ | ◀ Frame |

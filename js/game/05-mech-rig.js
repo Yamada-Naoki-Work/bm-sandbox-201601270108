@@ -818,7 +818,7 @@ function updateLegYawPose(rig, m, dt) {
 const PLAYER_PALETTES = {
   VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
   IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') },
-  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') }   // 新しい機体（内部フレーム）
+  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500'), glow: bmHex('red-500') }   // 新しい機体（内部フレーム）。glow: カメラの発光の色（05g-frame-glow.js）
 };
 
 let playerFrameStyle = 'FRAME';

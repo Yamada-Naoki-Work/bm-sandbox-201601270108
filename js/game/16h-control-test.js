@@ -164,7 +164,7 @@ function buildControlTestBody(model) {
     if (ARM_WEAPON_POOLS[s === 'l' ? 'LEFT' : 'RIGHT'].includes(k)) guns[s][k] = attachDesignWeapon(k, node['lowerarm_' + s], s);
   }
   D.root.scale.setScalar(FRAME_SCALE);
-  return { root: D.root, node, design: D, tip, guns: model.equip ? guns : null, thr: FRAME_BODY_DATA.meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, keepAnchor: model.parts.includes(0), jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+  return { root: D.root, node, design: D, glow: D.glow, tip, guns: model.equip ? guns : null, thr: FRAME_BODY_DATA.meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, keepAnchor: model.parts.includes(0), jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
 }
 function disposeControlTestBody() {
   const C = controlTest;

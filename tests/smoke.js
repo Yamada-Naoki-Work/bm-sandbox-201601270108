@@ -4426,6 +4426,34 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 74. カメラの発光（05g）と手首の照準カメラ ---
+  if (want('74')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(async () => {
+      const out = {}, V3 = THREE.Vector3;
+      startMode('TEST', { seed: 51 }); enemyAttackEnabled = false; setRivalSummoned(true); __step(200);
+      const B = playerRig.frame, rv = enemies.find((e) => e.kind === 'RIVAL'), halo = B.glow.sprites[0], cam = new THREE.PerspectiveCamera(40, 1, 0.1, 500);
+      // 正面から見たにじみ: 暗いほど濃く大きい。後ろからは弱い
+      const look = (sign) => { const n = B.glow.eye.parent, p = n.getWorldPosition(new V3()), d = new V3(0, 0, -1).applyQuaternion(n.getWorldQuaternion(new THREE.Quaternion())); cam.position.copy(p).addScaledVector(d, 5 * sign); cam.lookAt(p); renderer.render(scene, cam); return [halo.material.opacity, new V3().setFromMatrixScale(halo.matrixWorld).x].map((v) => +v.toFixed(3)); };
+      const h = hemiLight.intensity, d = dirLight.intensity; B.glow.shade = 0;
+      out.bright = look(1); hemiLight.intensity = 0.2; dirLight.intensity = 0.1; out.dark = look(1); out.back = look(-1); hemiLight.intensity = h; dirLight.intensity = d;
+      // 色は1か所で変わり、ほかの機体には移らない
+      setFrameGlowColor(playerRig, 0x00ff00); out.color = [B.glow.glow.color.value.getHexString(), B.glow.sprites[1].material.color.getHexString(), rv.rig.frame.glow.glow.color.value.getHexString()]; setFrameGlowColor(playerRig, PLAYER_PALETTES.FRAME.glow);
+      // 手首のカメラが的を向く
+      mech.pos.set(rv.pos.x, rv.pos.y, rv.pos.z + 20); mech.vel.set(0, 0, 0); resetLockState(rv); let best = 9;
+      for (let i = 0; i < 120; i++) { rv.mech.vel.set(0, 0, 0); __step(1); if (mech.lock.lockedTarget !== rv) continue; for (const s of ['r']) { const c = B.node['wristcam_' + s], a = FRAME_CAM_AXIS[s].clone().applyQuaternion(c.getWorldQuaternion(new THREE.Quaternion())); best = Math.min(best, a.angleTo(getEnemyCoreCenter(rv).sub(c.getWorldPosition(new V3())))); } }
+      out.cam = +best.toFixed(3);
+      for (let i = 0; i < 5; i++) damageEnemy(rv, 99999, getEnemyCoreCenter(rv)); const R = rv.rig.frame.glow; __step(100); out.off = R.eye.scale.x;
+      openModelViewer(); setViewerModel('RIVAL_FRAME'); document.getElementById('viewerNightBtn').click(); __step(2); out.night = [modelViewer.night, getSceneDarkness(0) > 0.6]; document.getElementById('viewerNightBtn').click(); __step(1); out.day = getSceneDarkness(0);
+      return out;
+    });
+    check('カメラの発光: 暗いほどにじみが濃く大きくなり、後ろからは弱い', r.dark[0] > r.bright[0] * 2 && r.dark[1] > r.bright[1] * 1.5 && r.back[0] < r.dark[0] * 0.5, r);
+    check('カメラの発光: 色は setFrameGlowColor だけで変わり、ほかの機体には移らない。撃破で消える', r.color[0] === '00ff00' && r.color[1] === '00ff00' && r.color[2] !== '00ff00' && r.off < 0.01, r);
+    check('手首の照準カメラが的を向く。ビューワーの「暗所」で暗くなる', r.cam < 0.08 && r.night.every(Boolean) && r.day === 0, r);
+    check('カメラの発光: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

@@ -1,3 +1,9 @@
+Ver.1.02.00314.20261224_13-14-54
+- The mech frame now has a weapon-aiming camera beyond each wrist: a gimbal with a main lens, a small rangefinder lens and an illuminator. It turns toward the target on its own, separately from the arm, and looks around when idle.
+- The head camera now glows strongly. The darker the surroundings (weather, area, or the shadow of a building), the larger and denser the bloom, with a horizontal streak. It flickers out when the mech is destroyed.
+- The glow color is a single value per mech, ready for future customization.
+- Model viewer (developer): a "Dark" button to check the glow in the dark.
+
 Ver.1.02.00313.20261224_13-12-55
 - Japanese dialogue: the everyday names アイドル, ファン and カルネ now automatically show their English short forms (I.D.O.L., F.A.N., C.A.R.N.E.T.) as small text above. No brackets needed. A sample was added to Settings > Dev > call debug.
 

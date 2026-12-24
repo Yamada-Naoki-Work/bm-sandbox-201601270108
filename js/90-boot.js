@@ -23,6 +23,7 @@ const GAME_PARTS = [
   'js/game/05d-frame-solver.js',
   'js/game/05e-frame-body.js',
   'js/game/05f-frame-motion.js',
+  'js/game/05g-frame-glow.js',
   'js/game/05-mech-rig.js',
   'js/game/06-world-effects.js',
   'js/game/07-ground-friction.js',
