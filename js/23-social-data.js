@@ -27,7 +27,7 @@ const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'f
 const SOCIAL_STAT_KEYS = ['matches', 'wins', 'kills'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {}, profiles: {} };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], blockedAt: {}, hiddenEmblems: [], sns: {}, profiles: {} };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
@@ -40,6 +40,26 @@ function setSocialEmblemHidden(store, id, hide) {
   if (hide) store.hiddenEmblems.push(id);
 }
 function socialEmblem(store, card) { return card && store.hiddenEmblems.includes(card.id) ? 'hidden' : card ? card.emblem : 0; }
+
+// プレイヤーを消す（バン）。その人についてのデータをすべて消し、IDと日付だけを残して、二度と入らないようにする
+// その人を通じてしか知らなかった人（友人の友人）も、つながりが切れるので消える
+function banSocialPlayer(store, id, date) {
+  if (!SOCIAL_ID_RE.test(id || '') || id === store.meId) return false;
+  if (!store.blocked.includes(id)) { store.blocked.push(id); store.blockedAt[id] = date; }
+  const drop = (x) => { for (const k of ['cards', 'sns', 'profiles', 'first']) delete store[k][x]; };
+  drop(id);
+  setSocialEmblemHidden(store, id, false);
+  const { hop } = socialGraph(store);
+  for (const [key, rec] of Object.entries(store.contacts)) {
+    if (rec.a === id || rec.b === id || !hop.has(rec.a) || !hop.has(rec.b)) { delete store.contacts[key]; delete store.first[key]; }
+  }
+  for (const x of Object.keys(store.cards)) if (!hop.has(x)) drop(x);
+  return true;
+}
+function unbanSocialPlayer(store, id) {
+  store.blocked = store.blocked.filter((x) => x !== id);
+  delete store.blockedAt[id];
+}
 
 // ---------------------------------------------------------------- 絆と関係
 function socialMatchCount(rec) { return rec.ally + rec.enemy + rec.ffa; }
@@ -246,6 +266,7 @@ function mergeSocialPackage(store, pkg, date) {
   const result = { cards: 0, contacts: 0 };
   if (!pkg || pkg.v !== 1 || !Array.isArray(pkg.cards) || !Array.isArray(pkg.contacts)) return result;
   const blocked = new Set(store.blocked);
+  if (blocked.has(pkg.from)) return result;   // 消した相手からは、何も受け取らない
   // SNS: 渡してきた本人の記録だけを受け取る。番号が新しければ置き換える（公開をやめた空の記録も含む）
   const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
   if (sns && sns.id === pkg.from && sns.id !== store.meId && !blocked.has(sns.id) && !(store.sns[sns.id] && store.sns[sns.id].rev >= sns.rev)) store.sns[sns.id] = sns;
@@ -406,6 +427,7 @@ async function parseSocialData(text) {
   }
   for (const [k, v] of Object.entries(d.store.first || {})) if (SOCIAL_DATE_RE.test(v)) store.first[k] = v;
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
+  for (const id of store.blocked) if (d.store.blockedAt && SOCIAL_DATE_RE.test(d.store.blockedAt[id])) store.blockedAt[id] = d.store.blockedAt[id];
   if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
   for (const r of Object.values(d.store.sns || {})) { const x = cleanSnsRecord(r); if (x) store.sns[x.id] = x; }
   for (const r of Object.values(d.store.profiles || {})) { const x = cleanRecordProfile(r); if (x) store.profiles[x.id] = x; }

@@ -58,7 +58,7 @@ function renderCommunityList() {
   const list = communityListEntries();
   if (!list.length) {
     const why = !communityMap.graph || communityMap.nodes.size <= 1 ? tx('social.list_empty') : tx('social.list_none');
-    box.innerHTML = `<div class="community-empty">${socialEsc(why)}</div>`;
+    box.innerHTML = `<div class="community-empty">${socialEsc(why)}</div>${banListButtonHtml()}`;
     return;
   }
   const badge = { new: tx('social.badge_new'), met: tx('social.badge_met'), observed: tx('social.badge_observed'), updated: tx('social.badge_updated') };
@@ -73,9 +73,9 @@ function renderCommunityList() {
         <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}${visibleSnsLinks(snsLinksOf(n.id)).length ? '<i class="sns">SNS</i>' : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { n: card.stats.matches, w: card.stats.wins }))}</span></span>
         <span class="community-row-right">${right}<span class="community-row-date">${card.updated.replace(/-/g, '.')}</span></span>
       </button>
-      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}${recordButtonHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
+      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}${recordButtonHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}${banButtonHtml(n.id)}</div>` : ''}
     </div>`;
-  }).join('');
+  }).join('') + banListButtonHtml();
 }
 
 function setCommunityView(view) {

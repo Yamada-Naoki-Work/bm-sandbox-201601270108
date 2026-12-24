@@ -87,16 +87,17 @@ function createSocialDemo(seed = 20261223) {
 
   const neighbours = (id) => Object.values(world.contacts).filter((r) => r.a === id || r.b === id).map((r) => socialPairOther(r, id));
 
+  const allowed = (id) => !store.blocked.includes(id);   // 消した相手とは対戦しない
   function chooseParty() {
-    if (!met.size) return [groups[2][0]];
+    if (![...met.keys()].some(allowed)) return [groups[2].find(allowed) || people.find(allowed)];
     const size = Math.min(6, ri(1, 6));
-    const regulars = [...met.keys()].sort((x, y) => met.get(y) - met.get(x) || (x < y ? -1 : 1));
+    const regulars = [...met.keys()].filter(allowed).sort((x, y) => met.get(y) - met.get(x) || (x < y ? -1 : 1));
     const party = new Set();
     // 新しい人: たいていは友人の友人。たまに、まったく別の集まりの人
     const newcomers = rnd() < 0.55 ? 1 : 0;
     for (let i = 0; i < newcomers; i++) {
       const pool = rnd() < 0.3 ? people : neighbours(pick(regulars));
-      const cand = pool.filter((id) => id !== ME && !met.has(id));
+      const cand = pool.filter((id) => id !== ME && !met.has(id) && allowed(id));
       if (cand.length) party.add(pick(cand));
     }
     for (let guard = 0; party.size < size && guard < 40; guard++) party.add(regulars[Math.floor(rnd() * rnd() * rnd() * regulars.length)]);
@@ -111,6 +112,7 @@ function createSocialDemo(seed = 20261223) {
 
   let session = null;   // その日の集まり: { party, left: 残り試合数, played }
   function playMatch() {
+    if (session) { session.party = session.party.filter(allowed); if (!session.party.length) session.left = 0; }
     if (!session || !session.left) {
       if (session) day += ri(1, 9);
       session = { party: chooseParty(), left: ri(3, 10), played: 0 };
@@ -118,7 +120,7 @@ function createSocialDemo(seed = 20261223) {
       // 途中で帰る人・来る人
       const p = session.party;
       if (p.length > 1 && rnd() < 0.5) p.splice(ri(0, p.length - 1), 1);
-      else if (p.length < 6) { const come = [...met.keys()].filter((id) => !p.includes(id)); if (come.length) p.push(pick(come)); }
+      else if (p.length < 6) { const come = [...met.keys()].filter((id) => !p.includes(id) && allowed(id)); if (come.length) p.push(pick(come)); }
     }
     session.left--; session.played++;
     const date = iso(day);

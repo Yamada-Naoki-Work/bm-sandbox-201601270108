@@ -504,6 +504,16 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   .record-scroll { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: start; }
   .community-tabs.record-tabs { margin-top: 0; }
 }
+/* プレイヤーを消す（js/30-ban-window.js） */
+.menu-area-btn.ban-btn { color: rgb(var(--c-red-400)); border-color: rgba(var(--c-red-400), 0.5); }
+.pilot-setup-ok.ban-ok { color: rgb(var(--c-white)); border-color: rgb(var(--c-red-400)); background: rgba(var(--c-red-500), 0.4); }
+.ban-who { font-size: 16px; font-weight: 800; color: rgb(var(--c-white)); overflow-wrap: anywhere; }
+.menu-area-btn.ban-list-btn { width: 100%; margin: 14px 0; min-height: 42px; font-size: 12px; }
+.ban-rows { display: flex; flex-direction: column; max-height: 45vh; overflow-y: auto; }
+.ban-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); text-align: left; }
+.ban-row b { display: block; font-size: 13px; color: rgb(var(--c-white)); }
+.ban-row i { font-style: normal; font-size: 11px; color: rgb(var(--c-slate-300)); }
+.ban-row .menu-area-btn { flex: none; min-height: 38px; padding: 0 14px; font-size: 12px; }
 /* SNS（js/28-sns-window.js） */
 .pilot-setup-overlay.sns-overlay { z-index: 76; }
 .sns-setup-btn { width: 100%; min-height: 42px; font-size: 13px; }

@@ -124,6 +124,7 @@ const BMNet = {
       if (typeof ev.data === 'string') {
         let m = null;
         try { m = JSON.parse(ev.data); } catch (_) { return; }
+        if (m.t === 'hello' && isNetPeerBanned(m)) { closeBannedNetPeer(tx('ban.net_refused')); return; }   // 消した相手とはつながない
         if (m.t === 'hello') { this.peerProfile = m; netRenderReady(); }
         this.emit('ctrl', m);
       } else {
@@ -323,6 +324,7 @@ function netRenderReady() {
   netEl('netPeerEmblem').innerHTML = p ? pilotEmblemSvg(netPeerEmblem(p)) : '';
   const hideBtn = netEl('netHideEmblemBtn');
   hideBtn.hidden = !p;
+  netEl('netBanBtn').hidden = !p;
   hideBtn.textContent = p && isPeerEmblemHidden(p) ? tx('social.emblem_show') : tx('social.emblem_hide');
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;

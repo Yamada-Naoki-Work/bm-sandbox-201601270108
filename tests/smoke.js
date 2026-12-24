@@ -4203,7 +4203,7 @@ async function openPage(browser, opts = {}) {
       $('#recordCloseBtn').click();
       return out;
     });
-    check('戦績: 率は50回から。使用率は装備時間の順、命中率は全武器', r.rate[0] === null && r.rate[1] === 0.5 && r.top === 'AR0.6,BL0.3,SG0.1' && r.hit === 'BLnull,AR0.4,GRnull,SGnull,ATRnull' && r.sum, r);
+    check('戦績: 率は50回から。使用率は装備時間の順、命中率は全武器', r.rate[0] === null && r.rate[1] === 0.5 && r.top === 'AR0.6,BL0.3,SG0.1' && r.hit === 'BLnull,AR0.4,GRnull,SGnull,ATRnull,PBnull' && r.sum, r);
     check('戦績: 公開分は直接会った人だけに、本人の分だけが署名つきで渡る', r.scope && r.own && r.bad && r.sign === 'true,false' && r.resign, r);
     check('戦績: 会った人は対戦の公開分だけ、友人の友人には出ない', r.person === 'true,true,true,true' && r.fof, r);
     check('戦績: 自分の画面はストーリー（任務別）と対戦（ルール別）・全武器。敗北と被撃破は出さない', r.mine === '4,2,true' && r.story === '4,true,5' && r.missions && r.words, r);
@@ -4840,6 +4840,65 @@ const L = r.lock;
     }).catch((e) => ({ err: String(e) }));
     check('車の爆発: 壊すと1回だけ爆発し、範囲内の全ユニットに 60 ダメージと弱い衝撃（浮かない）。範囲の外には届かない', !r.err && r.touch.me === 60 && r.touch.blasts === 1 && r.touch.v > 3 && r.touch.v < 8 && r.touch.up < 0.5 && r.again.blasts === 0 && r.again.me === 0 && r.both.me === 60 && r.both.foe === 60 && r.far.blasts === 1 && r.far.me === 0 && r.near.me === 60, r);
     check('車の爆発: ほかの範囲爆発で誘爆、街灯は爆発しない、焼けた色はやり直しで戻る。ページ例外なし', !r.err && r.blast.blasts === 1 && r.blast.me === 0 && r.lamp.blasts === 0 && r.burnt && r.reset && errors.length === 0, [r, errors]);
+    await ctx.close();
+  }
+
+  // --- 82. プレイヤーを消す（バン）: データが残らない・交換しても戻らない・対人VS で切る・取り消し ---
+  if (want('82')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (q) => document.querySelector(q);
+      openCommunityMap(); for (let i = 0; i < 25; i++) $('#communityDayBtn').click();
+      const M = communityMap, st = M.store, hop1 = [...M.nodes.values()].filter((n) => n.hop === 1);
+      const only = (id) => [...M.nodes.values()].filter((n) => n.hop === 2 && M.graph.adj.get(n.id).filter((e) => M.graph.hop.get(e.id) === 1).every((e) => e.id === id)).map((n) => n.id);
+      const target = hop1.map((n) => n.id).sort((a, b) => only(b).length - only(a).length)[0], orphans = only(target), name = st.cards[target].name, before = M.nodes.size;
+      const pkg = buildSocialPackage(st, target);   // 本人から届く交換データ
+      setSocialEmblemHidden(st, target, true);
+      selectMapNode(target); $('#communityDetail [data-ban]').click();
+      out.confirm = $('#banOverlay').classList.contains('open') && $('#banWho').textContent === name && st.cards[target] !== undefined;
+      $('#banCancelBtn').click(); out.cancel = st.cards[target] !== undefined && !st.blocked.length;
+      $('#communityDetail [data-ban]').click(); $('#banOkBtn').click();
+      const rest = JSON.parse(JSON.stringify(st)), kept = rest.blocked.join() === target && Object.keys(rest.blockedAt).join() === target; delete rest.blocked; delete rest.blockedAt;
+      out.gone = kept && !JSON.stringify(rest).includes(target) && orphans.length > 0 && orphans.every((id) => !st.cards[id]) && !M.nodes.has(target) && M.nodes.size === before - 1 - orphans.length;
+      // 本人からも、ほかの人からも戻らない。渡す側にも入らない
+      const n0 = Object.keys(st.cards).length;
+      mergeSocialPackage(st, pkg, '2026-12-24');
+      const friend = [...M.nodes.values()].find((n) => n.hop === 1).id;
+      mergeSocialPackage(st, { v: 1, from: friend, cards: pkg.cards, contacts: pkg.contacts.concat([Object.assign({}, Object.values(st.contacts)[0], target < friend ? { a: target, b: friend } : { a: friend, b: target })]) }, '2026-12-24');
+      for (let i = 0; i < 25; i++) $('#communityDayBtn').click();
+      out.stay = !st.cards[target] && !Object.keys(st.contacts).some((k) => k.includes(target)) && !st.sns[target] && !st.profiles[target] && !M.nodes.has(target) && !JSON.stringify(buildSocialPackage(st, st.meId)).includes(target) && Object.keys(st.cards).length >= n0;
+      // 自分は消せない
+      out.me = !banSocialPlayer(st, st.meId, '2026-12-24') && banButtonHtml(st.meId) === '';
+      // 一覧に名前は無く、取り消すとまた入る
+      $('[data-view="list"]').click(); $('[data-ban-list]').click();
+      out.list = document.querySelectorAll('#banRows .ban-row').length === 1 && !$('#banRows').textContent.includes(name);
+      $('[data-unban]').click(); $('#banListCloseBtn').click();
+      mergeSocialPackage(st, pkg, '2026-12-24');
+      out.undo = !st.blocked.length && Boolean(st.cards[target]) && !$('[data-ban-list]');
+      closeCommunityMap();
+      // 対人VS: 準備完了の画面から消すと切れ、次につながっても名前を出さずに切る。保存して読み直しても残る
+      await ensureSocialIdentity();
+      const sid = 'peer000000000000000001';
+      openNetLobby(); netOnOpen(); BMNet.peerProfile = { t: 'hello', pilot: 'BadName', mech: '', emblem: 0, sid }; netRenderReady();
+      $('#netBanBtn').click(); $('#banOkBtn').click();
+      out.net = socialSelf.store.blocked.join() === sid && !BMNet.peerProfile && !$('[data-net-panel="choose"]').hidden && $('#netStatus').textContent.length > 0;
+      await importSocialData(localStorage.getItem('bm.social.v1'));
+      BMNet.create('client'); netOnOpen(); $('#netReadyPeer').textContent = '';
+      BMNet.ctrl.onmessage({ data: JSON.stringify({ t: 'hello', pilot: 'BadName', mech: '', emblem: 0, sid }) });
+      out.refuse = !BMNet.pc && !BMNet.peerProfile && !$('#netOverlay').textContent.includes('BadName') && Boolean(socialSelf.store.blockedAt[sid]);
+      BMNet.create('client');
+      BMNet.ctrl.onmessage({ data: JSON.stringify({ t: 'hello', pilot: 'Good', mech: '', emblem: 0, sid: 'peer000000000000000002' }) });
+      out.other = Boolean(BMNet.pc) && BMNet.peerProfile.pilot === 'Good';
+      closeNetLobby();
+      openCommunityMap(); $('[data-view="list"]').click(); $('[data-ban-list]').click(); $('#banRows [data-unban="' + sid + '"]').click();
+      out.netUndo = !socialSelf.store.blocked.length && !JSON.parse(localStorage.getItem('bm.social.v1')).store.blocked.length;
+      return out;
+    });
+    check('バン: 確認してから消し、IDと日付のほかは何も残らない。その人だけを通じた人も消える', r.confirm && r.cancel && r.gone && r.me, r);
+    check('バン: 本人・ほかの人との交換でも戻らず、こちらからも渡さない', r.stay, r);
+    check('バン: 一覧に名前は出ず、取り消すとまた入れられる', r.list && r.undo, r);
+    check('バン: 対人VS では切断し、次からは名前を出さずに断る。ほかの相手とはつながる', r.net && r.refuse && r.other && r.netUndo, r);
+    check('バン: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

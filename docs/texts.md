@@ -262,6 +262,26 @@
 | emblemed.w | 横幅 | Width |
 | emblemed.h | 高さ | Height |
 
+## プレイヤーを消す
+
+| キー | ja | en |
+|---|---|---|
+| ban.btn | このプレイヤーを消す | Remove this player |
+| ban.title | この端末から消しますか？ | Remove from this device? |
+| ban.desc | 名前・エンブレム・SNS・戦績・対戦の記録をすべて消し、今後もこの端末に入らないようにします。この人だけを通じて知った人も消えます | Their name, emblem, social accounts, record and match history are deleted and will not come back to this device. People you only knew through them are removed too |
+| ban.desc_net | 接続を切り、この人の情報をすべて消します。今後は、つながってもすぐに切ります | Disconnects and deletes everything about this player. Future connections are closed at once |
+| ban.note | 相手には知らされません。ほかの人の端末からは消えません | They are not notified. They are not removed from other people's devices |
+| ban.ok | 消す | Remove |
+| ban.cancel | やめる | Cancel |
+| ban.done | 消しました | Removed |
+| ban.net_done | 消して、接続を切りました | Removed and disconnected |
+| ban.net_refused | 消したプレイヤーだったので、接続を切りました | Disconnected: this is a player you removed |
+| ban.list_btn | 消したプレイヤー（{n}） | Removed players ({n}) |
+| ban.list_title | 消したプレイヤー | Removed players |
+| ban.list_desc | 名前などは残していないので、消した日とIDの一部だけを表示します。取り消しても、消したデータは戻りません | Names are not kept, so only the date and part of the ID are shown. Undoing does not restore deleted data |
+| ban.undo | 取り消す | Undo |
+| ban.none | いません | None |
+
 ## 戦績
 
 | キー | ja | en |

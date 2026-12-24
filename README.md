@@ -61,6 +61,7 @@ js/25-social-map.js         カルネのマップ（自分を中心にしたつ�
 js/26-social-list.js        プレイヤーリスト（カルネの画面の「リスト」。並べ替え・絞り込み・検索・今回の変化）
 js/27-emblem-editor.js      エンブレムエディタ（パーツを最大16枚重ねて作る）
 js/28-sns-window.js         SNS のIDの登録と、開く前の確認
+js/30-ban-window.js         プレイヤーを消す（バン）の確認と、消したプレイヤーの一覧
 js/29-record-window.js      戦績の画面（自分・会った人）
 js/90-boot.js               three.js の読込 → game/*.js の読込 → 起動
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト

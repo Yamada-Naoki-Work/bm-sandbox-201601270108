@@ -523,6 +523,16 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   .record-scroll { display: grid; grid-template-columns: 250px 1fr; gap: 14px; align-items: start; }
   .community-tabs.record-tabs { margin-top: 0; }
 }
+/* プレイヤーを消す（js/30-ban-window.js） */
+.menu-area-btn.ban-btn { color: rgb(var(--c-red-400)); border-color: rgba(var(--c-red-400), 0.5); }
+.pilot-setup-ok.ban-ok { color: rgb(var(--c-white)); border-color: rgb(var(--c-red-400)); background: rgba(var(--c-red-500), 0.4); }
+.ban-who { font-size: 16px; font-weight: 800; color: rgb(var(--c-white)); overflow-wrap: anywhere; }
+.menu-area-btn.ban-list-btn { width: 100%; margin: 14px 0; min-height: 42px; font-size: 12px; }
+.ban-rows { display: flex; flex-direction: column; max-height: 45vh; overflow-y: auto; }
+.ban-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(var(--c-slate-400), 0.2); text-align: left; }
+.ban-row b { display: block; font-size: 13px; color: rgb(var(--c-white)); }
+.ban-row i { font-style: normal; font-size: 11px; color: rgb(var(--c-slate-300)); }
+.ban-row .menu-area-btn { flex: none; min-height: 38px; padding: 0 14px; font-size: 12px; }
 /* SNS（js/28-sns-window.js） */
 .pilot-setup-overlay.sns-overlay { z-index: 76; }
 .sns-setup-btn { width: 100%; min-height: 42px; font-size: 13px; }
@@ -3019,6 +3029,26 @@ body.killcam .reticle-box { visibility: hidden; }
       </div>
     </div>
 
+    <!-- プレイヤーを消す（js/30-ban-window.js）: 確認と、消したプレイヤーの一覧 -->
+    <div class="pilot-setup-overlay sns-overlay" id="banOverlay" role="alertdialog" aria-modal="true" aria-labelledby="banTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="banTitle" data-i18n="ban.title">この端末から消しますか？</div>
+        <div class="ban-who" id="banWho"></div>
+        <div class="sns-desc" id="banDesc"></div>
+        <div class="sns-desc" data-i18n="ban.note">相手には知らされません。ほかの人の端末からは消えません</div>
+        <button type="button" class="pilot-setup-ok ban-ok" id="banOkBtn" data-i18n="ban.ok">消す</button>
+        <button type="button" class="menu-area-btn" id="banCancelBtn" data-i18n="ban.cancel">やめる</button>
+      </div>
+    </div>
+    <div class="pilot-setup-overlay sns-overlay" id="banListOverlay" role="dialog" aria-modal="true" aria-labelledby="banListTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="banListTitle" data-i18n="ban.list_title">消したプレイヤー</div>
+        <div class="sns-desc" data-i18n="ban.list_desc">名前などは残していないので、消した日とIDの一部だけを表示します。取り消しても、消したデータは戻りません</div>
+        <div class="ban-rows" id="banRows"></div>
+        <button type="button" class="pilot-setup-ok" id="banListCloseBtn" data-i18n="common.close">閉じる</button>
+      </div>
+    </div>
+
     <!-- 戦績（js/29-record-window.js）。いまは試作で、数字は架空 -->
     <div class="record-overlay" id="recordOverlay" role="dialog" aria-modal="true" aria-labelledby="recordTitle">
       <div class="record-head">
@@ -3448,6 +3478,7 @@ body.killcam .reticle-box { visibility: hidden; }
           <div class="net-ready-peer" id="netReadyPeer"></div>
           <div class="net-peer-emblem" id="netPeerEmblem"></div>
           <button type="button" class="menu-area-btn" id="netHideEmblemBtn" hidden></button>
+          <button type="button" class="menu-area-btn ban-btn" id="netBanBtn" data-i18n="ban.btn" hidden>このプレイヤーを消す</button>
           <button type="button" class="menu-area-btn net-log-toggle" id="netLogToggleBtn" data-i18n="net.log_off">📝 通信ログを記録する: OFF</button>
           <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
           <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
@@ -3759,7 +3790,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00346.20261224_19-20-08</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00347.20261224_19-22-43</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3875,6 +3906,21 @@ const BM_TEXTS = {
     'arm.right': '右手',
     'autofire.off': 'AUTO FIRE: OFF',
     'autofire.on': 'AUTO FIRE: ON',
+    'ban.btn': 'このプレイヤーを消す',
+    'ban.cancel': 'やめる',
+    'ban.desc': '名前・エンブレム・SNS・戦績・対戦の記録をすべて消し、今後もこの端末に入らないようにします。この人だけを通じて知った人も消えます',
+    'ban.desc_net': '接続を切り、この人の情報をすべて消します。今後は、つながってもすぐに切ります',
+    'ban.done': '消しました',
+    'ban.list_btn': '消したプレイヤー（{n}）',
+    'ban.list_desc': '名前などは残していないので、消した日とIDの一部だけを表示します。取り消しても、消したデータは戻りません',
+    'ban.list_title': '消したプレイヤー',
+    'ban.net_done': '消して、接続を切りました',
+    'ban.net_refused': '消したプレイヤーだったので、接続を切りました',
+    'ban.none': 'いません',
+    'ban.note': '相手には知らされません。ほかの人の端末からは消えません',
+    'ban.ok': '消す',
+    'ban.title': 'この端末から消しますか？',
+    'ban.undo': '取り消す',
     'boot.cdn_switch': '予備CDN ({n}/{total}) へ切替中...',
     'boot.done': 'システム起動完了・メインメニュー待機中',
     'boot.error': '起動エラー: {msg}',
@@ -4725,6 +4771,21 @@ const BM_TEXTS = {
     'arm.right': 'Right arm',
     'autofire.off': 'AUTO FIRE: OFF',
     'autofire.on': 'AUTO FIRE: ON',
+    'ban.btn': 'Remove this player',
+    'ban.cancel': 'Cancel',
+    'ban.desc': 'Their name, emblem, social accounts, record and match history are deleted and will not come back to this device. People you only knew through them are removed too',
+    'ban.desc_net': 'Disconnects and deletes everything about this player. Future connections are closed at once',
+    'ban.done': 'Removed',
+    'ban.list_btn': 'Removed players ({n})',
+    'ban.list_desc': 'Names are not kept, so only the date and part of the ID are shown. Undoing does not restore deleted data',
+    'ban.list_title': 'Removed players',
+    'ban.net_done': 'Removed and disconnected',
+    'ban.net_refused': 'Disconnected: this is a player you removed',
+    'ban.none': 'None',
+    'ban.note': 'They are not notified. They are not removed from other people\'s devices',
+    'ban.ok': 'Remove',
+    'ban.title': 'Remove from this device?',
+    'ban.undo': 'Undo',
     'boot.cdn_switch': 'Switching to backup CDN ({n}/{total})...',
     'boot.done': 'System ready - waiting at the main menu',
     'boot.error': 'Startup error: {msg}',
@@ -5571,6 +5632,7 @@ const BM_TEXT_SECTIONS = [
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
+  ['プレイヤーを消す', ['ban.btn', 'ban.title', 'ban.desc', 'ban.desc_net', 'ban.note', 'ban.ok', 'ban.cancel', 'ban.done', 'ban.net_done', 'ban.net_refused', 'ban.list_btn', 'ban.list_title', 'ban.list_desc', 'ban.undo', 'ban.none']],
   ['戦績', ['record.title', 'record.demo', 'record.open', 'record.tab_vs', 'record.tab_story', 'record.sorties', 'record.wins', 'record.kills', 'record.evasion', 'record.total_time', 'record.hm', 'record.m', 'record.as_of', 'record.asm_frame', 'record.asm_left', 'record.asm_right', 'record.idol', 'record.idol_default', 'record.by_rule', 'record.by_rule_note', 'record.rule_ffa', 'record.rule_team', 'record.clears', 'record.hit_rate', 'record.by_mission', 'record.by_mission_note', 'record.ch_ki', 'record.ch_sho', 'record.m_ki1', 'record.m_ki2', 'record.m_ki3', 'record.m_sho1', 'record.m_sho2', 'record.m_sho3', 'record.m_sho4', 'record.m_sho5', 'record.m_sho6', 'record.m_sho7', 'record.m_sho8', 'record.usage', 'record.usage_note', 'record.accuracy', 'record.accuracy_note', 'record.evasion_note']],
   ['SNS', ['sns.title', 'sns.setup', 'sns.setup_n', 'sns.desc', 'sns.warn', 'sns.placeholder', 'sns.public', 'sns.private', 'sns.bad', 'sns.copy_only', 'sns.cancel', 'sns.own_note', 'sns.leave_note', 'sns.copy_note', 'sns.demo_note', 'sns.open', 'sns.copy', 'sns.copied', 'sns.copy_fail']],
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
@@ -21208,6 +21270,7 @@ const BMNet = {
       if (typeof ev.data === 'string') {
         let m = null;
         try { m = JSON.parse(ev.data); } catch (_) { return; }
+        if (m.t === 'hello' && isNetPeerBanned(m)) { closeBannedNetPeer(tx('ban.net_refused')); return; }   // 消した相手とはつながない
         if (m.t === 'hello') { this.peerProfile = m; netRenderReady(); }
         this.emit('ctrl', m);
       } else {
@@ -21407,6 +21470,7 @@ function netRenderReady() {
   netEl('netPeerEmblem').innerHTML = p ? pilotEmblemSvg(netPeerEmblem(p)) : '';
   const hideBtn = netEl('netHideEmblemBtn');
   hideBtn.hidden = !p;
+  netEl('netBanBtn').hidden = !p;
   hideBtn.textContent = p && isPeerEmblemHidden(p) ? tx('social.emblem_show') : tx('social.emblem_hide');
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
@@ -22353,7 +22417,7 @@ const SOCIAL_COUNT_KEYS = ['ally', 'allyWin', 'enemy', 'winA', 'winB', 'ffa', 'f
 const SOCIAL_STAT_KEYS = ['matches', 'wins', 'kills'];
 
 function createSocialStore(meId = null) {
-  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], hiddenEmblems: [], sns: {}, profiles: {} };
+  return { v: 1, meId, cards: {}, contacts: {}, first: {}, blocked: [], blockedAt: {}, hiddenEmblems: [], sns: {}, profiles: {} };
 }
 
 // 2人の組のキー。ID の小さい方を a、大きい方を b とする（どの端末でも同じ向きになる）
@@ -22366,6 +22430,26 @@ function setSocialEmblemHidden(store, id, hide) {
   if (hide) store.hiddenEmblems.push(id);
 }
 function socialEmblem(store, card) { return card && store.hiddenEmblems.includes(card.id) ? 'hidden' : card ? card.emblem : 0; }
+
+// プレイヤーを消す（バン）。その人についてのデータをすべて消し、IDと日付だけを残して、二度と入らないようにする
+// その人を通じてしか知らなかった人（友人の友人）も、つながりが切れるので消える
+function banSocialPlayer(store, id, date) {
+  if (!SOCIAL_ID_RE.test(id || '') || id === store.meId) return false;
+  if (!store.blocked.includes(id)) { store.blocked.push(id); store.blockedAt[id] = date; }
+  const drop = (x) => { for (const k of ['cards', 'sns', 'profiles', 'first']) delete store[k][x]; };
+  drop(id);
+  setSocialEmblemHidden(store, id, false);
+  const { hop } = socialGraph(store);
+  for (const [key, rec] of Object.entries(store.contacts)) {
+    if (rec.a === id || rec.b === id || !hop.has(rec.a) || !hop.has(rec.b)) { delete store.contacts[key]; delete store.first[key]; }
+  }
+  for (const x of Object.keys(store.cards)) if (!hop.has(x)) drop(x);
+  return true;
+}
+function unbanSocialPlayer(store, id) {
+  store.blocked = store.blocked.filter((x) => x !== id);
+  delete store.blockedAt[id];
+}
 
 // ---------------------------------------------------------------- 絆と関係
 function socialMatchCount(rec) { return rec.ally + rec.enemy + rec.ffa; }
@@ -22572,6 +22656,7 @@ function mergeSocialPackage(store, pkg, date) {
   const result = { cards: 0, contacts: 0 };
   if (!pkg || pkg.v !== 1 || !Array.isArray(pkg.cards) || !Array.isArray(pkg.contacts)) return result;
   const blocked = new Set(store.blocked);
+  if (blocked.has(pkg.from)) return result;   // 消した相手からは、何も受け取らない
   // SNS: 渡してきた本人の記録だけを受け取る。番号が新しければ置き換える（公開をやめた空の記録も含む）
   const sns = pkg.sns ? cleanSnsRecord(pkg.sns) : null;
   if (sns && sns.id === pkg.from && sns.id !== store.meId && !blocked.has(sns.id) && !(store.sns[sns.id] && store.sns[sns.id].rev >= sns.rev)) store.sns[sns.id] = sns;
@@ -22732,6 +22817,7 @@ async function parseSocialData(text) {
   }
   for (const [k, v] of Object.entries(d.store.first || {})) if (SOCIAL_DATE_RE.test(v)) store.first[k] = v;
   if (Array.isArray(d.store.blocked)) store.blocked = d.store.blocked.filter((id) => SOCIAL_ID_RE.test(id));
+  for (const id of store.blocked) if (d.store.blockedAt && SOCIAL_DATE_RE.test(d.store.blockedAt[id])) store.blockedAt[id] = d.store.blockedAt[id];
   if (Array.isArray(d.store.hiddenEmblems)) store.hiddenEmblems = d.store.hiddenEmblems.filter((id) => SOCIAL_ID_RE.test(id));
   for (const r of Object.values(d.store.sns || {})) { const x = cleanSnsRecord(r); if (x) store.sns[x.id] = x; }
   for (const r of Object.values(d.store.profiles || {})) { const x = cleanRecordProfile(r); if (x) store.profiles[x.id] = x; }
@@ -23127,16 +23213,17 @@ function createSocialDemo(seed = 20261223) {
 
   const neighbours = (id) => Object.values(world.contacts).filter((r) => r.a === id || r.b === id).map((r) => socialPairOther(r, id));
 
+  const allowed = (id) => !store.blocked.includes(id);   // 消した相手とは対戦しない
   function chooseParty() {
-    if (!met.size) return [groups[2][0]];
+    if (![...met.keys()].some(allowed)) return [groups[2].find(allowed) || people.find(allowed)];
     const size = Math.min(6, ri(1, 6));
-    const regulars = [...met.keys()].sort((x, y) => met.get(y) - met.get(x) || (x < y ? -1 : 1));
+    const regulars = [...met.keys()].filter(allowed).sort((x, y) => met.get(y) - met.get(x) || (x < y ? -1 : 1));
     const party = new Set();
     // 新しい人: たいていは友人の友人。たまに、まったく別の集まりの人
     const newcomers = rnd() < 0.55 ? 1 : 0;
     for (let i = 0; i < newcomers; i++) {
       const pool = rnd() < 0.3 ? people : neighbours(pick(regulars));
-      const cand = pool.filter((id) => id !== ME && !met.has(id));
+      const cand = pool.filter((id) => id !== ME && !met.has(id) && allowed(id));
       if (cand.length) party.add(pick(cand));
     }
     for (let guard = 0; party.size < size && guard < 40; guard++) party.add(regulars[Math.floor(rnd() * rnd() * rnd() * regulars.length)]);
@@ -23151,6 +23238,7 @@ function createSocialDemo(seed = 20261223) {
 
   let session = null;   // その日の集まり: { party, left: 残り試合数, played }
   function playMatch() {
+    if (session) { session.party = session.party.filter(allowed); if (!session.party.length) session.left = 0; }
     if (!session || !session.left) {
       if (session) day += ri(1, 9);
       session = { party: chooseParty(), left: ri(3, 10), played: 0 };
@@ -23158,7 +23246,7 @@ function createSocialDemo(seed = 20261223) {
       // 途中で帰る人・来る人
       const p = session.party;
       if (p.length > 1 && rnd() < 0.5) p.splice(ri(0, p.length - 1), 1);
-      else if (p.length < 6) { const come = [...met.keys()].filter((id) => !p.includes(id)); if (come.length) p.push(pick(come)); }
+      else if (p.length < 6) { const come = [...met.keys()].filter((id) => !p.includes(id) && allowed(id)); if (come.length) p.push(pick(come)); }
     }
     session.left--; session.played++;
     const date = iso(day);
@@ -23856,7 +23944,7 @@ function selectMapNode(id) {
   document.getElementById('communityLegend').hidden = Boolean(c);
   if (!c) { resizeCommunityMap(); return; }
   for (let p = id; p; p = M.nodes.get(p) && M.nodes.get(p).parent) M.path.add(p);
-  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${snsChipsHtml(id)}${recordButtonHtml(id)}${emblemHideButton(id)}`;
+  box.innerHTML = `<div class="community-who">${pilotEmblemSvg(socialEmblem(M.store, c), 'community-emblem')}<div><div class="community-name">${socialEsc(n.hop ? pilotDisplayName(c.name, 'pilot') : (cleanPilotName(c.name) || tx('social.you')))}</div><div class="community-mech">${socialEsc(pilotDisplayName(c.mech, 'mech'))}</div></div></div>${communityDetailRows(id)}${snsChipsHtml(id)}${recordButtonHtml(id)}${emblemHideButton(id)}${banButtonHtml(id)}`;
   resizeCommunityMap();
 }
 
@@ -24044,7 +24132,7 @@ function renderCommunityList() {
   const list = communityListEntries();
   if (!list.length) {
     const why = !communityMap.graph || communityMap.nodes.size <= 1 ? tx('social.list_empty') : tx('social.list_none');
-    box.innerHTML = `<div class="community-empty">${socialEsc(why)}</div>`;
+    box.innerHTML = `<div class="community-empty">${socialEsc(why)}</div>${banListButtonHtml()}`;
     return;
   }
   const badge = { new: tx('social.badge_new'), met: tx('social.badge_met'), observed: tx('social.badge_observed'), updated: tx('social.badge_updated') };
@@ -24059,9 +24147,9 @@ function renderCommunityList() {
         <span class="community-row-main"><span class="community-row-name"><b>${socialEsc(name)}</b>${kind ? `<i class="${kind}">${socialEsc(badge[kind])}</i>` : ''}${visibleSnsLinks(snsLinksOf(n.id)).length ? '<i class="sns">SNS</i>' : ''}</span><span class="community-row-sub">${socialEsc(mech)}　${socialEsc(tx('social.row_record', { n: card.stats.matches, w: card.stats.wins }))}</span></span>
         <span class="community-row-right">${right}<span class="community-row-date">${card.updated.replace(/-/g, '.')}</span></span>
       </button>
-      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}${recordButtonHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}</div>` : ''}
+      ${open ? `<div class="community-row-detail">${communityDetailRows(n.id, false)}${snsChipsHtml(n.id)}${recordButtonHtml(n.id)}<button type="button" class="menu-area-btn" data-map="${n.id}">${socialEsc(tx('social.show_on_map'))}</button> ${emblemHideButton(n.id)}${banButtonHtml(n.id)}</div>` : ''}
     </div>`;
-  }).join('');
+  }).join('') + banListButtonHtml();
 }
 
 function setCommunityView(view) {
@@ -24509,6 +24597,107 @@ document.addEventListener('DOMContentLoaded', () => {
   recEl('recordCard').addEventListener('click', (e) => { if (e.target.closest('#recordSnsBtn')) openSnsSetup(); });
   recEl('snsOkBtn').addEventListener('click', () => { if (recEl('recordOverlay').classList.contains('open') && recordView.data.own) { recordView.data.sns = publicOwnSns(); renderRecord(); } });
   recEl('communityOverlay').addEventListener('click', (e) => { const b = e.target.closest('[data-record]'); if (b) openPersonRecord(b.dataset.record); });
+});
+  </script>
+  <script>
+// ============================================================================
+// 30-ban-window.js
+// プレイヤーを消す（バン）: 不快な登録や問題のある相手を、この端末から完全に消して二度と入れない
+//  - データの処理は 23-social-data.js の banSocialPlayer / unbanSocialPlayer。名前・エンブレム・SNS・戦績・接触記録をすべて消し、残すのはIDと日付だけ
+//  - 消した相手は、ほかの人とリストを交換しても戻らない。対人VS でつながったら、名前を出さずにこちらから切る
+//  - 相手にも、ほかの人にも知らせない。ほかの人の端末からは消えない（サーバーがないため）
+//  - 取り消しはできるが、消したデータは戻らない（次に会うか、リストを交換したときに入り直す）
+//  - 入口: カルネの詳細（マップ・リスト）と、対人VS の準備完了の画面。取り消しはリストのいちばん下から
+// 主な定義: banButtonHtml, openBanConfirm, openBanList, banListButtonHtml, isNetPeerBanned, closeBannedNetPeer
+// ============================================================================
+'use strict';
+
+const banWindow = { id: null, net: false };
+const banEl = (id) => document.getElementById(id);
+
+function banButtonHtml(id) {
+  return id === communityMap.store.meId ? '' : ` <button type="button" class="menu-area-btn community-hide ban-btn" data-ban="${id}">${socialEsc(tx('ban.btn'))}</button>`;
+}
+// 消した相手の {id, date}。カルネが架空のデータを表示している間も、対人VS で消した相手（本物のデータ）を取り消せるように両方を見る
+function banStores() { return [...new Set([communityMap.store, socialSelf && socialSelf.store].filter(Boolean))]; }
+function bannedPlayers() { return banStores().flatMap((st) => st.blocked.map((id) => ({ id, date: st.blockedAt[id] || '' }))); }
+// リストのいちばん下。1人も消していなければ出さない
+function banListButtonHtml() {
+  const n = bannedPlayers().length;
+  return n ? `<button type="button" class="menu-area-btn ban-list-btn" data-ban-list>${socialEsc(tx('ban.list_btn', { n }))}</button>` : '';
+}
+
+function openBanConfirm(id, name, net) {
+  banWindow.id = id; banWindow.net = net;
+  banEl('banWho').textContent = name;
+  banEl('banDesc').textContent = net ? tx('ban.desc_net') : tx('ban.desc');
+  banEl('banOverlay').classList.add('open');
+}
+function closeBanConfirm() { banEl('banOverlay').classList.remove('open'); banWindow.id = null; }
+
+function refreshCommunityAfterBan() {
+  const M = communityMap;
+  if (!M.store) return;
+  endMapReplay();
+  selectMapNode(null);
+  for (const id of [...communityList.changes.keys()]) if (!M.store.cards[id]) communityList.changes.delete(id);
+  communityList.openId = null;
+  rebuildMapGraph(performance.now());
+  renderMapStats();
+  renderCommunityList();
+}
+function confirmBan() {
+  const { id, net } = banWindow;
+  closeBanConfirm();
+  if (net) {
+    if (socialSelf && id) { banSocialPlayer(socialSelf.store, id, socialToday()); saveSocialData(); }
+    closeBannedNetPeer(tx('ban.net_done'));
+    return;
+  }
+  const M = communityMap;
+  if (!banSocialPlayer(M.store, id, M.demo && M.store === M.demo.store ? M.demo.date : socialToday())) return;
+  if (socialSelf && M.store === socialSelf.store) saveSocialData();
+  refreshCommunityAfterBan();
+  showMapNote(tx('ban.done'));
+}
+
+// ---------------------------------------------------------------- 消したプレイヤーの一覧（名前は残していないので、日付とIDの先頭だけ）
+function renderBanList() {
+  const list = bannedPlayers().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
+  banEl('banRows').innerHTML = list.map(({ id, date }) => `<div class="ban-row"><span><b>${socialEsc((date || '—').replace(/-/g, '.'))}</b><i>ID ${socialEsc(id.slice(0, 10))}</i></span><button type="button" class="menu-area-btn" data-unban="${socialEsc(id)}">${socialEsc(tx('ban.undo'))}</button></div>`).join('') || `<div class="sns-desc">${socialEsc(tx('ban.none'))}</div>`;
+}
+function openBanList() { renderBanList(); banEl('banListOverlay').classList.add('open'); }
+
+// ---------------------------------------------------------------- 対人VS
+function isNetPeerBanned(hello) { return Boolean(socialSelf && hello && typeof hello.sid === 'string' && socialSelf.store.blocked.includes(hello.sid)); }
+// 切って、最初の画面に戻す。相手には、ふつうの切断にしか見えない
+function closeBannedNetPeer(text) {
+  BMNet.close();
+  netShowPanel('choose');
+  netSetStatus(text);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  if (!banEl('banOverlay')) return;
+  banEl('communityOverlay').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ban]');
+    if (b) { const c = communityMap.store.cards[b.dataset.ban]; openBanConfirm(b.dataset.ban, pilotDisplayName(c ? c.name : '', 'pilot'), false); }
+    else if (e.target.closest('[data-ban-list]')) openBanList();
+  });
+  banEl('netBanBtn').addEventListener('click', () => {
+    const p = BMNet.peerProfile;
+    if (p) openBanConfirm(typeof p.sid === 'string' && SOCIAL_ID_RE.test(p.sid) ? p.sid : null, pilotDisplayName(p.pilot, 'pilot'), true);
+  });
+  banEl('banOkBtn').addEventListener('click', confirmBan);
+  banEl('banCancelBtn').addEventListener('click', closeBanConfirm);
+  banEl('banListCloseBtn').addEventListener('click', () => { banEl('banListOverlay').classList.remove('open'); renderCommunityList(); });
+  banEl('banRows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-unban]');
+    if (!b) return;
+    for (const st of banStores()) unbanSocialPlayer(st, b.dataset.unban);
+    saveSocialData();
+    renderBanList();
+  });
 });
   </script>
   <script type="text/plain" id="bm-game-bundle">
