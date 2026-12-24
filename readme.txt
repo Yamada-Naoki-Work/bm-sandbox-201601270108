@@ -1,3 +1,7 @@
+Ver.1.02.00364.20261224_22-07-45
+- New slide into cover: when a dash is going to reach waist-high cover, the mech turns side-on, throws the leading leg forward and slides in low, then flows straight into the cover pose. Before, it stayed facing forward until it touched the wall and then turned.
+- Hitting the cover at full speed no longer leaves the mech standing for a moment before it crouches. Movement, cover rules, damage and hit areas are unchanged.
+
 Ver.1.02.00363.20261224_22-04-07
 - The title logo is now 70% of its previous size.
 

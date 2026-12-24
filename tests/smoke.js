@@ -4502,6 +4502,12 @@ const L = r.lock;
         out.cov.fire = { L: +C.L.toFixed(2), R: +C.R.toFixed(2), muzzle: +(B.node.lowerarm_r.localToWorld(B.guns.r.AR.muzzle.clone()).y - cov.topY).toFixed(2), moved: +mech.pos.distanceTo(pos0).toFixed(3) };
         run(150); out.cov.back = +C.R.toFixed(2);
         queueMechCommand(mech, { type: 'FLICK', dx: 0, dy: 90, yaw: mech.yaw }); __step(90); out.cov.exit = [+C.w.toFixed(3), +Math.hypot(C.x, C.z).toFixed(3)];
+        // ダッシュで近づくと、壁に触れる前から体を横へ向けて滑り込み、途切れずにカバーの姿勢へつながる。壁から遠ざかる・届かないときは滑り込まない
+        const dash = (dist, yaw, ox = 0) => { exitCoverState(mech); clearLockPreservingView(null, false); lockSystem.lockedTarget = null; lockSystem.manualUnlockCooldown = 999; T.pos.y = 900; mech.pos.set(cov.x + ox, getGroundHeightAt(cov.x + ox, z + dist), z + dist); mech.vel.set(0, 0, 0); mech.yaw = yaw; mech.pitch = 0; mech.boost = 100; __step(90); B.mo.cv.app = 0; const y1 = mech.yaw; queueMechCommand(mech, { type: 'TAP' }); let pre = 0, at = -1, turn = 0, jump = 0, last = B.mo.yaw, sides = new Set(), up = -9;
+          for (let i = 0; i < 130; i++) { run(1); const q = B.mo.cv; if (!isCoverActive(mech)) pre = Math.max(pre, q.app); else if (at < 0) { at = i; turn = Math.abs(B.mo.yaw - y1) * 57.3; } if (q.near || q.on) sides.add(q.side); jump = Math.max(jump, Math.abs(Math.atan2(Math.sin(B.mo.yaw - last), Math.cos(B.mo.yaw - last))) * 57.3); last = B.mo.yaw; if (q.app > 0.9) up = Math.max(up, B.mo.p[FC.pz]); }
+          return { pre: +pre.toFixed(2), at, turn: Math.round(turn), jump: +jump.toFixed(1), sides: sides.size, w: +B.mo.cv.w.toFixed(2), app: +B.mo.cv.app.toFixed(2) }; };
+        force = null;
+        out.slide = { near: dash(8, 0), mid: dash(12, 0), far: dash(20, 0), short: dash(28, 0), away: dash(6, Math.PI) };
         queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); __step(2);
       }
       // フレースヴェルグへ切り替えても戻しても動く。装甲つきの別の形で、削除した箱の機体は選べない
@@ -4518,6 +4524,8 @@ const L = r.lock;
     check('新フレーム: バーニアの炎ににじみが付き、噴いていないときは消える', r.bloom[0] === 6 && r.bloom[1] > 0.2 && r.bloom[2] === 0, r.bloom);
     check('新フレーム: カバー中は、画面で映っている側の肩の後ろを壁に当てて横を向き、胸を少しカメラ側へ向ける', r.cov.auto && r.cov.left.side === 1 && r.cov.right.side === -1 && r.cov.left.w > 0.98 && r.cov.left.l < r.cov.left.r - 0.8 && r.cov.right.r < r.cov.right.l - 0.8 && [r.cov.left.l, r.cov.right.r].every((v) => v > 0 && v < 0.45) && [r.cov.left, r.cov.right].every((q) => q.chest < -0.05 && q.chest > -0.7), r.cov);
     check('新フレーム: カバー中は、頭が 1.95m より下になるまで低く沈む', r.cov.head > 1.3 && r.cov.head < 1.95, r.cov);
+    check('新フレーム: ダッシュで遮蔽に届くときは、触れる前から横を向いて滑り込み、そのままカバーの姿勢になる。肩は途中で替わらない', [r.slide.near, r.slide.mid, r.slide.far].every((q) => q.pre > 0.7 && q.at > 0 && q.turn > 50 && q.jump < 14 && q.sides === 1 && q.w > 0.95 && q.app < 0.05), r.slide);
+    check('新フレーム: 遮蔽に届かない・遠ざかるダッシュでは滑り込まない', [r.slide.short, r.slide.away].every((q) => q.pre < 0.01 && q.at < 0), r.slide);
     check('新フレーム: カバー中の射撃は、近接武器でない腕だけを壁の上へ出し、撃ち終わると隠れる。カバーを出ると元の姿勢に戻る', r.cov.fire.R > 0.9 && r.cov.fire.L < 0.01 && r.cov.fire.muzzle > 0.05 && r.cov.fire.moved < 0.05 && r.cov.back < 0.02 && r.cov.exit[0] < 0.01 && r.cov.exit[1] < 0.01, r.cov);
     check('新フレーム: フレースヴェルグとの切り替え・削除した箱の機体は選べない・ページ例外なし', r.hr[0] === 'HRAESVELGR' && r.hr[1] && r.hr[2] < 36000 && r.gone && r.back && errors.length === 0, { r, errors });
     await ctx.close();
