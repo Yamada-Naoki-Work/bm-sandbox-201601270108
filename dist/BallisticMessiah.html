@@ -3701,7 +3701,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00305.20261224_10-31-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00306.20261224_10-43-50</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -5339,7 +5339,7 @@ const BM_TEXT_SECTIONS = [
 ];
 
 // 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）
-const BM_TERMS = {'I.D.O.L.': 'アイドル', '積層型観測知性': 'アイドル', 'Intelligence Device Observation Layer': '積層型観測知性', 'C.A.R.N.E.T.': 'カルネ', '戦闘匿名登録・交戦追跡網': 'カルネ', 'A.C.T.O.R.': 'アクター', '戦術行動認可戦闘員': 'アクター'};
+const BM_TERMS = {'I.D.O.L.': 'アイドル', '積層型観測知性': 'Intelligence Device Observation Layer', 'Intelligence Device Observation Layer': '積層型観測知性', 'C.A.R.N.E.T.': 'カルネ', '戦闘匿名登録・交戦追跡網': 'カルネ', 'A.C.T.O.R.': 'アクター', '戦術行動認可戦闘員': 'アクター'};
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
 let BM_LANG = 'ja';
@@ -5378,13 +5378,13 @@ applyStaticTexts();
 const RUBY_SCALE = 0.55;   // 本文に対するルビの文字の大きさ（css の .rt、build.py の RUBY_SCALE とそろえる）
 const RUBY_RE = /《([^《》\n]+)》|\[([^\[\]:\n]+):([^\[\]:\n]+)\]/g;
 
-// '…' → [{ t: 文字, r: ルビ（無ければ ''） }]
+// '…' → [{ t: 文字, r: ルビ（無ければ ''）, b: 《》の中か }]
 function parseRuby(s) {
-  const out = [], push = (t, r = '') => { const l = out[out.length - 1]; if (!t) return; if (!r && l && !l.r) l.t += t; else out.push({ t, r }); };
+  const out = [], push = (t, r = '', b = false) => { const l = out[out.length - 1]; if (!t) return; if (!r && l && !l.r) l.t += t; else out.push({ t, r, b }); };
   let i = 0;
   for (const m of s.matchAll(RUBY_RE)) {
     push(s.slice(i, m.index));
-    if (m[1]) { push('《'); push(m[1], Object.hasOwn(BM_TERMS, m[1]) ? BM_TERMS[m[1]] : ''); push('》'); }
+    if (m[1]) { push('《'); push(m[1], Object.hasOwn(BM_TERMS, m[1]) ? BM_TERMS[m[1]] : '', true); push('》'); }
     else push(m[2], m[3]);
     i = m.index + m[0].length;
   }
@@ -5407,7 +5407,9 @@ function jaTextWidth(s) {
   for (const ch of s) w += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]|[\u{1f300}-\u{1faff}]/u.test(ch) ? 1 : 0.5;
   return w;
 }
-function rubyWidthEm(p) { return Math.max(jaTextWidth(p.t), jaTextWidth(p.r) * RUBY_SCALE); }
+// 《》の中の長いルビは、前後の《》の上（全角1文字ずつ）まではみ出してよい
+function rubyMinEm(p) { return Math.max(0, jaTextWidth(p.r) * RUBY_SCALE - (p.b ? 2 : 0)); }
+function rubyWidthEm(p) { return Math.max(jaTextWidth(p.t), rubyMinEm(p)); }
 
 // el の中身を、文言 key のルビ付きの文字にする。日本語以外の表示ではルビを付けない。返り値: ルビがあったか
 // vars の値（プレイヤーが付けた名前など）は文字としてだけ入れる（ルビの記号としては読まない）
@@ -5419,11 +5421,14 @@ function renderRubyText(el, key, vars) {
   el.replaceChildren(...parseRuby(raw).map((p) => {
     if (!p.r) return document.createTextNode(fill(p.t));
     any = true;
-    const rb = document.createElement('span'), rt = document.createElement('span'), q = { t: fill(p.t), r: fill(p.r) };
+    const rb = document.createElement('span'), rt = document.createElement('span'), q = { t: fill(p.t), r: fill(p.r), b: p.b };
     rb.className = 'rb'; rt.className = 'rt';
     rt.setAttribute('aria-hidden', 'true');
     rt.textContent = q.r;
-    rb.style.minWidth = `${(jaTextWidth(q.r) * RUBY_SCALE).toFixed(2)}em`;
+    rb.style.minWidth = `${rubyMinEm(q).toFixed(2)}em`;
+    // ルビのほうが長いときは、本文の文字の間を均等に広げて、《》とのすき間を目立たせない
+    const gap = (rubyMinEm(q) - jaTextWidth(q.t)) / [...q.t].length;
+    if (gap > 0) { rb.style.letterSpacing = `${gap.toFixed(3)}em`; rb.style.textIndent = `${(gap / 2).toFixed(3)}em`; rt.style.textIndent = '0'; }
     rb.append(q.t, rt);
     return rb;
   }));

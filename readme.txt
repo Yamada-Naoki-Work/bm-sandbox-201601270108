@@ -1,3 +1,6 @@
+Ver.1.02.00306.20261224_10-43-50
+- Japanese text: the ruby above the Japanese formal name of I.D.O.L. is now its English formal name.
+
 Ver.1.02.00305.20261224_10-31-11
 - Japanese text: story terms such as I.D.O.L. are now enclosed in double angle brackets, with their reading shown as ruby. The reading is taken from one term list, so it is always the same.
 - The I.D.O.L. label on the record card follows the same style.

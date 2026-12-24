@@ -4289,9 +4289,9 @@ const L = r.lock;
     }).catch((e) => ({ err: String(e) }));
     const W = 'rgb(255, 255, 255)', O = 'rgb(251, 146, 60)';
     check('通話: 人間は白、I.D.O.L. はオレンジ（名前・罫線・本文）', !r.err && [r.human, r.plain, r.none].every((x) => [x.color, x.name, x.line].every((c) => c === W)) && [r.idol.color, r.idol.name, r.idol.line].every((c) => c === O), r);
-    check('通話: ルビが付き、2行に収まり、名前や画面の端と重ならない', !r.err && r.human.rt.join() === 'アクター,アイドル' && r.idol.rt.join() === 'カルネ,げきつい' && [r.human, r.idol].every((x) => !x.cut && x.h < x.lh * 2 + 2) && !r.plain.rt.length && !r.width[2], r);
+    check('通話: ルビが付き、2行に収まり、名前や画面の端と重ならない', !r.err && r.human.rt.join() === 'アクター,Intelligence Device Observation Layer' && r.idol.rt.join() === 'カルネ,げきつい' && [r.human, r.idol].every((x) => !x.cut && x.h < x.lh * 2 + 2) && !r.plain.rt.length && !r.width[2], r);
     check('用語: 《》ごと出て、ルビは表から付く（英名には積層型観測知性）。括り忘れ・表に無い用語・本文のアイドルを見つける。戦績の名刺も同じ', !r.err && r.name.rt.join() === 'アイドル,積層型観測知性' && r.name.text.includes('《Intelligence Device Observation Layer') && !r.name.cut && r.name.h < r.name.lh * 2 + 2 && r.bad.join() === 'false,false,true,true,true,true' && !r.used.length && r.rec.join() === '《I.D.O.L.アイドル》,アイドル', r);
-    check('通話: 差し込む名前はルビやタグとして読まない・HUD編集のあとも元に戻る・英語ではルビ無し', !r.err && r.vars.rt.join() === 'アイドル,かんじ' && r.tags === 0 && r.vars.text.startsWith('<b>《I.D.O.L.》</b>と《積層型観測知性') && r.edit.every(Boolean) && r.en.rt.length === 0 && r.en.color === O, r);
+    check('通話: 差し込む名前はルビやタグとして読まない・HUD編集のあとも元に戻る・英語ではルビ無し', !r.err && r.vars.rt.join() === 'Intelligence Device Observation Layer,かんじ' && r.tags === 0 && r.vars.text.startsWith('<b>《I.D.O.L.》</b>と《積層型観測知性') && r.edit.every(Boolean) && r.en.rt.length === 0 && r.en.color === O, r);
     check('通話: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

@@ -1541,7 +1541,7 @@ const BM_TEXT_SECTIONS = [
 ];
 
 // 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）
-const BM_TERMS = {'I.D.O.L.': 'アイドル', '積層型観測知性': 'アイドル', 'Intelligence Device Observation Layer': '積層型観測知性', 'C.A.R.N.E.T.': 'カルネ', '戦闘匿名登録・交戦追跡網': 'カルネ', 'A.C.T.O.R.': 'アクター', '戦術行動認可戦闘員': 'アクター'};
+const BM_TERMS = {'I.D.O.L.': 'アイドル', '積層型観測知性': 'Intelligence Device Observation Layer', 'Intelligence Device Observation Layer': '積層型観測知性', 'C.A.R.N.E.T.': 'カルネ', '戦闘匿名登録・交戦追跡網': 'カルネ', 'A.C.T.O.R.': 'アクター', '戦術行動認可戦闘員': 'アクター'};
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
 let BM_LANG = 'ja';

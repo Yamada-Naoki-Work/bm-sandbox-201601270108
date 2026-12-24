@@ -622,7 +622,8 @@ def _ja_width_ruby(s):
     w = _ja_width(RUBY_RE.sub("", s))
     for m in RUBY_RE.finditer(s):
         body, ruby = (m[1], TERMS.get(m[1], "")) if m[1] else (m[2], m[3])
-        w += max(_ja_width(body), _ja_width(ruby) * RUBY_SCALE) + (2 if m[1] else 0)
+        pad = 2 if m[1] else 0   # 《》の中の長いルビは、前後の《》の上まではみ出してよい
+        w += max(_ja_width(body) + pad, _ja_width(ruby) * RUBY_SCALE)
     return w
 
 
