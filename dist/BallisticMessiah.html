@@ -3754,7 +3754,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00326.20261224_14-08-23</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00327.20261224_14-11-23</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6047,7 +6047,10 @@ const MECH_PARAMS = {
   SHIELD_MAX: 400,
   SHIELD_RADIUS: 1.35,
   SHIELD_REGEN_DELAY: 4,
-  SHIELD_REGEN_TIME: 1.5
+  SHIELD_REGEN_TIME: 1.5,
+  SHIELD_PULSE_RADIUS_MUL: 2,
+  SHIELD_PULSE_DAMAGE: 100,
+  SHIELD_PULSE_KNOCK: 4
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -6139,7 +6142,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_MAX', label: 'シールドの最大値（次の出撃から）' },
     { key: 'SHIELD_RADIUS', label: 'シールドの半径（m、機体の動きが収まる大きさ）' },
     { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
-    { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' }
+    { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' },
+    { key: 'SHIELD_PULSE_RADIUS_MUL', label: '割れたときのパルスの半径（シールドの当たりの半径の何倍）' },
+    { key: 'SHIELD_PULSE_DAMAGE', label: 'パルスのダメージ' },
+    { key: 'SHIELD_PULSE_KNOCK', label: 'パルスで吹き飛ぶ距離のめやす（m、止まっているとき）' }
   ] }
 ];
   </script>
@@ -6529,6 +6535,12 @@ const MechAudio = (() => {
     },
     playHit() {
       playTone('triangle', 980, 420, 0.05, 0.06);
+    },
+    // シールドが割れる: 縮むあいだの吸い込む音 → 放出の破裂音（11g-shield.js）
+    playShieldPulse() {
+      playTone('sawtooth', 220, 1400, 0.12, 0.07);
+      playNoise('bandpass', 1800, 0.8, 0.28, 0.2, 0.12);
+      playTone('sine', 190, 38, 0.38, 0.22, 0.12);
     },
     playExplosion() {
       playNoise('lowpass', 520, 0.8, 0.38, 0.20);
@@ -34767,9 +34779,10 @@ function liftMech(m, lift, impactForce = Infinity) {
 }
 
 // target: 自機（playerAsTarget か mech）・敵ユニット（地上メカ・ドローン・ライバル機）。撃破された残骸も吹き飛ぶ
-function applyBlastLift(target, impactForce) {
+// liftSpeed: 上向きの速さを直接決めるとき（シールドのパルス）
+function applyBlastLift(target, impactForce, liftSpeed = 0) {
   if (!target) return;
-  const lift = THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
+  const lift = liftSpeed || THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
   if (target.isPlayerTarget || target === mech) {
     liftMech(mech, lift, impactForce || 0);
   } else if (target.kind === 'RIVAL') {
@@ -35791,9 +35804,11 @@ function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
 //      0 になったときの余ったダメージはアーマーへ通さない。最後の被弾から SHIELD_REGEN_DELAY 秒で回復が始まり、SHIELD_REGEN_TIME 秒で全快する速さで戻る
 //  - アーマー: 弾とブレードは、受けた方向（上半身の向きが基準）で倍率が滑らかに変わる。正面 1倍 → 真横 1.5倍 → 背面 3倍（ARMOR_BACK_MUL）
 //      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
+//  - 0 になると、SHIELD_PULSE_DELAY 秒で縮んでからパルスを放つ。当たりの半径の SHIELD_PULSE_RADIUS_MUL 倍の球に触れた、
+//      本人以外の全ユニット（敵味方を問わない）にダメージと吹き飛ばし。判定はホスト・一人プレイだけ
 //  - 対人VS: 計算と回復はホストだけ。参加側はスナップショットの値を使う（15b-net-match.js）。演出は値の変化から両方で出す
 // 数値は docs/mech-params.md の「シールドとアーマー」
-// 主な定義: resetMechDefense, getUnitHitRadius, resolveMechDamage, updateMechShields, getShieldColor, disposeMechShieldFx
+// 主な定義: resetMechDefense, getUnitHitRadius, resolveMechDamage, updateMechShields, releaseShieldPulse, getShieldColor, disposeMechShieldFx
 // ============================================================================
 'use strict';
 
@@ -35802,7 +35817,8 @@ function resetMechDefense(m) {
   m.shieldMax = MECH_PARAMS.SHIELD_MAX;
   m.shield = m.shieldMax;
   m.shieldDelay = 0;
-  if (m.shieldFx) { m.shieldFx.prev = m.shield; m.shieldFx.flash = 0; m.shieldFx.regen = 0; m.shieldFx.spot = 0; }
+  m.shieldPulse = 0;   // パルスを放つまでの残り（秒）。0 = 予定なし
+  if (m.shieldFx) { m.shieldFx.pulse = -1; m.shieldFx.prev = m.shield; m.shieldFx.flash = 0; m.shieldFx.regen = 0; m.shieldFx.spot = 0; }
 }
 
 // 弾を受ける球の半径。u: 敵ユニット（e）か機体（m）。シールドを hitRadius より大きくしたときだけ、シールドの間は広がる（カバー中は広げない）
@@ -35827,7 +35843,10 @@ function resolveMechDamage(m, dmg, kind, dir) {
   const host = !netIsClient();
   if (host && dmg > 0) m.shieldDelay = MECH_PARAMS.SHIELD_REGEN_DELAY;
   if (kind !== 'melee' && m.shield > 0) {
-    if (host) m.shield = Math.max(0, m.shield - dmg);
+    if (host) {
+      m.shield = Math.max(0, m.shield - dmg);
+      if (m.shield <= 0) m.shieldPulse = SHIELD_PULSE_DELAY;
+    }
     noteShieldHit(m, dir);
     return { armor: 0, shield: true, mul: 1 };
   }
@@ -35835,10 +35854,45 @@ function resolveMechDamage(m, dmg, kind, dir) {
   return { armor: dmg * mul, shield: false, mul };
 }
 
+// ---- 割れたときのパルス ----
+const SHIELD_PULSE_DELAY = 0.12;      // 割れてから放つまで＝縮む時間（秒）
+const SHIELD_PULSE_LIFT = 4;          // 上向きの速さ（m/秒）。低く鋭く飛ばす
+// 速さ 1m/秒あたり何 m 飛ぶか（浮いているあいだ＋着地してからの滑り。止まっているときの実測）
+const SHIELD_PULSE_CARRY = { MECH: 0.58, GROUND: 0.32, DRONE: 0.4 };
+
+function getShieldPulseRadius() { return MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_PULSE_RADIUS_MUL; }
+function getShieldCenter(m) { return new THREE.Vector3(m.pos.x, m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, m.pos.z); }
+
+function releaseShieldPulse(m) {
+  const c = getShieldCenter(m), R = getShieldPulseRadius();
+  const targets = enemies.filter((e) => e.alive && e.mech !== m);
+  if (m !== mech && !mech.isDestroyed) targets.unshift(playerAsTarget);
+  for (const t of targets) {
+    const body = t.isPlayerTarget ? mech : t.mech || null;
+    const at = t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone();
+    if (at.distanceTo(c) > R + ((t.isPlayerTarget ? mech : t).hitRadius || 1.2)) continue;   // 球が機体に触れたら当たり
+    const dir = new THREE.Vector3(at.x - c.x, 0, at.z - c.z);
+    if (dir.lengthSq() < 1e-6) dir.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));   // 真上・真下: 割れた機体の正面へ
+    dir.normalize();
+    const speed = MECH_PARAMS.SHIELD_PULSE_KNOCK / SHIELD_PULSE_CARRY[body ? 'MECH' : t.kind === 'DRONE' ? 'DRONE' : 'GROUND'];
+    // 向かってくる勢いは打ち消してから飛ばす（踏ん張っている機体は動かないので、そのまま）
+    if (!t.dummy && !(body && isBracedStance(body))) {
+      const toward = t.vel.x * dir.x + t.vel.z * dir.z;
+      if (toward < 0) { t.vel.x -= dir.x * toward; t.vel.z -= dir.z * toward; }
+    }
+    applyDamageToTarget(t, MECH_PARAMS.SHIELD_PULSE_DAMAGE, at, bmHex('sky-300'), speed, dir, c, { mech: m, weapon: null }, 'blast');
+    if (!t.dummy) applyBlastLift(t, speed, SHIELD_PULSE_LIFT);
+  }
+}
+
 // 1刻みごと: 回復（ホスト・一人プレイ）と演出
 function updateMechShields(dt) {
   for (const m of mechs) {
     if (!(m.shieldMax > 0) && !m.shieldFx) continue;
+    if (m.shieldPulse > 0) {
+      m.shieldPulse -= dt;
+      if (m.shieldPulse <= 0) { m.shieldPulse = 0; releaseShieldPulse(m); }
+    }
     if (!m.isDestroyed && !netIsClient() && m.shield < m.shieldMax) {
       if (m.shieldDelay > 0) m.shieldDelay = Math.max(0, m.shieldDelay - dt);
       else m.shield = Math.min(m.shieldMax, m.shield + (m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME)) * dt);
@@ -35929,6 +35983,7 @@ function getMechShieldFx(m) {
     return sp;
   };
   m.shieldFx = { ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
+    wave: make(getSonicBoomTexture(), THREE.AdditiveBlending), pulse: -1, pulseAt: new THREE.Vector3(),   // pulse: 割れてからの秒数（-1 = 出ていない）
     prev: m.shield, flash: 0, regen: 0, spot: 0, dir: new THREE.Vector3(0, 0, 1) };
   return m.shieldFx;
 }
@@ -35941,11 +35996,72 @@ function noteShieldHit(m, dir) {
   if (dir && Math.hypot(dir.x, dir.z) > 1e-6) fx.dir.set(-dir.x, 0, -dir.z).normalize();
 }
 
+// 割れたときの見た目: 急に縮む（0〜SHIELD_PULSE_DELAY）→ 判定の半径まで一気に広がる → 薄れて散る
+const SHIELD_PULSE_GROW = 0.13;       // 広がりきるまで（秒）
+const SHIELD_PULSE_FADE = 0.42;       // 放ってから消えるまで（秒）
+const SHIELD_COLLAPSE_SIZE = 0.12;    // 縮みきった大きさ（シールドの半径の何倍）
+function updateShieldPulseFx(m, fx, dt) {
+  const before = fx.pulse, own = m.isLocal ? SHIELD_LOCAL_ALPHA_MUL : 1, r = MECH_PARAMS.SHIELD_RADIUS;
+  fx.pulse += dt;
+  const { ball, glow, wave } = fx;
+  if (fx.pulse < SHIELD_PULSE_DELAY) {   // 縮む: 赤 → 白熱
+    const u = fx.pulse / SHIELD_PULSE_DELAY, k = THREE.MathUtils.lerp(1.05, SHIELD_COLLAPSE_SIZE, u * u);
+    getShieldColor(0);
+    ball.material.color.copy(_shieldColor).lerp(_shieldWhite, u * u);
+    ball.material.opacity = 1;
+    glow.material.color.copy(ball.material.color);
+    glow.material.opacity = 0.3 + 0.7 * u;
+    ball.position.copy(getShieldCenter(m));
+    glow.position.copy(ball.position);
+    ball.scale.set(r * 2 * k, r * 2 * k, 1);
+    glow.scale.set(r * (0.8 + 1.2 * u), r * (0.8 + 1.2 * u), 1);
+    ball.visible = glow.visible = true;
+    wave.visible = false;
+    return;
+  }
+  if (before < SHIELD_PULSE_DELAY) {     // 放つ
+    fx.pulseAt.copy(getShieldCenter(m));
+    MechAudio.playShieldPulse();
+    const R = getShieldPulseRadius();
+    spawnRadialParticles(fx.pulseAt, R * 5, R * 8, bmHex('sky-300'), 30, 0.5, 0.16, 0.34, 1);    // 弾ける
+    spawnRadialParticles(fx.pulseAt, R * 0.8, R * 2.4, bmHex('sky-400'), 44, 0.26, 0.45, 0.9, 1);   // 霧になって残る
+    if (netIsClient()) noteShieldPulseOnClient(m, fx.pulseAt, R);
+  }
+  const t = fx.pulse - SHIELD_PULSE_DELAY, R = getShieldPulseRadius();
+  if (t >= SHIELD_PULSE_FADE) {
+    fx.pulse = -1;
+    ball.visible = glow.visible = wave.visible = false;
+    return;
+  }
+  const g = 1 - Math.pow(1 - Math.min(1, t / SHIELD_PULSE_GROW), 3), f = 1 - t / SHIELD_PULSE_FADE;
+  const size = 2 * THREE.MathUtils.lerp(r * SHIELD_COLLAPSE_SIZE, R, g) * (1 + 0.12 * (1 - f));   // 広がりきったあとも、わずかに膨らみながら薄れる
+  for (const sp of [ball, glow, wave]) { sp.position.copy(fx.pulseAt); sp.visible = true; }
+  ball.scale.set(size, size, 1);
+  ball.material.color.set(bmHex('sky-300')).lerp(_shieldWhite, f * f * 0.7);
+  ball.material.opacity = own * 0.85 * f * f;
+  wave.scale.set(size * 1.08, size * 1.08, 1);
+  wave.material.color.set(AREA_SONIC_BOOM_COLOR);
+  wave.material.opacity = own * f;
+  const h = Math.max(0, 1 - t / 0.16);
+  glow.scale.set(R * 2.2 * (0.5 + 0.5 * g), R * 2.2 * (0.5 + 0.5 * g), 1);
+  glow.material.color.copy(_shieldWhite);
+  glow.material.opacity = own * h * h;
+}
+const _shieldWhite = new THREE.Color(1, 1, 1);
+
+// 対人VS の参加側: ダメージと吹き飛びはホストから届く。自分が巻き込まれたときの手応えだけ、ここで出す
+function noteShieldPulseOnClient(m, at, R) {
+  if (m === mech || mech.isDestroyed) return;
+  if (Math.hypot(mech.pos.x - at.x, mech.pos.y + TORSO_CORE_Y - at.y, mech.pos.z - at.z) > R + mech.hitRadius) return;
+  triggerHitFeedback(MECH_PARAMS.SHIELD_PULSE_KNOCK / SHIELD_PULSE_CARRY.MECH);
+}
+
 function updateMechShieldFx(m, dt) {
   const fx = getMechShieldFx(m);
   if (m.isDestroyed) {
     fx.prev = 0; fx.flash = 0; fx.regen = 0; fx.spot = 0;
-    fx.ball.visible = fx.glow.visible = false;
+    if (fx.pulse >= 0) { updateShieldPulseFx(m, fx, dt); return; }   // 割れた直後に撃破されても、パルスは最後まで出す
+    fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
     return;
   }
   const cx = m.pos.x, cy = m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
@@ -35956,13 +36072,14 @@ function updateMechShieldFx(m, dt) {
   if (m.shield > fx.prev + 1e-6) fx.regen = SHIELD_REGEN_FADE;
   else if (m.shield < fx.prev - 1e-6) {
     fx.flash = Math.max(fx.flash, SHIELD_FLASH_TIME);
-    if (m.shield <= 0) {   // 割れた: 赤い破片が散る
-      const at = new THREE.Vector3(cx, cy, cz);
-      spawnRadialParticles(at, 6, 13, bmHex(SHIELD_EMPTY_COLOR), 22, 1.4, 0.22, 0.42, 1);
+    if (m.shield <= 0) {   // 割れた: 縮んでからパルスを放つ
+      fx.pulse = 0;
       if (m.isLocal) showActionFeedback(tx('fb.shield_down'), bmCss('red-500'));
     }
   }
   fx.prev = m.shield;
+  if (fx.pulse >= 0) { fx.flash = fx.spot = 0; updateShieldPulseFx(m, fx, dt); return; }
+  fx.wave.visible = false;
   const r = MECH_PARAMS.SHIELD_RADIUS;
   const ratio = m.shieldMax > 0 ? m.shield / m.shieldMax : 0;
   const f = fx.flash / SHIELD_FLASH_TIME;
@@ -35988,7 +36105,7 @@ function updateMechShieldFx(m, dt) {
 function disposeMechShieldFx(m) {
   const fx = m.shieldFx;
   if (!fx) return;
-  for (const sp of [fx.ball, fx.glow]) { scene.remove(sp); sp.material.dispose(); }
+  for (const sp of [fx.ball, fx.glow, fx.wave]) { scene.remove(sp); sp.material.dispose(); }
   m.shieldFx = null;
 }
 
@@ -43652,7 +43769,7 @@ const VIEWER_EFFECTS = [
   { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(TORSO_CORE_Y), 0, 1, 24)]] },
 
   { key: 'SHIELD_HIT', group: 'shield', dur: 1.0, motion: 'IDLE', shield: 1, at: [[0.1, vfShieldHit(0.15)], [0.3, vfShieldHit(0.15)], [0.5, vfShieldHit(0.15)]] },
-  { key: 'SHIELD_BREAK', group: 'shield', dur: 0.9, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
+  { key: 'SHIELD_BREAK', group: 'shield', dur: 1.2, size: 9, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
   { key: 'SHIELD_REGEN', group: 'shield', dur: 2.2, motion: 'IDLE', shield: 0,
     each: (t) => { const m = viewerFx.m; if (t > 0.1) m.shield = Math.min(m.shieldMax, m.shield + m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME) * SIM_DT); } },
 

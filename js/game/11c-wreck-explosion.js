@@ -72,9 +72,10 @@ function liftMech(m, lift, impactForce = Infinity) {
 }
 
 // target: 自機（playerAsTarget か mech）・敵ユニット（地上メカ・ドローン・ライバル機）。撃破された残骸も吹き飛ぶ
-function applyBlastLift(target, impactForce) {
+// liftSpeed: 上向きの速さを直接決めるとき（シールドのパルス）
+function applyBlastLift(target, impactForce, liftSpeed = 0) {
   if (!target) return;
-  const lift = THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
+  const lift = liftSpeed || THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
   if (target.isPlayerTarget || target === mech) {
     liftMech(mech, lift, impactForce || 0);
   } else if (target.kind === 'RIVAL') {

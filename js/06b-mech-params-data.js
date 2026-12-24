@@ -68,7 +68,10 @@ const MECH_PARAMS = {
   SHIELD_MAX: 400,
   SHIELD_RADIUS: 1.35,
   SHIELD_REGEN_DELAY: 4,
-  SHIELD_REGEN_TIME: 1.5
+  SHIELD_REGEN_TIME: 1.5,
+  SHIELD_PULSE_RADIUS_MUL: 2,
+  SHIELD_PULSE_DAMAGE: 100,
+  SHIELD_PULSE_KNOCK: 4
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -160,6 +163,9 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_MAX', label: 'シールドの最大値（次の出撃から）' },
     { key: 'SHIELD_RADIUS', label: 'シールドの半径（m、機体の動きが収まる大きさ）' },
     { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
-    { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' }
+    { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' },
+    { key: 'SHIELD_PULSE_RADIUS_MUL', label: '割れたときのパルスの半径（シールドの当たりの半径の何倍）' },
+    { key: 'SHIELD_PULSE_DAMAGE', label: 'パルスのダメージ' },
+    { key: 'SHIELD_PULSE_KNOCK', label: 'パルスで吹き飛ぶ距離のめやす（m、止まっているとき）' }
   ] }
 ];

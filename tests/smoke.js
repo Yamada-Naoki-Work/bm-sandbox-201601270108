@@ -2422,6 +2422,16 @@ async function openPage(browser, opts = {}) {
       out.tinyHp = await C.page.evaluate(() => ({ hp: mech.hp, dead: mech.isDestroyed, pct: document.getElementById('armorArcPct') ? document.getElementById('armorArcPct').textContent : null }));
       await H.page.evaluate(() => { netMatch.rival.hp = netMatch.rival.maxHp; });
       await run(6);
+      // シールドが割れたときのパルス: ホストが割れる → 参加側の自機が巻き込まれる。演出は両方、ダメージと吹き飛びはホストから届く
+      await H.page.evaluate(() => { const y = getGroundHeightAt(60, 60), o = netMatch.rival.mech; for (const m of [mech, o]) { m.vel.set(0, 0, 0); m.dropLocked = false; m.shieldPulse = 0; } mech.pos.set(60, y, 60); o.pos.set(62.6, y, 60); });
+      await run(48);
+      const at = (pg) => pg.evaluate(() => ({ x: mech.pos.x, z: mech.pos.z, sh: mech.shield, rs: netMatch.rival.mech.shield, rx: netMatch.rival.pos.x }));
+      const p0 = await at(C.page), q0 = await at(H.page);
+      await C.page.evaluate(() => { window.__pf = 0; const o = MechAudio.playShieldPulse; MechAudio.playShieldPulse = (...a) => { window.__pf++; return o.apply(MechAudio, a); }; });
+      await H.page.evaluate(() => { mech.shield = 5; damagePlayer(50, null, 0, new THREE.Vector3(0, 0, 1), null, 'crash'); });
+      await run(120);
+      const p1 = await at(C.page), q1 = await at(H.page);
+      out.pulse = { client: +(p1.x - p0.x).toFixed(2), host: +(q1.rx - q0.rx).toFixed(2), gap: +Math.abs(p1.x - q1.rx).toFixed(3), dmg: +(q0.rs - q1.rs).toFixed(1), fx: await C.page.evaluate(() => window.__pf), p0, q0 };
       const get = (pg) => pg.evaluate(() => {
         const btn = document.getElementById('netLogCopyBtn');
         const text = buildNetLogText();
@@ -2436,6 +2446,7 @@ async function openPage(browser, opts = {}) {
       out.after = await H.page.evaluate(() => ({ on: netLog.on, btn: !document.getElementById('netLogCopyBtn').hidden }));
       out.errors = H.errors.concat(C.errors);
     } catch (e) { out.fail = e.message; out.errors = H.errors.concat(C.errors); }
+    check('対人VS: シールドのパルスが参加側にも出て、両端末で同じだけ飛ぶ', !out.fail && out.pulse.fx === 1 && out.pulse.host > 3 && out.pulse.host < 5 && Math.abs(out.pulse.client - out.pulse.host) < 0.3 && out.pulse.gap < 0.1, out.fail || out.pulse);
     await H.ctx.close(); await C.ctx.close();
     if (process.env.BM_VERBOSE && out.h) console.log('48:', out.h.text.split('\n').slice(0, 40).join('\n'), '\n...\n', out.h.text.split('\n').filter((l) => / [HC] [XQDPEKWY] /.test(l)).slice(0, 20).join('\n'));
     const lines = (x) => (x && x.text ? x.text.split('\n') : []);
@@ -4536,6 +4547,44 @@ const L = r.lock;
     check('相棒の通話: ブースト、武器の名前・分類・最大射程、撃破されたら最後の言葉だけ', r.boost.join() === 'boost_low,boost_out' && /M-42.*\n.*アサルトライフル.*150m/.test(r.AR) && /SG-12.*\n.*40m/.test(r.SG) && /GM-08.*\n.*300m/.test(r.GR) && /ATR-99.*\n.*210m/.test(r.ATR) && r.down.join() === 'down', [r.boost, r.AR, r.SG, r.GR, r.ATR, r.down]);
     check('通話: 全部の言葉が2行に収まり、罫線が本文の幅に合わせて伸びる', !r.wide.length && !r.rule.length && !r.missing.length && r.range[1] > r.range[0] * 2, [r.wide, r.rule, r.missing, r.range]);
     check('相棒の通話: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 76. シールドが割れたときのパルス: 縮む→放つ、本人以外の全ユニットにダメージと約4mの吹き飛び ---
+  if (want('76')) {
+    const { page, errors, ctx } = await openPage(browser, { shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}, P = new THREE.Vector3(0, 0, 1), Z = 60;
+      const fresh = (mode = 'DUEL') => { startMode(mode, { seed: 9 }); window.__step(5); enemyAttackEnabled = false; autoFire = false; mech.dropLocked = false; const y = getGroundHeightAt(60, Z); mech.pos.set(60, y, Z); mech.vel.set(0, 0, 0); return y; };
+      const brk = () => damagePlayer(9999, null, 0, P);
+      const place = (e, x) => { e.pos.set(x, getGroundHeightAt(x, Z), Z); e.vel.set(0, 0, 0); if (e.mech) { e.mech.dropLocked = false; e.netControlled = true; } };
+      const rivalRun = (gap, prep) => { fresh(); const e = enemies.find((u) => u.mech); place(e, 60 + gap); window.__step(20); place(e, 60 + gap); if (prep) prep(e); const x0 = e.pos.x, s0 = e.mech.shield, h0 = e.hp, my = [mech.pos.x, mech.hp]; brk(); window.__step(6); const early = s0 - e.mech.shield + h0 - e.hp; let x1 = e.pos.x; for (let i = 0; i < 90; i++) { window.__step(1); x1 = Math.min(x1, e.pos.x); } return { early, dmg: s0 - e.mech.shield + h0 - e.hp, armor: h0 - e.hp, move: +(e.pos.x - Math.min(x0, x1)).toFixed(2), self: [Math.abs(mech.pos.x - my[0]) < 0.05, mech.hp === my[1]] }; };
+      out.rival = rivalRun(2.6); out.far = rivalRun(4.4); out.edge = rivalRun(3.8);
+      out.charge = rivalRun(3.6, (e) => { e.vel.x = -20; });
+      out.bare = rivalRun(2.6, (e) => { e.mech.shield = 0; e.mech.shieldDelay = 99; });
+      // 連鎖: 相手のシールドも割れると、相手のパルスが返ってくる（1回ずつで止まる）
+      { fresh(); const e = enemies.find((u) => u.mech); place(e, 62.6); window.__step(2); place(e, 62.6); e.mech.shield = 50; let n = 0; const o = releaseShieldPulse; releaseShieldPulse = (m) => { n++; o(m); }; const h = mech.hp; brk(); window.__step(60); releaseShieldPulse = o; out.chain = [n, h - mech.hp]; }
+      // 地上の敵メカ・ドローン
+      const run = (k, on) => {
+        fresh('TEST'); const e = enemies.find((u) => (k === 'DRONE' ? u.kind === 'DRONE' : u.kind !== 'DRONE' && !u.mech)); if (!e) return null;
+        for (const u of enemies) if (u !== e && !u.mech) u.pos.set(-60, u.pos.y, -60);
+        e.homeX = 62.6; e.homeZ = Z; e.patrolR = 0; place(e, 62.6);
+        if (k === 'DRONE') { mech.pos.y += 8; e.pos.y = mech.pos.y; }
+        const h0 = e.hp, path = []; if (on) mech.shieldPulse = 0.001; for (let i = 0; i < 90; i++) { window.__step(1); path.push([e.pos.x, e.pos.z]); }
+        return { dmg: h0 - e.hp, path };
+      };
+      for (const k of ['GROUND', 'DRONE']) { const a = run(k, true), b = run(k, false); out[k] = a && b && { dmg: a.dmg, peak: +Math.max(...a.path.map((p, i) => Math.hypot(p[0] - b.path[i][0], p[1] - b.path[i][1]))).toFixed(2) }; }
+      // 見た目: 縮む → 範囲の半径まで広がる → 消える
+      { fresh(); window.__step(5); const fx = mech.shieldFx, a = []; brk(); for (let i = 0; i < 45; i++) { window.__step(1); a.push(fx.ball.visible ? fx.ball.scale.x / 2 : 0); } out.fx = { first: a[0], min: Math.min(...a.slice(0, 8)), max: Math.max(...a), end: a[44], R: getShieldPulseRadius() }; }
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    const near4 = (x) => x > 3.2 && x < 4.8;
+    check('パルス: 縮んだあとに放ち、本人以外にダメージ。触れない距離には届かない', !r.err && r.rival.early === 0 && r.rival.dmg === 100 && r.rival.armor === 0 && r.bare.armor === 100 && r.edge.dmg === 100 && r.far.dmg === 0 && r.rival.self.every(Boolean), r);
+    check('パルス: 止まっている機体・突っ込んでくる機体とも約4m飛ぶ', !r.err && near4(r.rival.move) && near4(r.charge.move), r);
+    check('パルス: 地上の敵メカ・ドローンにも効く', !r.err && r.GROUND && r.DRONE && r.GROUND.dmg === 100 && r.DRONE.dmg === 100 && near4(r.GROUND.peak) && near4(r.DRONE.peak), r);
+    check('パルス: 相手のシールドも割れたら相手のパルスが返り、1回ずつで止まる', !r.err && r.chain.join() === '2,100', r);
+    check('パルス: 急に縮み、判定の半径まで広がって消える', !r.err && r.fx.first > 1.2 && r.fx.min < 0.6 && r.fx.max >= r.fx.R && r.fx.max < r.fx.R * 1.15 && r.fx.end === 0, r);
+    check('パルス: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

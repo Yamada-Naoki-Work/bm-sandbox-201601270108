@@ -1,3 +1,7 @@
+Ver.1.02.00327.20261224_14-11-23
+- When a shield breaks, it collapses quickly and then releases a pulse.
+- The pulse damages and knocks back every nearby unit, friend or foe, except the unit whose shield broke. It reaches twice the shield radius and pushes a standing unit about 4 m.
+
 Ver.1.02.00326.20261224_14-08-23
 - Tokyo (prototype): a few high-rises (10 to 18 stories) now stand among the small buildings, inside the area and in the surrounding city.
 - A broken Tokyo Skytree, folded over just above its first observation deck, stands in the distance to the north, beyond the main avenue. A few red warning lights are still on. It is scenery only.

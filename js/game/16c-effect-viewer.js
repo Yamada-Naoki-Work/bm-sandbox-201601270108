@@ -69,7 +69,7 @@ const VIEWER_EFFECTS = [
   { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(TORSO_CORE_Y), 0, 1, 24)]] },
 
   { key: 'SHIELD_HIT', group: 'shield', dur: 1.0, motion: 'IDLE', shield: 1, at: [[0.1, vfShieldHit(0.15)], [0.3, vfShieldHit(0.15)], [0.5, vfShieldHit(0.15)]] },
-  { key: 'SHIELD_BREAK', group: 'shield', dur: 0.9, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
+  { key: 'SHIELD_BREAK', group: 'shield', dur: 1.2, size: 9, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
   { key: 'SHIELD_REGEN', group: 'shield', dur: 2.2, motion: 'IDLE', shield: 0,
     each: (t) => { const m = viewerFx.m; if (t > 0.1) m.shield = Math.min(m.shieldMax, m.shield + m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME) * SIM_DT); } },
 

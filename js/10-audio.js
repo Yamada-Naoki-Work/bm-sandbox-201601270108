@@ -120,6 +120,12 @@ const MechAudio = (() => {
     playHit() {
       playTone('triangle', 980, 420, 0.05, 0.06);
     },
+    // シールドが割れる: 縮むあいだの吸い込む音 → 放出の破裂音（11g-shield.js）
+    playShieldPulse() {
+      playTone('sawtooth', 220, 1400, 0.12, 0.07);
+      playNoise('bandpass', 1800, 0.8, 0.28, 0.2, 0.12);
+      playTone('sine', 190, 38, 0.38, 0.22, 0.12);
+    },
     playExplosion() {
       playNoise('lowpass', 520, 0.8, 0.38, 0.20);
       playTone('sawtooth', 120, 32, 0.36, 0.16);
