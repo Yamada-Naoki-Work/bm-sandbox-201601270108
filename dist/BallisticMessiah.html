@@ -753,6 +753,11 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   color: rgb(var(--c-sky-200));
   animation: menuLoadingBlink 1.2s ease-in-out infinite;
 }
+.menu-loading-pct { min-width: 3em; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; color: rgb(var(--c-sky-200)); }
+.menu-loading-pct:empty { display: none; }
+.menu-loading.failed { cursor: pointer; }
+.menu-loading.failed .menu-loading-ring { display: none; }
+.menu-loading.failed .menu-loading-text { animation: none; letter-spacing: 0.04em; text-decoration: underline; }
 @keyframes menuLoadingSpin { to { transform: rotate(360deg); } }
 @keyframes menuLoadingBlink { 50% { opacity: 0.45; } }
 .main-menu-overlay button[data-wait-load]:disabled {
@@ -2939,6 +2944,7 @@ body.killcam .reticle-box { visibility: hidden; }
         <div class="menu-loading" id="menuLoading" role="status" aria-live="polite">
           <span class="menu-loading-ring" aria-hidden="true"></span>
           <span class="menu-loading-text" data-i18n="menu.loading">NOW LOADING…</span>
+          <span class="menu-loading-pct" id="menuLoadingPct"></span>
         </div>
         <div class="main-menu-buttons">
           <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn" disabled data-wait-load>
@@ -3850,7 +3856,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00388.20261225_02-14-09</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00389.20261225_02-20-29</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4355,6 +4361,7 @@ const BM_TEXTS = {
     'menu.duel.desc': '同じ性能のライバル機と一騎打ち',
     'menu.duel.title': '1VS1',
     'menu.home_btn': 'ホーム画面に追加',
+    'menu.load_failed': '通信が不安定です。タップで読み込み直す',
     'menu.loading': 'NOW LOADING…',
     'menu.m120.desc': '120秒で撃破数を競う（被撃破 -10秒）',
     'menu.m120.title': '120秒モード',
@@ -5263,6 +5270,7 @@ const BM_TEXTS = {
     'menu.duel.desc': 'One-on-one with an equal rival',
     'menu.duel.title': '1VS1',
     'menu.home_btn': 'Add to Home Screen',
+    'menu.load_failed': 'Connection is unstable. Tap to reload',
     'menu.loading': 'NOW LOADING…',
     'menu.m120.desc': 'Score kills in 120 s (-10 s per death)',
     'menu.m120.title': '120-Second Mode',
@@ -5776,7 +5784,7 @@ const BM_TEXT_SECTIONS = [
   ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
-  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
+  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
@@ -8642,14 +8650,18 @@ document.addEventListener('DOMContentLoaded', () => {
 // 起動時に公開版の最新バージョン（version.json、build.py が書き出す）を調べ、表示中の版と違えば最新版を読み直す
 //  - ブラウザやホーム画面アプリが古い index.html を覚えていても、最新版で始められるようにする
 //  - 読み直しは、URL に ?r=<最新バージョン> を付けて開き直す（キャッシュされた古いページを避けるため）。読み込み後に URL から外す
-//  - 同じ版へは1回しか読み直さない（キャッシュがまだ古いままのときに読み直しを繰り返さないため）
+//  - 同じ版へは VERSION_RELOAD_MAX 回までしか読み直さない（キャッシュがまだ古いままのときに読み直しを繰り返さないため）
+//  - ゲーム本体（js/90-boot.js）は、起動時のこの確認が済むまで読み込みを始めない（versionCheckReady）。
+//    公開の直後に古い index.html で始めると、新旧のファイルが混ざって画面が真っ黒になる・読み込みの途中で読み直しが割り込む
 //  - ホーム画面アプリは閉じずに戻ってくることが多いので、メインメニューを表示中に画面へ戻ってきたときも調べる（プレイ中は調べない）
 //  - 単一HTML版（file:// で開く）や、version.json が取れないときは何もしない
-// 主な定義: checkLatestVersion
+// 主な定義: checkLatestVersion, versionCheckReady
 // ============================================================================
 'use strict';
 
 const VERSION_CHECK_RELOADED_KEY = 'bm.versionReloadedTo';
+const VERSION_RELOAD_MAX = 2;
+const VERSION_CHECK_WAIT_MS = 4000;     // 返事がこれより遅ければ、待たずに今の版で始める
 
 function getRunningVersion() {
   const el = document.getElementById('buildVersionFooter');
@@ -8667,28 +8679,38 @@ function getRunningVersion() {
   } catch (_) {}
 })();
 
+// 読み直しを始めたら true
 async function checkLatestVersion() {
-  if (!/^https?:$/.test(window.location.protocol)) return;
+  if (!/^https?:$/.test(window.location.protocol)) return false;
   const running = getRunningVersion();
-  if (!running) return;
+  if (!running) return false;
   let latest = '';
   try {
     const res = await fetch(`version.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return;
+    if (!res.ok) return false;
     const j = await res.json();
     latest = String(j && j.version || '').trim();
-  } catch (_) { return; }
-  if (!latest || latest === running) return;
-  let already = '';
-  try { already = sessionStorage.getItem(VERSION_CHECK_RELOADED_KEY) || ''; } catch (_) {}
-  if (already === latest) return;   // この版へは読み直し済み（まだ古いページが返ってくる）
-  try { sessionStorage.setItem(VERSION_CHECK_RELOADED_KEY, latest); } catch (_) {}
+  } catch (_) { return false; }
+  if (!latest || latest === running) return false;
+  let n = 0;
+  try {
+    const [to, times] = (sessionStorage.getItem(VERSION_CHECK_RELOADED_KEY) || '').split('|');
+    if (to === latest) n = Number(times) || 1;
+    if (n >= VERSION_RELOAD_MAX) return false;   // この版へは読み直し済み（まだ古いページが返ってくる）
+    sessionStorage.setItem(VERSION_CHECK_RELOADED_KEY, `${latest}|${n + 1}`);
+  } catch (_) { return false; }                  // 回数を覚えられない環境では、繰り返さないよう読み直さない
   const u = new URL(window.location.href);
-  u.searchParams.set('r', latest);
+  u.searchParams.set('r', n ? `${latest}-${n + 1}` : latest);   // 2回目は別の URL にする（1回目の古い返事を使わない）
   window.location.replace(u.toString());
+  return true;
 }
 
-checkLatestVersion();
+// 起動時の確認。このまま始めてよくなったら済む（読み直すときは済まない）
+const versionCheckReady = new Promise((go) => {
+  let reloading = false;
+  const timer = setTimeout(() => { if (!reloading) go(); }, VERSION_CHECK_WAIT_MS);
+  checkLatestVersion().catch(() => false).then((r) => { reloading = r; clearTimeout(timer); if (!r) go(); });
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   const menu = document.getElementById('mainMenuOverlay');
@@ -50079,11 +50101,53 @@ function getBuildCacheKey() {
   return el ? encodeURIComponent(el.textContent.trim()) : '';
 }
 
+function getGamePartUrl(url) {
+  const key = getBuildCacheKey();
+  return key ? `${url}?v=${key}` : url;
+}
+
+// 先に全パートをまとめて取り寄せる（ブラウザのキャッシュに入れるだけ。実行は loadGamePart が順番に行う）。
+// 1本ずつだと往復の待ちが本数ぶん重なり、1本でも返事が止まるといつまでも終わらない。止まったものは切ってやり直す
+const PART_FETCH_STALL_MS = 10000;    // 1回の取り寄せを待つ時間
+const PART_FETCH_TRIES = 4;
+async function fetchGamePart(url) {
+  for (let i = 1; ; i++) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), PART_FETCH_STALL_MS * i);
+    try {
+      const res = await fetch(getGamePartUrl(url), { signal: ac.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await res.arrayBuffer();
+      return;
+    } catch (err) {
+      if (i >= PART_FETCH_TRIES) throw new Error(`Network error: ${url} (${err && err.message})`);
+      await new Promise((go) => setTimeout(go, 400 * i));
+    } finally { clearTimeout(timer); }
+  }
+}
+async function prefetchGameParts() {
+  if (!/^https?:$/.test(window.location.protocol)) return;    // file:// では fetch できない（1本ずつ読む）
+  let done = 0;
+  showLoadProgress(0);
+  await Promise.all(GAME_PARTS.map((url) => fetchGamePart(url).then(() => showLoadProgress(++done / GAME_PARTS.length))));
+}
+function showLoadProgress(k) {
+  const el = document.getElementById('menuLoadingPct');
+  if (el) el.textContent = `${Math.floor(k * 100)}%`;
+}
+// 通信が続かず読み込めなかった: 押すとやり直せるようにする
+function showLoadFailed() {
+  const box = document.getElementById('menuLoading');
+  if (!box) return;
+  box.classList.add('failed');
+  box.querySelector('.menu-loading-text').textContent = tx('menu.load_failed');
+  showLoadProgress(0); document.getElementById('menuLoadingPct').textContent = '';
+  box.addEventListener('click', () => window.location.reload(), { once: true });
+}
+
 function loadGamePart(url) {
   return new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    const key = getBuildCacheKey();
-    sc.src = key ? `${url}?v=${key}` : url;
+    sc.src = getGamePartUrl(url);
     sc.onload = () => resolve();
     sc.onerror = () => reject(new Error(`Network error: ${url}`));
     document.head.appendChild(sc);
@@ -50097,6 +50161,15 @@ async function loadGameParts() {
   const onError = (ev) => {
     if (!failure) failure = ev && ev.error ? ev.error : new Error(ev && ev.message ? ev.message : 'script error');
   };
+  if (!document.getElementById('bm-game-bundle')) {
+    await versionCheckReady;     // 新しい版が出ていれば、ここから先へは進まずに読み直す（17-version-check.js）
+    try { await prefetchGameParts(); } catch (err) {
+      showLoadFailed();
+      if (typeof window.__BM_PUSH_ERROR_LOG__ === 'function') window.__BM_PUSH_ERROR_LOG__('load failed', err.message, true);   // 記録だけ。エラー画面はボタンに重なるので出さない
+      err.alreadyReported = true;
+      throw err;
+    }
+  }
   window.addEventListener('error', onError);
   try {
     const bundle = document.getElementById('bm-game-bundle');

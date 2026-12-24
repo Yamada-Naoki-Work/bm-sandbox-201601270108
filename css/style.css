@@ -734,6 +734,11 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   color: rgb(var(--c-sky-200));
   animation: menuLoadingBlink 1.2s ease-in-out infinite;
 }
+.menu-loading-pct { min-width: 3em; font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; color: rgb(var(--c-sky-200)); }
+.menu-loading-pct:empty { display: none; }
+.menu-loading.failed { cursor: pointer; }
+.menu-loading.failed .menu-loading-ring { display: none; }
+.menu-loading.failed .menu-loading-text { animation: none; letter-spacing: 0.04em; text-decoration: underline; }
 @keyframes menuLoadingSpin { to { transform: rotate(360deg); } }
 @keyframes menuLoadingBlink { 50% { opacity: 0.45; } }
 .main-menu-overlay button[data-wait-load]:disabled {

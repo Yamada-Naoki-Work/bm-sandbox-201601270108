@@ -1,3 +1,7 @@
+Ver.1.02.00389.20261225_02-20-29
+- Fixed: starting the game right after an update could mix old and new files, which left the screen black, or restart the page in the middle of loading. The latest version is now checked before the game files are read.
+- Loading: all game files are fetched in parallel with a percentage; a file that stops responding is cut off and retried, and if loading still fails the menu says so and can be tapped to reload.
+
 Ver.1.02.00388.20261225_02-14-09
 - Sound effects rebuilt from real recordings (all CC0): gunshots, cannon fire, explosions, a rocket engine and heavy steel impacts, layered per sound. Replaces the fully synthesized effects for weapons, explosions, thrusters, landings, anchor, melee, hits and most ambient events.
 - 1 to 4 takes per sound with slight pitch changes, so repeated sounds differ. Heavy sounds push down whatever is still ringing. Effects dip slightly while Shion speaks.

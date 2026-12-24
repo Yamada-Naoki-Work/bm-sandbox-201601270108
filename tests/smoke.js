@@ -5269,6 +5269,41 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 102. 起動の読み込み: 版が古ければ本体を読む前に読み直す・返事の止まったファイルはやり直す・だめなら押してやり直せる ---
+  if (want('102')) {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const page = await ctx.newPage(), errors = [], hits = {}, fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
+    let mode = 'stale', index = 0, partsBeforeReload = 0;
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => { window.BM_SKIP_INTRO = true; try { localStorage.setItem('bm.pilotProfile.v1', JSON.stringify({ pilot: 'テスト', mech: 'メサイア', emblem: 0 })); } catch (_) {} const s = window.setTimeout; window.setTimeout = (f, ms, ...a) => s(f, ms >= 10000 ? ms / 20 : ms, ...a); });
+    await page.route('**/*', async (rt) => {
+      const u = new URL(rt.request().url()), f = u.pathname === '/' ? '/index.html' : u.pathname, type = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css', '.json': 'application/json' }[path.extname(f)] || 'application/octet-stream';
+      const ok = (body) => rt.fulfill({ contentType: type, headers: { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'max-age=600' }, body });
+      if (/three/.test(f) && process.env.THREE_JS && !f.startsWith('/js/')) return ok(fs.readFileSync(process.env.THREE_JS));
+      if (u.hostname !== 'bm.test') return rt.abort();
+      hits[f] = (hits[f] || 0) + 1;
+      if (f === '/index.html') index++;
+      if (f === '/version.json' && mode === 'stale') return ok('{"version":"Ver.9.99"}');
+      if (/js.game/.test(f) && mode === 'stale') partsBeforeReload++;
+      if (f === '/js/game/11-combat.js' && ((mode === 'stall' && hits[f] === 1) || mode === 'dead')) return;      // 返事をしない
+      const p = path.join(root, f);
+      return fs.existsSync(p) ? ok(fs.readFileSync(p)) : rt.fulfill({ status: 404, body: '' });
+    });
+    const loaded = () => page.waitForFunction(() => !document.getElementById('mainMenuOverlay').classList.contains('is-loading'), null, { timeout: 60000 });
+    await page.goto('http://bm.test/').catch(() => {});
+    await loaded(); const stale = [index, partsBeforeReload > 0];                    // 2回読み直しても古いまま → 今の版で始める
+    mode = 'stall'; delete hits['/js/game/11-combat.js']; await page.goto('about:blank'); await page.goto('http://bm.test/?a=1'); await loaded();
+    const stall = await page.evaluate(() => [typeof stepFrame === 'function', document.getElementById('menuLoadingPct').textContent]);
+    mode = 'dead'; await page.goto('about:blank'); await page.goto('http://bm.test/?a=2');
+    await page.waitForSelector('#menuLoading.failed', { timeout: 60000 });
+    const shown = await page.textContent('.menu-loading-text'); mode = 'ok';
+    await page.click('#menuLoading'); await loaded().catch(() => {}); const again = await page.evaluate(() => typeof stepFrame === 'function');
+    check('起動: 公開中の版と違うときは、本体を読む前に読み直す（2回まで。繰り返さない）', stale[0] === 3 && stale[1], stale);
+    check('起動: 返事の止まったファイルは切ってやり直し、最後まで読み込む', stall[0] && stall[1] === '100%', stall);
+    check('起動: どうしても読めないときは知らせ、押すと読み込み直せる', /読み込み直す/.test(shown) && again, { shown, again });
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

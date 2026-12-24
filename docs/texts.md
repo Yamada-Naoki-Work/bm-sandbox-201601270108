@@ -68,6 +68,7 @@
 |---|---|---|
 | menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
 | menu.loading | NOW LOADING… | NOW LOADING… |
+| menu.load_failed | 通信が不安定です。タップで読み込み直す | Connection is unstable. Tap to reload |
 | menu.more | 共有・その他 | Share & more |
 | menu.pilot_btn | アクター登録 | Actor registration |
 | menu.home_btn | ホーム画面に追加 | Add to Home Screen |

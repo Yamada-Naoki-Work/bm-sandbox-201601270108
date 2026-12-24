@@ -87,11 +87,53 @@ function getBuildCacheKey() {
   return el ? encodeURIComponent(el.textContent.trim()) : '';
 }
 
+function getGamePartUrl(url) {
+  const key = getBuildCacheKey();
+  return key ? `${url}?v=${key}` : url;
+}
+
+// 先に全パートをまとめて取り寄せる（ブラウザのキャッシュに入れるだけ。実行は loadGamePart が順番に行う）。
+// 1本ずつだと往復の待ちが本数ぶん重なり、1本でも返事が止まるといつまでも終わらない。止まったものは切ってやり直す
+const PART_FETCH_STALL_MS = 10000;    // 1回の取り寄せを待つ時間
+const PART_FETCH_TRIES = 4;
+async function fetchGamePart(url) {
+  for (let i = 1; ; i++) {
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), PART_FETCH_STALL_MS * i);
+    try {
+      const res = await fetch(getGamePartUrl(url), { signal: ac.signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await res.arrayBuffer();
+      return;
+    } catch (err) {
+      if (i >= PART_FETCH_TRIES) throw new Error(`Network error: ${url} (${err && err.message})`);
+      await new Promise((go) => setTimeout(go, 400 * i));
+    } finally { clearTimeout(timer); }
+  }
+}
+async function prefetchGameParts() {
+  if (!/^https?:$/.test(window.location.protocol)) return;    // file:// では fetch できない（1本ずつ読む）
+  let done = 0;
+  showLoadProgress(0);
+  await Promise.all(GAME_PARTS.map((url) => fetchGamePart(url).then(() => showLoadProgress(++done / GAME_PARTS.length))));
+}
+function showLoadProgress(k) {
+  const el = document.getElementById('menuLoadingPct');
+  if (el) el.textContent = `${Math.floor(k * 100)}%`;
+}
+// 通信が続かず読み込めなかった: 押すとやり直せるようにする
+function showLoadFailed() {
+  const box = document.getElementById('menuLoading');
+  if (!box) return;
+  box.classList.add('failed');
+  box.querySelector('.menu-loading-text').textContent = tx('menu.load_failed');
+  showLoadProgress(0); document.getElementById('menuLoadingPct').textContent = '';
+  box.addEventListener('click', () => window.location.reload(), { once: true });
+}
+
 function loadGamePart(url) {
   return new Promise((resolve, reject) => {
     const sc = document.createElement('script');
-    const key = getBuildCacheKey();
-    sc.src = key ? `${url}?v=${key}` : url;
+    sc.src = getGamePartUrl(url);
     sc.onload = () => resolve();
     sc.onerror = () => reject(new Error(`Network error: ${url}`));
     document.head.appendChild(sc);
@@ -105,6 +147,15 @@ async function loadGameParts() {
   const onError = (ev) => {
     if (!failure) failure = ev && ev.error ? ev.error : new Error(ev && ev.message ? ev.message : 'script error');
   };
+  if (!document.getElementById('bm-game-bundle')) {
+    await versionCheckReady;     // 新しい版が出ていれば、ここから先へは進まずに読み直す（17-version-check.js）
+    try { await prefetchGameParts(); } catch (err) {
+      showLoadFailed();
+      if (typeof window.__BM_PUSH_ERROR_LOG__ === 'function') window.__BM_PUSH_ERROR_LOG__('load failed', err.message, true);   // 記録だけ。エラー画面はボタンに重なるので出さない
+      err.alreadyReported = true;
+      throw err;
+    }
+  }
   window.addEventListener('error', onError);
   try {
     const bundle = document.getElementById('bm-game-bundle');
