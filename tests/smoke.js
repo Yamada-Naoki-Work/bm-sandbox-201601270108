@@ -4725,8 +4725,8 @@ const L = r.lock;
     await ctx.close();
   }
 
-  // --- 82. 近接攻撃（11h-melee.js）: タップした向きに固定、視点は追う、刃が届く前のブースト移動で避けられる ---
-  if (want('82')) {
+  // --- 85. 近接攻撃（11h-melee.js）: タップした向きに固定、視点は追う、刃が届く前のブースト移動で避けられる ---
+  if (want('85')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {
       const out = {};
@@ -4757,6 +4757,21 @@ const L = r.lock;
       out.rivalHit = run(8, -1, { rival: true }); out.rivalMiss = run(8, 0.25, { rival: true });
       // 対人VS の参加側の相手機: 動きだけ出て、ダメージは入らない
       { rm.melee = null; const h = mech.hp; mirrorMeleeAttack(rm, 'LEFT'); __step(20); out.mirror = [Boolean(rm.melee)]; __step(60); out.mirror.push(rm.melee === null, mech.hp === h); }
+      // ライバル機の AI: 見てから横へ避ける。片側が壁なら空いている側へ。気づかなければ当たる。敵の攻撃 OFF では動かない
+      const P = MECH_PARAMS, keep = [P.RIVAL_DODGE_CHANCE, P.RIVAL_REACT_MIN, P.RIVAL_REACT_MAX]; mech.equippedArms.LEFT = 'BL';
+      const ai = (chance, react, o = {}) => {
+        P.RIVAL_DODGE_CHANCE = chance; P.RIVAL_REACT_MIN = P.RIVAL_REACT_MAX = react;
+        run(8, -1); __step(60); rm.lock.lockedTarget = null; mech.melee = null; e.netControlled = false; enemyAttackEnabled = !o.off; e.dodge = null; e.decideTimer = 9;
+        for (const m of [mech, rm]) { m.state = 'IDLE'; m.vel.set(0, 0, 0); m.boostGauge = 100; m.overheated = false; }
+        mech.pos.set(60, 0, 70); rm.pos.set(60, 0, 62); mech.yaw = 0; rm.yaw = Math.PI; mech.lock.lockedTarget = e; mech.lock.left = createArmLockState(); rm.lock.left.reloadTimer = rm.lock.right.reloadTimer = 99; e.hp = e.maxHp;
+        const wall = o.wall && { x: 60 + o.wall * 6, z: 62, w: 2, h: 12, d: 10, baseY: 0, topY: 12, halfW: 1, halfD: 5, isWaistHigh: false }; if (wall) obstacles.push(wall);
+        const rnd = simRandom; if (o.wall) simRandom = () => 0.5;      // 後退を選ばせない
+        queueMechCommand(mech, { type: 'TAP' }); let at = -1; for (let i = 0; i < 40; i++) { __step(1); if (at < 0 && rm.vel.length() > 5) at = i; }
+        simRandom = rnd; if (wall) obstacles.pop();
+        const q = { hit: e.hp < e.maxHp, at, x: +(rm.pos.x - 60).toFixed(1) }; e.netControlled = true; enemyAttackEnabled = false; return q;
+      };
+      out.ai = { dodge: ai(1, 0.2), late: ai(1, 0.53), blind: ai(0, 0.2), off: ai(1, 0.2, { off: true }), right: ai(1, 0.2, { wall: 1 }), left: ai(1, 0.2, { wall: -1 }) };
+      [P.RIVAL_DODGE_CHANCE, P.RIVAL_REACT_MIN, P.RIVAL_REACT_MAX] = keep;
       const k = MECH_PARAMS.MELEE_WINDUP; MECH_PARAMS.MELEE_WINDUP = 0.8; out.slow = run(8, -1); MECH_PARAMS.MELEE_WINDUP = k;
       return out;
     });
@@ -4767,6 +4782,8 @@ const L = r.lock;
     check('近接: パイルバンカーも同じ（0.42秒後に当たる・横移動で避けられる）', r.pile[0].dmg > 0 && r.pile[0].hit >= 23 && r.pile[0].hit <= 29 && r.pile[1].dmg === 0, r.pile);
     check('近接: 相手の攻撃も同じ（当たる・避けられる）', r.rivalHit.dmg > 0 && r.rivalMiss.dmg === 0 && r.rivalMiss.body < 0.01, { h: r.rivalHit, m: r.rivalMiss });
     check('近接: 対人VS の参加側では、相手機の動きだけ出てダメージは入らない', r.mirror.every(Boolean), r.mirror);
+    check('近接: ライバル機は見てから避ける（反応 0.2秒で避け、遅すぎる・気づかないと当たる。敵の攻撃 OFF では動かない）', !r.ai.dodge.hit && r.ai.dodge.at >= 11 && r.ai.dodge.at <= 16 && r.ai.late.hit && r.ai.blind.hit && r.ai.off.hit, r.ai);
+    check('近接: ライバル機は壁の無い側へ避ける', r.ai.right.x < -3 && !r.ai.right.hit && r.ai.left.x > 3 && !r.ai.left.hit, r.ai);
     check('近接: MELEE_WINDUP を延ばすと、当たるのも遅くなる', r.slow.dmg > 0 && r.slow.hit >= 46, r.slow);
     check('近接: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

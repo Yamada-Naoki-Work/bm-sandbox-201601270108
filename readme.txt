@@ -1,3 +1,7 @@
+Ver.1.02.00353.20261224_19-54-24
+- The rival mech now watches for your melee attacks and boosts out of the way, sideways into open space or sometimes backward. It can fail to notice, react too late, or be out of boost.
+- New parameters: RIVAL_DODGE_CHANCE, RIVAL_REACT_MIN, RIVAL_REACT_MAX.
+
 Ver.1.02.00352.20261224_19-40-16
 - New cover motion: the mech presses the back of one shoulder against the cover, turns its chest slightly toward the camera and watches what is beyond the cover. The shoulder depends on which side of the screen the mech is shown (left side: left shoulder, right side: right shoulder).
 - Shooting from cover: only the arm that fires is raised over the top of the cover, and it is pulled back after the shots. Arms with melee weapons stay hidden. On tall cover the forearm is turned over so the gun rests above the edge.

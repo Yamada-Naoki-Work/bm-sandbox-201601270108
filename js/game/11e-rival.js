@@ -175,6 +175,37 @@ function updateRivalLock(e, dt, target, dist) {
   }
 }
 
+// 近接攻撃を見て避ける（一人プレイのライバル機だけ）。攻撃1回につき、気づくかどうかと反応の遅さを1度だけ決める。
+// 避け方はプレイヤーと同じフリック: 空いている側へ横スライド、ときどき後退。返り値 true のあいだは、ほかの動きを決めない
+const RIVAL_DODGE_ROOM = 9;              // 横へ避けるのに要る広さ（m）
+function updateRivalDodge(e, dt) {
+  const m = e.mech, a = mech.melee, d = e.dodge;
+  if (!a || a.target !== e || !isMeleeAttacking(mech)) { e.dodge = null; return false; }
+  if (!d || d.attack !== a) {
+    const seen = simRandom() < MECH_PARAMS.RIVAL_DODGE_CHANCE;
+    const wait = MECH_PARAMS.RIVAL_REACT_MIN + (MECH_PARAMS.RIVAL_REACT_MAX - MECH_PARAMS.RIVAL_REACT_MIN) * simRandom();
+    e.dodge = { attack: a, wait, back: simRandom() < 0.2, done: !seen };
+    return true;
+  }
+  if (d.done) return true;
+  d.wait -= dt;
+  if (d.wait > 0) return true;
+  d.done = true;
+  if (m.overheated || m.boostGauge <= RIVAL_BOOST_RESERVE || isMeleeAttacking(m)) return true;   // 息切れ・自分も斬りかかっている途中は避けられない
+  // 左右の空き（壁・マップの端まで）
+  const room = (s) => {
+    const x = m.pos.x + Math.cos(m.yaw) * s * RIVAL_DODGE_ROOM, z = m.pos.z - Math.sin(m.yaw) * s * RIVAL_DODGE_ROOM, y = m.pos.y + MESSIAH_CORE_Y;
+    if (isOutsideArena(x, z, 3)) return 0;
+    const t = segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, x, y, z);
+    return t === null ? 1 : t;
+  };
+  const r = room(1), l = room(-1), side = Math.abs(r - l) > 0.05 ? (r > l ? 1 : -1) : e.slideSign;
+  if (d.back || Math.max(r, l) < 0.5) queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });
+  else { queueMechCommand(m, { type: 'FLICK', dx: 90 * side, dy: 0 }); e.slideSign = -side; }
+  e.decideTimer = RIVAL_DECIDE_MIN;      // 避けたら、すぐ次の手（間合いなら斬り返す）を考える
+  return true;
+}
+
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
@@ -223,7 +254,8 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     if (Math.abs(diff) > 0.002) queueMechCommand(m, { type: 'AIM', dYaw: diff, dPitch: 0, reset: false });
 
     updateRivalLock(e, dt, target, dist);
-    e.decideTimer -= dt;
+    const dodging = enemyAttackEnabled && !m.catapultSkid && updateRivalDodge(e, dt);
+    if (!dodging) e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
       if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m)) decideRivalMove(e, target, dist);

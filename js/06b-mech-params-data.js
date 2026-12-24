@@ -80,7 +80,10 @@ const MECH_PARAMS = {
   SHIELD_PULSE_KNOCK: 4,
   CAR_BLAST_RADIUS: 3.5,
   CAR_BLAST_DAMAGE: 60,
-  CAR_BLAST_IMPACT: 6
+  CAR_BLAST_IMPACT: 6,
+  RIVAL_DODGE_CHANCE: 0.65,
+  RIVAL_REACT_MIN: 0.18,
+  RIVAL_REACT_MAX: 0.36
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -189,5 +192,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'CAR_BLAST_RADIUS', label: '爆発の半径（m）' },
     { key: 'CAR_BLAST_DAMAGE', label: 'ダメージ（範囲内は一律。シールドがあればシールドで受ける）' },
     { key: 'CAR_BLAST_IMPACT', label: '押される速さ（m/秒。浮かない。踏ん張っている機体は動かない）' }
+  ] },
+  { title: 'ライバル機のAI（近接攻撃を避ける）', items: [
+    { key: 'RIVAL_DODGE_CHANCE', label: '近接攻撃に気づいて避ける割合（0〜1。ブーストが足りないときは避けられない）' },
+    { key: 'RIVAL_REACT_MIN', label: '気づいてから動くまでの最短（秒）' },
+    { key: 'RIVAL_REACT_MAX', label: '気づいてから動くまでの最長（秒。刃が届くまでより遅いと避けきれない）' }
   ] }
 ];
