@@ -3803,10 +3803,10 @@ body.killcam .reticle-box { visibility: hidden; }
             </div>
           </div>
           <div class="slider-item">
-            <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.new.val">新フレーム（内部フレーム）</span></div>
+            <div class="slider-head"><span data-i18n="drawer.frame_title">自機フレーム（デザイン切替）</span><span class="val" id="frameStyleVal" data-i18n="frame.hraesvelgr.val">フレースヴェルグ（装甲つき）</span></div>
             <div style="display:flex;gap:5px;margin-top:2px;">
-              <button type="button" class="hud-btn secondary" id="frameNewBtn" style="flex:1;" data-i18n="frame.new.btn">新フレーム</button>
               <button type="button" class="hud-btn secondary" id="frameHraesvelgrBtn" style="flex:1;" data-i18n="frame.hraesvelgr.btn">フレースヴェルグ</button>
+              <button type="button" class="hud-btn secondary" id="frameNewBtn" style="flex:1;" data-i18n="frame.new.btn">新フレーム</button>
             </div>
           </div>
         </div>
@@ -3858,7 +3858,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00395.20261225_03-21-58</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00396.20261225_03-24-48</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -32486,7 +32486,7 @@ function applyMechPaint(rig, slot, paint, palette = PLAYER_PALETTES[rig && rig.s
 // ============================================================================
 // 05-mech-rig.js
 // 機体モデル（リグ）生成・フレーム切替
-// 主な定義: TORSO_CORE_Y, MECH_BOUND_RADIUS, RIG_BONES, RIG_SOCKETS, buildMechRig, PLAYER_PALETTES, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
+// 主な定義: TORSO_CORE_Y, MECH_BOUND_RADIUS, RIG_BONES, RIG_SOCKETS, buildMechRig, PLAYER_PALETTES, DEFAULT_PLAYER_FRAME, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
 // リグの取り決め（骨の名前・ソケット・座標と単位）は docs/rig-spec.md。Blender で作るモデルも同じ名前にそろえる
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -33313,7 +33313,9 @@ const PLAYER_PALETTES = {
   HRAESVELGR: { main: 0x4a5058, sub: 0x1f2226, accent: 0xd6261a, visor: bmHex('red-500'), glow: bmHex('red-500') }   // フレースヴェルグ（装甲つき）
 };
 
-let playerFrameStyle = 'FRAME';
+const DEFAULT_PLAYER_FRAME = 'HRAESVELGR';   // 起動したときの自機（一人プレイのライバル機も同じ機体になる）
+let playerFrameStyle = DEFAULT_PLAYER_FRAME;
+setMechPaintStandard(FRAME_BODIES[playerFrameStyle].paint);
 let playerRig = buildMessiahRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
 
 function syncRigArmWeapons() {
@@ -46871,7 +46873,7 @@ window.addEventListener('resize', fitTuningDrawer);
 window.addEventListener('orientationchange', () => setTimeout(fitTuningDrawer, 300));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitTuningDrawer);
 
-const FRAME_BUTTONS = [[frameNewBtn, 'FRAME', () => tx('frame.new.val')], [frameHraesvelgrBtn, 'HRAESVELGR', () => tx('frame.hraesvelgr.val')]];
+const FRAME_BUTTONS = [[frameHraesvelgrBtn, 'HRAESVELGR', () => tx('frame.hraesvelgr.val')], [frameNewBtn, 'FRAME', () => tx('frame.new.val')]];
 function updateFrameButtonsUI() {
   for (const [btn, style, label] of FRAME_BUTTONS) {
     const on = playerFrameStyle === style;
@@ -47653,10 +47655,10 @@ const VIEWER_JOINT_DRAG = 0.011;   // 丸印を引っぱったときの回転（
 const VIEWER_MESSIAH_VIEW = { size: 4.4, focusY: 1.55 };   // メサイア（全高 3.33m）が収まる大きさと、見る高さ
 function getViewerModels() {
   const list = [
-    { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME, ...VIEWER_MESSIAH_VIEW },
-    { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
     { key: 'PLAYER_HRAESVELGR', group: 'messiah', label: tx('viewer.model_hraesvelgr'), kind: 'PLAYER', style: 'HRAESVELGR', palette: PLAYER_PALETTES.HRAESVELGR, ...VIEWER_MESSIAH_VIEW },
-    { key: 'RIVAL_HRAESVELGR', group: 'messiah', label: tx('viewer.model_rival_hraesvelgr'), kind: 'RIVAL', style: 'HRAESVELGR', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
+    { key: 'RIVAL_HRAESVELGR', group: 'messiah', label: tx('viewer.model_rival_hraesvelgr'), kind: 'RIVAL', style: 'HRAESVELGR', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
+    { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME, ...VIEWER_MESSIAH_VIEW },
+    { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
   ];
   for (const cfgs of Object.values(ENEMY_CONFIGS_BY_AREA)) {
     for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette, ...VIEWER_MESSIAH_VIEW });

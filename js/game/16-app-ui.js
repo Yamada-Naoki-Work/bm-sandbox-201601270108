@@ -814,7 +814,7 @@ window.addEventListener('resize', fitTuningDrawer);
 window.addEventListener('orientationchange', () => setTimeout(fitTuningDrawer, 300));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitTuningDrawer);
 
-const FRAME_BUTTONS = [[frameNewBtn, 'FRAME', () => tx('frame.new.val')], [frameHraesvelgrBtn, 'HRAESVELGR', () => tx('frame.hraesvelgr.val')]];
+const FRAME_BUTTONS = [[frameHraesvelgrBtn, 'HRAESVELGR', () => tx('frame.hraesvelgr.val')], [frameNewBtn, 'FRAME', () => tx('frame.new.val')]];
 function updateFrameButtonsUI() {
   for (const [btn, style, label] of FRAME_BUTTONS) {
     const on = playerFrameStyle === style;

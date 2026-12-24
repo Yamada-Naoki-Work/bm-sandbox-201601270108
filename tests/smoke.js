@@ -1936,7 +1936,7 @@ async function openPage(browser, opts = {}) {
     const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
     const out = {};
     try {
-      await C.page.evaluate(() => switchPlayerFrameStyle('HRAESVELGR'));   // 参加側だけ別の機体にする
+      await C.page.evaluate(() => switchPlayerFrameStyle('FRAME'));   // 参加側だけ別の機体にする
       await C.page.evaluate(() => { saveMechPaint(MECH_PAINT_PRESETS[2].c); applyMechPaint(playerRig, 'self', mechPaint.current); });   // 参加側だけ機体カラーを変える
       await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
       await H.page.waitForFunction(() => document.getElementById('netOfferQr').dataset.code, null, { timeout: 20000, polling: 100 });
@@ -1965,7 +1965,7 @@ async function openPage(browser, opts = {}) {
       out.lobbyClosed = await C.page.evaluate(() => !document.getElementById('netOverlay').classList.contains('open'));
       const rivalPaint = () => { const f = netMatch.rival.rig.frame, a = f.mesh.geometry; return [a === getFrameGeometry(RIVAL_PALETTE, true), f.glow.glow.color.value.getHex(), netMatch.rival.rig.style]; };
       out.paintRig = [await H.page.evaluate(rivalPaint), await C.page.evaluate(rivalPaint)];
-      check('対人VS: 相手の機体（フレーム）が、相手の選んだものになる', out.paintRig[0][2] === 'HRAESVELGR' && out.paintRig[1][2] === 'FRAME', out.paintRig);
+      check('対人VS: 相手の機体（フレーム）が、相手の選んだものになる', out.paintRig[0][2] === 'FRAME' && out.paintRig[1][2] === 'HRAESVELGR', out.paintRig);
       check('対人VS: 相手の機体カラーが届いて相手機に塗られる。標準のままの相手は今までのライバル機の色', out.paint && !out.paintRig[0][0] && out.paintRig[0][1] === 0xffe066 && out.paintRig[1][0] && out.paintRig[1][1] === 0xef4444, [out.paint, out.paintRig]);
       await run(90);
       const snap = (pg) => pg.evaluate(() => { const e = netMatch.rival; const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
@@ -4585,10 +4585,10 @@ const L = r.lock;
   if (want('73')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
     const r = await page.evaluate(() => {
-      const out = {}, v = new THREE.Vector3();
+      const out = { style: playerFrameStyle }, v = new THREE.Vector3(); switchPlayerFrameStyle('FRAME');
       startMode('TEST', { seed: 41 }); enemyAttackEnabled = false; setRivalSummoned(true); __step(200);
       const rv = enemies.find((e) => e.kind === 'RIVAL');
-      out.style = playerFrameStyle; out.frames = [Boolean(playerRig.frame), Boolean(rv.rig.frame)];
+      out.frames = [Boolean(playerRig.frame), Boolean(rv.rig.frame)];
       out.shared = playerRig.frame.mesh.geometry.index.count === rv.rig.frame.mesh.geometry.index.count && playerRig.frame !== rv.rig.frame;
       // 膝・飛節は、どの動きでも限界（41°・42°）より伸びず、折り切りもしない。位置に NaN が出ない
       const org = finishFrameBody, lim = { knee: 0, hock: 0, near: 9, low: 9, nan: 0, n: 0, open: 0 }; let on = false;
@@ -4618,7 +4618,7 @@ const L = r.lock;
       switchPlayerFrameStyle('IRONCLAD'); switchPlayerFrameStyle('VANGUARD'); out.gone = playerFrameStyle === 'HRAESVELGR'; switchPlayerFrameStyle('FRAME'); __step(5); out.back = playerRig.frame.mesh.geometry === g0;
       return out;
     });
-    check('新フレーム: 既定の自機とライバル機が同じフレームになる', r.style === 'FRAME' && r.frames.every(Boolean) && r.shared, r);
+    check('新フレーム: 既定の自機はフレースヴェルグ。ライバル機は自機と同じ機体になる', r.style === 'HRAESVELGR' && r.frames.every(Boolean) && r.shared, r);
     check('新フレーム: 全モーションで膝41°・飛節42°より伸びず、足が床に潜らない', r.lim.n > 3000 && r.lim.knee < 41.6 && r.lim.hock < 42.1 && r.lim.near > 0.655 && r.lim.low > 0.09 && r.lim.nan === 0, r.lim);
     check('新フレーム: 狙っていないときも銃は外へ開いて前を向き、どの動きでも後ろを向かない', r.lim.open > 20 && r.lim.open < 65, r.lim);
     check('新フレーム: 足を大きく開いて立ち、少しの向き変えでは足が動かず、大きく向くと踏み替える', r.still < 0.02 && r.small < 0.02 && r.big > 0.3 && r.width > 0.9, r);
@@ -5570,6 +5570,7 @@ const L = r.lock;
   if (want('84')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
+      const std0 = MECH_PAINT_PRESETS[0].c === FRAME_BODIES[playerFrameStyle].paint; switchPlayerFrameStyle('FRAME');      // まず新フレームで確かめる。フレースヴェルグは後半
       const out = {}, $ = (q) => document.querySelector(q), P = MECH_PAINT_PRESETS, code = encodeMechPaint(P[1].c);
       const body = (rig) => rig.frame.mesh.geometry, red = (g, mat) => { const t = g.userData.tone || getFrameGeometry(PLAYER_PALETTES.FRAME, false).userData.tone; let b = 0; for (let i = 0; i < t.mat.length; i++) if (t.mat[i] === mat && t.shade[i] > t.shade[b] * (t.mat[b] === mat)) b = i; return Array.from(g.attributes.color.array.slice(b * 3, b * 3 + 3)); };
       out.codes = P.slice(1).every((p) => encodeMechPaint(decodeMechPaint(encodeMechPaint(p.c))) === encodeMechPaint(p.c));
@@ -5601,7 +5602,7 @@ const L = r.lock;
       out.back = [mechPaint.current, body(playerRig) === std, localStorage.getItem('bm.mechColor.v1')];
       // フレースヴェルグ: 標準はこの機体の色。1か所だけ変えても、ほかは標準のまま。画面にはこの機体が出る
       switchPlayerFrameStyle('HRAESVELGR'); $('#menuPaintBtn').click(); __step(2); const HS = FRAME_BODIES.HRAESVELGR.paint;
-      out.hr = [modelViewer.model.key, paintEditor.colors.join() === HS.join()]; $('#paintParts button:nth-child(4)').click(); $('#paintSwatches button:nth-child(18)').click(); $('#paintOkBtn').click(); __step(2);
+      out.hr = [modelViewer.model.key, paintEditor.colors.join() === HS.join()]; out.std0 = std0; $('#paintParts button:nth-child(4)').click(); $('#paintSwatches button:nth-child(18)').click(); $('#paintOkBtn').click(); __step(2);
       out.hr.push(mechPaint.current[0] === HS[0] && mechPaint.current[3] !== HS[3], playerRig.frame.mesh.geometry !== getFrameGeometry(PLAYER_PALETTES.HRAESVELGR, false, 'HRAESVELGR'));
       $('#menuPaintBtn').click(); __step(2); $('#paintPresets button:nth-child(1)').click(); $('#paintOkBtn').click(); out.hr.push(mechPaint.current === null); switchPlayerFrameStyle('FRAME'); __step(2); out.hr.push(MECH_PAINT_PRESETS[0].c === MECH_PAINT_DEFAULT);
       openModelViewer(); __step(2); out.viewer = getComputedStyle($('#viewerPanel')).display !== 'none' && getComputedStyle($('#paintPanel')).display === 'none'; closeModelViewer();
@@ -5610,7 +5611,7 @@ const L = r.lock;
     check('機体カラー: 文字列との変換、壊れた値は無視、真っ黒は下限まで明るくする', r.codes && r.bad && r.hsv && r.black.slice(0, 5).every((c) => c === 0x262626) && r.black[5] === 0xb0b0b0, r);
     check('機体カラー: 画面で場所と色を選べ、番号（RGBA も可）・戻すが効き、その場で機体に出る', r.std && r.open.join() === 'true,PLAYER_FRAME,none,flex' && r.swatch && r.floor === 0x26 && r.undo && r.hex && r.live, r);
     check('機体カラー: やめると元の色、決定で保存。試合の自機と武器だけに塗られ、ライバル機は変わらない', r.cancel[0] === null && r.cancel[1] && r.cancel[2] === null && !r.cancel[3] && !r.cancel[4] && r.cancel[5] === 0xef4444 && r.saved && r.game[0][0] > 150 && r.game[0][1] < 50 && r.game[1] === 0xffe066 && r.game.slice(2, 5).every(Boolean) && r.game[5] === 0xef4444, r);
-    check('機体カラー: フレースヴェルグにも塗れて、標準はこの機体の色になる', r.hr[0] === 'PLAYER_HRAESVELGR' && r.hr.slice(1).every(Boolean), r.hr);
+    check('機体カラー: フレースヴェルグにも塗れて、標準はこの機体の色になる', r.hr[0] === 'PLAYER_HRAESVELGR' && r.hr.slice(1).every(Boolean) && r.std0, r.hr);
     check('機体カラー: 標準に戻すと元の形をそのまま使う。ふだんのビューワーも元どおり・ページ例外なし', r.back[0] === null && r.back[1] && r.back[2] === '' && r.viewer && errors.length === 0, [r.back, r.viewer, errors]);
     await ctx.close();
   }

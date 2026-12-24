@@ -24,10 +24,10 @@ const VIEWER_JOINT_DRAG = 0.011;   // 丸印を引っぱったときの回転（
 const VIEWER_MESSIAH_VIEW = { size: 4.4, focusY: 1.55 };   // メサイア（全高 3.33m）が収まる大きさと、見る高さ
 function getViewerModels() {
   const list = [
-    { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME, ...VIEWER_MESSIAH_VIEW },
-    { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
     { key: 'PLAYER_HRAESVELGR', group: 'messiah', label: tx('viewer.model_hraesvelgr'), kind: 'PLAYER', style: 'HRAESVELGR', palette: PLAYER_PALETTES.HRAESVELGR, ...VIEWER_MESSIAH_VIEW },
-    { key: 'RIVAL_HRAESVELGR', group: 'messiah', label: tx('viewer.model_rival_hraesvelgr'), kind: 'RIVAL', style: 'HRAESVELGR', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
+    { key: 'RIVAL_HRAESVELGR', group: 'messiah', label: tx('viewer.model_rival_hraesvelgr'), kind: 'RIVAL', style: 'HRAESVELGR', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
+    { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME, ...VIEWER_MESSIAH_VIEW },
+    { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
   ];
   for (const cfgs of Object.values(ENEMY_CONFIGS_BY_AREA)) {
     for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette, ...VIEWER_MESSIAH_VIEW });

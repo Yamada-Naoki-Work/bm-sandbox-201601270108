@@ -1,3 +1,6 @@
+Ver.1.02.00396.20261225_03-24-48
+- The game now starts with Hraesvelgr, the armored mech, instead of the bare inner frame. The solo opponent uses the same mech as you, so it changes too. You can still pick the inner frame in Settings > Battle.
+
 Ver.1.02.00395.20261225_03-21-58
 - New finishing-blow pattern for medium impact. The MESSIAH stays on its feet, skids away from the hit, then trips as if it caught a foot on a step, falls and explodes.
   - Hit from the front: it is driven backward with flailing arms and falls on its back.

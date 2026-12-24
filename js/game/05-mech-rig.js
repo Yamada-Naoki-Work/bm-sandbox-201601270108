@@ -1,7 +1,7 @@
 // ============================================================================
 // 05-mech-rig.js
 // 機体モデル（リグ）生成・フレーム切替
-// 主な定義: TORSO_CORE_Y, MECH_BOUND_RADIUS, RIG_BONES, RIG_SOCKETS, buildMechRig, PLAYER_PALETTES, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
+// 主な定義: TORSO_CORE_Y, MECH_BOUND_RADIUS, RIG_BONES, RIG_SOCKETS, buildMechRig, PLAYER_PALETTES, DEFAULT_PLAYER_FRAME, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
 // リグの取り決め（骨の名前・ソケット・座標と単位）は docs/rig-spec.md。Blender で作るモデルも同じ名前にそろえる
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -828,7 +828,9 @@ const PLAYER_PALETTES = {
   HRAESVELGR: { main: 0x4a5058, sub: 0x1f2226, accent: 0xd6261a, visor: bmHex('red-500'), glow: bmHex('red-500') }   // フレースヴェルグ（装甲つき）
 };
 
-let playerFrameStyle = 'FRAME';
+const DEFAULT_PLAYER_FRAME = 'HRAESVELGR';   // 起動したときの自機（一人プレイのライバル機も同じ機体になる）
+let playerFrameStyle = DEFAULT_PLAYER_FRAME;
+setMechPaintStandard(FRAME_BODIES[playerFrameStyle].paint);
 let playerRig = buildMessiahRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
 
 function syncRigArmWeapons() {
