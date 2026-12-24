@@ -171,6 +171,7 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
   if (enemy.kind === 'RIVAL' && enemy.mech) {
     impactForce = resolveBracedImpact(enemy.mech, impactForce);
     if (impactForce <= 0) return;
+    noteFrameHit(enemy.mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   }
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
@@ -192,6 +193,7 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
     if (braced) kickSpringCamera(0, 0.15, 0);   // 受け止めた手応えだけ
     return;
   }
+  noteFrameHit(mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
     : new THREE.Vector3(0, 0, 1);

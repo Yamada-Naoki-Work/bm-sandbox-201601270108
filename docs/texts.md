@@ -434,6 +434,8 @@
 | fb.enemy_ai_on | 敵AIの攻撃動作: ON | Enemy AI attacks: ON |
 | fb.enemy_ai_off | 敵AIの攻撃動作: OFF（射撃・榴弾停止） | Enemy AI attacks: OFF (shooting and grenades stopped) |
 | drawer.frame_title | 自機フレーム（デザイン切替） | Player frame (design switch) |
+| frame.new.val | 新フレーム（内部フレーム） | New frame (inner frame) |
+| frame.new.btn | 新フレーム | New frame |
 | frame.vanguard.val | VANGUARD (高機動型) | VANGUARD (high mobility) |
 | frame.raiden.val | TA-17 RAIDEN (雷電型) | TA-17 RAIDEN (lightning type) |
 | frame.vanguard.btn | 案A: VANGUARD | Option A: VANGUARD |
@@ -627,6 +629,8 @@
 | viewer.group_drone | ドローン | Drone |
 | viewer.model_ironclad | 自機 TA-17 雷電型 | Player TA-17 Raiden |
 | viewer.model_vanguard | 自機 VANGUARD | Player VANGUARD |
+| viewer.model_frame | 自機 新フレーム | Player new frame |
+| viewer.model_rival_frame | ライバル機 新フレームの写し | Rival copy of the new frame |
 | viewer.model_rival | ライバル機 {style} | Rival {style} |
 | viewer.model_drone | ドローン | Drone |
 | viewer.m_idle | 待機 | Idle |
@@ -636,6 +640,10 @@
 | viewer.m_slide_l | 左スライド | Slide left |
 | viewer.m_cutback | 切り返し | Cutback |
 | viewer.m_jump | ジャンプ | Jump |
+| viewer.m_jump_front | ジャンプ → 空中で前へ | Jump, then air boost |
+| viewer.m_air_slide | ジャンプ → 空中で右へ | Jump, then air slide |
+| viewer.m_fall | 落下 | Fall |
+| viewer.m_catapult | カタパルト射出 | Catapult launch |
 | viewer.m_back_boost | 後退 | Back boost |
 | viewer.m_chain_back | 連続後退 | Chain back |
 | viewer.m_hard_brake | 急ブレーキ | Hard brake |
@@ -644,6 +652,12 @@
 | viewer.m_cover | カバー | Cover |
 | viewer.m_shot_r | 射撃（右腕） | Shot (right) |
 | viewer.m_shot_l | 射撃（左腕） | Shot (left) |
+| viewer.m_aim | 狙う（正面） | Aim (level) |
+| viewer.m_aim_up | 狙う（上） | Aim (up) |
+| viewer.m_aim_down | 狙う（下） | Aim (down) |
+| viewer.m_hit_front | 被弾（正面から） | Hit (from front) |
+| viewer.m_hit_back | 被弾（背後から） | Hit (from behind) |
+| viewer.m_hit_side | 被弾（左から） | Hit (from left) |
 | viewer.m_slash_r | ブレード（右腕） | Blade (right) |
 | viewer.m_slash_l | ブレード（左腕） | Blade (left) |
 | viewer.m_step_up | 段差を上る | Step up |

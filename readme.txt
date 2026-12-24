@@ -1,3 +1,10 @@
+Ver.1.02.00311.20261224_12-14-04
+- The player mech is now the new inner frame by default. Its base stance is an exaggerated, wide, half-crouched pose, and every motion was rebuilt around it: gliding, side slides, cutbacks, braking, jumping, landing, cover, anchored fire, slashes, shooting recoil and being destroyed.
+- New motions: falling, flying forward/back/sideways, aiming up and down, staggering when hit from the front, back or side, and stepping the feet around when turning on the spot. Knees and ankles never bend past the limits of the design.
+- The rival mech is a copy of the same frame (slightly darker plates, orange rim light).
+- Speed, hit areas, damage and where bullets come from are unchanged. The previous mechs can still be chosen in Settings.
+- Model viewer (developer): the new frame, the rival copy and the new motions are listed. Test drives use the same motions as battle, including the armored design with the M-42.
+
 Ver.1.02.00310.20261224_12-06-07
 - New prototype battle area: "Tokyo Office District", a half-destroyed high-rise district (492 m across, same size as Battle City), laid out for the 3.33 m mech. Select it in the main menu or in Settings.
 - A leaning tower spans the main avenue and you can pass under it; a collapsed section of the avenue drops 6 m into the subway and has ramps on both ends. Buses, trucks and concrete barriers give cover. Cars and street lights break when touched or caught in an explosion (visual only).

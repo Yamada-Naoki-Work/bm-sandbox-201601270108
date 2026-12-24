@@ -27,8 +27,8 @@ const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下
 
 let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
 let testRivalOnly = false;               // テストモードで「ライバル機のみ」を選んだ（地上の敵メカ・ドローンを出さない）
-// 操作テスト（16h-control-test.js）の状態。body: 設計中のモデル、real: 実寸、camMul: カメラの距離・高さの倍率、muzzle: 弾の出る位置
-const controlTest = { active: false, starting: false, model: null, body: null, saved: null, real: false, camMul: 1, muzzle: null };
+// 操作テスト（16h-control-test.js）の状態。real: 実寸、camMul: カメラの距離・高さの倍率、muzzle: 弾の出る位置
+const controlTest = { active: false, starting: false, model: null, saved: null, real: false, camMul: 1, muzzle: null };
 let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
 
 function getRivalSpawn() {
@@ -274,6 +274,7 @@ function applyRivalRigPose(m, rig, dt, elapsedSec) {
   // 噴射炎・噴射の粒・「ドンッ」・ソニックブーム（00222。自機と同じ。以前は炎が透明のままだった）
   updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, rig);
   updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
+  updateFrameBody(rig, m, dt);   // 新しい機体のモーション（05f-frame-motion.js）
 }
 
 // 腕の見た目（自機の updateMechRig と同じ）: 射撃の反動で腕が跳ね、ブレードは装備中に薄く光り、斬撃の瞬間に強く光って腕を振る

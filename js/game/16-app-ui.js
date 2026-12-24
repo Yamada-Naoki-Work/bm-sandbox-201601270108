@@ -121,6 +121,7 @@ function resetAll(customFeedback = null) {
   mech.frictionDustAcc = 0;
   applyHandedSwapButtonPosition();
   playerRig.root.visible = true;
+  resetFrameMotion(playerRig);
   syncRigArmWeapons();
 
   resetLockState(null);
@@ -706,29 +707,23 @@ window.addEventListener('resize', fitTuningDrawer);
 window.addEventListener('orientationchange', () => setTimeout(fitTuningDrawer, 300));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', fitTuningDrawer);
 
+const FRAME_BUTTONS = [[frameNewBtn, 'FRAME', () => tx('frame.new.val')], [frameVanguardBtn, 'VANGUARD', () => tx('frame.vanguard.val')], [frameIroncladBtn, 'IRONCLAD', () => tx('frame.raiden.val')]];
 function updateFrameButtonsUI() {
-  const isVanguard = playerFrameStyle === 'VANGUARD';
-  frameStyleVal.textContent = isVanguard ? tx('frame.vanguard.val') : tx('frame.raiden.val');
-  frameVanguardBtn.style.background = isVanguard ? bmRgba('sky-400', 0.28) : '';
-  frameVanguardBtn.style.borderColor = isVanguard ? bmCss('sky-400') : '';
-  frameVanguardBtn.style.color = isVanguard ? bmCss('white') : '';
-  frameIroncladBtn.style.background = !isVanguard ? bmRgba('sky-400', 0.28) : '';
-  frameIroncladBtn.style.borderColor = !isVanguard ? bmCss('sky-400') : '';
-  frameIroncladBtn.style.color = !isVanguard ? bmCss('white') : '';
+  for (const [btn, style, label] of FRAME_BUTTONS) {
+    const on = playerFrameStyle === style;
+    if (on) frameStyleVal.textContent = label();
+    btn.style.background = on ? bmRgba('sky-400', 0.28) : '';
+    btn.style.borderColor = on ? bmCss('sky-400') : '';
+    btn.style.color = on ? bmCss('white') : '';
+  }
 }
-
-frameVanguardBtn.addEventListener('click', () => {
+for (const [btn, style] of FRAME_BUTTONS) btn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
-  switchPlayerFrameStyle('VANGUARD');
+  switchPlayerFrameStyle(style);
   updateFrameButtonsUI();
 });
-frameIroncladBtn.addEventListener('click', () => {
-  MechAudio.unlock();
-  MechAudio.playUiClick();
-  switchPlayerFrameStyle('IRONCLAD');
-  updateFrameButtonsUI();
-});
+updateFrameButtonsUI();
 
 // 設定スライダーをすべて初期値（TUNING_DEFAULTS）に戻す。スライダーの input を発火させ、表示と tuning を同時に更新する
 if (tuningResetBtn) {

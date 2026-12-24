@@ -12,7 +12,7 @@ const TORSO_CORE_Y = 1.15;
 // 機体の大きさ（包む球の半径 m）。撃破時の爆発の範囲ダメージの基準（11c-wreck-explosion.js）。
 // 見た目のモデルから測らず、ゲームの値として固定する（モデルを差し替えても爆発の範囲が変わらないように）。
 // 値は 00174 まで箱のモデルから測っていたもの
-const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45 };
+const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45, FRAME: 2.45 };
 
 // 骨（関節）の名前。UE の標準の人型骨格の名前に寄せる（docs/rig-spec.md）。three.js では Object3D.name に入れる
 const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r',
@@ -84,7 +84,15 @@ function makeThrusterConeGeometry(radius, length, radial) {
   return geo;
 }
 
-function buildMechRig(palette, style = 'VANGUARD') {
+// frameBody: 'FRAME' のとき、見た目に使う機体（省略時は 05c-frame-data.js の内部フレーム。操作テストの設計中のモデルは 16h から渡す）
+function buildMechRig(palette, style = 'VANGUARD', frameBody = null) {
+  if (style === 'FRAME') {   // 新しい機体: IRONCLAD のリグを見えない骨組みにして、05e-frame-body.js の見た目を付ける
+    const rig = buildMechRig(palette, 'IRONCLAD');
+    rig.style = 'FRAME';
+    rig.boundRadius = MECH_BOUND_RADIUS.FRAME;
+    attachFrameBody(rig, frameBody || createFrameBody(palette, palette !== PLAYER_PALETTES.FRAME));
+    return rig;
+  }
   const root = new THREE.Group();
   const mainMat = new THREE.MeshStandardMaterial({ color: palette.main, roughness: 0.36, metalness: 0.45 });
   const subMat = new THREE.MeshStandardMaterial({ color: palette.sub, roughness: 0.48, metalness: 0.68 });
@@ -772,11 +780,13 @@ function applyWreckCollapsePose(rig, t, side = 1) {
   if (rig.headGroup) rig.headGroup.rotation.x = -WRECK_HEAD_DROP * s;
   if (rig.leftBladeMat) rig.leftBladeMat.opacity *= 1 - a;   // ブレードの光も消える
   if (rig.rightBladeMat) rig.rightBladeMat.opacity *= 1 - a;
+  if (rig.frame) updateFrameWreck(rig, rig.frame.m, t, side);   // 新しい機体（05f-frame-motion.js）
 }
 // 崩れた姿勢を通常に戻す（再出撃したとき。通常の姿勢の更新が毎回は書かない回転も戻す）
 function clearWreckCollapsePose(rig) {
   if (!rig || !rig.wreckFrom) return;
   rig.wreckFrom = null;
+  resetFrameMotion(rig);
   restoreRigMotion(rig);   // 撃破の直前に重ねていた Blender の動きも外す（05b-rig-motion.js）
   for (const leg of [rig.leftLeg, rig.rightLeg]) { leg.legPivot.rotation.x = 0; leg.shinGroup.rotation.x = 0; }
   rig.pelvisGroup.position.y = 0.84;
@@ -807,10 +817,11 @@ function updateLegYawPose(rig, m, dt) {
 
 const PLAYER_PALETTES = {
   VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
-  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') }
+  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') },
+  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') }   // 新しい機体（内部フレーム）
 };
 
-let playerFrameStyle = 'IRONCLAD';
+let playerFrameStyle = 'FRAME';
 let playerRig = buildMechRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
 
 function syncRigArmWeapons() {
@@ -824,14 +835,17 @@ function syncRigArmWeapons() {
 }
 syncRigArmWeapons();
 
+function setPlayerRig(rig) {
+  const vis = playerRig.root.visible;
+  scene.remove(playerRig.root);
+  playerRig = rig;
+  playerRig.root.visible = vis;
+  syncRigArmWeapons();
+}
 function switchPlayerFrameStyle(newStyle) {
   if (!PLAYER_PALETTES[newStyle] || playerFrameStyle === newStyle) return;
   playerFrameStyle = newStyle;
-  const wasVisible = playerRig.root.visible;
-  scene.remove(playerRig.root);
-  playerRig = buildMechRig(PLAYER_PALETTES[newStyle], newStyle);
-  playerRig.root.visible = wasVisible;
-  syncRigArmWeapons();
+  setPlayerRig(buildMechRig(PLAYER_PALETTES[newStyle], newStyle));
 }
 
 
@@ -1089,7 +1103,7 @@ function emitAlertStanceFx(rig, stompLegs, anchor, followUp = false) {
   rig.root.updateMatrixWorld(true);
   const cx = rig.root.position.x, cz = rig.root.position.z;
   for (const leg of stompLegs) {
-    const p = alertFxTmp.set(0, -STANCE_SHIN_LENGTH, 0).applyMatrix4(leg.shinGroup.matrixWorld);
+    const p = rig.frame ? rig.frame.node[leg === rig.leftLeg ? 'foot_l' : 'foot_r'].getWorldPosition(alertFxTmp) : alertFxTmp.set(0, -STANCE_SHIN_LENGTH, 0).applyMatrix4(leg.shinGroup.matrixWorld);
     const gy = getSupportHeightAt(p.x, p.z, p.y + 0.5);
     const dust = getSurfaceInfoAt(p.x, gy, p.z).dustHex;
     for (let i = 0; i < 5; i++) {
@@ -1101,7 +1115,8 @@ function emitAlertStanceFx(rig, stompLegs, anchor, followUp = false) {
     for (const leg of [rig.leftLeg, rig.rightLeg]) {
       if (!leg.anchor) continue;
       const p = alertFxTmp.set(0, -0.25, 0);
-      leg.anchor.localToWorld(p);
+      if (rig.frame) rig.frame.node[leg === rig.leftLeg ? 'heel_anchor_l' : 'heel_anchor_r'].getWorldPosition(p);
+      else leg.anchor.localToWorld(p);
       const gy = getSupportHeightAt(p.x, p.z, p.y + 0.5);
       spawnAnchorStrike(p.x, gy, p.z, p.x - cx, p.z - cz, followUp);
     }

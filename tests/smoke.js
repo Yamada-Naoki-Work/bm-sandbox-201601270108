@@ -4308,7 +4308,7 @@ const L = r.lock;
       await loadDesignModelFile();
       const run = (key) => {
         setViewerModel(key); $('viewerTestBtn').click(); __step(20);
-        const q = { on: C.active && !modelViewer.open && currentAreaKey === 'TEST_ARENA' && gameModeState.screen === 'PLAYING', n: enemies.length, design: Boolean(C.body), bar: getComputedStyle($('controlTestBar')).display };
+        const q = { on: C.active && !modelViewer.open && currentAreaKey === 'TEST_ARENA' && gameModeState.screen === 'PLAYING', n: enemies.length, design: Boolean(playerRig.frame && playerRig.frame.design), bar: getComputedStyle($('controlTestBar')).display };
         // 撃つ・爆発・斬撃を当てても壊れず、動かない
         const e = enemies[0], p0 = e.pos.clone();
         for (const k of ['bullet', 'blast', 'melee']) damageEnemy(e, 99999, null, undefined, 40, new THREE.Vector3(1, 0, 0), k);
@@ -4316,18 +4316,18 @@ const L = r.lock;
         let shots = 0; for (let i = 0; i < 180; i++) { __step(1); shots = Math.max(shots, projectiles.length); }
         q.dummy = e.alive && e.hp === e.maxHp && e.pos.distanceTo(p0) < 1e-6; q.shots = shots;
         const m1 = enemies[1].pos.x; __step(40); q.moves = Math.abs(enemies[1].pos.x - m1) > 0.5; q.fly = enemies[2].pos.y > 8;
-        if (C.body) {
-          // 前腕が的を向く・足の裏が床に着く・弾が腕の先から出る
-          const B = C.body, ax = B.aimAxis.r.clone().applyQuaternion(B.node.lowerarm_r.getWorldQuaternion(new THREE.Quaternion()));
-          q.aim = +ax.angleTo(getEnemyCoreCenter(e).sub(C.muzzle.RIGHT)).toFixed(3);
-          const low = () => Math.min(...B.soles.map(([n, p]) => n.localToWorld(p.clone()).y)) - mech.pos.y;
-          q.floor = [low()];
-          queueMechCommand(mech, { type: 'FLICK', dx: 1, dy: 0 }); __step(8); q.floor.push(low()); q.slide = mech.state;
+        if (playerRig.frame) {
+          // 前腕が的を向く・足首が床からの高さを保つ・アンカーが出る・大きさを切り替えられる（設計中のモデルも試合と同じモーション）
+          const B = playerRig.frame, v = new THREE.Vector3(), ankle = () => Math.min(...['l', 'r'].map((k) => B.node['foot_' + k].getWorldPosition(v).y)) - mech.pos.y - FRAME_FOOT_Z * FRAME_KK * B.root.scale.x;
+          const ax = FRAME_AIM_AXIS.r.clone().applyQuaternion(B.node.lowerarm_r.getWorldQuaternion(new THREE.Quaternion()));
+          q.aim = +ax.angleTo(getEnemyCoreCenter(e).sub(B.node.lowerarm_r.getWorldPosition(new THREE.Vector3()))).toFixed(3);
+          q.floor = [ankle()];
+          queueMechCommand(mech, { type: 'FLICK', dx: 1, dy: 0 }); __step(8); q.floor.push(ankle()); q.slide = mech.state;
           __step(120); for (let i = 0; i < 100; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); __step(1); }
-          q.anchor = mech.stableBurst.phase + B.node.heel_claw_l.visible; q.floor.push(low());
-          q.floor = q.floor.map((v) => +v.toFixed(3));
+          q.anchor = mech.stableBurst.phase + B.node.heel_claw_l.visible; q.floor.push(ankle());
+          q.floor = q.floor.map((x) => +x.toFixed(3));
           q.muzzle = getArmMuzzleWorldPos('RIGHT').distanceTo(mech.pos) < 3;
-          if (B.guns.r.AR) {
+          if (B.guns && B.guns.r.AR) {
             // 武器のモデル: 装備中のものだけが出て、銃口から弾が出る・銃が的を向く・撃つと下がる・換装で切り替わる
             const g = B.guns.r.AR, l = B.guns.l.AR, vis = () => [l.mesh.visible, g.mesh.visible].join();
             queueMechCommand(mech, { type: 'TAP', x: 0, y: 0 }); __step(30);
@@ -4339,10 +4339,10 @@ const L = r.lock;
             queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'SG' }); __step(3); q.gun.push(vis());
             queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); __step(3);
           }
-          $('controlTestSizeBtn').click(); __step(2); q.real = B.rig.root.scale.x === 1 && C.camMul > 1; $('controlTestSizeBtn').click();
+          $('controlTestSizeBtn').click(); __step(2); q.real = playerRig.frame.root.scale.x === 1 && C.camMul > 1; $('controlTestSizeBtn').click();
         }
         $('controlTestQuitBtn').click(); __step(2);
-        q.back = modelViewer.open && modelViewer.model.key === key && !C.active && !C.body && env() === before;
+        q.back = modelViewer.open && modelViewer.model.key === key && !C.active && env() === before;
         return q;
       };
       out.a = run('DESIGN_IRONCLAD_ARMED'); out.b = run('DESIGN_FRAME'); out.c = run('RIVAL_VANGUARD'); out.d = run('DESIGN_IRONCLAD_AR');
@@ -4353,7 +4353,7 @@ const L = r.lock;
       return out;
     });
     const ok = (q) => q.on && q.n === 5 && q.bar === 'flex' && q.dummy && q.shots > 0 && q.moves && q.fly && q.back;
-    const pose = (q) => q.design && q.aim < 0.12 && q.floor.every((v, i) => Math.abs(v) < (i === 1 ? 0.12 : 0.04)) && q.slide === 'SLIDE' && q.anchor === 'ANCHOREDtrue' && q.muzzle && q.real;
+    const pose = (q) => q.design && q.aim < 0.12 && q.floor.every((v, i) => v > -0.02 && v < (i === 1 ? 0.35 : 0.06)) && q.slide === 'SLIDE' && q.anchor === 'ANCHOREDtrue' && q.muzzle && q.real;
     check('操作テスト: アリーナに壊れないダミー5つ（動く・浮くものあり）が出て、撃てる。戻ると元の設定のままビューワーが開く', ok(r.a) && ok(r.b) && ok(r.c) && ok(r.d) && !r.c.design && r.drone && r.weapon, r);
     check('操作テスト: 装備中の武器のモデル（AR）だけが前腕に付き、銃口が的を向いて弾がそこから出る。撃つと下がり、換装で切り替わる', r.d.gun && r.d.gun.join('|') === 'false,true|true,false' && r.d.gunDir < 0.12 && r.d.gunMuzzle < 0.01 && r.d.kick > 0.03 && !r.a.gun, r.d);
     check('操作テスト: 設計中のモデルは腕が的を向き、足が床に着き、アンカーが出て、大きさを切り替えられる', pose(r.a) && pose(r.b) && pose(r.d), r);
@@ -4378,7 +4378,7 @@ const L = r.lock;
       const car = areaProps.list.find((p) => p.kind === 'car' && p.x === -11); put(-11, 190); __step(5); out.crush = car.hit; resetAll(); out.reset = !car.hit;
       setCityWeather('NIGHT', false); out.light = tokyoFacadeMats.every((m) => m.emissiveIntensity === CITY_WEATHERS.NIGHT.windowLight);
       openModelViewer(); await loadDesignModelFile(); setViewerModel('DESIGN_IRONCLAD'); startControlTest(); __step(10);
-      out.ctest = controlTest.active && currentAreaKey === 'TOKYO_CITY' && controlTest.body.rig.root.scale.x === 1 && enemies.length === 5; endControlTest();
+      out.ctest = controlTest.active && currentAreaKey === 'TOKYO_CITY' && playerRig.frame.root.scale.x === 1 && enemies.length === 5; endControlTest();
       switchBattleArea('TEST_ARENA'); out.clean = areaProps.list.length === 0 && !obstacles.some((o) => o.passUnder);
       renderer.render = render; __step(2);
       return out;
@@ -4388,6 +4388,39 @@ const L = r.lock;
     check('東京: 陥没した道路を、南北どちらからも坂で下りて上がれる', r.hole[0][0] < 116 && r.hole[1][0] > 174 && r.hole[0][1] < -5.5 && r.hole[1][1] < -5.5, r.hole);
     check('東京: 車は触れると壊れ、やり直すと戻る。窓明かりが天候に合う。操作テストは実寸。エリアを替えると片づく', r.crush && r.reset && r.light && r.ctest && r.clean, r);
     check('東京: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 73. 新フレーム（既定の自機・ライバル機）: 05c〜05f ---
+  if (want('73')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}, v = new THREE.Vector3();
+      startMode('TEST', { seed: 41 }); enemyAttackEnabled = false; setRivalSummoned(true); __step(200);
+      const rv = enemies.find((e) => e.kind === 'RIVAL');
+      out.style = playerFrameStyle; out.frames = [Boolean(playerRig.frame), Boolean(rv.rig.frame)];
+      out.shared = playerRig.frame.mesh.geometry.index.count === rv.rig.frame.mesh.geometry.index.count && playerRig.frame !== rv.rig.frame;
+      // 膝・飛節は、どの動きでも限界（41°・42°）より伸びず、折り切りもしない。位置に NaN が出ない
+      const org = finishFrameBody, lim = { knee: 0, hock: 0, near: 9, low: 9, nan: 0, n: 0 }; let on = false;
+      finishFrameBody = (rig, m, an) => { org(rig, m, an); if (!on) return; const O = rig.frame.pose; lim.n++; for (const k of ['L', 'R']) { const g = O.leg[k]; lim.knee = Math.max(lim.knee, g.knee); lim.hock = Math.max(lim.hock, g.hk); lim.near = Math.min(lim.near, g.reach); const y = rig.frame.node[k === 'L' ? 'foot_l' : 'foot_r'].getWorldPosition(v).y; if (!Number.isFinite(y)) lim.nan++; if (modelViewer.open) lim.low = Math.min(lim.low, y); } };
+      openModelViewer(); setViewerModel('PLAYER_FRAME'); on = true;
+      for (const x of [...VIEWER_MESSIAH_MOTIONS, ...VIEWER_WRECK]) setViewerMotion(x.key);
+      on = false; closeModelViewer(); out.lim = lim;
+      // 立っているとき: 少し向きを変えても足は動かず、大きく向きを変えると踏み替える
+      startMode('TEST', { seed: 42 }); enemyAttackEnabled = false; for (const e of enemies) e.pos.y = 900; mech.lock.lockedTarget = null; __step(240);
+      const foot = () => ['l', 'r'].map((k) => { const p = playerRig.frame.node['foot_' + k].getWorldPosition(new THREE.Vector3()); return [p.x, p.z]; }), d = (a, b) => Math.max(...a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1])));
+      const f0 = foot(); __step(60); out.still = +d(f0, foot()).toFixed(3);
+      mech.yaw += 0.35; if (Number.isFinite(mech.targetYaw)) mech.targetYaw = mech.yaw; __step(40); out.small = +d(f0, foot()).toFixed(3);
+      mech.yaw += 1.2; if (Number.isFinite(mech.targetYaw)) mech.targetYaw = mech.yaw; __step(90); out.big = +d(f0, foot()).toFixed(3);
+      out.width = +Math.hypot(foot()[0][0] - foot()[1][0], foot()[0][1] - foot()[1][1]).toFixed(2);
+      // 以前の機体へ切り替えても戻しても動く
+      switchPlayerFrameStyle('IRONCLAD'); __step(5); out.old = !playerRig.frame; switchPlayerFrameStyle('FRAME'); __step(5); out.back = Boolean(playerRig.frame);
+      return out;
+    });
+    check('新フレーム: 既定の自機とライバル機が同じフレームになる', r.style === 'FRAME' && r.frames.every(Boolean) && r.shared, r);
+    check('新フレーム: 全モーションで膝41°・飛節42°より伸びず、足が床に潜らない', r.lim.n > 3000 && r.lim.knee < 41.6 && r.lim.hock < 42.1 && r.lim.near > 0.655 && r.lim.low > 0.09 && r.lim.nan === 0, r.lim);
+    check('新フレーム: 足を大きく開いて立ち、少しの向き変えでは足が動かず、大きく向くと踏み替える', r.still < 0.02 && r.small < 0.02 && r.big > 0.3 && r.width > 0.9, r);
+    check('新フレーム: 以前の機体との切り替え・ページ例外なし', r.old && r.back && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

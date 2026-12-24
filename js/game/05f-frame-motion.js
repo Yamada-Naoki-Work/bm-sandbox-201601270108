@@ -1,0 +1,498 @@
+// ============================================================================
+// 05f-frame-motion.js
+// 新しい機体（内部フレーム）のモーション。見た目だけ（当たり判定・移動・弾の出る位置・乱数は変えない）
+//  - 基本姿勢は、足を大きく開いた中腰（FRAME_POSES.STAND）。すべての動きはここから出て、ここへ戻る
+//  - 機体の状態（速さの向き・加減速・ジャンプ・着地・安定射撃・カバー・斬撃・反動・被弾）から、ポーズ（FRAME_POSES）を混ぜて目標の姿勢を作り、
+//    ばねで追いかける（FRAME_SPRING。上体と腕は少し遅れて行き過ぎる＝重さが出る）。最後に足の置き場所から脚を解く（05d-frame-solver.js）
+//  - 止まっているときは足を地面に置いたままにして、向きや重心が動いたら1歩ずつ踏み替える（updateFrameFeet）
+//  - ポーズの値の意味は 05d-frame-solver.js の先頭。足の x・y・z は z=0 で足裏が床に付く。左右を入れ替えた姿勢は flipFramePose
+//  - 自機・ライバル機・対人VS の相手・モーションビューワー・操作テストの設計中のモデルが、同じ updateFrameBody を使う
+// 主な定義: FRAME_POSES, FRAME_SPRING, updateFrameBody, updateFrameWreck, resetFrameMotion, noteFrameHit, getFrameGunTipWorld
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+// 値の並び。足の z は床からの高さ、tp・tr は空中で体全体を前・左へ倒す角度
+const FC = {};
+const FRAME_CH = ['px', 'py', 'pz', 'yaw', 'pit', 'rol', 'lean', 'twist', 'side', 'head', 'hyaw',
+  'Lx', 'Ly', 'Lz', 'Lyaw', 'Lpit', 'Lrol', 'Lheel', 'Ltoe', 'Rx', 'Ry', 'Rz', 'Ryaw', 'Rpit', 'Rrol', 'Rheel', 'Rtoe',
+  'La0', 'La1', 'La2', 'La3', 'Ra0', 'Ra1', 'Ra2', 'Ra3', 'tp', 'tr'];
+FRAME_CH.forEach((k, i) => { FC[k] = i; });
+const FN = FRAME_CH.length;
+// 追いかけるばね: [速さ（/秒）, 減衰（1=行き過ぎない）]
+const FRAME_SPRING = { pelvis: [17, 0.72], torso: [14, 0.66], head: [16, 0.85], foot: [24, 0.95], arm: [19, 0.7], tilt: [11, 0.85] };
+const FRAME_CH_SPRING = FRAME_CH.map((k) => (/^p[xyz]$|^(yaw|pit|rol)$/.test(k) ? 'pelvis' : /^(lean|twist|side)$/.test(k) ? 'torso' : /^h/.test(k) ? 'head' : /^[LR]a\d/.test(k) ? 'arm' : /^[LR]/.test(k) ? 'foot' : 'tilt'));
+
+function makeFramePose(o, from) {
+  const a = from ? from.slice() : new Float64Array(FN);
+  const put = (k, v) => { a[FC[k]] = v; };
+  for (const [k, v] of Object.entries(o)) {
+    if (k === 'pel') { put('px', v[0]); put('py', v[1]); put('pz', v[2]); }
+    else if (k === 'L' || k === 'R') {
+      const z = { z: 0, yaw: 0, pit: 0, rol: 0, heel: 0, toe: 0, ...v };
+      for (const n of Object.keys(z)) put(k + n, z[n]);
+    } else if (k === 'AL' || k === 'AR') v.forEach((x, i) => put(k[1] + 'a' + i, x));
+    else put(k, v);
+  }
+  return a;
+}
+const FRAME_FLIP_SIGN = FRAME_CH.map((k) => (/^(px|yaw|rol|twist|side|hyaw|tr|[LR]x|[LR]yaw|[LR]rol)$/.test(k) ? -1 : 1));
+const FRAME_FLIP_FROM = FRAME_CH.map((k, i) => (/^[LR]/.test(k) ? FC[(k[0] === 'L' ? 'R' : 'L') + k.slice(1)] : i));
+function flipFramePose(a) { return a.map((_, i) => a[FRAME_FLIP_FROM[i]] * FRAME_FLIP_SIGN[i]); }
+
+// ---------------------------------------------------------------- ポーズ
+const FRAME_POSES = (() => {
+  const P = {};
+  // 基本: 足を大きく開いた中腰。左足がやや前、つま先は外、上体は前のめり、両腕は腰の外で構える
+  const S = P.STAND = makeFramePose({ pel: [0, 0.035, -0.375], yaw: -10, pit: 13, lean: 25, twist: 10, head: -37, hyaw: 0,
+    L: { x: 0.45, y: -0.17, yaw: 26 }, R: { x: -0.45, y: 0.13, yaw: -34 }, AL: [24, -38, 4, -10], AR: [24, -34, 2, -6] });
+  const D = (k, o, from = S) => { P[k] = makeFramePose(o, from); P[k + '_M'] = flipFramePose(P[k]); };
+  // 地上を前へ滑る: 前の足に乗り、後ろの足はつま先で引きずる。上体を低く突っ込む
+  D('GLIDE_F', { pel: [0.03, -0.05, -0.47], yaw: -14, pit: 24, lean: 34, twist: 10, side: 0, head: -56, L: { x: 0.27, y: -0.40, yaw: 8 }, R: { x: -0.31, y: 0.44, yaw: -22, heel: 40 }, AL: [30, -66, 12, -44], AR: [34, -70, 16, -50] });
+  // 後ろへ: 腰を引いて両足を前へ突っ張る
+  D('GLIDE_B', { pel: [0, 0.13, -0.45], yaw: -8, pit: 2, lean: 30, twist: 6, head: -30, L: { x: 0.38, y: -0.33, yaw: 14, toe: 16 }, R: { x: -0.42, y: -0.12, yaw: -24, toe: 8 }, AL: [34, -30, 10, 2], AR: [36, -28, 12, 4] });
+  // 右へ滑り出す: 右足を大きく踏み出し、左足で押し切る。体は進む側へ倒す
+  D('SLIDE_R', { pel: [-0.17, 0.02, -0.50], yaw: -12, pit: 14, rol: -15, lean: 27, twist: 12, side: 7, head: -40, L: { x: 0.44, y: 0.16, yaw: 20, heel: 26 }, R: { x: -0.66, y: -0.06, yaw: -40, rol: -6 }, AL: [52, -40, 26, -20], AR: [16, -46, -2, -22] });
+  // 右へ滑っていて止まる: 右足を突っ張り、体は逆（左）へ倒す
+  D('STOP_R', { pel: [0.17, 0.05, -0.49], yaw: 6, pit: 12, rol: 17, lean: 26, twist: -4, side: 6, head: -38, L: { x: 0.30, y: 0.10, yaw: 22 }, R: { x: -0.56, y: -0.10, yaw: -20, rol: 12 }, AL: [22, -48, 6, -20], AR: [58, -30, 34, -8] });
+  // 前進を止める: 両足を前へ突き出し、上体を起こして腕を広げる
+  D('BRAKE', { pel: [0, 0.16, -0.46], yaw: -12, pit: -5, lean: 16, twist: 8, head: -12, L: { x: 0.42, y: -0.38, yaw: 14, toe: 22 }, R: { x: -0.47, y: -0.10, yaw: -34, toe: 6 }, AL: [58, -28, 34, -2], AR: [58, -26, 34, 0] });
+  // 踏み切り: 膝とつま先を伸ばし、腕を振り下ろす
+  D('JUMP', { pel: [0, -0.02, -0.25], yaw: -6, pit: 8, lean: 14, twist: 6, head: -30, L: { x: 0.27, y: -0.06, z: 0.02, yaw: 8, pit: 46 }, R: { x: -0.30, y: 0.20, z: 0.02, yaw: -10, pit: 58 }, AL: [26, -78, 16, -66], AR: [26, -78, 16, -66] });
+  // 頂点: 膝を抱え込む
+  D('TUCK', { pel: [0, 0, -0.28], yaw: -12, pit: 18, lean: 30, twist: 10, head: -44, L: { x: 0.33, y: -0.28, z: 0.30, yaw: 14, pit: 8 }, R: { x: -0.36, y: 0.16, z: 0.20, yaw: -18, pit: 36 }, AL: [46, -34, 24, -8], AR: [46, -34, 24, -8] });
+  // 落下: 脚を開いて伸ばし、腕を広げて釣り合いを取る
+  D('FALL', { pel: [0, 0, -0.26], yaw: -10, pit: 6, lean: 24, twist: 8, head: -26, L: { x: 0.42, y: -0.18, z: 0.07, yaw: 20, pit: 12 }, R: { x: -0.44, y: 0.12, z: 0.03, yaw: -26, pit: 20 }, AL: [66, -14, 44, 14], AR: [66, -14, 44, 14] });
+  // 空中を前へ・後ろへ・右へ（体全体を倒す）
+  D('FLY_F', { pel: [0, 0, -0.30], yaw: -16, pit: 16, lean: 30, twist: 12, head: -66, tp: 27, L: { x: 0.28, y: -0.14, z: 0.30, yaw: 10, pit: 26 }, R: { x: -0.30, y: 0.50, z: 0.26, yaw: -14, pit: 66 }, AL: [30, -70, 18, -58], AR: [30, -70, 18, -58] });
+  D('FLY_B', { pel: [0, 0.04, -0.28], yaw: -6, pit: 4, lean: 32, twist: 6, head: -20, tp: -16, L: { x: 0.33, y: -0.42, z: 0.24, yaw: 10, pit: -14 }, R: { x: -0.36, y: -0.24, z: 0.12, yaw: -14, pit: -6 }, AL: [44, -14, 18, 12], AR: [44, -14, 18, 12] });
+  D('FLY_R', { pel: [0, 0, -0.34], yaw: -14, pit: 14, lean: 30, twist: 12, side: 14, head: -42, tr: -27, L: { x: 0.62, y: 0.16, z: 0.16, yaw: 14, pit: 34 }, R: { x: -0.22, y: -0.16, z: 0.28, yaw: -18, pit: 10 }, AL: [60, -26, 34, -4], AR: [20, -40, 0, -14] });
+  // 着地: 深く沈んで受け止める
+  D('LAND', { pel: [0, 0.05, -0.585], yaw: -12, pit: 20, lean: 42, twist: 8, head: -54, L: { x: 0.53, y: -0.21, yaw: 30 }, R: { x: -0.51, y: 0.17, yaw: -38 }, AL: [62, -58, 38, -34], AR: [58, -56, 34, -32] });
+  // 安定射撃: さらに広く低く、足を外へ踏ん張る
+  D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: 34 }, R: { x: -0.60, y: 0.12, yaw: -38 }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
+  // カバー: 片膝を突いて遮蔽物に隠れる
+  D('COVER', { pel: [0.02, 0.0, -0.60], yaw: -10, pit: 16, lean: 30, twist: 10, head: -44, L: { x: 0.33, y: -0.47, yaw: 12 }, R: { x: -0.36, y: 0.50, yaw: -12, heel: 52 }, AL: [14, -42, -6, 6], AR: [16, -40, -4, 8] });
+  // 右手の斬撃: 振りかぶり → 振り抜き（左足を踏み込む）
+  D('SLASH_W', { pel: [-0.05, 0.05, -0.47], yaw: -26, pit: 14, rol: -5, lean: 20, twist: -34, side: -6, head: -34, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [30, -40, 4, -10], AR: [84, 26, 104, 46] });
+  D('SLASH_E', { pel: [0.07, -0.10, -0.53], yaw: 16, pit: 24, rol: 5, lean: 40, twist: 44, side: 8, head: -56, L: { x: 0.32, y: -0.46, yaw: 16 }, R: { x: -0.36, y: 0.48, yaw: -8, heel: 48 }, AL: [58, -62, 40, -50], AR: [-22, -40, -62, -46] });
+  // 撃破: 腰が砕けて片膝 → 前へ崩れて項垂れる
+  D('WRECK_J', { pel: [0, 0.10, -0.40], yaw: -10, pit: -8, lean: 6, twist: 14, side: 8, head: -6, AL: [48, -30, 40, 10], AR: [40, -50, 30, -30] });
+  D('WRECK_K', { pel: [-0.05, 0.05, -0.66], yaw: -14, pit: 14, rol: -5, lean: 26, twist: 6, side: -6, head: -8, L: { x: 0.36, y: -0.36, yaw: 22 }, R: { x: -0.34, y: 0.44, yaw: -10, heel: 58 }, AL: [18, -76, 8, -84], AR: [18, -78, 8, -86] });
+  D('WRECK_S', { pel: [-0.05, 0.02, -0.685], yaw: -14, pit: 24, rol: -7, lean: 46, twist: 4, side: -10, head: 24, L: { x: 0.37, y: -0.36, yaw: 24 }, R: { x: -0.34, y: 0.44, yaw: -10, heel: 60 }, AL: [10, -58, 2, -62], AR: [12, -56, 2, -60] });
+  return P;
+})();
+
+// ---------------------------------------------------------------- 状態
+const FRAME_AIM_TILT = 21.6;           // 前腕の軸と銃の向きの差（度）
+const FRAME_PLANT_SPEED = 1.3;         // これより遅ければ、足を地面に置いたままにする（m/秒）
+const FRAME_STEP_DIST = 0.17;          // 置いた足が、いたい場所からこれだけ離れたら踏み替える（模型の単位）
+const FRAME_STEP_YAW = 30;             // 足の向きが、これだけずれたら踏み替える（度）
+const FRAME_STEP_TIME = 0.2;           // 1歩の時間（秒）
+const FRAME_STEP_LIFT = 0.15;          // 足を上げる高さ
+const FRAME_TURN_START = 34;           // 立ったまま上体だけで向ける角度。超えたら体ごと踏み替えて向く（度）
+const FRAME_AIM_HOLD = 0.7;            // 撃ったあと、構えたままでいる時間（秒）
+const FRAME_SLASH_TIME = 0.62;         // 斬撃の振り抜きを見せる時間（秒）
+const _fm = { t: new Float64Array(FN), a: new Float64Array(FN), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(),
+  v: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), P: { pel: [0, 0, 0], L: {}, R: {}, AL: [0, 0, 0, 0], AR: [0, 0, 0, 0] } };
+const fSmooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const fWrap = (d) => { d = (d + 180) % 360; return (d < 0 ? d + 360 : d) - 180; };
+const FDEG = 180 / Math.PI;
+
+function createFrameMotion(yaw) {
+  const p = FRAME_POSES.STAND.slice();
+  return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, slash: null, hit: [0, 0, 0], lastHit: null,
+    foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true };
+}
+function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
+function resetFrameMotion(rig) { if (rig && rig.frame) rig.frame.mo = null; }
+// 被弾のよろめき（11-combat.js の applyImpactImpulseTo…）。x・z は弾の進む向き
+function noteFrameHit(m, force, dir) { if (dir) m.frameHit = { x: dir.x, z: dir.z, k: Math.min(1.4, 0.35 + force / 22) }; }
+
+const fAdd = (t, k, v) => { t[FC[k]] += v; };
+function fMix(t, b, w, from = 0, to = FN) { if (w > 0.0005) for (let i = from; i < to; i++) t[i] += (b[i] - t[i]) * w; }
+const FA0 = FC.La0, FA1 = FC.Ra3 + 1;      // 腕の値の範囲
+
+// 機体の状態から目標の姿勢を作る。T に書く
+function buildFrameTarget(T, mo, m, rig, dt) {
+  const P = FRAME_POSES, W = mo.w, st = m.messiahStance || {}, ease = (k, v, rate) => { W[k] += (v - W[k]) * (dt > 0 ? 1 - Math.exp(-rate * dt) : 1); return W[k]; };
+  const sy = Math.sin(mo.yaw), cy = Math.cos(mo.yaw);
+  const f = -m.vel.x * sy - m.vel.z * cy, r = m.vel.x * cy - m.vel.z * sy, spd = Math.hypot(f, r);
+  const alert = isAlertStance(m), cover = coverPoseEase(m.coverPose || 0);
+  const boost = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
+  const retro = m.airBrakeActive && m.airBrakeTimer > 0;
+  // 進む向きはなめらかに変える
+  const kd = dt > 0 ? 1 - Math.exp(-16 * dt) : 1;
+  if (spd > 0.8) { mo.dirF += (f / spd - mo.dirF) * kd; mo.dirR += (r / spd - mo.dirR) * kd; }
+  const dn = Math.max(0.01, Math.hypot(mo.dirF, mo.dirR)), df = mo.dirF / dn, dr = mo.dirR / dn;
+  const wF = Math.max(0, df) ** 2, wB = Math.max(0, -df) ** 2, wR = Math.max(0, dr) ** 2, wL = Math.max(0, -dr) ** 2;
+  const lead = mo.lead > 0 ? '' : '_M';
+
+  T.set(P.STAND);
+  // ---- 地上を滑る
+  const move = ease('move', THREE.MathUtils.clamp((spd - 1.5) / (boost ? 9 : 20), 0, boost ? 1 : 0.75), 11);
+  if (move > 0.002) {
+    const g = _fm.a; g.fill(0);
+    for (const [k, w] of [['GLIDE_F' + lead, wF], ['GLIDE_B', wB], ['SLIDE_R', wR], ['SLIDE_R_M', wL]]) if (w > 0) for (let i = 0; i < FN; i++) g[i] += P[k][i] * w;
+    fMix(T, g, move);
+  }
+  // ---- 止まる: 前後は BRAKE、左右は STOP
+  const brake = ease('brake', (retro || m.state === 'BRAKE') && spd > 0.8 ? Math.min(1, spd / 5) : 0, 16);
+  if (brake > 0.002) {
+    fMix(T, P.BRAKE, brake * wF); fMix(T, P.GLIDE_F_M, brake * wB * 0.8);
+    fMix(T, P.STOP_R, brake * wR); fMix(T, P.STOP_R_M, brake * wL);
+  }
+  const lat = (st.brake || 0) / Math.max(0.01, MECH_PARAMS.BRAKE_BANK_MAX);   // 横滑りの減速（右へ滑っていれば正）
+  if (lat > 0) fMix(T, P.STOP_R, Math.min(1, lat)); else fMix(T, P.STOP_R_M, Math.min(1, -lat));
+  // ---- 着地・段差で沈む
+  fMix(T, P.LAND, fSmooth((m.stepLift ? m.stepLift.crouch : 0) * 1.15));
+  // ---- 空中
+  const air = ease('air', m.isGrounded ? 0 : 1, m.isGrounded ? 22 : 15);
+  if (air > 0.002) {
+    const g = _fm.a, vy = m.vel.y, up = fSmooth((vy - 3) / 6), fall = fSmooth((-3 - vy) / 9);
+    g.set(P['TUCK' + lead]); fMix(g, P['JUMP' + lead], up); fMix(g, P['FALL' + lead], fall);
+    const h = Math.min(1, spd / 24) * 0.9 * (1 - 0.45 * fall);
+    const s = wF + wB + wR + wL;
+    if (h > 0.01) {
+      const h1 = _fm.t2 || (_fm.t2 = new Float64Array(FN)); h1.fill(0);
+      for (const [k, w] of [['FLY_F' + lead, wF], ['FLY_B', wB], ['FLY_R', wR], ['FLY_R_M', wL]]) if (w > 0) for (let i = 0; i < FN; i++) h1[i] += P[k][i] * w / s;
+      fMix(g, h1, h);
+    }
+    if (retro) fMix(g, P.FLY_B, 0.6);
+    fMix(T, g, air);
+  }
+  // ---- カバー・安定射撃（左足 → 右足の順に踏み鳴らし、腰を落として杭を打つ）
+  fMix(T, P.COVER, cover);
+  if (alert || W.alert > 0.003) {
+    ease('alert', alert ? 1 : 0, 9);
+    const pL = alert ? seqProg(st.seq, ALERT_SEQ_LEFT) : 1, pR = alert ? seqProg(st.seq, ALERT_SEQ_RIGHT) : 1, pA = alert ? seqEase(st.seq, ALERT_SEQ_ANCHOR) : 1, w = W.alert;
+    const A = P.ANCHOR;
+    fMix(T, A, alert ? fSmooth(pL * 1.2) * w : w, FC.Lx, FC.Lx + 8);
+    fMix(T, A, alert ? fSmooth(pR * 1.2) * w : w, FC.Rx, FC.Rx + 8);
+    fMix(T, A, (0.35 * pL + 0.25 * pR + 0.4 * pA) * w, 0, FC.Lx);
+    if (alert) {
+      const lL = stompLift(pL), lR = stompLift(pR);
+      fAdd(T, 'Lz', 0.24 * lL); fAdd(T, 'Rz', 0.24 * lR); fAdd(T, 'Lpit', 12 * lL); fAdd(T, 'Rpit', 12 * lR);
+      fAdd(T, 'px', 0.14 * (lR - lL)); fAdd(T, 'rol', 9 * (lR - lL)); fAdd(T, 'pz', 0.05 * Math.max(lL, lR) - 0.06 * Math.max(stompDip(pL), stompDip(pR)));
+    }
+  }
+  // ---- 斬撃
+  const sw = Math.max(m.leftMeleeSwingTimer || 0, m.rightMeleeSwingTimer || 0);
+  if (sw > 0 && (!mo.slash || sw > mo.slash.last + 0.02)) mo.slash = { t: 0, right: (m.rightMeleeSwingTimer || 0) >= (m.leftMeleeSwingTimer || 0), last: sw };
+  let slash = 0;
+  if (mo.slash) {
+    const s = mo.slash; s.t += dt; s.last = sw > 0 ? sw : 9;
+    const x = s.t / FRAME_SLASH_TIME, sfx = s.right ? '' : '_M';
+    slash = fSmooth(x / 0.10) * (1 - fSmooth((x - 0.72) / 0.28));
+    const g = _fm.a; g.set(P['SLASH_W' + sfx]); fMix(g, P['SLASH_E' + sfx], fSmooth((x - 0.16) / 0.20));
+    fMix(T, g, slash * (1 - 0.35 * air));
+    if (x >= 1) mo.slash = null;
+  }
+
+  // ---- 立っているときの揺れ: 呼吸・重心の移動・見回し
+  const calm = (1 - move) * (1 - air) * (1 - slash), n = mo.time;
+  fAdd(T, 'pz', (Math.sin(n * 1.9) * 0.008) * calm); fAdd(T, 'px', Math.sin(n * 0.53) * 0.022 * calm * (1 - W.alert)); fAdd(T, 'rol', -Math.sin(n * 0.53) * 1.6 * calm);
+  fAdd(T, 'lean', Math.sin(n * 1.9 - 0.7) * 1.3 * calm); fAdd(T, 'twist', Math.sin(n * 0.71) * 1.8 * calm);
+  for (const a of ['L', 'R']) { const o = a === 'L' ? 0 : 1.1; fAdd(T, a + 'a1', Math.sin(n * 1.9 - 1.2 - o) * 2.2 * calm); fAdd(T, a + 'a3', Math.sin(n * 1.9 - 1.6 - o) * 2.6 * calm); }
+  // 滑っているあいだの細かい揺れ
+  const hum = move * (1 - air); fAdd(T, 'pz', Math.sin(n * 17) * 0.006 * hum); fAdd(T, 'lean', Math.sin(n * 13) * 0.7 * hum);
+
+  // ---- 上体を照準の向きへ、狙う・頭
+  const diff = fWrap((m.yaw - mo.yaw) * FDEG);
+  fAdd(T, 'yaw', diff * 0.2); fAdd(T, 'twist', diff * 0.8);
+  const tgt = m.lock && m.lock.lockedTarget && m.lock.lockedTarget.alive !== false ? m.lock.lockedTarget : null;
+  const firing = m.leftRecoil > 0.02 || m.rightRecoil > 0.02;
+  if (firing) mo.hold = FRAME_AIM_HOLD; else mo.hold = Math.max(0, mo.hold - dt);     // 撃ったら、すぐ構えて少しのあいだ保つ
+  const aim = ease('aim', (tgt || alert || mo.hold > 0 || m.coverPopTimer > 0) && !m.isDestroyed ? 1 : 0, firing ? 40 : 10) * (1 - slash * 0.9);
+  const S = rig.frame.root.scale.x, shY = m.pos.y + 2.55 * S, d = _fm.v3;
+  mo.aimDist = 60;
+  if (tgt) { const c = getFrameTargetCenter(tgt); d.set(c.x - m.pos.x, c.y - shY, c.z - m.pos.z); mo.aimDist = Math.max(8, d.length()); d.normalize(); }
+  else { const e = -(m.pitch || 0); d.set(-Math.sin(m.yaw) * Math.cos(e), Math.sin(e), -Math.cos(m.yaw) * Math.cos(e)); }
+  if (!mo.aimDir) mo.aimDir = d.clone();
+  mo.aimDir.lerp(d, dt > 0 ? 1 - Math.exp(-18 * dt) : 1).normalize();
+  const elev = Math.asin(THREE.MathUtils.clamp(mo.aimDir.y, -1, 1)) * FDEG;
+  // 上下を狙うときは上体も傾ける
+  const tilt = THREE.MathUtils.clamp(-elev, -50, 45);
+  fAdd(T, 'lean', (tilt > 0 ? 0.22 : 0.42) * tilt * aim);
+  const bodyPitch = T[FC.pit] + T[FC.lean] + T[FC.tp] * air, twistNow = T[FC.yaw] + T[FC.twist];
+  const phf = elev + bodyPitch - FRAME_AIM_TILT, yawTo = fWrap(Math.atan2(-mo.aimDir.x, -mo.aimDir.z) * FDEG - mo.yaw * FDEG) - twistNow;
+  for (const [a, s] of [['L', 1], ['R', -1]]) {
+    const i = FC[a + 'a0'], out = s * yawTo;
+    T[i] += (THREE.MathUtils.clamp(20 + out * 0.5, -10, 60) - T[i]) * aim;
+    T[i + 1] += (phf - 16 - T[i + 1]) * aim;
+    T[i + 2] += (out - 2 - T[i + 2]) * aim;
+    T[i + 3] += (phf - T[i + 3]) * aim;
+  }
+  const look = THREE.MathUtils.clamp(elev * 0.85, -70, 40);
+  T[FC.head] = THREE.MathUtils.clamp(-look - bodyPitch, -68, 40);
+  T[FC.hyaw] = THREE.MathUtils.clamp(yawTo, -72, 72) + Math.sin(n * 0.37) * 5 * calm * (1 - aim);
+
+  // ---- 反動: 腕が跳ね上がり、肩と腰が後ろへ持っていかれる
+  for (const [a, s, rc] of [['L', 1, m.leftRecoil || 0], ['R', -1, m.rightRecoil || 0]]) if (rc > 0.01) {
+    const k = Math.min(1.1, rc) ** 1.4;
+    fAdd(T, a + 'a3', 24 * k); fAdd(T, a + 'a1', 15 * k); fAdd(T, a + 'a0', 7 * k); fAdd(T, 'twist', s * 8 * k); fAdd(T, 'py', 0.030 * k); fAdd(T, 'lean', -5 * k); fAdd(T, 'pz', -0.012 * k);
+  }
+  // ---- 被弾: 弾の進む向きへよろめく
+  const H = m.frameHit;
+  if (H && H !== mo.lastHit) { mo.lastHit = H; mo.hit[0] = -(H.x * sy + H.z * cy) * H.k; mo.hit[1] = (H.x * cy - H.z * sy) * H.k; mo.hit[2] = 1;
+    mo.v[FC.lean] += 190 * mo.hit[0]; mo.v[FC.side] -= 170 * mo.hit[1]; mo.v[FC.head] -= 260 * mo.hit[0]; mo.v[FC.px] -= 0.7 * mo.hit[1]; mo.v[FC.py] -= 0.7 * mo.hit[0]; }
+  if (mo.hit[2] > 0.01) {
+    const [hf, hr, k] = mo.hit;       // hf: 前へ、hr: 右へ押される
+    fAdd(T, 'lean', 32 * hf * k); fAdd(T, 'side', -26 * hr * k); fAdd(T, 'py', -0.12 * hf * k); fAdd(T, 'px', -0.13 * hr * k); fAdd(T, 'twist', -12 * hr * k);
+    fAdd(T, 'pz', -0.05 * k * Math.hypot(hf, hr)); fAdd(T, 'head', 14 * hf * k); fAdd(T, 'La0', 14 * k); fAdd(T, 'Ra0', 14 * k);
+    mo.hit[2] *= Math.exp(-dt / 0.2);
+  }
+  return { air, spd, alert, cover, slash };
+}
+function getFrameTargetCenter(t) { return _fm.v2.set(t.pos.x, t.pos.y + TORSO_CORE_Y, t.pos.z); }
+
+// 足の世界の位置（x・z）と、機体の座標（左+・後ろ+、模型の単位）の行き来
+function frameToLocal(mo, root, S, x, z, out) {
+  const dx = (x - root.x) / S, dz = (z - root.z) / S, s = Math.sin(mo.yaw), c = Math.cos(mo.yaw);
+  out.x = -(dx * c - dz * s); out.y = dx * s + dz * c;
+  return out;
+}
+function frameToWorld(mo, root, S, x, y, out) {
+  const s = Math.sin(mo.yaw), c = Math.cos(mo.yaw);
+  out.x = root.x + (-x * c + y * s) * S; out.z = root.z + (x * s + y * c) * S;
+  return out;
+}
+const _ff = { a: { x: 0, y: 0 }, b: { x: 0, z: 0 } };
+// 止まっているとき、足を地面に置いたままにして、必要なら1歩ずつ踏み替える。p の足の値を書き換える
+function updateFrameFeet(mo, m, T, dt, plant, S) {
+  const p = mo.p, sides = ['L', 'R'];
+  if (!plant) { mo.planted = false; return; }
+  if (!mo.planted) {      // いまの足の場所から始める
+    mo.planted = true;
+    for (const a of sides) { const F = mo.foot[a]; frameToWorld(mo, m.pos, S, p[FC[a + 'x']], p[FC[a + 'y']], _ff.b); F.x = _ff.b.x; F.z = _ff.b.z; F.yaw = mo.yaw * FDEG + p[FC[a + 'yaw']]; F.t = 1; }
+  }
+  for (const a of sides) {      // 機体が急に別の場所へ移ったら、足も置き直す
+    const F = mo.foot[a], L = frameToLocal(mo, m.pos, S, F.x, F.z, _ff.a);
+    if (Math.hypot(L.x - T[FC[a + 'x']], L.y - T[FC[a + 'y']]) > 0.7) { frameToWorld(mo, m.pos, S, T[FC[a + 'x']], T[FC[a + 'y']], _ff.b); F.x = _ff.b.x; F.z = _ff.b.z; F.yaw = mo.yaw * FDEG + T[FC[a + 'yaw']]; F.t = 1; }
+  }
+  let worst = null, wd = 1;
+  for (const a of sides) {
+    const F = mo.foot[a], L = frameToLocal(mo, m.pos, S, F.x, F.z, _ff.a);
+    const e = Math.max(Math.hypot(L.x - T[FC[a + 'x']], L.y - T[FC[a + 'y']]) / FRAME_STEP_DIST, Math.abs(fWrap(F.yaw - mo.yaw * FDEG - T[FC[a + 'yaw']])) / FRAME_STEP_YAW);
+    if (F.t >= 1 && e > wd) { wd = e; worst = a; }
+  }
+  if (worst && mo.foot.L.t >= 1 && mo.foot.R.t >= 1) {
+    const F = mo.foot[worst]; F.t = 0; F.fx = F.x; F.fz = F.z; F.fyaw = F.yaw;
+  }
+  const k = Math.min(1.8, Math.max(1, wd));    // 大きくずれたときは急いで踏み替える
+  for (const a of sides) {
+    const F = mo.foot[a];
+    let lift = 0, pit = 0;
+    if (F.t < 1) {
+      F.t = Math.min(1, F.t + dt * k / FRAME_STEP_TIME);
+      const x = fSmooth(F.t);
+      frameToWorld(mo, m.pos, S, T[FC[a + 'x']], T[FC[a + 'y']], _ff.b);
+      F.x = F.fx + (_ff.b.x - F.fx) * x; F.z = F.fz + (_ff.b.z - F.fz) * x;
+      F.yaw = F.fyaw + fWrap(mo.yaw * FDEG + T[FC[a + 'yaw']] - F.fyaw) * x;
+      lift = Math.sin(F.t * Math.PI) * FRAME_STEP_LIFT; pit = Math.sin(F.t * Math.PI * 2) * 16;
+    }
+    const L = frameToLocal(mo, m.pos, S, F.x, F.z, _ff.a), set = (n, v) => { p[FC[a + n]] = v; mo.v[FC[a + n]] = 0; };
+    set('x', L.x); set('y', L.y); set('yaw', fWrap(F.yaw - mo.yaw * FDEG));
+    p[FC[a + 'z']] = T[FC[a + 'z']] + lift; mo.v[FC[a + 'z']] = 0;
+    fAdd(p, a + 'pit', pit * (dt > 0 ? 0.35 : 0));
+    // 踏み替えるあいだ、反対の足へ重心を移す
+    if (lift > 0) { const s = (a === 'L' ? -1 : 1) * lift / FRAME_STEP_LIFT; T[FC.px] += 0.045 * s; T[FC.rol] += 2.5 * s; T[FC.pz] -= 0.012 * lift / FRAME_STEP_LIFT; }
+  }
+}
+
+function stepFrameSprings(mo, T, dt) {
+  const { p, v } = mo;
+  if (!(dt > 0) || mo.fresh) { p.set(T); v.fill(0); mo.fresh = false; return; }
+  const n = Math.max(1, Math.ceil(dt / 0.009)), h = dt / n;
+  for (let i = 0; i < FN; i++) {
+    const [w, z] = FRAME_SPRING[FRAME_CH_SPRING[i]];
+    for (let j = 0; j < n; j++) { v[i] += (w * w * (T[i] - p[i]) - 2 * z * w * v[i]) * h; p[i] += v[i] * h; }
+  }
+}
+
+// 固定ステップごと。自機は applyPlayerRigPose、ライバル機は applyRivalRigPose の最後から
+function updateFrameBody(rig, m, dt) {
+  const B = rig.frame;
+  if (!B) return;
+  B.m = m;
+  if (!B.mo) B.mo = createFrameMotion(m.yaw);
+  const mo = B.mo, S = B.root.scale.x * FRAME_KK, T = _fm.t;
+  mo.wreckFrom = null;
+  mo.time += dt;
+  // ---- 体の向き: 動いているときは照準の向きへ。止まっているときは、上体だけで向ききれなくなったら踏み替えて向く
+  const alert = isAlertStance(m), spd = Math.hypot(m.vel.x, m.vel.z), still = m.isGrounded && spd < FRAME_PLANT_SPEED;
+  const want = alert || isCoverActive(m) ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
+  if (alert || isCoverActive(m) || !still) mo.turning = true;
+  else if (Math.abs(dy) > FRAME_TURN_START) mo.turning = true;
+  else if (Math.abs(dy) < 3) mo.turning = false;
+  if (Math.abs(dy) > 100) mo.yaw += (dy - Math.sign(dy) * 100) / FDEG;
+  if (mo.turning) mo.yaw += fWrap((want - mo.yaw) * FDEG) / FDEG * (dt > 0 ? 1 - Math.exp(-(still ? 8 : 12) * dt) : 1);
+  // ---- 急な推力（タップ・フリック）: 体が沈んでから伸びる。前へ出るたびに前の足を入れ替える
+  if ((m.thrusterKickSerial || 0) !== mo.kick) {
+    mo.kick = m.thrusterKickSerial || 0;
+    if (m.thrusterKickType !== 'RETRO' && dt > 0) {
+      const k = Math.min(1.3, m.thrusterKick || 0);
+      mo.v[FC.pz] -= 1.5 * k * (m.isGrounded ? 1 : 0.5); mo.v[FC.lean] += 130 * k; mo.lead = -mo.lead;
+    }
+  }
+  const s = buildFrameTarget(T, mo, m, rig, dt);
+  const plant = still && s.air < 0.25 && !alert && s.cover < 0.02 && s.slash < 0.05 && mo.w.move < 0.12;
+  stepFrameSprings(mo, T, dt);
+  updateFrameFeet(mo, m, T, dt, plant, S);
+  poseFrameBody(rig, m, s.air, dt);
+  if (mo.w.aim > 0.01) aimFrameArms(rig, m, mo.w.aim * (1 - s.slash * 0.9));
+  finishFrameBody(rig, m, getAnchorVisual(m));
+  if (B.guns) syncFrameGuns(B, m, dt);
+}
+
+// mo.p の値から関節を決めて、機体の場所に置く
+function poseFrameBody(rig, m, air, dt) {
+  const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = B.root.scale.x * FRAME_KK, O = B.pose;
+  // 足の下の地面の高さ（段差・がれき）に合わせる
+  const flat = m.viewerGroundY !== undefined || air > 0.5 || !m.isGrounded;
+  for (const a of ['L', 'R']) {
+    let g = 0;
+    if (!flat) { const w = frameToWorld(mo, m.pos, S, p[FC[a + 'x']], p[FC[a + 'y']], _ff.b); g = THREE.MathUtils.clamp((getGroundHeightAt(w.x, w.z) - m.pos.y) / S, -0.2, 0.2); if (m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) > 0.4) g = 0; }
+    mo.g[a] += (g - mo.g[a]) * (dt > 0 ? 1 - Math.exp(-18 * dt) : 1);
+  }
+  P.pel[0] = p[FC.px]; P.pel[1] = p[FC.py]; P.pel[2] = p[FC.pz] + Math.min(0, mo.g.L, mo.g.R) + 0.3 * Math.max(0, Math.min(mo.g.L, mo.g.R));
+  for (const k of ['yaw', 'pit', 'rol', 'lean', 'twist', 'side', 'head', 'hyaw']) P[k] = p[FC[k]];
+  for (const a of ['L', 'R']) {
+    const q = P[a];
+    for (const k of ['x', 'y', 'yaw', 'pit', 'rol']) q[k] = p[FC[a + k]];
+    q.heel = Math.max(0, p[FC[a + 'heel']]); q.toe = q.heel > 0.5 ? 0 : Math.max(0, p[FC[a + 'toe']]);
+    q.z = FRAME_FOOT_Z + Math.max(0, p[FC[a + 'z']]) + mo.g[a];
+    q.kyaw = q.yaw * 0.8;
+    for (let i = 0; i < 4; i++) P['A' + a][i] = p[FC[a + 'a0'] + i];
+  }
+  // 脚は限界（膝41°・飛節42°）より伸ばさず、折り切りもしない。解いた結果で確かめ、地上なら腰を上下し、空中なら足を股との線の上で動かす
+  const RP = _fm.q.copy(fsRot(FS.Q[12], FS.Z, P.yaw)).multiply(fsRot(FS.Q[13], FS.Y, P.rol)).multiply(fsRot(FS.Q[13], FS.X, P.pit));
+  for (let i = 0; i < 8; i++) {
+    solveFramePose(O, P);
+    let over = 0, under = 0;
+    for (const s of [1, -1]) {
+      const D = O.leg[s > 0 ? 'L' : 'R'].reach, q = s > 0 ? P.L : P.R, far = D - FRAME_LEG_MAX * 0.998, near = FRAME_LEG_MIN - D;
+      if (far < 0.001 && near < 0.001) continue;
+      if (air > 0.5) { const h = fsHip(P, RP, s, 0, FS.T[2]), k = (far > 0 ? FRAME_LEG_MAX * 0.985 : FRAME_LEG_MIN + 0.006) / D; q.x = h.x + (q.x - h.x) * k; q.y = h.y + (q.y - h.y) * k; q.z = h.z + (q.z - h.z) * k; over = 1; } else { over = Math.max(over, far); under = Math.max(under, near); }
+    }
+    if (over < 0.001 && under < 0.001) break;
+    if (air > 0.5) continue;
+    if (over > 0.001 && under > -0.004) {      // 片脚は伸びきり、もう片脚は畳みきり: 畳んだほうの足を外へずらす
+      for (const s of [1, -1]) if (FRAME_LEG_MIN - O.leg[s > 0 ? 'L' : 'R'].reach > -0.004) {
+        const q = s > 0 ? P.L : P.R, h = fsHip(P, RP, s, 0, FS.T[2]), dx = q.x - h.x, dy = q.y - h.y, l = Math.max(0.05, Math.hypot(dx, dy)), k = (over + Math.max(0, under)) * 1.6 / l;
+        q.x += dx * k; q.y += dy * k;
+      }
+    }
+    P.pel[2] += over > 0.001 ? -over * 1.35 : under * 1.35;
+  }
+  for (const n of O.names) if (B.node[n]) B.node[n].quaternion.copy(O.q[n]);
+  const o = B.node.pelvis.userData.rest;
+  B.node.pelvis.position.set(o[0] + O.pel.x, o[1] + O.pel.y, o[2] + O.pel.z);
+  // 機体の場所（見えない骨組みの傾きは打ち消す）。空中では腰を中心に体全体を倒す
+  const y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), tp = -p[FC.tp] * air / FDEG, tr = p[FC.tr] * air / FDEG;
+  const q = _fm.q.setFromEuler(_fm.e.set(tp, mo.yaw, tr)), hipY = 0.75 * S;
+  const pos = _fm.v.set(0, -hipY, 0).applyQuaternion(q); pos.x += m.pos.x; pos.y += y + hipY; pos.z += m.pos.z;
+  rig.root.updateMatrixWorld(true);
+  B.root.position.copy(rig.root.worldToLocal(pos));
+  B.root.quaternion.copy(rig.root.getWorldQuaternion(_fm.q2).invert()).multiply(q);
+  B.root.updateMatrixWorld(true);
+}
+
+// 武器のモデル（16i-design-weapons.js の attachDesignWeapon の戻り値）を付けた機体: いま装備している武器だけを出し、撃つたびに後ろへ下げる
+function getFrameGun(B, s, m) { return (B.guns && m.equippedArms && B.guns[s][m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
+function syncFrameGuns(B, m, dt) {
+  for (const s of ['l', 'r']) {
+    const on = getFrameGun(B, s, m), rc = (s === 'l' ? m.leftRecoil : m.rightRecoil) || 0;
+    for (const g of Object.values(B.guns[s])) {
+      g.mesh.visible = g === on;
+      g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
+      if (g === on && rc > g.seen + 1e-4) g.kick = 1;
+      g.seen = rc;
+      kickDesignWeapon(g);
+    }
+  }
+}
+
+// 前腕の銃を、ぴったり狙う向きへ（肩で回す）
+function aimFrameArms(rig, m, w) {
+  const B = rig.frame, mo = B.mo;
+  for (const [s, rc] of [['l', m.leftRecoil || 0], ['r', m.rightRecoil || 0]]) {
+    const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], k = w * (1 - Math.min(0.85, rc * 1.4));     // 反動のあいだは、跳ね上がりを残す
+    if (k < 0.01) continue;
+    _fm.v.copy(FRAME_AIM_AXIS[s]).applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
+    const gun = getFrameGun(B, s, m), dir = _fm.v2.copy(mo.aimDir);
+    if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
+      dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * B.root.scale.x; dir.z += m.pos.z;
+      dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
+    }
+    _fm.q2.setFromUnitVectors(_fm.v, dir);
+    const ang = 2 * Math.acos(Math.min(1, Math.abs(_fm.q2.w)));
+    _fm.q3.identity().slerp(_fm.q2, k * Math.min(1, 0.7 / Math.max(0.001, ang)));
+    up.parent.getWorldQuaternion(_fm.q);
+    _fm.q4.copy(_fm.q).invert().multiply(_fm.q3).multiply(_fm.q);
+    up.quaternion.premultiply(_fm.q4);
+  }
+  B.root.updateMatrixWorld(true);
+}
+
+// 杭・噴射口・銃・ダンパーを合わせる
+function finishFrameBody(rig, m, anchor) {
+  const B = rig.frame, S = B.root.scale.x;
+  for (const s of ['l', 'r']) {
+    const a = B.node['heel_anchor_' + s], c = B.node['heel_claw_' + s], on = anchor > 0.01 || B.keepAnchor;
+    a.scale.setScalar(on ? 1 : 1e-4); c.scale.setScalar(anchor > 0.96 ? 1 : 1e-4); c.visible = anchor > 0.96; a.visible = on;
+    a.position.fromArray(a.userData.rest).addScaledVector(_fm.v.fromArray(B.anchor[s]), B.anchorLen * (1 - anchor));
+  }
+  // 噴射: 見えない骨組みが決めた炎を、新しい機体の噴射口へ移し、噴射口を炎の向きへ振る（付け根の向きから 55° まで）
+  rig.root.updateMatrixWorld(true);
+  const seen = {};
+  for (const t of [...rig.backThrusters, ...rig.shoulderThrusters]) {
+    const key = `${t.kind || 'back'}_${t.side < 0 ? 'l' : 'r'}`, node = B.node['thruster_' + key], N = B.thr[key];
+    if (!node || seen[key]) { t.cone.visible = t.core.visible = false; continue; }
+    seen[key] = true;
+    const par = t.cone.parent;
+    par.worldToLocal(t.pivot.copy(node.getWorldPosition(_fm.v)));
+    t.mouth = N[3] * S + THRUSTER_MOUTH_GAP;
+    placeThrusterAtMouth(t);
+    _fm.v.set(0, 1, 0).applyQuaternion(t.cone.quaternion).applyQuaternion(par.getWorldQuaternion(_fm.q)).applyQuaternion(node.parent.getWorldQuaternion(_fm.q2).invert());
+    _fm.v2.set(N[0], N[1], N[2]).normalize();
+    const ang = _fm.v.angleTo(_fm.v2);
+    node.quaternion.identity().slerp(_fm.q.setFromUnitVectors(_fm.v2, _fm.v), ang > 0.96 ? 0.96 / ang : 1);
+  }
+  if (B.mesh) syncFrameParts(rig);
+  B.root.updateMatrixWorld(true);
+  if (B.design) updateDesignLinks(B.design);   // 操作テストの設計中のモデル（16g・16h）
+  else updateFrameLinks(B);
+}
+
+// 撃破から爆発まで（05-mech-rig.js の applyWreckCollapsePose から）: 腰が砕けて片膝を突き、前へ崩れて項垂れる
+function updateFrameWreck(rig, m, t, side) {
+  const B = rig.frame;
+  if (!B) return;
+  if (!B.mo) B.mo = createFrameMotion(rig.root.rotation.y);
+  const mo = B.mo, sfx = side > 0 ? '' : '_M', P = FRAME_POSES, T = _fm.t;
+  if (!mo.wreckFrom) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
+  mo.wreckT = t;
+  T.set(mo.wreckFrom);
+  fMix(T, P['WRECK_J' + sfx], fSmooth(t / 0.12) * 0.9);
+  const k = Math.min(1, Math.max(0, (t - 0.1) / 0.42));
+  fMix(T, P['WRECK_K' + sfx], k * k);
+  const b = (t - 0.52) / 0.24;
+  if (b > 0 && b < 1) { const j = Math.sin(b * Math.PI) * (1 - b); T[FC.pz] += 0.03 * j; T[FC.lean] += 9 * j; T[FC.head] += 12 * j; }
+  fMix(T, P['WRECK_S' + sfx], fSmooth((t - 0.5) / 0.95));
+  const l = (t - 1.45) / 0.5;
+  if (l > 0 && l < 1) T[FC.lean] -= Math.sin(l * Math.PI) * 2.5;
+  mo.p.set(T);
+  T[FC.tp] = T[FC.tr] = 0;
+  const air = m && !m.isGrounded && m.viewerGroundY === undefined ? 1 : 0;
+  poseFrameBody(rig, m || { pos: rig.root.position, isGrounded: true, viewerGroundY: 0 }, air, 0);
+  finishFrameBody(rig, m, 0);
+}
+
+// 銃の先の世界の位置（反動の光を出す所。弾の出る位置は変えない）
+function getFrameGunTipWorld(rig, armKey, out = new THREE.Vector3()) {
+  const s = armKey === 'LEFT' ? 'l' : 'r', B = rig && rig.frame;
+  if (!B || !B.tip) return null;
+  const g = B.m ? getFrameGun(B, s, B.m) : null;
+  return B.node['lowerarm_' + s].localToWorld(out.copy(g ? g.muzzle : B.tip[s]));
+}

@@ -23,6 +23,8 @@ const VIEWER_JOINT_DRAG = 0.011;   // 丸印を引っぱったときの回転（
 // ---------------------------------------------------------------- モデルの一覧
 function getViewerModels() {
   const list = [
+    { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME },
+    { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE },
     { key: 'PLAYER_IRONCLAD', group: 'messiah', label: tx('viewer.model_ironclad'), kind: 'PLAYER', style: 'IRONCLAD', palette: PLAYER_PALETTES.IRONCLAD },
     { key: 'PLAYER_VANGUARD', group: 'messiah', label: tx('viewer.model_vanguard'), kind: 'PLAYER', style: 'VANGUARD', palette: PLAYER_PALETTES.VANGUARD },
     { key: 'RIVAL_IRONCLAD', group: 'messiah', label: tx('viewer.model_rival', { style: 'IRONCLAD' }), kind: 'RIVAL', style: 'IRONCLAD', palette: RIVAL_PALETTE },
@@ -52,18 +54,25 @@ const vSlash = (arm) => (m) => {
   m.thrusterKick = m.thrusterFlash = Math.min(THRUSTER_KICK_MAX, dv.length() / THRUSTER_KICK_DV);
   m.thrusterKickDir = dv.normalize(); m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1; m.thrusterKickType = 'TAP';
 };
+// 上下 deg 度・20m 先の相手をロックオンしたことにする（null で外す）。弾を受けたことにする（x: 右へ、z: 後ろへ押される）
+const vLock = (deg) => (m) => { m.lock.lockedTarget = deg === null ? null : { alive: true, get pos() { return new THREE.Vector3(m.pos.x - Math.sin(m.yaw) * 20, m.pos.y + 20 * Math.tan(deg * Math.PI / 180), m.pos.z - Math.cos(m.yaw) * 20); } }; };
+const vHit = (x, z) => (m) => noteFrameHit(m, 18, { x, z });
 const VIEWER_WRECK = [
   { key: 'WRECK_R', dur: 2.0, wreck: 1 },
   { key: 'WRECK_L', dur: 2.0, wreck: -1 }
 ];
 const VIEWER_MESSIAH_MOTIONS = [
-  { key: 'IDLE', dur: 1.0 },
+  { key: 'IDLE', dur: 4.0 },
   { key: 'FRONT_BOOST', dur: 2.0, at: [[0.2, vTap]] },
   { key: 'RE_BOOST', dur: 2.2, at: [[0.2, vTap], [0.5, vTap]] },
   { key: 'SLIDE_R', dur: 1.8, at: [[0.2, vFlick(90, 0)]] },
   { key: 'SLIDE_L', dur: 1.8, at: [[0.2, vFlick(-90, 0)]] },
   { key: 'CUTBACK', dur: 2.2, at: [[0.2, vFlick(90, 0)], [0.6, vFlick(-90, 0)]] },
   { key: 'JUMP', dur: 2.2, at: [[0.2, vFlick(0, -90)]] },
+  { key: 'JUMP_FRONT', dur: 2.6, at: [[0.2, vFlick(0, -90)], [0.55, vTap]] },
+  { key: 'AIR_SLIDE', dur: 2.6, at: [[0.2, vFlick(0, -90)], [0.55, vFlick(90, 0)]] },
+  { key: 'FALL', dur: 1.6, start: (m) => { m.pos.y = 22; m.vel.y = -2; m.isGrounded = false; } },
+  { key: 'CATAPULT', dur: 2.2, start: (m) => { m.pos.y = 14; m.vel.set(0, 4, -46); m.isGrounded = false; } },
   { key: 'BACK_BOOST', dur: 1.8, at: [[0.2, vFlick(0, 90)]] },
   { key: 'CHAIN_BACK', dur: 2.2, at: [[0.2, vFlick(0, 90)], [0.6, vFlick(0, 90)]] },
   { key: 'HARD_BRAKE', dur: 1.8, at: [[0.2, vTap], [0.65, vFlick(0, 90)]] },
@@ -75,6 +84,12 @@ const VIEWER_MESSIAH_MOTIONS = [
     [2.1, exitCoverState]] },
   { key: 'SHOT_R', dur: 1.2, at: [[0.2, vShot('RIGHT')]] },
   { key: 'SHOT_L', dur: 1.2, at: [[0.2, vShot('LEFT')]] },
+  { key: 'AIM', dur: 1.4, at: [[0.2, vLock(0)], [1.0, vLock(null)]] },
+  { key: 'AIM_UP', dur: 1.6, at: [[0.2, vLock(50)], [1.1, vLock(null)]] },
+  { key: 'AIM_DOWN', dur: 1.6, at: [[0.2, vLock(-40)], [1.1, vLock(null)]] },
+  { key: 'HIT_FRONT', dur: 1.2, at: [[0.2, vHit(0, 1)]] },
+  { key: 'HIT_BACK', dur: 1.2, at: [[0.2, vHit(0, -1)]] },
+  { key: 'HIT_SIDE', dur: 1.2, at: [[0.2, vHit(1, 0)]] },
   { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]] },
   { key: 'SLASH_L', dur: 1.4, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]] },
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
@@ -82,6 +97,7 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },
   ...VIEWER_WRECK
 ];
+const VIEWER_FRAME_ONLY = ['AIM', 'AIM_UP', 'AIM_DOWN', 'HIT_FRONT', 'HIT_BACK', 'HIT_SIDE'];   // 今までの機体には無い動き
 const VIEWER_ENEMY_MOTIONS = [
   { key: 'IDLE', dur: 1.0 },
   { key: 'WALK', dur: (Math.PI * 2 / 7.5) * 2, walk: 7.5 },
@@ -100,7 +116,8 @@ function getViewerMotions(kind) {
   if (kind === 'MECH') return VIEWER_ENEMY_MOTIONS;
   if (kind === 'DESIGN') return getDesignMotions();
   if (kind === 'WEAPON') return getDesignWeaponMotions();
-  return [...VIEWER_MESSIAH_MOTIONS, ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
+  if (modelViewer.model && modelViewer.model.style === 'FRAME') return VIEWER_MESSIAH_MOTIONS;   // Blender の動きは、今までの機体の関節用
+  return [...VIEWER_MESSIAH_MOTIONS.filter((x) => !VIEWER_FRAME_ONLY.includes(x.key)), ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
 }
 function viewerMotionLabel(key) { return key.startsWith(VIEWER_CLIP_PREFIX) ? key.slice(VIEWER_CLIP_PREFIX.length) : tx(`viewer.m_${key.toLowerCase()}`); }
 
@@ -195,7 +212,7 @@ function setViewerModel(key) {
   V.mats = [...mats];
   V.rest = captureViewerFrame();
   V.bones = (model.kind === 'DRONE' ? ['root', 'drone_body'] : rig.jointNames || [...RIG_BONES, 'wing_l', 'wing_r'])
-    .map((name) => V.nodes.find((o) => o.name === name)).filter(Boolean);
+    .map((name) => (rig.frame && name !== 'root' ? rig.frame.node[name] : V.nodes.find((o) => o.name === name))).filter(Boolean);
   for (const b of V.bones) {
     const k = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: bmHex('sky-400'), depthTest: false, transparent: true, opacity: 0.8 }));
     k.renderOrder = 50;
@@ -573,6 +590,7 @@ function updateModelViewerFrame(frameDt) {
     setViewerFrame(f);
     if (V.playing) syncViewerTimeline(); else { V.time = f / VIEWER_FPS; syncViewerUi(); }
   }
+  if (V.rig.frame) { V.rig.root.updateMatrixWorld(true); updateFrameLinks(V.rig.frame); }   // 新しい機体のダンパー（05e-frame-body.js）
   updateViewerCamera();
   if (V.mode === 'fx') { renderViewerFx(); return; }
   if (V.rig.design) updateDesignLinks(V.rig);
@@ -724,7 +742,7 @@ function syncViewerUi() {
   viewerEl('viewerBgBtn').textContent = viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark');
   viewerEl('viewerSeedBtn').textContent = `🎲 ${tx('viewer.shape', { n: viewerFx.seed })}`;
   const clip = !fx && V.motion && V.motion.clip;
-  viewerEl('viewerClipRow').classList.toggle('hidden', fx || V.model.group !== 'messiah');
+  viewerEl('viewerClipRow').classList.toggle('hidden', fx || V.model.group !== 'messiah' || V.model.style === 'FRAME');
   viewerEl('viewerClipSlot').classList.toggle('hidden', !clip);
   viewerEl('viewerClipDelBtn').classList.toggle('hidden', !clip || !clip.user);
   if (clip) {

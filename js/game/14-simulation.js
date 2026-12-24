@@ -449,6 +449,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
     wb.pivot.rotation.z += (targetSpread - wb.pivot.rotation.z) * (1.0 - Math.exp(-10.0 * dt));
   }
   updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
+  updateFrameBody(rig, m, dt);   // 新しい機体のモーション（05f-frame-motion.js）
   return { localVx, isBoosting, isRetroThrusting };
 }
 
