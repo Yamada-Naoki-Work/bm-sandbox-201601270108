@@ -49,6 +49,7 @@
   /* orange */
   --c-orange-50:  255, 247, 237;   /* #fff7ed */
   --c-orange-100: 255, 237, 213;   /* #ffedd5 */
+  --c-orange-300: 253, 186, 116;   /* #fdba74 */
   --c-orange-400: 251, 146, 60;    /* #fb923c */
   --c-orange-500: 249, 115, 22;    /* #f97316 */
   --c-orange-900: 124, 45, 18;     /* #7c2d12 */
@@ -1767,7 +1768,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   overflow-wrap: anywhere;
 }
 /* I.D.O.L. の台詞はオレンジ、人間は白（16-app-ui.js の showComms） */
-.comms-hud.idol { color: rgb(var(--c-orange-400)); }
+.comms-hud.idol { color: rgb(var(--c-orange-300)); }
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }

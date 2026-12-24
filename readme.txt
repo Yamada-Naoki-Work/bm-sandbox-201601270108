@@ -1,3 +1,6 @@
+Ver.1.02.00322.20261224_13-56-26
+- Radio calls: I.D.O.L. lines are now a lighter orange.
+
 Ver.1.02.00321.20261224_13-53-49
 - Radio calls: the outline and strong shadows from Ver.1.02.00319 were removed. Instead, a faint dark haze that fades out to both sides sits behind the text and follows its width.
 
