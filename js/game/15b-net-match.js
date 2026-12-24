@@ -241,6 +241,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
   Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null,
     lastSnapTick: -1e9, lastAimTick: -1e9, sentDead: null, remoteTickOff: null, remoteTickFromCmd: false, aimOffs: [], aimOffBaseAtCmd: null, tbSamples: [], tbBase: null, interpDelayMs: NET_INTERP_DELAY_MS, hist: [], corr: null, aimTarget: null });
   netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
+  leaveControlTest();
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
   startMode('DUEL', { seed });

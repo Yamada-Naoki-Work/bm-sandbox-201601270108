@@ -245,14 +245,15 @@ function applyAimSetbackOnHit(m, impactForce) {
 function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
-  applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
+  if (!enemy.dummy) applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
   if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
   const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir) : null;
   if (def && !def.shield) dmg = def.armor;
   const armorDmg = def && def.shield ? 0 : dmg;
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
-  if (!netIsClient()) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - armorDmg);
+  // 操作テストのダミー（16h-control-test.js）は壊れない
+  if (!netIsClient() && !enemy.dummy) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - armorDmg);
   if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10), netR(enemy.mech.shield, 10));
   enemy.hitFlash = 0.14;
   MechAudio.playHit();
@@ -719,6 +720,7 @@ function spawnEnemies() {
     if (e.kind === 'RIVAL') detachRivalMech(e);
   }
   enemies.length = 0;
+  if (controlTest.active) { spawnDummyTargets(); return; }   // 操作テスト（16h-control-test.js）は壊れないダミーだけ
 
   // 1VS1 はライバル機だけ。それ以外は、地上の敵メカ＋空中ドローン（＋オプションで呼んだライバル機）
   if (gameModeState.mode === 'DUEL') {

@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="BMessiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00307.20261224_10-49-08">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00308.20261224_10-52-08">
 </head>
 <body>
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -301,6 +301,12 @@
 
     <!-- 指の癖の調整（js/game/16e-finger-tune.js）: 調整中の進み具合と、結果のウィンドウ -->
     <div class="lesson-cut" id="lessonCut"></div>
+    <!-- 操作テスト（js/game/16h-control-test.js） -->
+    <div class="finger-tune-bar control-test-bar" id="controlTestBar">
+      <span data-i18n="ctest.title">操作テスト</span>
+      <button type="button" class="finger-tune-quit hidden" id="controlTestSizeBtn">大きさ: 今の機体</button>
+      <button type="button" class="finger-tune-quit" id="controlTestQuitBtn" data-i18n="ctest.quit">ビューワーへ戻る</button>
+    </div>
     <div class="finger-tune-bar" id="fingerTuneBar">
       <div class="finger-tune-step" id="fingerTuneStep"></div>
       <div class="finger-tune-dots" id="fingerTuneDots"></div>
@@ -451,6 +457,7 @@
         <div class="viewer-row">
           <button type="button" class="viewer-btn toggle" data-viewer-mode="motion" data-i18n="viewer.tab_motion">モデル・モーション</button>
           <button type="button" class="viewer-btn toggle" data-viewer-mode="fx" data-i18n="viewer.effect">エフェクト</button>
+          <button type="button" class="viewer-btn test" id="viewerTestBtn" data-i18n="ctest.open">🎮 操作テスト</button>
         </div>
         <div class="viewer-pick">
           <span data-i18n="viewer.model">モデル</span>
@@ -947,7 +954,7 @@
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00307.20261224_10-49-08</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00308.20261224_10-52-08</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -963,43 +970,43 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/03b-ruby.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/06c-rig-motions-data.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/03b-ruby.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/06c-rig-motions-data.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
 
-  <script src="js/07b-hud-layout.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/08-rng.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/19b-finger-profile.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/23b-social-sns.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/23c-record-data.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/28-sns-window.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/29-record-window.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00307.20261224_10-49-08"></script>
+  <script src="js/07b-hud-layout.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/19b-finger-profile.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/23b-social-sns.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/23c-record-data.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/28-sns-window.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/29-record-window.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00308.20261224_10-52-08"></script>
 </body>
 </html>

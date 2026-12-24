@@ -26,6 +26,8 @@ const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下
 
 let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
 let testRivalOnly = false;               // テストモードで「ライバル機のみ」を選んだ（地上の敵メカ・ドローンを出さない）
+// 操作テスト（16h-control-test.js）の状態。body: 設計中のモデル、real: 実寸、camMul: カメラの距離・高さの倍率、muzzle: 弾の出る位置
+const controlTest = { active: false, starting: false, model: null, body: null, saved: null, real: false, camMul: 1, muzzle: null };
 let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
 
 function getRivalSpawn() {

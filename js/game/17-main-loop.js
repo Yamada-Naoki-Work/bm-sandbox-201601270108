@@ -63,6 +63,7 @@ function stepFrame(now) {
     if (steps === maxSteps && simAccumulator >= SIM_DT) simAccumulator = 0;
     if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
+    if (controlTest.body) updateControlTestBody(frameDt);   // 操作テストの設計中のモデル（16h-control-test.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     syncHudLayout(layoutState.isLandscape, lastHandedSide);   // HUD の位置・大きさ（js/07b-hud-layout.js）
     applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）

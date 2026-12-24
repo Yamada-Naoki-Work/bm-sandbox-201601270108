@@ -715,6 +715,7 @@ function syncViewerUi() {
   document.querySelectorAll('#viewerOverlay [data-viewer-mode]').forEach((b) => b.classList.toggle('on', b.dataset.viewerMode === V.mode));
   viewerEl('viewerMotionLabel').textContent = fx ? tx('viewer.effect') : tx('viewer.motion');
   viewerEl('viewerModel').disabled = viewerEl('viewerCopyModelBtn').disabled = fx && !V.effect.motion;
+  viewerEl('viewerTestBtn').disabled = !canControlTest(V.model);   // 操作テスト（16h-control-test.js）
   viewerEl('viewerFollowBtn').disabled = fx && !V.effect.motion;
   viewerEl('viewerFxRow').classList.toggle('hidden', !fx);
   viewerEl('viewerGroundBtn').textContent = viewerFx.earth ? tx('viewer.ground_earth') : tx('viewer.ground_hard');

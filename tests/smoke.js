@@ -4296,6 +4296,57 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 71. 操作テスト: ビューワーのモデルをアリーナで操作。壊れないダミー、設計中のモデルの姿勢、戻ると元どおり ---
+  if (want('71')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'VOXEL_CITY', shield: true });
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (id) => document.getElementById(id), C = controlTest;
+      applyEnemyOptions(true, 'ALL');
+      const env = () => JSON.stringify([currentAreaKey, enemyAttackEnabled, testRivalOnly, rivalSummoned, enemies.map((e) => e.name), playerFrameStyle, C.camMul, C.muzzle, scene.children.filter((o) => o === playerRig.root).length]);
+      spawnEnemies(); const before = env();
+      openModelViewer(); setViewerModel('DRONE'); out.drone = $('viewerTestBtn').disabled;
+      await loadDesignModelFile();
+      const run = (key) => {
+        setViewerModel(key); $('viewerTestBtn').click(); __step(20);
+        const q = { on: C.active && !modelViewer.open && currentAreaKey === 'TEST_ARENA' && gameModeState.screen === 'PLAYING', n: enemies.length, design: Boolean(C.body), bar: getComputedStyle($('controlTestBar')).display };
+        // 撃つ・爆発・斬撃を当てても壊れず、動かない
+        const e = enemies[0], p0 = e.pos.clone();
+        for (const k of ['bullet', 'blast', 'melee']) damageEnemy(e, 99999, null, undefined, 40, new THREE.Vector3(1, 0, 0), k);
+        mech.pos.set(e.pos.x, e.pos.y, e.pos.z + 22); mech.vel.set(0, 0, 0); resetLockState(e);
+        let shots = 0; for (let i = 0; i < 180; i++) { __step(1); shots = Math.max(shots, projectiles.length); }
+        q.dummy = e.alive && e.hp === e.maxHp && e.pos.distanceTo(p0) < 1e-6; q.shots = shots;
+        const m1 = enemies[1].pos.x; __step(40); q.moves = Math.abs(enemies[1].pos.x - m1) > 0.5; q.fly = enemies[2].pos.y > 8;
+        if (C.body) {
+          // 前腕が的を向く・足の裏が床に着く・弾が腕の先から出る
+          const B = C.body, ax = B.aimAxis.r.clone().applyQuaternion(B.node.lowerarm_r.getWorldQuaternion(new THREE.Quaternion()));
+          q.aim = +ax.angleTo(getEnemyCoreCenter(e).sub(C.muzzle.RIGHT)).toFixed(3);
+          const low = () => Math.min(...B.soles.map(([n, p]) => n.localToWorld(p.clone()).y)) - mech.pos.y;
+          q.floor = [low()];
+          queueMechCommand(mech, { type: 'FLICK', dx: 1, dy: 0 }); __step(8); q.floor.push(low()); q.slide = mech.state;
+          __step(120); for (let i = 0; i < 100; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); __step(1); }
+          q.anchor = mech.stableBurst.phase + B.node.heel_claw_l.visible; q.floor.push(low());
+          q.floor = q.floor.map((v) => +v.toFixed(3));
+          q.muzzle = getArmMuzzleWorldPos('RIGHT').distanceTo(mech.pos) < 3;
+          $('controlTestSizeBtn').click(); __step(2); q.real = B.rig.root.scale.x === 1 && C.camMul > 1; $('controlTestSizeBtn').click();
+        }
+        $('controlTestQuitBtn').click(); __step(2);
+        q.back = modelViewer.open && modelViewer.model.key === key && !C.active && !C.body && env() === before;
+        return q;
+      };
+      out.a = run('DESIGN_IRONCLAD_ARMED'); out.b = run('DESIGN_FRAME'); out.c = run('RIVAL_VANGUARD');
+      // 途中でほかのモードへ移っても片づく
+      setViewerModel('DESIGN_IRONCLAD'); $('viewerTestBtn').click(); __step(5); startMode('MODE_120'); __step(5);
+      out.other = !C.active && !enemies.some((e) => e.dummy) && !document.body.classList.contains('control-test');
+      return out;
+    });
+    const ok = (q) => q.on && q.n === 5 && q.bar === 'flex' && q.dummy && q.shots > 0 && q.moves && q.fly && q.back;
+    const pose = (q) => q.design && q.aim < 0.12 && q.floor.every((v, i) => Math.abs(v) < (i === 1 ? 0.12 : 0.04)) && q.slide === 'SLIDE' && q.anchor === 'ANCHOREDtrue' && q.muzzle && q.real;
+    check('操作テスト: アリーナに壊れないダミー5つ（動く・浮くものあり）が出て、撃てる。戻ると元の設定のままビューワーが開く', ok(r.a) && ok(r.b) && ok(r.c) && !r.c.design && r.drone, r);
+    check('操作テスト: 設計中のモデルは腕が的を向き、足が床に着き、アンカーが出て、大きさを切り替えられる', pose(r.a) && pose(r.b), r);
+    check('操作テスト: ほかのモードを始めると片づく・ページ例外なし', r.other && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

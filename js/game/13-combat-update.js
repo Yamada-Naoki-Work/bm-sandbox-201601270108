@@ -482,6 +482,7 @@ function updateEnemies(dt, elapsedSec) {
       }
       continue;
     }
+    if (e.dummy) { updateDummyTarget(e, dt, elapsedSec); continue; }   // 操作テストのダミー（16h-control-test.js）
     if (e.kind === 'DRONE') {
       updateDroneUnit(e, dt, elapsedSec, canCombat);
       continue;

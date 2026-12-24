@@ -108,6 +108,7 @@ const MUZZLE_SIDE_OFFSET = 0.72;   // 左右（m）
 const MUZZLE_UP_OFFSET = 0.14;     // 胴の中心（TORSO_CORE_Y）からの高さ（m）
 const MUZZLE_FWD_OFFSET = 1.15;    // 前（m）
 function getArmMuzzleWorldPos(armKey, m = mech) {
+  if (controlTest.muzzle && m === mech) return controlTest.muzzle[armKey].clone();   // 操作テストの設計中のモデル（16h-control-test.js）だけ、腕の先から出す
   const side = armKey === 'LEFT' ? -MUZZLE_SIDE_OFFSET : MUZZLE_SIDE_OFFSET;
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
@@ -267,7 +268,7 @@ function consumeBoost(amount, m = mech) {
 function getEffectiveCameraDistance() {
   const scale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
   const zoom = springCam.stableZoom || 0;
-  return Math.max(5.6, tuning.cameraDistance * scale) * (1 - STABLE_ZOOM_DIST * zoom);
+  return Math.max(5.6, tuning.cameraDistance * scale) * (1 - STABLE_ZOOM_DIST * zoom) * controlTest.camMul;
 }
 
 function computeCameraFrame(yaw, pitch, shoulder) {
@@ -276,8 +277,8 @@ function computeCameraFrame(yaw, pitch, shoulder) {
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const camDist = getEffectiveCameraDistance();
   const baseHeight = Number.isFinite(springCam.camHeightBase) ? springCam.camHeightBase : PORTRAIT_CAM_HEIGHT;
-  const camHeight = baseHeight;
-  const lookHeight = TORSO_CORE_Y + 0.55;
+  const camHeight = baseHeight * controlTest.camMul;
+  const lookHeight = (TORSO_CORE_Y + 0.55) * controlTest.camMul;
   const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
     ? springCam.lookLateralFactor
     : PORTRAIT_LOOK_LATERAL_FACTOR;

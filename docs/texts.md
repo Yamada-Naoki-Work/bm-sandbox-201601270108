@@ -562,6 +562,18 @@
 | param.warn_lock | ロック開始がロック完了より遅いと、書き出した表はビルドで止まります | Lock start after lock completion will stop the build |
 | fb.param_reset | パラメータを初期値に戻しました | Parameters reset to default |
 
+## 操作テスト（ビューワーのモデルをアリーナで操作）
+
+| キー | ja | en |
+|---|---|---|
+| ctest.open | 🎮 操作テスト | 🎮 Test drive |
+| ctest.title | 操作テスト | Test drive |
+| ctest.quit | ビューワーへ戻る | Back to viewer |
+| ctest.size_fit | 大きさ: 今の機体 | Size: in-game |
+| ctest.size_real | 大きさ: 実寸 3.33m | Size: actual 3.33 m |
+| ctest.start | 操作テスト: {model} | Test drive: {model} |
+| ctest.dummy | ダミー {n} | Dummy {n} |
+
 ## モデル・モーションビューワー（開発者向け）
 
 | キー | ja | en |

@@ -229,6 +229,7 @@ updateAreaButtonsUI();
 const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY'];
 
 function startMode(modeKey, opts = {}) {
+  leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
   setMatchSeed(opts.seed ?? makeMatchSeed());
   resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
@@ -260,6 +261,7 @@ function startMode(modeKey, opts = {}) {
 }
 
 function openMainMenu() {
+  leaveControlTest();
   netOnOpenMainMenu();   // 対人VS の試合中なら終わらせる（15b-net-match.js）
   gameModeState.screen = 'MENU';
   gameModeState.penaltyFlashTimer = 0;

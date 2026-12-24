@@ -1,3 +1,6 @@
+Ver.1.02.00308.20261224_10-52-08
+- Model viewer (developer): a new "Test drive" button takes the selected model into the arena, where you can move and shoot with it. Five indestructible dummy targets are placed (still, moving and floating); they never attack and only show damage numbers. The new IRONCLAD design is posed from its own animations while you move (gliding, braking, jumping, cover, anchored fire), and its size can be switched between in-game and actual (3.33 m). "Back to viewer" restores your previous settings.
+
 Ver.1.02.00307.20261224_10-49-08
 - Radio messages with ruby: more space below the speaker name, and less space between the two lines.
 

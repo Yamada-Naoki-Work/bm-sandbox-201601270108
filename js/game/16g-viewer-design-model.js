@@ -109,6 +109,7 @@ function buildDesignRig(model) {
     g.setIndex(new THREE.BufferAttribute(m.w ? new Uint32Array(buf, m.i, count) : new Uint16Array(buf, m.i, count), 1));
     const mesh = new THREE.Mesh(g, mats[m.k === 0 ? 0 : 1]);
     mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.part = m.k;
     mesh.userData.viewerSkip = true;   // コマの記録には関節だけを入れる
     if (m.l) { mesh.frustumCulled = false; root.add(mesh); links[m.l[0]].ends[m.l[1]] = mesh; } else node[m.n].add(mesh);
   }
@@ -130,12 +131,17 @@ function poseDesignRig(rig, a, b, t, anchor, flick) {
     o.position.fromArray(n.o);
     if (n.n === 'pelvis') for (let j = 0; j < 3; j++) o.position.setComponent(j, n.o[j] + a.p[j] + (b.p[j] - a.p[j]) * t);
   });
+  poseDesignAnchors(rig, anchor);
+  if (flick) rig.node.thruster_calf_l.quaternion.slerpQuaternions(_dq1.identity(), _dq2.setFromUnitVectors(_vv1.fromArray(meta.calf[0]), _vv2.fromArray(meta.calf[1])), flick);
+}
+function poseDesignAnchors(rig, anchor) {
+  const { meta } = designModel.data;
   for (const s of ['l', 'r']) {
+    rig.node['heel_anchor_' + s].position.fromArray(meta.nodes.find((n) => n.n === 'heel_anchor_' + s).o);
     // データの杭は打ち込んだ位置にある。しまうときは軸に沿って引き上げる
     rig.node['heel_anchor_' + s].position.addScaledVector(_vv1.fromArray(meta.anchor[s]), meta.anchorLen * (1 - anchor));
     rig.node['heel_claw_' + s].visible = anchor > 0.98;
   }
-  if (flick) rig.node.thruster_calf_l.quaternion.slerpQuaternions(_dq1.identity(), _dq2.setFromUnitVectors(_vv1.fromArray(meta.calf[0]), _vv2.fromArray(meta.calf[1])), flick);
 }
 function getDesignMotions() {
   const T = DESIGN_TIME, out = [{ key: 'D_BASE', dur: 1.0 }];
