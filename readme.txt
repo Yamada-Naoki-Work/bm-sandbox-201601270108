@@ -1,3 +1,6 @@
+Ver.1.02.00394.20261225_03-17-39
+- Cover: aiming takes 1.5x as long and shots spread 10% wider while in cover (multiplied with the stable fire bonuses when both are active).
+
 Ver.1.02.00393.20261225_02-54-16
 - Cover now gives two benefits only: firing over the cover, and firing at sub-targets. Halved aim time, tighter grouping, bracing and the shoulder zoom are gone.
 - Stable fire mode: the upper body can turn only 45 degrees up/down/left/right from the front of the lower body. A target that moves outside is released and cannot be shot.

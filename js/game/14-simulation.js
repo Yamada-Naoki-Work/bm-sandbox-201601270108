@@ -789,7 +789,7 @@ function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
 //   抜ける : 接触が COVER_LOST_GRACE 秒途切れた・浮いた・撃破・再出撃の降下中・動き出す操作（タップ・フリック）
 //   カバー中は、その遮蔽物越しに撃てる（自分の弾と射線判定は、接触している遮蔽物を無視する）。
 //   あわせて、サブターゲットへの射撃（警戒射撃。13-combat-update.js の updateAlertFire）ができる。利点はこの2つだけ:
-//   照準時間・集弾・踏ん張り・視点の速さはふだんと同じで、被弾すれば押される（自分の射撃の反動でだけは、カバーが解けないよう動かない）。
+//   照準時間は長く（COVER_AIM_TIME_MUL）、集弾は悪くなる（COVER_SPREAD_MUL）。踏ん張りは無く、被弾すれば押される（自分の射撃の反動でだけは、カバーが解けないよう動かない）。
 //   カバー中に長押しを続ければ安定射撃モードにも入れ、そのあいだは両方のルールが効く
 //   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose。今までの機体だけ。新フレームは 05f の updateFrameCover）。
 //           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）
@@ -821,8 +821,9 @@ function isInStableArc(m, e, slack = 0) {
 }
 // カバー中に自分の弾が無視する遮蔽物（なければ null）
 function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
-function getStableBurstAimSpeedMul(m) { return isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0; }
-function getStableBurstSpreadMul(m) { return isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0; }
+// 構えによる照準合わせの速さ・弾のばらつきの倍率。カバー中は不利（時間 ×COVER_AIM_TIME_MUL・ばらつき ×COVER_SPREAD_MUL）。両方のときは掛け合わせる
+function getStableBurstAimSpeedMul(m) { return (isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0) / (isCoverActive(m) ? MECH_PARAMS.COVER_AIM_TIME_MUL : 1.0); }
+function getStableBurstSpreadMul(m) { return (isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0) * (isCoverActive(m) ? MECH_PARAMS.COVER_SPREAD_MUL : 1.0); }
 
 // 接触している腰高の遮蔽物（いちばん近いもの。なければ null）
 function findTouchingCoverObstacle(m) {

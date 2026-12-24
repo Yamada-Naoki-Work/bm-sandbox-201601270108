@@ -1312,8 +1312,11 @@ async function openPage(browser, opts = {}) {
       for (let i = 0; i < 15; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: 0.04, dPitch: 0, reset: false }); window.__step(1); }
       window.__step(15);
       out.coverLegLock = { turned: +(mech.yaw - cBase).toFixed(2), rootYaw: +(playerRig.root.rotation.y - cBase - HALF_STANCE_YAW).toFixed(3), torsoYaw: +(playerRig.torsoPivot.rotation.y + HALF_STANCE_YAW).toFixed(2), stillCover: isCoverActive(mech) };
-      // 照準時間・集弾・踏ん張りの利点は無い。サブターゲットは撃てる
+      // 照準時間・集弾は不利、踏ん張りは無い。サブターゲットは撃てる
       out.rules = { aim: getStableBurstAimSpeedMul(mech), spread: getStableBurstSpreadMul(mech), alert: canAlertFire(mech) && alertFire.active, drag: getMechDragRate(mech) < MECH_PARAMS.STABLE_BURST_GROUND_DRAG };
+      // 実際に照準が合うまでの時間（カバー外・カバー中）
+      { const t0 = enemies.find((e) => e.alive), run = () => { const st = { aimRemaining: null, reloadTimer: 0, pendingReload: false, recoilTimer: 0, burstRemaining: 0, acquireTimer: 0, lockProgress: 0 }; let n = 0; do { updateArmWeapon('RIGHT', st, t0, 1e6, 1 / 120, mech); n++; } while (st.aimRemaining > 0 && n < 5000); return n; };
+        mech.cover.active = false; const a = run(); mech.cover.active = true; out.rules.time = [a, run()]; }
       mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.rules.knock = +mech.vel.x.toFixed(2); mech.vel.set(0, 0, 0);
       // 小さな爆風でも浮く
       applyBlastLift(playerAsTarget, 10); out.rules.lifted = !mech.isGrounded; standAt(0.05); mech.isGrounded = true; window.__step(20); out.rules.back = isCoverActive(mech);
@@ -1375,7 +1378,7 @@ async function openPage(browser, opts = {}) {
     check('カバー: 遮蔽物の輪郭を強調し SHOOT FROM COVER を画面内に出す。カバーが解けると消える', r.coverHud.n === 1 && r.coverHud.fits && r.coverHud.outline >= 4 && r.coverHud.finite && r.coverHudAway === 0, { on: r.coverHud, away: r.coverHudAway });
     check('カバー: 踵のアンカーを打ち込む', r.coverAnchor.anchor === 1 && r.coverAnchor.visible, r.coverAnchor);
     check('カバー: 下半身は固定され、上半身だけで照準する', r.coverLegLock.stillCover && Math.abs(r.coverLegLock.turned) > 0.4 && Math.abs(r.coverLegLock.rootYaw) < 1e-3 && Math.abs(r.coverLegLock.torsoYaw - r.coverLegLock.turned) < 0.02, r.coverLegLock);
-    check('カバー: 照準時間・集弾・踏ん張りはふだんと同じ（弱い衝撃でも押され、爆風で浮く）。サブターゲットは撃てる', r.rules.aim === 1 && r.rules.spread === 1 && r.rules.alert && r.rules.drag && r.rules.knock > 7 && r.rules.lifted && r.rules.back, r.rules);
+    check('カバー: 照準時間は1.5倍、ばらつきは1.1倍。踏ん張りは無く、弱い衝撃でも押され、爆風で浮く。サブターゲットは撃てる', Math.abs(r.rules.aim * 1.5 - 1) < 1e-9 && r.rules.spread === 1.1 && Math.abs(r.rules.time[1] / r.rules.time[0] - 1.5) < 0.06 && r.rules.alert && r.rules.drag && r.rules.knock > 7 && r.rules.lifted && r.rules.back, r.rules);
     check('カバー: 自分の反動では動かず、強い衝撃では押し出されてカバーが解ける', r.atrRecoil === 0 && r.strongPush.vz > 20 && !r.strongPush.coverAfter, r);
     check('カバー: 遮蔽物越しに射線が通り、実際の弾も通り抜ける', r.shotInCover.clear && r.projIgnore && r.projPassed, r);
     check('カバー: 射撃の瞬間だけ通常の姿勢に戻り、そのあと低い姿勢に戻る', r.pop.timer > 0 && r.pop.pose < 0.5 && r.poseBack > 0.95, r);

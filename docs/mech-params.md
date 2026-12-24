@@ -99,6 +99,8 @@
 |---|---|
 | 遮蔽物に接触とみなす距離（m） `COVER_CONTACT_MARGIN` | 0.3 |
 | 接触が途切れて解けるまで（秒） `COVER_LOST_GRACE` | 0.15 |
+| カバー中の照準時間の倍率 `COVER_AIM_TIME_MUL` | 1.5 |
+| カバー中の弾のばらつきの倍率 `COVER_SPREAD_MUL` | 1.1 |
 | 撃つときに立ち上がる時間（秒） `COVER_POP_TIME` | 0.4 |
 
 ## カメラ（段差・押し戻しの吸収）
