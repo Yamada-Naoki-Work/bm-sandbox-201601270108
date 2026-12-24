@@ -77,6 +77,7 @@ function noteCrashContact(u, nx, nz, vInto, px, py, pz) {
 // 激しい破壊のエフェクト。(nx, nz) は面から外向き。強さは速さに比例
 const _crashTmp = new THREE.Vector3();
 function spawnCrashEffect(p, nx, nz, speed) {
+  playMechSound('crash', p.distanceTo(mech.pos) < 4 ? mech : p.clone(), Math.min(1.2, 0.5 + speed / 40));
   const s = THREE.MathUtils.clamp((speed - MECH_PARAMS.CRASH_MIN_SPEED) / 15 + 0.35, 0.35, 1.6);
   const gy = getGroundHeightAt(p.x, p.z);
   // 火花: 面から外へ扇状に飛び散る

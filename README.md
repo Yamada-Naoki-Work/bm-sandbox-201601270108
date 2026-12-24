@@ -36,7 +36,8 @@ js/06b-mech-params-data.js  機体の動きの数値 MECH_PARAMS（自動生成�
 js/07-hud-alpha.js          HUD透明度の範囲（20〜80%）と補正関数 hudAlpha()
 js/07b-hud-layout.js        HUDの部品ごとの位置・大きさ・濃さ（正本は HUD_LAYOUT_BASE。縦画面・横画面で別々）
 js/08-rng.js                乱数（simRandom: 勝敗に関わる・試合のシードで決まる / fxRandom: 見た目だけ）
-js/10-audio.js              効果音
+js/10-audio.js              効果音（武器・ロックオン・被弾・爆発・UI）
+js/10b-sound-engine.js      機体の動きの音と環境音の合成（音の作り方 SOUND_RECIPES・響き・音量 SOUND_MIX）
 js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
 js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD・自機の円環ゲージの値（位置は 15-overlay2d.js）
@@ -101,6 +102,7 @@ js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。
 js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
 js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。シオンの頼みに答える動きを見本に、判定の値を合わせる）
 js/game/16j-idol-calls.js   機体の状況に応じた相棒（シオン）の通話（場面・優先度・間隔。言葉は docs/texts.md の call.idol_*）
+js/game/16k-mech-sounds.js  機体の動きの音と環境音を、いつ・どの強さで鳴らすか（MECH_SOUND・ENV_SOUND）
 js/game/16f-fire-lesson.js  射撃の練習（試作。指の癖の調整の続き。ロックオン・射程・射線・被弾の4場面）
 js/game/16g-viewer-design-model.js ビューワーで見る設計中のモデル（新 IRONCLAD。装甲つき・仮の武器つき・内部フレーム。試合の機体には使っていない）
 js/game/16i-design-weapons.js ビューワーで武器だけを見る（置いて見る・撃つ）

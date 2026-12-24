@@ -1,3 +1,10 @@
+Ver.1.02.00328.20261224_14-24-32
+- New sounds for mech movement (prototype), synthesized in the browser: thrust bursts, jump, retro thrust, catapult launch, landing (scales with fall speed), footsteps, ground scraping, joint servos, wind at speed, anchors, overheat, wall crash and the collapse of a destroyed mech. They follow the same values as the visuals.
+- The opponent mech can be heard too, with distance and left/right position.
+- New ambient sounds per area: wind that rises with height, distant city, far artillery and gunfire, creaking metal, falling rubble and broken wires (Tokyo), ventilation (Test Arena), and a hum near the blue boundary wall. Each area has its own reverb.
+- The SE button also turns these sounds off. They stop in menus and when the app is in the background.
+- Weapon, lock-on, explosion and UI sounds are unchanged. Game values are unchanged.
+
 Ver.1.02.00327.20261224_14-11-23
 - When a shield breaks, it collapses quickly and then releases a pulse.
 - The pulse damages and knocks back every nearby unit, friend or foe, except the unit whose shield broke. It reaches twice the shield radius and pushes a standing unit about 4 m.

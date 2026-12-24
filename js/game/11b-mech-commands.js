@@ -166,7 +166,6 @@ function execTap(m, cmd) {
   m.boostStage = isReBoost ? 2 : 1;
   if (m.isLocal) {
     kickSpringCamera(0, 0, (isReBoost ? 8.2 : 6.5) * boostMul);
-    MechAudio.playBoost(isReBoost);
     if (ui) recordTapViz(ui.x, ui.y, isReBoost ? bmCss('amber-500') : bmCss('sky-400'), isReBoost ? 'RE-BOOST' : 'TAP');
   }
   spawnParticles(m.pos.clone().addScaledVector(fwd, -0.8), fwd.clone().multiplyScalar(-10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
@@ -243,7 +242,6 @@ function execFlick(m, cmd) {
     m.lastSlideTime = now;
     m.state = 'SLIDE';
     m.boostSource = 'FLICK';
-    if (m.isLocal) MechAudio.playBoost(false);
     spawnParticles(m.pos.clone().addScaledVector(right, -dirSign * 0.7), right.clone().multiplyScalar(-dirSign * 10), bmHex('pink-400'), 12, 4, VERNIER_FX_SCALE);
     if (m.isLocal) {
       showActionFeedback(
@@ -272,7 +270,6 @@ function execFlick(m, cmd) {
     m.stateTimer = 0.55;
     if (m.isLocal) {
       kickSpringCamera(0, 3.2 * boostMul, 2.0 * boostMul);
-      MechAudio.playBoost(true);
     }
     spawnParticles(m.pos.clone(), new THREE.Vector3(0, -8, 0), bmHex('sky-400'), 14, 5, VERNIER_FX_SCALE);
     if (m.isLocal) showActionFeedback(tx('fb.boost_jump'), bmCss('sky-400'));
@@ -293,7 +290,6 @@ function execFlick(m, cmd) {
       m.stateTimer = 0.28;
       if (m.isLocal) {
         kickSpringCamera(0, 0, -3.6 * boostMul);
-        MechAudio.playBoost(false);
       }
       spawnParticles(m.pos.clone().addScaledVector(fwd, 0.8), fwd.clone().multiplyScalar(8), bmHex('red-400'), 12, 4, VERNIER_FX_SCALE);
       if (m.isLocal) showActionFeedback(tx('fb.hardbrake'), bmCss('red-400'));
@@ -317,7 +313,6 @@ function execFlick(m, cmd) {
       m.stateTimer = 0.42;
       if (m.isLocal) {
         kickSpringCamera(0, 0, (isChainBack ? -5.6 : -4.4) * boostMul);
-        MechAudio.playBoost(isChainBack);
       }
       spawnParticles(m.pos.clone().addScaledVector(fwd, 0.7), fwd.clone().multiplyScalar(10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
       if (m.isLocal) showActionFeedback(isChainBack ? tx('fb.chainback') : tx('fb.backboost'), bmCss('sky-400'));
@@ -362,7 +357,6 @@ function execRetroThrust(m, cmd) {
   const corePos = m.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0));
 
   if (!wasAlreadyActive || cmd.initial) {
-    if (m.isLocal) MechAudio.playBoost(false);
     spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8, VERNIER_FX_SCALE);
     if (m.isLocal) {
       showActionFeedback(tx('fb.retro_brake'), bmCss('sky-400'));

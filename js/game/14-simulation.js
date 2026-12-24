@@ -815,7 +815,7 @@ function updateCoverState(dt, m = mech) {
       c.baseYaw = m.yaw;
       if (!isStableBurstEngaged(m)) {
         for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2);
-        if (m.isLocal) { MechAudio.playAnchor(); triggerHaptic(14); }
+        if (m.isLocal) triggerHaptic(14);
       }
       if (m.isLocal) showActionFeedback(tx('fb.cover_in'), bmCss('emerald-400'));
     }
@@ -881,7 +881,6 @@ function enterStableBurstMode(m) {
   const heels = getStableBurstHeelPoints(m);
   for (const h of heels) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 5, 2.4);
   if (m.isLocal) {
-    MechAudio.playAnchor();
     triggerHaptic(18);
     kickSpringCamera(0, -0.7, 0);
   }
@@ -1331,6 +1330,7 @@ function updateSimulation(dt, elapsedSec) {
   updateStatusHud(dt);
   updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
   updateIdolCalls();         // 相棒の通話（16j-idol-calls.js）
+  updateMechSoundEvents(dt); // 機体の動きの音（16k-mech-sounds.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
   if (controlTest.active) updateControlTest();   // 操作テスト（16h-control-test.js）
   if (fireLesson.active) updateFireLesson(dt);   // 射撃の練習（16f-fire-lesson.js）

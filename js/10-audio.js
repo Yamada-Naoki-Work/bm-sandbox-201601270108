@@ -1,6 +1,6 @@
 // ============================================================================
 // 10-audio.js
-// 効果音（WebAudio: MechAudio）
+// 効果音（WebAudio: MechAudio）: 武器・ロックオン・被弾・爆発・UI。機体の動きと環境の音は 10b-sound-engine.js
 // 主な定義: MechAudio
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -23,11 +23,10 @@ const MechAudio = (() => {
         const len = Math.floor(sampleRate * 0.45);
         noiseBuffer = ctx.createBuffer(1, len, sampleRate);
         const data = noiseBuffer.getChannelData(0);
-        for (let i = 0; i < len; i++) {
-          data[i] = fxRandom() * 2 - 1;
-        }
+        const rng = createRng(0x5E5E);   // 音専用の乱数（鳴らすかどうかで見た目の乱数がずれないように）
+        for (let i = 0; i < len; i++) data[i] = rng.next() * 2 - 1;
       }
-      if (ctx.state === 'suspended') {
+      if (ctx.state !== 'running' && !document.hidden) {
         ctx.resume().catch(() => {});
       }
       return ctx;
@@ -80,6 +79,7 @@ const MechAudio = (() => {
 
   return {
     unlock() { ensureContext(); },
+    getContext() { return ctx; },   // まだ作っていなければ null（10b・16k が同じものを使う）
     isEnabled() { return enabled; },
     setEnabled(flag) { enabled = Boolean(flag); },
     playShot(weaponCode) {
@@ -98,18 +98,12 @@ const MechAudio = (() => {
         playNoise('bandpass', 1900, 1.4, 0.06, 0.07);
       }
     },
-    // 安定射撃モード: 踵のアンカーを地面に打ち込む金属音
-    playAnchor() {
-      playTone('square', 240, 70, 0.12, 0.11);
-      playNoise('bandpass', 950, 2.2, 0.14, 0.12);
-      playTone('triangle', 130, 42, 0.22, 0.15, 0.05);
-    },
     playBlade() {
       playTone('sawtooth', 920, 220, 0.20, 0.12);
       playTone('sine', 1650, 480, 0.16, 0.08, 0.02);
       playNoise('highpass', 2200, 1.2, 0.18, 0.09);
     },
-    playBoost(heavy = false) {
+    playGrenadeLaunch(heavy = true) {
       playNoise('bandpass', heavy ? 420 : 620, 0.9, heavy ? 0.26 : 0.18, heavy ? 0.13 : 0.09);
       playTone('sine', heavy ? 140 : 190, heavy ? 70 : 110, 0.18, 0.08);
     },

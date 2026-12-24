@@ -481,7 +481,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
     trail
   });
 
-  MechAudio.playBoost(true);
+  MechAudio.playGrenadeLaunch();
   showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
@@ -576,7 +576,7 @@ function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
     marker,
     trail
   });
-  MechAudio.playBoost(true);
+  MechAudio.playGrenadeLaunch();
 }
 
 function updateGrenades(dt) {

@@ -49,6 +49,7 @@ const GAME_PARTS = [
   'js/game/15d-net-log.js',
   'js/game/16-app-ui.js',
   'js/game/16j-idol-calls.js',
+  'js/game/16k-mech-sounds.js',
   'js/game/16b-model-viewer.js',
   'js/game/16g-viewer-design-model.js',
   'js/game/16i-design-weapons.js',

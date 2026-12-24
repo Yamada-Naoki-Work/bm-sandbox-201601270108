@@ -4588,6 +4588,42 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 77. 機体の動きの音と環境音（10b・16k）: 鳴る順番、音量（割れない・無音でない）、止まる場面 ---
+  if (want('77')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY' });
+    const r = await page.evaluate(async () => {
+      const out = {}, sr = 44100, sec = 9, oc = new OfflineAudioContext(2, sr * sec, sr);
+      renderer.render = () => {}; MechAudio.getContext = () => oc; mechSound.log = [];
+      startMode('DUEL', { seed: 5 }); enemyAttackEnabled = false; autoFire = false;
+      mech.equippedArms.LEFT = mech.equippedArms.RIGHT = 'AR';   // 近くの敵へのタップが斬撃にならないように
+      const Q = (c) => queueMechCommand(mech, c), plan = [[4, () => Q({ type: 'TAP' })], [5.5, () => Q({ type: 'FLICK', dx: 0, dy: -80 })], [7.2, () => { startMenu(); }]];
+      const startMenu = () => { gameModeState.screen = 'MENU'; };
+      for (let i = 1; i < sec * 30; i++) oc.suspend(i / 30).then(() => { while (plan.length && i / 30 >= plan[0][0]) plan.shift()[1](); __step(2); oc.resume(); });
+      __step(2);
+      const d = (await oc.startRendering()).getChannelData(0);
+      const rms = (a, b) => { let q = 0; for (let i = a * sr | 0; i < b * sr; i++) q += d[i] * d[i]; return 10 * Math.log10(q / ((b - a) * sr) + 1e-12); };
+      out.ev = mechSound.log.filter((e) => e[1] === 'self').map((e) => e[0]);
+      out.peak = d.reduce((m, x) => Math.max(m, Math.abs(x)), 0); out.quiet = Math.min(...[...Array(12)].map((_, i) => rms(2.7 + i * 0.1, 2.8 + i * 0.1))); out.boost = rms(4, 4.25); out.menu = rms(8.4, 8.9);
+      // 安定射撃: 油圧 → 足2回 → アンカー → 抜ける
+      gameModeState.screen = 'PLAYING'; mechSound.log = []; MechAudio.getContext = () => null;
+      mech.vel.set(0, 0, 0); mech.pos.y = getSupportHeightAt ? mech.pos.y : 0; __step(120); mechSound.log.length = 0;
+      exitCoverState(mech); enterStableBurstMode(mech); __step(60); exitStableBurstMode(mech); __step(20);
+      out.anchor = mechSound.log.filter((e) => e[1] === 'self' && e[0] !== 'step').map((e) => e[0]);
+      // すべての音が作れて、名前の抜けがない
+      const oc2 = new OfflineAudioContext(2, sr, sr), E = buildSoundEngine(oc2, oc2.destination);
+      out.missing = Object.values(ENV_SOUND).flatMap((e) => e.events.map((x) => x[0]).concat(SOUND_SPACES[e.space] ? [] : [e.space])).filter((n) => !SOUND_RECIPES[n]);
+      out.none = Object.keys(BATTLE_AREAS).filter((k) => !ENV_SOUND[k]); out.weather = Object.keys(CITY_WEATHERS).filter((k) => !ENV_WEATHER_WIND[k]);
+      out.bad = Object.keys(SOUND_RECIPES).filter((n) => { try { E.play(n, { dist: 20, pan: 0.5 }); return false; } catch (e) { return true; } });
+      return out;
+    });
+    check('機体の音: 射出 → 着地 → ブースト → ジャンプの順に鳴る', r.ev[0] === 'catapult' && r.ev.indexOf('land') > 0 && r.ev.indexOf('thrust') > r.ev.indexOf('land') && r.ev.indexOf('jump') > r.ev.indexOf('thrust'), r);
+    check('機体の音: 構え → 踏みしめ2回 → アンカー → 抜ける', r.anchor.join() === 'deploy,stomp,stomp,anchor,unanchor', r.anchor);
+    check('音量: 割れない・環境音より機体の音が大きい・メニューでは無音', r.peak < 0.99 && r.quiet > -45 && r.boost > r.quiet + 6 && r.menu < -60, r);
+    check('音の定義: 名前・エリア・天候の抜けがない', !r.missing.length && !r.none.length && !r.weather.length && !r.bad.length, r);
+    check('機体の音: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
