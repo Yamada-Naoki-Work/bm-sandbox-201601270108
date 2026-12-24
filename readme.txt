@@ -1,3 +1,7 @@
+Ver.1.02.00382.20261225_00-45-25
+- Locking on to a Messiah shows the names of all its mounted weapons for 2 seconds, in front of the other HUD; the player's own weapon names are hidden meanwhile.
+- The kill camera shows the names of all the killer's weapons until the player redeploys.
+
 Ver.1.02.00381.20261225_00-21-01
 - Stable Burst Mode, new front shield: once anchored, the shield becomes a golden plate that covers 45 degrees up, down, left and right of where you aim. Damage it takes is cut by 66.6%. Hits from outside that area pass the shield and reach the armor. Blades still ignore the shield.
 - The golden shield unfolds with a flash when the mode starts, stays faintly visible, and lights up when hit. The opponent has the same shield. The effect viewer has "Front shield deploy".

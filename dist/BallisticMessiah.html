@@ -3843,7 +3843,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00381.20261225_00-21-01</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00382.20261225_00-45-25</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -40385,6 +40385,7 @@ function updateLockOnAndOrbitCamera(dt) {
   // ロックオンした瞬間: 目標の位置に「-LOCK ON-」（撃破の表示と同じ書体・同じ位置。赤）
   if (target && target.alive && target !== lastLockLabelTarget) {
     addWorldLabel(getEnemyCoreCenter(target), '-LOCK ON-', bmCss('red-500'), 1.45);
+    showFoeWeaponLabels(target);   // メサイアなら、付いている武器の名前を全部出す（15e）
   }
   lastLockLabelTarget = target && target.alive ? target : null;
 
@@ -44881,12 +44882,14 @@ function copyNetLog() {
 //  - 武器の側（左・右）の外へ出し、縦に重ならないよう並べる。ふだんは照準の円と自機ゲージを避ける
 //  - 全部を出しているあいだは、ほかの HUD を避けず、専用のキャンバス #weaponLabelTop で全部の HUD の手前に描く
 //  - 名前は docs/weapons.md の name、カテゴリは docs/texts.md の wcat.*。線の作りは敵メサイア名称情報（15-overlay2d.js）とそろえる
-// 主な定義: weaponLabels, showAllWeaponLabels, drawWeaponLabels, getWeaponLabelBoxes
+//  - 相手のメサイアの分（weaponLabelsFoe）: ロックオンした瞬間から WEAPON_LABEL_LOCK 秒と、撃破者カメラで映しているあいだ、付いている全部を出す
+// 主な定義: weaponLabels, showAllWeaponLabels, drawWeaponLabels, getWeaponLabelBoxes, weaponLabelsFoe, showFoeWeaponLabels
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 const WEAPON_LABEL_DEPLOY = 2;               // 出撃・再出撃で全部を出す時間（秒）
+const WEAPON_LABEL_LOCK = 2;                 // ロックオンした相手の全部を出す時間（秒）
 const WEAPON_LABEL_CHANGED = 1.2;            // 持ち替えた武器を濃く出す時間（秒）
 const WEAPON_LABEL_FADE = 0.2;               // 出る・消える・濃さが変わる時間（秒）
 const WEAPON_LABEL_OUT = 34;                 // 機体の横幅の端から、名前までの距離（px）
@@ -44894,21 +44897,32 @@ const WEAPON_LABEL_RISE = 18;                // 武器から名前の線まで�
 const WEAPON_LABEL_H = 22;                   // 線から下の、名前の高さ（px）
 const WEAPON_LABEL_LEG = 8;                  // 名前の手前の、水平な線の長さ（px）
 const WEAPON_LABEL_EDGE = 6;                 // 画面の端との間（px）
+const WEAPON_LABEL_FOE_INFO = 10;            // 相手の名前とエンブレムがある側で、列の上端を機体の中心からどれだけ上までにするか（px）
+const WEAPON_LABEL_KILL_OUT = 14;            // 撃破者カメラで、武器の中心からさらに外へ離す距離（px）
 const WEAPON_LABEL_FOLLOW = 12;              // 武器の揺れに、名前の高さが付いていく速さ（1/秒）
 
 // all: 全部を出す残り秒数。slide: 終わったあと、ふだんの位置へ滑って戻る残り秒数。items: 側（-1・1）＋武器のキーごとの { k 出ている度合い, hot 濃さ, changed 残り秒数, rel 機体から見た高さ }
 const weaponLabels = { all: 0, slide: 0, dead: false, time: 0, items: {}, boxes: [], equipped: '' };
+// 相手の分。unit: 出している相手、all: 残り秒数、kill: 撃破者カメラで映している
+const weaponLabelsFoe = { unit: null, all: 0, kill: false, items: {}, boxes: [] };
 const weaponLabelTop = document.getElementById('weaponLabelTop'), ctxLabelTop = weaponLabelTop.getContext('2d');
 const _wl = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
 
 function showAllWeaponLabels() { weaponLabels.all = WEAPON_LABEL_DEPLOY; }
+// ロックオンした瞬間に呼ぶ（13-combat-update.js）。武器の付いたメサイアだけ
+function showFoeWeaponLabels(e) {
+  const F = weaponLabelsFoe;
+  if (!e || !e.mech || !e.rig || !e.rig.frame) return;
+  if (F.unit !== e) F.items = {};
+  F.unit = e; F.all = WEAPON_LABEL_LOCK;
+}
 
 // 機体に見えている武器の一覧 [{ key, side: 左 -1・右 1, active, at: 線の根元（世界） }]
-function getMountedWeapons() {
-  const B = playerRig.frame, out = [];
+function getMountedWeapons(B = playerRig.frame, m = mech) {
+  const out = [];
   if (!B || !B.guns) return out;
   for (const [s, side] of [['l', -1], ['r', 1]]) {
-    const key = mech.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'];
+    const key = m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'];
     for (const g of Object.values(B.guns[s])) {      // 使っていない武器も、腕に付いているもの（05i の isWeaponShown）は入れる
       if (!isWeaponShown(B.guns[s], g, key)) continue;
       const geo = g.mesh.geometry;
@@ -44917,14 +44931,15 @@ function getMountedWeapons() {
     }
   }
   for (const W of Object.values(B.back || {})) {
-    const active = getBackWeapon(B, 'l', mech) === W || getBackWeapon(B, 'r', mech) === W;
+    const active = getBackWeapon(B, 'l', m) === W || getBackWeapon(B, 'r', m) === W;
     out.push({ key: W.key, side: Math.sign(W.meta.pivot[0]), active, at: W.gimbal.localToWorld(new THREE.Vector3(0, 0.3, 0)) });
   }
   return out;
 }
 
-// 全部を出しているあいだだけ、いちばん手前のキャンバスを出す
+// 全部を出しているあいだだけ、いちばん手前のキャンバスを出す（1回の描画で最初に呼んだときだけ消す）
 function openWeaponLabelTop() {
+  if (!weaponLabelTop.hidden) return ctxLabelTop;
   const W = overlay2d.width, H = overlay2d.height, dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (weaponLabelTop.width !== W || weaponLabelTop.height !== H) { weaponLabelTop.width = W; weaponLabelTop.height = H; }
   ctxLabelTop.setTransform(1, 0, 0, 1, 0, 0);
@@ -44934,25 +44949,95 @@ function openWeaponLabelTop() {
   return ctxLabelTop;
 }
 
+// 機体の画面上の位置と横幅の半分。face: カメラが機体の前に回ると左右が入れ替わる。カメラの後ろなら null
+function getWeaponLabelBody(m, cssW, cssH) {
+  _wl.a.set(m.pos.x, m.pos.y + MESSIAH_CORE_Y, m.pos.z);
+  _wl.b.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(MECH_GAUGE_BODY_M).add(_wl.a);
+  _wl.c.set(Math.cos(m.yaw), 0, -Math.sin(m.yaw)).add(_wl.a);
+  for (const v of [_wl.a, _wl.b, _wl.c]) v.project(camera);
+  if (_wl.a.z >= 1) return null;
+  const px = (v) => (v.x * 0.5 + 0.5) * cssW, mx = px(_wl.a);
+  return { mx, my: (-_wl.a.y * 0.5 + 0.5) * cssH, body: Math.min(cssW * 0.2, Math.abs(px(_wl.b) - mx)), face: px(_wl.c) >= mx ? 1 : -1 };
+}
+
 function drawWeaponLabels(ctx, cssW, cssH) {
+  const dt = Math.min(0.05, Math.max(0, (performance.now() - weaponLabels.time) / 1000));
+  weaponLabelTop.hidden = true;
+  camera.updateMatrixWorld();
+  drawOwnWeaponLabels(ctx, cssW, cssH);
+  drawFoeWeaponLabels(cssW, cssH, dt);
+}
+
+// 相手のメサイアの全部の武器。機体の左右に、武器の高さを中心にして縦に並べる
+function drawFoeWeaponLabels(cssW, cssH, dt) {
+  const F = weaponLabelsFoe, kill = isRespawnScreenShown() && respawnView.killer && respawnView.killer.mech ? respawnView.killer : null;
+  F.boxes.length = 0;
+  if (kill ? !F.kill || F.unit !== kill : F.kill) { F.items = {}; F.unit = kill; F.all = 0; }      // カメラが切り替わる所では、すぐに入れ替える
+  F.kill = Boolean(kill);
+  F.all = Math.max(0, F.all - dt);
+  const e = F.unit;
+  if (!e || !e.alive || !e.rig || !e.rig.frame || gameModeState.screen !== 'PLAYING' || hudEditor.open || (mech.isDestroyed && !kill)) { F.unit = null; F.all = 0; F.items = {}; return; }
+  const on = kill || (F.all > 0 && !radialState.menuOpen), step = dt / WEAPON_LABEL_FADE, V = getWeaponLabelBody(e.mech, cssW, cssH);
+  if (!V || V.mx < 0 || V.mx > cssW || V.my < 0 || V.my > cssH) return;
+  const { mx, my, body, face } = V, S = getHudPart('wname').s, H = WEAPON_LABEL_H * S, rows = { '-1': [], 1: [] };
+  let shown = false;
+  for (const w of getMountedWeapons(e.rig.frame, e.mech)) {
+    const id = w.side + w.key, it = F.items[id] || (F.items[id] = { k: 0, rel: null, ord: null });
+    it.k += THREE.MathUtils.clamp((on ? 1 : 0) - it.k, -step, step);
+    if (it.k <= 0) continue;
+    shown = true;
+    const p = w.at.project(camera);
+    if (p.z >= 1) continue;
+    const r = { it, key: w.key, dir: w.side * face, ax: (p.x * 0.5 + 0.5) * cssW, ay: (-p.y * 0.5 + 0.5) * cssH };
+    if (it.ord === null) it.ord = r.ay;      // 動き回っても、並びの順は出たときのまま
+    rows[r.dir].push(r);
+  }
+  if (!shown) { if (!on && F.all <= 0) F.unit = null; return; }
+  const ctx = openWeaponLabelTop(), locked = !kill && lockSystem.lockedTarget === e;
+  // 撃破者カメラ: 再出撃までの数字と行動の通知には重ねない
+  const keep = kill ? [respawnViewEl.querySelector('.respawn-engage'), document.getElementById('actionToast')].filter(Boolean).map((el) => el.getBoundingClientRect()).filter((q) => q.height > 0) : [];
+  const panel = kill && cssW > cssH ? killerInfoEl.getBoundingClientRect() : null;      // 横画面では、右の KILLED BY の手前まで
+  for (const dir of [-1, 1]) {
+    const R = rows[dir];
+    if (!R.length) continue;
+    const out = Math.max(body, ...R.map((r) => dir * (r.ax - mx) + (kill ? WEAPON_LABEL_KILL_OUT : 0)));      // 大きく映るときは、いちばん外の武器よりさらに外へ
+    R.sort((a, b) => b.it.ord - a.it.ord);
+    let lim = Infinity, off = 0;
+    for (const r of R) {
+      measureWeaponLabel(ctx, r, mx + dir * (out + WEAPON_LABEL_OUT), S, cssW);
+      if (dir > 0 && panel && panel.width > 0) { r.x = Math.min(r.x, panel.left - 8 - r.w); r.x0 = r.x; }
+      const y = r.ay - WEAPON_LABEL_RISE;
+      r.y = Math.min(y, lim); off += (y - r.y) / R.length;
+      lim = r.y - H - 14 * S;
+    }
+    // 列をまとめて下げる: 武器の高さを中心に。名前とエンブレム（敵メサイア名称情報）の側は、その下から
+    const top = R[R.length - 1].y - 12 * S, bottom = R[0].y + H, info = locked && dir === (mx > cssW - 150 ? -1 : 1);
+    if (info) off = Math.max(off, my - WEAPON_LABEL_FOE_INFO - top);
+    for (const q of keep) if (R.some((r) => r.x0 < q.right && r.x0 + r.w > q.left) && top + off < q.bottom + 6 && bottom + off > q.top) off = q.bottom + 6 - top;
+    off = Math.max(WEAPON_LABEL_EDGE - top, Math.min(off, cssH - WEAPON_LABEL_EDGE - bottom));
+    for (const r of R) {
+      const rel = r.y + off - my;
+      r.it.rel = r.it.rel === null ? rel : r.it.rel + (rel - r.it.rel) * (1 - Math.exp(-WEAPON_LABEL_FOLLOW * dt));
+      r.y = my + r.it.rel;
+      drawWeaponLabel(ctx, r, S, HUD_ALPHA_MAX * r.it.k, F.boxes);
+    }
+  }
+}
+
+function drawOwnWeaponLabels(ctx, cssW, cssH) {
   const L = weaponLabels, now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - L.time) / 1000)), editing = hudEditor.open;
   L.time = now;
   L.boxes.length = 0;
-  weaponLabelTop.hidden = true;
   if (L.dead && !mech.isDestroyed) showAllWeaponLabels();      // 再出撃した
   L.dead = mech.isDestroyed;
   if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.equipped = ''; return; }
   const all = L.all > 0 && !editing;
   L.slide = all ? 0.5 : Math.max(0, L.slide - dt);
   L.all = Math.max(0, L.all - dt);
-  const hidden = !editing && radialState.menuOpen;      // SWAP の円を開いているあいだは隠す
-  _wl.a.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
-  _wl.b.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(MECH_GAUGE_BODY_M).add(_wl.a);
-  _wl.c.set(Math.cos(mech.yaw), 0, -Math.sin(mech.yaw)).add(_wl.a);
-  for (const v of [_wl.a, _wl.b, _wl.c]) v.project(camera);
-  if (_wl.a.z >= 1) return;
-  const px = (v) => (v.x * 0.5 + 0.5) * cssW, py = (v) => (-v.y * 0.5 + 0.5) * cssH;
-  const mx = px(_wl.a), my = py(_wl.a), body = Math.min(cssW * 0.2, Math.abs(px(_wl.b) - mx)), face = px(_wl.c) >= mx ? 1 : -1;      // face: カメラが機体の前に回ると、左右が入れ替わる
+  const hidden = !editing && (radialState.menuOpen || weaponLabelsFoe.all > 0);      // SWAP の円を開いているあいだと、相手の武器を出しているあいだは隠す（重なって読めなくなるため）
+  const V = getWeaponLabelBody(mech, cssW, cssH);
+  if (!V) return;
+  const { mx, my, body, face } = V, px = (v) => (v.x * 0.5 + 0.5) * cssW, py = (v) => (-v.y * 0.5 + 0.5) * cssH;
   const layout = getHudPart('wname'), S = layout.s, rows = { '-1': [], 1: [] }, seen = new Set();
   for (const w of getMountedWeapons()) {
     const id = w.side + w.key;      // 同じ武器が左右に付くことがある（AR）
@@ -45011,7 +45096,7 @@ function measureWeaponLabel(ctx, r, x, S, cssW) {
   r.x0 = r.dir > 0 ? r.x : r.x - r.w;
 }
 // y は線の高さ。上にカテゴリ、下に型番と名前
-function drawWeaponLabel(ctx, r, S, alpha) {
+function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes) {
   const { dir, ax, ay, x, y } = r, F = weaponLabelFonts(S);
   ctx.save();
   ctx.globalAlpha = hudAlpha(alpha);
@@ -45031,7 +45116,7 @@ function drawWeaponLabel(ctx, r, S, alpha) {
     ctx.fillText(r.text[i], x, y + dy * S);
   });
   ctx.restore();
-  weaponLabels.boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay });
+  boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay });
 }
 // HUDエディタの枠（16d-hud-editor.js）。x は外向き
 function getWeaponLabelBoxes() { return weaponLabels.boxes.map((b) => ({ key: 'wname', sx: b.dir, sy: 1, x: b.x, y: b.y, w: b.w, h: b.h })); }

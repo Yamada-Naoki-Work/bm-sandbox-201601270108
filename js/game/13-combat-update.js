@@ -402,6 +402,7 @@ function updateLockOnAndOrbitCamera(dt) {
   // ロックオンした瞬間: 目標の位置に「-LOCK ON-」（撃破の表示と同じ書体・同じ位置。赤）
   if (target && target.alive && target !== lastLockLabelTarget) {
     addWorldLabel(getEnemyCoreCenter(target), '-LOCK ON-', bmCss('red-500'), 1.45);
+    showFoeWeaponLabels(target);   // メサイアなら、付いている武器の名前を全部出す（15e）
   }
   lastLockLabelTarget = target && target.alive ? target : null;
 

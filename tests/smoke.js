@@ -5135,6 +5135,37 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 96. 相手のメサイアの武器の名前（15e）: ロックオンした瞬間から2秒と、撃破者カメラのあいだ、付いている全部 ---
+  if (want('96')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, F = weaponLabelsFoe, keys = (L) => L.boxes.map((b) => b.key).sort().join();
+      startMode('DUEL', { seed: 43 }); __step(2); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const put = () => { mech.dropLocked = e.mech.dropLocked = false; mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 45); mech.vel.set(0, 0, 0); e.mech.vel.set(0, 0, 0); };
+      put(); lockSystem.lockedTarget = null; __step(1); out.before = keys(F);
+      const W = getViewportSize().w, inside = () => F.boxes.every((b) => b.x >= 0 && b.x + b.w <= W);
+      const apart = () => F.boxes.every((a, i) => F.boxes.every((b, j) => j <= i || a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h - 1 || b.y >= a.y + a.h - 1));
+      lockSystem.lockedTarget = e; __step(20); out.lock = [keys(F), F.boxes.every((b) => b.alpha === 0.8), inside(), apart(), keys(weaponLabels), document.getElementById('weaponLabelTop').hidden];
+      __step(90); out.at18 = keys(F); __step(35); out.after = [keys(F), keys(weaponLabels), lockSystem.lockedTarget === e];
+      resetLockState(null); lockSystem.lockedTarget = null; mech.yaw += Math.PI; __step(3); mech.yaw -= Math.PI; lockSystem.lockedTarget = e; __step(20); out.again = keys(F); __step(130);
+      mech.shield = 0; damagePlayer(5000, e.mech.pos.clone(), 0, null, { mech: e.mech, weapon: 'BL' });
+      const f = () => isRespawnScreenShown(); let early = '', i = 0;
+      for (; i < 400 && !f(); i++) { early += keys(F); __step(1); }
+      out.early = early; __step(20); out.kill = [keys(F), inside(), apart(), respawnView.killer === e];
+      __step(130); out.killLate = [keys(F), f()];
+      for (i = 0; i < 200 && mech.isDestroyed; i++) __step(1);
+      __step(1); out.back = [keys(F), F.kill]; __step(20); out.own = keys(weaponLabels);
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    const all = 'AR,AR,ATR,BL,GR,SG';
+    check('相手の武器の名前: ロックオンした瞬間から2秒、付いている全部を濃く出す。重ならず、画面に収まり、そのあいだ自機の分は隠す', !r.err && r.before === '' && r.lock.join('|') === `${all}|true|true|true||false` && r.at18 === all, r);
+    check('相手の武器の名前: 2秒たつとロックオン中でも消えて自機の分が戻る。ロックオンし直すとまた出る', !r.err && r.after[0] === '' && r.after[1] !== '' && r.after[2] && r.again === all, r);
+    check('相手の武器の名前: 撃破者カメラのあいだは、ずっと全部を出す。再出撃で自機の分に替わる', !r.err && r.early === '' && r.kill.join('|') === `${all}|true|true|true` && r.killLate[0] === all && r.killLate[1] && r.back[0] === '' && !r.back[1] && r.own === all, r);
+    check('相手の武器の名前: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });
