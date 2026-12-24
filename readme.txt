@@ -1,3 +1,6 @@
+Ver.1.02.00376.20261224_23-48-43
+- Arms: when not locked on, both arms are held a little closer to the body (guns open about 20 degrees outward instead of 28). Aiming, shooting and cover poses are unchanged.
+
 Ver.1.02.00375.20261224_23-47-12
 - Home screen: the app icon is now the orange emblem from the title logo on black (with a maskable version for Android), and the app name is "Ballistic Messiah". Icons added earlier keep the old look until they are removed and added again.
 

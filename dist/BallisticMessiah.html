@@ -3839,7 +3839,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00375.20261224_23-47-12</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00376.20261224_23-48-43</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -30993,7 +30993,7 @@ const FRAME_TURN_START = 34;           // 立ったまま上体だけで向け�
 const FRAME_AIM_HOLD = 0.7;            // 撃ったあと、構えたままでいる時間（秒）
 const FRAME_GUN_CARRY = -14;           // 構えていないときの、銃身の下げてよい角度（度）
 // 狙っていないときの武器の持ち方: 後ろのカメラから武器の形が見えるよう、肘から先を外へ開く。どの動きでもこの向きを保つ（腕ごと後ろへ流さない）
-const FRAME_CARRY = { out: 36, elev: -8, upOut: 20, up: 24, keep: 0.86, cover: 0.45 };   // 前腕を外へ開く角度・銃身の上下・上腕を外へ開く角度・上腕を前腕より下げる角度（度）、動きのポーズに勝つ割合、カバー中の開き方の割合
+const FRAME_CARRY = { out: 24, elev: -8, upOut: 12, up: 24, keep: 0.86, cover: 0.675 };   // 前腕を外へ開く角度・銃身の上下・上腕を外へ開く角度・上腕を前腕より下げる角度（度）、動きのポーズに勝つ割合、カバー中の開き方の割合
 // カバー: turn 壁の向きから体を回す角度（90 で壁と平行、180 でカメラに正面）、open 撃つときに足と腰をカメラ側へ開く角度（胸は敵の側のまま）、reach 体の中心から壁に当たる肩の後ろまで（m）、look 頭を壁の向こうから振れる角度、arm 沈んだまま腕を上げて銃が越えられる壁の高さ（模型の単位）、twist 壁から遠い腕で撃つときに上体をひねる角度、ready 撃てるようになる何秒前に腕を出すか、hold 撃ったあと腕を出しておく時間
 const FRAME_COVER = { turn: 105, open: 27, reach: 1.2, look: 62, arm: 0.62, twist: 50, ready: 0.35, hold: 0.55, dead: 0.04 };
 // カバーへの滑り込み: coast 惰性で進む距離（速さ 1m/秒あたり m。これで壁に届くなら始める）、max 始めるいちばん遠い距離（m）、face 壁へ向かう速さの割合がこれより小さければ始めない、turn 壁に触れるまでに体を横へ回す割合、keep 触れてから肩を替えない時間（秒）、hit 壁に当たって潰れきる・こらえる・戻りきる時刻（秒）
