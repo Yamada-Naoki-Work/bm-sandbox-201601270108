@@ -46,6 +46,7 @@ function stepFrame(now) {
   lastTickWallMs = performance.now();
 
   try {
+    updateBgm();                 // マップの曲（16m-bgm.js）
     updateSoundscape(frameDt);   // 鳴り続ける音と環境音（16k-mech-sounds.js）
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）

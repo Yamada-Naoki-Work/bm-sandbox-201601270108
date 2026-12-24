@@ -1,3 +1,10 @@
+Ver.1.02.00351.20261224_19-36-09
+- Background music for the Tokyo stage: an original piece in D minor for four-part mixed choir and orchestra (32 bars, about 83 seconds, loops without a gap).
+- New "BGM: ON/OFF" button next to the SE button. The setting is saved on the device.
+- The music fades out in menus and viewers, and restarts from the top in the next match. Other maps have no music yet.
+- Strings, brass and percussion use VSCO 2: Community Edition (CC0). The choir is synthesized. Score and render tools are in tools/bgm/.
+- Game values are unchanged.
+
 Ver.1.02.00350.20261224_19-32-54
 - New: "Mech colors" on the main menu. Paint your mech while looking at the real model (drag to orbit, pinch to zoom).
   - Six parts: main, sub, frame, accent, weapons (AR, plasma blade, pile bunker) and the camera glow.
