@@ -1,3 +1,6 @@
+Ver.1.02.00377.20261224_23-57-38
+- While all weapon names are shown (the 2 seconds after a launch or redeploy), the labels no longer dodge the reticle or the armor gauge, and are drawn on their own canvas in front of every other HUD element. Menus and dialogs still cover them.
+
 Ver.1.02.00376.20261224_23-48-43
 - Arms: when not locked on, both arms are held a little closer to the body (guns open about 20 degrees outward instead of 28). Aiming, shooting and cover poses are unchanged.
 

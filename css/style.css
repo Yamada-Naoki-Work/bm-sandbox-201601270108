@@ -141,6 +141,9 @@ html, body {
 }
 #threeCanvas:active { cursor: grabbing; }
 
+/* 武器の名前を全部出しているあいだ（出撃・再出撃の2秒）だけ使う。ほかの HUD（いちばん上は 50）より手前、メニューなどの全画面（60〜）より後ろ */
+#weaponLabelTop { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 51; }
+#weaponLabelTop[hidden] { display: none; }
 #overlay2d {
   position: absolute;
   inset: 0;
