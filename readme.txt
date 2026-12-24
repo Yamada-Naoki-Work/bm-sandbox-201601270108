@@ -1,3 +1,6 @@
+Ver.1.02.00363.20261224_22-04-07
+- The title logo is now 70% of its previous size.
+
 Ver.1.02.00362.20261224_21-59-47
 - New weapon model: the shotgun SG-12 (SG), worn under the right forearm by the player, the opponent and network rivals. A short heavy barrel with a vented heat shield, a pump and a drum magazine; no grip and no sight, like the other arm weapons.
 - After each shot the pump slides back and forward by itself, with matching sounds.
