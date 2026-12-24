@@ -1735,6 +1735,28 @@ async function openPage(browser, opts = {}) {
     check('テストモード: 全て出す', all.kinds === 'DRONE,MECH,RIVAL' && all.attack === true, all);
     check('テストモード: 選んだ内容を覚え、やめるでメニューに戻る', remembered.sel === 'ALL' && remembered.saved.enemies === 'ALL' && remembered.menu === 'MENU', remembered);
     check('120秒モード: テストモードの設定を持ち込まない（攻撃あり・ライバル機なし）', m120.kinds === 'DRONE,MECH' && m120.attack === true, m120);
+    // 武装: プリセット（デフォルト・近接限定）と、腕ごとの選択。試合が終わると元の武装に戻る
+    const lo = await page.evaluate(() => {
+      const $ = (q) => document.querySelector('#testBattleOverlay ' + q), out = {}, arms = (a) => a.LEFT + '/' + a.RIGHT, rv = () => enemies.find((e) => e.mech);
+      openMainMenu(); setPlayerArms({ LEFT: 'GR', RIGHT: 'SG' });
+      const go = (f) => { openMainMenu(); document.getElementById('startTestModeBtn').click(); f(); out.sel = document.querySelectorAll('#testBattleOverlay [data-weapon].selected').length; document.getElementById('testBattleStartBtn').click(); __step(5); return [arms(equippedArms), arms(rv().mech.equippedArms)]; };
+      const none = $('[data-preset="DEFAULT"]').classList; $('[data-enemies="RIVAL_ONLY"]').click(); $('[data-attack="on"]').click();
+      out.melee = go(() => $('[data-preset="MELEE"]').click()); out.sel4 = out.sel === 4;
+      switchBattleArea('TEST_ARENA'); mech.pos.set(60, 0, 70); const e = rv(); e.mech.pos.set(60, 0, 10); e.mech.dropLocked = mech.dropLocked = false; mech.hp = mech.maxHp = 99999;
+      let shots = 0, near = 999, cut = 0; const f0 = fireArmShot; fireArmShot = (...a) => { shots++; return f0(...a); }; const s0 = startMeleeAttack; startMeleeAttack = (...a) => { cut++; return s0(...a); };
+      for (let i = 0; i < 900; i++) { __step(1); near = Math.min(near, e.mech.pos.distanceTo(mech.pos)); }
+      fireArmShot = f0; startMeleeAttack = s0; renderer.render(scene, camera);
+      out.fight = { shots, near: Math.round(near), cut, hud: document.getElementById('hudArmRight').style.visibility, tag: rightEquippedTag.style.visibility };
+      resetAll(); __step(3); out.again = [arms(equippedArms), arms(rv().mech.equippedArms)];
+      out.custom = go(() => { $('[data-preset="DEFAULT"]').click(); out.def = none.contains('selected'); $('[data-side="own"][data-arm="LEFT"][data-weapon="PB"]').click(); $('[data-side="rival"][data-arm="LEFT"][data-weapon="AR"]').click(); $('[data-side="rival"][data-arm="RIGHT"][data-weapon="ATR"]').click(); });
+      out.saved = JSON.parse(localStorage.getItem('bm.testBattle.v1')); __step(200);
+      go(() => { for (const s of ['own', 'rival']) for (const a of ['LEFT', 'RIGHT']) $(`[data-side="${s}"][data-arm="${a}"][data-weapon="NONE"]`).click(); }); __step(200); renderer.render(scene, camera);
+      openMainMenu(); out.back = arms(equippedArms); out.hudBack = document.getElementById('hudArmRight').style.visibility;
+      startMode('DUEL', { seed: 1 }); __step(3); out.duel = arms(rv().mech.equippedArms); return out;
+    });
+    check('テストモードの武装: 近接限定は両機とも左がブレード・右はなし。やり直しても続く', lo.sel4 && [...lo.melee, ...lo.again].every((a) => a === 'BL/NONE') && lo.fight.hud === 'hidden' && lo.fight.tag === 'hidden', lo);
+    check('テストモードの武装: 近接限定のライバル機は撃たずに詰めて斬り込む', lo.fight.shots === 0 && lo.fight.near < 12 && lo.fight.cut >= 2, lo.fight);
+    check('テストモードの武装: 腕ごとに選べて保存され、ほかのモードには持ち込まない', lo.def && lo.custom.join() === 'PB/AR,AR/ATR' && lo.saved.rival.RIGHT === 'ATR' && lo.back === 'GR/SG' && lo.hudBack === '' && lo.duel === 'BL/AR', lo);
     check('テストモードの設定: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

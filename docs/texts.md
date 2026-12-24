@@ -514,6 +514,14 @@
 | testopt.rival_only | ライバル機のみ | Rival only |
 | testopt.no_rival | ライバル機以外のみ | All but the rival |
 | testopt.all | 全て出す | Everything |
+| testopt.loadout | 武装 | Loadout |
+| testopt.preset_default | デフォルト | Default |
+| testopt.preset_melee | 近接限定 | Melee only |
+| testopt.own | 自機 | You |
+| testopt.rival | ライバル機 | Rival |
+| testopt.arm_l | 左 | L |
+| testopt.arm_r | 右 | R |
+| testopt.none | なし | None |
 | testopt.start | 出撃 | Launch |
 | testopt.cancel | やめる | Cancel |
 | controls.title | 操作設定 | Controls |

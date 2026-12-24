@@ -313,7 +313,7 @@ function bakeViewerClip() {
 function makeViewerMessiahStepper(mo = modelViewer.motion, withFx = false) {
   const V = modelViewer, rig = V.rig, dt = SIM_DT;
   const rival = V.model.kind === 'RIVAL';
-  const base = rival ? RIVAL_LOADOUT : equippedArms;
+  const base = rival || Object.values(equippedArms).includes('NONE') ? RIVAL_LOADOUT : equippedArms;
   const arms = {};
   for (const k of ['LEFT', 'RIGHT']) arms[k] = (mo.arms && mo.arms[k]) || (!rival && base[k] === 'BL' ? 'AR' : base[k]);
   rig.leftGunMesh.visible = arms.LEFT !== 'BL'; rig.leftBladeMesh.visible = arms.LEFT === 'BL';

@@ -328,8 +328,10 @@ function markEquippedTagChanged(el, name) {
 }
 
 function rebuildWeaponRangeVisuals() {
-  const wL = WEAPONS[equippedArms.LEFT];
-  const wR = WEAPONS[equippedArms.RIGHT];
+  const wL = WEAPONS[equippedArms.LEFT] || UNARMED_WEAPON;
+  const wR = WEAPONS[equippedArms.RIGHT] || UNARMED_WEAPON;
+  // 何も持たない腕は、武器のゲージを出さない
+  for (const [id, w] of [['hudArmLeft', wL], ['hudArmRight', wR]]) document.getElementById(id).style.visibility = w === UNARMED_WEAPON ? 'hidden' : '';
 
   if (typeof leftOuterLine !== 'undefined' && leftOuterLine && typeof leftOuterMat !== 'undefined') {
     leftOuterLine.geometry.dispose();
@@ -346,7 +348,7 @@ function rebuildWeaponRangeVisuals() {
   }
   if (typeof leftOuterTri !== 'undefined' && leftOuterTri) {
     leftOuterTri.mat.color.setHex(wL.color);
-    leftOuterTri.mesh.visible = true;
+    leftOuterTri.mesh.visible = wL !== UNARMED_WEAPON;
   }
 
   if (typeof leftInnerLine !== 'undefined' && leftInnerLine && typeof leftInnerMat !== 'undefined') {
@@ -392,7 +394,7 @@ function rebuildWeaponRangeVisuals() {
   }
   if (typeof rightOuterTri !== 'undefined' && rightOuterTri) {
     rightOuterTri.mat.color.setHex(wR.color);
-    rightOuterTri.mesh.visible = true;
+    rightOuterTri.mesh.visible = wR !== UNARMED_WEAPON;
   }
 
   if (typeof rightInnerLine !== 'undefined' && rightInnerLine && typeof rightInnerMat !== 'undefined') {

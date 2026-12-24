@@ -13,6 +13,8 @@
 'use strict';
 
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
+let testLoadout = null;     // テストモードで選んだ武装 { own: 始める前の自機の武装, rival: { LEFT, RIGHT } }（16-app-ui.js の startTestBattle）
+function getRivalLoadout() { return testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rival : RIVAL_LOADOUT; }
 let netRivalFrame = null;   // 対人VS の相手が選んでいる機体（15b-net-match.js が入れる）。null なら自機と同じ機体
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
 const RIVAL_SPAWN_BY_AREA = {
@@ -45,7 +47,7 @@ function createRivalUnit() {
     id: 100,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
-    equippedArms: { LEFT: RIVAL_LOADOUT.LEFT, RIGHT: RIVAL_LOADOUT.RIGHT },
+    equippedArms: { ...getRivalLoadout() },
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く
@@ -221,10 +223,19 @@ function decideRivalMove(e, target, dist) {
     if (!m.isGrounded && m.vel.y < -4 && r < 0.4) queueMechCommand(m, { type: 'RETRO', initial: true });
     return;
   }
+  const arms = Object.values(m.equippedArms).map((k) => WEAPONS[k]).filter(Boolean), reach = Math.max(0, ...arms.filter((w) => w.isMelee).map((w) => w.maxRange));
+  if (reach > 0 && arms.every((w) => w.isMelee)) {      // 銃を持たない: 届く距離まで詰め、再装填のあいだは横へ動いて待つ
+    if (dist > reach && r < 0.8) queueMechCommand(m, { type: 'TAP' });
+    else {
+      if (simRandom() < 0.35) e.slideSign = -e.slideSign;
+      queueMechCommand(m, dist < 8 && r < 0.5 ? { type: 'FLICK', dx: 0, dy: 90 } : { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
+    }
+    return;
+  }
   if (dist > RIVAL_PREFERRED_RANGE * 1.3) {
     if (r < 0.75) queueMechCommand(m, { type: 'TAP' });   // 詰める
     else queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
-  } else if (dist < WEAPONS.BL.maxRange + 6 && m.lock.lockedTarget) {
+  } else if (reach > 0 && dist < reach + 6 && m.lock.lockedTarget) {
     // ブレードの間合いの少し外: 飛び込むか、離れるか
     if (r < 0.5) queueMechCommand(m, { type: 'TAP' });
     else queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });

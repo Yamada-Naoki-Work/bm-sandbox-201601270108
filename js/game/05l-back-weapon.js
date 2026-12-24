@@ -104,7 +104,8 @@ function attachBackWeapons(node, style) {
 }
 // その腕で選んでいる背部の武器（無ければ null）。s: 'l'・'r'
 function getBackWeapon(B, s, m) { return (B && B.back && m && m.equippedArms && B.back[m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
-const isBackArm = (B, s, m) => Boolean(getBackWeapon(B, s, m));
+// 腕で構えない（背部の武器を使う・何も持たない）
+const isBackArm = (B, s, m) => Boolean(getBackWeapon(B, s, m)) || Boolean(m && m.equippedArms && m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'] === 'NONE');
 // 砲口の世界の位置
 function getBackMuzzle(W, out) {
   W.gimbal.updateWorldMatrix(true, true);

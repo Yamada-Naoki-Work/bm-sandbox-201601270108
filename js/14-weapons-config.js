@@ -7,6 +7,8 @@
 // ============================================================================
 'use strict';
 
+// 腕に何も持たない（テストモードの「なし」）。equippedArms には 'NONE' を入れ、WEAPONS には無い。射程の円などは、この値で見えない大きさになる
+const UNARMED_WEAPON = { name: '—', minRange: 0, maxRange: 0.01, totalDamage: 0, impactForce: 0, color: bmHex('slate-400'), cssColor: bmCss('slate-400') };
 function getHudWeaponName(weaponKey) {
   const w = WEAPONS[weaponKey];
   if (!w) return 'NONE';

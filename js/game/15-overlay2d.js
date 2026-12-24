@@ -321,6 +321,7 @@ function getLockChevronKick(armState) {
 
 // 照準マーカーを1つ描く。cx, cy は◇の中心、r は中心から ＜＞ の先端までの距離
 function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
+  if (!WEAPONS[equippedArms[armKey]]) return;   // 何も持たない腕
   const v = updateAimMarkerView(armKey, armState);
   const side = armKey === 'LEFT' ? -1 : 1;
   const off = getAimMarkerOffset(armKey, v.ratio, simTime, v.serial);

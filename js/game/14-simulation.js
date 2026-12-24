@@ -1092,8 +1092,8 @@ function updateRangeVisuals(dt, elapsedSec) {
     } else {
       camDir.normalize();
     }
-    const wL = WEAPONS[equippedArms.LEFT];
-    const wR = WEAPONS[equippedArms.RIGHT];
+    const wL = WEAPONS[equippedArms.LEFT] || UNARMED_WEAPON;
+    const wR = WEAPONS[equippedArms.RIGHT] || UNARMED_WEAPON;
     updateRangeGlowBand(leftOuterGlow, wL.maxRange, wL.color, true);
     updateRangeGlowBand(leftInnerGlow, wL.minRange, wL.color, wL.minRange > 0.5);
     updateRangeGlowBand(rightOuterGlow, wR.maxRange, wR.color, true);

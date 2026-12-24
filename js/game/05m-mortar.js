@@ -112,7 +112,7 @@ function updateMortar(B, m, W, dt) {
 }
 
 // ---------------------------------------------------------------- 榴弾を、見た目だけ砲口から出す（11-combat.js の spawnPlayerGrenade・spawnMechHostileGrenade から）
-const getMechMortar = (m) => { const rig = m && (getMechRig(m) || (m.ownerUnit && m.ownerUnit.rig)), B = rig && rig.frame; return B && B.mo && B.back && B.back.GR && B.back.GR.mortar && isBackArm(B, 'l', m) ? B.back.GR : null; };
+const getMechMortar = (m) => { const rig = m && (getMechRig(m) || (m.ownerUnit && m.ownerUnit.rig)), B = rig && rig.frame; return B && B.mo && B.back && B.back.GR && B.back.GR.mortar && getBackWeapon(B, 'l', m) ? B.back.GR : null; };
 // 砲口と、榴弾の本当の出る位置（start）との差。着弾までに 0 にする。迫撃砲が開いていなければ null
 function getGrenadeShownOffset(m, start) {
   const W = worldFxMuted ? null : getMechMortar(m);

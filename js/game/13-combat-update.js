@@ -222,6 +222,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
 const PRED_LINE_OPACITY = 0.78;
 const PRED_LINE_BLOCKED_OPACITY = 0.28;   // 障害物に塞がれて撃てない射線
 function drawArmShotLine(armKey, weapon, target, targetCore, dist, line, mat) {
+  if (weapon === UNARMED_WEAPON) { line.visible = false; return; }
   mat.color.setHex(weapon.color);
   if (weapon.isMelee) {
     line.visible = Boolean(targetCore) && dist <= weapon.maxRange;
@@ -367,8 +368,8 @@ function updateLockOnAndOrbitCamera(dt) {
   if (target && target.alive) {
     // 射線は実際の弾の飛び方に沿って描く（直射は重力で落ちる道筋、榴弾は放物線）。
     // 障害物に塞がれて撃てない射線は薄く描く。近接武器は届く距離のときだけ、まっすぐの線。警戒射撃中の腕はサブターゲットへ
-    const wL = WEAPONS[equippedArms.LEFT];
-    const wR = WEAPONS[equippedArms.RIGHT];
+    const wL = WEAPONS[equippedArms.LEFT] || UNARMED_WEAPON;
+    const wR = WEAPONS[equippedArms.RIGHT] || UNARMED_WEAPON;
     drawArmShotLine('LEFT', wL, armL.target, getEnemyCoreCenter(armL.target), armL.dist, leftPredLine, leftPredMat);
     drawArmShotLine('RIGHT', wR, armR.target, getEnemyCoreCenter(armR.target), armR.dist, rightPredLine, rightPredMat);
   } else {

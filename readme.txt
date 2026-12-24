@@ -1,3 +1,8 @@
+Ver.1.02.00372.20261224_23-40-20
+- Test mode: the launch window now lets you choose the left/right weapons of your mech and the rival (including "None"), with Default and Melee-only presets. The choice is remembered.
+- The loadout applies to test mode only; your previous weapons come back when you return to the menu or start another mode.
+- A rival without guns closes in to blade / pile bunker range and circles while its weapon reloads.
+
 Ver.1.02.00371.20261224_23-27-12
 - GM-08 grenade launcher (GR): added its own model, a mortar on the left back mount of the player, the rival and the versus opponent (both frames).
   - Folded upright on the back until selected. Selecting it tilts the tube forward, extends it and loads a finned shell from the open magazine: a claw carries the shell over the muzzle and drops it in. It reloads the same way between shots, and the four-shell magazine refills when empty.
