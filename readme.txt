@@ -1,3 +1,8 @@
+Ver.1.02.00345.20261224_19-17-06
+- Tokyo stage (prototype): baked corner darkening and rooms behind the windows. No triangles added (the contact-shadow strips were removed: about 1,200 fewer).
+  - Corner darkening: the bake texture gets a third channel for the ground (darker next to walls and in narrow alleys; it dims sky light only), and the same value is written into wall vertex colors when the stage is built. Bake texture is now 1280px RGB (1024px on Low).
+  - Rooms behind windows (High detail only): for glass pixels the wall shader traces a 3.5 m deep box room per window bay (back wall, side walls, floor, ceiling with a light panel). Lit windows show the room at dusk and night; by day the room is faintly visible behind the reflection.
+
 Ver.1.02.00344.20261224_18-59-10
 - Tokyo stage (prototype): real-time shadows (mechs, cars, street lamps, trees) now cover 50 m around the player instead of 95 m. Building shadows are baked, so the same shadow map is spent on a smaller area and mech shadows are sharper. Other areas keep 95 m.
 

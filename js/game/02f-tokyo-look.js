@@ -16,7 +16,7 @@
 const TOKYO_LOOK_KEY = 'bm.envDetail.v1';
 let tokyoLookHigh = true;
 try { tokyoLookHigh = localStorage.getItem(TOKYO_LOOK_KEY) !== 'low'; } catch (_) {}
-const tokyoLook = { env: null, glow: null, glowMeshes: [] };   // env = 映り込みの絵（WebGLRenderTarget）
+const tokyoLook = { env: null, glow: null, glowMeshes: [], room: { value: 0.2 } };   // env = 映り込みの絵（WebGLRenderTarget）
 function syncTokyoLookButton() {
   const btn = document.getElementById('tokyoLookBtn');
   if (btn) btn.textContent = tokyoLookHigh ? tx('drawer.tokyo_look_high') : tx('drawer.tokyo_look_low');
@@ -275,15 +275,46 @@ function createTokyoGlowTexture() {
   c.fillStyle = g; c.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c.canvas);
 }
-// 建物の足元の影（壁ぎわが濃く、外へ薄くなる）
-function createTokyoShadeTexture() {
-  const c = document.createElement('canvas'); c.width = 4; c.height = 64;
-  const x = c.getContext('2d'), g = x.createLinearGradient(0, 64, 0, 0);
-  g.addColorStop(0, 'rgba(0,0,0,0.62)'); g.addColorStop(0.3, 'rgba(0,0,0,0.26)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 4, 64);
-  return new THREE.CanvasTexture(c);
-}
 const TOKYO_GLOW_OPACITY = 0.6;   // 夜の街灯の光の濃さ（夕方は窓明かりと同じ割合で弱める）
+
+// ---------------------------------------------------------------- 窓の奥の部屋
+// ガラスの画素（つやの模様で 金属 = 1・粗さが小さい所）だけ、窓 1 枠（1スパン × 1階）ごとに奥行き 3.5m の箱の部屋があるものとして、
+// 視線が当たる面（奥の壁・左右の壁・天井・床）の色を出す。形は足さない。向きと大きさは画面上の変化量から求めるので、傾いた建物でもそのまま使える。
+//   昼は部屋の中がうっすら見え（tkRoom = 外の明るさ）、明かりのついた窓は、発光にこの部屋の色を掛ける（天井の灯り・奥の壁が見える）。
+const TOKYO_ROOM_GLSL = `
+#ifdef TK_ROOMS
+	if ( metalnessFactor > 0.93 && roughnessFactor < 0.16 ) {
+		vec3 tkPx = dFdx( vTkW ), tkPy = dFdy( vTkW );
+		vec2 tkUx = dFdx( vUv ), tkUy = dFdy( vUv );
+		float tkDet = ( tkUx.x * tkUy.y - tkUy.x * tkUx.y ) * 16.0;
+		if ( abs( tkDet ) > 1e-9 ) {
+			vec3 tkT = ( tkPx * tkUy.y - tkPy * tkUx.y ) / tkDet, tkB = ( tkPy * tkUx.x - tkPx * tkUy.x ) / tkDet;
+			vec3 tkV = normalize( vTkW - cameraPosition ), tkN = normalize( cross( tkT, tkB ) );
+			if ( dot( tkN, tkV ) < 0.0 ) tkN = - tkN;
+			vec3 tkO = vec3( fract( vUv * 16.0 ), 0.0 );
+			vec3 tkD = vec3( dot( tkV, tkT ) / dot( tkT, tkT ), dot( tkV, tkB ) / dot( tkB, tkB ), dot( tkV, tkN ) / 3.5 );
+			tkD += vec3( 1e-5 ) * ( step( 0.0, tkD ) * 2.0 - 1.0 );
+			vec3 tkS = ( step( 0.0, tkD ) - tkO ) / tkD;
+			float tkHit = min( min( tkS.x, tkS.y ), tkS.z );
+			vec3 tkH = tkO + tkHit * tkD;
+			float tkRnd = fract( sin( dot( floor( vUv * 16.0 ) + floor( vTkW.xz * 0.21 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+			vec3 tkCol;
+			if ( tkHit == tkS.z ) {
+				tkCol = mix( vec3( 0.56, 0.52, 0.45 ), vec3( 0.42, 0.48, 0.54 ), tkRnd );
+				if ( abs( tkH.x - 0.25 - tkRnd * 0.5 ) < 0.14 && tkH.y < 0.72 ) tkCol *= 0.55;
+				if ( tkH.y < 0.3 && tkRnd > 0.5 ) tkCol *= 0.7;
+			} else if ( tkHit == tkS.y ) {
+				tkCol = tkD.y > 0.0 ? vec3( 0.7 ) + vec3( 0.9 ) * step( abs( tkH.x - 0.5 ), 0.22 ) * step( fract( tkH.z * 2.0 + 0.2 ), 0.5 ) : vec3( 0.3, 0.27, 0.24 );
+			} else {
+				tkCol = vec3( 0.47, 0.45, 0.41 ) * ( 0.85 + 0.3 * tkRnd );
+			}
+			tkCol *= mix( 1.0, 0.6, tkH.z );
+			float tkLum = dot( tkCol, vec3( 0.3333 ) );
+			totalEmissiveRadiance = totalEmissiveRadiance * ( 0.16 + 1.7 * tkLum * tkCol ) + tkCol * tkRoom;
+		}
+	}
+#endif
+`;
 
 // ---------------------------------------------------------------- 材質
 //   B: 外壁・看板・小物（模様 1 枚） / far: 動けない外側の街並み（凹凸・映り込みなし） / C: 模様の無いコンクリート / paint: 車体・鉄
@@ -303,23 +334,25 @@ function createTokyoMaterials() {
     road: std(rich({ map: R.map, roughness: 0.9, metalness: 0.03 }, R, { envMap: env, envMapIntensity: 0.2 })),
     walk: std(rich({ map: K.map, roughness: 0.92, metalness: 0.03 }, K)),
     line: std({ color: 0xb9b7ae, vertexColors: true, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, depthWrite: false }),
-    shade: new THREE.MeshBasicMaterial({ map: createTokyoShadeTexture(), color: 0x000000, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     glow: new THREE.MeshBasicMaterial({ map: createTokyoGlowTexture(), color: 0xffd9a6, transparent: true, opacity: TOKYO_GLOW_OPACITY * W.windowLight, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })
   };
   if (hi) {
     // 棟ごとの色は壁にだけ掛ける（窓・枠・看板はそのまま）。掛ける所の印は roughnessMap の R
+    mats.B.defines = Object.assign({}, mats.B.defines, { TK_ROOMS: 1 });
     mats.B.onBeforeCompile = (shader) => {
-      shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_COLOR\n\tdiffuseColor.rgb *= mix( vec3( min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 ) ), vColor, texture2D( roughnessMap, vUv ).r );\n#endif');
+      shader.uniforms.tkRoom = tokyoLook.room;
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform float tkRoom;\nvoid main() {').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_ROOM_GLSL).replace('#include <color_fragment>', '#ifdef USE_COLOR\n\tdiffuseColor.rgb *= mix( vec3( min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 ) ), vColor, texture2D( roughnessMap, vUv ).r );\n#endif');
     };
     // clone() は onBeforeCompile を写さないので、写すようにしておく（棟ごとに複製して使う）
     const base = mats.B, plain = base.clone.bind(base);
-    base.clone = () => { const m = plain(); m.onBeforeCompile = base.onBeforeCompile; return m; };
+    base.clone = () => { const m = plain(); m.onBeforeCompile = base.onBeforeCompile; m.defines = Object.assign({}, m.defines, { TK_ROOMS: 1 }); return m; };   // defines も写らない
   }
   mats.paintInst = mats.paint.clone();
   mats.paintInst.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\n\tif ( color.r + color.g + color.b > 2.94 ) vColor *= instanceColor.xyz;\n#endif');
   };
   tokyoLook.env = envTarget;
+  tokyoLook.room.value = 0.4 * (1 - 0.85 * Math.min(1, W.windowLight));
   tokyoLook.glow = mats.glow;
   tokyoLook.glowMeshes = [];
   return mats;
@@ -327,6 +360,7 @@ function createTokyoMaterials() {
 // 天候が変わったとき: 映り込みの絵を描き直して差し替え、街灯の光の濃さを合わせる（setTokyoWindowLight から）
 function updateTokyoLookForWeather() {
   const W = getCityWeather();
+  tokyoLook.room.value = 0.4 * (1 - 0.85 * Math.min(1, W.windowLight));   // 窓の奥の部屋に入る外の光
   if (tokyoLook.glow) {
     tokyoLook.glow.opacity = TOKYO_GLOW_OPACITY * W.windowLight;
     for (const m of tokyoLook.glowMeshes) m.visible = W.windowLight > 0.01;
@@ -344,15 +378,27 @@ function clearTokyoLook() { clearTokyoBake(); setRealtimeShadowRange(REALTIME_SH
 // 光の向きは天候で変わらない（14-simulation.js の dirLight: 機体から (35, 68, 25) の方向）ので、ステージを作るときに 1 回だけ計算する。
 // 絵の 1 点 = 光に沿った 1 本の線（地面 y=0 を通る点 g で表す）。その線が箱（当たり判定の箱）の中を通るいちばん高い所 D(g) を持つ。
 //   ある点 (x, y, z) は、同じ線の上で自分より高い所に箱があれば（y < D）日かげ。
-//   明るさ（L）= D を 0〜63.75m で、アルファ（A）= 地面（y≒0）用の、縁をぼかした日かげの濃さ。
+//   絵の R = D を 0〜63.75m で、G = 地面（y≒0）用の、縁をぼかした日かげの濃さ、B = 地面の「隅の暗がり」（建物のそば・狭い路地ほど濃い。空からの光を弱める）。
+//   壁の隅の暗がりは、同じ計算を頂点の色に掛けておく（applyTokyoWallShade。絵を読む回数を増やさない）。
 // 材質の側では、太陽の光（平行光）だけをこの値で弱める。機体や車が落とす毎フレームの影とは掛け算になり、二重に暗くはならない。
-const TOKYO_BAKE = { size: 640, lx: 35 / 68, lz: 25 / 68, maxH: 63.75, bias: 1.0, soft: 1.5 };
-const tokyoBake = { tex: null, neutral: null, uniforms: { tkBake: { value: null }, tkBakeP: { value: null } }, D: null, A: null, n: 0, tick: 0 };
+const TOKYO_BAKE = { size: 640, lx: 35 / 68, lz: 25 / 68, maxH: 63.75, bias: 1.0, soft: 1.5, ao: 0.7, wallAo: 0.45 };
+const tokyoBake = { tex: null, neutral: null, uniforms: { tkBake: { value: null }, tkBakeP: { value: null } }, D: null, A: null, wide: null, ao: null, n: 0, tick: 0 };
+// 箱ぼかし（半径 r マス。縦横に 1 回ずつ）
+function tokyoBoxBlur(src, n, r) {
+  const tmp = new Float32Array(n * n), out = new Float32Array(n * n), w = 2 * r + 1;
+  for (let j = 0; j < n; j++) { let sum = 0; const q = j * n; for (let i = -r; i < n; i++) { if (i + r < n) sum += src[q + i + r]; if (i - r - 1 >= 0) sum -= src[q + i - r - 1]; if (i >= 0) tmp[q + i] = sum / w; } }
+  for (let i = 0; i < n; i++) { let sum = 0; for (let j = -r; j < n; j++) { if (j + r < n) sum += tmp[(j + r) * n + i]; if (j - r - 1 >= 0) sum -= tmp[(j - r - 1) * n + i]; if (j >= 0) out[j * n + i] = sum / w; } }
+  return out;
+}
 function bakeTokyoShadows() {
-  const n = tokyoLookHigh ? 1536 : 1024, S = TOKYO_BAKE.size, k = n / S, { lx, lz } = TOKYO_BAKE, D = new Float32Array(n * n);
+  const n = tokyoLookHigh ? 1280 : 1024, S = TOKYO_BAKE.size, k = n / S, { lx, lz } = TOKYO_BAKE, D = new Float32Array(n * n), occ = new Float32Array(n * n);
   for (const o of obstacles) {
     const x0 = o.x - o.halfW, x1 = o.x + o.halfW, z0 = o.z - o.halfD, z1 = o.z + o.halfD, y0 = o.baseY, y1 = o.topY;
     if (y1 <= 0.3) continue;
+    if (y0 < 0.5) {   // 地面に立っている物の範囲（隅の暗がり用。低い物は半分）
+      const v = y1 - Math.max(0, y0) >= 2.5 ? 1 : 0.5, a0 = Math.max(0, Math.round((x0 + S / 2) * k)), a1 = Math.min(n, Math.round((x1 + S / 2) * k)), b0 = Math.max(0, Math.round((z0 + S / 2) * k)), b1 = Math.min(n, Math.round((z1 + S / 2) * k));
+      for (let j = b0; j < b1; j++) for (let i = a0; i < a1; i++) if (occ[j * n + i] < v) occ[j * n + i] = v;
+    }
     const i0 = Math.max(0, Math.floor((x0 - lx * y1 + S / 2) * k)), i1 = Math.min(n - 1, Math.ceil((x1 - lx * y0 + S / 2) * k));
     const j0 = Math.max(0, Math.floor((z0 - lz * y1 + S / 2) * k)), j1 = Math.min(n - 1, Math.ceil((z1 - lz * y0 + S / 2) * k));
     for (let j = j0; j <= j1; j++) {
@@ -370,31 +416,36 @@ function bakeTokyoShadows() {
     for (let j = 0; j < n; j++) for (let i = 1, q = j * n + 1; i < n - 1; i++, q++) T[q] = (A[q - 1] + 2 * A[q] + A[q + 1]) / 4;
     for (let j = 1; j < n - 1; j++) for (let i = 0, q = j * n; i < n; i++, q++) A[q] = (T[q - n] + 2 * T[q] + T[q + n]) / 4;
   }
-  const data = new Uint8Array(n * n * 2);
-  for (let i = 0; i < n * n; i++) { data[i * 2] = Math.min(255, Math.round(D[i] / TOKYO_BAKE.maxH * 255)); data[i * 2 + 1] = Math.round(A[i] * 255); }
-  const tex = new THREE.DataTexture(data, n, n, THREE.LuminanceAlphaFormat);
+  // 隅の暗がり: 壁ぎわ（約 1.5m）と、建物に囲まれた度合い（約 7m）を混ぜる
+  const tight = tokyoBoxBlur(tokyoBoxBlur(occ, n, Math.round(1.5 * k)), n, 1), wide = tokyoBoxBlur(tokyoBoxBlur(occ, n, Math.round(7 * k)), n, 2), ao = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) ao[i] = Math.min(1, 0.6 * tight[i] + 0.55 * wide[i]);
+  const data = new Uint8Array(n * n * 3);
+  for (let i = 0; i < n * n; i++) { data[i * 3] = Math.min(255, Math.round(D[i] / TOKYO_BAKE.maxH * 255)); data[i * 3 + 1] = Math.round(A[i] * 255); data[i * 3 + 2] = Math.round(ao[i] * 255); }
+  const tex = new THREE.DataTexture(data, n, n, THREE.RGBFormat);
   tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
-  if (!tokyoBake.neutral) { tokyoBake.neutral = new THREE.DataTexture(new Uint8Array(2), 1, 1, THREE.LuminanceAlphaFormat); tokyoBake.neutral.needsUpdate = true; tokyoBake.uniforms.tkBakeP.value = new THREE.Vector4(lx, lz, 1 / S, 1); }
+  if (!tokyoBake.neutral) { tokyoBake.neutral = new THREE.DataTexture(new Uint8Array(3), 1, 1, THREE.RGBFormat); tokyoBake.neutral.unpackAlignment = 1; tokyoBake.neutral.needsUpdate = true; tokyoBake.uniforms.tkBakeP.value = new THREE.Vector4(lx, lz, 1 / S, 1); }
   if (tokyoBake.tex) tokyoBake.tex.dispose();
-  Object.assign(tokyoBake, { tex, D, A, n });
+  Object.assign(tokyoBake, { tex, D, A, wide, ao, n });
   tokyoBake.uniforms.tkBake.value = tex;
 }
 // ほかのエリアへ移るとき: 影の絵を捨て、何も無い絵に差し替える（書き換えた材質はそのまま使える）
 function clearTokyoBake() {
-  if (tokyoBake.tex) { tokyoBake.tex.dispose(); tokyoBake.tex = null; tokyoBake.D = tokyoBake.A = null; tokyoBake.uniforms.tkBake.value = tokyoBake.neutral; }
+  if (tokyoBake.tex) { tokyoBake.tex.dispose(); tokyoBake.tex = null; tokyoBake.D = tokyoBake.A = tokyoBake.wide = tokyoBake.ao = null; tokyoBake.uniforms.tkBake.value = tokyoBake.neutral; }
 }
 // 材質に「焼き込んだ影で太陽の光を弱める」計算を足す（MeshStandardMaterial だけ。もとの onBeforeCompile は先に呼ぶ）
 function patchTokyoBake(material) {
-  if (!material || !material.isMeshStandardMaterial || material.userData.tkBake || material.userData.noBake) return false;
+  if (!material || !material.isMeshStandardMaterial || material.userData.tkBake) return false;
   const prev = material.onBeforeCompile;
   material.userData.tkBake = true;
+  if (material.userData.noBake) material.defines = Object.assign({}, material.defines, { TK_NO_BAKE: 1 });   // 影は受けない（位置の受け渡しだけ使う）
   material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
     shader.uniforms.tkBake = tokyoBake.uniforms.tkBake; shader.uniforms.tkBakeP = tokyoBake.uniforms.tkBakeP;
     shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vTkW;\nvoid main() {')
       .replace('#include <project_vertex>', '#include <project_vertex>\n\tvec4 tkW = vec4( transformed, 1.0 );\n\t#ifdef USE_INSTANCING\n\t\ttkW = instanceMatrix * tkW;\n\t#endif\n\tvTkW = ( modelMatrix * tkW ).xyz;');
-    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform sampler2D tkBake;\nuniform vec4 tkBakeP;\nvarying vec3 vTkW;\nfloat tkBakeLit() {\n\tvec4 t = texture2D( tkBake, ( vTkW.xz - tkBakeP.xy * vTkW.y ) * tkBakeP.z + 0.5 );\n\tfloat high = clamp( ( t.r * ${TOKYO_BAKE.maxH.toFixed(2)} - vTkW.y - ${TOKYO_BAKE.bias.toFixed(2)} ) / ${TOKYO_BAKE.soft.toFixed(2)}, 0.0, 1.0 );\n\treturn 1.0 - mix( t.a, high, smoothstep( 0.35, 1.2, vTkW.y ) ) * tkBakeP.w;\n}\nvoid main() {`)
-      .replace('#include <lights_fragment_begin>', 'float tkLit = tkBakeLit();\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n\t\tdirectLight.color *= tkLit;'));
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform sampler2D tkBake;\nuniform vec4 tkBakeP;\nvarying vec3 vTkW;\nvec2 tkBakeLit() {\n\t#ifdef TK_NO_BAKE\n\treturn vec2( 1.0 );\n\t#else\n\tvec4 t = texture2D( tkBake, ( vTkW.xz - tkBakeP.xy * vTkW.y ) * tkBakeP.z + 0.5 );\n\tfloat high = clamp( ( t.r * ${TOKYO_BAKE.maxH.toFixed(2)} - vTkW.y - ${TOKYO_BAKE.bias.toFixed(2)} ) / ${TOKYO_BAKE.soft.toFixed(2)}, 0.0, 1.0 );\n\treturn vec2( 1.0 - mix( t.g, high, smoothstep( 0.35, 1.2, vTkW.y ) ) * tkBakeP.w, 1.0 - ${TOKYO_BAKE.ao.toFixed(2)} * t.b * ( 1.0 - smoothstep( 0.3, 3.0, vTkW.y ) ) );\n\t#endif\n}\nvoid main() {`)
+      .replace('#include <lights_fragment_begin>', 'vec2 tkLit = tkBakeLit();\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n\t\tdirectLight.color *= tkLit.x;'))
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= tkLit.y;\n\treflectedLight.indirectSpecular *= tkLit.y;');
   };
   const key = 'tkBake:' + (prev ? String(prev) : '');
   material.customProgramCacheKey = () => key;
@@ -425,4 +476,30 @@ function setRealtimeShadowRange(r) {
   if (c.right === r) return;
   c.left = -r; c.right = r; c.top = r; c.bottom = -r;
   c.updateProjectionMatrix();
+}
+
+// 隅の暗がりの濃さ 0〜1（地面の高さ。テストと確認用）
+function tokyoBakedAoAt(x, z) {
+  if (!tokyoBake.ao) return 0;
+  const S = TOKYO_BAKE.size, n = tokyoBake.n, i = Math.floor((x + S / 2) * n / S), j = Math.floor((z + S / 2) * n / S);
+  return i < 0 || j < 0 || i >= n || j >= n ? 0 : tokyoBake.ao[j * n + i];
+}
+// 壁の隅の暗がり: 建物に囲まれた所の壁の下のほうを、頂点の色で暗くする（ステージを作るときに 1 回。地面・屋根・並べて描く小物は除く）
+function applyTokyoWallShade(root) {
+  const S = TOKYO_BAKE.size, n = tokyoBake.n, W = tokyoBake.wide, v = new THREE.Vector3(), nm = new THREE.Vector3(), m3 = new THREE.Matrix3();
+  root.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || !o.visible || !o.material.isMeshStandardMaterial || !o.material.vertexColors || !o.geometry.attributes.color) return;
+    const P = o.geometry.attributes.position, N = o.geometry.attributes.normal, C = o.geometry.attributes.color;
+    o.updateMatrixWorld(); m3.getNormalMatrix(o.matrixWorld);
+    for (let i = 0; i < P.count; i++) {
+      nm.fromBufferAttribute(N, i).applyMatrix3(m3).normalize();
+      if (Math.abs(nm.y) > 0.5) continue;
+      v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
+      const a = Math.floor((v.x + nm.x * 1.5 + S / 2) * n / S), b = Math.floor((v.z + nm.z * 1.5 + S / 2) * n / S);
+      if (a < 0 || b < 0 || a >= n || b >= n) continue;
+      const f = 1 - TOKYO_BAKE.wallAo * Math.min(1, W[b * n + a] * 1.25) * Math.exp(-Math.max(0, v.y) / 5);
+      C.setXYZ(i, C.getX(i) * f, C.getY(i) * f, C.getZ(i) * f);
+    }
+    C.needsUpdate = true;
+  });
 }

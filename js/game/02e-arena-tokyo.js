@@ -313,11 +313,6 @@ function addTokyoBuilding(lot, mats) {
   });
   addTokyoRoof(M, lot, h);
   addTokyoSigns(M, lot, faces, h, cell, tint);
-  if (mats.shadeMesher) for (const [ax, az, bx, bz, n, street] of faces) {
-    if (!street) continue;
-    const o = 1.7, y = getTokyoBaseHeight((ax + bx) / 2 + n[0] * 0.8, (az + bz) / 2 + n[2] * 0.8) + 0.03;
-    mats.shadeMesher.quad([[ax, y, az], [bx, y, bz], [bx + n[0] * o, y, bz + n[2] * o], [ax + n[0] * o, y, az + n[2] * o]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]);
-  }
   const parts = [addTokyoCollider(x0, x1, 0, h, z0, z1)];
   // 塔屋（階段室）。屋上のさらに上に乗れる
   if (floors >= 3 && tokyoRnd(id, 46) < 0.4) {
@@ -863,16 +858,15 @@ function buildTokyoCityArena() {
   buildTokyoGround(mats);
   buildTokyoRubble(mats);
   tokyoFacadeMats = [buildTokyoOutskirts(mats)];
-  mats.shadeMesher = new TokyoMesher([0.5, 0.5]);
   for (const lot of getTokyoLots()) if (lot.floors > 0) tokyoFacadeMats.push(lot.kind === 'broken' ? addTokyoBrokenBuilding(lot, mats) : addTokyoBuilding(lot, mats));
   TOKYO_TOPPLED.forEach((L, i) => tokyoFacadeMats.push(addTokyoToppled(L, i, mats)));
-  { const m = mats.shadeMesher.mesh(mats.shade, false); m.receiveShadow = false; m.renderOrder = 1; }
   buildTokyoBarriers(mats);
   buildTokyoContainers(mats);
   buildTokyoVehiclesAndProps(mats);
   // 建物・遮蔽物の影を焼き込み、このステージの材質に反映する（毎フレームの影に残るのは 車・街灯・並木 と機体だけ）
   bakeTokyoShadows();
   patchTokyoBakeIn(arenaGroup);
+  applyTokyoWallShade(arenaGroup);   // 壁の隅の暗がり（頂点の色）
   setRealtimeShadowRange(REALTIME_SHADOW_RANGE_TOKYO);
   addCityNightSky();
   buildTokyoTree();
