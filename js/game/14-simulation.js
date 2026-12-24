@@ -979,11 +979,11 @@ function getMechDragRate(m) {
   if (m.catapultSkid && m.isGrounded) dragRate = P.CATAPULT_SKID_DECEL * tuning.groundDragFactor / Math.max(1, Math.hypot(m.vel.x, m.vel.z));
 
   // 吹き飛んでいるあいだ（11j-knockdown.js）: 空中では落ちない。落ちたら一定の強さで滑って止まる
-  if (m.blow) dragRate = m.isGrounded ? P.KNOCKDOWN_SLIDE_DECEL / Math.max(0.5, Math.hypot(m.vel.x, m.vel.z)) : 0;
+  if (m.blow) dragRate = m.isGrounded ? (m.blow.dead ? P.FATAL_ROLL_DECEL : P.KNOCKDOWN_SLIDE_DECEL) / Math.max(0.5, Math.hypot(m.vel.x, m.vel.z)) : 0;
   // 安定射撃モード: アンカーで地面に踏ん張る
   if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
   // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
-  if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
+  if (m.isDestroyed && !m.blow) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
   return dragRate;
 }
 

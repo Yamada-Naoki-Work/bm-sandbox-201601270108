@@ -743,6 +743,10 @@
 | viewer.m_turn | 旋回 | Turn |
 | viewer.m_wreck_r | 撃破（右膝） | Destroyed (right knee) |
 | viewer.m_wreck_l | 撃破（左膝） | Destroyed (left knee) |
+| viewer.m_wreck_blow_b | 撃破（後ろへ吹き飛び転がる） | Destroyed (rolling backward) |
+| viewer.m_wreck_blow_f | 撃破（前へ吹き飛び転がる） | Destroyed (rolling forward) |
+| viewer.m_wreck_blow_r | 撃破（右へ吹き飛び転がる） | Destroyed (rolling right) |
+| viewer.m_wreck_blow_l | 撃破（左へ吹き飛び転がる） | Destroyed (rolling left) |
 | viewer.m_walk | 歩行 | Walk |
 | viewer.m_hover | 浮遊 | Hover |
 | viewer.m_fly_forward | 前進 | Fly forward |

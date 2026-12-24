@@ -165,12 +165,13 @@ function createGrenadeDangerMarker(centerX, centerZ, surfaceY = null) {
   return { group, fillMat, ringMat };
 }
 
-function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
+// fatal: この一撃で HP が 0 になる（衝撃は呼ぶ側で FATAL_IMPACT_MUL 倍にしてある）
+function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir, fatal = false) {
   if (!enemy || !enemy.alive || !impactForce || impactForce <= 0) return;
   // ライバル機（自機と同じ機体）も、安定射撃モード・カバー中は弱い衝撃を受けない
   if (enemy.kind === 'RIVAL' && enemy.mech) {
     impactForce = resolveBracedImpact(enemy.mech, impactForce);
-    if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir)) return;
+    if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir, fatal)) return;
     if (isInBlowGrace(enemy.mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
     noteFrameHit(enemy.mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   }
@@ -185,7 +186,7 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
   addExternalVelocity(enemy.kind === 'RIVAL' && enemy.mech ? enemy.mech : enemy, enemy.vel.x - vx0, enemy.vel.z - vz0);
 }
 
-function applyImpactImpulseToPlayer(impactForce, impulseDir) {
+function applyImpactImpulseToPlayer(impactForce, impulseDir, fatal = false) {
   if (mech.isDestroyed || !impactForce || impactForce <= 0) return;
   // 安定射撃モード・カバー中: 弱い衝撃は無効（その場から全くズレない）。強い衝撃は受けてアンカーが外れる
   const braced = isBracedStance(mech);
@@ -194,7 +195,7 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
     if (braced) kickSpringCamera(0, 0.15, 0);   // 受け止めた手応えだけ
     return;
   }
-  if (startMechBlow(mech, impactForce, impulseDir)) { kickSpringCamera(-impulseDir.x * 11, 2, -impulseDir.z * 16); return; }
+  if (startMechBlow(mech, impactForce, impulseDir, fatal)) { kickSpringCamera(-impulseDir.x * 11, 2, -impulseDir.z * 16); return; }
   if (isInBlowGrace(mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
   noteFrameHit(mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
@@ -251,11 +252,14 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   const guard = enemy.mech ? getShieldGuard(enemy.mech, impulseDir) : 'NONE';      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
-  if (!enemy.dummy) applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
-  if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
   const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir, guard) : null;
   if (def) dmg = def.shield ? def.taken : def.armor;
   const armorDmg = def && def.shield ? 0 : dmg;
+  // とどめの一撃は衝撃が強くなる（対人VS のクライアントは、とどめかどうかをホストから聞く）
+  const fatal = !netIsClient() && !enemy.dummy && !debugEnemyInvincible && enemy.hp - armorDmg <= 0;
+  if (fatal) impactForce *= MECH_PARAMS.FATAL_IMPACT_MUL;
+  if (!enemy.dummy) applyImpactImpulseToEnemy(enemy, impactForce, impulseDir, fatal);
+  if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
   // 操作テストのダミー（16h-control-test.js）は壊れない
@@ -303,10 +307,12 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
     if (ent && ent.profile) playerLastHit = { entity: ent, weapon: attack.weapon, t: simTime };
   }
   const guard = getShieldGuard(mech, impulseDir);      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
-  applyImpactImpulseToPlayer(impactForce, impulseDir);
+  const def = resolveMechDamage(mech, dmg, kind, impulseDir, guard);
+  const fatal = !netIsClient() && mech.hp - def.armor <= 0;      // とどめの一撃は衝撃が強くなる
+  if (fatal) impactForce *= MECH_PARAMS.FATAL_IMPACT_MUL;
+  applyImpactImpulseToPlayer(impactForce, impulseDir, fatal);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
-  const def = resolveMechDamage(mech, dmg, kind, impulseDir, guard);
   const actual = def.armor;   // アーマーに通るダメージ（シールドで受けたら 0）
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
   netLogEv('D', 'S', netR(def.shield ? def.taken : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
@@ -334,6 +340,7 @@ function destroyPlayerMech() {
   startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
   destroyFlashTimer = DESTROY_FLASH_DURATION;
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+  settleFatalBlow(mech);   // 吹き飛んでいれば、気を失って転がる（11j-knockdown.js）
   startWreck(mech, playerRig);
   clearLockPreservingView(tx('fb.armor_critical'), false);
   spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, MESSIAH_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);

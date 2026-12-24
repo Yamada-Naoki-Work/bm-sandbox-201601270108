@@ -76,6 +76,7 @@ function liftMech(m, lift, impactForce = Infinity) {
 // liftSpeed: 上向きの速さを直接決めるとき（シールドのパルス）
 function applyBlastLift(target, impactForce, liftSpeed = 0) {
   if (!target) return;
+  { const w = target.isPlayerTarget ? mech : target; if (w.wreckTimer === WRECK_EXPLODE_DELAY) impactForce *= MECH_PARAMS.FATAL_IMPACT_MUL; }   // この爆発がとどめだった
   const lift = liftSpeed || THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
   if (target.isPlayerTarget || target === mech) {
     liftMech(mech, lift, impactForce || 0);
@@ -213,7 +214,7 @@ function updateWrecks(dt) {
     m.wreckTimer -= dt;
     if (m.wreckTimer <= 0) {
       m.wreckTimer = 0;
-      blasts.push({ source: m, pos: m.pos.clone(), radius: m.wreckRadius, rig });
+      blasts.push({ source: m, pos: m.pos.clone(), vel: m.vel.clone(), radius: m.wreckRadius, rig });
     } else {
       emitWreckSparks(m, dt);
     }
@@ -233,11 +234,12 @@ function updateWrecks(dt) {
     e.wreckTimer -= dt;
     if (e.wreckTimer <= 0) {
       e.wreckTimer = 0;
-      blasts.push({ source: e, pos: e.pos.clone(), radius: e.wreckRadius, rig: e.rig });
+      blasts.push({ source: e, pos: e.pos.clone(), vel: new THREE.Vector3(e.vel.x, 0, e.vel.z), radius: e.wreckRadius, rig: e.rig });
     } else {
       emitWreckSparks(e, dt);
     }
   }
+  updateWreckScatters(dt);
   for (let i = 0; i < blasts.length; i++) detonateWreck(blasts[i]);
 }
 
@@ -246,7 +248,7 @@ function detonateWreck(blast) {
   const center = new THREE.Vector3(pos.x, pos.y + getUnitCoreY(source), pos.z);
   const damage = getWreckBlastDamage(radius);
   const impact = damage * WRECK_BLAST_IMPACT_PER_DAMAGE;
-  if (rig) rig.root.visible = false;
+  if (rig && !startWreckScatter(rig, center, blast.vel)) rig.root.visible = false;   // メサイアは手足がばらばらに飛び散る（11k-wreck-scatter.js）
 
   // ---- 見た目（ゲーム共通の範囲爆発。地面に届けば砂煙も出る）----
   spawnAreaExplosion(center, radius, { accentHex: bmHex('amber-400') });

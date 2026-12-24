@@ -178,6 +178,14 @@ function netApplyBlow(m, code, own) {
     beginMechBlow(m, Math.sin(a), Math.cos(a));
   } else if (code === 0 && m.blow && (!own || m.blow.age > 0.5)) endMechBlow(m);
 }
+// 撃破の知らせ: ホストで吹き飛んで転がっていれば、同じ向き・速さで転がり始める（そのあとは爆発まで各端末で動かす）
+function netApplyFatalBlow(m, s) {
+  if (!s.blow) { m.blow = null; return; }
+  const a = (s.blow - 1) / NET_BLOW_DIRS * Math.PI * 2, age = m.blow ? m.blow.age : 0;
+  beginMechBlow(m, Math.sin(a), Math.cos(a));
+  m.blow.fatal = true; m.blow.age = age;
+  m.vel.set(s.vx, s.vy, s.vz); m.isGrounded = s.grounded;
+}
 function netWriteMech(v, o, m, hp, flags) {
   v.setInt16(o, netClampI16(m.pos.x * NET_POS_SCALE));
   v.setInt16(o + 2, netClampI16(m.pos.y * NET_POS_SCALE));
@@ -462,6 +470,7 @@ function netReceiveOpponent(s, hostTick) {
   if (s.right) m.equippedArms.RIGHT = s.right;
   if (s.destroyed && e.alive) {
     e.hp = 0;
+    netApplyFatalBlow(m, s);
     onEnemyHpDepleted(e);
     e.respawnTimer = 1e9;      // 再出撃はホストの合図（撃破の印が消えたとき）で
   } else if (!s.destroyed && !e.alive) {
@@ -519,6 +528,7 @@ function netApplyOwnCorrection() {
 function netApplyOwnSnapshot(s) {
   if (s.destroyed && !mech.isDestroyed) {
     mech.hp = 0;
+    netApplyFatalBlow(mech, s);
     destroyPlayerMech();
     mech.respawnTimer = 1e9;   // 再出撃はホストの合図で
     netMatch.hist.length = 0; netMatch.corr = null;

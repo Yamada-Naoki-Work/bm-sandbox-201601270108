@@ -70,6 +70,9 @@ const MECH_PARAMS = {
   KNOCKDOWN_LIFT: 8.5,
   KNOCKDOWN_SLIDE_DECEL: 14,
   KNOCKDOWN_CANCEL: 0.95,
+  FATAL_IMPACT_MUL: 2,
+  FATAL_BLOW_SPEED: 17,
+  FATAL_ROLL_DECEL: 4,
   CRASH_EXT_RATIO: 0.5,
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
@@ -182,7 +185,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'KNOCKDOWN_SPEED', label: '飛ばされる水平の速さ（m/秒）' },
     { key: 'KNOCKDOWN_LIFT', label: '飛ばされる上向きの速さ（m/秒）' },
     { key: 'KNOCKDOWN_SLIDE_DECEL', label: '落ちてから滑るときの減速（m/秒²）' },
-    { key: 'KNOCKDOWN_CANCEL', label: 'フリックで抜けられるようになる時刻（秒。全体は約1.9秒）' }
+    { key: 'KNOCKDOWN_CANCEL', label: 'フリックで抜けられるようになる時刻（秒。全体は約1.9秒）' },
+    { key: 'FATAL_IMPACT_MUL', label: 'とどめの一撃の衝撃の倍率（HP を 0 にした攻撃。全ユニット）' },
+    { key: 'FATAL_BLOW_SPEED', label: 'とどめで吹き飛んだときの水平の速さ（m/秒。爆発まで転がり続ける）' },
+    { key: 'FATAL_ROLL_DECEL', label: 'とどめのあと転がるときの減速（m/秒²。爆発の瞬間に勢いが残る強さ）' }
   ] },
   { title: '衝突ダメージ', items: [
     { key: 'CRASH_EXT_RATIO', label: '外から受けた勢いの割合（これ以上）' },

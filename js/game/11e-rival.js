@@ -103,6 +103,7 @@ function detachRivalMech(e) {
 function onRivalDestroyed(e) {
   const m = e.mech;
   m.isDestroyed = true;
+  settleFatalBlow(m);   // 吹き飛んでいれば、気を失って転がる（11j-knockdown.js）
   m.wreckTimer = WRECK_EXPLODE_DELAY;
   m.commands.length = 0;
   m.lock.lockedTarget = null;

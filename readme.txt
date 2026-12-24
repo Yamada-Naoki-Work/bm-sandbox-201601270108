@@ -1,3 +1,9 @@
+Ver.1.02.00392.20261225_02-49-14
+- Finishing blow: the hit that takes a unit's HP to 0 now has double impact.
+- If that blow knocks a MESSIAH off its feet, it loses consciousness: it somersaults, crashes and keeps rolling limply, then explodes while still moving (about 24 m from where it was hit).
+- When a destroyed MESSIAH explodes, its head, torso, arms and legs now fly apart, keeping the momentum of the roll.
+- The time from destruction to explosion is always 2 seconds, whichever way it falls.
+
 Ver.1.02.00391.20261225_02-47-04
 - Heavier sound effects: stronger low punch with overtones that phone speakers can reproduce, and a slightly lower pitch overall.
 - Echo in the open-air areas: gunfire, explosions, pile bunker, anchor and other loud sounds come back four times from the distance, each time quieter and duller (SOUND_SPACES.echo, SOUND_ECHO in js/10b-sound-engine.js). The indoor standard arena has no echo.

@@ -3858,7 +3858,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00391.20261225_02-47-04</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00392.20261225_02-49-14</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4823,6 +4823,10 @@ const BM_TEXTS = {
     'viewer.m_w_shot': '撃つ・ポンプの往復',
     'viewer.m_w_still': '置いて見る',
     'viewer.m_walk': '歩行',
+    'viewer.m_wreck_blow_b': '撃破（後ろへ吹き飛び転がる）',
+    'viewer.m_wreck_blow_f': '撃破（前へ吹き飛び転がる）',
+    'viewer.m_wreck_blow_l': '撃破（左へ吹き飛び転がる）',
+    'viewer.m_wreck_blow_r': '撃破（右へ吹き飛び転がる）',
     'viewer.m_wreck_l': '撃破（左膝）',
     'viewer.m_wreck_r': '撃破（右膝）',
     'viewer.mirror': '反対側へ写す',
@@ -5739,6 +5743,10 @@ const BM_TEXTS = {
     'viewer.m_w_shot': 'Fire and pump',
     'viewer.m_w_still': 'Still',
     'viewer.m_walk': 'Walk',
+    'viewer.m_wreck_blow_b': 'Destroyed (rolling backward)',
+    'viewer.m_wreck_blow_f': 'Destroyed (rolling forward)',
+    'viewer.m_wreck_blow_l': 'Destroyed (rolling left)',
+    'viewer.m_wreck_blow_r': 'Destroyed (rolling right)',
     'viewer.m_wreck_l': 'Destroyed (left knee)',
     'viewer.m_wreck_r': 'Destroyed (right knee)',
     'viewer.mirror': 'Mirror',
@@ -5815,7 +5823,7 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
@@ -6338,6 +6346,9 @@ const MECH_PARAMS = {
   KNOCKDOWN_LIFT: 8.5,
   KNOCKDOWN_SLIDE_DECEL: 14,
   KNOCKDOWN_CANCEL: 0.95,
+  FATAL_IMPACT_MUL: 2,
+  FATAL_BLOW_SPEED: 17,
+  FATAL_ROLL_DECEL: 4,
   CRASH_EXT_RATIO: 0.5,
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
@@ -6450,7 +6461,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'KNOCKDOWN_SPEED', label: '飛ばされる水平の速さ（m/秒）' },
     { key: 'KNOCKDOWN_LIFT', label: '飛ばされる上向きの速さ（m/秒）' },
     { key: 'KNOCKDOWN_SLIDE_DECEL', label: '落ちてから滑るときの減速（m/秒²）' },
-    { key: 'KNOCKDOWN_CANCEL', label: 'フリックで抜けられるようになる時刻（秒。全体は約1.9秒）' }
+    { key: 'KNOCKDOWN_CANCEL', label: 'フリックで抜けられるようになる時刻（秒。全体は約1.9秒）' },
+    { key: 'FATAL_IMPACT_MUL', label: 'とどめの一撃の衝撃の倍率（HP を 0 にした攻撃。全ユニット）' },
+    { key: 'FATAL_BLOW_SPEED', label: 'とどめで吹き飛んだときの水平の速さ（m/秒。爆発まで転がり続ける）' },
+    { key: 'FATAL_ROLL_DECEL', label: 'とどめのあと転がるときの減速（m/秒²。爆発の瞬間に勢いが残る強さ）' }
   ] },
   { title: '衝突ダメージ', items: [
     { key: 'CRASH_EXT_RATIO', label: '外から受けた勢いの割合（これ以上）' },
@@ -31234,6 +31248,8 @@ const FRAME_POSES = (() => {
   D('BLOW_LR', { pel: [0, 0, -0.30], yaw: 0, pit: 16, lean: 26, twist: -14, side: 4, head: -8, L: { x: 0.24, y: -0.28, z: 0.16, yaw: 8, pit: 16 }, R: { x: -0.36, y: 0.22, z: 0.12, yaw: -18, pit: 46 }, AL: [4, 76, -14, 112], AR: [26, -4, -6, 30] });
   // 起き上がり: 片膝を深く折ってしゃがみ、両手を床の近くに残す
   D('BLOW_U', { pel: [0, 0.04, -0.70], yaw: -8, pit: 28, lean: 56, twist: 6, head: -60, L: { x: 0.52, y: -0.42, yaw: 24 }, R: { x: -0.56, y: 0.40, yaw: -34, heel: 34 }, AL: [42, 14, 24, 54], AR: [46, 20, 28, 60] });
+  // 気を失って転がる: 力の抜けた手足を軽く畳む。転がりながら、手足と頭は重力の向きへ垂れる（updateFrameRoll）
+  D('BLOW_X', { pel: [0, 0, -0.34], yaw: 0, pit: 18, rol: 4, lean: 34, twist: 10, side: 5, head: 16, L: { x: 0.30, y: -0.26, z: 0.22, yaw: 14, pit: 20 }, R: { x: -0.28, y: 0.10, z: 0.12, yaw: -16, pit: 44 }, AL: [22, 0, 10, 20], AR: [26, -20, 14, 0] });
   // 撃破: 腰が砕けて片膝 → 前へ崩れて項垂れる
   D('WRECK_J', { pel: [0, 0.10, -0.40], yaw: -10, pit: -8, lean: 6, twist: 14, side: 8, head: -6, AL: [48, -30, 40, 10], AR: [40, -50, 30, -30] });
   D('WRECK_K', { pel: [-0.05, 0.05, -0.66], yaw: -14, pit: 14, rol: -5, lean: 26, twist: 6, side: -6, head: -8, L: { x: 0.36, y: -0.36, yaw: 22 }, R: { x: -0.34, y: 0.44, yaw: -10, heel: 58 }, AL: [18, -76, 8, -84], AR: [18, -78, 8, -86] });
@@ -31288,7 +31304,7 @@ function createFrameMotion(yaw) {
     cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
-function resetFrameMotion(rig) { if (rig && rig.frame) rig.frame.mo = null; }
+function resetFrameMotion(rig) { endWreckScatter(rig); if (rig && rig.frame) rig.frame.mo = null; }
 // 被弾のよろめき（11-combat.js の applyImpactImpulseTo…）。x・z は弾の進む向き
 function noteFrameHit(m, force, dir) { if (dir) m.frameHit = { x: dir.x, z: dir.z, k: Math.min(1.4, 0.35 + force / 22) }; }
 
@@ -31674,14 +31690,16 @@ function stepFrameSprings(mo, T, dt) {
 // ---------------------------------------------------------------- 吹っ飛び（11j-knockdown.js の m.blow）
 const FRAME_BLOW = { spin: 205, lie: 270, out: 0.24, yawRate: 14 };   // 叩きつけられるときの回転・倒れて滑るときの回転（度）、抜けるときに回りきるまでの時間（秒）
 // 体全体の回転（mo.tum: a 度。飛ばされる向きへ頭から倒れる向きが正）と、姿勢の切り替わりを進める
+// 始まり: 前後左右のうち、いちばん近い向きの動きにして、体の向きを合わせる
+function beginFrameTum(mo, b) {
+  const to = Math.atan2(-b.x, -b.z), k = ((Math.round((mo.yaw - to) / (Math.PI / 2)) % 4) + 4) % 4;
+  mo.blowSeen = b;
+  mo.tum = { a: mo.tum ? mo.tum.a % 360 : 0, x: b.z, z: -b.x, kind: 'FRBL'[k], yaw: to + k * Math.PI / 2, g: 0, on: true };
+  mo.slash = null; mo.turn = 0; mo.planted = false; mo.blowOut = 0;
+}
 function updateFrameBlow(mo, m, dt) {
   const b = m.blow, Q = BLOW_PHASE;
-  if (b && b !== mo.blowSeen) {      // 始まり: 前後左右のうち、いちばん近い向きの動きにして、体の向きを合わせる
-    const to = Math.atan2(-b.x, -b.z), k = ((Math.round((mo.yaw - to) / (Math.PI / 2)) % 4) + 4) % 4;
-    mo.blowSeen = b;
-    mo.tum = { a: mo.tum ? mo.tum.a % 360 : 0, x: b.z, z: -b.x, kind: 'FRBL'[k], yaw: to + k * Math.PI / 2, g: 0, on: true };
-    mo.slash = null; mo.turn = 0; mo.planted = false; mo.blowOut = 0;
-  }
+  if (b && b !== mo.blowSeen) beginFrameTum(mo, b);
   mo.blowOut = Math.max(0, (mo.blowOut || 0) - dt);
   const u = mo.tum;
   if (!u) return;
@@ -31859,7 +31877,7 @@ function poseFrameBody(rig, m, air, dt) {
   // 機体の場所（見えない骨組みの傾きは打ち消す）。空中では腰を中心に体全体を倒す
   const y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), tp = -p[FC.tp] * air / FDEG, tr = p[FC.tr] * air / FDEG;
   const q = _fm.q.setFromEuler(_fm.e.set(tp, mo.yaw + (mo.turn || 0), tr)), hipY = 0.75 * S;
-  if (tu) q.premultiply(_fm.q2.setFromAxisAngle(_fm.v2.set(tu.x, 0, tu.z), tu.a / FDEG));
+  if (tu) q.premultiply(_fm.q2.setFromAxisAngle(_fm.v2.set(tu.x, 0, tu.z), tu.a / FDEG).multiply(_fm.q3.setFromAxisAngle(_fm.v2.set(-tu.z, 0, tu.x), (tu.tilt || 0) / FDEG)));
   const pos = _fm.v.set(0, -hipY, 0).applyQuaternion(q); pos.x += m.pos.x + mo.cv.x; pos.y += y + hipY; pos.z += m.pos.z + mo.cv.z;
   rig.root.updateMatrixWorld(true);
   B.root.position.copy(rig.root.worldToLocal(pos));
@@ -32043,11 +32061,46 @@ function finishFrameBody(rig, m, anchor) {
   else updateFrameLinks(B);
 }
 
+// 気を失って転がる（m.blow.dead）: 一回転して落ちたら体が横倒しになり、進む速さに合わせてゴロゴロと転がり続ける
+const FRAME_ROLL = { air: 400, radius: 0.95, max: 820, tilt: 74, fall: 5.5 };   // 宙での回転（度/秒）、転がる半径（m。小さいほど速く回る）、回転の上限、横倒しの角度・倒れる速さ（/秒）
+function updateFrameRoll(rig, m, side) {
+  const B = rig.frame, mo = B.mo, b = m.blow, T = _fm.t, dt = SIM_DT, spd = Math.hypot(m.vel.x, m.vel.z);
+  if (b !== mo.blowSeen || !mo.tum) beginFrameTum(mo, b);
+  const u = mo.tum, w = Math.min(FRAME_ROLL.max, b.hits === 0 ? FRAME_ROLL.air : spd / FRAME_ROLL.radius * FDEG);
+  u.on = true; u.a += w * dt;
+  if (b.age > 0.3) u.tilt = (u.tilt || 0) + (FRAME_ROLL.tilt * side - (u.tilt || 0)) * (1 - Math.exp(-FRAME_ROLL.fall * dt));
+  mo.time += dt; mo.w.aim = 0; mo.wreckFrom = null; mo.thrust = 0;
+  if (mo.slash) { mo.slash = null; mo.turn = 0; }
+  mo.yaw += fWrap((u.yaw - mo.yaw) * FDEG) / FDEG * (1 - Math.exp(-14 * dt));
+  // 重力の向き（体から見て。左・前・上）
+  const q = _fm.q.setFromEuler(_fm.e.set(0, mo.yaw, 0)).premultiply(_fm.q3.setFromAxisAngle(_fm.v2.set(-u.z, 0, u.x), (u.tilt || 0) / FDEG)).premultiply(_fm.q2.setFromAxisAngle(_fm.v2.set(u.x, 0, u.z), u.a / FDEG));
+  const d = _fm.v.set(0, -1, 0).applyQuaternion(q.invert()), gl = -d.x, gf = -d.z, gu = d.y;
+  T.set(FRAME_POSES[{ F: 'BLOW_HF', B: 'BLOW_HB', R: 'BLOW_HR', L: 'BLOW_HR_M' }[u.kind]]);
+  fMix(T, FRAME_POSES.BLOW_T, fSmooth((b.age - 0.14) / 0.2));
+  fMix(T, FRAME_POSES[side > 0 ? 'BLOW_X' : 'BLOW_X_M'], fSmooth((b.age - 0.4) / 0.3));
+  const k = fSmooth((b.age - 0.3) / 0.3), el = Math.atan2(gu, gf) * FDEG, sag = 0.7 * Math.hypot(gu, gf) * k;
+  fAdd(T, 'head', 30 * gf * k); fAdd(T, 'hyaw', 34 * gl * k); fAdd(T, 'lean', 14 * gf * k); fAdd(T, 'side', 12 * gl * k);
+  const bp = T[FC.pit] + T[FC.lean];
+  for (const [a, s] of [['L', 1], ['R', -1]]) {
+    const i = FC[a + 'a0'], e = THREE.MathUtils.clamp(el, -95, 95) + bp;
+    T[i] += 30 * s * gl * k; T[i + 2] += 34 * s * gl * k;
+    T[i + 1] += (e * 0.8 - T[i + 1]) * sag; T[i + 3] += (e - T[i + 3]) * sag;
+    fAdd(T, a + 'x', 0.12 * gl * k); fAdd(T, a + 'y', -0.22 * gf * k); T[FC[a + 'z']] = Math.max(0.05, T[FC[a + 'z']] + 0.1 * gu * k);
+  }
+  stepFrameSprings(mo, T, dt);
+  poseFrameBody(rig, m, 1, dt);
+  levelFrameGuns(rig, m, -90);
+  finishFrameBody(rig, m, 0);
+  syncFrameGuns(B, m, dt);
+  updateFrameGlow(B, m, 0, b.age);
+}
+
 // 撃破から爆発まで（05-mech-rig.js の applyWreckCollapsePose から）: 腰が砕けて片膝を突き、前へ崩れて項垂れる
 function updateFrameWreck(rig, m, t, side) {
   const B = rig.frame;
   if (!B) return;
   if (!B.mo) B.mo = createFrameMotion(rig.root.rotation.y);
+  if (m && m.blow && m.blow.dead) { updateFrameRoll(rig, m, side); return; }      // 吹き飛んで気を失っている
   const mo = B.mo, sfx = side > 0 ? '' : '_M', P = FRAME_POSES, T = _fm.t;
   if (!mo.wreckFrom) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
   if (mo.tum) {      // 吹き飛んでいる途中で撃破された: 回りきって足から落ちる
@@ -36823,12 +36876,13 @@ function createGrenadeDangerMarker(centerX, centerZ, surfaceY = null) {
   return { group, fillMat, ringMat };
 }
 
-function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
+// fatal: この一撃で HP が 0 になる（衝撃は呼ぶ側で FATAL_IMPACT_MUL 倍にしてある）
+function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir, fatal = false) {
   if (!enemy || !enemy.alive || !impactForce || impactForce <= 0) return;
   // ライバル機（自機と同じ機体）も、安定射撃モード・カバー中は弱い衝撃を受けない
   if (enemy.kind === 'RIVAL' && enemy.mech) {
     impactForce = resolveBracedImpact(enemy.mech, impactForce);
-    if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir)) return;
+    if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir, fatal)) return;
     if (isInBlowGrace(enemy.mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
     noteFrameHit(enemy.mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   }
@@ -36843,7 +36897,7 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
   addExternalVelocity(enemy.kind === 'RIVAL' && enemy.mech ? enemy.mech : enemy, enemy.vel.x - vx0, enemy.vel.z - vz0);
 }
 
-function applyImpactImpulseToPlayer(impactForce, impulseDir) {
+function applyImpactImpulseToPlayer(impactForce, impulseDir, fatal = false) {
   if (mech.isDestroyed || !impactForce || impactForce <= 0) return;
   // 安定射撃モード・カバー中: 弱い衝撃は無効（その場から全くズレない）。強い衝撃は受けてアンカーが外れる
   const braced = isBracedStance(mech);
@@ -36852,7 +36906,7 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
     if (braced) kickSpringCamera(0, 0.15, 0);   // 受け止めた手応えだけ
     return;
   }
-  if (startMechBlow(mech, impactForce, impulseDir)) { kickSpringCamera(-impulseDir.x * 11, 2, -impulseDir.z * 16); return; }
+  if (startMechBlow(mech, impactForce, impulseDir, fatal)) { kickSpringCamera(-impulseDir.x * 11, 2, -impulseDir.z * 16); return; }
   if (isInBlowGrace(mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
   noteFrameHit(mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
@@ -36909,11 +36963,14 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
   const guard = enemy.mech ? getShieldGuard(enemy.mech, impulseDir) : 'NONE';      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
-  if (!enemy.dummy) applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
-  if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
   const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir, guard) : null;
   if (def) dmg = def.shield ? def.taken : def.armor;
   const armorDmg = def && def.shield ? 0 : dmg;
+  // とどめの一撃は衝撃が強くなる（対人VS のクライアントは、とどめかどうかをホストから聞く）
+  const fatal = !netIsClient() && !enemy.dummy && !debugEnemyInvincible && enemy.hp - armorDmg <= 0;
+  if (fatal) impactForce *= MECH_PARAMS.FATAL_IMPACT_MUL;
+  if (!enemy.dummy) applyImpactImpulseToEnemy(enemy, impactForce, impulseDir, fatal);
+  if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
   // 操作テストのダミー（16h-control-test.js）は壊れない
@@ -36961,10 +37018,12 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
     if (ent && ent.profile) playerLastHit = { entity: ent, weapon: attack.weapon, t: simTime };
   }
   const guard = getShieldGuard(mech, impulseDir);      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
-  applyImpactImpulseToPlayer(impactForce, impulseDir);
+  const def = resolveMechDamage(mech, dmg, kind, impulseDir, guard);
+  const fatal = !netIsClient() && mech.hp - def.armor <= 0;      // とどめの一撃は衝撃が強くなる
+  if (fatal) impactForce *= MECH_PARAMS.FATAL_IMPACT_MUL;
+  applyImpactImpulseToPlayer(impactForce, impulseDir, fatal);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
-  const def = resolveMechDamage(mech, dmg, kind, impulseDir, guard);
   const actual = def.armor;   // アーマーに通るダメージ（シールドで受けたら 0）
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
   netLogEv('D', 'S', netR(def.shield ? def.taken : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
@@ -36992,6 +37051,7 @@ function destroyPlayerMech() {
   startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
   destroyFlashTimer = DESTROY_FLASH_DURATION;
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
+  settleFatalBlow(mech);   // 吹き飛んでいれば、気を失って転がる（11j-knockdown.js）
   startWreck(mech, playerRig);
   clearLockPreservingView(tx('fb.armor_critical'), false);
   spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, MESSIAH_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
@@ -38000,6 +38060,7 @@ function liftMech(m, lift, impactForce = Infinity) {
 // liftSpeed: 上向きの速さを直接決めるとき（シールドのパルス）
 function applyBlastLift(target, impactForce, liftSpeed = 0) {
   if (!target) return;
+  { const w = target.isPlayerTarget ? mech : target; if (w.wreckTimer === WRECK_EXPLODE_DELAY) impactForce *= MECH_PARAMS.FATAL_IMPACT_MUL; }   // この爆発がとどめだった
   const lift = liftSpeed || THREE.MathUtils.clamp(BLAST_LIFT_BASE + (impactForce || 0) * BLAST_LIFT_RATIO, BLAST_LIFT_BASE, BLAST_LIFT_MAX);
   if (target.isPlayerTarget || target === mech) {
     liftMech(mech, lift, impactForce || 0);
@@ -38137,7 +38198,7 @@ function updateWrecks(dt) {
     m.wreckTimer -= dt;
     if (m.wreckTimer <= 0) {
       m.wreckTimer = 0;
-      blasts.push({ source: m, pos: m.pos.clone(), radius: m.wreckRadius, rig });
+      blasts.push({ source: m, pos: m.pos.clone(), vel: m.vel.clone(), radius: m.wreckRadius, rig });
     } else {
       emitWreckSparks(m, dt);
     }
@@ -38157,11 +38218,12 @@ function updateWrecks(dt) {
     e.wreckTimer -= dt;
     if (e.wreckTimer <= 0) {
       e.wreckTimer = 0;
-      blasts.push({ source: e, pos: e.pos.clone(), radius: e.wreckRadius, rig: e.rig });
+      blasts.push({ source: e, pos: e.pos.clone(), vel: new THREE.Vector3(e.vel.x, 0, e.vel.z), radius: e.wreckRadius, rig: e.rig });
     } else {
       emitWreckSparks(e, dt);
     }
   }
+  updateWreckScatters(dt);
   for (let i = 0; i < blasts.length; i++) detonateWreck(blasts[i]);
 }
 
@@ -38170,7 +38232,7 @@ function detonateWreck(blast) {
   const center = new THREE.Vector3(pos.x, pos.y + getUnitCoreY(source), pos.z);
   const damage = getWreckBlastDamage(radius);
   const impact = damage * WRECK_BLAST_IMPACT_PER_DAMAGE;
-  if (rig) rig.root.visible = false;
+  if (rig && !startWreckScatter(rig, center, blast.vel)) rig.root.visible = false;   // メサイアは手足がばらばらに飛び散る（11k-wreck-scatter.js）
 
   // ---- 見た目（ゲーム共通の範囲爆発。地面に届けば砂煙も出る）----
   spawnAreaExplosion(center, radius, { accentHex: bmHex('amber-400') });
@@ -38690,6 +38752,7 @@ function detachRivalMech(e) {
 function onRivalDestroyed(e) {
   const m = e.mech;
   m.isDestroyed = true;
+  settleFatalBlow(m);   // 吹き飛んでいれば、気を失って転がる（11j-knockdown.js）
   m.wreckTimer = WRECK_EXPLODE_DELAY;
   m.commands.length = 0;
   m.lock.lockedTarget = null;
@@ -39766,8 +39829,10 @@ function disposeShieldGuardFx(fx) {
 //   衝撃力が KNOCKDOWN_FORCE 以上 → startMechBlow: 受けた向きへ KNOCKDOWN_SPEED・上へ KNOCKDOWN_LIFT で飛ぶ
 //   → 背中や肩から落ちて1回跳ね、滑って止まる（合わせて約10m）→ 起き上がる
 //   そのあいだは操作できない。KNOCKDOWN_CANCEL 秒を過ぎたら、フリックで受け身を取って抜けられる（11b-mech-commands.js）
+//   HP が 0 になる一撃（衝撃は FATAL_IMPACT_MUL 倍）で吹き飛んだら、気を失ったまま起き上がらずに転がり続け（b.dead）、
+//   勢いが残っているうちに爆発する。撃破から爆発までは、どの倒れ方でも WRECK_EXPLODE_DELAY 秒（11c-wreck-explosion.js）
 //   回転と姿勢は見た目だけ（05f-frame-motion.js の updateFrameBlow）。当たり判定は立っているときと同じ
-// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow
+// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow, settleFatalBlow
 // ============================================================================
 'use strict';
 
@@ -39778,17 +39843,22 @@ const BLOW_GRACE_FORCE = 19;       // そのあいだに強い衝撃を受けた
 const BLOW_BOUNCE = [0.55, 3.0];   // 叩きつけられたとき: 残る水平の速さの割合・跳ね上がる速さ（m/秒）
 const BLOW_NET_CANCEL_SLACK = 0.2; // 対人VS: 相手の操作は通信の遅れでずれるので、これだけ早いキャンセルも受け付ける（秒）
 
+// とどめのあと: 落ちるたびに [残る水平の速さの割合, 跳ね上がる速さ]。以降は床を転がる
+const FATAL_BOUNCES = [[0.78, 3.2], [0.9, 2.2], [0.95, 1.2]];
+const FATAL_THUD_EVERY = 0.17;     // 転がりながら土煙と火花を上げる間隔（秒）
+
 function isMechBlown(m) { return Boolean(m.blow); }
 
 // 衝撃を受けた。吹き飛んだら true（ふつうの押され方はさせない）。force は踏ん張りを調べたあとの値、dir は押される向き
-function startMechBlow(m, force, dir) {
-  if (m.blow) return true;                                        // もう吹き飛んでいる: 重ねて押さない
-  if (!(force >= MECH_PARAMS.KNOCKDOWN_FORCE) || !dir || m.isDestroyed || m.dropLocked || isInBlowGrace(m)) return false;
+function startMechBlow(m, force, dir, fatal = false) {
+  if (m.blow && !fatal) return true;                                        // もう吹き飛んでいる: 重ねて押さない
+  if (!(force >= MECH_PARAMS.KNOCKDOWN_FORCE) || !dir || m.isDestroyed || (!fatal && (m.dropLocked || isInBlowGrace(m)))) return Boolean(m.blow);
   const h = Math.hypot(dir.x, dir.z);
-  if (h < 1e-6) return false;
+  if (h < 1e-6) return Boolean(m.blow);
   beginMechBlow(m, dir.x / h, dir.z / h);
-  const P = MECH_PARAMS, vx = m.vel.x, vz = m.vel.z;
-  m.vel.x = m.blow.x * P.KNOCKDOWN_SPEED; m.vel.z = m.blow.z * P.KNOCKDOWN_SPEED; m.vel.y = P.KNOCKDOWN_LIFT;
+  const P = MECH_PARAMS, vx = m.vel.x, vz = m.vel.z, v = fatal ? P.FATAL_BLOW_SPEED : P.KNOCKDOWN_SPEED;
+  m.blow.fatal = fatal;
+  m.vel.x = m.blow.x * v; m.vel.z = m.blow.z * v; m.vel.y = P.KNOCKDOWN_LIFT;
   m.isGrounded = false;
   addExternalVelocity(m, m.vel.x - vx, m.vel.z - vz);             // 壁に叩きつけられれば衝突ダメージ（11f-crash.js）
   return true;
@@ -39803,6 +39873,22 @@ function beginMechBlow(m, x, z) {
   m.airBrakeActive = false; m.airBrakeTimer = 0; m.airBrakeRamp = 0;
   m.blow = { t: 0, age: 0, x, z, hits: 0 };
 }
+// 撃破された瞬間（11-combat.js）: とどめで吹き飛んだか、まだ倒れているあいだなら、気を失って転がる。起き上がりかけていたら、ふつうに崩れる
+function settleFatalBlow(m) {
+  const b = m.blow;
+  if (!b) return;
+  if (b.fatal || b.t < BLOW_PHASE.rise) { b.dead = true; b.thud = 0; } else m.blow = null;
+}
+function updateFatalRoll(dt, m) {
+  const b = m.blow;
+  b.age += dt;
+  if (!m.isGrounded || b.age < 0.05) return;
+  if (b.hits < FATAL_BOUNCES.length) {
+    const [keep, up] = FATAL_BOUNCES[b.hits++];
+    m.vel.x *= keep; m.vel.z *= keep; m.vel.y = up; m.isGrounded = false;
+    emitBlowImpact(m, 1.1 - 0.25 * b.hits);
+  } else if ((b.thud += dt) >= FATAL_THUD_EVERY && Math.hypot(m.vel.x, m.vel.z) > 3) { b.thud = 0; emitBlowImpact(m, 0.35); }
+}
 function endMechBlow(m) { m.blow = null; m.blowEndTick = simTick; }
 function canCancelMechBlow(m) {
   return !m.isDestroyed && m.blow.age >= MECH_PARAMS.KNOCKDOWN_CANCEL - (m.ownerUnit && m.ownerUnit.netControlled ? BLOW_NET_CANCEL_SLACK : 0);
@@ -39812,7 +39898,8 @@ function canCancelMechBlow(m) {
 function updateMechBlow(dt, m) {
   const b = m.blow, Q = BLOW_PHASE;
   if (!b) return;
-  if (m.isDestroyed) { m.blow = null; return; }
+  if (m.isDestroyed && b.dead) { updateFatalRoll(dt, m); return; }
+  if (m.isDestroyed || b.dead) { m.blow = null; return; }      // 起き上がりかけで撃破された・再出撃した
   b.age += dt;
   const hold = b.hits === 0 ? Q.hit : b.hits === 1 ? Q.down : Q.end;   // 高い所から落ちているあいだは、落ちるまで先へ進まない
   b.t = Math.min(b.t + dt, hold);
@@ -39837,6 +39924,86 @@ function emitBlowImpact(m, k) {
   spawnParticles(p, new THREE.Vector3(m.blow.x * 3, 3.2 * k, m.blow.z * 3), bmHex('amber-400'), Math.round(12 * k), 6 * k);
   spawnParticles(p, new THREE.Vector3(0, 2.2 * k, 0), bmHex('slate-400'), Math.round(12 * k), 7 * k);
   if (m.isLocal) { kickSpringCamera(0, -4.5 * k, 0); triggerHaptic(Math.round(45 * k)); }
+}
+
+// ============================================================================
+// 11k-wreck-scatter.js
+// メサイアの爆発四散: 残骸が爆発した瞬間、頭・胴・腰・両腕・両脚がばらばらに飛び散る（見た目だけ。当たり判定は無い）
+//   新しい部品は作らず、機体の関節をそのまま別々に動かす。転がっていた勢い（vel）も引き継ぐ
+//   WRECK_SCATTER.life 秒で消えて機体を隠す。再出撃・やり直しでは endWreckScatter が関節を元の場所へ戻す
+// 主な定義: WRECK_SCATTER, startWreckScatter, updateWreckScatters, endWreckScatter
+// ============================================================================
+'use strict';
+
+const WRECK_SCATTER = {
+  parts: ['pelvis', 'spine_01', 'head', 'upperarm_l', 'lowerarm_l', 'upperarm_r', 'lowerarm_r', 'thigh_l', 'shin_l', 'thigh_r', 'shin_r'],   // 親から順に
+  out: [7, 15], up: [6, 14], keep: 0.85,      // 外へ・上への速さ（m/秒）、転がっていた勢いを引き継ぐ割合
+  spin: [6, 17], gravity: 26, floor: 0.35,    // 回転（rad/秒）、落ちる強さ、床に残る高さ（m）
+  bounce: 0.38, drag: 0.62,                   // 床で跳ね返る割合・残る水平の速さ
+  life: 1.7, fade: 0.35, fire: 0.05           // 消えるまで・縮んで消える時間・火の粉の間隔（秒）
+};
+const wreckScatters = [];
+const _ws = { m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3(), up: new THREE.Vector3() };
+
+// 飛び散らせたら true（新しい機体だけ。地上の敵メカとドローンは従来どおり消える）
+function startWreckScatter(rig, center, vel) {
+  const B = rig && rig.frame, Q = WRECK_SCATTER;
+  if (!B || !B.mesh || worldFxMuted) return false;
+  endWreckScatter(rig);
+  rig.root.updateMatrixWorld(true);
+  const rnd = (r) => r[0] + (r[1] - r[0]) * fxRandom(), list = [];
+  for (const n of Q.parts) {
+    const node = B.node[n];
+    if (!node) continue;
+    const p = { node, pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: new THREE.Vector3(), base: node.scale.clone() };
+    node.matrixWorld.decompose(p.pos, p.quat, p.scale);
+    const a = fxRandom() * Math.PI * 2, d = new THREE.Vector3(p.pos.x - center.x, 0, p.pos.z - center.z);
+    if (d.lengthSq() > 1e-4) d.normalize();
+    d.x += Math.cos(a) * 0.7; d.z += Math.sin(a) * 0.7; d.normalize().multiplyScalar(rnd(Q.out));
+    p.vel = new THREE.Vector3(d.x + vel.x * Q.keep, rnd(Q.up), d.z + vel.z * Q.keep);
+    p.axis = new THREE.Vector3(fxRandom() - 0.5, fxRandom() - 0.5, fxRandom() - 0.5).normalize();
+    p.spin = rnd(Q.spin); p.fire = fxRandom() * Q.fire;
+    list.push(p);
+  }
+  for (const k of B.links) for (const e of k.ends) if (e) e.matrixWorld.makeScale(0, 0, 0);      // 部品どうしをつなぐダンパーは隠す
+  for (const t of [...rig.backThrusters, ...rig.shoulderThrusters]) t.cone.visible = t.core.visible = false;
+  wreckScatters.push({ rig, B, list, t: 0 });
+  return true;
+}
+
+function updateWreckScatters(dt) {
+  const Q = WRECK_SCATTER;
+  for (let i = wreckScatters.length - 1; i >= 0; i--) {
+    const S = wreckScatters[i];
+    S.t += dt;
+    if (S.t >= Q.life) { S.rig.root.visible = false; endWreckScatter(S.rig); continue; }
+    const k = Math.min(1, (Q.life - S.t) / Q.fade);
+    S.rig.root.updateMatrixWorld(true);
+    for (const p of S.list) {
+      p.vel.y -= Q.gravity * dt;
+      p.pos.addScaledVector(p.vel, dt);
+      const floor = getGroundHeightAt(p.pos.x, p.pos.z) + Q.floor;
+      if (p.pos.y < floor && p.vel.y < 0) {
+        p.pos.y = floor; p.vel.y = p.vel.y < -3 ? -p.vel.y * Q.bounce : 0;
+        p.vel.x *= Q.drag; p.vel.z *= Q.drag; p.spin *= p.vel.y > 0 ? 0.7 : 0.25;
+      }
+      p.quat.premultiply(_ws.q.setFromAxisAngle(p.axis, p.spin * dt));
+      // 親の動きを打ち消して、世界の場所と向きに置く
+      _ws.m.copy(p.node.parent.matrixWorld).invert().multiply(new THREE.Matrix4().compose(p.pos, p.quat, _ws.s.copy(p.scale).multiplyScalar(Math.max(0.001, k))));
+      _ws.m.decompose(p.node.position, p.node.quaternion, p.node.scale);
+      p.node.updateMatrixWorld(true);
+      if (S.t < 0.9 && (p.fire -= dt) <= 0) { p.fire = Q.fire * (1 + S.t * 3); spawnParticles(_ws.p.copy(p.pos).setY(p.pos.y - 0.6), _ws.up.set(0, 0.6, 0), bmHex(fxRandom() < 0.5 ? 'orange-500' : 'amber-400'), 1, 1.2, 0.8); }
+    }
+  }
+}
+
+function endWreckScatter(rig) {
+  for (let i = wreckScatters.length - 1; i >= 0; i--) {
+    const S = wreckScatters[i];
+    if (S.rig !== rig) continue;
+    for (const p of S.list) { p.node.position.fromArray(p.node.userData.rest); p.node.quaternion.identity(); p.node.scale.copy(p.base); }
+    wreckScatters.splice(i, 1);
+  }
 }
 
 // ============================================================================
@@ -42555,11 +42722,11 @@ function getMechDragRate(m) {
   if (m.catapultSkid && m.isGrounded) dragRate = P.CATAPULT_SKID_DECEL * tuning.groundDragFactor / Math.max(1, Math.hypot(m.vel.x, m.vel.z));
 
   // 吹き飛んでいるあいだ（11j-knockdown.js）: 空中では落ちない。落ちたら一定の強さで滑って止まる
-  if (m.blow) dragRate = m.isGrounded ? P.KNOCKDOWN_SLIDE_DECEL / Math.max(0.5, Math.hypot(m.vel.x, m.vel.z)) : 0;
+  if (m.blow) dragRate = m.isGrounded ? (m.blow.dead ? P.FATAL_ROLL_DECEL : P.KNOCKDOWN_SLIDE_DECEL) / Math.max(0.5, Math.hypot(m.vel.x, m.vel.z)) : 0;
   // 安定射撃モード: アンカーで地面に踏ん張る
   if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
   // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
-  if (m.isDestroyed) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
+  if (m.isDestroyed && !m.blow) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
   return dragRate;
 }
 
@@ -44568,6 +44735,14 @@ function netApplyBlow(m, code, own) {
     beginMechBlow(m, Math.sin(a), Math.cos(a));
   } else if (code === 0 && m.blow && (!own || m.blow.age > 0.5)) endMechBlow(m);
 }
+// 撃破の知らせ: ホストで吹き飛んで転がっていれば、同じ向き・速さで転がり始める（そのあとは爆発まで各端末で動かす）
+function netApplyFatalBlow(m, s) {
+  if (!s.blow) { m.blow = null; return; }
+  const a = (s.blow - 1) / NET_BLOW_DIRS * Math.PI * 2, age = m.blow ? m.blow.age : 0;
+  beginMechBlow(m, Math.sin(a), Math.cos(a));
+  m.blow.fatal = true; m.blow.age = age;
+  m.vel.set(s.vx, s.vy, s.vz); m.isGrounded = s.grounded;
+}
 function netWriteMech(v, o, m, hp, flags) {
   v.setInt16(o, netClampI16(m.pos.x * NET_POS_SCALE));
   v.setInt16(o + 2, netClampI16(m.pos.y * NET_POS_SCALE));
@@ -44852,6 +45027,7 @@ function netReceiveOpponent(s, hostTick) {
   if (s.right) m.equippedArms.RIGHT = s.right;
   if (s.destroyed && e.alive) {
     e.hp = 0;
+    netApplyFatalBlow(m, s);
     onEnemyHpDepleted(e);
     e.respawnTimer = 1e9;      // 再出撃はホストの合図（撃破の印が消えたとき）で
   } else if (!s.destroyed && !e.alive) {
@@ -44909,6 +45085,7 @@ function netApplyOwnCorrection() {
 function netApplyOwnSnapshot(s) {
   if (s.destroyed && !mech.isDestroyed) {
     mech.hp = 0;
+    netApplyFatalBlow(mech, s);
     destroyPlayerMech();
     mech.respawnTimer = 1e9;   // 再出撃はホストの合図で
     netMatch.hist.length = 0; netMatch.corr = null;
@@ -47394,6 +47571,13 @@ const VIEWER_WRECK = [
   { key: 'WRECK_R', dur: 2.0, wreck: 1 },
   { key: 'WRECK_L', dur: 2.0, wreck: -1 }
 ];
+const VIEWER_WRECK_BLOW = [
+  // とどめで吹き飛び、気を失って転がる（爆発の瞬間まで。11j-knockdown.js）
+  { key: 'WRECK_BLOW_B', dur: 2.0, wreck: 1, blow: [0, 1] },
+  { key: 'WRECK_BLOW_F', dur: 2.0, wreck: 1, blow: [0, -1] },
+  { key: 'WRECK_BLOW_R', dur: 2.0, wreck: 1, blow: [1, 0] },
+  { key: 'WRECK_BLOW_L', dur: 2.0, wreck: -1, blow: [-1, 0] }
+];
 const VIEWER_MESSIAH_MOTIONS = [
   { key: 'IDLE', dur: 4.0 },
   { key: 'FRONT_BOOST', dur: 2.0, at: [[0.2, vTap]] },
@@ -47435,7 +47619,8 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
   { key: 'LANDING', dur: 1.8, start: (m) => { m.pos.y = 10; m.vel.y = -8; m.isGrounded = false; } },
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },
-  ...VIEWER_WRECK
+  ...VIEWER_WRECK,
+  ...VIEWER_WRECK_BLOW
 ];
 const VIEWER_ENEMY_MOTIONS = [
   { key: 'IDLE', dur: 1.0 },
@@ -47675,8 +47860,10 @@ function makeViewerMessiahStepper(mo = modelViewer.motion, withFx = false) {
     if (i >= 0 && mo.at) for (const [at, fn] of mo.at) if (Math.round(at * VIEWER_FPS) === i) fn(m);
     if (i >= 0 && mo.each) mo.each(m, t);
     if (i >= 0 && mo.wreck) {
+      if (i === 0 && mo.blow) { startMechBlow(m, 1e3, { x: mo.blow[0], z: mo.blow[1] }, true); settleFatalBlow(m); }
       if (i === 0) { m.isDestroyed = true; clearMessiahAlertPose(rig, m); }
       wreckT += dt;
+      if (m.blow) { integrateViewerMotion(m, dt); updateMechBlow(dt, m); rig.root.position.copy(m.pos); }
       applyWreckCollapsePose(rig, wreckT, mo.wreck);
       updateThrusterFlames(dt, simTime, false, m, rig, true);
       return;
@@ -50230,6 +50417,7 @@ const GAME_PARTS = [
   'js/game/11h-melee.js',
   'js/game/11i-shield-guard.js',
   'js/game/11j-knockdown.js',
+  'js/game/11k-wreck-scatter.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

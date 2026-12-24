@@ -54,6 +54,13 @@ const VIEWER_WRECK = [
   { key: 'WRECK_R', dur: 2.0, wreck: 1 },
   { key: 'WRECK_L', dur: 2.0, wreck: -1 }
 ];
+const VIEWER_WRECK_BLOW = [
+  // とどめで吹き飛び、気を失って転がる（爆発の瞬間まで。11j-knockdown.js）
+  { key: 'WRECK_BLOW_B', dur: 2.0, wreck: 1, blow: [0, 1] },
+  { key: 'WRECK_BLOW_F', dur: 2.0, wreck: 1, blow: [0, -1] },
+  { key: 'WRECK_BLOW_R', dur: 2.0, wreck: 1, blow: [1, 0] },
+  { key: 'WRECK_BLOW_L', dur: 2.0, wreck: -1, blow: [-1, 0] }
+];
 const VIEWER_MESSIAH_MOTIONS = [
   { key: 'IDLE', dur: 4.0 },
   { key: 'FRONT_BOOST', dur: 2.0, at: [[0.2, vTap]] },
@@ -95,7 +102,8 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
   { key: 'LANDING', dur: 1.8, start: (m) => { m.pos.y = 10; m.vel.y = -8; m.isGrounded = false; } },
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },
-  ...VIEWER_WRECK
+  ...VIEWER_WRECK,
+  ...VIEWER_WRECK_BLOW
 ];
 const VIEWER_ENEMY_MOTIONS = [
   { key: 'IDLE', dur: 1.0 },
@@ -335,8 +343,10 @@ function makeViewerMessiahStepper(mo = modelViewer.motion, withFx = false) {
     if (i >= 0 && mo.at) for (const [at, fn] of mo.at) if (Math.round(at * VIEWER_FPS) === i) fn(m);
     if (i >= 0 && mo.each) mo.each(m, t);
     if (i >= 0 && mo.wreck) {
+      if (i === 0 && mo.blow) { startMechBlow(m, 1e3, { x: mo.blow[0], z: mo.blow[1] }, true); settleFatalBlow(m); }
       if (i === 0) { m.isDestroyed = true; clearMessiahAlertPose(rig, m); }
       wreckT += dt;
+      if (m.blow) { integrateViewerMotion(m, dt); updateMechBlow(dt, m); rig.root.position.copy(m.pos); }
       applyWreckCollapsePose(rig, wreckT, mo.wreck);
       updateThrusterFlames(dt, simTime, false, m, rig, true);
       return;

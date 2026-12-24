@@ -2585,6 +2585,7 @@ async function openPage(browser, opts = {}) {
       // ふつうの敵には出さない
       drawn = null;
       // 3秒の再出撃待機: メサイアに撃破されると、そのメサイアを正面から映して、パイロット・メサイア名・とどめの武器を出す
+      rival.hp = rival.maxHp = 1e6;   // 自機の爆発に巻き込まれても、撃破者は残る（映す相手）
       mech.hp = 10;
       damagePlayer(500, rival.mech.pos.clone(), 0, null, { mech: rival.mech, weapon: 'ATR' });
       window.__step(1);
@@ -5293,8 +5294,8 @@ const L = r.lock;
       out.by = {}; for (const w of ['BL', 'PB', 'ATR', 'AR', 'SG']) { put(); const W = WEAPONS[w]; hit(mech, W.impactForce / (W.pellets * W.burstCount), V(0, 1)); out.by[w] = Boolean(mech.blow); }
       // 重ライフルを撃って当てる
       put(); mech.equippedArms.RIGHT = 'ATR'; lockSystem.lockedTarget = e; autoFire = true; let shot = false; for (let i = 0; i < 500 && !shot; i++) { lockSystem.lockedTarget = e; __step(1); shot = Boolean(e.mech.blow); } autoFire = false; const z0 = e.mech.pos.z; __step(130); out.atr = [shot, +(z0 - e.mech.pos.z).toFixed(1)];
-      // 撃破されたら消える
-      put(); hit(mech, 60, V(0, 1)); __step(10); mech.shield = 0; damagePlayer(5e6, mech.pos.clone(), 0); __step(60); out.dead = [mech.isDestroyed, mech.blow, playerRig.frame.mo.tum];
+      // 途中で撃破されたら、気を失って転がる
+      put(); hit(mech, 60, V(0, 1)); __step(10); mech.shield = 0; damagePlayer(5e6, mech.pos.clone(), 0); __step(60); out.dead = [mech.isDestroyed, Boolean(mech.blow && mech.blow.dead)];
       // 対人VS: 向きは 1 バイトの中で届く
       const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)); put();
       out.net = [0, 1, 2, 3, 4, 5].map((k) => { const a = k * 1.05 - 3; e.mech.blow = { x: Math.sin(a), z: Math.cos(a), t: 0, age: 0, hits: 0 }; e.mech.state = 'BRAKE'; netWriteMech(v, 0, e.mech, 100, 0); const s = netReadMech(v, 0), q = {}; e.mech.blow = null; netApplyBlow(e.mech, s.blow, false); const b = e.mech.blow; const ok = s.state === 'BRAKE' && b.x * Math.sin(a) + b.z * Math.cos(a) > 0.99; netApplyBlow(e.mech, 0, false); return ok && !e.mech.blow; }).every(Boolean);
@@ -5302,7 +5303,7 @@ const L = r.lock;
     }).catch((x) => ({ err: String(x), fly: [] }));
     check('吹っ飛び: 自機・ライバル機とも、前後左右それぞれの動きで約10m飛び、1回転して起き上がる。床にめり込まない', r.fly.length === 8 && r.fly.every((q) => q.kind === q.n && q.along > 8.5 && q.along < 11.5 && q.off < 0.3 && q.a > 340 && q.low > -0.05 && q.sec > 1.6 && q.sec < 2.3), r);
     check('吹っ飛び: 途中は操作できず、後半はフリックだけで抜けられる。直後は続けて吹き飛ばない', JSON.stringify([r.early, r.late, r.again, r.upright]) === '[[true,true,"IDLE"],[true,true,true],false,true]', r);
-    check('吹っ飛び: 近接・重ライフルの直撃で起き、アサルトライフル・散弾では起きない。撃破で消える。対人VS で向きが届く', JSON.stringify(r.by) === '{"BL":true,"PB":true,"ATR":true,"AR":false,"SG":false}' && r.atr[0] && r.atr[1] > 7 && JSON.stringify(r.dead) === '[true,null,null]' && r.net === true && errors.length === 0, { r, errors });
+    check('吹っ飛び: 近接・重ライフルの直撃で起き、アサルトライフル・散弾では起きない。撃破で転がりに変わる。対人VS で向きが届く', JSON.stringify(r.by) === '{"BL":true,"PB":true,"ATR":true,"AR":false,"SG":false}' && r.atr[0] && r.atr[1] > 7 && JSON.stringify(r.dead) === '[true,true]' && r.net === true && errors.length === 0, { r, errors });
     await ctx.close();
   }
 
@@ -5338,6 +5339,46 @@ const L = r.lock;
     check('起動: 公開中の版と違うときは、本体を読む前に読み直す（2回まで。繰り返さない）', stale[0] === 3 && stale[1], stale);
     check('起動: 返事の止まったファイルは切ってやり直し、最後まで読み込む', stall[0] && stall[1] === '100%', stall);
     check('起動: どうしても読めないときは知らせ、押すと読み込み直せる', /読み込み直す/.test(shown) && again, { shown, again });
+    await ctx.close();
+  }
+
+  // --- 103. とどめの一撃（11j・11k）: 衝撃2倍で吹き飛んだら気を失って転がり、勢いが残ったまま爆発四散。爆発までの時間はどの倒れ方でも同じ ---
+  if (want('103')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, render = renderer.render; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const V = (x, z) => new THREE.Vector3(x, 0, z);
+      const kill = (who, f, x, z, pre = null) => {
+        for (let i = 0; i < 600 && (mech.isDestroyed || !e.alive); i++) __step(1);
+        for (const m of [mech, e.mech]) { m.blow = null; m.blowEndTick = undefined; m.dropLocked = m.catapultSkid = false; m.vel.set(0, 0, 0); m.isGrounded = true; m.yaw = 0; m.state = 'IDLE'; }
+        const m = who === mech ? mech : e.mech, rig = who === mech ? playerRig : e.rig, other = who === mech ? e.mech : mech;
+        m.pos.set(60, 0, 60); other.pos.set(-60, 0, 90); resetLockState(null); __step(30); if (pre) pre(m);
+        m.shield = 0; const p0 = m.pos.clone(), H = () => (who === mech ? mech.wreckTimer : e.wreckTimer);
+        if (who === mech) damagePlayer(1e5, p0.clone(), f, V(x, z), null, 'melee'); else damageEnemy(e, 1e5, p0.clone(), undefined, f, V(x, z), 'melee');
+        const q = { dead: Boolean(m.blow && m.blow.dead), low: 9, a: 0 };
+        let n = 0; for (; n < 300 && H() > 0; n++) { __step(1); if (H() > 0) { q.v = +Math.hypot(m.vel.x, m.vel.z).toFixed(1); const u = rig.frame.mo && rig.frame.mo.tum; if (u) { q.a = Math.round(u.a); q.low = Math.min(q.low, +getFrameLowest(rig.frame).toFixed(3)); } } }
+        q.n = n; q.d = +((m.pos.x - p0.x) * x + (m.pos.z - p0.z) * z).toFixed(1); q.scatter = wreckScatters.some((s) => s.rig === rig);
+        return q;
+      };
+      out.blow = []; for (const who of [e, mech]) for (const [x, z] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) out.blow.push(kill(who, WEAPONS.BL.impactForce, x, z));
+      out.weak = kill(e, 5, 0, -1);                 // 弱い一撃: 吹き飛ばずに崩れる
+      out.half = kill(e, 30, 0, -1);                // 45 未満でも、とどめなら2倍になって吹き飛ぶ
+      out.late = kill(e, 60, 0, -1, (m) => { startMechBlow(m, 60, V(0, 1)); __step(20); });      // 吹き飛んでいる途中のとどめ
+      // 四散のあと、再出撃すると関節が元の場所に戻る
+      for (let i = 0; i < 600 && !e.alive; i++) __step(1); __step(5);
+      const N = e.rig.frame.node; out.back = wreckScatters.length === 0 && e.rig.root.visible && !e.mech.blow && WRECK_SCATTER.parts.every((n) => N[n].scale.x > 0.99 && (n === 'pelvis' || N[n].position.distanceTo(new THREE.Vector3().fromArray(N[n].userData.rest)) < 1e-6));
+      // 対人VS の参加側: 撃破の知らせで、同じ向き・速さで転がり始める
+      const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)), g = { vel: V(-17, 0), blow: { x: -1, z: 0 } }, k0 = { ...e.mech, vel: g.vel, blow: g.blow };
+      netWriteMech(v, 0, k0, 0, NET_F_DESTROYED); const s = netReadMech(v, 0); netApplyFatalBlow(e.mech, s); settleFatalBlow(e.mech);
+      out.net = [e.mech.blow.dead, Math.round(e.mech.vel.x), e.mech.blow.x < -0.99];
+      renderer.render = render; return out;
+    }).catch((x) => ({ err: String(x), blow: [] }));
+    const n = r.weak && r.weak.n;
+    check('とどめ: 前後左右とも、気を失って転がり（2回転以上）、床に入らず、勢いが残ったまま爆発して四散する', r.blow.length === 8 && r.blow.every((q) => q.dead && q.a > 720 && q.low > -0.05 && q.v > 5 && q.d > 18 && q.scatter), r);
+    check('とどめ: 撃破から爆発までの時間は、崩れるときも転がるときも同じ（約2秒）', n >= 119 && n <= 121 && [...r.blow, r.half, r.late].every((q) => q.n === n) && !r.weak.dead && r.weak.scatter, r);
+    check('とどめ: 衝撃は2倍（30 でも吹き飛ぶ）。途中のとどめでも転がる。再出撃で元に戻る。対人VS にも届く', r.half && r.half.dead && r.late.dead && r.late.v > 5 && r.back && JSON.stringify(r.net) === '[true,-17,true]' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

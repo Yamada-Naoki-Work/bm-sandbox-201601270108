@@ -105,6 +105,8 @@ const FRAME_POSES = (() => {
   D('BLOW_LR', { pel: [0, 0, -0.30], yaw: 0, pit: 16, lean: 26, twist: -14, side: 4, head: -8, L: { x: 0.24, y: -0.28, z: 0.16, yaw: 8, pit: 16 }, R: { x: -0.36, y: 0.22, z: 0.12, yaw: -18, pit: 46 }, AL: [4, 76, -14, 112], AR: [26, -4, -6, 30] });
   // 起き上がり: 片膝を深く折ってしゃがみ、両手を床の近くに残す
   D('BLOW_U', { pel: [0, 0.04, -0.70], yaw: -8, pit: 28, lean: 56, twist: 6, head: -60, L: { x: 0.52, y: -0.42, yaw: 24 }, R: { x: -0.56, y: 0.40, yaw: -34, heel: 34 }, AL: [42, 14, 24, 54], AR: [46, 20, 28, 60] });
+  // 気を失って転がる: 力の抜けた手足を軽く畳む。転がりながら、手足と頭は重力の向きへ垂れる（updateFrameRoll）
+  D('BLOW_X', { pel: [0, 0, -0.34], yaw: 0, pit: 18, rol: 4, lean: 34, twist: 10, side: 5, head: 16, L: { x: 0.30, y: -0.26, z: 0.22, yaw: 14, pit: 20 }, R: { x: -0.28, y: 0.10, z: 0.12, yaw: -16, pit: 44 }, AL: [22, 0, 10, 20], AR: [26, -20, 14, 0] });
   // 撃破: 腰が砕けて片膝 → 前へ崩れて項垂れる
   D('WRECK_J', { pel: [0, 0.10, -0.40], yaw: -10, pit: -8, lean: 6, twist: 14, side: 8, head: -6, AL: [48, -30, 40, 10], AR: [40, -50, 30, -30] });
   D('WRECK_K', { pel: [-0.05, 0.05, -0.66], yaw: -14, pit: 14, rol: -5, lean: 26, twist: 6, side: -6, head: -8, L: { x: 0.36, y: -0.36, yaw: 22 }, R: { x: -0.34, y: 0.44, yaw: -10, heel: 58 }, AL: [18, -76, 8, -84], AR: [18, -78, 8, -86] });
@@ -159,7 +161,7 @@ function createFrameMotion(yaw) {
     cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
-function resetFrameMotion(rig) { if (rig && rig.frame) rig.frame.mo = null; }
+function resetFrameMotion(rig) { endWreckScatter(rig); if (rig && rig.frame) rig.frame.mo = null; }
 // 被弾のよろめき（11-combat.js の applyImpactImpulseTo…）。x・z は弾の進む向き
 function noteFrameHit(m, force, dir) { if (dir) m.frameHit = { x: dir.x, z: dir.z, k: Math.min(1.4, 0.35 + force / 22) }; }
 
@@ -545,14 +547,16 @@ function stepFrameSprings(mo, T, dt) {
 // ---------------------------------------------------------------- 吹っ飛び（11j-knockdown.js の m.blow）
 const FRAME_BLOW = { spin: 205, lie: 270, out: 0.24, yawRate: 14 };   // 叩きつけられるときの回転・倒れて滑るときの回転（度）、抜けるときに回りきるまでの時間（秒）
 // 体全体の回転（mo.tum: a 度。飛ばされる向きへ頭から倒れる向きが正）と、姿勢の切り替わりを進める
+// 始まり: 前後左右のうち、いちばん近い向きの動きにして、体の向きを合わせる
+function beginFrameTum(mo, b) {
+  const to = Math.atan2(-b.x, -b.z), k = ((Math.round((mo.yaw - to) / (Math.PI / 2)) % 4) + 4) % 4;
+  mo.blowSeen = b;
+  mo.tum = { a: mo.tum ? mo.tum.a % 360 : 0, x: b.z, z: -b.x, kind: 'FRBL'[k], yaw: to + k * Math.PI / 2, g: 0, on: true };
+  mo.slash = null; mo.turn = 0; mo.planted = false; mo.blowOut = 0;
+}
 function updateFrameBlow(mo, m, dt) {
   const b = m.blow, Q = BLOW_PHASE;
-  if (b && b !== mo.blowSeen) {      // 始まり: 前後左右のうち、いちばん近い向きの動きにして、体の向きを合わせる
-    const to = Math.atan2(-b.x, -b.z), k = ((Math.round((mo.yaw - to) / (Math.PI / 2)) % 4) + 4) % 4;
-    mo.blowSeen = b;
-    mo.tum = { a: mo.tum ? mo.tum.a % 360 : 0, x: b.z, z: -b.x, kind: 'FRBL'[k], yaw: to + k * Math.PI / 2, g: 0, on: true };
-    mo.slash = null; mo.turn = 0; mo.planted = false; mo.blowOut = 0;
-  }
+  if (b && b !== mo.blowSeen) beginFrameTum(mo, b);
   mo.blowOut = Math.max(0, (mo.blowOut || 0) - dt);
   const u = mo.tum;
   if (!u) return;
@@ -730,7 +734,7 @@ function poseFrameBody(rig, m, air, dt) {
   // 機体の場所（見えない骨組みの傾きは打ち消す）。空中では腰を中心に体全体を倒す
   const y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), tp = -p[FC.tp] * air / FDEG, tr = p[FC.tr] * air / FDEG;
   const q = _fm.q.setFromEuler(_fm.e.set(tp, mo.yaw + (mo.turn || 0), tr)), hipY = 0.75 * S;
-  if (tu) q.premultiply(_fm.q2.setFromAxisAngle(_fm.v2.set(tu.x, 0, tu.z), tu.a / FDEG));
+  if (tu) q.premultiply(_fm.q2.setFromAxisAngle(_fm.v2.set(tu.x, 0, tu.z), tu.a / FDEG).multiply(_fm.q3.setFromAxisAngle(_fm.v2.set(-tu.z, 0, tu.x), (tu.tilt || 0) / FDEG)));
   const pos = _fm.v.set(0, -hipY, 0).applyQuaternion(q); pos.x += m.pos.x + mo.cv.x; pos.y += y + hipY; pos.z += m.pos.z + mo.cv.z;
   rig.root.updateMatrixWorld(true);
   B.root.position.copy(rig.root.worldToLocal(pos));
@@ -914,11 +918,46 @@ function finishFrameBody(rig, m, anchor) {
   else updateFrameLinks(B);
 }
 
+// 気を失って転がる（m.blow.dead）: 一回転して落ちたら体が横倒しになり、進む速さに合わせてゴロゴロと転がり続ける
+const FRAME_ROLL = { air: 400, radius: 0.95, max: 820, tilt: 74, fall: 5.5 };   // 宙での回転（度/秒）、転がる半径（m。小さいほど速く回る）、回転の上限、横倒しの角度・倒れる速さ（/秒）
+function updateFrameRoll(rig, m, side) {
+  const B = rig.frame, mo = B.mo, b = m.blow, T = _fm.t, dt = SIM_DT, spd = Math.hypot(m.vel.x, m.vel.z);
+  if (b !== mo.blowSeen || !mo.tum) beginFrameTum(mo, b);
+  const u = mo.tum, w = Math.min(FRAME_ROLL.max, b.hits === 0 ? FRAME_ROLL.air : spd / FRAME_ROLL.radius * FDEG);
+  u.on = true; u.a += w * dt;
+  if (b.age > 0.3) u.tilt = (u.tilt || 0) + (FRAME_ROLL.tilt * side - (u.tilt || 0)) * (1 - Math.exp(-FRAME_ROLL.fall * dt));
+  mo.time += dt; mo.w.aim = 0; mo.wreckFrom = null; mo.thrust = 0;
+  if (mo.slash) { mo.slash = null; mo.turn = 0; }
+  mo.yaw += fWrap((u.yaw - mo.yaw) * FDEG) / FDEG * (1 - Math.exp(-14 * dt));
+  // 重力の向き（体から見て。左・前・上）
+  const q = _fm.q.setFromEuler(_fm.e.set(0, mo.yaw, 0)).premultiply(_fm.q3.setFromAxisAngle(_fm.v2.set(-u.z, 0, u.x), (u.tilt || 0) / FDEG)).premultiply(_fm.q2.setFromAxisAngle(_fm.v2.set(u.x, 0, u.z), u.a / FDEG));
+  const d = _fm.v.set(0, -1, 0).applyQuaternion(q.invert()), gl = -d.x, gf = -d.z, gu = d.y;
+  T.set(FRAME_POSES[{ F: 'BLOW_HF', B: 'BLOW_HB', R: 'BLOW_HR', L: 'BLOW_HR_M' }[u.kind]]);
+  fMix(T, FRAME_POSES.BLOW_T, fSmooth((b.age - 0.14) / 0.2));
+  fMix(T, FRAME_POSES[side > 0 ? 'BLOW_X' : 'BLOW_X_M'], fSmooth((b.age - 0.4) / 0.3));
+  const k = fSmooth((b.age - 0.3) / 0.3), el = Math.atan2(gu, gf) * FDEG, sag = 0.7 * Math.hypot(gu, gf) * k;
+  fAdd(T, 'head', 30 * gf * k); fAdd(T, 'hyaw', 34 * gl * k); fAdd(T, 'lean', 14 * gf * k); fAdd(T, 'side', 12 * gl * k);
+  const bp = T[FC.pit] + T[FC.lean];
+  for (const [a, s] of [['L', 1], ['R', -1]]) {
+    const i = FC[a + 'a0'], e = THREE.MathUtils.clamp(el, -95, 95) + bp;
+    T[i] += 30 * s * gl * k; T[i + 2] += 34 * s * gl * k;
+    T[i + 1] += (e * 0.8 - T[i + 1]) * sag; T[i + 3] += (e - T[i + 3]) * sag;
+    fAdd(T, a + 'x', 0.12 * gl * k); fAdd(T, a + 'y', -0.22 * gf * k); T[FC[a + 'z']] = Math.max(0.05, T[FC[a + 'z']] + 0.1 * gu * k);
+  }
+  stepFrameSprings(mo, T, dt);
+  poseFrameBody(rig, m, 1, dt);
+  levelFrameGuns(rig, m, -90);
+  finishFrameBody(rig, m, 0);
+  syncFrameGuns(B, m, dt);
+  updateFrameGlow(B, m, 0, b.age);
+}
+
 // 撃破から爆発まで（05-mech-rig.js の applyWreckCollapsePose から）: 腰が砕けて片膝を突き、前へ崩れて項垂れる
 function updateFrameWreck(rig, m, t, side) {
   const B = rig.frame;
   if (!B) return;
   if (!B.mo) B.mo = createFrameMotion(rig.root.rotation.y);
+  if (m && m.blow && m.blow.dead) { updateFrameRoll(rig, m, side); return; }      // 吹き飛んで気を失っている
   const mo = B.mo, sfx = side > 0 ? '' : '_M', P = FRAME_POSES, T = _fm.t;
   if (!mo.wreckFrom) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
   if (mo.tum) {      // 吹き飛んでいる途中で撃破された: 回りきって足から落ちる
