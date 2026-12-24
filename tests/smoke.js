@@ -4516,7 +4516,7 @@ const L = r.lock;
       out.shared = playerRig.frame.mesh.geometry.index.count === rv.rig.frame.mesh.geometry.index.count && playerRig.frame !== rv.rig.frame;
       // 膝・飛節は、どの動きでも限界（41°・42°）より伸びず、折り切りもしない。位置に NaN が出ない
       const org = finishFrameBody, lim = { knee: 0, hock: 0, near: 9, low: 9, nan: 0, n: 0, open: 0 }; let on = false;
-      finishFrameBody = (rig, m, an) => { org(rig, m, an); if (!on) return; const O = rig.frame.pose; lim.n++; for (const k of ['L', 'R']) { const g = O.leg[k]; lim.knee = Math.max(lim.knee, g.knee); lim.hock = Math.max(lim.hock, g.hk); lim.near = Math.min(lim.near, g.reach); const y = rig.frame.node[k === 'L' ? 'foot_l' : 'foot_r'].getWorldPosition(v).y; if (!Number.isFinite(y)) lim.nan++; if (modelViewer.open) lim.low = Math.min(lim.low, y); } if (rig.wreckFrom || VIEWER_WRECK.includes(modelViewer.motion) || (rig.frame.mo && rig.frame.mo.slash)) return; for (const k of ['l', 'r']) { const g = getFrameGun(rig.frame, k, m); if (!g) continue; const d = g.back.clone().negate().transformDirection(rig.frame.node['lowerarm_' + k].matrixWorld), a = Math.atan2(-d.x, -d.z) - m.yaw; lim.open = Math.max(lim.open, Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3); } };
+      finishFrameBody = (rig, m, an) => { org(rig, m, an); if (!on) return; const O = rig.frame.pose; lim.n++; for (const k of ['L', 'R']) { const g = O.leg[k]; lim.knee = Math.max(lim.knee, g.knee); lim.hock = Math.max(lim.hock, g.hk); lim.near = Math.min(lim.near, g.reach); const y = rig.frame.node[k === 'L' ? 'foot_l' : 'foot_r'].getWorldPosition(v).y; if (!Number.isFinite(y)) lim.nan++; if (modelViewer.open) lim.low = Math.min(lim.low, y); } if (rig.wreckFrom || VIEWER_WRECK.includes(modelViewer.motion) || (rig.frame.mo && (rig.frame.mo.slash || rig.frame.mo.cv.w > 0.01))) return; for (const k of ['l', 'r']) { const g = getFrameGun(rig.frame, k, m); if (!g) continue; const d = g.back.clone().negate().transformDirection(rig.frame.node['lowerarm_' + k].matrixWorld), a = Math.atan2(-d.x, -d.z) - m.yaw; lim.open = Math.max(lim.open, Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3); } };
       openModelViewer(); setViewerModel('PLAYER_FRAME'); on = true;
       for (const x of [...VIEWER_MESSIAH_MOTIONS, ...VIEWER_WRECK]) setViewerMotion(x.key);
       on = false; closeModelViewer(); out.lim = lim;
@@ -4537,6 +4537,25 @@ const L = r.lock;
       queueMechCommand(mech, { type: 'FLICK', dx: -1, dy: 0 }); __step(4); const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 500); cam.position.set(mech.pos.x + 3, mech.pos.y + 2, mech.pos.z + 5); cam.lookAt(mech.pos.x, mech.pos.y + 1, mech.pos.z); renderer.render(scene, cam);
       out.bloom = [playerRig.thrusterBlooms.length, Math.max(...playerRig.thrusterBlooms.map((q) => q.material.opacity))]; out.hip.skid = low(110); __step(150);
       mech.pos.y += 9; mech.vel.set(0, 0, 0); mech.isGrounded = false; out.hip.land = low(110); __step(150); out.hip.back = +hip().toFixed(3); renderer.render(scene, cam); out.bloom.push(Math.max(...playerRig.thrusterBlooms.map((q) => q.material.opacity)));
+      // カバー: 画面の左に映っていれば左肩、右なら右肩の後ろを壁に当て、胸は少しカメラ側。撃つときは近接武器でない腕だけを壁の上へ出す
+      {
+        const cov = obstacles.filter((o) => o.isWaistHigh && o.halfW > 1.5).sort((a, b) => Math.hypot(a.x - mech.pos.x, a.z - mech.pos.z) - Math.hypot(b.x - mech.pos.x, b.z - mech.pos.z))[0], z = cov.z + cov.halfD, zz = z + MECH_RADIUS + 0.05;
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); __step(2); autoFire = false; lockSystem.manualUnlockCooldown = 999;
+        mech.pos.set(cov.x, getGroundHeightAt(cov.x, zz), zz); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.pitch = 0; __step(60);
+        const B = playerRig.frame, C = B.mo.cv, y0 = mech.pos.y, at = (n) => B.node[n].getWorldPosition(new THREE.Vector3());
+        const look = () => { const l = at('upperarm_l').z - z, r = at('upperarm_r').z - z, b = B.mo.yaw + B.mo.p[FC.yaw] / FDEG; return { side: C.side, l: +l.toFixed(2), r: +r.toFixed(2), chest: +Math.cos(b).toFixed(2), head: +(at('head').y - y0).toFixed(2), w: +C.w.toFixed(2) }; };
+        const sx = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z).project(camera).x;
+        const P = THREE.Vector3.prototype.project; let force = 0;
+        const run = (n) => { THREE.Vector3.prototype.project = function (c) { P.call(this, c); if (force) this.x = force; return this; }; __step(n); THREE.Vector3.prototype.project = P; };
+        out.cov = { auto: C.side === (sx <= 0 ? 1 : -1), top: +(cov.topY - y0).toFixed(2) };
+        force = -0.3; run(60); out.cov.left = look(); force = 0.3; run(60); out.cov.right = look();
+        const T = enemies.find((e) => e.alive !== false && !e.dummy); T.pos.set(cov.x, getGroundHeightAt(cov.x, cov.z - 40), cov.z - 40);
+        const pos0 = mech.pos.clone(); fireArmShot('RIGHT', WEAPONS.AR, T, mech); run(8);
+        out.cov.fire = { L: +C.L.toFixed(2), R: +C.R.toFixed(2), muzzle: +(B.node.lowerarm_r.localToWorld(B.guns.r.AR.muzzle.clone()).y - cov.topY).toFixed(2), moved: +mech.pos.distanceTo(pos0).toFixed(3) };
+        run(150); out.cov.back = +C.R.toFixed(2);
+        queueMechCommand(mech, { type: 'FLICK', dx: 0, dy: 90, yaw: mech.yaw }); __step(90); out.cov.exit = [+C.w.toFixed(3), +Math.hypot(C.x, C.z).toFixed(3)];
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); __step(2);
+      }
       // 以前の機体へ切り替えても戻しても動く
       switchPlayerFrameStyle('IRONCLAD'); __step(5); out.old = !playerRig.frame; switchPlayerFrameStyle('FRAME'); __step(5); out.back = Boolean(playerRig.frame);
       return out;
@@ -4548,6 +4567,8 @@ const L = r.lock;
     check('新フレーム: M-42 を装備した腕に実物のモデルが出て（仮の銃は隠れ）、銃口が床に入らない', r.m42.every((q) => q[0] && q[1] && q[2] > 0.1) && r.m42rival, [r.m42, r.m42rival]);
     check('新フレーム: 摩擦の制動と着地で腰が深く沈み、立ち姿へ戻る', r.hip.skid < r.hip.stand - 0.2 && r.hip.land < r.hip.stand - 0.28 && Math.abs(r.hip.back - r.hip.stand) < 0.05, r.hip);
     check('新フレーム: バーニアの炎ににじみが付き、噴いていないときは消える', r.bloom[0] === 6 && r.bloom[1] > 0.2 && r.bloom[2] === 0, r.bloom);
+    check('新フレーム: カバー中は、画面で映っている側の肩の後ろを壁に当てて横を向き、胸を少しカメラ側へ向ける', r.cov.auto && r.cov.left.side === 1 && r.cov.right.side === -1 && r.cov.left.w > 0.98 && r.cov.left.l < r.cov.left.r - 0.8 && r.cov.right.r < r.cov.right.l - 0.8 && [r.cov.left.l, r.cov.right.r].every((v) => v > 0 && v < 0.45) && [r.cov.left, r.cov.right].every((q) => q.chest < -0.05 && q.chest > -0.7), r.cov);
+    check('新フレーム: カバー中の射撃は、近接武器でない腕だけを壁の上へ出し、撃ち終わると隠れる。カバーを出ると元の姿勢に戻る', r.cov.fire.R > 0.9 && r.cov.fire.L < 0.01 && r.cov.fire.muzzle > 0.05 && r.cov.fire.moved < 0.05 && r.cov.back < 0.02 && r.cov.exit[0] < 0.01 && r.cov.exit[1] < 0.01, r.cov);
     check('新フレーム: 以前の機体との切り替え・ページ例外なし', r.old && r.back && errors.length === 0, { r, errors });
     await ctx.close();
   }

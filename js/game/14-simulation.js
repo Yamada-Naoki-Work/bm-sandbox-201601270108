@@ -790,7 +790,7 @@ function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
 //   カバー中は、その遮蔽物越しに撃てる（自分の弾と射線判定は、接触している遮蔽物を無視する）。
 //   それ以外のルールは安定射撃モード（固定中）と同じ: 照準時間半減・集弾向上・押されにくい・
 //   肩越しズーム・予兆円（isFiringStance / isBracedStance）
-//   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose）。
+//   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose。今までの機体だけ。新フレームは 05f の updateFrameCover）。
 //           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）
 //   調整する数値（COVER_*）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 function isCoverActive(m) { return Boolean(m.cover && m.cover.active); }

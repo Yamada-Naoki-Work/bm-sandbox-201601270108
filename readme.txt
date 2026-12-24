@@ -1,3 +1,8 @@
+Ver.1.02.00352.20261224_19-40-16
+- New cover motion: the mech presses the back of one shoulder against the cover, turns its chest slightly toward the camera and watches what is beyond the cover. The shoulder depends on which side of the screen the mech is shown (left side: left shoulder, right side: right shoulder).
+- Shooting from cover: only the arm that fires is raised over the top of the cover, and it is pulled back after the shots. Arms with melee weapons stay hidden. On tall cover the forearm is turned over so the gun rests above the edge.
+- Applies to the player, the rival and online opponents. Cover rules, damage, hit areas and where bullets come from are unchanged.
+
 Ver.1.02.00351.20261224_19-36-09
 - Background music for the Tokyo stage: an original piece in D minor for four-part mixed choir and orchestra (32 bars, about 83 seconds, loops without a gap).
 - New "BGM: ON/OFF" button next to the SE button. The setting is saved on the device.
