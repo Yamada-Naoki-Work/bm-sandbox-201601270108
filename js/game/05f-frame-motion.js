@@ -76,8 +76,10 @@ const FRAME_POSES = (() => {
   // カバー: 左肩の後ろを壁に押し付け、右足で突っ張る。体は壁に沿って横を向き、上体を伏せて低く待つ（_M は右肩）。COVER_S は腕を出して撃つあいだ（上体を起こす）
   D('COVER', { pel: [0.06, 0.05, -0.76], yaw: 0, pit: 18, rol: 7, lean: 36, twist: 0, side: -3, head: -52, L: { x: 0.56, y: -0.48, yaw: 30 }, R: { x: -0.64, y: 0.48, yaw: -36, heel: 46 }, AL: [4, -40, 0, 6], AR: [18, -40, 8, 8] });
   D('COVER_S', { pel: [0.06, 0.05, -0.80], pit: 6, lean: 18 }, P.COVER);
-  // カバーへの滑り込み: 壁側の左足を前へ投げ出し、右足を深く折って腰を落とす。体は進む向きと逆へ残す（_M は右肩から）
-  D('COVER_A', { pel: [-0.10, 0.07, -0.70], yaw: 0, pit: 12, rol: -12, lean: 26, twist: 6, side: -9, head: -40, L: { x: 0.74, y: -0.22, yaw: 22, toe: 12 }, R: { x: -0.52, y: 0.34, yaw: -38, heel: 30 }, AL: [58, -30, 34, -14], AR: [36, -58, 16, -36] });
+  // カバーへの滑り込み: 壁側の左足を遠くへ投げ出し、右足を折り切って床すれすれまで腰を落とす。体は進む向きと逆へ大きく残す（_M は右肩から）
+  D('COVER_A', { pel: [-0.15, 0.08, -0.77], yaw: 0, pit: 10, rol: -18, lean: 20, twist: 4, side: -14, head: -32, L: { x: 0.78, y: -0.22, yaw: 20, toe: 22 }, R: { x: -0.50, y: 0.38, yaw: -42, heel: 40 }, AL: [66, -22, 40, -6], AR: [44, -62, 22, -40] });
+  // 壁に当たった瞬間: 左肩から突っ込み、背中を丸めて潰れる
+  D('COVER_H', { pel: [0.17, 0.04, -0.80], yaw: 0, pit: 20, rol: 17, lean: 50, twist: -6, side: 9, head: -30, L: { x: 0.56, y: -0.50, yaw: 32 }, R: { x: -0.70, y: 0.50, yaw: -38, heel: 52 }, AL: [2, -50, -6, -4], AR: [40, -54, 20, -10] });
   // 右手の斬撃: 振りかぶり → 振り抜き（左足を踏み込む）
   D('SLASH_W', { pel: [-0.05, 0.05, -0.47], yaw: -26, pit: 14, rol: -5, lean: 20, twist: -34, side: -6, head: -34, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [30, -40, 4, -10], AR: [84, 26, 104, 46] });
   D('SLASH_E', { pel: [0.07, -0.10, -0.53], yaw: 16, pit: 24, rol: 5, lean: 40, twist: 44, side: 8, head: -56, L: { x: 0.32, y: -0.46, yaw: 16 }, R: { x: -0.36, y: 0.48, yaw: -8, heel: 48 }, AL: [58, -62, 40, -50], AR: [-22, -40, -62, -46] });
@@ -97,6 +99,7 @@ const FRAME_POSES = (() => {
 })();
 
 // ---------------------------------------------------------------- 状態
+const FRAME_PEL_MIN = -0.80;            // 腰を下げられる限界（模型の単位。立った高さからのずれ）
 const FRAME_AIM_TILT = 21.6;           // 前腕の軸と銃の向きの差（度）
 const FRAME_PLANT_SPEED = 1.3;         // これより遅ければ、足を地面に置いたままにする（m/秒）
 const FRAME_STEP_DIST = 0.17;          // 置いた足が、いたい場所からこれだけ離れたら踏み替える（模型の単位）
@@ -110,8 +113,8 @@ const FRAME_GUN_CARRY = -14;           // 構えていないときの、銃身�
 const FRAME_CARRY = { out: 36, elev: -8, upOut: 20, up: 24, keep: 0.86, cover: 0.45 };   // 前腕を外へ開く角度・銃身の上下・上腕を外へ開く角度・上腕を前腕より下げる角度（度）、動きのポーズに勝つ割合、カバー中の開き方の割合
 // カバー: turn 壁の向きから体を回す角度（90 で壁と平行、180 でカメラに正面）、open 撃つときに足と腰をカメラ側へ開く角度（胸は敵の側のまま）、reach 体の中心から壁に当たる肩の後ろまで（m）、look 頭を壁の向こうから振れる角度、arm 沈んだまま腕を上げて銃が越えられる壁の高さ（模型の単位）、twist 壁から遠い腕で撃つときに上体をひねる角度、ready 撃てるようになる何秒前に腕を出すか、hold 撃ったあと腕を出しておく時間
 const FRAME_COVER = { turn: 105, open: 27, reach: 1.2, look: 62, arm: 0.62, twist: 50, ready: 0.35, hold: 0.55, dead: 0.04 };
-// カバーへの滑り込み: coast 惰性で進む距離（速さ 1m/秒あたり m。これで壁に届くなら始める）、max 始めるいちばん遠い距離（m）、face 壁へ向かう速さの割合がこれより小さければ始めない、turn 壁に触れるまでに体を横へ回す割合、keep 触れてから肩を替えない時間（秒）
-const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.72, keep: 0.8 };
+// カバーへの滑り込み: coast 惰性で進む距離（速さ 1m/秒あたり m。これで壁に届くなら始める）、max 始めるいちばん遠い距離（m）、face 壁へ向かう速さの割合がこれより小さければ始めない、turn 壁に触れるまでに体を横へ回す割合、keep 触れてから肩を替えない時間（秒）、hit 壁に当たって潰れきる・こらえる・戻りきる時刻（秒）
+const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.74, keep: 0.8, hit: [0.05, 0.11, 0.42] };
 const FRAME_GUN_OUT = 12;              // 銃を付けた腕を外へ張り出す角度（度）
 const FRAME_GUN_OUT_LOW = 16;          // 安定射撃・カバーで、さらに張り出す角度（度）
 const FRAME_GUN_SPREAD = 24;           // 腕を後ろへ振る姿勢で、銃口を向けておく外への角度（度）
@@ -134,7 +137,7 @@ function createFrameMotion(yaw) {
   const p = FRAME_POSES.STAND.slice();
   return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, land: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, spd: 0, skid: 0, brakeTop: 0, brakeHold: 0, wasAir: false, vy: 0, landTo: 0, slash: null, hit: [0, 0, 0], lastHit: null,
     foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
-    cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0 } };
+    cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
 function resetFrameMotion(rig) { if (rig && rig.frame) rig.frame.mo = null; }
@@ -189,12 +192,11 @@ function updateFrameCover(mo, m, dt) {
   }
   const start = Boolean(ahead) && !on && !C.near;
   C.near = Boolean(ahead) || Boolean(touch);
-  C.app += ((C.near && !on ? 1 : 0) - C.app) * k(C.near && !on ? 11 : 7);
+  C.app += ((C.near && !on ? 1 : 0) - C.app) * k(C.near && !on ? 20 : 12);      // 一気に沈む
   if (C.app < 0.001 && !C.near) C.app = 0;
-  if (first && came) {      // 壁に肩が当たる: 残った勢いで、いったん沈んでから壁へ寄りかかる
-    const f = Math.min(1, C.spd / 24); C.keep = FRAME_COVER_IN.keep;
-    mo.v[FC.px] += 0.9 * f * C.side; mo.v[FC.pz] -= 0.7 * f; mo.v[FC.rol] += 60 * f * C.side; mo.v[FC.lean] += 50 * f;
-  }
+  if (ahead && !on) C.now = fSmooth((Math.hypot(m.vel.x, m.vel.z) - 4) / 13);      // 速いあいだは低く伸びきり、勢いが落ちるにつれて体を起こして壁に備える
+  if (first && came) { C.keep = FRAME_COVER_IN.keep; C.hit = 0; C.hard = 0.55 + 0.45 * C.now; }      // 壁に肩が当たる
+  else C.hit += dt;
   C.keep = Math.max(0, C.keep - dt);
   if (on) {
     const o = viewer ? null : (active && m.cover.obs) || touch || findTouchingCoverObstacle(m);      // 対人VS の相手機には obs が届かない
@@ -213,8 +215,10 @@ function updateFrameCover(mo, m, dt) {
     else { const t = (m.lock && m.lock.lockedTarget) || mech; x = -((t.pos.x - m.pos.x) * Math.cos(C.yaw) - (t.pos.z - m.pos.z) * Math.sin(C.yaw)) / 20; }
     if (Number.isFinite(x) && (start || (first && !came) || !C.side || (C.keep <= 0 && Math.abs(x) > Q.dead && C.L < 0.05 && C.R < 0.05))) C.side = x <= 0 ? 1 : -1;
   }
+  if (dt > 0 && start) { mo.v[FC.pz] -= 2.6; mo.v[FC.lean] += 130; mo.v[FC.rol] -= 90 * C.side; mo.v[FC.head] -= 80; }      // 踏み切って、体を落とす
+  if (dt > 0 && first && came) { const f = C.hard; mo.v[FC.px] += 1.8 * f * C.side; mo.v[FC.pz] -= 1.6 * f; mo.v[FC.rol] += 150 * f * C.side; mo.v[FC.lean] += 150 * f; mo.v[FC.head] -= 160 * f; }
   C.on = on;
-  C.w += ((on ? 1 : 0) - C.w) * k(on ? 8 : 13);
+  C.w += ((on ? 1 : 0) - C.w) * k(on ? (C.keep > 0 ? 15 : 8) : 13);
   if (C.w < 0.001 && !on) C.w = 0;
   // 撃つ腕だけを出す。近接武器の腕は出さない
   const L = m.lock, tgt = L && L.lockedTarget && L.lockedTarget.alive !== false;
@@ -296,8 +300,11 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   }
   // ---- カバー・安定射撃（左足 → 右足の順に踏み鳴らし、腰を落として杭を打つ）
   const out = Math.max(C.L, C.R), sfx = C.side < 0 ? '_M' : '';      // out: 腕を出して撃つ度合い
-  fMix(T, P['COVER_A' + sfx], C.app);
-  fMix(T, P['COVER' + sfx], cover); fMix(T, P['COVER_S' + sfx], cover * out);
+  if (C.app > 0) { fMix(T, P['COVER_A' + sfx], C.app); const slow = C.app * (1 - C.now); fMix(T, P['COVER' + sfx], 0.6 * slow); fAdd(T, 'pz', 0.17 * slow); }
+  fMix(T, P['COVER' + sfx], cover);
+  const HT = FRAME_COVER_IN.hit, hit = C.hit < HT[2] ? C.hard * fSmooth(C.hit / HT[0]) * (1 - fSmooth((C.hit - HT[1]) / (HT[2] - HT[1]))) : 0;      // 当たって潰れ、一拍こらえてから待機へ戻る
+  fMix(T, P['COVER_H' + sfx], hit * cover * (1 - out));
+  fMix(T, P['COVER_S' + sfx], cover * out);
   if (cover > 0.001) {
     const U = getFrameSize(rig.frame) * FRAME_KK, up = THREE.MathUtils.clamp((C.top - 0.1) / U - FRAME_COVER.arm, 0, 0.56) * out;      // 警戒中は壁の高さによらず低く沈む。撃つときだけ、上げた腕が壁を越える分だけ伸び上がる（足は寄せ、上体を起こす）
     fAdd(T, 'pz', up * cover); fAdd(T, 'lean', -18 * up * cover); fAdd(T, 'head', 80 * up * cover);
@@ -525,12 +532,12 @@ function updateFrameBody(rig, m, dt) {
   const alert = isAlertStance(m), spd = Math.hypot(m.vel.x, m.vel.z), still = m.isGrounded && spd < FRAME_PLANT_SPEED;
   const C = updateFrameCover(mo, m, dt);
   const side = C.yaw - C.side * FRAME_COVER.turn / FDEG;
-  const want = C.on ? side : C.near ? m.yaw + fWrap((side - m.yaw) * FDEG) / FDEG * FRAME_COVER_IN.turn * fSmooth(0.15 + C.prog) * (1 - 0.4 * mo.w.aim) : alert ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
+  const want = C.on ? side : C.near ? m.yaw + fWrap((side - m.yaw) * FDEG) / FDEG * FRAME_COVER_IN.turn * fSmooth(0.2 + 1.5 * C.prog) * (1 - 0.4 * mo.w.aim) : alert ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
   if (alert || C.on || !still) mo.turning = true;
   else if (Math.abs(dy) > FRAME_TURN_START) mo.turning = true;
   else if (Math.abs(dy) < 3) mo.turning = false;
   if (Math.abs(dy) > 100 && !C.on && !C.near) mo.yaw += (dy - Math.sign(dy) * 100) / FDEG;
-  if (mo.turning) mo.yaw += fWrap((want - mo.yaw) * FDEG) / FDEG * (dt > 0 ? 1 - Math.exp(-(still ? 8 : 12) * dt) : 1);
+  if (mo.turning) mo.yaw += fWrap((want - mo.yaw) * FDEG) / FDEG * (dt > 0 ? 1 - Math.exp(-(C.keep > 0 || C.near ? 16 : still ? 8 : 12) * dt) : 1);
   // ---- 急な推力（タップ・フリック）: 体が沈んでから伸びる。前へ出るたびに前の足を入れ替える
   if ((m.thrusterKickSerial || 0) !== mo.kick) {
     mo.kick = m.thrusterKickSerial || 0;
@@ -586,13 +593,23 @@ function poseFrameBody(rig, m, air, dt) {
     }
     if (over < 0.001 && under < 0.001) break;
     if (air > 0.5) continue;
-    if (over > 0.001 && under > -0.004) {      // 片脚は伸びきり、もう片脚は畳みきり: 畳んだほうの足を外へずらす
+    const low = (mo.cv.app > 0.02 || mo.cv.w > 0.02) && under > 0.001;      // 滑り込みとカバーでは、畳みきったら腰を上げずに足を外へ逃がす（当たった瞬間に腰が跳ねない）
+    if (low || (over > 0.001 && under > -0.004)) {      // 片脚は伸びきり、もう片脚は畳みきり: 畳んだほうの足を外へずらす
       for (const s of [1, -1]) if (FRAME_LEG_MIN - O.leg[s > 0 ? 'L' : 'R'].reach > -0.004) {
         const q = s > 0 ? P.L : P.R, h = fsHip(P, RP, s, 0, FS.T[2]), dx = q.x - h.x, dy = q.y - h.y, l = Math.max(0.05, Math.hypot(dx, dy)), k = (over + Math.max(0, under)) * 1.6 / l;
         q.x += dx * k; q.y += dy * k;
       }
     }
-    P.pel[2] += over > 0.001 ? -over * 1.35 : under * 1.35;
+    P.pel[2] += over > 0.001 ? -over * 1.35 : low ? 0 : under * 1.35;
+    if (P.pel[2] < FRAME_PEL_MIN) {      // 股が足首の近くまで下りると、腰を下げても脚は縮まない。これより下げず、伸びきった足を引き寄せる
+      P.pel[2] = FRAME_PEL_MIN;
+      for (const s of [1, -1]) {
+        const far = O.leg[s > 0 ? 'L' : 'R'].reach - FRAME_LEG_MAX * 0.998;
+        if (far < 0.001) continue;
+        const q = s > 0 ? P.L : P.R, h = fsHip(P, RP, s, 0, FS.T[2]), dx = h.x - q.x, dy = h.y - q.y, l = Math.max(0.05, Math.hypot(dx, dy)), k = Math.min(0.5, far * 1.15 / l);
+        q.x += dx * k; q.y += dy * k;
+      }
+    }
   }
   for (const n of O.names) if (B.node[n]) B.node[n].quaternion.copy(O.q[n]);
   const o = B.node.pelvis.userData.rest;

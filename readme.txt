@@ -1,3 +1,7 @@
+Ver.1.02.00365.20261224_22-41-12
+- Slide into cover, with sharper timing: the mech drops into the slide at once and stretches out low while it is fast, raises its body slightly as it slows down, slams its shoulder into the cover and crumples for a moment, then settles into the waiting pose.
+- Fix: when the mech crouched extremely low, the leg solver could push the body far below the ground for a moment, so the mech disappeared. The hips now have a lower limit.
+
 Ver.1.02.00364.20261224_22-07-45
 - New slide into cover: when a dash is going to reach waist-high cover, the mech turns side-on, throws the leading leg forward and slides in low, then flows straight into the cover pose. Before, it stayed facing forward until it touched the wall and then turned.
 - Hitting the cover at full speed no longer leaves the mech standing for a moment before it crouches. Movement, cover rules, damage and hit areas are unchanged.
