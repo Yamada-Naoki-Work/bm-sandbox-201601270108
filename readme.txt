@@ -1,3 +1,6 @@
+Ver.1.02.00320.20261224_13-51-30
+- The M-42 rifle is now 70% of its previous size (3.0 m long at actual size). No change to damage or where bullets come from in battle.
+
 Ver.1.02.00319.20261224_13-50-31
 - Radio calls are easier to read over any background: a crisp dark outline, a drop shadow below the letters and a soft dark glow around the whole message. No panel was added behind the text.
 

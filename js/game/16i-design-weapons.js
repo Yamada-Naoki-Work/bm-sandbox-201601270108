@@ -8,13 +8,13 @@
 
 // ---------------------------------------------------------------- モデル・モーションビューワーで、武器だけを見る
 function getViewerDesignWeapons() {
-  return Object.entries(DESIGN_WEAPONS).map(([k, w]) => ({ key: 'DESIGN_WEAPON_' + k, group: 'design', kind: 'WEAPON', weapon: k, label: w.label(), size: 3.6, focusY: 1.35 }));
+  return Object.entries(DESIGN_WEAPONS).map(([k, w]) => ({ key: 'DESIGN_WEAPON_' + k, group: 'design', kind: 'WEAPON', weapon: k, label: w.label(), size: 2.6, focusY: 1.3 }));
 }
 function buildDesignWeaponRig(model) {
   const root = new THREE.Group(), gun = new THREE.Group();
   root.name = 'root';
   gun.name = 'weapon';
-  gun.position.set(0, 1.8, 1.92);   // 見やすい高さへ。長さの真ん中を中心に
+  gun.position.set(0, 1.6, 1.34);   // 見やすい高さへ。長さの真ん中を中心に
   root.userData.tip = [0, 2, 0];
   gun.userData.tip = [0, 0, -1];
   gun.add(buildDesignWeapon(model.weapon));

@@ -16,7 +16,7 @@ const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
 const DESIGN_WEAPON_COLORS = [0x9c8a6c, 0x74664f, 0x2c3036, 0x33373c, 0x666d75, 0x0c0e10];   // 機体（銀・緑）とも夜の背景とも見分けられる砂色と黒
-const WEAPON_KICK_BACK = 0.14;   // 1発ごとに後ろへ下がる量（m、実寸）
+const WEAPON_KICK_BACK = 0.1;   // 1発ごとに後ろへ下がる量（m、実寸）
 const WEAPON_KICK_RATE = 22;      // 戻る速さ（1/秒）
 
 const designWeaponGeo = new Map();
