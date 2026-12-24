@@ -194,6 +194,10 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   HTML 内の日本語は初期値で、起動時に表の値へ置き換わります。キーの不足や ja/en の `{}` の不一致は `build.py` が検出します。
   開発者向けの `throw new Error(...)` と、readme.txt（リリースノート）、武器データ（`docs/weapons.md`）は対象外です。
 - **`index.html` の css/js の読込には `?v=<バージョン表記>` が付きます**（`build.py` が書き戻す。ゲーム本体は `js/90-boot.js` が同じ値を付ける）。公開版でキャッシュにより新旧のファイルが混ざるのを防ぐためなので、手で消さないでください。
+- **起動の順番（00389〜）**: 公開中の版の確認（`js/17-version-check.js` の `versionCheckReady`、最長4秒。違えば読み直す。同じ版へは2回まで）
+  → `js/90-boot.js` の `prefetchGameParts` で全パートを並行に取り寄せ → 順番に実行。返事の止まったファイルは切って4回まで試し、だめならメニューに「タップで読み込み直す」を出す。
+  理由: 公開の直後に古い `index.html` と新しい `js/game` が混ざると、1コマも描かれず真っ黒になる。テスト項目102。
+  iPhone と同じ系統のエンジンでの確認は、`apt-get install webkit2gtk-driver gir1.2-webkit2-4.1 python3-gi xvfb`（`/usr/bin/python3.12` で動かす）。
 - **変更後は `python build.py` のあと `node tests/smoke.js` を実行します**（要 `npm i playwright`）。起動・操作・武器メニュー・撃破/復帰・各モード・挙動の指紋・決定性（同じシードと入力なら 60Hz/120Hz でも結果が一致）・コマンドの分離（JSON で受け取った別の機体が同じ動きになる）を確認します。
   オフラインでは環境変数 `THREE_JS` に three.min.js のパスを渡します。挙動を意図して変えたときだけ `--update` で指紋を更新します
   （乱数の消費順が変わる変更でも指紋は変わります）。
