@@ -110,6 +110,7 @@ js/game/16b-model-viewer.js モデル・モーションビューワー（開発�
 js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。ゲームの関数でエフェクトを出し、コマ送りで見る）
 js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
 js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。シオンの頼みに答える動きを見本に、判定の値を合わせる）
+js/game/16p-comms-glow.js   通話の文字の光彩を、後ろの景色の明るさに合わせる（明るいほど濃く）
 js/game/16j-idol-calls.js   機体の状況に応じた相棒（シオン）の通話（場面・優先度・間隔。言葉は docs/texts.md の call.idol_*）
 js/game/16k-mech-sounds.js  機体の動きの音と環境音を、いつ・どの強さで鳴らすか（MECH_SOUND・ENV_SOUND）
 js/game/05l-back-weapon.js  背部の武器 ATR-99（畳む・開く・砲身の伸び・後退・薬莢。05j の後に読み込む）

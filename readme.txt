@@ -1,3 +1,6 @@
+Ver.1.02.00369.20261224_23-11-24
+- Radio calls: the faint dark haze behind the text was removed. The dark glow around the letters now follows the brightness of the scene behind them: strong over bright backgrounds, faint over dark ones.
+
 Ver.1.02.00368.20261224_23-07-24
 - Plasma blade range extended from 10 m to 25 m; the dash now accelerates enough (cap 34 -> 80 m/s) to connect from the edge.
 - Melee attacks are about 1.35x faster overall (blade 0.54 -> 0.40 s, pile bunker 0.42 -> 0.31 s to impact, recovery included).

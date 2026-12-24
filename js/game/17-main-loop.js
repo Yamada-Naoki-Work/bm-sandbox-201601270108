@@ -73,6 +73,7 @@ function stepFrame(now) {
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
+    updateCommsGlow(frameDt);      // 通話の文字の光彩を後ろの明るさに合わせる（16p-comms-glow.js）
     drawOverlay2D();
     restoreRespawnCameraAfterRender();
     restoreCameraAfterHitShake();

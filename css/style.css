@@ -1688,8 +1688,9 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .comms-hud {
   --comms-ja-chars: 22;
   --comms-font: 14px;
-  /* 暗い光彩は不透明寄りに濃くして、白い背景の上でも読めるようにする */
-  --comms-glow: 0 0 1px rgb(var(--c-slate-950)), 0 0 2px rgb(var(--c-slate-950)), 0 0 3px rgba(var(--c-slate-950), 0.95), 0 0 5px rgba(var(--c-slate-950), 0.9), 0 0 8px rgba(var(--c-slate-950), 0.75), 0 0 12px rgba(var(--c-slate-950), 0.5);
+  /* 暗い光彩。濃さ（--comms-dark、0〜1）は、文字の後ろの景色が明るいほど濃く、暗いほど薄い（16p-comms-glow.js が測って入れる） */
+  --comms-dark: 0.6;
+  --comms-glow: 0 0 1px rgba(var(--c-slate-950), calc(0.35 + 0.65 * var(--comms-dark))), 0 0 1.5px rgba(var(--c-slate-950), calc(0.3 + 0.7 * var(--comms-dark))), 0 0 2px rgba(var(--c-slate-950), calc(0.25 + 0.75 * var(--comms-dark))), 0 0 3px rgba(var(--c-slate-950), calc(0.18 + 0.82 * var(--comms-dark))), 0 0 4px rgba(var(--c-slate-950), calc(0.12 + 0.88 * var(--comms-dark))), 0 0 6px rgba(var(--c-slate-950), calc(0.08 + 0.92 * var(--comms-dark))), 0 0 9px rgba(var(--c-slate-950), calc(0.05 + 0.9 * var(--comms-dark))), 0 0 14px rgba(var(--c-slate-950), calc(0.85 * var(--comms-dark))), 0 0 2px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 3px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 4px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 5px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 7px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 10px rgba(var(--c-slate-950), calc(0.95 * var(--comms-dark) * var(--comms-dark)));
   opacity: var(--hud-a-comms, 0.8);
   position: absolute;
   top: var(--comms-top);
@@ -1702,20 +1703,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   text-shadow: var(--comms-glow);
   pointer-events: none;
   z-index: 12;
-}
-/* 文字の後ろを、左右へ溶けて消える淡い暗がりで少しだけ沈める。幅は本文のいちばん長い行（--comms-rule）に合わせて伸びる */
-.comms-hud::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  left: 50%;
-  top: calc(var(--comms-font) * -0.75);
-  bottom: calc(var(--comms-font) * -0.2);
-  width: calc((max(var(--comms-rule, 8), 5) + 6) * var(--comms-font));
-  transform: translateX(-50%);
-  border-radius: var(--comms-font);
-  background: linear-gradient(90deg, rgba(var(--c-slate-950), 0), rgba(var(--c-slate-950), 0.44) calc(3.2 * var(--comms-font)), rgba(var(--c-slate-950), 0.44) calc(100% - 3.2 * var(--comms-font)), rgba(var(--c-slate-950), 0));
-  filter: blur(9px);
 }
 /* 表示した瞬間は白い光彩から始まり、0.2秒ほどで通常の暗い光彩に落ち着く */
 .comms-hud.glow-in { animation: commsGlowIn 0.2s ease-out; }

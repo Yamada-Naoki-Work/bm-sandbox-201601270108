@@ -125,6 +125,7 @@ function updateHudEditorFrame(dt) {
   updateShieldArcHUD(1, dt);
   updateCurvedReticleHUD(1, true, false, 1, true, false, 1, false, false);
   renderer.render(scene, camera);
+  updateCommsGlow(1 / 60);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height);
   ctx2d.save();

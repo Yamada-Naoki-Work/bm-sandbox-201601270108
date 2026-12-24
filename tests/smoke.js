@@ -4278,6 +4278,21 @@ const L = r.lock;
     check('話者のカテゴリ: 名前の上に ENEMY・FRIEND・I.D.O.L.。台詞ごとの指定が優先し、本文や名前の文字には混ざらない', !r.err && r.cats.join() === 'FRIEND,ENEMY,I.D.O.L.,ENEMY,FRIEND' && r.catName === '司令部', [r.cats, r.catName]);
     check('通話: 差し込む名前はルビやタグとして読まない・HUD編集のあとも元に戻る・英語ではルビ無し', !r.err && r.vars.rt.join() === 'Intelligence Device Observation Layer,かんじ' && r.tags === 0 && r.vars.text.startsWith('<b>《I.D.O.L.》</b>と《積層型観測知性') && r.edit.every(Boolean) && r.en.rt.length === 0 && r.en.color === O, r);
     check('通話: ページ例外なし', errors.length === 0, errors);
+    const glow = await page.evaluate(async () => {
+      // 後ろを一色に塗り、光彩の濃さが明るさに従うかを見る
+      const gl = renderer.getContext(), org = renderer.render, res = [];
+      let level = 0;
+      renderer.render = () => { gl.clearColor(level, level, level, 1); gl.clear(gl.COLOR_BUFFER_BIT); };
+      showComms('call.debug_ruby_nick', 99, undefined, 'callname.hq');
+      for (level of [0, 0.3, 1]) {
+        for (let i = 0; i < 40; i++) { __step(3); await new Promise((r) => setTimeout(r, 5)); }
+        commsState.remaining = 99;
+        res.push([commsGlow.luma, parseFloat(commsHud.style.getPropertyValue('--comms-dark'))]);
+      }
+      renderer.render = org;
+      return { res, shadow: getComputedStyle(commsHud).textShadow.length, before: getComputedStyle(commsHud, '::before').content };
+    });
+    check('通話の光彩: 後ろが明るいほど濃く、暗いほど薄い。暗がりの板は無い', glow.res[0][1] < 0.05 && glow.res[1][1] > 0.2 && glow.res[1][1] < 0.8 && glow.res[2][1] > 0.95 && glow.before === 'none' && glow.shadow > 100, glow);
     await ctx.close();
   }
 
