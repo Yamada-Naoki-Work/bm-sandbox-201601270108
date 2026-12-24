@@ -369,7 +369,10 @@ const BM_TEXTS = {
     'hudedit.p_buttons': '右上のボタン',
     'hudedit.p_comms': '通話',
     'hudedit.p_compass': 'コンパス',
+    'hudedit.p_cover': 'カバー射撃の文字',
     'hudedit.p_engage': '再出撃の表示',
+    'hudedit.p_foe_name': '敵の名前',
+    'hudedit.p_foe_wname': '敵の武器の名前',
     'hudedit.p_gauge': '自機ゲージ',
     'hudedit.p_killer': '撃破者の表示',
     'hudedit.p_locktag': 'ロック中の文字',
@@ -388,6 +391,10 @@ const BM_TEXTS = {
     'hudedit.sample_text': '通話の文字はここに出ます\n2行まで表示します',
     'hudedit.size': '大きさ',
     'hudedit.title': 'HUDエディタ',
+    'hudedit.w_active': '使用中',
+    'hudedit.w_all': '全部',
+    'hudedit.w_left': '左',
+    'hudedit.w_right': '右',
     'intro.notice_body': 'このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。',
     'intro.notice_title': '注意',
     'intro.tap_to_start': 'TAP TO START',
@@ -1278,7 +1285,10 @@ const BM_TEXTS = {
     'hudedit.p_buttons': 'Top buttons',
     'hudedit.p_comms': 'Radio',
     'hudedit.p_compass': 'Compass',
+    'hudedit.p_cover': 'Cover shot text',
     'hudedit.p_engage': 'Respawn count',
+    'hudedit.p_foe_name': 'Enemy name',
+    'hudedit.p_foe_wname': 'Enemy weapon names',
     'hudedit.p_gauge': 'Mech gauge',
     'hudedit.p_killer': 'Killer info',
     'hudedit.p_locktag': 'Lock text',
@@ -1297,6 +1307,10 @@ const BM_TEXTS = {
     'hudedit.sample_text': 'Radio messages appear here\nup to two lines',
     'hudedit.size': 'Size',
     'hudedit.title': 'HUD editor',
+    'hudedit.w_active': 'In use',
+    'hudedit.w_all': 'All',
+    'hudedit.w_left': 'L',
+    'hudedit.w_right': 'R',
     'intro.notice_body': 'This app is a prototype under development. Please do not distribute it to anyone outside ILCA.',
     'intro.notice_title': 'Notice',
     'intro.tap_to_start': 'TAP TO START',
@@ -1850,7 +1864,7 @@ const BM_TEXT_SECTIONS = [
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
-  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
+  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_cover', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.w_left', 'hudedit.w_right', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
 // 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）

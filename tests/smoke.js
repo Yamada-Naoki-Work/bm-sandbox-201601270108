@@ -3923,7 +3923,7 @@ async function openPage(browser, opts = {}) {
       window.__copied = null;
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } });
       $('startTestModeBtn').click(); $('testBattleStartBtn').click(); __step(60);
-      window.__state = () => JSON.stringify([simTick, simTime, gameModeState.screen, simRng.getState(), mech.pos, mech.yaw, mech.hp, lastHandedSide, camera.position, camera.quaternion, camera.fov, springCam.camDistScale, playerRig.root.position, reticleBox.className, reticleTag.className, commsHud.className, commsText.textContent, killerInfo.className, document.body.className]);
+      window.__state = () => JSON.stringify([simTick, simTime, gameModeState.screen, simRng.getState(), mech.pos, mech.yaw, mech.hp, mech.equippedArms, leftEquippedTag.textContent, rightEquippedTag.textContent, saveHudEditBack(), lastHandedSide, camera.position, camera.quaternion, camera.fov, springCam.camDistScale, playerRig.root.position, reticleBox.className, reticleTag.className, commsHud.className, commsText.textContent, killerInfo.className, document.body.className]);
       out.none = [...document.querySelectorAll('#viewport [style]')].filter((e) => e.style.translate || e.style.scale).length === 0 && !document.documentElement.style.cssText.includes('--hud-a');
       window.__before = __state();
       $('drawerHudEditBtn').click(); __step(5);
@@ -3968,6 +3968,32 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     // 横画面: 縦の変更は効かない。左手で SWAP と名前の x が反転
+    // 武器を1つずつ: 選んだ武器の名前だけが出て、機体の装備も替わる。相手・カバーの見本は選んだときだけ出て、動かした分だけ動く
+    const wv = await page.evaluate(() => {
+      const out = { one: [], foe: [], moved: {} }, $ = (id) => document.getElementById(id), arms = JSON.stringify(equippedArms), n = (k) => hudEditor.boxes.filter((b) => b.key === k).length;
+      const chips = () => [...$('hudEditWeapons').children].map((b) => b.dataset.weapon).filter((v) => v.includes(':'));
+      selectHudPart('swap'); __step(1); out.hidden = [$('hudEditWeapons').hidden, n('foe_name'), n('foe_wname'), n('cover')].join();
+      for (const [sel, L, list] of [['wname', weaponLabels, out.one], ['foe_wname', weaponLabelsFoe, out.foe]]) {
+        selectHudPart(sel); __step(1);
+        for (const c of chips()) {
+          $('hudEditWeapons').querySelector(`[data-weapon="${c}"]`).click(); __step(1);
+          const [arm, key] = c.split(':');
+          list.push(L.boxes.length === 1 && L.boxes[0].key === key && equippedArms[arm] === key && $(arm === 'LEFT' ? 'leftEquippedTag' : 'rightEquippedTag').textContent === getHudWeaponName(key) && n(sel) === 1);
+        }
+      }
+      out.foeAll = (setHudEditWeapon(null), __step(1), weaponLabelsFoe.boxes.length);
+      selectHudPart('wname'); $('hudEditWeapons').querySelector('[data-weapon="ALL"]').click(); __step(1); out.all = weaponLabels.boxes.length;
+      selectHudPart('gauge'); __step(1); out.back = JSON.stringify(equippedArms) === arms && hudEditor.weapon === null;
+      for (const k of ['foe_name', 'foe_wname', 'cover']) {
+        selectHudPart(k); __step(1); const a = { ...hudEditor.boxes.filter((b) => b.key === k).pop() };
+        setHudPart(k, { x: -20 * a.sx, y: 15 }); __step(1); const b = hudEditor.boxes.filter((q) => q.key === k).pop();
+        out.moved[k] = Math.abs(b.x - a.x + 20) < 1.5 && Math.abs(b.y - a.y - 15) < 1.5;
+        setHudPart(k, { x: 0, y: 0, s: 1.5 }); __step(1); const c = hudEditor.boxes.filter((q) => q.key === k).pop(); out.moved[k] = out.moved[k] && Math.abs(c.w / a.w - 1.5) < 0.12;
+        setHudPart(k, { s: 1 });
+      }
+      selectHudPart('wname'); $('hudEditWeapons').querySelector('[data-weapon="RIGHT:ATR"]').click(); __step(1);      // 選んだまま閉じても、元の装備に戻る（最後の確認で見る）
+      return out;
+    });
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200);
     const r3 = await page.evaluate(async () => {
       const out = {}, $ = (id) => document.getElementById(id);
@@ -3995,6 +4021,7 @@ async function openPage(browser, opts = {}) {
     check('HUDエディタ: 自機ゲージの%と SHIELD・ARMOR の文字は1つずつ動く・円に付いてくる', Object.values(texts).every((t) => near(t[0], 33) && near(t[1], 60) && t[2]) && follow.every((y) => near(y, 40)), { texts, follow });
     check('HUDエディタ: 大きさを変えても中心はそのまま・濃さは 0.2〜0.8・スライダー・戻す・1px・元に', r2.scale.length === 0 && r2.alpha.join() === '0.5,0.2,0.8,0.4,0.4' && r2.slider === 1.3 && r2.undo === 1 && r2.nudge === 1 && r2.reset === '{"x":0,"y":0,"s":1,"a":0.8}' && r2.preview === 'hidden', r2);
     check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.weapon.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8}},"landscape":{}}', r2);
+    check('HUDエディタ: 武器は1つずつ選んで見られる（自機・相手）・全部・相手とカバーの見本は選んだときだけ、動かす・大きさ', wv.hidden === 'true,0,0,0' && wv.one.length === 7 && wv.one.every(Boolean) && wv.foe.length === 7 && wv.foe.every(Boolean) && wv.foeAll === 6 && wv.all === 6 && wv.back && Object.values(wv.moved).every(Boolean), wv);
     check('HUDエディタ: 横画面は別々・左手で反転・閉じるとゲームは開く前のまま、HUD の変更だけ残る。ページ例外なし', r3.clean && r3.mirror.every(Boolean) && r4.restored && r4.resumed >= 9 && r4.stays && r4.cleared && errors.length === 0, { r3, r4, errors });
     await ctx.close();
   }

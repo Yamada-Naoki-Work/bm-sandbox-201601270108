@@ -28,6 +28,10 @@ const HUD_PARTS = [
   { key: 'shield_label', a: 0.4, els: [], svg: ['shieldGaugeLabel', -16, 36] },
   { key: 'armor_label', a: 0.4, els: [], svg: ['armorGaugeLabel', 16, 36] },
   { key: 'wname', a: 0.4, els: [] },      // 武器のモデルから引き出す武器名（15e-weapon-labels.js）。x は外向き
+  // ロックオンした相手のまわりに出るもの（x は相手から見て外向き）と、カバー中の文字。どれもふだんから上限の濃さ
+  { key: 'foe_name', a: 0.8, els: [] },   // 敵メサイア名称情報（15-overlay2d.js の drawEnemyMessiahInfo）
+  { key: 'foe_wname', a: 0.8, els: [] },  // 相手の武器の名前（15e-weapon-labels.js）
+  { key: 'cover', a: 0.8, els: [] },      // SHOOT FROM COVER の文字（15-overlay2d.js の drawCoverShotHud）。輪郭は遮蔽物の形そのものなので動かない
   { key: 'compass', a: 0.2, els: [] },
   { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },

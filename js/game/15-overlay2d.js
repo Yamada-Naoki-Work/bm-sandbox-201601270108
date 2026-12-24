@@ -618,9 +618,9 @@ function drawCompassRing(ctx, cssW) {
 
 // ---- 敵メサイア名称情報（ロックオンした目標がメサイア＝ライバル機・対人VS の相手のとき）----
 // 目標の近く（ロックオンの◇の右上）から、折れ曲がった細い線（鍵形のコネクター）を引き、その先にエンブレム・パイロット名・メサイア名。
-// 視界をなるべく塞がないよう、背景の板は付けず、小さめの文字に暗い縁取りだけ。不透明度は 80%（ENEMY_MESSIAH_INFO_ALPHA）。
+// 視界をなるべく塞がないよう、背景の板は付けず、小さめの文字に暗い縁取りだけ。位置・大きさ・濃さ（元は 80%）は HUDエディタの「敵の名前」（foe_name）。
 // 画面の右端に近いときは左側へ折り返す。エンブレムの絵は 15-pilot-profile.js の PILOT_EMBLEMS を画像にして使い回す
-const ENEMY_MESSIAH_INFO_ALPHA = 0.8;
+const foeInfoBox = { dir: 1, x: 0, y: 0, w: 0, h: 0 };      // 描いた範囲（HUDエディタの枠）
 const ENEMY_MESSIAH_INFO_DIAG = 16;      // コネクターの斜めの部分（px）
 const ENEMY_MESSIAH_INFO_RUN = 14;       // 水平の部分（px）
 const ENEMY_MESSIAH_EMBLEM_PX = 22;
@@ -642,12 +642,13 @@ function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
   const p = e.profile;
   if (!p) return;
   const flip = sx > cssW - 150;   // 右端に近いときは左へ
+  const V = getHudPart('foe_name'), S = V.s;
   const dir = flip ? -1 : 1;
   const ax = sx + dir * boxR * 0.72, ay = sy - boxR * 0.72;
-  const bx = ax + dir * ENEMY_MESSIAH_INFO_DIAG, by = ay - ENEMY_MESSIAH_INFO_DIAG;
+  const bx = ax + dir * (ENEMY_MESSIAH_INFO_DIAG + V.x), by = ay - ENEMY_MESSIAH_INFO_DIAG + V.y;
   const cx = bx + dir * ENEMY_MESSIAH_INFO_RUN;
   ctx.save();
-  ctx.globalAlpha = ENEMY_MESSIAH_INFO_ALPHA;
+  ctx.globalAlpha = hudAlpha(V.a);
   // コネクター（根元に小さな点、斜め → 水平に折れる）。暗い太線を下に敷いて、明るい背景でも見えるようにする（光彩ではない）
   const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, by); };
   ctx.strokeStyle = bmRgba('slate-950', 0.85);
@@ -659,7 +660,7 @@ function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
   ctx.fillStyle = bmCss('sky-200');
   ctx.beginPath(); ctx.arc(ax, ay, 1.6, 0, Math.PI * 2); ctx.fill();
   // エンブレム（コネクターの先）と名前（文字は暗い縁取り）
-  const em = ENEMY_MESSIAH_EMBLEM_PX;
+  const em = ENEMY_MESSIAH_EMBLEM_PX * S;
   const img = getEmblemImage(p.emblem);
   const emX = flip ? cx - 3 - em : cx + 3;
   if (img.complete && img.naturalWidth > 0) ctx.drawImage(img, emX, by - em / 2, em, em);
@@ -668,21 +669,23 @@ function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
   ctx.lineJoin = 'round';
   ctx.strokeStyle = bmRgba('slate-950', 0.85);
   ctx.lineWidth = 2.5;
-  ctx.font = '700 9px -apple-system, sans-serif';
-  ctx.strokeText(p.pilot, tx0, by - 2);
-  ctx.fillStyle = bmCss('slate-300');
-  ctx.fillText(p.pilot, tx0, by - 2);
-  ctx.font = '900 11px -apple-system, sans-serif';
-  ctx.strokeText(p.mech, tx0, by + 10);
-  ctx.fillStyle = bmCss('white');
-  ctx.fillText(p.mech, tx0, by + 10);
+  let tw = 0;
+  for (const [text, font, dy, color] of [[p.pilot, `700 ${9 * S}px`, -2, 'slate-300'], [p.mech, `900 ${11 * S}px`, 10, 'white']]) {
+    ctx.font = `${font} -apple-system, sans-serif`;
+    ctx.strokeText(text, tx0, by + dy * S);
+    ctx.fillStyle = bmCss(color);
+    ctx.fillText(text, tx0, by + dy * S);
+    tw = Math.max(tw, ctx.measureText(text).width);
+  }
   ctx.restore();
+  const far = tx0 + dir * tw, near = flip ? emX + em : emX;
+  Object.assign(foeInfoBox, { dir, x: Math.min(near, far), y: by - em / 2, w: Math.abs(far - near), h: em + 2 * S });
 }
 
 // ---- カバーショット（カバー中＝遮蔽物越しに撃てるあいだ）------------------------------------------------------------
 // 接触している遮蔽物の画面上の輪郭を光らせ、鍵形のコネクターで「SHOOT FROM COVER」を引き出す。
 // 線の作りは敵メサイア名称情報（drawEnemyMessiahInfo）とそろえる。色は遮蔽物の縁と同じ emerald-400
-const COVER_SHOT_ALPHA = 0.8;
+const coverShotBox = { x: 0, y: 0, w: 0, h: 0 };      // 文字の範囲（HUDエディタの枠）
 const COVER_SHOT_DIAG = 16;
 const COVER_SHOT_RUN = 14;
 const COVER_SHOT_TEXT_W = 128;           // 文字の幅の目安（画面の端で折り返す判定用。px）
@@ -734,7 +737,9 @@ function getOutlineEdgeY(poly, x, bottom = false) {
   return best;
 }
 
-function drawCoverShotHud(ctx, cssW, cssH) {
+// sample: HUDエディタの見本の輪郭（遮蔽物の代わり）
+function drawCoverShotHud(ctx, cssW, cssH, sample = null) {
+  if (sample) { drawCoverShotShape(ctx, cssW, cssH, sample, 1); return; }
   const v = coverShotView;
   const on = isCoverActive(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
   const dt = THREE.MathUtils.clamp(simTime - v.time, 0, 0.1);
@@ -743,10 +748,12 @@ function drawCoverShotHud(ctx, cssW, cssH) {
   v.k = THREE.MathUtils.clamp(v.k + (on ? dt : -dt) / COVER_SHOT_FADE_TIME, 0, 1);
   if (!v.obs || v.k <= 0) { if (!on) v.obs = null; return; }
   const poly = getObstacleScreenOutline(v.obs, cssW, cssH);
-  if (!poly || poly.length < 3) return;
-  const color = bmCss('emerald-400');
+  if (poly && poly.length >= 3) drawCoverShotShape(ctx, cssW, cssH, poly, v.k);
+}
+function drawCoverShotShape(ctx, cssW, cssH, poly, k) {
+  const color = bmCss('emerald-400'), V = getHudPart('cover'), S = V.s;
   ctx.save();
-  ctx.globalAlpha = COVER_SHOT_ALPHA * v.k;
+  ctx.globalAlpha = hudAlpha(V.a) * k;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   // 輪郭
@@ -764,19 +771,19 @@ function drawCoverShotHud(ctx, cssW, cssH) {
   // 入りきらないときは反対の横向きへ
   const down = cssH > cssW;
   const minX = Math.min(...poly.map((p) => p.x)), maxX = Math.max(...poly.map((p) => p.x));
-  const need = COVER_SHOT_DIAG + COVER_SHOT_RUN + 4 + COVER_SHOT_TEXT_W + 6;
+  const need = COVER_SHOT_DIAG + COVER_SHOT_RUN + 4 + COVER_SHOT_TEXT_W * S + 6;
   let dir = down ? 1 : -1, ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX);
   if (dir > 0 ? ax > cssW - need : ax < need) { dir = -dir; ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX); }
   const edgeY = getOutlineEdgeY(poly, ax, down);
   if (Number.isFinite(edgeY)) {
     const ay = THREE.MathUtils.clamp(edgeY, 60, down ? cssH * 0.76 : cssH - 60);
-    const bx = ax + dir * COVER_SHOT_DIAG, by = ay + (down ? COVER_SHOT_DIAG : -COVER_SHOT_DIAG), cx = bx + dir * COVER_SHOT_RUN;
+    const bx = ax + dir * COVER_SHOT_DIAG + V.x, by = ay + (down ? COVER_SHOT_DIAG : -COVER_SHOT_DIAG) + V.y, cx = bx + dir * COVER_SHOT_RUN;
     const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, by); };
     ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 3; path(); ctx.stroke();
     ctx.strokeStyle = color; ctx.lineWidth = 1.2; path(); ctx.stroke();
     ctx.fillStyle = color;
     ctx.beginPath(); ctx.arc(ax, ay, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.font = '900 11px -apple-system, sans-serif';
+    ctx.font = `900 ${11 * S}px -apple-system, sans-serif`;
     ctx.textAlign = dir < 0 ? 'right' : 'left';
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = bmRgba('slate-950', 0.85);
@@ -784,6 +791,8 @@ function drawCoverShotHud(ctx, cssW, cssH) {
     const label = tx('hud.cover_shot');
     ctx.strokeText(label, cx + dir * 4, by);
     ctx.fillText(label, cx + dir * 4, by);
+    const w = ctx.measureText(label).width;
+    Object.assign(coverShotBox, { x: dir < 0 ? cx - 4 - w : cx + 4, y: by - 7 * S, w, h: 14 * S });
   }
   ctx.restore();
 }

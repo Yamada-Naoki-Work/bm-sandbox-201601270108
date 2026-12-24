@@ -4,6 +4,9 @@
 //  - 開いているあいだゲームは止まり、本物の HUD をそのまま画面に出す（ふだん出ていない部品は見本を出す）
 //  - 部品を指で動かし、2本指かスライダーで大きさ、スライダーで濃さを変える。縦画面と横画面は別々（端末を回すと切り替わる）
 //  - 変えた値はすぐ保存され、実際のゲームにも効く。書き出しは 07b-hud-layout.js の HUD_LAYOUT_BASE にそのまま貼れる形
+//  - 武器に関わる部品（左右の武器・武器の名前・敵の武器の名前）を選ぶと、武器の欄が出る。1つ選ぶと、その武器を持った姿で、その武器の表示だけを出す（閉じると元の装備に戻る）
+//    位置・大きさ・濃さは武器ごとではなく、部品ごとに共通
+//  - 相手のまわりの表示とカバーの文字は、選んだときだけ見本を出す（HUD_EDIT_ONLY）
 //  - クロスヘア（円と十字）は照準の位置・つかまえる範囲そのものなので、ここでは動かせない
 // 部品の一覧と値の扱いは 07b-hud-layout.js
 // 主な定義: hudEditor, HUD_EDIT_BOX, openHudEditor, closeHudEditor, updateHudEditorFrame, buildHudLayoutExport
@@ -13,6 +16,7 @@
 
 const hudEditor = {
   open: false, sel: 'weapon', preview: false,
+  weapon: null,                   // 見ている武器: null 使用中 / 'ALL' 全部 / { arm: 'LEFT'|'RIGHT', key }
   boxes: [],                      // { key, sx, sy: 指の動き（px）→ x, y の値の倍率（向き込み）, x, y, w, h }
   undo: [], pointers: new Map(), drag: null, saved: null, panelFar: false
 };
@@ -35,10 +39,96 @@ const HUD_EDIT_BOX = {
   engage: [['respawnEngage']],
   killer: [['killerInfo']]
 };
-const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品。選んだときだけ見本を出す
+const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品
+const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
+const HUD_EDIT_WEAPON_PARTS = ['weapon', 'wname', 'foe_wname'];   // 武器の欄を出す部品
 const HUD_EDIT_TOUCH_MIN = 44;
 const hudEditEl = (id) => document.getElementById(id);
 const hudEditLabel = (key) => tx(`hudedit.p_${key}`);
+
+// いま見本を出しているか（組に入っていない部品は、いつも出ている）
+function isHudEditSample(key) {
+  if (!hudEditor.open) return false;
+  const g = HUD_EDIT_ONLY.find((q) => q.includes(key));
+  return !g || g.includes(hudEditor.sel);
+}
+
+// ---------------------------------------------------------------- 武器を1つずつ見る
+// 15e-weapon-labels.js が呼ぶ。w: getMountedWeapons の1つ
+function isHudEditWeaponShown(w) {
+  const V = hudEditor.weapon;
+  if (V === 'ALL') return true;
+  if (!V) return w.active || isHudEditSample('foe_wname');      // 相手の分は、使っていない武器も出るのがふだんの姿
+  return w.key === V.key && w.side === (V.arm === 'LEFT' ? -1 : 1);
+}
+function setHudEditWeapon(view) {
+  const E = hudEditor;
+  E.weapon = view;
+  equipHudEditArms({ ...E.saved.arms, ...(view && view !== 'ALL' ? { [view.arm]: view.key } : {}) });
+}
+// 装備を見た目ごと入れ替える（ゲームの値は、閉じるときに戻す）。肩の武器は、構え終わった姿にする
+function equipHudEditArms(arms) {
+  if (arms.LEFT === equippedArms.LEFT && arms.RIGHT === equippedArms.RIGHT) return;
+  equippedArms.LEFT = arms.LEFT; equippedArms.RIGHT = arms.RIGHT;
+  syncRigArmWeapons();
+  rebuildWeaponRangeVisuals();
+  for (const el of [leftEquippedTag, rightEquippedTag]) el.classList.remove('changed');
+  const B = playerRig.frame;
+  if (!B) return;
+  if (B.guns) syncFrameGuns(B, mech, 0);
+  if (B.back && B.mo) for (let i = 0; i < 30; i++) updateBackWeapon(B, mech, 0.05);
+}
+const getHudEditBack = () => Object.values((playerRig.frame && playerRig.frame.back) || {});
+// 肩の武器の動きの途中の値（数・真偽だけ）を控えて、閉じるときに戻す
+const saveHudEditBack = () => getHudEditBack().map((W) => Object.fromEntries(Object.entries(W).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean')));
+function restoreHudEditBack(list) {
+  const B = playerRig.frame;
+  getHudEditBack().forEach((W, i) => Object.assign(W, list[i]));
+  if (B && B.back && B.mo) updateBackWeapon(B, mech, 0);
+}
+function buildHudEditWeaponChips() {
+  const host = hudEditEl('hudEditWeapons'), E = hudEditor, on = HUD_EDIT_WEAPON_PARTS.includes(E.sel);
+  host.hidden = !on;
+  if (!on) return;
+  const views = E.sel === 'foe_wname' ? [[null, tx('hudedit.w_all')]] : [[null, tx('hudedit.w_active')]];      // 相手の分は、いつも全部が出る
+  if (E.sel === 'wname') views.push(['ALL', tx('hudedit.w_all')]);
+  for (const arm of ['LEFT', 'RIGHT']) for (const key of ARM_WEAPON_POOLS[arm]) views.push([{ arm, key }, `${arm === 'LEFT' ? tx('hudedit.w_left') : tx('hudedit.w_right')} ${tx(`wcat.${key.toLowerCase()}`)}`]);
+  const same = (a, b) => a === b || Boolean(a && b && a.key && a.key === b.key && a.arm === b.arm);
+  const at = host.scrollLeft;
+  host.replaceChildren(...views.map(([v, label]) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = label;
+    b.className = `viewer-chip${same(v, E.weapon) ? ' on' : ''}`;
+    b.dataset.weapon = v && v.key ? `${v.arm}:${v.key}` : v || '';
+    b.addEventListener('click', () => { setHudEditWeapon(v); updateHudEditorFrame(0); placeHudEditPanel(); syncHudEditUi(); });
+    return b;
+  }));
+  host.scrollLeft = at;
+  scrollHudEditChip(host, host.querySelector('.on'));
+}
+// 選んでいるボタンが見えるところまで横に送る
+function scrollHudEditChip(host, b) {
+  const r = b.offsetLeft - host.offsetLeft;
+  if (r < host.scrollLeft || r + b.offsetWidth > host.scrollLeft + host.clientWidth) host.scrollLeft = r - 40;
+}
+
+// ---------------------------------------------------------------- 相手とカバーの見本
+// ロックオンした相手が照準の位置にいるつもりの、画面上の位置と大きさ（相手はこちらを向いているので、左右の武器は逆に見える）
+function getHudEditFoeBody(w, h) { return { mx: w * layoutState.currentReticleFracX, my: h * 0.5, body: 24, face: -1 }; }
+function drawHudEditSamples(w, h) {
+  if (isHudEditSample('foe_name')) {
+    const { mx, my } = getHudEditFoeBody(w, h);
+    ctx2d.save();
+    ctx2d.globalAlpha = HUD_ALPHA_MAX;
+    drawLockDiamond(ctx2d, mx, my, 13, false);
+    ctx2d.restore();
+    drawEnemyMessiahInfo(ctx2d, { profile: { pilot: 'ACTOR', mech: 'MESSIAH', emblem: pilotProfile ? pilotProfile.emblem : 0 } }, mx, my, 13, w);
+  }
+  if (isHudEditSample('cover')) {
+    const [x0, x1, y0, y1] = h > w ? [0.18, 0.82, 0.6, 0.7] : [0.3, 0.7, 0.62, 0.86];
+    drawCoverShotHud(ctx2d, w, h, [{ x: w * x0, y: h * y0 }, { x: w * x1, y: h * y0 }, { x: w * x1, y: h * y1 }, { x: w * x0, y: h * y1 }]);
+  }
+}
 
 // ---------------------------------------------------------------- 開く・閉じる
 function openHudEditor() {
@@ -47,6 +137,7 @@ function openHudEditor() {
   cancelActiveInput();
   cancelRadialSwapSession();
   E.saved = {
+    arms: { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT }, back: saveHudEditBack(),
     hand: lastHandedSide, frac: layoutState.currentReticleFracX, landscape: layoutState.isLandscape,
     reticleClass: reticleBox.className, tagText: reticleTag.textContent, tagClass: reticleTag.className,
     commsClass: commsHud.className, name: [...commsName.childNodes], nameClass: commsName.className, text: [...commsText.childNodes],
@@ -56,6 +147,7 @@ function openHudEditor() {
     bodyClass: ['killcam', 'respawn-screen'].filter((c) => document.body.classList.contains(c))
   };
   E.open = true;
+  E.weapon = null;
   E.preview = false; E.undo = []; E.drag = null; E.pointers.clear();
   document.body.classList.remove(...E.saved.bodyClass);
   document.body.classList.add('hud-edit');
@@ -82,7 +174,11 @@ function closeHudEditor() {
   const E = hudEditor, S = E.saved;
   if (!E.open) return;
   endHudDrag();
+  E.weapon = null;
+  equipHudEditArms(S.arms);
+  restoreHudEditBack(S.back);
   E.open = false;
+  weaponLabelTop.hidden = true;
   E.pointers.clear();
   hudEditEl('hudEditOverlay').classList.remove('open');
   document.body.classList.remove('hud-edit', 'hud-edit-respawn');
@@ -133,6 +229,7 @@ function updateHudEditorFrame(dt) {
   drawCompassRing(ctx2d, w);
   updateMechGauge(w, h);
   drawWeaponLabels(ctx2d, w, h);
+  drawHudEditSamples(w, h);
   ctx2d.restore();
   measureHudBoxes(w);
   drawHudBoxes();
@@ -162,13 +259,15 @@ function measureHudBoxes(w) {
   const E = hudEditor;
   E.boxes = [];
   for (const p of HUD_PARTS) {
-    if (HUD_EDIT_RESPAWN.includes(p.key) && !HUD_EDIT_RESPAWN.includes(E.sel)) continue;
+    if (!isHudEditSample(p.key)) continue;
     if (p.key === 'compass') {
       const r = getCompassRect(w);
       E.boxes.push({ key: p.key, sx: 1, sy: 1, ...r });
       continue;
     }
-    if (p.key === 'wname') { E.boxes.push(...getWeaponLabelBoxes()); continue; }
+    if (p.key === 'wname' || p.key === 'foe_wname') { E.boxes.push(...getWeaponLabelBoxes(p.key)); continue; }
+    if (p.key === 'foe_name') { const { dir, ...r } = foeInfoBox; E.boxes.push({ key: p.key, sx: dir, sy: 1, ...r }); continue; }
+    if (p.key === 'cover') { E.boxes.push({ key: p.key, sx: 1, sy: 1, ...coverShotBox }); continue; }
     HUD_EDIT_BOX[p.key].forEach((ids, n) => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const id of ids) {
@@ -200,8 +299,9 @@ function drawHudBoxes() {
 // ---------------------------------------------------------------- 操作
 function selectHudPart(key) {
   hudEditor.sel = key;
+  if (hudEditor.weapon && (!HUD_EDIT_WEAPON_PARTS.includes(key) || (key !== 'wname' && hudEditor.weapon === 'ALL'))) setHudEditWeapon(null);
   document.body.classList.toggle('hud-edit-respawn', HUD_EDIT_RESPAWN.includes(key));
-  measureHudBoxes(getViewportSize().w);
+  updateHudEditorFrame(0);   // 見本を描いてから枠を測る
   placeHudEditPanel();
   syncHudEditUi();
 }
@@ -242,7 +342,7 @@ function hitHudBox(px, py) {
     if (px < b.x - ex || px > b.x + b.w + ex || py < b.y - ey || py > b.y + b.h + ey) continue;
     // 重なっているときは、選んでいる部品 → 枠の中に触れた小さい部品 → 枠が近い部品の順
     const off = Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
-    const score = b.key === hudEditor.sel ? -1 : off > 0 ? 1e6 + off : b.w * b.h + (b.key === 'wname' ? 1e5 : 0);      // 武器の名前は、ほかの部品と重なっていれば後回し
+    const score = b.key === hudEditor.sel ? -1 : off > 0 ? 1e6 + off : b.w * b.h + (b.key === 'wname' || b.key === 'foe_wname' ? 1e5 : 0);      // 武器の名前は、ほかの部品と重なっていれば後回し
     if (score < bestScore) { best = b; bestScore = score; }
   }
   return best;
@@ -326,11 +426,9 @@ function syncHudEditUi() {
   for (const b of host.children) {
     b.className = `viewer-chip${b.dataset.part === E.sel ? ' on' : ''}${over[b.dataset.part] ? ' edited' : ''}`;
     b.textContent = hudEditLabel(b.dataset.part);
-    if (b.dataset.part === E.sel && b.scrollIntoView) {
-      const r = b.offsetLeft - host.offsetLeft;
-      if (r < host.scrollLeft || r + b.offsetWidth > host.scrollLeft + host.clientWidth) host.scrollLeft = r - 40;
-    }
+    if (b.dataset.part === E.sel) scrollHudEditChip(host, b);
   }
+  buildHudEditWeaponChips();
   hudEditEl('hudEditUndoBtn').disabled = !E.undo.length;
   hudEditEl('hudEditResetBtn').disabled = !over[E.sel];
   hudEditEl('hudEditResetAllBtn').disabled = !Object.keys(over).length;

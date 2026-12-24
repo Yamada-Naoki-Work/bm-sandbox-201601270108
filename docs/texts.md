@@ -1045,6 +1045,13 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_shield_label | 文字 SHIELD | Word SHIELD |
 | hudedit.p_armor_label | 文字 ARMOR | Word ARMOR |
 | hudedit.p_wname | 武器の名前 | Weapon names |
+| hudedit.p_foe_name | 敵の名前 | Enemy name |
+| hudedit.p_foe_wname | 敵の武器の名前 | Enemy weapon names |
+| hudedit.p_cover | カバー射撃の文字 | Cover shot text |
+| hudedit.w_active | 使用中 | In use |
+| hudedit.w_all | 全部 | All |
+| hudedit.w_left | 左 | L |
+| hudedit.w_right | 右 | R |
 | hudedit.p_compass | コンパス | Compass |
 | hudedit.p_toast | 行動の通知 | Action notice |
 | hudedit.p_comms | 通話 | Radio |

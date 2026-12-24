@@ -1,3 +1,7 @@
+Ver.1.02.00390.20261225_02-34-16
+- HUD editor: added the enemy name, enemy weapon names and SHOOT FROM COVER text as movable parts (shown as samples while selected). Weapon displays can now be checked one weapon at a time; the mech switches to that weapon while you look, and your loadout comes back when you close the editor.
+- The size of the enemy weapon names is now set separately from your own weapon names.
+
 Ver.1.02.00389.20261225_02-20-29
 - Fixed: starting the game right after an update could mix old and new files, which left the screen black, or restart the page in the middle of loading. The latest version is now checked before the game files are read.
 - Loading: all game files are fetched in parallel with a percentage; a file that stops responding is cut off and retried, and if loading still fails the menu says so and can be tapped to reload.
