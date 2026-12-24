@@ -9,6 +9,7 @@
 //      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
 //  - 0 になると、SHIELD_PULSE_DELAY 秒で縮んでからパルスを放つ。当たりの半径の SHIELD_PULSE_RADIUS_MUL 倍の球に触れた、
 //      本人以外の全ユニット（敵味方を問わない）にダメージと吹き飛ばし。判定はホスト・一人プレイだけ
+//  - 安定射撃モードの固定中は、正面だけの盾になる（11i-shield-guard.js）
 //  - 対人VS: 計算と回復はホストだけ。参加側はスナップショットの値を使う（15b-net-match.js）。演出は値の変化から両方で出す
 // 数値は docs/mech-params.md の「シールドとアーマー」
 // 主な定義: resetMechDefense, getUnitHitRadius, resolveMechDamage, updateMechShields, releaseShieldPulse, getShieldColor, disposeMechShieldFx
@@ -41,20 +42,22 @@ function getArmorDirectionMul(m, dir) {
 }
 
 // 受けたダメージをシールドとアーマーに分ける。kind: 'bullet'（弾の直撃）・'melee'（ブレード）・'blast'（爆発）・'crash'（衝突）
-//   返り値 { armor: アーマーに通るダメージ, shield: シールドで受けたか, mul: 方向の倍率 }
-function resolveMechDamage(m, dmg, kind, dir) {
+//   guard: 正面の盾の状態（getShieldGuard）。衝撃でアンカーが外れることがあるので、衝撃を当てる前に調べて渡す
+//   返り値 { armor: アーマーに通るダメージ, shield: シールドで受けたか, taken: シールドが受けたダメージ, mul: 方向の倍率 }
+function resolveMechDamage(m, dmg, kind, dir, guard = getShieldGuard(m, dir)) {
   const host = !netIsClient();
   if (host && dmg > 0) m.shieldDelay = MECH_PARAMS.SHIELD_REGEN_DELAY;
-  if (kind !== 'melee' && m.shield > 0) {
+  if (kind !== 'melee' && m.shield > 0 && guard !== 'OPEN') {
+    const taken = guard === 'FRONT' ? dmg * (1 - MECH_PARAMS.SHIELD_GUARD_CUT) : dmg;
     if (host) {
-      m.shield = Math.max(0, m.shield - dmg);
+      m.shield = Math.max(0, m.shield - taken);
       if (m.shield <= 0) m.shieldPulse = SHIELD_PULSE_DELAY;
     }
     noteShieldHit(m, dir);
-    return { armor: 0, shield: true, mul: 1 };
+    return { armor: 0, shield: true, taken, mul: 1 };
   }
   const mul = kind === 'bullet' || kind === 'melee' ? getArmorDirectionMul(m, dir) : 1;
-  return { armor: dmg * mul, shield: false, mul };
+  return { armor: dmg * mul, shield: false, taken: 0, mul };
 }
 
 // ---- 割れたときのパルス ----
@@ -263,6 +266,7 @@ function updateMechShieldFx(m, dt) {
   const fx = getMechShieldFx(m);
   if (m.isDestroyed) {
     fx.prev = 0; fx.flash = 0; fx.regen = 0; fx.spot = 0;
+    updateShieldGuardFx(m, fx, false, 0, dt);
     if (fx.pulse >= 0) { updateShieldPulseFx(m, fx, dt); return; }   // 割れた直後に撃破されても、パルスは最後まで出す
     fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
     return;
@@ -281,6 +285,7 @@ function updateMechShieldFx(m, dt) {
     }
   }
   fx.prev = m.shield;
+  const guard = updateShieldGuardFx(m, fx, isStableBurstEngaged(m) && m.shield > 0 && fx.pulse < 0, Math.max(fx.flash / SHIELD_FLASH_TIME, 0.5 * fx.regen / SHIELD_REGEN_FADE), dt);
   if (fx.pulse >= 0) { fx.flash = fx.spot = 0; updateShieldPulseFx(m, fx, dt); return; }
   fx.wave.visible = false;
   const r = MECH_PARAMS.SHIELD_RADIUS;
@@ -288,17 +293,18 @@ function updateMechShieldFx(m, dt) {
   const f = fx.flash / SHIELD_FLASH_TIME;
   const own = m.isLocal ? SHIELD_LOCAL_ALPHA_MUL : 1;
   const alpha = own * Math.max(SHIELD_FLASH_ALPHA * f, SHIELD_REGEN_ALPHA * Math.min(1, fx.regen / SHIELD_REGEN_FADE));
-  fx.ball.visible = alpha > 0.005;
+  fx.ball.visible = alpha > 0.005 && !guard;      // 正面の盾が出ているあいだは、全周の球は出さない
   fx.glow.visible = fx.spot > 0;
   if (!fx.ball.visible && !fx.glow.visible) return;
-  const color = getShieldColor(ratio);
+  const color = guard ? _shieldColor.set(bmHex(SHIELD_GUARD_FX.color)) : getShieldColor(ratio);
   const size = r * 2 * (1 + 0.05 * f);
   fx.ball.position.set(cx, cy, cz);
   fx.ball.scale.set(size, size, 1);
   fx.ball.material.color.copy(color);
   fx.ball.material.opacity = alpha;
   const g = fx.spot / SHIELD_FLASH_TIME;
-  fx.glow.position.set(cx + fx.dir.x * r * 0.95, cy, cz + fx.dir.z * r * 0.95);
+  const gr = r * (guard ? SHIELD_GUARD_FX.size : 0.95);
+  fx.glow.position.set(cx + fx.dir.x * gr, cy, cz + fx.dir.z * gr);
   fx.glow.scale.set(r * (0.75 + (1 - g) * 0.6), r * (0.75 + (1 - g) * 0.6), 1);
   fx.glow.material.color.copy(color);
   fx.glow.material.opacity = g * own;
@@ -308,6 +314,7 @@ function updateMechShieldFx(m, dt) {
 function disposeMechShieldFx(m) {
   const fx = m.shieldFx;
   if (!fx) return;
+  disposeShieldGuardFx(fx);
   for (const sp of [fx.ball, fx.glow, fx.wave]) { scene.remove(sp); sp.material.dispose(); }
   m.shieldFx = null;
 }

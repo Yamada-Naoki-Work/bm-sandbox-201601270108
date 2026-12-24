@@ -3843,7 +3843,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00380.20261225_00-14-30</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00381.20261225_00-21-01</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4704,6 +4704,7 @@ const BM_TEXTS = {
     'viewer.e_grenade': '榴弾（発射から爆発まで）',
     'viewer.e_hit_sparks': '被弾の火花',
     'viewer.e_shield_break': 'シールド消失',
+    'viewer.e_shield_guard': '正面シールドの展開',
     'viewer.e_shield_hit': 'シールドの被弾',
     'viewer.e_shield_regen': 'シールドの回復',
     'viewer.e_shot_ar': 'アサルトライフル',
@@ -5600,6 +5601,7 @@ const BM_TEXTS = {
     'viewer.e_grenade': 'Grenade (launch to blast)',
     'viewer.e_hit_sparks': 'Hit sparks',
     'viewer.e_shield_break': 'Shield down',
+    'viewer.e_shield_guard': 'Front shield deploy',
     'viewer.e_shield_hit': 'Shield hit',
     'viewer.e_shield_regen': 'Shield recovery',
     'viewer.e_shot_ar': 'Assault rifle',
@@ -5758,7 +5760,7 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
@@ -6287,6 +6289,8 @@ const MECH_PARAMS = {
   SHIELD_RADIUS: 2,
   SHIELD_REGEN_DELAY: 4,
   SHIELD_REGEN_TIME: 1.5,
+  SHIELD_GUARD_ANGLE: 45,
+  SHIELD_GUARD_CUT: 0.666,
   SHIELD_PULSE_RADIUS_MUL: 2,
   SHIELD_PULSE_DAMAGE: 100,
   SHIELD_PULSE_KNOCK: 4,
@@ -6397,6 +6401,8 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_RADIUS', label: 'シールドの半径（m、機体の動きが収まる大きさ）' },
     { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
     { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' },
+    { key: 'SHIELD_GUARD_ANGLE', label: '安定射撃モード: 盾が効く範囲（正面から上下左右の角度）' },
+    { key: 'SHIELD_GUARD_CUT', label: '安定射撃モード: 盾が減らすダメージの割合' },
     { key: 'SHIELD_PULSE_RADIUS_MUL', label: '割れたときのパルスの半径（シールドの当たりの半径の何倍）' },
     { key: 'SHIELD_PULSE_DAMAGE', label: 'パルスのダメージ' },
     { key: 'SHIELD_PULSE_KNOCK', label: 'パルスで吹き飛ぶ距離のめやす（m、止まっているとき）' }
@@ -29894,7 +29900,7 @@ const HRAESVELGR_BODY_DATA = {
 //  姿勢の値 P:
 //    pel [x,y,z] 腰の位置（まっすぐ立った骨の位置からのずれ）  yaw pit rol 腰の向き・前傾・横の傾き
 //    lean twist side 上体の前傾・ひねり・横曲げ  head hyaw 頭の上下・左右
-//    L/R: { x,y,z 足首の位置, yaw 足の向き, pit つま先の上下, rol 足裏の傾き, heel かかとを上げる角度, toe つま先を上げる角度, kyaw 膝の向き }
+//    L/R: { x,y,z 足首の位置, yaw 足の向き, pit つま先の上下, rol 足裏の傾き, heel かかとを上げる角度, toe つま先を上げる角度, kyaw 膝の向き, syaw 膝から先の向き（省くと kyaw と同じ） }
 //    AL/AR: [上腕を外へ, 上腕を上へ, 前腕を外へ, 前腕を上へ]
 // 主な定義: FRAME_KK, FRAME_LEG_MAX, solveFramePose
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -29975,7 +29981,7 @@ function solveFrameLeg(O, P, s, q, RP) {
   const RPi = Q[2].copy(RP).invert(), ky = (q.kyaw === undefined ? q.yaw || 0 : q.kyaw) * RD;
   const l0 = T[1].set(Math.cos(ky), Math.sin(ky), 0).applyQuaternion(RP);
   let be = 0, D = 0, d = 0, hk = 0;
-  const H1 = T[2], vh = T[3], l = T[4], K1 = T[5], u = T[6], t = T[7];
+  const H1 = T[2], vh = T[3], l = T[4], K1 = T[5], u = T[6], t = T[7], ls = T[14];
   for (let i = 0; i < 12; i++) {     // 股が横へ開くと付け根も動く。つり合う角度を求める
     fsHip(P, RP, s, be, H1);
     vh.subVectors(A1, H1); D = vh.length(); vh.multiplyScalar(1 / D);
@@ -29991,12 +29997,17 @@ function solveFrameLeg(O, P, s, q, RP) {
   u.subVectors(A1, K1).normalize();
   const al = Math.acos(Math.max(-1, Math.min(1, (LS * LS + d * d - LL * LL) / (2 * LS * d))));
   const J1 = T[8].copy(K1).addScaledVector(u, Math.cos(al) * LS).addScaledVector(t.crossVectors(l, u), Math.sin(al) * LS);
+  // 膝から先だけを、膝と足首を結ぶ線のまわりに回す（膝の開きと足の場所は変わらない）
+  if (q.syaw !== undefined && Math.abs(q.syaw * RD - ky) > 1e-4) {
+    const tw = FS.Q[13].setFromAxisAngle(u, ky - q.syaw * RD);
+    J1.sub(K1).applyQuaternion(tw).add(K1); ls.copy(l).applyQuaternion(tw);
+  } else ls.copy(l);
   W['hip' + e].copy(RP).multiply(fsRot(Q[3], Y, be));
   const td = T[9].subVectors(K1, H1), ts = T[10].subVectors(J1, K1), tc = T[11].subVectors(A1, J1);
   fsAlign(W['thigh' + e], d0[0], td, T[12].set(1, 0, 0).applyQuaternion(W['hip' + e]));
   fsAlign(W['thigh_twist' + e], d0[0], td, l);
-  fsAlign(W['shin' + e], d0[1], ts, l);
-  fsAlign(W['calf' + e], d0[2], tc, l);
+  fsAlign(W['shin' + e], d0[1], ts, ls);
+  fsAlign(W['calf' + e], d0[2], tc, ls);
   W['foot' + e].copy(qf); W['ball' + e].copy(qt);
   // パイロットの脚（機体の角度 = 基準 + 1.3×差）
   const th = T[12].copy(td).normalize().applyQuaternion(RPi), kn = td.angleTo(T[13].subVectors(A1, K1)) / RD;
@@ -30940,6 +30951,7 @@ const FRAME_FLIP_FROM = FRAME_CH.map((k, i) => (/^[LR]/.test(k) ? FC[(k[0] === '
 function flipFramePose(a) { return a.map((_, i) => a[FRAME_FLIP_FROM[i]] * FRAME_FLIP_SIGN[i]); }
 
 // ---------------------------------------------------------------- ポーズ
+const FRAME_ANCHOR_LEG = { knee: 20, toe: 12 };      // 安定射撃の脚: 膝を外へ開く角度（膝から先に対して）・つま先を外へ向ける角度（度）
 const FRAME_POSES = (() => {
   const P = {};
   // 基本: 足を大きく開いた中腰。左足がやや前、つま先は外、上体は前のめり、両腕は腰の外で構える
@@ -30970,8 +30982,8 @@ const FRAME_POSES = (() => {
   D('FLY_R', { pel: [0, 0, -0.32], yaw: -14, pit: 14, lean: 30, twist: 12, side: 14, head: -42, tr: -27, L: { x: 0.58, y: 0.18, z: 0.08, yaw: 14, pit: 40 }, R: { x: -0.34, y: -0.22, z: 0.13, yaw: -18, pit: 14 }, AL: [60, -26, 34, -4], AR: [20, -40, 0, -14] });
   // 着地: 両足を前後左右へ開き、腰を膝より低く落として受け止める。上体を伏せ、左手は床の近くへ
   D('LAND', { pel: [0, 0.05, -0.66], yaw: -14, pit: 24, lean: 50, twist: 10, head: -66, L: { x: 0.60, y: -0.44, yaw: 30 }, R: { x: -0.66, y: 0.40, yaw: -44, heel: 16 }, AL: [54, -76, 32, -62], AR: [66, -58, 44, -36] });
-  // 安定射撃: さらに広く低く、足を外へ踏ん張る
-  D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: 34 }, R: { x: -0.60, y: 0.12, yaw: -38 }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
+  // 安定射撃: さらに広く低く踏ん張る。膝は外へ開いたまま、膝から先とつま先は機体の正面寄りへ向ける（FRAME_ANCHOR_LEG）
+  D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: FRAME_ANCHOR_LEG.toe }, R: { x: -0.60, y: 0.12, yaw: -FRAME_ANCHOR_LEG.toe }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
   // カバー: 左肩の後ろを壁に押し付け、右足で突っ張る。体は壁に沿って横を向き、上体を伏せて低く待つ（_M は右肩）。COVER_S は腕を出して撃つあいだ（上体を起こす）
   D('COVER', { pel: [0.06, 0.05, -0.76], yaw: 0, pit: 18, rol: 7, lean: 36, twist: 0, side: -3, head: -52, L: { x: 0.56, y: -0.48, yaw: 30 }, R: { x: -0.64, y: 0.48, yaw: -36, heel: 46 }, AL: [4, -40, 0, 6], AR: [18, -40, 8, 8] });
   D('COVER_S', { pel: [0.06, 0.05, -0.80], pit: 6, lean: 18 }, P.COVER);
@@ -31017,6 +31029,7 @@ const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.74, keep: 0.8,
 // 接地の決まり（全部の動きに共通）: 床にある足は足裏を床と平行にし（かかとを上げるときは、つま先を床に残す）、足のどこも床より下へ入れない。
 // 足首の高さが from 以下なら床にある、to 以上なら浮いているとみなす（模型の単位）。間はなめらかにつなぐ。確認はテスト項目90
 const FRAME_CONTACT = { from: 0.02, to: 0.12, rate: 30, sole: [[-0.05, -0.406], [0.05, -0.406], [-0.095, -0.10], [0.095, -0.10], [-0.055, 0.156], [0.055, 0.156]] };   // sole: 足裏の角 [横, 足首から前後（後ろ+）]
+const FRAME_KNEE_MAX = 41;             // 膝の内側の角の限界（度）
 const FRAME_ORIGIN = [0, 0, 0];
 const FRAME_GUN_OUT = 12;              // 銃を付けた腕を外へ張り出す角度（度）
 const FRAME_GUN_OUT_LOW = 16;          // 安定射撃・カバーで、さらに張り出す角度（度）
@@ -31496,7 +31509,8 @@ function poseFrameBody(rig, m, air, dt) {
     const z = Math.max(0, p[FC[a + 'z']]), on = mo.ground * (1 - fSmooth((z - FRAME_CONTACT.from) / (FRAME_CONTACT.to - FRAME_CONTACT.from)));
     q.pit *= 1 - on; q.rol *= 1 - on; q.toe *= 1 - on;
     q.z = mo.g[a] - high + Math.max(FRAME_FOOT_Z + z + high, getFrameSoleDepth(q));
-    q.kyaw = q.yaw * 0.8;
+    q.kyaw = q.syaw = q.yaw * 0.8;
+    q.kyaw += (a === 'L' ? 1 : -1) * FRAME_ANCHOR_LEG.knee * mo.w.alert;
     for (let i = 0; i < 4; i++) P['A' + a][i] = p[FC[a + 'a0'] + i];
   }
   // 脚は限界（膝41°・飛節42°）より伸ばさず、折り切りもしない。解いた結果で確かめ、地上なら腰を上下し、空中なら足を股との線の上で動かす
@@ -31507,6 +31521,8 @@ function poseFrameBody(rig, m, air, dt) {
     let over = 0, under = 0;
     for (const s of [1, -1]) {
       const D = O.leg[s > 0 ? 'L' : 'R'].reach, q = s > 0 ? P.L : P.R, far = D - FRAME_LEG_MAX * 0.998, near = FRAME_LEG_MIN - D;
+      const knee = O.leg[s > 0 ? 'L' : 'R'].knee - FRAME_KNEE_MAX;      // 膝から先を回すと、同じ距離でも膝が開く。その分も腰を下げて守る
+      if (!fly && q.kyaw !== q.syaw && knee > 0.1) over = Math.max(over, knee * 0.006);
       if (far < 0.001 && near < 0.001) continue;
       if (fly) { const h = fsHip(P, RP, s, 0, FS.T[2]), k = (far > 0 ? FRAME_LEG_MAX * 0.985 : FRAME_LEG_MIN + 0.006) / D; q.x = h.x + (q.x - h.x) * k; q.y = h.y + (q.y - h.y) * k; q.z = h.z + (q.z - h.z) * k; over = 1; } else { over = Math.max(over, far); under = Math.max(under, near); }
     }
@@ -36570,10 +36586,11 @@ function applyAimSetbackOnHit(m, impactForce) {
 function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
+  const guard = enemy.mech ? getShieldGuard(enemy.mech, impulseDir) : 'NONE';      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
   if (!enemy.dummy) applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
   if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
-  const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir) : null;
-  if (def && !def.shield) dmg = def.armor;
+  const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir, guard) : null;
+  if (def) dmg = def.shield ? def.taken : def.armor;
   const armorDmg = def && def.shield ? 0 : dmg;
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
@@ -36621,13 +36638,14 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
     const ent = enemies.find((u) => u.mech === attack.mech);
     if (ent && ent.profile) playerLastHit = { entity: ent, weapon: attack.weapon, t: simTime };
   }
+  const guard = getShieldGuard(mech, impulseDir);      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
-  const def = resolveMechDamage(mech, dmg, kind, impulseDir);
+  const def = resolveMechDamage(mech, dmg, kind, impulseDir, guard);
   const actual = def.armor;   // アーマーに通るダメージ（シールドで受けたら 0）
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
-  netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
+  netLogEv('D', 'S', netR(def.shield ? def.taken : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
   if (actual > 0) triggerArmorDamageEffect();
   noteIdolPlayerHit(def, sourceWorldPos, kind);   // 相棒の通話（16j-idol-calls.js）
   playMechSound('hurt', mech);
@@ -38798,6 +38816,7 @@ function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
 //      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
 //  - 0 になると、SHIELD_PULSE_DELAY 秒で縮んでからパルスを放つ。当たりの半径の SHIELD_PULSE_RADIUS_MUL 倍の球に触れた、
 //      本人以外の全ユニット（敵味方を問わない）にダメージと吹き飛ばし。判定はホスト・一人プレイだけ
+//  - 安定射撃モードの固定中は、正面だけの盾になる（11i-shield-guard.js）
 //  - 対人VS: 計算と回復はホストだけ。参加側はスナップショットの値を使う（15b-net-match.js）。演出は値の変化から両方で出す
 // 数値は docs/mech-params.md の「シールドとアーマー」
 // 主な定義: resetMechDefense, getUnitHitRadius, resolveMechDamage, updateMechShields, releaseShieldPulse, getShieldColor, disposeMechShieldFx
@@ -38830,20 +38849,22 @@ function getArmorDirectionMul(m, dir) {
 }
 
 // 受けたダメージをシールドとアーマーに分ける。kind: 'bullet'（弾の直撃）・'melee'（ブレード）・'blast'（爆発）・'crash'（衝突）
-//   返り値 { armor: アーマーに通るダメージ, shield: シールドで受けたか, mul: 方向の倍率 }
-function resolveMechDamage(m, dmg, kind, dir) {
+//   guard: 正面の盾の状態（getShieldGuard）。衝撃でアンカーが外れることがあるので、衝撃を当てる前に調べて渡す
+//   返り値 { armor: アーマーに通るダメージ, shield: シールドで受けたか, taken: シールドが受けたダメージ, mul: 方向の倍率 }
+function resolveMechDamage(m, dmg, kind, dir, guard = getShieldGuard(m, dir)) {
   const host = !netIsClient();
   if (host && dmg > 0) m.shieldDelay = MECH_PARAMS.SHIELD_REGEN_DELAY;
-  if (kind !== 'melee' && m.shield > 0) {
+  if (kind !== 'melee' && m.shield > 0 && guard !== 'OPEN') {
+    const taken = guard === 'FRONT' ? dmg * (1 - MECH_PARAMS.SHIELD_GUARD_CUT) : dmg;
     if (host) {
-      m.shield = Math.max(0, m.shield - dmg);
+      m.shield = Math.max(0, m.shield - taken);
       if (m.shield <= 0) m.shieldPulse = SHIELD_PULSE_DELAY;
     }
     noteShieldHit(m, dir);
-    return { armor: 0, shield: true, mul: 1 };
+    return { armor: 0, shield: true, taken, mul: 1 };
   }
   const mul = kind === 'bullet' || kind === 'melee' ? getArmorDirectionMul(m, dir) : 1;
-  return { armor: dmg * mul, shield: false, mul };
+  return { armor: dmg * mul, shield: false, taken: 0, mul };
 }
 
 // ---- 割れたときのパルス ----
@@ -39052,6 +39073,7 @@ function updateMechShieldFx(m, dt) {
   const fx = getMechShieldFx(m);
   if (m.isDestroyed) {
     fx.prev = 0; fx.flash = 0; fx.regen = 0; fx.spot = 0;
+    updateShieldGuardFx(m, fx, false, 0, dt);
     if (fx.pulse >= 0) { updateShieldPulseFx(m, fx, dt); return; }   // 割れた直後に撃破されても、パルスは最後まで出す
     fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
     return;
@@ -39070,6 +39092,7 @@ function updateMechShieldFx(m, dt) {
     }
   }
   fx.prev = m.shield;
+  const guard = updateShieldGuardFx(m, fx, isStableBurstEngaged(m) && m.shield > 0 && fx.pulse < 0, Math.max(fx.flash / SHIELD_FLASH_TIME, 0.5 * fx.regen / SHIELD_REGEN_FADE), dt);
   if (fx.pulse >= 0) { fx.flash = fx.spot = 0; updateShieldPulseFx(m, fx, dt); return; }
   fx.wave.visible = false;
   const r = MECH_PARAMS.SHIELD_RADIUS;
@@ -39077,17 +39100,18 @@ function updateMechShieldFx(m, dt) {
   const f = fx.flash / SHIELD_FLASH_TIME;
   const own = m.isLocal ? SHIELD_LOCAL_ALPHA_MUL : 1;
   const alpha = own * Math.max(SHIELD_FLASH_ALPHA * f, SHIELD_REGEN_ALPHA * Math.min(1, fx.regen / SHIELD_REGEN_FADE));
-  fx.ball.visible = alpha > 0.005;
+  fx.ball.visible = alpha > 0.005 && !guard;      // 正面の盾が出ているあいだは、全周の球は出さない
   fx.glow.visible = fx.spot > 0;
   if (!fx.ball.visible && !fx.glow.visible) return;
-  const color = getShieldColor(ratio);
+  const color = guard ? _shieldColor.set(bmHex(SHIELD_GUARD_FX.color)) : getShieldColor(ratio);
   const size = r * 2 * (1 + 0.05 * f);
   fx.ball.position.set(cx, cy, cz);
   fx.ball.scale.set(size, size, 1);
   fx.ball.material.color.copy(color);
   fx.ball.material.opacity = alpha;
   const g = fx.spot / SHIELD_FLASH_TIME;
-  fx.glow.position.set(cx + fx.dir.x * r * 0.95, cy, cz + fx.dir.z * r * 0.95);
+  const gr = r * (guard ? SHIELD_GUARD_FX.size : 0.95);
+  fx.glow.position.set(cx + fx.dir.x * gr, cy, cz + fx.dir.z * gr);
   fx.glow.scale.set(r * (0.75 + (1 - g) * 0.6), r * (0.75 + (1 - g) * 0.6), 1);
   fx.glow.material.color.copy(color);
   fx.glow.material.opacity = g * own;
@@ -39097,6 +39121,7 @@ function updateMechShieldFx(m, dt) {
 function disposeMechShieldFx(m) {
   const fx = m.shieldFx;
   if (!fx) return;
+  disposeShieldGuardFx(fx);
   for (const sp of [fx.ball, fx.glow, fx.wave]) { scene.remove(sp); sp.material.dispose(); }
   m.shieldFx = null;
 }
@@ -39259,6 +39284,139 @@ function getMeleeArmSwing(m, arm) {
   if (!a || a.arm !== arm || a.off) return 0;
   const x = (a.t - 0.30) / 0.36;
   return x > 0 && x < 1 ? Math.sin(x * Math.PI) : 0;
+}
+
+// ============================================================================
+// 11i-shield-guard.js
+// 安定射撃モードの正面シールド: シールドを照準の正面だけに集めて、受けるダメージを減らす
+//  - 固定中（ANCHORED）だけ。照準の向き（上半身。左右も上下も）から上下左右 SHIELD_GUARD_ANGLE 度の範囲で受けた分は、
+//      SHIELD_GUARD_CUT の割合だけ減らしてシールドで受ける。範囲の外と、向きの無いダメージ（衝突）は、シールドを通り抜けてアーマーに当たる
+//  - 弾は飛んできた向き（上下も）で、爆発は水平の向きだけで決める（足元で爆発した榴弾も、正面で起きたものは防ぐ）
+//  - ブレード・杭は、今までどおりシールドを無視する。カバー中は今までの全周のシールドのまま
+//  - 判定はホスト・一人プレイ。見た目（金色の盾が開く）は状態から出すので、対人VS の両端末で出る
+// 数値は docs/mech-params.md の「シールドとアーマー」
+// 主な定義: getShieldGuard, updateShieldGuardFx, disposeShieldGuardFx
+// ============================================================================
+'use strict';
+
+// 'NONE'（ふだんの全周のシールド）・'FRONT'（正面の盾で受ける）・'OPEN'（盾の外）
+// dir: 弾・爆風の進む向き（水平の単位ベクトル）。弾は dir.rise に、水平に 1 進むあいだに上がる量を入れておく
+function getShieldGuard(m, dir) {
+  if (!isStableBurstAnchored(m)) return 'NONE';
+  const h = dir ? Math.hypot(dir.x, dir.z) : 0;
+  if (h < 1e-6) return 'OPEN';
+  const s = Math.sin(m.yaw), c = Math.cos(m.yaw), sx = -dir.x / h, sz = -dir.z / h;   // s: 撃たれた側への向き
+  let f = -sx * s - sz * c, up = 0;
+  const side = sx * c - sz * s;
+  if (Number.isFinite(dir.rise)) {
+    const e = -(m.pitch || 0), y = -dir.rise, f0 = f;
+    f = f0 * Math.cos(e) + y * Math.sin(e);
+    up = y * Math.cos(e) - f0 * Math.sin(e);
+  }
+  const lim = THREE.MathUtils.degToRad(MECH_PARAMS.SHIELD_GUARD_ANGLE) + 1e-6;
+  return Math.abs(Math.atan2(side, f)) <= lim && Math.abs(Math.atan2(up, f)) <= lim ? 'FRONT' : 'OPEN';
+}
+
+// ---------------------------------------------------------------- 見た目
+const SHIELD_GUARD_FX = {
+  color: 'amber-400', hot: 'yellow-200',
+  size: 1.3,                 // 盾の球の半径（シールドの半径の何倍）。銃より内側で、体の前に出る大きさ
+  wide: 0.16, tall: [0.1, 0.3],   // 展開: 横に開ききる時刻、縦に開き始める・開ききる時刻（秒）
+  flash: 0.55,               // 展開の輝きが引くまで（秒）
+  hold: 0.26, hit: 0.95,     // 開いているあいだの濃さ・受けた瞬間の濃さ
+  close: 0.16,               // 閉じるまで（秒）
+  ring: 0.34                 // 開ききったときに広がる輪の時間（秒）
+};
+const SHIELD_GUARD_SEG = 14;
+let shieldGuardTexture = null;
+function getShieldGuardTexture() {
+  if (shieldGuardTexture) return shieldGuardTexture;
+  const N = 512, c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = c.height = N;
+  const gr = g.createRadialGradient(N / 2, N / 2, N * 0.1, N / 2, N / 2, N * 0.72);
+  gr.addColorStop(0, 'rgba(255,255,255,0.05)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.16)'); gr.addColorStop(1, 'rgba(255,255,255,0.5)');
+  g.fillStyle = gr; g.fillRect(0, 0, N, N);
+  g.lineWidth = 2.5; g.strokeStyle = 'rgba(255,255,255,0.5)';
+  const s = 32, w = s * Math.sqrt(3);
+  for (let row = -1; row * s * 1.5 < N + s; row++) for (let col = -1; col * w < N + w; col++) {
+    const x = col * w + (row & 1 ? w / 2 : 0), y = row * s * 1.5;
+    g.beginPath();
+    for (let k = 0; k < 6; k++) g[k ? 'lineTo' : 'moveTo'](x + s * Math.sin(Math.PI / 3 * k), y + s * Math.cos(Math.PI / 3 * k));
+    g.closePath(); g.stroke();
+  }
+  // 縁取りと、四隅の太いかぎ
+  g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 7; g.strokeRect(5, 5, N - 10, N - 10);
+  g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 20;
+  for (const [x, y, a, b] of [[10, 10, 1, 1], [N - 10, 10, -1, 1], [10, N - 10, 1, -1], [N - 10, N - 10, -1, -1]]) { g.beginPath(); g.moveTo(x + a * 84, y); g.lineTo(x, y); g.lineTo(x, y + b * 84); g.stroke(); }
+  return (shieldGuardTexture = new THREE.CanvasTexture(c));
+}
+function createShieldGuardFx() {
+  const geo = new THREE.PlaneGeometry(2, 2, SHIELD_GUARD_SEG, SHIELD_GUARD_SEG);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: getShieldGuardTexture(), color: bmHex(SHIELD_GUARD_FX.color), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
+  mesh.rotation.order = 'YXZ';
+  mesh.renderOrder = 5;
+  mesh.frustumCulled = false;
+  const make = (map) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: bmHex(SHIELD_GUARD_FX.color), transparent: true, opacity: 0, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending }));
+    sp.renderOrder = 5; sp.visible = false;
+    return sp;
+  };
+  const ring = make(getSonicBoomTexture()), glow = make(shieldSpotTexture);   // 広がる輪・展開の瞬間の輝き（地面で切れないよう、奥行きは見ない）
+  mesh.visible = false;
+  scene.add(mesh, ring, glow);
+  return { mesh, ring, glow, uv: Float32Array.from(geo.attributes.position.array), t: -1, k: 0, shape: '' };
+}
+// 盾の形: 中心から見て左右・上下に ±（角度 × 開き具合）の、球の一部
+function shapeShieldGuard(G, wide, tall) {
+  const key = wide.toFixed(3) + tall.toFixed(3);
+  if (G.shape === key) return;
+  G.shape = key;
+  const A = THREE.MathUtils.degToRad(Math.min(80, MECH_PARAMS.SHIELD_GUARD_ANGLE)), p = G.mesh.geometry.attributes.position, R = MECH_PARAMS.SHIELD_RADIUS * SHIELD_GUARD_FX.size;
+  for (let i = 0; i < p.count; i++) {
+    const x = Math.tan(G.uv[i * 3] * A * wide), y = Math.tan(G.uv[i * 3 + 1] * A * tall), l = R / Math.hypot(x, y, 1);
+    p.setXYZ(i, x * l, y * l, -l);
+  }
+  p.needsUpdate = true;
+}
+// 1刻みごと（11g の updateMechShieldFx から）。on: 盾を出しているか。glow: 受けた・回復中の明るさ（0〜1）。盾が出ていれば true
+function updateShieldGuardFx(m, fx, on, glow, dt) {
+  const F = SHIELD_GUARD_FX;
+  if (!fx.guard) { if (!on) return false; fx.guard = createShieldGuardFx(); }
+  const G = fx.guard, ease = (x) => 1 - Math.pow(1 - THREE.MathUtils.clamp(x, 0, 1), 3);
+  if (on) { if (G.t < 0) G.t = 0; else G.t += dt; G.k = 1; }
+  else { G.k = m.isDestroyed || fx.pulse >= 0 ? 0 : Math.max(0, G.k - dt / F.close); if (G.k <= 0) { G.t = -1; G.mesh.visible = G.ring.visible = G.glow.visible = false; return false; } }
+  const own = m.isLocal ? SHIELD_LOCAL_ALPHA_MUL : 1, tall = ease((G.t - F.tall[0]) / (F.tall[1] - F.tall[0])), f = Math.max(0, 1 - G.t / F.flash);
+  shapeShieldGuard(G, Math.max(0.02, ease(G.t / F.wide)) * (0.4 + 0.6 * G.k), Math.max(0.03, tall) * G.k + 0.001);
+  G.mesh.position.copy(getShieldCenter(m));
+  G.mesh.rotation.set(-(m.pitch || 0), m.yaw, 0);
+  G.mesh.visible = true;
+  G.mesh.material.color.set(bmHex(F.color)).lerp(_shieldGuardHot, Math.max(f, glow * 0.7));
+  G.mesh.material.opacity = own * G.k * Math.max(F.hold, f, F.hit * glow);
+  // 開ききった瞬間に、正面へ輪が広がる
+  const u = (G.t - F.tall[1] * 0.7) / F.ring;
+  G.ring.visible = on && u > 0 && u < 1;
+  G.glow.visible = on && f > 0;
+  G.ring.position.set(0, 0, -MECH_PARAMS.SHIELD_RADIUS * F.size).applyEuler(G.mesh.rotation).add(G.mesh.position);
+  G.glow.position.copy(G.ring.position);
+  if (G.glow.visible) {
+    const d = MECH_PARAMS.SHIELD_RADIUS * (2 + 2.4 * ease(G.t / F.tall[1]));
+    G.glow.scale.set(d * 1.25, d, 1);
+    G.glow.material.opacity = own * 0.8 * f * f;
+  }
+  if (G.ring.visible) {
+    const R = MECH_PARAMS.SHIELD_RADIUS, d = 2 * R * (0.7 + 1.5 * ease(u));
+    G.ring.scale.set(d, d, 1);
+    G.ring.material.opacity = own * (1 - u) * (1 - u);
+  }
+  return true;
+}
+const _shieldGuardHot = new THREE.Color(bmHex(SHIELD_GUARD_FX.hot));
+function disposeShieldGuardFx(fx) {
+  const G = fx.guard;
+  if (!G) return;
+  scene.remove(G.mesh); scene.remove(G.ring); scene.remove(G.glow); G.glow.material.dispose();
+  G.mesh.geometry.dispose(); G.mesh.material.dispose(); G.ring.material.dispose();
+  fx.guard = null;
 }
 
 // ============================================================================
@@ -40707,7 +40865,7 @@ function updateProjectiles(dt) {
     let contactPos = null;
     let directHit = null;   // 弾が直接当たった相手（ATR は爆発でダメージを与えるが、直撃した相手には弾として方向の倍率をかける）
     const impDir = new THREE.Vector3(p.vel.x, 0, p.vel.z);
-    if (impDir.lengthSq() > 1e-6) impDir.normalize();
+    { const h = impDir.length(); if (h > 1e-3) { impDir.divideScalar(h); impDir.rise = p.vel.y / h; } }      // rise: 上下の傾き（正面の盾の判定。11i-shield-guard.js）
 
     if (p.isPlayer) {
       let hitEnemy = null;
@@ -47560,6 +47718,8 @@ const VIEWER_EFFECTS = [
   { key: 'SHIELD_REGEN', group: 'shield', dur: 2.2, motion: 'IDLE', shield: 0,
     each: (t) => { const m = viewerFx.m; if (t > 0.1) m.shield = Math.min(m.shieldMax, m.shield + m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME) * SIM_DT); } },
 
+  { key: 'SHIELD_GUARD', group: 'shield', dur: 2.4, size: 9, motion: 'STABLE_BURST', shield: 1, at: [[1.1, vfShieldHit(0.05)], [1.25, vfShieldHit(0.05)], [1.4, vfShieldHit(0.05)]] },
+
   ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'LANDING']
     .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
@@ -49069,6 +49229,7 @@ const GAME_PARTS = [
   'js/game/11f-crash.js',
   'js/game/11g-shield.js',
   'js/game/11h-melee.js',
+  'js/game/11i-shield-guard.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

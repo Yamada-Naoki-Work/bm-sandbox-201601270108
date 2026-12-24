@@ -882,7 +882,7 @@ function updateProjectiles(dt) {
     let contactPos = null;
     let directHit = null;   // 弾が直接当たった相手（ATR は爆発でダメージを与えるが、直撃した相手には弾として方向の倍率をかける）
     const impDir = new THREE.Vector3(p.vel.x, 0, p.vel.z);
-    if (impDir.lengthSq() > 1e-6) impDir.normalize();
+    { const h = impDir.length(); if (h > 1e-3) { impDir.divideScalar(h); impDir.rise = p.vel.y / h; } }      // rise: 上下の傾き（正面の盾の判定。11i-shield-guard.js）
 
     if (p.isPlayer) {
       let hitEnemy = null;

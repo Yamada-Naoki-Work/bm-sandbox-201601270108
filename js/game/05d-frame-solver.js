@@ -7,7 +7,7 @@
 //  姿勢の値 P:
 //    pel [x,y,z] 腰の位置（まっすぐ立った骨の位置からのずれ）  yaw pit rol 腰の向き・前傾・横の傾き
 //    lean twist side 上体の前傾・ひねり・横曲げ  head hyaw 頭の上下・左右
-//    L/R: { x,y,z 足首の位置, yaw 足の向き, pit つま先の上下, rol 足裏の傾き, heel かかとを上げる角度, toe つま先を上げる角度, kyaw 膝の向き }
+//    L/R: { x,y,z 足首の位置, yaw 足の向き, pit つま先の上下, rol 足裏の傾き, heel かかとを上げる角度, toe つま先を上げる角度, kyaw 膝の向き, syaw 膝から先の向き（省くと kyaw と同じ） }
 //    AL/AR: [上腕を外へ, 上腕を上へ, 前腕を外へ, 前腕を上へ]
 // 主な定義: FRAME_KK, FRAME_LEG_MAX, solveFramePose
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -88,7 +88,7 @@ function solveFrameLeg(O, P, s, q, RP) {
   const RPi = Q[2].copy(RP).invert(), ky = (q.kyaw === undefined ? q.yaw || 0 : q.kyaw) * RD;
   const l0 = T[1].set(Math.cos(ky), Math.sin(ky), 0).applyQuaternion(RP);
   let be = 0, D = 0, d = 0, hk = 0;
-  const H1 = T[2], vh = T[3], l = T[4], K1 = T[5], u = T[6], t = T[7];
+  const H1 = T[2], vh = T[3], l = T[4], K1 = T[5], u = T[6], t = T[7], ls = T[14];
   for (let i = 0; i < 12; i++) {     // 股が横へ開くと付け根も動く。つり合う角度を求める
     fsHip(P, RP, s, be, H1);
     vh.subVectors(A1, H1); D = vh.length(); vh.multiplyScalar(1 / D);
@@ -104,12 +104,17 @@ function solveFrameLeg(O, P, s, q, RP) {
   u.subVectors(A1, K1).normalize();
   const al = Math.acos(Math.max(-1, Math.min(1, (LS * LS + d * d - LL * LL) / (2 * LS * d))));
   const J1 = T[8].copy(K1).addScaledVector(u, Math.cos(al) * LS).addScaledVector(t.crossVectors(l, u), Math.sin(al) * LS);
+  // 膝から先だけを、膝と足首を結ぶ線のまわりに回す（膝の開きと足の場所は変わらない）
+  if (q.syaw !== undefined && Math.abs(q.syaw * RD - ky) > 1e-4) {
+    const tw = FS.Q[13].setFromAxisAngle(u, ky - q.syaw * RD);
+    J1.sub(K1).applyQuaternion(tw).add(K1); ls.copy(l).applyQuaternion(tw);
+  } else ls.copy(l);
   W['hip' + e].copy(RP).multiply(fsRot(Q[3], Y, be));
   const td = T[9].subVectors(K1, H1), ts = T[10].subVectors(J1, K1), tc = T[11].subVectors(A1, J1);
   fsAlign(W['thigh' + e], d0[0], td, T[12].set(1, 0, 0).applyQuaternion(W['hip' + e]));
   fsAlign(W['thigh_twist' + e], d0[0], td, l);
-  fsAlign(W['shin' + e], d0[1], ts, l);
-  fsAlign(W['calf' + e], d0[2], tc, l);
+  fsAlign(W['shin' + e], d0[1], ts, ls);
+  fsAlign(W['calf' + e], d0[2], tc, ls);
   W['foot' + e].copy(qf); W['ball' + e].copy(qt);
   // パイロットの脚（機体の角度 = 基準 + 1.3×差）
   const th = T[12].copy(td).normalize().applyQuaternion(RPi), kn = td.angleTo(T[13].subVectors(A1, K1)) / RD;

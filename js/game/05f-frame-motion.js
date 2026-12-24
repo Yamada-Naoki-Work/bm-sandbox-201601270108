@@ -41,6 +41,7 @@ const FRAME_FLIP_FROM = FRAME_CH.map((k, i) => (/^[LR]/.test(k) ? FC[(k[0] === '
 function flipFramePose(a) { return a.map((_, i) => a[FRAME_FLIP_FROM[i]] * FRAME_FLIP_SIGN[i]); }
 
 // ---------------------------------------------------------------- ポーズ
+const FRAME_ANCHOR_LEG = { knee: 20, toe: 12 };      // 安定射撃の脚: 膝を外へ開く角度（膝から先に対して）・つま先を外へ向ける角度（度）
 const FRAME_POSES = (() => {
   const P = {};
   // 基本: 足を大きく開いた中腰。左足がやや前、つま先は外、上体は前のめり、両腕は腰の外で構える
@@ -71,8 +72,8 @@ const FRAME_POSES = (() => {
   D('FLY_R', { pel: [0, 0, -0.32], yaw: -14, pit: 14, lean: 30, twist: 12, side: 14, head: -42, tr: -27, L: { x: 0.58, y: 0.18, z: 0.08, yaw: 14, pit: 40 }, R: { x: -0.34, y: -0.22, z: 0.13, yaw: -18, pit: 14 }, AL: [60, -26, 34, -4], AR: [20, -40, 0, -14] });
   // 着地: 両足を前後左右へ開き、腰を膝より低く落として受け止める。上体を伏せ、左手は床の近くへ
   D('LAND', { pel: [0, 0.05, -0.66], yaw: -14, pit: 24, lean: 50, twist: 10, head: -66, L: { x: 0.60, y: -0.44, yaw: 30 }, R: { x: -0.66, y: 0.40, yaw: -44, heel: 16 }, AL: [54, -76, 32, -62], AR: [66, -58, 44, -36] });
-  // 安定射撃: さらに広く低く、足を外へ踏ん張る
-  D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: 34 }, R: { x: -0.60, y: 0.12, yaw: -38 }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
+  // 安定射撃: さらに広く低く踏ん張る。膝は外へ開いたまま、膝から先とつま先は機体の正面寄りへ向ける（FRAME_ANCHOR_LEG）
+  D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: FRAME_ANCHOR_LEG.toe }, R: { x: -0.60, y: 0.12, yaw: -FRAME_ANCHOR_LEG.toe }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
   // カバー: 左肩の後ろを壁に押し付け、右足で突っ張る。体は壁に沿って横を向き、上体を伏せて低く待つ（_M は右肩）。COVER_S は腕を出して撃つあいだ（上体を起こす）
   D('COVER', { pel: [0.06, 0.05, -0.76], yaw: 0, pit: 18, rol: 7, lean: 36, twist: 0, side: -3, head: -52, L: { x: 0.56, y: -0.48, yaw: 30 }, R: { x: -0.64, y: 0.48, yaw: -36, heel: 46 }, AL: [4, -40, 0, 6], AR: [18, -40, 8, 8] });
   D('COVER_S', { pel: [0.06, 0.05, -0.80], pit: 6, lean: 18 }, P.COVER);
@@ -118,6 +119,7 @@ const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.74, keep: 0.8,
 // 接地の決まり（全部の動きに共通）: 床にある足は足裏を床と平行にし（かかとを上げるときは、つま先を床に残す）、足のどこも床より下へ入れない。
 // 足首の高さが from 以下なら床にある、to 以上なら浮いているとみなす（模型の単位）。間はなめらかにつなぐ。確認はテスト項目90
 const FRAME_CONTACT = { from: 0.02, to: 0.12, rate: 30, sole: [[-0.05, -0.406], [0.05, -0.406], [-0.095, -0.10], [0.095, -0.10], [-0.055, 0.156], [0.055, 0.156]] };   // sole: 足裏の角 [横, 足首から前後（後ろ+）]
+const FRAME_KNEE_MAX = 41;             // 膝の内側の角の限界（度）
 const FRAME_ORIGIN = [0, 0, 0];
 const FRAME_GUN_OUT = 12;              // 銃を付けた腕を外へ張り出す角度（度）
 const FRAME_GUN_OUT_LOW = 16;          // 安定射撃・カバーで、さらに張り出す角度（度）
@@ -597,7 +599,8 @@ function poseFrameBody(rig, m, air, dt) {
     const z = Math.max(0, p[FC[a + 'z']]), on = mo.ground * (1 - fSmooth((z - FRAME_CONTACT.from) / (FRAME_CONTACT.to - FRAME_CONTACT.from)));
     q.pit *= 1 - on; q.rol *= 1 - on; q.toe *= 1 - on;
     q.z = mo.g[a] - high + Math.max(FRAME_FOOT_Z + z + high, getFrameSoleDepth(q));
-    q.kyaw = q.yaw * 0.8;
+    q.kyaw = q.syaw = q.yaw * 0.8;
+    q.kyaw += (a === 'L' ? 1 : -1) * FRAME_ANCHOR_LEG.knee * mo.w.alert;
     for (let i = 0; i < 4; i++) P['A' + a][i] = p[FC[a + 'a0'] + i];
   }
   // 脚は限界（膝41°・飛節42°）より伸ばさず、折り切りもしない。解いた結果で確かめ、地上なら腰を上下し、空中なら足を股との線の上で動かす
@@ -608,6 +611,8 @@ function poseFrameBody(rig, m, air, dt) {
     let over = 0, under = 0;
     for (const s of [1, -1]) {
       const D = O.leg[s > 0 ? 'L' : 'R'].reach, q = s > 0 ? P.L : P.R, far = D - FRAME_LEG_MAX * 0.998, near = FRAME_LEG_MIN - D;
+      const knee = O.leg[s > 0 ? 'L' : 'R'].knee - FRAME_KNEE_MAX;      // 膝から先を回すと、同じ距離でも膝が開く。その分も腰を下げて守る
+      if (!fly && q.kyaw !== q.syaw && knee > 0.1) over = Math.max(over, knee * 0.006);
       if (far < 0.001 && near < 0.001) continue;
       if (fly) { const h = fsHip(P, RP, s, 0, FS.T[2]), k = (far > 0 ? FRAME_LEG_MAX * 0.985 : FRAME_LEG_MIN + 0.006) / D; q.x = h.x + (q.x - h.x) * k; q.y = h.y + (q.y - h.y) * k; q.z = h.z + (q.z - h.z) * k; over = 1; } else { over = Math.max(over, far); under = Math.max(under, near); }
     }

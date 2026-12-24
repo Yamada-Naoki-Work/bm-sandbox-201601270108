@@ -247,10 +247,11 @@ function applyAimSetbackOnHit(m, impactForce) {
 function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
+  const guard = enemy.mech ? getShieldGuard(enemy.mech, impulseDir) : 'NONE';      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
   if (!enemy.dummy) applyImpactImpulseToEnemy(enemy, impactForce, impulseDir);
   if (enemy.mech) applyAimSetbackOnHit(enemy.mech, impactForce);   // ライバル機
-  const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir) : null;
-  if (def && !def.shield) dmg = def.armor;
+  const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir, guard) : null;
+  if (def) dmg = def.shield ? def.taken : def.armor;
   const armorDmg = def && def.shield ? 0 : dmg;
   // デバッグ「敵無敵」: HP は 1 より下がらない
   // 対人VS のクライアントは HP を減らさない（HP と撃破はホストが決めて、スナップショットで届く。15b-net-match.js）
@@ -298,13 +299,14 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
     const ent = enemies.find((u) => u.mech === attack.mech);
     if (ent && ent.profile) playerLastHit = { entity: ent, weapon: attack.weapon, t: simTime };
   }
+  const guard = getShieldGuard(mech, impulseDir);      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
   applyImpactImpulseToPlayer(impactForce, impulseDir);
   triggerHitFeedback(impactForce);   // 衝撃に比例したカメラシェイク＋レティクルの赤い点滅（見た目だけ）
   applyAimSetbackOnHit(mech, impactForce);   // 衝撃に比例して照準合わせを押し戻す
-  const def = resolveMechDamage(mech, dmg, kind, impulseDir);
+  const def = resolveMechDamage(mech, dmg, kind, impulseDir, guard);
   const actual = def.armor;   // アーマーに通るダメージ（シールドで受けたら 0）
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
-  netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
+  netLogEv('D', 'S', netR(def.shield ? def.taken : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
   if (actual > 0) triggerArmorDamageEffect();
   noteIdolPlayerHit(def, sourceWorldPos, kind);   // 相棒の通話（16j-idol-calls.js）
   playMechSound('hurt', mech);

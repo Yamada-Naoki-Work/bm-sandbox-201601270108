@@ -5408,6 +5408,60 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 95. 安定射撃モードの正面シールド（11i-shield-guard.js）と、膝から先が正面寄りの脚 ---
+  if (want('95')) {
+    const { page, errors, ctx } = await openPage(browser, { shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}, D = Math.PI / 180;
+      const from = (az, el) => { const y = mech.yaw - az * D, d = new THREE.Vector3(Math.sin(y), 0, Math.cos(y)); if (el !== undefined) d.rise = -Math.tan(el * D); return d; };   // 正面から右へ az 度・上へ el 度の側から来る弾の向き
+      const fresh = (yaw = 0.7, pitch = 0) => {
+        startMode('DUEL', { seed: 9 }); __step(5); enemyAttackEnabled = false; autoFire = false; mech.dropLocked = false; mech.isGrounded = true;
+        mech.pos.set(0, getGroundHeightAt(0, 45), 45); mech.vel.set(0, 0, 0); mech.yaw = yaw; mech.pitch = pitch; enterStableBurstMode(mech); mech.stableBurst.phase = 'ANCHORED';
+        return enemies.find((e) => e.mech);
+      };
+      const hit = (dir, kind = 'bullet', f = 0, d = 100) => { const a = [mech.shield, mech.hp]; damagePlayer(d, null, f, dir, null, kind); return [+(a[0] - mech.shield).toFixed(1), +(a[1] - mech.hp).toFixed(1)]; };
+      out.front = [[0, 0], [44, 0], [-44, 0], [0, 44], [0, -44]].map(([a, e]) => { fresh(); return hit(from(a, e)); });
+      out.open = [[46, 0], [-46, 0], [0, 46], [0, -46], [180, 0]].map(([a, e]) => { fresh(); return hit(from(a, e)); });
+      fresh(0.7, -40 * D); out.aimUp = [getShieldGuard(mech, from(0, 80)), getShieldGuard(mech, from(0, -10))];      // 盾は照準の上下にも付いていく
+      fresh(); out.blast = [hit(from(20), 'blast'), hit(from(120), 'blast')];
+      fresh(); out.torn = [hit(from(0, 0), 'blast', 40), mech.stableBurst.phase];      // アンカーが外れる衝撃でも、受けた瞬間は盾が効く
+      fresh(); out.melee = hit(from(0, 0), 'melee'); fresh(); out.crash = hit(null, 'crash');
+      fresh(); out.last = hit(from(0, 0), 'bullet', 0, 5000);
+      fresh(); mech.stableBurst.phase = 'DEPLOYING'; out.deploy = hit(from(180, 0)); fresh(); exitStableBurstMode(mech); out.normal = hit(from(180, 0));
+      { const e = fresh(), m = e.mech; m.yaw = 0; m.pitch = 0; m.isGrounded = true; enterStableBurstMode(m); m.stableBurst.phase = 'ANCHORED'; const s = m.shield, h = e.hp, P = () => [+(s - m.shield).toFixed(1), h - e.hp];
+        damageEnemy(e, 100, null, undefined, 0, new THREE.Vector3(0, 0, 1)); out.rival = P(); damageEnemy(e, 100, null, undefined, 0, new THREE.Vector3(0, 0, -1)); out.rival.push(...P()); }
+      // 本物の弾: 上から急な角度で来る弾は盾の外、正面からは盾
+      const shot = (el) => {
+        fresh(0); const a = [mech.shield, mech.hp], v = new THREE.Vector3(0, -Math.sin(el * D), Math.cos(el * D)); clearAllProjectiles();
+        spawnProjectile(new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z).addScaledVector(v, -6), v, 60, 50, bmHex('red-500'), false);
+        for (let i = 0; i < 12; i++) updateProjectiles(1 / 60);
+        return [+(a[0] - mech.shield).toFixed(1), +(a[1] - mech.hp).toFixed(1)];
+      };
+      out.shots = [shot(5), shot(65)];
+      // 見た目: 入ると金色の盾が開き、続くあいだ残り、受けると明るくなり、抜けると消える。全周の球は出ない
+      fresh(); mech.stableBurst.phase = 'NONE'; __step(60); enterStableBurstMode(mech);
+      const G = () => mech.shieldFx.guard, alpha = () => G().mesh.material.opacity, w = () => { const g = G().mesh.geometry; g.computeBoundingBox(); return g.boundingBox.max.x; };
+      __step(2); const w0 = w(), o0 = alpha(); __step(60); const c = G().mesh.material.color;
+      out.fx = { grow: w() > w0 * 1.3, flash: o0 > alpha() * 1.5, stay: G().mesh.visible && alpha() > 0.1, gold: c.r > c.g && c.g > c.b * 2, phase: mech.stableBurst.phase };
+      const o1 = alpha(); damagePlayer(20, null, 0, from(0, 0)); __step(1); out.fx.hit = alpha() > o1 * 1.5; out.fx.ball = mech.shieldFx.ball.visible;
+      // 脚: 足は開いたまま、つま先は正面寄り
+      __step(60); const B = playerRig.frame; playerRig.root.updateMatrixWorld(true);
+      const toe = (s) => { const f = new THREE.Vector3(0, 0, -1).applyQuaternion(B.node['foot_' + s].getWorldQuaternion(new THREE.Quaternion())); return +(Math.abs(wrapAngle(Math.atan2(-f.x, -f.z) - B.mo.yaw)) / D).toFixed(1); };
+      const P = (n) => B.node[n].getWorldPosition(new THREE.Vector3());
+      out.leg = { toe: [toe('l'), toe('r')], width: +P('foot_l').distanceTo(P('foot_r')).toFixed(2) };
+      exitStableBurstMode(mech); __step(20); out.fx.gone = !G().mesh.visible;
+      return out;
+    });
+    const same = (l, v) => l.every((x) => Math.abs(x[0] - v[0]) < 0.11 && Math.abs(x[1] - v[1]) < 0.11), cut = [33.4, 0];
+    check('正面シールド: 安定射撃の固定中は、照準の正面から上下左右45度の中だけシールドで受け、ダメージを 66.6% 減らす', same(r.front, cut) && r.aimUp.join() === 'FRONT,OPEN' && same([r.blast[0], r.torn[0], r.rival.slice(0, 2)], cut) && r.torn[1] === 'NONE' && same([r.shots[0]], [16.7, 0]), r);
+    check('正面シールド: 範囲の外・ブレード・衝突はシールドを通り抜けてアーマーへ。割れたときの余りは通らない', r.open.every((x) => x[0] === 0 && x[1] >= 100) && r.blast[1].join() === '0,100' && same([r.melee, r.crash], [0, 100]) && r.last.join() === '400,0' && r.rival[2] === r.rival[0] && r.rival[3] === 300 && r.shots[1][0] === 0 && r.shots[1][1] >= 50, r);
+    check('正面シールド: 打ち込み中と、モードを抜けたあとは、今までどおり全周で等倍', same([r.deploy, r.normal], [100, 0]), r);
+    check('正面シールド: 金色の盾が開いて残り、受けると光り、抜けると消える。全周の球は出ない', r.fx.grow && r.fx.flash && r.fx.stay && r.fx.gold && r.fx.hit && !r.fx.ball && r.fx.gone, r.fx);
+    check('安定射撃の脚: 足は広く開いたまま、つま先は正面から 20度以内', r.leg.toe.every((v) => v < 20) && r.leg.width > 2.3, r.leg);
+    check('正面シールド: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

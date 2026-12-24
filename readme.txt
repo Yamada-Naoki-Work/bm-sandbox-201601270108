@@ -1,3 +1,9 @@
+Ver.1.02.00381.20261225_00-21-01
+- Stable Burst Mode, new front shield: once anchored, the shield becomes a golden plate that covers 45 degrees up, down, left and right of where you aim. Damage it takes is cut by 66.6%. Hits from outside that area pass the shield and reach the armor. Blades still ignore the shield.
+- The golden shield unfolds with a flash when the mode starts, stays faintly visible, and lights up when hit. The opponent has the same shield. The effect viewer has "Front shield deploy".
+- Stable Burst Mode stance: the feet stay wide apart, but the lower legs and toes now turn toward the front of the mech.
+- New parameters: SHIELD_GUARD_ANGLE, SHIELD_GUARD_CUT.
+
 Ver.1.02.00380.20261225_00-14-30
 - The rival no longer starts a blade / pile bunker dash when a wall or cover is in the way; it slides around or jumps instead.
 - After destroying the player, the rival backs out of the wreck's blast, then taunts in front of the kill camera with quick side boosts, jumps and forward/back boosts until the player redeploys.
