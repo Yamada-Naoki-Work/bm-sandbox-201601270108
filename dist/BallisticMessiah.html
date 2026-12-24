@@ -1909,8 +1909,11 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
 .bar-track { width: 100%; height: 5px; background: rgba(var(--c-slate-800), 0.9); border-radius: 3px; overflow: hidden; border: 1px solid rgba(var(--c-slate-400), 0.2); }
 .bar-lock { width: 0%; height: 100%; background: linear-gradient(90deg, rgb(var(--c-amber-500)), rgb(var(--c-red-500))); }
 
+/* 行動の通知は、設定（一般）で ON にしたときだけ出す。notice はエラーなど、設定に関係なく出す知らせ。HUDエディタでは位置を決められるよう出す */
+.action-toast { display: none; }
+.show-action-toast .action-toast, .hud-edit .action-toast, .action-toast.notice { display: block; }
 .action-toast {
-  /* レティクルの上（中心から 112px 上が下端）。HUD の最小化に関係なく常に出す */
+  /* レティクルの上（中心から 112px 上が下端） */
   opacity: var(--hud-a-toast, 0.8);
   position: absolute;
   bottom: calc(50% + 112px);
@@ -3744,6 +3747,9 @@ body.killcam .reticle-box { visibility: hidden; }
           <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="rangeVisBtn" style="width:100%;" data-i18n="btn.range_off">◎ 射程円の表示: OFF</button>
           </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="actionToastBtn" style="width:100%;" data-i18n="btn.toast_off">💬 行動の通知: OFF</button>
+          </div>
         </div>
         <div class="drawer-tab-panel" role="tabpanel" data-tab="tuning">
           <div class="slider-item">
@@ -3843,7 +3849,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00382.20261225_00-45-25</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00383.20261225_00-51-43</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3886,6 +3892,8 @@ body.killcam .reticle-box { visibility: hidden; }
         if (toast) {
           toast.textContent = `${title}: ${String(detail).split('\n')[0].slice(0, 80)}`;
           toast.style.borderLeftColor = '#ef4444';
+          toast.classList.add('notice');   // 行動の通知を出さない設定でも出す（14-weapons-config.js）
+          setTimeout(() => toast.classList.remove('notice'), 8000);
         }
       }
 
@@ -3993,6 +4001,8 @@ const BM_TEXTS = {
     'btn.range_on': '◎ 射程円の表示: ON',
     'btn.reset': '↺ リセット',
     'btn.settings': '⚙ 設定',
+    'btn.toast_off': '💬 行動の通知: OFF',
+    'btn.toast_on': '💬 行動の通知: ON',
     'btn.touch_off': '👆 入力:OFF',
     'btn.touch_on': '👆 入力表示',
     'btn.vibe_na': '📳 振動: 非対応',
@@ -4890,6 +4900,8 @@ const BM_TEXTS = {
     'btn.range_on': '◎ Range circles: ON',
     'btn.reset': '↺ Reset',
     'btn.settings': '⚙ Settings',
+    'btn.toast_off': '💬 Action messages: OFF',
+    'btn.toast_on': '💬 Action messages: ON',
     'btn.touch_off': '👆 Input: OFF',
     'btn.touch_on': '👆 Touch input',
     'btn.vibe_na': '📳 Vibration: N/A',
@@ -5756,7 +5768,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -7330,6 +7342,7 @@ const commsName = document.getElementById('commsName');
 const commsText = document.getElementById('commsText');
 const touchVizBtn = document.getElementById('touchVizBtn');
 const rangeVisBtn = document.getElementById('rangeVisBtn');
+const actionToastBtn = document.getElementById('actionToastBtn');
 const resetBtn = document.getElementById('resetBtn');
 const commsDebugBtn = document.getElementById('commsDebugBtn');
 const invincibleDebugBtn = document.getElementById('invincibleDebugBtn');
@@ -7902,10 +7915,21 @@ const tuning = {
 // 設定の初期値（「設定をすべて初期値に戻す」ボタンが使う）。スライダーの既定値は tuning の初期値と同じにすること
 const TUNING_DEFAULTS = Object.freeze({ ...tuning });
 
-function showActionFeedback(msg, accentColor = bmCss('sky-400')) {
+// 行動の通知（画面の中央の少し上の帯）。ふだんは出さない（⚙ 設定 → 一般。既定は OFF）
+// notice: 設定に関係なく出すもの（エラー・3D の復帰待ち・押したボタンの結果）。秒数を渡すとその時間だけ、Infinity は次の知らせまで
+const ACTION_TOAST_KEY = 'bm.actionToast.v1';
+let actionToastEnabled = false, actionNoticeTimer = 0;
+try { actionToastEnabled = localStorage.getItem(ACTION_TOAST_KEY) === 'on'; } catch (_) {}
+function syncActionToastVisible() { document.body.classList.toggle('show-action-toast', actionToastEnabled); }
+syncActionToastVisible();
+function showActionFeedback(msg, accentColor = bmCss('sky-400'), notice = 0) {
   if (!actionToast) return;
+  if (!notice && !actionToastEnabled && actionToast.classList.contains('notice')) return;   // 大事な知らせを、行動の通知で消さない
   actionToast.textContent = msg;
   actionToast.style.borderLeftColor = accentColor;
+  clearTimeout(actionNoticeTimer);
+  actionToast.classList.toggle('notice', notice > 0);
+  if (notice > 0 && notice < Infinity) actionNoticeTimer = setTimeout(() => actionToast.classList.remove('notice'), notice * 1000);
 }
   </script>
   <script>
@@ -25122,11 +25146,11 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 threeCanvas.addEventListener('webglcontextlost', (e) => {
   e.preventDefault();
-  showActionFeedback(tx('webgl.waiting'), bmCss('amber-500'));
+  showActionFeedback(tx('webgl.waiting'), bmCss('amber-500'), Infinity);
 });
 threeCanvas.addEventListener('webglcontextrestored', () => {
   resizeViewport();
-  showActionFeedback(tx('webgl.restored'), bmCss('emerald-400'));
+  showActionFeedback(tx('webgl.restored'), bmCss('emerald-400'), 4);
 });
 
 const hemiLight = new THREE.HemisphereLight(bmHex('sky-300'), bmHex('slate-900'), 0.82);
@@ -44850,7 +44874,7 @@ function buildNetLogText() {
 function copyNetLog() {
   const text = buildNetLogText();
   const n = netLog.own.length + netLog.peer.length;
-  const done = () => showActionFeedback(tx('net.log_copied', { n }), bmCss('emerald-400'));
+  const done = () => showActionFeedback(tx('net.log_copied', { n }), bmCss('emerald-400'), 4);
   const fallback = () => {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -44862,7 +44886,7 @@ function copyNetLog() {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     ta.remove();
-    if (ok) done(); else showActionFeedback(tx('net.log_copy_fail'), bmCss('amber-400'));
+    if (ok) done(); else showActionFeedback(tx('net.log_copy_fail'), bmCss('amber-400'), 4);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
   else fallback();
@@ -45869,6 +45893,20 @@ rangeVisBtn.addEventListener('click', () => {
   syncRangeVisButton();
 });
 syncRangeVisButton();
+
+function syncActionToastButton() {
+  actionToastBtn.textContent = actionToastEnabled ? tx('btn.toast_on') : tx('btn.toast_off');
+  actionToastBtn.style.opacity = actionToastEnabled ? '' : '0.55';
+}
+actionToastBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  actionToastEnabled = !actionToastEnabled;
+  try { localStorage.setItem(ACTION_TOAST_KEY, actionToastEnabled ? 'on' : 'off'); } catch (_) {}
+  syncActionToastVisible();
+  syncActionToastButton();
+});
+syncActionToastButton();
 
 resetBtn.addEventListener('click', () => {
   MechAudio.unlock();
@@ -48446,7 +48484,7 @@ function closePaintEditor(save) {
   setViewerStageLook(true);
   applyMechPaint(playerRig, 'self', mechPaint.current);
   resetPageScroll();
-  if (!ok) showActionFeedback(tx('paint.save_fail'), bmCss('amber-400'));
+  if (!ok) showActionFeedback(tx('paint.save_fail'), bmCss('amber-400'), 4);
 }
 
 // ---------------------------------------------------------------- 色を変える
@@ -49221,7 +49259,7 @@ function stepFrame(now) {
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
     syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
   } catch (err) {
-    showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'));
+    showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'), 8);
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {
       reportedLoopError = true;
       window.__showRuntimeError('animate loop error', err && err.stack ? err.stack : String(err));
@@ -49236,6 +49274,7 @@ function animate(now) {
 
 resizeViewport();
 stepFrame(performance.now());
+actionToast.classList.remove('notice');   // 読み込み中の知らせを消す
 showActionFeedback(tx('boot.done'), bmCss('emerald-400'));
 setTimeout(resizeViewport, 80);
 setTimeout(resizeViewport, 280);
@@ -49428,6 +49467,7 @@ function bootApp() {
     } else if (actionToast) {
       actionToast.textContent = tx('boot.error', { msg: err.message });
       actionToast.style.borderLeftColor = '#ef4444';
+      actionToast.classList.add('notice');
     }
   });
 }
@@ -49495,6 +49535,7 @@ async function ensureThreeAndBoot() {
         ? tx('boot.loading_3d')
         : tx('boot.cdn_switch', { n: i + 1, total: THREE_CDN_URLS.length });
       actionToast.style.borderLeftColor = '#f59e0b';
+      actionToast.classList.add('notice');
     }
     try {
       await loadScriptSequential(THREE_CDN_URLS[i], i === 0 ? 3200 : 4500);
@@ -49508,6 +49549,7 @@ async function ensureThreeAndBoot() {
     if (actionToast) {
       actionToast.textContent = tx('boot.waiting');
       actionToast.style.borderLeftColor = '#ef4444';
+      actionToast.classList.add('notice');
     }
     setTimeout(() => {
       if (!booted) ensureThreeAndBoot();

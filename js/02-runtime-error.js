@@ -24,6 +24,8 @@
         if (toast) {
           toast.textContent = `${title}: ${String(detail).split('\n')[0].slice(0, 80)}`;
           toast.style.borderLeftColor = '#ef4444';
+          toast.classList.add('notice');   // 行動の通知を出さない設定でも出す（14-weapons-config.js）
+          setTimeout(() => toast.classList.remove('notice'), 8000);
         }
       }
 

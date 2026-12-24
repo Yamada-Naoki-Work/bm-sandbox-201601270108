@@ -122,7 +122,7 @@ function buildNetLogText() {
 function copyNetLog() {
   const text = buildNetLogText();
   const n = netLog.own.length + netLog.peer.length;
-  const done = () => showActionFeedback(tx('net.log_copied', { n }), bmCss('emerald-400'));
+  const done = () => showActionFeedback(tx('net.log_copied', { n }), bmCss('emerald-400'), 4);
   const fallback = () => {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -134,7 +134,7 @@ function copyNetLog() {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     ta.remove();
-    if (ok) done(); else showActionFeedback(tx('net.log_copy_fail'), bmCss('amber-400'));
+    if (ok) done(); else showActionFeedback(tx('net.log_copy_fail'), bmCss('amber-400'), 4);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
   else fallback();

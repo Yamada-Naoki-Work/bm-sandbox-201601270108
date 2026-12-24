@@ -2562,6 +2562,7 @@ async function openPage(browser, opts = {}) {
       // ふつうの敵をロックオン: 名前は出さない、目標に -LOCK ON-（赤）
       const enemy = enemies.find((e) => e.alive && e.kind !== 'RIVAL');
       resetLockState(enemy); window.__step(2);
+      actionToastBtn.click();      // 行動の通知は既定では出ないので、ON にして位置を見る
       // 位置: 距離は中央の円（半径 32px）の外縁のすぐ下、行動の通知は HUD を最小化していても出て、レティクルの上
       const rb = document.getElementById('reticleBox').getBoundingClientRect(), cy = rb.top + rb.height / 2;
       const tagR = document.getElementById('reticleTag').getBoundingClientRect(), toastR = document.getElementById('actionToast').getBoundingClientRect();
@@ -3207,6 +3208,24 @@ async function openPage(browser, opts = {}) {
     check('射程円: 既定では出さず、設定の「一般」のボタンで切り替えて保存する', r.inGeneral && /OFF/.test(r.label) && !r.def && r.on.vis && /ON/.test(r.on.label) && r.on.saved === 'on' && !r.off.vis && r.off.saved === 'off', r);
     check('射程円: OFF でも武器交換の直後の演出は出て、終わると消える', r.swap.pulses === 1 && r.swap.inScene && !r.swap.group && r.swapEnd === 0, r);
     check('射程円: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 97. 行動の通知は既定で出さない（設定の「一般」・保存）。エラーなどの大事な知らせは出す ---
+  if (want('97')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const btn = document.getElementById('actionToastBtn'), vis = () => getComputedStyle(actionToast).display !== 'none', out = { inGeneral: !!btn.closest('.drawer-tab-panel[data-tab="general"]') };
+      startMode('TEST', { seed: 1 }); window.__step(30);
+      out.def = [vis(), actionToast.textContent.length > 0, /OFF/.test(btn.textContent)];
+      showActionFeedback('大事', '', 60); const a = vis(); showActionFeedback('ふつう'); out.notice = [a, vis(), actionToast.textContent];
+      actionToast.classList.remove('notice'); btn.click(); showActionFeedback('ふつう'); out.on = [vis(), actionToast.textContent, /ON/.test(btn.textContent), localStorage.getItem('bm.actionToast.v1')];
+      btn.click(); out.off = [vis(), localStorage.getItem('bm.actionToast.v1')];
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    check('行動の通知: 既定では出さず、設定の「一般」のボタンで切り替えて保存する', !r.err && r.inGeneral && r.def.join() === 'false,true,true' && r.on.join() === 'true,ふつう,true,on' && r.off.join() === 'false,off', r);
+    check('行動の通知: OFF でも大事な知らせは出て、ふつうの通知で消えない', !r.err && r.notice.join() === 'true,true,大事', r);
+    check('行動の通知: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

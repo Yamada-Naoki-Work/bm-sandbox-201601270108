@@ -81,7 +81,7 @@ function stepFrame(now) {
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
     syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
   } catch (err) {
-    showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'));
+    showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'), 8);
     if (!reportedLoopError && typeof window.__showRuntimeError === 'function') {
       reportedLoopError = true;
       window.__showRuntimeError('animate loop error', err && err.stack ? err.stack : String(err));
@@ -96,6 +96,7 @@ function animate(now) {
 
 resizeViewport();
 stepFrame(performance.now());
+actionToast.classList.remove('notice');   // 読み込み中の知らせを消す
 showActionFeedback(tx('boot.done'), bmCss('emerald-400'));
 setTimeout(resizeViewport, 80);
 setTimeout(resizeViewport, 280);

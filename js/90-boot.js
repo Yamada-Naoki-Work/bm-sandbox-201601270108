@@ -166,6 +166,7 @@ function bootApp() {
     } else if (actionToast) {
       actionToast.textContent = tx('boot.error', { msg: err.message });
       actionToast.style.borderLeftColor = '#ef4444';
+      actionToast.classList.add('notice');
     }
   });
 }
@@ -233,6 +234,7 @@ async function ensureThreeAndBoot() {
         ? tx('boot.loading_3d')
         : tx('boot.cdn_switch', { n: i + 1, total: THREE_CDN_URLS.length });
       actionToast.style.borderLeftColor = '#f59e0b';
+      actionToast.classList.add('notice');
     }
     try {
       await loadScriptSequential(THREE_CDN_URLS[i], i === 0 ? 3200 : 4500);
@@ -246,6 +248,7 @@ async function ensureThreeAndBoot() {
     if (actionToast) {
       actionToast.textContent = tx('boot.waiting');
       actionToast.style.borderLeftColor = '#ef4444';
+      actionToast.classList.add('notice');
     }
     setTimeout(() => {
       if (!booted) ensureThreeAndBoot();

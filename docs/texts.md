@@ -474,6 +474,8 @@
 | btn.vibe_na | 📳 振動: 非対応 | 📳 Vibration: N/A |
 | btn.range_on | ◎ 射程円の表示: ON | ◎ Range circles: ON |
 | btn.range_off | ◎ 射程円の表示: OFF | ◎ Range circles: OFF |
+| btn.toast_on | 💬 行動の通知: ON | 💬 Action messages: ON |
+| btn.toast_off | 💬 行動の通知: OFF | 💬 Action messages: OFF |
 | btn.reset | ↺ リセット | ↺ Reset |
 | btn.settings | ⚙ 設定 | ⚙ Settings |
 | drawer.hs_record | 120秒モード記録 | 120-second mode record |

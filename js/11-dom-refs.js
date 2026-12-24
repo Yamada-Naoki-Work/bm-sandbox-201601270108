@@ -119,6 +119,7 @@ const commsName = document.getElementById('commsName');
 const commsText = document.getElementById('commsText');
 const touchVizBtn = document.getElementById('touchVizBtn');
 const rangeVisBtn = document.getElementById('rangeVisBtn');
+const actionToastBtn = document.getElementById('actionToastBtn');
 const resetBtn = document.getElementById('resetBtn');
 const commsDebugBtn = document.getElementById('commsDebugBtn');
 const invincibleDebugBtn = document.getElementById('invincibleDebugBtn');

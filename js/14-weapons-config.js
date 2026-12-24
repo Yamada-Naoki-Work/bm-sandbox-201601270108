@@ -35,8 +35,19 @@ const tuning = {
 // 設定の初期値（「設定をすべて初期値に戻す」ボタンが使う）。スライダーの既定値は tuning の初期値と同じにすること
 const TUNING_DEFAULTS = Object.freeze({ ...tuning });
 
-function showActionFeedback(msg, accentColor = bmCss('sky-400')) {
+// 行動の通知（画面の中央の少し上の帯）。ふだんは出さない（⚙ 設定 → 一般。既定は OFF）
+// notice: 設定に関係なく出すもの（エラー・3D の復帰待ち・押したボタンの結果）。秒数を渡すとその時間だけ、Infinity は次の知らせまで
+const ACTION_TOAST_KEY = 'bm.actionToast.v1';
+let actionToastEnabled = false, actionNoticeTimer = 0;
+try { actionToastEnabled = localStorage.getItem(ACTION_TOAST_KEY) === 'on'; } catch (_) {}
+function syncActionToastVisible() { document.body.classList.toggle('show-action-toast', actionToastEnabled); }
+syncActionToastVisible();
+function showActionFeedback(msg, accentColor = bmCss('sky-400'), notice = 0) {
   if (!actionToast) return;
+  if (!notice && !actionToastEnabled && actionToast.classList.contains('notice')) return;   // 大事な知らせを、行動の通知で消さない
   actionToast.textContent = msg;
   actionToast.style.borderLeftColor = accentColor;
+  clearTimeout(actionNoticeTimer);
+  actionToast.classList.toggle('notice', notice > 0);
+  if (notice > 0 && notice < Infinity) actionNoticeTimer = setTimeout(() => actionToast.classList.remove('notice'), notice * 1000);
 }

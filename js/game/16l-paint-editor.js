@@ -48,7 +48,7 @@ function closePaintEditor(save) {
   setViewerStageLook(true);
   applyMechPaint(playerRig, 'self', mechPaint.current);
   resetPageScroll();
-  if (!ok) showActionFeedback(tx('paint.save_fail'), bmCss('amber-400'));
+  if (!ok) showActionFeedback(tx('paint.save_fail'), bmCss('amber-400'), 4);
 }
 
 // ---------------------------------------------------------------- 色を変える

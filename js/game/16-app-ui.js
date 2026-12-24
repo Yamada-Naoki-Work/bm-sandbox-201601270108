@@ -747,6 +747,20 @@ rangeVisBtn.addEventListener('click', () => {
 });
 syncRangeVisButton();
 
+function syncActionToastButton() {
+  actionToastBtn.textContent = actionToastEnabled ? tx('btn.toast_on') : tx('btn.toast_off');
+  actionToastBtn.style.opacity = actionToastEnabled ? '' : '0.55';
+}
+actionToastBtn.addEventListener('click', () => {
+  MechAudio.unlock();
+  MechAudio.playUiClick();
+  actionToastEnabled = !actionToastEnabled;
+  try { localStorage.setItem(ACTION_TOAST_KEY, actionToastEnabled ? 'on' : 'off'); } catch (_) {}
+  syncActionToastVisible();
+  syncActionToastButton();
+});
+syncActionToastButton();
+
 resetBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
