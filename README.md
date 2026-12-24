@@ -66,7 +66,7 @@ js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ
 js/game/02b-arena-obstacles.js    障害物生成・外壁・テストアリーナ構築
 js/game/02c-arena-voxel-city.js   ボクセル市街地（地形生成・テクスチャ・レイキャスト）
-js/game/02e-arena-tokyo.js        東京・高層オフィス街（半壊。試作）。配置の表・ビル・陥没・瓦礫・壊れる小物（車・街灯）
+js/game/02e-arena-tokyo.js        東京・繁華街の雑居ビル街（半壊。試作）。街区と階数の決まり・ビル・陥没・瓦礫・壊れる小物（車・街灯）
 js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
 js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築

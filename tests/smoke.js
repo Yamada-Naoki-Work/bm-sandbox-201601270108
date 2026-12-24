@@ -4366,7 +4366,7 @@ const L = r.lock;
     await ctx.close();
   }
 
-  // --- 72. 東京・高層オフィス街（試作のステージ）: 射出・くぐり抜け・陥没の坂・頭上の障害物・壊れる小物・操作テスト ---
+  // --- 72. 東京・繁華街（試作のステージ）: 射出・道幅・ジャンプで屋上へ・くぐり抜け・陥没の坂・壊れる小物・操作テスト ---
   if (want('72')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY' });
     const r = await page.evaluate(async () => {
@@ -4376,11 +4376,27 @@ const L = r.lock;
       out.menu = document.getElementById('menuAreaTokyoBtn').classList.contains('active') && !document.getElementById('menuWeatherRow').classList.contains('hidden');
       applyEnemyOptions(false, 'NO_RIVAL');
       out.land = TOKYO_LAUNCH_POINTS.map((q, i) => { startMode('TEST', { seed: i + 1 }); __step(240); return !mech.dropLocked && mech.isGrounded && !pointCollidesObstacle2D(mech.pos.x, mech.pos.z, 0.5); }).every(Boolean);
-      out.under = drive(0, 48, -14, 240)[0] < -4;
-      out.hole = [drive(0.5, 178, -10, 460), drive(0.5, 112, 10, 460)];
-      put(0, 16); mech.vel.y = 60; mech.isGrounded = false; let top = 0; for (let i = 0; i < 60; i++) { __step(1); top = Math.max(top, mech.pos.y); } out.head = [top, mech.pos.x, mech.pos.z];
-      out.shot = [segmentFirstTerrainHitT(0, 1.5, 48, 0, 1.5, -10), segmentFirstTerrainHitT(0, 1.5, 48, 0, 30, 10)];
-      const car = areaProps.list.find((p) => p.kind === 'car' && p.x === -11); put(-11, 190); __step(5); out.crush = car.hit; resetAll(); out.reset = !car.hit;
+      // 連続ジャンプで、実際のビルの屋上に登れる（階数ごとに 1 棟。道路の側から）
+      const climb = (lot) => {
+        const west = Math.abs(lot.x0) < Math.abs(lot.x1), x = west ? lot.x0 - 3 : lot.x1 + 3, z = (lot.z0 + lot.z1) / 2, h = lot.floors * TOKYO_FLOOR;
+        put(x, z); mech.boostGauge = 100; mech.overheated = false;
+        let n = 0; for (let i = 0; i < 260 && !(mech.isGrounded && i > 5 && mech.pos.y > h - 0.5); i++) {
+          if (i % 17 === 0 && mech.pos.y < h + 0.6 && n < 7) { mech.yaw = west ? -Math.PI / 2 : Math.PI / 2; queueMechCommand(mech, { type: 'FLICK', dx: 0, dy: -120, ui: {} }); n++; }
+          if (mech.pos.y > h + 0.1) mech.vel.x = west ? 7 : -7; else mech.vel.x = 0; mech.vel.z = 0;
+          __step(1);
+        }
+        return [lot.floors, n, +(mech.pos.y - h).toFixed(1)];
+      };
+      const plain = getTokyoLots().filter((l) => l.kind === '' && Math.hypot(l.x0, l.z0) < 200 && Math.abs(l.x0) !== 76 && Math.abs(l.x1) !== 76);
+      out.climb = [1, 2, 3, 4, 5].map((f) => climb(plain.find((l) => l.floors === f && Math.min(Math.abs(l.x0), Math.abs(l.x1)) === 32) || plain.find((l) => l.floors === f)));
+      out.low = getTokyoLots().filter((l) => l.floors > 0 && l.floors <= 3).length / getTokyoLots().filter((l) => l.floors > 0).length; out.max = Math.max(...getTokyoLots().map((l) => l.floors));
+      out.wide = [-32.5, -16, 16].every((x) => !pointCollidesObstacle2D(x + 1.6, -60, 0.1)) && TOKYO_BLOCKS_X[4][0] - TOKYO_BLOCKS_X[3][1] === 64;
+      mech.vel.set(0, 0, 0);
+      out.under = drive(65, 60, -10, 280)[0] < 25;
+      out.hole = [drive(0.5, 164, -10, 380), drive(0.5, 110, 10, 380)];
+      put(66, 40); mech.vel.y = 60; mech.isGrounded = false; let top = 0; for (let i = 0; i < 60; i++) { __step(1); top = Math.max(top, mech.pos.y); } out.head = [top, mech.pos.x, mech.pos.z];
+      out.shot = [segmentFirstTerrainHitT(66, 1.5, 55, 66, 1.5, 28), segmentFirstTerrainHitT(66, 1.5, 55, 66, 14, 38)];
+      const car = areaProps.list.find((p) => p.kind === 'car' && p.x === -12 && p.z === 186); put(-12, 186); __step(5); out.crush = car.hit; resetAll(); out.reset = !car.hit;
       setCityWeather('NIGHT', false); out.light = tokyoFacadeMats.every((m) => m.emissiveIntensity === CITY_WEATHERS.NIGHT.windowLight);
       openModelViewer(); await loadDesignModelFile(); setViewerModel('DESIGN_IRONCLAD'); startControlTest(); __step(10);
       out.ctest = controlTest.active && currentAreaKey === 'TOKYO_CITY' && playerRig.frame.root.scale.x === 1 && enemies.length === 5; endControlTest();
@@ -4389,8 +4405,9 @@ const L = r.lock;
       return out;
     });
     check('東京: どの射出位置からも道路に着地し、操作できる。メニューで選べて天候の行が出る', r.land && r.menu, r);
-    check('東京: 倒れかけたビルの下をくぐれ、跳ぶと頭が当たって止まる。弾も下は通り、ビルには当たる', r.under && r.head[0] > 8 && r.head[0] < 16 && Math.abs(r.head[1]) < 0.1 && r.shot[0] === null && r.shot[1] > 0, r);
-    check('東京: 陥没した道路を、南北どちらからも坂で下りて上がれる', r.hole[0][0] < 116 && r.hole[1][0] > 174 && r.hole[0][1] < -5.5 && r.hole[1][1] < -5.5, r.hole);
+    check('東京: 道幅が広く、ビルは7階以下で、3階以下が半分ほど。1〜5階建ての屋上へ連続ジャンプで登れる', r.wide && r.max <= 7 && r.low > 0.45 && r.climb.every(([f, n, d]) => Math.abs(d) < 0.7 && n <= f + 1), r);
+    check('東京: 倒れかけたビルの下をくぐれ、跳ぶと頭が当たって止まる。弾も下は通り、ビルには当たる', r.under && r.head[0] > 3 && r.head[0] < 9 && Math.abs(r.head[1] - 66) < 0.1 && r.shot[0] === null && r.shot[1] > 0, r);
+    check('東京: 陥没した道路を、南北どちらからも坂で下りて上がれる', r.hole[0][0] < 116 && r.hole[1][0] > 158 && r.hole[0][1] < -5.5 && r.hole[1][1] < -5.5, r.hole);
     check('東京: 車は触れると壊れ、やり直すと戻る。窓明かりが天候に合う。操作テストは実寸。エリアを替えると片づく', r.crush && r.reset && r.light && r.ctest && r.clean, r);
     check('東京: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

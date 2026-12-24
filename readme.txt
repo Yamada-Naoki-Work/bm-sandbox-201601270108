@@ -1,3 +1,9 @@
+Ver.1.02.00318.20261224_13-43-34
+- Tokyo (prototype) was rebuilt: the high-rise office district is now a half-destroyed downtown of small mixed-use buildings.
+- All roads are much wider (main avenue 40 to 64 m, cross avenues 28 to 48 m, side streets 18 to 36 m, alleys 8 to 14 m or more).
+- Buildings are one to seven stories (3 m per story), mostly four or fewer, so you can jump onto the roofs: about one jump per story. Shipping containers, single-story shops and half-collapsed buildings work as steps.
+- A toppled building lies across half of the main avenue and can be climbed; another leans over an alley and you can pass under it. Shop signs and some windows light up at dusk and night.
+
 Ver.1.02.00317.20261224_13-41-01
 - The M-42 rifle is now visible in battle: the player mech and the rival carry the real model on any arm that has it equipped (it replaces the small placeholder gun).
 - The M-42 is about twice as large: 4.3 m long at actual size, with a much longer and thicker barrel, a big curved magazine and tan/black colors, so that it can be recognized on a phone screen from behind the mech.

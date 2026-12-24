@@ -58,7 +58,7 @@ const BATTLE_AREAS = {
     spawnX: 0,
     spawnZ: 48
   },
-  // 東京・高層オフィス街（半壊）。試作中のステージ（02e-arena-tokyo.js）。天候は市街地と共通
+  // 東京・繁華街の雑居ビル街（半壊）。試作中のステージ（02e-arena-tokyo.js）。天候は市街地と共通
   TOKYO_CITY: {
     id: 'TOKYO_CITY',
     get label() { return tx('area.tokyo.label'); },
@@ -72,7 +72,6 @@ const BATTLE_AREAS = {
     get dirColor() { return getCityWeather().dirColor; },
     get dirIntensity() { return getCityWeather().dirIntensity; },
     get launchPoints() { return TOKYO_LAUNCH_POINTS; },   // カタパルト射出は道路の端から（14-simulation.js の catapultLaunch）
-    droneWallHeight: 20,   // ドローンはビルを越えず、道路に沿って飛ぶ
     spawnX: 0,
     spawnZ: 226
   }

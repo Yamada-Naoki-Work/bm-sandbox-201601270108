@@ -672,12 +672,12 @@ const ENEMY_CONFIGS_BY_AREA = {
   ],
   // 東京: 道路の上だけに置く（02e-arena-tokyo.js の配置）
   TOKYO_CITY: [
-    { name: 'TOKYO-01 VANGUARD', x: 0,    z: 64,   patrolR: 8,  hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
-    { name: 'TOKYO-02 BRAWLER',  x: 0,    z: -46,  patrolR: 12, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
-    { name: 'TOKYO-03 FLANKER',  x: -121, z: 60,   patrolR: 5,  hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: bmHex('orange-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
-    { name: 'TOKYO-04 HEAVY',    x: 121,  z: -60,  patrolR: 7,  hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: bmHex('red-900'), sub: bmHex('stone-800'), accent: bmHex('red-950'), visor: bmHex('yellow-200') } },
-    { name: 'TOKYO-05 LONGBOW',  x: 0,    z: -128, patrolR: 10, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
-    { name: 'TOKYO-06 OVERWATCH', x: 44,  z: 150,  patrolR: 9,  hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
+    { name: 'TOKYO-01 VANGUARD', x: 0, z: 46, patrolR: 14,  hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
+    { name: 'TOKYO-02 BRAWLER',  x: -8, z: -68, patrolR: 18, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
+    { name: 'TOKYO-03 FLANKER',  x: -124, z: 28, patrolR: 10,  hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: bmHex('orange-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'TOKYO-04 HEAVY',    x: 124, z: -72, patrolR: 14,  hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: bmHex('red-900'), sub: bmHex('stone-800'), accent: bmHex('red-950'), visor: bmHex('yellow-200') } },
+    { name: 'TOKYO-05 LONGBOW',  x: 4, z: -142, patrolR: 16, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'TOKYO-06 OVERWATCH', x: 120, z: 96, patrolR: 14,  hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
   ]
 };
 

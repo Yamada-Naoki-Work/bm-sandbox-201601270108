@@ -56,9 +56,9 @@ const DRONE_CONFIGS_BY_AREA = {
     { name: 'DRONE-C3', x: -60, z: -90 }
   ],
   TOKYO_CITY: [
-    { name: 'DRONE-T1', x: 0, z: -90 },
-    { name: 'DRONE-T2', x: -80, z: 100 },
-    { name: 'DRONE-T3', x: 70, z: -60 }
+    { name: 'DRONE-T1', x: 0, z: -110 },
+    { name: 'DRONE-T2', x: -80, z: 90 },
+    { name: 'DRONE-T3', x: 80, z: -70 }
   ]
 };
 

@@ -371,7 +371,7 @@
 | area.city.label | 戦場市街地 (5x) | Battle City (5x) |
 | area.city.short | 市街地5x | City 5x |
 | area.city.btn | 戦場市街地 (5x) | Battle City (5x) |
-| area.tokyo.label | 東京・高層オフィス街（試作） | Tokyo Office District (prototype) |
+| area.tokyo.label | 東京・繁華街（試作） | Tokyo Downtown (prototype) |
 | area.tokyo.short | 東京 | Tokyo |
 | area.tokyo.btn | 東京（試作） | Tokyo (prototype) |
 | area.quick_btn | 🗺 エリア: {area} | 🗺 Area: {area} |
