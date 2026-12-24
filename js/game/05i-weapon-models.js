@@ -32,14 +32,17 @@ function getDesignWeaponGeometry(key) {
   f.bin = null;
   const { meta } = f, buf = b.buffer, n = meta.nv;
   const src = new Int16Array(buf, 0, n * 3), ca = new Uint8Array(buf, n * 6, n * 2), pos = new Float32Array(n * 3), col = new Uint8Array(n * 3);
+  const tone = { mat: new Uint8Array(n), shade: new Float32Array(n) };   // 塗り替え用（05k-mech-paint.js）
+  for (let i = 0; i < n; i++) { tone.mat[i] = ca[i * 2]; tone.shade[i] = 0.2 + 0.8 * ca[i * 2 + 1] / 255; }   // 奥まった所を暗く（焼き込み済みの陰）
   const rgb = DESIGN_WEAPON_COLORS.map((h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255]);
   for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
     pos[i * 3 + j] = src[i * 3 + j] * meta.scale;
-    col[i * 3 + j] = rgb[ca[i * 2]][j] * (0.2 + 0.8 * ca[i * 2 + 1] / 255);   // 奥まった所を暗く（焼き込み済みの陰）
+    col[i * 3 + j] = rgb[tone.mat[i]][j] * tone.shade[i];
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  g.userData.tone = tone;
   const ix = new Uint16Array(buf, n * 8, meta.ni), mv = meta.move;
   g.setIndex(new THREE.BufferAttribute(mv ? ix.subarray(0, mv[0]) : ix, 1));
   if (mv) {      // 動く部品（パイルバンカーの杭・ブレードの刀身）は、同じ頂点を使う別の形にする

@@ -2664,6 +2664,28 @@ body.killcam .reticle-box { visibility: hidden; }
   .viewer-panel { left: auto; top: 0; width: 320px; overflow-y: auto; justify-content: flex-end; justify-content: safe flex-end; padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
 }
 
+/* 機体カラー（js/game/16l-paint-editor.js）。ビューワーの場面の上に、自分の操作パネルを出す */
+.menu-sub-row.four .menu-paint-btn { grid-column: 1 / -1; }
+.paint-ui { display: none; }
+.paint-open .paint-ui { display: flex; }
+.paint-open #viewerTop, .paint-open #viewerPanel { display: none; }
+.paint-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.paint-head .viewer-btn { flex: none; min-width: 76px; min-height: 42px; font-size: 13px; }
+#paintPresets .viewer-chip { display: flex; align-items: center; gap: 7px; }
+#paintPresets .viewer-chip.on { color: rgb(var(--c-white)); border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.3); }
+.paint-strip { display: flex; border-radius: 4px; overflow: hidden; }
+.paint-strip i { width: 7px; height: 16px; }
+.paint-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.paint-parts .viewer-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; }
+.paint-parts i { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(var(--c-white), 0.6); }
+.paint-swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+.paint-swatches button { height: 28px; border-radius: 6px; border: 1px solid rgba(var(--c-slate-400), 0.5); cursor: pointer; }
+.paint-swatches button.on { outline: 2.5px solid rgb(var(--c-sky-300)); outline-offset: 1px; }
+.paint-slider { display: grid; grid-template-columns: 58px 1fr; align-items: center; min-height: 32px; font-size: 12px; font-weight: 800; }
+.paint-slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; border-radius: 8px; border: 1px solid rgba(var(--c-slate-400), 0.5); touch-action: none; }
+.paint-slider input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgb(var(--c-white)); background: rgb(var(--c-slate-800)); }
+.paint-hex { flex: none; width: 92px; height: 38px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(var(--c-sky-400), 0.5); background: rgb(var(--c-slate-900)); color: rgb(var(--c-white)); font-size: 16px; font-weight: 700; -webkit-user-select: text; user-select: text; }
+
 /* HUDエディタ（js/game/16d-hud-editor.js）。本物の HUD を出したまま、枠と操作パネルを重ねる */
 .hud-edit-overlay { position: fixed; inset: 0; z-index: 80; display: none; color: rgb(var(--c-white)); -webkit-user-select: none; user-select: none; }
 .hud-edit-overlay.open { display: block; }
@@ -2939,6 +2961,7 @@ body.killcam .reticle-box { visibility: hidden; }
         </div>
         <!-- 設定（よく使う）: パイロット登録・操作設定 -->
         <div class="menu-sub-row four">
+          <button type="button" class="menu-area-btn menu-paint-btn" id="menuPaintBtn" disabled data-wait-load data-i18n="paint.title">機体カラー</button>
           <button type="button" class="menu-area-btn" id="menuPilotSetupBtn" data-i18n="menu.pilot_btn">アクター登録</button>
           <button type="button" class="menu-area-btn" id="menuRecordBtn" data-i18n="record.title">戦績</button>
           <button type="button" class="menu-area-btn" id="menuControlsBtn" data-i18n="menu.controls_btn">操作設定</button>
@@ -3279,6 +3302,28 @@ body.killcam .reticle-box { visibility: hidden; }
     <!-- モデル・モーションビューワー（js/game/16b-model-viewer.js）: 開発者向け。3D は threeCanvas に描く -->
     <div class="viewer-overlay" id="viewerOverlay" role="dialog" aria-modal="true" aria-label="Model viewer">
       <div class="viewer-stage" id="viewerStage"></div>
+      <!-- 機体カラー（js/game/16l-paint-editor.js）。ビューワーの場面を借り、操作パネルだけ差し替える -->
+      <div class="viewer-top paint-ui" id="paintTop">
+        <div class="paint-head">
+          <button type="button" class="viewer-btn" id="paintCancelBtn" data-i18n="emblemed.cancel">やめる</button>
+          <div class="emblem-title" data-i18n="paint.title">機体カラー</div>
+          <button type="button" class="viewer-btn test" id="paintOkBtn" data-i18n="pilot.ok">決定</button>
+        </div>
+      </div>
+      <div class="viewer-panel paint-ui" id="paintPanel">
+        <div class="viewer-bones" id="paintPresets"></div>
+        <div class="paint-parts" id="paintParts"></div>
+        <div class="paint-swatches" id="paintSwatches"></div>
+        <label class="paint-slider"><span data-i18n="paint.hue">色合い</span><input type="range" id="paint_h" min="0" max="359" step="1"></label>
+        <label class="paint-slider"><span data-i18n="paint.sat">鮮やかさ</span><input type="range" id="paint_s" min="0" max="100" step="1"></label>
+        <label class="paint-slider"><span data-i18n="paint.val">明るさ</span><input type="range" id="paint_v" min="0" max="100" step="1"></label>
+        <div class="viewer-row">
+          <input type="text" class="paint-hex" id="paintHexInput" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" aria-label="#RRGGBB">
+          <button type="button" class="viewer-btn" id="paintUndoBtn" data-i18n="emblemed.undo">戻す</button>
+          <button type="button" class="viewer-btn" id="paintRandomBtn" data-i18n="emblemed.random">おまかせ</button>
+          <button type="button" class="viewer-btn toggle" id="paintNightBtn" data-i18n="viewer.night">🌙 暗所</button>
+        </div>
+      </div>
       <div class="viewer-top" id="viewerTop">
         <div class="viewer-row">
           <button type="button" class="viewer-btn toggle" data-viewer-mode="motion" data-i18n="viewer.tab_motion">モデル・モーション</button>
@@ -3790,7 +3835,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00349.20261224_19-29-18</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00350.20261224_19-32-54</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4361,6 +4406,25 @@ const BM_TEXTS = {
     'net.wifi_steps_ios': 'Ⓑ 下の「パスワードをコピー」を押してから、設定 → Wi-Fi →「{ssid}」を選び、パスワード欄に貼り付けて「接続」',
     'net.wifi_then': 'つないだら（Wi-Fi のマークがホストの名前になったら）ゲームに戻り、ホストに「次へ（招待のQRを出す）」を押してもらってから、下のボタンで招待QRを読んでください',
     'net.wifi_way_camera': 'Ⓐ おすすめ: ホームに戻り、スマホの標準のカメラアプリでホストのQRを読んで、出てきた通知をタップ（パスワードの入力は不要）',
+    'paint.hue': '色合い',
+    'paint.p_black': '黒',
+    'paint.p_navy': '濃紺',
+    'paint.p_olive': '軍用緑',
+    'paint.p_rosso': '赤',
+    'paint.p_sand': '砂色',
+    'paint.p_snow': '雪原',
+    'paint.p_std': '標準',
+    'paint.p_violet': '紫',
+    'paint.part_accent': '差し色',
+    'paint.part_frame': '骨格',
+    'paint.part_glow': 'カメラの光',
+    'paint.part_main': '主装甲',
+    'paint.part_sub': '副装甲',
+    'paint.part_weapon': '武器',
+    'paint.sat': '鮮やかさ',
+    'paint.save_fail': '機体カラーを保存できませんでした',
+    'paint.title': '機体カラー',
+    'paint.val': '明るさ',
     'param.changed_count': '変更 {n} 件',
     'param.copied': 'コピーしました',
     'param.copy': 'コピー',
@@ -5228,6 +5292,25 @@ const BM_TEXTS = {
     'net.wifi_steps_ios': 'B: tap "Copy password" below, then Settings → Wi-Fi → choose "{ssid}", paste into the password field and tap Join',
     'net.wifi_then': 'After joining (when the Wi-Fi shows the host\'s name), come back to the game, ask the host to press "Next (show the invite QR)", then scan the invite QR with the button below',
     'net.wifi_way_camera': 'A (recommended): go to the home screen, scan the host\'s QR with the phone\'s standard camera app and tap the notification (no password typing)',
+    'paint.hue': 'Hue',
+    'paint.p_black': 'Black',
+    'paint.p_navy': 'Navy',
+    'paint.p_olive': 'Olive',
+    'paint.p_rosso': 'Red',
+    'paint.p_sand': 'Sand',
+    'paint.p_snow': 'Snow',
+    'paint.p_std': 'Standard',
+    'paint.p_violet': 'Violet',
+    'paint.part_accent': 'Accent',
+    'paint.part_frame': 'Frame',
+    'paint.part_glow': 'Camera',
+    'paint.part_main': 'Main',
+    'paint.part_sub': 'Sub',
+    'paint.part_weapon': 'Weapons',
+    'paint.sat': 'Saturation',
+    'paint.save_fail': 'Could not save the mech colors',
+    'paint.title': 'Mech colors',
+    'paint.val': 'Brightness',
     'param.changed_count': '{n} changed',
     'param.copied': 'Copied',
     'param.copy': 'Copy',
@@ -5637,6 +5720,7 @@ const BM_TEXT_SECTIONS = [
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
   ['プレイヤーを消す', ['ban.btn', 'ban.title', 'ban.desc', 'ban.desc_net', 'ban.note', 'ban.ok', 'ban.cancel', 'ban.done', 'ban.net_done', 'ban.net_refused', 'ban.list_btn', 'ban.list_title', 'ban.list_desc', 'ban.undo', 'ban.none']],
+  ['機体カラー', ['paint.title', 'paint.part_main', 'paint.part_sub', 'paint.part_frame', 'paint.part_accent', 'paint.part_weapon', 'paint.part_glow', 'paint.hue', 'paint.sat', 'paint.val', 'paint.p_std', 'paint.p_olive', 'paint.p_rosso', 'paint.p_sand', 'paint.p_snow', 'paint.p_navy', 'paint.p_black', 'paint.p_violet', 'paint.save_fail']],
   ['戦績', ['record.title', 'record.demo', 'record.open', 'record.tab_vs', 'record.tab_story', 'record.sorties', 'record.wins', 'record.kills', 'record.evasion', 'record.total_time', 'record.hm', 'record.m', 'record.as_of', 'record.asm_frame', 'record.asm_left', 'record.asm_right', 'record.idol', 'record.idol_default', 'record.by_rule', 'record.by_rule_note', 'record.rule_ffa', 'record.rule_team', 'record.clears', 'record.hit_rate', 'record.by_mission', 'record.by_mission_note', 'record.ch_ki', 'record.ch_sho', 'record.m_ki1', 'record.m_ki2', 'record.m_ki3', 'record.m_sho1', 'record.m_sho2', 'record.m_sho3', 'record.m_sho4', 'record.m_sho5', 'record.m_sho6', 'record.m_sho7', 'record.m_sho8', 'record.usage', 'record.usage_note', 'record.accuracy', 'record.accuracy_note', 'record.evasion_note']],
   ['SNS', ['sns.title', 'sns.setup', 'sns.setup_n', 'sns.desc', 'sns.warn', 'sns.placeholder', 'sns.public', 'sns.private', 'sns.bad', 'sns.copy_only', 'sns.cancel', 'sns.own_note', 'sns.leave_note', 'sns.copy_note', 'sns.demo_note', 'sns.open', 'sns.copy', 'sns.copied', 'sns.copy_fail']],
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
@@ -7895,6 +7979,73 @@ function makeRandomEmblem(rnd) {
   const s = 0.5 + rnd() * 0.25;
   add(pick([13, 14, 15, 18, 27, 28, 31, 32, 33, 35, 36, 37]), accent, { w: s, h: s, y: rnd() * 4 - 2 });
   return out;
+}
+  </script>
+  <script>
+// ============================================================================
+// 14c-mech-paint.js
+// 機体カラーのデータ（塗り分ける場所・組み合わせの見本・色と文字列の変換・保存）
+//  - 塗る場所は6つ（MECH_PAINT_PARTS）。1つの配色は、その順に並べた6色（0xRRGGBB）の配列。標準の配色は null で表す
+//  - 文字列 `c1.` ＋ 6桁×6 の形で、この端末に保存し、対人VS の相手に送る。**並び順は保存と通信に使うので、足すときは末尾に足し、c2 にする**
+//  - 夜の市街地で見えなくなる真っ黒は使えない（MECH_PAINT_MIN まで明るくする）。相手から届いた色にも同じ決まりを当てる
+//  - 機体への反映は js/game/05k-mech-paint.js、塗る画面は js/game/16l-paint-editor.js
+// 主な定義: MECH_PAINT_PARTS, MECH_PAINT_PRESETS, mechPaint, decodeMechPaint, encodeMechPaint, saveMechPaint
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は index.html の <script>）。
+// ============================================================================
+'use strict';
+
+const MECH_PAINT_KEY = 'bm.mechColor.v1';
+const MECH_PAINT_PARTS = ['main', 'sub', 'frame', 'accent', 'weapon', 'glow'];   // 主装甲・副装甲・骨格・差し色・武器・カメラの光
+const MECH_PAINT_MIN = 0x26;        // いちばん明るい成分の下限
+const MECH_PAINT_GLOW_MIN = 0xb0;   // カメラの光は、光って見える明るさを保つ
+// 組み合わせの見本。先頭が標準（文言は paint.p_<キー>）
+const MECH_PAINT_PRESETS = [
+  { key: 'std',    c: [0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x9c8a6c, bmHex('red-500')] },
+  { key: 'olive',  c: [0x66734f, 0x46513b, 0x2f342b, 0xb3261e, 0x7d7458, 0xffb020] },
+  { key: 'rosso',  c: [0xb3201a, 0x7a1a18, 0x33343a, 0xd8d4c8, 0x4a4d54, 0xffe066] },
+  { key: 'sand',   c: [0xb79a6b, 0x8a7350, 0x453d33, 0xd9662b, 0x5d5a50, 0x4fd6ff] },
+  { key: 'snow',   c: [0xe3e7ea, 0xa9b4be, 0x4b545e, 0x2f6fd0, 0x7b858f, 0x3aa7ff] },
+  { key: 'navy',   c: [0x2f4a78, 0x24365a, 0x2b2f3a, 0xe0b040, 0x6a7487, 0x66e0ff] },
+  { key: 'black',  c: [0x3a3d44, 0x2c2e34, 0x26272b, 0xc9302c, 0x4a4c52, 0xff3030] },
+  { key: 'violet', c: [0x5e4a86, 0x40335e, 0x2d2a38, 0x7fd44a, 0x565064, 0x9dff5a] }
+];
+const MECH_PAINT_DEFAULT = MECH_PAINT_PRESETS[0].c;
+
+// 暗すぎる色を、色合いを保ったまま下限まで明るくする
+function clampMechPaintColor(hex, i) {
+  const min = MECH_PAINT_PARTS[i] === 'glow' ? MECH_PAINT_GLOW_MIN : MECH_PAINT_MIN;
+  const c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], top = Math.max(...c);
+  if (top >= min) return hex & 0xffffff;
+  if (top === 0) return min * 0x010101;
+  const [r, g, b] = c.map((v) => Math.min(255, Math.round(v * min / top)));
+  return (r << 16) | (g << 8) | b;
+}
+function isDefaultMechPaint(p) { return !p || p.every((v, i) => v === MECH_PAINT_DEFAULT[i]); }
+function encodeMechPaint(p) { return isDefaultMechPaint(p) ? '' : 'c1.' + p.map((v) => (v & 0xffffff).toString(16).padStart(6, '0')).join(''); }
+// 読めない文字列・標準の配色は null
+function decodeMechPaint(code) {
+  if (typeof code !== 'string' || !/^c1\.[0-9a-f]{36}$/.test(code)) return null;
+  const p = MECH_PAINT_PARTS.map((_, i) => clampMechPaintColor(parseInt(code.substr(3 + i * 6, 6), 16), i));
+  return isDefaultMechPaint(p) ? null : p;
+}
+
+// 自機のいまの配色（塗る画面を開いているあいだは、試している色）
+const mechPaint = { current: null };
+try { mechPaint.current = decodeMechPaint(localStorage.getItem(MECH_PAINT_KEY)); } catch (_) {}
+function saveMechPaint(p) {
+  mechPaint.current = isDefaultMechPaint(p) ? null : p.slice();
+  try { localStorage.setItem(MECH_PAINT_KEY, encodeMechPaint(p)); return true; } catch (_) { return false; }
+}
+
+// 色の変換（塗る画面のスライダー用）。h 0〜360、s・v 0〜100
+function hexToHsv(hex) {
+  const r = ((hex >> 16) & 255) / 255, g = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255, v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+  const h = d === 0 ? 0 : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: v === 0 ? 0 : d / v * 100, v: v * 100 };
+}
+function hsvToHex({ h, s, v }) {
+  const f = (n) => { const k = (n + h / 60) % 6; return Math.round(255 * (v / 100) * (1 - (s / 100) * Math.max(0, Math.min(k, 4 - k, 1)))); };
+  return (f(5) << 16) | (f(3) << 8) | f(1);
 }
   </script>
   <script>
@@ -21271,7 +21422,7 @@ const BMNet = {
     state.binaryType = 'arraybuffer';
     ctrl.onopen = () => {
       const p = typeof getPilotProfile === 'function' ? getPilotProfile() : null;
-      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, sid: socialSelf ? socialSelf.store.meId : '' }));
+      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, color: encodeMechPaint(mechPaint.current), sid: socialSelf ? socialSelf.store.meId : '' }));
       this.emit('open');
     };
     ctrl.onmessage = (ev) => {
@@ -29453,14 +29604,17 @@ function getDesignWeaponGeometry(key) {
   f.bin = null;
   const { meta } = f, buf = b.buffer, n = meta.nv;
   const src = new Int16Array(buf, 0, n * 3), ca = new Uint8Array(buf, n * 6, n * 2), pos = new Float32Array(n * 3), col = new Uint8Array(n * 3);
+  const tone = { mat: new Uint8Array(n), shade: new Float32Array(n) };   // 塗り替え用（05k-mech-paint.js）
+  for (let i = 0; i < n; i++) { tone.mat[i] = ca[i * 2]; tone.shade[i] = 0.2 + 0.8 * ca[i * 2 + 1] / 255; }   // 奥まった所を暗く（焼き込み済みの陰）
   const rgb = DESIGN_WEAPON_COLORS.map((h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255]);
   for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
     pos[i * 3 + j] = src[i * 3 + j] * meta.scale;
-    col[i * 3 + j] = rgb[ca[i * 2]][j] * (0.2 + 0.8 * ca[i * 2 + 1] / 255);   // 奥まった所を暗く（焼き込み済みの陰）
+    col[i * 3 + j] = rgb[tone.mat[i]][j] * tone.shade[i];
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  g.userData.tone = tone;
   const ix = new Uint16Array(buf, n * 8, meta.ni), mv = meta.move;
   g.setIndex(new THREE.BufferAttribute(mv ? ix.subarray(0, mv[0]) : ix, 1));
   if (mv) {      // 動く部品（パイルバンカーの杭・ブレードの刀身）は、同じ頂点を使う別の形にする
@@ -29698,12 +29852,14 @@ function getFrameGeometry(palette, copy) {
   }
   const { nv, ni, scale } = meta, buf = frameBin.buffer;
   const sp = new Int16Array(buf, 0, nv * 3), idx = new Uint16Array(buf, nv * 6, ni), at = new Uint8Array(buf, nv * 6 + ni * 2, nv * 3);
+  const tone = { mat: new Uint8Array(nv), shade: new Float32Array(nv) };   // 塗り替え用（05k-mech-paint.js）
   const pos = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), gl = new Uint8Array(nv);
   const hex = FRAME_COLORS.slice();
   if (copy) for (const k of [3, 4]) hex[k] = new THREE.Color(hex[k]).lerp(new THREE.Color(palette.main), 0.3).getHex();   // 自機の写し（ライバル機）は、板の色を少しだけ寄せて見分ける
   for (let i = 0; i < nv; i++) {
     const m = at[i * 3], c = hex[m], k = 0.32 + 0.68 * Math.pow(at[i * 3 + 1] / 255, 0.7);
     for (let j = 0; j < 3; j++) pos[i * 3 + j] = sp[i * 3 + j] * scale;
+    tone.mat[i] = m; tone.shade[i] = k;
     col[i * 3] = ((c >> 16) & 255) * k; col[i * 3 + 1] = ((c >> 8) & 255) * k; col[i * 3 + 2] = (c & 255) * k;
     si[i * 4] = at[i * 3 + 2]; sw[i * 4] = 255; gl[i] = markFrameGlow(m);
   }
@@ -29714,6 +29870,7 @@ function getFrameGeometry(palette, copy) {
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.userData.tone = tone;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.6, 0), 3);
   frameGeoCache.set(key, g);
   return g;
@@ -30704,6 +30861,71 @@ function getGlowPoint(node, pts, normal) {
 }
 
 // ============================================================================
+// 05k-mech-paint.js
+// 機体カラー（js/14c-mech-paint.js の配色）を、新しい機体（05e）と腕の武器（05i）に塗る
+//  - 形は使い回し、色だけを別に持つ。塗る相手は 'self'（自機）と 'peer'（対人VS の相手）の2つで、塗り替えは同じ入れ物の色を書き直す
+//  - 標準の配色（null）では何も作らず、もとの形をそのまま使う。以前の機体（VANGUARD・IRONCLAD）と設計中のモデルは対象外
+//  - 輪郭の光（自機は空色・相手は橙）は敵味方の見分けに使うので、塗っても変わらない
+// 主な定義: getPaintedFrameColors, getPaintedWeaponColors, getPaintedGeometry, applyMechPaint
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const scalePaintHex = (hex, k) => (Math.round(((hex >> 16) & 255) * k) << 16) | (Math.round(((hex >> 8) & 255) * k) << 8) | Math.round((hex & 255) * k);
+
+// 材質の番号順の色（05e の FRAME_COLORS と同じ並び）。黒い部品・パイロット・レンズの地の色はそのまま
+function getPaintedFrameColors(p) {
+  const [main, sub, frame, accent, weapon] = p, c = FRAME_COLORS.slice();
+  c[0] = c[3] = main; c[1] = c[4] = sub; c[5] = frame; c[2] = scalePaintHex(frame, 0.75); c[6] = accent; c[10] = scalePaintHex(weapon, 0.7);
+  return c;
+}
+// 05i の DESIGN_WEAPON_COLORS と同じ並び。外板だけを塗る
+function getPaintedWeaponColors(p) {
+  const c = DESIGN_WEAPON_COLORS.slice();
+  c[0] = p[4]; c[1] = scalePaintHex(p[4], 0.74);
+  return c;
+}
+
+// base と同じ形で、色だけ別の入れ物。base.userData.tone: 頂点ごとの { mat, shade }（作るときに 05e・05i が付ける）
+const paintedGeo = new Map();
+function getPaintedGeometry(base, key, colors) {
+  let g = paintedGeo.get(key);
+  const { mat, shade } = base.userData.tone, n = mat.length;
+  if (!g) {
+    g = new THREE.BufferGeometry();
+    for (const k of Object.keys(base.attributes)) if (k !== 'color') g.setAttribute(k, base.attributes[k]);
+    g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(n * 3), 3, true));
+    g.setIndex(base.index);
+    g.boundingSphere = base.boundingSphere;
+    if (base.userData.move) {      // 動く部品（杭・刀身）
+      const q = g.userData.move = new THREE.BufferGeometry();
+      q.setAttribute('position', g.attributes.position); q.setAttribute('color', g.attributes.color);
+      q.setIndex(base.userData.move.index);
+    }
+    paintedGeo.set(key, g);
+  }
+  const a = g.attributes.color, col = a.array, r = colors.map((c) => (c >> 16) & 255), gr = colors.map((c) => (c >> 8) & 255), b = colors.map((c) => c & 255);
+  for (let i = 0, j = 0; i < n; i++) { const m = mat[i], k = shade[i]; col[j++] = r[m] * k; col[j++] = gr[m] * k; col[j++] = b[m] * k; }
+  a.needsUpdate = true;
+  return g;
+}
+
+// 1機を塗る。paint: 6色の配列、null で標準に戻す。palette: 標準の色の組（glow・主の色）
+function applyMechPaint(rig, slot, paint, palette = PLAYER_PALETTES.FRAME) {
+  const B = rig && rig.frame;
+  if (!B || !B.mesh || B.mesh.name !== 'frame_mesh') return false;
+  const base = getFrameGeometry(palette, palette !== PLAYER_PALETTES.FRAME);
+  B.mesh.geometry = paint ? getPaintedGeometry(base, slot, getPaintedFrameColors(paint)) : base;
+  for (const s of ['l', 'r']) for (const w of Object.values(B.guns[s])) {
+    const wb = getDesignWeaponGeometry(w.key), g = paint ? getPaintedGeometry(wb, `${slot}:${w.key}`, getPaintedWeaponColors(paint)) : wb;
+    w.mesh.geometry = g;
+    if (w.mesh.userData.pile) w.mesh.userData.pile.geometry = g.userData.move;
+  }
+  setFrameGlowColor(rig, paint ? paint[5] : palette.glow === undefined ? palette.visor : palette.glow);
+  return true;
+}
+
+// ============================================================================
 // 05-mech-rig.js
 // 機体モデル（リグ）生成・フレーム切替
 // 主な定義: TORSO_CORE_Y, MECH_BOUND_RADIUS, RIG_BONES, RIG_SOCKETS, buildMechRig, PLAYER_PALETTES, playerFrameStyle, playerRig, syncRigArmWeapons, switchPlayerFrameStyle
@@ -30806,6 +31028,7 @@ function buildMechRig(palette, style = 'VANGUARD', frameBody = null) {
     rig.style = 'FRAME';
     rig.boundRadius = MECH_BOUND_RADIUS.FRAME;
     attachFrameBody(rig, frameBody || createFrameBody(palette, palette !== PLAYER_PALETTES.FRAME));
+    if (!frameBody && palette === PLAYER_PALETTES.FRAME && mechPaint.current) applyMechPaint(rig, 'self', mechPaint.current);   // 自機の機体カラー
     return rig;
   }
   const root = new THREE.Group();
@@ -31533,7 +31756,7 @@ function updateLegYawPose(rig, m, dt) {
 const PLAYER_PALETTES = {
   VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
   IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') },
-  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500'), glow: bmHex('red-500') }   // 新しい機体（内部フレーム）。glow: カメラの発光の色（05g-frame-glow.js）
+  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500'), glow: bmHex('red-500') }   // 新しい機体（内部フレーム）。glow: カメラの発光の標準の色（05g-frame-glow.js）。自機の配色は 05k-mech-paint.js
 };
 
 let playerFrameStyle = 'FRAME';
@@ -42395,6 +42618,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
     const p = BMNet.peerProfile;
     e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
     e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), get emblem() { return netPeerEmblem(p); } };
+    applyMechPaint(e.rig, 'peer', decodeMechPaint(p && p.color), RIVAL_PALETTE);   // 相手の機体カラー（標準のままなら、今までのライバル機の色）
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
@@ -44889,7 +45113,8 @@ function getViewerFocus(out) {
 // 操作パネルに隠れていない範囲（画面の px）
 function getViewerFreeRect() {
   const { w, h } = getViewportSize();
-  const top = viewerEl('viewerTop').getBoundingClientRect(), pan = viewerEl('viewerPanel').getBoundingClientRect();
+  const P = paintEditor.open;   // 機体カラーの画面（16l）は、自分の操作パネルを使う
+  const top = viewerEl(P ? 'paintTop' : 'viewerTop').getBoundingClientRect(), pan = viewerEl(P ? 'paintPanel' : 'viewerPanel').getBoundingClientRect();
   return w > h ? { x0: 0, x1: Math.max(w * 0.4, pan.left), y0: top.bottom, y1: h, w, h } : { x0: 0, x1: w, y0: top.bottom, y1: Math.max(top.bottom + 80, pan.top), w, h };
 }
 function setViewerView(yaw, pitch) {
@@ -45314,7 +45539,7 @@ function showViewerMsg(text) {
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
   stage.addEventListener('wheel', (e) => { e.preventDefault(); zoomViewer(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   window.addEventListener('keydown', (e) => {
-    if (!V.open || /^(SELECT|INPUT|BUTTON)$/.test(e.target.tagName)) return;
+    if (!V.open || paintEditor.open || /^(SELECT|INPUT|BUTTON)$/.test(e.target.tagName)) return;
     if (e.key === ' ') setViewerPlaying(!V.playing);
     else if (e.key === 'ArrowLeft') stepViewerFrame(-1);
     else if (e.key === 'ArrowRight') stepViewerFrame(1);
@@ -46236,6 +46461,158 @@ function buildHudLayoutExport() {
 })();
 
 // ============================================================================
+// 16l-paint-editor.js
+// 機体カラーの画面（メインメニューの「機体カラー」から開く）
+//  - モデル・モーションビューワー（16b）の場面とカメラを借りて、本物の自機を見ながら塗る。1本指で回り込み、2本指で拡大・移動
+//  - 色は、組み合わせの見本・色の見本・スライダー（色合い・鮮やかさ・明るさ）・番号（#RRGGBB。RGBA で貼っても可、透明度は使わない）で選ぶ
+//  - 「決定」で保存。「やめる」なら開く前の色に戻る
+// 主な定義: paintEditor, openPaintEditor, closePaintEditor
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const PAINT_SWATCHES = [
+  0xe3e7ea, 0xa9b0b6, 0x767d84, 0x4a4f56, 0x2e3136, 0xb79a6b, 0x8a7350, 0x5a4a38, 0x66734f, 0x46513b, 0x2f5d4a, 0x2f8a78,
+  0xb3201a, 0x7a1a18, 0xd9662b, 0xe0b040, 0xf0dc50, 0x7fd44a, 0x3aa7d8, 0x2f6fd0, 0x2f4a78, 0x5e4a86, 0xa04a8c, 0xe07aa0
+];
+const PAINT_GLOW_SWATCHES = [0xef4444, 0xff7a1a, 0xffb020, 0xffe066, 0x9dff5a, 0x34d399, 0x4fd6ff, 0x3aa7ff, 0x6a7bff, 0xb06aff, 0xff5ac8, 0xffffff];
+const paintEditor = { open: false, colors: null, sel: 0, hsv: { h: 0, s: 0, v: 0 }, undo: [], before: null, keep: null };
+const paintHex = (v) => '#' + v.toString(16).padStart(6, '0').toUpperCase();
+
+function openPaintEditor() {
+  const E = paintEditor, V = modelViewer;
+  if (E.open || V.open || hudEditor.open || netMatch.active) return false;
+  E.keep = { model: V.model, motion: V.motion, speed: V.speed, loop: V.loop, follow: V.follow, night: V.night };
+  E.before = mechPaint.current;
+  E.colors = (mechPaint.current || MECH_PAINT_DEFAULT).slice();
+  E.sel = 0; E.undo = [];
+  E.open = true;
+  document.body.classList.add('paint-open');
+  V.model = getViewerModels().find((x) => x.key === 'PLAYER_FRAME');
+  V.motion = null; V.speed = 1; V.loop = V.follow = true; V.night = false;
+  openModelViewer();
+  setViewerStageLook(true);
+  selectPaintPart(0);
+  setViewerView(Math.PI - 0.6, 0.12);
+  updateViewerCamera(true);
+  return true;
+}
+function closePaintEditor(save) {
+  const E = paintEditor, V = modelViewer;
+  if (!E.open) return;
+  const ok = save ? saveMechPaint(E.colors) : (mechPaint.current = E.before, true);
+  E.open = false;
+  closeModelViewer();
+  document.body.classList.remove('paint-open');
+  Object.assign(V, { speed: E.keep.speed, loop: E.keep.loop, follow: E.keep.follow, night: E.keep.night });
+  if (E.keep.model) { V.model = E.keep.model; V.motion = E.keep.motion; }
+  setViewerStageLook(true);
+  applyMechPaint(playerRig, 'self', mechPaint.current);
+  resetPageScroll();
+  if (!ok) showActionFeedback(tx('paint.save_fail'), bmCss('amber-400'));
+}
+
+// ---------------------------------------------------------------- 色を変える
+function markPaintUndo() {
+  const E = paintEditor, last = E.undo[E.undo.length - 1];
+  if (!last || last.some((v, i) => v !== E.colors[i])) E.undo.push(E.colors.slice());
+  if (E.undo.length > 60) E.undo.shift();
+}
+function refreshPaint() {
+  const E = paintEditor;
+  mechPaint.current = isDefaultMechPaint(E.colors) ? null : E.colors;
+  applyMechPaint(modelViewer.rig, 'self', mechPaint.current);
+  renderPaintEditor();
+}
+function setPaintColor(hex, keepHsv = false) {
+  const E = paintEditor;
+  E.colors[E.sel] = clampMechPaintColor(hex, E.sel);
+  if (!keepHsv) E.hsv = hexToHsv(E.colors[E.sel]);
+  refreshPaint();
+}
+function setPaintAll(colors) {
+  const E = paintEditor;
+  markPaintUndo();
+  E.colors = colors.map(clampMechPaintColor);
+  E.hsv = hexToHsv(E.colors[E.sel]);
+  refreshPaint();
+}
+function selectPaintPart(i) {
+  const E = paintEditor;
+  E.sel = i; E.hsv = hexToHsv(E.colors[i]);
+  renderPaintEditor();
+}
+// おまかせ: 主と副は同じ系統の落ち着いた色、差し色と光は離れた色合いにして、まとまりを保つ
+function makeRandomPaint(rnd) {
+  const h = rnd() * 360, s = 8 + rnd() * 62, v = 32 + rnd() * 56, turn = (d) => (h + d + 360) % 360;
+  return [
+    { h, s, v }, { h: turn(rnd() * 30 - 15), s: s * 0.85, v: v * (0.55 + rnd() * 0.2) }, { h, s: s * 0.3, v: 18 + rnd() * 14 },
+    { h: turn(120 + rnd() * 120), s: 60 + rnd() * 35, v: 70 + rnd() * 28 }, { h: turn(rnd() * 60 - 30), s: s * 0.4, v: 36 + rnd() * 28 }, { h: turn(120 + rnd() * 120), s: 60 + rnd() * 30, v: 100 }
+  ].map((c, i) => clampMechPaintColor(hsvToHex(c), i));
+}
+
+// ---------------------------------------------------------------- 画面
+function renderPaintEditor() {
+  const E = paintEditor, cur = E.colors[E.sel], glow = MECH_PAINT_PARTS[E.sel] === 'glow';
+  viewerEl('paintPresets').querySelectorAll('button').forEach((b, i) => b.classList.toggle('on', MECH_PAINT_PRESETS[i].c.every((v, k) => v === E.colors[k])));
+  viewerEl('paintParts').querySelectorAll('button').forEach((b, i) => {
+    b.classList.toggle('on', i === E.sel); b.setAttribute('aria-pressed', String(i === E.sel));
+    b.querySelector('i').style.background = paintHex(E.colors[i]);
+  });
+  const sw = viewerEl('paintSwatches'), list = glow ? PAINT_GLOW_SWATCHES : PAINT_SWATCHES, kind = glow ? 'glow' : 'body';
+  if (sw.dataset.kind !== kind) {
+    sw.dataset.kind = kind;
+    sw.innerHTML = list.map((c) => `<button type="button" data-color="${c}" style="background:${paintHex(c)}" aria-label="${paintHex(c)}"></button>`).join('');
+  }
+  sw.querySelectorAll('button').forEach((b) => b.classList.toggle('on', Number(b.dataset.color) === cur));
+  const { h, s, v } = E.hsv, css = (o) => paintHex(hsvToHex(Object.assign({ h, s, v }, o)));
+  for (const k of ['h', 's', 'v']) { const el = viewerEl('paint_' + k); if (document.activeElement !== el || Math.abs(Number(el.value) - E.hsv[k]) > 1) el.value = E.hsv[k]; }
+  viewerEl('paint_h').style.background = `linear-gradient(90deg,${[0, 60, 120, 180, 240, 300, 360].map((x) => paintHex(hsvToHex({ h: x % 360, s: 85, v: 90 }))).join(',')})`;
+  viewerEl('paint_s').style.background = `linear-gradient(90deg,${css({ s: 0, v: Math.max(v, 45) })},${css({ s: 100, v: Math.max(v, 45) })})`;
+  viewerEl('paint_v').style.background = `linear-gradient(90deg,${css({ v: 0 })},${css({ v: 100 })})`;
+  const hex = viewerEl('paintHexInput');
+  if (document.activeElement !== hex) hex.value = paintHex(cur);
+  viewerEl('paintUndoBtn').disabled = !E.undo.length;
+  viewerEl('paintNightBtn').classList.toggle('on', Boolean(modelViewer.night));
+}
+
+(function wirePaintEditor() {
+  const E = paintEditor, on = (id, fn) => viewerEl(id).addEventListener('click', fn);
+  viewerEl('paintPresets').innerHTML = MECH_PAINT_PRESETS.map((p) => `<button type="button" class="viewer-chip"><span class="paint-strip">${p.c.map((c) => `<i style="background:${paintHex(c)}"></i>`).join('')}</span>${tx(`paint.p_${p.key}`)}</button>`).join('');
+  viewerEl('paintParts').innerHTML = MECH_PAINT_PARTS.map((k) => `<button type="button" class="viewer-btn toggle"><i></i>${tx(`paint.part_${k}`)}</button>`).join('');
+  const pick = (id, fn) => viewerEl(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) fn(b, [...viewerEl(id).children].indexOf(b)); });
+  pick('paintPresets', (b, i) => setPaintAll(MECH_PAINT_PRESETS[i].c));
+  pick('paintParts', (b, i) => selectPaintPart(i));
+  pick('paintSwatches', (b) => { markPaintUndo(); setPaintColor(Number(b.dataset.color)); });
+  on('menuPaintBtn', openPaintEditor);
+  on('paintCancelBtn', () => closePaintEditor(false));
+  on('paintOkBtn', () => closePaintEditor(true));
+  on('paintRandomBtn', () => setPaintAll(makeRandomPaint(fxRandom)));
+  on('paintUndoBtn', () => { if (!E.undo.length) return; E.colors = E.undo.pop(); E.hsv = hexToHsv(E.colors[E.sel]); refreshPaint(); });
+  on('paintNightBtn', () => { modelViewer.night = !modelViewer.night; setViewerStageLook(true); renderPaintEditor(); });
+  for (const k of ['h', 's', 'v']) {
+    const el = viewerEl('paint_' + k);
+    let editing = false;
+    el.addEventListener('input', () => {
+      if (!editing) { markPaintUndo(); editing = true; }
+      E.hsv[k] = Number(el.value);
+      setPaintColor(hsvToHex(E.hsv), true);   // 灰色や暗い色でも、色合いの位置を忘れない
+    });
+    el.addEventListener('change', () => { editing = false; });
+  }
+  // 番号: #RRGGBB・#RRGGBBAA（# は省ける）。読めない間は何もしない
+  const hex = viewerEl('paintHexInput');
+  hex.addEventListener('input', () => {
+    const m = hex.value.trim().match(/^#?([0-9a-f]{6})(?:[0-9a-f]{2})?$/i);
+    if (!m) return;
+    markPaintUndo();
+    setPaintColor(parseInt(m[1], 16));
+  });
+  hex.addEventListener('keydown', (e) => { if (e.key === 'Enter') hex.blur(); });
+  hex.addEventListener('blur', () => { renderPaintEditor(); hex.value = paintHex(E.colors[E.sel]); setTimeout(() => { if (!isTextInputFocused()) resetPageScroll(); }, 0); });
+})();
+
+// ============================================================================
 // 16e-finger-tune.js
 // 指の癖の調整（試作。メインメニュー・⚙ 設定の「操作設定」→「指の癖に合わせる」。ストーリーのプロローグに入れる予定）
 //  - 相棒（シオン）は操作の名前を言わず、してほしい行動だけを頼む。頼んだ行動は1つなので、入れた動きが「何のつもり」かが分かる
@@ -46976,6 +47353,7 @@ const GAME_PARTS = [
   'js/game/05e-frame-body.js',
   'js/game/05f-frame-motion.js',
   'js/game/05g-frame-glow.js',
+  'js/game/05k-mech-paint.js',
   'js/game/05-mech-rig.js',
   'js/game/06-world-effects.js',
   'js/game/07-ground-friction.js',
@@ -47006,6 +47384,7 @@ const GAME_PARTS = [
   'js/game/16i-design-weapons.js',
   'js/game/16c-effect-viewer.js',
   'js/game/16d-hud-editor.js',
+  'js/game/16l-paint-editor.js',
   'js/game/16e-finger-tune.js',
   'js/game/16f-fire-lesson.js',
   'js/game/16h-control-test.js',

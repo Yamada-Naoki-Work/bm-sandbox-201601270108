@@ -101,6 +101,7 @@ function buildMechRig(palette, style = 'VANGUARD', frameBody = null) {
     rig.style = 'FRAME';
     rig.boundRadius = MECH_BOUND_RADIUS.FRAME;
     attachFrameBody(rig, frameBody || createFrameBody(palette, palette !== PLAYER_PALETTES.FRAME));
+    if (!frameBody && palette === PLAYER_PALETTES.FRAME && mechPaint.current) applyMechPaint(rig, 'self', mechPaint.current);   // 自機の機体カラー
     return rig;
   }
   const root = new THREE.Group();
@@ -828,7 +829,7 @@ function updateLegYawPose(rig, m, dt) {
 const PLAYER_PALETTES = {
   VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
   IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') },
-  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500'), glow: bmHex('red-500') }   // 新しい機体（内部フレーム）。glow: カメラの発光の色（05g-frame-glow.js）
+  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500'), glow: bmHex('red-500') }   // 新しい機体（内部フレーム）。glow: カメラの発光の標準の色（05g-frame-glow.js）。自機の配色は 05k-mech-paint.js
 };
 
 let playerFrameStyle = 'FRAME';

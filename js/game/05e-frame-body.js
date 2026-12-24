@@ -33,12 +33,14 @@ function getFrameGeometry(palette, copy) {
   }
   const { nv, ni, scale } = meta, buf = frameBin.buffer;
   const sp = new Int16Array(buf, 0, nv * 3), idx = new Uint16Array(buf, nv * 6, ni), at = new Uint8Array(buf, nv * 6 + ni * 2, nv * 3);
+  const tone = { mat: new Uint8Array(nv), shade: new Float32Array(nv) };   // 塗り替え用（05k-mech-paint.js）
   const pos = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), gl = new Uint8Array(nv);
   const hex = FRAME_COLORS.slice();
   if (copy) for (const k of [3, 4]) hex[k] = new THREE.Color(hex[k]).lerp(new THREE.Color(palette.main), 0.3).getHex();   // 自機の写し（ライバル機）は、板の色を少しだけ寄せて見分ける
   for (let i = 0; i < nv; i++) {
     const m = at[i * 3], c = hex[m], k = 0.32 + 0.68 * Math.pow(at[i * 3 + 1] / 255, 0.7);
     for (let j = 0; j < 3; j++) pos[i * 3 + j] = sp[i * 3 + j] * scale;
+    tone.mat[i] = m; tone.shade[i] = k;
     col[i * 3] = ((c >> 16) & 255) * k; col[i * 3 + 1] = ((c >> 8) & 255) * k; col[i * 3 + 2] = (c & 255) * k;
     si[i * 4] = at[i * 3 + 2]; sw[i * 4] = 255; gl[i] = markFrameGlow(m);
   }
@@ -49,6 +51,7 @@ function getFrameGeometry(palette, copy) {
   g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
   g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
+  g.userData.tone = tone;
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.6, 0), 3);
   frameGeoCache.set(key, g);
   return g;

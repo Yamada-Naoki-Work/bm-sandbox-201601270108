@@ -100,7 +100,6 @@
 | menu.netvs.desc | 同じWi-Fiの2台でQRを読み合って対戦 | Two phones on the same Wi-Fi, connect by QR |
 | menu.duel.desc | 同じ性能のライバル機と一騎打ち | One-on-one with an equal rival |
 
-
 ## 対人VS（ローカル通信）
 
 | キー | ja | en |
@@ -281,6 +280,30 @@
 | ban.list_desc | 名前などは残していないので、消した日とIDの一部だけを表示します。取り消しても、消したデータは戻りません | Names are not kept, so only the date and part of the ID are shown. Undoing does not restore deleted data |
 | ban.undo | 取り消す | Undo |
 | ban.none | いません | None |
+
+## 機体カラー
+
+| キー | ja | en |
+|---|---|---|
+| paint.title | 機体カラー | Mech colors |
+| paint.part_main | 主装甲 | Main |
+| paint.part_sub | 副装甲 | Sub |
+| paint.part_frame | 骨格 | Frame |
+| paint.part_accent | 差し色 | Accent |
+| paint.part_weapon | 武器 | Weapons |
+| paint.part_glow | カメラの光 | Camera |
+| paint.hue | 色合い | Hue |
+| paint.sat | 鮮やかさ | Saturation |
+| paint.val | 明るさ | Brightness |
+| paint.p_std | 標準 | Standard |
+| paint.p_olive | 軍用緑 | Olive |
+| paint.p_rosso | 赤 | Red |
+| paint.p_sand | 砂色 | Sand |
+| paint.p_snow | 雪原 | Snow |
+| paint.p_navy | 濃紺 | Navy |
+| paint.p_black | 黒 | Black |
+| paint.p_violet | 紫 | Violet |
+| paint.save_fail | 機体カラーを保存できませんでした | Could not save the mech colors |
 
 ## 戦績
 

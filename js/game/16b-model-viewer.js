@@ -533,7 +533,8 @@ function getViewerFocus(out) {
 // 操作パネルに隠れていない範囲（画面の px）
 function getViewerFreeRect() {
   const { w, h } = getViewportSize();
-  const top = viewerEl('viewerTop').getBoundingClientRect(), pan = viewerEl('viewerPanel').getBoundingClientRect();
+  const P = paintEditor.open;   // 機体カラーの画面（16l）は、自分の操作パネルを使う
+  const top = viewerEl(P ? 'paintTop' : 'viewerTop').getBoundingClientRect(), pan = viewerEl(P ? 'paintPanel' : 'viewerPanel').getBoundingClientRect();
   return w > h ? { x0: 0, x1: Math.max(w * 0.4, pan.left), y0: top.bottom, y1: h, w, h } : { x0: 0, x1: w, y0: top.bottom, y1: Math.max(top.bottom + 80, pan.top), w, h };
 }
 function setViewerView(yaw, pitch) {
@@ -958,7 +959,7 @@ function showViewerMsg(text) {
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
   stage.addEventListener('wheel', (e) => { e.preventDefault(); zoomViewer(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
   window.addEventListener('keydown', (e) => {
-    if (!V.open || /^(SELECT|INPUT|BUTTON)$/.test(e.target.tagName)) return;
+    if (!V.open || paintEditor.open || /^(SELECT|INPUT|BUTTON)$/.test(e.target.tagName)) return;
     if (e.key === ' ') setViewerPlaying(!V.playing);
     else if (e.key === 'ArrowLeft') stepViewerFrame(-1);
     else if (e.key === 'ArrowRight') stepViewerFrame(1);

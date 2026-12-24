@@ -43,6 +43,7 @@ js/12-mode-state.js         120秒モード・ハイスコア
 js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD・自機の円環ゲージの値（位置は 15-overlay2d.js）
 js/14-weapons-config.js     武器名の表示補助・チューニング値・トースト表示
 js/14b-emblem.js            エンブレムのデータ（パーツ・色・数値と文字列の変換）と描画
+js/14c-mech-paint.js        機体カラーのデータ（塗る場所・配色の見本・色と文字列の変換・保存）
 js/15-pilot-profile.js      アクター登録（アクター名・機体名・エンブレム8種）とインゲームの常時表示
 js/16-home-install.js       メインメニューの「ホーム画面に追加」（manifest.webmanifest・icons/ を使う）
 js/17-version-check.js      起動時に最新版（version.json）と比べ、古ければ読み直す
@@ -108,6 +109,8 @@ js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD �
 js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。シオンの頼みに答える動きを見本に、判定の値を合わせる）
 js/game/16j-idol-calls.js   機体の状況に応じた相棒（シオン）の通話（場面・優先度・間隔。言葉は docs/texts.md の call.idol_*）
 js/game/16k-mech-sounds.js  機体の動きの音と環境音を、いつ・どの強さで鳴らすか（MECH_SOUND・ENV_SOUND）
+js/game/05k-mech-paint.js   機体カラーを自機・対人VS の相手・腕の武器に塗る（05g の後に読み込む）
+js/game/16l-paint-editor.js 機体カラーの画面（ビューワーの場面を借りる。16d の後に読み込む）
 js/game/16f-fire-lesson.js  射撃の練習（試作。指の癖の調整の続き。ロックオン・射程・射線・被弾の4場面）
 js/game/16g-viewer-design-model.js ビューワーで見る設計中のモデル（新 IRONCLAD。装甲つき・仮の武器つき・内部フレーム。試合の機体には使っていない）
 js/game/16i-design-weapons.js ビューワーで武器だけを見る（置いて見る・撃つ）

@@ -1,3 +1,11 @@
+Ver.1.02.00350.20261224_19-32-54
+- New: "Mech colors" on the main menu. Paint your mech while looking at the real model (drag to orbit, pinch to zoom).
+  - Six parts: main, sub, frame, accent, weapons (AR, plasma blade, pile bunker) and the camera glow.
+  - 8 preset schemes, 24 swatches (12 for the glow), hue / saturation / brightness sliders, a #RRGGBB field (RGBA is accepted, alpha is ignored), undo, random and a night preview.
+  - Saved on the device. In local versus, your colors are sent when connecting and the opponent sees them; opponents who keep the standard colors look as before.
+  - Very dark colors are raised to a minimum brightness so mechs do not vanish at night. The rim light (sky = you, amber = opponent) cannot be changed.
+  - Applies to the current frame only, not to the old VANGUARD / IRONCLAD mechs or the models in design.
+
 Ver.1.02.00349.20261224_19-29-18
 - Melee attacks now commit to a direction: the mech dashes at where the target was when you tapped and no longer turns to follow it. The camera and lock-on still track.
 - Because of that, a boost made before the blade or pile arrives dodges the attack. Damage lands only if the target is in front and in reach at that moment.

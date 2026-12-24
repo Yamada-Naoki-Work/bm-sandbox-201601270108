@@ -1909,6 +1909,7 @@ async function openPage(browser, opts = {}) {
     const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
     const out = {};
     try {
+      await C.page.evaluate(() => { saveMechPaint(MECH_PAINT_PRESETS[2].c); applyMechPaint(playerRig, 'self', mechPaint.current); });   // 参加側だけ機体カラーを変える
       await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
       await H.page.waitForFunction(() => document.getElementById('netOfferQr').dataset.code, null, { timeout: 20000, polling: 100 });
       const offer = await H.page.evaluate(() => ({ code: document.getElementById('netOfferQr').dataset.code, svg: !!document.querySelector('#netOfferQr svg') }));
@@ -1928,11 +1929,15 @@ async function openPage(browser, opts = {}) {
         clientWait: await C.page.evaluate(() => !document.getElementById('netWaitHost').hidden && document.getElementById('netStartBtn').hidden),
         peer: await C.page.textContent('#netReadyPeer')
       };
+      out.paint = await H.page.evaluate(() => BMNet.peerProfile.color === encodeMechPaint(MECH_PAINT_PRESETS[2].c));
       await H.page.evaluate(() => setCityWeather('DUSK', false));   // 天候はホストに揃う
       await H.page.click('#netStartBtn');
       await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
       out.weather = await C.page.evaluate(() => ({ w: cityWeather, saved: localStorage.getItem('bm.cityWeather.v1') }));
       out.lobbyClosed = await C.page.evaluate(() => !document.getElementById('netOverlay').classList.contains('open'));
+      const rivalPaint = () => { const f = netMatch.rival.rig.frame, a = f.mesh.geometry; return [a === getFrameGeometry(RIVAL_PALETTE, true), f.glow.glow.color.value.getHex()]; };
+      out.paintRig = [await H.page.evaluate(rivalPaint), await C.page.evaluate(rivalPaint)];
+      check('対人VS: 相手の機体カラーが届いて相手機に塗られる。標準のままの相手は今までのライバル機の色', out.paint && !out.paintRig[0][0] && out.paintRig[0][1] === 0xffe066 && out.paintRig[1][0] && out.paintRig[1][1] === 0xef4444, [out.paint, out.paintRig]);
       await run(90);
       const snap = (pg) => pg.evaluate(() => { const e = netMatch.rival; const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
         return { me: r(mech.pos), meYaw: mech.yaw, meHp: mech.hp, meDead: mech.isDestroyed, rv: r(e.mech.pos), rvYaw: e.mech.yaw, rvHp: e.hp, rvAlive: e.alive, ai: !!e.netControlled, name: e.name, screen: gameModeState.screen, stats: netMatch.stats }; });
@@ -4946,6 +4951,49 @@ const L = r.lock;
     check('バン: 一覧に名前は出ず、取り消すとまた入れられる', r.list && r.undo, r);
     check('バン: 対人VS では切断し、次からは名前を出さずに断る。ほかの相手とはつながる', r.net && r.refuse && r.other && r.netUndo, r);
     check('バン: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 84. 機体カラー（14c・05k・16l）: 変換・画面の操作・やめる／決定・試合の機体とライバル機 ---
+  if (want('84')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      const out = {}, $ = (q) => document.querySelector(q), P = MECH_PAINT_PRESETS, code = encodeMechPaint(P[1].c);
+      const body = (rig) => rig.frame.mesh.geometry, red = (g, mat) => { const t = g.userData.tone || getFrameGeometry(PLAYER_PALETTES.FRAME, false).userData.tone; let b = 0; for (let i = 0; i < t.mat.length; i++) if (t.mat[i] === mat && t.shade[i] > t.shade[b] * (t.mat[b] === mat)) b = i; return Array.from(g.attributes.color.array.slice(b * 3, b * 3 + 3)); };
+      out.codes = P.slice(1).every((p) => encodeMechPaint(decodeMechPaint(encodeMechPaint(p.c))) === encodeMechPaint(p.c));
+      out.bad = ['', 'c1.', code + '0', code.replace('c1', 'c2'), 'c1.' + 'g'.repeat(36), null, 5, {}].map(decodeMechPaint).every((v) => v === null);
+      out.black = decodeMechPaint('c1.' + '0'.repeat(36));
+      out.hsv = [0x8b9196, 0xff0000, 0x00ff7f, 0x123456, 0xffffff, 0].every((c) => hsvToHex(hexToHsv(c)) === c);
+      const std = body(playerRig); out.std = std === getFrameGeometry(PLAYER_PALETTES.FRAME, false);
+      // 画面: 見本 → 場所 → 色の見本 → スライダー → 番号（RGBA）→ 戻す
+      $('#menuPaintBtn').click(); __step(3);
+      out.open = [paintEditor.open, modelViewer.model.key, getComputedStyle($('#viewerPanel')).display, getComputedStyle($('#paintPanel')).display];
+      $('#paintPresets button:nth-child(2)').click(); $('#paintParts button:nth-child(4)').click(); $('#paintSwatches button:nth-child(15)').click();
+      out.swatch = paintEditor.colors[3] === 0xd9662b;
+      const v = $('#paint_v'); v.value = 0; v.dispatchEvent(new Event('input')); v.value = 1; v.dispatchEvent(new Event('input')); v.dispatchEvent(new Event('change'));
+      out.floor = Math.max(...[16, 8, 0].map((k) => (paintEditor.colors[3] >> k) & 255));
+      $('#paintUndoBtn').click(); out.undo = paintEditor.colors[3] === 0xd9662b;
+      const h = $('#paintHexInput'); h.value = '#12AB34FF'; h.dispatchEvent(new Event('input')); out.hex = paintEditor.colors[3] === 0x12ab34;
+      out.live = body(modelViewer.rig) !== std && red(body(modelViewer.rig), 6)[1] > 150;
+      $('#paintCancelBtn').click(); __step(2);
+      out.cancel = [mechPaint.current, body(playerRig) === std, localStorage.getItem('bm.mechColor.v1'), modelViewer.open, document.body.classList.contains('paint-open'), playerRig.frame.glow.glow.color.value.getHex()];
+      // 決定
+      $('#menuPaintBtn').click(); __step(2); $('#paintPresets button:nth-child(3)').click(); $('#paintOkBtn').click();
+      out.saved = localStorage.getItem('bm.mechColor.v1') === encodeMechPaint(P[2].c);
+      startMode('DUEL', { seed: 3 }); __step(30);
+      const rv = enemies.find((e) => e.kind === 'RIVAL'), gun = playerRig.frame.guns.r.AR.mesh.geometry;
+      out.game = [red(body(playerRig), 3), playerRig.frame.glow.glow.color.value.getHex(), gun !== getDesignWeaponGeometry('AR'), rv.rig.frame.guns.r.AR.mesh.geometry === getDesignWeaponGeometry('AR'), body(rv.rig) === getFrameGeometry(RIVAL_PALETTE, true), rv.rig.frame.glow.glow.color.value.getHex()];
+      openMainMenu(); $('#menuPaintBtn').click(); __step(2);
+      for (let i = 0; i < 30; i++) $('#paintRandomBtn').click();
+      $('#paintPresets button:nth-child(1)').click(); $('#paintOkBtn').click(); __step(2);
+      out.back = [mechPaint.current, body(playerRig) === std, localStorage.getItem('bm.mechColor.v1')];
+      openModelViewer(); __step(2); out.viewer = getComputedStyle($('#viewerPanel')).display !== 'none' && getComputedStyle($('#paintPanel')).display === 'none'; closeModelViewer();
+      return out;
+    });
+    check('機体カラー: 文字列との変換、壊れた値は無視、真っ黒は下限まで明るくする', r.codes && r.bad && r.hsv && r.black.slice(0, 5).every((c) => c === 0x262626) && r.black[5] === 0xb0b0b0, r);
+    check('機体カラー: 画面で場所と色を選べ、番号（RGBA も可）・戻すが効き、その場で機体に出る', r.std && r.open.join() === 'true,PLAYER_FRAME,none,flex' && r.swatch && r.floor === 0x26 && r.undo && r.hex && r.live, r);
+    check('機体カラー: やめると元の色、決定で保存。試合の自機と武器だけに塗られ、ライバル機は変わらない', r.cancel[0] === null && r.cancel[1] && r.cancel[2] === null && !r.cancel[3] && !r.cancel[4] && r.cancel[5] === 0xef4444 && r.saved && r.game[0][0] > 150 && r.game[0][1] < 50 && r.game[1] === 0xffe066 && r.game.slice(2, 5).every(Boolean) && r.game[5] === 0xef4444, r);
+    check('機体カラー: 標準に戻すと元の形をそのまま使う。ふだんのビューワーも元どおり・ページ例外なし', r.back[0] === null && r.back[1] && r.back[2] === '' && r.viewer && errors.length === 0, [r.back, r.viewer, errors]);
     await ctx.close();
   }
 

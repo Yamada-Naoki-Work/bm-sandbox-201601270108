@@ -2645,6 +2645,28 @@ body.killcam .reticle-box { visibility: hidden; }
   .viewer-panel { left: auto; top: 0; width: 320px; overflow-y: auto; justify-content: flex-end; justify-content: safe flex-end; padding-right: calc(10px + env(safe-area-inset-right, 0px)); }
 }
 
+/* 機体カラー（js/game/16l-paint-editor.js）。ビューワーの場面の上に、自分の操作パネルを出す */
+.menu-sub-row.four .menu-paint-btn { grid-column: 1 / -1; }
+.paint-ui { display: none; }
+.paint-open .paint-ui { display: flex; }
+.paint-open #viewerTop, .paint-open #viewerPanel { display: none; }
+.paint-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.paint-head .viewer-btn { flex: none; min-width: 76px; min-height: 42px; font-size: 13px; }
+#paintPresets .viewer-chip { display: flex; align-items: center; gap: 7px; }
+#paintPresets .viewer-chip.on { color: rgb(var(--c-white)); border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.3); }
+.paint-strip { display: flex; border-radius: 4px; overflow: hidden; }
+.paint-strip i { width: 7px; height: 16px; }
+.paint-parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.paint-parts .viewer-btn { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; }
+.paint-parts i { flex: none; width: 18px; height: 18px; border-radius: 5px; border: 1px solid rgba(var(--c-white), 0.6); }
+.paint-swatches { display: grid; grid-template-columns: repeat(12, 1fr); gap: 5px; }
+.paint-swatches button { height: 28px; border-radius: 6px; border: 1px solid rgba(var(--c-slate-400), 0.5); cursor: pointer; }
+.paint-swatches button.on { outline: 2.5px solid rgb(var(--c-sky-300)); outline-offset: 1px; }
+.paint-slider { display: grid; grid-template-columns: 58px 1fr; align-items: center; min-height: 32px; font-size: 12px; font-weight: 800; }
+.paint-slider input { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; margin: 0; border-radius: 8px; border: 1px solid rgba(var(--c-slate-400), 0.5); touch-action: none; }
+.paint-slider input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgb(var(--c-white)); background: rgb(var(--c-slate-800)); }
+.paint-hex { flex: none; width: 92px; height: 38px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(var(--c-sky-400), 0.5); background: rgb(var(--c-slate-900)); color: rgb(var(--c-white)); font-size: 16px; font-weight: 700; -webkit-user-select: text; user-select: text; }
+
 /* HUDエディタ（js/game/16d-hud-editor.js）。本物の HUD を出したまま、枠と操作パネルを重ねる */
 .hud-edit-overlay { position: fixed; inset: 0; z-index: 80; display: none; color: rgb(var(--c-white)); -webkit-user-select: none; user-select: none; }
 .hud-edit-overlay.open { display: block; }

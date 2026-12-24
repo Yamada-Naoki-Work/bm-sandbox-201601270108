@@ -253,6 +253,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
     const p = BMNet.peerProfile;
     e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
     e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), get emblem() { return netPeerEmblem(p); } };
+    applyMechPaint(e.rig, 'peer', decodeMechPaint(p && p.color), RIVAL_PALETTE);   // 相手の機体カラー（標準のままなら、今までのライバル機の色）
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
