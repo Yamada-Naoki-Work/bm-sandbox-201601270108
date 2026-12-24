@@ -14,7 +14,9 @@ const MECH_PARAMS = {
   MELEE_COST: 18,
   MELEE_DASH_MAX_SPEED: 34,
   MELEE_STOP_DIST: 3,
-  MELEE_REACH: 6,
+  MELEE_WINDUP: 0.54,
+  MELEE_REACH: 3.9,
+  MELEE_HIT_WIDTH: 0.5,
   SLIDE_COST: 15,
   SLIDE_SPEED: 26.5,
   CUTBACK_SPEED: 20.5,
@@ -92,11 +94,13 @@ const MECH_PARAM_GROUPS = [
     { key: 'REBOOST_SPEED', label: '再加速の速さ（ブースト中のタップ、m/秒）' },
     { key: 'LOW_HOP_SPEED', label: '地上での小ジャンプの上向きの速さ（m/秒）' }
   ] },
-  { title: '近接攻撃（ブレードの突進）', items: [
+  { title: '近接攻撃（ブレード・パイルバンカーの踏み込み）', items: [
     { key: 'MELEE_COST', label: 'ブースト消費' },
     { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' },
-    { key: 'MELEE_STOP_DIST', label: '突進で止まる間合い（相手までの水平距離、m）' },
-    { key: 'MELEE_REACH', label: '刃が届く距離（ダメージが入る瞬間の水平距離、m）' }
+    { key: 'MELEE_STOP_DIST', label: '踏み込みの間合い（刃が届く瞬間の、相手までの水平距離のめやす、m）' },
+    { key: 'MELEE_WINDUP', label: 'ブレードのタップから刃が届き始めるまで（秒。長いほど避けやすい。動きも、ほかの近接武器も同じ割合で伸び縮みする）' },
+    { key: 'MELEE_REACH', label: '刃が前へ届く距離（機体の中心から、m）' },
+    { key: 'MELEE_HIT_WIDTH', label: '刃が横へ届く幅（片側、m。これに相手の半径が加わる）' }
   ] },
   { title: 'フリック', items: [
     { key: 'SLIDE_COST', label: 'スライドのブースト消費' },

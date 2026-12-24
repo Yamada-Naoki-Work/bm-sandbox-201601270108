@@ -4699,22 +4699,69 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 82. 近接攻撃（11h-melee.js）: タップした向きに固定、視点は追う、刃が届く前のブースト移動で避けられる ---
+  if (want('82')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {};
+      startMode('DUEL', { seed: 41 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((x) => x.mech), rm = e.mech; e.netControlled = true;      // AI は動かさない
+      const run = (dist, flickAt, opt = {}) => {
+        const A = opt.rival ? rm : mech, D = opt.rival ? mech : rm;
+        for (const m of [mech, rm]) { m.melee = null; m.commands.length = 0; m.state = 'IDLE'; m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.boostGauge = 100; m.overheated = false; m.isGrounded = true; m.equippedArms.LEFT = opt.pile ? 'PB' : 'BL'; exitCoverState(m); }
+        const put = () => { A.pos.set(60, 0, 70); D.pos.set(60, 0, 70 - dist); A.yaw = 0; D.yaw = Math.PI; A.vel.set(0, 0, 0); D.vel.set(0, 0, 0); };
+        put(); A.lock.lockedTarget = opt.rival ? playerAsTarget : e; __step(100); put();
+        A.lock.left = createArmLockState(); mech.hp = mech.maxHp = 99999; e.hp = e.maxHp = 99999; __step(1); put();
+        const hp = () => (opt.rival ? mech.hp : e.hp), h0 = hp(), res = { hit: -1, body: 0, view: 0 };
+        queueMechCommand(A, { type: 'TAP' });
+        for (let i = 0; i < 60; i++) {
+          if (flickAt >= 0 && i === Math.round(flickAt * 60)) queueMechCommand(D, { type: 'FLICK', dx: 90, dy: 0 });
+          if (opt.mash && i > 2 && i < 25 && i % 5 === 0) queueMechCommand(A, { type: 'TAP' });
+          if (opt.cancel && i === 12) queueMechCommand(A, { type: 'FLICK', dx: 90, dy: 0 });
+          __step(1);
+          if (res.hit < 0 && hp() < h0) res.hit = i;
+          if (A.melee && !A.melee.off && A.melee.t < 0.6) { res.body = Math.max(res.body, Math.abs(getMechBodyYaw(A))); res.view = Math.max(res.view, Math.abs(wrapAngle(A.yaw))); }
+        }
+        res.dmg = Math.round(h0 - hp()); res.gap = +(A.pos.z - D.pos.z).toFixed(1);
+        return res;
+      };
+      out.still = [3, 6, 9.5].map((d) => run(d, -1)); out.dodge = [0.1, 0.25, 0.35].map((t) => run(8, t)); out.late = run(8, 0.5);
+      out.mash = run(8, -1, { mash: true }); out.cancel = run(8, -1, { cancel: true });
+      mech.equippedArms.LEFT = 'PB'; out.pile = [run(7, -1, { pile: true }), run(7, 0.2, { pile: true })];
+      out.rivalHit = run(8, -1, { rival: true }); out.rivalMiss = run(8, 0.25, { rival: true });
+      // 対人VS の参加側の相手機: 動きだけ出て、ダメージは入らない
+      { rm.melee = null; const h = mech.hp; mirrorMeleeAttack(rm, 'LEFT'); __step(20); out.mirror = [Boolean(rm.melee)]; __step(60); out.mirror.push(rm.melee === null, mech.hp === h); }
+      const k = MECH_PARAMS.MELEE_WINDUP; MECH_PARAMS.MELEE_WINDUP = 0.8; out.slow = run(8, -1); MECH_PARAMS.MELEE_WINDUP = k;
+      return out;
+    });
+    check('近接: 動かない相手には刃が届いたときに当たる（タップの瞬間ではない）', r.still.every((q) => q.dmg > 0 && q.hit >= 30 && q.hit <= 38 && q.gap > 0.5), r.still);
+    check('近接: タップのあとの横移動で避けられる。遅れると当たる', r.dodge.every((q) => q.dmg === 0) && r.late.dmg > 0, { d: r.dodge, l: r.late });
+    check('近接: 体の向きはタップの瞬間に固定、視点は相手を追う', r.dodge.every((q) => q.body < 0.01 && q.view > 0.5), r.dodge);
+    check('近接: 連打しても攻撃は続き1回だけ当たる。フリックでやめられる', r.mash.dmg === r.still[1].dmg && r.mash.hit > 0 && r.cancel.dmg === 0, { m: r.mash, c: r.cancel });
+    check('近接: パイルバンカーも同じ（0.42秒後に当たる・横移動で避けられる）', r.pile[0].dmg > 0 && r.pile[0].hit >= 23 && r.pile[0].hit <= 29 && r.pile[1].dmg === 0, r.pile);
+    check('近接: 相手の攻撃も同じ（当たる・避けられる）', r.rivalHit.dmg > 0 && r.rivalMiss.dmg === 0 && r.rivalMiss.body < 0.01, { h: r.rivalHit, m: r.rivalMiss });
+    check('近接: 対人VS の参加側では、相手機の動きだけ出てダメージは入らない', r.mirror.every(Boolean), r.mirror);
+    check('近接: MELEE_WINDUP を延ばすと、当たるのも遅くなる', r.slow.dmg > 0 && r.slow.hit >= 46, r.slow);
+    check('近接: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 79. プラズマブレード VB-01（05j）: ふだんは畳む・一回転して10時で展開しきり右上へ振り上げる・戻りながら畳む・試合の値は変わらない ---
   if (want('79')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {
       const out = { t: [] }, D = 57.29578, v = new THREE.Vector3();
-      startMode('TEST', { seed: 41 }); enemyAttackEnabled = false; __step(200);
+      startMode('TEST', { seed: 41 }); enemyAttackEnabled = false; autoFire = false; __step(200);
       const e = enemies[0]; for (const x of enemies.slice(1)) x.pos.y = 900;
       mech.pos.set(30, mech.pos.y, 60); mech.vel.set(0, 0, 0); mech.yaw = mech.targetYaw = 0; __step(60);
       const put = () => { e.pos.set(mech.pos.x, e.pos.y, mech.pos.z - 7); e.hp = e.maxHp = 99999; mech.lock.lockedTarget = e; };
-      put(); __step(20); put(); __step(2);
+      put(); __step(20); put(); __step(2); put(); e.vel.set(0, 0, 0); const ex = e.pos.clone();
       const B = playerRig.frame, G = B.guns.l.BL, at = (z) => G.blade.blade.localToWorld(v.set(0, -0.25, z)).clone().sub(mech.pos);
       out.idle = { shown: G.mesh.visible, light: G.blade.light.visible, fold: Math.round(G.blade.blade.rotation.y * D), ghost: playerRig.leftBladeMesh.layers.mask, gun: B.node.w_lowerarm_l.scale.x < 0.01 };
       const hp = e.hp; queueMechCommand(mech, { type: 'TAP' }); let turn = 0, prev = null, ring = false, first = 0;
       for (let i = 0; i < 100; i++) {
-        __step(1); if (e.hp < hp && !first) { first = hp - e.hp; out.hitAt = (i + 1) / 60; out.gap = Math.hypot(e.pos.x - mech.pos.x, e.pos.z - mech.pos.z); } const s = B.mo.slash; ring = ring || slashArcMesh.visible;
-        const q = B.root.getWorldQuaternion(new THREE.Quaternion()), f = v.set(0, 0, -1).applyQuaternion(q), a = (Math.atan2(f.x, -f.z) + mech.yaw) * D; if (prev !== null) turn += ((a - prev + 900) % 360) - 180; prev = a;
+        e.pos.copy(ex); e.vel.set(0, 0, 0); __step(1); first = hp - e.hp; if (i === 4) out.early = first; const s = B.mo.slash; ring = ring || slashArcMesh.visible;
+        const q = B.root.getWorldQuaternion(new THREE.Quaternion()), f = v.set(0, 0, -1).applyQuaternion(q), a = Math.atan2(f.x, -f.z) * D; if (prev !== null) turn += ((a - prev + 540) % 360) - 180; prev = a;
         const tip = at(-2.86), root = at(-0.7), fold = G.blade.blade.rotation.y * D;
         out.t.push([s ? +s.t.toFixed(3) : 9, Math.round(turn), Math.round(fold), +tip.x.toFixed(2), +tip.y.toFixed(2), +G.blade.light.material.opacity.toFixed(2), +root.x.toFixed(2), +root.y.toFixed(2), bladeTrails.some((x) => x.mesh.visible)]);
       }
@@ -4723,8 +4770,8 @@ const L = r.lock;
       const again = (mid) => {
         __step(120); mech.pos.set(30, mech.pos.y, 60); mech.vel.set(0, 0, 0); mech.yaw = mech.targetYaw = 0; mech.boostGauge = 100; put(); __step(2); put();
         for (const a of ['left', 'right']) mech.lock[a].reloadTimer = 0;
-        const h0 = e.hp; queueMechCommand(mech, { type: 'TAP' }); __step(8); const armed = Boolean(mech.pendingMelee); const arHit = mech.equippedArms.RIGHT; mech.equippedArms.RIGHT = 'SG'; mech.lock.right.reloadTimer = 99; const h1 = e.hp; mid(); __step(40); mech.equippedArms.RIGHT = arHit;
-        return { armed, cut: h1 - e.hp > 300, before: h0 - h1, left: mech.pendingMelee };
+        const h0 = e.hp; queueMechCommand(mech, { type: 'TAP' }); __step(8); const armed = Boolean(mech.melee); const arHit = mech.equippedArms.RIGHT; mech.equippedArms.RIGHT = 'SG'; mech.lock.right.reloadTimer = 99; const h1 = e.hp; mid(); __step(70); mech.equippedArms.RIGHT = arHit;
+        return { armed, cut: h1 - e.hp > 300, before: h0 - h1, left: mech.melee };
       };
       out.miss = again(() => { e.pos.z -= 12; });
       out.near = again(() => {});
@@ -4734,11 +4781,11 @@ const L = r.lock;
     });
     const T = r.t, at = (t) => T.find((q) => q[0] >= t);
     check('ブレード: ふだんは刀身を外側へ180度畳み、光らず、仮の刃と仮の銃は出ない', r.idle.shown && !r.idle.light && r.idle.fold === 180 && r.idle.ghost !== 1 && r.idle.gun, r.idle);
-    check('ブレード: 時計回りに一回転し、10時（300°）を向くまでに開ききって光る', Math.abs(at(0.47)[1] - 360) < 25 && at(0.37)[2] < 2 && T.filter((q) => q[1] > 20 && q[1] < 90).every((q) => q[2] > 150) && at(0.40)[5] > 0.9 && T.every((q, i) => !i || q[0] > 0.46 || q[1] >= T[i - 1][1] - 1), T.filter((_, i) => i % 3 === 0));
-    check('ブレード: 右斜め上へ振り上げ、軌跡が出る。床には入らない', at(0.6)[3] > 0.8 && at(0.6)[4] > 4 && T.some((q) => q[8]) && T.every((q) => q[4] > 0.05), at(0.6));
-    check('ブレード: 左腕を右下へ下ろしながら畳み、待機へ戻る。以前の斬撃の輪は出ない', at(0.95)[7] < 1.5 && at(0.95)[6] > at(1.33)[6] && at(1.02)[2] > 178 && r.after.fold === 180 && !r.after.light && !r.after.trail && r.after.slash === null && !r.ring, [at(0.95), at(1.33), r.after, r.ring]);
-    check('ブレード: ダメージは刃が届く瞬間（約0.47秒後）に1回入り、突進は相手の手前で止まる・ページ例外なし', r.dmg >= 500 && r.dmg < 620 && Math.abs(r.hitAt - 0.48) < 0.04 && r.gap > 2.5 && r.gap < 4.6 && !r.nan && errors.length === 0, { d: r.dmg, at: r.hitAt, gap: r.gap, errors });
+    check('ブレード: 時計回りに一回転し、10時（300°）を向くまでに開ききって光る', Math.abs(at(0.57)[1] - 360) < 25 && at(0.47)[2] < 2 && T.filter((q) => q[1] > 20 && q[1] < 90).every((q) => q[2] > 150) && at(0.50)[5] > 0.9 && T.every((q, i) => !i || q[0] > 0.56 || q[1] >= T[i - 1][1] - 1), T.filter((_, i) => i % 3 === 0));
+    check('ブレード: 右斜め上へ振り上げ、軌跡が出る。床には入らない', at(0.74)[3] > 0.8 && at(0.74)[4] > 4 && T.some((q) => q[8]) && T.every((q) => q[4] > 0.05), at(0.74));
+    check('ブレード: 左腕を右下へ下ろしながら畳み、待機へ戻る。以前の斬撃の輪は出ない', at(1.09)[7] < 1.5 && at(1.09)[6] > at(1.5)[6] && at(1.16)[2] > 178 && r.after.fold === 180 && !r.after.light && !r.after.trail && r.after.slash === null && !r.ring, [at(1.09), at(1.5), r.after, r.ring]);
     check('ブレード: 届く前に離れた相手には当たらず、持ち替えると取り消し', r.miss.armed && !r.miss.cut && r.near.armed && r.near.cut && r.swap.armed && !r.swap.cut && !r.miss.left && !r.swap.left, [r.miss, r.near, r.swap]);
+    check('ブレード: ダメージはタップではなく刃が届いたときに1回・ページ例外なし', r.dmg === 500 && r.early === 0 && !r.nan && errors.length === 0, { d: r.dmg, errors });
     await ctx.close();
   }
 
@@ -4770,7 +4817,7 @@ const L = r.lock;
     await ctx.close();
   }
 
-  // --- 80. パイルバンカー（PB。05i・11b）: 換装 → 踏み込み → 0.2秒後に杭と一緒にダメージ。逃げた相手には当たらない ---
+  // --- 80. パイルバンカー（PB。05i・11b）: 換装 → 踏み込み → 0.42秒後に杭と一緒にダメージ。逃げた相手には当たらない ---
   if (want('80')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
     const r = await page.evaluate(() => {
@@ -4794,14 +4841,14 @@ const L = r.lock;
       out.hit = { hitAt, outAt, back, low, facing, dmg: hp0 - e.hp, shield: [sh0, e.mech.shield], arc: slashEffectTimer, sounds: mechSound.log.map((q) => q[0]).filter((q) => q === 'pile' || q === 'blade') };
       out.reload = [getReadyMeleeArm(mech), mech.lock.left.reloadTimer > 1];
       e = setup(9); out.far = getReadyMeleeArm(mech);
-      e = setup(7.4); const h1 = e.hp; queueMechCommand(mech, { type: 'TAP' }); window.__step(3); e.pos.z -= 25; window.__step(40); out.miss = [e.hp === h1, mech.pendingMelee];
-      e = setup(7.4); queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); window.__step(20); const h2 = e.hp; queueMechCommand(mech, { type: 'TAP' }); window.__step(2); out.blade = [h2 - e.hp, slashEffectTimer > 0, Boolean(mech.pendingMelee)]; window.__step(40); out.blade.push(h2 - e.hp, mech.pendingMelee);
+      e = setup(7.4); const h1 = e.hp; queueMechCommand(mech, { type: 'TAP' }); window.__step(3); e.pos.z -= 25; window.__step(70); out.miss = [e.hp === h1, mech.melee];
+      e = setup(7.4); queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); window.__step(20); const h2 = e.hp; queueMechCommand(mech, { type: 'TAP' }); window.__step(2); out.blade = [h2 - e.hp, slashEffectTimer === 0, Boolean(mech.melee)]; window.__step(70); out.blade.push(h2 - e.hp, mech.melee);
       return out;
     }).catch((x) => ({ err: String(x) }));
     const h = r.hit || {};
     check('パイルバンカー: 左腕に換装でき、モデルが出る（ブレードの刃は出ない）', !r.err && r.model.join() === 'true,false,false' && r.slot === 'LEFT' && r.nodes && r.ready === 'LEFT', r);
-    check('パイルバンカー: タップの約0.2秒後に、杭が前へ出て、シールドを無視して 700 のダメージ', !r.err && h.dmg === 700 && Math.abs(h.hitAt - 0.2) < 0.04 && h.outAt >= h.hitAt - 0.02 && h.outAt < 0.32 && h.facing > 0.85 && h.shield[0] === h.shield[1], h);
-    check('パイルバンカー: 杭が戻る。姿勢が崩れない。音は杭だけで、斬撃の光は出ない', !r.err && h.back < 1.2 && h.low > 0.6 && h.arc === 0 && h.sounds.join() === 'pile', h);
+    check('パイルバンカー: タップの約0.42秒後に、杭が前へ出て、シールドを無視して 700 のダメージ', !r.err && h.dmg === 700 && Math.abs(h.hitAt - 0.43) < 0.05 && h.outAt >= h.hitAt - 0.02 && h.outAt < 0.54 && h.facing > 0.85 && h.shield[0] === h.shield[1], h);
+    check('パイルバンカー: 杭が戻る。姿勢が崩れない。音は杭だけで、斬撃の光は出ない', !r.err && h.back < 1.45 && h.low > 0.6 && h.arc === 0 && h.sounds.join() === 'pile', h);
     check('パイルバンカー: 再装填中と 8m より遠い相手には出せず、逃げた相手には当たらない', !r.err && r.reload[0] === null && r.reload[1] && r.far === null && r.miss[0] && r.miss[1] === null, r);
     check('ブレードに持ち替えると、刃が届いてから 500 のダメージ', !r.err && r.blade[0] === 0 && r.blade[1] && r.blade[2] && r.blade[3] === 500 && r.blade[4] === null, r.blade);
     check('パイルバンカー: ページ例外なし', errors.length === 0, errors);

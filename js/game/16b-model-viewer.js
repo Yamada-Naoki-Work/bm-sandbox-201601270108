@@ -45,16 +45,9 @@ const vTap = (m) => execMechCommand(m, { type: 'TAP' });
 const vFlick = (dx, dy) => (m) => execMechCommand(m, { type: 'FLICK', dx, dy });
 const vRetro = (from, to) => (m, t) => { if (t >= from && t < to) execMechCommand(m, { type: 'RETRO', initial: t - from < 0.5 / VIEWER_FPS }); };
 const vShot = (arm) => (m) => { m[arm === 'LEFT' ? 'leftRecoil' : 'rightRecoil'] = Math.min(1.1, (WEAPONS[m.equippedArms[arm]].recoil || 0.65) * 1.15); };
-// ブレードの突進（execTap の近接攻撃と同じ値。10m 先の相手へ）
-const vSlash = (arm) => (m) => {
-  const v0 = m.vel.clone(), v = Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, 10 * 3.1);
-  m.vel.set(-Math.sin(m.yaw) * v, m.vel.y, -Math.cos(m.yaw) * v);
-  m.state = 'MELEE'; m.boostSource = 'NONE'; m.stateTimer = m.meleeSwingTimer = 0.34;
-  m[arm === 'LEFT' ? 'leftMeleeSwingTimer' : 'rightMeleeSwingTimer'] = 0.34;
-  const dv = m.vel.clone().sub(v0);
-  m.thrusterKick = m.thrusterFlash = Math.min(THRUSTER_KICK_MAX, dv.length() / THRUSTER_KICK_DV);
-  m.thrusterKickDir = dv.normalize(); m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1; m.thrusterKickType = 'TAP';
-};
+// 近接攻撃（10m 先の相手へ。試合と同じ 11h-melee.js）
+const vSlash = (arm) => (m) => startMeleeAttack(m, arm, m.equippedArms[arm], null, m.equippedArms[arm] === 'PB' ? 8 : 10);
+const vMelee = (m) => updateMeleeAttack(1 / VIEWER_FPS, m);
 // 上下 deg 度・20m 先の相手をロックオンしたことにする（null で外す）。弾を受けたことにする（x: 右へ、z: 後ろへ押される）
 const vLock = (deg) => (m) => { m.lock.lockedTarget = deg === null ? null : { alive: true, get pos() { return new THREE.Vector3(m.pos.x - Math.sin(m.yaw) * 20, m.pos.y + 20 * Math.tan(deg * Math.PI / 180), m.pos.z - Math.cos(m.yaw) * 20); } }; };
 const vHit = (x, z) => (m) => noteFrameHit(m, 18, { x, z });
@@ -91,9 +84,9 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'HIT_FRONT', dur: 1.2, at: [[0.2, vHit(0, 1)]] },
   { key: 'HIT_BACK', dur: 1.2, at: [[0.2, vHit(0, -1)]] },
   { key: 'HIT_SIDE', dur: 1.2, at: [[0.2, vHit(1, 0)]] },
-  { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]] },
-  { key: 'SLASH_L', dur: 1.9, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]] },
-  { key: 'PILE_L', dur: 1.8, arms: { LEFT: 'PB' }, at: [[0.2, vSlash('LEFT')]] },
+  { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]], each: vMelee },
+  { key: 'SLASH_L', dur: 2.2, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
+  { key: 'PILE_L', dur: 2.0, arms: { LEFT: 'PB' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
   { key: 'LANDING', dur: 1.8, start: (m) => { m.pos.y = 10; m.vel.y = -8; m.isGrounded = false; } },
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },

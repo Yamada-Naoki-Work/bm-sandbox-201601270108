@@ -3790,7 +3790,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00348.20261224_19-28-10</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00349.20261224_19-29-18</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4134,7 +4134,9 @@ const BM_TEXTS = {
     'fb.frontboost': 'FRONT BOOST 前進加速',
     'fb.grenade_throw': 'GRENADE 投擲！着弾範囲 半径{r}m',
     'fb.hardbrake': 'HARD BRAKE 急制動！',
+    'fb.melee_dodged': '近接攻撃を回避！',
     'fb.melee_hit': '{arm}ブレード斬撃ヒット！ ({target})',
+    'fb.melee_miss': '近接攻撃：避けられた',
     'fb.mode120_end': '120秒モード終了！ 撃破 {kills} / 被撃破 {deaths}',
     'fb.mode120_reset': '120秒モード リセット',
     'fb.mode120_start': '120秒モード開始 ({area})！ 撃破ペナルティ -10秒',
@@ -4999,7 +5001,9 @@ const BM_TEXTS = {
     'fb.frontboost': 'FRONT BOOST: forward acceleration',
     'fb.grenade_throw': 'GRENADE thrown! Blast radius {r} m',
     'fb.hardbrake': 'HARD BRAKE!',
+    'fb.melee_dodged': 'Dodged a melee attack!',
     'fb.melee_hit': '{arm} blade slash hit! ({target})',
+    'fb.melee_miss': 'Melee attack dodged',
     'fb.mode120_end': '120-second mode over! Kills {kills} / Deaths {deaths}',
     'fb.mode120_reset': '120-second mode reset',
     'fb.mode120_start': '120-second mode started ({area})! Death penalty -10 s',
@@ -5647,7 +5651,7 @@ const BM_TEXT_SECTIONS = [
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
@@ -6102,7 +6106,9 @@ const MECH_PARAMS = {
   MELEE_COST: 18,
   MELEE_DASH_MAX_SPEED: 34,
   MELEE_STOP_DIST: 3,
-  MELEE_REACH: 6,
+  MELEE_WINDUP: 0.54,
+  MELEE_REACH: 3.9,
+  MELEE_HIT_WIDTH: 0.5,
   SLIDE_COST: 15,
   SLIDE_SPEED: 26.5,
   CUTBACK_SPEED: 20.5,
@@ -6180,11 +6186,13 @@ const MECH_PARAM_GROUPS = [
     { key: 'REBOOST_SPEED', label: '再加速の速さ（ブースト中のタップ、m/秒）' },
     { key: 'LOW_HOP_SPEED', label: '地上での小ジャンプの上向きの速さ（m/秒）' }
   ] },
-  { title: '近接攻撃（ブレードの突進）', items: [
+  { title: '近接攻撃（ブレード・パイルバンカーの踏み込み）', items: [
     { key: 'MELEE_COST', label: 'ブースト消費' },
     { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' },
-    { key: 'MELEE_STOP_DIST', label: '突進で止まる間合い（相手までの水平距離、m）' },
-    { key: 'MELEE_REACH', label: '刃が届く距離（ダメージが入る瞬間の水平距離、m）' }
+    { key: 'MELEE_STOP_DIST', label: '踏み込みの間合い（刃が届く瞬間の、相手までの水平距離のめやす、m）' },
+    { key: 'MELEE_WINDUP', label: 'ブレードのタップから刃が届き始めるまで（秒。長いほど避けやすい。動きも、ほかの近接武器も同じ割合で伸び縮みする）' },
+    { key: 'MELEE_REACH', label: '刃が前へ届く距離（機体の中心から、m）' },
+    { key: 'MELEE_HIT_WIDTH', label: '刃が横へ届く幅（片側、m。これに相手の半径が加わる）' }
   ] },
   { title: 'フリック', items: [
     { key: 'SLIDE_COST', label: 'スライドのブースト消費' },
@@ -29495,7 +29503,7 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   return w;
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
-const PILE_FIRE_DELAY = 0.2;     // タップしてから杭が出る（＝当たる）までの時間（秒）。ダメージは 11b の updatePendingMelee
+const PILE_FIRE_DELAY = 0.42;    // タップしてから杭が出る（＝当たり始める）までの時間（秒。MELEE_WINDUP で伸び縮みする）。ダメージは 11h-melee.js
 const PILE_OUT = 0.045, PILE_HOLD = 0.24, PILE_BACK = 0.55;   // 打ち出し・突き出たまま・戻る時間（秒）
 function setDesignPile(mesh, key, t) {
   const L = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.stroke, b = THREE.MathUtils.clamp((t - PILE_OUT - PILE_HOLD) / PILE_BACK, 0, 1);
@@ -29510,8 +29518,9 @@ function updateDesignPile(w, m, side, dt, shown) {
   if (shown && sw > w.swing + 1e-4) w.pile = -PILE_FIRE_DELAY;
   w.swing = sw;
   if (w.pile === null) { w.mesh.userData.pile.position.z = 0; return; }
+  if (w.pile < 0 && m.melee && m.melee.off) { w.pile = null; return; }      // 途中でやめた
   const before = w.pile;
-  w.pile += dt;
+  w.pile += w.pile < 0 ? dt * getMeleeRate() : dt;
   w.kick = setDesignPile(w.mesh, w.key, w.pile) * 2.2;
   if (w.pile > PILE_OUT + PILE_HOLD + PILE_BACK || m.isDestroyed) w.pile = null;
   if (before < -1e-6 && w.pile !== null && w.pile >= -1e-6 && shown && !worldFxMuted) {
@@ -29904,13 +29913,14 @@ const FRAME_POSES = (() => {
   // 右手の斬撃: 振りかぶり → 振り抜き（左足を踏み込む）
   D('SLASH_W', { pel: [-0.05, 0.05, -0.47], yaw: -26, pit: 14, rol: -5, lean: 20, twist: -34, side: -6, head: -34, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [30, -40, 4, -10], AR: [84, 26, 104, 46] });
   D('SLASH_E', { pel: [0.07, -0.10, -0.53], yaw: 16, pit: 24, rol: 5, lean: 40, twist: 44, side: 8, head: -56, L: { x: 0.32, y: -0.46, yaw: 16 }, R: { x: -0.36, y: 0.48, yaw: -8, heel: 48 }, AL: [58, -62, 40, -50], AR: [-22, -40, -62, -46] });
-  // 左手のプラズマブレード（05j）: 低く縮んで時計回りに一回転（左腕は外の低い所）→ 右斜め上へ振り上げる → 左腕を右下へ下ろしながら刀身を畳む
-  D('SPIN_W', { pel: [0.03, 0.0, -0.52], yaw: 10, pit: 18, rol: 4, lean: 34, twist: 30, side: 6, head: -46, L: { x: 0.36, y: -0.10, yaw: 20 }, R: { x: -0.26, y: 0.30, z: 0.05, yaw: -14, pit: 34 }, AL: [58, -34, 74, -22], AR: [30, -58, 6, -30] });
-  D('SPIN_E', { pel: [-0.05, -0.05, -0.30], yaw: -14, pit: 4, rol: -5, lean: 8, twist: -34, side: -10, head: -14, L: { x: 0.34, y: 0.26, yaw: 18, heel: 34 }, R: { x: -0.34, y: -0.34, yaw: -14 }, AL: [2, 34, -34, 62], AR: [58, -50, 34, -28] });
-  D('SPIN_R', { pel: [-0.03, 0.02, -0.44], yaw: -16, pit: 14, rol: -5, lean: 28, twist: -38, side: -8, head: -38, L: { x: 0.40, y: 0.10, yaw: 22, heel: 10 }, R: { x: -0.42, y: -0.20, yaw: -26 }, AL: [-26, -30, -66, -20], AR: [58, -58, 40, -34] });
-  // 右手のパイルバンカー: 腕を深く引いて沈む → 左足を踏み込み、腰から腕を突き出す（突き出す腕は aimFrameArms で的へ向ける）
-  D('PILE_W', { pel: [-0.05, 0.06, -0.49], yaw: -26, pit: 16, rol: -4, lean: 24, twist: -40, side: -5, head: -38, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [34, -16, 10, 6], AR: [34, -84, 8, 6] });
-  D('PILE_E', { pel: [0.06, -0.11, -0.53], yaw: 14, pit: 20, rol: 3, lean: 34, twist: 30, side: 4, head: -50, L: { x: 0.32, y: -0.47, yaw: 12 }, R: { x: -0.36, y: 0.48, yaw: -10, heel: 48 }, AL: [50, -70, 34, -40], AR: [10, 52, -10, 34] });
+  // 左手のプラズマブレード（05j）: 低く溜めて踏み切る（D）→ 前へ突っ込みながら時計回りに一回転（W、左腕は外の低い所）→ 右足を深く踏み込み、勢いのまま右斜め上へ振り上げる（E）→ 低く滑り抜けながら、左腕を右下へ下ろして刀身を畳む（R）
+  D('SPIN_D', { pel: [0.05, 0.02, -0.60], yaw: 22, pit: 24, rol: 6, lean: 48, twist: 40, side: 8, head: -64, L: { x: 0.34, y: -0.36, yaw: 24 }, R: { x: -0.34, y: 0.56, yaw: -12, heel: 48 }, AL: [58, -30, 80, -14], AR: [24, -66, 4, -44] });
+  D('SPIN_W', { pel: [0.03, -0.12, -0.50], yaw: 10, pit: 26, rol: 6, lean: 46, twist: 32, side: 8, head: -62, L: { x: 0.34, y: -0.24, yaw: 20 }, R: { x: -0.28, y: 0.46, z: 0.06, yaw: -14, pit: 46 }, AL: [62, -28, 82, -14], AR: [26, -66, 4, -44] });
+  D('SPIN_E', { pel: [-0.06, -0.20, -0.46], yaw: -18, pit: 18, rol: -7, lean: 22, twist: -40, side: -12, head: -34, L: { x: 0.36, y: 0.50, yaw: 20, heel: 48 }, R: { x: -0.36, y: -0.48, yaw: -10 }, AL: [2, 46, -34, 78], AR: [64, -64, 44, -44] });
+  D('SPIN_R', { pel: [-0.04, -0.04, -0.54], yaw: -20, pit: 24, rol: -6, lean: 38, twist: -40, side: -8, head: -56, L: { x: 0.42, y: 0.44, yaw: 24, heel: 28 }, R: { x: -0.44, y: -0.42, yaw: -24 }, AL: [-26, -30, -66, -20], AR: [62, -62, 44, -40] });
+  // 右手のパイルバンカー: 腕を深く引き、肩から前へ突っ込む（W）→ 左足を深く踏み込んで急停止し、走ってきた体の重さごと腕を突き出す（E。突き出す腕は aimFrameArms で体の正面へ向ける）
+  D('PILE_W', { pel: [-0.05, -0.04, -0.50], yaw: -30, pit: 26, rol: -5, lean: 44, twist: -44, side: -6, head: -64, L: { x: 0.30, y: -0.40, yaw: 6 }, R: { x: -0.40, y: 0.46, yaw: -30, heel: 40 }, AL: [40, -10, 14, 10], AR: [34, -88, 8, 4] });
+  D('PILE_E', { pel: [0.07, -0.14, -0.52], yaw: 18, pit: 28, rol: 4, lean: 42, twist: 36, side: 5, head: -62, L: { x: 0.32, y: -0.50, yaw: 10 }, R: { x: -0.36, y: 0.50, yaw: -8, heel: 50 }, AL: [54, -78, 38, -46], AR: [10, 52, -10, 34] });
   // 撃破: 腰が砕けて片膝 → 前へ崩れて項垂れる
   D('WRECK_J', { pel: [0, 0.10, -0.40], yaw: -10, pit: -8, lean: 6, twist: 14, side: 8, head: -6, AL: [48, -30, 40, 10], AR: [40, -50, 30, -30] });
   D('WRECK_K', { pel: [-0.05, 0.05, -0.66], yaw: -14, pit: 14, rol: -5, lean: 26, twist: 6, side: -6, head: -8, L: { x: 0.36, y: -0.36, yaw: 22 }, R: { x: -0.34, y: 0.44, yaw: -10, heel: 58 }, AL: [18, -76, 8, -84], AR: [18, -78, 8, -86] });
@@ -29937,10 +29947,11 @@ const FRAME_GUN_CLEAR = 0.12;          // 銃口と床のすき間（m）
 const FRAME_SKID_DECEL = 22;           // 摩擦の減速がこれ以上なら、制動の姿勢をいっぱいに取る（m/秒²）
 const FRAME_BRAKE_HOLD = 0.24;         // 止まってから、沈んだままでいる時間（秒）
 const FRAME_LAND_RISE = 3.4;           // 着地で沈んだあと、立ち上がる速さ（1/秒）
-const FRAME_SLASH_TIME = 0.62;         // 斬撃の振り抜きを見せる時間（秒）
+const FRAME_SLASH_TIME = 0.86;         // 斬撃の振り抜きを見せる時間（秒）
 // 左手のプラズマブレードの斬撃（ユーザーの指示 2026-12-24）: 進む向きを12時として、上から見て時計回りに一回転。10時を向くまでに刀身を開ききり、勢いのまま右斜め上へ振り上げる
-const FRAME_SPIN = { open: 0.36, turn: 0.47, from: 90, rise: [0.33, 0.47], hold: 0.64, down: 0.86, end: 1.34, fold: [0.68, 1.0], light: [0.60, 0.74] };   // 秒。open: 10時（300°）を向く、turn: 一回転し終わる、from: 刀身が開き始める向き（度）
-const FRAME_PILE_TIME = 0.95;          // パイルバンカーの、踏み込みから戻るまでの時間（秒）
+// 前へ踏み込む勢いを刃に乗せる。start まで低く溜めて踏み切り、回りながら伸び上がらずに前へ突っ込み、右足を踏み込んで止めた勢いで振り上げ、低いまま滑り抜ける。当たる時間は 11h-melee.js の MELEE_ATTACKS と合わせる
+const FRAME_SPIN = { start: 0.10, open: 0.46, turn: 0.57, from: 90, rise: [0.43, 0.57], hold: 0.76, down: 1.0, end: 1.52, fold: [0.80, 1.14], light: [0.72, 0.88] };   // 秒。start: 回り始める、open: 10時（300°）を向く、turn: 一回転し終わる、from: 刀身が開き始める向き（度）
+const FRAME_PILE_TIME = 1.2;           // パイルバンカーの、踏み込みから戻るまでの時間（秒）
 const _fm = { t: new Float64Array(FN), a: new Float64Array(FN), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(),
   v: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), P: { pel: [0, 0, 0], L: {}, R: {}, AL: [0, 0, 0, 0], AR: [0, 0, 0, 0] } };
 const fSmooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -29964,9 +29975,10 @@ const FA0 = FC.La0, FA1 = FC.Ra3 + 1;      // 腕の値の範囲
 // 一回転する斬撃の、t 秒での体の回転（度。上から見て時計回り）・刀身の開き（0〜1）・プラズマの強さ（0〜1）
 function getFrameSpin(t, out) {
   const Q = FRAME_SPIN, h = (x, a, va, b, vb, w) => { const x2 = x * x, x3 = x2 * x; return a * (2 * x3 - 3 * x2 + 1) + va * w * (x3 - 2 * x2 + x) + b * (3 * x2 - 2 * x3) + vb * w * (x3 - x2); };
-  out.turn = t <= 0 || t >= Q.turn ? 0 : t < Q.open ? h(t / Q.open, 0, 200, 300, 950, Q.open) : h((t - Q.open) / (Q.turn - Q.open), 300, 950, 360, 0, Q.turn - Q.open);
+  const s = Q.start, w = Q.open - s;
+  out.turn = t <= s || t >= Q.turn ? 0 : t < Q.open ? h((t - s) / w, 0, 200, 300, 950, w) : h((t - Q.open) / (Q.turn - Q.open), 300, 950, 360, 0, Q.turn - Q.open);
   const u = t >= Q.open ? 1 : Math.min(1, Math.max(0, (out.turn - Q.from) / (300 - Q.from)));
-  out.open = t < Q.fold[0] ? u * u * (2 - u) : 1 - fSmooth((t - Q.fold[0]) / (Q.fold[1] - Q.fold[0]));
+  out.open = t <= s ? 0 : t < Q.fold[0] ? u * u * (2 - u) : 1 - fSmooth((t - Q.fold[0]) / (Q.fold[1] - Q.fold[0]));
   out.light = fSmooth((t - Q.open + 0.05) / 0.05) * (1 - fSmooth((t - Q.light[0]) / (Q.light[1] - Q.light[0])));
   return out;
 }
@@ -30057,25 +30069,32 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   let slash = 0, spin = 0;
   mo.thrust = 0;
   if (mo.slash) {
-    const s = mo.slash, g = _fm.a; s.t += dt; s.last = sw > 0 ? sw : 9;
+    const s = mo.slash, g = _fm.a, t0 = s.t; s.t += dt * getMeleeRate(); s.last = sw > 0 ? sw : 9;
     if (s.spin) {      // 左手のプラズマブレード: 一回転して斬り上げる
       const Q = FRAME_SPIN, t = s.t;
       getFrameSpin(t, s.spin);
+      if (m.melee && m.melee.off) s.off = true;      // 途中でやめた: 回りきるが、刃は光らない
+      if (s.off) s.spin.light = 0;
+      if (t0 < Q.start && t >= Q.start) { mo.v[FC.lean] += 150; mo.v[FC.py] -= 1.6; }                      // 踏み切り: 体を前へ投げ出す
+      if (t0 < Q.open && t >= Q.open) { mo.v[FC.py] -= 1.0; mo.v[FC.pz] -= 0.7; mo.v[FC.lean] += 120; }    // 踏み込み: 足で止めた勢いが、腰から上へ抜ける
       slash = spin = fSmooth(t / 0.07) * (1 - fSmooth((t - Q.down - 0.08) / (Q.end - Q.down - 0.08)));
-      g.set(P.SPIN_W); fMix(g, P.SPIN_E, fSmooth((t - Q.rise[0]) / (Q.rise[1] - Q.rise[0]))); fMix(g, P.SPIN_R, fSmooth((t - Q.hold) / (Q.down - Q.hold)));
+      g.set(P.SPIN_D); fMix(g, P.SPIN_W, fSmooth((t - 0.06) / 0.12)); fMix(g, P.SPIN_E, fSmooth((t - Q.rise[0]) / (Q.rise[1] - Q.rise[0]))); fMix(g, P.SPIN_R, fSmooth((t - Q.hold) / (Q.down - Q.hold)));
       fMix(T, g, slash, 0, FC.Lx); fMix(T, g, slash * (1 - air), FC.Lx, FA0); fMix(T, g, slash, FA0, FA1);
       if (t >= Q.end) mo.slash = null;
     } else if (s.pile) {      // パイルバンカー: 杭が出る時刻（PILE_FIRE_DELAY）に、腕が伸びきるように
       const x = s.t / FRAME_PILE_TIME, sfx = s.right ? '' : '_M', go = fSmooth((s.t - PILE_FIRE_DELAY + 0.13) / 0.11);
-      slash = fSmooth(x / 0.05) * (1 - fSmooth((x - 0.66) / 0.34));
+      if (t0 < 0.12 && s.t >= 0.12) { mo.v[FC.lean] += 120; mo.v[FC.py] -= 0.8; }      // 踏み切り: 肩から突っ込む
+      if (t0 < PILE_FIRE_DELAY - 0.06 && s.t >= PILE_FIRE_DELAY - 0.06) { mo.v[FC.py] -= 0.9; mo.v[FC.pz] -= 0.4; mo.v[FC.lean] += 90; }   // 踏み込み: 足で止めた勢いを、腰から腕へ
+      slash = fSmooth(x / 0.06) * (1 - fSmooth((x - 0.68) / 0.32));
+      if (m.melee && m.melee.off) s.off = true;
       g.set(P['PILE_W' + sfx]); fMix(g, P['PILE_E' + sfx], go);
       fMix(T, g, slash * (1 - 0.35 * air));
-      mo.thrust = go * slash;
+      mo.thrust = s.off ? 0 : go * slash;
       if (x >= 1) mo.slash = null;
     } else {
       const x = s.t / FRAME_SLASH_TIME, sfx = s.right ? '' : '_M';
-      slash = fSmooth(x / 0.10) * (1 - fSmooth((x - 0.72) / 0.28));
-      g.set(P['SLASH_W' + sfx]); fMix(g, P['SLASH_E' + sfx], fSmooth((x - 0.16) / 0.20));
+      slash = fSmooth(x / 0.10) * (1 - fSmooth((x - 0.78) / 0.22));
+      g.set(P['SLASH_W' + sfx]); fMix(g, P['SLASH_E' + sfx], fSmooth((x - 0.50) / 0.18));
       fMix(T, g, slash * (1 - 0.35 * air));
       if (x >= 1) mo.slash = null;
     }
@@ -30341,7 +30360,8 @@ function aimFrameArms(rig, m, w) {
       _fm.v.applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
       const dir = _fm.v2.copy(mo.aimDir);
       if (th > 0.01) {      // 突き出す杭は、相手が目の前なので、銃口からではなく体の向きに合わせて少し内側へ
-        const k2 = (s === 'l' ? 0.2 : -0.2); dir.x += Math.cos(m.yaw) * k2; dir.z -= Math.sin(m.yaw) * k2; dir.y += 0.14; dir.normalize();
+        const k2 = (s === 'l' ? 0.2 : -0.2); dir.x = -Math.sin(m.yaw) * Math.sqrt(1 - dir.y * dir.y); dir.z = -Math.cos(m.yaw) * Math.sqrt(1 - dir.y * dir.y);      // 相手が横へ避けても、杭は体の正面へ出す
+        dir.x += Math.cos(m.yaw) * k2; dir.z -= Math.sin(m.yaw) * k2; dir.y += 0.14; dir.normalize();
       } else if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
         dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * getFrameSize(B); dir.z += m.pos.z;
         dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
@@ -33930,6 +33950,7 @@ function createMechState(opts = {}) {
     overheated: false,
     boostStage: 0,
     fovTarget: BASE_FOV,
+    melee: null,                                    // 近接攻撃の途中（11h-melee.js）
     meleeSwingTimer: 0,
     leftMeleeSwingTimer: 0,
     rightMeleeSwingTimer: 0,
@@ -35882,6 +35903,7 @@ function execMechCommand(m, cmd) {
   // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
   if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
+  if (cmd.type === 'FLICK' || cmd.type === 'RETRO') cancelMeleeAttack(m);   // 近接攻撃は途中でやめられる（ダメージは入らない）
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり
   const vx0 = m.vel.x, vy0 = m.vel.y, vz0 = m.vel.z;
   switch (cmd.type) {
@@ -35928,6 +35950,7 @@ function applyLowBoostHop(boostMul, m = mech) {
 }
 
 // ---------------------------------------------------------------- 近接攻撃の当たり
+// 刃・杭が当たった（11h-melee.js の strikeMelee から）
 function hitMeleeTarget(m, target, arm, wKey, dir) {
   const w = WEAPONS[wKey];
   applyDamageToTarget(target, w.totalDamage, getEnemyCoreCenter(target), w.color, w.impactForce, dir, m.pos, m.isLocal ? null : { mech: m, weapon: wKey }, 'melee');
@@ -35935,43 +35958,10 @@ function hitMeleeTarget(m, target, arm, wKey, dir) {
   const v = { arm: (arm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: target.name };
   showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);
 }
-// 斬撃のダメージ: タップから、光った刃が正面を通るまでの時間（秒）。斬撃のモーション（05f の FRAME_SPIN）の時間を変えたら合わせる
-const MELEE_HIT_TIME = 0.47;
-const MELEE_HIT_TIME_OLD = 0.17;   // 以前の機体（新フレームでない自機）の腕の振り
-
-// 突進は、刃の間合い（相手の手前）で止める。止めないと、刃が届く前に相手を通り抜ける
-function limitMeleeDash(m, target) {
-  if (m.state !== 'MELEE' && m.state !== 'IDLE') return;
-  const x = target.pos.x - m.pos.x, z = target.pos.z - m.pos.z, d = Math.hypot(x, z);
-  if (d < 1e-3) return;
-  const v = (m.vel.x * x + m.vel.z * z) / d, over = v - Math.max(0, d - MECH_PARAMS.MELEE_STOP_DIST) * 14;
-  if (v > 0 && over > 0) { m.vel.x -= x / d * Math.min(v, over); m.vel.z -= z / d * Math.min(v, over); }
-}
-// 近接攻撃の途中（刻みごと、移動の前）: 杭が出た・刃が届いた刻みに当てる。離れすぎた・倒れた・撃破された・ブレードを持ち替えたら外れ
-function updatePendingMelee(dt, m) {
-  const q = m.pendingMelee;
-  if (!q) return;
-  if (m.isDestroyed) { m.pendingMelee = null; return; }
-  const blade = q.key === 'BL';
-  if (blade) {
-    if (m.equippedArms[q.arm] !== 'BL') { m.pendingMelee = null; return; }
-    if (q.target.alive) limitMeleeDash(m, q.target);
-  }
-  q.t -= dt;
-  if (q.t > 1e-6) return;
-  m.pendingMelee = null;
-  if (m.isLocal && !blade) { kickSpringCamera(0, 0.6, -9); triggerHaptic(WEAPONS[q.key].vibrate); }
-  if (!q.target.alive) return;
-  const dir = q.target.pos.clone().sub(m.pos);
-  if (blade ? Math.hypot(dir.x, dir.z) > MECH_PARAMS.MELEE_REACH || Math.abs(dir.y) > WEAPONS.BL.maxRange : dir.length() > WEAPONS[q.key].maxRange * 1.5) return;
-  dir.y = 0;
-  if (dir.lengthSq() > 1e-4) dir.normalize(); else dir.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
-  hitMeleeTarget(m, q.target, q.arm, q.key, dir);
-}
-
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  if (isMeleeAttacking(m)) return;   // 踏み込みの途中のタップ（連打）は受け付けない
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   exitCoverState(m);        // カバーからも出る
   const ui = m.isLocal ? cmd.ui : null;
@@ -35980,39 +35970,17 @@ function execTap(m, cmd) {
   const meleeArm = getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
-    const wKey = m.equippedArms[meleeArm], w = WEAPONS[wKey], pile = wKey === 'PB';   // ブレードかパイルバンカー
+    const wKey = m.equippedArms[meleeArm], w = WEAPONS[wKey];   // ブレードかパイルバンカー
     consumeBoost(MECH_PARAMS.MELEE_COST, m);
-    const boostMul = getBoostThrustMultiplier(m);
-    const toE = meleeTarget.pos.clone().sub(m.pos);
-    const dist = Math.max(0.1, toE.length());
-    toE.y = 0;
-    if (toE.lengthSq() > 1e-4) toE.normalize();
-
-    m.yaw = Math.atan2(-toE.x, -toE.z);
-    m.vel.x = toE.x * Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, dist * 3.1) * boostMul;
-    m.vel.z = toE.z * Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, dist * 3.1) * boostMul;
-    m.state = 'MELEE';
-    m.boostSource = 'NONE';
-    m.stateTimer = 0.34;
-    m.meleeSwingTimer = 0.34;
-    m.lastSlashArm = meleeArm;
+    // 向きはこの瞬間に決まり、そのあとは相手を追わない（視点は追う）。ダメージは刃が届いたときに入る（11h-melee.js）
+    startMeleeAttack(m, meleeArm, wKey, meleeTarget);
     const armState = meleeArm === 'LEFT' ? lock.left : lock.right;
-    if (meleeArm === 'LEFT') m.leftMeleeSwingTimer = 0.34;
-    else m.rightMeleeSwingTimer = 0.34;
     armState.recoilDuration = w.recoil || 0.45;
     armState.recoilTimer = armState.recoilDuration;
     armState.pendingReload = true;
     armState.reloadTimer = 0;
     armState.lockProgress = 0;
-    if (m.isLocal) {
-      if (!pile) slashEffectTimer = 0.28;
-      if (!pile && !getBladeGun(playerRig, m, meleeArm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', mech);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
-      kickSpringCamera(0, 0, 7.2 * boostMul);
-      if (ui) recordTapViz(ui.x, ui.y, w.cssColor, pile ? 'PILE' : 'SLASH');
-    }
-
-    // ダメージは、杭が出る・刃が届く瞬間に入れる（updatePendingMelee）
-    m.pendingMelee = { t: pile ? PILE_FIRE_DELAY : m.isLocal && !playerRig.frame ? MELEE_HIT_TIME_OLD : MELEE_HIT_TIME, target: meleeTarget, arm: meleeArm, key: wKey };
+    if (ui) recordTapViz(ui.x, ui.y, w.cssColor, wKey === 'PB' ? 'PILE' : 'SLASH');
     return;
   }
 
@@ -37033,7 +37001,7 @@ function respawnRivalUnit(e) {
   const m = e.mech;
   if (e === netMatch.rival) netLogEv('W', 'O');
   const sp = getRivalSpawn();
-  m.pendingMelee = null;
+  m.melee = null;
   m.isDestroyed = false;
   m.wreckTimer = 0;
   m.hp = m.maxHp;
@@ -37103,7 +37071,6 @@ function updateRivalLock(e, dt, target, dist) {
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
-  if (m.pendingMelee) return;   // 斬っている途中は動かない
   const boostOk = !m.overheated && m.boostGauge > RIVAL_BOOST_RESERVE;
   const r = simRandom();
   if (getReadyMeleeArm(m)) {
@@ -37152,7 +37119,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
-      if (enemyAttackEnabled && !m.catapultSkid) decideRivalMove(e, target, dist);
+      if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m)) decideRivalMove(e, target, dist);
     }
   } else if (!target.alive) {
     m.lock.lockedTarget = null;
@@ -37178,6 +37145,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
 
 // ライバル機（対人VS の相手も）の姿勢。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
 function applyRivalRigPose(m, rig, dt, elapsedSec) {
+  const viewYaw = m.yaw; m.yaw = getMechBodyYaw(m);   // 近接攻撃のあいだ、体は相手を追わない（11h-melee.js）
   restoreRigMotion(rig);   // 前の刻みで重ねた Blender の動きを外す（05b-rig-motion.js）
   clearWreckCollapsePose(rig);   // 再出撃したら撃破の崩れた姿勢を戻す
   removeMessiahStanceOffsets(rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
@@ -37202,6 +37170,7 @@ function applyRivalRigPose(m, rig, dt, elapsedSec) {
   updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, rig);
   updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
   updateFrameBody(rig, m, dt);   // 新しい機体のモーション（05f-frame-motion.js）
+  m.yaw = viewYaw;
 }
 
 // 腕の見た目（自機の updateMechRig と同じ）: 射撃の反動で腕が跳ね、ブレードは装備中に薄く光り、斬撃の瞬間に強く光って腕を振る
@@ -37212,11 +37181,10 @@ function updateRivalArmFx(e, m, dt) {
   m.leftMeleeSwingTimer = Math.max(0, (m.leftMeleeSwingTimer || 0) - dt);
   m.rightMeleeSwingTimer = Math.max(0, (m.rightMeleeSwingTimer || 0) - dt);
   const rig = e.rig;
-  const swing = (t) => (t > 0 ? Math.sin((1.0 - t / 0.34) * Math.PI) * 1.45 : 0);
-  if (rig.leftArmGroup) rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + swing(m.leftMeleeSwingTimer);
-  if (rig.rightArmGroup) rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + swing(m.rightMeleeSwingTimer);
-  if (rig.leftBladeMat) rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL' ? (m.leftMeleeSwingTimer > 0 ? 0.98 : 0.38) : 0;
-  if (rig.rightBladeMat) rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL' ? (m.rightMeleeSwingTimer > 0 ? 0.98 : 0.38) : 0;
+  if (rig.leftArmGroup) rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + getMeleeArmSwing(m, 'LEFT') * 1.45;
+  if (rig.rightArmGroup) rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + getMeleeArmSwing(m, 'RIGHT') * 1.45;
+  if (rig.leftBladeMat) rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL' ? (getMeleeArmSwing(m, 'LEFT') > 0 ? 0.98 : 0.38) : 0;
+  if (rig.rightBladeMat) rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL' ? (getMeleeArmSwing(m, 'RIGHT') > 0 ? 0.98 : 0.38) : 0;
 }
 
 // 設定の「ライバル機」ボタン: 今の試合に出す／外す（ON のあいだは試合をやり直しても出る）
@@ -37402,7 +37370,7 @@ function getUnitHitRadius(u) {
 function getArmorDirectionMul(m, dir) {
   const h = dir ? Math.hypot(dir.x, dir.z) : 0;
   if (h < 1e-6) return 1;
-  const cos = (dir.x * Math.sin(m.yaw) + dir.z * Math.cos(m.yaw)) / h;   // 1 = 真正面から、-1 = 真後ろから
+  const yaw = getMechBodyYaw(m), cos = (dir.x * Math.sin(yaw) + dir.z * Math.cos(yaw)) / h;   // 1 = 真正面から、-1 = 真後ろから
   const t = THREE.MathUtils.clamp((1 - cos) / 2, 0, 1);
   return 1 + (MECH_PARAMS.ARMOR_BACK_MUL - 1) * t * t;
 }
@@ -37677,6 +37645,159 @@ function disposeMechShieldFx(m) {
   if (!fx) return;
   for (const sp of [fx.ball, fx.glow, fx.wave]) { scene.remove(sp); sp.material.dispose(); }
   m.shieldFx = null;
+}
+
+// ============================================================================
+// 11h-melee.js
+// 近接攻撃: タップで踏み込み（向きはその瞬間に固定）→ 刃が届く時間に、前方の範囲にいれば当たる
+//  - タップした瞬間の相手の場所へ踏み込む。そのあと相手が動いても、機体（進む向き・体の向き・刃）は追わない。
+//    m.yaw（視点・ロックオン・頭）は追い続ける。体の向きは getMechBodyYaw(m)
+//  - だから受ける側は、刃が届く前にブースト移動すれば避けられる
+//  - 時間はモーション（05f の FRAME_SPIN）と同じ時計（m.melee.t）。MELEE_WINDUP（タップから刃が届き始めるまで）を変えると、両方一緒に伸び縮みする
+//  - 近接武器を足すときは MELEE_ATTACKS に1行と、05f に専用のモーション
+// 主な定義: MELEE_ATTACKS, getMechBodyYaw, isMeleeAttacking, getMeleeRate, startMeleeAttack, cancelMeleeAttack, updateMeleeAttack, getMeleeArmSwing
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+// 時間は秒（MELEE_WINDUP が hit[0] と同じときの値）。coil: 溜め（このあいだは MELEE_COIL_SPEED の速さ、終わりに一気に加速）、
+// hit: 刃が当たる時間、release: 体の向きが視点へ戻り始める、width: 横へ届く幅（MELEE_HIT_WIDTH に対する割合。杭は細い）
+const MELEE_ATTACKS = {
+  BL: { coil: 0.14, hit: [0.54, 0.64], release: 0.80, width: 1 },
+  PB: { coil: 0.12, hit: [PILE_FIRE_DELAY, PILE_FIRE_DELAY + 0.07], release: 0.78, width: 0.2 }
+};
+const MELEE_COIL_SPEED = 0.4;          // 溜めのあいだの速さ（踏み込みに対する割合）
+const MELEE_DASH_MIN_SPEED = 8;        // 目の前の相手にも、これだけは踏み込む（m/秒）
+const MELEE_BODY_RETURN = 0.22;        // 体の向きが視点の向きへ戻る時間（秒）
+const MELEE_HIT_HEIGHT = 4.5;          // 当たる高さの差（m）
+const MELEE_HIT_KEEP = 0.3;            // 当たったとき、踏み込みの速さのうち残る割合
+const MELEE_LEAP_HEIGHT = 1.5;         // 相手との高さの差がこれを超えたら、跳んで（降りて）踏み込む（m）
+
+function getMeleeAttack(m) { return MELEE_ATTACKS[m.melee && m.melee.weapon] || MELEE_ATTACKS.BL; }
+function getMeleeRate() { return MELEE_ATTACKS.BL.hit[0] / Math.max(0.1, MECH_PARAMS.MELEE_WINDUP); }
+// 体（腰から下・胴・腕）の向き。近接攻撃のあいだは、タップした瞬間の向きのまま
+function getMechBodyYaw(m) { const a = m.melee; return a ? m.yaw + wrapAngle(a.yaw - m.yaw) * a.hold : m.yaw; }
+// 踏み込みから刃が通り過ぎるまで（前への操作・射撃はできない）
+function isMeleeAttacking(m) { const a = m.melee; return Boolean(a && !a.off && a.t < getMeleeAttack(m).hit[1]); }
+
+// 踏み込みを合わせる時刻（秒）: 刃が当たる時間の初めのほう
+function getMeleeContactTime(A) { return (A.hit[0] + (A.hit[1] - A.hit[0]) * 0.35) / getMeleeRate(); }
+// 溜め → 加速の2段で、dist だけ進んで刃が届くような加速後の速さ
+function solveMeleeDashSpeed(m, A, dist) {
+  const rate = getMeleeRate(), tc = A.coil / rate, T = getMeleeContactTime(A);
+  const k = Math.max(0.01, m.isGrounded ? MECH_PARAMS.BOOST_DRAG * tuning.groundDragFactor : MECH_PARAMS.AIR_DASH_DRAG);
+  const run = (t) => (1 - Math.exp(-k * t)) / k;
+  const c = MELEE_COIL_SPEED, unit = c * run(tc) + run(T - tc);
+  return { v: THREE.MathUtils.clamp(Math.max(0, dist - MECH_PARAMS.MELEE_STOP_DIST) / unit, MELEE_DASH_MIN_SPEED, MECH_PARAMS.MELEE_DASH_MAX_SPEED), T };
+}
+
+// target: 相手（ビューワーでは null で、dist だけ渡す）
+function startMeleeAttack(m, arm, weapon, target, dist = 10) {
+  const A = MELEE_ATTACKS[weapon] || MELEE_ATTACKS.BL, rate = getMeleeRate(), mul = getBoostThrustMultiplier(m);
+  let dy = 0, yaw = m.yaw;
+  if (target) {
+    // 地上の敵メカ・ドローンは、歩く分だけ先を狙う（歩くだけでは避けられない）。メサイアにはタップした瞬間の場所だけを狙う
+    const lead = target.mech || target.isPlayerTarget ? 0 : getMeleeContactTime(A);
+    const dx = target.pos.x + target.vel.x * lead - m.pos.x, dz = target.pos.z + target.vel.z * lead - m.pos.z;
+    dy = target.pos.y - m.pos.y;
+    dist = Math.hypot(dx, dz);
+    if (dist > 0.01) yaw = Math.atan2(-dx, -dz);
+    if (!lead) m.yaw = yaw;
+  }
+  const leap = !m.isGrounded || dy > MELEE_LEAP_HEIGHT;
+  if (leap) m.isGrounded = false;
+  const { v, T } = solveMeleeDashSpeed(m, A, dist);
+  m.melee = { weapon, arm, target, t: 0, yaw, speed: v * mul, hold: 1, burst: false, struck: false, off: false };
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  m.vel.x = fx * v * mul * MELEE_COIL_SPEED;
+  m.vel.z = fz * v * mul * MELEE_COIL_SPEED;
+  if (leap) m.vel.y = THREE.MathUtils.clamp(dy / T + MECH_PARAMS.MECH_GRAVITY * T / 2, -26, 26);
+  m.state = 'MELEE';
+  m.boostSource = 'NONE';
+  m.stateTimer = A.hit[1] / rate;
+  m.meleeSwingTimer = 0.34;
+  m[arm === 'LEFT' ? 'leftMeleeSwingTimer' : 'rightMeleeSwingTimer'] = 0.34;
+  m.lastSlashArm = arm;
+}
+// 対人VS の参加側: 相手機の見た目だけ（位置と当たりはホストが決める）
+function mirrorMeleeAttack(m, arm) {
+  m.melee = { weapon: m.equippedArms[arm], arm, target: null, t: 0, yaw: m.yaw, speed: 0, hold: 1, burst: true, struck: true, off: false };
+  m.meleeSwingTimer = m[arm === 'LEFT' ? 'leftMeleeSwingTimer' : 'rightMeleeSwingTimer'] = 0.34;
+  m.lastSlashArm = arm;
+}
+// 途中でやめる（フリック・逆噴射・撃破）。刃は光らず、体の向きはすぐ戻る
+function cancelMeleeAttack(m) {
+  const a = m.melee;
+  if (!a || a.off || a.t >= getMeleeAttack(m).hit[1]) return;
+  a.off = true;
+}
+
+// 相手が刃の届く範囲にいるか: 機体から前へ MELEE_REACH の線から、横幅＋相手の半径まで
+function isInMeleeReach(m, a, target) {
+  const dx = target.pos.x - m.pos.x, dz = target.pos.z - m.pos.z, s = Math.sin(a.yaw), c = Math.cos(a.yaw);
+  const f = -dx * s - dz * c, r = dx * c - dz * s;
+  if (Math.abs(target.pos.y + getUnitCoreY(target) - m.pos.y - getUnitCoreY(m)) > MELEE_HIT_HEIGHT) return false;
+  const near = THREE.MathUtils.clamp(f, 0, MECH_PARAMS.MELEE_REACH);
+  return Math.hypot(f - near, r) <= MECH_PARAMS.MELEE_HIT_WIDTH * getMeleeAttack(m).width + (target.isPlayerTarget ? getUnitHitRadius(mech) : getUnitHitRadius(target));
+}
+function strikeMelee(m, a) {
+  a.struck = true;
+  hitMeleeTarget(m, a.target, a.arm, a.weapon, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)));   // 11b-mech-commands.js
+  m.vel.x *= MELEE_HIT_KEEP; m.vel.z *= MELEE_HIT_KEEP;   // 勢いを相手に渡して止まる（空振りなら、そのまま滑り抜ける）
+  if (m.isLocal) kickSpringCamera(0, 0, -3.5);
+}
+
+// 固定ステップごと（simulateMech から、移動の前）
+function updateMeleeAttack(dt, m) {
+  const a = m.melee;
+  if (!a) return;
+  if (m.isDestroyed) { m.melee = null; return; }
+  if (m.equippedArms[a.arm] !== a.weapon) cancelMeleeAttack(m);   // 持ち替えたら取り消し
+  const A = getMeleeAttack(m), prev = a.t;
+  a.t += dt * getMeleeRate();
+  // 溜め終わり: 一気に加速する
+  if (!a.off && !a.burst && a.t >= A.coil) {
+    a.burst = true;
+    const dv = a.speed * (1 - MELEE_COIL_SPEED), fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), kick = THREE.MathUtils.clamp(dv / THRUSTER_KICK_DV * 1.6, 0.5, THRUSTER_KICK_MAX);
+    m.vel.x += fx * dv; m.vel.z += fz * dv;
+    m.thrusterKick = Math.max(m.thrusterKick || 0, kick);
+    m.thrusterFlash = Math.max(m.thrusterFlash || 0, kick);
+    if (!m.thrusterKickDir) m.thrusterKickDir = new THREE.Vector3();
+    m.thrusterKickDir.set(fx, 0, fz);
+    m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1;
+    m.thrusterKickType = 'TAP';
+    if (m.isLocal) kickSpringCamera(0, 0, 7.2);
+  }
+  // 刃が通っているあいだに範囲へ入っていれば当たる（1回だけ）
+  if (!a.off && !a.struck && a.t >= A.hit[0]) {
+    if (prev < A.hit[0] && m.isLocal) {
+      if (a.weapon === 'PB') { kickSpringCamera(0, 0.6, -9); triggerHaptic(WEAPONS.PB.vibrate); }
+      else slashEffectTimer = 0.28;
+      if (a.weapon === 'BL' && !getBladeGun(playerRig, m, a.arm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', m);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
+    }
+    const t = a.target;
+    if (t && t.alive && isInMeleeReach(m, a, t)) strikeMelee(m, a);
+    else if (a.t >= A.hit[1]) {
+      a.struck = true;
+      if (t && t.alive) {      // 避けられた
+        if (m.isLocal) showActionFeedback(tx('fb.melee_miss'), bmCss('slate-300'));
+        else if (t.isPlayerTarget) showActionFeedback(tx('fb.melee_dodged'), bmCss('sky-400'));
+      }
+    }
+  }
+  // 体の向きを視点の向きへ戻す
+  if (a.off || a.t >= A.release) {
+    a.hold = Math.max(0, a.hold - dt / (a.off ? MELEE_BODY_RETURN * 0.5 : MELEE_BODY_RETURN));
+    if (a.hold <= 0) m.melee = null;
+  }
+}
+
+// 以前の機体（箱の機体）の、斬る腕の振り。0〜1
+function getMeleeArmSwing(m, arm) {
+  const a = m.melee;
+  if (!a || a.arm !== arm || a.off) return 0;
+  const x = (a.t - 0.30) / 0.36;
+  return x > 0 && x < 1 ? Math.sin(x * Math.PI) : 0;
 }
 
 // ============================================================================
@@ -38420,7 +38541,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly;   // 対人VS の相手は撃ち直しだけ
+      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly && !isMeleeAttacking(shooter);   // 近接攻撃の途中は撃たない。対人VS の相手は撃ち直しだけ
       if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
         armState.canShoot = true;
         if (weaponCode === 'GR') {
@@ -39793,6 +39914,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
   m.leftMeleeSwingTimer = Math.max(0, m.leftMeleeSwingTimer - dt);
   m.rightMeleeSwingTimer = Math.max(0, m.rightMeleeSwingTimer - dt);
 
+  const viewYaw = m.yaw; m.yaw = getMechBodyYaw(m);   // 近接攻撃のあいだ、体は相手を追わない（11h-melee.js）
   const localVx = m.vel.x * Math.cos(m.yaw) + m.vel.z * -Math.sin(m.yaw);
   const localVz = m.vel.x * -Math.sin(m.yaw) + m.vel.z * -Math.cos(m.yaw);
   const horizSpeed = Math.hypot(m.vel.x, m.vel.z);
@@ -39837,19 +39959,18 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
   applyCrouchPose(rig, m);            // 段差・着地で膝を曲げる（05-mech-rig.js）
   updateMessiahStance(rig, m, dt);    // 立ち方（警戒射撃は肩幅・接地はやや閉じて半身・空中は慣性に合わせて脚を振る。05-mech-rig.js）
 
-  const leftSwing = m.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - m.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
-  const rightSwing = m.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - m.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
+  const leftSwing = getMeleeArmSwing(m, 'LEFT') * 1.45, rightSwing = getMeleeArmSwing(m, 'RIGHT') * 1.45;
   rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + leftSwing;
   rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + rightSwing;
 
   if (rig.leftBladeMat) {
     rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL'
-      ? (m.leftMeleeSwingTimer > 0 ? 0.98 : 0.38)
+      ? (leftSwing > 0 ? 0.98 : 0.38)
       : 0.0;
   }
   if (rig.rightBladeMat) {
     rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL'
-      ? (m.rightMeleeSwingTimer > 0 ? 0.98 : 0.38)
+      ? (rightSwing > 0 ? 0.98 : 0.38)
       : 0.0;
   }
 
@@ -39861,6 +39982,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
   }
   updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
   updateFrameBody(rig, m, dt);   // 新しい機体のモーション（05f-frame-motion.js）
+  m.yaw = viewYaw;
   return { localVx, isBoosting, isRetroThrusting };
 }
 
@@ -40358,7 +40480,6 @@ function updateStableBurstMode(dt, m = mech) {
 
 // ブースト・スライドなどの状態の継続時間
 function updateActionStateTimer(dt, m = mech) {
-  updatePendingMelee(dt, m);   // パイルバンカーの杭（11b-mech-commands.js）
   // 念のため: 接地しているのにジャンプ状態が残っていたら終える（着地の経路の取りこぼし対策）
   if (m.state === 'JUMP' && m.isGrounded && m.vel.y <= 0 && !(m.stateTimer > 0.45)) endJumpOnLanding(m);
   if (m.stateTimer > 0) {
@@ -40733,6 +40854,7 @@ function simulateMech(m, dt) {
   else { updateStableBurstMode(dt, m); updateCoverState(dt, m); }
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
+  updateMeleeAttack(dt, m);
   integratePlayerMotion(dt, m);
   recoverInvalidPlayerState(m);
   applySmoothSwipe(dt, m);
@@ -42637,8 +42759,8 @@ function netApplyOpponentVisual(m, s) {
   if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
   m.cover.active = cover;
   if (s.vis & NET_V_RETRO) { m.airBrakeActive = true; m.airBrakeTimer = Math.max(m.airBrakeTimer, 0.1); }
-  if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) { m.leftMeleeSwingTimer = 0.34; m.meleeSwingTimer = 0.34; }
-  if ((s.vis & NET_V_MELEE_R) && !(m.netPrevVis & NET_V_MELEE_R)) { m.rightMeleeSwingTimer = 0.34; m.meleeSwingTimer = 0.34; }
+  if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) mirrorMeleeAttack(m, 'LEFT');
+  if ((s.vis & NET_V_MELEE_R) && !(m.netPrevVis & NET_V_MELEE_R)) mirrorMeleeAttack(m, 'RIGHT');
   m.netPrevVis = s.vis;
   // 噴射の「ドンッ」: 相手の端末で起きた回数（serial）が進んだら、同じ強さ・向きで
   if (m.netKickSerial === undefined) m.netKickSerial = s.kickSerial;
@@ -43219,8 +43341,8 @@ function resetAll(customFeedback = null) {
   mech.lastDownFlickTime = -Infinity;
   mech.boostGauge = 100;
   mech.overheated = false;
+  mech.melee = null;
   mech.meleeSwingTimer = 0;
-  mech.pendingMelee = null;
   mech.leftMeleeSwingTimer = 0;
   mech.rightMeleeSwingTimer = 0;
   mech.isDestroyed = false;
@@ -44279,16 +44401,9 @@ const vTap = (m) => execMechCommand(m, { type: 'TAP' });
 const vFlick = (dx, dy) => (m) => execMechCommand(m, { type: 'FLICK', dx, dy });
 const vRetro = (from, to) => (m, t) => { if (t >= from && t < to) execMechCommand(m, { type: 'RETRO', initial: t - from < 0.5 / VIEWER_FPS }); };
 const vShot = (arm) => (m) => { m[arm === 'LEFT' ? 'leftRecoil' : 'rightRecoil'] = Math.min(1.1, (WEAPONS[m.equippedArms[arm]].recoil || 0.65) * 1.15); };
-// ブレードの突進（execTap の近接攻撃と同じ値。10m 先の相手へ）
-const vSlash = (arm) => (m) => {
-  const v0 = m.vel.clone(), v = Math.min(MECH_PARAMS.MELEE_DASH_MAX_SPEED, 10 * 3.1);
-  m.vel.set(-Math.sin(m.yaw) * v, m.vel.y, -Math.cos(m.yaw) * v);
-  m.state = 'MELEE'; m.boostSource = 'NONE'; m.stateTimer = m.meleeSwingTimer = 0.34;
-  m[arm === 'LEFT' ? 'leftMeleeSwingTimer' : 'rightMeleeSwingTimer'] = 0.34;
-  const dv = m.vel.clone().sub(v0);
-  m.thrusterKick = m.thrusterFlash = Math.min(THRUSTER_KICK_MAX, dv.length() / THRUSTER_KICK_DV);
-  m.thrusterKickDir = dv.normalize(); m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1; m.thrusterKickType = 'TAP';
-};
+// 近接攻撃（10m 先の相手へ。試合と同じ 11h-melee.js）
+const vSlash = (arm) => (m) => startMeleeAttack(m, arm, m.equippedArms[arm], null, m.equippedArms[arm] === 'PB' ? 8 : 10);
+const vMelee = (m) => updateMeleeAttack(1 / VIEWER_FPS, m);
 // 上下 deg 度・20m 先の相手をロックオンしたことにする（null で外す）。弾を受けたことにする（x: 右へ、z: 後ろへ押される）
 const vLock = (deg) => (m) => { m.lock.lockedTarget = deg === null ? null : { alive: true, get pos() { return new THREE.Vector3(m.pos.x - Math.sin(m.yaw) * 20, m.pos.y + 20 * Math.tan(deg * Math.PI / 180), m.pos.z - Math.cos(m.yaw) * 20); } }; };
 const vHit = (x, z) => (m) => noteFrameHit(m, 18, { x, z });
@@ -44325,9 +44440,9 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'HIT_FRONT', dur: 1.2, at: [[0.2, vHit(0, 1)]] },
   { key: 'HIT_BACK', dur: 1.2, at: [[0.2, vHit(0, -1)]] },
   { key: 'HIT_SIDE', dur: 1.2, at: [[0.2, vHit(1, 0)]] },
-  { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]] },
-  { key: 'SLASH_L', dur: 1.9, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]] },
-  { key: 'PILE_L', dur: 1.8, arms: { LEFT: 'PB' }, at: [[0.2, vSlash('LEFT')]] },
+  { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]], each: vMelee },
+  { key: 'SLASH_L', dur: 2.2, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
+  { key: 'PILE_L', dur: 2.0, arms: { LEFT: 'PB' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
   { key: 'LANDING', dur: 1.8, start: (m) => { m.pos.y = 10; m.vel.y = -8; m.isGrounded = false; } },
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },
@@ -46875,6 +46990,7 @@ const GAME_PARTS = [
   'js/game/11e-rival.js',
   'js/game/11f-crash.js',
   'js/game/11g-shield.js',
+  'js/game/11h-melee.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

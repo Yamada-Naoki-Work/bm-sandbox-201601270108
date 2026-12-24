@@ -71,6 +71,7 @@ function createMechState(opts = {}) {
     overheated: false,
     boostStage: 0,
     fovTarget: BASE_FOV,
+    melee: null,                                    // 近接攻撃の途中（11h-melee.js）
     meleeSwingTimer: 0,
     leftMeleeSwingTimer: 0,
     rightMeleeSwingTimer: 0,

@@ -382,6 +382,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
   m.leftMeleeSwingTimer = Math.max(0, m.leftMeleeSwingTimer - dt);
   m.rightMeleeSwingTimer = Math.max(0, m.rightMeleeSwingTimer - dt);
 
+  const viewYaw = m.yaw; m.yaw = getMechBodyYaw(m);   // 近接攻撃のあいだ、体は相手を追わない（11h-melee.js）
   const localVx = m.vel.x * Math.cos(m.yaw) + m.vel.z * -Math.sin(m.yaw);
   const localVz = m.vel.x * -Math.sin(m.yaw) + m.vel.z * -Math.cos(m.yaw);
   const horizSpeed = Math.hypot(m.vel.x, m.vel.z);
@@ -426,19 +427,18 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
   applyCrouchPose(rig, m);            // 段差・着地で膝を曲げる（05-mech-rig.js）
   updateMessiahStance(rig, m, dt);    // 立ち方（警戒射撃は肩幅・接地はやや閉じて半身・空中は慣性に合わせて脚を振る。05-mech-rig.js）
 
-  const leftSwing = m.leftMeleeSwingTimer > 0 ? Math.sin((1.0 - m.leftMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
-  const rightSwing = m.rightMeleeSwingTimer > 0 ? Math.sin((1.0 - m.rightMeleeSwingTimer / 0.34) * Math.PI) * 1.45 : 0;
+  const leftSwing = getMeleeArmSwing(m, 'LEFT') * 1.45, rightSwing = getMeleeArmSwing(m, 'RIGHT') * 1.45;
   rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + leftSwing;
   rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + rightSwing;
 
   if (rig.leftBladeMat) {
     rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL'
-      ? (m.leftMeleeSwingTimer > 0 ? 0.98 : 0.38)
+      ? (leftSwing > 0 ? 0.98 : 0.38)
       : 0.0;
   }
   if (rig.rightBladeMat) {
     rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL'
-      ? (m.rightMeleeSwingTimer > 0 ? 0.98 : 0.38)
+      ? (rightSwing > 0 ? 0.98 : 0.38)
       : 0.0;
   }
 
@@ -450,6 +450,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
   }
   updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
   updateFrameBody(rig, m, dt);   // 新しい機体のモーション（05f-frame-motion.js）
+  m.yaw = viewYaw;
   return { localVx, isBoosting, isRetroThrusting };
 }
 
@@ -947,7 +948,6 @@ function updateStableBurstMode(dt, m = mech) {
 
 // ブースト・スライドなどの状態の継続時間
 function updateActionStateTimer(dt, m = mech) {
-  updatePendingMelee(dt, m);   // パイルバンカーの杭（11b-mech-commands.js）
   // 念のため: 接地しているのにジャンプ状態が残っていたら終える（着地の経路の取りこぼし対策）
   if (m.state === 'JUMP' && m.isGrounded && m.vel.y <= 0 && !(m.stateTimer > 0.45)) endJumpOnLanding(m);
   if (m.stateTimer > 0) {
@@ -1322,6 +1322,7 @@ function simulateMech(m, dt) {
   else { updateStableBurstMode(dt, m); updateCoverState(dt, m); }
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
+  updateMeleeAttack(dt, m);
   integratePlayerMotion(dt, m);
   recoverInvalidPlayerState(m);
   applySmoothSwipe(dt, m);

@@ -108,7 +108,7 @@ function respawnRivalUnit(e) {
   const m = e.mech;
   if (e === netMatch.rival) netLogEv('W', 'O');
   const sp = getRivalSpawn();
-  m.pendingMelee = null;
+  m.melee = null;
   m.isDestroyed = false;
   m.wreckTimer = 0;
   m.hp = m.maxHp;
@@ -178,7 +178,6 @@ function updateRivalLock(e, dt, target, dist) {
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
-  if (m.pendingMelee) return;   // 斬っている途中は動かない
   const boostOk = !m.overheated && m.boostGauge > RIVAL_BOOST_RESERVE;
   const r = simRandom();
   if (getReadyMeleeArm(m)) {
@@ -227,7 +226,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
-      if (enemyAttackEnabled && !m.catapultSkid) decideRivalMove(e, target, dist);
+      if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m)) decideRivalMove(e, target, dist);
     }
   } else if (!target.alive) {
     m.lock.lockedTarget = null;
@@ -253,6 +252,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
 
 // ライバル機（対人VS の相手も）の姿勢。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
 function applyRivalRigPose(m, rig, dt, elapsedSec) {
+  const viewYaw = m.yaw; m.yaw = getMechBodyYaw(m);   // 近接攻撃のあいだ、体は相手を追わない（11h-melee.js）
   restoreRigMotion(rig);   // 前の刻みで重ねた Blender の動きを外す（05b-rig-motion.js）
   clearWreckCollapsePose(rig);   // 再出撃したら撃破の崩れた姿勢を戻す
   removeMessiahStanceOffsets(rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
@@ -277,6 +277,7 @@ function applyRivalRigPose(m, rig, dt, elapsedSec) {
   updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, rig);
   updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
   updateFrameBody(rig, m, dt);   // 新しい機体のモーション（05f-frame-motion.js）
+  m.yaw = viewYaw;
 }
 
 // 腕の見た目（自機の updateMechRig と同じ）: 射撃の反動で腕が跳ね、ブレードは装備中に薄く光り、斬撃の瞬間に強く光って腕を振る
@@ -287,11 +288,10 @@ function updateRivalArmFx(e, m, dt) {
   m.leftMeleeSwingTimer = Math.max(0, (m.leftMeleeSwingTimer || 0) - dt);
   m.rightMeleeSwingTimer = Math.max(0, (m.rightMeleeSwingTimer || 0) - dt);
   const rig = e.rig;
-  const swing = (t) => (t > 0 ? Math.sin((1.0 - t / 0.34) * Math.PI) * 1.45 : 0);
-  if (rig.leftArmGroup) rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + swing(m.leftMeleeSwingTimer);
-  if (rig.rightArmGroup) rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + swing(m.rightMeleeSwingTimer);
-  if (rig.leftBladeMat) rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL' ? (m.leftMeleeSwingTimer > 0 ? 0.98 : 0.38) : 0;
-  if (rig.rightBladeMat) rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL' ? (m.rightMeleeSwingTimer > 0 ? 0.98 : 0.38) : 0;
+  if (rig.leftArmGroup) rig.leftArmGroup.rotation.x = m.leftRecoil * 0.9 + getMeleeArmSwing(m, 'LEFT') * 1.45;
+  if (rig.rightArmGroup) rig.rightArmGroup.rotation.x = m.rightRecoil * 0.9 + getMeleeArmSwing(m, 'RIGHT') * 1.45;
+  if (rig.leftBladeMat) rig.leftBladeMat.opacity = m.equippedArms.LEFT === 'BL' ? (getMeleeArmSwing(m, 'LEFT') > 0 ? 0.98 : 0.38) : 0;
+  if (rig.rightBladeMat) rig.rightBladeMat.opacity = m.equippedArms.RIGHT === 'BL' ? (getMeleeArmSwing(m, 'RIGHT') > 0 ? 0.98 : 0.38) : 0;
 }
 
 // 設定の「ライバル機」ボタン: 今の試合に出す／外す（ON のあいだは試合をやり直しても出る）

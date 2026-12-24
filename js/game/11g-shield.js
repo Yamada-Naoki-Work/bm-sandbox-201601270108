@@ -35,7 +35,7 @@ function getUnitHitRadius(u) {
 function getArmorDirectionMul(m, dir) {
   const h = dir ? Math.hypot(dir.x, dir.z) : 0;
   if (h < 1e-6) return 1;
-  const cos = (dir.x * Math.sin(m.yaw) + dir.z * Math.cos(m.yaw)) / h;   // 1 = 真正面から、-1 = 真後ろから
+  const yaw = getMechBodyYaw(m), cos = (dir.x * Math.sin(yaw) + dir.z * Math.cos(yaw)) / h;   // 1 = 真正面から、-1 = 真後ろから
   const t = THREE.MathUtils.clamp((1 - cos) / 2, 0, 1);
   return 1 + (MECH_PARAMS.ARMOR_BACK_MUL - 1) * t * t;
 }

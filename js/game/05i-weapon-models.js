@@ -82,7 +82,7 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   return w;
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
-const PILE_FIRE_DELAY = 0.2;     // タップしてから杭が出る（＝当たる）までの時間（秒）。ダメージは 11b の updatePendingMelee
+const PILE_FIRE_DELAY = 0.42;    // タップしてから杭が出る（＝当たり始める）までの時間（秒。MELEE_WINDUP で伸び縮みする）。ダメージは 11h-melee.js
 const PILE_OUT = 0.045, PILE_HOLD = 0.24, PILE_BACK = 0.55;   // 打ち出し・突き出たまま・戻る時間（秒）
 function setDesignPile(mesh, key, t) {
   const L = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.stroke, b = THREE.MathUtils.clamp((t - PILE_OUT - PILE_HOLD) / PILE_BACK, 0, 1);
@@ -97,8 +97,9 @@ function updateDesignPile(w, m, side, dt, shown) {
   if (shown && sw > w.swing + 1e-4) w.pile = -PILE_FIRE_DELAY;
   w.swing = sw;
   if (w.pile === null) { w.mesh.userData.pile.position.z = 0; return; }
+  if (w.pile < 0 && m.melee && m.melee.off) { w.pile = null; return; }      // 途中でやめた
   const before = w.pile;
-  w.pile += dt;
+  w.pile += w.pile < 0 ? dt * getMeleeRate() : dt;
   w.kick = setDesignPile(w.mesh, w.key, w.pile) * 2.2;
   if (w.pile > PILE_OUT + PILE_HOLD + PILE_BACK || m.isDestroyed) w.pile = null;
   if (before < -1e-6 && w.pile !== null && w.pile >= -1e-6 && shown && !worldFxMuted) {

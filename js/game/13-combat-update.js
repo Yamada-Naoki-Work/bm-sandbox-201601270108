@@ -177,7 +177,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly;   // 対人VS の相手は撃ち直しだけ
+      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly && !isMeleeAttacking(shooter);   // 近接攻撃の途中は撃たない。対人VS の相手は撃ち直しだけ
       if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
         armState.canShoot = true;
         if (weaponCode === 'GR') {

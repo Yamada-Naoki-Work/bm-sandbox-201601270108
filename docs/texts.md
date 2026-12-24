@@ -960,6 +960,8 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.backboost | BACK BOOST 後退回避 | BACK BOOST: backward dodge |
 | fb.boost_jump | BOOST JUMP! | BOOST JUMP! |
 | fb.pile_hit | {arm}パイルバンカー直撃！ ({target}) | {arm} pile bunker hit! ({target}) |
+| fb.melee_miss | 近接攻撃：避けられた | Melee attack dodged |
+| fb.melee_dodged | 近接攻撃を回避！ | Dodged a melee attack! |
 | fb.melee_hit | {arm}ブレード斬撃ヒット！ ({target}) | {arm} blade slash hit! ({target}) |
 | fb.atheavy_recoil | ATHEAVY RECOIL 重反動ノックバック！ | ATHEAVY RECOIL: heavy knockback! |
 | fb.enemy_down | 撃破！視線保持のままロック解除 | Target destroyed! Lock released, view kept |

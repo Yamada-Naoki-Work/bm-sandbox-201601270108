@@ -1,3 +1,10 @@
+Ver.1.02.00349.20261224_19-29-18
+- Melee attacks now commit to a direction: the mech dashes at where the target was when you tapped and no longer turns to follow it. The camera and lock-on still track.
+- Because of that, a boost made before the blade or pile arrives dodges the attack. Damage lands only if the target is in front and in reach at that moment.
+- New attack motions that carry the weight of the dash: the blade spins low and forward into a rising cut, and the pile bunker charges shoulder first and stops hard to drive the pile in.
+- The pile bunker now fires 0.42 s after the tap (was 0.2 s), the blade lands at 0.54 s. Flicking cancels an attack before it lands.
+- New parameters: MELEE_WINDUP, MELEE_REACH, MELEE_HIT_WIDTH, MELEE_STOP_DIST.
+
 Ver.1.02.00348.20261224_19-28-10
 - Remove a player from your device: available in the C.A.R.N.E.T. details (map and list) and on the ready screen of Local VS. Name, emblem, social accounts, record and match history are deleted, and only the ID and the date are kept so the player never comes back through list exchange. Connecting to a removed player in Local VS is closed at once without showing the name.
 - "Removed players" at the bottom of the C.A.R.N.E.T. list lets you undo it (deleted data is not restored). The other player is not notified.
