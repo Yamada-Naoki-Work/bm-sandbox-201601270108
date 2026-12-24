@@ -765,7 +765,7 @@ function updateBoostGauge(dt, m = mech) {
 // 調整する数値（STABLE_BURST_* と BRACED_IMPACT_THRESHOLD）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
 // 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限 MECH_PARAMS.BRACED_IMPACT_THRESHOLD。これ以上（榴弾の爆風など）は受ける。
-// 目安: 敵の弾 6.5、ドローンの機銃 0.5、近接 18.5、重ライフル弾 19、残骸の爆発 約 1〜12、敵の榴弾の爆風 約 27〜48
+// 目安: 敵の弾 6.5、ドローンの機銃 0.5、近接・重ライフル弾 60（杭 90）、残骸の爆発 約 1〜12、敵の榴弾の爆風 約 27〜48
 const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
 
 function isStableBurstEngaged(m) { return m.stableBurst.phase !== 'NONE'; }
@@ -820,7 +820,7 @@ function findTouchingCoverObstacle(m) {
 function updateCoverState(dt, m = mech) {
   const c = m.cover;
   const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
-  const can = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy;
+  const can = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy && !m.blow;
   const touching = can ? findTouchingCoverObstacle(m) : null;
   if (touching) {
     if (!c.active) {
@@ -915,7 +915,7 @@ function updateStableBurstMode(dt, m = mech) {
   const holding = (simTick - m.retroHoldTick) * SIM_DT <= STABLE_BURST_HOLD_GRACE;
   const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
   // 固定を続けられる状態（指を離していても続く。抜けるのはタップ・フリックなど）
-  const canStay = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy;
+  const canStay = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy && !m.blow;
   const horiz = Math.hypot(m.vel.x, m.vel.z);
 
   if (t.phase === 'NONE') {
@@ -978,6 +978,8 @@ function getMechDragRate(m) {
   // カタパルト射出のあとの着地: 摩擦で一定の強さで減速する（抵抗は速さに比例して効くので、速さで割る）
   if (m.catapultSkid && m.isGrounded) dragRate = P.CATAPULT_SKID_DECEL * tuning.groundDragFactor / Math.max(1, Math.hypot(m.vel.x, m.vel.z));
 
+  // 吹き飛んでいるあいだ（11j-knockdown.js）: 空中では落ちない。落ちたら一定の強さで滑って止まる
+  if (m.blow) dragRate = m.isGrounded ? P.KNOCKDOWN_SLIDE_DECEL / Math.max(0.5, Math.hypot(m.vel.x, m.vel.z)) : 0;
   // 安定射撃モード: アンカーで地面に踏ん張る
   if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
   // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
@@ -1024,7 +1026,7 @@ function integratePlayerMotion(dt, m = mech) {
     }
 
     let playerFrictionStateBonus = 1.0;
-    if (m.state === 'BRAKE' || m.catapultSkid) playerFrictionStateBonus = 1.85;
+    if (m.state === 'BRAKE' || m.catapultSkid || m.blow) playerFrictionStateBonus = 1.85;
     else if (m.state === 'SLIDE') playerFrictionStateBonus = 1.38;
     else if (m.state === 'BOOST' || m.state === 'MELEE') playerFrictionStateBonus = 1.15;
 
@@ -1322,6 +1324,7 @@ function simulateMech(m, dt) {
   updateActionStateTimer(dt, m);
   updateMeleeAttack(dt, m);
   integratePlayerMotion(dt, m);
+  updateMechBlow(dt, m);
   recoverInvalidPlayerState(m);
   applySmoothSwipe(dt, m);
 }

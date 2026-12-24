@@ -170,7 +170,8 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir) {
   // ライバル機（自機と同じ機体）も、安定射撃モード・カバー中は弱い衝撃を受けない
   if (enemy.kind === 'RIVAL' && enemy.mech) {
     impactForce = resolveBracedImpact(enemy.mech, impactForce);
-    if (impactForce <= 0) return;
+    if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir)) return;
+    if (isInBlowGrace(enemy.mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
     noteFrameHit(enemy.mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   }
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
@@ -193,6 +194,8 @@ function applyImpactImpulseToPlayer(impactForce, impulseDir) {
     if (braced) kickSpringCamera(0, 0.15, 0);   // 受け止めた手応えだけ
     return;
   }
+  if (startMechBlow(mech, impactForce, impulseDir)) { kickSpringCamera(-impulseDir.x * 11, 2, -impulseDir.z * 16); return; }
+  if (isInBlowGrace(mech)) impactForce = Math.min(impactForce, BLOW_GRACE_FORCE);
   noteFrameHit(mech, impactForce, impulseDir);   // よろめき（見た目だけ。05f-frame-motion.js）
   const dir = impulseDir && impulseDir.lengthSq() > 1e-6
     ? impulseDir.clone().normalize()
@@ -231,7 +234,7 @@ function finish120Mode() {
 }
 
 // 被弾で照準合わせを押し戻す: 受けた衝撃力に比例して、照準合わせの進み（照準マーカーが◇へ寄った分）を減らす。
-// 衝撃力 AIM_SETBACK_FULL_FORCE で照準合わせが最初からやり直しになる（敵の弾 6.5 → 33%、近接 18.5 → 93%、榴弾の爆風 約27〜48 → 最初から）
+// 衝撃力 AIM_SETBACK_FULL_FORCE で照準合わせが最初からやり直しになる（敵の弾 6.5 → 33%、近接・重ライフル・榴弾の爆風 → 最初から）
 // ロックオン中の腕だけが対象（照準合わせ中でなければ何もしない）。自機とライバル機（同じ機体の仕組み）に効く
 const AIM_SETBACK_FULL_FORCE = 20;
 function applyAimSetbackOnHit(m, impactForce) {

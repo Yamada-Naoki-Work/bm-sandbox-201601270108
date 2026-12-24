@@ -53,6 +53,7 @@ const GAME_PARTS = [
   'js/game/11g-shield.js',
   'js/game/11h-melee.js',
   'js/game/11i-shield-guard.js',
+  'js/game/11j-knockdown.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

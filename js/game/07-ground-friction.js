@@ -445,7 +445,7 @@ function spawnAnchorStrike(x, y, z, outX = 0, outZ = 0, followUp = false) {
 // 00184: 寿命は「最初に画面に描かれてから」数える（markMuzzleFlashesRendered を描画の直後に呼ぶ）。
 //   以前は発射と同じシミュレーションの刻みで歳を取り、描かれる前にほぼ消えていた（1フレームに刻みが2回あると完全に消えていた）。
 //   最初に描かれるフレームは必ず最大の明るさ・大きさ。光の筋も最初に描かれるまで寿命を減らさない
-const MUZZLE_FLASH_REF_IMPACT = 19;     // この衝撃（ATR）で強さ 1
+const MUZZLE_FLASH_REF_IMPACT = 19;     // この衝撃（ATR はいつもこれ。getMuzzleFlashImpact）で強さ 1
 const MUZZLE_FLASH_MIN_S = 0.3;
 const MUZZLE_FLASH_MAX_S = 1.25;
 const MUZZLE_FLASH_LIFE = 0.02;         // 光の長さ（秒）＋強さ × MUZZLE_FLASH_LIFE_PER_S
@@ -552,6 +552,8 @@ function getMuzzleFlashStrength(impact) {
 }
 const _mfLook = new THREE.Vector3();
 // pos: 銃口（ワールド）、dir: 撃つ向き（単位ベクトル）、impact: 発射の衝撃力
+// 重ライフル（ATR）の衝撃は吹き飛ばすために強くしたが、発射炎の大きさは元のまま
+function getMuzzleFlashImpact(w) { return w === WEAPONS.ATR ? MUZZLE_FLASH_REF_IMPACT : w.impactForce || 0; }
 function spawnMuzzleFlash(pos, dir, impact) {
   const s = getMuzzleFlashStrength(impact);
   const fl = muzzleFlashPool[muzzleFlashCursor];

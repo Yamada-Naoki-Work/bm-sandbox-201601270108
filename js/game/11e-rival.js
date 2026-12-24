@@ -113,6 +113,7 @@ function respawnRivalUnit(e) {
   if (e === netMatch.rival) netLogEv('W', 'O');
   const sp = getRivalSpawn();
   m.melee = null;
+  m.blow = null; m.blowEndTick = undefined;
   m.isDestroyed = false;
   m.wreckTimer = 0;
   m.hp = m.maxHp;

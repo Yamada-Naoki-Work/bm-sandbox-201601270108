@@ -49,6 +49,11 @@ function processMechCommands(m) {
 function execMechCommand(m, cmd) {
   // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
   if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
+  // 吹き飛んでいるあいだも同じ。後半はフリックで受け身を取って抜けられる（11j-knockdown.js）
+  if (m.blow && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') {
+    if (cmd.type !== 'FLICK' || !canCancelMechBlow(m)) return;
+    endMechBlow(m);
+  }
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   if (cmd.type === 'FLICK' || cmd.type === 'RETRO') cancelMeleeAttack(m);   // 近接攻撃は途中でやめられる（ダメージは入らない）
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり

@@ -167,6 +167,17 @@ function netU16ToYaw(u) { const a = (u / 65536) * Math.PI * 2; return a > Math.P
 function netSeqNewer(seq, last) { return last < 0 || (((seq - last) & 0xffff) !== 0 && ((seq - last) & 0xffff) < 0x8000); }
 function netWeaponIndex(key) { const i = NET_WEAPON_KEYS.indexOf(key); return i < 0 ? 15 : Math.min(15, i); }
 
+// 吹き飛んでいる途中（11j-knockdown.js）: 向きを 31 段階にして送る
+const NET_BLOW_DIRS = 31;
+function netPackBlow(m) { return m.blow ? 1 + ((Math.round(Math.atan2(m.blow.x, m.blow.z) / (Math.PI * 2) * NET_BLOW_DIRS) + NET_BLOW_DIRS) % NET_BLOW_DIRS) : 0; }
+// ホストの状態に合わせる。自機（own）は自分でも動かしているので、遅れて届いた古い状態では始め直さず・すぐには終えない
+function netApplyBlow(m, code, own) {
+  if (code > 0 && !m.blow) {
+    if (own && isInBlowGrace(m)) return;
+    const a = (code - 1) / NET_BLOW_DIRS * Math.PI * 2;
+    beginMechBlow(m, Math.sin(a), Math.cos(a));
+  } else if (code === 0 && m.blow && (!own || m.blow.age > 0.5)) endMechBlow(m);
+}
 function netWriteMech(v, o, m, hp, flags) {
   v.setInt16(o, netClampI16(m.pos.x * NET_POS_SCALE));
   v.setInt16(o + 2, netClampI16(m.pos.y * NET_POS_SCALE));
@@ -180,7 +191,7 @@ function netWriteMech(v, o, m, hp, flags) {
   //   参加側で「HP 0 なのに撃破されない」表示になっていた。生きていれば 1 以上を送る）
   v.setUint16(o + 16, Math.max(0, Math.min(65535, Math.ceil(hp))));
   v.setUint8(o + 18, flags | (m.isGrounded ? NET_F_GROUNDED : 0) | (m.dropLocked ? NET_F_DROP : 0) | (m.overheated ? NET_F_OVERHEAT : 0));
-  v.setUint8(o + 19, Math.max(0, NET_STATES.indexOf(m.state)));
+  v.setUint8(o + 19, Math.max(0, NET_STATES.indexOf(m.state)) | (netPackBlow(m) << 3));   // 下 3 ビット: 状態、上 5 ビット: 吹き飛んでいる向き（0 = 吹き飛んでいない）
   v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
   v.setUint8(o + 21, (netWeaponIndex(m.equippedArms.LEFT) << 4) | netWeaponIndex(m.equippedArms.RIGHT));
   // 見た目の状態
@@ -206,7 +217,7 @@ function netReadMech(v, o) {
     hp: v.getUint16(o + 16), flags,
     destroyed: !!(flags & NET_F_DESTROYED), locked: !!(flags & NET_F_LOCKED),
     grounded: !!(flags & NET_F_GROUNDED), drop: !!(flags & NET_F_DROP), overheated: !!(flags & NET_F_OVERHEAT),
-    state: NET_STATES[v.getUint8(o + 19)] || 'IDLE', boost: v.getUint8(o + 20) / 2.55,
+    state: NET_STATES[v.getUint8(o + 19) & 7] || 'IDLE', blow: v.getUint8(o + 19) >> 3, boost: v.getUint8(o + 20) / 2.55,
     left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15],
     vis: v.getUint8(o + 22), kickSerial: v.getUint8(o + 23), kick: v.getUint8(o + 24) / 100,
     kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127,
@@ -515,6 +526,7 @@ function netApplyOwnSnapshot(s) {
   }
   if (!s.destroyed && mech.isDestroyed) { mech.respawnTimer = 0; netMatch.hist.length = 0; netMatch.corr = null; return; }
   if (s.destroyed) return;
+  netApplyBlow(mech, s.blow, true);
   if (s.hp < mech.hp) { mech.hp = s.hp; triggerArmorDamageEffect(); }
   else mech.hp = s.hp;
   mech.shield = s.shield * mech.shieldMax;
@@ -623,6 +635,7 @@ function netApplyOpponentVisual(m, s) {
   if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) mirrorMeleeAttack(m, 'LEFT');
   if ((s.vis & NET_V_MELEE_R) && !(m.netPrevVis & NET_V_MELEE_R)) mirrorMeleeAttack(m, 'RIGHT');
   m.netPrevVis = s.vis;
+  netApplyBlow(m, s.blow || 0, false);
   // 噴射の「ドンッ」: 相手の端末で起きた回数（serial）が進んだら、同じ強さ・向きで
   if (m.netKickSerial === undefined) m.netKickSerial = s.kickSerial;
   if (s.kickSerial !== m.netKickSerial) {

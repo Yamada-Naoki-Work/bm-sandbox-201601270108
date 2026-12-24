@@ -5213,6 +5213,48 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 100. 強い衝撃の吹っ飛び（11j）: 近接・重ライフルの直撃で前後左右へ約10m。途中は操作不可・後半はフリックで抜ける・弱い衝撃では起きない・続けては起きない ---
+  if (want('100')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = { fly: [] }, render = renderer.render; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true; e.hp = e.maxHp = 1e6; mech.maxHp = mech.hp = 1e6;
+      const put = () => { for (const m of [mech, e.mech]) { m.blow = null; m.blowEndTick = undefined; m.dropLocked = m.catapultSkid = false; m.vel.set(0, 0, 0); m.isGrounded = true; m.yaw = 0; m.state = 'IDLE'; } mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 45); resetLockState(null); __step(40); };
+      const V = (x, z) => new THREE.Vector3(x, 0, z), hit = (who, f, d) => (who === mech ? damagePlayer(1, mech.pos.clone(), f, d, null, 'melee') : damageEnemy(e, 1, null, undefined, f, d, 'melee'));
+      // 前後左右（機体は -z を向いている）: 距離・向き・動きの種類・宙返り・床へのめり込み
+      for (const who of [mech, e]) for (const [n, x, z] of [['B', 0, 1], ['F', 0, -1], ['R', 1, 0], ['L', -1, 0]]) {
+        put(); const m = who === mech ? mech : e.mech, rig = who === mech ? playerRig : e.rig, p0 = m.pos.clone(); let kind = '', a = 0, low = 9, top = 0, i = 0;
+        hit(who, WEAPONS.BL.impactForce, V(x, z));
+        for (; i < 200 && m.blow; i++) { __step(1); const u = rig.frame.mo.tum; if (u) { kind = u.kind; a = Math.max(a, u.a); low = Math.min(low, getFrameLowest(rig.frame)); } top = Math.max(top, m.pos.y); }
+        const d = m.pos.clone().sub(p0);
+        out.fly.push({ n, kind, along: +(d.x * x + d.z * z).toFixed(1), off: +Math.abs(d.x * z - d.z * x).toFixed(2), a: Math.round(a), low: +low.toFixed(3), sec: +(i / 60).toFixed(2) });
+      }
+      // 操作: 途中は受け付けない。後半はフリックだけ
+      put(); hit(mech, 60, V(0, 1)); __step(20);
+      const vx = () => Math.abs(mech.vel.x);
+      for (const c of [{ type: 'TAP' }, { type: 'FLICK', dx: 90, dy: 0 }, { type: 'RETRO', initial: true }]) queueMechCommand(mech, c);
+      __step(1); out.early = [Boolean(mech.blow), vx() < 0.1, mech.state];
+      __step(40); queueMechCommand(mech, { type: 'TAP' }); __step(1); const tap = Boolean(mech.blow);
+      queueMechCommand(mech, { type: 'FLICK', dx: 90, dy: 0 }); __step(1); out.late = [tap, !mech.blow, vx() > 5];
+      const near = mech.pos.clone(); hit(mech, 60, V(0, 1)); out.again = Boolean(mech.blow); __step(30); out.upright = !playerRig.frame.mo.tum;      // 起きた直後は続けて吹き飛ばない
+      // 武器ごと: 近接・重ライフルの直撃で起き、ほかの弾では起きない
+      out.by = {}; for (const w of ['BL', 'PB', 'ATR', 'AR', 'SG']) { put(); const W = WEAPONS[w]; hit(mech, W.impactForce / (W.pellets * W.burstCount), V(0, 1)); out.by[w] = Boolean(mech.blow); }
+      // 重ライフルを撃って当てる
+      put(); mech.equippedArms.RIGHT = 'ATR'; lockSystem.lockedTarget = e; autoFire = true; let shot = false; for (let i = 0; i < 500 && !shot; i++) { lockSystem.lockedTarget = e; __step(1); shot = Boolean(e.mech.blow); } autoFire = false; const z0 = e.mech.pos.z; __step(130); out.atr = [shot, +(z0 - e.mech.pos.z).toFixed(1)];
+      // 撃破されたら消える
+      put(); hit(mech, 60, V(0, 1)); __step(10); mech.shield = 0; damagePlayer(5e6, mech.pos.clone(), 0); __step(60); out.dead = [mech.isDestroyed, mech.blow, playerRig.frame.mo.tum];
+      // 対人VS: 向きは 1 バイトの中で届く
+      const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)); put();
+      out.net = [0, 1, 2, 3, 4, 5].map((k) => { const a = k * 1.05 - 3; e.mech.blow = { x: Math.sin(a), z: Math.cos(a), t: 0, age: 0, hits: 0 }; e.mech.state = 'BRAKE'; netWriteMech(v, 0, e.mech, 100, 0); const s = netReadMech(v, 0), q = {}; e.mech.blow = null; netApplyBlow(e.mech, s.blow, false); const b = e.mech.blow; const ok = s.state === 'BRAKE' && b.x * Math.sin(a) + b.z * Math.cos(a) > 0.99; netApplyBlow(e.mech, 0, false); return ok && !e.mech.blow; }).every(Boolean);
+      renderer.render = render; return out;
+    }).catch((x) => ({ err: String(x), fly: [] }));
+    check('吹っ飛び: 自機・ライバル機とも、前後左右それぞれの動きで約10m飛び、1回転して起き上がる。床にめり込まない', r.fly.length === 8 && r.fly.every((q) => q.kind === q.n && q.along > 8.5 && q.along < 11.5 && q.off < 0.3 && q.a > 340 && q.low > -0.05 && q.sec > 1.6 && q.sec < 2.3), r);
+    check('吹っ飛び: 途中は操作できず、後半はフリックだけで抜けられる。直後は続けて吹き飛ばない', JSON.stringify([r.early, r.late, r.again, r.upright]) === '[[true,true,"IDLE"],[true,true,true],false,true]', r);
+    check('吹っ飛び: 近接・重ライフルの直撃で起き、アサルトライフル・散弾では起きない。撃破で消える。対人VS で向きが届く', JSON.stringify(r.by) === '{"BL":true,"PB":true,"ATR":true,"AR":false,"SG":false}' && r.atr[0] && r.atr[1] > 7 && JSON.stringify(r.dead) === '[true,null,null]' && r.net === true && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

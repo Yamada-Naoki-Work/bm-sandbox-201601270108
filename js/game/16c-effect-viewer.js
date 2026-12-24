@@ -32,7 +32,7 @@ function viewerFxShot(speed, color, isPlayer, impact, range, spread, pellets, im
 const vfWeapon = (code) => (t, i) => {
   const w = WEAPONS[code];
   for (let k = 0; k < w.burstCount; k++) {
-    if (i === Math.round((0.1 + k * w.burstInterval) * VIEWER_FPS)) viewerFxShot(w.bulletSpeed, w.color, true, 0, w.maxRange, w.spread, w.pellets, w.impactForce);
+    if (i === Math.round((0.1 + k * w.burstInterval) * VIEWER_FPS)) viewerFxShot(w.bulletSpeed, w.color, true, 0, w.maxRange, w.spread, w.pellets, getMuzzleFlashImpact(w));
   }
 };
 function vfDroneShots(t, i) {

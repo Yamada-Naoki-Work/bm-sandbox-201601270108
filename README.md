@@ -103,6 +103,7 @@ js/game/11c-wreck-explosion.js 再出撃の自由落下（高度20m・10m以下�
 js/game/11d-drone.js        敵: 空中浮遊ドローン（全マップ。浮遊高度 5〜10m・連射機銃）
 js/game/11e-rival.js        敵: ライバル機（自機と同じ性能。1VS1 と設定の「ライバル機」）
 js/game/11i-shield-guard.js 安定射撃モードの正面シールド（上下左右45度だけ・受けるダメージを減らす・金色の展開）
+js/game/11j-knockdown.js 強い衝撃の吹っ飛び（約10m飛んで転がる・後半はフリックで抜ける）
 js/game/12-touch-input.js   スワイプ/タップ/フリックの判定（コマンドに変換して積む）とポインタイベント
 js/game/13-combat-update.js 射撃・ロックオン・敵/弾/エフェクト更新
 js/game/14-simulation.js    機体リグ更新と物理シミュレーション（simulateMech / updateSimulation）

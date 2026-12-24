@@ -65,6 +65,11 @@ const MECH_PARAMS = {
   HALF_STANCE_FADE_SPEED: 20,
   BRAKE_BANK_MAX: 0.42,
   BRAKE_BANK_FULL_DECEL: 45,
+  KNOCKDOWN_FORCE: 45,
+  KNOCKDOWN_SPEED: 13,
+  KNOCKDOWN_LIFT: 8.5,
+  KNOCKDOWN_SLIDE_DECEL: 14,
+  KNOCKDOWN_CANCEL: 0.95,
   CRASH_EXT_RATIO: 0.5,
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
@@ -171,6 +176,13 @@ const MECH_PARAM_GROUPS = [
     { key: 'HALF_STANCE_FADE_SPEED', label: '半身がなくなる前後の速さ（m/秒）' },
     { key: 'BRAKE_BANK_MAX', label: '横滑りの制動で傾ける最大の角度（rad）' },
     { key: 'BRAKE_BANK_FULL_DECEL', label: '最大に傾ける横の減速（m/秒²）' }
+  ] },
+  { title: '吹っ飛び（強い衝撃）', items: [
+    { key: 'KNOCKDOWN_FORCE', label: '吹き飛ぶ衝撃（これ以上）' },
+    { key: 'KNOCKDOWN_SPEED', label: '飛ばされる水平の速さ（m/秒）' },
+    { key: 'KNOCKDOWN_LIFT', label: '飛ばされる上向きの速さ（m/秒）' },
+    { key: 'KNOCKDOWN_SLIDE_DECEL', label: '落ちてから滑るときの減速（m/秒²）' },
+    { key: 'KNOCKDOWN_CANCEL', label: 'フリックで抜けられるようになる時刻（秒。全体は約1.9秒）' }
   ] },
   { title: '衝突ダメージ', items: [
     { key: 'CRASH_EXT_RATIO', label: '外から受けた勢いの割合（これ以上）' },

@@ -727,6 +727,11 @@
 | viewer.m_hit_front | 被弾（正面から） | Hit (from front) |
 | viewer.m_hit_back | 被弾（背後から） | Hit (from behind) |
 | viewer.m_hit_side | 被弾（左から） | Hit (from left) |
+| viewer.m_blow_b | 吹っ飛び（前から） | Blown away (from front) |
+| viewer.m_blow_f | 吹っ飛び（後ろから） | Blown away (from behind) |
+| viewer.m_blow_r | 吹っ飛び（左から） | Blown away (from left) |
+| viewer.m_blow_l | 吹っ飛び（右から） | Blown away (from right) |
+| viewer.m_blow_cancel | 吹っ飛び（フリックで受け身） | Blown away (flick recovery) |
 | viewer.m_slash_r | ブレード（右腕） | Blade (right) |
 | viewer.m_slash_l | ブレード（左腕） | Blade (left) |
 | viewer.m_pile_l | パイルバンカー（左腕） | Pile bunker (left) |

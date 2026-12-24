@@ -49,6 +49,7 @@ const vMelee = (m) => updateMeleeAttack(1 / VIEWER_FPS, m);
 // 上下 deg 度・20m 先の相手をロックオンしたことにする（null で外す）。弾を受けたことにする（x: 右へ、z: 後ろへ押される）
 const vLock = (deg) => (m) => { m.lock.lockedTarget = deg === null ? null : { alive: true, get pos() { return new THREE.Vector3(m.pos.x - Math.sin(m.yaw) * 20, m.pos.y + 20 * Math.tan(deg * Math.PI / 180), m.pos.z - Math.cos(m.yaw) * 20); } }; };
 const vHit = (x, z) => (m) => noteFrameHit(m, 18, { x, z });
+const vBlow = (x, z) => (m) => startMechBlow(m, 1e3, { x, z });
 const VIEWER_WRECK = [
   { key: 'WRECK_R', dur: 2.0, wreck: 1 },
   { key: 'WRECK_L', dur: 2.0, wreck: -1 }
@@ -82,6 +83,12 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'HIT_FRONT', dur: 1.2, at: [[0.2, vHit(0, 1)]] },
   { key: 'HIT_BACK', dur: 1.2, at: [[0.2, vHit(0, -1)]] },
   { key: 'HIT_SIDE', dur: 1.2, at: [[0.2, vHit(1, 0)]] },
+  // 強い衝撃の吹っ飛び（11j-knockdown.js）。最後は、後半にフリックで抜ける
+  { key: 'BLOW_B', dur: 2.9, at: [[0.2, vBlow(0, 1)]] },
+  { key: 'BLOW_F', dur: 2.9, at: [[0.2, vBlow(0, -1)]] },
+  { key: 'BLOW_R', dur: 2.9, at: [[0.2, vBlow(1, 0)]] },
+  { key: 'BLOW_L', dur: 2.9, at: [[0.2, vBlow(-1, 0)]] },
+  { key: 'BLOW_CANCEL', dur: 2.6, at: [[0.2, vBlow(0, 1)], [1.25, vFlick(90, 0)]] },
   { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]], each: vMelee },
   { key: 'SLASH_L', dur: 2.2, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
   { key: 'PILE_L', dur: 2.0, arms: { LEFT: 'PB' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
@@ -340,6 +347,7 @@ function makeViewerMessiahStepper(mo = modelViewer.motion, withFx = false) {
     else updateStableBurstMode(dt, m);
     updateActionStateTimer(dt, m);
     const landVy = integrateViewerMotion(m, dt);
+    updateMechBlow(dt, m);
     if (withFx && i >= 0) {
       const bonus = m.state === 'BRAKE' ? 1.85 : m.state === 'SLIDE' ? 1.38 : m.state === 'BOOST' || m.state === 'MELEE' ? 1.15 : 1;   // integratePlayerMotion と同じ
       emitMechGroundFriction(m, m.pos, m.vel, m.yaw, m.isGrounded, tuning.groundDragFactor, bonus, landVy, dt);

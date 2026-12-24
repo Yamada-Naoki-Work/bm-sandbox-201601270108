@@ -71,6 +71,7 @@ function createMechState(opts = {}) {
     overheated: false,
     boostStage: 0,
     fovTarget: BASE_FOV,
+    blow: null,                                     // 強い衝撃で吹き飛んでいる途中（11j-knockdown.js）
     melee: null,                                    // 近接攻撃の途中（11h-melee.js）
     meleeSwingTimer: 0,
     leftMeleeSwingTimer: 0,
@@ -699,7 +700,7 @@ function updateCameraOcclusion(dt) {
 // ---------------------------------------------------------------- 被弾のフィードバック（見た目だけ）
 // 自機が被弾したとき: 受けた衝撃（impactForce）に比例したカメラシェイクと、レティクル HUD 全体を赤くして激しく点滅させる
 // カメラシェイクは描画の直前に足して、描画のあとで元に戻す（照準やシミュレーションには影響させない）
-const HIT_SHAKE_PER_FORCE = 1 / 40;    // 衝撃力 40 で強さ 1（敵の弾 6.5→0.16、近接 18.5→0.46、榴弾の爆風 約27〜48→0.7〜1.2）
+const HIT_SHAKE_PER_FORCE = 1 / 40;    // 衝撃力 40 で強さ 1（敵の弾 6.5→0.16、近接・重ライフル 60→1.5、榴弾の爆風 約27〜48→0.7〜1.2）
 const HIT_SHAKE_MIN = 0.08;            // どんな被弾でも少しは揺らす
 const HIT_SHAKE_MAX = 2.0;
 const HIT_SHAKE_ANGLE = 0.031;         // 強さ 1 の揺れの角度（ラジアン。00249 で 1.4倍）

@@ -1,3 +1,8 @@
+Ver.1.02.00386.20261225_01-39-04
+- Heavy hits: a MESSIAH struck by a strong impact is now blown off its feet, somersaults about 10 m, crashes, slides and gets back up. There are separate motions for being thrown backward, forward, left and right.
+- The Plasma Blade, Pile Bunker and direct hits from the ATR cannon always do this (impact raised: BL 18.5 to 60, ATR 19 to 60, PB 60 to 90). Rifle and shotgun fire never does.
+- You cannot act while tumbling, but in the second half a flick recovers at once. For 1 second after getting up you cannot be blown away again.
+
 Ver.1.02.00385.20261225_01-13-04
 - Much stronger melee effects for the plasma blade and the pile bunker (new file js/game/14d-melee-fx.js).
   - Blade: a large glowing crescent races along the swing from lower left to upper right, the plasma edge and trail are wider and brighter, and molten sparks fly off the tip. A hit adds a cut flash, a red-hot slash mark, a burst of sparks and light on the surroundings.

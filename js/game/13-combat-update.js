@@ -97,7 +97,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
   if (armKey === 'LEFT') shooter.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
   else shooter.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
   if (isLocal) playMechSound(SHOT_SOUNDS[shooter.equippedArms[armKey]] || 'shotAR', mech);
-  spawnMuzzleFlash(getFrameGunTipWorld(getMechRig(shooter) || (shooter.ownerUnit && shooter.ownerUnit.rig), armKey) || muzzle, baseDir, weapon.impactForce || 0);   // マズルフラッシュ（衝撃力に比例して派手に、見えるのは一瞬。07-ground-friction.js）
+  spawnMuzzleFlash(getFrameGunTipWorld(getMechRig(shooter) || (shooter.ownerUnit && shooter.ownerUnit.rig), armKey) || muzzle, baseDir, getMuzzleFlashImpact(weapon));   // マズルフラッシュ（衝撃力に比例して派手に、見えるのは一瞬。07-ground-friction.js）
 }
 
 // shooter: 撃つ機体（省略時は自機）。降下中（dropLocked）は撃たない
@@ -151,7 +151,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
       ? 1.0
       : (isRecoiling ? 0.0 : THREE.MathUtils.clamp(1.0 - armState.reloadTimer / w.reloadTime, 0, 1));
     armState.lockProgress = (hasTarget && inRange && ready) ? 1.0 : 0.0;
-    armState.canShoot = armState.lockProgress >= 1.0 && !shooter.dropLocked;
+    armState.canShoot = armState.lockProgress >= 1.0 && !shooter.dropLocked && !isMechBlown(shooter);
     return { ratio, ready, outOfRange, firing: isRecoiling, firstShotRatio: 1.0 };
   }
 
@@ -178,7 +178,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
         const lockSpan = Math.max(0.05, w.lockCompletionTime - w.lockStartTime);
         armState.lockProgress = Math.min(1.0, (armState.acquireTimer - w.lockStartTime) / lockSpan);
       }
-      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly && !isMeleeAttacking(shooter);   // 近接攻撃の途中は撃たない。対人VS の相手は撃ち直しだけ
+      const canFire = (shooter.isLocal ? autoFire : true) && !shooter.dropLocked && !shooter.netReplayOnly && !isMeleeAttacking(shooter) && !isMechBlown(shooter);   // 近接攻撃の途中は撃たない。対人VS の相手は撃ち直しだけ
       if (canFire && gameModeState.screen === 'PLAYING' && armState.lockProgress >= 1.0 && firstShotReady && armState.reloadTimer <= 0 && !armState.pendingReload && armState.recoilTimer <= 0) {
         armState.canShoot = true;
         if (weaponCode === 'GR') {
@@ -987,8 +987,8 @@ function updateProjectiles(dt) {
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
             const direct = directHit === mech;
-            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 19.0) * falloff, direct ? impDir : dir, p.attack || null, direct ? 'bullet' : 'blast');
-            applyBlastLift(playerAsTarget, (p.impactForce || 19.0) * falloff);
+            damagePlayer(p.damage * falloff, p.sourcePos, (p.impactForce || 0) * falloff, direct ? impDir : dir, p.attack || null, direct ? 'bullet' : 'blast');
+            applyBlastLift(playerAsTarget, (p.impactForce || 0) * falloff);
           }
         }
         for (let j = 0; p.isPlayer && j < enemies.length; j++) {
@@ -1007,11 +1007,11 @@ function updateProjectiles(dt) {
               p.damage * falloff,
               core,
               p.colorHex,
-              (p.impactForce || 19.0) * falloff,
+              (p.impactForce || 0) * falloff,
               directHit === e && e.mech ? impDir : dir,
               directHit === e ? 'bullet' : 'blast'
             );
-            applyBlastLift(e, (p.impactForce || 19.0) * falloff);
+            applyBlastLift(e, (p.impactForce || 0) * falloff);
           }
         }
       }
