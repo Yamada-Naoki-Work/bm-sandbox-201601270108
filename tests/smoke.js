@@ -5185,6 +5185,34 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 98. 近接攻撃の途中で撃破されても、再出撃したときに斬撃の動きが始まらない（自機・ライバル機） ---
+  if (want('98')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = [], render = renderer.render; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const put = (d) => { for (const m of [mech, e.mech]) { m.dropLocked = m.catapultSkid = false; m.vel.set(0, 0, 0); m.isGrounded = true; } mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 70 - d); };
+      const watch = (rig, m) => { let n = 0; for (let k = 0; k < 90; k++) { __step(1); if (rig.frame.mo.slash || m.melee) n++; } return n; };
+      for (const [w, d, n] of [['BL', 12, 6], ['PB', 6, 4]]) {
+        mech.equippedArms.LEFT = w; put(d); resetLockState(null); Object.assign(mech.lock.left, createArmLockState()); lockSystem.lockedTarget = e; __step(20);
+        for (let k = 0; k < 300 && !getReadyMeleeArm(mech); k++) { put(d); lockSystem.lockedTarget = e; __step(1); }      // 再装填を待つ
+        queueMechCommand(mech, { type: 'TAP' }); __step(n); const started = Boolean(mech.melee);
+        mech.shield = 0; damagePlayer(5000, e.mech.pos.clone(), 0); e.mech.pos.z -= 40;      // 残骸の爆発に巻き込まれない所へ
+        let i = 0; for (; i < 500 && mech.isDestroyed; i++) __step(1);
+        out.push([w, started, i < 500, watch(playerRig, mech)].join());
+      }
+      put(12); e.mech.equippedArms.LEFT = 'BL'; startMeleeAttack(e.mech, 'LEFT', 'BL', playerAsTarget); __step(3); const started = Boolean(e.mech.melee);
+      e.mech.shield = 0; damageEnemy(e, 5000, e.mech.pos.clone()); const dead = !e.alive;
+      let i = 0; for (; i < 500 && !e.alive; i++) __step(1);
+      out.push(['rival', started, dead && i < 500, watch(e.rig, e.mech)].join());
+      renderer.render = render; return out;
+    }).catch((x) => [String(x)]);
+    check('近接攻撃の途中で撃破されても、再出撃で斬撃・杭の動きは始まらない（自機・ライバル機）', r.join(' ') === 'BL,true,true,0 PB,true,true,0 rival,true,true,0', r);
+    check('近接攻撃と再出撃: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

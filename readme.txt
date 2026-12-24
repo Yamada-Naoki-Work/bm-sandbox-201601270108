@@ -1,3 +1,6 @@
+Ver.1.02.00384.20261225_00-58-56
+- Fixed: being destroyed in the middle of a blade / pile bunker attack left its swing timer running, so the attack motion played by itself right after redeploying (player and rival).
+
 Ver.1.02.00383.20261225_00-51-43
 - The action message bar above the reticle is now hidden by default. Turn it on in Settings > General ("Action messages").
 - Errors, "restoring 3D" and results of buttons you pressed (log copied, could not save) still appear for a few seconds.

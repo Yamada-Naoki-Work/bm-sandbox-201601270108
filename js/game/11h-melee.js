@@ -83,6 +83,11 @@ function cancelMeleeAttack(m) {
   a.off = true;
   limitMeleeSpeed(m);
 }
+// 撃破されたら全部忘れる。振りの残り時間は姿勢の計算の中で減るので、撃破中は止まる。残すと、再出撃した瞬間に斬撃の動きが始まる
+function clearMeleeState(m) {
+  m.melee = null;
+  m.meleeSwingTimer = m.leftMeleeSwingTimer = m.rightMeleeSwingTimer = 0;
+}
 // 遠くから踏み込むほど速いので、外したときに滑りすぎないよう抑える
 function limitMeleeSpeed(m) {
   const v = Math.hypot(m.vel.x, m.vel.z), k = v > MECH_PARAMS.MELEE_MISS_SPEED ? MECH_PARAMS.MELEE_MISS_SPEED / v : 1;
@@ -106,9 +111,9 @@ function strikeMelee(m, a) {
 
 // 固定ステップごと（simulateMech から、移動の前）
 function updateMeleeAttack(dt, m) {
+  if (m.isDestroyed) { clearMeleeState(m); return; }
   const a = m.melee;
   if (!a) return;
-  if (m.isDestroyed) { m.melee = null; return; }
   if (m.equippedArms[a.arm] !== a.weapon) cancelMeleeAttack(m);   // 持ち替えたら取り消し
   const A = getMeleeAttack(m), prev = a.t;
   a.t += dt * getMeleeRate();
