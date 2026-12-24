@@ -719,6 +719,7 @@ async function openPage(browser, opts = {}) {
       out.inMechs = mechs.includes(rv.mech) && rv.mech.ownerUnit === rv;
       out.samePerformance = rv.maxHp === mech.maxHp && rv.hitRadius === mech.hitRadius && rv.mech !== mech;
       mech.hp = 1e5; mech.maxHp = 1e5;
+      mech.pos.set(60, 0, 70); rv.mech.pos.set(60, 0, 30); window.__step(1);   // 出撃地点は遮蔽物の陰で、攻撃が当たるかが運しだいになるため、開けた場所に置く
       const p0 = rv.pos.clone();
       const cmds = {};
       const orig = queueMechCommand;
