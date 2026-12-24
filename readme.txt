@@ -1,3 +1,6 @@
+Ver.1.02.00344.20261224_18-59-10
+- Tokyo stage (prototype): real-time shadows (mechs, cars, street lamps, trees) now cover 50 m around the player instead of 95 m. Building shadows are baked, so the same shadow map is spent on a smaller area and mech shadows are sharper. Other areas keep 95 m.
+
 Ver.1.02.00343.20261224_18-53-52
 - Plasma blade: damage and knockback now land when the blade reaches the target (0.47 s after the tap) instead of at the tap.
 - The blade dash now stops about 3 m in front of the target, so the mech no longer runs through it before the blade arrives.

@@ -873,6 +873,7 @@ function buildTokyoCityArena() {
   // 建物・遮蔽物の影を焼き込み、このステージの材質に反映する（毎フレームの影に残るのは 車・街灯・並木 と機体だけ）
   bakeTokyoShadows();
   patchTokyoBakeIn(arenaGroup);
+  setRealtimeShadowRange(REALTIME_SHADOW_RANGE_TOKYO);
   addCityNightSky();
   buildTokyoTree();
   addArenaBoundaryField(cfg.halfSize);

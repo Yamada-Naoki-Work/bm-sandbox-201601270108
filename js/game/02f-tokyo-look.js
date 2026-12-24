@@ -338,7 +338,7 @@ function updateTokyoLookForWeather() {
     tokyoLook.env = env;
   }
 }
-function clearTokyoLook() { clearTokyoBake(); if (tokyoLook.env) tokyoLook.env.dispose(); tokyoLook.env = null; tokyoLook.glow = null; tokyoLook.glowMeshes = []; }
+function clearTokyoLook() { clearTokyoBake(); setRealtimeShadowRange(REALTIME_SHADOW_RANGE_DEFAULT); if (tokyoLook.env) tokyoLook.env.dispose(); tokyoLook.env = null; tokyoLook.glow = null; tokyoLook.glowMeshes = []; }
 
 // ---------------------------------------------------------------- 建物の影の焼き込み
 // 光の向きは天候で変わらない（14-simulation.js の dirLight: 機体から (35, 68, 25) の方向）ので、ステージを作るときに 1 回だけ計算する。
@@ -414,4 +414,15 @@ function tokyoBakedShadowAt(x, y, z) {
   if (i < 0 || j < 0 || i >= n || j >= n) return 0;
   const high = THREE.MathUtils.clamp((tokyoBake.D[j * n + i] - y - bias) / soft, 0, 1), t = THREE.MathUtils.smoothstep(y, 0.35, 1.2);
   return tokyoBake.A[j * n + i] * (1 - t) + high * t;
+}
+
+// ---------------------------------------------------------------- 毎フレームの影の範囲
+// 建物の影は焼き込みなので、東京では毎フレームの影（機体・車・街灯・並木）を機体のまわり 50m に絞る（2026-12-24 ユーザー承認）。
+// 同じ大きさの影の絵を狭い範囲に使うので、機体の影がくっきりする。ほかのエリアは 01-scene-setup.js の 95m のまま。
+const REALTIME_SHADOW_RANGE_DEFAULT = 95, REALTIME_SHADOW_RANGE_TOKYO = 50;
+function setRealtimeShadowRange(r) {
+  const c = dirLight.shadow.camera;
+  if (c.right === r) return;
+  c.left = -r; c.right = r; c.top = r; c.bottom = -r;
+  c.updateProjectionMatrix();
 }
