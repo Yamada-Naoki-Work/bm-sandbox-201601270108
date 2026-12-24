@@ -1,3 +1,6 @@
+Ver.1.02.00302.20261224_09-48-45
+- Releasing the lock-on by swiping now depends on how long you keep moving, not how far or how fast. From 0.1 seconds after locking on, about 0.25 seconds of continuous finger movement releases it.
+
 Ver.1.02.00301.20261224_09-33-36
 - When a swipe releases the lock-on, the reticle now returns to the center with the speed and direction of your finger, curving into place instead of moving in a straight line.
 

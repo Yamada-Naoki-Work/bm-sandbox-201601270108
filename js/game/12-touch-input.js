@@ -242,20 +242,36 @@ function commitSwipeMode(now) {
   input.lastMoveTime = now;
 }
 // スワイプの途中でロックオンした（敵を捉えたあとも指を離していない）とき: 視点は目標に吸い付く。
-// 少しの行き過ぎでは外さず、そこからはっきり動かしたらロックオンを外して、視点の続きを動かす
-const SWIPE_CAUGHT_GRACE_MS = 150;   // ロックオンした直後の、指の行き過ぎを数えない時間
-const SWIPE_CAUGHT_UNLOCK_PX = 32;   // そのあと、これだけ離れたら外す
-const swipeCaught = { target: null, t: 0, x: 0, y: 0 };
+// ロックオンから SWIPE_CAUGHT_GRACE_MS たったあと、指が触れたまま SWIPE_MOVE_UNLOCK_MS 動き続けたら（量や速さは問わない）
+// ロックオンを外して、視点の続きを動かす
+const SWIPE_CAUGHT_GRACE_MS = 100;
+const SWIPE_MOVE_UNLOCK_MS = 250;
+const swipeCaught = { target: null, t: 0 };
 function isSwipeCaught(now) {
-  const C = swipeCaught, g = input.g, target = lockSystem.freeLook ? null : lockSystem.lockedTarget;
+  const C = swipeCaught, target = lockSystem.freeLook ? null : lockSystem.lockedTarget;
   if (!target) { C.target = null; return false; }
   if (C.target !== target) { C.target = target; C.t = now; }
-  if (now - C.t <= SWIPE_CAUGHT_GRACE_MS) { C.x = g.x; C.y = g.y; return true; }
-  if (Math.hypot(g.x - C.x, g.y - C.y) < SWIPE_CAUGHT_UNLOCK_PX) return true;
+  if (now - C.t <= SWIPE_CAUGHT_GRACE_MS) { resetFingerMoving(now); return true; }
+  if (input.movedMs < SWIPE_MOVE_UNLOCK_MS) return true;
   C.target = null;
   clearLockPreservingView(tx('fb.swipe_unlock'), true);
   queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
   return false;
+}
+// 指を動かし続けている時間。どんなに遅くても動いていれば数え、FINGER_REST_MS 止まったら 0 に戻す。
+// 置いているだけの指の細かい揺れ（FINGER_MOVE_NOISE_PX 未満）は動きとみなさない
+const FINGER_MOVE_NOISE_PX = 0.5;
+const FINGER_MOVE_GAP_MS = 50;    // 移動の知らせの間隔のうち、動いていたとみなす上限
+const FINGER_REST_MS = 150;
+function resetFingerMoving(now) { input.movedMs = 0; input.moveTick = now; input.moveX = input.lastX; input.moveY = input.lastY; }
+function trackFingerMoving(now) {
+  if (Math.hypot(input.lastX - input.moveX, input.lastY - input.moveY) < FINGER_MOVE_NOISE_PX) return;
+  const gap = now - input.moveTick;
+  if (gap > FINGER_REST_MS) input.movedMs = 0;
+  input.movedMs += Math.min(gap, FINGER_MOVE_GAP_MS);
+  input.moveTick = now;
+  input.moveX = input.lastX;
+  input.moveY = input.lastY;
 }
 function moveSwipeAim(dx, dy) {
   if (Math.abs(dx) <= 0.01 && Math.abs(dy) <= 0.01) return;
@@ -267,8 +283,11 @@ function moveSwipeAim(dx, dy) {
 function updateSwipeLock(now, released = false) {
   if (!lockSystem.freeLook) { if (!released) isSwipeCaught(now); return; }
   const g = input.g, P = g.P;
-  if (gestureNet(g) <= P.tapMaxDist && g.travel <= P.tapMaxDist * 3) return;   // 叩くつもりの指の震えでは外さない
-  if (!released && !isSwipeCertain(g, now)) return;
+  const moving = !released && input.movedMs >= Math.max(SWIPE_MOVE_UNLOCK_MS, P.flickMaxMs);   // フリックの時間を過ぎても動かし続けている（量や速さは問わない）
+  if (!moving) {
+    if (gestureNet(g) <= P.tapMaxDist && g.travel <= P.tapMaxDist * 3) return;   // 叩くつもりの指の震えでは外さない
+    if (!released && !isSwipeCertain(g, now)) return;
+  }
   resetLockState(null);
   lockSystem.manualUnlockCooldown = 0.42;
   showActionFeedback(tx('fb.swipe_unlock'), bmCss('sky-400'));
@@ -359,6 +378,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.startTime = now;
   input.velX = input.velY = input.velDx = input.velDy = 0;
   input.velTime = now;
+  resetFingerMoving(now);
   input.lastMoveTime = now;
   input.totalTravel = 0;
   input.stableSwipeAccum = 0;
@@ -390,6 +410,7 @@ threeCanvas.addEventListener('pointermove', (e) => {
   input.lastY = e.clientY;
   input.totalTravel += stepDist;
   trackFingerVelocity(dx, dy, now);
+  trackFingerMoving(now);
   if (stepDist > 1.2) {
     input.lastMoveTime = now;
   }

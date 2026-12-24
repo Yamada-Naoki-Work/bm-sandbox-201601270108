@@ -31,6 +31,7 @@ const input = {
   lastY: 0,
   startTime: 0,
   lastMoveTime: 0,
+  movedMs: 0, moveTick: 0, moveX: 0, moveY: 0,   // 指を動かし続けている時間（ミリ秒）と、その計算用（12-touch-input.js の trackFingerMoving）
   velX: 0, velY: 0, velTime: 0, velDx: 0, velDy: 0,   // 指の速さ（px/秒。直近をならしたもの）と、その計算用
   totalTravel: 0,
   stableSwipeAccum: 0,   // 安定射撃モード中、ロックオンを外すまでの指の移動量（px）

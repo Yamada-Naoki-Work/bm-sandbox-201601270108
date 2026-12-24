@@ -4229,13 +4229,14 @@ async function openPage(browser, opts = {}) {
         yaw.push(mech.yaw); fire('pointerup', X, Y); __step(2);
         return { free, at, turned: at < 0 ? 0 : Math.abs(yaw[1] - yaw[0]) };
       };
-      out.caught = { circle: caught((i) => [36 * Math.sin(i / 10), 36 - 36 * Math.cos(i / 10)]), slow: caught((i) => [i * 1.5, 0]), over: caught((i) => [Math.min(i, 9) * 4 + Math.max(0, Math.min(10, i - 20)), 0]), still: caught(() => [0, 0]) };
+out.caught = { circle: caught((i) => [36 * Math.sin(i / 10), 36 - 36 * Math.cos(i / 10)]), slow: caught((i) => [i * 0.4, 0]), tiny: caught((i) => [3 * Math.sin(i / 3), 0]), over: caught((i) => [Math.min(i, 14) * 6, 0]), still: caught((i) => [0.1 * (i % 2), 0]), stops: caught((i) => [Math.floor(i / 20) * 20 + Math.min(i % 20, 6) * 3, 0]) };
       queueMechCommand = q;
       return out;
     });
     const B = r.back;
     check('レティクル: ロックオンが外れると、指の速さと向きを引き継いで曲がりながら中央へ戻る', B.arc.bend > 8 && B.arc.bend > B.straight.bend * 2 && [B.arc, B.straight].every((b) => b.end === 0 && b.frames > 4 && b.frames < 40 && b.leap < 60 && b.over < 45), B);
-    check('スワイプ: 途中でロックオンしても、指を離さず動かし続ければ外れて視点が回る。少しの行き過ぎでは外れない', [r.caught.circle, r.caught.slow].every((c) => c.free && c.at > 9 && c.at < 45 && c.turned > 0.05) && r.caught.over.at < 0 && r.caught.still.at < 0, r.caught);
+const K = r.caught;
+    check('スワイプ: 途中でロックオンしても、0.1秒のあと約0.25秒動かし続ければ外れる（量・速さは問わない）。すぐ止まる・置いているだけなら外れない', [K.circle, K.slow, K.tiny].every((c) => c.free && c.at >= 18 && c.at <= 30) && K.circle.turned > 0.05 && [K.over, K.still, K.stops].every((c) => c.at < 0), K);
     check('フリック: 間を置く・遅い・短い・弧を描く・離すのが遅い動きもフリックになる', r.flick.length === 0, r.flick);
     check('フリック: 見回す動きはスワイプ、叩く動きはタップのまま', r.swipe.length === 0 && r.tap.length === 0, r);
     check('フリック: 途中で回った視点は戻り、回る前の向きを基準に動く', r.undo.turned > 0.01 && r.undo.flick && Math.abs(r.undo.side) < 0.02 && r.undo.back < 0.01, r.undo);
