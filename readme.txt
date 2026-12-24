@@ -1,3 +1,10 @@
+Ver.1.02.00324.20261224_14-02-30
+- Thruster flames now have the same soft bloom as the cameras: it follows each flame's color, length and strength, and grows larger and denser in the dark.
+- Braking by friction on the ground (coasting to a stop, retro thrust, hard brake) and landing now sink much deeper: one leg braces, the other folds, then the mech rises slowly. Added a separate pose for stopping while sliding backward.
+- Jumping and flying: the legs are stretched further, with only the front knee slightly raised and the rear leg trailing.
+- While jumping, landing or braking with the M-42, the elbow bends so that the muzzle stays toward the front instead of swinging backward.
+- Visual only: speed, hit areas and bullets are unchanged.
+
 Ver.1.02.00323.20261224_13-59-04
 - Tokyo (prototype): roads now follow Japanese road standards (urban class 4 roads). Building to building: main avenue 29 m (four 3.25 m lanes, median, parking lanes, sidewalks with trees), trunk roads 22 m, two-lane streets 14 m, back streets 6 m.
 - Lane lines, stop lines, crosswalks, curbs and sidewalks are drawn to the standard sizes, for left-hand traffic. Vehicles are placed in lanes and parking lanes.

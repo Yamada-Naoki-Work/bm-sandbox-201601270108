@@ -5,8 +5,9 @@
 //  - 手首の照準カメラのレンズは、同じ色で弱く光る
 //  - **発光の色は setFrameGlowColor(rig, 色) の1か所で変えられる**（機体のカスタマイズ用。はじめの色は色の組の glow、無ければ visor）
 //  - 光る所は、形のデータの頂点の印 glow（0〜1）で決まる。色は焼き込まない
+//  - バーニアの炎にも、同じにじみを1枚ずつ重ねる（addThrusterBlooms。炎の色・長さ・強さにそのまま付いてくる。暗いほど大きく濃い）
 //  - 暗さは、いまの場面の光の強さ（天候・エリア）と、機体に光が当たっているか（建物の陰か）から決める
-// 主な定義: FRAME_GLOW, markFrameGlow, lightFrameMaterial, createFrameGlow, updateFrameGlow, setFrameGlowColor
+// 主な定義: FRAME_GLOW, markFrameGlow, lightFrameMaterial, createFrameGlow, updateFrameGlow, addThrusterBlooms, setFrameGlowColor
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -19,6 +20,8 @@ const FRAME_GLOW = {
   HALO_ALPHA: 0.22, HALO_ALPHA_DARK: 0.68,
   STREAK: 3.4, STREAK_H: 0.13,    // 暗い所で横に伸びる光の長さと太さ
   FAR: 0.03,                      // 遠いほど、にじみを大きめに見せる割合（1mあたり）
+  FLAME_WIDE: 2.4, FLAME_WIDE_DARK: 2.4,       // バーニアの炎のにじみの太さ（炎の太さの何倍か。暗い所で足す分）
+  FLAME_ALPHA: 0.42, FLAME_ALPHA_DARK: 0.75,
   LEAK: 0.3,                      // 後ろから見たとき、頭のふちに漏れる光
   LIGHT_FULL: 1.0, LIGHT_RANGE: 0.75,   // この明るさ以上なら暗さ 0、そこからこの幅で 1 になる
   SHADE_EVERY: 0.25, SHADE_DIST: 60     // 陰の判定の間隔（秒）と、光の来るほうへ調べる距離（m）
@@ -43,6 +46,19 @@ function lightFrameMaterial(mat, glow, rimHex, self, rimPower) {
 }
 function createGlowUniforms(hex) { return { color: { value: new THREE.Color(hex) }, power: { value: 1 } }; }
 
+// 炎のにじみの模様: 下（噴射口）が丸く明るく、上（炎の先）へ細く消える。外側ほどなめらかに薄い
+function makeFlameBloomTexture() {
+  const W = 64, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), im = g.createImageData(W, H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const v = 1 - (y + 0.5) / H, u = Math.abs((x + 0.5) / W * 2 - 1);          // v: 噴射口 0 → 炎の先 1
+    const w = v < 0.22 ? 1 : 1 - 0.62 * ((v - 0.22) / 0.78);   // その高さでの幅。噴射口の側は円くぼかす
+    const r = v < 0.22 ? Math.hypot(u, (0.22 - v) / 0.22) : u / w, a = r >= 1 ? 0 : (0.55 * (1 - r) ** 2 + 0.45 * (1 - r) ** 5) * (v < 0.22 ? 1 : (1 - (v - 0.22) / 0.78) ** 1.4);
+    const i = (y * W + x) * 4; im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = Math.round(255 * a);
+  }
+  g.putImageData(im, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
 let frameGlowTex = null;
 function getFrameGlowTextures() {
   if (frameGlowTex) return frameGlowTex;
@@ -54,6 +70,7 @@ function getFrameGlowTextures() {
     return new THREE.CanvasTexture(c);
   };
   frameGlowTex = {
+    flame: makeFlameBloomTexture(),
     core: make([[0, 1], [0.16, 0.95], [0.34, 0.45], [0.62, 0.12], [1, 0]]),
     halo: make([[0, 0.9], [0.07, 0.55], [0.17, 0.25], [0.34, 0.085], [0.6, 0.022], [1, 0]])
   };
@@ -115,6 +132,44 @@ function placeFrameGlow(G, s, kind, pt, cam) {
   s.material.opacity = Math.min(1, a) * power;
   _fg.p.addScaledVector(_fg.d, 0.1 * S * front);     // 自分のレンズのふちに隠れないよう、少し手前へ
   s.matrixWorld.compose(_fg.p, _fg.r, _fg.s.set(w * S, h * S, 1));
+}
+
+// バーニアの炎のにじみ。炎（円錐）の今の向き・大きさ・濃さを読み、カメラを向く板を炎に沿って置く
+const _fb = { a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), x: new THREE.Vector3(), y: new THREE.Vector3(), m: new THREE.Matrix4(), s: new THREE.Vector3() };
+let thrusterBloomGeo = null;
+function addThrusterBlooms(rig) {
+  if (!thrusterBloomGeo) thrusterBloomGeo = new THREE.PlaneGeometry(1, 1);
+  const map = getFrameGlowTextures().flame;
+  rig.thrusterBlooms = [];
+  for (const t of [...rig.backThrusters, ...rig.shoulderThrusters]) {
+    const mat = new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+    const q = new THREE.Mesh(thrusterBloomGeo, mat);
+    t.cone.geometry.computeBoundingBox();
+    const box = t.cone.geometry.boundingBox, size = { len: box.max.y, r: box.max.x };
+    q.frustumCulled = false; q.renderOrder = 3; q.userData.viewerSkip = true;
+    q.onBeforeRender = (r, sc, cam) => placeThrusterBloom(rig, t, q, size, cam);
+    rig.root.add(q);
+    rig.thrusterBlooms.push(q);
+  }
+}
+function placeThrusterBloom(rig, t, q, size, cam) {
+  const K = FRAME_GLOW, o = t.cone.visible ? t.cone.material.opacity : 0, B = _fb;
+  if (o < 0.015) { q.material.opacity = 0; q.matrixWorld.makeScale(0, 0, 0); return; }
+  const dark = getSceneDarkness(rig.frame && rig.frame.glow ? rig.frame.glow.shade : 0);
+  B.a.setFromMatrixPosition(t.cone.matrixWorld);                                                // 噴射口
+  B.b.set(0, size.len, 0).applyMatrix4(t.cone.matrixWorld).sub(B.a);                            // 炎の先へ
+  const len = B.b.length(), wide = B.s.setFromMatrixScale(t.cone.matrixWorld).x * size.r * 2;
+  B.d.setFromMatrixPosition(cam.matrixWorld).sub(B.a); const dist = B.d.length(); B.d.multiplyScalar(1 / Math.max(0.01, dist));
+  // 太さは炎の太さ＋暗さ。長さは炎を画面に映した長さ（真後ろから見ると丸くなる）
+  const w = (wide * (K.FLAME_WIDE + K.FLAME_WIDE_DARK * dark) + 0.16 + 0.42 * dark) * (1 + dist * K.FAR * 0.5);
+  B.y.copy(B.b).addScaledVector(B.d, -B.b.dot(B.d)); const seen = B.y.length();
+  if (seen > 1e-3) B.y.multiplyScalar(1 / seen); else B.y.set(0, 1, 0).applyQuaternion(cam.quaternion);
+  B.x.crossVectors(B.y, B.d).normalize();
+  const h = Math.max(w, seen * (1.12 + 0.2 * dark) + w * 0.55);
+  q.material.color.copy(t.cone.material.color);
+  q.material.opacity = Math.min(1, o * (K.FLAME_ALPHA + K.FLAME_ALPHA_DARK * dark)) / (1 + Math.max(0, w - 1.1) * 0.9);     // 噴き始めの大きな炎では、機体を白く隠さないよう薄める
+  B.a.addScaledVector(B.y, h / 2 - w * 0.34).addScaledVector(B.d, 0.05);
+  q.matrixWorld.makeBasis(B.x, B.y, B.d).scale(B.s.set(w, h, 1)).setPosition(B.a);
 }
 
 // 固定ステップごと: 建物の陰に入っているかを調べ、撃破されたら消す

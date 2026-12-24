@@ -4439,6 +4439,12 @@ const L = r.lock;
       queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); __step(60);
       out.m42 = ['l', 'r'].map((k) => { const B = playerRig.frame, g = B.guns[k].AR, p = B.node['lowerarm_' + k].localToWorld(g.muzzle.clone()); return [g.mesh.visible, B.node['w_lowerarm_' + k].scale.x < 0.01, +(p.y - mech.pos.y).toFixed(2)]; });
       out.m42rival = rv.rig.frame.guns.r.AR.mesh.visible === (rv.mech.equippedArms.RIGHT === 'AR');
+      // 滑って止まるとき・着地で深く沈み（膝の限界の中で）、そのあと立ち姿に戻る。炎のにじみが炎に付いてくる
+      const hip = () => playerRig.frame.node.pelvis.getWorldPosition(v).y - mech.pos.y, low = (n) => { let y = 9; for (let i = 0; i < n; i++) { __step(1); y = Math.min(y, hip()); } return +y.toFixed(3); };
+      startMode('TEST', { seed: 43 }); enemyAttackEnabled = false; for (const e of enemies) e.pos.y = 900; __step(240); out.hip = { stand: +hip().toFixed(3) };
+      queueMechCommand(mech, { type: 'FLICK', dx: -1, dy: 0 }); __step(4); const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 500); cam.position.set(mech.pos.x + 3, mech.pos.y + 2, mech.pos.z + 5); cam.lookAt(mech.pos.x, mech.pos.y + 1, mech.pos.z); renderer.render(scene, cam);
+      out.bloom = [playerRig.thrusterBlooms.length, Math.max(...playerRig.thrusterBlooms.map((q) => q.material.opacity))]; out.hip.skid = low(110); __step(150);
+      mech.pos.y += 9; mech.vel.set(0, 0, 0); mech.isGrounded = false; out.hip.land = low(110); __step(150); out.hip.back = +hip().toFixed(3); renderer.render(scene, cam); out.bloom.push(Math.max(...playerRig.thrusterBlooms.map((q) => q.material.opacity)));
       // 以前の機体へ切り替えても戻しても動く
       switchPlayerFrameStyle('IRONCLAD'); __step(5); out.old = !playerRig.frame; switchPlayerFrameStyle('FRAME'); __step(5); out.back = Boolean(playerRig.frame);
       return out;
@@ -4447,6 +4453,8 @@ const L = r.lock;
     check('新フレーム: 全モーションで膝41°・飛節42°より伸びず、足が床に潜らない', r.lim.n > 3000 && r.lim.knee < 41.6 && r.lim.hock < 42.1 && r.lim.near > 0.655 && r.lim.low > 0.09 && r.lim.nan === 0, r.lim);
     check('新フレーム: 足を大きく開いて立ち、少しの向き変えでは足が動かず、大きく向くと踏み替える', r.still < 0.02 && r.small < 0.02 && r.big > 0.3 && r.width > 0.9, r);
     check('新フレーム: M-42 を装備した腕に実物のモデルが出て（仮の銃は隠れ）、銃口が床に入らない', r.m42.every((q) => q[0] && q[1] && q[2] > 0.1) && r.m42rival, [r.m42, r.m42rival]);
+    check('新フレーム: 摩擦の制動と着地で腰が深く沈み、立ち姿へ戻る', r.hip.skid < r.hip.stand - 0.2 && r.hip.land < r.hip.stand - 0.28 && Math.abs(r.hip.back - r.hip.stand) < 0.05, r.hip);
+    check('新フレーム: バーニアの炎ににじみが付き、噴いていないときは消える', r.bloom[0] === 6 && r.bloom[1] > 0.2 && r.bloom[2] === 0, r.bloom);
     check('新フレーム: 以前の機体との切り替え・ページ例外なし', r.old && r.back && errors.length === 0, { r, errors });
     await ctx.close();
   }

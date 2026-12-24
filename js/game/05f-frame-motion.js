@@ -53,22 +53,24 @@ const FRAME_POSES = (() => {
   D('GLIDE_B', { pel: [0, 0.13, -0.45], yaw: -8, pit: 2, lean: 30, twist: 6, head: -30, L: { x: 0.38, y: -0.33, yaw: 14, toe: 16 }, R: { x: -0.42, y: -0.12, yaw: -24, toe: 8 }, AL: [34, -30, 10, 2], AR: [36, -28, 12, 4] });
   // 右へ滑り出す: 右足を大きく踏み出し、左足で押し切る。体は進む側へ倒す
   D('SLIDE_R', { pel: [-0.17, 0.02, -0.50], yaw: -12, pit: 14, rol: -15, lean: 27, twist: 12, side: 7, head: -40, L: { x: 0.44, y: 0.16, yaw: 20, heel: 26 }, R: { x: -0.66, y: -0.06, yaw: -40, rol: -6 }, AL: [52, -40, 26, -20], AR: [16, -46, -2, -22] });
-  // 右へ滑っていて止まる: 右足を突っ張り、体は逆（左）へ倒す
-  D('STOP_R', { pel: [0.17, 0.05, -0.49], yaw: 6, pit: 12, rol: 17, lean: 26, twist: -4, side: 6, head: -38, L: { x: 0.30, y: 0.10, yaw: 22 }, R: { x: -0.56, y: -0.10, yaw: -20, rol: 12 }, AL: [22, -48, 6, -20], AR: [58, -30, 34, -8] });
-  // 前進を止める: 両足を前へ突き出し、上体を起こして腕を広げる
-  D('BRAKE', { pel: [0, 0.16, -0.46], yaw: -12, pit: -5, lean: 16, twist: 8, head: -12, L: { x: 0.42, y: -0.38, yaw: 14, toe: 22 }, R: { x: -0.47, y: -0.10, yaw: -34, toe: 6 }, AL: [58, -28, 34, -2], AR: [58, -26, 34, 0] });
+  // 右へ滑っていて止まる: 進む側の右足を遠くへ突っ張り、左足を深く折って腰を落とす。体は逆（左）へ倒す
+  D('STOP_R', { pel: [0.06, 0.05, -0.58], yaw: 2, pit: 16, rol: 9, lean: 34, twist: -8, side: 8, head: -48, L: { x: 0.70, y: 0.34, yaw: 40 }, R: { x: -0.70, y: -0.14, yaw: -16, rol: 10 }, AL: [30, -66, 14, -46], AR: [70, -34, 48, -20] });
+  // 前へ滑っていて止まる: 左足を前へ突っ張り、右足を後ろ外で深く折って腰を落とす。上体は前へかぶせて釣り合いを取る
+  D('BRAKE', { pel: [0.02, 0.20, -0.60], yaw: -16, pit: 2, lean: 30, twist: 10, head: -32, L: { x: 0.40, y: -0.50, yaw: 10, toe: 20 }, R: { x: -0.70, y: 0.38, yaw: -46 }, AL: [52, -44, 26, -18], AR: [66, -40, 42, -20] });
+  // 後ろへ滑っていて止まる: 後ろの右足を突っ張り、前の左足を深く折る。上体を前へ伏せる
+  D('BRAKE_B', { pel: [0, 0.0, -0.60], yaw: -14, pit: 24, lean: 40, twist: 10, head: -60, L: { x: 0.56, y: -0.46, yaw: 24 }, R: { x: -0.46, y: 0.62, yaw: -26, heel: 24 }, AL: [58, -62, 34, -42], AR: [40, -70, 20, -52] });
   // 踏み切り: 膝とつま先を伸ばし、腕を振り下ろす
-  D('JUMP', { pel: [0, -0.02, -0.25], yaw: -6, pit: 8, lean: 14, twist: 6, head: -30, L: { x: 0.27, y: -0.06, z: 0.02, yaw: 8, pit: 46 }, R: { x: -0.30, y: 0.20, z: 0.02, yaw: -10, pit: 58 }, AL: [26, -78, 16, -66], AR: [26, -78, 16, -66] });
-  // 頂点: 膝を抱え込む
-  D('TUCK', { pel: [0, 0, -0.28], yaw: -12, pit: 18, lean: 30, twist: 10, head: -44, L: { x: 0.33, y: -0.28, z: 0.30, yaw: 14, pit: 8 }, R: { x: -0.36, y: 0.16, z: 0.20, yaw: -18, pit: 36 }, AL: [46, -34, 24, -8], AR: [46, -34, 24, -8] });
+  D('JUMP', { pel: [0, -0.02, -0.21], yaw: -6, pit: 8, lean: 14, twist: 6, head: -30, L: { x: 0.25, y: -0.04, z: 0.0, yaw: 8, pit: 50 }, R: { x: -0.28, y: 0.20, z: 0.0, yaw: -10, pit: 62 }, AL: [26, -78, 16, -66], AR: [26, -78, 16, -66] });
+  // 頂点: 前の膝だけ軽く引き上げ、後ろの脚は伸ばして流す
+  D('TUCK', { pel: [0, 0, -0.26], yaw: -12, pit: 16, lean: 28, twist: 10, head: -42, L: { x: 0.33, y: -0.30, z: 0.17, yaw: 14, pit: 12 }, R: { x: -0.34, y: 0.26, z: 0.06, yaw: -16, pit: 48 }, AL: [46, -34, 24, -8], AR: [46, -34, 24, -8] });
   // 落下: 脚を開いて伸ばし、腕を広げて釣り合いを取る
   D('FALL', { pel: [0, 0, -0.26], yaw: -10, pit: 6, lean: 24, twist: 8, head: -26, L: { x: 0.42, y: -0.18, z: 0.07, yaw: 20, pit: 12 }, R: { x: -0.44, y: 0.12, z: 0.03, yaw: -26, pit: 20 }, AL: [66, -14, 44, 14], AR: [66, -14, 44, 14] });
   // 空中を前へ・後ろへ・右へ（体全体を倒す）
-  D('FLY_F', { pel: [0, 0, -0.30], yaw: -16, pit: 16, lean: 30, twist: 12, head: -66, tp: 27, L: { x: 0.28, y: -0.14, z: 0.30, yaw: 10, pit: 26 }, R: { x: -0.30, y: 0.50, z: 0.26, yaw: -14, pit: 66 }, AL: [30, -70, 18, -58], AR: [30, -70, 18, -58] });
-  D('FLY_B', { pel: [0, 0.04, -0.28], yaw: -6, pit: 4, lean: 32, twist: 6, head: -20, tp: -16, L: { x: 0.33, y: -0.42, z: 0.24, yaw: 10, pit: -14 }, R: { x: -0.36, y: -0.24, z: 0.12, yaw: -14, pit: -6 }, AL: [44, -14, 18, 12], AR: [44, -14, 18, 12] });
-  D('FLY_R', { pel: [0, 0, -0.34], yaw: -14, pit: 14, lean: 30, twist: 12, side: 14, head: -42, tr: -27, L: { x: 0.62, y: 0.16, z: 0.16, yaw: 14, pit: 34 }, R: { x: -0.22, y: -0.16, z: 0.28, yaw: -18, pit: 10 }, AL: [60, -26, 34, -4], AR: [20, -40, 0, -14] });
-  // 着地: 深く沈んで受け止める
-  D('LAND', { pel: [0, 0.05, -0.585], yaw: -12, pit: 20, lean: 42, twist: 8, head: -54, L: { x: 0.53, y: -0.21, yaw: 30 }, R: { x: -0.51, y: 0.17, yaw: -38 }, AL: [62, -58, 38, -34], AR: [58, -56, 34, -32] });
+  D('FLY_F', { pel: [0, 0, -0.28], yaw: -16, pit: 16, lean: 30, twist: 12, head: -66, tp: 27, L: { x: 0.28, y: -0.30, z: 0.16, yaw: 10, pit: 22 }, R: { x: -0.28, y: 0.46, z: 0.12, yaw: -12, pit: 66 }, AL: [30, -70, 18, -58], AR: [30, -70, 18, -58] });
+  D('FLY_B', { pel: [0, 0.04, -0.28], yaw: -6, pit: 4, lean: 32, twist: 6, head: -20, tp: -16, L: { x: 0.33, y: -0.46, z: 0.14, yaw: 10, pit: -10 }, R: { x: -0.36, y: -0.24, z: 0.05, yaw: -14, pit: 0 }, AL: [44, -14, 18, 12], AR: [44, -14, 18, 12] });
+  D('FLY_R', { pel: [0, 0, -0.32], yaw: -14, pit: 14, lean: 30, twist: 12, side: 14, head: -42, tr: -27, L: { x: 0.58, y: 0.18, z: 0.08, yaw: 14, pit: 40 }, R: { x: -0.34, y: -0.22, z: 0.13, yaw: -18, pit: 14 }, AL: [60, -26, 34, -4], AR: [20, -40, 0, -14] });
+  // 着地: 両足を前後左右へ開き、腰を膝より低く落として受け止める。上体を伏せ、左手は床の近くへ
+  D('LAND', { pel: [0, 0.05, -0.66], yaw: -14, pit: 24, lean: 50, twist: 10, head: -66, L: { x: 0.60, y: -0.44, yaw: 30 }, R: { x: -0.66, y: 0.40, yaw: -44, heel: 16 }, AL: [54, -76, 32, -62], AR: [66, -58, 44, -36] });
   // 安定射撃: さらに広く低く、足を外へ踏ん張る
   D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: 34 }, R: { x: -0.60, y: 0.12, yaw: -38 }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
   // カバー: 片膝を突いて遮蔽物に隠れる
@@ -95,7 +97,11 @@ const FRAME_AIM_HOLD = 0.7;            // 撃ったあと、構えたままで�
 const FRAME_GUN_CARRY = -4;            // 構えていないときの、銃身の下げてよい角度（度）
 const FRAME_GUN_OUT = 12;              // 銃を付けた腕を外へ張り出す角度（度）
 const FRAME_GUN_OUT_LOW = 16;          // 安定射撃・カバーで、さらに張り出す角度（度）
+const FRAME_GUN_SPREAD = 24;           // 腕を後ろへ振る姿勢で、銃口を向けておく外への角度（度）
 const FRAME_GUN_CLEAR = 0.12;          // 銃口と床のすき間（m）
+const FRAME_SKID_DECEL = 22;           // 摩擦の減速がこれ以上なら、制動の姿勢をいっぱいに取る（m/秒²）
+const FRAME_BRAKE_HOLD = 0.24;         // 止まってから、沈んだままでいる時間（秒）
+const FRAME_LAND_RISE = 3.4;           // 着地で沈んだあと、立ち上がる速さ（1/秒）
 const FRAME_SLASH_TIME = 0.62;         // 斬撃の振り抜きを見せる時間（秒）
 const _fm = { t: new Float64Array(FN), a: new Float64Array(FN), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(),
   v: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), P: { pel: [0, 0, 0], L: {}, R: {}, AL: [0, 0, 0, 0], AR: [0, 0, 0, 0] } };
@@ -105,7 +111,7 @@ const FDEG = 180 / Math.PI;
 
 function createFrameMotion(yaw) {
   const p = FRAME_POSES.STAND.slice();
-  return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, slash: null, hit: [0, 0, 0], lastHit: null,
+  return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, land: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, spd: 0, skid: 0, brakeTop: 0, brakeHold: 0, wasAir: false, vy: 0, landTo: 0, slash: null, hit: [0, 0, 0], lastHit: null,
     foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
@@ -141,15 +147,29 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     fMix(T, g, move);
   }
   // ---- 止まる: 前後は BRAKE、左右は STOP
-  const brake = ease('brake', (retro || m.state === 'BRAKE') && spd > 0.8 ? Math.min(1, spd / 5) : 0, 16);
+  // 摩擦で減速しているとき（推力なしで滑っている・逆噴射・急ブレーキ）は、減速の強さに応じて深く沈む。止まるときはゆっくり立ち直る
+  const decel = dt > 0 ? Math.max(0, (mo.spd - spd) / dt) : 0; mo.spd = spd;
+  const thrust = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
+  const skidTo = m.isGrounded && !thrust && spd > 1.2 ? Math.min(1, decel / FRAME_SKID_DECEL) * fSmooth((spd - 1.2) / 3) : 0;
+  mo.skid += (skidTo - mo.skid) * kd;
+  let brakeTo = Math.max(mo.skid, (retro || m.state === 'BRAKE') && spd > 0.8 ? Math.min(1, spd / 4) : 0);
+  if (brakeTo > 0.3 && brakeTo >= mo.brakeTop) { mo.brakeTop = brakeTo; mo.brakeHold = FRAME_BRAKE_HOLD; }     // 止まってからも一拍、沈んだまま
+  else if (thrust || !m.isGrounded || (mo.brakeHold -= dt) <= 0) mo.brakeTop = 0;
+  brakeTo = Math.max(brakeTo, mo.brakeTop);
+  const brake = ease('brake', brakeTo, brakeTo > W.brake ? 26 : 3.4);
   if (brake > 0.002) {
-    fMix(T, P.BRAKE, brake * wF); fMix(T, P.GLIDE_F_M, brake * wB * 0.8);
+    fMix(T, P.BRAKE, brake * wF); fMix(T, P.BRAKE_B, brake * wB);
     fMix(T, P.STOP_R, brake * wR); fMix(T, P.STOP_R_M, brake * wL);
   }
   const lat = (st.brake || 0) / Math.max(0.01, MECH_PARAMS.BRAKE_BANK_MAX);   // 横滑りの減速（右へ滑っていれば正）
   if (lat > 0) fMix(T, P.STOP_R, Math.min(1, lat)); else fMix(T, P.STOP_R_M, Math.min(1, -lat));
   // ---- 着地・段差で沈む
-  fMix(T, P.LAND, fSmooth((m.stepLift ? m.stepLift.crouch : 0) * 1.15));
+  // 着地: 落ちてきた速さに応じて深く沈み、膝で受け止めてから、ゆっくり立ち上がる
+  if (m.isGrounded && mo.wasAir && mo.vy < -4) { mo.landTo = THREE.MathUtils.clamp(0.55 + (-mo.vy - 4) / 22, 0.55, 1); mo.v[FC.pz] -= 1.1 * mo.landTo; mo.v[FC.lean] += 60 * mo.landTo; }
+  mo.wasAir = !m.isGrounded; if (!m.isGrounded) mo.vy = m.vel.y;
+  if (thrust || !m.isGrounded) mo.landTo = Math.min(mo.landTo, 0); else if (W.land > mo.landTo - 0.06) mo.landTo = 0;
+  ease('land', mo.landTo, mo.landTo > W.land ? 24 : thrust || !m.isGrounded ? 14 : FRAME_LAND_RISE);
+  fMix(T, P.LAND, Math.max(fSmooth(W.land), 0.6 * fSmooth((m.stepLift ? m.stepLift.crouch : 0) * 1.15)));
   // ---- 空中
   const air = ease('air', m.isGrounded ? 0 : 1, m.isGrounded ? 22 : 15);
   if (air > 0.002) {
@@ -376,7 +396,7 @@ function poseFrameBody(rig, m, air, dt) {
   }
   // 脚は限界（膝41°・飛節42°）より伸ばさず、折り切りもしない。解いた結果で確かめ、地上なら腰を上下し、空中なら足を股との線の上で動かす
   const RP = _fm.q.copy(fsRot(FS.Q[12], FS.Z, P.yaw)).multiply(fsRot(FS.Q[13], FS.Y, P.rol)).multiply(fsRot(FS.Q[13], FS.X, P.pit));
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 16; i++) {
     solveFramePose(O, P);
     let over = 0, under = 0;
     for (const s of [1, -1]) {
@@ -480,6 +500,19 @@ function levelFrameGuns(rig, m, minElev) {
   for (const s of ['l', 'r']) {
     const gun = getFrameGun(B, s, m), arm = B.node['lowerarm_' + s];
     if (!gun) continue;
+    // 腕を下や後ろへ振る姿勢（着地・ジャンプ・制動）では、ひじを曲げて、銃口を体の前・やや外へ向けておく
+    const keep = THREE.MathUtils.clamp((minElev + 90) / (90 + FRAME_GUN_CARRY), 0, 1);
+    if (keep > 0.01 && B.mo) {
+      const y = B.mo.yaw + (s === 'l' ? 1 : -1) * FRAME_GUN_SPREAD / FDEG, d = _fm.v.copy(gun.back).negate().transformDirection(arm.matrixWorld), out = _fm.v2.set(-Math.sin(y), Math.sin(FRAME_GUN_CARRY / FDEG), -Math.cos(y)).normalize();
+      const w = keep * (1 - fSmooth((d.dot(out) - 0.1) / 0.7));
+      if (w > 0.002) {
+        _fm.q3.identity().slerp(_fm.q2.setFromUnitVectors(d, out), w);
+        arm.parent.getWorldQuaternion(_fm.q);
+        arm.quaternion.premultiply(_fm.q4.copy(_fm.q).invert().multiply(_fm.q3).multiply(_fm.q));
+        arm.updateMatrixWorld(true);
+        moved = true;
+      }
+    }
     for (let i = 0; i < 3; i++) {
       const d = _fm.v.copy(gun.back).negate().transformDirection(arm.matrixWorld), flat = Math.hypot(d.x, d.z);
       if (flat < 0.02) break;

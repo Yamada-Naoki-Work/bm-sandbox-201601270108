@@ -132,6 +132,7 @@ function attachFrameBody(rig, body) {
   rig.frame = body;
   rig.root.add(body.root);
   rig.jointNames = body.jointNames;
+  addThrusterBlooms(rig);     // 炎のにじみ（05g-frame-glow.js）
   for (const [s, blade] of [['l', rig.leftBladeMesh], ['r', rig.rightBladeMesh]]) if (blade) {
     const k = 1 / body.root.scale.x;
     blade.layers.set(0);
