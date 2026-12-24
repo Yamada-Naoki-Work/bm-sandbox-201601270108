@@ -4726,6 +4726,44 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 80. パイルバンカー（PB。05i・11b）: 換装 → 踏み込み → 0.2秒後に杭と一緒にダメージ。逃げた相手には当たらない ---
+  if (want('80')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      const out = {};
+      const setup = (gap) => {
+        startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'RIVAL_ONLY'); startMode('TEST', { seed: 5 }); window.__step(20); enemyAttackEnabled = false; autoFire = false;
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'PB' }); window.__step(20);
+        const e = enemies.find((q) => q.mech); e.netControlled = true;
+        mech.pos.set(60, 0, 40); mech.vel.set(0, 0, 0); mech.yaw = 0; e.pos.set(60, 0, 40 - gap); e.mech.vel.set(0, 0, 0); e.mech.yaw = Math.PI; resetLockState(e); window.__step(12);
+        return e;
+      };
+      let e = setup(7.4); const B = playerRig.frame, g = B.guns.l.PB, hp0 = e.hp, sh0 = e.mech.shield, v = new THREE.Vector3(); mechSound.log = [];
+      out.model = [g.mesh.visible, B.guns.l.AR.mesh.visible, playerRig.leftBladeMesh.visible];
+      const slot = Object.values(RADIAL_CLOCK_SPECS).find((q) => q.weapon === 'PB'); out.slot = slot && slot.arm; out.nodes = Object.keys(RADIAL_CLOCK_SPECS).every((k) => radialSlotNodes[k] && radialNameEls[k]);
+      out.ready = getReadyMeleeArm(mech); const t0 = simTick; queueMechCommand(mech, { type: 'TAP' });
+      let hitAt = null, outAt = null, low = 9, back = null, facing = 1;
+      for (let i = 0; i < 90; i++) { window.__step(1); const t = (simTick - t0) * SIM_DT, z = -g.mesh.userData.pile.position.z;
+        if (hitAt === null && e.hp < hp0) hitAt = t; if (outAt === null && z > 0.9) { outAt = t; const d = g.back.clone().negate().transformDirection(g.mesh.parent.matrixWorld); facing = -d.z; }
+        if (outAt !== null && back === null && Math.abs(z) < 0.001) back = t;
+        low = Math.min(low, B.node.pelvis.getWorldPosition(v).y); }
+      out.hit = { hitAt, outAt, back, low, facing, dmg: hp0 - e.hp, shield: [sh0, e.mech.shield], arc: slashEffectTimer, sounds: mechSound.log.map((q) => q[0]).filter((q) => q === 'pile' || q === 'blade') };
+      out.reload = [getReadyMeleeArm(mech), mech.lock.left.reloadTimer > 1];
+      e = setup(9); out.far = getReadyMeleeArm(mech);
+      e = setup(7.4); const h1 = e.hp; queueMechCommand(mech, { type: 'TAP' }); window.__step(3); e.pos.z -= 25; window.__step(40); out.miss = [e.hp === h1, mech.pendingMelee];
+      e = setup(7.4); queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); window.__step(20); const h2 = e.hp; queueMechCommand(mech, { type: 'TAP' }); window.__step(2); out.blade = [h2 - e.hp, slashEffectTimer > 0, mech.pendingMelee];
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    const h = r.hit || {};
+    check('パイルバンカー: 左腕に換装でき、モデルが出る（ブレードの刃は出ない）', !r.err && r.model.join() === 'true,false,false' && r.slot === 'LEFT' && r.nodes && r.ready === 'LEFT', r);
+    check('パイルバンカー: タップの約0.2秒後に、杭が前へ出て、シールドを無視して 700 のダメージ', !r.err && h.dmg === 700 && Math.abs(h.hitAt - 0.2) < 0.04 && h.outAt >= h.hitAt - 0.02 && h.outAt < 0.32 && h.facing > 0.85 && h.shield[0] === h.shield[1], h);
+    check('パイルバンカー: 杭が戻る。姿勢が崩れない。音は杭だけで、斬撃の光は出ない', !r.err && h.back < 1.2 && h.low > 0.6 && h.arc === 0 && h.sounds.join() === 'pile', h);
+    check('パイルバンカー: 再装填中と 8m より遠い相手には出せず、逃げた相手には当たらない', !r.err && r.reload[0] === null && r.reload[1] && r.far === null && r.miss[0] && r.miss[1] === null, r);
+    check('ブレードは今までどおり、すぐに 500 のダメージ', !r.err && r.blade[0] === 500 && r.blade[1] && r.blade[2] === null, r.blade);
+    check('パイルバンカー: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

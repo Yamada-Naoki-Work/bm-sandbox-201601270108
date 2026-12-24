@@ -519,9 +519,10 @@ function getReadyMeleeArm(m = mech) {
   const lock = m.lock;
   if (!lock || !lock.lockedTarget || !lock.lockedTarget.alive) return null;
   const dist = lock.lockedTarget.pos.distanceTo(m.pos);
-  if (dist > WEAPONS.BL.maxRange) return null;
-  if (m.equippedArms.LEFT === 'BL' && lock.left.reloadTimer <= 0 && !lock.left.pendingReload && lock.left.recoilTimer <= 0) return 'LEFT';
-  if (m.equippedArms.RIGHT === 'BL' && lock.right.reloadTimer <= 0 && !lock.right.pendingReload && lock.right.recoilTimer <= 0) return 'RIGHT';
+  for (const [key, a] of [['LEFT', lock.left], ['RIGHT', lock.right]]) {
+    const w = WEAPONS[m.equippedArms[key]];
+    if (w && w.isMelee && dist <= w.maxRange && a.reloadTimer <= 0 && !a.pendingReload && a.recoilTimer <= 0) return key;
+  }
   return null;
 }
 

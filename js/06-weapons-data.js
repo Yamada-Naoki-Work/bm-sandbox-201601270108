@@ -137,11 +137,37 @@ const WEAPONS = {
     cssColor: bmCss('rose-400'),
     cssBg: bmRgba('rose-500', 0.45),
     desc: '15m〜210mの長射程対戦車重ライフル。発射時にダッシュと同等の後方ノックバック慣性が発生。'
+  },
+  PB: {
+    code: 'PB',
+    hudName: 'PILE',
+    name: 'PB-06 パイルバンカー',
+    isMelee: true,
+    minRange: 0,
+    maxRange: 8,
+    lockStartTime: 0.05,
+    lockCompletionTime: 0.14,
+    lockDuration: 1.2,
+    reloadTime: 2.6,
+    burstCount: 1,
+    burstInterval: 0,
+    pellets: 1,
+    spread: 0,
+    totalDamage: 700,
+    impactForce: 60,
+    recoil: 0.8,
+    recoilKick: 0,
+    vibrate: 80,
+    bulletSpeed: 0,
+    color: bmHex('violet-400'),
+    cssColor: bmCss('violet-400'),
+    cssBg: bmRgba('violet-400', 0.45),
+    desc: '0m〜8mの近接パイルバンカー。ロックオン対象が8m以内でタップすると踏み込み、少し遅れて杭を打ち込む。ブレードより重い一撃と強い吹き飛ばし、長い再装填。数値は仮。'
   }
 };
 
 const ARM_WEAPON_POOLS = {
-  LEFT: ['BL', 'AR', 'GR'],
+  LEFT: ['BL', 'AR', 'GR', 'PB'],
   RIGHT: ['SG', 'AR', 'ATR']
 };
 

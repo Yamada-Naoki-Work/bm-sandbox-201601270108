@@ -14,7 +14,7 @@
 const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
   AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
   BL: { file: 'weapon-bl', slot: 'lower', label: () => tx('viewer.model_weapon_bl') },   // 05h-weapon-bl.js。刀身の折り畳みと光は 05j
-  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') }    // 05h-weapon-pb.js。パイルバンカー。まだビューワーだけ（docs/weapons.md に無いので、腕には付かない）
+  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') }    // 05h-weapon-pb.js。パイルバンカー
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
 const DESIGN_WEAPON_COLORS = [0x9c8a6c, 0x74664f, 0x2c3036, 0x33373c, 0x666d75, 0x0c0e10];   // 機体（銀・緑）とも夜の背景とも見分けられる砂色と黒
@@ -77,17 +77,39 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
-  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0 };
+  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0 };
   if (meta.hinge) setupBladeWeapon(mesh, meta, w);   // 05j-blade-weapon.js
   return w;
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
+const PILE_FIRE_DELAY = 0.2;     // タップしてから杭が出る（＝当たる）までの時間（秒）。ダメージは 11b の updatePendingMelee
 const PILE_OUT = 0.045, PILE_HOLD = 0.24, PILE_BACK = 0.55;   // 打ち出し・突き出たまま・戻る時間（秒）
 function setDesignPile(mesh, key, t) {
   const L = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.stroke, b = THREE.MathUtils.clamp((t - PILE_OUT - PILE_HOLD) / PILE_BACK, 0, 1);
   const u = t < 0 ? -0.09 * THREE.MathUtils.smoothstep(t, -0.3, -0.08) : Math.min(1, t / PILE_OUT) * (1 - b * b * (3 - 2 * b));
   mesh.userData.pile.position.z = -L * u;
   return t < 0 ? 0 : Math.exp(-7 * t);
+}
+// 固定ステップごと。近接攻撃が始まったら時計を動かし、杭を出す。出た瞬間に閃光・衝撃波・火花・音（自機・ライバル機・対人VS の相手とも、ここから出す）
+const _pile = { p: new THREE.Vector3(), d: new THREE.Vector3(), c: new THREE.Color() };
+function updateDesignPile(w, m, side, dt, shown) {
+  const sw = (side === 'l' ? m.leftMeleeSwingTimer : m.rightMeleeSwingTimer) || 0;
+  if (shown && sw > w.swing + 1e-4) w.pile = -PILE_FIRE_DELAY;
+  w.swing = sw;
+  if (w.pile === null) { w.mesh.userData.pile.position.z = 0; return; }
+  const before = w.pile;
+  w.pile += dt;
+  w.kick = setDesignPile(w.mesh, w.key, w.pile) * 2.2;
+  if (w.pile > PILE_OUT + PILE_HOLD + PILE_BACK || m.isDestroyed) w.pile = null;
+  if (before < -1e-6 && w.pile !== null && w.pile >= -1e-6 && shown && !worldFxMuted) {
+    const arm = w.mesh.parent, L = window.BM_MODEL_FILES[DESIGN_WEAPONS[w.key].file].meta.stroke;
+    arm.updateWorldMatrix(true, false);
+    const d = _pile.d.copy(w.back).negate().transformDirection(arm.matrixWorld), p = arm.localToWorld(_pile.p.copy(w.muzzle)).addScaledVector(d, L * 0.6);
+    spawnMuzzleFlash(p, d, 27);
+    spawnSonicBoom(p, d, 0.8, _pile.c.setHex(bmHex('white')));
+    spawnHitSparks(p.x, p.y, p.z, d.x, d.y, d.z, 26);
+    playMechSound('pile', m);
+  }
 }
 function kickDesignWeapon(w) { w.mesh.position.copy(w.home).addScaledVector(w.back, WEAPON_KICK_BACK * w.kick); }
 // 両腕に、その腕で装備できる武器のモデルを全部付けておく（出すのは装備中のものだけ。05f の syncFrameGuns）。戻り値は rig.frame.guns

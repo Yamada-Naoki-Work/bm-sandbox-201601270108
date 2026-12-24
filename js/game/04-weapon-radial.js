@@ -6,11 +6,12 @@
 // ============================================================================
 'use strict';
 
-// 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
+// ラジアル換装の配置定義（7〜10＝左手の上から4つ、2, 3, 4時＝右手）。キーは表示の枠の番号（index.html の radialSlot*）
 const RADIAL_CLOCK_SPECS = {
-  10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -60 },
-  9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -90 },
-  8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -120 },
+  10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -48 },
+  9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -76 },
+  8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'PB',   angleDeg: -104 },
+  7:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -132 },
   2:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 60 },
   3:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 90 },
   4:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 120 }
@@ -40,6 +41,7 @@ function getRadialSlotWeapons() {
     10: RADIAL_CLOCK_SPECS[10].weapon,
     9:  RADIAL_CLOCK_SPECS[9].weapon,
     8:  RADIAL_CLOCK_SPECS[8].weapon,
+    7:  RADIAL_CLOCK_SPECS[7].weapon,
     2:  RADIAL_CLOCK_SPECS[2].weapon,
     3:  RADIAL_CLOCK_SPECS[3].weapon,
     4:  RADIAL_CLOCK_SPECS[4].weapon
@@ -199,7 +201,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
   if (distFromCenter >= 12) {
     const cursorAngle = Math.atan2(dy, dx);
     let bestScore = Infinity;
-    const candidateHours = [10, 9, 8, 2, 3, 4];
+    const candidateHours = [10, 9, 8, 7, 2, 3, 4];
 
     for (let i = 0; i < candidateHours.length; i++) {
       const hour = candidateHours[i];

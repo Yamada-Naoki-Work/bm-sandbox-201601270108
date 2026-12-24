@@ -95,6 +95,31 @@ function applyLowBoostHop(boostMul, m = mech) {
   m.isGrounded = false;
 }
 
+// ---------------------------------------------------------------- 近接攻撃の当たり
+function hitMeleeTarget(m, target, arm, wKey, dir) {
+  const w = WEAPONS[wKey];
+  applyDamageToTarget(target, w.totalDamage, getEnemyCoreCenter(target), w.color, w.impactForce, dir, m.pos, m.isLocal ? null : { mech: m, weapon: wKey }, 'melee');
+  if (!m.isLocal) return;
+  const v = { arm: (arm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: target.name };
+  showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);
+}
+// パイルバンカー: 杭が出た刻みに当てる。離れすぎた・倒れた・撃破されたら外れ
+function updatePendingMelee(dt, m) {
+  const q = m.pendingMelee;
+  if (!q) return;
+  if (m.isDestroyed) { m.pendingMelee = null; return; }
+  q.t -= dt;
+  if (q.t > 1e-6) return;
+  m.pendingMelee = null;
+  if (m.isLocal) { kickSpringCamera(0, 0.6, -9); triggerHaptic(WEAPONS[q.key].vibrate); }
+  if (!q.target.alive) return;
+  const dir = q.target.pos.clone().sub(m.pos);
+  if (dir.length() > WEAPONS[q.key].maxRange * 1.5) return;
+  dir.y = 0;
+  if (dir.lengthSq() > 1e-4) dir.normalize(); else dir.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  hitMeleeTarget(m, q.target, q.arm, q.key, dir);
+}
+
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
@@ -106,6 +131,7 @@ function execTap(m, cmd) {
   const meleeArm = getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
+    const wKey = m.equippedArms[meleeArm], w = WEAPONS[wKey], pile = wKey === 'PB';   // ブレードかパイルバンカー
     consumeBoost(MECH_PARAMS.MELEE_COST, m);
     const boostMul = getBoostThrustMultiplier(m);
     const toE = meleeTarget.pos.clone().sub(m.pos);
@@ -124,22 +150,21 @@ function execTap(m, cmd) {
     const armState = meleeArm === 'LEFT' ? lock.left : lock.right;
     if (meleeArm === 'LEFT') m.leftMeleeSwingTimer = 0.34;
     else m.rightMeleeSwingTimer = 0.34;
-    armState.recoilDuration = WEAPONS.BL.recoil || 0.45;
+    armState.recoilDuration = w.recoil || 0.45;
     armState.recoilTimer = armState.recoilDuration;
     armState.pendingReload = true;
     armState.reloadTimer = 0;
     armState.lockProgress = 0;
     if (m.isLocal) {
-      slashEffectTimer = 0.28;
+      if (!pile) slashEffectTimer = 0.28;
+      if (!pile && !getBladeGun(playerRig, m, meleeArm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', mech);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
       kickSpringCamera(0, 0, 7.2 * boostMul);
-      if (!getBladeGun(playerRig, m, meleeArm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', mech);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
-      if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
+      if (ui) recordTapViz(ui.x, ui.y, w.cssColor, pile ? 'PILE' : 'SLASH');
     }
 
-    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos, m.isLocal ? null : { mech: m, weapon: 'BL' }, 'melee');
-    if (m.isLocal) {
-      showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
-    }
+    // 杭は、踏み込んでから遅れて当たる（updatePendingMelee）。ブレードはすぐ当たる
+    m.pendingMelee = pile ? { t: PILE_FIRE_DELAY, target: meleeTarget, arm: meleeArm, key: wKey } : null;
+    if (!pile) hitMeleeTarget(m, meleeTarget, meleeArm, wKey, toE);
     return;
   }
 

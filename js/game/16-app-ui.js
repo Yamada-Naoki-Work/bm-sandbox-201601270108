@@ -109,6 +109,7 @@ function resetAll(customFeedback = null) {
   mech.boostGauge = 100;
   mech.overheated = false;
   mech.meleeSwingTimer = 0;
+  mech.pendingMelee = null;
   mech.leftMeleeSwingTimer = 0;
   mech.rightMeleeSwingTimer = 0;
   mech.isDestroyed = false;

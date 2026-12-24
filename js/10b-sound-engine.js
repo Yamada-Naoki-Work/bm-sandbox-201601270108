@@ -168,6 +168,15 @@ const SOUND_RECIPES = {
     v.metal(157 + 14 * r, 0.8, 0.26, 0.075);
     v.boom(0.6, 0.6, 0.08);
   },
+  pile(v, k, r) {          // パイルバンカー: 薬莢の破裂 → 杭が装甲を貫く → 太い鋼の余韻と、杭が戻る音
+    v.edge(1.15);
+    v.mass(38, 0.55, 1.2);
+    v.n({ ty: 'lowpass', f: [3600, 220], q: 0.6, d: 0.24, v: 1.0 });
+    v.edge(0.80, 0.045);
+    v.metal(98 + 10 * r, 1.1, 0.34, 0.05);
+    v.boom(1.0, 1.0, 0.02);
+    v.metal(170 + 14 * r, 0.25, 0.14, 0.62);
+  },
   explosion(v, k, r) {     // 爆発: 圧 → 火球 → 長い地鳴り → 破片
     v.edge(0.95 * k);
     v.mass(29, 1.0, 1.25 * k);
@@ -270,7 +279,7 @@ function buildSoundEngine(ac, dest) {
   for (let i = 0; i < 513; i++) { const x = i / 256 - 1; GRIT[i] = Math.tanh(5 * x + 0.9) - Math.tanh(0.9); }
 
   // ---- 1回だけ鳴る音 ----
-  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.7 };
+  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.7, pile: 1 };
   let voices = 0;
   function toolkit(bus, t0) {
     let end = t0, last = null;

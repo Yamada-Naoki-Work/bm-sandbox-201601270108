@@ -82,6 +82,9 @@ const FRAME_POSES = (() => {
   D('SPIN_W', { pel: [0.03, 0.0, -0.52], yaw: 10, pit: 18, rol: 4, lean: 34, twist: 30, side: 6, head: -46, L: { x: 0.36, y: -0.10, yaw: 20 }, R: { x: -0.26, y: 0.30, z: 0.05, yaw: -14, pit: 34 }, AL: [58, -34, 74, -22], AR: [30, -58, 6, -30] });
   D('SPIN_E', { pel: [-0.05, -0.05, -0.30], yaw: -14, pit: 4, rol: -5, lean: 8, twist: -34, side: -10, head: -14, L: { x: 0.34, y: 0.26, yaw: 18, heel: 34 }, R: { x: -0.34, y: -0.34, yaw: -14 }, AL: [2, 34, -34, 62], AR: [58, -50, 34, -28] });
   D('SPIN_R', { pel: [-0.03, 0.02, -0.44], yaw: -16, pit: 14, rol: -5, lean: 28, twist: -38, side: -8, head: -38, L: { x: 0.40, y: 0.10, yaw: 22, heel: 10 }, R: { x: -0.42, y: -0.20, yaw: -26 }, AL: [-26, -30, -66, -20], AR: [58, -58, 40, -34] });
+  // 右手のパイルバンカー: 腕を深く引いて沈む → 左足を踏み込み、腰から腕を突き出す（突き出す腕は aimFrameArms で的へ向ける）
+  D('PILE_W', { pel: [-0.05, 0.06, -0.49], yaw: -26, pit: 16, rol: -4, lean: 24, twist: -40, side: -5, head: -38, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [34, -16, 10, 6], AR: [34, -84, 8, 6] });
+  D('PILE_E', { pel: [0.06, -0.11, -0.53], yaw: 14, pit: 20, rol: 3, lean: 34, twist: 30, side: 4, head: -50, L: { x: 0.32, y: -0.47, yaw: 12 }, R: { x: -0.36, y: 0.48, yaw: -10, heel: 48 }, AL: [50, -70, 34, -40], AR: [10, 52, -10, 34] });
   // 撃破: 腰が砕けて片膝 → 前へ崩れて項垂れる
   D('WRECK_J', { pel: [0, 0.10, -0.40], yaw: -10, pit: -8, lean: 6, twist: 14, side: 8, head: -6, AL: [48, -30, 40, 10], AR: [40, -50, 30, -30] });
   D('WRECK_K', { pel: [-0.05, 0.05, -0.66], yaw: -14, pit: 14, rol: -5, lean: 26, twist: 6, side: -6, head: -8, L: { x: 0.36, y: -0.36, yaw: 22 }, R: { x: -0.34, y: 0.44, yaw: -10, heel: 58 }, AL: [18, -76, 8, -84], AR: [18, -78, 8, -86] });
@@ -111,6 +114,7 @@ const FRAME_LAND_RISE = 3.4;           // 着地で沈んだあと、立ち上�
 const FRAME_SLASH_TIME = 0.62;         // 斬撃の振り抜きを見せる時間（秒）
 // 左手のプラズマブレードの斬撃（ユーザーの指示 2026-12-24）: 進む向きを12時として、上から見て時計回りに一回転。10時を向くまでに刀身を開ききり、勢いのまま右斜め上へ振り上げる
 const FRAME_SPIN = { open: 0.36, turn: 0.47, from: 90, rise: [0.33, 0.47], hold: 0.64, down: 0.86, end: 1.34, fold: [0.68, 1.0], light: [0.60, 0.74] };   // 秒。open: 10時（300°）を向く、turn: 一回転し終わる、from: 刀身が開き始める向き（度）
+const FRAME_PILE_TIME = 0.95;          // パイルバンカーの、踏み込みから戻るまでの時間（秒）
 const _fm = { t: new Float64Array(FN), a: new Float64Array(FN), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(),
   v: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), P: { pel: [0, 0, 0], L: {}, R: {}, AL: [0, 0, 0, 0], AR: [0, 0, 0, 0] } };
 const fSmooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -222,9 +226,10 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   const sw = Math.max(m.leftMeleeSwingTimer || 0, m.rightMeleeSwingTimer || 0);
   if (sw > 0 && (!mo.slash || sw > mo.slash.last + 0.02)) {
     const right = (m.rightMeleeSwingTimer || 0) >= (m.leftMeleeSwingTimer || 0);
-    mo.slash = { t: 0, right, last: sw, w: 0, spin: !right && getBladeGun(rig, m, 'l') ? { turn: 0, open: 0, light: 0 } : null };
+    mo.slash = { t: 0, right, last: sw, w: 0, spin: !right && getBladeGun(rig, m, 'l') ? { turn: 0, open: 0, light: 0 } : null, pile: Boolean(m.equippedArms) && m.equippedArms[right ? 'RIGHT' : 'LEFT'] === 'PB' };
   }
   let slash = 0, spin = 0;
+  mo.thrust = 0;
   if (mo.slash) {
     const s = mo.slash, g = _fm.a; s.t += dt; s.last = sw > 0 ? sw : 9;
     if (s.spin) {      // 左手のプラズマブレード: 一回転して斬り上げる
@@ -234,6 +239,13 @@ function buildFrameTarget(T, mo, m, rig, dt) {
       g.set(P.SPIN_W); fMix(g, P.SPIN_E, fSmooth((t - Q.rise[0]) / (Q.rise[1] - Q.rise[0]))); fMix(g, P.SPIN_R, fSmooth((t - Q.hold) / (Q.down - Q.hold)));
       fMix(T, g, slash, 0, FC.Lx); fMix(T, g, slash * (1 - air), FC.Lx, FA0); fMix(T, g, slash, FA0, FA1);
       if (t >= Q.end) mo.slash = null;
+    } else if (s.pile) {      // パイルバンカー: 杭が出る時刻（PILE_FIRE_DELAY）に、腕が伸びきるように
+      const x = s.t / FRAME_PILE_TIME, sfx = s.right ? '' : '_M', go = fSmooth((s.t - PILE_FIRE_DELAY + 0.13) / 0.11);
+      slash = fSmooth(x / 0.05) * (1 - fSmooth((x - 0.66) / 0.34));
+      g.set(P['PILE_W' + sfx]); fMix(g, P['PILE_E' + sfx], go);
+      fMix(T, g, slash * (1 - 0.35 * air));
+      mo.thrust = go * slash;
+      if (x >= 1) mo.slash = null;
     } else {
       const x = s.t / FRAME_SLASH_TIME, sfx = s.right ? '' : '_M';
       slash = fSmooth(x / 0.10) * (1 - fSmooth((x - 0.72) / 0.28));
@@ -410,7 +422,7 @@ function updateFrameBody(rig, m, dt) {
   updateFrameFeet(mo, m, T, dt, plant, S);
   poseFrameBody(rig, m, s.air, dt);
   levelFrameGuns(rig, m, FRAME_GUN_CARRY - (90 + FRAME_GUN_CARRY) * mo.w.aim);
-  if (mo.w.aim > 0.01) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
+  if (mo.w.aim > 0.01 || mo.thrust > 0.01) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
   aimFrameWristCams(B, m, dt, mo.w.aim * Math.max(0, 1 - s.slash));
   finishFrameBody(rig, m, getAnchorVisual(m));
   updateFrameGlow(B, m, dt);
@@ -478,7 +490,8 @@ function syncFrameGuns(B, m, dt) {
     for (const g of Object.values(B.guns[s])) {
       g.mesh.visible = g === on;
       g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
-      if (g === on && rc > g.seen + 1e-4) g.kick = 1;
+      if (g.mesh.userData.pile && !g.blade) updateDesignPile(g, m, s, dt, g === on);
+      else if (g === on && rc > g.seen + 1e-4) g.kick = 1;
       g.seen = rc;
       kickDesignWeapon(g);
       if (!g.blade) continue;
@@ -494,14 +507,16 @@ function syncFrameGuns(B, m, dt) {
 function aimFrameArms(rig, m, w) {
   const B = rig.frame, mo = B.mo;
   for (const [s, rc] of [['l', m.leftRecoil || 0], ['r', m.rightRecoil || 0]]) {
-    const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], k = w * (1 - Math.min(0.85, rc * 1.4));     // 反動のあいだは、跳ね上がりを残す
+    const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], th = mo.thrust && mo.slash && mo.slash.right === (s === 'r') ? mo.thrust : 0, k = Math.max(th, w * (1 - Math.min(0.85, rc * 1.4)));     // 反動のあいだは、跳ね上がりを残す
     if (k < 0.01) continue;
     const gun = getFrameGun(B, s, m);
     for (let i = gun && k > 0.9 ? 2 : 1; i > 0; i--) {      // 長い銃は、回すと銃口も動くので、もう一度合わせる
       if (gun) _fm.v.copy(gun.back).negate(); else _fm.v.copy(FRAME_AIM_AXIS[s]);
       _fm.v.applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
       const dir = _fm.v2.copy(mo.aimDir);
-      if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
+      if (th > 0.01) {      // 突き出す杭は、相手が目の前なので、銃口からではなく体の向きに合わせて少し内側へ
+        const k2 = (s === 'l' ? 0.2 : -0.2); dir.x += Math.cos(m.yaw) * k2; dir.z -= Math.sin(m.yaw) * k2; dir.y += 0.14; dir.normalize();
+      } else if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
         dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * getFrameSize(B); dir.z += m.pos.z;
         dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
       }

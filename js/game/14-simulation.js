@@ -947,6 +947,7 @@ function updateStableBurstMode(dt, m = mech) {
 
 // ブースト・スライドなどの状態の継続時間
 function updateActionStateTimer(dt, m = mech) {
+  updatePendingMelee(dt, m);   // パイルバンカーの杭（11b-mech-commands.js）
   // 念のため: 接地しているのにジャンプ状態が残っていたら終える（着地の経路の取りこぼし対策）
   if (m.state === 'JUMP' && m.isGrounded && m.vel.y <= 0 && !(m.stateTimer > 0.45)) endJumpOnLanding(m);
   if (m.stateTimer > 0) {

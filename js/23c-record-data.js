@@ -99,13 +99,13 @@ function recordProfileText(p) {
 // matches・wins・kills を渡すと、対戦の合計がその数になるように分ける（カルネのカードの数字と食い違わないように）
 function makeDemoRecord(rnd, matches, wins, kills) {
   const rec = blankRecord(), ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
-  const base = { BL: 0.5, AR: 0.34, GR: 0.27, SG: 0.46, ATR: 0.4 };
+  const base = { BL: 0.5, AR: 0.34, GR: 0.27, SG: 0.46, ATR: 0.4, PB: 0.42 };
   const fill = (m, minutes, skill) => {
     m.time = Math.round(m.sorties * minutes * 60);
     for (const pool of [ARM_WEAPON_POOLS.LEFT, ARM_WEAPON_POOLS.RIGHT]) {
       const w = pool.map(() => Math.pow(rnd(), 2) + 0.03), sum = w.reduce((t, v) => t + v, 0);
       pool.forEach((k, i) => {
-        const o = m.weapons[k] || (m.weapons[k] = { t: 0, shots: 0, hits: 0 }), t = Math.round(m.time * w[i] / sum), shots = Math.round(t / (k === 'BL' ? 16 : k === 'ATR' || k === 'GR' ? 12 : 5));
+        const o = m.weapons[k] || (m.weapons[k] = { t: 0, shots: 0, hits: 0 }), t = Math.round(m.time * w[i] / sum), shots = Math.round(t / (k === 'BL' || k === 'PB' ? 16 : k === 'ATR' || k === 'GR' ? 12 : 5));
         o.t += t; o.shots += shots; o.hits += Math.min(shots, Math.round(shots * Math.min(0.9, (base[k] || 0.35) * skill * (0.85 + rnd() * 0.3))));
       });
     }

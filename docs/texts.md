@@ -666,6 +666,7 @@
 | viewer.m_hit_side | 被弾（左から） | Hit (from left) |
 | viewer.m_slash_r | ブレード（右腕） | Blade (right) |
 | viewer.m_slash_l | ブレード（左腕） | Blade (left) |
+| viewer.m_pile_l | パイルバンカー（左腕） | Pile bunker (left) |
 | viewer.m_step_up | 段差を上る | Step up |
 | viewer.m_landing | 高所から着地 | Landing |
 | viewer.m_turn | 旋回 | Turn |
@@ -778,7 +779,7 @@ HTML を含みます（`<b>` と色クラス）。
 |---|---|---|
 | tips.curved_hud | <b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト | <b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost |
 | tips.swap | <b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装 | <b>Hold swap button:</b> shows 8/9/10 o'clock (left arm) and 2/3/4 o'clock (right arm) → swipe from center, release to swap |
-| tips.tap | <b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b> | <b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">BL equipped + locked within 15 m: slash</b> |
+| tips.tap | <b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">近接武器を装備＆ロック中は接近攻撃</b> | <b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">melee weapon equipped + locked: melee attack</b> |
 | tips.flick | <b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除 | <b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock |
 | tips.longtap | <b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰） | <b>Long-tap:</b> reverse-thrust brake (damps inertia on the ground or in the air) |
 
@@ -837,6 +838,7 @@ HTML を含みます（`<b>` と色クラス）。
 | wcat.gr | グレネードランチャー | Grenade launcher |
 | wcat.sg | ショットガン | Shotgun |
 | wcat.atr | 対戦車ライフル | Anti-tank rifle |
+| wcat.pb | パイルバンカー | Pile bunker |
 | call.idol_start_1 | 接続を、確認。\n戦闘支援を、開始します。 | Link confirmed.\nStarting combat support. |
 | call.idol_start_2 | 全系統、正常。\n判断は、お任せします。 | All systems normal.\nThe decisions are yours. |
 | call.idol_start_3 | 機体との同期、完了。\n索敵を、開始します。 | Sync with the mech complete.\nStarting the search. |
@@ -936,6 +938,7 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.chainback | CHAIN BACK BOOST!! | CHAIN BACK BOOST!! |
 | fb.backboost | BACK BOOST 後退回避 | BACK BOOST: backward dodge |
 | fb.boost_jump | BOOST JUMP! | BOOST JUMP! |
+| fb.pile_hit | {arm}パイルバンカー直撃！ ({target}) | {arm} pile bunker hit! ({target}) |
 | fb.melee_hit | {arm}ブレード斬撃ヒット！ ({target}) | {arm} blade slash hit! ({target}) |
 | fb.atheavy_recoil | ATHEAVY RECOIL 重反動ノックバック！ | ATHEAVY RECOIL: heavy knockback! |
 | fb.enemy_down | 撃破！視線保持のままロック解除 | Target destroyed! Lock released, view kept |

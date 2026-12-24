@@ -1,3 +1,8 @@
+Ver.1.02.00340.20261224_18-36-18
+- New weapon: PB-06 pile bunker for the left arm (a sixth weapon; the plasma blade stays). Lock on within 8 m and tap: the mech steps in, thrusts its arm, and the pile fires 0.2 s later for 700 damage with a strong knockback, ignoring shields like the blade. Reload is 2.6 s. All numbers are provisional.
+- The weapon swap menu now has four slots on the left side.
+- Added the pile bunker sound, muzzle flash and shock wave, and a motion in the model viewer.
+
 Ver.1.02.00339.20261224_18-19-23
 - New weapon model: the plasma blade VB-01 (BL). It is worn under the left forearm by the player, the opponent and network rivals, and replaces the plain orange bar.
 - The blade is folded back 180 degrees along the outside of the arm until you attack.

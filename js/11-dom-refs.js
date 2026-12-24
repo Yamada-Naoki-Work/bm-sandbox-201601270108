@@ -71,6 +71,7 @@ const radialSlotNodes = {
   10: document.getElementById('radialSlot10'),
   9:  document.getElementById('radialSlot9'),
   8:  document.getElementById('radialSlot8'),
+  7:  document.getElementById('radialSlot7'),
   2:  document.getElementById('radialSlot2'),
   3:  document.getElementById('radialSlot3'),
   4:  document.getElementById('radialSlot4')
@@ -79,6 +80,7 @@ const radialNameEls = {
   10: document.getElementById('radialName10'),
   9:  document.getElementById('radialName9'),
   8:  document.getElementById('radialName8'),
+  7:  document.getElementById('radialName7'),
   2:  document.getElementById('radialName2'),
   3:  document.getElementById('radialName3'),
   4:  document.getElementById('radialName4')

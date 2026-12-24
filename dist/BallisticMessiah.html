@@ -3586,7 +3586,10 @@ body.killcam .reticle-box { visibility: hidden; }
         <span class="slot-wname" id="radialName9">BLADE</span>
       </div>
       <div class="radial-slot-node selectable left-arm" id="radialSlot8">
-        <span class="slot-wname" id="radialName8">GRENADE</span>
+        <span class="slot-wname" id="radialName8">PILE</span>
+      </div>
+      <div class="radial-slot-node selectable left-arm" id="radialSlot7">
+        <span class="slot-wname" id="radialName7">GRENADE</span>
       </div>
       <div class="radial-slot-node selectable right-arm" id="radialSlot2">
         <span class="slot-wname" id="radialName2">SHOTGUN8</span>
@@ -3756,7 +3759,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00339.20261224_18-19-23</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00340.20261224_18-36-18</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4092,6 +4095,7 @@ const BM_TEXTS = {
     'fb.net_start': '対人VS 開始！ {area}',
     'fb.overheat': 'OVERHEAT! 100%回復までブースト推力30%低下',
     'fb.param_reset': 'パラメータを初期値に戻しました',
+    'fb.pile_hit': '{arm}パイルバンカー直撃！ ({target})',
     'fb.range_unlock': '射程外のためロックオン解除',
     'fb.reboost': 'RE-BOOST 連続加速！',
     'fb.redeploy_done': '再展開完了・戦闘再開',
@@ -4503,7 +4507,7 @@ const BM_TEXTS = {
     'tips.off': 'TIPS: OFF',
     'tips.on': 'TIPS: ON',
     'tips.swap': '<b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装',
-    'tips.tap': '<b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">BL装備＆ロック中15m内斬撃</b>',
+    'tips.tap': '<b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">近接武器を装備＆ロック中は接近攻撃</b>',
     'tips.toggle_title': '操作TIPSの表示／非表示',
     'toast.initial': '左右腕独立武装・曲線HUD稼働中',
     'viewer.b_ball_l': '左つま先',
@@ -4636,6 +4640,7 @@ const BM_TEXTS = {
     'viewer.m_jump': 'ジャンプ',
     'viewer.m_jump_front': 'ジャンプ → 空中で前へ',
     'viewer.m_landing': '高所から着地',
+    'viewer.m_pile_l': 'パイルバンカー（左腕）',
     'viewer.m_re_boost': '再加速',
     'viewer.m_retro_brake': '逆噴射ブレーキ',
     'viewer.m_shot_l': '射撃（左腕）',
@@ -4695,6 +4700,7 @@ const BM_TEXTS = {
     'wcat.atr': '対戦車ライフル',
     'wcat.bl': 'ブレード',
     'wcat.gr': 'グレネードランチャー',
+    'wcat.pb': 'パイルバンカー',
     'wcat.sg': 'ショットガン',
     'weather.day': '昼の曇天',
     'weather.dusk': '夕方の曇天',
@@ -4938,6 +4944,7 @@ const BM_TEXTS = {
     'fb.net_start': 'VS battle start! {area}',
     'fb.overheat': 'OVERHEAT! Boost thrust -30% until fully recovered',
     'fb.param_reset': 'Parameters reset to default',
+    'fb.pile_hit': '{arm} pile bunker hit! ({target})',
     'fb.range_unlock': 'Lock released: target out of range',
     'fb.reboost': 'RE-BOOST: chained acceleration!',
     'fb.redeploy_done': 'Redeploy complete - combat resumed',
@@ -5349,7 +5356,7 @@ const BM_TEXTS = {
     'tips.off': 'TIPS: OFF',
     'tips.on': 'TIPS: ON',
     'tips.swap': '<b>Hold swap button:</b> shows 8/9/10 o\'clock (left arm) and 2/3/4 o\'clock (right arm) → swipe from center, release to swap',
-    'tips.tap': '<b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">BL equipped + locked within 15 m: slash</b>',
+    'tips.tap': '<b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">melee weapon equipped + locked: melee attack</b>',
     'tips.toggle_title': 'Show / hide control tips',
     'toast.initial': 'Independent left/right arm weapons and curved HUD online',
     'viewer.b_ball_l': 'L toes',
@@ -5482,6 +5489,7 @@ const BM_TEXTS = {
     'viewer.m_jump': 'Jump',
     'viewer.m_jump_front': 'Jump, then air boost',
     'viewer.m_landing': 'Landing',
+    'viewer.m_pile_l': 'Pile bunker (left)',
     'viewer.m_re_boost': 'Re-boost',
     'viewer.m_retro_brake': 'Retro brake',
     'viewer.m_shot_l': 'Shot (left)',
@@ -5541,6 +5549,7 @@ const BM_TEXTS = {
     'wcat.atr': 'Anti-tank rifle',
     'wcat.bl': 'Blade',
     'wcat.gr': 'Grenade launcher',
+    'wcat.pb': 'Pile bunker',
     'wcat.sg': 'Shotgun',
     'weather.day': 'Overcast day',
     'weather.dusk': 'Overcast dusk',
@@ -5569,12 +5578,12 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_blade', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_frame', 'viewer.model_rival_frame', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_blade', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_frame', 'viewer.model_rival_frame', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
@@ -5933,11 +5942,37 @@ const WEAPONS = {
     cssColor: bmCss('rose-400'),
     cssBg: bmRgba('rose-500', 0.45),
     desc: '15m〜210mの長射程対戦車重ライフル。発射時にダッシュと同等の後方ノックバック慣性が発生。'
+  },
+  PB: {
+    code: 'PB',
+    hudName: 'PILE',
+    name: 'PB-06 パイルバンカー',
+    isMelee: true,
+    minRange: 0,
+    maxRange: 8,
+    lockStartTime: 0.05,
+    lockCompletionTime: 0.14,
+    lockDuration: 1.2,
+    reloadTime: 2.6,
+    burstCount: 1,
+    burstInterval: 0,
+    pellets: 1,
+    spread: 0,
+    totalDamage: 700,
+    impactForce: 60,
+    recoil: 0.8,
+    recoilKick: 0,
+    vibrate: 80,
+    bulletSpeed: 0,
+    color: bmHex('violet-400'),
+    cssColor: bmCss('violet-400'),
+    cssBg: bmRgba('violet-400', 0.45),
+    desc: '0m〜8mの近接パイルバンカー。ロックオン対象が8m以内でタップすると踏み込み、少し遅れて杭を打ち込む。ブレードより重い一撃と強い吹き飛ばし、長い再装填。数値は仮。'
   }
 };
 
 const ARM_WEAPON_POOLS = {
-  LEFT: ['BL', 'AR', 'GR'],
+  LEFT: ['BL', 'AR', 'GR', 'PB'],
   RIGHT: ['SG', 'AR', 'ATR']
 };
 
@@ -6712,6 +6747,15 @@ const SOUND_RECIPES = {
     v.metal(157 + 14 * r, 0.8, 0.26, 0.075);
     v.boom(0.6, 0.6, 0.08);
   },
+  pile(v, k, r) {          // パイルバンカー: 薬莢の破裂 → 杭が装甲を貫く → 太い鋼の余韻と、杭が戻る音
+    v.edge(1.15);
+    v.mass(38, 0.55, 1.2);
+    v.n({ ty: 'lowpass', f: [3600, 220], q: 0.6, d: 0.24, v: 1.0 });
+    v.edge(0.80, 0.045);
+    v.metal(98 + 10 * r, 1.1, 0.34, 0.05);
+    v.boom(1.0, 1.0, 0.02);
+    v.metal(170 + 14 * r, 0.25, 0.14, 0.62);
+  },
   explosion(v, k, r) {     // 爆発: 圧 → 火球 → 長い地鳴り → 破片
     v.edge(0.95 * k);
     v.mass(29, 1.0, 1.25 * k);
@@ -6814,7 +6858,7 @@ function buildSoundEngine(ac, dest) {
   for (let i = 0; i < 513; i++) { const x = i / 256 - 1; GRIT[i] = Math.tanh(5 * x + 0.9) - Math.tanh(0.9); }
 
   // ---- 1回だけ鳴る音 ----
-  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.7 };
+  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.7, pile: 1 };
   let voices = 0;
   function toolkit(bus, t0) {
     let end = t0, last = null;
@@ -7026,6 +7070,7 @@ const radialSlotNodes = {
   10: document.getElementById('radialSlot10'),
   9:  document.getElementById('radialSlot9'),
   8:  document.getElementById('radialSlot8'),
+  7:  document.getElementById('radialSlot7'),
   2:  document.getElementById('radialSlot2'),
   3:  document.getElementById('radialSlot3'),
   4:  document.getElementById('radialSlot4')
@@ -7034,6 +7079,7 @@ const radialNameEls = {
   10: document.getElementById('radialName10'),
   9:  document.getElementById('radialName9'),
   8:  document.getElementById('radialName8'),
+  7:  document.getElementById('radialName7'),
   2:  document.getElementById('radialName2'),
   3:  document.getElementById('radialName3'),
   4:  document.getElementById('radialName4')
@@ -22928,13 +22974,13 @@ function recordProfileText(p) {
 // matches・wins・kills を渡すと、対戦の合計がその数になるように分ける（カルネのカードの数字と食い違わないように）
 function makeDemoRecord(rnd, matches, wins, kills) {
   const rec = blankRecord(), ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
-  const base = { BL: 0.5, AR: 0.34, GR: 0.27, SG: 0.46, ATR: 0.4 };
+  const base = { BL: 0.5, AR: 0.34, GR: 0.27, SG: 0.46, ATR: 0.4, PB: 0.42 };
   const fill = (m, minutes, skill) => {
     m.time = Math.round(m.sorties * minutes * 60);
     for (const pool of [ARM_WEAPON_POOLS.LEFT, ARM_WEAPON_POOLS.RIGHT]) {
       const w = pool.map(() => Math.pow(rnd(), 2) + 0.03), sum = w.reduce((t, v) => t + v, 0);
       pool.forEach((k, i) => {
-        const o = m.weapons[k] || (m.weapons[k] = { t: 0, shots: 0, hits: 0 }), t = Math.round(m.time * w[i] / sum), shots = Math.round(t / (k === 'BL' ? 16 : k === 'ATR' || k === 'GR' ? 12 : 5));
+        const o = m.weapons[k] || (m.weapons[k] = { t: 0, shots: 0, hits: 0 }), t = Math.round(m.time * w[i] / sum), shots = Math.round(t / (k === 'BL' || k === 'PB' ? 16 : k === 'ATR' || k === 'GR' ? 12 : 5));
         o.t += t; o.shots += shots; o.hits += Math.min(shots, Math.round(shots * Math.min(0.9, (base[k] || 0.35) * skill * (0.85 + rnd() * 0.3))));
       });
     }
@@ -28095,11 +28141,12 @@ rangeVisGroup.add(rightInnerPulse.line);
 // ============================================================================
 'use strict';
 
-// 6方向ラジアル換装の配置定義（8, 9, 10時＝左手、2, 3, 4時＝右手）
+// ラジアル換装の配置定義（7〜10＝左手の上から4つ、2, 3, 4時＝右手）。キーは表示の枠の番号（index.html の radialSlot*）
 const RADIAL_CLOCK_SPECS = {
-  10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -60 },
-  9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -90 },
-  8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -120 },
+  10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -48 },
+  9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -76 },
+  8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'PB',   angleDeg: -104 },
+  7:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -132 },
   2:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 60 },
   3:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 90 },
   4:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 120 }
@@ -28129,6 +28176,7 @@ function getRadialSlotWeapons() {
     10: RADIAL_CLOCK_SPECS[10].weapon,
     9:  RADIAL_CLOCK_SPECS[9].weapon,
     8:  RADIAL_CLOCK_SPECS[8].weapon,
+    7:  RADIAL_CLOCK_SPECS[7].weapon,
     2:  RADIAL_CLOCK_SPECS[2].weapon,
     3:  RADIAL_CLOCK_SPECS[3].weapon,
     4:  RADIAL_CLOCK_SPECS[4].weapon
@@ -28288,7 +28336,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
   if (distFromCenter >= 12) {
     const cursorAngle = Math.atan2(dy, dx);
     let bestScore = Infinity;
-    const candidateHours = [10, 9, 8, 2, 3, 4];
+    const candidateHours = [10, 9, 8, 7, 2, 3, 4];
 
     for (let i = 0; i < candidateHours.length; i++) {
       const hour = candidateHours[i];
@@ -28998,7 +29046,7 @@ function solveFramePose(O, P) {
 const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
   AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
   BL: { file: 'weapon-bl', slot: 'lower', label: () => tx('viewer.model_weapon_bl') },   // 05h-weapon-bl.js。刀身の折り畳みと光は 05j
-  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') }    // 05h-weapon-pb.js。パイルバンカー。まだビューワーだけ（docs/weapons.md に無いので、腕には付かない）
+  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') }    // 05h-weapon-pb.js。パイルバンカー
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
 const DESIGN_WEAPON_COLORS = [0x9c8a6c, 0x74664f, 0x2c3036, 0x33373c, 0x666d75, 0x0c0e10];   // 機体（銀・緑）とも夜の背景とも見分けられる砂色と黒
@@ -29061,17 +29109,39 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
-  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0 };
+  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0 };
   if (meta.hinge) setupBladeWeapon(mesh, meta, w);   // 05j-blade-weapon.js
   return w;
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
+const PILE_FIRE_DELAY = 0.2;     // タップしてから杭が出る（＝当たる）までの時間（秒）。ダメージは 11b の updatePendingMelee
 const PILE_OUT = 0.045, PILE_HOLD = 0.24, PILE_BACK = 0.55;   // 打ち出し・突き出たまま・戻る時間（秒）
 function setDesignPile(mesh, key, t) {
   const L = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.stroke, b = THREE.MathUtils.clamp((t - PILE_OUT - PILE_HOLD) / PILE_BACK, 0, 1);
   const u = t < 0 ? -0.09 * THREE.MathUtils.smoothstep(t, -0.3, -0.08) : Math.min(1, t / PILE_OUT) * (1 - b * b * (3 - 2 * b));
   mesh.userData.pile.position.z = -L * u;
   return t < 0 ? 0 : Math.exp(-7 * t);
+}
+// 固定ステップごと。近接攻撃が始まったら時計を動かし、杭を出す。出た瞬間に閃光・衝撃波・火花・音（自機・ライバル機・対人VS の相手とも、ここから出す）
+const _pile = { p: new THREE.Vector3(), d: new THREE.Vector3(), c: new THREE.Color() };
+function updateDesignPile(w, m, side, dt, shown) {
+  const sw = (side === 'l' ? m.leftMeleeSwingTimer : m.rightMeleeSwingTimer) || 0;
+  if (shown && sw > w.swing + 1e-4) w.pile = -PILE_FIRE_DELAY;
+  w.swing = sw;
+  if (w.pile === null) { w.mesh.userData.pile.position.z = 0; return; }
+  const before = w.pile;
+  w.pile += dt;
+  w.kick = setDesignPile(w.mesh, w.key, w.pile) * 2.2;
+  if (w.pile > PILE_OUT + PILE_HOLD + PILE_BACK || m.isDestroyed) w.pile = null;
+  if (before < -1e-6 && w.pile !== null && w.pile >= -1e-6 && shown && !worldFxMuted) {
+    const arm = w.mesh.parent, L = window.BM_MODEL_FILES[DESIGN_WEAPONS[w.key].file].meta.stroke;
+    arm.updateWorldMatrix(true, false);
+    const d = _pile.d.copy(w.back).negate().transformDirection(arm.matrixWorld), p = arm.localToWorld(_pile.p.copy(w.muzzle)).addScaledVector(d, L * 0.6);
+    spawnMuzzleFlash(p, d, 27);
+    spawnSonicBoom(p, d, 0.8, _pile.c.setHex(bmHex('white')));
+    spawnHitSparks(p.x, p.y, p.z, d.x, d.y, d.z, 26);
+    playMechSound('pile', m);
+  }
 }
 function kickDesignWeapon(w) { w.mesh.position.copy(w.home).addScaledVector(w.back, WEAPON_KICK_BACK * w.kick); }
 // 両腕に、その腕で装備できる武器のモデルを全部付けておく（出すのは装備中のものだけ。05f の syncFrameGuns）。戻り値は rig.frame.guns
@@ -29457,6 +29527,9 @@ const FRAME_POSES = (() => {
   D('SPIN_W', { pel: [0.03, 0.0, -0.52], yaw: 10, pit: 18, rol: 4, lean: 34, twist: 30, side: 6, head: -46, L: { x: 0.36, y: -0.10, yaw: 20 }, R: { x: -0.26, y: 0.30, z: 0.05, yaw: -14, pit: 34 }, AL: [58, -34, 74, -22], AR: [30, -58, 6, -30] });
   D('SPIN_E', { pel: [-0.05, -0.05, -0.30], yaw: -14, pit: 4, rol: -5, lean: 8, twist: -34, side: -10, head: -14, L: { x: 0.34, y: 0.26, yaw: 18, heel: 34 }, R: { x: -0.34, y: -0.34, yaw: -14 }, AL: [2, 34, -34, 62], AR: [58, -50, 34, -28] });
   D('SPIN_R', { pel: [-0.03, 0.02, -0.44], yaw: -16, pit: 14, rol: -5, lean: 28, twist: -38, side: -8, head: -38, L: { x: 0.40, y: 0.10, yaw: 22, heel: 10 }, R: { x: -0.42, y: -0.20, yaw: -26 }, AL: [-26, -30, -66, -20], AR: [58, -58, 40, -34] });
+  // 右手のパイルバンカー: 腕を深く引いて沈む → 左足を踏み込み、腰から腕を突き出す（突き出す腕は aimFrameArms で的へ向ける）
+  D('PILE_W', { pel: [-0.05, 0.06, -0.49], yaw: -26, pit: 16, rol: -4, lean: 24, twist: -40, side: -5, head: -38, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [34, -16, 10, 6], AR: [34, -84, 8, 6] });
+  D('PILE_E', { pel: [0.06, -0.11, -0.53], yaw: 14, pit: 20, rol: 3, lean: 34, twist: 30, side: 4, head: -50, L: { x: 0.32, y: -0.47, yaw: 12 }, R: { x: -0.36, y: 0.48, yaw: -10, heel: 48 }, AL: [50, -70, 34, -40], AR: [10, 52, -10, 34] });
   // 撃破: 腰が砕けて片膝 → 前へ崩れて項垂れる
   D('WRECK_J', { pel: [0, 0.10, -0.40], yaw: -10, pit: -8, lean: 6, twist: 14, side: 8, head: -6, AL: [48, -30, 40, 10], AR: [40, -50, 30, -30] });
   D('WRECK_K', { pel: [-0.05, 0.05, -0.66], yaw: -14, pit: 14, rol: -5, lean: 26, twist: 6, side: -6, head: -8, L: { x: 0.36, y: -0.36, yaw: 22 }, R: { x: -0.34, y: 0.44, yaw: -10, heel: 58 }, AL: [18, -76, 8, -84], AR: [18, -78, 8, -86] });
@@ -29486,6 +29559,7 @@ const FRAME_LAND_RISE = 3.4;           // 着地で沈んだあと、立ち上�
 const FRAME_SLASH_TIME = 0.62;         // 斬撃の振り抜きを見せる時間（秒）
 // 左手のプラズマブレードの斬撃（ユーザーの指示 2026-12-24）: 進む向きを12時として、上から見て時計回りに一回転。10時を向くまでに刀身を開ききり、勢いのまま右斜め上へ振り上げる
 const FRAME_SPIN = { open: 0.36, turn: 0.47, from: 90, rise: [0.33, 0.47], hold: 0.64, down: 0.86, end: 1.34, fold: [0.68, 1.0], light: [0.60, 0.74] };   // 秒。open: 10時（300°）を向く、turn: 一回転し終わる、from: 刀身が開き始める向き（度）
+const FRAME_PILE_TIME = 0.95;          // パイルバンカーの、踏み込みから戻るまでの時間（秒）
 const _fm = { t: new Float64Array(FN), a: new Float64Array(FN), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(),
   v: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), P: { pel: [0, 0, 0], L: {}, R: {}, AL: [0, 0, 0, 0], AR: [0, 0, 0, 0] } };
 const fSmooth = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
@@ -29597,9 +29671,10 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   const sw = Math.max(m.leftMeleeSwingTimer || 0, m.rightMeleeSwingTimer || 0);
   if (sw > 0 && (!mo.slash || sw > mo.slash.last + 0.02)) {
     const right = (m.rightMeleeSwingTimer || 0) >= (m.leftMeleeSwingTimer || 0);
-    mo.slash = { t: 0, right, last: sw, w: 0, spin: !right && getBladeGun(rig, m, 'l') ? { turn: 0, open: 0, light: 0 } : null };
+    mo.slash = { t: 0, right, last: sw, w: 0, spin: !right && getBladeGun(rig, m, 'l') ? { turn: 0, open: 0, light: 0 } : null, pile: Boolean(m.equippedArms) && m.equippedArms[right ? 'RIGHT' : 'LEFT'] === 'PB' };
   }
   let slash = 0, spin = 0;
+  mo.thrust = 0;
   if (mo.slash) {
     const s = mo.slash, g = _fm.a; s.t += dt; s.last = sw > 0 ? sw : 9;
     if (s.spin) {      // 左手のプラズマブレード: 一回転して斬り上げる
@@ -29609,6 +29684,13 @@ function buildFrameTarget(T, mo, m, rig, dt) {
       g.set(P.SPIN_W); fMix(g, P.SPIN_E, fSmooth((t - Q.rise[0]) / (Q.rise[1] - Q.rise[0]))); fMix(g, P.SPIN_R, fSmooth((t - Q.hold) / (Q.down - Q.hold)));
       fMix(T, g, slash, 0, FC.Lx); fMix(T, g, slash * (1 - air), FC.Lx, FA0); fMix(T, g, slash, FA0, FA1);
       if (t >= Q.end) mo.slash = null;
+    } else if (s.pile) {      // パイルバンカー: 杭が出る時刻（PILE_FIRE_DELAY）に、腕が伸びきるように
+      const x = s.t / FRAME_PILE_TIME, sfx = s.right ? '' : '_M', go = fSmooth((s.t - PILE_FIRE_DELAY + 0.13) / 0.11);
+      slash = fSmooth(x / 0.05) * (1 - fSmooth((x - 0.66) / 0.34));
+      g.set(P['PILE_W' + sfx]); fMix(g, P['PILE_E' + sfx], go);
+      fMix(T, g, slash * (1 - 0.35 * air));
+      mo.thrust = go * slash;
+      if (x >= 1) mo.slash = null;
     } else {
       const x = s.t / FRAME_SLASH_TIME, sfx = s.right ? '' : '_M';
       slash = fSmooth(x / 0.10) * (1 - fSmooth((x - 0.72) / 0.28));
@@ -29785,7 +29867,7 @@ function updateFrameBody(rig, m, dt) {
   updateFrameFeet(mo, m, T, dt, plant, S);
   poseFrameBody(rig, m, s.air, dt);
   levelFrameGuns(rig, m, FRAME_GUN_CARRY - (90 + FRAME_GUN_CARRY) * mo.w.aim);
-  if (mo.w.aim > 0.01) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
+  if (mo.w.aim > 0.01 || mo.thrust > 0.01) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
   aimFrameWristCams(B, m, dt, mo.w.aim * Math.max(0, 1 - s.slash));
   finishFrameBody(rig, m, getAnchorVisual(m));
   updateFrameGlow(B, m, dt);
@@ -29853,7 +29935,8 @@ function syncFrameGuns(B, m, dt) {
     for (const g of Object.values(B.guns[s])) {
       g.mesh.visible = g === on;
       g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
-      if (g === on && rc > g.seen + 1e-4) g.kick = 1;
+      if (g.mesh.userData.pile && !g.blade) updateDesignPile(g, m, s, dt, g === on);
+      else if (g === on && rc > g.seen + 1e-4) g.kick = 1;
       g.seen = rc;
       kickDesignWeapon(g);
       if (!g.blade) continue;
@@ -29869,14 +29952,16 @@ function syncFrameGuns(B, m, dt) {
 function aimFrameArms(rig, m, w) {
   const B = rig.frame, mo = B.mo;
   for (const [s, rc] of [['l', m.leftRecoil || 0], ['r', m.rightRecoil || 0]]) {
-    const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], k = w * (1 - Math.min(0.85, rc * 1.4));     // 反動のあいだは、跳ね上がりを残す
+    const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], th = mo.thrust && mo.slash && mo.slash.right === (s === 'r') ? mo.thrust : 0, k = Math.max(th, w * (1 - Math.min(0.85, rc * 1.4)));     // 反動のあいだは、跳ね上がりを残す
     if (k < 0.01) continue;
     const gun = getFrameGun(B, s, m);
     for (let i = gun && k > 0.9 ? 2 : 1; i > 0; i--) {      // 長い銃は、回すと銃口も動くので、もう一度合わせる
       if (gun) _fm.v.copy(gun.back).negate(); else _fm.v.copy(FRAME_AIM_AXIS[s]);
       _fm.v.applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
       const dir = _fm.v2.copy(mo.aimDir);
-      if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
+      if (th > 0.01) {      // 突き出す杭は、相手が目の前なので、銃口からではなく体の向きに合わせて少し内側へ
+        const k2 = (s === 'l' ? 0.2 : -0.2); dir.x += Math.cos(m.yaw) * k2; dir.z -= Math.sin(m.yaw) * k2; dir.y += 0.14; dir.normalize();
+      } else if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
         dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * getFrameSize(B); dir.z += m.pos.z;
         dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
       }
@@ -33912,9 +33997,10 @@ function getReadyMeleeArm(m = mech) {
   const lock = m.lock;
   if (!lock || !lock.lockedTarget || !lock.lockedTarget.alive) return null;
   const dist = lock.lockedTarget.pos.distanceTo(m.pos);
-  if (dist > WEAPONS.BL.maxRange) return null;
-  if (m.equippedArms.LEFT === 'BL' && lock.left.reloadTimer <= 0 && !lock.left.pendingReload && lock.left.recoilTimer <= 0) return 'LEFT';
-  if (m.equippedArms.RIGHT === 'BL' && lock.right.reloadTimer <= 0 && !lock.right.pendingReload && lock.right.recoilTimer <= 0) return 'RIGHT';
+  for (const [key, a] of [['LEFT', lock.left], ['RIGHT', lock.right]]) {
+    const w = WEAPONS[m.equippedArms[key]];
+    if (w && w.isMelee && dist <= w.maxRange && a.reloadTimer <= 0 && !a.pendingReload && a.recoilTimer <= 0) return key;
+  }
   return null;
 }
 
@@ -35460,6 +35546,31 @@ function applyLowBoostHop(boostMul, m = mech) {
   m.isGrounded = false;
 }
 
+// ---------------------------------------------------------------- 近接攻撃の当たり
+function hitMeleeTarget(m, target, arm, wKey, dir) {
+  const w = WEAPONS[wKey];
+  applyDamageToTarget(target, w.totalDamage, getEnemyCoreCenter(target), w.color, w.impactForce, dir, m.pos, m.isLocal ? null : { mech: m, weapon: wKey }, 'melee');
+  if (!m.isLocal) return;
+  const v = { arm: (arm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: target.name };
+  showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);
+}
+// パイルバンカー: 杭が出た刻みに当てる。離れすぎた・倒れた・撃破されたら外れ
+function updatePendingMelee(dt, m) {
+  const q = m.pendingMelee;
+  if (!q) return;
+  if (m.isDestroyed) { m.pendingMelee = null; return; }
+  q.t -= dt;
+  if (q.t > 1e-6) return;
+  m.pendingMelee = null;
+  if (m.isLocal) { kickSpringCamera(0, 0.6, -9); triggerHaptic(WEAPONS[q.key].vibrate); }
+  if (!q.target.alive) return;
+  const dir = q.target.pos.clone().sub(m.pos);
+  if (dir.length() > WEAPONS[q.key].maxRange * 1.5) return;
+  dir.y = 0;
+  if (dir.lengthSq() > 1e-4) dir.normalize(); else dir.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
+  hitMeleeTarget(m, q.target, q.arm, q.key, dir);
+}
+
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
@@ -35471,6 +35582,7 @@ function execTap(m, cmd) {
   const meleeArm = getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
+    const wKey = m.equippedArms[meleeArm], w = WEAPONS[wKey], pile = wKey === 'PB';   // ブレードかパイルバンカー
     consumeBoost(MECH_PARAMS.MELEE_COST, m);
     const boostMul = getBoostThrustMultiplier(m);
     const toE = meleeTarget.pos.clone().sub(m.pos);
@@ -35489,22 +35601,21 @@ function execTap(m, cmd) {
     const armState = meleeArm === 'LEFT' ? lock.left : lock.right;
     if (meleeArm === 'LEFT') m.leftMeleeSwingTimer = 0.34;
     else m.rightMeleeSwingTimer = 0.34;
-    armState.recoilDuration = WEAPONS.BL.recoil || 0.45;
+    armState.recoilDuration = w.recoil || 0.45;
     armState.recoilTimer = armState.recoilDuration;
     armState.pendingReload = true;
     armState.reloadTimer = 0;
     armState.lockProgress = 0;
     if (m.isLocal) {
-      slashEffectTimer = 0.28;
+      if (!pile) slashEffectTimer = 0.28;
+      if (!pile && !getBladeGun(playerRig, m, meleeArm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', mech);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
       kickSpringCamera(0, 0, 7.2 * boostMul);
-      if (!getBladeGun(playerRig, m, meleeArm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', mech);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
-      if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
+      if (ui) recordTapViz(ui.x, ui.y, w.cssColor, pile ? 'PILE' : 'SLASH');
     }
 
-    applyDamageToTarget(meleeTarget, WEAPONS.BL.totalDamage, getEnemyCoreCenter(meleeTarget), WEAPONS.BL.color, WEAPONS.BL.impactForce, toE, m.pos, m.isLocal ? null : { mech: m, weapon: 'BL' }, 'melee');
-    if (m.isLocal) {
-      showActionFeedback(tx('fb.melee_hit', { arm: (meleeArm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: meleeTarget.name }), bmCss('orange-400'));
-    }
+    // 杭は、踏み込んでから遅れて当たる（updatePendingMelee）。ブレードはすぐ当たる
+    m.pendingMelee = pile ? { t: PILE_FIRE_DELAY, target: meleeTarget, arm: meleeArm, key: wKey } : null;
+    if (!pile) hitMeleeTarget(m, meleeTarget, meleeArm, wKey, toE);
     return;
   }
 
@@ -39843,6 +39954,7 @@ function updateStableBurstMode(dt, m = mech) {
 
 // ブースト・スライドなどの状態の継続時間
 function updateActionStateTimer(dt, m = mech) {
+  updatePendingMelee(dt, m);   // パイルバンカーの杭（11b-mech-commands.js）
   // 念のため: 接地しているのにジャンプ状態が残っていたら終える（着地の経路の取りこぼし対策）
   if (m.state === 'JUMP' && m.isGrounded && m.vel.y <= 0 && !(m.stateTimer > 0.45)) endJumpOnLanding(m);
   if (m.stateTimer > 0) {
@@ -42704,6 +42816,7 @@ function resetAll(customFeedback = null) {
   mech.boostGauge = 100;
   mech.overheated = false;
   mech.meleeSwingTimer = 0;
+  mech.pendingMelee = null;
   mech.leftMeleeSwingTimer = 0;
   mech.rightMeleeSwingTimer = 0;
   mech.isDestroyed = false;
@@ -43810,6 +43923,7 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'HIT_SIDE', dur: 1.2, at: [[0.2, vHit(1, 0)]] },
   { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]] },
   { key: 'SLASH_L', dur: 1.9, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]] },
+  { key: 'PILE_L', dur: 1.8, arms: { LEFT: 'PB' }, at: [[0.2, vSlash('LEFT')]] },
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
   { key: 'LANDING', dur: 1.8, start: (m) => { m.pos.y = 10; m.vel.y = -8; m.isGrounded = false; } },
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },
