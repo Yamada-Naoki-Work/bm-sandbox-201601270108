@@ -1,3 +1,8 @@
+Ver.1.02.00323.20261224_13-59-04
+- Tokyo (prototype): roads now follow Japanese road standards (urban class 4 roads). Building to building: main avenue 29 m (four 3.25 m lanes, median, parking lanes, sidewalks with trees), trunk roads 22 m, two-lane streets 14 m, back streets 6 m.
+- Lane lines, stop lines, crosswalks, curbs and sidewalks are drawn to the standard sizes, for left-hand traffic. Vehicles are placed in lanes and parking lanes.
+- Narrower roads leave room for about 225 buildings. Roofs can still be reached with roughly one jump per story.
+
 Ver.1.02.00322.20261224_13-56-26
 - Radio calls: I.D.O.L. lines are now a lighter orange.
 

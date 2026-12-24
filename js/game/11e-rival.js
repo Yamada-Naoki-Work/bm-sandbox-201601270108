@@ -17,7 +17,7 @@ const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accen
 const RIVAL_SPAWN_BY_AREA = {
   TEST_ARENA: { x: 0, z: -30 },
   VOXEL_CITY: { x: 10, z: -42 },
-  TOKYO_CITY: { x: -10, z: -34 }
+  TOKYO_CITY: { x: 0, z: -58 }
 };
 const RIVAL_DECIDE_MIN = 0.28;           // 動きを決め直す間隔（秒）
 const RIVAL_DECIDE_MAX = 0.65;

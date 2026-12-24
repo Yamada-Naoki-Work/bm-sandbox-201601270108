@@ -3754,7 +3754,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00322.20261224_13-56-26</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00323.20261224_13-59-04</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -25942,56 +25942,77 @@ function buildVoxelCityArena() {
 // ============================================================================
 // 02e-arena-tokyo.js
 // 東京・繁華街の雑居ビル街（半壊。試作）
-//  - 機体 3.33m（実寸）が基準。1階 = 3m、1スパン = 約3m。x = 東、z = 南
+//  - 機体 3.33m（実寸）が基準。道路は日本の道路構造令（第4種）と区画線の設置様式に合わせる。1階 = 3m、1スパン = 約3m。x = 東、z = 南
 //  - ビルの高さは「連続ジャンプの回数」で決める: 1回 3.8m・2回 約7m・3回 約10m・ゲージ全部で約20m → 2階建て(6m)=2回、3階建て(9m)=3回 … 7階建て(21m)が上限
-//  - 街区（TOKYO_BLOCKS_X × TOKYO_BLOCKS_Z）を間口 10〜15m ほど の敷地に割り、決まった乱数で階数・外壁・看板を決める（毎回同じ街になる）
+//  - 街区（TOKYO_BLOCKS_X × TOKYO_BLOCKS_Z）を間口 12〜17m ほど の敷地に割り、決まった乱数で階数・外壁・看板を決める（毎回同じ街になる）
 //  - ビルは 1 棟 1 回の描画。外壁・店先・看板の模様は 1 枚の画像（createTokyoAtlas）にまとめ、材質だけ棟ごとに複製する（カメラとの間に入ったら半透明にするため）
 //  - 動けない部分は obstacles（箱）、瓦礫の山と陥没の坂は voxelTerrain.heights（1m の格子の高さ）で表す。見た目もその高さから作る
 //  - 下をくぐれる障害物は passUnder: true
 //  - 乗用車・街灯は壊れる小物（見た目だけ。当たり判定なし・同期なし。updateAreaProps）
-// 主な定義: TOKYO_BLOCKS_X, TOKYO_LOT_RULES, TOKYO_LAUNCH_POINTS, TOKYO_RAMPS, TokyoMesher, getTokyoLots, buildTokyoCityArena, resetAreaProps, updateAreaProps
+// 主な定義: TOKYO_ROAD_TYPES, TOKYO_ROADS_NS, TOKYO_BLOCKS_X, TOKYO_LOT_RULES, TOKYO_LAUNCH_POINTS, TOKYO_RAMPS, TokyoMesher, getTokyoLots, buildTokyoCityArena, resetAreaProps, updateAreaProps
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 // ---------------------------------------------------------------- 配置（m）
-// 道幅（ビルの面から面まで）: 大通り x=0 が 64、横の大通り z=-70・90 が 48、中通り x=±124・z=-170・180 が 36、路地 x=±69・z=10 が 14〜16
+// 道路の断面（m）。道路構造令の第4種（都市部の一般道路）の値に合わせる
+//   lane 車線の幅（第1級 3.25・第2級 3.0・第4級は車道 4.0）、lanes 車線の数、median 中央帯（4車線以上。1.0 以上）、park 停車帯（標準 2.5・縮小 1.5）、shoulder 路肩（0.5）、walk 歩道（歩行者の多い道路 3.5。AVENUE は植樹帯 1.5 を足して 5.0）
+//   LOCAL は歩道の無い生活道路: 車道 4.0 ＋ 両側の路側帯 1.0
+const TOKYO_ROAD_TYPES = {
+  AVENUE: { lane: 3.25, lanes: 4, median: 1, park: 2.5, shoulder: 0, walk: 5 },      // 大通り（第4種第1級）: 全幅 29m・車道側 19m
+  STREET: { lane: 3.25, lanes: 4, median: 1, park: 0, shoulder: 0.5, walk: 3.5 },    // 幹線（第4種第1級）: 全幅 22m・車道側 15m
+  MIDDLE: { lane: 3, lanes: 2, median: 0, park: 1.5, shoulder: 0, walk: 2.5 },       // 補助幹線（第4種第2級）: 全幅 14m・車道側 9m
+  LOCAL: { lane: 4, lanes: 1, median: 0, park: 0, shoulder: 1, walk: 0 }             // 生活道路（第4種第4級）: 全幅 6m
+};
+for (const t of Object.values(TOKYO_ROAD_TYPES)) { t.half = (t.lane * t.lanes + t.median) / 2 + t.park + t.shoulder; t.width = t.half * 2 + t.walk * 2; }
+// 道路の中心と種類。NS = 南北に走る道（x）、EW = 東西に走る道（z）。街区・歩道・白線・横断歩道はこの表から決まる
+const TOKYO_ROADS_NS = [[-207.5, 'LOCAL'], [-167.5, 'MIDDLE'], [-127.5, 'LOCAL'], [-87.5, 'MIDDLE'], [-47.5, 'LOCAL'], [0, 'AVENUE'], [47.5, 'LOCAL'], [87.5, 'MIDDLE'], [127.5, 'LOCAL'], [167.5, 'MIDDLE'], [207.5, 'LOCAL']];
+const TOKYO_ROADS_EW = [[-212, 'LOCAL'], [-170, 'MIDDLE'], [-122, 'LOCAL'], [-70, 'STREET'], [-24, 'LOCAL'], [14, 'LOCAL'], [48, 'LOCAL'], [90, 'STREET'], [137, 'LOCAL'], [180, 'MIDDLE'], [218, 'LOCAL']];
 const TOKYO_FLOOR = 3;
-const TOKYO_BLOCKS_X = [[-240, -204], [-190, -142], [-106, -76], [-62, -32], [32, 62], [76, 106], [142, 190], [204, 240]];
-const TOKYO_BLOCKS_Z = [[-240, -188], [-152, -94], [-46, 2], [18, 66], [114, 162], [198, 240]];
-// 歩道（街区から車道の側へ広げた範囲。高さ 0.2m）
-const TOKYO_WALK_X = [[-246, -204], [-190, -138], [-110, -76], [-62, -25], [25, 62], [76, 110], [138, 190], [204, 246]];
-const TOKYO_WALK_Z = [[-246, -184], [-156, -88], [-52, 2], [18, 72], [108, 158], [202, 246]];
+// 道路のあいだの範囲。edge(道路の種類) = 道路の中心からの距離
+function tokyoSpans(roads, edge, end) {
+  const out = []; let a = -end;
+  for (const [c, k] of roads) { const e = edge(TOKYO_ROAD_TYPES[k]); out.push([a, c - e]); a = c + e; }
+  out.push([a, end]);
+  return out;
+}
+const TOKYO_BLOCKS_X = tokyoSpans(TOKYO_ROADS_NS, (t) => t.width / 2, 240), TOKYO_BLOCKS_Z = tokyoSpans(TOKYO_ROADS_EW, (t) => t.width / 2, 246);
+// 歩道と敷地の範囲（縁石の内側）
+const TOKYO_WALK_X = tokyoSpans(TOKYO_ROADS_NS, (t) => t.half, 246), TOKYO_WALK_Z = tokyoSpans(TOKYO_ROADS_EW, (t) => t.half, 246);
+const TOKYO_WALK_Y = 0.05, TOKYO_CURB = 0.15;   // 歩道の面は車道より 5cm、縁石は 15cm 高い（セミフラット形式）
 // 階数の割合（合計 1）。0 = 空き地・駐車場、1 = 平屋の店（登り口になる）
-const TOKYO_LOT_RULES = { floors: [[0, 0.08], [1, 0.10], [2, 0.24], [3, 0.25], [4, 0.17], [5, 0.10], [6, 0.04], [7, 0.02]], minFront: 10.5, maxFront: 15 };
+const TOKYO_LOT_RULES = { floors: [[0, 0.08], [1, 0.10], [2, 0.24], [3, 0.25], [4, 0.17], [5, 0.10], [6, 0.04], [7, 0.02]], minFront: 12, maxFront: 17 };
 // 決めておく敷地 [その敷地に入る点 x, z, 階数, 'broken' = 道路側が崩れている / 'none' = 建てない]
-const TOKYO_LOT_FIXED = [[40, -20, 0, 'none'], [80, 36, 0, 'none'], [80, 45, 0, 'none'], [40, -27, 0, 'none'], [55, 36, 5], [55, 45, 5], [-40, 50, 5, 'broken'], [40, 55, 4], [-40, -100, 4, 'broken'], [40, -140, 5, 'broken'], [-150, 30, 4, 'broken'], [150, 120, 5, 'broken'], [-40, 150, 3], [40, 150, 4, 'broken'], [-90, -30, 4, 'broken'], [90, -110, 5, 'broken']];
+const TOKYO_LOT_FIXED = [[30, -12, 0, 'none'], [66, 24, 0, 'none'], [30, 24, 6], [-30, 30, 5, 'broken'], [30, -45, 5, 'broken'], [-30, -92, 4, 'broken'], [30, -145, 5, 'broken'], [-30, 155, 4, 'broken'], [30, 108, 3], [-110, 0, 4, 'broken'], [110, -100, 5, 'broken'],
+  [190, 30, 4, 'broken'], [-190, -45, 4, 'broken'], [66, 125, 4, 'broken'], [-66, -150, 4, 'broken'], [-150, 110, 5, 'broken']];
 // 倒れたビル: 根元の位置・傾き(度)・幅(x)・奥行き(z)・長さ(もとの高さ)
 const TOKYO_TOPPLED = [
-  { x: 31, y: 4.2, z: -22, deg: 84, w: 9, d: 14, len: 21, cell: 1, tint: 0xc9b79c },    // 大通りへ横倒し。上に乗れる（高さ約9〜11m）
-  { x: 79, y: -2, z: 40, deg: 35, w: 10, d: 13, len: 21, cell: 0, tint: 0xb9bfc4 }      // 路地をまたいで隣のビルに寄りかかる。下をくぐれる
+  { x: 14, y: 4.2, z: -12, deg: 84, w: 9, d: 13, len: 15, cell: 1, tint: 0xc9b79c },    // 大通りへ横倒し。上に乗れる（高さ約9〜10m）
+  { x: 55.2, y: 1, z: 24, deg: 20, w: 10, d: 11, len: 18, cell: 0, tint: 0xb9bfc4 }      // 生活道路をまたいで向かいのビルに寄りかかる。下をくぐれる
 ];
 // 陥没した大通り（地下鉄の跡）と、崩れた路面の坂。坂は [x0, x1, z0, z1, 高い側]（高い側の端が 0m、反対の端が底）
-const TOKYO_HOLE = { x0: -18, x1: 18, z0: 118, z1: 156, depth: 6 };
-const TOKYO_RAMPS = [[-16, 3, 138, 156, 'S'], [-3, 16, 118, 136, 'N'], [9, 18, 140, 151, 'E'], [-18, -9, 122, 133, 'W']];
-// 瓦礫の山 [x, z, 半径, 高さ, 破片の数]
-const TOKYO_RUBBLE = [[30, -22, 13, 4.2, 170], [10, -19, 8, 1.6, 70], [-27, 48, 12, 3.4, 150], [-27, -103, 12, 3.2, 140], [28, -138, 11, 3.0, 120], [-138, 30, 11, 2.8, 110], [138, 122, 11, 2.8, 110],
-  [76, 40, 9, 2.6, 90], [28, 146, 9, 2.4, 80], [-108, -28, 9, 2.4, 80], [108, -112, 9, 2.4, 80]];
+const TOKYO_HOLE = { x0: -9.5, x1: 9.5, z0: 111, z1: 149, depth: 6 };
+const TOKYO_RAMPS = [[-9.2, 1.2, 131, 149, 'S'], [-1.2, 9.2, 111, 129, 'N']];
+// 瓦礫の山 [x, z, 半径, 高さ, 破片の数]。崩れたビルの前には自動で足す（getTokyoLots）
+const TOKYO_RUBBLE_FIXED = [[13, -12, 9, 3.2, 110], [-1, -8, 6, 1.4, 50], [53, 24, 6, 2.0, 60]];
+let TOKYO_RUBBLE = TOKYO_RUBBLE_FIXED;
 // コンクリートの障害物（高さ 1.8m。腰高の遮蔽物）[x0, x1, z]・[x, z0, z1]
-const TOKYO_BARRIERS_X = [[-14, -2, -44], [8, 17, 30], [-19, -10, 14], [-6, 6, 58], [6, 18, -108], [-16, -4, -134], [-12, 0, 104], [6, 18, 176], [-118, -109, -60], [116, 128, 60], [-130, -121, 130], [118, 130, -140]];
-const TOKYO_BARRIERS_Z = [[56, -82, -71], [-60, 80, 91], [-90, -78, -68], [92, 84, 95], [170, -80, -70], [-172, 88, 98], [69, -30, -23], [-69, 40, 47]];
+const TOKYO_BARRIERS_X = [[-9, -1, -50], [1, 9, 32], [-9, -2, 66], [2, 9, -100], [-8, 0, -146], [1, 9, 196], [-91.5, -87.5, -40], [87.5, 91.5, 60], [-171.5, -167.5, 20], [163.5, 167.5, -110], [83.5, 87.5, -146], [-87.5, -83.5, 146]];
+const TOKYO_BARRIERS_Z = [[-32, -77, -70], [40, -70, -63], [-112, -77, -70], [132, -70, -63], [34, 83, 90], [-44, 90, 97], [112, 90, 97], [-142, 83, 90]];
 // 登り口になるコンテナ（高さ 2.6m） [x, z, 向き(0=南北 1=東西)]
-const TOKYO_CONTAINERS = [[21, 20, 0], [-22, -20, 0], [22, 62, 1], [-21, 84, 0], [20, -84, 1], [-60, 100, 1], [66, -58, 1], [-112, 52, 0], [113, 34, 0], [112, -28, 0], [-134, -110, 0], [70, 130, 0], [-69, -120, 0], [22, 190, 0], [-22, 206, 0]];
-// 乗り物 [x, z, 向き(0=南北 1=東西), 種類]。bus・truck は動かない遮蔽物、car・van は壊れる小物
+const TOKYO_CONTAINERS = [[12.7, -104, 0], [-12.7, 24, 0], [12.7, 60, 0], [-12.7, -40, 0], [-12.7, -146, 0], [12.7, 202, 0], [-12.7, 204, 0], [62, -60.6, 1], [-68, 99.4, 1], [100, 99.4, 1], [-104, -60.6, 1], [8, -132, 0], [-8, 8, 0], [90.5, -36, 0], [-90.5, 36, 0], [-84.5, -100, 0], [170.5, 30, 0], [-164.5, 60, 0], [84.5, 122, 0]];
+// 乗り物 [x, z, 向き(0=南北 1=東西), 種類]。bus・truck は動かない遮蔽物、car・van は壊れる小物。左側通行（x が負の側は北行き）、大通りの停車帯は x=±8.2
 const TOKYO_VEHICLES = [
-  [-12, 34, 0, 'bus'], [-94, -78, 1, 'bus'], [12, 100, 1, 'bus'], [13, -60, 0, 'truck'], [-44, 82, 1, 'truck'], [96, -62, 1, 'truck'], [128, 100, 0, 'bus'], [-12, -160, 0, 'truck'], [120, -178, 1, 'bus'], [-128, 176, 1, 'truck'],
-  [12, 6, 0, 'car'], [-6, -8, 0, 'car'], [19, 44, 0, 'van'], [-19, -52, 0, 'car'], [5, 46, 0, 'car'], [12, 76, 0, 'car'], [-19, 66, 0, 'van'], [-5, 22, 0, 'car'], [19, 2, 0, 'car'],
-  [-12, -92, 0, 'car'], [12, -122, 0, 'car'], [-19, -176, 0, 'van'], [-60, -64, 1, 'car'], [48, -76, 1, 'car'], [72, -84, 1, 'van'], [60, 82, 1, 'car'], [-34, 98, 1, 'car'], [-128, 10, 0, 'car'], [-119, 78, 0, 'car'],
-  [-119, -24, 0, 'car'], [129, 56, 0, 'van'], [119, -8, 0, 'car'], [-12, 186, 0, 'car'], [12, 210, 0, 'car'], [5, 172, 0, 'car'], [150, 84, 1, 'car'], [-160, -76, 1, 'car'], [170, -62, 1, 'van'], [124, 150, 0, 'car'], [-124, 130, 0, 'car'], [60, -176, 1, 'car'], [-70, -164, 1, 'car'], [60, 176, 1, 'car']
+  [-8.1, 42, 0, 'bus'], [5.4, -38, 0, 'bus'], [-62, -64.6, 1, 'bus'], [66, 84.6, 1, 'bus'], [86, 22, 0, 'truck'], [-89, -112, 0, 'truck'], [5.4, -158, 0, 'truck'], [118, -75.4, 1, 'truck'], [-128, 95.4, 1, 'bus'], [-169, 72, 0, 'truck'], [169, -34, 0, 'truck'], [-5.4, 200, 0, 'bus'],
+  [8.2, 14, 0, 'car'], [8.2, 22, 0, 'car'], [-2.1, 18, 0, 'car'], [2.1, 44, 0, 'car'], [5.4, 52, 0, 'van'], [-8.2, 58, 0, 'car'], [-5.4, -30, 0, 'car'], [-8.2, -22, 0, 'van'], [2.1, -48, 0, 'car'], [8.2, 68, 0, 'car'],
+  [-8.2, -96, 0, 'car'], [-8.2, -104, 0, 'van'], [2.1, -114, 0, 'car'], [8.2, -122, 0, 'car'], [-5.4, -132, 0, 'car'], [2.1, -190, 0, 'car'], [-8.2, 162, 0, 'car'], [8.2, 166, 0, 'car'], [2.1, 208, 0, 'car'], [8.2, 214, 0, 'van'],
+  [30, -75.4, 1, 'car'], [22, -64.6, 1, 'car'], [72, -67.9, 1, 'van'], [-30, 84.6, 1, 'car'], [-24, 95.4, 1, 'car'], [58, 95.4, 1, 'car'], [146, 84.6, 1, 'car'], [-150, -75.4, 1, 'car'], [160, -64.6, 1, 'van'], [-196, 87.9, 1, 'car'],
+  [-83.8, 24, 0, 'car'], [-91.2, 60, 0, 'car'], [-89, -20, 0, 'car'], [83.8, -20, 0, 'car'], [91.2, 40, 0, 'van'], [89, -120, 0, 'car'], [-91.2, 120, 0, 'car'], [83.8, 160, 0, 'car'], [-163.8, -30, 0, 'car'], [171.2, 60, 0, 'car'], [171.2, -100, 0, 'car'], [-171.2, 130, 0, 'car'],
+  [48.4, -44, 0, 'van'], [-46.6, 66, 0, 'car'], [128.4, 30, 0, 'car'], [-126.6, -100, 0, 'van'], [70, 14.8, 1, 'car'], [-110, -23.2, 1, 'car'], [30, -168.5, 1, 'car'], [-60, 178.5, 1, 'car']
 ];
 // カタパルト射出の位置と着地の目標 [x, z, 目標x, 目標z]（道路の端から道路に沿って）
 const TOKYO_LAUNCH_POINTS = [[0, -240, 0, -178], [-232, -70, -170, -70], [232, -70, 170, -70], [-224, 90, -162, 90], [224, 90, 162, 90],
-  [-124, -208, -124, -146], [124, -208, 124, -146], [-124, 208, -124, 146], [124, 208, 124, 146]];
+  [-87.5, -224, -87.5, -162], [87.5, -224, 87.5, -162], [-87.5, 224, -87.5, 162], [87.5, 224, 87.5, 162]];
 
 function tokyoRnd(i, salt = 0) { return cellHash(i, salt * 3 + 1, 50 + salt); }
 
@@ -26190,6 +26211,7 @@ function getTokyoLots() {
       }
     }
   });
+  TOKYO_RUBBLE = TOKYO_RUBBLE_FIXED.concat(out.filter((l) => l.kind === 'broken').map((l) => { const w = Math.abs(l.x0) < Math.abs(l.x1); return [w ? l.x0 - 0.5 : l.x1 + 0.5, (l.z0 + l.z1) / 2, 7.5, 2.6, 80]; }));
   return (tokyoLots = out);
 }
 // 面 1 枚に外壁の模様を貼る。a→b は面の下の辺（外から見て左→右）、f0〜f1 は階
@@ -26317,7 +26339,7 @@ function addTokyoToppled(L, i, mats) {
   M.box(-hw, hw, -0.3, 0, -L.d / 2, L.d / 2, TOKYO_CONCRETE_DARK);
   const mat = mats.B.clone(), m = M.mesh(mat);
   m.position.set(L.x, L.y, L.z); m.rotation.z = a;
-  // 断面の四角形（傾いた長方形）を x 方向に 2.5m ずつ切り、その下端〜上端を箱にする
+  // 断面の四角形（傾いた長方形）を x 方向に 2m ずつ切り、その下端〜上端を箱にする
   const c = [[-hw, 0], [hw, 0], [hw, L.len], [-hw, L.len]].map(([u, v]) => [L.x + u * dirY + v * dirX, L.y - u * dirX + v * dirY]);
   const span = (x) => {   // x での断面の高さの範囲
     let lo = Infinity, hi = -Infinity;
@@ -26327,7 +26349,7 @@ function addTokyoToppled(L, i, mats) {
     }
     return [lo, hi];
   };
-  const xMin = Math.min(...c.map((p) => p[0])), xMax = Math.max(...c.map((p) => p[0])), n = Math.round((xMax - xMin) / 2.5), parts = [];
+  const xMin = Math.min(...c.map((p) => p[0])), xMax = Math.max(...c.map((p) => p[0])), n = Math.round((xMax - xMin) / 2), parts = [];
   for (let k = 0; k < n; k++) {
     const X0 = xMin + (xMax - xMin) * k / n, X1 = xMin + (xMax - xMin) * (k + 1) / n, s = span((X0 + X1) / 2);
     if (!(s[1] > 0.5)) continue;
@@ -26365,7 +26387,7 @@ function buildTokyoTerrain(half) {
   const n = half * 2, heights = new Float32Array(n * n), cellMats = new Uint8Array(n * n), H = TOKYO_HOLE;
   for (let gz = 0; gz < n; gz++) for (let gx = 0; gx < n; gx++) {
     const x = gx - half + 0.5, z = gz - half + 0.5, id = gz * n + gx, walk = isTokyoSidewalk(x, z);
-    let h = walk ? 0.2 : 0, mat = walk ? 3 : 1;
+    let h = walk ? TOKYO_WALK_Y : 0, mat = walk ? 3 : 1;
     if (x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1) {
       h = -H.depth; mat = 0;
       for (const R of TOKYO_RAMPS) h = Math.max(h, tokyoRampHeight(R, x, z));
@@ -26383,28 +26405,63 @@ function buildTokyoGround(mats) {
   const far = 900;
   flat(road, -far, H.x0, -far, far, 0, 18); flat(road, H.x1, far, -far, far, 0, 18); flat(road, H.x0, H.x1, -far, H.z0, 0, 18); flat(road, H.x0, H.x1, H.z1, far, 0, 18);
   for (const [a, b] of TOKYO_WALK_X) for (const [c, d] of TOKYO_WALK_Z) {
-    flat(walk, a, b, c, d, 0.2, 5);
-    // 縁石（側面だけ）
-    for (const [p, q, n] of [[[a, d], [b, d], [0, 0, 1]], [[b, c], [a, c], [0, 0, -1]], [[b, d], [b, c], [1, 0, 0]], [[a, c], [a, d], [-1, 0, 0]]]) con.quad([[p[0], 0, p[1]], [q[0], 0, q[1]], [q[0], 0.2, q[1]], [p[0], 0.2, p[1]]], n, null, TOKYO_CONCRETE);
+    flat(walk, a, b, c, d, TOKYO_WALK_Y, 5);
+    // 縁石（幅 0.15m）
+    const k = 0.15; for (const [x0, x1, z0, z1] of [[a, b, c, c + k], [a, b, d - k, d], [a, a + k, c, d], [b - k, b, c, d]]) if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) < 262) con.box(x0, x1, 0, TOKYO_CURB, z0, z1, TOKYO_CONCRETE);
   }
-  // 白線（車線・外側線・横断歩道）
-  const cross = (z) => [[-94, -46], [66, 114], [-190, -150], [156, 204]].some(([a, b]) => z > a && z < b), hole = (z) => z > H.z0 - 4 && z < H.z1 + 4;
-  for (let z = -244; z < 240; z += 10) if (!cross(z) && !cross(z + 6)) {
-    if (!hole(z) && !hole(z + 5)) for (const x of [-16, -8, 8, 16]) flat(line, x - 0.09, x + 0.09, z, z + 5, 0.02, 1);
-    if (!hole(z) && !hole(z + 10)) for (const x of [-0.35, 0.35]) flat(line, x - 0.09, x + 0.09, z, z + 10, 0.02, 1);
-    for (const x of [-23.6, 23.6]) flat(line, x - 0.08, x + 0.08, z, z + 10, 0.02, 1);
-    for (const x of [-124, 124]) flat(line, x - 0.09, x + 0.09, z, z + 5, 0.02, 1);
+  // 区画線（国の設置様式の標準値）: 線の幅 0.15、中央線の破線 5m・間隔 5m、車線境界線の破線 6m・間隔 9m。停止線は幅 0.45 で横断歩道の 2m 手前、横断歩道は奥行き 4m・縞 0.45m
+  const W = 0.15;
+  const mark = (ns, c, o0, o1, s0, s1) => {   // 道路の中心 c からの横のずれ o0〜o1、道に沿った位置 s0〜s1 に白く塗る
+    const [x0, x1, z0, z1] = ns ? [c + o0, c + o1, s0, s1] : [s0, s1, c + o0, c + o1];
+    if (x1 > H.x0 && x0 < H.x1 && z1 > H.z0 && z0 < H.z1) return;
+    if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) < 258) flat(line, x0, x1, z0, z1, 0.02, 1);
+  };
+  const run = (ns, c, o, s0, s1, on, off) => { for (let p = s0; p < s1 - 0.5; p += on + off) mark(ns, c, o - W / 2, o + W / 2, p, Math.min(s1, p + on)); };
+  for (const ns of [true, false]) {
+    const roads = ns ? TOKYO_ROADS_NS : TOKYO_ROADS_EW, others = ns ? TOKYO_ROADS_EW : TOKYO_ROADS_NS;
+    for (const [c, kind] of roads) {
+      const T = TOKYO_ROAD_TYPES[kind], local = kind === 'LOCAL', stops = others.filter(([, k]) => local || k !== 'LOCAL');
+      let from = -246;
+      stops.concat([[246, null]]).forEach(([o, k], i) => {
+        // 前の交差点を出た所（from）から、次の交差点の手前（to）まで
+        const cw = !local && k, e = k ? TOKYO_ROAD_TYPES[k].half : 0, to = o - e - (cw ? 7 : k ? 1 : 0), prev = i ? stops[i - 1] : null;
+        if (to - from > 4) {
+          if (local) for (const side of [-1, 1]) run(ns, c, side * T.lane / 2, from, to, 5, 0);                 // 路側帯の線
+          else {
+            const inner = T.median / 2 + T.lane * T.lanes / 2;
+            for (const side of [-1, 1]) {
+              run(ns, c, side * inner, from, to, 5, 0);                                                         // 車道外側線
+              for (let n = 1; n < T.lanes / 2; n++) run(ns, c, side * (T.median / 2 + T.lane * n), from, to, 6, 9);   // 車線境界線
+            }
+            if (T.median) {   // 中央帯（縁石で一段高い）。陥没と生活道路の口では切る
+              const cuts = others.filter(([, q]) => q === 'LOCAL').map(([q]) => [q - 4, q + 4]);
+              if (ns) cuts.push([H.z0 - 1, H.z1 + 1], [-20, -4]);
+              for (let p = from; p < to; p += 2) if (!cuts.some(([a, b]) => p + 2 > a && p < b) && Math.abs(p) < 240) con.box(...(ns ? [c - T.median / 2, c + T.median / 2, 0, TOKYO_CURB, p, Math.min(to, p + 2)] : [p, Math.min(to, p + 2), 0, TOKYO_CURB, c - T.median / 2, c + T.median / 2]), TOKYO_CONCRETE);
+            } else run(ns, c, 0, from, to, 5, 5);                                                                // 中央線
+          }
+        }
+        if (k) {
+          // 停止線（左側通行。南北の道で北へ向かう車は x が負の側、東西の道で東へ向かう車は z が負の側）。o の手前側は 南北=南行き・東西=東行き
+          const L = T.median / 2 + (local ? T.lane / 2 : T.lane * T.lanes / 2), a = T.median / 2, major = !local || k !== 'LOCAL', d = cw ? 7 : 1;
+          const near = ns ? 1 : -1;
+          if (major) {
+            const span = (sg) => (local ? [-L, L] : sg > 0 ? [a, L] : [-L, -a]);
+            { const [p, q] = span(near); mark(ns, c, p, q, o - e - d, o - e - d + 0.45); }
+            { const [p, q] = span(-near); mark(ns, c, p, q, o + e + d - 0.45, o + e + d); }
+          }
+          if (cw) for (const s0 of [o - e - 5, o + e + 1]) for (let t = -T.half + 0.4; t < T.half - 0.5; t += 0.9) mark(ns, c, t, t + 0.45, s0, s0 + 4);   // 横断歩道
+          from = o + e + (cw ? 7 : 1);
+        }
+      });
+    }
   }
-  for (let x = -240; x < 240; x += 10) for (const z of [-170, -78, -70, -62, 82, 90, 98, 180]) if (Math.abs(x + 2) > 32 && Math.abs(Math.abs(x + 2) - 124) > 20) flat(line, x, x + 5, z - 0.09, z + 0.09, 0.02, 1);
-  for (const z of [-91, -49, 69, 111]) for (let x = -23; x < 23; x += 1.1) flat(line, x, x + 0.55, z - 2.2, z + 2.2, 0.02, 1);
-  for (const x of [-28.5, 28.5]) for (const Z of [-70, 90]) for (let z = -16; z < 16; z += 1.1) flat(line, x - 2.2, x + 2.2, Z + z, Z + z + 0.55, 0.02, 1);
   // 陥没: 壁・底・レール・坂（坂は高さの格子と同じ面。厚み 0.7m）
   const y = -H.depth;
   con.quad([[H.x0, y, H.z1], [H.x1, y, H.z1], [H.x1, y, H.z0], [H.x0, y, H.z0]], [0, 1, 0], null, TOKYO_CONCRETE_DARK);
   const wallQ = (p, n) => con.quad(p, n, null, 0x6b675f);
   wallQ([[H.x0, y, H.z1], [H.x0, y, H.z0], [H.x0, 0, H.z0], [H.x0, 0, H.z1]], [1, 0, 0]); wallQ([[H.x1, y, H.z0], [H.x1, y, H.z1], [H.x1, 0, H.z1], [H.x1, 0, H.z0]], [-1, 0, 0]);
   wallQ([[H.x0, y, H.z0], [H.x1, y, H.z0], [H.x1, 0, H.z0], [H.x0, 0, H.z0]], [0, 0, 1]); wallQ([[H.x1, y, H.z1], [H.x0, y, H.z1], [H.x0, 0, H.z1], [H.x1, 0, H.z1]], [0, 0, -1]);
-  for (const x of [-9.6, -8.4, 8.4, 9.6]) con.box(x - 0.05, x + 0.05, y, y + 0.16, H.z0, H.z1, 0x8b8f93);
+  for (const x of [-6.6, -5.5, 5.5, 6.6]) con.box(x - 0.05, x + 0.05, y, y + 0.16, H.z0, H.z1, 0x8b8f93);
   for (const R of TOKYO_RAMPS) {
     const [x0, x1, z0, z1] = R, e = 1e-4, h = (x, z) => tokyoRampHeight(R, THREE.MathUtils.clamp(x, x0 + e, x1 - e), THREE.MathUtils.clamp(z, z0 + e, z1 - e));
     const p = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([x, z]) => [x, h(x, z), z]);
@@ -26417,7 +26474,7 @@ function buildTokyoGround(mats) {
   }
   road.mesh(mats.road, false); walk.mesh(mats.walk, false);
   const lm = line.mesh(mats.line, false); lm.renderOrder = 1;
-  con.mesh(mats.C.clone());
+  con.mesh(mats.C.clone(), false);
 }
 function buildTokyoRubble(mats) {
   const M = new TokyoMesher();
@@ -26442,7 +26499,7 @@ function buildTokyoRubble(mats) {
   });
   M.mesh(mats.C.clone());
 }
-function getTokyoBaseHeight(x, z) { return isTokyoSidewalk(x, z) ? 0.2 : 0; }
+function getTokyoBaseHeight(x, z) { return isTokyoSidewalk(x, z) ? TOKYO_WALK_Y : 0; }
 
 const TOKYO_VEHICLE_SIZE = { car: [1.75, 4.4, 1.45], van: [1.9, 4.8, 2.0], bus: [2.5, 10.5, 3.1], truck: [2.3, 8, 3.0] };
 const TOKYO_CAR_COLORS = [0xd2d2d0, 0x26282b, 0x7d8286, 0x8c2a26, 0x2f4360, 0xbfb9a8];
@@ -26535,18 +26592,19 @@ function buildTokyoVehiclesAndProps(mats) {
   // 街灯（高さ 9m。車道の側へ腕を出す）と、葉の落ちた並木
   const lamp = new TokyoMesher(), lamps = [], tree = new TokyoMesher();
   lamp.boxC(0, 4.5, 0, 0.18, 9, 0.18, 0x5a6064); lamp.boxC(1.2, 8.95, 0, 2.4, 0.12, 0.12, 0x5a6064); lamp.boxC(2.3, 8.84, 0, 1.0, 0.12, 0.3, 0x1c1e20);
-  const blocked = (x, z) => TOKYO_RUBBLE.some((R) => Math.hypot(x - R[0], z - R[1]) < R[2]) || TOKYO_CONTAINERS.some((C) => Math.hypot(x - C[0], z - C[1]) < 4.5) || (x > 0 && z > -34 && z < -10) || [[-94, -46], [66, 114], [-190, -150], [156, 204]].some(([a, b]) => z > a && z < b);
+  const major = TOKYO_ROADS_EW.filter(([, k]) => k !== 'LOCAL');
+  const blocked = (x, z) => TOKYO_RUBBLE.some((R) => Math.hypot(x - R[0], z - R[1]) < R[2]) || TOKYO_CONTAINERS.some((C) => Math.hypot(x - C[0], z - C[1]) < 4.5) || (z > -21 && z < -3) || major.some(([c, k]) => Math.abs(z - c) < TOKYO_ROAD_TYPES[k].half + 7);
   for (let i = 0; i < 32; i++) for (const s of [-1, 1]) {
-    const x = s * 26.4, z = -236 + i * 15;
+    const x = s * 10.4, z = -236 + i * 15;
     if (blocked(x, z) || Math.hypot(x, z) > 240) continue;
-    if (i % 2) lamps.push({ x, y: 0.2, z, yaw: s > 0 ? Math.PI : 0, r: 0.4 });
+    if (i % 2) lamps.push({ x, y: TOKYO_WALK_Y, z, yaw: s > 0 ? Math.PI : 0, r: 0.4 });
     else {
       const grow = (px, py, pz, l, r, ax, az, d, id) => {
         const v = new THREE.Vector3(Math.sin(ax), Math.cos(ax) * Math.cos(az), Math.sin(az)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v), e = new THREE.Euler().setFromQuaternion(q);
         tree.boxC(px + v.x * l / 2, py + v.y * l / 2, pz + v.z * l / 2, r, l, r, 0x4a4139, [e.x, e.y, e.z]);
         if (d) for (let c = 0; c < 3; c++) { const t = 0.8 + tokyoRnd(id * 3 + c, 31) * 0.2; grow(px + v.x * l * t, py + v.y * l * t, pz + v.z * l * t, l * 0.68, r * 0.55, ax + (tokyoRnd(id * 3 + c, 32) - 0.5) * 1.6, az + (tokyoRnd(id * 3 + c, 33) - 0.5) * 1.6, d - 1, id * 3 + c + 1); }
       };
-      grow(x, 0.2, z, 3.2, 0.34, 0, 0, 3, i * 4 + s + 2);
+      grow(x, TOKYO_WALK_Y, z, 3.0, 0.3, 0, 0, 3, i * 4 + s + 2);
     }
   }
   addAreaProps('lamp', lamps, lamp, mats.paint.clone(), null);
@@ -26574,15 +26632,14 @@ function buildTokyoBarriers(mats) {
     M.box(x - 0.5, x + 0.5, -H.depth, -H.depth + h, z - 0.5, z + 0.5, TOKYO_CONCRETE);
     parts.push(addTokyoCollider(x - 0.5, x + 0.5, -H.depth, -H.depth + h, z - 0.5, z + 0.5));
   }
-  M.mesh(mat);
-  if (parts.length) addTokyoOccluder(parts, [mat]);
+  if (parts.length) { M.mesh(mat); addTokyoOccluder(parts, [mat]); }
 }
 // 動けない外側の街並み（見た目だけ。同じ低さの雑居ビル。遠くにだけ中層が混じる）
 function buildTokyoOutskirts(mats) {
   const M = new TokyoMesher(TOKYO_FLAT_UV);
   for (let gx = -21; gx <= 21; gx++) for (let gz = -21; gz <= 21; gz++) {
     const x = gx * 27, z = gz * 27, d = Math.hypot(x, z), id = (gx + 30) * 61 + gz + 30;
-    if (d < 268 || d > 560 || Math.abs(x) < 46 || Math.abs(z + 70) < 36 || Math.abs(z - 90) < 36) continue;
+    if (d < 268 || d > 560 || Math.abs(x) < 27 || Math.abs(z + 70) < 23 || Math.abs(z - 90) < 23) continue;
     const w = 9 + tokyoRnd(id, 21) * 3, e = 9 + tokyoRnd(id, 22) * 3, nf = Math.min(8, 2 + Math.floor(Math.pow(tokyoRnd(id, 23), 1.5) * (4 + d / 110))), h = nf * TOKYO_FLOOR, tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 25) * 8)], cell = Math.floor(tokyoRnd(id, 24) * 3);
     tokyoFaces({ x0: x - w, x1: x + w, z0: z - e, z1: z + e }).forEach(([ax, az, bx, bz, n], s) => { if (n[0] * x + n[2] * z < 0) addTokyoFacade(M, ax, az, bx, bz, 0, nf, n, cell, tint, id * 4 + s); });   // 中心から見える面だけ
     M.quad([[x - w, h, z + e], [x + w, h, z + e], [x + w, h, z - e], [x - w, h, z - e]], [0, 1, 0], null, TOKYO_CONCRETE_DARK);
@@ -26599,6 +26656,7 @@ function buildTokyoCityArena() {
   ARENA_HALF = cfg.halfSize;
   ARENA_CIRCLE = true;
   clearAreaProps();
+  getTokyoLots();   // 敷地と瓦礫の位置を先に決める
   buildTokyoTerrain(cfg.halfSize);
 
   const mats = { C: new THREE.MeshStandardMaterial({ color: bmHex('white'), vertexColors: true, roughness: 0.92, metalness: 0.05 }), paint: new THREE.MeshStandardMaterial({ color: bmHex('white'), vertexColors: true, roughness: 0.5, metalness: 0.2 }),
@@ -33873,12 +33931,12 @@ const ENEMY_CONFIGS_BY_AREA = {
   ],
   // 東京: 道路の上だけに置く（02e-arena-tokyo.js の配置）
   TOKYO_CITY: [
-    { name: 'TOKYO-01 VANGUARD', x: 0, z: 46, patrolR: 14,  hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
-    { name: 'TOKYO-02 BRAWLER',  x: -8, z: -68, patrolR: 18, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
-    { name: 'TOKYO-03 FLANKER',  x: -124, z: 28, patrolR: 10,  hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: bmHex('orange-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
-    { name: 'TOKYO-04 HEAVY',    x: 124, z: -72, patrolR: 14,  hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: bmHex('red-900'), sub: bmHex('stone-800'), accent: bmHex('red-950'), visor: bmHex('yellow-200') } },
-    { name: 'TOKYO-05 LONGBOW',  x: 4, z: -142, patrolR: 16, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
-    { name: 'TOKYO-06 OVERWATCH', x: 120, z: 96, patrolR: 14,  hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
+    { name: 'TOKYO-01 VANGUARD', x: 0, z: 40, patrolR: 8,  hp: 920,  fireRate: 2.3, style: 'VANGUARD', palette: { main: bmHex('red-600'), sub: bmHex('slate-700'), accent: bmHex('red-900'), visor: bmHex('yellow-200') } },
+    { name: 'TOKYO-02 BRAWLER',  x: 0, z: -70, patrolR: 12, hp: 1100, fireRate: 2.5, style: 'IRONCLAD', palette: { main: bmHex('red-800'), sub: bmHex('slate-800'), accent: bmHex('red-950'), visor: bmHex('orange-500') } },
+    { name: 'TOKYO-03 FLANKER',  x: -87.5, z: 14, patrolR: 4,  hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: bmHex('orange-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'TOKYO-04 HEAVY',    x: 87.5, z: -70, patrolR: 9,  hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: bmHex('red-900'), sub: bmHex('stone-800'), accent: bmHex('red-950'), visor: bmHex('yellow-200') } },
+    { name: 'TOKYO-05 LONGBOW',  x: 0, z: -120, patrolR: 8, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
+    { name: 'TOKYO-06 OVERWATCH', x: 87.5, z: 90, patrolR: 9,  hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
   ]
 };
 
@@ -35122,7 +35180,7 @@ const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accen
 const RIVAL_SPAWN_BY_AREA = {
   TEST_ARENA: { x: 0, z: -30 },
   VOXEL_CITY: { x: 10, z: -42 },
-  TOKYO_CITY: { x: -10, z: -34 }
+  TOKYO_CITY: { x: 0, z: -58 }
 };
 const RIVAL_DECIDE_MIN = 0.28;           // 動きを決め直す間隔（秒）
 const RIVAL_DECIDE_MAX = 0.65;
