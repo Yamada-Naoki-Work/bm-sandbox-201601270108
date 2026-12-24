@@ -8,6 +8,8 @@
 - セルの中に `|` は書けません。改行したいときは `\n` と書きます（2文字で、改行になります）。
 - キーが `call.` で始まる文言は、通話テキストHUDに出ます。**最大2行**で、日本語は**1行が全角22文字以内**（半角は0.5文字）、en（将来のドイツ語も）は**1行が60文字以内**です。超えると `build.py` が止まります。
 - キーが `callname.` で始まる文言は、通話の**話者名**です（通話本文の枠の上辺・左右中央に出ます）。**1行だけ**で、1行の上限は本文と同じです。
+- **話者の色**: 話者名のキーが `callname.idol`・`callname.idol_*`（例 `callname.idol_stay`）なら I.D.O.L. として**オレンジ**、それ以外は人間として白で出ます。
+- **ルビ**: `call.`・`callname.` の **ja の欄だけ**で振れます（日本語表示のときだけ出ます）。`｜積層型観測知性《アイドル》` のように `｜`（全角の縦棒）から `《` までに振ります。`撃墜《げきつい》` のように `｜` を省くと、直前の漢字の続きに振ります。記号は文字数に数えません。ルビの文字は本文の 0.55 倍で、本文より長くなる所はルビの幅で数えます。
 - 表示言語は `js/03-texts-data.js` の `BM_LANG`（既定 `ja`）で決まります。切替UIはまだありません。
 - 武器名などの数値データは `docs/weapons.md` にあります。
 - 開発者向けの例外メッセージ（`throw new Error(...)`）は対象外です。
@@ -544,6 +546,7 @@
 | param.warn_empty | 空欄の文言は、書き出した表はビルドで止まります | An empty text will stop the build |
 | param.warn_vars | 差し込み {vars} が初期値と違います（ja と en で揃える） | Placeholders differ from the default {vars} (keep ja and en the same) |
 | param.warn_comms | 通話の文言は {lines} 行まで・1行 全角{ja}文字（en は {en} 文字）までです | Call text is up to {lines} lines, {ja} full-width chars (en {en} chars) per line |
+| param.warn_ruby | ルビは通話の ja 欄だけです（書き方は docs/texts.md の先頭） | Ruby is only for the ja call text (see the top of docs/texts.md) |
 | param.changed_count | 変更 {n} 件 | {n} changed |
 | param.default_val | 初期値 {v} | Default {v} |
 | param.reset_item | この項目を初期値に戻す | Reset this item |
@@ -777,6 +780,8 @@ HTML を含みます（`<b>` と色クラス）。
 | callname.hq | 司令部 | HQ |
 | callname.guerrilla | ゲリラ兵 | Guerrilla |
 | callname.idol | シオン | Shion |
+| call.debug_ruby_human | ｜戦術行動認可戦闘員《アクター》は、\n｜積層型観測知性《アイドル》の声を聞け。 | All A.C.T.O.R.s,\nlisten to your I.D.O.L. |
+| call.debug_ruby_idol | ｜交戦追跡網《カルネ》に、敵影なし。\n撃墜《げきつい》数、更新しました。 | C.A.R.N.E.T. shows no enemies.\nKill count updated. |
 | call.hq_start_test | こちら司令部。\nテスト演習を開始する。 | HQ here.\nStarting the test drill. |
 | call.hq_start_120 | 制限時間は120秒。\n一機でも多く撃墜しろ。 | Time limit: 120 seconds.\nTake down as many as you can. |
 | call.tune_hello | はじめまして。\nあなたの動かし方を、教えてください。 | Nice to meet you.\nShow me how you move. |

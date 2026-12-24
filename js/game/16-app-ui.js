@@ -428,17 +428,21 @@ if (audioToggleBtn) {
 }
 // 通話テキストHUD（文言は docs/texts.md の call.* ）。表示時間はシミュレーション時間で数える
 const commsState = { remaining: 0 };
-// speakerKey は話者名のキー（callname.*）。省略すると話者名なし
+// speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
+// callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
 function showComms(key, seconds = 4, vars, speakerKey) {
   if (!commsHud || !commsText) return;
-  commsText.textContent = tx(key, vars);
+  let ruby = renderRubyText(commsText, key, vars);
   // 表示の瞬間の白い光彩アニメーションを毎回やり直す
   commsHud.classList.remove('glow-in');
   void commsHud.offsetWidth;
   if (commsName) {
-    commsName.textContent = speakerKey ? tx(speakerKey) : '';
+    if (speakerKey) ruby = renderRubyText(commsName, speakerKey) || ruby;
+    else commsName.textContent = '';
     commsName.classList.toggle('hidden', !speakerKey);
   }
+  commsHud.classList.toggle('idol', /^callname\.idol(_|$)/.test(speakerKey || ''));
+  commsHud.classList.toggle('has-ruby', ruby);
   commsHud.classList.remove('hidden');
   commsHud.classList.add('glow-in');
   commsState.remaining = seconds;
@@ -459,6 +463,7 @@ function showGuerrillaKillComms() {
 // デバッグ: 通話テキストを、全セリフからランダムに常時再生する（設定ドロワーのボタンで ON/OFF）
 const COMMS_DEBUG_LINES = [
   ['call.hq_start_test', 'callname.hq'], ['call.hq_start_120', 'callname.hq'],
+  ['call.debug_ruby_human', 'callname.hq'], ['call.debug_ruby_idol', 'callname.idol'],   // 色とルビの見本
   ...GUERRILLA_KILL_CALLS.map((k) => [k, 'callname.guerrilla'])
 ];
 const commsDebug = { enabled: false, timer: 0 };

@@ -1725,6 +1725,14 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+/* I.D.O.L. の台詞はオレンジ、人間は白（16-app-ui.js の showComms） */
+.comms-hud.idol { color: rgb(var(--c-orange-400)); }
+.comms-hud.idol .comms-name { border-bottom-color: rgb(var(--c-orange-400)); }
+/* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
+.comms-hud .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
+.comms-hud .rt { position: absolute; left: 50%; bottom: calc(100% - 0.75em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
+.comms-hud.has-ruby .comms-text { line-height: 1.9; max-height: none; overflow: visible; }
+.comms-hud.has-ruby .comms-name { line-height: 2; }
 .comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px + var(--ui-top-extra)); }
 /* 横持ち: 画面が低く、照準の円弧と重なるので、画面の下側へ移す。画面の高さが機種で違うため、top ではなく bottom 基準にする */
 @media (orientation: landscape) {

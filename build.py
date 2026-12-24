@@ -569,6 +569,19 @@ def _ja_width(s):
     return sum(1.0 if unicodedata.east_asian_width(c) in ("F", "W") else 0.5 for c in s)
 
 
+# ルビ: ｜文字《よみ》、または 漢字《よみ》（js/03b-ruby.js の RUBY_RE とそろえる）。通話（call. / callname.）の ja だけで使える
+RUBY_RE = re.compile(r"｜([^｜《》]+?)《([^《》]+?)》|([々〆ヶ\u3400-\u9fff]+)《([^《》]+?)》")
+RUBY_SCALE = 0.55            # 本文に対するルビの文字の大きさ
+
+
+def _ja_width_ruby(s):
+    """ルビの記号を除いた幅。ルビのほうが長い所は、ルビの幅で数える。"""
+    w = 0.0
+    for m in RUBY_RE.finditer(s):
+        w += max(_ja_width(m[1] or m[3]), _ja_width(m[2] or m[4]) * RUBY_SCALE)
+    return w + _ja_width(RUBY_RE.sub("", s))
+
+
 def check_comms_text(key, lang, value, where, max_lines=COMMS_MAX_LINES):
     """通話テキストHUDの文言が、行数・1行の文字数の上限に収まっているか確認する（\\n が改行）。"""
     lines = value.split("\\n")
@@ -576,7 +589,7 @@ def check_comms_text(key, lang, value, where, max_lines=COMMS_MAX_LINES):
         die(f"{where}: {key} ({lang}) は {len(lines)} 行です（最大{max_lines}行。改行は \\n）")
     for i, ln in enumerate(lines, 1):
         if lang == "ja":
-            w = _ja_width(ln)
+            w = _ja_width_ruby(ln)
             if w > COMMS_JA_LINE_WIDTH:
                 die(f"{where}: {key} (ja) の{i}行目が全角換算 {w:g} 文字です（上限{COMMS_JA_LINE_WIDTH}）: {ln}")
         elif len(ln) > COMMS_DE_LINE_CHARS:
@@ -609,6 +622,11 @@ def generate_texts_data():
         pj, pe = sorted(set(re.findall(r"\{(\w+)\}", ja))), sorted(set(re.findall(r"\{(\w+)\}", en)))
         if pj != pe:
             die(f"{TEXTS_MD}:{n}: キー '{key}' の {{}} が ja と en で一致しません（ja={pj} en={pe}）")
+        # ルビの記号: 1行ずつ、正しい形を除いて残っていたら書き間違い
+        comms = key.startswith(("call.", "callname."))
+        rest = [RUBY_RE.sub("", ln) for ln in ja.split("\\n")] if comms else [ja]
+        if any(re.search(r"[｜《》]", x) for x in rest + [en]):
+            die(f"{TEXTS_MD}:{n}: キー '{key}' のルビの書き方が違います（通話の ja 欄だけ。｜文字《よみ》）")
         if key.startswith("call."):
             check_comms_text(key, "ja", ja, f"{TEXTS_MD}:{n}")
             check_comms_text(key, "en", en, f"{TEXTS_MD}:{n}")

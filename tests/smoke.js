@@ -4261,6 +4261,36 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 70. 通話: 話者の色（人間は白・I.D.O.L. はオレンジ）とルビ（日本語だけ） ---
+  if (want('70')) {
+    const { page, errors, ctx } = await openPage(browser, { rndSeed: 5 });
+    const r = await page.evaluate(() => {
+      const out = {}, css = (el, k) => getComputedStyle(el)[k];
+      startMode('DUEL', { seed: 5 });
+      const show = (key, who, vars) => {
+        showComms(key, 9, vars, who); commsHud.classList.remove('glow-in');
+        const box = commsText.getBoundingClientRect(), rts = [...commsText.querySelectorAll('.rt')];
+        return { color: css(commsText, 'color'), name: css(commsName, 'color'), line: css(commsName, 'borderBottomColor'), text: commsText.textContent, rt: rts.map((x) => x.textContent),
+          h: box.height, lh: parseFloat(css(commsText, 'lineHeight')), cut: rts.some((x) => { const b = x.getBoundingClientRect(), n = commsName.getBoundingClientRect(); return b.top < n.bottom - 1 || b.left < 0 || b.right > innerWidth; }) };
+      };
+      out.human = show('call.debug_ruby_human', 'callname.hq'); out.idol = show('call.debug_ruby_idol', 'callname.idol');
+      out.plain = show('call.guerrilla_kill_1', 'callname.guerrilla'); out.none = show('call.guerrilla_kill_1');
+      const rubyCls = commsHud.classList.contains('has-ruby');
+      BM_TEXTS.ja['call.t'] = '{name}と｜積層型観測知性《アイドル》、漢字《かんじ》。'; BM_TEXTS.en['call.t'] = '{name} test';
+      out.vars = show('call.t', 'callname.idol', { name: '<b>｜悪《x》</b>' }); out.tags = commsText.querySelectorAll('b').length;
+      out.edit = (() => { showComms('call.debug_ruby_idol', 9, undefined, 'callname.idol'); const a = commsText.innerHTML; openHudEditor(); const m = commsText.innerHTML; closeHudEditor(); return [a !== m, a === commsText.innerHTML]; })();
+      out.width = [textJaWidth('｜観測《アイドル》'), textJaWidth('撃墜《げきつい》'), rubyCls];
+      BM_LANG = 'en'; out.en = show('call.debug_ruby_idol', 'callname.idol'); BM_LANG = 'ja';
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    const W = 'rgb(255, 255, 255)', O = 'rgb(251, 146, 60)';
+    check('通話: 人間は白、I.D.O.L. はオレンジ（名前・罫線・本文）', !r.err && [r.human, r.plain, r.none].every((x) => [x.color, x.name, x.line].every((c) => c === W)) && [r.idol.color, r.idol.name, r.idol.line].every((c) => c === O), r);
+    check('通話: ルビが付き、2行に収まり、名前や画面の端と重ならない', !r.err && r.human.rt.join() === 'アクター,アイドル' && r.idol.rt.join() === 'カルネ,げきつい' && [r.human, r.idol].every((x) => !x.cut && x.h < x.lh * 2 + 2) && !r.plain.rt.length && !r.width[2], r);
+    check('通話: 差し込む名前はルビやタグとして読まない・HUD編集のあとも元に戻る・英語ではルビ無し', !r.err && r.vars.rt.join() === 'アイドル,かんじ' && r.tags === 0 && r.vars.text.startsWith('<b>｜悪《x》</b>') && r.edit.every(Boolean) && r.en.rt.length === 0 && r.en.color === O, r);
+    check('通話: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

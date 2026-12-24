@@ -107,11 +107,8 @@ function setTextValue(key, lang, value) {
   applyTextOverrides();
 }
 
-function textJaWidth(s) {
-  let w = 0;
-  for (const ch of s) w += /[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]|[\u{1f300}-\u{1faff}]/u.test(ch) ? 1 : 0.5;
-  return w;
-}
+// 通話の1行の幅（ルビの記号は数えず、ルビのほうが長い所はルビの幅で数える。js/03b-ruby.js）
+function textJaWidth(s) { return parseRuby(s).reduce((w, p) => w + rubyWidthEm(p), 0); }
 
 // 書き出した表がビルドで止まる文言なら、その理由（docs/texts.md の規則と build.py の検査に合わせる）
 function textIssue(key) {
@@ -122,6 +119,7 @@ function textIssue(key) {
   const want = vars(TEXT_PARAM_DEFAULTS.ja[key]);
   if (vars(ja) !== want || vars(en) !== want) return tx('param.warn_vars', { vars: want || '—' });
   const comms = key.startsWith('call.') ? TEXT_COMMS_MAX_LINES : key.startsWith('callname.') ? 1 : 0;
+  if (/[｜《》]/.test(en) || /[｜《》]/.test(comms ? stripRuby(ja) : ja)) return tx('param.warn_ruby');
   if (comms) {
     const bad = (s, isJa) => {
       const lines = s.split('\n');

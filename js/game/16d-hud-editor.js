@@ -49,7 +49,7 @@ function openHudEditor() {
   E.saved = {
     hand: lastHandedSide, frac: layoutState.currentReticleFracX, landscape: layoutState.isLandscape,
     reticleClass: reticleBox.className, tagText: reticleTag.textContent, tagClass: reticleTag.className,
-    commsClass: commsHud.className, name: commsName.textContent, nameClass: commsName.className, text: commsText.textContent,
+    commsClass: commsHud.className, name: [...commsName.childNodes], nameClass: commsName.className, text: [...commsText.childNodes],
     killer: killerInfoEl.innerHTML, killerClass: killerInfoEl.className, count: respawnCountEl.textContent, countSize: respawnCountEl.style.fontSize,
     cam: { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov }, spring: Object.fromEntries(HUD_EDIT_CAM_KEYS.map((k) => [k, springCam[k]])),
     rig: { pos: playerRig.root.position.clone(), yaw: playerRig.root.rotation.y, visible: playerRig.root.visible },
@@ -89,7 +89,7 @@ function closeHudEditor() {
   reticleBox.className = S.reticleClass;
   reticleTag.className = S.tagClass; reticleTag.textContent = S.tagText;
   commsHud.className = S.commsClass;
-  commsName.className = S.nameClass; commsName.textContent = S.name; commsText.textContent = S.text;
+  commsName.className = S.nameClass; commsName.replaceChildren(...S.name); commsText.replaceChildren(...S.text);
   killerInfoEl.innerHTML = S.killer; killerInfoEl.className = S.killerClass;
   respawnCountEl.textContent = S.count; respawnCountEl.style.fontSize = S.countSize;
   lastHandedSide = S.hand;

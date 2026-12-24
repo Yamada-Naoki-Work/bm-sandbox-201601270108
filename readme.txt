@@ -1,3 +1,7 @@
+Ver.1.02.00304.20261224_10-19-56
+- Radio messages from I.D.O.L.s are now shown in orange. Messages from humans stay white.
+- Radio messages can now show ruby (small reading text above words), in Japanese only.
+
 Ver.1.02.00303.20261224_10-17-26
 - Model viewer (developer): added the new IRONCLAD design (inner frame + armor) as three entries: armored, with placeholder weapons, and inner frame only, with 14 poses including the anchored firing stance. The data (about 4 MB) is loaded only when you select it. View only; the mechs used in battle are unchanged.
 
