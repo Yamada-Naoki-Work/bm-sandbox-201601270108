@@ -12,7 +12,8 @@
 'use strict';
 
 const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
-  AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') }   // 05h-weapon-ar.js
+  AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
+  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') }    // 05h-weapon-pb.js。パイルバンカー。まだビューワーだけ（docs/weapons.md に無いので、腕には付かない）
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
 const DESIGN_WEAPON_COLORS = [0x9c8a6c, 0x74664f, 0x2c3036, 0x33373c, 0x666d75, 0x0c0e10];   // 機体（銀・緑）とも夜の背景とも見分けられる砂色と黒
@@ -38,7 +39,14 @@ function getDesignWeaponGeometry(key) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
-  g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, n * 8, meta.ni), 1));
+  const ix = new Uint16Array(buf, n * 8, meta.ni), mv = meta.move;
+  g.setIndex(new THREE.BufferAttribute(mv ? ix.subarray(0, mv[0]) : ix, 1));
+  if (mv) {      // 動く部品（パイルバンカーの杭）は、同じ頂点を使う別の形にする
+    const q = new THREE.BufferGeometry();
+    q.setAttribute('position', g.attributes.position); q.setAttribute('color', g.attributes.color);
+    q.setIndex(new THREE.BufferAttribute(ix.subarray(mv[0], mv[0] + mv[1]), 1));
+    g.userData.move = q;
+  }
   designWeaponGeo.set(key, g);
   return g;
 }
@@ -50,6 +58,13 @@ function buildDesignWeapon(key) {
   const mesh = new THREE.Mesh(getDesignWeaponGeometry(key), designWeaponMat);
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'weapon_' + key.toLowerCase();
+  if (mesh.geometry.userData.move) {
+    const pile = new THREE.Mesh(mesh.geometry.userData.move, designWeaponMat);
+    pile.castShadow = pile.receiveShadow = true;
+    pile.name = mesh.name + '_pile';
+    mesh.add(pile);
+    mesh.userData.pile = pile;
+  }
   return mesh;
 }
 // 前腕（arm = lowerarm_l / lowerarm_r の関節）に付ける。lift: マウントを前腕へ寄せる量（m）。戻り値の muzzle・back は前腕の座標
@@ -62,6 +77,14 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
   return { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0 };
+}
+// 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
+const PILE_OUT = 0.045, PILE_HOLD = 0.24, PILE_BACK = 0.55;   // 打ち出し・突き出たまま・戻る時間（秒）
+function setDesignPile(mesh, key, t) {
+  const L = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.stroke, b = THREE.MathUtils.clamp((t - PILE_OUT - PILE_HOLD) / PILE_BACK, 0, 1);
+  const u = t < 0 ? -0.09 * THREE.MathUtils.smoothstep(t, -0.3, -0.08) : Math.min(1, t / PILE_OUT) * (1 - b * b * (3 - 2 * b));
+  mesh.userData.pile.position.z = -L * u;
+  return t < 0 ? 0 : Math.exp(-7 * t);
 }
 function kickDesignWeapon(w) { w.mesh.position.copy(w.home).addScaledVector(w.back, WEAPON_KICK_BACK * w.kick); }
 // 両腕に、その腕で装備できる武器のモデルを全部付けておく（出すのは装備中のものだけ。05f の syncFrameGuns）。戻り値は rig.frame.guns

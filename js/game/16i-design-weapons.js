@@ -14,15 +14,20 @@ function buildDesignWeaponRig(model) {
   const root = new THREE.Group(), gun = new THREE.Group();
   root.name = 'root';
   gun.name = 'weapon';
-  gun.position.set(0, 1.6, 1.34);   // 見やすい高さへ。長さの真ん中を中心に
+  const mesh = buildDesignWeapon(model.weapon);
+  mesh.geometry.computeBoundingBox();
+  gun.position.set(0, 1.6, -mesh.geometry.boundingBox.min.z / 2);   // 見やすい高さへ。長さの真ん中を中心に
   root.userData.tip = [0, 2, 0];
   gun.userData.tip = [0, 0, -1];
-  gun.add(buildDesignWeapon(model.weapon));
+  gun.add(mesh);
   root.add(gun);
   scene.add(root);
-  return { root, gun, jointNames: ['root', 'weapon'] };
+  return { root, gun, mesh, jointNames: ['root', 'weapon'] };
 }
-function getDesignWeaponMotions() { return [{ key: 'W_STILL', dur: 1.0 }, { key: 'W_FIRE', dur: 1.0, fire: true }]; }
+function getDesignWeaponMotions() {
+  const pile = modelViewer.model && modelViewer.model.weapon === 'PB';
+  return [{ key: 'W_STILL', dur: 1.0 }, pile ? { key: 'W_PILE', dur: 1.6, pile: 0.45 } : { key: 'W_FIRE', dur: 1.0, fire: true }];
+}
 function bakeDesignWeaponClip() {
   const V = modelViewer, w = WEAPONS[V.model.weapon], frames = [], z = V.rig.gun.position.z;
   let kick = 0, shot = 0;
@@ -30,6 +35,7 @@ function bakeDesignWeaponClip() {
     const t = i / VIEWER_FPS;
     kick *= Math.exp(-WEAPON_KICK_RATE / VIEWER_FPS);
     if (V.motion.fire && shot < w.burstCount && t >= 0.2 + shot * w.burstInterval) { kick = 1; shot++; }
+    if (V.motion.pile) kick = setDesignPile(V.rig.mesh, V.model.weapon, t - V.motion.pile);
     V.rig.gun.position.z = z + WEAPON_KICK_BACK * kick;
     frames.push(captureViewerFrame());
   }

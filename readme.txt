@@ -1,3 +1,7 @@
+Ver.1.02.00333.20261224_16-43-46
+- The barrel of the M-42 rifle in front of the handguard is now half as long (whole gun 3.0 m -> 2.4 m).
+- New weapon model in the model viewer: a pile bunker for melee, with a motion that fires the pile. It cannot be equipped in battle yet.
+
 Ver.1.02.00332.20261224_16-26-43
 - Touching the edge of the battle area now sends ripples across the blue boundary wall. Faster impacts make stronger ripples, and sliding along the wall leaves smaller ones.
 
