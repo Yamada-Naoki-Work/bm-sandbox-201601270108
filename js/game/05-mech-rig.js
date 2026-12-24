@@ -20,7 +20,7 @@ const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45 };   // メサイア�
 // 骨（関節）の名前。UE の標準の人型骨格の名前に寄せる（docs/rig-spec.md）。three.js では Object3D.name に入れる
 const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r',
   'upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r'];
-// ひじ・手・足首・つま先は、計算で作る姿勢では曲げない（00276）。Blender の動き（05b-rig-motion.js）とモーションビューワーで使う
+// ひじ・手・足首・つま先は、計算で作る姿勢では曲げない（00276）。見えない骨組みと地上の敵メカの、銃とブレードの付け根になる
 // ソケット（演出を付ける位置）の名前。どちらのフレームにも必ずある。見た目だけで、ゲームの判定には使わない
 const RIG_SOCKETS = [
   'core',                                         // 胴の中心（root から高さ TORSO_CORE_Y）
@@ -662,8 +662,6 @@ function buildMechRig(palette, style = 'VANGUARD', frameBody = null) {
   scene.add(root);
   return {
     boundRadius,
-    motionRest: captureRigRest(root),   // 基準の姿勢（05b-rig-motion.js）
-    motionStash: null,
     root,
     style,
     pelvisGroup,
@@ -798,7 +796,6 @@ function clearWreckCollapsePose(rig) {
   if (!rig || !rig.wreckFrom) return;
   rig.wreckFrom = null;
   resetFrameMotion(rig);
-  restoreRigMotion(rig);   // 撃破の直前に重ねていた Blender の動きも外す（05b-rig-motion.js）
   for (const leg of [rig.leftLeg, rig.rightLeg]) { leg.legPivot.rotation.x = 0; leg.shinGroup.rotation.x = 0; }
   rig.pelvisGroup.position.y = 0.84;
   rig.torsoPivot.rotation.x = 0;

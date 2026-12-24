@@ -1,3 +1,7 @@
+Ver.1.02.00358.20261224_21-41-04
+- Hraesvelgr: removed the "TA-17" marking from the chest (its own model number is not decided yet).
+- Removed the Blender motion playback (viewer row, player, data file, build step, tools/blender). It only worked with the old box-model player mechs, which are gone.
+
 Ver.1.02.00357.20261224_21-29-43
 - Cover: the mech now leans its back closer to the cover and opens its chest toward the camera, so its front can be seen while it waits. The upper body is more upright, still low behind the cover.
 - When shooting, the hips and chest turn back toward the enemy and only the firing arm goes over the top, as before. Rules, damage and hit areas are unchanged.

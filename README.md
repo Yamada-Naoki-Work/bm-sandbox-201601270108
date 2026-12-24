@@ -86,7 +86,6 @@ js/game/05e-frame-body.js   新しい機体の見た目（1つのメッシュ＋
 js/game/05f-frame-motion.js 新しい機体のモーション（ポーズの表 FRAME_POSES・ばね・足の踏み替え・狙い・反動・被弾・撃破）
 js/game/05g-frame-glow.js   新しい機体のカメラの発光とにじみ（暗いほど強い。色は setFrameGlowColor の1か所）
 js/game/05-mech-rig.js      機体モデル（既定は FRAME。今までの箱の機体を見えない骨組みとして使い、弾の出る位置・噴射はそこで決まる）
-js/game/05b-rig-motion.js   Blender で作った動きの読み込みと再生（見た目だけ。assets/motions/*.json → build.py が js/06c-rig-motions-data.js にする）
 js/game/06-world-effects.js 予測線・ロックオンリング・蒸気トレイル・パーティクル
 js/game/07-ground-friction.js 接地摩擦エフェクト・爆発の砂煙
 js/game/07b-area-explosion.js ゲーム共通の範囲爆発エフェクト（spawnAreaExplosion。残骸・手榴弾・重砲弾の爆発すべて）
@@ -121,7 +120,6 @@ assets/ui/title-logo.webp   タイトル画面のロゴ（企画書のロゴ。b
 assets/models/*.js          設計中のモデルのデータ（造形のスクリプトから書き出したもの。手で直さない。選んだときに読み込む）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動
 tools/net-spike/              対人VS の通信検証ページ（開発用。ゲーム本体・dist には含まれない）
-tools/blender/                今の機体を Blender の標準ヒューマノイドリグの .blend / .glb に書き出し、Blender で作った動きをゲーム用に書き出す道具（開発用。使い方は中の README.md）
 readme.txt                    リリースノート（バージョン履歴。新しい順）
 docs/weapons.md               武器パラメータの元データ（表を編集して python build.py）と、各項目の説明
 docs/mech-params.md           機体の動き（ブースト・スライド・ジャンプ・抵抗・ゲージ・安定射撃・カバー）の数値の元データ

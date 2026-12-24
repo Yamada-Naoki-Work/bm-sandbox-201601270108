@@ -90,7 +90,6 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },
   ...VIEWER_WRECK
 ];
-const VIEWER_FRAME_ONLY = ['AIM', 'AIM_UP', 'AIM_DOWN', 'HIT_FRONT', 'HIT_BACK', 'HIT_SIDE'];   // 今までの機体には無い動き
 const VIEWER_ENEMY_MOTIONS = [
   { key: 'IDLE', dur: 1.0 },
   { key: 'WALK', dur: (Math.PI * 2 / 7.5) * 2, walk: 7.5 },
@@ -103,16 +102,14 @@ const VIEWER_DRONE_MOTIONS = [
   { key: 'FLY_RIGHT', dur: 2.0, v: [DRONE_MAX_SPEED, 0] },
   { key: 'FLY_LEFT', dur: 2.0, v: [-DRONE_MAX_SPEED, 0] }
 ];
-const VIEWER_CLIP_PREFIX = 'BLENDER:';   // Blender の動き（05b-rig-motion.js）
 function getViewerMotions(kind) {
   if (kind === 'DRONE') return VIEWER_DRONE_MOTIONS;
   if (kind === 'MECH') return VIEWER_ENEMY_MOTIONS;
   if (kind === 'DESIGN') return getDesignMotions();
   if (kind === 'WEAPON') return getDesignWeaponMotions();
-  if (modelViewer.model && FRAME_BODIES[modelViewer.model.style]) return VIEWER_MESSIAH_MOTIONS;   // Blender の動きは、今までの機体の関節用
-  return [...VIEWER_MESSIAH_MOTIONS.filter((x) => !VIEWER_FRAME_ONLY.includes(x.key)), ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
+  return VIEWER_MESSIAH_MOTIONS;
 }
-function viewerMotionLabel(key) { return key.startsWith(VIEWER_CLIP_PREFIX) ? key.slice(VIEWER_CLIP_PREFIX.length) : tx(`viewer.m_${key.toLowerCase()}`); }
+function viewerMotionLabel(key) { return tx(`viewer.m_${key.toLowerCase()}`); }
 
 // ---------------------------------------------------------------- 状態
 const modelViewer = {
@@ -289,22 +286,15 @@ function applyViewerFrameData(a) {
 // 選んだ動きを最初から最後まで進めて、全コマを記録する。ゲームの時刻・画面の状態は借りて、終わったら必ず元に戻す
 function bakeViewerClip() {
   const V = modelViewer;
-  const saved = { simTime, simTick, screen: gameModeState.screen, muted: worldFxMuted, clips: rigMotions.active };
+  const saved = { simTime, simTick, screen: gameModeState.screen, muted: worldFxMuted };
   const frames = [];
   applyViewerFrameData(V.rest);
   if (V.model.kind === 'DESIGN') return bakeDesignClip();
   if (V.model.kind === 'WEAPON') return bakeDesignWeaponClip();
   V.rig.wreckFrom = null;
-  V.rig.motionStash = null;
-  if (V.motion.clip) {   // Blender の動きは、計算せずにそのまま当てる
-    const n = Math.max(2, Math.round(V.motion.dur * VIEWER_FPS));
-    for (let i = 0; i < n; i++) { applyRigMotionFrame(V.rig, V.motion.clip, i * V.motion.clip.fps / VIEWER_FPS); frames.push(captureViewerFrame()); }
-    return frames;
-  }
   V.rig.thrusterKickSeen = 0;   // 前に記録した動きの「ドンッ」の合図を忘れる
   try {
     worldFxMuted = true;
-    rigMotions.active = 0;   // 元からある動きは、Blender の動きに置き換えていても、計算の姿勢のまま見せる
     gameModeState.screen = 'PLAYING';
     simTime = 0; simTick = 0;
     const step = V.model.kind === 'DRONE' ? makeViewerDroneStepper() : V.model.kind === 'MECH' ? makeViewerEnemyStepper() : makeViewerMessiahStepper();
@@ -315,7 +305,6 @@ function bakeViewerClip() {
     simTime = saved.simTime; simTick = saved.simTick;
     gameModeState.screen = saved.screen;
     worldFxMuted = saved.muted;
-    rigMotions.active = saved.clips;
   }
   return frames;
 }
@@ -701,14 +690,7 @@ function fillViewerMotions() {
     }
     return;
   }
-  const list = getViewerMotions(modelViewer.model.kind), clips = list.filter((m) => m.clip);
-  for (const m of list) if (!m.clip) sel.appendChild(new Option(viewerMotionLabel(m.key), m.key));
-  if (clips.length) {
-    const og = document.createElement('optgroup');
-    og.label = tx('viewer.clip_group');
-    for (const m of clips) og.appendChild(new Option(viewerMotionLabel(m.key), m.key));
-    sel.appendChild(og);
-  }
+  for (const m of getViewerMotions(modelViewer.model.kind)) sel.appendChild(new Option(viewerMotionLabel(m.key), m.key));
 }
 function syncViewerTimeline() {
   const V = modelViewer, s = viewerEl('viewerSeek');
@@ -737,17 +719,6 @@ function syncViewerUi() {
   viewerEl('viewerGroundBtn').textContent = viewerFx.earth ? tx('viewer.ground_earth') : tx('viewer.ground_hard');
   viewerEl('viewerBgBtn').textContent = viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark');
   viewerEl('viewerSeedBtn').textContent = `🎲 ${tx('viewer.shape', { n: viewerFx.seed })}`;
-  const clip = !fx && V.motion && V.motion.clip;
-  viewerEl('viewerClipRow').classList.toggle('hidden', fx || V.model.group !== 'messiah' || Boolean(FRAME_BODIES[V.model.style]));
-  viewerEl('viewerClipSlot').classList.toggle('hidden', !clip);
-  viewerEl('viewerClipDelBtn').classList.toggle('hidden', !clip || !clip.user);
-  if (clip) {
-    const s = viewerEl('viewerClipSlot');
-    s.textContent = '';
-    s.appendChild(new Option(tx('viewer.clip_unused'), ''));
-    for (const k of RIG_MOTION_SLOTS) s.appendChild(new Option(tx('viewer.clip_use', { slot: viewerMotionLabel(k) }), k));
-    s.value = getRigMotionSlotOf(clip.name);
-  }
   viewerEl('viewerPose').classList.toggle('hidden', V.playing || fx);
   viewerEl('viewerPoseHint').classList.toggle('hidden', !V.playing || fx);
   if (!V.playing && !fx) syncViewerPose();
@@ -822,23 +793,6 @@ function closeModelViewer() {
   resizeViewport();   // 隠していた HUD の位置を測り直す
 }
 
-// ---------------------------------------------------------------- Blender の動き（05b-rig-motion.js）
-async function loadViewerClips(files) {
-  let last = null, msg = '';
-  for (const f of files) {
-    try {
-      const { clip, slot, saved } = importRigMotion(await f.text());
-      last = clip;
-      msg = !saved ? tx('viewer.clip_save_fail') : slot ? tx('viewer.clip_loaded_use', { name: clip.name, slot: viewerMotionLabel(slot) }) : tx('viewer.clip_loaded', { name: clip.name });
-    } catch (_) { msg = tx('viewer.clip_bad', { name: f.name }); }
-  }
-  if (last) {
-    modelViewer.playing = true;
-    fillViewerMotions();
-    setViewerMotion(VIEWER_CLIP_PREFIX + last.name);
-  }
-  if (msg) showViewerMsg(msg);
-}
 function showViewerMsg(text) {
   const msg = viewerEl('viewerCopyMsg');
   msg.textContent = text;
@@ -861,10 +815,6 @@ function showViewerMsg(text) {
   on('viewerBgBtn', () => { viewerFx.bright = !viewerFx.bright; refreshFx(); });
   on('viewerSeedBtn', () => { viewerFx.seed = viewerFx.seed % 99 + 1; refreshFx(); });
   on('viewerCloseBtn', closeModelViewer);
-  on('viewerClipLoadBtn', () => viewerEl('viewerClipFile').click());
-  viewerEl('viewerClipFile').addEventListener('change', (e) => { const fs = [...e.target.files]; e.target.value = ''; loadViewerClips(fs); });
-  viewerEl('viewerClipSlot').addEventListener('change', (e) => { if (!setRigMotionUse(V.motion.clip.name, e.target.value)) showViewerMsg(tx('viewer.clip_save_fail')); });
-  on('viewerClipDelBtn', () => { removeRigMotion(V.motion.clip.name); fillViewerMotions(); setViewerMotion(V.motion.key); });
   viewerEl('viewerModel').addEventListener('change', (e) => setViewerModel(e.target.value));
   viewerEl('viewerMotion').addEventListener('change', (e) => (V.mode === 'fx' ? setViewerEffect : setViewerMotion)(e.target.value));
   on('viewerCopyModelBtn', () => copyViewerText(getViewerModelName()));

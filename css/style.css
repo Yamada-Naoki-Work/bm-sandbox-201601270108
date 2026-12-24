@@ -2617,8 +2617,6 @@ body.killcam .reticle-box { visibility: hidden; }
 .viewer-btn.test { border-color: rgb(var(--c-emerald-400)); background: rgba(var(--c-emerald-500), 0.3); }
 .viewer-btn.big { min-height: 46px; }
 .viewer-btn.play { font-size: 17px; border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.4); }
-.viewer-clip-slot { flex: 1.6; min-width: 0; height: 38px; padding: 0 6px; border-radius: 8px; border: 1px solid rgba(var(--c-sky-400), 0.5); background: rgb(var(--c-slate-900)); color: rgb(var(--c-white)); font-size: 16px; font-weight: 700; }
-.viewer-clip-del { flex: none; width: 46px; }
 .viewer-seek { flex: 1; min-width: 0; height: 30px; }
 .viewer-frame { flex: none; min-width: 74px; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .viewer-hint { font-size: 11px; text-align: center; color: rgb(var(--c-slate-300)); }

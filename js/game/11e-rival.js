@@ -286,7 +286,6 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
 // ライバル機（対人VS の相手も）の姿勢。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
 function applyRivalRigPose(m, rig, dt, elapsedSec) {
   const viewYaw = m.yaw; m.yaw = getMechBodyYaw(m);   // 近接攻撃のあいだ、体は相手を追わない（11h-melee.js）
-  restoreRigMotion(rig);   // 前の刻みで重ねた Blender の動きを外す（05b-rig-motion.js）
   clearWreckCollapsePose(rig);   // 再出撃したら撃破の崩れた姿勢を戻す
   removeMessiahStanceOffsets(rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める
   rig.root.position.copy(m.pos);
@@ -308,7 +307,6 @@ function applyRivalRigPose(m, rig, dt, elapsedSec) {
   updateRivalArmFx({ rig }, m, dt);   // 射撃の反動・ブレードの斬撃と光（00222）
   // 噴射炎・噴射の粒・「ドンッ」・ソニックブーム（00222。自機と同じ。以前は炎が透明のままだった）
   updateThrusterFlames(dt, elapsedSec, m.airBrakeActive && m.airBrakeTimer > 0, m, rig);
-  updateRigMotion(m, rig, dt);   // Blender の動きがあれば重ねる
   updateFrameBody(rig, m, dt);   // 新しい機体のモーション（05f-frame-motion.js）
   m.yaw = viewYaw;
 }

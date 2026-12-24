@@ -444,39 +444,6 @@ def check_palette_sync(css):
                 die(f"{path}: 未定義の色名 '{m.group(1)}'（js/05-palette.js に追加してください）")
 
 
-# ---------------------------------------------------------------------------
-# Blender の動き: assets/motions/*.json（tools/blender/bm_motion.py が書き出す）-> js/06c-rig-motions-data.js（自動生成）
-# ---------------------------------------------------------------------------
-MOTION_DIR = "assets/motions"
-MOTION_JS = "js/06c-rig-motions-data.js"
-
-
-def generate_rig_motions_data():
-    items, names = [], {}
-    for p in sorted((ROOT / MOTION_DIR).glob("*.json")):
-        rel = f"{MOTION_DIR}/{p.name}"
-        try:
-            d = json.loads(p.read_text(encoding="utf-8"))
-        except ValueError as e:
-            die(f"{rel}: JSON として読めません（{e}）")
-        if d.get("format") != "bm-motion" or not d.get("name") or not d.get("bones"):
-            die(f"{rel}: Blender の動きのファイルではありません（tools/blender/bm_motion.py で書き出してください）")
-        if d["name"] in names:
-            die(f"{rel}: 動きの名前 '{d['name']}' が {names[d['name']]} と重なっています")
-        names[d["name"]] = rel
-        items.append(json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c"))
-    out = ["// ============================================================================",
-           "// 06c-rig-motions-data.js  【自動生成ファイル。直接編集しないでください】",
-           f"// 元データ: {MOTION_DIR}/*.json（Blender から書き出した動き）。ファイルを置いて `python build.py` を実行します。",
-           "// 主な定義: RIG_MOTION_DATA（05b-rig-motion.js が読む）",
-           "// ============================================================================",
-           "'use strict';", "", "const RIG_MOTION_DATA = ["] + [f"  {x}," for x in items] + ["];", ""]
-    text = "\n".join(out)
-    path = ROOT / MOTION_JS
-    if not path.exists() or path.read_text(encoding="utf-8") != text:
-        path.write_text(text, encoding="utf-8")
-
-
 # --- HUDの透明度ルール（最小20%～最大80%。完全不透明なHUDは作らない） ---
 HUD_ALPHA_MIN = 0.2
 HUD_ALPHA_MAX = 0.8
@@ -802,7 +769,6 @@ def main():
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "dist" / "BallisticMessiah.html"
     generate_weapons_data()
     generate_mech_params_data()
-    generate_rig_motions_data()
     generate_texts_data()
     html = stamp_cache_keys()
     check_robots_meta(html)
