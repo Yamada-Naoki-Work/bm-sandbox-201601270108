@@ -17,6 +17,8 @@ const TOKYO_LOOK_KEY = 'bm.envDetail.v1';
 let tokyoLookHigh = true;
 try { tokyoLookHigh = localStorage.getItem(TOKYO_LOOK_KEY) !== 'low'; } catch (_) {}
 const tokyoLook = { env: null, glow: null, glowMeshes: [], room: { value: 0.2 } };   // env = 映り込みの絵（WebGLRenderTarget）
+// この質感の仕組み（模様・映り込み・焼き込み）を使うエリアか
+function isTokyoLookArea(key = currentAreaKey) { return key === 'TOKYO_CITY' || key === 'KAWASAKI'; }
 function syncTokyoLookButton() {
   const btn = document.getElementById('tokyoLookBtn');
   if (btn) btn.textContent = tokyoLookHigh ? tx('drawer.tokyo_look_high') : tx('drawer.tokyo_look_low');
@@ -26,7 +28,7 @@ function setTokyoLookHigh(on) {
   try { localStorage.setItem(TOKYO_LOOK_KEY, tokyoLookHigh ? 'high' : 'low'); } catch (_) {}
   syncTokyoLookButton();
   // 東京を表示中なら作り直す（対人VS 中は次に開いたときから）
-  if (currentAreaKey === 'TOKYO_CITY' && !netMatch.active) { applyBattleAreaEnvironment('TOKYO_CITY'); resetAll(); }
+  if (isTokyoLookArea() && !netMatch.active) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
 }
 {
   const btn = document.getElementById('tokyoLookBtn');
@@ -44,7 +46,7 @@ const TOKYO_REGION = {
   signH: (i) => [512 + (i % 4) * 128, 832, 128, 64],                  // 横の看板 4 種
   misc: (i) => [512 + (i % 8) * 64, 896 + (i >> 3) * 64, 64, 64]      // 小物（TOKYO_MISC）
 };
-const TOKYO_MISC = { FLAT: 0, ROOF: 1, AC_TOP: 2, AC_SIDE: 3, DOOR: 4, TANK: 5, AWNING: 6, RAIL: 7, CONTAINER: 8, BARRIER: 9, GRATE: 10, BOARD: 11, STEEL: 12 };
+const TOKYO_MISC = { FLAT: 0, ROOF: 1, AC_TOP: 2, AC_SIDE: 3, DOOR: 4, TANK: 5, AWNING: 6, RAIL: 7, CONTAINER: 8, BARRIER: 9, GRATE: 10, BOARD: 11, STEEL: 12, PLATE: 13, PIPES: 14, LAMP: 15 };   // 13〜15 は工場用（川崎）
 const TOKYO_SIGN_COLORS = [['#8e1f1c', '#f3ead6'], ['#1d3f74', '#f4f0df'], ['#e4d9bd', '#4a2a18'], ['#1f5a3c', '#f4efd9'], ['#d8a21e', '#24180d'], ['#e9ece9', '#1b5a8a'], ['#23262b', '#e8c04a'], ['#e6e1d2', '#a3261f']];
 
 function tokyoCanvas(w, fill, h = w) {
@@ -204,6 +206,14 @@ function createTokyoAtlasSet(hi) {
   { const [X, Y] = cell(MI.GRATE); put(X, Y, P, P, { c: 'rgb(96,100,102)', h: 0.62, r: 0.5, m: 0.7 }); for (let q = 0; q < P; q += 4) { put(X + q, Y, 1, P, { c: 'rgb(48,50,52)', h: 0.4 }); if (q % 8 === 0) put(X, Y + q, P, 1, { c: 'rgb(48,50,52)', h: 0.4 }); } }
   { const [X, Y] = cell(MI.BOARD); put(X, Y, P, P, { c: 'rgb(230,230,230)', h: 0.6, r: 0.45, m: 0.3, t: 1 }); for (const [a, b, w, h, c] of [[5, 6, 24, 30, 'rgb(168,186,198)'], [33, 6, 26, 18, 'rgb(200,170,150)'], [33, 28, 26, 30, 'rgb(176,192,160)'], [5, 40, 24, 18, 'rgb(206,196,150)']]) put(X + a, Y + b, w, h, { c, h: 0.5, r: 0.2, e: c }); }
   { const [X, Y] = cell(MI.STEEL); put(X, Y, P, P, { c: 'rgb(88,92,96)', h: 0.6, r: 0.5, m: 0.7, t: 1 }); for (let q = 0; q < P; q += 16) put(X + q, Y, 2, P, { c: 'rgb(64,68,72)', h: 0.74 }); for (let q = 8; q < P; q += 24) put(X, Y + q, P, 2, { c: 'rgb(64,68,72)', h: 0.74 }); }
+  // 工場用: 溶接した鋼板（継ぎ目・錆のたれ）／並んだ配管／灯り（夕方と夜に光る）
+  { const [X, Y] = cell(MI.PLATE); put(X, Y, P, P, { c: 'rgb(232,232,228)', h: 0.6, r: 0.5, m: 0.35, t: 1 });
+    for (const q of [0, 21, 42]) put(X, Y + q, P, 1, { c: 'rgb(186,186,182)', h: 0.48 });
+    for (const [a, b] of [[0, 0], [32, 21], [12, 42], [48, 42]]) put(X + a, Y + b, 1, 21, { c: 'rgb(190,190,186)', h: 0.48 });
+    for (let i = 0; i < 7; i++) { const gx = X + 3 + tokyoRnd(i, 96) * 56, gy = Y + tokyoRnd(i, 97) * 30, g = col.createLinearGradient(0, gy, 0, gy + 30); g.addColorStop(0, 'rgba(120,66,34,0.42)'); g.addColorStop(1, 'rgba(120,66,34,0)'); col.fillStyle = g; col.fillRect(gx, gy, 2 + tokyoRnd(i, 98) * 3, 30); } }
+  { const [X, Y] = cell(MI.PIPES); put(X, Y, P, P, { c: 'rgb(60,62,64)', h: 0.3, r: 0.8, t: 1 });
+    for (let q = 0; q < 4; q++) { const y = Y + 2 + q * 16; put(X, y, P, 12, { c: 'rgb(236,236,232)', h: 0.62, r: 0.38, m: 0.5, t: 1 }); put(X, y + 3, P, 5, { c: 'rgb(255,255,255)', h: 0.86, t: 1, r: 0.3, m: 0.5 }); put(X, y + 10, P, 2, { c: 'rgb(170,170,166)', h: 0.5, r: 0.5, m: 0.5, t: 1 }); put(X + 20 + q * 9, y, 3, 12, { c: 'rgb(150,150,146)', h: 0.92, r: 0.5, m: 0.6, t: 1 }); } }
+  { const [X, Y] = cell(MI.LAMP); put(X, Y, P, P, { c: 'rgb(250,244,225)', h: 0.6, r: 0.4, e: 'rgb(255,236,190)' }); }
   return { map: tokyoTexture(col), lit: tokyoTexture(lit), normal: hi ? tokyoTexture(tokyoNormalFromHeight(hgt, 4.5)) : null, orm: hi ? tokyoTexture(orm) : null };
 }
 

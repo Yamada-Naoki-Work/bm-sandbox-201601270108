@@ -59,6 +59,11 @@ const DRONE_CONFIGS_BY_AREA = {
     { name: 'DRONE-T1', x: 0, z: -110 },
     { name: 'DRONE-T2', x: -80, z: 90 },
     { name: 'DRONE-T3', x: 80, z: -70 }
+  ],
+  KAWASAKI: [
+    { name: 'DRONE-K1', x: 0, z: -140 },
+    { name: 'DRONE-K2', x: -110, z: 0 },
+    { name: 'DRONE-K3', x: 110, z: 56 }
   ]
 };
 

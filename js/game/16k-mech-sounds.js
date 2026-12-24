@@ -20,7 +20,8 @@ const MECH_SOUND = {
 const ENV_SOUND = {
   TEST_ARENA: { space: 'HALL', wind: 0, city: 0, vent: 1, gap: [9, 20], events: [['ventKnock', 3, 0.35], ['metalCreak', 1, 0.3]] },
   VOXEL_CITY: { space: 'CITY', wind: 0.5, city: 0.8, vent: 0, gap: [6, 15], events: [['farBlast', 4, 0.5], ['farGun', 3, 1.3], ['metalCreak', 2, 0.3], ['rubble', 1, 0.3], ['siren', 0.6, 0.18]] },
-  TOKYO_CITY: { space: 'CITY', wind: 0.6, city: 0.65, vent: 0, gap: [4.5, 12], events: [['rubble', 4, 0.42], ['metalCreak', 4, 0.42], ['spark', 3, 0.35], ['farBlast', 3, 0.45], ['farGun', 2, 1.2], ['siren', 0.8, 0.18]] }
+  TOKYO_CITY: { space: 'CITY', wind: 0.6, city: 0.65, vent: 0, gap: [4.5, 12], events: [['rubble', 4, 0.42], ['metalCreak', 4, 0.42], ['spark', 3, 0.35], ['farBlast', 3, 0.45], ['farGun', 2, 1.2], ['siren', 0.8, 0.18]] },
+  KAWASAKI: { space: 'CITY', wind: 0.75, city: 0.5, vent: 0.45, gap: [4.5, 12], events: [['metalCreak', 5, 0.45], ['ventKnock', 3, 0.3], ['spark', 2, 0.3], ['rubble', 2, 0.35], ['farBlast', 3, 0.45], ['farGun', 2, 1.2], ['siren', 0.8, 0.18]] }
 };
 const ENV_WEATHER_WIND = { NIGHT: 0.8, DUSK: 1.0, DAY: 1.1 };   // 天候ごとの風の倍率（無い天候は 1）
 

@@ -181,7 +181,7 @@ function updateAreaButtonsUI() {
     areaTestBtn.style.borderColor = !isCity ? bmCss('sky-400') : '';
     areaTestBtn.style.color = !isCity ? bmCss('white') : '';
   }
-  for (const [btn, key] of [[areaCityBtn, 'VOXEL_CITY'], [areaTokyoBtn, 'TOKYO_CITY']]) {
+  for (const [btn, key] of [[areaCityBtn, 'VOXEL_CITY'], [areaTokyoBtn, 'TOKYO_CITY'], [areaKawasakiBtn, 'KAWASAKI']]) {
     if (!btn) continue;
     const on = currentAreaKey === key;
     btn.style.background = on ? bmRgba('amber-500', 0.28) : '';
@@ -200,6 +200,9 @@ function updateAreaButtonsUI() {
   }
   if (menuAreaTokyoBtn) {
     menuAreaTokyoBtn.classList.toggle('active', currentAreaKey === 'TOKYO_CITY');
+  }
+  if (menuAreaKawasakiBtn) {
+    menuAreaKawasakiBtn.classList.toggle('active', currentAreaKey === 'KAWASAKI');
   }
   updateWeatherButtonsUI();
 }
@@ -234,7 +237,7 @@ updateAreaButtonsUI();
 
 // opts.seed: 試合のシード（対人VS ではホストが配る値を渡す。省略時は新しく作る）
 // バトル開始時もカタパルト射出にするマップ（それ以外のマップは出撃地点の地上から始まる）
-const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY', 'TOKYO_CITY'];
+const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY', 'TOKYO_CITY', 'KAWASAKI'];
 
 function startMode(modeKey, opts = {}) {
   leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
@@ -308,6 +311,15 @@ for (const btn of [menuAreaTokyoBtn, areaTokyoBtn]) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     switchBattleArea('TOKYO_CITY');
+  });
+}
+
+for (const btn of [menuAreaKawasakiBtn, areaKawasakiBtn]) {
+  if (btn) btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    switchBattleArea('KAWASAKI');
   });
 }
 

@@ -16,6 +16,7 @@ const GAME_PARTS = [
   'js/game/02c-arena-voxel-city.js',
   'js/game/02e-arena-tokyo.js',
   'js/game/02f-tokyo-look.js',
+  'js/game/02g-arena-kawasaki.js',
   'js/game/02d-arena-environment.js',
   'js/game/03-range-visuals.js',
   'js/game/04-weapon-radial.js',

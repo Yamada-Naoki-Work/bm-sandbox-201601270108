@@ -5025,6 +5025,51 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 86. 川崎・工業地帯（02g-arena-kawasaki.js）: 形・当たり判定・運河・頭上の配管・敵の置き場所・射出・灯り・三角形の上限 ---
+  if (want('86')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'KAWASAKI' });
+    const r = await page.evaluate(() => {
+      const o = { area: currentAreaKey, circle: ARENA_CIRCLE, half: ARENA_HALF, tokyoHalf: BATTLE_AREAS.TOKYO_CITY.halfSize, weather: isWeatherArea(), label: BATTLE_AREAS.KAWASAKI.label };
+      applyEnemyOptions(false, 'ALL'); startMode('TEST', { seed: 3 }); __step(40);
+      o.obst = obstacles.length; o.waist = obstacles.filter((q) => q.isWaistHigh).length; o.over = obstacles.filter((q) => q.passUnder).length;
+      o.inside = obstacles.every((q) => Math.hypot(Math.abs(q.x) + q.halfW, Math.abs(q.z) + q.halfD) < ARENA_HALF + 2);
+      // 運河: 底は 3.2m 下、橋と斜路の上端は地面と同じ高さ。斜路は途中の高さ
+      const C = KAWA_CANAL;
+      o.canal = [getGroundHeightAt(-100, 168), getGroundHeightAt(0, 168), getGroundHeightAt(-54, 152.5), getGroundHeightAt(-54, 160.5), getGroundHeightAt(100, 140)];
+      // パイプラックの下は地面を歩け、上から降りると配管の上に乗る。タンクの上にも乗れる
+      const rk = KAWA_RACKS[0], T = KAWA_TANKS[0];
+      o.under = getSupportHeightAt(-40, rk[1], 0, 0, false, MESSIAH_SIZE); o.onRack = getSupportHeightAt(-40, rk[1], 12, 12, false, MESSIAH_SIZE); o.onTank = getSupportHeightAt(T[0], T[1], T[3] + 4, T[3] + 4, false, MESSIAH_SIZE); o.tankH = T[3];
+      o.ship = getSupportHeightAt(97, 168, 10, 10, false, MESSIAH_SIZE);
+      // 敵・ライバル機・出撃地点は障害物の中に無く、地面の上
+      const free = (x, z, r) => !obstacles.some((q) => !q.passUnder && Math.abs(x - q.x) < q.halfW + r && Math.abs(z - q.z) < q.halfD + r) && Math.abs(getGroundHeightAt(x, z)) < 0.01;
+      o.enemies = ENEMY_CONFIGS_BY_AREA.KAWASAKI.map((e) => free(e.x, e.z, MECH_RADIUS)); o.rival = free(RIVAL_SPAWN_BY_AREA.KAWASAKI.x, RIVAL_SPAWN_BY_AREA.KAWASAKI.z, MECH_RADIUS); o.spawn = free(BATTLE_AREAS.KAWASAKI.spawnX, BATTLE_AREAS.KAWASAKI.spawnZ, MECH_RADIUS);
+      o.count = enemies.length;
+      // 射出: どの射出点からも、障害物に当たらずに着地して止まる
+      o.launch = KAWA_LAUNCH_POINTS.map((P) => { const plan = planCatapultLaunch(P[0], P[1], P[2], P[3]); return plan && !plan.blocked; });
+      // 灯りは夜に点き、昼は消える。影の焼き込みと質感は東京と同じ仕組み
+      setCityWeather('DAY'); o.glowDay = tokyoLook.glowMeshes.some((m) => m.visible); setCityWeather('NIGHT'); o.glowNight = tokyoLook.glowMeshes.length > 0 && tokyoLook.glowMeshes.every((m) => m.visible); setCityWeather('DAY');
+      o.bake = tokyoBake.tex !== null && tokyoBakedShadowAt(T[0] - T[2] - 2, 0, T[1] - 3) > 0.7 && tokyoBakedShadowAt(0, 0, -60) < 0.1;
+      o.text = /fillText|strokeText/.test(String(createTokyoAtlasSet));
+      renderer.render(scene, camera); o.shaderOk = renderer.info.programs.every((q) => !q.diagnostics || q.diagnostics.runnable);
+      // 三角形（画面＋影。機体などは除く）
+      const sm = renderer.shadowMap, orig = sm.render.bind(sm); let shadow = 0;
+      sm.render = (l, sc, c) => { const b = renderer.info.render.triangles; orig(l, sc, c); shadow = renderer.info.render.triangles - b; };
+      const frame = () => { __step(1); renderer.render(scene, camera); return renderer.info.render.triangles + shadow; };
+      o.tris = Math.max(...[[0, 226, 0], [0, -226, 3.14], [226, 0, 1.57], [0, 0, 0], [-150, 100, 0]].map(([x, z, yaw]) => { mech.pos.set(x, getGroundHeightAt(x, z), z); mech.vel.set(0, 0, 0); mech.yaw = yaw; __step(20); const a = frame(); arenaGroup.visible = false; const b = frame(); arenaGroup.visible = true; return a - b; }));
+      sm.render = orig;
+      // 質感の切り替えと、ほかのエリアへの移動
+      setTokyoLookHigh(false); __step(3); o.low = currentAreaKey === 'KAWASAKI' && obstacles.length === o.obst; setTokyoLookHigh(true); __step(3);
+      switchBattleArea('TOKYO_CITY'); __step(3); o.toTokyo = obstacles.length > 300 && getTokyoBaseHeight(12, 40) > 0; switchBattleArea('KAWASAKI'); __step(3); o.back = obstacles.length === o.obst;
+      return o;
+    }).catch((e) => ({ err: String(e) }));
+    check('川崎: エリアが開く。東京と同じ広さの円形で、天候を使う。障害物は全部エリアの中', !r.err && r.area === 'KAWASAKI' && r.circle && r.half === r.tokyoHalf && r.weather && /川崎/.test(r.label) && r.obst > 120 && r.waist > 15 && r.over >= 15 && r.inside, r);
+    check('川崎: 運河の底は 3.2m 下、橋は地面の高さ、斜路で上がれる。配管の下を歩け、配管・タンク・船の甲板に乗れる', !r.err && Math.abs(r.canal[0] + 3.2) < 0.01 && r.canal[1] === 0 && r.canal[2] > -0.3 && r.canal[3] < -1 && r.canal[3] > -2.4 && r.canal[4] === 0 && Math.abs(r.under) < 0.01 && Math.abs(r.onRack - 8.2) < 0.01 && Math.abs(r.onTank - r.tankH) < 0.01 && Math.abs(r.ship - 3.4) < 0.01, r);
+    check('川崎: 敵 6 機・ライバル機・出撃地点は障害物の外の地面。どの射出点からも障害物に当たらない', !r.err && r.enemies.length === 6 && r.enemies.every(Boolean) && r.rival && r.spawn && r.count >= 6 && r.launch.every(Boolean), r);
+    check('川崎: 灯りは夜だけ点く。影は焼き込み。看板・模様に文字が無い。シェーダーは全部動く。三角形は上限の 15万以内', !r.err && !r.glowDay && r.glowNight && r.bake && !r.text && r.shaderOk && r.tris > 15000 && r.tris < 150000, r);
+    check('川崎: 質感の切り替えと、東京との行き来で作り直せる。ページ例外なし', !r.err && r.low && r.toTokyo && r.back && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

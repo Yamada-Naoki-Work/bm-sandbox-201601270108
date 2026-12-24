@@ -118,18 +118,30 @@ class TokyoMesher {
     this.poly(pts.slice().reverse().map(([z, y]) => [x0, y, z]), [-1, 0, 0], hex);
   }
   // 円柱（seg 角形。側面の法線はなめらか）。axis: 'y' = 立てる / 'x' = 横倒し（車輪）
-  cyl(x, y, z, r, len, seg, hex, axis = 'y', caps = true) {
+  //   region = 側面の模様（1 面ごとに 1 枚くり返す）
+  cyl(x, y, z, r, len, seg, hex, axis = 'y', caps = true, region = null) {
     const at = (a, t) => { const c = Math.cos(a) * r, s = Math.sin(a) * r; return axis === 'y' ? [[x + c, y + t, z - s], [c / r, 0, -s / r]] : [[x + t, y + c, z + s], [0, c / r, s / r]]; };
     _tkC.setHex(hex);
     for (let i = 0; i < seg; i++) {
       const b = this.pos.length / 3, a0 = i / seg * 6.2832, a1 = (i + 1) / seg * 6.2832;
-      for (const [a, t] of [[a0, -len / 2], [a1, -len / 2], [a1, len / 2], [a0, len / 2]]) { const [q, n] = at(a, t); this.pos.push(q[0], q[1], q[2]); this.nor.push(n[0], n[1], n[2]); this.uv.push(this.flat[0], this.flat[1]); this.col.push(_tkC.r, _tkC.g, _tkC.b); }
+      const ruv = region ? tokyoAtlasUV(...region) : null; let c = 0;
+      for (const [a, t] of [[a0, -len / 2], [a1, -len / 2], [a1, len / 2], [a0, len / 2]]) { const [q, n] = at(a, t), w = ruv ? ruv[c] : this.flat; c++; this.pos.push(q[0], q[1], q[2]); this.nor.push(n[0], n[1], n[2]); this.uv.push(w[0], w[1]); this.col.push(_tkC.r, _tkC.g, _tkC.b); }
       this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     }
     if (!caps) return;   // caps: true = 両端 / 1 = +側だけ / -1 = -側だけ
     const ring = Array.from({ length: seg }, (_, i) => i / seg * 6.2832);
     if (caps !== -1) this.poly(ring.map((a) => at(a, len / 2)[0]), axis === 'y' ? [0, 1, 0] : [1, 0, 0], hex);
     if (caps !== 1) this.poly(ring.slice().reverse().map((a) => at(a, -len / 2)[0]), axis === 'y' ? [0, -1, 0] : [-1, 0, 0], hex, 0.7);
+  }
+  // 球（横 segW・縦 segH 分割。法線はなめらか）。region = 模様（1 面ごとに 1 枚）
+  sphere(x, y, z, r, segW, segH, hex, region = null) {
+    const ruv = region ? tokyoAtlasUV(...region) : null, at = (a, b) => { const s = Math.sin(b), n = [Math.cos(a) * s, Math.cos(b), -Math.sin(a) * s]; return [[x + n[0] * r, y + n[1] * r, z + n[2] * r], n]; };
+    _tkC.setHex(hex);
+    for (let j = 0; j < segH; j++) for (let i = 0; i < segW; i++) {
+      const b = this.pos.length / 3, a0 = i / segW * 6.2832, a1 = (i + 1) / segW * 6.2832, b0 = (j + 1) / segH * Math.PI, b1 = j / segH * Math.PI, k = 0.72 + 0.28 * (1 - j / (segH - 1));
+      [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].forEach(([a, e], c) => { const [q, n] = at(a, e), w = ruv ? ruv[c] : this.flat; this.pos.push(q[0], q[1], q[2]); this.nor.push(n[0], n[1], n[2]); this.uv.push(w[0], w[1]); this.col.push(_tkC.r * k, _tkC.g * k, _tkC.b * k); });
+      this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+    }
   }
   // 中心と大きさ（と回転）で箱を足す
   //   region = 模様の中の位置（TOKYO_REGION。全部の面に同じ模様）、top = 上の面だけ別の模様
@@ -509,9 +521,9 @@ function buildTokyoGround(mats) {
   const lm = line.mesh(mats.line, false); lm.renderOrder = 1;
   con.mesh(mats.C.clone(), false);
 }
-function buildTokyoRubble(mats) {
+function buildTokyoRubble(mats, list = TOKYO_RUBBLE) {
   const M = new TokyoMesher();
-  TOKYO_RUBBLE.forEach((R, n) => {
+  list.forEach((R, n) => {
     // 山そのもの（高さの格子と同じ面）
     const r = Math.ceil(R[2]), H = (x, z) => tokyoRubbleHeight(R, x + 0.5, z + 0.5), base = getTokyoBaseHeight;
     for (let i = -r; i < r; i++) for (let k = -r; k < r; k++) {
@@ -532,7 +544,8 @@ function buildTokyoRubble(mats) {
   });
   M.mesh(mats.C.clone(), false);   // 瓦礫は影を落とさない（三角形の上限のため）
 }
-function getTokyoBaseHeight(x, z) { return isTokyoSidewalk(x, z) ? TOKYO_WALK_Y : 0; }
+let tokyoFlatBase = false;   // true = 歩道の無い平らな地面（川崎。02g-arena-kawasaki.js）
+function getTokyoBaseHeight(x, z) { return !tokyoFlatBase && isTokyoSidewalk(x, z) ? TOKYO_WALK_Y : 0; }
 
 const TOKYO_VEHICLE_SIZE = { car: [1.75, 4.4, 1.45], van: [1.9, 4.8, 2.0], bus: [2.5, 10.5, 3.1], truck: [2.3, 8, 3.0] };
 const TOKYO_CAR_COLORS = [0xd2d2d0, 0x26282b, 0x7d8286, 0x8c2a26, 0x2f4360, 0xbfb9a8];
@@ -730,19 +743,21 @@ function buildTokyoStreetFurniture(mats) {
   P.mesh(mats.paint.clone(), false);
   const wm = Wm.mesh(mats.wire, false); wm.receiveShadow = false;
 }
-function buildTokyoBarriers(mats) {
+// コンクリートの障害物 1 つ（腰高 1.8m。約 3m ごとに継ぎ目）
+function addTokyoBarrier(mats, x0, x1, z0, z1) {
   const BR = TOKYO_REGION.misc(TOKYO_MISC.BARRIER);
-  const add = (x0, x1, z0, z1) => {
-    const M = new TokyoMesher(), alongX = x1 - x0 > z1 - z0, n = Math.max(1, Math.round((alongX ? x1 - x0 : z1 - z0) / 3)), y = getTokyoBaseHeight((x0 + x1) / 2, (z0 + z1) / 2);
-    for (let i = 0; i < n; i++) {
-      const a = i / n, b = (i + 1) / n - 0.012;
-      if (alongX) { const X0 = x0 + (x1 - x0) * a, X1 = x0 + (x1 - x0) * b; M.box(X0, X1, y, y + 0.35, z0, z1, TOKYO_CONCRETE, TK_NB); M.boxT(X0, X1, y + 0.35, y + 1.8, z0 + 0.22, z1 - 0.22, BR, 0xffffff, null, TK_NB); }
-      else { const Z0 = z0 + (z1 - z0) * a, Z1 = z0 + (z1 - z0) * b; M.box(x0, x1, y, y + 0.35, Z0, Z1, TOKYO_CONCRETE, TK_NB); M.boxT(x0 + 0.22, x1 - 0.22, y + 0.35, y + 1.8, Z0, Z1, BR, 0xffffff, null, TK_NB); }
-    }
-    const mat = mats.B.clone();
-    M.mesh(mat, false);
-    addTokyoOccluder([addTokyoCollider(x0, x1, y, y + 1.8, z0, z1, { waist: true })], [mat]);
-  };
+  const M = new TokyoMesher(), alongX = x1 - x0 > z1 - z0, n = Math.max(1, Math.round((alongX ? x1 - x0 : z1 - z0) / 3)), y = getTokyoBaseHeight((x0 + x1) / 2, (z0 + z1) / 2);
+  for (let i = 0; i < n; i++) {
+    const a = i / n, b = (i + 1) / n - 0.012;
+    if (alongX) { const X0 = x0 + (x1 - x0) * a, X1 = x0 + (x1 - x0) * b; M.box(X0, X1, y, y + 0.35, z0, z1, TOKYO_CONCRETE, TK_NB); M.boxT(X0, X1, y + 0.35, y + 1.8, z0 + 0.22, z1 - 0.22, BR, 0xffffff, null, TK_NB); }
+    else { const Z0 = z0 + (z1 - z0) * a, Z1 = z0 + (z1 - z0) * b; M.box(x0, x1, y, y + 0.35, Z0, Z1, TOKYO_CONCRETE, TK_NB); M.boxT(x0 + 0.22, x1 - 0.22, y + 0.35, y + 1.8, Z0, Z1, BR, 0xffffff, null, TK_NB); }
+  }
+  const mat = mats.B.clone();
+  M.mesh(mat, false);
+  addTokyoOccluder([addTokyoCollider(x0, x1, y, y + 1.8, z0, z1, { waist: true })], [mat]);
+}
+function buildTokyoBarriers(mats) {
+  const add = (x0, x1, z0, z1) => addTokyoBarrier(mats, x0, x1, z0, z1);
   for (const [a, b, z] of TOKYO_BARRIERS_X) add(a, b, z - 0.4, z + 0.4);
   for (const [x, a, b] of TOKYO_BARRIERS_Z) add(x - 0.4, x + 0.4, a, b);
   // 陥没の中に残った地下鉄の柱（坂に重なる所は除く）
@@ -849,6 +864,7 @@ function buildTokyoCityArena() {
   const cfg = BATTLE_AREAS.TOKYO_CITY;
   ARENA_HALF = cfg.halfSize;
   ARENA_CIRCLE = true;
+  tokyoFlatBase = false;
   clearAreaProps();
   getTokyoLots();   // 敷地と瓦礫の位置を先に決める
   buildTokyoTerrain(cfg.halfSize);

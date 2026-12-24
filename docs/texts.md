@@ -417,6 +417,9 @@
 | area.tokyo.label | 東京・繁華街（試作） | Tokyo Downtown (prototype) |
 | area.tokyo.short | 東京 | Tokyo |
 | area.tokyo.btn | 東京（試作） | Tokyo (prototype) |
+| area.kawasaki.label | 川崎・工業地帯（試作） | Kawasaki Industrial Zone (prototype) |
+| area.kawasaki.short | 川崎 | Kawasaki |
+| area.kawasaki.btn | 川崎（試作） | Kawasaki (prototype) |
 | area.quick_btn | 🗺 エリア: {area} | 🗺 Area: {area} |
 | area.select | バトルエリア選択 | Battle area |
 | fb.area_switch_city | バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル) | Battle area changed: Battle City (5x wide, 1.2 m high-detail voxels) |

@@ -71,6 +71,7 @@ js/game/02b-arena-obstacles.js    障害物生成・外壁・テストアリー�
 js/game/02c-arena-voxel-city.js   ボクセル市街地（地形生成・テクスチャ・レイキャスト）
 js/game/02e-arena-tokyo.js        東京・繁華街の雑居ビル街（半壊。試作）。街区と階数の決まり・ビル・陥没・瓦礫・壊れる小物（車・街灯）
 js/game/02f-tokyo-look.js         東京ステージの質感。模様（色・凹凸・つや・発光）・映り込み・材質・質感の設定（高／低）。看板に文字は入れない
+js/game/02g-arena-kawasaki.js     川崎・臨海の工業地帯（半壊。試作）。タンク・パイプラック・蒸留塔・煙突・クレーン・運河と貨物船。形と質感の仕組みは東京と共通
 js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
 js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築

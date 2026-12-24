@@ -1,3 +1,13 @@
+Ver.1.02.00360.20261224_21-48-51
+- New battle area: Kawasaki industrial zone (prototype). Same size as the Tokyo stage (492 m circle). Main menu and Settings > Battle: "Kawasaki (prototype)", or ?area=kawasaki.
+  - js/game/02g-arena-kawasaki.js. Layout tables (KAWA_*) at the top of the file. Meshes, materials, baked shadows and breakable props reuse the Tokyo stage code (02e / 02f).
+  - North: storage tanks (one burnt out) with waist-high dikes. Centre: pipe racks you can walk under and stand on (one span collapsed), distillation towers, a furnace, sheds, a control building, spherical tanks, a red-and-white chimney, a flare stack with a live flame. South: warehouses, a container yard, a quay crane straddling the road, a canal 3.2 m deep with a bridge, two slipways, a pipe bridge and a moored cargo ship whose deck can be reached, plus a fallen chimney you can climb.
+  - Lights on the equipment come on at dusk and night. Weather (day / dusk / night) is shared with the city maps. No lettering or real company names anywhere.
+  - Six ground enemies, three drones, a rival spawn and six catapult launch points along the roads.
+  - Map triangles per frame: about 20k (limit 150k).
+  - Shared helpers: TokyoMesher.cyl takes a texture region, new TokyoMesher.sphere, addTokyoBarrier, buildTokyoRubble(mats, list), three new texture cells (steel plate, pipe bundle, lamp). "Tokyo detail: High / Low" applies to this map too.
+  - Smoke test item 86.
+
 Ver.1.02.00359.20261224_21-45-19
 - Cover: the waiting pose is back to the one from 00356 (side-on to the cover, very low). The shooting pose from 00357 is kept.
 

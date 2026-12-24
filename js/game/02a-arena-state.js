@@ -74,17 +74,34 @@ const BATTLE_AREAS = {
     get launchPoints() { return TOKYO_LAUNCH_POINTS; },   // カタパルト射出は道路の端から（14-simulation.js の catapultLaunch）
     spawnX: 0,
     spawnZ: 226
+  },
+  // 川崎・臨海の工業地帯（半壊）。試作中のステージ（02g-arena-kawasaki.js）。広さは東京と同じ。天候は市街地と共通
+  KAWASAKI: {
+    id: 'KAWASAKI',
+    get label() { return tx('area.kawasaki.label'); },
+    get shortLabel() { return tx('area.kawasaki.short'); },
+    halfSize: 246,
+    get bgHex() { return getCityWeather().bgHex; },
+    get fogDensity() { return getCityWeather().fogDensity; },
+    get hemiSky() { return getCityWeather().hemiSky; },
+    get hemiGround() { return getCityWeather().hemiGround; },
+    get hemiIntensity() { return getCityWeather().hemiIntensity; },
+    get dirColor() { return getCityWeather().dirColor; },
+    get dirIntensity() { return getCityWeather().dirIntensity; },
+    get launchPoints() { return KAWA_LAUNCH_POINTS; },   // カタパルト射出は道路の端から
+    spawnX: 0,
+    spawnZ: 226
   }
 };
 // 天候（CITY_WEATHERS）を使うエリアか
-function isWeatherArea(key = currentAreaKey) { return key === 'VOXEL_CITY' || key === 'TOKYO_CITY'; }
+function isWeatherArea(key = currentAreaKey) { return key === 'VOXEL_CITY' || key === 'TOKYO_CITY' || key === 'KAWASAKI'; }
 
 // 起動したときのバトルエリア（既定は市街地）。開発・テスト用に URL の ?area=TEST_ARENA（または test / city / tokyo）で変えられる
 const DEFAULT_BATTLE_AREA = 'VOXEL_CITY';
 function getBootAreaKey() {
   try {
     const q = (new URLSearchParams(window.location.search).get('area') || '').trim();
-    const key = { test: 'TEST_ARENA', city: 'VOXEL_CITY', tokyo: 'TOKYO_CITY' }[q.toLowerCase()] || q.toUpperCase();
+    const key = { test: 'TEST_ARENA', city: 'VOXEL_CITY', tokyo: 'TOKYO_CITY', kawasaki: 'KAWASAKI' }[q.toLowerCase()] || q.toUpperCase();
     if (BATTLE_AREAS[key]) return key;
   } catch (_) {}
   return DEFAULT_BATTLE_AREA;
