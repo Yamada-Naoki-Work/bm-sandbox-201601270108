@@ -61,6 +61,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
     }
     sentDirs.push(dir);
     spawnProjectile(muzzle, dir, weapon.bulletSpeed, dmgPerPellet, weapon.color, isLocal, shooter.pos, impactPerPellet, weapon.maxRange, getCoverIgnoreObstacle(shooter));
+    showProjectileFromBack(projectiles[projectiles.length - 1], armKey, shooter, target);   // 背部の武器: 見た目だけ砲口から出す（05l）
     if (!isLocal) projectiles[projectiles.length - 1].attack = { mech: shooter, weapon: weapon.code };   // 撃破されたときの「とどめの武器」
     if (replay && replay.lead > 0) advanceProjectileForLead(projectiles[projectiles.length - 1], replay.lead);
   }
@@ -231,7 +232,7 @@ function drawArmShotLine(armKey, weapon, target, targetCore, dist, line, mat) {
   const path = computeShotPath(armKey, weapon, target, mech);
   line.visible = Boolean(path && path.points.length >= 2);
   if (!line.visible) return;
-  line.geometry.setFromPoints(path.points);
+  line.geometry.setFromPoints(shiftPathToBack(path.points, armKey, mech));
   mat.opacity = path.clear ? PRED_LINE_OPACITY : PRED_LINE_BLOCKED_OPACITY;
 }
 
@@ -946,9 +947,9 @@ function updateProjectiles(dt) {
     if (!remove) {
       p.pos.set(nextX, nextY, nextZ);
       // 曳光弾は飛ぶ向き（落ちていく向き）に合わせて傾ける（11-combat.js の updateTracerMesh）
-      updateTracerMesh(p.mesh, p.pos, p.vel);
+      updateTracerMesh(p.mesh, getShownProjectilePos(p), p.vel);
       if (p.trail) {
-        appendVaporTrailPoint(p.trail, p.pos, true);
+        appendVaporTrailPoint(p.trail, getShownProjectilePos(p), true);
       }
       if (
         p.life <= 0 ||

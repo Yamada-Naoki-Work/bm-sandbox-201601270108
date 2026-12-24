@@ -153,7 +153,7 @@ function clearViewerFx() {
   frictionFlashCursor = frictionDustCursor = blastDustCursor = muzzleFlashCursor = 0;   // 枠の使う順（＝重なり順）も毎回同じにする
   for (const b of sonicBooms) { b.active = false; b.t = 0; b.group.visible = false; }
   slashEffectTimer = 0; slashArcMesh.visible = false; slashArcMech = null;
-  clearBladeTrails();
+  clearBladeTrails(); clearShellCasings();
   floatingLabels.length = hitIndicators.length = 0;
   if (F.m) disposeMechShieldFx(F.m);
   F.m = null; F.trailSet = null; F.step = null; F.count = 0;

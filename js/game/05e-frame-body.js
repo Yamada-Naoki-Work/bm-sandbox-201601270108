@@ -112,7 +112,7 @@ function createFrameBody(palette, copy = false, style = 'FRAME') {
   // カメラの光（頭部カメラ・手首の主レンズ）
   const lens = (bone, n) => getGlowPoint(node[bone], getFrameBonePoints(mesh.geometry, meta.bones.indexOf(bone), n), n);
   const glowFx = createFrameGlow({ eye: lens('head', new THREE.Vector3(0, 0, -1)), l: lens('wristcam_l', FRAME_CAM_AXIS.l), r: lens('wristcam_r', FRAME_CAM_AXIS.r) }, glow);
-  return { root, node, links, mesh, tip, glow: glowFx, guns: attachDesignWeapons(node, gunLift), thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+  return { root, node, links, mesh, tip, glow: glowFx, guns: attachDesignWeapons(node, gunLift), back: attachBackWeapons(node, style), thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
 }
 // 関節に付いた光る面の点。n の向きにいちばん前の束だけ（下の小さいレンズは除く）
 function getFrameBonePoints(g, bone, n) {
@@ -158,8 +158,8 @@ function syncFrameParts(rig) {
   if (rig.leftBladeMesh) rig.leftBladeMesh.layers.set(getBladeGun(rig, rig.frame.m, 'l') ? FRAME_HIDDEN_LAYER : 0);
   if (rig.rightBladeMesh) rig.rightBladeMesh.layers.set(getBladeGun(rig, rig.frame.m, 'r') ? FRAME_HIDDEN_LAYER : 0);
   const N = rig.frame.node, set = (n, on) => { if (N[n]) N[n].scale.setScalar(on ? 1 : 1e-4); };
-  set('w_lowerarm_l', (!rig.leftGunMesh || rig.leftGunMesh.visible) && !getFrameGun(rig.frame, 'l', rig.frame.m));
-  set('w_lowerarm_r', (!rig.rightGunMesh || rig.rightGunMesh.visible) && !getFrameGun(rig.frame, 'r', rig.frame.m));
+  set('w_lowerarm_l', (!rig.leftGunMesh || rig.leftGunMesh.visible) && !getFrameGun(rig.frame, 'l', rig.frame.m) && !isBackArm(rig.frame, 'l', rig.frame.m));
+  set('w_lowerarm_r', (!rig.rightGunMesh || rig.rightGunMesh.visible) && !getFrameGun(rig.frame, 'r', rig.frame.m) && !isBackArm(rig.frame, 'r', rig.frame.m));
 }
 
 const _fl = { p: new THREE.Vector3(), q: new THREE.Vector3(), d: new THREE.Vector3(), r: new THREE.Quaternion(), r2: new THREE.Quaternion(), s: new THREE.Vector3(), w: new THREE.Quaternion(), wi: new THREE.Quaternion() };

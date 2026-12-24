@@ -1,3 +1,11 @@
+Ver.1.02.00366.20261224_22-53-35
+- ATR-99 anti-tank heavy rifle: added its own model, mounted on the right back mount of the player, the rival and the versus opponent (both frames).
+  - Folded on the back until selected. Selecting it raises the turret, swings the barrel forward and extends the breech; swapping away folds it again.
+  - The barrel slides out 90 cm as aiming progresses. Firing recoils the breech and barrel, opens the top hatch and ejects a shell casing.
+  - The turret stays level regardless of the body lean, and tilts only toward targets above or below.
+  - Tracer and aim line are drawn from the muzzle. Weapon stats, actual shot origin and hit detection are unchanged.
+- Model viewer: added "Weapon ATR-99" with a deploy / fire / stow motion.
+
 Ver.1.02.00365.20261224_22-41-12
 - Slide into cover, with sharper timing: the mech drops into the slide at once and stretches out low while it is fast, raises its body slightly as it slows down, slams its shoulder into the cover and crumples for a moment, then settles into the waiting pose.
 - Fix: when the mech crouched extremely low, the leg solver could push the body far below the ground for a moment, so the mech disappeared. The hips now have a lower limit.

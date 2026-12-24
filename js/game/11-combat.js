@@ -792,7 +792,7 @@ function advanceProjectileForLead(p, lead) {
   if (!p || !(lead > 0)) return;
   p.pos.addScaledVector(p.vel, lead);
   p.life -= lead;
-  updateTracerMesh(p.mesh, p.pos, p.vel);
+  updateTracerMesh(p.mesh, getShownProjectilePos(p), p.vel);
 }
 
 // lockRange: 最大ロック可能距離（m）。発射地点からこの距離までは重力が緩和される

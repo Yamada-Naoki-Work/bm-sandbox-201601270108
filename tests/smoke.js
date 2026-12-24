@@ -4897,6 +4897,54 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 89. 背部の重ライフル ATR-99（05l）: 選ぶまで畳む → 開く → 照準合わせで砲身が伸びる → 撃つと後退・薬莢 → 持ち替えで畳む ---
+  if (want('89')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const run = (style) => {
+        const o = {};
+        switchPlayerFrameStyle(style);
+        startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'RIVAL_ONLY'); startMode('TEST', { seed: 5 }); window.__step(20); enemyAttackEnabled = false; autoFire = true;
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); window.__step(60);
+        const B = playerRig.frame, W = B.back.ATR, e = enemies.find((q) => q.mech), bar = W.meshes.bar, dir = () => new THREE.Vector3(0, 0, -1).transformDirection(W.gimbal.matrixWorld);
+        o.stow = [W.open, W.ext, B.guns.r.AR.mesh.visible, W.meshes.tur.visible];
+        e.netControlled = true; mech.pos.set(60, 0, 40); mech.vel.set(0, 0, 0); mech.yaw = 0; e.pos.set(60, 0, 0); e.mech.vel.set(0, 0, 0); e.hp = e.maxHp = 1e6;
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'ATR' }); window.__step(1); resetLockState(e); window.__step(60);
+        W.gimbal.updateWorldMatrix(true, true);
+        o.open = [W.open, Math.asin(dir().y) * 57.3, B.guns.r.AR.mesh.visible, B.node.w_lowerarm_r.scale.x < 0.01];
+        o.ext = []; let fired = null, n = 0, miss = 9, rec = 0, tail = W.meshes.tail.position.z, casing = 0;
+        const shots0 = projectiles.length;
+        for (let i = 0; i < 400 && fired === null; i++) {
+          if (i % 40 === 0) o.ext.push(+W.ext.toFixed(2));
+          window.__step(1);
+          if (W.shot < 0.05) { fired = i; o.atShot = W.ext; const p = projectiles.find((q) => q.shown); miss = p ? p.mesh.position.distanceTo(p.pos) : -1; o.origin = p ? p.origin.distanceTo(getArmMuzzleWorldPos('RIGHT')) : -1; }
+        }
+        for (let i = 0; i < 60; i++) { window.__step(1); rec = Math.max(rec, W.meshes.tail.position.z - tail); casing = Math.max(casing, shellCasings.filter((c) => c.life > 0).length ? shellCasings[0].mesh.position.y : 0); }
+        o.fire = { fired, miss, rec, casing, back: W.meshes.tail.position.z - tail, hit: e.hp < 1e6 };
+        window.__step(200); o.casingGone = shellCasings.every((c) => c.life <= 0 || c.mesh.position.y < 9);
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'SG' }); window.__step(70);
+        o.again = [W.open, W.ext, B.guns.r.SG.mesh.visible];
+        return o;
+      };
+      const out = { a: run('FRAME'), b: run('HRAESVELGR') };
+      applyMechPaint(playerRig, 'self', [0xff0000, 0xff0000, 0xff0000, 0xff0000, 0x0000ff, 0xff0000]);
+      const g = playerRig.frame.back.ATR.meshes.tur.geometry; out.paint = [g !== getBackWeaponGeometry('ATR').userData.parts.tur, Array.from(g.index.array).some((i) => g.attributes.color.getX(i) === 0 && g.attributes.color.getZ(i) > 150)];
+      applyMechPaint(playerRig, 'self', null); out.unpaint = playerRig.frame.back.ATR.meshes.tur.geometry === getBackWeaponGeometry('ATR').userData.parts.tur;
+      openModelViewer(); setViewerModel('DESIGN_WEAPON_ATR'); setViewerMotion('W_DEPLOY'); out.viewer = [modelViewer.model.key, modelViewer.motion.key];
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    for (const k of ['a', 'b']) {
+      const q = r[k] || {}, n = k === 'a' ? '内部フレーム' : 'フレースヴェルグ';
+      check(`重ライフル（${n}）: 選ぶまで背中に畳んで見えている → 選ぶと開いて水平になり、右腕は空く`, !r.err && q.stow.join() === '0,0,true,true' && q.open[0] === 1 && Math.abs(q.open[1]) < 6 && !q.open[2] && q.open[3], r);
+      check(`重ライフル（${n}）: 照準合わせ中に砲身が伸び続け、撃つときは伸びきっている`, !r.err && q.fire.fired !== null && q.ext.every((v, i) => !i || v >= q.ext[i - 1]) && q.ext[0] < 0.5 && q.atShot > 0.99, q);
+      check(`重ライフル（${n}）: 撃つと砲尾が 0.35m 下がって戻り、薬莢が上へ飛ぶ。弾は見た目だけ砲口から出て、本当の出る位置は変わらない`, !r.err && Math.abs(q.fire.rec - 0.35) < 0.02 && Math.abs(q.fire.back) < 0.03 && q.fire.casing > 3.5 && q.fire.miss > 0.6 && q.fire.miss < 2.6 && q.origin < 0.6 && q.fire.hit, q);
+      check(`重ライフル（${n}）: 持ち替えると縮めて畳む`, !r.err && q.again.join() === '0,0,true', q);
+    }
+    check('重ライフル: 機体カラーで塗れて、標準に戻せる。ビューワーで見られる', !r.err && r.paint.join() === 'true,true' && r.unpaint && r.viewer.join() === 'DESIGN_WEAPON_ATR,W_DEPLOY', r);
+    check('重ライフル: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

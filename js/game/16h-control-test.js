@@ -146,9 +146,9 @@ function buildControlTestBody(model) {
     tip[s] = getFrontCenter(pts, FRAME_AIM_AXIS[s]);
   }
   // 武器のモデル（05i。腕の先を調べたあとで付ける）。装備中のものだけを 05f の syncFrameGuns が出す
-  const guns = model.equip ? attachDesignWeapons(node) : null;
+  const guns = model.equip ? attachDesignWeapons(node) : null, back = model.equip ? attachBackWeapons(node, 'HRAESVELGR') : null;
   D.root.scale.setScalar(FRAME_SCALE);
-  return { root: D.root, node, design: D, glow: D.glow, tip, guns, thr: FRAME_BODY_DATA.meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, keepAnchor: model.parts.includes(0), jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+  return { root: D.root, node, design: D, glow: D.glow, tip, guns, back, thr: FRAME_BODY_DATA.meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, keepAnchor: model.parts.includes(0), jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
 }
 function disposeControlTestBody() {
   const C = controlTest;

@@ -5,6 +5,7 @@
 //  - 座標: x=幅、y=上（マウントの面が 0、弾倉は −）、z=前が −、実寸 m。前腕への付き方 slots は左腕の値で、右腕は左右を反転する
 //  - 試合の機体（05e）・操作テストの設計中のモデル（16h）・ビューワー（16g・16i）が同じものを使う
 //  - 1つの腕に出すのは、いま装備している武器だけ（前腕の下のマウント）。モデルがまだ無い武器では、試合の機体は仮の銃を出す
+//  - 背部に付く武器（ATR）は 05l-back-weapon.js
 //  - 武器を足すとき: データを置いて GAME_PARTS と DESIGN_WEAPONS に1行ずつ足す
 // 主な定義: DESIGN_WEAPONS, buildDesignWeapon, attachDesignWeapon, attachDesignWeapons, kickDesignWeapon
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -25,10 +26,9 @@ const WEAPON_KICK_RATE = 22;      // 戻る速さ（1/秒）
 const designWeaponGeo = new Map();
 let designWeaponMat = null;
 
-// 形は1つだけ作り、全部の機体で使い回す
-function getDesignWeaponGeometry(key) {
-  if (designWeaponGeo.has(key)) return designWeaponGeo.get(key);
-  const f = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], s = atob(f.bin), b = new Uint8Array(s.length);
+// データ1つを、頂点・色・塗り替え用の情報（userData.tone）・索引にする（背部の武器 05l も使う）
+function readDesignWeaponGeometry(file) {
+  const f = window.BM_MODEL_FILES[file], s = atob(f.bin), b = new Uint8Array(s.length);
   for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
   f.bin = null;
   const { meta } = f, buf = b.buffer, n = meta.nv;
@@ -44,9 +44,16 @@ function getDesignWeaponGeometry(key) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
   g.userData.tone = tone;
-  const ix = new Uint16Array(buf, n * 8, meta.ni), mv = meta.move;
-  g.setIndex(new THREE.BufferAttribute(mv ? ix.subarray(0, mv[0]) : ix, 1));
-  if (mv) {      // 動く部品（パイルバンカーの杭・ブレードの刀身）は、同じ頂点を使う別の形にする
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, n * 8, meta.ni), 1));
+  return g;
+}
+// 形は1つだけ作り、全部の機体で使い回す
+function getDesignWeaponGeometry(key) {
+  if (designWeaponGeo.has(key)) return designWeaponGeo.get(key);
+  const g = readDesignWeaponGeometry(DESIGN_WEAPONS[key].file), ix = g.index.array, mv = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.move;
+  if (mv) {
+    g.setIndex(new THREE.BufferAttribute(ix.subarray(0, mv[0]), 1));
+    // 動く部品（パイルバンカーの杭・ブレードの刀身）は、同じ頂点を使う別の形にする
     const q = new THREE.BufferGeometry();
     q.setAttribute('position', g.attributes.position); q.setAttribute('color', g.attributes.color);
     q.setIndex(new THREE.BufferAttribute(ix.subarray(mv[0], mv[0] + mv[1]), 1));
@@ -55,12 +62,15 @@ function getDesignWeaponGeometry(key) {
   designWeaponGeo.set(key, g);
   return g;
 }
-function buildDesignWeapon(key) {
+function getDesignWeaponMaterial() {
   if (!designWeaponMat) {
     designWeaponMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, metalness: 0.3 });
     lightFrameMaterial(designWeaponMat, createGlowUniforms(0), bmHex('sky-300'), 0.62, 0.2);   // 機体と同じく、夜の市街地でも形が分かるように少し光らせる
   }
-  const mesh = new THREE.Mesh(getDesignWeaponGeometry(key), designWeaponMat);
+  return designWeaponMat;
+}
+function buildDesignWeapon(key) {
+  const mesh = new THREE.Mesh(getDesignWeaponGeometry(key), getDesignWeaponMaterial());
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'weapon_' + key.toLowerCase();
   if (mesh.geometry.userData.move) {

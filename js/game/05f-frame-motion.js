@@ -403,6 +403,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   const phf = elev + bodyPitch - FRAME_AIM_TILT, yawTo = fWrap(Math.atan2(-mo.aimDir.x, -mo.aimDir.z) * FDEG - mo.yaw * FDEG) - twistNow;
   for (const [a, s] of [['L', 1], ['R', -1]]) {
     const i = FC[a + 'a0'], out = s * yawTo;
+    if (isBackArm(rig.frame, a.toLowerCase(), m)) continue;      // 背部の武器を使う腕は、構えない
     T[i] += (THREE.MathUtils.clamp(20 + out * 0.5, -10, 60) - T[i]) * aim;
     T[i + 1] += (phf - 16 - T[i + 1]) * aim;
     T[i + 2] += (out - 2 - T[i + 2]) * aim;
@@ -411,7 +412,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   // ---- 狙っていないとき: 武器の形が見えるよう、肘から先を外へ開いて持つ（斬っている腕は除く）
   const CR = FRAME_CARRY, cw = Math.max(cover, C.app * 0.85), turnTo = yawTo * (1 - cw), phc = CR.elev + bodyPitch - FRAME_AIM_TILT;
   for (const [a, s] of [['L', 1], ['R', -1]]) {
-    const i = FC[a + 'a0'], k = CR.keep * (1 - aim) * (mo.slash && mo.slash.right === (a === 'R') ? 1 - slash : 1);
+    const i = FC[a + 'a0'], k = CR.keep * (isBackArm(rig.frame, a.toLowerCase(), m) ? 1 : 1 - aim) * (mo.slash && mo.slash.right === (a === 'R') ? 1 - slash : 1);
     const wall = cw * (s === C.side ? 1 : 0), open = CR.out * (1 - (1 - CR.cover) * cw) - (14 + FRAME_COVER.twist * far) * wall;      // 壁側の腕は体に付け、上体をひねっても銃を壁に入れない
     T[i] += (CR.upOut * (1 - wall) - T[i]) * k;
     T[i + 1] += (phc - CR.up - T[i + 1]) * k;
@@ -421,7 +422,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   // ---- カバー中の射撃: 撃つ腕だけを遮蔽の上へ出す（最後の向きは aimFrameArms で合わせる）
   if (cover > 0.01) for (const [a, s] of [['L', 1], ['R', -1]]) {
     const i = FC[a + 'a0'], k = C[a] * cover, near = s === C.side, out = s * yawTo;
-    if (k < 0.001) continue;
+    if (k < 0.001 || isBackArm(rig.frame, a.toLowerCase(), m)) continue;
     T[i] += ((near ? 62 : -24) - T[i]) * k; T[i + 1] += ((near ? 72 : 82) - T[i + 1]) * k;
     T[i + 2] += (THREE.MathUtils.clamp(out, -75, 118) - T[i + 2]) * k; T[i + 3] += (elev - FRAME_AIM_TILT + bodyPitch * Math.cos(yawTo / FDEG) + 6 - T[i + 3]) * k;
   }
@@ -437,7 +438,8 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   // ---- 反動: 腕が跳ね上がり、肩と腰が後ろへ持っていかれる
   for (const [a, s, rc] of [['L', 1, m.leftRecoil || 0], ['R', -1, m.rightRecoil || 0]]) if (rc > 0.01) {
     const k = Math.min(1.1, rc) ** 1.4;
-    fAdd(T, a + 'a3', 24 * k); fAdd(T, a + 'a1', 15 * k); fAdd(T, a + 'a0', 7 * k); fAdd(T, 'twist', s * 8 * k); fAdd(T, 'py', 0.030 * k); fAdd(T, 'lean', -5 * k); fAdd(T, 'pz', -0.012 * k);
+    if (!isBackArm(rig.frame, a.toLowerCase(), m)) { fAdd(T, a + 'a3', 24 * k); fAdd(T, a + 'a1', 15 * k); fAdd(T, a + 'a0', 7 * k); }
+    fAdd(T, 'twist', s * 8 * k); fAdd(T, 'py', 0.030 * k); fAdd(T, 'lean', -5 * k); fAdd(T, 'pz', -0.012 * k);
   }
   // ---- 被弾: 弾の進む向きへよろめく
   const H = m.frameHit;
@@ -559,6 +561,7 @@ function updateFrameBody(rig, m, dt) {
   finishFrameBody(rig, m, getAnchorVisual(m));
   updateFrameGlow(B, m, dt);
   if (B.guns) syncFrameGuns(B, m, dt);
+  if (B.back) updateBackWeapon(B, m, dt);
 }
 
 // mo.p の値から関節を決めて、機体の場所に置く
@@ -651,7 +654,7 @@ function aimFrameArms(rig, m, w) {
   const B = rig.frame, mo = B.mo;
   for (const [s, rc] of [['l', m.leftRecoil || 0], ['r', m.rightRecoil || 0]]) {
     const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], th = mo.thrust && mo.slash && mo.slash.right === (s === 'r') ? mo.thrust : 0, cv = mo.cv.w * mo.cv[s.toUpperCase()], turn = cv > w ? arm : up, k = Math.max(th, cv * (1 - Math.min(0.5, rc * 0.7)), w * (1 - Math.min(0.85, rc * 1.4)));     // 反動のあいだは、跳ね上がりを残す
-    if (k < 0.01) continue;
+    if (k < 0.01 || (!th && isBackArm(B, s, m))) continue;
     const gun = getFrameGun(B, s, m);
     if (cv > 0.01 && gun) {      // 高い壁の上から出すときは、前腕を裏返して、下に付いた銃を壁の上へ乗せる
       const roll = Math.PI * fSmooth((mo.cv.top - 1.0) / 0.4) * cv * (s === 'l' ? -1 : 1);
@@ -805,6 +808,7 @@ function updateFrameWreck(rig, m, t, side) {
 function getFrameGunTipWorld(rig, armKey, out = new THREE.Vector3()) {
   const s = armKey === 'LEFT' ? 'l' : 'r', B = rig && rig.frame;
   if (!B || !B.tip) return null;
-  const g = B.m ? getFrameGun(B, s, B.m) : null;
+  const g = B.m ? getFrameGun(B, s, B.m) : null, back = B.m ? getBackWeapon(B, s, B.m) : null;
+  if (back) return getBackMuzzle(back, out);
   return B.node['lowerarm_' + s].localToWorld(out.copy(g ? g.muzzle : B.tip[s]));
 }

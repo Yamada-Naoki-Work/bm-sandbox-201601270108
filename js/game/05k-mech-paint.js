@@ -44,6 +44,14 @@ function getPaintedGeometry(base, key, colors) {
       q.setAttribute('position', g.attributes.position); q.setAttribute('color', g.attributes.color);
       q.setIndex(base.userData.move.index);
     }
+    if (base.userData.parts) {      // 部品がいくつもある武器（05l）
+      g.userData.parts = {};
+      for (const n in base.userData.parts) {
+        const b = base.userData.parts[n], q = g.userData.parts[n] = new THREE.BufferGeometry();
+        q.setAttribute('position', g.attributes.position); q.setAttribute('color', g.attributes.color); q.setIndex(b.index);
+        q.boundingBox = b.boundingBox; q.boundingSphere = b.boundingSphere;
+      }
+    }
     paintedGeo.set(key, g);
   }
   const a = g.attributes.color, col = a.array, r = colors.map((c) => (c >> 16) & 255), gr = colors.map((c) => (c >> 8) & 255), b = colors.map((c) => c & 255);
@@ -62,6 +70,10 @@ function applyMechPaint(rig, slot, paint, palette = PLAYER_PALETTES[rig && rig.s
     const wb = getDesignWeaponGeometry(w.key), g = paint ? getPaintedGeometry(wb, `${slot}:${w.key}`, getPaintedWeaponColors(paint)) : wb;
     w.mesh.geometry = g;
     if (w.mesh.userData.pile) w.mesh.userData.pile.geometry = g.userData.move;
+  }
+  for (const w of Object.values(B.back || {})) {      // 背部の武器（05l）: 部品ごとに分かれている。光る部分はそのまま
+    const wb = getBackWeaponGeometry(w.key), P = (paint ? getPaintedGeometry(wb, `${slot}:${w.key}`, getPaintedWeaponColors(paint)) : wb).userData.parts;
+    for (const n in w.meshes) w.meshes[n].geometry = P[n];
   }
   setFrameGlowColor(rig, paint ? paint[5] : palette.glow === undefined ? palette.visor : palette.glow);
   return true;

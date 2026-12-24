@@ -1349,6 +1349,7 @@ function updateSimulation(dt, elapsedSec) {
   updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
   updateIdolCalls();         // 相棒の通話（16j-idol-calls.js）
   updateBladeTrails(dt);     // 斬撃の軌跡（05j-blade-weapon.js）
+  updateShellCasings(dt);    // 重ライフルの薬莢（05l-back-weapon.js）
   updateMechSoundEvents(dt); // 機体の動きの音（16k-mech-sounds.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
   updateBoundaryRipples(dt);   // 境界の壁に触れたときの波紋（02c-arena-voxel-city.js）
