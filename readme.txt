@@ -1,3 +1,6 @@
+Ver.1.02.00321.20261224_13-53-49
+- Radio calls: the outline and strong shadows from Ver.1.02.00319 were removed. Instead, a faint dark haze that fades out to both sides sits behind the text and follows its width.
+
 Ver.1.02.00320.20261224_13-51-30
 - The M-42 rifle is now 70% of its previous size (3.0 m long at actual size). No change to damage or where bullets come from in battle.
 
