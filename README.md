@@ -75,6 +75,7 @@ js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
 js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築
 js/game/05c-frame-data.js   新しい機体（内部フレーム）の形のデータ（造形のスクリプト packf.py が書き出したもの。手で直さない）
+js/game/05c-hraesvelgr-data.js フレースヴェルグ（装甲つきの機体）の形のデータ（造形のスクリプト pack7.py が書き出したもの。手で直さない）
 js/game/05d-frame-solver.js 新しい機体の姿勢の計算（腰・足・腕の置き場所から、脚と腕の関節を決める）
 js/game/05h-weapon-ar.js    武器 M-42 の形のデータ（造形のスクリプト pack_ar.py が書き出したもの。手で直さない）
 js/game/05h-weapon-bl.js    プラズマブレードの形のデータ（pack_bl.py が書き出したもの。手で直さない）

@@ -20,8 +20,8 @@ const DESIGN_MODELS = [
   { key: 'DESIGN_FRAME', parts: [1, 3], label: () => tx('viewer.model_design_frame') }
 ];
 const DESIGN_VIEW = { size: 4.4, focusY: 1.68 };     // 全高 3.33m（アンテナ込み 3.45m）が収まる大きさと、見る高さ
-// 色（部品の材質の番号順。装甲と単眼は今の自機 IRONCLAD と同じ）: 装甲の主・装甲の副・噴射口など、骨組みの 板・差し色・暗い部分・鋼・黒、パイロット、頭部カメラ、仮の武器、手首のレンズ（カメラの光の色は 05g-frame-glow.js）
-const DESIGN_COLORS = [PLAYER_PALETTES.IRONCLAD.main, PLAYER_PALETTES.IRONCLAD.accent, 0x2b2f34, 0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, 0x0b0d10, 0x5b6067, 0x0b0d10];
+// 色（部品の材質の番号順）: 装甲の主・装甲の副・噴射口など、骨組みの 板・差し色・暗い部分・鋼・黒、パイロット、頭部カメラ、仮の武器、手首のレンズ（カメラの光の色は 05g-frame-glow.js）
+const DESIGN_COLORS = [0x5c674f, 0x46513b, 0x2b2f34, 0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, 0x0b0d10, 0x5b6067, 0x0b0d10];
 const DESIGN_JOINTS = ['root', 'pelvis', 'spine_lower', 'spine_01', 'neck', 'head',
   ...['clavicle', 'upperarm', 'upperarm_twist', 'lowerarm', 'hip', 'thigh', 'thigh_twist', 'shin', 'calf', 'foot', 'ball', 'thruster_back', 'thruster_shoulder', 'thruster_calf'].flatMap((n) => [n + '_l', n + '_r'])];
 // ポーズ（設計で当たりを確かめた姿勢）。基本姿勢から動いて、止まって、戻る

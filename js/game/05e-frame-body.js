@@ -1,11 +1,13 @@
 // ============================================================================
 // 05e-frame-body.js
-// 新しい機体（内部フレーム）の見た目。05c-frame-data.js（自動生成）の1つの網を、関節ごとに動かす（1機＝描画1回）
-//  - buildMechRig(palette, 'FRAME') の rig.frame に入る。今までのリグ（IRONCLAD）は見えない骨組みとして残り、ゲームの値（銃口・航跡・噴射の計算）はそのまま
+// 自機・ライバル機の見た目。05c-*-data.js（自動生成）の1つの網を、関節ごとに動かす（1機＝描画1回）
+//  - 機体の一覧は FRAME_BODIES（FRAME＝内部フレームだけ、HRAESVELGR＝装甲つきのフレースヴェルグ）。骨は共通なので、動き・武器はどちらも同じ
+//    機体を足すとき: データを GAME_PARTS に、ここと 05 の PLAYER_PALETTES・16b のモデル一覧・設定の自機フレームに1行ずつ足す
+//  - buildMechRig(palette, 機体の名前) の rig.frame に入る。今までのリグ（IRONCLAD）は見えない骨組みとして残り、ゲームの値（銃口・航跡・噴射の計算）はそのまま
 //  - ダンパー・人工筋肉（links）は、両端の関節の位置から毎回向きと長さを決める
-//  - スラスター・かかとの杭・前腕の銃は、装甲と武器ができるまでの借りもの（設計では装甲の側に付く）
+//  - 内部フレームのスラスター・かかとの杭・前腕の銃は借りもの（設計では装甲の側に付く）
 //  - 動きは 05f-frame-motion.js、姿勢の解き方は 05d-frame-solver.js
-// 主な定義: FRAME_SCALE, FRAME_JOINTS, createFrameBody, attachFrameBody, updateFrameLinks, syncFrameParts
+// 主な定義: FRAME_SCALE, FRAME_BODIES, FRAME_JOINTS, createFrameBody, attachFrameBody, updateFrameLinks, syncFrameParts
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -19,24 +21,29 @@ const FRAME_JOINTS = ['root', 'pelvis', 'spine_lower', 'spine_01', 'neck', 'head
   ...['clavicle', 'upperarm', 'upperarm_twist', 'lowerarm', 'hip', 'thigh', 'thigh_twist', 'shin', 'calf', 'foot', 'ball'].flatMap((n) => [n + '_l', n + '_r'])];
 const FRAME_AIM_AXIS = { l: new THREE.Vector3(-0.925, 0.369, -0.09).normalize(), r: new THREE.Vector3(0.925, 0.369, -0.09).normalize() };   // 前腕の銃の向き（関節の座標）
 const FRAME_CAM_AXIS = { l: new THREE.Vector3(-0.929, 0.369, 0).normalize(), r: new THREE.Vector3(0.929, 0.369, 0).normalize() };             // 手首の照準カメラ（関節 wristcam_l/r）のレンズの向き
+// 機体ごとの形・色・武器の付け方。paint: 機体カラーの「標準」に出す6色（14c の並び）。続きの色の番号は 12 差し色・13 機番。copy: 写し（ライバル機）で色を寄せる材質と割合
+const FRAME_BODIES = {
+  FRAME: { data: FRAME_BODY_DATA, colors: FRAME_COLORS, gunLift: FRAME_GUN_LIFT, copy: { 3: 0.3, 4: 0.3 }, paint: MECH_PAINT_DEFAULT },
+  HRAESVELGR: { data: HRAESVELGR_BODY_DATA, colors: [0x4a5058, 0x1f2226, 0x15171a, 0x6a7076, 0x4a5056, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, 0x0b0d10, 0x5b6067, 0x0b0d10, 0xd6261a, 0xe9e2cf], gunLift: 0.05, copy: { 0: 0.45, 3: 0.3, 4: 0.3 }, copyTrim: 12, paint: [0x4a5058, 0x22262b, 0x3a3f44, 0xd6261a, 0x9c8a6c, bmHex('red-500')].map(clampMechPaintColor) }
+};
 const frameGeoCache = new Map();
-let frameBin = null;
 
-function getFrameGeometry(palette, copy) {
-  const key = copy ? palette.main : '';
+function getFrameGeometry(palette, copy, style = 'FRAME') {
+  const S = FRAME_BODIES[style], key = style + (copy ? palette.main : '');
   if (frameGeoCache.has(key)) return frameGeoCache.get(key);
-  const { meta, bin } = FRAME_BODY_DATA;
-  if (!frameBin) {
+  const { meta, bin } = S.data;
+  if (!S.bin) {
     const s = atob(bin);
-    frameBin = new Uint8Array(s.length);
-    for (let i = 0; i < s.length; i++) frameBin[i] = s.charCodeAt(i);
+    S.bin = new Uint8Array(s.length);
+    for (let i = 0; i < s.length; i++) S.bin[i] = s.charCodeAt(i);
   }
-  const { nv, ni, scale } = meta, buf = frameBin.buffer;
+  const { nv, ni, scale } = meta, buf = S.bin.buffer;
   const sp = new Int16Array(buf, 0, nv * 3), idx = new Uint16Array(buf, nv * 6, ni), at = new Uint8Array(buf, nv * 6 + ni * 2, nv * 3);
   const tone = { mat: new Uint8Array(nv), shade: new Float32Array(nv) };   // 塗り替え用（05k-mech-paint.js）
   const pos = new Float32Array(nv * 3), col = new Uint8Array(nv * 3), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), gl = new Uint8Array(nv);
-  const hex = FRAME_COLORS.slice();
-  if (copy) for (const k of [3, 4]) hex[k] = new THREE.Color(hex[k]).lerp(new THREE.Color(palette.main), 0.3).getHex();   // 自機の写し（ライバル機）は、板の色を少しだけ寄せて見分ける
+  const hex = S.colors.slice();
+  if (copy) for (const k in S.copy) hex[k] = new THREE.Color(hex[k]).lerp(new THREE.Color(palette.main), S.copy[k]).getHex();   // 自機の写し（ライバル機）は、板の色を少しだけ寄せて見分ける
+  if (copy && S.copyTrim) hex[S.copyTrim] = palette.accent;
   for (let i = 0; i < nv; i++) {
     const m = at[i * 3], c = hex[m], k = 0.32 + 0.68 * Math.pow(at[i * 3 + 1] / 255, 0.7);
     for (let j = 0; j < 3; j++) pos[i * 3 + j] = sp[i * 3 + j] * scale;
@@ -75,8 +82,8 @@ function buildFrameNodes(list) {
   }
   return node;
 }
-function createFrameBody(palette, copy = false) {
-  const { meta } = FRAME_BODY_DATA;
+function createFrameBody(palette, copy = false, style = 'FRAME') {
+  const { data: { meta }, gunLift } = FRAME_BODIES[style];
   const node = buildFrameNodes(meta.nodes), root = node.root;
   root.scale.setScalar(FRAME_SCALE);
   const linkBones = {}, bones = meta.bones.map((b) => {
@@ -93,7 +100,7 @@ function createFrameBody(palette, copy = false) {
   // 夜の市街地でも形が分かるように、自分の色で少し光らせ、輪郭にだけ薄い光を足す（自機は空色、ライバル機は橙）
   const glow = createGlowUniforms(palette.glow === undefined ? palette.visor : palette.glow);
   lightFrameMaterial(mat, glow, copy ? palette.accent : bmHex('sky-300'), 0.34, 0.3);
-  const mesh = new THREE.SkinnedMesh(getFrameGeometry(palette, copy), mat);
+  const mesh = new THREE.SkinnedMesh(getFrameGeometry(palette, copy, style), mat);
   mesh.name = 'frame_mesh';
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.frustumCulled = false;
@@ -105,7 +112,7 @@ function createFrameBody(palette, copy = false) {
   // カメラの光（頭部カメラ・手首の主レンズ）
   const lens = (bone, n) => getGlowPoint(node[bone], getFrameBonePoints(mesh.geometry, meta.bones.indexOf(bone), n), n);
   const glowFx = createFrameGlow({ eye: lens('head', new THREE.Vector3(0, 0, -1)), l: lens('wristcam_l', FRAME_CAM_AXIS.l), r: lens('wristcam_r', FRAME_CAM_AXIS.r) }, glow);
-  return { root, node, links, mesh, tip, glow: glowFx, guns: attachDesignWeapons(node, FRAME_GUN_LIFT), thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+  return { root, node, links, mesh, tip, glow: glowFx, guns: attachDesignWeapons(node, gunLift), thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
 }
 // 関節に付いた光る面の点。n の向きにいちばん前の束だけ（下の小さいレンズは除く）
 function getFrameBonePoints(g, bone, n) {

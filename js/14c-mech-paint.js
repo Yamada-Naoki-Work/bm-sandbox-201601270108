@@ -25,7 +25,8 @@ const MECH_PAINT_PRESETS = [
   { key: 'black',  c: [0x3a3d44, 0x2c2e34, 0x26272b, 0xc9302c, 0x4a4c52, 0xff3030] },
   { key: 'violet', c: [0x5e4a86, 0x40335e, 0x2d2a38, 0x7fd44a, 0x565064, 0x9dff5a] }
 ];
-const MECH_PAINT_DEFAULT = MECH_PAINT_PRESETS[0].c;
+const MECH_PAINT_DEFAULT = MECH_PAINT_PRESETS[0].c;   // 新フレームの標準
+function setMechPaintStandard(c) { MECH_PAINT_PRESETS[0].c = c; }   // 標準の色は機体ごとに違う（05e の FRAME_BODIES の paint）
 
 // 暗すぎる色を、色合いを保ったまま下限まで明るくする
 function clampMechPaintColor(hex, i) {
@@ -36,7 +37,7 @@ function clampMechPaintColor(hex, i) {
   const [r, g, b] = c.map((v) => Math.min(255, Math.round(v * min / top)));
   return (r << 16) | (g << 8) | b;
 }
-function isDefaultMechPaint(p) { return !p || p.every((v, i) => v === MECH_PAINT_DEFAULT[i]); }
+function isDefaultMechPaint(p) { return !p || p.every((v, i) => v === MECH_PAINT_PRESETS[0].c[i]); }
 function encodeMechPaint(p) { return isDefaultMechPaint(p) ? '' : 'c1.' + p.map((v) => (v & 0xffffff).toString(16).padStart(6, '0')).join(''); }
 // 読めない文字列・標準の配色は null
 function decodeMechPaint(code) {

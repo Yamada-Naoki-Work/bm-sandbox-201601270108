@@ -135,8 +135,7 @@ const areaTokyoBtn = document.getElementById('areaTokyoBtn');
 const menuAreaTokyoBtn = document.getElementById('menuAreaTokyoBtn');
 const frameStyleVal = document.getElementById('frameStyleVal');
 const frameNewBtn = document.getElementById('frameNewBtn');
-const frameVanguardBtn = document.getElementById('frameVanguardBtn');
-const frameIroncladBtn = document.getElementById('frameIroncladBtn');
+const frameHraesvelgrBtn = document.getElementById('frameHraesvelgrBtn');
 
 const sensSlider = document.getElementById('sensSlider');
 const inertiaSlider = document.getElementById('inertiaSlider');

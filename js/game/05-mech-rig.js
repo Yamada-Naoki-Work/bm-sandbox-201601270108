@@ -15,7 +15,7 @@ function getUnitCoreY(u) { return u.kind === 'DRONE' ? TORSO_CORE_Y : MESSIAH_CO
 // 機体の大きさ（包む球の半径 m）。撃破時の爆発の範囲ダメージの基準（11c-wreck-explosion.js）。
 // 見た目のモデルから測らず、ゲームの値として固定する（モデルを差し替えても爆発の範囲が変わらないように）。
 // 値は 00174 まで箱のモデルから測っていたもの
-const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45, FRAME: 2.45 };
+const MECH_BOUND_RADIUS = { VANGUARD: 2.37, IRONCLAD: 2.45 };   // メサイア（FRAME_BODIES の機体）は骨組みにしている IRONCLAD と同じ
 
 // 骨（関節）の名前。UE の標準の人型骨格の名前に寄せる（docs/rig-spec.md）。three.js では Object3D.name に入れる
 const RIG_BONES = ['root', 'pelvis', 'spine_01', 'head', 'thigh_l', 'thigh_r', 'calf_l', 'calf_r', 'foot_l', 'foot_r', 'ball_l', 'ball_r',
@@ -94,14 +94,14 @@ function buildMessiahRig(palette, style, frameBody) {
   rig.boundRadius *= MESSIAH_SIZE;
   return rig;
 }
-// frameBody: 'FRAME' のとき、見た目に使う機体（省略時は 05c-frame-data.js の内部フレーム。操作テストの設計中のモデルは 16h から渡す）
+// style: メサイアは FRAME_BODIES（05e-frame-body.js）の機体の名前。VANGUARD・IRONCLAD は地上の敵メカの箱の機体（IRONCLAD はメサイアの見えない骨組みにも使う）
+// frameBody: メサイアの見た目に使う機体（省略時は style の機体。操作テストの設計中のモデルは 16h から渡す）
 function buildMechRig(palette, style = 'VANGUARD', frameBody = null) {
-  if (style === 'FRAME') {   // 新しい機体: IRONCLAD のリグを見えない骨組みにして、05e-frame-body.js の見た目を付ける
+  if (FRAME_BODIES[style]) {   // メサイア: IRONCLAD のリグを見えない骨組みにして、05e-frame-body.js の見た目を付ける
     const rig = buildMechRig(palette, 'IRONCLAD');
-    rig.style = 'FRAME';
-    rig.boundRadius = MECH_BOUND_RADIUS.FRAME;
-    attachFrameBody(rig, frameBody || createFrameBody(palette, palette !== PLAYER_PALETTES.FRAME));
-    if (!frameBody && palette === PLAYER_PALETTES.FRAME && mechPaint.current) applyMechPaint(rig, 'self', mechPaint.current);   // 自機の機体カラー
+    rig.style = style;
+    attachFrameBody(rig, frameBody || createFrameBody(palette, palette !== PLAYER_PALETTES[style], style));
+    if (!frameBody && palette === PLAYER_PALETTES[style] && mechPaint.current) applyMechPaint(rig, 'self', mechPaint.current);   // 自機の機体カラー
     return rig;
   }
   const root = new THREE.Group();
@@ -827,9 +827,8 @@ function updateLegYawPose(rig, m, dt) {
 }
 
 const PLAYER_PALETTES = {
-  VANGUARD: { main: bmHex('slate-100'), sub: bmHex('slate-700'), accent: bmHex('blue-700'), visor: bmHex('sky-400') },
-  IRONCLAD: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500') },
-  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500'), glow: bmHex('red-500') }   // 新しい機体（内部フレーム）。glow: カメラの発光の標準の色（05g-frame-glow.js）。自機の配色は 05k-mech-paint.js
+  FRAME: { main: 0x5c674f, sub: 0x343b2d, accent: 0x46513b, visor: bmHex('red-500'), glow: bmHex('red-500') },   // 新フレーム（内部フレーム）。glow: カメラの発光の標準の色（05g-frame-glow.js）。自機の配色は 05k-mech-paint.js
+  HRAESVELGR: { main: 0x4a5058, sub: 0x1f2226, accent: 0xd6261a, visor: bmHex('red-500'), glow: bmHex('red-500') }   // フレースヴェルグ（装甲つき）
 };
 
 let playerFrameStyle = 'FRAME';
@@ -856,6 +855,7 @@ function setPlayerRig(rig) {
 function switchPlayerFrameStyle(newStyle) {
   if (!PLAYER_PALETTES[newStyle] || playerFrameStyle === newStyle) return;
   playerFrameStyle = newStyle;
+  setMechPaintStandard(FRAME_BODIES[newStyle].paint);   // 機体カラーの「標準」を、この機体の色にする
   setPlayerRig(buildMessiahRig(PLAYER_PALETTES[newStyle], newStyle));
 }
 

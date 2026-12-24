@@ -1646,7 +1646,7 @@ async function openPage(browser, opts = {}) {
     await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
     const game = await page.evaluate(() => {
       const shown = (id) => { const el = document.getElementById(id); return !!el && el.offsetParent !== null; };
-      const debugIds = ['enemyAttackBtn', 'rivalBtn', 'areaTestBtn', 'frameVanguardBtn', 'sensSlider', 'tuningResetBtn', 'commsDebugBtn', 'invincibleDebugBtn'];
+      const debugIds = ['enemyAttackBtn', 'rivalBtn', 'areaTestBtn', 'frameHraesvelgrBtn', 'sensSlider', 'tuningResetBtn', 'commsDebugBtn', 'invincibleDebugBtn'];
       if (document.getElementById('hudTopRight').classList.contains('minimized')) document.getElementById('hudMinToggleBtn').click();
       document.getElementById('tuningBtn').click();
       const out = { drawer: shown('tuningDrawer'), controlsBtn: shown('drawerControlsBtn'), tabs: [...document.querySelectorAll('#tuningDrawer .drawer-tab')].map((b) => b.dataset.tab), hiddenBefore: debugIds.filter(shown) };
@@ -1681,7 +1681,7 @@ async function openPage(browser, opts = {}) {
     });
     check('操作設定: メインメニューから開き、項目は上下入力の反転・指の癖・射撃の練習（OFF → ON で保存）', menu.menuBtn && menu.open && menu.items === 3 && menu.label === 'OFF' && menu.afterLabel === 'ON' && menu.saved && menu.closed, menu);
     check('設定: タブ（一般・操作感・バトル・開発）があり、最初は一般（操作設定）だけで調整・デバッグの項目は隠れている', game.drawer && game.controlsBtn && game.tabs.join() === 'general,tuning,battle,dev' && game.hiddenBefore.length === 0, game);
-    check('設定: 各タブにはそのカテゴリの項目だけが出て、全タブで調整・デバッグの項目がそろう', game.shownAfter === 8 && game.perTab.tuning.shown.join() === 'sensSlider,tuningResetBtn' && game.perTab.battle.shown.join() === 'enemyAttackBtn,rivalBtn,areaTestBtn,frameVanguardBtn' && game.perTab.dev.shown.join() === 'commsDebugBtn,invincibleDebugBtn' && !game.perTab.dev.general && game.reclosed === 0, game.perTab);
+    check('設定: 各タブにはそのカテゴリの項目だけが出て、全タブで調整・デバッグの項目がそろう', game.shownAfter === 8 && game.perTab.tuning.shown.join() === 'sensSlider,tuningResetBtn' && game.perTab.battle.shown.join() === 'enemyAttackBtn,rivalBtn,areaTestBtn,frameHraesvelgrBtn' && game.perTab.dev.shown.join() === 'commsDebugBtn,invincibleDebugBtn' && !game.perTab.dev.general && game.reclosed === 0, game.perTab);
     check('設定: 下端が画面の中に収まり（はみ出す分は中でスクロール）、開き直すと最後のタブのまま', Object.values(game.perTab).every((x) => x.bottom <= x.vh) && game.reopenTab === 'dev', game);
     check('操作設定: インゲームの設定からも開け、保存した状態（ON）を出す', game.overlayFromGame && game.overlayLabel === 'ON', game);
     check('上下入力の反転: AIM コマンドの上下だけ逆になる（左右は同じ）', game.aim.normal[0] === game.aim.inverted[0] && game.aim.normal[1] !== 0 && game.aim.normal[1] === -game.aim.inverted[1], game.aim);
@@ -1826,7 +1826,7 @@ async function openPage(browser, opts = {}) {
     await page.click('#startTestModeBtn'); await page.click('#testBattleStartBtn'); await page.evaluate(() => window.__step(10));
     const r = await page.evaluate(() => {
       const out = {};
-      for (const style of ['IRONCLAD', 'VANGUARD']) {
+      for (const style of ['FRAME', 'HRAESVELGR']) {
         if (playerFrameStyle !== style) switchPlayerFrameStyle(style);
         window.__step(2);
         const calves = playerRig.shoulderThrusters.filter((t) => t.kind === 'calf');
@@ -1837,7 +1837,7 @@ async function openPage(browser, opts = {}) {
         const dir = new THREE.Vector3();
         out[style] = {
           count: calves.length,
-          centered: calves.every((t) => Math.abs(t.pivot.x) < 1e-6),
+          centered: calves.every((t, i) => { const a = playerRig.frame.node['thruster_calf_' + 'lr'[i]], c = playerRig.frame.node['calf_' + 'lr'[i]]; return Math.abs(c.worldToLocal(a.getWorldPosition(new THREE.Vector3())).x) < 0.08; }),
           behind: calves.every((t) => t.pivot.z > 0.3),
           idle: +idle.toFixed(3),
           boost: +Math.min(...calves.map((t) => t.flameMat.opacity)).toFixed(3),
@@ -1847,7 +1847,7 @@ async function openPage(browser, opts = {}) {
       }
       return out;
     });
-    for (const style of ['IRONCLAD', 'VANGUARD']) {
+    for (const style of ['FRAME', 'HRAESVELGR']) {
       const s = r[style];
       check(`脹脛のスラスター（${style}）: 左右の脚とも脹脛の真後ろ（左右の中央）にある`, s.count === 2 && s.centered && s.behind, s);
       check(`脹脛のスラスター（${style}）: 前進のブーストで光り、後ろ向きに噴く（止まっているときは消えている）`, s.idle < 0.05 && s.boost > 0.2 && s.backward, s);
@@ -1909,6 +1909,7 @@ async function openPage(browser, opts = {}) {
     const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
     const out = {};
     try {
+      await C.page.evaluate(() => switchPlayerFrameStyle('HRAESVELGR'));   // 参加側だけ別の機体にする
       await C.page.evaluate(() => { saveMechPaint(MECH_PAINT_PRESETS[2].c); applyMechPaint(playerRig, 'self', mechPaint.current); });   // 参加側だけ機体カラーを変える
       await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
       await H.page.waitForFunction(() => document.getElementById('netOfferQr').dataset.code, null, { timeout: 20000, polling: 100 });
@@ -1935,8 +1936,9 @@ async function openPage(browser, opts = {}) {
       await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
       out.weather = await C.page.evaluate(() => ({ w: cityWeather, saved: localStorage.getItem('bm.cityWeather.v1') }));
       out.lobbyClosed = await C.page.evaluate(() => !document.getElementById('netOverlay').classList.contains('open'));
-      const rivalPaint = () => { const f = netMatch.rival.rig.frame, a = f.mesh.geometry; return [a === getFrameGeometry(RIVAL_PALETTE, true), f.glow.glow.color.value.getHex()]; };
+      const rivalPaint = () => { const f = netMatch.rival.rig.frame, a = f.mesh.geometry; return [a === getFrameGeometry(RIVAL_PALETTE, true), f.glow.glow.color.value.getHex(), netMatch.rival.rig.style]; };
       out.paintRig = [await H.page.evaluate(rivalPaint), await C.page.evaluate(rivalPaint)];
+      check('対人VS: 相手の機体（フレーム）が、相手の選んだものになる', out.paintRig[0][2] === 'HRAESVELGR' && out.paintRig[1][2] === 'FRAME', out.paintRig);
       check('対人VS: 相手の機体カラーが届いて相手機に塗られる。標準のままの相手は今までのライバル機の色', out.paint && !out.paintRig[0][0] && out.paintRig[0][1] === 0xffe066 && out.paintRig[1][0] && out.paintRig[1][1] === 0xef4444, [out.paint, out.paintRig]);
       await run(90);
       const snap = (pg) => pg.evaluate(() => { const e = netMatch.rival; const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
@@ -3732,9 +3734,12 @@ async function openPage(browser, opts = {}) {
           }
         }
       }
-      setViewerModel('PLAYER_IRONCLAD'); setViewerMotion('JUMP');
-      const a = V.clip.map((x) => x.slice(0, V.nodes.length * 10)); setViewerMotion('JUMP');
-      out.diff = Math.max(...a.map((x, f) => x.reduce((q, v, i) => Math.max(q, Math.abs(v - V.clip[f][i])), 0))); out.same = out.diff < 1e-4;
+      setViewerModel('PLAYER_HRAESVELGR'); setViewerMotion('JUMP');
+      // 記録し直しても同じ: 自機は体の置き場所（息づかい・見回しは毎回ちがう）、地上の敵メカは全部の関節
+      const again = (mo, pick) => { setViewerMotion(mo); const a = V.clip.map(pick); setViewerMotion(mo); return Math.max(...V.clip.map(pick).map((x, f) => x.reduce((q, v, i) => Math.max(q, Math.abs(v - a[f][i])), 0))); };
+      const ri = V.nodes.indexOf(V.rig.root) * 10; out.diff = again('JUMP', (x) => Array.from(x.slice(ri, ri + 10)));
+      const enemy = V.models.find((x) => x.group === 'enemy').key; setViewerModel(enemy); const all = V.nodes.length * 10; out.diff = Math.max(out.diff, again('WALK', (x) => Array.from(x.slice(0, all)))); out.same = out.diff < 1e-4;
+      setViewerModel('PLAYER_HRAESVELGR'); setViewerMotion('JUMP');
       const ys = V.clip.map((x) => x[V.nodes.indexOf(V.rig.root) * 10 + 1]);
       out.jump = [Math.max(...ys), ys[ys.length - 1]];
       // 再生・停止・コマ送り
@@ -3771,7 +3776,7 @@ async function openPage(browser, opts = {}) {
     check('ビューワー: 設計中のモデルは選んだときに読み込む。ばね・人工筋肉の伸び縮みが無理なく、足が床に着く（走るときだけ宙に浮く）', r.design.join() === 'true,DESIGN_IRONCLAD' && r.links[0] > 0.5 && r.links[0] < 0.99 && r.links[1] < 2.05 && r.floor.length === 42 && r.floor.every((f) => f[0] === 'D_RUN' ? f[2] > 0 : Math.abs(f[2]) < 0.05), r);
     check('ビューワー: 再生・停止・コマ送り・コマ戻し・回り込み・2本指の拡大', r.played > 10 && r.stopped && r.steps.join() === '1,-1' && r.orbit && r.zoom, r);
     check('ビューワー: 丸印を引くと関節が指の向きへ回る。スライダー・反対側へ写す・コマごとに覚える・元に戻す', r.sel === 'upperarm_l' && r.follow > 5 && r.slider === 45 && r.mirror && r.keep && r.reset && r.undo, r);
-    check('ビューワー: モデル名・モーション名・まとめ（コマと関節の角度つき）をコピー', r.cModel.includes('[PLAYER_IRONCLAD]') && r.cMotion.includes('[JUMP]') && r.cAll.includes('upperarm_l: 45'), r);
+    check('ビューワー: モデル名・モーション名・まとめ（コマと関節の角度つき）をコピー', r.cModel.includes('[PLAYER_HRAESVELGR]') && r.cMotion.includes('[JUMP]') && r.cAll.includes('upperarm_l: 45'), r);
     check('ビューワー: 閉じるとゲームは開く前のまま続く・ページ例外なし', r.untouched && r.closed && r.resumed >= 9 && errors.length === 0, { r, errors });
     await ctx.close();
   }
@@ -3942,31 +3947,22 @@ async function openPage(browser, opts = {}) {
       // 撃破 → 再出撃で、重ねた関節が残らない
       triggerFlickAction(0, -90, 200, 600, 200, 510, 110); __step(12); out.mid = ang(elbow()); removeRigMotion('JUMP');
       applyWreckCollapsePose(playerRig, 0.5, 1); clearWreckCollapsePose(playerRig); out.wreck = ang(elbow()) < 1e-6 && !playerRig.motionStash;
-      // VANGUARD にも新しい関節がある
-      const rr = buildMechRig(PLAYER_PALETTES.VANGUARD || Object.values(PLAYER_PALETTES)[0], 'VANGUARD'); out.joints = ['lowerarm_l', 'hand_r', 'foot_l', 'ball_r'].every((n) => rr.motionRest[n]);
+      // 地上の敵メカの箱の機体にも同じ関節がある
+      const rr = buildMechRig(Object.values(PLAYER_PALETTES)[0], 'VANGUARD'); out.joints = ['lowerarm_l', 'hand_r', 'foot_l', 'ball_r'].every((n) => rr.motionRest[n]);
       // モーションビューワー
-      openModelViewer(); setViewerModel('PLAYER_IRONCLAD');
-      await loadViewerClips([file(make('ひじ曲げ'))]);
-      out.view = [V.motion.key, V.clip.length, ang(V.rig.motionRest.lowerarm_l.node.quaternion)]; setViewerFrame(V.clip.length - 1); out.end = ang(V.rig.motionRest.lowerarm_l.node.quaternion);
-      const wide = (id) => $(id).getBoundingClientRect().width;
-      out.wide = [wide('viewerClipFile'), wide('viewerClipSlot') > 120];
-      out.ui = out.wide.join() === '0,true' && $('viewerClipSlot').value === '' && $('viewerClipSlot').options.length === RIG_MOTION_SLOTS.length + 1;
-      $('viewerClipSlot').value = 'JUMP'; $('viewerClipSlot').dispatchEvent(new Event('change')); out.use = rigMotions.use.JUMP === 'ひじ曲げ' && rigMotions.active === 1;
-      setViewerMotion('JUMP'); setViewerFrame(30); out.plain = ang(V.rig.motionRest.lowerarm_l.node.quaternion) < 1e-6;   // 元からある動きは元のまま
-      await loadViewerClips([file(make('JUMP', { loop: true }))]); out.auto = rigMotions.use.JUMP === 'JUMP' && getRigMotionSlotOf('ひじ曲げ') === '';
+      openModelViewer(); setViewerModel('PLAYER_FRAME'); out.row = $('viewerClipRow').classList.contains('hidden');   // いまの自機には使えないので、欄を出さない
+      importRigMotion(make('ひじ曲げ'));
       // 壊れたファイルは断る（いまの動きはそのまま）
       const n = rigMotions.clips.size; out.bad = [];
       for (const d of ['{', '{}', make('x', { v: 2 }), make('x', { frames: 99999 }), make('x', { bones: {} }), make('', {}), make('x', { bones: { head: { r: [0, 0, 0] } } }), make('x', { bones: { head: { r: [0, 0, null, 1] } } })]) { await loadViewerClips([file(d, 'bad.json')]); out.bad.push($('viewerCopyMsg').textContent === tx('viewer.clip_bad', { name: 'bad.json' })); }
       out.kept = rigMotions.clips.size === n;
-      $('viewerClipDelBtn').click(); out.del = !rigMotions.clips.has('JUMP') && !V.motion.clip && rigMotions.active === 0;
       setRigMotionUse('ひじ曲げ', 'COVER'); closeModelViewer();
       const s = JSON.parse(localStorage.getItem('bm.rigMotions.v1')); out.saved = [s.clips.map((c) => c.name).join(), s.use.COVER];
       return out;
     });
     check('Blenderの動き: 全部の動作を置き換えても試合の値は同じ。ひじが曲がり、外すと元の姿勢', r.none && r.same && r.bent > 1 && r.back, r);
     check('Blenderの動き: ジャンプだけの置き換え・急に飛ばない・終わったら戻る・撃破で残らない', r.jump[0] < 1e-6 && Math.abs(r.jump[1] - 1) < 0.01 && r.jump[2] < 0.25 && r.jump[3] < 1e-6 && r.mid > 0.5 && r.wreck && r.joints, r);
-    check('Blenderの動き: ビューワーで読み込んで再生・試合で使う動作を選ぶ・元の動きは元のまま・消す', r.view[0] === 'BLENDER:ひじ曲げ' && r.view[1] === 61 && Math.abs(r.end - 1.2) < 0.01 && r.ui && r.use && r.plain && r.auto && r.del, r);
-    check('Blenderの動き: 壊れたファイルは断る・端末に保存・ページ例外なし', r.bad.every(Boolean) && r.kept && r.saved.join() === 'ひじ曲げ,ひじ曲げ' && errors.length === 0, { r, errors });
+    check('Blenderの動き: 壊れたファイルは断る・端末に保存・ページ例外なし', r.bad.every(Boolean) && r.kept && r.row && r.saved.join() === 'ひじ曲げ,ひじ曲げ' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 
@@ -4382,7 +4378,7 @@ const L = r.lock;
         q.back = modelViewer.open && modelViewer.model.key === key && !C.active && env() === before;
         return q;
       };
-      out.a = run('DESIGN_IRONCLAD_ARMED'); out.b = run('DESIGN_FRAME'); out.c = run('RIVAL_VANGUARD'); out.d = run('DESIGN_IRONCLAD_AR');
+      out.a = run('DESIGN_IRONCLAD_ARMED'); out.b = run('DESIGN_FRAME'); out.c = run('RIVAL_HRAESVELGR'); out.d = run('DESIGN_IRONCLAD_AR');
       setViewerModel('DESIGN_WEAPON_AR'); out.weapon = $('viewerTestBtn').disabled;
       // 途中でほかのモードへ移っても片づく
       setViewerModel('DESIGN_IRONCLAD'); $('viewerTestBtn').click(); __step(5); startMode('MODE_120'); __step(5);
@@ -4556,8 +4552,9 @@ const L = r.lock;
         queueMechCommand(mech, { type: 'FLICK', dx: 0, dy: 90, yaw: mech.yaw }); __step(90); out.cov.exit = [+C.w.toFixed(3), +Math.hypot(C.x, C.z).toFixed(3)];
         queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); __step(2);
       }
-      // 以前の機体へ切り替えても戻しても動く
-      switchPlayerFrameStyle('IRONCLAD'); __step(5); out.old = !playerRig.frame; switchPlayerFrameStyle('FRAME'); __step(5); out.back = Boolean(playerRig.frame);
+      // フレースヴェルグへ切り替えても戻しても動く。装甲つきの別の形で、削除した箱の機体は選べない
+      const g0 = playerRig.frame.mesh.geometry; switchPlayerFrameStyle('HRAESVELGR'); __step(5); out.hr = [playerRig.style, playerRig.frame.mesh.geometry !== g0, playerRig.frame.mesh.geometry.index.count / 3];
+      switchPlayerFrameStyle('IRONCLAD'); switchPlayerFrameStyle('VANGUARD'); out.gone = playerFrameStyle === 'HRAESVELGR'; switchPlayerFrameStyle('FRAME'); __step(5); out.back = playerRig.frame.mesh.geometry === g0;
       return out;
     });
     check('新フレーム: 既定の自機とライバル機が同じフレームになる', r.style === 'FRAME' && r.frames.every(Boolean) && r.shared, r);
@@ -4569,7 +4566,7 @@ const L = r.lock;
     check('新フレーム: バーニアの炎ににじみが付き、噴いていないときは消える', r.bloom[0] === 6 && r.bloom[1] > 0.2 && r.bloom[2] === 0, r.bloom);
     check('新フレーム: カバー中は、画面で映っている側の肩の後ろを壁に当てて横を向き、胸を少しカメラ側へ向ける', r.cov.auto && r.cov.left.side === 1 && r.cov.right.side === -1 && r.cov.left.w > 0.98 && r.cov.left.l < r.cov.left.r - 0.8 && r.cov.right.r < r.cov.right.l - 0.8 && [r.cov.left.l, r.cov.right.r].every((v) => v > 0 && v < 0.45) && [r.cov.left, r.cov.right].every((q) => q.chest < -0.05 && q.chest > -0.7), r.cov);
     check('新フレーム: カバー中の射撃は、近接武器でない腕だけを壁の上へ出し、撃ち終わると隠れる。カバーを出ると元の姿勢に戻る', r.cov.fire.R > 0.9 && r.cov.fire.L < 0.01 && r.cov.fire.muzzle > 0.05 && r.cov.fire.moved < 0.05 && r.cov.back < 0.02 && r.cov.exit[0] < 0.01 && r.cov.exit[1] < 0.01, r.cov);
-    check('新フレーム: 以前の機体との切り替え・ページ例外なし', r.old && r.back && errors.length === 0, { r, errors });
+    check('新フレーム: フレースヴェルグとの切り替え・削除した箱の機体は選べない・ページ例外なし', r.hr[0] === 'HRAESVELGR' && r.hr[1] && r.hr[2] < 36000 && r.gone && r.back && errors.length === 0, { r, errors });
     await ctx.close();
   }
 
@@ -5025,12 +5022,18 @@ const L = r.lock;
       for (let i = 0; i < 30; i++) $('#paintRandomBtn').click();
       $('#paintPresets button:nth-child(1)').click(); $('#paintOkBtn').click(); __step(2);
       out.back = [mechPaint.current, body(playerRig) === std, localStorage.getItem('bm.mechColor.v1')];
+      // フレースヴェルグ: 標準はこの機体の色。1か所だけ変えても、ほかは標準のまま。画面にはこの機体が出る
+      switchPlayerFrameStyle('HRAESVELGR'); $('#menuPaintBtn').click(); __step(2); const HS = FRAME_BODIES.HRAESVELGR.paint;
+      out.hr = [modelViewer.model.key, paintEditor.colors.join() === HS.join()]; $('#paintParts button:nth-child(4)').click(); $('#paintSwatches button:nth-child(18)').click(); $('#paintOkBtn').click(); __step(2);
+      out.hr.push(mechPaint.current[0] === HS[0] && mechPaint.current[3] !== HS[3], playerRig.frame.mesh.geometry !== getFrameGeometry(PLAYER_PALETTES.HRAESVELGR, false, 'HRAESVELGR'));
+      $('#menuPaintBtn').click(); __step(2); $('#paintPresets button:nth-child(1)').click(); $('#paintOkBtn').click(); out.hr.push(mechPaint.current === null); switchPlayerFrameStyle('FRAME'); __step(2); out.hr.push(MECH_PAINT_PRESETS[0].c === MECH_PAINT_DEFAULT);
       openModelViewer(); __step(2); out.viewer = getComputedStyle($('#viewerPanel')).display !== 'none' && getComputedStyle($('#paintPanel')).display === 'none'; closeModelViewer();
       return out;
     });
     check('機体カラー: 文字列との変換、壊れた値は無視、真っ黒は下限まで明るくする', r.codes && r.bad && r.hsv && r.black.slice(0, 5).every((c) => c === 0x262626) && r.black[5] === 0xb0b0b0, r);
     check('機体カラー: 画面で場所と色を選べ、番号（RGBA も可）・戻すが効き、その場で機体に出る', r.std && r.open.join() === 'true,PLAYER_FRAME,none,flex' && r.swatch && r.floor === 0x26 && r.undo && r.hex && r.live, r);
     check('機体カラー: やめると元の色、決定で保存。試合の自機と武器だけに塗られ、ライバル機は変わらない', r.cancel[0] === null && r.cancel[1] && r.cancel[2] === null && !r.cancel[3] && !r.cancel[4] && r.cancel[5] === 0xef4444 && r.saved && r.game[0][0] > 150 && r.game[0][1] < 50 && r.game[1] === 0xffe066 && r.game.slice(2, 5).every(Boolean) && r.game[5] === 0xef4444, r);
+    check('機体カラー: フレースヴェルグにも塗れて、標準はこの機体の色になる', r.hr[0] === 'PLAYER_HRAESVELGR' && r.hr.slice(1).every(Boolean), r.hr);
     check('機体カラー: 標準に戻すと元の形をそのまま使う。ふだんのビューワーも元どおり・ページ例外なし', r.back[0] === null && r.back[1] && r.back[2] === '' && r.viewer && errors.length === 0, [r.back, r.viewer, errors]);
     await ctx.close();
   }

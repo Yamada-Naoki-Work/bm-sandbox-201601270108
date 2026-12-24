@@ -144,5 +144,5 @@ function makeDemoRecord(rnd, matches, wins, kills) {
 }
 function makeDemoAssembly(rnd) {
   const pick = (a) => a[Math.floor(rnd() * a.length)];
-  return { frame: pick(['IRONCLAD', 'VANGUARD']), left: pick(ARM_WEAPON_POOLS.LEFT), right: pick(ARM_WEAPON_POOLS.RIGHT) };
+  return { frame: pick(['FRAME', 'HRAESVELGR']), left: pick(ARM_WEAPON_POOLS.LEFT), right: pick(ARM_WEAPON_POOLS.RIGHT) };
 }

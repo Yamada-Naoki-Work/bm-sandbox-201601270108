@@ -26,10 +26,8 @@ function getViewerModels() {
   const list = [
     { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME, ...VIEWER_MESSIAH_VIEW },
     { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
-    { key: 'PLAYER_IRONCLAD', group: 'messiah', label: tx('viewer.model_ironclad'), kind: 'PLAYER', style: 'IRONCLAD', palette: PLAYER_PALETTES.IRONCLAD, ...VIEWER_MESSIAH_VIEW },
-    { key: 'PLAYER_VANGUARD', group: 'messiah', label: tx('viewer.model_vanguard'), kind: 'PLAYER', style: 'VANGUARD', palette: PLAYER_PALETTES.VANGUARD, ...VIEWER_MESSIAH_VIEW },
-    { key: 'RIVAL_IRONCLAD', group: 'messiah', label: tx('viewer.model_rival', { style: 'IRONCLAD' }), kind: 'RIVAL', style: 'IRONCLAD', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
-    { key: 'RIVAL_VANGUARD', group: 'messiah', label: tx('viewer.model_rival', { style: 'VANGUARD' }), kind: 'RIVAL', style: 'VANGUARD', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
+    { key: 'PLAYER_HRAESVELGR', group: 'messiah', label: tx('viewer.model_hraesvelgr'), kind: 'PLAYER', style: 'HRAESVELGR', palette: PLAYER_PALETTES.HRAESVELGR, ...VIEWER_MESSIAH_VIEW },
+    { key: 'RIVAL_HRAESVELGR', group: 'messiah', label: tx('viewer.model_rival_hraesvelgr'), kind: 'RIVAL', style: 'HRAESVELGR', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
   ];
   for (const cfgs of Object.values(ENEMY_CONFIGS_BY_AREA)) {
     for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette, ...VIEWER_MESSIAH_VIEW });
@@ -111,7 +109,7 @@ function getViewerMotions(kind) {
   if (kind === 'MECH') return VIEWER_ENEMY_MOTIONS;
   if (kind === 'DESIGN') return getDesignMotions();
   if (kind === 'WEAPON') return getDesignWeaponMotions();
-  if (modelViewer.model && modelViewer.model.style === 'FRAME') return VIEWER_MESSIAH_MOTIONS;   // Blender の動きは、今までの機体の関節用
+  if (modelViewer.model && FRAME_BODIES[modelViewer.model.style]) return VIEWER_MESSIAH_MOTIONS;   // Blender の動きは、今までの機体の関節用
   return [...VIEWER_MESSIAH_MOTIONS.filter((x) => !VIEWER_FRAME_ONLY.includes(x.key)), ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
 }
 function viewerMotionLabel(key) { return key.startsWith(VIEWER_CLIP_PREFIX) ? key.slice(VIEWER_CLIP_PREFIX.length) : tx(`viewer.m_${key.toLowerCase()}`); }
@@ -740,7 +738,7 @@ function syncViewerUi() {
   viewerEl('viewerBgBtn').textContent = viewerFx.bright ? tx('viewer.bg_bright') : tx('viewer.bg_dark');
   viewerEl('viewerSeedBtn').textContent = `🎲 ${tx('viewer.shape', { n: viewerFx.seed })}`;
   const clip = !fx && V.motion && V.motion.clip;
-  viewerEl('viewerClipRow').classList.toggle('hidden', fx || V.model.group !== 'messiah' || V.model.style === 'FRAME');
+  viewerEl('viewerClipRow').classList.toggle('hidden', fx || V.model.group !== 'messiah' || Boolean(FRAME_BODIES[V.model.style]));
   viewerEl('viewerClipSlot').classList.toggle('hidden', !clip);
   viewerEl('viewerClipDelBtn').classList.toggle('hidden', !clip || !clip.user);
   if (clip) {

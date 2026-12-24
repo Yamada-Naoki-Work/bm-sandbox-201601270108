@@ -13,6 +13,7 @@
 'use strict';
 
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
+let netRivalFrame = null;   // 対人VS の相手が選んでいる機体（15b-net-match.js が入れる）。null なら自機と同じ機体
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
 const RIVAL_SPAWN_BY_AREA = {
   TEST_ARENA: { x: 0, z: -30 },
@@ -47,7 +48,7 @@ function createRivalUnit() {
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く
-  const rig = buildMessiahRig(RIVAL_PALETTE, playerFrameStyle);
+  const rig = buildMessiahRig(RIVAL_PALETTE, netRivalFrame || playerFrameStyle);
   if (rig.leftGunMesh) rig.leftGunMesh.visible = false;
   if (rig.leftBladeMesh) rig.leftBladeMesh.visible = true;
   if (rig.rightGunMesh) rig.rightGunMesh.visible = true;

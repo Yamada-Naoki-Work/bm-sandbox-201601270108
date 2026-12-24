@@ -46,7 +46,7 @@ function renderRecord() {
   recEl('recordTabs').hidden = !d.story;
   document.querySelectorAll('#recordTabs [data-mode]').forEach((b) => { const on = b.dataset.mode === (vs ? 'vs' : 'story'); b.classList.toggle('selected', on); b.setAttribute('aria-pressed', String(on)); });
   // 名刺
-  const asm = [['record.asm_frame', d.asm.frame], ['record.asm_left', recWeapon(d.asm.left)], ['record.asm_right', recWeapon(d.asm.right)], ['record.idol', d.idol || '—']];
+  const asm = [['record.asm_frame', { FRAME: tx('frame.new.btn'), HRAESVELGR: tx('frame.hraesvelgr.btn') }[d.asm.frame] || d.asm.frame], ['record.asm_left', recWeapon(d.asm.left)], ['record.asm_right', recWeapon(d.asm.right)], ['record.idol', d.idol || '—']];
   const label = { 'record.asm_frame': tx('record.asm_frame'), 'record.asm_left': tx('record.asm_left'), 'record.asm_right': tx('record.asm_right'), 'record.idol': tx('record.idol') };
   const sns = visibleSnsLinks(d.sns).map(([k, id]) => `<span class="record-sns"><b>${SNS_SERVICES[k].name}</b> ${socialEsc(snsLabel(k, id))}</span>`).join('');
   recEl('recordCard').innerHTML = `<div class="record-who">${pilotEmblemSvg(d.emblem, 'record-emblem')}<div><div class="community-name">${socialEsc(d.name)}</div><div class="community-mech">${socialEsc(d.mech)}</div></div></div>` +
@@ -82,7 +82,7 @@ function openOwnRecord() {
   const v = recordView, p = getPilotProfile() || { pilot: '', mech: '', emblem: 0 };
   if (!v.demoOwn) {
     let s = 77; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    v.demoOwn = { record: makeDemoRecord(rnd, 214, 117, 486), asm: { frame: 'IRONCLAD', left: equippedArms.LEFT, right: equippedArms.RIGHT } };
+    v.demoOwn = { record: makeDemoRecord(rnd, 214, 117, 486), asm: { frame: 'HRAESVELGR', left: equippedArms.LEFT, right: equippedArms.RIGHT } };
   }
   const r = v.demoOwn.record;
   showRecord({ own: true, name: pilotDisplayName(p.pilot, 'pilot'), mech: pilotDisplayName(p.mech, 'mech'), emblem: p.emblem, asm: v.demoOwn.asm, idol: tx('record.idol_default'), sns: publicOwnSns(), story: r.story, vs: r.vs, totals: ruleTotals(r.vs) });

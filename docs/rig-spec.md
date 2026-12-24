@@ -12,7 +12,7 @@ UE5 へ移るときも同じ名前を使う。名前は UE の標準の人型骨
 | 当たり判定の半径（自機・ライバル機） | `PLAYER_HIT_RADIUS` | 2.0 m | 弾が当たるか |
 | 当たり判定の半径（地上の敵メカ） | `ENEMY_HIT_RADIUS` | 2.3 m | 弾が当たるか |
 | 当たり判定の半径（ドローン） | `DRONE_HIT_RADIUS` | 1.1 m | 弾が当たるか |
-| 機体を包む球の半径 | `MECH_BOUND_RADIUS`（VANGUARD 2.37 / IRONCLAD 2.45。メサイアは × `MESSIAH_SIZE`）、`DRONE_BOUND_RADIUS` 1.72 | | 撃破時の爆発の範囲ダメージ |
+| 機体を包む球の半径 | `MECH_BOUND_RADIUS`（箱の機体 VANGUARD 2.37 / IRONCLAD 2.45。自機・ライバル機は IRONCLAD と同じ。メサイアは × `MESSIAH_SIZE`）、`DRONE_BOUND_RADIUS` 1.72 | | 撃破時の爆発の範囲ダメージ |
 | 胴の中心の高さ | 機体 `MESSIAH_CORE_Y`、ドローン `TORSO_CORE_Y` | 1.69 m・1.15 m | ロックオン・射線・敵の狙い |
 | 弾の出る位置 | `MUZZLE_SIDE_OFFSET` 1.06 / `MUZZLE_UP_OFFSET` 0.21 / `MUZZLE_FWD_OFFSET` 1.69 | | 弾道・射線の判定 |
 

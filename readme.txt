@@ -1,3 +1,9 @@
+Ver.1.02.00354.20261224_20-03-16
+- New player mech "Hraesvelgr" (fully armored, faceted design). Select it in Settings > Battle > Player frame. It shares the skeleton, motions and weapons of the New Frame; stats are unchanged.
+- Mech colors work on Hraesvelgr too, with its own standard colors. In local versus, each player now sees the mech the opponent actually picked.
+- Removed the two old box-model player mechs (VANGUARD and TA-17 Raiden) from the frame selection and the model viewer. Ground enemy mechs still use the box models.
+- The Blender motion row in the viewer no longer appears, because it only worked with the removed mechs.
+
 Ver.1.02.00353.20261224_19-54-24
 - The rival mech now watches for your melee attacks and boosts out of the way, sideways into open space or sometimes backward. It can fail to notice, react too late, or be out of boost.
 - New parameters: RIVAL_DODGE_CHANCE, RIVAL_REACT_MIN, RIVAL_REACT_MAX.

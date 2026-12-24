@@ -22,12 +22,13 @@ function openPaintEditor() {
   if (E.open || V.open || hudEditor.open || netMatch.active) return false;
   E.keep = { model: V.model, motion: V.motion, speed: V.speed, loop: V.loop, follow: V.follow, night: V.night };
   E.before = mechPaint.current;
-  E.colors = (mechPaint.current || MECH_PAINT_DEFAULT).slice();
+  E.colors = (mechPaint.current || MECH_PAINT_PRESETS[0].c).slice();
   E.sel = 0; E.undo = [];
   E.open = true;
   document.body.classList.add('paint-open');
-  V.model = getViewerModels().find((x) => x.key === 'PLAYER_FRAME');
+  V.model = getViewerModels().find((x) => x.key === 'PLAYER_' + playerFrameStyle);
   V.motion = null; V.speed = 1; V.loop = V.follow = true; V.night = false;
+  viewerEl('paintPresets').querySelector('.paint-strip').innerHTML = MECH_PAINT_PRESETS[0].c.map((c) => `<i style="background:${paintHex(c)}"></i>`).join('');   // 標準の色は機体ごとに違う
   openModelViewer();
   setViewerStageLook(true);
   selectPaintPart(0);

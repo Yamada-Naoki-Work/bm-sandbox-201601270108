@@ -244,6 +244,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
   leaveControlTest();
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
+  netRivalFrame = BMNet.peerProfile && typeof BMNet.peerProfile.frame === 'string' && Object.hasOwn(FRAME_BODIES, BMNet.peerProfile.frame) ? BMNet.peerProfile.frame : 'FRAME';
   startMode('DUEL', { seed });
   const e = enemies.find((u) => u.kind === 'RIVAL');
   netMatch.rival = e || null;
@@ -269,6 +270,7 @@ function netSwapMechPlacement(a, b) {
 
 // メインメニューへ戻るとき（openMainMenu から）: 相手に知らせて切断する
 function netOnOpenMainMenu() {
+  netRivalFrame = null;
   if (!netMatch.active) return;
   netMatch.active = false;
   netLogStop();

@@ -21,6 +21,7 @@ const GAME_PARTS = [
   'js/game/04-weapon-radial.js',
   'js/game/05b-rig-motion.js',
   'js/game/05c-frame-data.js',
+  'js/game/05c-hraesvelgr-data.js',
   'js/game/05d-frame-solver.js',
   'js/game/05h-weapon-ar.js',
   'js/game/05h-weapon-pb.js',

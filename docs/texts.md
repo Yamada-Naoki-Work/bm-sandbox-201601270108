@@ -482,10 +482,8 @@
 | drawer.frame_title | 自機フレーム（デザイン切替） | Player frame (design switch) |
 | frame.new.val | 新フレーム（内部フレーム） | New frame (inner frame) |
 | frame.new.btn | 新フレーム | New frame |
-| frame.vanguard.val | VANGUARD (高機動型) | VANGUARD (high mobility) |
-| frame.raiden.val | TA-17 RAIDEN (雷電型) | TA-17 RAIDEN (lightning type) |
-| frame.vanguard.btn | 案A: VANGUARD | Option A: VANGUARD |
-| frame.raiden.btn | TA-17 雷電型 | TA-17 Raiden |
+| frame.hraesvelgr.val | フレースヴェルグ（装甲つき） | Hraesvelgr (armored) |
+| frame.hraesvelgr.btn | フレースヴェルグ | Hraesvelgr |
 | drawer.sens | スワイプ感度（2.0x基準） | Swipe sensitivity (2.0x baseline) |
 | drawer.inertia | 地上慣性（低いほど滑走） | Ground inertia (lower = more slide) |
 | drawer.boost_power | ブースト推力 | Boost thrust |
@@ -678,11 +676,10 @@
 | viewer.design_fail | モデルを読み込めませんでした。通信を確かめて、選び直してください | Could not load the model. Check your connection and select it again |
 | viewer.group_enemy | 地上の敵 | Ground enemies |
 | viewer.group_drone | ドローン | Drone |
-| viewer.model_ironclad | 自機 TA-17 雷電型 | Player TA-17 Raiden |
-| viewer.model_vanguard | 自機 VANGUARD | Player VANGUARD |
 | viewer.model_frame | 自機 新フレーム | Player new frame |
+| viewer.model_hraesvelgr | 自機 フレースヴェルグ | Player Hraesvelgr |
+| viewer.model_rival_hraesvelgr | ライバル機 フレースヴェルグの写し | Rival copy of Hraesvelgr |
 | viewer.model_rival_frame | ライバル機 新フレームの写し | Rival copy of the new frame |
-| viewer.model_rival | ライバル機 {style} | Rival {style} |
 | viewer.model_drone | ドローン | Drone |
 | viewer.m_idle | 待機 | Idle |
 | viewer.m_front_boost | 前ブースト | Front boost |
