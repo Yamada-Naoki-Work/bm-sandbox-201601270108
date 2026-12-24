@@ -4434,6 +4434,23 @@ const L = r.lock;
     check('東京: 倒れかけたビルの下をくぐれ、跳ぶと頭が当たって止まる。弾も下は通り、ビルには当たる', r.under && r.head[0] > 3 && r.head[0] < 12 && Math.abs(r.head[1] - 46.4) < 0.1 && r.shot[0] === null && r.shot[1] > 0, r);
     check('東京: 陥没した道路を、南北どちらからも坂で下りて上がれる', r.hole[0][0] < 109 && r.hole[1][0] > 150 && r.hole[0][1] < -5.5 && r.hole[1][1] < -5.5, r.hole);
     check('東京: 車は触れると壊れ、やり直すと戻る。窓明かりが天候に合う。操作テストは実寸。エリアを替えると片づく', r.crush && r.reset && r.light && r.ctest && r.clean, r);
+    // 質感（js/game/02f-tokyo-look.js）: 「高」は凹凸・つや・映り込みつき、「低」は色と発光だけ。形と当たり判定は同じ
+    const look = await page.evaluate(() => {
+      switchBattleArea('TOKYO_CITY'); startMode('TEST', { seed: 3 }); __step(3);
+      const walls = () => { const out = []; arenaGroup.traverse((o) => { if (o.material && o.material.emissiveMap && o.material.vertexColors && o.geometry.attributes.position.count > 300) out.push(o.material); }); return out; };
+      const stat = () => { const w = walls(), rich = w.filter((m) => m.normalMap && m.roughnessMap && m.envMap).length; let tris = 0; arenaGroup.traverse((o) => { if (o.geometry && o.geometry.index) tris += o.geometry.index.count / 3 * (o.count || 1); }); return { n: w.length, rich, tris, obst: obstacles.length, occ: occluders.length, props: areaProps.list.length }; };
+      const o = { text: /fillText|strokeText/.test(String(createTokyoAtlasSet)), hiDefault: tokyoLookHigh, hi: stat() };
+      setCityWeather('DAY'); const env0 = tokyoLook.env; o.glowDay = tokyoLook.glowMeshes.some((m) => m.visible);
+      setCityWeather('NIGHT'); o.envSwap = tokyoLook.env !== env0 && walls().some((m) => m.envMap === tokyoLook.env.texture); o.glowNight = tokyoLook.glowMeshes.length > 0 && tokyoLook.glowMeshes.every((m) => m.visible);
+      document.getElementById('tokyoLookBtn').click(); __step(3);
+      o.low = stat(); o.lowOn = tokyoLookHigh === false && tokyoLook.env === null; o.btnLow = document.getElementById('tokyoLookBtn').textContent; o.saved = localStorage.getItem('bm.envDetail.v1');
+      document.getElementById('tokyoLookBtn').click(); __step(3);
+      o.back = stat(); o.btnHigh = document.getElementById('tokyoLookBtn').textContent;
+      return o;
+    });
+    check('東京: 看板に文字が無い。質感「高」は外壁の大半に凹凸・つや・映り込みが付き、天候で映り込みと街灯の光が替わる', !look.text && look.hiDefault && look.hi.n > 150 && look.hi.rich > look.hi.n * 0.9 && look.envSwap && !look.glowDay && look.glowNight, look);
+    check('東京: 質感「低」は凹凸・映り込みなしで、形・当たり判定・小物の数は「高」と同じ。ボタンで切り替わり保存される', look.lowOn && look.low.rich === 0 && look.low.n === look.hi.n && look.low.tris === look.hi.tris && look.low.obst === look.hi.obst && look.low.occ === look.hi.occ && look.low.props === look.hi.props && look.saved === 'low' && look.btnLow !== look.btnHigh && look.back.rich === look.hi.rich, look);
+    check('東京: 形の三角形の合計（見えない当たり判定の箱・外側の街並みを含む）が 28万を超えない（増えすぎの見張り）', look.hi.tris < 280000, look.hi.tris);
     check('東京: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

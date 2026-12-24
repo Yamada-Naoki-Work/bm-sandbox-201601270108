@@ -1,3 +1,13 @@
+Ver.1.02.00335.20261224_17-12-17
+- Tokyo stage (prototype): richer meshes and materials.
+  - Signs no longer carry any text (colors and simple shapes only).
+  - New file js/game/02f-tokyo-look.js: one texture set (color / normal / roughness+metalness / emissive) for walls, shopfronts, signs and props; road and sidewalk sets with patches, cracks and puddles; a per-weather reflection image (PMREM, rebuilt only when the weather changes).
+  - Buildings: 4 wall types (tile, metal panel, exposed concrete, windowless party wall), pilasters, cornices, balconies, colored awnings, vending machines, roof sheets, AC units, panel water tanks, antennas, box signs with brackets, soft contact shadows at the base.
+  - Street: utility poles and sagging wires on local roads, traffic signals at major intersections (visual only, no collision), street-lamp light pools at dusk/night, worn road markings.
+  - Vehicles rebuilt (shaped bodies, wheels, lights). Containers and barriers are textured.
+  - Settings > "Tokyo detail: High / Low". Low drops normal maps, roughness maps and reflections; shapes and collisions are identical, so match results do not depend on it. Saved per device (bm.envDetail.v1).
+  - Cost in the cloud (portrait): draw calls 226-352 (old city 353-509), triangles 209k-240k incl. shadow pass (was 164k-179k). GPU cost on real phones is not measured.
+
 Ver.1.02.00334.20261224_17-00-39
 - Catapult launch is about 1.5x stronger (up to 135 m/s) and lands much further in.
 - After landing the mech skids a long way with constant friction, in a deep braking stance with sparks and dust. Any move command ends the skid.
