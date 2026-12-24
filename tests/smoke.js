@@ -4331,7 +4331,7 @@ const L = r.lock;
           __step(120); for (let i = 0; i < 100; i++) { queueMechCommand(mech, { type: 'RETRO', initial: i === 0 }); __step(1); }
           q.anchor = mech.stableBurst.phase + B.node.heel_claw_l.visible; q.floor.push(ankle());
           q.floor = q.floor.map((x) => +x.toFixed(3));
-          q.muzzle = getArmMuzzleWorldPos('RIGHT').distanceTo(mech.pos) < 3;
+          q.muzzle = getArmMuzzleWorldPos('RIGHT').distanceTo(mech.pos) < 4.5;
           if (B.guns && B.guns.r.AR) {
             // 武器のモデル: 装備中のものだけが出て、銃口から弾が出る・銃が的を向く・撃つと下がる・換装で切り替わる
             const g = B.guns.r.AR, l = B.guns.l.AR, vis = () => [l.mesh.visible, g.mesh.visible].join();
@@ -4418,6 +4418,10 @@ const L = r.lock;
       mech.yaw += 0.35; if (Number.isFinite(mech.targetYaw)) mech.targetYaw = mech.yaw; __step(40); out.small = +d(f0, foot()).toFixed(3);
       mech.yaw += 1.2; if (Number.isFinite(mech.targetYaw)) mech.targetYaw = mech.yaw; __step(90); out.big = +d(f0, foot()).toFixed(3);
       out.width = +Math.hypot(foot()[0][0] - foot()[1][0], foot()[0][1] - foot()[1][1]).toFixed(2);
+      // M-42: 試合の自機・ライバル機とも、装備した腕に実物のモデルが出る。構えていなくても銃身はほぼ水平で、銃口は床に入らない
+      queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); __step(60);
+      out.m42 = ['l', 'r'].map((k) => { const B = playerRig.frame, g = B.guns[k].AR, p = B.node['lowerarm_' + k].localToWorld(g.muzzle.clone()); return [g.mesh.visible, B.node['w_lowerarm_' + k].scale.x < 0.01, +(p.y - mech.pos.y).toFixed(2)]; });
+      out.m42rival = rv.rig.frame.guns.r.AR.mesh.visible === (rv.mech.equippedArms.RIGHT === 'AR');
       // 以前の機体へ切り替えても戻しても動く
       switchPlayerFrameStyle('IRONCLAD'); __step(5); out.old = !playerRig.frame; switchPlayerFrameStyle('FRAME'); __step(5); out.back = Boolean(playerRig.frame);
       return out;
@@ -4425,6 +4429,7 @@ const L = r.lock;
     check('新フレーム: 既定の自機とライバル機が同じフレームになる', r.style === 'FRAME' && r.frames.every(Boolean) && r.shared, r);
     check('新フレーム: 全モーションで膝41°・飛節42°より伸びず、足が床に潜らない', r.lim.n > 3000 && r.lim.knee < 41.6 && r.lim.hock < 42.1 && r.lim.near > 0.655 && r.lim.low > 0.09 && r.lim.nan === 0, r.lim);
     check('新フレーム: 足を大きく開いて立ち、少しの向き変えでは足が動かず、大きく向くと踏み替える', r.still < 0.02 && r.small < 0.02 && r.big > 0.3 && r.width > 0.9, r);
+    check('新フレーム: M-42 を装備した腕に実物のモデルが出て（仮の銃は隠れ）、銃口が床に入らない', r.m42.every((q) => q[0] && q[1] && q[2] > 0.1) && r.m42rival, [r.m42, r.m42rival]);
     check('新フレーム: 以前の機体との切り替え・ページ例外なし', r.old && r.back && errors.length === 0, { r, errors });
     await ctx.close();
   }

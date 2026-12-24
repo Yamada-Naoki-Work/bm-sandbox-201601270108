@@ -92,6 +92,10 @@ const FRAME_STEP_TIME = 0.2;           // 1歩の時間（秒）
 const FRAME_STEP_LIFT = 0.15;          // 足を上げる高さ
 const FRAME_TURN_START = 34;           // 立ったまま上体だけで向ける角度。超えたら体ごと踏み替えて向く（度）
 const FRAME_AIM_HOLD = 0.7;            // 撃ったあと、構えたままでいる時間（秒）
+const FRAME_GUN_CARRY = -4;            // 構えていないときの、銃身の下げてよい角度（度）
+const FRAME_GUN_OUT = 12;              // 銃を付けた腕を外へ張り出す角度（度）
+const FRAME_GUN_OUT_LOW = 16;          // 安定射撃・カバーで、さらに張り出す角度（度）
+const FRAME_GUN_CLEAR = 0.12;          // 銃口と床のすき間（m）
 const FRAME_SLASH_TIME = 0.62;         // 斬撃の振り抜きを見せる時間（秒）
 const _fm = { t: new Float64Array(FN), a: new Float64Array(FN), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(),
   v: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), P: { pel: [0, 0, 0], L: {}, R: {}, AL: [0, 0, 0, 0], AR: [0, 0, 0, 0] } };
@@ -336,11 +340,14 @@ function updateFrameBody(rig, m, dt) {
     }
   }
   const s = buildFrameTarget(T, mo, m, rig, dt);
+  // 大きな銃を付けた腕は、体と脚に当たらないよう外へ張り出す
+  for (const a of ['L', 'R']) if (getFrameGun(B, a.toLowerCase(), m)) fAdd(T, a + 'a0', FRAME_GUN_OUT + FRAME_GUN_OUT_LOW * Math.max(s.cover, mo.w.alert));
   const plant = still && s.air < 0.25 && !alert && s.cover < 0.02 && s.slash < 0.05 && mo.w.move < 0.12;
   stepFrameSprings(mo, T, dt);
   updateFrameFeet(mo, m, T, dt, plant, S);
   poseFrameBody(rig, m, s.air, dt);
-  if (mo.w.aim > 0.01) aimFrameArms(rig, m, mo.w.aim * (1 - s.slash * 0.9));
+  levelFrameGuns(rig, m, FRAME_GUN_CARRY - (90 + FRAME_GUN_CARRY) * mo.w.aim);
+  if (mo.w.aim > 0.01) { aimFrameArms(rig, m, mo.w.aim * (1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
   aimFrameWristCams(B, m, dt, mo.w.aim * (1 - s.slash));
   finishFrameBody(rig, m, getAnchorVisual(m));
   updateFrameGlow(B, m, dt);
@@ -400,8 +407,8 @@ function poseFrameBody(rig, m, air, dt) {
   B.root.updateMatrixWorld(true);
 }
 
-// 武器のモデル（16i-design-weapons.js の attachDesignWeapon の戻り値）を付けた機体: いま装備している武器だけを出し、撃つたびに後ろへ下げる
-function getFrameGun(B, s, m) { return (B.guns && m.equippedArms && B.guns[s][m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
+// 武器のモデル（05i-weapon-models.js の attachDesignWeapon の戻り値）を付けた機体: いま装備している武器だけを出し、撃つたびに後ろへ下げる
+function getFrameGun(B, s, m) { return (B.guns && m && m.equippedArms && B.guns[s][m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
 function syncFrameGuns(B, m, dt) {
   for (const s of ['l', 'r']) {
     const on = getFrameGun(B, s, m), rc = (s === 'l' ? m.leftRecoil : m.rightRecoil) || 0;
@@ -421,18 +428,23 @@ function aimFrameArms(rig, m, w) {
   for (const [s, rc] of [['l', m.leftRecoil || 0], ['r', m.rightRecoil || 0]]) {
     const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], k = w * (1 - Math.min(0.85, rc * 1.4));     // 反動のあいだは、跳ね上がりを残す
     if (k < 0.01) continue;
-    _fm.v.copy(FRAME_AIM_AXIS[s]).applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
-    const gun = getFrameGun(B, s, m), dir = _fm.v2.copy(mo.aimDir);
-    if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
-      dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * B.root.scale.x; dir.z += m.pos.z;
-      dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
+    const gun = getFrameGun(B, s, m);
+    for (let i = gun && k > 0.9 ? 2 : 1; i > 0; i--) {      // 長い銃は、回すと銃口も動くので、もう一度合わせる
+      if (gun) _fm.v.copy(gun.back).negate(); else _fm.v.copy(FRAME_AIM_AXIS[s]);
+      _fm.v.applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
+      const dir = _fm.v2.copy(mo.aimDir);
+      if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
+        dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * B.root.scale.x; dir.z += m.pos.z;
+        dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
+      }
+      _fm.q2.setFromUnitVectors(_fm.v, dir);
+      const ang = 2 * Math.acos(Math.min(1, Math.abs(_fm.q2.w)));
+      _fm.q3.identity().slerp(_fm.q2, k * Math.min(1, 0.7 / Math.max(0.001, ang)));
+      up.parent.getWorldQuaternion(_fm.q);
+      _fm.q4.copy(_fm.q).invert().multiply(_fm.q3).multiply(_fm.q);
+      up.quaternion.premultiply(_fm.q4);
+      up.updateMatrixWorld(true);
     }
-    _fm.q2.setFromUnitVectors(_fm.v, dir);
-    const ang = 2 * Math.acos(Math.min(1, Math.abs(_fm.q2.w)));
-    _fm.q3.identity().slerp(_fm.q2, k * Math.min(1, 0.7 / Math.max(0.001, ang)));
-    up.parent.getWorldQuaternion(_fm.q);
-    _fm.q4.copy(_fm.q).invert().multiply(_fm.q3).multiply(_fm.q);
-    up.quaternion.premultiply(_fm.q4);
   }
   B.root.updateMatrixWorld(true);
 }
@@ -458,6 +470,32 @@ function aimFrameWristCams(B, m, dt, w) {
     if (ang > FRAME_CAM_MAX) _fm.q2.copy(_fm.q3.identity().slerp(_fm.q2, FRAME_CAM_MAX / ang));
     cam.quaternion.slerp(_fm.q2, dt > 0 ? 1 - Math.exp(-15 * dt) : 1);
   }
+}
+
+// 長い銃（05i の武器のモデル）を付けた腕: 銃身を minElev（度。上が+）より下へ向けず、銃口を床に入れない。ひじから先を起こす
+function levelFrameGuns(rig, m, minElev) {
+  const B = rig.frame;
+  if (!B.guns) return;
+  let moved = false;
+  for (const s of ['l', 'r']) {
+    const gun = getFrameGun(B, s, m), arm = B.node['lowerarm_' + s];
+    if (!gun) continue;
+    for (let i = 0; i < 3; i++) {
+      const d = _fm.v.copy(gun.back).negate().transformDirection(arm.matrixWorld), flat = Math.hypot(d.x, d.z);
+      if (flat < 0.02) break;
+      const tip = arm.localToWorld(_fm.v2.copy(gun.muzzle)), elev = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
+      let g = m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(tip.x, tip.z);
+      if (g > m.pos.y + 0.4) g = m.pos.y;      // 壁や遮蔽物の上には合わせない
+      const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (gun.muzzle.length() * B.root.scale.x) : 0));
+      if (up < 0.002) break;
+      _fm.q3.setFromAxisAngle(_fm.v3.set(-d.z / flat, 0, d.x / flat), up);      // 銃を含む縦の面の中で起こす
+      arm.parent.getWorldQuaternion(_fm.q);
+      arm.quaternion.premultiply(_fm.q4.copy(_fm.q).invert().multiply(_fm.q3).multiply(_fm.q));
+      arm.updateMatrixWorld(true);
+      moved = true;
+    }
+  }
+  if (moved) B.root.updateMatrixWorld(true);
 }
 
 // 杭・噴射口・銃・ダンパーを合わせる
@@ -511,6 +549,7 @@ function updateFrameWreck(rig, m, t, side) {
   T[FC.tp] = T[FC.tr] = 0;
   const air = m && !m.isGrounded && m.viewerGroundY === undefined ? 1 : 0;
   poseFrameBody(rig, m || { pos: rig.root.position, isGrounded: true, viewerGroundY: 0 }, air, 0);
+  if (m) levelFrameGuns(rig, m, -90);
   finishFrameBody(rig, m, 0);
   updateFrameGlow(B, m, 0, t);
 }

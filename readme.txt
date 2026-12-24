@@ -1,3 +1,9 @@
+Ver.1.02.00317.20261224_13-41-01
+- The M-42 rifle is now visible in battle: the player mech and the rival carry the real model on any arm that has it equipped (it replaces the small placeholder gun).
+- The M-42 is about twice as large: 4.3 m long at actual size, with a much longer and thicker barrel, a big curved magazine and tan/black colors, so that it can be recognized on a phone screen from behind the mech.
+- Arms carrying the M-42 are held further out and keep the barrel level when not aiming; the muzzle no longer sinks into the floor.
+- Speed, damage, hit areas and where bullets come from in battle are unchanged. Other weapons still use the placeholder gun.
+
 Ver.1.02.00316.20261224_13-32-36
 - Shion, your I.D.O.L. partner, now comments on the battle: start, kills, being shot down, enemies entering search range, low or empty boost, weapon swaps (name, type, max range), hits (direction and distance), shield low / down / recharging, and armor damage (direction and multiplier). Hits from behind trigger urgent warnings. Only the most important line is spoken at a time.
 - The line under a speaker name now stretches to match the length of the text.

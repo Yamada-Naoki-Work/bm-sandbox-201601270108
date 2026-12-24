@@ -11,6 +11,7 @@
 'use strict';
 
 const FRAME_SCALE = 0.68;             // 実寸（全高 3.33m）を、ゲームの機体の大きさ（約2m。当たり判定は変えない）に合わせる倍率
+const FRAME_GUN_LIFT = 0.09;          // 武器のマウントは装甲の籠手に合わせた位置なので、装甲の無い前腕に届くまで寄せる（m、実寸）
 const FRAME_HIDDEN_LAYER = 7;         // 見えない骨組みにしたリグを入れておく描画の層
 // 色（材質の番号順）: 装甲2・噴射口・板・差し色・暗い部分・鋼・黒・パイロット・頭部カメラ・仮の武器・手首のレンズ（カメラの光の色は 05g-frame-glow.js）
 const FRAME_COLORS = [0x5c674f, 0x46513b, 0x2b2f34, 0x8b9196, 0x676d73, 0x3a3f44, 0xa4a9ad, 0x1c1e21, 0x2c3340, 0x0b0d10, 0x5b6067, 0x0b0d10];
@@ -101,7 +102,7 @@ function createFrameBody(palette, copy = false) {
   // カメラの光（頭部カメラ・手首の主レンズ）
   const lens = (bone, n) => getGlowPoint(node[bone], getFrameBonePoints(mesh.geometry, meta.bones.indexOf(bone), n), n);
   const glowFx = createFrameGlow({ eye: lens('head', new THREE.Vector3(0, 0, -1)), l: lens('wristcam_l', FRAME_CAM_AXIS.l), r: lens('wristcam_r', FRAME_CAM_AXIS.r) }, glow);
-  return { root, node, links, mesh, tip, glow: glowFx, thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+  return { root, node, links, mesh, tip, glow: glowFx, guns: attachDesignWeapons(node, FRAME_GUN_LIFT), thr: meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
 }
 // 関節に付いた光る面の点。n の向きにいちばん前の束だけ（下の小さいレンズは除く）
 function getFrameBonePoints(g, bone, n) {
@@ -140,11 +141,11 @@ function attachFrameBody(rig, body) {
     blade.position.copy(body.tip[s]).addScaledVector(FRAME_AIM_AXIS[s], 0.55 * k);
   }
 }
-// 銃はブレードのとき隠す
+// 仮の銃は、ブレードのときと、武器のモデル（05i）が出ているときは隠す
 function syncFrameParts(rig) {
   const N = rig.frame.node, set = (n, on) => { if (N[n]) N[n].scale.setScalar(on ? 1 : 1e-4); };
-  set('w_lowerarm_l', !rig.leftGunMesh || rig.leftGunMesh.visible);
-  set('w_lowerarm_r', !rig.rightGunMesh || rig.rightGunMesh.visible);
+  set('w_lowerarm_l', (!rig.leftGunMesh || rig.leftGunMesh.visible) && !getFrameGun(rig.frame, 'l', rig.frame.m));
+  set('w_lowerarm_r', (!rig.rightGunMesh || rig.rightGunMesh.visible) && !getFrameGun(rig.frame, 'r', rig.frame.m));
 }
 
 const _fl = { p: new THREE.Vector3(), q: new THREE.Vector3(), d: new THREE.Vector3(), r: new THREE.Quaternion(), r2: new THREE.Quaternion(), s: new THREE.Vector3(), w: new THREE.Quaternion(), wi: new THREE.Quaternion() };

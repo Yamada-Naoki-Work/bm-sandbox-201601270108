@@ -72,6 +72,8 @@ js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築
 js/game/05c-frame-data.js   新しい機体（内部フレーム）の形のデータ（造形のスクリプト packf.py が書き出したもの。手で直さない）
 js/game/05d-frame-solver.js 新しい機体の姿勢の計算（腰・足・腕の置き場所から、脚と腕の関節を決める）
+js/game/05h-weapon-ar.js    武器 M-42 の形のデータ（造形のスクリプト pack_ar.py が書き出したもの。手で直さない）
+js/game/05i-weapon-models.js 腕の武器のモデル（色・付ける位置・反動。武器を足すときは DESIGN_WEAPONS）
 js/game/05e-frame-body.js   新しい機体の見た目（1つのメッシュ＋関節。色・大きさ FRAME_SCALE）
 js/game/05f-frame-motion.js 新しい機体のモーション（ポーズの表 FRAME_POSES・ばね・足の踏み替え・狙い・反動・被弾・撃破）
 js/game/05g-frame-glow.js   新しい機体のカメラの発光とにじみ（暗いほど強い。色は setFrameGlowColor の1か所）
@@ -101,7 +103,7 @@ js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。�
 js/game/16j-idol-calls.js   機体の状況に応じた相棒（シオン）の通話（場面・優先度・間隔。言葉は docs/texts.md の call.idol_*）
 js/game/16f-fire-lesson.js  射撃の練習（試作。指の癖の調整の続き。ロックオン・射程・射線・被弾の4場面）
 js/game/16g-viewer-design-model.js ビューワーで見る設計中のモデル（新 IRONCLAD。装甲つき・仮の武器つき・内部フレーム。試合の機体には使っていない）
-js/game/16i-design-weapons.js 設計中の武器のモデル（M-42。前腕のマウントに付ける。ビューワーと操作テストだけ）
+js/game/16i-design-weapons.js ビューワーで武器だけを見る（置いて見る・撃つ）
 js/game/16h-control-test.js 操作テスト（ビューワーのモデルをアリーナで操作。壊れないダミー・設計中のモデルも試合と同じモーション）
 assets/models/*.js          設計中のモデルのデータ（造形のスクリプトから書き出したもの。手で直さない。選んだときに読み込む）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動

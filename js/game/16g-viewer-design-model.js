@@ -13,7 +13,7 @@
 const DESIGN_MODEL_FILE = 'ironclad-05';
 // parts: 出す部品の種類（0=装甲 1=内部フレーム 2=仮の武器 3=パイロット）
 const DESIGN_MODELS = [
-  // equip: 操作テストで、装備中の武器のモデル（16i-design-weapons.js）を前腕に付ける。show: ビューワーで付けて見せる武器
+  // equip: 操作テストで、装備中の武器のモデル（05i-weapon-models.js）を前腕に付ける。show: ビューワーで付けて見せる武器
   { key: 'DESIGN_IRONCLAD', parts: [0, 1, 3], equip: true, label: () => tx('viewer.model_design') },
   { key: 'DESIGN_IRONCLAD_AR', parts: [0, 1, 3], equip: true, show: 'AR', label: () => tx('viewer.model_design_ar') },
   { key: 'DESIGN_IRONCLAD_ARMED', parts: [0, 1, 2, 3], label: () => tx('viewer.model_design_armed') },
@@ -27,7 +27,7 @@ const DESIGN_JOINTS = ['root', 'pelvis', 'spine_lower', 'spine_01', 'neck', 'hea
 // ポーズ（設計で当たりを確かめた姿勢）。基本姿勢から動いて、止まって、戻る
 const DESIGN_POSES = ['idle', 'front', 'down', 'up', 'run', 'walk', 'land', 'brake', 'kneel', 'step', 'point', 'look', 'wave'];
 const DESIGN_TIME = { wait: 0.2, move: 0.6, anchor: 0.25, hold: 1.2 };
-const designModel = { data: null, weapons: {}, loading: null };
+const designModel = { data: null, loading: null };
 
 // ---------------------------------------------------------------- 読み込み
 function loadDesignModelFile() {
@@ -43,9 +43,8 @@ function loadDesignModelFile() {
   });
   const up = document.getElementById('bm-game-bundle') ? '../' : '';   // dist/ の単一HTML版は、1つ上のフォルダの assets/ を読む
   const path = (f) => `${up}assets/models/${f}.js`;
-  D.loading = Promise.all([DESIGN_MODEL_FILE, ...Object.values(DESIGN_WEAPONS).map((w) => w.file)].map((f) => read(path(f))))
+  D.loading = Promise.all([read(path(DESIGN_MODEL_FILE))])
     .then(() => {
-      for (const [k, w] of Object.entries(DESIGN_WEAPONS)) D.weapons[k] = readDesignWeapon(w.file);
       const f = window.BM_MODEL_FILES[DESIGN_MODEL_FILE], s = atob(f.bin), b = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
       delete window.BM_MODEL_FILES[DESIGN_MODEL_FILE];
@@ -59,7 +58,7 @@ function getViewerDesignModels() {
 }
 // まだ読み込んでいなければ読み込んでから選び直す（true: いまは切り替えない）
 function deferDesignModel(model) {
-  if ((model.kind !== 'DESIGN' && model.kind !== 'WEAPON') || designModel.data) return false;
+  if (model.kind !== 'DESIGN' || designModel.data) return false;
   showViewerMsg(tx('viewer.design_loading'));
   loadDesignModelFile().then(() => {
     if (modelViewer.open && viewerEl('viewerModel').value === model.key) { setViewerModel(model.key); showViewerMsg(tx('viewer.design_loaded')); }

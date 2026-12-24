@@ -4,7 +4,7 @@
 //  - 敵のいないテストモードに、壊れないダミーターゲット（DUMMY_LAYOUT）を置く。ダミーは攻撃せず、当てたダメージの数字だけを出す
 //  - 機体（自機・ライバル機・敵メカ）は、自機の見た目をそのモデルに替えるだけ
 //  - 設計中のモデル（16g）は、新しい機体と同じモーション（05f-frame-motion.js）で動かす
-//  - 新しい機体と設計中のモデルは、大きさを「今の機体」と「実寸 3.33m」で切り替えられる。実寸のときと武器のモデル（16i）が付くときは、弾もその銃口・腕の先から出す（ふだんの弾の出る位置は変えない）
+//  - 新しい機体と設計中のモデルは、大きさを「今の機体」と「実寸 3.33m」で切り替えられる。実寸のときと武器のモデル（05i）が付くときは、弾もその銃口・腕の先から出す（ふだんの弾の出る位置は変えない）
 //  - 状態 controlTest は 11e-rival.js（敵の配置・カメラ・銃口の計算から先に読まれるため）
 // 主な定義: DUMMY_LAYOUT, startControlTest, endControlTest, leaveControlTest, spawnDummyTargets, updateDummyTarget, buildControlTestBody
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -158,13 +158,10 @@ function buildControlTestBody(model) {
     }
     tip[s] = getFrontCenter(pts, FRAME_AIM_AXIS[s]);
   }
-  // 設計した武器のモデル（16i。腕の先を調べたあとで付ける）。装備中のものだけを 05f の syncFrameGuns が出す
-  const guns = { l: {}, r: {} };
-  if (model.equip) for (const s of ['l', 'r']) for (const k of Object.keys(DESIGN_WEAPONS)) {
-    if (ARM_WEAPON_POOLS[s === 'l' ? 'LEFT' : 'RIGHT'].includes(k)) guns[s][k] = attachDesignWeapon(k, node['lowerarm_' + s], s);
-  }
+  // 武器のモデル（05i。腕の先を調べたあとで付ける）。装備中のものだけを 05f の syncFrameGuns が出す
+  const guns = model.equip ? attachDesignWeapons(node) : null;
   D.root.scale.setScalar(FRAME_SCALE);
-  return { root: D.root, node, design: D, glow: D.glow, tip, guns: model.equip ? guns : null, thr: FRAME_BODY_DATA.meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, keepAnchor: model.parts.includes(0), jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
+  return { root: D.root, node, design: D, glow: D.glow, tip, guns, thr: FRAME_BODY_DATA.meta.thr, anchor: meta.anchor, anchorLen: meta.anchorLen, keepAnchor: model.parts.includes(0), jointNames: FRAME_JOINTS, pose: createFramePose(), mo: null };
 }
 function disposeControlTestBody() {
   const C = controlTest;
