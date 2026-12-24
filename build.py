@@ -572,24 +572,31 @@ def _ja_width(s):
 # 用語（docs/terms.md）は《用語》と括り、ルビは表から付ける。ほかの言葉のルビは [文字:よみ]（js/03b-ruby.js とそろえる）
 TERMS_MD = "docs/terms.md"
 RUBY_RE = re.compile(r"《([^《》]+?)》|\[([^\[\]:]+?):([^\[\]:]+?)\]")
+KATAKANA_RE = re.compile(r"[ァ-ヶー]+")   # 呼び名は、カタカナの続きがまるごと一致したときだけ
 RUBY_SCALE = 0.55            # 本文に対するルビの文字の大きさ
 
 
 def load_terms():
-    terms = {}
+    """(用語, 呼び名) の2つの表を返す。呼び名は「## 呼び名」の見出しの下の表。"""
+    terms, nicks = {}, {}
+    table = terms
     for n, ln in enumerate(read(TERMS_MD).splitlines(), 1):
+        if ln.startswith("## "):
+            table = nicks if ln.startswith("## 呼び名") else terms
         if not ln.startswith("|"):
             continue
         cells = [c.strip() for c in ln.strip().strip("|").split("|")]
-        if cells[0] == "用語" or re.fullmatch(r":?-{3,}:?", cells[0]):
+        if cells[0] in ("用語", "呼び名") or re.fullmatch(r":?-{3,}:?", cells[0]):
             continue
-        if len(cells) != 2 or not all(cells) or cells[0] in terms or re.search(r"[《》\[\]:]", "".join(cells)):
+        if len(cells) != 2 or not all(cells) or cells[0] in terms or cells[0] in nicks or re.search(r"[《》\[\]:]", "".join(cells)):
             die(f"{TERMS_MD}:{n}: 「用語 | ルビ」の2列で、重複・空欄・記号（《》[]:）なしにしてください（ルビ無しは —）")
-        terms[cells[0]] = "" if cells[1] in ("—", "-") else cells[1]
-    return terms
+        if table is nicks and not KATAKANA_RE.fullmatch(cells[0]):
+            die(f"{TERMS_MD}:{n}: 呼び名はカタカナだけにしてください")
+        table[cells[0]] = "" if cells[1] in ("—", "-") else cells[1]
+    return terms, nicks
 
 
-TERMS = load_terms()
+TERMS, NICKNAMES = load_terms()
 
 
 def is_ruby_key(key):
@@ -614,7 +621,10 @@ def ruby_error(line, allowed):
 
 def _ja_width_ruby(s):
     """画面に出る幅。《》は数え、[ : ] は数えない。ルビのほうが長い所は、ルビの幅で数える。"""
-    w = _ja_width(RUBY_RE.sub("", s))
+    plain = RUBY_RE.sub("\n", s)
+    w = _ja_width(plain.replace("\n", ""))
+    for m in KATAKANA_RE.finditer(plain):
+        w += max(0, _ja_width(NICKNAMES.get(m[0], "")) * RUBY_SCALE - _ja_width(m[0]))
     for m in RUBY_RE.finditer(s):
         body, ruby = (m[1], TERMS.get(m[1], "")) if m[1] else (m[2], m[3])
         pad = 2 if m[1] else 0   # 《》の中の長いルビは、前後の《》の上まではみ出してよい
@@ -720,7 +730,8 @@ def generate_texts_data():
         out.append(f"  [{js_str(t)}, [" + ", ".join(js_str(k) for k in ks) + "]]" + ("," if i < len(secs) - 1 else ""))
     out += ["];", "",
         "// 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）",
-        "const BM_TERMS = {" + ", ".join(f"{js_str(k)}: {js_str(v)}" for k, v in TERMS.items()) + "};", "",
+        "const BM_TERMS = {" + ", ".join(f"{js_str(k)}: {js_str(v)}" for k, v in TERMS.items()) + "};",
+        "const BM_NICKNAMES = {" + ", ".join(f"{js_str(k)}: {js_str(v)}" for k, v in NICKNAMES.items()) + "};", "",
         "// 表示言語（'ja' または 'en'）。切替UIは未実装",
         "let BM_LANG = 'ja';", "",
         "// キーから文字列を引く。{name} は vars の値で置き換える",

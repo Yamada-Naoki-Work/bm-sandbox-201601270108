@@ -39,6 +39,7 @@ const BM_TEXTS = {
     'call.debug_ruby_human': '《A.C.T.O.R.》は、\n《積層型観測知性》の声を聞け。',
     'call.debug_ruby_idol': '《C.A.R.N.E.T.》に、敵影なし。\n[撃墜:げきつい]数、更新しました。',
     'call.debug_ruby_name': '《I.D.O.L.》とは、\n《Intelligence Device Observation Layer》',
+    'call.debug_ruby_nick': 'カルネで噂だぞ。\nお前、アイドルのファンか？',
     'call.guerrilla_kill_1': 'あいつ、化け物か……。\n一瞬で落とされた！',
     'call.guerrilla_kill_2': 'なんでお前だけ、\nそんなに強いんだ……！',
     'call.guerrilla_kill_3': 'くそっ、あの機体……\n俺にもあれがあれば！',
@@ -822,6 +823,7 @@ const BM_TEXTS = {
     'call.debug_ruby_human': 'All A.C.T.O.R.s,\nlisten to your I.D.O.L.',
     'call.debug_ruby_idol': 'C.A.R.N.E.T. shows no enemies.\nKill count updated.',
     'call.debug_ruby_name': 'I.D.O.L. stands for\nIntelligence Device Observation Layer.',
+    'call.debug_ruby_nick': 'Word on C.A.R.N.E.T. is,\nyou\'re a fan of your I.D.O.L.',
     'call.guerrilla_kill_1': 'Is he even human...?\nDown in a heartbeat!',
     'call.guerrilla_kill_2': 'Why is it only you\nwho gets to be that strong...!',
     'call.guerrilla_kill_3': 'Damn that machine...\nIf only I had one like it!',
@@ -1594,13 +1596,14 @@ const BM_TEXT_SECTIONS = [
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
 // 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）
 const BM_TERMS = {'I.D.O.L.': 'アイドル', '積層型観測知性': 'Intelligence Device Observation Layer', 'Intelligence Device Observation Layer': '積層型観測知性', 'C.A.R.N.E.T.': 'カルネ', '戦闘匿名登録・交戦追跡網': 'カルネ', 'A.C.T.O.R.': 'アクター', '戦術行動認可戦闘員': 'アクター'};
+const BM_NICKNAMES = {'アイドル': 'I.D.O.L.', 'ファン': 'F.A.N.', 'カルネ': 'C.A.R.N.E.T.'};
 
 // 表示言語（'ja' または 'en'）。切替UIは未実装
 let BM_LANG = 'ja';

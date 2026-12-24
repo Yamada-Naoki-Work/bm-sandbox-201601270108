@@ -4,6 +4,7 @@
 // 主な定義: RUBY_SCALE, parseRuby, stripRuby, rubyWidthEm, renderRubyText
 // 書き方（docs/texts.md の call.* / callname.* / record.idol の ja 欄）:
 //   《積層型観測知性》   … 用語。《》ごと画面に出し、ルビは docs/terms.md の表（BM_TERMS）から付ける
+//   アイドル             … 呼び名（BM_NICKNAMES）。括らずに書くと、英文の短縮名称のルビが付く
 //   [撃墜:げきつい]      … 用語ではない言葉のルビ。[ : ] は画面に出ない
 // 規則は build.py の RUBY_RE とそろえる
 // ============================================================================
@@ -15,14 +16,16 @@ const RUBY_RE = /《([^《》\n]+)》|\[([^\[\]:\n]+):([^\[\]:\n]+)\]/g;
 // '…' → [{ t: 文字, r: ルビ（無ければ ''）, b: 《》の中か }]
 function parseRuby(s) {
   const out = [], push = (t, r = '', b = false) => { const l = out[out.length - 1]; if (!t) return; if (!r && l && !l.r) l.t += t; else out.push({ t, r, b }); };
+  // 呼び名: カタカナの続きがまるごと一致したときだけ（「ファンタジー」には付けない）
+  const plain = (x) => { for (const w of x.split(/([ァ-ヶー]+)/)) push(w, Object.hasOwn(BM_NICKNAMES, w) ? BM_NICKNAMES[w] : ''); };
   let i = 0;
   for (const m of s.matchAll(RUBY_RE)) {
-    push(s.slice(i, m.index));
+    plain(s.slice(i, m.index));
     if (m[1]) { push('《'); push(m[1], Object.hasOwn(BM_TERMS, m[1]) ? BM_TERMS[m[1]] : '', true); push('》'); }
     else push(m[2], m[3]);
     i = m.index + m[0].length;
   }
-  push(s.slice(i));
+  plain(s.slice(i));
   return out;
 }
 function stripRuby(s) { return parseRuby(s).map((p) => p.t).join(''); }
@@ -49,7 +52,7 @@ function rubyWidthEm(p) { return Math.max(jaTextWidth(p.t), rubyMinEm(p)); }
 // vars の値（プレイヤーが付けた名前など）は文字としてだけ入れる（ルビの記号としては読まない）
 function renderRubyText(el, key, vars) {
   const ja = BM_LANG === 'ja', raw = ja ? BM_TEXTS.ja[key] : undefined;
-  if (raw === undefined || !/[《[]/.test(raw)) { el.textContent = tx(key, vars); return false; }
+  if (raw === undefined || !parseRuby(raw).some((p) => p.r)) { el.textContent = tx(key, vars); return false; }
   const fill = (s) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s);
   let any = false;
   el.replaceChildren(...parseRuby(raw).map((p) => {

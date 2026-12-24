@@ -1,3 +1,6 @@
+Ver.1.02.00313.20261224_13-12-55
+- Japanese dialogue: the everyday names アイドル, ファン and カルネ now automatically show their English short forms (I.D.O.L., F.A.N., C.A.R.N.E.T.) as small text above. No brackets needed. A sample was added to Settings > Dev > call debug.
+
 Ver.1.02.00312.20261224_13-10-58
 - Text rules (developer): dialogue lines may now use the everyday names for idols, fans and Carnet directly in Japanese. The formal names still need their brackets. No change to play.
 
