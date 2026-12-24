@@ -681,7 +681,15 @@ async function openPage(browser, opts = {}) {
       for (let i = 0; i < 120 && mech.dropLocked; i++) window.__step(1);
       out.unlockHeight = +(mech.pos.y - getGroundHeightAt(mech.pos.x, mech.pos.z)).toFixed(1);
       for (let i = 0; i < 240 && !mech.isGrounded; i++) window.__step(1);
-      out.landFromSpawn = +Math.hypot(mech.pos.x - cfg.spawnX, mech.pos.z - cfg.spawnZ).toFixed(1);
+      // 射出し直して（撃たれないように攻撃は止めて）着地後の滑りを見る
+      enemyAttackEnabled = false; window.__step(90);
+      catapultLaunch(mech, cfg.spawnX, cfg.spawnZ); for (let i = 0; i < 240 && !mech.isGrounded; i++) window.__step(1);
+      // 着地したら、操作しない限り長く滑る。操作（逆噴射など）で滑りは終わる
+      const L = mech.pos.clone(); out.landSpeed = +Math.hypot(mech.vel.x, mech.vel.z).toFixed(1); out.skidOn = mech.catapultSkid;
+      let sn = 0; while (mech.catapultSkid && sn++ < 400) window.__step(1);
+      out.skid = { dist: +Math.hypot(mech.pos.x - L.x, mech.pos.z - L.z).toFixed(1), sec: +(sn / 60).toFixed(2) };
+      catapultLaunch(mech, cfg.spawnX, cfg.spawnZ); for (let i = 0; i < 240 && !mech.isGrounded; i++) window.__step(1);
+      triggerTapAction(); window.__step(2); out.skidCancel = !mech.catapultSkid;
       switchBattleArea('VOXEL_CITY'); window.__step(5);
       out.dronesCity = drones().length;
       return out;
@@ -692,8 +700,8 @@ async function openPage(browser, opts = {}) {
     check('敵無敵: HP が 1 より下がらない', r.invincible.hp === 1 && r.invincible.alive, r.invincible);
     check('再出撃: 地上の敵は高度 20m 付近から落下して着地する', r.gruntRespawn.alive && r.gruntRespawn.height > 14 && r.gruntRespawn.falling && !r.gruntLanded.falling && r.gruntLanded.height < 0.2, r);
     check('再出撃: ドローンは落下してから浮遊高度へ戻る', r.droneRespawn.alive && r.droneRespawn.alt > 14 && r.droneSettled >= 4.9 && r.droneSettled <= 10.1, r);
-    check('再出撃: 自機はカタパルト射出（マップ端の上空 30m から出撃地点へ強く弾き出される）、10m より上では操作できない', !r.playerRespawn.destroyed && r.playerRespawn.height > 29 && r.playerRespawn.locked && r.tapWhileLocked && r.catapult.edge > r.catapult.half - 6 && r.catapult.hSpeed >= 40 && r.catapult.towardSpawn && r.catapult.kick, r);
-    check('再出撃: カタパルト射出は出撃地点の近くに着地する', r.landFromSpawn < 20, r);
+    check('再出撃: 自機はカタパルト射出（マップ端の上空 30m から出撃地点へ強く弾き出される）、10m より上では操作できない', !r.playerRespawn.destroyed && r.playerRespawn.height > 29 && r.playerRespawn.locked && r.tapWhileLocked && r.catapult.edge > r.catapult.half - 9 && r.catapult.hSpeed >= 110 && r.catapult.towardSpawn && r.catapult.kick, r);
+    check('再出撃: カタパルト射出は速い勢いで着地し、そのまま 35m 以上滑って止まる。操作すれば滑りは終わる', r.landSpeed > 40 && r.skidOn && r.skid.dist > 35 && r.skid.dist < 75 && r.skid.sec > 1.2 && r.skidCancel, r);
     check('再出撃: 高度 10m 以下で操作できるようになる', r.unlockHeight <= 10.05 && r.unlockHeight > 8, r);
     check('ドローン・再出撃: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -1545,7 +1553,7 @@ async function openPage(browser, opts = {}) {
         toCenter: (-(mech.pos.x * mech.vel.x + mech.pos.z * mech.vel.z) / (Math.hypot(mech.pos.x, mech.pos.z) * Math.hypot(mech.vel.x, mech.vel.z))) > 0.99 };
       // 射出の位置は外周上のランダム: 何度も射出して角度がばらつくこと（バトル開始・再出撃で共通の catapultLaunch）
       const angs = [];
-      for (let k = 0; k < 12; k++) { catapultLaunch(mech, cfg.spawnX, cfg.spawnZ); angs.push(Math.atan2(mech.pos.z, mech.pos.x)); }
+      for (let k = 0; k < 24; k++) { catapultLaunch(mech, cfg.spawnX, cfg.spawnZ); angs.push(Math.atan2(mech.pos.z, mech.pos.x)); }
       const quad = new Set(angs.map((a) => Math.floor(((a + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 2))));
       out.randomAngles = { distinct: new Set(angs.map((a) => a.toFixed(3))).size, quadrants: quad.size };
       startMode('TEST', { seed: 5 });
@@ -1560,8 +1568,8 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('バトル開始: 標準アリーナは出撃地点の地上から', r.arena.grounded && !r.arena.locked && r.arena.h < 0.5, r);
-    check('バトル開始: 市街地はマップ端の上空 30m からカタパルト射出し、着地して操作できる', r.city.area === 'VOXEL_CITY' && r.city.locked && r.city.h > 29 && r.city.edge > r.city.half - 6 && r.city.hSpeed >= 40 && r.city.toCenter && r.landed, r);
-    check('市街地: カタパルトの射出地点は外周上のランダム（12回で全て違う角度、4方向とも出る）', r.randomAngles.distinct === 12 && r.randomAngles.quadrants === 4, r);
+    check('バトル開始: 市街地はマップ端の上空 30m からカタパルト射出し、着地して操作できる', r.city.area === 'VOXEL_CITY' && r.city.locked && r.city.h > 29 && r.city.edge > r.city.half - 6 && r.city.hSpeed >= 110 && r.city.toCenter && r.landed, r);
+    check('市街地: カタパルトの射出地点は外周上のランダム（24回で全て違う角度、4方向とも出る）', r.randomAngles.distinct === 24 && r.randomAngles.quadrants === 4, r);
     check('市街地: 円形のマップ（角の方向へは半径の内側までしか行けない）', r.circle && r.cornerR < r.city.half - 2 && r.cornerR > r.city.half - 4 && r.outsideCorner, r);
     check('バトル開始: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -2179,19 +2187,20 @@ async function openPage(browser, opts = {}) {
       spawnAreaExplosion(new THREE.Vector3(0, 5, -20), 5);
       const fx2 = areaExplosions[areaExplosions.length - 1];
       out.fireShader = ['outer', 'mid', 'core'].every((k) => fx2[k].isSprite && fx2[k].material.map && fx2[k].material.map.image.width === 128);
-      // カタパルト: 最初の候補の前方を塞ぐと引き直して、前方 50m が空いた位置から射出する
+      // カタパルト: 最初の候補の道のり（着地後に滑る先まで）を塞ぐと引き直して、空いた位置から射出する
+      obstacles.length = 0;
       const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
       const wall = { x: 0, z: edge - 25, w: 12, h: 80, d: 4, baseY: 0, topY: 80, halfW: 6, halfD: 2, isWaistHigh: false };
       obstacles.push(wall);
       const m = { pos: new THREE.Vector3(), vel: new THREE.Vector3() };
       catapultLaunch(m, 0, 30);
       const plan = planCatapultLaunch(m.pos.x, m.pos.z, 0, 30);
-      out.reroll = { attempts: m.catapultAttempts, x: m.pos.x, z: m.pos.z, clear: getCatapultClearDistance(plan) };
+      out.reroll = { attempts: m.catapultAttempts, x: m.pos.x, z: m.pos.z, clear: getCatapultClearDistance(plan), blocked: plan.blocked };
       // 塞がっていなければ1回目のまま
       obstacles.pop();
       catapultLaunch(m, 0, 30);
       out.noBlock = { attempts: m.catapultAttempts, x: m.pos.x };
-      // どこから出しても塞がれていれば、4回（最初＋引き直し3回）試して一番遠くまで空いている候補
+      // どこから出しても塞がれていれば、16回（最初＋引き直し15回）試して一番遠くまで空いている候補
       const big = { x: 0, z: 0, w: 2000, h: 200, d: 2000, baseY: 0, topY: 200, halfW: edge - 10, halfD: edge - 10, isWaistHigh: false };
       obstacles.push(big);
       catapultLaunch(m, 0, 30);
@@ -2206,9 +2215,9 @@ async function openPage(browser, opts = {}) {
     check('マズルフラッシュ: 実際の射撃で出る', r.shotFlash >= 1, r.shotFlash);
     check('弾: 芯・光・にじむ光の3層、尾は加算合成で光る（不透明度 0.5 以上）', r.bullet.layers === 3 && r.bullet.trailAdd && r.bullet.trailOp >= 0.5, r.bullet);
     check('爆発: 炎の球は縁へなめらかに透明になる材質（3層とも）', r.fireShader === true, r.fireShader);
-    check('カタパルト: 前方 50m が塞がれていれば射出位置を引き直し、空いた位置から射出する', r.reroll.attempts > 1 && r.reroll.attempts <= 4 && r.reroll.clear >= 50 && Math.abs(r.reroll.x) > 1, r.reroll);
+    check('カタパルト: 滑り終わるまでの道のりが塞がれていれば射出位置を引き直し、空いた位置から射出する', r.reroll.attempts > 1 && r.reroll.attempts <= 16 && !r.reroll.blocked && r.reroll.clear > 120 && Math.abs(r.reroll.x) > 1, r.reroll);
     check('カタパルト: 塞がれていなければ1回目の位置のまま（引き直さない）', r.noBlock.attempts === 1 && Math.abs(r.noBlock.x) < 1e-6, r.noBlock);
-    check('カタパルト: 全部塞がれていても引き直しは3回まで（候補は4つ）', r.allBlocked.attempts === 4, r.allBlocked);
+    check('カタパルト: 全部塞がれていても引き直しは15回まで（候補は16）', r.allBlocked.attempts === 16, r.allBlocked);
     check('爆発・マズルフラッシュ・カタパルト: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

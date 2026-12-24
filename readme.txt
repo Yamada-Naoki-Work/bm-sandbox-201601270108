@@ -1,3 +1,9 @@
+Ver.1.02.00334.20261224_17-00-39
+- Catapult launch is about 1.5x stronger (up to 135 m/s) and lands much further in.
+- After landing the mech skids a long way with constant friction, in a deep braking stance with sparks and dust. Any move command ends the skid.
+- The launch point is now chosen by testing the whole path (flight, landing and skid) with the real collision code, up to 16 candidates.
+- New parameters: CATAPULT_POWER, CATAPULT_SKID_DECEL (docs/mech-params.md).
+
 Ver.1.02.00333.20261224_16-43-46
 - The barrel of the M-42 rifle in front of the handguard is now half as long (whole gun 3.0 m -> 2.4 m).
 - New weapon model in the model viewer: a pile bunker for melee, with a motion that fires the pile. It cannot be equipped in battle yet.

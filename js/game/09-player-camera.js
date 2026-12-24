@@ -80,6 +80,7 @@ function createMechState(opts = {}) {
     isDestroyed: false,
     respawnTimer: 0,
     hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,
+    catapultSkid: false,                            // カタパルト射出から、着地して滑り終わるまで（14-simulation.js）
     dropLocked: false,                              // 再出撃の降下中（高度 DROP_CONTROL_HEIGHT 以下になるまで操作不可）
     ownerUnit: null,                                // 敵として出ている機体（ライバル機）なら、その敵ユニット（11e-rival.js）  // 被弾のコリジョン半径（m）。爆発範囲の基準
     wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）

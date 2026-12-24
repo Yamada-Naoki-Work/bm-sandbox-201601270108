@@ -33,6 +33,8 @@ const MECH_PARAMS = {
   AIR_DRAG: 0.55,
   AIR_DASH_DRAG: 0.35,
   RETRO_BRAKE_RATE: 2.1,
+  CATAPULT_POWER: 1.5,
+  CATAPULT_SKID_DECEL: 28,
   BOOST_REGEN_GROUND: 28,
   BOOST_REGEN_AIR: 10,
   OVERHEAT_RECOVER_GROUND: 26,
@@ -112,6 +114,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'AIR_DRAG', label: '空中の抵抗（/秒）' },
     { key: 'AIR_DASH_DRAG', label: '空中のブースト・スライド・ジャンプ中の抵抗（/秒）' },
     { key: 'RETRO_BRAKE_RATE', label: '逆噴射（ロングタップ）の減速の強さ（/秒）' }
+  ] },
+  { title: 'カタパルト射出', items: [
+    { key: 'CATAPULT_POWER', label: '射出の強さの倍率（1 で出撃地点にちょうど着地する速さ）' },
+    { key: 'CATAPULT_SKID_DECEL', label: '着地後の滑りの減速（m/秒²。小さいほど長く滑る）' }
   ] },
   { title: 'ブーストゲージ', items: [
     { key: 'BOOST_REGEN_GROUND', label: '地上での回復（/秒）' },

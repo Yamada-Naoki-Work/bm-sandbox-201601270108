@@ -225,7 +225,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
-      if (enemyAttackEnabled) decideRivalMove(e, target, dist);
+      if (enemyAttackEnabled && !m.catapultSkid) decideRivalMove(e, target, dist);
     }
   } else if (!target.alive) {
     m.lock.lockedTarget = null;

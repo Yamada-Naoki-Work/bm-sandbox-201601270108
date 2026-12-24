@@ -3753,7 +3753,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00333.20261224_16-43-46</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00334.20261224_17-00-39</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6011,6 +6011,8 @@ const MECH_PARAMS = {
   AIR_DRAG: 0.55,
   AIR_DASH_DRAG: 0.35,
   RETRO_BRAKE_RATE: 2.1,
+  CATAPULT_POWER: 1.5,
+  CATAPULT_SKID_DECEL: 28,
   BOOST_REGEN_GROUND: 28,
   BOOST_REGEN_AIR: 10,
   OVERHEAT_RECOVER_GROUND: 26,
@@ -6090,6 +6092,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'AIR_DRAG', label: '空中の抵抗（/秒）' },
     { key: 'AIR_DASH_DRAG', label: '空中のブースト・スライド・ジャンプ中の抵抗（/秒）' },
     { key: 'RETRO_BRAKE_RATE', label: '逆噴射（ロングタップ）の減速の強さ（/秒）' }
+  ] },
+  { title: 'カタパルト射出', items: [
+    { key: 'CATAPULT_POWER', label: '射出の強さの倍率（1 で出撃地点にちょうど着地する速さ）' },
+    { key: 'CATAPULT_SKID_DECEL', label: '着地後の滑りの減速（m/秒²。小さいほど長く滑る）' }
   ] },
   { title: 'ブーストゲージ', items: [
     { key: 'BOOST_REGEN_GROUND', label: '地上での回復（/秒）' },
@@ -32880,6 +32886,7 @@ function createMechState(opts = {}) {
     isDestroyed: false,
     respawnTimer: 0,
     hitRadius: opts.hitRadius ?? PLAYER_HIT_RADIUS,
+    catapultSkid: false,                            // カタパルト射出から、着地して滑り終わるまで（14-simulation.js）
     dropLocked: false,                              // 再出撃の降下中（高度 DROP_CONTROL_HEIGHT 以下になるまで操作不可）
     ownerUnit: null,                                // 敵として出ている機体（ライバル機）なら、その敵ユニット（11e-rival.js）  // 被弾のコリジョン半径（m）。爆発範囲の基準
     wreckTimer: 0,                                  // 撃破後、爆発までの残り秒（11c-wreck-explosion.js）
@@ -34821,6 +34828,7 @@ function execMechCommand(m, cmd) {
   // 再出撃の降下中は、照準の回転と武器の持ち替え以外は受け付けない
   if (m.dropLocked && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') return;
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
+  if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり
   const vx0 = m.vel.x, vy0 = m.vel.y, vz0 = m.vel.z;
   switch (cmd.type) {
     case 'TAP': execTap(m, cmd); break;
@@ -36042,7 +36050,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
-      if (enemyAttackEnabled) decideRivalMove(e, target, dist);
+      if (enemyAttackEnabled && !m.catapultSkid) decideRivalMove(e, target, dist);
     }
   } else if (!target.alive) {
     m.lock.lockedTarget = null;
@@ -38821,20 +38829,23 @@ function updateGameModeTimer(dt) {
 // 再出撃（リスポーン）は、マップ端の上空 CATAPULT_HEIGHT から、出撃地点へ向けて強い推力で弾き出された状態で始まる。
 // 射出の位置: マップの中心から出撃地点の方向へ伸ばした先のマップ端（端から CATAPULT_EDGE_MARGIN 内側）。
 // 円形のマップ（市街地）: 射出の位置は外周上の完全ランダム（勝敗に関わるので simRandom）。マップの中心へ向けて弾き出す（バトル開始・再出撃で共通）。
-// 射出の速さ: 空中の抵抗と重力のもとで、だいたい出撃地点（円形なら中心）に着地する速さ（CATAPULT_SPEED_MIN〜MAX に収める。円形では上限で中心の手前 約95m に着地）
+// 射出の速さ: 「だいたい目標（出撃地点。円形なら中心）に着地する速さ」の CATAPULT_POWER 倍（docs/mech-params.md。CATAPULT_SPEED_MIN〜MAX に収める）。
+// 着地したあとは、足で地面を削りながら一定の強さ（CATAPULT_SKID_DECEL）で減速して長く滑る（m.catapultSkid。操作すればそこで終わる）
 const CATAPULT_HEIGHT = 30;            // 地面からの高さ（m）
 const CATAPULT_EDGE_MARGIN = 4;        // マップ端から内側へ（m）
 const CATAPULT_UP_SPEED = 4;           // 射出の上向きの速さ（m/秒）
-const CATAPULT_SPEED_MIN = 40;         // 水平の速さの下限・上限（m/秒）
-const CATAPULT_SPEED_MAX = 90;
-// 射出の前に、射出位置から前方 CATAPULT_CLEAR_DIST（水平距離）まで、飛ぶ軌道（重力・空中の抵抗）を障害物が塞いでいないか確かめる。
+const CATAPULT_SPEED_MIN = 60;         // 水平の速さの下限・上限（m/秒）
+const CATAPULT_SPEED_MAX = 135;
+const CATAPULT_SKID_END_SPEED = 2;     // 着地後の滑りがこの速さ（m/秒）を下回ったら、ふだんの抵抗に戻す
+// 射出の前に、飛ぶ軌道と着地後に滑る道のり（止まるまで）を障害物が塞いでいないか確かめる。
 // 塞がれていれば射出位置を引き直す（最大 CATAPULT_MAX_REROLLS 回。勝敗に関わるので simRandom）。
 //   円形のマップ: 外周上の角度を引き直す。正方形のマップ: 出撃地点側の辺の上で位置をずらす
 //   全部塞がれていたら、障害物までの距離が一番長い候補から射出する
-const CATAPULT_CLEAR_DIST = 50;        // 確かめる前方の距離（m、水平）
-const CATAPULT_MAX_REROLLS = 3;
-const CATAPULT_CLEAR_STEP = 0.05;      // 軌道を調べる時間の刻み（秒）
-const CATAPULT_CLEAR_SIDE = 1.8;       // 機体の幅のぶん、軌道の左右にもずらして調べる（m）
+const CATAPULT_MAX_REROLLS = 15;
+const CATAPULT_AIM_SPREAD = 30;        // 円形のマップの引き直しで、目標を中心から横へずらす幅（m）
+const CATAPULT_CLEAR_STEP = 1 / 60;    // 道のりを調べる刻み（秒）と、1回で進む距離の上限（m）
+const CATAPULT_CLEAR_MOVE = 0.6;
+const CATAPULT_ROOF_HEIGHT = 4;        // 地面からこれより高い所に着地する候補は避ける（m）
 function catapultLaunch(m, targetX, targetZ) {
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
   let best = null, tries = 0;
@@ -38850,6 +38861,11 @@ function catapultLaunch(m, targetX, targetZ) {
       const ang = simRandom() * Math.PI * 2;
       sx = Math.cos(ang) * edge; sz = Math.sin(ang) * edge;
       tx = 0; tz = 0;
+      if (attempt > 0) {
+        // 引き直し: 目標も中心から横へ少しずらす（建物の間を抜けられる角度を増やす）
+        const off = (simRandom() * 2 - 1) * CATAPULT_AIM_SPREAD;
+        tx = -Math.sin(ang) * off; tz = Math.cos(ang) * off;
+      }
     } else {
       // 中心から出撃地点への向き（出撃地点が中心なら +Z 側の端から）をマップの端まで伸ばす
       let dx = targetX, dz = targetZ;
@@ -38866,8 +38882,8 @@ function catapultLaunch(m, targetX, targetZ) {
     const plan = planCatapultLaunch(sx, sz, tx, tz);
     plan.clearDist = getCatapultClearDistance(plan);
     plan.attempt = attempt;
-    if (!best || plan.clearDist > best.clearDist) best = plan;
-    if (plan.clearDist >= CATAPULT_CLEAR_DIST) break;
+    if (!best || !plan.blocked || plan.clearDist > best.clearDist) best = plan;
+    if (!plan.blocked) break;
   }
   m.catapultAttempts = tries;              // テスト・調査用（候補をいくつ試したか）
   m.catapultChosen = best.attempt + 1;     // 何番目の候補から射出したか
@@ -38890,29 +38906,34 @@ function planCatapultLaunch(sx, sz, targetX, targetZ) {
   const g = MECH_PARAMS.MECH_GRAVITY;
   const t = (CATAPULT_UP_SPEED + Math.sqrt(CATAPULT_UP_SPEED * CATAPULT_UP_SPEED + 2 * g * CATAPULT_HEIGHT)) / g;
   const want = dist * MECH_PARAMS.AIR_DRAG / Math.max(1e-3, 1 - Math.exp(-MECH_PARAMS.AIR_DRAG * t));
-  const speed = THREE.MathUtils.clamp(want, CATAPULT_SPEED_MIN, CATAPULT_SPEED_MAX);
+  const speed = THREE.MathUtils.clamp(want * MECH_PARAMS.CATAPULT_POWER, CATAPULT_SPEED_MIN, CATAPULT_SPEED_MAX);
   return { sx, sz, y: groundY + CATAPULT_HEIGHT, hx, hz, speed };
 }
-// 射出位置から前方 CATAPULT_CLEAR_DIST まで、軌道が障害物・地面に当たらずに進める水平距離（当たらなければ CATAPULT_CLEAR_DIST）
-// 機体の胴の高さの軌道と、その左右（CATAPULT_CLEAR_SIDE）を調べる
+// 飛んで、着地して、滑って止まるまでの道のりのうち、障害物に止められずに進める水平距離。途中で止められるなら plan.blocked = true
+// 本番と同じ当たり判定（resolvePlayerSubstepCollision）に、仮の機体を通して確かめる
+const catapultProbe = { pos: new THREE.Vector3(), vel: new THREE.Vector3(), isGrounded: false, dropLocked: true, landingImpactVy: 0, state: 'IDLE' };
 function getCatapultClearDistance(plan) {
-  const g = MECH_PARAMS.MECH_GRAVITY, drag = MECH_PARAMS.AIR_DRAG, dt = CATAPULT_CLEAR_STEP;
-  const sideX = -plan.hz * CATAPULT_CLEAR_SIDE, sideZ = plan.hx * CATAPULT_CLEAR_SIDE;
-  let x = plan.sx, y = plan.y + MESSIAH_CORE_Y, z = plan.sz;
-  let vh = plan.speed, vy = CATAPULT_UP_SPEED, travelled = 0;
-  for (let i = 0; i < 400 && travelled < CATAPULT_CLEAR_DIST; i++) {
-    vh *= Math.exp(-drag * dt);
-    vy -= g * dt;
-    const step = Math.min(vh * dt, CATAPULT_CLEAR_DIST - travelled);
-    const nx = x + plan.hx * step, ny = y + vy * dt, nz = z + plan.hz * step;
-    for (const off of [0, 1, -1]) {
-      const ox = sideX * off, oz = sideZ * off;
-      const th = segmentFirstTerrainHitT(x + ox, y, z + oz, nx + ox, ny, nz + oz);
-      if (th !== null) return travelled + step * th;
-    }
-    x = nx; y = ny; z = nz; travelled += step;
+  const P = MECH_PARAMS, c = catapultProbe;
+  c.pos.set(plan.sx, plan.y, plan.sz);
+  c.vel.set(plan.hx * plan.speed, CATAPULT_UP_SPEED, plan.hz * plan.speed);
+  c.isGrounded = false; c.dropLocked = true; c.state = 'IDLE';   // dropLocked: 衝突ダメージの判定をさせない
+  plan.blocked = false;
+  let travelled = 0;
+  for (let i = 0; i < 2000; i++) {
+    const v = Math.hypot(c.vel.x, c.vel.z);
+    if (v < CATAPULT_SKID_END_SPEED) break;
+    const dt = Math.min(CATAPULT_CLEAR_STEP, CATAPULT_CLEAR_MOVE / v);
+    const k = c.isGrounded ? Math.max(0, 1 - P.CATAPULT_SKID_DECEL * tuning.groundDragFactor * dt / v) : Math.exp(-P.AIR_DRAG * dt);
+    c.vel.x *= k; c.vel.z *= k;
+    if (!c.isGrounded) c.vel.y -= P.MECH_GRAVITY * dt;
+    const px = c.pos.x, py = c.pos.y, pz = c.pos.z, want = v * k;
+    c.pos.x += c.vel.x * dt; c.pos.y += c.vel.y * dt; c.pos.z += c.vel.z * dt;
+    resolvePlayerSubstepCollision(px, py, pz, dt, c);
+    travelled += Math.hypot(c.pos.x - px, c.pos.z - pz);
+    // 壁や段差で勢いを失った／高い所（屋上など）に乗ってしまった
+    if (Math.hypot(c.vel.x, c.vel.z) < want * 0.9 - 0.01 || (c.isGrounded && c.pos.y > getGroundHeightAt(c.pos.x, c.pos.z) + CATAPULT_ROOF_HEIGHT)) { plan.blocked = true; break; }
   }
-  return CATAPULT_CLEAR_DIST;
+  return travelled;
 }
 function applyCatapultLaunch(m, plan) {
   const { sx, sz, hx, hz, speed } = plan;
@@ -38921,6 +38942,7 @@ function applyCatapultLaunch(m, plan) {
   m.yaw = Math.atan2(-hx, -hz);   // 前方 = (-sin yaw, 0, -cos yaw)
   m.isGrounded = false;
   m.dropLocked = true;
+  m.catapultSkid = true;          // 着地したら長く滑る（getMechDragRate。操作・停止で終わる）
   // 噴射炎の「ドンッ」とソニックブーム（見た目だけ）: 射出の瞬間に最大の強さで
   if (!m.thrusterKickDir) m.thrusterKickDir = new THREE.Vector3();
   m.thrusterKickDir.set(hx, CATAPULT_UP_SPEED / speed, hz).normalize();
@@ -39263,6 +39285,9 @@ function getMechDragRate(m) {
 
   }
 
+  // カタパルト射出のあとの着地: 摩擦で一定の強さで減速する（抵抗は速さに比例して効くので、速さで割る）
+  if (m.catapultSkid && m.isGrounded) dragRate = P.CATAPULT_SKID_DECEL * tuning.groundDragFactor / Math.max(1, Math.hypot(m.vel.x, m.vel.z));
+
   // 安定射撃モード: アンカーで地面に踏ん張る
   if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
   // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
@@ -39309,7 +39334,7 @@ function integratePlayerMotion(dt, m = mech) {
     }
 
     let playerFrictionStateBonus = 1.0;
-    if (m.state === 'BRAKE') playerFrictionStateBonus = 1.85;
+    if (m.state === 'BRAKE' || m.catapultSkid) playerFrictionStateBonus = 1.85;
     else if (m.state === 'SLIDE') playerFrictionStateBonus = 1.38;
     else if (m.state === 'BOOST' || m.state === 'MELEE') playerFrictionStateBonus = 1.15;
 
@@ -39598,6 +39623,7 @@ function simulateMech(m, dt) {
   // 敵として出ている機体（ライバル機）の再出撃は敵側（11e-rival.js）で行う
   if (!m.ownerUnit) updatePlayerRespawn(dt, m);
   updateDropControl(m);
+  if (m.catapultSkid && (m.isDestroyed || (m.isGrounded && Math.hypot(m.vel.x, m.vel.z) < CATAPULT_SKID_END_SPEED))) m.catapultSkid = false;
   updateAirBrake(dt, m);
   // 対人VS の参加側の相手機（netMirror）は、安定射撃モード・カバーの出入りを自分で判定しない（ホストの状態が届く。15b-net-match.js）
   if (m.netMirror) updateMirroredStanceState(dt, m);
