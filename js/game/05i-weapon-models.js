@@ -13,6 +13,7 @@
 
 const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
   AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
+  BL: { file: 'weapon-bl', slot: 'lower', label: () => tx('viewer.model_weapon_bl') },   // 05h-weapon-bl.js。刀身の折り畳みと光は 05j
   PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') }    // 05h-weapon-pb.js。パイルバンカー。まだビューワーだけ（docs/weapons.md に無いので、腕には付かない）
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
@@ -41,7 +42,7 @@ function getDesignWeaponGeometry(key) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
   const ix = new Uint16Array(buf, n * 8, meta.ni), mv = meta.move;
   g.setIndex(new THREE.BufferAttribute(mv ? ix.subarray(0, mv[0]) : ix, 1));
-  if (mv) {      // 動く部品（パイルバンカーの杭）は、同じ頂点を使う別の形にする
+  if (mv) {      // 動く部品（パイルバンカーの杭・ブレードの刀身）は、同じ頂点を使う別の形にする
     const q = new THREE.BufferGeometry();
     q.setAttribute('position', g.attributes.position); q.setAttribute('color', g.attributes.color);
     q.setIndex(new THREE.BufferAttribute(ix.subarray(mv[0], mv[0] + mv[1]), 1));
@@ -76,7 +77,9 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
-  return { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0 };
+  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0 };
+  if (meta.hinge) setupBladeWeapon(mesh, meta, w);   // 05j-blade-weapon.js
+  return w;
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
 const PILE_OUT = 0.045, PILE_HOLD = 0.24, PILE_BACK = 0.55;   // 打ち出し・突き出たまま・戻る時間（秒）

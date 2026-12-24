@@ -1046,8 +1046,8 @@ function updateParticlesAndEffects(dt) {
   if (slashEffectTimer > 0) {
     slashEffectTimer = Math.max(0, slashEffectTimer - dt);
     const ratio = slashEffectTimer / 0.28;
-    slashArcMesh.visible = true;
     const sm = slashArcMech || mech;
+    slashArcMesh.visible = !getBladeGun(slashArcMech ? modelViewer.rig : playerRig, sm, sm.lastSlashArm === 'LEFT' ? 'l' : 'r');   // ブレードのモデルがあれば、刃の軌跡（05j）で見せる
     slashArcMesh.position.set(sm.pos.x, sm.pos.y + MESSIAH_CORE_Y, sm.pos.z);
     slashArcMesh.rotation.z = sm.yaw + (sm.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
     slashArcMesh.material.opacity = ratio * 0.92;

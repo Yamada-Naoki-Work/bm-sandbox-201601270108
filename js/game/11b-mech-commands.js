@@ -132,7 +132,7 @@ function execTap(m, cmd) {
     if (m.isLocal) {
       slashEffectTimer = 0.28;
       kickSpringCamera(0, 0, 7.2 * boostMul);
-      playMechSound('blade', mech);
+      if (!getBladeGun(playerRig, m, meleeArm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', mech);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
       if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
     }
 

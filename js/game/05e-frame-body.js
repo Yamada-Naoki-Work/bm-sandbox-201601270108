@@ -144,6 +144,9 @@ function attachFrameBody(rig, body) {
 }
 // 仮の銃は、ブレードのときと、武器のモデル（05i）が出ているときは隠す
 function syncFrameParts(rig) {
+  // 刃だけの仮の光は、ブレードのモデル（05j）が出ているときは隠す
+  if (rig.leftBladeMesh) rig.leftBladeMesh.layers.set(getBladeGun(rig, rig.frame.m, 'l') ? FRAME_HIDDEN_LAYER : 0);
+  if (rig.rightBladeMesh) rig.rightBladeMesh.layers.set(getBladeGun(rig, rig.frame.m, 'r') ? FRAME_HIDDEN_LAYER : 0);
   const N = rig.frame.node, set = (n, on) => { if (N[n]) N[n].scale.setScalar(on ? 1 : 1e-4); };
   set('w_lowerarm_l', (!rig.leftGunMesh || rig.leftGunMesh.visible) && !getFrameGun(rig.frame, 'l', rig.frame.m));
   set('w_lowerarm_r', (!rig.rightGunMesh || rig.rightGunMesh.visible) && !getFrameGun(rig.frame, 'r', rig.frame.m));

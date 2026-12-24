@@ -4478,7 +4478,7 @@ const L = r.lock;
       out.shared = playerRig.frame.mesh.geometry.index.count === rv.rig.frame.mesh.geometry.index.count && playerRig.frame !== rv.rig.frame;
       // 膝・飛節は、どの動きでも限界（41°・42°）より伸びず、折り切りもしない。位置に NaN が出ない
       const org = finishFrameBody, lim = { knee: 0, hock: 0, near: 9, low: 9, nan: 0, n: 0, open: 0 }; let on = false;
-      finishFrameBody = (rig, m, an) => { org(rig, m, an); if (!on) return; const O = rig.frame.pose; lim.n++; for (const k of ['L', 'R']) { const g = O.leg[k]; lim.knee = Math.max(lim.knee, g.knee); lim.hock = Math.max(lim.hock, g.hk); lim.near = Math.min(lim.near, g.reach); const y = rig.frame.node[k === 'L' ? 'foot_l' : 'foot_r'].getWorldPosition(v).y; if (!Number.isFinite(y)) lim.nan++; if (modelViewer.open) lim.low = Math.min(lim.low, y); } if (rig.wreckFrom || VIEWER_WRECK.includes(modelViewer.motion)) return; for (const k of ['l', 'r']) { const g = getFrameGun(rig.frame, k, m); if (!g) continue; const d = g.back.clone().negate().transformDirection(rig.frame.node['lowerarm_' + k].matrixWorld), a = Math.atan2(-d.x, -d.z) - m.yaw; lim.open = Math.max(lim.open, Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3); } };
+      finishFrameBody = (rig, m, an) => { org(rig, m, an); if (!on) return; const O = rig.frame.pose; lim.n++; for (const k of ['L', 'R']) { const g = O.leg[k]; lim.knee = Math.max(lim.knee, g.knee); lim.hock = Math.max(lim.hock, g.hk); lim.near = Math.min(lim.near, g.reach); const y = rig.frame.node[k === 'L' ? 'foot_l' : 'foot_r'].getWorldPosition(v).y; if (!Number.isFinite(y)) lim.nan++; if (modelViewer.open) lim.low = Math.min(lim.low, y); } if (rig.wreckFrom || VIEWER_WRECK.includes(modelViewer.motion) || (rig.frame.mo && rig.frame.mo.slash)) return; for (const k of ['l', 'r']) { const g = getFrameGun(rig.frame, k, m); if (!g) continue; const d = g.back.clone().negate().transformDirection(rig.frame.node['lowerarm_' + k].matrixWorld), a = Math.atan2(-d.x, -d.z) - m.yaw; lim.open = Math.max(lim.open, Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3); } };
       openModelViewer(); setViewerModel('PLAYER_FRAME'); on = true;
       for (const x of [...VIEWER_MESSIAH_MOTIONS, ...VIEWER_WRECK]) setViewerMotion(x.key);
       on = false; closeModelViewer(); out.lim = lim;
@@ -4663,6 +4663,38 @@ const L = r.lock;
     check('音量: 割れない・環境音より機体の音が大きい・メニューでは無音', r.peak < 0.99 && r.quiet > -45 && r.boost > r.quiet + 6 && r.menu < -60, r);
     check('音の定義: 名前・エリア・天候の抜けがない', !r.missing.length && !r.none.length && !r.weather.length && !r.bad.length, r);
     check('機体の音: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 79. プラズマブレード VB-01（05j）: ふだんは畳む・一回転して10時で展開しきり右上へ振り上げる・戻りながら畳む・試合の値は変わらない ---
+  if (want('79')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = { t: [] }, D = 57.29578, v = new THREE.Vector3();
+      startMode('TEST', { seed: 41 }); enemyAttackEnabled = false; __step(200);
+      const e = enemies[0]; for (const x of enemies.slice(1)) x.pos.y = 900;
+      mech.pos.set(30, mech.pos.y, 60); mech.vel.set(0, 0, 0); mech.yaw = mech.targetYaw = 0; __step(60);
+      const put = () => { e.pos.set(mech.pos.x, e.pos.y, mech.pos.z - 7); e.hp = e.maxHp = 99999; mech.lock.lockedTarget = e; };
+      put(); __step(20); put(); __step(2);
+      const B = playerRig.frame, G = B.guns.l.BL, at = (z) => G.blade.blade.localToWorld(v.set(0, -0.25, z)).clone().sub(mech.pos);
+      out.idle = { shown: G.mesh.visible, light: G.blade.light.visible, fold: Math.round(G.blade.blade.rotation.y * D), ghost: playerRig.leftBladeMesh.layers.mask, gun: B.node.w_lowerarm_l.scale.x < 0.01 };
+      const hp = e.hp; queueMechCommand(mech, { type: 'TAP' }); let turn = 0, prev = null, ring = false, first = 0;
+      for (let i = 0; i < 100; i++) {
+        __step(1); if (i === 4) first = hp - e.hp; const s = B.mo.slash; ring = ring || slashArcMesh.visible;
+        const q = B.root.getWorldQuaternion(new THREE.Quaternion()), f = v.set(0, 0, -1).applyQuaternion(q), a = Math.atan2(f.x, -f.z) * D; if (prev !== null) turn += ((a - prev + 540) % 360) - 180; prev = a;
+        const tip = at(-2.86), root = at(-0.7), fold = G.blade.blade.rotation.y * D;
+        out.t.push([s ? +s.t.toFixed(3) : 9, Math.round(turn), Math.round(fold), +tip.x.toFixed(2), +tip.y.toFixed(2), +G.blade.light.material.opacity.toFixed(2), +root.x.toFixed(2), +root.y.toFixed(2), bladeTrails.some((x) => x.mesh.visible)]);
+      }
+      out.dmg = Math.round(first); out.ring = ring; out.nan = out.t.flat().some((x) => typeof x === 'number' && !Number.isFinite(x));
+      __step(60); out.after = { fold: Math.round(G.blade.blade.rotation.y * D), light: G.blade.light.visible, trail: bladeTrails.some((x) => x.mesh.visible), slash: B.mo.slash };
+      return out;
+    });
+    const T = r.t, at = (t) => T.find((q) => q[0] >= t);
+    check('ブレード: ふだんは刀身を外側へ180度畳み、光らず、仮の刃と仮の銃は出ない', r.idle.shown && !r.idle.light && r.idle.fold === 180 && r.idle.ghost !== 1 && r.idle.gun, r.idle);
+    check('ブレード: 時計回りに一回転し、10時（300°）を向くまでに開ききって光る', Math.abs(at(0.47)[1] - 360) < 25 && at(0.37)[2] < 2 && T.filter((q) => q[1] > 20 && q[1] < 90).every((q) => q[2] > 150) && at(0.40)[5] > 0.9 && T.every((q, i) => !i || q[0] > 0.46 || q[1] >= T[i - 1][1] - 1), T.filter((_, i) => i % 3 === 0));
+    check('ブレード: 右斜め上へ振り上げ、軌跡が出る。床には入らない', at(0.6)[3] > 0.8 && at(0.6)[4] > 4 && T.some((q) => q[8]) && T.every((q) => q[4] > 0.05), at(0.6));
+    check('ブレード: 左腕を右下へ下ろしながら畳み、待機へ戻る。以前の斬撃の輪は出ない', at(0.95)[7] < 1.5 && at(0.95)[6] > at(1.33)[6] && at(1.02)[2] > 178 && r.after.fold === 180 && !r.after.light && !r.after.trail && r.after.slash === null && !r.ring, [at(0.95), at(1.33), r.after, r.ring]);
+    check('ブレード: ダメージはタップで1回・ページ例外なし', r.dmg === 500 && !r.nan && errors.length === 0, { d: r.dmg, errors });
     await ctx.close();
   }
 

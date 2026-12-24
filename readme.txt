@@ -1,3 +1,11 @@
+Ver.1.02.00339.20261224_18-19-23
+- New weapon model: the plasma blade VB-01 (BL). It is worn under the left forearm by the player, the opponent and network rivals, and replaces the plain orange bar.
+- The blade is folded back 180 degrees along the outside of the arm until you attack.
+- New slash motion for the left arm: the mech spins once clockwise (seen from above), the blade is fully open when it faces 10 o'clock (0 = direction of travel), and the momentum carries it up to the upper right. The left arm then swings down to the lower right while the blade folds, and returns to the ready pose.
+- The plasma edge, a light trail and the blade sound now appear when the blade swings. The old orange ring is only used when the blade model is not shown.
+- Model viewer: "Weapon VB-01" with an unfold / plasma / fold motion.
+- Visual only: damage, range, dash and timing of the hit are unchanged.
+
 Ver.1.02.00338.20261224_18-05-48
 - Map triangle budget: 150,000 per frame (main pass + shadow pass, excluding mechs, enemies and effects). Decided by the owner on 2026-12-24.
   - Tokyo stage (prototype) now draws 91k-111k (was about 135k-165k in the main pass plus about 140k in the shadow pass).

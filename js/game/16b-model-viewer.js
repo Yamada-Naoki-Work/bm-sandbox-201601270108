@@ -92,7 +92,7 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'HIT_BACK', dur: 1.2, at: [[0.2, vHit(0, -1)]] },
   { key: 'HIT_SIDE', dur: 1.2, at: [[0.2, vHit(1, 0)]] },
   { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]] },
-  { key: 'SLASH_L', dur: 1.4, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]] },
+  { key: 'SLASH_L', dur: 1.9, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]] },
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
   { key: 'LANDING', dur: 1.8, start: (m) => { m.pos.y = 10; m.vel.y = -8; m.isGrounded = false; } },
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },

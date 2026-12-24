@@ -87,7 +87,7 @@ function getViewerFxLength() {
 const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, particles, frictionSparks, frictionClods, vaporTrails, floatingLabels, hitIndicators, obstacles, enemies];
 // 使い回しのエフェクトの部品（出ていないときは自分で隠れる）。隠す対象から外す
 function isViewerFxPart(o) {
-  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh ||
+  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
     frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);
@@ -152,6 +152,7 @@ function clearViewerFx() {
   frictionFlashCursor = frictionDustCursor = blastDustCursor = muzzleFlashCursor = 0;   // 枠の使う順（＝重なり順）も毎回同じにする
   for (const b of sonicBooms) { b.active = false; b.t = 0; b.group.visible = false; }
   slashEffectTimer = 0; slashArcMesh.visible = false; slashArcMech = null;
+  clearBladeTrails();
   floatingLabels.length = hitIndicators.length = 0;
   if (F.m) disposeMechShieldFx(F.m);
   F.m = null; F.trailSet = null; F.step = null; F.count = 0;
@@ -199,6 +200,7 @@ function stepViewerFx() {
     updateGrenades(dt);
     updateProjectiles(dt);
     updateParticlesAndEffects(dt);
+    updateBladeTrails(dt);
     updateSonicBooms(dt);
     if (F.trailSet && !(e.motion || '').startsWith('WRECK')) updateViewerFxTrails(F.m);
     updateVaporTrails(dt, camera.position);
