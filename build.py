@@ -20,6 +20,7 @@ BallisticMessiah: 分割ソース -> 単一HTML ビルド
 
 ロジックの書き換えは一切しません（ファイルの中身をそのまま並べるだけ）。
 """
+import base64
 import json
 import re
 import sys
@@ -850,6 +851,15 @@ def main():
     html = re.sub(r'<script src="(js/[^"?]+)(?:\?v=[^"]*)?"></script>', inline, html)
     if not seen_boot:
         die("index.html に js/90-boot.js の <script> がありません")
+
+    # --- 画面の画像（assets/ui/*.webp）は data: で埋め込む ---
+    def inline_img(match):
+        p = ROOT / match.group(1)
+        if not p.is_file():
+            die(f"ファイルが見つかりません: {match.group(1)}")
+        return 'src="data:image/webp;base64,' + base64.b64encode(p.read_bytes()).decode("ascii") + '"'
+
+    html = re.sub(r'src="(assets/ui/[^"?]+\.webp)"', inline_img, html)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")

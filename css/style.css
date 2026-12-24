@@ -2553,7 +2553,7 @@ body.killcam .reticle-box { visibility: hidden; }
   position: fixed; inset: 0; z-index: 8999; background: rgb(var(--c-intro-black));
   transition: opacity 0.6s ease, background-color 0.3s ease;
 }
-/* 起動直後の 0.5秒は真っ黒（#000000）。注意のフェードインと一緒に intro-black へ移る */
+/* 起動直後の 0.5秒とタイトルは真っ黒（#000000）。注意のあいだだけ intro-black */
 .intro-backdrop.boot-black { background: rgb(var(--c-black)); }
 .intro-backdrop.fading { opacity: 0; }
 .intro-backdrop.gone { display: none; }
@@ -2574,9 +2574,9 @@ body.killcam .reticle-box { visibility: hidden; }
 .boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-notice-gold)); }
 .boot-notice-body { font-size: 14px; font-weight: 700; line-height: 1.8; color: rgb(var(--c-slate-200)); }
 .title-logo {
-  /* 1行・白一色。フォントは画面の標準のまま */
-  font-size: clamp(22px, 7vw, 44px); font-weight: 900; letter-spacing: 0.12em; padding-left: 0.12em;
-  white-space: nowrap; color: rgb(var(--c-white));
+  /* 企画書のタイトルロゴ（assets/ui/title-logo.webp、1400×303、背景は透明） */
+  display: block; width: min(94vw, 720px); height: auto; pointer-events: none;
+  -webkit-user-drag: none; -webkit-touch-callout: none;
 }
 .title-tap {
   margin-top: 4vh; font-size: 14px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em;

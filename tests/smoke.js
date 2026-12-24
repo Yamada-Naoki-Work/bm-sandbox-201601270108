@@ -2704,6 +2704,7 @@ async function openPage(browser, opts = {}) {
       return { stage: introState.stage, notice: vis('bootNotice'), title: vis('titleScreen'), backdrop: getComputedStyle(document.getElementById('introBackdrop')).display !== 'none',
         menuOnTop: !!(top && top.closest('#mainMenuOverlay')), noticeText: document.getElementById('bootNotice').textContent.replace(/\s+/g, ''),
         noticeColor: getComputedStyle(document.querySelector('.boot-notice-title')).color, bg: getComputedStyle(document.getElementById('introBackdrop')).backgroundColor,
+        logo: (() => { const g = document.querySelector('.title-logo'), r = g.getBoundingClientRect(); return { loaded: g.complete && g.naturalWidth === 1400, inside: r.left >= 0 && r.right <= innerWidth && r.width > innerWidth * 0.5 }; })(),
         tap: document.querySelector('.title-tap').textContent, anim: getComputedStyle(document.querySelector('.title-tap')).animationName,
         ver: document.getElementById('titleVersion').textContent, footer: document.getElementById('buildVersionFooter').textContent };
     });
@@ -2745,6 +2746,7 @@ async function openPage(browser, opts = {}) {
     const f = await st();
     check('起動画面: 最初は #050505 の地に注意（見出し #FFCC88「注意」と本文）、メニューは隠れて触れない', a.stage === 'notice' && a.notice && !a.title && !a.menuOnTop && a.noticeText.includes('注意') && a.noticeText.includes('ILCA社員以外への配布は控えてください') && a.noticeColor === 'rgb(255, 204, 136)' && a.bg === 'rgb(5, 5, 5)', a);
     check('起動画面: 注意は3秒出してから消えてタイトルへ（TAP TO START が点滅、下端にインゲームと同じバージョン表記）', b.stage === 'notice' && c.stage === 'title' && c.title && !c.notice && c.tap === 'TAP TO START' && c.ver === c.footer && c.ver.startsWith('Ver.'), { b, c });
+    check('起動画面: タイトルは黒一色（#000000）の上にロゴの画像が画面の幅に収まって出る', c.logo.loaded && c.logo.inside && c.bg === 'rgb(0, 0, 0)', c);
     check('起動画面: タイトルをタップするとフェードで消えてメインメニュー（消えきるまでメニューには触れない）', d.stage === 'title-out' && !d.menuOnTop && e.stage === 'done' && !e.backdrop && e.menuOnTop, { d, e });
     check('起動画面: 注意はタップでも飛ばせる。出かけの画面を連打しても飛ばない（表示しきってから受け付ける）', f.stage === 'title' && f.title && fRapid === 'title', { f, fRapid });
     check('起動画面: ページ例外なし', errors.length === 0, errors);

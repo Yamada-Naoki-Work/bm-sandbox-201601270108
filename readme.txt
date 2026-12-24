@@ -1,3 +1,6 @@
+Ver.1.02.00346.20261224_19-20-08
+- The title screen now shows the title logo artwork from the project proposal, on a plain black background.
+
 Ver.1.02.00345.20261224_19-17-06
 - Tokyo stage (prototype): baked corner darkening and rooms behind the windows. No triangles added (the contact-shadow strips were removed: about 1,200 fewer).
   - Corner darkening: the bake texture gets a third channel for the ground (darker next to walls and in narrow alleys; it dims sky light only), and the same value is written into wall vertex colors when the stage is built. Bake texture is now 1280px RGB (1024px on Low).
