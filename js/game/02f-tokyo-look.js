@@ -6,7 +6,8 @@
 //    「低」: 色と発光だけ。形と当たり判定は「高」と同じ（対人VS で端末ごとに違っても結果は変わらない）
 //  - 映り込みは天候ごとに描いた 1 枚の絵（正距円筒）。その場の景色を写し直すことはしない（軽さを優先）
 //  - 読み込み時には THREE の物（模様・材質）を作らない（見た目の乱数の並びが変わるため）。全部 createTokyoMaterials から
-// 主な定義: tokyoLookHigh, setTokyoLookHigh, TOKYO_FACADE_ORIGIN, TOKYO_REGION, TOKYO_MISC, createTokyoMaterials, updateTokyoLookForWeather
+//  - 建物の影は焼き込み（bakeTokyoShadows）: ステージを作るときに 1 回だけ計算して 1 枚の絵にし、材質の計算で日なた・日かげを決める。毎フレームの影の描画には建物を入れない
+// 主な定義: tokyoLookHigh, setTokyoLookHigh, TOKYO_FACADE_ORIGIN, TOKYO_REGION, TOKYO_MISC, createTokyoMaterials, updateTokyoLookForWeather, bakeTokyoShadows, patchTokyoBake, tokyoBakedShadowAt
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -337,4 +338,80 @@ function updateTokyoLookForWeather() {
     tokyoLook.env = env;
   }
 }
-function clearTokyoLook() { if (tokyoLook.env) tokyoLook.env.dispose(); tokyoLook.env = null; tokyoLook.glow = null; tokyoLook.glowMeshes = []; }
+function clearTokyoLook() { clearTokyoBake(); if (tokyoLook.env) tokyoLook.env.dispose(); tokyoLook.env = null; tokyoLook.glow = null; tokyoLook.glowMeshes = []; }
+
+// ---------------------------------------------------------------- 建物の影の焼き込み
+// 光の向きは天候で変わらない（14-simulation.js の dirLight: 機体から (35, 68, 25) の方向）ので、ステージを作るときに 1 回だけ計算する。
+// 絵の 1 点 = 光に沿った 1 本の線（地面 y=0 を通る点 g で表す）。その線が箱（当たり判定の箱）の中を通るいちばん高い所 D(g) を持つ。
+//   ある点 (x, y, z) は、同じ線の上で自分より高い所に箱があれば（y < D）日かげ。
+//   明るさ（L）= D を 0〜63.75m で、アルファ（A）= 地面（y≒0）用の、縁をぼかした日かげの濃さ。
+// 材質の側では、太陽の光（平行光）だけをこの値で弱める。機体や車が落とす毎フレームの影とは掛け算になり、二重に暗くはならない。
+const TOKYO_BAKE = { size: 640, lx: 35 / 68, lz: 25 / 68, maxH: 63.75, bias: 1.0, soft: 1.5 };
+const tokyoBake = { tex: null, neutral: null, uniforms: { tkBake: { value: null }, tkBakeP: { value: null } }, D: null, A: null, n: 0, tick: 0 };
+function bakeTokyoShadows() {
+  const n = tokyoLookHigh ? 1536 : 1024, S = TOKYO_BAKE.size, k = n / S, { lx, lz } = TOKYO_BAKE, D = new Float32Array(n * n);
+  for (const o of obstacles) {
+    const x0 = o.x - o.halfW, x1 = o.x + o.halfW, z0 = o.z - o.halfD, z1 = o.z + o.halfD, y0 = o.baseY, y1 = o.topY;
+    if (y1 <= 0.3) continue;
+    const i0 = Math.max(0, Math.floor((x0 - lx * y1 + S / 2) * k)), i1 = Math.min(n - 1, Math.ceil((x1 - lx * y0 + S / 2) * k));
+    const j0 = Math.max(0, Math.floor((z0 - lz * y1 + S / 2) * k)), j1 = Math.min(n - 1, Math.ceil((z1 - lz * y0 + S / 2) * k));
+    for (let j = j0; j <= j1; j++) {
+      const gz = (j + 0.5) / k - S / 2, za = (z0 - gz) / lz, zb = (z1 - gz) / lz;
+      for (let i = i0; i <= i1; i++) {
+        const gx = (i + 0.5) / k - S / 2, lo = Math.max(y0, (x0 - gx) / lx, za), hi = Math.min(y1, (x1 - gx) / lx, zb);
+        if (hi > lo && hi > D[j * n + i]) D[j * n + i] = hi;
+      }
+    }
+  }
+  // 地面の日かげ: 0 か 1 にしてから 2 回ぼかす（曇り空のやわらかい縁）
+  let A = new Float32Array(n * n), T = new Float32Array(n * n);
+  for (let i = 0; i < n * n; i++) A[i] = D[i] > 0.3 ? 1 : 0;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 0; j < n; j++) for (let i = 1, q = j * n + 1; i < n - 1; i++, q++) T[q] = (A[q - 1] + 2 * A[q] + A[q + 1]) / 4;
+    for (let j = 1; j < n - 1; j++) for (let i = 0, q = j * n; i < n; i++, q++) A[q] = (T[q - n] + 2 * T[q] + T[q + n]) / 4;
+  }
+  const data = new Uint8Array(n * n * 2);
+  for (let i = 0; i < n * n; i++) { data[i * 2] = Math.min(255, Math.round(D[i] / TOKYO_BAKE.maxH * 255)); data[i * 2 + 1] = Math.round(A[i] * 255); }
+  const tex = new THREE.DataTexture(data, n, n, THREE.LuminanceAlphaFormat);
+  tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+  if (!tokyoBake.neutral) { tokyoBake.neutral = new THREE.DataTexture(new Uint8Array(2), 1, 1, THREE.LuminanceAlphaFormat); tokyoBake.neutral.needsUpdate = true; tokyoBake.uniforms.tkBakeP.value = new THREE.Vector4(lx, lz, 1 / S, 1); }
+  if (tokyoBake.tex) tokyoBake.tex.dispose();
+  Object.assign(tokyoBake, { tex, D, A, n });
+  tokyoBake.uniforms.tkBake.value = tex;
+}
+// ほかのエリアへ移るとき: 影の絵を捨て、何も無い絵に差し替える（書き換えた材質はそのまま使える）
+function clearTokyoBake() {
+  if (tokyoBake.tex) { tokyoBake.tex.dispose(); tokyoBake.tex = null; tokyoBake.D = tokyoBake.A = null; tokyoBake.uniforms.tkBake.value = tokyoBake.neutral; }
+}
+// 材質に「焼き込んだ影で太陽の光を弱める」計算を足す（MeshStandardMaterial だけ。もとの onBeforeCompile は先に呼ぶ）
+function patchTokyoBake(material) {
+  if (!material || !material.isMeshStandardMaterial || material.userData.tkBake || material.userData.noBake) return false;
+  const prev = material.onBeforeCompile;
+  material.userData.tkBake = true;
+  material.onBeforeCompile = (shader, r) => {
+    if (prev) prev(shader, r);
+    shader.uniforms.tkBake = tokyoBake.uniforms.tkBake; shader.uniforms.tkBakeP = tokyoBake.uniforms.tkBakeP;
+    shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vTkW;\nvoid main() {')
+      .replace('#include <project_vertex>', '#include <project_vertex>\n\tvec4 tkW = vec4( transformed, 1.0 );\n\t#ifdef USE_INSTANCING\n\t\ttkW = instanceMatrix * tkW;\n\t#endif\n\tvTkW = ( modelMatrix * tkW ).xyz;');
+    shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform sampler2D tkBake;\nuniform vec4 tkBakeP;\nvarying vec3 vTkW;\nfloat tkBakeLit() {\n\tvec4 t = texture2D( tkBake, ( vTkW.xz - tkBakeP.xy * vTkW.y ) * tkBakeP.z + 0.5 );\n\tfloat high = clamp( ( t.r * ${TOKYO_BAKE.maxH.toFixed(2)} - vTkW.y - ${TOKYO_BAKE.bias.toFixed(2)} ) / ${TOKYO_BAKE.soft.toFixed(2)}, 0.0, 1.0 );\n\treturn 1.0 - mix( t.a, high, smoothstep( 0.35, 1.2, vTkW.y ) ) * tkBakeP.w;\n}\nvoid main() {`)
+      .replace('#include <lights_fragment_begin>', 'float tkLit = tkBakeLit();\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n\t\tdirectLight.color *= tkLit;'));
+  };
+  const key = 'tkBake:' + (prev ? String(prev) : '');
+  material.customProgramCacheKey = () => key;
+  material.needsUpdate = true;
+  return true;
+}
+function patchTokyoBakeIn(root) { root.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material || [])) patchTokyoBake(m); }); }
+// 機体・敵など動く物: 建物の日かげに入ったら暗くなるように、ときどき見回って材質に同じ計算を足す（13-combat-update.js → updateAreaProps から毎刻み）
+function updateTokyoBakeUnits() {
+  if (!tokyoBake.tex || tokyoBake.tick++ % 20) return;
+  for (const c of scene.children) if (c !== arenaGroup) patchTokyoBakeIn(c);
+}
+// 日かげの濃さ 0〜1（テストと確認用。材質の計算と同じ式で、いちばん近い 1 点だけを見る）
+function tokyoBakedShadowAt(x, y, z) {
+  if (!tokyoBake.D) return 0;
+  const { size: S, lx, lz, bias, soft } = TOKYO_BAKE, n = tokyoBake.n, i = Math.floor((x - lx * y + S / 2) * n / S), j = Math.floor((z - lz * y + S / 2) * n / S);
+  if (i < 0 || j < 0 || i >= n || j >= n) return 0;
+  const high = THREE.MathUtils.clamp((tokyoBake.D[j * n + i] - y - bias) / soft, 0, 1), t = THREE.MathUtils.smoothstep(y, 0.35, 1.2);
+  return tokyoBake.A[j * n + i] * (1 - t) + high * t;
+}

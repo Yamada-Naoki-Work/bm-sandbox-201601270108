@@ -1,3 +1,11 @@
+Ver.1.02.00342.20261224_18-51-22
+- Tokyo stage (prototype): building shadows are now baked.
+  - Shadows of buildings and static cover (containers, buses, trucks, barriers, the toppled buildings) are computed once when the stage is built, from the collision boxes and the sun direction, into one texture (1536px, 1024px on Low detail). Materials dim only the sun light with it, so it multiplies correctly with the real-time shadows of mechs and cars.
+  - Baked shadows cover the whole map (real-time ones only reached about 95 m around the player) and have soft edges.
+  - Mechs and enemies darken when they stand in a building's shadow (their materials get the same lookup while in this stage).
+  - Real-time shadow casters left in the map: cars, street lamps, roadside trees. Map triangles per frame: 83k-104k (was 91k-111k; limit 150k).
+  - If the sun direction in 14-simulation.js changes, TOKYO_BAKE.lx / lz in 02f-tokyo-look.js must follow (smoke test 72 checks this).
+
 Ver.1.02.00341.20261224_18-45-01
 - Tokyo stage: cars and vans now blow up in a small explosion when they are destroyed (touched by a mech, or caught in another blast).
 - The blast has a 3.5 m radius and deals 60 damage with a light push to every unit in range, including the one that broke the car. Units are not thrown into the air.

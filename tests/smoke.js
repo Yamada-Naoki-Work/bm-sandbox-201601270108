@@ -4462,6 +4462,28 @@ const L = r.lock;
       sm.render = orig;
       return o;
     });
+    // 建物の影の焼き込み（02f-tokyo-look.js）
+    const bake = await page.evaluate(() => {
+      switchBattleArea('TOKYO_CITY'); startMode('TEST', { seed: 3 }); __step(45);
+      const o = {}, L = getTokyoLots().filter((l) => l.floors >= 10 && l.kind !== 'broken').sort((a, b) => b.floors - a.floors)[0];
+      const d = dirLight.position.clone().sub(dirLight.target.position);
+      o.light = Math.abs(d.x / d.y - TOKYO_BAKE.lx) < 1e-6 && Math.abs(d.z / d.y - TOKYO_BAKE.lz) < 1e-6;   // 光の向きが焼き込みの前提と同じ
+      o.behind = tokyoBakedShadowAt(L.x0 - 2, 0, L.z0 - 1.5);                                                   // 高層ビルの、光と反対側の足元
+      o.front = tokyoBakedShadowAt(L.x1 + 2, L.floors * 3 + 1, L.z1 + 2);                                       // その屋上より上・光の側
+      o.roof = tokyoBakedShadowAt((L.x0 + L.x1) / 2, L.floors * 3 + 0.02, (L.z0 + L.z1) / 2);                   // 自分の屋上は自分の影に入らない
+      const road = []; for (let z = -230; z <= 230; z += 4) road.push(tokyoBakedShadowAt(0, 0, z));
+      o.road = [Math.min(...road), Math.max(...road), road.filter((v) => v < 0.1).length / road.length];
+      let cast = 0, patched = 0, plain = 0; arenaGroup.traverse((m) => { if (!m.isMesh || !m.visible) return; if (m.castShadow) cast++; if (m.material.isMeshStandardMaterial) (m.material.userData.tkBake ? patched++ : m.material.userData.noBake ? 0 : plain++); });
+      o.cast = cast; o.patched = patched; o.plain = plain;
+      let unit = 0; for (const c of scene.children) if (c !== arenaGroup) c.traverse((m) => { if (m.isMesh && m.material && m.material.userData && m.material.userData.tkBake) unit++; });
+      o.unit = unit;
+      renderer.render(scene, camera); o.tex = tokyoBake.uniforms.tkBake.value === tokyoBake.tex && tokyoBake.n;
+      switchBattleArea('VOXEL_CITY'); startMode('TEST', { seed: 3 }); __step(5); renderer.render(scene, camera);
+      o.cleared = tokyoBake.tex === null && tokyoBake.uniforms.tkBake.value === tokyoBake.neutral && tokyoBakedShadowAt(0, 0, 0) === 0;
+      return o;
+    });
+    check('東京: 建物の影は焼き込み。高層ビルの陰は日かげ・光の側と屋上は日なた、大通りは日なたと日かげが混じる。毎フレームの影を落とすのは車・街灯・並木だけ', bake.light && bake.behind > 0.8 && bake.front < 0.05 && bake.roof < 0.05 && bake.road[0] < 0.05 && bake.road[1] > 0.8 && bake.road[2] > 0.3 && bake.cast > 0 && bake.cast <= 4, bake);
+    check('東京: ステージの材質と機体の材質が焼き込みの影を受ける。ほかのエリアへ移ると影の絵は外れる', bake.patched > 200 && bake.plain === 0 && bake.unit > 0 && bake.tex >= 1024 && bake.cleared, bake);
     check('マップの三角形（画面＋影の描画。機体などは除く）が、東京・市街地とも上限の 15万を超えない', tri.tokyo > 20000 && tri.tokyo < 150000 && tri.city > 20000 && tri.city < 150000, tri);
     check('東京: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

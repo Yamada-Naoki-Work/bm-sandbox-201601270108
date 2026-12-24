@@ -162,7 +162,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
 - **機体の姿勢の計算は `applyPlayerRigPose`・`applyRivalRigPose`・`applyGroundEnemyLegPose`・`updateDroneRigVisual` に書きます。** モデル・モーションビューワー（`16b-model-viewer.js`）が同じ関数を使うので、直した動きはビューワーにもそのまま出ます。動きの種類を足したら `VIEWER_MESSIAH_MOTIONS` などにも1行足します。
 - **エフェクトの種類を足したら、エフェクトビューワーの `VIEWER_EFFECTS`（`16c-effect-viewer.js`）にも1行足します。** 場面に置いたままにする部品（使い回しの枠）を増やしたときは `isViewerFxPart` と `clearViewerFx` にも足します。
 - **HUD の位置・大きさ・ふだんの濃さは `js/07b-hud-layout.js` の `HUD_LAYOUT_BASE` で変えます**（HUDエディタの書き出しをそのまま貼る）。HUD の部品を足したら `HUD_PARTS` に1行足し、濃さは css の `var(--hud-a-<キー>, 元の値)` か `hudIdleAlpha('<キー>')` を使います。
-- **マップの三角形は 1 画面あたり 15万まで**（画面の描画と影の描画の合計。機体・敵・エフェクトは除く。テスト項目72 が東京と市街地で見張る）。地面や壁に付いて見えない面は作らず（`TokyoMesher.boxC` の `skip`）、ビルの影は細かい形の代わりに当たり判定と同じ箱 1 つ（`mats.shadowBox`）で落とします。`renderer.info.render.triangles` に影の描画は入らないので、測るときは `tests/smoke.js` のやり方（`shadowMap.render` の前後の差）を使います。
+- **マップの三角形は 1 画面あたり 15万まで**（画面の描画と影の描画の合計。機体・敵・エフェクトは除く。テスト項目72 が東京と市街地で見張る）。地面や壁に付いて見えない面は作らず（`TokyoMesher.boxC` の `skip`）、東京ステージの建物・遮蔽物の影は焼き込みです（`02f-tokyo-look.js` の `bakeTokyoShadows`。当たり判定の箱と光の向きから、ステージを作るときに 1 回だけ計算）。**光の向き（`14-simulation.js` の `dirLight` の (35, 68, 25)）を変えるときは `TOKYO_BAKE` の `lx`・`lz` も合わせます**（テスト項目72 が見張ります）。`renderer.info.render.triangles` に影の描画は入らないので、測るときは `tests/smoke.js` のやり方（`shadowMap.render` の前後の差）を使います。
 - **頭上に張り出していて下をくぐれる障害物は、`obstacles` に `passUnder: true` と `hitMinY`（弾が当たる下端）を付けます**（`02e-arena-tokyo.js` の `addTokyoCollider`）。平面だけで見る当たり（敵の移動など）からは外れます。箱がいくつかで1つの建物になるものは、`occluders` に `parts` を付けて1件だけ登録します。
 - 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
 - **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。

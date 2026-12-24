@@ -327,8 +327,7 @@ function addTokyoBuilding(lot, mats) {
     parts.push(addTokyoCollider(px, px + 4.5, h, h + 2.6, pz, pz + 4));
   }
   const mat = mats.B.clone();
-  M.mesh(mat, false);
-  for (const q of parts) mats.shadowBox.box(q.minX, q.maxX, q.minY, q.maxY, q.minZ, q.maxZ, 0xffffff, TK_NB);   // 影はこの箱が落とす
+  M.mesh(mat, false);   // 影は焼き込み（02f-tokyo-look.js の bakeTokyoShadows。当たり判定の箱から計算する）
   addTokyoOccluder(parts, [mat]);
   return mat;
 }
@@ -364,7 +363,6 @@ function addTokyoBrokenBuilding(lot, mats) {
   const cut = front ? x0 + (x1 - x0) * (1 - keep) : x1 - (x1 - x0) * (1 - keep), mat = mats.B.clone();
   M.mesh(mat, false);
   const parts = [front ? addTokyoCollider(cut, x1, 0, h, z0, z1) : addTokyoCollider(x0, cut, 0, h, z0, z1), front ? addTokyoCollider(x0, cut, 0, low, z0, z1) : addTokyoCollider(cut, x1, 0, low, z0, z1)];
-  for (const q of parts) mats.shadowBox.box(q.minX, q.maxX, q.minY, q.maxY, q.minZ, q.maxZ, 0xffffff, TK_NB);
   addTokyoOccluder(parts, [mat]);
   return mat;
 }
@@ -373,7 +371,8 @@ function addTokyoToppled(L, i, mats) {
   const a = THREE.MathUtils.degToRad(L.deg), dirX = -Math.sin(a), dirY = Math.cos(a), hw = L.w / 2, M = new TokyoMesher(TOKYO_FLAT_UV), nf = Math.round(L.len / TOKYO_FLOOR);
   buildTokyoBrokenShape(M, -hw, hw, -L.d / 2, L.d / 2, nf, (u, f, w) => (f >= nf - 2 && w > 0.55 && cellHash(Math.round(u * 20), Math.round(w * 20) + f, 95) < 0.7), L.cell, L.tint, 70 + i);
   M.box(-hw, hw, -0.3, 0, -L.d / 2, L.d / 2, TOKYO_CONCRETE_DARK, TK_PY);
-  const mat = mats.B.clone(), m = M.mesh(mat);
+  const mat = mats.B.clone(), m = M.mesh(mat, false);
+  mat.userData.noBake = true;   // 傾いた形と当たり判定の箱（階段状）が合わないので、自分には焼き込みの影を掛けない（まわりへは落とす）
   m.position.set(L.x, L.y, L.z); m.rotation.z = a;
   // 断面の四角形（傾いた長方形）を x 方向に 1m ずつ切り（粗いと、実寸の機体が下を通れる幅が残らない）、その下端〜上端を箱にする
   const c = [[-hw, 0], [hw, 0], [hw, L.len], [-hw, L.len]].map(([u, v]) => [L.x + u * dirY + v * dirX, L.y - u * dirX + v * dirY]);
@@ -401,7 +400,7 @@ function buildTokyoContainers(mats) {
     // 波板は模様（凹凸）で出す。長い面は 3 枚に分けて模様をくり返す
     for (let k = 0; k < 3; k++) { const a = -1 + k * 2 / 3, b = a + 2 / 3, inner = TK_NB | (k > 0 ? (r ? TK_NX : TK_NZ) : 0) | (k < 2 ? (r ? TK_PX : TK_PZ) : 0); if (r) M.boxT(x + hx * a, x + hx * b, y, y + 2.6, z - hz, z + hz, reg, hex, null, inner); else M.boxT(x - hx, x + hx, y, y + 2.6, z + hz * a, z + hz * b, reg, hex, null, inner); }
     const mat = mats.B.clone();
-    M.mesh(mat);
+    M.mesh(mat, false);
     addTokyoOccluder([addTokyoCollider(x - hx, x + hx, y, y + 2.6, z - hz, z + hz)], [mat]);
   });
 }
@@ -635,6 +634,7 @@ function detonateCar(p) {
 }
 // 刻みごと: 機体が触れたか、範囲爆発に入った小物を壊す
 function updateAreaProps(dt) {
+  updateTokyoBakeUnits();   // 機体などが建物の日かげで暗くなるように（02f-tokyo-look.js）
   if (!areaProps.list.length) return;
   for (const p of areaProps.list) {
     if (p.fuse > 0) { p.fuse -= dt; if (p.fuse <= 0) { p.fuse = 0; detonateCar(p); } }
@@ -653,7 +653,7 @@ function buildTokyoVehiclesAndProps(mats) {
   TOKYO_VEHICLES.filter((v) => v[3] === 'bus' || v[3] === 'truck').forEach(([x, z, r, kind], i) => {
     const one = new TokyoMesher(), [w, l, h] = TOKYO_VEHICLE_SIZE[kind];
     addTokyoVehicleShape(one, kind, kind === 'bus' ? [0xb8b4a6, 0x8d9ba3, 0x9c8f6e][i % 3] : 0x5b6a78);
-    const mat = mats.paint.clone(), m = one.mesh(mat);
+    const mat = mats.paint.clone(), m = one.mesh(mat, false);
     m.position.set(x, 0, z); m.rotation.y = r ? Math.PI / 2 : 0;
     const hx = (r ? l : w) / 2, hz = (r ? w : l) / 2;
     addTokyoOccluder([addTokyoCollider(x - hx, x + hx, 0, h, z - hz, z + hz)], [mat]);
@@ -745,7 +745,7 @@ function buildTokyoBarriers(mats) {
       else { const Z0 = z0 + (z1 - z0) * a, Z1 = z0 + (z1 - z0) * b; M.box(x0, x1, y, y + 0.35, Z0, Z1, TOKYO_CONCRETE, TK_NB); M.boxT(x0 + 0.22, x1 - 0.22, y + 0.35, y + 1.8, Z0, Z1, BR, 0xffffff, null, TK_NB); }
     }
     const mat = mats.B.clone();
-    M.mesh(mat);
+    M.mesh(mat, false);
     addTokyoOccluder([addTokyoCollider(x0, x1, y, y + 1.8, z0, z1, { waist: true })], [mat]);
   };
   for (const [a, b, z] of TOKYO_BARRIERS_X) add(a, b, z - 0.4, z + 0.4);
@@ -758,7 +758,7 @@ function buildTokyoBarriers(mats) {
     M.box(x - 0.5, x + 0.5, -H.depth, -H.depth + h, z - 0.5, z + 0.5, TOKYO_CONCRETE, TK_NB);
     parts.push(addTokyoCollider(x - 0.5, x + 0.5, -H.depth, -H.depth + h, z - 0.5, z + 0.5));
   }
-  if (parts.length) { M.mesh(mat); addTokyoOccluder(parts, [mat]); }
+  if (parts.length) { M.mesh(mat, false); addTokyoOccluder(parts, [mat]); }
 }
 // 動けない外側の街並み（見た目だけ。同じ低さの雑居ビル。ところどころに高層が混じる）
 function buildTokyoOutskirts(mats) {
@@ -770,7 +770,7 @@ function buildTokyoOutskirts(mats) {
     tokyoFaces({ x0: x - w, x1: x + w, z0: z - e, z1: z + e }).forEach(([ax, az, bx, bz, n], s) => { if (n[0] * x + n[2] * z < 0) addTokyoFacade(M, ax, az, bx, bz, 0, nf, n, cell, tint, id * 4 + s, 1, true); });   // 中心から見える面だけ
     M.quad([[x - w, h, z + e], [x + w, h, z + e], [x + w, h, z - e], [x - w, h, z - e]], [0, 1, 0], null, TOKYO_CONCRETE_DARK);
   }
-  const m = mats.far.clone(); M.mesh(m, false);
+  const m = mats.far.clone(); m.userData.noBake = true; M.mesh(m, false);
   return m;
 }
 
@@ -864,15 +864,15 @@ function buildTokyoCityArena() {
   buildTokyoRubble(mats);
   tokyoFacadeMats = [buildTokyoOutskirts(mats)];
   mats.shadeMesher = new TokyoMesher([0.5, 0.5]);
-  mats.shadowBox = new TokyoMesher();
   for (const lot of getTokyoLots()) if (lot.floors > 0) tokyoFacadeMats.push(lot.kind === 'broken' ? addTokyoBrokenBuilding(lot, mats) : addTokyoBuilding(lot, mats));
   TOKYO_TOPPLED.forEach((L, i) => tokyoFacadeMats.push(addTokyoToppled(L, i, mats)));
   { const m = mats.shadeMesher.mesh(mats.shade, false); m.receiveShadow = false; m.renderOrder = 1; }
-  // ビルの影: 細かい形の代わりに、当たり判定と同じ箱（全部で 1 つ）が落とす。色も奥行きも書かないので画面には出ない
-  { const m = mats.shadowBox.mesh(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), true); m.receiveShadow = false; m.renderOrder = -1; }
   buildTokyoBarriers(mats);
   buildTokyoContainers(mats);
   buildTokyoVehiclesAndProps(mats);
+  // 建物・遮蔽物の影を焼き込み、このステージの材質に反映する（毎フレームの影に残るのは 車・街灯・並木 と機体だけ）
+  bakeTokyoShadows();
+  patchTokyoBakeIn(arenaGroup);
   addCityNightSky();
   buildTokyoTree();
   addArenaBoundaryField(cfg.halfSize);
