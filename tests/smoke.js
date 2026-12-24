@@ -4213,6 +4213,14 @@ async function openPage(browser, opts = {}) {
         return { kept, flick: got.some((c) => c.type === 'FLICK'), ...log, end, jump, later: cam(), shift: [reticleShift.x, reticleShift.y], freeNow: lockSystem.freeLook };
       };
       out.lock = { flick: lock({ ms: 272, px: 120 }), short: lock({ ms: 400, px: 40 }), long: lock({ ms: 600, px: 170 }), shake: lock({ ms: 200, px: 11, tail: 80 }), quick: lock({ ms: 90, px: 70 }), fast: lock({ ms: 350, px: 240 }) };
+      // ロックオンが外れたときのレティクル: 指の速さと向きを引き継ぎ、曲がりながら中央へ戻る。まっすぐの指ならまっすぐ、飛ばない
+      const back = (path) => {
+        fresh(); lockT = enemies.find((x) => x.alive); resetLockState(lockT); __step(90); drawOverlay2D(); fire('pointerdown', X, Y); const pts = [], S = reticleShift; let last = null, leap = 0;
+        for (let i = 1; i <= 90; i++) { const [x, y] = path(i); fire('pointermove', X + x, Y + y); __step(1); drawOverlay2D(); if (!lockSystem.lockedTarget) { if (!pts.length && last) pts.push(last); pts.push([S.x, S.y]); if (last) leap = Math.max(leap, Math.hypot(S.x - last[0], S.y - last[1])); } last = [S.x, S.y]; }
+        fire('pointerup', X, Y); const a = pts[0], l = Math.hypot(...a), side = pts.map((p) => (p[0] * a[1] - p[1] * a[0]) / l);   // 直線からのずれ
+        return { from: a.map(Math.round), bend: Math.max(...side.map(Math.abs)), leap, frames: pts.findIndex((p, i) => i > 3 && Math.hypot(...p) < 3), over: Math.max(...pts.map((p) => -(p[0] * a[0] + p[1] * a[1]) / l)), end: Math.hypot(...pts[pts.length - 1]), pts: pts.slice(0, 26).map((p) => p.map(Math.round).join()).join(' ') };
+      };
+      out.back = { arc: back((i) => [Math.min(60, i * 4), -Math.max(0, Math.min(150, (i - 12) * 7))]), straight: back((i) => [Math.min(200, i * 4), 0]) };
       // スワイプの途中でロックオンしたとき（指は触れたまま）: 少しの行き過ぎでは外れず、円を描くように動かし続けると外れて視点が回る
       const caught = (path) => {
         fresh(); lockT = enemies.find((x) => x.alive); fire('pointerdown', X, Y); for (let i = 1; i <= 50; i++) { __step(1); fire('pointermove', X + i, Y); }
@@ -4225,6 +4233,8 @@ async function openPage(browser, opts = {}) {
       queueMechCommand = q;
       return out;
     });
+    const B = r.back;
+    check('レティクル: ロックオンが外れると、指の速さと向きを引き継いで曲がりながら中央へ戻る', B.arc.bend > 8 && B.arc.bend > B.straight.bend * 2 && [B.arc, B.straight].every((b) => b.end === 0 && b.frames > 4 && b.frames < 40 && b.leap < 60 && b.over < 45), B);
     check('スワイプ: 途中でロックオンしても、指を離さず動かし続ければ外れて視点が回る。少しの行き過ぎでは外れない', [r.caught.circle, r.caught.slow].every((c) => c.free && c.at > 9 && c.at < 45 && c.turned > 0.05) && r.caught.over.at < 0 && r.caught.still.at < 0, r.caught);
     check('フリック: 間を置く・遅い・短い・弧を描く・離すのが遅い動きもフリックになる', r.flick.length === 0, r.flick);
     check('フリック: 見回す動きはスワイプ、叩く動きはタップのまま', r.swipe.length === 0 && r.tap.length === 0, r);

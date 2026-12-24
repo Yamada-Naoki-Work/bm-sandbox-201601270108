@@ -1,3 +1,6 @@
+Ver.1.02.00301.20261224_09-33-36
+- When a swipe releases the lock-on, the reticle now returns to the center with the speed and direction of your finger, curving into place instead of moving in a straight line.
+
 Ver.1.02.00300.20261224_09-09-21
 - Fixed: if the lock-on engaged while your finger was still swiping, continuing the same swipe never released it. Now moving about 32 px further releases the lock and the view keeps turning.
 

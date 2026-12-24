@@ -31,6 +31,7 @@ const input = {
   lastY: 0,
   startTime: 0,
   lastMoveTime: 0,
+  velX: 0, velY: 0, velTime: 0, velDx: 0, velDy: 0,   // 指の速さ（px/秒。直近をならしたもの）と、その計算用
   totalTravel: 0,
   stableSwipeAccum: 0,   // 安定射撃モード中、ロックオンを外すまでの指の移動量（px）
   deferredDx: 0,

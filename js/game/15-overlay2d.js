@@ -401,23 +401,49 @@ function getRangeOutOffsetPx(excess) {
 }
 
 // レティクル（円・( )・武器とブーストの弧）の、画面の中心からのずれ。ロックオンしたまま視点だけ動かしているあいだ（lockSystem.freeLook）は
-// 目標に付いていき、終わったらすばやく戻る
-const RETICLE_SHIFT_RETURN_RATE = 16;   // 戻る速さ（1/秒）
-const reticleShift = { x: 0, y: 0, k: 0, tx: 0, ty: 0, time: 0 };
-function updateReticleShift(cssW, cssH) {
-  const v = reticleShift, dt = THREE.MathUtils.clamp(simTime - v.time, 0, 0.1), target = lockSystem.lockedTarget;
-  v.time = simTime;
-  const on = lockSystem.freeLook && target && target.alive;
-  v.k = on ? 1 : v.k * Math.exp(-RETICLE_SHIFT_RETURN_RATE * dt);
-  if (v.k < 0.02) v.k = 0;
-  if (v.k > 0 && target && target.alive) {
-    const p = getEnemyCoreCenter(target).project(camera);
-    if (p.z <= 1) { v.tx = (p.x * 0.5 + 0.5 - layoutState.currentReticleFracX) * cssW; v.ty = -p.y * 0.5 * cssH; }
+// 目標に付いていく。終わったら中央へ戻る:
+//  - ロックオンを保ったまま（フリックだった）: 視点と一緒に目標が中央へ戻るので、それに付いていく
+//  - ロックオンが外れた: 指の速さと向きを引き継いで飛び出し、曲がりながら中央へ吸い寄せられる（ばね）。戻るあいだの指の動きにも少し引かれる
+const RETICLE_SHIFT_RETURN_RATE = 16;   // ロックオンを保ったときの戻る速さ（1/秒）
+const RETICLE_SPRING_FREQ = 15;         // 外れたときのばねの速さ（rad/秒。約 0.3秒で落ち着く）
+const RETICLE_SPRING_DAMP = 0.8;        // 1 より小さいので、わずかに行き過ぎてから止まる
+const RETICLE_FINGER_FADE = 0.14;       // 指の動きに引かれる強さが弱まる時間（秒）
+const RETICLE_FINGER_MAX = 1.5;         // 引き継ぐ速さの上限（ずれ × ばねの速さ に対する倍率。小さなずれで大きく飛び出さないように）
+const reticleShift = { x: 0, y: 0, k: 0, tx: 0, ty: 0, time: 0, on: false, spring: false, vx: 0, vy: 0, t: 0, max: 0 };
+function stepReticleSpring(v, dt, finger) {
+  const w = RETICLE_SPRING_FREQ, len = Math.hypot(finger.x, finger.y), lim = len > v.max ? v.max / len : 1;
+  for (let n = Math.max(1, Math.ceil(dt * 240)), h = dt / n; n > 0; n--) {
+    const f = Math.exp(-v.t / RETICLE_FINGER_FADE) * lim, c = 2 * RETICLE_SPRING_DAMP * w;
+    v.vx += (-w * w * v.x - c * (v.vx - finger.x * f)) * h;
+    v.vy += (-w * w * v.y - c * (v.vy - finger.y * f)) * h;
+    v.x += v.vx * h; v.y += v.vy * h; v.t += h;
   }
-  const x = v.tx * v.k, y = v.ty * v.k;
-  if (x === v.x && y === v.y) return;
-  v.x = x; v.y = y;
-  reticleBox.style.translate = x || y ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : '';
+  if (v.t > 0.12 && Math.hypot(v.x, v.y) < 0.4 && Math.hypot(v.vx, v.vy) < 12) { v.x = v.y = 0; v.spring = false; }
+}
+function updateReticleShift(cssW, cssH) {
+  const v = reticleShift, dt = THREE.MathUtils.clamp(simTime - v.time, 0, 0.1), target = lockSystem.lockedTarget, now = performance.now();
+  v.time = simTime;
+  const on = Boolean(lockSystem.freeLook && target && target.alive), x0 = v.x, y0 = v.y;
+  if (on) { v.k = 1; v.spring = false; }
+  else if (v.on && !target) {   // 今、ロックオンが外れた
+    const f = getFingerVelocity(now), len = Math.hypot(f.x, f.y);
+    v.max = RETICLE_FINGER_MAX * RETICLE_SPRING_FREQ * Math.max(24, Math.hypot(v.x, v.y));
+    const lim = len > v.max ? v.max / len : 1;
+    v.vx = f.x * lim; v.vy = f.y * lim;
+    v.k = 0; v.t = 0; v.spring = true;
+  }
+  v.on = on;
+  if (v.spring) stepReticleSpring(v, dt, input.active ? getFingerVelocity(now) : { x: 0, y: 0 });
+  else {
+    if (!on) v.k *= Math.exp(-RETICLE_SHIFT_RETURN_RATE * dt);
+    if (v.k < 0.02) v.k = 0;
+    if (v.k > 0 && target && target.alive) {
+      const p = getEnemyCoreCenter(target).project(camera);
+      if (p.z <= 1) { v.tx = (p.x * 0.5 + 0.5 - layoutState.currentReticleFracX) * cssW; v.ty = -p.y * 0.5 * cssH; }
+    }
+    v.x = v.tx * v.k; v.y = v.ty * v.k;
+  }
+  if (v.x !== x0 || v.y !== y0) reticleBox.style.translate = v.x || v.y ? `${v.x.toFixed(1)}px ${v.y.toFixed(1)}px` : '';
 }
 
 function drawRangeOutBrackets(ctx, cssW, cssH) {

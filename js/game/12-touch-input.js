@@ -208,6 +208,22 @@ function handleStableBurstSwipe(dx, dy) {
 // スワイプ: 視点を動かし始める。指を離したときにフリックと分かったら undoSwipeAim で戻す。
 // ロックオン中も同じように視点が動くが、ロックオンはスワイプと確定するまで外さない（lockSystem.freeLook。
 // レティクルは目標に付いていく。15-overlay2d.js の updateReticleShift）。フリックやタップの震えだったら、ロックオンの視点に戻る
+// 指の速さ（向き込み）。直近の約 40ms をならす。レティクルの戻る動き（15-overlay2d.js の updateReticleShift）が使う
+const FINGER_VEL_TAU_MS = 40;
+const FINGER_VEL_STALE_MS = 70;   // これだけ動いていなければ止まっている
+function trackFingerVelocity(dx, dy, now) {
+  input.velDx += dx; input.velDy += dy;
+  const ms = now - input.velTime;
+  if (ms < 4) return;   // 同じ時刻にまとめて届いた分は合わせてから計算する
+  const k = 1 - Math.exp(-ms / FINGER_VEL_TAU_MS);
+  input.velX += (input.velDx * 1000 / ms - input.velX) * k;
+  input.velY += (input.velDy * 1000 / ms - input.velY) * k;
+  input.velDx = input.velDy = 0;
+  input.velTime = now;
+}
+function getFingerVelocity(now) {
+  return now - input.velTime > FINGER_VEL_STALE_MS ? { x: 0, y: 0 } : { x: input.velX, y: input.velY };
+}
 function commitSwipeMode(now) {
   if (input.mode === 'SWIPE') return;
   input.mode = 'SWIPE';
@@ -341,6 +357,8 @@ threeCanvas.addEventListener('pointerdown', (e) => {
   input.lastX = e.clientX;
   input.lastY = e.clientY;
   input.startTime = now;
+  input.velX = input.velY = input.velDx = input.velDy = 0;
+  input.velTime = now;
   input.lastMoveTime = now;
   input.totalTravel = 0;
   input.stableSwipeAccum = 0;
@@ -371,6 +389,7 @@ threeCanvas.addEventListener('pointermove', (e) => {
   input.lastX = e.clientX;
   input.lastY = e.clientY;
   input.totalTravel += stepDist;
+  trackFingerVelocity(dx, dy, now);
   if (stepDist > 1.2) {
     input.lastMoveTime = now;
   }
