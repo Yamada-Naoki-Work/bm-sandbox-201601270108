@@ -179,6 +179,69 @@ function updateRivalLock(e, dt, target, dist) {
   }
 }
 
+// 機体から見た方向（右 sx・前 fz）への空き。0（すぐ壁・マップの外）〜1（RIVAL_DODGE_ROOM まで空いている）
+function getRivalRoom(m, sx, fz) {
+  const c = Math.cos(m.yaw), s = Math.sin(m.yaw), x = m.pos.x + (c * sx - s * fz) * RIVAL_DODGE_ROOM, z = m.pos.z - (s * sx + c * fz) * RIVAL_DODGE_ROOM, y = m.pos.y + MESSIAH_CORE_Y;
+  if (isOutsideArena(x, z, 3)) return 0;
+  const t = segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, x, y, z);
+  return t === null ? 1 : t;
+}
+// 踏み込みの道が空いているか（刃が届く間合いまで、機体の幅で。乗り越えられる段差は通れる）
+function isMeleePathClear(m, target) {
+  const dx = target.pos.x - m.pos.x, dz = target.pos.z - m.pos.z, d = Math.hypot(dx, dz), run = d - MECH_PARAMS.MELEE_STOP_DIST;
+  if (run <= 0) return true;
+  const ux = dx / d, uz = dz / d, h = MAX_GROUND_STEP_UP + 0.3, y1 = m.pos.y + (target.pos.y - m.pos.y) * run / d + h;
+  for (const w of [-MECH_RADIUS * 0.8, 0, MECH_RADIUS * 0.8]) {
+    const x = m.pos.x - uz * w, z = m.pos.z + ux * w;
+    if (segmentFirstTerrainHitT(x, m.pos.y + h, z, x + ux * run, y1, z + uz * run) !== null) return false;
+  }
+  return true;
+}
+
+// 自機を撃破したあと、撃破者カメラの前で煽る: 小刻みな横スライドの切り返し・ジャンプ・前後のブースト。
+// S/R: 横（R は直前と逆）、J: ジャンプ、F: 前、B: 後ろ。数字は次の動きまでの秒。その場の近くを行き来する。
+// 残骸の爆発（撃破の2秒後）に巻き込まれる近さなら、先に離れる
+const RIVAL_TAUNT_START = 0.4;           // 撃破してから始めるまで（秒）
+const RIVAL_TAUNT_STAY = 5;              // 始めた場所から横へこれ以上離れたら、戻る向きを選ぶ（m）
+const RIVAL_TAUNTS = [
+  [['S', 0.30], ['R', 0.30], ['R', 0.30], ['J', 0.80]],
+  [['J', 0.55], ['R', 0.34], ['R', 0.60]],
+  [['F', 0.42], ['B', 0.46], ['S', 0.28], ['J', 0.75]]
+];
+function updateRivalTaunt(e, dt) {
+  const m = e.mech;
+  const t = e.taunt || (e.taunt = { wait: RIVAL_TAUNT_START, set: null, i: 0, last: -1, side: e.slideSign, x: 0, z: 0 });
+  t.wait -= dt;
+  if (t.wait > 0 || isMeleeAttacking(m)) return;
+  m.boostGauge = 100; m.overheated = false;      // 息切れで止まらないように（相手はもういない。再出撃までには、ふだんでも回復しきる）
+  if (mech.wreckTimer > 0 && m.pos.distanceTo(mech.pos) < mech.wreckRadius + 10) {
+    t.wait = 0.36; t.set = null;
+    if (getRivalRoom(m, 0, -1) < 0.6) t.side = getRivalRoom(m, 1, 0) >= getRivalRoom(m, -1, 0) ? 1 : -1;
+    queueMechCommand(m, getRivalRoom(m, 0, -1) >= 0.6 ? { type: 'FLICK', dx: 0, dy: 90 } : { type: 'FLICK', dx: 90 * t.side, dy: 0 });
+    return;
+  }
+  if (!t.set) { t.x = m.pos.x; t.z = m.pos.z; }
+  if (!t.set || t.i >= t.set.length) {
+    t.last = (t.last + 1 + Math.floor(simRandom() * (RIVAL_TAUNTS.length - 1))) % RIVAL_TAUNTS.length;   // 同じ並びは続けない
+    t.set = RIVAL_TAUNTS[t.last]; t.i = 0;
+  }
+  const [step, wait] = t.set[t.i++], dx = t.x - m.pos.x, dz = t.z - m.pos.z, c = Math.cos(m.yaw), s = Math.sin(m.yaw);
+  const homeR = dx * c - dz * s, homeF = -dx * s - dz * c;      // 始めた場所は、右・前へ何 m か
+  t.wait = wait * (0.9 + simRandom() * 0.25);
+  let cmd = { type: 'FLICK', dx: 0, dy: -90 };
+  if (step === 'S' || step === 'R') {
+    let side = step === 'R' ? -t.side : simRandom() < 0.5 ? 1 : -1;
+    if (Math.abs(homeR) > RIVAL_TAUNT_STAY) side = Math.sign(homeR);
+    if (getRivalRoom(m, side, 0) < 0.6) side = -side;
+    if (getRivalRoom(m, side, 0) >= 0.6) { t.side = side; cmd = { type: 'FLICK', dx: 90 * side, dy: 0 }; }
+  } else if (step !== 'J') {
+    let f = step === 'F' ? 1 : -1;
+    if (Math.abs(homeF) > 2) f = Math.sign(homeF);
+    if (getRivalRoom(m, 0, f) >= 0.6) cmd = f > 0 ? { type: 'TAP' } : { type: 'FLICK', dx: 0, dy: 90 };
+  }
+  queueMechCommand(m, cmd);
+}
+
 // 近接攻撃を見て避ける（一人プレイのライバル機だけ）。攻撃1回につき、気づくかどうかと反応の遅さを1度だけ決める。
 // 避け方はプレイヤーと同じフリック: 空いている側へ横スライド、ときどき後退。返り値 true のあいだは、ほかの動きを決めない
 const RIVAL_DODGE_ROOM = 9;              // 横へ避けるのに要る広さ（m）
@@ -196,14 +259,7 @@ function updateRivalDodge(e, dt) {
   if (d.wait > 0) return true;
   d.done = true;
   if (m.overheated || m.boostGauge <= RIVAL_BOOST_RESERVE || isMeleeAttacking(m)) return true;   // 息切れ・自分も斬りかかっている途中は避けられない
-  // 左右の空き（壁・マップの端まで）
-  const room = (s) => {
-    const x = m.pos.x + Math.cos(m.yaw) * s * RIVAL_DODGE_ROOM, z = m.pos.z - Math.sin(m.yaw) * s * RIVAL_DODGE_ROOM, y = m.pos.y + MESSIAH_CORE_Y;
-    if (isOutsideArena(x, z, 3)) return 0;
-    const t = segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, x, y, z);
-    return t === null ? 1 : t;
-  };
-  const r = room(1), l = room(-1), side = Math.abs(r - l) > 0.05 ? (r > l ? 1 : -1) : e.slideSign;
+  const r = getRivalRoom(m, 1, 0), l = getRivalRoom(m, -1, 0), side = Math.abs(r - l) > 0.05 ? (r > l ? 1 : -1) : e.slideSign;
   if (d.back || Math.max(r, l) < 0.5) queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });
   else { queueMechCommand(m, { type: 'FLICK', dx: 90 * side, dy: 0 }); e.slideSign = -side; }
   e.decideTimer = RIVAL_DECIDE_MIN;      // 避けたら、すぐ次の手（間合いなら斬り返す）を考える
@@ -216,7 +272,12 @@ function decideRivalMove(e, target, dist) {
   const boostOk = !m.overheated && m.boostGauge > RIVAL_BOOST_RESERVE;
   const r = simRandom();
   if (getReadyMeleeArm(m)) {
-    queueMechCommand(m, { type: 'TAP' });            // 近接攻撃（ブレードが届く・使える）
+    if (isMeleePathClear(m, target)) queueMechCommand(m, { type: 'TAP' });            // 近接攻撃（ブレードが届く・使える）
+    else if (boostOk) {      // 間に壁や遮蔽物: 斬り込まず、空いている側へ回り込むか、跳ぶ
+      const R = getRivalRoom(m, 1, 0), L = getRivalRoom(m, -1, 0);
+      if (Math.abs(R - L) > 0.05) e.slideSign = R > L ? 1 : -1;
+      queueMechCommand(m, r < 0.25 && m.isGrounded || Math.max(R, L) < 0.4 ? { type: 'FLICK', dx: 0, dy: -90 } : { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
+    }
     return;
   }
   if (!boostOk) {
@@ -275,7 +336,9 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     }
   } else if (!target.alive) {
     m.lock.lockedTarget = null;
+    if (canCombat && enemyAttackEnabled && !m.dropLocked && !m.catapultSkid && respawnView.killer === e) updateRivalTaunt(e, dt);
   }
+  if (target.alive) e.taunt = null;
 
   // 武装（自機と同じ処理。敵の攻撃 OFF のときは撃たない）
   // 対人VS の相手は、こちらでは弾を撃つかどうかを決めない（相手の端末が撃った弾が届いたら撃ち直す。15b-net-match.js の netReplayShot）。

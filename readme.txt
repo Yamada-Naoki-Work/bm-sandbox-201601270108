@@ -1,3 +1,8 @@
+Ver.1.02.00380.20261225_00-14-30
+- The rival no longer starts a blade / pile bunker dash when a wall or cover is in the way; it slides around or jumps instead.
+- After destroying the player, the rival backs out of the wreck's blast, then taunts in front of the kill camera with quick side boosts, jumps and forward/back boosts until the player redeploys.
+- The kill camera follows the moving rival with a slight delay so the motion reads on screen.
+
 Ver.1.02.00379.20261225_00-11-03
 - Weapon slots: each side now has three slots, from top to bottom: upper face of the forearm, lower face of the forearm, and shoulder (back). The swap menu follows the same order.
   - Left: M-42 / plasma blade (and pile bunker) / grenade launcher. Right: M-42 / shotgun / cannon. The slot of each weapon is the new "mount" row in docs/weapons.md.

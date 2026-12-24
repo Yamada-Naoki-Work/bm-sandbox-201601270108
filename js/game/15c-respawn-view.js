@@ -33,6 +33,9 @@ const RESPAWN_CAM_LAND_NDC_X = -0.22;   // 機体の左右の位置（-1 が左�
 const RESPAWN_CAM_LAND_FILL = 0.78;     // 寄りきったとき、機体の高さが画面の高さの何割になるか
 const RESPAWN_CAM_LAND_START = 1.7;     // 始めの距離は寄りきった距離の何倍か（ゆっくり寄る）
 
+const RESPAWN_CAM_FOLLOW = 0.075;       // 動き回る撃破者を追う遅れ（秒）。大きいほど、機体が画面の中で大きく動く
+const RESPAWN_CAM_TURN = 0.35;          // 向きを追う遅れ（秒）
+
 const respawnView = {
   active: false,
   remaining: 0,
@@ -45,6 +48,15 @@ const respawnView = {
   band: null           // 機体を入れる画面の範囲 { ndcY: 真ん中, frac: 画面の高さに対する空きの割合 }。画面に出たときに測る
 };
 const _rvBox = new THREE.Box3();
+const _rvFollow = { on: false, pos: new THREE.Vector3(), yaw: 0 };      // カメラが追う位置と向き（機体より少し遅れる）
+function updateKillerFollow(dt) {
+  const k = isRespawnScreenShown() ? respawnView.killer : null, F = _rvFollow;
+  if (!k || !k.mech) { F.on = false; return; }
+  const m = k.mech;
+  if (!F.on || F.pos.distanceTo(m.pos) > 25) { F.on = true; F.pos.copy(m.pos); F.yaw = m.yaw || 0; return; }
+  F.pos.lerp(m.pos, 1 - Math.exp(-dt / RESPAWN_CAM_FOLLOW));
+  F.yaw += wrapAngle((m.yaw || 0) - F.yaw) * (1 - Math.exp(-dt / RESPAWN_CAM_TURN));
+}
 
 const respawnViewEl = document.getElementById('respawnView');
 const respawnCountEl = document.getElementById('respawnCountdown');
@@ -150,6 +162,7 @@ function updateRespawnView(frameDt) {
   const wasShown = isRespawnScreenShown();
   respawnView.elapsed += frameDt;
   respawnView.remaining = Math.max(0, Math.min(RESPAWN_VIEW_COUNTDOWN, getPlayerRespawnWait() - respawnView.elapsed));
+  updateKillerFollow(frameDt);
   syncRespawnViewDom();
   if (!wasShown && isRespawnScreenShown()) { fitRespawnCountdown(); measureRespawnBand(); }
 }
@@ -164,7 +177,8 @@ function getRespawnCamView() {
   const band = respawnView.band;
   const u = THREE.MathUtils.clamp((respawnView.elapsed - getRespawnScreenDelay()) / RESPAWN_VIEW_COUNTDOWN, 0, 1);
   const e = 1 - Math.pow(1 - u, 2.2);   // 始めは速く、だんだんゆっくり
-  const ang = (k.mech.yaw || 0) + THREE.MathUtils.lerp(RESPAWN_CAM_ANGLE_START, RESPAWN_CAM_ANGLE_END, e);
+  const F = _rvFollow.on ? _rvFollow : k.mech;
+  const ang = (F.yaw || 0) + THREE.MathUtils.lerp(RESPAWN_CAM_ANGLE_START, RESPAWN_CAM_ANGLE_END, e);
   // 機体の高さが空きの RESPAWN_CAM_FILL 割に収まる距離より近づかない
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(RESPAWN_CAM_FOV / 2));
   const minDist = respawnView.height / (2 * tanHalf * Math.max(0.1, band.frac * RESPAWN_CAM_FILL));
@@ -173,7 +187,7 @@ function getRespawnCamView() {
     const near = respawnView.height / (2 * tanHalf * RESPAWN_CAM_LAND_FILL);
     dist = THREE.MathUtils.lerp(near * RESPAWN_CAM_LAND_START, near, e);
   }
-  const p = k.mech.pos;
+  const p = F.pos;
   // 機体の前方 = (-sin yaw, 0, -cos yaw)。正面から ang だけ回り込んだ位置
   const cx = p.x - Math.sin(ang) * dist, cz = p.z - Math.cos(ang) * dist;
   const cy = Math.max(getGroundHeightAt(cx, cz), p.y) + RESPAWN_CAM_HEIGHT;

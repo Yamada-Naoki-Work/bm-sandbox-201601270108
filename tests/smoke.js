@@ -2662,6 +2662,45 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
+  // --- 93. ライバル機: 壁の向こうへは斬り込まない・撃破したあとは撃破者カメラの前で煽る ---
+  if (want('93')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {};
+      const duel = (seed) => { startMode('DUEL', { seed }); __step(5); autoFire = false; enemyAttackEnabled = true; const e = enemies.find((x) => x.mech); e.mech.equippedArms.RIGHT = 'NONE'; mech.hp = mech.maxHp = 1e5; return e; };
+      const s0 = startMeleeAttack; let cuts = []; startMeleeAttack = (m, ...a) => { if (m !== mech) cuts.push(isMeleePathClear(m, playerAsTarget)); return s0(m, ...a); };
+      const wall = { x: 60, z: 62, w: 8, h: 2.7, d: 2, baseY: 0, topY: 2.7, halfW: 4, halfD: 1, isWaistHigh: true };
+      // 壁（2.7m）を挟んで 16m。壁ありでは道が塞がり、なければ空いている
+      let e = duel(41); obstacles.push(wall); mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 54); out.blocked = isMeleePathClear(e.mech, playerAsTarget);
+      let first = null; e.mech.lock.lockedTarget = playerAsTarget;
+      const q0 = queueMechCommand; queueMechCommand = (m, c) => { if (m === e.mech && c.type !== 'AIM' && !first) first = c; return q0(m, c); };
+      e.mech.yaw = Math.PI; decideRivalMove(e, playerAsTarget, 16); out.first = first && [first.type, Math.abs(first.dx)]; first = null;
+      for (let i = 0; i < 900; i++) __step(1);
+      out.cuts = cuts.length; out.badCuts = cuts.filter((c) => !c).length;
+      obstacles.splice(obstacles.indexOf(wall), 1);
+      e = duel(42); mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 54); out.open = isMeleePathClear(e.mech, playerAsTarget);
+      startMeleeAttack = s0;
+      // 撃破 → 煽る
+      const cmds = []; queueMechCommand = (m, c) => { if (m === e.mech && !playerAsTarget.alive) cmds.push([+(respawnView.elapsed).toFixed(2), c.type === 'TAP' ? 'F' : c.dx ? 'S' : c.dy < 0 ? 'J' : 'B']); return q0(m, c); };
+      e.mech.vel.set(0, 0, 0); e.decideTimer = 9; mech.hp = 10; damagePlayer(5000, e.mech.pos.clone(), 0, null, { mech: e.mech, weapon: 'BL' });
+      const at = e.mech.pos.clone(); let far = 0, high = 0, still = 0, off = 0, offY = 0; const v = new THREE.Vector3();
+      for (let i = 0; i < 355; i++) {
+        __step(1); far = Math.max(far, Math.hypot(e.mech.pos.x - at.x, e.mech.pos.z - at.z)); if (!mech.isDestroyed) break;
+        if (respawnView.elapsed < 3.05) continue;
+        high = Math.max(high, e.mech.pos.y); if (e.mech.vel.length() < 1) still++;
+        applyRespawnCameraBeforeRender(); camera.updateMatrixWorld(); v.copy(e.mech.pos); v.y += respawnView.lookUp; v.project(camera); off = Math.max(off, Math.abs(v.x)); offY = Math.max(offY, Math.abs(v.y - respawnView.band.ndcY)); restoreRespawnCameraAfterRender();
+      }
+      const cam = cmds.filter((c) => c[0] >= 3); out.taunt = { n: cam.length, kinds: [...new Set(cam.map((c) => c[1]))].sort().join(''), far: +far.toFixed(1), high: +high.toFixed(1), still, off: +off.toFixed(2), offY: +offY.toFixed(2), cmds: cmds.map((c) => c.join('')).join(' '), dbg: [e.alive, Math.round(e.hp), respawnView.active, +respawnView.elapsed.toFixed(2), mech.isDestroyed, respawnView.killer === e] };
+      const n = cmds.length; __step(120); out.after = [mech.isDestroyed, e.taunt === null, cmds.length - n];
+      queueMechCommand = q0; return out;
+    });
+    check('ライバル機: 間に壁があると斬り込まず、横へ回るか跳ぶ。道が空いていれば斬り込む', r.blocked === false && r.open === true && r.first && r.first[0] === 'FLICK' && r.cuts > 0 && r.badCuts === 0, r);
+    check('ライバル機: 撃破したあと、撃破者カメラの前でジャンプと横のブーストを続ける', r.taunt.n >= 5 && r.taunt.kinds.includes('J') && r.taunt.kinds.includes('S') && r.taunt.high > 2 && r.taunt.still < 30 && r.taunt.far < 45 && r.taunt.dbg[0], r.taunt);
+    check('ライバル機: 煽っているあいだも画面の中に映り、再出撃すると煽りをやめる', r.taunt.off < 0.75 && r.taunt.offY < 0.5 && !r.after[0] && r.after[1] && r.after[2] === 0, r);
+    check('ライバル機の煽り: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 42. パラメータエディタのテキスト: docs/texts.md の文言（ja / en）をその場で変え、端末に保存し、表を書き出す ---
   if (want('42')) {
     const { page, errors, ctx } = await openPage(browser);
