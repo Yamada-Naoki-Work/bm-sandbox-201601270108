@@ -1,3 +1,6 @@
+Ver.1.02.00355.20261224_20-42-18
+- Tokyo stage (prototype): rooms behind the windows now come in four kinds, at the same cost (no geometry, High detail only): office (desks, door, ceiling panels), shop (shelves with goods, bright ceiling, tiled floor; used for ground-floor shopfronts), home (warm walls, a picture, low furniture, wooden floor, round lamp) and ruined (dark, broken walls, rubble; about 16% of rooms, its lights are nearly out). The mix depends on the wall type. Each room's look is fixed by its bay, floor and wall, so it no longer changes inside one window.
+
 Ver.1.02.00354.20261224_20-03-16
 - New player mech "Hraesvelgr" (fully armored, faceted design). Select it in Settings > Battle > Player frame. It shares the skeleton, motions and weapons of the New Frame; stats are unchanged.
 - Mech colors work on Hraesvelgr too, with its own standard colors. In local versus, each player now sees the mech the opponent actually picked.

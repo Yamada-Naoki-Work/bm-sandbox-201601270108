@@ -280,6 +280,7 @@ const TOKYO_GLOW_OPACITY = 0.6;   // 夜の街灯の光の濃さ（夕方は窓�
 // ---------------------------------------------------------------- 窓の奥の部屋
 // ガラスの画素（つやの模様で 金属 = 1・粗さが小さい所）だけ、窓 1 枠（1スパン × 1階）ごとに奥行き 3.5m の箱の部屋があるものとして、
 // 視線が当たる面（奥の壁・左右の壁・天井・床）の色を出す。形は足さない。向きと大きさは画面上の変化量から求めるので、傾いた建物でもそのまま使える。
+//   部屋は 4 種類（事務所・店・住居・荒れた部屋）。1階の店先は店、タイル張りの建物は住居が多く、金属パネルの建物は事務所。どれも約 16% が荒れた部屋。
 //   昼は部屋の中がうっすら見え（tkRoom = 外の明るさ）、明かりのついた窓は、発光にこの部屋の色を掛ける（天井の灯り・奥の壁が見える）。
 const TOKYO_ROOM_GLSL = `
 #ifdef TK_ROOMS
@@ -297,16 +298,43 @@ const TOKYO_ROOM_GLSL = `
 			vec3 tkS = ( step( 0.0, tkD ) - tkO ) / tkD;
 			float tkHit = min( min( tkS.x, tkS.y ), tkS.z );
 			vec3 tkH = tkO + tkHit * tkD;
-			float tkRnd = fract( sin( dot( floor( vUv * 16.0 ) + floor( vTkW.xz * 0.21 ), vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+			// 部屋ごとの乱数: 壁に沿った何枠目か・何階か・どの壁かで決める（1 つの窓の中では変わらない）
+			vec2 tkSeed = vec2( floor( dot( vTkW, tkT ) / dot( tkT, tkT ) - tkO.x + 0.5 ), floor( dot( vTkW, tkB ) / dot( tkB, tkB ) - tkO.y + 0.5 ) ) + floor( dot( vTkW, tkN ) * 0.5 + 0.5 ) * vec2( 7.0, 3.0 );
+			float tkRnd = tkHash( tkSeed ), tkRnd2 = fract( tkRnd * 57.31 );
+			// 部屋の種類: 0 事務所 / 1 店（1階の店先）/ 2 住居 / 3 荒れた部屋。外壁の種類（模様の中の位置）で割合を変える
+			vec2 tkAt = vec2( vUv.x, 1.0 - vUv.y ) * 1024.0;
+			float tkType = tkRnd2 < 0.16 ? 3.0 : ( tkAt.y >= 768.0 && tkAt.y < 832.0 ? 1.0 : ( tkAt.y < 384.0 ? ( tkAt.x < 512.0 ? ( tkRnd2 < 0.86 ? 2.0 : 0.0 ) : 0.0 ) : ( tkRnd2 < 0.6 ? 2.0 : 0.0 ) ) );
+			bool tkBack = tkHit == tkS.z, tkFlat = ! tkBack && tkHit == tkS.y;
+			vec2 tkW = tkBack ? tkH.xy : vec2( tkH.z, tkH.y );   // 壁の上の位置（横, 高さ）
 			vec3 tkCol;
-			if ( tkHit == tkS.z ) {
-				tkCol = mix( vec3( 0.56, 0.52, 0.45 ), vec3( 0.42, 0.48, 0.54 ), tkRnd );
-				if ( abs( tkH.x - 0.25 - tkRnd * 0.5 ) < 0.14 && tkH.y < 0.72 ) tkCol *= 0.55;
-				if ( tkH.y < 0.3 && tkRnd > 0.5 ) tkCol *= 0.7;
-			} else if ( tkHit == tkS.y ) {
-				tkCol = tkD.y > 0.0 ? vec3( 0.7 ) + vec3( 0.9 ) * step( abs( tkH.x - 0.5 ), 0.22 ) * step( fract( tkH.z * 2.0 + 0.2 ), 0.5 ) : vec3( 0.3, 0.27, 0.24 );
-			} else {
-				tkCol = vec3( 0.47, 0.45, 0.41 ) * ( 0.85 + 0.3 * tkRnd );
+			if ( tkType < 0.5 ) {          // 事務所: 灰色の壁・扉・机の列・天井の四角い灯り
+				if ( tkFlat ) tkCol = tkD.y > 0.0 ? vec3( 0.7 ) + vec3( 0.9 ) * step( abs( tkH.x - 0.5 ), 0.22 ) * step( fract( tkH.z * 2.0 + 0.2 ), 0.5 ) : vec3( 0.3, 0.3, 0.32 );
+				else {
+					tkCol = tkBack ? mix( vec3( 0.56, 0.54, 0.5 ), vec3( 0.44, 0.49, 0.54 ), tkRnd ) : vec3( 0.47, 0.46, 0.44 );
+					if ( tkBack && abs( tkW.x - 0.25 - tkRnd * 0.5 ) < 0.13 && tkW.y < 0.72 ) tkCol *= 0.55;
+					if ( tkW.y < 0.3 ) tkCol = mix( vec3( 0.2, 0.21, 0.24 ), vec3( 0.55, 0.6, 0.66 ), step( 0.2, tkW.y ) * step( fract( tkW.x * 4.0 ), 0.45 ) );
+				}
+			} else if ( tkType < 1.5 ) {   // 店: 棚と商品・明るい天井・市松の床
+				if ( tkFlat ) tkCol = tkD.y > 0.0 ? vec3( 0.82 ) + vec3( 0.8 ) * step( fract( tkH.z * 3.0 ), 0.3 ) : vec3( 0.5, 0.5, 0.47 ) * ( 0.85 + 0.15 * step( 0.5, fract( tkH.x * 3.0 ) + fract( tkH.z * 3.0 ) - 2.0 * fract( tkH.x * 3.0 ) * step( 0.5, fract( tkH.z * 3.0 ) ) ) );
+				else {
+					vec2 tkCell = floor( tkW * vec2( 9.0, 5.0 ) );
+					float tkItem = tkHash( tkCell + tkSeed );
+					tkCol = fract( tkW.y * 5.0 ) < 0.14 ? vec3( 0.78, 0.76, 0.7 ) : mix( vec3( 0.3 + 0.4 * tkItem ), 0.25 + 0.6 * vec3( tkItem, fract( tkItem * 7.3 ), fract( tkItem * 13.7 ) ), 0.5 );
+					if ( tkW.y > 0.82 ) tkCol = vec3( 0.7, 0.68, 0.62 );
+				}
+			} else if ( tkType < 2.5 ) {   // 住居: 暖かい色の壁・額・低い家具・板の床・丸い灯り
+				vec3 tkWallCol = mix( vec3( 0.64, 0.56, 0.44 ), vec3( 0.58, 0.6, 0.52 ), tkRnd );
+				if ( tkFlat ) tkCol = tkD.y > 0.0 ? vec3( 0.68, 0.66, 0.6 ) + vec3( 1.0, 0.85, 0.6 ) * step( length( tkH.xz - 0.5 ), 0.13 ) : vec3( 0.4, 0.28, 0.18 ) * ( 0.8 + 0.2 * step( 0.1, fract( tkH.x * 6.0 ) ) );
+				else {
+					tkCol = tkWallCol * ( tkBack ? 1.0 : 0.86 );
+					if ( tkBack && abs( tkW.x - 0.3 - tkRnd * 0.4 ) < 0.1 && abs( tkW.y - 0.62 ) < 0.09 ) tkCol = 0.3 + 0.4 * vec3( tkRnd2, tkRnd, fract( tkRnd * 9.1 ) );
+					if ( tkW.y < 0.27 && fract( tkW.x * 1.3 + tkRnd ) < 0.7 ) tkCol = mix( vec3( 0.34, 0.22, 0.15 ), vec3( 0.3, 0.34, 0.42 ), step( 0.5, tkRnd ) );
+				}
+			} else {                       // 荒れた部屋: 暗く、壁が抜け、床に瓦礫
+				float tkGap = tkHash( floor( tkW * 4.0 ) + tkSeed );
+				if ( tkFlat ) tkCol = tkD.y > 0.0 ? vec3( 0.16 ) * ( 0.6 + 0.6 * step( 0.5, tkHash( floor( tkH.xz * 3.0 ) + tkSeed ) ) ) : vec3( 0.2, 0.19, 0.17 ) * ( 0.6 + 0.8 * tkHash( floor( tkH.xz * 7.0 ) ) );
+				else tkCol = tkGap < 0.32 ? vec3( 0.03 ) : vec3( 0.2, 0.19, 0.18 ) * ( 0.7 + 0.5 * tkGap );
+				totalEmissiveRadiance *= 0.12;
 			}
 			tkCol *= mix( 1.0, 0.6, tkH.z );
 			float tkLum = dot( tkCol, vec3( 0.3333 ) );
@@ -341,7 +369,7 @@ function createTokyoMaterials() {
     mats.B.defines = Object.assign({}, mats.B.defines, { TK_ROOMS: 1 });
     mats.B.onBeforeCompile = (shader) => {
       shader.uniforms.tkRoom = tokyoLook.room;
-      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform float tkRoom;\nvoid main() {').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_ROOM_GLSL).replace('#include <color_fragment>', '#ifdef USE_COLOR\n\tdiffuseColor.rgb *= mix( vec3( min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 ) ), vColor, texture2D( roughnessMap, vUv ).r );\n#endif');
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform float tkRoom;\nfloat tkHash( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); }\nvoid main() {').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_ROOM_GLSL).replace('#include <color_fragment>', '#ifdef USE_COLOR\n\tdiffuseColor.rgb *= mix( vec3( min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 ) ), vColor, texture2D( roughnessMap, vUv ).r );\n#endif');
     };
     // clone() は onBeforeCompile を写さないので、写すようにしておく（棟ごとに複製して使う）
     const base = mats.B, plain = base.clone.bind(base);
