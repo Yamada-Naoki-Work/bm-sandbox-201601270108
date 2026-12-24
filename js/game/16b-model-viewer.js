@@ -32,6 +32,7 @@ function getViewerModels() {
     for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette });
   }
   list.push({ key: 'DRONE', group: 'drone', label: tx('viewer.model_drone'), kind: 'DRONE' });
+  list.push(...getViewerDesignModels());   // 設計中のモデル（16g-viewer-design-model.js）
   return list;
 }
 
@@ -97,6 +98,7 @@ const VIEWER_CLIP_PREFIX = 'BLENDER:';   // Blender の動き（05b-rig-motion.j
 function getViewerMotions(kind) {
   if (kind === 'DRONE') return VIEWER_DRONE_MOTIONS;
   if (kind === 'MECH') return VIEWER_ENEMY_MOTIONS;
+  if (kind === 'DESIGN') return getDesignMotions();
   return [...VIEWER_MESSIAH_MOTIONS, ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
 }
 function viewerMotionLabel(key) { return key.startsWith(VIEWER_CLIP_PREFIX) ? key.slice(VIEWER_CLIP_PREFIX.length) : tx(`viewer.m_${key.toLowerCase()}`); }
@@ -171,11 +173,12 @@ function disposeViewerRig() {
 function setViewerModel(key) {
   const V = modelViewer;
   const model = V.models.find((x) => x.key === key) || V.models[0];
-  const prevMotion = V.motion ? V.motion.key : null;
+  if (deferDesignModel(model)) return;   // データを読み込んでから、もう一度ここへ来る
+  const prevMotion = V.motion ? V.motion.key : null, prevSize = V.model && V.model.size;
   disposeViewerRig();
   V.model = model;
   viewerEl('viewerModel').value = model.key;
-  const rig = model.kind === 'DRONE' ? buildDroneRig() : buildMechRig(model.palette, model.style);
+  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : buildMechRig(model.palette, model.style);
   if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;
@@ -184,13 +187,13 @@ function setViewerModel(key) {
   V.nodes = [];
   const mats = new Set();
   rig.root.traverse((o) => {
-    if (o.isPoints) return;
+    if (o.isPoints || o.userData.viewerSkip) return;
     V.nodes.push(o);
     if (o.material && o.material.transparent) mats.add(o.material);
   });
   V.mats = [...mats];
   V.rest = captureViewerFrame();
-  V.bones = (model.kind === 'DRONE' ? ['root', 'drone_body'] : [...RIG_BONES, 'wing_l', 'wing_r'])
+  V.bones = (model.kind === 'DRONE' ? ['root', 'drone_body'] : rig.jointNames || [...RIG_BONES, 'wing_l', 'wing_r'])
     .map((name) => V.nodes.find((o) => o.name === name)).filter(Boolean);
   for (const b of V.bones) {
     const k = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), new THREE.MeshBasicMaterial({ color: bmHex('sky-400'), depthTest: false, transparent: true, opacity: 0.8 }));
@@ -203,6 +206,7 @@ function setViewerModel(key) {
   V.posMode = false;
   fillViewerMotions();
   if (V.mode === 'fx') setViewerEffect(V.effect ? V.effect.key : null); else setViewerMotion(prevMotion);
+  if (V.open && prevSize !== model.size) { setViewerView(V.cam.yaw, V.cam.pitch); updateViewerCamera(true); }   // 大きさの違うモデルに替えたら、見る距離を合わせ直す
 }
 
 // エフェクトを選ぶ。見る距離はエフェクトの大きさに合わせる
@@ -277,6 +281,7 @@ function bakeViewerClip() {
   const saved = { simTime, simTick, screen: gameModeState.screen, muted: worldFxMuted, clips: rigMotions.active };
   const frames = [];
   applyViewerFrameData(V.rest);
+  if (V.model.kind === 'DESIGN') return bakeDesignClip();
   V.rig.wreckFrom = null;
   V.rig.motionStash = null;
   if (V.motion.clip) {   // Blender の動きは、計算せずにそのまま当てる
@@ -499,7 +504,7 @@ function rotateViewerBoneByDrag(bone, dx, dy) {
 // 関節から先のおおよその位置（つかんで回す向きを決めるため）
 const VIEWER_BONE_TIPS = { root: [0, 1.6, 0], pelvis: [0, 0.5, 0], spine_01: [0, 0.6, 0], head: [0, 0.2, -0.3], thigh: [0, -0.38, 0], calf: [0, -0.42, 0], upperarm: [0, -0.27, 0.03], lowerarm: [0, -0.2, -0.1], hand: [0, -0.03, -0.5], foot: [0, -0.06, -0.25], ball: [0, 0, -0.2], wing: [0, 0.8, 0.1], drone_body: [0, 0, -0.6] };
 function getViewerBoneTip(bone) {
-  const t = VIEWER_BONE_TIPS[bone.name] || VIEWER_BONE_TIPS[bone.name.replace(/_[lr]$/, '')] || [0, 0.4, 0];
+  const t = bone.userData.tip || VIEWER_BONE_TIPS[bone.name] || VIEWER_BONE_TIPS[bone.name.replace(/_[lr]$/, '')] || [0, 0.4, 0];
   return bone.localToWorld(new THREE.Vector3(...t));
 }
 
@@ -508,7 +513,7 @@ function getViewerFocus(out) {
   const V = modelViewer, r = V.rig.root.position;
   const e = V.mode === 'fx' ? V.effect : null;
   if (e && !(e.motion && V.follow)) { const [z, y] = e.focus || [0, 1.05]; return out.set(0, y, z).add(V.cam.pan); }
-  out.set(V.follow ? r.x : 0, (V.follow ? r.y : 0) + 1.05, V.follow ? r.z : 0);
+  out.set(V.follow ? r.x : 0, (V.follow ? r.y : 0) + (V.model.focusY || 1.05), V.follow ? r.z : 0);
   return out.add(V.cam.pan);
 }
 // 操作パネルに隠れていない範囲（画面の px）
@@ -521,7 +526,7 @@ function setViewerView(yaw, pitch) {
   const V = modelViewer, c = V.cam, f = getViewerFreeRect();
   c.yaw = yaw; c.pitch = pitch; c.pan.set(0, 0, 0);
   const k = 1 / Math.tan(THREE.MathUtils.degToRad(VIEWER_FOV / 2));
-  const half = (V.mode === 'fx' && V.effect && V.effect.size || 3) / 2;   // 高さ・幅 3m（エフェクトはその大きさ）が空いた範囲に収まる
+  const half = (V.mode === 'fx' && V.effect && V.effect.size || V.mode !== 'fx' && V.model && V.model.size || 3) / 2;   // 高さ・幅 3m（エフェクト・設計中のモデルはその大きさ）が空いた範囲に収まる
   c.dist = Math.max(half * k * f.h / (f.y1 - f.y0), half * k * f.h / (f.x1 - f.x0));
 }
 function updateViewerCamera(snap = false) {
@@ -568,6 +573,7 @@ function updateModelViewerFrame(frameDt) {
   }
   updateViewerCamera();
   if (V.mode === 'fx') { renderViewerFx(); return; }
+  if (V.rig.design) updateDesignLinks(V.rig);
   updateViewerMarkers();
   renderer.render(V.scene, V.camera);
 }
@@ -661,7 +667,7 @@ function fillViewerModels() {
   const V = modelViewer, sel = viewerEl('viewerModel');
   V.models = getViewerModels().filter((x) => V.mode !== 'fx' || x.group === 'messiah');
   sel.textContent = '';
-  for (const g of ['messiah', 'enemy', 'drone']) {
+  for (const g of ['design', 'messiah', 'enemy', 'drone']) {
     if (!V.models.some((x) => x.group === g)) continue;
     const og = document.createElement('optgroup');
     og.label = tx(`viewer.group_${g}`);

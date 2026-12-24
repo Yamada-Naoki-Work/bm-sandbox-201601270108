@@ -1,3 +1,6 @@
+Ver.1.02.00303.20261224_10-17-26
+- Model viewer (developer): added the new IRONCLAD design (inner frame + armor) as three entries: armored, with placeholder weapons, and inner frame only, with 14 poses including the anchored firing stance. The data (about 4 MB) is loaded only when you select it. View only; the mechs used in battle are unchanged.
+
 Ver.1.02.00302.20261224_09-48-45
 - Releasing the lock-on by swiping now depends on how long you keep moving, not how far or how fast. From 0.1 seconds after locking on, about 0.25 seconds of continuous finger movement releases it.
 

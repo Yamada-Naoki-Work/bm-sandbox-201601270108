@@ -41,6 +41,7 @@ const GAME_PARTS = [
   'js/game/15d-net-log.js',
   'js/game/16-app-ui.js',
   'js/game/16b-model-viewer.js',
+  'js/game/16g-viewer-design-model.js',
   'js/game/16c-effect-viewer.js',
   'js/game/16d-hud-editor.js',
   'js/game/16e-finger-tune.js',

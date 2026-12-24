@@ -592,6 +592,13 @@
 | viewer.reset_bone | この関節を元に | Reset joint |
 | viewer.reset_pose | 全部を元に | Reset all |
 | viewer.group_messiah | メサイア | Messiah |
+| viewer.group_design | 設計中（まだ試合では使わない） | In design (not in battle yet) |
+| viewer.model_design | 新 IRONCLAD | New IRONCLAD |
+| viewer.model_design_armed | 新 IRONCLAD（仮の武器つき） | New IRONCLAD (placeholder weapons) |
+| viewer.model_design_frame | 新 IRONCLAD 内部フレーム | New IRONCLAD inner frame |
+| viewer.design_loading | モデルを読み込んでいます（約2MB） | Loading the model (about 2 MB) |
+| viewer.design_loaded | 読み込みました | Loaded |
+| viewer.design_fail | モデルを読み込めませんでした。通信を確かめて、選び直してください | Could not load the model. Check your connection and select it again |
 | viewer.group_enemy | 地上の敵 | Ground enemies |
 | viewer.group_drone | ドローン | Drone |
 | viewer.model_ironclad | 自機 TA-17 雷電型 | Player TA-17 Raiden |
@@ -626,6 +633,20 @@
 | viewer.m_fly_back | 後退 | Fly back |
 | viewer.m_fly_right | 右移動 | Fly right |
 | viewer.m_fly_left | 左移動 | Fly left |
+| viewer.m_d_base | 基本姿勢 | Base stance |
+| viewer.m_d_idle | 待機 | Idle |
+| viewer.m_d_front | 安定射撃モード（アンカー） | Stable fire (anchors) |
+| viewer.m_d_down | 下へ撃つ | Aim down |
+| viewer.m_d_up | 真上へ撃つ | Aim up |
+| viewer.m_d_run | 走る | Run |
+| viewer.m_d_walk | 歩く | Walk |
+| viewer.m_d_land | 着地 | Landing |
+| viewer.m_d_brake | 横制動 | Side brake |
+| viewer.m_d_kneel | 片膝 | Kneel |
+| viewer.m_d_step | 段差に足をかける | Step up |
+| viewer.m_d_point | 腕を前へ出す | Arm forward |
+| viewer.m_d_look | 振り返る | Look back |
+| viewer.m_d_wave | 腕を上げる | Arm raised |
 | viewer.b_root | 全体 | Whole |
 | viewer.b_pelvis | 腰 | Pelvis |
 | viewer.b_spine_01 | 上半身 | Torso |
@@ -685,6 +706,24 @@
 | viewer.e_shield_hit | シールドの被弾 | Shield hit |
 | viewer.e_shield_break | シールド消失 | Shield down |
 | viewer.e_shield_regen | シールドの回復 | Shield recovery |
+| viewer.b_spine_lower | 腰の上 | Waist |
+| viewer.b_neck | 首 | Neck |
+| viewer.b_clavicle_l | 左肩の開き | L shoulder swing |
+| viewer.b_clavicle_r | 右肩の開き | R shoulder swing |
+| viewer.b_upperarm_twist_l | 左上腕のひねり | L arm twist |
+| viewer.b_upperarm_twist_r | 右上腕のひねり | R arm twist |
+| viewer.b_hip_l | 左股の開き | L hip swing |
+| viewer.b_hip_r | 右股の開き | R hip swing |
+| viewer.b_thigh_twist_l | 左もものひねり | L thigh twist |
+| viewer.b_thigh_twist_r | 右もものひねり | R thigh twist |
+| viewer.b_shin_l | 左膝 | L knee |
+| viewer.b_shin_r | 右膝 | R knee |
+| viewer.b_thruster_back_l | 左背中スラスター | L back thruster |
+| viewer.b_thruster_back_r | 右背中スラスター | R back thruster |
+| viewer.b_thruster_shoulder_l | 左肩スラスター | L shoulder thruster |
+| viewer.b_thruster_shoulder_r | 右肩スラスター | R shoulder thruster |
+| viewer.b_thruster_calf_l | 左ふくらはぎスラスター | L calf thruster |
+| viewer.b_thruster_calf_r | 右ふくらはぎスラスター | R calf thruster |
 | viewer.b_drone_body | 本体 | Body |
 
 ## 操作TIPS

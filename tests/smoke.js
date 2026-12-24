@@ -3677,14 +3677,27 @@ async function openPage(browser, opts = {}) {
       $('drawerViewerBtn').click(); __step(3);
       out.open = V.open && getComputedStyle($('overlay2d')).display === 'none' && getComputedStyle($('viewerOverlay')).display !== 'none';
       // 全部の組み合わせ: NaN がない・コマごとに違う（待機・浮遊以外）・同じ動きを記録し直すと同じ
-      out.bad = []; out.count = 0;
+      // 設計中のモデルは、選ぶまで読み込まない。選ぶと読み込んでから切り替わる
+      $('viewerModel').value = 'DESIGN_IRONCLAD'; const lazy = !designModel.data && V.model.kind !== 'DESIGN'; $('viewerModel').dispatchEvent(new Event('change', { bubbles: true }));
+      await loadDesignModelFile(); await new Promise((r2) => setTimeout(r2, 0)); out.design = [lazy, V.model.key];
+      out.bad = []; out.count = 0; out.links = [1, 1]; out.floor = [];
       for (const md of V.models) {
         setViewerModel(md.key);
         for (const mo of getViewerMotions(md.kind)) {
           setViewerMotion(mo.key); out.count++;
           const c = V.clip, nan = c.some((a) => a.some((v) => !Number.isFinite(v)));
           const moves = c.some((a) => a.slice(0, V.nodes.length * 10).some((v, i) => Math.abs(v - c[0][i]) > 0.02));
-          if (nan || (mo.key !== 'IDLE' && !moves) || viewerMotionLabel(mo.key).startsWith('viewer.')) out.bad.push([md.key, mo.key, nan, moves]);
+          if (nan || (!['IDLE', 'D_BASE'].includes(mo.key) && !moves) || viewerMotionLabel(mo.key).startsWith('viewer.')) out.bad.push([md.key, mo.key, nan, moves]);
+          if (md.kind !== 'DESIGN') continue;
+          // ポーズの途中でも、ばね・人工筋肉の伸び縮みが無理のない範囲・足が床から離れすぎず、もぐらない（走る・歩く・踏み込みは片足が浮く）
+          for (const q of [0.12, 0.2, 0.5]) {
+            setViewerFrame(Math.round((c.length - 1) * q)); updateDesignLinks(V.rig);
+            for (const k of V.rig.links) for (const m of k.ends) if (m && k.s) { out.links[0] = Math.min(out.links[0], m.scale.y); out.links[1] = Math.max(out.links[1], m.scale.y); }
+            if (md.key !== 'DESIGN_IRONCLAD') continue;
+            let low = 9; const w = new THREE.Vector3(); V.rig.root.updateMatrixWorld(true);
+            V.rig.root.traverse((o) => { if (!o.isMesh || !/^(foot|ball)/.test(o.parent.name)) return; const g = o.geometry, a2 = g.attributes.position; for (let i = 0; i < g.index.count; i += 3) low = Math.min(low, w.fromBufferAttribute(a2, g.index.getX(i)).applyMatrix4(o.matrixWorld).y); });
+            out.floor.push([mo.key, q, +low.toFixed(3)]);
+          }
         }
       }
       setViewerModel('PLAYER_IRONCLAD'); setViewerMotion('JUMP');
@@ -3723,6 +3736,7 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check(`ビューワー: 全モデル・全モーション（${r.count} 通り）を記録でき、記録し直しても同じ`, r.open && r.count > 90 && r.bad.length === 0 && r.same && r.jump[0] > 2 && r.jump[1] < 0.01, r);
+    check('ビューワー: 設計中のモデルは選んだときに読み込む。ばね・人工筋肉の伸び縮みが無理なく、足が床に着く（走るときだけ宙に浮く）', r.design.join() === 'true,DESIGN_IRONCLAD' && r.links[0] > 0.5 && r.links[0] < 0.99 && r.links[1] < 2.05 && r.floor.length === 42 && r.floor.every((f) => f[0] === 'D_RUN' ? f[2] > 0 : Math.abs(f[2]) < 0.05), r);
     check('ビューワー: 再生・停止・コマ送り・コマ戻し・回り込み・2本指の拡大', r.played > 10 && r.stopped && r.steps.join() === '1,-1' && r.orbit && r.zoom, r);
     check('ビューワー: 丸印を引くと関節が指の向きへ回る。スライダー・反対側へ写す・コマごとに覚える・元に戻す', r.sel === 'upperarm_l' && r.follow > 5 && r.slider === 45 && r.mirror && r.keep && r.reset && r.undo, r);
     check('ビューワー: モデル名・モーション名・まとめ（コマと関節の角度つき）をコピー', r.cModel.includes('[PLAYER_IRONCLAD]') && r.cMotion.includes('[JUMP]') && r.cAll.includes('upperarm_l: 45'), r);
