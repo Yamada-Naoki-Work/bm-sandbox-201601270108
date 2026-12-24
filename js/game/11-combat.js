@@ -307,6 +307,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
   if (actual > 0) triggerArmorDamageEffect();
   noteIdolPlayerHit(def, sourceWorldPos, kind);   // 相棒の通話（16j-idol-calls.js）
+  playMechSound('hurt', mech);
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
     sourcePos: sourceWorldPos ? sourceWorldPos.clone() : mech.pos.clone(),
@@ -481,7 +482,7 @@ function spawnEnemyGrenade(enemy, targetPos) {
     trail
   });
 
-  MechAudio.playGrenadeLaunch();
+  playMechSound('shotGR', startPos.clone());
   showActionFeedback(tx('fb.enemy_grenade', { name: enemy.name, r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), bmCss('red-500'));
 }
 
@@ -538,7 +539,7 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
     trail
   });
 
-  MechAudio.playShot('GR');
+  playMechSound('shotGR', mech);
   showActionFeedback(tx('fb.grenade_throw', { r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), weapon.cssColor);
 }
 
@@ -576,7 +577,7 @@ function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
     marker,
     trail
   });
-  MechAudio.playGrenadeLaunch();
+  playMechSound('shotGR', startPos.clone());
 }
 
 function updateGrenades(dt) {

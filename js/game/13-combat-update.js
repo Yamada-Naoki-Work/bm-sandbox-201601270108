@@ -95,7 +95,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
 
   if (armKey === 'LEFT') shooter.leftRecoil = Math.min(1.1, shotRecoil * 1.15);
   else shooter.rightRecoil = Math.min(1.1, shotRecoil * 1.15);
-  if (isLocal) MechAudio.playShot(shooter.equippedArms[armKey]);
+  if (isLocal) playMechSound(SHOT_SOUNDS[shooter.equippedArms[armKey]] || 'shotAR', mech);
   spawnMuzzleFlash(getFrameGunTipWorld(getMechRig(shooter) || (shooter.ownerUnit && shooter.ownerUnit.rig), armKey) || muzzle, baseDir, weapon.impactForce || 0);   // マズルフラッシュ（衝撃力に比例して派手に、見えるのは一瞬。07-ground-friction.js）
 }
 

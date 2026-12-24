@@ -1,3 +1,9 @@
+Ver.1.02.00330.20261224_15-12-56
+- Sounds are now much heavier. Every heavy sound is built from a low impact with added harmonics (so it also reads on small phone speakers), a burst, armor that rings a moment later, and a long low tail. Joints, thrusters and scraping are pitched down.
+- Weapon shots, blade, grenades, explosions, the shield pulse and hits on the player were rebuilt in the same style. Explosions now get quieter and duller with distance.
+- Heavy impacts briefly lower the ambience and engine sounds, and the reverb is longer and darker.
+- Lock-on, hit confirmation, low armor warning and UI sounds are unchanged. Game values are unchanged.
+
 Ver.1.02.00329.20261224_15-07-10
 - The barrel of the M-42 rifle is now half as thick, closer to a real rifle. Its length and the rest of the gun are unchanged.
 - Fixed missing faces on the barrel next to the handguard.

@@ -1,6 +1,6 @@
 // ============================================================================
 // 10-audio.js
-// 効果音（WebAudio: MechAudio）: 武器・ロックオン・被弾・爆発・UI。機体の動きと環境の音は 10b-sound-engine.js
+// 効果音（WebAudio: MechAudio）: ロックオン・命中・アーマー低下の警告・UI。機体・武器・爆発・環境の音は 10b-sound-engine.js
 // 主な定義: MechAudio
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -82,31 +82,6 @@ const MechAudio = (() => {
     getContext() { return ctx; },   // まだ作っていなければ null（10b・16k が同じものを使う）
     isEnabled() { return enabled; },
     setEnabled(flag) { enabled = Boolean(flag); },
-    playShot(weaponCode) {
-      if (weaponCode === 'ATR') {
-        playTone('sawtooth', 1620, 95, 0.28, 0.15);
-        playTone('triangle', 190, 36, 0.30, 0.18);
-        playNoise('bandpass', 2100, 1.5, 0.18, 0.11);
-      } else if (weaponCode === 'GR') {
-        playNoise('lowpass', 760, 0.85, 0.22, 0.16);
-        playTone('triangle', 260, 88, 0.18, 0.13);
-      } else if (weaponCode === 'SG') {
-        playNoise('lowpass', 1100, 0.7, 0.19, 0.18);
-        playTone('triangle', 150, 42, 0.17, 0.15);
-      } else {
-        playTone('square', 680, 180, 0.07, 0.07);
-        playNoise('bandpass', 1900, 1.4, 0.06, 0.07);
-      }
-    },
-    playBlade() {
-      playTone('sawtooth', 920, 220, 0.20, 0.12);
-      playTone('sine', 1650, 480, 0.16, 0.08, 0.02);
-      playNoise('highpass', 2200, 1.2, 0.18, 0.09);
-    },
-    playGrenadeLaunch(heavy = true) {
-      playNoise('bandpass', heavy ? 420 : 620, 0.9, heavy ? 0.26 : 0.18, heavy ? 0.13 : 0.09);
-      playTone('sine', heavy ? 140 : 190, heavy ? 70 : 110, 0.18, 0.08);
-    },
     playLock() {
       playTone('sine', 1320, 1320, 0.055, 0.07, 0);
       playTone('sine', 1760, 1760, 0.075, 0.08, 0.06);
@@ -114,19 +89,7 @@ const MechAudio = (() => {
     playHit() {
       playTone('triangle', 980, 420, 0.05, 0.06);
     },
-    // シールドが割れる: 縮むあいだの吸い込む音 → 放出の破裂音（11g-shield.js）
-    playShieldPulse() {
-      playTone('sawtooth', 220, 1400, 0.12, 0.07);
-      playNoise('bandpass', 1800, 0.8, 0.28, 0.2, 0.12);
-      playTone('sine', 190, 38, 0.38, 0.22, 0.12);
-    },
-    playExplosion() {
-      playNoise('lowpass', 520, 0.8, 0.38, 0.20);
-      playTone('sawtooth', 120, 32, 0.36, 0.16);
-    },
     playPlayerDamage(isLowArmor) {
-      playNoise('bandpass', 780, 1.0, 0.12, 0.12);
-      playTone('sawtooth', 260, 95, 0.12, 0.11);
       if (isLowArmor) {
         const now = performance.now();
         if (now - lastLowArmorBeep > 420) {

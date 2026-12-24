@@ -131,7 +131,7 @@ function execTap(m, cmd) {
     if (m.isLocal) {
       slashEffectTimer = 0.28;
       kickSpringCamera(0, 0, 7.2 * boostMul);
-      MechAudio.playBlade();
+      playMechSound('blade', mech);
       if (ui) recordTapViz(ui.x, ui.y, bmCss('orange-400'), 'SLASH');
     }
 

@@ -33,6 +33,7 @@ function getSoundEngine() {
   return mechSound.engine;
 }
 
+const SHOT_SOUNDS = { AR: 'shotAR', SG: 'shotSG', GR: 'shotGR', ATR: 'shotATR' };
 const _msV = new THREE.Vector3();
 function playMechSound(name, m, k = 1, opts = {}) {
   if (mechSound.log) mechSound.log.push([name, m === mech ? 'self' : 'other', k]);   // テスト用

@@ -224,7 +224,7 @@ function updateShieldPulseFx(m, fx, dt) {
   }
   if (before < SHIELD_PULSE_DELAY) {     // 放つ
     fx.pulseAt.copy(getShieldCenter(m));
-    MechAudio.playShieldPulse();
+    playMechSound('shieldPulse', m);
     const R = getShieldPulseRadius();
     spawnRadialParticles(fx.pulseAt, R * 5, R * 8, bmHex('sky-300'), 30, 0.5, 0.16, 0.34, 1);    // 弾ける
     spawnRadialParticles(fx.pulseAt, R * 0.8, R * 2.4, bmHex('sky-400'), 44, 0.26, 0.45, 0.9, 1);   // 霧になって残る

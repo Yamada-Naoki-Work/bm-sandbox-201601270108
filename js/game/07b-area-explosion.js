@@ -171,7 +171,7 @@ function makeAreaExplosionMat(colorHex) {
 
 function spawnAreaExplosion(center, radius, opts = {}) {
   const accentHex = opts.accentHex ?? bmHex('amber-400');
-  MechAudio.playExplosion();
+  playMechSound('explosion', center.clone(), THREE.MathUtils.clamp(radius / 7, 0.6, 1.25));
 
   // ---- 炎の球（全周囲に膨らむ）----
   const group = new THREE.Group();

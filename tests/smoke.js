@@ -2427,11 +2427,11 @@ async function openPage(browser, opts = {}) {
       await run(48);
       const at = (pg) => pg.evaluate(() => ({ x: mech.pos.x, z: mech.pos.z, sh: mech.shield, rs: netMatch.rival.mech.shield, rx: netMatch.rival.pos.x }));
       const p0 = await at(C.page), q0 = await at(H.page);
-      await C.page.evaluate(() => { window.__pf = 0; const o = MechAudio.playShieldPulse; MechAudio.playShieldPulse = (...a) => { window.__pf++; return o.apply(MechAudio, a); }; });
+      await C.page.evaluate(() => { mechSound.log = []; });
       await H.page.evaluate(() => { mech.shield = 5; damagePlayer(50, null, 0, new THREE.Vector3(0, 0, 1), null, 'crash'); });
       await run(120);
       const p1 = await at(C.page), q1 = await at(H.page);
-      out.pulse = { client: +(p1.x - p0.x).toFixed(2), host: +(q1.rx - q0.rx).toFixed(2), gap: +Math.abs(p1.x - q1.rx).toFixed(3), dmg: +(q0.rs - q1.rs).toFixed(1), fx: await C.page.evaluate(() => window.__pf), p0, q0 };
+      out.pulse = { client: +(p1.x - p0.x).toFixed(2), host: +(q1.rx - q0.rx).toFixed(2), gap: +Math.abs(p1.x - q1.rx).toFixed(3), dmg: +(q0.rs - q1.rs).toFixed(1), fx: await C.page.evaluate(() => mechSound.log.filter((e) => e[0] === 'shieldPulse').length), p0, q0 };
       const get = (pg) => pg.evaluate(() => {
         const btn = document.getElementById('netLogCopyBtn');
         const text = buildNetLogText();
