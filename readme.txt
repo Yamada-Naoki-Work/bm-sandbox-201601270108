@@ -1,3 +1,7 @@
+Ver.1.02.00305.20261224_10-31-11
+- Japanese text: story terms such as I.D.O.L. are now enclosed in double angle brackets, with their reading shown as ruby. The reading is taken from one term list, so it is always the same.
+- The I.D.O.L. label on the record card follows the same style.
+
 Ver.1.02.00304.20261224_10-19-56
 - Radio messages from I.D.O.L.s are now shown in orange. Messages from humans stay white.
 - Radio messages can now show ruby (small reading text above words), in Japanese only.

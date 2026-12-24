@@ -569,17 +569,61 @@ def _ja_width(s):
     return sum(1.0 if unicodedata.east_asian_width(c) in ("F", "W") else 0.5 for c in s)
 
 
-# ルビ: ｜文字《よみ》、または 漢字《よみ》（js/03b-ruby.js の RUBY_RE とそろえる）。通話（call. / callname.）の ja だけで使える
-RUBY_RE = re.compile(r"｜([^｜《》]+?)《([^《》]+?)》|([々〆ヶ\u3400-\u9fff]+)《([^《》]+?)》")
+# 用語（docs/terms.md）は《用語》と括り、ルビは表から付ける。ほかの言葉のルビは [文字:よみ]（js/03b-ruby.js とそろえる）
+TERMS_MD = "docs/terms.md"
+RUBY_RE = re.compile(r"《([^《》]+?)》|\[([^\[\]:]+?):([^\[\]:]+?)\]")
+RUBY_ONLY_WORD = "アイドル"   # ja の本文には書かず、ルビだけで使う言葉
 RUBY_SCALE = 0.55            # 本文に対するルビの文字の大きさ
 
 
+def load_terms():
+    terms = {}
+    for n, ln in enumerate(read(TERMS_MD).splitlines(), 1):
+        if not ln.startswith("|"):
+            continue
+        cells = [c.strip() for c in ln.strip().strip("|").split("|")]
+        if cells[0] == "用語" or re.fullmatch(r":?-{3,}:?", cells[0]):
+            continue
+        if len(cells) != 2 or not all(cells) or cells[0] in terms or re.search(r"[《》\[\]:]", "".join(cells)):
+            die(f"{TERMS_MD}:{n}: 「用語 | ルビ」の2列で、重複・空欄・記号（《》[]:）なしにしてください（ルビ無しは —）")
+        terms[cells[0]] = "" if cells[1] in ("—", "-") else cells[1]
+    return terms
+
+
+TERMS = load_terms()
+
+
+def is_ruby_key(key):
+    return key.startswith(("call.", "callname.")) or key == "record.idol"
+
+
+def ruby_error(line, allowed):
+    """用語とルビの書き方の間違いを文で返す（無ければ空）。line は1行分。"""
+    if not allowed:
+        if re.search(r"[《》]", line):
+            return "《》は通話の ja 欄だけで使えます"
+        return f"本文に「{RUBY_ONLY_WORD}」とは書けません（ルビだけ）" if RUBY_ONLY_WORD in line else ""
+    for m in RUBY_RE.finditer(line):
+        if m[1] and m[1] not in TERMS:
+            return f"《{m[1]}》が {TERMS_MD} の表にありません"
+    rest = RUBY_RE.sub("\n", line)
+    if re.search(r"[《》\[\]]", rest):
+        return "記号の書き方が違います（《用語》か [文字:よみ]）"
+    if RUBY_ONLY_WORD in RUBY_RE.sub(lambda m: m[1] or m[2], line):
+        return f"本文に「{RUBY_ONLY_WORD}」とは書けません（ルビだけ）"
+    for t in TERMS:
+        if t in rest:
+            return f"用語「{t}」を《》で括ってください"
+    return ""
+
+
 def _ja_width_ruby(s):
-    """ルビの記号を除いた幅。ルビのほうが長い所は、ルビの幅で数える。"""
-    w = 0.0
+    """画面に出る幅。《》は数え、[ : ] は数えない。ルビのほうが長い所は、ルビの幅で数える。"""
+    w = _ja_width(RUBY_RE.sub("", s))
     for m in RUBY_RE.finditer(s):
-        w += max(_ja_width(m[1] or m[3]), _ja_width(m[2] or m[4]) * RUBY_SCALE)
-    return w + _ja_width(RUBY_RE.sub("", s))
+        body, ruby = (m[1], TERMS.get(m[1], "")) if m[1] else (m[2], m[3])
+        w += max(_ja_width(body), _ja_width(ruby) * RUBY_SCALE) + (2 if m[1] else 0)
+    return w
 
 
 def check_comms_text(key, lang, value, where, max_lines=COMMS_MAX_LINES):
@@ -622,11 +666,12 @@ def generate_texts_data():
         pj, pe = sorted(set(re.findall(r"\{(\w+)\}", ja))), sorted(set(re.findall(r"\{(\w+)\}", en)))
         if pj != pe:
             die(f"{TEXTS_MD}:{n}: キー '{key}' の {{}} が ja と en で一致しません（ja={pj} en={pe}）")
-        # ルビの記号: 1行ずつ、正しい形を除いて残っていたら書き間違い
-        comms = key.startswith(("call.", "callname."))
-        rest = [RUBY_RE.sub("", ln) for ln in ja.split("\\n")] if comms else [ja]
-        if any(re.search(r"[｜《》]", x) for x in rest + [en]):
-            die(f"{TEXTS_MD}:{n}: キー '{key}' のルビの書き方が違います（通話の ja 欄だけ。｜文字《よみ》）")
+        for ln_ja in ja.split("\\n"):
+            why = ruby_error(ln_ja, is_ruby_key(key))
+            if why:
+                die(f"{TEXTS_MD}:{n}: キー '{key}' の {why}")
+        if re.search(r"[《》]", en):
+            die(f"{TEXTS_MD}:{n}: キー '{key}' の en に《》は書けません")
         if key.startswith("call."):
             check_comms_text(key, "ja", ja, f"{TEXTS_MD}:{n}")
             check_comms_text(key, "en", en, f"{TEXTS_MD}:{n}")
@@ -678,6 +723,8 @@ def generate_texts_data():
     for i, (t, ks) in enumerate(secs):
         out.append(f"  [{js_str(t)}, [" + ", ".join(js_str(k) for k in ks) + "]]" + ("," if i < len(secs) - 1 else ""))
     out += ["];", "",
+        "// 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）",
+        "const BM_TERMS = {" + ", ".join(f"{js_str(k)}: {js_str(v)}" for k, v in TERMS.items()) + "};", "",
         "// 表示言語（'ja' または 'en'）。切替UIは未実装",
         "let BM_LANG = 'ja';", "",
         "// キーから文字列を引く。{name} は vars の値で置き換える",

@@ -50,9 +50,10 @@ function renderRecord() {
   const label = { 'record.asm_frame': tx('record.asm_frame'), 'record.asm_left': tx('record.asm_left'), 'record.asm_right': tx('record.asm_right'), 'record.idol': tx('record.idol') };
   const sns = visibleSnsLinks(d.sns).map(([k, id]) => `<span class="record-sns"><b>${SNS_SERVICES[k].name}</b> ${socialEsc(snsLabel(k, id))}</span>`).join('');
   recEl('recordCard').innerHTML = `<div class="record-who">${pilotEmblemSvg(d.emblem, 'record-emblem')}<div><div class="community-name">${socialEsc(d.name)}</div><div class="community-mech">${socialEsc(d.mech)}</div></div></div>` +
-    `<dl class="record-asm">${asm.map(([k, x]) => `<div><dt>${socialEsc(label[k])}</dt><dd>${socialEsc(x)}</dd></div>`).join('')}</dl>` +
+    `<dl class="record-asm">${asm.map(([k, x]) => `<div><dt${k === 'record.idol' ? ' data-ruby="record.idol"' : ''}>${socialEsc(label[k])}</dt><dd>${socialEsc(x)}</dd></div>`).join('')}</dl>` +
     (sns || d.own ? `<div class="record-sns-row">${sns}${d.own ? `<button type="button" class="sns-chip" id="recordSnsBtn"><b>${socialEsc(tx('sns.setup'))}</b></button>` : ''}</div>` : '') +
     (d.own ? `<div class="record-total">${socialEsc(tx('record.total_time'))} <b>${socialEsc(recTime(d.story.time + d.vs.time))}</b></div>` : `<div class="record-total">${socialEsc(tx('record.as_of', { date: d.updated.replace(/-/g, '.') }))}</div>`);
+  recEl('recordCard').querySelectorAll('[data-ruby]').forEach((el) => renderRubyText(el, el.dataset.ruby));
   // 本文
   const evade = recTile(tx('record.evasion'), recPct(recordRate(m.evaded, m.aimed)));
   let tiles;

@@ -1729,8 +1729,9 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .comms-hud.idol { color: rgb(var(--c-orange-400)); }
 .comms-hud.idol .comms-name { border-bottom-color: rgb(var(--c-orange-400)); }
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
-.comms-hud .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
-.comms-hud .rt { position: absolute; left: 50%; bottom: calc(100% - 0.75em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
+.rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
+.rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
+.comms-hud .rt { bottom: calc(100% - 0.75em); }
 .comms-hud.has-ruby .comms-text { line-height: 1.9; max-height: none; overflow: visible; }
 .comms-hud.has-ruby .comms-name { line-height: 2; }
 .comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px + var(--ui-top-extra)); }

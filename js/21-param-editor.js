@@ -119,7 +119,7 @@ function textIssue(key) {
   const want = vars(TEXT_PARAM_DEFAULTS.ja[key]);
   if (vars(ja) !== want || vars(en) !== want) return tx('param.warn_vars', { vars: want || '—' });
   const comms = key.startsWith('call.') ? TEXT_COMMS_MAX_LINES : key.startsWith('callname.') ? 1 : 0;
-  if (/[｜《》]/.test(en) || /[｜《》]/.test(comms ? stripRuby(ja) : ja)) return tx('param.warn_ruby');
+  if (/[《》]/.test(en) || hasRubyError(ja, isRubyKey(key))) return tx('param.warn_ruby');
   if (comms) {
     const bad = (s, isJa) => {
       const lines = s.split('\n');

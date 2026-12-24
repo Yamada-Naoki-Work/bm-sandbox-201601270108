@@ -463,7 +463,7 @@ function showGuerrillaKillComms() {
 // デバッグ: 通話テキストを、全セリフからランダムに常時再生する（設定ドロワーのボタンで ON/OFF）
 const COMMS_DEBUG_LINES = [
   ['call.hq_start_test', 'callname.hq'], ['call.hq_start_120', 'callname.hq'],
-  ['call.debug_ruby_human', 'callname.hq'], ['call.debug_ruby_idol', 'callname.idol'],   // 色とルビの見本
+  ['call.debug_ruby_human', 'callname.hq'], ['call.debug_ruby_idol', 'callname.idol'], ['call.debug_ruby_name', 'callname.hq'],   // 色とルビの見本
   ...GUERRILLA_KILL_CALLS.map((k) => [k, 'callname.guerrilla'])
 ];
 const commsDebug = { enabled: false, timer: 0 };
