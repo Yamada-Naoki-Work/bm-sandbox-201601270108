@@ -1,3 +1,10 @@
+Ver.1.02.00373.20261224_23-42-52
+- New weapon labels: a key-shaped connector from each weapon model in use shows its category, model number and name.
+  - Normally only the left and right weapons in use are labelled (40% opacity; 80% for a moment after a swap).
+  - On sortie and on respawn, every weapon mounted on the mech, including those folded on the back, is labelled for 2 seconds.
+  - Labels avoid the reticle and the mech gauge, and hide while the SWAP wheel is open or the mech is destroyed.
+- HUD editor: added "Weapon names" (position, size, opacity).
+
 Ver.1.02.00372.20261224_23-40-20
 - Test mode: the launch window now lets you choose the left/right weapons of your mech and the rival (including "None"), with Default and Melee-only presets. The choice is remembered.
 - The loadout applies to test mode only; your previous weapons come back when you return to the menu or start another mode.

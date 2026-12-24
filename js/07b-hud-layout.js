@@ -27,6 +27,7 @@ const HUD_PARTS = [
   { key: 'armor_pct', a: 0.4, els: [], svg: ['armorArcPct', 16, 26.4] },
   { key: 'shield_label', a: 0.4, els: [], svg: ['shieldGaugeLabel', -16, 36] },
   { key: 'armor_label', a: 0.4, els: [], svg: ['armorGaugeLabel', 16, 36] },
+  { key: 'wname', a: 0.4, els: [] },      // 武器のモデルから引き出す武器名（15e-weapon-labels.js）。x は外向き
   { key: 'compass', a: 0.2, els: [] },
   { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },

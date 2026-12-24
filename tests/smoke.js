@@ -5034,6 +5034,36 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 92. 武器の名前（15e）: 使っている武器のモデルから鍵形の線で型番・名前・カテゴリ。出撃・再出撃の2秒は背中に畳んだ武器も ---
+  if (want('92')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, keys = () => weaponLabels.boxes.map((b) => b.key).sort().join(), alpha = () => weaponLabels.boxes.map((b) => +b.alpha.toFixed(2));
+      const eq = (arm, weapon) => queueMechCommand(mech, { type: 'EQUIP', arm, weapon });
+      eq('LEFT', 'BL'); eq('RIGHT', 'AR'); window.__step(5);
+      startMode('TEST', { seed: 5 }); enemyAttackEnabled = false; autoFire = false;
+      window.__step(20); out.deploy = [keys(), Math.min(...alpha())]; out.text = weaponLabels.boxes.find((b) => b.key === 'ATR').text;
+      window.__step(85); out.at175 = keys(); window.__step(40); out.after = [keys(), Math.max(...alpha())];
+      const cx = layoutState.currentReticleFracX * getViewportSize().w, cy = getViewportSize().h / 2;
+      const clear = () => weaponLabels.boxes.every((b) => { const x = Math.max(b.x, Math.min(cx, b.x + b.w)), y = Math.max(b.y, Math.min(cy, b.y + b.h)); return Math.hypot(x - cx, y - cy) > RETICLE_RING_RADIUS_PX && b.x >= 0 && b.x + b.w <= getViewportSize().w; });
+      out.clear = [clear()];
+      eq('RIGHT', 'ATR'); window.__step(30); out.swap = [keys(), weaponLabels.boxes.find((b) => b.key === 'ATR').alpha];
+      eq('LEFT', 'GR'); window.__step(120); out.back = [keys(), Math.max(...alpha())]; out.clear.push(clear());
+      setRadialMenuOpen(true); window.__step(20); out.menu = keys(); setRadialMenuOpen(false);
+      eq('LEFT', 'BL'); eq('RIGHT', 'SG'); window.__step(120);
+      destroyPlayerMech(); window.__step(30); out.dead = keys();
+      let i = 0; for (; i < 600 && mech.isDestroyed; i++) window.__step(1);
+      window.__step(25); out.respawn = [keys(), Math.min(...alpha())]; window.__step(120); out.later = keys();
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    check('武器の名前: 出撃から2秒は、背中に畳んだ武器も含めて全部を濃く出す', !r.err && r.deploy.join() === 'AR,ATR,BL,GR,0.8' && r.at175 === 'AR,ATR,BL,GR' && r.text.join() === '対戦車ライフル,ATR-99,対戦車重ライフル', r);
+    check('武器の名前: そのあとは使っている左右の武器だけ、ふだんの濃さ。持ち替えると濃く出る', !r.err && r.after.join() === 'AR,BL,0.4' && r.swap.join() === 'ATR,BL,0.8' && r.back.join() === 'ATR,GR,0.4', r);
+    check('武器の名前: 照準の円に重ならず、画面からはみ出さない。SWAP の円を開いているあいだと撃破中は出ない', !r.err && r.clear.every(Boolean) && r.menu === '' && r.dead === '', r);
+    check('武器の名前: 再出撃でも2秒だけ全部を出す', !r.err && r.respawn.join() === 'ATR,BL,GR,SG,0.8' && r.later === 'BL,SG', r);
+    check('武器の名前: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

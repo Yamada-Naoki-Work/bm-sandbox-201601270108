@@ -131,8 +131,9 @@ function updateHudEditorFrame(dt) {
   ctx2d.save();
   ctx2d.scale(dpr, dpr);
   drawCompassRing(ctx2d, w);
-  ctx2d.restore();
   updateMechGauge(w, h);
+  drawWeaponLabels(ctx2d, w, h);
+  ctx2d.restore();
   measureHudBoxes(w);
   drawHudBoxes();
   const side = layoutState.isLandscape ? 'landscape' : 'portrait';
@@ -167,6 +168,7 @@ function measureHudBoxes(w) {
       E.boxes.push({ key: p.key, sx: 1, sy: 1, ...r });
       continue;
     }
+    if (p.key === 'wname') { E.boxes.push(...getWeaponLabelBoxes()); continue; }
     HUD_EDIT_BOX[p.key].forEach((ids, n) => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
       for (const id of ids) {
@@ -240,7 +242,7 @@ function hitHudBox(px, py) {
     if (px < b.x - ex || px > b.x + b.w + ex || py < b.y - ey || py > b.y + b.h + ey) continue;
     // 重なっているときは、選んでいる部品 → 枠の中に触れた小さい部品 → 枠が近い部品の順
     const off = Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
-    const score = b.key === hudEditor.sel ? -1 : off > 0 ? 1e6 + off : b.w * b.h;
+    const score = b.key === hudEditor.sel ? -1 : off > 0 ? 1e6 + off : b.w * b.h + (b.key === 'wname' ? 1e5 : 0);      // 武器の名前は、ほかの部品と重なっていれば後回し
     if (score < bestScore) { best = b; bestScore = score; }
   }
   return best;

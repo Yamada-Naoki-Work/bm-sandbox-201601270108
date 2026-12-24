@@ -1029,6 +1029,7 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_armor_pct | アーマーの% | Armor % |
 | hudedit.p_shield_label | 文字 SHIELD | Word SHIELD |
 | hudedit.p_armor_label | 文字 ARMOR | Word ARMOR |
+| hudedit.p_wname | 武器の名前 | Weapon names |
 | hudedit.p_compass | コンパス | Compass |
 | hudedit.p_toast | 行動の通知 | Action notice |
 | hudedit.p_comms | 通話 | Radio |

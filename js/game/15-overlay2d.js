@@ -810,7 +810,7 @@ const MECH_GAUGE_SPRING_FREQ = 13;      // ばねの速さ（rad/秒）。小さ
 const MECH_GAUGE_SPRING_DAMP = 0.62;    // 1 未満で、止まるときに少し行き過ぎて戻る
 const MECH_GAUGE_TURN_PX = 110;         // 視点を 1rad 回したときに置いていかれる量（px）
 const MECH_GAUGE_LAG_MAX = 20;          // 遅れの上限（px）
-const mechGaugeView = { side: 0, time: 0 };
+const mechGaugeView = { side: 0, time: 0, cx: 0, cy: 0, r: 0 };
 const mechGaugeLag = { x: 0, y: 0, vx: 0, vy: 0, ax: 0, ay: 0, yaw: 0, pitch: 0, w: 0 };
 const _mgV = new THREE.Vector3(), _mgR = new THREE.Vector3();
 // ax, ay: 機体の画面上の位置。reset: 遅れを 0 に戻す（出た直後・HUDエディタ中）
@@ -854,7 +854,7 @@ function updateMechGauge(cssW, cssH) {
   _mgR.project(camera);
   const show = !mech.isDestroyed && _mgV.z < 1;
   mechGauge.style.visibility = show ? 'visible' : 'hidden';
-  if (!show) { mechGaugeView.side = 0; return; }
+  if (!show) { mechGaugeView.side = 0; mechGaugeView.r = 0; return; }
   const target = lastHandedSide === 'LEFT' ? 1 : -1;
   const appeared = !mechGaugeView.side;
   if (appeared) mechGaugeView.side = target;
@@ -870,6 +870,7 @@ function updateMechGauge(cssW, cssH) {
   // 遅れて付いてくるあいだも、根元と同じ高さにはしない（線がまっすぐになるため）
   const drop = MECH_GAUGE_DIAG + layout.y, below = drop >= 0;
   const cy = THREE.MathUtils.clamp(ay + (below ? Math.max(MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y) : Math.min(-MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y)), pad, cssH - pad);
+  Object.assign(mechGaugeView, { cx, cy, r });   // 武器の名前（15e）が避ける
   const f = (v) => v.toFixed(1);
   const pts = getMechGaugeLine(ax, ay, cx, cy, r);
   const d = pts ? 'M ' + pts.map((q) => `${f(q[0])} ${f(q[1])}`).join(' L ') : '';
@@ -901,6 +902,7 @@ function drawOverlay2D() {
   // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
   const killcam = respawnView.active && respawnView.killer;
   updateMechGauge(cssW, cssH);
+  drawWeaponLabels(ctx2d, cssW, cssH);   // 武器の名前（15e-weapon-labels.js）
   if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
   if (!killcam) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);

@@ -269,6 +269,7 @@ function startMode(modeKey, opts = {}) {
     }
   }
   // 開始時の司令部の通話。続けて相棒が話す（16j-idol-calls.js）
+  showAllWeaponLabels();   // 機体に付いている武器の名前を全部出す（15e）
   resetIdolCalls();
   presentComms({ key: gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', seconds: 3, speaker: 'callname.hq', prio: COMMS_PRIO_HQ });
   noteIdolEvent('start');
