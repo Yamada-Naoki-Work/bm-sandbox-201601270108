@@ -5194,6 +5194,45 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 90. 足の接地（05f の FRAME_CONTACT）: 新フレーム系の全機体・ビューワーの全モーションの全コマで、床にある足が 浮かない・めり込まない・足裏が床と平行 ---
+  if (want('90')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const r = await page.evaluate(() => {
+      openModelViewer(); __step(1);
+      const V = modelViewer, v = new THREE.Vector3(), out = { bad: [], n: 0, motions: 0, worst: { sink: 0, gap: 0, ball: 0, foot: 0 } };
+      const LIMIT = { sink: 0.01, gap: 0.03, ball: 0.04, foot: 0.06 };   // m。めり込み・浮き・つま先側の足裏の高低差・かかと側の高低差
+      for (const style of Object.keys(FRAME_BODIES)) {
+        setViewerModel('PLAYER_' + style);
+        const B = V.rig.frame, a = B.mesh.geometry.attributes, names = B.mesh.skeleton.bones.map((b) => b.name), sole = {};
+        for (const n of ['foot_l', 'ball_l', 'foot_r', 'ball_r']) {      // 足裏の点（床から 3cm まで）
+          const id = names.indexOf(n), up = FRAME_FOOT_Z * FRAME_KK + (n.startsWith('ball') ? B.node[n].userData.rest[1] : 0); sole[n] = [];
+          for (let i = 0; i < a.position.count; i++) if (a.skinIndex.getX(i) === id && a.position.getY(i) + up < 0.03) sole[n].push(new THREE.Vector3().fromBufferAttribute(a.position, i));
+          if (sole[n].length < 20) out.bad.push([style, n, 'no sole']);
+        }
+        for (const mo of getViewerMotions('PLAYER')) {
+          setViewerMotion(mo.key); out.motions++;
+          const step = makeViewerMessiahStepper(mo), scr = gameModeState.screen, over = {}; gameModeState.screen = 'PLAYING'; worldFxMuted = true;
+          for (let i = -VIEWER_WARMUP; i < Math.round(mo.dur * VIEWER_FPS); i++) {
+            step(i < 0 ? -1 : i); simTime += SIM_DT;
+            const m = B.m; if (i < 0 || !m.isGrounded) continue;
+            V.rig.root.updateMatrixWorld(true);
+            const floor = m.viewerGroundY + (m.stepLift ? m.stepLift.offset : 0);
+            const span = (n) => { let lo = 99, hi = -99; for (const p of sole[n]) { const y = B.node[n].localToWorld(v.copy(p)).y - floor; lo = Math.min(lo, y); hi = Math.max(hi, y); } return [lo, hi]; };
+            for (const s of ['l', 'r']) {
+              const S = s.toUpperCase(), ball = span('ball_' + s), foot = span('foot_' + s), low = Math.min(ball[0], foot[0]), q = { sink: -low }; out.n++;
+              if (B.mo.p[FC[S + 'z']] < 0.01) { q.gap = low; q.ball = ball[1] - ball[0]; if (B.mo.p[FC[S + 'heel']] < 3) q.foot = foot[1] - foot[0]; }   // 踏み替えで上げている足は、めり込みだけ見る
+              for (const k in q) { out.worst[k] = Math.max(out.worst[k], +q[k].toFixed(3)); if (q[k] > LIMIT[k] && !over[k]) { over[k] = 1; out.bad.push([style, mo.key, i, s, k, +q[k].toFixed(3)]); } }
+            }
+          }
+          gameModeState.screen = scr; worldFxMuted = false;
+        }
+      }
+      return out;
+    });
+    check('足の接地: 全機体・全モーションで、床にある足が 浮かない・めり込まない・足裏が床と平行（かかとを上げるときは、つま先が床に平ら）', r.bad.length === 0 && r.motions >= 60 && r.n > 5000 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

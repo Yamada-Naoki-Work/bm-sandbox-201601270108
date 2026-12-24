@@ -1,3 +1,8 @@
+Ver.1.02.00370.20261224_23-12-45
+- Fixed: feet of the new-frame mechs (Frame and Hraesvelgr, player and opponent) now stand properly on the ground. While braking, the front foot rested on its heel with the toes up; during boosts, slides and landings a foot could tilt or sink into the floor.
+- A foot on the ground now always keeps its sole flat (or the toes flat when the heel is raised), and no part of it goes below the floor.
+- New automatic check: every mech and every motion in the model viewer is measured for floating, sinking and tilted feet. Movement, damage and hit areas are unchanged.
+
 Ver.1.02.00369.20261224_23-11-24
 - Radio calls: the faint dark haze behind the text was removed. The dark glow around the letters now follows the brightness of the scene behind them: strong over bright backgrounds, faint over dark ones.
 

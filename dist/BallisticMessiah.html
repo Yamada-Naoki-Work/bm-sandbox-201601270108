@@ -3816,7 +3816,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00369.20261224_23-11-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00370.20261224_23-12-45</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -30732,13 +30732,13 @@ const FRAME_POSES = (() => {
   // 地上を前へ滑る: 前の足に乗り、後ろの足はつま先で引きずる。上体を低く突っ込む
   D('GLIDE_F', { pel: [0.03, -0.05, -0.47], yaw: -14, pit: 24, lean: 34, twist: 10, side: 0, head: -56, L: { x: 0.27, y: -0.40, yaw: 8 }, R: { x: -0.31, y: 0.44, yaw: -22, heel: 40 }, AL: [30, -66, 12, -44], AR: [34, -70, 16, -50] });
   // 後ろへ: 腰を引いて両足を前へ突っ張る
-  D('GLIDE_B', { pel: [0, 0.13, -0.45], yaw: -8, pit: 2, lean: 30, twist: 6, head: -30, L: { x: 0.38, y: -0.33, yaw: 14, toe: 16 }, R: { x: -0.42, y: -0.12, yaw: -24, toe: 8 }, AL: [34, -30, 10, 2], AR: [36, -28, 12, 4] });
+  D('GLIDE_B', { pel: [0, 0.13, -0.45], yaw: -8, pit: 2, lean: 30, twist: 6, head: -30, L: { x: 0.38, y: -0.33, yaw: 14 }, R: { x: -0.42, y: -0.12, yaw: -24 }, AL: [34, -30, 10, 2], AR: [36, -28, 12, 4] });
   // 右へ滑り出す: 右足を大きく踏み出し、左足で押し切る。体は進む側へ倒す
-  D('SLIDE_R', { pel: [-0.17, 0.02, -0.50], yaw: -12, pit: 14, rol: -15, lean: 27, twist: 12, side: 7, head: -40, L: { x: 0.44, y: 0.16, yaw: 20, heel: 26 }, R: { x: -0.66, y: -0.06, yaw: -40, rol: -6 }, AL: [52, -40, 26, -20], AR: [16, -46, -2, -22] });
+  D('SLIDE_R', { pel: [-0.17, 0.02, -0.50], yaw: -12, pit: 14, rol: -15, lean: 27, twist: 12, side: 7, head: -40, L: { x: 0.44, y: 0.16, yaw: 20, heel: 26 }, R: { x: -0.66, y: -0.06, yaw: -40 }, AL: [52, -40, 26, -20], AR: [16, -46, -2, -22] });
   // 右へ滑っていて止まる: 進む側の右足を遠くへ突っ張り、左足を深く折って腰を落とす。体は逆（左）へ倒す
-  D('STOP_R', { pel: [0.06, 0.05, -0.58], yaw: 2, pit: 16, rol: 9, lean: 34, twist: -8, side: 8, head: -48, L: { x: 0.70, y: 0.34, yaw: 40 }, R: { x: -0.70, y: -0.14, yaw: -16, rol: 10 }, AL: [30, -66, 14, -46], AR: [70, -34, 48, -20] });
+  D('STOP_R', { pel: [0.06, 0.05, -0.58], yaw: 2, pit: 16, rol: 9, lean: 34, twist: -8, side: 8, head: -48, L: { x: 0.70, y: 0.34, yaw: 40 }, R: { x: -0.70, y: -0.14, yaw: -16 }, AL: [30, -66, 14, -46], AR: [70, -34, 48, -20] });
   // 前へ滑っていて止まる: 左足を前へ突っ張り、右足を後ろ外で深く折って腰を落とす。上体は前へかぶせて釣り合いを取る
-  D('BRAKE', { pel: [0.02, 0.20, -0.60], yaw: -16, pit: 2, lean: 30, twist: 10, head: -32, L: { x: 0.40, y: -0.50, yaw: 10, toe: 20 }, R: { x: -0.70, y: 0.38, yaw: -46 }, AL: [52, -44, 26, -18], AR: [66, -40, 42, -20] });
+  D('BRAKE', { pel: [0.02, 0.20, -0.60], yaw: -16, pit: 2, lean: 30, twist: 10, head: -32, L: { x: 0.40, y: -0.50, yaw: 10 }, R: { x: -0.70, y: 0.38, yaw: -46 }, AL: [52, -44, 26, -18], AR: [66, -40, 42, -20] });
   // 後ろへ滑っていて止まる: 後ろの右足を突っ張り、前の左足を深く折る。上体を前へ伏せる
   D('BRAKE_B', { pel: [0, 0.0, -0.60], yaw: -14, pit: 24, lean: 40, twist: 10, head: -60, L: { x: 0.56, y: -0.46, yaw: 24 }, R: { x: -0.46, y: 0.62, yaw: -26, heel: 24 }, AL: [58, -62, 34, -42], AR: [40, -70, 20, -52] });
   // 踏み切り: 膝とつま先を伸ばし、腕を振り下ろす
@@ -30759,7 +30759,7 @@ const FRAME_POSES = (() => {
   D('COVER', { pel: [0.06, 0.05, -0.76], yaw: 0, pit: 18, rol: 7, lean: 36, twist: 0, side: -3, head: -52, L: { x: 0.56, y: -0.48, yaw: 30 }, R: { x: -0.64, y: 0.48, yaw: -36, heel: 46 }, AL: [4, -40, 0, 6], AR: [18, -40, 8, 8] });
   D('COVER_S', { pel: [0.06, 0.05, -0.80], pit: 6, lean: 18 }, P.COVER);
   // カバーへの滑り込み: 壁側の左足を遠くへ投げ出し、右足を折り切って床すれすれまで腰を落とす。体は進む向きと逆へ大きく残す（_M は右肩から）
-  D('COVER_A', { pel: [-0.15, 0.08, -0.77], yaw: 0, pit: 10, rol: -18, lean: 20, twist: 4, side: -14, head: -32, L: { x: 0.78, y: -0.22, yaw: 20, toe: 22 }, R: { x: -0.50, y: 0.38, yaw: -42, heel: 40 }, AL: [66, -22, 40, -6], AR: [44, -62, 22, -40] });
+  D('COVER_A', { pel: [-0.15, 0.08, -0.77], yaw: 0, pit: 10, rol: -18, lean: 20, twist: 4, side: -14, head: -32, L: { x: 0.78, y: -0.22, yaw: 20 }, R: { x: -0.50, y: 0.38, yaw: -42, heel: 40 }, AL: [66, -22, 40, -6], AR: [44, -62, 22, -40] });
   // 壁に当たった瞬間: 左肩から突っ込み、背中を丸めて潰れる
   D('COVER_H', { pel: [0.17, 0.04, -0.80], yaw: 0, pit: 20, rol: 17, lean: 50, twist: -6, side: 9, head: -30, L: { x: 0.56, y: -0.50, yaw: 32 }, R: { x: -0.70, y: 0.50, yaw: -38, heel: 52 }, AL: [2, -50, -6, -4], AR: [40, -54, 20, -10] });
   // 右手の斬撃: 振りかぶり → 振り抜き（左足を踏み込む）
@@ -30797,6 +30797,10 @@ const FRAME_CARRY = { out: 36, elev: -8, upOut: 20, up: 24, keep: 0.86, cover: 0
 const FRAME_COVER = { turn: 105, open: 27, reach: 1.2, look: 62, arm: 0.62, twist: 50, ready: 0.35, hold: 0.55, dead: 0.04 };
 // カバーへの滑り込み: coast 惰性で進む距離（速さ 1m/秒あたり m。これで壁に届くなら始める）、max 始めるいちばん遠い距離（m）、face 壁へ向かう速さの割合がこれより小さければ始めない、turn 壁に触れるまでに体を横へ回す割合、keep 触れてから肩を替えない時間（秒）、hit 壁に当たって潰れきる・こらえる・戻りきる時刻（秒）
 const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.74, keep: 0.8, hit: [0.05, 0.11, 0.42] };
+// 接地の決まり（全部の動きに共通）: 床にある足は足裏を床と平行にし（かかとを上げるときは、つま先を床に残す）、足のどこも床より下へ入れない。
+// 足首の高さが from 以下なら床にある、to 以上なら浮いているとみなす（模型の単位）。間はなめらかにつなぐ。確認はテスト項目90
+const FRAME_CONTACT = { from: 0.02, to: 0.12, rate: 30, sole: [[-0.05, -0.406], [0.05, -0.406], [-0.095, -0.10], [0.095, -0.10], [-0.055, 0.156], [0.055, 0.156]] };   // sole: 足裏の角 [横, 足首から前後（後ろ+）]
+const FRAME_ORIGIN = [0, 0, 0];
 const FRAME_GUN_OUT = 12;              // 銃を付けた腕を外へ張り出す角度（度）
 const FRAME_GUN_OUT_LOW = 16;          // 安定射撃・カバーで、さらに張り出す角度（度）
 const FRAME_GUN_SPREAD = 24;           // 腕を後ろへ振る姿勢で、銃口を向けておく外への角度（度）
@@ -30818,7 +30822,7 @@ const FDEG = 180 / Math.PI;
 function createFrameMotion(yaw) {
   const p = FRAME_POSES.STAND.slice();
   return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, land: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, spd: 0, skid: 0, brakeTop: 0, brakeHold: 0, wasAir: false, vy: 0, landTo: 0, slash: null, hit: [0, 0, 0], lastHit: null,
-    foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
+    foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, ground: 1, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
     cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
@@ -31246,6 +31250,13 @@ function updateFrameBody(rig, m, dt) {
   if (B.back) updateBackWeapon(B, m, dt);
 }
 
+// 足の傾きのままで、足裏のいちばん低い角が床に触れるときの足首の高さ
+function getFrameSoleDepth(q) {
+  let d = 0;
+  fsRot(FS.Q[12], FS.Y, 0).multiply(fsRot(FS.Q[13], FS.X, (q.pit || 0) - (q.toe || 0))).multiply(fsRot(FS.Q[13], FS.Y, q.rol || 0));
+  for (const [x, y] of FRAME_CONTACT.sole) d = Math.max(d, -_fm.v3.set(x, y, -FRAME_FOOT_Z).applyQuaternion(FS.Q[12]).z);
+  return d;
+}
 // mo.p の値から関節を決めて、機体の場所に置く
 function poseFrameBody(rig, m, air, dt) {
   const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = getFrameSize(B) * FRAME_KK, O = B.pose;
@@ -31256,34 +31267,43 @@ function poseFrameBody(rig, m, air, dt) {
     if (!flat) { const w = frameToWorld(mo, m.pos, S, p[FC[a + 'x']], p[FC[a + 'y']], _ff.b); g = THREE.MathUtils.clamp((getGroundHeightAt(w.x, w.z) - m.pos.y) / S, -0.2, 0.2); if (m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) > 0.4) g = 0; }
     mo.g[a] += (g - mo.g[a]) * (dt > 0 ? 1 - Math.exp(-18 * dt) : 1);
   }
+  mo.ground += ((m.isGrounded ? 1 : 0) - mo.ground) * (dt > 0 ? 1 - Math.exp(-FRAME_CONTACT.rate * dt) : 1);
+  const high = m.isGrounded ? 0 : Math.max(0, m.pos.y - (m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(m.pos.x, m.pos.z))) / S;   // 機体が床から浮いている高さ
   P.pel[0] = p[FC.px]; P.pel[1] = p[FC.py]; P.pel[2] = p[FC.pz] + Math.min(0, mo.g.L, mo.g.R) + 0.3 * Math.max(0, Math.min(mo.g.L, mo.g.R));
   for (const k of ['yaw', 'pit', 'rol', 'lean', 'twist', 'side', 'head', 'hyaw']) P[k] = p[FC[k]];
   for (const a of ['L', 'R']) {
     const q = P[a];
     for (const k of ['x', 'y', 'yaw', 'pit', 'rol']) q[k] = p[FC[a + k]];
     q.heel = Math.max(0, p[FC[a + 'heel']]); q.toe = q.heel > 0.5 ? 0 : Math.max(0, p[FC[a + 'toe']]);
-    q.z = FRAME_FOOT_Z + Math.max(0, p[FC[a + 'z']]) + mo.g[a];
+    const z = Math.max(0, p[FC[a + 'z']]), on = mo.ground * (1 - fSmooth((z - FRAME_CONTACT.from) / (FRAME_CONTACT.to - FRAME_CONTACT.from)));
+    q.pit *= 1 - on; q.rol *= 1 - on; q.toe *= 1 - on;
+    q.z = mo.g[a] - high + Math.max(FRAME_FOOT_Z + z + high, getFrameSoleDepth(q));
     q.kyaw = q.yaw * 0.8;
     for (let i = 0; i < 4; i++) P['A' + a][i] = p[FC[a + 'a0'] + i];
   }
   // 脚は限界（膝41°・飛節42°）より伸ばさず、折り切りもしない。解いた結果で確かめ、地上なら腰を上下し、空中なら足を股との線の上で動かす
   const RP = _fm.q.copy(fsRot(FS.Q[12], FS.Z, P.yaw)).multiply(fsRot(FS.Q[13], FS.Y, P.rol)).multiply(fsRot(FS.Q[13], FS.X, P.pit));
+  const fly = air > 0.5 && !m.isGrounded;
   for (let i = 0; i < 16; i++) {
     solveFramePose(O, P);
     let over = 0, under = 0;
     for (const s of [1, -1]) {
       const D = O.leg[s > 0 ? 'L' : 'R'].reach, q = s > 0 ? P.L : P.R, far = D - FRAME_LEG_MAX * 0.998, near = FRAME_LEG_MIN - D;
       if (far < 0.001 && near < 0.001) continue;
-      if (air > 0.5) { const h = fsHip(P, RP, s, 0, FS.T[2]), k = (far > 0 ? FRAME_LEG_MAX * 0.985 : FRAME_LEG_MIN + 0.006) / D; q.x = h.x + (q.x - h.x) * k; q.y = h.y + (q.y - h.y) * k; q.z = h.z + (q.z - h.z) * k; over = 1; } else { over = Math.max(over, far); under = Math.max(under, near); }
+      if (fly) { const h = fsHip(P, RP, s, 0, FS.T[2]), k = (far > 0 ? FRAME_LEG_MAX * 0.985 : FRAME_LEG_MIN + 0.006) / D; q.x = h.x + (q.x - h.x) * k; q.y = h.y + (q.y - h.y) * k; q.z = h.z + (q.z - h.z) * k; over = 1; } else { over = Math.max(over, far); under = Math.max(under, near); }
     }
     if (over < 0.001 && under < 0.001) break;
-    if (air > 0.5) continue;
+    if (fly) continue;
     const low = (mo.cv.app > 0.02 || mo.cv.w > 0.02) && under > 0.001;      // 滑り込みとカバーでは、畳みきったら腰を上げずに足を外へ逃がす（当たった瞬間に腰が跳ねない）
     if (low || (over > 0.001 && under > -0.004)) {      // 片脚は伸びきり、もう片脚は畳みきり: 畳んだほうの足を外へずらす
       for (const s of [1, -1]) if (FRAME_LEG_MIN - O.leg[s > 0 ? 'L' : 'R'].reach > -0.004) {
         const q = s > 0 ? P.L : P.R, h = fsHip(P, RP, s, 0, FS.T[2]), dx = q.x - h.x, dy = q.y - h.y, l = Math.max(0.05, Math.hypot(dx, dy)), k = (over + Math.max(0, under)) * 1.6 / l;
         q.x += dx * k; q.y += dy * k;
       }
+    }
+    if (i > 7 && over > 0.001) for (const s of [1, -1]) {      // それでも届かないときは、伸びきった足を床の上で股の下へ寄せる
+      const q = s > 0 ? P.L : P.R, far = O.leg[s > 0 ? 'L' : 'R'].reach - FRAME_LEG_MAX * 0.998, h = fsHip(P, RP, s, 0, FS.T[2]), l = Math.hypot(q.x - h.x, q.y - h.y);
+      if (far > 0 && l > 0.05) { const k = Math.max(0.5, 1 - far * 2 / l); q.x = h.x + (q.x - h.x) * k; q.y = h.y + (q.y - h.y) * k; }
     }
     P.pel[2] += over > 0.001 ? -over * 1.35 : low ? 0 : under * 1.35;
     if (P.pel[2] < FRAME_PEL_MIN) {      // 股が足首の近くまで下りると、腰を下げても脚は縮まない。これより下げず、伸びきった足を引き寄せる
@@ -31307,6 +31327,17 @@ function poseFrameBody(rig, m, air, dt) {
   B.root.position.copy(rig.root.worldToLocal(pos));
   B.root.quaternion.copy(rig.root.getWorldQuaternion(_fm.q2).invert()).multiply(q);
   B.root.updateMatrixWorld(true);
+  // 飛び立つとき・着地したときは体ごと傾いている。足裏の角が床より下なら、その分だけ体を持ち上げる
+  let sink = 0;
+  for (const a of ['L', 'R']) for (const n of ['foot_', 'ball_']) {
+    const node = B.node[n + a.toLowerCase()], ball = n === 'ball_', floor = y + (mo.g[a] - high) * S;
+    for (const [x, d] of FRAME_CONTACT.sole) {
+      if (ball !== (d < -0.3)) continue;
+      const r = ball ? node.userData.rest : FRAME_ORIGIN;
+      sink = Math.max(sink, floor - node.localToWorld(_fm.v2.set(-x * FRAME_KK - r[0], -FRAME_FOOT_Z * FRAME_KK - r[1], d * FRAME_KK - r[2])).y);
+    }
+  }
+  if (sink > 0.002) { rig.root.localToWorld(pos).y += sink; B.root.position.copy(rig.root.worldToLocal(pos)); B.root.updateMatrixWorld(true); }
 }
 
 // 武器のモデル（05i-weapon-models.js の attachDesignWeapon の戻り値）を付けた機体: いま装備している武器だけを出し、撃つたびに後ろへ下げる
