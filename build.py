@@ -524,7 +524,7 @@ def check_hud_alpha(css):
 # --- HUDの光彩ルール（ぼかし幅と透明度は全HUD共通。CSS は --hud-glow-blur / --hud-glow-alpha、JS は hudGlowFilter / applyHudGlow） ---
 # 光彩 = 位置ずれなし（0 0）の色付きの影。ずれのある影（パネルの落ち影など）は対象外
 # HUDではない画面（メインメニュー・リザルト）と、読みやすさのための暗い縁取り（通話テキスト）は対象外
-HUD_GLOW_CSS_EXEMPT = (".title-screen", ".menu-area-btn", ".result-stat-num", ".comms-hud", "@keyframes commsGlowIn")
+HUD_GLOW_CSS_EXEMPT = (".title-screen", ".menu-area-btn", ".result-stat-num", ".comms-hud", ".comms-name", "@keyframes commsGlowIn")
 HUD_GLOW_JS_FILES = HUD_ALPHA_JS_FILES
 
 

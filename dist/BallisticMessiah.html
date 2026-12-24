@@ -1696,8 +1696,11 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .comms-hud {
   --comms-ja-chars: 22;
   --comms-font: 14px;
-  /* 暗い光彩は不透明寄りに濃くして、白い背景の上でも読めるようにする */
-  --comms-glow: 0 0 1px rgb(var(--c-slate-950)), 0 0 2px rgb(var(--c-slate-950)), 0 0 3px rgba(var(--c-slate-950), 0.95), 0 0 5px rgba(var(--c-slate-950), 0.9), 0 0 8px rgba(var(--c-slate-950), 0.75), 0 0 12px rgba(var(--c-slate-950), 0.5);
+  /* 背景の板は敷かず、文字だけで読めるようにする: ①くっきりした暗い縁取り ②真下への落ち影 ③まわりを沈める暗い光彩 */
+  --comms-edge: 1px 0px 0 rgb(var(--c-slate-950)), -1px 0px 0 rgb(var(--c-slate-950)), 0px 1px 0 rgb(var(--c-slate-950)), 0px -1px 0 rgb(var(--c-slate-950)), 0.7px 0.7px 0 rgb(var(--c-slate-950)), -0.7px 0.7px 0 rgb(var(--c-slate-950)), 0.7px -0.7px 0 rgb(var(--c-slate-950)), -0.7px -0.7px 0 rgb(var(--c-slate-950));
+  --comms-glow: var(--comms-edge), 0 2px 1.5px rgb(var(--c-slate-950)), 0 2.5px 3px rgb(var(--c-slate-950));
+  /* ③は枠全体に掛ける（文字ごとの影にすると、下の行の光彩が上の行の文字にかぶって暗くなる） */
+  filter: drop-shadow(0 0 3px rgba(var(--c-slate-950), 0.9)) drop-shadow(0 1px 8px rgba(var(--c-slate-950), 0.85));
   opacity: var(--hud-a-comms, 0.8);
   position: absolute;
   top: var(--comms-top);
@@ -1714,7 +1717,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 /* 表示した瞬間は白い光彩から始まり、0.2秒ほどで通常の暗い光彩に落ち着く */
 .comms-hud.glow-in { animation: commsGlowIn 0.2s ease-out; }
 @keyframes commsGlowIn {
-  from { text-shadow: 0 0 2px rgba(var(--c-white), 0.95), 0 0 6px rgba(var(--c-white), 0.85), 0 0 12px rgba(var(--c-white), 0.6); }
+  from { text-shadow: var(--comms-edge), 0 0 2px rgba(var(--c-white), 0.95), 0 0 6px rgba(var(--c-white), 0.85), 0 0 12px rgba(var(--c-white), 0.6); }
   to   { text-shadow: var(--comms-glow); }
 }
 .comms-hud.hidden {
@@ -1757,6 +1760,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   min-width: 100%;
   height: 0.5px;   /* 極細。高解像度のスマホでは物理1ドット */
   background: currentColor;
+  box-shadow: 0 0 0 0.75px rgba(var(--c-slate-950), 0.9), 0 2px 2px rgb(var(--c-slate-950));
   transform: translateX(-50%);
 }
 .comms-hud.glow-in .comms-name::after { animation: commsRuleGrow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
@@ -1766,7 +1770,9 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .comms-text {
   font-size: var(--comms-font);
   line-height: 1.45;
-  max-height: calc(2 * 1.45em);
+  max-height: calc(2 * 1.45em + 6px);
+  padding-bottom: 6px;      /* 最後の行の落ち影が切れないように */
+  margin-bottom: -6px;
   overflow: hidden;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -1777,7 +1783,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
 .comms-hud .rt { bottom: calc(100% - 0.56em); }
-.comms-hud.has-ruby .comms-text { margin-top: 0.45em; line-height: 1.7; max-height: none; overflow: visible; }
+.comms-hud.has-ruby .comms-text { margin-top: 0.45em; line-height: 1.7; max-height: none; padding-bottom: 0; margin-bottom: 0; overflow: visible; }
 .comms-hud.has-ruby .comms-name { line-height: 2; }
 .comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px + var(--ui-top-extra)); }
 /* 横持ち: 画面が低く、照準の円弧と重なるので、画面の下側へ移す。画面の高さが機種で違うため、top ではなく bottom 基準にする */
@@ -3739,7 +3745,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00318.20261224_13-43-34</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00319.20261224_13-50-31</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

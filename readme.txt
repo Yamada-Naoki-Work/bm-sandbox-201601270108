@@ -1,3 +1,6 @@
+Ver.1.02.00319.20261224_13-50-31
+- Radio calls are easier to read over any background: a crisp dark outline, a drop shadow below the letters and a soft dark glow around the whole message. No panel was added behind the text.
+
 Ver.1.02.00318.20261224_13-43-34
 - Tokyo (prototype) was rebuilt: the high-rise office district is now a half-destroyed downtown of small mixed-use buildings.
 - All roads are much wider (main avenue 40 to 64 m, cross avenues 28 to 48 m, side streets 18 to 36 m, alleys 8 to 14 m or more).
