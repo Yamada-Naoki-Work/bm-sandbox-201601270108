@@ -4451,7 +4451,18 @@ const L = r.lock;
     });
     check('東京: 看板に文字が無い。質感「高」は外壁の大半に凹凸・つや・映り込みが付き、天候で映り込みと街灯の光が替わる', !look.text && look.hiDefault && look.hi.n > 150 && look.hi.rich > look.hi.n * 0.9 && look.envSwap && !look.glowDay && look.glowNight, look);
     check('東京: 質感「低」は凹凸・映り込みなしで、形・当たり判定・小物の数は「高」と同じ。ボタンで切り替わり保存される', look.lowOn && look.low.rich === 0 && look.low.n === look.hi.n && look.low.tris === look.hi.tris && look.low.obst === look.hi.obst && look.low.occ === look.hi.occ && look.low.props === look.hi.props && look.saved === 'low' && look.btnLow !== look.btnHigh && look.back.rich === look.hi.rich, look);
-    check('東京: 形の三角形の合計（見えない当たり判定の箱・外側の街並みを含む）が 28万を超えない（増えすぎの見張り）', look.hi.tris < 280000, look.hi.tris);
+    // マップの三角形の上限 15万（2026-12-24 ユーザー決定）: 画面の描画と影の描画の合計。機体・敵・エフェクトは除く（マップを隠した回との差）
+    const tri = await page.evaluate(() => {
+      const sm = renderer.shadowMap, orig = sm.render.bind(sm); let shadow = 0;
+      sm.render = (l, s, c) => { const b = renderer.info.render.triangles; orig(l, s, c); shadow = renderer.info.render.triangles - b; };
+      const frame = () => { __step(1); renderer.render(scene, camera); return renderer.info.render.triangles + shadow; };
+      const cost = (area, pts) => { switchBattleArea(area); startMode('TEST', { seed: 3 }); __step(20); mech.maxHp = mech.hp = 1e9;
+        return Math.max(...pts.map(([x, z, yaw]) => { mech.pos.set(x, getGroundHeightAt(x, z), z); mech.vel.set(0, 0, 0); mech.yaw = yaw; __step(20); const a = frame(); arenaGroup.visible = false; const b = frame(); arenaGroup.visible = true; return a - b; })); };
+      const o = { tokyo: cost('TOKYO_CITY', [[0, 226, 0], [-150, -60, 0], [0, -226, 3.14], [226, 0, 1.57], [0, 0, 0]]), city: cost('VOXEL_CITY', [[0, 226, 0], [0, 48, 0], [0, -226, 3.14]]) };
+      sm.render = orig;
+      return o;
+    });
+    check('マップの三角形（画面＋影の描画。機体などは除く）が、東京・市街地とも上限の 15万を超えない', tri.tokyo > 20000 && tri.tokyo < 150000 && tri.city > 20000 && tri.city < 150000, tri);
     check('東京: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

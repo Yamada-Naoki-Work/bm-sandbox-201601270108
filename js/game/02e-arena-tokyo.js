@@ -84,6 +84,8 @@ const TOKYO_BOX_FACES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1]
   const u = n[1] ? [1, 0, 0] : [-n[2] || 0, 0, n[0] || 0].map((v) => -v), v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
   return { n, c: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [0, 1, 2].map((i) => (n[i] + u[i] * a + v[i] * b) / 2)) };
 });
+// 箱の面（boxC の skip に和で渡す）: +x, -x, 上, 下, +z, -z。TK_SIDE = 上下なし（柱・棒）、TK_NB = 下なし（地面や屋上に置く物）
+const TK_PX = 1, TK_NX = 2, TK_PY = 4, TK_NY = 8, TK_PZ = 16, TK_NZ = 32, TK_NB = 8, TK_SIDE = 12, TK_ENDX = 3, TK_ENDZ = 48;
 class TokyoMesher {
   constructor(flat = TOKYO_FLAT_UV) { this.flat = flat; this.pos = []; this.nor = []; this.uv = []; this.col = []; this.idx = []; }
   // 4点（反時計回り）と法線・模様の座標・色
@@ -124,24 +126,26 @@ class TokyoMesher {
       for (const [a, t] of [[a0, -len / 2], [a1, -len / 2], [a1, len / 2], [a0, len / 2]]) { const [q, n] = at(a, t); this.pos.push(q[0], q[1], q[2]); this.nor.push(n[0], n[1], n[2]); this.uv.push(this.flat[0], this.flat[1]); this.col.push(_tkC.r, _tkC.g, _tkC.b); }
       this.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
     }
-    if (!caps) return;
+    if (!caps) return;   // caps: true = 両端 / 1 = +側だけ / -1 = -側だけ
     const ring = Array.from({ length: seg }, (_, i) => i / seg * 6.2832);
-    this.poly(ring.map((a) => at(a, len / 2)[0]), axis === 'y' ? [0, 1, 0] : [1, 0, 0], hex);
-    this.poly(ring.reverse().map((a) => at(a, -len / 2)[0]), axis === 'y' ? [0, -1, 0] : [-1, 0, 0], hex, 0.7);
+    if (caps !== -1) this.poly(ring.map((a) => at(a, len / 2)[0]), axis === 'y' ? [0, 1, 0] : [1, 0, 0], hex);
+    if (caps !== 1) this.poly(ring.slice().reverse().map((a) => at(a, -len / 2)[0]), axis === 'y' ? [0, -1, 0] : [-1, 0, 0], hex, 0.7);
   }
   // 中心と大きさ（と回転）で箱を足す
   //   region = 模様の中の位置（TOKYO_REGION。全部の面に同じ模様）、top = 上の面だけ別の模様
-  boxC(x, y, z, w, h, d, hex, rot = null, region = null, top = null) {
+  //   skip = 作らない面（TK_PX などの和）。地面や壁に付いて見えない面は必ず外す（三角形の上限のため）
+  boxC(x, y, z, w, h, d, hex, rot = null, region = null, top = null, skip = 0) {
     _tkQ.setFromEuler(rot ? _tkE.set(rot[0], rot[1], rot[2]) : _tkE.set(0, 0, 0));
     _tkM.compose(_tkP.set(x, y, z), _tkQ, _tkS.set(w, h, d));
     const uv = region ? tokyoAtlasUV(...region) : null, uvTop = top ? tokyoAtlasUV(...top) : uv;
-    for (const f of TOKYO_BOX_FACES) {
-      const n = _tkN.set(f.n[0], f.n[1], f.n[2]).applyQuaternion(_tkQ);
+    for (let i = 0; i < 6; i++) {
+      if (skip & (1 << i)) continue;
+      const f = TOKYO_BOX_FACES[i], n = _tkN.set(f.n[0], f.n[1], f.n[2]).applyQuaternion(_tkQ);
       this.quad(f.c.map((c) => { _tkV.set(c[0], c[1], c[2]).applyMatrix4(_tkM); return [_tkV.x, _tkV.y, _tkV.z]; }), [n.x, n.y, n.z], f.n[1] > 0 ? uvTop : uv, hex, f.n[1] < 0 ? 0.7 : 1);
     }
   }
-  boxT(x0, x1, y0, y1, z0, z1, region, hex = 0xffffff, top = null) { this.boxC((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, hex, null, region, top); }
-  box(x0, x1, y0, y1, z0, z1, hex) { this.boxC((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, hex); }
+  boxT(x0, x1, y0, y1, z0, z1, region, hex = 0xffffff, top = null, skip = 0) { this.boxC((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, hex, null, region, top, skip); }
+  box(x0, x1, y0, y1, z0, z1, hex, skip = 0) { this.boxC((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, hex, null, null, null, skip); }
   mesh(mat, shadow = true) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
@@ -216,12 +220,12 @@ function getTokyoLots() {
   return (tokyoLots = out);
 }
 // 面 1 枚に外壁の模様を貼る。a→b は面の下の辺（外から見て左→右）、f0〜f1 は階
-function addTokyoFacade(M, ax, az, bx, bz, f0, f1, n, cell, tint, id, shade = 1) {
+function addTokyoFacade(M, ax, az, bx, bz, f0, f1, n, cell, tint, id, shade = 1, wide = false) {
   const N = TOKYO_FACADE_FLOORS;
-  if (f1 - f0 > N) { addTokyoFacade(M, ax, az, bx, bz, f0, f0 + N, n, cell, tint, id, shade); addTokyoFacade(M, ax, az, bx, bz, f0 + N, f1, n, cell, tint, id + 7, shade.length ? shade[1] : shade); return; }   // 模様は 6 階分まで
+  if (f1 - f0 > N) { addTokyoFacade(M, ax, az, bx, bz, f0, f0 + N, n, cell, tint, id, shade, wide); addTokyoFacade(M, ax, az, bx, bz, f0 + N, f1, n, cell, tint, id + 7, shade.length ? shade[1] : shade, wide); return; }   // 模様は 6 階分まで
   const len = Math.hypot(bx - ax, bz - az), bays = Math.max(1, Math.round(len / 3)), sf = Math.floor(tokyoRnd(id, 14) * (N + 1 - (f1 - f0))), [ox, oy] = TOKYO_FACADE_ORIGIN[cell];
   for (let b = 0; b < bays;) {
-    const sb = b ? 0 : Math.floor(tokyoRnd(id, 15) * 5), m = Math.min(8 - sb, bays - b), t0 = b / bays, t1 = (b + m) / bays;
+    const sb = b || wide ? 0 : Math.floor(tokyoRnd(id, 15) * 5), m = Math.min(8 - sb, bays - b), t0 = b / bays, t1 = (b + m) / bays;
     const p = (t, y) => [ax + (bx - ax) * t, y, az + (bz - az) * t], y0 = f0 * TOKYO_FLOOR, y1 = f1 * TOKYO_FLOOR;
     M.quad([p(t0, y0), p(t1, y0), p(t1, y1), p(t0, y1)], n, tokyoAtlasUV(ox + sb * 64, oy + (N - sf - (f1 - f0)) * 64, m * 64, (f1 - f0) * 64), tint, shade);
     b += m;
@@ -247,50 +251,52 @@ function addTokyoSigns(M, lot, faces, h, cell, tint) {
     if (!street) return;
     const len = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / len, dz = (bz - az) / len, r = (k) => tokyoRnd(lot.id * 5 + s, k);
     const at = (t, o) => [ax + dx * t + n[0] * o, az + dz * t + n[2] * o];
-    // 面に沿った箱（t0〜t1、壁から o0〜o1 の出、高さ y0〜y1）
-    const slab = (t0, t1, o0, o1, y0, y1, hex, region = null, top = null) => { const [x, z] = at((t0 + t1) / 2, (o0 + o1) / 2); M.boxC(x, (y0 + y1) / 2, z, n[0] ? o1 - o0 : t1 - t0, y1 - y0, n[0] ? t1 - t0 : o1 - o0, hex, null, region, top); };
+    // 壁の側の面（見えない）と、面に沿った両端
+    const back = n[0] > 0 ? TK_NX : n[0] < 0 ? TK_PX : n[2] > 0 ? TK_NZ : TK_PZ, ends = n[0] ? TK_ENDZ : TK_ENDX;
+    // 面に沿った箱（t0〜t1、壁から o0〜o1 の出、高さ y0〜y1）。壁の側の面は作らない
+    const slab = (t0, t1, o0, o1, y0, y1, hex, region = null, top = null, skip = 0) => { const [x, z] = at((t0 + t1) / 2, (o0 + o1) / 2); M.boxC(x, (y0 + y1) / 2, z, n[0] ? o1 - o0 : t1 - t0, y1 - y0, n[0] ? t1 - t0 : o1 - o0, hex, null, region, top, back | skip); };
     // 庇（半分は色つきの日よけ）・両端の柱型・軒の帯
     if (r(35) < 0.5) slab(0.3, len - 0.3, 0, 1.1, TOKYO_FLOOR - 0.12, TOKYO_FLOOR + 0.1, [0x8e1f1c, 0x1f5a3c, 0x1d3f74, 0xc7882a, 0x6b3d2a, 0x2f6f73][Math.floor(r(36) * 6)], misc(MI.AWNING)); else slab(0, len, 0, 1, TOKYO_FLOOR - 0.02, TOKYO_FLOOR + 0.12, TOKYO_CONCRETE_DARK);
-    if (lot.floors >= 2) { for (const t of [0, len - 0.4]) slab(t, t + 0.4, 0, 0.16, TOKYO_FLOOR + 0.12, h, dark); slab(0, len, 0, 0.22, h - 0.32, h + 0.08, dark); }
+    if (lot.floors >= 2) { for (const t of [0, len - 0.4]) slab(t, t + 0.4, 0, 0.16, TOKYO_FLOOR + 0.12, h, dark, null, null, TK_SIDE); slab(0, len, 0, 0.22, h - 0.32, h + 0.08, dark, null, null, ends); }
     // 張り出したベランダ（タイル張りの建物の 1 面だけ）
     if (balcony && len > 9) { balcony = false; for (let f = 2; f <= Math.min(lot.floors, 7); f++) slab(1.2, len - 1.2, 0, 0.9, (f - 1) * TOKYO_FLOOR + 0.22, (f - 1) * TOKYO_FLOOR + 1.3, 0xffffff, misc(MI.RAIL), misc(MI.ROOF)); }
     // 自動販売機（庇の下）
-    if (r(37) < 0.4 && len > 8) { const t = 1.5 + r(38) * (len - 4.2); slab(t, t + 1.05, 0.04, 0.72, getTokyoBaseHeight(...at(t, 2)), getTokyoBaseHeight(...at(t, 2)) + 1.85, [0xd9dde0, 0xb8443a, 0x3f6ea8][Math.floor(r(39) * 3)], misc(MI.BOARD), misc(MI.FLAT)); }
-    // 縦看板（路地の側は小さく）
+    if (r(37) < 0.4 && len > 8) { const t = 1.5 + r(38) * (len - 4.2); slab(t, t + 1.05, 0.04, 0.72, getTokyoBaseHeight(...at(t, 2)), getTokyoBaseHeight(...at(t, 2)) + 1.85, [0xd9dde0, 0xb8443a, 0x3f6ea8][Math.floor(r(39) * 3)], misc(MI.BOARD), misc(MI.FLAT), TK_NB); }
+    // 縦看板（路地の側は小さく）。両面の板と、そのあいだの枠（外の縁・上・下だけ）
     const count = lot.floors >= 3 ? (len > 18 ? 2 : 1) : r(20) < 0.5 ? 1 : 0;
     for (let i = 0; i < count; i++) {
       const sh = Math.min(h - TOKYO_FLOOR - 0.6, 3.2 + r(21 + i) * 4), t = i ? len - 1.2 : 1.2, k = Math.floor(r(24 + i) * 8), w = 1.1, y0 = TOKYO_FLOOR + 0.5 + r(27 + i) * Math.max(0, h - TOKYO_FLOOR - sh - 0.8);
       if (sh < 2) continue;
-      const [x, z] = at(t, 0.2 + w / 2), a = [x - n[0] * w / 2, z - n[2] * w / 2], b = [x + n[0] * w / 2, z + n[2] * w / 2], uv = tokyoAtlasUV(...TOKYO_REGION.signV(k));
+      const [x, z] = at(t, 0.08 + w / 2), a = [x - n[0] * w / 2, z - n[2] * w / 2], b = [x + n[0] * w / 2, z + n[2] * w / 2], uv = tokyoAtlasUV(...TOKYO_REGION.signV(k));
       for (const side of [1, -1]) {
         const ox = dx * 0.12 * side, oz = dz * 0.12 * side, [p, q] = side * (n[0] * dz - n[2] * dx) > 0 ? [a, b] : [b, a];
         M.quad([[p[0] + ox, y0, p[1] + oz], [q[0] + ox, y0, q[1] + oz], [q[0] + ox, y0 + sh, q[1] + oz], [p[0] + ox, y0 + sh, p[1] + oz]], [dx * side, 0, dz * side], uv);
       }
-      M.boxC(x, y0 + sh / 2, z, n[0] ? w + 0.06 : 0.2, sh + 0.1, n[0] ? 0.2 : w + 0.06, 0x3a3d40);
-      for (const q of [0.15, 0.85]) slab(t - 0.04, t + 0.04, 0, 0.3, y0 + sh * q - 0.04, y0 + sh * q + 0.04, TOKYO_STEEL);   // 支えの腕
+      M.boxC(x, y0 + sh / 2, z, n[0] ? w + 0.06 : 0.24, sh + 0.1, n[0] ? 0.24 : w + 0.06, 0x3a3d40, null, null, null, back | ends);
     }
     // 壁の横看板（箱形で少し出る）
     if (h > 5 && r(30) < 0.55) {
       const w = Math.min(5, len - 4), k = Math.floor(r(31) * 4), t0 = 2.6 + r(32) * Math.max(0, len - w - 5), p = (t, y) => { const [x, z] = at(t, 0.3); return [x, y, z]; }, y = TOKYO_FLOOR + 0.35;
-      slab(t0 - 0.05, t0 + w + 0.05, 0.16, 0.29, y - 0.05, y + w * 0.32 + 0.05, 0x3a3d40);
+      slab(t0 - 0.05, t0 + w + 0.05, 0, 0.29, y - 0.05, y + w * 0.32 + 0.05, 0x3a3d40);
       M.quad([p(t0, y), p(t0 + w, y), p(t0 + w, y + w * 0.32), p(t0, y + w * 0.32)], n, tokyoAtlasUV(...TOKYO_REGION.signH(k)));
     }
   });
 }
 function addTokyoRoof(M, { x0, x1, z0, z1, id }, h) {
   const MI = TOKYO_MISC, misc = TOKYO_REGION.misc, w = x1 - x0, d = z1 - z0, r = (k) => tokyoRnd(id, k);
-  // 防水シートの屋上（約 4m ごとに模様をくり返す）
-  { const nx = Math.max(1, Math.round(w / 4)), nz = Math.max(1, Math.round(d / 4)), uv = tokyoAtlasUV(...misc(MI.ROOF));
-    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const a = x0 + w * i / nx, b = x0 + w * (i + 1) / nx, c = z0 + d * k / nz, e = z0 + d * (k + 1) / nz; M.quad([[a, h, e], [b, h, e], [b, h, c], [a, h, c]], [0, 1, 0], uv, 0x8e908c); } }
-  // 低い立ち上がり（機体がまたげる高さ。当たり判定なし）と笠木
-  for (const [a, b, c, e] of [[x0, x1, z0, z0 + 0.25], [x0, x1, z1 - 0.25, z1], [x0, x0 + 0.25, z0, z1], [x1 - 0.25, x1, z0, z1]]) { M.box(a, b, h, h + 0.4, c, e, TOKYO_CONCRETE); M.box(a - 0.04, b + 0.04, h + 0.4, h + 0.47, c - 0.04, e + 0.04, 0xb9bcbd); }
-  for (let i = 0; i < 3; i++) { const x = x0 + 2 + r(40 + i) * (w - 4), z = z0 + 2 + r(43 + i) * (d - 4); M.boxC(x, h + 0.55, z, 1.1, 0.9, 0.8, 0xffffff, null, misc(MI.AC_SIDE), misc(MI.AC_TOP)); M.boxC(x, h + 0.05, z, 1.2, 0.1, 0.4, TOKYO_STEEL); }   // 室外機
-  if (r(52) < 0.35) { const x = x0 + 1.5 + r(53) * (w - 3), z = z0 + 1.5 + r(54) * (d - 3); M.boxC(x, h + 2.2, z, 0.07, 4.4, 0.07, TOKYO_STEEL); for (const q of [3.2, 3.8]) M.boxC(x, h + q, z, 1.3 - (q - 3.2), 0.05, 0.05, TOKYO_STEEL); }   // アンテナ
-  if (r(50) < 0.3) { const tx = x0 + w * 0.7, tz = z0 + d * 0.3; M.boxC(tx, h + 2.05, tz, 2, 2, 2, 0xffffff, null, misc(MI.TANK)); M.boxC(tx, h + 1.0, tz, 2.2, 0.12, 2.2, TOKYO_STEEL); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) M.boxC(tx + a * 0.95, h + 0.5, tz + b * 0.95, 0.12, 1.0, 0.12, TOKYO_STEEL); }   // 給水タンク（パネル組み）と架台
+  // 防水シートの屋上（模様を 2×2 でくり返す）
+  { const uv = tokyoAtlasUV(...misc(MI.ROOF)), mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+    for (const [a, b] of [[x0, mx], [mx, x1]]) for (const [c, e] of [[z0, mz], [mz, z1]]) M.quad([[a, h, e], [b, h, e], [b, h, c], [a, h, c]], [0, 1, 0], uv, 0x8e908c); }
+  // 低い立ち上がり（機体がまたげる高さ。当たり判定なし）。角で重なる面は作らない
+  M.box(x0, x1, h, h + 0.45, z0, z0 + 0.25, TOKYO_CONCRETE, TK_NB); M.box(x0, x1, h, h + 0.45, z1 - 0.25, z1, TOKYO_CONCRETE, TK_NB);
+  M.box(x0, x0 + 0.25, h, h + 0.45, z0 + 0.25, z1 - 0.25, TOKYO_CONCRETE, TK_NB | TK_ENDZ); M.box(x1 - 0.25, x1, h, h + 0.45, z0 + 0.25, z1 - 0.25, TOKYO_CONCRETE, TK_NB | TK_ENDZ);
+  for (let i = 0; i < 2; i++) M.boxC(x0 + 2 + r(40 + i) * (w - 4), h + 0.5, z0 + 2 + r(43 + i) * (d - 4), 1.1, 1.0, 0.8, 0xffffff, null, misc(MI.AC_SIDE), misc(MI.AC_TOP), TK_NB);   // 室外機
+  if (r(52) < 0.35) { const x = x0 + 1.5 + r(53) * (w - 3), z = z0 + 1.5 + r(54) * (d - 3); M.boxC(x, h + 2.2, z, 0.07, 4.4, 0.07, TOKYO_STEEL, null, null, null, TK_SIDE); M.boxC(x, h + 3.5, z, 1.2, 0.05, 0.05, TOKYO_STEEL, null, null, null, TK_ENDX); }   // アンテナ
+  if (r(50) < 0.3) { const tx = x0 + w * 0.7, tz = z0 + d * 0.3; M.boxC(tx, h + 2.05, tz, 2, 2, 2, 0xffffff, null, misc(MI.TANK), null, TK_NB); M.boxC(tx, h + 0.52, tz, 1.7, 1.05, 1.7, TOKYO_STEEL, null, misc(MI.STEEL), null, TK_SIDE); }   // 給水タンク（パネル組み）と架台
   else if (r(50) > 0.78) {   // 屋上の広告（道路の側の縁。裏は鉄骨）
     const out = Math.abs(x0) < Math.abs(x1) ? x0 + 0.5 : x1 - 0.5, n = out < (x0 + x1) / 2 ? -1 : 1, bw = Math.min(8, d - 1.5), z = (z0 + z1) / 2, k = Math.floor(r(51) * 4), y = h + 1.2, bh = bw * 0.42;
     for (const s of [n, -n]) M.quad([[out + s * 0.12, y, z + s * bw / 2], [out + s * 0.12, y, z - s * bw / 2], [out + s * 0.12, y + bh, z - s * bw / 2], [out + s * 0.12, y + bh, z + s * bw / 2]], [s, 0, 0], tokyoAtlasUV(...(s === n ? TOKYO_REGION.signH(k) : misc(MI.STEEL))));
-    for (const t of [-0.35, 0.35]) { M.boxC(out, h + (1.2 + bh) / 2, z + bw * t, 0.14, 1.2 + bh, 0.14, TOKYO_STEEL); M.boxC(out - n * 0.8, h + 1.0, z + bw * t, 0.1, 2.6, 0.1, TOKYO_STEEL, [0, 0, n * 0.62]); }
+    for (const t of [-0.35, 0.35]) M.boxC(out, h + (1.2 + bh) / 2, z + bw * t, 0.14, 1.2 + bh, 0.14, TOKYO_STEEL, null, null, null, TK_SIDE);
   }
 }
 // ふつうのビル
@@ -316,12 +322,13 @@ function addTokyoBuilding(lot, mats) {
   // 塔屋（階段室）。屋上のさらに上に乗れる
   if (floors >= 3 && tokyoRnd(id, 46) < 0.4) {
     const px = x0 + 3 + tokyoRnd(id, 47) * (x1 - x0 - 9), pz = z0 + 2.5 + tokyoRnd(id, 48) * Math.max(0, z1 - z0 - 9);
-    M.box(px, px + 4.5, h, h + 2.6, pz, pz + 4, TOKYO_CONCRETE); M.box(px - 0.1, px + 4.6, h + 2.6, h + 2.72, pz - 0.1, pz + 4.1, TOKYO_CONCRETE_DARK);
+    M.box(px, px + 4.5, h, h + 2.6, pz, pz + 4, TOKYO_CONCRETE, TK_NB);
     M.quad([[px + 1.2, h, pz + 4.02], [px + 2.2, h, pz + 4.02], [px + 2.2, h + 2.05, pz + 4.02], [px + 1.2, h + 2.05, pz + 4.02]], [0, 0, 1], tokyoAtlasUV(...TOKYO_REGION.misc(TOKYO_MISC.DOOR)));
     parts.push(addTokyoCollider(px, px + 4.5, h, h + 2.6, pz, pz + 4));
   }
   const mat = mats.B.clone();
-  M.mesh(mat);
+  M.mesh(mat, false);
+  for (const q of parts) mats.shadowBox.box(q.minX, q.maxX, q.minY, q.maxY, q.minZ, q.maxZ, 0xffffff, TK_NB);   // 影はこの箱が落とす
   addTokyoOccluder(parts, [mat]);
   return mat;
 }
@@ -333,15 +340,15 @@ function buildTokyoBrokenShape(M, x0, x1, z0, z1, nf, gone, cell, tint, seed) {
   for (let f = 0; f < nf; f++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     if (!has(i, f, k)) continue;
     const X0 = x0 + i * cx, X1 = X0 + cx, Z0 = z0 + k * cz, Z1 = Z0 + cz, x = X0 + cx / 2, z = Z0 + cz / 2, y = f * F, nr = near(i, f, k), r = (n) => cellHash(i * 7 + f * 3, k * 5 + n, seed);
-    if (!has(i, f + 1, k)) { M.boxC(x, y + F - 0.15, z, cx, 0.3, cz, TOKYO_CONCRETE); }
-    if (nr) { M.boxC(x, y + 0.1, z, cx, 0.2, cz, TOKYO_CONCRETE_DARK); if ((i + k) % 2 === 0) M.boxC(x, y + F / 2, z, 0.6, F, 0.6, TOKYO_CONCRETE_DARK); }
+    if (!has(i, f + 1, k)) { M.boxC(x, y + F - 0.15, z, cx, 0.3, cz, TOKYO_CONCRETE, null, null, null, TK_NB); }
+    if (nr) { M.boxC(x, y + 0.1, z, cx, 0.2, cz, TOKYO_CONCRETE_DARK, null, null, null, TK_NB); if ((i + k) % 2 === 0) M.boxC(x, y + F / 2, z, 0.6, F, 0.6, TOKYO_CONCRETE_DARK, null, null, null, TK_SIDE); }
     // 外周 = 外壁、崩れて口が開いた側 = 部屋の中が見える暗い壁と、垂れた鉄筋
     const side = (di, dk, a, b, n, edge) => {
       if (edge) M.quad([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + F, b[1]], [a[0], y + F, a[1]]], n, f ? tokyoAtlasUV(TOKYO_FACADE_ORIGIN[cell][0] + ((i + k) % 8) * 64, TOKYO_FACADE_ORIGIN[cell][1] + (5 - f % 6) * 64, 64, 64) : tokyoAtlasUV(...TOKYO_REGION.shop(i * 3 + k * 5)), f ? tint : 0xffffff);
       else if (!has(i + di, f, k + dk)) {
         const inset = (p) => [p[0] - n[0] * 1.2, p[1] - n[2] * 1.2], A = inset(a), B = inset(b);
         M.quad([[A[0], y, A[1]], [B[0], y, B[1]], [B[0], y + F, B[1]], [A[0], y + F, A[1]]], n, null, 0x34302c);
-        for (let q = 0; q < 2; q++) M.boxC((a[0] + b[0]) / 2 + (r(q) - 0.5) * 2 + n[0] * 0.5, y + F - 0.5, (a[1] + b[1]) / 2 + (r(q + 3) - 0.5) * 2 + n[2] * 0.5, 0.07, 1.5, 0.07, TOKYO_REBAR, [(r(q + 6) - 0.5) * 1.6, 0, (r(q + 9) - 0.5) * 1.6]);
+        for (let q = 0; q < 1; q++) M.boxC((a[0] + b[0]) / 2 + (r(q) - 0.5) * 2 + n[0] * 0.5, y + F - 0.5, (a[1] + b[1]) / 2 + (r(q + 3) - 0.5) * 2 + n[2] * 0.5, 0.07, 1.5, 0.07, TOKYO_REBAR, [(r(q + 6) - 0.5) * 1.6, 0, (r(q + 9) - 0.5) * 1.6], null, null, TK_SIDE);
       }
     };
     side(0, 1, [X0, Z1], [X1, Z1], [0, 0, 1], k === nz - 1); side(0, -1, [X1, Z0], [X0, Z0], [0, 0, -1], k === 0);
@@ -355,15 +362,17 @@ function addTokyoBrokenBuilding(lot, mats) {
   const tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)];
   buildTokyoBrokenShape(M, x0, x1, z0, z1, floors, (u, f, w) => f >= 2 && (front ? u : 1 - u - 0.1) < 1 - keep - 0.06 + (cellHash(Math.round(u * 40) + f, Math.round(w * 40), 90) - 0.5) * 0.16, Math.floor(tokyoRnd(id, 18) * 3), tint, 80 + id);
   const cut = front ? x0 + (x1 - x0) * (1 - keep) : x1 - (x1 - x0) * (1 - keep), mat = mats.B.clone();
-  M.mesh(mat);
-  addTokyoOccluder([front ? addTokyoCollider(cut, x1, 0, h, z0, z1) : addTokyoCollider(x0, cut, 0, h, z0, z1), front ? addTokyoCollider(x0, cut, 0, low, z0, z1) : addTokyoCollider(cut, x1, 0, low, z0, z1)], [mat]);
+  M.mesh(mat, false);
+  const parts = [front ? addTokyoCollider(cut, x1, 0, h, z0, z1) : addTokyoCollider(x0, cut, 0, h, z0, z1), front ? addTokyoCollider(x0, cut, 0, low, z0, z1) : addTokyoCollider(cut, x1, 0, low, z0, z1)];
+  for (const q of parts) mats.shadowBox.box(q.minX, q.maxX, q.minY, q.maxY, q.minZ, q.maxZ, 0xffffff, TK_NB);
+  addTokyoOccluder(parts, [mat]);
   return mat;
 }
 // 倒れたビル。x-z は軸に沿ったまま、z 軸まわりに傾ける（西へ倒れる）
 function addTokyoToppled(L, i, mats) {
   const a = THREE.MathUtils.degToRad(L.deg), dirX = -Math.sin(a), dirY = Math.cos(a), hw = L.w / 2, M = new TokyoMesher(TOKYO_FLAT_UV), nf = Math.round(L.len / TOKYO_FLOOR);
   buildTokyoBrokenShape(M, -hw, hw, -L.d / 2, L.d / 2, nf, (u, f, w) => (f >= nf - 2 && w > 0.55 && cellHash(Math.round(u * 20), Math.round(w * 20) + f, 95) < 0.7), L.cell, L.tint, 70 + i);
-  M.box(-hw, hw, -0.3, 0, -L.d / 2, L.d / 2, TOKYO_CONCRETE_DARK);
+  M.box(-hw, hw, -0.3, 0, -L.d / 2, L.d / 2, TOKYO_CONCRETE_DARK, TK_PY);
   const mat = mats.B.clone(), m = M.mesh(mat);
   m.position.set(L.x, L.y, L.z); m.rotation.z = a;
   // 断面の四角形（傾いた長方形）を x 方向に 1m ずつ切り（粗いと、実寸の機体が下を通れる幅が残らない）、その下端〜上端を箱にする
@@ -390,8 +399,7 @@ function buildTokyoContainers(mats) {
   TOKYO_CONTAINERS.forEach(([x, z, r], i) => {
     const M = new TokyoMesher(), hex = [0x9a4a36, 0x3d6788, 0x71824f, 0xa39b8c][i % 4], y = getTokyoBaseHeight(x, z), hx = (r ? 6.1 : 2.4) / 2, hz = (r ? 2.4 : 6.1) / 2, reg = TOKYO_REGION.misc(TOKYO_MISC.CONTAINER);
     // 波板は模様（凹凸）で出す。長い面は 3 枚に分けて模様をくり返す
-    for (let k = 0; k < 3; k++) { const a = -1 + k * 2 / 3, b = a + 2 / 3; if (r) M.boxT(x + hx * a, x + hx * b, y + 0.12, y + 2.6, z - hz, z + hz, reg, hex); else M.boxT(x - hx, x + hx, y + 0.12, y + 2.6, z + hz * a, z + hz * b, reg, hex); }
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) M.boxC(x + sx * (hx - 0.08), y + 1.3, z + sz * (hz - 0.08), 0.2, 2.64, 0.2, _tkC.setHex(hex).multiplyScalar(0.7).getHex());   // 四隅の柱
+    for (let k = 0; k < 3; k++) { const a = -1 + k * 2 / 3, b = a + 2 / 3, inner = TK_NB | (k > 0 ? (r ? TK_NX : TK_NZ) : 0) | (k < 2 ? (r ? TK_PX : TK_PZ) : 0); if (r) M.boxT(x + hx * a, x + hx * b, y, y + 2.6, z - hz, z + hz, reg, hex, null, inner); else M.boxT(x - hx, x + hx, y, y + 2.6, z + hz * a, z + hz * b, reg, hex, null, inner); }
     const mat = mats.B.clone();
     M.mesh(mat);
     addTokyoOccluder([addTokyoCollider(x - hx, x + hx, y, y + 2.6, z - hz, z + hz)], [mat]);
@@ -434,7 +442,7 @@ function buildTokyoGround(mats) {
   for (const [a, b] of TOKYO_WALK_X) for (const [c, d] of TOKYO_WALK_Z) {
     flat(walk, a, b, c, d, TOKYO_WALK_Y, 5);
     // 縁石（幅 0.15m）
-    const k = 0.15; for (const [x0, x1, z0, z1] of [[a, b, c, c + k], [a, b, d - k, d], [a, a + k, c, d], [b - k, b, c, d]]) if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) < 262) con.box(x0, x1, 0, TOKYO_CURB, z0, z1, TOKYO_CONCRETE);
+    const k = 0.15; for (const [x0, x1, z0, z1] of [[a, b, c, c + k], [a, b, d - k, d], [a, a + k, c, d], [b - k, b, c, d]]) if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) < 262) con.box(x0, x1, 0, TOKYO_CURB, z0, z1, TOKYO_CONCRETE, TK_NB);
   }
   // 区画線（国の設置様式の標準値）: 線の幅 0.15、中央線の破線 5m・間隔 5m、車線境界線の破線 6m・間隔 9m。停止線は幅 0.45 で横断歩道の 2m 手前、横断歩道は奥行き 4m・縞 0.45m
   const W = 0.15;
@@ -463,7 +471,11 @@ function buildTokyoGround(mats) {
             if (T.median) {   // 中央帯（縁石で一段高い）。陥没と生活道路の口では切る
               const cuts = others.filter(([, q]) => q === 'LOCAL').map(([q]) => [q - 4, q + 4]);
               if (ns) cuts.push([H.z0 - 1, H.z1 + 1], [-20, -4]);
-              for (let p = from; p < to; p += 2) if (!cuts.some(([a, b]) => p + 2 > a && p < b) && Math.abs(p) < 240) con.box(...(ns ? [c - T.median / 2, c + T.median / 2, 0, TOKYO_CURB, p, Math.min(to, p + 2)] : [p, Math.min(to, p + 2), 0, TOKYO_CURB, c - T.median / 2, c + T.median / 2]), TOKYO_CONCRETE);
+              { // つながった所は 1 つの箱にまとめる
+                let s0 = null; const flush = (e) => { if (s0 !== null) con.box(...(ns ? [c - T.median / 2, c + T.median / 2, 0, TOKYO_CURB, s0, e] : [s0, e, 0, TOKYO_CURB, c - T.median / 2, c + T.median / 2]), TOKYO_CONCRETE, TK_NB); s0 = null; };
+                for (let p = from; p < to; p += 2) { const ok = !cuts.some(([a, b]) => p + 2 > a && p < b) && Math.abs(p) < 240; if (ok && s0 === null) s0 = p; if (!ok) flush(p); }
+                flush(to);
+              }
             } else run(ns, c, 0, from, to, 5, 5);                                                                // 中央線
           }
         }
@@ -488,7 +500,7 @@ function buildTokyoGround(mats) {
   const wallQ = (p, n) => con.quad(p, n, null, 0x6b675f);
   wallQ([[H.x0, y, H.z1], [H.x0, y, H.z0], [H.x0, 0, H.z0], [H.x0, 0, H.z1]], [1, 0, 0]); wallQ([[H.x1, y, H.z0], [H.x1, y, H.z1], [H.x1, 0, H.z1], [H.x1, 0, H.z0]], [-1, 0, 0]);
   wallQ([[H.x0, y, H.z0], [H.x1, y, H.z0], [H.x1, 0, H.z0], [H.x0, 0, H.z0]], [0, 0, 1]); wallQ([[H.x1, y, H.z1], [H.x0, y, H.z1], [H.x0, 0, H.z1], [H.x1, 0, H.z1]], [0, 0, -1]);
-  for (const x of [-6.6, -5.5, 5.5, 6.6]) con.box(x - 0.05, x + 0.05, y, y + 0.16, H.z0, H.z1, 0x8b8f93);
+  for (const x of [-6.6, -5.5, 5.5, 6.6]) con.box(x - 0.05, x + 0.05, y, y + 0.16, H.z0, H.z1, 0x8b8f93, TK_NB | TK_ENDZ);
   for (const R of TOKYO_RAMPS) {
     const [x0, x1, z0, z1] = R, e = 1e-4, h = (x, z) => tokyoRampHeight(R, THREE.MathUtils.clamp(x, x0 + e, x1 - e), THREE.MathUtils.clamp(z, z0 + e, z1 - e));
     const p = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([x, z]) => [x, h(x, z), z]);
@@ -516,15 +528,15 @@ function buildTokyoRubble(mats) {
       M.quad(p, [nx / l, 1 / l, nz / l], null, 0x57524b, 0.8 + 0.35 * cellHash(x, z, 62));
     }
     // 破片
-    for (let i = 0; i < R[4]; i++) {
+    for (let i = 0; i < R[4] * 0.6; i++) {
       const q = (s) => cellHash(i, n * 13 + s, 63), a = q(1) * 6.283, d = Math.sqrt(q(2)) * R[2], k = 1 - d / R[2], x = R[0] + Math.cos(a) * d, z = R[1] + Math.sin(a) * d;
       const s = (0.35 + 0.8 * q(3)) * (0.6 + (q(4) < 0.12 ? 2.4 : 1) * k), y = base(x, z) + tokyoRubbleHeight(R, x, z);
       const g = Math.round(110 + q(5) * 46), hex = (g << 16) | ((g - 4) << 8) | (g - 11);
-      M.boxC(x, y + s * 0.12, z, s * (1 + q(6) * 1.2), s * (0.3 + q(7) * 0.4), s * (0.8 + q(8)), hex, [(q(9) - 0.5) * 1.3, q(10) * 6.28, (q(11) - 0.5) * 1.3]);
-      if (q(12) < 0.12) M.boxC(x, y + 0.7, z, 0.07, 1.4 + q(13) * 2, 0.07, TOKYO_REBAR, [(q(14) - 0.5) * 1.8, 0, (q(15) - 0.5) * 1.8]);
+      M.boxC(x, y + s * 0.12, z, s * (1 + q(6) * 1.2), s * (0.3 + q(7) * 0.4), s * (0.8 + q(8)), hex, [(q(9) - 0.5) * 1.3, q(10) * 6.28, (q(11) - 0.5) * 1.3], null, null, TK_NB);
+      if (q(12) < 0.12) M.boxC(x, y + 0.7, z, 0.07, 1.4 + q(13) * 2, 0.07, TOKYO_REBAR, [(q(14) - 0.5) * 1.8, 0, (q(15) - 0.5) * 1.8], null, null, TK_SIDE);
     }
   });
-  M.mesh(mats.C.clone());
+  M.mesh(mats.C.clone(), false);   // 瓦礫は影を落とさない（三角形の上限のため）
 }
 function getTokyoBaseHeight(x, z) { return isTokyoSidewalk(x, z) ? TOKYO_WALK_Y : 0; }
 
@@ -534,35 +546,36 @@ const TOKYO_CAR_COLORS = [0xd2d2d0, 0x26282b, 0x7d8286, 0x8c2a26, 0x2f4360, 0xbf
 function addTokyoVehicleShape(M, kind, hex) {
   const [w, l, h] = TOKYO_VEHICLE_SIZE[kind], glass = 0x15181b, tire = 0x101113, trim = 0x2a2c2f, hw = w / 2, hl = l / 2;
   const big = kind === 'bus' || kind === 'truck', r = big ? 0.48 : 0.33, ax = kind === 'bus' ? 0.3 : 0.31;
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { M.cyl(sx * (hw - 0.13), r, sz * l * ax, r, 0.24, 6, tire, 'x'); M.boxC(sx * (hw - 0.005), r, sz * l * ax, 0.02, r * 0.9, r * 0.9, 0x8a8d90, [0.785, 0, 0]); }
-  const lights = (y, zf, zr) => { for (const sx of [-1, 1]) { M.boxC(sx * (hw - 0.28), y, zf, 0.36, 0.14, 0.05, 0xe9e6d8); M.boxC(sx * (hw - 0.28), y, zr, 0.36, 0.14, 0.05, 0x8e1a16); } };
+  // 車輪（ふたは外側だけ）
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { M.cyl(sx * (hw - 0.13), r, sz * l * ax, r, 0.24, 6, tire, 'x', sx); M.boxC(sx * (hw - 0.005), r, sz * l * ax, 0.02, r * 0.9, r * 0.9, 0x8a8d90, [0.785, 0, 0], null, null, 63 - (sx > 0 ? TK_PX : TK_NX)); }
+  // 前後のバンパー（外の面・上・下・両端）と灯火（板 1 枚ずつ）
+  const ends = (y, hgt, wd) => { M.boxC(0, y, -hl - 0.03, wd, hgt, 0.1, trim, null, null, null, TK_PZ); M.boxC(0, y, hl + 0.03, wd, hgt, 0.1, trim, null, null, null, TK_NZ); };
+  const lights = (y) => { for (const sx of [-1, 1]) { M.boxC(sx * (hw - 0.28), y, -hl - 0.012, 0.36, 0.14, 0.02, 0xe9e6d8, null, null, null, 63 - TK_NZ); M.boxC(sx * (hw - 0.28), y, hl + 0.012, 0.36, 0.14, 0.02, 0x8e1a16, null, null, null, 63 - TK_PZ); } };
   if (kind === 'car') {
     M.extrudeX(-hw, hw, [[-hl, 0.3], [hl, 0.3], [hl, 0.74], [hl - 0.12, 0.86], [-hl + 0.5, 0.82], [-hl, 0.66]], hex);                       // 車体（前が低い）
     M.extrudeX(-hw + 0.1, hw - 0.1, [[-0.95, 0.82], [1.72, 0.86], [1.32, 1.4], [-0.22, 1.4]], glass);                                     // 窓まわり
-    M.boxC(0, 1.42, 0.55, w - 0.26, 0.06, 1.62, hex);                                                                                 // 屋根
-    for (const z of [-hl - 0.03, hl + 0.03]) M.boxC(0, 0.4, z, w + 0.04, 0.2, 0.1, trim);                                             // バンパー
-    lights(0.66, -hl - 0.01, hl + 0.01);
+    M.boxC(0, 1.42, 0.55, w - 0.26, 0.06, 1.62, hex, null, null, null, TK_NB);                                                        // 屋根
+    ends(0.4, 0.2, w + 0.04); lights(0.66);
   } else if (kind === 'van') {
     M.extrudeX(-hw, hw, [[-hl, 0.32], [hl, 0.32], [hl, 1.92], [-hl + 1.15, 1.96], [-hl + 0.28, 1.16], [-hl, 1.0]], hex);
-    M.boxC(0, 1.52, -hl + 0.74, w - 0.16, 0.6, 0.06, glass, [-0.74, 0, 0]);                                                           // 前の窓
-    for (const sx of [-1, 1]) M.boxC(sx * hw, 1.5, 0.35, 0.03, 0.5, l * 0.62, glass);                                                 // 横の窓
-    for (const z of [-hl - 0.03, hl + 0.03]) M.boxC(0, 0.42, z, w + 0.04, 0.22, 0.1, trim);
-    lights(0.86, -hl - 0.01, hl + 0.01);
+    M.boxC(0, 1.52, -hl + 0.74, w - 0.16, 0.6, 0.06, glass, [-0.74, 0, 0], null, null, 63 - TK_NZ);                                   // 前の窓
+    for (const sx of [-1, 1]) M.boxC(sx * hw, 1.5, 0.35, 0.03, 0.5, l * 0.62, glass, null, null, null, 63 - (sx > 0 ? TK_PX : TK_NX)); // 横の窓
+    ends(0.42, 0.22, w + 0.04); lights(0.86);
   } else if (kind === 'truck') {
-    M.boxC(0, 0.62, 0.4, w * 0.62, 0.28, l - 1.2, trim);                                                                              // 車台
+    M.boxC(0, 0.62, 0.4, w * 0.62, 0.28, l - 1.2, trim, null, null, null, TK_PY);                                                     // 車台
     M.extrudeX(-hw * 0.95, hw * 0.95, [[-hl, 0.5], [-hl + 1.8, 0.5], [-hl + 1.8, 2.3], [-hl + 0.3, 2.3], [-hl, 1.5]], hex);              // 運転台
-    M.boxC(0, 1.82, -hl + 0.13, w * 0.86, 0.72, 0.05, glass, [-0.36, 0, 0]);
-    for (const sx of [-1, 1]) M.boxC(sx * hw * 0.95, 1.78, -hl + 1.05, 0.03, 0.6, 0.9, glass);
-    M.boxC(0, 1.95, 1.0, w, 2.3, l - 2.1, 0xc4c4be); for (const z of [1.0 - (l - 2.1) / 2, 1.0 + (l - 2.1) / 2]) M.boxC(0, 1.95, z, w + 0.06, 2.36, 0.08, 0x8f9296);   // 荷箱と枠
-    M.boxC(0, 0.5, -hl - 0.03, w, 0.26, 0.1, trim); lights(0.8, -hl - 0.01, hl + 0.01);
+    M.boxC(0, 1.82, -hl + 0.13, w * 0.86, 0.72, 0.05, glass, [-0.36, 0, 0], null, null, 63 - TK_NZ);
+    for (const sx of [-1, 1]) M.boxC(sx * hw * 0.95, 1.78, -hl + 1.05, 0.03, 0.6, 0.9, glass, null, null, null, 63 - (sx > 0 ? TK_PX : TK_NX));
+    M.boxC(0, 1.95, 1.0, w, 2.3, l - 2.1, 0xc4c4be);                                                                                  // 荷箱
+    M.boxC(0, 0.5, -hl - 0.03, w, 0.26, 0.1, trim, null, null, null, TK_PZ); lights(0.8);
   } else {
-    M.boxC(0, 0.95, 0, w, 1.1, l, hex);                                                                                               // 腰板
-    M.boxC(0, 2.08, 0, w - 0.02, 1.16, l - 0.04, glass);                                                                              // 窓の帯
-    M.boxC(0, 2.86, 0, w, 0.42, l, hex); M.boxC(0, 3.12, 0.6, w * 0.6, 0.14, 2.2, 0xb7bbbd);                                          // 屋根と冷房
-    for (let z = -hl + 1.2; z < hl - 0.5; z += 1.45) for (const sx of [-1, 1]) M.boxC(sx * hw, 2.08, z, 0.05, 1.16, 0.1, hex);        // 窓の柱
-    for (const sz of [-1, 1]) for (const sx of [-1, 1]) M.boxC(sx * (hw - 0.06), 2.08, sz * (hl - 0.06), 0.12, 1.16, 0.12, hex);
-    M.boxC(0, 0.46, -hl - 0.03, w, 0.3, 0.1, trim); M.boxC(0, 0.46, hl + 0.03, w, 0.3, 0.1, trim); lights(0.86, -hl - 0.01, hl + 0.01);
-    M.boxC(0, 2.78, -hl - 0.01, w * 0.7, 0.26, 0.04, 0x1c1e20);                                                                       // 行先の表示（消えている）
+    M.boxC(0, 0.95, 0, w, 1.1, l, hex, null, null, null, TK_PY);                                                                      // 腰板
+    M.boxC(0, 2.08, 0, w - 0.02, 1.16, l - 0.04, glass, null, null, null, TK_PY | TK_NY);                                             // 窓の帯
+    M.boxC(0, 2.86, 0, w, 0.42, l, hex, null, null, null, TK_NB); M.boxC(0, 3.12, 0.6, w * 0.6, 0.14, 2.2, 0xb7bbbd, null, null, null, TK_NB);   // 屋根と冷房
+    for (let z = -hl + 1.2; z < hl - 0.5; z += 1.45) for (const sx of [-1, 1]) M.boxC(sx * hw, 2.08, z, 0.05, 1.16, 0.1, hex, null, null, null, 63 - (sx > 0 ? TK_PX : TK_NX));   // 窓の柱（外の面だけ）
+    for (const sz of [-1, 1]) for (const sx of [-1, 1]) M.boxC(sx * (hw - 0.06), 2.08, sz * (hl - 0.06), 0.12, 1.16, 0.12, hex, null, null, null, TK_SIDE);
+    ends(0.46, 0.3, w); lights(0.86);
+    M.boxC(0, 2.78, -hl - 0.01, w * 0.7, 0.26, 0.04, 0x1c1e20, null, null, null, 63 - TK_NZ);                                         // 行先の表示（消えている）
   }
 }
 // 壊れる小物: 同じ形を 1 回で描く。props の1つずつに状態を持つ
@@ -636,7 +649,7 @@ function buildTokyoVehiclesAndProps(mats) {
   }
   // 街灯（高さ 9m。車道の側へ腕を出す）と、葉の落ちた並木
   const lamp = new TokyoMesher(), lamps = [], tree = new TokyoMesher();
-  lamp.cyl(0, 0.5, 0, 0.16, 1.0, 6, 0x4c5256); lamp.cyl(0, 4.9, 0, 0.09, 7.8, 6, 0x5a6064, 'y', false); lamp.boxC(1.15, 8.86, 0, 2.5, 0.1, 0.1, 0x5a6064, [0, 0, 0.07]); lamp.boxC(2.45, 8.88, 0, 0.9, 0.14, 0.34, 0x2a2d30); lamp.boxC(2.45, 8.8, 0, 0.7, 0.03, 0.24, 0xf2ead0);
+  lamp.cyl(0, 0.5, 0, 0.16, 1.0, 5, 0x4c5256, 'y', 1); lamp.cyl(0, 4.9, 0, 0.09, 7.8, 5, 0x5a6064, 'y', false); lamp.boxC(1.15, 8.86, 0, 2.5, 0.1, 0.1, 0x5a6064, [0, 0, 0.07], null, null, TK_ENDX); lamp.boxC(2.45, 8.88, 0, 0.9, 0.14, 0.34, 0x2a2d30); lamp.boxC(2.45, 8.8, 0, 0.7, 0.03, 0.24, 0xf2ead0, null, null, null, 63 - TK_NY);
   const major = TOKYO_ROADS_EW.filter(([, k]) => k !== 'LOCAL');
   const blocked = (x, z) => TOKYO_RUBBLE.some((R) => Math.hypot(x - R[0], z - R[1]) < R[2]) || TOKYO_CONTAINERS.some((C) => Math.hypot(x - C[0], z - C[1]) < 4.5) || (z > -21 && z < -3) || major.some(([c, k]) => Math.abs(z - c) < TOKYO_ROAD_TYPES[k].half + 7);
   for (let i = 0; i < 32; i++) for (const s of [-1, 1]) {
@@ -646,8 +659,8 @@ function buildTokyoVehiclesAndProps(mats) {
     else {
       const grow = (px, py, pz, l, r, ax, az, d, id) => {
         const v = new THREE.Vector3(Math.sin(ax), Math.cos(ax) * Math.cos(az), Math.sin(az)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v), e = new THREE.Euler().setFromQuaternion(q);
-        tree.boxC(px + v.x * l / 2, py + v.y * l / 2, pz + v.z * l / 2, r, l, r, 0x4a4139, [e.x, e.y, e.z]);
-        if (d) for (let c = 0; c < 3; c++) { const t = 0.8 + tokyoRnd(id * 3 + c, 31) * 0.2; grow(px + v.x * l * t, py + v.y * l * t, pz + v.z * l * t, l * 0.68, r * 0.55, ax + (tokyoRnd(id * 3 + c, 32) - 0.5) * 1.6, az + (tokyoRnd(id * 3 + c, 33) - 0.5) * 1.6, d - 1, id * 3 + c + 1); }
+        tree.boxC(px + v.x * l / 2, py + v.y * l / 2, pz + v.z * l / 2, r, l, r, 0x4a4139, [e.x, e.y, e.z], null, null, TK_SIDE);
+        if (d) for (let c = 0; c < (d === 1 ? 2 : 3); c++) { const t = 0.8 + tokyoRnd(id * 3 + c, 31) * 0.2; grow(px + v.x * l * t, py + v.y * l * t, pz + v.z * l * t, l * 0.68, r * 0.55, ax + (tokyoRnd(id * 3 + c, 32) - 0.5) * 1.6, az + (tokyoRnd(id * 3 + c, 33) - 0.5) * 1.6, d - 1, id * 3 + c + 1); }
       };
       grow(x, TOKYO_WALK_Y, z, 3.0, 0.3, 0, 0, 3, i * 4 + s + 2);
     }
@@ -664,13 +677,12 @@ function buildTokyoVehiclesAndProps(mats) {
 function buildTokyoStreetFurniture(mats) {
   const P = new TokyoMesher(), Wm = new TokyoMesher(), H = TOKYO_HOLE, POLE = 0x6f6b64, half = (k) => TOKYO_ROAD_TYPES[k].half;
   const clear = (x, z) => Math.hypot(x, z) < 244 && !(x > H.x0 - 2 && x < H.x1 + 2 && z > H.z0 - 2 && z < H.z1 + 2) && !TOKYO_RUBBLE.some((R) => Math.hypot(x - R[0], z - R[1]) < R[2] + 1) && !TOKYO_TOPPLED.some((L) => Math.abs(x - L.x) < L.len + 4 && Math.abs(z - L.z) < L.d / 2 + 6);
-  // 電線: a→b をたるませた細い帯（縦と横の 2 枚で、どこから見ても線に見える）
+  // 電線: a→b をたるませた細い縦の帯（裏も描く材質）
   const wire = (a, b, sag) => {
-    const N = 4, pt = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, sx = -(b[2] - a[2]) / l * 0.03, sz = (b[0] - a[0]) / l * 0.03;
+    const N = 3, pt = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1, sx = -(b[2] - a[2]) / l * 0.03, sz = (b[0] - a[0]) / l * 0.03;
     for (let i = 0; i < N; i++) {
       const p = pt(i / N), q = pt((i + 1) / N);
-      Wm.quad([[p[0], p[1] - 0.03, p[2]], [q[0], q[1] - 0.03, q[2]], [q[0], q[1] + 0.03, q[2]], [p[0], p[1] + 0.03, p[2]]], [sx / 0.03, 0, sz / 0.03], null, 0x1b1c1e);
-      Wm.quad([[p[0] - sx, p[1], p[2] - sz], [q[0] - sx, q[1], q[2] - sz], [q[0] + sx, q[1], q[2] + sz], [p[0] + sx, p[1], p[2] + sz]], [0, 1, 0], null, 0x1b1c1e);
+      Wm.quad([[p[0], p[1] - 0.035, p[2]], [q[0], q[1] - 0.035, q[2]], [q[0], q[1] + 0.035, q[2]], [p[0], p[1] + 0.035, p[2]]], [sx / 0.03, 0, sz / 0.03], null, 0x1b1c1e);
     }
   };
   for (const ns of [true, false]) {
@@ -681,9 +693,9 @@ function buildTokyoStreetFurniture(mats) {
       for (let s = -231; s <= 231; s += 33) {
         const [x, z] = xz(s), ok = clear(x, z) && !cross.some(([q, k]) => Math.abs(s - q) < half(k) + 1.5), y = getTokyoBaseHeight(x, z);
         if (!ok) { prev = null; continue; }
-        P.cyl(x, y + 5.2, z, 0.15, 10.4, 6, POLE, 'y', false);
-        for (const [h, w] of [[9.7, 1.9], [9.0, 1.5]]) P.boxC(x, y + h, z, ns ? w : 0.09, 0.09, ns ? 0.09 : w, 0x4f5356);                                     // 腕金
-        if (cellHash(ri + 7, s, 72) < 0.45) P.cyl(x + (ns ? 0.42 : 0), y + 8.1, z + (ns ? 0 : 0.42), 0.3, 0.95, 8, 0x8b9094);                                 // 変圧器
+        P.cyl(x, y + 5.2, z, 0.15, 10.4, 5, POLE, 'y', false);
+        for (const [h, w] of [[9.7, 1.9], [9.0, 1.5]]) P.boxC(x, y + h, z, ns ? w : 0.09, 0.09, ns ? 0.09 : w, 0x4f5356, null, null, null, ns ? TK_ENDX : TK_ENDZ);                                     // 腕金
+        if (cellHash(ri + 7, s, 72) < 0.45) P.cyl(x + (ns ? 0.42 : 0), y + 8.1, z + (ns ? 0 : 0.42), 0.3, 0.95, 6, 0x8b9094, 'y', 1);                                 // 変圧器
         const tops = [[9.76, -0.8], [9.76, 0], [9.76, 0.8], [9.06, -0.6], [6.4, 0.18]].map(([h, q]) => (ns ? [x + q, y + h, z] : [x, y + h, z + q]));
         if (prev && cellHash(ri * 13 + s, 9, 73) < 0.88) tops.forEach((t, i) => wire(prev[i], t, i === 4 ? 1.1 : 0.55 + i * 0.07));
         prev = tops;
@@ -696,14 +708,14 @@ function buildTokyoStreetFurniture(mats) {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       const x = cx + sx * (half(kx) + 0.7), z = cz + sz * (half(kz) + 0.7), y = getTokyoBaseHeight(x, z), arm = Math.min(6, half(kx) * 0.55);
       if (!clear(x, z)) continue;
-      P.cyl(x, y + 3.3, z, 0.13, 6.6, 6, 0x767a7d, 'y', false);
-      P.boxC(x - sx * arm / 2, y + 6.3, z, arm, 0.12, 0.12, 0x767a7d);
+      P.cyl(x, y + 3.3, z, 0.13, 6.6, 5, 0x767a7d, 'y', false);
+      P.boxC(x - sx * arm / 2, y + 6.3, z, arm, 0.12, 0.12, 0x767a7d, null, null, null, TK_ENDX);
       P.boxC(x - sx * (arm - 0.6), y + 5.85, z, 1.25, 0.45, 0.22, 0x2b2d30);
-      for (let i = 0; i < 3; i++) P.boxC(x - sx * (arm - 0.6) + (i - 1) * 0.38, y + 5.85, z + sz * 0.12, 0.26, 0.26, 0.03, [0x1d3a2c, 0x4a3d17, 0x4a1b18][i]);
-      P.boxC(x, y + 2.6, z + sz * 0.2, 0.3, 0.6, 0.2, 0x2b2d30);                                                                                               // 歩行者用
+      for (let i = 0; i < 3; i++) P.boxC(x - sx * (arm - 0.6) + (i - 1) * 0.38, y + 5.85, z + sz * 0.12, 0.26, 0.26, 0.03, [0x1d3a2c, 0x4a3d17, 0x4a1b18][i], null, null, null, 63 - (sz > 0 ? TK_PZ : TK_NZ));
+      P.boxC(x, y + 2.6, z + sz * 0.2, 0.3, 0.6, 0.2, 0x2b2d30, null, null, null, TK_SIDE);                                                                                               // 歩行者用
     }
   }
-  P.mesh(mats.paint.clone());
+  P.mesh(mats.paint.clone(), false);
   const wm = Wm.mesh(mats.wire, false); wm.receiveShadow = false;
 }
 function buildTokyoBarriers(mats) {
@@ -712,8 +724,8 @@ function buildTokyoBarriers(mats) {
     const M = new TokyoMesher(), alongX = x1 - x0 > z1 - z0, n = Math.max(1, Math.round((alongX ? x1 - x0 : z1 - z0) / 3)), y = getTokyoBaseHeight((x0 + x1) / 2, (z0 + z1) / 2);
     for (let i = 0; i < n; i++) {
       const a = i / n, b = (i + 1) / n - 0.012;
-      if (alongX) { const X0 = x0 + (x1 - x0) * a, X1 = x0 + (x1 - x0) * b; M.box(X0, X1, y, y + 0.35, z0, z1, TOKYO_CONCRETE); M.boxT(X0, X1, y + 0.35, y + 1.8, z0 + 0.22, z1 - 0.22, BR); }
-      else { const Z0 = z0 + (z1 - z0) * a, Z1 = z0 + (z1 - z0) * b; M.box(x0, x1, y, y + 0.35, Z0, Z1, TOKYO_CONCRETE); M.boxT(x0 + 0.22, x1 - 0.22, y + 0.35, y + 1.8, Z0, Z1, BR); }
+      if (alongX) { const X0 = x0 + (x1 - x0) * a, X1 = x0 + (x1 - x0) * b; M.box(X0, X1, y, y + 0.35, z0, z1, TOKYO_CONCRETE, TK_NB); M.boxT(X0, X1, y + 0.35, y + 1.8, z0 + 0.22, z1 - 0.22, BR, 0xffffff, null, TK_NB); }
+      else { const Z0 = z0 + (z1 - z0) * a, Z1 = z0 + (z1 - z0) * b; M.box(x0, x1, y, y + 0.35, Z0, Z1, TOKYO_CONCRETE, TK_NB); M.boxT(x0 + 0.22, x1 - 0.22, y + 0.35, y + 1.8, Z0, Z1, BR, 0xffffff, null, TK_NB); }
     }
     const mat = mats.B.clone();
     M.mesh(mat);
@@ -726,7 +738,7 @@ function buildTokyoBarriers(mats) {
   for (let z = H.z0 + 5; z < H.z1; z += 9) for (const x of [-5, 5]) {
     if (TOKYO_RAMPS.some((R) => x + 2 > R[0] && x - 2 < R[1] && z + 2 > R[2] && z - 2 < R[3])) continue;
     const h = 3 + tokyoRnd(z + x, 34) * 2.4;
-    M.box(x - 0.5, x + 0.5, -H.depth, -H.depth + h, z - 0.5, z + 0.5, TOKYO_CONCRETE);
+    M.box(x - 0.5, x + 0.5, -H.depth, -H.depth + h, z - 0.5, z + 0.5, TOKYO_CONCRETE, TK_NB);
     parts.push(addTokyoCollider(x - 0.5, x + 0.5, -H.depth, -H.depth + h, z - 0.5, z + 0.5));
   }
   if (parts.length) { M.mesh(mat); addTokyoOccluder(parts, [mat]); }
@@ -738,7 +750,7 @@ function buildTokyoOutskirts(mats) {
     const x = gx * 27, z = gz * 27, d = Math.hypot(x, z), id = (gx + 30) * 61 + gz + 30;
     if (d < 268 || d > 560 || Math.abs(x) < 27 || Math.abs(z + 70) < 23 || Math.abs(z - 90) < 23) continue;
     const w = 9 + tokyoRnd(id, 21) * 3, e = 9 + tokyoRnd(id, 22) * 3, nf = tokyoRnd(id, 26) < 0.07 ? 10 + Math.floor(tokyoRnd(id, 27) * 11) : Math.min(8, 2 + Math.floor(Math.pow(tokyoRnd(id, 23), 1.5) * (4 + d / 110))), h = nf * TOKYO_FLOOR, tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 25) * 8)], cell = Math.floor(tokyoRnd(id, 24) * 3);
-    tokyoFaces({ x0: x - w, x1: x + w, z0: z - e, z1: z + e }).forEach(([ax, az, bx, bz, n], s) => { if (n[0] * x + n[2] * z < 0) addTokyoFacade(M, ax, az, bx, bz, 0, nf, n, cell, tint, id * 4 + s); });   // 中心から見える面だけ
+    tokyoFaces({ x0: x - w, x1: x + w, z0: z - e, z1: z + e }).forEach(([ax, az, bx, bz, n], s) => { if (n[0] * x + n[2] * z < 0) addTokyoFacade(M, ax, az, bx, bz, 0, nf, n, cell, tint, id * 4 + s, 1, true); });   // 中心から見える面だけ
     M.quad([[x - w, h, z + e], [x + w, h, z + e], [x + w, h, z - e], [x - w, h, z - e]], [0, 1, 0], null, TOKYO_CONCRETE_DARK);
   }
   const m = mats.far.clone(); M.mesh(m, false);
@@ -754,7 +766,7 @@ const TOKYO_TREE_DRAW = 600;
 let tokyoTree = null;
 function buildTokyoTree() {
   const M = new TokyoMesher(), steel = 0xd9e0e6, dark = 0x59636c, RAD = Math.PI / 180, up = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  const beam = (a, b, w, hex) => { v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v.length(); if (l < 0.1) return; e.setFromQuaternion(q.setFromUnitVectors(up, v.multiplyScalar(1 / l))); M.boxC((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l, w, hex, [e.x, e.y, e.z]); };
+  const beam = (a, b, w, hex) => { v.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = v.length(); if (l < 0.1) return; e.setFromQuaternion(q.setFromUnitVectors(up, v.multiplyScalar(1 / l))); M.boxC((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, w, l, w, hex, [e.x, e.y, e.z], null, null, TK_SIDE); };
   // 断面: 足元は一辺 68m の三角形、上へいくほど円になる
   const N = 12, radius = (a, h) => { const t = Math.min(1, h / 300), R = 34 - 17 * t, k = ((a % (Math.PI * 2 / 3)) + Math.PI * 2 / 3) % (Math.PI * 2 / 3) - Math.PI / 3, tri = 19.6 / Math.cos(k); return THREE.MathUtils.lerp(Math.min(39, tri), R, t); };
   // 折れた所より上は、折れ目を中心に西（大通りの側）へ倒す
@@ -835,9 +847,12 @@ function buildTokyoCityArena() {
   buildTokyoRubble(mats);
   tokyoFacadeMats = [buildTokyoOutskirts(mats)];
   mats.shadeMesher = new TokyoMesher([0.5, 0.5]);
+  mats.shadowBox = new TokyoMesher();
   for (const lot of getTokyoLots()) if (lot.floors > 0) tokyoFacadeMats.push(lot.kind === 'broken' ? addTokyoBrokenBuilding(lot, mats) : addTokyoBuilding(lot, mats));
   TOKYO_TOPPLED.forEach((L, i) => tokyoFacadeMats.push(addTokyoToppled(L, i, mats)));
   { const m = mats.shadeMesher.mesh(mats.shade, false); m.receiveShadow = false; m.renderOrder = 1; }
+  // ビルの影: 細かい形の代わりに、当たり判定と同じ箱（全部で 1 つ）が落とす。色も奥行きも書かないので画面には出ない
+  { const m = mats.shadowBox.mesh(new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), true); m.receiveShadow = false; m.renderOrder = -1; }
   buildTokyoBarriers(mats);
   buildTokyoContainers(mats);
   buildTokyoVehiclesAndProps(mats);

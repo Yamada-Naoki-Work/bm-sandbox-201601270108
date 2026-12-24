@@ -1,3 +1,12 @@
+Ver.1.02.00338.20261224_18-05-48
+- Map triangle budget: 150,000 per frame (main pass + shadow pass, excluding mechs, enemies and effects). Decided by the owner on 2026-12-24.
+  - Tokyo stage (prototype) now draws 91k-111k (was about 135k-165k in the main pass plus about 140k in the shadow pass).
+  - Faces that can never be seen (bottoms on the ground, backs against walls, inner ends) are no longer generated (TokyoMesher.boxC "skip").
+  - Building shadows are cast by one merged set of simple boxes (same boxes as the colliders) instead of the detailed meshes. Rubble, utility poles and signals no longer cast shadows.
+  - Fewer rubble fragments (60%), lighter trees, wires, vehicles, roof equipment and far-background buildings.
+  - Smoke test 72 now measures both city maps and fails above 150k.
+  - Correction to the 00335 note: the triangle figures there did not include the shadow pass (renderer.info does not count it).
+
 Ver.1.02.00337.20261224_17-59-01
 - Sounds are clearer and less boomy: every impact now starts with a sharp attack, low frequencies are shorter and tighter (between Ver.1.02.00328 and 00330), and tails no longer run into the next sound.
 - Reverb is shorter and brighter, and low frequencies are kept out of it. Thruster, scraping and servo loops have less low end.
