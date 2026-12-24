@@ -4,7 +4,8 @@
 //  - 固定中（ANCHORED）だけ。照準の向き（上半身。左右も上下も）から上下左右 SHIELD_GUARD_ANGLE 度の範囲で受けた分は、
 //      SHIELD_GUARD_CUT の割合だけ減らしてシールドで受ける。範囲の外と、向きの無いダメージ（衝突）は、シールドを通り抜けてアーマーに当たる
 //  - 弾は飛んできた向き（上下も）で、爆発は水平の向きだけで決める（足元で爆発した榴弾も、正面で起きたものは防ぐ）
-//  - ブレード・杭は、今までどおりシールドを無視する。カバー中は今までの全周のシールドのまま
+//  - ブレード・杭は、今までどおりシールドを無視する。カバーだけのときは今までの全周のシールドのまま
+//  - 盾の大きさは SHIELD_GUARD_SIZE（盾の球の半径。シールドの半径の何倍か）
 //  - 判定はホスト・一人プレイ。見た目（金色の盾が開く）は状態から出すので、対人VS の両端末で出る
 // 数値は docs/mech-params.md の「シールドとアーマー」
 // 主な定義: getShieldGuard, updateShieldGuardFx, disposeShieldGuardFx
@@ -32,7 +33,6 @@ function getShieldGuard(m, dir) {
 // ---------------------------------------------------------------- 見た目
 const SHIELD_GUARD_FX = {
   color: 'amber-400', hot: 'yellow-200',
-  size: 1.3,                 // 盾の球の半径（シールドの半径の何倍）。銃より内側で、体の前に出る大きさ
   wide: 0.16, tall: [0.1, 0.3],   // 展開: 横に開ききる時刻、縦に開き始める・開ききる時刻（秒）
   flash: 0.55,               // 展開の輝きが引くまで（秒）
   hold: 0.26, hit: 0.95,     // 開いているあいだの濃さ・受けた瞬間の濃さ
@@ -80,10 +80,10 @@ function createShieldGuardFx() {
 }
 // 盾の形: 中心から見て左右・上下に ±（角度 × 開き具合）の、球の一部
 function shapeShieldGuard(G, wide, tall) {
-  const key = wide.toFixed(3) + tall.toFixed(3);
+  const key = wide.toFixed(3) + tall.toFixed(3) + MECH_PARAMS.SHIELD_GUARD_SIZE;
   if (G.shape === key) return;
   G.shape = key;
-  const A = THREE.MathUtils.degToRad(Math.min(80, MECH_PARAMS.SHIELD_GUARD_ANGLE)), p = G.mesh.geometry.attributes.position, R = MECH_PARAMS.SHIELD_RADIUS * SHIELD_GUARD_FX.size;
+  const A = THREE.MathUtils.degToRad(Math.min(80, MECH_PARAMS.SHIELD_GUARD_ANGLE)), p = G.mesh.geometry.attributes.position, R = MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_GUARD_SIZE;
   for (let i = 0; i < p.count; i++) {
     const x = Math.tan(G.uv[i * 3] * A * wide), y = Math.tan(G.uv[i * 3 + 1] * A * tall), l = R / Math.hypot(x, y, 1);
     p.setXYZ(i, x * l, y * l, -l);
@@ -108,7 +108,7 @@ function updateShieldGuardFx(m, fx, on, glow, dt) {
   const u = (G.t - F.tall[1] * 0.7) / F.ring;
   G.ring.visible = on && u > 0 && u < 1;
   G.glow.visible = on && f > 0;
-  G.ring.position.set(0, 0, -MECH_PARAMS.SHIELD_RADIUS * F.size).applyEuler(G.mesh.rotation).add(G.mesh.position);
+  G.ring.position.set(0, 0, -MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_GUARD_SIZE).applyEuler(G.mesh.rotation).add(G.mesh.position);
   G.glow.position.copy(G.ring.position);
   if (G.glow.visible) {
     const d = MECH_PARAMS.SHIELD_RADIUS * (2 + 2.4 * ease(G.t / F.tall[1]));

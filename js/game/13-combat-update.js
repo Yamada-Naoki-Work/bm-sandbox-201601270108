@@ -70,8 +70,8 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
 
   if (weapon.recoilKick && weapon.recoilKick > 0) {
     const kickMul = getBoostThrustMultiplier(shooter);
-    // 安定射撃モード・カバー中は自分の射撃の反動で機体は動かない（カメラの揺れは残す）
-    const bodyKick = isBracedStance(shooter) ? 0 : 1;
+    // 安定射撃モード・カバー中は自分の射撃の反動で機体は動かない（カメラの揺れは残す）。カバーは、動くと撃つたびに解けるため
+    const bodyKick = isBracedStance(shooter) || isCoverActive(shooter) ? 0 : 1;
     const kickSpeed = weapon.recoilKick * kickMul;
     const backX = -baseDir.x;
     const backZ = -baseDir.z;
@@ -141,7 +141,7 @@ function updateArmWeapon(armKey, armState, target, dist, dt, shooter = mech) {
   armState.canShoot = false;   // 射撃の条件が全部そろっているか（照準マーカーの濃さ用。表示だけに使う）
   armState.firstShotRatio = firstShotRatio; // レティクル（ロックオン菱形）の照準進捗表示用
   // 最小射程〜最大射程の中だけ撃つ（安定射撃モード・カバー中も同じ。00209 で射程外射撃を廃止）
-  const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange;
+  const inRange = hasTarget && dist >= w.minRange && dist <= w.maxRange && isInStableArc(shooter, target);   // 安定射撃モードでは、上半身を向けられない相手は撃たない
   const outOfRange = hasTarget && (dist < w.minRange || dist > w.maxRange);
 
   if (w.isMelee) {
@@ -251,6 +251,7 @@ function getEquippedMaxRange(m) {
 }
 const LOCK_RANGE_HYSTERESIS_M = 3;   // 捕まえ始めた相手は、射程の境目を少し出入りしても射程内とみなす（m）
 
+const STABLE_ARC_UNLOCK_SLACK = 0.05;   // 端でロックオンが付いたり外れたりしないための余裕（rad）
 function updateLockOnAndOrbitCamera(dt) {
   if (lockSystem.manualUnlockCooldown > 0) {
     lockSystem.manualUnlockCooldown = Math.max(0, lockSystem.manualUnlockCooldown - dt);
@@ -259,6 +260,8 @@ function updateLockOnAndOrbitCamera(dt) {
   if (lockSystem.lockedTarget && !lockSystem.lockedTarget.alive) {
     clearLockPreservingView();
   }
+  // 安定射撃モード: 上半身を向けられない所へ回り込まれたら外す（視点はそこで止まり、もう追えない）
+  if (lockSystem.lockedTarget && !isInStableArc(mech, lockSystem.lockedTarget, STABLE_ARC_UNLOCK_SLACK)) clearLockPreservingView(tx('fb.stable_arc'), true);
 
   const { w, h } = getViewportSize();
   const cx = w * layoutState.currentReticleFracX;
@@ -272,7 +275,7 @@ function updateLockOnAndOrbitCamera(dt) {
     let blockedInRing = false;
 
     for (const e of enemies) {
-      if (!e.alive) continue;
+      if (!e.alive || !isInStableArc(mech, e)) continue;
       if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(e))) continue;
       const core = getEnemyCoreCenter(e);
       const proj = core.clone().project(camera);
@@ -358,11 +361,12 @@ function updateLockOnAndOrbitCamera(dt) {
       const desiredPitch = solvePitchForWorldTarget(targetCore, springCam.currentShoulder);
       const pitchTrackRate = 18.0 + 42.0 * engageEase;
       mech.pitch += (desiredPitch - mech.pitch) * (1.0 - Math.exp(-pitchTrackRate * dt));
+      clampStableAim(mech);
     }
 
   }
 
-  // 警戒射撃（安定射撃モードの固定中）: メインターゲットを撃てない（射線が通らない・射程外）腕は、警戒射撃範囲のサブターゲットを撃つ
+  // 警戒射撃（安定射撃モードの固定中・カバー中）: メインターゲットを撃てない（射線が通らない・射程外）腕は、警戒射撃範囲のサブターゲットを撃つ
   updateAlertFire(target && target.alive ? target : null, dt);
   const armL = alertFire.arms.LEFT, armR = alertFire.arms.RIGHT;
   if (target && target.alive) {
@@ -810,7 +814,7 @@ function predictArmImpactPoint(armKey, weapon, target) {
 
 function updateStableImpactPreview(target, dt) {
   stableImpactPreview.time += dt;
-  const active = isFiringStance(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
+  const active = isStableBurstAnchored(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
   for (const armKey of ['LEFT', 'RIGHT']) {
     const w = WEAPONS[mech.equippedArms[armKey]];
     const radius = w ? getWeaponBlastRadius(w.code) : 0;
@@ -1076,14 +1080,14 @@ function updateParticlesAndEffects(dt) {
 }
 
 
-// ---- 警戒射撃（安定射撃モードの固定中。カバー中は対象外）-------------------------------------------------------------
+// ---- 警戒射撃（安定射撃モードの固定中と、カバー中）-------------------------------------------------------------
 // 警戒射撃範囲: レティクルを中心に、ロックオンできる範囲（RETICLE_RING_RADIUS_PX）の ALERT_FIRE_RANGE_MUL 倍の円（画面上）。
 // 範囲内のメインターゲット以外の敵＝サブターゲット（15-overlay2d.js が専用のマーカーと距離を描く）。
 // メインターゲットを撃てない（射線が通らない・射程外）腕は、範囲内で射程内（最大射程より遠いサブは撃たない）・射線の通るサブターゲットのうち、
 // 自機に近いものを撃つ。狙う相手が変わると照準合わせは最初から（updateLockOnAndOrbitCamera）
 const ALERT_FIRE_RANGE_MUL = 3;
 const alertFire = {
-  active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中）
+  active: false,           // 警戒射撃範囲を出している（安定射撃モードの固定中・カバー中）
   radiusPx: 0,             // いまの半径（入ったときはロックオン範囲の円から広がる）
   grow: 0,                 // 広がるアニメーションの進み（0〜1）
   spin: 0,                 // 円の目盛り・点線の回転（ラジアン。一定の速さで回り続ける）
@@ -1103,8 +1107,7 @@ const _alertTmp = new THREE.Vector3();
 const ALERT_FIRE_SPIN_RATE = 0.45;   // 警戒射撃範囲の円の回る速さ（ラジアン/秒、時計回り）
 const ALERT_FIRE_GROW_TIME = 0.35;   // 警戒射撃に入ったとき、ロックオン範囲の円から警戒射撃範囲へ広がる時間（秒）
 function updateAlertFire(mainTarget, dt = 0) {
-  // 安定射撃モードの固定中だけ（カバー中は対象外）
-  const stance = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && isStableBurstAnchored(mech) && !isCoverActive(mech);
+  const stance = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && canAlertFire(mech);
   alertFire.active = stance;
   alertFire.grow = stance ? Math.min(1, alertFire.grow + dt / ALERT_FIRE_GROW_TIME) : 0;
   alertFire.spin = (alertFire.spin + dt * ALERT_FIRE_SPIN_RATE) % (Math.PI * 2);
@@ -1122,7 +1125,7 @@ function updateAlertFire(mainTarget, dt = 0) {
   const cx = w * layoutState.currentReticleFracX, cy = h * 0.5;
   const cand = [];
   for (const e of enemies) {
-    if (!e.alive || e === mainTarget) continue;
+    if (!e.alive || e === mainTarget || !isInStableArc(mech, e)) continue;
     _alertTmp.copy(getEnemyCoreCenter(e)).project(camera);
     if (_alertTmp.z < -1 || _alertTmp.z > 1) continue;
     const sd = Math.hypot((_alertTmp.x * 0.5 + 0.5) * w - cx, (-_alertTmp.y * 0.5 + 0.5) * h - cy);
@@ -1137,7 +1140,7 @@ function updateAlertFire(mainTarget, dt = 0) {
     const a = alertFire.arms[key], hold = alertFire.hold[key];
     // メインを撃てる = 射程内で射線が通る。一瞬だけ塞がった・通っただけでは切り替えない（照準合わせがやり直しになるため）
     const mainPath = computeShotPath(key, wpn, mainTarget, mech);
-    const mainOk = mainDist >= wpn.minRange && mainDist <= wpn.maxRange && Boolean(mainPath && mainPath.clear);
+    const mainOk = mainDist >= wpn.minRange && mainDist <= wpn.maxRange && isInStableArc(mech, mainTarget) && Boolean(mainPath && mainPath.clear);
     if (hold.main !== mainTarget) { hold.main = mainTarget; hold.mainOkFor = 0; hold.mainNgFor = ALERT_SWITCH_DELAY; }
     hold.mainOkFor = mainOk ? hold.mainOkFor + dt : 0;
     hold.mainNgFor = mainOk ? 0 : hold.mainNgFor + dt;

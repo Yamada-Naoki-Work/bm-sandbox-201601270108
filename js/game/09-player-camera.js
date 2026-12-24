@@ -190,22 +190,7 @@ function updateReticleConvergenceVisual(progress, isLocked) {
 }
 
 const LOCK_ACQUIRE_SNAP_DURATION = 0.04;
-// ---- 肩越しズーム ------------------------------------------------------
-// カバー中に指をロングタップ／スワイプしているあいだ（isStableBurstAiming かつカバー中）、カメラを肩越しに寄せて画角を狭め、
-// （安定射撃モードは警戒射撃の範囲を見せるためズームしない。00211）
-// 正確に狙えるようにする。springCam.stableZoom（0〜1）でなめらかに切り替える（14-simulation.js の updateChaseCamera）
-const STABLE_ZOOM_DIST = 0.42;      // カメラの距離 ×(1 - これ)
-const STABLE_ZOOM_SHOULDER = 0.12;  // 肩の横ずらし ×(1 + これ)
-const STABLE_ZOOM_FOV = 0.38;       // 画角 ×(1 - これ)
-const STABLE_ZOOM_RATE = 9.0;       // 切り替えの速さ（/秒）
-// 安定射撃モードかカバー状態で、この端末の指がロングタップかスワイプをしているか（マニュアル射撃とズームの条件）
-function isStableBurstAiming() {
-  return isBracedStance(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING' &&
-    input.active && (input.mode === 'LONG_TAP' || input.mode === 'SWIPE');
-}
-
 const springCam = {
-  stableZoom: 0,
   localLag: new THREE.Vector3(0, 0, 0),
   vel: new THREE.Vector3(0, 0, 0),
   prevMechPos: new THREE.Vector3(0, 0, 22),
@@ -270,12 +255,10 @@ function consumeBoost(amount, m = mech) {
 
 function getEffectiveCameraDistance() {
   const scale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
-  const zoom = springCam.stableZoom || 0;
-  return Math.max(8.2, tuning.cameraDistance * scale) * (1 - STABLE_ZOOM_DIST * zoom);
+  return Math.max(8.2, tuning.cameraDistance * scale);
 }
 
 function computeCameraFrame(yaw, pitch, shoulder) {
-  shoulder *= 1 + STABLE_ZOOM_SHOULDER * (springCam.stableZoom || 0);
   const fwd = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const camDist = getEffectiveCameraDistance();

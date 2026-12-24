@@ -238,12 +238,12 @@ function updateHudEditorFrame(dt) {
 }
 
 // カメラはふだんの追従カメラの位置に置く（メニューから開いても、自機と自機ゲージが試合中と同じ所に見える）
-const HUD_EDIT_CAM_KEYS = ['currentShoulder', 'lookLateralFactor', 'camDistScale', 'camHeightBase', 'stableZoom'];
+const HUD_EDIT_CAM_KEYS = ['currentShoulder', 'lookLateralFactor', 'camDistScale', 'camHeightBase'];
 function placeHudEditCamera(w, h) {
   const L = getTargetHandedLayout(w, h);
   layoutState.isLandscape = L.isLandscape;
   layoutState.currentReticleFracX = layoutState.targetReticleFracX = L.reticleFracX;
-  Object.assign(springCam, { currentShoulder: L.shoulder, lookLateralFactor: L.lookLateralFactor, camDistScale: L.camDistScale, camHeightBase: L.camHeight, stableZoom: 0 });
+  Object.assign(springCam, { currentShoulder: L.shoulder, lookLateralFactor: L.lookLateralFactor, camDistScale: L.camDistScale, camHeightBase: L.camHeight });
   const f = computeCameraFrame(mech.yaw, mech.pitch, L.shoulder);
   camera.fov = currentBaseFov;
   camera.position.copy(f.baseCam);

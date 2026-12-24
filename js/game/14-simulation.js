@@ -758,13 +758,15 @@ function updateBoostGauge(dt, m = mech) {
 //   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
 //                   衝撃力が BRACED_IMPACT_THRESHOLD 未満の被弾・爆風は無効（押されも浮きもせず、その場から全くズレない）。
 //                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
-//   固定（ANCHORED）のあいだ: 照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
+//   打ち込み中から: 上半身（視点）は、下半身の正面から上下左右 STABLE_BURST_TURN_LIMIT 度までしか回らない（clampStableAim）。
+//                   その外の相手はロックオンも射撃もできない（isInStableArc）
+//   固定（ANCHORED）のあいだ: 正面シールド（11i-shield-guard.js）、サブターゲットへの射撃（警戒射撃）、照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
 //   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
 // 調整する数値（STABLE_BURST_* と BRACED_IMPACT_THRESHOLD）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 const STABLE_BURST_HOLD_GRACE = 0.12;        // 秒（長押しコマンドは描画フレームごとに来るので、フレームが遅れても途切れないよう少し待つ）
-// 踏ん張り（安定射撃モード・カバー中）で無効にする衝撃力の上限 MECH_PARAMS.BRACED_IMPACT_THRESHOLD。これ以上（榴弾の爆風など）は受ける。
+// 踏ん張り（安定射撃モード）で無効にする衝撃力の上限 MECH_PARAMS.BRACED_IMPACT_THRESHOLD。これ以上（榴弾の爆風など）は受ける。
 // 目安: 敵の弾 6.5、ドローンの機銃 0.5、近接・重ライフル弾 60（杭 90）、残骸の爆発 約 1〜12、敵の榴弾の爆風 約 27〜48
 const STABLE_ANCHOR_RETRACT_RATE = 5.0; // アンカーの引き抜き（見た目。/秒）
 
@@ -786,20 +788,41 @@ function isStableBurstAnchored(m) { return m.stableBurst.phase === 'ANCHORED'; }
 //             （ダッシュで遮蔽物にぶつかって止まると、そのままカバーに入る）
 //   抜ける : 接触が COVER_LOST_GRACE 秒途切れた・浮いた・撃破・再出撃の降下中・動き出す操作（タップ・フリック）
 //   カバー中は、その遮蔽物越しに撃てる（自分の弾と射線判定は、接触している遮蔽物を無視する）。
-//   それ以外のルールは安定射撃モード（固定中）と同じ: 照準時間半減・集弾向上・押されにくい・
-//   肩越しズーム・予兆円（isFiringStance / isBracedStance）
+//   あわせて、サブターゲットへの射撃（警戒射撃。13-combat-update.js の updateAlertFire）ができる。利点はこの2つだけ:
+//   照準時間・集弾・踏ん張り・視点の速さはふだんと同じで、被弾すれば押される（自分の射撃の反動でだけは、カバーが解けないよう動かない）。
+//   カバー中に長押しを続ければ安定射撃モードにも入れ、そのあいだは両方のルールが効く
 //   見た目: 姿勢が低くなり、射撃の瞬間だけ通常の姿勢に戻る（05-mech-rig.js の applyCoverPose。今までの機体だけ。新フレームは 05f の updateFrameCover）。
 //           踵のアンカーを打ち込み、下半身の向きを固定して上半身だけで照準する（安定射撃モードと同じ）
 //   調整する数値（COVER_*）は docs/mech-params.md（MECH_PARAMS.〜）にある。
 function isCoverActive(m) { return Boolean(m.cover && m.cover.active); }
-// 照準・射撃のルールが効く構え（安定射撃モードの固定中、またはカバー中）
-function isFiringStance(m) { return isStableBurstAnchored(m) || isCoverActive(m); }
-// 踏ん張っている構え（押されにくい・地面の抵抗が大きい。安定射撃モードは打ち込み中から）
-function isBracedStance(m) { return isStableBurstEngaged(m) || isCoverActive(m); }
+// サブターゲットを撃てる構え（警戒射撃）: 安定射撃モードの固定中と、カバー中
+function canAlertFire(m) { return isStableBurstAnchored(m) || isCoverActive(m); }
+// 踏ん張っている構え（押されにくい・地面の抵抗が大きい）: 安定射撃モードだけ（打ち込み中から）
+function isBracedStance(m) { return isStableBurstEngaged(m); }
+// 安定射撃モード: 上半身は下半身の正面から上下左右 STABLE_BURST_TURN_LIMIT 度まで。視点も溜まっている回転も、そこで止める
+function getStableTurnLimit() { return THREE.MathUtils.degToRad(MECH_PARAMS.STABLE_BURST_TURN_LIMIT); }
+function clampStableAim(m) {
+  // 対人VS の相手機は、相手の端末が止めた向きが届く
+  if (!isStableBurstEngaged(m) || !Number.isFinite(m.stableBurst.baseYaw) || m.netMirror || (m.ownerUnit && m.ownerUnit.netControlled)) return;
+  const lim = getStableTurnLimit(), base = m.stableBurst.baseYaw, aim = m.aim, cl = (v) => THREE.MathUtils.clamp(v, -lim, lim);
+  const y = wrapAngle(m.yaw - base), pendingYaw = cl(y + aim.pendingYaw) - cl(y), pendingPitch = cl(m.pitch + aim.pendingPitch) - cl(m.pitch);
+  if (m.isLocal) {      // 止めた分は、フリックだったときに視点を戻す量（undoSwipeAim）から引く
+    input.aimYaw -= y + aim.pendingYaw - cl(y) - pendingYaw;
+    input.aimPitch -= m.pitch + aim.pendingPitch - cl(m.pitch) - pendingPitch;
+  }
+  m.yaw += cl(y) - y; m.pitch = cl(m.pitch);
+  aim.pendingYaw = pendingYaw; aim.pendingPitch = pendingPitch;
+}
+// 相手が、安定射撃モードの上半身を向けられる範囲にいるか（安定射撃モードでなければ常に true）
+function isInStableArc(m, e, slack = 0) {
+  if (!isStableBurstEngaged(m) || !Number.isFinite(m.stableBurst.baseYaw)) return true;
+  const c = getEnemyCoreCenter(e), dx = c.x - m.pos.x, dz = c.z - m.pos.z, lim = getStableTurnLimit() + slack;
+  return Math.abs(wrapAngle(Math.atan2(-dx, -dz) - m.stableBurst.baseYaw)) <= lim && Math.abs(Math.atan2(c.y - m.pos.y - MESSIAH_CORE_Y, Math.hypot(dx, dz))) <= lim;
+}
 // カバー中に自分の弾が無視する遮蔽物（なければ null）
 function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
-function getStableBurstAimSpeedMul(m) { return isFiringStance(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0; }
-function getStableBurstSpreadMul(m) { return isFiringStance(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0; }
+function getStableBurstAimSpeedMul(m) { return isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0; }
+function getStableBurstSpreadMul(m) { return isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0; }
 
 // 接触している腰高の遮蔽物（いちばん近いもの。なければ null）
 function findTouchingCoverObstacle(m) {
@@ -887,7 +910,7 @@ function getStableBurstHeelPoints(m) {
 
 function enterStableBurstMode(m) {
   m.stableBurst.phase = 'DEPLOYING';
-  m.stableBurst.baseYaw = m.yaw;   // 下半身の向き（安定射撃モード中は固定。見た目だけ）
+  m.stableBurst.baseYaw = m.yaw;   // 下半身の向き（安定射撃モード中は固定。上半身はここから STABLE_BURST_TURN_LIMIT 度まで）
   m.stableBurst.timer = 0;
   m.airBrakeActive = false;
   m.airBrakeTimer = 0;
@@ -1183,10 +1206,6 @@ function updateChaseCamera(dt) {
 
   const isOrbitLocked = Boolean(lockSystem.lockedTarget && lockSystem.lockedTarget.alive && orbitLockCamEnabled && !lockSystem.freeLook);
   const vpNow = updateCameraLayout(dt);
-  // 肩越しズーム（09-player-camera.js）。カバー中だけ。安定射撃モード（警戒射撃）ではズームしない（00211）
-  const zoomTarget = isStableBurstAiming() && isCoverActive(mech) ? 1 : 0;
-  springCam.stableZoom += (zoomTarget - springCam.stableZoom) * (1.0 - Math.exp(-STABLE_ZOOM_RATE * dt));
-  if (Math.abs(springCam.stableZoom - zoomTarget) < 0.002) springCam.stableZoom = zoomTarget;
 
   const isFlickSlide = mech.state === 'SLIDE' && mech.boostSource === 'FLICK';
   const targetLag = new THREE.Vector3(
@@ -1277,7 +1296,7 @@ function updateChaseCamera(dt) {
     ? Math.min(11.5, localVz * 0.34)
     : Math.min(7.5, Math.abs(localVz) * 0.22)) * fovDashScale;
   const lateralFovBoost = Math.min(4.0, Math.abs(localVx) * 0.12) * fovDashScale;
-  mech.fovTarget = (currentBaseFov + fovBoost + lateralFovBoost) * (1 - STABLE_ZOOM_FOV * springCam.stableZoom);
+  mech.fovTarget = currentBaseFov + fovBoost + lateralFovBoost;
   camera.fov += (mech.fovTarget - camera.fov) * (1.0 - Math.exp(-8.5 * dt));
   applyCameraReticleViewOffset(vpNow.w, vpNow.h);
 }
@@ -1327,6 +1346,7 @@ function simulateMech(m, dt) {
   updateMechBlow(dt, m);
   recoverInvalidPlayerState(m);
   applySmoothSwipe(dt, m);
+  clampStableAim(m);
 }
 
 // 固定ステップ（SIM_DT 秒）ごとに1回呼ばれる。elapsedSec は試合の経過時間（実時間ではなくステップの累計）

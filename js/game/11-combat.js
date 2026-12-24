@@ -168,7 +168,7 @@ function createGrenadeDangerMarker(centerX, centerZ, surfaceY = null) {
 // fatal: この一撃で HP が 0 になる（衝撃は呼ぶ側で FATAL_IMPACT_MUL 倍にしてある）
 function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir, fatal = false) {
   if (!enemy || !enemy.alive || !impactForce || impactForce <= 0) return;
-  // ライバル機（自機と同じ機体）も、安定射撃モード・カバー中は弱い衝撃を受けない
+  // ライバル機（自機と同じ機体）も、安定射撃モードでは弱い衝撃を受けない
   if (enemy.kind === 'RIVAL' && enemy.mech) {
     impactForce = resolveBracedImpact(enemy.mech, impactForce);
     if (impactForce <= 0 || startMechBlow(enemy.mech, impactForce, impulseDir, fatal)) return;
@@ -188,7 +188,7 @@ function applyImpactImpulseToEnemy(enemy, impactForce, impulseDir, fatal = false
 
 function applyImpactImpulseToPlayer(impactForce, impulseDir, fatal = false) {
   if (mech.isDestroyed || !impactForce || impactForce <= 0) return;
-  // 安定射撃モード・カバー中: 弱い衝撃は無効（その場から全くズレない）。強い衝撃は受けてアンカーが外れる
+  // 安定射撃モード: 弱い衝撃は無効（その場から全くズレない）。強い衝撃は受けてアンカーが外れる
   const braced = isBracedStance(mech);
   impactForce = resolveBracedImpact(mech, impactForce);
   if (impactForce <= 0) {

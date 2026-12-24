@@ -1,3 +1,8 @@
+Ver.1.02.00393.20261225_02-54-16
+- Cover now gives two benefits only: firing over the cover, and firing at sub-targets. Halved aim time, tighter grouping, bracing and the shoulder zoom are gone.
+- Stable fire mode: the upper body can turn only 45 degrees up/down/left/right from the front of the lower body. A target that moves outside is released and cannot be shot.
+- Stable fire mode: the front shield is 30% larger.
+
 Ver.1.02.00392.20261225_02-49-14
 - Finishing blow: the hit that takes a unit's HP to 0 now has double impact.
 - If that blow knocks a MESSIAH off its feet, it loses consciousness: it somersaults, crashes and keeps rolling limply, then explodes while still moving (about 24 m from where it was hit).

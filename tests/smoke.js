@@ -980,6 +980,7 @@ async function openPage(browser, opts = {}) {
       // ロックオン中: わずかな指の動きでは外れず、大きく動かすと外れる（外れても安定射撃モードは続く）
       lockSystem.manualUnlockCooldown = 0;
       const tgt = enemies.find((e) => e.alive);
+      mech.yaw = mech.stableBurst.baseYaw = Math.atan2(mech.pos.x - tgt.pos.x, mech.pos.z - tgt.pos.z);      // 上半身を向けられる範囲（正面から45度）に入れる
       resetLockState(tgt);
       handleStableBurstSwipe(4, 0); updateLocalInput(performance.now()); window.__step(1);
       out.lockAfterSmall = lockSystem.lockedTarget === tgt;
@@ -1125,7 +1126,7 @@ async function openPage(browser, opts = {}) {
       finger(true);
       for (let i = 0; i < 60; i++) window.__step(1);   // 長押しは updateLocalInput が毎フレーム積む
       out.phase = mech.stableBurst.phase;
-      out.zoom = { z: springCam.stableZoom, fovRatio: +(camera.fov / fov0).toFixed(2), distRatio: +(camera.position.distanceTo(mech.pos) / dist0).toFixed(2) };
+      out.zoom = { fovRatio: +(camera.fov / fov0).toFixed(2), distRatio: +(camera.position.distanceTo(mech.pos) / dist0).toFixed(2) };
       // 射線: 榴弾は放物線、直射は重力で少し落ちる道筋
       const grArm = 'LEFT';
       queueMechCommand(mech, { type: 'EQUIP', arm: grArm, weapon: 'GR' }); window.__step(2);
@@ -1142,7 +1143,7 @@ async function openPage(browser, opts = {}) {
       for (const st of [lockSystem.left, lockSystem.right]) { st.reloadTimer = 0; st.pendingReload = false; st.recoilTimer = 0; st.burstRemaining = 0; }
       finger(false);
       for (let i = 0; i < 60; i++) window.__step(1);
-      out.released = { phase: mech.stableBurst.phase, shots, zoom: springCam.stableZoom, tag: reticleTag.textContent, lineVisible: rightPredLine.visible };
+      out.released = { phase: mech.stableBurst.phase, shots, tag: reticleTag.textContent, lineVisible: rightPredLine.visible };
       // 指を離していても、ロックオン中の射撃は従来どおり
       const tgt = enemies.find((e) => e.alive);
       // 射線の通る場所に目標を置く
@@ -1164,10 +1165,10 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('ジャンプの着地で JUMP が残らない', r.jumped === 'JUMP' && r.afterLanding === 'IDLE', r);
-    check('安定射撃: 指を触れていてもズームしない（警戒射撃の範囲を見せる。ズームはカバー中だけ）', r.phase === 'ANCHORED' && r.zoom.z === 0 && r.zoom.fovRatio > 0.95, r.zoom);
+    check('安定射撃: 指を触れていてもズームしない（警戒射撃の範囲を見せる）', r.phase === 'ANCHORED' && r.zoom.fovRatio > 0.95 && r.zoom.distRatio > 0.95, r.zoom);
     check('安定射撃: ロックオンしていなければ指を触れていても射線は出さない（マニュアル射撃は削除）', !r.grLine.visible && !r.directLine.visible, r);
-    check('安定射撃: 指を離すとモードは続くがマニュアル射撃は止まり、ズームも戻る',
-      r.released.phase === 'ANCHORED' && r.released.shots === 0 && r.released.zoom === 0 && !/MANUAL/.test(r.released.tag) && !r.released.lineVisible, r.released);
+    check('安定射撃: 指を離すとモードは続くがマニュアル射撃は止まる',
+      r.released.phase === 'ANCHORED' && r.released.shots === 0 && !/MANUAL/.test(r.released.tag) && !r.released.lineVisible, r.released);
     check('安定射撃: 指を離していてもロックオン中は撃つ', r.lockedFireWithoutFinger.firing, r);
     check('安定射撃の追加: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -1281,7 +1282,7 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 21. カバー状態（腰高の遮蔽物に接触中は遮蔽物越しに撃てる・ルールは安定射撃と同じ・低い姿勢で射撃の瞬間だけ戻る）／安定射撃中は下半身を固定 ---
+  // --- 21. カバー状態（腰高の遮蔽物に接触中は遮蔽物越しに撃てる・それ以外の射撃と踏ん張りはふだんと同じ・低い姿勢で射撃の瞬間だけ戻る）／安定射撃中は下半身を固定 ---
   if (want('21')) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
@@ -1311,11 +1312,11 @@ async function openPage(browser, opts = {}) {
       for (let i = 0; i < 15; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: 0.04, dPitch: 0, reset: false }); window.__step(1); }
       window.__step(15);
       out.coverLegLock = { turned: +(mech.yaw - cBase).toFixed(2), rootYaw: +(playerRig.root.rotation.y - cBase - HALF_STANCE_YAW).toFixed(3), torsoYaw: +(playerRig.torsoPivot.rotation.y + HALF_STANCE_YAW).toFixed(2), stillCover: isCoverActive(mech) };
-      // ルールは安定射撃と同じ
-      out.rules = { aim: getStableBurstAimSpeedMul(mech), spread: getStableBurstSpreadMul(mech), stance: isFiringStance(mech) };
+      // 照準時間・集弾・踏ん張りの利点は無い。サブターゲットは撃てる
+      out.rules = { aim: getStableBurstAimSpeedMul(mech), spread: getStableBurstSpreadMul(mech), alert: canAlertFire(mech) && alertFire.active, drag: getMechDragRate(mech) < MECH_PARAMS.STABLE_BURST_GROUND_DRAG };
       mech.vel.set(0, 0, 0); applyImpactImpulseToPlayer(8, new THREE.Vector3(1, 0, 0)); out.rules.knock = +mech.vel.x.toFixed(2); mech.vel.set(0, 0, 0);
-      // 小さな爆風でも浮かない
-      applyBlastLift(playerAsTarget, 10); out.rules.lifted = !mech.isGrounded; mech.vel.set(0, 0, 0);
+      // 小さな爆風でも浮く
+      applyBlastLift(playerAsTarget, 10); out.rules.lifted = !mech.isGrounded; standAt(0.05); mech.isGrounded = true; window.__step(20); out.rules.back = isCoverActive(mech);
       // 遮蔽物の向こうの敵: カバー中は遮蔽物越しに射線が通る
       const tgt = enemies.find((e) => e.alive);
       const tz = cov.z - 22;
@@ -1374,13 +1375,13 @@ async function openPage(browser, opts = {}) {
     check('カバー: 遮蔽物の輪郭を強調し SHOOT FROM COVER を画面内に出す。カバーが解けると消える', r.coverHud.n === 1 && r.coverHud.fits && r.coverHud.outline >= 4 && r.coverHud.finite && r.coverHudAway === 0, { on: r.coverHud, away: r.coverHudAway });
     check('カバー: 踵のアンカーを打ち込む', r.coverAnchor.anchor === 1 && r.coverAnchor.visible, r.coverAnchor);
     check('カバー: 下半身は固定され、上半身だけで照準する', r.coverLegLock.stillCover && Math.abs(r.coverLegLock.turned) > 0.4 && Math.abs(r.coverLegLock.rootYaw) < 1e-3 && Math.abs(r.coverLegLock.torsoYaw - r.coverLegLock.turned) < 0.02, r.coverLegLock);
-    check('カバー: ルールは安定射撃と同じ（照準時間半減・集弾向上・弱い衝撃は無効）', r.rules.aim === 2 && r.rules.spread === 0.5 && r.rules.stance && r.rules.knock === 0 && !r.rules.lifted, r.rules);
+    check('カバー: 照準時間・集弾・踏ん張りはふだんと同じ（弱い衝撃でも押され、爆風で浮く）。サブターゲットは撃てる', r.rules.aim === 1 && r.rules.spread === 1 && r.rules.alert && r.rules.drag && r.rules.knock > 7 && r.rules.lifted && r.rules.back, r.rules);
     check('カバー: 自分の反動では動かず、強い衝撃では押し出されてカバーが解ける', r.atrRecoil === 0 && r.strongPush.vz > 20 && !r.strongPush.coverAfter, r);
     check('カバー: 遮蔽物越しに射線が通り、実際の弾も通り抜ける', r.shotInCover.clear && r.projIgnore && r.projPassed, r);
     check('カバー: 射撃の瞬間だけ通常の姿勢に戻り、そのあと低い姿勢に戻る', r.pop.timer > 0 && r.pop.pose < 0.5 && r.poseBack > 0.95, r);
     check('カバー: 離れると解け、アンカーを引き込み、遮蔽物が射線を塞ぐ', !r.away.active && !r.away.clear && r.away.badge !== 'COVER' && r.away.anchor === 0, r.away);
     check('カバー: タップで出る', r.tap.before && !r.tap.after, r.tap);
-    check('安定射撃: 下半身の向きは固定され、上半身だけで照準する', r.legLock.phase === 'ANCHORED' && Math.abs(r.legLock.turned) > 0.8 && Math.abs(r.legLock.rootYaw) < 1e-3 && Math.abs(r.legLock.torsoYaw - r.legLock.turned) < 0.02, r.legLock);
+    check('安定射撃: 下半身の向きは固定され、上半身だけで照準する。45度で止まる', r.legLock.phase === 'ANCHORED' && Math.abs(r.legLock.turned - Math.PI / 4) < 0.01 && Math.abs(r.legLock.rootYaw) < 1e-3 && Math.abs(r.legLock.torsoYaw - r.legLock.turned) < 0.02, r.legLock);
     check('安定射撃: 解除すると下半身が向きに追いつく', r.legFollow < 0.05, r);
     check('カバー: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -2112,8 +2113,8 @@ async function openPage(browser, opts = {}) {
     check('パラメータエディタ: 最小射程 > 最大射程は警告し、↺ で初期値に戻る', a.warn && a.minBack === 5, a);
     check('パラメータエディタ: 機体の動きの項目がすべて並び、前ブーストの速さを変えるとタップの前ブーストに効く', a.mechRows === a.mechKeys && a.tapSpeed === 28.5 && Math.abs(a.tapVel - 28.5) < 0.01 && a.closed, a);
     check('パラメータエディタ: 差分だけを端末に保存し、ボタンに変更数を出す', JSON.stringify(a.saved) === JSON.stringify({ weapons: { AR: { maxRange: 160, totalDamage: 250 } }, mech: { TAP_BOOST_SPEED: 28.5 }, texts: {} }) && /3/.test(a.btnLabel), a.saved);
-    check('パラメータエディタ: 書き出しは docs の表の形（変えた行だけ）と変更点の一覧', a.exportText.includes('| 最大射程（m） `maxRange` | 10 | 160 | 300 | 40 | 210 |') && a.exportText.includes('| 総ダメージ `totalDamage` | 500 | 250 | 300 | 400 | 500 |') && a.exportText.includes('| 前ブーストの速さ（m/秒） `TAP_BOOST_SPEED` | 28.5 |') && a.exportText.includes('- AR maxRange: 150 → 160') && !a.exportText.includes('minRange'), a.exportText);
-    check('パラメータエディタ: 読み込み直しても保存した値が効く', b.ar === 160 && b.dmg === 250 && b.tap === 28.5 && b.bl === 10 && /3/.test(b.btnLabel), b);
+    check('パラメータエディタ: 書き出しは docs の表の形（変えた行だけ）と変更点の一覧', a.exportText.includes('| 最大射程（m） `maxRange` | 25 | 160 | 300 | 40 | 210 |') && a.exportText.includes('| 総ダメージ `totalDamage` | 500 | 250 | 300 | 400 | 500 |') && a.exportText.includes('| 前ブーストの速さ（m/秒） `TAP_BOOST_SPEED` | 28.5 |') && a.exportText.includes('- AR maxRange: 150 → 160') && !a.exportText.includes('minRange'), a.exportText);
+    check('パラメータエディタ: 読み込み直しても保存した値が効く', b.ar === 160 && b.dmg === 250 && b.tap === 28.5 && b.bl === 25 && /3/.test(b.btnLabel), b);
     check('パラメータエディタ: 対人VS のあいだは docs の値で動き変更不可、終わると戻る', b.suspended.ar === 150 && b.suspended.tap === 27.5 && b.suspended.inputsDisabled && b.suspended.note && b.resumed.ar === 160 && b.resumed.tap === 28.5, b);
     check('パラメータエディタ: すべて初期値に戻すと docs の値になり、保存も空になる', b.reset.ar === 150 && b.reset.dmg === 200 && b.reset.tap === 27.5 && b.reset.saved === JSON.stringify({ weapons: {}, mech: {}, texts: {} }) && b.reset.export === '', b.reset);
     check('パラメータエディタ: ページ例外なし', errors.length === 0, errors);
@@ -5379,6 +5380,43 @@ const L = r.lock;
     check('とどめ: 前後左右とも、気を失って転がり（2回転以上）、床に入らず、勢いが残ったまま爆発して四散する', r.blow.length === 8 && r.blow.every((q) => q.dead && q.a > 720 && q.low > -0.05 && q.v > 5 && q.d > 18 && q.scatter), r);
     check('とどめ: 撃破から爆発までの時間は、崩れるときも転がるときも同じ（約2秒）', n >= 119 && n <= 121 && [...r.blow, r.half, r.late].every((q) => q.n === n) && !r.weak.dead && r.weak.scatter, r);
     check('とどめ: 衝撃は2倍（30 でも吹き飛ぶ）。途中のとどめでも転がる。再出撃で元に戻る。対人VS にも届く', r.half && r.half.dead && r.late.dead && r.late.v > 5 && r.back && JSON.stringify(r.net) === '[true,-17,true]' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 104. 安定射撃モードの上半身の旋回の限界（下半身の正面から上下左右45度）と、カバー中のサブターゲットへの射撃 ---
+  if (want('104')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, D = 180 / Math.PI, deg = (v) => Math.round(v * D * 10) / 10; renderer.render = () => {};
+      startMode('TEST', { seed: 41 }); __step(20); enemyAttackEnabled = false; autoFire = false; mech.hp = mech.maxHp = 1e6;
+      const es = enemies.filter((e) => e.alive && !e.mech && e.kind !== 'DRONE'), put = (e, az, d, h = 0) => { const x = mech.pos.x - Math.sin(az / D) * d, z = mech.pos.z - Math.cos(az / D) * d; e.homeX = x; e.homeZ = z; e.patrolR = 0; e.pos.set(x, h, z); e.vel.set(0, 0, 0); };
+      for (const e of enemies) if (!es.includes(e)) { e.alive = false; e.respawnTimer = 1e9; }      // ドローンは捕まえない
+      const away = () => es.forEach((e, i) => put(e, 180, 60 + i * 6));
+      const anchor = () => { mech.pos.set(60, 0, 60); mech.vel.set(0, 0, 0); mech.isGrounded = true; mech.yaw = 0; mech.pitch = 0; mech.aim.pendingYaw = mech.aim.pendingPitch = 0; resetLockState(null); lockSystem.manualUnlockCooldown = 999; exitStableBurstMode(mech); enterStableBurstMode(mech); };
+      const turn = (y, p, n = 60) => { for (let i = 0; i < n; i++) { queueMechCommand(mech, { type: 'AIM', dYaw: y, dPitch: p, reset: false }); input.active = true; __step(1); } input.active = false; };
+      away(); anchor(); turn(0.05, 0.05); out.lim = [deg(mech.yaw), deg(mech.pitch), mech.stableBurst.phase]; turn(-0.05, -0.05, 4); __step(10); out.back = deg(mech.yaw) < 40;      // 行き過ぎた分は溜まらず、戻せばすぐ戻る
+      turn(-0.05, -0.05); out.lim2 = [deg(mech.yaw), deg(mech.pitch)];
+      // ロックオン: 45度の中は追い、外へ回り込まれると外れて、向き直るまで捕まえ直さない
+      anchor(); const t = es[0]; put(t, 30, 25); lockSystem.lockedTarget = t; __step(20); out.track = [deg(mech.yaw), lockSystem.lockedTarget === t];
+      put(t, 47, 25); __step(3); out.edge = [deg(mech.yaw), lockSystem.lockedTarget === t, updateArmWeapon('RIGHT', { aimRemaining: 0, reloadTimer: 0, pendingReload: false, recoilTimer: 0, burstRemaining: 0, acquireTimer: 10, lockProgress: 1 }, t, 25, 0.016, mech).firing];
+      put(t, 60, 25); __step(3); out.lost = [Math.abs(mech.yaw) * D <= 45.01, Boolean(lockSystem.lockedTarget)];
+      lockSystem.manualUnlockCooldown = 0; put(t, 50, 25); __step(60); out.noCatch = Boolean(lockSystem.lockedTarget); put(t, 42, 25); __step(60); out.catch = lockSystem.lockedTarget === t;
+      queueMechCommand(mech, { type: 'TAP' }); __step(2); put(t, 120, 25); lockSystem.lockedTarget = t; __step(40); out.free = Math.abs(mech.yaw) * D > 90;      // 抜ければ自由に向ける
+      // フリックの取り消し: 限界で止まった分は戻しすぎない
+      anchor(); __step(30); mech.yaw = 40 / D; input.aimYaw = input.aimPitch = 0; lockSystem.freeLook = false; input.aimYaw = 20 / D; queueMechCommand(mech, { type: 'AIM', dYaw: 20 / D, dPitch: 0, reset: false }); __step(20); undoSwipeAim(); __step(60); out.undo = deg(mech.yaw);
+      // カバー中: 射線の通らないメインの代わりに、範囲内のサブターゲットを撃つ
+      away(); exitStableBurstMode(mech); const cov = obstacles.filter((o) => o.isWaistHigh)[0];
+      mech.vel.set(0, 0, 0); mech.yaw = 0; mech.pitch = 0; mech.pos.set(cov.x, 0, cov.z + cov.halfD + MECH_RADIUS + 0.05); mech.isGrounded = true; mech.state = 'IDLE'; mech.equippedArms.RIGHT = 'AR'; __step(20);
+      const [a, b] = es; put(a, 0, WEAPONS.AR.maxRange + 20); let sub = false;
+      for (const az of [-5, 5, -7, 7, -3, 3]) { for (const d of [30, 24, 40]) { put(b, az, d); shotPathCache.clear(); const sp = computeShotPath('RIGHT', WEAPONS.AR, b, mech); if (sp && sp.clear) { sub = true; break; } } if (sub) break; }
+      const px = b.pos.clone(), pa = a.pos.clone(); lockSystem.lockedTarget = a; for (let i = 0; i < 60; i++) { b.pos.copy(px); b.vel.set(0, 0, 0); a.pos.copy(pa); a.vel.set(0, 0, 0); __step(1); }
+      out.cover = [isCoverActive(mech), isStableBurstEngaged(mech), alertFire.active, sub, alertFire.arms.RIGHT.sub && alertFire.arms.RIGHT.target === b];
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('安定射撃: 上半身（視点）は下半身の正面から上下左右45度で止まり、行き過ぎた分は溜まらない', !r.err && r.lim.join() === '45,45,ANCHORED' && r.back && r.lim2.join() === '-45,-45' && Math.abs(r.undo - 40) < 1, r);
+    check('安定射撃: 45度の外へ回り込まれるとロックオンが外れ、撃たず、範囲に戻るまで捕まえない。抜ければ自由に向ける', !r.err && Math.abs(r.track[0] - 30) < 3 && r.track[1] && r.edge[0] === 45 && r.edge[1] && !r.edge[2] && r.lost[0] && !r.lost[1] && !r.noCatch && r.catch && r.free, r);
+    check('カバー: サブターゲットを撃てる（警戒射撃の範囲が出る）', !r.err && r.cover.join() === 'true,false,true,true,true', r);
+    check('旋回の限界とカバー: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

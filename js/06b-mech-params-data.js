@@ -51,6 +51,7 @@ const MECH_PARAMS = {
   STABLE_BURST_GROUND_DRAG: 14,
   STABLE_BURST_AIM_SPEED_MUL: 2,
   STABLE_BURST_SPREAD_MUL: 0.5,
+  STABLE_BURST_TURN_LIMIT: 45,
   BRACED_IMPACT_THRESHOLD: 25,
   COVER_CONTACT_MARGIN: 0.3,
   COVER_LOST_GRACE: 0.15,
@@ -85,6 +86,7 @@ const MECH_PARAMS = {
   SHIELD_REGEN_DELAY: 4,
   SHIELD_REGEN_TIME: 1.5,
   SHIELD_GUARD_ANGLE: 45,
+  SHIELD_GUARD_SIZE: 1.69,
   SHIELD_GUARD_CUT: 0.666,
   SHIELD_PULSE_RADIUS_MUL: 2,
   SHIELD_PULSE_DAMAGE: 100,
@@ -159,7 +161,8 @@ const MECH_PARAM_GROUPS = [
     { key: 'STABLE_BURST_GROUND_DRAG', label: '固定中の地面の抵抗（/秒）' },
     { key: 'STABLE_BURST_AIM_SPEED_MUL', label: '固定中の照準合わせの速さの倍率' },
     { key: 'STABLE_BURST_SPREAD_MUL', label: '固定中の弾のばらつきの倍率' },
-    { key: 'BRACED_IMPACT_THRESHOLD', label: '踏ん張りで無効にする衝撃（これ未満。カバーと共通）' }
+    { key: 'STABLE_BURST_TURN_LIMIT', label: '上半身が回る範囲（下半身の正面から上下左右の角度）' },
+    { key: 'BRACED_IMPACT_THRESHOLD', label: '踏ん張りで無効にする衝撃（これ未満）' }
   ] },
   { title: 'カバー', items: [
     { key: 'COVER_CONTACT_MARGIN', label: '遮蔽物に接触とみなす距離（m）' },
@@ -207,6 +210,7 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_REGEN_DELAY', label: '被弾してから回復が始まるまで（秒）' },
     { key: 'SHIELD_REGEN_TIME', label: '0 から全快するまで（秒）' },
     { key: 'SHIELD_GUARD_ANGLE', label: '安定射撃モード: 盾が効く範囲（正面から上下左右の角度）' },
+    { key: 'SHIELD_GUARD_SIZE', label: '安定射撃モード: 盾の大きさ（盾の球の半径。シールドの半径の何倍）' },
     { key: 'SHIELD_GUARD_CUT', label: '安定射撃モード: 盾が減らすダメージの割合' },
     { key: 'SHIELD_PULSE_RADIUS_MUL', label: '割れたときのパルスの半径（シールドの当たりの半径の何倍）' },
     { key: 'SHIELD_PULSE_DAMAGE', label: 'パルスのダメージ' },

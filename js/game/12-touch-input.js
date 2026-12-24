@@ -27,7 +27,7 @@ function enqueueSwipeDelta(dx, dy) {
     : THREE.MathUtils.clamp(
         Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) /
         Math.tan(THREE.MathUtils.degToRad(BASE_FOV * 0.5)),
-        0.85 - 0.45 * springCam.stableZoom,   // 安定射撃モードのズーム中は画角に合わせて細かく回せる
+        0.85,
         1.45
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;

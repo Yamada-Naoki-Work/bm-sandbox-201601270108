@@ -57,7 +57,7 @@ const BLAST_LIFT_MAX = 16.0;
 
 function liftMech(m, lift, impactForce = Infinity) {
   if (m.blow) return;   // 吹き飛んでいる途中は、その軌道のまま（11j-knockdown.js）
-  // 安定射撃モード・カバー中: 弱い衝撃（BRACED_IMPACT_THRESHOLD 未満）では浮かない。強い衝撃ではアンカーが外れて吹き飛ぶ
+  // 安定射撃モード: 弱い衝撃（BRACED_IMPACT_THRESHOLD 未満）では浮かない。強い衝撃ではアンカーが外れて吹き飛ぶ
   if (isBracedStance(m) && m.isGrounded) {
     if (resolveBracedImpact(m, impactForce) <= 0) {
       if (m.isLocal) kickSpringCamera(0, 0.4, 0);

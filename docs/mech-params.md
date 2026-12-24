@@ -90,7 +90,8 @@
 | 固定中の地面の抵抗（/秒） `STABLE_BURST_GROUND_DRAG` | 14 |
 | 固定中の照準合わせの速さの倍率 `STABLE_BURST_AIM_SPEED_MUL` | 2 |
 | 固定中の弾のばらつきの倍率 `STABLE_BURST_SPREAD_MUL` | 0.5 |
-| 踏ん張りで無効にする衝撃（これ未満。カバーと共通） `BRACED_IMPACT_THRESHOLD` | 25 |
+| 上半身が回る範囲（下半身の正面から上下左右の角度） `STABLE_BURST_TURN_LIMIT` | 45 |
+| 踏ん張りで無効にする衝撃（これ未満） `BRACED_IMPACT_THRESHOLD` | 25 |
 
 ## カバー
 
@@ -179,6 +180,7 @@
 | 被弾してから回復が始まるまで（秒） `SHIELD_REGEN_DELAY` | 4 |
 | 0 から全快するまで（秒） `SHIELD_REGEN_TIME` | 1.5 |
 | 安定射撃モード: 盾が効く範囲（正面から上下左右の角度） `SHIELD_GUARD_ANGLE` | 45 |
+| 安定射撃モード: 盾の大きさ（盾の球の半径。シールドの半径の何倍） `SHIELD_GUARD_SIZE` | 1.69 |
 | 安定射撃モード: 盾が減らすダメージの割合 `SHIELD_GUARD_CUT` | 0.666 |
 | 割れたときのパルスの半径（シールドの当たりの半径の何倍） `SHIELD_PULSE_RADIUS_MUL` | 2 |
 | パルスのダメージ `SHIELD_PULSE_DAMAGE` | 100 |
