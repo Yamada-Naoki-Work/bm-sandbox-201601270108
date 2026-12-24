@@ -99,6 +99,7 @@ function getViewerMotions(kind) {
   if (kind === 'DRONE') return VIEWER_DRONE_MOTIONS;
   if (kind === 'MECH') return VIEWER_ENEMY_MOTIONS;
   if (kind === 'DESIGN') return getDesignMotions();
+  if (kind === 'WEAPON') return getDesignWeaponMotions();
   return [...VIEWER_MESSIAH_MOTIONS, ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
 }
 function viewerMotionLabel(key) { return key.startsWith(VIEWER_CLIP_PREFIX) ? key.slice(VIEWER_CLIP_PREFIX.length) : tx(`viewer.m_${key.toLowerCase()}`); }
@@ -178,7 +179,7 @@ function setViewerModel(key) {
   disposeViewerRig();
   V.model = model;
   viewerEl('viewerModel').value = model.key;
-  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : buildMechRig(model.palette, model.style);
+  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : buildMechRig(model.palette, model.style);
   if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;
@@ -282,6 +283,7 @@ function bakeViewerClip() {
   const frames = [];
   applyViewerFrameData(V.rest);
   if (V.model.kind === 'DESIGN') return bakeDesignClip();
+  if (V.model.kind === 'WEAPON') return bakeDesignWeaponClip();
   V.rig.wreckFrom = null;
   V.rig.motionStash = null;
   if (V.motion.clip) {   // Blender の動きは、計算せずにそのまま当てる

@@ -94,6 +94,7 @@ js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD �
 js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。シオンの頼みに答える動きを見本に、判定の値を合わせる）
 js/game/16f-fire-lesson.js  射撃の練習（試作。指の癖の調整の続き。ロックオン・射程・射線・被弾の4場面）
 js/game/16g-viewer-design-model.js ビューワーで見る設計中のモデル（新 IRONCLAD。装甲つき・仮の武器つき・内部フレーム。試合の機体には使っていない）
+js/game/16i-design-weapons.js 設計中の武器のモデル（M-42。前腕のマウントに付ける。ビューワーと操作テストだけ）
 js/game/16h-control-test.js 操作テスト（ビューワーのモデルをアリーナで操作。壊れないダミー・設計中のモデルの姿勢づくり）
 assets/models/*.js          設計中のモデルのデータ（造形のスクリプトから書き出したもの。手で直さない。選んだときに読み込む）
 js/game/17-main-loop.js     メインループ（固定ステップ 1/60秒）・起動

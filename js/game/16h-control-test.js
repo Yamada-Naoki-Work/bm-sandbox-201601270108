@@ -27,7 +27,7 @@ const DUMMY_LAYOUT = [
 const DUMMY_HP = 1000;
 
 // ---------------------------------------------------------------- 始める・終わる
-function canControlTest(model) { return Boolean(model) && model.kind !== 'DRONE'; }
+function canControlTest(model) { return Boolean(model) && model.kind !== 'DRONE' && model.kind !== 'WEAPON'; }
 function startControlTest(model = modelViewer.model) {
   const C = controlTest;
   if (C.active || !canControlTest(model) || netMatch.active || fingerTune.active || fireLesson.active) return false;
@@ -183,7 +183,7 @@ function buildControlTestBody(model) {
   for (const c of ['front', 'up', 'down', 'run', 'land', 'brake', 'kneel']) clips[c] = [base, ...meta.clips[c].map(load)];
   clips.brakeR = clips.brake.map(flip);
   const B = controlTest.body = { rig, names, base, clips, node: rig.node, cur: { p: base.p.clone(), q: Object.fromEntries(names.map((n) => [n, base.q[n].clone()])) },
-    k: { aim: 0, glide: 0, cover: 0, land: 0, front: 0, brake: 0, air: 0, lean: 0 }, elev: 0, soles: [], aimAxis: {}, tip: {}, blades: {} };
+    k: { aim: 0, glide: 0, cover: 0, land: 0, front: 0, brake: 0, air: 0, lean: 0 }, elev: 0, soles: [], aimAxis: {}, tip: {}, blades: {}, guns: { l: {}, r: {} } };
   // 足の裏の点（低いほうの頂点から、8方向の端を拾う）。床に合わせるのに使う
   poseDesignBody(base);
   rig.root.updateMatrixWorld(true);
@@ -214,6 +214,10 @@ function buildControlTestBody(model) {
     const far = pts.filter((p) => p.dot(ax) > best - 0.02), top = far.reduce((q, p) => (q.y > p.y ? q : p), far[0]);
     for (const p of far) if (p.distanceTo(top) < 0.12) { sum.add(p); n++; }
     B.tip[s] = sum.multiplyScalar(1 / Math.max(1, n));
+  }
+  // 設計した武器のモデル（腕の先を調べたあとで付ける）
+  if (model.equip) for (const s of ['l', 'r']) for (const k of Object.keys(DESIGN_WEAPONS)) {
+    if (ARM_WEAPON_POOLS[s === 'l' ? 'LEFT' : 'RIGHT'].includes(k)) B.guns[s][k] = attachDesignWeapon(k, B.node['lowerarm_' + s], s);
   }
   B.hiddenRig = null;
   applyControlTestSize();
@@ -301,11 +305,13 @@ function updateControlTestBody(dt) {
 
   // ---- 上半身: 狙う高さで front / up / down を混ぜる
   const shY = m.pos.y + 2.7 * S;
-  let elev = -m.pitch;
+  let elev = -m.pitch, aimDist = 60;
   _ct.v3.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   if (tgt && tgt.alive) {
     const c = getEnemyCoreCenter(tgt);
-    _ct.v3.set(c.x - m.pos.x, c.y - shY, c.z - m.pos.z).normalize();
+    _ct.v3.set(c.x - m.pos.x, c.y - shY, c.z - m.pos.z);
+    aimDist = Math.max(8, _ct.v3.length());
+    _ct.v3.normalize();
     elev = Math.asin(THREE.MathUtils.clamp(_ct.v3.y, -1, 1));
   } else _ct.v3.set(-Math.sin(m.yaw) * Math.cos(elev), Math.sin(elev), -Math.cos(m.yaw) * Math.cos(elev));
   const aimDir = B.aimDir || (B.aimDir = _ct.v3.clone());
@@ -343,7 +349,14 @@ function updateControlTestBody(dt) {
     if (aim < 0.01) continue;
     const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s];
     const kick = Math.min(0.5, rec * 0.22) + (swing > 0 ? Math.sin((1 - swing / 0.34) * Math.PI) * 1.1 : 0);
-    _ct.v.copy(aimDir).applyAxisAngle(_ct.v2.set(Math.cos(m.yaw), 0, -Math.sin(m.yaw)), kick);
+    _ct.v.copy(aimDir);
+    const gun = B.guns[s][m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']];
+    if (gun) {   // 武器は腕の下にずれて付くので、銃口から的へ向ける
+      _ct.v.multiplyScalar(aimDist);
+      _ct.v.x += m.pos.x; _ct.v.y += shY; _ct.v.z += m.pos.z;
+      _ct.v.sub(arm.localToWorld(_ct.v2.copy(gun.muzzle))).normalize();
+    }
+    _ct.v.applyAxisAngle(_ct.v2.set(Math.cos(m.yaw), 0, -Math.sin(m.yaw)), kick);
     _ct.v2.copy(B.aimAxis[s]).applyQuaternion(arm.getWorldQuaternion(_ct.q));
     _ct.q2.identity().slerp(_ct.q3.setFromUnitVectors(_ct.v2.normalize(), _ct.v.normalize()), aim);
     // 肩の関節で回す（世界の回転を、親の向きに直して掛ける）
@@ -375,8 +388,21 @@ function updateControlTestBody(dt) {
 
   // 弾の出る位置（09-player-camera.js の getArmMuzzleWorldPos）
   C.muzzle = C.muzzle || { LEFT: new THREE.Vector3(), RIGHT: new THREE.Vector3() };
-  B.node.lowerarm_l.localToWorld(C.muzzle.LEFT.copy(B.tip.l));
-  B.node.lowerarm_r.localToWorld(C.muzzle.RIGHT.copy(B.tip.r));
+  for (const [s, key, rec] of [['l', 'LEFT', m.leftRecoil], ['r', 'RIGHT', m.rightRecoil]]) {
+    const g = syncControlTestGun(B, s, m.equippedArms[key], rec, dt);
+    B.node['lowerarm_' + s].localToWorld(C.muzzle[key].copy(g ? g.muzzle : B.tip[s]));   // 武器のモデルがあれば銃口、無ければ腕の先
+  }
+}
+// 装備中の武器のモデルだけを出し、撃つたびに後ろへ下げる
+function syncControlTestGun(B, s, weaponKey, recoil, dt) {
+  for (const g of Object.values(B.guns[s])) {
+    g.mesh.visible = g.key === weaponKey;
+    g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
+    if (g.mesh.visible && recoil > g.seen + 1e-4) g.kick = 1;
+    g.seen = recoil;
+    kickDesignWeapon(g);
+  }
+  return B.guns[s][weaponKey] || null;
 }
 // 固定ステップごと（14-simulation.js の updateSimulation の最後）。自機は撃破されない
 function updateControlTest() {

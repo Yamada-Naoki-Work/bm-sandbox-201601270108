@@ -13,7 +13,9 @@
 const DESIGN_MODEL_FILE = 'ironclad-05';
 // parts: 出す部品の種類（0=装甲 1=内部フレーム 2=仮の武器 3=パイロット）
 const DESIGN_MODELS = [
-  { key: 'DESIGN_IRONCLAD', parts: [0, 1, 3], label: () => tx('viewer.model_design') },
+  // equip: 操作テストで、装備中の武器のモデル（16i-design-weapons.js）を前腕に付ける。show: ビューワーで付けて見せる武器
+  { key: 'DESIGN_IRONCLAD', parts: [0, 1, 3], equip: true, label: () => tx('viewer.model_design') },
+  { key: 'DESIGN_IRONCLAD_AR', parts: [0, 1, 3], equip: true, show: 'AR', label: () => tx('viewer.model_design_ar') },
   { key: 'DESIGN_IRONCLAD_ARMED', parts: [0, 1, 2, 3], label: () => tx('viewer.model_design_armed') },
   { key: 'DESIGN_FRAME', parts: [1, 3], label: () => tx('viewer.model_design_frame') }
 ];
@@ -25,7 +27,7 @@ const DESIGN_JOINTS = ['root', 'pelvis', 'spine_lower', 'spine_01', 'neck', 'hea
 // ポーズ（設計で当たりを確かめた姿勢）。基本姿勢から動いて、止まって、戻る
 const DESIGN_POSES = ['idle', 'front', 'down', 'up', 'run', 'walk', 'land', 'brake', 'kneel', 'step', 'point', 'look', 'wave'];
 const DESIGN_TIME = { wait: 0.2, move: 0.6, anchor: 0.25, hold: 1.2 };
-const designModel = { data: null, loading: null };
+const designModel = { data: null, weapons: {}, loading: null };
 
 // ---------------------------------------------------------------- 読み込み
 function loadDesignModelFile() {
@@ -40,8 +42,10 @@ function loadDesignModelFile() {
     document.head.appendChild(sc);
   });
   const up = document.getElementById('bm-game-bundle') ? '../' : '';   // dist/ の単一HTML版は、1つ上のフォルダの assets/ を読む
-  D.loading = read(`${up}assets/models/${DESIGN_MODEL_FILE}.js`)
+  const path = (f) => `${up}assets/models/${f}.js`;
+  D.loading = Promise.all([DESIGN_MODEL_FILE, ...Object.values(DESIGN_WEAPONS).map((w) => w.file)].map((f) => read(path(f))))
     .then(() => {
+      for (const [k, w] of Object.entries(DESIGN_WEAPONS)) D.weapons[k] = readDesignWeapon(w.file);
       const f = window.BM_MODEL_FILES[DESIGN_MODEL_FILE], s = atob(f.bin), b = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
       delete window.BM_MODEL_FILES[DESIGN_MODEL_FILE];
@@ -51,11 +55,11 @@ function loadDesignModelFile() {
   return D.loading;
 }
 function getViewerDesignModels() {
-  return DESIGN_MODELS.map((m) => ({ key: m.key, group: 'design', kind: 'DESIGN', label: m.label(), parts: m.parts, ...DESIGN_VIEW }));
+  return DESIGN_MODELS.map((m) => ({ key: m.key, group: 'design', kind: 'DESIGN', label: m.label(), parts: m.parts, equip: m.equip, show: m.show, ...DESIGN_VIEW })).concat(getViewerDesignWeapons());
 }
 // まだ読み込んでいなければ読み込んでから選び直す（true: いまは切り替えない）
 function deferDesignModel(model) {
-  if (model.kind !== 'DESIGN' || designModel.data) return false;
+  if ((model.kind !== 'DESIGN' && model.kind !== 'WEAPON') || designModel.data) return false;
   showViewerMsg(tx('viewer.design_loading'));
   loadDesignModelFile().then(() => {
     if (modelViewer.open && viewerEl('viewerModel').value === model.key) { setViewerModel(model.key); showViewerMsg(tx('viewer.design_loaded')); }
@@ -114,6 +118,7 @@ function buildDesignRig(model) {
     if (m.l) { mesh.frustumCulled = false; root.add(mesh); links[m.l[0]].ends[m.l[1]] = mesh; } else node[m.n].add(mesh);
   }
   for (const s of ['l', 'r']) node['heel_claw_' + s].visible = false;
+  if (model.show && !controlTest.starting) for (const s of ['l', 'r']) attachDesignWeapon(model.show, node['lowerarm_' + s], s).mesh.userData.viewerSkip = true;
   scene.add(root);   // ほかの機体と同じく、作った時点ではゲームの場面に入れる
   const rig = { root, node, links, jointNames: DESIGN_JOINTS, design: true };
   poseDesignRig(rig, meta.base, meta.base, 0, 0, 0);

@@ -3687,7 +3687,7 @@ async function openPage(browser, opts = {}) {
           setViewerMotion(mo.key); out.count++;
           const c = V.clip, nan = c.some((a) => a.some((v) => !Number.isFinite(v)));
           const moves = c.some((a) => a.slice(0, V.nodes.length * 10).some((v, i) => Math.abs(v - c[0][i]) > 0.02));
-          if (nan || (!['IDLE', 'D_BASE'].includes(mo.key) && !moves) || viewerMotionLabel(mo.key).startsWith('viewer.')) out.bad.push([md.key, mo.key, nan, moves]);
+          if (nan || (!['IDLE', 'D_BASE', 'W_STILL'].includes(mo.key) && !moves) || viewerMotionLabel(mo.key).startsWith('viewer.')) out.bad.push([md.key, mo.key, nan, moves]);
           if (md.kind !== 'DESIGN') continue;
           // ポーズの途中でも、ばね・人工筋肉の伸び縮みが無理のない範囲・足が床から離れすぎず、もぐらない（走る・歩く・踏み込みは片足が浮く）
           for (const q of [0.12, 0.2, 0.5]) {
@@ -4327,13 +4327,26 @@ const L = r.lock;
           q.anchor = mech.stableBurst.phase + B.node.heel_claw_l.visible; q.floor.push(low());
           q.floor = q.floor.map((v) => +v.toFixed(3));
           q.muzzle = getArmMuzzleWorldPos('RIGHT').distanceTo(mech.pos) < 3;
+          if (B.guns.r.AR) {
+            // 武器のモデル: 装備中のものだけが出て、銃口から弾が出る・銃が的を向く・撃つと下がる・換装で切り替わる
+            const g = B.guns.r.AR, l = B.guns.l.AR, vis = () => [l.mesh.visible, g.mesh.visible].join();
+            queueMechCommand(mech, { type: 'TAP', x: 0, y: 0 }); __step(30);
+            mech.pos.set(e.pos.x, e.pos.y, e.pos.z + 22); mech.vel.set(0, 0, 0); resetLockState(e);
+            queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); __step(3);
+            q.gun = [vis()]; let kick = 0; for (let i = 0; i < 180; i++) { __step(1); kick = Math.max(kick, g.mesh.position.distanceTo(g.home)); }
+            const mz = B.node.lowerarm_r.localToWorld(g.muzzle.clone()), dir = g.back.clone().negate().applyQuaternion(B.node.lowerarm_r.getWorldQuaternion(new THREE.Quaternion()));
+            q.gunDir = +dir.angleTo(getEnemyCoreCenter(e).sub(mz)).toFixed(3); q.gunMuzzle = +mz.distanceTo(getArmMuzzleWorldPos('RIGHT')).toFixed(3); q.kick = +kick.toFixed(3);
+            queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'SG' }); __step(3); q.gun.push(vis());
+            queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); __step(3);
+          }
           $('controlTestSizeBtn').click(); __step(2); q.real = B.rig.root.scale.x === 1 && C.camMul > 1; $('controlTestSizeBtn').click();
         }
         $('controlTestQuitBtn').click(); __step(2);
         q.back = modelViewer.open && modelViewer.model.key === key && !C.active && !C.body && env() === before;
         return q;
       };
-      out.a = run('DESIGN_IRONCLAD_ARMED'); out.b = run('DESIGN_FRAME'); out.c = run('RIVAL_VANGUARD');
+      out.a = run('DESIGN_IRONCLAD_ARMED'); out.b = run('DESIGN_FRAME'); out.c = run('RIVAL_VANGUARD'); out.d = run('DESIGN_IRONCLAD_AR');
+      setViewerModel('DESIGN_WEAPON_AR'); out.weapon = $('viewerTestBtn').disabled;
       // 途中でほかのモードへ移っても片づく
       setViewerModel('DESIGN_IRONCLAD'); $('viewerTestBtn').click(); __step(5); startMode('MODE_120'); __step(5);
       out.other = !C.active && !enemies.some((e) => e.dummy) && !document.body.classList.contains('control-test');
@@ -4341,8 +4354,9 @@ const L = r.lock;
     });
     const ok = (q) => q.on && q.n === 5 && q.bar === 'flex' && q.dummy && q.shots > 0 && q.moves && q.fly && q.back;
     const pose = (q) => q.design && q.aim < 0.12 && q.floor.every((v, i) => Math.abs(v) < (i === 1 ? 0.12 : 0.04)) && q.slide === 'SLIDE' && q.anchor === 'ANCHOREDtrue' && q.muzzle && q.real;
-    check('操作テスト: アリーナに壊れないダミー5つ（動く・浮くものあり）が出て、撃てる。戻ると元の設定のままビューワーが開く', ok(r.a) && ok(r.b) && ok(r.c) && !r.c.design && r.drone, r);
-    check('操作テスト: 設計中のモデルは腕が的を向き、足が床に着き、アンカーが出て、大きさを切り替えられる', pose(r.a) && pose(r.b), r);
+    check('操作テスト: アリーナに壊れないダミー5つ（動く・浮くものあり）が出て、撃てる。戻ると元の設定のままビューワーが開く', ok(r.a) && ok(r.b) && ok(r.c) && ok(r.d) && !r.c.design && r.drone && r.weapon, r);
+    check('操作テスト: 装備中の武器のモデル（AR）だけが前腕に付き、銃口が的を向いて弾がそこから出る。撃つと下がり、換装で切り替わる', r.d.gun && r.d.gun.join('|') === 'false,true|true,false' && r.d.gunDir < 0.12 && r.d.gunMuzzle < 0.01 && r.d.kick > 0.03 && !r.a.gun, r.d);
+    check('操作テスト: 設計中のモデルは腕が的を向き、足が床に着き、アンカーが出て、大きさを切り替えられる', pose(r.a) && pose(r.b) && pose(r.d), r);
     check('操作テスト: ほかのモードを始めると片づく・ページ例外なし', r.other && errors.length === 0, { r, errors });
     await ctx.close();
   }

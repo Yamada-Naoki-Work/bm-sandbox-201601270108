@@ -610,6 +610,11 @@
 | viewer.group_messiah | メサイア | Messiah |
 | viewer.group_design | 設計中（まだ試合では使わない） | In design (not in battle yet) |
 | viewer.model_design | 新 IRONCLAD | New IRONCLAD |
+| viewer.model_design_ar | 新 IRONCLAD＋M-42 | New IRONCLAD + M-42 |
+| viewer.model_weapon_ar | 武器 M-42（AR） | Weapon M-42 (AR) |
+| viewer.b_weapon | 武器 | Weapon |
+| viewer.m_w_still | 置いて見る | Still |
+| viewer.m_w_fire | 3点バースト | 3-round burst |
 | viewer.model_design_armed | 新 IRONCLAD（仮の武器つき） | New IRONCLAD (placeholder weapons) |
 | viewer.model_design_frame | 新 IRONCLAD 内部フレーム | New IRONCLAD inner frame |
 | viewer.design_loading | モデルを読み込んでいます（約2MB） | Loading the model (about 2 MB) |

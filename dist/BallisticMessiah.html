@@ -3711,7 +3711,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00308.20261224_10-52-08</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00309.20261224_11-57-23</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4440,6 +4440,7 @@ const BM_TEXTS = {
     'viewer.b_upperarm_r': '右腕',
     'viewer.b_upperarm_twist_l': '左上腕のひねり',
     'viewer.b_upperarm_twist_r': '右上腕のひねり',
+    'viewer.b_weapon': '武器',
     'viewer.b_wing_l': '左翼',
     'viewer.b_wing_r': '右翼',
     'viewer.bg_bright': '背景: 明るい',
@@ -4533,6 +4534,8 @@ const BM_TEXTS = {
     'viewer.m_stable_burst': '安定射撃',
     'viewer.m_step_up': '段差を上る',
     'viewer.m_turn': '旋回',
+    'viewer.m_w_fire': '3点バースト',
+    'viewer.m_w_still': '置いて見る',
     'viewer.m_walk': '歩行',
     'viewer.m_wreck_l': '撃破（左膝）',
     'viewer.m_wreck_r': '撃破（右膝）',
@@ -4541,12 +4544,14 @@ const BM_TEXTS = {
     'viewer.mode_rot': '回転',
     'viewer.model': 'モデル',
     'viewer.model_design': '新 IRONCLAD',
+    'viewer.model_design_ar': '新 IRONCLAD＋M-42',
     'viewer.model_design_armed': '新 IRONCLAD（仮の武器つき）',
     'viewer.model_design_frame': '新 IRONCLAD 内部フレーム',
     'viewer.model_drone': 'ドローン',
     'viewer.model_ironclad': '自機 TA-17 雷電型',
     'viewer.model_rival': 'ライバル機 {style}',
     'viewer.model_vanguard': '自機 VANGUARD',
+    'viewer.model_weapon_ar': '武器 M-42（AR）',
     'viewer.motion': 'モーション',
     'viewer.move': '移動',
     'viewer.next': '1コマ ▶',
@@ -5201,6 +5206,7 @@ const BM_TEXTS = {
     'viewer.b_upperarm_r': 'R arm',
     'viewer.b_upperarm_twist_l': 'L arm twist',
     'viewer.b_upperarm_twist_r': 'R arm twist',
+    'viewer.b_weapon': 'Weapon',
     'viewer.b_wing_l': 'L wing',
     'viewer.b_wing_r': 'R wing',
     'viewer.bg_bright': 'Backdrop: bright',
@@ -5294,6 +5300,8 @@ const BM_TEXTS = {
     'viewer.m_stable_burst': 'Stable burst',
     'viewer.m_step_up': 'Step up',
     'viewer.m_turn': 'Turn',
+    'viewer.m_w_fire': '3-round burst',
+    'viewer.m_w_still': 'Still',
     'viewer.m_walk': 'Walk',
     'viewer.m_wreck_l': 'Destroyed (left knee)',
     'viewer.m_wreck_r': 'Destroyed (right knee)',
@@ -5302,12 +5310,14 @@ const BM_TEXTS = {
     'viewer.mode_rot': 'Rotate',
     'viewer.model': 'Model',
     'viewer.model_design': 'New IRONCLAD',
+    'viewer.model_design_ar': 'New IRONCLAD + M-42',
     'viewer.model_design_armed': 'New IRONCLAD (placeholder weapons)',
     'viewer.model_design_frame': 'New IRONCLAD inner frame',
     'viewer.model_drone': 'Drone',
     'viewer.model_ironclad': 'Player TA-17 Raiden',
     'viewer.model_rival': 'Rival {style}',
     'viewer.model_vanguard': 'Player VANGUARD',
+    'viewer.model_weapon_ar': 'Weapon M-42 (AR)',
     'viewer.motion': 'Motion',
     'viewer.move': 'moved',
     'viewer.next': 'Frame ▶',
@@ -5354,7 +5364,7 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.size_fit', 'ctest.size_real', 'ctest.start', 'ctest.dummy']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
@@ -39898,6 +39908,7 @@ function getViewerMotions(kind) {
   if (kind === 'DRONE') return VIEWER_DRONE_MOTIONS;
   if (kind === 'MECH') return VIEWER_ENEMY_MOTIONS;
   if (kind === 'DESIGN') return getDesignMotions();
+  if (kind === 'WEAPON') return getDesignWeaponMotions();
   return [...VIEWER_MESSIAH_MOTIONS, ...[...rigMotions.clips.values()].map((c) => ({ key: VIEWER_CLIP_PREFIX + c.name, clip: c, dur: c.frames / c.fps }))];
 }
 function viewerMotionLabel(key) { return key.startsWith(VIEWER_CLIP_PREFIX) ? key.slice(VIEWER_CLIP_PREFIX.length) : tx(`viewer.m_${key.toLowerCase()}`); }
@@ -39977,7 +39988,7 @@ function setViewerModel(key) {
   disposeViewerRig();
   V.model = model;
   viewerEl('viewerModel').value = model.key;
-  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : buildMechRig(model.palette, model.style);
+  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : buildMechRig(model.palette, model.style);
   if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;
@@ -40081,6 +40092,7 @@ function bakeViewerClip() {
   const frames = [];
   applyViewerFrameData(V.rest);
   if (V.model.kind === 'DESIGN') return bakeDesignClip();
+  if (V.model.kind === 'WEAPON') return bakeDesignWeaponClip();
   V.rig.wreckFrom = null;
   V.rig.motionStash = null;
   if (V.motion.clip) {   // Blender の動きは、計算せずにそのまま当てる
@@ -40764,7 +40776,9 @@ function showViewerMsg(text) {
 const DESIGN_MODEL_FILE = 'ironclad-05';
 // parts: 出す部品の種類（0=装甲 1=内部フレーム 2=仮の武器 3=パイロット）
 const DESIGN_MODELS = [
-  { key: 'DESIGN_IRONCLAD', parts: [0, 1, 3], label: () => tx('viewer.model_design') },
+  // equip: 操作テストで、装備中の武器のモデル（16i-design-weapons.js）を前腕に付ける。show: ビューワーで付けて見せる武器
+  { key: 'DESIGN_IRONCLAD', parts: [0, 1, 3], equip: true, label: () => tx('viewer.model_design') },
+  { key: 'DESIGN_IRONCLAD_AR', parts: [0, 1, 3], equip: true, show: 'AR', label: () => tx('viewer.model_design_ar') },
   { key: 'DESIGN_IRONCLAD_ARMED', parts: [0, 1, 2, 3], label: () => tx('viewer.model_design_armed') },
   { key: 'DESIGN_FRAME', parts: [1, 3], label: () => tx('viewer.model_design_frame') }
 ];
@@ -40776,7 +40790,7 @@ const DESIGN_JOINTS = ['root', 'pelvis', 'spine_lower', 'spine_01', 'neck', 'hea
 // ポーズ（設計で当たりを確かめた姿勢）。基本姿勢から動いて、止まって、戻る
 const DESIGN_POSES = ['idle', 'front', 'down', 'up', 'run', 'walk', 'land', 'brake', 'kneel', 'step', 'point', 'look', 'wave'];
 const DESIGN_TIME = { wait: 0.2, move: 0.6, anchor: 0.25, hold: 1.2 };
-const designModel = { data: null, loading: null };
+const designModel = { data: null, weapons: {}, loading: null };
 
 // ---------------------------------------------------------------- 読み込み
 function loadDesignModelFile() {
@@ -40791,8 +40805,10 @@ function loadDesignModelFile() {
     document.head.appendChild(sc);
   });
   const up = document.getElementById('bm-game-bundle') ? '../' : '';   // dist/ の単一HTML版は、1つ上のフォルダの assets/ を読む
-  D.loading = read(`${up}assets/models/${DESIGN_MODEL_FILE}.js`)
+  const path = (f) => `${up}assets/models/${f}.js`;
+  D.loading = Promise.all([DESIGN_MODEL_FILE, ...Object.values(DESIGN_WEAPONS).map((w) => w.file)].map((f) => read(path(f))))
     .then(() => {
+      for (const [k, w] of Object.entries(DESIGN_WEAPONS)) D.weapons[k] = readDesignWeapon(w.file);
       const f = window.BM_MODEL_FILES[DESIGN_MODEL_FILE], s = atob(f.bin), b = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
       delete window.BM_MODEL_FILES[DESIGN_MODEL_FILE];
@@ -40802,11 +40818,11 @@ function loadDesignModelFile() {
   return D.loading;
 }
 function getViewerDesignModels() {
-  return DESIGN_MODELS.map((m) => ({ key: m.key, group: 'design', kind: 'DESIGN', label: m.label(), parts: m.parts, ...DESIGN_VIEW }));
+  return DESIGN_MODELS.map((m) => ({ key: m.key, group: 'design', kind: 'DESIGN', label: m.label(), parts: m.parts, equip: m.equip, show: m.show, ...DESIGN_VIEW })).concat(getViewerDesignWeapons());
 }
 // まだ読み込んでいなければ読み込んでから選び直す（true: いまは切り替えない）
 function deferDesignModel(model) {
-  if (model.kind !== 'DESIGN' || designModel.data) return false;
+  if ((model.kind !== 'DESIGN' && model.kind !== 'WEAPON') || designModel.data) return false;
   showViewerMsg(tx('viewer.design_loading'));
   loadDesignModelFile().then(() => {
     if (modelViewer.open && viewerEl('viewerModel').value === model.key) { setViewerModel(model.key); showViewerMsg(tx('viewer.design_loaded')); }
@@ -40865,6 +40881,7 @@ function buildDesignRig(model) {
     if (m.l) { mesh.frustumCulled = false; root.add(mesh); links[m.l[0]].ends[m.l[1]] = mesh; } else node[m.n].add(mesh);
   }
   for (const s of ['l', 'r']) node['heel_claw_' + s].visible = false;
+  if (model.show && !controlTest.starting) for (const s of ['l', 'r']) attachDesignWeapon(model.show, node['lowerarm_' + s], s).mesh.userData.viewerSkip = true;
   scene.add(root);   // ほかの機体と同じく、作った時点ではゲームの場面に入れる
   const rig = { root, node, links, jointNames: DESIGN_JOINTS, design: true };
   poseDesignRig(rig, meta.base, meta.base, 0, 0, 0);
@@ -40935,6 +40952,92 @@ function updateDesignLinks(rig) {
       m.scale.set(1, k.s ? len / k.L : 1, 1);
     });
   }
+}
+
+// ============================================================================
+// 16i-design-weapons.js
+// 設計中の武器のモデル。前腕の共通マウントに付ける（見た目だけ。武器の数値は docs/weapons.md のまま）
+//  - データは assets/models/weapon-*.js（武器モデルスレの pack_*.py が書き出す）。設計中の機体と一緒に、選んだときだけ読み込む
+//  - 座標: x=幅、y=上（マウントの面が 0、弾倉は −）、z=前が −、実寸 m。前腕への付き方 slots は左腕の値で、右腕は左右を反転する
+//  - 1つの腕に出すのは、いま装備している武器だけ（前腕の下のマウント）。モデルがまだ無い武器では何も出さず、弾は腕の先から出る
+//  - 武器を足すとき: データを置いて DESIGN_WEAPONS に1行足す
+// 主な定義: DESIGN_WEAPONS, readDesignWeapon, buildDesignWeapon, attachDesignWeapon, buildDesignWeaponRig, getDesignWeaponMotions, bakeDesignWeaponClip
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
+  AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') }
+};
+// 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
+const DESIGN_WEAPON_COLORS = [0x8a9389, 0x6a736f, 0x444a50, 0x555c63, 0xa9b0b6, 0x121417];
+const WEAPON_KICK_BACK = 0.055;   // 1発ごとに後ろへ下がる量（m、実寸）
+const WEAPON_KICK_RATE = 22;      // 戻る速さ（1/秒）
+
+function readDesignWeapon(file) {
+  const f = window.BM_MODEL_FILES[file], s = atob(f.bin), b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
+  delete window.BM_MODEL_FILES[file];
+  return { meta: f.meta, buf: b.buffer };
+}
+function buildDesignWeapon(key) {
+  const { meta, buf } = designModel.weapons[key], n = meta.nv;
+  const src = new Int16Array(buf, 0, n * 3), ca = new Uint8Array(buf, n * 6, n * 2), pos = new Float32Array(n * 3), col = new Uint8Array(n * 3);
+  const rgb = DESIGN_WEAPON_COLORS.map((h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255]);
+  for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
+    pos[i * 3 + j] = src[i * 3 + j] * meta.scale;
+    col[i * 3 + j] = rgb[ca[i * 2]][j] * (0.2 + 0.8 * ca[i * 2 + 1] / 255);   // 奥まった所を暗く（焼き込み済みの陰）
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(buf, n * 8, meta.ni), 1));
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.5, metalness: 0.3 }));
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.name = 'weapon_' + key.toLowerCase();
+  return mesh;
+}
+// 前腕（arm = lowerarm_l / lowerarm_r の関節）に付ける。戻り値の muzzle・back は前腕の座標
+function attachDesignWeapon(key, arm, side) {
+  const { meta } = designModel.weapons[key], S = meta.slots[DESIGN_WEAPONS[key].slot].map((v) => new THREE.Vector3(...v));
+  const M = new THREE.Matrix4().makeBasis(S[0], S[1], S[2]).setPosition(S[3]);
+  if (side === 'r') M.premultiply(new THREE.Matrix4().makeScale(-1, 1, 1));
+  const mesh = buildDesignWeapon(key);
+  M.decompose(mesh.position, mesh.quaternion, mesh.scale);
+  arm.add(mesh);
+  return { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0 };
+}
+function kickDesignWeapon(w) { w.mesh.position.copy(w.home).addScaledVector(w.back, WEAPON_KICK_BACK * w.kick); }
+
+// ---------------------------------------------------------------- モデル・モーションビューワーで、武器だけを見る
+function getViewerDesignWeapons() {
+  return Object.entries(DESIGN_WEAPONS).map(([k, w]) => ({ key: 'DESIGN_WEAPON_' + k, group: 'design', kind: 'WEAPON', weapon: k, label: w.label(), size: 1.75, focusY: 1.2 }));
+}
+function buildDesignWeaponRig(model) {
+  const root = new THREE.Group(), gun = new THREE.Group();
+  root.name = 'root';
+  gun.name = 'weapon';
+  gun.position.set(0, 1.35, 0.89);   // 見やすい高さへ。長さの真ん中を中心に
+  root.userData.tip = [0, 2, 0];
+  gun.userData.tip = [0, 0, -1];
+  gun.add(buildDesignWeapon(model.weapon));
+  root.add(gun);
+  scene.add(root);
+  return { root, gun, jointNames: ['root', 'weapon'] };
+}
+function getDesignWeaponMotions() { return [{ key: 'W_STILL', dur: 1.0 }, { key: 'W_FIRE', dur: 1.0, fire: true }]; }
+function bakeDesignWeaponClip() {
+  const V = modelViewer, w = WEAPONS[V.model.weapon], frames = [], z = V.rig.gun.position.z;
+  let kick = 0, shot = 0;
+  for (let i = 0, n = Math.round(V.motion.dur * VIEWER_FPS); i < n; i++) {
+    const t = i / VIEWER_FPS;
+    kick *= Math.exp(-WEAPON_KICK_RATE / VIEWER_FPS);
+    if (V.motion.fire && shot < w.burstCount && t >= 0.2 + shot * w.burstInterval) { kick = 1; shot++; }
+    V.rig.gun.position.z = z + WEAPON_KICK_BACK * kick;
+    frames.push(captureViewerFrame());
+  }
+  V.rig.gun.position.z = z;
+  return frames;
 }
 
 // ============================================================================
@@ -42046,7 +42149,7 @@ const DUMMY_LAYOUT = [
 const DUMMY_HP = 1000;
 
 // ---------------------------------------------------------------- 始める・終わる
-function canControlTest(model) { return Boolean(model) && model.kind !== 'DRONE'; }
+function canControlTest(model) { return Boolean(model) && model.kind !== 'DRONE' && model.kind !== 'WEAPON'; }
 function startControlTest(model = modelViewer.model) {
   const C = controlTest;
   if (C.active || !canControlTest(model) || netMatch.active || fingerTune.active || fireLesson.active) return false;
@@ -42202,7 +42305,7 @@ function buildControlTestBody(model) {
   for (const c of ['front', 'up', 'down', 'run', 'land', 'brake', 'kneel']) clips[c] = [base, ...meta.clips[c].map(load)];
   clips.brakeR = clips.brake.map(flip);
   const B = controlTest.body = { rig, names, base, clips, node: rig.node, cur: { p: base.p.clone(), q: Object.fromEntries(names.map((n) => [n, base.q[n].clone()])) },
-    k: { aim: 0, glide: 0, cover: 0, land: 0, front: 0, brake: 0, air: 0, lean: 0 }, elev: 0, soles: [], aimAxis: {}, tip: {}, blades: {} };
+    k: { aim: 0, glide: 0, cover: 0, land: 0, front: 0, brake: 0, air: 0, lean: 0 }, elev: 0, soles: [], aimAxis: {}, tip: {}, blades: {}, guns: { l: {}, r: {} } };
   // 足の裏の点（低いほうの頂点から、8方向の端を拾う）。床に合わせるのに使う
   poseDesignBody(base);
   rig.root.updateMatrixWorld(true);
@@ -42233,6 +42336,10 @@ function buildControlTestBody(model) {
     const far = pts.filter((p) => p.dot(ax) > best - 0.02), top = far.reduce((q, p) => (q.y > p.y ? q : p), far[0]);
     for (const p of far) if (p.distanceTo(top) < 0.12) { sum.add(p); n++; }
     B.tip[s] = sum.multiplyScalar(1 / Math.max(1, n));
+  }
+  // 設計した武器のモデル（腕の先を調べたあとで付ける）
+  if (model.equip) for (const s of ['l', 'r']) for (const k of Object.keys(DESIGN_WEAPONS)) {
+    if (ARM_WEAPON_POOLS[s === 'l' ? 'LEFT' : 'RIGHT'].includes(k)) B.guns[s][k] = attachDesignWeapon(k, B.node['lowerarm_' + s], s);
   }
   B.hiddenRig = null;
   applyControlTestSize();
@@ -42320,11 +42427,13 @@ function updateControlTestBody(dt) {
 
   // ---- 上半身: 狙う高さで front / up / down を混ぜる
   const shY = m.pos.y + 2.7 * S;
-  let elev = -m.pitch;
+  let elev = -m.pitch, aimDist = 60;
   _ct.v3.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   if (tgt && tgt.alive) {
     const c = getEnemyCoreCenter(tgt);
-    _ct.v3.set(c.x - m.pos.x, c.y - shY, c.z - m.pos.z).normalize();
+    _ct.v3.set(c.x - m.pos.x, c.y - shY, c.z - m.pos.z);
+    aimDist = Math.max(8, _ct.v3.length());
+    _ct.v3.normalize();
     elev = Math.asin(THREE.MathUtils.clamp(_ct.v3.y, -1, 1));
   } else _ct.v3.set(-Math.sin(m.yaw) * Math.cos(elev), Math.sin(elev), -Math.cos(m.yaw) * Math.cos(elev));
   const aimDir = B.aimDir || (B.aimDir = _ct.v3.clone());
@@ -42362,7 +42471,14 @@ function updateControlTestBody(dt) {
     if (aim < 0.01) continue;
     const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s];
     const kick = Math.min(0.5, rec * 0.22) + (swing > 0 ? Math.sin((1 - swing / 0.34) * Math.PI) * 1.1 : 0);
-    _ct.v.copy(aimDir).applyAxisAngle(_ct.v2.set(Math.cos(m.yaw), 0, -Math.sin(m.yaw)), kick);
+    _ct.v.copy(aimDir);
+    const gun = B.guns[s][m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']];
+    if (gun) {   // 武器は腕の下にずれて付くので、銃口から的へ向ける
+      _ct.v.multiplyScalar(aimDist);
+      _ct.v.x += m.pos.x; _ct.v.y += shY; _ct.v.z += m.pos.z;
+      _ct.v.sub(arm.localToWorld(_ct.v2.copy(gun.muzzle))).normalize();
+    }
+    _ct.v.applyAxisAngle(_ct.v2.set(Math.cos(m.yaw), 0, -Math.sin(m.yaw)), kick);
     _ct.v2.copy(B.aimAxis[s]).applyQuaternion(arm.getWorldQuaternion(_ct.q));
     _ct.q2.identity().slerp(_ct.q3.setFromUnitVectors(_ct.v2.normalize(), _ct.v.normalize()), aim);
     // 肩の関節で回す（世界の回転を、親の向きに直して掛ける）
@@ -42394,8 +42510,21 @@ function updateControlTestBody(dt) {
 
   // 弾の出る位置（09-player-camera.js の getArmMuzzleWorldPos）
   C.muzzle = C.muzzle || { LEFT: new THREE.Vector3(), RIGHT: new THREE.Vector3() };
-  B.node.lowerarm_l.localToWorld(C.muzzle.LEFT.copy(B.tip.l));
-  B.node.lowerarm_r.localToWorld(C.muzzle.RIGHT.copy(B.tip.r));
+  for (const [s, key, rec] of [['l', 'LEFT', m.leftRecoil], ['r', 'RIGHT', m.rightRecoil]]) {
+    const g = syncControlTestGun(B, s, m.equippedArms[key], rec, dt);
+    B.node['lowerarm_' + s].localToWorld(C.muzzle[key].copy(g ? g.muzzle : B.tip[s]));   // 武器のモデルがあれば銃口、無ければ腕の先
+  }
+}
+// 装備中の武器のモデルだけを出し、撃つたびに後ろへ下げる
+function syncControlTestGun(B, s, weaponKey, recoil, dt) {
+  for (const g of Object.values(B.guns[s])) {
+    g.mesh.visible = g.key === weaponKey;
+    g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
+    if (g.mesh.visible && recoil > g.seen + 1e-4) g.kick = 1;
+    g.seen = recoil;
+    kickDesignWeapon(g);
+  }
+  return B.guns[s][weaponKey] || null;
 }
 // 固定ステップごと（14-simulation.js の updateSimulation の最後）。自機は撃破されない
 function updateControlTest() {
@@ -42566,6 +42695,7 @@ const GAME_PARTS = [
   'js/game/16-app-ui.js',
   'js/game/16b-model-viewer.js',
   'js/game/16g-viewer-design-model.js',
+  'js/game/16i-design-weapons.js',
   'js/game/16c-effect-viewer.js',
   'js/game/16d-hud-editor.js',
   'js/game/16e-finger-tune.js',
