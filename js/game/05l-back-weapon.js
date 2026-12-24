@@ -6,7 +6,7 @@
 //  - 砲塔は、体が前かがみでも水平を保つ。目標が上下にいるときだけ、砲塔ごと傾ける（BACK_WEAPON_PITCH まで）
 //  - 形のデータは 05h-weapon-atr.js（meta.parts＝部品ごとの索引の範囲）。砲塔・ふた・外筒・砲身・砲尾は、ジンバルの中心が原点
 //  - 弾の出る位置と当たりの判定は腕の武器と同じまま。弾と射線は、見た目だけ砲口から出して少しずつ本当の道筋に重ねる
-//  - 選んでいるあいだ、その腕には何も付けない（05e の syncFrameParts・05f の isBackArm）
+//  - 選んでいるあいだ、その腕は構えない。腕の武器は付けたまま（05f の isBackArm・getFrameArmGun）
 // 主な定義: BACK_WEAPONS, attachBackWeapon, updateBackWeapon, setBackWeaponPose, getBackMuzzle, showProjectileFromBack, shiftPathToBack, updateShellCasings
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================

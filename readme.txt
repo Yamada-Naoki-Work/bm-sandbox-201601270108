@@ -1,3 +1,10 @@
+Ver.1.02.00379.20261225_00-11-03
+- Weapon slots: each side now has three slots, from top to bottom: upper face of the forearm, lower face of the forearm, and shoulder (back). The swap menu follows the same order.
+  - Left: M-42 / plasma blade (and pile bunker) / grenade launcher. Right: M-42 / shotgun / cannon. The slot of each weapon is the new "mount" row in docs/weapons.md.
+- Weapons that are not selected stay visible on the mech. For testing, a slot may hold a spare weapon (the pile bunker); it is shown only while it is selected.
+- The grenade launcher GM-08 and the heavy rifle ATR-99 use the shoulder slots. While one of them is selected, the arm keeps its weapons and stays in the carry pose. Where shots start, damage and range are unchanged.
+- Cover: when a shoulder weapon fires, the arm stays down; when the rifle on top of the forearm fires, the mech rises a little more so that the muzzle clears the wall.
+
 Ver.1.02.00378.20261225_00-04-20
 - The background music now plays on every stage (the same piece). Changing stages does not download it again.
 

@@ -4378,7 +4378,7 @@ const L = r.lock;
     const ok = (q) => q.on && q.n === 5 && q.bar === 'flex' && q.dummy && q.shots > 0 && q.moves && q.fly && q.back;
     const pose = (q) => q.design && q.aim < 0.12 && q.floor.every((v, i) => v > -0.02 && v < (i === 1 ? 0.35 : 0.06)) && q.slide === 'SLIDE' && q.anchor === 'ANCHOREDtrue' && q.muzzle && q.real;
     check('操作テスト: アリーナに壊れないダミー5つ（動く・浮くものあり）が出て、撃てる。戻ると元の設定のままビューワーが開く', ok(r.a) && ok(r.b) && ok(r.c) && ok(r.d) && !r.c.design && r.drone && r.weapon, r);
-    check('操作テスト: 装備中の武器のモデル（AR）だけが前腕に付き、銃口が的を向いて弾がそこから出る。撃つと下がり、換装で切り替わる', r.d.gun && r.d.gun.join('|') === 'false,true|true,false' && r.d.gunDir < 0.12 && r.d.gunMuzzle < 0.01 && r.d.kick > 0.03 && !r.a.gun, r.d);
+    check('操作テスト: 武器のモデル（AR）が前腕に付き、銃口が的を向いて弾がそこから出る。撃つと下がり、換装しても付いたまま', r.d.gun && r.d.gun.join('|') === 'true,true|true,true' && r.d.gunDir < 0.12 && r.d.gunMuzzle < 0.01 && r.d.kick > 0.03 && !r.a.gun, r.d);
     check('操作テスト: 設計中のモデルは腕が的を向き、足が床に着き、アンカーが出て、大きさを切り替えられる', pose(r.a) && pose(r.b) && pose(r.d), r);
     check('操作テスト: ほかのモードを始めると片づく・ページ例外なし', r.other && errors.length === 0, { r, errors });
     await ctx.close();
@@ -4898,7 +4898,7 @@ const L = r.lock;
       return out;
     }).catch((x) => ({ err: String(x) }));
     const h = r.hit || {};
-    check('パイルバンカー: 左腕に換装でき、モデルが出る（ブレードの刃は出ない）', !r.err && r.model.join() === 'true,false,false' && r.slot === 'LEFT' && r.nodes && r.ready === 'LEFT', r);
+    check('パイルバンカー: 左腕に換装でき、モデルが出る（ブレードの刃は出ない。腕の上面の AR は付いたまま）', !r.err && r.model.join() === 'true,true,false' && r.slot === 'LEFT' && r.nodes && r.ready === 'LEFT', r);
     check('パイルバンカー: タップの約0.31秒後に、杭が前へ出て、シールドを無視して 700 のダメージ', !r.err && h.dmg === 700 && Math.abs(h.hitAt - 0.32) < 0.05 && h.outAt >= h.hitAt - 0.02 && h.outAt < 0.42 && h.facing > 0.85 && h.shield[0] === h.shield[1], h);
     check('パイルバンカー: 杭が戻る。姿勢が崩れない。音は杭だけで、斬撃の光は出ない', !r.err && h.back < 1.45 && h.low > 0.6 && h.arc === 0 && h.sounds.join() === 'pile', h);
     check('パイルバンカー: 再装填中と 8m より遠い相手には出せず、逃げた相手には当たらない', !r.err && r.reload[0] === null && r.reload[1] && r.far === null && r.miss[0] && r.miss[1] === null, r);
@@ -4929,10 +4929,37 @@ const L = r.lock;
       openModelViewer(); setViewerModel('DESIGN_WEAPON_SG'); setViewerMotion('W_SHOT'); out.viewer = [modelViewer.model.key, modelViewer.motion.key];
       return out;
     }).catch((x) => ({ err: String(x) }));
-    check('ショットガン: 右腕に換装するとモデルが出て、仮の銃は消える（左腕には付かない）', !r.err && r.model.join() === 'true,false,true,false', r);
+    check('ショットガン: 右腕に換装するとモデルが出て、仮の銃は消える（左腕には付かない。腕の上面の AR は付いたまま）', !r.err && r.model.join() === 'true,true,true,false', r);
     check('ショットガン: 撃つとポンプが 0.24m 後ろへ引かれ、0.5秒以内に戻る。撃つ前は動かない', !r.err && r.pump.before === 0 && Math.abs(r.pump.max - 0.24) < 0.01 && r.pump.maxAt > 0.2 && r.pump.back < 0.55 && r.pump.hit, r.pump);
     check('ショットガン: 重反動の通知は出ない。ビューワーで見られる', !r.err && !r.toast && r.viewer.join() === 'DESIGN_WEAPON_SG,W_SHOT', r);
     check('ショットガン: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 93. 武器スロット（05i・05f・04）: 左右とも上から 腕の上面・腕の下面・肩。付けた武器は見えたまま、余剰（左の PB）は使うときだけ。肩の武器は選ぶと前へ構え、肩から撃つ ---
+  if (want('93')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, MO = ['upper', 'lower', 'shoulder'];
+      for (const arm of ['LEFT', 'RIGHT']) { const q = Object.values(RADIAL_CLOCK_SPECS).filter((s) => s.arm === arm).sort((a, b) => (arm === 'LEFT' ? b.angleDeg - a.angleDeg : a.angleDeg - b.angleDeg)); out['order' + arm] = q.map((s) => WEAPONS[s.weapon].mount).join(); out['menu' + arm] = q.map((s) => s.weapon).join(); }
+      startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'RIVAL_ONLY'); startMode('TEST', { seed: 5 }); window.__step(20); enemyAttackEnabled = false; autoFire = false;
+      const B = playerRig.frame, e = enemies.find((q) => q.mech), v = new THREE.Vector3();
+      e.netControlled = true; mech.pos.set(60, 0, 40); mech.vel.set(0, 0, 0); mech.yaw = 0; e.pos.set(60, 0, -20); e.mech.vel.set(0, 0, 0); e.hp = 1e6; resetLockState(e);
+      const eq = (l, r) => { queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: l }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: r }); window.__step(150); };
+      const vis = () => ['l', 'r'].map((s) => Object.values(B.guns[s]).concat([s === 'r' ? 'ATR' : 'GR'].map((k) => ({ key: k, mount: 'shoulder', mesh: Object.values(B.back[k].meshes)[0] }))).filter((g) => g.mesh.visible).sort((a, b) => MO.indexOf(a.mount) - MO.indexOf(b.mount)).map((g) => g.key).join('+')).join('|');
+      const sh = () => [B.back.GR.open, B.back.ATR.open], ch = () => ['l', 'r'].map((s) => +(-B.guns[s].AR.back.clone().negate().transformDirection(B.node['lowerarm_' + s].matrixWorld).y).toFixed(2));
+      eq('AR', 'AR'); out.ar = vis(); out.fake = [B.node.w_lowerarm_l.scale.x < 0.01, B.node.w_lowerarm_r.scale.x < 0.01]; out.stow = sh(); out.above = [B.guns.l, B.guns.r].map((g) => B.node.lowerarm_l && g.AR.mesh.getWorldPosition(v.clone()).y > (g.BL || g.SG).mesh.getWorldPosition(v.clone()).y);
+      eq('BL', 'SG'); out.low = vis(); eq('PB', 'SG'); out.pb = vis();
+      eq('GR', 'ATR'); out.sh = vis(); out.ready = sh(); out.arms = ch();
+      const hp = e.hp; e.pos.set(60, 0, -20); autoFire = true; for (let i = 0; i < 600 && e.hp === hp; i++) window.__step(1); out.hit = hp - e.hp;
+      const rv = e.rig.frame.guns; out.rival = ['l', 'r'].every((s) => Object.values(rv[s]).filter((g) => g.mesh.visible).length === 2);
+      mech.equippedArms.LEFT = 'NONE'; window.__step(10); out.none = ['l', 'r'].map((s) => (s === 'l' ? Object.values(B.guns.l).filter((g) => g.mesh.visible).map((g) => g.key).join('+') : vis().split('|')[1])).join('|');
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    check('スロット: メニューは左右とも上から 腕の上面・腕の下面・肩', !r.err && r.orderLEFT === 'upper,lower,lower,shoulder' && r.orderRIGHT === 'upper,lower,shoulder' && r.menuLEFT === 'AR,BL,PB,GR' && r.menuRIGHT === 'AR,SG,ATR', r);
+    check('スロット: 使っていない武器も付いたまま見える。余剰の PB は使うときだけ、BL と入れ替わりで出る', !r.err && r.ar === 'AR+BL+GR|AR+SG+ATR' && r.low === r.ar && r.sh === r.ar && r.pb === 'AR+PB+GR|AR+SG+ATR' && r.fake.every(Boolean) && r.above.every(Boolean) && r.rival, r);
+    check('スロット: 肩の武器は、ふだんは畳んで背負い、選ぶと構えて撃つ。腕は銃を付けたまま下ろさず保つ。「なし」の側は腕に何も付かない', !r.err && r.stow.join() === '0,0' && r.ready.join() === '1,1' && r.none === '|AR+SG+ATR' && r.arms.every((x) => x < 0.5) && r.hit > 0, r);
+    check('スロット: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 
@@ -4974,7 +5001,7 @@ const L = r.lock;
     }).catch((x) => ({ err: String(x) }));
     for (const k of ['a', 'b']) {
       const q = r[k] || {}, n = k === 'a' ? '内部フレーム' : 'フレースヴェルグ';
-      check(`重ライフル（${n}）: 選ぶまで背中に畳んで見えている → 選ぶと開いて水平になり、右腕は空く`, !r.err && q.stow.join() === '0,0,true,true' && q.open[0] === 1 && Math.abs(q.open[1]) < 6 && !q.open[2] && q.open[3], r);
+      check(`重ライフル（${n}）: 選ぶまで背中に畳んで見えている → 選ぶと開いて水平になる。腕の武器は付いたまま`, !r.err && q.stow.join() === '0,0,true,true' && q.open[0] === 1 && Math.abs(q.open[1]) < 6 && q.open[2] && q.open[3], r);
       check(`重ライフル（${n}）: 照準合わせ中に砲身が伸び続け、撃つときは伸びきっている`, !r.err && q.fire.fired !== null && q.ext.every((v, i) => !i || v >= q.ext[i - 1]) && q.ext[0] < 0.5 && q.atShot > 0.99, q);
       check(`重ライフル（${n}）: 撃つと砲尾が 0.35m 下がって戻り、薬莢が上へ飛ぶ。弾は見た目だけ砲口から出て、本当の出る位置は変わらない`, !r.err && Math.abs(q.fire.rec - 0.35) < 0.02 && Math.abs(q.fire.back) < 0.03 && q.fire.casing > 3.5 && q.fire.miss > 0.6 && q.fire.miss < 2.6 && q.origin < 0.6 && q.fire.hit, q);
       check(`重ライフル（${n}）: 持ち替えると縮めて畳む`, !r.err && q.again.join() === '0,0,true', q);
@@ -5026,7 +5053,7 @@ const L = r.lock;
     }).catch((x) => ({ err: String(x) }));
     for (const k of ['a', 'b']) {
       const q = r[k] || {}, n = k === 'a' ? '内部フレーム' : 'フレースヴェルグ';
-      check(`迫撃砲（${n}）: 選ぶまで砲弾4発を積んで畳んでいる → 選ぶと開いて1発込め終わってから撃つ。左腕は空く`, !r.err && q.stow.join() === '0,true,true,4,false' && q.ready.join() === '1,true,3,false,true' && q.fire.reach > 1.5, r);
+      check(`迫撃砲（${n}）: 選ぶまで砲弾4発を積んで畳んでいる → 選ぶと開いて1発込め終わってから撃つ。腕の武器は付いたまま`, !r.err && q.stow.join() === '0,true,true,4,false' && q.ready.join() === '1,true,3,true,true' && q.fire.reach > 1.5, r);
       check(`迫撃砲（${n}）: 砲身は榴弾の飛び出す角度を向き、撃つと 0.12m 下がって戻る。榴弾は見た目だけ砲口から出る`, !r.err && Math.abs(q.fire.elev - q.fire.arc) < 6 && Math.abs(q.fire.rec - 0.12) < 0.02 && Math.abs(q.fire.back) < 0.02 && q.fire.shown > 1 && q.fire.shown < 4 && q.fire.origin < 0.6 && q.hit, q);
       check(`迫撃砲（${n}）: 2発目も込め終わってから撃ち、砲弾が減る。使い切ると4発に戻る。持ち替えると畳む`, !r.err && q.loadedAtSecond && q.second.join() === 'true,2' && q.refill.join() === '4,0' && q.again.join() === '0,false,true', q);
     }
@@ -5060,11 +5087,11 @@ const L = r.lock;
       window.__step(25); out.respawn = [keys(), Math.min(...alpha())]; window.__step(120); out.later = keys();
       return out;
     }).catch((x) => ({ err: String(x) }));
-    check('武器の名前: 出撃から2秒は、背中に畳んだ武器も含めて全部を濃く出す', !r.err && r.deploy.join() === 'AR,ATR,BL,GR,0.8' && r.at175 === 'AR,ATR,BL,GR' && r.text.join() === '対戦車ライフル,ATR-99,対戦車重ライフル', r);
+    check('武器の名前: 出撃から2秒は、腕に付けたままの武器と背中に畳んだ武器も含めて全部を濃く出す', !r.err && r.deploy.join() === 'AR,AR,ATR,BL,GR,SG,0.8' && r.at175 === 'AR,AR,ATR,BL,GR,SG' && r.text.join() === '対戦車ライフル,ATR-99,対戦車重ライフル', r);
     check('武器の名前: 全部を出しているあいだは、ほかの HUD の手前に描く（触っても邪魔しない）。終わると消える', !r.err && r.top.every(Boolean) && r.topOff, r);
     check('武器の名前: そのあとは使っている左右の武器だけ、ふだんの濃さ。持ち替えると濃く出る', !r.err && r.after.join() === 'AR,BL,0.4' && r.swap.join() === 'ATR,BL,0.8' && r.back.join() === 'ATR,GR,0.4', r);
     check('武器の名前: 照準の円に重ならず、画面からはみ出さない。SWAP の円を開いているあいだと撃破中は出ない', !r.err && r.clear.every(Boolean) && r.menu === '' && r.dead === '', r);
-    check('武器の名前: 再出撃でも2秒だけ全部を出す', !r.err && r.respawn.join() === 'ATR,BL,GR,SG,0.8' && r.later === 'BL,SG', r);
+    check('武器の名前: 再出撃でも2秒だけ全部を出す', !r.err && r.respawn.join() === 'AR,AR,ATR,BL,GR,SG,0.8' && r.later === 'BL,SG', r);
     check('武器の名前: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

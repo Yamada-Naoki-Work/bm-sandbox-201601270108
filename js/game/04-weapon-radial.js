@@ -6,14 +6,15 @@
 // ============================================================================
 'use strict';
 
-// ラジアル換装の配置定義（7〜10＝左手の上から4つ、2, 3, 4時＝右手）。キーは表示の枠の番号（index.html の radialSlot*）
+// ラジアル換装の配置定義（7〜10＝左の上から4つ、2, 3, 4時＝右）。キーは表示の枠の番号（index.html の radialSlot*）
+// 並びは、左右とも上から 腕の上面・腕の下面・肩（取り付け位置は docs/weapons.md の mount。左の下面だけ、余剰の PB を含めて2つ）
 const RADIAL_CLOCK_SPECS = {
   10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -48 },
   9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -76 },
   8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'PB',   angleDeg: -104 },
   7:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -132 },
-  2:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 60 },
-  3:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 90 },
+  2:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 60 },
+  3:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 90 },
   4:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 120 }
 };
 

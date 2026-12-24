@@ -77,7 +77,7 @@ WEAPONS_JS = "js/06-weapons-data.js"
 _NUM = r"-?\d+(?:\.\d+)?"
 # (キー, 型)。出力もこの順に並べる。型: str / bool / num / int / hex / css / rgba
 WEAPON_FIELDS = [
-    ("hudName", "str"), ("name", "str"), ("isMelee", "bool"),
+    ("hudName", "str"), ("name", "str"), ("mount", "mount"), ("isMelee", "bool"),
     ("minRange", "num"), ("maxRange", "num"),
     ("lockStartTime", "num"), ("lockCompletionTime", "num"), ("lockDuration", "num"),
     ("reloadTime", "num"), ("burstCount", "int"), ("burstInterval", "num"), ("pellets", "int"),
@@ -85,6 +85,7 @@ WEAPON_FIELDS = [
     ("recoil", "num"), ("recoilKick", "num"), ("vibrate", "num"), ("bulletSpeed", "num"),
     ("color", "hex"), ("cssColor", "css"), ("cssBg", "rgba"),
 ]
+WEAPON_MOUNTS = {"腕上面": "upper", "腕下面": "lower", "肩": "shoulder"}
 ENEMY_GRENADE_KEYS = ["minRange", "maxRange", "blastRadius", "flightTime", "arcHeight",
                       "reloadTime", "damage", "impactForce", "flashLeadTime"]
 
@@ -208,6 +209,10 @@ def generate_weapons_data():
                 if key == "hudName" and not re.fullmatch(r"[A-Za-z0-9]{1,8}", v):
                     die(f"{WEAPONS_MD}: {where} は英数字8文字以内で書いてください（'{v}'）")
                 w[key] = js_str(v)
+            elif typ == "mount":
+                if raw not in WEAPON_MOUNTS:
+                    die(f"{WEAPONS_MD}: {where} は {'・'.join(WEAPON_MOUNTS)} のどれかで書いてください（'{raw}'）")
+                w[key] = js_str(WEAPON_MOUNTS[raw])
             elif typ == "bool":
                 if raw not in ("はい", "いいえ"):
                     die(f"{WEAPONS_MD}: {where} は「はい」か「いいえ」で書いてください（'{raw}'）")

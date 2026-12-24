@@ -158,8 +158,8 @@ function syncFrameParts(rig) {
   if (rig.leftBladeMesh) rig.leftBladeMesh.layers.set(getBladeGun(rig, rig.frame.m, 'l') ? FRAME_HIDDEN_LAYER : 0);
   if (rig.rightBladeMesh) rig.rightBladeMesh.layers.set(getBladeGun(rig, rig.frame.m, 'r') ? FRAME_HIDDEN_LAYER : 0);
   const N = rig.frame.node, set = (n, on) => { if (N[n]) N[n].scale.setScalar(on ? 1 : 1e-4); };
-  set('w_lowerarm_l', (!rig.leftGunMesh || rig.leftGunMesh.visible) && !getFrameGun(rig.frame, 'l', rig.frame.m) && !isBackArm(rig.frame, 'l', rig.frame.m));
-  set('w_lowerarm_r', (!rig.rightGunMesh || rig.rightGunMesh.visible) && !getFrameGun(rig.frame, 'r', rig.frame.m) && !isBackArm(rig.frame, 'r', rig.frame.m));
+  set('w_lowerarm_l', (!rig.leftGunMesh || rig.leftGunMesh.visible) && !getFrameArmGun(rig.frame, 'l', rig.frame.m) && !isBackArm(rig.frame, 'l', rig.frame.m));
+  set('w_lowerarm_r', (!rig.rightGunMesh || rig.rightGunMesh.visible) && !getFrameArmGun(rig.frame, 'r', rig.frame.m) && !isBackArm(rig.frame, 'r', rig.frame.m));
 }
 
 const _fl = { p: new THREE.Vector3(), q: new THREE.Vector3(), d: new THREE.Vector3(), r: new THREE.Quaternion(), r2: new THREE.Quaternion(), s: new THREE.Vector3(), w: new THREE.Quaternion(), wi: new THREE.Quaternion() };

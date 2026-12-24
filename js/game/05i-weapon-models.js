@@ -4,8 +4,8 @@
 //  - 形のデータは 05h-weapon-*.js（武器モデルスレの pack_*.py が書き出す。手で直さない）
 //  - 座標: x=幅、y=上（マウントの面が 0、弾倉は −）、z=前が −、実寸 m。前腕への付き方 slots は左腕の値で、右腕は左右を反転する
 //  - 試合の機体（05e）・操作テストの設計中のモデル（16h）・ビューワー（16g・16i）が同じものを使う
-//  - 1つの腕に出すのは、いま装備している武器だけ（前腕の下のマウント）。モデルがまだ無い武器では、試合の機体は仮の銃を出す
-//  - 背部に付く武器（ATR）は 05l-back-weapon.js
+//  - 付く場所は docs/weapons.md の mount（前腕の上面・下面・肩）。使っていない武器も付けたまま見せる。同じ場所の余剰の武器は、使っているときだけ出す（isWeaponShown）
+//  - 肩（背中）に付く武器は 05l-back-weapon.js（BACK_WEAPONS）
 //  - 武器を足すとき: データを置いて GAME_PARTS と DESIGN_WEAPONS に1行ずつ足す
 // 主な定義: DESIGN_WEAPONS, buildDesignWeapon, attachDesignWeapon, attachDesignWeapons, kickDesignWeapon
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -13,10 +13,10 @@
 'use strict';
 
 const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
-  AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
-  BL: { file: 'weapon-bl', slot: 'lower', label: () => tx('viewer.model_weapon_bl') },   // 05h-weapon-bl.js。刀身の折り畳みと光は 05j
-  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') },   // 05h-weapon-pb.js。パイルバンカー
-  SG: { file: 'weapon-sg', slot: 'lower', label: () => tx('viewer.model_weapon_sg') }    // 05h-weapon-sg.js。撃つたびにポンプが前後に動く
+  AR: { file: 'weapon-ar', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
+  BL: { file: 'weapon-bl', label: () => tx('viewer.model_weapon_bl') },   // 05h-weapon-bl.js。刀身の折り畳みと光は 05j
+  PB: { file: 'weapon-pb', label: () => tx('viewer.model_weapon_pb') },   // 05h-weapon-pb.js。パイルバンカー
+  SG: { file: 'weapon-sg', label: () => tx('viewer.model_weapon_sg') },   // 05h-weapon-sg.js。撃つたびにポンプが前後に動く
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
 const DESIGN_WEAPON_COLORS = [0x9c8a6c, 0x74664f, 0x2c3036, 0x33373c, 0x666d75, 0x0c0e10];   // 機体（銀・緑）とも夜の背景とも見分けられる砂色と黒
@@ -84,16 +84,22 @@ function buildDesignWeapon(key) {
 }
 // 前腕（arm = lowerarm_l / lowerarm_r の関節）に付ける。lift: マウントを前腕へ寄せる量（m）。戻り値の muzzle・back は前腕の座標
 function attachDesignWeapon(key, arm, side, lift = 0) {
-  const { meta } = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], S = meta.slots[DESIGN_WEAPONS[key].slot].map((v) => new THREE.Vector3(...v));
+  const { meta } = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], S = meta.slots[WEAPONS[key].mount].map((v) => new THREE.Vector3(...v));
   const M = new THREE.Matrix4().makeBasis(S[0], S[1], S[2]).setPosition(S[3]);
   M.setPosition(S[3].addScaledVector(S[1], lift));
   if (side === 'r') M.premultiply(new THREE.Matrix4().makeScale(-1, 1, 1));
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
-  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0, pump: meta.pump ? 9 : null };
+  const w = { key, mount: WEAPONS[key].mount, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0, pump: meta.pump ? 9 : null };
   if (meta.hinge) setupBladeWeapon(mesh, meta, w);   // 05j-blade-weapon.js
   return w;
+}
+// 付けている武器のうち、いま見せるもの: 使っている武器と、ほかのスロットに付いている武器（同じスロットに複数あれば、装備できる武器の並びで先のもの）
+function isWeaponShown(guns, w, active) {
+  if (w.key === active) return true;
+  if (active === 'NONE' || (active && WEAPONS[active].mount === w.mount)) return false;      // 「なし」を選んだ側は、腕に何も付けない
+  return Object.values(guns).find((q) => q.mount === w.mount) === w;
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
 const PILE_FIRE_DELAY = 0.42;    // タップしてから杭が出る（＝当たり始める）までの時間（秒。MELEE_WINDUP で伸び縮みする）。ダメージは 11h-melee.js
@@ -133,11 +139,11 @@ function setDesignPump(mesh, key, t) {
   mesh.userData.pile.position.z = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.pump * u;
 }
 function kickDesignWeapon(w) { w.mesh.position.copy(w.home).addScaledVector(w.back, WEAPON_KICK_BACK * w.kick); }
-// 両腕に、その腕で装備できる武器のモデルを全部付けておく（出すのは装備中のものだけ。05f の syncFrameGuns）。戻り値は rig.frame.guns
+// 左右それぞれ、装備できる武器のモデルを全部付けておく（どれを見せるかは isWeaponShown。05f の syncFrameGuns）。戻り値は rig.frame.guns
 function attachDesignWeapons(node, lift = 0) {
   const guns = { l: {}, r: {} };
-  for (const s of ['l', 'r']) for (const k of Object.keys(DESIGN_WEAPONS)) {
-    if (ARM_WEAPON_POOLS[s === 'l' ? 'LEFT' : 'RIGHT'].includes(k)) guns[s][k] = attachDesignWeapon(k, node['lowerarm_' + s], s, lift);
+  for (const s of ['l', 'r']) for (const k of ARM_WEAPON_POOLS[s === 'l' ? 'LEFT' : 'RIGHT']) {      // 並びは docs/weapons.md の「装備できる武器」の順
+    if (DESIGN_WEAPONS[k]) guns[s][k] = attachDesignWeapon(k, node['lowerarm_' + s], s, lift);
   }
   return guns;
 }

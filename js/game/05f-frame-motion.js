@@ -111,8 +111,8 @@ const FRAME_AIM_HOLD = 0.7;            // 撃ったあと、構えたままで�
 const FRAME_GUN_CARRY = -14;           // 構えていないときの、銃身の下げてよい角度（度）
 // 狙っていないときの武器の持ち方: 後ろのカメラから武器の形が見えるよう、肘から先を外へ開く。どの動きでもこの向きを保つ（腕ごと後ろへ流さない）
 const FRAME_CARRY = { out: 24, elev: -8, upOut: 12, up: 24, keep: 0.86, cover: 0.675 };   // 前腕を外へ開く角度・銃身の上下・上腕を外へ開く角度・上腕を前腕より下げる角度（度）、動きのポーズに勝つ割合、カバー中の開き方の割合
-// カバー: turn 壁の向きから体を回す角度（90 で壁と平行、180 でカメラに正面）、open 撃つときに足と腰をカメラ側へ開く角度（胸は敵の側のまま）、reach 体の中心から壁に当たる肩の後ろまで（m）、look 頭を壁の向こうから振れる角度、arm 沈んだまま腕を上げて銃が越えられる壁の高さ（模型の単位）、twist 壁から遠い腕で撃つときに上体をひねる角度、ready 撃てるようになる何秒前に腕を出すか、hold 撃ったあと腕を出しておく時間
-const FRAME_COVER = { turn: 105, open: 27, reach: 1.2, look: 62, arm: 0.62, twist: 50, ready: 0.35, hold: 0.55, dead: 0.04 };
+// カバー: turn 壁の向きから体を回す角度（90 で壁と平行、180 でカメラに正面）、open 撃つときに足と腰をカメラ側へ開く角度（胸は敵の側のまま）、reach 体の中心から壁に当たる肩の後ろまで（m）、look 頭を壁の向こうから振れる角度、upper 腕の上面の銃で撃つときに余計に伸び上がる量、arm 沈んだまま腕を上げて銃が越えられる壁の高さ（模型の単位）、twist 壁から遠い腕で撃つときに上体をひねる角度、ready 撃てるようになる何秒前に腕を出すか、hold 撃ったあと腕を出しておく時間
+const FRAME_COVER = { turn: 105, open: 27, reach: 1.2, look: 62, arm: 0.62, upper: 0.17, twist: 50, ready: 0.35, hold: 0.55, dead: 0.04 };
 // カバーへの滑り込み: coast 惰性で進む距離（速さ 1m/秒あたり m。これで壁に届くなら始める）、max 始めるいちばん遠い距離（m）、face 壁へ向かう速さの割合がこれより小さければ始めない、turn 壁に触れるまでに体を横へ回す割合、keep 触れてから肩を替えない時間（秒）、hit 壁に当たって潰れきる・こらえる・戻りきる時刻（秒）
 const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.74, keep: 0.8, hit: [0.05, 0.11, 0.42] };
 // 接地の決まり（全部の動きに共通）: 床にある足は足裏を床と平行にし（かかとを上げるときは、つま先を床に残す）、足のどこも床より下へ入れない。
@@ -141,7 +141,7 @@ function createFrameMotion(yaw) {
   const p = FRAME_POSES.STAND.slice();
   return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, land: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, spd: 0, skid: 0, brakeTop: 0, brakeHold: 0, wasAir: false, vy: 0, landTo: 0, slash: null, hit: [0, 0, 0], lastHit: null,
     foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, ground: 1, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
-    cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
+    cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
 function resetFrameMotion(rig) { if (rig && rig.frame) rig.frame.mo = null; }
@@ -233,6 +233,7 @@ function updateFrameCover(mo, m, dt) {
     const soon = tgt && (m !== mech || autoFire) && q && q.lockProgress > 0 && q.aimRemaining !== null && q.reloadTimer <= 0 && !q.pendingReload && q.aimRemaining < Q.ready * getStableBurstAimSpeedMul(m);
     const to = gun && (C.hold[a] > 0 || soon) ? 1 : 0;
     C[a] += (to - C[a]) * k(to ? (shot ? 30 : 13) : 8);
+    C.hi[a] = w && w.mount === 'upper' ? C[a] : 0;
   }
   // 見た目だけ、壁に肩が当たる所まで寄せる
   const d = THREE.MathUtils.clamp(C.gap - Q.reach - 0.05 * Math.max(C.L, C.R), 0, 1.6) * C.w;
@@ -311,7 +312,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   fMix(T, P['COVER_S' + sfx], cover * out);
   if (cover > 0.001) {
     const U = getFrameSize(rig.frame) * FRAME_KK, up = THREE.MathUtils.clamp((C.top - 0.1) / U - FRAME_COVER.arm, 0, 0.56) * out;      // 警戒中は壁の高さによらず低く沈む。撃つときだけ、上げた腕が壁を越える分だけ伸び上がる（足は寄せ、上体を起こす）
-    fAdd(T, 'pz', up * cover); fAdd(T, 'lean', -18 * up * cover); fAdd(T, 'head', 80 * up * cover);
+    fAdd(T, 'pz', (up + FRAME_COVER.upper * Math.max(C.hi.L, C.hi.R)) * cover); fAdd(T, 'lean', -18 * up * cover); fAdd(T, 'head', 80 * up * cover);
     for (const c of ['Lx', 'Ly', 'Rx', 'Ry']) T[FC[c]] *= 1 - 1.15 * up * cover;
   }
   const farArm = C.side < 0 ? 'L' : 'R', far = C[farArm] * cover;
@@ -554,7 +555,7 @@ function updateFrameBody(rig, m, dt) {
   }
   const s = buildFrameTarget(T, mo, m, rig, dt);
   // 大きな銃を付けた腕は、体と脚に当たらないよう外へ張り出す
-  for (const a of ['L', 'R']) if (getFrameGun(B, a.toLowerCase(), m)) fAdd(T, a + 'a0', (FRAME_GUN_OUT + FRAME_GUN_OUT_LOW * mo.w.alert) * (1 - s.cover * ((a === 'L') === (C.side > 0) ? 1 : C[a])));
+  for (const a of ['L', 'R']) if (getFrameArmGun(B, a.toLowerCase(), m)) fAdd(T, a + 'a0', (FRAME_GUN_OUT + FRAME_GUN_OUT_LOW * mo.w.alert) * (1 - s.cover * ((a === 'L') === (C.side > 0) ? 1 : C[a])));
   const plant = still && s.air < 0.25 && !alert && s.cover < 0.02 && C.app < 0.02 && s.slash < 0.05 && mo.w.move < 0.12;
   stepFrameSprings(mo, T, dt);
   updateFrameFeet(mo, m, T, dt, plant, S);
@@ -658,13 +659,20 @@ function poseFrameBody(rig, m, air, dt) {
   if (sink > 0.002) { rig.root.localToWorld(pos).y += sink; B.root.position.copy(rig.root.worldToLocal(pos)); B.root.updateMatrixWorld(true); }
 }
 
-// 武器のモデル（05i-weapon-models.js の attachDesignWeapon の戻り値）を付けた機体: いま装備している武器だけを出し、撃つたびに後ろへ下げる
+// 武器のモデル（05i-weapon-models.js）を付けた機体。getFrameGun は、いま使っている武器。getFrameArmGun は、腕の動きの基準にする前腕の武器（肩の武器を使っているときは、腕に付けたままの武器）
 function getFrameGun(B, s, m) { return (B.guns && m && m.equippedArms && B.guns[s][m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
+function getFrameArmGun(B, s, m) {
+  const g = getFrameGun(B, s, m);
+  if (!isBackArm(B, s, m)) return g;
+  let low = null;
+  for (const q of Object.values(B.guns[s])) if (isWeaponShown(B.guns[s], q, m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']) && (!low || q.mount === 'lower')) low = q;
+  return low;
+}
 function syncFrameGuns(B, m, dt) {
   for (const s of ['l', 'r']) {
     const on = getFrameGun(B, s, m), rc = (s === 'l' ? m.leftRecoil : m.rightRecoil) || 0;
     for (const g of Object.values(B.guns[s])) {
-      g.mesh.visible = g === on;
+      g.mesh.visible = isWeaponShown(B.guns[s], g, m && m.equippedArms ? m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'] : null);
       g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
       if (g.mesh.userData.pile && !g.blade && g.pump === null) updateDesignPile(g, m, s, dt, g === on);
       else if (g === on && rc > g.seen + 1e-4) { g.kick = 1; if (g.pump !== null) g.pump = 0; }
@@ -686,8 +694,8 @@ function aimFrameArms(rig, m, w) {
   for (const [s, rc] of [['l', m.leftRecoil || 0], ['r', m.rightRecoil || 0]]) {
     const up = B.node['upperarm_' + s], arm = B.node['lowerarm_' + s], th = mo.thrust && mo.slash && mo.slash.right === (s === 'r') ? mo.thrust : 0, cv = mo.cv.w * mo.cv[s.toUpperCase()], turn = cv > w ? arm : up, k = Math.max(th, cv * (1 - Math.min(0.5, rc * 0.7)), w * (1 - Math.min(0.85, rc * 1.4)));     // 反動のあいだは、跳ね上がりを残す
     if (k < 0.01 || (!th && isBackArm(B, s, m))) continue;
-    const gun = getFrameGun(B, s, m);
-    if (cv > 0.01 && gun) {      // 高い壁の上から出すときは、前腕を裏返して、下に付いた銃を壁の上へ乗せる
+    const gun = getFrameArmGun(B, s, m);
+    if (cv > 0.01 && gun && gun.mount === 'lower') {      // 高い壁の上から出すときは、前腕を裏返して、下に付いた銃を壁の上へ乗せる
       const roll = Math.PI * fSmooth((mo.cv.top - 1.0) / 0.4) * cv * (s === 'l' ? -1 : 1);
       if (Math.abs(roll) > 0.01) { arm.quaternion.multiply(_fm.q2.setFromAxisAngle(_fm.v.copy(gun.back).negate().normalize(), roll)); arm.updateMatrixWorld(true); }
     }
@@ -744,9 +752,11 @@ function levelFrameGuns(rig, m, base) {
   const cut = B.mo && B.mo.slash && B.mo.slash.spin ? B.mo.slash : null;
   let moved = false;
   for (const s of ['l', 'r']) {
-    const gun = getFrameGun(B, s, m), arm = B.node['lowerarm_' + s];
+    const gun = getFrameArmGun(B, s, m), arm = B.node['lowerarm_' + s];
     if (!gun) continue;
-    const cv = B.mo ? B.mo.cv.w * B.mo.cv[s.toUpperCase()] : 0, floor = base + (-90 - base) * cv, minElev = cut && (s === 'r') === cut.right ? base + (-90 - base) * cut.w : floor;      // 斬っている腕は、床に入れないことだけ守る
+    let under = gun;      // 床に近いほう（使っていない下面の武器も、床に入れない）
+    for (const q of Object.values(B.guns[s])) if (q.mount === 'lower' && isWeaponShown(B.guns[s], q, m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'])) under = q;
+    const rest = isBackArm(B, s, m), low0 = rest ? Math.max(base, FRAME_GUN_CARRY) : base, cv = B.mo && !rest ? B.mo.cv.w * B.mo.cv[s.toUpperCase()] : 0, floor = low0 + (-90 - low0) * cv, minElev = cut && (s === 'r') === cut.right ? base + (-90 - base) * cut.w : floor;      // 斬っている腕は、床に入れないことだけ守る
     // 腕を下や後ろへ振る姿勢（着地・ジャンプ・制動）では、ひじを曲げて、銃口を体の前・やや外へ向けておく
     const keep = THREE.MathUtils.clamp((minElev + 90) / (90 + FRAME_GUN_CARRY), 0, 1);
     if (keep > 0.01 && B.mo) {
@@ -763,10 +773,10 @@ function levelFrameGuns(rig, m, base) {
     for (let i = 0; i < 3; i++) {
       const d = _fm.v.copy(gun.back).negate().transformDirection(arm.matrixWorld), flat = Math.hypot(d.x, d.z);
       if (flat < 0.02) break;
-      const tip = arm.localToWorld(_fm.v2.copy(gun.muzzle)), elev = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
+      const tip = arm.localToWorld(_fm.v2.copy(under.muzzle)), elev = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
       let g = m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(tip.x, tip.z);
       if (g > m.pos.y + 0.4) g = m.pos.y;      // 壁や遮蔽物の上には合わせない
-      const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (gun.muzzle.length() * getFrameSize(B)) : 0));
+      const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (under.muzzle.length() * getFrameSize(B)) : 0));
       if (up < 0.002) break;
       _fm.q3.setFromAxisAngle(_fm.v3.set(-d.z / flat, 0, d.x / flat), up);      // 銃を含む縦の面の中で起こす
       arm.parent.getWorldQuaternion(_fm.q);

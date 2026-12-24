@@ -2,7 +2,7 @@
 // 15e-weapon-labels.js
 // 自機の武器のモデルから、鍵形のコネクターで武器名とカテゴリ名を引き出す（2Dオーバーレイ。描画ごと）
 //  - ふだんは、いま使っている左右の武器だけ。濃さはHUDエディタの「武器の名前」（wname）、持ち替えた直後は WEAPON_LABEL_CHANGED 秒だけ上限の濃さ
-//  - 出撃・再出撃のときは、背中に畳んでいる武器も含めて、機体に付いている全部を WEAPON_LABEL_DEPLOY 秒だけ上限の濃さで出す
+//  - 出撃・再出撃のときは、使っていない武器（腕に付けたまま・背中に畳んでいる）も含めて、機体に付いている全部を WEAPON_LABEL_DEPLOY 秒だけ上限の濃さで出す
 //  - 武器の側（左・右）の外へ出し、縦に重ならないよう並べる。ふだんは照準の円と自機ゲージを避ける
 //  - 全部を出しているあいだは、ほかの HUD を避けず、専用のキャンバス #weaponLabelTop で全部の HUD の手前に描く
 //  - 名前は docs/weapons.md の name、カテゴリは docs/texts.md の wcat.*。線の作りは敵メサイア名称情報（15-overlay2d.js）とそろえる
@@ -21,7 +21,7 @@ const WEAPON_LABEL_LEG = 8;                  // 名前の手前の、水平な�
 const WEAPON_LABEL_EDGE = 6;                 // 画面の端との間（px）
 const WEAPON_LABEL_FOLLOW = 12;              // 武器の揺れに、名前の高さが付いていく速さ（1/秒）
 
-// all: 全部を出す残り秒数。slide: 終わったあと、ふだんの位置へ滑って戻る残り秒数。items: 武器のキーごとの { k 出ている度合い, hot 濃さ, changed 残り秒数, rel 機体から見た高さ }
+// all: 全部を出す残り秒数。slide: 終わったあと、ふだんの位置へ滑って戻る残り秒数。items: 側（-1・1）＋武器のキーごとの { k 出ている度合い, hot 濃さ, changed 残り秒数, rel 機体から見た高さ }
 const weaponLabels = { all: 0, slide: 0, dead: false, time: 0, items: {}, boxes: [], equipped: '' };
 const weaponLabelTop = document.getElementById('weaponLabelTop'), ctxLabelTop = weaponLabelTop.getContext('2d');
 const _wl = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
@@ -33,11 +33,13 @@ function getMountedWeapons() {
   const B = playerRig.frame, out = [];
   if (!B || !B.guns) return out;
   for (const [s, side] of [['l', -1], ['r', 1]]) {
-    const g = getFrameGun(B, s, mech);
-    if (!g) continue;
-    const geo = g.mesh.geometry;
-    if (!geo.boundingBox) geo.computeBoundingBox();
-    out.push({ key: g.key, side, active: true, at: g.mesh.localToWorld(geo.boundingBox.getCenter(new THREE.Vector3())) });
+    const key = mech.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'];
+    for (const g of Object.values(B.guns[s])) {      // 使っていない武器も、腕に付いているもの（05i の isWeaponShown）は入れる
+      if (!isWeaponShown(B.guns[s], g, key)) continue;
+      const geo = g.mesh.geometry;
+      if (!geo.boundingBox) geo.computeBoundingBox();
+      out.push({ key: g.key, side, active: g.key === key, at: g.mesh.localToWorld(geo.boundingBox.getCenter(new THREE.Vector3())) });
+    }
   }
   for (const W of Object.values(B.back || {})) {
     const active = getBackWeapon(B, 'l', mech) === W || getBackWeapon(B, 'r', mech) === W;
@@ -78,8 +80,9 @@ function drawWeaponLabels(ctx, cssW, cssH) {
   const mx = px(_wl.a), my = py(_wl.a), body = Math.min(cssW * 0.2, Math.abs(px(_wl.b) - mx)), face = px(_wl.c) >= mx ? 1 : -1;      // face: カメラが機体の前に回ると、左右が入れ替わる
   const layout = getHudPart('wname'), S = layout.s, rows = { '-1': [], 1: [] }, seen = new Set();
   for (const w of getMountedWeapons()) {
-    seen.add(w.key);
-    const first = !L.items[w.key], it = L.items[w.key] || (L.items[w.key] = { k: 0, hot: 1, changed: 0, rel: null, active: w.active });
+    const id = w.side + w.key;      // 同じ武器が左右に付くことがある（AR）
+    seen.add(id);
+    const first = !L.items[id], it = L.items[id] || (L.items[id] = { k: 0, hot: 1, changed: 0, rel: null, active: w.active });
     if (w.active && !it.active && !first) it.changed = WEAPON_LABEL_CHANGED;
     if (first && L.equipped && w.active) it.changed = WEAPON_LABEL_CHANGED;
     it.active = w.active;
