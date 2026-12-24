@@ -1,3 +1,6 @@
+Ver.1.02.00359.20261224_21-45-19
+- Cover: the waiting pose is back to the one from 00356 (side-on to the cover, very low). The shooting pose from 00357 is kept.
+
 Ver.1.02.00358.20261224_21-41-04
 - Hraesvelgr: removed the "TA-17" marking from the chest (its own model number is not decided yet).
 - Removed the Blender motion playback (viewer row, player, data file, build step, tools/blender). It only worked with the old box-model player mechs, which are gone.
