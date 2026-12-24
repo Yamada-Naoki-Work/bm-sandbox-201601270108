@@ -2662,8 +2662,8 @@ async function openPage(browser, opts = {}) {
     await ctx.close();
   }
 
-  // --- 93. ライバル機: 壁の向こうへは斬り込まない・撃破したあとは撃破者カメラの前で煽る ---
-  if (want('93')) {
+  // --- 94. ライバル機: 壁の向こうへは斬り込まない・撃破したあとは撃破者カメラの前で煽る ---
+  if (want('94')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {
       const out = {};
@@ -2690,12 +2690,12 @@ async function openPage(browser, opts = {}) {
         high = Math.max(high, e.mech.pos.y); if (e.mech.vel.length() < 1) still++;
         applyRespawnCameraBeforeRender(); camera.updateMatrixWorld(); v.copy(e.mech.pos); v.y += respawnView.lookUp; v.project(camera); off = Math.max(off, Math.abs(v.x)); offY = Math.max(offY, Math.abs(v.y - respawnView.band.ndcY)); restoreRespawnCameraAfterRender();
       }
-      const cam = cmds.filter((c) => c[0] >= 3); out.taunt = { n: cam.length, kinds: [...new Set(cam.map((c) => c[1]))].sort().join(''), far: +far.toFixed(1), high: +high.toFixed(1), still, off: +off.toFixed(2), offY: +offY.toFixed(2), cmds: cmds.map((c) => c.join('')).join(' '), dbg: [e.alive, Math.round(e.hp), respawnView.active, +respawnView.elapsed.toFixed(2), mech.isDestroyed, respawnView.killer === e] };
+      const cam = cmds.filter((c) => c[0] >= 3); out.taunt = { n: cam.length, kinds: [...new Set(cam.map((c) => c[1]))].sort().join(''), far: +far.toFixed(1), high: +high.toFixed(1), still, off: +off.toFixed(2), offY: +offY.toFixed(2), cmds: cmds.map((c) => c.join('')).join(' '), alive: e.alive };
       const n = cmds.length; __step(120); out.after = [mech.isDestroyed, e.taunt === null, cmds.length - n];
       queueMechCommand = q0; return out;
     });
     check('ライバル機: 間に壁があると斬り込まず、横へ回るか跳ぶ。道が空いていれば斬り込む', r.blocked === false && r.open === true && r.first && r.first[0] === 'FLICK' && r.cuts > 0 && r.badCuts === 0, r);
-    check('ライバル機: 撃破したあと、撃破者カメラの前でジャンプと横のブーストを続ける', r.taunt.n >= 5 && r.taunt.kinds.includes('J') && r.taunt.kinds.includes('S') && r.taunt.high > 2 && r.taunt.still < 30 && r.taunt.far < 45 && r.taunt.dbg[0], r.taunt);
+    check('ライバル機: 撃破したあと、撃破者カメラの前でジャンプと横のブーストを続ける', r.taunt.n >= 5 && r.taunt.kinds.includes('J') && r.taunt.kinds.includes('S') && r.taunt.high > 2 && r.taunt.still < 30 && r.taunt.far < 45 && r.taunt.alive, r.taunt);
     check('ライバル機: 煽っているあいだも画面の中に映り、再出撃すると煽りをやめる', r.taunt.off < 0.75 && r.taunt.offY < 0.5 && !r.after[0] && r.after[1] && r.after[2] === 0, r);
     check('ライバル機の煽り: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
