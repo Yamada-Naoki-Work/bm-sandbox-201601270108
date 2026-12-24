@@ -4564,7 +4564,7 @@ const L = r.lock;
     check('新フレーム: M-42 を装備した腕に実物のモデルが出て（仮の銃は隠れ）、銃口が床に入らない', r.m42.every((q) => q[0] && q[1] && q[2] > 0.1) && r.m42rival, [r.m42, r.m42rival]);
     check('新フレーム: 摩擦の制動と着地で腰が深く沈み、立ち姿へ戻る', r.hip.skid < r.hip.stand - 0.2 && r.hip.land < r.hip.stand - 0.28 && Math.abs(r.hip.back - r.hip.stand) < 0.05, r.hip);
     check('新フレーム: バーニアの炎ににじみが付き、噴いていないときは消える', r.bloom[0] === 6 && r.bloom[1] > 0.2 && r.bloom[2] === 0, r.bloom);
-    check('新フレーム: カバー中は、画面で映っている側の肩の後ろを壁に当てて横を向き、胸を少しカメラ側へ向ける', r.cov.auto && r.cov.left.side === 1 && r.cov.right.side === -1 && r.cov.left.w > 0.98 && r.cov.left.l < r.cov.left.r - 0.8 && r.cov.right.r < r.cov.right.l - 0.8 && [r.cov.left.l, r.cov.right.r].every((v) => v > 0 && v < 0.45) && [r.cov.left, r.cov.right].every((q) => q.chest < -0.05 && q.chest > -0.7), r.cov);
+    check('新フレーム: カバー中は、画面で映っている側の肩の後ろと背中を壁に寄せ、胸をカメラ側へ開く', r.cov.auto && r.cov.left.side === 1 && r.cov.right.side === -1 && r.cov.left.w > 0.98 && r.cov.left.l < r.cov.left.r - 0.8 && r.cov.right.r < r.cov.right.l - 0.8 && [r.cov.left.l, r.cov.right.r].every((v) => v > 0 && v < 0.45) && [r.cov.left, r.cov.right].every((q) => q.chest < -0.5 && q.chest > -0.85), r.cov);
     check('新フレーム: カバー中は、頭が 1.95m より下になるまで低く沈む', r.cov.head > 1.3 && r.cov.head < 1.95, r.cov);
     check('新フレーム: カバー中の射撃は、近接武器でない腕だけを壁の上へ出し、撃ち終わると隠れる。カバーを出ると元の姿勢に戻る', r.cov.fire.R > 0.9 && r.cov.fire.L < 0.01 && r.cov.fire.muzzle > 0.05 && r.cov.fire.moved < 0.05 && r.cov.back < 0.02 && r.cov.exit[0] < 0.01 && r.cov.exit[1] < 0.01, r.cov);
     check('新フレーム: フレースヴェルグとの切り替え・削除した箱の機体は選べない・ページ例外なし', r.hr[0] === 'HRAESVELGR' && r.hr[1] && r.hr[2] < 36000 && r.gone && r.back && errors.length === 0, { r, errors });

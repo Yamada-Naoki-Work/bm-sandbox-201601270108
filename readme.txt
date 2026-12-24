@@ -1,3 +1,7 @@
+Ver.1.02.00357.20261224_21-29-43
+- Cover: the mech now leans its back closer to the cover and opens its chest toward the camera, so its front can be seen while it waits. The upper body is more upright, still low behind the cover.
+- When shooting, the hips and chest turn back toward the enemy and only the firing arm goes over the top, as before. Rules, damage and hit areas are unchanged.
+
 Ver.1.02.00356.20261224_20-51-00
 - Cover: the mech now crouches much lower behind cover (head height on the standard arena's cover: about 2.5 m -> 1.7 m), with the legs spread wider and the upper body bent forward. It stays this low whatever the height of the cover.
 - When shooting, it rises only as far as the raised arm needs to clear the cover. On low cover the gun now also rests above the edge. Rules, damage and hit areas are unchanged.
