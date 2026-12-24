@@ -1,3 +1,10 @@
+Ver.1.02.00343.20261224_18-53-52
+- Plasma blade: damage and knockback now land when the blade reaches the target (0.47 s after the tap) instead of at the tap.
+- The blade dash now stops about 3 m in front of the target, so the mech no longer runs through it before the blade arrives.
+- The slash misses if the target is more than 6 m away (horizontally) at that moment, and is cancelled if the attacker is destroyed or swaps the weapon.
+- AI rivals finish the slash before choosing the next move.
+- Both distances are in docs/mech-params.md and the parameter editor. The pile bunker is unchanged.
+
 Ver.1.02.00342.20261224_18-51-22
 - Tokyo stage (prototype): building shadows are now baked.
   - Shadows of buildings and static cover (containers, buses, trucks, barriers, the toppled buildings) are computed once when the stage is built, from the collision boxes and the sun direction, into one texture (1536px, 1024px on Low detail). Materials dim only the sun light with it, so it multiplies correctly with the real-time shadows of mechs and cars.

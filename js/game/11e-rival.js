@@ -108,6 +108,7 @@ function respawnRivalUnit(e) {
   const m = e.mech;
   if (e === netMatch.rival) netLogEv('W', 'O');
   const sp = getRivalSpawn();
+  m.pendingMelee = null;
   m.isDestroyed = false;
   m.wreckTimer = 0;
   m.hp = m.maxHp;
@@ -177,6 +178,7 @@ function updateRivalLock(e, dt, target, dist) {
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
+  if (m.pendingMelee) return;   // 斬っている途中は動かない
   const boostOk = !m.overheated && m.boostGauge > RIVAL_BOOST_RESERVE;
   const r = simRandom();
   if (getReadyMeleeArm(m)) {

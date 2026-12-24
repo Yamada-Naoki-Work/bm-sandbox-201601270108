@@ -13,6 +13,8 @@ const MECH_PARAMS = {
   LOW_HOP_SPEED: 5,
   MELEE_COST: 18,
   MELEE_DASH_MAX_SPEED: 34,
+  MELEE_STOP_DIST: 3,
+  MELEE_REACH: 6,
   SLIDE_COST: 15,
   SLIDE_SPEED: 26.5,
   CUTBACK_SPEED: 20.5,
@@ -92,7 +94,9 @@ const MECH_PARAM_GROUPS = [
   ] },
   { title: '近接攻撃（ブレードの突進）', items: [
     { key: 'MELEE_COST', label: 'ブースト消費' },
-    { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' }
+    { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' },
+    { key: 'MELEE_STOP_DIST', label: '突進で止まる間合い（相手までの水平距離、m）' },
+    { key: 'MELEE_REACH', label: '刃が届く距離（ダメージが入る瞬間の水平距離、m）' }
   ] },
   { title: 'フリック', items: [
     { key: 'SLIDE_COST', label: 'スライドのブースト消費' },

@@ -103,18 +103,35 @@ function hitMeleeTarget(m, target, arm, wKey, dir) {
   const v = { arm: (arm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: target.name };
   showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);
 }
-// パイルバンカー: 杭が出た刻みに当てる。離れすぎた・倒れた・撃破されたら外れ
+// 斬撃のダメージ: タップから、光った刃が正面を通るまでの時間（秒）。斬撃のモーション（05f の FRAME_SPIN）の時間を変えたら合わせる
+const MELEE_HIT_TIME = 0.47;
+const MELEE_HIT_TIME_OLD = 0.17;   // 以前の機体（新フレームでない自機）の腕の振り
+
+// 突進は、刃の間合い（相手の手前）で止める。止めないと、刃が届く前に相手を通り抜ける
+function limitMeleeDash(m, target) {
+  if (m.state !== 'MELEE' && m.state !== 'IDLE') return;
+  const x = target.pos.x - m.pos.x, z = target.pos.z - m.pos.z, d = Math.hypot(x, z);
+  if (d < 1e-3) return;
+  const v = (m.vel.x * x + m.vel.z * z) / d, over = v - Math.max(0, d - MECH_PARAMS.MELEE_STOP_DIST) * 14;
+  if (v > 0 && over > 0) { m.vel.x -= x / d * Math.min(v, over); m.vel.z -= z / d * Math.min(v, over); }
+}
+// 近接攻撃の途中（刻みごと、移動の前）: 杭が出た・刃が届いた刻みに当てる。離れすぎた・倒れた・撃破された・ブレードを持ち替えたら外れ
 function updatePendingMelee(dt, m) {
   const q = m.pendingMelee;
   if (!q) return;
   if (m.isDestroyed) { m.pendingMelee = null; return; }
+  const blade = q.key === 'BL';
+  if (blade) {
+    if (m.equippedArms[q.arm] !== 'BL') { m.pendingMelee = null; return; }
+    if (q.target.alive) limitMeleeDash(m, q.target);
+  }
   q.t -= dt;
   if (q.t > 1e-6) return;
   m.pendingMelee = null;
-  if (m.isLocal) { kickSpringCamera(0, 0.6, -9); triggerHaptic(WEAPONS[q.key].vibrate); }
+  if (m.isLocal && !blade) { kickSpringCamera(0, 0.6, -9); triggerHaptic(WEAPONS[q.key].vibrate); }
   if (!q.target.alive) return;
   const dir = q.target.pos.clone().sub(m.pos);
-  if (dir.length() > WEAPONS[q.key].maxRange * 1.5) return;
+  if (blade ? Math.hypot(dir.x, dir.z) > MECH_PARAMS.MELEE_REACH || Math.abs(dir.y) > WEAPONS.BL.maxRange : dir.length() > WEAPONS[q.key].maxRange * 1.5) return;
   dir.y = 0;
   if (dir.lengthSq() > 1e-4) dir.normalize(); else dir.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   hitMeleeTarget(m, q.target, q.arm, q.key, dir);
@@ -162,9 +179,8 @@ function execTap(m, cmd) {
       if (ui) recordTapViz(ui.x, ui.y, w.cssColor, pile ? 'PILE' : 'SLASH');
     }
 
-    // 杭は、踏み込んでから遅れて当たる（updatePendingMelee）。ブレードはすぐ当たる
-    m.pendingMelee = pile ? { t: PILE_FIRE_DELAY, target: meleeTarget, arm: meleeArm, key: wKey } : null;
-    if (!pile) hitMeleeTarget(m, meleeTarget, meleeArm, wKey, toE);
+    // ダメージは、杭が出る・刃が届く瞬間に入れる（updatePendingMelee）
+    m.pendingMelee = { t: pile ? PILE_FIRE_DELAY : m.isLocal && !playerRig.frame ? MELEE_HIT_TIME_OLD : MELEE_HIT_TIME, target: meleeTarget, arm: meleeArm, key: wKey };
     return;
   }
 
