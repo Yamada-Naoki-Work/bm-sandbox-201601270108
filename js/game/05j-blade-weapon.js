@@ -9,10 +9,11 @@
 // ============================================================================
 'use strict';
 
-const BLADE_GLOW_W = 0.34;             // プラズマの光が刃先から広がる幅（m）
-const BLADE_TRAIL_TIME = 0.24;         // 軌跡が消えるまで（秒）
+const BLADE_GLOW_W = 0.62;             // プラズマの光が刃先から広がる幅（m）
+const BLADE_TRAIL_TIME = 0.32;         // 軌跡が消えるまで（秒）
 const BLADE_TRAIL_N = 24, BLADE_TRAIL_SUB = 4;   // 覚える刻みの数と、そのあいだの分割
-const BLADE_TRAIL_ALPHA = 0.85;
+const BLADE_TRAIL_ALPHA = 1.5;
+const BLADE_DRIP_SPARKS = 3;           // 振っているあいだ、刃先から散る火花の数（1刻み）
 const _bl = { a: new THREE.Vector3(), b: new THREE.Vector3(), p: Array.from({ length: 4 }, () => new THREE.Vector3()) };
 
 // プラズマの刃: 刃先に沿う細い芯（白に近い橙）と、刀身の面と、それに直交する面の光。加算で重ねるので、黒は見えない
@@ -88,13 +89,19 @@ function noteBladeTrail(B, s, gun, power) {
   const arm = B.node['lowerarm_' + s];
   gun.trail.pts.push({ a: arm.localToWorld(gun.edge[0].clone().applyMatrix4(gun.mesh.matrix)), b: arm.localToWorld(gun.edge[1].clone().applyMatrix4(gun.mesh.matrix)), age: 0, k: power });
   if (gun.trail.pts.length > BLADE_TRAIL_N) gun.trail.pts.shift();
+  const n = gun.trail.pts.length;
+  if (n > 1) {      // 刃先の動く向きへ、溶けた火花を振りまく（14d-melee-fx.js）
+    const p = gun.trail.pts[n - 1].b, d = _bl.a.copy(p).sub(gun.trail.pts[n - 2].b);
+    if (d.lengthSq() > 1e-4) spawnMeltSparks(p, d.normalize(), BLADE_DRIP_SPARKS, 0.35, [6, 20], [0.12, 0.34], 0.032);
+  }
 }
-function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } }
+function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } clearMeleeFx(); }
 function catmull(out, p, x) {
   const x2 = x * x, x3 = x2 * x;
   return out.set(0, 0, 0).addScaledVector(p[0], 0.5 * (-x3 + 2 * x2 - x)).addScaledVector(p[1], 0.5 * (3 * x3 - 5 * x2 + 2)).addScaledVector(p[2], 0.5 * (-3 * x3 + 4 * x2 + x)).addScaledVector(p[3], 0.5 * (x3 - x2));
 }
 function updateBladeTrails(dt) {
+  updateMeleeFx(dt);   // 三日月・命中・杭の発射（14d-melee-fx.js）
   const base = bmHex('orange-500'), cr = (base >> 16) / 255, cg = ((base >> 8) & 255) / 255, cb = (base & 255) / 255;
   for (const t of bladeTrails) {
     if (!t.owner) continue;
@@ -106,7 +113,7 @@ function updateBladeTrails(dt) {
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < BLADE_TRAIL_SUB + (i === n - 2 ? 1 : 0); j++) {
       const x = j / BLADE_TRAIL_SUB, q = [at(i - 1), at(i), at(i + 1), at(i + 2)], a = catmull(_bl.a, q.map((o) => o.a), x), b = catmull(_bl.b, q.map((o) => o.b), x);
       const f = Math.max(0, 1 - (q[1].age + (q[2].age - q[1].age) * x) / BLADE_TRAIL_TIME), k = BLADE_TRAIL_ALPHA * f * f * (q[1].k + (q[2].k - q[1].k) * x);
-      for (const [u, w, h] of [[0, 0, 0], [0.72, 0.4, 0.05], [1, 1, 0.45]]) {      // 根元は薄く、先ほど明るい
+      for (const [u, w, h] of [[0, 0, 0], [0.62, 0.45, 0.05], [1, 1, 0.6]]) {      // 根元は薄く、先ほど明るい
         P.setXYZ(v, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
         C.setXYZ(v, (cr + (1 - cr) * h) * w * k, (cg + (1 - cg) * h) * w * k, (cb + (1 - cb) * h) * w * k);
         v++;

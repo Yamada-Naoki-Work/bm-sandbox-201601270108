@@ -56,6 +56,7 @@ const GAME_PARTS = [
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',
+  'js/game/14d-melee-fx.js',
   'js/game/15-overlay2d.js',
   'js/game/15b-net-match.js',
   'js/game/15c-respawn-view.js',

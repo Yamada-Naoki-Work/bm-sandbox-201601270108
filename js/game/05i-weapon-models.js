@@ -111,7 +111,7 @@ function setDesignPile(mesh, key, t) {
   return t < 0 ? 0 : Math.exp(-7 * t);
 }
 // 固定ステップごと。近接攻撃が始まったら時計を動かし、杭を出す。出た瞬間に閃光・衝撃波・火花・音（自機・ライバル機・対人VS の相手とも、ここから出す）
-const _pile = { p: new THREE.Vector3(), d: new THREE.Vector3(), c: new THREE.Color() };
+const _pile = { p: new THREE.Vector3(), q: new THREE.Vector3(), d: new THREE.Vector3() };
 function updateDesignPile(w, m, side, dt, shown) {
   const sw = (side === 'l' ? m.leftMeleeSwingTimer : m.rightMeleeSwingTimer) || 0;
   if (shown && sw > w.swing + 1e-4) w.pile = -PILE_FIRE_DELAY;
@@ -126,9 +126,7 @@ function updateDesignPile(w, m, side, dt, shown) {
     const arm = w.mesh.parent, L = window.BM_MODEL_FILES[DESIGN_WEAPONS[w.key].file].meta.stroke;
     arm.updateWorldMatrix(true, false);
     const d = _pile.d.copy(w.back).negate().transformDirection(arm.matrixWorld), p = arm.localToWorld(_pile.p.copy(w.muzzle)).addScaledVector(d, L * 0.6);
-    spawnMuzzleFlash(p, d, 27);
-    spawnSonicBoom(p, d, 0.8, _pile.c.setHex(bmHex('white')));
-    spawnHitSparks(p.x, p.y, p.z, d.x, d.y, d.z, 26);
+    spawnPileFire(p, d, arm.localToWorld(_pile.q.copy(w.muzzle).addScaledVector(w.back, 1.6)), m);   // 14d-melee-fx.js
     playMechSound('pile', m);
   }
 }

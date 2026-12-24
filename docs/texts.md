@@ -801,6 +801,8 @@
 | viewer.e_shot_drone | ドローンの機銃 | Drone machine gun |
 | viewer.e_grenade | 榴弾（発射から爆発まで） | Grenade (launch to blast) |
 | viewer.e_hit_sparks | 被弾の火花 | Hit sparks |
+| viewer.e_melee_hit_bl | ブレードの命中 | Blade hit |
+| viewer.e_melee_hit_pb | パイルバンカーの命中 | Pile bunker hit |
 | viewer.e_anchor_strike | アンカーの打ち込み | Anchor strike |
 | viewer.e_crash | 障害物への激突 | Crash into an obstacle |
 | viewer.e_shield_hit | シールドの被弾 | Shield hit |

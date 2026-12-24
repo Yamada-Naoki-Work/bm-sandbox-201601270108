@@ -1,3 +1,11 @@
+Ver.1.02.00385.20261225_01-13-04
+- Much stronger melee effects for the plasma blade and the pile bunker (new file js/game/14d-melee-fx.js).
+  - Blade: a large glowing crescent races along the swing from lower left to upper right, the plasma edge and trail are wider and brighter, and molten sparks fly off the tip. A hit adds a cut flash, a red-hot slash mark, a burst of sparks and light on the surroundings.
+  - Pile bunker: firing blows out a fireball, three shock rings, exhaust to the rear and dust at the feet, even on a miss. A hit punches a jet of flame and sparks out of the target's back, with a shock wave, armor debris and dust.
+  - The camera of the attacker shakes on a hit. The opponent's attacks show the same effects.
+- The effect viewer has "Blade hit", "Pile bunker hit" and the pile bunker motion.
+- Visual only: damage, range and timing are unchanged.
+
 Ver.1.02.00384.20261225_00-58-56
 - Fixed: being destroyed in the middle of a blade / pile bunker attack left its swing timer running, so the attack motion played by itself right after redeploying (player and rival).
 

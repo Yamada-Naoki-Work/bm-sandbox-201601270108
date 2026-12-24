@@ -66,6 +66,8 @@ const VIEWER_EFFECTS = [
   }]] },
 
   { key: 'HIT_SPARKS', group: 'hit', dur: 0.4, size: 2.4, focus: [0, 1.69], at: [[0.05, () => spawnHitSparks(0, MESSIAH_CORE_Y, 0, 0, 0, -1)]] },
+  { key: 'MELEE_HIT_BL', group: 'hit', dur: 0.8, size: 8, focus: [0, 1.7], at: [[0.05, () => spawnMeleeHit('BL', _vfC(MESSIAH_CORE_Y), new THREE.Vector3(0, 0, -1))]] },
+  { key: 'MELEE_HIT_PB', group: 'hit', dur: 1.2, size: 11, focus: [1, 1.7], at: [[0.05, () => spawnMeleeHit('PB', _vfC(MESSIAH_CORE_Y), new THREE.Vector3(0, 0, -1))]] },
   { key: 'ANCHOR_STRIKE', group: 'hit', dur: 0.7, size: 4, focus: [0, 0.6], at: [[0.05, () => spawnAnchorStrike(0, 0, 0)], [0.1, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)], [0.15, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)]] },
   { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(MESSIAH_CORE_Y), 0, 1, 24)]] },
 
@@ -76,7 +78,7 @@ const VIEWER_EFFECTS = [
 
   { key: 'SHIELD_GUARD', group: 'shield', dur: 2.4, size: 9, motion: 'STABLE_BURST', shield: 1, at: [[1.1, vfShieldHit(0.05)], [1.25, vfShieldHit(0.05)], [1.4, vfShieldHit(0.05)]] },
 
-  ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'LANDING']
+  ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'PILE_L', 'LANDING']
     .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
 ];
@@ -90,7 +92,7 @@ function getViewerFxLength() {
 const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, particles, frictionSparks, frictionClods, vaporTrails, floatingLabels, hitIndicators, obstacles, enemies];
 // 使い回しのエフェクトの部品（出ていないときは自分で隠れる）。隠す対象から外す
 function isViewerFxPart(o) {
-  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) ||
+  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
     frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);

@@ -5540,6 +5540,33 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 99. 近接攻撃のエフェクト（14d-melee-fx.js）: 振り・命中・杭の発射・空振り・対人VS の相手機・片づき ---
+  if (want('99')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};   // 描画は重いので止める
+      startMode('DUEL', { seed: 9 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const put = (m, z, yaw) => { m.pos.set(60, 0, z); m.vel.set(0, 0, 0); m.yaw = yaw; m.dropLocked = m.catapultSkid = false; m.isGrounded = true; };
+      const run = (w, gap, how = 'me') => {
+        mech.equippedArms.LEFT = e.mech.equippedArms.LEFT = w; put(mech, 40, 0); put(e.mech, 40 - gap, Math.PI); __step(90); put(mech, 40, 0); put(e.mech, 40 - gap, Math.PI); __step(1); put(mech, 40, 0); put(e.mech, 40 - gap, Math.PI);
+        const q = { cres: 0, hit: 0, fire: 0, shake: 0, at: -1 }, o = [spawnBladeCrescent, spawnMeleeHit, spawnPileFire];
+        hitFeedback.shake = 0; let i = 0;
+        spawnBladeCrescent = (...a) => { q.cres++; o[0](...a); }; spawnMeleeHit = (...a) => { q.hit++; q.at = i; o[1](...a); }; spawnPileFire = (...a) => { q.fire++; o[2](...a); };
+        if (how === 'mirror') { mirrorMeleeAttack(e.mech, 'LEFT'); e.mech.meleeSwingTimer = 0.34; } else if (how === 'rival') startMeleeAttack(e.mech, 'LEFT', w, playerAsTarget); else startMeleeAttack(mech, 'LEFT', w, how === 'miss' ? { ...e, alive: true, pos: new THREE.Vector3(60, 0, 32), vel: new THREE.Vector3(), hitRadius: 2 } : e);
+        if (how === 'miss') { mech.melee.target = e; }
+        let peak = 0; for (; i < 45; i++) { __step(1); q.shake = Math.max(q.shake, hitFeedback.shake); peak = Math.max(peak, [...MFX.crescents, ...MFX.sprites, ...MFX.rings].filter((s) => s.mesh.visible).length); }
+        __step(60); [spawnBladeCrescent, spawnMeleeHit, spawnPileFire] = o; q.peak = peak; q.left = [...MFX.crescents, ...MFX.sprites, ...MFX.rings].filter((s) => s.on || s.mesh.visible).length;
+        return q;
+      };
+      out.bl = run('BL', 7); out.pb = run('PB', 7); out.blMiss = run('BL', 24, 'miss'); out.pbMiss = run('PB', 24, 'miss'); out.rival = run('BL', 7, 'rival'); out.net = run('BL', 5, 'mirror'); out.netFar = run('BL', 24, 'mirror');
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    check('近接のエフェクト: ブレードは三日月＋命中、杭は発射＋命中が1回ずつ。当てた側のカメラが揺れ、1秒ほどで全部片づく', !r.err && r.bl.cres === 1 && r.bl.hit === 1 && r.bl.fire === 0 && r.pb.cres === 0 && r.pb.hit === 1 && r.pb.fire === 1 && r.bl.shake >= 0.6 && r.pb.shake >= 1 && [r.bl, r.pb].every((q) => q.peak >= 4 && q.left === 0), r);
+    check('近接のエフェクト: 空振りでは振り・発射だけ。ライバル機と対人VS の相手機でも出る。ページ例外なし', !r.err && r.blMiss.cres === 1 && r.blMiss.hit === 0 && r.pbMiss.fire === 1 && r.pbMiss.hit === 0 && r.rival.cres === 1 && r.rival.hit === 1 && r.net.cres === 1 && r.net.hit === 1 && r.netFar.cres === 1 && r.netFar.hit === 0 && errors.length === 0, [r, errors]);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

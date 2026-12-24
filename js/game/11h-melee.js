@@ -17,6 +17,7 @@ const MELEE_ATTACKS = {
   BL: { coil: 0.14, hit: [0.54, 0.64], release: 0.80, width: 1 },
   PB: { coil: 0.12, hit: [PILE_FIRE_DELAY, PILE_FIRE_DELAY + 0.07], release: 0.78, width: 0.2 }
 };
+const MELEE_CRESCENT_LEAD = 0.05;      // 三日月を、刃が届く時間よりこれだけ早く走らせる（秒）
 const MELEE_COIL_SPEED = 0.4;          // 溜めのあいだの速さ（踏み込みに対する割合）
 const MELEE_DASH_MIN_SPEED = 8;        // 目の前の相手にも、これだけは踏み込む（m/秒）
 const MELEE_BODY_RETURN = 0.22;        // 体の向きが視点の向きへ戻る時間（秒）
@@ -72,7 +73,7 @@ function startMeleeAttack(m, arm, weapon, target, dist = 10) {
 }
 // 対人VS の参加側: 相手機の見た目だけ（位置と当たりはホストが決める）
 function mirrorMeleeAttack(m, arm) {
-  m.melee = { weapon: m.equippedArms[arm], arm, target: null, t: 0, yaw: m.yaw, speed: 0, hold: 1, burst: true, struck: true, off: false };
+  m.melee = { weapon: m.equippedArms[arm], arm, target: null, t: 0, yaw: m.yaw, speed: 0, hold: 1, burst: true, struck: true, off: false, mirror: true };
   m.meleeSwingTimer = m[arm === 'LEFT' ? 'leftMeleeSwingTimer' : 'rightMeleeSwingTimer'] = 0.34;
   m.lastSlashArm = arm;
 }
@@ -102,8 +103,10 @@ function isInMeleeReach(m, a, target) {
   const near = THREE.MathUtils.clamp(f, 0, MECH_PARAMS.MELEE_REACH);
   return Math.hypot(f - near, r) <= MECH_PARAMS.MELEE_HIT_WIDTH * getMeleeAttack(m).width + (target.isPlayerTarget ? getUnitHitRadius(mech) : getUnitHitRadius(target));
 }
+function getMeleeTargetCore(t) { return t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone(); }
 function strikeMelee(m, a) {
   a.struck = true;
+  spawnMeleeHit(a.weapon, getMeleeTargetCore(a.target), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), m.isLocal);   // 14d-melee-fx.js
   hitMeleeTarget(m, a.target, a.arm, a.weapon, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)));   // 11b-mech-commands.js
   m.vel.x *= MELEE_HIT_KEEP; m.vel.z *= MELEE_HIT_KEEP;   // 勢いを相手に渡して止まる（空振りなら、そのまま滑り抜ける）
   if (m.isLocal) kickSpringCamera(0, 0, -3.5);
@@ -130,6 +133,9 @@ function updateMeleeAttack(dt, m) {
     m.thrusterKickType = 'TAP';
     if (m.isLocal) kickSpringCamera(0, 0, 7.2);
   }
+  // 見た目だけ: 三日月は刃が届く少し前から。対人VS の参加側の相手機は、当たりをホストが決めるので、範囲にいれば命中のエフェクトだけ出す
+  if (!a.off && a.weapon === 'BL' && prev < A.hit[0] - MELEE_CRESCENT_LEAD && a.t >= A.hit[0] - MELEE_CRESCENT_LEAD) spawnBladeCrescent(m, a.yaw, a.arm === 'RIGHT');
+  if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) spawnMeleeHit(a.weapon, getMeleeTargetCore(playerAsTarget), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)));
   // 刃が通っているあいだに範囲へ入っていれば当たる（1回だけ）
   if (!a.off && !a.struck && a.t >= A.hit[0]) {
     if (prev < A.hit[0] && m.isLocal) {
