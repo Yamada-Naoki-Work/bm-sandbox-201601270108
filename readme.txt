@@ -1,3 +1,6 @@
+Ver.1.02.00300.20261224_09-09-21
+- Fixed: if the lock-on engaged while your finger was still swiping, continuing the same swipe never released it. Now moving about 32 px further releases the lock and the view keeps turning.
+
 Ver.1.02.00299.20261224_02-17-24
 - Swiping while locked on now moves the view right away. The lock-on is kept, and the reticle follows the target, until the movement is certain to be a swipe; then the lock is released and the view keeps moving. If it turns out to be a flick, the lock-on stays and the view returns to the target.
 

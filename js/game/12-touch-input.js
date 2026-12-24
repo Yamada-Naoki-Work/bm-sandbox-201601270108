@@ -211,6 +211,7 @@ function handleStableBurstSwipe(dx, dy) {
 function commitSwipeMode(now) {
   if (input.mode === 'SWIPE') return;
   input.mode = 'SWIPE';
+  swipeCaught.target = null;
   if (input.g && input.g.mode === 'PENDING') input.g.mode = 'SWIPE';
   input.longTapPreview = null;
   input.swipeYaw = mech.yaw + mech.aim.pendingYaw;
@@ -224,6 +225,22 @@ function commitSwipeMode(now) {
   input.deferredDy = 0;
   input.lastMoveTime = now;
 }
+// スワイプの途中でロックオンした（敵を捉えたあとも指を離していない）とき: 視点は目標に吸い付く。
+// 少しの行き過ぎでは外さず、そこからはっきり動かしたらロックオンを外して、視点の続きを動かす
+const SWIPE_CAUGHT_GRACE_MS = 150;   // ロックオンした直後の、指の行き過ぎを数えない時間
+const SWIPE_CAUGHT_UNLOCK_PX = 32;   // そのあと、これだけ離れたら外す
+const swipeCaught = { target: null, t: 0, x: 0, y: 0 };
+function isSwipeCaught(now) {
+  const C = swipeCaught, g = input.g, target = lockSystem.freeLook ? null : lockSystem.lockedTarget;
+  if (!target) { C.target = null; return false; }
+  if (C.target !== target) { C.target = target; C.t = now; }
+  if (now - C.t <= SWIPE_CAUGHT_GRACE_MS) { C.x = g.x; C.y = g.y; return true; }
+  if (Math.hypot(g.x - C.x, g.y - C.y) < SWIPE_CAUGHT_UNLOCK_PX) return true;
+  C.target = null;
+  clearLockPreservingView(tx('fb.swipe_unlock'), true);
+  queueMechCommand(mech, { type: 'AIM', dYaw: 0, dPitch: 0, reset: true });
+  return false;
+}
 function moveSwipeAim(dx, dy) {
   if (Math.abs(dx) <= 0.01 && Math.abs(dy) <= 0.01) return;
   const c = enqueueSwipeDelta(dx, dy);
@@ -232,7 +249,7 @@ function moveSwipeAim(dx, dy) {
 }
 // スワイプと確定したらロックオンを外す（視点はそのまま続く）。released: 指を離して、フリックではなかった
 function updateSwipeLock(now, released = false) {
-  if (!lockSystem.freeLook) return;
+  if (!lockSystem.freeLook) { if (!released) isSwipeCaught(now); return; }
   const g = input.g, P = g.P;
   if (gestureNet(g) <= P.tapMaxDist && g.travel <= P.tapMaxDist * 3) return;   // 叩くつもりの指の震えでは外さない
   if (!released && !isSwipeCertain(g, now)) return;
@@ -362,7 +379,7 @@ threeCanvas.addEventListener('pointermove', (e) => {
   const judged = gestureMove(input.g, e.clientX, e.clientY, now);
 
   if (input.mode === 'SWIPE') {
-    moveSwipeAim(dx, dy);
+    if (!isSwipeCaught(now)) moveSwipeAim(dx, dy);
     updateSwipeLock(now);
     return;
   }
