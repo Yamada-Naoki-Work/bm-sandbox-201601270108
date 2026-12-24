@@ -3756,7 +3756,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00336.20261224_17-15-45</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00337.20261224_17-59-01</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6552,26 +6552,28 @@ const MechAudio = (() => {
 
 const SOUND_MIX = {
   master: 0.95, mech: 1.0, env: 0.8, rivalMul: 0.8, maxVoices: 84,
-  drive: 1.7,                 // 機体の音の歪み。低い音に倍音を足し、小さなスピーカーでも重さを出す
-  trim: 0.19,                 // 歪みの手前の大きさ。上げすぎると全部の音が同じ大きさに潰れる
-  low: 0, high: -2,           // 機体の音の低い側（150Hz 以下）・高い側（3.2kHz 以上）の増減（dB）
+  drive: 1.1,                 // 機体の音の歪み。強くすると太るが、音の頭が丸まって輪郭がぼける
+  trim: 0.34,                 // 歪みの手前の大きさ。上げすぎると全部の音が同じ大きさに潰れる
+  low: 0, presence: 3, high: 2,   // 機体の音の低い側（150Hz 以下）・輪郭（2.2kHz 付近）・高い側（3.2kHz 以上）の増減（dB）
   duck: 0.35                  // 重い音の瞬間、環境音と続く音をここまで下げる（重い音の前後に隙間を作る）
 };
 // 場所ごとの響き: len 残響の長さ（秒）、wet 量、lp 残響の明るさ（Hz）、slap 建物からの跳ね返り（秒）
 const SOUND_SPACES = {
-  HALL: { len: 2.6, wet: 0.30, lp: 1700, slap: [0.045, 0.071] },
-  CITY: { len: 2.2, wet: 0.24, lp: 1300, slap: [0.11, 0.19, 0.31] }
+  HALL: { len: 1.7, wet: 0.15, lp: 3200, slap: [0.045, 0.071] },
+  CITY: { len: 1.3, wet: 0.10, lp: 2800, slap: [0.11, 0.19, 0.31] }
 };
 
 // v: 道具（n: ノイズ、o: 音程のある音、metal: 金属の響き）、k: 強さ（0〜1.6 くらい）、r: 0〜1 の乱数
 //   n({ b:'w'白/'b'低い, ty:フィルター, f:[始め,終わり], q, d:長さ, v:音量, at:遅れ, a:立ち上がり })
 const SOUND_RECIPES = {
-  // 重い音の組み立て（00329）: ①質量 v.mass（低い打撃。長く残る） ②破裂・噴流 ③少し遅れて装甲・関節が追いつく音 ④低い余韻 v.boom
+  // 重い音の組み立て: ①輪郭 v.edge（音の頭の鋭い一瞬） ②質量 v.mass（短く締まった低い打撃） ③破裂・噴流 ④装甲 v.metal ⑤低い余韻 v.boom（控えめに）
+  //   重さは低音の量ではなく、①と②の落差と、鳴ったあとの静けさで出す。低い打撃を続けて重ねると輪郭がぼける
   // --- 推力 -----------------------------------------------------------------
   thrust(v, k, r) {        // 踏み込みの「ドゴォッ」
+    v.edge(0.50 * k);
     v.mass(46, 0.42, 0.85 * k);
     v.n({ ty: 'lowpass', f: [2400, 260], q: 0.6, d: 0.20, v: 0.60 * k });
-    v.n({ ty: 'bandpass', f: [720 + 160 * r, 170], q: 0.6, d: 0.55, v: 0.85 * k, a: 0.012 });
+    v.n({ ty: 'bandpass', f: [1100 + 260 * r, 380], q: 0.7, d: 0.34, v: 0.70 * k, a: 0.012 });
     v.boom(0.85, 0.95 * k, 0.03);
     v.metal(118 + 14 * r, 0.34, 0.16 * k, 0.065);
     v.n({ ty: 'bandpass', f: [1500, 600], q: 0.6, d: 0.6, v: 0.09 * k, at: 0.08, a: 0.08 });
@@ -6583,13 +6585,15 @@ const SOUND_RECIPES = {
     v.n({ ty: 'bandpass', f: [260, 760], q: 0.7, d: 0.75, v: 0.34 * k, at: 0.05, a: 0.12 });
   },
   retro(v, k, r) {         // 逆噴射: 圧の塊を前へ叩きつける
+    v.edge(0.50 * k);
     v.mass(54, 0.30, 0.62 * k);
     v.n({ ty: 'lowpass', f: [3000, 500], q: 0.7, d: 0.10, v: 0.50 * k });
-    v.n({ ty: 'bandpass', f: [560, 240], q: 0.8, d: 0.50, v: 0.75 * k, a: 0.02 });
+    v.n({ ty: 'bandpass', f: [1000, 460], q: 0.9, d: 0.28, v: 0.62 * k, a: 0.02 });
     v.boom(0.6, 0.7 * k, 0.02);
     v.metal(168 + 20 * r, 0.24, 0.12, 0.05);
   },
   catapult(v, k, r) {      // 射出: 大きな錠が外れる → レールのうなり → 最大の噴流
+    v.edge(0.60);
     v.mass(38, 0.8, 1.0);
     v.metal(74, 1.6, 0.42);
     v.n({ ty: 'bandpass', f: [130, 900], q: 1.2, d: 0.8, v: 0.55, a: 0.18 });
@@ -6608,17 +6612,18 @@ const SOUND_RECIPES = {
   },
   // --- 足まわり ---------------------------------------------------------------
   step(v, k, r) {          // 踏み替え: かかとの質量 → つま先と足首の鋼が遅れて鳴る
+    v.edge(0.26 * k);
     v.mass(50 + 5 * r, 0.20, 0.42 * k);
-    v.n({ b: 'b', ty: 'lowpass', f: [520, 110], q: 0.7, d: 0.20, v: 0.55 * k });
-    v.n({ ty: 'bandpass', f: [420 + 120 * r, 180], q: 0.8, d: 0.09, v: 0.26 * k });
+    v.n({ b: 'b', ty: 'lowpass', f: [700, 200], q: 0.7, d: 0.09, v: 0.30 * k });
+    v.n({ ty: 'bandpass', f: [980 + 260 * r, 420], q: 0.9, d: 0.06, v: 0.34 * k });
     v.metal(142 + 26 * r, 0.20, 0.07 * k, 0.055);
     v.n({ ty: 'bandpass', f: [900, 520], q: 1.2, d: 0.20, v: 0.05 * k, at: 0.08, a: 0.04 });
   },
   land(v, k, r) {          // 着地: 質量 → 地面が鳴る → 装甲が一拍遅れて沈む → 緩衝の油圧
+    v.edge(0.75 * k);
     v.mass(34 + 10 * (1 - Math.min(1, k)), 0.34 + 0.42 * k, 1.05 * k);
     v.n({ ty: 'lowpass', f: [1500, 150], q: 0.6, d: 0.16 + 0.12 * k, v: 0.70 * k });
     v.boom(0.55 + 0.9 * k, 1.25 * k, 0.015);
-    v.mass(58, 0.22, 0.42 * k, 0.085);
     v.metal(84 + 12 * r, 0.45 + 0.7 * k, 0.26 * k, 0.05);
     v.metal(131 + 12 * r, 0.3 + 0.3 * k, 0.12 * k, 0.10);
     v.n({ ty: 'bandpass', f: [820, 300], q: 1.0, d: 0.55, v: 0.18 * k, at: 0.14, a: 0.09 });
@@ -6630,15 +6635,16 @@ const SOUND_RECIPES = {
     v.n({ ty: 'bandpass', f: [520, 860], q: 1.3, d: 0.38, v: 0.12, a: 0.10 });
   },
   anchor(v, k, r) {        // アンカー打ち込み: 杭打ち機。破裂 → 鋼が地面へ → 長い鳴り
+    v.edge(1.10);
     v.mass(32, 0.75, 1.15);
     v.n({ ty: 'lowpass', f: [3600, 300], q: 0.6, d: 0.12, v: 0.75 });
     v.boom(1.3, 1.2, 0.01);
     v.metal(71 + 5 * r, 1.7, 0.60, 0.004);
     v.metal(77 + 5 * r, 1.4, 0.26, 0.045);
-    v.mass(47, 0.30, 0.55, 0.045);
     v.debris(12, 0.08, 0.8, 0.18);
   },
   unanchor(v, k, r) {      // アンカーを抜く: 錠が外れ、擦れて戻り、収まる
+    v.edge(0.40);
     v.mass(56, 0.18, 0.40);
     v.metal(108 + 12 * r, 0.36, 0.26);
     v.n({ ty: 'bandpass', f: [320, 900], q: 1.3, d: 0.24, v: 0.28, at: 0.03 });
@@ -6647,43 +6653,47 @@ const SOUND_RECIPES = {
   },
   // --- 壊れる -----------------------------------------------------------------
   crash(v, k, r) {         // 壁への衝突
+    v.edge(0.90 * k);
     v.mass(33, 0.75, 1.15 * k);
     v.n({ ty: 'lowpass', f: [2200, 150], q: 0.6, d: 0.45, v: 0.95 * k });
     v.boom(1.4, 1.2 * k, 0.02);
     v.metal(63 + 8 * r, 1.6, 0.44 * k);
-    v.mass(52, 0.28, 0.5 * k, 0.11);
     v.debris(16, 0.10, 1.2, 0.22 * k);
   },
   collapse(v, k, r) {      // 撃破: 動力が落ちる → 装甲がきしむ → 片膝が落ちる（約0.5秒後）
     v.o({ w: 'sawtooth', f: [120, 22], d: 1.6, v: 0.34, lp: 520 });
     v.n({ ty: 'bandpass', f: [1200, 260], q: 0.9, d: 1.5, v: 0.20, a: 0.06 });
     v.creak(0.12, 0.42, 0.20);
+    v.edge(0.70, 0.5);
     v.mass(32, 0.8, 1.15, 0.5);
     v.boom(1.6, 1.3, 0.51);
     v.metal(69 + 7 * r, 1.7, 0.42, 0.52);
-    v.mass(50, 0.3, 0.5, 0.62);
     v.creak(1.0, 0.7, 0.18);
   },
   // --- 武器・爆発 ---------------------------------------------------------------
   shotAR(v, k, r) {        // 大口径の連射: 1発ごとに短い質量
+    v.edge(0.75);
     v.mass(74 + 8 * r, 0.10, 0.50);
     v.n({ ty: 'lowpass', f: [3800, 420], q: 0.6, d: 0.075, v: 0.55 });
     v.n({ ty: 'bandpass', f: [520, 200], q: 0.7, d: 0.17, v: 0.34 });
     v.metal(330 + 40 * r, 0.05, 0.05, 0.03);
   },
   shotSG(v, k, r) {
+    v.edge(0.90);
     v.mass(48, 0.36, 0.95);
     v.n({ ty: 'lowpass', f: [3200, 240], q: 0.6, d: 0.26, v: 1.0 });
     v.boom(0.8, 0.95, 0.01);
     v.metal(126 + 14 * r, 0.24, 0.14, 0.16);
   },
   shotGR(v, k, r) {        // 擲弾: 太い筒の「ボフッ」と、給弾の鋼
+    v.edge(0.45);
     v.mass(56, 0.32, 0.80);
     v.n({ ty: 'lowpass', f: [900, 180], q: 0.9, d: 0.26, v: 0.85 });
     v.boom(0.6, 0.6, 0.01);
     v.metal(134 + 14 * r, 0.28, 0.16, 0.13);
   },
   shotATR(v, k, r) {       // 対装甲ライフル: 鋭い破裂 → 腹に来る質量 → 街に残る余韻
+    v.edge(1.20);
     v.n({ ty: 'highpass', f: [1700, 900], q: 0.5, d: 0.05, v: 0.60 });
     v.mass(36, 0.75, 1.2);
     v.n({ ty: 'lowpass', f: [4200, 190], q: 0.6, d: 0.36, v: 1.1 });
@@ -6692,25 +6702,29 @@ const SOUND_RECIPES = {
   },
   blade(v, k, r) {         // 大質量の刃を振る → 断ち切る
     v.n({ ty: 'bandpass', f: [240, 1300], q: 1.1, d: 0.16, v: 0.60, a: 0.06 });
+    v.edge(0.80, 0.07);
     v.mass(42, 0.45, 0.95, 0.07);
     v.n({ ty: 'lowpass', f: [3000, 300], q: 0.6, d: 0.20, v: 0.65, at: 0.07 });
     v.metal(157 + 14 * r, 0.8, 0.26, 0.075);
     v.boom(0.6, 0.6, 0.08);
   },
   explosion(v, k, r) {     // 爆発: 圧 → 火球 → 長い地鳴り → 破片
+    v.edge(0.95 * k);
     v.mass(29, 1.0, 1.25 * k);
     v.n({ ty: 'lowpass', f: [2600, 120], q: 0.6, d: 0.60, v: 1.15 * k });
     v.boom(2.3, 1.5 * k, 0.02);
-    v.n({ ty: 'bandpass', f: [420, 130], q: 0.7, d: 1.2, v: 0.55 * k, at: 0.05, a: 0.05 });
+    v.n({ ty: 'bandpass', f: [760, 240], q: 0.7, d: 0.8, v: 0.42 * k, at: 0.05, a: 0.05 });
     v.debris(12, 0.25, 1.5, 0.15 * k);
   },
   shieldPulse(v) {         // シールドが割れて放つ瞬間（11g-shield.js）
+    v.edge(0.80);
     v.mass(36, 0.8, 1.15);
     v.n({ ty: 'lowpass', f: [3400, 240], q: 0.7, d: 0.42, v: 0.90 });
     v.n({ ty: 'bandpass', f: [180, 900], q: 1.0, d: 0.5, v: 0.40, a: 0.03 });
     v.boom(1.5, 1.1, 0.01);
   },
   hurt(v, k, r) {          // 自機の被弾: 装甲を殴られる
+    v.edge(0.70 * k);
     v.mass(58, 0.20, 0.62 * k);
     v.n({ ty: 'lowpass', f: [1900, 320], q: 0.7, d: 0.11, v: 0.55 * k });
     v.metal(152 + 40 * r, 0.32, 0.20 * k);
@@ -6766,14 +6780,15 @@ function buildSoundEngine(ac, dest) {
   const shelf = (type, f, db, to) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.gain.value = db; x.connect(to); return x; };
   const out = gainNode(SOUND_MIX.master, dest);
   const master = ac.createDynamicsCompressor();   // 打撃の頭は通し、あとを押さえる（立ち上がりを潰すと軽くなる）
-  master.threshold.value = -15; master.knee.value = 12; master.ratio.value = 4; master.attack.value = 0.014; master.release.value = 0.26;
-  master.connect(shaper(1.25, out));              // 最後に、割れる前に丸める
-  const heavy = shelf('lowshelf', 150, SOUND_MIX.low, shelf('highshelf', 3200, SOUND_MIX.high, master));
-  const rumble = ac.createBiquadFilter(); rumble.type = 'highpass'; rumble.frequency.value = 30; rumble.connect(heavy);   // 聞こえない低さは捨てる（音量の余裕を食うだけ）
+  master.threshold.value = -12; master.knee.value = 10; master.ratio.value = 3; master.attack.value = 0.020; master.release.value = 0.16;
+  master.connect(shaper(1.1, out));              // 最後に、割れる前に丸める
+  const heavy = shelf('lowshelf', 150, SOUND_MIX.low, shelf('peaking', 2200, SOUND_MIX.presence, shelf('highshelf', 3200, SOUND_MIX.high, master)));
+  const rumble = ac.createBiquadFilter(); rumble.type = 'highpass'; rumble.frequency.value = 42; rumble.connect(heavy);   // 聞こえない低さは捨てる（音量の余裕を食うだけ）
   const mechBus = gainNode(SOUND_MIX.trim, shaper(SOUND_MIX.drive, rumble));
   const duckBus = gainNode(1, master);            // 続く音と環境音。重い音の瞬間だけ下がる
-  const loopBus = gainNode(0.62, shelf('lowshelf', 160, 3, duckBus)), envBus = gainNode(SOUND_MIX.env, duckBus);
-  const wet = gainNode(0, master), conv = ac.createConvolver(), send = gainNode(1, conv), sendMech = gainNode(SOUND_MIX.trim * 1.6, conv);
+  const loopBus = gainNode(0.55, shelf('lowshelf', 160, -2, duckBus)), envBus = gainNode(SOUND_MIX.env, duckBus);
+  const wet = gainNode(0, master), conv = ac.createConvolver(), send = gainNode(1, conv), dry = ac.createBiquadFilter(), sendMech = gainNode(SOUND_MIX.trim * 1.6, dry);
+  dry.type = 'highpass'; dry.frequency.value = 320; dry.connect(conv);   // 低い音は響かせない（残響に低音が溜まると全体がぼける）
   conv.connect(wet);
 
   let space = null;
@@ -6801,7 +6816,7 @@ function buildSoundEngine(ac, dest) {
     let end = t0, last = null;
     const env = (g, t, a, d, v, lin) => {
       g.setValueAtTime(0.0001, t); g.linearRampToValueAtTime(v, t + a);
-      if (lin) g.linearRampToValueAtTime(0.0001, t + d); else g.exponentialRampToValueAtTime(0.0001, t + Math.max(a + 0.01, d));
+      if (lin) g.linearRampToValueAtTime(0.0001, t + d); else g.exponentialRampToValueAtTime(0.0001, t + Math.max(a + 0.004, d));
     };
     const start = (src, t, d, offset) => {
       if (offset === undefined) src.start(t); else src.start(t, offset);
@@ -6811,7 +6826,7 @@ function buildSoundEngine(ac, dest) {
     };
     const v = {
       rnd,
-      n({ b = 'w', ty, f, q = 0.7, d, v: vol, at = 0, a = 0.003 }) {
+      n({ b = 'w', ty, f, q = 0.7, d, v: vol, at = 0, a = 0.001 }) {
         const t = t0 + at, src = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain();
         src.buffer = NOISE[b]; src.loop = true;
         fl.type = ty; fl.Q.value = q; fl.frequency.setValueAtTime(f[0], t); fl.frequency.exponentialRampToValueAtTime(f[1], t + d);
@@ -6828,21 +6843,27 @@ function buildSoundEngine(ac, dest) {
         g.connect(bus);
         start(src, t, d);
       },
-      // 質量: 一瞬だけ高く始まり低く落ちて長く残る打撃。歪ませた倍音（f の 2〜6倍）を重ね、低い音が出ないスピーカーでも重く聞かせる
+      // 輪郭: 音の頭の鋭い一瞬。硬い破裂（約8ミリ秒）と、中高音の打撃（約30ミリ秒）
+      edge(vol, at = 0) {
+        v.n({ ty: 'highpass', f: [3000, 2600], q: 0.5, d: 0.012, v: 0.75 * vol, at, a: 0.0004 });
+        v.n({ ty: 'bandpass', f: [2300, 1100], q: 0.8, d: 0.036, v: 1.05 * vol, at, a: 0.0006 });
+      },
+      // 質量: 高く始まり一気に落ちる、締まった低い打撃。歪ませた倍音で、低い音が出ないスピーカーにも打撃を残す
       mass(f, d, vol, at = 0) {
-        const t = t0 + at, src = ac.createOscillator(), g = ac.createGain(), dirt = gainNode(0.85 * vol, bus), body = gainNode(0.62 * vol, bus), lp = ac.createBiquadFilter();
-        src.frequency.setValueAtTime(f * 4.2, t); src.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.045); src.frequency.exponentialRampToValueAtTime(f, t + d);
-        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 0.004); g.gain.setValueAtTime(1, t + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        lp.type = 'lowpass'; lp.frequency.value = 1300; lp.connect(dirt);
+        const t = t0 + at, src = ac.createOscillator(), g = ac.createGain(), dirt = gainNode(0.40 * vol, bus), body = gainNode(0.74 * vol, bus), lp = ac.createBiquadFilter(), hp = ac.createBiquadFilter();
+        f *= 1.3; d = 0.05 + d * 0.62;
+        src.frequency.setValueAtTime(f * 5, t); src.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.03); src.frequency.exponentialRampToValueAtTime(f, t + d);
+        g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(1, t + 0.0015); g.gain.setValueAtTime(1, t + 0.018); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        lp.type = 'lowpass'; lp.frequency.value = 2400; hp.type = 'highpass'; hp.frequency.value = 170; lp.connect(hp); hp.connect(dirt);
         src.connect(g); g.connect(body);
         const w = ac.createWaveShaper(); w.curve = GRIT; g.connect(w); w.connect(lp);
         start(src, t, d);
       },
       // 低い余韻（地鳴り）
-      boom(d, vol, at = 0) { v.n({ b: 'b', ty: 'lowpass', f: [380, 80], q: 0.6, d, v: vol * 0.5, at, a: 0.02 }); },
+      boom(d, vol, at = 0) { v.n({ b: 'b', ty: 'lowpass', f: [420, 130], q: 0.6, d: d * 0.75, v: vol * 0.28, at, a: 0.02 }); },
       // 整数倍でない倍音＝鋼板の響き。高い倍音ほど早く消える
       metal(f, d, vol, at = 0) {
-        [[1, 1], [2.32, 0.7], [3.87, 0.45], [5.61, 0.34], [8.93, 0.22]].forEach(([m, k], i) => v.o({ f: [f * m * (1 + 0.012 * (rnd() - 0.5)), f * m * 0.995], d: d / (1 + i * 0.55), v: vol * k, at, a: 0.001 }));
+        [[1, 0.7], [2.32, 0.8], [3.87, 0.6], [5.61, 0.45], [8.93, 0.3]].forEach(([m, k], i) => v.o({ f: [f * 1.6 * m * (1 + 0.012 * (rnd() - 0.5)), f * 1.6 * m * 0.995], d: 0.65 * d / (1 + i * 0.45), v: vol * k, at, a: 0.0006 }));
       },
       debris(n, at, spread, vol) {
         for (let i = 0; i < n; i++) { const x = rnd(); v.n({ ty: 'bandpass', f: [900 + 2600 * rnd(), 700], q: 3.5, d: 0.03 + 0.05 * rnd(), v: vol * (1 - 0.6 * x) * (0.6 + 1.4 * rnd()), at: at + spread * x }); }
@@ -6911,10 +6932,10 @@ function buildSoundEngine(ac, dest) {
     const ventA = noiseLoop('w', 'bandpass', 340, 0.9, envBus), ventB = oscLoop('triangle', 100, 500, envBus);
     const fieldA = oscLoop('sawtooth', 120, 620, envBus), fieldB = oscLoop('sine', 243, 1200, envBus);
     return {
-      jet: { set(s) { s = Math.min(1.4, s); to(jetMid.g, 0.20 * s, 0.05); to(jetMid.f, 260 + 340 * s, 0.07); to(jetLow.g, 0.75 * s, 0.05); to(jetTone.g, 0.12 * s, 0.06); to(jetTone.f, 38 + 18 * s, 0.09); } },
-      scrape: { set(s, sp = 0) { to(scrapeHi.g, 0.06 * s, 0.04); to(scrapeHi.f, 800 + 700 * sp, 0.06); to(scrapeLo.g, 0.75 * s, 0.04); to(scrapeLo.f, 210 + 160 * sp, 0.06); to(scrapeTone.g, 0.11 * s, 0.04); to(scrapeTone.f, 27 + 30 * sp, 0.07); } },
+      jet: { set(s) { s = Math.min(1.4, s); to(jetMid.g, 0.20 * s, 0.05); to(jetMid.f, 420 + 560 * s, 0.05); to(jetLow.g, 0.40 * s, 0.05); to(jetTone.g, 0.07 * s, 0.06); to(jetTone.f, 38 + 18 * s, 0.09); } },
+      scrape: { set(s, sp = 0) { to(scrapeHi.g, 0.09 * s, 0.03); to(scrapeHi.f, 1300 + 1100 * sp, 0.05); to(scrapeLo.g, 0.40 * s, 0.04); to(scrapeLo.f, 210 + 160 * sp, 0.06); to(scrapeTone.g, 0.11 * s, 0.04); to(scrapeTone.f, 27 + 30 * sp, 0.07); } },
       air: { set(s) { to(air.g, 0.10 * s * s, 0.12); to(air.f, 260 + 520 * s, 0.14); } },
-      servo: { set(s) { to(servo.g, 0.075 * s, 0.07); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 620 + 460 * s, 0.09); } },
+      servo: { set(s) { to(servo.g, 0.060 * s, 0.05); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 1000 + 800 * s, 0.07); } },
       idle: { set(s, load = 0) { to(idleA.g, 0.016 * s, 0.25); to(idleA.f, 34 + 8 * load, 0.35); to(idleB.g, 0.035 * s, 0.25); } },
       wind: { set(s, high = 0) { to(wind.g, 0.15 * s, 0.7); to(wind.f, 280 + 330 * s + 200 * high, 0.8); to(whistle.g, 0.055 * Math.max(0, s - 0.55) + 0.02 * high, 0.9); to(whistle.f, 560 + 520 * s, 1.1); } },
       city: { set(s) { to(city.g, 0.09 * s, 1.0); } },

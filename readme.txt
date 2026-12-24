@@ -1,3 +1,8 @@
+Ver.1.02.00337.20261224_17-59-01
+- Sounds are clearer and less boomy: every impact now starts with a sharp attack, low frequencies are shorter and tighter (between Ver.1.02.00328 and 00330), and tails no longer run into the next sound.
+- Reverb is shorter and brighter, and low frequencies are kept out of it. Thruster, scraping and servo loops have less low end.
+- Only the sound itself changed. Game values are unchanged.
+
 Ver.1.02.00336.20261224_17-15-45
 - Ground enemy mechs are now the same scale as you (about 1.5 times larger than before), including their hit area, muzzle height, collision size and wreck blast radius. Practice dummies grew too. Their HP, speed and attacks are unchanged. Drones keep their size.
 - Waist-high cover is taller to match: 1.85 m to 2.7 m in the Test Arena, 1.42 m to 2.1 m in the old city. A standing mech can hide behind it again, and can still shoot over it while in the cover state.
