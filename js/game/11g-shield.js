@@ -64,7 +64,7 @@ const SHIELD_PULSE_LIFT = 4;          // 上向きの速さ（m/秒）。低く�
 const SHIELD_PULSE_CARRY = { MECH: 0.58, GROUND: 0.32, DRONE: 0.4 };
 
 function getShieldPulseRadius() { return MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_PULSE_RADIUS_MUL; }
-function getShieldCenter(m) { return new THREE.Vector3(m.pos.x, m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, m.pos.z); }
+function getShieldCenter(m) { return new THREE.Vector3(m.pos.x, m.pos.y + MESSIAH_CORE_Y - SHIELD_CENTER_DROP, m.pos.z); }
 
 function releaseShieldPulse(m) {
   const c = getShieldCenter(m), R = getShieldPulseRadius();
@@ -72,7 +72,7 @@ function releaseShieldPulse(m) {
   if (m !== mech && !mech.isDestroyed) targets.unshift(playerAsTarget);
   for (const t of targets) {
     const body = t.isPlayerTarget ? mech : t.mech || null;
-    const at = t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone();
+    const at = t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone();
     if (at.distanceTo(c) > R + ((t.isPlayerTarget ? mech : t).hitRadius || 1.2)) continue;   // 球が機体に触れたら当たり
     const dir = new THREE.Vector3(at.x - c.x, 0, at.z - c.z);
     if (dir.lengthSq() < 1e-6) dir.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));   // 真上・真下: 割れた機体の正面へ
@@ -110,7 +110,7 @@ const SHIELD_FLASH_ALPHA = 0.9;
 const SHIELD_REGEN_ALPHA = 0.6;      // 回復中の濃さ
 const SHIELD_LOCAL_ALPHA_MUL = 0.8;  // 自機のシールドは照準に重なるので薄くする
 const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
-const SHIELD_CENTER_DROP = 0.2;       // 球の中心を胴の中心（TORSO_CORE_Y）から下げる距離（m）。足先まで入れるため
+const SHIELD_CENTER_DROP = 0.3;       // 球の中心を胴の中心（MESSIAH_CORE_Y）から下げる距離（m）。足先まで入れるため
 const SHIELD_FULL_COLOR = 'sky-400';
 const SHIELD_EMPTY_COLOR = 'red-500';
 
@@ -255,7 +255,7 @@ const _shieldWhite = new THREE.Color(1, 1, 1);
 // 対人VS の参加側: ダメージと吹き飛びはホストから届く。自分が巻き込まれたときの手応えだけ、ここで出す
 function noteShieldPulseOnClient(m, at, R) {
   if (m === mech || mech.isDestroyed) return;
-  if (Math.hypot(mech.pos.x - at.x, mech.pos.y + TORSO_CORE_Y - at.y, mech.pos.z - at.z) > R + mech.hitRadius) return;
+  if (Math.hypot(mech.pos.x - at.x, mech.pos.y + MESSIAH_CORE_Y - at.y, mech.pos.z - at.z) > R + mech.hitRadius) return;
   triggerHitFeedback(MECH_PARAMS.SHIELD_PULSE_KNOCK / SHIELD_PULSE_CARRY.MECH);
 }
 
@@ -267,7 +267,7 @@ function updateMechShieldFx(m, dt) {
     fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
     return;
   }
-  const cx = m.pos.x, cy = m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
+  const cx = m.pos.x, cy = m.pos.y + MESSIAH_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
   fx.flash = Math.max(0, fx.flash - dt);
   fx.spot = Math.max(0, fx.spot - dt);
   fx.regen = Math.max(0, fx.regen - dt);

@@ -169,8 +169,8 @@ function updateJetSpray(spray, dt) {
 const SONIC_BOOM_MIN_KICK = 0.45;      // これ以上の「ドンッ」で出す（速度変化 約13.5m/秒以上）
 const SONIC_BOOM_COOLDOWN = 0.15;      // 連続で出す間隔の最小（秒）
 const SONIC_BOOM_LIFE = 0.32;          // 輪が消えるまで（秒）
-const SONIC_BOOM_RADIUS_START = 0.7;   // 広がり始めの半径（m）
-const SONIC_BOOM_RADIUS_END = 3.0;     // 広がり終わりの半径（m、強さ 1 のとき）
+const SONIC_BOOM_RADIUS_START = 1.0;   // 広がり始めの半径（m）
+const SONIC_BOOM_RADIUS_END = 4.4;     // 広がり終わりの半径（m、強さ 1 のとき）
 const SONIC_BOOM_POOL = 4;
 let sonicBoomTexture = null;
 function getSonicBoomTexture() {
@@ -264,7 +264,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
   m.sonicBoomCooldown = Math.max(0, (m.sonicBoomCooldown || 0) - dt);
   if (snap && m.thrusterKickType !== 'RETRO' && kick >= SONIC_BOOM_MIN_KICK && m.thrusterKickDir && m.sonicBoomCooldown <= 0) {
     m.sonicBoomCooldown = SONIC_BOOM_COOLDOWN;
-    _sbPos.set(m.pos.x, m.pos.y + TORSO_CORE_Y, m.pos.z);
+    _sbPos.set(m.pos.x, m.pos.y + MESSIAH_CORE_Y, m.pos.z);
     spawnSonicBoom(_sbPos, m.thrusterKickDir, kick, thrusterTempColor(0.9, _sbColor));   // 衝撃波は白〜青白
   }
   if (m === mech) updateSonicBooms(dt);   // 衝撃波の輪の更新は 1 刻みに 1 回（自機の分のときに）
@@ -533,7 +533,7 @@ const CATAPULT_SPEED_MAX = 90;
 const CATAPULT_CLEAR_DIST = 50;        // 確かめる前方の距離（m、水平）
 const CATAPULT_MAX_REROLLS = 3;
 const CATAPULT_CLEAR_STEP = 0.05;      // 軌道を調べる時間の刻み（秒）
-const CATAPULT_CLEAR_SIDE = 1.2;       // 機体の幅のぶん、軌道の左右にもずらして調べる（m）
+const CATAPULT_CLEAR_SIDE = 1.8;       // 機体の幅のぶん、軌道の左右にもずらして調べる（m）
 function catapultLaunch(m, targetX, targetZ) {
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
   let best = null, tries = 0;
@@ -597,7 +597,7 @@ function planCatapultLaunch(sx, sz, targetX, targetZ) {
 function getCatapultClearDistance(plan) {
   const g = MECH_PARAMS.MECH_GRAVITY, drag = MECH_PARAMS.AIR_DRAG, dt = CATAPULT_CLEAR_STEP;
   const sideX = -plan.hz * CATAPULT_CLEAR_SIDE, sideZ = plan.hx * CATAPULT_CLEAR_SIDE;
-  let x = plan.sx, y = plan.y + TORSO_CORE_Y, z = plan.sz;
+  let x = plan.sx, y = plan.y + MESSIAH_CORE_Y, z = plan.sz;
   let vh = plan.speed, vy = CATAPULT_UP_SPEED, travelled = 0;
   for (let i = 0; i < 400 && travelled < CATAPULT_CLEAR_DIST; i++) {
     vh *= Math.exp(-drag * dt);
@@ -865,8 +865,8 @@ function getStableBurstHeelPoints(m) {
   const c = Math.cos(m.yaw);
   const sn = Math.sin(m.yaw);
   for (const side of [-1, 1]) {
-    const lx = side * 0.33;
-    const lz = 0.16;
+    const lx = side * 0.33 * MESSIAH_SIZE;
+    const lz = 0.16 * MESSIAH_SIZE;
     pts.push(new THREE.Vector3(m.pos.x + lx * c + lz * sn, m.pos.y + 0.03, m.pos.z - lx * sn + lz * c));
   }
   return pts;

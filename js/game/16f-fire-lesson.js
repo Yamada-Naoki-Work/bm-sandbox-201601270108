@@ -157,7 +157,7 @@ function updateFireLesson(dt) {
 // 標的の射撃: いまの位置を狙うだけなので、動いていれば当たらない
 function fireLessonTarget(e) {
   const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
-  const aim = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  const aim = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   compensateBulletDrop(muzzle, aim, ENEMY_MECH_SHOT_SPEED);
   const dir = aim.sub(muzzle).normalize();
   spawnProjectile(muzzle, dir, ENEMY_MECH_SHOT_SPEED, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE, ENEMY_MECH_ENGAGE_RANGE);

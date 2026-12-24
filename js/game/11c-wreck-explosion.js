@@ -24,7 +24,7 @@ const DROP_CONTROL_HEIGHT = 10;
 // 機体（mechs の要素）の降下中の操作禁止を、高度 DROP_CONTROL_HEIGHT 以下で解く（simulateMech から毎ステップ）
 function updateDropControl(m) {
   if (!m.dropLocked) return;
-  const groundY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y);
+  const groundY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y, m.pos.y, false, MESSIAH_SIZE);
   if (m.isGrounded || m.pos.y - groundY <= DROP_CONTROL_HEIGHT) {
     m.dropLocked = false;
     if (m.isLocal) showActionFeedback(tx('fb.drop_control'), bmCss('emerald-400'));
@@ -139,9 +139,10 @@ function emitWreckSparks(entity, dt) {
   entity.wreckSparkTimer = interval * (1 - 0.6 * urgency);
   const count = Math.round(THREE.MathUtils.lerp(WRECK_SPARK_COUNT_MIN, WRECK_SPARK_COUNT_MAX, fxRandom()) * (1 + 0.5 * urgency));
   const p = entity.pos;
-  const x = p.x + (fxRandom() - 0.5) * 1.4;
-  const y = p.y + TORSO_CORE_Y + (fxRandom() - 0.4) * 1.2;
-  const z = p.z + (fxRandom() - 0.5) * 1.4;
+  const k = getUnitCoreY(entity) / TORSO_CORE_Y;   // 機体の大きさ
+  const x = p.x + (fxRandom() - 0.5) * 1.4 * k;
+  const y = p.y + (TORSO_CORE_Y + (fxRandom() - 0.4) * 1.2) * k;
+  const z = p.z + (fxRandom() - 0.5) * 1.4 * k;
   spawnWreckSparkBurst(x, y, z, getGroundHeightAt(x, z), count);
 }
 
@@ -162,7 +163,7 @@ function moveEnemyWreck(e, dt) {
   e.vel.z *= drag;
   const nextX = e.pos.x + e.vel.x * dt;
   const nextZ = e.pos.z + e.vel.z * dt;
-  const pad = MECH_RADIUS + 0.45;
+  const pad = UNIT_RADIUS + 0.45;
   if (!pointCollidesObstacle2D(nextX, nextZ, pad)) {
     e.pos.x = nextX;
     e.pos.z = nextZ;
@@ -241,7 +242,7 @@ function updateWrecks(dt) {
 
 function detonateWreck(blast) {
   const { source, pos, radius, rig } = blast;
-  const center = new THREE.Vector3(pos.x, pos.y + TORSO_CORE_Y, pos.z);
+  const center = new THREE.Vector3(pos.x, pos.y + getUnitCoreY(source), pos.z);
   const damage = getWreckBlastDamage(radius);
   const impact = damage * WRECK_BLAST_IMPACT_PER_DAMAGE;
   if (rig) rig.root.visible = false;
@@ -261,7 +262,7 @@ function detonateWreck(blast) {
     applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
-    const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+    const core = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
     if (core.distanceTo(center) <= radius + mech.hitRadius) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();

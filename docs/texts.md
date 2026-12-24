@@ -575,8 +575,6 @@
 | ctest.open | 🎮 操作テスト | 🎮 Test drive |
 | ctest.title | 操作テスト | Test drive |
 | ctest.quit | ビューワーへ戻る | Back to viewer |
-| ctest.size_fit | 大きさ: 今の機体 | Size: in-game |
-| ctest.size_real | 大きさ: 実寸 3.33m | Size: actual 3.33 m |
 | ctest.start | 操作テスト: {model} | Test drive: {model} |
 | ctest.dummy | ダミー {n} | Dummy {n} |
 

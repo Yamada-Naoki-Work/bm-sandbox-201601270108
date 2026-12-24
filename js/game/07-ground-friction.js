@@ -763,7 +763,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
   const slipDirX = horizSpeed > 0.2 ? vx / horizSpeed : -Math.sin(yaw);
   const slipDirZ = horizSpeed > 0.2 ? vz / horizSpeed : -Math.cos(yaw);
 
-  const footOffsets = [-0.36, 0.36];
+  const footOffsets = [-0.36, 0.36].map((v) => v * getUnitCoreY(actor) / TORSO_CORE_Y);   // 足の開き（機体の大きさに合わせる）
   for (let f = 0; f < 2; f++) {
     const side = footOffsets[f];
     const sideSign = side < 0 ? -1 : 1;

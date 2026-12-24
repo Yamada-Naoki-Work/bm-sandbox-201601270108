@@ -19,12 +19,12 @@
 const RESPAWN_VIEW_AFTER_EXPLOSION = 1.0;   // 自機の爆発から、この画面を出すまで（秒）
 const RESPAWN_VIEW_COUNTDOWN = 3.0;         // この画面を出してから再出撃まで（秒）。カウントダウンは 03.00s から
 
-const RESPAWN_CAM_DIST_START = 15.0;    // 機体からの距離（m）: 始め → 終わり（ゆっくり寄る）。機体が表示のあいだに収まらなければもっと離れる
-const RESPAWN_CAM_DIST_END = 9.5;
+const RESPAWN_CAM_DIST_START = 21.0;    // 機体からの距離（m）: 始め → 終わり（ゆっくり寄る）。機体が表示のあいだに収まらなければもっと離れる
+const RESPAWN_CAM_DIST_END = 13.5;
 const RESPAWN_CAM_ANGLE_START = 0.75;   // 機体の正面からの角度（ラジアン）: 始め → 終わり（正面へ回り込む）
 const RESPAWN_CAM_ANGLE_END = -0.2;
-const RESPAWN_CAM_HEIGHT = 0.9;         // カメラの高さ（地面から m。低い位置から見上げる）
-const RESPAWN_CAM_LOOK_UP = 1.8;        // 見る点の高さ（足元から m）。機体のモデルの大きさが測れないときだけ使う。ふだんはモデルの上下の真ん中
+const RESPAWN_CAM_HEIGHT = 1.2;         // カメラの高さ（地面から m。低い位置から見上げる）
+const RESPAWN_CAM_LOOK_UP = 1.7;        // 見る点の高さ（足元から m）。機体のモデルの大きさが測れないときだけ使う。ふだんはモデルの上下の真ん中
 const RESPAWN_CAM_HEIGHT_FALLBACK = 3.6; // 機体の高さ（m）。測れないときだけ使う
 const RESPAWN_CAM_FOV = 50;             // 寄りの画角（度）
 const RESPAWN_CAM_FILL = 0.82;          // 縦画面: 機体の高さが、表示のあいだの空き（上下）の何割までに収まるようにするか

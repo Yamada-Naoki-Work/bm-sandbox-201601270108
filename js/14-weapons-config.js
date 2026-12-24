@@ -27,7 +27,7 @@ const tuning = {
   groundDragFactor: 1.0,
   boostPowerScale: 1.0,
   orbitTrackSpeed: 1.0,
-  cameraDistance: 11.2,
+  cameraDistance: 16.4,
   springStiffness: 28.0
 };
 // 設定の初期値（「設定をすべて初期値に戻す」ボタンが使う）。スライダーの既定値は tuning の初期値と同じにすること

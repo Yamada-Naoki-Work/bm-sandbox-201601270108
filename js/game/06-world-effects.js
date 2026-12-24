@@ -17,7 +17,7 @@ rightPredLine.visible = false;
 scene.add(rightPredLine);
 
 const slashArcMesh = new THREE.Mesh(
-  new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
+  new THREE.RingGeometry(1.2 * MESSIAH_SIZE, 3.6 * MESSIAH_SIZE, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
   new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), side: THREE.DoubleSide, transparent: true, opacity: 0 })
 );
 slashArcMesh.rotation.x = -Math.PI / 2;

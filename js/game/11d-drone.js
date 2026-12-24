@@ -72,7 +72,7 @@ function isDroneWallAt(x, z) {
   const wall = (BATTLE_AREAS[currentAreaKey] || {}).droneWallHeight || DRONE_WALL_HEIGHT;
   for (const o of obstacles) {
     if (!o.passUnder && o.topY - o.baseY <= wall) continue;
-    if (Math.abs(x - o.x) <= o.halfW + MECH_RADIUS && Math.abs(z - o.z) <= o.halfD + MECH_RADIUS) return true;
+    if (Math.abs(x - o.x) <= o.halfW + UNIT_RADIUS && Math.abs(z - o.z) <= o.halfD + UNIT_RADIUS) return true;
   }
   return false;
 }
@@ -325,9 +325,9 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
   // ---- 連射機銃 ----
   if (e.fireCooldown > 0) e.fireCooldown -= dt;
   const core = getEnemyCoreCenter(e);
-  const playerCore = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  const playerCore = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   const inRange = engage && core.distanceTo(playerCore) <= DRONE_MG_RANGE;
-  if (e.burstLeft <= 0 && e.fireCooldown <= 0 && inRange && enemyAttackEnabled && hasLineOfSight(e.pos, mech.pos, false)) {
+  if (e.burstLeft <= 0 && e.fireCooldown <= 0 && inRange && enemyAttackEnabled && hasLineOfSight(e.pos, mech.pos, false, null, TORSO_CORE_Y, MESSIAH_CORE_Y)) {
     e.burstLeft = DRONE_MG_BURST;
     e.shotTimer = 0;
   }

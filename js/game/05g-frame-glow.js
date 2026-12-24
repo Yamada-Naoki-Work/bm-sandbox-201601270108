@@ -182,7 +182,7 @@ function updateFrameGlow(B, m, dt, wreckT = -1) {
   if (!m || m.viewerGroundY !== undefined) { G.shade = 0; return; }
   if ((G.shadeT -= dt) <= 0) {
     G.shadeT = FRAME_GLOW.SHADE_EVERY;
-    const y = m.pos.y + 1.7, L = _fg.light, D = FRAME_GLOW.SHADE_DIST;
+    const y = m.pos.y + 1.7 * MESSIAH_SIZE, L = _fg.light, D = FRAME_GLOW.SHADE_DIST;
     G.shadeTo = segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, m.pos.x + L.x * D, y + L.y * D, m.pos.z + L.z * D) === null ? 0 : 1;
   }
   G.shade += (G.shadeTo - G.shade) * (1 - Math.exp(-5 * dt));

@@ -30,9 +30,9 @@ function isBlockedByVoxelTerrain(start, end) {
 }
 
 // ignoreObs: 無視する障害物（カバー中の機体が接触している遮蔽物は、その機体からの見通しを遮らない）
-function hasLineOfSight(fromPos, toPos, observerCrouching = false, ignoreObs = null) {
-  const start = new THREE.Vector3(fromPos.x, fromPos.y + (observerCrouching ? 0.85 : TORSO_CORE_Y + 0.45), fromPos.z);
-  const end = new THREE.Vector3(toPos.x, toPos.y + TORSO_CORE_Y + 0.35, toPos.z);
+function hasLineOfSight(fromPos, toPos, observerCrouching = false, ignoreObs = null, fromCoreY = TORSO_CORE_Y, toCoreY = TORSO_CORE_Y) {
+  const start = new THREE.Vector3(fromPos.x, fromPos.y + (observerCrouching ? 0.85 : fromCoreY + 0.45), fromPos.z);
+  const end = new THREE.Vector3(toPos.x, toPos.y + toCoreY + 0.35, toPos.z);
   const dir = end.clone().sub(start);
   const dist = dir.length();
   if (dist < 0.5) return true;
@@ -56,7 +56,7 @@ const _visDir = new THREE.Vector3();
 function computeEnemyVisibleFromCamera(enemy) {
   const camPos = camera.position;
   for (let i = 0; i < 2; i++) {
-    const y = i === 0 ? enemy.pos.y + TORSO_CORE_Y + 0.25 : enemy.pos.y + 1.85;
+    const y = i === 0 ? enemy.pos.y + getUnitCoreY(enemy) + 0.25 : enemy.pos.y + getUnitCoreY(enemy) + 0.7;
     _visEnd.set(enemy.pos.x, y, enemy.pos.z);
     if (isBlockedByVoxelTerrain(camPos, _visEnd)) continue;
     _visDir.copy(_visEnd).sub(camPos);

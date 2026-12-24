@@ -119,7 +119,7 @@ function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
   const h = Math.hypot(e.vel.x, e.vel.z);
   if (h < 1e-3) return;
   if (vInto < 0 || (nx === 0 && nz === 0)) { nx = -e.vel.x / h; nz = -e.vel.z / h; vInto = h; }
-  const r = e.kind === 'DRONE' ? 1.1 : MECH_RADIUS;
+  const r = e.kind === 'DRONE' ? 1.1 : UNIT_RADIUS;
   const y = e.kind === 'DRONE' ? e.pos.y + TORSO_CORE_Y : e.pos.y + TORSO_CORE_Y;
   noteCrashContact(e, nx, nz, vInto, e.pos.x - nx * r, y, e.pos.z - nz * r);
 }

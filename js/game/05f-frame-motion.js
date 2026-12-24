@@ -230,7 +230,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   const firing = m.leftRecoil > 0.02 || m.rightRecoil > 0.02;
   if (firing) mo.hold = FRAME_AIM_HOLD; else mo.hold = Math.max(0, mo.hold - dt);     // 撃ったら、すぐ構えて少しのあいだ保つ
   const aim = ease('aim', (tgt || alert || mo.hold > 0 || m.coverPopTimer > 0) && !m.isDestroyed ? 1 : 0, firing ? 40 : 10) * (1 - slash * 0.9);
-  const S = rig.frame.root.scale.x, shY = m.pos.y + 2.55 * S, d = _fm.v3;
+  const S = getFrameSize(rig.frame), shY = m.pos.y + 2.55 * S, d = _fm.v3;
   mo.aimDist = 60;
   if (tgt) { const c = getFrameTargetCenter(tgt); d.set(c.x - m.pos.x, c.y - shY, c.z - m.pos.z); mo.aimDist = Math.max(8, d.length()); d.normalize(); }
   else { const e = -(m.pitch || 0); d.set(-Math.sin(m.yaw) * Math.cos(e), Math.sin(e), -Math.cos(m.yaw) * Math.cos(e)); }
@@ -279,7 +279,9 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   }
   return { air, spd, alert, cover, slash };
 }
-function getFrameTargetCenter(t) { return _fm.v2.set(t.pos.x, t.pos.y + TORSO_CORE_Y, t.pos.z); }
+function getFrameTargetCenter(t) { return _fm.v2.set(t.pos.x, t.pos.y + getUnitCoreY(t), t.pos.z); }
+// 世界での大きさ（実寸 = 1）。骨組みのリグの拡大も含む
+function getFrameSize(B) { return B.root.scale.x * (B.root.parent ? B.root.parent.scale.x : 1); }
 
 // 足の世界の位置（x・z）と、機体の座標（左+・後ろ+、模型の単位）の行き来
 function frameToLocal(mo, root, S, x, z, out) {
@@ -351,7 +353,7 @@ function updateFrameBody(rig, m, dt) {
   if (!B) return;
   B.m = m;
   if (!B.mo) B.mo = createFrameMotion(m.yaw);
-  const mo = B.mo, S = B.root.scale.x * FRAME_KK, T = _fm.t;
+  const mo = B.mo, S = getFrameSize(B) * FRAME_KK, T = _fm.t;
   mo.wreckFrom = null;
   mo.time += dt;
   // ---- 体の向き: 動いているときは照準の向きへ。止まっているときは、上体だけで向ききれなくなったら踏み替えて向く
@@ -387,7 +389,7 @@ function updateFrameBody(rig, m, dt) {
 
 // mo.p の値から関節を決めて、機体の場所に置く
 function poseFrameBody(rig, m, air, dt) {
-  const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = B.root.scale.x * FRAME_KK, O = B.pose;
+  const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = getFrameSize(B) * FRAME_KK, O = B.pose;
   // 足の下の地面の高さ（段差・がれき）に合わせる
   const flat = m.viewerGroundY !== undefined || air > 0.5 || !m.isGrounded;
   for (const a of ['L', 'R']) {
@@ -465,7 +467,7 @@ function aimFrameArms(rig, m, w) {
       _fm.v.applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
       const dir = _fm.v2.copy(mo.aimDir);
       if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
-        dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * B.root.scale.x; dir.z += m.pos.z;
+        dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * getFrameSize(B); dir.z += m.pos.z;
         dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
       }
       _fm.q2.setFromUnitVectors(_fm.v, dir);
@@ -489,7 +491,7 @@ function aimFrameWristCams(B, m, dt, w) {
     if (!cam) continue;
     const o = s === 'l' ? 0 : 2.3, n = mo.time, ax = FRAME_CAM_AXIS[s];
     const d = _fm.v.copy(mo.aimDir || ax).multiplyScalar(mo.aimDist || 60);
-    d.x += m.pos.x; d.y += m.pos.y + 2.55 * B.root.scale.x; d.z += m.pos.z;
+    d.x += m.pos.x; d.y += m.pos.y + 2.55 * getFrameSize(B); d.z += m.pos.z;
     d.sub(cam.getWorldPosition(_fm.v2)).normalize().applyQuaternion(arm.getWorldQuaternion(_fm.q).invert());
     // 見回し: 止まっては、すばやく次の向きへ
     const step = (r, p) => { const x = n * r + p, i = Math.floor(x), h = (k) => { const v = Math.sin(k * 127.1 + o * 31.7 + p * 7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }; return h(i) + (h(i + 1) - h(i)) * fSmooth((x - i - 0.72) / 0.28); };
@@ -530,7 +532,7 @@ function levelFrameGuns(rig, m, minElev) {
       const tip = arm.localToWorld(_fm.v2.copy(gun.muzzle)), elev = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
       let g = m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(tip.x, tip.z);
       if (g > m.pos.y + 0.4) g = m.pos.y;      // 壁や遮蔽物の上には合わせない
-      const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (gun.muzzle.length() * B.root.scale.x) : 0));
+      const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (gun.muzzle.length() * getFrameSize(B)) : 0));
       if (up < 0.002) break;
       _fm.q3.setFromAxisAngle(_fm.v3.set(-d.z / flat, 0, d.x / flat), up);      // 銃を含む縦の面の中で起こす
       arm.parent.getWorldQuaternion(_fm.q);

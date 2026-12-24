@@ -189,15 +189,22 @@ function getFootprintGroundHeightAt(x, z, radius = 0.85) {
   return maxH;
 }
 
-const MECH_RADIUS = 1.15;
+// メサイア（自機・ライバル機・対人VS の相手）の大きさ。全高 3.33m（実寸）。
+// 機体まわりの値（当たり・胴の高さ・弾の出る位置・骨組みのリグ）は、もともと全高 約2.26m の機体に合わせて決めたもので、それにこの倍率を掛けて使う。
+// 地上の敵メカ・ドローンは対象外（もとの大きさのまま）
+const MESSIAH_SIZE = 1 / 0.68;
+const UNIT_RADIUS = 1.15;                          // 障害物との当たりの半径（m）: 地上の敵メカ・ドローン
+const MECH_RADIUS = UNIT_RADIUS * MESSIAH_SIZE;    // 同: メサイア（約1.69m）
+const UNIT_FOOT_RADIUS = 0.78;                     // 足元の地面の高さを調べる半径（m）
 // 被弾のコリジョン（胴体の中心からこの半径に入った弾が当たる）。撃破時の爆発範囲の基準にもなる（11c-wreck-explosion.js）
-const PLAYER_HIT_RADIUS = 1.35;
+const PLAYER_HIT_RADIUS = 2.0;
 const ENEMY_HIT_RADIUS = 1.55;
 
 // skipOverhead: 下をくぐれる頭上の障害物（passUnder）の上面を数えない
-function getSupportHeightAt(x, z, currentY, prevY = currentY, skipOverhead = false) {
-  let supportY = getFootprintGroundHeightAt(x, z, 0.78);
-  const pad = MECH_RADIUS;
+// size: 乗っている物の大きさ（メサイアは MESSIAH_SIZE）
+function getSupportHeightAt(x, z, currentY, prevY = currentY, skipOverhead = false, size = 1) {
+  let supportY = getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * size);
+  const pad = UNIT_RADIUS * size;
   const refY = Math.max(currentY, prevY);
   for (let i = 0; i < obstacles.length; i++) {
     const obs = obstacles[i];

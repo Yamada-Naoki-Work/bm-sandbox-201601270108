@@ -354,7 +354,7 @@ function execRetroThrust(m, cmd) {
   m.airBrakeActive = true;
   m.airBrakeTimer = 0.26;
 
-  const corePos = m.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0));
+  const corePos = m.pos.clone().add(new THREE.Vector3(0, MESSIAH_CORE_Y, 0));
 
   if (!wasAlreadyActive || cmd.initial) {
     spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8, VERNIER_FX_SCALE);

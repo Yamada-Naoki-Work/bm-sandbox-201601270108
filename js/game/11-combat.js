@@ -331,7 +331,7 @@ function destroyPlayerMech() {
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(mech, playerRig);
   clearLockPreservingView(tx('fb.armor_critical'), false);
-  spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
+  spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, MESSIAH_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
 
   if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
     gameModeState.deaths += 1;
@@ -341,7 +341,7 @@ function destroyPlayerMech() {
     gameModeState.lastPenaltySec = MODE_120_DEATH_PENALTY;
     syncMode120TimerHUD();
     addWorldLabel(
-      mech.pos.clone().add(new THREE.Vector3(0, 1.8, 0)),
+      mech.pos.clone().add(new THREE.Vector3(0, 1.8 * MESSIAH_SIZE, 0)),
       `-${MODE_120_DEATH_PENALTY.toFixed(0)}s PENALTY!`,
       bmCss('red-500'),
       1.35

@@ -3101,7 +3101,6 @@ body.killcam .reticle-box { visibility: hidden; }
     <!-- 操作テスト（js/game/16h-control-test.js） -->
     <div class="finger-tune-bar control-test-bar" id="controlTestBar">
       <span data-i18n="ctest.title">操作テスト</span>
-      <button type="button" class="finger-tune-quit hidden" id="controlTestSizeBtn">大きさ: 今の機体</button>
       <button type="button" class="finger-tune-quit" id="controlTestQuitBtn" data-i18n="ctest.quit">ビューワーへ戻る</button>
     </div>
     <div class="finger-tune-bar" id="fingerTuneBar">
@@ -3673,8 +3672,8 @@ body.killcam .reticle-box { visibility: hidden; }
             <input type="range" id="boostPowSlider" min="0.6" max="1.6" step="0.1" value="1.0">
           </div>
           <div class="slider-item">
-            <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">11.2 m</span></div>
-            <input type="range" id="distSlider" min="7.6" max="16.4" step="0.4" value="11.2">
+            <div class="slider-head"><span data-i18n="drawer.cam_dist">カメラ引き距離</span><span class="val" id="distVal">16.4 m</span></div>
+            <input type="range" id="distSlider" min="11.2" max="24" step="0.4" value="16.4">
           </div>
           <div class="slider-item">
             <div class="slider-head"><span data-i18n="drawer.spring">ばねカメラ追従</span><span class="val" id="springVal">柔らかめ</span></div>
@@ -3754,7 +3753,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00330.20261224_15-12-56</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00331.20261224_16-16-56</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3983,8 +3982,6 @@ const BM_TEXTS = {
     'ctest.dummy': 'ダミー {n}',
     'ctest.open': '🎮 操作テスト',
     'ctest.quit': 'ビューワーへ戻る',
-    'ctest.size_fit': '大きさ: 今の機体',
-    'ctest.size_real': '大きさ: 実寸 3.33m',
     'ctest.start': '操作テスト: {model}',
     'ctest.title': '操作テスト',
     'dir.back': '背後',
@@ -4825,8 +4822,6 @@ const BM_TEXTS = {
     'ctest.dummy': 'Dummy {n}',
     'ctest.open': '🎮 Test drive',
     'ctest.quit': 'Back to viewer',
-    'ctest.size_fit': 'Size: in-game',
-    'ctest.size_real': 'Size: actual 3.33 m',
     'ctest.start': 'Test drive: {model}',
     'ctest.title': 'Test drive',
     'dir.back': 'Rear',
@@ -5558,7 +5553,7 @@ const BM_TEXT_SECTIONS = [
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.vanguard.val', 'frame.raiden.val', 'frame.vanguard.btn', 'frame.raiden.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
-  ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.size_fit', 'ctest.size_real', 'ctest.start', 'ctest.dummy']],
+  ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_frame', 'viewer.model_rival_frame', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
@@ -6045,7 +6040,7 @@ const MECH_PARAMS = {
   ARMOR_MAX: 800,
   ARMOR_BACK_MUL: 3,
   SHIELD_MAX: 400,
-  SHIELD_RADIUS: 1.35,
+  SHIELD_RADIUS: 2,
   SHIELD_REGEN_DELAY: 4,
   SHIELD_REGEN_TIME: 1.5,
   SHIELD_PULSE_RADIUS_MUL: 2,
@@ -7598,7 +7593,7 @@ const tuning = {
   groundDragFactor: 1.0,
   boostPowerScale: 1.0,
   orbitTrackSpeed: 1.0,
-  cameraDistance: 11.2,
+  cameraDistance: 16.4,
   springStiffness: 28.0
 };
 // 設定の初期値（「設定をすべて初期値に戻す」ボタンが使う）。スライダーの既定値は tuning の初期値と同じにすること
@@ -24446,14 +24441,14 @@ let currentBaseFov = BASE_FOV;
 // 利き腕状態（武器換装ボタン配置および横画面ドリー・レティクルオフセット共通）
 let lastHandedSide = 'RIGHT'; // 'LEFT' | 'RIGHT'
 const LANDSCAPE_RETICLE_OFFSET = 0.065; // 右手: 43.5% / 左手: 56.5%（レティクル・曲線HUD・換装ラジアルメニュー共通中心）
-const LANDSCAPE_DOLLY_SHOULDER = 1.92;  // 自機を中央からもう一段外側へ寄せる肩越しドリー幅（右手: +1.92m / 左手: -1.92m）
-const PORTRAIT_DOLLY_SHOULDER = 1.25;
+const LANDSCAPE_DOLLY_SHOULDER = 2.82;  // 自機を中央からもう一段外側へ寄せる肩越しドリー幅（右手: + / 左手: -）
+const PORTRAIT_DOLLY_SHOULDER = 1.84;
 const LANDSCAPE_LOOK_LATERAL_FACTOR = 0.74; // ドリー増加時も視線角度差(約1.19°)を据え置きダッシュ時のパース違和感を防止
 const PORTRAIT_LOOK_LATERAL_FACTOR = 0.38;
 const LANDSCAPE_CAM_DIST_SCALE = 0.71;  // 縦画面での自機の見かけサイズと一致するようわずかに引いた距離倍率
 const PORTRAIT_CAM_DIST_SCALE = 1.0;
-const LANDSCAPE_CAM_HEIGHT = 2.38;
-const PORTRAIT_CAM_HEIGHT = 2.65;
+const LANDSCAPE_CAM_HEIGHT = 3.5;
+const PORTRAIT_CAM_HEIGHT = 3.9;
 
 const layoutState = {
   isLandscape: vpInit.w > vpInit.h * 1.08,
@@ -24843,15 +24838,22 @@ function getFootprintGroundHeightAt(x, z, radius = 0.85) {
   return maxH;
 }
 
-const MECH_RADIUS = 1.15;
+// メサイア（自機・ライバル機・対人VS の相手）の大きさ。全高 3.33m（実寸）。
+// 機体まわりの値（当たり・胴の高さ・弾の出る位置・骨組みのリグ）は、もともと全高 約2.26m の機体に合わせて決めたもので、それにこの倍率を掛けて使う。
+// 地上の敵メカ・ドローンは対象外（もとの大きさのまま）
+const MESSIAH_SIZE = 1 / 0.68;
+const UNIT_RADIUS = 1.15;                          // 障害物との当たりの半径（m）: 地上の敵メカ・ドローン
+const MECH_RADIUS = UNIT_RADIUS * MESSIAH_SIZE;    // 同: メサイア（約1.69m）
+const UNIT_FOOT_RADIUS = 0.78;                     // 足元の地面の高さを調べる半径（m）
 // 被弾のコリジョン（胴体の中心からこの半径に入った弾が当たる）。撃破時の爆発範囲の基準にもなる（11c-wreck-explosion.js）
-const PLAYER_HIT_RADIUS = 1.35;
+const PLAYER_HIT_RADIUS = 2.0;
 const ENEMY_HIT_RADIUS = 1.55;
 
 // skipOverhead: 下をくぐれる頭上の障害物（passUnder）の上面を数えない
-function getSupportHeightAt(x, z, currentY, prevY = currentY, skipOverhead = false) {
-  let supportY = getFootprintGroundHeightAt(x, z, 0.78);
-  const pad = MECH_RADIUS;
+// size: 乗っている物の大きさ（メサイアは MESSIAH_SIZE）
+function getSupportHeightAt(x, z, currentY, prevY = currentY, skipOverhead = false, size = 1) {
+  let supportY = getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * size);
+  const pad = UNIT_RADIUS * size;
   const refY = Math.max(currentY, prevY);
   for (let i = 0; i < obstacles.length; i++) {
     const obs = obstacles[i];
@@ -26706,7 +26708,7 @@ function addTokyoToppled(L, i, mats) {
   M.box(-hw, hw, -0.3, 0, -L.d / 2, L.d / 2, TOKYO_CONCRETE_DARK);
   const mat = mats.B.clone(), m = M.mesh(mat);
   m.position.set(L.x, L.y, L.z); m.rotation.z = a;
-  // 断面の四角形（傾いた長方形）を x 方向に 2m ずつ切り、その下端〜上端を箱にする
+  // 断面の四角形（傾いた長方形）を x 方向に 1m ずつ切り（粗いと、実寸の機体が下を通れる幅が残らない）、その下端〜上端を箱にする
   const c = [[-hw, 0], [hw, 0], [hw, L.len], [-hw, L.len]].map(([u, v]) => [L.x + u * dirY + v * dirX, L.y - u * dirX + v * dirY]);
   const span = (x) => {   // x での断面の高さの範囲
     let lo = Infinity, hi = -Infinity;
@@ -26716,7 +26718,7 @@ function addTokyoToppled(L, i, mats) {
     }
     return [lo, hi];
   };
-  const xMin = Math.min(...c.map((p) => p[0])), xMax = Math.max(...c.map((p) => p[0])), n = Math.round((xMax - xMin) / 2), parts = [];
+  const xMin = Math.min(...c.map((p) => p[0])), xMax = Math.max(...c.map((p) => p[0])), n = Math.round(xMax - xMin), parts = [];
   for (let k = 0; k < n; k++) {
     const X0 = xMin + (xMax - xMin) * k / n, X1 = xMin + (xMax - xMin) * (k + 1) / n, s = span((X0 + X1) / 2);
     if (!(s[1] > 0.5)) continue;
@@ -27160,7 +27162,7 @@ applyBattleAreaEnvironment(currentAreaKey);
 'use strict';
 
 const rangeVisGroup = new THREE.Group();
-const RANGE_RING_MID_Y = 1.15; // 自機モデル高さの中間地点（TORSO_CORE_Y相当）に描画し起伏での視認性を確保
+const RANGE_RING_MID_Y = 1.69; // 自機モデル高さの中間地点（MESSIAH_CORE_Y相当）に描画し起伏での視認性を確保
 rangeVisGroup.position.y = RANGE_RING_MID_Y;
 scene.add(rangeVisGroup);
 
@@ -28560,7 +28562,7 @@ function attachDesignWeapons(node, lift = 0) {
 // ============================================================================
 'use strict';
 
-const FRAME_SCALE = 0.68;             // 実寸（全高 3.33m）を、ゲームの機体の大きさ（約2m。当たり判定は変えない）に合わせる倍率
+const FRAME_SCALE = 1 / MESSIAH_SIZE; // 骨組みのリグ（rig.root）が MESSIAH_SIZE 倍なので、その中では打ち消して実寸（全高 3.33m）にする
 const FRAME_GUN_LIFT = 0.09;          // 武器のマウントは装甲の籠手に合わせた位置なので、装甲の無い前腕に届くまで寄せる（m、実寸）
 const FRAME_HIDDEN_LAYER = 7;         // 見えない骨組みにしたリグを入れておく描画の層
 // 色（材質の番号順）: 装甲2・噴射口・板・差し色・暗い部分・鋼・黒・パイロット・頭部カメラ・仮の武器・手首のレンズ（カメラの光の色は 05g-frame-glow.js）
@@ -28947,7 +28949,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   const firing = m.leftRecoil > 0.02 || m.rightRecoil > 0.02;
   if (firing) mo.hold = FRAME_AIM_HOLD; else mo.hold = Math.max(0, mo.hold - dt);     // 撃ったら、すぐ構えて少しのあいだ保つ
   const aim = ease('aim', (tgt || alert || mo.hold > 0 || m.coverPopTimer > 0) && !m.isDestroyed ? 1 : 0, firing ? 40 : 10) * (1 - slash * 0.9);
-  const S = rig.frame.root.scale.x, shY = m.pos.y + 2.55 * S, d = _fm.v3;
+  const S = getFrameSize(rig.frame), shY = m.pos.y + 2.55 * S, d = _fm.v3;
   mo.aimDist = 60;
   if (tgt) { const c = getFrameTargetCenter(tgt); d.set(c.x - m.pos.x, c.y - shY, c.z - m.pos.z); mo.aimDist = Math.max(8, d.length()); d.normalize(); }
   else { const e = -(m.pitch || 0); d.set(-Math.sin(m.yaw) * Math.cos(e), Math.sin(e), -Math.cos(m.yaw) * Math.cos(e)); }
@@ -28996,7 +28998,9 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   }
   return { air, spd, alert, cover, slash };
 }
-function getFrameTargetCenter(t) { return _fm.v2.set(t.pos.x, t.pos.y + TORSO_CORE_Y, t.pos.z); }
+function getFrameTargetCenter(t) { return _fm.v2.set(t.pos.x, t.pos.y + getUnitCoreY(t), t.pos.z); }
+// 世界での大きさ（実寸 = 1）。骨組みのリグの拡大も含む
+function getFrameSize(B) { return B.root.scale.x * (B.root.parent ? B.root.parent.scale.x : 1); }
 
 // 足の世界の位置（x・z）と、機体の座標（左+・後ろ+、模型の単位）の行き来
 function frameToLocal(mo, root, S, x, z, out) {
@@ -29068,7 +29072,7 @@ function updateFrameBody(rig, m, dt) {
   if (!B) return;
   B.m = m;
   if (!B.mo) B.mo = createFrameMotion(m.yaw);
-  const mo = B.mo, S = B.root.scale.x * FRAME_KK, T = _fm.t;
+  const mo = B.mo, S = getFrameSize(B) * FRAME_KK, T = _fm.t;
   mo.wreckFrom = null;
   mo.time += dt;
   // ---- 体の向き: 動いているときは照準の向きへ。止まっているときは、上体だけで向ききれなくなったら踏み替えて向く
@@ -29104,7 +29108,7 @@ function updateFrameBody(rig, m, dt) {
 
 // mo.p の値から関節を決めて、機体の場所に置く
 function poseFrameBody(rig, m, air, dt) {
-  const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = B.root.scale.x * FRAME_KK, O = B.pose;
+  const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = getFrameSize(B) * FRAME_KK, O = B.pose;
   // 足の下の地面の高さ（段差・がれき）に合わせる
   const flat = m.viewerGroundY !== undefined || air > 0.5 || !m.isGrounded;
   for (const a of ['L', 'R']) {
@@ -29182,7 +29186,7 @@ function aimFrameArms(rig, m, w) {
       _fm.v.applyQuaternion(arm.getWorldQuaternion(_fm.q)).normalize();
       const dir = _fm.v2.copy(mo.aimDir);
       if (gun) {      // 腕からずれて付く武器は、銃口から的へ向ける
-        dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * B.root.scale.x; dir.z += m.pos.z;
+        dir.multiplyScalar(mo.aimDist); dir.x += m.pos.x; dir.y += m.pos.y + 2.55 * getFrameSize(B); dir.z += m.pos.z;
         dir.sub(arm.localToWorld(_fm.v3.copy(gun.muzzle))).normalize();
       }
       _fm.q2.setFromUnitVectors(_fm.v, dir);
@@ -29206,7 +29210,7 @@ function aimFrameWristCams(B, m, dt, w) {
     if (!cam) continue;
     const o = s === 'l' ? 0 : 2.3, n = mo.time, ax = FRAME_CAM_AXIS[s];
     const d = _fm.v.copy(mo.aimDir || ax).multiplyScalar(mo.aimDist || 60);
-    d.x += m.pos.x; d.y += m.pos.y + 2.55 * B.root.scale.x; d.z += m.pos.z;
+    d.x += m.pos.x; d.y += m.pos.y + 2.55 * getFrameSize(B); d.z += m.pos.z;
     d.sub(cam.getWorldPosition(_fm.v2)).normalize().applyQuaternion(arm.getWorldQuaternion(_fm.q).invert());
     // 見回し: 止まっては、すばやく次の向きへ
     const step = (r, p) => { const x = n * r + p, i = Math.floor(x), h = (k) => { const v = Math.sin(k * 127.1 + o * 31.7 + p * 7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; }; return h(i) + (h(i + 1) - h(i)) * fSmooth((x - i - 0.72) / 0.28); };
@@ -29247,7 +29251,7 @@ function levelFrameGuns(rig, m, minElev) {
       const tip = arm.localToWorld(_fm.v2.copy(gun.muzzle)), elev = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
       let g = m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(tip.x, tip.z);
       if (g > m.pos.y + 0.4) g = m.pos.y;      // 壁や遮蔽物の上には合わせない
-      const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (gun.muzzle.length() * B.root.scale.x) : 0));
+      const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (gun.muzzle.length() * getFrameSize(B)) : 0));
       if (up < 0.002) break;
       _fm.q3.setFromAxisAngle(_fm.v3.set(-d.z / flat, 0, d.x / flat), up);      // 銃を含む縦の面の中で起こす
       arm.parent.getWorldQuaternion(_fm.q);
@@ -29507,7 +29511,7 @@ function updateFrameGlow(B, m, dt, wreckT = -1) {
   if (!m || m.viewerGroundY !== undefined) { G.shade = 0; return; }
   if ((G.shadeT -= dt) <= 0) {
     G.shadeT = FRAME_GLOW.SHADE_EVERY;
-    const y = m.pos.y + 1.7, L = _fg.light, D = FRAME_GLOW.SHADE_DIST;
+    const y = m.pos.y + 1.7 * MESSIAH_SIZE, L = _fg.light, D = FRAME_GLOW.SHADE_DIST;
     G.shadeTo = segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, m.pos.x + L.x * D, y + L.y * D, m.pos.z + L.z * D) === null ? 0 : 1;
   }
   G.shade += (G.shadeTo - G.shade) * (1 - Math.exp(-5 * dt));
@@ -29529,6 +29533,9 @@ function getGlowPoint(node, pts, normal) {
 'use strict';
 
 const TORSO_CORE_Y = 1.15;
+const MESSIAH_CORE_Y = TORSO_CORE_Y * MESSIAH_SIZE;   // メサイアの胴の中心の高さ（約1.69m）
+// 胴の中心の高さ。u: 機体（m）・敵ユニット（e）・自機を的にするときの印（playerAsTarget）。メサイアだけ高い
+function getUnitCoreY(u) { return u.mech || u.commands || u.isPlayerTarget ? MESSIAH_CORE_Y : TORSO_CORE_Y; }
 
 // 機体の大きさ（包む球の半径 m）。撃破時の爆発の範囲ダメージの基準（11c-wreck-explosion.js）。
 // 見た目のモデルから測らず、ゲームの値として固定する（モデルを差し替えても爆発の範囲が変わらないように）。
@@ -29605,6 +29612,13 @@ function makeThrusterConeGeometry(radius, length, radial) {
   return geo;
 }
 
+// メサイア（自機・ライバル機）のリグ。骨組みごと実寸に拡大する（噴射・杭・刃・航跡の起点も一緒に大きくなる）
+function buildMessiahRig(palette, style, frameBody) {
+  const rig = buildMechRig(palette, style, frameBody);
+  rig.root.scale.setScalar(MESSIAH_SIZE);
+  rig.boundRadius *= MESSIAH_SIZE;
+  return rig;
+}
 // frameBody: 'FRAME' のとき、見た目に使う機体（省略時は 05c-frame-data.js の内部フレーム。操作テストの設計中のモデルは 16h から渡す）
 function buildMechRig(palette, style = 'VANGUARD', frameBody = null) {
   if (style === 'FRAME') {   // 新しい機体: IRONCLAD のリグを見えない骨組みにして、05e-frame-body.js の見た目を付ける
@@ -30343,7 +30357,7 @@ const PLAYER_PALETTES = {
 };
 
 let playerFrameStyle = 'FRAME';
-let playerRig = buildMechRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
+let playerRig = buildMessiahRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
 
 function syncRigArmWeapons() {
   if (!playerRig) return;
@@ -30366,7 +30380,7 @@ function setPlayerRig(rig) {
 function switchPlayerFrameStyle(newStyle) {
   if (!PLAYER_PALETTES[newStyle] || playerFrameStyle === newStyle) return;
   playerFrameStyle = newStyle;
-  setPlayerRig(buildMechRig(PLAYER_PALETTES[newStyle], newStyle));
+  setPlayerRig(buildMessiahRig(PLAYER_PALETTES[newStyle], newStyle));
 }
 
 
@@ -30663,7 +30677,7 @@ rightPredLine.visible = false;
 scene.add(rightPredLine);
 
 const slashArcMesh = new THREE.Mesh(
-  new THREE.RingGeometry(1.2, 3.6, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
+  new THREE.RingGeometry(1.2 * MESSIAH_SIZE, 3.6 * MESSIAH_SIZE, 24, 1, -Math.PI * 0.45, Math.PI * 0.9),
   new THREE.MeshBasicMaterial({ color: bmHex('orange-500'), side: THREE.DoubleSide, transparent: true, opacity: 0 })
 );
 slashArcMesh.rotation.x = -Math.PI / 2;
@@ -31878,7 +31892,7 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
   const slipDirX = horizSpeed > 0.2 ? vx / horizSpeed : -Math.sin(yaw);
   const slipDirZ = horizSpeed > 0.2 ? vz / horizSpeed : -Math.cos(yaw);
 
-  const footOffsets = [-0.36, 0.36];
+  const footOffsets = [-0.36, 0.36].map((v) => v * getUnitCoreY(actor) / TORSO_CORE_Y);   // 足の開き（機体の大きさに合わせる）
   for (let f = 0; f < 2; f++) {
     const side = footOffsets[f];
     const sideSign = side < 0 ? -1 : 1;
@@ -32633,9 +32647,9 @@ function isBlockedByVoxelTerrain(start, end) {
 }
 
 // ignoreObs: 無視する障害物（カバー中の機体が接触している遮蔽物は、その機体からの見通しを遮らない）
-function hasLineOfSight(fromPos, toPos, observerCrouching = false, ignoreObs = null) {
-  const start = new THREE.Vector3(fromPos.x, fromPos.y + (observerCrouching ? 0.85 : TORSO_CORE_Y + 0.45), fromPos.z);
-  const end = new THREE.Vector3(toPos.x, toPos.y + TORSO_CORE_Y + 0.35, toPos.z);
+function hasLineOfSight(fromPos, toPos, observerCrouching = false, ignoreObs = null, fromCoreY = TORSO_CORE_Y, toCoreY = TORSO_CORE_Y) {
+  const start = new THREE.Vector3(fromPos.x, fromPos.y + (observerCrouching ? 0.85 : fromCoreY + 0.45), fromPos.z);
+  const end = new THREE.Vector3(toPos.x, toPos.y + toCoreY + 0.35, toPos.z);
   const dir = end.clone().sub(start);
   const dist = dir.length();
   if (dist < 0.5) return true;
@@ -32659,7 +32673,7 @@ const _visDir = new THREE.Vector3();
 function computeEnemyVisibleFromCamera(enemy) {
   const camPos = camera.position;
   for (let i = 0; i < 2; i++) {
-    const y = i === 0 ? enemy.pos.y + TORSO_CORE_Y + 0.25 : enemy.pos.y + 1.85;
+    const y = i === 0 ? enemy.pos.y + getUnitCoreY(enemy) + 0.25 : enemy.pos.y + getUnitCoreY(enemy) + 0.7;
     _visEnd.set(enemy.pos.x, y, enemy.pos.z);
     if (isBlockedByVoxelTerrain(camPos, _visEnd)) continue;
     _visDir.copy(_visEnd).sub(camPos);
@@ -32696,7 +32710,7 @@ const MIN_BOOST_THRESHOLD = 15.0;
 const MAX_RETICLE_PITCH_RAD = (60 * Math.PI) / 180;
 const FREE_PITCH_MIN = -MAX_RETICLE_PITCH_RAD;
 const FREE_PITCH_MAX = MAX_RETICLE_PITCH_RAD;
-const FREE_LOOK_DIST = 16.0;
+const FREE_LOOK_DIST = 23.5;
 const DEFAULT_FREE_PITCH = 0.08;
 
 // ---- 機体の状態 ----------------------------------------------------------------
@@ -32789,15 +32803,15 @@ function getMechRig(m) {
 
 // 弾の出る位置（ゲームの値）。見た目のモデルの銃口（ソケット muzzle_l/r）とは別に、機体の位置からの固定の距離で決める
 // （モデルを差し替えても弾道・射線の判定が変わらないように。docs/rig-spec.md）
-const MUZZLE_SIDE_OFFSET = 0.72;   // 左右（m）
-const MUZZLE_UP_OFFSET = 0.14;     // 胴の中心（TORSO_CORE_Y）からの高さ（m）
-const MUZZLE_FWD_OFFSET = 1.15;    // 前（m）
+const MUZZLE_SIDE_OFFSET = 0.72 * MESSIAH_SIZE;   // 左右（m）
+const MUZZLE_UP_OFFSET = 0.14 * MESSIAH_SIZE;     // 胴の中心（MESSIAH_CORE_Y）からの高さ（m）
+const MUZZLE_FWD_OFFSET = 1.15 * MESSIAH_SIZE;    // 前（m）
 function getArmMuzzleWorldPos(armKey, m = mech) {
   if (controlTest.muzzle && m === mech) return controlTest.muzzle[armKey].clone();   // 操作テストの設計中のモデル（16h-control-test.js）だけ、腕の先から出す
   const side = armKey === 'LEFT' ? -MUZZLE_SIDE_OFFSET : MUZZLE_SIDE_OFFSET;
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
-  const muzzleY = TORSO_CORE_Y + MUZZLE_UP_OFFSET;
+  const muzzleY = MESSIAH_CORE_Y + MUZZLE_UP_OFFSET;
   return m.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
@@ -32902,8 +32916,8 @@ const springCam = {
   tempQuat: new THREE.Quaternion(),
   smoothedViewDir: new THREE.Vector3(0, 0, -1),
   lockViewVel: new THREE.Vector3(0, 0, 0),
-  lastLockLookPos: new THREE.Vector3(0, TORSO_CORE_Y, 0),
-  smoothedLookPos: new THREE.Vector3(0, TORSO_CORE_Y, 0),
+  lastLockLookPos: new THREE.Vector3(0, MESSIAH_CORE_Y, 0),
+  smoothedLookPos: new THREE.Vector3(0, MESSIAH_CORE_Y, 0),
   wasOrbitLocked: false,
   unlockStartCamPos: null,
   unlockStartLookPos: null,
@@ -32953,7 +32967,7 @@ function consumeBoost(amount, m = mech) {
 function getEffectiveCameraDistance() {
   const scale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
   const zoom = springCam.stableZoom || 0;
-  return Math.max(5.6, tuning.cameraDistance * scale) * (1 - STABLE_ZOOM_DIST * zoom) * controlTest.camMul;
+  return Math.max(8.2, tuning.cameraDistance * scale) * (1 - STABLE_ZOOM_DIST * zoom);
 }
 
 function computeCameraFrame(yaw, pitch, shoulder) {
@@ -32962,8 +32976,8 @@ function computeCameraFrame(yaw, pitch, shoulder) {
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const camDist = getEffectiveCameraDistance();
   const baseHeight = Number.isFinite(springCam.camHeightBase) ? springCam.camHeightBase : PORTRAIT_CAM_HEIGHT;
-  const camHeight = baseHeight * controlTest.camMul;
-  const lookHeight = (TORSO_CORE_Y + 0.55) * controlTest.camMul;
+  const camHeight = baseHeight;
+  const lookHeight = MESSIAH_CORE_Y + 0.55 * MESSIAH_SIZE;
   const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
     ? springCam.lookLateralFactor
     : PORTRAIT_LOOK_LATERAL_FACTOR;
@@ -33137,7 +33151,7 @@ function clearLockPreservingView(feedbackMsg = null, setManualCooldown = false) 
 }
 
 function getEnemyCoreCenter(enemy) {
-  return new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y, enemy.pos.z);
+  return new THREE.Vector3(enemy.pos.x, enemy.pos.y + getUnitCoreY(enemy), enemy.pos.z);
 }
 
 function segmentAABBEntryT(ax, ay, az, bx, by, bz, minX, minY, minZ, maxX, maxY, maxZ) {
@@ -33313,7 +33327,7 @@ function updateCameraOcclusion(dt) {
   const cy = rv ? rv.pos.y : camera.position.y;
   const cz = rv ? rv.pos.z : camera.position.z;
   const tx = rv ? rv.target.x : mech.pos.x;
-  const ty = rv ? rv.target.y : mech.pos.y + TORSO_CORE_Y;
+  const ty = rv ? rv.target.y : mech.pos.y + MESSIAH_CORE_Y;
   const tz = rv ? rv.target.z : mech.pos.z;
   const fadeAlpha = 1.0 - Math.exp(-14.0 * dt);
 
@@ -33571,6 +33585,7 @@ function isStationaryLongTapCandidate(now) {
 const MAX_GROUND_STEP_UP = 1.25;
 const ROOF_STEP_LIP = 0.32;
 
+const MECH_HEAD_Y = 2.2 * MESSIAH_SIZE;   // 頭上の障害物に当たる高さ（m）
 function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
   const arenaBound = ARENA_HALF - 2.45;
   if (ARENA_CIRCLE) {
@@ -33580,22 +33595,22 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       const nx = m.pos.x / r, nz = m.pos.z / r;
       m.pos.x = nx * arenaBound; m.pos.z = nz * arenaBound;
       const vOut = m.vel.x * nx + m.vel.z * nz;
-      if (vOut > 0) noteCrashContact(m, -nx, -nz, vOut, nx * (arenaBound + MECH_RADIUS), m.pos.y + TORSO_CORE_Y, nz * (arenaBound + MECH_RADIUS));   // マップの外周の壁
+      if (vOut > 0) noteCrashContact(m, -nx, -nz, vOut, nx * (arenaBound + MECH_RADIUS), m.pos.y + MESSIAH_CORE_Y, nz * (arenaBound + MECH_RADIUS));   // マップの外周の壁
       if (vOut > 0) { m.vel.x -= vOut * nx; m.vel.z -= vOut * nz; }
     }
   } else {
-    const wy = m.pos.y + TORSO_CORE_Y, wall = arenaBound + MECH_RADIUS;   // マップの外周の壁（衝突ダメージの判定）
+    const wy = m.pos.y + MESSIAH_CORE_Y, wall = arenaBound + MECH_RADIUS;   // マップの外周の壁（衝突ダメージの判定）
     if (m.pos.x < -arenaBound) { if (m.vel.x < 0) noteCrashContact(m, 1, 0, -m.vel.x, -wall, wy, m.pos.z); m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
     if (m.pos.x > arenaBound)  { if (m.vel.x > 0) noteCrashContact(m, -1, 0, m.vel.x, wall, wy, m.pos.z); m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
     if (m.pos.z < -arenaBound) { if (m.vel.z < 0) noteCrashContact(m, 0, 1, -m.vel.z, m.pos.x, wy, -wall); m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
     if (m.pos.z > arenaBound)  { if (m.vel.z > 0) noteCrashContact(m, 0, -1, m.vel.z, m.pos.x, wy, wall); m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
   }
 
-  const refFootY = Math.max(m.pos.y, prevY);
-  const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);
+  const refFootY = Math.max(m.pos.y, prevY, false, MESSIAH_SIZE);
+  const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
   if (nextGroundY > refFootY + MAX_GROUND_STEP_UP) {
-    const gxOnly = getFootprintGroundHeightAt(m.pos.x, prevZ, 0.78);
-    const gzOnly = getFootprintGroundHeightAt(prevX, m.pos.z, 0.78);
+    const gxOnly = getFootprintGroundHeightAt(m.pos.x, prevZ, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
+    const gzOnly = getFootprintGroundHeightAt(prevX, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
     if (gxOnly <= refFootY + MAX_GROUND_STEP_UP) {
       m.pos.z = prevZ;
       m.vel.z = 0;
@@ -33614,7 +33629,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
       if (m.pos.y >= obs.topY - 1e-4) continue;
-      if (m.pos.y + 2.2 < obs.baseY - 0.1) continue;
+      if (m.pos.y + MECH_HEAD_Y < obs.baseY - 0.1) continue;
 
       const minX = obs.x - obs.halfW - MECH_RADIUS;
       const maxX = obs.x + obs.halfW + MECH_RADIUS;
@@ -33623,8 +33638,8 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
 
       if (m.pos.x > minX && m.pos.x < maxX && m.pos.z > minZ && m.pos.z < maxZ) {
         // 頭上の障害物の下から跳んで当たった: 頭をぶつけて止まる（横へ押し出さない）
-        if (obs.passUnder && prevY + 2.2 <= obs.baseY + 0.05 && prevX > minX - 0.02 && prevX < maxX + 0.02 && prevZ > minZ - 0.02 && prevZ < maxZ + 0.02) {
-          m.pos.y = Math.min(m.pos.y, obs.baseY - 2.2);
+        if (obs.passUnder && prevY + MECH_HEAD_Y <= obs.baseY + 0.05 && prevX > minX - 0.02 && prevX < maxX + 0.02 && prevZ > minZ - 0.02 && prevZ < maxZ + 0.02) {
+          m.pos.y = Math.min(m.pos.y, obs.baseY - MECH_HEAD_Y);
           if (m.vel.y > 0) m.vel.y = 0;
           continue;
         }
@@ -33670,8 +33685,8 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
 
         if (sideX !== 0 || sideZ !== 0) {
           // 衝突ダメージの判定（速さを 0 にする前。11f-crash.js）。面は障害物の外周（機体の半径の内側）
-          if (tX >= tZ) noteCrashContact(m, sideX, 0, Math.abs(m.vel.x), sideX < 0 ? obs.x - obs.halfW : obs.x + obs.halfW, m.pos.y + TORSO_CORE_Y, m.pos.z);
-          else noteCrashContact(m, 0, sideZ, Math.abs(m.vel.z), m.pos.x, m.pos.y + TORSO_CORE_Y, sideZ < 0 ? obs.z - obs.halfD : obs.z + obs.halfD);
+          if (tX >= tZ) noteCrashContact(m, sideX, 0, Math.abs(m.vel.x), sideX < 0 ? obs.x - obs.halfW : obs.x + obs.halfW, m.pos.y + MESSIAH_CORE_Y, m.pos.z);
+          else noteCrashContact(m, 0, sideZ, Math.abs(m.vel.z), m.pos.x, m.pos.y + MESSIAH_CORE_Y, sideZ < 0 ? obs.z - obs.halfD : obs.z + obs.halfD);
           if (tX >= tZ) {
             m.pos.x = sideX < 0 ? minX : maxX;
             if (sideX < 0 && m.vel.x > 0) m.vel.x = 0;
@@ -33708,7 +33723,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     m.pos.z = THREE.MathUtils.clamp(m.pos.z, -arenaBound, arenaBound);
   }
 
-  const hardFloorY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);
+  const hardFloorY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
   if (m.pos.y < hardFloorY) {
     m.pos.y = hardFloorY;
     if (m.vel.y < 0) {
@@ -33723,7 +33738,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     }
   }
 
-  const supportY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y, prevY);
+  const supportY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y, prevY, false, MESSIAH_SIZE);
   if (m.isGrounded) {
     if (supportY >= m.pos.y) {
       m.pos.y = supportY;
@@ -34131,7 +34146,7 @@ function destroyPlayerMech() {
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(mech, playerRig);
   clearLockPreservingView(tx('fb.armor_critical'), false);
-  spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
+  spawnParticles(mech.pos.clone().add(new THREE.Vector3(0, MESSIAH_CORE_Y, 0)), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8);
 
   if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
     gameModeState.deaths += 1;
@@ -34141,7 +34156,7 @@ function destroyPlayerMech() {
     gameModeState.lastPenaltySec = MODE_120_DEATH_PENALTY;
     syncMode120TimerHUD();
     addWorldLabel(
-      mech.pos.clone().add(new THREE.Vector3(0, 1.8, 0)),
+      mech.pos.clone().add(new THREE.Vector3(0, 1.8 * MESSIAH_SIZE, 0)),
       `-${MODE_120_DEATH_PENALTY.toFixed(0)}s PENALTY!`,
       bmCss('red-500'),
       1.35
@@ -35009,7 +35024,7 @@ function execRetroThrust(m, cmd) {
   m.airBrakeActive = true;
   m.airBrakeTimer = 0.26;
 
-  const corePos = m.pos.clone().add(new THREE.Vector3(0, TORSO_CORE_Y, 0));
+  const corePos = m.pos.clone().add(new THREE.Vector3(0, MESSIAH_CORE_Y, 0));
 
   if (!wasAlreadyActive || cmd.initial) {
     spawnParticles(corePos, new THREE.Vector3(-m.vel.x * 0.22, 0, -m.vel.z * 0.22), bmHex('sky-400'), 6, 2.8, VERNIER_FX_SCALE);
@@ -35073,7 +35088,7 @@ const DROP_CONTROL_HEIGHT = 10;
 // 機体（mechs の要素）の降下中の操作禁止を、高度 DROP_CONTROL_HEIGHT 以下で解く（simulateMech から毎ステップ）
 function updateDropControl(m) {
   if (!m.dropLocked) return;
-  const groundY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y);
+  const groundY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y, m.pos.y, false, MESSIAH_SIZE);
   if (m.isGrounded || m.pos.y - groundY <= DROP_CONTROL_HEIGHT) {
     m.dropLocked = false;
     if (m.isLocal) showActionFeedback(tx('fb.drop_control'), bmCss('emerald-400'));
@@ -35188,9 +35203,10 @@ function emitWreckSparks(entity, dt) {
   entity.wreckSparkTimer = interval * (1 - 0.6 * urgency);
   const count = Math.round(THREE.MathUtils.lerp(WRECK_SPARK_COUNT_MIN, WRECK_SPARK_COUNT_MAX, fxRandom()) * (1 + 0.5 * urgency));
   const p = entity.pos;
-  const x = p.x + (fxRandom() - 0.5) * 1.4;
-  const y = p.y + TORSO_CORE_Y + (fxRandom() - 0.4) * 1.2;
-  const z = p.z + (fxRandom() - 0.5) * 1.4;
+  const k = getUnitCoreY(entity) / TORSO_CORE_Y;   // 機体の大きさ
+  const x = p.x + (fxRandom() - 0.5) * 1.4 * k;
+  const y = p.y + (TORSO_CORE_Y + (fxRandom() - 0.4) * 1.2) * k;
+  const z = p.z + (fxRandom() - 0.5) * 1.4 * k;
   spawnWreckSparkBurst(x, y, z, getGroundHeightAt(x, z), count);
 }
 
@@ -35211,7 +35227,7 @@ function moveEnemyWreck(e, dt) {
   e.vel.z *= drag;
   const nextX = e.pos.x + e.vel.x * dt;
   const nextZ = e.pos.z + e.vel.z * dt;
-  const pad = MECH_RADIUS + 0.45;
+  const pad = UNIT_RADIUS + 0.45;
   if (!pointCollidesObstacle2D(nextX, nextZ, pad)) {
     e.pos.x = nextX;
     e.pos.z = nextZ;
@@ -35290,7 +35306,7 @@ function updateWrecks(dt) {
 
 function detonateWreck(blast) {
   const { source, pos, radius, rig } = blast;
-  const center = new THREE.Vector3(pos.x, pos.y + TORSO_CORE_Y, pos.z);
+  const center = new THREE.Vector3(pos.x, pos.y + getUnitCoreY(source), pos.z);
   const damage = getWreckBlastDamage(radius);
   const impact = damage * WRECK_BLAST_IMPACT_PER_DAMAGE;
   if (rig) rig.root.visible = false;
@@ -35310,7 +35326,7 @@ function detonateWreck(blast) {
     applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
-    const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+    const core = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
     if (core.distanceTo(center) <= radius + mech.hitRadius) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
@@ -35394,7 +35410,7 @@ function isDroneWallAt(x, z) {
   const wall = (BATTLE_AREAS[currentAreaKey] || {}).droneWallHeight || DRONE_WALL_HEIGHT;
   for (const o of obstacles) {
     if (!o.passUnder && o.topY - o.baseY <= wall) continue;
-    if (Math.abs(x - o.x) <= o.halfW + MECH_RADIUS && Math.abs(z - o.z) <= o.halfD + MECH_RADIUS) return true;
+    if (Math.abs(x - o.x) <= o.halfW + UNIT_RADIUS && Math.abs(z - o.z) <= o.halfD + UNIT_RADIUS) return true;
   }
   return false;
 }
@@ -35647,9 +35663,9 @@ function updateDroneUnit(e, dt, elapsedSec, canCombat) {
   // ---- 連射機銃 ----
   if (e.fireCooldown > 0) e.fireCooldown -= dt;
   const core = getEnemyCoreCenter(e);
-  const playerCore = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  const playerCore = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   const inRange = engage && core.distanceTo(playerCore) <= DRONE_MG_RANGE;
-  if (e.burstLeft <= 0 && e.fireCooldown <= 0 && inRange && enemyAttackEnabled && hasLineOfSight(e.pos, mech.pos, false)) {
+  if (e.burstLeft <= 0 && e.fireCooldown <= 0 && inRange && enemyAttackEnabled && hasLineOfSight(e.pos, mech.pos, false, null, TORSO_CORE_Y, MESSIAH_CORE_Y)) {
     e.burstLeft = DRONE_MG_BURST;
     e.shotTimer = 0;
   }
@@ -35727,8 +35743,8 @@ const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下
 
 let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
 let testRivalOnly = false;               // テストモードで「ライバル機のみ」を選んだ（地上の敵メカ・ドローンを出さない）
-// 操作テスト（16h-control-test.js）の状態。real: 実寸、camMul: カメラの距離・高さの倍率、muzzle: 弾の出る位置
-const controlTest = { active: false, starting: false, model: null, saved: null, real: false, camMul: 1, muzzle: null };
+// 操作テスト（16h-control-test.js）の状態。muzzle: 弾の出る位置
+const controlTest = { active: false, starting: false, model: null, saved: null, muzzle: null };
 let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
 
 function getRivalSpawn() {
@@ -35747,7 +35763,7 @@ function createRivalUnit() {
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く
-  const rig = buildMechRig(RIVAL_PALETTE, playerFrameStyle);
+  const rig = buildMessiahRig(RIVAL_PALETTE, playerFrameStyle);
   if (rig.leftGunMesh) rig.leftGunMesh.visible = false;
   if (rig.leftBladeMesh) rig.leftBladeMesh.visible = true;
   if (rig.rightGunMesh) rig.rightGunMesh.visible = true;
@@ -35854,7 +35870,7 @@ function updateRivalLock(e, dt, target, dist) {
   const toX = target.pos.x - m.pos.x;
   const toZ = target.pos.z - m.pos.z;
   const facing = Math.abs(wrapAngle(Math.atan2(-toX, -toZ) - m.yaw)) < RIVAL_LOCK_FOV;
-  const visible = target.alive && dist < WEAPONS.AR.maxRange && hasLineOfSight(m.pos, target.pos, false);
+  const visible = target.alive && dist < WEAPONS.AR.maxRange && hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
   if (lock.lockedTarget) {
     e.lockLostTimer = visible ? 0 : e.lockLostTimer + dt;
     if (!target.alive || e.lockLostTimer > 0.6) {
@@ -36133,7 +36149,7 @@ function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
   const h = Math.hypot(e.vel.x, e.vel.z);
   if (h < 1e-3) return;
   if (vInto < 0 || (nx === 0 && nz === 0)) { nx = -e.vel.x / h; nz = -e.vel.z / h; vInto = h; }
-  const r = e.kind === 'DRONE' ? 1.1 : MECH_RADIUS;
+  const r = e.kind === 'DRONE' ? 1.1 : UNIT_RADIUS;
   const y = e.kind === 'DRONE' ? e.pos.y + TORSO_CORE_Y : e.pos.y + TORSO_CORE_Y;
   noteCrashContact(e, nx, nz, vInto, e.pos.x - nx * r, y, e.pos.z - nz * r);
 }
@@ -36204,7 +36220,7 @@ const SHIELD_PULSE_LIFT = 4;          // 上向きの速さ（m/秒）。低く�
 const SHIELD_PULSE_CARRY = { MECH: 0.58, GROUND: 0.32, DRONE: 0.4 };
 
 function getShieldPulseRadius() { return MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_PULSE_RADIUS_MUL; }
-function getShieldCenter(m) { return new THREE.Vector3(m.pos.x, m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, m.pos.z); }
+function getShieldCenter(m) { return new THREE.Vector3(m.pos.x, m.pos.y + MESSIAH_CORE_Y - SHIELD_CENTER_DROP, m.pos.z); }
 
 function releaseShieldPulse(m) {
   const c = getShieldCenter(m), R = getShieldPulseRadius();
@@ -36212,7 +36228,7 @@ function releaseShieldPulse(m) {
   if (m !== mech && !mech.isDestroyed) targets.unshift(playerAsTarget);
   for (const t of targets) {
     const body = t.isPlayerTarget ? mech : t.mech || null;
-    const at = t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone();
+    const at = t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone();
     if (at.distanceTo(c) > R + ((t.isPlayerTarget ? mech : t).hitRadius || 1.2)) continue;   // 球が機体に触れたら当たり
     const dir = new THREE.Vector3(at.x - c.x, 0, at.z - c.z);
     if (dir.lengthSq() < 1e-6) dir.set(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));   // 真上・真下: 割れた機体の正面へ
@@ -36250,7 +36266,7 @@ const SHIELD_FLASH_ALPHA = 0.9;
 const SHIELD_REGEN_ALPHA = 0.6;      // 回復中の濃さ
 const SHIELD_LOCAL_ALPHA_MUL = 0.8;  // 自機のシールドは照準に重なるので薄くする
 const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
-const SHIELD_CENTER_DROP = 0.2;       // 球の中心を胴の中心（TORSO_CORE_Y）から下げる距離（m）。足先まで入れるため
+const SHIELD_CENTER_DROP = 0.3;       // 球の中心を胴の中心（MESSIAH_CORE_Y）から下げる距離（m）。足先まで入れるため
 const SHIELD_FULL_COLOR = 'sky-400';
 const SHIELD_EMPTY_COLOR = 'red-500';
 
@@ -36395,7 +36411,7 @@ const _shieldWhite = new THREE.Color(1, 1, 1);
 // 対人VS の参加側: ダメージと吹き飛びはホストから届く。自分が巻き込まれたときの手応えだけ、ここで出す
 function noteShieldPulseOnClient(m, at, R) {
   if (m === mech || mech.isDestroyed) return;
-  if (Math.hypot(mech.pos.x - at.x, mech.pos.y + TORSO_CORE_Y - at.y, mech.pos.z - at.z) > R + mech.hitRadius) return;
+  if (Math.hypot(mech.pos.x - at.x, mech.pos.y + MESSIAH_CORE_Y - at.y, mech.pos.z - at.z) > R + mech.hitRadius) return;
   triggerHitFeedback(MECH_PARAMS.SHIELD_PULSE_KNOCK / SHIELD_PULSE_CARRY.MECH);
 }
 
@@ -36407,7 +36423,7 @@ function updateMechShieldFx(m, dt) {
     fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
     return;
   }
-  const cx = m.pos.x, cy = m.pos.y + TORSO_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
+  const cx = m.pos.x, cy = m.pos.y + MESSIAH_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
   fx.flash = Math.max(0, fx.flash - dt);
   fx.spot = Math.max(0, fx.spot - dt);
   fx.regen = Math.max(0, fx.regen - dt);
@@ -37287,7 +37303,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
     for (const e of enemies) {
       if (!e.alive) continue;
-      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech))) continue;
+      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(e))) continue;
       const core = getEnemyCoreCenter(e);
       const proj = core.clone().project(camera);
       if (proj.z < -1.0 || proj.z > 1.0) continue;
@@ -37336,7 +37352,7 @@ function updateLockOnAndOrbitCamera(dt) {
         showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
-      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech))) {
+      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(lockSystem.captureCandidate))) {
         resetCaptureState();
       } else {
         lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
@@ -37526,7 +37542,7 @@ function updateEnemies(dt, elapsedSec) {
           e.vel.z *= drag;
           const bx = e.pos.x + e.vel.x * dt;
           const bz = e.pos.z + e.vel.z * dt;
-          if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
+          if (!pointCollidesObstacle2D(bx, bz, UNIT_RADIUS + 0.45, null, e.pos.y)) {
             { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
             noteCrashUnitBlocked(e);   // 衝突ダメージの判定（11f-crash.js）
@@ -37555,7 +37571,7 @@ function updateEnemies(dt, elapsedSec) {
     }
     const nextX = e.pos.x + e.vel.x * dt;
     const nextZ = e.pos.z + e.vel.z * dt;
-    const enemyPad = MECH_RADIUS + 0.45;
+    const enemyPad = UNIT_RADIUS + 0.45;
     if (!pointCollidesObstacle2D(nextX, nextZ, enemyPad)) {
       e.pos.x = nextX;
       e.pos.z = nextZ;
@@ -37617,7 +37633,7 @@ function updateEnemies(dt, elapsedSec) {
 
     const toPlayer = mech.pos.clone().sub(e.pos);
     const distToPlayer = toPlayer.length();
-    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false);
+    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false, null, TORSO_CORE_Y, MESSIAH_CORE_Y);
 
     const desiredYaw = hasLos
       ? Math.atan2(-toPlayer.x, -toPlayer.z)
@@ -37633,7 +37649,7 @@ function updateEnemies(dt, elapsedSec) {
       const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
       const aimTarget = new THREE.Vector3(
         mech.pos.x + (simRandom() - 0.5) * 1.4,
-        mech.pos.y + TORSO_CORE_Y + (simRandom() - 0.5) * 0.6,
+        mech.pos.y + MESSIAH_CORE_Y + (simRandom() - 0.5) * 0.6,
         mech.pos.z + (simRandom() - 0.5) * 1.4
       );
       compensateBulletDrop(muzzle, aimTarget, ENEMY_MECH_SHOT_SPEED);
@@ -37926,7 +37942,7 @@ function updateProjectiles(dt) {
         remove = true;
       }
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
-      const pCoreY = mech.pos.y + TORSO_CORE_Y;
+      const pCoreY = mech.pos.y + MESSIAH_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
       const hr = getUnitHitRadius(mech);
       if (res.distSq < hr * hr && res.t <= wallT) {
@@ -37989,7 +38005,7 @@ function updateProjectiles(dt) {
 
         // 自機以外（ライバル機・対人VS の相手）の ATR: 爆発の範囲に自機がいればダメージ（距離で 55% まで減る）
         if (!p.isPlayer && !mech.isDestroyed && gameModeState.screen === 'PLAYING') {
-          const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+          const core = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
           const distToBlast = core.distanceTo(contactPos);
           if (distToBlast <= blastR) {
             const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(distToBlast / blastR, 0, 1);
@@ -38064,7 +38080,7 @@ function updateParticlesAndEffects(dt) {
     const ratio = slashEffectTimer / 0.28;
     slashArcMesh.visible = true;
     const sm = slashArcMech || mech;
-    slashArcMesh.position.set(sm.pos.x, sm.pos.y + TORSO_CORE_Y, sm.pos.z);
+    slashArcMesh.position.set(sm.pos.x, sm.pos.y + MESSIAH_CORE_Y, sm.pos.z);
     slashArcMesh.rotation.z = sm.yaw + (sm.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
     slashArcMesh.material.opacity = ratio * 0.92;
   } else {
@@ -38353,8 +38369,8 @@ function updateJetSpray(spray, dt) {
 const SONIC_BOOM_MIN_KICK = 0.45;      // これ以上の「ドンッ」で出す（速度変化 約13.5m/秒以上）
 const SONIC_BOOM_COOLDOWN = 0.15;      // 連続で出す間隔の最小（秒）
 const SONIC_BOOM_LIFE = 0.32;          // 輪が消えるまで（秒）
-const SONIC_BOOM_RADIUS_START = 0.7;   // 広がり始めの半径（m）
-const SONIC_BOOM_RADIUS_END = 3.0;     // 広がり終わりの半径（m、強さ 1 のとき）
+const SONIC_BOOM_RADIUS_START = 1.0;   // 広がり始めの半径（m）
+const SONIC_BOOM_RADIUS_END = 4.4;     // 広がり終わりの半径（m、強さ 1 のとき）
 const SONIC_BOOM_POOL = 4;
 let sonicBoomTexture = null;
 function getSonicBoomTexture() {
@@ -38448,7 +38464,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
   m.sonicBoomCooldown = Math.max(0, (m.sonicBoomCooldown || 0) - dt);
   if (snap && m.thrusterKickType !== 'RETRO' && kick >= SONIC_BOOM_MIN_KICK && m.thrusterKickDir && m.sonicBoomCooldown <= 0) {
     m.sonicBoomCooldown = SONIC_BOOM_COOLDOWN;
-    _sbPos.set(m.pos.x, m.pos.y + TORSO_CORE_Y, m.pos.z);
+    _sbPos.set(m.pos.x, m.pos.y + MESSIAH_CORE_Y, m.pos.z);
     spawnSonicBoom(_sbPos, m.thrusterKickDir, kick, thrusterTempColor(0.9, _sbColor));   // 衝撃波は白〜青白
   }
   if (m === mech) updateSonicBooms(dt);   // 衝撃波の輪の更新は 1 刻みに 1 回（自機の分のときに）
@@ -38717,7 +38733,7 @@ const CATAPULT_SPEED_MAX = 90;
 const CATAPULT_CLEAR_DIST = 50;        // 確かめる前方の距離（m、水平）
 const CATAPULT_MAX_REROLLS = 3;
 const CATAPULT_CLEAR_STEP = 0.05;      // 軌道を調べる時間の刻み（秒）
-const CATAPULT_CLEAR_SIDE = 1.2;       // 機体の幅のぶん、軌道の左右にもずらして調べる（m）
+const CATAPULT_CLEAR_SIDE = 1.8;       // 機体の幅のぶん、軌道の左右にもずらして調べる（m）
 function catapultLaunch(m, targetX, targetZ) {
   const edge = ARENA_HALF - CATAPULT_EDGE_MARGIN;
   let best = null, tries = 0;
@@ -38781,7 +38797,7 @@ function planCatapultLaunch(sx, sz, targetX, targetZ) {
 function getCatapultClearDistance(plan) {
   const g = MECH_PARAMS.MECH_GRAVITY, drag = MECH_PARAMS.AIR_DRAG, dt = CATAPULT_CLEAR_STEP;
   const sideX = -plan.hz * CATAPULT_CLEAR_SIDE, sideZ = plan.hx * CATAPULT_CLEAR_SIDE;
-  let x = plan.sx, y = plan.y + TORSO_CORE_Y, z = plan.sz;
+  let x = plan.sx, y = plan.y + MESSIAH_CORE_Y, z = plan.sz;
   let vh = plan.speed, vy = CATAPULT_UP_SPEED, travelled = 0;
   for (let i = 0; i < 400 && travelled < CATAPULT_CLEAR_DIST; i++) {
     vh *= Math.exp(-drag * dt);
@@ -39049,8 +39065,8 @@ function getStableBurstHeelPoints(m) {
   const c = Math.cos(m.yaw);
   const sn = Math.sin(m.yaw);
   for (const side of [-1, 1]) {
-    const lx = side * 0.33;
-    const lz = 0.16;
+    const lx = side * 0.33 * MESSIAH_SIZE;
+    const lz = 0.16 * MESSIAH_SIZE;
     pts.push(new THREE.Vector3(m.pos.x + lx * c + lz * sn, m.pos.y + 0.03, m.pos.z - lx * sn + lz * c));
   }
   return pts;
@@ -40318,7 +40334,7 @@ function getSearchRange(m) {
 // ---- 自機のゲージ（外側の円＝シールド、内側の円＝アーマー、下辺に両方の%）--------------------------------------------------
 // 自機の胴の横から鍵形の線（斜め → 水平）で引き出す円環。操作している手と反対側に出し、手が変わったら反対側へ滑らせる。
 // 値・色・濃さは 13-hud-arcs.js（updateArmorArcHUD・updateShieldArcHUD）、ここは位置と線だけ
-const MECH_GAUGE_BODY_M = 0.8;          // 円環の位置の基準（胴の中心から横へ。m）
+const MECH_GAUGE_BODY_M = 1.18;          // 円環の位置の基準（胴の中心から横へ。m）
 const MECH_GAUGE_ANCHOR = 0.45;         // 線の根元（上の基準に対する割合。0＝胴の中心）
 const MECH_GAUGE_MIN_DROP = 8;          // 線の根元と円環の中心の高さの差の下限（px）。線が必ず一度曲がるようにする
 const MECH_GAUGE_MIN_LEG = 6;           // 曲がり角の前後の長さの下限（px）
@@ -40369,7 +40385,7 @@ function getMechGaugeLine(ax, ay, cx, cy, r) {
 function updateMechGauge(cssW, cssH) {
   const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - mechGaugeView.time) / 1000));
   mechGaugeView.time = now;
-  _mgV.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  _mgV.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   _mgR.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(MECH_GAUGE_BODY_M).add(_mgV);
   _mgV.project(camera);
   _mgR.project(camera);
@@ -41518,12 +41534,12 @@ function netSendHostSnapshot(nowMs) {
 const RESPAWN_VIEW_AFTER_EXPLOSION = 1.0;   // 自機の爆発から、この画面を出すまで（秒）
 const RESPAWN_VIEW_COUNTDOWN = 3.0;         // この画面を出してから再出撃まで（秒）。カウントダウンは 03.00s から
 
-const RESPAWN_CAM_DIST_START = 15.0;    // 機体からの距離（m）: 始め → 終わり（ゆっくり寄る）。機体が表示のあいだに収まらなければもっと離れる
-const RESPAWN_CAM_DIST_END = 9.5;
+const RESPAWN_CAM_DIST_START = 21.0;    // 機体からの距離（m）: 始め → 終わり（ゆっくり寄る）。機体が表示のあいだに収まらなければもっと離れる
+const RESPAWN_CAM_DIST_END = 13.5;
 const RESPAWN_CAM_ANGLE_START = 0.75;   // 機体の正面からの角度（ラジアン）: 始め → 終わり（正面へ回り込む）
 const RESPAWN_CAM_ANGLE_END = -0.2;
-const RESPAWN_CAM_HEIGHT = 0.9;         // カメラの高さ（地面から m。低い位置から見上げる）
-const RESPAWN_CAM_LOOK_UP = 1.8;        // 見る点の高さ（足元から m）。機体のモデルの大きさが測れないときだけ使う。ふだんはモデルの上下の真ん中
+const RESPAWN_CAM_HEIGHT = 1.2;         // カメラの高さ（地面から m。低い位置から見上げる）
+const RESPAWN_CAM_LOOK_UP = 1.7;        // 見る点の高さ（足元から m）。機体のモデルの大きさが測れないときだけ使う。ふだんはモデルの上下の真ん中
 const RESPAWN_CAM_HEIGHT_FALLBACK = 3.6; // 機体の高さ（m）。測れないときだけ使う
 const RESPAWN_CAM_FOV = 50;             // 寄りの画角（度）
 const RESPAWN_CAM_FILL = 0.82;          // 縦画面: 機体の高さが、表示のあいだの空き（上下）の何割までに収まるようにするか
@@ -43006,14 +43022,15 @@ const VIEWER_JOINT_PICK_PX = 30;   // 関節の丸印に触れたとみなす距
 const VIEWER_JOINT_DRAG = 0.011;   // 丸印を引っぱったときの回転（rad/px）
 
 // ---------------------------------------------------------------- モデルの一覧
+const VIEWER_MESSIAH_VIEW = { size: 4.4, focusY: 1.55 };   // メサイア（全高 3.33m）が収まる大きさと、見る高さ
 function getViewerModels() {
   const list = [
-    { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME },
-    { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE },
-    { key: 'PLAYER_IRONCLAD', group: 'messiah', label: tx('viewer.model_ironclad'), kind: 'PLAYER', style: 'IRONCLAD', palette: PLAYER_PALETTES.IRONCLAD },
-    { key: 'PLAYER_VANGUARD', group: 'messiah', label: tx('viewer.model_vanguard'), kind: 'PLAYER', style: 'VANGUARD', palette: PLAYER_PALETTES.VANGUARD },
-    { key: 'RIVAL_IRONCLAD', group: 'messiah', label: tx('viewer.model_rival', { style: 'IRONCLAD' }), kind: 'RIVAL', style: 'IRONCLAD', palette: RIVAL_PALETTE },
-    { key: 'RIVAL_VANGUARD', group: 'messiah', label: tx('viewer.model_rival', { style: 'VANGUARD' }), kind: 'RIVAL', style: 'VANGUARD', palette: RIVAL_PALETTE }
+    { key: 'PLAYER_FRAME', group: 'messiah', label: tx('viewer.model_frame'), kind: 'PLAYER', style: 'FRAME', palette: PLAYER_PALETTES.FRAME, ...VIEWER_MESSIAH_VIEW },
+    { key: 'RIVAL_FRAME', group: 'messiah', label: tx('viewer.model_rival_frame'), kind: 'RIVAL', style: 'FRAME', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
+    { key: 'PLAYER_IRONCLAD', group: 'messiah', label: tx('viewer.model_ironclad'), kind: 'PLAYER', style: 'IRONCLAD', palette: PLAYER_PALETTES.IRONCLAD, ...VIEWER_MESSIAH_VIEW },
+    { key: 'PLAYER_VANGUARD', group: 'messiah', label: tx('viewer.model_vanguard'), kind: 'PLAYER', style: 'VANGUARD', palette: PLAYER_PALETTES.VANGUARD, ...VIEWER_MESSIAH_VIEW },
+    { key: 'RIVAL_IRONCLAD', group: 'messiah', label: tx('viewer.model_rival', { style: 'IRONCLAD' }), kind: 'RIVAL', style: 'IRONCLAD', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW },
+    { key: 'RIVAL_VANGUARD', group: 'messiah', label: tx('viewer.model_rival', { style: 'VANGUARD' }), kind: 'RIVAL', style: 'VANGUARD', palette: RIVAL_PALETTE, ...VIEWER_MESSIAH_VIEW }
   ];
   for (const cfgs of Object.values(ENEMY_CONFIGS_BY_AREA)) {
     for (const c of cfgs) list.push({ key: c.name.replace(/[^A-Z0-9]+/g, '_'), group: 'enemy', label: c.name, kind: 'MECH', style: c.style, palette: c.palette });
@@ -43181,7 +43198,7 @@ function setViewerModel(key) {
   disposeViewerRig();
   V.model = model;
   viewerEl('viewerModel').value = model.key;
-  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : buildMechRig(model.palette, model.style);
+  const rig = model.kind === 'DRONE' ? buildDroneRig() : model.kind === 'DESIGN' ? buildDesignRig(model) : model.kind === 'WEAPON' ? buildDesignWeaponRig(model) : (model.kind === 'PLAYER' || model.kind === 'RIVAL' ? buildMessiahRig : buildMechRig)(model.palette, model.style);
   if (V.mode !== 'fx') V.scene.add(rig.root);   // 作った時点ではゲームの場面に入っているので、こちらへ移す（エフェクトはゲームの場面のまま）
   if (model.kind === 'DRONE') { rig.root.name = 'root'; rig.body.name = 'drone_body'; }
   V.rig = rig;
@@ -44217,7 +44234,7 @@ const viewerFx = { active: false, stash: null, step: null, count: 0, m: null, tr
 const _vfC = (y, z = 0) => new THREE.Vector3(0, y, z);
 const VIEWER_FX_SHOT_DIR = [0, -0.075, -1];   // 少し下へ撃って、約17m 先の地面に当てる
 function viewerFxShot(speed, color, isPlayer, impact, range, spread, pellets, impactTotal) {
-  const base = new THREE.Vector3(...VIEWER_FX_SHOT_DIR).normalize(), muzzle = _vfC(TORSO_CORE_Y + MUZZLE_UP_OFFSET);
+  const base = new THREE.Vector3(...VIEWER_FX_SHOT_DIR).normalize(), muzzle = _vfC(MESSIAH_CORE_Y + MUZZLE_UP_OFFSET);
   for (let i = 0; i < pellets; i++) {
     const d = base.clone();
     d.x += (fxRandom() - 0.5) * spread; d.y += (fxRandom() - 0.5) * spread; d.z += (fxRandom() - 0.5) * spread;
@@ -44242,18 +44259,18 @@ const vfShieldHit = (amount) => () => { const m = viewerFx.m; m.shield = Math.ma
 const VIEWER_EFFECTS = [
   { key: 'BLAST_ATR', group: 'blast', dur: 1.9, size: 15, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ATR_BLAST_RADIUS, () => WEAPONS.ATR.color)]] },
   { key: 'BLAST_GRENADE', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ENEMY_GRENADE_SPEC.blastRadius, () => bmHex('red-500'))]] },
-  { key: 'BLAST_WRECK', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(TORSO_CORE_Y, () => getWreckBlastRadius(MECH_BOUND_RADIUS.IRONCLAD), () => bmHex('amber-400'))]] },
+  { key: 'BLAST_WRECK', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(MESSIAH_CORE_Y, () => getWreckBlastRadius(MECH_BOUND_RADIUS.FRAME * MESSIAH_SIZE), () => bmHex('amber-400'))]] },
   { key: 'BLAST_AIR', group: 'blast', dur: 1.2, size: 16, focus: [0, 7], at: [[0.1, vfBlast(8, () => getWreckBlastRadius(DRONE_BOUND_RADIUS), () => bmHex('amber-400'))]] },
   { key: 'DESTROY', group: 'blast', dur: WRECK_EXPLODE_DELAY + 1.9, size: 13, focus: [0, 2.2], motion: 'WRECK_R',
     each: (t) => { const m = viewerFx.m; if (t < WRECK_EXPLODE_DELAY) { m.wreckTimer = WRECK_EXPLODE_DELAY - t; emitWreckSparks(m, SIM_DT); } },
-    at: [[0, () => { viewerFx.m.wreckSparkTimer = 0; spawnParticles(_vfC(TORSO_CORE_Y), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8); }],
-      [WRECK_EXPLODE_DELAY, () => { modelViewer.rig.root.visible = false; vfBlast(TORSO_CORE_Y, () => getWreckBlastRadius(modelViewer.rig.boundRadius), () => bmHex('amber-400'))(); }]] },
+    at: [[0, () => { viewerFx.m.wreckSparkTimer = 0; spawnParticles(_vfC(MESSIAH_CORE_Y), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8); }],
+      [WRECK_EXPLODE_DELAY, () => { modelViewer.rig.root.visible = false; vfBlast(MESSIAH_CORE_Y, () => getWreckBlastRadius(modelViewer.rig.boundRadius), () => bmHex('amber-400'))(); }]] },
 
-  { key: 'SHOT_AR', group: 'shot', dur: 0.8, size: 9, focus: [-4, 1], each: vfWeapon('AR') },
-  { key: 'SHOT_SG', group: 'shot', dur: 0.7, size: 9, focus: [-4, 1], each: vfWeapon('SG') },
+  { key: 'SHOT_AR', group: 'shot', dur: 0.8, size: 9, focus: [-4, 1.6], each: vfWeapon('AR') },
+  { key: 'SHOT_SG', group: 'shot', dur: 0.7, size: 9, focus: [-4, 1.6], each: vfWeapon('SG') },
   { key: 'SHOT_ATR', group: 'shot', dur: 2.0, size: 20, focus: [-9, 1.5], each: vfWeapon('ATR') },
-  { key: 'SHOT_ENEMY', group: 'shot', dur: 1.0, size: 9, focus: [-4, 1], at: [[0.1, () => viewerFxShot(ENEMY_MECH_SHOT_SPEED, bmHex('red-500'), false, 0, ENEMY_MECH_ENGAGE_RANGE, 0, 1, ENEMY_PROJECTILE_IMPACT_FORCE)]] },
-  { key: 'SHOT_DRONE', group: 'shot', dur: 1.1, size: 9, focus: [-4, 1], each: vfDroneShots },
+  { key: 'SHOT_ENEMY', group: 'shot', dur: 1.0, size: 9, focus: [-4, 1.6], at: [[0.1, () => viewerFxShot(ENEMY_MECH_SHOT_SPEED, bmHex('red-500'), false, 0, ENEMY_MECH_ENGAGE_RANGE, 0, 1, ENEMY_PROJECTILE_IMPACT_FORCE)]] },
+  { key: 'SHOT_DRONE', group: 'shot', dur: 1.1, size: 9, focus: [-4, 1.6], each: vfDroneShots },
   { key: 'GRENADE', group: 'shot', dur: 0.1 + ENEMY_GRENADE_SPEC.flightTime + 1.9, size: 40, focus: [-14, 7], at: [[0.1, () => {
     spawnMechHostileGrenade(WEAPONS.GR, null, viewerFx.m || createMechState({ id: -1, spawn: { x: 0, y: 0, z: 0 } }), { start: _vfC(1.3), impact: _vfC(0, -28), lead: 0 });
     const g = activeGrenades[activeGrenades.length - 1];   // 自機の榴弾の色（spawnPlayerGrenade と同じ）
@@ -44261,17 +44278,17 @@ const VIEWER_EFFECTS = [
     g.trail.baseColor.setHex(bmHex('emerald-400'));
   }]] },
 
-  { key: 'HIT_SPARKS', group: 'hit', dur: 0.4, size: 2.4, focus: [0, 1.15], at: [[0.05, () => spawnHitSparks(0, TORSO_CORE_Y, 0, 0, 0, -1)]] },
+  { key: 'HIT_SPARKS', group: 'hit', dur: 0.4, size: 2.4, focus: [0, 1.69], at: [[0.05, () => spawnHitSparks(0, MESSIAH_CORE_Y, 0, 0, 0, -1)]] },
   { key: 'ANCHOR_STRIKE', group: 'hit', dur: 0.7, size: 4, focus: [0, 0.6], at: [[0.05, () => spawnAnchorStrike(0, 0, 0)], [0.1, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)], [0.15, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)]] },
-  { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(TORSO_CORE_Y), 0, 1, 24)]] },
+  { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(MESSIAH_CORE_Y), 0, 1, 24)]] },
 
   { key: 'SHIELD_HIT', group: 'shield', dur: 1.0, motion: 'IDLE', shield: 1, at: [[0.1, vfShieldHit(0.15)], [0.3, vfShieldHit(0.15)], [0.5, vfShieldHit(0.15)]] },
-  { key: 'SHIELD_BREAK', group: 'shield', dur: 1.2, size: 9, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
+  { key: 'SHIELD_BREAK', group: 'shield', dur: 1.2, size: 13, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
   { key: 'SHIELD_REGEN', group: 'shield', dur: 2.2, motion: 'IDLE', shield: 0,
     each: (t) => { const m = viewerFx.m; if (t > 0.1) m.shield = Math.min(m.shieldMax, m.shield + m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME) * SIM_DT); } },
 
   ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'LANDING']
-    .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 5, slash: k.startsWith('SLASH'),
+    .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
 ];
 function viewerEffectLabel(e) { return e.group === 'move' ? viewerMotionLabel(e.motion) : tx(`viewer.e_${e.key.toLowerCase()}`); }
@@ -45270,7 +45287,7 @@ function updateFireLesson(dt) {
 // 標的の射撃: いまの位置を狙うだけなので、動いていれば当たらない
 function fireLessonTarget(e) {
   const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
-  const aim = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  const aim = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   compensateBulletDrop(muzzle, aim, ENEMY_MECH_SHOT_SPEED);
   const dir = aim.sub(muzzle).normalize();
   spawnProjectile(muzzle, dir, ENEMY_MECH_SHOT_SPEED, 58, bmHex('red-500'), false, e.pos, ENEMY_PROJECTILE_IMPACT_FORCE, ENEMY_MECH_ENGAGE_RANGE);
@@ -45283,14 +45300,13 @@ function fireLessonTarget(e) {
 //  - 敵のいないテストモードに、壊れないダミーターゲット（DUMMY_LAYOUT）を置く。ダミーは攻撃せず、当てたダメージの数字だけを出す
 //  - 機体（自機・ライバル機・敵メカ）は、自機の見た目をそのモデルに替えるだけ
 //  - 設計中のモデル（16g）は、新しい機体と同じモーション（05f-frame-motion.js）で動かす
-//  - 新しい機体と設計中のモデルは、大きさを「今の機体」と「実寸 3.33m」で切り替えられる。実寸のときと武器のモデル（05i）が付くときは、弾もその銃口・腕の先から出す（ふだんの弾の出る位置は変えない）
+//  - 設計中のモデルと、武器のモデル（05i）が付く機体は、弾もその銃口・腕の先から出す（ふだんの弾の出る位置は変えない）
 //  - 状態 controlTest は 11e-rival.js（敵の配置・カメラ・銃口の計算から先に読まれるため）
 // 主な定義: DUMMY_LAYOUT, startControlTest, endControlTest, leaveControlTest, spawnDummyTargets, updateDummyTarget, buildControlTestBody
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-const CONTROL_TEST_CAM_REAL = 1.55;  // 実寸で動かすときの、カメラの距離・高さの倍率
 // 出発点から見た位置（右 +・前 +）。move: 左右に往復する幅（m）と1往復の秒数、fly: 浮く高さ（m）
 const DUMMY_LAYOUT = [
   { x: 0, ahead: 26 },
@@ -45314,17 +45330,15 @@ function startControlTest(model = modelViewer.model) {
   C.active = C.starting = true;
   applyEnemyOptions(false, 'RIVAL_ONLY');
   rivalSummoned = false; syncRivalButton();
-  // 東京（試作のステージ）を選んでいるときはそのまま、実寸で始める。ほかは標準アリーナで行う
-  if (currentAreaKey === 'TOKYO_CITY') C.real = true;
-  else if (currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
-  if (model.kind === 'DESIGN') setPlayerRig(buildMechRig(PLAYER_PALETTES.FRAME, 'FRAME', buildControlTestBody(model)));
-  else setPlayerRig(buildMechRig(model.palette, model.style));
-  applyControlTestSize();
+  // 東京（試作のステージ）を選んでいるときはそのまま。ほかは標準アリーナで行う
+  if (currentAreaKey !== 'TOKYO_CITY' && currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
+  if (model.kind === 'DESIGN') setPlayerRig(buildMessiahRig(PLAYER_PALETTES.FRAME, 'FRAME', buildControlTestBody(model)));
+  else setPlayerRig(buildMessiahRig(model.palette, model.style));
+  setControlTestMuzzle();
   startMode('TEST');
   C.starting = false;
   commsState.remaining = 0; commsHud.classList.add('hidden');   // 司令部の通話は出さない
   document.body.classList.add('control-test');
-  syncControlTestBar();
   showActionFeedback(tx('ctest.start', { model: model.label }), bmCss('sky-400'));
   return true;
 }
@@ -45335,7 +45349,7 @@ function leaveControlTest() {
   C.active = false;
   document.body.classList.remove('control-test');
   disposeControlTestBody();
-  setPlayerRig(buildMechRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle));
+  setPlayerRig(buildMessiahRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle));
   applyEnemyOptions(C.saved.attack, C.saved.rivalOnly ? 'RIVAL_ONLY' : 'NO_RIVAL');
   rivalSummoned = C.saved.rival; syncRivalButton();
   if (currentAreaKey !== C.saved.area) switchBattleArea(C.saved.area);
@@ -45346,19 +45360,8 @@ function endControlTest() {
   openMainMenu();        // この中で leaveControlTest を呼ぶ
   openModelViewer();     // 同じモデルを選んだまま開く
 }
-function syncControlTestBar() {
-  const C = controlTest;
-  fingerEl('controlTestSizeBtn').classList.toggle('hidden', !playerRig.frame);
-  fingerEl('controlTestSizeBtn').textContent = C.real ? tx('ctest.size_real') : tx('ctest.size_fit');
-}
 fingerEl('viewerTestBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startControlTest(); });
 fingerEl('controlTestQuitBtn').addEventListener('click', () => { MechAudio.playUiClick(); endControlTest(); });
-fingerEl('controlTestSizeBtn').addEventListener('click', () => {
-  MechAudio.playUiClick();
-  controlTest.real = !controlTest.real;
-  applyControlTestSize();
-  syncControlTestBar();
-});
 
 // ---------------------------------------------------------------- 壊れないダミーターゲット
 function buildDummyRig(cfg) {
@@ -45380,7 +45383,7 @@ function placeDummy(cfg, sx, sz) {
   const span = cfg.move || 0;
   const free = (x, z) => [-1, -0.5, 0, 0.5, 1].every((k) => {
     const px = x + span * k, y = getGroundHeightAt(px, z) + (cfg.fly || 0);
-    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, MECH_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
+    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, UNIT_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
   });
   for (let i = 0; i < 24; i++) {
     const x = sx + cfg.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2, z = sz - cfg.ahead;
@@ -45444,19 +45447,15 @@ function buildControlTestBody(model) {
 }
 function disposeControlTestBody() {
   const C = controlTest;
-  C.camMul = 1; C.muzzle = null;
+  C.muzzle = null;
   if (playerRig.frame && playerRig.frame.design) playerRig.frame.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
 }
-function applyControlTestSize() {
+function setControlTestMuzzle() {
   const C = controlTest, B = playerRig.frame;
-  C.camMul = 1; C.muzzle = null;
-  if (!B) return;
-  B.root.scale.setScalar(C.real ? 1 : FRAME_SCALE);
-  B.mo = null;
-  if (C.real) C.camMul = CONTROL_TEST_CAM_REAL;
-  if (C.real || B.guns) { C.muzzle = {}; updateControlTest(); }
+  C.muzzle = null;
+  if (B && (B.guns || B.design)) { C.muzzle = {}; updateControlTest(); }
 }
-// 固定ステップごと（14-simulation.js の updateSimulation の最後）。自機は撃破されない。実寸のときと武器のモデルがあるときは、弾も銃口（無ければ腕の先）から出す
+// 固定ステップごと（14-simulation.js の updateSimulation の最後）。自機は撃破されない。設計中のモデルと、武器のモデルがあるときは、弾も銃口（無ければ腕の先）から出す
 function updateControlTest() {
   mech.hp = mech.maxHp;
   if (controlTest.muzzle) for (const a of ['LEFT', 'RIGHT']) controlTest.muzzle[a] = getFrameGunTipWorld(playerRig, a);

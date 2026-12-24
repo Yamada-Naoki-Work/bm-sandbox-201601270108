@@ -75,7 +75,7 @@ js/game/05c-frame-data.js   新しい機体（内部フレーム）の形のデ�
 js/game/05d-frame-solver.js 新しい機体の姿勢の計算（腰・足・腕の置き場所から、脚と腕の関節を決める）
 js/game/05h-weapon-ar.js    武器 M-42 の形のデータ（造形のスクリプト pack_ar.py が書き出したもの。手で直さない）
 js/game/05i-weapon-models.js 腕の武器のモデル（色・付ける位置・反動。武器を足すときは DESIGN_WEAPONS）
-js/game/05e-frame-body.js   新しい機体の見た目（1つのメッシュ＋関節。色・大きさ FRAME_SCALE）
+js/game/05e-frame-body.js   新しい機体の見た目（1つのメッシュ＋関節。色。大きさは 02a の MESSIAH_SIZE＝実寸 3.33m）
 js/game/05f-frame-motion.js 新しい機体のモーション（ポーズの表 FRAME_POSES・ばね・足の踏み替え・狙い・反動・被弾・撃破）
 js/game/05g-frame-glow.js   新しい機体のカメラの発光とにじみ（暗いほど強い。色は setFrameGlowColor の1か所）
 js/game/05-mech-rig.js      機体モデル（既定は FRAME。今までの箱の機体を見えない骨組みとして使い、弾の出る位置・噴射はそこで決まる）

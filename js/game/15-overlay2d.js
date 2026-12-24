@@ -796,7 +796,7 @@ function getSearchRange(m) {
 // ---- 自機のゲージ（外側の円＝シールド、内側の円＝アーマー、下辺に両方の%）--------------------------------------------------
 // 自機の胴の横から鍵形の線（斜め → 水平）で引き出す円環。操作している手と反対側に出し、手が変わったら反対側へ滑らせる。
 // 値・色・濃さは 13-hud-arcs.js（updateArmorArcHUD・updateShieldArcHUD）、ここは位置と線だけ
-const MECH_GAUGE_BODY_M = 0.8;          // 円環の位置の基準（胴の中心から横へ。m）
+const MECH_GAUGE_BODY_M = 1.18;          // 円環の位置の基準（胴の中心から横へ。m）
 const MECH_GAUGE_ANCHOR = 0.45;         // 線の根元（上の基準に対する割合。0＝胴の中心）
 const MECH_GAUGE_MIN_DROP = 8;          // 線の根元と円環の中心の高さの差の下限（px）。線が必ず一度曲がるようにする
 const MECH_GAUGE_MIN_LEG = 6;           // 曲がり角の前後の長さの下限（px）
@@ -847,7 +847,7 @@ function getMechGaugeLine(ax, ay, cx, cy, r) {
 function updateMechGauge(cssW, cssH) {
   const now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - mechGaugeView.time) / 1000));
   mechGaugeView.time = now;
-  _mgV.set(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+  _mgV.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   _mgR.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(MECH_GAUGE_BODY_M).add(_mgV);
   _mgV.project(camera);
   _mgR.project(camera);

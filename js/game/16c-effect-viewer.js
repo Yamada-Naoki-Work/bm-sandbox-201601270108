@@ -20,7 +20,7 @@ const viewerFx = { active: false, stash: null, step: null, count: 0, m: null, tr
 const _vfC = (y, z = 0) => new THREE.Vector3(0, y, z);
 const VIEWER_FX_SHOT_DIR = [0, -0.075, -1];   // 少し下へ撃って、約17m 先の地面に当てる
 function viewerFxShot(speed, color, isPlayer, impact, range, spread, pellets, impactTotal) {
-  const base = new THREE.Vector3(...VIEWER_FX_SHOT_DIR).normalize(), muzzle = _vfC(TORSO_CORE_Y + MUZZLE_UP_OFFSET);
+  const base = new THREE.Vector3(...VIEWER_FX_SHOT_DIR).normalize(), muzzle = _vfC(MESSIAH_CORE_Y + MUZZLE_UP_OFFSET);
   for (let i = 0; i < pellets; i++) {
     const d = base.clone();
     d.x += (fxRandom() - 0.5) * spread; d.y += (fxRandom() - 0.5) * spread; d.z += (fxRandom() - 0.5) * spread;
@@ -45,18 +45,18 @@ const vfShieldHit = (amount) => () => { const m = viewerFx.m; m.shield = Math.ma
 const VIEWER_EFFECTS = [
   { key: 'BLAST_ATR', group: 'blast', dur: 1.9, size: 15, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ATR_BLAST_RADIUS, () => WEAPONS.ATR.color)]] },
   { key: 'BLAST_GRENADE', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ENEMY_GRENADE_SPEC.blastRadius, () => bmHex('red-500'))]] },
-  { key: 'BLAST_WRECK', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(TORSO_CORE_Y, () => getWreckBlastRadius(MECH_BOUND_RADIUS.IRONCLAD), () => bmHex('amber-400'))]] },
+  { key: 'BLAST_WRECK', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(MESSIAH_CORE_Y, () => getWreckBlastRadius(MECH_BOUND_RADIUS.FRAME * MESSIAH_SIZE), () => bmHex('amber-400'))]] },
   { key: 'BLAST_AIR', group: 'blast', dur: 1.2, size: 16, focus: [0, 7], at: [[0.1, vfBlast(8, () => getWreckBlastRadius(DRONE_BOUND_RADIUS), () => bmHex('amber-400'))]] },
   { key: 'DESTROY', group: 'blast', dur: WRECK_EXPLODE_DELAY + 1.9, size: 13, focus: [0, 2.2], motion: 'WRECK_R',
     each: (t) => { const m = viewerFx.m; if (t < WRECK_EXPLODE_DELAY) { m.wreckTimer = WRECK_EXPLODE_DELAY - t; emitWreckSparks(m, SIM_DT); } },
-    at: [[0, () => { viewerFx.m.wreckSparkTimer = 0; spawnParticles(_vfC(TORSO_CORE_Y), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8); }],
-      [WRECK_EXPLODE_DELAY, () => { modelViewer.rig.root.visible = false; vfBlast(TORSO_CORE_Y, () => getWreckBlastRadius(modelViewer.rig.boundRadius), () => bmHex('amber-400'))(); }]] },
+    at: [[0, () => { viewerFx.m.wreckSparkTimer = 0; spawnParticles(_vfC(MESSIAH_CORE_Y), new THREE.Vector3(0, 4, 0), bmHex('red-500'), 16, 8); }],
+      [WRECK_EXPLODE_DELAY, () => { modelViewer.rig.root.visible = false; vfBlast(MESSIAH_CORE_Y, () => getWreckBlastRadius(modelViewer.rig.boundRadius), () => bmHex('amber-400'))(); }]] },
 
-  { key: 'SHOT_AR', group: 'shot', dur: 0.8, size: 9, focus: [-4, 1], each: vfWeapon('AR') },
-  { key: 'SHOT_SG', group: 'shot', dur: 0.7, size: 9, focus: [-4, 1], each: vfWeapon('SG') },
+  { key: 'SHOT_AR', group: 'shot', dur: 0.8, size: 9, focus: [-4, 1.6], each: vfWeapon('AR') },
+  { key: 'SHOT_SG', group: 'shot', dur: 0.7, size: 9, focus: [-4, 1.6], each: vfWeapon('SG') },
   { key: 'SHOT_ATR', group: 'shot', dur: 2.0, size: 20, focus: [-9, 1.5], each: vfWeapon('ATR') },
-  { key: 'SHOT_ENEMY', group: 'shot', dur: 1.0, size: 9, focus: [-4, 1], at: [[0.1, () => viewerFxShot(ENEMY_MECH_SHOT_SPEED, bmHex('red-500'), false, 0, ENEMY_MECH_ENGAGE_RANGE, 0, 1, ENEMY_PROJECTILE_IMPACT_FORCE)]] },
-  { key: 'SHOT_DRONE', group: 'shot', dur: 1.1, size: 9, focus: [-4, 1], each: vfDroneShots },
+  { key: 'SHOT_ENEMY', group: 'shot', dur: 1.0, size: 9, focus: [-4, 1.6], at: [[0.1, () => viewerFxShot(ENEMY_MECH_SHOT_SPEED, bmHex('red-500'), false, 0, ENEMY_MECH_ENGAGE_RANGE, 0, 1, ENEMY_PROJECTILE_IMPACT_FORCE)]] },
+  { key: 'SHOT_DRONE', group: 'shot', dur: 1.1, size: 9, focus: [-4, 1.6], each: vfDroneShots },
   { key: 'GRENADE', group: 'shot', dur: 0.1 + ENEMY_GRENADE_SPEC.flightTime + 1.9, size: 40, focus: [-14, 7], at: [[0.1, () => {
     spawnMechHostileGrenade(WEAPONS.GR, null, viewerFx.m || createMechState({ id: -1, spawn: { x: 0, y: 0, z: 0 } }), { start: _vfC(1.3), impact: _vfC(0, -28), lead: 0 });
     const g = activeGrenades[activeGrenades.length - 1];   // 自機の榴弾の色（spawnPlayerGrenade と同じ）
@@ -64,17 +64,17 @@ const VIEWER_EFFECTS = [
     g.trail.baseColor.setHex(bmHex('emerald-400'));
   }]] },
 
-  { key: 'HIT_SPARKS', group: 'hit', dur: 0.4, size: 2.4, focus: [0, 1.15], at: [[0.05, () => spawnHitSparks(0, TORSO_CORE_Y, 0, 0, 0, -1)]] },
+  { key: 'HIT_SPARKS', group: 'hit', dur: 0.4, size: 2.4, focus: [0, 1.69], at: [[0.05, () => spawnHitSparks(0, MESSIAH_CORE_Y, 0, 0, 0, -1)]] },
   { key: 'ANCHOR_STRIKE', group: 'hit', dur: 0.7, size: 4, focus: [0, 0.6], at: [[0.05, () => spawnAnchorStrike(0, 0, 0)], [0.1, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)], [0.15, () => spawnAnchorStrike(0, 0, 0, 0, 0, true)]] },
-  { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(TORSO_CORE_Y), 0, 1, 24)]] },
+  { key: 'CRASH', group: 'hit', dur: 1.7, size: 9, focus: [2, 1.5], at: [[0.05, () => spawnCrashEffect(_vfC(MESSIAH_CORE_Y), 0, 1, 24)]] },
 
   { key: 'SHIELD_HIT', group: 'shield', dur: 1.0, motion: 'IDLE', shield: 1, at: [[0.1, vfShieldHit(0.15)], [0.3, vfShieldHit(0.15)], [0.5, vfShieldHit(0.15)]] },
-  { key: 'SHIELD_BREAK', group: 'shield', dur: 1.2, size: 9, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
+  { key: 'SHIELD_BREAK', group: 'shield', dur: 1.2, size: 13, motion: 'IDLE', shield: 0.2, at: [[0.1, vfShieldHit(1)]] },
   { key: 'SHIELD_REGEN', group: 'shield', dur: 2.2, motion: 'IDLE', shield: 0,
     each: (t) => { const m = viewerFx.m; if (t > 0.1) m.shield = Math.min(m.shieldMax, m.shield + m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME) * SIM_DT); } },
 
   ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'LANDING']
-    .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 5, slash: k.startsWith('SLASH'),
+    .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
 ];
 function viewerEffectLabel(e) { return e.group === 'move' ? viewerMotionLabel(e.motion) : tx(`viewer.e_${e.key.toLowerCase()}`); }

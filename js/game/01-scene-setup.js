@@ -30,14 +30,14 @@ let currentBaseFov = BASE_FOV;
 // 利き腕状態（武器換装ボタン配置および横画面ドリー・レティクルオフセット共通）
 let lastHandedSide = 'RIGHT'; // 'LEFT' | 'RIGHT'
 const LANDSCAPE_RETICLE_OFFSET = 0.065; // 右手: 43.5% / 左手: 56.5%（レティクル・曲線HUD・換装ラジアルメニュー共通中心）
-const LANDSCAPE_DOLLY_SHOULDER = 1.92;  // 自機を中央からもう一段外側へ寄せる肩越しドリー幅（右手: +1.92m / 左手: -1.92m）
-const PORTRAIT_DOLLY_SHOULDER = 1.25;
+const LANDSCAPE_DOLLY_SHOULDER = 2.82;  // 自機を中央からもう一段外側へ寄せる肩越しドリー幅（右手: + / 左手: -）
+const PORTRAIT_DOLLY_SHOULDER = 1.84;
 const LANDSCAPE_LOOK_LATERAL_FACTOR = 0.74; // ドリー増加時も視線角度差(約1.19°)を据え置きダッシュ時のパース違和感を防止
 const PORTRAIT_LOOK_LATERAL_FACTOR = 0.38;
 const LANDSCAPE_CAM_DIST_SCALE = 0.71;  // 縦画面での自機の見かけサイズと一致するようわずかに引いた距離倍率
 const PORTRAIT_CAM_DIST_SCALE = 1.0;
-const LANDSCAPE_CAM_HEIGHT = 2.38;
-const PORTRAIT_CAM_HEIGHT = 2.65;
+const LANDSCAPE_CAM_HEIGHT = 3.5;
+const PORTRAIT_CAM_HEIGHT = 3.9;
 
 const layoutState = {
   isLandscape: vpInit.w > vpInit.h * 1.08,

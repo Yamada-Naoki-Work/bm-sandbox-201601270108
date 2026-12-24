@@ -8,6 +8,9 @@
 'use strict';
 
 const TORSO_CORE_Y = 1.15;
+const MESSIAH_CORE_Y = TORSO_CORE_Y * MESSIAH_SIZE;   // メサイアの胴の中心の高さ（約1.69m）
+// 胴の中心の高さ。u: 機体（m）・敵ユニット（e）・自機を的にするときの印（playerAsTarget）。メサイアだけ高い
+function getUnitCoreY(u) { return u.mech || u.commands || u.isPlayerTarget ? MESSIAH_CORE_Y : TORSO_CORE_Y; }
 
 // 機体の大きさ（包む球の半径 m）。撃破時の爆発の範囲ダメージの基準（11c-wreck-explosion.js）。
 // 見た目のモデルから測らず、ゲームの値として固定する（モデルを差し替えても爆発の範囲が変わらないように）。
@@ -84,6 +87,13 @@ function makeThrusterConeGeometry(radius, length, radial) {
   return geo;
 }
 
+// メサイア（自機・ライバル機）のリグ。骨組みごと実寸に拡大する（噴射・杭・刃・航跡の起点も一緒に大きくなる）
+function buildMessiahRig(palette, style, frameBody) {
+  const rig = buildMechRig(palette, style, frameBody);
+  rig.root.scale.setScalar(MESSIAH_SIZE);
+  rig.boundRadius *= MESSIAH_SIZE;
+  return rig;
+}
 // frameBody: 'FRAME' のとき、見た目に使う機体（省略時は 05c-frame-data.js の内部フレーム。操作テストの設計中のモデルは 16h から渡す）
 function buildMechRig(palette, style = 'VANGUARD', frameBody = null) {
   if (style === 'FRAME') {   // 新しい機体: IRONCLAD のリグを見えない骨組みにして、05e-frame-body.js の見た目を付ける
@@ -822,7 +832,7 @@ const PLAYER_PALETTES = {
 };
 
 let playerFrameStyle = 'FRAME';
-let playerRig = buildMechRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
+let playerRig = buildMessiahRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle);
 
 function syncRigArmWeapons() {
   if (!playerRig) return;
@@ -845,7 +855,7 @@ function setPlayerRig(rig) {
 function switchPlayerFrameStyle(newStyle) {
   if (!PLAYER_PALETTES[newStyle] || playerFrameStyle === newStyle) return;
   playerFrameStyle = newStyle;
-  setPlayerRig(buildMechRig(PLAYER_PALETTES[newStyle], newStyle));
+  setPlayerRig(buildMessiahRig(PLAYER_PALETTES[newStyle], newStyle));
 }
 
 

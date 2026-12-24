@@ -11,7 +11,7 @@ const MIN_BOOST_THRESHOLD = 15.0;
 const MAX_RETICLE_PITCH_RAD = (60 * Math.PI) / 180;
 const FREE_PITCH_MIN = -MAX_RETICLE_PITCH_RAD;
 const FREE_PITCH_MAX = MAX_RETICLE_PITCH_RAD;
-const FREE_LOOK_DIST = 16.0;
+const FREE_LOOK_DIST = 23.5;
 const DEFAULT_FREE_PITCH = 0.08;
 
 // ---- 機体の状態 ----------------------------------------------------------------
@@ -104,15 +104,15 @@ function getMechRig(m) {
 
 // 弾の出る位置（ゲームの値）。見た目のモデルの銃口（ソケット muzzle_l/r）とは別に、機体の位置からの固定の距離で決める
 // （モデルを差し替えても弾道・射線の判定が変わらないように。docs/rig-spec.md）
-const MUZZLE_SIDE_OFFSET = 0.72;   // 左右（m）
-const MUZZLE_UP_OFFSET = 0.14;     // 胴の中心（TORSO_CORE_Y）からの高さ（m）
-const MUZZLE_FWD_OFFSET = 1.15;    // 前（m）
+const MUZZLE_SIDE_OFFSET = 0.72 * MESSIAH_SIZE;   // 左右（m）
+const MUZZLE_UP_OFFSET = 0.14 * MESSIAH_SIZE;     // 胴の中心（MESSIAH_CORE_Y）からの高さ（m）
+const MUZZLE_FWD_OFFSET = 1.15 * MESSIAH_SIZE;    // 前（m）
 function getArmMuzzleWorldPos(armKey, m = mech) {
   if (controlTest.muzzle && m === mech) return controlTest.muzzle[armKey].clone();   // 操作テストの設計中のモデル（16h-control-test.js）だけ、腕の先から出す
   const side = armKey === 'LEFT' ? -MUZZLE_SIDE_OFFSET : MUZZLE_SIDE_OFFSET;
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
-  const muzzleY = TORSO_CORE_Y + MUZZLE_UP_OFFSET;
+  const muzzleY = MESSIAH_CORE_Y + MUZZLE_UP_OFFSET;
   return m.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
@@ -217,8 +217,8 @@ const springCam = {
   tempQuat: new THREE.Quaternion(),
   smoothedViewDir: new THREE.Vector3(0, 0, -1),
   lockViewVel: new THREE.Vector3(0, 0, 0),
-  lastLockLookPos: new THREE.Vector3(0, TORSO_CORE_Y, 0),
-  smoothedLookPos: new THREE.Vector3(0, TORSO_CORE_Y, 0),
+  lastLockLookPos: new THREE.Vector3(0, MESSIAH_CORE_Y, 0),
+  smoothedLookPos: new THREE.Vector3(0, MESSIAH_CORE_Y, 0),
   wasOrbitLocked: false,
   unlockStartCamPos: null,
   unlockStartLookPos: null,
@@ -268,7 +268,7 @@ function consumeBoost(amount, m = mech) {
 function getEffectiveCameraDistance() {
   const scale = Number.isFinite(springCam.camDistScale) ? springCam.camDistScale : 1.0;
   const zoom = springCam.stableZoom || 0;
-  return Math.max(5.6, tuning.cameraDistance * scale) * (1 - STABLE_ZOOM_DIST * zoom) * controlTest.camMul;
+  return Math.max(8.2, tuning.cameraDistance * scale) * (1 - STABLE_ZOOM_DIST * zoom);
 }
 
 function computeCameraFrame(yaw, pitch, shoulder) {
@@ -277,8 +277,8 @@ function computeCameraFrame(yaw, pitch, shoulder) {
   const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
   const camDist = getEffectiveCameraDistance();
   const baseHeight = Number.isFinite(springCam.camHeightBase) ? springCam.camHeightBase : PORTRAIT_CAM_HEIGHT;
-  const camHeight = baseHeight * controlTest.camMul;
-  const lookHeight = (TORSO_CORE_Y + 0.55) * controlTest.camMul;
+  const camHeight = baseHeight;
+  const lookHeight = MESSIAH_CORE_Y + 0.55 * MESSIAH_SIZE;
   const lookLatFactor = Number.isFinite(springCam.lookLateralFactor)
     ? springCam.lookLateralFactor
     : PORTRAIT_LOOK_LATERAL_FACTOR;
@@ -452,7 +452,7 @@ function clearLockPreservingView(feedbackMsg = null, setManualCooldown = false) 
 }
 
 function getEnemyCoreCenter(enemy) {
-  return new THREE.Vector3(enemy.pos.x, enemy.pos.y + TORSO_CORE_Y, enemy.pos.z);
+  return new THREE.Vector3(enemy.pos.x, enemy.pos.y + getUnitCoreY(enemy), enemy.pos.z);
 }
 
 function segmentAABBEntryT(ax, ay, az, bx, by, bz, minX, minY, minZ, maxX, maxY, maxZ) {
@@ -628,7 +628,7 @@ function updateCameraOcclusion(dt) {
   const cy = rv ? rv.pos.y : camera.position.y;
   const cz = rv ? rv.pos.z : camera.position.z;
   const tx = rv ? rv.target.x : mech.pos.x;
-  const ty = rv ? rv.target.y : mech.pos.y + TORSO_CORE_Y;
+  const ty = rv ? rv.target.y : mech.pos.y + MESSIAH_CORE_Y;
   const tz = rv ? rv.target.z : mech.pos.z;
   const fadeAlpha = 1.0 - Math.exp(-14.0 * dt);
 

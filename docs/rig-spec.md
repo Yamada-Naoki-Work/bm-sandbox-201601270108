@@ -9,15 +9,17 @@ UE5 へ移るときも同じ名前を使う。名前は UE の標準の人型骨
 
 | 値 | 定数 | 今の値 | 使い道 |
 |---|---|---|---|
-| 当たり判定の半径（自機・ライバル機） | `PLAYER_HIT_RADIUS` | 1.35 m | 弾が当たるか |
+| 当たり判定の半径（自機・ライバル機） | `PLAYER_HIT_RADIUS` | 2.0 m | 弾が当たるか |
 | 当たり判定の半径（地上の敵メカ） | `ENEMY_HIT_RADIUS` | 1.55 m | 弾が当たるか |
 | 当たり判定の半径（ドローン） | `DRONE_HIT_RADIUS` | 1.1 m | 弾が当たるか |
-| 機体を包む球の半径 | `MECH_BOUND_RADIUS`（VANGUARD 2.37 / IRONCLAD 2.45）、`DRONE_BOUND_RADIUS` 1.72 | | 撃破時の爆発の範囲ダメージ |
-| 胴の中心の高さ | `TORSO_CORE_Y` | 1.15 m | ロックオン・射線・敵の狙い |
-| 弾の出る位置 | `MUZZLE_SIDE_OFFSET` 0.72 / `MUZZLE_UP_OFFSET` 0.14 / `MUZZLE_FWD_OFFSET` 1.15 | | 弾道・射線の判定 |
+| 機体を包む球の半径 | `MECH_BOUND_RADIUS`（VANGUARD 2.37 / IRONCLAD 2.45。メサイアは × `MESSIAH_SIZE`）、`DRONE_BOUND_RADIUS` 1.72 | | 撃破時の爆発の範囲ダメージ |
+| 胴の中心の高さ | メサイア `MESSIAH_CORE_Y`、地上の敵メカ・ドローン `TORSO_CORE_Y` | 1.69 m・1.15 m | ロックオン・射線・敵の狙い |
+| 弾の出る位置 | `MUZZLE_SIDE_OFFSET` 1.06 / `MUZZLE_UP_OFFSET` 0.21 / `MUZZLE_FWD_OFFSET` 1.69 | | 弾道・射線の判定 |
 
 見た目のモデルの銃口（ソケット `muzzle_l/r`）は、マズルフラッシュなどの演出だけに使う。
 新しいモデルの銃口が弾の出る位置と大きくずれると見た目が不自然なので、モデルの銃口はこの位置の近くに作る。
+
+メサイア（自機・ライバル機・対人VS の相手）は全高 3.33m（実寸）。大きさの倍率は `02a-arena-state.js` の `MESSIAH_SIZE`（骨組みのリグは全高 約2.26m で作り、`buildMessiahRig` で拡大する）。胴の高さは `getUnitCoreY(u)`。地上の敵メカ・ドローンは元の大きさのまま。
 
 ## 2. 座標と単位
 

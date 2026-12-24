@@ -704,6 +704,7 @@ async function openPage(browser, opts = {}) {
     const { page, errors, ctx } = await openPage(browser);
     const r = await page.evaluate(() => {
       const out = {};
+      autoFire = false;   // 自機に先に撃破されないように
       startMode('DUEL', { seed: 31 }); window.__step(5);
       out.duelEnemies = enemies.map((e) => e.kind);
       const rv = enemies[0];
@@ -1894,6 +1895,7 @@ async function openPage(browser, opts = {}) {
   // --- 34. 対人VS（ローカル通信）: 2台を QR の中身でつなぎ、1VS1 をホスト権威で同期する ---
   if (want('34')) {
     const H = await openPage(browser), C = await openPage(browser, { rndSeed: 777 });
+    for (const p of [H, C]) await p.page.evaluate(() => { autoFire = false; Object.defineProperty(lockSystem, "manualUnlockCooldown", { get: () => 1e9, set: () => {} }); });   // 実寸の機体は腰高の遮蔽物越しに狙い・撃てるので、自動の射撃とロックオンを止めておく
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));
     // 両方のフレームを進め、届いた通信を処理させる（時間は手動で進むので、実時間の待ちも挟む）
     const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
@@ -2364,6 +2366,7 @@ async function openPage(browser, opts = {}) {
   // --- 48. 対人VS の通信ログ: ホストが選ぶと両端末で記録し、LOG ボタンで過去30秒の両端末のログをコピー（画面には出さない） ---
   if (want('48')) {
     const H = await openPage(browser), C = await openPage(browser, { rndSeed: 778 });
+    for (const p of [H, C]) await p.page.evaluate(() => { autoFire = false; Object.defineProperty(lockSystem, "manualUnlockCooldown", { get: () => 1e9, set: () => {} }); });   // 実寸の機体は腰高の遮蔽物越しに狙い・撃てるので、自動の射撃とロックオンを止めておく
     const pause = (ms) => new Promise((r) => setTimeout(r, ms));
     const run = async (frames) => { for (let i = 0; i < frames; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
     const out = {};
@@ -2843,7 +2846,7 @@ async function openPage(browser, opts = {}) {
     check('段差: 機体のモデルは飛んだ分の下から 0.12 秒ほどで追いつく（座標は飛んだ先のまま）', r.modelDy < -0.6 && r.model008 < -0.05 && r.model008 > -0.6 && r.model017 < 0.05, r);
     check('脚: 慣性で遅く滑るあいだ脚を前後へ振らない・地上で速いときは膝を反らせない（すねは前へ出ない）', r.legs.flips === 0 && r.legs.shinMax <= 0.01, r.legs);
     check('立ち方: 前後の速さが大きいほど半身を弱める（25m/秒でほぼ正面）', r.ski.halfIdle > 0.95 && r.ski.halfFwd < 0.05, r.ski);
-    check('立ち方: 接地中に右へ横滑りして止まるとき、スキーのように左へ傾ける（足は地面の近く）', r.ski.maxBank > 0.25 && r.ski.footErr < 0.2, r.ski);
+    check('立ち方: 接地中に右へ横滑りして止まるとき、スキーのように左へ傾ける（足は地面の近く）', r.ski.maxBank > 0.25 && r.ski.footErr < 0.2 * 1.6, r.ski);
     check('立ち方: 接地中（警戒射撃以外）は肩幅よりやや閉じて開き、半身（下半身を右へ回し上半身は照準の向き）', r.stance && r.stance.footL < -0.38 && r.stance.footL > -0.56 && r.stance.footR > 0.38 && r.stance.footR < 0.56 && r.stance.half < -0.2 && Math.abs(r.stance.torsoNet) < 0.05, r.stance);
     check('段差・着地で膝を曲げる: 1m の段差で曲げ（腿が前へ）、高所からの着地で大きく曲げ、0.9 秒ほどで戻る', r.stepCrouch > 0.3 && r.stepThigh > 0.2 && r.stepShin < -0.2 && r.stepPelvis < 0.84 && r.landCrouch > 0.6 && r.landAfter < 0.05, r);
     check('カメラの吸収: 横の押し戻しは短く吸収、遅れは 1.5m まで、瞬間移動は吸収しない', r.pushX < -0.25 && r.pushAt015 < 0.06 && r.capped <= 1.5 && r.teleport === 0, r);
@@ -3201,14 +3204,14 @@ async function openPage(browser, opts = {}) {
       const shoot = (code, sh, side, yaw) => {
         const e = fresh(); mech.pos.set(60, getGroundHeightAt(60, 60), 60); mech.vel.set(0, 0, 0);
         e.mech.pos.set(60 + side, getGroundHeightAt(60 + side, 40), 40); e.mech.vel.set(0, 0, 0); e.mech.yaw = yaw; e.mech.shield = sh; clearAllProjectiles();
-        const at = getEnemyCoreCenter(e).clone(); at.x = 60 + 0.72; at.y = mech.pos.y + TORSO_CORE_Y + MUZZLE_UP_OFFSET;
+        const at = getEnemyCoreCenter(e).clone(); at.x = 60 + MUZZLE_SIDE_OFFSET; at.y = mech.pos.y + MESSIAH_CORE_Y + MUZZLE_UP_OFFSET;
         const dir = new THREE.Vector3(0, 0, -1);
         fireArmShot('RIGHT', WEAPONS[code], e, mech, { muzzle: getArmMuzzleWorldPos('RIGHT'), dirs: Array.from({ length: WEAPONS[code].pellets }, () => dir.clone()), lead: 0 });
         mech.lock.right.burstRemaining = 0;
         for (let i = 0; i < 30; i++) { e.mech.vel.set(0, 0, 0); updateProjectiles(1 / 60); }
         return [sh - e.mech.shield, 800 - e.hp].map((x) => Math.round(x));
       };
-      try { out.shots = { missBody: shoot('AR', 0, 3, 0), missShield: shoot('AR', 400, 3, 0), hitShield: shoot('AR', 400, 0.72, 0), atrBack: shoot('ATR', 0, 0.72, 0), atrFront: shoot('ATR', 0, 0.72, Math.PI), atrShield: shoot('ATR', 1, 0.72, 0) }; } catch (e) { out.shotErr = e.message; }
+      try { out.shots = { missBody: shoot('AR', 0, 4.2, 0), missShield: shoot('AR', 400, 4.2, 0), hitShield: shoot('AR', 400, MUZZLE_SIDE_OFFSET, 0), atrBack: shoot('ATR', 0, MUZZLE_SIDE_OFFSET, 0), atrFront: shoot('ATR', 0, MUZZLE_SIDE_OFFSET, Math.PI), atrShield: shoot('ATR', 1, MUZZLE_SIDE_OFFSET, 0) }; } catch (e) { out.shotErr = e.message; }
       // 撃破と再出撃
       fresh(); mech.shield = 0; damagePlayer(300, null, 0, V(0, -1)); out.dead = mech.isDestroyed; window.__step(3); out.hidden = !mech.shieldFx.ball.visible; window.__step(Math.ceil(6.2 * 60)); out.back = [mech.isDestroyed, mech.shield, mech.hp];
       // 円環のゲージ: 外周＝シールド、内周＝アーマー、中心＝アーマーの%。操作している手と反対側、撃破中は隠す
@@ -3247,7 +3250,7 @@ async function openPage(browser, opts = {}) {
     check('アーマー: 弾とブレードは正面1倍・真横1.5倍・背面3倍で滑らか、爆発と衝突は常に1倍', eq(r.bullet, [100, 150, 300]) && eq(r.meleeDir, [100, 150, 300]) && eq(r.blast, [100, 100, 100]) && eq(r.crash, [100, 100, 100]) && r.smooth && Math.abs(r.rivalBack - 300) < 0.01, r);
     check('シールド: 被弾から4秒で回復が始まり、1.5秒で全快。途中で受けると待ち直す', Math.abs(r.regen.start - 4) < 0.1 && Math.abs(r.regen.full - 5.5) < 0.12 && r.restart === 200, { regen: r.regen, restart: r.restart });
     check('シールド: ふだんは見えず、被弾で一瞬、回復中は見える。色は青から赤へ緑を通らず変わる', JSON.stringify(r.vis) === '[false,true,false,true,false,true]' && r.hues[0] > 190 && r.hues.slice(1, 4).every((h, i) => h > r.hues[i] || h < 20) && (r.hues[4] < 5 || r.hues[4] > 355), { vis: r.vis, hues: r.hues });
-    check('シールド: 当たりの範囲は機体と同じ。カバー中も割れたあとも変わらない', r.radius[0] === 1.35 && r.radius[1] === 1.35 && r.radius[2] === 1.35, r.radius);
+    check('シールド: 当たりの範囲は機体と同じ。カバー中も割れたあとも変わらない', r.radius.every((v) => v === 2), r.radius);
     check('実際の弾: 機体をそれた弾はシールドにも当たらない。ATR の直撃は背面なら一撃・正面は1倍、シールドが1でも残っていれば防ぐ', !r.shotErr && r.shots.missBody[1] === 0 && r.shots.missShield[0] === 0 && r.shots.hitShield[0] > 0 && r.shots.hitShield[1] === 0 && r.shots.atrBack[1] === 800 && r.shots.atrFront[1] > 300 && r.shots.atrShield[1] === 0, { shots: r.shots, err: r.shotErr });
     check('アーマー: 0 で撃破、シールドは消え、再出撃で両方満タン', r.dead && r.hidden && eq(r.back.slice(1), [400, 800]) && !r.back[0], r);
     check('円環のゲージ: 外側の円がシールド・内側の円がアーマー。両方の%が円の下辺の線上に並ぶ。シールドは円のまま少しずつ縮み、0 でアーマーの輪まで縮んで消える。手と反対側に出て画面内に収まり、撃破中は隠れる', r.ring.turn === 1 && r.ring.shrink.steady && r.ring.shrink.steps > 5 && r.ring.shrink.gone && r.ring.left && r.ring.right && r.ring.inside && r.ring.vis === 'visible' && r.ring.r[0] > r.ring.r[1] && Math.abs(r.ring.shield - 90 / 400) < 0.01 && Math.abs(r.ring.armor - 0.5) < 0.01 && r.ring.pct === '51%' && r.ring.spct === '25%' && r.ring.color[1] !== 'rgb(255, 255, 255)' && r.ring.color[2] === 'rgb(52, 211, 153)' && eq(r.ring.line.map((q) => q[0]), [30, 30]) && r.ring.line[0][1] > 5 && r.ring.line[1][1] < -5 && r.ring.words.join() === 'SHIELD,ARMOR' && r.ring.tiny === '1%' && r.ring.dead === 'hidden', r.ring);
@@ -3309,12 +3312,13 @@ async function openPage(browser, opts = {}) {
       enemyAttackEnabled = false; autoFire = true; mech.hp = 1e6; mech.maxHp = 1e6;
       const out = {};
       const obs = obstacles.find((o) => o.z === 16 && o.x === 0);
+      obs.topY = 6;   // 実寸の機体は腰高の遮蔽物を越えて撃てるので、高くして射線を塞ぐ
       const ground = enemies.filter((e) => e.alive && e.kind === 'MECH');
       const [main, sub] = ground;
       for (const e of enemies) if (e !== main && e !== sub) { e.pos.set(200, 0, 200); e.homeX = 200; e.homeZ = 200; e.patrolR = 0; }
       const put = (e, x, z) => { e.pos.set(x, getFootprintGroundHeightAt(x, z, 0.95) + 0.03, z); e.homeX = x; e.homeZ = z; e.patrolR = 0; e.vel.set(0, 0, 0); };
       // 機体は遮蔽物（x -4〜4, z 16）の右端の後ろ。メインは遮蔽物の陰、サブは遮蔽物の右を抜けた先
-      mech.pos.set(4.5, getGroundHeightAt(4.5, 23), 23); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.pitch = 0.05;
+      mech.pos.set(3.4, getGroundHeightAt(3.4, 23), 23); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.pitch = 0.05;
       put(main, 0, -5); put(sub, 30, -20);
       window.__step(5);
       out.beforeStance = { active: alertFire.active };
@@ -4355,7 +4359,7 @@ const L = r.lock;
             queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'SG' }); __step(3); q.gun.push(vis());
             queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'AR' }); __step(3);
           }
-          $('controlTestSizeBtn').click(); __step(2); q.real = playerRig.frame.root.scale.x === 1 && C.camMul > 1; $('controlTestSizeBtn').click();
+          q.real = Math.abs(getFrameSize(playerRig.frame) - 1) < 1e-6;
         }
         $('controlTestQuitBtn').click(); __step(2);
         q.back = modelViewer.open && modelViewer.model.key === key && !C.active && env() === before;
@@ -4404,21 +4408,21 @@ const L = r.lock;
       camera.updateMatrixWorld(); tokyoTree.mesh.onBeforeRender(renderer, scene, camera); out.tree = [camera.position.distanceTo(tokyoTree.mesh.position), (TOKYO_TREE.x - camera.position.x) / (TOKYO_TREE.z - camera.position.z) - (tokyoTree.mesh.position.x - camera.position.x) / (tokyoTree.mesh.position.z - camera.position.z)];
       out.road = ['AVENUE', 'STREET', 'MIDDLE', 'LOCAL'].map((k) => TOKYO_ROAD_TYPES[k].width); out.cross = [[0, -70], [87.5, 90], [47.5, 0], [-127.5, 100]].every(([x, z]) => !pointCollidesObstacle2D(x, z, MECH_RADIUS));
       mech.vel.set(0, 0, 0);
-      out.under = drive(46.6, 44, -10, 240)[0] < 14;
+      out.under = drive(46.3, 44, -10, 240)[0] < 14 && drive(47.3, 44, -10, 240)[0] < 14;
       out.hole = [drive(0, 156, -10, 380), drive(0, 102, 10, 380)];
-      put(47, 24); mech.vel.y = 60; mech.isGrounded = false; let top = 0; for (let i = 0; i < 60; i++) { __step(1); top = Math.max(top, mech.pos.y); } out.head = [top, mech.pos.x, mech.pos.z];
+      put(46.4, 24); mech.vel.y = 60; mech.isGrounded = false; let top = 0; for (let i = 0; i < 60; i++) { __step(1); top = Math.max(top, mech.pos.y); } out.head = [top, mech.pos.x, mech.pos.z];
       out.shot = [segmentFirstTerrainHitT(47, 1.5, 44, 47, 1.5, 8), segmentFirstTerrainHitT(47, 1.5, 44, 47, 14, 24)];
       const car = areaProps.list.find((p) => p.kind === 'car' && p.x === 2.1 && p.z === 208); put(2.1, 208); __step(5); out.crush = car.hit; resetAll(); out.reset = !car.hit;
       setCityWeather('NIGHT', false); out.light = tokyoFacadeMats.every((m) => m.emissiveIntensity === CITY_WEATHERS.NIGHT.windowLight);
       openModelViewer(); await loadDesignModelFile(); setViewerModel('DESIGN_IRONCLAD'); startControlTest(); __step(10);
-      out.ctest = controlTest.active && currentAreaKey === 'TOKYO_CITY' && playerRig.frame.root.scale.x === 1 && enemies.length === 5; endControlTest();
+      out.ctest = controlTest.active && currentAreaKey === 'TOKYO_CITY' && Math.abs(getFrameSize(playerRig.frame) - 1) < 1e-6 && enemies.length === 5; endControlTest();
       switchBattleArea('TEST_ARENA'); out.clean = areaProps.list.length === 0 && !obstacles.some((o) => o.passUnder);
       renderer.render = render; __step(2);
       return out;
     });
     check('東京: どの射出位置からも道路に着地し、操作できる。メニューで選べて天候の行が出る', r.land && r.menu, r);
     check('東京: 道幅は道路構造令の断面（29・22・14・6m）どおり。ビルは3階以下が半分ほどで、高層（10〜18階）が少し混じる。遠景の塔は描画の範囲の中に、正しい方向で出る。1〜5階建ての屋上へ連続ジャンプで登れる', r.cross && r.road.join() === '29,22,14,6' && r.max <= 18 && r.tall >= 8 && r.tall <= 20 && r.tree[0] < 700 && Math.abs(r.tree[1]) < 1e-6 && r.low > 0.45 && r.climb.every(([f, n, d]) => Math.abs(d) < 0.7 && n <= f + 1), r);
-    check('東京: 倒れかけたビルの下をくぐれ、跳ぶと頭が当たって止まる。弾も下は通り、ビルには当たる', r.under && r.head[0] > 3 && r.head[0] < 12 && Math.abs(r.head[1] - 47) < 0.1 && r.shot[0] === null && r.shot[1] > 0, r);
+    check('東京: 倒れかけたビルの下をくぐれ、跳ぶと頭が当たって止まる。弾も下は通り、ビルには当たる', r.under && r.head[0] > 3 && r.head[0] < 12 && Math.abs(r.head[1] - 46.4) < 0.1 && r.shot[0] === null && r.shot[1] > 0, r);
     check('東京: 陥没した道路を、南北どちらからも坂で下りて上がれる', r.hole[0][0] < 109 && r.hole[1][0] > 150 && r.hole[0][1] < -5.5 && r.hole[1][1] < -5.5, r.hole);
     check('東京: 車は触れると壊れ、やり直すと戻る。窓明かりが天候に合う。操作テストは実寸。エリアを替えると片づく', r.crush && r.reset && r.light && r.ctest && r.clean, r);
     check('東京: ページ例外なし', errors.length === 0, errors);
@@ -4559,7 +4563,7 @@ const L = r.lock;
       const brk = () => damagePlayer(9999, null, 0, P);
       const place = (e, x) => { e.pos.set(x, getGroundHeightAt(x, Z), Z); e.vel.set(0, 0, 0); if (e.mech) { e.mech.dropLocked = false; e.netControlled = true; } };
       const rivalRun = (gap, prep) => { fresh(); const e = enemies.find((u) => u.mech); place(e, 60 + gap); window.__step(20); place(e, 60 + gap); if (prep) prep(e); const x0 = e.pos.x, s0 = e.mech.shield, h0 = e.hp, my = [mech.pos.x, mech.hp]; brk(); window.__step(6); const early = s0 - e.mech.shield + h0 - e.hp; let x1 = e.pos.x; for (let i = 0; i < 90; i++) { window.__step(1); x1 = Math.min(x1, e.pos.x); } return { early, dmg: s0 - e.mech.shield + h0 - e.hp, armor: h0 - e.hp, move: +(e.pos.x - Math.min(x0, x1)).toFixed(2), self: [Math.abs(mech.pos.x - my[0]) < 0.05, mech.hp === my[1]] }; };
-      out.rival = rivalRun(2.6); out.far = rivalRun(4.4); out.edge = rivalRun(3.8);
+      out.rival = rivalRun(2.6); out.far = rivalRun(6.4); out.edge = rivalRun(5.7);
       out.charge = rivalRun(3.6, (e) => { e.vel.x = -20; });
       out.bare = rivalRun(2.6, (e) => { e.mech.shield = 0; e.mech.shieldDelay = 99; });
       // 連鎖: 相手のシールドも割れると、相手のパルスが返ってくる（1回ずつで止まる）

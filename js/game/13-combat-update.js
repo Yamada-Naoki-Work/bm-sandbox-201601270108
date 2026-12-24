@@ -271,7 +271,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
     for (const e of enemies) {
       if (!e.alive) continue;
-      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech))) continue;
+      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(e))) continue;
       const core = getEnemyCoreCenter(e);
       const proj = core.clone().project(camera);
       if (proj.z < -1.0 || proj.z > 1.0) continue;
@@ -320,7 +320,7 @@ function updateLockOnAndOrbitCamera(dt) {
         showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
-      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech))) {
+      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(lockSystem.captureCandidate))) {
         resetCaptureState();
       } else {
         lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
@@ -510,7 +510,7 @@ function updateEnemies(dt, elapsedSec) {
           e.vel.z *= drag;
           const bx = e.pos.x + e.vel.x * dt;
           const bz = e.pos.z + e.vel.z * dt;
-          if (!pointCollidesObstacle2D(bx, bz, MECH_RADIUS + 0.45, null, e.pos.y)) {
+          if (!pointCollidesObstacle2D(bx, bz, UNIT_RADIUS + 0.45, null, e.pos.y)) {
             { const c = clampArenaXZ(bx, bz, 3.0); e.pos.x = c.x; e.pos.z = c.z; }
           } else {
             noteCrashUnitBlocked(e);   // 衝突ダメージの判定（11f-crash.js）
@@ -539,7 +539,7 @@ function updateEnemies(dt, elapsedSec) {
     }
     const nextX = e.pos.x + e.vel.x * dt;
     const nextZ = e.pos.z + e.vel.z * dt;
-    const enemyPad = MECH_RADIUS + 0.45;
+    const enemyPad = UNIT_RADIUS + 0.45;
     if (!pointCollidesObstacle2D(nextX, nextZ, enemyPad)) {
       e.pos.x = nextX;
       e.pos.z = nextZ;
@@ -601,7 +601,7 @@ function updateEnemies(dt, elapsedSec) {
 
     const toPlayer = mech.pos.clone().sub(e.pos);
     const distToPlayer = toPlayer.length();
-    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false);
+    const hasLos = canCombat && !mech.isDestroyed && distToPlayer < ENEMY_MECH_ENGAGE_RANGE && hasLineOfSight(e.pos, mech.pos, false, null, TORSO_CORE_Y, MESSIAH_CORE_Y);
 
     const desiredYaw = hasLos
       ? Math.atan2(-toPlayer.x, -toPlayer.z)
@@ -617,7 +617,7 @@ function updateEnemies(dt, elapsedSec) {
       const muzzle = new THREE.Vector3(e.pos.x, e.pos.y + TORSO_CORE_Y + 0.18, e.pos.z);
       const aimTarget = new THREE.Vector3(
         mech.pos.x + (simRandom() - 0.5) * 1.4,
-        mech.pos.y + TORSO_CORE_Y + (simRandom() - 0.5) * 0.6,
+        mech.pos.y + MESSIAH_CORE_Y + (simRandom() - 0.5) * 0.6,
         mech.pos.z + (simRandom() - 0.5) * 1.4
       );
       compensateBulletDrop(muzzle, aimTarget, ENEMY_MECH_SHOT_SPEED);
@@ -910,7 +910,7 @@ function updateProjectiles(dt) {
         remove = true;
       }
     } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
-      const pCoreY = mech.pos.y + TORSO_CORE_Y;
+      const pCoreY = mech.pos.y + MESSIAH_CORE_Y;
       const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
       const hr = getUnitHitRadius(mech);
       if (res.distSq < hr * hr && res.t <= wallT) {
@@ -973,7 +973,7 @@ function updateProjectiles(dt) {
 
         // 自機以外（ライバル機・対人VS の相手）の ATR: 爆発の範囲に自機がいればダメージ（距離で 55% まで減る）
         if (!p.isPlayer && !mech.isDestroyed && gameModeState.screen === 'PLAYING') {
-          const core = new THREE.Vector3(mech.pos.x, mech.pos.y + TORSO_CORE_Y, mech.pos.z);
+          const core = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
           const distToBlast = core.distanceTo(contactPos);
           if (distToBlast <= blastR) {
             const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(distToBlast / blastR, 0, 1);
@@ -1048,7 +1048,7 @@ function updateParticlesAndEffects(dt) {
     const ratio = slashEffectTimer / 0.28;
     slashArcMesh.visible = true;
     const sm = slashArcMech || mech;
-    slashArcMesh.position.set(sm.pos.x, sm.pos.y + TORSO_CORE_Y, sm.pos.z);
+    slashArcMesh.position.set(sm.pos.x, sm.pos.y + MESSIAH_CORE_Y, sm.pos.z);
     slashArcMesh.rotation.z = sm.yaw + (sm.lastSlashArm === 'LEFT' ? 1 : -1) * (1.0 - ratio) * 1.4;
     slashArcMesh.material.opacity = ratio * 0.92;
   } else {

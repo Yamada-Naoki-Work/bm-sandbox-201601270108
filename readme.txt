@@ -1,3 +1,12 @@
+Ver.1.02.00331.20261224_16-16-56
+- Mechs (you, the opponent and network rivals) are now real size: 3.33 m tall, about 1.5 times larger than before, matching the scale of the Tokyo stage.
+- Everything tied to the body grew with them: hit area, shield, collision with obstacles, muzzle positions, thruster flames, anchors, blade arc, wreck blast radius and sonic boom.
+- The camera moves back by the same ratio, so the mech looks the same size on screen while the city looks correctly scaled. The camera distance slider now ranges from 11.2 to 24 m.
+- Standing mechs can now see and shoot over waist-high cover (1.8 m). You and the opponent take hits more easily.
+- Tokyo: the gap under the leaning building was adjusted so that a real-size mech can pass through.
+- Control test: the size switch was removed, since mechs are always real size.
+- Speeds, jump height, weapon stats, and the size of ground enemies and drones are unchanged.
+
 Ver.1.02.00330.20261224_15-12-56
 - Sounds are now much heavier. Every heavy sound is built from a low impact with added harmonics (so it also reads on small phone speakers), a burst, armor that rings a moment later, and a long low tail. Joints, thrusters and scraping are pitched down.
 - Weapon shots, blade, grenades, explosions, the shield pulse and hits on the player were rebuilt in the same style. Explosions now get quieter and duller with distance.

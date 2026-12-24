@@ -4,14 +4,13 @@
 //  - 敵のいないテストモードに、壊れないダミーターゲット（DUMMY_LAYOUT）を置く。ダミーは攻撃せず、当てたダメージの数字だけを出す
 //  - 機体（自機・ライバル機・敵メカ）は、自機の見た目をそのモデルに替えるだけ
 //  - 設計中のモデル（16g）は、新しい機体と同じモーション（05f-frame-motion.js）で動かす
-//  - 新しい機体と設計中のモデルは、大きさを「今の機体」と「実寸 3.33m」で切り替えられる。実寸のときと武器のモデル（05i）が付くときは、弾もその銃口・腕の先から出す（ふだんの弾の出る位置は変えない）
+//  - 設計中のモデルと、武器のモデル（05i）が付く機体は、弾もその銃口・腕の先から出す（ふだんの弾の出る位置は変えない）
 //  - 状態 controlTest は 11e-rival.js（敵の配置・カメラ・銃口の計算から先に読まれるため）
 // 主な定義: DUMMY_LAYOUT, startControlTest, endControlTest, leaveControlTest, spawnDummyTargets, updateDummyTarget, buildControlTestBody
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-const CONTROL_TEST_CAM_REAL = 1.55;  // 実寸で動かすときの、カメラの距離・高さの倍率
 // 出発点から見た位置（右 +・前 +）。move: 左右に往復する幅（m）と1往復の秒数、fly: 浮く高さ（m）
 const DUMMY_LAYOUT = [
   { x: 0, ahead: 26 },
@@ -35,17 +34,15 @@ function startControlTest(model = modelViewer.model) {
   C.active = C.starting = true;
   applyEnemyOptions(false, 'RIVAL_ONLY');
   rivalSummoned = false; syncRivalButton();
-  // 東京（試作のステージ）を選んでいるときはそのまま、実寸で始める。ほかは標準アリーナで行う
-  if (currentAreaKey === 'TOKYO_CITY') C.real = true;
-  else if (currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
-  if (model.kind === 'DESIGN') setPlayerRig(buildMechRig(PLAYER_PALETTES.FRAME, 'FRAME', buildControlTestBody(model)));
-  else setPlayerRig(buildMechRig(model.palette, model.style));
-  applyControlTestSize();
+  // 東京（試作のステージ）を選んでいるときはそのまま。ほかは標準アリーナで行う
+  if (currentAreaKey !== 'TOKYO_CITY' && currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
+  if (model.kind === 'DESIGN') setPlayerRig(buildMessiahRig(PLAYER_PALETTES.FRAME, 'FRAME', buildControlTestBody(model)));
+  else setPlayerRig(buildMessiahRig(model.palette, model.style));
+  setControlTestMuzzle();
   startMode('TEST');
   C.starting = false;
   commsState.remaining = 0; commsHud.classList.add('hidden');   // 司令部の通話は出さない
   document.body.classList.add('control-test');
-  syncControlTestBar();
   showActionFeedback(tx('ctest.start', { model: model.label }), bmCss('sky-400'));
   return true;
 }
@@ -56,7 +53,7 @@ function leaveControlTest() {
   C.active = false;
   document.body.classList.remove('control-test');
   disposeControlTestBody();
-  setPlayerRig(buildMechRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle));
+  setPlayerRig(buildMessiahRig(PLAYER_PALETTES[playerFrameStyle], playerFrameStyle));
   applyEnemyOptions(C.saved.attack, C.saved.rivalOnly ? 'RIVAL_ONLY' : 'NO_RIVAL');
   rivalSummoned = C.saved.rival; syncRivalButton();
   if (currentAreaKey !== C.saved.area) switchBattleArea(C.saved.area);
@@ -67,19 +64,8 @@ function endControlTest() {
   openMainMenu();        // この中で leaveControlTest を呼ぶ
   openModelViewer();     // 同じモデルを選んだまま開く
 }
-function syncControlTestBar() {
-  const C = controlTest;
-  fingerEl('controlTestSizeBtn').classList.toggle('hidden', !playerRig.frame);
-  fingerEl('controlTestSizeBtn').textContent = C.real ? tx('ctest.size_real') : tx('ctest.size_fit');
-}
 fingerEl('viewerTestBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startControlTest(); });
 fingerEl('controlTestQuitBtn').addEventListener('click', () => { MechAudio.playUiClick(); endControlTest(); });
-fingerEl('controlTestSizeBtn').addEventListener('click', () => {
-  MechAudio.playUiClick();
-  controlTest.real = !controlTest.real;
-  applyControlTestSize();
-  syncControlTestBar();
-});
 
 // ---------------------------------------------------------------- 壊れないダミーターゲット
 function buildDummyRig(cfg) {
@@ -101,7 +87,7 @@ function placeDummy(cfg, sx, sz) {
   const span = cfg.move || 0;
   const free = (x, z) => [-1, -0.5, 0, 0.5, 1].every((k) => {
     const px = x + span * k, y = getGroundHeightAt(px, z) + (cfg.fly || 0);
-    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, MECH_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
+    return !isOutsideArena(px, z, 3) && (cfg.fly || !pointCollidesObstacle2D(px, z, UNIT_RADIUS + 0.6)) && hasLineOfSight(new THREE.Vector3(sx, getGroundHeightAt(sx, sz), sz), new THREE.Vector3(px, y, z), false);
   });
   for (let i = 0; i < 24; i++) {
     const x = sx + cfg.x + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 2, z = sz - cfg.ahead;
@@ -165,19 +151,15 @@ function buildControlTestBody(model) {
 }
 function disposeControlTestBody() {
   const C = controlTest;
-  C.camMul = 1; C.muzzle = null;
+  C.muzzle = null;
   if (playerRig.frame && playerRig.frame.design) playerRig.frame.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
 }
-function applyControlTestSize() {
+function setControlTestMuzzle() {
   const C = controlTest, B = playerRig.frame;
-  C.camMul = 1; C.muzzle = null;
-  if (!B) return;
-  B.root.scale.setScalar(C.real ? 1 : FRAME_SCALE);
-  B.mo = null;
-  if (C.real) C.camMul = CONTROL_TEST_CAM_REAL;
-  if (C.real || B.guns) { C.muzzle = {}; updateControlTest(); }
+  C.muzzle = null;
+  if (B && (B.guns || B.design)) { C.muzzle = {}; updateControlTest(); }
 }
-// 固定ステップごと（14-simulation.js の updateSimulation の最後）。自機は撃破されない。実寸のときと武器のモデルがあるときは、弾も銃口（無ければ腕の先）から出す
+// 固定ステップごと（14-simulation.js の updateSimulation の最後）。自機は撃破されない。設計中のモデルと、武器のモデルがあるときは、弾も銃口（無ければ腕の先）から出す
 function updateControlTest() {
   mech.hp = mech.maxHp;
   if (controlTest.muzzle) for (const a of ['LEFT', 'RIGHT']) controlTest.muzzle[a] = getFrameGunTipWorld(playerRig, a);

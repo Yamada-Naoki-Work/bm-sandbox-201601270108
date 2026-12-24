@@ -7,7 +7,7 @@
 'use strict';
 
 const rangeVisGroup = new THREE.Group();
-const RANGE_RING_MID_Y = 1.15; // 自機モデル高さの中間地点（TORSO_CORE_Y相当）に描画し起伏での視認性を確保
+const RANGE_RING_MID_Y = 1.69; // 自機モデル高さの中間地点（MESSIAH_CORE_Y相当）に描画し起伏での視認性を確保
 rangeVisGroup.position.y = RANGE_RING_MID_Y;
 scene.add(rangeVisGroup);
 

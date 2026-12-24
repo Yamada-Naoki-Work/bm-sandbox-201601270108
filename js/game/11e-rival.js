@@ -27,8 +27,8 @@ const RIVAL_BOOST_RESERVE = 22;          // ブーストゲージがこれ以下
 
 let rivalSummoned = false;               // 設定の「ライバル機」が ON（試合をやり直しても出す）
 let testRivalOnly = false;               // テストモードで「ライバル機のみ」を選んだ（地上の敵メカ・ドローンを出さない）
-// 操作テスト（16h-control-test.js）の状態。real: 実寸、camMul: カメラの距離・高さの倍率、muzzle: 弾の出る位置
-const controlTest = { active: false, starting: false, model: null, saved: null, real: false, camMul: 1, muzzle: null };
+// 操作テスト（16h-control-test.js）の状態。muzzle: 弾の出る位置
+const controlTest = { active: false, starting: false, model: null, saved: null, muzzle: null };
 let debugEnemyInvincible = false;        // デバッグ: 敵の HP が 1 より下がらない
 
 function getRivalSpawn() {
@@ -47,7 +47,7 @@ function createRivalUnit() {
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く
-  const rig = buildMechRig(RIVAL_PALETTE, playerFrameStyle);
+  const rig = buildMessiahRig(RIVAL_PALETTE, playerFrameStyle);
   if (rig.leftGunMesh) rig.leftGunMesh.visible = false;
   if (rig.leftBladeMesh) rig.leftBladeMesh.visible = true;
   if (rig.rightGunMesh) rig.rightGunMesh.visible = true;
@@ -154,7 +154,7 @@ function updateRivalLock(e, dt, target, dist) {
   const toX = target.pos.x - m.pos.x;
   const toZ = target.pos.z - m.pos.z;
   const facing = Math.abs(wrapAngle(Math.atan2(-toX, -toZ) - m.yaw)) < RIVAL_LOCK_FOV;
-  const visible = target.alive && dist < WEAPONS.AR.maxRange && hasLineOfSight(m.pos, target.pos, false);
+  const visible = target.alive && dist < WEAPONS.AR.maxRange && hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
   if (lock.lockedTarget) {
     e.lockLostTimer = visible ? 0 : e.lockLostTimer + dt;
     if (!target.alive || e.lockLostTimer > 0.6) {

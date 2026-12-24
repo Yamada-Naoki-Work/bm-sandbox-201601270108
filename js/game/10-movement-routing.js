@@ -57,6 +57,7 @@ function isStationaryLongTapCandidate(now) {
 const MAX_GROUND_STEP_UP = 1.25;
 const ROOF_STEP_LIP = 0.32;
 
+const MECH_HEAD_Y = 2.2 * MESSIAH_SIZE;   // 頭上の障害物に当たる高さ（m）
 function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
   const arenaBound = ARENA_HALF - 2.45;
   if (ARENA_CIRCLE) {
@@ -66,22 +67,22 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       const nx = m.pos.x / r, nz = m.pos.z / r;
       m.pos.x = nx * arenaBound; m.pos.z = nz * arenaBound;
       const vOut = m.vel.x * nx + m.vel.z * nz;
-      if (vOut > 0) noteCrashContact(m, -nx, -nz, vOut, nx * (arenaBound + MECH_RADIUS), m.pos.y + TORSO_CORE_Y, nz * (arenaBound + MECH_RADIUS));   // マップの外周の壁
+      if (vOut > 0) noteCrashContact(m, -nx, -nz, vOut, nx * (arenaBound + MECH_RADIUS), m.pos.y + MESSIAH_CORE_Y, nz * (arenaBound + MECH_RADIUS));   // マップの外周の壁
       if (vOut > 0) { m.vel.x -= vOut * nx; m.vel.z -= vOut * nz; }
     }
   } else {
-    const wy = m.pos.y + TORSO_CORE_Y, wall = arenaBound + MECH_RADIUS;   // マップの外周の壁（衝突ダメージの判定）
+    const wy = m.pos.y + MESSIAH_CORE_Y, wall = arenaBound + MECH_RADIUS;   // マップの外周の壁（衝突ダメージの判定）
     if (m.pos.x < -arenaBound) { if (m.vel.x < 0) noteCrashContact(m, 1, 0, -m.vel.x, -wall, wy, m.pos.z); m.pos.x = -arenaBound; if (m.vel.x < 0) m.vel.x = 0; }
     if (m.pos.x > arenaBound)  { if (m.vel.x > 0) noteCrashContact(m, -1, 0, m.vel.x, wall, wy, m.pos.z); m.pos.x = arenaBound;  if (m.vel.x > 0) m.vel.x = 0; }
     if (m.pos.z < -arenaBound) { if (m.vel.z < 0) noteCrashContact(m, 0, 1, -m.vel.z, m.pos.x, wy, -wall); m.pos.z = -arenaBound; if (m.vel.z < 0) m.vel.z = 0; }
     if (m.pos.z > arenaBound)  { if (m.vel.z > 0) noteCrashContact(m, 0, -1, m.vel.z, m.pos.x, wy, wall); m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
   }
 
-  const refFootY = Math.max(m.pos.y, prevY);
-  const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);
+  const refFootY = Math.max(m.pos.y, prevY, false, MESSIAH_SIZE);
+  const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
   if (nextGroundY > refFootY + MAX_GROUND_STEP_UP) {
-    const gxOnly = getFootprintGroundHeightAt(m.pos.x, prevZ, 0.78);
-    const gzOnly = getFootprintGroundHeightAt(prevX, m.pos.z, 0.78);
+    const gxOnly = getFootprintGroundHeightAt(m.pos.x, prevZ, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
+    const gzOnly = getFootprintGroundHeightAt(prevX, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
     if (gxOnly <= refFootY + MAX_GROUND_STEP_UP) {
       m.pos.z = prevZ;
       m.vel.z = 0;
@@ -100,7 +101,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
       if (m.pos.y >= obs.topY - 1e-4) continue;
-      if (m.pos.y + 2.2 < obs.baseY - 0.1) continue;
+      if (m.pos.y + MECH_HEAD_Y < obs.baseY - 0.1) continue;
 
       const minX = obs.x - obs.halfW - MECH_RADIUS;
       const maxX = obs.x + obs.halfW + MECH_RADIUS;
@@ -109,8 +110,8 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
 
       if (m.pos.x > minX && m.pos.x < maxX && m.pos.z > minZ && m.pos.z < maxZ) {
         // 頭上の障害物の下から跳んで当たった: 頭をぶつけて止まる（横へ押し出さない）
-        if (obs.passUnder && prevY + 2.2 <= obs.baseY + 0.05 && prevX > minX - 0.02 && prevX < maxX + 0.02 && prevZ > minZ - 0.02 && prevZ < maxZ + 0.02) {
-          m.pos.y = Math.min(m.pos.y, obs.baseY - 2.2);
+        if (obs.passUnder && prevY + MECH_HEAD_Y <= obs.baseY + 0.05 && prevX > minX - 0.02 && prevX < maxX + 0.02 && prevZ > minZ - 0.02 && prevZ < maxZ + 0.02) {
+          m.pos.y = Math.min(m.pos.y, obs.baseY - MECH_HEAD_Y);
           if (m.vel.y > 0) m.vel.y = 0;
           continue;
         }
@@ -156,8 +157,8 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
 
         if (sideX !== 0 || sideZ !== 0) {
           // 衝突ダメージの判定（速さを 0 にする前。11f-crash.js）。面は障害物の外周（機体の半径の内側）
-          if (tX >= tZ) noteCrashContact(m, sideX, 0, Math.abs(m.vel.x), sideX < 0 ? obs.x - obs.halfW : obs.x + obs.halfW, m.pos.y + TORSO_CORE_Y, m.pos.z);
-          else noteCrashContact(m, 0, sideZ, Math.abs(m.vel.z), m.pos.x, m.pos.y + TORSO_CORE_Y, sideZ < 0 ? obs.z - obs.halfD : obs.z + obs.halfD);
+          if (tX >= tZ) noteCrashContact(m, sideX, 0, Math.abs(m.vel.x), sideX < 0 ? obs.x - obs.halfW : obs.x + obs.halfW, m.pos.y + MESSIAH_CORE_Y, m.pos.z);
+          else noteCrashContact(m, 0, sideZ, Math.abs(m.vel.z), m.pos.x, m.pos.y + MESSIAH_CORE_Y, sideZ < 0 ? obs.z - obs.halfD : obs.z + obs.halfD);
           if (tX >= tZ) {
             m.pos.x = sideX < 0 ? minX : maxX;
             if (sideX < 0 && m.vel.x > 0) m.vel.x = 0;
@@ -194,7 +195,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     m.pos.z = THREE.MathUtils.clamp(m.pos.z, -arenaBound, arenaBound);
   }
 
-  const hardFloorY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, 0.78);
+  const hardFloorY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
   if (m.pos.y < hardFloorY) {
     m.pos.y = hardFloorY;
     if (m.vel.y < 0) {
@@ -209,7 +210,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     }
   }
 
-  const supportY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y, prevY);
+  const supportY = getSupportHeightAt(m.pos.x, m.pos.z, m.pos.y, prevY, false, MESSIAH_SIZE);
   if (m.isGrounded) {
     if (supportY >= m.pos.y) {
       m.pos.y = supportY;

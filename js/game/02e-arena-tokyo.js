@@ -406,7 +406,7 @@ function addTokyoToppled(L, i, mats) {
   M.box(-hw, hw, -0.3, 0, -L.d / 2, L.d / 2, TOKYO_CONCRETE_DARK);
   const mat = mats.B.clone(), m = M.mesh(mat);
   m.position.set(L.x, L.y, L.z); m.rotation.z = a;
-  // 断面の四角形（傾いた長方形）を x 方向に 2m ずつ切り、その下端〜上端を箱にする
+  // 断面の四角形（傾いた長方形）を x 方向に 1m ずつ切り（粗いと、実寸の機体が下を通れる幅が残らない）、その下端〜上端を箱にする
   const c = [[-hw, 0], [hw, 0], [hw, L.len], [-hw, L.len]].map(([u, v]) => [L.x + u * dirY + v * dirX, L.y - u * dirX + v * dirY]);
   const span = (x) => {   // x での断面の高さの範囲
     let lo = Infinity, hi = -Infinity;
@@ -416,7 +416,7 @@ function addTokyoToppled(L, i, mats) {
     }
     return [lo, hi];
   };
-  const xMin = Math.min(...c.map((p) => p[0])), xMax = Math.max(...c.map((p) => p[0])), n = Math.round((xMax - xMin) / 2), parts = [];
+  const xMin = Math.min(...c.map((p) => p[0])), xMax = Math.max(...c.map((p) => p[0])), n = Math.round(xMax - xMin), parts = [];
   for (let k = 0; k < n; k++) {
     const X0 = xMin + (xMax - xMin) * k / n, X1 = xMin + (xMax - xMin) * (k + 1) / n, s = span((X0 + X1) / 2);
     if (!(s[1] > 0.5)) continue;
