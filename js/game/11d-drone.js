@@ -54,12 +54,27 @@ const DRONE_CONFIGS_BY_AREA = {
     { name: 'DRONE-C1', x: -30, z: -30 },
     { name: 'DRONE-C2', x: 40, z: -70 },
     { name: 'DRONE-C3', x: -60, z: -90 }
+  ],
+  TOKYO_CITY: [
+    { name: 'DRONE-T1', x: 0, z: -90 },
+    { name: 'DRONE-T2', x: -80, z: 100 },
+    { name: 'DRONE-T3', x: 70, z: -60 }
   ]
 };
 
 // 真下の一番高い面（地面・屋上）の高さ
 function getDroneSurfaceY(x, z) {
-  return getSupportHeightAt(x, z, 1e4);
+  return getSupportHeightAt(x, z, 1e4, 1e4, true);
+}
+// ドローンが越えようとせず、壁として避ける所: 高いビル（DRONE_WALL_HEIGHT より上）と、頭上に張り出した障害物
+const DRONE_WALL_HEIGHT = 45;   // m（エリアの droneWallHeight で変えられる）
+function isDroneWallAt(x, z) {
+  const wall = (BATTLE_AREAS[currentAreaKey] || {}).droneWallHeight || DRONE_WALL_HEIGHT;
+  for (const o of obstacles) {
+    if (!o.passUnder && o.topY - o.baseY <= wall) continue;
+    if (Math.abs(x - o.x) <= o.halfW + MECH_RADIUS && Math.abs(z - o.z) <= o.halfD + MECH_RADIUS) return true;
+  }
+  return false;
 }
 
 // 進む先（向き dirX/dirZ、距離 dist まで）を調べ、今から上がり始めないと間に合わない面の高さ（needY）と、
@@ -73,6 +88,7 @@ function getDroneLookaheadSurfaceY(x, z, dirX, dirZ, dist, speed, coreY) {
   for (let i = 1; i <= DRONE_LOOKAHEAD_SAMPLES; i++) {
     const d = dist * (i / DRONE_LOOKAHEAD_SAMPLES);
     const { x: sx, z: sz } = clampArenaXZ(x + dirX * d, z + dirZ * d, 4);
+    if (isDroneWallAt(sx, sz)) { if (blockDist === Infinity) blockDist = d; break; }
     const y = getDroneSurfaceY(sx, sz);
     if (y > enterY && blockDist === Infinity) blockDist = d;
     const climbTime = Math.max(0, y + DRONE_ALT_MIN - coreY) / DRONE_CLIMB_SPEED;

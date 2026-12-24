@@ -1,6 +1,6 @@
 // ============================================================================
 // 16h-control-test.js
-// 操作テスト: モデル・モーションビューワーで選んでいるモデルを、アリーナ（TEST_ARENA）で実際に操作する
+// 操作テスト: モデル・モーションビューワーで選んでいるモデルを、アリーナ（TEST_ARENA。東京を選んでいるときは TOKYO_CITY）で実際に操作する
 //  - 敵のいないテストモードに、壊れないダミーターゲット（DUMMY_LAYOUT）を置く。ダミーは攻撃せず、当てたダメージの数字だけを出す
 //  - 機体（自機・ライバル機・敵メカ）は、自機の見た目をそのモデルに替えるだけ
 //  - 設計中のモデル（16g）は、見えなくした自機のリグが決めた動き（向き・傾き・立ち方・噴射）を読み、設計のポーズを混ぜて動かす（updateControlTestBody。描画ごと）
@@ -39,7 +39,9 @@ function startControlTest(model = modelViewer.model) {
   C.active = C.starting = true;
   applyEnemyOptions(false, 'RIVAL_ONLY');
   rivalSummoned = false; syncRivalButton();
-  if (currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
+  // 東京（試作のステージ）を選んでいるときはそのまま、実寸で始める。ほかは標準アリーナで行う
+  if (currentAreaKey === 'TOKYO_CITY') C.real = true;
+  else if (currentAreaKey !== 'TEST_ARENA') switchBattleArea('TEST_ARENA');
   if (model.kind === 'DESIGN') buildControlTestBody(model);
   else setPlayerRig(buildMechRig(model.palette, model.style));
   startMode('TEST');

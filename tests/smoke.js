@@ -4361,6 +4361,36 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 72. 東京・高層オフィス街（試作のステージ）: 射出・くぐり抜け・陥没の坂・頭上の障害物・壊れる小物・操作テスト ---
+  if (want('72')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY' });
+    const r = await page.evaluate(async () => {
+      const out = {}, render = renderer.render; renderer.render = () => {};   // 描画は重いので止めて、動きだけ見る
+      const put = (x, z) => { mech.pos.set(x, getGroundHeightAt(x, z), z); mech.vel.set(0, 0, 0); mech.isGrounded = true; __step(2); };
+      const drive = (x, z, vz, n) => { put(x, z); let low = 9; for (let i = 0; i < n; i++) { mech.vel.x = 0; mech.vel.z = vz; __step(1); low = Math.min(low, mech.pos.y); } return [mech.pos.z, low]; };
+      out.menu = document.getElementById('menuAreaTokyoBtn').classList.contains('active') && !document.getElementById('menuWeatherRow').classList.contains('hidden');
+      applyEnemyOptions(false, 'NO_RIVAL');
+      out.land = TOKYO_LAUNCH_POINTS.map((q, i) => { startMode('TEST', { seed: i + 1 }); __step(240); return !mech.dropLocked && mech.isGrounded && !pointCollidesObstacle2D(mech.pos.x, mech.pos.z, 0.5); }).every(Boolean);
+      out.under = drive(0, 48, -14, 240)[0] < -4;
+      out.hole = [drive(0.5, 178, -10, 460), drive(0.5, 112, 10, 460)];
+      put(0, 16); mech.vel.y = 60; mech.isGrounded = false; let top = 0; for (let i = 0; i < 60; i++) { __step(1); top = Math.max(top, mech.pos.y); } out.head = [top, mech.pos.x, mech.pos.z];
+      out.shot = [segmentFirstTerrainHitT(0, 1.5, 48, 0, 1.5, -10), segmentFirstTerrainHitT(0, 1.5, 48, 0, 30, 10)];
+      const car = areaProps.list.find((p) => p.kind === 'car' && p.x === -11); put(-11, 190); __step(5); out.crush = car.hit; resetAll(); out.reset = !car.hit;
+      setCityWeather('NIGHT', false); out.light = tokyoFacadeMats.every((m) => m.emissiveIntensity === CITY_WEATHERS.NIGHT.windowLight);
+      openModelViewer(); await loadDesignModelFile(); setViewerModel('DESIGN_IRONCLAD'); startControlTest(); __step(10);
+      out.ctest = controlTest.active && currentAreaKey === 'TOKYO_CITY' && controlTest.body.rig.root.scale.x === 1 && enemies.length === 5; endControlTest();
+      switchBattleArea('TEST_ARENA'); out.clean = areaProps.list.length === 0 && !obstacles.some((o) => o.passUnder);
+      renderer.render = render; __step(2);
+      return out;
+    });
+    check('東京: どの射出位置からも道路に着地し、操作できる。メニューで選べて天候の行が出る', r.land && r.menu, r);
+    check('東京: 倒れかけたビルの下をくぐれ、跳ぶと頭が当たって止まる。弾も下は通り、ビルには当たる', r.under && r.head[0] > 8 && r.head[0] < 16 && Math.abs(r.head[1]) < 0.1 && r.shot[0] === null && r.shot[1] > 0, r);
+    check('東京: 陥没した道路を、南北どちらからも坂で下りて上がれる', r.hole[0][0] < 116 && r.hole[1][0] > 174 && r.hole[0][1] < -5.5 && r.hole[1][1] < -5.5, r.hole);
+    check('東京: 車は触れると壊れ、やり直すと戻る。窓明かりが天候に合う。操作テストは実寸。エリアを替えると片づく', r.crush && r.reset && r.light && r.ctest && r.clean, r);
+    check('東京: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

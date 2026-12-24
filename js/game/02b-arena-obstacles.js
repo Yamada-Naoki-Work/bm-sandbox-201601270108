@@ -44,6 +44,7 @@ function disposeArenaGroup() {
   voxelTerrain.enabled = false;
   voxelTerrain.heights = null;
   voxelTerrain.cellMats = null;
+  clearAreaProps();   // 壊れる小物（02e-arena-tokyo.js）
 }
 
 function addArenaBorderWalls(halfSize, wallHeight, wallColor) {

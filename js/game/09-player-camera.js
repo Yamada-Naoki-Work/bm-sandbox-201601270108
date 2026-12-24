@@ -500,7 +500,7 @@ function segmentAABBEntryT(ax, ay, az, bx, by, bz, minX, minY, minZ, maxX, maxY,
 
 function pointCollidesObstacle2D(x, z, pad = MECH_RADIUS, ignoreObs = null, clearanceY = null) {
   for (const obs of obstacles) {
-    if (obs === ignoreObs) continue;
+    if (obs === ignoreObs || obs.passUnder) continue;
     if (clearanceY !== null && obs.topY <= clearanceY + 0.35) continue;
     if (
       x > obs.x - obs.halfW - pad &&
@@ -569,7 +569,7 @@ function segmentIntersectsBox2D(ax, az, bx, bz, obs, pad) {
 
 function segmentClearOfObstacles2D(ax, az, bx, bz, pad = MECH_RADIUS + 0.55, ignoreObs = null, clearanceY = null) {
   for (const obs of obstacles) {
-    if (obs === ignoreObs) continue;
+    if (obs === ignoreObs || obs.passUnder) continue;
     if (clearanceY !== null && obs.topY <= clearanceY + 0.35) continue;
     if (segmentIntersectsBox2D(ax, az, bx, bz, obs, pad)) {
       return false;
@@ -649,16 +649,18 @@ function updateCameraOcclusion(dt) {
       }
     }
 
+    // parts: いくつかの箱でできた建物（東京の崩れたビルなど）。全体の外接箱に掛かったときだけ、箱ごとに調べる
+    const hitParts = (by) => !occ.parts || occ.parts.some((p) => segmentIntersectsAABB3D(cx, cy, cz, tx, by, tz, p.minX, p.minY, p.minZ, p.maxX, p.maxY, p.maxZ));
     let blocking = !isStandingOnThis && segmentIntersectsAABB3D(
       cx, cy, cz,
       tx, ty, tz,
       occ.minX, occ.minY, occ.minZ,
       occ.maxX, occ.maxY, occ.maxZ
-    );
+    ) && hitParts(ty);
     // 撃破者カメラでは機体の頭と足元への線も見る（機体のどこかが隠れたら半透明に）
     if (rv && !blocking) {
       for (const dy of [rv.halfHeight * 0.85, -rv.halfHeight * 0.85]) {
-        if (segmentIntersectsAABB3D(cx, cy, cz, tx, ty + dy, tz, occ.minX, occ.minY, occ.minZ, occ.maxX, occ.maxY, occ.maxZ)) { blocking = true; break; }
+        if (segmentIntersectsAABB3D(cx, cy, cz, tx, ty + dy, tz, occ.minX, occ.minY, occ.minZ, occ.maxX, occ.maxY, occ.maxZ) && hitParts(ty + dy)) { blocking = true; break; }
       }
     }
 

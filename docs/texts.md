@@ -370,6 +370,9 @@
 | area.city.label | 戦場市街地 (5x) | Battle City (5x) |
 | area.city.short | 市街地5x | City 5x |
 | area.city.btn | 戦場市街地 (5x) | Battle City (5x) |
+| area.tokyo.label | 東京・高層オフィス街（試作） | Tokyo Office District (prototype) |
+| area.tokyo.short | 東京 | Tokyo |
+| area.tokyo.btn | 東京（試作） | Tokyo (prototype) |
 | area.quick_btn | 🗺 エリア: {area} | 🗺 Area: {area} |
 | area.select | バトルエリア選択 | Battle area |
 | fb.area_switch_city | バトルエリア切替: 戦場市街地 (5倍広域・1.2m高精細ボクセル) | Battle area changed: Battle City (5x wide, 1.2 m high-detail voxels) |

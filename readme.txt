@@ -1,3 +1,10 @@
+Ver.1.02.00310.20261224_12-06-07
+- New prototype battle area: "Tokyo Office District", a half-destroyed high-rise district (492 m across, same size as Battle City), laid out for the 3.33 m mech. Select it in the main menu or in Settings.
+- A leaning tower spans the main avenue and you can pass under it; a collapsed section of the avenue drops 6 m into the subway and has ramps on both ends. Buses, trucks and concrete barriers give cover. Cars and street lights break when touched or caught in an explosion (visual only).
+- Day, dusk and night weather also apply to this area. Launches start from the ends of the streets.
+- Model viewer "Test drive": if Tokyo is the selected area, the test takes place there at actual size.
+- Battle City and the Standard Arena are unchanged.
+
 Ver.1.02.00309.20261224_11-57-23
 - Model viewer (developer): the first weapon model, the M-42 3-round burst rifle, is in. View it on its own (still or firing), or mounted under both forearms of the new IRONCLAD.
 - Test drive with the new IRONCLAD: the M-42 appears on whichever arm has it equipped, points its muzzle at the target, fires from the muzzle and kicks back with each shot. Swapping weapons shows or hides it. Other weapons have no model yet. The mechs used in battle are unchanged.

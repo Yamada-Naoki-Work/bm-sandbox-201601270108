@@ -57,15 +57,35 @@ const BATTLE_AREAS = {
     get dirIntensity() { return getCityWeather().dirIntensity; },
     spawnX: 0,
     spawnZ: 48
+  },
+  // 東京・高層オフィス街（半壊）。試作中のステージ（02e-arena-tokyo.js）。天候は市街地と共通
+  TOKYO_CITY: {
+    id: 'TOKYO_CITY',
+    get label() { return tx('area.tokyo.label'); },
+    get shortLabel() { return tx('area.tokyo.short'); },
+    halfSize: 246,
+    get bgHex() { return getCityWeather().bgHex; },
+    get fogDensity() { return getCityWeather().fogDensity; },
+    get hemiSky() { return getCityWeather().hemiSky; },
+    get hemiGround() { return getCityWeather().hemiGround; },
+    get hemiIntensity() { return getCityWeather().hemiIntensity; },
+    get dirColor() { return getCityWeather().dirColor; },
+    get dirIntensity() { return getCityWeather().dirIntensity; },
+    get launchPoints() { return TOKYO_LAUNCH_POINTS; },   // カタパルト射出は道路の端から（14-simulation.js の catapultLaunch）
+    droneWallHeight: 20,   // ドローンはビルを越えず、道路に沿って飛ぶ
+    spawnX: 0,
+    spawnZ: 226
   }
 };
+// 天候（CITY_WEATHERS）を使うエリアか
+function isWeatherArea(key = currentAreaKey) { return key === 'VOXEL_CITY' || key === 'TOKYO_CITY'; }
 
-// 起動したときのバトルエリア（既定は市街地）。開発・テスト用に URL の ?area=TEST_ARENA（または test / city）で変えられる
+// 起動したときのバトルエリア（既定は市街地）。開発・テスト用に URL の ?area=TEST_ARENA（または test / city / tokyo）で変えられる
 const DEFAULT_BATTLE_AREA = 'VOXEL_CITY';
 function getBootAreaKey() {
   try {
     const q = (new URLSearchParams(window.location.search).get('area') || '').trim();
-    const key = { test: 'TEST_ARENA', city: 'VOXEL_CITY' }[q.toLowerCase()] || q.toUpperCase();
+    const key = { test: 'TEST_ARENA', city: 'VOXEL_CITY', tokyo: 'TOKYO_CITY' }[q.toLowerCase()] || q.toUpperCase();
     if (BATTLE_AREAS[key]) return key;
   } catch (_) {}
   return DEFAULT_BATTLE_AREA;
@@ -175,12 +195,14 @@ const MECH_RADIUS = 1.15;
 const PLAYER_HIT_RADIUS = 1.35;
 const ENEMY_HIT_RADIUS = 1.55;
 
-function getSupportHeightAt(x, z, currentY, prevY = currentY) {
+// skipOverhead: 下をくぐれる頭上の障害物（passUnder）の上面を数えない
+function getSupportHeightAt(x, z, currentY, prevY = currentY, skipOverhead = false) {
   let supportY = getFootprintGroundHeightAt(x, z, 0.78);
   const pad = MECH_RADIUS;
   const refY = Math.max(currentY, prevY);
   for (let i = 0; i < obstacles.length; i++) {
     const obs = obstacles[i];
+    if (skipOverhead && obs.passUnder) continue;
     if (
       x >= obs.x - obs.halfW - pad - 1e-4 &&
       x <= obs.x + obs.halfW + pad + 1e-4 &&

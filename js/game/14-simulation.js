@@ -539,7 +539,11 @@ function catapultLaunch(m, targetX, targetZ) {
   for (let attempt = 0; attempt <= CATAPULT_MAX_REROLLS; attempt++) {
     tries++;
     let sx, sz, tx = targetX, tz = targetZ;
-    if (ARENA_CIRCLE) {
+    const points = (BATTLE_AREAS[currentAreaKey] || {}).launchPoints;
+    if (points) {
+      // 決まった射出位置から選ぶ（高いビルに囲まれたエリア。道路の端から道路に沿って）
+      [sx, sz, tx, tz] = points[Math.floor(simRandom() * points.length) % points.length];
+    } else if (ARENA_CIRCLE) {
       // 外周上のランダムな点から、中心を目標にする
       const ang = simRandom() * Math.PI * 2;
       sx = Math.cos(ang) * edge; sz = Math.sin(ang) * edge;

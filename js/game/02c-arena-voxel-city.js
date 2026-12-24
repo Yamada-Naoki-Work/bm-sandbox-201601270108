@@ -235,12 +235,12 @@ function createCityCloudTexture() {
 }
 let citySkyMat = null;      // 空の材質（天候を変えたとき色を差し替える）
 let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ）
-// 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
+// 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地・東京を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
 function setCityWeather(key, save = true) {
   if (!CITY_WEATHERS[key]) return;
   cityWeather = key;
   if (save) { try { localStorage.setItem(CITY_WEATHER_KEY, key); } catch (_) {} }
-  if (currentAreaKey !== 'VOXEL_CITY') return;
+  if (!isWeatherArea()) return;
   const w = getCityWeather();
   scene.background.setHex(w.bgHex);
   scene.fog.color.setHex(w.bgHex);
@@ -257,6 +257,7 @@ function setCityWeather(key, save = true) {
     citySkyMat.uniforms.uCloudHigh.value.setHex(w.cloudHigh);
   }
   if (cityWindowMat) cityWindowMat.emissiveIntensity = w.windowLight;
+  setTokyoWindowLight(w.windowLight);
 }
 
 function addCityNightSky() {

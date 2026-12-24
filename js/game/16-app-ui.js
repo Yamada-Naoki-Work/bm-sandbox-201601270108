@@ -155,6 +155,7 @@ function resetAll(customFeedback = null) {
   springCam.vel.set(0, 0, 0);
   unlockDampTimer = 0;
 
+  resetAreaProps();
   spawnEnemies();
   showActionFeedback(
     customFeedback || tx('fb.reset_done', { area: areaCfg.label }),
@@ -163,7 +164,7 @@ function resetAll(customFeedback = null) {
 }
 
 function updateAreaButtonsUI() {
-  const isCity = currentAreaKey === 'VOXEL_CITY';
+  const isTest = currentAreaKey === 'TEST_ARENA', isCity = !isTest;   // 市街地・東京は同じ琥珀色
   const cfg = BATTLE_AREAS[currentAreaKey];
   if (areaQuickBtn) {
     areaQuickBtn.textContent = tx('area.quick_btn', { area: cfg.shortLabel });
@@ -178,10 +179,12 @@ function updateAreaButtonsUI() {
     areaTestBtn.style.borderColor = !isCity ? bmCss('sky-400') : '';
     areaTestBtn.style.color = !isCity ? bmCss('white') : '';
   }
-  if (areaCityBtn) {
-    areaCityBtn.style.background = isCity ? bmRgba('amber-500', 0.28) : '';
-    areaCityBtn.style.borderColor = isCity ? bmCss('amber-500') : '';
-    areaCityBtn.style.color = isCity ? bmCss('orange-50') : '';
+  for (const [btn, key] of [[areaCityBtn, 'VOXEL_CITY'], [areaTokyoBtn, 'TOKYO_CITY']]) {
+    if (!btn) continue;
+    const on = currentAreaKey === key;
+    btn.style.background = on ? bmRgba('amber-500', 0.28) : '';
+    btn.style.borderColor = on ? bmCss('amber-500') : '';
+    btn.style.color = on ? bmCss('orange-50') : '';
   }
   if (menuAreaCurrentLabel) {
     menuAreaCurrentLabel.textContent = cfg.label;
@@ -191,7 +194,10 @@ function updateAreaButtonsUI() {
     menuAreaTestBtn.classList.toggle('active', !isCity);
   }
   if (menuAreaCityBtn) {
-    menuAreaCityBtn.classList.toggle('active', isCity);
+    menuAreaCityBtn.classList.toggle('active', currentAreaKey === 'VOXEL_CITY');
+  }
+  if (menuAreaTokyoBtn) {
+    menuAreaTokyoBtn.classList.toggle('active', currentAreaKey === 'TOKYO_CITY');
   }
   updateWeatherButtonsUI();
 }
@@ -200,7 +206,7 @@ function updateAreaButtonsUI() {
 function updateWeatherButtonsUI() {
   const row = document.getElementById('menuWeatherRow');
   if (!row) return;
-  row.classList.toggle('hidden', currentAreaKey !== 'VOXEL_CITY');
+  row.classList.toggle('hidden', !isWeatherArea());
   row.querySelectorAll('.menu-weather-btn').forEach((b) => b.classList.toggle('active', b.dataset.weather === cityWeather));
 }
 document.querySelectorAll('#menuWeatherRow .menu-weather-btn').forEach((b) => b.addEventListener('click', () => {
@@ -226,7 +232,7 @@ updateAreaButtonsUI();
 
 // opts.seed: 試合のシード（対人VS ではホストが配る値を渡す。省略時は新しく作る）
 // バトル開始時もカタパルト射出にするマップ（それ以外のマップは出撃地点の地上から始まる）
-const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY'];
+const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY', 'TOKYO_CITY'];
 
 function startMode(modeKey, opts = {}) {
   leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
@@ -289,6 +295,15 @@ if (menuAreaCityBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     switchBattleArea('VOXEL_CITY');
+  });
+}
+
+for (const btn of [menuAreaTokyoBtn, areaTokyoBtn]) {
+  if (btn) btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock();
+    MechAudio.playUiClick();
+    switchBattleArea('TOKYO_CITY');
   });
 }
 
@@ -395,7 +410,8 @@ if (areaQuickBtn) {
     e.stopPropagation();
     MechAudio.unlock();
     MechAudio.playUiClick();
-    const nextArea = currentAreaKey === 'TEST_ARENA' ? 'VOXEL_CITY' : 'TEST_ARENA';
+    const keys = Object.keys(BATTLE_AREAS);
+    const nextArea = keys[(keys.indexOf(currentAreaKey) + 1) % keys.length];
     switchBattleArea(nextArea);
   });
 }

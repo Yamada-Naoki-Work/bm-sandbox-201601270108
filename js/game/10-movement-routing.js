@@ -108,6 +108,12 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       const maxZ = obs.z + obs.halfD + MECH_RADIUS;
 
       if (m.pos.x > minX && m.pos.x < maxX && m.pos.z > minZ && m.pos.z < maxZ) {
+        // 頭上の障害物の下から跳んで当たった: 頭をぶつけて止まる（横へ押し出さない）
+        if (obs.passUnder && prevY + 2.2 <= obs.baseY + 0.05 && prevX > minX - 0.02 && prevX < maxX + 0.02 && prevZ > minZ - 0.02 && prevZ < maxZ + 0.02) {
+          m.pos.y = Math.min(m.pos.y, obs.baseY - 2.2);
+          if (m.vel.y > 0) m.vel.y = 0;
+          continue;
+        }
         const wasOverRoof =
           prevX >= minX - 0.04 && prevX <= maxX + 0.04 &&
           prevZ >= minZ - 0.04 && prevZ <= maxZ + 0.04 &&

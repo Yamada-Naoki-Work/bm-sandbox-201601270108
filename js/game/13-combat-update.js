@@ -558,7 +558,7 @@ function updateEnemies(dt, elapsedSec) {
     }
     for (let j = 0; j < obstacles.length; j++) {
       const obs = obstacles[j];
-      if (obs.isRooftopPart) continue;
+      if (obs.isRooftopPart || obs.passUnder) continue;
       const minX = obs.x - obs.halfW - enemyPad;
       const maxX = obs.x + obs.halfW + enemyPad;
       const minZ = obs.z - obs.halfD - enemyPad;
@@ -868,7 +868,7 @@ function updateProjectiles(dt) {
       const tHit = segmentAABBEntryT(
         prevX, prevY, prevZ,
         nextX, nextY, nextZ,
-        obs.x - obs.halfW, obs.baseY - 2.0, obs.z - obs.halfD,
+        obs.x - obs.halfW, obs.hitMinY ?? obs.baseY - 2.0, obs.z - obs.halfD,
         obs.x + obs.halfW, obs.topY, obs.z + obs.halfD
       );
       if (tHit !== null && tHit < wallT) {
@@ -1066,6 +1066,7 @@ function updateParticlesAndEffects(dt) {
   }
 
   updateGroundFrictionEffects(dt);
+  updateAreaProps(dt);   // 壊れる小物（02e-arena-tokyo.js）
   updateTouchViz(dt);
 }
 

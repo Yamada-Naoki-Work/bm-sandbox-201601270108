@@ -66,6 +66,7 @@ js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ
 js/game/02b-arena-obstacles.js    障害物生成・外壁・テストアリーナ構築
 js/game/02c-arena-voxel-city.js   ボクセル市街地（地形生成・テクスチャ・レイキャスト）
+js/game/02e-arena-tokyo.js        東京・高層オフィス街（半壊。試作）。配置の表・ビル・陥没・瓦礫・壊れる小物（車・街灯）
 js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
 js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築
@@ -147,6 +148,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
 - **機体の姿勢の計算は `applyPlayerRigPose`・`applyRivalRigPose`・`applyGroundEnemyLegPose`・`updateDroneRigVisual` に書きます。** モデル・モーションビューワー（`16b-model-viewer.js`）が同じ関数を使うので、直した動きはビューワーにもそのまま出ます。動きの種類を足したら `VIEWER_MESSIAH_MOTIONS` などにも1行足します。
 - **エフェクトの種類を足したら、エフェクトビューワーの `VIEWER_EFFECTS`（`16c-effect-viewer.js`）にも1行足します。** 場面に置いたままにする部品（使い回しの枠）を増やしたときは `isViewerFxPart` と `clearViewerFx` にも足します。
 - **HUD の位置・大きさ・ふだんの濃さは `js/07b-hud-layout.js` の `HUD_LAYOUT_BASE` で変えます**（HUDエディタの書き出しをそのまま貼る）。HUD の部品を足したら `HUD_PARTS` に1行足し、濃さは css の `var(--hud-a-<キー>, 元の値)` か `hudIdleAlpha('<キー>')` を使います。
+- **頭上に張り出していて下をくぐれる障害物は、`obstacles` に `passUnder: true` と `hitMinY`（弾が当たる下端）を付けます**（`02e-arena-tokyo.js` の `addTokyoCollider`）。平面だけで見る当たり（敵の移動など）からは外れます。箱がいくつかで1つの建物になるものは、`occluders` に `parts` を付けて1件だけ登録します。
 - 使わなくなった `.js` は削除します（`GAME_PARTS` / `<script>` からも外す）。
 - **武器の数値は `docs/weapons.md` の表を編集して変更します**（`js/06-weapons-data.js` は自動生成なので直接編集しません）。
   編集したら `python build.py` を実行してください（`js/06-weapons-data.js` と `dist/` が作り直されます）。
@@ -175,7 +177,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
 
 ## 起動時のバトルエリア
 
-既定は市街地（`js/game/02a-arena-state.js` の `DEFAULT_BATTLE_AREA`）。開発・テスト用に、URL に `?area=TEST_ARENA`（または `test` / `city`）を付けると起動時のエリアを変えられます。`tests/smoke.js` は標準アリーナ前提のテストが多いため、`?area=TEST_ARENA` を付けて開きます（`openPage(browser, { area: null })` で既定のまま）。
+既定は市街地（`js/game/02a-arena-state.js` の `DEFAULT_BATTLE_AREA`）。開発・テスト用に、URL に `?area=TEST_ARENA`（または `test` / `city` / `tokyo`）を付けると起動時のエリアを変えられます。`tests/smoke.js` は標準アリーナ前提のテストが多いため、`?area=TEST_ARENA` を付けて開きます（`openPage(browser, { area: null })` で既定のまま）。
 
 ## 武器の数値を変えるとき
 

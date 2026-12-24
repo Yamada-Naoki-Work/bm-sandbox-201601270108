@@ -23,6 +23,8 @@ function applyBattleAreaEnvironment(areaKey) {
 
   if (cfg.id === 'VOXEL_CITY') {
     buildVoxelCityArena();
+  } else if (cfg.id === 'TOKYO_CITY') {
+    buildTokyoCityArena();
   } else {
     buildTestArena();
   }
