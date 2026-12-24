@@ -1,3 +1,8 @@
+Ver.1.02.00316.20261224_13-32-36
+- Shion, your I.D.O.L. partner, now comments on the battle: start, kills, being shot down, enemies entering search range, low or empty boost, weapon swaps (name, type, max range), hits (direction and distance), shield low / down / recharging, and armor damage (direction and multiplier). Hits from behind trigger urgent warnings. Only the most important line is spoken at a time.
+- The line under a speaker name now stretches to match the length of the text.
+- A line for a downed ally is ready but not used in battle yet, because there are no allies. It can be seen in Settings > Dev > call debug.
+
 Ver.1.02.00315.20261224_13-16-41
 - Radio calls: the speaker category (ENEMY, FRIEND or I.D.O.L.) is now shown in small text above the speaker name.
 

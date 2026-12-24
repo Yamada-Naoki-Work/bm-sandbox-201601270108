@@ -263,8 +263,10 @@ function startMode(modeKey, opts = {}) {
       if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
     }
   }
-  // 開始時の司令部の通話
-  showComms(gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', 4, undefined, 'callname.hq');
+  // 開始時の司令部の通話。続けて相棒が話す（16j-idol-calls.js）
+  resetIdolCalls();
+  presentComms({ key: gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', seconds: 3, speaker: 'callname.hq', prio: COMMS_PRIO_HQ });
+  noteIdolEvent('start');
 }
 
 function openMainMenu() {
@@ -446,7 +448,7 @@ if (audioToggleBtn) {
   });
 }
 // 通話テキストHUD（文言は docs/texts.md の call.* ）。表示時間はシミュレーション時間で数える
-const commsState = { remaining: 0 };
+const commsState = { remaining: 0, prio: 0 };   // prio: 出ている通話の優先度（16j-idol-calls.js）
 // speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
 // callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
 // 話者のカテゴリ（名前の上の小さな文字）: 敵は SPEAKER_ENEMY_KEYS に足すか callname.enemy_* の形のキーにする。
@@ -475,6 +477,17 @@ function showComms(key, seconds = 4, vars, speakerKey, cat) {
   commsHud.classList.remove('hidden');
   commsHud.classList.add('glow-in');
   commsState.remaining = seconds;
+  commsState.prio = 0;
+  syncCommsRule();
+}
+// 話者名の下の罫線を、本文のいちばん長い行の幅にそろえる（文字の大きさに対する割合で持つので、画面を回しても合う）
+function syncCommsRule() {
+  if (!commsName || !commsText) return;
+  const range = document.createRange();
+  range.selectNodeContents(commsText);
+  const box = commsText.getBoundingClientRect(), scale = box.width / (commsText.offsetWidth || 1) || 1;
+  const font = parseFloat(getComputedStyle(commsText).fontSize) || 14;
+  commsHud.style.setProperty('--comms-rule', (range.getBoundingClientRect().width / scale / font).toFixed(3));
 }
 // 敵（ゲリラ兵）を倒すたびに流す、強いプレイヤーへの恐れ・嫉妬のセリフ（8種類。直前と同じものは続けない）
 const GUERRILLA_KILL_CALLS = [
@@ -487,12 +500,15 @@ function showGuerrillaKillComms() {
   let idx = Math.floor(fxRandom() * GUERRILLA_KILL_CALLS.length);
   if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(fxRandom() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
   lastGuerrillaCallIdx = idx;
-  showComms(GUERRILLA_KILL_CALLS[idx], 3.5, undefined, 'callname.guerrilla');
+  // 相棒の撃破の報告のあとに流れる（続けて倒したら新しいほうだけ）
+  idolCalls.queue = idolCalls.queue.filter((q) => q.speaker !== 'callname.guerrilla');
+  idolCalls.queue.push({ key: GUERRILLA_KILL_CALLS[idx], seconds: 3.5, speaker: 'callname.guerrilla', prio: COMMS_PRIO_GUERRILLA, until: simTime + 4 });
 }
 // デバッグ: 通話テキストを、全セリフからランダムに常時再生する（設定ドロワーのボタンで ON/OFF）
 const COMMS_DEBUG_LINES = [
   ['call.hq_start_test', 'callname.hq'], ['call.hq_start_120', 'callname.hq'],
   ['call.debug_ruby_human', 'callname.hq'], ['call.debug_ruby_idol', 'callname.idol'], ['call.debug_ruby_name', 'callname.hq'], ['call.debug_ruby_nick', 'callname.hq'],   // 色とルビの見本
+  ['call.idol_ally_1', 'callname.idol'], ['call.idol_ally_2', 'callname.idol'], ['call.idol_ally_3', 'callname.idol'],   // 味方機はまだ居ないので、ここでだけ見られる
   ...GUERRILLA_KILL_CALLS.map((k) => [k, 'callname.guerrilla'])
 ];
 const commsDebug = { enabled: false, timer: 0 };

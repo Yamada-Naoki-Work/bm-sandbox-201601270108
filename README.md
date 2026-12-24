@@ -98,6 +98,7 @@ js/game/16b-model-viewer.js モデル・モーションビューワー（開発�
 js/game/16c-effect-viewer.js エフェクトビューワー（開発者向け。ゲームの関数でエフェクトを出し、コマ送りで見る）
 js/game/16d-hud-editor.js   HUDエディタ（開発者向け。本物の HUD を指で動かし、値を書き出す）
 js/game/16e-finger-tune.js  指の癖の調整（試作。操作設定から。シオンの頼みに答える動きを見本に、判定の値を合わせる）
+js/game/16j-idol-calls.js   機体の状況に応じた相棒（シオン）の通話（場面・優先度・間隔。言葉は docs/texts.md の call.idol_*）
 js/game/16f-fire-lesson.js  射撃の練習（試作。指の癖の調整の続き。ロックオン・射程・射線・被弾の4場面）
 js/game/16g-viewer-design-model.js ビューワーで見る設計中のモデル（新 IRONCLAD。装甲つき・仮の武器つき・内部フレーム。試合の機体には使っていない）
 js/game/16i-design-weapons.js 設計中の武器のモデル（M-42。前腕のマウントに付ける。ビューワーと操作テストだけ）

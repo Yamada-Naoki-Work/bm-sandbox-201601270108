@@ -389,6 +389,7 @@ function execEquip(m, cmd) {
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
   triggerRangeSwapPulse(armKey, weaponKey);
+  noteIdolEquip(armKey, weaponKey);   // 相棒の通話（16j-idol-calls.js）
   showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
   // 射程の短い武器に替えて、ロックオン中の相手が両腕とも最大射程の外になったら、ロックオンを解除する
   if (wasInReach && lockDist > getEquippedMaxRange(m)) {

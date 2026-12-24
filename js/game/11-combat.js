@@ -279,6 +279,7 @@ function onEnemyHpDepleted(enemy) {
     gameModeState.kills += 1;
     syncMode120TimerHUD();
   }
+  noteIdolEvent('kill');       // 相棒の通話（16j-idol-calls.js）。敵の声はそのあと
   showGuerrillaKillComms();
   spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
   // 撃破の表示（以前の「DESTROYED!」と同じ書体・同じ位置。青緑）
@@ -305,6 +306,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
   netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
   if (actual > 0) triggerArmorDamageEffect();
+  noteIdolPlayerHit(def, sourceWorldPos, kind);   // 相棒の通話（16j-idol-calls.js）
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
     sourcePos: sourceWorldPos ? sourceWorldPos.clone() : mech.pos.clone(),

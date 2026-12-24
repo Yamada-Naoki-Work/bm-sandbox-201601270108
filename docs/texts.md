@@ -820,6 +820,60 @@ HTML を含みます（`<b>` と色クラス）。
 | comms.cat_enemy | ENEMY | ENEMY |
 | comms.cat_friend | FRIEND | FRIEND |
 | comms.cat_idol | I.D.O.L. | I.D.O.L. |
+| dir.front | 正面 | Front |
+| dir.front_right | 右前方 | Front right |
+| dir.right | 右 | Right |
+| dir.back_right | 右後方 | Rear right |
+| dir.back | 背後 | Rear |
+| dir.back_left | 左後方 | Rear left |
+| dir.left | 左 | Left |
+| dir.front_left | 左前方 | Front left |
+| wcat.bl | ブレード | Blade |
+| wcat.ar | アサルトライフル | Assault rifle |
+| wcat.gr | グレネードランチャー | Grenade launcher |
+| wcat.sg | ショットガン | Shotgun |
+| wcat.atr | 対戦車ライフル | Anti-tank rifle |
+| call.idol_start_1 | 接続を、確認。\n戦闘支援を、開始します。 | Link confirmed.\nStarting combat support. |
+| call.idol_start_2 | 全系統、正常。\n判断は、お任せします。 | All systems normal.\nThe decisions are yours. |
+| call.idol_start_3 | 機体との同期、完了。\n索敵を、開始します。 | Sync with the mech complete.\nStarting the search. |
+| call.idol_kill_1 | 撃破を、確認。 | Target down, confirmed. |
+| call.idol_kill_2 | 目標、沈黙しました。 | The target has gone silent. |
+| call.idol_kill_3 | 敵機の反応、消失。 | Enemy signal lost. |
+| call.idol_down_1 | 機体、機能停止。\n脱出を、確認しま―― | Mech has shut down.\nEjection confir-- |
+| call.idol_down_2 | 損傷、限界を超えました。\n射出―― | Damage beyond the limit.\nEjec-- |
+| call.idol_down_3 | 機体を、維持できません。\n記録は、ここま―― | The mech cannot hold.\nThe record ends he-- |
+| call.idol_spot_1 | 敵、{n}機。索敵範囲に入りました。\n最も近い敵は、{dir}、{dist}m。 | {n} hostile(s) in search range.\nNearest: {dir}, {dist} m. |
+| call.idol_spot_2 | 敵性反応、{n}。\n{dir}、距離{dist}m。 | Hostile signals: {n}.\n{dir}, {dist} m. |
+| call.idol_spot_3 | 索敵に、反応。敵、{n}機。\n近い敵は、{dir}、{dist}mです。 | Contact. {n} hostile(s).\nClosest: {dir}, {dist} m. |
+| call.idol_ally_1 | 味方機の反応、消失。 | Friendly signal lost. |
+| call.idol_ally_2 | 味方機、1機を失いました。 | We have lost a friendly. |
+| call.idol_ally_3 | 味方機の撃破を、確認。\n周囲を、警戒してください。 | Friendly down, confirmed.\nPlease watch your surroundings. |
+| call.idol_boost_low_1 | ブースト、残り{pct}%。 | Boost at {pct}%. |
+| call.idol_boost_low_2 | ブースト残量、低下。\n残り{pct}%です。 | Boost is running low.\n{pct}% left. |
+| call.idol_boost_low_3 | 残量{pct}%。\nブーストが、切れかけています。 | {pct}% left.\nBoost is about to run out. |
+| call.idol_boost_out_1 | ブースト、枯渇。\n回復まで、推力が落ちます。 | Boost depleted.\nThrust is down until it recovers. |
+| call.idol_boost_out_2 | ブーストゲージ、ゼロ。\n回復を、待ってください。 | Boost gauge at zero.\nPlease wait for recovery. |
+| call.idol_boost_out_3 | 推進系、過熱。\n推力が、低下しています。 | Thrusters overheated.\nThrust is reduced. |
+| call.idol_equip_1 | {arm}、{weapon}。\n{cat}。最大射程{range}m。 | {arm}: {weapon}.\n{cat}. Max range {range} m. |
+| call.idol_equip_2 | {arm}に、{weapon}を装備。\n{cat}、最大射程は{range}m。 | {weapon} on the {arm}.\n{cat}, max range {range} m. |
+| call.idol_hit_1 | {dir}から、被弾。\n敵との距離、{dist}m。 | Hit from: {dir}.\nEnemy at {dist} m. |
+| call.idol_hit_2 | 被弾、{dir}。距離{dist}m。\nシールドで、受けました。 | Hit: {dir}, {dist} m.\nThe shield took it. |
+| call.idol_hit_3 | 攻撃を、受けています。\n{dir}、{dist}mです。 | We are under fire.\n{dir}, {dist} m. |
+| call.idol_shield_low_1 | シールド、残り{pct}%。\n限界が、近いです。 | Shield at {pct}%.\nIt is near its limit. |
+| call.idol_shield_low_2 | シールド、低下。\n残り{pct}%です。 | Shield is dropping.\n{pct}% left. |
+| call.idol_shield_low_3 | 残り{pct}%。\nシールドが、長く持ちません。 | {pct}% left.\nThe shield will not last long. |
+| call.idol_shield_out_1 | シールド、消失。\n安全な場所へ、退避してください。 | Shield down.\nPlease withdraw to safety. |
+| call.idol_shield_out_2 | シールドが、切れました。\n遮蔽物の陰へ、退避してください。 | The shield is gone.\nPlease fall back behind cover. |
+| call.idol_shield_out_3 | シールド、ゼロ。\n射線から、離れてください。 | Shield at zero.\nPlease leave the line of fire. |
+| call.idol_regen_1 | シールド、再充填を開始。 | Shield recharge started. |
+| call.idol_regen_2 | シールドの回復が、始まりました。 | The shield is recovering. |
+| call.idol_regen_3 | シールド、回復中。\n被弾を、避けてください。 | Shield recharging.\nPlease avoid being hit. |
+| call.idol_armor_1 | {dir}から、アーマーに被弾。\nダメージ、{mul}倍です。 | Armor hit from: {dir}.\nDamage x{mul}. |
+| call.idol_armor_2 | アーマー、損傷。{dir}から。\n倍率{mul}、残り{pct}%。 | Armor damaged. From: {dir}.\nx{mul}, {pct}% left. |
+| call.idol_armor_3 | 直撃、{dir}。{mul}倍。\nアーマー、残り{pct}%です。 | Direct hit: {dir}. x{mul}.\nArmor at {pct}%. |
+| call.idol_back_1 | 背後です！　ダメージ、{mul}倍！\nすぐに、振り向いてください！ | Behind you! Damage x{mul}!\nTurn around, now! |
+| call.idol_back_2 | 後ろを、取られています！\n{mul}倍です！　離れてください！ | They are on your back!\nx{mul}! Get away! |
+| call.idol_back_3 | 背後から、直撃！　{mul}倍！\nこのままでは、持ちません！ | Direct hit from behind! x{mul}!\nWe cannot take much more! |
 | call.debug_ruby_human | 《A.C.T.O.R.》は、\n《積層型観測知性》の声を聞け。 | All A.C.T.O.R.s,\nlisten to your I.D.O.L. |
 | call.debug_ruby_idol | 《C.A.R.N.E.T.》に、敵影なし。\n[撃墜:げきつい]数、更新しました。 | C.A.R.N.E.T. shows no enemies.\nKill count updated. |
 | call.debug_ruby_name | 《I.D.O.L.》とは、\n《Intelligence Device Observation Layer》 | I.D.O.L. stands for\nIntelligence Device Observation Layer. |

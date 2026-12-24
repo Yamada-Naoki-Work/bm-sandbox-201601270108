@@ -1330,6 +1330,7 @@ function updateSimulation(dt, elapsedSec) {
   updateChaseCamera(dt);
   updateStatusHud(dt);
   updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
+  updateIdolCalls();         // 相棒の通話（16j-idol-calls.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
   if (controlTest.active) updateControlTest();   // 操作テスト（16h-control-test.js）
   if (fireLesson.active) updateFireLesson(dt);   // 射撃の練習（16f-fire-lesson.js）

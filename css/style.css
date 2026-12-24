@@ -1704,14 +1704,13 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   visibility: hidden;
   transition: opacity 0.18s ease-out, visibility 0s linear 0.18s;
 }
-/* 話者名: 本文より小さい文字で1行のみ。下の白い罫線は、名前の幅＋左右に全角2文字分（名前の文字サイズ基準）の長さ */
+/* 話者名: 本文より小さい文字で1行のみ。下の罫線（::after）は、本文のいちばん長い行の幅（--comms-rule。16-app-ui.js の syncCommsRule）。出るたびに中央から伸びる */
 .comms-name {
   display: inline-block;
   box-sizing: border-box;
   max-width: 100%;
-  padding: 0 2em 2px;
-  margin-bottom: 3px;
-  border-bottom: 0.5px solid rgb(var(--c-white));   /* 極細。高解像度のスマホでは物理1ドット */
+  padding: 0 0 2px;
+  margin-bottom: 3.5px;
   font-size: calc(var(--comms-font) * 0.75);
   font-weight: 800;
   line-height: 1.3;
@@ -1730,6 +1729,19 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   line-height: 1;
   letter-spacing: 0.08em;
 }
+.comms-name::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: calc(var(--comms-rule, 8) * var(--comms-font));
+  min-width: 100%;
+  height: 0.5px;   /* 極細。高解像度のスマホでは物理1ドット */
+  background: currentColor;
+  transform: translateX(-50%);
+}
+.comms-hud.glow-in .comms-name::after { animation: commsRuleGrow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes commsRuleGrow { from { transform: translateX(-50%) scaleX(0); } to { transform: translateX(-50%) scaleX(1); } }
 .comms-hud.has-ruby .comms-name[data-cat]::before { bottom: calc(100% - 0.35em); }
 .comms-name.hidden { display: none; }
 .comms-text {
@@ -1742,7 +1754,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 }
 /* I.D.O.L. の台詞はオレンジ、人間は白（16-app-ui.js の showComms） */
 .comms-hud.idol { color: rgb(var(--c-orange-400)); }
-.comms-hud.idol .comms-name { border-bottom-color: rgb(var(--c-orange-400)); }
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }

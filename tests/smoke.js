@@ -4270,7 +4270,7 @@ const L = r.lock;
       const show = (key, who, vars) => {
         showComms(key, 9, vars, who); commsHud.classList.remove('glow-in');
         const box = commsText.getBoundingClientRect(), rts = [...commsText.querySelectorAll('.rt')];
-        return { color: css(commsText, 'color'), name: css(commsName, 'color'), line: css(commsName, 'borderBottomColor'), text: commsText.textContent, rt: rts.map((x) => x.textContent),
+        return { color: css(commsText, 'color'), name: css(commsName, 'color'), line: getComputedStyle(commsName, '::after').backgroundColor, text: commsText.textContent, rt: rts.map((x) => x.textContent),
           h: box.height, lh: parseFloat(css(commsText, 'lineHeight')), cut: rts.some((x) => { const b = x.getBoundingClientRect(), n = commsName.getBoundingClientRect(); return b.top < n.bottom - 1 || b.left < 0 || b.right > innerWidth; }) };
       };
       out.human = show('call.debug_ruby_human', 'callname.hq'); out.idol = show('call.debug_ruby_idol', 'callname.idol');
@@ -4454,6 +4454,56 @@ const L = r.lock;
     check('カメラの発光: 色は setFrameGlowColor だけで変わり、ほかの機体には移らない。撃破で消える', r.color[0] === '00ff00' && r.color[1] === '00ff00' && r.color[2] !== '00ff00' && r.off < 0.01, r);
     check('手首の照準カメラが的を向く。ビューワーの「暗所」で暗くなる', r.cam < 0.08 && r.night.every(Boolean) && r.day === 0, r);
     check('カメラの発光: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 75. 相棒の通話（16j）: 状況ごとの言葉・優先度・方向・罫線の長さ ---
+  if (want('75')) {
+    const { page, errors, ctx } = await openPage(browser, { shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}, log = [], org = showComms; renderer.render = () => {};
+      showComms = (key, ...a) => { org(key, ...a); log.push([key, commsText.textContent, commsHud.classList.contains('idol')]); };
+      const ev = () => log.map((x) => x[0].replace(/^call\.(idol_)?/, '').replace(/_\d$/, '')), at = (dx, dz) => mech.pos.clone().add(new THREE.Vector3(dx, 0, dz));
+      const fresh = (mode = 'DUEL') => { startMode(mode, { seed: 9 }); enemyAttackEnabled = false; autoFire = false; };
+      const quiet = () => { commsState.remaining = 0; resetIdolCalls(); idolCalls.seen = new Set(enemies); __step(1); log.length = 0; };
+      // 開始: 司令部 → シオン → 索敵の報告
+      fresh('TEST'); __step(600); out.start = ev(); out.spot = log.find((x) => /spot/.test(x[0]))[1];
+      // 敵の撃破: シオン → ゲリラ兵
+      quiet(); damageEnemy(enemies.find((e) => e.alive), 99999, null); __step(260); out.kill = ev();
+      // 方向と距離（yaw 0 の正面は -Z）
+      fresh(); __step(30); mech.yaw = 0; out.dirs = [[0, -9], [9, -9], [9, 0], [9, 9], [0, 9], [-9, 9], [-9, 0], [-9, -9]].map(([x, z]) => getDirectionKey(at(x, z)));
+      quiet(); mech.yaw = 0; damagePlayer(10, at(30, 0), 0, new THREE.Vector3(-1, 0, 0)); __step(1); out.hit = log.slice();
+      // シールド: 限界が近い → 切れた → アーマー → 背後 → 回復
+      quiet(); mech.shield = 130; __step(1); quiet(); mech.shield = 100; __step(1); out.low = log.slice();
+      mech.yaw = 0; damagePlayer(500, at(0, -30), 0, new THREE.Vector3(0, 0, 1)); __step(1); out.brk = ev();
+      __step(200); log.length = 0; mech.yaw = 0; damagePlayer(20, at(0, -30), 0, new THREE.Vector3(0, 0, 1)); __step(1); mech.yaw = 0; damagePlayer(20, at(0, 30), 0, new THREE.Vector3(0, 0, -1)); __step(1); out.armor = log.slice();
+      log.length = 0; __step(700); out.regen = ev();
+      // ブースト
+      quiet(); mech.boostGauge = 25; __step(1); consumeBoost(99); __step(1); out.boost = ev();
+      // 武器
+      quiet(); for (const [a, w] of [['LEFT', 'AR'], ['RIGHT', 'SG'], ['LEFT', 'GR'], ['RIGHT', 'ATR']]) { quiet(); execEquip(mech, { arm: a, weapon: w }); __step(1); out[w] = log.map((x) => x[1]).join(); }
+      // 撃破されたら最後の言葉だけ
+      quiet(); mech.shield = 0; mech.shieldDelay = 9; mech.yaw = 0; __step(1); quiet(); damagePlayer(9999, at(0, 30), 0, new THREE.Vector3(0, 0, -1)); __step(300); out.down = ev();
+      // すべての言葉: 差し込んだあとも 22文字×2行に収まり、罫線が本文の幅と同じ
+      const vars = { n: 12, dir: '左前方', dist: 300, pct: 100, mul: '3.0', arm: '右手', weapon: '', cat: '', range: 300 }; out.wide = []; out.rule = [];
+      for (const k of Object.keys(BM_TEXTS.ja).filter((x) => x.startsWith('call.idol_'))) {
+        for (const w of /equip/.test(k) ? Object.keys(WEAPONS) : ['AR']) {
+          org(k, 9, { ...vars, weapon: WEAPONS[w].name, cat: tx('wcat.' + w.toLowerCase()) }, 'callname.idol');
+          for (const l of commsText.textContent.split('\n')) if (jaTextWidth(l) > 22) out.wide.push(l);
+          const g = document.createRange(); g.selectNodeContents(commsText); const tw = g.getBoundingClientRect().width, rw = parseFloat(getComputedStyle(commsName, '::after').width);
+          if (Math.abs(tw - rw) > 1 && rw > commsName.offsetWidth + 1) out.rule.push([k, tw, rw]);
+          out.range = [Math.min(out.range?.[0] ?? 999, rw), Math.max(out.range?.[1] ?? 0, rw)];
+        }
+      }
+      out.missing = Object.entries(IDOL_CALLS).flatMap(([k, D]) => [...Array(D.n)].map((_, i) => `call.idol_${k}_${i + 1}`)).filter((k) => !BM_TEXTS.ja[k]);
+      return out;
+    });
+    check('相棒の通話: 開始は司令部→シオン→索敵の報告、撃破はシオン→敵の声', r.start.join() === 'hq_start_test,start,spot' && !/\{/.test(r.spot) && r.kill.join() === 'kill,guerrilla_kill', [r.start, r.spot, r.kill]);
+    check('相棒の通話: 被弾の方向と距離', r.dirs.join() === 'front,front_right,right,back_right,back,back_left,left,front_left' && r.hit.length === 1 && /右/.test(r.hit[0][1]) && /30m/.test(r.hit[0][1]) && r.hit[0][2], [r.dirs, r.hit]);
+    check('相棒の通話: シールドの限界・消失・回復、アーマー（倍率）、背後は割り込む', r.low.length === 1 && /shield_low/.test(r.low[0][0]) && r.brk.join() === 'shield_low,shield_out' && r.armor.length === 2 && /1\.0/.test(r.armor[0][1]) && /back/.test(r.armor[1][0]) && /3\.0倍/.test(r.armor[1][1]) && r.regen.join() === 'regen', [r.low, r.brk, r.armor, r.regen]);
+    check('相棒の通話: ブースト、武器の名前・分類・最大射程、撃破されたら最後の言葉だけ', r.boost.join() === 'boost_low,boost_out' && /M-42.*\n.*アサルトライフル.*150m/.test(r.AR) && /SG-12.*\n.*40m/.test(r.SG) && /GM-08.*\n.*300m/.test(r.GR) && /ATR-99.*\n.*210m/.test(r.ATR) && r.down.join() === 'down', [r.boost, r.AR, r.SG, r.GR, r.ATR, r.down]);
+    check('通話: 全部の言葉が2行に収まり、罫線が本文の幅に合わせて伸びる', !r.wide.length && !r.rule.length && !r.missing.length && r.range[1] > r.range[0] * 2, [r.wide, r.rule, r.missing, r.range]);
+    check('相棒の通話: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

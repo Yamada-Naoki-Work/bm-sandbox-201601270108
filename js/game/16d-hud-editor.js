@@ -65,6 +65,7 @@ function openHudEditor() {
   commsHud.className = 'comms-hud';
   commsName.className = 'comms-name'; commsName.textContent = tx('hudedit.sample_name');
   commsText.textContent = tx('hudedit.sample_text');
+  syncCommsRule();
   killerInfoEl.className = 'killer-info';
   killerInfoEl.querySelector('.killer-emblem').innerHTML = pilotEmblemSvg(pilotProfile ? pilotProfile.emblem : 0);
   killerInfoEl.querySelector('.killer-pilot').textContent = 'PILOT';
@@ -90,6 +91,7 @@ function closeHudEditor() {
   reticleTag.className = S.tagClass; reticleTag.textContent = S.tagText;
   commsHud.className = S.commsClass;
   commsName.className = S.nameClass; commsName.replaceChildren(...S.name); commsText.replaceChildren(...S.text);
+  syncCommsRule();
   killerInfoEl.innerHTML = S.killer; killerInfoEl.className = S.killerClass;
   respawnCountEl.textContent = S.count; respawnCountEl.style.fontSize = S.countSize;
   lastHandedSide = S.hand;

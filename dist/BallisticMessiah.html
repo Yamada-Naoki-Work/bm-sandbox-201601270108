@@ -1723,14 +1723,13 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   visibility: hidden;
   transition: opacity 0.18s ease-out, visibility 0s linear 0.18s;
 }
-/* 話者名: 本文より小さい文字で1行のみ。下の白い罫線は、名前の幅＋左右に全角2文字分（名前の文字サイズ基準）の長さ */
+/* 話者名: 本文より小さい文字で1行のみ。下の罫線（::after）は、本文のいちばん長い行の幅（--comms-rule。16-app-ui.js の syncCommsRule）。出るたびに中央から伸びる */
 .comms-name {
   display: inline-block;
   box-sizing: border-box;
   max-width: 100%;
-  padding: 0 2em 2px;
-  margin-bottom: 3px;
-  border-bottom: 0.5px solid rgb(var(--c-white));   /* 極細。高解像度のスマホでは物理1ドット */
+  padding: 0 0 2px;
+  margin-bottom: 3.5px;
   font-size: calc(var(--comms-font) * 0.75);
   font-weight: 800;
   line-height: 1.3;
@@ -1749,6 +1748,19 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   line-height: 1;
   letter-spacing: 0.08em;
 }
+.comms-name::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: calc(var(--comms-rule, 8) * var(--comms-font));
+  min-width: 100%;
+  height: 0.5px;   /* 極細。高解像度のスマホでは物理1ドット */
+  background: currentColor;
+  transform: translateX(-50%);
+}
+.comms-hud.glow-in .comms-name::after { animation: commsRuleGrow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+@keyframes commsRuleGrow { from { transform: translateX(-50%) scaleX(0); } to { transform: translateX(-50%) scaleX(1); } }
 .comms-hud.has-ruby .comms-name[data-cat]::before { bottom: calc(100% - 0.35em); }
 .comms-name.hidden { display: none; }
 .comms-text {
@@ -1761,7 +1773,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 }
 /* I.D.O.L. の台詞はオレンジ、人間は白（16-app-ui.js の showComms） */
 .comms-hud.idol { color: rgb(var(--c-orange-400)); }
-.comms-hud.idol .comms-name { border-bottom-color: rgb(var(--c-orange-400)); }
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
@@ -3728,7 +3739,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00315.20261224_13-16-41</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00316.20261224_13-32-36</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3875,6 +3886,47 @@ const BM_TEXTS = {
     'call.guerrilla_kill_8': 'あいつだけ別格だ。\n妬ましいほどにな……。',
     'call.hq_start_120': '制限時間は120秒。\n一機でも多く撃墜しろ。',
     'call.hq_start_test': 'こちら司令部。\nテスト演習を開始する。',
+    'call.idol_ally_1': '味方機の反応、消失。',
+    'call.idol_ally_2': '味方機、1機を失いました。',
+    'call.idol_ally_3': '味方機の撃破を、確認。\n周囲を、警戒してください。',
+    'call.idol_armor_1': '{dir}から、アーマーに被弾。\nダメージ、{mul}倍です。',
+    'call.idol_armor_2': 'アーマー、損傷。{dir}から。\n倍率{mul}、残り{pct}%。',
+    'call.idol_armor_3': '直撃、{dir}。{mul}倍。\nアーマー、残り{pct}%です。',
+    'call.idol_back_1': '背後です！　ダメージ、{mul}倍！\nすぐに、振り向いてください！',
+    'call.idol_back_2': '後ろを、取られています！\n{mul}倍です！　離れてください！',
+    'call.idol_back_3': '背後から、直撃！　{mul}倍！\nこのままでは、持ちません！',
+    'call.idol_boost_low_1': 'ブースト、残り{pct}%。',
+    'call.idol_boost_low_2': 'ブースト残量、低下。\n残り{pct}%です。',
+    'call.idol_boost_low_3': '残量{pct}%。\nブーストが、切れかけています。',
+    'call.idol_boost_out_1': 'ブースト、枯渇。\n回復まで、推力が落ちます。',
+    'call.idol_boost_out_2': 'ブーストゲージ、ゼロ。\n回復を、待ってください。',
+    'call.idol_boost_out_3': '推進系、過熱。\n推力が、低下しています。',
+    'call.idol_down_1': '機体、機能停止。\n脱出を、確認しま――',
+    'call.idol_down_2': '損傷、限界を超えました。\n射出――',
+    'call.idol_down_3': '機体を、維持できません。\n記録は、ここま――',
+    'call.idol_equip_1': '{arm}、{weapon}。\n{cat}。最大射程{range}m。',
+    'call.idol_equip_2': '{arm}に、{weapon}を装備。\n{cat}、最大射程は{range}m。',
+    'call.idol_hit_1': '{dir}から、被弾。\n敵との距離、{dist}m。',
+    'call.idol_hit_2': '被弾、{dir}。距離{dist}m。\nシールドで、受けました。',
+    'call.idol_hit_3': '攻撃を、受けています。\n{dir}、{dist}mです。',
+    'call.idol_kill_1': '撃破を、確認。',
+    'call.idol_kill_2': '目標、沈黙しました。',
+    'call.idol_kill_3': '敵機の反応、消失。',
+    'call.idol_regen_1': 'シールド、再充填を開始。',
+    'call.idol_regen_2': 'シールドの回復が、始まりました。',
+    'call.idol_regen_3': 'シールド、回復中。\n被弾を、避けてください。',
+    'call.idol_shield_low_1': 'シールド、残り{pct}%。\n限界が、近いです。',
+    'call.idol_shield_low_2': 'シールド、低下。\n残り{pct}%です。',
+    'call.idol_shield_low_3': '残り{pct}%。\nシールドが、長く持ちません。',
+    'call.idol_shield_out_1': 'シールド、消失。\n安全な場所へ、退避してください。',
+    'call.idol_shield_out_2': 'シールドが、切れました。\n遮蔽物の陰へ、退避してください。',
+    'call.idol_shield_out_3': 'シールド、ゼロ。\n射線から、離れてください。',
+    'call.idol_spot_1': '敵、{n}機。索敵範囲に入りました。\n最も近い敵は、{dir}、{dist}m。',
+    'call.idol_spot_2': '敵性反応、{n}。\n{dir}、距離{dist}m。',
+    'call.idol_spot_3': '索敵に、反応。敵、{n}機。\n近い敵は、{dir}、{dist}mです。',
+    'call.idol_start_1': '接続を、確認。\n戦闘支援を、開始します。',
+    'call.idol_start_2': '全系統、正常。\n判断は、お任せします。',
+    'call.idol_start_3': '機体との同期、完了。\n索敵を、開始します。',
     'call.lesson_clear': '射線が、通りました。',
     'call.lesson_done': '撃破を、確認しました。',
     'call.lesson_end': '撃つのは、機体です。\n撃てる場所へは、あなたが。',
@@ -3920,6 +3972,14 @@ const BM_TEXTS = {
     'ctest.size_real': '大きさ: 実寸 3.33m',
     'ctest.start': '操作テスト: {model}',
     'ctest.title': '操作テスト',
+    'dir.back': '背後',
+    'dir.back_left': '左後方',
+    'dir.back_right': '右後方',
+    'dir.front': '正面',
+    'dir.front_left': '左前方',
+    'dir.front_right': '右前方',
+    'dir.left': '左',
+    'dir.right': '右',
     'drawer.boost_power': 'ブースト推力',
     'drawer.cam_dist': 'カメラ引き距離',
     'drawer.comms_debug_off': '🐞 通話デバッグ: OFF',
@@ -4610,6 +4670,11 @@ const BM_TEXTS = {
     'viewer.view_front': '正面',
     'viewer.view_side': '横',
     'viewer.view_top': '上',
+    'wcat.ar': 'アサルトライフル',
+    'wcat.atr': '対戦車ライフル',
+    'wcat.bl': 'ブレード',
+    'wcat.gr': 'グレネードランチャー',
+    'wcat.sg': 'ショットガン',
     'weather.day': '昼の曇天',
     'weather.dusk': '夕方の曇天',
     'weather.night': '夜の曇天',
@@ -4663,6 +4728,47 @@ const BM_TEXTS = {
     'call.guerrilla_kill_8': 'He is in a class of his own.\nI almost envy him...',
     'call.hq_start_120': 'Time limit: 120 seconds.\nTake down as many as you can.',
     'call.hq_start_test': 'HQ here.\nStarting the test drill.',
+    'call.idol_ally_1': 'Friendly signal lost.',
+    'call.idol_ally_2': 'We have lost a friendly.',
+    'call.idol_ally_3': 'Friendly down, confirmed.\nPlease watch your surroundings.',
+    'call.idol_armor_1': 'Armor hit from: {dir}.\nDamage x{mul}.',
+    'call.idol_armor_2': 'Armor damaged. From: {dir}.\nx{mul}, {pct}% left.',
+    'call.idol_armor_3': 'Direct hit: {dir}. x{mul}.\nArmor at {pct}%.',
+    'call.idol_back_1': 'Behind you! Damage x{mul}!\nTurn around, now!',
+    'call.idol_back_2': 'They are on your back!\nx{mul}! Get away!',
+    'call.idol_back_3': 'Direct hit from behind! x{mul}!\nWe cannot take much more!',
+    'call.idol_boost_low_1': 'Boost at {pct}%.',
+    'call.idol_boost_low_2': 'Boost is running low.\n{pct}% left.',
+    'call.idol_boost_low_3': '{pct}% left.\nBoost is about to run out.',
+    'call.idol_boost_out_1': 'Boost depleted.\nThrust is down until it recovers.',
+    'call.idol_boost_out_2': 'Boost gauge at zero.\nPlease wait for recovery.',
+    'call.idol_boost_out_3': 'Thrusters overheated.\nThrust is reduced.',
+    'call.idol_down_1': 'Mech has shut down.\nEjection confir--',
+    'call.idol_down_2': 'Damage beyond the limit.\nEjec--',
+    'call.idol_down_3': 'The mech cannot hold.\nThe record ends he--',
+    'call.idol_equip_1': '{arm}: {weapon}.\n{cat}. Max range {range} m.',
+    'call.idol_equip_2': '{weapon} on the {arm}.\n{cat}, max range {range} m.',
+    'call.idol_hit_1': 'Hit from: {dir}.\nEnemy at {dist} m.',
+    'call.idol_hit_2': 'Hit: {dir}, {dist} m.\nThe shield took it.',
+    'call.idol_hit_3': 'We are under fire.\n{dir}, {dist} m.',
+    'call.idol_kill_1': 'Target down, confirmed.',
+    'call.idol_kill_2': 'The target has gone silent.',
+    'call.idol_kill_3': 'Enemy signal lost.',
+    'call.idol_regen_1': 'Shield recharge started.',
+    'call.idol_regen_2': 'The shield is recovering.',
+    'call.idol_regen_3': 'Shield recharging.\nPlease avoid being hit.',
+    'call.idol_shield_low_1': 'Shield at {pct}%.\nIt is near its limit.',
+    'call.idol_shield_low_2': 'Shield is dropping.\n{pct}% left.',
+    'call.idol_shield_low_3': '{pct}% left.\nThe shield will not last long.',
+    'call.idol_shield_out_1': 'Shield down.\nPlease withdraw to safety.',
+    'call.idol_shield_out_2': 'The shield is gone.\nPlease fall back behind cover.',
+    'call.idol_shield_out_3': 'Shield at zero.\nPlease leave the line of fire.',
+    'call.idol_spot_1': '{n} hostile(s) in search range.\nNearest: {dir}, {dist} m.',
+    'call.idol_spot_2': 'Hostile signals: {n}.\n{dir}, {dist} m.',
+    'call.idol_spot_3': 'Contact. {n} hostile(s).\nClosest: {dir}, {dist} m.',
+    'call.idol_start_1': 'Link confirmed.\nStarting combat support.',
+    'call.idol_start_2': 'All systems normal.\nThe decisions are yours.',
+    'call.idol_start_3': 'Sync with the mech complete.\nStarting the search.',
     'call.lesson_clear': 'The line of fire is clear.',
     'call.lesson_done': 'Target down, confirmed.',
     'call.lesson_end': 'The mech does the firing.\nYou take it to where it can.',
@@ -4708,6 +4814,14 @@ const BM_TEXTS = {
     'ctest.size_real': 'Size: actual 3.33 m',
     'ctest.start': 'Test drive: {model}',
     'ctest.title': 'Test drive',
+    'dir.back': 'Rear',
+    'dir.back_left': 'Rear left',
+    'dir.back_right': 'Rear right',
+    'dir.front': 'Front',
+    'dir.front_left': 'Front left',
+    'dir.front_right': 'Front right',
+    'dir.left': 'Left',
+    'dir.right': 'Right',
     'drawer.boost_power': 'Boost thrust',
     'drawer.cam_dist': 'Camera distance',
     'drawer.comms_debug_off': '🐞 Comms debug: OFF',
@@ -5398,6 +5512,11 @@ const BM_TEXTS = {
     'viewer.view_front': 'Front',
     'viewer.view_side': 'Side',
     'viewer.view_top': 'Top',
+    'wcat.ar': 'Assault rifle',
+    'wcat.atr': 'Anti-tank rifle',
+    'wcat.bl': 'Blade',
+    'wcat.gr': 'Grenade launcher',
+    'wcat.sg': 'Shotgun',
     'weather.day': 'Overcast day',
     'weather.dusk': 'Overcast dusk',
     'weather.night': 'Overcast night',
@@ -5429,7 +5548,7 @@ const BM_TEXT_SECTIONS = [
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
@@ -33119,6 +33238,7 @@ function onEnemyHpDepleted(enemy) {
     gameModeState.kills += 1;
     syncMode120TimerHUD();
   }
+  noteIdolEvent('kill');       // 相棒の通話（16j-idol-calls.js）。敵の声はそのあと
   showGuerrillaKillComms();
   spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
   // 撃破の表示（以前の「DESTROYED!」と同じ書体・同じ位置。青緑）
@@ -33145,6 +33265,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
   if (!netIsClient()) mech.hp = Math.max(0, mech.hp - actual);   // 対人VS のクライアントは HP を減らさない（ホストが決める）
   netLogEv('D', 'S', netR(def.shield ? dmg : actual, 10), netR(mech.hp, 10), netR(mech.shield, 10));
   if (actual > 0) triggerArmorDamageEffect();
+  noteIdolPlayerHit(def, sourceWorldPos, kind);   // 相棒の通話（16j-idol-calls.js）
   MechAudio.playPlayerDamage((mech.hp / mech.maxHp) < 0.30);
   hitIndicators.push({
     sourcePos: sourceWorldPos ? sourceWorldPos.clone() : mech.pos.clone(),
@@ -34081,6 +34202,7 @@ function execEquip(m, cmd) {
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
   triggerRangeSwapPulse(armKey, weaponKey);
+  noteIdolEquip(armKey, weaponKey);   // 相棒の通話（16j-idol-calls.js）
   showActionFeedback(tx('fb.swap_done', { arm: (armKey === 'LEFT' ? tx('arm.left') : tx('arm.right')), weapon: WEAPONS[weaponKey].name }), WEAPONS[weaponKey].cssColor);
   // 射程の短い武器に替えて、ロックオン中の相手が両腕とも最大射程の外になったら、ロックオンを解除する
   if (wasInReach && lockDist > getEquippedMaxRange(m)) {
@@ -38450,6 +38572,7 @@ function updateSimulation(dt, elapsedSec) {
   updateChaseCamera(dt);
   updateStatusHud(dt);
   updateMechShields(dt);     // シールドの回復と見た目（11g-shield.js）
+  updateIdolCalls();         // 相棒の通話（16j-idol-calls.js）
   updateCrashTracking(dt);   // 外から受けた勢いの追跡（衝突ダメージ。11f-crash.js）
   if (controlTest.active) updateControlTest();   // 操作テスト（16h-control-test.js）
   if (fireLesson.active) updateFireLesson(dt);   // 射撃の練習（16f-fire-lesson.js）
@@ -41061,8 +41184,10 @@ function startMode(modeKey, opts = {}) {
       if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
     }
   }
-  // 開始時の司令部の通話
-  showComms(gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', 4, undefined, 'callname.hq');
+  // 開始時の司令部の通話。続けて相棒が話す（16j-idol-calls.js）
+  resetIdolCalls();
+  presentComms({ key: gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', seconds: 3, speaker: 'callname.hq', prio: COMMS_PRIO_HQ });
+  noteIdolEvent('start');
 }
 
 function openMainMenu() {
@@ -41244,7 +41369,7 @@ if (audioToggleBtn) {
   });
 }
 // 通話テキストHUD（文言は docs/texts.md の call.* ）。表示時間はシミュレーション時間で数える
-const commsState = { remaining: 0 };
+const commsState = { remaining: 0, prio: 0 };   // prio: 出ている通話の優先度（16j-idol-calls.js）
 // speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
 // callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
 // 話者のカテゴリ（名前の上の小さな文字）: 敵は SPEAKER_ENEMY_KEYS に足すか callname.enemy_* の形のキーにする。
@@ -41273,6 +41398,17 @@ function showComms(key, seconds = 4, vars, speakerKey, cat) {
   commsHud.classList.remove('hidden');
   commsHud.classList.add('glow-in');
   commsState.remaining = seconds;
+  commsState.prio = 0;
+  syncCommsRule();
+}
+// 話者名の下の罫線を、本文のいちばん長い行の幅にそろえる（文字の大きさに対する割合で持つので、画面を回しても合う）
+function syncCommsRule() {
+  if (!commsName || !commsText) return;
+  const range = document.createRange();
+  range.selectNodeContents(commsText);
+  const box = commsText.getBoundingClientRect(), scale = box.width / (commsText.offsetWidth || 1) || 1;
+  const font = parseFloat(getComputedStyle(commsText).fontSize) || 14;
+  commsHud.style.setProperty('--comms-rule', (range.getBoundingClientRect().width / scale / font).toFixed(3));
 }
 // 敵（ゲリラ兵）を倒すたびに流す、強いプレイヤーへの恐れ・嫉妬のセリフ（8種類。直前と同じものは続けない）
 const GUERRILLA_KILL_CALLS = [
@@ -41285,12 +41421,15 @@ function showGuerrillaKillComms() {
   let idx = Math.floor(fxRandom() * GUERRILLA_KILL_CALLS.length);
   if (idx === lastGuerrillaCallIdx) idx = (idx + 1 + Math.floor(fxRandom() * (GUERRILLA_KILL_CALLS.length - 1))) % GUERRILLA_KILL_CALLS.length;
   lastGuerrillaCallIdx = idx;
-  showComms(GUERRILLA_KILL_CALLS[idx], 3.5, undefined, 'callname.guerrilla');
+  // 相棒の撃破の報告のあとに流れる（続けて倒したら新しいほうだけ）
+  idolCalls.queue = idolCalls.queue.filter((q) => q.speaker !== 'callname.guerrilla');
+  idolCalls.queue.push({ key: GUERRILLA_KILL_CALLS[idx], seconds: 3.5, speaker: 'callname.guerrilla', prio: COMMS_PRIO_GUERRILLA, until: simTime + 4 });
 }
 // デバッグ: 通話テキストを、全セリフからランダムに常時再生する（設定ドロワーのボタンで ON/OFF）
 const COMMS_DEBUG_LINES = [
   ['call.hq_start_test', 'callname.hq'], ['call.hq_start_120', 'callname.hq'],
   ['call.debug_ruby_human', 'callname.hq'], ['call.debug_ruby_idol', 'callname.idol'], ['call.debug_ruby_name', 'callname.hq'], ['call.debug_ruby_nick', 'callname.hq'],   // 色とルビの見本
+  ['call.idol_ally_1', 'callname.idol'], ['call.idol_ally_2', 'callname.idol'], ['call.idol_ally_3', 'callname.idol'],   // 味方機はまだ居ないので、ここでだけ見られる
   ...GUERRILLA_KILL_CALLS.map((k) => [k, 'callname.guerrilla'])
 ];
 const commsDebug = { enabled: false, timer: 0 };
@@ -41572,6 +41711,181 @@ springSlider.addEventListener('input', () => {
   tuning.springStiffness = parseFloat(springSlider.value);
   springVal.textContent = tuning.springStiffness <= 32 ? tx('spring.soft') : (tuning.springStiffness <= 58 ? tx('spring.normal') : tx('spring.hard'));
 });
+
+// ============================================================================
+// 16j-idol-calls.js
+// 機体の状況に応じた、相棒の I.D.O.L.（シオン）の通話
+//  - 言葉は docs/texts.md の call.idol_<場面>_<番号>（番号は 1 から。IDOL_CALLS の n とそろえる）
+//  - 同じ刻みに起きたことのうち、優先度（prio）の高い1つだけを話す。話しているあいだは、優先度の高いものだけが割り込む
+//  - 見た目だけ。乱数（simRandom・fxRandom）は使わないので、対人VS の同期や指紋に影響しない
+// 主な定義: IDOL_CALLS, resetIdolCalls, noteIdolEvent, noteIdolPlayerHit, noteIdolEquip, queueComms, updateIdolCalls, getDirectionKey
+// ============================================================================
+'use strict';
+
+// prio: 優先度、cool: 同じ場面をもう一度話すまで（秒）、n: 言葉の数、wait: ほかの通話が終わるのを待てる時間（秒。0 なら待たずに捨てる）
+const IDOL_CALLS = {
+  start:      { prio: 75,  cool: 0,   n: 3, wait: 7 },     // バトル開始（司令部の通話のあと）
+  down:       { prio: 100, cool: 0,   n: 3, wait: 0 },     // 自機が撃破された
+  back:       { prio: 90,  cool: 2.5, n: 3, wait: 0 },     // 背後からアーマーに被弾
+  shield_out: { prio: 85,  cool: 3,   n: 3, wait: 1.5 },   // シールドが切れた
+  armor:      { prio: 80,  cool: 4,   n: 3, wait: 0 },     // アーマーに被弾
+  shield_low: { prio: 70,  cool: 5,   n: 3, wait: 0 },     // シールドの限界が近い
+  ally:       { prio: 68,  cool: 2,   n: 3, wait: 3 },     // 味方が撃破された（味方機はまだ居ない。撃破の処理から noteIdolEvent('ally') を呼ぶ）
+  kill:       { prio: 65,  cool: 0,   n: 3, wait: 2 },     // 敵を撃破
+  boost_out:  { prio: 60,  cool: 5,   n: 3, wait: 1 },     // ブーストが切れた
+  equip:      { prio: 55,  cool: 0,   n: 2, wait: 2 },     // 武器を切り替えた
+  spot:       { prio: 45,  cool: 6,   n: 3, wait: 0 },     // 敵が索敵範囲に入った（待つのは idolCalls.spotted のほうで行う）
+  boost_low:  { prio: 40,  cool: 8,   n: 3, wait: 0 },     // ブーストの残りが少ない
+  regen:      { prio: 35,  cool: 8,   n: 3, wait: 2 },     // シールドの回復が始まった
+  hit:        { prio: 30,  cool: 6,   n: 3, wait: 0 }      // シールドで被弾を受けた
+};
+const COMMS_PRIO_HQ = 78, COMMS_PRIO_GUERRILLA = 20;
+const IDOL_GAP = 0.6;                 // 通話と通話のあいだ（秒）。急ぎ（IDOL_URGENT_PRIO 以上）は待たない
+const IDOL_URGENT_PRIO = 60;
+const IDOL_SAME_PRIO_MIN = 1.6;       // 同じ優先度どうしは、出てからこの秒数がたてば入れ替えてよい
+const IDOL_BACK_MUL = 2;              // アーマーの倍率がこれ以上なら「背後から」（赤いダメージの数字と同じ基準）
+const IDOL_BOOST_LOW = 30, IDOL_BOOST_REARM = 60;            // ブーストの残り（%）。下回ると話し、戻るまで話さない
+const IDOL_SHIELD_LOW = 0.3, IDOL_SHIELD_REARM = 0.6;        // シールドの残り（割合）
+const IDOL_SPOT_LEAVE_M = 15;         // 索敵範囲からこれだけ離れたら「出た」とみなす（境目での繰り返しを防ぐ）
+const IDOL_SPOT_KEEP = 8;             // 索敵の報告を待てる時間（秒）
+
+const idolCalls = { events: [], queue: [], next: {}, last: {}, count: 0, shownAt: -10, freeAt: 0, spotted: [], seen: new Set(), track: null };
+
+function resetIdolCalls() {
+  Object.assign(idolCalls, { events: [], queue: [], next: {}, shownAt: -10, freeAt: 0, spotted: [], track: null });
+  idolCalls.seen.clear();
+}
+// 話さない場面: 指の癖の調整・射撃の練習（専用の言葉がある）・操作テスト
+function isIdolSilent() {
+  return gameModeState.screen !== 'PLAYING' || fingerTune.active || fireLesson.active || controlTest.active || worldFxMuted;
+}
+function noteIdolEvent(ev, vars) {
+  if (!isIdolSilent()) idolCalls.events.push({ ev, vars });
+}
+
+// 自機から見た方向（8方向）。基準はアーマーの倍率と同じ、上半身の向き
+const DIRECTION_KEYS = ['front', 'front_right', 'right', 'back_right', 'back', 'back_left', 'left', 'front_left'];
+function getDirectionKey(pos, m = mech) {
+  const dx = pos.x - m.pos.x, dz = pos.z - m.pos.z, s = Math.sin(m.yaw), c = Math.cos(m.yaw);
+  const a = Math.atan2(dx * c - dz * s, -dx * s - dz * c);   // yaw 0 の正面は -Z。0 = 正面、+ = 右
+  return DIRECTION_KEYS[(Math.round(a / (Math.PI / 4)) + 8) % 8];
+}
+function getDirectionVars(pos) {
+  return { dir: tx(`dir.${getDirectionKey(pos)}`), dist: Math.round(pos.distanceTo(mech.pos)) };
+}
+
+// 被弾（11-combat.js の damagePlayer から）。def: resolveMechDamage の返り値
+function noteIdolPlayerHit(def, sourcePos, kind) {
+  if (kind === 'crash' || !sourcePos) return;   // 壁への衝突は敵の攻撃ではない
+  const vars = getDirectionVars(sourcePos);
+  if (def.shield) { noteIdolEvent('hit', vars); return; }
+  vars.mul = def.mul.toFixed(1);
+  vars.pct = Math.ceil((mech.hp / mech.maxHp) * 100);
+  noteIdolEvent(def.mul >= IDOL_BACK_MUL ? 'back' : 'armor', vars);
+}
+// 武器の切り替え（11b-mech-commands.js の execEquip から）
+function noteIdolEquip(armKey, weaponKey) {
+  const w = WEAPONS[weaponKey];
+  noteIdolEvent('equip', { arm: tx(armKey === 'LEFT' ? 'arm.left' : 'arm.right'), weapon: w.name, cat: tx(`wcat.${weaponKey.toLowerCase()}`), range: w.maxRange });
+}
+
+// 通話を1つ出す。出せないときは wait 秒まで順番を待つ。返り値: 出したか、待たせたか
+function queueComms(item, wait = 0) {
+  const busy = commsState.remaining > 0, age = simTime - idolCalls.shownAt;
+  const ok = busy
+    ? item.prio > commsState.prio || (item.prio === commsState.prio && age >= IDOL_SAME_PRIO_MIN)
+    : item.prio >= IDOL_URGENT_PRIO || simTime >= idolCalls.freeAt;
+  if (ok) { presentComms(item); return true; }
+  if (wait > 0) {
+    if (item.ev) idolCalls.queue = idolCalls.queue.filter((q) => q.ev !== item.ev);   // 同じ場面は新しいほうだけ
+    idolCalls.queue.push({ ...item, until: simTime + wait });
+    return true;
+  }
+  return false;
+}
+function presentComms(item) {
+  if (item.ev) {
+    const D = IDOL_CALLS[item.ev], last = idolCalls.last[item.ev];
+    // 前と同じ言葉は続けない
+    const step = D.n > 1 ? 1 + (Math.imul(++idolCalls.count, 2654435761) >>> 16) % (D.n - 1) : 0;
+    const i = last === undefined ? (++idolCalls.count) % D.n : (last + step) % D.n;
+    idolCalls.last[item.ev] = i;
+    idolCalls.next[item.ev] = simTime + D.cool;
+    showComms(`call.idol_${item.ev}_${i + 1}`, 1, item.vars, 'callname.idol');
+    commsState.remaining = 1.5 + commsText.textContent.length * 0.055;   // 長い言葉ほど長く出す
+  } else {
+    showComms(item.key, item.seconds, item.vars, item.speaker);
+  }
+  commsState.prio = item.prio;
+  idolCalls.shownAt = simTime;
+  idolCalls.freeAt = simTime + commsState.remaining + IDOL_GAP;
+}
+function sayIdol(ev, vars) {
+  const D = IDOL_CALLS[ev];
+  if (simTime < (idolCalls.next[ev] ?? -1)) return false;
+  return queueComms({ ev, vars, prio: D.prio }, D.wait);
+}
+
+// 値の変化から分かる場面（ブースト・シールド・撃破）
+function trackIdolState() {
+  const m = mech, T = idolCalls.track, ratio = m.shieldMax > 0 ? m.shield / m.shieldMax : -1;
+  if (!T || T.dead !== m.isDestroyed) {
+    if (T && m.isDestroyed) { idolCalls.queue = idolCalls.queue.filter((q) => !q.ev); idolCalls.events = [{ ev: 'down' }]; }
+    idolCalls.track = { dead: m.isDestroyed, over: m.overheated, shield: m.shield, boostLow: false, shieldLow: false, regen: false };
+    return;
+  }
+  if (m.isDestroyed) return;
+  if (m.overheated && !T.over) { noteIdolEvent('boost_out'); T.boostLow = true; }
+  T.over = m.overheated;
+  if (!T.boostLow && m.boostGauge < IDOL_BOOST_LOW) { T.boostLow = true; noteIdolEvent('boost_low', { pct: Math.ceil(m.boostGauge) }); }
+  else if (T.boostLow && !m.overheated && m.boostGauge >= IDOL_BOOST_REARM) T.boostLow = false;
+  if (ratio >= 0) {
+    if (m.shield < T.shield) {
+      T.regen = false;
+      if (m.shield <= 0) { noteIdolEvent('shield_out'); T.shieldLow = true; }
+      else if (!T.shieldLow && ratio <= IDOL_SHIELD_LOW) { T.shieldLow = true; noteIdolEvent('shield_low', { pct: Math.ceil(ratio * 100) }); }
+    } else if (m.shield > T.shield && !T.regen) { T.regen = true; noteIdolEvent('regen'); }
+    if (ratio >= IDOL_SHIELD_REARM) T.shieldLow = false;
+  }
+  T.shield = m.shield;
+}
+
+// 索敵範囲に入った敵。近い時間に入った分はまとめて数える
+function trackIdolSpotted() {
+  const range = getSearchRange(mech), C = idolCalls;
+  for (const e of enemies) {
+    const d = e.pos.distanceTo(mech.pos);
+    if (!e.alive || d > range + IDOL_SPOT_LEAVE_M) C.seen.delete(e);
+    else if (d <= range && !C.seen.has(e)) { C.seen.add(e); C.spotted.push({ e, t: simTime }); }
+  }
+  if (!C.spotted.length) return;
+  C.spotted = C.spotted.filter((s) => s.e.alive && C.seen.has(s.e) && simTime - s.t <= IDOL_SPOT_KEEP);
+  if (!C.spotted.length || C.queue.length) return;
+  const near = C.spotted.reduce((a, b) => (a.e.pos.distanceTo(mech.pos) <= b.e.pos.distanceTo(mech.pos) ? a : b)).e;
+  if (sayIdol('spot', { n: C.spotted.length, ...getDirectionVars(near.pos) })) C.spotted = [];
+}
+
+// 1刻みごと（14-simulation.js。シールドの更新のあと）
+function updateIdolCalls() {
+  const C = idolCalls;
+  if (isIdolSilent()) { C.events.length = 0; C.queue.length = 0; C.track = null; return; }
+  trackIdolState();
+  if (C.events.length) {
+    const list = C.events.sort((a, b) => IDOL_CALLS[b.ev].prio - IDOL_CALLS[a.ev].prio);
+    C.events = [];
+    // 撃破されたあとは、最後の言葉のほかは話さない
+    for (const x of list) if (!mech.isDestroyed || x.ev === 'down') sayIdol(x.ev, x.vars);
+  }
+  if (C.queue.length) {
+    C.queue = C.queue.filter((q) => simTime <= q.until);
+    if (commsState.remaining <= 0 && simTime >= C.freeAt && C.queue.length) {
+      const q = C.queue.reduce((a, b) => (b.prio > a.prio ? b : a));
+      C.queue.splice(C.queue.indexOf(q), 1);
+      presentComms(q);
+    }
+  }
+  if (!mech.isDestroyed) trackIdolSpotted();
+}
 
 // ============================================================================
 // 16b-model-viewer.js
@@ -43142,6 +43456,7 @@ function openHudEditor() {
   commsHud.className = 'comms-hud';
   commsName.className = 'comms-name'; commsName.textContent = tx('hudedit.sample_name');
   commsText.textContent = tx('hudedit.sample_text');
+  syncCommsRule();
   killerInfoEl.className = 'killer-info';
   killerInfoEl.querySelector('.killer-emblem').innerHTML = pilotEmblemSvg(pilotProfile ? pilotProfile.emblem : 0);
   killerInfoEl.querySelector('.killer-pilot').textContent = 'PILOT';
@@ -43167,6 +43482,7 @@ function closeHudEditor() {
   reticleTag.className = S.tagClass; reticleTag.textContent = S.tagText;
   commsHud.className = S.commsClass;
   commsName.className = S.nameClass; commsName.replaceChildren(...S.name); commsText.replaceChildren(...S.text);
+  syncCommsRule();
   killerInfoEl.innerHTML = S.killer; killerInfoEl.className = S.killerClass;
   respawnCountEl.textContent = S.count; respawnCountEl.style.fontSize = S.countSize;
   lastHandedSide = S.hand;
@@ -44268,6 +44584,7 @@ const GAME_PARTS = [
   'js/game/15c-respawn-view.js',
   'js/game/15d-net-log.js',
   'js/game/16-app-ui.js',
+  'js/game/16j-idol-calls.js',
   'js/game/16b-model-viewer.js',
   'js/game/16g-viewer-design-model.js',
   'js/game/16i-design-weapons.js',
