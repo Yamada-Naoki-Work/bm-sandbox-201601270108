@@ -9,7 +9,7 @@
 - キーが `call.` で始まる文言は、通話テキストHUDに出ます。**最大2行**で、日本語は**1行が全角22文字以内**（半角は0.5文字）、en（将来のドイツ語も）は**1行が60文字以内**です。超えると `build.py` が止まります。
 - キーが `callname.` で始まる文言は、通話の**話者名**です（通話本文の枠の上辺・左右中央に出ます）。**1行だけ**で、1行の上限は本文と同じです。
 - **話者の色**: 話者名のキーが `callname.idol`・`callname.idol_*`（例 `callname.idol_stay`）なら I.D.O.L. として**オレンジ**、それ以外は人間として白で出ます。
-- **用語とルビ**: 台詞の ja の欄では、`docs/terms.md` の用語を `《積層型観測知性》` のように括ります。《》ごと画面に出て、ルビは表から自動で付きます。**ja の本文に「アイドル」とは書きません（ルビだけ）。**
+- **用語とルビ**: 台詞の ja の欄では、`docs/terms.md` の用語を `《積層型観測知性》` のように括ります。《》ごと画面に出て、ルビは表から自動で付きます。呼び名の「アイドル」「ファン」「カルネ」は、括らずにそのまま台詞に書けます。
 - 用語ではない言葉のルビは `[撃墜:げきつい]` と書きます（`[` `:` `]` は画面に出ません）。《》は文字数に数え（全角2文字分）、ルビの文字は本文の 0.55 倍で、本文より長くなる所はルビの幅で数えます。どれも日本語表示のときだけです。
 - 表示言語は `js/03-texts-data.js` の `BM_LANG`（既定 `ja`）で決まります。切替UIはまだありません。
 - 武器名などの数値データは `docs/weapons.md` にあります。
@@ -552,7 +552,7 @@
 | param.warn_empty | 空欄の文言は、書き出した表はビルドで止まります | An empty text will stop the build |
 | param.warn_vars | 差し込み {vars} が初期値と違います（ja と en で揃える） | Placeholders differ from the default {vars} (keep ja and en the same) |
 | param.warn_comms | 通話の文言は {lines} 行まで・1行 全角{ja}文字（en は {en} 文字）までです | Call text is up to {lines} lines, {ja} full-width chars (en {en} chars) per line |
-| param.warn_ruby | 用語の括りかルビの書き方が違います（docs/terms.md の用語だけ。I.D.O.L. の読みはルビだけ） | Wrong term brackets or ruby (see docs/terms.md) |
+| param.warn_ruby | 用語の括りかルビの書き方が違います（docs/terms.md の用語だけ） | Wrong term brackets or ruby (see docs/terms.md) |
 | param.changed_count | 変更 {n} 件 | {n} changed |
 | param.default_val | 初期値 {v} | Default {v} |
 | param.reset_item | この項目を初期値に戻す | Reset this item |

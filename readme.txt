@@ -1,3 +1,6 @@
+Ver.1.02.00312.20261224_13-10-58
+- Text rules (developer): dialogue lines may now use the everyday names for idols, fans and Carnet directly in Japanese. The formal names still need their brackets. No change to play.
+
 Ver.1.02.00311.20261224_12-14-04
 - The player mech is now the new inner frame by default. Its base stance is an exaggerated, wide, half-crouched pose, and every motion was rebuilt around it: gliding, side slides, cutbacks, braking, jumping, landing, cover, anchored fire, slashes, shooting recoil and being destroyed.
 - New motions: falling, flying forward/back/sideways, aiming up and down, staggering when hit from the front, back or side, and stepping the feet around when turning on the spot. Knees and ankles never bend past the limits of the design.

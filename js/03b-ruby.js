@@ -27,11 +27,11 @@ function parseRuby(s) {
 }
 function stripRuby(s) { return parseRuby(s).map((p) => p.t).join(''); }
 
-// 書き方の間違い（build.py の ruby_error と同じ規則）: 記号の残り・表に無い用語・括り忘れ・本文の「アイドル」
+// 書き方の間違い（build.py の ruby_error と同じ規則）: 記号の残り・表に無い用語・括り忘れ
 function hasRubyError(s, allowed) {
-  if (!allowed) return /[《》]/.test(s) || s.includes('アイドル');
+  if (!allowed) return /[《》]/.test(s);
   const rest = s.replace(RUBY_RE, '\n'), terms = [...s.matchAll(RUBY_RE)].filter((m) => m[1]).map((m) => m[1]);
-  return /[《》[\]]/.test(rest) || stripRuby(s).includes('アイドル') || terms.some((t) => !Object.hasOwn(BM_TERMS, t)) || Object.keys(BM_TERMS).some((t) => rest.includes(t));
+  return /[《》[\]]/.test(rest) || terms.some((t) => !Object.hasOwn(BM_TERMS, t)) || Object.keys(BM_TERMS).some((t) => rest.includes(t));
 }
 const isRubyKey = (key) => /^(call|callname)\./.test(key) || key === 'record.idol';
 

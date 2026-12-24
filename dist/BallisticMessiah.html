@@ -3714,7 +3714,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00311.20261224_12-14-04</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00312.20261224_13-10-58</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4239,7 +4239,7 @@ const BM_TEXTS = {
     'param.warn_lock': 'ロック開始がロック完了より遅いと、書き出した表はビルドで止まります',
     'param.warn_pipe': '「縦棒」は表に書けないため、書き出した表はビルドで止まります',
     'param.warn_range': '最小射程が最大射程より大きいと、書き出した表はビルドで止まります',
-    'param.warn_ruby': '用語の括りかルビの書き方が違います（docs/terms.md の用語だけ。I.D.O.L. の読みはルビだけ）',
+    'param.warn_ruby': '用語の括りかルビの書き方が違います（docs/terms.md の用語だけ）',
     'param.warn_vars': '差し込み {vars} が初期値と違います（ja と en で揃える）',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'バリスティック・メサイア',
@@ -5465,11 +5465,11 @@ function parseRuby(s) {
 }
 function stripRuby(s) { return parseRuby(s).map((p) => p.t).join(''); }
 
-// 書き方の間違い（build.py の ruby_error と同じ規則）: 記号の残り・表に無い用語・括り忘れ・本文の「アイドル」
+// 書き方の間違い（build.py の ruby_error と同じ規則）: 記号の残り・表に無い用語・括り忘れ
 function hasRubyError(s, allowed) {
-  if (!allowed) return /[《》]/.test(s) || s.includes('アイドル');
+  if (!allowed) return /[《》]/.test(s);
   const rest = s.replace(RUBY_RE, '\n'), terms = [...s.matchAll(RUBY_RE)].filter((m) => m[1]).map((m) => m[1]);
-  return /[《》[\]]/.test(rest) || stripRuby(s).includes('アイドル') || terms.some((t) => !Object.hasOwn(BM_TERMS, t)) || Object.keys(BM_TERMS).some((t) => rest.includes(t));
+  return /[《》[\]]/.test(rest) || terms.some((t) => !Object.hasOwn(BM_TERMS, t)) || Object.keys(BM_TERMS).some((t) => rest.includes(t));
 }
 const isRubyKey = (key) => /^(call|callname)\./.test(key) || key === 'record.idol';
 

@@ -428,7 +428,7 @@ const BM_TEXTS = {
     'param.warn_lock': 'ロック開始がロック完了より遅いと、書き出した表はビルドで止まります',
     'param.warn_pipe': '「縦棒」は表に書けないため、書き出した表はビルドで止まります',
     'param.warn_range': '最小射程が最大射程より大きいと、書き出した表はビルドで止まります',
-    'param.warn_ruby': '用語の括りかルビの書き方が違います（docs/terms.md の用語だけ。I.D.O.L. の読みはルビだけ）',
+    'param.warn_ruby': '用語の括りかルビの書き方が違います（docs/terms.md の用語だけ）',
     'param.warn_vars': '差し込み {vars} が初期値と違います（ja と en で揃える）',
     'pilot.count': '{n}/13',
     'pilot.default_mech': 'バリスティック・メサイア',

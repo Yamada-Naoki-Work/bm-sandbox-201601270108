@@ -572,7 +572,6 @@ def _ja_width(s):
 # 用語（docs/terms.md）は《用語》と括り、ルビは表から付ける。ほかの言葉のルビは [文字:よみ]（js/03b-ruby.js とそろえる）
 TERMS_MD = "docs/terms.md"
 RUBY_RE = re.compile(r"《([^《》]+?)》|\[([^\[\]:]+?):([^\[\]:]+?)\]")
-RUBY_ONLY_WORD = "アイドル"   # ja の本文には書かず、ルビだけで使う言葉
 RUBY_SCALE = 0.55            # 本文に対するルビの文字の大きさ
 
 
@@ -600,17 +599,13 @@ def is_ruby_key(key):
 def ruby_error(line, allowed):
     """用語とルビの書き方の間違いを文で返す（無ければ空）。line は1行分。"""
     if not allowed:
-        if re.search(r"[《》]", line):
-            return "《》は通話の ja 欄だけで使えます"
-        return f"本文に「{RUBY_ONLY_WORD}」とは書けません（ルビだけ）" if RUBY_ONLY_WORD in line else ""
+        return "《》は通話の ja 欄だけで使えます" if re.search(r"[《》]", line) else ""
     for m in RUBY_RE.finditer(line):
         if m[1] and m[1] not in TERMS:
             return f"《{m[1]}》が {TERMS_MD} の表にありません"
     rest = RUBY_RE.sub("\n", line)
     if re.search(r"[《》\[\]]", rest):
         return "記号の書き方が違います（《用語》か [文字:よみ]）"
-    if RUBY_ONLY_WORD in RUBY_RE.sub(lambda m: m[1] or m[2], line):
-        return f"本文に「{RUBY_ONLY_WORD}」とは書けません（ルビだけ）"
     for t in TERMS:
         if t in rest:
             return f"用語「{t}」を《》で括ってください"
