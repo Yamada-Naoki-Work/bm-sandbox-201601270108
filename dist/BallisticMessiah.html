@@ -3759,7 +3759,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00340.20261224_18-36-18</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00341.20261224_18-45-01</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4571,6 +4571,7 @@ const BM_TEXTS = {
     'viewer.e_anchor_strike': 'アンカーの打ち込み',
     'viewer.e_blast_air': '空中の爆発（ドローン）',
     'viewer.e_blast_atr': '重ライフル弾の着弾',
+    'viewer.e_blast_car': '車の小爆発',
     'viewer.e_blast_grenade': '榴弾の爆発',
     'viewer.e_blast_wreck': '機体の爆発',
     'viewer.e_crash': '障害物への激突',
@@ -5420,6 +5421,7 @@ const BM_TEXTS = {
     'viewer.e_anchor_strike': 'Anchor strike',
     'viewer.e_blast_air': 'Air blast (drone)',
     'viewer.e_blast_atr': 'Heavy rifle impact',
+    'viewer.e_blast_car': 'Car blast',
     'viewer.e_blast_grenade': 'Grenade blast',
     'viewer.e_blast_wreck': 'Mech blast',
     'viewer.e_crash': 'Crash into an obstacle',
@@ -5578,7 +5580,7 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_blade', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_frame', 'viewer.model_rival_frame', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_blade', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_ironclad', 'viewer.model_vanguard', 'viewer.model_frame', 'viewer.model_rival_frame', 'viewer.model_rival', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.clip_load', 'viewer.clip_delete', 'viewer.clip_group', 'viewer.clip_unused', 'viewer.clip_use', 'viewer.clip_loaded', 'viewer.clip_loaded_use', 'viewer.clip_bad', 'viewer.clip_save_fail', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
@@ -6097,7 +6099,10 @@ const MECH_PARAMS = {
   SHIELD_REGEN_TIME: 1.5,
   SHIELD_PULSE_RADIUS_MUL: 2,
   SHIELD_PULSE_DAMAGE: 100,
-  SHIELD_PULSE_KNOCK: 4
+  SHIELD_PULSE_KNOCK: 4,
+  CAR_BLAST_RADIUS: 3.5,
+  CAR_BLAST_DAMAGE: 60,
+  CAR_BLAST_IMPACT: 6
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -6197,6 +6202,11 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_PULSE_RADIUS_MUL', label: '割れたときのパルスの半径（シールドの当たりの半径の何倍）' },
     { key: 'SHIELD_PULSE_DAMAGE', label: 'パルスのダメージ' },
     { key: 'SHIELD_PULSE_KNOCK', label: 'パルスで吹き飛ぶ距離のめやす（m、止まっているとき）' }
+  ] },
+  { title: '車の爆発（東京ステージ）', items: [
+    { key: 'CAR_BLAST_RADIUS', label: '爆発の半径（m）' },
+    { key: 'CAR_BLAST_DAMAGE', label: 'ダメージ（範囲内は一律。シールドがあればシールドで受ける）' },
+    { key: 'CAR_BLAST_IMPACT', label: '押される速さ（m/秒。浮かない。踏ん張っている機体は動かない）' }
   ] }
 ];
   </script>
@@ -26468,7 +26478,7 @@ function buildVoxelCityArena() {
 //  - 動けない部分は obstacles（箱）、瓦礫の山と陥没の坂は voxelTerrain.heights（1m の格子の高さ）で表す。見た目もその高さから作る
 //  - 下をくぐれる障害物は passUnder: true
 //  - 遠景に折れ曲がった東京スカイツリー（buildTokyoTree）
-//  - 乗用車・街灯は壊れる小物（見た目だけ。当たり判定なし・同期なし。updateAreaProps）
+//  - 乗用車・街灯は壊れる小物（当たり判定なし・同期なし。updateAreaProps）。乗用車は壊れると小さく爆発し、周りの全ユニットに弱いダメージと衝撃（detonateCar）
 // 主な定義: TOKYO_ROAD_TYPES, TOKYO_ROADS_NS, TOKYO_BLOCKS_X, TOKYO_LOT_RULES, TOKYO_LAUNCH_POINTS, TOKYO_RAMPS, TokyoMesher, getTokyoLots, buildTokyoCityArena, resetAreaProps, updateAreaProps
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -27051,6 +27061,11 @@ function setAreaPropMatrix(p) {
   areaProps.meshes[p.kind].setMatrixAt(p.i, _apO.matrix);
   areaProps.meshes[p.kind].instanceMatrix.needsUpdate = true;
 }
+function setAreaPropColor(p, hex) {
+  const mesh = areaProps.meshes[p.kind];
+  mesh.setColorAt(p.i, _tkC.setHex(hex));
+  mesh.instanceColor.needsUpdate = true;
+}
 function addAreaProps(kind, items, M, mat, colors) {
   const src = M.mesh(mat), mesh = new THREE.InstancedMesh(src.geometry, mat, items.length);
   arenaGroup.remove(src);
@@ -27059,28 +27074,40 @@ function addAreaProps(kind, items, M, mat, colors) {
   arenaGroup.add(mesh);
   areaProps.meshes[kind] = mesh;
   items.forEach((it, i) => {
-    const p = { kind, i, x: it.x, y: it.y, z: it.z, yaw: it.yaw, r: it.r, hit: false, fall: 0, dx: 0, dz: 1 };
+    const p = { kind, i, x: it.x, y: it.y, z: it.z, yaw: it.yaw, r: it.r, hit: false, fall: 0, fuse: 0, color: colors ? colors[i % colors.length] : null, dx: 0, dz: 1 };
     areaProps.list.push(p);
-    if (colors) mesh.setColorAt(i, _tkC.setHex(colors[i % colors.length]));
+    if (colors) setAreaPropColor(p, p.color);
     setAreaPropMatrix(p);
   });
 }
 function clearAreaProps() { clearTokyoLook(); tokyoTree = null; tokyoFacadeMats = []; areaProps.list.length = 0; areaProps.meshes = {}; }
 // 試合のやり直しで元に戻す（16-app-ui.js の resetAll）
 function resetAreaProps() {
-  for (const p of areaProps.list) if (p.hit) { p.hit = false; p.fall = 0; setAreaPropMatrix(p); }
+  for (const p of areaProps.list) if (p.hit) { p.hit = false; p.fall = 0; p.fuse = 0; setAreaPropMatrix(p); if (p.color !== null) setAreaPropColor(p, p.color); }
 }
 function hitAreaProp(p, fromX, fromZ, force) {
   p.hit = true;
+  if (isCarProp(p)) p.fuse = CAR_BLAST_DELAY;
   const dx = p.x - fromX, dz = p.z - fromZ, l = Math.hypot(dx, dz) || 1;
   p.dx = dx / l; p.dz = dz / l;
   _tkP.set(p.x, p.y + 0.8, p.z);
   spawnParticles(_tkP, _tkN.set(p.dx, 0.8, p.dz), p.kind === 'lamp' ? bmHex('amber-400') : bmHex('slate-400'), p.kind === 'lamp' ? 4 : 9, 3 + force, 0.6);
 }
-// 刻みごと: 機体が触れたか、範囲爆発に入った小物を壊す（見た目だけ。勝敗に関わる値は変えない）
+// 乗用車の小爆発。数値は docs/mech-params.md の「車の爆発」。壊した本人も巻き込む。対人VS の HP はほかの爆発と同じくホストが決める
+const CAR_BLAST_DELAY = 0.12;                 // 壊れてから爆発まで（秒）。並んだ車は順に誘爆する
+const TOKYO_CAR_BURNT = 0x1c1a19;             // 焼けた車体の色
+function isCarProp(p) { return p.kind === 'car' || p.kind === 'van'; }
+function detonateCar(p) {
+  const center = new THREE.Vector3(p.x, p.y + 0.8, p.z), R = MECH_PARAMS.CAR_BLAST_RADIUS;
+  setAreaPropColor(p, TOKYO_CAR_BURNT);
+  spawnAreaExplosion(center, R, { accentHex: bmHex('amber-400') });
+  applyBlastToUnits(center, R, MECH_PARAMS.CAR_BLAST_DAMAGE, MECH_PARAMS.CAR_BLAST_IMPACT, null, false);
+}
+// 刻みごと: 機体が触れたか、範囲爆発に入った小物を壊す
 function updateAreaProps(dt) {
   if (!areaProps.list.length) return;
   for (const p of areaProps.list) {
+    if (p.fuse > 0) { p.fuse -= dt; if (p.fuse <= 0) { p.fuse = 0; detonateCar(p); } }
     if (p.hit) { if (p.fall < 1) { p.fall = Math.min(1, p.fall + dt * (p.kind === 'lamp' ? 1.2 + p.fall * 5 : 9)); setAreaPropMatrix(p); } continue; }
     const touch = (pos) => Math.abs(pos.y - p.y) < 1.6 && Math.hypot(pos.x - p.x, pos.z - p.z) < p.r + MECH_RADIUS * 0.6;
     if (!mech.isDestroyed && touch(mech.pos)) { hitAreaProp(p, mech.pos.x, mech.pos.z, 2); continue; }
@@ -35883,7 +35910,7 @@ function execEquip(m, cmd) {
 //   範囲内の機体が撃破されれば、その機体も 2 秒後に爆発する（誘爆）。吹き飛んだ残骸が別の機体のそばで爆発すれば連鎖する。
 //
 // 爆発の時刻・範囲・ダメージ・残骸の動きは固定ステップの中で決まる（全端末で同じ結果になる）。火花や砂煙は見た目だけ（fxRandom）。
-// 主な定義: BLAST_LIFT_BASE, BLAST_LIFT_RATIO, BLAST_LIFT_MAX, applyBlastLift, RESPAWN_DROP_HEIGHT, DROP_CONTROL_HEIGHT, updateDropControl, playerAsTarget, applyDamageToTarget, WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
+// 主な定義: BLAST_LIFT_BASE, BLAST_LIFT_RATIO, BLAST_LIFT_MAX, applyBlastLift, RESPAWN_DROP_HEIGHT, DROP_CONTROL_HEIGHT, updateDropControl, playerAsTarget, applyDamageToTarget, WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck, applyBlastToUnits
 // ============================================================================
 'use strict';
 
@@ -36121,6 +36148,11 @@ function detonateWreck(blast) {
   // ---- 見た目（ゲーム共通の範囲爆発。地面に届けば砂煙も出る）----
   spawnAreaExplosion(center, radius, { accentHex: bmHex('amber-400') });
 
+  applyBlastToUnits(center, radius, damage, impact, source);
+}
+
+// 爆発の範囲に入った全ユニットに一律のダメージと水平の衝撃（残骸の爆発・車の小爆発）。source: 対象から外すユニット、lift: 宙に浮かせるか
+function applyBlastToUnits(center, radius, damage, impact, source = null, lift = true) {
   // ---- ダメージ（爆発の球と、相手の被弾コリジョンの球が重なれば当たり） ----
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
@@ -36130,7 +36162,7 @@ function detonateWreck(blast) {
     const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
     if (dir.lengthSq() > 1e-6) dir.normalize();
     damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir, 'blast');
-    applyBlastLift(e, impact);
+    if (lift) applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
     const core = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
@@ -36138,7 +36170,7 @@ function detonateWreck(blast) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
       damagePlayer(damage, center, impact, dir, null, 'blast');
-      applyBlastLift(playerAsTarget, impact);
+      if (lift) applyBlastLift(playerAsTarget, impact);
     }
   }
 }
@@ -45100,6 +45132,7 @@ const VIEWER_EFFECTS = [
   { key: 'BLAST_ATR', group: 'blast', dur: 1.9, size: 15, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ATR_BLAST_RADIUS, () => WEAPONS.ATR.color)]] },
   { key: 'BLAST_GRENADE', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(0.6, () => ENEMY_GRENADE_SPEC.blastRadius, () => bmHex('red-500'))]] },
   { key: 'BLAST_WRECK', group: 'blast', dur: 1.9, size: 16, focus: [0, 2.5], at: [[0.1, vfBlast(MESSIAH_CORE_Y, () => getWreckBlastRadius(MECH_BOUND_RADIUS.FRAME * MESSIAH_SIZE), () => bmHex('amber-400'))]] },
+  { key: 'BLAST_CAR', group: 'blast', dur: 1.2, size: 9, focus: [0, 1.6], at: [[0.1, vfBlast(0.8, () => MECH_PARAMS.CAR_BLAST_RADIUS, () => bmHex('amber-400'))]] },
   { key: 'BLAST_AIR', group: 'blast', dur: 1.2, size: 16, focus: [0, 7], at: [[0.1, vfBlast(8, () => getWreckBlastRadius(DRONE_BOUND_RADIUS), () => bmHex('amber-400'))]] },
   { key: 'DESTROY', group: 'blast', dur: WRECK_EXPLODE_DELAY + 1.9, size: 13, focus: [0, 2.2], motion: 'WRECK_R',
     each: (t) => { const m = viewerFx.m; if (t < WRECK_EXPLODE_DELAY) { m.wreckTimer = WRECK_EXPLODE_DELAY - t; emitWreckSparks(m, SIM_DT); } },

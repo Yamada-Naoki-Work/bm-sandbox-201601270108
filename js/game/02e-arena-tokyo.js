@@ -8,7 +8,7 @@
 //  - 動けない部分は obstacles（箱）、瓦礫の山と陥没の坂は voxelTerrain.heights（1m の格子の高さ）で表す。見た目もその高さから作る
 //  - 下をくぐれる障害物は passUnder: true
 //  - 遠景に折れ曲がった東京スカイツリー（buildTokyoTree）
-//  - 乗用車・街灯は壊れる小物（見た目だけ。当たり判定なし・同期なし。updateAreaProps）
+//  - 乗用車・街灯は壊れる小物（当たり判定なし・同期なし。updateAreaProps）。乗用車は壊れると小さく爆発し、周りの全ユニットに弱いダメージと衝撃（detonateCar）
 // 主な定義: TOKYO_ROAD_TYPES, TOKYO_ROADS_NS, TOKYO_BLOCKS_X, TOKYO_LOT_RULES, TOKYO_LAUNCH_POINTS, TOKYO_RAMPS, TokyoMesher, getTokyoLots, buildTokyoCityArena, resetAreaProps, updateAreaProps
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -591,6 +591,11 @@ function setAreaPropMatrix(p) {
   areaProps.meshes[p.kind].setMatrixAt(p.i, _apO.matrix);
   areaProps.meshes[p.kind].instanceMatrix.needsUpdate = true;
 }
+function setAreaPropColor(p, hex) {
+  const mesh = areaProps.meshes[p.kind];
+  mesh.setColorAt(p.i, _tkC.setHex(hex));
+  mesh.instanceColor.needsUpdate = true;
+}
 function addAreaProps(kind, items, M, mat, colors) {
   const src = M.mesh(mat), mesh = new THREE.InstancedMesh(src.geometry, mat, items.length);
   arenaGroup.remove(src);
@@ -599,28 +604,40 @@ function addAreaProps(kind, items, M, mat, colors) {
   arenaGroup.add(mesh);
   areaProps.meshes[kind] = mesh;
   items.forEach((it, i) => {
-    const p = { kind, i, x: it.x, y: it.y, z: it.z, yaw: it.yaw, r: it.r, hit: false, fall: 0, dx: 0, dz: 1 };
+    const p = { kind, i, x: it.x, y: it.y, z: it.z, yaw: it.yaw, r: it.r, hit: false, fall: 0, fuse: 0, color: colors ? colors[i % colors.length] : null, dx: 0, dz: 1 };
     areaProps.list.push(p);
-    if (colors) mesh.setColorAt(i, _tkC.setHex(colors[i % colors.length]));
+    if (colors) setAreaPropColor(p, p.color);
     setAreaPropMatrix(p);
   });
 }
 function clearAreaProps() { clearTokyoLook(); tokyoTree = null; tokyoFacadeMats = []; areaProps.list.length = 0; areaProps.meshes = {}; }
 // 試合のやり直しで元に戻す（16-app-ui.js の resetAll）
 function resetAreaProps() {
-  for (const p of areaProps.list) if (p.hit) { p.hit = false; p.fall = 0; setAreaPropMatrix(p); }
+  for (const p of areaProps.list) if (p.hit) { p.hit = false; p.fall = 0; p.fuse = 0; setAreaPropMatrix(p); if (p.color !== null) setAreaPropColor(p, p.color); }
 }
 function hitAreaProp(p, fromX, fromZ, force) {
   p.hit = true;
+  if (isCarProp(p)) p.fuse = CAR_BLAST_DELAY;
   const dx = p.x - fromX, dz = p.z - fromZ, l = Math.hypot(dx, dz) || 1;
   p.dx = dx / l; p.dz = dz / l;
   _tkP.set(p.x, p.y + 0.8, p.z);
   spawnParticles(_tkP, _tkN.set(p.dx, 0.8, p.dz), p.kind === 'lamp' ? bmHex('amber-400') : bmHex('slate-400'), p.kind === 'lamp' ? 4 : 9, 3 + force, 0.6);
 }
-// 刻みごと: 機体が触れたか、範囲爆発に入った小物を壊す（見た目だけ。勝敗に関わる値は変えない）
+// 乗用車の小爆発。数値は docs/mech-params.md の「車の爆発」。壊した本人も巻き込む。対人VS の HP はほかの爆発と同じくホストが決める
+const CAR_BLAST_DELAY = 0.12;                 // 壊れてから爆発まで（秒）。並んだ車は順に誘爆する
+const TOKYO_CAR_BURNT = 0x1c1a19;             // 焼けた車体の色
+function isCarProp(p) { return p.kind === 'car' || p.kind === 'van'; }
+function detonateCar(p) {
+  const center = new THREE.Vector3(p.x, p.y + 0.8, p.z), R = MECH_PARAMS.CAR_BLAST_RADIUS;
+  setAreaPropColor(p, TOKYO_CAR_BURNT);
+  spawnAreaExplosion(center, R, { accentHex: bmHex('amber-400') });
+  applyBlastToUnits(center, R, MECH_PARAMS.CAR_BLAST_DAMAGE, MECH_PARAMS.CAR_BLAST_IMPACT, null, false);
+}
+// 刻みごと: 機体が触れたか、範囲爆発に入った小物を壊す
 function updateAreaProps(dt) {
   if (!areaProps.list.length) return;
   for (const p of areaProps.list) {
+    if (p.fuse > 0) { p.fuse -= dt; if (p.fuse <= 0) { p.fuse = 0; detonateCar(p); } }
     if (p.hit) { if (p.fall < 1) { p.fall = Math.min(1, p.fall + dt * (p.kind === 'lamp' ? 1.2 + p.fall * 5 : 9)); setAreaPropMatrix(p); } continue; }
     const touch = (pos) => Math.abs(pos.y - p.y) < 1.6 && Math.hypot(pos.x - p.x, pos.z - p.z) < p.r + MECH_RADIUS * 0.6;
     if (!mech.isDestroyed && touch(mech.pos)) { hitAreaProp(p, mech.pos.x, mech.pos.z, 2); continue; }

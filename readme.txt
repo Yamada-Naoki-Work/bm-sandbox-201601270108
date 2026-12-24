@@ -1,3 +1,9 @@
+Ver.1.02.00341.20261224_18-45-01
+- Tokyo stage: cars and vans now blow up in a small explosion when they are destroyed (touched by a mech, or caught in another blast).
+- The blast has a 3.5 m radius and deals 60 damage with a light push to every unit in range, including the one that broke the car. Units are not thrown into the air.
+- Cars next to each other can set each other off. Burnt cars turn dark and are restored when the match restarts.
+- New parameters: CAR_BLAST_RADIUS, CAR_BLAST_DAMAGE, CAR_BLAST_IMPACT (docs/mech-params.md). The effect viewer has a new entry, "Car blast".
+
 Ver.1.02.00340.20261224_18-36-18
 - New weapon: PB-06 pile bunker for the left arm (a sixth weapon; the plasma blade stays). Lock on within 8 m and tap: the mech steps in, thrusts its arm, and the pile fires 0.2 s later for 700 damage with a strong knockback, ignoring shields like the blade. Reload is 2.6 s. All numbers are provisional.
 - The weapon swap menu now has four slots on the left side.

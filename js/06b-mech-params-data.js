@@ -73,7 +73,10 @@ const MECH_PARAMS = {
   SHIELD_REGEN_TIME: 1.5,
   SHIELD_PULSE_RADIUS_MUL: 2,
   SHIELD_PULSE_DAMAGE: 100,
-  SHIELD_PULSE_KNOCK: 4
+  SHIELD_PULSE_KNOCK: 4,
+  CAR_BLAST_RADIUS: 3.5,
+  CAR_BLAST_DAMAGE: 60,
+  CAR_BLAST_IMPACT: 6
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -173,5 +176,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_PULSE_RADIUS_MUL', label: '割れたときのパルスの半径（シールドの当たりの半径の何倍）' },
     { key: 'SHIELD_PULSE_DAMAGE', label: 'パルスのダメージ' },
     { key: 'SHIELD_PULSE_KNOCK', label: 'パルスで吹き飛ぶ距離のめやす（m、止まっているとき）' }
+  ] },
+  { title: '車の爆発（東京ステージ）', items: [
+    { key: 'CAR_BLAST_RADIUS', label: '爆発の半径（m）' },
+    { key: 'CAR_BLAST_DAMAGE', label: 'ダメージ（範囲内は一律。シールドがあればシールドで受ける）' },
+    { key: 'CAR_BLAST_IMPACT', label: '押される速さ（m/秒。浮かない。踏ん張っている機体は動かない）' }
   ] }
 ];

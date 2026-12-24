@@ -12,7 +12,7 @@
 //   範囲内の機体が撃破されれば、その機体も 2 秒後に爆発する（誘爆）。吹き飛んだ残骸が別の機体のそばで爆発すれば連鎖する。
 //
 // 爆発の時刻・範囲・ダメージ・残骸の動きは固定ステップの中で決まる（全端末で同じ結果になる）。火花や砂煙は見た目だけ（fxRandom）。
-// 主な定義: BLAST_LIFT_BASE, BLAST_LIFT_RATIO, BLAST_LIFT_MAX, applyBlastLift, RESPAWN_DROP_HEIGHT, DROP_CONTROL_HEIGHT, updateDropControl, playerAsTarget, applyDamageToTarget, WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck
+// 主な定義: BLAST_LIFT_BASE, BLAST_LIFT_RATIO, BLAST_LIFT_MAX, applyBlastLift, RESPAWN_DROP_HEIGHT, DROP_CONTROL_HEIGHT, updateDropControl, playerAsTarget, applyDamageToTarget, WRECK_EXPLODE_DELAY, WRECK_BLAST_RADIUS_SCALE, WRECK_BLAST_MIN_DAMAGE, WRECK_BLAST_DAMAGE_PER_DIAMETER, WRECK_BLAST_IMPACT_PER_DAMAGE, WRECK_GROUND_DRAG, WRECK_AIR_DRAG, getWreckBlastRadius, getWreckBlastDamage, startWreck, updateWrecks, detonateWreck, applyBlastToUnits
 // ============================================================================
 'use strict';
 
@@ -250,6 +250,11 @@ function detonateWreck(blast) {
   // ---- 見た目（ゲーム共通の範囲爆発。地面に届けば砂煙も出る）----
   spawnAreaExplosion(center, radius, { accentHex: bmHex('amber-400') });
 
+  applyBlastToUnits(center, radius, damage, impact, source);
+}
+
+// 爆発の範囲に入った全ユニットに一律のダメージと水平の衝撃（残骸の爆発・車の小爆発）。source: 対象から外すユニット、lift: 宙に浮かせるか
+function applyBlastToUnits(center, radius, damage, impact, source = null, lift = true) {
   // ---- ダメージ（爆発の球と、相手の被弾コリジョンの球が重なれば当たり） ----
   for (let i = 0; i < enemies.length; i++) {
     const e = enemies[i];
@@ -259,7 +264,7 @@ function detonateWreck(blast) {
     const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
     if (dir.lengthSq() > 1e-6) dir.normalize();
     damageEnemy(e, damage, core, bmHex('orange-500'), impact, dir, 'blast');
-    applyBlastLift(e, impact);
+    if (lift) applyBlastLift(e, impact);
   }
   if (mech !== source && !mech.isDestroyed) {
     const core = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
@@ -267,7 +272,7 @@ function detonateWreck(blast) {
       const dir = new THREE.Vector3(core.x - center.x, 0, core.z - center.z);
       if (dir.lengthSq() > 1e-6) dir.normalize();
       damagePlayer(damage, center, impact, dir, null, 'blast');
-      applyBlastLift(playerAsTarget, impact);
+      if (lift) applyBlastLift(playerAsTarget, impact);
     }
   }
 }

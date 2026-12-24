@@ -4764,6 +4764,41 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
+  if (want('81')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}, render = renderer.render; renderer.render = () => {};
+      startMode('DUEL', { seed: 9 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const car = (x, z) => areaProps.list.find((p) => p.x === x && p.z === z);
+      const put = (m, x, z) => { m.pos.set(x, getGroundHeightAt(x, z), z); m.vel.set(0, 0, 0); m.dropLocked = false; m.catapultSkid = false; m.isGrounded = true; };
+      const life = (m, hp) => m.shield + hp;
+      const run = (prep, n = 40) => {
+        resetAreaProps(); for (const u of enemies) if (!u.mech) u.pos.set(-230, u.pos.y, 0);
+        put(mech, 2.1, 160); put(e.mech, 0, -60); prep(); mech.shield = mech.shieldMax; e.mech.shield = e.mech.shieldMax;
+        const a = life(mech, mech.hp), b = life(e.mech, e.hp), n0 = areaExplosions.length; let blasts = 0, up = 0, v = 0; const y0 = mech.pos.y;
+        const o = spawnAreaExplosion; spawnAreaExplosion = (...q) => { blasts++; o(...q); };
+        for (let i = 0; i < n; i++) { __step(1); v = Math.max(v, Math.hypot(mech.vel.x, mech.vel.z)); up = Math.max(up, mech.pos.y - y0); }
+        spawnAreaExplosion = o;
+        return { me: a - life(mech, mech.hp), foe: b - life(e.mech, e.hp), blasts, v: +v.toFixed(1), up: +up.toFixed(2) };
+      };
+      out.touch = run(() => put(mech, 2.1, 210.2));                                                       // 触れて壊す＝自分も巻き込まれる
+      const c = car(2.1, 208), col = new THREE.Color(); areaProps.meshes.car.getColorAt(c.i, col); out.burnt = col.r < 0.2 && c.hit;
+      out.again = run(() => { c.hit = true; put(mech, 2.1, 210.2); });                                     // 壊れた車はもう爆発しない
+      out.both = run(() => { put(mech, 2.1, 210.2); put(e.mech, 5.4, 205); });                             // 範囲内の相手にも
+      out.far = run(() => { put(mech, 2.1, 201.5); hitAreaProp(c, 2.1, 201, 2); });                          // 範囲の外（6.5m）には届かない
+      out.near = run(() => { put(mech, 2.1, 203.2); hitAreaProp(c, 2.1, 201, 2); });                        // 触れなくても 4.8m なら当たる
+      out.blast = run(() => { put(mech, 2.1, 190); spawnAreaExplosion(new THREE.Vector3(2.1, 1, 213), 5, {}); }); // ほかの範囲爆発で誘爆
+      out.lamp = run(() => { const l = areaProps.list.find((p) => p.kind === 'lamp'); hitAreaProp(l, l.x + 1, l.z, 2); });
+      resetAreaProps(); areaProps.meshes.car.getColorAt(c.i, col); out.reset = !c.hit && !c.fuse && Math.abs(col.getHex() - c.color) < 2;
+      renderer.render = render; return out;
+    }).catch((e) => ({ err: String(e) }));
+    check('車の爆発: 壊すと1回だけ爆発し、範囲内の全ユニットに 60 ダメージと弱い衝撃（浮かない）。範囲の外には届かない', !r.err && r.touch.me === 60 && r.touch.blasts === 1 && r.touch.v > 3 && r.touch.v < 8 && r.touch.up < 0.5 && r.again.blasts === 0 && r.again.me === 0 && r.both.me === 60 && r.both.foe === 60 && r.far.blasts === 1 && r.far.me === 0 && r.near.me === 60, r);
+    check('車の爆発: ほかの範囲爆発で誘爆、街灯は爆発しない、焼けた色はやり直しで戻る。ページ例外なし', !r.err && r.blast.blasts === 1 && r.blast.me === 0 && r.lamp.blasts === 0 && r.burnt && r.reset && errors.length === 0, [r, errors]);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

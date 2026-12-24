@@ -737,6 +737,7 @@
 | viewer.e_blast_atr | 重ライフル弾の着弾 | Heavy rifle impact |
 | viewer.e_blast_grenade | 榴弾の爆発 | Grenade blast |
 | viewer.e_blast_wreck | 機体の爆発 | Mech blast |
+| viewer.e_blast_car | 車の小爆発 | Car blast |
 | viewer.e_blast_air | 空中の爆発（ドローン） | Air blast (drone) |
 | viewer.e_destroy | 撃破から爆発まで | Destroyed to blast |
 | viewer.e_shot_ar | アサルトライフル | Assault rifle |
