@@ -516,7 +516,9 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
     opacity: 0.24,
     lineWidth: 1.3
   });
-  appendVaporTrailPoint(trail, startPos, true);
+  const shown = getGrenadeShownOffset(mech, startPos);   // 迫撃砲（05m）: 見た目だけ砲口から出す
+  if (shown) updateTracerMesh(mesh, startPos.clone().add(shown), null);
+  appendVaporTrailPoint(trail, shown ? mesh.position : startPos, true);
 
   if (isCoverActive(mech)) mech.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;   // カバー中は撃つ瞬間だけ立ち上がる
   // 対人VS: 投げた瞬間の出発点と着弾点を相手の端末へ送る（相手の端末はこれで同じ榴弾を投げ、着弾の時刻を合わせる）
@@ -536,8 +538,10 @@ function spawnPlayerGrenade(weapon, target, shooter = mech) {
     flightTime,
     mesh,
     marker,
-    trail
+    trail,
+    shown
   });
+  noteMortarShot(mech);
 
   playMechSound('shotGR', mech);
   showActionFeedback(tx('fb.grenade_throw', { r: ENEMY_GRENADE_SPEC.blastRadius.toFixed(1) }), weapon.cssColor);
@@ -557,7 +561,9 @@ function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
   scene.add(mesh);
   const marker = createGrenadeDangerMarker(gx, gz);
   const trail = createVaporTrail({ maxPoints: 52, minRecordDist: 0.24, lifetime: 1.15, color: bmHex('orange-300'), opacity: 0.24, lineWidth: 1.3 });
-  appendVaporTrailPoint(trail, startPos, true);
+  const shown = getGrenadeShownOffset(shooter, startPos);   // 迫撃砲（05m）: 見た目だけ砲口から出す
+  if (shown) updateTracerMesh(mesh, startPos.clone().add(shown), null);
+  appendVaporTrailPoint(trail, shown ? mesh.position : startPos, true);
   if (isCoverActive(shooter)) shooter.coverPopTimer = MECH_PARAMS.COVER_POP_TIME;
   activeGrenades.push({
     isPlayerGrenade: false,
@@ -575,8 +581,10 @@ function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
     flightTime: ENEMY_GRENADE_SPEC.flightTime,
     mesh,
     marker,
-    trail
+    trail,
+    shown
   });
+  noteMortarShot(shooter);
   playMechSound('shotGR', startPos.clone());
 }
 
@@ -610,6 +618,7 @@ function updateGrenades(dt) {
     _grenadeDirTmp.set(px - g.lastPos.x, py - g.lastPos.y, pz - g.lastPos.z);
     g.lastPos.set(px, py, pz);
     updateTracerMesh(g.mesh, g.hitObstacle ? g.impactPos : g.lastPos, g.hitObstacle ? null : _grenadeDirTmp);
+    if (g.shown && !g.hitObstacle) g.mesh.position.addScaledVector(g.shown, 1 - t);
     if (g.trail) {
       appendVaporTrailPoint(g.trail, g.mesh.position, true);
     }

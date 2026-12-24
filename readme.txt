@@ -1,3 +1,10 @@
+Ver.1.02.00371.20261224_23-27-12
+- GM-08 grenade launcher (GR): added its own model, a mortar on the left back mount of the player, the rival and the versus opponent (both frames).
+  - Folded upright on the back until selected. Selecting it tilts the tube forward, extends it and loads a finned shell from the open magazine: a claw carries the shell over the muzzle and drops it in. It reloads the same way between shots, and the four-shell magazine refills when empty.
+  - The tube points along the real launch angle of the grenade. Firing recoils the tube with a muzzle flash; the grenade and aim line are drawn from the muzzle.
+  - Weapon stats, arc, actual launch origin and hit detection are unchanged.
+- Model viewer: added "Weapon GM-08 (Mortar)" with a deploy / load / fire / stow motion.
+
 Ver.1.02.00370.20261224_23-12-45
 - Fixed: feet of the new-frame mechs (Frame and Hraesvelgr, player and opponent) now stand properly on the ground. While braking, the front foot rested on its heel with the toes up; during boosts, slides and landings a foot could tilt or sink into the floor.
 - A foot on the ground now always keeps its sole flat (or the toes flat when the heel is raised), and no part of it goes below the floor.

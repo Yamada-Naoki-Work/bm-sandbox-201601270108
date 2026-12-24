@@ -81,6 +81,7 @@ js/game/05d-frame-solver.js 新しい機体の姿勢の計算（腰・足・腕�
 js/game/05h-weapon-ar.js    武器 M-42 の形のデータ（造形のスクリプト pack_ar.py が書き出したもの。手で直さない）
 js/game/05h-weapon-bl.js    プラズマブレードの形のデータ（pack_bl.py が書き出したもの。手で直さない）
 js/game/05h-weapon-atr.js   対戦車重ライフル ATR-99 の形のデータ（pack_at.py が書き出したもの。手で直さない）
+js/game/05h-weapon-gr.js    迫撃砲 GM-08 の形のデータ（pack_gr.py が書き出したもの。手で直さない）
 js/game/05h-weapon-pb.js    パイルバンカーの形のデータ（pb01.py が書き出したもの。手で直さない）
 js/game/05h-weapon-sg.js    ショットガン SG-12 の形のデータ（sg01.py が書き出したもの。手で直さない）
 js/game/05i-weapon-models.js 腕の武器のモデル（色・付ける位置・反動。武器を足すときは DESIGN_WEAPONS）
@@ -114,6 +115,7 @@ js/game/16p-comms-glow.js   通話の文字の光彩を、後ろの景色の明�
 js/game/16j-idol-calls.js   機体の状況に応じた相棒（シオン）の通話（場面・優先度・間隔。言葉は docs/texts.md の call.idol_*）
 js/game/16k-mech-sounds.js  機体の動きの音と環境音を、いつ・どの強さで鳴らすか（MECH_SOUND・ENV_SOUND）
 js/game/05l-back-weapon.js  背部の武器 ATR-99（畳む・開く・砲身の伸び・後退・薬莢。05j の後に読み込む）
+js/game/05m-mortar.js       左の背部の迫撃砲 GM-08（GR）の動き（畳む・装填・発射。05l の後に読み込む）
 js/game/05k-mech-paint.js   機体カラーを自機・対人VS の相手・腕の武器に塗る（05g の後に読み込む）
 js/game/16l-paint-editor.js 機体カラーの画面（ビューワーの場面を借りる。16d の後に読み込む）
 js/game/16m-bgm.js          マップごとの BGM（BGM_TRACKS。曲は assets/bgm/、作り方は tools/bgm/）

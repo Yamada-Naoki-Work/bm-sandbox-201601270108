@@ -21,7 +21,8 @@ function buildDesignWeaponRig(model) {
     gun.position.set(0, 1.4, 0);
     root.userData.tip = [0, 2, 0]; gun.userData.tip = [0, 0, -1];
     gun.add(back.gimbal); root.add(gun); scene.add(root);
-    setBackWeaponPose(back, 1, 0, 9);
+    if (back.mortar) { gun.position.y = 1.0; back.gimbal.rotation.x = MORTAR_IDLE_PITCH / 57.29578; addMortarLegs(back, gun, [[0.13, -0.19, -0.05], [-0.13, -0.19, -0.05]]); setMortarPose(back, 1, 0, 0, 1, 9); }
+    else setBackWeaponPose(back, 1, 0, 9);
     return { root, gun, back, jointNames: ['root', 'weapon'] };
   }
   const mesh = buildDesignWeapon(model.weapon);
@@ -36,7 +37,7 @@ function buildDesignWeaponRig(model) {
   return { root, gun, mesh, jointNames: ['root', 'weapon'] };
 }
 function getDesignWeaponMotions() {
-  if (modelViewer.model && BACK_WEAPONS[modelViewer.model.weapon]) return [{ key: 'W_STILL', dur: 1.0 }, { key: 'W_DEPLOY', dur: 5.0, deploy: true }];
+  if (modelViewer.model && BACK_WEAPONS[modelViewer.model.weapon]) return [{ key: 'W_STILL', dur: 1.0 }, BACK_WEAPONS[modelViewer.model.weapon].mortar ? { key: 'W_MORTAR', dur: 6.0, deploy: true } : { key: 'W_DEPLOY', dur: 5.0, deploy: true }];
   const pile = modelViewer.model && modelViewer.model.weapon === 'PB';
   if (modelViewer.model && WEAPON_IS_BLADE(modelViewer.model.weapon)) return [{ key: 'W_STILL', dur: 1.0 }, { key: 'W_BLADE', dur: 2.0, blade: 0.3 }];
   return [{ key: 'W_STILL', dur: 1.0 }, pile ? { key: 'W_PILE', dur: 1.6, pile: 0.45 } : { key: modelViewer.model && modelViewer.model.weapon === 'SG' ? 'W_SHOT' : 'W_FIRE', dur: 1.0, fire: true }];
@@ -47,6 +48,13 @@ function bakeDesignWeaponClip() {
   if (V.rig.back) {      // 開く → 砲身を伸ばす → 撃つ → 縮める → 畳む
     for (let i = 0, n = Math.round(V.motion.dur * VIEWER_FPS); i < n; i++) {
       const t = i / VIEWER_FPS, st = THREE.MathUtils.smoothstep, on = V.motion.deploy;
+      if (V.rig.back.mortar) {      // 起こす → 込める → 撃つ → 畳む
+        const o = on ? THREE.MathUtils.clamp((t - 0.3) / BACK_WEAPON_OPEN, 0, 1) * (1 - THREE.MathUtils.clamp((t - 4.9) / BACK_WEAPON_OPEN, 0, 1)) : 1, L = on ? THREE.MathUtils.clamp((t - 1.1) / MORTAR_LOAD, 0, 1) : 0;
+        V.rig.back.gimbal.rotation.x = (85 + (MORTAR_IDLE_PITCH - 85) * st(o, 0, 0.8)) / 57.29578;
+        setMortarPose(V.rig.back, o, L < 1 ? L : 0, L < 1 ? 0 : 1, 1, on && t >= 3.7 ? t - 3.7 : 9);
+        frames.push(captureViewerFrame());
+        continue;
+      }
       setBackWeaponPose(V.rig.back, on ? THREE.MathUtils.clamp((t - 0.3) / BACK_WEAPON_OPEN, 0, 1) * (1 - THREE.MathUtils.clamp((t - 4.1) / BACK_WEAPON_OPEN, 0, 1)) : 1, on ? st(t, 1.1, 2.0) - st(t, 3.2, 4.1) : 0, on && t >= 2.2 ? t - 2.2 : 9);
       frames.push(captureViewerFrame());
     }

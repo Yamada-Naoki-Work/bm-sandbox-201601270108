@@ -1,6 +1,6 @@
 // ============================================================================
 // 05l-back-weapon.js
-// 背部の武器のモデル（ATR-99 対戦車重ライフル）。右の背部マウントに付く（見た目だけ。武器の数値と弾の出る位置は変えない）
+// 背部の武器のモデルの共通部分と、ATR-99 対戦車重ライフル（右の背部マウント）の動き。左の背部の迫撃砲 GR は 05m-mortar.js（見た目だけ。武器の数値と弾の出る位置は変えない）
 //  - 選んでいないあいだは、背中に畳んで見せておく。選ぶと 起こす → 砲身を前へ倒し砲尾を伸ばす の順に開き、持ち替えると逆に畳む
 //  - 照準合わせの進みに合わせて砲身が前へ伸び、終わると伸びきる。撃つと砲尾と砲身が後ろへ下がり、砲塔の上のふたから薬莢が飛び出す
 //  - 砲塔は、体が前かがみでも水平を保つ。目標が上下にいるときだけ、砲塔ごと傾ける（BACK_WEAPON_PITCH まで）
@@ -12,7 +12,10 @@
 // ============================================================================
 'use strict';
 
-const BACK_WEAPONS = { ATR: { file: 'weapon-atr', label: () => tx('viewer.model_weapon_atr') } };
+const BACK_WEAPONS = {
+  ATR: { file: 'weapon-atr', label: () => tx('viewer.model_weapon_atr') },
+  GR: { file: 'weapon-gr', mortar: true, label: () => tx('viewer.model_weapon_gr') }      // 左の背部の迫撃砲。動きは 05m-mortar.js
+};
 const BACK_WEAPON_OPEN = 0.75;               // 開く・畳むのにかかる時間（秒）
 const BACK_WEAPON_STOW = 1.1;                // 照準が外れたとき、伸びた砲身が縮みきるまでの時間（秒）
 const BACK_WEAPON_PITCH = [-16, 28];         // 砲塔を傾ける範囲（度。上が+）
@@ -47,6 +50,7 @@ function setBackPartSphere(q) {
 
 // 部品を組み立てる。戻り値の gimbal は、砲塔から先（開くと水平になる）
 function buildBackWeapon(key) {
+  if (BACK_WEAPONS[key].mortar) return buildMortar(key);
   const { meta } = window.BM_MODEL_FILES[BACK_WEAPONS[key].file], G = getBackWeaponGeometry(key).userData.parts, mat = getDesignWeaponMaterial();
   const glow = new THREE.MeshBasicMaterial({ color: bmHex('orange-500') }), meshes = {};
   const part = (n, parent, lit) => {
@@ -81,7 +85,7 @@ function setBackWeaponPose(W, open, ext, shot) {
   W.glow.color.setHex(bmHex('orange-500')).multiplyScalar(lv).lerp(_bk.c.setHex(bmHex('white')), Math.min(1, hot * 0.9));
 }
 
-// 右の背部に付ける。支柱は体に固定。bone: 胸の関節。style: 機体の名前（支柱の形が違う）
+// 背部に付ける（左右は形のデータの支柱と pivot で決まる）。支柱は体に固定。bone: 胸の関節。style: 機体の名前（支柱の形が違う）
 function attachBackWeapon(key, bone, style) {
   const W = buildBackWeapon(key), G = getBackWeaponGeometry(key).userData.parts, n = style === 'HRAESVELGR' ? 'pyH' : 'pyF';
   W.bone = bone; W.fold = new THREE.Quaternion(...W.meta.fold);
@@ -89,7 +93,8 @@ function attachBackWeapon(key, bone, style) {
   W.mount.name = W.gimbal.name + '_mount'; W.mount.castShadow = W.mount.receiveShadow = true;
   W.gimbal.position.fromArray(W.meta.pivot); W.gimbal.quaternion.copy(W.fold);
   bone.add(W.mount, W.gimbal);
-  setBackWeaponPose(W, 0, 0, 9);
+  if (W.mortar) { addMortarLegs(W, bone, W.meta.legBase); setMortarPose(W, 0, 0, 0, 1, 9); }
+  else setBackWeaponPose(W, 0, 0, 9);
   return W;
 }
 function attachBackWeapons(node, style) {
@@ -110,6 +115,7 @@ function getBackMuzzle(W, out) {
 function updateBackWeapon(B, m, dt) {
   const mo = B.mo;
   for (const W of Object.values(B.back)) {
+    if (W.mortar) { updateMortar(B, m, W, dt); continue; }
     const s = getBackWeapon(B, 'r', m) === W ? 'r' : getBackWeapon(B, 'l', m) === W ? 'l' : null, on = s !== null && !m.isDestroyed;
     const rc = s ? (s === 'l' ? m.leftRecoil : m.rightRecoil) || 0 : 0, lock = s && m.lock ? m.lock[s === 'l' ? 'left' : 'right'] : null;
     W.open = THREE.MathUtils.clamp(W.open + (on ? dt : -dt) / BACK_WEAPON_OPEN, 0, 1);

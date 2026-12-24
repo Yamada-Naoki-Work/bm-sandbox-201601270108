@@ -73,7 +73,7 @@ function applyMechPaint(rig, slot, paint, palette = PLAYER_PALETTES[rig && rig.s
   }
   for (const w of Object.values(B.back || {})) {      // 背部の武器（05l）: 部品ごとに分かれている。光る部分はそのまま
     const wb = getBackWeaponGeometry(w.key), P = (paint ? getPaintedGeometry(wb, `${slot}:${w.key}`, getPaintedWeaponColors(paint)) : wb).userData.parts;
-    for (const n in w.meshes) w.meshes[n].geometry = P[n];
+    for (const n in w.meshes) w.meshes[n].geometry = P[n.split('#')[0]];
   }
   setFrameGlowColor(rig, paint ? paint[5] : palette.glow === undefined ? palette.visor : palette.glow);
   return true;

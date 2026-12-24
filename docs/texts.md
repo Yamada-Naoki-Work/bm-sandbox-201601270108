@@ -666,6 +666,7 @@
 | viewer.model_design_ar | 新 IRONCLAD＋M-42 | New IRONCLAD + M-42 |
 | viewer.model_weapon_ar | 武器 M-42（AR） | Weapon M-42 (AR) |
 | viewer.model_weapon_atr | 武器 ATR-99（重ライフル） | Weapon ATR-99 (Heavy Rifle) |
+| viewer.model_weapon_gr | 武器 GM-08（迫撃砲） | Weapon GM-08 (Mortar) |
 | viewer.model_weapon_bl | 武器 VB-01（プラズマブレード） | Weapon VB-01 (Plasma Blade) |
 | viewer.model_weapon_pb | 武器 パイルバンカー | Weapon: Pile Bunker |
 | viewer.model_weapon_sg | 武器 SG-12（SG） | Weapon SG-12 (SG) |
@@ -675,6 +676,7 @@
 | viewer.m_w_shot | 撃つ・ポンプの往復 | Fire and pump |
 | viewer.m_w_blade | 展開・プラズマ・折り畳み | Unfold, plasma, fold |
 | viewer.m_w_deploy | 開く・伸ばす・撃つ・畳む | Deploy, extend, fire, stow |
+| viewer.m_w_mortar | 開く・込める・撃つ・畳む | Deploy, load, fire, stow |
 | viewer.m_w_pile | 杭を打つ | Fire the pile |
 | viewer.model_design_armed | 新 IRONCLAD（仮の武器つき） | New IRONCLAD (placeholder weapons) |
 | viewer.model_design_frame | 新 IRONCLAD 内部フレーム | New IRONCLAD inner frame |

@@ -4961,6 +4961,57 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 91. 左の背部の迫撃砲 GM-08（05m）: 畳む → 開いて込める → 榴弾の角度を向く → 撃つと後退・砲弾が1発減る → 持ち替えで畳む ---
+  if (want('91')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const run = (style) => {
+        const o = {};
+        switchPlayerFrameStyle(style);
+        startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'RIVAL_ONLY'); startMode('TEST', { seed: 5 }); window.__step(20); enemyAttackEnabled = false; autoFire = true;
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'AR' }); window.__step(60);
+        const B = playerRig.frame, W = B.back.GR, P = W.meshes, e = enemies.find((q) => q.mech), bombs = () => [0, 1, 2, 3].filter((i) => P['bomb#' + i].visible).length;
+        o.stow = [W.open, B.guns.l.AR.mesh.visible, P.yoke.visible, bombs(), P.sh0.visible];
+        e.netControlled = true; mech.pos.set(60, 0, 60); mech.vel.set(0, 0, 0); mech.yaw = 0; e.pos.set(60, 0, 0); e.mech.vel.set(0, 0, 0); e.hp = e.maxHp = 1e6;
+        queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'GR' }); window.__step(1); resetLockState(e);
+        let g = null, fired = -1, reach = 0; const before = activeGrenades.length;
+        for (let i = 0; i < 400 && !g; i++) {
+          window.__step(1); if (!g) reach = Math.max(reach, -P.claw.position.z);
+          if (activeGrenades.length > before) { g = activeGrenades[activeGrenades.length - 1]; fired = i; }
+          else o.ready = [W.open, W.loaded, bombs(), B.guns.l.AR.mesh.visible, B.node.w_lowerarm_l.scale.x < 0.01];
+        }
+        W.gimbal.updateWorldMatrix(true, true);
+        const d = new THREE.Vector3(0, 0, -1).transformDirection(W.gimbal.matrixWorld), arc = getGrenadeArcPoint(g.startPos, g.impactPos, g.arcHeight, 0.02).sub(g.startPos).normalize();
+        o.fire = { fired, reach, shown: g.shown ? g.shown.length() : 0, origin: g.startPos.distanceTo(getArmMuzzleWorldPos('LEFT')), elev: Math.asin(d.y) * 57.3, arc: Math.asin(arc.y) * 57.3, bombs: bombs() };
+        let rec = 0; const z = -W.meta.ext; for (let i = 0; i < 40; i++) { window.__step(1); rec = Math.max(rec, P.bar.position.z - z); }
+        o.fire.rec = rec; o.fire.back = P.bar.position.z - z;
+        window.__step(110); o.hit = e.hp < 1e6;
+        const n0 = activeGrenades.length; let again = -1; for (let i = 0; i < 200 && again < 0; i++) { const l = W.loaded; window.__step(1); if (activeGrenades.length > n0) { again = i; o.loadedAtSecond = l; } }
+        o.second = [again > 0, bombs()];
+        W.next = 4; W.fill = 0;   // 使い切ったことにする
+        window.__step(40); o.refill = [bombs(), W.next];
+        window.__step(60); queueMechCommand(mech, { type: 'EQUIP', arm: 'LEFT', weapon: 'BL' }); window.__step(130);
+        o.again = [W.open, P.sh0.visible, B.guns.l.BL.mesh.visible];
+        return o;
+      };
+      const out = { a: run('FRAME'), b: run('HRAESVELGR') };
+      applyMechPaint(playerRig, 'self', [0xff0000, 0xff0000, 0xff0000, 0xff0000, 0x0000ff, 0xff0000]);
+      const M = playerRig.frame.back.GR.meshes; out.paint = [M['bomb#1'].geometry === M['bomb#2'].geometry, M.yoke.geometry !== getBackWeaponGeometry('GR').userData.parts.yoke, Boolean(M['legA#0'].geometry)];
+      applyMechPaint(playerRig, 'self', null);
+      openModelViewer(); setViewerModel('DESIGN_WEAPON_GR'); setViewerMotion('W_MORTAR'); out.viewer = [modelViewer.model.key, modelViewer.motion.key];
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    for (const k of ['a', 'b']) {
+      const q = r[k] || {}, n = k === 'a' ? '内部フレーム' : 'フレースヴェルグ';
+      check(`迫撃砲（${n}）: 選ぶまで砲弾4発を積んで畳んでいる → 選ぶと開いて1発込め終わってから撃つ。左腕は空く`, !r.err && q.stow.join() === '0,true,true,4,false' && q.ready.join() === '1,true,3,false,true' && q.fire.reach > 1.5, r);
+      check(`迫撃砲（${n}）: 砲身は榴弾の飛び出す角度を向き、撃つと 0.12m 下がって戻る。榴弾は見た目だけ砲口から出る`, !r.err && Math.abs(q.fire.elev - q.fire.arc) < 6 && Math.abs(q.fire.rec - 0.12) < 0.02 && Math.abs(q.fire.back) < 0.02 && q.fire.shown > 1 && q.fire.shown < 4 && q.fire.origin < 0.6 && q.hit, q);
+      check(`迫撃砲（${n}）: 2発目も込め終わってから撃ち、砲弾が減る。使い切ると4発に戻る。持ち替えると畳む`, !r.err && q.loadedAtSecond && q.second.join() === 'true,2' && q.refill.join() === '4,0' && q.again.join() === '0,false,true', q);
+    }
+    check('迫撃砲: 機体カラーで塗れる。ビューワーで見られる', !r.err && r.paint.join() === 'true,true,true' && r.viewer.join() === 'DESIGN_WEAPON_GR,W_MORTAR', r);
+    check('迫撃砲: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });
