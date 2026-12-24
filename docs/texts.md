@@ -467,7 +467,6 @@
 | btn.touch_off | 👆 入力:OFF | 👆 Input: OFF |
 | btn.bgm_on | 🎵 BGM: ON | 🎵 BGM: ON |
 | btn.bgm_off | 🎵 BGM: OFF | 🎵 BGM: OFF |
-| btn.bgm_none | 🎵 BGM: 曲なし | 🎵 BGM: None |
 | btn.bgm_load | 🎵 BGM: 読込中 | 🎵 BGM: Loading |
 | btn.bgm_fail | 🎵 BGM: 読込失敗 | 🎵 BGM: Failed |
 | btn.vibe_on | 📳 振動: ON | 📳 Vibration: ON |

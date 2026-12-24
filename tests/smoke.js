@@ -5223,7 +5223,7 @@ const L = r.lock;
     await ctx.close();
   }
 
-  // --- 83. BGM（16m）: 東京ステージだけで鳴る、1周ごとに重ねて続く、ON/OFF、メニューで止まる、本物の曲の長さ ---
+  // --- 83. BGM（16m）: 全ステージで鳴る、1周ごとに重ねて続く、ON/OFF、メニューで止まる、本物の曲の長さ ---
   if (want('83')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY' });
     const mp3 = fs.readFileSync(path.join(ROOT, 'assets/bgm/tokyo.mp3')).toString('base64');
@@ -5232,7 +5232,7 @@ const L = r.lock;
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
       let asked = [], now = 0; const started = [];
       const real = new OfflineAudioContext(2, 44100, 44100), buf = await real.decodeAudioData(bytes.buffer.slice(0));
-      out.dur = buf.duration; out.loop = BGM_TRACKS.TOKYO_CITY.loop;
+      out.dur = buf.duration; out.loop = BGM_TRACKS.main.loop;
       const d = buf.getChannelData(0); let pk = 0, e = 0; for (let i = 0; i < d.length; i += 3) { pk = Math.max(pk, Math.abs(d[i])); e += d[i] * d[i]; } out.peak = pk; out.rms = 10 * Math.log10(e / (d.length / 3));
       window.fetch = async (u) => { asked.push(u); return { ok: true, arrayBuffer: async () => bytes.buffer.slice(0) }; };
       const P = () => ({ setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime() {} });
@@ -5247,13 +5247,13 @@ const L = r.lock;
       out.saved = localStorage.getItem('bm.bgm.v1'); out.label = bgmToggleBtn.textContent;
       setBgmEnabled(true); updateBgm(); out.back = started.length === n + 1;
       gameModeState.screen = 'MENU'; updateBgm(); out.menuStop = !bgm.out; gameModeState.screen = 'PLAYING';
-      currentAreaKey = 'TEST_ARENA'; updateBgm(); out.other = !bgm.out && !bgm.buffer; currentAreaKey = 'TOKYO_CITY';
-      window.fetch = async () => { throw new Error('file'); }; updateBgm(); await new Promise((ok) => setTimeout(ok, 30)); for (let i = 0; i < 5; i++) updateBgm(); out.fail = bgm.failed === 'TOKYO_CITY' && !bgm.out; out.failLabel = bgmToggleBtn.textContent;
+      const loads = asked.length; out.other = Object.keys(BATTLE_AREAS).every((k) => { currentAreaKey = k; updateBgm(); return Boolean(bgm.out) && getBgmKey() in BGM_TRACKS; }) && asked.length === loads; currentAreaKey = 'TOKYO_CITY'; stopBgm(fake); bgm.key = null; bgm.buffer = null;
+      window.fetch = async () => { throw new Error('file'); }; updateBgm(); await new Promise((ok) => setTimeout(ok, 30)); for (let i = 0; i < 5; i++) updateBgm(); out.fail = bgm.failed === 'main' && !bgm.out; out.failLabel = bgmToggleBtn.textContent;
       window.fetch = async () => ({ ok: true, arrayBuffer: async () => bytes.buffer.slice(0) }); bgm.retryAt = 0; updateBgm(); await new Promise((ok) => setTimeout(ok, 30)); updateBgm(); out.retry = Boolean(bgm.out) && !bgm.failed;
       updateSoundscape = snd; return out;
     }, mp3).catch((e) => ({ err: String(e) }));
-    check('BGM: 東京ステージを選ぶと1回だけ読み込み、試合が始まると鳴り、ちょうど1周（83.48秒）ごとに重ねて続く', !r.err && r.asked.length === 1 && /assets\/bgm\/tokyo\.mp3$/.test(r.asked[0]) && r.menu === 0 && r.first === 3 && Math.abs(r.gaps[0] + r.offset - r.loop) < 0.02 && Math.abs(r.gaps[1] - r.loop) < 0.02, r);
-    check('BGM: ON/OFF が効いて保存され、メニュー・ほかのマップでは止まる。読み込みに失敗したらボタンに出て、あとで読み直す', !r.err && r.off && r.offSilent && r.saved === 'off' && /OFF/.test(r.label) && r.back && r.menuStop && r.other && r.fail && /失敗/.test(r.failLabel) && r.retry, r);
+    check('BGM: 1回だけ読み込み、試合が始まると鳴り、ちょうど1周（83.48秒）ごとに重ねて続く', !r.err && r.asked.length === 1 && /assets\/bgm\/tokyo\.mp3$/.test(r.asked[0]) && r.menu === 0 && r.first === 3 && Math.abs(r.gaps[0] + r.offset - r.loop) < 0.02 && Math.abs(r.gaps[1] - r.loop) < 0.02, r);
+    check('BGM: ON/OFF が効いて保存され、メニューでは止まる。どのマップでも鳴り、マップを替えても読み直さない。読み込みに失敗したらボタンに出て、あとで読み直す', !r.err && r.off && r.offSilent && r.saved === 'off' && /OFF/.test(r.label) && r.back && r.menuStop && r.other && r.fail && /失敗/.test(r.failLabel) && r.retry, r);
     check('BGM: 曲のファイルが1周ぶん＋余韻の長さで、割れていない。ページ例外なし', !r.err && r.dur > r.loop + 3 && r.dur < r.loop + 6 && r.peak < 1 && r.rms > -22 && errors.length === 0, { r, errors });
     await ctx.close();
   }

@@ -1,3 +1,6 @@
+Ver.1.02.00378.20261225_00-04-20
+- The background music now plays on every stage (the same piece). Changing stages does not download it again.
+
 Ver.1.02.00377.20261224_23-57-38
 - While all weapon names are shown (the 2 seconds after a launch or redeploy), the labels no longer dodge the reticle or the armor gauge, and are drawn on their own canvas in front of every other HUD element. Menus and dialogs still cover them.
 

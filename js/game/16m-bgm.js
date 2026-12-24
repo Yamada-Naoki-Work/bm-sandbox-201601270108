@@ -1,7 +1,7 @@
 // ============================================================================
 // 16m-bgm.js
 // BGM: マップごとの曲を、試合のあいだ繰り返し鳴らす
-//   - 曲は assets/bgm/（MP3。作り方は assets/bgm/README.md）。そのマップを選んだときに初めて読み込む
+//   - 曲は assets/bgm/（MP3。作り方は assets/bgm/README.md）。最初に画面に触れたときに読み込む。同じ曲のマップへ移っても読み直さない
 //   - 継ぎ目: ファイルは「1周ぶん＋余韻」。余韻が鳴っている上に、ちょうど loop 秒後から次の1周を重ねる
 //   - 「BGM: ON/OFF」は SE とは別（端末に保存）。メニュー・結果・ビューワーではフェードアウトし、次の試合は頭から
 //   - 読み込めない環境（file:// で開いた単一HTML版など）では、鳴らないだけで何も起きない（ボタンに「読込失敗」と出る）
@@ -9,9 +9,12 @@
 // ============================================================================
 'use strict';
 
+// 曲。AREA_BGM に無いマップは main を流す（新しく足したマップも自動で main）。専用の曲を作ったら AREA_BGM に { マップ: 曲 } を足す
 const BGM_TRACKS = {
-  TOKYO_CITY: { file: 'tokyo.mp3', loop: 32 * 4 * 60 / 92, gain: 0.62, start: 2 * 4 * 60 / 92 }   // 32小節、4/4、92。start: 試合の始まりは3小節目から（約5秒で旋律に入る）
+  main: { file: 'tokyo.mp3', loop: 32 * 4 * 60 / 92, gain: 0.62, start: 2 * 4 * 60 / 92 }   // 32小節、4/4、92。start: 試合の始まりは3小節目から（約5秒で旋律に入る）
 };
+const AREA_BGM = {};
+function getBgmKey() { return AREA_BGM[currentAreaKey] || 'main'; }
 const BGM_STORE = 'bm.bgm.v1';
 const BGM_FADE_IN = 1.2, BGM_FADE_OUT = 0.5;   // 秒
 const BGM_RETRY_MS = 6000;                     // 読み込みに失敗したとき、次に試すまで（ミリ秒）
@@ -61,11 +64,10 @@ function updateBgm() {
   refreshBgmLabel();
   const ac = MechAudio.getContext();   // 画面に触れて音が使えるようになるまでは null
   if (!ac) return;
-  const track = BGM_TRACKS[currentAreaKey];
-  if (bgm.out && (!track || bgm.key !== currentAreaKey)) stopBgm(ac);
-  if (!track) { bgm.key = null; bgm.buffer = null; return; }   // 曲の無いマップではメモリを空ける
+  const key = getBgmKey(), track = BGM_TRACKS[key];
+  if (bgm.out && bgm.key !== key) stopBgm(ac);
   if (!bgm.enabled) { stopBgm(ac); return; }
-  if (bgm.key !== currentAreaKey || (bgm.failed && !bgm.loading && performance.now() > bgm.retryAt)) loadBgm(currentAreaKey, ac);   // メニューで選んだ時点で読み始める
+  if (bgm.key !== key || (bgm.failed && !bgm.loading && performance.now() > bgm.retryAt)) loadBgm(key, ac);   // メニューにいるうちに読み始める
   const live = gameModeState.screen === 'PLAYING' && !modelViewer.open && !hudEditor.open && !document.hidden;
   if (!live) { if (!document.hidden) stopBgm(ac); return; }       // 画面を離れているあいだは止まるだけで、続きから
   if (!bgm.buffer) return;
@@ -82,10 +84,10 @@ function updateBgm() {
 }
 
 const bgmToggleBtn = document.getElementById('bgmToggleBtn');
-// ボタンに今の状態を出す（鳴らない理由が分かるように）: OFF／曲なしのマップ／読込中／読込失敗／ON
+// ボタンに今の状態を出す（鳴らない理由が分かるように）: OFF／読込中／読込失敗／ON
 function refreshBgmLabel() {
   if (!bgmToggleBtn) return;
-  const label = !bgm.enabled ? tx('btn.bgm_off') : !BGM_TRACKS[currentAreaKey] ? tx('btn.bgm_none')
+  const label = !bgm.enabled ? tx('btn.bgm_off')
     : bgm.failed ? tx('btn.bgm_fail') : bgm.loading ? tx('btn.bgm_load') : tx('btn.bgm_on');
   if (label === bgm.label) return;
   bgm.label = label; bgmToggleBtn.textContent = label;
