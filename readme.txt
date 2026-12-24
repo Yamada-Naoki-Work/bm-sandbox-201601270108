@@ -1,3 +1,10 @@
+Ver.1.02.00361.20261224_21-56-59
+- Kawasaki stage (prototype): more cover. Obstacles 180 -> 264 (waist-high 28 -> 63).
+  - Full cover: 17 single containers, 16 small vertical vessels (5.5 m), 7 horizontal tanks on saddles (4.2 m), 8 concrete blast walls (4 m).
+  - Waist-high cover: 16 drum stacks, 9 ground-level pipe runs, 10 more concrete barriers (including a chicane on the bridge).
+  - A half-sunk barge in the west basin of the canal (a step for getting out of the water) with a container on its deck.
+  - Enemy KAWASAKI-06 moved to x=76 so its patrol circle is clear. Catapult lanes, spawn points and patrol circles were checked against the new objects.
+
 Ver.1.02.00360.20261224_21-48-51
 - New battle area: Kawasaki industrial zone (prototype). Same size as the Tokyo stage (492 m circle). Main menu and Settings > Battle: "Kawasaki (prototype)", or ?area=kawasaki.
   - js/game/02g-arena-kawasaki.js. Layout tables (KAWA_*) at the top of the file. Meshes, materials, baked shadows and breakable props reuse the Tokyo stage code (02e / 02f).

@@ -48,13 +48,31 @@ const KAWA_STACKS = [];
 for (const z of [78, 90, 102, 114]) for (const x of [116, 128, 140, 152, 164, 176]) KAWA_STACKS.push([x, z]);
 for (const [x, z] of [[24, 200], [36, 200], [48, 200], [60, 200], [110, 200], [122, 200], [24, 212], [36, 212], [48, 212]]) KAWA_STACKS.push([x, z]);
 // コンクリートの障害物（腰高）[x0, x1, z] と [x, z0, z1]
-const KAWA_BARRIERS_X = [[-7, -1, -60], [1, 7, -10], [-7, 0, 96], [0, 7, 120], [-7, -2.6, 206]];
-const KAWA_BARRIERS_Z = [[-40, -124, -116], [60, 56, 64], [-150, 57, 65], [140, -122, -114]];
+const KAWA_BARRIERS_X = [[-7, -1, -60], [1, 7, -10], [-7, 0, 96], [0, 7, 120], [-7, -2.6, 206], [-7, -2, 162], [2, 7, 174], [2.6, 7, 214], [-84, -76, 138], [120, 128, 62], [-120, -112, 62]];
+const KAWA_BARRIERS_Z = [[-40, -124, -116], [60, 56, 64], [-150, 57, 65], [140, -122, -114], [-96, -124, -116], [96, -121, -113], [40, 134, 142], [-180, -8, 0]];
 // 瓦礫の山 [x, z, 半径, 高さ, 破片の数]
 const KAWA_RUBBLE = [[38, 44, 8, 2.2, 70], [76, -144, 6, 1.6, 40], [-142, 92, 5, 1.8, 40]];
 // 乗り物 [x, z, 東西向きなら 1, 種類]。トラックは動かない遮蔽物、乗用車とバンは壊れる小物
 const KAWA_VEHICLES = [[4.6, -150, 0, 'truck'], [-4.6, 100, 0, 'truck'], [40, 59, 1, 'truck'], [-60, 138, 1, 'truck'], [80, 138, 1, 'truck'], [-4.6, 196, 0, 'truck'],
   [22, -6, 0, 'car'], [26, -6, 0, 'car'], [30, -6, 0, 'van'], [34, -6, 0, 'car'], [38, -6, 0, 'car'], [-24, 74, 1, 'car'], [-36, 74, 1, 'van'], [90, 74, 1, 'car'], [-106, -118, 1, 'car'], [3.5, 8, 0, 'van'], [-3.5, -30, 0, 'car'], [150, 62, 1, 'van']];
+// ---- 追加の遮蔽物（2026-12-24 ユーザー「遮蔽物を増やして」）。腰高 = 機体の腰〜胸が隠れる（越えられる）／全身 = 全身が隠れる
+// 単体のコンテナ（全身に近い 2.6m）[x, z, 東西向きなら 1]
+const KAWA_BOXES = [[-5.5, -90, 0], [5.5, -30, 0], [5.5, 80, 0], [-60, -122, 1], [60, -114, 1], [20, 66, 1], [-50, 58, 1], [20, 141, 1], [-100, 135, 1], [-18, 100, 0], [16, 110, 0], [-110, 110, 1], [-140, 118, 0], [-90, 147, 1], [60, 147, 1], [-20, 190, 1], [-95, 166, 1]];
+// ドラム缶の山（腰高 1.9m）[x, z]
+const KAWA_DRUMS = [[-18, -200], [18, -170], [-18, -145], [100, 66], [50, 134], [-14, 128], [14, 76], [-110, -10], [-124, 40], [130, -92], [-120, 126], [12, 232], [30, 147], [-30, 147], [-82, 56], [86, -8]];
+// 縦置きの小さな槽（全身 5.5m。半径 1.6m）[x, z]
+const KAWA_VESSELS = [[-40, -170], [40, -170], [-95, -140], [95, -140], [-80, -80], [-40, -92], [-82, -20], [20, -60], [82, -90], [16, 30], [84, 30], [-116, -62], [-150, -92], [120, -60], [112, -20], [80, 214]];
+// 横置きのタンク（全身 4.2m。長さ 12m・幅 3.4m）[x, z, 東西向きなら 1]
+const KAWA_BULLETS = [[-70, -12, 1], [-55, 24, 1], [30, -52, 1], [75, -70, 0], [-185, -70, 0], [165, -5, 1], [-116, 198, 1]];
+// 地面を這う配管の束（腰高 2.0m・幅 2.4m）[x0, x1, z] と [x, z0, z1]
+const KAWA_PIPEBANKS_X = [[-103, -85, -178], [85, 103, -178], [-88, -72, -34], [40, 56, -40], [104, 118, 48], [-170, -150, 30]];
+const KAWA_PIPEBANKS_Z = [[-112, -96, -78], [108, -96, -78], [-10, 176, 190]];
+// 防爆壁（全身 4m のコンクリートの壁）[x0, x1, z] と [x, z0, z1]
+const KAWA_WALLS_X = [[-52, -40, 52], [36, 48, 72], [-150, -138, -110], [150, 162, 52]];
+const KAWA_WALLS_Z = [[12, -36, -24], [-12, 0, 12], [-104, 60, 72], [104, 130, 142]];
+// 運河に沈みかけた台船（甲板は水面のすぐ上。運河から上がる足場になる）
+const KAWA_BARGE = { x0: -110, x1: -80, z0: 160, z1: 176, top: -0.4 };
+
 // カタパルト射出 [射出点 x, z, 着地の目標 x, z]（道路の端から道路に沿って）
 const KAWA_LAUNCH_POINTS = [[0, -240, 0, -178], [-214, -118, -150, -118], [214, -118, 150, -118], [-236, 62, -172, 62], [236, 62, 170, 62], [0, 240, 0, 198]];
 
@@ -93,6 +111,12 @@ function kawaColumn(M, x, z, r, y0, y1, seg, band, hexAt, cap = 1) {
 // 円い物の当たり判定（箱 3 つで八角形に近づける）
 function kawaRoundCollider(x, z, r, y0, y1, opts) {
   return [[0.92, 0.38], [0.38, 0.92], [0.7, 0.7]].map(([a, b]) => addTokyoCollider(x - r * a, x + r * a, y0, y1, z - r * b, z + r * b, opts));
+}
+// 原点まわりに作った形 src を、(x, z) へ置いて M に足す（rot = 上から見た回転。東西向きに作って、南北向きは 90 度）
+function kawaMerge(M, src, x, z, rot = 0) {
+  const cs = Math.cos(rot), sn = Math.sin(rot), base = M.pos.length / 3;
+  for (let v = 0; v < src.pos.length; v += 3) { M.pos.push(x + src.pos[v] * cs + src.pos[v + 2] * sn, src.pos[v + 1], z - src.pos[v] * sn + src.pos[v + 2] * cs); M.nor.push(src.nor[v] * cs + src.nor[v + 2] * sn, src.nor[v + 1], -src.nor[v] * sn + src.nor[v + 2] * cs); }
+  M.uv.push(...src.uv); M.col.push(...src.col); for (const k of src.idx) M.idx.push(k + base);
 }
 // 灯り（夕方と夜に光る点）と、その下の路面の明るい円
 function kawaLamp(L, x, y, z, size = 0.9, pool = 0) { L.push([x, y, z, size, pool]); }
@@ -295,11 +319,7 @@ function buildKawasakiPlant(mats, L) {
       const hx = ew ? 4 : 1.2, hz = ew ? 1.2 : 4, one = new TokyoMesher();
       for (const y of [0.95, 2.05]) one.cyl(0, y + 0.2, 0, 0.55 + (y < 1 ? 0.35 : 0.3), 7.4, 8, i % 3 ? KAWA_SILVER : 0xb9a23a, 'x', true, kawaMisc('PLATE'));
       for (const s of [-2.6, 2.6]) one.boxC(s, 0.5, 0, 0.5, 1.0, 1.9, TOKYO_CONCRETE, null, null, null, TK_NB);
-      // 東西向きはそのまま、南北向きは 90 度回して足す
-      const src = one, rot = ew ? 0 : Math.PI / 2, cs = Math.cos(rot), sn = Math.sin(rot);
-      for (let v = 0; v < src.pos.length; v += 3) { M.pos.push(x + src.pos[v] * cs + src.pos[v + 2] * sn, src.pos[v + 1], z - src.pos[v] * sn + src.pos[v + 2] * cs); M.nor.push(src.nor[v] * cs + src.nor[v + 2] * sn, src.nor[v + 1], -src.nor[v] * sn + src.nor[v + 2] * cs); }
-      const base = M.uv.length / 2;
-      M.uv.push(...src.uv); M.col.push(...src.col); for (const k of src.idx) M.idx.push(k + base);
+      kawaMerge(M, one, x, z, ew ? 0 : Math.PI / 2);   // 東西向きはそのまま、南北向きは 90 度回して足す
       parts.push(addTokyoCollider(x - hx, x + hx, 0, 2.1, z - hz, z + hz, { waist: true }));
     });
     M.mesh(mat, false);
@@ -421,6 +441,84 @@ function buildKawasakiQuay(mats, L) {
   }
 }
 
+// ---------------------------------------------------------------- 追加の遮蔽物（コンテナ・ドラム缶・小さな槽・横置きタンク・配管の束・防爆壁・台船）
+function buildKawasakiCover(mats, L) {
+  // 単体のコンテナ（1 つずつ別の網。カメラをさえぎると半透明になる）
+  KAWA_BOXES.forEach(([x, z, ew], i) => {
+    const M = new TokyoMesher(), one = new TokyoMesher(), mat = mats.B.clone(), hex = [0x9a4a36, 0x3d6788, 0x71824f, 0xa39b8c, 0x8a7a3a][i % 5];
+    for (let q = 0; q < 3; q++) one.boxT(-3.05 + q * 2.033, -3.05 + (q + 1) * 2.033, 0, 2.6, -1.2, 1.2, kawaMisc('CONTAINER'), hex, null, TK_NB | (q > 0 ? TK_NX : 0) | (q < 2 ? TK_PX : 0));
+    kawaMerge(M, one, x, z, ew ? 0 : Math.PI / 2);
+    const m = M.mesh(mat, false), on = kawaCanalHeight(x, z) < 0 ? KAWA_BARGE.top : 0;
+    m.position.y = on;
+    addTokyoOccluder([addTokyoCollider(x - (ew ? 3.05 : 1.2), x + (ew ? 3.05 : 1.2), on, on + 2.6, z - (ew ? 1.2 : 3.05), z + (ew ? 1.2 : 3.05))], [mat]);
+  });
+  // ドラム缶の山（2 段。腰高）: まとめて 1 つの網
+  { const M = new TokyoMesher(), DR = [0x2f5f8a, 0x9a3a2e, 0xb9a23a, 0x6f7478];
+    KAWA_DRUMS.forEach(([x, z], i) => {
+      M.box(x - 1.25, x + 1.25, 0, 0.14, z - 1.25, z + 1.25, 0x7a6248, TK_NB);
+      for (let lv = 0; lv < 2; lv++) for (const [a, b] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) { if (lv && tokyoRnd(i * 9 + a * 3 + b, 84) < 0.25) continue; M.cyl(x + a, 0.14 + lv * 0.92 + 0.45, z + b, 0.56, 0.9, 6, DR[Math.floor(tokyoRnd(i * 8 + lv * 4 + a + b * 2, 85) * 4)], 'y', lv ? 1 : false); }
+      addTokyoCollider(x - 1.2, x + 1.2, 0, 1.95, z - 1.2, z + 1.2, { waist: true });
+    });
+    M.mesh(mats.paint.clone(), false);
+  }
+  // 縦置きの小さな槽（全身）
+  KAWA_VESSELS.forEach(([x, z], i) => {
+    const M = new TokyoMesher(), mat = mats.B.clone(), r = 1.6, h = 5.5;
+    M.cyl(x, 0.35, z, r + 0.25, 0.7, 10, TOKYO_CONCRETE, 'y', 1);
+    kawaColumn(M, x, z, r, 0.7, h, 10, 2.6, () => (i % 4 === 0 ? 0xb9c9bd : KAWA_SILVER));
+    M.cyl(x, h + 0.35, z, 0.45, 0.7, 6, KAWA_STEEL, 'y', 1); M.cyl(x, 3.4, z, r + 0.06, 0.3, 10, 0xb9a23a, 'y', false);
+    M.boxC(x + r + 0.2, h / 2, z, 0.25, h, 0.6, KAWA_STEEL, null, null, null, TK_NB | TK_NX);
+    if (i % 3 === 0) kawaLamp(L, x, h + 1.2, z, 0.7);
+    M.mesh(mat, false);
+    addTokyoOccluder([addTokyoCollider(x - r, x + r, 0, h, z - r, z + r)], [mat]);
+  });
+  // 横置きのタンク（全身。受け台の上）
+  KAWA_BULLETS.forEach(([x, z, ew], i) => {
+    const M = new TokyoMesher(), one = new TokyoMesher(), mat = mats.B.clone(), n = 4;
+    for (let k = 0; k < n; k++) one.cyl(-6 + 12 * (k + 0.5) / n, 2.5, 0, 1.7, 12 / n, 10, k === 1 && i % 2 ? 0xb9a23a : 0xdcdedb, 'x', k === 0 ? -1 : k === n - 1 ? 1 : false, kawaMisc('PLATE'));
+    for (const sx of [-3.6, 3.6]) one.boxC(sx, 0.75, 0, 0.8, 1.5, 3.0, TOKYO_CONCRETE, null, null, null, TK_NB);
+    one.boxC(0, 4.3, 0, 0.5, 0.3, 0.5, KAWA_STEEL, null, null, null, TK_NB); one.boxC(0, 4.25, 0, 8, 0.08, 0.9, 0x3f4346);
+    kawaMerge(M, one, x, z, ew ? 0 : Math.PI / 2);
+    M.mesh(mat, false);
+    addTokyoOccluder([addTokyoCollider(x - (ew ? 6 : 1.7), x + (ew ? 6 : 1.7), 0, 4.2, z - (ew ? 1.7 : 6), z + (ew ? 1.7 : 6))], [mat]);
+  });
+  // 地面を這う配管の束（腰高）: まとめて 1 つの網
+  { const M = new TokyoMesher(), add = (x0, x1, z0, z1) => {
+      const alongX = x1 - x0 > z1 - z0, len = alongX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(len / 4)), one = new TokyoMesher(), uv = tokyoAtlasUV(...kawaMisc('PIPES'));
+      for (let i = 0; i < n; i++) { const a = -len / 2 + len * i / n, b = -len / 2 + len * (i + 1) / n;
+        one.quad([[a, 2.0, 1.1], [b, 2.0, 1.1], [b, 2.0, -1.1], [a, 2.0, -1.1]], [0, 1, 0], uv, 0xd8dadb);
+        one.quad([[a, 0.5, 1.2], [b, 0.5, 1.2], [b, 2.0, 1.2], [a, 2.0, 1.2]], [0, 0, 1], uv, 0xc4c7c9, [0.75, 1]); one.quad([[b, 0.5, -1.2], [a, 0.5, -1.2], [a, 2.0, -1.2], [b, 2.0, -1.2]], [0, 0, -1], uv, 0xc4c7c9, [0.75, 1]); }
+      for (let q = -len / 2 + 1; q < len / 2; q += 4) one.boxC(q, 0.5, 0, 0.5, 1.0, 2.7, TOKYO_CONCRETE, null, null, null, TK_NB);
+      one.boxC(0, 1.25, 0, len, 1.5, 2.3, 0x3c3e40, null, null, null, TK_NB | TK_PY | TK_PZ | TK_NZ);
+      kawaMerge(M, one, (x0 + x1) / 2, (z0 + z1) / 2, alongX ? 0 : Math.PI / 2);
+      addTokyoCollider(x0, x1, 0, 2.0, z0, z1, { waist: true });
+    };
+    for (const [a, b, z] of KAWA_PIPEBANKS_X) add(a, b, z - 1.2, z + 1.2);
+    for (const [x, a, b] of KAWA_PIPEBANKS_Z) add(x - 1.2, x + 1.2, a, b);
+    M.mesh(mats.B.clone(), false);
+  }
+  // 防爆壁（全身 4m）
+  { const add = (x0, x1, z0, z1) => {
+      const M = new TokyoMesher(), mat = mats.B.clone(), alongX = x1 - x0 > z1 - z0, n = Math.max(1, Math.round((alongX ? x1 - x0 : z1 - z0) / 3)), BR = kawaMisc('BARRIER');
+      for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n;
+        if (alongX) M.boxT(x0 + (x1 - x0) * a, x0 + (x1 - x0) * b, 0, 4, z0, z1, BR, 0xcfcbbf, kawaMisc('FLAT'), TK_NB | (i > 0 ? TK_NX : 0) | (i < n - 1 ? TK_PX : 0));
+        else M.boxT(x0, x1, 0, 4, z0 + (z1 - z0) * a, z0 + (z1 - z0) * b, BR, 0xcfcbbf, kawaMisc('FLAT'), TK_NB | (i > 0 ? TK_NZ : 0) | (i < n - 1 ? TK_PZ : 0)); }
+      if (alongX) for (const x of [x0 + 0.6, x1 - 0.6]) M.boxC(x, 1.6, (z0 + z1) / 2, 0.5, 3.2, 2.4, TOKYO_CONCRETE_DARK, null, null, null, TK_NB); else for (const z of [z0 + 0.6, z1 - 0.6]) M.boxC((x0 + x1) / 2, 1.6, z, 2.4, 3.2, 0.5, TOKYO_CONCRETE_DARK, null, null, null, TK_NB);   // 控え壁
+      M.mesh(mat, false);
+      addTokyoOccluder([addTokyoCollider(x0, x1, 0, 4, z0, z1)], [mat]);
+    };
+    for (const [a, b, z] of KAWA_WALLS_X) add(a, b, z - 0.4, z + 0.4);
+    for (const [x, a, b] of KAWA_WALLS_Z) add(x - 0.4, x + 0.4, a, b);
+  }
+  // 台船
+  { const G = KAWA_BARGE, C = KAWA_CANAL, M = new TokyoMesher(), mat = mats.B.clone();
+    M.boxT(G.x0, G.x1, -C.depth, G.top, G.z0, G.z1, kawaMisc('PLATE'), 0x5a4636, kawaMisc('GRATE'), TK_NB);
+    for (const z of [G.z0 + 0.2, G.z1 - 0.2]) M.box(G.x0, G.x1, G.top, G.top + 0.35, z - 0.2, z + 0.2, 0x3f3a34, TK_NB);
+    M.mesh(mat, false);
+    addTokyoOccluder([addTokyoCollider(G.x0, G.x1, -C.depth, G.top, G.z0, G.z1)], [mat]);
+  }
+}
+
 // ---------------------------------------------------------------- 乗り物・障害物・灯り・炎
 function buildKawasakiProps(mats, L, flames) {
   KAWA_VEHICLES.filter((v) => v[3] === 'truck').forEach(([x, z, r], i) => {
@@ -507,6 +605,7 @@ function buildKawasakiArena() {
   buildKawasakiPlant(mats, lamps);
   buildKawasakiStacks(mats, lamps, flames);
   buildKawasakiQuay(mats, lamps);
+  buildKawasakiCover(mats, lamps);
   buildKawasakiProps(mats, lamps, flames);
   // 影と隅の暗がりを焼き込み、材質に反映する（仕組みは東京と同じ）
   bakeTokyoShadows();

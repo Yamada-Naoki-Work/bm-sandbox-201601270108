@@ -687,7 +687,7 @@ const ENEMY_CONFIGS_BY_AREA = {
     { name: 'KAWASAKI-03 FLANKER',  x: -130, z: 62, patrolR: 4,  hp: 960,  fireRate: 2.6, style: 'VANGUARD', palette: { main: bmHex('orange-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
     { name: 'KAWASAKI-04 HEAVY',    x: 126, z: -118, patrolR: 5,  hp: 1250, fireRate: 2.8, style: 'IRONCLAD', palette: { main: bmHex('red-900'), sub: bmHex('stone-800'), accent: bmHex('red-950'), visor: bmHex('yellow-200') } },
     { name: 'KAWASAKI-05 LONGBOW',  x: -20, z: 138, patrolR: 4, hp: 880,  fireRate: 3.1, style: 'VANGUARD', palette: { main: bmHex('red-700'), sub: bmHex('slate-800'), accent: bmHex('orange-900'), visor: bmHex('sky-400') } },
-    { name: 'KAWASAKI-06 OVERWATCH', x: 64, z: 62, patrolR: 5,  hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
+    { name: 'KAWASAKI-06 OVERWATCH', x: 76, z: 62, patrolR: 5,  hp: 940,  fireRate: 3.0, style: 'IRONCLAD', palette: { main: bmHex('orange-800'), sub: bmHex('slate-800'), accent: bmHex('orange-950'), visor: bmHex('amber-500') } }
   ]
 };
 

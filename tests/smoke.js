@@ -5062,7 +5062,7 @@ const L = r.lock;
       switchBattleArea('TOKYO_CITY'); __step(3); o.toTokyo = obstacles.length > 300 && getTokyoBaseHeight(12, 40) > 0; switchBattleArea('KAWASAKI'); __step(3); o.back = obstacles.length === o.obst;
       return o;
     }).catch((e) => ({ err: String(e) }));
-    check('川崎: エリアが開く。東京と同じ広さの円形で、天候を使う。障害物は全部エリアの中', !r.err && r.area === 'KAWASAKI' && r.circle && r.half === r.tokyoHalf && r.weather && /川崎/.test(r.label) && r.obst > 120 && r.waist > 15 && r.over >= 15 && r.inside, r);
+    check('川崎: エリアが開く。東京と同じ広さの円形で、天候を使う。障害物 240 以上（腰高 55 以上）が全部エリアの中', !r.err && r.area === 'KAWASAKI' && r.circle && r.half === r.tokyoHalf && r.weather && /川崎/.test(r.label) && r.obst > 240 && r.waist > 55 && r.over >= 15 && r.inside, r);
     check('川崎: 運河の底は 3.2m 下、橋は地面の高さ、斜路で上がれる。配管の下を歩け、配管・タンク・船の甲板に乗れる', !r.err && Math.abs(r.canal[0] + 3.2) < 0.01 && r.canal[1] === 0 && r.canal[2] > -0.3 && r.canal[3] < -1 && r.canal[3] > -2.4 && r.canal[4] === 0 && Math.abs(r.under) < 0.01 && Math.abs(r.onRack - 8.2) < 0.01 && Math.abs(r.onTank - r.tankH) < 0.01 && Math.abs(r.ship - 3.4) < 0.01, r);
     check('川崎: 敵 6 機・ライバル機・出撃地点は障害物の外の地面。どの射出点からも障害物に当たらない', !r.err && r.enemies.length === 6 && r.enemies.every(Boolean) && r.rival && r.spawn && r.count >= 6 && r.launch.every(Boolean), r);
     check('川崎: 灯りは夜だけ点く。影は焼き込み。看板・模様に文字が無い。シェーダーは全部動く。三角形は上限の 15万以内', !r.err && !r.glowDay && r.glowNight && r.bake && !r.text && r.shaderOk && r.tris > 15000 && r.tris < 150000, r);
