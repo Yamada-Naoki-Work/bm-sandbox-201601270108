@@ -25,6 +25,7 @@ const GAME_PARTS = [
   'js/game/05d-frame-solver.js',
   'js/game/05h-weapon-ar.js',
   'js/game/05h-weapon-pb.js',
+  'js/game/05h-weapon-sg.js',
   'js/game/05h-weapon-bl.js',
   'js/game/05i-weapon-models.js',
   'js/game/05j-blade-weapon.js',

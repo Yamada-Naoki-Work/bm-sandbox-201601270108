@@ -87,7 +87,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
         const localKickX = nx * Math.cos(mech.yaw) + nz * -Math.sin(mech.yaw);
         const localKickZ = nx * -Math.sin(mech.yaw) + nz * -Math.cos(mech.yaw);
         kickSpringCamera(localKickX * 5.2 * kickMul * camKickScale, 0, localKickZ * 6.8 * kickMul * camKickScale);
-        showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);
+        if (camKickScale >= 0.5) showActionFeedback(tx('fb.atheavy_recoil'), weapon.cssColor);   // 重ライフル級の反動だけ
       }
       // 反動の噴き返しの四角い粒（重力で落ちる）は廃止。発射の光はマズルフラッシュ（spawnMuzzleFlash）だけ
     }

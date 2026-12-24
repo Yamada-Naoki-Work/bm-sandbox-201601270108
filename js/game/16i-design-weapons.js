@@ -29,7 +29,7 @@ function buildDesignWeaponRig(model) {
 function getDesignWeaponMotions() {
   const pile = modelViewer.model && modelViewer.model.weapon === 'PB';
   if (modelViewer.model && WEAPON_IS_BLADE(modelViewer.model.weapon)) return [{ key: 'W_STILL', dur: 1.0 }, { key: 'W_BLADE', dur: 2.0, blade: 0.3 }];
-  return [{ key: 'W_STILL', dur: 1.0 }, pile ? { key: 'W_PILE', dur: 1.6, pile: 0.45 } : { key: 'W_FIRE', dur: 1.0, fire: true }];
+  return [{ key: 'W_STILL', dur: 1.0 }, pile ? { key: 'W_PILE', dur: 1.6, pile: 0.45 } : { key: modelViewer.model && modelViewer.model.weapon === 'SG' ? 'W_SHOT' : 'W_FIRE', dur: 1.0, fire: true }];
 }
 function bakeDesignWeaponClip() {
   const V = modelViewer, w = WEAPONS[V.model.weapon], frames = [], z = V.rig.gun.position.z;
@@ -39,6 +39,7 @@ function bakeDesignWeaponClip() {
     kick *= Math.exp(-WEAPON_KICK_RATE / VIEWER_FPS);
     if (V.motion.fire && shot < w.burstCount && t >= 0.2 + shot * w.burstInterval) { kick = 1; shot++; }
     if (V.motion.pile) kick = setDesignPile(V.rig.mesh, V.model.weapon, t - V.motion.pile);
+    if (V.model.weapon === 'SG') setDesignPump(V.rig.mesh, 'SG', V.motion.fire ? t - 0.2 : 9);
     if (V.rig.mesh.userData.blade) { const q = getFrameSpin(V.motion.blade ? t - V.motion.blade : 0, {}); setBladeWeapon(V.rig.mesh, q.open, q.light); }
     V.rig.gun.position.z = z + WEAPON_KICK_BACK * kick;
     frames.push(captureViewerFrame());

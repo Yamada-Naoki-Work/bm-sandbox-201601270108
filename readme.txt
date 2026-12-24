@@ -1,3 +1,10 @@
+Ver.1.02.00362.20261224_21-59-47
+- New weapon model: the shotgun SG-12 (SG), worn under the right forearm by the player, the opponent and network rivals. A short heavy barrel with a vented heat shield, a pump and a drum magazine; no grip and no sight, like the other arm weapons.
+- After each shot the pump slides back and forward by itself, with matching sounds.
+- Model viewer: "Weapon SG-12" with a fire-and-pump motion.
+- Fixed: the "ATHEAVY RECOIL" message no longer appears for weapons with a light recoil. It is now shown only for the heavy rifle.
+- Range, damage and reload time are unchanged.
+
 Ver.1.02.00361.20261224_21-56-59
 - Kawasaki stage (prototype): more cover. Obstacles 180 -> 264 (waist-high 28 -> 63).
   - Full cover: 17 single containers, 16 small vertical vessels (5.5 m), 7 horizontal tanks on saddles (4.2 m), 8 concrete blast walls (4 m).

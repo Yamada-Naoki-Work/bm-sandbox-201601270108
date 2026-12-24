@@ -572,8 +572,9 @@ function syncFrameGuns(B, m, dt) {
     for (const g of Object.values(B.guns[s])) {
       g.mesh.visible = g === on;
       g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
-      if (g.mesh.userData.pile && !g.blade) updateDesignPile(g, m, s, dt, g === on);
-      else if (g === on && rc > g.seen + 1e-4) g.kick = 1;
+      if (g.mesh.userData.pile && !g.blade && g.pump === null) updateDesignPile(g, m, s, dt, g === on);
+      else if (g === on && rc > g.seen + 1e-4) { g.kick = 1; if (g.pump !== null) g.pump = 0; }
+      if (g.pump !== null) { g.pump = g === on ? Math.min(9, g.pump + dt) : 9; setDesignPump(g.mesh, g.key, g.pump); }
       g.seen = rc;
       kickDesignWeapon(g);
       if (!g.blade) continue;

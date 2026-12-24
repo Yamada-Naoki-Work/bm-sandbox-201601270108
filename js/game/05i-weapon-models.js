@@ -14,7 +14,8 @@
 const DESIGN_WEAPONS = {   // キーは docs/weapons.md の武器のキー
   AR: { file: 'weapon-ar', slot: 'lower', label: () => tx('viewer.model_weapon_ar') },   // 05h-weapon-ar.js
   BL: { file: 'weapon-bl', slot: 'lower', label: () => tx('viewer.model_weapon_bl') },   // 05h-weapon-bl.js。刀身の折り畳みと光は 05j
-  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') }    // 05h-weapon-pb.js。パイルバンカー
+  PB: { file: 'weapon-pb', slot: 'lower', label: () => tx('viewer.model_weapon_pb') },   // 05h-weapon-pb.js。パイルバンカー
+  SG: { file: 'weapon-sg', slot: 'lower', label: () => tx('viewer.model_weapon_sg') }    // 05h-weapon-sg.js。撃つたびにポンプが前後に動く
 };
 // 材質の番号順（wkit.py の TONE）: 外板の主・外板の副・弾倉など・溝の中・鋼・穴
 const DESIGN_WEAPON_COLORS = [0x9c8a6c, 0x74664f, 0x2c3036, 0x33373c, 0x666d75, 0x0c0e10];   // 機体（銀・緑）とも夜の背景とも見分けられる砂色と黒
@@ -80,7 +81,7 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
-  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0 };
+  const w = { key, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0, pump: meta.pump ? 9 : null };
   if (meta.hinge) setupBladeWeapon(mesh, meta, w);   // 05j-blade-weapon.js
   return w;
 }
@@ -114,6 +115,12 @@ function updateDesignPile(w, m, side, dt, shown) {
     spawnHitSparks(p.x, p.y, p.z, d.x, d.y, d.z, 26);
     playMechSound('pile', m);
   }
+}
+// ショットガンのポンプ。t: 撃ってからの秒数。反動が引いてから後ろへ引き、前へ戻す（見た目だけ。リロードの長さは docs/weapons.md のまま）
+const PUMP_BACK = [0.16, 0.27], PUMP_FWD = [0.33, 0.46];
+function setDesignPump(mesh, key, t) {
+  const u = THREE.MathUtils.smoothstep(t, ...PUMP_BACK) - THREE.MathUtils.smoothstep(t, ...PUMP_FWD);
+  mesh.userData.pile.position.z = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file].meta.pump * u;
 }
 function kickDesignWeapon(w) { w.mesh.position.copy(w.home).addScaledVector(w.back, WEAPON_KICK_BACK * w.kick); }
 // 両腕に、その腕で装備できる武器のモデルを全部付けておく（出すのは装備中のものだけ。05f の syncFrameGuns）。戻り値は rig.frame.guns

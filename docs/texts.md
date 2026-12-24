@@ -667,9 +667,11 @@
 | viewer.model_weapon_ar | 武器 M-42（AR） | Weapon M-42 (AR) |
 | viewer.model_weapon_bl | 武器 VB-01（プラズマブレード） | Weapon VB-01 (Plasma Blade) |
 | viewer.model_weapon_pb | 武器 パイルバンカー | Weapon: Pile Bunker |
+| viewer.model_weapon_sg | 武器 SG-12（SG） | Weapon SG-12 (SG) |
 | viewer.b_weapon | 武器 | Weapon |
 | viewer.m_w_still | 置いて見る | Still |
 | viewer.m_w_fire | 3点バースト | 3-round burst |
+| viewer.m_w_shot | 撃つ・ポンプの往復 | Fire and pump |
 | viewer.m_w_blade | 展開・プラズマ・折り畳み | Unfold, plasma, fold |
 | viewer.m_w_pile | 杭を打つ | Fire the pile |
 | viewer.model_design_armed | 新 IRONCLAD（仮の武器つき） | New IRONCLAD (placeholder weapons) |

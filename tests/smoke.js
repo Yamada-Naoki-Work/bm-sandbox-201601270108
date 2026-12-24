@@ -4848,6 +4848,35 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 87. ショットガン SG-12 のモデル（05i）: 右腕に付く → 撃つと、ポンプが後ろへ引かれて戻る。軽い反動の武器では重反動の通知を出さない ---
+  if (want('87')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {};
+      startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'RIVAL_ONLY'); startMode('TEST', { seed: 5 }); window.__step(20); enemyAttackEnabled = false; autoFire = true;
+      queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'SG' }); window.__step(20);
+      const B = playerRig.frame, g = B.guns.r.SG, e = enemies.find((q) => q.mech), z = () => g.mesh.userData.pile.position.z;
+      e.netControlled = true; mech.pos.set(60, 0, 40); mech.vel.set(0, 0, 0); mech.yaw = 0; e.pos.set(60, 0, 20); e.mech.vel.set(0, 0, 0); e.hp = 1e6; resetLockState(e);
+      out.model = [g.mesh.visible, B.guns.r.AR.mesh.visible, B.node.w_lowerarm_r.scale.x < 0.01, Boolean(B.guns.l.SG)];
+      let t = null, max = 0, maxAt = 0, back = null, before = 0;
+      for (let i = 0; i < 400 && back === null; i++) {
+        window.__step(1);
+        if (t === null) { if (g.pump < 0.1) t = 0; else before = Math.max(before, Math.abs(z())); } else t += SIM_DT;
+        if (t !== null && z() > max) { max = z(); maxAt = t; }
+        if (max > 0.2 && z() < 0.001) back = t;
+      }
+      out.pump = { before, max, maxAt, back, hit: e.hp < 1e6 };
+      out.toast = document.getElementById('actionToast').textContent.includes('ATHEAVY');
+      openModelViewer(); setViewerModel('DESIGN_WEAPON_SG'); setViewerMotion('W_SHOT'); out.viewer = [modelViewer.model.key, modelViewer.motion.key];
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    check('ショットガン: 右腕に換装するとモデルが出て、仮の銃は消える（左腕には付かない）', !r.err && r.model.join() === 'true,false,true,false', r);
+    check('ショットガン: 撃つとポンプが 0.24m 後ろへ引かれ、0.5秒以内に戻る。撃つ前は動かない', !r.err && r.pump.before === 0 && Math.abs(r.pump.max - 0.24) < 0.01 && r.pump.maxAt > 0.2 && r.pump.back < 0.55 && r.pump.hit, r.pump);
+    check('ショットガン: 重反動の通知は出ない。ビューワーで見られる', !r.err && !r.toast && r.viewer.join() === 'DESIGN_WEAPON_SG,W_SHOT', r);
+    check('ショットガン: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

@@ -81,6 +81,7 @@ js/game/05d-frame-solver.js 新しい機体の姿勢の計算（腰・足・腕�
 js/game/05h-weapon-ar.js    武器 M-42 の形のデータ（造形のスクリプト pack_ar.py が書き出したもの。手で直さない）
 js/game/05h-weapon-bl.js    プラズマブレードの形のデータ（pack_bl.py が書き出したもの。手で直さない）
 js/game/05h-weapon-pb.js    パイルバンカーの形のデータ（pb01.py が書き出したもの。手で直さない）
+js/game/05h-weapon-sg.js    ショットガン SG-12 の形のデータ（sg01.py が書き出したもの。手で直さない）
 js/game/05i-weapon-models.js 腕の武器のモデル（色・付ける位置・反動。武器を足すときは DESIGN_WEAPONS）
 js/game/05j-blade-weapon.js プラズマブレードの見た目（刀身の折り畳み・プラズマ・斬撃の軌跡。動きの時間は 05f の FRAME_SPIN）
 js/game/05e-frame-body.js   新しい機体の見た目（1つのメッシュ＋関節。色。大きさは 02a の MESSIAH_SIZE＝実寸 3.33m）
