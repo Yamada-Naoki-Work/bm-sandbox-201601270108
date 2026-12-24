@@ -123,6 +123,7 @@ js/game/05m-mortar.js       左の背部の迫撃砲 GM-08（GR）の動き（�
 js/game/05k-mech-paint.js   機体カラーを自機・対人VS の相手・腕の武器に塗る（05g の後に読み込む）
 js/game/16l-paint-editor.js 機体カラーの画面（ビューワーの場面を借りる。16d の後に読み込む）
 js/game/16m-bgm.js          マップごとの BGM（BGM_TRACKS。曲は assets/bgm/、作り方は tools/bgm/）
+js/game/16n-voice.js        通話の声（VOICE_CLIPS。声は assets/voice/、まとめ方は tools/voice/）
 js/game/16f-fire-lesson.js  射撃の練習（試作。指の癖の調整の続き。ロックオン・射程・射線・被弾の4場面）
 js/game/16g-viewer-design-model.js ビューワーで見る設計中のモデル（新 IRONCLAD。装甲つき・仮の武器つき・内部フレーム。試合の機体には使っていない）
 js/game/16i-design-weapons.js ビューワーで武器だけを見る（置いて見る・撃つ）

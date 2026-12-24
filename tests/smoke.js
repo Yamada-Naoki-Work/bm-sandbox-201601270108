@@ -5609,6 +5609,41 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 101. 通話の声（16n）: 文字と同時に鳴る・次の通話で止まる・文字は言い終わるまで残る・BGM が下がる・ON/OFF・ファイルの中身 ---
+  if (want('101')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const mp3 = fs.readFileSync(path.join(ROOT, 'assets/voice/shion.mp3')).toString('base64');
+    const r = await page.evaluate(async (b64) => {
+      const out = {}; renderer.render = () => {};
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const buf = await new OfflineAudioContext(1, 44100, 44100).decodeAudioData(bytes.buffer.slice(0));
+      const d = buf.getChannelData(0), sr = buf.sampleRate, lv = (a, b) => { let e = 0, n = 0; for (let i = Math.floor(a * sr); i < b * sr && i < d.length; i++) { e += d[i] * d[i]; n++; } return Math.sqrt(e / n); };
+      out.clips = Object.entries(VOICE_CLIPS); out.n = out.clips.length;
+      out.bad = out.clips.filter(([k, [a, len]]) => !(k in BM_TEXTS.ja) || lv(a, a + len) < 0.05 || lv(a + len + 0.08, a + len + 0.18) > 0.01 || a + len > buf.duration).map((x) => x[0]);
+      out.peak = d.reduce((m, x) => Math.max(m, Math.abs(x)), 0); delete out.clips;
+      const log = [], duck = [];
+      const P = (tag) => ({ value: 1, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelScheduledValues() {}, setTargetAtTime(v) { if (tag === 1) duck.push(v); } });
+      let n = 0; const fake = { currentTime: 5, destination: {}, createGain: () => ({ gain: P(++n), connect() {}, disconnect() {} }), decodeAudioData: async () => buf,
+        createBufferSource: () => ({ context: fake, connect() {}, disconnect() {}, addEventListener() {}, start(t, o, l) { log.push(['start', o, l]); }, stop() { log.push(['stop']); } }) };
+      MechAudio.getContext = () => fake; updateSoundscape = () => {}; updateBgm = () => {}; getSoundEngine = () => null;
+      window.fetch = async (u) => { out.url = u; return { ok: true, arrayBuffer: async () => bytes.buffer.slice(0) }; };
+      getBgmBus(fake); setVoiceEnabled(true); updateVoice(); await new Promise((ok) => setTimeout(ok, 60)); out.loaded = Boolean(voice.buffer);
+      startMode('DUEL', { seed: 5 }); __step(2); log.length = duck.length = 0;
+      idolCalls.last = {}; presentComms({ ev: 'back', vars: { mul: '3.0' }, prio: 90 });
+      out.back = [log.length, voice.key, commsState.remaining >= voice.dur + 0.3, /3\.0/.test(commsText.textContent), duck[0]];
+      out.same = queueComms({ ev: 'back', vars: { mul: '3.0' }, prio: 90 }); 
+      showComms('call.hq_start_test', 2, undefined, 'callname.hq'); out.cut = [log[1][0], voice.src === null, duck[duck.length - 1]];
+      log.length = 0; showComms('call.idol_boost_low_1', 2, { pct: 20 }, 'callname.idol'); out.textOnly = log.length === 0;
+      setVoiceEnabled(false); showComms('call.idol_kill_1', 2, undefined, 'callname.idol'); out.off = [log.length, localStorage.getItem('bm.voice.v1'), voiceToggleBtn.textContent];
+      setVoiceEnabled(true); showComms('call.idol_kill_1', 2, undefined, 'callname.idol'); gameModeState.screen = 'MENU'; updateVoice(); out.menu = log.map((x) => x[0]).join();
+      return out;
+    }, mp3).catch((e) => ({ err: String(e) }));
+    check('ボイス: 24本すべてに声が入り、間は無音で、割れていない', !r.err && r.n === 24 && r.bad.length === 0 && r.peak < 1, r);
+    check('ボイス: 文字と同時に鳴り、言い終わるまで文字が残る。次の通話で止まり、そのあいだ BGM が下がる', !r.err && r.loaded && r.back[0] === 1 && /idol_back_/.test(r.back[1]) && r.back[2] && r.back[3] && r.back[4] < 1 && r.same === false && r.cut[0] === 'stop' && r.cut[1] && r.cut[2] === 1, r);
+    check('ボイス: 数字の入る台詞は文字だけ。ON/OFF が保存され、メニューでは止まる。ページ例外なし', !r.err && r.textOnly && r.off[0] === 0 && r.off[1] === 'off' && /OFF/.test(r.off[2]) && r.menu === 'start,stop' && errors.length === 0, [r, errors]);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

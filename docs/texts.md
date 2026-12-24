@@ -469,6 +469,8 @@
 | btn.bgm_off | 🎵 BGM: OFF | 🎵 BGM: OFF |
 | btn.bgm_load | 🎵 BGM: 読込中 | 🎵 BGM: Loading |
 | btn.bgm_fail | 🎵 BGM: 読込失敗 | 🎵 BGM: Failed |
+| btn.voice_on | 🗣 ボイス: ON | 🗣 VOICE: ON |
+| btn.voice_off | 🗣 ボイス: OFF | 🗣 VOICE: OFF |
 | btn.vibe_on | 📳 振動: ON | 📳 Vibration: ON |
 | btn.vibe_off | 📳 振動: OFF | 📳 Vibration: OFF |
 | btn.vibe_na | 📳 振動: 非対応 | 📳 Vibration: N/A |

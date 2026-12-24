@@ -1,3 +1,9 @@
+Ver.1.02.00387.20261225_02-03-21
+- Trial voice for the partner I.D.O.L. (Shion): 24 combat lines are now spoken when their text appears (new file js/game/16n-voice.js, audio in assets/voice/).
+- Lines containing numbers or directions stay text only, except "hit from behind", which is spoken without the damage multiplier.
+- Text stays until the line has been spoken, a new call cuts the previous voice, and the BGM is lowered while she speaks. New "VOICE: ON/OFF" button next to BGM.
+- Synthesized with AivisSpeech, model "AI Maid K2-3481" by uezo (ACML 1.0).
+
 Ver.1.02.00386.20261225_01-39-04
 - Heavy hits: a MESSIAH struck by a strong impact is now blown off its feet, somersaults about 10 m, crashes, slides and gets back up. There are separate motions for being thrown backward, forward, left and right.
 - The Plasma Blade, Pile Bunker and direct hits from the ATR cannon always do this (impact raised: BL 18.5 to 60, ATR 19 to 60, PB 60 to 90). Rifle and shotgun fire never does.

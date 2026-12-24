@@ -544,6 +544,7 @@ function showComms(key, seconds = 4, vars, speakerKey, cat) {
   commsHud.classList.add('glow-in');
   commsState.remaining = seconds;
   commsState.prio = 0;
+  playVoice(key);   // 声のある台詞だけ（16n-voice.js）
   syncCommsRule();
 }
 // 話者名の下の罫線を、本文のいちばん長い行の幅にそろえる（文字の大きさに対する割合で持つので、画面を回しても合う）

@@ -79,7 +79,7 @@ function noteIdolEquip(armKey, weaponKey) {
 function queueComms(item, wait = 0) {
   const busy = commsState.remaining > 0, age = simTime - idolCalls.shownAt;
   const ok = busy
-    ? item.prio > commsState.prio || (item.prio === commsState.prio && age >= IDOL_SAME_PRIO_MIN)
+    ? item.prio > commsState.prio || (item.prio === commsState.prio && age >= Math.max(IDOL_SAME_PRIO_MIN, voice.dur))
     : item.prio >= IDOL_URGENT_PRIO || simTime >= idolCalls.freeAt;
   if (ok) { presentComms(item); return true; }
   if (wait > 0) {
@@ -98,7 +98,8 @@ function presentComms(item) {
     idolCalls.last[item.ev] = i;
     idolCalls.next[item.ev] = simTime + D.cool;
     showComms(`call.idol_${item.ev}_${i + 1}`, 1, item.vars, 'callname.idol');
-    commsState.remaining = 1.5 + commsText.textContent.length * 0.055;   // 長い言葉ほど長く出す
+    // 長い言葉ほど長く出す。声があれば、言い終わるまで消さない
+    commsState.remaining = Math.max(1.5 + commsText.textContent.length * 0.055, voice.dur ? voice.dur + VOICE_TEXT_TAIL : 0);
   } else {
     showComms(item.key, item.seconds, item.vars, item.speaker);
   }

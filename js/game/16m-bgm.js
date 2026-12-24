@@ -75,7 +75,7 @@ function updateBgm() {
     bgm.out = ac.createGain();
     bgm.out.gain.setValueAtTime(0, ac.currentTime);
     bgm.out.gain.linearRampToValueAtTime(track.gain, ac.currentTime + BGM_FADE_IN);
-    bgm.out.connect(getSoundOut(ac));
+    bgm.out.connect(getBgmBus(ac));   // 声のあいだだけ下がる（16n-voice.js）
     bgm.passes = 0;
     scheduleBgmPass(ac, ac.currentTime + 0.05, track.start || 0);
   } else if (ac.currentTime > bgm.nextAt - BGM_AHEAD) {
