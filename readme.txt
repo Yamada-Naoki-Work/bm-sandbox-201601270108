@@ -1,3 +1,6 @@
+Ver.1.02.00347.20261224_19-23-02
+- Title logo: the letters are now in front of the orange artwork (the order was reversed).
+
 Ver.1.02.00346.20261224_19-20-08
 - The title screen now shows the title logo artwork from the project proposal, on a plain black background.
 

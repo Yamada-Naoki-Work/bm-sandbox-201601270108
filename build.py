@@ -787,6 +787,7 @@ def stamp_cache_keys():
     key = m.group(1).strip()
     new = re.sub(r'(<script src="js/[^"?]+)(?:\?v=[^"]*)?(">)', lambda x: f"{x.group(1)}?v={key}{x.group(2)}", html)
     new = re.sub(r'(<link rel="stylesheet" href="css/style\.css)(?:\?v=[^"]*)?(">)', lambda x: f"{x.group(1)}?v={key}{x.group(2)}", new)
+    new = re.sub(r'(src="assets/ui/[^"?]+\.webp)(?:\?v=[^"]*)?"', lambda x: f'{x.group(1)}?v={key}"', new)
     if new != html:
         (ROOT / "index.html").write_text(new, encoding="utf-8")
     # 公開版の最新バージョン（js/17-version-check.js が起動時に読み、表示中の版と違えば読み直す）
@@ -859,7 +860,7 @@ def main():
             die(f"ファイルが見つかりません: {match.group(1)}")
         return 'src="data:image/webp;base64,' + base64.b64encode(p.read_bytes()).decode("ascii") + '"'
 
-    html = re.sub(r'src="(assets/ui/[^"?]+\.webp)"', inline_img, html)
+    html = re.sub(r'src="(assets/ui/[^"?]+\.webp)(?:\?v=[^"]*)?"', inline_img, html)
 
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
