@@ -1750,8 +1750,8 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
-.comms-hud .rt { bottom: calc(100% - 0.75em); }
-.comms-hud.has-ruby .comms-text { line-height: 1.9; max-height: none; overflow: visible; }
+.comms-hud .rt { bottom: calc(100% - 0.56em); }
+.comms-hud.has-ruby .comms-text { margin-top: 0.45em; line-height: 1.7; max-height: none; overflow: visible; }
 .comms-hud.has-ruby .comms-name { line-height: 2; }
 .comms-hud { --comms-top: calc(env(safe-area-inset-top, 0px) + 96px + var(--ui-top-extra)); }
 /* 横持ち: 画面が低く、照準の円弧と重なるので、画面の下側へ移す。画面の高さが機種で違うため、top ではなく bottom 基準にする */
@@ -3701,7 +3701,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00306.20261224_10-43-50</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00307.20261224_10-49-08</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

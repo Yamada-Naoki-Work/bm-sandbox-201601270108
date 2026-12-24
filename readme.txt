@@ -1,3 +1,6 @@
+Ver.1.02.00307.20261224_10-49-08
+- Radio messages with ruby: more space below the speaker name, and less space between the two lines.
+
 Ver.1.02.00306.20261224_10-43-50
 - Japanese text: the ruby above the Japanese formal name of I.D.O.L. is now its English formal name.
 
