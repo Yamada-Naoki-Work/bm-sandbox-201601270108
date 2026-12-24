@@ -4423,8 +4423,8 @@ const L = r.lock;
       out.style = playerFrameStyle; out.frames = [Boolean(playerRig.frame), Boolean(rv.rig.frame)];
       out.shared = playerRig.frame.mesh.geometry.index.count === rv.rig.frame.mesh.geometry.index.count && playerRig.frame !== rv.rig.frame;
       // 膝・飛節は、どの動きでも限界（41°・42°）より伸びず、折り切りもしない。位置に NaN が出ない
-      const org = finishFrameBody, lim = { knee: 0, hock: 0, near: 9, low: 9, nan: 0, n: 0 }; let on = false;
-      finishFrameBody = (rig, m, an) => { org(rig, m, an); if (!on) return; const O = rig.frame.pose; lim.n++; for (const k of ['L', 'R']) { const g = O.leg[k]; lim.knee = Math.max(lim.knee, g.knee); lim.hock = Math.max(lim.hock, g.hk); lim.near = Math.min(lim.near, g.reach); const y = rig.frame.node[k === 'L' ? 'foot_l' : 'foot_r'].getWorldPosition(v).y; if (!Number.isFinite(y)) lim.nan++; if (modelViewer.open) lim.low = Math.min(lim.low, y); } };
+      const org = finishFrameBody, lim = { knee: 0, hock: 0, near: 9, low: 9, nan: 0, n: 0, open: 0 }; let on = false;
+      finishFrameBody = (rig, m, an) => { org(rig, m, an); if (!on) return; const O = rig.frame.pose; lim.n++; for (const k of ['L', 'R']) { const g = O.leg[k]; lim.knee = Math.max(lim.knee, g.knee); lim.hock = Math.max(lim.hock, g.hk); lim.near = Math.min(lim.near, g.reach); const y = rig.frame.node[k === 'L' ? 'foot_l' : 'foot_r'].getWorldPosition(v).y; if (!Number.isFinite(y)) lim.nan++; if (modelViewer.open) lim.low = Math.min(lim.low, y); } if (rig.wreckFrom || VIEWER_WRECK.includes(modelViewer.motion)) return; for (const k of ['l', 'r']) { const g = getFrameGun(rig.frame, k, m); if (!g) continue; const d = g.back.clone().negate().transformDirection(rig.frame.node['lowerarm_' + k].matrixWorld), a = Math.atan2(-d.x, -d.z) - m.yaw; lim.open = Math.max(lim.open, Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) * 57.3); } };
       openModelViewer(); setViewerModel('PLAYER_FRAME'); on = true;
       for (const x of [...VIEWER_MESSIAH_MOTIONS, ...VIEWER_WRECK]) setViewerMotion(x.key);
       on = false; closeModelViewer(); out.lim = lim;
@@ -4451,6 +4451,7 @@ const L = r.lock;
     });
     check('新フレーム: 既定の自機とライバル機が同じフレームになる', r.style === 'FRAME' && r.frames.every(Boolean) && r.shared, r);
     check('新フレーム: 全モーションで膝41°・飛節42°より伸びず、足が床に潜らない', r.lim.n > 3000 && r.lim.knee < 41.6 && r.lim.hock < 42.1 && r.lim.near > 0.655 && r.lim.low > 0.09 && r.lim.nan === 0, r.lim);
+    check('新フレーム: 狙っていないときも銃は外へ開いて前を向き、どの動きでも後ろを向かない', r.lim.open > 20 && r.lim.open < 65, r.lim);
     check('新フレーム: 足を大きく開いて立ち、少しの向き変えでは足が動かず、大きく向くと踏み替える', r.still < 0.02 && r.small < 0.02 && r.big > 0.3 && r.width > 0.9, r);
     check('新フレーム: M-42 を装備した腕に実物のモデルが出て（仮の銃は隠れ）、銃口が床に入らない', r.m42.every((q) => q[0] && q[1] && q[2] > 0.1) && r.m42rival, [r.m42, r.m42rival]);
     check('新フレーム: 摩擦の制動と着地で腰が深く沈み、立ち姿へ戻る', r.hip.skid < r.hip.stand - 0.2 && r.hip.land < r.hip.stand - 0.28 && Math.abs(r.hip.back - r.hip.stand) < 0.05, r.hip);

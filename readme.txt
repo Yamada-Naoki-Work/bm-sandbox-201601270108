@@ -1,3 +1,7 @@
+Ver.1.02.00325.20261224_14-05-38
+- When no enemy is locked on, the mech (player and rival) now carries its arm weapons with the forearms opened outward, so that the shape of each weapon can be recognized from behind. The weapons keep this angle while boosting, sliding, jumping and landing.
+- Aiming at a locked target, damage and where bullets come from are unchanged.
+
 Ver.1.02.00324.20261224_14-02-30
 - Thruster flames now have the same soft bloom as the cameras: it follows each flame's color, length and strength, and grows larger and denser in the dark.
 - Braking by friction on the ground (coasting to a stop, retro thrust, hard brake) and landing now sink much deeper: one leg braces, the other folds, then the mech rises slowly. Added a separate pose for stopping while sliding backward.

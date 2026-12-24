@@ -3754,7 +3754,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00324.20261224_14-02-30</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00325.20261224_14-05-38</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -28370,7 +28370,9 @@ const FRAME_STEP_TIME = 0.2;           // 1歩の時間（秒）
 const FRAME_STEP_LIFT = 0.15;          // 足を上げる高さ
 const FRAME_TURN_START = 34;           // 立ったまま上体だけで向ける角度。超えたら体ごと踏み替えて向く（度）
 const FRAME_AIM_HOLD = 0.7;            // 撃ったあと、構えたままでいる時間（秒）
-const FRAME_GUN_CARRY = -4;            // 構えていないときの、銃身の下げてよい角度（度）
+const FRAME_GUN_CARRY = -14;           // 構えていないときの、銃身の下げてよい角度（度）
+// 狙っていないときの武器の持ち方: 後ろのカメラから武器の形が見えるよう、肘から先を外へ開く。どの動きでもこの向きを保つ（腕ごと後ろへ流さない）
+const FRAME_CARRY = { out: 36, elev: -8, upOut: 20, up: 24, keep: 0.86, cover: 0.45 };   // 前腕を外へ開く角度・銃身の上下・上腕を外へ開く角度・上腕を前腕より下げる角度（度）、動きのポーズに勝つ割合、カバー中の開き方の割合
 const FRAME_GUN_OUT = 12;              // 銃を付けた腕を外へ張り出す角度（度）
 const FRAME_GUN_OUT_LOW = 16;          // 安定射撃・カバーで、さらに張り出す角度（度）
 const FRAME_GUN_SPREAD = 24;           // 腕を後ろへ振る姿勢で、銃口を向けておく外への角度（度）
@@ -28522,6 +28524,15 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     T[i + 1] += (phf - 16 - T[i + 1]) * aim;
     T[i + 2] += (out - 2 - T[i + 2]) * aim;
     T[i + 3] += (phf - T[i + 3]) * aim;
+  }
+  // ---- 狙っていないとき: 武器の形が見えるよう、肘から先を外へ開いて持つ（斬っている腕は除く）
+  const CR = FRAME_CARRY, open = CR.out * (1 - (1 - CR.cover) * cover), phc = CR.elev + bodyPitch - FRAME_AIM_TILT;
+  for (const [a, s] of [['L', 1], ['R', -1]]) {
+    const i = FC[a + 'a0'], k = CR.keep * (1 - aim) * (mo.slash && mo.slash.right === (a === 'R') ? 1 - slash : 1);
+    T[i] += (CR.upOut - T[i]) * k;
+    T[i + 1] += (phc - CR.up - T[i + 1]) * k;
+    T[i + 2] += (open + THREE.MathUtils.clamp(s * yawTo, -30, 30) - T[i + 2]) * k;
+    T[i + 3] += (phc - T[i + 3]) * k;
   }
   const look = THREE.MathUtils.clamp(elev * 0.85, -70, 40);
   T[FC.head] = THREE.MathUtils.clamp(-look - bodyPitch, -68, 40);
