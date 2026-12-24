@@ -2,6 +2,9 @@ Ver.1.02.00348.20261224_19-28-10
 - Remove a player from your device: available in the C.A.R.N.E.T. details (map and list) and on the ready screen of Local VS. Name, emblem, social accounts, record and match history are deleted, and only the ID and the date are kept so the player never comes back through list exchange. Connecting to a removed player in Local VS is closed at once without showing the name.
 - "Removed players" at the bottom of the C.A.R.N.E.T. list lets you undo it (deleted data is not restored). The other player is not notified.
 
+Ver.1.02.00347.20261224_19-23-02
+- Title logo: the letters are now in front of the orange artwork (the order was reversed).
+
 Ver.1.02.00346.20261224_19-20-08
 - The title screen now shows the title logo artwork from the project proposal, on a plain black background.
 
