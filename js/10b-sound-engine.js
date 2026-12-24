@@ -1,6 +1,8 @@
 // ============================================================================
 // 10b-sound-engine.js
-// 機体の動きの音と環境音の合成（WebAudio。音声ファイルは使わない）
+// 機体の動きの音・武器・爆発・環境音
+//   - ふだんは録音素材から作った音（assets/sfx/sfx.mp3、位置は 10c-sound-samples.js、作り方は tools/sfx/build.py）を鳴らす
+//   - 読み込む前・読み込めない環境では、下の SOUND_RECIPES で合成した音を鳴らす（録音に無い siren・spark などは、いつも合成）
 //   - 1回だけ鳴る音: engine.play(名前, { k: 強さ, pan: -1〜1, dist: m, delay: 秒 })  … SOUND_RECIPES
 //   - 鳴り続ける音:   engine.loops.<名前>.set(強さ, 高さ)                               … createSoundLoops
 //   いつ鳴らすかは js/game/16k-mech-sounds.js。ここはゲームの状態を読まない（OfflineAudioContext でも鳴らせる）
@@ -15,6 +17,7 @@ const SOUND_MIX = {
   drive: 1.1,                 // 機体の音の歪み。強くすると太るが、音の頭が丸まって輪郭がぼける
   trim: 0.34,                 // 歪みの手前の大きさ。上げすぎると全部の音が同じ大きさに潰れる
   low: 0, presence: 3, high: 2,   // 機体の音の低い側（150Hz 以下）・輪郭（2.2kHz 付近）・高い側（3.2kHz 以上）の増減（dB）
+  sample: 0.92,               // 録音素材の音の大きさ
   duck: 0.35                  // 重い音の瞬間、環境音と続く音をここまで下げる（重い音の前後に隙間を作る）
 };
 // 場所ごとの響き: len 残響の長さ（秒）、wet 量、lp 残響の明るさ（Hz）、slap 建物からの跳ね返り（秒）
@@ -224,6 +227,14 @@ const SOUND_RECIPES = {
   ventKnock(v, k, r) { v.metal(120 + 60 * r, 0.9, 0.20); v.n({ b: 'b', ty: 'lowpass', f: [300, 120], q: 0.8, d: 0.5, v: 0.4 }); }   // 屋内の配管
 };
 
+// 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）
+const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 } };
+// 強さで別の録音を使う音
+function getSampleName(name, k) {
+  if (name === 'stomp') return 'landS';
+  return name === 'land' && k < 0.5 ? 'landS' : name;
+}
+
 function buildSoundEngine(ac, dest) {
   // 効果音だけの乱数（ゲームの乱数を消費しない）
   let seed = 0x5EED;
@@ -262,6 +273,8 @@ function buildSoundEngine(ac, dest) {
   const wet = gainNode(0, master), conv = ac.createConvolver(), send = gainNode(1, conv), dry = ac.createBiquadFilter(), sendMech = gainNode(SOUND_MIX.trim * 1.6, dry);
   dry.type = 'highpass'; dry.frequency.value = 320; dry.connect(conv);   // 低い音は響かせない（残響に低音が溜まると全体がぼける）
   conv.connect(wet);
+
+  const sampleBus = gainNode(SOUND_MIX.sample, master);   // 録音素材は、歪みと残響を付けて書き出してあるので、そのまま
 
   let space = null;
   function setSpace(key) {
@@ -353,10 +366,42 @@ function buildSoundEngine(ac, dest) {
     return { v, done: (fn) => { if (last) last.addEventListener('ended', fn); else fn(); } };
   }
 
+  // ---- 録音素材 ----
+  let samples = null;
+  let tails = [];
+  const lastTake = {}, lastTail = {}, sampleLoops = {};
+  function playSample(name, clips, k, to, t, done, self, near) {
+    const P = SAMPLE_PLAY[name] || {}, s = Math.min(1.25, k / (P.full || 1));
+    // 同じ録音を続けない。高さも毎回わずかに変え、強いほど少し低く（重く）
+    let i = Math.floor(rnd() * clips.length);
+    if (clips.length > 1 && i === lastTake[name]) i = (i + 1) % clips.length;
+    lastTake[name] = i;
+    const src = ac.createBufferSource(), g = ac.createGain(), rate = (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
+    src.buffer = samples; src.playbackRate.value = rate; g.gain.value = Math.pow(s, 0.85);
+    if (s < 0.75) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2200 + 11000 * s; src.connect(fl); fl.connect(g); } else src.connect(g);   // 弱い音は丸く
+    g.connect(to);
+    if (P.choke && self) { const p = lastTail[name]; if (p && p.end > t) p.g.setTargetAtTime(0.0001, t, P.choke); lastTail[name] = { g: g.gain, end: t + clips[i][1] / rate }; }
+    const weight = (DUCKING[name] || 0) * s * near;   // 重い音が鳴ったら、鳴り残っている軽い音・余韻を引かせる
+    for (const p of tails) if (p.end > t && weight > 0.5 && t - p.at > 0.05) p.g.setTargetAtTime(p.v * 0.4, t, 0.03);
+    tails = tails.filter((p) => p.end > t); tails.push({ g: g.gain, v: g.gain.value, at: t, end: t + clips[i][1] / rate });
+    src.start(t, clips[i][0], clips[i][1]); voices += 3;
+    src.addEventListener('ended', () => { voices -= 3; src.disconnect(); g.disconnect(); done(); });
+  }
+  function setSamples(buffer) {
+    if (samples || !buffer) return;
+    samples = buffer;
+    for (const n in SOUND_LOOP_CLIPS) {
+      const src = ac.createBufferSource(), g = gainNode(0, loopBus), [a, d] = SOUND_LOOP_CLIPS[n];
+      src.buffer = buffer; src.loop = true; src.loopStart = a; src.loopEnd = a + d; src.connect(g); src.start(ac.currentTime, a + rnd() * d);
+      sampleLoops[n] = { g: g.gain, r: src.playbackRate };
+    }
+  }
+
   // 返り値: 鳴らしたか
   function play(name, { k = 1, pan = 0, dist = 0, delay = 0, bus = 'mech', gain = 1 } = {}) {
     const recipe = SOUND_RECIPES[name];
-    if (!recipe || voices > SOUND_MIX.maxVoices) return false;
+    const clips = samples && SOUND_CLIPS[getSampleName(name, k)];
+    if (!(recipe || clips) || voices > SOUND_MIX.maxVoices) return false;
     // 遠いほど小さく、こもる
     const near = 14 / (14 + Math.max(0, dist));
     if (near * k * gain < 0.012) return false;
@@ -364,6 +409,12 @@ function buildSoundEngine(ac, dest) {
     let head = g;
     if (dist > 6) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.max(700, 15000 * Math.exp(-dist / 55)); g.connect(fl); head = fl; }
     if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); head.connect(p); head = p; }
+    if (clips) {
+      head.connect(bus === 'env' ? envBus : sampleBus);
+      if (DUCKING[name]) duck(DUCKING[name] * Math.min(1, k * gain * near * 1.3));
+      playSample(name, clips, k, g, ac.currentTime + delay + 0.002, () => { g.disconnect(); head.disconnect(); }, dist === 0, near);
+      return true;
+    }
     head.connect(bus === 'env' ? envBus : mechBus);
     head.connect(bus === 'env' ? send : sendMech);
     const { v, done } = toolkit(g, ac.currentTime + delay + 0.002);
@@ -404,8 +455,8 @@ function buildSoundEngine(ac, dest) {
     const ventA = noiseLoop('w', 'bandpass', 340, 0.9, envBus), ventB = oscLoop('triangle', 100, 500, envBus);
     const fieldA = oscLoop('sawtooth', 120, 620, envBus), fieldB = oscLoop('sine', 243, 1200, envBus);
     return {
-      jet: { set(s) { s = Math.min(1.4, s); to(jetMid.g, 0.20 * s, 0.05); to(jetMid.f, 420 + 560 * s, 0.05); to(jetLow.g, 0.40 * s, 0.05); to(jetTone.g, 0.07 * s, 0.06); to(jetTone.f, 38 + 18 * s, 0.09); } },
-      scrape: { set(s, sp = 0) { to(scrapeHi.g, 0.09 * s, 0.03); to(scrapeHi.f, 1300 + 1100 * sp, 0.05); to(scrapeLo.g, 0.40 * s, 0.04); to(scrapeLo.f, 210 + 160 * sp, 0.06); to(scrapeTone.g, 0.11 * s, 0.04); to(scrapeTone.f, 27 + 30 * sp, 0.07); } },
+      jet: { set(s) { s = Math.min(1.4, s); const L = sampleLoops.jet; if (L) { to(L.g, 0.62 * s, 0.05); to(L.r, 0.82 + 0.26 * s, 0.08); s = 0; } to(jetMid.g, 0.20 * s, 0.05); to(jetMid.f, 420 + 560 * s, 0.05); to(jetLow.g, 0.40 * s, 0.05); to(jetTone.g, 0.07 * s, 0.06); to(jetTone.f, 38 + 18 * s, 0.09); } },
+      scrape: { set(s, sp = 0) { const L = sampleLoops.scrape; if (L) { to(L.g, 0.55 * s, 0.04); to(L.r, 0.72 + 0.5 * sp, 0.06); s = 0; } to(scrapeHi.g, 0.09 * s, 0.03); to(scrapeHi.f, 1300 + 1100 * sp, 0.05); to(scrapeLo.g, 0.40 * s, 0.04); to(scrapeLo.f, 210 + 160 * sp, 0.06); to(scrapeTone.g, 0.11 * s, 0.04); to(scrapeTone.f, 27 + 30 * sp, 0.07); } },
       air: { set(s) { to(air.g, 0.10 * s * s, 0.12); to(air.f, 260 + 520 * s, 0.14); } },
       servo: { set(s) { to(servo.g, 0.060 * s, 0.05); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 1000 + 800 * s, 0.07); } },
       idle: { set(s, load = 0) { to(idleA.g, 0.016 * s, 0.25); to(idleA.f, 34 + 8 * load, 0.35); to(idleB.g, 0.035 * s, 0.25); } },
@@ -417,5 +468,5 @@ function buildSoundEngine(ac, dest) {
   }
   const loops = createSoundLoops();
   setSpace('CITY');
-  return { play, loops, setSpace, rnd, hush() { tauMax = 0.12; for (const k in loops) loops[k].set(0); tauMax = 9; }, voices: () => voices };
+  return { play, loops, setSpace, setSamples, rnd, hush() { tauMax = 0.12; for (const k in loops) loops[k].set(0); tauMax = 9; }, voices: () => voices };
 }

@@ -4783,6 +4783,20 @@ const L = r.lock;
       out.bad = Object.keys(SOUND_RECIPES).filter((n) => { try { E.play(n, { dist: 20, pan: 0.5 }); return false; } catch (e) { return true; } });
       return out;
     });
+    // 録音素材（10c）: 全部の音が入っている・割れない・強いほど大きい・噴射の音が続く・同じ録音が続かない
+    const sfx = fs.readFileSync(path.join(ROOT, 'assets/sfx/sfx.mp3')).toString('base64');
+    const q = await page.evaluate(async (b64) => {
+      const out = {}, sr = 44100, buf = await new OfflineAudioContext(1, sr, sr).decodeAudioData(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
+      const d = buf.getChannelData(0), top = (x, a, b) => { let m = 0; for (let i = a * buf.sampleRate | 0; i < b * buf.sampleRate && i < x.length; i++) m = Math.max(m, Math.abs(x[i])); return m; };
+      out.silent = Object.entries(SOUND_CLIPS).filter(([, v]) => v.some(([a, l]) => top(d, a, a + l) < 0.1 || top(d, a, a + 0.12) < 0.05 && l < 0.9 || a + l > buf.duration)).map((x) => x[0]);
+      out.names = Object.keys(SOUND_RECIPES).filter((n) => !SOUND_CLIPS[getSampleName(n, 1)]);
+      const run = async (sec, fn) => { const oc = new OfflineAudioContext(2, sr * sec, sr), E = buildSoundEngine(oc, oc.destination); E.setSamples(buf); fn(E, oc); const x = (await oc.startRendering()).getChannelData(0); let e = 0; for (const v of x) e += v * v; return [top(x, 0, sec) , Math.sqrt(e / x.length)]; };
+      out.lv = {}; for (const n in SOUND_CLIPS) out.lv[n] = +(await run(1.2, (E) => E.play(n === 'landS' ? 'land' : n, { k: n === 'landS' ? 0.4 : 1 })))[0].toFixed(2);
+      out.soft = (await run(1, (E) => E.play('thrust', { k: 0.4 })))[1]; out.hard = (await run(1, (E) => E.play('thrust', { k: 1.1 })))[1]; out.far = (await run(1, (E) => E.play('thrust', { k: 1.1, dist: 90, pan: 0.5 })))[1];
+      out.jet = (await run(4, (E) => E.loops.jet.set(1)))[1]; out.all = (await run(2, (E) => { for (const n of ['explosion', 'shotATR', 'shotSG', 'anchor', 'land', 'hurt', 'thrust']) E.play(n, { k: 1 }); }))[0];
+      return out;
+    }, sfx).catch((e) => ({ err: String(e) }));
+    check('録音素材の音: 全部入っていて割れない。強さ・距離で大きさが変わり、噴射は続けて鳴る', !q.err && !q.silent.length && q.names.join() === 'spark,siren' && q.hard > q.soft * 1.5 && q.far < q.hard * 0.5 && q.jet > 0.03 && q.all < 1 && q.lv.shotATR > q.lv.step * 1.5, q);
     check('機体の音: 射出 → 着地 → ブースト → ジャンプの順に鳴る', r.ev[0] === 'catapult' && r.ev.indexOf('land') > 0 && r.ev.indexOf('thrust') > r.ev.indexOf('land') && r.ev.indexOf('jump') > r.ev.indexOf('thrust'), r);
     check('機体の音: 構え → 踏みしめ2回 → アンカー → 抜ける', r.anchor.join() === 'deploy,stomp,stomp,anchor,unanchor', r.anchor);
     check('音量: 割れない・環境音より機体の音が大きい・メニューでは無音', r.peak < 0.99 && r.quiet > -45 && r.boost > r.quiet + 6 && r.menu < -60, r);

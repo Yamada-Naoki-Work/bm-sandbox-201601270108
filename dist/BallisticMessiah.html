@@ -3850,7 +3850,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00387.20261225_02-03-21</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00388.20261225_02-14-09</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6831,7 +6831,9 @@ const MechAudio = (() => {
   <script>
 // ============================================================================
 // 10b-sound-engine.js
-// 機体の動きの音と環境音の合成（WebAudio。音声ファイルは使わない）
+// 機体の動きの音・武器・爆発・環境音
+//   - ふだんは録音素材から作った音（assets/sfx/sfx.mp3、位置は 10c-sound-samples.js、作り方は tools/sfx/build.py）を鳴らす
+//   - 読み込む前・読み込めない環境では、下の SOUND_RECIPES で合成した音を鳴らす（録音に無い siren・spark などは、いつも合成）
 //   - 1回だけ鳴る音: engine.play(名前, { k: 強さ, pan: -1〜1, dist: m, delay: 秒 })  … SOUND_RECIPES
 //   - 鳴り続ける音:   engine.loops.<名前>.set(強さ, 高さ)                               … createSoundLoops
 //   いつ鳴らすかは js/game/16k-mech-sounds.js。ここはゲームの状態を読まない（OfflineAudioContext でも鳴らせる）
@@ -6846,6 +6848,7 @@ const SOUND_MIX = {
   drive: 1.1,                 // 機体の音の歪み。強くすると太るが、音の頭が丸まって輪郭がぼける
   trim: 0.34,                 // 歪みの手前の大きさ。上げすぎると全部の音が同じ大きさに潰れる
   low: 0, presence: 3, high: 2,   // 機体の音の低い側（150Hz 以下）・輪郭（2.2kHz 付近）・高い側（3.2kHz 以上）の増減（dB）
+  sample: 0.92,               // 録音素材の音の大きさ
   duck: 0.35                  // 重い音の瞬間、環境音と続く音をここまで下げる（重い音の前後に隙間を作る）
 };
 // 場所ごとの響き: len 残響の長さ（秒）、wet 量、lp 残響の明るさ（Hz）、slap 建物からの跳ね返り（秒）
@@ -7055,6 +7058,14 @@ const SOUND_RECIPES = {
   ventKnock(v, k, r) { v.metal(120 + 60 * r, 0.9, 0.20); v.n({ b: 'b', ty: 'lowpass', f: [300, 120], q: 0.8, d: 0.5, v: 0.4 }); }   // 屋内の配管
 };
 
+// 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）
+const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 } };
+// 強さで別の録音を使う音
+function getSampleName(name, k) {
+  if (name === 'stomp') return 'landS';
+  return name === 'land' && k < 0.5 ? 'landS' : name;
+}
+
 function buildSoundEngine(ac, dest) {
   // 効果音だけの乱数（ゲームの乱数を消費しない）
   let seed = 0x5EED;
@@ -7093,6 +7104,8 @@ function buildSoundEngine(ac, dest) {
   const wet = gainNode(0, master), conv = ac.createConvolver(), send = gainNode(1, conv), dry = ac.createBiquadFilter(), sendMech = gainNode(SOUND_MIX.trim * 1.6, dry);
   dry.type = 'highpass'; dry.frequency.value = 320; dry.connect(conv);   // 低い音は響かせない（残響に低音が溜まると全体がぼける）
   conv.connect(wet);
+
+  const sampleBus = gainNode(SOUND_MIX.sample, master);   // 録音素材は、歪みと残響を付けて書き出してあるので、そのまま
 
   let space = null;
   function setSpace(key) {
@@ -7184,10 +7197,42 @@ function buildSoundEngine(ac, dest) {
     return { v, done: (fn) => { if (last) last.addEventListener('ended', fn); else fn(); } };
   }
 
+  // ---- 録音素材 ----
+  let samples = null;
+  let tails = [];
+  const lastTake = {}, lastTail = {}, sampleLoops = {};
+  function playSample(name, clips, k, to, t, done, self, near) {
+    const P = SAMPLE_PLAY[name] || {}, s = Math.min(1.25, k / (P.full || 1));
+    // 同じ録音を続けない。高さも毎回わずかに変え、強いほど少し低く（重く）
+    let i = Math.floor(rnd() * clips.length);
+    if (clips.length > 1 && i === lastTake[name]) i = (i + 1) % clips.length;
+    lastTake[name] = i;
+    const src = ac.createBufferSource(), g = ac.createGain(), rate = (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
+    src.buffer = samples; src.playbackRate.value = rate; g.gain.value = Math.pow(s, 0.85);
+    if (s < 0.75) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2200 + 11000 * s; src.connect(fl); fl.connect(g); } else src.connect(g);   // 弱い音は丸く
+    g.connect(to);
+    if (P.choke && self) { const p = lastTail[name]; if (p && p.end > t) p.g.setTargetAtTime(0.0001, t, P.choke); lastTail[name] = { g: g.gain, end: t + clips[i][1] / rate }; }
+    const weight = (DUCKING[name] || 0) * s * near;   // 重い音が鳴ったら、鳴り残っている軽い音・余韻を引かせる
+    for (const p of tails) if (p.end > t && weight > 0.5 && t - p.at > 0.05) p.g.setTargetAtTime(p.v * 0.4, t, 0.03);
+    tails = tails.filter((p) => p.end > t); tails.push({ g: g.gain, v: g.gain.value, at: t, end: t + clips[i][1] / rate });
+    src.start(t, clips[i][0], clips[i][1]); voices += 3;
+    src.addEventListener('ended', () => { voices -= 3; src.disconnect(); g.disconnect(); done(); });
+  }
+  function setSamples(buffer) {
+    if (samples || !buffer) return;
+    samples = buffer;
+    for (const n in SOUND_LOOP_CLIPS) {
+      const src = ac.createBufferSource(), g = gainNode(0, loopBus), [a, d] = SOUND_LOOP_CLIPS[n];
+      src.buffer = buffer; src.loop = true; src.loopStart = a; src.loopEnd = a + d; src.connect(g); src.start(ac.currentTime, a + rnd() * d);
+      sampleLoops[n] = { g: g.gain, r: src.playbackRate };
+    }
+  }
+
   // 返り値: 鳴らしたか
   function play(name, { k = 1, pan = 0, dist = 0, delay = 0, bus = 'mech', gain = 1 } = {}) {
     const recipe = SOUND_RECIPES[name];
-    if (!recipe || voices > SOUND_MIX.maxVoices) return false;
+    const clips = samples && SOUND_CLIPS[getSampleName(name, k)];
+    if (!(recipe || clips) || voices > SOUND_MIX.maxVoices) return false;
     // 遠いほど小さく、こもる
     const near = 14 / (14 + Math.max(0, dist));
     if (near * k * gain < 0.012) return false;
@@ -7195,6 +7240,12 @@ function buildSoundEngine(ac, dest) {
     let head = g;
     if (dist > 6) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.max(700, 15000 * Math.exp(-dist / 55)); g.connect(fl); head = fl; }
     if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); head.connect(p); head = p; }
+    if (clips) {
+      head.connect(bus === 'env' ? envBus : sampleBus);
+      if (DUCKING[name]) duck(DUCKING[name] * Math.min(1, k * gain * near * 1.3));
+      playSample(name, clips, k, g, ac.currentTime + delay + 0.002, () => { g.disconnect(); head.disconnect(); }, dist === 0, near);
+      return true;
+    }
     head.connect(bus === 'env' ? envBus : mechBus);
     head.connect(bus === 'env' ? send : sendMech);
     const { v, done } = toolkit(g, ac.currentTime + delay + 0.002);
@@ -7235,8 +7286,8 @@ function buildSoundEngine(ac, dest) {
     const ventA = noiseLoop('w', 'bandpass', 340, 0.9, envBus), ventB = oscLoop('triangle', 100, 500, envBus);
     const fieldA = oscLoop('sawtooth', 120, 620, envBus), fieldB = oscLoop('sine', 243, 1200, envBus);
     return {
-      jet: { set(s) { s = Math.min(1.4, s); to(jetMid.g, 0.20 * s, 0.05); to(jetMid.f, 420 + 560 * s, 0.05); to(jetLow.g, 0.40 * s, 0.05); to(jetTone.g, 0.07 * s, 0.06); to(jetTone.f, 38 + 18 * s, 0.09); } },
-      scrape: { set(s, sp = 0) { to(scrapeHi.g, 0.09 * s, 0.03); to(scrapeHi.f, 1300 + 1100 * sp, 0.05); to(scrapeLo.g, 0.40 * s, 0.04); to(scrapeLo.f, 210 + 160 * sp, 0.06); to(scrapeTone.g, 0.11 * s, 0.04); to(scrapeTone.f, 27 + 30 * sp, 0.07); } },
+      jet: { set(s) { s = Math.min(1.4, s); const L = sampleLoops.jet; if (L) { to(L.g, 0.62 * s, 0.05); to(L.r, 0.82 + 0.26 * s, 0.08); s = 0; } to(jetMid.g, 0.20 * s, 0.05); to(jetMid.f, 420 + 560 * s, 0.05); to(jetLow.g, 0.40 * s, 0.05); to(jetTone.g, 0.07 * s, 0.06); to(jetTone.f, 38 + 18 * s, 0.09); } },
+      scrape: { set(s, sp = 0) { const L = sampleLoops.scrape; if (L) { to(L.g, 0.55 * s, 0.04); to(L.r, 0.72 + 0.5 * sp, 0.06); s = 0; } to(scrapeHi.g, 0.09 * s, 0.03); to(scrapeHi.f, 1300 + 1100 * sp, 0.05); to(scrapeLo.g, 0.40 * s, 0.04); to(scrapeLo.f, 210 + 160 * sp, 0.06); to(scrapeTone.g, 0.11 * s, 0.04); to(scrapeTone.f, 27 + 30 * sp, 0.07); } },
       air: { set(s) { to(air.g, 0.10 * s * s, 0.12); to(air.f, 260 + 520 * s, 0.14); } },
       servo: { set(s) { to(servo.g, 0.060 * s, 0.05); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 1000 + 800 * s, 0.07); } },
       idle: { set(s, load = 0) { to(idleA.g, 0.016 * s, 0.25); to(idleA.f, 34 + 8 * load, 0.35); to(idleB.g, 0.035 * s, 0.25); } },
@@ -7248,8 +7299,49 @@ function buildSoundEngine(ac, dest) {
   }
   const loops = createSoundLoops();
   setSpace('CITY');
-  return { play, loops, setSpace, rnd, hush() { tauMax = 0.12; for (const k in loops) loops[k].set(0); tauMax = 9; }, voices: () => voices };
+  return { play, loops, setSpace, setSamples, rnd, hush() { tauMax = 0.12; for (const k in loops) loops[k].set(0); tauMax = 9; }, voices: () => voices };
 }
+  </script>
+  <script>
+// ============================================================================
+// 10c-sound-samples.js（自動生成。手で直さない。tools/sfx/build.py）
+// 効果音の MP3（assets/sfx/sfx.mp3）の中の位置と長さ（秒）。同じ名前に何本かあれば、鳴らすたびに替える
+// 主な定義: SOUND_FILE, SOUND_CLIPS, SOUND_LOOP_CLIPS
+// ============================================================================
+'use strict';
+
+const SOUND_FILE = 'assets/sfx/sfx.mp3?v=e28f2ec6';
+const SOUND_CLIPS = {
+  shotAR: [[0.1, 0.388], [0.608, 0.344], [1.071, 0.388]],
+  shotSG: [[1.579, 1.092], [2.792, 1.092]],
+  shotGR: [[4.004, 0.707], [4.831, 0.71]],
+  shotATR: [[5.661, 1.042], [6.823, 1.081]],
+  explosion: [[8.023, 1.839], [9.983, 1.851], [11.954, 2.061]],
+  thrust: [[14.134, 0.576], [14.831, 0.569], [15.52, 0.571]],
+  jump: [[16.211, 1.119], [17.45, 1.124]],
+  retro: [[18.694, 0.482], [19.296, 0.482]],
+  catapult: [[19.899, 1.232]],
+  land: [[21.251, 0.603], [21.974, 0.913], [23.007, 0.595]],
+  landS: [[23.721, 0.287], [24.128, 0.312]],
+  step: [[24.56, 0.146], [24.826, 0.276], [25.222, 0.197], [25.539, 0.156]],
+  deploy: [[25.815, 0.977]],
+  anchor: [[26.912, 0.976], [28.008, 1.247]],
+  unanchor: [[29.375, 0.546]],
+  crash: [[30.041, 1.943], [32.104, 1.953]],
+  collapse: [[34.177, 2.134]],
+  blade: [[36.431, 0.627], [37.178, 0.629]],
+  pile: [[37.926, 1.162], [39.208, 1.157]],
+  shieldPulse: [[40.485, 0.906]],
+  hurt: [[41.51, 0.61], [42.241, 0.325], [42.685, 0.286]],
+  overheat: [[43.091, 1.163]],
+  recover: [[44.374, 0.519]],
+  farBlast: [[45.013, 2.408], [47.541, 2.306], [49.967, 2.174]],
+  farGun: [[52.262, 1.903], [54.285, 2.216]],
+  metalCreak: [[56.621, 2.846], [59.587, 2.853]],
+  rubble: [[62.561, 0.99], [63.67, 0.982], [64.772, 1.454]],
+  ventKnock: [[66.346, 1.237], [67.703, 1.233]]
+};
+const SOUND_LOOP_CLIPS = { jet: [69.206, 3.0], scrape: [72.626, 2.4] };
   </script>
   <script>
 // ============================================================================
@@ -46770,7 +46862,7 @@ const ENV_SOUND = {
 };
 const ENV_WEATHER_WIND = { NIGHT: 0.8, DUSK: 1.0, DAY: 1.1 };   // 天候ごとの風の倍率（無い天候は 1）
 
-const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, live: false, nextEnv: 0, gust: 0, clock: 0, servo: 0, frameAcc: 0, log: null };
+const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, live: false, nextEnv: 0, gust: 0, clock: 0, servo: 0, frameAcc: 0, log: null, samples: null, loading: false, retryAt: 0 };
 
 // SE と BGM の合流点。重なっても割れないように、頭だけ押さえる
 function getSoundOut(ac) {
@@ -46782,10 +46874,23 @@ function getSoundOut(ac) {
   return mechSound.out;
 }
 
+// 録音素材の効果音（10c）。最初に画面に触れたときに読み込む。読み込めるまでは合成の音
+async function loadSoundSamples(ac) {
+  mechSound.loading = true;
+  try {
+    const res = await fetch(`${document.getElementById('bm-game-bundle') ? '../' : ''}${SOUND_FILE}`);   // dist/ の単一HTML版は1つ上のフォルダ
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.arrayBuffer();
+    mechSound.samples = await new Promise((ok, ng) => { const p = ac.decodeAudioData(data, ok, ng); if (p && p.then) p.then(ok, ng); });
+  } catch (_) { mechSound.retryAt = performance.now() + 6000; }
+  mechSound.loading = false;
+}
+
 function getSoundEngine() {
   const ac = MechAudio.getContext();   // 画面に触れて音が使えるようになるまでは null
   if (!ac || !MechAudio.isEnabled()) return null;
-  if (mechSound.ctx !== ac) { mechSound.ctx = ac; mechSound.engine = buildSoundEngine(ac, getSoundOut(ac)); }
+  if (mechSound.ctx !== ac) { mechSound.ctx = ac; mechSound.engine = buildSoundEngine(ac, getSeBus(ac)); }
+  if (mechSound.samples) mechSound.engine.setSamples(mechSound.samples);
   return mechSound.engine;
 }
 
@@ -46859,7 +46964,8 @@ function updateMechSoundEvents(dt) {
 
 // 画面の更新ごとに1回（stepFrame の先頭）。鳴り続ける音と、環境の出来事
 function updateSoundscape(frameDt) {
-  const E = mechSound.engine;
+  const E = mechSound.engine, ac = MechAudio.isEnabled() ? MechAudio.getContext() : null;
+  if (ac && !mechSound.samples && !mechSound.loading && performance.now() > mechSound.retryAt) loadSoundSamples(ac);   // メニューにいるうちに読み始める
   const live = gameModeState.screen === 'PLAYING' && !modelViewer.open && !hudEditor.open && MechAudio.isEnabled() && !document.hidden;
   if (!live) { if (mechSound.live && E) { E.hush(); mechSound.live = false; } return; }
   const eng = getSoundEngine();
@@ -47025,7 +47131,7 @@ if (bgmToggleBtn) {
 //   - 数字や方向が入れ替わる台詞は、声の無いまま文字だけ。「背後から被弾」だけは、数字を省いた声を付ける
 //   - 次の通話が出たら、前の声は途中で止める。声のあいだは BGM を少し下げる
 //   - 「ボイス: ON/OFF」は SE・BGM とは別（端末に保存）。読み込めない環境では文字だけになる
-// 主な定義: VOICE_CLIPS, voice, playVoice, stopVoice, updateVoice, getBgmBus
+// 主な定義: VOICE_CLIPS, voice, playVoice, stopVoice, updateVoice, getBgmBus, getSeBus
 // ============================================================================
 'use strict';
 
@@ -47062,10 +47168,11 @@ const VOICE_CLIPS = {
 const VOICE_STORE = 'bm.voice.v1';
 const VOICE_GAIN = 1.4;
 const VOICE_BGM_DUCK = 0.5;         // 声のあいだの BGM の大きさ
+const VOICE_SE_DUCK = 0.7;          // 声のあいだの効果音の大きさ
 const VOICE_TEXT_TAIL = 0.4;        // 声が終わってから文字が消えるまで（秒）
 const VOICE_RETRY_MS = 6000;
 
-const voice = { enabled: true, buffer: null, loading: false, retryAt: 0, src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null };
+const voice = { enabled: true, buffer: null, loading: false, retryAt: 0, src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null, se: null, seCtx: null };
 try { voice.enabled = localStorage.getItem(VOICE_STORE) !== 'off'; } catch (_) { /* 保存できない環境 */ }
 
 async function loadVoice(ac) {
@@ -47086,6 +47193,12 @@ function getBgmBus(ac) {
   return voice.bus;
 }
 
+// 効果音の出口。声のあいだは少し下げて、言葉を聞き取れるようにする
+function getSeBus(ac) {
+  if (voice.seCtx !== ac) { voice.seCtx = ac; voice.se = ac.createGain(); voice.se.connect(getSoundOut(ac)); }
+  return voice.se;
+}
+
 function stopVoice() {
   const { src, gain } = voice;
   voice.src = null; voice.dur = 0; voice.key = '';
@@ -47095,6 +47208,7 @@ function stopVoice() {
   gain.gain.setTargetAtTime(0, t, 0.012);
   try { src.stop(t + 0.06); } catch (_) { /* 終わっている */ }
   if (voice.bus) voice.bus.gain.setTargetAtTime(1, t, 0.15);
+  if (voice.se) voice.se.gain.setTargetAtTime(1, t, 0.10);
 }
 
 // 通話の文字が出るたびに呼ぶ（16-app-ui.js の showComms）。声の無い台詞なら、前の声を止めるだけ
@@ -47109,6 +47223,7 @@ function playVoice(key) {
   src.start(ac.currentTime, clip[0], clip[1]);
   Object.assign(voice, { src, gain, dur: clip[1], key });
   getBgmBus(ac).gain.setTargetAtTime(VOICE_BGM_DUCK, ac.currentTime, 0.05);
+  if (voice.se) voice.se.gain.setTargetAtTime(VOICE_SE_DUCK, ac.currentTime, 0.04);
 }
 
 // 画面の更新ごとに1回（stepFrame の先頭）

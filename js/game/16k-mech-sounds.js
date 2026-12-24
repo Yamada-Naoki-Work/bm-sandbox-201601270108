@@ -25,7 +25,7 @@ const ENV_SOUND = {
 };
 const ENV_WEATHER_WIND = { NIGHT: 0.8, DUSK: 1.0, DAY: 1.1 };   // 天候ごとの風の倍率（無い天候は 1）
 
-const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, live: false, nextEnv: 0, gust: 0, clock: 0, servo: 0, frameAcc: 0, log: null };
+const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, live: false, nextEnv: 0, gust: 0, clock: 0, servo: 0, frameAcc: 0, log: null, samples: null, loading: false, retryAt: 0 };
 
 // SE と BGM の合流点。重なっても割れないように、頭だけ押さえる
 function getSoundOut(ac) {
@@ -37,10 +37,23 @@ function getSoundOut(ac) {
   return mechSound.out;
 }
 
+// 録音素材の効果音（10c）。最初に画面に触れたときに読み込む。読み込めるまでは合成の音
+async function loadSoundSamples(ac) {
+  mechSound.loading = true;
+  try {
+    const res = await fetch(`${document.getElementById('bm-game-bundle') ? '../' : ''}${SOUND_FILE}`);   // dist/ の単一HTML版は1つ上のフォルダ
+    if (!res.ok) throw new Error(String(res.status));
+    const data = await res.arrayBuffer();
+    mechSound.samples = await new Promise((ok, ng) => { const p = ac.decodeAudioData(data, ok, ng); if (p && p.then) p.then(ok, ng); });
+  } catch (_) { mechSound.retryAt = performance.now() + 6000; }
+  mechSound.loading = false;
+}
+
 function getSoundEngine() {
   const ac = MechAudio.getContext();   // 画面に触れて音が使えるようになるまでは null
   if (!ac || !MechAudio.isEnabled()) return null;
-  if (mechSound.ctx !== ac) { mechSound.ctx = ac; mechSound.engine = buildSoundEngine(ac, getSoundOut(ac)); }
+  if (mechSound.ctx !== ac) { mechSound.ctx = ac; mechSound.engine = buildSoundEngine(ac, getSeBus(ac)); }
+  if (mechSound.samples) mechSound.engine.setSamples(mechSound.samples);
   return mechSound.engine;
 }
 
@@ -114,7 +127,8 @@ function updateMechSoundEvents(dt) {
 
 // 画面の更新ごとに1回（stepFrame の先頭）。鳴り続ける音と、環境の出来事
 function updateSoundscape(frameDt) {
-  const E = mechSound.engine;
+  const E = mechSound.engine, ac = MechAudio.isEnabled() ? MechAudio.getContext() : null;
+  if (ac && !mechSound.samples && !mechSound.loading && performance.now() > mechSound.retryAt) loadSoundSamples(ac);   // メニューにいるうちに読み始める
   const live = gameModeState.screen === 'PLAYING' && !modelViewer.open && !hudEditor.open && MechAudio.isEnabled() && !document.hidden;
   if (!live) { if (mechSound.live && E) { E.hush(); mechSound.live = false; } return; }
   const eng = getSoundEngine();

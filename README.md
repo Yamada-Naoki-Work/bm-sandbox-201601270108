@@ -37,7 +37,8 @@ js/07-hud-alpha.js          HUD透明度の範囲（20〜80%）と補正関数 h
 js/07b-hud-layout.js        HUDの部品ごとの位置・大きさ・濃さ（正本は HUD_LAYOUT_BASE。縦画面・横画面で別々）
 js/08-rng.js                乱数（simRandom: 勝敗に関わる・試合のシードで決まる / fxRandom: 見た目だけ）
 js/10-audio.js              効果音（ロックオン・命中・アーマー低下の警告・UI）
-js/10b-sound-engine.js      機体・武器・爆発・環境の音の合成（音の作り方 SOUND_RECIPES・響き・音量 SOUND_MIX）
+js/10b-sound-engine.js      機体・武器・爆発・環境の音を鳴らす（録音素材。読み込めないときは SOUND_RECIPES で合成。音量 SOUND_MIX）
+js/10c-sound-samples.js     効果音の MP3 の中の位置（自動生成。音は assets/sfx/、作り方は tools/sfx/）
 js/11-dom-refs.js           DOM要素の参照
 js/12-mode-state.js         120秒モード・ハイスコア
 js/13-hud-arcs.js           円弧HUD・曲面レティクルHUD・自機の円環ゲージの値（位置は 15-overlay2d.js）

@@ -5,7 +5,7 @@
 //   - 数字や方向が入れ替わる台詞は、声の無いまま文字だけ。「背後から被弾」だけは、数字を省いた声を付ける
 //   - 次の通話が出たら、前の声は途中で止める。声のあいだは BGM を少し下げる
 //   - 「ボイス: ON/OFF」は SE・BGM とは別（端末に保存）。読み込めない環境では文字だけになる
-// 主な定義: VOICE_CLIPS, voice, playVoice, stopVoice, updateVoice, getBgmBus
+// 主な定義: VOICE_CLIPS, voice, playVoice, stopVoice, updateVoice, getBgmBus, getSeBus
 // ============================================================================
 'use strict';
 
@@ -42,10 +42,11 @@ const VOICE_CLIPS = {
 const VOICE_STORE = 'bm.voice.v1';
 const VOICE_GAIN = 1.4;
 const VOICE_BGM_DUCK = 0.5;         // 声のあいだの BGM の大きさ
+const VOICE_SE_DUCK = 0.7;          // 声のあいだの効果音の大きさ
 const VOICE_TEXT_TAIL = 0.4;        // 声が終わってから文字が消えるまで（秒）
 const VOICE_RETRY_MS = 6000;
 
-const voice = { enabled: true, buffer: null, loading: false, retryAt: 0, src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null };
+const voice = { enabled: true, buffer: null, loading: false, retryAt: 0, src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null, se: null, seCtx: null };
 try { voice.enabled = localStorage.getItem(VOICE_STORE) !== 'off'; } catch (_) { /* 保存できない環境 */ }
 
 async function loadVoice(ac) {
@@ -66,6 +67,12 @@ function getBgmBus(ac) {
   return voice.bus;
 }
 
+// 効果音の出口。声のあいだは少し下げて、言葉を聞き取れるようにする
+function getSeBus(ac) {
+  if (voice.seCtx !== ac) { voice.seCtx = ac; voice.se = ac.createGain(); voice.se.connect(getSoundOut(ac)); }
+  return voice.se;
+}
+
 function stopVoice() {
   const { src, gain } = voice;
   voice.src = null; voice.dur = 0; voice.key = '';
@@ -75,6 +82,7 @@ function stopVoice() {
   gain.gain.setTargetAtTime(0, t, 0.012);
   try { src.stop(t + 0.06); } catch (_) { /* 終わっている */ }
   if (voice.bus) voice.bus.gain.setTargetAtTime(1, t, 0.15);
+  if (voice.se) voice.se.gain.setTargetAtTime(1, t, 0.10);
 }
 
 // 通話の文字が出るたびに呼ぶ（16-app-ui.js の showComms）。声の無い台詞なら、前の声を止めるだけ
@@ -89,6 +97,7 @@ function playVoice(key) {
   src.start(ac.currentTime, clip[0], clip[1]);
   Object.assign(voice, { src, gain, dur: clip[1], key });
   getBgmBus(ac).gain.setTargetAtTime(VOICE_BGM_DUCK, ac.currentTime, 0.05);
+  if (voice.se) voice.se.gain.setTargetAtTime(VOICE_SE_DUCK, ac.currentTime, 0.04);
 }
 
 // 画面の更新ごとに1回（stepFrame の先頭）

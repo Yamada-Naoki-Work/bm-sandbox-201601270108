@@ -1,3 +1,8 @@
+Ver.1.02.00388.20261225_02-14-09
+- Sound effects rebuilt from real recordings (all CC0): gunshots, cannon fire, explosions, a rocket engine and heavy steel impacts, layered per sound. Replaces the fully synthesized effects for weapons, explosions, thrusters, landings, anchor, melee, hits and most ambient events.
+- 1 to 4 takes per sound with slight pitch changes, so repeated sounds differ. Heavy sounds push down whatever is still ringing. Effects dip slightly while Shion speaks.
+- Audio in assets/sfx/, recipe in tools/sfx/. If the file cannot be loaded, the previous synthesized effects are used.
+
 Ver.1.02.00387.20261225_02-03-21
 - Trial voice for the partner I.D.O.L. (Shion): 24 combat lines are now spoken when their text appears (new file js/game/16n-voice.js, audio in assets/voice/).
 - Lines containing numbers or directions stay text only, except "hit from behind", which is spoken without the damage multiplier.
