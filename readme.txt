@@ -1,3 +1,7 @@
+Ver.1.02.00391.20261225_02-47-04
+- Heavier sound effects: stronger low punch with overtones that phone speakers can reproduce, and a slightly lower pitch overall.
+- Echo in the open-air areas: gunfire, explosions, pile bunker, anchor and other loud sounds come back four times from the distance, each time quieter and duller (SOUND_SPACES.echo, SOUND_ECHO in js/10b-sound-engine.js). The indoor standard arena has no echo.
+
 Ver.1.02.00390.20261225_02-34-16
 - HUD editor: added the enemy name, enemy weapon names and SHOOT FROM COVER text as movable parts (shown as samples while selected). Weapon displays can now be checked one weapon at a time; the mech switches to that weapon while you look, and your loadout comes back when you close the editor.
 - The size of the enemy weapon names is now set separately from your own weapon names.

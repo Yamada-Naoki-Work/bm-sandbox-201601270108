@@ -4823,6 +4823,16 @@ const L = r.lock;
       out.jet = (await run(4, (E) => E.loops.jet.set(1)))[1]; out.all = (await run(2, (E) => { for (const n of ['explosion', 'shotATR', 'shotSG', 'anchor', 'land', 'hurt', 'thrust']) E.play(n, { k: 1 }); }))[0];
       return out;
     }, sfx).catch((e) => ({ err: String(e) }));
+    // やまびこ: 屋外だけ、遅れて何度か返り、だんだん小さくなる。連射しても膨らまない
+    const y = await page.evaluate(async (b64) => {
+      const out = {}, sr = 44100, buf = await new OfflineAudioContext(1, sr, sr).decodeAudioData(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
+      const run = async (space, sec, fn) => { const oc = new OfflineAudioContext(2, sr * sec, sr), E = buildSoundEngine(oc, oc.destination); E.setSamples(buf); E.setSpace(space); fn(E); const r = await oc.startRendering(), l = r.getChannelData(0), q = r.getChannelData(1); return { db: (a, d = 0.1) => { let e = 0; for (let i = a * sr | 0; i < (a + d) * sr; i++) e += (l[i] ** 2 + q[i] ** 2) / 2; return +(10 * Math.log10(e / (d * sr) + 1e-12)).toFixed(1); }, peak: l.reduce((m, v) => Math.max(m, Math.abs(v)), 0) }; };
+      for (const sp of ['CITY', 'HALL']) for (const n of ['explosion', 'shotATR', 'pile', 'shotAR']) { const x = await run(sp, 4, (E) => E.play(n, { k: 1 })); out[`${sp} ${n}`] = [0, 0.46, 0.93, 1.52, 2.25, 3.6].map((t) => x.db(t)); }
+      const burst = await run('CITY', 5, (E) => { for (let i = 0; i < 40; i++) E.play('shotAR', { k: 1, delay: i * 0.1 }); for (let i = 0; i < 6; i++) E.play('explosion', { k: 1, delay: i * 0.6 }); }); out.burst = [burst.peak, burst.db(0.5, 1), burst.db(3, 1)];
+      return out;
+    }, sfx).catch((e) => ({ err: String(e) }));
+    const er = (n, i) => y[`CITY ${n}`][i] - y[`HALL ${n}`][i];
+    check('やまびこ: 屋外だけ返ってきて、だんだん小さくなって消える。連射しても割れず、膨らまない', !y.err && er('shotATR', 1) > 3 && er('shotATR', 2) > 10 && y['CITY shotATR'][1] > y['CITY shotATR'][2] && y['CITY shotATR'][2] > y['CITY shotATR'][4] && y['CITY explosion'][5] < -50 && y.burst[0] < 1 && y.burst[2] < y.burst[1] + 3, y);
     check('録音素材の音: 全部入っていて割れない。強さ・距離で大きさが変わり、噴射は続けて鳴る', !q.err && !q.silent.length && q.names.join() === 'spark,siren' && q.hard > q.soft * 1.5 && q.far < q.hard * 0.5 && q.jet > 0.03 && q.all < 1 && q.lv.shotATR > q.lv.step * 1.5, q);
     check('機体の音: 射出 → 着地 → ブースト → ジャンプの順に鳴る', r.ev[0] === 'catapult' && r.ev.indexOf('land') > 0 && r.ev.indexOf('thrust') > r.ev.indexOf('land') && r.ev.indexOf('jump') > r.ev.indexOf('thrust'), r);
     check('機体の音: 構え → 踏みしめ2回 → アンカー → 抜ける', r.anchor.join() === 'deploy,stomp,stomp,anchor,unanchor', r.anchor);

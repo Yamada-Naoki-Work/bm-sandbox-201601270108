@@ -17,6 +17,8 @@ DM = M(9) + '27-metal-audio-samples-sfx/27-Metal-Audio-Samples-blacklodgegames.c
 GUN, CLANG = M(10) + 'gunshots/', O + 'metal-clang-sounds/clangs/clang - Marker #'
 CANNON, CHUNKY, BOOM1, MECHX = M(9) + 'cannon-fire/cannon_fire_0.ogg', O + 'chunky-explosion/Chunky Explosion.mp3', M(9) + 'explosions-4/explosion1_0.ogg', M(8) + 'mechanical-explosion/mechanical_explosion.wav'
 rng = np.random.default_rng(7)
+HEAVY = 2.5      # 重さ: 胸に来る打撃（thump）の増し分（dB）。上げすぎると輪郭がぼける
+OVERTONE = .55   # 重さ: 低い音の倍音。低い音の出ないスマホのスピーカーでも重く聞こえる
 
 @functools.lru_cache(None)
 def load(f):
@@ -53,7 +55,7 @@ def noise(d, f, g=0, at=0, a=.01, q=1.2):      # 噴流の芯。録音の下地�
 
 def thump(f0, f1, d, g=0, at=0):               # 胸に来る打撃。高く始まって一気に落ちる
     n = int(d * SR); t = np.arange(n) / SR; f = f1 + (f0 - f1) * np.exp(-t / .022)
-    return np.concatenate([np.zeros(int(at * SR)), fade(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (d / 3.2)) * .28 * 10 ** (g / 20), .001, .03)])
+    return np.concatenate([np.zeros(int(at * SR)), fade(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (d / 3.2)) * .28 * 10 ** ((g + HEAVY) / 20), .001, .03)])
 
 def mix(*ls):
     out = np.zeros(max(map(len, ls)))
@@ -77,12 +79,12 @@ def balance(x, want=2.5, top=12):             # 低音ばかりの音は、中�
     return x + flt(x, 'highpass', 330) * (10 ** (up / 20) - 1)
 
 def master(x, lvl, sat=1.6, wet=.25, size=1.0, pn=.35, tail=None):
-    if pn: x = balance(x, 0.5)
+    if pn: x = balance(x, -1.0)
     x = street(punch(flt(x, 'highpass', 38), pn), wet, size)
     x = x / (np.abs(x).max() + 1e-9)
     # 低い側だけ倍音を足す＝低い音の出ないスマホのスピーカーでも重さが残る
     lo = flt(x, 'lowpass', 170); h = flt(flt(np.tanh(3.2 * lo) , 'highpass', 200), 'lowpass', 900)
-    x = np.tanh(sat * (x + .38 * h)) / np.tanh(sat)
+    x = np.tanh(sat * (x + OVERTONE * h)) / np.tanh(sat)
     e = sosfilt(butter(1, 14, 'lowpass', fs=SR, output='sos'), np.abs(x)); x = x * np.clip(e / (.38 * e.max()), .12, 1) ** (.55 if pn else 0)
     x += .35 * flt(x, 'highpass', 2600)
     n = int(.05 * SR); r = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, 'same').max())

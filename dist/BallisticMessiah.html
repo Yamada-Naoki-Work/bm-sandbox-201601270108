@@ -3858,7 +3858,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00390.20261225_02-34-16</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00391.20261225_02-47-04</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6876,13 +6876,16 @@ const SOUND_MIX = {
   drive: 1.1,                 // 機体の音の歪み。強くすると太るが、音の頭が丸まって輪郭がぼける
   trim: 0.34,                 // 歪みの手前の大きさ。上げすぎると全部の音が同じ大きさに潰れる
   low: 0, presence: 3, high: 2,   // 機体の音の低い側（150Hz 以下）・輪郭（2.2kHz 付近）・高い側（3.2kHz 以上）の増減（dB）
-  sample: 0.92,               // 録音素材の音の大きさ
+  sample: 0.90,               // 録音素材の音の大きさ
+  sampleLow: 2.0, samplePitch: 0.96,   // 録音素材の低い側（120Hz 以下、dB）と、全体の高さ（低いほど重い）
   duck: 0.35                  // 重い音の瞬間、環境音と続く音をここまで下げる（重い音の前後に隙間を作る）
 };
 // 場所ごとの響き: len 残響の長さ（秒）、wet 量、lp 残響の明るさ（Hz）、slap 建物からの跳ね返り（秒）
+// echo やまびこ: v 大きさ、taps [遅れ（秒）, 大きさ, 明るさ（Hz）, 左右]。遠い返りほど小さく、こもる。閉じた場所には付けない
 const SOUND_SPACES = {
   HALL: { len: 1.7, wet: 0.15, lp: 3200, slap: [0.045, 0.071] },
-  CITY: { len: 1.3, wet: 0.10, lp: 2800, slap: [0.11, 0.19, 0.31] }
+  CITY: { len: 1.3, wet: 0.10, lp: 2800, slap: [0.11, 0.19, 0.31],
+    echo: { v: 0.42, taps: [[0.46, 1, 2600, -0.55], [0.93, 0.62, 1700, 0.6], [1.52, 0.38, 1100, -0.25], [2.25, 0.22, 750, 0.35]] } }
 };
 
 // v: 道具（n: ノイズ、o: 音程のある音、metal: 金属の響き）、k: 強さ（0〜1.6 くらい）、r: 0〜1 の乱数
@@ -7088,6 +7091,8 @@ const SOUND_RECIPES = {
 
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）
 const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 } };
+// やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
+const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.8, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.35, thrust: 0.14, jump: 0.2 };
 // 強さで別の録音を使う音
 function getSampleName(name, k) {
   if (name === 'stomp') return 'landS';
@@ -7133,7 +7138,24 @@ function buildSoundEngine(ac, dest) {
   dry.type = 'highpass'; dry.frequency.value = 320; dry.connect(conv);   // 低い音は響かせない（残響に低音が溜まると全体がぼける）
   conv.connect(wet);
 
-  const sampleBus = gainNode(SOUND_MIX.sample, master);   // 録音素材は、歪みと残響を付けて書き出してあるので、そのまま
+  const sampleBus = gainNode(SOUND_MIX.sample, shelf('lowshelf', 120, SOUND_MIX.sampleLow, master));   // 録音素材は、歪みと残響を付けて書き出してあるので、そのまま
+
+  // やまびこ: 遅れて何度か返る。duckBus を通すので、次の重い音が鳴れば引く
+  const echoIn = ac.createBiquadFilter(), echoOut = gainNode(0, duckBus), echoSmear = gainNode(0.5, conv);
+  echoIn.type = 'highpass'; echoIn.frequency.value = 140;
+  let echoNodes = [];
+  function setEcho(E) {
+    echoOut.gain.value = E ? E.v : 0;
+    echoIn.disconnect(); for (const n of echoNodes) n.disconnect();
+    echoNodes = [];
+    if (!E) return;
+    for (const [at, v, lp, pan] of E.taps) {
+      const d = ac.createDelay(3), f = ac.createBiquadFilter(), g = gainNode(v), p = ac.createStereoPanner ? ac.createStereoPanner() : gainNode(1);
+      d.delayTime.value = at; f.type = 'lowpass'; f.frequency.value = lp; if (p.pan) p.pan.value = pan;
+      echoIn.connect(d); d.connect(f); f.connect(g); g.connect(p); p.connect(echoOut); g.connect(echoSmear);
+      echoNodes.push(d, f, g, p);
+    }
+  }
 
   let space = null;
   function setSpace(key) {
@@ -7148,6 +7170,7 @@ function buildSoundEngine(ac, dest) {
     }
     conv.buffer = buf;
     wet.gain.value = S.wet;
+    setEcho(S.echo);
   }
 
   const GRIT = new Float32Array(513);   // 左右で効き方の違う歪み＝偶数・奇数の倍音が両方出る
@@ -7235,7 +7258,7 @@ function buildSoundEngine(ac, dest) {
     let i = Math.floor(rnd() * clips.length);
     if (clips.length > 1 && i === lastTake[name]) i = (i + 1) % clips.length;
     lastTake[name] = i;
-    const src = ac.createBufferSource(), g = ac.createGain(), rate = (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
+    const src = ac.createBufferSource(), g = ac.createGain(), rate = SOUND_MIX.samplePitch * (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
     src.buffer = samples; src.playbackRate.value = rate; g.gain.value = Math.pow(s, 0.85);
     if (s < 0.75) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2200 + 11000 * s; src.connect(fl); fl.connect(g); } else src.connect(g);   // 弱い音は丸く
     g.connect(to);
@@ -7271,6 +7294,8 @@ function buildSoundEngine(ac, dest) {
     if (clips) {
       head.connect(bus === 'env' ? envBus : sampleBus);
       if (DUCKING[name]) duck(DUCKING[name] * Math.min(1, k * gain * near * 1.3));
+      const ev = SOUND_ECHO[name] || 0;
+      if (ev && bus !== 'env' && k > 0.45) { const e = gainNode(ev, echoIn); head.connect(e); }
       playSample(name, clips, k, g, ac.currentTime + delay + 0.002, () => { g.disconnect(); head.disconnect(); }, dist === 0, near);
       return true;
     }
@@ -7338,38 +7363,38 @@ function buildSoundEngine(ac, dest) {
 // ============================================================================
 'use strict';
 
-const SOUND_FILE = 'assets/sfx/sfx.mp3?v=e28f2ec6';
+const SOUND_FILE = 'assets/sfx/sfx.mp3?v=9fefad93';
 const SOUND_CLIPS = {
-  shotAR: [[0.1, 0.388], [0.608, 0.344], [1.071, 0.388]],
-  shotSG: [[1.579, 1.092], [2.792, 1.092]],
-  shotGR: [[4.004, 0.707], [4.831, 0.71]],
-  shotATR: [[5.661, 1.042], [6.823, 1.081]],
-  explosion: [[8.023, 1.839], [9.983, 1.851], [11.954, 2.061]],
-  thrust: [[14.134, 0.576], [14.831, 0.569], [15.52, 0.571]],
-  jump: [[16.211, 1.119], [17.45, 1.124]],
-  retro: [[18.694, 0.482], [19.296, 0.482]],
-  catapult: [[19.899, 1.232]],
-  land: [[21.251, 0.603], [21.974, 0.913], [23.007, 0.595]],
-  landS: [[23.721, 0.287], [24.128, 0.312]],
-  step: [[24.56, 0.146], [24.826, 0.276], [25.222, 0.197], [25.539, 0.156]],
-  deploy: [[25.815, 0.977]],
-  anchor: [[26.912, 0.976], [28.008, 1.247]],
-  unanchor: [[29.375, 0.546]],
-  crash: [[30.041, 1.943], [32.104, 1.953]],
-  collapse: [[34.177, 2.134]],
-  blade: [[36.431, 0.627], [37.178, 0.629]],
-  pile: [[37.926, 1.162], [39.208, 1.157]],
-  shieldPulse: [[40.485, 0.906]],
-  hurt: [[41.51, 0.61], [42.241, 0.325], [42.685, 0.286]],
-  overheat: [[43.091, 1.163]],
-  recover: [[44.374, 0.519]],
-  farBlast: [[45.013, 2.408], [47.541, 2.306], [49.967, 2.174]],
-  farGun: [[52.262, 1.903], [54.285, 2.216]],
-  metalCreak: [[56.621, 2.846], [59.587, 2.853]],
-  rubble: [[62.561, 0.99], [63.67, 0.982], [64.772, 1.454]],
-  ventKnock: [[66.346, 1.237], [67.703, 1.233]]
+  shotAR: [[0.1, 0.379], [0.599, 0.343], [1.062, 0.385]],
+  shotSG: [[1.567, 1.092], [2.78, 1.092]],
+  shotGR: [[3.992, 0.699], [4.811, 0.706]],
+  shotATR: [[5.637, 1.022], [6.779, 1.023]],
+  explosion: [[7.922, 1.835], [9.877, 1.842], [11.838, 2.06]],
+  thrust: [[14.019, 0.578], [14.717, 0.569], [15.406, 0.571]],
+  jump: [[16.097, 1.12], [17.337, 1.125]],
+  retro: [[18.581, 0.48], [19.181, 0.481]],
+  catapult: [[19.782, 1.223]],
+  land: [[21.125, 0.598], [21.843, 0.887], [22.849, 0.586]],
+  landS: [[23.555, 0.276], [23.951, 0.301]],
+  step: [[24.372, 0.145], [24.637, 0.254], [25.011, 0.182], [25.314, 0.152]],
+  deploy: [[25.585, 0.967]],
+  anchor: [[26.672, 0.977], [27.768, 1.257]],
+  unanchor: [[29.145, 0.544]],
+  crash: [[29.809, 1.894], [31.823, 1.947]],
+  collapse: [[33.891, 2.134]],
+  blade: [[36.145, 0.612], [36.877, 0.591]],
+  pile: [[37.588, 1.153], [38.861, 1.139]],
+  shieldPulse: [[40.12, 0.868]],
+  hurt: [[41.108, 0.61], [41.837, 0.298], [42.255, 0.282]],
+  overheat: [[42.657, 1.129]],
+  recover: [[43.906, 0.519]],
+  farBlast: [[44.545, 2.41], [47.074, 2.306], [49.5, 2.174]],
+  farGun: [[51.794, 1.903], [53.817, 2.216]],
+  metalCreak: [[56.153, 2.846], [59.119, 2.854]],
+  rubble: [[62.093, 0.988], [63.2, 0.981], [64.301, 1.453]],
+  ventKnock: [[65.874, 1.237], [67.231, 1.236]]
 };
-const SOUND_LOOP_CLIPS = { jet: [69.206, 3.0], scrape: [72.626, 2.4] };
+const SOUND_LOOP_CLIPS = { jet: [68.737, 3.0], scrape: [72.157, 2.4] };
   </script>
   <script>
 // ============================================================================

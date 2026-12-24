@@ -17,13 +17,16 @@ const SOUND_MIX = {
   drive: 1.1,                 // 機体の音の歪み。強くすると太るが、音の頭が丸まって輪郭がぼける
   trim: 0.34,                 // 歪みの手前の大きさ。上げすぎると全部の音が同じ大きさに潰れる
   low: 0, presence: 3, high: 2,   // 機体の音の低い側（150Hz 以下）・輪郭（2.2kHz 付近）・高い側（3.2kHz 以上）の増減（dB）
-  sample: 0.92,               // 録音素材の音の大きさ
+  sample: 0.90,               // 録音素材の音の大きさ
+  sampleLow: 2.0, samplePitch: 0.96,   // 録音素材の低い側（120Hz 以下、dB）と、全体の高さ（低いほど重い）
   duck: 0.35                  // 重い音の瞬間、環境音と続く音をここまで下げる（重い音の前後に隙間を作る）
 };
 // 場所ごとの響き: len 残響の長さ（秒）、wet 量、lp 残響の明るさ（Hz）、slap 建物からの跳ね返り（秒）
+// echo やまびこ: v 大きさ、taps [遅れ（秒）, 大きさ, 明るさ（Hz）, 左右]。遠い返りほど小さく、こもる。閉じた場所には付けない
 const SOUND_SPACES = {
   HALL: { len: 1.7, wet: 0.15, lp: 3200, slap: [0.045, 0.071] },
-  CITY: { len: 1.3, wet: 0.10, lp: 2800, slap: [0.11, 0.19, 0.31] }
+  CITY: { len: 1.3, wet: 0.10, lp: 2800, slap: [0.11, 0.19, 0.31],
+    echo: { v: 0.42, taps: [[0.46, 1, 2600, -0.55], [0.93, 0.62, 1700, 0.6], [1.52, 0.38, 1100, -0.25], [2.25, 0.22, 750, 0.35]] } }
 };
 
 // v: 道具（n: ノイズ、o: 音程のある音、metal: 金属の響き）、k: 強さ（0〜1.6 くらい）、r: 0〜1 の乱数
@@ -229,6 +232,8 @@ const SOUND_RECIPES = {
 
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）
 const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 } };
+// やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
+const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.8, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.35, thrust: 0.14, jump: 0.2 };
 // 強さで別の録音を使う音
 function getSampleName(name, k) {
   if (name === 'stomp') return 'landS';
@@ -274,7 +279,24 @@ function buildSoundEngine(ac, dest) {
   dry.type = 'highpass'; dry.frequency.value = 320; dry.connect(conv);   // 低い音は響かせない（残響に低音が溜まると全体がぼける）
   conv.connect(wet);
 
-  const sampleBus = gainNode(SOUND_MIX.sample, master);   // 録音素材は、歪みと残響を付けて書き出してあるので、そのまま
+  const sampleBus = gainNode(SOUND_MIX.sample, shelf('lowshelf', 120, SOUND_MIX.sampleLow, master));   // 録音素材は、歪みと残響を付けて書き出してあるので、そのまま
+
+  // やまびこ: 遅れて何度か返る。duckBus を通すので、次の重い音が鳴れば引く
+  const echoIn = ac.createBiquadFilter(), echoOut = gainNode(0, duckBus), echoSmear = gainNode(0.5, conv);
+  echoIn.type = 'highpass'; echoIn.frequency.value = 140;
+  let echoNodes = [];
+  function setEcho(E) {
+    echoOut.gain.value = E ? E.v : 0;
+    echoIn.disconnect(); for (const n of echoNodes) n.disconnect();
+    echoNodes = [];
+    if (!E) return;
+    for (const [at, v, lp, pan] of E.taps) {
+      const d = ac.createDelay(3), f = ac.createBiquadFilter(), g = gainNode(v), p = ac.createStereoPanner ? ac.createStereoPanner() : gainNode(1);
+      d.delayTime.value = at; f.type = 'lowpass'; f.frequency.value = lp; if (p.pan) p.pan.value = pan;
+      echoIn.connect(d); d.connect(f); f.connect(g); g.connect(p); p.connect(echoOut); g.connect(echoSmear);
+      echoNodes.push(d, f, g, p);
+    }
+  }
 
   let space = null;
   function setSpace(key) {
@@ -289,6 +311,7 @@ function buildSoundEngine(ac, dest) {
     }
     conv.buffer = buf;
     wet.gain.value = S.wet;
+    setEcho(S.echo);
   }
 
   const GRIT = new Float32Array(513);   // 左右で効き方の違う歪み＝偶数・奇数の倍音が両方出る
@@ -376,7 +399,7 @@ function buildSoundEngine(ac, dest) {
     let i = Math.floor(rnd() * clips.length);
     if (clips.length > 1 && i === lastTake[name]) i = (i + 1) % clips.length;
     lastTake[name] = i;
-    const src = ac.createBufferSource(), g = ac.createGain(), rate = (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
+    const src = ac.createBufferSource(), g = ac.createGain(), rate = SOUND_MIX.samplePitch * (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
     src.buffer = samples; src.playbackRate.value = rate; g.gain.value = Math.pow(s, 0.85);
     if (s < 0.75) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2200 + 11000 * s; src.connect(fl); fl.connect(g); } else src.connect(g);   // 弱い音は丸く
     g.connect(to);
@@ -412,6 +435,8 @@ function buildSoundEngine(ac, dest) {
     if (clips) {
       head.connect(bus === 'env' ? envBus : sampleBus);
       if (DUCKING[name]) duck(DUCKING[name] * Math.min(1, k * gain * near * 1.3));
+      const ev = SOUND_ECHO[name] || 0;
+      if (ev && bus !== 'env' && k > 0.45) { const e = gainNode(ev, echoIn); head.connect(e); }
       playSample(name, clips, k, g, ac.currentTime + delay + 0.002, () => { g.disconnect(); head.disconnect(); }, dist === 0, near);
       return true;
     }
