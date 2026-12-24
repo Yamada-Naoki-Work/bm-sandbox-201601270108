@@ -1,3 +1,7 @@
+Ver.1.02.00367.20261224_23-03-33
+- Cars and vans (Tokyo and Kawasaki) now also blow up when a bullet hits them directly. Any unit's bullet counts, and one hit is enough.
+- Bullets pass through the car and keep flying, so cars still do not work as cover. Shots that skim just over the roof (within 0.45 m) count as hits.
+
 Ver.1.02.00366.20261224_22-53-35
 - ATR-99 anti-tank heavy rifle: added its own model, mounted on the right back mount of the player, the rival and the versus opponent (both frames).
   - Folded on the back until selected. Selecting it raises the turret, swings the barrel forward and extends the breech; swapping away folds it again.

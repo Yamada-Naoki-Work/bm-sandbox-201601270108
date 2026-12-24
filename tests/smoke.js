@@ -4972,10 +4972,21 @@ const L = r.lock;
       out.near = run(() => { put(mech, 2.1, 203.2); hitAreaProp(c, 2.1, 201, 2); });                        // 触れなくても 4.8m なら当たる
       out.blast = run(() => { put(mech, 2.1, 190); spawnAreaExplosion(new THREE.Vector3(2.1, 1, 213), 5, {}); }); // ほかの範囲爆発で誘爆
       out.lamp = run(() => { const l = areaProps.list.find((p) => p.kind === 'lamp'); hitAreaProp(l, l.x + 1, l.z, 2); });
+      // 弾の直撃: 誰の弾でも1発で爆発。弾は突き抜けて相手に届く。離れた所を通る弾・建物で止まった弾では爆発しない
+      const shoot = (from, to, mine, color = WEAPONS.AR.color) => { const d = new THREE.Vector3(...to).sub(new THREE.Vector3(...from)).normalize(); spawnProjectile(new THREE.Vector3(...from), d, 150, 10, color, mine, mech.pos, 0, 200); };
+      out.shot = [true, false].map((mine) => run(() => shoot([2.1, 1.9, 226], [2.1, 0.8, 208], mine)).blasts);
+      out.atr = run(() => shoot([2.1, 1.9, 226], [2.1, 0.8, 208], false, WEAPONS.ATR.color)).blasts;
+      out.miss = [run(() => shoot([2.1, 4, 226], [2.1, 4, 190], true)).blasts, run(() => shoot([5.2, 1, 226], [5.2, 1, 206], true)).blasts];
+      out.through = run(() => { put(mech, 2.1, 228); put(e.mech, 2.1, 204); shoot([2.1, 1.7, 224], [2.1, 1.7, 204], true); });   // 弾 10 ＋ 車の爆発 60
+      // 実際の射撃: 車をはさんだ相手をロックオンして撃つ
+      out.real = ['AR', 'SG'].map((w) => { const u = run(() => { put(mech, 2.1, 190); put(e.mech, 2.1, 216); }, 1); let blasts = 0; const o = detonateCar; detonateCar = (q) => { if (q === c) blasts++; o(q); };
+        const mz = new THREE.Vector3(2.1 + MUZZLE_SIDE_OFFSET, mech.pos.y + MESSIAH_CORE_Y + MUZZLE_UP_OFFSET, 190 + MUZZLE_FWD_OFFSET), d = new THREE.Vector3(2.1, e.mech.pos.y + MESSIAH_CORE_Y, 216).sub(mz).normalize();
+        resetAreaProps(); fireArmShot(mech.armState ? mech.armState.RIGHT : { key: 'RIGHT' }, WEAPONS[w], null, mech, { muzzle: mz, dirs: [d], lead: 0 }); __step(40); detonateCar = o; return blasts; });
       resetAreaProps(); areaProps.meshes.car.getColorAt(c.i, col); out.reset = !c.hit && !c.fuse && Math.abs(col.getHex() - c.color) < 2;
       renderer.render = render; return out;
     }).catch((e) => ({ err: String(e) }));
     check('車の爆発: 壊すと1回だけ爆発し、範囲内の全ユニットに 60 ダメージと弱い衝撃（浮かない）。範囲の外には届かない', !r.err && r.touch.me === 60 && r.touch.blasts === 1 && r.touch.v > 3 && r.touch.v < 8 && r.touch.up < 0.5 && r.again.blasts === 0 && r.again.me === 0 && r.both.me === 60 && r.both.foe === 60 && r.far.blasts === 1 && r.far.me === 0 && r.near.me === 60, r);
+    check('車の爆発: 弾の直撃（自分・相手・重ライフル）で1回爆発し、弾は突き抜けて相手に届く。高い弾・横の弾では爆発しない。水平の撃ち合いでも間の車が爆発する', !r.err && r.shot.every((n) => n === 1) && r.atr >= 1 && r.miss.every((n) => n === 0) && r.through.blasts === 1 && r.through.foe === 70 && r.real.every((n) => n === 1), r);
     check('車の爆発: ほかの範囲爆発で誘爆、街灯は爆発しない、焼けた色はやり直しで戻る。ページ例外なし', !r.err && r.blast.blasts === 1 && r.blast.me === 0 && r.lamp.blasts === 0 && r.burnt && r.reset && errors.length === 0, [r, errors]);
     await ctx.close();
   }

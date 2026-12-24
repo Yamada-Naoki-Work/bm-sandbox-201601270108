@@ -962,6 +962,8 @@ function updateProjectiles(dt) {
       }
     }
 
+    if (areaProps.list.length) hitCarsByShot(prevX, prevY, prevZ, p.pos.x, p.pos.y, p.pos.z);   // 車に当たれば爆発（02e-arena-tokyo.js。弾は突き抜ける）
+
     if (remove) {
       if (p.isHeavyBlast && contactPos) {
         const blastR = p.blastRadius || 7.0;

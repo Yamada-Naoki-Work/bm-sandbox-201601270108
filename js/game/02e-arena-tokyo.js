@@ -8,7 +8,7 @@
 //  - 動けない部分は obstacles（箱）、瓦礫の山と陥没の坂は voxelTerrain.heights（1m の格子の高さ）で表す。見た目もその高さから作る
 //  - 下をくぐれる障害物は passUnder: true
 //  - 遠景に折れ曲がった東京スカイツリー（buildTokyoTree）
-//  - 乗用車・街灯は壊れる小物（当たり判定なし・同期なし。updateAreaProps）。乗用車は壊れると小さく爆発し、周りの全ユニットに弱いダメージと衝撃（detonateCar）
+//  - 乗用車・街灯は壊れる小物（当たり判定なし・同期なし。updateAreaProps）。乗用車は弾の直撃でも壊れ（hitCarsByShot）、壊れると小さく爆発し、周りの全ユニットに弱いダメージと衝撃（detonateCar）
 // 主な定義: TOKYO_ROAD_TYPES, TOKYO_ROADS_NS, TOKYO_BLOCKS_X, TOKYO_LOT_RULES, TOKYO_LAUNCH_POINTS, TOKYO_RAMPS, TokyoMesher, getTokyoLots, buildTokyoCityArena, resetAreaProps, updateAreaProps
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -639,6 +639,20 @@ function detonateCar(p) {
   setAreaPropColor(p, TOKYO_CAR_BURNT);
   spawnAreaExplosion(center, R, { accentHex: bmHex('amber-400') });
   applyBlastToUnits(center, R, MECH_PARAMS.CAR_BLAST_DAMAGE, MECH_PARAMS.CAR_BLAST_IMPACT, null, false);
+}
+// 弾が車に当たったか（11-combat.js の弾。13-combat-update.js の updateProjectiles から、1刻みに進んだ線分を渡す）。
+// 誰の弾でも、1発で壊れて爆発する。弾は車を突き抜けて飛び続ける（車は遮蔽物ではない。射線の判定も車を見ない）
+const CAR_SHOT_MARGIN = 0.45;                 // 車体の箱をこれだけ広げて当たりを見る（m。屋根すれすれの弾も当てる）
+function hitCarsByShot(x0, y0, z0, x1, y1, z1) {
+  if (modelViewer.open) return;   // エフェクトビューワーの弾で、隠している車を壊さない
+  for (const p of areaProps.list) {
+    if (p.hit || !isCarProp(p)) continue;
+    const R = 4 + CAR_SHOT_MARGIN;            // 車体（長さの半分＋余裕）を包む大まかな範囲
+    if (Math.min(x0, x1) > p.x + R || Math.max(x0, x1) < p.x - R || Math.min(z0, z1) > p.z + R || Math.max(z0, z1) < p.z - R) continue;
+    const [w, l, h] = TOKYO_VEHICLE_SIZE[p.kind], c = Math.cos(p.yaw), s = Math.sin(p.yaw), m = CAR_SHOT_MARGIN;
+    const lx = (x, z) => (x - p.x) * c - (z - p.z) * s, lz = (x, z) => (x - p.x) * s + (z - p.z) * c;   // 車の向きに合わせた座標
+    if (segmentAABBEntryT(lx(x0, z0), y0, lz(x0, z0), lx(x1, z1), y1, lz(x1, z1), -w / 2 - m, p.y - 1, -l / 2 - m, w / 2 + m, p.y + h + m, l / 2 + m) !== null) hitAreaProp(p, x0, z0, 3);
+  }
 }
 // 刻みごと: 機体が触れたか、範囲爆発に入った小物を壊す
 function updateAreaProps(dt) {
