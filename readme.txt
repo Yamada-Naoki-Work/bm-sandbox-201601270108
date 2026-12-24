@@ -1,3 +1,7 @@
+Ver.1.02.00329.20261224_15-07-10
+- The barrel of the M-42 rifle is now half as thick, closer to a real rifle. Its length and the rest of the gun are unchanged.
+- Fixed missing faces on the barrel next to the handguard.
+
 Ver.1.02.00328.20261224_14-24-32
 - New sounds for mech movement (prototype), synthesized in the browser: thrust bursts, jump, retro thrust, catapult launch, landing (scales with fall speed), footsteps, ground scraping, joint servos, wind at speed, anchors, overheat, wall crash and the collapse of a destroyed mech. They follow the same values as the visuals.
 - The opponent mech can be heard too, with distance and left/right position.
