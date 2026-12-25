@@ -6,16 +6,17 @@
 // ============================================================================
 'use strict';
 
-// ラジアル換装の配置定義（7〜10＝左の上から4つ、2, 3, 4時＝右）。キーは表示の枠の番号（index.html の radialSlot*）
-// 並びは、左右とも上から 腕の上面・腕の下面・肩（取り付け位置は docs/weapons.md の mount。左の下面だけ、余剰の PB を含めて2つ）
+// ラジアル換装の配置定義（7〜10＝左の上から4つ、2〜5＝右の上から4つ）。キーは表示の枠の番号（index.html の radialSlot*）
+// 並びは、左右とも上から 腕の上面・腕の下面・肩（取り付け位置は docs/weapons.md の mount。下面は、左が余剰の PB、右が余剰の BL を含めて2つ）
 const RADIAL_CLOCK_SPECS = {
   10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -48 },
   9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -76 },
   8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'PB',   angleDeg: -104 },
   7:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -132 },
-  2:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 60 },
-  3:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 90 },
-  4:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 120 }
+  2:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 48 },
+  3:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 76 },
+  4:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'BL',   angleDeg: 104 },
+  5:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 132 }
 };
 
 const radialState = {
@@ -45,7 +46,8 @@ function getRadialSlotWeapons() {
     7:  RADIAL_CLOCK_SPECS[7].weapon,
     2:  RADIAL_CLOCK_SPECS[2].weapon,
     3:  RADIAL_CLOCK_SPECS[3].weapon,
-    4:  RADIAL_CLOCK_SPECS[4].weapon
+    4:  RADIAL_CLOCK_SPECS[4].weapon,
+    5:  RADIAL_CLOCK_SPECS[5].weapon
   };
 }
 
@@ -202,7 +204,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
   if (distFromCenter >= 12) {
     const cursorAngle = Math.atan2(dy, dx);
     let bestScore = Infinity;
-    const candidateHours = [10, 9, 8, 7, 2, 3, 4];
+    const candidateHours = [10, 9, 8, 7, 2, 3, 4, 5];
 
     for (let i = 0; i < candidateHours.length; i++) {
       const hour = candidateHours[i];

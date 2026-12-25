@@ -738,6 +738,10 @@
 | viewer.m_slash_r | ブレード（右腕） | Blade (right) |
 | viewer.m_slash_l | ブレード（左腕） | Blade (left) |
 | viewer.m_pile_l | パイルバンカー（左腕） | Pile bunker (left) |
+| viewer.m_combo_lr | 連続技（左ブレード→右ブレード） | Combo (left blade to right blade) |
+| viewer.m_combo_rl | 連続技（右ブレード→左ブレード） | Combo (right blade to left blade) |
+| viewer.m_combo_r_pile | 連続技（右ブレード→左の杭） | Combo (right blade to left pile) |
+| viewer.m_combo_pile_r | 連続技（左の杭→右ブレード） | Combo (left pile to right blade) |
 | viewer.m_step_up | 段差を上る | Step up |
 | viewer.m_landing | 高所から着地 | Landing |
 | viewer.m_turn | 旋回 | Turn |

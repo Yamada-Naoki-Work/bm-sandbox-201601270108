@@ -268,6 +268,15 @@ function updateRivalDodge(e, dt) {
   return true;
 }
 
+// 両腕が近接武器のライバル機: 攻撃1回につき1度だけ、続けて斬るかを決める（刃が届くころにタップを積む）
+const RIVAL_COMBO_CHANCE = 0.75;
+function updateRivalCombo(m) {
+  const a = m.melee, w = a && !a.off && !a.asked && a.t >= getMeleeAttack(m).hit[0] - 0.1 && WEAPONS[m.equippedArms[getOtherArm(a.arm)]];
+  if (!w || !w.isMelee) return;
+  a.asked = true;
+  if (simRandom() < RIVAL_COMBO_CHANCE) queueMechCommand(m, { type: 'TAP' });
+}
+
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
@@ -325,6 +334,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     if (!target.alive) m.lock.lockedTarget = null;
   } else if (!m.dropLocked && canCombat && target.alive) {
     // 照準: 自機の方へ向ける（自機がロックオン時にカメラが追従するのと同じく、すぐ向く）
+    if (enemyAttackEnabled) updateRivalCombo(m);
     const desiredYaw = Math.atan2(-(target.pos.x - m.pos.x), -(target.pos.z - m.pos.z));
     const diff = wrapAngle(desiredYaw - (m.yaw + m.aim.pendingYaw));
     if (Math.abs(diff) > 0.002) queueMechCommand(m, { type: 'AIM', dYaw: diff, dPitch: 0, reset: false });

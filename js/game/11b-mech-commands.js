@@ -111,8 +111,25 @@ function hitMeleeTarget(m, target, arm, wKey, dir) {
   showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);
 }
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
+// 近接攻撃を始める: ブースト消費・踏み込み・その腕の再装填。combo: 反対の腕からの連続技（11h-melee.js）
+function beginArmMelee(m, arm, target, combo = false) {
+  const wKey = m.equippedArms[arm], w = WEAPONS[wKey];   // ブレードかパイルバンカー
+  consumeBoost(MECH_PARAMS.MELEE_COST, m);
+  // 向きはこの瞬間に決まり、そのあとは相手を追わない（視点は追う）。ダメージは刃が届いたときに入る（11h-melee.js）
+  startMeleeAttack(m, arm, wKey, target, undefined, combo);
+  const armState = arm === 'LEFT' ? m.lock.left : m.lock.right;
+  armState.recoilDuration = w.recoil || 0.45;
+  armState.recoilTimer = armState.recoilDuration;
+  armState.pendingReload = true;
+  armState.reloadTimer = 0;
+  armState.lockProgress = 0;
+}
 function execTap(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
+  if (m.melee && queueMeleeCombo(m)) {   // 両腕が近接武器: 途中のタップは、反対の腕の連続技の先行入力
+    if (m.isLocal && cmd.ui) recordTapViz(cmd.ui.x, cmd.ui.y, WEAPONS[m.equippedArms[m.melee.next]].cssColor, 'COMBO');
+    return;
+  }
   if (isMeleeAttacking(m)) return;   // 踏み込みの途中のタップ（連打）は受け付けない
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   exitCoverState(m);        // カバーからも出る
@@ -122,17 +139,9 @@ function execTap(m, cmd) {
   const meleeArm = getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
-    const wKey = m.equippedArms[meleeArm], w = WEAPONS[wKey];   // ブレードかパイルバンカー
-    consumeBoost(MECH_PARAMS.MELEE_COST, m);
-    // 向きはこの瞬間に決まり、そのあとは相手を追わない（視点は追う）。ダメージは刃が届いたときに入る（11h-melee.js）
-    startMeleeAttack(m, meleeArm, wKey, meleeTarget);
-    const armState = meleeArm === 'LEFT' ? lock.left : lock.right;
-    armState.recoilDuration = w.recoil || 0.45;
-    armState.recoilTimer = armState.recoilDuration;
-    armState.pendingReload = true;
-    armState.reloadTimer = 0;
-    armState.lockProgress = 0;
-    if (ui) recordTapViz(ui.x, ui.y, w.cssColor, wKey === 'PB' ? 'PILE' : 'SLASH');
+    const wKey = m.equippedArms[meleeArm];
+    beginArmMelee(m, meleeArm, meleeTarget);
+    if (ui) recordTapViz(ui.x, ui.y, WEAPONS[wKey].cssColor, wKey === 'PB' ? 'PILE' : 'SLASH');
     return;
   }
 

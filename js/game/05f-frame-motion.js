@@ -92,6 +92,15 @@ const FRAME_POSES = (() => {
   // 右手のパイルバンカー: 腕を深く引き、肩から前へ突っ込む（W）→ 左足を深く踏み込んで急停止し、走ってきた体の重さごと腕を突き出す（E。突き出す腕は aimFrameArms で体の正面へ向ける）
   D('PILE_W', { pel: [-0.05, -0.04, -0.50], yaw: -30, pit: 26, rol: -5, lean: 44, twist: -44, side: -6, head: -64, L: { x: 0.30, y: -0.40, yaw: 6 }, R: { x: -0.40, y: 0.46, yaw: -30, heel: 40 }, AL: [40, -10, 14, 10], AR: [34, -88, 8, 4] });
   D('PILE_E', { pel: [0.07, -0.14, -0.52], yaw: 18, pit: 28, rol: 4, lean: 42, twist: 36, side: 5, head: -62, L: { x: 0.32, y: -0.50, yaw: 10 }, R: { x: -0.36, y: 0.50, yaw: -8, heel: 50 }, AL: [54, -78, 38, -46], AR: [10, 52, -10, 34] });
+  // 連続技（反対の腕から続ける）。右腕の値で書き、左腕は _M。CHOP: 裏拳のように半回転しながら低く跳び、開いた刀身を振り下ろす
+  // C: 前の一振りの勢いで体を巻く → J: 背中を見せて跳び、刀身を頭上へ → H: 右肩から着地して叩き下ろす → F: 振り抜いて向き直る
+  D('CHOP_C', { pel: [0.05, 0.02, -0.60], yaw: 12, pit: 24, rol: 5, lean: 44, twist: 24, side: 8, head: -58, L: { x: 0.36, y: -0.34, yaw: 20 }, R: { x: -0.36, y: 0.44, yaw: -14, heel: 40 }, AL: [20, 20, 0, 40], AR: [-14, -34, -50, -20] });
+  D('CHOP_J', { pel: [0, 0, -0.28], yaw: 0, pit: 8, lean: 10, twist: -18, side: 4, head: -16, L: { x: 0.28, y: -0.20, z: 0.56, yaw: 10, pit: 16 }, R: { x: -0.26, y: 0.34, z: 0.44, yaw: -10, pit: 58 }, AL: [44, -50, 24, -30], AR: [62, 60, 50, 86] });
+  D('CHOP_H', { pel: [-0.10, -0.02, -0.68], yaw: -6, pit: 16, rol: -7, lean: 34, twist: -20, side: -16, head: -34, L: { x: 0.48, y: 0.38, yaw: 24, heel: 34 }, R: { x: -0.60, y: -0.30, yaw: -38 }, AL: [66, -40, 74, -20], AR: [58, -12, 60, -24] });
+  D('CHOP_F', { pel: [-0.05, -0.04, -0.52], yaw: -12, pit: 20, rol: -4, lean: 38, twist: -30, side: -8, head: -50, L: { x: 0.40, y: 0.36, yaw: 20, heel: 26 }, R: { x: -0.46, y: -0.32, yaw: -24 }, AL: [50, -30, 58, -10], AR: [66, -60, 46, -44] });
+  // CPILE: 振り抜いた反動で肩ごと大きく引き、ひじを高く構えてから、体をねじ込んで打ち込む
+  D('CPILE_W', { pel: [-0.06, 0.12, -0.56], yaw: -30, pit: 18, rol: -5, lean: 30, twist: -52, side: -14, head: -42, L: { x: 0.32, y: -0.42, yaw: 8 }, R: { x: -0.46, y: 0.38, yaw: -32, heel: 28 }, AL: [64, 8, 40, 20], AR: [78, -30, 60, 40] });
+  D('CPILE_E', { pel: [0.10, -0.20, -0.56], yaw: 20, pit: 30, rol: 4, lean: 50, twist: 46, side: 9, head: -68, L: { x: 0.34, y: -0.50, yaw: 10 }, R: { x: -0.34, y: 0.50, yaw: -8, heel: 50 }, AL: [60, -84, 44, -60], AR: [10, 52, -10, 34] });
   // 吹っ飛び（11j-knockdown.js）。体全体の回転は updateFrameBlow で付ける。足は浮いている（z > 0.01）
   // H: 当たった瞬間（B 後ろへ＝体が「く」の字に折れて手足が残る、F 前へ＝背中を反らす、R 右へ＝横へ折れる）
   D('BLOW_HB', { pel: [0, 0.10, -0.24], yaw: 6, pit: 20, lean: 48, twist: -14, side: 6, head: 26, L: { x: 0.30, y: -0.50, z: 0.20, yaw: 8, pit: -14 }, R: { x: -0.36, y: -0.34, z: 0.10, yaw: -14, pit: -6 }, AL: [30, 4, 16, 14], AR: [52, 16, 34, 26] });
@@ -157,6 +166,11 @@ const FRAME_SLASH_TIME = 0.86;         // 斬撃の振り抜きを見せる時�
 // 左手のプラズマブレードの斬撃（ユーザーの指示 2026-12-24）: 進む向きを12時として、上から見て時計回りに一回転。10時を向くまでに刀身を開ききり、勢いのまま右斜め上へ振り上げる
 // 前へ踏み込む勢いを刃に乗せる。start まで低く溜めて踏み切り、回りながら伸び上がらずに前へ突っ込み、右足を踏み込んで止めた勢いで振り上げ、低いまま滑り抜ける。当たる時間は 11h-melee.js の MELEE_ATTACKS と合わせる
 const FRAME_SPIN = { start: 0.10, open: 0.46, turn: 0.57, from: 90, rise: [0.43, 0.57], hold: 0.76, down: 1.0, end: 1.52, fold: [0.80, 1.14], light: [0.72, 0.88] };   // 秒。start: 回り始める、open: 10時（300°）を向く、turn: 一回転し終わる、from: 刀身が開き始める向き（度）
+// 連続技の振り下ろし（秒は同じ時計）。turn: [時刻, 体の回転（度。右腕なら時計回り）] の並び。背中側を通って右肩を相手へ向けた所（約290°）で当て、残りは向き直る
+const FRAME_CHOP = { turn: [[0, 0], [0.15, 34], [0.34, 170], [0.52, 288], [0.76, 304], [1.14, 360]], jump: [0.13, 0.26], cut: [0.42, 0.54], follow: [0.74, 0.98], open: [0.16, 0.36], light: [0.40, 0.45, 0.66, 0.80], fold: [0.82, 1.14], end: 1.46 };
+const FRAME_CPILE_TURN = [[0, 0], [0.18, 40], [0.40, -10], [0.72, -4], [0.95, 0]];      // 連続技の杭: 引いて（＋）、ねじ込む
+const fTrack = (K, t) => { for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const [t0, a] = K[i - 1], [t1, b] = K[i]; return a + (b - a) * (t - t0) / (t1 - t0); } return K[K.length - 1][1]; };
+const fTrackSmooth = (K, t) => (fTrack(K, t - 0.03) + fTrack(K, t) * 2 + fTrack(K, t + 0.03)) / 4;      // 角を丸める
 const FRAME_PILE_TIME = 1.2;           // パイルバンカーの、踏み込みから戻るまでの時間（秒）
 const _fm = { in: { d: 0, yaw: 0, o: null }, t: new Float64Array(FN), a: new Float64Array(FN), q: new THREE.Quaternion(), q2: new THREE.Quaternion(), q3: new THREE.Quaternion(), q4: new THREE.Quaternion(),
   v: new THREE.Vector3(), v2: new THREE.Vector3(), v3: new THREE.Vector3(), e: new THREE.Euler(0, 0, 0, 'YXZ'), m: new THREE.Matrix4(), P: { pel: [0, 0, 0], L: {}, R: {}, AL: [0, 0, 0, 0], AR: [0, 0, 0, 0] } };
@@ -365,33 +379,53 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     }
   }
   // ---- 斬撃
-  const sw = Math.max(m.leftMeleeSwingTimer || 0, m.rightMeleeSwingTimer || 0);
-  if (sw > 0 && (!mo.slash || sw > mo.slash.last + 0.02)) {
-    const right = (m.rightMeleeSwingTimer || 0) >= (m.leftMeleeSwingTimer || 0);
-    mo.slash = { t: 0, right, last: sw, w: 0, spin: !right && getBladeGun(rig, m, 'l') ? { turn: 0, open: 0, light: 0 } : null, pile: Boolean(m.equippedArms) && m.equippedArms[right ? 'RIGHT' : 'LEFT'] === 'PB' };
+  const at = m.melee;
+  if (at && !at.off && at !== mo.slashOf) {      // 攻撃が始まった。連続技なら、前の一振りの姿勢と体の向きから続ける
+    const right = at.arm === 'RIGHT', from = mo.slash;
+    mo.slash = { t: 0, right, w: 0, w0: from ? from.w : 0, base: from ? fWrap((mo.turn || 0) * FDEG) : 0, combo: Boolean(at.combo), spin: at.weapon === 'BL' && getBladeGun(rig, m, right ? 'r' : 'l') ? { turn: 0, open: 0, light: 0, trail: 0 } : null, pile: at.weapon === 'PB', turn: 0 };
   }
+  mo.slashOf = at;
   let slash = 0, spin = 0;
   mo.thrust = 0;
   if (mo.slash) {
-    const s = mo.slash, g = _fm.a, t0 = s.t; s.t += dt * getMeleeRate(); s.last = sw > 0 ? sw : 9;
-    if (s.spin) {      // 左手のプラズマブレード: 一回転して斬り上げる
+    const s = mo.slash, g = _fm.a, t0 = s.t; s.t += dt * getMeleeRate();
+    const sgn = s.right ? 1 : -1;      // 体の回転（＋＝左回り）の、左右の腕での符号
+    if (m.melee && m.melee.off) s.off = true;      // 途中でやめた: 動きは終わりまで続くが、刃は光らない
+    if (s.spin && s.combo) {      // 連続技のブレード: 裏拳のように半回転して跳び、振り下ろす
+      const Q = FRAME_CHOP, t = s.t, sfx = s.right ? '' : '_M', q = s.spin, L = Q.light;
+      q.turn = fTrackSmooth(Q.turn, t);
+      q.open = fSmooth((t - Q.open[0]) / (Q.open[1] - Q.open[0])) * (1 - fSmooth((t - Q.fold[0]) / (Q.fold[1] - Q.fold[0])));
+      q.light = s.off ? 0 : fSmooth((t - L[0]) / (L[1] - L[0])) * (1 - fSmooth((t - L[2]) / (L[3] - L[2])));
+      q.trail = t < 0.70 ? q.light : 0;
+      if (t0 < 0.13 && t >= 0.13) { mo.v[FC.pz] += 2.2; mo.v[FC.lean] -= 140; }                                  // 踏み切り: 巻いた体がはじける
+      if (t0 < 0.46 && t >= 0.46) { mo.v[FC.pz] -= 2.4; mo.v[FC.lean] += 220; mo.v[FC[(s.right ? 'R' : 'L') + 'a1']] -= 260; }      // 叩き下ろし: 体ごと落とす
+      slash = spin = Math.max(s.w0 * (1 - fSmooth((t - 0.2) / 0.1)), fSmooth(t / 0.07)) * (1 - fSmooth((t - 1.06) / (Q.end - 1.06)));
+      g.set(P['CHOP_C' + sfx]); fMix(g, P['CHOP_J' + sfx], fSmooth((t - Q.jump[0]) / (Q.jump[1] - Q.jump[0]))); fMix(g, P['CHOP_H' + sfx], fSmooth((t - Q.cut[0]) / (Q.cut[1] - Q.cut[0]))); fMix(g, P['CHOP_F' + sfx], fSmooth((t - Q.follow[0]) / (Q.follow[1] - Q.follow[0])));
+      fMix(T, g, slash);
+      T[FC.hyaw] += THREE.MathUtils.clamp(-fWrap(-sgn * q.turn), -58, 58) * slash * fSmooth((t - 0.36) / 0.12);      // 当てるころには、顔は相手へ
+      s.turn = -sgn * q.turn;
+      if (t >= Q.end) mo.slash = null;
+    } else if (s.spin) {      // プラズマブレードの初撃: 一回転して斬り上げる（左腕は時計回り、右腕はその左右反転）
       const Q = FRAME_SPIN, t = s.t;
       getFrameSpin(t, s.spin);
-      if (m.melee && m.melee.off) s.off = true;      // 途中でやめた: 回りきるが、刃は光らない
       if (s.off) s.spin.light = 0;
+      s.spin.trail = t < Q.hold - 0.06 ? s.spin.light : 0;
+      const sfx = s.right ? '_M' : '';
       if (t0 < Q.start && t >= Q.start) { mo.v[FC.lean] += 150; mo.v[FC.py] -= 1.6; }                      // 踏み切り: 体を前へ投げ出す
       if (t0 < Q.open && t >= Q.open) { mo.v[FC.py] -= 1.0; mo.v[FC.pz] -= 0.7; mo.v[FC.lean] += 120; }    // 踏み込み: 足で止めた勢いが、腰から上へ抜ける
-      slash = spin = fSmooth(t / 0.07) * (1 - fSmooth((t - Q.down - 0.08) / (Q.end - Q.down - 0.08)));
-      g.set(P.SPIN_D); fMix(g, P.SPIN_W, fSmooth((t - 0.06) / 0.12)); fMix(g, P.SPIN_E, fSmooth((t - Q.rise[0]) / (Q.rise[1] - Q.rise[0]))); fMix(g, P.SPIN_R, fSmooth((t - Q.hold) / (Q.down - Q.hold)));
+      slash = spin = Math.max(s.w0 * (1 - fSmooth((t - 0.2) / 0.1)), fSmooth(t / 0.07)) * (1 - fSmooth((t - Q.down - 0.08) / (Q.end - Q.down - 0.08)));
+      g.set(P['SPIN_D' + sfx]); fMix(g, P['SPIN_W' + sfx], fSmooth((t - 0.06) / 0.12)); fMix(g, P['SPIN_E' + sfx], fSmooth((t - Q.rise[0]) / (Q.rise[1] - Q.rise[0]))); fMix(g, P['SPIN_R' + sfx], fSmooth((t - Q.hold) / (Q.down - Q.hold)));
       fMix(T, g, slash, 0, FC.Lx); fMix(T, g, slash * (1 - air), FC.Lx, FA0); fMix(T, g, slash, FA0, FA1);
+      s.turn = sgn * s.spin.turn;
       if (t >= Q.end) mo.slash = null;
     } else if (s.pile) {      // パイルバンカー: 杭が出る時刻（PILE_FIRE_DELAY）に、腕が伸びきるように
       const x = s.t / FRAME_PILE_TIME, sfx = s.right ? '' : '_M', go = fSmooth((s.t - PILE_FIRE_DELAY + 0.13) / 0.11);
       if (t0 < 0.12 && s.t >= 0.12) { mo.v[FC.lean] += 120; mo.v[FC.py] -= 0.8; }      // 踏み切り: 肩から突っ込む
       if (t0 < PILE_FIRE_DELAY - 0.06 && s.t >= PILE_FIRE_DELAY - 0.06) { mo.v[FC.py] -= 0.9; mo.v[FC.pz] -= 0.4; mo.v[FC.lean] += 90; }   // 踏み込み: 足で止めた勢いを、腰から腕へ
-      slash = fSmooth(x / 0.06) * (1 - fSmooth((x - 0.68) / 0.32));
-      if (m.melee && m.melee.off) s.off = true;
-      g.set(P['PILE_W' + sfx]); fMix(g, P['PILE_E' + sfx], go);
+      slash = Math.max(s.w0 * (1 - fSmooth((s.t - 0.2) / 0.1)), fSmooth(x / 0.06)) * (1 - fSmooth((x - 0.68) / 0.32));
+      const cp = s.combo ? 'C' : '';      // 連続技: 前の一振りの反動で大きく引き、体をねじ込む
+      if (s.combo) s.turn = -sgn * fTrackSmooth(FRAME_CPILE_TURN, s.t);
+      g.set(P[cp + 'PILE_W' + sfx]); fMix(g, P[cp + 'PILE_E' + sfx], go);
       fMix(T, g, slash * (1 - 0.35 * air));
       mo.thrust = s.off ? 0 : go * slash;
       if (x >= 1) mo.slash = null;
@@ -404,7 +438,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     }
     s.w = slash;
   }
-  mo.turn = mo.slash && mo.slash.spin ? -mo.slash.spin.turn / FDEG : 0;
+  mo.turn = mo.slash ? (mo.slash.turn + mo.slash.base * (1 - fSmooth(mo.slash.t / 0.2))) / FDEG : 0;
 
   // ---- 立っているときの揺れ: 呼吸・重心の移動・見回し
   const calm = (1 - move) * (1 - air) * (1 - slash), n = mo.time;
@@ -790,10 +824,10 @@ function syncFrameGuns(B, m, dt) {
       g.seen = rc;
       kickDesignWeapon(g);
       if (!g.blade) continue;
-      const q = g === on && B.mo && B.mo.slash && B.mo.slash.spin && s === 'l' ? B.mo.slash.spin : null;   // 刀身: 斬撃のあいだだけ開く（05j）
+      const q = g === on && B.mo && B.mo.slash && B.mo.slash.spin && B.mo.slash.right === (s === 'r') ? B.mo.slash.spin : null;   // 刀身: 斬撃のあいだだけ開く（05j）
       setBladeWeapon(g.mesh, q ? q.open : 0, q ? q.light : 0);
       g.muzzle.copy(g.tip[0]).lerp(g.tip[1], q ? fSmooth(q.open * 2 - 1) : 0);
-      noteBladeTrail(B, s, g, q && B.mo.slash.t < FRAME_SPIN.hold - 0.06 ? q.light : 0);
+      noteBladeTrail(B, s, g, q ? q.trail : 0);
     }
   }
 }

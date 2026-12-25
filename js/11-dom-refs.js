@@ -74,7 +74,8 @@ const radialSlotNodes = {
   7:  document.getElementById('radialSlot7'),
   2:  document.getElementById('radialSlot2'),
   3:  document.getElementById('radialSlot3'),
-  4:  document.getElementById('radialSlot4')
+  4:  document.getElementById('radialSlot4'),
+  5:  document.getElementById('radialSlot5')
 };
 const radialNameEls = {
   10: document.getElementById('radialName10'),
@@ -83,7 +84,8 @@ const radialNameEls = {
   7:  document.getElementById('radialName7'),
   2:  document.getElementById('radialName2'),
   3:  document.getElementById('radialName3'),
-  4:  document.getElementById('radialName4')
+  4:  document.getElementById('radialName4'),
+  5:  document.getElementById('radialName5')
 };
 const centerSwapBtn = document.getElementById('centerSwapBtn');
 const centerSwapProgress = document.getElementById('centerSwapProgress');

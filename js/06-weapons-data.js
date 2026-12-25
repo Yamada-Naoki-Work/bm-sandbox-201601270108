@@ -174,7 +174,7 @@ const WEAPONS = {
 
 const ARM_WEAPON_POOLS = {
   LEFT: ['BL', 'AR', 'GR', 'PB'],
-  RIGHT: ['SG', 'AR', 'ATR']
+  RIGHT: ['SG', 'AR', 'ATR', 'BL']
 };
 
 const equippedArms = {

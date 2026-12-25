@@ -14,7 +14,7 @@
 | 項目 | 内容 |
 |---|---|
 | 左腕に装備できる武器 `ARM_WEAPON_POOLS.LEFT` | `BL`・`AR`・`GR`・`PB` |
-| 右腕に装備できる武器 `ARM_WEAPON_POOLS.RIGHT` | `SG`・`AR`・`ATR` |
+| 右腕に装備できる武器 `ARM_WEAPON_POOLS.RIGHT` | `SG`・`AR`・`ATR`・`BL` |
 | 起動時の左腕 `equippedArms.LEFT` | `BL` |
 | 起動時の右腕 `equippedArms.RIGHT` | `AR` |
 

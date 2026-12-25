@@ -1,3 +1,9 @@
+Ver.1.02.00399.20261225_09-15-55
+- Melee combos: when both arms hold a melee weapon, tap again during an attack to continue with the other arm. The follow-up starts right after the first swing passes and turns to where the target is at that moment. The left arm goes first when both are ready.
+- New combo motions. Blade: a backhand half-spin into a low jump, then the unfolded blade is brought down from overhead. Pile Bunker: a deep wind-up and a twisting thrust. Hit area, timing and damage stay the same as each weapon's normal attack.
+- The right arm can now equip the Plasma Blade (new slot in the SWAP menu). Its first swing mirrors the left arm's spinning slash.
+- Melee attacks against a MESSIAH that is being blown away now aim at where it will be, so the follow-up connects.
+
 Ver.1.02.00398.20261225_08-32-32
 - Comms: a very short electronic tone now plays just before each line appears. The tone depends on the speaker: I.D.O.L. (three clear rising notes), ENEMY (a rough falling buzz), FRIEND (two short radio beeps).
 - The text and the voice appear 0.15 s later, right after the tone. With SE off there is no tone and no delay.

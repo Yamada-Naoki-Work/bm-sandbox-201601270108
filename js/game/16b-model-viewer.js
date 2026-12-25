@@ -45,6 +45,7 @@ const vRetro = (from, to) => (m, t) => { if (t >= from && t < to) execMechComman
 const vShot = (arm) => (m) => { m[arm === 'LEFT' ? 'leftRecoil' : 'rightRecoil'] = Math.min(1.1, (WEAPONS[m.equippedArms[arm]].recoil || 0.65) * 1.15); };
 // 近接攻撃（10m 先の相手へ。試合と同じ 11h-melee.js）
 const vSlash = (arm) => (m) => startMeleeAttack(m, arm, m.equippedArms[arm], null, m.equippedArms[arm] === 'PB' ? 8 : 10);
+const vNext = (m) => { m.melee.next = getOtherArm(m.melee.arm); };      // 連続技の先行入力
 const vMelee = (m) => updateMeleeAttack(1 / VIEWER_FPS, m);
 // 上下 deg 度・20m 先の相手をロックオンしたことにする（null で外す）。弾を受けたことにする（x: 右へ、z: 後ろへ押される）
 const vLock = (deg) => (m) => { m.lock.lockedTarget = deg === null ? null : { alive: true, get pos() { return new THREE.Vector3(m.pos.x - Math.sin(m.yaw) * 20, m.pos.y + 20 * Math.tan(deg * Math.PI / 180), m.pos.z - Math.cos(m.yaw) * 20); } }; };
@@ -101,9 +102,14 @@ const VIEWER_MESSIAH_MOTIONS = [
   { key: 'BLOW_R', dur: 2.9, at: [[0.2, vBlow(1, 0)]] },
   { key: 'BLOW_L', dur: 2.9, at: [[0.2, vBlow(-1, 0)]] },
   { key: 'BLOW_CANCEL', dur: 2.6, at: [[0.2, vBlow(0, 1)], [1.25, vFlick(90, 0)]] },
-  { key: 'SLASH_R', dur: 1.4, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]], each: vMelee },
+  { key: 'SLASH_R', dur: 2.2, arms: { RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')]], each: vMelee },
   { key: 'SLASH_L', dur: 2.2, arms: { LEFT: 'BL' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
   { key: 'PILE_L', dur: 2.0, arms: { LEFT: 'PB' }, at: [[0.2, vSlash('LEFT')]], each: vMelee },
+  // 連続技: 左→右のブレード、右→左のブレード、右のブレード→左の杭、左の杭→右のブレード
+  { key: 'COMBO_LR', dur: 2.6, arms: { LEFT: 'BL', RIGHT: 'BL' }, at: [[0.2, vSlash('LEFT')], [0.5, vNext]], each: vMelee },
+  { key: 'COMBO_RL', dur: 2.6, arms: { LEFT: 'BL', RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')], [0.5, vNext]], each: vMelee },
+  { key: 'COMBO_R_PILE', dur: 2.6, arms: { LEFT: 'PB', RIGHT: 'BL' }, at: [[0.2, vSlash('RIGHT')], [0.5, vNext]], each: vMelee },
+  { key: 'COMBO_PILE_R', dur: 2.6, arms: { LEFT: 'PB', RIGHT: 'BL' }, at: [[0.2, vSlash('LEFT')], [0.5, vNext]], each: vMelee },
   { key: 'STEP_UP', dur: 1.2, at: [[0.3, (m) => { m.pos.y += MAX_GROUND_STEP_UP; m.viewerGroundY = m.pos.y; }]] },
   { key: 'LANDING', dur: 1.8, start: (m) => { m.pos.y = 10; m.vel.y = -8; m.isGrounded = false; } },
   { key: 'TURN', dur: 1.6, each: (m, t) => { if (t >= 0.2 && t < 0.9) m.yaw += (Math.PI / 2 / 0.7) / VIEWER_FPS; } },

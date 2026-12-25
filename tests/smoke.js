@@ -4026,7 +4026,7 @@ async function openPage(browser, opts = {}) {
     check('HUDエディタ: 自機ゲージの%と SHIELD・ARMOR の文字は1つずつ動く・円に付いてくる', Object.values(texts).every((t) => near(t[0], 33) && near(t[1], 60) && t[2]) && follow.every((y) => near(y, 40)), { texts, follow });
     check('HUDエディタ: 大きさを変えても中心はそのまま・濃さは 0.2〜0.8・スライダー・戻す・1px・元に', r2.scale.length === 0 && r2.alpha.join() === '0.5,0.2,0.8,0.4,0.4' && r2.slider === 1.3 && r2.undo === 1 && r2.nudge === 1 && r2.reset === '{"x":0,"y":0,"s":1,"a":0.8}' && r2.preview === 'hidden', r2);
     check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.weapon.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8}},"landscape":{}}', r2);
-    check('HUDエディタ: 武器は1つずつ選んで見られる（自機・相手）・全部・相手とカバーの見本は選んだときだけ、動かす・大きさ', wv.hidden === 'true,0,0,0' && wv.one.length === 7 && wv.one.every(Boolean) && wv.foe.length === 7 && wv.foe.every(Boolean) && wv.foeAll === 6 && wv.all === 6 && wv.back && Object.values(wv.moved).every(Boolean), wv);
+    check('HUDエディタ: 武器は1つずつ選んで見られる（自機・相手）・全部・相手とカバーの見本は選んだときだけ、動かす・大きさ', wv.hidden === 'true,0,0,0' && wv.one.length === 8 && wv.one.every(Boolean) && wv.foe.length === 8 && wv.foe.every(Boolean) && wv.foeAll === 6 && wv.all === 6 && wv.back && Object.values(wv.moved).every(Boolean), wv);
     check('HUDエディタ: 横画面は別々・左手で反転・閉じるとゲームは開く前のまま、HUD の変更だけ残る。ページ例外なし', r3.clean && r3.mirror.every(Boolean) && r4.restored && r4.resumed >= 9 && r4.stays && r4.cleared && errors.length === 0, { r3, r4, errors });
     await ctx.close();
   }
@@ -5070,7 +5070,7 @@ const L = r.lock;
       mech.equippedArms.LEFT = 'NONE'; window.__step(10); out.none = ['l', 'r'].map((s) => (s === 'l' ? Object.values(B.guns.l).filter((g) => g.mesh.visible).map((g) => g.key).join('+') : vis().split('|')[1])).join('|');
       return out;
     }).catch((x) => ({ err: String(x) }));
-    check('スロット: メニューは左右とも上から 腕の上面・腕の下面・肩', !r.err && r.orderLEFT === 'upper,lower,lower,shoulder' && r.orderRIGHT === 'upper,lower,shoulder' && r.menuLEFT === 'AR,BL,PB,GR' && r.menuRIGHT === 'AR,SG,ATR', r);
+    check('スロット: メニューは左右とも上から 腕の上面・腕の下面・肩', !r.err && r.orderLEFT === 'upper,lower,lower,shoulder' && r.orderRIGHT === 'upper,lower,lower,shoulder' && r.menuLEFT === 'AR,BL,PB,GR' && r.menuRIGHT === 'AR,SG,BL,ATR', r);
     check('スロット: 使っていない武器も付いたまま見える。余剰の PB は使うときだけ、BL と入れ替わりで出る', !r.err && r.ar === 'AR+BL+GR|AR+SG+ATR' && r.low === r.ar && r.sh === r.ar && r.pb === 'AR+PB+GR|AR+SG+ATR' && r.fake.every(Boolean) && r.above.every(Boolean) && r.rival, r);
     check('スロット: 肩の武器は、ふだんは畳んで背負い、選ぶと構えて撃つ。腕は銃を付けたまま下ろさず保つ。「なし」の側は腕に何も付かない', !r.err && r.stow.join() === '0,0' && r.ready.join() === '1,1' && r.none === '|AR+SG+ATR' && r.arms.every((x) => x < 0.5) && r.hit > 0, r);
     check('スロット: ページ例外なし', errors.length === 0, errors);
@@ -5458,6 +5458,65 @@ const L = r.lock;
     check('とどめ（中）: 立ったまま滑り、前・左右からなら撃たれた側を向いて後ろへ、後ろからなら反り返って前へ倒れる', r.slide.length === 8 && r.slide.every((q) => q.tier === 'slide' && q.up < 0.05 && q.low > -0.05 && q.d > 13 && q.v > 2 && Math.abs(q.a - 90) <= 1 && (q.k === 'rear' ? q.face > 0.95 && q.lean < -60 && q.belly < -0.7 : q.face < -0.95 && q.belly > 0.7)), r);
     check('とどめ（中）: 爆発までの時間は、ほかの倒れ方と同じ（約2秒）', r.slide.length === 8 && r.slide.every((q) => q.n === r.slide[0].n) && r.slide[0].n >= 118 && r.slide[0].n <= 121, r);
     check('とどめ: 衝撃で3段階に分かれる。散弾は滑り、アサルトライフルは崩れる。高い空中では滑らない。対人VS にも届く', r.tiers === 'weak,slide,roll' && r.sg === 'slide' && r.ar === 'weak' && r.air === 'weak' && JSON.stringify(r.net) === '[true,true,true]' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 107. 両腕が近接武器のときの連続技（11h）: 途中のタップを先行入力として覚え、刃が通り過ぎたあと反対の腕で続ける ---
+  if (want('107')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, render = renderer.render; renderer.render = () => {};
+      startMode('DUEL', { seed: 41 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((x) => x.mech), rm = e.mech, B = playerRig.frame, v = new THREE.Vector3(); e.netControlled = true;
+      const run = (L, R, taps, opt = {}) => {
+        for (const m of [mech, rm]) { cancelMeleeAttack(m); clearMeleeState(m); m.blow = null; m.blowEndTick = undefined; m.commands.length = 0; m.state = 'IDLE'; m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.boostGauge = 100; m.overheated = false; m.isGrounded = true; exitCoverState(m); }
+        mech.equippedArms.LEFT = L; mech.equippedArms.RIGHT = R;
+        const put = () => { mech.pos.set(60, 0, 70); rm.pos.set(60, 0, 70 - (opt.dist || 7)); mech.yaw = 0; mech.vel.set(0, 0, 0); rm.vel.set(0, 0, 0); };
+        put(); mech.lock.lockedTarget = e; __step(150); put(); mech.lock.left = createArmLockState(); mech.lock.right = createArmLockState(); if (opt.pre) opt.pre();
+        e.hp = e.maxHp = 99999; __step(1); put(); mech.lock.lockedTarget = e;
+        const q = { atk: [], hits: [], top: 0, back: 0, low: 9, tip: 0 }; let last = null, hp = e.hp;
+        for (let i = 0; i < 130; i++) {
+          if (taps.includes(i)) queueMechCommand(mech, { type: 'TAP' });
+          if (opt.flick === i) queueMechCommand(mech, { type: 'FLICK', dx: 90, dy: 0 });
+          if (opt.dodge && opt.dodge.includes(i)) queueMechCommand(rm, { type: 'FLICK', dx: 90, dy: 0 });
+          if (opt.each) opt.each(i);
+          __step(1);
+          const a = mech.melee;
+          if (a && a !== last) { last = a; const want = Math.atan2(-(rm.pos.x - mech.pos.x), -(rm.pos.z - mech.pos.z)); q.atk.push([a.arm[0], a.combo, i, +Math.abs(wrapAngle(a.yaw - want)).toFixed(2)]); q.yaw = a.yaw; }
+          if (e.hp < hp) { q.hits.push([i, Math.round(hp - e.hp)]); hp = e.hp; }
+          if (a && a.combo && a.t < 0.6) {
+            q.top = Math.max(q.top, mech.pos.y); q.fixed = a.yaw === q.yaw && Math.abs(wrapAngle(getMechBodyYaw(mech) - a.yaw)) < 1e-6;
+            const f = v.set(0, 0, -1).applyQuaternion(B.root.getWorldQuaternion(new THREE.Quaternion())); q.back = Math.max(q.back, f.x * Math.sin(a.yaw) + f.z * Math.cos(a.yaw));
+            const g = getFrameGun(B, a.arm === 'LEFT' ? 'l' : 'r', mech); if (g && g.blade) { const y = g.blade.blade.localToWorld(v.set(0, -0.25, -2.8)).y - mech.pos.y; q.tip = Math.max(q.tip, y); if (a.t > 0.5) q.low = Math.min(q.low, y); }
+          }
+        }
+        q.end = [mech.melee === null, B.mo.slash === null];
+        return q;
+      };
+      const one = run('BL', 'AR', [0]); out.one = one;
+      out.lr = run('BL', 'BL', [0, 16]); out.after = run('BL', 'BL', [0, 30]);                       // 刃が届く前・届いたあとのタップ
+      out.pr = run('PB', 'BL', [0, 16], { dist: 6 });
+      const reloading = () => { mech.lock.left.reloadTimer = 0.3; };                                 // 左がまだ使えない: 右から始まり、左へつなぐ
+      out.rl = run('BL', 'BL', [0, 20], { pre: reloading }); out.rp = run('PB', 'BL', [0, 20], { dist: 6, pre: reloading });
+      out.early = run('BL', 'BL', [0, 3, 6]); out.gun = run('BL', 'SG', [0, 16]);                    // 早すぎる連打・片腕が銃では続かない
+      out.wait = run('BL', 'BL', [0, 16], { pre: () => { mech.lock.right.reloadTimer = 2; } });
+      out.flick = run('BL', 'BL', [0, 16], { flick: 20 });
+      out.dodge = run('BL', 'BL', [0, 16], { dodge: [10], each: (i) => { if (i >= 29) rm.vel.set(0, 0, 0); } }); out.dodge2 = run('BL', 'BL', [0, 16], { dodge: [10, 38] });      // 初撃を避けた相手へ向き直る・続きも避けられる
+      // 対人VS の参加側: 反対の腕が続けて始まれば、連続技の動き
+      clearMeleeState(rm); mirrorMeleeAttack(rm, 'LEFT'); out.mirror = [rm.melee.combo]; __step(24); mirrorMeleeAttack(rm, 'RIGHT'); out.mirror.push(rm.melee.combo); clearMeleeState(rm);
+      // ライバル機の AI も続ける
+      for (const m of [mech, rm]) { m.blow = null; m.vel.set(0, 0, 0); m.isGrounded = true; } mech.pos.set(60, 0, 70); rm.pos.set(60, 0, 62); mech.hp = mech.maxHp = 1e6; rm.equippedArms.LEFT = rm.equippedArms.RIGHT = 'BL'; e.netControlled = false; enemyAttackEnabled = true; let c = 0, seen = null;
+      for (let i = 0; i < 1500; i++) { mech.hp = 1e6; __step(1); if (rm.melee && rm.melee !== seen) { seen = rm.melee; if (seen.combo) c++; } } out.ai = c;
+      renderer.render = render; return out;
+    }).catch((x) => ({ err: String(x) }));
+    const T = (q) => q.atk.map((a) => a[0] + (a[1] ? '+' : '')).join(','), H = (q) => q.hits.map((h) => h[1]).join(','), ok = !r.err;
+    check('連続技: 左を優先して始まり、途中のタップで反対の腕へ続く（左→右・右→左・杭→ブレード・ブレード→杭）。どれも2回とも当たる', ok && T(r.lr) === 'L,R+' && T(r.after) === 'L,R+' && T(r.rl) === 'R,L+' && T(r.pr) === 'L,R+' && T(r.rp) === 'R,L+' && [r.lr, r.after, r.rl].every((q) => H(q) === '500,500') && H(r.pr) === '700,500' && H(r.rp) === '500,700', r);
+    const d = (q, i) => q.hits[i][0] - q.atk[i][2];
+    check('連続技: 当たるまでの時間は初撃と同じ。つなぐのは刃が通り過ぎたあと', ok && [r.lr, r.after, r.rl].every((q) => Math.abs(d(q, 1) - d(r.one, 0)) <= 3 && q.atk[1][2] > q.hits[0][0]) && r.lr.end.every(Boolean), r);
+    check('連続技: 半回転して背中を見せ、低く跳び、頭上から振り下ろす。体の向きは途中で変わらない', ok && [r.lr, r.rl, r.pr].every((q) => q.back > 0.9 && q.top > 0.3 && q.top < 1.2 && q.tip > 5 && q.low < 3 && q.fixed), r);
+    check('連続技: 早すぎる連打・片腕が銃・反対の腕が再装填中では続かず、フリックで取り消せる', ok && T(r.early) === 'L' && T(r.gun) === 'L' && T(r.wait) === 'L' && T(r.flick) === 'L', r);
+    check('連続技: 初撃を避けた相手へ向き直って斬る。続きもブースト移動で避けられる', ok && T(r.dodge) === 'L,R+' && H(r.dodge) === '500' && r.dodge.atk[1][3] < 0.05 && T(r.dodge2) === 'L,R+' && H(r.dodge2) === '', r);
+    check('連続技: 対人VS の参加側にも動きが出る・ライバル機も使う・ページ例外なし', ok && JSON.stringify(r.mirror) === '[false,true]' && r.ai >= 1 && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

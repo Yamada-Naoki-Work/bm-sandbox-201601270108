@@ -13,6 +13,7 @@
 const MELEE_FX = WEAPON_SIZE;          // エフェクトの大きさ（倍率）。武器の大きさ（05i）に合わせる。下の数値は倍率 1 のときの値で、板・輪・三日月・火花の速さと離れ方に掛かる
 const CRESCENT_R = 5.8 * MELEE_FX;     // 三日月の外側の半径（m）
 const CRESCENT_TILT = 0.42;            // 右上がりの傾き（rad）
+const CRESCENT_CHOP = -1.12;           // 連続技の振り下ろし: 上から下への傾き（rad）
 const CRESCENT_FROM = 3.75, CRESCENT_TO = 0.05;   // 始まりと終わりの角度（rad。0＝右、π/2＝正面、π＝左）
 const CRESCENT_SWEEP = 0.085;          // 端から端まで走る時間（秒）
 const CRESCENT_FADE = 0.3;             // 走り終わってから消えるまで（秒）
@@ -94,17 +95,18 @@ function spawnMeltSparks(pos, dir, n, spread, speed, life, width, straight = fal
 function shakeForMelee(k) { hitFeedback.shake = Math.max(hitFeedback.shake, k); }
 
 // ---------------------------------------------------------------- 振り（刃が届く直前から。空振りでも出る）
-function spawnBladeCrescent(m, yaw, right = false) {
+// chop: 連続技の振り下ろし（反対の向きへ、上から下へ走る）
+function spawnBladeCrescent(m, yaw, right = false, chop = false) {
   if (worldFxMuted) return;
   const s = getMfxSlot(MFX.crescents);
-  Object.assign(s, { on: true, t: 0, delay: 0, m, yaw, right });
+  Object.assign(s, { on: true, t: 0, delay: 0, m, yaw, right: chop ? !right : right, tilt: chop ? CRESCENT_CHOP : CRESCENT_TILT, up: chop ? 1.0 : 0.25 });
 }
 function updateCrescent(s, dt) {
   s.t += dt;
   const u = s.t / CRESCENT_SWEEP, fade = s.t <= CRESCENT_SWEEP ? 1 : 1 - (s.t - CRESCENT_SWEEP) / CRESCENT_FADE;
   if (fade <= 0) { s.on = false; s.mesh.visible = false; return; }
   const head = Math.min(1, u), P = s.mesh.geometry.attributes.position, C = s.mesh.geometry.attributes.color, side = s.right ? -1 : 1;
-  const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), rx = -fz * side, rz = fx * side, ct = Math.cos(CRESCENT_TILT), st = Math.sin(CRESCENT_TILT), R = CRESCENT_R * (1 + 0.12 * Math.max(0, u - 1) / 3);
+  const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), rx = -fz * side, rz = fx * side, ct = Math.cos(s.tilt), st = Math.sin(s.tilt), R = CRESCENT_R * (1 + 0.12 * Math.max(0, u - 1) / 3);
   for (let i = 0, v = 0; i <= CRESCENT_N; i++) {
     const q = i / CRESCENT_N, a = CRESCENT_FROM + (CRESCENT_TO - CRESCENT_FROM) * q, ca = Math.cos(a), sa = Math.sin(a), thick = Math.pow(Math.sin(Math.PI * Math.min(1, 0.04 + q * 0.94)), 0.7) * (0.25 + 0.75 * fade);
     const age = Math.max(0, head - q), k = q > head ? 0 : fade * (0.25 + 0.75 * Math.pow(1 - age, 1.4));
@@ -116,15 +118,16 @@ function updateCrescent(s, dt) {
     }
   }
   P.needsUpdate = C.needsUpdate = true;
-  s.mesh.position.set(s.m.pos.x, s.m.pos.y + MESSIAH_CORE_Y + 0.25, s.m.pos.z);
+  s.mesh.position.set(s.m.pos.x, s.m.pos.y + MESSIAH_CORE_Y + s.up, s.m.pos.z);
   s.mesh.visible = true;
 }
 
 // ---------------------------------------------------------------- 命中
 // at: 相手の胴の中心、dir: 攻撃の向き（水平）
-function spawnMeleeHit(weapon, at, dir, local = false) {
+// a: 攻撃（m.melee）。切り口の向きを、振った向きに合わせる
+function spawnMeleeHit(weapon, at, dir, local = false, a = null) {
   if (worldFxMuted) return;
-  const p = _mfx.a.copy(at).addScaledVector(dir, -0.9), cut = _mfx.b.set(-dir.z * Math.cos(CRESCENT_TILT), Math.sin(CRESCENT_TILT), dir.x * Math.cos(CRESCENT_TILT)).normalize();   // 切り口の向き（右上がり）
+  const p = _mfx.a.copy(at).addScaledVector(dir, -0.9), tilt = a && a.combo ? CRESCENT_CHOP : CRESCENT_TILT, sw = a && (a.arm === 'RIGHT') !== a.combo ? -1 : 1, cut = _mfx.b.set(-dir.z * Math.cos(tilt) * sw, Math.sin(tilt), dir.x * Math.cos(tilt) * sw).normalize();   // 切り口の向き（右上がり）
   if (local) shakeForMelee(MELEE_HIT_SHAKE[weapon] || 0.7);
   if (weapon === 'PB') {
     const g = getGroundHeightAt(at.x, at.z), back = _mfx.c.copy(at).addScaledVector(dir, 1.0);
