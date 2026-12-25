@@ -34,7 +34,7 @@ const weaponLabelsFoe = { unit: null, all: 0, kill: false, items: {}, boxes: [] 
 const weaponLabelTop = document.getElementById('weaponLabelTop'), ctxLabelTop = weaponLabelTop.getContext('2d');
 const _wl = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
 
-function showAllWeaponLabels() { weaponLabels.all = WEAPON_LABEL_DEPLOY; }
+function showAllWeaponLabels(late = 0) { weaponLabels.all = WEAPON_LABEL_DEPLOY + late; }
 // ロックオンした瞬間に呼ぶ（13-combat-update.js）。武器の付いたメサイアだけ
 function showFoeWeaponLabels(e) {
   const F = weaponLabelsFoe;
@@ -167,7 +167,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   L.time = now;
   L.boxes.length = 0;
   L.home = {};
-  if (L.dead && !mech.isDestroyed) showAllWeaponLabels();      // 再出撃した
+  if (L.dead && !mech.isDestroyed) showAllWeaponLabels(HUD_BOOT.names[0]);      // 再出撃した（線が伸び始めるまで待つ分だけ長く。15h-hud-boot.js）
   L.dead = mech.isDestroyed;
   if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.equipped = ''; return; }
   const all = editing ? hudEditor.weapon === 'ALL' : L.all > 0;
@@ -208,7 +208,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
     const down = !all && R.some((r) => hits(r, cx, R0)) && layout.y === 0;
     R.sort((a, b) => (down ? a.ay - b.ay : b.ay - a.ay));
     let lim = down ? cy + R0 + 12 * S : cssH - H;
-    for (const r of R) {
+    for (const [i, r] of R.entries()) {
       let y = r.ay - WEAPON_LABEL_RISE + layout.y;
       const gauge = !all && G.r > 0 && hits(r, G.cx, G.r + 4);
       if (down) {
@@ -223,7 +223,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
       lim = r.y + (down ? 1 : -1) * (H + 14 * S);
       const alpha = hudChangeAlpha(r.it.hot, layout.a) * r.it.k;
       if (isSwapMenuShown()) L.home[r.id] = { x: r.x, y: r.y, S, alpha, dir };      // 武器換装メニュー（15g）が、ここから滑らせて描く
-      else drawWeaponLabel(ctx, r, S, alpha);
+      else drawWeaponLabel(ctx, r, S, alpha, L.boxes, { grow: getHudBootGrow(i) });
     }
   }
 }
@@ -241,25 +241,30 @@ function measureWeaponLabel(ctx, r, x, S, cssW) {
 // o: { line 線の色, w 線の太さ, glow 光彩を付ける }（武器換装メニューで選んでいる武器）。r.path があれば、線をその点の並びで引く
 function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes, o = {}) {
   const { dir, ax, ay, x, y } = r, F = weaponLabelFonts(S), line = bmCss(o.line || 'sky-200'), lw = o.w || 1;
+  const grow = o.grow === undefined ? 1 : o.grow;      // 1 未満: 線が伸びている途中・文字が1文字ずつ出ている途中
+  if (grow <= 0) return;
   ctx.save();
   ctx.globalAlpha = hudAlpha(alpha);
   // コネクター: 武器 → 斜め → 水平に名前の手前まで。横の余裕が無いときは、斜めを立てる
   const end = x - dir * 3, bend = end - dir * WEAPON_LABEL_LEG, bx = dir * (bend - ax) > Math.abs(y - ay) ? ax + dir * Math.abs(y - ay) : bend;
   const pts = r.path ? r.path(end, y) : [[ax, ay], [bx, y], [end, y]];
   const path = () => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); };
+  if (grow < 1) ctx.setLineDash([pts.reduce((n, q, i) => (i ? n + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0) * Math.min(1, grow / 0.5), 1e4]);
   ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = lw + 2; path(); ctx.stroke();
   if (o.glow) applyHudGlow(ctx, o.line);
   ctx.strokeStyle = line; ctx.lineWidth = lw; path(); ctx.stroke();
   ctx.shadowBlur = 0;
+  ctx.setLineDash([]);
   ctx.fillStyle = line; ctx.beginPath(); ctx.arc(ax, ay, 1.6 * lw, 0, Math.PI * 2); ctx.fill();
   ctx.textAlign = dir > 0 ? 'left' : 'right';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 2.5;
   [-2, 9, 19].forEach((dy, i) => {
     ctx.font = F[i];
-    ctx.strokeText(r.text[i], x, y + dy * S);
+    const s = grow < 1 ? r.text[i].slice(0, Math.round(r.text[i].length * Math.max(0, (grow - 0.5) / 0.5))) : r.text[i];
+    ctx.strokeText(s, x, y + dy * S);
     ctx.fillStyle = bmCss(i ? 'white' : 'slate-300');
-    ctx.fillText(r.text[i], x, y + dy * S);
+    ctx.fillText(s, x, y + dy * S);
   });
   ctx.restore();
   boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay });

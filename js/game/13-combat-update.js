@@ -436,14 +436,15 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const boostRatio = THREE.MathUtils.clamp(mech.boostGauge / 100, 0, 1);
   const isLowBoost = !mech.overheated && mech.boostGauge < MIN_BOOST_THRESHOLD;
+  const bootArms = getHudBootFill('arms');   // 再出撃の射出中は 0 から満ちる（15h-hud-boot.js）
   updateCurvedReticleHUD(
-    leftStatus.ratio,
+    leftStatus.ratio * bootArms,
     leftStatus.ready,
     leftStatus.outOfRange,
-    rightStatus.ratio,
+    rightStatus.ratio * bootArms,
     rightStatus.ready,
     rightStatus.outOfRange,
-    boostRatio,
+    boostRatio * getHudBootFill('boost'),
     isLowBoost,
     mech.overheated,
     Boolean(target && target.alive),

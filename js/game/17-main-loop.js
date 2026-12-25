@@ -71,6 +71,7 @@ function stepFrame(now) {
     applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
+    updateHudBoot(frameDt);                  // 再出撃の射出中に HUD を立ち上げる（15h-hud-boot.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない

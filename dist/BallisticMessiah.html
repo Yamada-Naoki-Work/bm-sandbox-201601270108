@@ -1231,7 +1231,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   paint-order: stroke;
 }
 .mech-gauge-text.label { font-size: 7px; stroke-width: 2; }
-body.killcam .mech-gauge { visibility: hidden !important; }
+body.mech-down .mech-gauge { visibility: hidden !important; }
 
 .arc-damage {
   fill: none;
@@ -2452,7 +2452,7 @@ body.swap-open #killerInfo { opacity: 0; }
   .killer-info .killer-weapon { font-size: 16.5px; }
 }
 /* 撃破の画面のあいだは SWAP ボタンを出さない（縦横とも。撃破中は使わない） */
-body.respawn-screen .center-swap-btn { visibility: hidden; }
+body.mech-down .center-swap-btn { visibility: hidden; }
 .killer-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.28em; color: rgb(var(--c-red-400)); }
 .killer-row { display: flex; align-items: center; gap: 10px; }
 .killer-emblem { width: 46px; height: 46px; flex: none; color: rgb(var(--c-sky-200)); filter: drop-shadow(0 1px 3px rgba(var(--c-slate-950), 0.9)); }
@@ -2474,7 +2474,27 @@ body.respawn-screen .center-swap-btn { visibility: hidden; }
 .menu-weather-btn.active { background: rgba(var(--c-amber-400), 0.2); border-color: rgb(var(--c-amber-400)); color: rgb(var(--c-white)); }
 
 /* 撃破者を映しているあいだは照準まわりの HUD を隠す */
-body.killcam .reticle-box { visibility: hidden; }
+body.mech-down .reticle-box { visibility: hidden; }
+
+/* 再出撃の射出中の HUD の立ち上がり（js/game/15h-hud-boot.js。時刻は HUD_BOOT とそろえる）。弧とゲージが満ちる動きは値の側で付ける */
+@keyframes hudBootWait { from, to { visibility: hidden; } }
+@keyframes hudBootRing { from { transform: scale(2.6) rotate(-150deg); opacity: 0; } }
+@keyframes hudBootOpen { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes hudBootWipe { from { clip-path: inset(-20px 50%); } to { clip-path: inset(-20px); } }
+@keyframes hudBootLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hudBootRim { from { transform: scale(0); } 70% { transform: scale(1.18); } to { transform: scale(1); } }
+.hud-boot .reticle-ring { animation: hudBootRing 0.5s cubic-bezier(0.16, 0.9, 0.3, 1) 0.2s backwards; }
+.hud-boot .reticle-cross { animation: hudBootOpen 0.35s ease-out 0.5s backwards; }
+.hud-boot .arc-bg, .hud-boot .arc-fill { animation: hudBootWait 0.4s; }
+.hud-boot #hudBoost .arc-bg, .hud-boot #hudBoost .arc-fill { animation-duration: 0.55s; }
+.hud-boot .arc-label { animation: hudBootWait 0.75s; }
+.hud-boot .reload-status-tag, .hud-boot .oor-alert { animation: hudBootWipe 0.25s ease-out 0.95s backwards; }
+.hud-boot .mech-gauge-line { stroke-dasharray: 1; animation: hudBootLine 0.35s ease-out 0.5s backwards; }
+.hud-boot .mech-gauge-dot { animation: hudBootWait 0.45s; }
+.hud-boot .mech-gauge-rim { animation: hudBootRim 0.35s ease-out 0.75s backwards; }
+.hud-boot .mech-gauge-text { animation: hudBootWait 0.8s; }
+.hud-boot .mech-gauge-text.label { animation-duration: 1s; }
+.hud-boot .center-swap-btn { animation: hudBootOpen 0.35s ease-out 1.05s backwards; }
 
 /* ---------------------------------------------------------------- 起動画面（js/22-intro.js） */
 /* 注意 → タイトル → メインメニュー。HUD ではないので透明度ルールの対象外（build.py の HUD_ALPHA_CSS_EXEMPT）。
@@ -3549,8 +3569,8 @@ body.killcam .reticle-box { visibility: hidden; }
         </mask>
       </defs>
       <g id="mechGaugeBody">
-        <path id="mechGaugeLineShade" class="mech-gauge-line shade" />
-        <path id="mechGaugeLine" class="mech-gauge-line" />
+        <path id="mechGaugeLineShade" pathLength="1" class="mech-gauge-line shade" />
+        <path id="mechGaugeLine" pathLength="1" class="mech-gauge-line" />
         <circle id="mechGaugeDot" class="mech-gauge-dot" r="1.6" />
         <g id="mechGaugeRing">
           <circle class="mech-gauge-rim" r="29.5" />
@@ -3767,7 +3787,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00420.20261225_11-21-31</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00421.20261225_11-25-19</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4211,6 +4231,7 @@ const BM_TEXTS = {
     'hs.summary_kills': '{n}撃破',
     'hs.times': '{n}回',
     'hs.title': '🏆 120秒モード ハイスコア記録',
+    'hud.boot_engage': '-ENGAGE-',
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
     'hud.fire': 'FIRE',
@@ -5177,6 +5198,7 @@ const BM_TEXTS = {
     'hs.summary_kills': '{n} kills',
     'hs.times': '{n}',
     'hs.title': '🏆 120-Second Mode High Scores',
+    'hud.boot_engage': '-ENGAGE-',
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
     'hud.fire': 'FIRE',
@@ -5826,7 +5848,7 @@ const BM_TEXT_SECTIONS = [
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_wreck_wall_b', 'viewer.m_wreck_wall_f', 'viewer.m_wreck_wall_air', 'viewer.m_wreck_wall_low', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_land_concrete', 'viewer.e_land_asphalt', 'viewer.e_land_metal', 'viewer.e_land_earth', 'viewer.e_land_water', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
-  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
+  ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.boot_engage', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
@@ -37094,6 +37116,7 @@ function destroyPlayerMech() {
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
   playerLastHit = null;
   startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
+  cancelRadialSwapSession();   // 武器換装メニューを開いていたら閉じる
   destroyFlashTimer = DESTROY_FLASH_DURATION;
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   settleFatalBlow(mech);   // 吹き飛んでいれば、気を失って転がる（11j-knockdown.js）
@@ -41387,14 +41410,15 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const boostRatio = THREE.MathUtils.clamp(mech.boostGauge / 100, 0, 1);
   const isLowBoost = !mech.overheated && mech.boostGauge < MIN_BOOST_THRESHOLD;
+  const bootArms = getHudBootFill('arms');   // 再出撃の射出中は 0 から満ちる（15h-hud-boot.js）
   updateCurvedReticleHUD(
-    leftStatus.ratio,
+    leftStatus.ratio * bootArms,
     leftStatus.ready,
     leftStatus.outOfRange,
-    rightStatus.ratio,
+    rightStatus.ratio * bootArms,
     rightStatus.ready,
     rightStatus.outOfRange,
-    boostRatio,
+    boostRatio * getHudBootFill('boost'),
     isLowBoost,
     mech.overheated,
     Boolean(target && target.alive),
@@ -42783,7 +42807,7 @@ function updatePlayerRespawn(dt, m = mech) {
       m.isDestroyed = false;
       m.hp = m.maxHp;
       resetMechDefense(m);
-      if (m.isLocal) { syncArmorHudImmediate(1.0); netLogEv('W', 'S'); }
+      if (m.isLocal) { startHudBoot(); netLogEv('W', 'S'); }   // HUD は射出中に順番に立ち上がる（15h-hud-boot.js）
       m.boostGauge = 100;
       m.overheated = false;
       m.state = 'IDLE';
@@ -43449,8 +43473,8 @@ function updateStatusHud(dt) {
   else if (mech.state === 'BRAKE' || mech.airBrakeActive || mech.isDestroyed) stateBadge.classList.add('brake');
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
 
-  updateArmorArcHUD(mech.hp / mech.maxHp, dt);
-  updateShieldArcHUD(mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0, dt);
+  updateArmorArcHUD(mech.hp / mech.maxHp * getHudBootFill('armor'), dt);
+  updateShieldArcHUD((mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0) * getHudBootFill('shield'), dt);
 }
 
 // この端末のタッチ入力のうち、時間の経過で確定するもの（長押し判定など）。
@@ -44858,20 +44882,20 @@ function drawOverlay2D() {
   updateReticleShift(cssW, cssH);
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
   const swapping = isSwapMenuShown();   // 武器換装メニュー（15g）のあいだは、照準まわりを出さない
-  if (alertFire.active && !swapping && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
+  if (alertFire.active && !swapping && !mech.isDestroyed && isHudBootReady()) drawAlertFireRange(ctx2d, cssW, cssH);
 
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
 
-  // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
-  const killcam = respawnView.active && respawnView.killer;
+  // 撃破されてから、再出撃して照準が組み上がるまで（15c-respawn-view.js・15h-hud-boot.js）は、敵の枠など照準まわりを描かない
+  const down = mech.isDestroyed || !isHudBootReady();
   updateMechGauge(cssW, cssH);
   drawWeaponLabels(ctx2d, cssW, cssH);   // 武器の名前（15e-weapon-labels.js）
-  if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
-  if (!killcam && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
+  if (!down) drawCoverShotHud(ctx2d, cssW, cssH);
+  if (!down && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);
   for (const e of enemies) {
-    if (!e.alive || killcam) continue;
+    if (!e.alive || down) continue;
     const dist = e.pos.distanceTo(mech.pos);
     // 索敵範囲の外は表示しない（ロックオン中・警戒射撃で狙っている相手は除く）
     if (dist > searchRange && lockSystem.lockedTarget !== e && !(alertFire.active && isAlertFiringAt(e))) continue;
@@ -44948,6 +44972,8 @@ function drawOverlay2D() {
     // 敵メサイア名称情報（ロックオン中のメサイアだけ）
     if (isLocked && e.profile && !swapping) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
   }
+
+  drawHudBoot(ctx2d, cssW, cssH);
 
   for (const lbl of floatingLabels) {
     const proj = lbl.pos.clone().project(camera);
@@ -46072,6 +46098,8 @@ function syncRespawnViewDom() {
   const shown = isRespawnScreenShown();
   // 撃破者を映しているあいだは、レティクルなど照準まわりの HUD を隠す（画面の中央を相手の機体と表示に空ける）
   document.body.classList.toggle('killcam', Boolean(shown && respawnView.killer));
+  // 撃破された瞬間から再出撃まで、照準・ゲージ・武器（SWAP も）の HUD を消す。再出撃では 15h-hud-boot.js が順番に出す
+  document.body.classList.toggle('mech-down', respawnView.active);
   document.body.classList.toggle('respawn-screen', shown);
   if (!respawnViewEl) return;
   respawnViewEl.classList.toggle('hidden', !shown);
@@ -46335,7 +46363,7 @@ const weaponLabelsFoe = { unit: null, all: 0, kill: false, items: {}, boxes: [] 
 const weaponLabelTop = document.getElementById('weaponLabelTop'), ctxLabelTop = weaponLabelTop.getContext('2d');
 const _wl = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
 
-function showAllWeaponLabels() { weaponLabels.all = WEAPON_LABEL_DEPLOY; }
+function showAllWeaponLabels(late = 0) { weaponLabels.all = WEAPON_LABEL_DEPLOY + late; }
 // ロックオンした瞬間に呼ぶ（13-combat-update.js）。武器の付いたメサイアだけ
 function showFoeWeaponLabels(e) {
   const F = weaponLabelsFoe;
@@ -46468,7 +46496,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   L.time = now;
   L.boxes.length = 0;
   L.home = {};
-  if (L.dead && !mech.isDestroyed) showAllWeaponLabels();      // 再出撃した
+  if (L.dead && !mech.isDestroyed) showAllWeaponLabels(HUD_BOOT.names[0]);      // 再出撃した（線が伸び始めるまで待つ分だけ長く。15h-hud-boot.js）
   L.dead = mech.isDestroyed;
   if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.equipped = ''; return; }
   const all = editing ? hudEditor.weapon === 'ALL' : L.all > 0;
@@ -46509,7 +46537,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
     const down = !all && R.some((r) => hits(r, cx, R0)) && layout.y === 0;
     R.sort((a, b) => (down ? a.ay - b.ay : b.ay - a.ay));
     let lim = down ? cy + R0 + 12 * S : cssH - H;
-    for (const r of R) {
+    for (const [i, r] of R.entries()) {
       let y = r.ay - WEAPON_LABEL_RISE + layout.y;
       const gauge = !all && G.r > 0 && hits(r, G.cx, G.r + 4);
       if (down) {
@@ -46524,7 +46552,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
       lim = r.y + (down ? 1 : -1) * (H + 14 * S);
       const alpha = hudChangeAlpha(r.it.hot, layout.a) * r.it.k;
       if (isSwapMenuShown()) L.home[r.id] = { x: r.x, y: r.y, S, alpha, dir };      // 武器換装メニュー（15g）が、ここから滑らせて描く
-      else drawWeaponLabel(ctx, r, S, alpha);
+      else drawWeaponLabel(ctx, r, S, alpha, L.boxes, { grow: getHudBootGrow(i) });
     }
   }
 }
@@ -46542,25 +46570,30 @@ function measureWeaponLabel(ctx, r, x, S, cssW) {
 // o: { line 線の色, w 線の太さ, glow 光彩を付ける }（武器換装メニューで選んでいる武器）。r.path があれば、線をその点の並びで引く
 function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes, o = {}) {
   const { dir, ax, ay, x, y } = r, F = weaponLabelFonts(S), line = bmCss(o.line || 'sky-200'), lw = o.w || 1;
+  const grow = o.grow === undefined ? 1 : o.grow;      // 1 未満: 線が伸びている途中・文字が1文字ずつ出ている途中
+  if (grow <= 0) return;
   ctx.save();
   ctx.globalAlpha = hudAlpha(alpha);
   // コネクター: 武器 → 斜め → 水平に名前の手前まで。横の余裕が無いときは、斜めを立てる
   const end = x - dir * 3, bend = end - dir * WEAPON_LABEL_LEG, bx = dir * (bend - ax) > Math.abs(y - ay) ? ax + dir * Math.abs(y - ay) : bend;
   const pts = r.path ? r.path(end, y) : [[ax, ay], [bx, y], [end, y]];
   const path = () => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); };
+  if (grow < 1) ctx.setLineDash([pts.reduce((n, q, i) => (i ? n + Math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) : 0), 0) * Math.min(1, grow / 0.5), 1e4]);
   ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = lw + 2; path(); ctx.stroke();
   if (o.glow) applyHudGlow(ctx, o.line);
   ctx.strokeStyle = line; ctx.lineWidth = lw; path(); ctx.stroke();
   ctx.shadowBlur = 0;
+  ctx.setLineDash([]);
   ctx.fillStyle = line; ctx.beginPath(); ctx.arc(ax, ay, 1.6 * lw, 0, Math.PI * 2); ctx.fill();
   ctx.textAlign = dir > 0 ? 'left' : 'right';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 2.5;
   [-2, 9, 19].forEach((dy, i) => {
     ctx.font = F[i];
-    ctx.strokeText(r.text[i], x, y + dy * S);
+    const s = grow < 1 ? r.text[i].slice(0, Math.round(r.text[i].length * Math.max(0, (grow - 0.5) / 0.5))) : r.text[i];
+    ctx.strokeText(s, x, y + dy * S);
     ctx.fillStyle = bmCss(i ? 'white' : 'slate-300');
-    ctx.fillText(r.text[i], x, y + dy * S);
+    ctx.fillText(s, x, y + dy * S);
   });
   ctx.restore();
   boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay });
@@ -46766,6 +46799,129 @@ function drawSwapCursor(ctx, e, picked) {
   }
   ctx.fillStyle = color;
   ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// ============================================================================
+// 15h-hud-boot.js
+// 再出撃のカタパルト射出中に、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
+//  1. 照準の中心から光の線が左右へ走り、四隅のかぎ括弧が回りながら集まって、照準の円と十字が組み上がる
+//  2. 左右の武器とブーストの弧が満ちる
+//  3. 機体から線が伸びて自機ゲージが開き、シールドとアーマーが 0% から今の値まで上がる
+//  4. 機体の武器から線が伸び、名前が1文字ずつ出る。SWAP ボタンが開き、「-ENGAGE-」で締める
+//  - 見た目だけ。ゲージの本当の値・操作できるまでの時間には触らない（表示する値に getHudBootFill を掛けるだけ）
+//  - HTML・SVG の部品の動きは css の body.hud-boot、キャンバスの部品はここと 15e（drawWeaponLabel の grow）
+//  - 時刻の割り当ては HUD_BOOT。css の animation-delay とそろえる
+// 主な定義: hudBoot, startHudBoot, stopHudBoot, updateHudBoot, getHudBootFill, getHudBootGrow, drawHudBoot
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const HUD_BOOT = {      // [始まり, 長さ]（秒）
+  line: [0.0, 0.5], brackets: [0.1, 0.55], ticks: [0.3, 0.75], markers: [0.8, 0], arms: [0.4, 0.55], boost: [0.55, 0.55],
+  shield: [0.8, 0.6], armor: [0.9, 0.6], names: [0.6, 0.4], pulse: [1.15, 0.45], word: [0.95, 0.85], end: [1.8, 0]
+};
+const HUD_BOOT_NAME_STEP = 0.09;      // 武器の名前を1つずつ遅らせる時間（秒）
+const hudBoot = { on: false, t: 0 };
+
+const hudBootK = (key) => { const [a, d] = HUD_BOOT[key]; return THREE.MathUtils.clamp((hudBoot.t - a) / (d || 1e-6), 0, 1); };
+const hudBootEase = (k) => 1 - Math.pow(1 - k, 3);
+
+// 自機が再出撃した瞬間（14-simulation.js の updatePlayerRespawn）
+function startHudBoot() {
+  hudBoot.on = true; hudBoot.t = 0;
+  // 0 から満ちるように、表示中の値を空にする（減ったとみなして点滅させない）
+  syncArmorHudImmediate(0);
+  Object.assign(shieldHudState, { prev: 0, hold: 0, hit: 0 });
+  Object.assign(curvedGaugeChangeState, { leftPrev: 0, rightPrev: 0, boostPrev: 0 });
+  Object.assign(boostTrailState, { display: 0, flash: 0 });
+  document.body.classList.add('hud-boot');
+}
+function stopHudBoot() {
+  hudBoot.on = false;
+  document.body.classList.remove('hud-boot');
+}
+// 描画ごと（17-main-loop.js）
+function updateHudBoot(frameDt) {
+  if (!hudBoot.on) return;
+  hudBoot.t += frameDt;
+  if (hudBoot.t >= HUD_BOOT.end[0] || mech.isDestroyed || gameModeState.screen !== 'PLAYING') stopHudBoot();
+}
+// 弧とゲージに見せる値に掛ける割合。part: 'arms' | 'boost' | 'shield' | 'armor'
+function getHudBootFill(part) { return hudBoot.on ? hudBootEase(hudBootK(part)) : 1; }
+// i 番目の武器の名前の、線と文字の出具合（0〜1）
+function getHudBootGrow(i) {
+  return hudBoot.on ? THREE.MathUtils.clamp((hudBoot.t - HUD_BOOT.names[0] - i * HUD_BOOT_NAME_STEP) / HUD_BOOT.names[1], 0, 1) : 1;
+}
+// 敵の枠などを出してよいか（照準が組み上がってから）
+function isHudBootReady() { return !hudBoot.on || hudBoot.t >= HUD_BOOT.markers[0]; }
+
+function drawHudBoot(ctx, cssW, cssH) {
+  if (!hudBoot.on) return;
+  const cx = cssW * layoutState.currentReticleFracX + reticleShift.x, cy = cssH * 0.5 + reticleShift.y;
+  const alpha = (k) => { ctx.globalAlpha = HUD_ALPHA_MAX * THREE.MathUtils.clamp(k, 0, 1); };
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = bmCss('sky-200'); ctx.fillStyle = bmCss('sky-200');
+  ctx.lineCap = 'round';
+  // 光の線: 中心から左右へ走り、内側から消えていく
+  const l = hudBootK('line');
+  if (l < 1) {
+    const reach = Math.min(cssW * 0.42, 260), out = reach * hudBootEase(Math.min(1, l / 0.6)), tail = reach * hudBootEase(Math.max(0, (l - 0.4) / 0.6));
+    alpha(1.2 - l);
+    applyHudGlow(ctx, 'sky-400');
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (const d of [-1, 1]) { ctx.moveTo(d * tail, 0); ctx.lineTo(d * out, 0); }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  // かぎ括弧: 外から回りながら集まり、円の外で止まって消える
+  const b = hudBootK('brackets'), bOut = THREE.MathUtils.clamp((hudBoot.t - 0.75) / 0.25, 0, 1);
+  if (b > 0 && bOut < 1) {
+    const e = hudBootEase(b), r = THREE.MathUtils.lerp(150, 40, e), c = 13;
+    ctx.save();
+    ctx.rotate((1 - e) * -Math.PI * 0.5);
+    alpha(Math.min(1, b * 3) * (1 - bOut));
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x * r, y * (r - c)); ctx.lineTo(x * r, y * r); ctx.lineTo(x * (r - c), y * r); }
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 目盛りの輪: 上から左右へ分かれて並び、外へ広がって消える
+  const k = hudBootK('ticks');
+  if (k > 0 && k < 1) {
+    const N = 24, shown = hudBootEase(Math.min(1, k / 0.6)) * N, away = Math.max(0, (k - 0.6) / 0.4), r = 52 + 26 * away * away;
+    alpha(1 - away);
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (let i = 0; i < shown; i++) for (const d of i ? [-1, 1] : [1]) {
+      const a = -Math.PI / 2 + d * i * Math.PI / N, len = i % 6 === 0 ? 9 : 4;
+      ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * (r + len), Math.sin(a) * (r + len));
+    }
+    ctx.stroke();
+  }
+  // 締め: 円から広がる輪と「-ENGAGE-」（字間が詰まりながら出て、消える）
+  const p = hudBootK('pulse');
+  if (p > 0 && p < 1) {
+    alpha(1 - p);
+    applyHudGlow(ctx, 'sky-400');
+    ctx.lineWidth = 2.5 * (1 - p) + 0.5;
+    ctx.beginPath(); ctx.arc(0, 0, 32 + 70 * hudBootEase(p), 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  const w = hudBootK('word');
+  if (w > 0 && w < 1) {
+    const text = [...tx('hud.boot_engage')], gap = 9 + 16 * (1 - hudBootEase(Math.min(1, w / 0.45)));
+    alpha(Math.min(1, w / 0.2) * Math.min(1, (1 - w) / 0.3));
+    ctx.font = '900 15px -apple-system, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 3;
+    const ws = text.map((q) => ctx.measureText(q).width), total = ws.reduce((q, v) => q + v, 0) + (gap - 6) * (text.length - 1);
+    let x = -total / 2;
+    text.forEach((q, i) => { ctx.strokeText(q, x + ws[i] / 2, -78); ctx.fillText(q, x + ws[i] / 2, -78); x += ws[i] + gap - 6; });
+  }
   ctx.restore();
 }
 
@@ -50156,7 +50312,7 @@ function openHudEditor() {
     killer: killerInfoEl.innerHTML, killerClass: killerInfoEl.className, count: respawnCountEl.textContent, countSize: respawnCountEl.style.fontSize,
     cam: { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov }, spring: Object.fromEntries(HUD_EDIT_CAM_KEYS.map((k) => [k, springCam[k]])),
     rig: { pos: playerRig.root.position.clone(), yaw: playerRig.root.rotation.y, visible: playerRig.root.visible },
-    bodyClass: ['killcam', 'respawn-screen'].filter((c) => document.body.classList.contains(c))
+    bodyClass: ['killcam', 'respawn-screen', 'mech-down', 'hud-boot'].filter((c) => document.body.classList.contains(c))
   };
   E.open = true;
   E.weapon = null;
@@ -51432,6 +51588,7 @@ function stepFrame(now) {
     applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
+    updateHudBoot(frameDt);                  // 再出撃の射出中に HUD を立ち上げる（15h-hud-boot.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
@@ -51557,6 +51714,7 @@ const GAME_PARTS = [
   'js/game/15e-weapon-labels.js',
   'js/game/15f-melee-cue.js',
   'js/game/15g-swap-menu.js',
+  'js/game/15h-hud-boot.js',
   'js/game/16-app-ui.js',
   'js/game/16j-idol-calls.js',
   'js/game/16p-comms-glow.js',

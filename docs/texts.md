@@ -892,6 +892,7 @@ HTML を含みます（`<b>` と色クラス）。
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
 | lock.locked_label | LOCKED | LOCKED |
 | hud.cover_shot | SHOOT FROM COVER | SHOOT FROM COVER |
+| hud.boot_engage | -ENGAGE- | -ENGAGE- |
 | hud.melee_tap | TAP | TAP |
 | hud.melee_bl | 斬り込む | Slash |
 | hud.melee_pb | 打ち込む | Strike |

@@ -1,3 +1,7 @@
+Ver.1.02.00421.20261225_11-25-19
+- The aiming reticle, gauges, weapon names, enemy markers and the SWAP button now disappear the moment you are shot down.
+- They come back during the catapult launch with a start-up animation: the reticle assembles, the arcs and the shield/armor gauges fill up, lines grow out to the weapon names, and "-ENGAGE-" closes it. This is visual only; HP and control timing are unchanged.
+
 Ver.1.02.00420.20261225_11-21-31
 - Destroyed Messiahs no longer float: a fallen body is fitted to the visible ground (slopes and rubble too), after links and arms are posed. Leftover step/landing lift now settles.
 - Death motions no longer freeze: limp flailing while falling, rocking while sliding, and twitching until the explosion. Time to explosion is unchanged. Smoke 131 added.

@@ -653,7 +653,7 @@ function updatePlayerRespawn(dt, m = mech) {
       m.isDestroyed = false;
       m.hp = m.maxHp;
       resetMechDefense(m);
-      if (m.isLocal) { syncArmorHudImmediate(1.0); netLogEv('W', 'S'); }
+      if (m.isLocal) { startHudBoot(); netLogEv('W', 'S'); }   // HUD は射出中に順番に立ち上がる（15h-hud-boot.js）
       m.boostGauge = 100;
       m.overheated = false;
       m.state = 'IDLE';
@@ -1319,8 +1319,8 @@ function updateStatusHud(dt) {
   else if (mech.state === 'BRAKE' || mech.airBrakeActive || mech.isDestroyed) stateBadge.classList.add('brake');
   else if (mech.state === 'MELEE') stateBadge.classList.add('melee');
 
-  updateArmorArcHUD(mech.hp / mech.maxHp, dt);
-  updateShieldArcHUD(mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0, dt);
+  updateArmorArcHUD(mech.hp / mech.maxHp * getHudBootFill('armor'), dt);
+  updateShieldArcHUD((mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0) * getHudBootFill('shield'), dt);
 }
 
 // この端末のタッチ入力のうち、時間の経過で確定するもの（長押し判定など）。

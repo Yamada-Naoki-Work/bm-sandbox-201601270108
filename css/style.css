@@ -1212,7 +1212,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   paint-order: stroke;
 }
 .mech-gauge-text.label { font-size: 7px; stroke-width: 2; }
-body.killcam .mech-gauge { visibility: hidden !important; }
+body.mech-down .mech-gauge { visibility: hidden !important; }
 
 .arc-damage {
   fill: none;
@@ -2433,7 +2433,7 @@ body.swap-open #killerInfo { opacity: 0; }
   .killer-info .killer-weapon { font-size: 16.5px; }
 }
 /* 撃破の画面のあいだは SWAP ボタンを出さない（縦横とも。撃破中は使わない） */
-body.respawn-screen .center-swap-btn { visibility: hidden; }
+body.mech-down .center-swap-btn { visibility: hidden; }
 .killer-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.28em; color: rgb(var(--c-red-400)); }
 .killer-row { display: flex; align-items: center; gap: 10px; }
 .killer-emblem { width: 46px; height: 46px; flex: none; color: rgb(var(--c-sky-200)); filter: drop-shadow(0 1px 3px rgba(var(--c-slate-950), 0.9)); }
@@ -2455,7 +2455,27 @@ body.respawn-screen .center-swap-btn { visibility: hidden; }
 .menu-weather-btn.active { background: rgba(var(--c-amber-400), 0.2); border-color: rgb(var(--c-amber-400)); color: rgb(var(--c-white)); }
 
 /* 撃破者を映しているあいだは照準まわりの HUD を隠す */
-body.killcam .reticle-box { visibility: hidden; }
+body.mech-down .reticle-box { visibility: hidden; }
+
+/* 再出撃の射出中の HUD の立ち上がり（js/game/15h-hud-boot.js。時刻は HUD_BOOT とそろえる）。弧とゲージが満ちる動きは値の側で付ける */
+@keyframes hudBootWait { from, to { visibility: hidden; } }
+@keyframes hudBootRing { from { transform: scale(2.6) rotate(-150deg); opacity: 0; } }
+@keyframes hudBootOpen { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes hudBootWipe { from { clip-path: inset(-20px 50%); } to { clip-path: inset(-20px); } }
+@keyframes hudBootLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hudBootRim { from { transform: scale(0); } 70% { transform: scale(1.18); } to { transform: scale(1); } }
+.hud-boot .reticle-ring { animation: hudBootRing 0.5s cubic-bezier(0.16, 0.9, 0.3, 1) 0.2s backwards; }
+.hud-boot .reticle-cross { animation: hudBootOpen 0.35s ease-out 0.5s backwards; }
+.hud-boot .arc-bg, .hud-boot .arc-fill { animation: hudBootWait 0.4s; }
+.hud-boot #hudBoost .arc-bg, .hud-boot #hudBoost .arc-fill { animation-duration: 0.55s; }
+.hud-boot .arc-label { animation: hudBootWait 0.75s; }
+.hud-boot .reload-status-tag, .hud-boot .oor-alert { animation: hudBootWipe 0.25s ease-out 0.95s backwards; }
+.hud-boot .mech-gauge-line { stroke-dasharray: 1; animation: hudBootLine 0.35s ease-out 0.5s backwards; }
+.hud-boot .mech-gauge-dot { animation: hudBootWait 0.45s; }
+.hud-boot .mech-gauge-rim { animation: hudBootRim 0.35s ease-out 0.75s backwards; }
+.hud-boot .mech-gauge-text { animation: hudBootWait 0.8s; }
+.hud-boot .mech-gauge-text.label { animation-duration: 1s; }
+.hud-boot .center-swap-btn { animation: hudBootOpen 0.35s ease-out 1.05s backwards; }
 
 /* ---------------------------------------------------------------- 起動画面（js/22-intro.js） */
 /* 注意 → タイトル → メインメニュー。HUD ではないので透明度ルールの対象外（build.py の HUD_ALPHA_CSS_EXEMPT）。

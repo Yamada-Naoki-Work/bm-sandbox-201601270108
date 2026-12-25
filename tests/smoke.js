@@ -5292,14 +5292,14 @@ const L = r.lock;
       eq('LEFT', 'BL'); eq('RIGHT', 'SG'); window.__step(120);
       destroyPlayerMech(); window.__step(30); out.dead = keys();
       let i = 0; for (; i < 600 && mech.isDestroyed; i++) window.__step(1);
-      window.__step(25); out.respawn = [keys(), Math.min(...alpha())]; window.__step(120); out.later = keys();
+      window.__step(75); out.respawn = [keys(), Math.min(...alpha())]; window.__step(120); out.later = keys();
       return out;
     }).catch((x) => ({ err: String(x) }));
     check('武器の名前: 出撃から2秒は、腕に付けたままの武器と背中に畳んだ武器も含めて全部を濃く出す', !r.err && r.deploy.join() === 'AR,AR,ATR,BL,GR,SG,0.8' && r.at175 === 'AR,AR,ATR,BL,GR,SG' && r.text.join() === '対戦車ライフル,ATR-99,対戦車重ライフル', r);
     check('武器の名前: 全部を出しているあいだは、ほかの HUD の手前に描く（触っても邪魔しない）。終わると消える', !r.err && r.top.every(Boolean) && r.topOff, r);
     check('武器の名前: そのあとは使っている左右の武器だけ、ふだんの濃さ。持ち替えると濃く出る', !r.err && r.after.join() === 'AR,BL,0.4' && r.swap.join() === 'ATR,BL,0.8' && r.back.join() === 'ATR,GR,0.4', r);
     check('武器の名前: 照準の円に重ならず、画面からはみ出さない。SWAP の円を開いているあいだと撃破中は出ない', !r.err && r.clear.every(Boolean) && r.menu === '' && r.dead === '', r);
-    check('武器の名前: 再出撃でも2秒だけ全部を出す', !r.err && r.respawn.join() === 'AR,AR,ATR,BL,GR,SG,0.8' && r.later === 'BL,SG', r);
+    check('武器の名前: 再出撃でも全部を出し、2秒ほどで消える', !r.err && r.respawn.join() === 'AR,AR,ATR,BL,GR,SG,0.8' && r.later === 'BL,SG', r);
     check('武器の名前: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
@@ -5324,7 +5324,7 @@ const L = r.lock;
       out.early = early; __step(20); out.kill = [keys(F), inside(), apart(), respawnView.killer === e];
       __step(130); out.killLate = [keys(F), f()];
       for (i = 0; i < 200 && mech.isDestroyed; i++) __step(1);
-      __step(1); out.back = [keys(F), F.kill]; __step(20); out.own = keys(weaponLabels);
+      __step(1); out.back = [keys(F), F.kill]; __step(75); out.own = keys(weaponLabels);
       return out;
     }).catch((x) => ({ err: String(x) }));
     const all = 'AR,AR,ATR,BL,GR,SG';
@@ -6387,6 +6387,32 @@ const L = r.lock;
     check('HUDエディタ: 重ね順はどの部品でも最前面・最背面にでき、位置は動かない。元の並びに戻せば何も付かない', !r.err && r.off && r.up === 'true,true,true' && r.down && r.bad.length === 0 && r.shift && r.back, r);
     check('HUDエディタ: 重ね順と左右の固定は、保存・書き出しされ、試合中も効く。古い保存も読める', !r.err && r.save && r.old === '{"x":1,"y":2,"s":1,"a":0.5,"z":17,"h":0}' && r.exp && r.play, r);
     check('HUDエディタ: 左右を固定した部品だけ、手が替わっても動かない（縦: 自機ゲージ、横: SWAP・名前）。ページ例外なし', !r.err && r.hand === 'true,true,true,true' && r.none && !q.err && q.a[0] !== q.b[0] && q.a[1] !== q.b[1] && q.c.join() === q.a.join() && errors.length === 0, { r, q, errors });
+    await ctx.close();
+  }
+
+  // --- 130. 撃破中は照準・ゲージ・武器の HUD を消し、再出撃の射出中に順番に立ち上げる（15h） ---
+  if (want('130')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}, $ = (id) => document.getElementById(id), vis = (e) => getComputedStyle(e).visibility === 'visible'; renderer.render = () => {};
+      const parts = () => [reticleBox, $('hudArmLeft'), $('hudArmRight'), $('hudBoost'), document.querySelector('.reticle-cross'), $('mechGauge'), shieldArcPct, armorGaugeLabel, centerSwapBtn];
+      startMode('DUEL', { seed: 5 }); enemyAttackEnabled = false; __step(150);
+      const e = enemies.find((x) => x.mech); lockSystem.lockedTarget = e; __step(2); out.before = parts().every(vis);
+      setRadialMenuOpen(true); __step(2); let frames = 0; const org = drawLockDiamond; drawLockDiamond = () => { frames++; };
+      destroyPlayerMech(); out.now = [parts().some(vis), radialState.menuOpen]; lockSystem.lockedTarget = e; __step(5);
+      let any = false, names = 0, k = 0; while (mech.isDestroyed && k++ < 900) { any = any || parts().some(vis); names += weaponLabels.boxes.length; __step(1); }
+      out.down = [any, names, frames, isRespawnScreenShown()].join(); drawLockDiamond = org;
+      out.start = [hudBoot.on, document.body.classList.contains('hud-boot'), document.body.classList.contains('mech-down'), mech.dropLocked, mech.hp === mech.maxHp, armorArcPct.textContent].join();
+      const pct = [], arm = []; let hit = 0, lock = -1; out.grow = [];
+      for (let i = 0; i < 130; i++) { pct.push(parseInt(armorArcPct.textContent, 10)); arm.push(Number(leftArcFill.style.strokeDashoffset)); hit += armorHudState.hit > 0 || shieldHudState.hit > 0 ? 1 : 0; if (lock < 0 && !mech.dropLocked) lock = i; if (i === 20 || i === 80) out.grow.push(weaponLabels.boxes.length); __step(1); }
+      out.rise = pct.every((v, i) => !i || v >= pct[i - 1]) && pct[0] === 0 && pct[129] === 100 && arm[0] > arm[60] && hit === 0; out.lock = lock;
+      out.end = !hudBoot.on && !document.body.classList.contains('hud-boot') && getHudBootFill('armor') === 1 && isHudBootReady() && parts().every(vis);
+      destroyPlayerMech(); __step(3); mech.respawnTimer = 0; mech.wreckTimer = 0; for (let i = 0; i < 400 && mech.isDestroyed; i++) __step(1); __step(3); out.again = hudBoot.on; destroyPlayerMech(); __step(2); out.cut = !hudBoot.on && document.body.classList.contains('mech-down');
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('撃破の瞬間から再出撃まで、照準・ゲージ・武器名・SWAP・敵の枠が消える。換装メニューも閉じる', !r.err && r.before && r.now.join() === 'false,false' && /^false,0,0,/.test(r.down), r);
+    check('再出撃の射出中に HUD が立ち上がる: ゲージは 0% から減らずに上がり、機体の値は最初から満タン。武器名は遅れて出る', !r.err && r.start === 'true,true,false,true,true,0%' && r.rise && r.grow[0] === 0 && r.grow[1] >= 2, r);
+    check('HUD の立ち上がり: 終わると何も残らない・途中で撃破されたら止まる。ページ例外なし', !r.err && r.end && r.again && r.cut && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

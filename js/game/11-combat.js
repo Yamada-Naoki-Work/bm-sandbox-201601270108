@@ -339,6 +339,7 @@ function destroyPlayerMech() {
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
   playerLastHit = null;
   startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
+  cancelRadialSwapSession();   // 武器換装メニューを開いていたら閉じる
   destroyFlashTimer = DESTROY_FLASH_DURATION;
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   settleFatalBlow(mech);   // 吹き飛んでいれば、気を失って転がる（11j-knockdown.js）

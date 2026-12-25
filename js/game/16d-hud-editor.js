@@ -156,7 +156,7 @@ function openHudEditor() {
     killer: killerInfoEl.innerHTML, killerClass: killerInfoEl.className, count: respawnCountEl.textContent, countSize: respawnCountEl.style.fontSize,
     cam: { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov }, spring: Object.fromEntries(HUD_EDIT_CAM_KEYS.map((k) => [k, springCam[k]])),
     rig: { pos: playerRig.root.position.clone(), yaw: playerRig.root.rotation.y, visible: playerRig.root.visible },
-    bodyClass: ['killcam', 'respawn-screen'].filter((c) => document.body.classList.contains(c))
+    bodyClass: ['killcam', 'respawn-screen', 'mech-down', 'hud-boot'].filter((c) => document.body.classList.contains(c))
   };
   E.open = true;
   E.weapon = null;

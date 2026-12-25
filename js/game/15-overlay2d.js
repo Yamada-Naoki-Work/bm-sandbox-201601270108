@@ -922,20 +922,20 @@ function drawOverlay2D() {
   updateReticleShift(cssW, cssH);
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
   const swapping = isSwapMenuShown();   // 武器換装メニュー（15g）のあいだは、照準まわりを出さない
-  if (alertFire.active && !swapping && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
+  if (alertFire.active && !swapping && !mech.isDestroyed && isHudBootReady()) drawAlertFireRange(ctx2d, cssW, cssH);
 
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
 
-  // 撃破者を映しているあいだ（15c-respawn-view.js）は敵の枠を描かない
-  const killcam = respawnView.active && respawnView.killer;
+  // 撃破されてから、再出撃して照準が組み上がるまで（15c-respawn-view.js・15h-hud-boot.js）は、敵の枠など照準まわりを描かない
+  const down = mech.isDestroyed || !isHudBootReady();
   updateMechGauge(cssW, cssH);
   drawWeaponLabels(ctx2d, cssW, cssH);   // 武器の名前（15e-weapon-labels.js）
-  if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
-  if (!killcam && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
+  if (!down) drawCoverShotHud(ctx2d, cssW, cssH);
+  if (!down && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);
   for (const e of enemies) {
-    if (!e.alive || killcam) continue;
+    if (!e.alive || down) continue;
     const dist = e.pos.distanceTo(mech.pos);
     // 索敵範囲の外は表示しない（ロックオン中・警戒射撃で狙っている相手は除く）
     if (dist > searchRange && lockSystem.lockedTarget !== e && !(alertFire.active && isAlertFiringAt(e))) continue;
@@ -1012,6 +1012,8 @@ function drawOverlay2D() {
     // 敵メサイア名称情報（ロックオン中のメサイアだけ）
     if (isLocked && e.profile && !swapping) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
   }
+
+  drawHudBoot(ctx2d, cssW, cssH);
 
   for (const lbl of floatingLabels) {
     const proj = lbl.pos.clone().project(camera);

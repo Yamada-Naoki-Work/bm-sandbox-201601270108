@@ -149,6 +149,8 @@ function syncRespawnViewDom() {
   const shown = isRespawnScreenShown();
   // 撃破者を映しているあいだは、レティクルなど照準まわりの HUD を隠す（画面の中央を相手の機体と表示に空ける）
   document.body.classList.toggle('killcam', Boolean(shown && respawnView.killer));
+  // 撃破された瞬間から再出撃まで、照準・ゲージ・武器（SWAP も）の HUD を消す。再出撃では 15h-hud-boot.js が順番に出す
+  document.body.classList.toggle('mech-down', respawnView.active);
   document.body.classList.toggle('respawn-screen', shown);
   if (!respawnViewEl) return;
   respawnViewEl.classList.toggle('hidden', !shown);
