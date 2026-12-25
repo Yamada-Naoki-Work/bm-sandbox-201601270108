@@ -1,3 +1,6 @@
+Ver.1.02.00451.20261225_20-49-43
+- Your own weapon names and reload bars now stay visible while the enemy's weapon names are shown after a lock-on.
+
 Ver.1.02.00450.20261225_20-48-32
 - Unit shadows: the player mech and its weapons now cast shadows through shadow-only boxes (one per large joint / weapon part) instead of the full meshes.
   - Shadow pass: about 55k-58k triangles -> about 4k per frame; shadow draw calls 16-18 -> about 38. The boxes are visible only while the shadow map is drawn; the real meshes still receive shadows.

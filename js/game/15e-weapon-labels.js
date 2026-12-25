@@ -181,9 +181,9 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   if (L.dead && !mech.isDestroyed) showAllWeaponLabels(HUD_BOOT.names[0]);      // 再出撃した（線が伸び始めるまで待つ分だけ長く。15h-hud-boot.js）
   L.dead = mech.isDestroyed;
   if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.ruleOf = {}; L.equipped = ''; return; }
-  const all = editing ? hudEditor.weapon === 'ALL' : L.all > 0;
+  const all = editing ? hudEditor.weapon === 'ALL' : L.all > 0 && !(weaponLabelsFoe.all > 0);      // 相手の武器を出しているあいだは、使っている2つだけ
   if (!editing) L.all = Math.max(0, L.all - dt);
-  const hidden = editing ? isHudEditSample('foe_wname') : weaponLabelsFoe.all > 0;      // 相手の武器を出しているあいだは隠す（重なって読めなくなるため）
+  const hidden = editing && isHudEditSample('foe_wname');      // HUDエディタで相手の武器の見本を出すときだけ隠す。試合中は、相手の武器を出しているあいだも自機の名前とリロードの棒を出したまま
   const V = getWeaponLabelBody(mech, cssW, cssH);
   if (!V) return;
   const { mx, my, body, face } = V, px = (v) => (v.x * 0.5 + 0.5) * cssW, py = (v) => (-v.y * 0.5 + 0.5) * cssH;
