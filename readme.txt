@@ -1,3 +1,6 @@
+Ver.1.02.00407.20261225_10-05-05
+- Comms: I.D.O.L. lines are now a much more vivid orange (#FF7800), with slightly bolder letters and a soft orange glow. Phones with a wide-gamut (P3) display show it even more saturated.
+
 Ver.1.02.00406.20261225_10-04-08
 - Test mode: the loadout screen now follows the weapon slots. Each side takes up to two arm weapons (top and bottom of the forearm, duplicates allowed) and one back weapon, for you and for the rival.
 - Tap a slot to choose what goes in it. The lit weapon is the one you start with. The SWAP menu and the mech show only the weapons you brought.

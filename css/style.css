@@ -53,7 +53,7 @@
   --c-orange-400: 251, 146, 60;    /* #fb923c */
   --c-orange-500: 249, 115, 22;    /* #f97316 */
   --c-orange-900: 124, 45, 18;     /* #7c2d12 */
-  --c-idol-orange: 255, 142, 0;    /* #ff8e00 I.D.O.L. の台詞。タイトルロゴのオレンジ（#eb8c14）と同じ色相で、彩度を上げたもの */
+  --c-idol-orange: 255, 120, 0;    /* #ff7800 I.D.O.L. の台詞。タイトルロゴより濃く鮮やかなオレンジ */
   /* amber */
   --c-amber-50:  255, 251, 235;   /* #fffbeb */
   --c-amber-100: 254, 243, 199;   /* #fef3c7 */
@@ -1707,6 +1707,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .comms-hud {
   --comms-ja-chars: 22;
   --comms-font: 14px;
+  --comms-tint: 0 0 0 transparent;   /* 文字と同じ色の光（I.D.O.L. だけ） */
   /* 暗い光彩。濃さ（--comms-dark、0〜1）は、文字の後ろの景色が明るいほど濃く、暗いほど薄い（16p-comms-glow.js が測って入れる） */
   --comms-dark: 0.6;
   --comms-glow: 0 0 1px rgba(var(--c-slate-950), calc(0.35 + 0.65 * var(--comms-dark))), 0 0 1.5px rgba(var(--c-slate-950), calc(0.3 + 0.7 * var(--comms-dark))), 0 0 2px rgba(var(--c-slate-950), calc(0.25 + 0.75 * var(--comms-dark))), 0 0 3px rgba(var(--c-slate-950), calc(0.18 + 0.82 * var(--comms-dark))), 0 0 4px rgba(var(--c-slate-950), calc(0.12 + 0.88 * var(--comms-dark))), 0 0 6px rgba(var(--c-slate-950), calc(0.08 + 0.92 * var(--comms-dark))), 0 0 9px rgba(var(--c-slate-950), calc(0.05 + 0.9 * var(--comms-dark))), 0 0 14px rgba(var(--c-slate-950), calc(0.85 * var(--comms-dark))), 0 0 2px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 3px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 4px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 5px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 7px rgba(var(--c-slate-950), calc(1 * var(--comms-dark) * var(--comms-dark))), 0 0 10px rgba(var(--c-slate-950), calc(0.95 * var(--comms-dark) * var(--comms-dark)));
@@ -1719,7 +1720,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   width: calc(var(--comms-ja-chars) * var(--comms-font));
   text-align: center;
   color: rgb(var(--c-white));
-  text-shadow: var(--comms-glow);
+  text-shadow: var(--comms-tint), var(--comms-glow);
   pointer-events: none;
   z-index: 12;
 }
@@ -1728,7 +1729,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .comms-hud.glow-in { animation: commsGlowIn 0.2s ease-out; }
 @keyframes commsGlowIn {
   from { text-shadow: 0 0 2px rgba(var(--c-white), 0.95), 0 0 6px rgba(var(--c-white), 0.85), 0 0 12px rgba(var(--c-white), 0.6); }
-  to   { text-shadow: var(--comms-glow); }
+  to   { text-shadow: var(--comms-tint), var(--comms-glow); }
 }
 .comms-hud.hidden {
   /* 消えるときだけ、ごく短くフェードアウトする（表示するときは即時） */
@@ -1784,8 +1785,10 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-/* I.D.O.L. の台詞はオレンジ（タイトルロゴと同じ色相で、より鮮やか）、人間は白（16-app-ui.js の showComms） */
-.comms-hud.idol { color: rgb(var(--c-idol-orange)); }
+/* I.D.O.L. の台詞は濃く鮮やかなオレンジ、人間は白（16-app-ui.js の showComms） */
+.comms-hud.idol { color: rgb(var(--c-idol-orange)); -webkit-text-stroke: 0.3px currentColor; --comms-tint: 0 0 5px rgba(var(--c-idol-orange), 0.55); }   /* 細い線は背景と混ざって色が鈍るので、わずかに太くし、同じ色の光を足す */
+/* 広い色域（P3）の画面では、sRGB の上限を超える鮮やかさで出す */
+@media (color-gamut: p3) { @supports (color: color(display-p3 1 0.45 0)) { .comms-hud.idol { color: color(display-p3 1 0.45 0); } } }
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
