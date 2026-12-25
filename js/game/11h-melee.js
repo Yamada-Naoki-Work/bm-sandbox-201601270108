@@ -7,17 +7,19 @@
 //  - 時間はモーション（05f の FRAME_SPIN）と同じ時計（m.melee.t）。MELEE_WINDUP（タップから刃が届き始めるまで）を変えると、両方一緒に伸び縮みする
 //  - 連続技: 両腕が近接武器なら、攻撃の途中のタップを先行入力として覚え（a.next）、刃が通り過ぎたあと（link）に反対の腕で続ける。
 //    そのとき相手の場所へ向き直り、またそこで向きを固定する。当たる時間・範囲・威力は武器ごとの値のまま（違うのは動きだけ）
+//  - ヒットストップ: 当たった瞬間、攻撃した機体だけが MELEE_HIT_STOP 秒止まる（位置・姿勢・攻撃の時計）。相手・弾・エフェクト・カメラなど周りの時間は進む。
+//    フリック・逆噴射・吹き飛び・撃破では、そこで終わる
 //  - 近接武器を足すときは MELEE_ATTACKS に1行と、05f に専用のモーション
-// 主な定義: MELEE_ATTACKS, getMechBodyYaw, isMeleeAttacking, getMeleeRate, queueMeleeCombo, startMeleeAttack, cancelMeleeAttack, updateMeleeAttack, getMeleeArmSwing
+// 主な定義: MELEE_ATTACKS, getMechBodyYaw, isMeleeAttacking, isMeleeHitStopped, getMeleeRate, queueMeleeCombo, startMeleeAttack, cancelMeleeAttack, updateMeleeAttack, getMeleeArmSwing
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 // 時間は秒（MELEE_WINDUP が hit[0] と同じときの値）。coil: 溜め（このあいだは MELEE_COIL_SPEED の速さ、終わりに一気に加速）、
-// hit: 刃が当たる時間、release: 体の向きが視点へ戻り始める、link: 反対の腕の連続技へつなぐ、width: 横へ届く幅（MELEE_HIT_WIDTH に対する割合。杭は細い）
+// hit: 刃が当たる時間、release: 体の向きが視点へ戻り始める、link: 反対の腕の連続技へつなぐ、width: 横へ届く幅（MELEE_HIT_WIDTH に対する割合。杭は細い）、stop: 当たったときに止まる長さ（MELEE_HIT_STOP に対する割合）
 const MELEE_ATTACKS = {
-  BL: { coil: 0.14, hit: [0.54, 0.64], release: 0.80, link: 0.70, width: 1 },
-  PB: { coil: 0.12, hit: [PILE_FIRE_DELAY, PILE_FIRE_DELAY + 0.07], release: 0.78, link: 0.62, width: 0.2 }
+  BL: { coil: 0.14, hit: [0.54, 0.64], release: 0.80, link: 0.70, width: 1, stop: 1 },
+  PB: { coil: 0.12, hit: [PILE_FIRE_DELAY, PILE_FIRE_DELAY + 0.07], release: 0.78, link: 0.62, width: 0.2, stop: 1.4 }
 };
 const MELEE_COMBO_OPEN = 0.2;          // 連続技の先行入力を受け付け始める時刻（秒）。それより早い連打は無視する
 const MELEE_CRESCENT_LEAD = 0.05;      // 三日月を、刃が届く時間よりこれだけ早く走らせる（秒）
@@ -26,6 +28,7 @@ const MELEE_DASH_MIN_SPEED = 8;        // 目の前の相手にも、これだ�
 const MELEE_BODY_RETURN = 0.22;        // 体の向きが視点の向きへ戻る時間（秒）
 const MELEE_HIT_HEIGHT = 4.5;          // 当たる高さの差（m）
 const MELEE_HIT_KEEP = 0.3;            // 当たったとき、踏み込みの速さのうち残る割合
+const MELEE_COMBO_STOP = 1.3;          // 連続技の続きの一撃は、ヒットストップをこれだけ長く（倍）
 const MELEE_LEAP_HEIGHT = 1.5;         // 相手との高さの差がこれを超えたら、跳んで（降りて）踏み込む（m）
 
 function getMeleeAttack(m) { return MELEE_ATTACKS[m.melee && m.melee.weapon] || MELEE_ATTACKS.BL; }
@@ -33,7 +36,22 @@ function getMeleeRate() { return MELEE_ATTACKS.BL.hit[0] / Math.max(0.1, MECH_PA
 // 体（腰から下・胴・腕）の向き。近接攻撃のあいだは、タップした瞬間の向きのまま
 function getMechBodyYaw(m) { const a = m.melee; return a ? m.yaw + wrapAngle(a.yaw - m.yaw) * a.hold : m.yaw; }
 // 踏み込みから刃が通り過ぎるまで（前への操作・射撃はできない）
-function isMeleeAttacking(m) { const a = m.melee; return Boolean(a && !a.off && a.t < getMeleeAttack(m).hit[1]); }
+function isMeleeAttacking(m) { const a = m.melee; return Boolean(a && !a.off && (a.t < getMeleeAttack(m).hit[1] || a.stop > 0)); }
+// ヒットストップで止まっているか（姿勢の計算と移動を飛ばす。当たった刻みの姿勢を出してから止める）
+function isMeleeHitStopped(m) { const a = m.melee; return Boolean(a && a.stop > 0 && a.frozen && !m.blow && !m.isDestroyed); }
+function startMeleeHitStop(m, a) {
+  a.stop = MECH_PARAMS.MELEE_HIT_STOP * getMeleeAttack(m).stop * (a.combo ? MELEE_COMBO_STOP : 1);
+  if (a.stop <= 0 || a.mirror) return;
+  a.keep = m.vel.clone();      // 止まる前の速さ。終わったら戻す
+  m.vel.set(0, 0, 0);
+  if (m.state === 'MELEE') m.stateTimer += a.stop;
+}
+function endMeleeHitStop(m) {
+  const a = m.melee;
+  if (!a || !(a.stop > 0)) return;
+  a.stop = 0; a.frozen = false;
+  if (a.keep) { m.vel.add(a.keep); a.keep = null; }
+}
 
 // ---------------------------------------------------------------- 連続技
 const getOtherArm = (arm) => (arm === 'LEFT' ? 'RIGHT' : 'LEFT');
@@ -138,7 +156,7 @@ function mirrorMeleeAttack(m, arm) {
 // 途中でやめる（フリック・逆噴射・撃破）。刃は光らず、体の向きはすぐ戻る
 function cancelMeleeAttack(m) {
   const a = m.melee;
-  if (a) a.next = null;
+  if (a) { a.next = null; endMeleeHitStop(m); }
   if (!a || a.off || a.t >= getMeleeAttack(m).hit[1]) return;
   a.off = true;
   limitMeleeSpeed(m);
@@ -168,6 +186,7 @@ function strikeMelee(m, a) {
   spawnMeleeHit(a.weapon, getMeleeTargetCore(a.target), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), m.isLocal, a);   // 14d-melee-fx.js
   hitMeleeTarget(m, a.target, a.arm, a.weapon, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)));   // 11b-mech-commands.js
   m.vel.x *= MELEE_HIT_KEEP; m.vel.z *= MELEE_HIT_KEEP;   // 勢いを相手に渡して止まる（空振りなら、そのまま滑り抜ける）
+  startMeleeHitStop(m, a);
   if (m.isLocal) kickSpringCamera(0, a.combo ? -4 : 0, a.combo ? -5 : -3.5);      // 続きの一撃は、振り下ろす分だけ沈む
 }
 
@@ -177,6 +196,11 @@ function updateMeleeAttack(dt, m) {
   const a = m.melee;
   if (!a) return;
   if (m.equippedArms[a.arm] !== a.weapon) cancelMeleeAttack(m);   // 持ち替えたら取り消し
+  if (a.stop > 0) {      // ヒットストップ: 攻撃の時計を進めない
+    a.frozen = true; a.stop -= dt;
+    if (a.stop > 1e-6) return;
+    a.stop = 1e-6; endMeleeHitStop(m);
+  }
   const A = getMeleeAttack(m), prev = a.t;
   a.t += dt * getMeleeRate();
   // 溜め終わり: 一気に加速する
@@ -194,7 +218,7 @@ function updateMeleeAttack(dt, m) {
   }
   // 見た目だけ: 三日月は刃が届く少し前から。対人VS の参加側の相手機は、当たりをホストが決めるので、範囲にいれば命中のエフェクトだけ出す
   if (!a.off && a.weapon === 'BL' && prev < A.hit[0] - MELEE_CRESCENT_LEAD && a.t >= A.hit[0] - MELEE_CRESCENT_LEAD) spawnBladeCrescent(m, a.yaw, a.arm === 'RIGHT', a.combo);
-  if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) spawnMeleeHit(a.weapon, getMeleeTargetCore(playerAsTarget), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), false, a);
+  if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) { spawnMeleeHit(a.weapon, getMeleeTargetCore(playerAsTarget), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), false, a); startMeleeHitStop(m, a); }
   // 刃が通っているあいだに範囲へ入っていれば当たる（1回だけ）
   if (!a.off && !a.struck && a.t >= A.hit[0]) {
     if (prev < A.hit[0] && m.isLocal) {

@@ -421,6 +421,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
 
 // ライバル機（対人VS の相手も）の姿勢。見た目だけ。モデル・モーションビューワー（16b-model-viewer.js）も同じ計算を使う
 function applyRivalRigPose(m, rig, dt, elapsedSec) {
+  if (isMeleeHitStopped(m)) return;      // ヒットストップ（11h-melee.js）
   const viewYaw = m.yaw; m.yaw = getMechBodyYaw(m);   // 近接攻撃のあいだ、体は相手を追わない（11h-melee.js）
   clearWreckCollapsePose(rig);   // 再出撃したら撃破の崩れた姿勢を戻す
   removeMessiahStanceOffsets(rig, m);   // 前の刻みの立ち方の分を戻してから脚の姿勢を決める

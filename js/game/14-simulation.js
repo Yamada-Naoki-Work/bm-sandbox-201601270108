@@ -455,6 +455,7 @@ function applyPlayerRigPose(m, rig, dt, elapsedSec) {
 function updateMechRig(dt, elapsedSec) {
   if (!playerRig) return;
   if (mech.isDestroyed) { updateWreckedMechRig(dt, elapsedSec); return; }
+  if (isMeleeHitStopped(mech)) return;      // ヒットストップ: 姿勢も噴射炎もそのまま（11h-melee.js）
   const { localVx, isBoosting, isRetroThrusting } = applyPlayerRigPose(mech, playerRig, dt, elapsedSec);
 
   const mechSpeed = Math.hypot(mech.vel.x, mech.vel.y, mech.vel.z);
@@ -1017,6 +1018,7 @@ function getMechDragRate(m) {
 // 自機の速度・抵抗・サブステップ移動・衝突解決・地面摩擦
 // 撃破後の残骸（爆発まで）も、重力・抵抗・衝突だけは働く（空中で撃破されれば落ちる）
 function integratePlayerMotion(dt, m = mech) {
+  if (isMeleeHitStopped(m)) return;      // 近接攻撃のヒットストップ（11h-melee.js）
   if (!m.isDestroyed || m.wreckTimer > 0) {
     const P = MECH_PARAMS;
     const dragRate = getMechDragRate(m);

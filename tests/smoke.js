@@ -6534,6 +6534,41 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 137. 近接攻撃のヒットストップ（11h）: 当たった瞬間、攻撃した機体だけが止まる ---
+  if (want('137')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 41 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((x) => x.mech), rm = e.mech; e.netControlled = true;
+      const run = (o = {}) => {
+        const A = o.rival ? rm : mech, D = o.rival ? mech : rm, rig = o.rival ? e.rig : playerRig;
+        for (const m of [mech, rm]) { cancelMeleeAttack(m); clearMeleeState(m); m.blow = null; m.blowEndTick = undefined; m.commands.length = 0; m.state = 'IDLE'; m.dropLocked = m.catapultSkid = false; m.boostGauge = 100; m.overheated = false; m.isGrounded = true; m.equippedArms.LEFT = o.w || 'BL'; exitCoverState(m); }
+        const put = () => { A.pos.set(60, 0, 70); D.pos.set(60, 0, 70 - (o.miss ? 24 : 7)); A.yaw = 0; D.yaw = Math.PI; A.vel.set(0, 0, 0); D.vel.set(0, 0, 0); };
+        put(); A.lock.lockedTarget = o.rival ? playerAsTarget : e; __step(100); put(); A.lock.left = createArmLockState(); mech.hp = mech.maxHp = 99999; e.hp = e.maxHp = 99999; __step(1); put();
+        const q = { n: 0, still: true, t: true, foe: 0, time: 0, move: 0 }; queueMechCommand(A, { type: 'TAP' });
+        const hand = () => rig.frame.node.lowerarm_l.getWorldPosition(new THREE.Vector3()); let last = null;
+        for (let i = 0; i < 70; i++) {
+          if (o.miss && i === 12) queueMechCommand(D, { type: 'FLICK', dx: 90, dy: 0 });
+          const s = { p: A.pos.clone(), h: hand(), t: A.melee && A.melee.t, d: D.pos.clone(), time: simTime };
+          if (o.flick && q.n === 2 && !q.sent) { q.sent = true; queueMechCommand(A, { type: 'FLICK', dx: 90, dy: 0 }); }
+          __step(1);
+          if (isMeleeHitStopped(A)) { q.n++; q.still = q.still && A.pos.distanceTo(s.p) < 1e-6 && hand().distanceTo(s.h) < 1e-4; q.t = q.t && A.melee.t === s.t; q.foe += D.pos.distanceTo(s.d); q.time += simTime - s.time; last = i; }
+          else if (last === i - 1) q.move = Math.max(q.move, hand().distanceTo(s.h));
+        }
+        q.end = A.melee === null; q.x = Math.abs(A.pos.x - 60); return q;
+      };
+      out.bl = run(); out.pb = run({ w: 'PB' }); out.rival = run({ rival: true }); out.miss = run({ miss: true }); out.flick = run({ flick: true });
+      const keep = MECH_PARAMS.MELEE_HIT_STOP; MECH_PARAMS.MELEE_HIT_STOP = 0; out.off = run(); MECH_PARAMS.MELEE_HIT_STOP = keep;
+      { clearMeleeState(rm); rm.pos.set(60, 0, 70); rm.yaw = 0; mech.pos.set(60, 0, 67); rm.equippedArms.LEFT = 'BL'; mech.vel.set(0, 0, 0); rm.vel.set(0, 0, 0); mech.blow = rm.blow = null; mirrorMeleeAttack(rm, 'LEFT'); let n = 0; for (let i = 0; i < 60; i++) { __step(1); if (isMeleeHitStopped(rm)) n++; } out.mirror = n; }
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = (q, a, b) => q && q.n >= a && q.n <= b && q.still && q.t && q.foe > 0.5 && q.time > 0.05 && q.move > 0.001 && q.end;
+    check('ヒットストップ: 当たると攻撃した機体だけが約0.1秒（杭は約0.14秒）止まり、続きから動く。相手は吹き飛び続ける。ライバル機・対人VS の相手も同じ', !r.err && ok(r.bl, 5, 6) && ok(r.pb, 7, 9) && ok(r.rival, 5, 6) && r.mirror >= 4, r);
+    check('ヒットストップ: 空振りでは止まらない。止まっている途中のフリックですぐ抜けられる。0 にすると無くなる。ページ例外なし', !r.err && r.miss.n === 0 && r.flick.n <= 3 && r.flick.x > 3 && r.off.n === 0 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

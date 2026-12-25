@@ -1,3 +1,7 @@
+Ver.1.02.00436.20261225_13-06-46
+- Melee hit stop: when a blade or pile lands, only the attacking Messiah freezes for a moment (0.1 s, pile 0.14 s, 1.3x on a combo follow-up). The target, bullets, effects and camera keep moving.
+- Same for the rival and in versus matches. A flick or retro thrust breaks out of it. New parameter MELEE_HIT_STOP (0 turns it off). Smoke 137 added.
+
 Ver.1.02.00435.20261225_12-52-08
 - Fixed: the previous build's index.html contained leftover merge markers, so scripts could load twice.
 
