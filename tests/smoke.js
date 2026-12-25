@@ -5290,6 +5290,7 @@ const L = r.lock;
       out.clear = [clear()];
       eq('RIGHT', 'ATR'); window.__step(30); out.swap = [keys(), weaponLabels.boxes.find((b) => b.key === 'ATR').alpha];
       eq('LEFT', 'GR'); window.__step(120); out.back = [keys(), Math.max(...alpha())]; out.clear.push(clear());
+      { const my = getWeaponLabelBody(mech, innerWidth, innerHeight).my, mid = (dir) => { const b = weaponLabels.boxes.find((q) => q.dir === dir); return Math.round(b.y + b.h / 2 - my); }; out.mid = [mid(-1), mid(1)]; }      // 右手・縦画面: 左が外側、右が内側
       setRadialMenuOpen(true); window.__step(20); out.menu = keys(); setRadialMenuOpen(false);
       eq('LEFT', 'BL'); eq('RIGHT', 'SG'); window.__step(120);
       destroyPlayerMech(); window.__step(30); out.dead = keys();
@@ -5301,6 +5302,7 @@ const L = r.lock;
     check('武器の名前: 全部を出しているあいだは、ほかの HUD の手前に描く（触っても邪魔しない）。終わると消える', !r.err && r.top.every(Boolean) && r.topOff, r);
     check('武器の名前: そのあとは使っている左右の武器だけ、ふだんの濃さ。持ち替えると濃く出る', !r.err && r.after.join() === 'AR,BL,0.4' && r.swap.join() === 'ATR,BL,0.8' && r.back.join() === 'ATR,GR,0.4', r);
     check('武器の名前: 照準の円に重ならず、画面からはみ出さない。SWAP の円を開いているあいだと撃破中は出ない', !r.err && r.clear.every(Boolean) && r.menu === '' && r.dead === '', r);
+    check('武器の名前: ふだんの2つは機体の上下の中央の近くで、外側は少し上、内側は少し下', !r.err && r.mid[0] < 0 && r.mid[0] >= -45 && r.mid[1] > 0 && r.mid[1] <= 30, r);
     check('武器の名前: 再出撃でも全部を出し、2秒ほどで消える', !r.err && r.respawn.join() === 'AR,AR,ATR,BL,GR,SG,0.8' && r.later === 'BL,SG', r);
     check('武器の名前: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

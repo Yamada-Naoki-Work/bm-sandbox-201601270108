@@ -1,5 +1,8 @@
+Ver.1.02.00431.20261225_12-37-14
+- Release notes of 00430 corrected; internal clean-up of the weapon name layout.
+
 Ver.1.02.00430.20261225_12-34-57
-- The HUD start-up animation now plays on every sortie and every redeploy, on all maps. It is no longer tied to the catapult launch, so matches that start on the ground show it too.
+- The names of the two weapons in use now sit close to the vertical centre of your mech: the one on the outer side of the screen slightly above the centre line, the inner one slightly below. They still avoid the reticle and the mech gauge.
 
 Ver.1.02.00429.20261225_12-29-35
 - New: when you are in cover and the cover is on the camera side (behind your view), a down flick vaults over it toward the camera and takes cover on the other side. Works for the rival and in versus matches too.
