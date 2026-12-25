@@ -223,7 +223,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
       if (m.pos.y < supportY) m.pos.y = supportY;
       m.vel.y = 0;
     }
-  } else if (m.pos.y <= supportY + 0.04 && m.vel.y <= 0) {
+  } else if (m.pos.y <= supportY + 0.04 && m.vel.y <= 0 && !isMechVaultClimbing(m)) {      // 乗り越えの途中は、遮蔽物の上面に着地しない（11l-vault.js が降ろす）
     m.landingImpactVy = Math.max(m.landingImpactVy, -m.vel.y);
     m.pos.y = supportY;
     m.vel.y = 0;

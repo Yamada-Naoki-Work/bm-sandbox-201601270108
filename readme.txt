@@ -1,3 +1,7 @@
+Ver.1.02.00429.20261225_12-29-35
+- New: when you are in cover and the cover is on the camera side (behind your view), a down flick vaults over it toward the camera and takes cover on the other side. Works for the rival and in versus matches too.
+- If the other side is blocked, at a different height, or the cover is thicker than 4 m, the down flick stays a normal back boost. New parameter VAULT_BACK_SPEED. Smoke 135 added.
+
 Ver.1.02.00428.20261225_12-29-23
 - The HUD start-up animation now plays on every sortie and every redeploy, on all maps. It is no longer tied to the catapult launch, so matches that start on the ground show it too.
 

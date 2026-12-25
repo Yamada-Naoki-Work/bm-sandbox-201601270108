@@ -5,6 +5,9 @@
 //   → 上端を越えたら、前ブースト（タップ）と同じ速さで飛び出す。そこから先はふだんの当たり判定（厚い遮蔽物なら上を滑ってから降りる）
 //   タップの向き＝視点の正面が壁から大きく外れているとき・頭上がふさがっているときは、ふだんの前ブースト
 //   登りのあいだのタップ・フリックは覚えておき、飛び出した瞬間に行う
+// 手前の遮蔽物の乗り越え: 遮蔽物がカメラ側（視点の後ろ）にあるカバー中に下フリックすると、後ろへ乗り越え、反対側に降りてそのままカバーに入る（plan.back）
+//   登りは同じ。そのあと上を渡って降りるまで（crossVaultBack）も、その遮蔽物との当たりを見ず、タップ・フリックは着地まで覚えておく
+//   反対側に立てない（ふさがっている・高さが違う）とき・遮蔽物が厚すぎるときは、ふだんの後退
 // 横滑りからのカバー（位置の調整）: 左右のスライド中にタップしたとき、正面のすぐ前に腰高の遮蔽物があれば、その場で止まって張り付く（getCoverSnapPlan・startCoverSnap）
 //   横滑りが終わって惰性で滑っているあいだも同じ。横の勢いが COVER_SNAP_SIDE_SPEED より遅くなっていれば、乗り越えになる
 //   動き（見た目）は 05f-frame-motion.js の addFrameVaultPose。数値は docs/mech-params.md の「カバー」
@@ -17,35 +20,68 @@ const VAULT_FACE = 0.42;          // 視点の正面と、壁へ向かう向き�
 const VAULT_CLEAR = 0.12;         // 上端からこれだけ高い所を越える（m）
 const VAULT_LEAN_IN = 0.45;       // 登りきったとき、体の中心が遮蔽物の縁より手前にいる距離（m）
 const VAULT_OVER_TIME = 0.32;     // 飛び出してから、乗り越えの姿勢を残す時間（秒）
+const VAULT_BACK_MAX = 4;         // 後ろへ乗り越えられる遮蔽物の厚さ（m）
+const VAULT_BACK_HOP = 0.25;      // 上を渡るときに、さらに浮く高さ（m）
+const VAULT_BACK_DROP = 0.4;      // 体の中心が向こうの縁からこれだけ出たら、降り始める（m）
 
-function isMechVaultClimbing(m) { return Boolean(m.vault && !m.vault.over && !m.vault.mirror); }
+function isMechVaultClimbing(m) { return Boolean(m.vault && (!m.vault.over || m.vault.back) && !m.vault.mirror); }
 
 // 乗り越えられるなら { obs, nx, nz（壁へ向かう向き）, dist（登りのあいだに進む距離） }、できなければ null
-function getVaultPlan(m) {
+// back: 視点の後ろにある遮蔽物を、カメラ側へ越える。降りる場所 land { x, y, z } と、上を渡る距離 far が付く
+function getVaultPlan(m, back = false, yaw = m.yaw) {
   const o = getCoverIgnoreObstacle(m);
   if (!o || !m.isGrounded) return null;
   const dx = THREE.MathUtils.clamp(m.pos.x, o.x - o.halfW, o.x + o.halfW) - m.pos.x, dz = THREE.MathUtils.clamp(m.pos.z, o.z - o.halfD, o.z + o.halfD) - m.pos.z;
   const alongX = Math.abs(dx) > Math.abs(dz), nx = alongX ? Math.sign(dx) : 0, nz = alongX ? 0 : Math.sign(dz);
-  if ((!nx && !nz) || -Math.sin(m.yaw) * nx - Math.cos(m.yaw) * nz < VAULT_FACE) return null;
+  if ((!nx && !nz) || (-Math.sin(yaw) * nx - Math.cos(yaw) * nz) * (back ? -1 : 1) < VAULT_FACE) return null;
   const dist = Math.max(0.2, Math.abs(alongX ? dx : dz) - VAULT_LEAN_IN), y = o.topY + VAULT_CLEAR;
-  // 登る所と、縁を越えた所の頭上・正面がふさがっていないか
-  for (const d of [dist * 0.5, dist, dist + 1]) {
+  const deep = 2 * (alongX ? o.halfW : o.halfD), far = VAULT_LEAN_IN + deep + MECH_RADIUS + COVER_SNAP_GAP;
+  if (back && deep > VAULT_BACK_MAX) return null;
+  // 登る所と、縁を越えた所の頭上・正面がふさがっていないか（後ろへは、降りる所まで）
+  for (const d of back ? [dist * 0.5, dist, dist + deep * 0.5, dist + deep + VAULT_LEAN_IN] : [dist * 0.5, dist, dist + 1]) {
     const x = m.pos.x + nx * d, z = m.pos.z + nz * d;
     if (isOutsideArena(x, z, 2.45) || getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * MESSIAH_SIZE) > o.topY + 0.05) return null;
     for (const b of obstacles) if (b !== o && b.topY > y && b.baseY < y + MECH_HEAD_Y && Math.abs(x - b.x) < b.halfW + MECH_RADIUS - 0.1 && Math.abs(z - b.z) < b.halfD + MECH_RADIUS - 0.1) return null;
   }
-  return { obs: o, nx, nz, dist };
+  if (!back) return { obs: o, nx, nz, dist };
+  const x = m.pos.x + nx * (dist + far), z = m.pos.z + nz * (dist + far), gy = getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * 0.5);
+  if (isOutsideArena(x, z, 2.45) || gy > o.topY - 0.8 || gy < o.baseY - 0.9) return null;      // 降りた所でカバーになる高さか
+  for (const b of obstacles) if (b !== o && b.topY > gy + 0.1 && b.baseY < gy + MECH_HEAD_Y && Math.abs(x - b.x) < b.halfW + MECH_RADIUS - 0.05 && Math.abs(z - b.z) < b.halfD + MECH_RADIUS - 0.05) return null;
+  return { obs: o, nx, nz, dist, back: true, far, deep, land: { x, y: gy, z } };
 }
 
 function startMechVault(m, plan) {
   const mul = getBoostThrustMultiplier(m), T = MECH_PARAMS.VAULT_CLIMB_TIME;
-  consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
+  consumeBoost(plan.back ? MECH_PARAMS.BACK_COST : MECH_PARAMS.TAP_BOOST_COST, m);
   m.vault = { t: 0, over: 0, obs: plan.obs, x0: m.pos.x, y0: m.pos.y, z0: m.pos.z, nx: plan.nx, nz: plan.nz, dist: plan.dist, y1: plan.obs.topY + VAULT_CLEAR, power: MECH_PARAMS.TAP_BOOST_SPEED * mul, fx: -Math.sin(m.yaw), fz: -Math.cos(m.yaw), hand: false, next: null, mirror: false };
+  if (plan.back) Object.assign(m.vault, { back: true, yaw: Math.atan2(-plan.nx, -plan.nz), far: plan.far, deep: plan.deep, land: plan.land });
   m.vel.set(0, 0, 0);
   m.isGrounded = false;
   m.airBrakeActive = false; m.airBrakeTimer = 0;
-  m.state = 'BOOST'; m.boostSource = 'TAP'; m.boostStage = 1; m.stateTimer = T + 0.42;
-  if (m.isLocal) { triggerHaptic(14); showActionFeedback(tx('fb.vault'), bmCss('emerald-400')); }
+  m.state = 'BOOST'; m.boostSource = 'TAP'; m.boostStage = 1; m.stateTimer = T + (plan.back ? 1.5 : 0.42);
+  if (m.isLocal) { triggerHaptic(14); showActionFeedback(plan.back ? tx('fb.vault_back') : tx('fb.vault'), bmCss('emerald-400')); }
+}
+
+// 手前の遮蔽物の上を渡り、反対側へ降りる。降りたら、その刻みからカバー状態
+function crossVaultBack(dt, m, v) {
+  v.over += dt;
+  const u = v.over * MECH_PARAMS.VAULT_BACK_SPEED / v.far, edge = VAULT_LEAN_IN + v.deep + VAULT_BACK_DROP, sx = v.x0 + v.nx * v.dist, sz = v.z0 + v.nz * v.dist;
+  if (u < 1) {
+    const go = v.far * u * (1.25 - 0.25 * u), k = Math.min(1, go / edge), fall = Math.max(0, (go - edge) / (v.far - edge));
+    const y = v.y1 + VAULT_BACK_HOP * Math.sin(k * Math.PI) + (v.land.y - v.y1) * fall ** 1.4;
+    m.vel.set((sx + v.nx * go - m.pos.x) / dt, (y - m.pos.y) / dt + MECH_PARAMS.MECH_GRAVITY * dt * 0.5, (sz + v.nz * go - m.pos.z) / dt);
+    m.isGrounded = false;
+    return;
+  }
+  m.vault = null;
+  if (Math.hypot(v.land.x - m.pos.x, v.land.z - m.pos.z) < 0.8) { m.pos.set(v.land.x, v.land.y, v.land.z); m.isGrounded = true; }      // 途中で何かに当たって届かなかったときは、その場から落ちるだけ
+  m.vel.set(0, 0, 0);
+  m.state = 'IDLE'; m.boostSource = 'NONE'; m.stateTimer = 0;
+  spawnParticles(m.pos.clone(), new THREE.Vector3(v.nx * 2, 1.5, v.nz * 2), bmHex('slate-300'), 8, 3, 0.5);
+  if (m.isLocal) triggerHaptic(18);
+  m.coverSnapped = true;      // 05f: 肩を壁に当てる動きを出す
+  updateCoverState(0, m);
+  if (v.next) execMechCommand(m, v.next);
 }
 
 function updateMechVault(dt, m) {
@@ -54,6 +90,7 @@ function updateMechVault(dt, m) {
   if (m.isDestroyed || m.blow || m.dropLocked) { m.vault = null; return; }
   const T = MECH_PARAMS.VAULT_CLIMB_TIME;
   v.t += dt;
+  if (v.back && !v.mirror && v.t >= T - 1e-6) { crossVaultBack(dt, m, v); return; }
   if (v.over || v.mirror) {      // 飛び出したあと（姿勢の残り）
     if (v.t >= T) v.over += dt;
     if (v.over >= VAULT_OVER_TIME) m.vault = null;
@@ -85,8 +122,19 @@ function updateMechVault(dt, m) {
   if (v.next) { const c = v.next; v.next = null; execMechCommand(m, c); }
 }
 
-// 対人VS の参加側の相手機: 姿勢だけ（位置はホストから届く）
-function startMirroredVault(m) { m.vault = { t: 0, over: 0, mirror: true }; }
+// 対人VS の参加側の相手機: 姿勢だけ（位置はホストから届く）。遮蔽物が視点の後ろにあれば、後ろへの乗り越え
+function startMirroredVault(m) {
+  m.vault = { t: 0, over: 0, mirror: true };
+  let bd = MECH_RADIUS + 1;
+  for (const o of obstacles) {
+    if (!o.isWaistHigh || m.pos.y > o.topY + 0.5 || m.pos.y < o.baseY - 1) continue;
+    const dx = THREE.MathUtils.clamp(m.pos.x, o.x - o.halfW, o.x + o.halfW) - m.pos.x, dz = THREE.MathUtils.clamp(m.pos.z, o.z - o.halfD, o.z + o.halfD) - m.pos.z, d = Math.hypot(dx, dz);
+    if (d >= bd || d < 0.01) continue;
+    bd = d;
+    const alongX = Math.abs(dx) > Math.abs(dz), nx = alongX ? Math.sign(dx) : 0, nz = alongX ? 0 : Math.sign(dz);
+    m.vault.back = -Math.sin(m.yaw) * nx - Math.cos(m.yaw) * nz <= -VAULT_FACE; m.vault.yaw = Math.atan2(-nx, -nz);
+  }
+}
 
 // ---------------------------------------------------------------- 横滑りからのカバー
 const COVER_SNAP_SIDE_SPEED = 3;  // 横の勢いがこれより速ければ、滑っているとみなす（m/秒）

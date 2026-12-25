@@ -6471,6 +6471,42 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 135. 手前の遮蔽物の乗り越え（11l-vault.js）: 下フリックでカメラ側へ越え、反対側でカバーに入る ---
+  if (want('135')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false; lockSystem.manualUnlockCooldown = 999;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const flick = { type: 'FLICK', dx: 0, dy: 90 }, far = () => { e.mech.pos.set(-60, 0, 90); e.mech.vel.set(0, 0, 0); };
+      // 遮蔽物の奥（-z 側）に立ち、視点は -z（遮蔽物はカメラ側）
+      const put = (m, c, yaw = 0) => { m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.vault = null; m.melee = null; m.state = 'IDLE'; m.stateTimer = 0; m.yaw = yaw; m.pitch = 0; m.boostGauge = 100; m.aim.pendingYaw = 0; const z = c.z - c.halfD - MECH_RADIUS - 0.05; m.pos.set(c.x, getGroundHeightAt(c.x, z), z); m.isGrounded = true; m.commands.length = 0; __step(20); return isCoverActive(m); };
+      const go = (m, rig, c, during = null) => {
+        const g0 = m.boostGauge, q = { n: 0, inside: 0, jump: 0, top: 0, pose: 0 }; queueMechCommand(m, flick); let p = m.pos.clone();
+        for (let i = 0; i < 75; i++) { __step(1); if (during) during(i); if (isMechVaultClimbing(m)) q.n++; else if (q.n && q.at === undefined) { q.at = i; q.cover = isCoverActive(m) && m.cover.obs === c; }
+          if (m.pos.y < c.topY - 0.02 && Math.abs(m.pos.z - c.z) < c.halfD + 0.3) q.inside++;
+          q.jump = Math.max(q.jump, m.pos.distanceTo(p)); p = m.pos.clone(); q.top = Math.max(q.top, m.pos.y - c.topY); q.pose = Math.max(q.pose, rig.frame.mo.vw || 0); }
+        q.gap = m.pos.z - c.z - c.halfD - MECH_RADIUS; q.stay = isCoverActive(m); q.used = Math.round(g0 - m.boostGauge); q.yaw = m.yaw; q.w = rig.frame.mo.cv.w; q.front = Boolean(getVaultPlan(m)); return q;
+      };
+      const c = obstacles.filter((o) => o.isWaistHigh && o.halfD < 1)[0]; far(); resetLockState(null);
+      out.cov = put(mech, c); out.go = go(mech, playerRig, c);
+      put(mech, c, 0.7); out.oblique = go(mech, playerRig, c);
+      put(mech, c); out.next = go(mech, playerRig, c, (i) => { if (i === 25) queueMechCommand(mech, { type: 'FLICK', dx: 90, dy: 0 }); }); out.nextX = mech.pos.x - c.x;
+      // 遮蔽物が正面にあるときの下フリックは、ふだんの後退。反対側がふさがっていれば乗り越えない
+      put(mech, c, Math.PI); queueMechCommand(mech, flick); __step(3); out.normal = [Boolean(mech.vault), mech.vel.z < -8];
+      put(mech, c); const wall = { ...c, z: c.z + c.halfD + 1.5, halfD: 0.5, topY: c.topY + 4, isWaistHigh: false }; obstacles.push(wall); out.wall = getVaultPlan(mech, true); obstacles.pop(); out.noWall = Boolean(getVaultPlan(mech, true));
+      far(); mech.pos.set(60, 0, 60); __step(2); put(e.mech, c); out.rival = go(e.mech, e.rig, c);
+      const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)); put(e.mech, c); queueMechCommand(e.mech, flick); __step(3); netWriteMech(v, 0, e.mech, 500, 0); const s = netReadMech(v, 0); e.mech.vault = null; e.mech.netPrevVis = 0; netApplyOpponentVisual(e.mech, s); out.net = [e.mech.vault.mirror, e.mech.vault.back]; e.mech.netMirror = false; e.mech.vault = null;
+      far(); put(mech, c); queueMechCommand(mech, flick); __step(20); mech.shield = 0; damagePlayer(5000, mech.pos.clone(), 0); __step(3); out.dead = [mech.isDestroyed, mech.vault];
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = (q) => q && q.n >= 30 && q.n <= 50 && q.inside === 0 && q.jump < 0.7 && q.top < 0.6 && q.pose > 0.9 && q.cover && q.stay && Math.abs(q.gap) < 0.1 && q.w > 0.9 && q.front;
+    check('手前の遮蔽物: 下フリックで乗り越え、反対側でカバーに入る（ライバル機でも）。体は入らず、位置は飛ばず、視点の向きは変わらない', !r.err && r.cov && ok(r.go) && Math.abs(r.go.yaw) < 1e-6 && ok(r.oblique) && ok(r.rival), r);
+    check('手前の遮蔽物: 途中のフリックは着地してから効く。遮蔽物が正面なら後退、反対側がふさがっていれば乗り越えない。撃破で終わる', !r.err && r.next.inside === 0 && r.nextX > 3 && !r.normal[0] && r.normal[1] && r.wall === null && r.noWall && r.dead[0] && !r.dead[1], r);
+    check('手前の遮蔽物: 対人VS の相手にも姿勢が届く。ページ例外なし', !r.err && r.net[0] && r.net[1] && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

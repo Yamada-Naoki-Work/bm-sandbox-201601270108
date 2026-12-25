@@ -683,12 +683,13 @@ function updateFrameBody(rig, m, dt) {
   const C = updateFrameCover(mo, m, dt);
   updateFrameBlow(mo, m, dt);
   const side = C.yaw - C.side * FRAME_COVER.turn / FDEG;
-  const want = mo.tum ? mo.tum.yaw : C.on ? side : C.near ? m.yaw + fWrap((side - m.yaw) * FDEG) / FDEG * FRAME_COVER_IN.turn * fSmooth(0.2 + 1.5 * C.prog) * (1 - 0.4 * mo.w.aim) : alert ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
+  const vb = m.vault && m.vault.back && !mo.tum;      // 手前の遮蔽物の乗り越え: 体は進む向きへ回す
+  const want = mo.tum ? mo.tum.yaw : vb ? m.vault.yaw : C.on ? side : C.near ? m.yaw + fWrap((side - m.yaw) * FDEG) / FDEG * FRAME_COVER_IN.turn * fSmooth(0.2 + 1.5 * C.prog) * (1 - 0.4 * mo.w.aim) : alert ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
   if (alert || C.on || !still || mo.tum) mo.turning = true;
   else if (Math.abs(dy) > FRAME_TURN_START) mo.turning = true;
   else if (Math.abs(dy) < 3) mo.turning = false;
-  if (Math.abs(dy) > 100 && !C.on && !C.near && !mo.tum && !m.blow && !(mo.blowOut > 0)) mo.yaw += (dy - Math.sign(dy) * 100) / FDEG;
-  if (mo.turning) mo.yaw += fWrap((want - mo.yaw) * FDEG) / FDEG * (dt > 0 ? 1 - Math.exp(-(C.keep > 0 || C.near ? 16 : still ? 8 : 12) * dt) : 1);
+  if (Math.abs(dy) > 100 && !vb && !C.on && !C.near && !mo.tum && !m.blow && !(mo.blowOut > 0)) mo.yaw += (dy - Math.sign(dy) * 100) / FDEG;
+  if (mo.turning) mo.yaw += fWrap((want - mo.yaw) * FDEG) / FDEG * (dt > 0 ? 1 - Math.exp(-(C.keep > 0 || C.near || vb ? 16 : still ? 8 : 12) * dt) : 1);
   // ---- 急な推力（タップ・フリック）: 体が沈んでから伸びる。前へ出るたびに前の足を入れ替える
   if ((m.thrusterKickSerial || 0) !== mo.kick) {
     mo.kick = m.thrusterKickSerial || 0;
