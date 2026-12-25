@@ -57,6 +57,7 @@ async function openPage(browser, opts = {}) {
   // 時間と乱数を固定し、フレームを手動で進める（結果を再現可能にする）
   // 起動画面（注意・タイトル）は飛ばしてメインメニューから始める（opts.intro で出す。js/22-intro.js）
   if (!opts.intro) await page.addInitScript(() => { window.BM_SKIP_INTRO = true; });
+  if (!opts.hudBase) await page.addInitScript(() => { window.BM_PLAIN_HUD = true; });
   if (!opts.hudBoot) await page.addInitScript(() => { window.BM_SKIP_HUD_BOOT = true; });
   await page.addInitScript((rndSeed) => {
     let seed = rndSeed;
@@ -6736,6 +6737,22 @@ const L = r.lock;
       out.gone = gone; out.life = Math.ceil(SONIC_BOOM_LIFE / SIM_DT); return out;
     }).catch((e) => ({ err: String(e) }));
     check('ソニックブーム: 自機が撃破されて機体が消えているあいだに出た輪も、いつもの時間で消える（残らない）。ページ例外なし', !r.err && r.booms >= 3 && r.longest <= r.life + 1 && errors.length === 0, [r, errors]);
+    await ctx.close();
+  }
+
+  // --- 143. HUD の標準の配置（07b の HUD_LAYOUT_BASE）が、保存が無い端末でもそのまま効く ---
+  if (want('143')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', hudBase: true });
+    const r = await page.evaluate(() => {
+      const out = { bad: [] }; renderer.render = () => {}; startMode('DUEL', { seed: 5 }); enemyAttackEnabled = false; autoFire = false; __step(200);
+      for (const [i, side] of ['portrait', 'landscape'].entries()) for (const [key, v] of Object.entries(HUD_LAYOUT_BASE[side])) { const p = getHudPart(key, i === 1); if (JSON.stringify({ ...p, ...v }) !== JSON.stringify(cleanHudPart(p))) out.bad.push(key); }
+      out.over = JSON.stringify(hudLayout.over); out.names = weaponLabels.boxes.length; out.bars = weaponLabels.bars.length;
+      const W = getViewportSize(); out.inside = weaponLabels.boxes.every((b) => b.x >= 0 && b.x + b.w <= W.w && b.y >= 0 && b.y + b.h <= W.h);
+      out.layers = document.body.classList.contains('hud-layers') === HUD_ORDER.some(isHudZMoved);
+      openHudEditor(); __step(1); out.reset = document.getElementById('hudEditResetAllBtn').disabled; closeHudEditor(); __step(3); out.after = JSON.stringify(hudLayout.over);
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('HUD の標準の配置: 保存が無くても効き、武器の名前とリロードの棒が画面に収まる。HUDエディタでは「変えていない」扱い。ページ例外なし', !r.err && r.bad.length === 0 && r.over === '{"portrait":{},"landscape":{}}' && r.after === r.over && r.names === 2 && r.bars === 2 && r.inside && r.layers && r.reset && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

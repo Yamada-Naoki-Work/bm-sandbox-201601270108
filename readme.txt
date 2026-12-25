@@ -1,3 +1,6 @@
+Ver.1.02.00452.20261225_20-54-33
+- New default HUD layout in portrait: weapon names (with the reload bars) sit lower, slightly larger and in front of everything else; the mech gauge is a little smaller; the melee cue is a little larger, fainter and behind the other parts. Layouts you saved yourself are kept.
+
 Ver.1.02.00451.20261225_20-49-43
 - Your own weapon names and reload bars now stay visible while the enemy's weapon names are shown after a lock-on.
 

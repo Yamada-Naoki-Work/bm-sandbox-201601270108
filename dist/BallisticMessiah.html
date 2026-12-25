@@ -3736,7 +3736,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00451.20261225_20-49-43</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00452.20261225_20-54-33</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6625,7 +6625,11 @@ function hudChangeAlpha(k, idle = HUD_ALPHA_IDLE) {
 'use strict';
 
 const HUD_LAYOUT_BASE = {
-  portrait: {},
+  portrait: {
+    gauge: { s: 0.95 },
+    wname: { x: 13, y: 59, s: 1.1, z: 23 },
+    mcue: { s: 1.05, a: 0.35, z: -1 }
+  },
   landscape: {}
 };
 
@@ -6669,8 +6673,9 @@ const HUD_LAYOUT_KEY = 'bm.hudLayout.v1';
 
 const hudLayout = { over: { portrait: {}, landscape: {} }, landscape: false, hand: 'RIGHT', applied: '' };
 
+// window.BM_PLAIN_HUD: テスト用。HUD_LAYOUT_BASE を使わず、元の配置で動かす（標準の配置を変えるたびに、位置のテストが変わらないように）
 function getHudBase(key, landscape = hudLayout.landscape) {
-  return { x: 0, y: 0, s: 1, a: HUD_PART_BY_KEY[key].a, z: HUD_ORDER.indexOf(key), h: 0, ...(HUD_LAYOUT_BASE[landscape ? 'landscape' : 'portrait'][key] || {}) };
+  return { x: 0, y: 0, s: 1, a: HUD_PART_BY_KEY[key].a, z: HUD_ORDER.indexOf(key), h: 0, ...((!window.BM_PLAIN_HUD && HUD_LAYOUT_BASE[landscape ? 'landscape' : 'portrait'][key]) || {}) };
 }
 function getHudPart(key, landscape = hudLayout.landscape) {
   return { ...getHudBase(key, landscape), ...(hudLayout.over[landscape ? 'landscape' : 'portrait'][key] || {}) };
