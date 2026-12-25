@@ -342,6 +342,7 @@ function createTokyoMaterials() {
     line: plain({ color: 0xb9b7ae, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, depthWrite: false }),
     glow: new THREE.MeshBasicMaterial({ map: createTokyoGlowTexture(), color: 0xffd9a6, transparent: true, opacity: TOKYO_GLOW_OPACITY * W.windowLight, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })
   };
+  mats.far.userData.noNormal = true;   // 計測用のノーマルマップは、動けない外側の街並みには使わない
   mats.paintInst = mats.paint.clone();
   mats.paintInst.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\n\tif ( color.r + color.g + color.b > 2.94 ) vColor *= instanceColor.xyz;\n#endif');

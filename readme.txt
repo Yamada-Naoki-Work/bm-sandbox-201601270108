@@ -1,3 +1,8 @@
+Ver.1.02.00456.20261226_02-05-22
+- Test switches in the settings drawer (temporary, for measuring on a real device):
+  - "Normal maps: On/Off" (default Off, saved on the device; needs Map detail: High). On: wall, road, sidewalk and soil materials read a normal map and compute sun and sky light per pixel instead of per vertex with relief baked into the texture. Works in City, Tokyo and Kawasaki; collision is unchanged.
+  - "FPS readout: ON/OFF": shows fps, frame time (ms) and the current render scale at the top left. The render scale drops automatically when the frame is slow, so compare it together with fps.
+
 Ver.1.02.00455.20261226_00-26-22
 - Fewer draw calls for the box units (ground enemy mechs and drones):
   - Parts that share a material are merged into one skinned mesh per material (js/game/05b-rig-batch.js, batchRigMeshes). The original parts stay in the scene as bones, so existing code that moves, scales or hides them keeps working; they are no longer drawn themselves. The picture is pixel-identical.

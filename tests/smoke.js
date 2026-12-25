@@ -4630,8 +4630,15 @@ const L = r.lock;
       const lods = []; arenaGroup.traverse((q) => { if (q.isLOD) lods.push(q); });
       const cp = camera.getWorldPosition(new THREE.Vector3()), count = (l) => (l.object.isMesh ? l.object.geometry.index.count : 0), nearL = lods.filter((q) => q.position.distanceTo(cp) < 90), farL = lods.filter((q) => q.position.distanceTo(cp) > 180);
       o.lod = { n: lods.length, near: nearL.length, far: farL.length, nearFine: nearL.every((q) => q.getCurrentLevel() === 0), farCoarse: farL.every((q) => q.getCurrentLevel() === 1), fewer: lods.every((q) => count(q.levels[1]) < count(q.levels[0])), obst: obstacles.length };
+      // 計測用の設定: ノーマルマップ あり にすると、外壁・路面の材質が画素ごとの光の計算に替わる（シェーダーが通る）。なし に戻す。fps の表示は出し入れできる
+      { setTokyoNormalMap(true); renderer.render(scene, camera);
+        const progs = renderer.info.programs.filter((q) => q.cacheKey.includes(':n')), keyOf = (k) => progs.some((q) => q.cacheKey.includes('tkLight:' + k + ':n'));
+        o.nrm = { on: tokyoNormalMap, wall: keyOf('wall'), road: keyOf('road'), plain: keyOf('plain'), ok: progs.every((q) => !q.diagnostics), obst: obstacles.length };
+        setTokyoNormalMap(false); renderer.render(scene, camera); o.nrm.off = !tokyoNormalMap; o.nrm.btn = document.getElementById('tokyoNormalBtn').textContent;
+        setPerfReadout(true); o.nrm.fpsOn = document.getElementById('perfReadout').style.display; setPerfReadout(false); o.nrm.fpsOff = document.getElementById('perfReadout').style.display; }
       return o;
     });
+    check('計測用: ノーマルマップ あり／なし を切り替えられる（既定は なし。当たり判定は同じ）。fps の表示を出し入れできる', tri.nrm.on && tri.nrm.wall && tri.nrm.road && tri.nrm.plain && tri.nrm.ok && tri.nrm.off && tri.nrm.obst === tri.lod.obst && /なし|Off/.test(tri.nrm.btn) && tri.nrm.fpsOn === 'block' && tri.nrm.fpsOff === 'none', tri.nrm);
     check('影: 機体と武器の影は影専用の箱で落とす（影の描画は 2 千三角形未満。機体の箱は 1 つの網。本物の網は影を落とさず、箱はふだん見えない）', tri.proxy.shadow > 100 && tri.proxy.shadow < 6000 /* 敵の箱の機体（まとめた網。隠れた部品のつぶれた三角形も数に入る）を含む */ && tri.proxy.n >= 5 && tri.proxy.skinned === 1 && tri.proxy.real === false && tri.proxy.hidden && tri.proxy.box, tri.proxy);
     check('敵の箱の機体は、同じ材質の部品をまとめて描く（まとめた網は 1 機 1〜8 個。部品を隠すとその部分も消える）', tri.batch.n > 0 && tri.batch.n === tri.batch.of && tri.batch.few && tri.batch.skinned && tri.batch.off && tri.batch.shown && tri.batch.hidden, tri.batch);
     check('影: 影の絵を描き直すのは 2 フレームに 1 回', tri.proxy.drawn === 3 && tri.proxy.auto === false, tri.proxy);

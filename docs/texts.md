@@ -510,6 +510,10 @@
 | drawer.res_low | LOW 25% | LOW 25% |
 | drawer.tokyo_look_high | 🏙 マップの質感: 高 | 🏙 Map detail: High |
 | drawer.tokyo_look_low | 🏙 マップの質感: 低（軽い） | 🏙 Map detail: Low (fast) |
+| drawer.normal_map_on | 🧪 ノーマルマップ: あり | 🧪 Normal maps: On |
+| drawer.normal_map_off | 🧪 ノーマルマップ: なし | 🧪 Normal maps: Off |
+| drawer.perf_readout_on | 📊 fps表示: ON | 📊 FPS readout: ON |
+| drawer.perf_readout_off | 📊 fps表示: OFF | 📊 FPS readout: OFF |
 | drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |
 | drawer.controls | 🎮 操作設定 | 🎮 Controls |
 | drawer.tab_general | 一般 | General |

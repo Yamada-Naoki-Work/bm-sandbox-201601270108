@@ -15,6 +15,52 @@ const TOKYO_ROOM_PX = 64, TOKYO_ROOM_VARIANTS = 4;      // 部屋の絵: 1面の
 const tokyoLight = { refl: { value: null }, rooms: { value: null }, ambWall: { value: new THREE.Color(0, 0, 0) }, ambRoad: { value: new THREE.Color(0, 0, 0) } };
 
 // kind: 'wall' 外壁・看板・小物（ガラスあり） / 'road' 路面（水たまりあり） / 'plain' それ以外。userData は clone() でも写る
+// ---------------------------------------------------------------- 計測用: ノーマルマップの切り替え（設定ドロワー。2026-12-26 ユーザー「テストしよう」）
+// あり: 凹凸の陰影を模様に描き込まず、凹凸の向きの絵（normalMap）を画素ごとに読んで、太陽と空の光を画素ごとに計算する（質感「高」のときだけ）
+// なし（既定）: 今までどおり（光は頂点ごと・凹凸は模様に描き込み）。実機で fps を比べるための仮の設定
+const TOKYO_NORMAL_KEY = 'bm.envNormal.v1';
+let tokyoNormalMap = false;
+const tokyoNormalOf = new WeakMap();   // 模様の絵 → その凹凸の向きの絵
+try { tokyoNormalMap = localStorage.getItem(TOKYO_NORMAL_KEY) === 'on'; } catch (_) {}
+function syncTokyoNormalButton() {
+  const btn = document.getElementById('tokyoNormalBtn');
+  if (btn) btn.textContent = tokyoNormalMap ? tx('drawer.normal_map_on') : tx('drawer.normal_map_off');
+}
+function setTokyoNormalMap(on) {
+  tokyoNormalMap = Boolean(on);
+  try { localStorage.setItem(TOKYO_NORMAL_KEY, tokyoNormalMap ? 'on' : 'off'); } catch (_) {}
+  syncTokyoNormalButton();
+  if (isTokyoLookArea() && !netMatch.active) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
+}
+// 画素ごとの光の計算（ノーマルマップあり）。法線は世界の向きで作り、three.js の光（視点の向き）に合わせて直す
+const TOKYO_NORMAL_GLSL = `
+	vec3 tkNw = normalize( vTkNw );
+	{
+		vec3 tkQx = dFdx( vTkW ), tkQy = dFdy( vTkW ); vec2 tkSx = dFdx( vUv ), tkSy = dFdy( vUv );
+		float tkDt = tkSx.x * tkSy.y - tkSy.x * tkSx.y;
+		if ( abs( tkDt ) > 1e-12 ) {
+			vec3 tkM = texture2D( tkNrm, vUv ).xyz * 2.0 - 1.0;
+			vec3 tkTn = normalize( ( tkQx * tkSy.y - tkQy * tkSx.y ) * sign( tkDt ) ), tkBn = normalize( ( tkQy * tkSx.x - tkQx * tkSy.x ) * sign( tkDt ) );
+			tkNw = normalize( tkTn * tkM.x + tkBn * tkM.y + tkNw * tkM.z );
+		}
+	}
+	vec3 tkNv = normalize( ( viewMatrix * vec4( tkNw, 0.0 ) ).xyz ), tkDir = vec3( 0.0 ), tkInd = ambientLightColor * PI;
+	#if NUM_DIR_LIGHTS > 0
+	#pragma unroll_loop_start
+	for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ ) {
+		tkDir += saturate( dot( tkNv, directionalLights[ i ].direction ) ) * directionalLights[ i ].color * PI;
+	}
+	#pragma unroll_loop_end
+	#endif
+	#if NUM_HEMI_LIGHTS > 0
+	#pragma unroll_loop_start
+	for ( int i = 0; i < NUM_HEMI_LIGHTS; i ++ ) {
+		tkInd += mix( hemisphereLights[ i ].groundColor, hemisphereLights[ i ].skyColor, 0.5 * dot( tkNv, hemisphereLights[ i ].direction ) + 0.5 ) * PI;
+	}
+	#pragma unroll_loop_end
+	#endif
+`;
+
 function tokyoLitMaterial(kind, o) { const m = new THREE.MeshLambertMaterial(o); m.userData.tkLight = kind; return m; }
 function isTokyoLitMaterial(m) { return Boolean(m && (m.isMeshStandardMaterial || m.userData.tkLight)); }
 
@@ -30,11 +76,14 @@ function bakeTokyoMap(col, normal, orm, kind, repeat = false) {
   const S = col.canvas.width, c = col.getImageData(0, 0, S, S).data, n = normal.getImageData(0, 0, S, S).data, o = orm.getImageData(0, 0, S, S).data, out = new Uint8Array(S * S * 4);
   for (let i = 0; i < S * S * 4; i += 4) {
     const nx = n[i] / 127.5 - 1, ny = n[i + 1] / 127.5 - 1, nz = n[i + 2] / 127.5 - 1, r = o[i + 1] / 255, m = o[i + 2] / 255, glass = kind === 'wall' && m > 0.93 && r < 0.16;
-    const relief = THREE.MathUtils.clamp(0.4 + 0.6 * nz + 0.62 * ny - 0.35 * nx, 0.38, 1.5), k = glass ? 0.1 : relief * (1 - 0.6 * m);
+    const relief = tokyoNormalMap ? 1 : THREE.MathUtils.clamp(0.4 + 0.6 * nz + 0.62 * ny - 0.35 * nx, 0.38, 1.5), k = glass ? 0.1 : relief * (1 - 0.6 * m);
     for (let q = 0; q < 3; q++) out[i + q] = Math.min(255, c[i + q] * k);
     out[i + 3] = kind === 'wall' ? (glass ? 0 : o[i] > 127 ? 255 : 128) : kind === 'road' ? Math.min(255, Math.max(0, (r - 0.08) / 0.55) * 255) : 255;
   }
-  return tokyoDataTexture(out, S, S, true, repeat);
+  const map = tokyoDataTexture(out, S, S, true, repeat);
+  // 計測用: 凹凸の向きの絵も持たせる（材質の map から引く。patchTokyoLight）
+  if (tokyoNormalMap) tokyoNormalOf.set(map, tokyoDataTexture(new Uint8Array(n), S, S, true, repeat));
+  return map;
 }
 
 // 空と街並みの絵（正距円筒）を、反射の向きから1回で引ける丸い絵に直す。平均の色は、空からの照り返しとして全体に足す
@@ -139,13 +188,15 @@ const TOKYO_GLASS_GLSL = `
 // 材質に、焼き込みの影・映り込み・部屋・爆発の光の計算を入れる（patchTokyoBake から。もとの onBeforeCompile は先に呼ぶ）
 function patchTokyoLight(material, prev) {
   const kind = tokyoLookHigh ? material.userData.tkLight : 'plain', wall = kind === 'wall', road = kind === 'road';
-  material.extensions = Object.assign({}, material.extensions, { derivatives: wall });
+  const nrm = tokyoLookHigh && tokyoNormalMap && !material.userData.noNormal && material.map && tokyoNormalOf.get(material.map) || null;
+  material.extensions = Object.assign({}, material.extensions, { derivatives: wall || Boolean(nrm) });
   material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
-    const U = shader.uniforms, C = THREE.ShaderChunk, V = 'varying vec3 vTkW;\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vTkV;\nvarying vec3 vTkN;\n#endif\n';
+    const U = shader.uniforms, C = THREE.ShaderChunk, V = 'varying vec3 vTkW;\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vTkV;\nvarying vec3 vTkN;\n#endif\n' + (nrm ? 'varying vec3 vTkNw;\n' : '');
+    if (nrm) U.tkNrm = { value: nrm };
     U.tkBake = tokyoBake.uniforms.tkBake; U.tkBakeP = tokyoBake.uniforms.tkBakeP; U.tkRefl = tokyoLight.refl; U.tkRooms = tokyoLight.rooms; U.tkRoom = tokyoLook.room; U.tkAmb = road ? tokyoLight.ambRoad : tokyoLight.ambWall;
     shader.vertexShader = shader.vertexShader.replace('void main() {', V + 'void main() {')
-      .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
+      .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + (nrm ? '\tvTkNw = normalize( mat3( modelMatrix ) * objectNormal );\n' : '') + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
     let f = shader.fragmentShader.replace('void main() {', V + TOKYO_BAKE_GLSL() + (wall || road ? 'uniform vec3 tkAmb;\n' + TOKYO_REFLECT_GLSL : '') + (wall ? 'uniform sampler2D tkRooms;\nuniform float tkRoom;\n' : '') + 'void main() {');
     if (wall || road) f = f.replace('#include <map_fragment>', 'vec4 tkMap = texture2D( map, vUv );\n\tdiffuseColor.rgb *= tkMap.rgb;');
     if (wall) f = f.replace('#include <color_fragment>', 'float tkShade = 1.0, tkGlass = clamp( 1.0 - tkMap.a * 2.0, 0.0, 1.0 );\n#ifdef USE_COLOR\n\ttkShade = min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 );\n\tdiffuseColor.rgb *= mix( vec3( tkShade ), vColor, clamp( tkMap.a * 2.0 - 1.0, 0.0, 1.0 ) );\n#endif')
@@ -165,9 +216,50 @@ function patchTokyoLight(material, prev) {
 	#pragma unroll_loop_end
 	#endif`);
     if (wall) f = f.replace('#include <envmap_fragment>', '\toutgoingLight += tkShine;');
+    // 計測用: 太陽と空の光を、頂点ごとの値の代わりに画素ごとに計算する
+    if (nrm) f = f.replace('void main() {', 'uniform sampler2D tkNrm;\nvoid main() {').replace('#include <specularmap_fragment>', TOKYO_NORMAL_GLSL)
+      .split('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack').join('tkInd').split('( gl_FrontFacing ) ? vLightFront : vLightBack').join('tkDir')
+      .split('reflectedLight.indirectDiffuse += vIndirectFront;').join('reflectedLight.indirectDiffuse += tkInd;').split('reflectedLight.directDiffuse = vLightFront;').join('reflectedLight.directDiffuse = tkDir;');
     if (road) f = f.replace('#include <envmap_fragment>', `	float tkWet = 1.0 - tkMap.a;
 	if ( tkWet > 0.02 ) { vec3 tkV = normalize( vTkW - cameraPosition ); float tkF = 1.0 - abs( tkV.y ); tkF *= tkF; outgoingLight = mix( outgoingLight, tkSky( vec3( tkV.x, abs( tkV.y ), tkV.z ) ), tkWet * ( 0.04 + 0.45 * tkF * tkF ) ); }`);
     shader.fragmentShader = f;
   };
-  return 'tkLight:' + kind;
+  return 'tkLight:' + kind + (nrm ? ':n' : '');
+}
+
+
+// ---------------------------------------------------------------- 計測用: fps の表示（設定ドロワー。端末に保存しない）
+// 画面の左上に「fps / 1 枚の時間 ms / 描く解像度の倍率」を出す。遅いと解像度が自動で下がるので、倍率も並べて見る
+const perfReadout = { on: false, el: null, frames: 0, last: 0, raf: 0 };
+function setPerfReadout(on) {
+  const P = perfReadout;
+  P.on = Boolean(on);
+  const btn = document.getElementById('perfReadoutBtn');
+  if (btn) btn.textContent = P.on ? tx('drawer.perf_readout_on') : tx('drawer.perf_readout_off');
+  if (P.on && !P.el) {
+    P.el = document.createElement('div');
+    P.el.id = 'perfReadout';
+    P.el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:9999;padding:2px 6px;border-radius:4px;background:rgba(5,5,5,0.6);color:rgba(255,255,255,0.8);font:11px/1.3 monospace;pointer-events:none;';
+    document.body.appendChild(P.el);
+  }
+  if (P.el) P.el.style.display = P.on ? 'block' : 'none';
+  cancelAnimationFrame(P.raf);
+  if (!P.on) return;
+  P.frames = 0; P.last = performance.now();
+  const tick = (now) => {
+    P.frames++;
+    if (now - P.last >= 1000) {
+      const ms = (now - P.last) / P.frames;
+      P.el.textContent = `${(1000 / ms).toFixed(1)} fps  ${ms.toFixed(1)} ms  x${renderScale.current.toFixed(2)}`;
+      P.frames = 0; P.last = now;
+    }
+    P.raf = requestAnimationFrame(tick);
+  };
+  P.raf = requestAnimationFrame(tick);
+}
+{
+  const nb = document.getElementById('tokyoNormalBtn'), pb = document.getElementById('perfReadoutBtn');
+  if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setTokyoNormalMap(!tokyoNormalMap); });
+  if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setPerfReadout(!perfReadout.on); });
+  syncTokyoNormalButton();
 }
