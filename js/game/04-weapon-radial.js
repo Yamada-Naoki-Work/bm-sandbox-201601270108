@@ -1,7 +1,7 @@
 // ============================================================================
 // 04-weapon-radial.js
 // ラジアル武器換装メニューと武器別射程表示の再構築
-// 主な定義: RADIAL_CLOCK_SPECS, radialState, RADIAL_LONG_TAP_MS, radialCursorEl, getRadialSlotWeapons, positionRadialNodesAroundCenter, positionEquippedWeaponTags, positionRadialGroups, syncRadialWeaponLabels, updateRadialCursorVisual, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
+// 主な定義: RADIAL_CLOCK_SPECS, radialState, RADIAL_LONG_TAP_MS, radialCursorEl, getRadialSlotWeapons, positionRadialNodesAroundCenter, positionRadialGroups, syncRadialWeaponLabels, updateRadialCursorVisual, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -81,7 +81,6 @@ function positionRadialNodesAroundCenter() {
     el.dataset.cx = (x - rect.left).toFixed(1);
     el.dataset.cy = (y - rect.top).toFixed(1);
   });
-  positionEquippedWeaponTags();
   positionRadialGroups();
 }
 
@@ -101,24 +100,6 @@ function positionRadialGroups() {
     };
     const d = `M ${pt(a1)} A ${geo.radius.toFixed(1)} ${geo.radius.toFixed(1)} 0 0 1 ${pt(a2)}`;
     radialTrackPaths[arm].forEach((el) => { if (el) el.setAttribute('d', d); });
-  });
-}
-
-// 装備中の武器名タグを、ラジアルメニュー上でその武器が置かれている位置に対応する地点へ表示する
-//（例: 左手の 10時スロットの武器を装備中ならレティクル左上）
-function positionEquippedWeaponTags() {
-  const rect = threeCanvas.getBoundingClientRect();
-  const w = rect.width || window.innerWidth || 390;
-  const h = rect.height || window.innerHeight || 844;
-  const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
-  [['LEFT', leftEquippedTag], ['RIGHT', rightEquippedTag]].forEach(([arm, el]) => {
-    if (!el) return;
-    const spec = Object.values(getRadialSpecs()).find((q) => q.arm === arm && isRadialSpecEquipped(q));
-    if (!spec) { el.style.visibility = 'hidden'; return; }
-    const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
-    el.style.visibility = '';
-    el.style.left = `calc(50% + ${(Math.cos(rad) * radius).toFixed(1)}px)`;
-    el.style.top = `calc(50% + ${(Math.sin(rad) * radius).toFixed(1)}px)`;
   });
 }
 
@@ -269,8 +250,6 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
 
 function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
   radialState.menuOpen = Boolean(open);
-  // メニュー展開中はスロット自体が同じ位置に出るため、HUD側の装備武器名は隠す
-  [leftEquippedTag, rightEquippedTag].forEach((el) => { if (el) el.classList.toggle('menu-open', radialState.menuOpen); });
   if (!radialState.menuOpen) {
     radialState.highlightedSlot = null;
     radialState.highlightedArm = null;
@@ -320,19 +299,6 @@ function cancelRadialSwapSession() {
   if (centerSwapBtn) centerSwapBtn.classList.remove('charging');
   if (centerSwapProgress) centerSwapProgress.style.setProperty('--swap-deg', '0deg');
   setRadialMenuOpen(false);
-}
-
-// 装備中の武器名を書き換え、変わったときは少しのあいだ濃く出す
-const EQUIPPED_TAG_CHANGED_MS = 1200;
-function markEquippedTagChanged(el, name) {
-  const first = el._weaponName === undefined;   // 起動時の最初の書き込みは「変わった」に数えない
-  if (el._weaponName === name) return;
-  el._weaponName = name;
-  el.textContent = name;
-  if (first) return;
-  el.classList.add('changed');
-  clearTimeout(el._changedTimer);
-  el._changedTimer = setTimeout(() => el.classList.remove('changed'), EQUIPPED_TAG_CHANGED_MS);
 }
 
 function rebuildWeaponRangeVisuals() {
@@ -433,17 +399,6 @@ function rebuildWeaponRangeVisuals() {
     rightInnerTri.mesh.visible = wR.minRange > 0.5;
   }
 
-  if (leftEquippedTag) {
-    markEquippedTagChanged(leftEquippedTag, getHudWeaponName(equippedArms.LEFT));
-    leftEquippedTag.style.color = wL.cssColor;
-    leftEquippedTag.style.borderColor = wL.cssColor;
-  }
-  if (rightEquippedTag) {
-    markEquippedTagChanged(rightEquippedTag, getHudWeaponName(equippedArms.RIGHT));
-    rightEquippedTag.style.color = wR.cssColor;
-    rightEquippedTag.style.borderColor = wR.cssColor;
-  }
-
   if (weaponSpecBox) {
     weaponSpecBox.innerHTML =
       `<div><b>[L-ARM] ${wL.name}</b> ${tx('spec.stats', { min: wL.minRange, max: wL.maxRange, dmg: wL.totalDamage, imp: wL.impactForce })}</div>` +
@@ -451,7 +406,6 @@ function rebuildWeaponRangeVisuals() {
       `<div style="color:${bmCss('slate-400')};margin-top:4px;">${tx('spec.note')}</div>`;
   }
 
-  positionEquippedWeaponTags();
   syncRadialWeaponLabels();
 }
 rebuildWeaponRangeVisuals();

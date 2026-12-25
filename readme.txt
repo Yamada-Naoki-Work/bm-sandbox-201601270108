@@ -1,3 +1,6 @@
+Ver.1.02.00411.20261225_10-22-36
+- HUD: removed the faint weapon name tags (BLADE, 3BURST and so on) on both sides of the crosshair. The weapon names drawn next to the mech already show the same thing. READY / reload tags are unchanged.
+
 Ver.1.02.00410.20261225_10-21-25
 - Tapping during a left/right slide (or while still drifting sideways) with a cover right in front now stops the mech on the spot and sticks it to the cover, for fine position adjustments. A tap in settled cover still vaults over.
 - The yellow melee "TAP" cue is hidden while a tap would vault or stick to cover instead.

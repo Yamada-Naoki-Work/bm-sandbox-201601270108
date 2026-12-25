@@ -1751,7 +1751,7 @@ async function openPage(browser, opts = {}) {
       let shots = 0, near = 999, cut = 0; const f0 = fireArmShot; fireArmShot = (...a) => { shots++; return f0(...a); }; const s0 = startMeleeAttack; startMeleeAttack = (...a) => { cut++; return s0(...a); };
       for (let i = 0; i < 900; i++) { __step(1); near = Math.min(near, e.mech.pos.distanceTo(mech.pos)); }
       fireArmShot = f0; startMeleeAttack = s0; renderer.render(scene, camera);
-      out.fight = { shots, near: Math.round(near), cut, hud: document.getElementById('hudArmRight').style.visibility, tag: rightEquippedTag.style.visibility };
+      out.fight = { shots, near: Math.round(near), cut, hud: document.getElementById('hudArmRight').style.visibility };
       resetAll(); __step(3); out.again = [arms(equippedArms), arms(rv().mech.equippedArms)];
       out.custom = go(() => { $('[data-preset="DEFAULT"]').click(); out.def = none.contains('selected'); put('own', 'LEFT', 'lower', 'PB'); put('rival', 'LEFT', 'upper'); put('rival', 'RIGHT', 'shoulder', 'ATR'); });
       out.saved = JSON.parse(localStorage.getItem('bm.testBattle.v1')); __step(200);
@@ -1759,7 +1759,7 @@ async function openPage(browser, opts = {}) {
       openMainMenu(); out.back = arms(equippedArms); out.hudBack = document.getElementById('hudArmRight').style.visibility;
       startMode('DUEL', { seed: 1 }); __step(3); out.duel = arms(rv().mech.equippedArms); return out;
     });
-    check('テストモードの武装: 近接限定は両機とも左がブレード・右はなし。やり直しても続く', lo.sel4 && [...lo.melee, ...lo.again].every((a) => a === 'BL/NONE') && lo.fight.hud === 'hidden' && lo.fight.tag === 'hidden', lo);
+    check('テストモードの武装: 近接限定は両機とも左がブレード・右はなし。やり直しても続く', lo.sel4 && [...lo.melee, ...lo.again].every((a) => a === 'BL/NONE') && lo.fight.hud === 'hidden', lo);
     check('テストモードの武装: 近接限定のライバル機は撃たずに詰めて斬り込む', lo.fight.shots === 0 && lo.fight.near < 12 && lo.fight.cut >= 2, lo.fight);
     check('テストモードの武装: 腕ごとに選べて保存され、ほかのモードには持ち込まない', lo.def && lo.custom.join() === 'PB/AR,AR/ATR' && lo.saved.rival.RIGHT.start === 'shoulder' && lo.saved.own.LEFT.lower === 'PB' && lo.back === 'GR/SG' && lo.hudBack === '' && lo.duel === 'BL/AR', lo);
     // スロット: 同じ武器を2つ付けて持ち替えられる。外した武器は機体にもメニューにも出ない。以前の保存も読める
@@ -3274,10 +3274,8 @@ async function openPage(browser, opts = {}) {
       const oldHp = mech.hp; mech.hp *= 0.8; mech.boostGauge = 60; window.__step(2); out.hpBoost = gauges();
       mech.hp = oldHp * 0.2; window.__step(2); out.low = [armorArcFill.classList.contains('low-armor-blink')]; window.__step(90); out.low.push(armorArcFill.classList.contains('low-armor-blink'));
       mech.hp = oldHp; window.__step(120);
-      // 装備の名前
-      const before = rightEquippedTag.classList.contains('changed');
       queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'ATR' }); window.__step(2);
-      out.tag = { before, right: rightEquippedTag.classList.contains('changed'), left: leftEquippedTag.classList.contains('changed') };
+      out.noTag = !document.querySelector('.equipped-weapon-tag');
       // キャンバスの HUD（( ) とコンパス）
       const e = enemies.find((x) => x.alive); mech.equippedArms.LEFT = 'AR'; mech.equippedArms.RIGHT = 'SG'; lockSystem.lockedTarget = e;
       const c = document.createElement('canvas').getContext('2d');
@@ -3291,7 +3289,7 @@ async function openPage(browser, opts = {}) {
       return out;
     });
     check('値の変化で濃く: 左右の武器・ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.2。自機のゲージは 0.8 と 0.4。アーマーが少ないと赤の点滅', r.reload.r === 0.8 && r.after.hp === 0.4 && ['l', 'r', 'boost'].every((k) => r.after[k] === 0.2) && r.calm.l === 0.2 && r.hpBoost.hp === 0.8 && r.hpBoost.boost === 0.8 && !r.low[0] && r.low[1], r);
-    check('値の変化で濃く: 武器を替えた側の名前だけ濃くなる', !r.tag.before && r.tag.right && !r.tag.left, r.tag);
+    check('照準の左右に、薄い武器名の札（BLADE・3BURST など）を出さない', r.noTag, r);
     check('値の変化で濃く: 射程外の ( ) は距離が変わっているあいだ 0.8、止まると 0.2', r.bracketStill === 0.2 && r.bracketMove === 0.8 && r.bracketRest === 0.2 && r.wrap, r);
     check('値の変化で濃く: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -3953,7 +3951,7 @@ async function openPage(browser, opts = {}) {
       window.__copied = null;
       Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.__copied = t; } } });
       $('startTestModeBtn').click(); $('testBattleStartBtn').click(); __step(60);
-      window.__state = () => JSON.stringify([simTick, simTime, gameModeState.screen, simRng.getState(), mech.pos, mech.yaw, mech.hp, mech.equippedArms, leftEquippedTag.textContent, rightEquippedTag.textContent, saveHudEditBack(), lastHandedSide, camera.position, camera.quaternion, camera.fov, springCam.camDistScale, playerRig.root.position, reticleBox.className, reticleTag.className, commsHud.className, commsText.textContent, killerInfo.className, document.body.className]);
+      window.__state = () => JSON.stringify([simTick, simTime, gameModeState.screen, simRng.getState(), mech.pos, mech.yaw, mech.hp, mech.equippedArms, saveHudEditBack(), lastHandedSide, camera.position, camera.quaternion, camera.fov, springCam.camDistScale, playerRig.root.position, reticleBox.className, reticleTag.className, commsHud.className, commsText.textContent, killerInfo.className, document.body.className]);
       out.none = [...document.querySelectorAll('#viewport [style]')].filter((e) => e.style.translate || e.style.scale).length === 0 && !document.documentElement.style.cssText.includes('--hud-a');
       window.__before = __state();
       $('drawerHudEditBtn').click(); __step(5);
@@ -4008,7 +4006,7 @@ async function openPage(browser, opts = {}) {
         for (const c of chips()) {
           $('hudEditWeapons').querySelector(`[data-weapon="${c}"]`).click(); __step(1);
           const [arm, key] = c.split(':');
-          list.push(L.boxes.length === 1 && L.boxes[0].key === key && equippedArms[arm] === key && $(arm === 'LEFT' ? 'leftEquippedTag' : 'rightEquippedTag').textContent === getHudWeaponName(key) && n(sel) === 1);
+          list.push(L.boxes.length === 1 && L.boxes[0].key === key && equippedArms[arm] === key && n(sel) === 1);
         }
       }
       out.foeAll = (setHudEditWeapon(null), __step(1), weaponLabelsFoe.boxes.length);

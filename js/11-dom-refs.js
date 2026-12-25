@@ -60,8 +60,6 @@ const shieldArcPct = document.getElementById('shieldArcPct');
 const shieldGaugeLabel = document.getElementById('shieldGaugeLabel');
 const armorGaugeLabel = document.getElementById('armorGaugeLabel');
 
-const leftEquippedTag = document.getElementById('leftEquippedTag');
-const rightEquippedTag = document.getElementById('rightEquippedTag');
 const weaponRadialOverlay = document.getElementById('weaponRadialOverlay');
 const radialTrackPaths = {
   LEFT:  [document.getElementById('radialBandLeft'),  document.getElementById('radialRailLeft')],

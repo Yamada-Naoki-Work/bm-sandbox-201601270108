@@ -22,7 +22,7 @@ const hudEditor = {
 };
 // 枠の大きさを測る要素（部品ごと。[要素の並び] が枠1つ。コンパスは描画の寸法から求める）
 const HUD_EDIT_BOX = {
-  weapon: [['leftArcBg', 'leftArcLabel', 'leftEquippedTag', 'leftReloadStatusTag'], ['rightArcBg', 'rightArcLabel', 'rightEquippedTag', 'rightReloadStatusTag']],
+  weapon: [['leftArcBg', 'leftArcLabel', 'leftReloadStatusTag'], ['rightArcBg', 'rightArcLabel', 'rightReloadStatusTag']],
   boost: [['bottomArcBg', 'lowBoostAlert']],
   locktag: [['reticleTag']],
   gauge: [['mechGaugeRing']],
@@ -73,7 +73,6 @@ function equipHudEditArms(arms) {
   equippedArms.LEFT = arms.LEFT; equippedArms.RIGHT = arms.RIGHT;
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
-  for (const el of [leftEquippedTag, rightEquippedTag]) el.classList.remove('changed');
   const B = playerRig.frame;
   if (!B) return;
   if (B.guns) syncFrameGuns(B, mech, 0);

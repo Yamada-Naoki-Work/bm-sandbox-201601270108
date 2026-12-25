@@ -1253,35 +1253,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   letter-spacing: 0.05em;
 }
 
-/* 現在装備武器名（アルファベット最大8文字・小文字バッジ）。位置は JS が、ラジアルメニュー上の同じ武器のスロット位置に合わせて left/top を設定する */
-.equipped-weapon-tag {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  text-align: center;
-  font-size: 8.5px;
-  line-height: 1.1;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: rgba(var(--c-panel-bg), 0.18);
-  border: 1px solid rgba(var(--c-slate-400), 0.18);
-  color: rgb(var(--c-slate-50));
-  opacity: var(--hud-a-weapon, 0.2);
-  text-shadow: 0 1px 2px rgba(var(--c-black), 0.95);
-  white-space: nowrap;
-  pointer-events: none;
-  max-width: 68px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 装備が変わった直後（04-weapon-radial.js の markEquippedTagChanged）。1.2秒は上限の濃さ、そのあと元へ */
-.equipped-weapon-tag { transition: opacity 0.2s ease; }
-.equipped-weapon-tag.changed { opacity: 0.8; }
-.equipped-weapon-tag.menu-open { opacity: 0; }
-
 /* 6方向ラジアル武器換装オーバーレイ（8/9/10時＝左手、2/3/4時＝右手） */
 .weapon-radial-overlay {
   position: fixed;
