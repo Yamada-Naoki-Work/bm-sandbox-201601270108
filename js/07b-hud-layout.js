@@ -5,8 +5,10 @@
 //  - HUDエディタ（js/game/16d-hud-editor.js）で変えた分は、この端末の localStorage に差分として保存し、正本に重ねる
 //  - x, y: 元の位置からのずれ（px。右・下が正）、s: 大きさ（倍率）、a: ふだんの濃さ（HUD_ALPHA_MIN〜HUD_ALPHA_MAX。値が変わっているあいだは常に HUD_ALPHA_MAX）
 //    mirror の部品は、左手で操作しているとき x が左右反転する。左右の武器（weapon）は x が外向き
-// 部品を足すとき: HUD_PARTS に1行足し、css の opacity を var(--hud-a-<key>, 元の値) にし、docs/texts.md に hudedit.p_<key> を足す
-// 主な定義: HUD_LAYOUT_BASE, HUD_PARTS, hudLayout, getHudPart, hudIdleAlpha, applyHudLayout, syncHudLayout, setHudPart, saveHudLayout, loadHudLayout
+//    z: 重ね順（大きいほど手前。何も変えていなければ HUD_ORDER の順番の番号）、h: 利き手で入れ替わる部品の固定（0 入れ替える・1 右手の位置で固定・-1 左手の位置で固定）
+//  - 重ね順を1つでも変えると body.hud-layers が付き、全部の部品が1つの並びになる（キャンバスに描く部品は専用のキャンバス hudLayerCtx に分かれる）。変えていなければ、css の z-index のまま
+// 部品を足すとき: HUD_PARTS に1行足し、HUD_ORDER に入れ、css の opacity を var(--hud-a-<key>, 元の値) にし、docs/texts.md に hudedit.p_<key> を足す
+// 主な定義: HUD_LAYOUT_BASE, HUD_PARTS, hudLayout, getHudPart, hudIdleAlpha, applyHudLayout, syncHudLayout, setHudPart, saveHudLayout, loadHudLayout, getHudHand, getHudOrder, hudLayers, hudLayerCtx
 // ============================================================================
 'use strict';
 
@@ -43,6 +45,11 @@ const HUD_PARTS = [
   { key: 'engage', a: 0.8, els: ['respawnEngage'] },
   { key: 'killer', a: 0.8, els: ['killerInfo'], ax: [0.5, 0.5], ay: [0, 0.5] }
 ];
+// もとの重ね順（奥から手前。css の z-index と描く順のとおり）
+const HUD_ORDER = ['gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'weapon', 'boost', 'locktag', 'compass', 'wname', 'cover', 'foe_name',
+  'comms', 'toast', 'badge', 'engage', 'killer', 'swap', 'buttons', 'timer', 'mcue', 'foe_wname'];
+const HUD_LAYER_Z = 9;            // 並べた部品の z-index の始まり（敵の枠などを描く #overlay2d の 8 より手前、SWAP の円の 38 より奥）
+const HUD_Z_MAX = 1000;
 const HUD_PART_BY_KEY = Object.fromEntries(HUD_PARTS.map((p) => [p.key, p]));
 const HUD_SCALE_MIN = 0.5, HUD_SCALE_MAX = 2, HUD_OFFSET_MAX = 2000;
 const HUD_LAYOUT_KEY = 'bm.hudLayout.v1';
@@ -50,14 +57,22 @@ const HUD_LAYOUT_KEY = 'bm.hudLayout.v1';
 const hudLayout = { over: { portrait: {}, landscape: {} }, landscape: false, hand: 'RIGHT', applied: '' };
 
 function getHudBase(key, landscape = hudLayout.landscape) {
-  return { x: 0, y: 0, s: 1, a: HUD_PART_BY_KEY[key].a, ...(HUD_LAYOUT_BASE[landscape ? 'landscape' : 'portrait'][key] || {}) };
+  return { x: 0, y: 0, s: 1, a: HUD_PART_BY_KEY[key].a, z: HUD_ORDER.indexOf(key), h: 0, ...(HUD_LAYOUT_BASE[landscape ? 'landscape' : 'portrait'][key] || {}) };
 }
 function getHudPart(key, landscape = hudLayout.landscape) {
   return { ...getHudBase(key, landscape), ...(hudLayout.over[landscape ? 'landscape' : 'portrait'][key] || {}) };
 }
 // x の向き（左手の操作で左右が反転する部品は -1）。縦画面では自機ゲージと近接の合図だけが手で左右に入れ替わる
+function canHudSwapHand(key, landscape = hudLayout.landscape) {
+  return Boolean(HUD_PART_BY_KEY[key].mirror && (landscape || key === 'gauge' || key === 'mcue'));
+}
+// その部品を置く手の側。固定してあれば、操作している手に関係なく同じ側
+function getHudHand(key, hand = hudLayout.hand, landscape = hudLayout.landscape) {
+  const h = getHudPart(key, landscape).h;
+  return h ? (h < 0 ? 'LEFT' : 'RIGHT') : hand;
+}
 function getHudSign(key, landscape = hudLayout.landscape, hand = hudLayout.hand) {
-  return HUD_PART_BY_KEY[key].mirror && hand === 'LEFT' && (landscape || key === 'gauge' || key === 'mcue') ? -1 : 1;
+  return canHudSwapHand(key, landscape) && getHudHand(key, hand, landscape) === 'LEFT' ? -1 : 1;
 }
 const hudAlphaNow = Object.fromEntries(HUD_PARTS.map((p) => [p.key, p.a]));
 function hudIdleAlpha(key) { return hudAlphaNow[key]; }
@@ -67,7 +82,8 @@ function cleanHudPart(v) {
   const fix = (n) => Number(n.toFixed(2));
   return {
     x: fix(num(v.x, -HUD_OFFSET_MAX, HUD_OFFSET_MAX, 1)), y: fix(num(v.y, -HUD_OFFSET_MAX, HUD_OFFSET_MAX, 1)),
-    s: fix(num(v.s, HUD_SCALE_MIN, HUD_SCALE_MAX, 0.05)), a: fix(num(v.a, HUD_ALPHA_MIN, HUD_ALPHA_MAX, 0.05))
+    s: fix(num(v.s, HUD_SCALE_MIN, HUD_SCALE_MAX, 0.05)), a: fix(num(v.a, HUD_ALPHA_MIN, HUD_ALPHA_MAX, 0.05)),
+    z: Number(Math.min(HUD_Z_MAX, Math.max(-HUD_Z_MAX, v.z)).toFixed(6)), h: Math.sign(v.h)
   };
 }
 // 値を変えて画面に反映する（保存は saveHudLayout）。正本と同じになったら差分から消す
@@ -98,8 +114,55 @@ function applyHudLayout() {
       el.style.scale = v.s !== 1 ? String(v.s) : '';
     });
   }
+  applyHudLayers();
   hudLayout.applied = `${hudLayout.landscape}|${hudLayout.hand}`;
 }
+
+// ---- 重ね順 ----------------------------------------------------------------
+const hudLayers = { on: false, cv: {} };   // cv: キャンバスに描く部品の専用キャンバス { el, ctx, used }
+// 奥から手前への部品の並び
+function getHudOrder(landscape = hudLayout.landscape) {
+  const z = Object.fromEntries(HUD_ORDER.map((k) => [k, getHudPart(k, landscape).z]));
+  return [...HUD_ORDER].sort((a, b) => z[a] - z[b] || HUD_ORDER.indexOf(a) - HUD_ORDER.indexOf(b));
+}
+const isHudZMoved = (key) => getHudPart(key).z !== HUD_ORDER.indexOf(key);
+const HUD_LAYER_ELS = { gauge: ['mechGauge'], swap: ['hudSwapSlot'] };   // z-index を付ける要素が els と違う部品
+function applyHudLayers() {
+  const L = hudLayers, order = getHudOrder();
+  L.on = HUD_ORDER.some(isHudZMoved);
+  document.body.classList.toggle('hud-layers', L.on);
+  for (const p of HUD_PARTS) {
+    const z = L.on ? String(HUD_LAYER_Z + order.indexOf(p.key)) : '';
+    for (const id of HUD_LAYER_ELS[p.key] || (p.svg ? [`${p.svg[0]}Layer`] : p.els)) document.getElementById(id).style.zIndex = z;
+    if (L.cv[p.key]) L.cv[p.key].el.style.zIndex = z;
+  }
+}
+// キャンバスに描く部品の描き先。重ね順を変えていなければ、渡された ctx のまま（15-overlay2d.js・15e-weapon-labels.js）
+function hudLayerCtx(key, ctx) {
+  if (!hudLayers.on) return ctx;
+  let c = hudLayers.cv[key];
+  const base = document.getElementById('overlay2d');
+  if (!c) {
+    const el = document.createElement('canvas');
+    el.className = 'hud-layer'; el.id = `hudLayer_${key}`;
+    el.style.zIndex = String(HUD_LAYER_Z + getHudOrder().indexOf(key));
+    base.after(el);
+    c = hudLayers.cv[key] = { el, ctx: el.getContext('2d'), used: false };
+  }
+  if (!c.used) {
+    c.used = true; c.el.hidden = false;
+    if (c.el.width !== base.width || c.el.height !== base.height) { c.el.width = base.width; c.el.height = base.height; }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    c.ctx.clearRect(0, 0, c.el.width, c.el.height);
+    c.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  c.ctx.globalAlpha = ctx.globalAlpha;
+  return c.ctx;
+}
+// 1回の描画の始めと終わりに呼ぶ。描かれなかった部品のキャンバスは隠す
+function beginHudLayers() { for (const c of Object.values(hudLayers.cv)) c.used = false; }
+function endHudLayers() { for (const c of Object.values(hudLayers.cv)) if (!c.used) c.el.hidden = true; }
 // 画面の向き・操作している手が変わったら当て直す（17-main-loop.js が毎フレーム呼ぶ）
 function syncHudLayout(landscape, hand) {
   if (hudLayout.applied === `${landscape}|${hand}`) return;
@@ -115,7 +178,8 @@ function parseHudOverrides(saved) {
     if (!map || typeof map !== 'object') continue;
     for (const [key, v] of Object.entries(map)) {
       if (!(key in HUD_PART_BY_KEY) || !v || !['x', 'y', 's', 'a'].every((k) => Number.isFinite(v[k]))) continue;
-      out[side][key] = cleanHudPart(v);
+      const base = getHudBase(key, side === 'landscape');
+      out[side][key] = cleanHudPart({ ...v, z: Number.isFinite(v.z) ? v.z : base.z, h: Number.isFinite(v.h) ? v.h : base.h });   // 重ね順と固定が無いころの保存も読む
     }
   }
   return out;

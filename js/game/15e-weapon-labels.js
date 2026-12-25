@@ -65,7 +65,9 @@ function getMountedWeapons(B = playerRig.frame, m = mech) {
 }
 
 // 全部を出しているあいだだけ、いちばん手前のキャンバスを出す（1回の描画で最初に呼んだときだけ消す）
-function openWeaponLabelTop() {
+// 重ね順を変えているときは、その部品の並びの位置に描く（自機の分は、「武器の名前」の順番を変えたときだけ）
+function openWeaponLabelTop(key) {
+  if (hudLayers.on && (key === 'foe_wname' || isHudZMoved('wname'))) return hudLayerCtx(key, ctxLabelTop);
   if (!weaponLabelTop.hidden) return ctxLabelTop;
   const W = overlay2d.width, H = overlay2d.height, dpr = Math.min(window.devicePixelRatio || 1, 2);
   if (weaponLabelTop.width !== W || weaponLabelTop.height !== H) { weaponLabelTop.width = W; weaponLabelTop.height = H; }
@@ -128,7 +130,7 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
     rows[r.dir].push(r);
   }
   if (!shown) { if (!on && F.all <= 0) F.unit = null; return; }
-  const ctx = openWeaponLabelTop(), locked = sample || (!kill && lockSystem.lockedTarget === e);
+  const ctx = openWeaponLabelTop('foe_wname'), locked = sample || (!kill && lockSystem.lockedTarget === e);
   // 撃破者カメラ: 再出撃までの数字と行動の通知には重ねない
   const keep = kill ? [respawnViewEl.querySelector('.respawn-engage'), document.getElementById('actionToast')].filter(Boolean).map((el) => el.getBoundingClientRect()).filter((q) => q.height > 0) : [];
   const panel = kill && cssW > cssH ? killerInfoEl.getBoundingClientRect() : null;      // 横画面では、右の KILLED BY の手前まで
@@ -195,7 +197,8 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   }
   for (const key of Object.keys(L.items)) if (!seen.has(key)) delete L.items[key];      // 腕から外した武器
   L.equipped = 'on';
-  if (all || Object.values(L.items).some((it) => !it.active && it.k > 0)) ctx = openWeaponLabelTop();      // 消えていく途中も手前のまま
+  ctx = hudLayerCtx('wname', ctx);
+  if (all || Object.values(L.items).some((it) => !it.active && it.k > 0)) ctx = openWeaponLabelTop('wname');      // 消えていく途中も手前のまま
   // 並べ方（全部を出しているあいだは、名前どうしだけを避けて、武器の近くから上へ）: 照準の円がある側は、円の下から下へ。無い側は、武器の近くから上へ。どちらも自機ゲージを避ける
   const G = mechGaugeView, H = WEAPON_LABEL_H * S, cx = layoutState.currentReticleFracX * cssW, cy = cssH * 0.5, R0 = RETICLE_RING_RADIUS_PX + 10;
   for (const dir of [-1, 1]) {

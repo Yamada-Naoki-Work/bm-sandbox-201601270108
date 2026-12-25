@@ -334,7 +334,7 @@ function applyHandedSwapButtonPosition() {
     centerSwapBtn.style.removeProperty('--swap-left');
     return;
   }
-  const activeHand = lastHandedSide === 'LEFT' ? 'LEFT' : 'RIGHT';
+  const activeHand = getHudHand('swap', lastHandedSide, true);   // HUDエディタで左右を固定できる
   // 横持ち時は利き腕（操作している手）側を基準に、縦画面と同じ位置に置く:
   // 縦画面ではボタンが画面の左右中央＝手の側の端から「縦画面の幅の半分」にある。横画面の縦画面の幅は今の高さ h なので、
   // 手の側の端から h / 2 の位置にする（親指の付け根からの距離が縦画面と同じになる）。高さも縦画面と同じ（CSS）

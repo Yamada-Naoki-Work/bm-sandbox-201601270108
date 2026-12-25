@@ -445,7 +445,14 @@ function updateReticleShift(cssW, cssH) {
     }
     v.x = v.tx * v.k; v.y = v.ty * v.k;
   }
-  if (v.x !== x0 || v.y !== y0) reticleBox.style.translate = v.x || v.y ? `${v.x.toFixed(1)}px ${v.y.toFixed(1)}px` : '';
+  if (v.x !== x0 || v.y !== y0 || v.layered !== hudLayers.on) placeReticleShift();
+}
+// 重ね順を変えているときは margin でずらす（translate があると、中の左右の武器などを1つずつ前後に出せない。css の .hud-layers .reticle-box）
+function placeReticleShift() {
+  const v = reticleShift, on = hudLayers.on, moved = v.x || v.y;
+  v.layered = on;
+  reticleBox.style.translate = !on && moved ? `${v.x.toFixed(1)}px ${v.y.toFixed(1)}px` : '';
+  reticleBox.style.margin = on && moved ? `${(v.y - 48).toFixed(1)}px 0 0 ${(v.x - 48).toFixed(1)}px` : '';
 }
 
 function drawRangeOutBrackets(ctx, cssW, cssH) {
@@ -527,6 +534,7 @@ function getCompassRect(cssW) {
 }
 
 function drawCompassRing(ctx, cssW) {
+  ctx = hudLayerCtx('compass', ctx);
   camera.getWorldDirection(_compassDir);
   if (Math.hypot(_compassDir.x, _compassDir.z) < 1e-4) return;
   // 画面中心方向の方位（北=0°から時計回り）
@@ -642,6 +650,7 @@ function getEmblemImage(index, colorHex = '#bae6fd', accentHex = '#fbbf24') {
 function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
   const p = e.profile;
   if (!p) return;
+  ctx = hudLayerCtx('foe_name', ctx);
   const flip = sx > cssW - 150;   // 右端に近いときは左へ
   const V = getHudPart('foe_name'), S = V.s;
   const dir = flip ? -1 : 1;
@@ -768,6 +777,13 @@ function drawCoverShotShape(ctx, cssW, cssH, poly, k) {
   ctx.lineWidth = 2;
   ctx.stroke();
   ctx.shadowBlur = 0;
+  ctx.restore();
+  // ここから文字（輪郭とは別に重ね順を変えられる）
+  ctx = hudLayerCtx('cover', ctx);
+  ctx.save();
+  ctx.globalAlpha = hudAlpha(V.a) * k;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   // コネクター: 縦画面は輪郭の下の辺から右下へ（上はレティクルと武器の表示に重なる）、横画面は上の辺から左上へ（下は通話の文字に重なる）。
   // 入りきらないときは反対の横向きへ
   const down = cssH > cssW;
@@ -863,9 +879,9 @@ function updateMechGauge(cssW, cssH) {
   _mgV.project(camera);
   _mgR.project(camera);
   const show = !mech.isDestroyed && _mgV.z < 1;
-  mechGauge.style.visibility = show ? 'visible' : 'hidden';
+  for (const el of mechGaugeLayers) el.style.visibility = show ? 'visible' : 'hidden';
   if (!show) { mechGaugeView.side = 0; mechGaugeView.r = 0; return; }
-  const target = lastHandedSide === 'LEFT' ? 1 : -1;
+  const target = getHudHand('gauge', lastHandedSide) === 'LEFT' ? 1 : -1;
   const appeared = !mechGaugeView.side;
   if (appeared) mechGaugeView.side = target;
   mechGaugeView.side += (target - mechGaugeView.side) * (1 - Math.exp(-MECH_GAUGE_SWITCH_RATE * dt));
@@ -891,10 +907,11 @@ function updateMechGauge(cssW, cssH) {
   mechGaugeDot.setAttribute('cy', f(ay));
   const t = `translate(${f(cx)} ${f(cy)})${layout.s !== 1 ? ` scale(${layout.s})` : ''}`;
   mechGaugeRing.setAttribute('transform', t);
-  mechGaugeTexts.setAttribute('transform', t);
+  for (const el of mechGaugeTexts) el.setAttribute('transform', t);
 }
 
 function drawOverlay2D() {
+  beginHudLayers();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cssW = overlay2d.width / dpr;
   const cssH = overlay2d.height / dpr;
@@ -1117,6 +1134,7 @@ function drawOverlay2D() {
   }
 
   ctx2d.restore();
+  endHudLayers();
 }
 
 

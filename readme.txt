@@ -1,3 +1,8 @@
+Ver.1.02.00418.20261225_11-04-07
+- HUD editor: hold two fingers and drag to move the whole view, so parts hidden behind the control panel can be reached. "Reset view" or closing the editor puts it back. HUD values are not changed.
+- HUD editor: the layer order of every HUD part can be changed (Bottom, Down, Up, Top). Up and Down jump past the next part that overlaps.
+- HUD editor: parts that switch sides with your hand (mech gauge and melee cue; also SWAP and the name plate in landscape) can be fixed to one side.
+
 Ver.1.02.00417.20261225_11-03-37
 - Leg IK now follows the visible ground: each foot finds its own height and the sole tilts with ramps, rubble, curbs and uneven terrain.
 - If a foot would hang over an edge it cannot reach, it is pulled in under the hips to solid footing.

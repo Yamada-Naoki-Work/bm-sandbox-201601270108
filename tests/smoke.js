@@ -4054,8 +4054,8 @@ async function openPage(browser, opts = {}) {
     check('HUDエディタ: 何も変えていなければ HUD に何も足さない・開くとゲームが止まり全部の部品に枠', r.none && r.open && r.keys.length === 0, r);
     check('HUDエディタ: 指で動かす（通知・左右の武器は外向きに対称・画面の外へは出ない）', near(t1[0], t0[0] + 30) && near(t1[1], t0[1] + 50) && near(wl1[0], wl0[0] - 20) && near(wr1[0], wr0[0] + 20) && near(wr1[1], wr0[1] + 10) && s1[1] >= 14, { t0, t1, wl0, wl1, wr0, wr1, s0, s1 });
     check('HUDエディタ: 自機ゲージの%と SHIELD・ARMOR の文字は1つずつ動く・円に付いてくる', Object.values(texts).every((t) => near(t[0], 33) && near(t[1], 60) && t[2]) && follow.every((y) => near(y, 40)), { texts, follow });
-    check('HUDエディタ: 大きさを変えても中心はそのまま・濃さは 0.2〜0.8・スライダー・戻す・1px・元に', r2.scale.length === 0 && r2.alpha.join() === '0.5,0.2,0.8,0.4,0.4' && r2.slider === 1.3 && r2.undo === 1 && r2.nudge === 1 && r2.reset === '{"x":0,"y":0,"s":1,"a":0.8}' && r2.preview === 'hidden', r2);
-    check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.weapon.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8}},"landscape":{}}', r2);
+    check('HUDエディタ: 大きさを変えても中心はそのまま・濃さは 0.2〜0.8・スライダー・戻す・1px・元に', r2.scale.length === 0 && r2.alpha.join() === '0.5,0.2,0.8,0.4,0.4' && r2.slider === 1.3 && r2.undo === 1 && r2.nudge === 1 && r2.reset === '{"x":0,"y":0,"s":1,"a":0.8,"z":19,"h":0}' && r2.preview === 'hidden', r2);
+    check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.weapon.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8,"z":13,"h":0}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8,"z":17,"h":0}},"landscape":{}}', r2);
     check('HUDエディタ: 武器は1つずつ選んで見られる（自機・相手）・全部・相手とカバーの見本は選んだときだけ、動かす・大きさ', wv.hidden === 'true,0,0,0' && wv.one.length === 8 && wv.one.every(Boolean) && wv.foe.length === 8 && wv.foe.every(Boolean) && wv.foeAll === 6 && wv.all === 6 && wv.back && Object.values(wv.moved).every(Boolean), wv);
     check('HUDエディタ: 横画面は別々・左手で反転・閉じるとゲームは開く前のまま、HUD の変更だけ残る。ページ例外なし', r3.clean && r3.mirror.every(Boolean) && r4.restored && r4.resumed >= 9 && r4.stays && r4.cleared && errors.length === 0, { r3, r4, errors });
     await ctx.close();
@@ -6241,6 +6241,73 @@ const L = r.lock;
     check('近接の合図: 遠いと出ない。射程の外は「あと何m」、再装填中は「準備中」、出せるときだけ「TAP」', !r.err && r.none[0] === '' && r.none[5] === 'none' && r.far[0] === 'far' && /20|21/.test(r.far[1]) && r.wait[0] === 'wait' && r.ready[0] === 'ready' && r.ready[1] === 'TAP' && r.ready[3] === 0.8, r);
     check('近接の合図: 操作している手の側に出て、触ると下の画面へ通る。「どこでもOK」は3回まで', !r.err && r.ready[4] === true && r.left[4] === false && r.through && r.ready[2] === false && r.hint[0] === true && r.hint[1] === '3', r);
     check('近接の合図: 降下中・SWAP中・振っている途中は出ない。連続技を受け付けるあいだだけ出る。ページ例外なし', !r.err && r.drop === '' && r.menu === '' && r.swing === '' && r.combo[0] === true && r.combo[1] === null && r.combo[2] === 'ready' && r.combo[3] && r.queued[0] === true && r.queued[1] === 'RIGHT' && r.queued[2] === '' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 120. HUDエディタ: 2本指の長押しで画面ごと移動・重ね順・利き手で左右を入れ替えない指定 ---
+  if (want('120')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (id) => document.getElementById(id), stage = $('hudEditStage'), wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const ev = (type, id, x, y) => stage.dispatchEvent(new PointerEvent(type, { pointerId: id, clientX: x, clientY: y, bubbles: true }));
+      const box = (k, i = 0) => { __step(1); return { ...hudEditor.boxes.filter((b) => b.key === k)[i] }; };
+      const all = () => { __step(1); return JSON.stringify(hudEditor.boxes.map((b) => [b.key, Math.round(b.x), Math.round(b.y), Math.round(b.w)])); };
+      startMode('DUEL', { seed: 5 }); __step(30); openHudEditor(); __step(2);
+      // 画面の移動
+      selectHudPart('wname'); setHudEditWeapon({ arm: 'LEFT', key: 'GR' }); const b0 = box('wname'), all0 = all(), lay0 = JSON.stringify(hudLayout.over);
+      ev('pointerdown', 1, 195, 422); ev('pointerdown', 2, 300, 422); await wait(450); out.panning = $('hudEditOverlay').classList.contains('panning');
+      ev('pointermove', 1, 195, 600); ev('pointermove', 2, 300, 600); ev('pointerup', 1, 195, 600); ev('pointerup', 2, 300, 600);
+      out.pan = [hudEditor.pan.x, hudEditor.pan.y, Math.round(threeCanvas.getBoundingClientRect().top), Math.round($('hudEditOverlay').getBoundingClientRect().top)].join();
+      out.same = all() === all0 && JSON.stringify(hudLayout.over) === lay0 && hudEditor.sel === 'wname' && hudEditor.weapon.key === 'GR';
+      const px = b0.x + b0.w / 2, py = b0.y + b0.h / 2 + 178; ev('pointerdown', 1, px, py); ev('pointermove', 1, px + 5, py + 20); ev('pointermove', 1, px + 10, py + 40); ev('pointerup', 1, px + 10, py + 40);
+      out.drag = [-getHudPart('wname').x, getHudPart('wname').y].join();
+      setHudEditPreview(true); out.view = viewportEl.style.translate; setHudEditPreview(false);
+      $('hudEditPanResetBtn').click(); out.panReset = viewportEl.style.translate === '' && $('hudEditPanResetBtn').hidden;
+      selectHudPart('timer'); ev('pointerdown', 1, 100, 400); ev('pointerdown', 2, 200, 400); ev('pointermove', 2, 250, 400); ev('pointerup', 2, 250, 400); ev('pointerup', 1, 100, 400); out.pinch = getHudPart(hudEditor.sel).s;
+      hudLayout.over = { portrait: {}, landscape: {} }; applyHudLayout();
+      // 重ね順: 変える前は何も付かない。変えると全部が1つの並びになり、位置は動かない
+      selectHudPart('comms'); const a0 = all(); out.off = !document.body.classList.contains('hud-layers') && !document.querySelector('.hud-layer') && commsHud.style.zIndex === '';
+      const up = () => document.querySelector('[data-layer="up"]').click(), down = () => document.querySelector('[data-layer="down"]').click();
+      up(); out.up = [+getComputedStyle(commsHud).zIndex > +getComputedStyle(mode120TimerBanner).zIndex, document.body.classList.contains('hud-layers'), all() === a0].join();
+      down(); out.down = +getComputedStyle(commsHud).zIndex < +getComputedStyle(mode120TimerBanner).zIndex; $('hudEditResetBtn').click(); out.down = out.down && getHudOrder().join() === HUD_ORDER.join() && !hudLayout.over.portrait.comms && !document.body.classList.contains('hud-layers');
+      // どの部品も、最前面にすれば全部より手前・最背面なら全部より奥。入れ物が重なりの単位になっていない
+      const el = (k) => (k in hudLayers.cv ? hudLayers.cv[k].el : document.getElementById((HUD_LAYER_ELS[k] || [HUD_PART_BY_KEY[k].svg ? HUD_PART_BY_KEY[k].svg[0] + 'Layer' : HUD_PART_BY_KEY[k].els[0]])[0]));
+      const trapped = (e) => { for (let q = e.parentElement; q && q.id !== 'viewport'; q = q.parentElement) { const c = getComputedStyle(q); if (c.zIndex !== 'auto' || c.opacity !== '1' || c.transform !== 'none' || c.translate !== 'none' || c.filter !== 'none') return true; } return false; };
+      reticleShift.x = 20; reticleShift.y = 10; placeReticleShift(); const before = all(); out.bad = [];
+      for (const k of HUD_ORDER) for (const op of ['top', 'bottom']) {
+        selectHudPart(k); __step(1); moveHudLayer(op); __step(1);
+        if (!hudLayers.on) continue;      // 元の並びに戻った（いちばん奥の部品を、いちばん奥へ）
+        const zs = HUD_ORDER.filter((q) => q === k || !['foe_name', 'foe_wname', 'cover'].includes(q)).map((q) => [q, +getComputedStyle(el(q)).zIndex, trapped(el(q))]);
+        const mine = zs.find((q) => q[0] === k)[1];
+        if (getHudOrder()[op === 'top' ? 21 : 0] !== k || zs.some((q) => q[2] || (q[0] !== k && (op === 'top' ? q[1] >= mine : q[1] <= mine)))) out.bad.push(k + op);
+      }
+      selectHudPart('comms'); out.shift = all() === before;
+      $('hudEditResetAllBtn').click(); reticleShift.x = reticleShift.y = 0; placeReticleShift(); out.back = all() === a0 && [...document.querySelectorAll('.hud-layer')].every((c) => c.hidden);
+      // 試合中もそのまま効き、保存と読み直しで残る。古い保存（z・h が無い）も読める
+      moveHudLayer('top'); selectHudPart('gauge'); $('hudEditSwapHandBtn').click();
+      out.save = JSON.stringify(parseHudOverrides(JSON.parse(localStorage.getItem('bm.hudLayout.v1')))) === JSON.stringify(hudLayout.over);
+      out.old = JSON.stringify(parseHudOverrides({ portrait: { swap: { x: 1, y: 2, s: 1, a: 0.5 } } }).portrait.swap); out.exp = /comms: \{ z: 22 \}/.test(buildHudLayoutExport()) && /gauge: \{ h: 1 \}/.test(buildHudLayoutExport());
+      // 左右の固定: 左手にしても自機ゲージは動かない。固定しない近接の合図は動く。入れ替わらない部品ではボタンが押せない
+      const side = (k) => { for (let i = 0; i < 60; i++) { mechGaugeView.time -= 50; __step(1); } return box(k).x; };
+      const hand = (h) => { lastHandedSide = h; resizeViewport(); __step(1); };
+      hand('RIGHT'); const g0 = side('gauge'); selectHudPart('mcue'); const m0 = box('mcue').x; hand('LEFT'); const m1 = box('mcue').x; selectHudPart('gauge'); const g1 = side('gauge');
+      $('hudEditSwapHandBtn').click(); const g2 = side('gauge'); $('hudEditSwapHandBtn').click(); hand('RIGHT'); const g3 = side('gauge');
+      out.hand = [Math.abs(g1 - g0) < 2, m1 < m0 - 50, g2 > g0 + 50, Math.abs(g3 - g2) < 2].join();
+      selectHudPart('toast'); out.none = $('hudEditSwapHandBtn').disabled;
+      closeHudEditor(); __step(5); drawOverlay2D(); out.play = document.body.classList.contains('hud-layers') && !hudLayers.cv.compass.el.hidden && +getComputedStyle(commsHud).zIndex === 30 && viewportEl.style.translate === '';
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200);
+    const q = await page.evaluate(() => {
+      resizeViewport(); __step(2); const x = (e) => { __step(1); const b = e.getBoundingClientRect(); return Math.round(b.left + b.width / 2); }, hand = (h) => { lastHandedSide = h; resizeViewport(); __step(1); };
+      centerSwapBtn.style.transition = 'none'; hand('RIGHT'); const a = [x(centerSwapBtn), x(pilotBadgeDock)]; hand('LEFT'); const b = [x(centerSwapBtn), x(pilotBadgeDock)];
+      setHudPart('swap', { h: 1 }); setHudPart('badge', { h: 1 }); hand('LEFT'); const c = [x(centerSwapBtn), x(pilotBadgeDock)];
+      hudLayout.over = { portrait: {}, landscape: {} }; applyHudLayout(); saveHudLayout(); return { a, b, c };
+    }).catch((e) => ({ err: String(e) }));
+    check('HUDエディタ: 2本指の長押しで画面ごと動き、パネルは動かない。HUD の値は変わらず、ずらしたまま部品を動かせる・見る・戻す', !r.err && r.panning && r.pan === '0,178,178,0' && r.same && r.drag === '10,40' && r.view === '' && r.panReset && r.pinch === 1.5, r);
+    check('HUDエディタ: 重ね順はどの部品でも最前面・最背面にでき、位置は動かない。元の並びに戻せば何も付かない', !r.err && r.off && r.up === 'true,true,true' && r.down && r.bad.length === 0 && r.shift && r.back, r);
+    check('HUDエディタ: 重ね順と左右の固定は、保存・書き出しされ、試合中も効く。古い保存も読める', !r.err && r.save && r.old === '{"x":1,"y":2,"s":1,"a":0.5,"z":17,"h":0}' && r.exp && r.play, r);
+    check('HUDエディタ: 左右を固定した部品だけ、手が替わっても動かない（縦: 自機ゲージ、横: SWAP・名前）。ページ例外なし', !r.err && r.hand === 'true,true,true,true' && r.none && !q.err && q.a[0] !== q.b[0] && q.a[1] !== q.b[1] && q.c.join() === q.a.join() && errors.length === 0, { r, q, errors });
     await ctx.close();
   }
 

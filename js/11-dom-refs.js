@@ -39,7 +39,8 @@ const hsBestKills = document.getElementById('hsBestKills');
 const hsBestDeaths = document.getElementById('hsBestDeaths');
 const highscoreList = document.getElementById('highscoreList');
 
-const mechGauge = document.getElementById('mechGauge');
+const mechGaugeLayers = document.querySelectorAll('.mech-gauge');       // 円環と、1つずつ別の svg にした文字（重ね順のため）
+const mechGaugeTexts = document.querySelectorAll('.mech-gauge-texts');
 const mechGaugeLineShade = document.getElementById('mechGaugeLineShade');
 const mechGaugeLine = document.getElementById('mechGaugeLine');
 const mechGaugeDot = document.getElementById('mechGaugeDot');

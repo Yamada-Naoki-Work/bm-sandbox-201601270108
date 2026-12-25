@@ -82,7 +82,7 @@ function stepFrame(now) {
     restoreCameraAfterHitShake();
     restoreCameraAfterJump();
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
-    syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
+    syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, getHudHand('badge', lastHandedSide));
     updateMeleeCue();   // 近接攻撃の合図（15f）
   } catch (err) {
     showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'), 8);

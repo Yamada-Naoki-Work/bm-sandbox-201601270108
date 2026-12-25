@@ -3,6 +3,8 @@
 // HUDエディタ（開発者向け。メインメニューの「共有・その他」と、⚙ 設定 →「開発」から開く）
 //  - 開いているあいだゲームは止まり、本物の HUD をそのまま画面に出す（ふだん出ていない部品は見本を出す）
 //  - 部品を指で動かし、2本指かスライダーで大きさ、スライダーで濃さを変える。縦画面と横画面は別々（端末を回すと切り替わる）
+//  - 2本指で長押しすると、画面ごと動かせる（操作パネルに隠れた部品を出すため。HUD の値は変わらない。閉じると戻る）
+//  - 重ね順（前へ・後ろへは、重なっている部品を1つ越える）と、利き手で左右が入れ替わる部品の固定を、部品ごとに変えられる
 //  - 変えた値はすぐ保存され、実際のゲームにも効く。書き出しは 07b-hud-layout.js の HUD_LAYOUT_BASE にそのまま貼れる形
 //  - 武器に関わる部品（左右の武器・武器の名前・敵の武器の名前）を選ぶと、武器の欄が出る。1つ選ぶと、その武器を持った姿で、その武器の表示だけを出す（閉じると元の装備に戻る）
 //    位置・大きさ・濃さは武器ごとではなく、部品ごとに共通
@@ -17,7 +19,9 @@
 const hudEditor = {
   open: false, sel: 'weapon', preview: false,
   weapon: null,                   // 見ている武器: null 使用中 / 'ALL' 全部 / { arm: 'LEFT'|'RIGHT', key }
-  boxes: [],                      // { key, sx, sy: 指の動き（px）→ x, y の値の倍率（向き込み）, x, y, w, h }
+  pan: { x: 0, y: 0 },            // 2本指の長押しで画面ごとずらしている量（px）。見ているだけのとき（preview）は 0 で出す
+  before: null,                   // 指を置く前に選んでいた部品と武器（画面を動かすだけなら、選び直さない）
+  boxes: [],                      // 画面をずらす前の座標。{ key, sx, sy: 指の動き（px）→ x, y の値の倍率（向き込み）, x, y, w, h }
   undo: [], pointers: new Map(), drag: null, saved: null, panelFar: false
 };
 // 枠の大きさを測る要素（部品ごと。[要素の並び] が枠1つ。コンパスは描画の寸法から求める）
@@ -44,6 +48,8 @@ const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品
 const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
 const HUD_EDIT_WEAPON_PARTS = ['weapon', 'wname', 'foe_wname'];   // 武器の欄を出す部品
 const HUD_EDIT_TOUCH_MIN = 44;
+const HUD_EDIT_HOLD_MS = 350;        // 2本指の長押しとみなす時間
+const HUD_EDIT_PAN_MAX = 0.6;        // 画面をずらせる量（画面の幅・高さに対する割合）
 const hudEditEl = (id) => document.getElementById(id);
 const hudEditLabel = (key) => tx(`hudedit.p_${key}`);
 
@@ -155,7 +161,7 @@ function openHudEditor() {
   E.open = true;
   E.weapon = null;
   setHudEditCarry(null);      // 武器を1つずつ見られるように、テストモードで外した武器も持っていることにする
-  E.preview = false; E.undo = []; E.drag = null; E.pointers.clear();
+  E.pan = { x: 0, y: 0 }; E.preview = false; E.undo = []; E.drag = null; E.pointers.clear();
   document.body.classList.remove(...E.saved.bodyClass);
   document.body.classList.add('hud-edit');
   // 見本
@@ -181,6 +187,7 @@ function closeHudEditor() {
   const E = hudEditor, S = E.saved;
   if (!E.open) return;
   endHudDrag();
+  E.pan = { x: 0, y: 0 }; applyHudEditPan();
   E.weapon = null;
   equipHudEditArms(S.arms);
   setHudEditCarry(S.carry);
@@ -204,8 +211,9 @@ function closeHudEditor() {
   camera.position.copy(S.cam.pos); camera.quaternion.copy(S.cam.quat); camera.fov = S.cam.fov;
   playerRig.root.position.copy(S.rig.pos); playerRig.root.rotation.y = S.rig.yaw; playerRig.root.visible = S.rig.visible;
   syncHudLayout(layoutState.isLandscape, lastHandedSide);
-  syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, lastHandedSide);
-  if (gameModeState.screen !== 'PLAYING') { ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height); }
+  syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, getHudHand('badge', lastHandedSide));
+  applyHandedSwapButtonPosition();
+  if (gameModeState.screen !== 'PLAYING') { ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height); beginHudLayers(); endHudLayers(); }
   respawnView.band = null;   // 部品の位置が変わったので、機体を入れる範囲を測り直す（15c-respawn-view.js）
   settleHudRings(mech.hp / mech.maxHp, mech.shieldMax > 0 && !mech.isDestroyed ? mech.shield / mech.shieldMax : 0);
   simAccumulator = 0;
@@ -225,13 +233,16 @@ function updateHudEditorFrame(dt) {
   const { w, h } = getViewportSize();
   placeHudEditCamera(w, h);
   syncHudLayout(layoutState.isLandscape, lastHandedSide);
-  syncPilotBadge(true, layoutState.isLandscape, lastHandedSide);
+  syncPilotBadge(true, layoutState.isLandscape, getHudHand('badge', lastHandedSide));
+  applyHandedSwapButtonPosition();
+  if (reticleShift.layered !== hudLayers.on) placeReticleShift();
   updateArmorArcHUD(1, dt);
   updateShieldArcHUD(1, dt);
   updateCurvedReticleHUD(1, true, false, 1, true, false, 1, false, false);
   renderer.render(scene, camera);
   updateCommsGlow(1 / 60);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  beginHudLayers();
   ctx2d.clearRect(0, 0, overlay2d.width, overlay2d.height);
   ctx2d.save();
   ctx2d.scale(dpr, dpr);
@@ -241,6 +252,7 @@ function updateHudEditorFrame(dt) {
   drawHudEditSamples(w, h);
   updateMeleeCue();
   ctx2d.restore();
+  endHudLayers();
   measureHudBoxes(w);
   drawHudBoxes();
   const side = layoutState.isLandscape ? 'landscape' : 'portrait';
@@ -266,7 +278,7 @@ function placeHudEditCamera(w, h) {
 }
 
 function measureHudBoxes(w) {
-  const E = hudEditor;
+  const E = hudEditor, pan = getHudEditPan();
   E.boxes = [];
   for (const p of HUD_PARTS) {
     if (!isHudEditSample(p.key)) continue;
@@ -285,7 +297,7 @@ function measureHudBoxes(w) {
         if (!el || el.style.visibility === 'hidden') continue;
         const r = el.getBoundingClientRect();
         if (!(r.width > 0 && r.height > 0)) continue;
-        x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+        x0 = Math.min(x0, r.left - pan.x); y0 = Math.min(y0, r.top - pan.y); x1 = Math.max(x1, r.right - pan.x); y1 = Math.max(y1, r.bottom - pan.y);
       }
       const k = p.svg ? 1 / getHudPart('gauge').s : 1;   // 自機ゲージの文字は、円と一緒に拡大縮小される
       if (x1 > x0) E.boxes.push({ key: p.key, sx: k * (p.key === 'weapon' && n === 0 ? -1 : getHudSign(p.key)), sy: k, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
@@ -320,8 +332,8 @@ function placeHudEditPanel() {
   const E = hudEditor, { w, h } = getViewportSize(), bs = E.boxes.filter((b) => b.key === E.sel);
   if (bs.length) {
     const c = layoutState.isLandscape
-      ? bs.reduce((a, b) => a + b.x + b.w / 2, 0) / bs.length / w
-      : bs.reduce((a, b) => a + b.y + b.h / 2, 0) / bs.length / h;
+      ? (bs.reduce((a, b) => a + b.x + b.w / 2, 0) / bs.length + E.pan.x) / w
+      : (bs.reduce((a, b) => a + b.y + b.h / 2, 0) / bs.length + E.pan.y) / h;
     if (c > 0.52) E.panelFar = true; else if (c < 0.48) E.panelFar = false;
   }
   hudEditEl('hudEditPanel').classList.toggle('far', E.panelFar);
@@ -345,7 +357,8 @@ function moveHudPart(from, box, dx, dy) {
   setHudPart(hudEditor.sel, { x: from.x + lim(dx, cx, w) * box.sx, y: from.y + lim(dy, cy, h) * box.sy });
 }
 
-function hitHudBox(px, py) {
+function hitHudBox(sx, sy) {
+  const pan = getHudEditPan(), px = sx - pan.x, py = sy - pan.y;
   let best = null, bestScore = Infinity;
   for (const b of hudEditor.boxes) {
     const ex = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.w) / 2), ey = Math.max(6, (HUD_EDIT_TOUCH_MIN - b.h) / 2);
@@ -361,8 +374,9 @@ function endHudDrag() {
   const E = hudEditor;
   if (!E.drag) return;
   const changed = E.drag.moved;
+  clearTimeout(E.drag.timer);
   E.drag = null;
-  hudEditEl('hudEditOverlay').classList.remove('dragging');
+  hudEditEl('hudEditOverlay').classList.remove('dragging', 'panning');
   if (!changed) return;
   commitHudEdit();
   measureHudBoxes(getViewportSize().w);
@@ -374,15 +388,47 @@ function onHudEditDown(e) {
   E.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   try { hudEditEl('hudEditStage').setPointerCapture(e.pointerId); } catch (_) {}
   if (E.pointers.size === 1) {
+    E.before = { sel: E.sel, weapon: E.weapon };
     const b = hitHudBox(e.clientX, e.clientY);
     if (!b) return;
     if (b.key !== E.sel) selectHudPart(b.key);
     E.drag = { box: { ...b }, x: e.clientX, y: e.clientY, from: getHudPart(b.key), moved: false };
   } else if (E.pointers.size === 2) {
-    // 2本指: 選んでいる部品の大きさ
-    const [p, q] = [...E.pointers.values()];
-    E.drag = { pinch: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), from: getHudPart(E.sel), moved: Boolean(E.drag && E.drag.moved) };
+    // 2本指: 開く・閉じると選んでいる部品の大きさ、止めたまま（長押し）か、そろえて動かすと画面ごと移動
+    endHudDrag();
+    const t = getHudEditTwo();
+    E.drag = { two: t, pinch: Math.max(20, t.d), from: getHudPart(E.sel), moved: false, timer: setTimeout(startHudEditPan, HUD_EDIT_HOLD_MS) };
   }
+}
+// 2本の指の間隔 d と真ん中 x, y
+function getHudEditTwo() {
+  const [p, q] = [...hudEditor.pointers.values()];
+  return { d: Math.hypot(p.x - q.x, p.y - q.y), x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+}
+function startHudEditPan() {
+  const E = hudEditor, B = E.before;
+  if (!E.drag || !E.drag.two || E.pointers.size < 2) return;
+  clearTimeout(E.drag.timer);
+  // 先に置いた指が部品に触れて選び直していたら、元の選択に戻す
+  if (B && B.sel !== E.sel) { selectHudPart(B.sel); if (B.weapon) { setHudEditWeapon(B.weapon); updateHudEditorFrame(0); syncHudEditUi(); } }
+  E.drag = { pan: { ...E.pan }, at: getHudEditTwo(), moved: false };
+  hudEditEl('hudEditOverlay').classList.add('panning');
+  triggerHaptic(20);
+}
+// 画面をずらす量。見ているだけのときは、ずらさない本当の位置
+function getHudEditPan() { return hudEditor.preview ? { x: 0, y: 0 } : hudEditor.pan; }
+function applyHudEditPan() {
+  const { x, y } = getHudEditPan(), on = x !== 0 || y !== 0, at = (a, b) => (on ? `${a}px ${b}px` : '');
+  document.body.classList.toggle('hud-edit-panned', on);
+  viewportEl.style.translate = at(x, y);
+  hudEditEl('hudEditOverlay').style.translate = at(-x, -y);
+  hudEditEl('hudEditBoxes').style.translate = at(x, y);
+  hudEditEl('hudEditPanResetBtn').hidden = !(hudEditor.pan.x || hudEditor.pan.y);
+}
+function setHudEditPan(x, y) {
+  const { w, h } = getViewportSize(), lim = (v, size) => Math.round(Math.min(size * HUD_EDIT_PAN_MAX, Math.max(-size * HUD_EDIT_PAN_MAX, v)));
+  hudEditor.pan = { x: lim(x, w), y: lim(y, h) };
+  applyHudEditPan();
 }
 function onHudEditMove(e) {
   const E = hudEditor, p = E.pointers.get(e.pointerId), D = E.drag;
@@ -391,9 +437,16 @@ function onHudEditMove(e) {
   if (!D) return;
   const dx = e.clientX - D.x, dy = e.clientY - D.y;
   let dist = 0;
-  if (D.pinch) { const [a, b] = [...E.pointers.values()]; if (!b) return; dist = Math.hypot(a.x - b.x, a.y - b.y); }
+  if (D.pinch || D.pan) {
+    if (E.pointers.size < 2) return;
+    const t = getHudEditTwo();
+    if (D.pan) { setHudEditPan(D.pan.x + t.x - D.at.x, D.pan.y + t.y - D.at.y); return; }
+    dist = t.d;
+    if (!D.moved && Math.abs(dist - D.pinch) < 6 && Math.hypot(t.x - D.two.x, t.y - D.two.y) >= 10) { startHudEditPan(); return; }
+  }
   if (!D.moved) {
     if (D.pinch ? Math.abs(dist - D.pinch) < 6 : Math.hypot(dx, dy) < 4) return;   // 触れただけでは動かさない
+    clearTimeout(D.timer);
     pushHudUndo();
     D.moved = true;
   }
@@ -405,10 +458,36 @@ function onHudEditMove(e) {
 function onHudEditUp(e) {
   const E = hudEditor;
   if (!E.pointers.delete(e.pointerId)) return;
-  if (E.drag && (E.drag.pinch || E.pointers.size === 0)) endHudDrag();
+  if (E.drag && (E.drag.pinch || E.drag.pan || E.pointers.size === 0)) endHudDrag();
+}
+// 重ね順を変える。前へ・後ろへは、いま重なっている部品のうち次のものを越える（重なっている部品が無ければ、並びの次を越える）
+function moveHudLayer(op) {
+  const E = hudEditor, key = E.sel, L = getHudOrder(), i = L.indexOf(key), mine = E.boxes.filter((b) => b.key === key);
+  const hits = (k) => E.boxes.some((b) => b.key === k && mine.some((a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h));
+  let j = { top: L.length - 1, bottom: 0 }[op];
+  if (op === 'up') { j = L.findIndex((k, n) => n > i && hits(k)); if (j < 0) j = i + 1; }
+  if (op === 'down') { j = i - 1; for (let n = i - 1; n >= 0; n--) if (hits(L[n])) { j = n; break; } }
+  if (j === i || j < 0 || j >= L.length) return;
+  const rest = L.filter((k) => k !== key), z = (k) => getHudPart(k).z, lo = rest[j - 1], hi = rest[j];
+  const want = [...rest.slice(0, j), key, ...rest.slice(j)].join();
+  pushHudUndo();
+  setHudPart(key, { z: getHudBase(key).z });      // 元の値で同じ並びになるなら、変えていないことにする
+  if (getHudOrder().join() !== want) setHudPart(key, { z: lo && hi ? (z(lo) + z(hi)) / 2 : lo ? z(lo) + 1 : z(hi) - 1 });
+  updateHudEditorFrame(0);
+  commitHudEdit();
+}
+// 利き手で左右が入れ替わる部品を、いま出ている側で固定する・固定をやめる
+function toggleHudSwapHand() {
+  const E = hudEditor;
+  if (!canHudSwapHand(E.sel)) return;
+  pushHudUndo();
+  setHudPart(E.sel, { h: getHudPart(E.sel).h ? 0 : lastHandedSide === 'LEFT' ? -1 : 1 });
+  updateHudEditorFrame(0);
+  commitHudEdit();
 }
 function setHudEditPreview(on) {
   hudEditor.preview = on;
+  applyHudEditPan();
   hudEditEl('hudEditOverlay').classList.toggle('preview', on);
 }
 
@@ -420,6 +499,13 @@ function syncHudEditValues() {
   hudEditEl('hudEditScaleVal').textContent = `×${v.s.toFixed(2)}`;
   hudEditEl('hudEditAlphaVal').textContent = `${Math.round(v.a * 100)}%`;
   hudEditEl('hudEditPos').textContent = `x ${v.x}  y ${v.y}`;
+  const order = getHudOrder(), at = order.indexOf(hudEditor.sel);
+  hudEditEl('hudEditLayerVal').textContent = `${at + 1}/${order.length}`;
+  document.querySelectorAll('#hudEditPanel [data-layer]').forEach((b) => { b.disabled = b.dataset.layer === 'top' || b.dataset.layer === 'up' ? at === order.length - 1 : at === 0; });
+  const btn = hudEditEl('hudEditSwapHandBtn'), can = canHudSwapHand(hudEditor.sel);
+  btn.disabled = !can;
+  btn.classList.toggle('on', can && v.h !== 0);
+  btn.textContent = !can ? tx('hudedit.swap_none') : v.h === 0 ? tx('hudedit.swap_on') : v.h < 0 ? tx('hudedit.swap_fix_left') : tx('hudedit.swap_fix_right');
 }
 function syncHudEditUi() {
   const E = hudEditor, land = layoutState.isLandscape, over = hudLayout.over[land ? 'landscape' : 'portrait'];
@@ -452,7 +538,7 @@ function buildHudLayoutExport() {
   for (const [side, label] of sides) {
     const land = side === 'landscape', rows = [];
     for (const p of HUD_PARTS) {
-      const v = getHudPart(p.key, land), b = getHudBase(p.key, land), d = { x: 0, y: 0, s: 1, a: p.a };
+      const v = getHudPart(p.key, land), b = getHudBase(p.key, land), d = { x: 0, y: 0, s: 1, a: p.a, z: HUD_ORDER.indexOf(p.key), h: 0 };
       const diff = Object.keys(d).filter((k) => v[k] !== d[k]);
       if (diff.length) rows.push(`    ${p.key}: { ${diff.map((k) => `${k}: ${v[k]}`).join(', ')} }`);
       if (hudLayout.over[side][p.key]) changes.push(`- ${label} ${hudEditLabel(p.key)}: ` + Object.keys(d).filter((k) => v[k] !== b[k]).map((k) => `${k} ${b[k]} → ${v[k]}`).join(', '));
@@ -473,6 +559,9 @@ function buildHudLayoutExport() {
   on('drawerHudEditBtn', openHudEditor);
   on('hudEditCloseBtn', closeHudEditor);
   on('hudEditPreviewBtn', () => setHudEditPreview(true));
+  on('hudEditPanResetBtn', () => { setHudEditPan(0, 0); placeHudEditPanel(); });
+  on('hudEditSwapHandBtn', toggleHudSwapHand);
+  document.querySelectorAll('#hudEditPanel [data-layer]').forEach((b) => b.addEventListener('click', () => moveHudLayer(b.dataset.layer)));
   on('hudEditHandBtn', () => {
     lastHandedSide = lastHandedSide === 'LEFT' ? 'RIGHT' : 'LEFT';
     resizeViewport();

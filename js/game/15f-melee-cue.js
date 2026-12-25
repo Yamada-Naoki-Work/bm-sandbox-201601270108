@@ -64,7 +64,7 @@ function updateMeleeCue() {
   C.state = q ? q.state : '';
   C.arm = q ? q.arm : null;
   if (!q) { if (C.shown !== '') { C.shown = ''; meleeCueEl.className = 'melee-cue'; C.change.prev = NaN; } return; }
-  const cls = `melee-cue on ${q.state} ${lastHandedSide === 'LEFT' ? 'left' : 'right'}${layoutState.isLandscape ? ' landscape' : ''}`;
+  const cls = `melee-cue on ${q.state} ${getHudHand('mcue', lastHandedSide) === 'LEFT' ? 'left' : 'right'}${layoutState.isLandscape ? ' landscape' : ''}`;
   if (C.shown !== cls) { C.shown = cls; meleeCueEl.className = cls; C.change.prev = NaN; }
   const set = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   const act = q.key === 'PB' ? tx('hud.melee_pb') : tx('hud.melee_bl');

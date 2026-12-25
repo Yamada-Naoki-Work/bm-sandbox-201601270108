@@ -2577,18 +2577,43 @@ body.killcam .reticle-box { visibility: hidden; }
 #hudEditWeapons[hidden] { display: none; }
 .hud-edit-side { flex: 1.2; font-size: 14px; font-weight: 900; color: rgb(var(--c-amber-400)); }
 .hud-edit-pos { flex: 1.8; text-align: right; font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: pre; }
-.hud-edit-axis { display: flex; align-items: center; gap: 8px; height: 32px; font-size: 12px; font-weight: 800; }
+.hud-edit-axis { display: flex; align-items: center; gap: 6px; height: 32px; font-size: 12px; font-weight: 800; }
 .hud-edit-axis span { flex: none; width: 46px; color: rgb(var(--c-slate-300)); }
 .hud-edit-axis input { flex: 1; min-width: 0; height: 30px; }
 .hud-edit-axis b { flex: none; width: 52px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
-.hud-edit-copy { flex: none; border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.4); }
-.hud-edit #viewport > *:not(#threeCanvas):not(#overlay2d):not(#weaponLabelTop):not(#respawnView):not(#mode120TimerBanner):not(#commsHud):not(#mechGauge):not(#meleeCue):not(#reticleBox):not(#actionToast):not(#pilotBadgeDock):not(#hudTopRight):not(.hud-bottom):not(#buildVersionFooter):not(#hudEditOverlay),
+.hud-edit-copy { border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.4); }
+.hud-edit #viewport > *:not(#threeCanvas):not(#overlay2d):not(#weaponLabelTop):not(#respawnView):not(#mode120TimerBanner):not(#commsHud):not(.mech-gauge):not(.hud-layer):not(#meleeCue):not(#reticleBox):not(#actionToast):not(#pilotBadgeDock):not(#hudTopRight):not(.hud-bottom):not(#buildVersionFooter):not(#hudEditOverlay),
 .hud-edit .hint-bar, .hud-edit .hud-collapsible { display: none !important; }
+/* 2本指の長押しで画面ごと動かしているあいだ・動かしたあと: ゲーム画面だけがずれ、枠と操作パネルの層は逆向きに戻して画面に合わせる */
+.hud-edit-panned #viewport { overflow: visible; }
+.hud-edit-overlay.panning .hud-edit-panel { visibility: hidden; }
+.hud-edit-overlay.panning .hud-edit-stage { border: 3px solid rgb(var(--c-amber-400)); }
+.hud-edit-panel > * { flex: none; }
+.hud-edit-axis .viewer-btn { flex: 1; min-width: 0; min-height: 0; height: 32px; padding: 0; font-size: 11px; }
+.hud-edit-hint { flex: none; text-align: center; font-size: 11px; line-height: 14px; color: rgb(var(--c-slate-300)); }
+.hud-edit-copy { flex: 1.4; }
+#hudEditPanResetBtn[hidden] { display: none; }
+
+/* 重ね順を変えたとき（js/07b-hud-layout.js の applyHudLayers）: まとまりの入れ物が重なりの単位にならないようにして、部品を1つの並びにする。
+   透明度・transform・translate・z-index のある入れ物は、中の部品だけを前後に出せないため */
+.hud-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.hud-layer[hidden] { display: none; }
+.hud-swap-slot { display: contents; }
+.hud-layers .hud-swap-slot { display: block; opacity: 0.8; }
+.hud-layers .hud-bottom { z-index: auto; opacity: unset; }
+.hud-layers .hint-bar { z-index: 15; opacity: 0.8; }
+.hud-layers .hud-top-right, .hud-layers .respawn-view { z-index: auto; }
+.hud-layers .hud-top-right .tuning-drawer { z-index: 36; }
+.hud-layers .reticle-box { z-index: auto; transform: none; margin: -48px 0 0 -48px; }
 .hud-edit .mode120-timer-banner { display: flex; }
 .hud-edit .low-boost-alert { opacity: 0.8; }
 .hud-edit .respawn-view { display: none; }
 .hud-edit.hud-edit-respawn .respawn-view { display: block; }
 @media (orientation: landscape) {
   .hud-edit-panel, .hud-edit-panel.far { top: 0; bottom: 0; left: auto; right: 0; width: 310px; overflow-y: auto; justify-content: center; justify-content: safe center; padding: 8px calc(10px + env(safe-area-inset-right, 0px)) 8px 10px; }
+  .hud-edit-panel { gap: 5px; }
+  .hud-edit-panel .hud-edit-axis { height: 28px; }
+  .hud-edit-panel .hud-edit-axis .viewer-btn { height: 28px; }
+  .hud-edit-panel .viewer-row .viewer-btn { min-height: 34px; }
   .hud-edit-panel.far { left: 0; right: auto; padding: 8px 10px 8px calc(10px + env(safe-area-inset-left, 0px)); }
 }

@@ -1061,6 +1061,18 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.preview | 👁 見る | 👁 View |
 | hudedit.size | 大きさ | Size |
 | hudedit.alpha | 濃さ | Opacity |
+| hudedit.layer | 重ね順 | Layer |
+| hudedit.layer_bottom | 最背面 | Bottom |
+| hudedit.layer_down | 後ろへ | Down |
+| hudedit.layer_up | 前へ | Up |
+| hudedit.layer_top | 最前面 | Top |
+| hudedit.swap_hand | 左右 | Hand |
+| hudedit.swap_on | 利き手で入れ替える | Switches with hand |
+| hudedit.swap_fix_right | 入れ替えない（右手の位置） | Fixed (right-hand side) |
+| hudedit.swap_fix_left | 入れ替えない（左手の位置） | Fixed (left-hand side) |
+| hudedit.swap_none | もともと入れ替わらない部品 | Never switches |
+| hudedit.pan_reset | 画面の位置を戻す | Reset view |
+| hudedit.pan_hint | 2本指で長押し → そのまま動かすと、画面ごと移動 | Hold two fingers, then drag to move the whole view |
 | hudedit.reset | この部品を元に | Reset part |
 | hudedit.reset_all | 全部を元に | Reset all |
 | hudedit.copy | 📋 値をコピー | 📋 Copy values |
