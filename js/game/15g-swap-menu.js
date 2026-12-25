@@ -20,7 +20,7 @@ const SWAP_ALPHA_USED = 0.45;        // 使っている武器（選べない）�
 const SWAP_LABEL_X = 0.62;           // 中心から名前までの距離（円の半径に対する割合。画面の端に当たれば内側へ寄る）
 
 // k: 開いている度合い（0〜1、時間）、e: なめらかにした値、cx, cy: 並べる中心（px）、on: 機体が映っている、boxes: 描いた名前
-const swapView = { k: 0, e: 0, focus: false, cx: 0, cy: 0, on: false, picks: {}, boxes: [], specs: {} };
+const swapView = { k: 0, e: 0, focus: false, cx: 0, cy: 0, on: false, picks: {}, boxes: [], rules: [], specs: {} };
 const _swM = new THREE.Matrix4(), _swV = new THREE.Vector3();
 
 function isSwapMenuShown() { return swapView.k > 0; }
@@ -64,14 +64,14 @@ function getSwapAnchor(spec, slot, out) {
 
 function drawSwapMenu(cssW, cssH) {
   const S = swapView;
-  S.boxes.length = 0;
+  S.boxes.length = S.rules.length = 0;
   if (S.k <= 0) return;
   const ctx = openWeaponLabelTop(), e = S.e, radius = getRadialRadius(), specs = getRadialSpecs(), pick = radialState.highlightedSlot, rows = [];
   for (const hour of Object.keys(specs)) {
     const spec = specs[hour], used = isRadialSpecEquipped(spec), picked = Number(hour) === Number(pick) && pick !== null, dir = spec.arm === 'LEFT' ? -1 : 1;
     const slot = spec.slot || WEAPONS[spec.weapon].mount, home = weaponLabels.home[`${dir}${spec.weapon}${slot}`];
     const p = S.picks[hour] = (S.picks[hour] || 0) + ((picked ? 1 : 0) - (S.picks[hour] || 0)) * 0.4;      // 選んだ瞬間の動き
-    const rad = (spec.angleDeg * Math.PI) / 180, r = { key: spec.weapon, dir, slot, used, picked, p, tag: used ? `・${tx('swap.used')}` : '' };
+    const rad = (spec.angleDeg * Math.PI) / 180, r = { key: spec.weapon, dir, slot, back: slot === 'shoulder', used, picked, p, tag: used ? `・${tx('swap.used')}` : '' };
     const size = SWAP_LABEL_S * (1 + (SWAP_LABEL_PICK - 1) * p);
     measureWeaponLabel(ctx, r, S.cx + Math.sin(rad) * radius * SWAP_LABEL_X, size, cssW);
     r.y = S.cy - Math.cos(rad) * radius;
@@ -88,6 +88,11 @@ function drawSwapMenu(cssW, cssH) {
     r.S = from.S + (size - from.S) * e; r.alpha = from.alpha + (to - from.alpha) * (home ? e : e * e);
     r.x0 = dir > 0 ? r.x : r.x - r.w;
     rows.push(r);
+  }
+  // 腕の武器と背中の武器のあいだに、ごく細い罫線（15e の drawWeaponRule）
+  for (const dir of [-1, 1]) {
+    const R = rows.filter((r) => r.dir === dir).sort((a, b) => a.y - b.y), i = R.findIndex((r, n) => isWeaponRuleAt(R, n));
+    if (i > 0) drawWeaponRule(ctx, R, R[i - 1].y + WEAPON_LABEL_H * R[i - 1].S, R[i].y - 11 * R[i].S, HUD_ALPHA_MAX * e * e, e, S.rules);
   }
   // 選んでいる武器はいちばん手前
   for (const r of rows.sort((a, b) => a.p - b.p)) {

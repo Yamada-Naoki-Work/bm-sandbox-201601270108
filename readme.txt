@@ -1,3 +1,6 @@
+Ver.1.02.00438.20261225_15-00-05
+- A hairline now separates arm weapons from back-mounted weapons wherever all weapon names are listed: on sortie and redeploy, in the SWAP menu, and in the list shown when you lock on to an enemy Messiah.
+
 Ver.1.02.00437.20261225_14-36-11
 - Side vault: while in cover, flick left/right toward the cover beside you to leap over it and keep sliding. Flicks along the cover are still ordinary slides. Smoke 138 added.
 

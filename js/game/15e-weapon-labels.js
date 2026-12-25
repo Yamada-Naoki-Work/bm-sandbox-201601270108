@@ -5,6 +5,7 @@
 //  - 出撃・再出撃のときは、使っていない武器（腕に付けたまま・背中に畳んでいる）も含めて、機体に付いている全部を WEAPON_LABEL_DEPLOY 秒だけ上限の濃さで出す
 //  - 武器の側（左・右）の外へ出す。ふだんの2つは機体の上下の中央の近くで、画面の外側の武器は中心線より少し上、内側（照準の側）の武器は少し下。ほかの HUD と重なってもよい（避けない）
 //    全部を出しているあいだは、縦に重ならないよう並べる
+//  - 腕の武器と背中（肩）の武器のあいだには、ごく細い罫線を引く（自機・相手・武器換装メニュー）。背中の武器はいつも腕の武器より上にまとめる
 //  - 全部を出しているあいだは、ほかの HUD を避けず、専用のキャンバス #weaponLabelTop で全部の HUD の手前に描く
 //  - HUDエディタでは、選んだ武器を1つだけ・全部・使っている武器だけ、の見本を出す（hudEditor.weapon）。相手の分も、照準の位置に相手がいるつもりの見本を出す
 //    相手の分の位置・大きさ・濃さは「敵の武器の名前」（foe_wname）
@@ -23,6 +24,8 @@ const WEAPON_LABEL_OUT = 34;                 // 機体の横幅の端から、�
 const WEAPON_LABEL_RISE = 18;                // 武器から名前の線までの高さ（px）
 const WEAPON_LABEL_H = 22;                   // 線から下の、名前の高さ（px）
 const WEAPON_LABEL_SPLIT = 20;               // ふだんの2つを、機体の中心線から上下にずらす量（名前の真ん中まで、px）
+const WEAPON_LABEL_RULE = 0.75;              // 腕と背中を分ける罫線の太さ（px）
+const WEAPON_LABEL_RULE_GAP = 9;             // 罫線の所で、名前どうしの間に足す隙間（px）
 const WEAPON_LABEL_LEG = 8;                  // 名前の手前の、水平な線の長さ（px）
 const WEAPON_LABEL_EDGE = 6;                 // 画面の端との間（px）
 const WEAPON_LABEL_FOE_INFO = 10;            // 相手の名前とエンブレムがある側で、列の上端を機体の中心からどれだけ上までにするか（px）
@@ -30,9 +33,9 @@ const WEAPON_LABEL_KILL_OUT = 14;            // 撃破者カメラで、武器�
 const WEAPON_LABEL_FOLLOW = 12;              // 武器の揺れに、名前の高さが付いていく速さ（1/秒）
 
 // all: 全部を出す残り秒数。items: 側（-1・1）＋武器のキーごとの { k 出ている度合い, hot 濃さ, changed 残り秒数, rel 機体から見た高さ }
-const weaponLabels = { all: 0, dead: false, time: 0, items: {}, boxes: [], home: {}, equipped: '' };
+const weaponLabels = { all: 0, dead: false, time: 0, items: {}, boxes: [], rules: [], ruleOf: {}, home: {}, equipped: '' };
 // 相手の分。unit: 出している相手、all: 残り秒数、kill: 撃破者カメラで映している
-const weaponLabelsFoe = { unit: null, all: 0, kill: false, items: {}, boxes: [] };
+const weaponLabelsFoe = { unit: null, all: 0, kill: false, items: {}, boxes: [], rules: [] };
 const weaponLabelTop = document.getElementById('weaponLabelTop'), ctxLabelTop = weaponLabelTop.getContext('2d');
 const _wl = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3() };
 
@@ -103,7 +106,7 @@ function drawWeaponLabels(ctx, cssW, cssH) {
 // 相手のメサイアの全部の武器。機体の左右に、武器の高さを中心にして縦に並べる
 function drawFoeWeaponLabels(cssW, cssH, dt) {
   const F = weaponLabelsFoe, kill = isRespawnScreenShown() && respawnView.killer && respawnView.killer.mech ? respawnView.killer : null;
-  F.boxes.length = 0;
+  F.boxes.length = F.rules.length = 0;
   if (kill ? !F.kill || F.unit !== kill : F.kill) { F.items = {}; F.unit = kill; F.all = 0; }      // カメラが切り替わる所では、すぐに入れ替える
   F.kill = Boolean(kill);
   F.all = Math.max(0, F.all - dt);
@@ -119,7 +122,7 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
     it.k += THREE.MathUtils.clamp((on ? 1 : 0) - it.k, -step, step);
     if (it.k <= 0) continue;
     shown = true;
-    const dir = w.side * face, r = { it, key: w.key, dir };
+    const dir = w.side * face, r = { it, key: w.key, dir, back: w.slot === 'shoulder' };
     if (sample) {      // 見本: 取り付け位置（腕の上面・下面・肩）ごとに、相手のまわりの決まった場所
       const at = { upper: [18, -3], lower: [20, 8] }[w.slot] || [9, -18];
       r.ax = mx + dir * at[0]; r.ay = my + at[1];
@@ -140,9 +143,10 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
     const R = rows[dir];
     if (!R.length) continue;
     const out = Math.max(body, ...R.map((r) => dir * (r.ax - mx) + (kill ? WEAPON_LABEL_KILL_OUT : 0)));      // 大きく映るときは、いちばん外の武器よりさらに外へ
-    R.sort((a, b) => b.it.ord - a.it.ord);
+    R.sort((a, b) => a.back - b.back || b.it.ord - a.it.ord);
     let lim = Infinity, off = 0;
-    for (const r of R) {
+    for (const [i, r] of R.entries()) {
+      if (isWeaponRuleAt(R, i)) lim -= WEAPON_LABEL_RULE_GAP * S;
       measureWeaponLabel(ctx, r, mx + dir * (out + WEAPON_LABEL_OUT + layout.x), S, cssW);
       if (dir > 0 && panel && panel.width > 0) { r.x = Math.min(r.x, panel.left - 8 - r.w); r.x0 = r.x; }
       const y = r.ay - WEAPON_LABEL_RISE;
@@ -155,11 +159,12 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
     off += layout.y;
     for (const q of keep) if (R.some((r) => r.x0 < q.right && r.x0 + r.w > q.left) && top + off < q.bottom + 6 && bottom + off > q.top) off = q.bottom + 6 - top;
     off = Math.max(WEAPON_LABEL_EDGE - top, Math.min(off, cssH - WEAPON_LABEL_EDGE - bottom));
-    for (const r of R) {
+    for (const [i, r] of R.entries()) {
       const rel = r.y + off - my;
       r.it.rel = r.it.rel === null || sample ? rel : r.it.rel + (rel - r.it.rel) * (1 - Math.exp(-WEAPON_LABEL_FOLLOW * dt));
       r.y = my + r.it.rel;
       drawWeaponLabel(ctx, r, S, layout.a * r.it.k, F.boxes);
+      if (isWeaponRuleAt(R, i)) drawWeaponRule(ctx, R, r.y + H, R[i - 1].y - 11 * S, layout.a * Math.min(r.it.k, R[i - 1].it.k), 1, F.rules);
     }
   }
 }
@@ -167,11 +172,11 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
 function drawOwnWeaponLabels(ctx, cssW, cssH) {
   const L = weaponLabels, now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - L.time) / 1000)), editing = hudEditor.open;
   L.time = now;
-  L.boxes.length = 0;
+  L.boxes.length = L.rules.length = 0;
   L.home = {};
   if (L.dead && !mech.isDestroyed) showAllWeaponLabels(HUD_BOOT.names[0]);      // 再出撃した（線が伸び始めるまで待つ分だけ長く。15h-hud-boot.js）
   L.dead = mech.isDestroyed;
-  if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.equipped = ''; return; }
+  if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.ruleOf = {}; L.equipped = ''; return; }
   const all = editing ? hudEditor.weapon === 'ALL' : L.all > 0;
   if (!editing) L.all = Math.max(0, L.all - dt);
   const hidden = editing ? isHudEditSample('foe_wname') : weaponLabelsFoe.all > 0;      // 相手の武器を出しているあいだは隠す（重なって読めなくなるため）
@@ -194,7 +199,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
     const p = w.at.project(camera);
     if (p.z >= 1) continue;
     const dir = w.side * face;
-    rows[dir].push({ it, on: to > 0, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, ax: px(p), ay: py(p) });
+    rows[dir].push({ it, on: to > 0, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, back: w.slot === 'shoulder', ax: px(p), ay: py(p) });
   }
   for (const key of Object.keys(L.items)) if (!seen.has(key)) delete L.items[key];      // 腕から外した武器
   L.equipped = 'on';
@@ -206,10 +211,11 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   for (const dir of [-1, 1]) {
     const x = mx + dir * (body + WEAPON_LABEL_OUT + layout.x), R = rows[dir];
     for (const r of R) measureWeaponLabel(ctx, r, x, S, cssW);
-    R.sort((a, b) => b.ay - a.ay);
+    R.sort((a, b) => a.back - b.back || b.ay - a.ay);
     let lim = cssH - H;
     for (const [i, r] of R.entries()) {
       let y;
+      if (all && isWeaponRuleAt(R, i)) lim -= WEAPON_LABEL_RULE_GAP * S;
       if (all) y = Math.min(r.ay - WEAPON_LABEL_RISE + layout.y, lim);
       else if (!r.on && r.it.rel !== null) y = my + r.it.rel;      // 消えていく名前は、その場のまま
       else y = my + (dir === outer ? -1 : 1) * WEAPON_LABEL_SPLIT * S - (H - top) / 2 + layout.y;
@@ -220,7 +226,29 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
       if (isSwapMenuShown()) L.home[r.id] = { x: r.x, y: r.y, S, alpha, dir };      // 武器換装メニュー（15g）が、ここから滑らせて描く
       else drawWeaponLabel(ctx, r, S, alpha, L.boxes, { grow: getHudBootGrow(i) });
     }
+    // 腕と背中を分ける罫線。全部を出し終わるときは、名前が動いても、その場のまま消える
+    const Q = L.ruleOf[dir] || (L.ruleOf[dir] = { k: 0, y: 0 }), at = all ? R.findIndex((r, i) => isWeaponRuleAt(R, i)) : -1, step = editing ? 1 : dt / WEAPON_LABEL_FADE;
+    if (at > 0) Q.y = (R[at].y + H + R[at - 1].y - 11 * S) / 2 - my;
+    Q.k = at > 0 ? Math.min(R[at].it.k, R[at - 1].it.k) : Math.max(0, Q.k - step);
+    if (Q.k > 0 && R.length && !isSwapMenuShown()) drawWeaponRule(ctx, R, my + Q.y, my + Q.y, HUD_ALPHA_MAX * Q.k, at > 0 ? getHudBootGrow(at) : 1, L.rules);
   }
+}
+
+// 並び R（隣り合う順）の i 番目と、その前とのあいだが、腕と背中の境目か
+function isWeaponRuleAt(R, i) { return i > 0 && R[i].back !== R[i - 1].back; }
+// 腕と背中を分ける、ごく細い罫線。名前の列と同じ幅で、y0 と y1 のまん中に引く。grow: 機体の側から伸びる途中（0〜1）
+function drawWeaponRule(ctx, R, y0, y1, alpha, grow, rules) {
+  const dir = R[0].dir, a = dir > 0 ? Math.min(...R.map((r) => r.x)) : Math.max(...R.map((r) => r.x)), b = dir > 0 ? Math.max(...R.map((r) => r.x0 + r.w)) : Math.min(...R.map((r) => r.x0));
+  const y = (y0 + y1) / 2, end = a + (b - a) * grow;
+  if (grow <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = hudAlpha(alpha);
+  for (const [color, lw] of [[bmRgba('slate-950', 0.6), WEAPON_LABEL_RULE + 1.5], [bmCss('sky-200'), WEAPON_LABEL_RULE]]) {
+    ctx.strokeStyle = color; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.moveTo(a, y); ctx.lineTo(end, y); ctx.stroke();
+  }
+  ctx.restore();
+  rules.push({ dir, x: Math.min(a, end), w: Math.abs(end - a), y, alpha: hudAlpha(alpha) });
 }
 
 // 名前は「型番 名前」の空白で2行に分ける
