@@ -199,13 +199,14 @@ function addTokyoOccluder(parts, mats) {
 
 // ---------------------------------------------------------------- 敷地とビル
 // ---------------------------------------------------------------- 遠くほど粗く描く（見た目だけ。当たり判定には関係しない）
-const TOKYO_LOD = { building: 130, rubble: 150, tree: 110, pole: 170, wire: 150, chunk: 123 };   // 切り替える距離（m。カメラから、その物・区画の中心まで）と、区画の大きさ
+const TOKYO_LOD = { detail: 70, building: 130, rubble: 150, tree: 110, pole: 170, wire: 150, chunk: 123 };   // 切り替える距離（m。カメラから、その物・区画の中心まで）と、区画の大きさ
 // 近く用と遠く用の網を、距離で切り替わる 1 つにまとめる（three.js の LOD）。far = null なら、遠くでは描かない
-function addTokyoLod(near, far, dist) {
+// detail = いちばん近く用（detailDist より近いときだけ。無ければ 2 段）
+function addTokyoLod(near, far, dist, detail = null, detailDist = 0) {
   near.geometry.computeBoundingSphere();
   const lod = new THREE.LOD(), c = near.geometry.boundingSphere.center.clone().add(near.position);
   lod.position.copy(c);
-  for (const [m, d] of [[near, 0], [far || new THREE.Object3D(), dist]]) { m.position.sub(c); lod.addLevel(m, d); }
+  for (const [m, d] of (detail ? [[detail, 0], [near, detailDist]] : [[near, 0]]).concat([[far || new THREE.Object3D(), dist]])) { m.position.sub(c); lod.addLevel(m, d); }
   arenaGroup.add(lod);
   return lod;
 }
@@ -274,6 +275,10 @@ function getTokyoLots() {
   TOKYO_RUBBLE = TOKYO_RUBBLE_FIXED.concat(out.filter((l) => l.kind === 'broken').map((l) => { const w = Math.abs(l.x0) < Math.abs(l.x1); return [w ? l.x0 - 0.5 : l.x1 + 0.5, (l.z0 + l.z1) / 2, 7.5, 2.6, 80]; }));
   return (tokyoLots = out);
 }
+// 窓の立体化（いちばん近く用の網だけ）: 模様の 1 枠（64px）の中の、窓（枠ごと）の位置 [x, y, 幅, 高さ]。外壁の種類ごと（02f-tokyo-look.js の createTokyoAtlasSet の pane と合わせる）
+const TOKYO_WINDOW_PX = [() => [10, 10, 44, 38], () => [1, 8, 62, 40], (col) => (col % 2 === 0 ? [7, 13, 34, 34] : [18, 6, 40, 48])];
+const TOKYO_WINDOW_DEPTH = 0.16, TOKYO_WINDOW_FLOORS = 8;   // 窓を引っ込める深さ（m）・立体にするのはこの階まで（高層の上の階は平らなまま）
+let tokyoFacadeDetail = false;                              // true のあいだ、addTokyoFacade は窓を 1 つずつ立体で作る
 // 面 1 枚に外壁の模様を貼る。a→b は面の下の辺（外から見て左→右）、f0〜f1 は階
 function addTokyoFacade(M, ax, az, bx, bz, f0, f1, n, cell, tint, id, shade = 1, wide = false) {
   const N = TOKYO_FACADE_FLOORS;
@@ -282,7 +287,26 @@ function addTokyoFacade(M, ax, az, bx, bz, f0, f1, n, cell, tint, id, shade = 1,
   for (let b = 0; b < bays;) {
     const sb = b || wide ? 0 : Math.floor(tokyoRnd(id, 15) * 5), m = Math.min(8 - sb, bays - b), t0 = b / bays, t1 = (b + m) / bays;
     const p = (t, y) => [ax + (bx - ax) * t, y, az + (bz - az) * t], y0 = f0 * TOKYO_FLOOR, y1 = f1 * TOKYO_FLOOR;
-    M.quad([p(t0, y0), p(t1, y0), p(t1, y1), p(t0, y1)], n, tokyoAtlasUV(ox + sb * 64, oy + (N - sf - (f1 - f0)) * 64, m * 64, (f1 - f0) * 64), tint, shade);
+    if (tokyoFacadeDetail && cell < 3 && f0 < TOKYO_WINDOW_FLOORS) {
+      // 窓を 1 つずつ: まわりの壁 4 枚・引っ込めた窓・奥行きの 4 面・水切り
+      const F = TOKYO_FLOOR, D = TOKYO_WINDOW_DEPTH, T = [(bx - ax) / len, 0, (bz - az) / len], bX = ox + sb * 64, bY = oy + (N - sf - (f1 - f0)) * 64, e = 0.6, cw = len / bays;
+      const sh = (y) => (shade.length ? shade[0] + (shade[1] - shade[0]) * (y - y0) / (y1 - y0) : shade);
+      for (let f = f0; f < f1; f++) for (let j = 0; j < m; j++) {
+        const X = bX + j * 64, Y = bY + (f1 - 1 - f) * 64, [wx, wy, ww, wh] = TOKYO_WINDOW_PX[cell](sb + j), u0 = wx / 64, u1 = (wx + ww) / 64, v0 = wy / 64, v1 = (wy + wh) / 64;
+        const P = (u, v, off = 0) => { const t = (b + j + u) / bays; return [ax + (bx - ax) * t - n[0] * off, (f + 1 - v) * F, az + (bz - az) * t - n[2] * off]; };
+        const UV = (u, v) => [Math.min(bX + m * 64 - e, Math.max(bX + e, X + u * 64)) / 1024, 1 - Math.min(bY + (f1 - f0) * 64 - e, Math.max(bY + e, Y + v * 64)) / 1024];
+        const Q = (a, c, g, h, off = 0) => M.quad([P(a, h, off), P(c, h, off), P(c, g, off), P(a, g, off)], n, [UV(a, h), UV(c, h), UV(c, g), UV(a, g)], tint, [sh((f + 1 - h) * F), sh((f + 1 - g) * F)]);
+        Q(0, u0, 0, 1); Q(u1, 1, 0, 1); Q(u0, u1, 0, v0); Q(u0, u1, v1, 1); Q(u0, u1, v0, v1, D);
+        const k = sh((f + 0.5) * F), FR = 0x8a8c8c;
+        M.quad([P(u0, v1), P(u0, v1, D), P(u0, v0, D), P(u0, v0)], T, null, FR, k * 0.7);
+        M.quad([P(u1, v1, D), P(u1, v1), P(u1, v0), P(u1, v0, D)], [-T[0], 0, -T[2]], null, FR, k * 0.7);
+        M.quad([P(u0, v0, D), P(u1, v0, D), P(u1, v0), P(u0, v0)], [0, -1, 0], null, FR, k * 0.5);
+        M.quad([P(u0, v1), P(u1, v1), P(u1, v1, D), P(u0, v1, D)], [0, 1, 0], null, FR, k * 0.95);
+        // 水切り（窓の下に少し出る）
+        const c0 = P((u0 + u1) / 2, v1, -0.04), sw = (u1 - u0) * cw + 0.12;
+        M.boxC(c0[0], c0[1] - 0.03, c0[2], n[0] ? 0.08 : sw, 0.06, n[0] ? sw : 0.08, 0xaaa8a0, null, null, null, n[2] > 0 ? TK_NZ : n[2] < 0 ? TK_PZ : n[0] > 0 ? TK_NX : TK_PX);
+      }
+    } else M.quad([p(t0, y0), p(t1, y0), p(t1, y1), p(t0, y1)], n, tokyoAtlasUV(ox + sb * 64, oy + (N - sf - (f1 - f0)) * 64, m * 64, (f1 - f0) * 64), tint, shade);
     b += m;
   }
 }
@@ -361,12 +385,12 @@ function addTokyoBuilding(lot, mats) {
   const { x0, x1, z0, z1, floors, id } = lot, h = floors * TOKYO_FLOOR, tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)], tall = floors >= 10, cell = tall ? 1 + id % 2 : Math.floor(tokyoRnd(id, 18) * 3), faces = tokyoFaces(lot);
   // 塔屋（階段室）。屋上のさらに上に乗れる
   const pent = floors >= 3 && tokyoRnd(id, 46) < 0.4 ? [x0 + 3 + tokyoRnd(id, 47) * (x1 - x0 - 9), z0 + 2.5 + tokyoRnd(id, 48) * Math.max(0, z1 - z0 - 9)] : null;
-  // 形を作る。far = 遠く用（外壁・屋上の面・看板の板・塔屋だけ。庇・柱型・笠木・室外機などを省く）
-  const shape = (far) => {
+  // 形を作る。far = 遠く用（外壁・屋上の面・看板の板・塔屋だけ。庇・柱型・笠木・室外機などを省く）。detail = いちばん近く用（道路側の窓を立体にする）
+  const shape = (far, detail = false) => {
     const M = new TokyoMesher(TOKYO_FLAT_UV);
     faces.forEach((f, s) => {
       const [ax, az, bx, bz, n, street] = f;
-      if (street) { addTokyoShopfront(M, f, id * 4 + s, tint); if (floors > 1) addTokyoFacade(M, ax, az, bx, bz, 1, floors, n, cell, tint, id * 4 + s, [0.9, 1]); }
+      if (street) { addTokyoShopfront(M, f, id * 4 + s, tint); tokyoFacadeDetail = detail; if (floors > 1) addTokyoFacade(M, ax, az, bx, bz, 1, floors, n, cell, tint, id * 4 + s, [0.9, 1]); tokyoFacadeDetail = false; }
       else {   // 隣と接する壁は窓が無い。高層は隣より上に窓がある
         const top = tall ? 7 : floors;
         addTokyoFacade(M, ax, az, bx, bz, 0, top, n, 3, tint, id * 4 + s, [0.6, 0.74]);
@@ -386,7 +410,7 @@ function addTokyoBuilding(lot, mats) {
   if (pent) parts.push(addTokyoCollider(pent[0], pent[0] + 4.5, h, h + 2.6, pent[1], pent[1] + 4));
   const mat = mats.B.clone();
   // 影は焼き込み（02f-tokyo-look.js の bakeTokyoShadows。当たり判定の箱から計算する）。遠くでは細部の無い網に切り替える
-  addTokyoLod(shape(false).mesh(mat, false), shape(true).mesh(mat, false), TOKYO_LOD.building);
+  addTokyoLod(shape(false).mesh(mat, false), shape(true).mesh(mat, false), TOKYO_LOD.building, shape(false, true).mesh(mat, false), TOKYO_LOD.detail);
   addTokyoOccluder(parts, [mat]);
   return mat;
 }

@@ -1,3 +1,8 @@
+Ver.1.02.00459.20261226_02-22-53
+- Tokyo map: windows of nearby buildings are now real geometry (trial).
+  - Within 70 m, street-facing windows on floors 2-8 are recessed 0.16 m with reveals and a sill instead of a flat picture. Buildings now switch between three meshes (3D windows under 70 m, normal under 130 m, light beyond).
+  - Map triangles per frame: 50k-64k (was 38k-59k; limit 150k). Collision unchanged.
+
 Ver.1.02.00458.20261226_02-17-41
 - Voice: if loading the voice file stalls (weak signal, returning from the background), the game now gives up after 20 seconds and loads it again. Before, a stalled load was never retried and the voice stayed silent until the page was reloaded.
 - Voice button: also shows Loading / Failed. Turning it ON plays one short line so you can check that it works.
