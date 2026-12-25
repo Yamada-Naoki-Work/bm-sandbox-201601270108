@@ -1,3 +1,6 @@
+Ver.1.02.00445.20261225_17-49-46
+- A reload bar now sits right under the name of each weapon in use. It fills in red while reloading and turns green when the weapon can fire, matching the arcs around the reticle.
+
 Ver.1.02.00444.20261225_17-48-06
 - When you lock on to an enemy Messiah, only the two weapons it is currently using are named. The full list still appears on the KILLED BY camera.
 

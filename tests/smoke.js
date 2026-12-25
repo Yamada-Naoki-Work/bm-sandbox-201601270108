@@ -6682,6 +6682,28 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 141. 武器の名前の直下の、リロードの棒（15e の drawWeaponLoad） ---
+  if (want('141')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, L = weaponLabels, bar = (arm) => { const b = L.bars.find((q) => q.arm === arm); return b && { r: +b.ratio.toFixed(2), ready: b.ready, a: +b.alpha.toFixed(2), key: b.key }; };
+      renderer.render = () => {}; startMode('TEST', { seed: 5 }); enemyAttackEnabled = false; autoFire = false; __step(20);
+      const under = () => L.bars.length === 2 && L.bars.every((b) => { const q = L.boxes.find((x) => x.key === b.key && Math.abs(x.x - b.x) < 2 && b.y >= x.y + x.h && b.y - x.y - x.h < 5); return q && Math.abs(q.w - b.w) < 1; });
+      const apart = () => L.bars.every((b) => L.boxes.every((q) => q.x >= b.x + b.w || b.x >= q.x + q.w || q.y >= b.y + b.h || b.y >= q.y + q.h));
+      out.all = [under(), apart(), L.boxes.length > 2]; __step(160); out.idle = [under(), bar('LEFT'), bar('RIGHT')];
+      const st = mech.lock.right, T = WEAPONS[equippedArms.RIGHT].reloadTime; st.reloadTimer = T * 0.6; __step(1); out.half = bar('RIGHT'); out.other = bar('LEFT');
+      const seen = []; for (let i = 0; i < 400 && st.reloadTimer > 0; i++) { seen.push(L.bars.find((q) => q.arm === 'RIGHT').ratio); __step(1); }
+      out.rise = seen.every((v, i) => !i || v >= seen[i - 1]) && seen.length > 10; __step(40); out.done = bar('RIGHT');
+      setRadialMenuOpen(true); __step(20); out.menu = L.bars.length; setRadialMenuOpen(false); __step(20);
+      destroyPlayerMech(); __step(3); out.dead = L.bars.length;
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('リロードの棒: 使っている左右の武器の名前の直下に、名前と同じ幅で出る。全部を並べているときも、ほかの名前に重ならない', !r.err && r.all.join() === 'true,true,true' && r.idle[0], r);
+    check('リロードの棒: リロード中だけ濃く、0 から満ちていき、撃てるようになると満タンでふだんの濃さに戻る', !r.err && r.half.r > 0.38 && r.half.r < 0.46 && !r.half.ready && r.half.a === 0.8 && r.other.r === 1 && r.other.a === 0.4 && r.rise && r.done.r === 1 && r.done.ready && r.done.a === 0.4, r);
+    check('リロードの棒: 換装メニュー中・撃破中は出ない。ページ例外なし', !r.err && r.menu === 0 && r.dead === 0 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
