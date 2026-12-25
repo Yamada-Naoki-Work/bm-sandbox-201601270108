@@ -72,7 +72,6 @@
   --c-orange-400: 251, 146, 60;    /* #fb923c */
   --c-orange-500: 249, 115, 22;    /* #f97316 */
   --c-orange-900: 124, 45, 18;     /* #7c2d12 */
-  --c-idol-orange: 255, 120, 0;    /* #ff7800 I.D.O.L. の台詞。タイトルロゴより濃く鮮やかなオレンジ */
   /* amber */
   --c-amber-50:  255, 251, 235;   /* #fffbeb */
   --c-amber-100: 254, 243, 199;   /* #fef3c7 */
@@ -1816,10 +1815,8 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-/* I.D.O.L. の台詞は濃く鮮やかなオレンジ、人間は白（16-app-ui.js の showComms） */
-.comms-hud.idol { color: rgb(var(--c-idol-orange)); -webkit-text-stroke: 0.3px currentColor; --comms-tint: 0 0 5px rgba(var(--c-idol-orange), 0.55); }   /* 細い線は背景と混ざって色が鈍るので、わずかに太くし、同じ色の光を足す */
-/* 広い色域（P3）の画面では、sRGB の上限を超える鮮やかさで出す */
-@media (color-gamut: p3) { @supports (color: color(display-p3 1 0.45 0)) { .comms-hud.idol { color: color(display-p3 1 0.45 0); } } }
+/* I.D.O.L. の台詞は黄色（近接攻撃をタップで出せるときの色と同じ yellow-300）、人間は白（16-app-ui.js の showComms） */
+.comms-hud.idol { color: rgb(var(--c-yellow-300)); -webkit-text-stroke: 0.3px currentColor; --comms-tint: 0 0 5px rgba(var(--c-yellow-300), 0.4); }   /* 細い線は背景と混ざって色が鈍るので、わずかに太くし、同じ色の光を足す */
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
@@ -3888,7 +3885,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00412.20261225_10-28-14</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00413.20261225_10-47-36</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -47283,7 +47280,7 @@ if (audioToggleBtn) {
 // 通話テキストHUD（文言は docs/texts.md の call.* ）。表示時間はシミュレーション時間で数える
 const commsState = { remaining: 0, prio: 0, wait: 0 };   // prio: 出ている通話の優先度（16j-idol-calls.js）。wait: 着信音のあいだ、文字を待たせる残り（秒。16q-comms-ring.js）
 // speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
-// callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
+// callname.idol・callname.idol_* は I.D.O.L.（黄色）、それ以外は人間（白）。ルビは js/03b-ruby.js
 // 話者のカテゴリ（名前の上の小さな文字）: 敵は SPEAKER_ENEMY_KEYS に足すか callname.enemy_* の形のキーにする。
 // 同じ人が敵味方を行き来する場面では、showComms の最後の引数 cat（'enemy'・'friend'・'idol'）で台詞ごとに指定する
 const SPEAKER_CATEGORY_TEXTS = { enemy: () => tx('comms.cat_enemy'), friend: () => tx('comms.cat_friend'), idol: () => tx('comms.cat_idol') };

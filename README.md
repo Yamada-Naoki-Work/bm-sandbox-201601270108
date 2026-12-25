@@ -167,7 +167,7 @@ docs/texts.md                 画面表示テキストの元データ（キー�
   形式は `Ver.1.02.<連番5桁>.<YYYYMMDD>_<HH-MM-SS>`（例: `Ver.1.02.00039.20261220_03-55-00`）。
   変更後は `python build.py` で `dist/` も作り直します。
 - **通話テキスト（`call.*`）は最大2行、日本語は1行が全角22文字以内、ドイツ語基準で1行60文字以内です。** `docs/texts.md` に書き、`build.py` が超過を検出して止まります。話者名（`callname.*`）は1行のみ、1行の上限は本文と同じです（上限は `build.py` の `COMMS_*` と `css/style.css` の `--comms-ja-chars`）。
-  I.D.O.L. の話者名のキーは `callname.idol`・`callname.idol_*`（オレンジで出る）。用語は `docs/terms.md` に足し、台詞では `《用語》` と括る（ルビは表から付く）。呼び名（アイドル・ファン・カルネ）は括らずに書き、ルビ（I.D.O.L. など）が自動で付く。ほかのルビは `[文字:よみ]`（`js/03b-ruby.js`）。
+  I.D.O.L. の話者名のキーは `callname.idol`・`callname.idol_*`（黄色で出る）。用語は `docs/terms.md` に足し、台詞では `《用語》` と括る（ルビは表から付く）。呼び名（アイドル・ファン・カルネ）は括らずに書き、ルビ（I.D.O.L. など）が自動で付く。ほかのルビは `[文字:よみ]`（`js/03b-ruby.js`）。
 - **HUDの透明度は 0（非表示）または 0.2〜0.8 の範囲に限ります。完全不透明なHUDは作りません。** CSSは `--hud-alpha-min/max`、JSは `HUD_ALPHA_MIN/MAX` と `hudAlpha()` を使います。親子の値は掛け算で効くので、ルート要素にも上限 0.8 を付けます。範囲外の値は `build.py` が検出して止まります（メニュー画面の `.mode-btn-desc` は対象外）。
 - **HUDの光彩（グロー）は全HUD共通のぼかし幅と透明度を使います。** CSS は `0 0 var(--hud-glow-blur) rgba(var(--c-色名), var(--hud-glow-alpha))`、
   JS は `hudGlowFilter(色)`（style.filter 用）と `applyHudGlow(ctx, 色)`（Canvas 用）を使い、色だけを変えます（基準はロックオン中の照準リング）。

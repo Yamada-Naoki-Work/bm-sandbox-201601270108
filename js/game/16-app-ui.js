@@ -581,7 +581,7 @@ if (audioToggleBtn) {
 // 通話テキストHUD（文言は docs/texts.md の call.* ）。表示時間はシミュレーション時間で数える
 const commsState = { remaining: 0, prio: 0, wait: 0 };   // prio: 出ている通話の優先度（16j-idol-calls.js）。wait: 着信音のあいだ、文字を待たせる残り（秒。16q-comms-ring.js）
 // speakerKey は話者名のキー（callname.*）。省略すると話者名なし。
-// callname.idol・callname.idol_* は I.D.O.L.（オレンジ）、それ以外は人間（白）。ルビは js/03b-ruby.js
+// callname.idol・callname.idol_* は I.D.O.L.（黄色）、それ以外は人間（白）。ルビは js/03b-ruby.js
 // 話者のカテゴリ（名前の上の小さな文字）: 敵は SPEAKER_ENEMY_KEYS に足すか callname.enemy_* の形のキーにする。
 // 同じ人が敵味方を行き来する場面では、showComms の最後の引数 cat（'enemy'・'friend'・'idol'）で台詞ごとに指定する
 const SPEAKER_CATEGORY_TEXTS = { enemy: () => tx('comms.cat_enemy'), friend: () => tx('comms.cat_friend'), idol: () => tx('comms.cat_idol') };

@@ -1,3 +1,6 @@
+Ver.1.02.00413.20261225_10-47-36
+- Comms: I.D.O.L. lines are now yellow (#FDE047), the same color as the cue shown when a tap will trigger a melee attack.
+
 Ver.1.02.00412.20261225_10-28-14
 - City map (VOXEL_CITY): visuals rebuilt with the Tokyo stage system; collision is unchanged (same 1.2 m height grid, same 99 obstacle boxes incl. rooftop boxes and 18 waist-high covers).
   - Ground: smooth surface through the grid corners (asphalt roads, paved sidewalks, soil/rubble with scorched craters and grass blended by vertex colour) instead of stepped voxels. Lane dashes, crosswalks and stop lines follow the terrain.
