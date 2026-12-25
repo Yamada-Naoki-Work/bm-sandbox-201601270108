@@ -6509,6 +6509,31 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 136. ライバル機の武器の持ち替え（11e の updateRivalSwap）: 距離と攻め方に合わせて替える・撃っている途中は替えない・持っていない武器は使わない・攻撃なしと対人VS では替えない ---
+  if (want('136')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, rv = () => enemies.find((e) => e.mech), D = TEST_LOADOUT_PRESETS.DEFAULT;
+      const go = (rival, attack = true) => { Object.assign(testBattleOptions, { attack, enemies: 'RIVAL_ONLY', own: copyTestLoadout(D), rival: { LEFT: { ...rival.LEFT }, RIGHT: { ...rival.RIGHT } } }); startTestBattle(); __step(2); const e = rv(); e.mech.dropLocked = mech.dropLocked = false; return e; };
+      // 距離と攻め方だけを決めて、持ち替えの判断を回す
+      const run = (e, dist, near, sec = 20) => { const seen = { LEFT: {}, RIGHT: {} }; e.swap = null; for (let i = 0; i < sec * 60; i++) { updateRivalSwap(e, 1 / 60, dist); e.swap.near = near; e.swap.stance = 9; for (const c of e.mech.commands.splice(0)) execMechCommand(e.mech, c); if (i > 90) for (const a of ['LEFT', 'RIGHT']) seen[a][e.mech.equippedArms[a]] = 1; } return ['LEFT', 'RIGHT'].map((a) => Object.keys(seen[a]).sort().join('+')).join('|'); };
+      let e = go(D);
+      out.close = run(e, 12, true); out.far = run(e, 90, false); out.max = run(e, 185, false);
+      const lk = e.mech.lock.left, now = e.mech.equippedArms.LEFT; lk.burstRemaining = 2; run(e, 5, true, 3); out.busy = e.mech.equippedArms.LEFT === now; lk.burstRemaining = 0;
+      const start = { ...testLoadout.rivalCarry.slots }; resetAll(); out.restart = [rv().mech.equippedArms.LEFT, rv().mech.equippedArms.RIGHT, start.LEFT, start.RIGHT].join();
+      e = go(TEST_LOADOUT_PRESETS.MELEE); out.melee = run(e, 90, false);
+      e = go({ LEFT: makeTestArm('AR', 'AR', 'NONE', 'lower'), RIGHT: makeTestArm('BL', 'SG', 'NONE', 'lower') }); out.own = run(e, 60, false) + ' ' + run(e, 12, true); out.slot = e.mech.carry.loadout.RIGHT[e.mech.carry.slots.RIGHT] === e.mech.equippedArms.RIGHT;
+      // 本番の流れ: 1分戦わせて、替えた武器で撃つ・斬る。攻撃なしでは替えない
+      const fight = (sec) => { const k = new Set(), f0 = fireArmShot; fireArmShot = (...a) => { if (!a[3].isLocal) k.add(a[3].equippedArms[a[0]]); return f0(...a); }; const arms = new Set(); for (let i = 0; i < sec * 60; i++) { mech.hp = mech.maxHp = 1e6; __step(1); const q = rv(); arms.add(q.mech.equippedArms.LEFT + q.mech.equippedArms.RIGHT); } fireArmShot = f0; return [arms.size, k.size]; };
+      go(D); out.fight = fight(45); go(D, false); out.off = fight(8);
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    check('ライバル機の持ち替え: 詰めるときは近接とショットガン、離れるときは銃と背中の武器。遠すぎれば届く武器だけ', !r.err && r.close === 'BL|SG' && /AR/.test(r.far) && /GR/.test(r.far) && /ATR/.test(r.far) && !/BL|SG/.test(r.far) && /ATR/.test(r.max), r);
+    check('ライバル機の持ち替え: 撃っている途中は替えない・付けていない武器は使わない・1つしか無ければ替えない・やり直すと最初の武器', !r.err && r.busy && r.melee === 'BL|NONE' && r.own.split(' ')[0].startsWith('AR|') && !/GR|ATR|PB/.test(r.own) && r.slot && r.restart === 'BL,AR,lower,upper', r);
+    check('ライバル機の持ち替え: 試合の中で替えて撃つ。敵の攻撃なしでは替えない。ページ例外なし', !r.err && r.fight[0] >= 4 && r.fight[1] >= 2 && r.off[0] === 1 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

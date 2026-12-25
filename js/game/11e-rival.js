@@ -5,6 +5,7 @@
 //   ・機体は自機と同じ createMechState() で作り、同じ simulateMech()（ブースト・慣性・衝突・逆噴射など）で動く
 //   ・操作は AI が自機と同じコマンド（TAP / FLICK / AIM / RETRO。11b-mech-commands.js）を積んで行う。プレイヤーにできない動きはしない
 //   ・武装は自機の初期装備と同じ（左: BL ブレード、右: AR アサルトライフル）。照準合わせ・リロード・射程も自機と同じ処理（updateArmWeapon）
+//   ・武器は、付けている物の中から距離に合わせて持ち替える（自機と同じ EQUIP コマンド。updateRivalSwap）
 //   ・HP・被弾コリジョン・再出撃までの時間も自機と同じ
 //   ・敵の一覧（enemies）には「敵ユニット」として入る。位置・速度は機体の状態をそのまま見せる（e.mech）
 //   呼び出し方: テストモードの「ライバル機のみ」・対人VS（DUEL。ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
@@ -47,7 +48,7 @@ function createRivalUnit() {
     id: 100,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
-    equippedArms: { ...getRivalLoadout() }, carry: testLoadout ? testLoadout.rivalCarry : null,
+    equippedArms: { ...getRivalLoadout() }, carry: testLoadout && testLoadout.rivalCarry ? { loadout: testLoadout.rivalCarry.loadout, slots: { ...testLoadout.rivalCarry.slots } } : null,   // 持ち替えで slots が変わるので写しを持つ
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く
@@ -161,7 +162,7 @@ function updateRivalLock(e, dt, target, dist) {
   const toX = target.pos.x - m.pos.x;
   const toZ = target.pos.z - m.pos.z;
   const facing = Math.abs(wrapAngle(Math.atan2(-toX, -toZ) - m.yaw)) < RIVAL_LOCK_FOV;
-  const visible = target.alive && dist < WEAPONS.AR.maxRange && hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
+  const visible = target.alive && dist < Math.max(WEAPONS.AR.maxRange, getEquippedMaxRange(m)) && hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
   if (lock.lockedTarget) {
     e.lockLostTimer = visible ? 0 : e.lockLostTimer + dt;
     if (!target.alive || e.lockLostTimer > 0.6) {
@@ -277,6 +278,51 @@ function updateRivalCombo(m) {
   if (simRandom() < RIVAL_COMBO_CHANCE) queueMechCommand(m, { type: 'TAP' });
 }
 
+// 武器の持ち替え: 腕ごとに、付けている武器（腕の上面・下面・背中）から距離に合う物を選ぶ
+//   ・使っている武器が射程の外になって 0.8秒たつと、届く武器に替える。そうでなくても、しばらく使ったら別の武器も試す
+//   ・攻め方を「詰める」と「離れる」で交互に切り替え、詰めるときは近接とショットガン、離れるときは銃と背中の武器を選びやすい
+//   ・撃っている途中・反動中・近接攻撃の途中は替えない。背中の武器（照準が遅い）は、反対の腕で使っていれば選びにくい
+const RIVAL_WEAPON_BANDS = { PB: [0, 11], BL: [0, 31], SG: [0, 32], AR: [16, 120], GR: [44, 170], ATR: [24, 190] };   // 選ぶ距離（m）。近接は飛び込む前の間合いまで
+const RIVAL_SWAP_LATE = 0.8;             // 射程の外になってから替えるまで（秒）
+const RIVAL_FAR_RANGE = 58;              // 背中の武器を使っているあいだ保とうとする距離（m）
+const RIVAL_NEAR_RANGE = 22;             // 詰めるときに保とうとする距離（m）
+const RIVAL_NEAR_WEAPONS = ['PB', 'BL', 'SG'];
+const RIVAL_NEAR_EARLY = 18;             // 詰めるときは、この分だけ遠くから近い間合いの武器に替えておく（m）
+const RIVAL_STANCE_SEC = [8, 14];        // 攻め方を切り替える間隔（秒）
+const isRivalBandOk = (key, dist, near) => dist >= RIVAL_WEAPON_BANDS[key][0] && dist <= RIVAL_WEAPON_BANDS[key][1] + (near && RIVAL_NEAR_WEAPONS.includes(key) ? RIVAL_NEAR_EARLY : 0);
+function getRivalSlotWeapons(m, arm) {
+  return WEAPON_SLOTS.map((slot) => ({ slot, key: m.carry ? m.carry.loadout[arm][slot] : ARM_WEAPON_POOLS[arm].find((k) => WEAPONS[k].mount === slot) })).filter((q) => WEAPONS[q.key]);
+}
+function updateRivalSwap(e, dt, dist) {
+  const m = e.mech, S = e.swap || (e.swap = { near: true, stance: RIVAL_STANCE_SEC[0], LEFT: { hold: 5, late: 0 }, RIGHT: { hold: 5, late: 0 } });
+  S.stance -= dt;
+  if (S.stance <= 0) {
+    S.near = !S.near;
+    S.stance = RIVAL_STANCE_SEC[0] + (RIVAL_STANCE_SEC[1] - RIVAL_STANCE_SEC[0]) * simRandom();
+    S.LEFT.hold = Math.min(S.LEFT.hold, 0.3); S.RIGHT.hold = Math.min(S.RIGHT.hold, 0.8);
+  }
+  for (const arm of ['LEFT', 'RIGHT']) {
+    const q = S[arm], now = m.equippedArms[arm], w = WEAPONS[now], lock = arm === 'LEFT' ? m.lock.left : m.lock.right;
+    q.hold -= dt;
+    if (!w) continue;      // 「なし」の腕
+    q.late = isRivalBandOk(now, dist, S.near) ? 0 : q.late + dt;
+    if ((q.hold > 0 && q.late < RIVAL_SWAP_LATE) || isMeleeAttacking(m) || isMechBlown(m) || lock.burstRemaining > 0 || lock.recoilTimer > 0 || lock.pendingReload) continue;
+    const other = WEAPONS[m.equippedArms[arm === 'LEFT' ? 'RIGHT' : 'LEFT']], cur = getWeaponSlot(m, arm);
+    let best = null, score = -1;
+    for (const c of getRivalSlotWeapons(m, arm)) {
+      if (c.slot === cur || c.key === now || !isRivalBandOk(c.key, dist, S.near)) continue;
+      const v = simRandom() + (RIVAL_NEAR_WEAPONS.includes(c.key) === S.near ? 0.7 : 0) - (other && other.mount === 'shoulder' && WEAPONS[c.key].mount === 'shoulder' ? 0.6 : 0);
+      if (v > score) { best = c; score = v; }
+    }
+    q.late = 0;
+    q.hold = MECH_PARAMS.RIVAL_SWAP_MIN + (MECH_PARAMS.RIVAL_SWAP_MAX - MECH_PARAMS.RIVAL_SWAP_MIN) * simRandom();
+    if (best && RIVAL_NEAR_WEAPONS.includes(now) === S.near && RIVAL_NEAR_WEAPONS.includes(best.key) !== S.near && isRivalBandOk(now, dist, S.near)) best = null;      // 攻め方に合っている武器は、合わない物に替えない
+    if (!best) { q.hold = 1; continue; }      // 距離に合う物がほかに無い
+    q.hold += WEAPONS[best.key].lockDuration;
+    queueMechCommand(m, { type: 'EQUIP', arm, weapon: best.key, ...(m.carry && { slot: best.slot }) });
+  }
+}
+
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
@@ -304,14 +350,16 @@ function decideRivalMove(e, target, dist) {
     }
     return;
   }
-  if (dist > RIVAL_PREFERRED_RANGE * 1.3) {
+  const nearArm = Object.values(m.equippedArms).some((k) => RIVAL_NEAR_WEAPONS.includes(k)), S = e.swap;
+  const keep = S && S.near && nearArm ? RIVAL_NEAR_RANGE : arms.some((w) => w.mount === 'shoulder') ? RIVAL_FAR_RANGE : RIVAL_PREFERRED_RANGE;      // 攻め方と、使っている武器で決まる
+  if (dist > keep * 1.3) {
     if (r < 0.75) queueMechCommand(m, { type: 'TAP' });   // 詰める
     else queueMechCommand(m, { type: 'FLICK', dx: 90 * e.slideSign, dy: 0 });
   } else if (reach > 0 && dist < reach + 6 && m.lock.lockedTarget) {
     // ブレードの間合いの少し外: 飛び込むか、離れるか
     if (r < 0.5) queueMechCommand(m, { type: 'TAP' });
     else queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });
-  } else if (dist < RIVAL_PREFERRED_RANGE * 0.55) {
+  } else if (dist < keep * 0.55) {
     queueMechCommand(m, { type: 'FLICK', dx: 0, dy: 90 });   // 後退
   } else if (r < 0.55) {
     if (simRandom() < 0.35) e.slideSign = -e.slideSign;       // 横に滑って弾を避ける（ときどき切り返す）
@@ -340,6 +388,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     if (Math.abs(diff) > 0.002) queueMechCommand(m, { type: 'AIM', dYaw: diff, dPitch: 0, reset: false });
 
     updateRivalLock(e, dt, target, dist);
+    if (enemyAttackEnabled && !m.catapultSkid) updateRivalSwap(e, dt, dist);
     const dodging = enemyAttackEnabled && !m.catapultSkid && updateRivalDodge(e, dt);
     if (!dodging) e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
