@@ -1037,6 +1037,8 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.stable_mode | STABLE BURST MODE 安定射撃モード：照準時間半減・集弾向上 | STABLE BURST MODE: anchored, aim time halved, tighter grouping |
 | fb.stable_release | アンカー解除 | ANCHOR RELEASED |
 | fb.stable_torn | アンカー破断 爆風で吹き飛ばされた | ANCHOR TORN: blown away by the blast |
+| fb.melee_guard | GUARD 近接攻撃を弾き返した！ | GUARD: melee attack repelled! |
+| fb.melee_repelled | 盾に弾き返された！ | Repelled by the shield! |
 | fb.shield_down | SHIELD DOWN シールド消失 | SHIELD DOWN |
 | fb.stable_arc | 上半身の旋回範囲外：ロックオン解除 | Lock released: beyond torso turn limit |
 | fb.vault | VAULT 乗り越えて前進 | VAULT: over the cover |

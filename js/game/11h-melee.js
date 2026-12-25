@@ -183,6 +183,7 @@ function isInMeleeReach(m, a, target) {
 function getMeleeTargetCore(t) { return t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone(); }
 function strikeMelee(m, a) {
   a.struck = true;
+  if (guardMeleeStrike(m, a.target, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)))) return;      // 正面の盾に弾き返された（11i-shield-guard.js）
   spawnMeleeHit(a.weapon, getMeleeTargetCore(a.target), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), m.isLocal, a);   // 14d-melee-fx.js
   hitMeleeTarget(m, a.target, a.arm, a.weapon, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)));   // 11b-mech-commands.js
   m.vel.x *= MELEE_HIT_KEEP; m.vel.z *= MELEE_HIT_KEEP;   // 勢いを相手に渡して止まる（空振りなら、そのまま滑り抜ける）
@@ -218,7 +219,11 @@ function updateMeleeAttack(dt, m) {
   }
   // 見た目だけ: 三日月は刃が届く少し前から。対人VS の参加側の相手機は、当たりをホストが決めるので、範囲にいれば命中のエフェクトだけ出す
   if (!a.off && a.weapon === 'BL' && prev < A.hit[0] - MELEE_CRESCENT_LEAD && a.t >= A.hit[0] - MELEE_CRESCENT_LEAD) spawnBladeCrescent(m, a.yaw, a.arm === 'RIGHT', a.combo);
-  if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) { spawnMeleeHit(a.weapon, getMeleeTargetCore(playerAsTarget), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), false, a); startMeleeHitStop(m, a); }
+  if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) {
+    const dir = new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw));
+    if (isMeleeGuarded(playerAsTarget, dir)) { a.off = true; showMeleeGuard(mech, dir); }      // 弾き飛ばされる動きはホストから届く
+    else { spawnMeleeHit(a.weapon, getMeleeTargetCore(playerAsTarget), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), false, a); startMeleeHitStop(m, a); }
+  }
   // 刃が通っているあいだに範囲へ入っていれば当たる（1回だけ）
   if (!a.off && !a.struck && a.t >= A.hit[0]) {
     if (prev < A.hit[0] && m.isLocal) {

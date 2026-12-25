@@ -74,7 +74,7 @@ const NET_WEAPON_KEYS = Object.keys(WEAPONS);
 const NET_F_DESTROYED = 1, NET_F_LOCKED = 2, NET_F_GROUNDED = 4, NET_F_DROP = 8, NET_F_OVERHEAT = 16;
 // 見た目の状態（00222）: 相手の端末で、相手の行動のエフェクト（アンカー・警戒射撃の構え・カバー・逆噴射・ブレードの斬撃・噴射の「ドンッ」とソニックブーム）を出すため
 const NET_V_STABLE_MASK = 3, NET_V_COVER = 4, NET_V_RETRO = 8, NET_V_MELEE_L = 16, NET_V_MELEE_R = 32, NET_V_KICK_RETRO = 64, NET_V_VAULT = 128;
-const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED'];
+const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED', 'GUARD'];   // GUARD: まだモードに入っていないが、長押しで正面の盾を開いている（m.guardHold）
 
 const netMatch = {
   active: false,
@@ -225,7 +225,7 @@ function netWriteMech(v, o, m, hp, flags) {
   v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
   v.setUint8(o + 21, (netPackArm(m, 'LEFT') << 4) | netPackArm(m, 'RIGHT'));
   // 見た目の状態
-  const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.stableBurst ? m.stableBurst.phase : 'NONE'));
+  const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.guardHold && !isStableBurstEngaged(m) ? 'GUARD' : m.stableBurst ? m.stableBurst.phase : 'NONE'));
   v.setUint8(o + 22, sp | (isCoverActive(m) ? NET_V_COVER : 0) | (m.airBrakeActive && m.airBrakeTimer > 0 ? NET_V_RETRO : 0)
     | ((m.leftMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_L : 0) | ((m.rightMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_R : 0)
     | (m.thrusterKickType === 'RETRO' ? NET_V_KICK_RETRO : 0) | (m.vault ? NET_V_VAULT : 0));
@@ -658,13 +658,14 @@ function netApplyOpponentInterp(nowMs) {
 function netApplyOpponentVisual(m, s) {
   if (s.vis === undefined) return;
   m.netMirror = true;   // 14-simulation.js: 安定射撃モード・カバーの出入りは自分で判定しない
-  const phase = NET_STABLE_PHASES[s.vis & NET_V_STABLE_MASK] || 'NONE';
+  const sent = NET_STABLE_PHASES[s.vis & NET_V_STABLE_MASK] || 'NONE', phase = sent === 'GUARD' ? 'NONE' : sent;
   const t = m.stableBurst;
   if (phase !== t.phase) {
     if (phase === 'DEPLOYING' || (phase === 'ANCHORED' && t.phase === 'NONE')) { enterStableBurstMode(m); if (phase === 'ANCHORED') t.timer = MECH_PARAMS.STABLE_BURST_DEPLOY_TIME; }
     if (phase === 'NONE') exitStableBurstMode(m);
     t.phase = phase;
   }
+  m.guardHold = sent === 'GUARD';
   const cover = !!(s.vis & NET_V_COVER);
   if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
   m.cover.active = cover;

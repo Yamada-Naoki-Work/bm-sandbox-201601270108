@@ -3795,7 +3795,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00440.20261225_15-10-56</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00441.20261225_16-23-32</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4157,8 +4157,10 @@ const BM_TEXTS = {
     'fb.grenade_throw': 'GRENADE 投擲！着弾範囲 半径{r}m',
     'fb.hardbrake': 'HARD BRAKE 急制動！',
     'fb.melee_dodged': '近接攻撃を回避！',
+    'fb.melee_guard': 'GUARD 近接攻撃を弾き返した！',
     'fb.melee_hit': '{arm}ブレード斬撃ヒット！ ({target})',
     'fb.melee_miss': '近接攻撃：避けられた',
+    'fb.melee_repelled': '盾に弾き返された！',
     'fb.mode120_end': '120秒モード終了！ 撃破 {kills} / 被撃破 {deaths}',
     'fb.mode120_reset': '120秒モード リセット',
     'fb.mode120_start': '120秒モード開始 ({area})！ 撃破ペナルティ -10秒',
@@ -5136,8 +5138,10 @@ const BM_TEXTS = {
     'fb.grenade_throw': 'GRENADE thrown! Blast radius {r} m',
     'fb.hardbrake': 'HARD BRAKE!',
     'fb.melee_dodged': 'Dodged a melee attack!',
+    'fb.melee_guard': 'GUARD: melee attack repelled!',
     'fb.melee_hit': '{arm} blade slash hit! ({target})',
     'fb.melee_miss': 'Melee attack dodged',
+    'fb.melee_repelled': 'Repelled by the shield!',
     'fb.mode120_end': '120-second mode over! Kills {kills} / Deaths {deaths}',
     'fb.mode120_reset': '120-second mode reset',
     'fb.mode120_start': '120-second mode started ({area})! Death penalty -10 s',
@@ -5883,7 +5887,7 @@ const BM_TEXT_SECTIONS = [
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.vault_up', 'hud.vault_down', 'hud.vault_left', 'hud.vault_right', 'hud.vault_act', 'hud.boot_engage', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.melee_guard', 'fb.melee_repelled', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.layer', 'hudedit.layer_bottom', 'hudedit.layer_down', 'hudedit.layer_up', 'hudedit.layer_top', 'hudedit.swap_hand', 'hudedit.swap_on', 'hudedit.swap_fix_right', 'hudedit.swap_fix_left', 'hudedit.swap_none', 'hudedit.pan_reset', 'hudedit.pan_hint', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_cover', 'hudedit.p_vault', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.w_left', 'hudedit.w_right', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
@@ -6433,6 +6437,8 @@ const MECH_PARAMS = {
   SHIELD_GUARD_ANGLE: 45,
   SHIELD_GUARD_SIZE: 1.69,
   SHIELD_GUARD_CUT: 0.666,
+  GUARD_REPEL_SPEED: 24,
+  GUARD_REPEL_LIFT: 9,
   SHIELD_PULSE_RADIUS_MUL: 2,
   SHIELD_PULSE_DAMAGE: 100,
   SHIELD_PULSE_KNOCK: 4,
@@ -6575,6 +6581,8 @@ const MECH_PARAM_GROUPS = [
     { key: 'SHIELD_GUARD_ANGLE', label: '安定射撃モード: 盾が効く範囲（正面から上下左右の角度）' },
     { key: 'SHIELD_GUARD_SIZE', label: '安定射撃モード: 盾の大きさ（盾の球の半径。シールドの半径の何倍）' },
     { key: 'SHIELD_GUARD_CUT', label: '安定射撃モード: 盾が減らすダメージの割合' },
+    { key: 'GUARD_REPEL_SPEED', label: '近接ガード: 盾に斬り込んだ機体が弾き飛ばされる水平の速さ（m/秒）' },
+    { key: 'GUARD_REPEL_LIFT', label: '近接ガード: 弾き飛ばされる上向きの速さ（m/秒）' },
     { key: 'SHIELD_PULSE_RADIUS_MUL', label: '割れたときのパルスの半径（シールドの当たりの半径の何倍）' },
     { key: 'SHIELD_PULSE_DAMAGE', label: 'パルスのダメージ' },
     { key: 'SHIELD_PULSE_KNOCK', label: 'パルスで吹き飛ぶ距離のめやす（m、止まっているとき）' }
@@ -39585,7 +39593,7 @@ function noteCrashUnitBlocked(e, nx = 0, nz = 0, vInto = -1) {
 //      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
 //  - 0 になると、SHIELD_PULSE_DELAY 秒で縮んでからパルスを放つ。当たりの半径の SHIELD_PULSE_RADIUS_MUL 倍の球に触れた、
 //      本人以外の全ユニット（敵味方を問わない）にダメージと吹き飛ばし。判定はホスト・一人プレイだけ
-//  - 安定射撃モードの固定中は、正面だけの盾になる（11i-shield-guard.js）
+//  - 長押しから安定射撃モードのあいだは、正面だけの盾になる。近接攻撃も正面なら受け止めて弾き返す（11i-shield-guard.js）
 //  - 対人VS: 計算と回復はホストだけ。参加側はスナップショットの値を使う（15b-net-match.js）。演出は値の変化から両方で出す
 // 数値は docs/mech-params.md の「シールドとアーマー」
 // 主な定義: resetMechDefense, getUnitHitRadius, resolveMechDamage, updateMechShields, releaseShieldPulse, getShieldColor, disposeMechShieldFx
@@ -39857,11 +39865,11 @@ function updateMechShieldFx(m, dt) {
     fx.flash = Math.max(fx.flash, SHIELD_FLASH_TIME);
     if (m.shield <= 0) {   // 割れた: 縮んでからパルスを放つ
       fx.pulse = 0;
-      if (m.isLocal) showActionFeedback(tx('fb.shield_down'), bmCss('red-500'));
+      if (m.isLocal && !((simTick - m.meleeGuardTick) * SIM_DT < 0.5)) showActionFeedback(tx('fb.shield_down'), bmCss('red-500'));
     }
   }
   fx.prev = m.shield;
-  const guard = updateShieldGuardFx(m, fx, isStableBurstEngaged(m) && m.shield > 0 && fx.pulse < 0, Math.max(fx.flash / SHIELD_FLASH_TIME, 0.5 * fx.regen / SHIELD_REGEN_FADE), dt);
+  const guard = updateShieldGuardFx(m, fx, isShieldGuardUp(m) && m.shield > 0 && fx.pulse < 0, Math.max(fx.flash / SHIELD_FLASH_TIME, 0.5 * fx.regen / SHIELD_REGEN_FADE), dt);
   if (fx.pulse >= 0) { fx.flash = fx.spot = 0; updateShieldPulseFx(m, fx, dt); return; }
   fx.wave.visible = false;
   const r = MECH_PARAMS.SHIELD_RADIUS;
@@ -40080,6 +40088,7 @@ function isInMeleeReach(m, a, target) {
 function getMeleeTargetCore(t) { return t.isPlayerTarget ? new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z) : getEnemyCoreCenter(t).clone(); }
 function strikeMelee(m, a) {
   a.struck = true;
+  if (guardMeleeStrike(m, a.target, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)))) return;      // 正面の盾に弾き返された（11i-shield-guard.js）
   spawnMeleeHit(a.weapon, getMeleeTargetCore(a.target), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), m.isLocal, a);   // 14d-melee-fx.js
   hitMeleeTarget(m, a.target, a.arm, a.weapon, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)));   // 11b-mech-commands.js
   m.vel.x *= MELEE_HIT_KEEP; m.vel.z *= MELEE_HIT_KEEP;   // 勢いを相手に渡して止まる（空振りなら、そのまま滑り抜ける）
@@ -40115,7 +40124,11 @@ function updateMeleeAttack(dt, m) {
   }
   // 見た目だけ: 三日月は刃が届く少し前から。対人VS の参加側の相手機は、当たりをホストが決めるので、範囲にいれば命中のエフェクトだけ出す
   if (!a.off && a.weapon === 'BL' && prev < A.hit[0] - MELEE_CRESCENT_LEAD && a.t >= A.hit[0] - MELEE_CRESCENT_LEAD) spawnBladeCrescent(m, a.yaw, a.arm === 'RIGHT', a.combo);
-  if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) { spawnMeleeHit(a.weapon, getMeleeTargetCore(playerAsTarget), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), false, a); startMeleeHitStop(m, a); }
+  if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) {
+    const dir = new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw));
+    if (isMeleeGuarded(playerAsTarget, dir)) { a.off = true; showMeleeGuard(mech, dir); }      // 弾き飛ばされる動きはホストから届く
+    else { spawnMeleeHit(a.weapon, getMeleeTargetCore(playerAsTarget), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), false, a); startMeleeHitStop(m, a); }
+  }
   // 刃が通っているあいだに範囲へ入っていれば当たる（1回だけ）
   if (!a.off && !a.struck && a.t >= A.hit[0]) {
     if (prev < A.hit[0] && m.isLocal) {
@@ -40154,21 +40167,26 @@ function getMeleeArmSwing(m, arm) {
 // ============================================================================
 // 11i-shield-guard.js
 // 安定射撃モードの正面シールド: シールドを照準の正面だけに集めて、受けるダメージを減らす
-//  - 固定中（ANCHORED）だけ。照準の向き（上半身。左右も上下も）から上下左右 SHIELD_GUARD_ANGLE 度の範囲で受けた分は、
+//  - 長押しが成立した瞬間（m.guardHold）から、安定射撃モードを抜けるまで（isShieldGuardUp）。照準の向き（上半身。左右も上下も）から上下左右 SHIELD_GUARD_ANGLE 度の範囲で受けた分は、
 //      SHIELD_GUARD_CUT の割合だけ減らしてシールドで受ける。範囲の外と、向きの無いダメージ（衝突）は、シールドを通り抜けてアーマーに当たる
 //  - 弾は飛んできた向き（上下も）で、爆発は水平の向きだけで決める（足元で爆発した榴弾も、正面で起きたものは防ぐ）
-//  - ブレード・杭は、今までどおりシールドを無視する。カバーだけのときは今までの全周のシールドのまま
+//  - 近接ガード: 正面の範囲から来たブレード・杭は、盾が受け止める（guardMeleeStrike）。シールドは一撃で 0 になるが、アーマーへのダメージも衝撃も無く、
+//      斬り込んだ機体を GUARD_REPEL_SPEED で弾き飛ばす（11j の吹き飛び）。範囲の外からは、今までどおりシールドを無視してアーマーに当たる
+//  - カバーだけのときは今までの全周のシールドのまま
 //  - 盾の大きさは SHIELD_GUARD_SIZE（盾の球の半径。シールドの半径の何倍か）
 //  - 判定はホスト・一人プレイ。見た目（金色の盾が開く）は状態から出すので、対人VS の両端末で出る
 // 数値は docs/mech-params.md の「シールドとアーマー」
-// 主な定義: getShieldGuard, updateShieldGuardFx, disposeShieldGuardFx
+// 主な定義: isShieldGuardUp, getShieldGuard, isMeleeGuarded, guardMeleeStrike, updateShieldGuardFx, disposeShieldGuardFx
 // ============================================================================
 'use strict';
+
+const SHIELD_GUARD_HOVER = 1.2;      // 長押しで盾を開ける、床からの高さ（m。低く浮いた滑りと、着地の間際）
+function isShieldGuardUp(m) { return !m.isDestroyed && (isStableBurstEngaged(m) || Boolean(m.guardHold)); }
 
 // 'NONE'（ふだんの全周のシールド）・'FRONT'（正面の盾で受ける）・'OPEN'（盾の外）
 // dir: 弾・爆風の進む向き（水平の単位ベクトル）。弾は dir.rise に、水平に 1 進むあいだに上がる量を入れておく
 function getShieldGuard(m, dir) {
-  if (!isStableBurstAnchored(m)) return 'NONE';
+  if (!isShieldGuardUp(m)) return 'NONE';
   const h = dir ? Math.hypot(dir.x, dir.z) : 0;
   if (h < 1e-6) return 'OPEN';
   const s = Math.sin(m.yaw), c = Math.cos(m.yaw), sx = -dir.x / h, sz = -dir.z / h;   // s: 撃たれた側への向き
@@ -40181,6 +40199,35 @@ function getShieldGuard(m, dir) {
   }
   const lim = THREE.MathUtils.degToRad(MECH_PARAMS.SHIELD_GUARD_ANGLE) + 1e-6;
   return Math.abs(Math.atan2(side, f)) <= lim && Math.abs(Math.atan2(up, f)) <= lim ? 'FRONT' : 'OPEN';
+}
+
+// ---------------------------------------------------------------- 近接ガード
+// 近接攻撃 a（向き dir）を、相手 t の正面の盾が受け止めるか
+function isMeleeGuarded(t, dir) { const d = t.isPlayerTarget ? mech : t.mech; return Boolean(d && d.shield > 0 && getShieldGuard(d, dir) === 'FRONT'); }
+// 刃が届いた瞬間（11h の strikeMelee）。受け止めたら true: シールドは割れ（そのあとのパルスはいつもどおり）、攻撃した m は弾き飛ばされる
+function guardMeleeStrike(m, t, dir) {
+  if (!isMeleeGuarded(t, dir)) return false;
+  const d = t.isPlayerTarget ? mech : t.mech, P = MECH_PARAMS;
+  showMeleeGuard(d, dir);
+  if (!netIsClient()) { d.shield = 0; d.shieldPulse = SHIELD_PULSE_DELAY; d.shieldDelay = P.SHIELD_REGEN_DELAY; }      // 対人VS の参加側には、割れた値がホストから届く
+  throwMech(m, -dir.x, -dir.z, P.GUARD_REPEL_SPEED, P.GUARD_REPEL_LIFT);
+  if (m.isLocal) { kickSpringCamera(dir.x * 11, 2, dir.z * 16); triggerHaptic(60); showActionFeedback(tx('fb.melee_repelled'), bmCss('red-400')); }
+  return true;
+}
+// 受け止めた見た目: 盾の面で金色に弾ける
+function showMeleeGuard(d, dir) {
+  noteShieldHit(d, dir);
+  d.meleeGuardTick = simTick;
+  const p = getShieldCenter(d).addScaledVector(dir, -MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_GUARD_SIZE), out = dir.clone().negate();
+  if (!worldFxMuted) {
+    spawnMfxSprite('star', p, [8, 11], 0.16, { pow: 1.2 });
+    spawnMfxSprite('glow', p, [5, 9], 0.34, { color: bmHex(SHIELD_GUARD_FX.color) });
+    spawnMfxRing(p, out, [1, 8], 0.34, { color: bmHex(SHIELD_GUARD_FX.hot), speed: 8 });
+    spawnMfxRing(p, out, [0.6, 5.5], 0.42, { delay: 0.05, color: bmHex(SHIELD_GUARD_FX.color), speed: 16 });
+    spawnMeltSparks(p, out, 70, 0.8, [14, 44], [0.2, 0.6], 0.05);
+    startExplosionLight(p, 5);
+  }
+  if (d.isLocal) { shakeForMelee(0.7); triggerHaptic(40); showActionFeedback(tx('fb.melee_guard'), bmCss(SHIELD_GUARD_FX.color)); }
 }
 
 // ---------------------------------------------------------------- 見た目
@@ -40329,6 +40376,15 @@ function startMechBlow(m, force, dir, fatal = false) {
   m.isGrounded = false;
   addExternalVelocity(m, m.vel.x - vx, m.vel.z - vz);             // 壁に叩きつけられれば衝突ダメージ（11f-crash.js）
   return true;
+}
+// 決まった速さで必ず弾き飛ばす（近接ガード。踏ん張り・起き上がり直後の猶予は効かない）
+function throwMech(m, x, z, speed, lift) {
+  if (m.isDestroyed) return;
+  const h = Math.hypot(x, z) || 1, vx = m.vel.x, vz = m.vel.z;
+  beginMechBlow(m, x / h, z / h);
+  m.vel.set(m.blow.x * speed, lift, m.blow.z * speed);
+  m.isGrounded = false;
+  addExternalVelocity(m, m.vel.x - vx, m.vel.z - vz);
 }
 function isInBlowGrace(m) { return m.blowEndTick !== undefined && simTick >= m.blowEndTick && (simTick - m.blowEndTick) * SIM_DT < BLOW_GRACE; }
 
@@ -43282,12 +43338,13 @@ function updateBoostGauge(dt, m = mech) {
 //   入る条件: 接地・長押しが続いている・水平速度 STABLE_BURST_ENTER_SPEED 未満が STABLE_BURST_SETTLE_TIME 続いた
 //             （ブースト・スライド・ジャンプ・近接攻撃の最中や、再出撃の降下中は入らない）
 //   打ち込み（DEPLOYING, STABLE_BURST_DEPLOY_TIME 秒）→ 固定（ANCHORED）
+//   長押しが成立した瞬間から: 正面シールドが開く（m.guardHold。まだ滑っていてもよい。宙では開かず、着地の間際から）。モードに入る前に指を離せば閉じる
 //   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
 //                   衝撃力が BRACED_IMPACT_THRESHOLD 未満の被弾・爆風は無効（押されも浮きもせず、その場から全くズレない）。
 //                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
 //   打ち込み中から: 上半身（視点）は、下半身の正面から上下左右 STABLE_BURST_TURN_LIMIT 度までしか回らない（clampStableAim）。
 //                   その外の相手はロックオンも射撃もできない（isInStableArc）
-//   固定（ANCHORED）のあいだ: 正面シールド（11i-shield-guard.js）、サブターゲットへの射撃（警戒射撃）、照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
+//   固定（ANCHORED）のあいだ: サブターゲットへの射撃（警戒射撃）、照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
 //   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
@@ -43454,6 +43511,7 @@ function enterStableBurstMode(m) {
 
 // reason: 'RELEASE'（指を離した・動き出した）/ 'TORN'（爆風でアンカーごと吹き飛ばされた）
 function exitStableBurstMode(m, reason = 'RELEASE') {
+  if (m.guardHold) { m.guardHold = false; m.retroHoldTick = -1e9; }      // 動き出したら、モードに入る前の盾もすぐ閉じる
   if (m.stableBurst.phase === 'NONE') return;
   const wasAnchored = m.stableBurst.phase === 'ANCHORED';
   m.stableBurst.phase = 'NONE';
@@ -43471,6 +43529,7 @@ function updateStableBurstMode(dt, m = mech) {
   const canStay = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy && !m.blow;
   const horiz = Math.hypot(m.vel.x, m.vel.z);
 
+  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && m.state !== 'JUMP' && m.state !== 'MELEE' && (m.isGrounded || (m.vel.y <= 0 && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < SHIELD_GUARD_HOVER));
   if (t.phase === 'NONE') {
     // 入るときだけ、長押しが続いていることが要る
     if (holding && canStay && horiz < MECH_PARAMS.STABLE_BURST_ENTER_SPEED) {
@@ -45591,7 +45650,7 @@ const NET_WEAPON_KEYS = Object.keys(WEAPONS);
 const NET_F_DESTROYED = 1, NET_F_LOCKED = 2, NET_F_GROUNDED = 4, NET_F_DROP = 8, NET_F_OVERHEAT = 16;
 // 見た目の状態（00222）: 相手の端末で、相手の行動のエフェクト（アンカー・警戒射撃の構え・カバー・逆噴射・ブレードの斬撃・噴射の「ドンッ」とソニックブーム）を出すため
 const NET_V_STABLE_MASK = 3, NET_V_COVER = 4, NET_V_RETRO = 8, NET_V_MELEE_L = 16, NET_V_MELEE_R = 32, NET_V_KICK_RETRO = 64, NET_V_VAULT = 128;
-const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED'];
+const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED', 'GUARD'];   // GUARD: まだモードに入っていないが、長押しで正面の盾を開いている（m.guardHold）
 
 const netMatch = {
   active: false,
@@ -45742,7 +45801,7 @@ function netWriteMech(v, o, m, hp, flags) {
   v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
   v.setUint8(o + 21, (netPackArm(m, 'LEFT') << 4) | netPackArm(m, 'RIGHT'));
   // 見た目の状態
-  const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.stableBurst ? m.stableBurst.phase : 'NONE'));
+  const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.guardHold && !isStableBurstEngaged(m) ? 'GUARD' : m.stableBurst ? m.stableBurst.phase : 'NONE'));
   v.setUint8(o + 22, sp | (isCoverActive(m) ? NET_V_COVER : 0) | (m.airBrakeActive && m.airBrakeTimer > 0 ? NET_V_RETRO : 0)
     | ((m.leftMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_L : 0) | ((m.rightMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_R : 0)
     | (m.thrusterKickType === 'RETRO' ? NET_V_KICK_RETRO : 0) | (m.vault ? NET_V_VAULT : 0));
@@ -46175,13 +46234,14 @@ function netApplyOpponentInterp(nowMs) {
 function netApplyOpponentVisual(m, s) {
   if (s.vis === undefined) return;
   m.netMirror = true;   // 14-simulation.js: 安定射撃モード・カバーの出入りは自分で判定しない
-  const phase = NET_STABLE_PHASES[s.vis & NET_V_STABLE_MASK] || 'NONE';
+  const sent = NET_STABLE_PHASES[s.vis & NET_V_STABLE_MASK] || 'NONE', phase = sent === 'GUARD' ? 'NONE' : sent;
   const t = m.stableBurst;
   if (phase !== t.phase) {
     if (phase === 'DEPLOYING' || (phase === 'ANCHORED' && t.phase === 'NONE')) { enterStableBurstMode(m); if (phase === 'ANCHORED') t.timer = MECH_PARAMS.STABLE_BURST_DEPLOY_TIME; }
     if (phase === 'NONE') exitStableBurstMode(m);
     t.phase = phase;
   }
+  m.guardHold = sent === 'GUARD';
   const cover = !!(s.vis & NET_V_COVER);
   if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
   m.cover.active = cover;

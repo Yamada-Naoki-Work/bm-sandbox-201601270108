@@ -44,6 +44,15 @@ function startMechBlow(m, force, dir, fatal = false) {
   addExternalVelocity(m, m.vel.x - vx, m.vel.z - vz);             // 壁に叩きつけられれば衝突ダメージ（11f-crash.js）
   return true;
 }
+// 決まった速さで必ず弾き飛ばす（近接ガード。踏ん張り・起き上がり直後の猶予は効かない）
+function throwMech(m, x, z, speed, lift) {
+  if (m.isDestroyed) return;
+  const h = Math.hypot(x, z) || 1, vx = m.vel.x, vz = m.vel.z;
+  beginMechBlow(m, x / h, z / h);
+  m.vel.set(m.blow.x * speed, lift, m.blow.z * speed);
+  m.isGrounded = false;
+  addExternalVelocity(m, m.vel.x - vx, m.vel.z - vz);
+}
 function isInBlowGrace(m) { return m.blowEndTick !== undefined && simTick >= m.blowEndTick && (simTick - m.blowEndTick) * SIM_DT < BLOW_GRACE; }
 
 // 状態だけを始める（対人VS で相手の端末から届いたときにも使う）

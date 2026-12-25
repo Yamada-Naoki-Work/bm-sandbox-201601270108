@@ -5910,6 +5910,47 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 140. 長押しですぐ開く盾と、近接ガード（11i-shield-guard.js） ---
+  if (want('140')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const put = (m, z, yaw) => { m.pos.set(60, 0, z); m.vel.set(0, 0, 0); m.yaw = yaw; m.pitch = 0; m.dropLocked = m.catapultSkid = false; m.isGrounded = true; m.blow = m.melee = null; m.blowEndTick = undefined; m.state = 'IDLE'; m.stateTimer = 0; m.shield = m.shieldMax; m.shieldPulse = 0; m.boostGauge = 100; m.commands.length = 0; exitStableBurstMode(m); };
+      const hold = (m) => queueMechCommand(m, { type: 'RETRO', initial: true });
+      const reset = (gap = 14, yaw = Math.PI) => { put(mech, 40, 0); put(e.mech, 40 - gap, yaw); mech.hp = mech.maxHp; e.hp = e.maxHp; for (const l of [mech.lock.left, e.mech.lock.left]) Object.assign(l, createArmLockState()); resetLockState(e); __step(20); };
+      // 滑っている最中の長押しでも、その刻みから盾が開いて効く。離せば閉じる
+      reset(40); mech.vel.set(18, 0, 0); hold(mech); __step(1); out.slide = [isShieldGuardUp(mech), mech.stableBurst.phase, getShieldGuard(mech, new THREE.Vector3(0, 0, 1)), Math.hypot(mech.vel.x, mech.vel.z) > 10]; __step(2); out.seen = Boolean(mech.shieldFx.guard && mech.shieldFx.guard.mesh.visible); __step(20); out.off = isShieldGuardUp(mech);
+      reset(40); let t = 0; for (; t < 120 && mech.stableBurst.phase !== 'ANCHORED'; t++) { hold(mech); __step(1); if (!isShieldGuardUp(mech)) out.gap = t; } out.anchored = t; __step(30); out.stay = isShieldGuardUp(mech);
+      reset(40); hold(mech); __step(1); queueMechCommand(mech, { type: 'FLICK', dx: 90, dy: 0 }); __step(1); out.flick = isShieldGuardUp(mech);
+      reset(40); mech.pos.y = 15; mech.isGrounded = false; hold(mech); __step(1); out.air = isShieldGuardUp(mech);
+      // 斬り込む: att → def。guard: 盾を開いているか、turn: 受ける側の向き
+      const slash = (att, def, w, guard, turn = 0) => {
+        reset(); const A = att === 'me' ? mech : e.mech, D = def === 'me' ? mech : e.mech; if (turn) { D.yaw += turn; if (D === mech) resetLockState(null); }
+        A.equippedArms.LEFT = w; if (guard) { enterStableBurstMode(D); D.stableBurst.phase = guard; if (guard === 'NONE') { D.stableBurst.phase = 'NONE'; } }
+        const hp = () => (D === mech ? mech.hp : e.hp), h0 = hp(), ah = A === mech ? () => mech.hp : () => e.hp, a0 = ah(), p0 = D.pos.clone();
+        A.lock.lockedTarget = A === mech ? e : playerAsTarget; beginArmMelee(A, 'LEFT', A === mech ? e : playerAsTarget);
+        const q = { blown: false, dBlown: false }; let at = null;
+        for (let i = 0; i < 150; i++) { if (guard === 'NONE') hold(D); __step(1); if (A.blow && !at) { at = A.pos.clone(); q.shield = D.shield; q.v = Math.round(Math.hypot(A.vel.x, A.vel.z)); } q.blown = q.blown || Boolean(A.blow); q.dBlown = q.dBlown || Boolean(D.blow); if (at) q.far = Math.max(q.far || 0, +A.pos.distanceTo(at).toFixed(1)); }
+        q.dmg = Math.round(h0 - hp()); q.self = Math.round(a0 - ah()); q.moved = +D.pos.distanceTo(p0).toFixed(1); q.phase = D.stableBurst.phase; return q;
+      };
+      out.bl = slash('rival', 'me', 'BL', 'ANCHORED'); out.pb = slash('rival', 'me', 'PB', 'DEPLOYING'); out.early = slash('rival', 'me', 'BL', 'NONE'); out.mine = slash('me', 'rival', 'BL', 'ANCHORED');
+      out.plain = slash('rival', 'me', 'BL', null);
+      // シールドが無ければ受け止められない
+      reset(); enterStableBurstMode(mech); mech.shield = 0; out.empty = isMeleeGuarded(playerAsTarget, new THREE.Vector3(0, 0, 1)); mech.shield = 1; out.one = isMeleeGuarded(playerAsTarget, new THREE.Vector3(0, 0, 1));
+      out.back = slash('rival', 'me', 'BL', 'ANCHORED', Math.PI);
+      // 対人VS: モードに入る前の盾も相手の端末に届く
+      reset(40); hold(e.mech); __step(1); const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)); netWriteMech(v, 0, e.mech, 500, 0); const s = netReadMech(v, 0); e.mech.guardHold = false; netApplyOpponentVisual(e.mech, s); out.net = [e.mech.guardHold, e.mech.stableBurst.phase, isShieldGuardUp(e.mech)]; e.mech.netMirror = false;
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = (q) => q.blown && !q.dBlown && q.shield === 0 && q.dmg === 0 && q.v >= 20 && q.far > 10 && q.moved < 0.5;
+    check('盾の展開: 長押しが成立した刻みから、滑っていても正面の盾が開いて効き、固定まで途切れない。離す・フリックで閉じ、宙では開かない', !r.err && r.slide.join() === 'true,NONE,FRONT,true' && r.seen && !r.off && r.gap === undefined && r.anchored < 40 && r.stay && !r.flick && !r.air, r);
+    check('近接ガード: 正面からの斬撃・杭は、シールドが割れる代わりにアーマー無傷で、相手を弾き飛ばす（打ち込み中・長押し直後・相手側でも）', !r.err && [r.bl, r.pb, r.early, r.mine].every(ok), r);
+    check('近接ガード: 盾なし・背後・シールド切れでは防げない。対人VS の相手にも盾が届く。ページ例外なし', !r.err && r.plain.dmg > 0 && !r.plain.blown && r.back.dmg > 0 && !r.back.blown && !r.empty && r.one && r.net.join() === 'true,NONE,true' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });
@@ -6201,7 +6242,8 @@ const L = r.lock;
       fresh(0.7, -40 * D); out.aimUp = [getShieldGuard(mech, from(0, 80)), getShieldGuard(mech, from(0, -10))];      // 盾は照準の上下にも付いていく
       fresh(); out.blast = [hit(from(20), 'blast'), hit(from(120), 'blast')];
       fresh(); out.torn = [hit(from(0, 0), 'blast', 40), mech.stableBurst.phase];      // アンカーが外れる衝撃でも、受けた瞬間は盾が効く
-      fresh(); out.melee = hit(from(0, 0), 'melee'); fresh(); out.crash = hit(null, 'crash');
+      fresh(); out.melee = hit(from(0, 0), 'melee');      // 盾に弾かれなかった斬撃（弾く処理は 140）
+      fresh(); out.crash = hit(null, 'crash');
       fresh(); out.last = hit(from(0, 0), 'bullet', 0, 5000);
       fresh(); mech.stableBurst.phase = 'DEPLOYING'; out.deploy = hit(from(180, 0)); fresh(); exitStableBurstMode(mech); out.normal = hit(from(180, 0));
       { const e = fresh(), m = e.mech; m.yaw = 0; m.pitch = 0; m.isGrounded = true; enterStableBurstMode(m); m.stableBurst.phase = 'ANCHORED'; const s = m.shield, h = e.hp, P = () => [+(s - m.shield).toFixed(1), h - e.hp];
@@ -6231,7 +6273,7 @@ const L = r.lock;
     const same = (l, v) => l.every((x) => Math.abs(x[0] - v[0]) < 0.11 && Math.abs(x[1] - v[1]) < 0.11), cut = [33.4, 0];
     check('正面シールド: 安定射撃の固定中は、照準の正面から上下左右45度の中だけシールドで受け、ダメージを 66.6% 減らす', same(r.front, cut) && r.aimUp.join() === 'FRONT,OPEN' && same([r.blast[0], r.torn[0], r.rival.slice(0, 2)], cut) && r.torn[1] === 'NONE' && same([r.shots[0]], [16.7, 0]), r);
     check('正面シールド: 範囲の外・ブレード・衝突はシールドを通り抜けてアーマーへ。割れたときの余りは通らない', r.open.every((x) => x[0] === 0 && x[1] >= 100) && r.blast[1].join() === '0,100' && same([r.melee, r.crash], [0, 100]) && r.last.join() === '400,0' && r.rival[2] === r.rival[0] && r.rival[3] === 300 && r.shots[1][0] === 0 && r.shots[1][1] >= 50, r);
-    check('正面シールド: 打ち込み中と、モードを抜けたあとは、今までどおり全周で等倍', same([r.deploy, r.normal], [100, 0]), r);
+    check('正面シールド: 打ち込み中も正面だけの盾。モードを抜けたあとは全周で等倍', r.deploy[0] === 0 && r.deploy[1] >= 100 && same([r.normal], [100, 0]), r);
     check('正面シールド: 金色の盾が開いて残り、受けると光り、抜けると消える。全周の球は出ない', r.fx.grow && r.fx.flash && r.fx.stay && r.fx.gold && r.fx.hit && !r.fx.ball && r.fx.gone, r.fx);
     check('安定射撃の脚: 足は広く開いたまま、つま先は正面から 20度以内', r.leg.toe.every((v) => v < 20) && r.leg.width > 2.3, r.leg);
     check('正面シールド: ページ例外なし', errors.length === 0, errors);

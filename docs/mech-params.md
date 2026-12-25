@@ -203,6 +203,8 @@
 | 安定射撃モード: 盾が効く範囲（正面から上下左右の角度） `SHIELD_GUARD_ANGLE` | 45 |
 | 安定射撃モード: 盾の大きさ（盾の球の半径。シールドの半径の何倍） `SHIELD_GUARD_SIZE` | 1.69 |
 | 安定射撃モード: 盾が減らすダメージの割合 `SHIELD_GUARD_CUT` | 0.666 |
+| 近接ガード: 盾に斬り込んだ機体が弾き飛ばされる水平の速さ（m/秒） `GUARD_REPEL_SPEED` | 24 |
+| 近接ガード: 弾き飛ばされる上向きの速さ（m/秒） `GUARD_REPEL_LIFT` | 9 |
 | 割れたときのパルスの半径（シールドの当たりの半径の何倍） `SHIELD_PULSE_RADIUS_MUL` | 2 |
 | パルスのダメージ `SHIELD_PULSE_DAMAGE` | 100 |
 | パルスで吹き飛ぶ距離のめやす（m、止まっているとき） `SHIELD_PULSE_KNOCK` | 4 |

@@ -9,7 +9,7 @@
 //      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
 //  - 0 になると、SHIELD_PULSE_DELAY 秒で縮んでからパルスを放つ。当たりの半径の SHIELD_PULSE_RADIUS_MUL 倍の球に触れた、
 //      本人以外の全ユニット（敵味方を問わない）にダメージと吹き飛ばし。判定はホスト・一人プレイだけ
-//  - 安定射撃モードの固定中は、正面だけの盾になる（11i-shield-guard.js）
+//  - 長押しから安定射撃モードのあいだは、正面だけの盾になる。近接攻撃も正面なら受け止めて弾き返す（11i-shield-guard.js）
 //  - 対人VS: 計算と回復はホストだけ。参加側はスナップショットの値を使う（15b-net-match.js）。演出は値の変化から両方で出す
 // 数値は docs/mech-params.md の「シールドとアーマー」
 // 主な定義: resetMechDefense, getUnitHitRadius, resolveMechDamage, updateMechShields, releaseShieldPulse, getShieldColor, disposeMechShieldFx
@@ -281,11 +281,11 @@ function updateMechShieldFx(m, dt) {
     fx.flash = Math.max(fx.flash, SHIELD_FLASH_TIME);
     if (m.shield <= 0) {   // 割れた: 縮んでからパルスを放つ
       fx.pulse = 0;
-      if (m.isLocal) showActionFeedback(tx('fb.shield_down'), bmCss('red-500'));
+      if (m.isLocal && !((simTick - m.meleeGuardTick) * SIM_DT < 0.5)) showActionFeedback(tx('fb.shield_down'), bmCss('red-500'));
     }
   }
   fx.prev = m.shield;
-  const guard = updateShieldGuardFx(m, fx, isStableBurstEngaged(m) && m.shield > 0 && fx.pulse < 0, Math.max(fx.flash / SHIELD_FLASH_TIME, 0.5 * fx.regen / SHIELD_REGEN_FADE), dt);
+  const guard = updateShieldGuardFx(m, fx, isShieldGuardUp(m) && m.shield > 0 && fx.pulse < 0, Math.max(fx.flash / SHIELD_FLASH_TIME, 0.5 * fx.regen / SHIELD_REGEN_FADE), dt);
   if (fx.pulse >= 0) { fx.flash = fx.spot = 0; updateShieldPulseFx(m, fx, dt); return; }
   fx.wave.visible = false;
   const r = MECH_PARAMS.SHIELD_RADIUS;

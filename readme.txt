@@ -1,3 +1,7 @@
+Ver.1.02.00441.20261225_16-23-32
+- The front shield now opens the moment a long press is recognised, even while still sliding, instead of after the anchors are set.
+- Melee guard: a slash or pile strike into the open front shield breaks the shield but does no armor damage, and hurls the attacker away (GUARD_REPEL_SPEED / GUARD_REPEL_LIFT). Smoke 140 added.
+
 Ver.1.02.00440.20261225_15-10-56
 - Vault guide: while you are in cover, arrows around your mech now show every direction you can vault right now, with the input to use. Cover ahead = TAP, cover behind you (camera side) = flick down, cover beside you = flick left or right toward it. Blocked directions are not shown.
 - The arrows can be moved, resized and dimmed in the HUD editor.

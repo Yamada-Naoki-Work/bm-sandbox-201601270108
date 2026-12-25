@@ -756,12 +756,13 @@ function updateBoostGauge(dt, m = mech) {
 //   入る条件: 接地・長押しが続いている・水平速度 STABLE_BURST_ENTER_SPEED 未満が STABLE_BURST_SETTLE_TIME 続いた
 //             （ブースト・スライド・ジャンプ・近接攻撃の最中や、再出撃の降下中は入らない）
 //   打ち込み（DEPLOYING, STABLE_BURST_DEPLOY_TIME 秒）→ 固定（ANCHORED）
+//   長押しが成立した瞬間から: 正面シールドが開く（m.guardHold。まだ滑っていてもよい。宙では開かず、着地の間際から）。モードに入る前に指を離せば閉じる
 //   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
 //                   衝撃力が BRACED_IMPACT_THRESHOLD 未満の被弾・爆風は無効（押されも浮きもせず、その場から全くズレない）。
 //                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
 //   打ち込み中から: 上半身（視点）は、下半身の正面から上下左右 STABLE_BURST_TURN_LIMIT 度までしか回らない（clampStableAim）。
 //                   その外の相手はロックオンも射撃もできない（isInStableArc）
-//   固定（ANCHORED）のあいだ: 正面シールド（11i-shield-guard.js）、サブターゲットへの射撃（警戒射撃）、照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
+//   固定（ANCHORED）のあいだ: サブターゲットへの射撃（警戒射撃）、照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
 //   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始
@@ -928,6 +929,7 @@ function enterStableBurstMode(m) {
 
 // reason: 'RELEASE'（指を離した・動き出した）/ 'TORN'（爆風でアンカーごと吹き飛ばされた）
 function exitStableBurstMode(m, reason = 'RELEASE') {
+  if (m.guardHold) { m.guardHold = false; m.retroHoldTick = -1e9; }      // 動き出したら、モードに入る前の盾もすぐ閉じる
   if (m.stableBurst.phase === 'NONE') return;
   const wasAnchored = m.stableBurst.phase === 'ANCHORED';
   m.stableBurst.phase = 'NONE';
@@ -945,6 +947,7 @@ function updateStableBurstMode(dt, m = mech) {
   const canStay = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy && !m.blow;
   const horiz = Math.hypot(m.vel.x, m.vel.z);
 
+  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && m.state !== 'JUMP' && m.state !== 'MELEE' && (m.isGrounded || (m.vel.y <= 0 && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < SHIELD_GUARD_HOVER));
   if (t.phase === 'NONE') {
     // 入るときだけ、長押しが続いていることが要る
     if (holding && canStay && horiz < MECH_PARAMS.STABLE_BURST_ENTER_SPEED) {

@@ -1,21 +1,26 @@
 // ============================================================================
 // 11i-shield-guard.js
 // 安定射撃モードの正面シールド: シールドを照準の正面だけに集めて、受けるダメージを減らす
-//  - 固定中（ANCHORED）だけ。照準の向き（上半身。左右も上下も）から上下左右 SHIELD_GUARD_ANGLE 度の範囲で受けた分は、
+//  - 長押しが成立した瞬間（m.guardHold）から、安定射撃モードを抜けるまで（isShieldGuardUp）。照準の向き（上半身。左右も上下も）から上下左右 SHIELD_GUARD_ANGLE 度の範囲で受けた分は、
 //      SHIELD_GUARD_CUT の割合だけ減らしてシールドで受ける。範囲の外と、向きの無いダメージ（衝突）は、シールドを通り抜けてアーマーに当たる
 //  - 弾は飛んできた向き（上下も）で、爆発は水平の向きだけで決める（足元で爆発した榴弾も、正面で起きたものは防ぐ）
-//  - ブレード・杭は、今までどおりシールドを無視する。カバーだけのときは今までの全周のシールドのまま
+//  - 近接ガード: 正面の範囲から来たブレード・杭は、盾が受け止める（guardMeleeStrike）。シールドは一撃で 0 になるが、アーマーへのダメージも衝撃も無く、
+//      斬り込んだ機体を GUARD_REPEL_SPEED で弾き飛ばす（11j の吹き飛び）。範囲の外からは、今までどおりシールドを無視してアーマーに当たる
+//  - カバーだけのときは今までの全周のシールドのまま
 //  - 盾の大きさは SHIELD_GUARD_SIZE（盾の球の半径。シールドの半径の何倍か）
 //  - 判定はホスト・一人プレイ。見た目（金色の盾が開く）は状態から出すので、対人VS の両端末で出る
 // 数値は docs/mech-params.md の「シールドとアーマー」
-// 主な定義: getShieldGuard, updateShieldGuardFx, disposeShieldGuardFx
+// 主な定義: isShieldGuardUp, getShieldGuard, isMeleeGuarded, guardMeleeStrike, updateShieldGuardFx, disposeShieldGuardFx
 // ============================================================================
 'use strict';
+
+const SHIELD_GUARD_HOVER = 1.2;      // 長押しで盾を開ける、床からの高さ（m。低く浮いた滑りと、着地の間際）
+function isShieldGuardUp(m) { return !m.isDestroyed && (isStableBurstEngaged(m) || Boolean(m.guardHold)); }
 
 // 'NONE'（ふだんの全周のシールド）・'FRONT'（正面の盾で受ける）・'OPEN'（盾の外）
 // dir: 弾・爆風の進む向き（水平の単位ベクトル）。弾は dir.rise に、水平に 1 進むあいだに上がる量を入れておく
 function getShieldGuard(m, dir) {
-  if (!isStableBurstAnchored(m)) return 'NONE';
+  if (!isShieldGuardUp(m)) return 'NONE';
   const h = dir ? Math.hypot(dir.x, dir.z) : 0;
   if (h < 1e-6) return 'OPEN';
   const s = Math.sin(m.yaw), c = Math.cos(m.yaw), sx = -dir.x / h, sz = -dir.z / h;   // s: 撃たれた側への向き
@@ -28,6 +33,35 @@ function getShieldGuard(m, dir) {
   }
   const lim = THREE.MathUtils.degToRad(MECH_PARAMS.SHIELD_GUARD_ANGLE) + 1e-6;
   return Math.abs(Math.atan2(side, f)) <= lim && Math.abs(Math.atan2(up, f)) <= lim ? 'FRONT' : 'OPEN';
+}
+
+// ---------------------------------------------------------------- 近接ガード
+// 近接攻撃 a（向き dir）を、相手 t の正面の盾が受け止めるか
+function isMeleeGuarded(t, dir) { const d = t.isPlayerTarget ? mech : t.mech; return Boolean(d && d.shield > 0 && getShieldGuard(d, dir) === 'FRONT'); }
+// 刃が届いた瞬間（11h の strikeMelee）。受け止めたら true: シールドは割れ（そのあとのパルスはいつもどおり）、攻撃した m は弾き飛ばされる
+function guardMeleeStrike(m, t, dir) {
+  if (!isMeleeGuarded(t, dir)) return false;
+  const d = t.isPlayerTarget ? mech : t.mech, P = MECH_PARAMS;
+  showMeleeGuard(d, dir);
+  if (!netIsClient()) { d.shield = 0; d.shieldPulse = SHIELD_PULSE_DELAY; d.shieldDelay = P.SHIELD_REGEN_DELAY; }      // 対人VS の参加側には、割れた値がホストから届く
+  throwMech(m, -dir.x, -dir.z, P.GUARD_REPEL_SPEED, P.GUARD_REPEL_LIFT);
+  if (m.isLocal) { kickSpringCamera(dir.x * 11, 2, dir.z * 16); triggerHaptic(60); showActionFeedback(tx('fb.melee_repelled'), bmCss('red-400')); }
+  return true;
+}
+// 受け止めた見た目: 盾の面で金色に弾ける
+function showMeleeGuard(d, dir) {
+  noteShieldHit(d, dir);
+  d.meleeGuardTick = simTick;
+  const p = getShieldCenter(d).addScaledVector(dir, -MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_GUARD_SIZE), out = dir.clone().negate();
+  if (!worldFxMuted) {
+    spawnMfxSprite('star', p, [8, 11], 0.16, { pow: 1.2 });
+    spawnMfxSprite('glow', p, [5, 9], 0.34, { color: bmHex(SHIELD_GUARD_FX.color) });
+    spawnMfxRing(p, out, [1, 8], 0.34, { color: bmHex(SHIELD_GUARD_FX.hot), speed: 8 });
+    spawnMfxRing(p, out, [0.6, 5.5], 0.42, { delay: 0.05, color: bmHex(SHIELD_GUARD_FX.color), speed: 16 });
+    spawnMeltSparks(p, out, 70, 0.8, [14, 44], [0.2, 0.6], 0.05);
+    startExplosionLight(p, 5);
+  }
+  if (d.isLocal) { shakeForMelee(0.7); triggerHaptic(40); showActionFeedback(tx('fb.melee_guard'), bmCss(SHIELD_GUARD_FX.color)); }
 }
 
 // ---------------------------------------------------------------- 見た目
