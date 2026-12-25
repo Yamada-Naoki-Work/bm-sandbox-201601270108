@@ -1,3 +1,7 @@
+Ver.1.02.00426.20261225_11-39-25
+- New setting "3D resolution" (Settings > General): HIGH 100% / NORMAL 50% / LOW 25% of the device resolution per side. The default is now NORMAL. The HUD always stays at full resolution.
+- The automatic resolution drop on slow frames only applies to HIGH; NORMAL and LOW stay at the chosen value. Smoke 134 added.
+
 Ver.1.02.00425.20261225_11-35-37
 - Wind pressure effect: removed the white streaks of air on the ground and on walls. The dust and the water spray stay.
 

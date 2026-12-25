@@ -127,6 +127,12 @@ if (!renderer) {
 //   ・RENDER_SCALE_FAST_MS 未満が RENDER_SCALE_RAISE_SEC 続いたら 1 段上げる。ただし直前に重くなった段には
 //     RENDER_SCALE_CEILING_RESET_SEC の間は戻さない（上げ下げを繰り返して画面がちらつかないように）
 //   見た目だけの調整で、シミュレーションには影響しない（テストではフレーム時間が一定なので常に最高解像度）。
+// 上限は設定「3Dの解像度」で選ぶ（縦横の割合。HIGH 100% / NORMAL 50% / LOW 25%、既定 NORMAL、端末に保存）。
+//   自動で下げるのは HIGH のときだけ（RENDER_SCALE_MIN まで）。NORMAL・LOW は端末の画素密度 2 で上限が下限以下になり、固定になる。
+const RENDER_QUALITY = { HIGH: 1.0, NORMAL: 0.5, LOW: 0.25 };
+const RENDER_QUALITY_KEY = 'bm.renderQuality.v1';
+let renderQuality = 'NORMAL';
+try { const q = localStorage.getItem(RENDER_QUALITY_KEY); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
 const RENDER_SCALE_MIN = 1.0;
 const RENDER_SCALE_STEP = 0.25;
 const RENDER_SCALE_WINDOW_SEC = 0.5;
@@ -141,7 +147,7 @@ const renderScale = {
   fastSec: 0, sinceDropSec: 0, cooldownSec: 0
 };
 function getDeviceRenderScaleMax() {
-  return Math.min(window.devicePixelRatio || 1, 2);
+  return Math.min(window.devicePixelRatio || 1, 2) * RENDER_QUALITY[renderQuality];
 }
 function getRenderPixelRatio() {
   return Math.min(renderScale.current, renderScale.max);
@@ -158,7 +164,7 @@ function applyRenderScale(value) {
   renderScale.windowFrames = 0;
   return true;
 }
-// 端末の画素密度が変わったとき（画面の移動・拡大縮小）に上限を合わせ直す
+// 端末の画素密度が変わったとき（画面の移動・拡大縮小）と、設定を変えたときに上限を合わせ直す
 function syncRenderScaleMax() {
   const m = getDeviceRenderScaleMax();
   if (Math.abs(m - renderScale.max) < 1e-3) return;

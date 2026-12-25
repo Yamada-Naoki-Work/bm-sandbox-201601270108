@@ -504,6 +504,10 @@
 | drawer.invincible_off | 🐞 敵無敵: OFF | 🐞 Invincible enemies: OFF |
 | drawer.explosion_light_on | 💡 爆発の光: ON | 💡 Explosion light: ON |
 | drawer.explosion_light_off | 💡 爆発の光: OFF | 💡 Explosion light: OFF |
+| drawer.res | 3Dの解像度（HUDは除く） | 3D resolution (HUD excluded) |
+| drawer.res_high | HIGH 100% | HIGH 100% |
+| drawer.res_normal | NORMAL 50% | NORMAL 50% |
+| drawer.res_low | LOW 25% | LOW 25% |
 | drawer.tokyo_look_high | 🏙 マップの質感: 高 | 🏙 Map detail: High |
 | drawer.tokyo_look_low | 🏙 マップの質感: 低（軽い） | 🏙 Map detail: Low (fast) |
 | drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |

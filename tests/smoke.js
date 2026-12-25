@@ -813,6 +813,7 @@ async function openPage(browser, opts = {}) {
       // 土煙: 寿命より前でも薄れきったら消える
       window.__step(150);
       out.dustLeft = blastDustPool.filter((p) => p.active && p.mat.opacity < DUST_PUFF_CULL_OPACITY && p.age / p.maxLife > 0.3).length;
+      setRenderQuality('HIGH');   // 自動で下がるのは HIGH のときだけ
       // 解像度の自動調整: テスト（一定の 16.7ms）では最高のまま → 重いフレームが続くと下がる → 軽くなると戻る
       out.scale0 = renderScale.current;
       window.__step(90, 40);
@@ -6444,6 +6445,23 @@ const L = r.lock;
     check('撃破の瞬間から再出撃まで、照準・ゲージ・武器名・SWAP・敵の枠が消える。換装メニューも閉じる', !r.err && r.before && r.now.join() === 'false,false' && /^false,0,0,/.test(r.down), r);
     check('再出撃の射出中に HUD が立ち上がる: ゲージは 0% から減らずに上がり、機体の値は最初から満タン。武器名は遅れて出る', !r.err && r.start === 'true,true,false,true,true,0%' && r.rise && r.grow[0] === 0 && r.grow[1] >= 2, r);
     check('HUD の立ち上がり: 終わると何も残らない・途中で撃破されたら止まる。ページ例外なし', !r.err && r.end && r.again && r.cut && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 134. 3D の解像度の設定（HIGH 100% / NORMAL 50% / LOW 25%。HUD は変わらない） ---
+  if (want('134')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true }); resizeViewport();   // スマホと同じ画素密度
+      const gl = renderer.getContext(), dpr = Math.min(devicePixelRatio, 2), { w, h } = getViewportSize(), out = { dpr };
+      const st = () => { __step(2); return [gl.drawingBufferWidth / (w * dpr), gl.drawingBufferHeight / (h * dpr), overlay2d.width / (w * dpr), threeCanvas.getBoundingClientRect().width / w].map((v) => v.toFixed(2)).join() + ' ' + [...document.querySelectorAll('#renderQualityBtns [aria-pressed="true"]')].map((b) => b.textContent).join(); };
+      const pick = (q) => { document.querySelector(`#renderQualityBtns [data-quality="${q}"]`).click(); return st() + ' ' + localStorage.getItem('bm.renderQuality.v1'); };
+      startMode('TEST', { seed: 3 }); out.def = st(); out.high = pick('HIGH');
+      __step(90, 40); out.drop = renderScale.current < renderScale.max; out.low = pick('LOW'); __step(90, 40); out.lowSlow = st(); resizeViewport(); out.lowResize = st();
+      out.normal = pick('NORMAL'); __step(90, 40); out.normalSlow = st(); return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('3Dの解像度: 既定は NORMAL 50%。HIGH 100%・LOW 25% を選べて保存される。HUD と表示の大きさは変わらない', !r.err && r.def === '0.50,0.50,1.00,1.00 NORMAL 50%' && r.high === '1.00,1.00,1.00,1.00 HIGH 100% HIGH' && r.low === '0.25,0.25,1.00,1.00 LOW 25% LOW' && r.normal === '0.50,0.50,1.00,1.00 NORMAL 50% NORMAL', r);
+    check('3Dの解像度: 重いとき自動で下がるのは HIGH だけ。LOW・NORMAL は選んだ値のまま。ページ例外なし', !r.err && r.drop && r.lowSlow === '0.25,0.25,1.00,1.00 LOW 25%' && r.lowResize === r.lowSlow && r.normalSlow === r.def && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

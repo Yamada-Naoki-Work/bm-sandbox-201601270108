@@ -3681,6 +3681,14 @@ body.mech-down .reticle-box { visibility: hidden; }
             <button type="button" class="hud-btn" id="drawerControlsBtn" style="width:100%;" data-i18n="drawer.controls">🎮 操作設定</button>
           </div>
           <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.res">3Dの解像度（HUDは除く）</span></div>
+            <div id="renderQualityBtns" style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn secondary" data-quality="HIGH" style="flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_high">HIGH 100%</button>
+              <button type="button" class="hud-btn" data-quality="NORMAL" style="flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_normal">NORMAL 50%</button>
+              <button type="button" class="hud-btn secondary" data-quality="LOW" style="flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_low">LOW 25%</button>
+            </div>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="rangeVisBtn" style="width:100%;" data-i18n="btn.range_off">◎ 射程円の表示: OFF</button>
           </div>
           <div class="slider-item">
@@ -3787,7 +3795,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00425.20261225_11-35-37</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00426.20261225_11-39-25</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4073,6 +4081,10 @@ const BM_TEXTS = {
     'drawer.menu': '☰ メニュー',
     'drawer.param_editor': '🛠 パラメータエディタ',
     'drawer.param_editor_n': '🛠 パラメータエディタ（変更 {n}）',
+    'drawer.res': '3Dの解像度（HUDは除く）',
+    'drawer.res_high': 'HIGH 100%',
+    'drawer.res_low': 'LOW 25%',
+    'drawer.res_normal': 'NORMAL 50%',
     'drawer.reset_all': '↺ 設定をすべて初期値に戻す',
     'drawer.rival_off': '🤖 ライバル機: OFF',
     'drawer.rival_on': '🤖 ライバル機: ON（自機と同じ性能）',
@@ -5040,6 +5052,10 @@ const BM_TEXTS = {
     'drawer.menu': '☰ Menu',
     'drawer.param_editor': '🛠 Parameter editor',
     'drawer.param_editor_n': '🛠 Parameter editor ({n} changed)',
+    'drawer.res': '3D resolution (HUD excluded)',
+    'drawer.res_high': 'HIGH 100%',
+    'drawer.res_low': 'LOW 25%',
+    'drawer.res_normal': 'NORMAL 50%',
     'drawer.reset_all': '↺ Reset all settings to default',
     'drawer.rival_off': '🤖 Rival: OFF',
     'drawer.rival_on': '🤖 Rival: ON (same performance as yours)',
@@ -5842,7 +5858,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -25391,6 +25407,12 @@ if (!renderer) {
 //   ・RENDER_SCALE_FAST_MS 未満が RENDER_SCALE_RAISE_SEC 続いたら 1 段上げる。ただし直前に重くなった段には
 //     RENDER_SCALE_CEILING_RESET_SEC の間は戻さない（上げ下げを繰り返して画面がちらつかないように）
 //   見た目だけの調整で、シミュレーションには影響しない（テストではフレーム時間が一定なので常に最高解像度）。
+// 上限は設定「3Dの解像度」で選ぶ（縦横の割合。HIGH 100% / NORMAL 50% / LOW 25%、既定 NORMAL、端末に保存）。
+//   自動で下げるのは HIGH のときだけ（RENDER_SCALE_MIN まで）。NORMAL・LOW は端末の画素密度 2 で上限が下限以下になり、固定になる。
+const RENDER_QUALITY = { HIGH: 1.0, NORMAL: 0.5, LOW: 0.25 };
+const RENDER_QUALITY_KEY = 'bm.renderQuality.v1';
+let renderQuality = 'NORMAL';
+try { const q = localStorage.getItem(RENDER_QUALITY_KEY); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
 const RENDER_SCALE_MIN = 1.0;
 const RENDER_SCALE_STEP = 0.25;
 const RENDER_SCALE_WINDOW_SEC = 0.5;
@@ -25405,7 +25427,7 @@ const renderScale = {
   fastSec: 0, sinceDropSec: 0, cooldownSec: 0
 };
 function getDeviceRenderScaleMax() {
-  return Math.min(window.devicePixelRatio || 1, 2);
+  return Math.min(window.devicePixelRatio || 1, 2) * RENDER_QUALITY[renderQuality];
 }
 function getRenderPixelRatio() {
   return Math.min(renderScale.current, renderScale.max);
@@ -25422,7 +25444,7 @@ function applyRenderScale(value) {
   renderScale.windowFrames = 0;
   return true;
 }
-// 端末の画素密度が変わったとき（画面の移動・拡大縮小）に上限を合わせ直す
+// 端末の画素密度が変わったとき（画面の移動・拡大縮小）と、設定を変えたときに上限を合わせ直す
 function syncRenderScaleMax() {
   const m = getDeviceRenderScaleMax();
   if (Math.abs(m - renderScale.max) < 1e-3) return;
@@ -47839,6 +47861,29 @@ function syncRangeVisButton() {
   rangeVisBtn.textContent = rangeVisEnabled ? tx('btn.range_on') : tx('btn.range_off');
   rangeVisBtn.style.opacity = rangeVisEnabled ? '' : '0.55';
 }
+// 3D の解像度（HIGH / NORMAL / LOW。HUD は常に端末の解像度）。割合と保存は 01-scene-setup.js
+const renderQualityBtns = [...document.querySelectorAll('#renderQualityBtns [data-quality]')];
+function syncRenderQualityButtons() {
+  for (const b of renderQualityBtns) {
+    const on = b.dataset.quality === renderQuality;
+    b.classList.toggle('secondary', !on);
+    b.setAttribute('aria-pressed', String(on));
+    b.style.opacity = on ? '' : '0.55';
+  }
+}
+function setRenderQuality(q) {
+  if (!Object.hasOwn(RENDER_QUALITY, q)) return;
+  renderQuality = q;
+  try { localStorage.setItem(RENDER_QUALITY_KEY, q); } catch (_) {}
+  renderScale.current = renderScale.max;   // 自動で下がっていても、選び直したらその設定の上限から始める
+  resizeViewport();
+  renderScale.cooldownSec = RENDER_SCALE_COOLDOWN_SEC;
+  renderScale.windowMs = renderScale.windowFrames = renderScale.fastSec = 0;
+  syncRenderQualityButtons();
+}
+for (const b of renderQualityBtns) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setRenderQuality(b.dataset.quality); });
+syncRenderQualityButtons();
+
 rangeVisBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();

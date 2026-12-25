@@ -852,6 +852,29 @@ function syncRangeVisButton() {
   rangeVisBtn.textContent = rangeVisEnabled ? tx('btn.range_on') : tx('btn.range_off');
   rangeVisBtn.style.opacity = rangeVisEnabled ? '' : '0.55';
 }
+// 3D の解像度（HIGH / NORMAL / LOW。HUD は常に端末の解像度）。割合と保存は 01-scene-setup.js
+const renderQualityBtns = [...document.querySelectorAll('#renderQualityBtns [data-quality]')];
+function syncRenderQualityButtons() {
+  for (const b of renderQualityBtns) {
+    const on = b.dataset.quality === renderQuality;
+    b.classList.toggle('secondary', !on);
+    b.setAttribute('aria-pressed', String(on));
+    b.style.opacity = on ? '' : '0.55';
+  }
+}
+function setRenderQuality(q) {
+  if (!Object.hasOwn(RENDER_QUALITY, q)) return;
+  renderQuality = q;
+  try { localStorage.setItem(RENDER_QUALITY_KEY, q); } catch (_) {}
+  renderScale.current = renderScale.max;   // 自動で下がっていても、選び直したらその設定の上限から始める
+  resizeViewport();
+  renderScale.cooldownSec = RENDER_SCALE_COOLDOWN_SEC;
+  renderScale.windowMs = renderScale.windowFrames = renderScale.fastSec = 0;
+  syncRenderQualityButtons();
+}
+for (const b of renderQualityBtns) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setRenderQuality(b.dataset.quality); });
+syncRenderQualityButtons();
+
 rangeVisBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
