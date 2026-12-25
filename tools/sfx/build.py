@@ -16,6 +16,8 @@ W, SF, KI, WM, BFH, BG = C + 'warfork-cc0/sounds/weapons/', C + 'sci-fi-sounds/A
 DM = M(9) + '27-metal-audio-samples-sfx/27-Metal-Audio-Samples-blacklodgegames.com_/27-Metal-Audio-Samples-blacklodgegames.com/**/dull_metal_collision_'
 GUN, CLANG = M(10) + 'gunshots/', O + 'metal-clang-sounds/clangs/clang - Marker #'
 CANNON, CHUNKY, BOOM1, MECHX = M(9) + 'cannon-fire/cannon_fire_0.ogg', O + 'chunky-explosion/Chunky Explosion.mp3', M(9) + 'explosions-4/explosion1_0.ogg', M(8) + 'mechanical-explosion/mechanical_explosion.wav'
+CLASH, BLADES = M(9) + '20-sword-sound-effects-attacks-and-clashes/sword_clash_-_starninjas_0/sword_clash.', M(8) + 'medieval-sound-effects-weapon-impacts/medieval_sfx_weapon_on_weapon_1_of_2/'
+FILE, CRUNCH, HISS = O + '31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #', M(12) + '5-break-crunch-impacts/independent_nu_ljudbank-break_crunch_impact/impcrunch/impactcrunch', M(12) + 'steam-release-sounds/steam_hisses/steam hisses - Marker #'
 rng = np.random.default_rng(7)
 HEAVY = 2.5      # 重さ: 胸に来る打撃（thump）の増し分（dB）。上げすぎると輪郭がぼける
 OVERTONE = .55   # 重さ: 低い音の倍音。低い音の出ないスマホのスピーカーでも重く聞こえる
@@ -78,6 +80,10 @@ def balance(x, want=2.5, top=12):             # 低音ばかりの音は、中�
     up = np.clip(want - (band(300, 5000) - band(40, 300)), 0, top)
     return x + flt(x, 'highpass', 330) * (10 ** (up / 20) - 1)
 
+def sheet(x):                                  # 鉄を削る音を太らせる: 歪ませて、鋼板が震える唸りを重ねる
+    n = np.arange(x.size) / SR; top = np.abs(x).max() + 1e-9
+    return np.tanh(3.5 * x / top) * top * (.72 + .28 * np.sin(2 * np.pi * (74 - 30 * np.minimum(1, n / .4)) * n))
+
 def master(x, lvl, sat=1.6, wet=.25, size=1.0, pn=.35, tail=None):
     if pn: x = balance(x, -1.0)
     x = street(punch(flt(x, 'highpass', 38), pn), wet, size)
@@ -137,15 +143,27 @@ S = {
       L(O + 'crash-collision/qubodup-crash.ogg', 4, p=.68), L(BFH + f'metal_hit_0{[2, 5][i]}.ogg', 3, p=.6), armor(1 + i, 1, .01, .66, .8), thump(170, 34, .6, 7), L(BFH + 'rock_breaking_01.ogg', 0, .02, .7), L(CHUNKY, -2, .02, .9, len=1.6, d=.35), L(BFH + f'rock_falling_0{[3, 9][i]}.ogg', -6, .2), L(WM + 'metal_falling_01.ogg', -13, .15, .7)), -8, sat=2.1, wet=.32)),
   'collapse': (1, lambda i: master(mix(
       L(M(10) + 'robotic-transformations/ROBOTIC_Transformation_Sweep_03_Up_stereo.wav', -8, 0, .8, len=1.1, rev=True, lp=1500, a=.03), L(DM + '10', -4, .1, .5, raw=True), L(BFH + 'metal_hit_05.ogg', 4, .5, .5), armor(3, 2, .51, .6, .9), clank(1, 3, .5, .5), thump(150, 32, .8, 7, .5), L(CHUNKY, -3, .5, .8, len=1.6, d=.4), L(BFH + 'metal_falling_02.ogg', -8, .85, .6), L(DM + '11', -9, 1.05, .5)), -9, sat=1.9, wet=.25)),
+  # 振る音（当たっても外れても鳴る）。命中の打撃は bladeHit・pileHit に分けた
   'blade': (2, lambda i: master(mix(
-      L(W + 'electrobolt_strong.ogg', 0, .06, .7, len=.7, d=.15, hp=350), L(M(12) + f'swishes-sound-pack/swishes/swishes/swish-{[9, 7][i]}.wav', 0, 0, .55, raw=True), L(BG + 'cannon_04.ogg', 1, .07, .8, d=.07), L(M(8) + 'medieval-sound-effects-weapon-impacts/medieval_sfx_weapon_on_weapon_1_of_2/Mace Sabre Blade On Blade.wav', -3, .07, .55, len=.9, d=.25) if (SRC / M(8) / 'medieval-sound-effects-weapon-impacts/medieval_sfx_weapon_on_weapon_1_of_2/Mace Sabre Blade On Blade.wav').exists() else armor(i, -4, .07, 1.5, .3),
-      armor(i, -5, .07, 1.2, .35), thump(220, 46, .36, 5, .07), noise(.5, 1500, 3, .06, .01, 2.5), noise(.35, 4200, -5, .06, .006, 1.8)), -10, sat=2.0, wet=.24)),
+      L(W + 'electrobolt_strong.ogg', 1, .05, .7, len=.7, d=.16, hp=300), L(M(12) + f'swishes-sound-pack/swishes/swishes/swish-{[9, 7][i]}.wav', 3, 0, .5, raw=True), L(M(12) + f'swishes-sound-pack/swishes/swishes/swish-{[7, 9][i]}.wav', 0, .03, .36, raw=True),
+      thump(170, 58, .24, 0, .06), noise(.5, 1500, 3, .05, .01, 2.5), noise(.35, 4200, -5, .05, .006, 1.8)), -13.5, sat=1.8, wet=.2)),
   'pile': (2, lambda i: master(mix(
-      L(GUN + 'Black Powder.wav', 5, t=BP[i], len=.7, d=.13, p=.8), L(CANNON, 3, p=1.1, d=.25), L(BFH + 'metal_hit_05.ogg', 5, .035, .55), armor(i, 4, .04, .72, .55), clank(1, 3, .035, .55), thump(240, 38, .5, 7), L(DM + '10', -7, .3, .8, len=.35), L(WM + 'metal_slam_01.ogg', -4, .62, .7)), -7.5, sat=2.3, wet=.34)),
+      L(GUN + 'Black Powder.wav', 5, t=BP[i], len=.7, d=.13, p=.8), L(CANNON, 3, p=1.1, d=.25), clank(1, 0, .035, .7), armor(i, -6, .04, 1.0, .25), thump(240, 42, .42, 6), L(DM + '10', -7, .3, .8, len=.35), L(WM + 'metal_slam_01.ogg', -4, .62, .7)), -9, sat=2.2, wet=.3)),
   'shieldPulse': (1, lambda i: master(mix(
       L(W + 'plasmagun_strong_explosion.ogg', 2, p=.6), L(SF + 'lowFrequency_explosion_000.ogg', 3, p=1.2, d=.5), L(BFH + 'glass_breaking_02.ogg', -3, 0, .7), L(W + 'electrobolt_strong.ogg', 0, 0, .6, d=.35), L(CANNON, 2, p=1.0, d=.4), thump(260, 40, .6, 5)), -8.5, sat=2.0, wet=.4, size=1.3)),
   'hurt': (3, lambda i: master(mix(
       L(BFH + f'metal_hit_0{[4, 2, 3][i]}.ogg', 3, p=.8), clank(i + 1, 1, 0, .85), L(KI + f'impactPlate_heavy_00{[0, 4, 2][i]}.ogg', 1, p=.9), thump(180, 56, .2, 5), L(WM + f'metal_hit_0{[4, 2, 5][i]}.ogg', -10, .01, .8), armor(i, -11, .02, 1.2, .2)), -13.5, sat=1.9, wet=.1)),
+  # 命中。刃: 激突の頭 → 刃が装甲を削り切る（鉄をヤスリで削る録音を低くしたもの）→ 切り口が裂けて火花が噴く → 焼けた鉄の音と破片
+  'bladeHit': (3, lambda i: master(mix(
+      L(CLASH + f'{[4, 8, 1][i]}.ogg', 9, 0, .5, d=.09), L(BLADES + ['Axe Katana Blade on Blade', 'Sabre Katana Blade on Blade', 'Dagger Katana Blade on Blade'][i] + '.wav', 0, .002, .62, len=1.2, d=.13, hp=300), L(M(9) + 'cannon-hit-cannon/cannon_hit_cannon_0.ogg', 8, 0, [1.05, .96, 1.15][i], d=.10), L(BFH + f'metal_hit_0{[5, 2, 5][i]}.ogg', 7, 0, [.62, .7, .55][i]), thump(230, 40, .34, 9),
+      sheet(L(FILE + f'{[17, 21, 18][i]}.wav', 2, .035, [.62, .55, .7][i], t=[.6, 1.1, .8][i], len=.5, d=.13, hp=420)), L(CRUNCH + f'0{[2, 3, 1][i]}.mp3.flac', -2, .06, [.62, .58, .7][i], d=.16), L(CHUNKY, -5, .05, 1.25, len=1.2, d=.16),
+      L(BG + 'fw_02.ogg', -7, .12, [.9, 1.05, .8][i], len=1.0, d=.34, hp=900), L(HISS + f'{i + 1}.wav', -8, .12, .72, len=1.1, d=.30), L(M(8) + 'electricity-game-sound-pack/snaploop.wav', -9, .09, .8, t=[.4, 1.6, 2.8][i], len=.6, d=.2),
+      L(BFH + f'metal_falling_0{[1, 2, 1][i]}.ogg', -13, [.42, .5, .36][i], [.8, .7, .95][i]), L(KI + f'impactPlate_heavy_00{[1, 3, 0][i]}.ogg', -15, .30, .7)), -6.5, sat=1.7, wet=.26, size=1.15)),
+  # 杭: 装甲を打ち抜く破断 → 鋼の芯が鳴る → 機体の内側で破裂 → 裂けた板と破片が落ちる
+  'pileHit': (3, lambda i: master(mix(
+      L(O + 'crash-collision/qubodup-crash.ogg', 5, .008, [.72, .64, .8][i], d=.16), L(M(9) + 'cannon-hit-cannon/cannon_hit_cannon_0.ogg', 9, .008, [.82, .9, .76][i], d=.16), L(BFH + 'metal_hit_05.ogg', 9, .008, [.5, .56, .46][i]), L(CLASH + f'{[1, 4, 9][i]}.ogg', 7, .008, .42, d=.08), armor(i, 3, .012, [.6, .66, .55][i], .55), thump(250, 36, .45, 11, .008),
+      L(CRUNCH + f'0{[4, 5, 3][i]}.mp3.flac', -1, .07, [.55, .6, .5][i], d=.2), L(CHUNKY, -2, .13, [1.05, .95, 1.15][i], len=1.8, d=.26), L(BOOM1, -3, .13, .95, len=1.4, d=.2), thump(160, 42, .28, -2, .13), L(WM + f'metal_sheet_0{[6, 3, 6][i]}.ogg', -8, .18, .5),
+      L(M(8) + 'electricity-game-sound-pack/snaploop.wav', -9, .22, .7, t=[.9, 2.2, 3.4][i], len=.6, d=.22), L(HISS + f'{i + 3}.wav', -10, .25, .6, len=1.2, d=.4), L(BFH + f'metal_falling_0{[2, 1, 2][i]}.ogg', -14, [.5, .42, .58][i], .65), L(WM + 'metal_falling_01.ogg', -21, .72, .75), L(BFH + f'rock_falling_0{[3, 1, 9][i]}.ogg', -17, .45, .9)), -5.3, sat=1.8, wet=.28, size=1.3)),
   'overheat': (1, lambda i: master(mix(*[mix(np.concatenate([np.zeros(int(.13 * k * SR)), jet(k, 3 - 2.5 * k, .16, .9 - .1 * k)]), thump(120 - 12 * k, 50, .14, 3 - 2 * k, .13 * k)) for k in range(4)],
       clank(0, -3, .5, .8), noise(1.1, 2400, 0, .5, .05, 2), L(M(9) + 'thruster/space_ship_0.ogg', -8, .5, 1.3, t=4.2, len=.9, d=.35, hp=300)), -15, sat=1.6, wet=.15)),
   'recover': (1, lambda i: master(mix(clank(1, -2, 0, 1.0), L(WM + 'metal_close_01.ogg', -3, .02, .9), jet(0, -3, .5, 1.1)), -19, sat=1.4, wet=.1)),

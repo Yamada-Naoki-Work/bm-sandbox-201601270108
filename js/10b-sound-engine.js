@@ -186,6 +186,22 @@ const SOUND_RECIPES = {
     v.boom(1.0, 1.0, 0.02);
     v.metal(170 + 14 * r, 0.25, 0.14, 0.62);
   },
+  bladeHit(v, k, r) {      // 刃の命中: 激突 → 削り切る → 火花と焼けた鉄
+    v.edge(1.2 * k);
+    v.mass(40, 0.5, 1.1 * k);
+    v.metal(188 + 20 * r, 0.9, 0.36 * k, 0.004);
+    v.n({ ty: 'bandpass', f: [2600, 900], q: 1.6, d: 0.42, v: 0.70 * k, at: 0.02, a: 0.01 });
+    v.n({ ty: 'highpass', f: [4200, 3000], q: 0.7, d: 0.7, v: 0.16 * k, at: 0.10, a: 0.03 });
+    v.debris(14, 0.10, 0.8, 0.24 * k);
+  },
+  pileHit(v, k, r) {       // 杭の命中: 打ち抜く → 内側で破裂 → 破片
+    v.edge(1.3 * k, 0.01);
+    v.mass(34, 0.7, 1.25 * k, 0.01);
+    v.metal(82 + 8 * r, 1.6, 0.55 * k, 0.015);
+    v.n({ ty: 'lowpass', f: [3000, 160], q: 0.6, d: 0.55, v: 1.0 * k, at: 0.11 });
+    v.boom(1.5, 1.2 * k, 0.12);
+    v.debris(16, 0.30, 1.1, 0.24 * k);
+  },
   explosion(v, k, r) {     // 爆発: 圧 → 火球 → 長い地鳴り → 破片
     v.edge(0.95 * k);
     v.mass(29, 1.0, 1.25 * k);
@@ -233,7 +249,7 @@ const SOUND_RECIPES = {
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）
 const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 } };
 // やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
-const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.8, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.35, thrust: 0.14, jump: 0.2 };
+const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
 // 強さで別の録音を使う音
 function getSampleName(name, k) {
   if (name === 'stomp') return 'landS';
@@ -318,7 +334,7 @@ function buildSoundEngine(ac, dest) {
   for (let i = 0; i < 513; i++) { const x = i / 256 - 1; GRIT[i] = Math.tanh(5 * x + 0.9) - Math.tanh(0.9); }
 
   // ---- 1回だけ鳴る音 ----
-  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.7, pile: 1 };
+  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.5, bladeHit: 1, pile: 0.8, pileHit: 1 };
   let voices = 0;
   function toolkit(bus, t0) {
     let end = t0, last = null;

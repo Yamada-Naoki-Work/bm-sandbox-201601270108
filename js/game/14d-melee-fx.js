@@ -129,6 +129,7 @@ function spawnMeleeHit(weapon, at, dir, local = false, a = null) {
   if (worldFxMuted) return;
   const p = _mfx.a.copy(at).addScaledVector(dir, -0.9), tilt = a && a.combo ? CRESCENT_CHOP : CRESCENT_TILT, sw = a && (a.arm === 'RIGHT') !== a.combo ? -1 : 1, cut = _mfx.b.set(-dir.z * Math.cos(tilt) * sw, Math.sin(tilt), dir.x * Math.cos(tilt) * sw).normalize();   // 切り口の向き（右上がり）
   if (local) shakeForMelee(MELEE_HIT_SHAKE[weapon] || 0.7);
+  playMechSound(weapon === 'PB' ? 'pileHit' : 'bladeHit', local ? mech : at.clone(), a && a.combo ? 1.15 : 1);   // 当たったときだけの音（振る音は blade・pile）
   if (weapon === 'PB') {
     const g = getGroundHeightAt(at.x, at.z), back = _mfx.c.copy(at).addScaledVector(dir, 1.0);
     spawnMfxSprite('star', p, [6.5, 8.5], 0.12, { pow: 1.2 });

@@ -1,3 +1,9 @@
+Ver.1.02.00405.20261225_10-02-06
+- Melee: new impact sounds that play only when the attack connects (three takes each, built from real recordings).
+  - Blade: a hard clash, the edge grinding through armor, then sparks, hot metal and debris.
+  - Pile bunker: the stake punches through the armor, a blast inside the target, then torn plates and debris.
+- The swing and firing sounds no longer contain the impact, so a miss now clearly sounds like a miss. The second hit of a combo is a little louder.
+
 Ver.1.02.00404.20261225_09-53-45
 - New landing effects (js/game/14e-move-fx.js). The strength follows the falling speed, and the contents follow the ground material:
   concrete and asphalt (dust, chunks, a few sparks, and cracks that stay for 6 seconds after a hard landing), metal (a burst of sparks), soil (a tall cloud of dirt) and water (a water column and ripples).

@@ -3863,7 +3863,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00404.20261225_09-53-45</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00405.20261225_10-02-06</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -7112,6 +7112,22 @@ const SOUND_RECIPES = {
     v.boom(1.0, 1.0, 0.02);
     v.metal(170 + 14 * r, 0.25, 0.14, 0.62);
   },
+  bladeHit(v, k, r) {      // 刃の命中: 激突 → 削り切る → 火花と焼けた鉄
+    v.edge(1.2 * k);
+    v.mass(40, 0.5, 1.1 * k);
+    v.metal(188 + 20 * r, 0.9, 0.36 * k, 0.004);
+    v.n({ ty: 'bandpass', f: [2600, 900], q: 1.6, d: 0.42, v: 0.70 * k, at: 0.02, a: 0.01 });
+    v.n({ ty: 'highpass', f: [4200, 3000], q: 0.7, d: 0.7, v: 0.16 * k, at: 0.10, a: 0.03 });
+    v.debris(14, 0.10, 0.8, 0.24 * k);
+  },
+  pileHit(v, k, r) {       // 杭の命中: 打ち抜く → 内側で破裂 → 破片
+    v.edge(1.3 * k, 0.01);
+    v.mass(34, 0.7, 1.25 * k, 0.01);
+    v.metal(82 + 8 * r, 1.6, 0.55 * k, 0.015);
+    v.n({ ty: 'lowpass', f: [3000, 160], q: 0.6, d: 0.55, v: 1.0 * k, at: 0.11 });
+    v.boom(1.5, 1.2 * k, 0.12);
+    v.debris(16, 0.30, 1.1, 0.24 * k);
+  },
   explosion(v, k, r) {     // 爆発: 圧 → 火球 → 長い地鳴り → 破片
     v.edge(0.95 * k);
     v.mass(29, 1.0, 1.25 * k);
@@ -7159,7 +7175,7 @@ const SOUND_RECIPES = {
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）
 const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 } };
 // やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
-const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.8, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.35, thrust: 0.14, jump: 0.2 };
+const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
 // 強さで別の録音を使う音
 function getSampleName(name, k) {
   if (name === 'stomp') return 'landS';
@@ -7244,7 +7260,7 @@ function buildSoundEngine(ac, dest) {
   for (let i = 0; i < 513; i++) { const x = i / 256 - 1; GRIT[i] = Math.tanh(5 * x + 0.9) - Math.tanh(0.9); }
 
   // ---- 1回だけ鳴る音 ----
-  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.7, pile: 1 };
+  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.5, bladeHit: 1, pile: 0.8, pileHit: 1 };
   let voices = 0;
   function toolkit(bus, t0) {
     let end = t0, last = null;
@@ -7430,7 +7446,7 @@ function buildSoundEngine(ac, dest) {
 // ============================================================================
 'use strict';
 
-const SOUND_FILE = 'assets/sfx/sfx.mp3?v=9fefad93';
+const SOUND_FILE = 'assets/sfx/sfx.mp3?v=a906cd36';
 const SOUND_CLIPS = {
   shotAR: [[0.1, 0.379], [0.599, 0.343], [1.062, 0.385]],
   shotSG: [[1.567, 1.092], [2.78, 1.092]],
@@ -7449,19 +7465,21 @@ const SOUND_CLIPS = {
   unanchor: [[29.145, 0.544]],
   crash: [[29.809, 1.894], [31.823, 1.947]],
   collapse: [[33.891, 2.134]],
-  blade: [[36.145, 0.612], [36.877, 0.591]],
-  pile: [[37.588, 1.153], [38.861, 1.139]],
-  shieldPulse: [[40.12, 0.868]],
-  hurt: [[41.108, 0.61], [41.837, 0.298], [42.255, 0.282]],
-  overheat: [[42.657, 1.129]],
-  recover: [[43.906, 0.519]],
-  farBlast: [[44.545, 2.41], [47.074, 2.306], [49.5, 2.174]],
-  farGun: [[51.794, 1.903], [53.817, 2.216]],
-  metalCreak: [[56.153, 2.846], [59.119, 2.854]],
-  rubble: [[62.093, 0.988], [63.2, 0.981], [64.301, 1.453]],
-  ventKnock: [[65.874, 1.237], [67.231, 1.236]]
+  blade: [[36.145, 0.521], [36.786, 0.525]],
+  pile: [[37.431, 0.974], [38.524, 0.969]],
+  shieldPulse: [[39.613, 0.868]],
+  hurt: [[40.601, 0.61], [41.331, 0.298], [41.749, 0.282]],
+  bladeHit: [[42.15, 1.186], [43.457, 1.063], [44.64, 1.03]],
+  pileHit: [[45.79, 1.821], [47.73, 1.822], [49.673, 1.82]],
+  overheat: [[51.612, 1.129]],
+  recover: [[52.861, 0.519]],
+  farBlast: [[53.5, 2.41], [56.03, 2.306], [58.455, 2.174]],
+  farGun: [[60.749, 1.903], [62.772, 2.216]],
+  metalCreak: [[65.108, 2.846], [68.074, 2.854]],
+  rubble: [[71.048, 0.988], [72.156, 0.981], [73.256, 1.453]],
+  ventKnock: [[74.83, 1.237], [76.187, 1.236]]
 };
-const SOUND_LOOP_CLIPS = { jet: [68.737, 3.0], scrape: [72.157, 2.4] };
+const SOUND_LOOP_CLIPS = { jet: [77.692, 3.0], scrape: [81.112, 2.4] };
   </script>
   <script>
 // ============================================================================
@@ -43617,6 +43635,7 @@ function spawnMeleeHit(weapon, at, dir, local = false, a = null) {
   if (worldFxMuted) return;
   const p = _mfx.a.copy(at).addScaledVector(dir, -0.9), tilt = a && a.combo ? CRESCENT_CHOP : CRESCENT_TILT, sw = a && (a.arm === 'RIGHT') !== a.combo ? -1 : 1, cut = _mfx.b.set(-dir.z * Math.cos(tilt) * sw, Math.sin(tilt), dir.x * Math.cos(tilt) * sw).normalize();   // 切り口の向き（右上がり）
   if (local) shakeForMelee(MELEE_HIT_SHAKE[weapon] || 0.7);
+  playMechSound(weapon === 'PB' ? 'pileHit' : 'bladeHit', local ? mech : at.clone(), a && a.combo ? 1.15 : 1);   // 当たったときだけの音（振る音は blade・pile）
   if (weapon === 'PB') {
     const g = getGroundHeightAt(at.x, at.z), back = _mfx.c.copy(at).addScaledVector(dir, 1.0);
     spawnMfxSprite('star', p, [6.5, 8.5], 0.12, { pow: 1.2 });
