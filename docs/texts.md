@@ -140,6 +140,7 @@
 | net.connecting | 接続中… | Connecting... |
 | net.connected | {name} と接続しました | Connected to {name} |
 | net.start | 対戦開始 | Start battle |
+| net.loadout_btn | 武装を選ぶ | Choose loadout |
 | net.wait_start | ホストが対戦を始めるのを待っています | Waiting for the host to start |
 | net.log_on | 📝 通信ログを記録する: ON | 📝 Record network log: ON |
 | net.log_off | 📝 通信ログを記録する: OFF | 📝 Record network log: OFF |
@@ -512,6 +513,8 @@
 | drawer.tab_battle | バトル | Battle |
 | drawer.tab_dev | 開発 | Dev |
 | testopt.title | テストモード | Test mode |
+| testopt.title_120 | 120秒モード：武装を選ぶ | 120s mode: choose loadout |
+| testopt.title_net | 対人VS：武装を選ぶ | Versus: choose loadout |
 | testopt.attack | 敵の攻撃 | Enemy attacks |
 | testopt.attack_on | あり | On |
 | testopt.attack_off | なし | Off |
@@ -532,6 +535,7 @@
 | testopt.arm_r | 右 | R |
 | testopt.none | なし | None |
 | testopt.start | 出撃 | Launch |
+| testopt.decide | 決定 | OK |
 | testopt.cancel | やめる | Cancel |
 | controls.title | 操作設定 | Controls |
 | controls.invert_y | 上下入力の反転 | Invert vertical input |

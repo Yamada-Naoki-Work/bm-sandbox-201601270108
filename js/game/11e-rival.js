@@ -13,8 +13,8 @@
 'use strict';
 
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
-let testLoadout = null;     // テストモードで選んだ武装 { own: 始める前の自機の武装, rival: { LEFT, RIGHT }, rivalCarry: 持ち込む武装 }（16-app-ui.js の startTestBattle）
-function getRivalLoadout() { return testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rival : RIVAL_LOADOUT; }
+let testLoadout = null;     // 武装を選んで始めた試合 { own: 始める前の自機の武装, rival: { LEFT, RIGHT }（標準なら null）, rivalCarry: 持ち込む武装 }（16-app-ui.js の startModeWithLoadout）
+function getRivalLoadout() { return testLoadout && testLoadout.rival ? testLoadout.rival : RIVAL_LOADOUT; }
 let netRivalFrame = null;   // 対人VS の相手が選んでいる機体（15b-net-match.js が入れる）。null なら自機と同じ機体
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
 const RIVAL_SPAWN_BY_AREA = {
@@ -47,7 +47,7 @@ function createRivalUnit() {
     id: 100,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
-    equippedArms: { ...getRivalLoadout() }, carry: testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rivalCarry : null,
+    equippedArms: { ...getRivalLoadout() }, carry: testLoadout ? testLoadout.rivalCarry : null,
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く

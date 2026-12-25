@@ -24,6 +24,7 @@
 //       撃った時刻（送り手の時計）を付けて送り、届くまでにかかった時間（NET_LEAD_MAX まで）だけ弾・榴弾を先に進めるので、
 //       着弾の時刻と場所が両端末で揃う。相手の時計とのずれ（netMatch.clockOffsetMs）と往復時間（netMatch.rttMs）は
 //       ctrl の ping / pong で 1 秒ごとに測る（時計のずれがまだ測れていなければ、往復時間の半分で代用）
+//   ・武装（00418）: 準備画面で決めた自機の武装を hello・loadout・start で渡し、両端末で同じ物を付ける。使っているスロットもスナップショットと EQUIP に入れる
 // 通信量の目安: ホスト送信 約1KB/秒、クライアント送信 約0.3KB/秒（操作の多さで増える）
 // 主な定義: netMatch, netIsClient, netIsHost, netHostStartMatch, netBeginMatch, netQueueOutgoingCommand, netAfterSimStep, netFrame, netOnOpenMainMenu
 // ============================================================================
@@ -165,7 +166,27 @@ function netClampI16(v) { return Math.max(-32768, Math.min(32767, Math.round(v))
 function netYawToU16(yaw) { const t = yaw / (Math.PI * 2); return Math.round((t - Math.floor(t)) * 65536) & 0xffff; }
 function netU16ToYaw(u) { const a = (u / 65536) * Math.PI * 2; return a > Math.PI ? a - Math.PI * 2 : a; }
 function netSeqNewer(seq, last) { return last < 0 || (((seq - last) & 0xffff) !== 0 && ((seq - last) & 0xffff) < 0x8000); }
-function netWeaponIndex(key) { const i = NET_WEAPON_KEYS.indexOf(key); return i < 0 ? 15 : Math.min(15, i); }
+// 腕で使っている武器を 4 ビットに: 下 3 ビット＝武器の番号（7 は「なし」）、上 1 ビット＝腕の下面に付けている（背中は武器で決まる）
+const NET_NO_WEAPON = 7;
+function netWeaponIndex(key) { const i = NET_WEAPON_KEYS.indexOf(key); return i < 0 ? NET_NO_WEAPON : i; }
+function netPackArm(m, arm) { return netWeaponIndex(m.equippedArms[arm]) | (getWeaponSlot(m, arm) === 'lower' ? 8 : 0); }
+function netApplyArm(m, arm, code) {
+  const key = NET_WEAPON_KEYS[code & 7] || 'NONE';
+  m.equippedArms[arm] = key;
+  if (m.carry && key !== 'NONE') m.carry.slots[arm] = WEAPONS[key].mount === 'shoulder' ? 'shoulder' : code & 8 ? 'lower' : 'upper';
+}
+// 自機の武装を相手へ送る（準備画面で決めたとき・参加側が試合を始めたとき）
+function netSendLoadout() { if (BMNet.isConnected()) BMNet.sendCtrl({ t: 'loadout', load: testBattleOptions.own }); }
+// 相手の武装が届いた。試合が始まったあとに届いたら（決めたのと開始がすれ違った）、相手機に付け直す
+function netReceiveLoadout(load) {
+  if (BMNet.peerProfile) BMNet.peerProfile.load = load;
+  const e = netMatch.active ? netMatch.rival : null;
+  if (!e) return;
+  const next = resolveTestLoadout(readPeerLoadout(load));
+  if (e.mech.carry && JSON.stringify(e.mech.carry.loadout) === JSON.stringify(next.carry.loadout)) return;
+  Object.assign(e.mech.equippedArms, next.arms);
+  e.mech.carry = next.carry;
+}
 
 // 吹き飛んでいる途中（11j-knockdown.js）: 向きを 31 段階にして送る
 const NET_BLOW_DIRS = 31;
@@ -202,7 +223,7 @@ function netWriteMech(v, o, m, hp, flags) {
   v.setUint8(o + 18, flags | (m.isGrounded ? NET_F_GROUNDED : 0) | (m.dropLocked ? NET_F_DROP : 0) | (m.overheated ? NET_F_OVERHEAT : 0));
   v.setUint8(o + 19, (m.blow && m.blow.slide ? NET_STATE_SLIDE_WRECK : Math.max(0, NET_STATES.indexOf(m.state))) | (netPackBlow(m) << 3));   // 下 3 ビット: 状態、上 5 ビット: 吹き飛んでいる向き（0 = 吹き飛んでいない）
   v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
-  v.setUint8(o + 21, (netWeaponIndex(m.equippedArms.LEFT) << 4) | netWeaponIndex(m.equippedArms.RIGHT));
+  v.setUint8(o + 21, (netPackArm(m, 'LEFT') << 4) | netPackArm(m, 'RIGHT'));
   // 見た目の状態
   const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.stableBurst ? m.stableBurst.phase : 'NONE'));
   v.setUint8(o + 22, sp | (isCoverActive(m) ? NET_V_COVER : 0) | (m.airBrakeActive && m.airBrakeTimer > 0 ? NET_V_RETRO : 0)
@@ -227,7 +248,7 @@ function netReadMech(v, o) {
     destroyed: !!(flags & NET_F_DESTROYED), locked: !!(flags & NET_F_LOCKED),
     grounded: !!(flags & NET_F_GROUNDED), drop: !!(flags & NET_F_DROP), overheated: !!(flags & NET_F_OVERHEAT),
     state: NET_STATES[v.getUint8(o + 19) & 7] || 'IDLE', blow: v.getUint8(o + 19) >> 3, slideWreck: (v.getUint8(o + 19) & 7) === NET_STATE_SLIDE_WRECK, boost: v.getUint8(o + 20) / 2.55,
-    left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15],
+    left: eq >> 4, right: eq & 15,
     vis: v.getUint8(o + 22), kickSerial: v.getUint8(o + 23), kick: v.getUint8(o + 24) / 100,
     kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127,
     shield: v.getUint8(o + 27) / 255
@@ -248,11 +269,12 @@ function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
   const seed = makeMatchSeed();
   const log = typeof netLogRequested === 'function' && netLogRequested();
-  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log });
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log, load: testBattleOptions.own });
   netBeginMatch('host', seed, currentAreaKey, cityWeather, log);
 }
 
 function netBeginMatch(role, seed, area, weather, log = false) {
+  if (isLoadoutOpen()) { saveTestBattleOptions(); closeTestBattleOptions(); }   // 武装を選んでいる途中で始まったら、いまの選択で出る
   closeModelViewer();   // ビューワーが預かっている弾・敵・障害物を、試合を作る前に戻す
   // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
@@ -265,7 +287,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
   netRivalFrame = BMNet.peerProfile && typeof BMNet.peerProfile.frame === 'string' && Object.hasOwn(FRAME_BODIES, BMNet.peerProfile.frame) ? BMNet.peerProfile.frame : 'FRAME';
-  startMode('DUEL', { seed });
+  startModeWithLoadout('DUEL', readPeerLoadout(BMNet.peerProfile && BMNet.peerProfile.load), { seed });
   const e = enemies.find((u) => u.kind === 'RIVAL');
   netMatch.rival = e || null;
   if (e) {
@@ -313,7 +335,11 @@ function netEndByPeer(message) {
 BMNet.on('ctrl', (m) => {
   // 通信ログ（15d-net-log.js）: 受信。射撃は相手が送ってから届くまでの時間も
   if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
-  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
+  if (m.t === 'start' && BMNet.role === 'client') {
+    netReceiveLoadout(m.load);
+    netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
+    netSendLoadout();
+  } else if (m.t === 'loadout') netReceiveLoadout(m.load);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
   else if (m.t === 'shot') netReplayShot(m);
   else if (m.t === 'fx' && m.k === 'crash' && netMatch.active && Array.isArray(m.p)) spawnCrashEffect(new THREE.Vector3(m.p[0], m.p[1], m.p[2]), m.n[0], m.n[1], m.s);
@@ -348,8 +374,8 @@ BMNet.on('ctrlBin', (buf) => {
     else if (code === NET_CMD_CODES.FLICK) { queueMechCommand(rm, { type: 'FLICK', dx: v.getInt16(o), dy: v.getInt16(o + 2) }); o += 4; }
     else if (code === NET_CMD_CODES.RETRO) { queueMechCommand(rm, { type: 'RETRO', initial: v.getUint8(o) === 1 }); o += 1; }
     else if (code === NET_CMD_CODES.EQUIP) {
-      const arm = v.getUint8(o) === 0 ? 'LEFT' : 'RIGHT', weapon = NET_WEAPON_KEYS[v.getUint8(o + 1)];
-      if (weapon) queueMechCommand(rm, { type: 'EQUIP', arm, weapon });
+      const arm = v.getUint8(o) === 0 ? 'LEFT' : 'RIGHT', code2 = v.getUint8(o + 1), weapon = NET_WEAPON_KEYS[code2 & 7], slot = WEAPON_SLOTS[(code2 >> 4) - 1];
+      if (weapon) queueMechCommand(rm, { type: 'EQUIP', arm, weapon, ...(slot && { slot }) });
       o += 2;
     } else break;   // 知らない種類（版の違い）は残りを捨てる
   }
@@ -467,8 +493,8 @@ function netReceiveOpponent(s, hostTick) {
   m.state = s.state;
   m.boostGauge = s.boost;
   m.overheated = s.overheated;
-  if (s.left) m.equippedArms.LEFT = s.left;
-  if (s.right) m.equippedArms.RIGHT = s.right;
+  netApplyArm(m, 'LEFT', s.left);
+  netApplyArm(m, 'RIGHT', s.right);
   if (s.destroyed && e.alive) {
     e.hp = 0;
     netApplyFatalBlow(m, s);
@@ -702,7 +728,7 @@ function netSendClientInput(nowMs) {
       v.setUint8(o++, NET_CMD_CODES[c.type] || 0);
       if (c.type === 'FLICK') { v.setInt16(o, netClampI16(c.dx)); v.setInt16(o + 2, netClampI16(c.dy)); o += 4; }
       else if (c.type === 'RETRO') v.setUint8(o++, c.initial ? 1 : 0);
-      else if (c.type === 'EQUIP') { v.setUint8(o, c.arm === 'LEFT' ? 0 : 1); v.setUint8(o + 1, netWeaponIndex(c.weapon)); o += 2; }
+      else if (c.type === 'EQUIP') { v.setUint8(o, c.arm === 'LEFT' ? 0 : 1); v.setUint8(o + 1, netWeaponIndex(c.weapon) | ((WEAPON_SLOTS.indexOf(c.slot) + 1) << 4)); o += 2; }
     }
     cmds.length = 0;
     BMNet.sendCtrl(buf);

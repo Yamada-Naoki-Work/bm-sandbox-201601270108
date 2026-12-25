@@ -402,6 +402,10 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   font-weight: 800;
   cursor: pointer;
 }
+/* 120秒モード・対人VS の武装選びでは、敵の設定とライバル機の武装を出さない。対人VS では準備画面の手前に開く */
+#testBattleOverlay:not([data-mode="TEST"]) .test-only { display: none; }
+#testBattleOverlay[data-mode="NET"] { z-index: 76; }
+.net-loadout-text { margin: 8px 0 4px; font-size: 11px; line-height: 1.7; white-space: pre-line; text-align: center; color: rgb(var(--c-slate-300)); }
 .test-loadout { margin-top: 3px; }
 .test-loadout.unused { opacity: 0.45; }
 .test-loadout-name { font-size: 11px; font-weight: 700; color: rgb(var(--c-slate-300)); }

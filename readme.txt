@@ -1,3 +1,9 @@
+Ver.1.02.00419.20261225_11-11-26
+- 120s mode: choose your loadout before launching (two arm weapons and one back weapon per side). "Retry" starts again with the same loadout.
+- Versus (local): both players can choose a loadout on the ready screen. It is sent to the other phone, so both see the right weapons, including which slot is in use.
+- Your loadout is shared by test mode, 120s mode and versus. The pile bunker and the right-arm blade can now be used in every mode.
+- Versus: the packet format changed. Both phones need this version.
+
 Ver.1.02.00418.20261225_11-04-07
 - HUD editor: hold two fingers and drag to move the whole view, so parts hidden behind the control panel can be reached. "Reset view" or closing the editor puts it back. HUD values are not changed.
 - HUD editor: the layer order of every HUD part can be changed (Bottom, Down, Up, Top). Up and Down jump past the next part that overlaps.

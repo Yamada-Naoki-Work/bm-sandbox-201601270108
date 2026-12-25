@@ -421,6 +421,10 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
   font-weight: 800;
   cursor: pointer;
 }
+/* 120秒モード・対人VS の武装選びでは、敵の設定とライバル機の武装を出さない。対人VS では準備画面の手前に開く */
+#testBattleOverlay:not([data-mode="TEST"]) .test-only { display: none; }
+#testBattleOverlay[data-mode="NET"] { z-index: 76; }
+.net-loadout-text { margin: 8px 0 4px; font-size: 11px; line-height: 1.7; white-space: pre-line; text-align: center; color: rgb(var(--c-slate-300)); }
 .test-loadout { margin-top: 3px; }
 .test-loadout.unused { opacity: 0.45; }
 .test-loadout-name { font-size: 11px; font-weight: 700; color: rgb(var(--c-slate-300)); }
@@ -3050,14 +3054,14 @@ body.killcam .reticle-box { visibility: hidden; }
     <div class="pilot-setup-overlay" id="testBattleOverlay" role="dialog" aria-modal="true" aria-labelledby="testBattleTitle">
       <div class="pilot-setup-card">
         <div class="pilot-setup-title" id="testBattleTitle" data-i18n="testopt.title">テストモード</div>
-        <div class="pilot-field">
+        <div class="pilot-field test-only">
           <div class="pilot-field-head"><span data-i18n="testopt.attack">敵の攻撃</span></div>
           <div class="test-opt-row two">
             <button type="button" class="test-opt-btn" data-attack="on" data-i18n="testopt.attack_on">あり</button>
             <button type="button" class="test-opt-btn" data-attack="off" data-i18n="testopt.attack_off">なし</button>
           </div>
         </div>
-        <div class="pilot-field">
+        <div class="pilot-field test-only">
           <div class="pilot-field-head"><span data-i18n="testopt.enemies">出現する敵</span></div>
           <div class="test-opt-row three">
             <button type="button" class="test-opt-btn" data-enemies="RIVAL_ONLY" data-i18n="testopt.rival_only">ライバル機のみ</button>
@@ -3076,7 +3080,7 @@ body.killcam .reticle-box { visibility: hidden; }
             <div class="test-loadout-name" data-i18n="testopt.own">自機</div>
             <div class="test-slots" data-side="own"></div>
           </div>
-          <div class="test-loadout" id="testLoadoutRival">
+          <div class="test-loadout test-only" id="testLoadoutRival">
             <div class="test-loadout-name" data-i18n="testopt.rival">ライバル機</div>
             <div class="test-slots" data-side="rival"></div>
           </div>
@@ -3467,6 +3471,8 @@ body.killcam .reticle-box { visibility: hidden; }
           <div class="net-peer-emblem" id="netPeerEmblem"></div>
           <button type="button" class="menu-area-btn" id="netHideEmblemBtn" hidden></button>
           <button type="button" class="menu-area-btn ban-btn" id="netBanBtn" data-i18n="ban.btn" hidden>このプレイヤーを消す</button>
+          <div class="net-loadout-text" id="netLoadoutText"></div>
+          <button type="button" class="menu-area-btn" id="netLoadoutBtn" data-i18n="net.loadout_btn">武装を選ぶ</button>
           <button type="button" class="menu-area-btn net-log-toggle" id="netLogToggleBtn" data-i18n="net.log_off">📝 通信ログを記録する: OFF</button>
           <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
           <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
@@ -3761,7 +3767,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00418.20261225_11-04-07</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00419.20261225_11-11-26</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4340,6 +4346,7 @@ const BM_TEXTS = {
     'net.hs_trouble_ios': '「接続に失敗しました」と出たとき: ①このスマホで インターネット共有 の画面を開いたまま、相手にもう一度通知をタップしてもらう ②だめなら「ほかの人の接続を許可」をオフ→オンにしてすぐ試す ③ネットワーク名とパスワードが1文字も違わないか、「変更」から「👁 入力を確かめる」で見直す ④相手の機種が古いときは「互換性を優先」をオン',
     'net.hs_warn': '⚠ 次の画面に、パスワード入りの接続用QRを表示します。QRを読んだ人は、共有がオンのあいだ、いつでもこのスマホの回線を使えます。相手以外にQRを読まれないよう注意し、対戦が終わったらインターネット共有をオフにしてください（気になる場合はパスワードを変更してください）',
     'net.join': '参加する（QRを読む）',
+    'net.loadout_btn': '武装を選ぶ',
     'net.log_btn': '📋 LOG',
     'net.log_copied': '通信ログ（過去30秒・{n}件）をコピーしました',
     'net.log_copy_fail': '通信ログをコピーできませんでした',
@@ -4577,6 +4584,7 @@ const BM_TEXTS = {
     'testopt.attack_off': 'なし',
     'testopt.attack_on': 'あり',
     'testopt.cancel': 'やめる',
+    'testopt.decide': '決定',
     'testopt.enemies': '出現する敵',
     'testopt.loadout': '武装',
     'testopt.loadout_note': '腕の武器は左右それぞれ2つまで（同じ武器も可）、背中は1つまで。光っている武器で始まります',
@@ -4592,6 +4600,8 @@ const BM_TEXTS = {
     'testopt.slot_upper': '腕（上）',
     'testopt.start': '出撃',
     'testopt.title': 'テストモード',
+    'testopt.title_120': '120秒モード：武装を選ぶ',
+    'testopt.title_net': '対人VS：武装を選ぶ',
     'tips.curved_hud': '<b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト',
     'tips.flick': '<b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除',
     'tips.longtap': '<b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰）',
@@ -5302,6 +5312,7 @@ const BM_TEXTS = {
     'net.hs_trouble_ios': 'If it says it could not join: 1) keep Personal Hotspot open on this phone and have the other player tap the notification again 2) if that fails, turn "Allow Others to Join" off and on and try right away 3) check that the network name and password match exactly ("Change", then "👁 Check what I typed") 4) for older phones, turn on "Maximize Compatibility"',
     'net.hs_warn': '⚠ The next screen shows a join QR that contains the password. Anyone who scans it can use this phone\'s connection while the hotspot is on. Do not let others scan it, and turn the hotspot off after the battle (change the password if you are concerned)',
     'net.join': 'Join (scan QR)',
+    'net.loadout_btn': 'Choose loadout',
     'net.log_btn': '📋 LOG',
     'net.log_copied': 'Network log copied (last 30 s, {n} events)',
     'net.log_copy_fail': 'Could not copy the network log',
@@ -5539,6 +5550,7 @@ const BM_TEXTS = {
     'testopt.attack_off': 'Off',
     'testopt.attack_on': 'On',
     'testopt.cancel': 'Cancel',
+    'testopt.decide': 'OK',
     'testopt.enemies': 'Enemies',
     'testopt.loadout': 'Loadout',
     'testopt.loadout_note': 'Up to two arm weapons per side (duplicates allowed) and one back weapon. The lit weapon is used first',
@@ -5554,6 +5566,8 @@ const BM_TEXTS = {
     'testopt.slot_upper': 'Arm, top',
     'testopt.start': 'Launch',
     'testopt.title': 'Test mode',
+    'testopt.title_120': '120s mode: choose loadout',
+    'testopt.title_net': 'Versus: choose loadout',
     'tips.curved_hud': '<b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost',
     'tips.flick': '<b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock',
     'tips.longtap': '<b>Long-tap:</b> reverse-thrust brake (damps inertia on the ground or in the air)',
@@ -5796,7 +5810,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.netvs.title', 'menu.netvs.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
   ['プレイヤーを消す', ['ban.btn', 'ban.title', 'ban.desc', 'ban.desc_net', 'ban.note', 'ban.ok', 'ban.cancel', 'ban.done', 'ban.net_done', 'ban.net_refused', 'ban.list_btn', 'ban.list_title', 'ban.list_desc', 'ban.undo', 'ban.none']],
@@ -5806,7 +5820,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -8158,8 +8172,8 @@ function getHudWeaponName(weaponKey) {
 
 // 武器スロット（取り付け位置）。左右それぞれ 腕の上面・腕の下面・背中 の3つ
 const WEAPON_SLOTS = ['upper', 'lower', 'shoulder'];
-// 選んで持ち込んだ武装（テストモード）: { loadout: { LEFT: { upper, lower, shoulder }, RIGHT: … }, slots: { LEFT: いま使っているスロット, RIGHT } }
-// 腕の武器は上面・下面のどちらにも付けられ、同じ武器を2つ付けてもよい。null は、装備できる武器を全部持っている（ふだんの試合）
+// 選んで持ち込んだ武装（テストモード・120秒モード・対人VS）: { loadout: { LEFT: { upper, lower, shoulder }, RIGHT: … }, slots: { LEFT: いま使っているスロット, RIGHT } }
+// 腕の武器は上面・下面のどちらにも付けられ、同じ武器を2つ付けてもよい。null は、標準の武装（武装を選ばずに始めた場面・ビューワーなど）
 let playerCarry = null;           // 自機の分（mech.carry と同じもの。16-app-ui.js の setPlayerArms が入れる）
 // 腕で使っている武器のスロット。武器が無ければ null
 function getWeaponSlot(m, arm) {
@@ -21782,7 +21796,7 @@ const BMNet = {
     state.binaryType = 'arraybuffer';
     ctrl.onopen = () => {
       const p = typeof getPilotProfile === 'function' ? getPilotProfile() : null;
-      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, color: encodeMechPaint(mechPaint.current), frame: typeof playerFrameStyle === 'string' ? playerFrameStyle : '', sid: socialSelf ? socialSelf.store.meId : '' }));
+      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, color: encodeMechPaint(mechPaint.current), frame: typeof playerFrameStyle === 'string' ? playerFrameStyle : '', load: typeof testBattleOptions === 'object' ? testBattleOptions.own : null, sid: socialSelf ? socialSelf.store.meId : '' }));
       this.emit('open');
     };
     ctrl.onmessage = (ev) => {
@@ -21991,6 +22005,7 @@ function netRenderReady() {
   hideBtn.hidden = !p;
   netEl('netBanBtn').hidden = !p;
   hideBtn.textContent = p && isPeerEmblemHidden(p) ? tx('social.emblem_show') : tx('social.emblem_hide');
+  netEl('netLoadoutText').textContent = describeOwnLoadout();
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
@@ -22183,6 +22198,7 @@ function netScanFromPhoto(file) {
   click('netScanAnswerBtn', netScanAnswer);
   click('netPhotoBtn', () => netEl('netPhotoInput').click());
   click('netScanCancelBtn', () => { netCloseScanner(); netShowPanel(BMNet.role === 'host' ? 'offer' : 'choose'); });
+  click('netLoadoutBtn', () => openTestBattleOptions('NET'));
   click('netStartBtn', () => { if (typeof netHostStartMatch === 'function') netHostStartMatch(); });
   click('netLogToggleBtn', () => { try { localStorage.setItem('bm.netLog.v1', netLogRequested() ? '0' : '1'); } catch (e) { /* 保存できなくても切り替えない */ } netRenderLogToggle(); });
   document.querySelectorAll('#netOverlay [data-net-close]').forEach((b) => b.addEventListener('click', () => closeNetLobby(false)));
@@ -38654,8 +38670,8 @@ function moveDroneWreck(e, dt) {
 'use strict';
 
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
-let testLoadout = null;     // テストモードで選んだ武装 { own: 始める前の自機の武装, rival: { LEFT, RIGHT }, rivalCarry: 持ち込む武装 }（16-app-ui.js の startTestBattle）
-function getRivalLoadout() { return testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rival : RIVAL_LOADOUT; }
+let testLoadout = null;     // 武装を選んで始めた試合 { own: 始める前の自機の武装, rival: { LEFT, RIGHT }（標準なら null）, rivalCarry: 持ち込む武装 }（16-app-ui.js の startModeWithLoadout）
+function getRivalLoadout() { return testLoadout && testLoadout.rival ? testLoadout.rival : RIVAL_LOADOUT; }
 let netRivalFrame = null;   // 対人VS の相手が選んでいる機体（15b-net-match.js が入れる）。null なら自機と同じ機体
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
 const RIVAL_SPAWN_BY_AREA = {
@@ -38688,7 +38704,7 @@ function createRivalUnit() {
     id: 100,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
-    equippedArms: { ...getRivalLoadout() }, carry: testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rivalCarry : null,
+    equippedArms: { ...getRivalLoadout() }, carry: testLoadout ? testLoadout.rivalCarry : null,
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く
@@ -45080,6 +45096,7 @@ function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
 //       撃った時刻（送り手の時計）を付けて送り、届くまでにかかった時間（NET_LEAD_MAX まで）だけ弾・榴弾を先に進めるので、
 //       着弾の時刻と場所が両端末で揃う。相手の時計とのずれ（netMatch.clockOffsetMs）と往復時間（netMatch.rttMs）は
 //       ctrl の ping / pong で 1 秒ごとに測る（時計のずれがまだ測れていなければ、往復時間の半分で代用）
+//   ・武装（00418）: 準備画面で決めた自機の武装を hello・loadout・start で渡し、両端末で同じ物を付ける。使っているスロットもスナップショットと EQUIP に入れる
 // 通信量の目安: ホスト送信 約1KB/秒、クライアント送信 約0.3KB/秒（操作の多さで増える）
 // 主な定義: netMatch, netIsClient, netIsHost, netHostStartMatch, netBeginMatch, netQueueOutgoingCommand, netAfterSimStep, netFrame, netOnOpenMainMenu
 // ============================================================================
@@ -45221,7 +45238,27 @@ function netClampI16(v) { return Math.max(-32768, Math.min(32767, Math.round(v))
 function netYawToU16(yaw) { const t = yaw / (Math.PI * 2); return Math.round((t - Math.floor(t)) * 65536) & 0xffff; }
 function netU16ToYaw(u) { const a = (u / 65536) * Math.PI * 2; return a > Math.PI ? a - Math.PI * 2 : a; }
 function netSeqNewer(seq, last) { return last < 0 || (((seq - last) & 0xffff) !== 0 && ((seq - last) & 0xffff) < 0x8000); }
-function netWeaponIndex(key) { const i = NET_WEAPON_KEYS.indexOf(key); return i < 0 ? 15 : Math.min(15, i); }
+// 腕で使っている武器を 4 ビットに: 下 3 ビット＝武器の番号（7 は「なし」）、上 1 ビット＝腕の下面に付けている（背中は武器で決まる）
+const NET_NO_WEAPON = 7;
+function netWeaponIndex(key) { const i = NET_WEAPON_KEYS.indexOf(key); return i < 0 ? NET_NO_WEAPON : i; }
+function netPackArm(m, arm) { return netWeaponIndex(m.equippedArms[arm]) | (getWeaponSlot(m, arm) === 'lower' ? 8 : 0); }
+function netApplyArm(m, arm, code) {
+  const key = NET_WEAPON_KEYS[code & 7] || 'NONE';
+  m.equippedArms[arm] = key;
+  if (m.carry && key !== 'NONE') m.carry.slots[arm] = WEAPONS[key].mount === 'shoulder' ? 'shoulder' : code & 8 ? 'lower' : 'upper';
+}
+// 自機の武装を相手へ送る（準備画面で決めたとき・参加側が試合を始めたとき）
+function netSendLoadout() { if (BMNet.isConnected()) BMNet.sendCtrl({ t: 'loadout', load: testBattleOptions.own }); }
+// 相手の武装が届いた。試合が始まったあとに届いたら（決めたのと開始がすれ違った）、相手機に付け直す
+function netReceiveLoadout(load) {
+  if (BMNet.peerProfile) BMNet.peerProfile.load = load;
+  const e = netMatch.active ? netMatch.rival : null;
+  if (!e) return;
+  const next = resolveTestLoadout(readPeerLoadout(load));
+  if (e.mech.carry && JSON.stringify(e.mech.carry.loadout) === JSON.stringify(next.carry.loadout)) return;
+  Object.assign(e.mech.equippedArms, next.arms);
+  e.mech.carry = next.carry;
+}
 
 // 吹き飛んでいる途中（11j-knockdown.js）: 向きを 31 段階にして送る
 const NET_BLOW_DIRS = 31;
@@ -45258,7 +45295,7 @@ function netWriteMech(v, o, m, hp, flags) {
   v.setUint8(o + 18, flags | (m.isGrounded ? NET_F_GROUNDED : 0) | (m.dropLocked ? NET_F_DROP : 0) | (m.overheated ? NET_F_OVERHEAT : 0));
   v.setUint8(o + 19, (m.blow && m.blow.slide ? NET_STATE_SLIDE_WRECK : Math.max(0, NET_STATES.indexOf(m.state))) | (netPackBlow(m) << 3));   // 下 3 ビット: 状態、上 5 ビット: 吹き飛んでいる向き（0 = 吹き飛んでいない）
   v.setUint8(o + 20, Math.max(0, Math.min(255, Math.round(m.boostGauge * 2.55))));
-  v.setUint8(o + 21, (netWeaponIndex(m.equippedArms.LEFT) << 4) | netWeaponIndex(m.equippedArms.RIGHT));
+  v.setUint8(o + 21, (netPackArm(m, 'LEFT') << 4) | netPackArm(m, 'RIGHT'));
   // 見た目の状態
   const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.stableBurst ? m.stableBurst.phase : 'NONE'));
   v.setUint8(o + 22, sp | (isCoverActive(m) ? NET_V_COVER : 0) | (m.airBrakeActive && m.airBrakeTimer > 0 ? NET_V_RETRO : 0)
@@ -45283,7 +45320,7 @@ function netReadMech(v, o) {
     destroyed: !!(flags & NET_F_DESTROYED), locked: !!(flags & NET_F_LOCKED),
     grounded: !!(flags & NET_F_GROUNDED), drop: !!(flags & NET_F_DROP), overheated: !!(flags & NET_F_OVERHEAT),
     state: NET_STATES[v.getUint8(o + 19) & 7] || 'IDLE', blow: v.getUint8(o + 19) >> 3, slideWreck: (v.getUint8(o + 19) & 7) === NET_STATE_SLIDE_WRECK, boost: v.getUint8(o + 20) / 2.55,
-    left: NET_WEAPON_KEYS[eq >> 4], right: NET_WEAPON_KEYS[eq & 15],
+    left: eq >> 4, right: eq & 15,
     vis: v.getUint8(o + 22), kickSerial: v.getUint8(o + 23), kick: v.getUint8(o + 24) / 100,
     kickYaw: netU16ToYaw(v.getUint8(o + 25) << 8), kickY: v.getInt8(o + 26) / 127,
     shield: v.getUint8(o + 27) / 255
@@ -45304,11 +45341,12 @@ function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
   const seed = makeMatchSeed();
   const log = typeof netLogRequested === 'function' && netLogRequested();
-  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log });
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log, load: testBattleOptions.own });
   netBeginMatch('host', seed, currentAreaKey, cityWeather, log);
 }
 
 function netBeginMatch(role, seed, area, weather, log = false) {
+  if (isLoadoutOpen()) { saveTestBattleOptions(); closeTestBattleOptions(); }   // 武装を選んでいる途中で始まったら、いまの選択で出る
   closeModelViewer();   // ビューワーが預かっている弾・敵・障害物を、試合を作る前に戻す
   // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
@@ -45321,7 +45359,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
   netRivalFrame = BMNet.peerProfile && typeof BMNet.peerProfile.frame === 'string' && Object.hasOwn(FRAME_BODIES, BMNet.peerProfile.frame) ? BMNet.peerProfile.frame : 'FRAME';
-  startMode('DUEL', { seed });
+  startModeWithLoadout('DUEL', readPeerLoadout(BMNet.peerProfile && BMNet.peerProfile.load), { seed });
   const e = enemies.find((u) => u.kind === 'RIVAL');
   netMatch.rival = e || null;
   if (e) {
@@ -45369,7 +45407,11 @@ function netEndByPeer(message) {
 BMNet.on('ctrl', (m) => {
   // 通信ログ（15d-net-log.js）: 受信。射撃は相手が送ってから届くまでの時間も
   if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
-  if (m.t === 'start' && BMNet.role === 'client') netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
+  if (m.t === 'start' && BMNet.role === 'client') {
+    netReceiveLoadout(m.load);
+    netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
+    netSendLoadout();
+  } else if (m.t === 'loadout') netReceiveLoadout(m.load);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
   else if (m.t === 'shot') netReplayShot(m);
   else if (m.t === 'fx' && m.k === 'crash' && netMatch.active && Array.isArray(m.p)) spawnCrashEffect(new THREE.Vector3(m.p[0], m.p[1], m.p[2]), m.n[0], m.n[1], m.s);
@@ -45404,8 +45446,8 @@ BMNet.on('ctrlBin', (buf) => {
     else if (code === NET_CMD_CODES.FLICK) { queueMechCommand(rm, { type: 'FLICK', dx: v.getInt16(o), dy: v.getInt16(o + 2) }); o += 4; }
     else if (code === NET_CMD_CODES.RETRO) { queueMechCommand(rm, { type: 'RETRO', initial: v.getUint8(o) === 1 }); o += 1; }
     else if (code === NET_CMD_CODES.EQUIP) {
-      const arm = v.getUint8(o) === 0 ? 'LEFT' : 'RIGHT', weapon = NET_WEAPON_KEYS[v.getUint8(o + 1)];
-      if (weapon) queueMechCommand(rm, { type: 'EQUIP', arm, weapon });
+      const arm = v.getUint8(o) === 0 ? 'LEFT' : 'RIGHT', code2 = v.getUint8(o + 1), weapon = NET_WEAPON_KEYS[code2 & 7], slot = WEAPON_SLOTS[(code2 >> 4) - 1];
+      if (weapon) queueMechCommand(rm, { type: 'EQUIP', arm, weapon, ...(slot && { slot }) });
       o += 2;
     } else break;   // 知らない種類（版の違い）は残りを捨てる
   }
@@ -45523,8 +45565,8 @@ function netReceiveOpponent(s, hostTick) {
   m.state = s.state;
   m.boostGauge = s.boost;
   m.overheated = s.overheated;
-  if (s.left) m.equippedArms.LEFT = s.left;
-  if (s.right) m.equippedArms.RIGHT = s.right;
+  netApplyArm(m, 'LEFT', s.left);
+  netApplyArm(m, 'RIGHT', s.right);
   if (s.destroyed && e.alive) {
     e.hp = 0;
     netApplyFatalBlow(m, s);
@@ -45758,7 +45800,7 @@ function netSendClientInput(nowMs) {
       v.setUint8(o++, NET_CMD_CODES[c.type] || 0);
       if (c.type === 'FLICK') { v.setInt16(o, netClampI16(c.dx)); v.setInt16(o + 2, netClampI16(c.dy)); o += 4; }
       else if (c.type === 'RETRO') v.setUint8(o++, c.initial ? 1 : 0);
-      else if (c.type === 'EQUIP') { v.setUint8(o, c.arm === 'LEFT' ? 0 : 1); v.setUint8(o + 1, netWeaponIndex(c.weapon)); o += 2; }
+      else if (c.type === 'EQUIP') { v.setUint8(o, c.arm === 'LEFT' ? 0 : 1); v.setUint8(o + 1, netWeaponIndex(c.weapon) | ((WEAPON_SLOTS.indexOf(c.slot) + 1) << 4)); o += 2; }
     }
     cmds.length = 0;
     BMNet.sendCtrl(buf);
@@ -46996,6 +47038,7 @@ const TEST_LOADOUT_PRESETS = {
   MELEE: { LEFT: makeTestArm('NONE', 'BL', 'NONE', 'lower'), RIGHT: makeTestArm('NONE', 'NONE', 'NONE', null) }
 };
 const TEST_LOADOUT_SIDES = ['own', 'rival'];
+const getLoadoutSides = () => (loadoutMode === 'TEST' ? TEST_LOADOUT_SIDES : ['own']);      // いま開いているウィンドウで選べる側
 const copyTestLoadout = (p) => ({ LEFT: { ...p.LEFT }, RIGHT: { ...p.RIGHT } });
 const testBattleOptions = { attack: true, enemies: 'NO_RIVAL', own: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT), rival: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT) };
 // そのスロットに付けられる武器（docs/weapons.md の「装備できる武器」と mount）
@@ -47044,7 +47087,7 @@ function renderTestBattleOptions() {
   document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.classList.toggle('selected', b.dataset.enemies === testBattleOptions.enemies));
   document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => {
     const p = JSON.stringify(TEST_LOADOUT_PRESETS[b.dataset.preset]);
-    b.classList.toggle('selected', TEST_LOADOUT_SIDES.every((side) => JSON.stringify(testBattleOptions[side]) === p));
+    b.classList.toggle('selected', getLoadoutSides().every((side) => JSON.stringify(testBattleOptions[side]) === p));
   });
   document.querySelectorAll('#testBattleOverlay .test-slot').forEach((b) => {
     const { side, arm, slot } = b.dataset, a = testBattleOptions[side][arm], E = testLoadoutEdit;
@@ -47123,30 +47166,73 @@ function setPlayerArms(arms, carry = null) {
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
 }
-// テストモードの武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
+// 選んだ武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
 function leaveTestLoadout() {
   if (!testLoadout) return;
   const { own } = testLoadout;
   testLoadout = null;
   setPlayerArms(own);
 }
-function openTestBattleOptions() {
+// 同じウィンドウを3通りに使う。TEST: 敵と両機の武装 / MODE_120: 自機の武装だけ選んで出撃 / NET: 対人VS の準備中に自機の武装だけ決める
+// 自機の武装（testBattleOptions.own）は、どのモードでも共通
+let loadoutMode = 'TEST', loadoutBefore = null;
+function openTestBattleOptions(mode = 'TEST') {
+  loadoutMode = mode;
+  loadoutBefore = copyTestLoadout(testBattleOptions.own);
   testLoadoutEdit = null;
+  const ov = document.getElementById('testBattleOverlay');
+  ov.dataset.mode = mode;
+  document.getElementById('testBattleTitle').textContent = mode === 'NET' ? tx('testopt.title_net') : mode === 'MODE_120' ? tx('testopt.title_120') : tx('testopt.title');
+  document.getElementById('testBattleStartBtn').textContent = mode === 'NET' ? tx('testopt.decide') : tx('testopt.start');
   renderTestBattleOptions();
   document.getElementById('testBattleOverlay').classList.add('open');
 }
+const isLoadoutOpen = () => document.getElementById('testBattleOverlay').classList.contains('open');
 function closeTestBattleOptions() {
   document.getElementById('testBattleOverlay').classList.remove('open');
 }
-function startTestBattle() {
+function cancelTestBattleOptions() {
+  if (loadoutMode !== 'TEST' && loadoutBefore) testBattleOptions.own = loadoutBefore;      // 選び直す前に戻す
+  closeTestBattleOptions();
+}
+function saveTestBattleOptions() {
   try { localStorage.setItem(TEST_BATTLE_KEY, JSON.stringify(testBattleOptions)); } catch (_) {}
+}
+// 選んだ武装を持って試合を始める。rivalSel: 相手の武装（ライバル機・対人VS の相手）。null なら標準
+function startModeWithLoadout(modeKey, rivalSel, opts = {}) {
+  leaveTestLoadout();
+  const own = resolveTestLoadout(testBattleOptions.own), rival = rivalSel ? resolveTestLoadout(rivalSel) : null;
+  testLoadout = { own: { ...equippedArms }, rival: rival && rival.arms, rivalCarry: rival && rival.carry };
+  setPlayerArms(own.arms, own.carry);
+  startMode(modeKey, { ...opts, testLoadout: true });
+}
+function startTestBattle() {
+  saveTestBattleOptions();
   closeTestBattleOptions();
   applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
-  leaveTestLoadout();
-  const own = resolveTestLoadout(testBattleOptions.own), rival = resolveTestLoadout(testBattleOptions.rival);
-  testLoadout = { own: { ...equippedArms }, rival: rival.arms, rivalCarry: rival.carry };
-  setPlayerArms(own.arms, own.carry);
-  startMode('TEST', { testLoadout: true });
+  startModeWithLoadout('TEST', testBattleOptions.rival);
+}
+// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+function start120Battle() {
+  applyEnemyOptions(true, 'NO_RIVAL');
+  startModeWithLoadout('MODE_120', null);
+}
+function decideLoadout() {
+  if (loadoutMode === 'TEST') { startTestBattle(); return; }
+  saveTestBattleOptions();
+  closeTestBattleOptions();
+  if (loadoutMode === 'MODE_120') start120Battle();
+  else { netSendLoadout(); netRenderReady(); }
+}
+// 対人VS の準備画面に出す1行（左右とも 腕の上・腕の下・背中。空きは出さない）
+function describeOwnLoadout() {
+  const side = (arm) => { const a = testBattleOptions.own[arm], n = WEAPON_SLOTS.filter((q) => a[q] !== 'NONE').map((q) => getHudWeaponName(a[q])); return n.length ? n.join('・') : tx('testopt.none'); };
+  return `${tx('testopt.arm_l')} ${side('LEFT')}\n${tx('testopt.arm_r')} ${side('RIGHT')}`;
+}
+// 相手から届いた武装（形がおかしければ標準）
+function readPeerLoadout(v) {
+  const D = TEST_LOADOUT_PRESETS.DEFAULT;
+  return { LEFT: readTestArm('LEFT', v && v.LEFT, D.LEFT), RIGHT: readTestArm('RIGHT', v && v.RIGHT, D.RIGHT) };
 }
 
 startTestModeBtn.addEventListener('click', () => {
@@ -47167,19 +47253,18 @@ document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.
 buildTestLoadoutSlots();
 document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => b.addEventListener('click', () => {
   MechAudio.playUiClick();
-  for (const side of TEST_LOADOUT_SIDES) testBattleOptions[side] = copyTestLoadout(TEST_LOADOUT_PRESETS[b.dataset.preset]);
+  for (const side of getLoadoutSides()) testBattleOptions[side] = copyTestLoadout(TEST_LOADOUT_PRESETS[b.dataset.preset]);
   testLoadoutEdit = null;
   renderTestBattleOptions();
 }));
-document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startTestBattle(); });
-document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeTestBattleOptions(); });
+document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); decideLoadout(); });
+document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); cancelTestBattleOptions(); });
 
-// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+// 120秒モード: 武装を選んでから始める
 start120ModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
-  applyEnemyOptions(true, 'NO_RIVAL');
-  startMode('MODE_120');
+  openTestBattleOptions('MODE_120');
 });
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
@@ -47407,7 +47492,7 @@ if (retry120Btn) {
     e.stopPropagation();
     MechAudio.unlock();
     MechAudio.playUiClick();
-    startMode('MODE_120');
+    start120Battle();      // もう一度: 同じ武装で
   });
 }
 if (backToMenuBtn) {

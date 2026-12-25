@@ -17,8 +17,8 @@ function getHudWeaponName(weaponKey) {
 
 // 武器スロット（取り付け位置）。左右それぞれ 腕の上面・腕の下面・背中 の3つ
 const WEAPON_SLOTS = ['upper', 'lower', 'shoulder'];
-// 選んで持ち込んだ武装（テストモード）: { loadout: { LEFT: { upper, lower, shoulder }, RIGHT: … }, slots: { LEFT: いま使っているスロット, RIGHT } }
-// 腕の武器は上面・下面のどちらにも付けられ、同じ武器を2つ付けてもよい。null は、装備できる武器を全部持っている（ふだんの試合）
+// 選んで持ち込んだ武装（テストモード・120秒モード・対人VS）: { loadout: { LEFT: { upper, lower, shoulder }, RIGHT: … }, slots: { LEFT: いま使っているスロット, RIGHT } }
+// 腕の武器は上面・下面のどちらにも付けられ、同じ武器を2つ付けてもよい。null は、標準の武装（武装を選ばずに始めた場面・ビューワーなど）
 let playerCarry = null;           // 自機の分（mech.carry と同じもの。16-app-ui.js の setPlayerArms が入れる）
 // 腕で使っている武器のスロット。武器が無ければ null
 function getWeaponSlot(m, arm) {

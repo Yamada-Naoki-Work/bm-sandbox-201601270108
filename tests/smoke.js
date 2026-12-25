@@ -1739,7 +1739,7 @@ async function openPage(browser, opts = {}) {
     const all = await start('on', 'ALL');
     const remembered = await page.evaluate(() => { openMainMenu(); document.getElementById('startTestModeBtn').click(); const sel = document.querySelector('#testBattleOverlay [data-enemies].selected').dataset.enemies; document.getElementById('testBattleCancelBtn').click(); return { sel, saved: JSON.parse(localStorage.getItem('bm.testBattle.v1')), menu: gameModeState.screen }; });
     await start('off', 'RIVAL_ONLY');
-    await page.evaluate(() => { openMainMenu(); document.getElementById('start120ModeBtn').click(); window.__step(3); });
+    await page.evaluate(() => { openMainMenu(); document.getElementById('start120ModeBtn').click(); document.getElementById('testBattleStartBtn').click(); window.__step(3); });
     const m120 = { kinds: await kinds(), attack: await page.evaluate(() => enemyAttackEnabled) };
     check('テストモード: メニューのボタンで設定のウィンドウが開く（初期値は敵の攻撃あり・ライバル機以外のみ＝従来どおり）', rivalOnly.open && rivalOnly.shown.attack && rivalOnly.shown.enemies === 'NO_RIVAL', rivalOnly);
     check('テストモード: ライバル機のみ・攻撃なし', rivalOnly.kinds === 'RIVAL' && rivalOnly.attack === false && rivalOnly.mode === 'TEST' && rivalOnly.closed, rivalOnly);
@@ -1747,6 +1747,22 @@ async function openPage(browser, opts = {}) {
     check('テストモード: 全て出す', all.kinds === 'DRONE,MECH,RIVAL' && all.attack === true, all);
     check('テストモード: 選んだ内容を覚え、やめるでメニューに戻る', remembered.sel === 'ALL' && remembered.saved.enemies === 'ALL' && remembered.menu === 'MENU', remembered);
     check('120秒モード: テストモードの設定を持ち込まない（攻撃あり・ライバル機なし）', m120.kinds === 'DRONE,MECH' && m120.attack === true, m120);
+    // 120秒モードでも、始める前に自機の武装を選べる
+    const s120 = await page.evaluate(() => {
+      const $ = (q) => document.querySelector('#testBattleOverlay ' + q), out = {}, own = () => JSON.stringify(testBattleOptions.own), base = own(), rival = JSON.stringify(testBattleOptions.rival);
+      const open = () => { openMainMenu(); document.getElementById('start120ModeBtn').click(); }, put = (arm, slot, k) => { $(`[data-side="own"][data-arm="${arm}"][data-slot="${slot}"]`).click(); $(`[data-side="own"] [data-pick="${k}"]`).click(); };
+      open(); out.menu = [gameModeState.screen, isLoadoutOpen(), getComputedStyle($('[data-attack="on"]').closest('.pilot-field')).display, getComputedStyle(document.getElementById('testLoadoutRival')).display, $('#testBattleTitle').textContent.includes('120')];
+      put('LEFT', 'lower', 'PB'); $('#testBattleCancelBtn').click(); out.cancel = [own() === base, gameModeState.screen, isLoadoutOpen()];
+      open(); put('LEFT', 'lower', 'PB'); put('RIGHT', 'lower', 'BL'); $('#testBattleStartBtn').click(); window.__step(5);
+      const see = () => [gameModeState.mode, equippedArms.LEFT, equippedArms.RIGHT, Object.values(getRadialSlotWeapons()).join()].join('/');
+      out.go = see(); applyEquippedWeaponForArm('LEFT', 'AR'); window.__step(2); out.enemies = [enemyAttackEnabled, enemies.some((e) => e.kind === 'RIVAL')].join();
+      document.getElementById('retry120Btn').click(); window.__step(5); out.retry = see();
+      openMainMenu(); out.saved = JSON.parse(localStorage.getItem('bm.testBattle.v1')).own.LEFT.lower; out.rival = JSON.stringify(testBattleOptions.rival) === rival; out.left = playerCarry === null;
+      document.getElementById('startTestModeBtn').click(); out.test = getComputedStyle(document.getElementById('testLoadoutRival')).display; $('[data-preset="DEFAULT"]').click(); $('#testBattleCancelBtn').click();
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    check('120秒モードの武装: 始める前に選ぶ画面が出る（敵の設定とライバル機は出さない）。やめると元の選択のまま', !s120.err && s120.menu.join() === 'MENU,true,none,none,true' && s120.cancel.join() === 'true,MENU,false', s120);
+    check('120秒モードの武装: 選んだ武器で始まり、もう一度も同じ武装。保存され、テストモードのライバル機の武装は変わらない', !s120.err && s120.go === 'MODE_120/PB/BL/AR,BL,ATR,GR,PB,AR' && s120.retry === s120.go && s120.enemies === 'true,false' && s120.saved === 'PB' && s120.rival && s120.left && s120.test !== 'none', s120);
     // 武装: プリセット（デフォルト・近接限定）と、腕ごとの選択。試合が終わると元の武装に戻る
     const lo = await page.evaluate(() => {
       const $ = (q) => document.querySelector('#testBattleOverlay ' + q), out = {}, arms = (a) => a.LEFT + '/' + a.RIGHT, rv = () => enemies.find((e) => e.mech);
@@ -1991,15 +2007,33 @@ async function openPage(browser, opts = {}) {
       };
       out.paint = await H.page.evaluate(() => BMNet.peerProfile.color === encodeMechPaint(MECH_PAINT_PRESETS[2].c));
       await H.page.evaluate(() => setCityWeather('DUSK', false));   // 天候はホストに揃う
+      // 武装: 参加側が準備画面で選ぶ → ホストへ届く。ホストは何も変えない
+      out.load = await C.page.evaluate(() => {
+        const $ = (q) => document.querySelector('#testBattleOverlay ' + q), put = (arm, slot, k) => { $(`[data-side="own"][data-arm="${arm}"][data-slot="${slot}"]`).click(); $(`[data-side="own"] [data-pick="${k}"]`).click(); };
+        document.getElementById('netLoadoutBtn').click(); const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#testBattleOverlay') !== null;
+        put('LEFT', 'upper', 'BL'); put('LEFT', 'shoulder', 'NONE'); put('LEFT', 'lower', 'PB'); put('RIGHT', 'lower', 'AR'); $('#testBattleStartBtn').click();
+        return [front, isLoadoutOpen(), document.getElementById('netLoadoutText').textContent];
+      });
+      await pause(200);
       await H.page.click('#netStartBtn');
       await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
+      const arms = (m) => [JSON.stringify(m.carry.loadout), m.equippedArms.LEFT, m.equippedArms.RIGHT, m.carry.slots.LEFT, m.carry.slots.RIGHT].join('/');
+      const seeArms = async () => { const f = `(${arms})`, own = `${f}(mech)`, foe = `${f}(netMatch.rival.mech)`; return [await H.page.evaluate(own), await C.page.evaluate(foe), await C.page.evaluate(own), await H.page.evaluate(foe)]; };
+      out.arms = await seeArms();
       out.weather = await C.page.evaluate(() => ({ w: cityWeather, saved: localStorage.getItem('bm.cityWeather.v1') }));
       out.lobbyClosed = await C.page.evaluate(() => !document.getElementById('netOverlay').classList.contains('open'));
       const rivalPaint = () => { const f = netMatch.rival.rig.frame, a = f.mesh.geometry; return [a === getFrameGeometry(RIVAL_PALETTE, true, netMatch.rival.rig.style), f.glow.glow.color.value.getHex(), netMatch.rival.rig.style]; };
       out.paintRig = [await H.page.evaluate(rivalPaint), await C.page.evaluate(rivalPaint)];
       check('対人VS: 相手の機体（フレーム）が、相手の選んだものになる', out.paintRig[0][2] === 'FRAME' && out.paintRig[1][2] === 'HRAESVELGR', out.paintRig);
       check('対人VS: 相手の機体カラーが届いて相手機に塗られる。標準のままの相手は今までのライバル機の色', out.paint && !out.paintRig[0][0] && out.paintRig[0][1] === 0xffe066 && out.paintRig[1][0] && out.paintRig[1][1] === 0xef4444, [out.paint, out.paintRig]);
-      await run(90);
+      await run(30);
+      await C.page.evaluate(() => { applyEquippedWeaponForArm('LEFT', 'BL', 'upper'); applyEquippedWeaponForArm('RIGHT', 'AR', 'upper'); }); await H.page.evaluate(() => applyEquippedWeaponForArm('RIGHT', 'SG', 'lower')); await run(60);
+      out.arms2 = await seeArms();
+      await C.page.evaluate(() => applyEquippedWeaponForArm('RIGHT', 'AR', 'lower')); await run(24); out.arms3 = await seeArms();
+      const same = (a) => a[0] === a[1] && a[2] === a[3], end = (s) => s.split('/').slice(1).join();
+      check('対人VS: 準備画面で武装を選べる（準備画面の手前に開き、決めた内容が出る）', out.load.join() === 'true,false,左 BLADE・PILE\n右 3BURST・3BURST・CANNON', out.load);
+      check('対人VS: 両端末で、相手機に相手の選んだ武装が付く', same(out.arms) && end(out.arms[2]) === 'PB,AR,lower,lower' && end(out.arms[0]) === 'BL,AR,lower,upper', out.arms);
+      check('対人VS: 持ち替えると、同じ武器を2つ付けていてもスロットまで相手に伝わる', same(out.arms2) && end(out.arms2[2]) === 'BL,AR,upper,upper' && end(out.arms2[0]) === 'BL,SG,lower,lower' && same(out.arms3) && end(out.arms3[2]) === 'BL,AR,upper,lower', [out.arms2, out.arms3]);
       const snap = (pg) => pg.evaluate(() => { const e = netMatch.rival; const r = (v) => [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)];
         return { me: r(mech.pos), meYaw: mech.yaw, meHp: mech.hp, meDead: mech.isDestroyed, rv: r(e.mech.pos), rvYaw: e.mech.yaw, rvHp: e.hp, rvAlive: e.alive, ai: !!e.netControlled, name: e.name, screen: gameModeState.screen, stats: netMatch.stats }; });
       const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

@@ -117,7 +117,7 @@ const BMNet = {
     state.binaryType = 'arraybuffer';
     ctrl.onopen = () => {
       const p = typeof getPilotProfile === 'function' ? getPilotProfile() : null;
-      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, color: encodeMechPaint(mechPaint.current), frame: typeof playerFrameStyle === 'string' ? playerFrameStyle : '', sid: socialSelf ? socialSelf.store.meId : '' }));
+      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, color: encodeMechPaint(mechPaint.current), frame: typeof playerFrameStyle === 'string' ? playerFrameStyle : '', load: typeof testBattleOptions === 'object' ? testBattleOptions.own : null, sid: socialSelf ? socialSelf.store.meId : '' }));
       this.emit('open');
     };
     ctrl.onmessage = (ev) => {
@@ -326,6 +326,7 @@ function netRenderReady() {
   hideBtn.hidden = !p;
   netEl('netBanBtn').hidden = !p;
   hideBtn.textContent = p && isPeerEmblemHidden(p) ? tx('social.emblem_show') : tx('social.emblem_hide');
+  netEl('netLoadoutText').textContent = describeOwnLoadout();
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
@@ -518,6 +519,7 @@ function netScanFromPhoto(file) {
   click('netScanAnswerBtn', netScanAnswer);
   click('netPhotoBtn', () => netEl('netPhotoInput').click());
   click('netScanCancelBtn', () => { netCloseScanner(); netShowPanel(BMNet.role === 'host' ? 'offer' : 'choose'); });
+  click('netLoadoutBtn', () => openTestBattleOptions('NET'));
   click('netStartBtn', () => { if (typeof netHostStartMatch === 'function') netHostStartMatch(); });
   click('netLogToggleBtn', () => { try { localStorage.setItem('bm.netLog.v1', netLogRequested() ? '0' : '1'); } catch (e) { /* 保存できなくても切り替えない */ } netRenderLogToggle(); });
   document.querySelectorAll('#netOverlay [data-net-close]').forEach((b) => b.addEventListener('click', () => closeNetLobby(false)));

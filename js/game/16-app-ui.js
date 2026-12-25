@@ -337,6 +337,7 @@ const TEST_LOADOUT_PRESETS = {
   MELEE: { LEFT: makeTestArm('NONE', 'BL', 'NONE', 'lower'), RIGHT: makeTestArm('NONE', 'NONE', 'NONE', null) }
 };
 const TEST_LOADOUT_SIDES = ['own', 'rival'];
+const getLoadoutSides = () => (loadoutMode === 'TEST' ? TEST_LOADOUT_SIDES : ['own']);      // いま開いているウィンドウで選べる側
 const copyTestLoadout = (p) => ({ LEFT: { ...p.LEFT }, RIGHT: { ...p.RIGHT } });
 const testBattleOptions = { attack: true, enemies: 'NO_RIVAL', own: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT), rival: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT) };
 // そのスロットに付けられる武器（docs/weapons.md の「装備できる武器」と mount）
@@ -385,7 +386,7 @@ function renderTestBattleOptions() {
   document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.classList.toggle('selected', b.dataset.enemies === testBattleOptions.enemies));
   document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => {
     const p = JSON.stringify(TEST_LOADOUT_PRESETS[b.dataset.preset]);
-    b.classList.toggle('selected', TEST_LOADOUT_SIDES.every((side) => JSON.stringify(testBattleOptions[side]) === p));
+    b.classList.toggle('selected', getLoadoutSides().every((side) => JSON.stringify(testBattleOptions[side]) === p));
   });
   document.querySelectorAll('#testBattleOverlay .test-slot').forEach((b) => {
     const { side, arm, slot } = b.dataset, a = testBattleOptions[side][arm], E = testLoadoutEdit;
@@ -464,30 +465,73 @@ function setPlayerArms(arms, carry = null) {
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
 }
-// テストモードの武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
+// 選んだ武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
 function leaveTestLoadout() {
   if (!testLoadout) return;
   const { own } = testLoadout;
   testLoadout = null;
   setPlayerArms(own);
 }
-function openTestBattleOptions() {
+// 同じウィンドウを3通りに使う。TEST: 敵と両機の武装 / MODE_120: 自機の武装だけ選んで出撃 / NET: 対人VS の準備中に自機の武装だけ決める
+// 自機の武装（testBattleOptions.own）は、どのモードでも共通
+let loadoutMode = 'TEST', loadoutBefore = null;
+function openTestBattleOptions(mode = 'TEST') {
+  loadoutMode = mode;
+  loadoutBefore = copyTestLoadout(testBattleOptions.own);
   testLoadoutEdit = null;
+  const ov = document.getElementById('testBattleOverlay');
+  ov.dataset.mode = mode;
+  document.getElementById('testBattleTitle').textContent = mode === 'NET' ? tx('testopt.title_net') : mode === 'MODE_120' ? tx('testopt.title_120') : tx('testopt.title');
+  document.getElementById('testBattleStartBtn').textContent = mode === 'NET' ? tx('testopt.decide') : tx('testopt.start');
   renderTestBattleOptions();
   document.getElementById('testBattleOverlay').classList.add('open');
 }
+const isLoadoutOpen = () => document.getElementById('testBattleOverlay').classList.contains('open');
 function closeTestBattleOptions() {
   document.getElementById('testBattleOverlay').classList.remove('open');
 }
-function startTestBattle() {
+function cancelTestBattleOptions() {
+  if (loadoutMode !== 'TEST' && loadoutBefore) testBattleOptions.own = loadoutBefore;      // 選び直す前に戻す
+  closeTestBattleOptions();
+}
+function saveTestBattleOptions() {
   try { localStorage.setItem(TEST_BATTLE_KEY, JSON.stringify(testBattleOptions)); } catch (_) {}
+}
+// 選んだ武装を持って試合を始める。rivalSel: 相手の武装（ライバル機・対人VS の相手）。null なら標準
+function startModeWithLoadout(modeKey, rivalSel, opts = {}) {
+  leaveTestLoadout();
+  const own = resolveTestLoadout(testBattleOptions.own), rival = rivalSel ? resolveTestLoadout(rivalSel) : null;
+  testLoadout = { own: { ...equippedArms }, rival: rival && rival.arms, rivalCarry: rival && rival.carry };
+  setPlayerArms(own.arms, own.carry);
+  startMode(modeKey, { ...opts, testLoadout: true });
+}
+function startTestBattle() {
+  saveTestBattleOptions();
   closeTestBattleOptions();
   applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
-  leaveTestLoadout();
-  const own = resolveTestLoadout(testBattleOptions.own), rival = resolveTestLoadout(testBattleOptions.rival);
-  testLoadout = { own: { ...equippedArms }, rival: rival.arms, rivalCarry: rival.carry };
-  setPlayerArms(own.arms, own.carry);
-  startMode('TEST', { testLoadout: true });
+  startModeWithLoadout('TEST', testBattleOptions.rival);
+}
+// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+function start120Battle() {
+  applyEnemyOptions(true, 'NO_RIVAL');
+  startModeWithLoadout('MODE_120', null);
+}
+function decideLoadout() {
+  if (loadoutMode === 'TEST') { startTestBattle(); return; }
+  saveTestBattleOptions();
+  closeTestBattleOptions();
+  if (loadoutMode === 'MODE_120') start120Battle();
+  else { netSendLoadout(); netRenderReady(); }
+}
+// 対人VS の準備画面に出す1行（左右とも 腕の上・腕の下・背中。空きは出さない）
+function describeOwnLoadout() {
+  const side = (arm) => { const a = testBattleOptions.own[arm], n = WEAPON_SLOTS.filter((q) => a[q] !== 'NONE').map((q) => getHudWeaponName(a[q])); return n.length ? n.join('・') : tx('testopt.none'); };
+  return `${tx('testopt.arm_l')} ${side('LEFT')}\n${tx('testopt.arm_r')} ${side('RIGHT')}`;
+}
+// 相手から届いた武装（形がおかしければ標準）
+function readPeerLoadout(v) {
+  const D = TEST_LOADOUT_PRESETS.DEFAULT;
+  return { LEFT: readTestArm('LEFT', v && v.LEFT, D.LEFT), RIGHT: readTestArm('RIGHT', v && v.RIGHT, D.RIGHT) };
 }
 
 startTestModeBtn.addEventListener('click', () => {
@@ -508,19 +552,18 @@ document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.
 buildTestLoadoutSlots();
 document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => b.addEventListener('click', () => {
   MechAudio.playUiClick();
-  for (const side of TEST_LOADOUT_SIDES) testBattleOptions[side] = copyTestLoadout(TEST_LOADOUT_PRESETS[b.dataset.preset]);
+  for (const side of getLoadoutSides()) testBattleOptions[side] = copyTestLoadout(TEST_LOADOUT_PRESETS[b.dataset.preset]);
   testLoadoutEdit = null;
   renderTestBattleOptions();
 }));
-document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startTestBattle(); });
-document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeTestBattleOptions(); });
+document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); decideLoadout(); });
+document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); cancelTestBattleOptions(); });
 
-// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+// 120秒モード: 武装を選んでから始める
 start120ModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
-  applyEnemyOptions(true, 'NO_RIVAL');
-  startMode('MODE_120');
+  openTestBattleOptions('MODE_120');
 });
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
@@ -748,7 +791,7 @@ if (retry120Btn) {
     e.stopPropagation();
     MechAudio.unlock();
     MechAudio.playUiClick();
-    startMode('MODE_120');
+    start120Battle();      // もう一度: 同じ武装で
   });
 }
 if (backToMenuBtn) {
