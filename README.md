@@ -76,7 +76,7 @@ js/game/02g-arena-kawasaki.js     川崎・臨海の工業地帯（半壊。試�
 js/game/02h-city-look.js          市街地の見た目（当たり判定は 02c のまま。なだらかな地面・雑居ビル・遮蔽物・外の街並みを東京と同じ仕組みで作る）
 js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
 js/game/03-range-visuals.js 射程リング・グロー・パルス
-js/game/04-weapon-radial.js ラジアル武器換装・射程表示の再構築
+js/game/04-weapon-radial.js 武器換装の選択（指の向き）・射程表示の再構築
 js/game/05c-frame-data.js   新しい機体（内部フレーム）の形のデータ（造形のスクリプト packf.py が書き出したもの。手で直さない）
 js/game/05c-hraesvelgr-data.js フレースヴェルグ（装甲つきの機体）の形のデータ（造形のスクリプト pack7.py が書き出したもの。手で直さない）
 js/game/05d-frame-solver.js 新しい機体の姿勢の計算（腰・足・腕の置き場所から、脚と腕の関節を決める）
@@ -114,6 +114,7 @@ js/game/14-simulation.js    機体リグ更新と物理シミュレーション�
 js/game/15-overlay2d.js     2Dオーバーレイ描画
 js/game/15e-weapon-labels.js 自機の武器のモデルから引き出す武器名とカテゴリ名（15d の後に読み込む）
 js/game/15f-melee-cue.js     近接攻撃の合図（親指の近くの丸。TAP・あと何m・準備中）
+js/game/15g-swap-menu.js     武器換装メニューの見た目（機体を中央へ寄せ、武器から線を引いた名前を並べる）
 js/game/15b-net-match.js    対人VS の試合中の同期（ホスト権威・コマンド/向き/スナップショット・補間と補正）
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/16b-model-viewer.js モデル・モーションビューワー（開発者向け。フリーカメラ・コマ送り・ポーズ・名前のコピー）

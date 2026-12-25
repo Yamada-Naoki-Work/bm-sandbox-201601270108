@@ -1252,129 +1252,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   letter-spacing: 0.05em;
 }
 
-/* 6方向ラジアル武器換装オーバーレイ（8/9/10時＝左手、2/3/4時＝右手） */
-.weapon-radial-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 38;
-  display: none;
-  pointer-events: none;
-}
-.weapon-radial-overlay.active {
-  display: block;
-}
-.radial-cursor {
-  opacity: 0.8;
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 2px solid rgb(var(--c-yellow-300));
-  background: rgba(var(--c-yellow-300), 0.06);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-300), var(--hud-glow-alpha));
-  pointer-events: none;
-  z-index: 41;
-  transition: border-color 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
-}
-.radial-cursor::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: rgb(var(--c-white));
-}
-.radial-cursor.on-target {
-  transform: translate(-50%, -50%) scale(1.22);
-  border-color: rgb(var(--c-sky-400));
-  background: rgba(var(--c-sky-400), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
-}
-.radial-cursor.on-target.right-arm {
-  border-color: rgb(var(--c-orange-400));
-  background: rgba(var(--c-orange-400), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
-}
-/* 左腕用・右腕用スロットを、クロスヘアを中心とする円弧トラックで囲む（path の d は JS が設定） */
-.radial-group-svg {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
-  overflow: visible;
-  pointer-events: none;
-}
-.radial-track-band,
-.radial-track-rail {
-  fill: none;
-  stroke-linecap: round;
-}
-.radial-track-band { stroke-width: 64px; stroke-opacity: 0.2; }
-.radial-track-rail { stroke-width: 2px; stroke-opacity: 0.55; }
-.radial-track-band.left-arm,
-.radial-track-rail.left-arm { stroke: rgb(var(--c-sky-400)); }
-.radial-track-band.right-arm,
-.radial-track-rail.right-arm { stroke: rgb(var(--c-orange-400)); }
-.radial-slot-node {
-  opacity: 0.8;
-  position: fixed;
-  transform: translate(-50%, -50%);
-  min-width: 92px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(var(--c-panel-bg), 0.22);
-  border: 1px solid rgba(var(--c-slate-400), 0.18);
-  color: rgb(var(--c-slate-200));
-  box-shadow: 0 6px 18px rgba(var(--c-black), 0.16);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  transition: transform 0.09s ease, background-color 0.09s ease, border-color 0.09s ease, box-shadow 0.09s ease;
-}
-.radial-slot-node .slot-wname {
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  line-height: 1.15;
-}
-.radial-slot-node.current {
-  border-color: rgba(var(--c-slate-400), 0.26);
-  background: rgba(var(--c-slate-800), 0.24);
-  opacity: 0.34;
-}
-.radial-slot-node.dimmed-equipped {
-  opacity: 0.2;
-  border-color: rgba(var(--c-slate-400), 0.14);
-  background: rgba(var(--c-slate-900), 0.16);
-  box-shadow: none;
-}
-.radial-slot-node.selectable.left-arm {
-  border-color: rgba(var(--c-sky-400), 0.22);
-}
-.radial-slot-node.selectable.right-arm {
-  border-color: rgba(var(--c-orange-400), 0.22);
-}
-.radial-slot-node.highlighted {
-  transform: translate(-50%, -50%) scale(1.16);
-  background: rgba(var(--c-sky-500), 0.12);
-  border: 2px solid rgba(var(--c-white), 0.62);
-  color: rgb(var(--c-white));
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
-  z-index: 40;
-}
-.radial-slot-node.highlighted.right-arm {
-  background: rgba(var(--c-orange-500), 0.14);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
-}
-
 /* HUD：警告表示・円弧の点滅（低ブースト／オーバーヒート／射程外／リロード） */
 .low-boost-alert {
   position: absolute;
@@ -2245,17 +2122,16 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   background: rgba(var(--c-sky-500), 0.28);
 }
 
-/* 武器展開メニュー表示中は、レティクル周辺のステータス表示（READY / OUT OF RANGE など）を目立たなくする */
-.reticle-box.radial-menu-open .reload-status-tag,
-.reticle-box.radial-menu-open .oor-alert,
-.reticle-box.radial-menu-open .low-boost-alert {
-  opacity: 0.2 !important;
-}
+/* 武器換装メニュー（15g-swap-menu.js）のあいだは、機体のまわりを武器の名前に空ける */
+.reticle-box, .mech-gauge { transition: opacity 0.15s ease; }
+body.swap-open .reticle-box,
+body.swap-open .mech-gauge,
+body.swap-open #killerInfo { opacity: 0; }
 .center-swap-btn.selecting {
   opacity: 0.8;
-  border-color: rgb(var(--c-yellow-300));
+  border-color: rgb(var(--c-sky-200));
   background: rgba(var(--c-slate-800), 0.96);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-400), var(--hud-glow-alpha));
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   transform: scale(1.06);
 }
 .center-swap-progress {
@@ -2264,7 +2140,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   border-radius: 50%;
   width: 100%;
   height: 100%;
-  background: conic-gradient(rgba(var(--c-yellow-300), 0.42) var(--swap-deg, 0deg), transparent var(--swap-deg, 0deg));
+  background: conic-gradient(rgba(var(--c-sky-400), 0.42) var(--swap-deg, 0deg), transparent var(--swap-deg, 0deg));
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), rgb(var(--c-black)) calc(100% - 4px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 5px), rgb(var(--c-black)) calc(100% - 4px));
   pointer-events: none;

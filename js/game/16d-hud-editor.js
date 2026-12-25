@@ -82,7 +82,6 @@ function setHudEditCarry(carry) {
   if (playerCarry === carry) return;
   playerCarry = mech.carry = carry;
   rebuildWeaponRangeVisuals();
-  positionRadialNodesAroundCenter();
   if (playerRig.frame && playerRig.frame.guns) syncFrameGuns(playerRig.frame, mech, 0);
 }
 const getHudEditBack = () => Object.values((playerRig.frame && playerRig.frame.back) || {});

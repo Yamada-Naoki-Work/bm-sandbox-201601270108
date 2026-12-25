@@ -1188,15 +1188,9 @@ function updateCameraLayout(dt) {
     springCam.lookLateralFactor += (targetLayout.lookLateralFactor - springCam.lookLateralFactor) * layoutBlend;
     springCam.camDistScale += (targetLayout.camDistScale - springCam.camDistScale) * layoutBlend;
     springCam.camHeightBase += (targetLayout.camHeight - springCam.camHeightBase) * layoutBlend;
-    const prevReticleX = layoutState.currentReticleFracX;
     layoutState.currentReticleFracX += (targetLayout.reticleFracX - layoutState.currentReticleFracX) * layoutBlend;
     if (Math.abs(layoutState.currentReticleFracX - targetLayout.reticleFracX) < 0.0002) {
       layoutState.currentReticleFracX = targetLayout.reticleFracX;
-    }
-    if (Math.abs(layoutState.currentReticleFracX - prevReticleX) > 1e-5) {
-      if (radialState.menuOpen) {
-        positionRadialNodesAroundCenter();
-      }
     }
   }
   return vpNow;

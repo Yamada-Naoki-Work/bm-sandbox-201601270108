@@ -904,7 +904,8 @@ function drawOverlay2D() {
 
   updateReticleShift(cssW, cssH);
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
-  if (alertFire.active && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
+  const swapping = isSwapMenuShown();   // 武器換装メニュー（15g）のあいだは、照準まわりを出さない
+  if (alertFire.active && !swapping && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
 
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
@@ -914,7 +915,7 @@ function drawOverlay2D() {
   updateMechGauge(cssW, cssH);
   drawWeaponLabels(ctx2d, cssW, cssH);   // 武器の名前（15e-weapon-labels.js）
   if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
-  if (!killcam) drawRangeOutBrackets(ctx2d, cssW, cssH);
+  if (!killcam && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);
   for (const e of enemies) {
     if (!e.alive || killcam) continue;
@@ -992,7 +993,7 @@ function drawOverlay2D() {
     ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
 
     // 敵メサイア名称情報（ロックオン中のメサイアだけ）
-    if (isLocked && e.profile) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
+    if (isLocked && e.profile && !swapping) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
   }
 
   for (const lbl of floatingLabels) {
@@ -1023,82 +1024,6 @@ function drawOverlay2D() {
     ctx2d.beginPath();
     ctx2d.arc(0, 0, hitArcRadius, -Math.PI * 0.62, -Math.PI * 0.38);
     ctx2d.stroke();
-    ctx2d.restore();
-  }
-
-  // 6方向ラジアル換装中：クロスヘアを原点としたカーソル＆カギ線コネクタ演出
-  if (radialState.menuOpen) {
-    const canvasRect = threeCanvas.getBoundingClientRect();
-    const overlayRect = overlay2d.getBoundingClientRect();
-    const ox = overlayRect.left || 0;
-    const oy = overlayRect.top || 0;
-    const cx = (canvasRect.left + canvasRect.width * layoutState.currentReticleFracX) - ox;
-    const cy = (canvasRect.top + canvasRect.height * 0.5) - oy;
-    const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
-    const curX = Number.isFinite(radialState.cursorX) ? (radialState.cursorX - ox) : cx;
-    const curY = Number.isFinite(radialState.cursorY) ? (radialState.cursorY - oy) : cy;
-    const curDx = curX - cx;
-    const curDy = curY - cy;
-    const curDist = Math.hypot(curDx, curDy);
-    const activeSlot = radialState.highlightedSlot;
-    const activeSpec = activeSlot !== null ? getRadialSpecs()[activeSlot] : null;
-    const hasActiveSlot = Boolean(activeSpec);
-
-    ctx2d.save();
-    ctx2d.strokeStyle = bmRgba('slate-400', 0.25);
-    ctx2d.lineWidth = 1.2;
-    ctx2d.setLineDash([4, 4]);
-    ctx2d.beginPath();
-    ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx2d.stroke();
-    ctx2d.setLineDash([]);
-
-    if (hasActiveSlot) {
-      const accent = activeSpec.arm === 'RIGHT' ? bmCss('orange-400') : bmCss('sky-400');
-      const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
-      const nodeX = cx + Math.cos(rad) * radius;
-      const nodeY = cy + Math.sin(rad) * radius;
-      const dirX = activeSpec.arm === 'RIGHT' ? 1 : -1;
-      const elbowX = cx + dirX * Math.max(34, Math.min(radius - 28, Math.abs(curDx) || 56));
-      const elbowY = nodeY;
-
-      // クロスヘア原点 → カギ線折れ点 → 対象武器スロットへ接続
-      ctx2d.strokeStyle = accent;
-      ctx2d.lineWidth = 2.4;
-      ctx2d.lineJoin = 'round';
-      ctx2d.lineCap = 'round';
-      applyHudGlow(ctx2d, accent);
-      ctx2d.beginPath();
-      ctx2d.moveTo(cx, cy);
-      ctx2d.lineTo(elbowX, elbowY);
-      ctx2d.lineTo(nodeX, nodeY);
-      ctx2d.stroke();
-      ctx2d.shadowBlur = 0;
-
-      ctx2d.fillStyle = bmCss('white');
-      ctx2d.beginPath();
-      ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
-      ctx2d.fill();
-
-      ctx2d.fillStyle = accent;
-      ctx2d.beginPath();
-      ctx2d.arc(nodeX, nodeY, 5.2, 0, Math.PI * 2);
-      ctx2d.fill();
-    } else if (curDist > 1e-4) {
-      const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
-      const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
-      ctx2d.strokeStyle = bmRgba('yellow-300', 0.65);
-      ctx2d.lineWidth = 1.6;
-      ctx2d.beginPath();
-      ctx2d.moveTo(cx, cy);
-      ctx2d.lineTo(tipX, tipY);
-      ctx2d.stroke();
-
-      ctx2d.fillStyle = bmCss('yellow-300');
-      ctx2d.beginPath();
-      ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
-      ctx2d.fill();
-    }
     ctx2d.restore();
   }
 

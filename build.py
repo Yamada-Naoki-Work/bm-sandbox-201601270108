@@ -458,6 +458,7 @@ HUD_ALPHA_JS_FILES = [
     "js/13-hud-arcs.js",
     "js/game/09-player-camera.js",
     "js/game/15-overlay2d.js",
+    "js/game/15g-swap-menu.js",
     "js/game/16-app-ui.js",
 ]
 # HUDではない画面（メインメニューなど）の CSS セレクタ。ここに載せたものだけ範囲チェックの対象外

@@ -1779,7 +1779,7 @@ async function openPage(browser, opts = {}) {
       put('LEFT', 'shoulder', 'NONE'); put('LEFT', 'upper', 'BL'); put('LEFT', 'lower', 'BL'); put('RIGHT', 'lower', 'NONE'); put('RIGHT', 'shoulder', 'NONE'); put('RIGHT', 'lower', 'AR');
       document.getElementById('testBattleStartBtn').click(); switchBattleArea('TEST_ARENA'); mech.dropLocked = false; __step(30); autoFire = false;
       const vis = () => ['l', 'r'].map((s) => Object.values(B().guns[s]).filter((g) => g.mesh.visible).map((g) => g.key + ':' + g.mount).sort().join('+')).join('|');
-      const nodes = () => Object.keys(radialSlotNodes).filter((h) => radialSlotNodes[h].style.display !== 'none').length, cur = () => Object.keys(radialSlotNodes).filter((h) => radialSlotNodes[h].style.display !== 'none' && radialSlotNodes[h].classList.contains('current')).sort().join();
+      const nodes = () => Object.keys(getRadialSpecs()).length, cur = () => Object.entries(getRadialSpecs()).filter(([, q]) => isRadialSpecEquipped(q)).map(([h]) => h).sort().join();
       setRadialMenuOpen(true); out.menu = [nodes(), Object.values(getRadialSlotWeapons()).join(), cur()]; setRadialMenuOpen(false);
       out.vis = vis(); out.back = Object.values(B().back).map((W) => W.gimbal.visible); out.on = [getFrameGun(B(), 'l', mech).mount, getFrameGun(B(), 'r', mech).mount]; out.labels = getMountedWeapons().map((w) => (w.active ? '*' : '') + w.key).join();
       mech.lock.right.reloadTimer = 5; applyEquippedWeaponForArm('RIGHT', 'AR', 'upper'); applyEquippedWeaponForArm('LEFT', 'GR'); applyEquippedWeaponForArm('LEFT', 'PB'); __step(2);
@@ -5027,7 +5027,7 @@ const L = r.lock;
       };
       let e = setup(7.4); const B = playerRig.frame, g = B.guns.l.PB, hp0 = e.hp, sh0 = e.mech.shield, v = new THREE.Vector3(); mechSound.log = [];
       out.model = [g.mesh.visible, B.guns.l.AR.mesh.visible, playerRig.leftBladeMesh.visible];
-      const slot = Object.values(RADIAL_CLOCK_SPECS).find((q) => q.weapon === 'PB'); out.slot = slot && slot.arm; out.nodes = Object.keys(RADIAL_CLOCK_SPECS).every((k) => radialSlotNodes[k] && radialNameEls[k]);
+      const slot = Object.values(RADIAL_CLOCK_SPECS).find((q) => q.weapon === 'PB'); out.slot = slot && slot.arm;
       out.ready = getReadyMeleeArm(mech); const t0 = simTick; queueMechCommand(mech, { type: 'TAP' });
       let hitAt = null, outAt = null, low = 9, back = null, facing = 1;
       for (let i = 0; i < 90; i++) { window.__step(1); const t = (simTick - t0) * SIM_DT, z = -g.mesh.userData.pile.position.z;
@@ -5042,7 +5042,7 @@ const L = r.lock;
       return out;
     }).catch((x) => ({ err: String(x) }));
     const h = r.hit || {};
-    check('パイルバンカー: 左腕に換装でき、モデルが出る（ブレードの刃は出ない。腕の上面の AR は付いたまま）', !r.err && r.model.join() === 'true,true,false' && r.slot === 'LEFT' && r.nodes && r.ready === 'LEFT', r);
+    check('パイルバンカー: 左腕に換装でき、モデルが出る（ブレードの刃は出ない。腕の上面の AR は付いたまま）', !r.err && r.model.join() === 'true,true,false' && r.slot === 'LEFT' && r.ready === 'LEFT', r);
     check('パイルバンカー: タップの約0.31秒後に、杭が前へ出て、シールドを無視して 700 のダメージ', !r.err && h.dmg === 700 && Math.abs(h.hitAt - 0.32) < 0.05 && h.outAt >= h.hitAt - 0.02 && h.outAt < 0.42 && h.facing > 0.85 && h.shield[0] === h.shield[1], h);
     check('パイルバンカー: 杭が戻る。姿勢が崩れない。音は杭だけで、斬撃の光は出ない', !r.err && h.back < 1.45 && h.low > 0.6 && h.arc === 0 && h.sounds.join() === 'pile', h);
     check('パイルバンカー: 再装填中と 8m より遠い相手には出せず、逃げた相手には当たらない', !r.err && r.reload[0] === null && r.reload[1] && r.far === null && r.miss[0] && r.miss[1] === null, r);
@@ -5203,6 +5203,36 @@ const L = r.lock;
     }
     check('迫撃砲: 機体カラーで塗れる。ビューワーで見られる', !r.err && r.paint.join() === 'true,true,true' && r.viewer.join() === 'DESIGN_WEAPON_GR,W_MORTAR', r);
     check('迫撃砲: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 113. 武器換装メニューの見た目（15g）: 機体を中央へ寄せ、まわりに全部の武器の名前を線つきで。選び方は以前と同じ ---
+  if (want('113')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, B = swapView.boxes, keys = () => B.map((b) => (b.dir < 0 ? 'L' : 'R') + b.key).sort().join(), { w, h } = getViewportSize();
+      const press = (type, x, y) => centerSwapBtn.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, clientX: x, clientY: y }));
+      startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'RIVAL_ONLY'); startMode('TEST', { seed: 5 }); enemyAttackEnabled = false; autoFire = false; window.__step(200);
+      equippedArms.LEFT = 'BL'; equippedArms.RIGHT = 'AR'; window.__step(100);
+      const hud = weaponLabels.boxes.find((b) => b.key === 'AR'), proj = camera.projectionMatrix.toArray().join(), aim = [mech.yaw, mech.pitch].join();
+      const center = () => { const v = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z).project(camera); return [(v.x + 1) / 2, (1 - v.y) / 2]; };
+      let seen = null; const draw = drawSwapMenu; drawSwapMenu = (...a) => { draw(...a); seen = center(); };
+      const gap = () => { const b = B.find((q) => q.key === 'AR' && q.dir > 0); return Math.hypot(b.x - hud.x, b.y - hud.y); };
+      press('pointerdown', 195, 700); window.__step(1); out.first = [gap() < 25, keys()]; window.__step(20);
+      out.keys = keys(); out.center = seen; out.moved = gap() > 40;
+      out.inside = B.every((b) => b.x >= 0 && b.x + b.w <= w && b.y >= 0 && b.y + b.h <= h); out.apart = B.every((a, i) => B.every((b, j) => j <= i || a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h - 2 || b.y >= a.y + a.h - 2));
+      out.alpha = B.filter((b) => b.alpha === 0.8).length; out.own = weaponLabels.boxes.length; out.clean = [camera.projectionMatrix.toArray().join() === proj, [mech.yaw, mech.pitch].join() === aim];
+      press('pointermove', 235, 680); window.__step(3); out.pick = [radialState.highlightedArm, radialState.highlightedWeapon]; press('pointermove', 245, 705); window.__step(3); out.pick2 = radialState.highlightedWeapon;
+      press('pointerup', 245, 705); window.__step(30); out.done = [equippedArms.RIGHT, B.length, isSwapMenuShown(), document.body.classList.contains('swap-open'), weaponLabels.boxes.length];
+      press('pointerdown', 195, 700); window.__step(15); press('pointermove', 150, 700 - 12); window.__step(2); out.usedPick = radialState.highlightedWeapon; press('pointerup', 150, 688); window.__step(20); out.keep = equippedArms.LEFT;
+      destroyPlayerMech(); window.__step(250); setRadialMenuOpen(true, 195, 700); window.__step(20); out.dead = [B.length, swapView.on, camera.projectionMatrix.toArray().join() === proj]; cancelRadialSwapSession();
+      return out;
+    }).catch((x) => ({ err: String(x) }));
+    const ALL = 'LAR,LBL,LGR,LPB,RAR,RATR,RBL,RSG';
+    check('換装メニュー: 押すと、出ていた武器名がその場所から滑り、全部の武器の名前が機体のまわりに重ならず並ぶ', !r.err && r.first[0] && r.first[1] === ALL && r.keys === ALL && r.moved && r.inside && r.apart && r.alpha === 6 && r.own === 0, r);
+    check('換装メニュー: 機体は画面の中央へ寄る。描画のあいだだけで、カメラと照準は変わらない', !r.err && Math.abs(r.center[0] - 0.5) < 0.01 && Math.abs(r.center[1] - 0.5) < 0.01 && r.clean.every(Boolean), r);
+    check('換装メニュー: 指の向きで選び、離すと持ち替えて元に戻る。使っている武器は選べない', !r.err && r.pick[0] === 'RIGHT' && r.pick[1] === 'SG' && r.pick2 === 'BL' && r.done.join() === 'BL,0,false,false,2' && r.usedPick === null && r.keep === 'BL', r);
+    check('換装メニュー: 撃破中も名前だけ出て選べる。ページ例外なし', !r.err && r.dead.join() === '8,false,true' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

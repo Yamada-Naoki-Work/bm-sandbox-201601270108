@@ -1,3 +1,9 @@
+Ver.1.02.00414.20261225_10-49-36
+- Weapon swap menu redesigned to match the in-game HUD. While you hold SWAP, the camera eases your mech to the center and every weapon you carry is listed around it, each tied to the weapon on the mech by a keyed line.
+- The two weapon names already on screen slide into the menu and back again, so the HUD turns into the menu without a cut.
+- The controls are the same: hold SWAP, slide toward a weapon, release. The weapon you are pointing at is ringed in blue; weapons in use are dimmed and marked "in use".
+- The crosshair, shield / armor gauge and enemy name step aside while the menu is open. Aiming and the simulation are not affected.
+
 Ver.1.02.00413.20261225_10-47-36
 - Comms: I.D.O.L. lines are now yellow (#FDE047), the same color as the cue shown when a tap will trigger a melee attack.
 

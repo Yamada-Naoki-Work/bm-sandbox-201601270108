@@ -1271,129 +1271,6 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   letter-spacing: 0.05em;
 }
 
-/* 6方向ラジアル武器換装オーバーレイ（8/9/10時＝左手、2/3/4時＝右手） */
-.weapon-radial-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 38;
-  display: none;
-  pointer-events: none;
-}
-.weapon-radial-overlay.active {
-  display: block;
-}
-.radial-cursor {
-  opacity: 0.8;
-  position: fixed;
-  left: 50%;
-  top: 50%;
-  width: 22px;
-  height: 22px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 2px solid rgb(var(--c-yellow-300));
-  background: rgba(var(--c-yellow-300), 0.06);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-300), var(--hud-glow-alpha));
-  pointer-events: none;
-  z-index: 41;
-  transition: border-color 0.08s ease, background-color 0.08s ease, box-shadow 0.08s ease, transform 0.08s ease;
-}
-.radial-cursor::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  background: rgb(var(--c-white));
-}
-.radial-cursor.on-target {
-  transform: translate(-50%, -50%) scale(1.22);
-  border-color: rgb(var(--c-sky-400));
-  background: rgba(var(--c-sky-400), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
-}
-.radial-cursor.on-target.right-arm {
-  border-color: rgb(var(--c-orange-400));
-  background: rgba(var(--c-orange-400), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
-}
-/* 左腕用・右腕用スロットを、クロスヘアを中心とする円弧トラックで囲む（path の d は JS が設定） */
-.radial-group-svg {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 100vw;
-  height: 100vh;
-  overflow: visible;
-  pointer-events: none;
-}
-.radial-track-band,
-.radial-track-rail {
-  fill: none;
-  stroke-linecap: round;
-}
-.radial-track-band { stroke-width: 64px; stroke-opacity: 0.2; }
-.radial-track-rail { stroke-width: 2px; stroke-opacity: 0.55; }
-.radial-track-band.left-arm,
-.radial-track-rail.left-arm { stroke: rgb(var(--c-sky-400)); }
-.radial-track-band.right-arm,
-.radial-track-rail.right-arm { stroke: rgb(var(--c-orange-400)); }
-.radial-slot-node {
-  opacity: 0.8;
-  position: fixed;
-  transform: translate(-50%, -50%);
-  min-width: 92px;
-  padding: 9px 12px;
-  border-radius: 10px;
-  background: rgba(var(--c-panel-bg), 0.22);
-  border: 1px solid rgba(var(--c-slate-400), 0.18);
-  color: rgb(var(--c-slate-200));
-  box-shadow: 0 6px 18px rgba(var(--c-black), 0.16);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  transition: transform 0.09s ease, background-color 0.09s ease, border-color 0.09s ease, box-shadow 0.09s ease;
-}
-.radial-slot-node .slot-wname {
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  line-height: 1.15;
-}
-.radial-slot-node.current {
-  border-color: rgba(var(--c-slate-400), 0.26);
-  background: rgba(var(--c-slate-800), 0.24);
-  opacity: 0.34;
-}
-.radial-slot-node.dimmed-equipped {
-  opacity: 0.2;
-  border-color: rgba(var(--c-slate-400), 0.14);
-  background: rgba(var(--c-slate-900), 0.16);
-  box-shadow: none;
-}
-.radial-slot-node.selectable.left-arm {
-  border-color: rgba(var(--c-sky-400), 0.22);
-}
-.radial-slot-node.selectable.right-arm {
-  border-color: rgba(var(--c-orange-400), 0.22);
-}
-.radial-slot-node.highlighted {
-  transform: translate(-50%, -50%) scale(1.16);
-  background: rgba(var(--c-sky-500), 0.12);
-  border: 2px solid rgba(var(--c-white), 0.62);
-  color: rgb(var(--c-white));
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
-  z-index: 40;
-}
-.radial-slot-node.highlighted.right-arm {
-  background: rgba(var(--c-orange-500), 0.14);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
-}
-
 /* HUD：警告表示・円弧の点滅（低ブースト／オーバーヒート／射程外／リロード） */
 .low-boost-alert {
   position: absolute;
@@ -2264,17 +2141,16 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   background: rgba(var(--c-sky-500), 0.28);
 }
 
-/* 武器展開メニュー表示中は、レティクル周辺のステータス表示（READY / OUT OF RANGE など）を目立たなくする */
-.reticle-box.radial-menu-open .reload-status-tag,
-.reticle-box.radial-menu-open .oor-alert,
-.reticle-box.radial-menu-open .low-boost-alert {
-  opacity: 0.2 !important;
-}
+/* 武器換装メニュー（15g-swap-menu.js）のあいだは、機体のまわりを武器の名前に空ける */
+.reticle-box, .mech-gauge { transition: opacity 0.15s ease; }
+body.swap-open .reticle-box,
+body.swap-open .mech-gauge,
+body.swap-open #killerInfo { opacity: 0; }
 .center-swap-btn.selecting {
   opacity: 0.8;
-  border-color: rgb(var(--c-yellow-300));
+  border-color: rgb(var(--c-sky-200));
   background: rgba(var(--c-slate-800), 0.96);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-400), var(--hud-glow-alpha));
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
   transform: scale(1.06);
 }
 .center-swap-progress {
@@ -2283,7 +2159,7 @@ input[type="range"] { width: 100%; accent-color: rgb(var(--c-sky-400)); height: 
   border-radius: 50%;
   width: 100%;
   height: 100%;
-  background: conic-gradient(rgba(var(--c-yellow-300), 0.42) var(--swap-deg, 0deg), transparent var(--swap-deg, 0deg));
+  background: conic-gradient(rgba(var(--c-sky-400), 0.42) var(--swap-deg, 0deg), transparent var(--swap-deg, 0deg));
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), rgb(var(--c-black)) calc(100% - 4px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 5px), rgb(var(--c-black)) calc(100% - 4px));
   pointer-events: none;
@@ -3687,42 +3563,6 @@ body.killcam .reticle-box { visibility: hidden; }
     <!-- 行動の通知（showActionFeedback）。レティクルの上（以前ロックオン中の距離を出していた場所）に常に出す -->
     <div class="action-toast" id="actionToast" data-i18n="toast.initial">左右腕独立武装・曲線HUD稼働中</div>
 
-    <!-- 6方向ラジアル武器換装表示（8, 9, 10時＝左手 / 2, 3, 4時＝右手） -->
-    <div class="weapon-radial-overlay" id="weaponRadialOverlay">
-      <!-- 左腕用／右腕用スロットを、クロスヘア中心の円弧トラックで囲む（形状は JS が設定） -->
-      <svg class="radial-group-svg" aria-hidden="true">
-        <path class="radial-track-band left-arm" id="radialBandLeft" />
-        <path class="radial-track-rail left-arm" id="radialRailLeft" />
-        <path class="radial-track-band right-arm" id="radialBandRight" />
-        <path class="radial-track-rail right-arm" id="radialRailRight" />
-      </svg>
-      <div class="radial-cursor" id="radialCursor" aria-hidden="true"></div>
-      <div class="radial-slot-node selectable left-arm" id="radialSlot10">
-        <span class="slot-wname" id="radialName10">RIFLE3B</span>
-      </div>
-      <div class="radial-slot-node current left-arm" id="radialSlot9">
-        <span class="slot-wname" id="radialName9">BLADE</span>
-      </div>
-      <div class="radial-slot-node selectable left-arm" id="radialSlot8">
-        <span class="slot-wname" id="radialName8">PILE</span>
-      </div>
-      <div class="radial-slot-node selectable left-arm" id="radialSlot7">
-        <span class="slot-wname" id="radialName7">GRENADE</span>
-      </div>
-      <div class="radial-slot-node selectable right-arm" id="radialSlot2">
-        <span class="slot-wname" id="radialName2">SHOTGUN8</span>
-      </div>
-      <div class="radial-slot-node current right-arm" id="radialSlot3">
-        <span class="slot-wname" id="radialName3">RIFLE3B</span>
-      </div>
-      <div class="radial-slot-node selectable right-arm" id="radialSlot4">
-        <span class="slot-wname" id="radialName4">ATHEAVY</span>
-      </div>
-      <div class="radial-slot-node selectable right-arm" id="radialSlot5">
-        <span class="slot-wname" id="radialName5">ATHEAVY</span>
-      </div>
-    </div>
-
     <!-- パイロット名・機体名・エンブレムの常時表示。縦画面は上部HUDの列の先頭、横画面は下部のドックへ移す（syncPilotBadge） -->
     <div class="pilot-badge-dock" id="pilotBadgeDock"></div>
     <div class="hud-top-left minimized" id="hudTopLeft">
@@ -3885,7 +3725,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00413.20261225_10-47-36</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00414.20261225_10-49-36</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4681,6 +4521,7 @@ const BM_TEXTS = {
     'spring.hard': '硬め',
     'spring.normal': '標準',
     'spring.soft': '柔らかめ',
+    'swap.used': '使用中',
     'testopt.all': '全て出す',
     'testopt.arm_l': '左',
     'testopt.arm_r': '右',
@@ -4708,7 +4549,7 @@ const BM_TEXTS = {
     'tips.longtap': '<b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰）',
     'tips.off': 'TIPS: OFF',
     'tips.on': 'TIPS: ON',
-    'tips.swap': '<b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装',
+    'tips.swap': '<b>換装ボタン長押し:</b> 機体のまわりに全部の武器を表示 → 武器の方向へ指を滑らせて離すと換装',
     'tips.tap': '<b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">近接武器を装備＆ロック中は接近攻撃</b>',
     'tips.toggle_title': '操作TIPSの表示／非表示',
     'toast.initial': '左右腕独立武装・曲線HUD稼働中',
@@ -5630,6 +5471,7 @@ const BM_TEXTS = {
     'spring.hard': 'Firm',
     'spring.normal': 'Normal',
     'spring.soft': 'Soft',
+    'swap.used': 'in use',
     'testopt.all': 'Everything',
     'testopt.arm_l': 'L',
     'testopt.arm_r': 'R',
@@ -5657,7 +5499,7 @@ const BM_TEXTS = {
     'tips.longtap': '<b>Long-tap:</b> reverse-thrust brake (damps inertia on the ground or in the air)',
     'tips.off': 'TIPS: OFF',
     'tips.on': 'TIPS: ON',
-    'tips.swap': '<b>Hold swap button:</b> shows 8/9/10 o\'clock (left arm) and 2/3/4 o\'clock (right arm) → swipe from center, release to swap',
+    'tips.swap': '<b>Hold swap button:</b> shows every weapon around your mech → slide toward one and release to swap',
     'tips.tap': '<b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">melee weapon equipped + locked: melee attack</b>',
     'tips.toggle_title': 'Show / hide control tips',
     'toast.initial': 'Independent left/right arm weapons and curved HUD online',
@@ -5911,7 +5753,7 @@ const BM_TEXT_SECTIONS = [
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_wreck_wall_b', 'viewer.m_wreck_wall_f', 'viewer.m_wreck_wall_air', 'viewer.m_wreck_wall_low', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_land_concrete', 'viewer.e_land_asphalt', 'viewer.e_land_metal', 'viewer.e_land_earth', 'viewer.e_land_water', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
-  ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
+  ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_cover', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.w_left', 'hudedit.w_right', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
@@ -7597,31 +7439,6 @@ const shieldArcPct = document.getElementById('shieldArcPct');
 const shieldGaugeLabel = document.getElementById('shieldGaugeLabel');
 const armorGaugeLabel = document.getElementById('armorGaugeLabel');
 
-const weaponRadialOverlay = document.getElementById('weaponRadialOverlay');
-const radialTrackPaths = {
-  LEFT:  [document.getElementById('radialBandLeft'),  document.getElementById('radialRailLeft')],
-  RIGHT: [document.getElementById('radialBandRight'), document.getElementById('radialRailRight')]
-};
-const radialSlotNodes = {
-  10: document.getElementById('radialSlot10'),
-  9:  document.getElementById('radialSlot9'),
-  8:  document.getElementById('radialSlot8'),
-  7:  document.getElementById('radialSlot7'),
-  2:  document.getElementById('radialSlot2'),
-  3:  document.getElementById('radialSlot3'),
-  4:  document.getElementById('radialSlot4'),
-  5:  document.getElementById('radialSlot5')
-};
-const radialNameEls = {
-  10: document.getElementById('radialName10'),
-  9:  document.getElementById('radialName9'),
-  8:  document.getElementById('radialName8'),
-  7:  document.getElementById('radialName7'),
-  2:  document.getElementById('radialName2'),
-  3:  document.getElementById('radialName3'),
-  4:  document.getElementById('radialName4'),
-  5:  document.getElementById('radialName5')
-};
 const centerSwapBtn = document.getElementById('centerSwapBtn');
 const centerSwapProgress = document.getElementById('centerSwapProgress');
 
@@ -29599,13 +29416,13 @@ rangeVisGroup.add(rightInnerPulse.line);
 
 // ============================================================================
 // 04-weapon-radial.js
-// ラジアル武器換装メニューと武器別射程表示の再構築
-// 主な定義: RADIAL_CLOCK_SPECS, radialState, RADIAL_LONG_TAP_MS, radialCursorEl, getRadialSlotWeapons, positionRadialNodesAroundCenter, positionRadialGroups, syncRadialWeaponLabels, updateRadialCursorVisual, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
+// 武器換装メニュー（SWAP を押しているあいだ）の選択と、武器別射程表示の再構築。見た目は 15g-swap-menu.js
+// 主な定義: RADIAL_CLOCK_SPECS, getRadialSpecs, isRadialSpecEquipped, radialState, RADIAL_LONG_TAP_MS, getRadialSlotWeapons, getRadialRadius, moveRadialCursor, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-// ラジアル換装の配置定義（7〜10＝左の上から4つ、2〜5＝右の上から4つ）。キーは表示の枠の番号（index.html の radialSlot*）
+// ラジアル換装の配置定義（7〜10＝左の上から4つ、2〜5＝右の上から4つ）。キーは枠の番号。angleDeg は機体の中心から見た向き（0 が真上）
 // 並びは、左右とも上から 腕の上面・腕の下面・肩（取り付け位置は docs/weapons.md の mount。下面は、左が余剰の PB、右が余剰の BL を含めて2つ）
 const RADIAL_CLOCK_SPECS = {
   10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -48 },
@@ -29641,210 +29458,64 @@ const radialState = {
   lastPointerY: null,
   offsetX: 0,
   offsetY: 0,
-  cursorX: 0,
-  cursorY: 0,
   highlightedSlot: null,
   highlightedArm: null,
   highlightedWeapon: null,
-  highlightedCarrySlot: undefined,   // 持ち込んだ武装のスロット（無ければ undefined）
-  geometry: null   // { cx, cy, radius }: スロット配置の中心（ビューポート座標）と半径
+  highlightedCarrySlot: undefined    // 持ち込んだ武装のスロット（無ければ undefined）
 };
 const RADIAL_LONG_TAP_MS = 180;
-const radialCursorEl = document.getElementById('radialCursor');
 
 function getRadialSlotWeapons() {
   return Object.fromEntries(Object.entries(getRadialSpecs()).map(([hour, spec]) => [hour, spec.weapon]));
 }
 
-function positionRadialNodesAroundCenter() {
-  const rect = threeCanvas.getBoundingClientRect();
-  const w = rect.width || window.innerWidth || 390;
-  const h = rect.height || window.innerHeight || 844;
-  const cx = rect.left + w * layoutState.currentReticleFracX;
-  const cy = rect.top + h * 0.5;
-  const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
-  radialState.geometry = { cx, cy, radius };
-
-  const specs = getRadialSpecs();
-  for (const hour in radialSlotNodes) if (radialSlotNodes[hour]) radialSlotNodes[hour].style.display = specs[hour] ? '' : 'none';
-  Object.keys(specs).forEach((keyStr) => {
-    const hour = Number(keyStr);
-    const spec = specs[hour];
-    const el = radialSlotNodes[hour];
-    if (!el) return;
-    const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
-    const x = cx + Math.cos(rad) * radius;
-    const y = cy + Math.sin(rad) * radius;
-    el.style.left = `${x.toFixed(1)}px`;
-    el.style.top = `${y.toFixed(1)}px`;
-    el.dataset.cx = (x - rect.left).toFixed(1);
-    el.dataset.cy = (y - rect.top).toFixed(1);
-  });
-  positionRadialGroups();
+// 画面の大きさ（短い辺）で決まる、枠の並ぶ円の半径
+function getRadialRadius() {
+  const { w, h } = getViewportSize();
+  return Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
 }
 
-// 左腕用・右腕用のスロットを、クロスヘア中心・スロットと同じ半径の円弧トラックで囲む
-const RADIAL_TRACK_PAD_DEG = 14;
-function positionRadialGroups() {
-  const geo = radialState.geometry;
-  if (!geo) return;
-  Object.keys(radialTrackPaths).forEach((arm) => {
-    const angles = Object.values(getRadialSpecs()).filter((q) => q.arm === arm).map((q) => q.angleDeg);
-    if (!angles.length) { radialTrackPaths[arm].forEach((el) => { if (el) el.setAttribute('d', ''); }); return; }
-    const a1 = Math.min(...angles) - RADIAL_TRACK_PAD_DEG;
-    const a2 = Math.max(...angles) + RADIAL_TRACK_PAD_DEG;
-    const pt = (deg) => {
-      const r = (deg * Math.PI) / 180;
-      return `${(geo.cx + Math.sin(r) * geo.radius).toFixed(1)} ${(geo.cy - Math.cos(r) * geo.radius).toFixed(1)}`;
-    };
-    const d = `M ${pt(a1)} A ${geo.radius.toFixed(1)} ${geo.radius.toFixed(1)} 0 0 1 ${pt(a2)}`;
-    radialTrackPaths[arm].forEach((el) => { if (el) el.setAttribute('d', d); });
-  });
-}
-
-function syncRadialWeaponLabels() {
-  const slotMap = getRadialSlotWeapons();
-  const activeHour = radialState.highlightedSlot !== null ? Number(radialState.highlightedSlot) : null;
-  const specs = getRadialSpecs();
-  Object.keys(specs).forEach((keyStr) => {
-    const hour = Number(keyStr);
-    const wKey = slotMap[hour];
-    const spec = specs[hour];
-    const w = WEAPONS[wKey];
-    const nodeEl = radialSlotNodes[hour];
-    const nameEl = radialNameEls[hour];
-    if (nameEl) {
-      nameEl.textContent = getHudWeaponName(wKey);
-      nameEl.style.color = w ? w.cssColor : bmCss('slate-200');
+// 指の動き（感度つき）を、中心からのずれ offsetX/Y に足す
+function moveRadialCursor(rawX, rawY) {
+  const S = radialState, { w, h } = getViewportSize(), max = Math.min(156, Math.max(126, Math.min(w, h) * 0.37)), sensitivity = 1.65;
+  if (Number.isFinite(rawX) && Number.isFinite(rawY)) {
+    if (S.lastPointerX !== null && S.lastPointerY !== null) {
+      S.offsetX += (rawX - S.lastPointerX) * sensitivity;
+      S.offsetY += (rawY - S.lastPointerY) * sensitivity;
     }
-    if (nodeEl) {
-      const isHighlighted = activeHour === hour;
-      const isEquipped = isRadialSpecEquipped(spec);
-      const isSelectable = Boolean(spec && spec.role === 'SELECTABLE' && !isEquipped);
-      nodeEl.classList.toggle('highlighted', isHighlighted);
-      nodeEl.classList.toggle('current', isEquipped && !isHighlighted);
-      nodeEl.classList.toggle('selectable', isSelectable);
-      nodeEl.classList.toggle('dimmed-equipped', isEquipped && radialState.menuOpen && !isHighlighted);
-    }
-  });
+    S.lastPointerX = rawX; S.lastPointerY = rawY;
+  }
+  const dist = Math.hypot(S.offsetX, S.offsetY);
+  if (dist > max) { S.offsetX *= max / dist; S.offsetY *= max / dist; }
 }
 
-function updateRadialCursorVisual(rawX, rawY) {
-  const rect = threeCanvas.getBoundingClientRect();
-  const cx = rect.left + rect.width * layoutState.currentReticleFracX;
-  const cy = rect.top + rect.height * 0.5;
-  const maxCursorDist = Math.min(156, Math.max(126, Math.min(rect.width, rect.height) * 0.37));
-  const sensitivity = 1.65;
-
-  const hasValidPointer = Number.isFinite(rawX) && Number.isFinite(rawY);
-  if (hasValidPointer) {
-    if (radialState.lastPointerX === null || radialState.lastPointerY === null) {
-      radialState.lastPointerX = rawX;
-      radialState.lastPointerY = rawY;
-    } else {
-      const ddx = rawX - radialState.lastPointerX;
-      const ddy = rawY - radialState.lastPointerY;
-      radialState.lastPointerX = rawX;
-      radialState.lastPointerY = rawY;
-      radialState.offsetX += ddx * sensitivity;
-      radialState.offsetY += ddy * sensitivity;
-    }
-  }
-
-  let dx = Number.isFinite(radialState.offsetX) ? radialState.offsetX : 0;
-  let dy = Number.isFinite(radialState.offsetY) ? radialState.offsetY : 0;
-  const dist = Math.hypot(dx, dy);
-  if (dist > maxCursorDist && dist > 1e-5) {
-    const scale = maxCursorDist / dist;
-    dx *= scale;
-    dy *= scale;
-    radialState.offsetX = dx;
-    radialState.offsetY = dy;
-  }
-
-  radialState.cursorX = cx + dx;
-  radialState.cursorY = cy + dy;
-  if (radialCursorEl) {
-    radialCursorEl.style.left = `${radialState.cursorX.toFixed(1)}px`;
-    radialCursorEl.style.top = `${radialState.cursorY.toFixed(1)}px`;
-    radialCursorEl.classList.toggle('on-target', Boolean(radialState.highlightedSlot));
-    radialCursorEl.classList.toggle('right-arm', radialState.highlightedArm === 'RIGHT');
-  }
-  return { x: radialState.cursorX, y: radialState.cursorY };
-}
-
+// ずれの向きと近さで枠を選ぶ。使っている武器は選べない
 function updateRadialSelectionFromPointer(clientX, clientY) {
-  if (!radialState.menuOpen) return;
-  const rect = threeCanvas.getBoundingClientRect();
-  const cx = rect.left + rect.width * layoutState.currentReticleFracX;
-  const cy = rect.top + rect.height * 0.5;
-  const cursorPt = updateRadialCursorVisual(clientX, clientY);
-  const dx = cursorPt.x - cx;
-  const dy = cursorPt.y - cy;
-  const distFromCenter = Math.hypot(dx, dy);
-
-  const slotMap = getRadialSlotWeapons(), specs = getRadialSpecs();
+  const S = radialState;
+  if (!S.menuOpen) return;
+  moveRadialCursor(clientX, clientY);
+  const dx = S.offsetX, dy = S.offsetY, radius = getRadialRadius(), specs = getRadialSpecs();
   let matchedSlot = null;
-  if (distFromCenter >= 12) {
+  if (Math.hypot(dx, dy) >= 12) {
     const cursorAngle = Math.atan2(dy, dx);
     let bestScore = Infinity;
-    const candidateHours = [10, 9, 8, 7, 2, 3, 4, 5];
-
-    for (let i = 0; i < candidateHours.length; i++) {
-      const hour = candidateHours[i];
+    for (const hour of [10, 9, 8, 7, 2, 3, 4, 5]) {
       const spec = specs[hour];
-      const wKey = slotMap[hour];
-      if (!spec || !wKey) continue;
-      const nodeEl = radialSlotNodes[hour];
-      let nodeX = cx;
-      let nodeY = cy;
-      if (nodeEl && nodeEl.dataset.cx !== undefined && nodeEl.dataset.cy !== undefined) {
-        nodeX = rect.left + parseFloat(nodeEl.dataset.cx);
-        nodeY = rect.top + parseFloat(nodeEl.dataset.cy);
-      } else {
-        const radius = Math.min(138, Math.max(114, Math.min(rect.width, rect.height) * 0.34));
-        const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
-        nodeX = cx + Math.cos(rad) * radius;
-        nodeY = cy + Math.sin(rad) * radius;
-      }
-
-      const nodeAngle = Math.atan2(nodeY - cy, nodeX - cx);
-      let angleDiff = Math.abs(cursorAngle - nodeAngle);
+      if (!spec) continue;
+      const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
+      let angleDiff = Math.abs(cursorAngle - Math.atan2(Math.sin(rad), Math.cos(rad)));
       if (angleDiff > Math.PI) angleDiff = Math.PI * 2 - angleDiff;
-
-      const distToNode = Math.hypot(cursorPt.x - nodeX, cursorPt.y - nodeY);
-      const isPrev = Number(radialState.highlightedSlot) === hour;
-      const hysteresis = isPrev ? -0.14 : 0;
-
-      if (angleDiff <= 0.62 || distToNode <= 56) {
-        const score = angleDiff * 95 + distToNode * 0.25 + hysteresis;
-        if (score < bestScore) {
-          bestScore = score;
-          matchedSlot = hour;
-        }
-      }
+      const distToNode = Math.hypot(dx - Math.cos(rad) * radius, dy - Math.sin(rad) * radius);
+      if (angleDiff > 0.62 && distToNode > 56) continue;
+      const score = angleDiff * 95 + distToNode * 0.25 + (Number(S.highlightedSlot) === hour ? -0.14 : 0);
+      if (score < bestScore) { bestScore = score; matchedSlot = hour; }
     }
   }
-
-  const spec = matchedSlot !== null ? specs[matchedSlot] : null;
-  const candidateWeapon = matchedSlot !== null ? (slotMap[matchedSlot] || null) : null;
-  const isAlreadyEquipped = isRadialSpecEquipped(spec);
-  if (spec && candidateWeapon && !isAlreadyEquipped) {
-    const arm = spec.arm;
-    radialState.highlightedSlot = matchedSlot;
-    radialState.highlightedArm = arm;
-    radialState.highlightedWeapon = candidateWeapon;
-    radialState.highlightedCarrySlot = spec.slot;
-  } else {
-    radialState.highlightedSlot = null;
-    radialState.highlightedArm = null;
-    radialState.highlightedWeapon = null;
-  }
-  if (radialCursorEl) {
-    radialCursorEl.classList.toggle('on-target', Boolean(radialState.highlightedSlot));
-    radialCursorEl.classList.toggle('right-arm', radialState.highlightedArm === 'RIGHT');
-  }
-  syncRadialWeaponLabels();
+  const spec = matchedSlot !== null && !isRadialSpecEquipped(specs[matchedSlot]) ? specs[matchedSlot] : null;
+  S.highlightedSlot = spec ? matchedSlot : null;
+  S.highlightedArm = spec ? spec.arm : null;
+  S.highlightedWeapon = spec ? spec.weapon : null;
+  if (spec) S.highlightedCarrySlot = spec.slot;
 }
 
 function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
@@ -29858,30 +29529,15 @@ function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
     radialState.offsetX = 0;
     radialState.offsetY = 0;
   } else {
-    positionRadialNodesAroundCenter();
-    const rect = threeCanvas.getBoundingClientRect();
-    const cx = rect.left + rect.width * layoutState.currentReticleFracX;
-    const cy = rect.top + rect.height * 0.5;
     radialState.lastPointerX = Number.isFinite(originClientX) ? originClientX : null;
     radialState.lastPointerY = Number.isFinite(originClientY) ? originClientY : null;
     radialState.offsetX = 0;
     radialState.offsetY = 0;
-    radialState.cursorX = cx;
-    radialState.cursorY = cy;
-    if (radialCursorEl) {
-      radialCursorEl.style.left = `${radialState.cursorX.toFixed(1)}px`;
-      radialCursorEl.style.top = `${radialState.cursorY.toFixed(1)}px`;
-      radialCursorEl.classList.remove('on-target', 'right-arm');
-    }
-  }
-  syncRadialWeaponLabels();
-  if (weaponRadialOverlay) {
-    weaponRadialOverlay.classList.toggle('active', radialState.menuOpen);
   }
   if (centerSwapBtn) {
     centerSwapBtn.classList.toggle('selecting', radialState.menuOpen);
   }
-  if (reticleBox) reticleBox.classList.toggle('radial-menu-open', radialState.menuOpen);
+  document.body.classList.toggle('swap-open', radialState.menuOpen);
 }
 
 // 武器の持ち替え: EQUIP コマンドを積む（実行は execEquip）
@@ -30004,8 +29660,6 @@ function rebuildWeaponRangeVisuals() {
       `<div style="margin-top:3px;"><b>[R-ARM] ${wR.name}</b> ${tx('spec.stats', { min: wR.minRange, max: wR.maxRange, dmg: wR.totalDamage, imp: wR.impactForce })}</div>` +
       `<div style="color:${bmCss('slate-400')};margin-top:4px;">${tx('spec.note')}</div>`;
   }
-
-  syncRadialWeaponLabels();
 }
 rebuildWeaponRangeVisuals();
 
@@ -43346,15 +43000,9 @@ function updateCameraLayout(dt) {
     springCam.lookLateralFactor += (targetLayout.lookLateralFactor - springCam.lookLateralFactor) * layoutBlend;
     springCam.camDistScale += (targetLayout.camDistScale - springCam.camDistScale) * layoutBlend;
     springCam.camHeightBase += (targetLayout.camHeight - springCam.camHeightBase) * layoutBlend;
-    const prevReticleX = layoutState.currentReticleFracX;
     layoutState.currentReticleFracX += (targetLayout.reticleFracX - layoutState.currentReticleFracX) * layoutBlend;
     if (Math.abs(layoutState.currentReticleFracX - targetLayout.reticleFracX) < 0.0002) {
       layoutState.currentReticleFracX = targetLayout.reticleFracX;
-    }
-    if (Math.abs(layoutState.currentReticleFracX - prevReticleX) > 1e-5) {
-      if (radialState.menuOpen) {
-        positionRadialNodesAroundCenter();
-      }
     }
   }
   return vpNow;
@@ -44870,7 +44518,8 @@ function drawOverlay2D() {
 
   updateReticleShift(cssW, cssH);
   if (COMPASS_ENABLED && gameModeState.screen === 'PLAYING') drawCompassRing(ctx2d, cssW);
-  if (alertFire.active && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
+  const swapping = isSwapMenuShown();   // 武器換装メニュー（15g）のあいだは、照準まわりを出さない
+  if (alertFire.active && !swapping && !(respawnView.active && respawnView.killer)) drawAlertFireRange(ctx2d, cssW, cssH);
 
   // 以降の2D HUD（ロックオン枠・敵マーカー・ダメージ数字など）は最大不透明度を HUD_ALPHA_MAX に制限する
   ctx2d.globalAlpha = HUD_ALPHA_MAX;
@@ -44880,7 +44529,7 @@ function drawOverlay2D() {
   updateMechGauge(cssW, cssH);
   drawWeaponLabels(ctx2d, cssW, cssH);   // 武器の名前（15e-weapon-labels.js）
   if (!killcam) drawCoverShotHud(ctx2d, cssW, cssH);
-  if (!killcam) drawRangeOutBrackets(ctx2d, cssW, cssH);
+  if (!killcam && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);
   for (const e of enemies) {
     if (!e.alive || killcam) continue;
@@ -44958,7 +44607,7 @@ function drawOverlay2D() {
     ctx2d.fillText(`${dist.toFixed(0)}m`, sx, sy + boxR + 12);
 
     // 敵メサイア名称情報（ロックオン中のメサイアだけ）
-    if (isLocked && e.profile) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
+    if (isLocked && e.profile && !swapping) drawEnemyMessiahInfo(ctx2d, e, sx, sy, boxR, cssW);
   }
 
   for (const lbl of floatingLabels) {
@@ -44989,82 +44638,6 @@ function drawOverlay2D() {
     ctx2d.beginPath();
     ctx2d.arc(0, 0, hitArcRadius, -Math.PI * 0.62, -Math.PI * 0.38);
     ctx2d.stroke();
-    ctx2d.restore();
-  }
-
-  // 6方向ラジアル換装中：クロスヘアを原点としたカーソル＆カギ線コネクタ演出
-  if (radialState.menuOpen) {
-    const canvasRect = threeCanvas.getBoundingClientRect();
-    const overlayRect = overlay2d.getBoundingClientRect();
-    const ox = overlayRect.left || 0;
-    const oy = overlayRect.top || 0;
-    const cx = (canvasRect.left + canvasRect.width * layoutState.currentReticleFracX) - ox;
-    const cy = (canvasRect.top + canvasRect.height * 0.5) - oy;
-    const radius = Math.min(138, Math.max(114, Math.min(cssW, cssH) * 0.34));
-    const curX = Number.isFinite(radialState.cursorX) ? (radialState.cursorX - ox) : cx;
-    const curY = Number.isFinite(radialState.cursorY) ? (radialState.cursorY - oy) : cy;
-    const curDx = curX - cx;
-    const curDy = curY - cy;
-    const curDist = Math.hypot(curDx, curDy);
-    const activeSlot = radialState.highlightedSlot;
-    const activeSpec = activeSlot !== null ? getRadialSpecs()[activeSlot] : null;
-    const hasActiveSlot = Boolean(activeSpec);
-
-    ctx2d.save();
-    ctx2d.strokeStyle = bmRgba('slate-400', 0.25);
-    ctx2d.lineWidth = 1.2;
-    ctx2d.setLineDash([4, 4]);
-    ctx2d.beginPath();
-    ctx2d.arc(cx, cy, radius, 0, Math.PI * 2);
-    ctx2d.stroke();
-    ctx2d.setLineDash([]);
-
-    if (hasActiveSlot) {
-      const accent = activeSpec.arm === 'RIGHT' ? bmCss('orange-400') : bmCss('sky-400');
-      const rad = ((activeSpec.angleDeg - 90) * Math.PI) / 180;
-      const nodeX = cx + Math.cos(rad) * radius;
-      const nodeY = cy + Math.sin(rad) * radius;
-      const dirX = activeSpec.arm === 'RIGHT' ? 1 : -1;
-      const elbowX = cx + dirX * Math.max(34, Math.min(radius - 28, Math.abs(curDx) || 56));
-      const elbowY = nodeY;
-
-      // クロスヘア原点 → カギ線折れ点 → 対象武器スロットへ接続
-      ctx2d.strokeStyle = accent;
-      ctx2d.lineWidth = 2.4;
-      ctx2d.lineJoin = 'round';
-      ctx2d.lineCap = 'round';
-      applyHudGlow(ctx2d, accent);
-      ctx2d.beginPath();
-      ctx2d.moveTo(cx, cy);
-      ctx2d.lineTo(elbowX, elbowY);
-      ctx2d.lineTo(nodeX, nodeY);
-      ctx2d.stroke();
-      ctx2d.shadowBlur = 0;
-
-      ctx2d.fillStyle = bmCss('white');
-      ctx2d.beginPath();
-      ctx2d.arc(elbowX, elbowY, 3.4, 0, Math.PI * 2);
-      ctx2d.fill();
-
-      ctx2d.fillStyle = accent;
-      ctx2d.beginPath();
-      ctx2d.arc(nodeX, nodeY, 5.2, 0, Math.PI * 2);
-      ctx2d.fill();
-    } else if (curDist > 1e-4) {
-      const tipX = cx + (curDx / curDist) * Math.min(radius, curDist);
-      const tipY = cy + (curDy / curDist) * Math.min(radius, curDist);
-      ctx2d.strokeStyle = bmRgba('yellow-300', 0.65);
-      ctx2d.lineWidth = 1.6;
-      ctx2d.beginPath();
-      ctx2d.moveTo(cx, cy);
-      ctx2d.lineTo(tipX, tipY);
-      ctx2d.stroke();
-
-      ctx2d.fillStyle = bmCss('yellow-300');
-      ctx2d.beginPath();
-      ctx2d.arc(tipX, tipY, 3.8, 0, Math.PI * 2);
-      ctx2d.fill();
-    }
     ctx2d.restore();
   }
 
@@ -46390,7 +45963,7 @@ const WEAPON_LABEL_KILL_OUT = 14;            // 撃破者カメラで、武器�
 const WEAPON_LABEL_FOLLOW = 12;              // 武器の揺れに、名前の高さが付いていく速さ（1/秒）
 
 // all: 全部を出す残り秒数。slide: 終わったあと、ふだんの位置へ滑って戻る残り秒数。items: 側（-1・1）＋武器のキーごとの { k 出ている度合い, hot 濃さ, changed 残り秒数, rel 機体から見た高さ }
-const weaponLabels = { all: 0, slide: 0, dead: false, time: 0, items: {}, boxes: [], equipped: '' };
+const weaponLabels = { all: 0, slide: 0, dead: false, time: 0, items: {}, boxes: [], home: {}, equipped: '' };
 // 相手の分。unit: 出している相手、all: 残り秒数、kill: 撃破者カメラで映している
 const weaponLabelsFoe = { unit: null, all: 0, kill: false, items: {}, boxes: [] };
 const weaponLabelTop = document.getElementById('weaponLabelTop'), ctxLabelTop = weaponLabelTop.getContext('2d');
@@ -46454,6 +46027,7 @@ function drawWeaponLabels(ctx, cssW, cssH) {
   weaponLabelTop.hidden = true;
   camera.updateMatrixWorld();
   drawOwnWeaponLabels(ctx, cssW, cssH);
+  drawSwapMenu(cssW, cssH);      // 武器換装メニュー（15g-swap-menu.js）
   drawFoeWeaponLabels(cssW, cssH, dt);
 }
 
@@ -46467,7 +46041,7 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
   const e = F.unit;
   const sample = isHudEditSample('foe_wname');
   if (!sample && (!e || !e.alive || !e.rig || !e.rig.frame || gameModeState.screen !== 'PLAYING' || hudEditor.open || (mech.isDestroyed && !kill))) { F.unit = null; F.all = 0; F.items = {}; return; }
-  const on = sample || kill || (F.all > 0 && !radialState.menuOpen), step = sample ? 1 : dt / WEAPON_LABEL_FADE, V = sample ? getHudEditFoeBody(cssW, cssH) : getWeaponLabelBody(e.mech, cssW, cssH);
+  const on = sample || (!radialState.menuOpen && (kill || F.all > 0)), step = sample ? 1 : dt / WEAPON_LABEL_FADE, V = sample ? getHudEditFoeBody(cssW, cssH) : getWeaponLabelBody(e.mech, cssW, cssH);
   if (!V || V.mx < 0 || V.mx > cssW || V.my < 0 || V.my > cssH) return;
   const { mx, my, body, face } = V, layout = getHudPart('foe_wname'), S = layout.s, H = WEAPON_LABEL_H * S, rows = { '-1': [], 1: [] };
   let shown = false;
@@ -46525,13 +46099,14 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   const L = weaponLabels, now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - L.time) / 1000)), editing = hudEditor.open;
   L.time = now;
   L.boxes.length = 0;
+  L.home = {};
   if (L.dead && !mech.isDestroyed) showAllWeaponLabels();      // 再出撃した
   L.dead = mech.isDestroyed;
   if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.equipped = ''; return; }
   const all = editing ? hudEditor.weapon === 'ALL' : L.all > 0;
   L.slide = all ? 0.5 : Math.max(0, L.slide - dt);
   if (!editing) L.all = Math.max(0, L.all - dt);
-  const hidden = editing ? isHudEditSample('foe_wname') : (radialState.menuOpen || weaponLabelsFoe.all > 0);      // SWAP の円を開いているあいだと、相手の武器を出しているあいだは隠す（重なって読めなくなるため）
+  const hidden = editing ? isHudEditSample('foe_wname') : weaponLabelsFoe.all > 0;      // 相手の武器を出しているあいだは隠す（重なって読めなくなるため）
   const V = getWeaponLabelBody(mech, cssW, cssH);
   if (!V) return;
   const { mx, my, body, face } = V, px = (v) => (v.x * 0.5 + 0.5) * cssW, py = (v) => (-v.y * 0.5 + 0.5) * cssH;
@@ -46551,7 +46126,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
     const p = w.at.project(camera);
     if (p.z >= 1) continue;
     const dir = w.side * face;
-    rows[dir].push({ it, key: w.key, dir, ax: px(p), ay: py(p) });
+    rows[dir].push({ it, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, ax: px(p), ay: py(p) });
   }
   for (const key of Object.keys(L.items)) if (!seen.has(key)) delete L.items[key];      // 腕から外した武器
   L.equipped = 'on';
@@ -46578,7 +46153,9 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
       r.it.rel = r.it.rel === null || editing ? y - my : r.it.rel + (y - my - r.it.rel) * (1 - Math.exp(-WEAPON_LABEL_FOLLOW * dt));
       r.y = L.slide > 0 && !all ? my + r.it.rel : down ? Math.max(my + r.it.rel, lim) : Math.min(my + r.it.rel, lim);
       lim = r.y + (down ? 1 : -1) * (H + 14 * S);
-      drawWeaponLabel(ctx, r, S, hudChangeAlpha(r.it.hot, layout.a) * r.it.k);
+      const alpha = hudChangeAlpha(r.it.hot, layout.a) * r.it.k;
+      if (isSwapMenuShown()) L.home[r.id] = { x: r.x, y: r.y, S, alpha, dir };      // 武器換装メニュー（15g）が、ここから滑らせて描く
+      else drawWeaponLabel(ctx, r, S, alpha);
     }
   }
 }
@@ -46587,22 +46164,26 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
 const weaponLabelFonts = (S) => [`700 ${8.5 * S}px -apple-system, sans-serif`, `900 ${10.5 * S}px -apple-system, sans-serif`, `800 ${9 * S}px -apple-system, sans-serif`];
 function measureWeaponLabel(ctx, r, x, S, cssW) {
   const n = WEAPONS[r.key].name, i = n.indexOf(' '), F = weaponLabelFonts(S);
-  r.text = [tx(`wcat.${r.key.toLowerCase()}`), i > 0 ? n.slice(0, i) : n, i > 0 ? n.slice(i + 1) : ''];
+  r.text = [tx(`wcat.${r.key.toLowerCase()}`) + (r.tag || ''), i > 0 ? n.slice(0, i) : n, i > 0 ? n.slice(i + 1) : ''];
   r.w = Math.max(...r.text.map((t, k) => { ctx.font = F[k]; return ctx.measureText(t).width; }));
   r.x = r.dir > 0 ? Math.min(x, cssW - WEAPON_LABEL_EDGE - r.w) : Math.max(x, WEAPON_LABEL_EDGE + r.w);      // 画面からはみ出す分だけ、機体の側へ寄せる
   r.x0 = r.dir > 0 ? r.x : r.x - r.w;
 }
 // y は線の高さ。上にカテゴリ、下に型番と名前
-function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes) {
-  const { dir, ax, ay, x, y } = r, F = weaponLabelFonts(S);
+// o: { line 線の色, w 線の太さ, glow 光彩を付ける }（武器換装メニューで選んでいる武器）。r.path があれば、線をその点の並びで引く
+function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes, o = {}) {
+  const { dir, ax, ay, x, y } = r, F = weaponLabelFonts(S), line = bmCss(o.line || 'sky-200'), lw = o.w || 1;
   ctx.save();
   ctx.globalAlpha = hudAlpha(alpha);
   // コネクター: 武器 → 斜め → 水平に名前の手前まで。横の余裕が無いときは、斜めを立てる
   const end = x - dir * 3, bend = end - dir * WEAPON_LABEL_LEG, bx = dir * (bend - ax) > Math.abs(y - ay) ? ax + dir * Math.abs(y - ay) : bend;
-  const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, y); ctx.lineTo(end, y); };
-  ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 3; path(); ctx.stroke();
-  ctx.strokeStyle = bmCss('sky-200'); ctx.lineWidth = 1; path(); ctx.stroke();
-  ctx.fillStyle = bmCss('sky-200'); ctx.beginPath(); ctx.arc(ax, ay, 1.6, 0, Math.PI * 2); ctx.fill();
+  const pts = r.path ? r.path(end, y) : [[ax, ay], [bx, y], [end, y]];
+  const path = () => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); };
+  ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = lw + 2; path(); ctx.stroke();
+  if (o.glow) applyHudGlow(ctx, o.line);
+  ctx.strokeStyle = line; ctx.lineWidth = lw; path(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = line; ctx.beginPath(); ctx.arc(ax, ay, 1.6 * lw, 0, Math.PI * 2); ctx.fill();
   ctx.textAlign = dir > 0 ? 'left' : 'right';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 2.5;
@@ -46698,6 +46279,128 @@ function updateMeleeCue() {
 }
 
 // ============================================================================
+// 15g-swap-menu.js
+// 武器換装メニューの見た目（SWAP を押しているあいだ）。選び方（指の向き）は 04-weapon-radial.js
+//  - 機体を画面の中央へ少し寄せ、まわりに持っている全部の武器の名前を、武器から引いた鍵形の線で並べる（線と文字の作りは 15e-weapon-labels.js と同じ）
+//  - ふだん出ている武器の名前は、いまの場所からメニューの場所へ滑る。ほかの武器の名前は、武器から出てくる。離すと同じ道を戻る
+//  - 寄せるのは描画のあいだだけ（投影に2Dの拡大とずれを掛ける）。照準・射撃・同期には影響しない
+//  - 撃破中など機体が映っていないときは、線の無い名前だけを画面の中央のまわりに並べる
+// 主な定義: swapView, isSwapMenuShown, applySwapFocusBeforeRender, restoreSwapFocusAfterRender, drawSwapMenu
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const SWAP_TIME = 0.18;              // 開く・閉じる時間（秒）
+const SWAP_ZOOM = 1.25;              // 機体の拡大
+const SWAP_CENTER_Y = 0.5;           // 機体の中心を置く高さ（画面の上から。縦画面）
+const SWAP_CENTER_Y_LAND = 0.42;     // 横画面。下の通話の文字と重ならないように上げる
+const SWAP_LABEL_S = 1.2;            // 名前の大きさ
+const SWAP_LABEL_PICK = 1.12;        // 選んでいる武器の名前を、さらに大きくする割合
+const SWAP_ALPHA_USED = 0.45;        // 使っている武器（選べない）の濃さ
+const SWAP_LABEL_X = 0.62;           // 中心から名前までの距離（円の半径に対する割合。画面の端に当たれば内側へ寄る）
+
+// k: 開いている度合い（0〜1、時間）、e: なめらかにした値、cx, cy: 並べる中心（px）、on: 機体が映っている、boxes: 描いた名前
+const swapView = { k: 0, e: 0, focus: false, cx: 0, cy: 0, on: false, picks: {}, boxes: [], specs: {} };
+const _swM = new THREE.Matrix4(), _swV = new THREE.Vector3();
+
+function isSwapMenuShown() { return swapView.k > 0; }
+
+function applySwapFocusBeforeRender(frameDt) {
+  const S = swapView, { w, h } = getViewportSize(), playing = gameModeState.screen === 'PLAYING';
+  S.k = playing ? THREE.MathUtils.clamp(S.k + (radialState.menuOpen ? 1 : -1) * frameDt / SWAP_TIME, 0, 1) : 0;
+  S.e = S.k * S.k * (3 - 2 * S.k);
+  const fy = w > h ? SWAP_CENTER_Y_LAND : SWAP_CENTER_Y;
+  S.cx = w * 0.5; S.cy = h * fy;
+  S.on = S.focus = false;
+  if (S.k <= 0) { S.picks = {}; return; }
+  if (mech.isDestroyed || isRespawnScreenShown()) return;
+  camera.updateMatrixWorld();
+  _swV.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z).project(camera);
+  if (_swV.z >= 1 || Math.abs(_swV.x) > 1.1 || Math.abs(_swV.y) > 1.1) return;
+  const s = 1 + (SWAP_ZOOM - 1) * S.e, ty = 1 - 2 * fy;
+  const x = _swV.x * (1 - S.e) - _swV.x * s, y = _swV.y + (ty - _swV.y) * S.e - _swV.y * s;
+  camera.projectionMatrix.premultiply(_swM.set(s, 0, 0, x, 0, s, 0, y, 0, 0, 1, 0, 0, 0, 0, 1));
+  S.on = S.focus = true;
+}
+function restoreSwapFocusAfterRender() {
+  if (!swapView.focus) return;
+  swapView.focus = false;
+  camera.updateProjectionMatrix();
+}
+
+// その枠の武器が付いている場所（世界）。使っていなくて見えていない武器も、付く場所から線を引く
+function getSwapAnchor(spec, slot, out) {
+  const B = playerRig.frame, s = spec.arm === 'LEFT' ? 'l' : 'r', side = spec.arm === 'LEFT' ? -1 : 1;
+  if (!B) return null;
+  const g = B.guns && (B.guns[s][`${spec.weapon}@${slot}`] || B.guns[s][spec.weapon]);
+  if (g) {
+    const geo = g.mesh.geometry;
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    return g.mesh.localToWorld(geo.boundingBox.getCenter(out));
+  }
+  const W = Object.values(B.back || {}).find((q) => q.key === spec.weapon && Math.sign(q.meta.pivot[0]) === side);
+  return W ? W.gimbal.localToWorld(out.set(0, 0.3, 0)) : null;
+}
+
+function drawSwapMenu(cssW, cssH) {
+  const S = swapView;
+  S.boxes.length = 0;
+  if (S.k <= 0) return;
+  const ctx = openWeaponLabelTop(), e = S.e, radius = getRadialRadius(), specs = getRadialSpecs(), pick = radialState.highlightedSlot, rows = [];
+  for (const hour of Object.keys(specs)) {
+    const spec = specs[hour], used = isRadialSpecEquipped(spec), picked = Number(hour) === Number(pick) && pick !== null, dir = spec.arm === 'LEFT' ? -1 : 1;
+    const slot = spec.slot || WEAPONS[spec.weapon].mount, home = weaponLabels.home[`${dir}${spec.weapon}${slot}`];
+    const p = S.picks[hour] = (S.picks[hour] || 0) + ((picked ? 1 : 0) - (S.picks[hour] || 0)) * 0.4;      // 選んだ瞬間の動き
+    const rad = (spec.angleDeg * Math.PI) / 180, r = { key: spec.weapon, dir, slot, used, picked, p, tag: used ? `・${tx('swap.used')}` : '' };
+    const size = SWAP_LABEL_S * (1 + (SWAP_LABEL_PICK - 1) * p);
+    measureWeaponLabel(ctx, r, S.cx + Math.sin(rad) * radius * SWAP_LABEL_X, size, cssW);
+    r.y = S.cy - Math.cos(rad) * radius;
+    r.ax = r.x - dir * 22; r.ay = r.y;      // 機体が映っていないときは、名前の手前の短い線だけ
+    const at = S.on ? getSwapAnchor(spec, slot, _swV) : null;
+    if (at) {
+      at.project(camera);
+      if (at.z < 1) { r.ax = (at.x * 0.5 + 0.5) * cssW; r.ay = (-at.y * 0.5 + 0.5) * cssH; }
+    }
+    // 始まり: ふだん出ている名前はその場所、ほかは武器のそば
+    const from = home && home.dir === dir ? home : { x: r.ax + (r.x - r.ax) * 0.5, y: r.ay + (r.y - r.ay) * 0.5, S: size, alpha: 0 };
+    const to = used ? SWAP_ALPHA_USED : picked || pick === null ? HUD_ALPHA_MAX : 0.6;
+    r.x = from.x + (r.x - from.x) * e; r.y = from.y + (r.y - from.y) * e;
+    r.S = from.S + (size - from.S) * e; r.alpha = from.alpha + (to - from.alpha) * (home ? e : e * e);
+    r.x0 = dir > 0 ? r.x : r.x - r.w;
+    rows.push(r);
+  }
+  // 選んでいる武器はいちばん手前
+  for (const r of rows.sort((a, b) => a.p - b.p)) {
+    drawWeaponLabel(ctx, r, r.S, r.alpha, S.boxes, r.picked ? { line: 'sky-400', w: 2, glow: true } : {});
+    if (r.picked) {      // 武器の側に輪
+      ctx.save();
+      ctx.globalAlpha = hudAlpha(r.alpha);
+      ctx.strokeStyle = bmCss('sky-400'); ctx.lineWidth = 1.5;
+      applyHudGlow(ctx, 'sky-400');
+      ctx.beginPath(); ctx.arc(r.ax, r.ay, 10, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+  drawSwapCursor(ctx, e, pick !== null);
+}
+
+// 指の向き: 中心から伸びる細い線と輪
+function drawSwapCursor(ctx, e, picked) {
+  const S = swapView, x = S.cx + radialState.offsetX, y = S.cy + radialState.offsetY;
+  if (!radialState.menuOpen) return;
+  ctx.save();
+  ctx.globalAlpha = hudAlpha(HUD_ALPHA_MAX * e);
+  const color = bmCss(picked ? 'sky-400' : 'sky-200');
+  for (const [style, lw] of [[bmRgba('slate-950', 0.85), 3.5], [color, 1.5]]) {
+    ctx.strokeStyle = style; ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// ============================================================================
 // 16-app-ui.js
 // リサイズ・リセット・エリア/モード切替・メニュー/ボタン配線
 // 主な定義: resizeViewport, resetAll, updateAreaButtonsUI, switchBattleArea, startMode, openMainMenu, menuOpenErrLogBtn, enemyAttackBtn, updateFrameButtonsUI
@@ -46729,10 +46432,6 @@ function resizeViewport() {
   overlay2d.width = Math.round(w * dpr);
   overlay2d.height = Math.round(h * dpr);
   applyHandedSwapButtonPosition();
-  if (radialState.menuOpen) {
-    positionRadialNodesAroundCenter();
-    updateRadialCursorVisual(NaN, NaN);
-  }
 }
 
 window.addEventListener('resize', resizeViewport);
@@ -47166,7 +46865,6 @@ function setPlayerArms(arms, carry = null) {
   playerCarry = mech.carry = carry;
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
-  positionRadialNodesAroundCenter();
 }
 // テストモードの武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
 function leaveTestLoadout() {
@@ -49972,7 +49670,6 @@ function setHudEditCarry(carry) {
   if (playerCarry === carry) return;
   playerCarry = mech.carry = carry;
   rebuildWeaponRangeVisuals();
-  positionRadialNodesAroundCenter();
   if (playerRig.frame && playerRig.frame.guns) syncFrameGuns(playerRig.frame, mech, 0);
 }
 const getHudEditBack = () => Object.values((playerRig.frame && playerRig.frame.back) || {});
@@ -51235,10 +50932,12 @@ function stepFrame(now) {
     applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
     updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
+    applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
     updateCommsGlow(frameDt);      // 通話の文字の光彩を後ろの明るさに合わせる（16p-comms-glow.js）
     drawOverlay2D();
+    restoreSwapFocusAfterRender();
     restoreRespawnCameraAfterRender();
     restoreCameraAfterHitShake();
     restoreCameraAfterJump();
@@ -51356,6 +51055,7 @@ const GAME_PARTS = [
   'js/game/15d-net-log.js',
   'js/game/15e-weapon-labels.js',
   'js/game/15f-melee-cue.js',
+  'js/game/15g-swap-menu.js',
   'js/game/16-app-ui.js',
   'js/game/16j-idol-calls.js',
   'js/game/16p-comms-glow.js',

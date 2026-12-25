@@ -867,7 +867,7 @@ HTML を含みます（`<b>` と色クラス）。
 | キー | ja | en |
 |---|---|---|
 | tips.curved_hud | <b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト | <b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost |
-| tips.swap | <b>換装ボタン長押し:</b> 8/9/10時(左腕)・2/3/4時(右腕)を表示 → 中央基準スワイプ選択＆離して換装 | <b>Hold swap button:</b> shows 8/9/10 o'clock (left arm) and 2/3/4 o'clock (right arm) → swipe from center, release to swap |
+| tips.swap | <b>換装ボタン長押し:</b> 機体のまわりに全部の武器を表示 → 武器の方向へ指を滑らせて離すと換装 | <b>Hold swap button:</b> shows every weapon around your mech → slide toward one and release to swap |
 | tips.tap | <b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">近接武器を装備＆ロック中は接近攻撃</b> | <b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">melee weapon equipped + locked: melee attack</b> |
 | tips.flick | <b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除 | <b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock |
 | tips.longtap | <b>ロングタップ:</b> 逆噴射ブレーキ（地上・空中で慣性を減衰） | <b>Long-tap:</b> reverse-thrust brake (damps inertia on the ground or in the air) |
@@ -907,6 +907,7 @@ HTML を含みます（`<b>` と色クラス）。
 | arm.left | 左手 | Left arm |
 | arm.right | 右手 | Right arm |
 | fb.swap_done | {arm}換装完了: {weapon} | {arm} swap complete: {weapon} |
+| swap.used | 使用中 | in use |
 | fb.swap_cancel | 換装キャンセル（対象方向未選択） | Swap canceled (no direction selected) |
 | spec.stats | ({min}〜{max}m / 威力{dmg} / 衝撃{imp}) | ({min}-{max} m / power {dmg} / impact {imp}) |
 | spec.note | 左右別々に射程・ロック・リロードを独立演算します。 | Range, lock and reload are calculated independently for each arm. |

@@ -30,10 +30,6 @@ function resizeViewport() {
   overlay2d.width = Math.round(w * dpr);
   overlay2d.height = Math.round(h * dpr);
   applyHandedSwapButtonPosition();
-  if (radialState.menuOpen) {
-    positionRadialNodesAroundCenter();
-    updateRadialCursorVisual(NaN, NaN);
-  }
 }
 
 window.addEventListener('resize', resizeViewport);
@@ -467,7 +463,6 @@ function setPlayerArms(arms, carry = null) {
   playerCarry = mech.carry = carry;
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
-  positionRadialNodesAroundCenter();
 }
 // テストモードの武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
 function leaveTestLoadout() {

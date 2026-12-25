@@ -28,7 +28,7 @@ const WEAPON_LABEL_KILL_OUT = 14;            // 撃破者カメラで、武器�
 const WEAPON_LABEL_FOLLOW = 12;              // 武器の揺れに、名前の高さが付いていく速さ（1/秒）
 
 // all: 全部を出す残り秒数。slide: 終わったあと、ふだんの位置へ滑って戻る残り秒数。items: 側（-1・1）＋武器のキーごとの { k 出ている度合い, hot 濃さ, changed 残り秒数, rel 機体から見た高さ }
-const weaponLabels = { all: 0, slide: 0, dead: false, time: 0, items: {}, boxes: [], equipped: '' };
+const weaponLabels = { all: 0, slide: 0, dead: false, time: 0, items: {}, boxes: [], home: {}, equipped: '' };
 // 相手の分。unit: 出している相手、all: 残り秒数、kill: 撃破者カメラで映している
 const weaponLabelsFoe = { unit: null, all: 0, kill: false, items: {}, boxes: [] };
 const weaponLabelTop = document.getElementById('weaponLabelTop'), ctxLabelTop = weaponLabelTop.getContext('2d');
@@ -92,6 +92,7 @@ function drawWeaponLabels(ctx, cssW, cssH) {
   weaponLabelTop.hidden = true;
   camera.updateMatrixWorld();
   drawOwnWeaponLabels(ctx, cssW, cssH);
+  drawSwapMenu(cssW, cssH);      // 武器換装メニュー（15g-swap-menu.js）
   drawFoeWeaponLabels(cssW, cssH, dt);
 }
 
@@ -105,7 +106,7 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
   const e = F.unit;
   const sample = isHudEditSample('foe_wname');
   if (!sample && (!e || !e.alive || !e.rig || !e.rig.frame || gameModeState.screen !== 'PLAYING' || hudEditor.open || (mech.isDestroyed && !kill))) { F.unit = null; F.all = 0; F.items = {}; return; }
-  const on = sample || kill || (F.all > 0 && !radialState.menuOpen), step = sample ? 1 : dt / WEAPON_LABEL_FADE, V = sample ? getHudEditFoeBody(cssW, cssH) : getWeaponLabelBody(e.mech, cssW, cssH);
+  const on = sample || (!radialState.menuOpen && (kill || F.all > 0)), step = sample ? 1 : dt / WEAPON_LABEL_FADE, V = sample ? getHudEditFoeBody(cssW, cssH) : getWeaponLabelBody(e.mech, cssW, cssH);
   if (!V || V.mx < 0 || V.mx > cssW || V.my < 0 || V.my > cssH) return;
   const { mx, my, body, face } = V, layout = getHudPart('foe_wname'), S = layout.s, H = WEAPON_LABEL_H * S, rows = { '-1': [], 1: [] };
   let shown = false;
@@ -163,13 +164,14 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   const L = weaponLabels, now = performance.now(), dt = Math.min(0.05, Math.max(0, (now - L.time) / 1000)), editing = hudEditor.open;
   L.time = now;
   L.boxes.length = 0;
+  L.home = {};
   if (L.dead && !mech.isDestroyed) showAllWeaponLabels();      // 再出撃した
   L.dead = mech.isDestroyed;
   if (L.dead || !(gameModeState.screen === 'PLAYING' || editing)) { L.items = {}; L.equipped = ''; return; }
   const all = editing ? hudEditor.weapon === 'ALL' : L.all > 0;
   L.slide = all ? 0.5 : Math.max(0, L.slide - dt);
   if (!editing) L.all = Math.max(0, L.all - dt);
-  const hidden = editing ? isHudEditSample('foe_wname') : (radialState.menuOpen || weaponLabelsFoe.all > 0);      // SWAP の円を開いているあいだと、相手の武器を出しているあいだは隠す（重なって読めなくなるため）
+  const hidden = editing ? isHudEditSample('foe_wname') : weaponLabelsFoe.all > 0;      // 相手の武器を出しているあいだは隠す（重なって読めなくなるため）
   const V = getWeaponLabelBody(mech, cssW, cssH);
   if (!V) return;
   const { mx, my, body, face } = V, px = (v) => (v.x * 0.5 + 0.5) * cssW, py = (v) => (-v.y * 0.5 + 0.5) * cssH;
@@ -189,7 +191,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
     const p = w.at.project(camera);
     if (p.z >= 1) continue;
     const dir = w.side * face;
-    rows[dir].push({ it, key: w.key, dir, ax: px(p), ay: py(p) });
+    rows[dir].push({ it, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, ax: px(p), ay: py(p) });
   }
   for (const key of Object.keys(L.items)) if (!seen.has(key)) delete L.items[key];      // 腕から外した武器
   L.equipped = 'on';
@@ -216,7 +218,9 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
       r.it.rel = r.it.rel === null || editing ? y - my : r.it.rel + (y - my - r.it.rel) * (1 - Math.exp(-WEAPON_LABEL_FOLLOW * dt));
       r.y = L.slide > 0 && !all ? my + r.it.rel : down ? Math.max(my + r.it.rel, lim) : Math.min(my + r.it.rel, lim);
       lim = r.y + (down ? 1 : -1) * (H + 14 * S);
-      drawWeaponLabel(ctx, r, S, hudChangeAlpha(r.it.hot, layout.a) * r.it.k);
+      const alpha = hudChangeAlpha(r.it.hot, layout.a) * r.it.k;
+      if (isSwapMenuShown()) L.home[r.id] = { x: r.x, y: r.y, S, alpha, dir };      // 武器換装メニュー（15g）が、ここから滑らせて描く
+      else drawWeaponLabel(ctx, r, S, alpha);
     }
   }
 }
@@ -225,22 +229,26 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
 const weaponLabelFonts = (S) => [`700 ${8.5 * S}px -apple-system, sans-serif`, `900 ${10.5 * S}px -apple-system, sans-serif`, `800 ${9 * S}px -apple-system, sans-serif`];
 function measureWeaponLabel(ctx, r, x, S, cssW) {
   const n = WEAPONS[r.key].name, i = n.indexOf(' '), F = weaponLabelFonts(S);
-  r.text = [tx(`wcat.${r.key.toLowerCase()}`), i > 0 ? n.slice(0, i) : n, i > 0 ? n.slice(i + 1) : ''];
+  r.text = [tx(`wcat.${r.key.toLowerCase()}`) + (r.tag || ''), i > 0 ? n.slice(0, i) : n, i > 0 ? n.slice(i + 1) : ''];
   r.w = Math.max(...r.text.map((t, k) => { ctx.font = F[k]; return ctx.measureText(t).width; }));
   r.x = r.dir > 0 ? Math.min(x, cssW - WEAPON_LABEL_EDGE - r.w) : Math.max(x, WEAPON_LABEL_EDGE + r.w);      // 画面からはみ出す分だけ、機体の側へ寄せる
   r.x0 = r.dir > 0 ? r.x : r.x - r.w;
 }
 // y は線の高さ。上にカテゴリ、下に型番と名前
-function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes) {
-  const { dir, ax, ay, x, y } = r, F = weaponLabelFonts(S);
+// o: { line 線の色, w 線の太さ, glow 光彩を付ける }（武器換装メニューで選んでいる武器）。r.path があれば、線をその点の並びで引く
+function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes, o = {}) {
+  const { dir, ax, ay, x, y } = r, F = weaponLabelFonts(S), line = bmCss(o.line || 'sky-200'), lw = o.w || 1;
   ctx.save();
   ctx.globalAlpha = hudAlpha(alpha);
   // コネクター: 武器 → 斜め → 水平に名前の手前まで。横の余裕が無いときは、斜めを立てる
   const end = x - dir * 3, bend = end - dir * WEAPON_LABEL_LEG, bx = dir * (bend - ax) > Math.abs(y - ay) ? ax + dir * Math.abs(y - ay) : bend;
-  const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, y); ctx.lineTo(end, y); };
-  ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 3; path(); ctx.stroke();
-  ctx.strokeStyle = bmCss('sky-200'); ctx.lineWidth = 1; path(); ctx.stroke();
-  ctx.fillStyle = bmCss('sky-200'); ctx.beginPath(); ctx.arc(ax, ay, 1.6, 0, Math.PI * 2); ctx.fill();
+  const pts = r.path ? r.path(end, y) : [[ax, ay], [bx, y], [end, y]];
+  const path = () => { ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); };
+  ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = lw + 2; path(); ctx.stroke();
+  if (o.glow) applyHudGlow(ctx, o.line);
+  ctx.strokeStyle = line; ctx.lineWidth = lw; path(); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = line; ctx.beginPath(); ctx.arc(ax, ay, 1.6 * lw, 0, Math.PI * 2); ctx.fill();
   ctx.textAlign = dir > 0 ? 'left' : 'right';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = bmRgba('slate-950', 0.85); ctx.lineWidth = 2.5;
