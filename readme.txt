@@ -1,3 +1,6 @@
+Ver.1.02.00444.20261225_17-48-06
+- When you lock on to an enemy Messiah, only the two weapons it is currently using are named. The full list still appears on the KILLED BY camera.
+
 Ver.1.02.00443.20261225_16-34-08
 - City map (VOXEL_CITY): buildings now look half-destroyed (visual only; collision boxes are unchanged, so the missing corners still block movement and shots).
   - About 85% of the buildings with 2+ floors lose a corner or one side of their upper 1-3 floors (bigger toward the top), never under the rooftop collision boxes.

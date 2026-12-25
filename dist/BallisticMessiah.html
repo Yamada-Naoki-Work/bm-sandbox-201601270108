@@ -3795,7 +3795,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00443.20261225_16-34-08</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00444.20261225_17-48-06</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -46935,14 +46935,14 @@ function copyNetLog() {
 //  - HUDエディタでは、選んだ武器を1つだけ・全部・使っている武器だけ、の見本を出す（hudEditor.weapon）。相手の分も、照準の位置に相手がいるつもりの見本を出す
 //    相手の分の位置・大きさ・濃さは「敵の武器の名前」（foe_wname）
 //  - 名前は docs/weapons.md の name、カテゴリは docs/texts.md の wcat.*。線の作りは敵メサイア名称情報（15-overlay2d.js）とそろえる
-//  - 相手のメサイアの分（weaponLabelsFoe）: ロックオンした瞬間から WEAPON_LABEL_LOCK 秒と、撃破者カメラで映しているあいだ、付いている全部を出す
+//  - 相手のメサイアの分（weaponLabelsFoe）: ロックオンした瞬間から WEAPON_LABEL_LOCK 秒は、いま使っている左右の武器だけ。撃破者カメラで映しているあいだは、付いている全部を出す
 // 主な定義: weaponLabels, showAllWeaponLabels, drawWeaponLabels, getWeaponLabelBoxes, weaponLabelsFoe, showFoeWeaponLabels
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 const WEAPON_LABEL_DEPLOY = 2;               // 出撃・再出撃で全部を出す時間（秒）
-const WEAPON_LABEL_LOCK = 2;                 // ロックオンした相手の全部を出す時間（秒）
+const WEAPON_LABEL_LOCK = 2;                 // ロックオンした相手の、使っている武器を出す時間（秒）
 const WEAPON_LABEL_CHANGED = 1.2;            // 持ち替えた武器を濃く出す時間（秒）
 const WEAPON_LABEL_FADE = 0.2;               // 出る・消える・濃さが変わる時間（秒）
 const WEAPON_LABEL_OUT = 34;                 // 機体の横幅の端から、名前までの距離（px）
@@ -47028,7 +47028,7 @@ function drawWeaponLabels(ctx, cssW, cssH) {
   drawFoeWeaponLabels(cssW, cssH, dt);
 }
 
-// 相手のメサイアの全部の武器。機体の左右に、武器の高さを中心にして縦に並べる
+// 相手のメサイアの武器（ロックオン: 使っているものだけ、撃破者カメラ: 全部）。機体の左右に、武器の高さを中心にして縦に並べる
 function drawFoeWeaponLabels(cssW, cssH, dt) {
   const F = weaponLabelsFoe, kill = isRespawnScreenShown() && respawnView.killer && respawnView.killer.mech ? respawnView.killer : null;
   F.boxes.length = F.rules.length = 0;
@@ -47044,7 +47044,7 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
   let shown = false;
   for (const w of sample ? getMountedWeapons().filter(isHudEditWeaponShown) : getMountedWeapons(e.rig.frame, e.mech)) {
     const id = w.side + w.key + w.slot, it = F.items[id] || (F.items[id] = { k: 0, rel: null, ord: null });
-    it.k += THREE.MathUtils.clamp((on ? 1 : 0) - it.k, -step, step);
+    it.k += THREE.MathUtils.clamp((on && (sample || kill || w.active) ? 1 : 0) - it.k, -step, step);
     if (it.k <= 0) continue;
     shown = true;
     const dir = w.side * face, r = { it, key: w.key, dir, back: w.slot === 'shoulder' };
