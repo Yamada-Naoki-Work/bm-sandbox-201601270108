@@ -1,3 +1,6 @@
+Ver.1.02.00401.20261225_09-43-10
+- Voice: Shion now speaks a little lower (two semitones, with a slightly fuller tone). The lines and the speaking speed are unchanged.
+
 Ver.1.02.00400.20261225_09-30-34
 - Tapping while in cover now vaults over the cover: one hand plants on the top edge, the legs swing over, and the mech launches straight into a front boost on the far side. Works for the player, the rival and versus opponents.
 
