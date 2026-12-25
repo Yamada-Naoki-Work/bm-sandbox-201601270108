@@ -1,3 +1,9 @@
+Ver.1.02.00443.20261225_16-34-08
+- City map (VOXEL_CITY): buildings now look half-destroyed (visual only; collision boxes are unchanged, so the missing corners still block movement and shots).
+  - About 85% of the buildings with 2+ floors lose a corner or one side of their upper 1-3 floors (bigger toward the top), never under the rooftop collision boxes.
+  - Ragged wall remains, exposed room openings and floor slabs, bent rebar, a hanging slab, rubble on the exposed floors and at the foot (visual only). Signs/awnings only on undamaged faces.
+  - Map triangles 60k-113k per frame (limit 150k). js/game/02h-city-look.js (cityLookBreak).
+
 Ver.1.02.00442.20261225_16-32-32
 - The front shield now has its own break effect: it shatters into hex shards with a shockwave straight ahead, instead of the all-round blue pulse.
 - That burst deals no damage, only force: anyone close in front is hurled away (GUARD_BREAK_*). It replaces the separate throw on melee guards.
