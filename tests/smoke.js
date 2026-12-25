@@ -5873,6 +5873,40 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 138. 横の遮蔽物の乗り越え（11l-vault.js）: カバー中に遮蔽物の側へ左右フリックすると、越えて横ダッシュが続く ---
+  if (want('138')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech), H = Math.PI / 2; e.netControlled = true;
+      const c = obstacles.filter((o) => o.isWaistHigh)[0], far = () => { e.mech.pos.set(-60, 0, 90); e.mech.vel.set(0, 0, 0); };
+      const put = (m, yaw) => { m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.vault = m.melee = null; m.state = 'IDLE'; m.stateTimer = 0; m.yaw = yaw; m.pitch = 0; m.boostGauge = 100; m.aim.pendingYaw = 0; m.pos.set(c.x, 0, c.z + c.halfD + MECH_RADIUS + 0.05); m.isGrounded = true; m.commands.length = 0; __step(20); return isCoverActive(m); };
+      // 遮蔽物は −z 側。yaw が +90度なら右、−90度なら左に見える
+      const go = (m, rig, dx, during = null) => {
+        const g0 = m.boostGauge, y0 = m.yaw, q = { climb: 0, inside: 0, jump: 0, top: 0, pose: 0, turn: 0, slide: 0 }; queueMechCommand(m, { type: 'FLICK', dx, dy: 0 }); let p = m.pos.clone();
+        for (let i = 0; i < 45; i++) { __step(1); if (during) during(i); if (isMechVaultClimbing(m)) q.climb++; if (m.state === 'SLIDE') q.slide++;
+          if (m.pos.y < c.topY - 0.02 && Math.abs(m.pos.z - c.z) < c.halfD + 0.3 && Math.abs(m.pos.x - c.x) < c.halfW + 0.3) q.inside++;
+          q.jump = Math.max(q.jump, m.pos.distanceTo(p)); p = m.pos.clone(); q.top = Math.max(q.top, m.pos.y); q.pose = Math.max(q.pose, rig.frame.mo.vw || 0); q.turn = Math.max(q.turn, Math.cos(rig.frame.mo.yaw)); if (i === 22) q.v = Math.round(-m.vel.z); }
+        q.z = +(m.pos.z - c.z).toFixed(1); q.used = Math.round(g0 - m.boostGauge); q.yaw = Math.abs(wrapAngle(m.yaw - y0)); q.vault = m.vault; return q;
+      };
+      far(); resetLockState(null); lockSystem.manualUnlockCooldown = 999;
+      out.cov = [put(mech, H)]; out.right = go(mech, playerRig, 90); out.cov.push(put(mech, -H)); out.left = go(mech, playerRig, -90);
+      const plain = (yaw, dx) => { put(mech, yaw); const z0 = mech.pos.z; queueMechCommand(mech, { type: 'FLICK', dx, dy: 0 }); __step(3); return [Boolean(mech.vault), mech.state, Math.abs(mech.pos.z - z0) < 3]; };
+      out.away = plain(H, -90); out.along = plain(0, 90); out.skew = plain(0.7, 90);      // 反対側へ・壁に沿って・斜め（視点が壁の正面から40度）: ふだんの横スライド
+      put(mech, H); out.next = go(mech, playerRig, 90, (i) => { if (i === 4) queueMechCommand(mech, { type: 'TAP' }); }); out.nextX = +(mech.pos.x - c.x).toFixed(1);      // 登りのあいだのタップは飛び出しで効く
+      put(mech, H); const roof = { ...c, baseY: c.topY + 1, topY: c.topY + 3, isWaistHigh: false, passUnder: true }; obstacles.push(roof); out.roof = getSideVaultPlan(mech, 1); obstacles.pop(); out.noRoof = Boolean(getSideVaultPlan(mech, 1));
+      far(); mech.pos.set(60, 0, 60); __step(2); out.cov.push(put(e.mech, H)); out.rival = go(e.mech, e.rig, 90);
+      const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)); put(e.mech, H); queueMechCommand(e.mech, { type: 'FLICK', dx: 90, dy: 0 }); __step(3); netWriteMech(v, 0, e.mech, 500, 0); const s = netReadMech(v, 0); e.mech.vault = null; e.mech.netPrevVis = 0; netApplyOpponentVisual(e.mech, s); out.net = e.mech.vault && [e.mech.vault.mirror, Boolean(e.mech.vault.back), e.mech.vault.side]; e.mech.netMirror = false; e.mech.vault = null;
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = (q) => q.climb >= 12 && q.climb <= 18 && q.inside === 0 && q.jump < 0.7 && q.top < 3.6 && q.pose > 0.9 && q.turn > 0.8 && q.slide > 15 && q.z < -5 && q.v > 10 && q.yaw < 0.02 && q.vault === null;
+    check('横の遮蔽物: 遮蔽物の側への左右フリックで越え、横スライドが続く（ライバル機でも）。視点は回らず、体は入らず、位置は飛ばない', !r.err && r.cov.every(Boolean) && ok(r.right) && ok(r.left) && ok(r.rival), r);
+    check('横の遮蔽物: 反対側・壁に沿った・斜めのフリックは、ふだんの横スライド。頭上がふさがっていれば越えない', !r.err && [r.away, r.along, r.skew].every((q) => !q[0] && q[1] === 'SLIDE') && r.roof === null && r.noRoof, r);
+    check('横の遮蔽物: 登りのあいだのタップは飛び出しで効く。対人VS の相手にも横の姿勢が届く。ページ例外なし', !r.err && r.nextX < -3 && r.next.inside === 0 && r.net && r.net[0] && !r.net[1] && r.net[2] === 1 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

@@ -683,7 +683,7 @@ function updateFrameBody(rig, m, dt) {
   const C = updateFrameCover(mo, m, dt);
   updateFrameBlow(mo, m, dt);
   const side = C.yaw - C.side * FRAME_COVER.turn / FDEG;
-  const vb = m.vault && m.vault.back && !mo.tum;      // 手前の遮蔽物の乗り越え: 体は進む向きへ回す
+  const vb = m.vault && (m.vault.back || (m.vault.side && m.vault.over < 0.1)) && !mo.tum;      // 手前・横の遮蔽物の乗り越え: 体は進む向きへ回す（横は、飛び出したら視点の向きへ戻す）
   const want = mo.tum ? mo.tum.yaw : vb ? m.vault.yaw : C.on ? side : C.near ? m.yaw + fWrap((side - m.yaw) * FDEG) / FDEG * FRAME_COVER_IN.turn * fSmooth(0.2 + 1.5 * C.prog) * (1 - 0.4 * mo.w.aim) : alert ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
   if (alert || C.on || !still || mo.tum) mo.turning = true;
   else if (Math.abs(dy) > FRAME_TURN_START) mo.turning = true;

@@ -1,3 +1,6 @@
+Ver.1.02.00437.20261225_14-36-11
+- Side vault: while in cover, flick left/right toward the cover beside you to leap over it and keep sliding. Flicks along the cover are still ordinary slides. Smoke 138 added.
+
 Ver.1.02.00436.20261225_13-06-46
 - Melee hit stop: when a blade or pile lands, only the attacking Messiah freezes for a moment (0.1 s, pile 0.14 s, 1.3x on a combo follow-up). The target, bullets, effects and camera keep moving.
 - Same for the rival and in versus matches. A flick or retro thrust breaks out of it. New parameter MELEE_HIT_STOP (0 turns it off). Smoke 137 added.

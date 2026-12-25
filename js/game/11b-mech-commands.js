@@ -199,11 +199,11 @@ const CHAIN_BACK_WINDOW_SEC = 0.62;
 
 function execFlick(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
-  const vault = cmd.dy > 0 && Math.abs(cmd.dy) > Math.abs(cmd.dx) ? getVaultPlan(m, true, cmd.yaw) : null;
+  const vault = cmd.dy > 0 && Math.abs(cmd.dy) > Math.abs(cmd.dx) ? getVaultPlan(m, true, cmd.yaw) : Math.abs(cmd.dx) >= Math.abs(cmd.dy) && cmd.dx ? getSideVaultPlan(m, Math.sign(cmd.dx), cmd.yaw) : null;
   exitStableBurstMode(m);
   exitCoverState(m);
   const ui = m.isLocal ? cmd.ui : null;
-  if (vault) {              // 手前（カメラ側）の遮蔽物でカバー中の下フリック: 乗り越えて反対側でカバー（11l-vault.js）
+  if (vault) {              // 手前（カメラ側）の遮蔽物でカバー中の下フリック: 乗り越えて反対側でカバー。横の遮蔽物の側への左右フリック: 乗り越えて横ダッシュ（11l-vault.js）
     startMechVault(m, vault);
     if (ui && [ui.startX, ui.startY, ui.endX, ui.endY].every((v) => v !== null)) recordFlickViz(ui.startX, ui.startY, ui.endX, ui.endY, ui.elapsedMs, bmCss('emerald-400'), 'VAULT');
     return;

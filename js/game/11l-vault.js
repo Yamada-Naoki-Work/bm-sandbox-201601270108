@@ -8,15 +8,18 @@
 // 手前の遮蔽物の乗り越え: 遮蔽物がカメラ側（視点の後ろ）にあるカバー中に下フリックすると、後ろへ乗り越え、反対側に降りてそのままカバーに入る（plan.back）
 //   登りは同じ。そのあと上を渡って降りるまで（crossVaultBack）も、その遮蔽物との当たりを見ず、タップ・フリックは着地まで覚えておく
 //   反対側に立てない（ふさがっている・高さが違う）とき・遮蔽物が厚すぎるときは、ふだんの後退
+// 横の遮蔽物の乗り越え: カバー中に、遮蔽物のある側へ左右フリックすると、登って越え、そのまま横ダッシュが続く（plan.side・getSideVaultPlan）。遮蔽物に沿ったフリックは、ふだんの横スライド
 // 横滑りからのカバー（位置の調整）: 左右のスライド中にタップしたとき、正面のすぐ前に腰高の遮蔽物があれば、その場で止まって張り付く（getCoverSnapPlan・startCoverSnap）
 //   横滑りが終わって惰性で滑っているあいだも同じ。横の勢いが COVER_SNAP_SIDE_SPEED より遅くなっていれば、乗り越えになる
 //   動き（見た目）は 05f-frame-motion.js の addFrameVaultPose。数値は docs/mech-params.md の「カバー」
-// 主な定義: getVaultPlan, startMechVault, updateMechVault, isMechVaultClimbing, startMirroredVault, getCoverSnapPlan, startCoverSnap, updateCoverSnap, isTapTakenByCover
+// 主な定義: getVaultPlan, getSideVaultPlan, startMechVault, updateMechVault, isMechVaultClimbing, startMirroredVault, getCoverSnapPlan, startCoverSnap, updateCoverSnap, isTapTakenByCover
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 const VAULT_FACE = 0.42;          // 視点の正面と、壁へ向かう向きの一致（内積）がこれ以上なら乗り越える（壁の正面から約65度まで）
+const VAULT_SIDE_FACE = 0.72;     // 左右フリックの向きは、これ以上（壁の正面から約44度まで）。遮蔽物の陰での横移動を邪魔しないように、タップより狭い
+const VAULT_SIDE_BLEND = 0.68;    // 飛び出す速さ（スライドの速さに対する割合。空中のスライドの出だしと同じ）
 const VAULT_CLEAR = 0.12;         // 上端からこれだけ高い所を越える（m）
 const VAULT_LEAN_IN = 0.45;       // 登りきったとき、体の中心が遮蔽物の縁より手前にいる距離（m）
 const VAULT_OVER_TIME = 0.32;     // 飛び出してから、乗り越えの姿勢を残す時間（秒）
@@ -28,12 +31,12 @@ function isMechVaultClimbing(m) { return Boolean(m.vault && (!m.vault.over || m.
 
 // 乗り越えられるなら { obs, nx, nz（壁へ向かう向き）, dist（登りのあいだに進む距離） }、できなければ null
 // back: 視点の後ろにある遮蔽物を、カメラ側へ越える。降りる場所 land { x, y, z } と、上を渡る距離 far が付く
-function getVaultPlan(m, back = false, yaw = m.yaw) {
+function getVaultPlan(m, back = false, yaw = m.yaw, face = VAULT_FACE) {
   const o = getCoverIgnoreObstacle(m);
   if (!o || !m.isGrounded) return null;
   const dx = THREE.MathUtils.clamp(m.pos.x, o.x - o.halfW, o.x + o.halfW) - m.pos.x, dz = THREE.MathUtils.clamp(m.pos.z, o.z - o.halfD, o.z + o.halfD) - m.pos.z;
   const alongX = Math.abs(dx) > Math.abs(dz), nx = alongX ? Math.sign(dx) : 0, nz = alongX ? 0 : Math.sign(dz);
-  if ((!nx && !nz) || (-Math.sin(yaw) * nx - Math.cos(yaw) * nz) * (back ? -1 : 1) < VAULT_FACE) return null;
+  if ((!nx && !nz) || (-Math.sin(yaw) * nx - Math.cos(yaw) * nz) * (back ? -1 : 1) < face) return null;
   const dist = Math.max(0.2, Math.abs(alongX ? dx : dz) - VAULT_LEAN_IN), y = o.topY + VAULT_CLEAR;
   const deep = 2 * (alongX ? o.halfW : o.halfD), far = VAULT_LEAN_IN + deep + MECH_RADIUS + COVER_SNAP_GAP;
   if (back && deep > VAULT_BACK_MAX) return null;
@@ -50,16 +53,23 @@ function getVaultPlan(m, back = false, yaw = m.yaw) {
   return { obs: o, nx, nz, dist, back: true, far, deep, land: { x, y: gy, z } };
 }
 
+// 左右フリック（sign: 右 1・左 −1）の向きに乗り越えられるなら、その計画。yaw: 視点の向き
+function getSideVaultPlan(m, sign, yaw = m.yaw) {
+  const go = yaw - sign * Math.PI / 2, plan = getVaultPlan(m, false, go, VAULT_SIDE_FACE);
+  return plan && { ...plan, side: sign, yaw: go };
+}
+
 function startMechVault(m, plan) {
   const mul = getBoostThrustMultiplier(m), T = MECH_PARAMS.VAULT_CLIMB_TIME;
-  consumeBoost(plan.back ? MECH_PARAMS.BACK_COST : MECH_PARAMS.TAP_BOOST_COST, m);
+  consumeBoost(plan.back ? MECH_PARAMS.BACK_COST : plan.side ? MECH_PARAMS.SLIDE_COST : MECH_PARAMS.TAP_BOOST_COST, m);
   m.vault = { t: 0, over: 0, obs: plan.obs, x0: m.pos.x, y0: m.pos.y, z0: m.pos.z, nx: plan.nx, nz: plan.nz, dist: plan.dist, y1: plan.obs.topY + VAULT_CLEAR, power: MECH_PARAMS.TAP_BOOST_SPEED * mul, fx: -Math.sin(m.yaw), fz: -Math.cos(m.yaw), hand: false, next: null, mirror: false };
   if (plan.back) Object.assign(m.vault, { back: true, yaw: Math.atan2(-plan.nx, -plan.nz), far: plan.far, deep: plan.deep, land: plan.land });
+  if (plan.side) Object.assign(m.vault, { side: plan.side, yaw: Math.atan2(-plan.nx, -plan.nz), power: MECH_PARAMS.SLIDE_SPEED * VAULT_SIDE_BLEND * mul, fx: -Math.sin(plan.yaw), fz: -Math.cos(plan.yaw) });
   m.vel.set(0, 0, 0);
   m.isGrounded = false;
   m.airBrakeActive = false; m.airBrakeTimer = 0;
   m.state = 'BOOST'; m.boostSource = 'TAP'; m.boostStage = 1; m.stateTimer = T + (plan.back ? 1.5 : 0.42);
-  if (m.isLocal) { triggerHaptic(14); showActionFeedback(plan.back ? tx('fb.vault_back') : tx('fb.vault'), bmCss('emerald-400')); }
+  if (m.isLocal) { triggerHaptic(14); showActionFeedback(plan.back ? tx('fb.vault_back') : plan.side ? tx('fb.vault_side') : tx('fb.vault'), bmCss('emerald-400')); }
 }
 
 // 手前の遮蔽物の上を渡り、反対側へ降りる。降りたら、その刻みからカバー状態
@@ -108,21 +118,22 @@ function updateMechVault(dt, m) {
     m.isGrounded = false;
     return;
   }
-  // 飛び出し: 前ブーストと同じ速さで、タップした向きへ
+  // 飛び出し: 前ブーストと同じ速さで、タップした向きへ（左右フリックなら、横スライドと同じ状態で横へ）
   v.over = dt;
   m.pos.y = Math.max(m.pos.y, v.obs.topY + 0.01);
   m.vel.set(v.fx * v.power, MECH_PARAMS.VAULT_HOP_SPEED, v.fz * v.power);
   m.isGrounded = false;
   m.state = 'BOOST'; m.stateTimer = 0.42;
+  if (v.side) { m.state = 'SLIDE'; m.boostSource = 'FLICK'; m.stateTimer = 0.38; m.slideBlendFactor = 0.55; m.lastSlideSign = v.side; m.lastSlideTime = simTime; }
   if (!m.thrusterKickDir) m.thrusterKickDir = new THREE.Vector3();
   m.thrusterKick = m.thrusterFlash = Math.min(THRUSTER_KICK_MAX, v.power / THRUSTER_KICK_DV);
-  m.thrusterKickDir.set(v.fx, 0, v.fz); m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1; m.thrusterKickType = 'TAP';
-  spawnParticles(m.pos.clone().add(new THREE.Vector3(-v.fx * 0.8, 0, -v.fz * 0.8)), new THREE.Vector3(-v.fx * 10, 0, -v.fz * 10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
-  if (m.isLocal) kickSpringCamera(0, 0, 6.5 * v.power / MECH_PARAMS.TAP_BOOST_SPEED);
+  m.thrusterKickDir.set(v.fx, 0, v.fz); m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1; m.thrusterKickType = v.side ? 'FLICK' : 'TAP';
+  spawnParticles(m.pos.clone().add(new THREE.Vector3(-v.fx * 0.8, 0, -v.fz * 0.8)), new THREE.Vector3(-v.fx * 10, 0, -v.fz * 10), bmHex(v.side ? 'pink-400' : 'sky-400'), 12, 4, VERNIER_FX_SCALE);
+  if (m.isLocal) kickSpringCamera(v.side ? v.side * 1.4 : 0, 0, v.side ? 0.45 : 6.5 * v.power / MECH_PARAMS.TAP_BOOST_SPEED);
   if (v.next) { const c = v.next; v.next = null; execMechCommand(m, c); }
 }
 
-// 対人VS の参加側の相手機: 姿勢だけ（位置はホストから届く）。遮蔽物が視点の後ろにあれば、後ろへの乗り越え
+// 対人VS の参加側の相手機: 姿勢だけ（位置はホストから届く）。遮蔽物が視点の後ろにあれば後ろへ、横にあれば横への乗り越え
 function startMirroredVault(m) {
   m.vault = { t: 0, over: 0, mirror: true };
   let bd = MECH_RADIUS + 1;
@@ -132,7 +143,8 @@ function startMirroredVault(m) {
     if (d >= bd || d < 0.01) continue;
     bd = d;
     const alongX = Math.abs(dx) > Math.abs(dz), nx = alongX ? Math.sign(dx) : 0, nz = alongX ? 0 : Math.sign(dz);
-    m.vault.back = -Math.sin(m.yaw) * nx - Math.cos(m.yaw) * nz <= -VAULT_FACE; m.vault.yaw = Math.atan2(-nx, -nz);
+    const f = -Math.sin(m.yaw) * nx - Math.cos(m.yaw) * nz;
+    m.vault.back = f <= -VAULT_FACE; m.vault.side = Math.abs(f) < VAULT_FACE ? 1 : 0; m.vault.yaw = Math.atan2(-nx, -nz);
   }
 }
 
