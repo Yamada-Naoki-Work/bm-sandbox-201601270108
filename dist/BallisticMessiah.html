@@ -3736,7 +3736,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00452.20261225_20-54-33</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00453.20261225_20-56-53</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6628,6 +6628,8 @@ const HUD_LAYOUT_BASE = {
   portrait: {
     gauge: { s: 0.95 },
     wname: { x: 13, y: 59, s: 1.1, z: 23 },
+    foe_name: { x: -81, y: -23 },
+    foe_wname: { y: 22 },
     mcue: { s: 1.05, a: 0.35, z: -1 }
   },
   landscape: {}
@@ -45227,13 +45229,21 @@ function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
   const flip = sx > cssW - 150;   // 右端に近いときは左へ
   const V = getHudPart('foe_name'), S = V.s;
   const dir = flip ? -1 : 1;
-  const ax = sx + dir * boxR * 0.72, ay = sy - boxR * 0.72;
+  let ax = sx + dir * boxR * 0.72;
+  const ay = sy - boxR * 0.72;
   const bx = ax + dir * (ENEMY_MESSIAH_INFO_DIAG + V.x), by = ay - ENEMY_MESSIAH_INFO_DIAG + V.y;
   const cx = bx + dir * ENEMY_MESSIAH_INFO_RUN;
   ctx.save();
   ctx.globalAlpha = hudAlpha(V.a);
   // コネクター（根元に小さな点、斜め → 水平に折れる）。暗い太線を下に敷いて、明るい背景でも見えるようにする（光彩ではない）
-  const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.lineTo(cx, by); };
+  // 名前を相手の真上のほうへ動かしてあるとき（HUDエディタ）は、線が裏返らないように、エンブレムの真下から降ろして折る
+  let pts = [[bx, by], [cx, by]];
+  if (dir * (bx - ax) < 4) {
+    const ex = cx + dir * (3 + ENEMY_MESSIAH_EMBLEM_PX * S / 2), ey = by + ENEMY_MESSIAH_EMBLEM_PX * S / 2 + 2;
+    ax = sx + Math.sign(ex - sx || 1) * Math.min(Math.abs(ex - sx), boxR * 0.72);
+    pts = [[ex, Math.max(ey, ay - Math.abs(ex - ax))], [ex, ey]];
+  }
+  const path = () => { ctx.beginPath(); ctx.moveTo(ax, ay); for (const q of pts) ctx.lineTo(...q); };
   ctx.strokeStyle = bmRgba('slate-950', 0.85);
   ctx.lineWidth = 3;
   path(); ctx.stroke();

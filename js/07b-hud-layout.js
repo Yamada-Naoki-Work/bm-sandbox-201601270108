@@ -16,6 +16,8 @@ const HUD_LAYOUT_BASE = {
   portrait: {
     gauge: { s: 0.95 },
     wname: { x: 13, y: 59, s: 1.1, z: 23 },
+    foe_name: { x: -81, y: -23 },
+    foe_wname: { y: 22 },
     mcue: { s: 1.05, a: 0.35, z: -1 }
   },
   landscape: {}

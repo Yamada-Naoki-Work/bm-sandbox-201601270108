@@ -1,3 +1,6 @@
+Ver.1.02.00453.20261225_20-56-53
+- Default HUD layout in portrait, continued: the enemy's name now sits above the target instead of beside it, and the enemy's weapon names are a little lower.
+
 Ver.1.02.00452.20261225_20-54-33
 - New default HUD layout in portrait: weapon names (with the reload bars) sit lower, slightly larger and in front of everything else; the mech gauge is a little smaller; the melee cue is a little larger, fainter and behind the other parts. Layouts you saved yourself are kept.
 
