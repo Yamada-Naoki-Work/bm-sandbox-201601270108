@@ -1,3 +1,6 @@
+Ver.1.02.00403.20261225_09-51-32
+- Comms: the orange of I.D.O.L. lines is more vivid (#FF8E00, same hue as the title logo).
+
 Ver.1.02.00402.20261225_09-49-46
 - Comms: I.D.O.L. lines (name, rule and text) now use the same orange as the title logo (#EB8C14).
 
