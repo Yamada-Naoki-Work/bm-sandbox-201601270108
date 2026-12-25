@@ -100,7 +100,7 @@ const WRECK_BLAST_IMPACT_PER_DAMAGE = 0.012;   // ダメージ量に対する吹
 const WRECK_GROUND_DRAG = 0.6;                 // 残骸が地面を滑るときの抵抗（/秒。生きている機体は 2.4 前後）
 const WRECK_AIR_DRAG = 0.35;                   // 残骸が空中を飛ぶときの抵抗（/秒）
 const WRECK_DEFAULT_BOUND_RADIUS = 2.5;        // リグが無いときのモデルの大きさ（m）
-const WRECK_SLIDE_FRICTION_BONUS = 1.6;        // 残骸が滑るときの摩擦エフェクト（火花・土煙）の強さ
+const WRECK_SLIDE_FRICTION_BONUS = 2.6;        // 残骸が滑るときの摩擦エフェクト（火花・土煙）の強さ
 // 爆発予兆の火花（見た目だけ）
 const WRECK_SPARK_INTERVAL_MIN = 0.05;         // 噴き出す間隔（秒）。爆発が近づくほど短くなる
 const WRECK_SPARK_INTERVAL_MAX = 0.22;
@@ -125,7 +125,7 @@ function startWreck(entity, rig) {
   // 立ち方の足した分はそのまま崩れる姿勢に含める（再出撃のあとで引かないように忘れる。05-mech-rig.js）
   { const ms = entity.messiahStance || (entity.mech && entity.mech.messiahStance); if (ms) ms.add.fill(0); }
   // 警戒射撃の立ち方（肩幅・アンカー・腰の沈み）は撃破された時点で解く（05-mech-rig.js）
-  { const mm = entity.mech || entity; if (mm.messiahStance) clearMessiahAlertPose(rig, mm); }
+  { const mm = entity.mech || entity; mm.wreckTouch = mm.wreckFx = null; if (mm.messiahStance) clearMessiahAlertPose(rig, mm); }
   wreckKneelToggle = -wreckKneelToggle;
   entity.wreckKneelSide = wreckKneelToggle;
   entity.wreckRadius = getWreckBlastRadius(rig ? rig.boundRadius : 0);

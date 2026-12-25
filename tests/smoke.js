@@ -5838,6 +5838,34 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 133. 撃破の動きの、地面への衝撃と摩擦: どの倒れ方でも、体が床に触れている所から出る ---
+  if (want('133')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true; createObstacle(60, 69, 10, 8, 2);
+      const land = spawnLandingImpact, spark = spawnFrictionSparkParticle; let q = null, M = null;
+      spawnLandingImpact = function (x, y, z, fall) { if (q && Math.hypot(x - M.pos.x, z - M.pos.z) < 4) q.hits.push([q.n, Math.round(fall)]); return land.apply(null, arguments); };
+      spawnFrictionSparkParticle = function (x, y, z) { if (q && M.isDestroyed && Math.hypot(x - M.pos.x, z - M.pos.z) < 5) { q.sparks++; q.far = Math.max(q.far, Math.hypot(x - M.pos.x, z - M.pos.z)); } return spark.apply(null, arguments); };
+      const kill = (who, f, x, pre) => {
+        for (let i = 0; i < 900 && (mech.isDestroyed || !e.alive); i++) __step(1);
+        for (const m of [mech, e.mech]) { m.blow = m.melee = m.vault = null; m.blowEndTick = undefined; m.dropLocked = m.catapultSkid = false; m.vel.set(0, 0, 0); m.isGrounded = true; m.yaw = 0; m.state = 'IDLE'; }
+        const me = who === mech, m = M = me ? mech : e.mech, d = new THREE.Vector3(0, 0, 1), H = () => (me ? mech.wreckTimer : e.wreckTimer);
+        m.pos.set(x, 0, 60); (me ? e.mech : mech).pos.set(-90, 0, 90); resetLockState(null); __step(40); if (pre) pre(m); m.shield = 0;
+        if (me) damagePlayer(1e5, m.pos.clone(), f, d, null, 'bullet'); else damageEnemy(e, 1e5, m.pos.clone(), undefined, f, d, 'bullet');
+        const z0 = m.pos.z; q = { hits: [], sparks: 0, far: 0, n: 0 }; for (; q.n < 300; q.n++) { __step(1); if (!(H() > 0)) break; }
+        const p = q; q = null; p.far = +p.far.toFixed(2); p.d = +Math.abs(m.pos.z - z0).toFixed(1); p.v = +Math.hypot(m.vel.x, m.vel.z).toFixed(1); return p;
+      };
+      for (const [k, who] of [['me', mech], ['rival', e]]) out[k] = { weak: kill(who, 1, 0), push: kill(who, 1, 0, (m) => m.vel.set(0, 0, 16)), air: kill(who, 3, 0, (m) => { m.pos.y = 10; m.isGrounded = false; __step(2); }), slide: kill(who, 8, 0), roll: kill(who, 30, 0), wall: kill(who, 8, 60) };
+      spawnLandingImpact = land; spawnFrictionSparkParticle = spark; return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const two = r.err ? [] : [r.me, r.rival];
+    check('撃破の動き: どの倒れ方でも、床に当たったときに着地と同じ衝撃が出る（空中からは落ちる速さに応じて強い）', two.length === 2 && two.every((q) => Object.values(q).every((k) => k.hits.length >= 1) && q.air.hits[0][1] > q.weak.hits[0][1] + 5 && q.slide.hits.length >= 3 && q.roll.hits.length >= 4), r);
+    check('撃破の動き: 床を滑るあいだ、体の触れている所から摩擦の火花が出て、摩擦で減速する', two.length === 2 && two.every((q) => q.push.sparks > 20 && q.slide.sparks > 60 && q.roll.sparks > 40 && q.roll.far > 0.6 && q.push.v < 5 && q.push.d > 8 && q.weak.v < 0.1) && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

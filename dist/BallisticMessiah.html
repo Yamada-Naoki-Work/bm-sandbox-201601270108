@@ -3787,7 +3787,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00421.20261225_11-25-19</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00422.20261225_11-29-52</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6383,6 +6383,7 @@ const MECH_PARAMS = {
   FATAL_SLIDE_FORCE: 8,
   FATAL_SLIDE_SPEED: 15,
   FATAL_SLIDE_DECEL: 6,
+  FATAL_KNEEL_DECEL: 8,
   CRASH_EXT_RATIO: 0.5,
   CRASH_MIN_SPEED: 12,
   CRASH_DAMAGE_BASE: 40,
@@ -6512,7 +6513,8 @@ const MECH_PARAM_GROUPS = [
     { key: 'FATAL_ROLL_DECEL', label: 'とどめのあと転がるときの減速（m/秒²。爆発の瞬間に勢いが残る強さ）' },
     { key: 'FATAL_SLIDE_FORCE', label: 'とどめで滑り下がって転倒する衝撃（2倍したあと。これ以上で、吹き飛ぶ衝撃より弱いとき）' },
     { key: 'FATAL_SLIDE_SPEED', label: '滑り始めの水平の速さ（m/秒）' },
-    { key: 'FATAL_SLIDE_DECEL', label: '滑っているときの減速（m/秒²）' }
+    { key: 'FATAL_SLIDE_DECEL', label: '滑っているときの減速（m/秒²）' },
+    { key: 'FATAL_KNEEL_DECEL', label: 'その場で崩れ落ちたときの、床との摩擦による減速（m/秒²）' }
   ] },
   { title: '衝突ダメージ', items: [
     { key: 'CRASH_EXT_RATIO', label: '外から受けた勢いの割合（これ以上）' },
@@ -31706,6 +31708,23 @@ function getFrameFloorGap(B, y) {
   }
   return gap;
 }
+// 撃破された体が床に触れている所（機体の中心からのずれ。多くて2つ: いちばん低い点と、そこからいちばん離れた点）。摩擦と衝撃のエフェクトを出す場所
+const WRECK_TOUCH_GAP = 0.1;      // 床からこの高さまでは触れているとみなす（m）
+function noteWreckTouch(B, m) {
+  const y = m.pos.y, L = [];
+  let a = null;
+  for (const h of getFrameHull(B)) {
+    const e = h.node.matrixWorld.elements; let lo = Infinity, c = null;
+    for (const p of h.pts) { const v = e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]; if (v < lo) { lo = v; c = p; } }
+    const q = { h: lo, x: e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12] - m.pos.x, z: e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14] - m.pos.z };
+    q.h = lo - (m.viewerGroundY !== undefined || !voxelTerrain.enabled || lo > y + FRAME_GROUND.up ? y : THREE.MathUtils.clamp(getVisibleGroundHeightAt(q.x + m.pos.x, q.z + m.pos.z), y - FRAME_GROUND.down, y + FRAME_GROUND.up));
+    L.push(q); if (!a || q.h < a.h) a = q;
+  }
+  if (!a) { m.wreckTouch = null; return; }
+  let b = null, far = 0.4;
+  for (const q of L) { const d = Math.hypot(q.x - a.x, q.z - a.z); if (q.h < a.h + WRECK_TOUCH_GAP && d > far) { far = d; b = q; } }
+  m.wreckTouch = b ? [a, b] : [a];
+}
 // 倒れた体（mo.tum）のいちばん低い所を床に合わせる。姿勢を決めたときと、腕の向きを直したあとに呼ぶ（腕が床に触れていると高さが変わる）
 function fitFrameToFloor(rig, m) {
   const B = rig.frame, tu = B.mo.tum, y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), pos = _fm.v;
@@ -32133,7 +32152,7 @@ function updateFrameWreck(rig, m, t, side) {
   if (!B) return;
   if (!B.mo) B.mo = createFrameMotion(rig.root.rotation.y);
   settleWreckStepLift(m, SIM_DT);
-  if (m && m.blow && m.blow.dead) { (m.blow.wall ? updateFrameWall : m.blow.slide ? updateFrameSlide : updateFrameRoll)(rig, m, side); return; }      // 吹き飛んで気を失っている
+  if (m && m.blow && m.blow.dead) { (m.blow.wall ? updateFrameWall : m.blow.slide ? updateFrameSlide : updateFrameRoll)(rig, m, side); noteWreckTouch(B, m); return; }      // 吹き飛んで気を失っている
   const mo = B.mo, sfx = side > 0 ? '' : '_M', P = FRAME_POSES, T = _fm.t;
   const fresh = !mo.wreckFrom;
   if (fresh) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
@@ -32174,6 +32193,7 @@ function updateFrameWreck(rig, m, t, side) {
   if (m) levelFrameGuns(rig, m, -90);
   finishFrameBody(rig, m, 0);
   updateFrameGlow(B, m, 0, t);
+  if (m && m.isDestroyed) noteWreckTouch(B, m);
 }
 
 // 銃の先の世界の位置（反動の光を出す所。弾の出る位置は変えない）
@@ -34836,11 +34856,14 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
   const slipDirZ = horizSpeed > 0.2 ? vz / horizSpeed : -Math.cos(yaw);
 
   const footOffsets = [-0.36, 0.36].map((v) => v * getUnitCoreY(actor) / TORSO_CORE_Y);   // 足の開き（機体の大きさに合わせる）
+  // 撃破されて倒れた体は、足ではなく、床に触れている所から出す（05f の noteWreckTouch）
+  const touch = actor.isDestroyed && actor.wreckTouch && actor.wreckTouch.length ? actor.wreckTouch : null;
   for (let f = 0; f < 2; f++) {
     const side = footOffsets[f];
     const sideSign = side < 0 ? -1 : 1;
-    const fx = pos.x + rightX * side;
-    const fz = pos.z + rightZ * side;
+    const c = touch && touch[f % touch.length];
+    const fx = pos.x + (c ? c.x : rightX * side);
+    const fz = pos.z + (c ? c.z : rightZ * side);
     const fy = pos.y;
     const surf = getSurfaceInfoAt(fx, fy, fz);
 
@@ -38185,7 +38208,7 @@ const WRECK_BLAST_IMPACT_PER_DAMAGE = 0.012;   // ダメージ量に対する吹
 const WRECK_GROUND_DRAG = 0.6;                 // 残骸が地面を滑るときの抵抗（/秒。生きている機体は 2.4 前後）
 const WRECK_AIR_DRAG = 0.35;                   // 残骸が空中を飛ぶときの抵抗（/秒）
 const WRECK_DEFAULT_BOUND_RADIUS = 2.5;        // リグが無いときのモデルの大きさ（m）
-const WRECK_SLIDE_FRICTION_BONUS = 1.6;        // 残骸が滑るときの摩擦エフェクト（火花・土煙）の強さ
+const WRECK_SLIDE_FRICTION_BONUS = 2.6;        // 残骸が滑るときの摩擦エフェクト（火花・土煙）の強さ
 // 爆発予兆の火花（見た目だけ）
 const WRECK_SPARK_INTERVAL_MIN = 0.05;         // 噴き出す間隔（秒）。爆発が近づくほど短くなる
 const WRECK_SPARK_INTERVAL_MAX = 0.22;
@@ -38210,7 +38233,7 @@ function startWreck(entity, rig) {
   // 立ち方の足した分はそのまま崩れる姿勢に含める（再出撃のあとで引かないように忘れる。05-mech-rig.js）
   { const ms = entity.messiahStance || (entity.mech && entity.mech.messiahStance); if (ms) ms.add.fill(0); }
   // 警戒射撃の立ち方（肩幅・アンカー・腰の沈み）は撃破された時点で解く（05-mech-rig.js）
-  { const mm = entity.mech || entity; if (mm.messiahStance) clearMessiahAlertPose(rig, mm); }
+  { const mm = entity.mech || entity; mm.wreckTouch = mm.wreckFx = null; if (mm.messiahStance) clearMessiahAlertPose(rig, mm); }
   wreckKneelToggle = -wreckKneelToggle;
   entity.wreckKneelSide = wreckKneelToggle;
   entity.wreckRadius = getWreckBlastRadius(rig ? rig.boundRadius : 0);
@@ -40009,7 +40032,7 @@ function disposeShieldGuardFx(fx) {
 //     弱                         その場で片膝から崩れる（05f の updateFrameWreck）
 //   転がり・滑りの途中で障害物に止められたら、叩きつけられて、壁ぎわに崩れ落ちる（b.wall。startFatalWall）。爆発までの時間は同じ
 //   回転と姿勢は見た目だけ（05f-frame-motion.js の updateFrameBlow）。当たり判定は立っているときと同じ
-// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow, settleFatalBlow, startFatalSlide, startFatalWall
+// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow, updateWreckGroundFx, settleFatalBlow, startFatalSlide, startFatalWall
 // ============================================================================
 'use strict';
 
@@ -40085,7 +40108,7 @@ function updateFatalSlide(dt, m) {
   }
 }
 // 障害物に止められた（建物・遮蔽物・がれき・マップの端のどれでも、1刻みで失った速さから見つける。浅い角度でこすっただけなら続ける）
-const FATAL_WALL = { speed: 4, stop: 0.6, stick: 0.14, fall: 5.5, hop: 1.4 };   // 起きる速さ（m/秒）・失った割合、張り付く時間（秒）、ずり落ちる速さの上限、転がっていたときに跳ね上がる速さ（m/秒）
+const FATAL_WALL = { speed: 4, stop: 0.6, stick: 0.14, fall: 5.5, hop: 1.4, seat: 0.5 };   // 起きる速さ（m/秒）・失った割合、張り付く時間（秒）、ずり落ちる速さの上限、転がっていたときに跳ね上がる速さ（m/秒）、腰が床に落ちる時刻（当たってからの秒。05f の FRAME_WALL に合わせる）
 function findFatalWallHit(m) {
   const b = m.blow, v = Math.hypot(b.pvx, b.pvz), lx = b.pvx - m.vel.x, lz = b.pvz - m.vel.z, l = Math.hypot(lx, lz);
   if (v < FATAL_WALL.speed || l < v * FATAL_WALL.stop) return false;
@@ -40112,7 +40135,8 @@ function updateFatalWall(m) {
   const w = m.blow.wall, s = m.blow.age - w.at;
   m.vel.x = m.vel.z = 0;
   if (!m.isGrounded) { if (!w.low) m.vel.y = Math.max(m.vel.y, s < FATAL_WALL.stick ? -0.5 : -FATAL_WALL.fall); }      // 張り付いてから、ずり落ちる
-  else if (!w.landed && s > 0.05) { w.landed = true; emitBlowImpact(m, 0.6); }
+  else if (!w.landed && s > 0.05) { w.landed = true; emitBlowImpact(m, w.low ? 0.4 : 0.7); w.seat = true; }
+  if (!w.seat && s >= FATAL_WALL.seat) { w.seat = true; emitBlowImpact(m, 0.6); }      // 足が床に着いたまま当たった: 腰が床に落ちた瞬間
 }
 function updateFatalRoll(dt, m) {
   const b = m.blow;
@@ -40160,10 +40184,29 @@ function updateMechBlow(dt, m) {
   if (b.t >= Q.end && m.isGrounded) endMechBlow(m);
 }
 
+// 吹き飛ばずに撃破されたとき（片膝から崩れる）の衝撃: 落ちてきて床に着いた瞬間（落ちる速さに比例）と、膝が床を打った瞬間。見た目だけ
+const WRECK_SLAM_FALL = [4, 14];        // 強さ k（0〜1）の衝撃を、着地の落ちる速さ（m/秒）に直す: 下限・k に掛ける分
+const WRECK_KNEE_HIT = 0.5;             // 膝が着く時刻（秒。05f の updateFrameWreck の崩れ方に合わせる）
+function updateWreckGroundFx(m) {
+  if (!m.isDestroyed || !(m.wreckTimer > 0)) { m.wreckFx = null; return; }
+  const t = (m.ownerUnit || m).wreckPoseT || 0, f = m.wreckFx || (m.wreckFx = { air: !m.isGrounded, vy: m.vel.y, knee: false });
+  if (!m.blow) {
+    if (m.isGrounded && f.air && f.vy < -WRECK_SLAM_FALL[0]) emitBlowImpact(m, Math.min(1.3, (-f.vy - WRECK_SLAM_FALL[0]) / WRECK_SLAM_FALL[1]));
+    if (m.isGrounded && !f.knee && t >= WRECK_KNEE_HIT) { f.knee = true; emitBlowImpact(m, 0.45); }
+  }
+  f.air = !m.isGrounded; f.vy = m.vel.y;
+}
+
 // 叩きつけられた瞬間の土煙と火花・カメラの揺れ（見た目だけ）
 function emitBlowImpact(m, k) {
-  const p = m.pos.clone(); p.y += 0.3;
-  spawnParticles(p, new THREE.Vector3(m.blow.x * 3, 3.2 * k, m.blow.z * 3), bmHex('amber-400'), Math.round(12 * k), 6 * k);
+  const p = m.pos.clone();
+  if (m.isDestroyed) {      // 撃破された体: 床に当たった所に、着地と同じ衝撃（地面の材質ごとの粉じん・破片・火花・圧力の輪・ひび。14e-move-fx.js）
+    const L = m.wreckTouch || [];
+    for (const c of L) { p.x += c.x / L.length; p.z += c.z / L.length; }
+    spawnLandingImpact(p.x, p.y, p.z, WRECK_SLAM_FALL[0] + WRECK_SLAM_FALL[1] * k, m.isLocal);
+  }
+  p.y += 0.3;
+  spawnParticles(p, new THREE.Vector3(m.blow ? m.blow.x * 3 : 0, 3.2 * k, m.blow ? m.blow.z * 3 : 0), bmHex('amber-400'), Math.round(12 * k), 6 * k);
   spawnParticles(p, new THREE.Vector3(0, 2.2 * k, 0), bmHex('slate-400'), Math.round(12 * k), 7 * k);
   if (m.isLocal) { kickSpringCamera(0, -4.5 * k, 0); triggerHaptic(Math.round(45 * k)); }
 }
@@ -43163,7 +43206,8 @@ function getMechDragRate(m) {
   // 安定射撃モード: アンカーで地面に踏ん張る
   if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
   // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
-  if (m.isDestroyed && !m.blow) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
+  // （崩れ落ちて床を擦っているあいだは、地面との摩擦で一定の強さで減速する）
+  if (m.isDestroyed && !m.blow) dragRate = m.isGrounded ? P.FATAL_KNEEL_DECEL / Math.max(0.5, Math.hypot(m.vel.x, m.vel.z)) : WRECK_AIR_DRAG;
   return dragRate;
 }
 
@@ -43206,7 +43250,8 @@ function integratePlayerMotion(dt, m = mech) {
     }
 
     let playerFrictionStateBonus = 1.0;
-    if (m.state === 'BRAKE' || m.catapultSkid || m.blow) playerFrictionStateBonus = 1.85;
+    if (m.isDestroyed) playerFrictionStateBonus = WRECK_SLIDE_FRICTION_BONUS;      // 床を擦る残骸
+    else if (m.state === 'BRAKE' || m.catapultSkid || m.blow) playerFrictionStateBonus = 1.85;
     else if (m.state === 'SLIDE') playerFrictionStateBonus = 1.38;
     else if (m.state === 'BOOST' || m.state === 'MELEE') playerFrictionStateBonus = 1.15;
 
@@ -43501,6 +43546,7 @@ function simulateMech(m, dt) {
   updateCoverSnap(dt, m);
   integratePlayerMotion(dt, m);
   updateMechBlow(dt, m);
+  updateWreckGroundFx(m);
   recoverInvalidPlayerState(m);
   applySmoothSwipe(dt, m);
   clampStableAim(m);

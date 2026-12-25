@@ -785,6 +785,23 @@ function getFrameFloorGap(B, y) {
   }
   return gap;
 }
+// 撃破された体が床に触れている所（機体の中心からのずれ。多くて2つ: いちばん低い点と、そこからいちばん離れた点）。摩擦と衝撃のエフェクトを出す場所
+const WRECK_TOUCH_GAP = 0.1;      // 床からこの高さまでは触れているとみなす（m）
+function noteWreckTouch(B, m) {
+  const y = m.pos.y, L = [];
+  let a = null;
+  for (const h of getFrameHull(B)) {
+    const e = h.node.matrixWorld.elements; let lo = Infinity, c = null;
+    for (const p of h.pts) { const v = e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]; if (v < lo) { lo = v; c = p; } }
+    const q = { h: lo, x: e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12] - m.pos.x, z: e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14] - m.pos.z };
+    q.h = lo - (m.viewerGroundY !== undefined || !voxelTerrain.enabled || lo > y + FRAME_GROUND.up ? y : THREE.MathUtils.clamp(getVisibleGroundHeightAt(q.x + m.pos.x, q.z + m.pos.z), y - FRAME_GROUND.down, y + FRAME_GROUND.up));
+    L.push(q); if (!a || q.h < a.h) a = q;
+  }
+  if (!a) { m.wreckTouch = null; return; }
+  let b = null, far = 0.4;
+  for (const q of L) { const d = Math.hypot(q.x - a.x, q.z - a.z); if (q.h < a.h + WRECK_TOUCH_GAP && d > far) { far = d; b = q; } }
+  m.wreckTouch = b ? [a, b] : [a];
+}
 // 倒れた体（mo.tum）のいちばん低い所を床に合わせる。姿勢を決めたときと、腕の向きを直したあとに呼ぶ（腕が床に触れていると高さが変わる）
 function fitFrameToFloor(rig, m) {
   const B = rig.frame, tu = B.mo.tum, y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), pos = _fm.v;
@@ -1212,7 +1229,7 @@ function updateFrameWreck(rig, m, t, side) {
   if (!B) return;
   if (!B.mo) B.mo = createFrameMotion(rig.root.rotation.y);
   settleWreckStepLift(m, SIM_DT);
-  if (m && m.blow && m.blow.dead) { (m.blow.wall ? updateFrameWall : m.blow.slide ? updateFrameSlide : updateFrameRoll)(rig, m, side); return; }      // 吹き飛んで気を失っている
+  if (m && m.blow && m.blow.dead) { (m.blow.wall ? updateFrameWall : m.blow.slide ? updateFrameSlide : updateFrameRoll)(rig, m, side); noteWreckTouch(B, m); return; }      // 吹き飛んで気を失っている
   const mo = B.mo, sfx = side > 0 ? '' : '_M', P = FRAME_POSES, T = _fm.t;
   const fresh = !mo.wreckFrom;
   if (fresh) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
@@ -1253,6 +1270,7 @@ function updateFrameWreck(rig, m, t, side) {
   if (m) levelFrameGuns(rig, m, -90);
   finishFrameBody(rig, m, 0);
   updateFrameGlow(B, m, 0, t);
+  if (m && m.isDestroyed) noteWreckTouch(B, m);
 }
 
 // 銃の先の世界の位置（反動の光を出す所。弾の出る位置は変えない）

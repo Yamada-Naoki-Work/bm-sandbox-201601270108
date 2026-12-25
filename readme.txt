@@ -1,3 +1,7 @@
+Ver.1.02.00422.20261225_11-29-52
+- Death motions now hit and scrape the ground: every way of going down kicks up the same landing impact (dust, debris, sparks, pressure ring, cracks by ground material) where the body touches, and friction sparks / dust come from the parts being dragged.
+- A Messiah that crumples on the spot now slows by ground friction (FATAL_KNEEL_DECEL). Smoke 133 added.
+
 Ver.1.02.00421.20261225_11-25-19
 - The aiming reticle, gauges, weapon names, enemy markers and the SWAP button now disappear the moment you are shot down.
 - They come back during the catapult launch with a start-up animation: the reticle assembles, the arcs and the shield/armor gauges fill up, lines grow out to the weapon names, and "-ENGAGE-" closes it. This is visual only; HP and control timing are unchanged.

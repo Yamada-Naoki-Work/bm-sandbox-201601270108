@@ -1009,7 +1009,8 @@ function getMechDragRate(m) {
   // 安定射撃モード: アンカーで地面に踏ん張る
   if (m.isGrounded && isBracedStance(m)) dragRate = MECH_PARAMS.STABLE_BURST_GROUND_DRAG;
   // 撃破後の残骸は抵抗を小さくし、とどめの攻撃で受けた勢いを爆発まで保つ
-  if (m.isDestroyed && !m.blow) dragRate = m.isGrounded ? WRECK_GROUND_DRAG : WRECK_AIR_DRAG;
+  // （崩れ落ちて床を擦っているあいだは、地面との摩擦で一定の強さで減速する）
+  if (m.isDestroyed && !m.blow) dragRate = m.isGrounded ? P.FATAL_KNEEL_DECEL / Math.max(0.5, Math.hypot(m.vel.x, m.vel.z)) : WRECK_AIR_DRAG;
   return dragRate;
 }
 
@@ -1052,7 +1053,8 @@ function integratePlayerMotion(dt, m = mech) {
     }
 
     let playerFrictionStateBonus = 1.0;
-    if (m.state === 'BRAKE' || m.catapultSkid || m.blow) playerFrictionStateBonus = 1.85;
+    if (m.isDestroyed) playerFrictionStateBonus = WRECK_SLIDE_FRICTION_BONUS;      // 床を擦る残骸
+    else if (m.state === 'BRAKE' || m.catapultSkid || m.blow) playerFrictionStateBonus = 1.85;
     else if (m.state === 'SLIDE') playerFrictionStateBonus = 1.38;
     else if (m.state === 'BOOST' || m.state === 'MELEE') playerFrictionStateBonus = 1.15;
 
@@ -1347,6 +1349,7 @@ function simulateMech(m, dt) {
   updateCoverSnap(dt, m);
   integratePlayerMotion(dt, m);
   updateMechBlow(dt, m);
+  updateWreckGroundFx(m);
   recoverInvalidPlayerState(m);
   applySmoothSwipe(dt, m);
   clampStableAim(m);

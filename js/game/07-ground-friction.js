@@ -766,11 +766,14 @@ function emitMechGroundFriction(actor, pos, vel, yaw, isGrounded, muFactor, stat
   const slipDirZ = horizSpeed > 0.2 ? vz / horizSpeed : -Math.cos(yaw);
 
   const footOffsets = [-0.36, 0.36].map((v) => v * getUnitCoreY(actor) / TORSO_CORE_Y);   // 足の開き（機体の大きさに合わせる）
+  // 撃破されて倒れた体は、足ではなく、床に触れている所から出す（05f の noteWreckTouch）
+  const touch = actor.isDestroyed && actor.wreckTouch && actor.wreckTouch.length ? actor.wreckTouch : null;
   for (let f = 0; f < 2; f++) {
     const side = footOffsets[f];
     const sideSign = side < 0 ? -1 : 1;
-    const fx = pos.x + rightX * side;
-    const fz = pos.z + rightZ * side;
+    const c = touch && touch[f % touch.length];
+    const fx = pos.x + (c ? c.x : rightX * side);
+    const fz = pos.z + (c ? c.z : rightZ * side);
     const fy = pos.y;
     const surf = getSurfaceInfoAt(fx, fy, fz);
 
