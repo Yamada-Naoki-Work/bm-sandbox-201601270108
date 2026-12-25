@@ -1,3 +1,7 @@
+Ver.1.02.00457.20261226_02-11-58
+- Locked-on enemy Messiahs now show the same shield and armor ring gauge as your own mech (percentages, hit flashing and low-armor warning included) instead of the two bars. Other enemies keep their bar.
+- HUD editor: new part "Enemy gauge".
+
 Ver.1.02.00456.20261226_02-05-22
 - Test switches in the settings drawer (temporary, for measuring on a real device):
   - "Normal maps: On/Off" (default Off, saved on the device; needs Map detail: High). On: wall, road, sidewalk and soil materials read a normal map and compute sun and sky light per pixel instead of per vertex with relief baked into the texture. Works in City, Tokyo and Kawasaki; collision is unchanged.

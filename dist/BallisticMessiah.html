@@ -3742,7 +3742,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00456.20261226_02-05-22</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00457.20261226_02-11-58</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4241,6 +4241,7 @@ const BM_TEXTS = {
     'hudedit.p_compass': 'コンパス',
     'hudedit.p_cover': 'カバー射撃の文字',
     'hudedit.p_engage': '再出撃の表示',
+    'hudedit.p_foe_gauge': '敵のゲージ',
     'hudedit.p_foe_name': '敵の名前',
     'hudedit.p_foe_wname': '敵の武器の名前',
     'hudedit.p_gauge': '自機ゲージ',
@@ -5224,6 +5225,7 @@ const BM_TEXTS = {
     'hudedit.p_compass': 'Compass',
     'hudedit.p_cover': 'Cover shot text',
     'hudedit.p_engage': 'Respawn count',
+    'hudedit.p_foe_gauge': 'Enemy gauge',
     'hudedit.p_foe_name': 'Enemy name',
     'hudedit.p_foe_wname': 'Enemy weapon names',
     'hudedit.p_gauge': 'Mech gauge',
@@ -5839,7 +5841,7 @@ const BM_TEXT_SECTIONS = [
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.melee_guard', 'fb.melee_repelled', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
-  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.layer', 'hudedit.layer_bottom', 'hudedit.layer_down', 'hudedit.layer_up', 'hudedit.layer_top', 'hudedit.swap_hand', 'hudedit.swap_on', 'hudedit.swap_fix_right', 'hudedit.swap_fix_left', 'hudedit.swap_none', 'hudedit.pan_reset', 'hudedit.pan_hint', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_oor', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_cover', 'hudedit.p_vault', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.w_left', 'hudedit.w_right', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
+  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.layer', 'hudedit.layer_bottom', 'hudedit.layer_down', 'hudedit.layer_up', 'hudedit.layer_top', 'hudedit.swap_hand', 'hudedit.swap_on', 'hudedit.swap_fix_right', 'hudedit.swap_fix_left', 'hudedit.swap_none', 'hudedit.pan_reset', 'hudedit.pan_hint', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_oor', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_foe_gauge', 'hudedit.p_cover', 'hudedit.p_vault', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.w_left', 'hudedit.w_right', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
 // 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）
@@ -6644,6 +6646,7 @@ const HUD_LAYOUT_BASE = {
     wname: { x: 13, y: 59, s: 1.1, z: 23 },
     foe_name: { x: -81, y: -23 },
     foe_wname: { y: 22 },
+    foe_gauge: { y: 14, s: 0.95 },
     mcue: { s: 1.05, a: 0.35, z: -1 }
   },
   landscape: {}
@@ -6665,6 +6668,7 @@ const HUD_PARTS = [
   // ロックオンした相手のまわりに出るもの（x は相手から見て外向き）と、カバー中の文字。どれもふだんから上限の濃さ
   { key: 'foe_name', a: 0.8, els: [] },   // 敵メサイア名称情報（15-overlay2d.js の drawEnemyMessiahInfo）
   { key: 'foe_wname', a: 0.8, els: [] },  // 相手の武器の名前（15e-weapon-labels.js）
+  { key: 'foe_gauge', a: 0.4, els: [] },  // 敵メサイアのシールドとアーマーの円環（15j-foe-gauge.js）。濃さの決まりは自機のゲージと同じ。x は画面の右が正
   { key: 'cover', a: 0.8, els: [] },      // SHOOT FROM COVER の文字（15-overlay2d.js の drawCoverShotHud）。輪郭は遮蔽物の形そのものなので動かない
   { key: 'vault', a: 0.8, els: [] },      // カバー中の、乗り越えられる向きの矢印（15i-vault-guide.js）
   { key: 'mcue', a: 0.4, els: ['meleeCue'], mirror: true },   // 近接攻撃の合図（15f-melee-cue.js）。TAP のときは常に上限の濃さ
@@ -6680,7 +6684,7 @@ const HUD_PARTS = [
 ];
 // もとの重ね順（奥から手前。css の z-index と描く順のとおり）
 const HUD_ORDER = ['gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'oor', 'boost', 'locktag', 'compass', 'wname', 'cover', 'foe_name',
-  'comms', 'toast', 'badge', 'engage', 'killer', 'swap', 'buttons', 'timer', 'mcue', 'foe_wname', 'vault'];      // 足すときは最後に（番号が保存されるので、途中に入れるとずれる）
+  'comms', 'toast', 'badge', 'engage', 'killer', 'swap', 'buttons', 'timer', 'mcue', 'foe_wname', 'vault', 'foe_gauge'];      // 足すときは最後に（番号が保存されるので、途中に入れるとずれる）
 const HUD_LAYER_Z = 9;            // 並べた部品の z-index の始まり（敵の枠などを描く #overlay2d の 8 より手前、SWAP の円の 38 より奥）
 const HUD_Z_MAX = 1000;
 const HUD_PART_BY_KEY = Object.fromEntries(HUD_PARTS.map((p) => [p.key, p]));
@@ -45786,7 +45790,10 @@ function drawOverlay2D() {
       ctx2d.restore();
     }
 
-    if (isLocked) {
+    if (isLocked && e.mech) {
+      // メサイアは、自機と同じ円環のゲージ（15j-foe-gauge.js）
+      if (!swapping) { const B = getWeaponLabelBody(e.mech, cssW, cssH); drawFoeGauge(ctx2d, e, sx, sy, boxR, B ? B.body : 0, cssW, cssH); }
+    } else if (isLocked) {
       const barW = 46;
       const barH = 5;
       const hpRatio = Math.max(0, e.hp / e.maxHp);
@@ -45794,14 +45801,6 @@ function drawOverlay2D() {
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
       ctx2d.fillStyle = bmCss('red-500');
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
-      // メサイアはその上にシールド（色は残量で青→赤）
-      if (e.mech && e.mech.shieldMax > 0) {
-        const sr = THREE.MathUtils.clamp(e.mech.shield / e.mech.shieldMax, 0, 1);
-        ctx2d.fillStyle = bmRgba('slate-900', 0.85);
-        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW, 3);
-        ctx2d.fillStyle = '#' + getShieldColor(sr).getHexString();
-        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW * sr, 3);
-      }
     }
 
     ctx2d.fillStyle = bmCss('slate-200');
@@ -47913,6 +47912,105 @@ function drawVaultArrow(ctx, way, mx, my, cssW, cssH, k) {
   const x0 = Math.min(lx, dx ? Math.min(x, x + dx * (2 * step + tall)) : x - wide), x1 = Math.max(lx + w, dx ? Math.max(x, x + dx * (2 * step + tall)) : x + wide);
   const y0 = dy < 0 ? ly : dy > 0 ? y : y - wide, y1 = dy < 0 ? y : ly + H;
   vaultGuide.boxes.push({ way, x: x0, y: y0, w: x1 - x0, h: y1 - y0, alpha: k });
+}
+
+// ============================================================================
+// 15j-foe-gauge.js
+// ロックオンした敵メサイアのゲージ: 自機のゲージ（13-hud-arcs.js・index.html の #mechGauge）と同じ見た目と動きを、キャンバスに描く
+//  - 外側の円＝シールド（色は残量で青→赤。減るほど小さくなる）、内側の輪＝アーマー（30% 未満で赤く明滅）、下に % と SHIELD・ARMOR、鍵形の線
+//  - 濃さ・減ったときの点滅・文字の配置も自機と同じ値を使う（自機の側を変えれば、こちらも変わる）
+//  - 敵メカ・ドローン（メサイア以外）は、これまでどおり横棒（15-overlay2d.js）
+// 位置・大きさ・濃さは 07b-hud-layout.js の foe_gauge（元の位置は相手の左上）
+// 主な定義: foeGauge, drawFoeGauge
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const FOE_GAUGE_OUT = 64;             // 相手の体の横の端から、円の中心まで（px）
+const FOE_GAUGE_BODY_MAX = 60;        // 体の幅の上限（近いときに離れすぎないように。px）
+const FOE_GAUGE_UP = 74;              // 相手の中心から上へ（px）
+const newFoeGaugeState = () => ({ prev: NaN, hold: 0, hit: 0, blink: 0 });
+// e: いま映している相手、shown: 表示中のシールドの割合（大きさは少し遅れて追いつく）、box: 描いた範囲（HUDエディタの枠・テスト）
+const foeGauge = { e: null, time: 0, shown: 1, shield: newFoeGaugeState(), armor: newFoeGaugeState(), box: { x: 0, y: 0, w: 0, h: 0 }, last: null };
+
+// 値の変化（13-hud-arcs.js の updateMechGaugePie と同じ規則）
+function stepFoeGauge(st, ratio, dt) {
+  const d = Number.isFinite(st.prev) ? ratio - st.prev : 0;
+  st.hold = d < -0.00005 ? ARMOR_HOLD_ON_DAMAGE : d > 0.00002 ? Math.max(st.hold, GAUGE_CHANGE_HOLD_DURATION) : Math.max(0, st.hold - dt);
+  st.hit = d < -0.00005 ? ARMOR_HOLD_ON_DAMAGE : Math.max(0, st.hit - dt);
+  st.prev = ratio;
+  st.blink = st.hit > 0 ? st.blink + dt : 0;
+  return st.hit > 0 && Math.floor(st.blink / RING_BLINK_INTERVAL) % 2 === 1 ? RING_BLINK_DARK : 1;
+}
+
+// e: 相手（mech を持つ敵）、sx, sy・boxR: ロックオンの◇の中心と大きさ、body: 相手の体の半分の幅（px）
+function drawFoeGauge(ctx, e, sx, sy, boxR, body, cssW, cssH) {
+  const G = foeGauge, m = e.mech, now = simTime, clamp = THREE.MathUtils.clamp;
+  let dt = clamp(now - G.time, 0, 0.1);
+  // 相手が替わった・しばらく映していなかった: 点滅させずに今の値から
+  if (G.e !== e || now - G.time > 0.3 || now < G.time) { G.e = e; G.shown = NaN; dt = 0; Object.assign(G.shield, newFoeGaugeState()); Object.assign(G.armor, newFoeGaugeState()); }
+  G.time = now;
+  const armor = clamp(e.hp / e.maxHp, 0, 1), shield = m.shieldMax > 0 ? clamp(m.shield / m.shieldMax, 0, 1) : 0;
+  const blinkS = stepFoeGauge(G.shield, shield, dt), blinkA = stepFoeGauge(G.armor, armor, dt);
+  G.shown = Number.isFinite(G.shown) ? G.shown + (shield - G.shown) * (1 - Math.exp(-SHIELD_SHRINK_RATE * dt)) : shield;
+  const P = getHudPart('foe_gauge'), S = P.s, R = SHIELD_RADIUS_MAX * S, pad = R + MECH_GAUGE_MARGIN;
+  const cx = clamp(sx - Math.min(body, FOE_GAUGE_BODY_MAX) - FOE_GAUGE_OUT + P.x, pad, cssW - pad), cy = clamp(sy - FOE_GAUGE_UP + P.y, pad, cssH - pad);
+  const changing = G.shield.hold > 0 || G.armor.hold > 0, alpha = changing ? HUD_ALPHA_MAX : P.a;
+  const low = armor < ARMOR_LOW_RATIO, colorS = '#' + getShieldColor(shield).getHexString(), colorA = bmCss(low ? 'red-500' : 'emerald-400');
+  ctx = hudLayerCtx('foe_gauge', ctx);
+  ctx.save();
+  ctx.globalAlpha = hudAlpha(alpha);
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
+  // 鍵形の線（◇の左の角から）
+  const pts = getMechGaugeLine(cx < sx ? sx - boxR : sx + boxR, sy, cx, cy, R);
+  if (pts) {
+    for (const [color, w] of [[bmCss('slate-950'), 3], [bmCss('sky-200'), 1]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = w;
+      ctx.beginPath(); pts.forEach((q, i) => (i ? ctx.lineTo(...q) : ctx.moveTo(...q))); ctx.stroke();
+    }
+    ctx.fillStyle = bmCss('sky-200'); ctx.beginPath(); ctx.arc(...pts[0], 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.translate(cx, cy);
+  ctx.scale(S, S);
+  // 円の縁
+  ctx.strokeStyle = bmRgba('slate-400', 0.5); ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(0, 0, SHIELD_RADIUS_MAX - 0.5, 0, Math.PI * 2); ctx.stroke();
+  // シールド: 縁から内側へ短く透明になる円
+  if (G.shown > 0.002) {
+    const gap = (SHIELD_RADIUS_MAX - ARMOR_RING_OUTER) * G.shown, r = ARMOR_RING_OUTER + gap, fade = Math.max(SHIELD_FADE_WIDTH_MIN, Math.min(SHIELD_FADE_WIDTH, gap));
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, colorS + '00'); g.addColorStop(1 - fade / r, colorS + '00'); g.addColorStop(1, colorS + 'ff');
+    ctx.save();
+    ctx.globalAlpha = hudAlpha(alpha * blinkS);
+    if (G.shield.hit > 0) applyHudGlow(ctx, colorS, 2);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  // アーマー: 上から時計回りの輪
+  if (armor > 0.002 && !(low && G.armor.hit <= 0 && simTime % 0.5 >= 0.25)) {
+    ctx.save();
+    ctx.globalAlpha = hudAlpha(alpha * blinkA);
+    if (G.armor.hit > 0) applyHudGlow(ctx, colorA, 2);
+    ctx.strokeStyle = colorA; ctx.lineWidth = ARMOR_RING_WIDTH;
+    ctx.beginPath(); ctx.arc(0, 0, ARMOR_RING_RADIUS, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * armor); ctx.stroke();
+    ctx.restore();
+  }
+  // 文字。円の中での配置は自機と同じ（HUDエディタで自機の文字を動かせば、こちらも動く）
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  const pct = (v) => `${Math.ceil(v * 100 - 1e-6)}%`, whiten = (c) => whitenCss('#' + new THREE.Color(c).getHexString(), PCT_WHITEN), rows = [['shield_pct', pct(shield), 10, 3.6, colorS], ['armor_pct', pct(armor), 10, 3.6, colorA], ['shield_label', tx('hud.gauge_shield'), 7, 2.5, colorS], ['armor_label', tx('hud.gauge_armor'), 7, 2.5, colorA]];
+  let bottom = SHIELD_RADIUS_MAX;
+  for (const [key, text, size, dy, color] of rows) {
+    const q = getHudPart(key), [, x, y] = HUD_PART_BY_KEY[key].svg;
+    ctx.font = `900 ${size * q.s}px -apple-system, sans-serif`;
+    ctx.strokeStyle = bmCss('slate-950'); ctx.lineWidth = size > 8 ? 2.5 : 2;
+    ctx.strokeText(text, x + q.x, y + q.y + dy * q.s);
+    ctx.fillStyle = whiten(color);
+    ctx.fillText(text, x + q.x, y + q.y + dy * q.s);
+    bottom = Math.max(bottom, y + q.y + dy * q.s + 1);
+  }
+  ctx.restore();
+  Object.assign(G.box, { x: cx - R, y: cy - R, w: R * 2, h: R + bottom * S });
+  G.last = { shield, armor, alpha: hudAlpha(alpha), hit: G.shield.hit > 0 || G.armor.hit > 0, low, text: [pct(shield), pct(armor)], time: simTime };
 }
 
 // ============================================================================
@@ -51216,7 +51314,7 @@ const HUD_EDIT_BOX = {
   killer: [['killerInfo']]
 };
 const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品
-const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue'], ['vault'], ['oor']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
+const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname', 'foe_gauge'], ['cover'], ['mcue'], ['vault'], ['oor']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
 const HUD_EDIT_WEAPON_PARTS = ['wname', 'foe_wname'];   // 武器の欄を出す部品
 const HUD_EDIT_TOUCH_MIN = 44;
 const HUD_EDIT_HOLD_MS = 350;        // 2本指の長押しとみなす時間
@@ -51298,6 +51396,7 @@ function scrollHudEditChip(host, b) {
 // ---------------------------------------------------------------- 相手とカバーの見本
 // ロックオンした相手が照準の位置にいるつもりの、画面上の位置と大きさ（相手はこちらを向いているので、左右の武器は逆に見える）
 function getHudEditFoeBody(w, h) { return { mx: w * layoutState.currentReticleFracX, my: h * 0.5, body: 24, face: -1 }; }
+const HUD_EDIT_FOE = { hp: 1, maxHp: 1, mech: { shield: 1, shieldMax: 1 } };      // 敵のゲージの見本（満タン）
 function drawHudEditSamples(w, h) {
   if (isHudEditSample('foe_name')) {
     const { mx, my } = getHudEditFoeBody(w, h);
@@ -51306,6 +51405,7 @@ function drawHudEditSamples(w, h) {
     drawLockDiamond(ctx2d, mx, my, 13, false);
     ctx2d.restore();
     drawEnemyMessiahInfo(ctx2d, { profile: { pilot: 'ACTOR', mech: 'MESSIAH', emblem: pilotProfile ? pilotProfile.emblem : 0 } }, mx, my, 13, w);
+    drawFoeGauge(ctx2d, HUD_EDIT_FOE, mx, my, 13, 24, w, h);
   }
   if (isHudEditSample('vault')) drawVaultGuide(ctx2d, w, h, ['up', 'down', 'left', 'right']);
   if (isHudEditSample('cover')) {
@@ -51462,6 +51562,7 @@ function measureHudBoxes(w) {
     }
     if (p.key === 'wname' || p.key === 'foe_wname') { E.boxes.push(...getWeaponLabelBoxes(p.key)); continue; }
     if (p.key === 'foe_name') { const { dir, ...r } = foeInfoBox; E.boxes.push({ key: p.key, sx: dir, sy: 1, ...r }); continue; }
+    if (p.key === 'foe_gauge') { E.boxes.push({ key: p.key, sx: 1, sy: 1, ...foeGauge.box }); continue; }
     if (p.key === 'vault') { E.boxes.push(...vaultGuide.boxes.map(({ x, y, w: bw, h: bh }) => ({ key: p.key, sx: 1, sy: 1, x, y, w: bw, h: bh }))); continue; }
     if (p.key === 'cover') { E.boxes.push({ key: p.key, sx: 1, sy: 1, ...coverShotBox }); continue; }
     HUD_EDIT_BOX[p.key].forEach((ids, n) => {
@@ -52739,6 +52840,7 @@ const GAME_PARTS = [
   'js/game/15g-swap-menu.js',
   'js/game/15h-hud-boot.js',
   'js/game/15i-vault-guide.js',
+  'js/game/15j-foe-gauge.js',
   'js/game/16-app-ui.js',
   'js/game/16j-idol-calls.js',
   'js/game/16p-comms-glow.js',

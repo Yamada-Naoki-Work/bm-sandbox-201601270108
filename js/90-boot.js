@@ -74,6 +74,7 @@ const GAME_PARTS = [
   'js/game/15g-swap-menu.js',
   'js/game/15h-hud-boot.js',
   'js/game/15i-vault-guide.js',
+  'js/game/15j-foe-gauge.js',
   'js/game/16-app-ui.js',
   'js/game/16j-idol-calls.js',
   'js/game/16p-comms-glow.js',

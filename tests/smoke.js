@@ -6512,7 +6512,7 @@ const L = r.lock;
       for (const k of HUD_ORDER) for (const op of ['top', 'bottom']) {
         selectHudPart(k); __step(1); moveHudLayer(op); __step(1);
         if (!hudLayers.on) continue;      // 元の並びに戻った（いちばん奥の部品を、いちばん奥へ）
-        const zs = HUD_ORDER.filter((q) => q === k || !['foe_name', 'foe_wname', 'cover', 'vault'].includes(q)).map((q) => [q, +getComputedStyle(el(q)).zIndex, trapped(el(q))]);
+        const zs = HUD_ORDER.filter((q) => q === k || !['foe_name', 'foe_wname', 'cover', 'vault', 'foe_gauge'].includes(q)).map((q) => [q, +getComputedStyle(el(q)).zIndex, trapped(el(q))]);
         const mine = zs.find((q) => q[0] === k)[1];
         if (getHudOrder()[op === 'top' ? HUD_ORDER.length - 1 : 0] !== k || zs.some((q) => q[2] || (q[0] !== k && (op === 'top' ? q[1] >= mine : q[1] <= mine)))) out.bad.push(k + op);
       }
@@ -6521,7 +6521,7 @@ const L = r.lock;
       // 試合中もそのまま効き、保存と読み直しで残る。古い保存（z・h が無い）も読める
       moveHudLayer('top'); selectHudPart('gauge'); $('hudEditSwapHandBtn').click();
       out.save = JSON.stringify(parseHudOverrides(JSON.parse(localStorage.getItem('bm.hudLayout.v1')))) === JSON.stringify(hudLayout.over);
-      out.old = JSON.stringify(parseHudOverrides({ portrait: { swap: { x: 1, y: 2, s: 1, a: 0.5 } } }).portrait.swap); out.exp = /comms: \{ z: 23 \}/.test(buildHudLayoutExport()) && /gauge: \{ h: 1 \}/.test(buildHudLayoutExport());
+      out.old = JSON.stringify(parseHudOverrides({ portrait: { swap: { x: 1, y: 2, s: 1, a: 0.5 } } }).portrait.swap); out.exp = /comms: \{ z: 24 \}/.test(buildHudLayoutExport()) && /gauge: \{ h: 1 \}/.test(buildHudLayoutExport());
       // 左右の固定: 左手にしても自機ゲージは動かない。固定しない近接の合図は動く。入れ替わらない部品ではボタンが押せない
       const side = (k) => { for (let i = 0; i < 60; i++) { mechGaugeView.time -= 50; __step(1); } return box(k).x; };
       const hand = (h) => { lastHandedSide = h; resizeViewport(); __step(1); };
@@ -6529,7 +6529,7 @@ const L = r.lock;
       $('hudEditSwapHandBtn').click(); const g2 = side('gauge'); $('hudEditSwapHandBtn').click(); hand('RIGHT'); const g3 = side('gauge');
       out.hand = [Math.abs(g1 - g0) < 2, m1 < m0 - 50, g2 > g0 + 50, Math.abs(g3 - g2) < 2].join();
       selectHudPart('toast'); out.none = $('hudEditSwapHandBtn').disabled;
-      closeHudEditor(); __step(5); drawOverlay2D(); out.play = document.body.classList.contains('hud-layers') && !hudLayers.cv.compass.el.hidden && +getComputedStyle(commsHud).zIndex === 31 && viewportEl.style.translate === '';
+      closeHudEditor(); __step(5); drawOverlay2D(); out.play = document.body.classList.contains('hud-layers') && !hudLayers.cv.compass.el.hidden && +getComputedStyle(commsHud).zIndex === 32 && viewportEl.style.translate === '';
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200);
@@ -6769,6 +6769,32 @@ const L = r.lock;
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     check('HUD の標準の配置: 保存が無くても効き、武器の名前とリロードの棒が画面に収まる。HUDエディタでは「変えていない」扱い。ページ例外なし', !r.err && r.bad.length === 0 && r.over === '{"portrait":{},"landscape":{}}' && r.after === r.over && r.names === 2 && r.bars === 2 && r.inside && r.layers && r.reset && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 144. ロックオンした敵メサイアのゲージ（15j-foe-gauge.js）: 自機と同じ円環 ---
+  if (want('144')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true, hudBase: true });
+    const r = await page.evaluate(() => {
+      const out = {}, G = foeGauge; renderer.render = () => {}; startMode('DUEL', { seed: 5 }); enemyAttackEnabled = false; autoFire = false; __step(200);
+      const e = enemies.find((q) => q.mech), see = () => ({ ...G.last, now: G.last.time === simTime });
+      e.netControlled = true; mech.yaw = 0; e.mech.vel.set(0, 0, 0); e.mech.pos.set(mech.pos.x + 2, mech.pos.y, mech.pos.z - 20);
+      e.hp = e.maxHp; e.mech.shield = e.mech.shieldMax; lockSystem.lockedTarget = null; __step(30); G.last = null; __step(2); out.none = G.last === null;
+      lockSystem.lockedTarget = e; __step(5); drawOverlay2D(); out.full = see();
+      const n = foeInfoBox, b = G.box, V = getViewportSize(); out.apart = b.x + b.w <= n.x || n.x + n.w <= b.x || b.y + b.h <= n.y || n.y + n.h <= b.y; out.inside = b.x >= 0 && b.y >= 0 && b.x + b.w <= V.w;
+      e.mech.shieldDelay = 9; e.mech.shield = e.mech.shieldMax * 0.4; e.hp = e.maxHp * 0.25; __step(1); drawOverlay2D(); out.hurt = see();
+      e.mech.shieldDelay = 9; __step(60); drawOverlay2D(); out.calm = see();
+      const bars = (u) => { const o = ctx2d.fillRect; let c = 0; ctx2d.fillRect = function (x, y, w, h) { if (h === 5) c++; return o.call(this, x, y, w, h); }; lockSystem.lockedTarget = u; drawOverlay2D(); ctx2d.fillRect = o; return c; };
+      out.mechBars = bars(e);
+      const u = createDroneUnit({ x: mech.pos.x + 2, z: mech.pos.z - 20, alt: 6 }, 90); enemies.push(u); u.pos.set(mech.pos.x + 2, mech.pos.y + 4, mech.pos.z - 20); G.last = null;
+      out.otherBars = bars(u); out.otherRing = G.last !== null; enemies.pop(); scene.remove(u.rig.root); lockSystem.lockedTarget = null;
+      openHudEditor(); selectHudPart('foe_gauge'); __step(1); const c = hudEditor.boxes.find((q) => q.key === 'foe_gauge'); out.edit = !!c && c.w > 40;
+      setHudPart('foe_gauge', { x: 20, y: 14, s: 0.95 }); __step(1); const d = hudEditor.boxes.find((q) => q.key === 'foe_gauge'); out.moved = d && c && Math.round(d.x - c.x); closeHudEditor();
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('敵のゲージ: ロックオンしたメサイアに、シールドとアーマーの円環と % が出る。名前と重ならず画面に収まる。ロックオン前は出ない', !r.err && r.none && r.full.now && r.full.text.join() === '100%,100%' && r.full.alpha === 0.4 && !r.full.hit && r.apart && r.inside, r);
+    check('敵のゲージ: 減ると 0.8 の濃さで点滅し、しばらくするとふだんの濃さに戻る。アーマーが 30% 未満で警告の色', !r.err && r.hurt.hit && r.hurt.alpha === 0.8 && r.hurt.low && r.hurt.text.join() === '40%,25%' && !r.calm.hit && r.calm.alpha === 0.4, r);
+    check('敵のゲージ: メサイアには横棒を出さず、メサイア以外の敵は横棒のまま。HUDエディタで選んで動かせる。ページ例外なし', !r.err && r.mechBars === 0 && r.otherBars === 2 && !r.otherRing && r.edit && r.moved === 20 && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

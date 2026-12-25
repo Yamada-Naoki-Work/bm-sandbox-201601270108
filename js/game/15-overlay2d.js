@@ -994,7 +994,10 @@ function drawOverlay2D() {
       ctx2d.restore();
     }
 
-    if (isLocked) {
+    if (isLocked && e.mech) {
+      // メサイアは、自機と同じ円環のゲージ（15j-foe-gauge.js）
+      if (!swapping) { const B = getWeaponLabelBody(e.mech, cssW, cssH); drawFoeGauge(ctx2d, e, sx, sy, boxR, B ? B.body : 0, cssW, cssH); }
+    } else if (isLocked) {
       const barW = 46;
       const barH = 5;
       const hpRatio = Math.max(0, e.hp / e.maxHp);
@@ -1002,14 +1005,6 @@ function drawOverlay2D() {
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW, barH);
       ctx2d.fillStyle = bmCss('red-500');
       ctx2d.fillRect(sx - barW / 2, sy - boxR - 14, barW * hpRatio, barH);
-      // メサイアはその上にシールド（色は残量で青→赤）
-      if (e.mech && e.mech.shieldMax > 0) {
-        const sr = THREE.MathUtils.clamp(e.mech.shield / e.mech.shieldMax, 0, 1);
-        ctx2d.fillStyle = bmRgba('slate-900', 0.85);
-        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW, 3);
-        ctx2d.fillStyle = '#' + getShieldColor(sr).getHexString();
-        ctx2d.fillRect(sx - barW / 2, sy - boxR - 18, barW * sr, 3);
-      }
     }
 
     ctx2d.fillStyle = bmCss('slate-200');

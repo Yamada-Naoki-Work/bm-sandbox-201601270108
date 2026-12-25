@@ -1112,6 +1112,7 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_wname | 武器の名前 | Weapon names |
 | hudedit.p_foe_name | 敵の名前 | Enemy name |
 | hudedit.p_foe_wname | 敵の武器の名前 | Enemy weapon names |
+| hudedit.p_foe_gauge | 敵のゲージ | Enemy gauge |
 | hudedit.p_cover | カバー射撃の文字 | Cover shot text |
 | hudedit.p_vault | 乗り越えの矢印 | Vault arrows |
 | hudedit.p_mcue | 近接の合図 | Melee cue |

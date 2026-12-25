@@ -45,7 +45,7 @@ const HUD_EDIT_BOX = {
   killer: [['killerInfo']]
 };
 const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品
-const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue'], ['vault'], ['oor']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
+const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname', 'foe_gauge'], ['cover'], ['mcue'], ['vault'], ['oor']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
 const HUD_EDIT_WEAPON_PARTS = ['wname', 'foe_wname'];   // 武器の欄を出す部品
 const HUD_EDIT_TOUCH_MIN = 44;
 const HUD_EDIT_HOLD_MS = 350;        // 2本指の長押しとみなす時間
@@ -127,6 +127,7 @@ function scrollHudEditChip(host, b) {
 // ---------------------------------------------------------------- 相手とカバーの見本
 // ロックオンした相手が照準の位置にいるつもりの、画面上の位置と大きさ（相手はこちらを向いているので、左右の武器は逆に見える）
 function getHudEditFoeBody(w, h) { return { mx: w * layoutState.currentReticleFracX, my: h * 0.5, body: 24, face: -1 }; }
+const HUD_EDIT_FOE = { hp: 1, maxHp: 1, mech: { shield: 1, shieldMax: 1 } };      // 敵のゲージの見本（満タン）
 function drawHudEditSamples(w, h) {
   if (isHudEditSample('foe_name')) {
     const { mx, my } = getHudEditFoeBody(w, h);
@@ -135,6 +136,7 @@ function drawHudEditSamples(w, h) {
     drawLockDiamond(ctx2d, mx, my, 13, false);
     ctx2d.restore();
     drawEnemyMessiahInfo(ctx2d, { profile: { pilot: 'ACTOR', mech: 'MESSIAH', emblem: pilotProfile ? pilotProfile.emblem : 0 } }, mx, my, 13, w);
+    drawFoeGauge(ctx2d, HUD_EDIT_FOE, mx, my, 13, 24, w, h);
   }
   if (isHudEditSample('vault')) drawVaultGuide(ctx2d, w, h, ['up', 'down', 'left', 'right']);
   if (isHudEditSample('cover')) {
@@ -291,6 +293,7 @@ function measureHudBoxes(w) {
     }
     if (p.key === 'wname' || p.key === 'foe_wname') { E.boxes.push(...getWeaponLabelBoxes(p.key)); continue; }
     if (p.key === 'foe_name') { const { dir, ...r } = foeInfoBox; E.boxes.push({ key: p.key, sx: dir, sy: 1, ...r }); continue; }
+    if (p.key === 'foe_gauge') { E.boxes.push({ key: p.key, sx: 1, sy: 1, ...foeGauge.box }); continue; }
     if (p.key === 'vault') { E.boxes.push(...vaultGuide.boxes.map(({ x, y, w: bw, h: bh }) => ({ key: p.key, sx: 1, sy: 1, x, y, w: bw, h: bh }))); continue; }
     if (p.key === 'cover') { E.boxes.push({ key: p.key, sx: 1, sy: 1, ...coverShotBox }); continue; }
     HUD_EDIT_BOX[p.key].forEach((ids, n) => {

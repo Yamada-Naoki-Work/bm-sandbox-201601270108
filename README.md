@@ -120,6 +120,7 @@ js/game/15f-melee-cue.js     近接攻撃の合図（親指の近くの丸。TAP
 js/game/15g-swap-menu.js     武器換装メニューの見た目（機体を中央へ寄せ、武器から線を引いた名前を並べる）
 js/game/15h-hud-boot.js      出撃・再出撃のときに、照準・ゲージ・武器の HUD を順番に立ち上げる演出
 js/game/15i-vault-guide.js   カバー中に、乗り越えられる向きを矢印と入力の名前で示す
+js/game/15j-foe-gauge.js     ロックオンした敵メサイアの、自機と同じシールド・アーマーの円環
 js/game/15b-net-match.js    対人VS の試合中の同期（ホスト権威・コマンド/向き/スナップショット・補間と補正）
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/16b-model-viewer.js モデル・モーションビューワー（開発者向け。フリーカメラ・コマ送り・ポーズ・名前のコピー）
