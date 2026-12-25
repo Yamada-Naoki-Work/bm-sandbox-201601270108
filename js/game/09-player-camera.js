@@ -290,6 +290,7 @@ function computeCameraFrame(yaw, pitch, shoulder) {
 // ---- 近接の間合いでの、ロックオンのカメラの回り方（酔い対策）
 // 斬り込みですれ違う・避けられると、相手の方向が一瞬で大きく変わる。そのまま追うと画面が振り回されるので、
 // 近接攻撃のあいだ（自分・相手）と、相手がすぐ近くにいるあいだは、回る速さに上限を付け、動き出しと止まりをなめらかにする。
+// そのあいだも相手を画面から外さないことを優先し、外れそうな分だけカメラを後ろと横へ動かす（下の applyLockDolly）。
 // 追尾は切らない。向き直り終わるまで上限を保ち（途中で急に速くならない）、相手がほぼ真後ろにいるあいだは、回る向きを変えない
 const LOCK_CALM_DIST = 7;            // 相手がこれより近ければ抑える（m）
 const LOCK_CALM_HOLD = 0.4;          // 条件が外れてからも抑えておく時間（秒）
@@ -297,7 +298,45 @@ const LOCK_CALM_SETTLED = 0.2;       // 向きの残りがこれより小さく�
 const LOCK_CALM_KEEP_SIDE = 2.0;     // 向きの残りがこれより大きいあいだは、回る向きを変えない（rad）
 const LOCK_CALM_VIEW = 0.2;          // 視線が機体の正面から相手の方へずれてよい角度（rad）
 const lockCalm = { t: 0, k: 0, v: 0, side: 0 };      // t: 残り時間、k: 効き具合（0〜1）、v: 回る速さ（rad/秒）、side: 回っている向き
-function resetLockCalm() { lockCalm.t = lockCalm.k = lockCalm.v = lockCalm.side = 0; }
+function resetLockCalm() { lockCalm.t = lockCalm.k = lockCalm.v = lockCalm.side = 0; lockDolly.d = lockDolly.dv = lockDolly.x = lockDolly.xv = 0; }
+// ---- 近接の間合いで、相手を画面に収めるためのカメラの平行移動（ドリーとトラック）
+// 回る速さには上限があるので、すれ違い・回避・背後への回り込みでは向きが間に合わない。その間は、視線の向きを保ったまま
+// 後ろ（d）と横（x）へ動いて、機体と相手の両方を画面の内側に入れる（縦画面は横が狭いので、下がるだけでは足りない）。
+// 動くのは速く、戻すのはゆっくり。引ける上限で両方が入らないときは、相手を優先する
+const LOCK_DOLLY_FRAME = 0.55;        // 相手と機体を収める範囲（画面の中心から端までの割合）
+const LOCK_DOLLY_NEAR = 5;           // 相手とカメラの奥行きの最小（m）。相手がカメラに張り付かないように
+const LOCK_DOLLY_OUT = 30;           // 動くとき・戻すときの、ばねの速さ（1/秒）
+const LOCK_DOLLY_BACK = 4.5;
+const lockDolly = { d: 0, dv: 0, x: 0, xv: 0 };    // d: 引いている距離（m）、x: 右への移動（m）、dv・xv: その速さ
+const _ldR = new THREE.Vector3(), _ldU = new THREE.Vector3(), _ldT = new THREE.Vector3();
+// camPos: 動かすカメラの位置（書き換える）、dir: いまの視線、core: 相手の中心（いなければ null）
+function applyLockDolly(camPos, dir, core, w, h, dt) {
+  const L = lockDolly, clamp = THREE.MathUtils.clamp;
+  _ldR.set(-dir.z, 0, dir.x).normalize();
+  let d = 0, x = 0, hurry = false;      // hurry: いまの位置では、どちらかが枠の外（戻る向きでも速く動く）
+  if (core && lockCalm.k > 0) {
+    _ldU.crossVectors(_ldR, dir);
+    const tv = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), th = tv * w / h, shift = 2 * layoutState.currentReticleFracX - 1;      // shift: 横画面で視線の中心が左右にずれている分
+    const a = th * Math.max(0.1, LOCK_DOLLY_FRAME - shift), b = th * Math.min(-0.1, -LOCK_DOLLY_FRAME - shift);      // 奥行き 1m あたりの、右端と左端
+    _ldT.subVectors(core, camPos);
+    const ex = _ldT.dot(_ldR), ey = _ldT.dot(_ldU), ez = _ldT.dot(dir);
+    _ldT.set(mech.pos.x - camPos.x, mech.pos.y + MESSIAH_CORE_Y - camPos.y, mech.pos.z - camPos.z);
+    const mx = _ldT.dot(_ldR), mz = _ldT.dot(dir);
+    d = clamp(Math.max(LOCK_DOLLY_NEAR - ez, Math.abs(ey) / (tv * LOCK_DOLLY_FRAME) - ez, (ex - mx - a * ez + b * mz) / (a - b), (mx - ex - a * mz + b * ez) / (a - b)), 0, MECH_PARAMS.MELEE_CAM_DOLLY);
+    const D = Math.max(d, L.d), me = Math.max(1, mz + D), en = Math.max(1, ez + D);      // 戻る途中で余っている距離も使う
+    x = clamp(clamp(0, mx - a * me, mx - b * me), ex - a * en, ex - b * en) * lockCalm.k;
+    hurry = L.x < Math.max(ex - a * en, mx - a * me) - 0.1 || L.x > Math.min(ex - b * en, mx - b * me) + 0.1;
+    d *= lockCalm.k;
+  }
+  const step = (p, v, want) => {
+    const rate = (p === 'x' && hurry) || Math.abs(want) > Math.abs(L[p]) || want * L[p] < 0 ? LOCK_DOLLY_OUT : LOCK_DOLLY_BACK;
+    L[v] += (rate * rate * (want - L[p]) - 2 * rate * L[v]) * dt;
+    L[p] += L[v] * dt;
+    if (want === 0 && Math.abs(L[p]) < 0.01 && Math.abs(L[v]) < 0.1) L[p] = L[v] = 0;
+  };
+  step('d', 'dv', d); step('x', 'xv', x);
+  camPos.addScaledVector(dir, -L.d).addScaledVector(_ldR, L.x);
+}
 // yawDiff: 向きの残り（−π〜π）。この刻みに回す角度を返す（step: 抑えないときの角度）
 function calmLockTurn(target, dist, yawDiff, step, dt) {
   const L = lockCalm, close = dist < LOCK_CALM_DIST || Boolean(mech.melee && !mech.melee.mirror) || Boolean(target.mech && target.mech.melee && dist < 25);

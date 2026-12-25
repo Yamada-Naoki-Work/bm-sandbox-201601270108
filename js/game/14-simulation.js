@@ -1237,6 +1237,8 @@ function updateChaseCamera(dt) {
     .add(lateralWorldLag)
     .addScaledVector(freeViewDir, -appliedLagZ)
     .add(springCam.unlockOffset);
+  // 近接の間合いで相手が画面から外れそうなら、後ろと横へ動かす（09-player-camera.js）
+  applyLockDolly(camPos, springCam.wasOrbitLocked ? springCam.smoothedViewDir : freeViewDir, isOrbitLocked ? getEnemyCoreCenter(lockSystem.lockedTarget) : null, vpNow.w, vpNow.h, dt);
   let camGroundMinY = Math.max(
     getFootprintGroundHeightAt(camPos.x, camPos.z, 0.55) + 0.85,
     getGroundHeightAt((camPos.x + mech.pos.x) * 0.5, (camPos.z + mech.pos.z) * 0.5) + 0.55

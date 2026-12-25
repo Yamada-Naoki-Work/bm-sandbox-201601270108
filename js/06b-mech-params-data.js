@@ -63,6 +63,7 @@ const MECH_PARAMS = {
   VAULT_HOP_SPEED: 2.5,
   MELEE_CAM_TURN: 150,
   MELEE_CAM_PITCH: 40,
+  MELEE_CAM_DOLLY: 16,
   CAM_JUMP_TIME_V: 0.25,
   CAM_JUMP_TIME_H: 0.12,
   CAM_JUMP_MAX: 1.5,
@@ -187,7 +188,8 @@ const MECH_PARAM_GROUPS = [
   ] },
   { title: 'カメラ（近接攻撃）', items: [
     { key: 'MELEE_CAM_TURN', label: '左右に回る速さの上限（度/秒）' },
-    { key: 'MELEE_CAM_PITCH', label: '上下に回る速さの上限（度/秒）' }
+    { key: 'MELEE_CAM_PITCH', label: '上下に回る速さの上限（度/秒）' },
+    { key: 'MELEE_CAM_DOLLY', label: '相手を画面に収めるために後ろへ引く距離の上限（m）' }
   ] },
   { title: 'カメラ（段差・押し戻しの吸収）', items: [
     { key: 'CAM_JUMP_TIME_V', label: '上下の飛びを吸収する時間（秒）' },

@@ -5746,21 +5746,24 @@ const L = r.lock;
       const run = (d, during, melee = true, n = 150) => {
         mech.equippedArms.LEFT = 'BL';
         for (const m of [mech, e.mech]) { m.vault = m.coverSnap = m.melee = m.blow = null; m.shield = 1e6; m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.isGrounded = true; m.state = 'IDLE'; m.pitch = 0; }
-        e.hp = e.maxHp = 1e6; mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 70 - d); mech.yaw = 0; e.mech.yaw = Math.PI; resetLockState(e); Object.assign(mech.lock.left, createArmLockState()); __step(40);
+        e.hp = e.maxHp = 1e6; mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 70 - d); mech.yaw = 0; e.mech.yaw = Math.PI; resetLockState(e); resetLockCalm(); Object.assign(mech.lock.left, createArmLockState()); __step(40);
         if (melee) queueMechCommand(mech, { type: 'TAP' });
-        const f = new THREE.Vector3(), g = camera.getWorldDirection(new THREE.Vector3()), q = { max: 0, pitch: 0, total: 0 };
-        for (let i = 0; i < n; i++) { during(i, e.mech); __step(1); camera.getWorldDirection(f); const a = Math.abs(wrapAngle(Math.atan2(-f.x, -f.z) - Math.atan2(-g.x, -g.z))) * D; q.total += a; q.max = Math.max(q.max, a * 60); q.pitch = Math.max(q.pitch, Math.abs(Math.asin(f.y) - Math.asin(g.y)) * D * 60); g.copy(f); }
+        const sp = new THREE.Vector3(), out = (p) => { sp.copy(p).project(camera); return sp.z > 1 || Math.abs(sp.x) > 1 || Math.abs(sp.y) > 1 ? 1 : 0; };
+        const f = new THREE.Vector3(), g = camera.getWorldDirection(new THREE.Vector3()), q = { max: 0, pitch: 0, total: 0, lost: 0, dolly: 0 };
+        for (let i = 0; i < n; i++) { during(i, e.mech); __step(1); camera.updateMatrixWorld(); q.lost += out(getEnemyCoreCenter(e)); q.dolly = Math.max(q.dolly, lockDolly.d); camera.getWorldDirection(f); const a = Math.abs(wrapAngle(Math.atan2(-f.x, -f.z) - Math.atan2(-g.x, -g.z))) * D; q.total += a; q.max = Math.max(q.max, a * 60); q.pitch = Math.max(q.pitch, Math.abs(Math.asin(f.y) - Math.asin(g.y)) * D * 60); g.copy(f); }
         const t = e.mech.pos; q.left = Math.round(Math.abs(wrapAngle(Math.atan2(-(t.x - mech.pos.x), -(t.z - mech.pos.z)) - mech.yaw)) * D); q.lock = lockSystem.lockedTarget === e;
         for (const k of ['max', 'pitch', 'total']) q[k] = Math.round(q[k]); return q;
       };
       const flick = (dx) => ({ type: 'FLICK', dx, dy: 0 });
       return { pass: run(18, (i, m) => { if (i === 8) queueMechCommand(m, { type: 'TAP' }); }), dodge: run(18, (i, m) => { if (i === 14) queueMechCommand(m, flick(90)); }),
         behind: run(6, (i, m) => { if (i === 5) { m.pos.set(60.5, 0, 80); m.vel.set(0, 0, 0); } }, false),                    // 一瞬で真後ろへ回られた
+        around: run(5, (i, m) => { const a = i / 18; m.pos.set(60 + 5 * Math.sin(a), 0, 70 - 5 * Math.cos(a)); }, false, 60),
         far: run(40, (i, m) => { m.pos.x = 60 + 20 * Math.sin(i / 12); }, false) };                                           // 離れた相手には今までどおり、ぴったり付いていく
     }).catch((x) => ({ err: String(x.stack || x) }));
     const calm = (q) => q.max <= 220 && q.pitch <= 60 && q.left <= 4 && q.lock;
     check('近接のカメラ: すれ違い・回避・背後への回り込みでも、毎秒220度より速く回らず、最後は相手に向き直る（ロックオンは続く）', !r.err && [r.pass, r.dodge, r.behind].every(calm) && r.pass.total < 270 && r.behind.total < 230, r);
-    check('近接のカメラ: 離れた相手には遅れずに付いていく', !r.err && r.far.left <= 3 && r.far.lock, r);
+    check('近接のカメラ: 縦画面でも、相手が画面から外れない（すれ違い・回避・まわりを回られる）。背後へ瞬時に回られても 0.2秒以内に画面へ入る', !r.err && r.pass.lost === 0 && r.dodge.lost === 0 && r.around.lost === 0 && r.behind.lost <= 12, r);
+    check('近接のカメラ: 離れた相手には遅れずに付いていき、カメラは引かない', !r.err && r.far.left <= 3 && r.far.lock && r.far.lost === 0 && r.far.dolly === 0, r);
     check('近接のカメラ: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
