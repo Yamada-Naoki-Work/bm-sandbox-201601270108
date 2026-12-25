@@ -5939,6 +5939,14 @@ const L = r.lock;
       out.plain = slash('rival', 'me', 'BL', null);
       // シールドが無ければ受け止められない
       reset(); enterStableBurstMode(mech); mech.shield = 0; out.empty = isMeleeGuarded(playerAsTarget, new THREE.Vector3(0, 0, 1)); mech.shield = 1; out.one = isMeleeGuarded(playerAsTarget, new THREE.Vector3(0, 0, 1));
+      // 弾で割れても専用の破裂: 正面の相手だけを、ダメージ無しで吹き飛ばす。全周のパルスは出ない。盾の無いときは今までのパルス
+      const burst = (gap, side, guard = true) => {
+        reset(gap); e.mech.pos.set(60 + (side ? gap : 0), 0, side ? 40 : 40 - gap); mech.yaw = 0; if (guard) { enterStableBurstMode(mech); __step(3); mech.stableBurst.phase = 'ANCHORED'; } mech.shield = 5;
+        const s0 = e.mech.shield, h0 = e.hp, p0 = e.mech.pos.clone(); damagePlayer(100, null, 0, new THREE.Vector3(0, 0, 1), null, 'bullet'); __step(1);
+        const q = { shield: mech.shield, blown: Boolean(e.mech.blow), pulse: mech.shieldFx.pulse >= 0, shards: Boolean(mech.shieldFx.guard && mech.shieldFx.guard.shards && mech.shieldFx.guard.shards.t >= 0), plate: Boolean(mech.shieldFx.ball.visible || (mech.shieldFx.guard && mech.shieldFx.guard.mesh.visible)) };
+        __step(60); q.far = +e.mech.pos.distanceTo(p0).toFixed(1); q.dmg = [s0 - e.mech.shield, h0 - e.hp].join(); q.gone = !(q.shards && mech.shieldFx.guard.shards.mesh.visible); return q;
+      };
+      out.burst = burst(6); out.away = burst(14); out.beside = burst(4, true); out.normal = burst(4, false, false);
       out.back = slash('rival', 'me', 'BL', 'ANCHORED', Math.PI);
       // 対人VS: モードに入る前の盾も相手の端末に届く
       reset(40); hold(e.mech); __step(1); const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)); netWriteMech(v, 0, e.mech, 500, 0); const s = netReadMech(v, 0); e.mech.guardHold = false; netApplyOpponentVisual(e.mech, s); out.net = [e.mech.guardHold, e.mech.stableBurst.phase, isShieldGuardUp(e.mech)]; e.mech.netMirror = false;
@@ -5947,6 +5955,7 @@ const L = r.lock;
     const ok = (q) => q.blown && !q.dBlown && q.shield === 0 && q.dmg === 0 && q.v >= 20 && q.far > 10 && q.moved < 0.5;
     check('盾の展開: 長押しが成立した刻みから、滑っていても正面の盾が開いて効き、固定まで途切れない。離す・フリックで閉じ、宙では開かない', !r.err && r.slide.join() === 'true,NONE,FRONT,true' && r.seen && !r.off && r.gap === undefined && r.anchored < 40 && r.stay && !r.flick && !r.air, r);
     check('近接ガード: 正面からの斬撃・杭は、シールドが割れる代わりにアーマー無傷で、相手を弾き飛ばす（打ち込み中・長押し直後・相手側でも）', !r.err && [r.bl, r.pb, r.early, r.mine].every(ok), r);
+    check('正面シールドの破裂: 弾で割れても、正面の近くの相手だけがダメージ無しで吹き飛ぶ。破片が散り、青いパルスは出ない。全周のシールドなら今までどおり', !r.err && r.burst.shield === 0 && r.burst.blown && r.burst.dmg === '0,0' && r.burst.far > 10 && r.burst.shards && !r.burst.pulse && !r.burst.plate && r.burst.gone && [r.away, r.beside].every((q) => !q.blown && q.dmg === '0,0' && q.shards) && r.normal.pulse && !r.normal.shards && r.normal.dmg === '100,0', r);
     check('近接ガード: 盾なし・背後・シールド切れでは防げない。対人VS の相手にも盾が届く。ページ例外なし', !r.err && r.plain.dmg > 0 && !r.plain.blown && r.back.dmg > 0 && !r.back.blown && !r.empty && r.one && r.net.join() === 'true,NONE,true' && errors.length === 0, { r, errors });
     await ctx.close();
   }

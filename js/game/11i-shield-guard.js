@@ -5,12 +5,13 @@
 //      SHIELD_GUARD_CUT の割合だけ減らしてシールドで受ける。範囲の外と、向きの無いダメージ（衝突）は、シールドを通り抜けてアーマーに当たる
 //  - 弾は飛んできた向き（上下も）で、爆発は水平の向きだけで決める（足元で爆発した榴弾も、正面で起きたものは防ぐ）
 //  - 近接ガード: 正面の範囲から来たブレード・杭は、盾が受け止める（guardMeleeStrike）。シールドは一撃で 0 になるが、アーマーへのダメージも衝撃も無く、
-//      斬り込んだ機体を GUARD_REPEL_SPEED で弾き飛ばす（11j の吹き飛び）。範囲の外からは、今までどおりシールドを無視してアーマーに当たる
+//      下の破裂で、斬り込んだ機体は必ず吹き飛ぶ。範囲の外からは、今までどおりシールドを無視してアーマーに当たる
+//  - 割れたとき（弾でも近接でも）: 全周のシールドのパルスの代わりに、正面へ衝撃だけを放つ（breakShieldGuard。ダメージ無し）。見た目も専用（六角の破片と前への衝撃波）
 //  - カバーだけのときは今までの全周のシールドのまま
 //  - 盾の大きさは SHIELD_GUARD_SIZE（盾の球の半径。シールドの半径の何倍か）
 //  - 判定はホスト・一人プレイ。見た目（金色の盾が開く）は状態から出すので、対人VS の両端末で出る
 // 数値は docs/mech-params.md の「シールドとアーマー」
-// 主な定義: isShieldGuardUp, getShieldGuard, isMeleeGuarded, guardMeleeStrike, updateShieldGuardFx, disposeShieldGuardFx
+// 主な定義: isShieldGuardUp, getShieldGuard, isMeleeGuarded, guardMeleeStrike, breakShieldGuard, spawnGuardBreakFx, updateShieldGuardFx, disposeShieldGuardFx
 // ============================================================================
 'use strict';
 
@@ -38,30 +39,111 @@ function getShieldGuard(m, dir) {
 // ---------------------------------------------------------------- 近接ガード
 // 近接攻撃 a（向き dir）を、相手 t の正面の盾が受け止めるか
 function isMeleeGuarded(t, dir) { const d = t.isPlayerTarget ? mech : t.mech; return Boolean(d && d.shield > 0 && getShieldGuard(d, dir) === 'FRONT'); }
-// 刃が届いた瞬間（11h の strikeMelee）。受け止めたら true: シールドは割れ（そのあとのパルスはいつもどおり）、攻撃した m は弾き飛ばされる
+// 刃が届いた瞬間（11h の strikeMelee）。受け止めたら true: シールドは一撃で割れ、その破裂（breakShieldGuard）で攻撃した m が吹き飛ぶ
 function guardMeleeStrike(m, t, dir) {
   if (!isMeleeGuarded(t, dir)) return false;
-  const d = t.isPlayerTarget ? mech : t.mech, P = MECH_PARAMS;
+  const d = t.isPlayerTarget ? mech : t.mech;
   showMeleeGuard(d, dir);
-  if (!netIsClient()) { d.shield = 0; d.shieldPulse = SHIELD_PULSE_DELAY; d.shieldDelay = P.SHIELD_REGEN_DELAY; }      // 対人VS の参加側には、割れた値がホストから届く
-  throwMech(m, -dir.x, -dir.z, P.GUARD_REPEL_SPEED, P.GUARD_REPEL_LIFT);
-  if (m.isLocal) { kickSpringCamera(dir.x * 11, 2, dir.z * 16); triggerHaptic(60); showActionFeedback(tx('fb.melee_repelled'), bmCss('red-400')); }
+  if (netIsClient()) pushByGuardBreak(d, t.isPlayerTarget ? null : m);      // 対人VS の参加側: 割れた値はホストから届く。自分が飛ばされる動きだけ先に出す
+  else { d.shield = 0; d.shieldDelay = MECH_PARAMS.SHIELD_REGEN_DELAY; breakShieldGuard(d, m); }
   return true;
 }
-// 受け止めた見た目: 盾の面で金色に弾ける
+// 受け止めた手応え
 function showMeleeGuard(d, dir) {
   noteShieldHit(d, dir);
   d.meleeGuardTick = simTick;
-  const p = getShieldCenter(d).addScaledVector(dir, -MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_GUARD_SIZE), out = dir.clone().negate();
-  if (!worldFxMuted) {
-    spawnMfxSprite('star', p, [8, 11], 0.16, { pow: 1.2 });
-    spawnMfxSprite('glow', p, [5, 9], 0.34, { color: bmHex(SHIELD_GUARD_FX.color) });
-    spawnMfxRing(p, out, [1, 8], 0.34, { color: bmHex(SHIELD_GUARD_FX.hot), speed: 8 });
-    spawnMfxRing(p, out, [0.6, 5.5], 0.42, { delay: 0.05, color: bmHex(SHIELD_GUARD_FX.color), speed: 16 });
-    spawnMeltSparks(p, out, 70, 0.8, [14, 44], [0.2, 0.6], 0.05);
-    startExplosionLight(p, 5);
-  }
   if (d.isLocal) { shakeForMelee(0.7); triggerHaptic(40); showActionFeedback(tx('fb.melee_guard'), bmCss(SHIELD_GUARD_FX.color)); }
+}
+
+// ---------------------------------------------------------------- 正面シールドの破裂
+// 正面の盾が割れた瞬間（弾でも近接攻撃でも）: 盾の正面へ衝撃だけを放つ。ダメージは無い。全周のシールドのパルス（11g の releaseShieldPulse）は出ない
+//   届く範囲: 正面から左右 GUARD_BREAK_ARC 度、GUARD_BREAK_RANGE m まで。by: 斬り込んだ機体（範囲に関係なく必ず吹き飛ぶ）。ホスト・一人プレイだけ
+const GUARD_BREAK_ARC = 60;
+function breakShieldGuard(d, by = null) {
+  d.guardBroke = true;      // 見た目の合図（11g の updateMechShieldFx）
+  const c = getShieldCenter(d), f = getGuardForward(d), cos = Math.cos(THREE.MathUtils.degToRad(GUARD_BREAK_ARC));
+  if (by) pushByGuardBreak(d, by);
+  const inRange = (pos, r, h) => {
+    const x = pos.x - c.x, y = pos.y + h - c.y, z = pos.z - c.z, l = Math.hypot(x, z);
+    return Math.hypot(x, y, z) <= MECH_PARAMS.GUARD_BREAK_RANGE + r && (x * f.x + z * f.z) >= l * cos;
+  };
+  if (d !== mech && by !== mech && !mech.isDestroyed && inRange(mech.pos, mech.hitRadius || 1.2, MESSIAH_CORE_Y)) pushByGuardBreak(d, mech);
+  for (const e of enemies) {
+    if (!e.alive || e.dummy || (e.mech && (e.mech === d || e.mech === by)) || !inRange(e.pos, e.hitRadius || 1.2, getUnitCoreY(e))) continue;
+    if (e.mech) { pushByGuardBreak(d, e.mech); continue; }
+    const dir = new THREE.Vector3(e.pos.x - c.x, 0, e.pos.z - c.z);
+    if (dir.lengthSq() < 1e-6) dir.copy(f);
+    applyImpactImpulseToEnemy(e, MECH_PARAMS.GUARD_BREAK_SPEED, dir.normalize());
+    applyBlastLift(e, MECH_PARAMS.GUARD_BREAK_SPEED, MECH_PARAMS.GUARD_BREAK_LIFT);
+  }
+}
+function getGuardForward(m) { return new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw)); }
+// メサイア m を、盾の持ち主 d から離れる向きへ吹き飛ばす
+function pushByGuardBreak(d, m) {
+  if (!m) return;
+  const x = m.pos.x - d.pos.x, z = m.pos.z - d.pos.z, f = getGuardForward(d), far = Math.hypot(x, z) > 0.3;
+  throwMech(m, far ? x : f.x, far ? z : f.z, MECH_PARAMS.GUARD_BREAK_SPEED, MECH_PARAMS.GUARD_BREAK_LIFT);
+  if (m.isLocal && m.blow) { kickSpringCamera(-m.blow.x * 11, 2, -m.blow.z * 16); triggerHaptic(60); triggerHitFeedback(MECH_PARAMS.GUARD_BREAK_SPEED); showActionFeedback(tx('fb.melee_repelled'), bmCss('red-400')); }
+}
+
+// 見た目: 盾の面が六角の破片に割れて前へ飛び散り、衝撃波が正面へ突き抜ける（全周のパルスの青い球とは別物）
+const GUARD_SHARD = { cols: 10, rows: 7, size: 0.3, life: 0.8, speed: [12, 34], drag: 3.2, gravity: 9 };
+function createGuardShards() {
+  const n = GUARD_SHARD.cols * GUARD_SHARD.rows, geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6 * 3 * 3), 3));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: bmHex(SHIELD_GUARD_FX.color), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false }));
+  mesh.frustumCulled = false; mesh.renderOrder = 5; mesh.visible = false;
+  scene.add(mesh);
+  return { mesh, t: -1, list: Array.from({ length: n }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), u: new THREE.Vector3(), w: new THREE.Vector3(), a: new THREE.Vector3(), spin: 0, s: 1 })) };
+}
+function spawnGuardBreakFx(m, fx) {
+  if (!fx.guard) fx.guard = createShieldGuardFx();
+  const G = fx.guard, Q = GUARD_SHARD, D = SHIELD_GUARD_FX, R = MECH_PARAMS.SHIELD_RADIUS * MECH_PARAMS.SHIELD_GUARD_SIZE, A = THREE.MathUtils.degToRad(Math.min(80, MECH_PARAMS.SHIELD_GUARD_ANGLE)), c = getShieldCenter(m), rot = new THREE.Euler(-(m.pitch || 0), m.yaw, 0, 'YXZ');
+  G.k = 0; G.t = -1; G.mesh.visible = G.ring.visible = G.glow.visible = false;      // 盾そのものは、その瞬間に消える
+  const S = G.shards || (G.shards = createGuardShards());
+  S.t = 0;
+  S.list.forEach((q, i) => {
+    const col = i % Q.cols, row = Math.floor(i / Q.cols), x = Math.tan(((col + 0.5 + (row & 1 ? 0.25 : -0.25)) / Q.cols * 2 - 1) * A), y = Math.tan(((row + 0.5) / Q.rows * 2 - 1) * A);
+    const n = new THREE.Vector3(x, y, -1).normalize().applyEuler(rot), front = 1 - 0.45 * Math.min(1, Math.hypot(x, y));
+    q.p.copy(c).addScaledVector(n, R);
+    q.u.set(1, 0, 0).applyEuler(rot).addScaledVector(n, -q.u.dot(n)).normalize(); q.w.crossVectors(n, q.u);
+    q.v.copy(n).multiplyScalar((Q.speed[0] + (Q.speed[1] - Q.speed[0]) * fxRandom()) * front).add(_shardV.set(fxRandom() - 0.5, fxRandom() - 0.3, fxRandom() - 0.5).multiplyScalar(7));
+    q.a.set(fxRandom() - 0.5, fxRandom() - 0.5, fxRandom() - 0.5).normalize(); q.spin = 6 + 16 * fxRandom(); q.s = Q.size * (0.55 + 0.75 * fxRandom());
+  });
+  if (!worldFxMuted) {
+    const f = new THREE.Vector3(0, 0, -1).applyEuler(rot), p = c.clone().addScaledVector(f, R * 0.9), hot = bmHex(D.hot), gold = bmHex(D.color), g = getGroundHeightAt(p.x, p.z);
+    spawnMfxSprite('star', p, [8, 11], 0.14, { pow: 1.2 });
+    spawnMfxSprite('glow', p, [5, 9], 0.3, { color: gold });
+    for (let i = 0; i < 3; i++) spawnMfxRing(p, f, [1.2 + i * 0.4, 9 - i * 1.8], 0.36 + i * 0.05, { delay: i * 0.045, speed: 12 + i * 11, color: i ? gold : hot, alpha: 1 - i * 0.2 });      // 正面へ突き抜ける衝撃波
+    spawnMeltSparks(p, f, 60, 0.6, [18, 52], [0.18, 0.45], 0.045, true);
+    if (c.y - g < 5) spawnBlastGroundDust(p.x + f.x * 1.5, g, p.z + f.z * 1.5, 1.2, getSurfaceInfoAt(p.x, g, p.z).dustHex);
+    startExplosionLight(p, 6);
+    playMechSound('shieldPulse', m);
+  }
+  if (netIsClient() && m !== mech && !mech.isDestroyed && !mech.blow && Math.hypot(mech.pos.x - c.x, mech.pos.z - c.z) < MECH_PARAMS.GUARD_BREAK_RANGE) triggerHitFeedback(MECH_PARAMS.GUARD_BREAK_SPEED);
+}
+const _shardV = new THREE.Vector3(), _shardQ = new THREE.Quaternion(), _shardU = new THREE.Vector3(), _shardW = new THREE.Vector3();
+function updateGuardShards(G, dt, own) {
+  const S = G && G.shards, Q = GUARD_SHARD;
+  if (!S || S.t < 0) return;
+  S.t += dt;
+  if (S.t >= Q.life) { S.t = -1; S.mesh.visible = false; return; }
+  const u = S.t / Q.life, P = S.mesh.geometry.attributes.position, k = Math.exp(-Q.drag * dt);
+  let o = 0;
+  for (const q of S.list) {
+    q.v.multiplyScalar(k); q.v.y -= Q.gravity * dt; q.p.addScaledVector(q.v, dt);
+    _shardQ.setFromAxisAngle(q.a, q.spin * dt); q.u.applyQuaternion(_shardQ); q.w.applyQuaternion(_shardQ);
+    const s = q.s * (1 - u * u);
+    _shardU.copy(q.u).multiplyScalar(s); _shardW.copy(q.w).multiplyScalar(s);
+    for (let i = 0; i < 6; i++) {
+      P.setXYZ(o++, q.p.x, q.p.y, q.p.z);
+      for (const b of [i, i + 1]) { const cs = Math.cos(b * Math.PI / 3), sn = Math.sin(b * Math.PI / 3); P.setXYZ(o++, q.p.x + _shardU.x * cs + _shardW.x * sn, q.p.y + _shardU.y * cs + _shardW.y * sn, q.p.z + _shardU.z * cs + _shardW.z * sn); }
+    }
+  }
+  P.needsUpdate = true;
+  S.mesh.material.color.set(bmHex(SHIELD_GUARD_FX.color)).lerp(_shieldWhite, Math.max(0, 1 - u * 4) * 0.8);
+  S.mesh.material.opacity = own * 0.9 * (1 - u);
+  S.mesh.visible = true;
 }
 
 // ---------------------------------------------------------------- 見た目
@@ -162,5 +244,6 @@ function disposeShieldGuardFx(fx) {
   if (!G) return;
   scene.remove(G.mesh); scene.remove(G.ring); scene.remove(G.glow); G.glow.material.dispose();
   G.mesh.geometry.dispose(); G.mesh.material.dispose(); G.ring.material.dispose();
+  if (G.shards) { scene.remove(G.shards.mesh); G.shards.mesh.geometry.dispose(); G.shards.mesh.material.dispose(); }
   fx.guard = null;
 }

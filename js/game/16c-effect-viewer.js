@@ -76,6 +76,7 @@ const VIEWER_EFFECTS = [
   { key: 'SHIELD_REGEN', group: 'shield', dur: 2.2, motion: 'IDLE', shield: 0,
     each: (t) => { const m = viewerFx.m; if (t > 0.1) m.shield = Math.min(m.shieldMax, m.shield + m.shieldMax / Math.max(0.05, MECH_PARAMS.SHIELD_REGEN_TIME) * SIM_DT); } },
 
+  { key: 'SHIELD_GUARD_BREAK', group: 'shield', dur: 2.2, size: 13, motion: 'STABLE_BURST', shield: 1, at: [[1.1, () => { viewerFx.m.shield = 0; viewerFx.m.guardBroke = true; }]] },
   { key: 'SHIELD_GUARD', group: 'shield', dur: 2.4, size: 9, motion: 'STABLE_BURST', shield: 1, at: [[1.1, vfShieldHit(0.05)], [1.25, vfShieldHit(0.05)], [1.4, vfShieldHit(0.05)]] },
 
   { key: 'LAND_CONCRETE', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'CONCRETE')], [1, () => spawnLandingImpact(0, 0, 0, 40, 'CONCRETE')]] },

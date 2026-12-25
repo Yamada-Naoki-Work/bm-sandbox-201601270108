@@ -847,6 +847,7 @@
 | viewer.e_shield_hit | シールドの被弾 | Shield hit |
 | viewer.e_shield_break | シールド消失 | Shield down |
 | viewer.e_shield_regen | シールドの回復 | Shield recovery |
+| viewer.e_shield_guard_break | 正面シールドの破裂 | Front shield burst |
 | viewer.e_shield_guard | 正面シールドの展開 | Front shield deploy |
 | viewer.b_spine_lower | 腰の上 | Waist |
 | viewer.b_neck | 首 | Neck |

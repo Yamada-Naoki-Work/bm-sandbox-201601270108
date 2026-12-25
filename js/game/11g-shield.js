@@ -7,7 +7,7 @@
 //      0 になったときの余ったダメージはアーマーへ通さない。最後の被弾から SHIELD_REGEN_DELAY 秒で回復が始まり、SHIELD_REGEN_TIME 秒で全快する速さで戻る
 //  - アーマー: 弾とブレードは、受けた方向（上半身の向きが基準）で倍率が滑らかに変わる。正面 1倍 → 真横 1.5倍 → 背面 3倍（ARMOR_BACK_MUL）
 //      爆発・衝突は方向に関係なく 1倍。ブレードはシールドを無視してアーマーに当たる
-//  - 0 になると、SHIELD_PULSE_DELAY 秒で縮んでからパルスを放つ。当たりの半径の SHIELD_PULSE_RADIUS_MUL 倍の球に触れた、
+//  - （正面の盾が割れたときは別。11i の breakShieldGuard）0 になると、SHIELD_PULSE_DELAY 秒で縮んでからパルスを放つ。当たりの半径の SHIELD_PULSE_RADIUS_MUL 倍の球に触れた、
 //      本人以外の全ユニット（敵味方を問わない）にダメージと吹き飛ばし。判定はホスト・一人プレイだけ
 //  - 長押しから安定射撃モードのあいだは、正面だけの盾になる。近接攻撃も正面なら受け止めて弾き返す（11i-shield-guard.js）
 //  - 対人VS: 計算と回復はホストだけ。参加側はスナップショットの値を使う（15b-net-match.js）。演出は値の変化から両方で出す
@@ -51,7 +51,7 @@ function resolveMechDamage(m, dmg, kind, dir, guard = getShieldGuard(m, dir)) {
     const taken = guard === 'FRONT' ? dmg * (1 - MECH_PARAMS.SHIELD_GUARD_CUT) : dmg;
     if (host) {
       m.shield = Math.max(0, m.shield - taken);
-      if (m.shield <= 0) m.shieldPulse = SHIELD_PULSE_DELAY;
+      if (m.shield <= 0) { if (guard === 'FRONT') breakShieldGuard(m); else m.shieldPulse = SHIELD_PULSE_DELAY; }      // 正面の盾が割れたときは専用の破裂（11i）
     }
     noteShieldHit(m, dir);
     return { armor: 0, shield: true, taken, mul: 1 };
@@ -267,6 +267,7 @@ function updateMechShieldFx(m, dt) {
   if (m.isDestroyed) {
     fx.prev = 0; fx.flash = 0; fx.regen = 0; fx.spot = 0;
     updateShieldGuardFx(m, fx, false, 0, dt);
+    updateGuardShards(fx.guard, dt, 1);
     if (fx.pulse >= 0) { updateShieldPulseFx(m, fx, dt); return; }   // 割れた直後に撃破されても、パルスは最後まで出す
     fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
     return;
@@ -279,12 +280,14 @@ function updateMechShieldFx(m, dt) {
   if (m.shield > fx.prev + 1e-6) fx.regen = SHIELD_REGEN_FADE;
   else if (m.shield < fx.prev - 1e-6) {
     fx.flash = Math.max(fx.flash, SHIELD_FLASH_TIME);
-    if (m.shield <= 0) {   // 割れた: 縮んでからパルスを放つ
-      fx.pulse = 0;
+    if (m.shield <= 0) {   // 割れた: 縮んでからパルスを放つ。正面の盾なら、その場で砕ける（11i）
+      if (m.guardBroke || (fx.guard && fx.guard.k > 0)) { fx.flash = fx.spot = 0; spawnGuardBreakFx(m, fx); } else fx.pulse = 0;
       if (m.isLocal && !((simTick - m.meleeGuardTick) * SIM_DT < 0.5)) showActionFeedback(tx('fb.shield_down'), bmCss('red-500'));
     }
   }
+  m.guardBroke = false;
   fx.prev = m.shield;
+  updateGuardShards(fx.guard, dt, m.isLocal ? SHIELD_LOCAL_ALPHA_MUL : 1);
   const guard = updateShieldGuardFx(m, fx, isShieldGuardUp(m) && m.shield > 0 && fx.pulse < 0, Math.max(fx.flash / SHIELD_FLASH_TIME, 0.5 * fx.regen / SHIELD_REGEN_FADE), dt);
   if (fx.pulse >= 0) { fx.flash = fx.spot = 0; updateShieldPulseFx(m, fx, dt); return; }
   fx.wave.visible = false;

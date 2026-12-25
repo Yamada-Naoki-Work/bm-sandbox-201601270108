@@ -1,3 +1,7 @@
+Ver.1.02.00442.20261225_16-32-32
+- The front shield now has its own break effect: it shatters into hex shards with a shockwave straight ahead, instead of the all-round blue pulse.
+- That burst deals no damage, only force: anyone close in front is hurled away (GUARD_BREAK_*). It replaces the separate throw on melee guards.
+
 Ver.1.02.00441.20261225_16-23-32
 - The front shield now opens the moment a long press is recognised, even while still sliding, instead of after the anchors are set.
 - Melee guard: a slash or pile strike into the open front shield breaks the shield but does no armor damage, and hurls the attacker away (GUARD_REPEL_SPEED / GUARD_REPEL_LIFT). Smoke 140 added.
