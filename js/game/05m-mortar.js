@@ -28,7 +28,8 @@ function buildMortar(key) {
   gimbal.name = `weapon_${key.toLowerCase()}`;
   const part = (n, parent, lit, shadow = true) => {
     const o = new THREE.Mesh(G[n.split('#')[0]], lit ? glow : mat);
-    o.name = `${gimbal.name}_${n.replace('#', '_')}`; o.castShadow = shadow && !lit; o.receiveShadow = !lit;
+    o.name = `${gimbal.name}_${n.replace('#', '_')}`; o.castShadow = false; o.receiveShadow = !lit;
+    if (shadow && !lit && /^(yoke|plate|tube)$/.test(n)) castBoxShadow(o);   // 影は大きい部品だけ、囲む箱で落とす（05d-shadow-proxy.js）
     parent.add(o); meshes[n] = o;
     return o;
   };

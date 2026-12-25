@@ -1,3 +1,9 @@
+Ver.1.02.00454.20261225_23-36-55
+- Unit shadows, lighter again:
+  - The mech's joint boxes are merged into one skinned shadow mesh (1 draw call). Back weapons cast shadows only from their large parts (turret, barrel, support; mortar yoke, plate, tube), each as a box.
+  - The shadow map is redrawn every 2nd frame (shadowUpdateEvery = 2 in js/game/05d-shadow-proxy.js); the other frames reuse it, so moving shadows can lag by one frame.
+  - Shadow pass for the player mech: about 3.9k triangles / 38 draw calls -> about 420 triangles / 13 draw calls, drawn on half of the frames.
+
 Ver.1.02.00453.20261225_20-56-53
 - Default HUD layout in portrait, continued: the enemy's name now sits above the target instead of beside it, and the enemy's weapon names are a little lower.
 

@@ -4609,15 +4609,18 @@ const L = r.lock;
     check('東京: 質感「低」は凹凸・映り込みなしで、形・当たり判定・小物の数は「高」と同じ。ボタンで切り替わり保存される', look.lowOn && look.low.rich === 0 && look.low.n === look.hi.n && look.low.tris === look.hi.tris && look.low.obst === look.hi.obst && look.low.occ === look.hi.occ && look.low.props === look.hi.props && look.saved === 'low' && look.btnLow !== look.btnHigh && look.back.rich === look.hi.rich, look);
     // マップの三角形の上限 15万（2026-12-24 ユーザー決定）: 画面の描画と影の描画の合計。機体・敵・エフェクトは除く（マップを隠した回との差）
     const tri = await page.evaluate(() => {
-      const sm = renderer.shadowMap, orig = sm.render.bind(sm); let shadow = 0;
+      const sm = renderer.shadowMap, orig = sm.render.bind(sm); let shadow = 0; shadowUpdateEvery = 1;   // 測るあいだは影を毎回描く
       sm.render = (l, s, c) => { const b = renderer.info.render.triangles; orig(l, s, c); shadow = renderer.info.render.triangles - b; };
       const frame = () => { __step(1); renderer.render(scene, camera); return renderer.info.render.triangles + shadow; };
       const cost = (area, pts) => { switchBattleArea(area); startMode('TEST', { seed: 3 }); __step(20); mech.maxHp = mech.hp = 1e9;
         return Math.max(...pts.map(([x, z, yaw]) => { mech.pos.set(x, getGroundHeightAt(x, z), z); mech.vel.set(0, 0, 0); mech.yaw = yaw; __step(20); const a = frame(); arenaGroup.visible = false; const b = frame(); arenaGroup.visible = true; return a - b; })); };
       const o = { tokyo: cost('TOKYO_CITY', [[0, 226, 0], [-150, -60, 0], [0, -226, 3.14], [226, 0, 1.57], [0, 0, 0]]), city: cost('VOXEL_CITY', [[0, 226, 0], [0, 48, 0], [0, -226, 3.14]]) };
       // 機体と武器の影は、影専用の箱で落とす（05d-shadow-proxy.js）: 影の描画の三角形は少なく、箱はふだん見えない
-      { frame(); const fm = scene.getObjectByName('frame_mesh'); o.proxy = { shadow, n: shadowProxies.length, real: fm ? fm.castShadow : null, hidden: shadowProxies.every((q) => !q.visible), box: shadowProxies.every((q) => q.castShadow && q.geometry.index.count === 36) }; }
-      sm.render = orig;
+      { frame(); const fm = scene.getObjectByName('frame_mesh'); o.proxy = { shadow, n: shadowProxies.length, real: fm ? fm.castShadow : null, hidden: shadowProxies.every((q) => !q.visible), box: shadowProxies.every((q) => q.castShadow), skinned: shadowProxies.filter((q) => q.isSkinnedMesh && q.userData.shadowOf === fm).length };
+        // 影の絵を描き直すのは 2 フレームに 1 回（ふだんの設定）
+        shadowUpdateEvery = 2; let drawn = 0; for (let i = 0; i < 6; i++) { shadow = 0; renderer.render(scene, camera); if (shadow > 0) drawn++; }
+        o.proxy.drawn = drawn; o.proxy.auto = sm.autoUpdate; shadowUpdateEvery = 1; }
+      sm.render = orig; shadowUpdateEvery = 2;
       // 遠くほど粗く（東京）: 近くのビル・瓦礫・並木・電柱は細かい網、遠くは三角形の少ない網（電線は描かない）
       switchBattleArea('TOKYO_CITY'); startMode('TEST', { seed: 3 }); __step(20); renderer.render(scene, camera);
       const lods = []; arenaGroup.traverse((q) => { if (q.isLOD) lods.push(q); });
@@ -4625,7 +4628,8 @@ const L = r.lock;
       o.lod = { n: lods.length, near: nearL.length, far: farL.length, nearFine: nearL.every((q) => q.getCurrentLevel() === 0), farCoarse: farL.every((q) => q.getCurrentLevel() === 1), fewer: lods.every((q) => count(q.levels[1]) < count(q.levels[0])), obst: obstacles.length };
       return o;
     });
-    check('影: 機体と武器の影は影専用の箱で落とす（影の描画は 1 万三角形未満。本物の網は影を落とさず、箱はふだん見えない）', tri.proxy.shadow > 100 && tri.proxy.shadow < 10000 && tri.proxy.n > 20 && tri.proxy.real === false && tri.proxy.hidden && tri.proxy.box, tri.proxy);
+    check('影: 機体と武器の影は影専用の箱で落とす（影の描画は 2 千三角形未満。機体の箱は 1 つの網。本物の網は影を落とさず、箱はふだん見えない）', tri.proxy.shadow > 100 && tri.proxy.shadow < 2000 && tri.proxy.n >= 5 && tri.proxy.skinned === 1 && tri.proxy.real === false && tri.proxy.hidden && tri.proxy.box, tri.proxy);
+    check('影: 影の絵を描き直すのは 2 フレームに 1 回', tri.proxy.drawn === 3 && tri.proxy.auto === false, tri.proxy);
     check('東京: 遠くの物は三角形の少ない網で描く（近くは細かいまま）', tri.lod.n > 200 && tri.lod.near > 0 && tri.lod.far > 50 && tri.lod.nearFine && tri.lod.farCoarse && tri.lod.fewer, tri.lod);
     // 建物の影の焼き込み（02f-tokyo-look.js）
     const bake = await page.evaluate(() => {
@@ -6193,11 +6197,11 @@ const L = r.lock;
       o.text = /fillText|strokeText/.test(String(createTokyoAtlasSet));
       renderer.render(scene, camera); o.shaderOk = renderer.info.programs.every((q) => !q.diagnostics || q.diagnostics.runnable);
       // 三角形（画面＋影。機体などは除く）
-      const sm = renderer.shadowMap, orig = sm.render.bind(sm); let shadow = 0;
+      const sm = renderer.shadowMap, orig = sm.render.bind(sm); let shadow = 0; shadowUpdateEvery = 1;
       sm.render = (l, sc, c) => { const b = renderer.info.render.triangles; orig(l, sc, c); shadow = renderer.info.render.triangles - b; };
       const frame = () => { __step(1); renderer.render(scene, camera); return renderer.info.render.triangles + shadow; };
       o.tris = Math.max(...[[0, 226, 0], [0, -226, 3.14], [226, 0, 1.57], [0, 0, 0], [-150, 100, 0]].map(([x, z, yaw]) => { mech.pos.set(x, getGroundHeightAt(x, z), z); mech.vel.set(0, 0, 0); mech.yaw = yaw; __step(20); const a = frame(); arenaGroup.visible = false; const b = frame(); arenaGroup.visible = true; return a - b; }));
-      sm.render = orig;
+      sm.render = orig; shadowUpdateEvery = 2;
       // 質感の切り替えと、ほかのエリアへの移動
       setTokyoLookHigh(false); __step(3); o.low = currentAreaKey === 'KAWASAKI' && obstacles.length === o.obst; setTokyoLookHigh(true); __step(3);
       switchBattleArea('TOKYO_CITY'); __step(3); o.toTokyo = obstacles.length > 300 && getTokyoBaseHeight(12, 40) > 0; switchBattleArea('KAWASAKI'); __step(3); o.back = obstacles.length === o.obst;

@@ -56,7 +56,7 @@ function buildBackWeapon(key) {
   const part = (n, parent, lit) => {
     const o = new THREE.Mesh(G[n], lit ? glow : mat);
     o.name = `weapon_${key.toLowerCase()}_${n}`; o.castShadow = o.receiveShadow = !lit;
-    if (!lit) castBoxShadow(o);   // 影は囲む箱で落とす（05d-shadow-proxy.js）
+    if (!lit && SHADOW_BACK_PARTS.test(n)) castBoxShadow(o); else o.castShadow = false;   // 影は大きい部品だけ、囲む箱で落とす（05d-shadow-proxy.js）
     parent.add(o); meshes[n] = o;
     return o;
   };
