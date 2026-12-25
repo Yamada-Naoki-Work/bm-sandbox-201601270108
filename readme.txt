@@ -1,3 +1,6 @@
+Ver.1.02.00427.20261225_11-52-52
+- The HUD start-up animation now also plays on the opening catapult launch of a match, not only when you redeploy. Maps that start on the ground are unchanged.
+
 Ver.1.02.00426.20261225_11-39-25
 - New setting "3D resolution" (Settings > General): HIGH 100% / NORMAL 50% / LOW 25% of the device resolution per side. The default is now NORMAL. The HUD always stays at full resolution.
 - The automatic resolution drop on slow frames only applies to HIGH; NORMAL and LOW stay at the chosen value. Smoke 134 added.

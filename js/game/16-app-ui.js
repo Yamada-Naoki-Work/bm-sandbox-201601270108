@@ -258,15 +258,17 @@ function startMode(modeKey, opts = {}) {
       ? tx('fb.mode120_start', { area: areaCfg.label })
       : (gameModeState.mode === 'DUEL' ? tx('fb.duel_start', { area: areaCfg.label }) : tx('fb.test_start', { area: areaCfg.label }))
   );
+  stopHudBoot();
   // 市街地マップでは、バトル開始もカタパルト射出（マップ端の上空から出撃地点へ弾き出される。14-simulation.js の catapultLaunch）
   if (BATTLE_START_CATAPULT_AREAS.includes(currentAreaKey)) {
     catapultLaunch(mech, areaCfg.spawnX, areaCfg.spawnZ);
+    startHudBoot();   // 射出中に HUD が順番に立ち上がる（15h-hud-boot.js）
     for (const e of enemies) {
       if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
     }
   }
   // 開始時の司令部の通話。続けて相棒が話す（16j-idol-calls.js）
-  showAllWeaponLabels();   // 機体に付いている武器の名前を全部出す（15e）
+  showAllWeaponLabels(hudBoot.on ? HUD_BOOT.names[0] : 0);   // 機体に付いている武器の名前を全部出す（15e）
   resetIdolCalls();
   presentComms({ key: gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', seconds: 3, speaker: 'callname.hq', prio: COMMS_PRIO_HQ });
   noteIdolEvent('start');

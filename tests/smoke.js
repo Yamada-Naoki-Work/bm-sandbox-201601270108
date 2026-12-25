@@ -6440,10 +6440,15 @@ const L = r.lock;
       out.rise = pct.every((v, i) => !i || v >= pct[i - 1]) && pct[0] === 0 && pct[129] === 100 && arm[0] > arm[60] && hit === 0; out.lock = lock;
       out.end = !hudBoot.on && !document.body.classList.contains('hud-boot') && getHudBootFill('armor') === 1 && isHudBootReady() && parts().every(vis);
       destroyPlayerMech(); __step(3); mech.respawnTimer = 0; mech.wreckTimer = 0; for (let i = 0; i < 400 && mech.isDestroyed; i++) __step(1); __step(3); out.again = hudBoot.on; destroyPlayerMech(); __step(2); out.cut = !hudBoot.on && document.body.classList.contains('mech-down');
+      // 試合開始: 射出のあるマップだけで立ち上がる。やり直しても始めから。css の動きは hudBoot.t と同じ時計
+      startMode('DUEL', { seed: 6 }); __step(1); out.ground = [hudBoot.on, document.body.classList.contains('mech-down')].join();
+      switchBattleArea('VOXEL_CITY'); startMode('DUEL', { seed: 6 }); const s0 = [hudBoot.on, mech.dropLocked, hudBoot.anims !== null]; __step(30); const t0 = hudBoot.t, c0 = hudBoot.anims.every((a) => a.playState === 'paused' && Math.abs(a.currentTime - t0 * 1000) < 1);
+      startMode('DUEL', { seed: 7 }); out.open = [...s0, t0 > 0.4, c0, hudBoot.t === 0, armorArcPct.textContent !== '' && mech.hp === mech.maxHp].join(); __step(125); out.openEnd = !hudBoot.on && armorArcPct.textContent === '100%' && parts().every(vis);
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     check('撃破の瞬間から再出撃まで、照準・ゲージ・武器名・SWAP・敵の枠が消える。換装メニューも閉じる', !r.err && r.before && r.now.join() === 'false,false' && /^false,0,0,/.test(r.down), r);
     check('再出撃の射出中に HUD が立ち上がる: ゲージは 0% から減らずに上がり、機体の値は最初から満タン。武器名は遅れて出る', !r.err && r.start === 'true,true,false,true,true,0%' && r.rise && r.grow[0] === 0 && r.grow[1] >= 2, r);
+    check('HUD の立ち上がり: 試合開始の射出でも出る。地上から始まるマップでは出ない', !r.err && r.ground === 'false,false' && r.open === 'true,true,true,true,true,true,true' && r.openEnd, r);
     check('HUD の立ち上がり: 終わると何も残らない・途中で撃破されたら止まる。ページ例外なし', !r.err && r.end && r.again && r.cut && errors.length === 0, { r, errors });
     await ctx.close();
   }

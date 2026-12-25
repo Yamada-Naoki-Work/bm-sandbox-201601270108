@@ -3795,7 +3795,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00426.20261225_11-39-25</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00427.20261225_11-52-52</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -46886,14 +46886,15 @@ function drawSwapCursor(ctx, e, picked) {
 
 // ============================================================================
 // 15h-hud-boot.js
-// 再出撃のカタパルト射出中に、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
+// 試合開始と再出撃のカタパルト射出中に、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
 //  1. 照準の中心から光の線が左右へ走り、四隅のかぎ括弧が回りながら集まって、照準の円と十字が組み上がる
 //  2. 左右の武器とブーストの弧が満ちる
 //  3. 機体から線が伸びて自機ゲージが開き、シールドとアーマーが 0% から今の値まで上がる
 //  4. 機体の武器から線が伸び、名前が1文字ずつ出る。SWAP ボタンが開き、「-ENGAGE-」で締める
 //  - 見た目だけ。ゲージの本当の値・操作できるまでの時間には触らない（表示する値に getHudBootFill を掛けるだけ）
 //  - HTML・SVG の部品の動きは css の body.hud-boot、キャンバスの部品はここと 15e（drawWeaponLabel の grow）
-//  - 時刻の割り当ては HUD_BOOT。css の animation-delay とそろえる
+//  - 時刻の割り当ては HUD_BOOT。css の animation-delay とそろえる。css の動きの時計も hudBoot.t に合わせる（試合開始の重いフレームで、css だけ先に進まないように）
+//  - 射出の無いマップ（地上から始まる）の試合開始では出さない
 // 主な定義: hudBoot, startHudBoot, stopHudBoot, updateHudBoot, getHudBootFill, getHudBootGrow, drawHudBoot
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -46904,30 +46905,35 @@ const HUD_BOOT = {      // [始まり, 長さ]（秒）
   shield: [0.8, 0.6], armor: [0.9, 0.6], names: [0.6, 0.4], pulse: [1.15, 0.45], word: [0.95, 0.85], end: [1.8, 0]
 };
 const HUD_BOOT_NAME_STEP = 0.09;      // 武器の名前を1つずつ遅らせる時間（秒）
-const hudBoot = { on: false, t: 0 };
+const hudBoot = { on: false, t: 0, anims: null };      // anims: css の動き（Animation）
 
 const hudBootK = (key) => { const [a, d] = HUD_BOOT[key]; return THREE.MathUtils.clamp((hudBoot.t - a) / (d || 1e-6), 0, 1); };
 const hudBootEase = (k) => 1 - Math.pow(1 - k, 3);
 
-// 自機が再出撃した瞬間（14-simulation.js の updatePlayerRespawn）
+// 自機が射出された瞬間（再出撃は 14-simulation.js の updatePlayerRespawn、試合開始は 16-app-ui.js の startMode）
 function startHudBoot() {
+  stopHudBoot();
   hudBoot.on = true; hudBoot.t = 0;
   // 0 から満ちるように、表示中の値を空にする（減ったとみなして点滅させない）
   syncArmorHudImmediate(0);
   Object.assign(shieldHudState, { prev: 0, hold: 0, hit: 0 });
   Object.assign(curvedGaugeChangeState, { leftPrev: 0, rightPrev: 0, boostPrev: 0 });
   Object.assign(boostTrailState, { display: 0, flash: 0 });
+  void document.body.offsetWidth;      // 途中からのやり直しでも、css の動きを始めから
   document.body.classList.add('hud-boot');
+  hudBoot.anims = document.getAnimations ? document.getAnimations().filter((a) => /^hudBoot/.test(a.animationName || '')) : [];
+  for (const a of hudBoot.anims) { a.pause(); a.currentTime = 0; }
 }
 function stopHudBoot() {
-  hudBoot.on = false;
+  hudBoot.on = false; hudBoot.anims = null;
   document.body.classList.remove('hud-boot');
 }
 // 描画ごと（17-main-loop.js）
 function updateHudBoot(frameDt) {
   if (!hudBoot.on) return;
   hudBoot.t += frameDt;
-  if (hudBoot.t >= HUD_BOOT.end[0] || mech.isDestroyed || gameModeState.screen !== 'PLAYING') stopHudBoot();
+  if (hudBoot.t >= HUD_BOOT.end[0] || mech.isDestroyed || gameModeState.screen !== 'PLAYING') { stopHudBoot(); return; }
+  for (const a of hudBoot.anims) a.currentTime = hudBoot.t * 1000;
 }
 // 弧とゲージに見せる値に掛ける割合。part: 'arms' | 'boost' | 'shield' | 'armor'
 function getHudBootFill(part) { return hudBoot.on ? hudBootEase(hudBootK(part)) : 1; }
@@ -47267,15 +47273,17 @@ function startMode(modeKey, opts = {}) {
       ? tx('fb.mode120_start', { area: areaCfg.label })
       : (gameModeState.mode === 'DUEL' ? tx('fb.duel_start', { area: areaCfg.label }) : tx('fb.test_start', { area: areaCfg.label }))
   );
+  stopHudBoot();
   // 市街地マップでは、バトル開始もカタパルト射出（マップ端の上空から出撃地点へ弾き出される。14-simulation.js の catapultLaunch）
   if (BATTLE_START_CATAPULT_AREAS.includes(currentAreaKey)) {
     catapultLaunch(mech, areaCfg.spawnX, areaCfg.spawnZ);
+    startHudBoot();   // 射出中に HUD が順番に立ち上がる（15h-hud-boot.js）
     for (const e of enemies) {
       if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
     }
   }
   // 開始時の司令部の通話。続けて相棒が話す（16j-idol-calls.js）
-  showAllWeaponLabels();   // 機体に付いている武器の名前を全部出す（15e）
+  showAllWeaponLabels(hudBoot.on ? HUD_BOOT.names[0] : 0);   // 機体に付いている武器の名前を全部出す（15e）
   resetIdolCalls();
   presentComms({ key: gameModeState.mode === 'MODE_120' ? 'call.hq_start_120' : 'call.hq_start_test', seconds: 3, speaker: 'callname.hq', prio: COMMS_PRIO_HQ });
   noteIdolEvent('start');
