@@ -77,10 +77,12 @@ function buildDesignWeapon(key) {
   const mesh = new THREE.Mesh(getDesignWeaponGeometry(key), getDesignWeaponMaterial());
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'weapon_' + key.toLowerCase();
+  castBoxShadow(mesh);   // 影は囲む箱で落とす（05d-shadow-proxy.js）
   if (mesh.geometry.userData.move) {
     const pile = new THREE.Mesh(mesh.geometry.userData.move, designWeaponMat);
     pile.castShadow = pile.receiveShadow = true;
     pile.name = mesh.name + '_pile';
+    pile.castShadow = false;   // 本体の箱の影に入るので、動く部品は影を落とさない
     mesh.add(pile);
     mesh.userData.pile = pile;
   }

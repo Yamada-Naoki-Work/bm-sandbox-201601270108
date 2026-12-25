@@ -678,10 +678,11 @@ function setAreaPropColor(p, hex) {
   mesh.setColorAt(p.i, _tkC.setHex(hex));
   mesh.instanceColor.needsUpdate = true;
 }
+// マップの影は焼き込み（2026-12-25 ユーザー決定）。小物も毎フレームの影は落とさず、items の bake（[幅, 高さ, 奥行き]）の箱で焼き込む
 function addAreaProps(kind, items, M, mat, colors) {
-  const src = M.mesh(mat), mesh = new THREE.InstancedMesh(src.geometry, mat, items.length);
+  const src = M.mesh(mat, false), mesh = new THREE.InstancedMesh(src.geometry, mat, items.length);
   arenaGroup.remove(src);
-  mesh.castShadow = true;
+  for (const it of items) if (it.bake) tokyoBakeExtra.push({ x: it.x, z: it.z, halfW: it.bake[0] / 2, halfD: it.bake[2] / 2, baseY: it.y, topY: it.y + it.bake[1], bakeOnly: true });
   mesh.frustumCulled = false;
   arenaGroup.add(mesh);
   areaProps.meshes[kind] = mesh;
@@ -692,7 +693,7 @@ function addAreaProps(kind, items, M, mat, colors) {
     setAreaPropMatrix(p);
   });
 }
-function clearAreaProps() { clearTokyoLook(); tokyoTree = null; tokyoFacadeMats = []; areaProps.list.length = 0; areaProps.meshes = {}; }
+function clearAreaProps() { clearTokyoLook(); tokyoBakeExtra.length = 0; tokyoTree = null; tokyoFacadeMats = []; areaProps.list.length = 0; areaProps.meshes = {}; }
 // 試合のやり直しで元に戻す（16-app-ui.js の resetAll）
 function resetAreaProps() {
   for (const p of areaProps.list) if (p.hit) { p.hit = false; p.fall = 0; p.fuse = 0; setAreaPropMatrix(p); if (p.color !== null) setAreaPropColor(p, p.color); }
@@ -759,7 +760,8 @@ function buildTokyoVehiclesAndProps(mats) {
     const M = new TokyoMesher();
     addTokyoVehicleShape(M, kind, 0xffffff);
     const list = TOKYO_VEHICLES.filter((v) => v[3] === kind);
-    addAreaProps(kind, list.map(([x, z, r], i) => ({ x, y: 0, z, yaw: (r ? Math.PI / 2 : 0) + (tokyoRnd(i, 30) - 0.5) * 0.7, r: 1.5 })), M, mats.paintInst, TOKYO_CAR_COLORS);
+    const [cw, cl, ch] = TOKYO_VEHICLE_SIZE[kind];   // 焼き込む影の箱は、向きを 90° 単位にそろえた車体（高さは屋根より少し低く）
+    addAreaProps(kind, list.map(([x, z, r], i) => ({ x, y: 0, z, yaw: (r ? Math.PI / 2 : 0) + (tokyoRnd(i, 30) - 0.5) * 0.7, r: 1.5, bake: r ? [cl, ch * 0.85, cw] : [cw, ch * 0.85, cl] })), M, mats.paintInst, TOKYO_CAR_COLORS);
   }
   // 街灯（高さ 9m。車道の側へ腕を出す）と、葉の落ちた並木
   const lamp = new TokyoMesher(), lamps = [], tree = new TokyoMesher(), treeFar = new TokyoMesher(), treeMat = mats.C.clone();
@@ -777,6 +779,7 @@ function buildTokyoVehiclesAndProps(mats) {
         if (d) for (let c = 0; c < (d === 1 ? 2 : 3); c++) { const t = 0.8 + tokyoRnd(id * 3 + c, 31) * 0.2; grow(px + v.x * l * t, py + v.y * l * t, pz + v.z * l * t, l * 0.68, r * 0.55, ax + (tokyoRnd(id * 3 + c, 32) - 0.5) * 1.6, az + (tokyoRnd(id * 3 + c, 33) - 0.5) * 1.6, d - 1, id * 3 + c + 1, T); }
       };
       grow(x, TOKYO_WALK_Y, z, 3.0, 0.3, 0, 0, 3, i * 4 + s + 2);
+      tokyoBakeExtra.push({ x, z, halfW: 0.3, halfD: 0.3, baseY: TOKYO_WALK_Y, topY: TOKYO_WALK_Y + 4.5, bakeOnly: true });   // 並木の影は幹だけ焼き込む
       grow(x, TOKYO_WALK_Y, z, 3.0, 0.3, 0, 0, 3, i * 4 + s + 2, treeFar);   // 遠く用: 幹と太い枝だけ
     }
   }
@@ -786,8 +789,8 @@ function buildTokyoVehiclesAndProps(mats) {
     for (const p of lamps) { const x = p.x + (p.yaw ? -2.4 : 2.4); for (const [y, s] of [[TOKYO_WALK_Y + 0.03, 4], [0.035, 8]]) G.quad([[x - s, y, p.z + s], [x + s, y, p.z + s], [x + s, y, p.z - s], [x - s, y, p.z - s]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
     const g = G.mesh(mats.glow, false); g.receiveShadow = false; g.renderOrder = 2; g.visible = getCityWeather().windowLight > 0.01; tokyoLook.glowMeshes.push(g); }
   buildTokyoStreetFurniture(mats);
-  // 並木は 40m の区画ごとの網にして、遠くでは細い枝を省く（影を落とすのは近く用だけ）
-  addTokyoLodChunks(tree.mesh(treeMat), treeFar.mesh(treeMat, false), TOKYO_LOD.tree, 40);
+  // 並木は 40m の区画ごとの網にして、遠くでは細い枝を省く
+  addTokyoLodChunks(tree.mesh(treeMat, false), treeFar.mesh(treeMat, false), TOKYO_LOD.tree, 40);
 }
 // 電柱と電線（生活道路の片側）・信号機（大きな交差点）。見た目だけで、当たり判定は無い
 function buildTokyoStreetFurniture(mats) {

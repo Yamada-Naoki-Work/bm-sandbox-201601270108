@@ -106,6 +106,7 @@ function createFrameBody(palette, copy = false, style = 'FRAME') {
   mesh.frustumCulled = false;
   mesh.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4());
   root.add(mesh);
+  castBoneBoxShadows(mesh, bones);   // 影は関節ごとの箱で落とす（05d-shadow-proxy.js）
   // 銃の先（反動の光を出す所）
   const tip = {};
   for (const s of ['l', 'r']) tip[s] = getFrameGunTip(mesh.geometry, meta.bones.indexOf('w_lowerarm_' + s), FRAME_AIM_AXIS[s]);

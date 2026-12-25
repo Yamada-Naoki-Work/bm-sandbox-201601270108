@@ -31,6 +31,7 @@ const GAME_PARTS = [
   'js/game/05h-weapon-bl.js',
   'js/game/05h-weapon-atr.js',
   'js/game/05h-weapon-gr.js',
+  'js/game/05d-shadow-proxy.js',
   'js/game/05i-weapon-models.js',
   'js/game/05j-blade-weapon.js',
   'js/game/05l-back-weapon.js',

@@ -385,12 +385,14 @@ function tokyoBoxBlur(src, n, r) {
   for (let i = 0; i < n; i++) { let sum = 0; for (let j = -r; j < n; j++) { if (j + r < n) sum += tmp[(j + r) * n + i]; if (j - r - 1 >= 0) sum -= tmp[(j - r - 1) * n + i]; if (j >= 0) out[j * n + i] = sum / w; } }
   return out;
 }
+// 当たり判定の箱のほかに、影を焼き込む箱（車・並木など、当たり判定の無い物）。{ x, z, halfW, halfD, baseY, topY }。隅の暗がりには入れない
+const tokyoBakeExtra = [];
 function bakeTokyoShadows() {
   const n = tokyoLookHigh ? 1280 : 1024, S = TOKYO_BAKE.size, k = n / S, { lx, lz } = TOKYO_BAKE, D = new Float32Array(n * n), occ = new Float32Array(n * n);
-  for (const o of obstacles) {
+  for (const o of obstacles.concat(tokyoBakeExtra)) {
     const x0 = o.x - o.halfW, x1 = o.x + o.halfW, z0 = o.z - o.halfD, z1 = o.z + o.halfD, y0 = o.baseY, y1 = o.topY;
     if (y1 <= 0.3) continue;
-    if (y0 < 0.5) {   // 地面に立っている物の範囲（隅の暗がり用。低い物は半分）
+    if (y0 < 0.5 && !o.bakeOnly) {   // 地面に立っている物の範囲（隅の暗がり用。低い物は半分）
       const v = y1 - Math.max(0, y0) >= 2.5 ? 1 : 0.5, a0 = Math.max(0, Math.round((x0 + S / 2) * k)), a1 = Math.min(n, Math.round((x1 + S / 2) * k)), b0 = Math.max(0, Math.round((z0 + S / 2) * k)), b1 = Math.min(n, Math.round((z1 + S / 2) * k));
       for (let j = b0; j < b1; j++) for (let i = a0; i < a1; i++) if (occ[j * n + i] < v) occ[j * n + i] = v;
     }

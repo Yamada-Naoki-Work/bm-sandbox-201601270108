@@ -56,6 +56,7 @@ function buildBackWeapon(key) {
   const part = (n, parent, lit) => {
     const o = new THREE.Mesh(G[n], lit ? glow : mat);
     o.name = `weapon_${key.toLowerCase()}_${n}`; o.castShadow = o.receiveShadow = !lit;
+    if (!lit) castBoxShadow(o);   // 影は囲む箱で落とす（05d-shadow-proxy.js）
     parent.add(o); meshes[n] = o;
     return o;
   };
@@ -90,7 +91,7 @@ function attachBackWeapon(key, bone, style) {
   const W = buildBackWeapon(key), G = getBackWeaponGeometry(key).userData.parts, n = style === 'HRAESVELGR' ? 'pyH' : 'pyF';
   W.bone = bone; W.fold = new THREE.Quaternion(...W.meta.fold);
   W.mount = W.meshes[n] = new THREE.Mesh(G[n], getDesignWeaponMaterial());
-  W.mount.name = W.gimbal.name + '_mount'; W.mount.castShadow = W.mount.receiveShadow = true;
+  W.mount.name = W.gimbal.name + '_mount'; W.mount.castShadow = W.mount.receiveShadow = true; castBoxShadow(W.mount);
   W.gimbal.position.fromArray(W.meta.pivot); W.gimbal.quaternion.copy(W.fold);
   W.gimbal.scale.setScalar(WEAPON_SIZE);      // 支柱は機体の側の部品なので、大きさはそのまま
   bone.add(W.mount, W.gimbal);

@@ -87,6 +87,7 @@ js/game/05h-weapon-atr.js   対戦車重ライフル ATR-99 の形のデータ�
 js/game/05h-weapon-gr.js    迫撃砲 GM-08 の形のデータ（pack_gr.py が書き出したもの。手で直さない）
 js/game/05h-weapon-pb.js    パイルバンカーの形のデータ（pb01.py が書き出したもの。手で直さない）
 js/game/05h-weapon-sg.js    ショットガン SG-12 の形のデータ（sg01.py が書き出したもの。手で直さない）
+js/game/05d-shadow-proxy.js  機体と武器の影を、影専用の箱で落とす（影の描画を軽くする。箱は影を描くあいだだけ見える）
 js/game/05i-weapon-models.js 腕の武器のモデル（色・付ける位置・反動。武器を足すときは DESIGN_WEAPONS）
 js/game/14e-move-fx.js      着地の衝撃（材質別）と、高速移動の風圧のエフェクト（14d の後に読み込む）
 js/game/14d-melee-fx.js     近接攻撃のエフェクト（ブレードの三日月・命中の一閃、杭の発射と命中。14 の後に読み込む）

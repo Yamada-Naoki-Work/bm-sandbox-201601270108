@@ -1,3 +1,9 @@
+Ver.1.02.00450.20261225_20-48-32
+- Unit shadows: the player mech and its weapons now cast shadows through shadow-only boxes (one per large joint / weapon part) instead of the full meshes.
+  - Shadow pass: about 55k-58k triangles -> about 4k per frame; shadow draw calls 16-18 -> about 38. The boxes are visible only while the shadow map is drawn; the real meshes still receive shadows.
+  - Small parts (thrusters, neck, pilot, moving weapon parts) no longer cast their own shadow. New file js/game/05d-shadow-proxy.js.
+- Map shadows are baked as a rule (user decision): Tokyo cars, vans and roadside trees no longer cast per-frame shadows; their shadows are baked from simple boxes (cars axis-aligned, trees trunk only). Street lamps cast no shadow. A wrecked car keeps its baked shadow.
+
 Ver.1.02.00449.20261225_20-39-18
 - Fixed: sonic boom rings could stay frozen on screen during the kill camera. The rings were only updated together with the player's own mech, which stops after its wreck explodes. They now update on every step.
 
