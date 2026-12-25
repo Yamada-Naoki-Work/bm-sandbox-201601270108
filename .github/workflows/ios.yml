@@ -1,0 +1,55 @@
+name: BM Bench iOS (unsigned)
+on:
+  push:
+    branches: [godot-bench]
+permissions:
+  contents: read
+concurrency:
+  group: bench-ios
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      BASE: https://github.com/godotengine/godot/releases/download/4.8-stable
+    steps:
+      - uses: actions/checkout@v4
+      - name: Godot
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
+          for f in SHA512-SUMS.txt Godot_v4.8-stable_macos.arm64.zip Godot_v4.8-stable_export_templates.tpz; do
+            curl -fsSL --retry 3 -O "$BASE/$f"
+          done
+          grep -E ' (Godot_v4.8-stable_macos.arm64.zip|Godot_v4.8-stable_export_templates.tpz)$' SHA512-SUMS.txt | shasum -a 512 -c -
+          unzip -q Godot_v4.8-stable_macos.arm64.zip
+          T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          mkdir -p "$T"
+          unzip -qoj Godot_v4.8-stable_export_templates.tpz templates/ios.zip templates/version.txt -d "$T"
+          echo "GODOT=$(find "$PWD" -path '*/Contents/MacOS/*' -type f | head -1)" >> "$GITHUB_ENV"
+      - name: Export Xcode project
+        run: |
+          set -euo pipefail
+          mkdir -p build && touch build/.gdignore
+          "$GODOT" --headless --path . --import
+          "$GODOT" --headless --path . --export-release iOS build/BMBench.xcodeproj
+      - name: Build unsigned app
+        run: |
+          set -euo pipefail
+          cd build
+          xcodebuild -version
+          xcodebuild -project BMBench.xcodeproj -scheme BMBench -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -quiet build
+          mkdir Payload
+          cp -R dd/Build/Products/Release-iphoneos/*.app Payload/
+          ls -la Payload/*.app
+          zip -qry BMBench.ipa Payload
+          ls -la BMBench.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BMBench-ipa
+          path: build/BMBench.ipa
+          if-no-files-found: error
+          retention-days: 30
