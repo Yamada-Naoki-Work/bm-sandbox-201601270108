@@ -1,3 +1,6 @@
+Ver.1.02.00435.20261225_12-52-08
+- Fixed: the previous build's index.html contained leftover merge markers, so scripts could load twice.
+
 Ver.1.02.00434.20261225_12-50-11
 - Lighter map rendering: buildings, roads and ground no longer compute lighting per pixel. Sun/sky light is computed per vertex, surface relief and metal tint are painted into the textures once, and window reflections and the rooms behind windows are read from pre-drawn images.
 - Same camera, "Map detail: High": about 40-45% less draw time in our software renderer (not measured on phones yet). Glints on rough walls and wet-looking bumps are weaker than before.
