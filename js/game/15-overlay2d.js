@@ -896,7 +896,7 @@ function updateMechGauge(cssW, cssH) {
   // 遅れて付いてくるあいだも、根元と同じ高さにはしない（線がまっすぐになるため）
   const drop = MECH_GAUGE_DIAG + layout.y, below = drop >= 0;
   const cy = THREE.MathUtils.clamp(ay + (below ? Math.max(MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y) : Math.min(-MECH_GAUGE_MIN_DROP, drop + mechGaugeLag.y)), pad, cssH - pad);
-  Object.assign(mechGaugeView, { cx, cy, r });   // 武器の名前（15e）が避ける
+  Object.assign(mechGaugeView, { cx, cy, r });
   const f = (v) => v.toFixed(1);
   const pts = getMechGaugeLine(ax, ay, cx, cy, r);
   const d = pts ? 'M ' + pts.map((q) => `${f(q[0])} ${f(q[1])}`).join(' L ') : '';

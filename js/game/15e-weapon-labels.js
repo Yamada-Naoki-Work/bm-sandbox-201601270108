@@ -3,7 +3,7 @@
 // 自機の武器のモデルから、鍵形のコネクターで武器名とカテゴリ名を引き出す（2Dオーバーレイ。描画ごと）
 //  - ふだんは、いま使っている左右の武器だけ。濃さはHUDエディタの「武器の名前」（wname）、持ち替えた直後は WEAPON_LABEL_CHANGED 秒だけ上限の濃さ
 //  - 出撃・再出撃のときは、使っていない武器（腕に付けたまま・背中に畳んでいる）も含めて、機体に付いている全部を WEAPON_LABEL_DEPLOY 秒だけ上限の濃さで出す
-//  - 武器の側（左・右）の外へ出す。ふだんの2つは機体の上下の中央の近くで、画面の外側の武器は中心線より少し上、内側（照準の側）の武器は少し下。照準の円と自機ゲージは避ける
+//  - 武器の側（左・右）の外へ出す。ふだんの2つは機体の上下の中央の近くで、画面の外側の武器は中心線より少し上、内側（照準の側）の武器は少し下。ほかの HUD と重なってもよい（避けない）
 //    全部を出しているあいだは、縦に重ならないよう並べる
 //  - 全部を出しているあいだは、ほかの HUD を避けず、専用のキャンバス #weaponLabelTop で全部の HUD の手前に描く
 //  - HUDエディタでは、選んだ武器を1つだけ・全部・使っている武器だけ、の見本を出す（hudEditor.weapon）。相手の分も、照準の位置に相手がいるつもりの見本を出す
@@ -201,25 +201,18 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   ctx = hudLayerCtx('wname', ctx);
   if (all || Object.values(L.items).some((it) => !it.active && it.k > 0)) ctx = openWeaponLabelTop('wname');      // 消えていく途中も手前のまま
   // 並べ方: ふだんの2つは、機体の中心線（my）の近く（外側は上、内側は下）。全部を出しているあいだは、名前どうしだけを避けて、武器の近くから上へ
-  const G = mechGaugeView, H = WEAPON_LABEL_H * S, top = 12 * S, cx = layoutState.currentReticleFracX * cssW, cy = cssH * 0.5, R0 = RETICLE_RING_RADIUS_PX + 10;
+  const H = WEAPON_LABEL_H * S, top = 12 * S;
   const outer = mx <= cssW / 2 ? -1 : 1;      // 画面の外側にあたる向き
   for (const dir of [-1, 1]) {
     const x = mx + dir * (body + WEAPON_LABEL_OUT + layout.x), R = rows[dir];
     for (const r of R) measureWeaponLabel(ctx, r, x, S, cssW);
-    const hits = (r, ox, or) => r.x0 < ox + or && r.x0 + r.w > ox - or;
     R.sort((a, b) => b.ay - a.ay);
     let lim = cssH - H;
     for (const [i, r] of R.entries()) {
       let y;
       if (all) y = Math.min(r.ay - WEAPON_LABEL_RISE + layout.y, lim);
       else if (!r.on && r.it.rel !== null) y = my + r.it.rel;      // 消えていく名前は、その場のまま
-      else {
-        y = my + (dir === outer ? -1 : 1) * WEAPON_LABEL_SPLIT * S - (H - top) / 2 + layout.y;
-        // 照準の円・自機ゲージ（下の文字まで）に重なるなら、近いほうの上か下へ
-        const avoid = (y0, y1) => { if (y + H > y0 && y - top < y1) y = y - (y0 - H) < y1 + top - y ? y0 - H : y1 + top; };
-        if (layout.y === 0 && hits(r, cx, R0)) avoid(cy - R0, cy + R0);
-        if (G.r > 0 && hits(r, G.cx, G.r + 4)) avoid(G.cy - G.r, G.cy + G.r + 14);
-      }
+      else y = my + (dir === outer ? -1 : 1) * WEAPON_LABEL_SPLIT * S - (H - top) / 2 + layout.y;
       r.it.rel = r.it.rel === null || editing ? y - my : r.it.rel + (y - my - r.it.rel) * (1 - Math.exp(-WEAPON_LABEL_FOLLOW * dt));
       r.y = all ? Math.min(my + r.it.rel, lim) : my + r.it.rel;
       lim = r.y - (H + 14 * S);

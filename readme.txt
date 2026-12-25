@@ -1,3 +1,6 @@
+Ver.1.02.00433.20261225_12-46-46
+- The names of the two weapons in use no longer dodge the reticle or the mech gauge. They always stay at the same height next to your mech, for both hands and both orientations.
+
 Ver.1.02.00432.20261225_12-45-45
 - The rival now swaps weapons during a match, using the same EQUIP command as the player.
 - It alternates between closing in (blade, pile bunker, shotgun) and keeping its distance (rifle, grenade, cannon), and drops a weapon that is out of range. It never swaps while firing or in a melee attack.
