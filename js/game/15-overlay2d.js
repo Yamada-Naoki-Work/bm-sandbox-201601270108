@@ -931,7 +931,7 @@ function drawOverlay2D() {
   const down = mech.isDestroyed || !isHudBootReady();
   updateMechGauge(cssW, cssH);
   drawWeaponLabels(ctx2d, cssW, cssH);   // 武器の名前（15e-weapon-labels.js）
-  if (!down) drawCoverShotHud(ctx2d, cssW, cssH);
+  if (!down) { drawCoverShotHud(ctx2d, cssW, cssH); drawVaultGuide(ctx2d, cssW, cssH); }
   if (!down && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
   const searchRange = getSearchRange(mech);
   for (const e of enemies) {

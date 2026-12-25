@@ -45,7 +45,7 @@ const HUD_EDIT_BOX = {
   killer: [['killerInfo']]
 };
 const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品
-const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
+const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue'], ['vault']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
 const HUD_EDIT_WEAPON_PARTS = ['weapon', 'wname', 'foe_wname'];   // 武器の欄を出す部品
 const HUD_EDIT_TOUCH_MIN = 44;
 const HUD_EDIT_HOLD_MS = 350;        // 2本指の長押しとみなす時間
@@ -136,6 +136,7 @@ function drawHudEditSamples(w, h) {
     ctx2d.restore();
     drawEnemyMessiahInfo(ctx2d, { profile: { pilot: 'ACTOR', mech: 'MESSIAH', emblem: pilotProfile ? pilotProfile.emblem : 0 } }, mx, my, 13, w);
   }
+  if (isHudEditSample('vault')) drawVaultGuide(ctx2d, w, h, ['up', 'down', 'left', 'right']);
   if (isHudEditSample('cover')) {
     const [x0, x1, y0, y1] = h > w ? [0.18, 0.82, 0.6, 0.7] : [0.3, 0.7, 0.62, 0.86];
     drawCoverShotHud(ctx2d, w, h, [{ x: w * x0, y: h * y0 }, { x: w * x1, y: h * y0 }, { x: w * x1, y: h * y1 }, { x: w * x0, y: h * y1 }]);
@@ -289,6 +290,7 @@ function measureHudBoxes(w) {
     }
     if (p.key === 'wname' || p.key === 'foe_wname') { E.boxes.push(...getWeaponLabelBoxes(p.key)); continue; }
     if (p.key === 'foe_name') { const { dir, ...r } = foeInfoBox; E.boxes.push({ key: p.key, sx: dir, sy: 1, ...r }); continue; }
+    if (p.key === 'vault') { E.boxes.push(...vaultGuide.boxes.map(({ x, y, w: bw, h: bh }) => ({ key: p.key, sx: 1, sy: 1, x, y, w: bw, h: bh }))); continue; }
     if (p.key === 'cover') { E.boxes.push({ key: p.key, sx: 1, sy: 1, ...coverShotBox }); continue; }
     HUD_EDIT_BOX[p.key].forEach((ids, n) => {
       let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

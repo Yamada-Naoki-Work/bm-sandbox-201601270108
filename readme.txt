@@ -1,3 +1,7 @@
+Ver.1.02.00440.20261225_15-10-56
+- Vault guide: while you are in cover, arrows around your mech now show every direction you can vault right now, with the input to use. Cover ahead = TAP, cover behind you (camera side) = flick down, cover beside you = flick left or right toward it. Blocked directions are not shown.
+- The arrows can be moved, resized and dimmed in the HUD editor.
+
 Ver.1.02.00439.20261225_15-04-14
 - Landing no longer shakes the camera. Dust, sparks and cracks on landing are unchanged.
 

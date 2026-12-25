@@ -896,6 +896,11 @@ HTML を含みます（`<b>` と色クラス）。
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
 | lock.locked_label | LOCKED | LOCKED |
 | hud.cover_shot | SHOOT FROM COVER | SHOOT FROM COVER |
+| hud.vault_up | TAP | TAP |
+| hud.vault_down | 下フリック | Flick down |
+| hud.vault_left | 左フリック | Flick left |
+| hud.vault_right | 右フリック | Flick right |
+| hud.vault_act | 乗り越える | Vault |
 | hud.boot_engage | -ENGAGE- | -ENGAGE- |
 | hud.melee_tap | TAP | TAP |
 | hud.melee_bl | 斬り込む | Slash |
@@ -1104,6 +1109,7 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_foe_name | 敵の名前 | Enemy name |
 | hudedit.p_foe_wname | 敵の武器の名前 | Enemy weapon names |
 | hudedit.p_cover | カバー射撃の文字 | Cover shot text |
+| hudedit.p_vault | 乗り越えの矢印 | Vault arrows |
 | hudedit.p_mcue | 近接の合図 | Melee cue |
 | hudedit.w_active | 使用中 | In use |
 | hudedit.w_all | 全部 | All |

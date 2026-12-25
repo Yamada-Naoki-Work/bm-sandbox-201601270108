@@ -6429,16 +6429,16 @@ const L = r.lock;
       for (const k of HUD_ORDER) for (const op of ['top', 'bottom']) {
         selectHudPart(k); __step(1); moveHudLayer(op); __step(1);
         if (!hudLayers.on) continue;      // 元の並びに戻った（いちばん奥の部品を、いちばん奥へ）
-        const zs = HUD_ORDER.filter((q) => q === k || !['foe_name', 'foe_wname', 'cover'].includes(q)).map((q) => [q, +getComputedStyle(el(q)).zIndex, trapped(el(q))]);
+        const zs = HUD_ORDER.filter((q) => q === k || !['foe_name', 'foe_wname', 'cover', 'vault'].includes(q)).map((q) => [q, +getComputedStyle(el(q)).zIndex, trapped(el(q))]);
         const mine = zs.find((q) => q[0] === k)[1];
-        if (getHudOrder()[op === 'top' ? 21 : 0] !== k || zs.some((q) => q[2] || (q[0] !== k && (op === 'top' ? q[1] >= mine : q[1] <= mine)))) out.bad.push(k + op);
+        if (getHudOrder()[op === 'top' ? HUD_ORDER.length - 1 : 0] !== k || zs.some((q) => q[2] || (q[0] !== k && (op === 'top' ? q[1] >= mine : q[1] <= mine)))) out.bad.push(k + op);
       }
       selectHudPart('comms'); out.shift = all() === before;
       $('hudEditResetAllBtn').click(); reticleShift.x = reticleShift.y = 0; placeReticleShift(); out.back = all() === a0 && [...document.querySelectorAll('.hud-layer')].every((c) => c.hidden);
       // 試合中もそのまま効き、保存と読み直しで残る。古い保存（z・h が無い）も読める
       moveHudLayer('top'); selectHudPart('gauge'); $('hudEditSwapHandBtn').click();
       out.save = JSON.stringify(parseHudOverrides(JSON.parse(localStorage.getItem('bm.hudLayout.v1')))) === JSON.stringify(hudLayout.over);
-      out.old = JSON.stringify(parseHudOverrides({ portrait: { swap: { x: 1, y: 2, s: 1, a: 0.5 } } }).portrait.swap); out.exp = /comms: \{ z: 22 \}/.test(buildHudLayoutExport()) && /gauge: \{ h: 1 \}/.test(buildHudLayoutExport());
+      out.old = JSON.stringify(parseHudOverrides({ portrait: { swap: { x: 1, y: 2, s: 1, a: 0.5 } } }).portrait.swap); out.exp = /comms: \{ z: 23 \}/.test(buildHudLayoutExport()) && /gauge: \{ h: 1 \}/.test(buildHudLayoutExport());
       // 左右の固定: 左手にしても自機ゲージは動かない。固定しない近接の合図は動く。入れ替わらない部品ではボタンが押せない
       const side = (k) => { for (let i = 0; i < 60; i++) { mechGaugeView.time -= 50; __step(1); } return box(k).x; };
       const hand = (h) => { lastHandedSide = h; resizeViewport(); __step(1); };
@@ -6446,7 +6446,7 @@ const L = r.lock;
       $('hudEditSwapHandBtn').click(); const g2 = side('gauge'); $('hudEditSwapHandBtn').click(); hand('RIGHT'); const g3 = side('gauge');
       out.hand = [Math.abs(g1 - g0) < 2, m1 < m0 - 50, g2 > g0 + 50, Math.abs(g3 - g2) < 2].join();
       selectHudPart('toast'); out.none = $('hudEditSwapHandBtn').disabled;
-      closeHudEditor(); __step(5); drawOverlay2D(); out.play = document.body.classList.contains('hud-layers') && !hudLayers.cv.compass.el.hidden && +getComputedStyle(commsHud).zIndex === 30 && viewportEl.style.translate === '';
+      closeHudEditor(); __step(5); drawOverlay2D(); out.play = document.body.classList.contains('hud-layers') && !hudLayers.cv.compass.el.hidden && +getComputedStyle(commsHud).zIndex === 31 && viewportEl.style.translate === '';
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200);
@@ -6604,6 +6604,30 @@ const L = r.lock;
     const ok = (q, a, b) => q && q.n >= a && q.n <= b && q.still && q.t && q.foe > 0.5 && q.time > 0.05 && q.move > 0.001 && q.end;
     check('ヒットストップ: 当たると攻撃した機体だけが約0.1秒（杭は約0.14秒）止まり、続きから動く。相手は吹き飛び続ける。ライバル機・対人VS の相手も同じ', !r.err && ok(r.bl, 5, 6) && ok(r.pb, 7, 9) && ok(r.rival, 5, 6) && r.mirror >= 4, r);
     check('ヒットストップ: 空振りでは止まらない。止まっている途中のフリックですぐ抜けられる。0 にすると無くなる。ページ例外なし', !r.err && r.miss.n === 0 && r.flick.n <= 3 && r.flick.x > 3 && r.off.n === 0 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 139. 乗り越えの案内（15i）: カバー中に、越えられる向きだけを矢印と入力の名前で示す。示した入力で本当に越える ---
+  if (want('139')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, H = Math.PI / 2, G = vaultGuide; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const c = obstacles.filter((o) => o.isWaistHigh)[0], m = mech;
+      const put = (yaw) => { e.mech.pos.set(-60, 0, 90); e.mech.vel.set(0, 0, 0); lockSystem.lockedTarget = null; m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.vault = m.melee = m.coverSnap = null; m.state = 'IDLE'; m.stateTimer = 0; m.yaw = yaw; m.pitch = 0; m.boostGauge = 100; m.aim.pendingYaw = 0; m.pos.set(c.x, 0, c.z + c.halfD + MECH_RADIUS + 0.05); m.isGrounded = true; m.commands.length = 0; __step(30); };
+      const seen = () => G.boxes.map((b) => b.way).join(), cmd = { up: { type: 'TAP' }, down: { type: 'FLICK', dx: 0, dy: 90 }, left: { type: 'FLICK', dx: -90, dy: 0 }, right: { type: 'FLICK', dx: 90, dy: 0 } };
+      out.ways = [0, Math.PI, H, -H].map((y) => { put(y); return seen(); }); put(0.95); out.diag = seen();
+      const W = getViewportSize(); out.inside = [0, Math.PI, H, -H].every((y) => { put(y); return G.boxes.every((b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= W.w && b.y + b.h <= W.h); });
+      out.works = [0, Math.PI, H, -H].map((y) => { put(y); const way = seen(); queueMechCommand(m, cmd[way] || { type: 'TAP' }); __step(2); const v = Boolean(m.vault); __step(12); return [v, G.boxes.length].join(':'); }).join();
+      put(0); const roof = { ...c, baseY: c.topY + 1, topY: c.topY + 3, isWaistHigh: false, passUnder: true }; obstacles.push(roof); __step(20); out.roof = [isCoverActive(m), seen()].join(); obstacles.pop();
+      put(0); setRadialMenuOpen(true); __step(20); out.menu = seen(); setRadialMenuOpen(false); __step(20);
+      m.pos.set(60, 0, 70); __step(30); out.open = [isCoverActive(m), seen()].join();
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('乗り越えの案内: 前は上矢印・手前は下・横は左右。斜めなら両方出て、画面からはみ出さない', !r.err && r.ways.join('|') === 'up|down|right|left' && r.diag === 'up,right' && r.inside, r);
+    check('乗り越えの案内: 示した入力で本当に越える。越え始めたら消える', !r.err && r.works === 'true:0,true:0,true:0,true:0', r);
+    check('乗り越えの案内: ふさがっている・換装メニュー中・カバーの外では出ない。ページ例外なし', !r.err && r.roof === 'true,' && r.menu === '' && r.open === 'false,' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 
