@@ -1,3 +1,6 @@
+Ver.1.02.00460.20261226_02-27-48
+- The front shield now starts opening the instant a long press is recognised in every situation, including in mid-air and right after a jump, and is fully open in 0.13 s instead of 0.3 s.
+
 Ver.1.02.00459.20261226_02-22-53
 - Tokyo map: windows of nearby buildings are now real geometry (trial).
   - Within 70 m, street-facing windows on floors 2-8 are recessed 0.16 m with reveals and a sill instead of a flat picture. Buildings now switch between three meshes (3D windows under 70 m, normal under 130 m, light beyond).

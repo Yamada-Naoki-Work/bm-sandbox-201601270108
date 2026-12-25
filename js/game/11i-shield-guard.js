@@ -15,7 +15,6 @@
 // ============================================================================
 'use strict';
 
-const SHIELD_GUARD_HOVER = 1.2;      // 長押しで盾を開ける、床からの高さ（m。低く浮いた滑りと、着地の間際）
 function isShieldGuardUp(m) { return !m.isDestroyed && (isStableBurstEngaged(m) || Boolean(m.guardHold)); }
 
 // 'NONE'（ふだんの全周のシールド）・'FRONT'（正面の盾で受ける）・'OPEN'（盾の外）
@@ -149,7 +148,7 @@ function updateGuardShards(G, dt, own) {
 // ---------------------------------------------------------------- 見た目
 const SHIELD_GUARD_FX = {
   color: 'amber-400', hot: 'yellow-200',
-  wide: 0.16, tall: [0.1, 0.3],   // 展開: 横に開ききる時刻、縦に開き始める・開ききる時刻（秒）
+  wide: 0.08, tall: [0.02, 0.13],   // 展開: 横に開ききる時刻、縦に開き始める・開ききる時刻（秒）
   flash: 0.55,               // 展開の輝きが引くまで（秒）
   hold: 0.26, hit: 0.95,     // 開いているあいだの濃さ・受けた瞬間の濃さ
   close: 0.16,               // 閉じるまで（秒）
