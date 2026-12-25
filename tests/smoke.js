@@ -839,10 +839,16 @@ async function openPage(browser, opts = {}) {
       // 当たり判定は、見た目を東京と同じ仕組みに替える前（Ver.1.02.00401）と同じ: 障害物 99、地面の高さと種類の並び
       let h = 0, m = 0; const H = voxelTerrain.heights, C = voxelTerrain.cellMats;
       for (let i = 0; i < H.length; i++) { h = (h * 31 + Math.round(H[i] * 10) + 7) % 1000000007; m = (m * 31 + C[i] + 1) % 1000000007; }
+      // 地面は区画ごとに、遠いほど粗い網へ切り替わる（機体の近くは細かい・遠くは粗い）
+      renderer.render(scene, camera);
+      const lods = []; arenaGroup.traverse((o) => { if (o.isLOD && o.levels.length > 1 && o.levels[1].object.isMesh) lods.push(o); });
+      const cp = camera.getWorldPosition(new THREE.Vector3()), dist = (o) => o.position.distanceTo(cp), nearL = lods.filter((o) => dist(o) < 100), farL = lods.filter((o) => dist(o) > 215);
+      const lod = { n: lods.length, near: nearL.length, far: farL.length, nearFine: nearL.every((o) => o.getCurrentLevel() === 0), farCoarse: farL.every((o) => o.getCurrentLevel() === o.levels.length - 1), fewer: lods.every((o) => o.levels.every((l, i) => !i || l.object.geometry.index.count < o.levels[i - 1].object.geometry.index.count)) };
       const b0 = obstacles[0], hidden = obstacles.every((o) => o.mesh.visible === false);
-      return { meshes, occ: occ.length, merged: occ.every((o) => o.meshMat.vertexColors), obst: obstacles.length, waist: obstacles.filter((o) => o.isWaistHigh).length, roof: obstacles.filter((o) => o.isRooftopPart).length, h, m, b0: [b0.x, b0.z, b0.w, b0.h, b0.d], hidden, baked: tokyoBake.tex !== null, soilY: [getGroundHeightAt(54, -38), getGroundHeightAt(0, 48)] };
+      return { meshes, occ: occ.length, merged: occ.every((o) => o.meshMat.vertexColors), lod, obst: obstacles.length, waist: obstacles.filter((o) => o.isWaistHigh).length, roof: obstacles.filter((o) => o.isRooftopPart).length, h, m, b0: [b0.x, b0.z, b0.w, b0.h, b0.d], hidden, baked: tokyoBake.tex !== null, soilY: [getGroundHeightAt(54, -38), getGroundHeightAt(0, 48)] };
     });
     check('軽量化: 街の建物の細かい部品はまとめて描く', c.meshes < 500 && c.occ > 10 && c.merged, c);
+    check('市街地: 地面は遠い区画ほど粗い網で描く（近くは細かいまま）', c.lod.n > 20 && c.lod.near > 0 && c.lod.far > 0 && c.lod.nearFine && c.lod.farCoarse && c.lod.fewer, c.lod);
     check('市街地: 見た目だけ東京と同じ仕組み（影の焼き込みあり）。当たり判定は前のまま（障害物 99・腰高 18・屋上の箱 54・地面の高さと種類）',
       c.obst === 99 && c.waist === 18 && c.roof === 54 && c.h === 398553437 && c.m === 953649832 && JSON.stringify(c.b0) === '[-42,-42,19.2,16.8,19.2]' && c.hidden && c.baked && c.soilY[0] === 1.5 && c.soilY[1] === 0, c);
     check('軽量化: ページ例外なし', errors.length === 0, errors);

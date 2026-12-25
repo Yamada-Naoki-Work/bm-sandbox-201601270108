@@ -1,3 +1,9 @@
+Ver.1.02.00446.20261225_17-56-18
+- City map (VOXEL_CITY): ground detail now drops with distance (visual only; collision unchanged).
+  - The ground is split into 86.4 m blocks; each switches between a 1.2 m, 2.4 m and 4.8 m mesh by camera distance to the block centre (under 110 m / under 200 m / beyond). Flat areas and road/sidewalk edges are the same at every level.
+  - Rubble pieces are split per block and not drawn beyond 170 m.
+  - Map triangles per frame: 37k-59k (was 60k-113k). Draw calls about the same.
+
 Ver.1.02.00445.20261225_17-49-46
 - A reload bar now sits right under the name of each weapon in use. It fills in red while reloading and turns green when the weapon can fire, matching the arcs around the reticle.
 

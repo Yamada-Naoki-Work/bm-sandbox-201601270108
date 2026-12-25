@@ -3795,7 +3795,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00445.20261225_17-49-46</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00446.20261225_17-56-18</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -28864,6 +28864,7 @@ function buildKawasakiArena() {
 // 見た目だけを東京ステージと同じ仕組み（02e-arena-tokyo.js の形の道具・02f-tokyo-look.js の模様と材質・影の焼き込み）で作る。
 //  - 地面: 判定は 0.3m 刻みの段々だが、見た目は格子の角の高さ（まわり 4 マスの平均）をつないだなだらかな面。判定との差は最大 0.15m
 //    道路＝アスファルト、歩道＝平板、ほか＝土と瓦礫（焦げ・草地は頂点の色でなじませる）。平らな所は大きな 1 枚にまとめる
+//    遠くの区画ほど粗い目で描く（CITY_LOOK_LOD。1.2m → 2.4m → 4.8m）。瓦礫の破片は遠い区画では描かない
 //  - 建物: 判定の箱と同じ大きさの雑居ビル（半壊）。屋上の 2 つの箱（塔屋・機械箱）も判定と同じ位置と大きさ
 //    角が欠ける・片側の階が落ちるのは見た目だけ（cityLookBreak）。欠けた所にも当たり判定の箱は残る
 //  - 遮蔽物: 判定と同じ大きさのコンクリートの障害物
@@ -28873,7 +28874,10 @@ function buildKawasakiArena() {
 // ============================================================================
 'use strict';
 
-const CITY_LOOK_CHUNKS = 4;            // 地面を縦横この数に分ける（見えない所を描かない）
+const CITY_LOOK_CHUNK = 72;            // 地面の 1 区画のマスの数（86.4m 四方。見えない区画は描かない。4 の倍数）
+// 遠くの地面ほど粗く描く: 区画の中心までの距離がこれ未満なら [細かい 1.2m, 2.4m]、それより遠くは 4.8m の目
+const CITY_LOOK_LOD = [110, 200];
+const CITY_LOOK_DEBRIS_FAR = 170;      // 瓦礫の破片を描く距離（区画の中心まで）
 const CITY_LOOK_TILE = [18, 5, 9];     // 模様 1 枚の大きさ（m）: 道路・歩道・土
 const CITY_LOOK_GROUND_Y = -1.6;       // 動ける範囲の外の地面の高さ
 // 土の色（地面の種類 cellMats ごと。模様に掛ける）: 0 空き地 / 4 焦げた土 / 5・9 クレーターの底 / 6 瓦礫 / 7 高台 / 8 草地
@@ -28914,10 +28918,14 @@ function buildCityLookTerrain(mats, G) {
     if (Math.abs(Hc[q + 1] - h) > 1e-4 || Math.abs(Hc[q + N1] - h) > 1e-4 || Math.abs(Hc[q + N1 + 1] - h) > 1e-4) return false;
     return k !== 2 || (Ck[q + 1] === Ck[q] && Ck[q + N1] === Ck[q] && Ck[q + N1 + 1] === Ck[q]);
   };
-  const matOf = [mats.road, mats.walk, mats.soil], per = Math.ceil(n / CITY_LOOK_CHUNKS), visited = new Uint8Array(n * n);
-  let tris = 0;
-  for (let cz = 0; cz < CITY_LOOK_CHUNKS; cz++) for (let cx = 0; cx < CITY_LOOK_CHUNKS; cx++) for (let k = 0; k < 3; k++) {
-    const pos = [], nor = [], uv = [], col = [], idx = [], tile = CITY_LOOK_TILE[k], gx0 = cx * per, gx1 = Math.min(n, gx0 + per), gz0 = cz * per, gz1 = Math.min(n, gz0 + per);
+  const matOf = [mats.road, mats.walk, mats.soil], per = CITY_LOOK_CHUNK, visited = new Int32Array(n * n);
+  let stamp = 0;
+  // 区画 (gx0〜gx1, gz0〜gz1) の、種類 k の地面の網。step = 目の粗さ（1, 2, 4 マス）
+  //   粗い目: 起伏のある所を step×step マスの 1 枚にまとめる（種類がそろっている所だけ。道路の縁などは細かいまま）
+  //   平らな所は、どの粗さでも大きな長方形 1 枚
+  const build = (k, gx0, gx1, gz0, gz1, step) => {
+    const pos = [], nor = [], uv = [], col = [], idx = [], tile = CITY_LOOK_TILE[k];
+    stamp++;
     // 角 (i, j) の頂点を足す。up = 平らな面（真上向き）
     const vert = (i, j, up) => {
       const q = j * N1 + i, x = -half + i * cs, z = -half + j * cs;
@@ -28926,34 +28934,56 @@ function buildCityLookTerrain(mats, G) {
       if (k === 2) col.push(Cc[q * 3], Cc[q * 3 + 1], Cc[q * 3 + 2]); else col.push(1, 1, 1);
       return pos.length / 3 - 1;
     };
+    // 傾いた四角（gx, gz から s マス）: 高さの差が小さいほうの対角で 2 つに割る
+    const slope = (gx, gz, s) => {
+      const q = gz * N1 + gx, v0 = vert(gx, gz + s, false), v1 = vert(gx + s, gz + s, false), v2 = vert(gx + s, gz, false), v3 = vert(gx, gz, false);
+      if (Math.abs(Hc[q + N1 * s] - Hc[q + s]) <= Math.abs(Hc[q + N1 * s + s] - Hc[q])) idx.push(v0, v1, v2, v0, v2, v3); else idx.push(v1, v2, v3, v1, v3, v0);
+    };
+    if (step > 1) for (let gz = gz0; gz + step <= gz1; gz += step) for (let gx = gx0; gx + step <= gx1; gx += step) {
+      let ok = true, allFlat = true;
+      for (let b = 0; b < step && ok; b++) for (let a = 0; a < step; a++) { if (cityGroundClass(cellMats[(gz + b) * n + gx + a]) !== k) { ok = false; break; } if (!flat(gx + a, gz + b, k)) allFlat = false; }
+      if (!ok || allFlat) continue;
+      for (let b = 0; b < step; b++) for (let a = 0; a < step; a++) visited[(gz + b) * n + gx + a] = stamp;
+      slope(gx, gz, step);
+    }
     for (let gz = gz0; gz < gz1; gz++) for (let gx = gx0; gx < gx1; gx++) {
       const id = gz * n + gx;
-      if (visited[id] || cityGroundClass(cellMats[id]) !== k) continue;
+      if (visited[id] === stamp || cityGroundClass(cellMats[id]) !== k) continue;
       if (flat(gx, gz, k)) {
         // 同じ高さ（土は同じ色）の平らなマスを、長方形にまとめて 1 枚に
-        const h = Hc[gz * N1 + gx], key = Ck[gz * N1 + gx], same = (a, b) => a < gx1 && b < gz1 && !visited[b * n + a] && cityGroundClass(cellMats[b * n + a]) === k && flat(a, b, k) && Math.abs(Hc[b * N1 + a] - h) < 1e-4 && (k !== 2 || Ck[b * N1 + a] === key);
+        const h = Hc[gz * N1 + gx], key = Ck[gz * N1 + gx], same = (a, b) => a < gx1 && b < gz1 && visited[b * n + a] !== stamp && cityGroundClass(cellMats[b * n + a]) === k && flat(a, b, k) && Math.abs(Hc[b * N1 + a] - h) < 1e-4 && (k !== 2 || Ck[b * N1 + a] === key);
         let w = 1, d = 1;
         while (same(gx + w, gz)) w++;
         grow: while (gz + d < gz1) { for (let e = 0; e < w; e++) if (!same(gx + e, gz + d)) break grow; d++; }
-        for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) visited[(gz + b) * n + gx + a] = 1;
+        for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) visited[(gz + b) * n + gx + a] = stamp;
         const v0 = vert(gx, gz + d, true), v1 = vert(gx + w, gz + d, true), v2 = vert(gx + w, gz, true), v3 = vert(gx, gz, true);
         idx.push(v0, v1, v2, v0, v2, v3);
-      } else {
-        // 傾いたマス: 高さの差が小さいほうの対角で 2 つに割る
-        visited[id] = 1;
-        const q = gz * N1 + gx, v0 = vert(gx, gz + 1, false), v1 = vert(gx + 1, gz + 1, false), v2 = vert(gx + 1, gz, false), v3 = vert(gx, gz, false);
-        if (Math.abs(Hc[q + N1] - Hc[q + 1]) <= Math.abs(Hc[q + N1 + 1] - Hc[q])) idx.push(v0, v1, v2, v0, v2, v3); else idx.push(v1, v2, v3, v1, v3, v0);
-      }
+      } else { visited[id] = stamp; slope(gx, gz, 1); }
     }
-    if (!idx.length) continue;
+    if (!idx.length) return null;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(idx);
-    const m = new THREE.Mesh(geo, matOf[k]);
-    m.receiveShadow = true;
-    arenaGroup.add(m);
-    tris += idx.length / 3;
+    return geo;
+  };
+  const tris = [0, 0, 0];
+  for (let gz0 = 0; gz0 < n; gz0 += per) for (let gx0 = 0; gx0 < n; gx0 += per) for (let k = 0; k < 3; k++) {
+    const gx1 = Math.min(n, gx0 + per), gz1 = Math.min(n, gz0 + per), geos = [1, 2, 4].map((step) => build(k, gx0, gx1, gz0, gz1, step));
+    if (!geos[0]) continue;
+    // 距離で網を切り替える（three.js の LOD。カメラから区画の中心までの距離）
+    const lod = new THREE.LOD(), cx = -half + (gx0 + gx1) / 2 * cs, cz = -half + (gz0 + gz1) / 2 * cs;
+    lod.position.set(cx, 0, cz);
+    let last = Infinity;
+    geos.forEach((geo, i) => {
+      if (geo.index.count > last * 0.9) { geo.dispose(); return; }   // ほとんど減らない粗さは作らない（平らな道路など）
+      last = geo.index.count;
+      const m = new THREE.Mesh(geo, matOf[k]);
+      m.position.set(-cx, 0, -cz); m.receiveShadow = true;
+      lod.addLevel(m, i ? CITY_LOOK_LOD[i - 1] : 0);
+      tris[i] += geo.index.count / 3;
+    });
+    arenaGroup.add(lod);
   }
   return tris;
 }
@@ -28988,8 +29018,11 @@ function buildCityLookLines(mats, G) {
 
 // ---------------------------------------------------------------- 瓦礫の破片（見た目だけ。数は以前の半分ほど）
 function buildCityLookDebris(mats, G) {
-  const { n, cs, half, cellMats } = G, M = new TokyoMesher();
+  const { n, cs, half, cellMats } = G, per = CITY_LOOK_CHUNK, parts = new Map(), debrisMat = mats.C.clone();
   for (let gz = 6; gz < n - 6; gz += 5) for (let gx = 6; gx < n - 6; gx += 5) {
+    const key = Math.floor(gz / per) * 100 + Math.floor(gx / per);
+    if (!parts.has(key)) parts.set(key, new TokyoMesher());
+    const M = parts.get(key);
     const r1 = cellHash(gx, gz, 21), wx = -half + (gx + 0.5) * cs, wz = -half + (gz + 0.5) * cs, mat = cellMats[gz * n + gx];
     if (r1 < 0.86 || Math.hypot(wx, wz - 48) < 14 || mat === 2 || Math.hypot(wx, wz) > 258) continue;
     const r2 = cellHash(gx, gz, 22), r3 = cellHash(gx, gz, 23), x = wx + (r2 - 0.5) * 2, z = wz + (r3 - 0.5) * 2, s = 0.5 + r2 * 0.9, g = 0.42 + r2 * 0.2;
@@ -28997,7 +29030,13 @@ function buildCityLookDebris(mats, G) {
     M.boxC(x, G.hAt(x, z) + s * 0.1, z, s, 0.2 + r3 * 0.3, 0.5 + r1 * 0.8, hex, [(r3 - 0.5) * 0.7, r2 * 6.28, (r1 - 0.93) * 3], null, null, TK_NB);
     if (r3 < 0.3) M.boxC(x + 0.5, G.hAt(x, z) + 0.5, z - 0.3, 0.06, 1.3, 0.06, TOKYO_REBAR, [(r1 - 0.9) * 6, 0, (r2 - 0.5) * 1.6], null, null, TK_SIDE);
   }
-  M.mesh(mats.C.clone(), false);
+  // 区画ごとの網にして、遠い区画（CITY_LOOK_DEBRIS_FAR より先）は描かない
+  for (const [key, M] of parts) {
+    const m = M.mesh(debrisMat, false), lod = new THREE.LOD(), cx = -half + (key % 100 + 0.5) * per * cs, cz = -half + (Math.floor(key / 100) + 0.5) * per * cs;
+    lod.position.set(cx, 0, cz); m.position.set(-cx, 0, -cz);
+    lod.addLevel(m, 0); lod.addLevel(new THREE.Object3D(), CITY_LOOK_DEBRIS_FAR);
+    arenaGroup.add(lod);
+  }
 }
 
 // ---------------------------------------------------------------- 建物（判定の箱と同じ大きさの雑居ビル。半壊）
