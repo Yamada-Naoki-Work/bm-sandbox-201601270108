@@ -1,4 +1,4 @@
-Ver.1.02.00423.20261225_11-34-16
+Ver.1.02.00424.20261225_11-34-49
 - Melee camera now keeps the enemy on screen. When a pass, a dodge or a flanking move would push the target out of view, the camera dollies back and sideways to frame both machines instead of losing it. The turn-speed cap against motion sickness stays as it was. The maximum pull-back is MELEE_CAM_DOLLY (16 m) in the parameter editor.
 
 Ver.1.02.00422.20261225_11-29-52
