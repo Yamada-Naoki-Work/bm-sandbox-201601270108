@@ -770,6 +770,33 @@ function solveFrameGround(mo, m, S, flat, dt) {
   }
 }
 // mo.p の値から関節を決めて、機体の場所に置く
+// 体と、その真下の見えている地面とのすき間（m。骨ごとにいちばん低い点で調べる）。機体の足元 y から離れすぎた地面は、y の高さとみなす
+function getFrameFloorGap(B, y) {
+  const Q = FRAME_GROUND; let gap = Infinity;
+  for (const h of getFrameHull(B)) {
+    const e = h.node.matrixWorld.elements; let lo = Infinity, c = null;
+    for (const p of h.pts) { const v = e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]; if (v < lo) { lo = v; c = p; } }
+    if (lo - y - Q.up >= gap) continue;      // 真下の地面がいちばん高くても、今のすき間より狭くならない
+    const x = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], z = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
+    let g = getVisibleGroundHeightAt(x, z);
+    for (const o of obstacles) if (o.topY > g && Math.abs(o.topY - y) < Q.up && Math.abs(x - o.x) <= o.halfW && Math.abs(z - o.z) <= o.halfD) g = o.topY;
+    if (g > y + Q.up || g < y - Q.down) g = y;
+    gap = Math.min(gap, lo - g);
+  }
+  return gap;
+}
+// 倒れた体（mo.tum）のいちばん低い所を床に合わせる。姿勢を決めたときと、腕の向きを直したあとに呼ぶ（腕が床に触れていると高さが変わる）
+function fitFrameToFloor(rig, m) {
+  const B = rig.frame, tu = B.mo.tum, y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), pos = _fm.v;
+  if (!B.design) updateFrameLinks(B);      // ダンパーも今の姿勢に合わせてから測る（前の刻みの位置が混ざると、床まで下りきらない）
+  const low = getFrameLowest(B);
+  // 接地しているあいだは、見えている地面（坂・瓦礫・起伏。足の solveFrameGround と同じ）に触れるところまで動かす
+  const off = m.isGrounded && m.viewerGroundY === undefined && voxelTerrain.enabled ? low - y - getFrameFloorGap(B, y) : 0;
+  tu.off = (tu.off || 0) + (off - (tu.off || 0)) * (1 - Math.exp(-30 * SIM_DT));
+  const gap = low - y - tu.off - 0.006, dy = gap < 0 ? -gap : -gap * tu.g;
+  if (Math.abs(dy) < 1e-4) return;
+  rig.root.localToWorld(pos.copy(B.root.position)).y += dy; B.root.position.copy(rig.root.worldToLocal(pos)); B.root.updateMatrixWorld(true);
+}
 function poseFrameBody(rig, m, air, dt) {
   const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = getFrameSize(B) * FRAME_KK, O = B.pose;
   const tu = mo.tum, up = m.isGrounded && !tu;      // tu: 吹き飛んで体ごと回っている
@@ -849,9 +876,9 @@ function poseFrameBody(rig, m, air, dt) {
   B.root.quaternion.copy(rig.root.getWorldQuaternion(_fm.q2).invert()).multiply(q);
   B.root.updateMatrixWorld(true);
   if (tu) {      // 倒れた体のいちばん低い所を床に合わせる（宙では、床に入ったときだけ持ち上げる）
-    tu.g += ((m.isGrounded ? 1 : 0) - tu.g) * (dt > 0 ? 1 - Math.exp(-30 * dt) : 1);
-    const gap = getFrameLowest(B) - y - 0.006, dy = gap < 0 ? -gap : -gap * tu.g;
-    rig.root.localToWorld(pos.copy(B.root.position)).y += dy; B.root.position.copy(rig.root.worldToLocal(pos)); B.root.updateMatrixWorld(true);
+    // tu.low: とどめで床に倒れたあとは、小さく跳ねているあいだも体の下を機体の高さに合わせる（腰の高さで横になって浮いて見えない）
+    tu.g += ((m.isGrounded || tu.low ? 1 : 0) - tu.g) * (dt > 0 ? 1 - Math.exp(-30 * dt) : 1);
+    fitFrameToFloor(rig, m);
     return;
   }
   // 飛び立つとき・着地したときは体ごと傾いている。足裏の角が床より下なら、その分だけ体を持ち上げる
@@ -1040,6 +1067,23 @@ function finishFrameBody(rig, m, anchor) {
   else updateFrameLinks(B);
 }
 
+// 倒れたあと爆発まで: 壊れた駆動系がときどき跳ねて、体がびくつく（止まって見えないように）。s: 始まってからの秒、k: 強さ
+const FRAME_THROES = { every: 0.3, decay: 8, arm: 24, head: 20, torso: 9 };      // 跳ねる間隔（秒）・収まる速さ（/秒）・大きさ（度）
+function addFrameThroes(T, s, k = 1) {
+  if (s <= 0) return;
+  const Q = FRAME_THROES, n = Math.floor(s / Q.every), h = s - n * Q.every, j = k * fSmooth(h / 0.05) * Math.exp(-Q.decay * h) * fSmooth(s / 0.2);
+  const r = (i) => { const x = Math.sin((n + 1) * 12.9898 + i * 78.233) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };      // 回ごとに決まった散らばり（−1〜1）
+  for (const [i, a] of ['L', 'R'].entries()) { fAdd(T, a + 'a0', Q.arm * 0.6 * r(i) * j); fAdd(T, a + 'a1', Q.arm * r(i + 2) * j); fAdd(T, a + 'a3', Q.arm * 1.3 * r(i + 4) * j); }
+  fAdd(T, 'head', Q.head * r(6) * j); fAdd(T, 'hyaw', Q.head * r(7) * j); fAdd(T, 'lean', Q.torso * r(8) * j); fAdd(T, 'twist', Q.torso * r(9) * j); fAdd(T, 'side', Q.torso * r(10) * j);
+}
+// 撃破されたあと、段差・着地を滑らかにしていた持ち上げを床まで戻す（止まったままだと、その分だけ浮いて見える）
+function settleWreckStepLift(m, dt) {
+  const st = m && m.stepLift;
+  if (!st || !st.offset) return;
+  st.vel = 0; st.offset *= Math.exp(-14 * dt);
+  if (Math.abs(st.offset) < 1e-3) st.offset = 0;
+}
+
 // とどめで滑って転倒する（m.blow.slide）: 足を地面に着けたまま滑り、b.trip で足を引っ掛けて、進む向きへ倒れる
 const FRAME_SLIDE = { turn: [0.22, 0.62], swing: [0.36, 0.86], fall: 0.36, over: 96, lie: 90 };   // 横から: 体を捻る時刻、のけぞり始め〜終わり（秒）、倒れるまで（秒）、倒れる角度（度。落ちてから lie へ戻る）
 function updateFrameSlide(rig, m, side) {
@@ -1060,15 +1104,20 @@ function updateFrameSlide(rig, m, side) {
   }
   if (b.trip) {
     const s = t - b.trip, k = Math.min(1, s / Q.fall);
-    if (!mo.tum) mo.tum = { ...u, a: 0, g: 0, on: true };
+    if (!mo.tum) mo.tum = { ...u, a: 0, g: 0, on: true, low: true };
     T.set(P[(front ? 'SLIDE_FT' : 'SLIDE_BT') + sfx]);
     fMix(T, P[(front ? 'BLOW_P' : 'BLOW_S') + sfx], fSmooth((s - Q.fall) / 0.24));
     for (const c of ['Lz', 'Rz']) T[FC[c]] = Math.max(0.05, T[FC[c]]);
     mo.tum.a = Q.over * Math.pow(k, 1.35) - (Q.over - Q.lie) * fSmooth((s - Q.fall) / 0.2);
+    // 倒れたまま滑るあいだ、床に引っ掛かって体が左右に揺れ、手足が跳ねる
+    const drag = Math.min(1, Math.hypot(m.vel.x, m.vel.z) / 8) * fSmooth((s - Q.fall) / 0.15);
+    mo.tum.tilt = side * drag * (7 * Math.sin((s - Q.fall) * 11) + 4 * Math.sin((s - Q.fall) * 19));
+    addFrameThroes(T, s - Q.fall - 0.1);
   }
   stepFrameSprings(mo, T, dt);
   poseFrameBody(rig, m, b.trip ? 1 : 0, dt);
   levelFrameGuns(rig, m, -90);
+  if (mo.tum) fitFrameToFloor(rig, m);
   finishFrameBody(rig, m, 0);
   syncFrameGuns(B, m, dt);
   updateFrameGlow(B, m, 0, t);
@@ -1093,7 +1142,7 @@ function updateFrameWall(rig, m, side) {
   if (mo.wall !== w) {
     const from = B.root.getWorldQuaternion(new THREE.Quaternion()), f = _fm.v.set(0, 0, -1).applyQuaternion(from);
     mo.wall = w; mo.wallFrom = from; mo.wallBack = f.x * w.nx + f.z * w.nz > 0; mo.blowSeen = b;
-    mo.tum = { a: 0, x: 0, z: 0, g: mo.tum ? mo.tum.g : m.isGrounded ? 1 : 0, on: true, q: from.clone(), ox: 0, oz: 0 };
+    mo.tum = { a: 0, x: 0, z: 0, g: mo.tum ? mo.tum.g : m.isGrounded ? 1 : 0, on: true, low: w.low, q: from.clone(), ox: 0, oz: 0 };
     if (mo.slash) mo.slash = null;
     mo.turn = 0; mo.w.aim = 0; mo.wreckFrom = null; mo.thrust = 0; mo.planted = false;
     if (!w.low) fMix(mo.p, P[(mo.wallBack ? 'WALL_B' : 'WALL_F') + sfx], Q.snap);      // 当たった衝撃で、一気に張り付く
@@ -1101,6 +1150,10 @@ function updateFrameWall(rig, m, side) {
   const u = mo.tum, back = mo.wallBack, k = w.low ? fSmooth(0.3 + 0.7 * s / Q.lowDrop) : fSmooth((s - Q.hold) / Q.drop), d = Math.atan2(-w.nx, -w.nz);
   mo.time += dt;
   T.set(P[(back ? 'WALL_B' : 'WALL_F') + sfx]); fMix(T, P[(back ? 'WALL_BS' : 'WALL_FS') + sfx], k);
+  {      // 崩れ落ちたあとも、爆発までゆっくり横へ沈み込み、ときどきびくつく
+    const e = s - (w.low ? Q.lowDrop : Q.hold + Q.drop * 0.8), z = fSmooth(e / 1.1);
+    fAdd(T, 'side', 16 * side * z); fAdd(T, 'lean', 10 * z); fAdd(T, 'head', 12 * z); addFrameThroes(T, e);
+  }
   if (!w.low) { const j = Math.exp(-9 * s) * Math.sin(s * 38); fAdd(T, 'lean', 10 * j); fAdd(T, 'head', 26 * j); }      // 当たった反動で、頭と胸が跳ね返る
   // 体の向き: 壁に背中（胸）を向けて立ち、崩れながら壁へもたれて横へ傾く
   const lean = (Q.lean[0] + (Q.lean[1] - Q.lean[0]) * k) / FDEG, roll = side * (Q.roll[0] + (Q.roll[1] - Q.roll[0]) * k) / FDEG;
@@ -1112,6 +1165,7 @@ function updateFrameWall(rig, m, side) {
   const gap = (w.dist - getFrameReachTo(B, m, -w.nx, -w.nz)) * (1 - Math.exp(-(s < 0.03 ? 60 : 24) * dt));      // 体を壁に触れさせる（次の刻みから）
   u.ox -= w.nx * gap; u.oz -= w.nz * gap;
   levelFrameGuns(rig, m, -90);
+  if (mo.tum) fitFrameToFloor(rig, m);
   finishFrameBody(rig, m, 0);
   syncFrameGuns(B, m, dt);
   updateFrameGlow(B, m, 0, b.age);
@@ -1123,7 +1177,7 @@ function updateFrameRoll(rig, m, side) {
   const B = rig.frame, mo = B.mo, b = m.blow, T = _fm.t, dt = SIM_DT, spd = Math.hypot(m.vel.x, m.vel.z);
   if (b !== mo.blowSeen || !mo.tum) beginFrameTum(mo, b);
   const u = mo.tum, w = Math.min(FRAME_ROLL.max, b.hits === 0 ? FRAME_ROLL.air : spd / FRAME_ROLL.radius * FDEG);
-  u.on = true; u.a += w * dt;
+  u.on = true; u.a += w * dt; u.low = b.hits > 0;
   if (b.age > 0.3) u.tilt = (u.tilt || 0) + (FRAME_ROLL.tilt * side - (u.tilt || 0)) * (1 - Math.exp(-FRAME_ROLL.fall * dt));
   mo.time += dt; mo.w.aim = 0; mo.wreckFrom = null; mo.thrust = 0;
   if (mo.slash) { mo.slash = null; mo.turn = 0; }
@@ -1146,6 +1200,7 @@ function updateFrameRoll(rig, m, side) {
   stepFrameSprings(mo, T, dt);
   poseFrameBody(rig, m, 1, dt);
   levelFrameGuns(rig, m, -90);
+  if (mo.tum) fitFrameToFloor(rig, m);
   finishFrameBody(rig, m, 0);
   syncFrameGuns(B, m, dt);
   updateFrameGlow(B, m, 0, b.age);
@@ -1156,9 +1211,11 @@ function updateFrameWreck(rig, m, t, side) {
   const B = rig.frame;
   if (!B) return;
   if (!B.mo) B.mo = createFrameMotion(rig.root.rotation.y);
+  settleWreckStepLift(m, SIM_DT);
   if (m && m.blow && m.blow.dead) { (m.blow.wall ? updateFrameWall : m.blow.slide ? updateFrameSlide : updateFrameRoll)(rig, m, side); return; }      // 吹き飛んで気を失っている
   const mo = B.mo, sfx = side > 0 ? '' : '_M', P = FRAME_POSES, T = _fm.t;
-  if (!mo.wreckFrom) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
+  const fresh = !mo.wreckFrom;
+  if (fresh) { mo.wreckFrom = mo.p.slice(); mo.wreckT = 0; mo.v.fill(0); mo.planted = false; }
   if (mo.tum) {      // 吹き飛んでいる途中で撃破された: 回りきって足から落ちる
     const u = mo.tum;
     if (u.on || u.t === undefined) { u.on = false; u.from = u.a; }
@@ -1176,10 +1233,23 @@ function updateFrameWreck(rig, m, t, side) {
   fMix(T, P['WRECK_S' + sfx], fSmooth((t - 0.5) / 0.95));
   const l = (t - 1.45) / 0.5;
   if (l > 0 && l < 1) T[FC.lean] -= Math.sin(l * Math.PI) * 2.5;
-  mo.p.set(T);
-  T[FC.tp] = T[FC.tr] = 0;
+  addFrameThroes(T, t - 0.8, 0.8);
+  // 宙で撃破された: 気を失って手足が風に煽られ、体が前へ傾きながら落ちる。床に着いたら、続きの崩れる姿勢へ戻る
   const air = m && !m.isGrounded && m.viewerGroundY === undefined ? 1 : 0;
-  poseFrameBody(rig, m || { pos: rig.root.position, isGrounded: true, viewerGroundY: 0 }, air, 0);
+  if (fresh) { mo.limp = 0; mo.limpT = 0; }
+  mo.limp += (air - mo.limp) * (1 - Math.exp(-(air ? 5 : 11) * SIM_DT)); mo.limpT += SIM_DT;
+  const w = mo.limp, h = mo.limpT;
+  if (w > 0.002) {
+    fMix(T, P['BLOW_T' + sfx], w);
+    for (const [i, a] of ['L', 'R'].entries()) {
+      fAdd(T, a + 'a0', 16 * w * Math.sin(h * 7.3 + i * 2.1)); fAdd(T, a + 'a1', 30 * w * Math.sin(h * 8.9 + i * 2.7)); fAdd(T, a + 'a3', 30 * w * Math.sin(h * 8.9 + i * 2.7 - 0.9));
+      fAdd(T, a + 'y', 0.12 * w * Math.sin(h * 6.7 + i * 3)); fAdd(T, a + 'pit', 16 * w * Math.sin(h * 6.7 + i * 3 - 0.8));
+    }
+    fAdd(T, 'head', 14 * w * Math.sin(h * 7.7)); fAdd(T, 'lean', 8 * w * Math.sin(h * 5.9)); fAdd(T, 'twist', 12 * w * Math.sin(h * 5.1));
+  }
+  T[FC.tp] = T[FC.tp] * (1 - w) + 34 * w * fSmooth(h / 0.9); T[FC.tr] = T[FC.tr] * (1 - w) + 12 * side * w * Math.sin(h * 2.6);
+  mo.p.set(T);
+  poseFrameBody(rig, m || { pos: rig.root.position, isGrounded: true, viewerGroundY: 0 }, Math.max(air, w), w > 0.002 ? SIM_DT : 0);
   if (m) levelFrameGuns(rig, m, -90);
   finishFrameBody(rig, m, 0);
   updateFrameGlow(B, m, 0, t);

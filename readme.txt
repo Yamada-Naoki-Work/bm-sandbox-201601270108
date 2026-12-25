@@ -1,3 +1,7 @@
+Ver.1.02.00420.20261225_11-21-31
+- Destroyed Messiahs no longer float: a fallen body is fitted to the visible ground (slopes and rubble too), after links and arms are posed. Leftover step/landing lift now settles.
+- Death motions no longer freeze: limp flailing while falling, rocking while sliding, and twitching until the explosion. Time to explosion is unchanged. Smoke 131 added.
+
 Ver.1.02.00419.20261225_11-11-26
 - 120s mode: choose your loadout before launching (two arm weapons and one back weapon per side). "Retry" starts again with the same loadout.
 - Versus (local): both players can choose a loadout on the ready screen. It is sent to the other phone, so both see the right weapons, including which slot is in use.

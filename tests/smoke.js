@@ -5793,6 +5793,51 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 131. 撃破の動き: どの倒れ方でも、接地していれば床から浮かず、爆発まで止まって見えない（05f） ---
+  if (want('131')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      createObstacle(60, 69, 10, 8, 2);
+      const kill = (who, f, x, pre) => {
+        for (let i = 0; i < 900 && (mech.isDestroyed || !e.alive); i++) __step(1);
+        for (const m of [mech, e.mech]) { m.blow = m.melee = m.vault = null; m.blowEndTick = undefined; m.dropLocked = m.catapultSkid = false; m.vel.set(0, 0, 0); m.isGrounded = true; m.yaw = 0; m.state = 'IDLE'; }
+        const me = who === mech, m = me ? mech : e.mech, B = (me ? playerRig : e.rig).frame, d = new THREE.Vector3(0, 0, 1), H = () => (me ? mech.wreckTimer : e.wreckTimer);
+        m.pos.set(x, 0, 60); (me ? e.mech : mech).pos.set(-90, 0, 90); resetLockState(null); __step(40); if (pre) pre(m);
+        m.shield = 0; if (me) damagePlayer(1e5, m.pos.clone(), f, d, null, 'bullet'); else damageEnemy(e, 1e5, m.pos.clone(), undefined, f, d, 'bullet');
+        const J = B.jointNames.map((n) => B.node[n]).filter(Boolean), q = { tier: !m.blow ? 'weak' : m.blow.slide ? 'slide' : 'roll', gap: 0, still: 0, n: 0 }; let on = 0, run = 0, pq = null;
+        for (; q.n < 300; q.n++) { __step(1); if (!(H() > 0)) break;
+          on = m.isGrounded ? on + 1 : 0; if (on > 24) q.gap = Math.max(q.gap, +(getFrameLowest(B) - m.pos.y).toFixed(3));      // 接地して 0.4 秒たったあと
+          const c = J.map((j) => j.getWorldQuaternion(new THREE.Quaternion())); let s = 0; if (pq) c.forEach((x2, i) => { s += x2.angleTo(pq[i]) * 57.3 * 60; }); pq = c;
+          run = s / J.length < 6 ? run + 1 : 0; q.still = Math.max(q.still, run); }      // still: ほとんど動かない（平均 毎秒6度未満）刻みの、いちばん長い続き
+        q.wall = Boolean(m.blow && m.blow.wall); return q;
+      };
+      for (const [k, who] of [['me', mech], ['rival', e]]) out[k] = { weak: kill(who, 3, 0), land: kill(who, 3, 0, (m) => { m.pos.y = 6; m.isGrounded = false; for (let i = 0; i < 200 && !m.isGrounded; i++) __step(1); __step(2); }), air: kill(who, 3, 0, (m) => { m.pos.y = 12; m.isGrounded = false; __step(2); }), slide: kill(who, 8, 0), roll: kill(who, 30, 0), wall: kill(who, 8, 60) };
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const all = r.err ? [] : [r.me, r.rival].flatMap(Object.values);
+    check('撃破の動き: 接地していれば、体のいちばん低い所が床から 3cm より浮かない', all.length === 12 && all.every((q) => q.gap <= 0.03) && r.me.wall.wall && r.rival.wall.wall, r);
+    check('撃破の動き: 爆発までのあいだ、0.35秒より長く止まらない（空中・壁ぎわも）', all.length === 12 && all.every((q) => q.still <= 21), r);
+    // 坂・瓦礫・起伏のあるマップ: 転がっても転倒しても、見えている地面から浮かない
+    const city = await page.evaluate(() => {
+      switchBattleArea('VOXEL_CITY'); startMode('DUEL', { seed: 44 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech), res = []; e.netControlled = true;
+      for (const [f, a] of [[30, 0], [30, 2], [30, 4], [8, 1], [8, 3], [8, 5]]) {
+        for (let i = 0; i < 900 && (mech.isDestroyed || !e.alive); i++) __step(1);
+        __step(200); mech.blow = null; mech.shield = 0; const B = playerRig.frame, gaps = [];
+        damagePlayer(1e5, mech.pos.clone(), f, new THREE.Vector3(Math.sin(a), 0, Math.cos(a)), null, 'bullet');
+        for (let i = 0, on = 0; i < 119 && mech.wreckTimer > 0; i++) { __step(1); on = mech.isGrounded ? on + 1 : 0; if (on > 24) gaps.push(getFrameFloorGap(B, mech.pos.y)); }
+        gaps.sort((p, q) => p - q); res.push({ f, tier: mech.blow ? (mech.blow.slide ? 'slide' : 'roll') : 'weak', n: gaps.length, mid: +(gaps[gaps.length >> 1] || 0).toFixed(3), hi: +(gaps[Math.floor(gaps.length * 0.9)] || 0).toFixed(3), lo: +(gaps[Math.floor(gaps.length * 0.1)] || 0).toFixed(3) });
+      }
+      return res;
+    }).catch((x) => [{ err: String(x.stack || x) }]);
+    check('撃破の動き: 坂・瓦礫のあるマップでも、見えている地面から浮かず、深く埋まらない', city.length === 6 && city.every((q) => q.n > 10 && q.hi < 0.12 && q.mid < 0.05 && q.lo > -0.25), city);
+    check('撃破の動き: 爆発までの時間は変わらない・ページ例外なし', all.length === 12 && all.every((q) => q.n >= 118 && q.n <= 121) && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });
