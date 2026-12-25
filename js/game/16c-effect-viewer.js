@@ -78,11 +78,11 @@ const VIEWER_EFFECTS = [
 
   { key: 'SHIELD_GUARD', group: 'shield', dur: 2.4, size: 9, motion: 'STABLE_BURST', shield: 1, at: [[1.1, vfShieldHit(0.05)], [1.25, vfShieldHit(0.05)], [1.4, vfShieldHit(0.05)]] },
 
-  { key: 'LAND_CONCRETE', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'CONCRETE')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'CONCRETE')]] },
-  { key: 'LAND_ASPHALT', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'ASPHALT')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'ASPHALT')]] },
-  { key: 'LAND_METAL', group: 'move', dur: 2.2, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'METAL')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'METAL')]] },
-  { key: 'LAND_EARTH', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'EARTH')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'EARTH')]] },
-  { key: 'LAND_WATER', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'WATER')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'WATER')]] },
+  { key: 'LAND_CONCRETE', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'CONCRETE')], [1, () => spawnLandingImpact(0, 0, 0, 40, 'CONCRETE')]] },
+  { key: 'LAND_ASPHALT', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'ASPHALT')], [1, () => spawnLandingImpact(0, 0, 0, 40, 'ASPHALT')]] },
+  { key: 'LAND_METAL', group: 'move', dur: 2.2, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'METAL')], [1, () => spawnLandingImpact(0, 0, 0, 40, 'METAL')]] },
+  { key: 'LAND_EARTH', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'EARTH')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, 'EARTH')]] },
+  { key: 'LAND_WATER', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'WATER')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, 'WATER')]] },
   ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'PILE_L', 'LANDING']
     .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる

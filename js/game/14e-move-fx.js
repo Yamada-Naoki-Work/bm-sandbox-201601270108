@@ -102,7 +102,7 @@ function getFxGround(x, y, z) {
 function getFxDustHex(mat, x, y, z) { return mat === 'EARTH' ? getSurfaceInfoAt(x, y, z).dustHex : FX_GROUND[mat].dust; }
 
 // ---------------------------------------------------------------- 着地の衝撃。fall: 落ちてきた速さ（m/秒）
-function spawnLandingImpact(x, y, z, fall, local = false, mat = null) {
+function spawnLandingImpact(x, y, z, fall, mat = null) {
   if (worldFxMuted || fall < LAND_FX_MIN) return;
   const G = getFxGround(x, y + 0.3, z), M = mat || G.mat, C = FX_GROUND[M], gy = G.y, onTop = G.obs;
   const s = THREE.MathUtils.clamp((fall - LAND_FX_MIN) / (LAND_FX_FULL - LAND_FX_MIN), 0, 1), q = 0.35 + 0.65 * s, dust = getFxDustHex(M, x, G.floor, z);
@@ -132,7 +132,6 @@ function spawnLandingImpact(x, y, z, fall, local = false, mat = null) {
     const r = 1.1 + 2.1 * s, flat = [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => (onTop ? Math.abs(x + dx - onTop.x) <= onTop.halfW && Math.abs(z + dz - onTop.z) <= onTop.halfD : Math.abs(getGroundHeightAt(x + dx, z + dz) - gy) < 0.08));
     if (flat) { const k = takeMoveFx(MOVE_FX.cracks, x, gy + 0.07, z, LAND_CRACK_LIFE, 0.9, C.crack); k.mesh.rotation.set(-Math.PI / 2, 0, fxRandom() * 6.28); k.s0 = r * 2; }
   }
-  if (local && s > 0.25) hitFeedback.shake = Math.max(hitFeedback.shake, 0.1 + 0.55 * s);
 }
 
 // ---------------------------------------------------------------- 風圧（1刻みごと、機体ごと）

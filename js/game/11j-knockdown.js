@@ -184,7 +184,9 @@ function emitBlowImpact(m, k) {
   if (m.isDestroyed) {      // 撃破された体: 床に当たった所に、着地と同じ衝撃（地面の材質ごとの粉じん・破片・火花・圧力の輪・ひび。14e-move-fx.js）
     const L = m.wreckTouch || [];
     for (const c of L) { p.x += c.x / L.length; p.z += c.z / L.length; }
-    spawnLandingImpact(p.x, p.y, p.z, WRECK_SLAM_FALL[0] + WRECK_SLAM_FALL[1] * k, m.isLocal);
+    const fall = WRECK_SLAM_FALL[0] + WRECK_SLAM_FALL[1] * k, s = Math.min(1, (fall - 5) / 25);
+    spawnLandingImpact(p.x, p.y, p.z, fall);
+    if (m.isLocal && s > 0.25) hitFeedback.shake = Math.max(hitFeedback.shake, 0.1 + 0.55 * s);      // ふだんの着地では揺らさない
   }
   p.y += 0.3;
   spawnParticles(p, new THREE.Vector3(m.blow ? m.blow.x * 3 : 0, 3.2 * k, m.blow ? m.blow.z * 3 : 0), bmHex('amber-400'), Math.round(12 * k), 6 * k);

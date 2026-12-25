@@ -1,3 +1,6 @@
+Ver.1.02.00439.20261225_15-04-14
+- Landing no longer shakes the camera. Dust, sparks and cracks on landing are unchanged.
+
 Ver.1.02.00438.20261225_15-00-05
 - A hairline now separates arm weapons from back-mounted weapons wherever all weapon names are listed: on sortie and redeploy, in the SWAP menu, and in the list shown when you lock on to an enemy Messiah.
 

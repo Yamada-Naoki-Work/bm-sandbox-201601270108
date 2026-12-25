@@ -3795,7 +3795,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00438.20261225_15-00-05</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00439.20261225_15-04-14</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -33497,7 +33497,7 @@ function applyStepLift(m, rig, dt) {
   }
   if (m.isGrounded && !st.wasGrounded && !m.isDestroyed) {
     const fall = -st.prevVy, lo = MECH_PARAMS.LAND_CROUCH_MIN_SPEED, hi = Math.max(lo + 0.1, MECH_PARAMS.LAND_CROUCH_FULL_SPEED);
-    spawnLandingImpact(m.pos.x, m.pos.y, m.pos.z, fall, m.isLocal);   // 着地の衝撃（14e-move-fx.js）
+    spawnLandingImpact(m.pos.x, m.pos.y, m.pos.z, fall);   // 着地の衝撃（14e-move-fx.js）。カメラは揺らさない
     if (fall > lo) kick = Math.max(kick, CROUCH_LAND_MIN + (1 - CROUCH_LAND_MIN) * THREE.MathUtils.clamp((fall - lo) / (hi - lo), 0, 1));
   }
   updateMoveWind(m, dt);   // 高速移動の風圧（14e-move-fx.js）
@@ -40457,7 +40457,9 @@ function emitBlowImpact(m, k) {
   if (m.isDestroyed) {      // 撃破された体: 床に当たった所に、着地と同じ衝撃（地面の材質ごとの粉じん・破片・火花・圧力の輪・ひび。14e-move-fx.js）
     const L = m.wreckTouch || [];
     for (const c of L) { p.x += c.x / L.length; p.z += c.z / L.length; }
-    spawnLandingImpact(p.x, p.y, p.z, WRECK_SLAM_FALL[0] + WRECK_SLAM_FALL[1] * k, m.isLocal);
+    const fall = WRECK_SLAM_FALL[0] + WRECK_SLAM_FALL[1] * k, s = Math.min(1, (fall - 5) / 25);
+    spawnLandingImpact(p.x, p.y, p.z, fall);
+    if (m.isLocal && s > 0.25) hitFeedback.shake = Math.max(hitFeedback.shake, 0.1 + 0.55 * s);      // ふだんの着地では揺らさない
   }
   p.y += 0.3;
   spawnParticles(p, new THREE.Vector3(m.blow ? m.blow.x * 3 : 0, 3.2 * k, m.blow ? m.blow.z * 3 : 0), bmHex('amber-400'), Math.round(12 * k), 6 * k);
@@ -44200,7 +44202,7 @@ function getFxGround(x, y, z) {
 function getFxDustHex(mat, x, y, z) { return mat === 'EARTH' ? getSurfaceInfoAt(x, y, z).dustHex : FX_GROUND[mat].dust; }
 
 // ---------------------------------------------------------------- 着地の衝撃。fall: 落ちてきた速さ（m/秒）
-function spawnLandingImpact(x, y, z, fall, local = false, mat = null) {
+function spawnLandingImpact(x, y, z, fall, mat = null) {
   if (worldFxMuted || fall < LAND_FX_MIN) return;
   const G = getFxGround(x, y + 0.3, z), M = mat || G.mat, C = FX_GROUND[M], gy = G.y, onTop = G.obs;
   const s = THREE.MathUtils.clamp((fall - LAND_FX_MIN) / (LAND_FX_FULL - LAND_FX_MIN), 0, 1), q = 0.35 + 0.65 * s, dust = getFxDustHex(M, x, G.floor, z);
@@ -44230,7 +44232,6 @@ function spawnLandingImpact(x, y, z, fall, local = false, mat = null) {
     const r = 1.1 + 2.1 * s, flat = [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => (onTop ? Math.abs(x + dx - onTop.x) <= onTop.halfW && Math.abs(z + dz - onTop.z) <= onTop.halfD : Math.abs(getGroundHeightAt(x + dx, z + dz) - gy) < 0.08));
     if (flat) { const k = takeMoveFx(MOVE_FX.cracks, x, gy + 0.07, z, LAND_CRACK_LIFE, 0.9, C.crack); k.mesh.rotation.set(-Math.PI / 2, 0, fxRandom() * 6.28); k.s0 = r * 2; }
   }
-  if (local && s > 0.25) hitFeedback.shake = Math.max(hitFeedback.shake, 0.1 + 0.55 * s);
 }
 
 // ---------------------------------------------------------------- 風圧（1刻みごと、機体ごと）
@@ -50375,11 +50376,11 @@ const VIEWER_EFFECTS = [
 
   { key: 'SHIELD_GUARD', group: 'shield', dur: 2.4, size: 9, motion: 'STABLE_BURST', shield: 1, at: [[1.1, vfShieldHit(0.05)], [1.25, vfShieldHit(0.05)], [1.4, vfShieldHit(0.05)]] },
 
-  { key: 'LAND_CONCRETE', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'CONCRETE')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'CONCRETE')]] },
-  { key: 'LAND_ASPHALT', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'ASPHALT')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'ASPHALT')]] },
-  { key: 'LAND_METAL', group: 'move', dur: 2.2, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'METAL')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'METAL')]] },
-  { key: 'LAND_EARTH', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'EARTH')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'EARTH')]] },
-  { key: 'LAND_WATER', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'WATER')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'WATER')]] },
+  { key: 'LAND_CONCRETE', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'CONCRETE')], [1, () => spawnLandingImpact(0, 0, 0, 40, 'CONCRETE')]] },
+  { key: 'LAND_ASPHALT', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'ASPHALT')], [1, () => spawnLandingImpact(0, 0, 0, 40, 'ASPHALT')]] },
+  { key: 'LAND_METAL', group: 'move', dur: 2.2, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'METAL')], [1, () => spawnLandingImpact(0, 0, 0, 40, 'METAL')]] },
+  { key: 'LAND_EARTH', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'EARTH')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, 'EARTH')]] },
+  { key: 'LAND_WATER', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, 'WATER')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, 'WATER')]] },
   ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'PILE_L', 'LANDING']
     .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
