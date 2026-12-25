@@ -5622,8 +5622,8 @@ const L = r.lock;
     await ctx.close();
   }
 
-  // --- 110. とどめで吹き飛んだ・滑った機体が障害物に止められたら、叩きつけられて崩れ落ちる（11j の startFatalWall）。爆発までの時間は同じ ---
-  if (want('110')) {
+  // --- 120. とどめで吹き飛んだ・滑った機体が障害物に止められたら、叩きつけられて崩れ落ちる（11j の startFatalWall）。爆発までの時間は同じ ---
+  if (want('120')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {
       const out = { runs: [] }, render = renderer.render; renderer.render = () => {};
@@ -5728,6 +5728,34 @@ const L = r.lock;
     check('近接のカメラ: すれ違い・回避・背後への回り込みでも、毎秒220度より速く回らず、最後は相手に向き直る（ロックオンは続く）', !r.err && [r.pass, r.dodge, r.behind].every(calm) && r.pass.total < 270 && r.behind.total < 230, r);
     check('近接のカメラ: 離れた相手には遅れずに付いていく', !r.err && r.far.left <= 3 && r.far.lock, r);
     check('近接のカメラ: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 121. 地面に合わせる脚の IK（05f の solveFrameGround）: 坂・瓦礫・起伏で、足裏が見えている地面に沿う ---
+  if (want('121')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY' });
+    const r = await page.evaluate(() => {
+      const out = { spots: [], run: {} }, render = renderer.render, v = new THREE.Vector3(); renderer.render = () => {};
+      startMode('TEST', { seed: 43 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const H = getVisibleGroundHeightAt, away = () => { for (const e of enemies) e.pos.y = 900; }, rnd = (i) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); };
+      const soles = () => { const o = {}; for (const s of ['l', 'r']) { o[s] = []; for (const n of ['foot_', 'ball_']) { const node = playerRig.frame.node[n + s], ball = n === 'ball_', q = ball ? node.userData.rest : FRAME_ORIGIN;
+        for (const [u, d] of FRAME_CONTACT.sole) { if (ball !== (d < -0.3)) continue; node.localToWorld(v.set(-u * FRAME_KK - q[0], -FRAME_FOOT_Z * FRAME_KK - q[1], d * FRAME_KK - q[2])); o[s].push(+(v.y - H(v.x, v.z)).toFixed(3)); } } } return o; };
+      const put = (name, x, z, yaw) => { away(); mech.dropLocked = mech.catapultSkid = false; mech.vel.set(0, 0, 0); mech.pos.set(x, getFootprintGroundHeightAt(x, z, 1.15) + 0.02, z); mech.yaw = yaw; mech.isGrounded = true; mech.state = 'IDLE'; __step(90); const o = soles(), mo = playerRig.frame.mo;
+        out.spots.push({ name, yaw, gap: Math.max(Math.min(...o.l), Math.min(...o.r)), spread: Math.max(...o.l, ...o.r), sink: -Math.min(...o.l, ...o.r), tilt: +Math.max(...['L', 'R'].map((a) => Math.hypot(mo.gnd[a].gx, mo.gnd[a].gz))).toFixed(2) }); };
+      const bumps = (n) => { const L = []; for (let i = 0; i < 60000 && L.length < n; i++) { const x = (rnd(i) - 0.5) * 300, z = (rnd(i + 9e5) - 0.5) * 300, s = Math.hypot(H(x + 1, z) - H(x - 1, z), H(x, z + 1) - H(x, z - 1)) / 2;
+        if (s > 0.15 && s < 0.3 && obstacles.every((o) => Math.abs(x - o.x) > o.halfW + 5 || Math.abs(z - o.z) > o.halfD + 5) && L.every((q) => Math.hypot(q[0] - x, q[1] - z) > 25)) L.push([x, z, (i % 4) * 1.57]); } return L; };
+      put('ramp', -4, 140, 0); put('ramp', -4, 140, 3.14); put('ramp', 4, 120, 0.8); put('rubble', -1, -5.5, 1.57);
+      switchBattleArea('KAWASAKI'); __step(3); put('kawa', -54, 160, 0); put('kawa', 36, 176, 1.57);
+      switchBattleArea('VOXEL_CITY'); __step(3); for (const q of bumps(6)) put('city', ...q);
+      // 起伏の上を走り回っても、姿勢が壊れず、足が深く埋まらない
+      let deep = 0, bad = 0, n = 0;
+      for (let i = 0; i < 700; i++) { away(); if (i % 70 === 0) { mech.yaw += 1.1; queueMechCommand(mech, { type: 'TAP' }); } __step(1); const o = soles(); for (const d of [...o.l, ...o.r]) { if (!Number.isFinite(d)) bad++; else if (mech.isGrounded) { deep = Math.max(deep, -d); n++; } } }
+      out.run = { deep: +deep.toFixed(2), bad, n };
+      switchBattleArea('TEST_ARENA'); __step(3); out.off = voxelTerrain.look === null;
+      renderer.render = render; return out;
+    });
+    check('脚の IK: 坂・瓦礫・起伏で、両足が見えている地面に着き、足裏が傾きに沿う', r.spots.length === 12 && r.spots.every((q) => q.gap < 0.08 && q.sink < 0.1 && q.spread < 0.2) && r.spots.filter((q) => q.name === 'ramp').every((q) => q.tilt > 0.28), r);
+    check('脚の IK: 起伏の上を走っても、姿勢が壊れず、足が深く埋まらない。平らなマップでは働かない', r.run.bad === 0 && r.run.n > 1000 && r.run.deep < 0.3 && r.off && errors.length === 0, { run: r.run, off: r.off, errors });
     await ctx.close();
   }
 

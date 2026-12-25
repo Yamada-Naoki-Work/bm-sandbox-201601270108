@@ -97,7 +97,7 @@ function buildKawasakiTerrain(half) {
     for (const R of KAWA_RUBBLE) { const r = tokyoRubbleHeight(R, x, z); if (r > 0.12) { h += r; mat = 6; } }
     heights[id] = h; cellMats[id] = mat;
   }
-  Object.assign(voxelTerrain, { enabled: true, cellSize: 1, gridCount: n, halfSpan: half, heights, cellMats });
+  Object.assign(voxelTerrain, { enabled: true, cellSize: 1, gridCount: n, halfSpan: half, heights, cellMats, look: (x, z) => kawaCanalHeight(x, z) + tokyoLookRubble(KAWA_RUBBLE, x, z) });
 }
 
 // ---------------------------------------------------------------- 共通の道具

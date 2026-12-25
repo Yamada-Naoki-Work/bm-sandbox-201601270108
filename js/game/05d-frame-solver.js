@@ -60,6 +60,7 @@ function fsFoot(q, s, qf, qt, out) {
   const { v, T, X, Y, Z, A } = FS, x = s * FS.HIPX, F = FRAME_FOOT_Z;
   fsRot(qf, Z, q.yaw || 0).multiply(fsRot(FS.Q[14], X, q.pit || 0)).multiply(fsRot(FS.Q[14], Y, q.rol || 0));
   out.set(q.x, q.y, q.z === undefined ? F : q.z);
+  if (q.tilt) qf.premultiply(q.tilt);      // 地面の傾きに足裏を合わせる（05f の solveFrameGround）
   qt.copy(qf);
   if (q.heel) {      // つま先を床に残して、かかとを上げる
     const r = T[16].set(0, -0.093 - A[0], 0.030 - A[1]);

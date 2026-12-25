@@ -146,7 +146,7 @@ function leaveViewerFx() {
 // 地面の種類（硬い＝火花、土＝土煙）と明るさ
 function applyViewerFxPlace() {
   const F = viewerFx;
-  Object.assign(voxelTerrain, { enabled: true, cellSize: 1, gridCount: 1, halfSpan: 0, heights: new Float32Array(1), cellMats: new Uint8Array([F.earth ? 6 : 0]) });
+  Object.assign(voxelTerrain, { enabled: true, cellSize: 1, look: null, gridCount: 1, halfSpan: 0, heights: new Float32Array(1), cellMats: new Uint8Array([F.earth ? 6 : 0]) });
   setViewerStageLook(F.bright);
   scene.background = modelViewer.scene.background;
 }

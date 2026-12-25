@@ -41,7 +41,7 @@ function disposeArenaGroup() {
   obstacles.length = 0;
   raycastWalls.length = 0;
   floorRaycastTargets.length = 0;
-  voxelTerrain.enabled = false;
+  voxelTerrain.enabled = false; voxelTerrain.look = null;
   voxelTerrain.heights = null;
   voxelTerrain.cellMats = null;
   clearAreaProps();   // 壊れる小物（02e-arena-tokyo.js）
@@ -393,7 +393,7 @@ function buildTestArena() {
   const half = BATTLE_AREAS.TEST_ARENA.halfSize;
   ARENA_HALF = half;
   ARENA_CIRCLE = false;
-  voxelTerrain.enabled = false;
+  voxelTerrain.enabled = false; voxelTerrain.look = null;
   voxelTerrain.heights = null;
   voxelTerrain.cellMats = null;
 

@@ -246,6 +246,7 @@ function buildCityLook(G, addObstacles) {
   const mats = createTokyoMaterials(), embers = [];
   addTokyoSoilMaterial(mats);
   cityLookCorners(G);
+  voxelTerrain.look = G.hAt;
   G.tris = buildCityLookTerrain(mats, G);
   buildCityLookLines(mats, G);
   buildCityLookDebris(mats, G);

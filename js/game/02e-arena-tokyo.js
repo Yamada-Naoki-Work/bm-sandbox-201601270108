@@ -425,6 +425,25 @@ function tokyoRampHeight([x0, x1, z0, z1, high], x, z) {
 function isTokyoSidewalk(x, z) {
   return TOKYO_WALK_X.some(([a, b]) => x > a && x < b) && TOKYO_WALK_Z.some(([a, b]) => z > a && z < b);
 }
+// 画面に見えている地面の高さ（buildTokyoGround・buildTokyoRubble と同じ面。瓦礫の細かい破片は入れない）
+let tokyoMedians = [];   // 中央帯の縁石の箱 [x0, x1, z0, z1]
+function tokyoLookRubble(list, x, z) {
+  let top = 0;
+  for (const R of list) {
+    if (Math.abs(x - R[0]) > R[2] + 1 || Math.abs(z - R[1]) > R[2] + 1) continue;
+    const i = Math.floor(x - 0.5), k = Math.floor(z - 0.5), u = x - 0.5 - i, v = z - 0.5 - k, H = (a, b) => tokyoRubbleHeight(R, a + 0.5, b + 0.5);
+    const a = H(i, k), b = H(i + 1, k), c = H(i, k + 1), d = H(i + 1, k + 1);
+    if (Math.max(a, b, c, d) >= 0.12) top = Math.max(top, (a * (1 - u) + b * u) * (1 - v) + (c * (1 - u) + d * u) * v - 0.05);
+  }
+  return top;
+}
+function getTokyoLookHeight(x, z) {
+  const H = TOKYO_HOLE;
+  if (x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1) { let h = -H.depth; for (const R of TOKYO_RAMPS) h = Math.max(h, tokyoRampHeight(R, x, z)); return h; }
+  const base = getTokyoBaseHeight(x, z);
+  if (base === 0) for (const [x0, x1, z0, z1] of tokyoMedians) if (x > x0 && x < x1 && z > z0 && z < z1) return Math.max(TOKYO_CURB, tokyoLookRubble(TOKYO_RUBBLE, x, z));
+  return base + tokyoLookRubble(TOKYO_RUBBLE, x, z);
+}
 function buildTokyoTerrain(half) {
   const n = half * 2, heights = new Float32Array(n * n), cellMats = new Uint8Array(n * n), H = TOKYO_HOLE;
   for (let gz = 0; gz < n; gz++) for (let gx = 0; gx < n; gx++) {
@@ -437,11 +456,12 @@ function buildTokyoTerrain(half) {
     for (const R of TOKYO_RUBBLE) { const r = tokyoRubbleHeight(R, x, z); if (r > 0.12) { h += r; mat = 6; } }
     heights[id] = h; cellMats[id] = mat;
   }
-  Object.assign(voxelTerrain, { enabled: true, cellSize: 1, gridCount: n, halfSpan: half, heights, cellMats });
+  Object.assign(voxelTerrain, { enabled: true, cellSize: 1, gridCount: n, halfSpan: half, heights, cellMats, look: getTokyoLookHeight });
 }
 
 // ---------------------------------------------------------------- 地面・瓦礫・乗り物・小物の見た目
 function buildTokyoGround(mats) {
+  tokyoMedians = [];
   const road = new TokyoMesher(), walk = new TokyoMesher(), line = new TokyoMesher(), con = new TokyoMesher(), H = TOKYO_HOLE;
   const flat = (M, x0, x1, z0, z1, y, tile, hex) => M.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([u, v]) => [u / tile, v / tile]), hex);
   const far = 900;
@@ -479,7 +499,7 @@ function buildTokyoGround(mats) {
               const cuts = others.filter(([, q]) => q === 'LOCAL').map(([q]) => [q - 4, q + 4]);
               if (ns) cuts.push([H.z0 - 1, H.z1 + 1], [-20, -4]);
               { // つながった所は 1 つの箱にまとめる
-                let s0 = null; const flush = (e) => { if (s0 !== null) con.box(...(ns ? [c - T.median / 2, c + T.median / 2, 0, TOKYO_CURB, s0, e] : [s0, e, 0, TOKYO_CURB, c - T.median / 2, c + T.median / 2]), TOKYO_CONCRETE, TK_NB); s0 = null; };
+                let s0 = null; const flush = (e) => { if (s0 !== null) { const q = ns ? [c - T.median / 2, c + T.median / 2, s0, e] : [s0, e, c - T.median / 2, c + T.median / 2]; con.box(q[0], q[1], 0, TOKYO_CURB, q[2], q[3], TOKYO_CONCRETE, TK_NB); tokyoMedians.push(q); } s0 = null; };
                 for (let p = from; p < to; p += 2) { const ok = !cuts.some(([a, b]) => p + 2 > a && p < b) && Math.abs(p) < 240; if (ok && s0 === null) s0 = p; if (!ok) flush(p); }
                 flush(to);
               }

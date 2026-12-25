@@ -144,7 +144,8 @@ const voxelTerrain = {
   gridCount: 410,
   halfSpan: 246,
   heights: null,
-  cellMats: null
+  cellMats: null,
+  look: null            // 画面に見えている地面の高さ (x, z) → y。マップを作る所で入れる（当たりの heights は段々なので、足の接地はこちらを使う）
 };
 
 function getGroundHeightAt(x, z) {
@@ -154,6 +155,11 @@ function getGroundHeightAt(x, z) {
   const cx = Math.max(0, Math.min(voxelTerrain.gridCount - 1, gx));
   const cz = Math.max(0, Math.min(voxelTerrain.gridCount - 1, gz));
   return voxelTerrain.heights[cz * voxelTerrain.gridCount + cx];
+}
+
+// 画面に見えている地面の高さ（坂・瓦礫・なだらかな起伏）。見た目だけに使う。当たり判定は getGroundHeightAt
+function getVisibleGroundHeightAt(x, z) {
+  return voxelTerrain.enabled && voxelTerrain.look ? voxelTerrain.look(x, z) : getGroundHeightAt(x, z);
 }
 
 function getSurfaceInfoAt(x, y, z) {

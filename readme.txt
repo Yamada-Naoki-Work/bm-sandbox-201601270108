@@ -1,3 +1,8 @@
+Ver.1.02.00417.20261225_11-03-37
+- Leg IK now follows the visible ground: each foot finds its own height and the sole tilts with ramps, rubble, curbs and uneven terrain.
+- If a foot would hang over an edge it cannot reach, it is pulled in under the hips to solid footing.
+- Visual only. Collision, movement and hit detection are unchanged.
+
 Ver.1.02.00416.20261225_10-59-40
 - Weapon swap menu: shows only the weapons attached to the mech, up to six (upper arm, lower arm and shoulder on each side). Spare weapons that are not in a slot (left pile bunker, right blade) no longer appear outside test mode loadouts.
 

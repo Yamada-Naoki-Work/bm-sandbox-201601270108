@@ -190,7 +190,7 @@ const FDEG = 180 / Math.PI;
 function createFrameMotion(yaw) {
   const p = FRAME_POSES.STAND.slice();
   return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, land: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, spd: 0, skid: 0, brakeTop: 0, brakeHold: 0, wasAir: false, vy: 0, landTo: 0, slash: null, hit: [0, 0, 0], lastHit: null,
-    foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, ground: 1, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
+    foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, gnd: { L: newFrameGround(), R: newFrameGround() }, ground: 1, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
     cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
@@ -722,28 +722,78 @@ function getFrameSoleDepth(q) {
   for (const [x, y] of FRAME_CONTACT.sole) d = Math.max(d, -_fm.v3.set(x, y, -FRAME_FOOT_Z).applyQuaternion(FS.Q[12]).z);
   return d;
 }
+// 足の下の地面: 見えている地面（坂・瓦礫・縁石・障害物の上面）を足裏の角ごとに調べ、足裏が乗る面の高さ mo.g（模型の単位。機体の足元から）と傾き mo.gnd.gx/gz を決める
+//   段差の角をまたぐ足は、高い所に触れる面に乗せる（めり込ませない）。届かないほど低い所（クレーターや屋根の縁）では、足を腰の下へ引き寄せる
+const FRAME_GROUND = { up: 0.55, down: 1.0, diff: 0.32, hip: 0.25, slopeF: 0.62, slopeS: 0.45, rise: 34, fall: 18, turn: 16, side: 0.19, pull: [0.8, 0.62, 0.45, 0.3] };   // 届く高さ（上・下。m）、左右の足の高さの差の上限（模型の単位）、低い足から腰を戻す割合、足裏の傾きの上限（前後・左右。勾配）、追う速さ（/秒。上がる・下がる・傾き）、左右の傾きを測る幅、足がかりを探すときに腰の下へ寄せる割合
+const _fgObs = [];
+function newFrameGround() { return { gx: 0, gz: 0, x: 0, z: 0, k: 1, tg: 0, tx: 0, tz: 0, q: new THREE.Quaternion() }; }
+function solveFrameGround(mo, m, S, flat, dt) {
+  const Q = FRAME_GROUND, p = mo.p, y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), an = mo.yaw + (mo.turn || 0), sn = Math.sin(an), cn = Math.cos(an);
+  if (!flat) {
+    _fgObs.length = 0;
+    for (const o of obstacles) if (Math.abs(o.topY - y) < Q.up && Math.abs(m.pos.x - o.x) < o.halfW + 3 && Math.abs(m.pos.z - o.z) < o.halfD + 3) _fgObs.push(o);
+  }
+  const at = (x, z) => {
+    let h = getVisibleGroundHeightAt(x, z);
+    for (const o of _fgObs) if (o.topY > h && Math.abs(x - o.x) <= o.halfW && Math.abs(z - o.z) <= o.halfD) h = o.topY;
+    return h > y + Q.up || h < y - Q.down ? NaN : h;
+  };
+  // 足 a を、腰の下から k の割合の所に置いたときの、乗る面の高さと傾き。足がかりが無ければ -Infinity
+  const probe = (a, k) => {
+    const G = mo.gnd[a], hx = p[FC.px], hy = p[FC.py], px = hx + (p[FC[a + 'x']] - hx) * k, py = hy + (p[FC[a + 'y']] - hy) * k, fy = p[FC[a + 'yaw']] / FDEG, fs = Math.sin(fy), fc = Math.cos(fy);
+    G.x = m.pos.x + mo.cv.x + (-px * cn + py * sn) * S; G.z = m.pos.z + mo.cv.z + (px * sn + py * cn) * S;
+    G.tx = G.tz = 0;
+    if (flat) return 0;
+    const off = (u, v, f) => { const x = u * fc - v * fs, z = u * fs + v * fc; return f((-x * cn + z * sn) * S, (x * sn + z * cn) * S); };      // 足の座標（u: 横、v: 後ろ）→ 世界の向き
+    const h = (u, v) => off(u, v, (dx, dz) => at(G.x + dx, G.z + dz)), or = (v, w) => (Number.isNaN(v) ? w : v), c0 = h(0, -0.1);
+    if (Number.isNaN(c0)) return -Infinity;
+    const toe = or(h(0, -0.40), c0), heel = or(h(0, 0.15), c0), l = or(h(-Q.side, -0.1), c0), r = or(h(Q.side, -0.1), c0);
+    const sv = THREE.MathUtils.clamp((heel - toe) / (0.55 * S), -Q.slopeF, Q.slopeF), su = THREE.MathUtils.clamp((r - l) / (2 * Q.side * S), -Q.slopeS, Q.slopeS);
+    let top = c0 + sv * 0.1 * S;
+    for (const [u, v] of FRAME_CONTACT.sole) { const q = h(u, v); if (!Number.isNaN(q)) top = Math.max(top, q - (su * u + sv * v) * S); }
+    off(su, sv, (dx, dz) => { G.tx = dx / S; G.tz = dz / S; });
+    return (top - y) / S;
+  };
+  const e = (k) => (dt > 0 ? 1 - Math.exp(-k * dt) : 1), full = { L: probe('L', 1), R: probe('R', 1) }, hi = Math.max(full.L, full.R);
+  for (const a of ['L', 'R']) {
+    const G = mo.gnd[a];
+    let k = 1;
+    if (full[a] < hi - Q.diff) for (const q of Q.pull) { k = q; if (probe(a, q) >= hi - Q.diff) break; }      // 届かないほど低い: 足がかりのある所まで、腰の下へ引き寄せる
+    G.k += (k - G.k) * e(Q.turn);
+    G.tg = probe(a, G.k);
+  }
+  const top = Math.max(mo.gnd.L.tg, mo.gnd.R.tg);
+  for (const a of ['L', 'R']) {
+    const G = mo.gnd[a], t = top === -Infinity ? 0 : Math.max(G.tg, top - Q.diff);
+    mo.g[a] += (t - mo.g[a]) * e(t > mo.g[a] ? Q.rise : Q.fall);
+    G.gx += (G.tx - G.gx) * e(Q.turn); G.gz += (G.tz - G.gz) * e(Q.turn);
+  }
+}
 // mo.p の値から関節を決めて、機体の場所に置く
 function poseFrameBody(rig, m, air, dt) {
   const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = getFrameSize(B) * FRAME_KK, O = B.pose;
-  // 足の下の地面の高さ（段差・がれき）に合わせる
   const tu = mo.tum, up = m.isGrounded && !tu;      // tu: 吹き飛んで体ごと回っている
-  const flat = m.viewerGroundY !== undefined || air > 0.5 || !up;
-  for (const a of ['L', 'R']) {
-    let g = 0;
-    if (!flat) { const w = frameToWorld(mo, m.pos, S, p[FC[a + 'x']], p[FC[a + 'y']], _ff.b); g = THREE.MathUtils.clamp((getGroundHeightAt(w.x, w.z) - m.pos.y) / S, -0.2, 0.2); if (m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) > 0.4) g = 0; }
-    mo.g[a] += (g - mo.g[a]) * (dt > 0 ? 1 - Math.exp(-18 * dt) : 1);
-  }
+  solveFrameGround(mo, m, S, m.viewerGroundY !== undefined || air > 0.5 || !up, dt);      // 足の下の地面の高さと傾き
   mo.ground += ((up ? 1 : 0) - mo.ground) * (dt > 0 ? 1 - Math.exp(-FRAME_CONTACT.rate * dt) : 1);
   const high = m.isGrounded || tu ? 0 : Math.max(0, m.pos.y - (m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(m.pos.x, m.pos.z))) / S;   // 機体が床から浮いている高さ
-  P.pel[0] = p[FC.px]; P.pel[1] = p[FC.py]; P.pel[2] = p[FC.pz] + Math.min(0, mo.g.L, mo.g.R) + 0.3 * Math.max(0, Math.min(mo.g.L, mo.g.R));
+  P.pel[0] = p[FC.px]; P.pel[1] = p[FC.py]; P.pel[2] = p[FC.pz] + Math.min(mo.g.L, mo.g.R) + FRAME_GROUND.hip * Math.abs(mo.g.L - mo.g.R);
   for (const k of ['yaw', 'pit', 'rol', 'lean', 'twist', 'side', 'head', 'hyaw']) P[k] = p[FC[k]];
   for (const a of ['L', 'R']) {
     const q = P[a];
     for (const k of ['x', 'y', 'yaw', 'pit', 'rol']) q[k] = p[FC[a + k]];
+    if (mo.gnd[a].k < 0.999) { q.x = p[FC.px] + (q.x - p[FC.px]) * mo.gnd[a].k; q.y = p[FC.py] + (q.y - p[FC.py]) * mo.gnd[a].k; }
     q.heel = Math.max(0, p[FC[a + 'heel']]); q.toe = q.heel > 0.5 ? 0 : Math.max(0, p[FC[a + 'toe']]);
     const z = Math.max(0, p[FC[a + 'z']]), on = mo.ground * (1 - fSmooth((z - FRAME_CONTACT.from) / (FRAME_CONTACT.to - FRAME_CONTACT.from)));
     q.pit *= 1 - on; q.rol *= 1 - on; q.toe *= 1 - on;
     q.z = mo.g[a] - high + Math.max(FRAME_FOOT_Z + z + high, getFrameSoleDepth(q));
+    const G = mo.gnd[a], gx = G.gx, gz = G.gz;      // 足裏を地面の傾きに合わせる（上げている足は弱く）
+    q.tilt = null;
+    if (Math.abs(gx) + Math.abs(gz) > 1e-4) {
+      const w = mo.ground * (0.35 + 0.65 * on), an = mo.yaw + (mo.turn || 0), s = Math.sin(an), c = Math.cos(an);
+      _fm.v.set((gx * c - gz * s) * w, -(gx * s + gz * c) * w, 1).normalize();
+      q.z += FRAME_FOOT_Z * (1 / _fm.v.z - 1);
+      q.tilt = G.q.setFromUnitVectors(_fm.v2.set(0, 0, 1), _fm.v);
+    }
     q.kyaw = q.syaw = q.yaw * 0.8;
     q.kyaw += (a === 'L' ? 1 : -1) * FRAME_ANCHOR_LEG.knee * mo.w.alert;
     for (let i = 0; i < 4; i++) P['A' + a][i] = p[FC[a + 'a0'] + i];
@@ -807,11 +857,12 @@ function poseFrameBody(rig, m, air, dt) {
   // 飛び立つとき・着地したときは体ごと傾いている。足裏の角が床より下なら、その分だけ体を持ち上げる
   let sink = 0;
   for (const a of ['L', 'R']) for (const n of ['foot_', 'ball_']) {
-    const node = B.node[n + a.toLowerCase()], ball = n === 'ball_', floor = y + (mo.g[a] - high) * S;
+    const node = B.node[n + a.toLowerCase()], ball = n === 'ball_', G = mo.gnd[a], floor = y + (mo.g[a] - high) * S;
     for (const [x, d] of FRAME_CONTACT.sole) {
       if (ball !== (d < -0.3)) continue;
       const r = ball ? node.userData.rest : FRAME_ORIGIN;
-      sink = Math.max(sink, floor - node.localToWorld(_fm.v2.set(-x * FRAME_KK - r[0], -FRAME_FOOT_Z * FRAME_KK - r[1], d * FRAME_KK - r[2])).y);
+      const c = node.localToWorld(_fm.v2.set(-x * FRAME_KK - r[0], -FRAME_FOOT_Z * FRAME_KK - r[1], d * FRAME_KK - r[2]));
+      sink = Math.max(sink, floor + (G.gx * (c.x - G.x) + G.gz * (c.z - G.z)) * mo.ground - c.y);
     }
   }
   if (sink > 0.002) { rig.root.localToWorld(pos).y += sink; B.root.position.copy(rig.root.worldToLocal(pos)); B.root.updateMatrixWorld(true); }
@@ -945,7 +996,7 @@ function levelFrameGuns(rig, m, base) {
       const d = _fm.v.copy(gun.back).negate().transformDirection(arm.matrixWorld), flat = Math.hypot(d.x, d.z);
       if (flat < 0.02) break;
       const tip = arm.localToWorld(_fm.v2.copy(under.muzzle)), elev = Math.asin(THREE.MathUtils.clamp(d.y, -1, 1));
-      let g = m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(tip.x, tip.z);
+      let g = m.viewerGroundY !== undefined ? m.viewerGroundY : getVisibleGroundHeightAt(tip.x, tip.z);
       if (g > m.pos.y + 0.4) g = m.pos.y;      // 壁や遮蔽物の上には合わせない
       const low = g + FRAME_GUN_CLEAR - tip.y, up = Math.min(1.4, Math.max(minElev / FDEG - elev, low > 0 ? low / (under.muzzle.length() * getFrameSize(B)) : 0));
       if (up < 0.002) break;
