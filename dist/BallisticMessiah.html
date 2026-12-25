@@ -2476,7 +2476,7 @@ body.mech-down .center-swap-btn { visibility: hidden; }
 /* 撃破者を映しているあいだは照準まわりの HUD を隠す */
 body.mech-down .reticle-box { visibility: hidden; }
 
-/* 再出撃の射出中の HUD の立ち上がり（js/game/15h-hud-boot.js。時刻は HUD_BOOT とそろえる）。弧とゲージが満ちる動きは値の側で付ける */
+/* 出撃・再出撃のときの HUD の立ち上がり（js/game/15h-hud-boot.js。時刻は HUD_BOOT とそろえる）。弧とゲージが満ちる動きは値の側で付ける */
 @keyframes hudBootWait { from, to { visibility: hidden; } }
 @keyframes hudBootRing { from { transform: scale(2.6) rotate(-150deg); opacity: 0; } }
 @keyframes hudBootOpen { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
@@ -3795,7 +3795,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00427.20261225_11-52-52</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00428.20261225_12-29-23</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -42913,7 +42913,7 @@ function updatePlayerRespawn(dt, m = mech) {
       m.isDestroyed = false;
       m.hp = m.maxHp;
       resetMechDefense(m);
-      if (m.isLocal) { startHudBoot(); netLogEv('W', 'S'); }   // HUD は射出中に順番に立ち上がる（15h-hud-boot.js）
+      if (m.isLocal) { startHudBoot(); netLogEv('W', 'S'); }   // HUD は順番に立ち上がる（15h-hud-boot.js）
       m.boostGauge = 100;
       m.overheated = false;
       m.state = 'IDLE';
@@ -46886,7 +46886,7 @@ function drawSwapCursor(ctx, e, picked) {
 
 // ============================================================================
 // 15h-hud-boot.js
-// 試合開始と再出撃のカタパルト射出中に、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
+// 出撃（試合開始）と再出撃のときに、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
 //  1. 照準の中心から光の線が左右へ走り、四隅のかぎ括弧が回りながら集まって、照準の円と十字が組み上がる
 //  2. 左右の武器とブーストの弧が満ちる
 //  3. 機体から線が伸びて自機ゲージが開き、シールドとアーマーが 0% から今の値まで上がる
@@ -46894,7 +46894,8 @@ function drawSwapCursor(ctx, e, picked) {
 //  - 見た目だけ。ゲージの本当の値・操作できるまでの時間には触らない（表示する値に getHudBootFill を掛けるだけ）
 //  - HTML・SVG の部品の動きは css の body.hud-boot、キャンバスの部品はここと 15e（drawWeaponLabel の grow）
 //  - 時刻の割り当ては HUD_BOOT。css の animation-delay とそろえる。css の動きの時計も hudBoot.t に合わせる（試合開始の重いフレームで、css だけ先に進まないように）
-//  - 射出の無いマップ（地上から始まる）の試合開始では出さない
+//  - マップや射出の有無に関係なく出す。指の癖の調整・操作テストは出撃ではないので出さない
+//  - テストは window.BM_SKIP_HUD_BOOT = true で飛ばす（tests/smoke.js の openPage）
 // 主な定義: hudBoot, startHudBoot, stopHudBoot, updateHudBoot, getHudBootFill, getHudBootGrow, drawHudBoot
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -46910,9 +46911,10 @@ const hudBoot = { on: false, t: 0, anims: null };      // anims: css の動き�
 const hudBootK = (key) => { const [a, d] = HUD_BOOT[key]; return THREE.MathUtils.clamp((hudBoot.t - a) / (d || 1e-6), 0, 1); };
 const hudBootEase = (k) => 1 - Math.pow(1 - k, 3);
 
-// 自機が射出された瞬間（再出撃は 14-simulation.js の updatePlayerRespawn、試合開始は 16-app-ui.js の startMode）
+// 自機が出撃した瞬間（再出撃は 14-simulation.js の updatePlayerRespawn、試合開始は 16-app-ui.js の startMode）
 function startHudBoot() {
   stopHudBoot();
+  if (window.BM_SKIP_HUD_BOOT) return;
   hudBoot.on = true; hudBoot.t = 0;
   // 0 から満ちるように、表示中の値を空にする（減ったとみなして点滅させない）
   syncArmorHudImmediate(0);
@@ -47273,11 +47275,10 @@ function startMode(modeKey, opts = {}) {
       ? tx('fb.mode120_start', { area: areaCfg.label })
       : (gameModeState.mode === 'DUEL' ? tx('fb.duel_start', { area: areaCfg.label }) : tx('fb.test_start', { area: areaCfg.label }))
   );
-  stopHudBoot();
+  startHudBoot();   // HUD が順番に立ち上がる（15h-hud-boot.js）
   // 市街地マップでは、バトル開始もカタパルト射出（マップ端の上空から出撃地点へ弾き出される。14-simulation.js の catapultLaunch）
   if (BATTLE_START_CATAPULT_AREAS.includes(currentAreaKey)) {
     catapultLaunch(mech, areaCfg.spawnX, areaCfg.spawnZ);
-    startHudBoot();   // 射出中に HUD が順番に立ち上がる（15h-hud-boot.js）
     for (const e of enemies) {
       if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
     }
@@ -51077,6 +51078,7 @@ function enterTuneStage() {
   enemyAttackEnabled = false; testRivalOnly = true; rivalSummoned = false;
   touchVizEnabled = true;
   startMode('TEST');
+  stopHudBoot();   // 出撃ではないので、HUD の立ち上がりは出さない（15h）
   document.body.classList.add('finger-tune');
   return saved;
 }
@@ -51502,6 +51504,7 @@ function startControlTest(model = modelViewer.model) {
   else setPlayerRig(buildMessiahRig(model.palette, model.style));
   setControlTestMuzzle();
   startMode('TEST');
+  stopHudBoot();   // 出撃ではないので、HUD の立ち上がりは出さない（15h）
   C.starting = false;
   commsState.remaining = 0; commsHud.classList.add('hidden');   // 司令部の通話は出さない
   document.body.classList.add('control-test');

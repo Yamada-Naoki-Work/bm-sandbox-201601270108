@@ -36,6 +36,7 @@ function enterTuneStage() {
   enemyAttackEnabled = false; testRivalOnly = true; rivalSummoned = false;
   touchVizEnabled = true;
   startMode('TEST');
+  stopHudBoot();   // 出撃ではないので、HUD の立ち上がりは出さない（15h）
   document.body.classList.add('finger-tune');
   return saved;
 }

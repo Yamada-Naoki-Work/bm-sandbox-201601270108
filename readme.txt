@@ -1,3 +1,6 @@
+Ver.1.02.00428.20261225_12-29-23
+- The HUD start-up animation now plays on every sortie and every redeploy, on all maps. It is no longer tied to the catapult launch, so matches that start on the ground show it too.
+
 Ver.1.02.00427.20261225_11-52-52
 - The HUD start-up animation now also plays on the opening catapult launch of a match, not only when you redeploy. Maps that start on the ground are unchanged.
 

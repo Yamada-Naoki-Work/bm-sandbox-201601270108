@@ -2457,7 +2457,7 @@ body.mech-down .center-swap-btn { visibility: hidden; }
 /* 撃破者を映しているあいだは照準まわりの HUD を隠す */
 body.mech-down .reticle-box { visibility: hidden; }
 
-/* 再出撃の射出中の HUD の立ち上がり（js/game/15h-hud-boot.js。時刻は HUD_BOOT とそろえる）。弧とゲージが満ちる動きは値の側で付ける */
+/* 出撃・再出撃のときの HUD の立ち上がり（js/game/15h-hud-boot.js。時刻は HUD_BOOT とそろえる）。弧とゲージが満ちる動きは値の側で付ける */
 @keyframes hudBootWait { from, to { visibility: hidden; } }
 @keyframes hudBootRing { from { transform: scale(2.6) rotate(-150deg); opacity: 0; } }
 @keyframes hudBootOpen { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }

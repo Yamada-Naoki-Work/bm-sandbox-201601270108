@@ -653,7 +653,7 @@ function updatePlayerRespawn(dt, m = mech) {
       m.isDestroyed = false;
       m.hp = m.maxHp;
       resetMechDefense(m);
-      if (m.isLocal) { startHudBoot(); netLogEv('W', 'S'); }   // HUD は射出中に順番に立ち上がる（15h-hud-boot.js）
+      if (m.isLocal) { startHudBoot(); netLogEv('W', 'S'); }   // HUD は順番に立ち上がる（15h-hud-boot.js）
       m.boostGauge = 100;
       m.overheated = false;
       m.state = 'IDLE';

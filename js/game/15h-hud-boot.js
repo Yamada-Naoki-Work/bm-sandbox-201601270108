@@ -1,6 +1,6 @@
 // ============================================================================
 // 15h-hud-boot.js
-// 試合開始と再出撃のカタパルト射出中に、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
+// 出撃（試合開始）と再出撃のときに、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
 //  1. 照準の中心から光の線が左右へ走り、四隅のかぎ括弧が回りながら集まって、照準の円と十字が組み上がる
 //  2. 左右の武器とブーストの弧が満ちる
 //  3. 機体から線が伸びて自機ゲージが開き、シールドとアーマーが 0% から今の値まで上がる
@@ -8,7 +8,8 @@
 //  - 見た目だけ。ゲージの本当の値・操作できるまでの時間には触らない（表示する値に getHudBootFill を掛けるだけ）
 //  - HTML・SVG の部品の動きは css の body.hud-boot、キャンバスの部品はここと 15e（drawWeaponLabel の grow）
 //  - 時刻の割り当ては HUD_BOOT。css の animation-delay とそろえる。css の動きの時計も hudBoot.t に合わせる（試合開始の重いフレームで、css だけ先に進まないように）
-//  - 射出の無いマップ（地上から始まる）の試合開始では出さない
+//  - マップや射出の有無に関係なく出す。指の癖の調整・操作テストは出撃ではないので出さない
+//  - テストは window.BM_SKIP_HUD_BOOT = true で飛ばす（tests/smoke.js の openPage）
 // 主な定義: hudBoot, startHudBoot, stopHudBoot, updateHudBoot, getHudBootFill, getHudBootGrow, drawHudBoot
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
@@ -24,9 +25,10 @@ const hudBoot = { on: false, t: 0, anims: null };      // anims: css の動き�
 const hudBootK = (key) => { const [a, d] = HUD_BOOT[key]; return THREE.MathUtils.clamp((hudBoot.t - a) / (d || 1e-6), 0, 1); };
 const hudBootEase = (k) => 1 - Math.pow(1 - k, 3);
 
-// 自機が射出された瞬間（再出撃は 14-simulation.js の updatePlayerRespawn、試合開始は 16-app-ui.js の startMode）
+// 自機が出撃した瞬間（再出撃は 14-simulation.js の updatePlayerRespawn、試合開始は 16-app-ui.js の startMode）
 function startHudBoot() {
   stopHudBoot();
+  if (window.BM_SKIP_HUD_BOOT) return;
   hudBoot.on = true; hudBoot.t = 0;
   // 0 から満ちるように、表示中の値を空にする（減ったとみなして点滅させない）
   syncArmorHudImmediate(0);

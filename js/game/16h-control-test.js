@@ -40,6 +40,7 @@ function startControlTest(model = modelViewer.model) {
   else setPlayerRig(buildMessiahRig(model.palette, model.style));
   setControlTestMuzzle();
   startMode('TEST');
+  stopHudBoot();   // 出撃ではないので、HUD の立ち上がりは出さない（15h）
   C.starting = false;
   commsState.remaining = 0; commsHud.classList.add('hidden');   // 司令部の通話は出さない
   document.body.classList.add('control-test');
