@@ -6303,8 +6303,8 @@ const L = r.lock;
         const on = (l) => MOVE_FX[l].filter((s) => s.on).length, put = (x, y, z, vy, vz, air) => { mech.pos.set(x, y, z); mech.vel.set(0, vy, vz); mech.yaw = 0; mech.dropLocked = mech.catapultSkid = false; mech.isGrounded = !air; mech.state = air ? 'JUMP' : 'BOOST'; mech.stateTimer = 9; mech.boostGauge = 100; };
         const land = (x, z, v, top = 1) => { const h = getFxGround(x, top, z).floor; put(x, h + 3, z, 0, 0, true); __step(1); clearMoveFx(); frictionSparks.length = frictionClods.length = 0; put(x, h + 0.4 + v * SIM_DT * 1.5, z, -v, 0, true); let q = null; const o = spawnLandingImpact;
           spawnLandingImpact = (...a) => { o(...a); q = q || { fall: +a[3].toFixed(1), at: a.slice(0, 3).map((v) => +v.toFixed(1)), mat: _fxGround.mat, puffs: on('puffs'), rings: on('rings'), cracks: on('cracks'), sparks: frictionSparks.length, chips: frictionClods.length }; }; __step(8); spawnLandingImpact = o; return q; };
-        const wind = (x, z, v, y = null) => { clearMoveFx(); const h = getFxGround(x, 1, z).floor; let wall = 0, s0 = spawnWindStreak; spawnWindStreak = (...a) => { if (a[7] === 0) wall++; return s0(...a); };
-          for (let i = 0; i < 12; i++) { put(x, h + (y || 0), z - v * SIM_DT * i, 0, -v, Boolean(y)); updateMoveWind(mech, SIM_DT); } spawnWindStreak = s0; return { puffs: on('puffs'), streaks: on('streaks'), wall, mat: _fxGround.mat }; };
+        const wind = (x, z, v, y = null) => { clearMoveFx(); const h = getFxGround(x, 1, z).floor; let wall = 0, s0 = spawnMovePuff; spawnMovePuff = (...a) => { if (a[1] > h + 0.29) wall++; return s0(...a); };
+          for (let i = 0; i < 12; i++) { put(x, h + (y || 0), z - v * SIM_DT * i, 0, -v, Boolean(y)); updateMoveWind(mech, SIM_DT); } spawnMovePuff = s0; return { puffs: on('puffs'), wall, mat: _fxGround.mat }; };
         if (area === 'TOKYO_CITY') {
           out.weak = land(-3, 78, 14); out.hard = land(-3, 78, 40); out.step = land(-3, 78, 2);
           const n = voxelTerrain.gridCount, k = [...voxelTerrain.cellMats.keys()].find((i) => [0, 3, 3 * n].every((d) => voxelTerrain.cellMats[i + d] === 6)); out.earth = land((k % n) - voxelTerrain.halfSpan + 2, Math.floor(k / n) - voxelTerrain.halfSpan + 2, 25, 4);
@@ -6319,7 +6319,7 @@ const L = r.lock;
     }
     const T = out.TOKYO_CITY, K = out.KAWASAKI, ok = !T.err && !K.err;
     check('着地の衝撃: 落ちる速さで強くなり、小さな段差では出ない。アスファルト・土・水・金属で中身が変わり、ひびは硬い地面の強い着地だけ', ok && T.step.puffs === 0 && T.weak.mat === 'ASPHALT' && T.hard.puffs > T.weak.puffs && T.hard.chips > T.weak.chips && T.hard.cracks === 1 && T.weak.cracks === 0 && T.earth.mat === 'EARTH' && T.earth.sparks === 0 && T.earth.cracks === 0 && K.water.mat === 'WATER' && K.water.rings === 3 && K.water.sparks === 0 && K.metal.mat === 'METAL' && K.metal.sparks > 50 && K.metal.cracks === 0, out);
-    check('風圧: 高速で地面のそばを通ると出て、遅い・高いときは出ない。壁のそばでは壁にも流れる。水面でも出る。全部消える。ページ例外なし', ok && T.open.puffs > 3 && T.open.streaks > 1 && T.open.wall === 0 && T.slow.puffs + T.slow.streaks === 0 && T.high.puffs + T.high.streaks === 0 && T.wall.wall > 1 && K.wake.mat === 'WATER' && K.wake.puffs > 3 && T.left.every((n) => n === 0) && errs.length === 0, [out, errs]);
+    check('風圧: 高速で地面のそばを通ると出て、遅い・高いときは出ない。壁のそばでは壁にも流れる。水面でも出る。全部消える。ページ例外なし', ok && T.open.puffs > 3 && T.open.wall === 0 && T.slow.puffs === 0 && T.high.puffs === 0 && T.wall.wall > 1 && K.wake.mat === 'WATER' && K.wake.puffs > 3 && T.left.every((n) => n === 0) && errs.length === 0, [out, errs]);
   }
 
   // --- 111. 近接攻撃の合図（15f）: 射程の外＝あと何m、射程内＝TAP、再装填中＝準備中。手の側に出て、触ると下へ通る ---

@@ -1,3 +1,6 @@
+Ver.1.02.00425.20261225_11-35-37
+- Wind pressure effect: removed the white streaks of air on the ground and on walls. The dust and the water spray stay.
+
 Ver.1.02.00424.20261225_11-34-49
 - Melee camera now keeps the enemy on screen. When a pass, a dodge or a flanking move would push the target out of view, the camera dollies back and sideways to frame both machines instead of losing it. The turn-speed cap against motion sickness stays as it was. The maximum pull-back is MELEE_CAM_DOLLY (16 m) in the parameter editor.
 
