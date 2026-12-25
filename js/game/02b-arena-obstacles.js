@@ -155,7 +155,10 @@ function buildMergedBoxGeometry(boxes) {
   return geo;
 }
 
+// opts.bare = true: 当たり判定だけ作る（箱は見えない。見た目は呼び出し側で作る。市街地 02h-city-look.js）。
+//   そのときは { obs, parts } を返す（parts は半透明にする範囲。addTokyoOccluder に渡す）
 function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
+  const bare = Boolean(opts && opts.bare);
   const baseY = opts && Number.isFinite(opts.baseY) ? opts.baseY : getGroundHeightAt(x, z);
   const group = new THREE.Group();
   group.position.set(x, baseY, z);
@@ -179,6 +182,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   mesh.position.y = (h - sinkDepth) / 2;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  if (bare) mesh.visible = false;
   group.add(mesh);
 
   const extraMats = [];
@@ -226,6 +230,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     cap1.position.set(c1OffX, h + capH1 * 0.5 - 0.05, c1OffZ);
     cap1.castShadow = true;
     cap1.receiveShadow = true;
+    if (bare) cap1.visible = false;
     group.add(cap1);
     rooftopParts.push({
       mesh: cap1,
@@ -248,6 +253,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     cap2.position.set(c2OffX, h + capH1 + capH2 * 0.5 - 0.08, c2OffZ);
     cap2.castShadow = true;
     cap2.receiveShadow = true;
+    if (bare) cap2.visible = false;
     group.add(cap2);
     rooftopParts.push({
       mesh: cap2,
@@ -268,9 +274,9 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
         color: rebarColor
       });
     }
-    group.add(new THREE.Mesh(buildMergedBoxGeometry(detailBoxes), detailMat));
+    if (!bare) group.add(new THREE.Mesh(buildMergedBoxGeometry(detailBoxes), detailMat));
 
-    if (opts.ember) {
+    if (opts.ember && !bare) {
       const emberMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500') });
       extraMats.push(emberMat);
       const ember = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.10, 1.2), emberMat);
@@ -302,13 +308,13 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     coverBoxes.push({ w: w + 0.06, h: 0.22, d: d + 0.06, x: 0, y: h * 0.52, z: 0, color: accentColor });
     const coverDetail = new THREE.Mesh(buildMergedBoxGeometry(coverBoxes), coverDetailMat);
     coverDetail.castShadow = true;
-    group.add(coverDetail);
+    if (!bare) group.add(coverDetail);
   }
 
   const trimMat = new THREE.MeshBasicMaterial({ color: trimColor });
   const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.14, d + 0.08), trimMat);
   trim.position.y = h - 0.12;
-  group.add(trim);
+  if (!bare) group.add(trim);
 
 
   arenaGroup.add(group);
@@ -329,7 +335,8 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   mesh.userData.obstacle = obsData;
   obstacles.push(obsData);
   raycastWalls.push(mesh);
-  occluders.push({
+  const bareParts = [{ obs: obsData, minX: x - w / 2, maxX: x + w / 2, minY: baseY - sinkDepth, maxY: topY, minZ: z - d / 2, maxZ: z + d / 2 }];
+  if (!bare) occluders.push({
     obs: obsData,
     minX: x - w / 2,
     maxX: x + w / 2,
@@ -363,7 +370,8 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     rp.mesh.userData.obstacle = rpObs;
     obstacles.push(rpObs);
     raycastWalls.push(rp.mesh);
-    occluders.push({
+    bareParts.push({ obs: rpObs, minX: rp.x - rpObs.halfW, maxX: rp.x + rpObs.halfW, minY: rp.baseY, maxY: rp.topY, minZ: rp.z - rpObs.halfD, maxZ: rp.z + rpObs.halfD });
+    if (!bare) occluders.push({
       obs: rpObs,
       minX: rp.x - rpObs.halfW,
       maxX: rp.x + rpObs.halfW,
@@ -378,6 +386,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       isTransparent: false
     });
   }
+  return bare ? { obs: obsData, parts: bareParts } : undefined;
 }
 
 function buildTestArena() {

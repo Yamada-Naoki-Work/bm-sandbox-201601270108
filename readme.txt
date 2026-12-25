@@ -1,3 +1,11 @@
+Ver.1.02.00412.20261225_10-28-14
+- City map (VOXEL_CITY): visuals rebuilt with the Tokyo stage system; collision is unchanged (same 1.2 m height grid, same 99 obstacle boxes incl. rooftop boxes and 18 waist-high covers).
+  - Ground: smooth surface through the grid corners (asphalt roads, paved sidewalks, soil/rubble with scorched craters and grass blended by vertex colour) instead of stepped voxels. Lane dashes, crosswalks and stop lines follow the terrain.
+  - Buildings: 27 mixed-use buildings with the Tokyo facade atlas (shopfronts, signs without text, window rooms, rooftop penthouse/equipment at the exact collision size). Covers: concrete barriers at the exact collision size.
+  - Baked building shadows and corner darkening, 50 m realtime shadow range, weather reflections, street lamps (visual only) with night glow, ember glow in craters, distant city blocks outside the arena.
+  - No breakable props were added (gameplay unchanged). Setting renamed: "Map detail: High/Low" (applies to City, Tokyo, Kawasaki).
+  - Map triangles 60k-110k per frame (limit 150k). New file js/game/02h-city-look.js; createObstacle gained opts.bare (collision only).
+
 Ver.1.02.00411.20261225_10-22-36
 - HUD: removed the faint weapon name tags (BLADE, 3BURST and so on) on both sides of the crosshair. The weapon names drawn next to the mech already show the same thing. READY / reload tags are unchanged.
 

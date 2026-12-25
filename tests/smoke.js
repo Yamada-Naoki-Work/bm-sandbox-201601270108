@@ -832,10 +832,17 @@ async function openPage(browser, opts = {}) {
       switchBattleArea('VOXEL_CITY'); startMode('TEST', { seed: 3 }); window.__step(5);
       let meshes = 0;
       arenaGroup.traverse((o) => { if (o.isMesh) meshes++; });
-      const occ = occluders.filter((o) => o.extraMats && o.extraMats.length);
-      return { meshes, occ: occ.length, merged: occ.every((o) => o.extraMats.every((m) => m.vertexColors || m.isMeshBasicMaterial)) };
+      // 建物・遮蔽物は 1 つずつ 1 枚の網（外壁の模様つき）。当たり判定の箱は見えない
+      const occ = occluders.filter((o) => o.meshMat && o.meshMat.emissiveMap);
+      // 当たり判定は、見た目を東京と同じ仕組みに替える前（Ver.1.02.00401）と同じ: 障害物 99、地面の高さと種類の並び
+      let h = 0, m = 0; const H = voxelTerrain.heights, C = voxelTerrain.cellMats;
+      for (let i = 0; i < H.length; i++) { h = (h * 31 + Math.round(H[i] * 10) + 7) % 1000000007; m = (m * 31 + C[i] + 1) % 1000000007; }
+      const b0 = obstacles[0], hidden = obstacles.every((o) => o.mesh.visible === false);
+      return { meshes, occ: occ.length, merged: occ.every((o) => o.meshMat.vertexColors), obst: obstacles.length, waist: obstacles.filter((o) => o.isWaistHigh).length, roof: obstacles.filter((o) => o.isRooftopPart).length, h, m, b0: [b0.x, b0.z, b0.w, b0.h, b0.d], hidden, baked: tokyoBake.tex !== null, soilY: [getGroundHeightAt(54, -38), getGroundHeightAt(0, 48)] };
     });
     check('軽量化: 街の建物の細かい部品はまとめて描く', c.meshes < 500 && c.occ > 10 && c.merged, c);
+    check('市街地: 見た目だけ東京と同じ仕組み（影の焼き込みあり）。当たり判定は前のまま（障害物 99・腰高 18・屋上の箱 54・地面の高さと種類）',
+      c.obst === 99 && c.waist === 18 && c.roof === 54 && c.h === 398553437 && c.m === 953649832 && JSON.stringify(c.b0) === '[-42,-42,19.2,16.8,19.2]' && c.hidden && c.baked && c.soilY[0] === 1.5 && c.soilY[1] === 0, c);
     check('軽量化: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
@@ -4590,7 +4597,7 @@ const L = r.lock;
       let rooms = 0, walls = 0; arenaGroup.traverse((m) => { if (m.isMesh && m.material.emissiveMap && m.material.normalMap) { walls++; if (m.material.defines && m.material.defines.TK_ROOMS) rooms++; } });
       o.rooms = [rooms, walls]; o.shaderOk = renderer.info.programs.every((q) => !q.diagnostics || q.diagnostics.runnable); o.roomTypes = ['事務所', '店', '住居', '荒れた部屋'].every((w) => TOKYO_ROOM_GLSL.includes(w)); o.strips = 0; arenaGroup.traverse((m) => { if (m.isMesh && m.material.isMeshBasicMaterial && m.material.map && m.material.color.getHex() === 0) o.strips++; });
       setCityWeather('DAY'); const day = tokyoLook.room.value; setCityWeather('NIGHT'); o.roomLight = [day, tokyoLook.room.value]; setCityWeather('DAY');
-      switchBattleArea('VOXEL_CITY'); startMode('TEST', { seed: 3 }); __step(5); renderer.render(scene, camera);
+      switchBattleArea('TEST_ARENA'); startMode('TEST', { seed: 3 }); __step(5); renderer.render(scene, camera);
       o.rangeBack = dirLight.shadow.camera.right;
       o.cleared = tokyoBake.tex === null && tokyoBake.uniforms.tkBake.value === tokyoBake.neutral && tokyoBakedShadowAt(0, 0, 0) === 0;
       return o;

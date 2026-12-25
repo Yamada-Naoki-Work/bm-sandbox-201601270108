@@ -18,7 +18,7 @@ let tokyoLookHigh = true;
 try { tokyoLookHigh = localStorage.getItem(TOKYO_LOOK_KEY) !== 'low'; } catch (_) {}
 const tokyoLook = { env: null, glow: null, glowMeshes: [], room: { value: 0.2 } };   // env = 映り込みの絵（WebGLRenderTarget）
 // この質感の仕組み（模様・映り込み・焼き込み）を使うエリアか
-function isTokyoLookArea(key = currentAreaKey) { return key === 'TOKYO_CITY' || key === 'KAWASAKI'; }
+function isTokyoLookArea(key = currentAreaKey) { return key === 'TOKYO_CITY' || key === 'KAWASAKI' || key === 'VOXEL_CITY'; }
 function syncTokyoLookButton() {
   const btn = document.getElementById('tokyoLookBtn');
   if (btn) btn.textContent = tokyoLookHigh ? tx('drawer.tokyo_look_high') : tx('drawer.tokyo_look_low');
@@ -252,6 +252,42 @@ function createTokyoWalkSet(hi) {
   }
   for (let i = 0; i < 40; i++) { col.fillStyle = 'rgba(40,36,30,0.10)'; col.fillRect(tokyoRnd(i, 37) * S, tokyoRnd(i, 36) * S, 10 + tokyoRnd(i, 35) * 40, 8 + tokyoRnd(i, 34) * 30); }
   return { map: tokyoTexture(col, true), normal: hi ? tokyoTexture(tokyoNormalFromHeight(hgt, 2.2), true) : null, orm: hi ? tokyoTexture(orm, true) : null };
+}
+
+// 土と瓦礫の地面（市街地 02h-city-look.js。色は頂点の色で変えるので、模様は明るめの灰色）
+function createTokyoSoilSet(hi) {
+  const S = 256, col = tokyoCanvas(S, 'rgb(196,192,186)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,240,0)') : null, r = tokyoRnd;
+  const wrap = (x, y, f) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) f(x + ox, y + oy); };
+  for (let i = 0; i < 90; i++) {   // 大きなむら
+    const x = r(i, 81) * S, y = r(i, 82) * S, rad = 14 + r(i, 83) * 34, v = r(i, 84) < 0.5 ? '70,62,52' : '236,232,224', up = r(i, 85);
+    wrap(x, y, (X, Y) => {
+      const g = col.createRadialGradient(X, Y, 0, X, Y, rad); g.addColorStop(0, `rgba(${v},0.22)`); g.addColorStop(1, `rgba(${v},0)`); col.fillStyle = g; col.fillRect(X - rad, Y - rad, rad * 2, rad * 2);
+      if (hi) { const q = Math.round(60 + up * 150), e = hgt.createRadialGradient(X, Y, 0, X, Y, rad); e.addColorStop(0, `rgba(${q},${q},${q},0.5)`); e.addColorStop(1, `rgba(${q},${q},${q},0)`); hgt.fillStyle = e; hgt.fillRect(X - rad, Y - rad, rad * 2, rad * 2); }
+    });
+  }
+  for (let i = 0; i < 2600; i++) {   // 砂つぶ
+    const x = r(i, 86) * S, y = r(i, 87) * S, v = 110 + Math.round(r(i, 88) * 130), w = 1 + Math.floor(r(i, 89) * 2);
+    col.fillStyle = `rgba(${v + 4},${v},${v - 6},0.5)`; col.fillRect(x, y, w, w);
+    if (hi) { hgt.fillStyle = tokyoGray(0.3 + r(i, 90) * 0.5); hgt.fillRect(x, y, w, w); }
+  }
+  for (let i = 0; i < 150; i++) {   // コンクリートのかけら
+    const x = r(i, 91) * S, y = r(i, 92) * S, w = 3 + r(i, 93) * 9, h = 3 + r(i, 94) * 7, a = r(i, 95) * 3.14, v = 150 + Math.round(r(i, 96) * 80);
+    wrap(x, y, (X, Y) => {
+      for (const [c, fill] of [[col, `rgb(${v + 3},${v},${v - 5})`], [hgt, tokyoGray(0.72 + r(i, 97) * 0.25)], [orm, `rgb(0,${200 + Math.round(r(i, 98) * 40)},0)`]]) {
+        if (!c) continue;
+        c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = fill; c.fillRect(-w / 2, -h / 2, w, h);
+        if (c === col) { c.fillStyle = 'rgba(30,26,22,0.35)'; c.fillRect(-w / 2, h / 2 - 1, w, 1.5); }
+        c.restore();
+      }
+    });
+  }
+  return { map: tokyoTexture(col, true), normal: hi ? tokyoTexture(tokyoNormalFromHeight(hgt, 3.2), true) : null, orm: hi ? tokyoTexture(orm, true) : null };
+}
+// 材質の一式に、土の地面（mats.soil）を足す。道路と歩道も頂点の色を受けるようにはしない（白のまま）
+function addTokyoSoilMaterial(mats) {
+  const hi = tokyoLookHigh, K = createTokyoSoilSet(hi), o = { color: bmHex('white'), vertexColors: true, map: K.map, roughness: 0.95, metalness: 0.02 };
+  mats.soil = new THREE.MeshStandardMaterial(hi ? Object.assign(o, { normalMap: K.normal, roughnessMap: K.orm, metalnessMap: K.orm, roughness: 1, metalness: 1 }) : o);
+  return mats.soil;
 }
 
 // ---------------------------------------------------------------- 映り込みの絵（空・雲・街並みの影。天候ごと）と、街灯の光

@@ -3857,7 +3857,7 @@ body.killcam .reticle-box { visibility: hidden; }
             <button type="button" class="hud-btn secondary" id="explosionLightBtn" style="width:100%;" data-i18n="drawer.explosion_light_on">💡 爆発の光: ON</button>
           </div>
           <div class="slider-item">
-            <button type="button" class="hud-btn secondary" id="tokyoLookBtn" style="width:100%;" data-i18n="drawer.tokyo_look_high">🏙 東京の質感: 高</button>
+            <button type="button" class="hud-btn secondary" id="tokyoLookBtn" style="width:100%;" data-i18n="drawer.tokyo_look_high">🏙 マップの質感: 高</button>
           </div>
           <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="commsDebugBtn" style="width:100%;" data-i18n="drawer.comms_debug_off">🐞 通話デバッグ: OFF</button>
@@ -3888,7 +3888,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00411.20261225_10-22-36</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00412.20261225_10-28-14</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4183,8 +4183,8 @@ const BM_TEXTS = {
     'drawer.tab_dev': '開発',
     'drawer.tab_general': '一般',
     'drawer.tab_tuning': '操作感',
-    'drawer.tokyo_look_high': '🏙 東京の質感: 高',
-    'drawer.tokyo_look_low': '🏙 東京の質感: 低（軽い）',
+    'drawer.tokyo_look_high': '🏙 マップの質感: 高',
+    'drawer.tokyo_look_low': '🏙 マップの質感: 低（軽い）',
     'emblem.1': '翼剣',
     'emblem.2': '光輪十字',
     'emblem.3': '審判の眼',
@@ -5132,8 +5132,8 @@ const BM_TEXTS = {
     'drawer.tab_dev': 'Dev',
     'drawer.tab_general': 'General',
     'drawer.tab_tuning': 'Handling',
-    'drawer.tokyo_look_high': '🏙 Tokyo detail: High',
-    'drawer.tokyo_look_low': '🏙 Tokyo detail: Low (fast)',
+    'drawer.tokyo_look_high': '🏙 Map detail: High',
+    'drawer.tokyo_look_low': '🏙 Map detail: Low (fast)',
     'emblem.1': 'Winged Blade',
     'emblem.2': 'Halo Cross',
     'emblem.3': 'Eye of Judgment',
@@ -25912,7 +25912,10 @@ function buildMergedBoxGeometry(boxes) {
   return geo;
 }
 
+// opts.bare = true: 当たり判定だけ作る（箱は見えない。見た目は呼び出し側で作る。市街地 02h-city-look.js）。
+//   そのときは { obs, parts } を返す（parts は半透明にする範囲。addTokyoOccluder に渡す）
 function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
+  const bare = Boolean(opts && opts.bare);
   const baseY = opts && Number.isFinite(opts.baseY) ? opts.baseY : getGroundHeightAt(x, z);
   const group = new THREE.Group();
   group.position.set(x, baseY, z);
@@ -25936,6 +25939,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   mesh.position.y = (h - sinkDepth) / 2;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
+  if (bare) mesh.visible = false;
   group.add(mesh);
 
   const extraMats = [];
@@ -25983,6 +25987,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     cap1.position.set(c1OffX, h + capH1 * 0.5 - 0.05, c1OffZ);
     cap1.castShadow = true;
     cap1.receiveShadow = true;
+    if (bare) cap1.visible = false;
     group.add(cap1);
     rooftopParts.push({
       mesh: cap1,
@@ -26005,6 +26010,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     cap2.position.set(c2OffX, h + capH1 + capH2 * 0.5 - 0.08, c2OffZ);
     cap2.castShadow = true;
     cap2.receiveShadow = true;
+    if (bare) cap2.visible = false;
     group.add(cap2);
     rooftopParts.push({
       mesh: cap2,
@@ -26025,9 +26031,9 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
         color: rebarColor
       });
     }
-    group.add(new THREE.Mesh(buildMergedBoxGeometry(detailBoxes), detailMat));
+    if (!bare) group.add(new THREE.Mesh(buildMergedBoxGeometry(detailBoxes), detailMat));
 
-    if (opts.ember) {
+    if (opts.ember && !bare) {
       const emberMat = new THREE.MeshBasicMaterial({ color: bmHex('orange-500') });
       extraMats.push(emberMat);
       const ember = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.10, 1.2), emberMat);
@@ -26059,13 +26065,13 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     coverBoxes.push({ w: w + 0.06, h: 0.22, d: d + 0.06, x: 0, y: h * 0.52, z: 0, color: accentColor });
     const coverDetail = new THREE.Mesh(buildMergedBoxGeometry(coverBoxes), coverDetailMat);
     coverDetail.castShadow = true;
-    group.add(coverDetail);
+    if (!bare) group.add(coverDetail);
   }
 
   const trimMat = new THREE.MeshBasicMaterial({ color: trimColor });
   const trim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.14, d + 0.08), trimMat);
   trim.position.y = h - 0.12;
-  group.add(trim);
+  if (!bare) group.add(trim);
 
 
   arenaGroup.add(group);
@@ -26086,7 +26092,8 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
   mesh.userData.obstacle = obsData;
   obstacles.push(obsData);
   raycastWalls.push(mesh);
-  occluders.push({
+  const bareParts = [{ obs: obsData, minX: x - w / 2, maxX: x + w / 2, minY: baseY - sinkDepth, maxY: topY, minZ: z - d / 2, maxZ: z + d / 2 }];
+  if (!bare) occluders.push({
     obs: obsData,
     minX: x - w / 2,
     maxX: x + w / 2,
@@ -26120,7 +26127,8 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
     rp.mesh.userData.obstacle = rpObs;
     obstacles.push(rpObs);
     raycastWalls.push(rp.mesh);
-    occluders.push({
+    bareParts.push({ obs: rpObs, minX: rp.x - rpObs.halfW, maxX: rp.x + rpObs.halfW, minY: rp.baseY, maxY: rp.topY, minZ: rp.z - rpObs.halfD, maxZ: rp.z + rpObs.halfD });
+    if (!bare) occluders.push({
       obs: rpObs,
       minX: rp.x - rpObs.halfW,
       maxX: rp.x + rpObs.halfW,
@@ -26135,6 +26143,7 @@ function createObstacle(x, z, w, h, d, isWaistHigh = false, opts = null) {
       isTransparent: false
     });
   }
+  return bare ? { obs: obsData, parts: bareParts } : undefined;
 }
 
 function buildTestArena() {
@@ -26185,7 +26194,7 @@ function buildTestArena() {
 // ============================================================================
 // 02c-arena-voxel-city.js
 // ボクセル市街地（地形生成・テクスチャ・レイキャスト）
-// 主な定義: cellHash, createVoxelSurfaceTexture, raycastVoxelTerrain, buildVoxelCityArena
+// 主な定義: cellHash, raycastVoxelTerrain, buildVoxelCityArena（見た目は 02h-city-look.js）
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -26195,59 +26204,6 @@ function cellHash(gx, gz, salt = 0) {
   return v - Math.floor(v);
 }
 
-function createVoxelSurfaceTexture() {
-  const size = 256;
-  const tiles = 4;
-  const tilePx = size / tiles;
-  const cv = document.createElement('canvas');
-  cv.width = size;
-  cv.height = size;
-  const c = cv.getContext('2d');
-
-  c.fillStyle = '#e8e8e8';
-  c.fillRect(0, 0, size, size);
-
-  for (let ty = 0; ty < tiles; ty++) {
-    for (let tx = 0; tx < tiles; tx++) {
-      const ox = tx * tilePx;
-      const oy = ty * tilePx;
-      const shade = Math.round(226 + (cellHash(tx, ty, 9) - 0.5) * 26);
-      c.fillStyle = `rgb(${shade},${shade},${shade})`;
-      c.fillRect(ox, oy, tilePx, tilePx);
-
-      for (let py = 2; py < tilePx - 2; py += 4) {
-        for (let px = 2; px < tilePx - 2; px += 4) {
-          const n = cellHash(ox + px, oy + py, 17);
-          if (n > 0.68) {
-            c.fillStyle = bmRgba('white', 0.06);
-            c.fillRect(ox + px, oy + py, 3, 3);
-          } else if (n < 0.26) {
-            c.fillStyle = bmRgba('black', 0.08);
-            c.fillRect(ox + px, oy + py, 3, 3);
-          }
-        }
-      }
-
-      c.fillStyle = bmRgba('white', 0.12);
-      c.fillRect(ox, oy, tilePx, 2);
-      c.fillRect(ox, oy, 2, tilePx);
-      c.fillStyle = bmRgba('black', 0.22);
-      c.fillRect(ox, oy + tilePx - 2, tilePx, 2);
-      c.fillRect(ox + tilePx - 2, oy, 2, tilePx);
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  if (renderer && renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
-    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  }
-  tex.needsUpdate = true;
-  return tex;
-}
 
 function raycastVoxelTerrain(ray, maxDist) {
   if (!voxelTerrain.enabled || !voxelTerrain.heights) return null;
@@ -26419,32 +26375,6 @@ function addArenaBoundaryField(radius) {
   arenaGroup.add(field);
 }
 
-// ---------------------------------------------------------------- 夜景の窓
-// 外周の建物の窓明かり。暗い壁に、点いている窓（暖色・白・青白）がまばらに並ぶ。決まった並び（cellHash）
-function createCityWindowTexture() {
-  const cols = 8, rows = 24, cw = 8, ch = 8;
-  const c = document.createElement('canvas');
-  c.width = cols * cw; c.height = rows * ch;
-  const g = c.getContext('2d');
-  g.fillStyle = '#000000';
-  g.fillRect(0, 0, c.width, c.height);
-  const lit = ['#ffb766', '#ffd9a0', '#e8eef8', '#9fc4ff', '#ffc884'];
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      if (x === 0 && y === rows - 1) continue;   // 左下は消灯のまま（屋上・底面用）
-      const on = cellHash(x, y, 41);
-      if (on > 0.34) continue;
-      g.globalAlpha = 0.35 + cellHash(x, y, 42) * 0.55;
-      g.fillStyle = lit[Math.floor(cellHash(x, y, 43) * lit.length) % lit.length];
-      g.fillRect(x * cw + 2, y * ch + 2, cw - 4, ch - 3);
-    }
-  }
-  g.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  return tex;
-}
 
 // ---------------------------------------------------------------- 曇天の夜空
 // カメラを中心に付いて回る空の球（霧は使わず、下端を霧の色にそろえてつなぐ）。
@@ -26487,7 +26417,7 @@ function createCityCloudTexture() {
   return tex;
 }
 let citySkyMat = null;      // 空の材質（天候を変えたとき色を差し替える）
-let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ）
+let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ。02h-city-look.js が入れる）
 // 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地・東京を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
 function setCityWeather(key, save = true) {
   if (!CITY_WEATHERS[key]) return;
@@ -26567,79 +26497,7 @@ function addCityNightSky() {
   arenaGroup.add(sky);
 }
 
-// ---------------------------------------------------------------- 外周の街並み（見た目だけ）
-// マップの端（円形の壁）から外を見回しても街が続いているように見せる。動けない場所なので当たり判定は持たない。
-//  - 地面: 壁の少し内側から CITY_OUTSKIRTS_GROUND_R まで、地形と同じ模様の平らな輪（地形より少し低いので、地形の内側には顔を出さない）
-//  - 大通り: マップの十字の大通りを、輪の上へまっすぐ延ばす
-//  - 建物: 壁の外 CITY_OUTSKIRTS_MIN_R〜MAX_R に、低い箱から高層の箱までを並べる（1 回の描画にまとめる）。遠いほど霧で薄れる
 const CITY_RIM_WALL_HEIGHT = 3.5;   // 外周の壁の高さ（下端は地面の 2m 下なので、地面から約 1.5m）
-const CITY_OUTSKIRTS_GROUND_R = 1100;
-const CITY_OUTSKIRTS_MIN_R = 262;
-const CITY_OUTSKIRTS_MAX_R = 900;
-const CITY_OUTSKIRTS_COUNT = 420;
-function addCityOutskirts(innerR) {
-  // 地面
-  const groundTex = createVoxelSurfaceTexture();
-  groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-  const tile = 4.8;   // 地形と同じ模様の大きさ（m）
-  groundTex.repeat.set((CITY_OUTSKIRTS_GROUND_R * 2) / tile, (CITY_OUTSKIRTS_GROUND_R * 2) / tile);
-  const groundMat = new THREE.MeshStandardMaterial({ color: 0x3d424d, map: groundTex, roughness: 0.92, metalness: 0.1 });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(innerR - 6, CITY_OUTSKIRTS_GROUND_R, 160, 1), groundMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = -1.6;
-  arenaGroup.add(ring);
-  // 大通り（十字）
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x23272f, roughness: 0.95, metalness: 0.05 });
-  const roadLen = CITY_OUTSKIRTS_GROUND_R - innerR;
-  for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(28.8, roadLen), roadMat);
-    road.rotation.x = -Math.PI / 2;
-    road.rotation.z = Math.atan2(ax, az);
-    const mid = innerR + roadLen / 2;
-    road.position.set(ax * mid, -1.55, az * mid);
-    arenaGroup.add(road);
-  }
-  // 建物（決まった並び。cellHash を使うので毎回同じ街になる）
-  const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  // 屋上と底面は窓の模様を使わない（窓テクスチャの左下＝消灯の画素を指す）
-  const uv = geo.attributes.uv;
-  for (let v = 8; v < 16; v++) uv.setXY(v, 0.001, 0.001);
-  uv.needsUpdate = true;
-  const windowTex = createCityWindowTexture();
-  const mat = new THREE.MeshStandardMaterial({
-    color: bmHex('white'), roughness: 0.85, metalness: 0.25,
-    emissive: bmHex('white'), emissiveMap: windowTex, emissiveIntensity: getCityWeather().windowLight
-  });
-  cityWindowMat = mat;
-  const mesh = new THREE.InstancedMesh(geo, mat, CITY_OUTSKIRTS_COUNT);
-  const dummy = new THREE.Object3D();
-  const col = new THREE.Color();
-  let n = 0;
-  for (let i = 0; i < CITY_OUTSKIRTS_COUNT * 3 && n < CITY_OUTSKIRTS_COUNT; i++) {
-    const a = cellHash(i, 7, 31) * Math.PI * 2;
-    const t = Math.pow(cellHash(i, 11, 32), 0.8);
-    const r = CITY_OUTSKIRTS_MIN_R + (CITY_OUTSKIRTS_MAX_R - CITY_OUTSKIRTS_MIN_R) * t;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (Math.min(Math.abs(x), Math.abs(z)) < 22) continue;   // 大通りの上には建てない
-    const w = 10 + cellHash(i, 13, 33) * 20;
-    const d = 10 + cellHash(i, 17, 34) * 20;
-    const h = 8 + Math.pow(cellHash(i, 19, 35), 2.2) * (30 + 40 * t);   // 遠いほど高層が混じる
-    dummy.position.set(x, -1.6, z);
-    dummy.rotation.set(0, Math.round(cellHash(i, 23, 36) * 3) * 0.25 * Math.PI * (cellHash(i, 29, 37) < 0.7 ? 0 : 1), 0);
-    dummy.scale.set(w, h, d);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(n, dummy.matrix);
-    const g = 0.17 + cellHash(i, 31, 38) * 0.12;
-    col.setRGB(g, g + 0.01, g + 0.03);
-    mesh.setColorAt(n, col);
-    n++;
-  }
-  mesh.count = n;
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.frustumCulled = false;
-  arenaGroup.add(mesh);
-}
 
 function buildVoxelCityArena() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
@@ -26707,19 +26565,6 @@ function buildVoxelCityArena() {
     { x: 8,    z: -52,  r: 9.5,  depth: 0.6, rim: 0.3 },
     { x: -58,  z: -6,   r: 11.0, depth: 0.6, rim: 0.3 },
     { x: 64,   z: 10,   r: 10.5, depth: 0.6, rim: 0.3 }
-  ];
-
-  const MAT_PALETTE = [
-    [0.24, 0.26, 0.30],
-    [0.14, 0.16, 0.20],
-    [0.62, 0.66, 0.72],
-    [0.34, 0.37, 0.42],
-    [0.18, 0.14, 0.12],
-    [0.10, 0.08, 0.08],
-    [0.36, 0.31, 0.26],
-    [0.35, 0.33, 0.30],
-    [0.18, 0.24, 0.18],
-    [0.68, 0.24, 0.09]
   ];
 
   for (let gz = 0; gz < gridCount; gz++) {
@@ -26872,351 +26717,10 @@ function buildVoxelCityArena() {
   // 円形のマップ: 動ける範囲と外周の壁は半径 halfSize の円。円の外側も地面と瓦礫は描く（壁の向こうに街並みが続いて見える）
   const circleR = cfg.halfSize;
 
-  const CHUNKS = 5;
-  const chunkCells = Math.ceil(gridCount / CHUNKS);
-  const voxelTex = createVoxelSurfaceTexture();
-  const terrainMat = new THREE.MeshStandardMaterial({
-    color: bmHex('white'),
-    map: voxelTex,
-    vertexColors: true,
-    roughness: 0.90,
-    metalness: 0.12,
-    side: THREE.DoubleSide
-  });
-  const uvScale = 1.0 / (cellSize * 4.0);
-
-  function pushQuad(positions, normals, uvs, colors, v0, v1, v2, v3, nx, ny, nz, uv0, uv1, uv2, uv3, r, g, b, indices) {
-    const base = positions.length / 3;
-    positions.push(
-      v0[0], v0[1], v0[2],
-      v1[0], v1[1], v1[2],
-      v2[0], v2[1], v2[2],
-      v3[0], v3[1], v3[2]
-    );
-    normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    uvs.push(uv0[0], uv0[1], uv1[0], uv1[1], uv2[0], uv2[1], uv3[0], uv3[1]);
-    colors.push(r, g, b, r, g, b, r, g, b, r, g, b);
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-
-  for (let cz = 0; cz < CHUNKS; cz++) {
-    const zStart = cz * chunkCells;
-    const zEnd = Math.min(gridCount, zStart + chunkCells);
-    const zLen = zEnd - zStart;
-
-    for (let cx = 0; cx < CHUNKS; cx++) {
-      const xStart = cx * chunkCells;
-      const xEnd = Math.min(gridCount, xStart + chunkCells);
-      const xLen = xEnd - xStart;
-
-      const positions = [];
-      const normals = [];
-      const uvs = [];
-      const colors = [];
-      const indices = [];
-
-      const visited = new Uint8Array(xLen * zLen);
-      for (let lz = 0; lz < zLen; lz++) {
-        const gz = zStart + lz;
-        for (let lx = 0; lx < xLen; lx++) {
-          const lIdx = lz * xLen + lx;
-          if (visited[lIdx]) continue;
-          const gx = xStart + lx;
-          const gIdx = gz * gridCount + gx;
-          const h = heights[gIdx];
-          const matId = cellMats[gIdx];
-
-          let wCells = 1;
-          while (lx + wCells < xLen) {
-            const nLIdx = lz * xLen + (lx + wCells);
-            if (visited[nLIdx]) break;
-            const nGIdx = gz * gridCount + (gx + wCells);
-            if (heights[nGIdx] !== h || cellMats[nGIdx] !== matId) break;
-            wCells++;
-          }
-
-          let dCells = 1;
-          while (lz + dCells < zLen) {
-            let rowMatch = true;
-            const rowG = (gz + dCells) * gridCount;
-            const rowL = (lz + dCells) * xLen;
-            for (let k = 0; k < wCells; k++) {
-              if (visited[rowL + lx + k]) { rowMatch = false; break; }
-              const nGIdx = rowG + gx + k;
-              if (heights[nGIdx] !== h || cellMats[nGIdx] !== matId) { rowMatch = false; break; }
-            }
-            if (!rowMatch) break;
-            dCells++;
-          }
-
-          for (let dz = 0; dz < dCells; dz++) {
-            const rowL = (lz + dz) * xLen + lx;
-            for (let dx = 0; dx < wCells; dx++) {
-              visited[rowL + dx] = 1;
-            }
-          }
-
-          const x0 = -halfSpan + gx * cellSize;
-          const x1 = x0 + wCells * cellSize;
-          const z0 = -halfSpan + gz * cellSize;
-          const z1 = z0 + dCells * cellSize;
-          const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
-
-          pushQuad(
-            positions, normals, uvs, colors,
-            [x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0],
-            0, 1, 0,
-            [x0 * uvScale, z0 * uvScale],
-            [x0 * uvScale, z1 * uvScale],
-            [x1 * uvScale, z1 * uvScale],
-            [x1 * uvScale, z0 * uvScale],
-            col[0], col[1], col[2],
-            indices
-          );
-        }
-      }
-
-      for (let lx = 0; lx < xLen; lx++) {
-        const gx = xStart + lx;
-        if (gx >= gridCount - 1) continue;
-        const px = -halfSpan + (gx + 1) * cellSize;
-
-        let lz = 0;
-        while (lz < zLen) {
-          const gz = zStart + lz;
-          const gA = gz * gridCount + gx;
-          const gB = gA + 1;
-          const hA = heights[gA];
-          const hB = heights[gB];
-          if (Math.abs(hA - hB) < 0.01) {
-            lz++;
-            continue;
-          }
-          const dir = hA > hB ? 1 : -1;
-          const yTop = dir > 0 ? hA : hB;
-          const yBot = dir > 0 ? hB : hA;
-          const matId = dir > 0 ? cellMats[gA] : cellMats[gB];
-
-          let run = 1;
-          while (lz + run < zLen) {
-            const ngz = zStart + lz + run;
-            const ngA = ngz * gridCount + gx;
-            const ngB = ngA + 1;
-            const nhA = heights[ngA];
-            const nhB = heights[ngB];
-            const ndir = nhA > nhB ? 1 : (nhA < nhB ? -1 : 0);
-            if (ndir !== dir) break;
-            const nyTop = dir > 0 ? nhA : nhB;
-            const nyBot = dir > 0 ? nhB : nhA;
-            const nMat = dir > 0 ? cellMats[ngA] : cellMats[ngB];
-            if (nyTop !== yTop || nyBot !== yBot || nMat !== matId) break;
-            run++;
-          }
-
-          const z0 = -halfSpan + gz * cellSize;
-          const z1 = z0 + run * cellSize;
-          const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
-          const shade = 0.72;
-
-          if (dir > 0) {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [px, yTop, z1], [px, yBot, z1], [px, yBot, z0], [px, yTop, z0],
-              1, 0, 0,
-              [z1 * uvScale, yTop * uvScale],
-              [z1 * uvScale, yBot * uvScale],
-              [z0 * uvScale, yBot * uvScale],
-              [z0 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          } else {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [px, yTop, z0], [px, yBot, z0], [px, yBot, z1], [px, yTop, z1],
-              -1, 0, 0,
-              [z0 * uvScale, yTop * uvScale],
-              [z0 * uvScale, yBot * uvScale],
-              [z1 * uvScale, yBot * uvScale],
-              [z1 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          }
-          lz += run;
-        }
-      }
-
-      for (let lz = 0; lz < zLen; lz++) {
-        const gz = zStart + lz;
-        if (gz >= gridCount - 1) continue;
-        const pz = -halfSpan + (gz + 1) * cellSize;
-
-        let lx = 0;
-        while (lx < xLen) {
-          const gx = xStart + lx;
-          const gA = gz * gridCount + gx;
-          const gB = gA + gridCount;
-          const hA = heights[gA];
-          const hB = heights[gB];
-          if (Math.abs(hA - hB) < 0.01) {
-            lx++;
-            continue;
-          }
-          const dir = hA > hB ? 1 : -1;
-          const yTop = dir > 0 ? hA : hB;
-          const yBot = dir > 0 ? hB : hA;
-          const matId = dir > 0 ? cellMats[gA] : cellMats[gB];
-
-          let run = 1;
-          while (lx + run < xLen) {
-            const ngx = xStart + lx + run;
-            const ngA = gz * gridCount + ngx;
-            const ngB = ngA + gridCount;
-            const nhA = heights[ngA];
-            const nhB = heights[ngB];
-            const ndir = nhA > nhB ? 1 : (nhA < nhB ? -1 : 0);
-            if (ndir !== dir) break;
-            const nyTop = dir > 0 ? nhA : nhB;
-            const nyBot = dir > 0 ? nhB : nhA;
-            const nMat = dir > 0 ? cellMats[ngA] : cellMats[ngB];
-            if (nyTop !== yTop || nyBot !== yBot || nMat !== matId) break;
-            run++;
-          }
-
-          const x0 = -halfSpan + gx * cellSize;
-          const x1 = x0 + run * cellSize;
-          const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
-          const shade = 0.66;
-
-          if (dir > 0) {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [x0, yTop, pz], [x0, yBot, pz], [x1, yBot, pz], [x1, yTop, pz],
-              0, 0, 1,
-              [x0 * uvScale, yTop * uvScale],
-              [x0 * uvScale, yBot * uvScale],
-              [x1 * uvScale, yBot * uvScale],
-              [x1 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          } else {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [x1, yTop, pz], [x1, yBot, pz], [x0, yBot, pz], [x0, yTop, pz],
-              0, 0, -1,
-              [x1 * uvScale, yTop * uvScale],
-              [x1 * uvScale, yBot * uvScale],
-              [x0 * uvScale, yBot * uvScale],
-              [x0 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          }
-          lx += run;
-        }
-      }
-
-      if (positions.length > 0 && indices.length > 0) {
-        const chunkGeo = new THREE.BufferGeometry();
-        chunkGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        chunkGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-        chunkGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-        chunkGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-        chunkGeo.setIndex(indices);
-        chunkGeo.computeBoundingBox();
-        chunkGeo.computeBoundingSphere();
-
-        const chunkMesh = new THREE.Mesh(chunkGeo, terrainMat);
-        chunkMesh.receiveShadow = true;
-        chunkMesh.castShadow = false;
-        chunkMesh.frustumCulled = false;
-        arenaGroup.add(chunkMesh);
-      }
-    }
-  }
-
-  const debrisTransforms = [];
-  for (let gz = 6; gz < gridCount - 6; gz += 5) {
-    const wz = -halfSpan + (gz + 0.5) * cellSize;
-    for (let gx = 6; gx < gridCount - 6; gx += 5) {
-      const wx = -halfSpan + (gx + 0.5) * cellSize;
-      const r1 = cellHash(gx, gz, 21);
-      if (r1 < 0.72) continue;
-      if (Math.hypot(wx, wz - 48) < 14) continue;
-      const idx = gz * gridCount + gx;
-      const matId = cellMats[idx];
-      if (matId === 2) continue;
-      const r2 = cellHash(gx, gz, 22);
-      const r3 = cellHash(gx, gz, 23);
-      const h = heights[idx];
-      debrisTransforms.push({
-        x: wx + (r2 - 0.5) * 2.0,
-        y: h,
-        z: wz + (r3 - 0.5) * 2.0,
-        sx: 0.35 + r2 * 0.65,
-        sy: 0.14 + r3 * 0.18,
-        sz: 0.35 + r1 * 0.65,
-        matId,
-        rnd: r2
-      });
-    }
-  }
-
-  if (debrisTransforms.length > 0) {
-    const debrisGeo = new THREE.BoxGeometry(1, 1, 1);
-    const debrisMat = new THREE.MeshStandardMaterial({
-      color: bmHex('white'),
-      roughness: 0.92,
-      metalness: 0.16
-    });
-    const debrisMesh = new THREE.InstancedMesh(debrisGeo, debrisMat, debrisTransforms.length);
-    debrisMesh.castShadow = false;
-    debrisMesh.receiveShadow = true;
-    debrisMesh.frustumCulled = false;
-
-    const dummy = new THREE.Object3D();
-    const tmpCol = new THREE.Color();
-    for (let i = 0; i < debrisTransforms.length; i++) {
-      const d = debrisTransforms[i];
-      dummy.position.set(d.x, d.y + d.sy * 0.5, d.z);
-      dummy.rotation.set(0, Math.floor(d.rnd * 4) * (Math.PI * 0.5), 0);
-      dummy.scale.set(d.sx, d.sy, d.sz);
-      dummy.updateMatrix();
-      debrisMesh.setMatrixAt(i, dummy.matrix);
-      if (d.matId === 4 || d.matId === 5) {
-        tmpCol.setRGB(0.24, 0.16, 0.13);
-      } else if (d.matId === 9) {
-        tmpCol.setRGB(0.88, 0.34, 0.12);
-      } else {
-        const g = 0.28 + d.rnd * 0.16;
-        tmpCol.setRGB(g + 0.03, g, g - 0.02);
-      }
-      debrisMesh.setColorAt(i, tmpCol);
-    }
-    debrisGeo.computeBoundingSphere();
-    debrisMesh.instanceMatrix.needsUpdate = true;
-    if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
-    arenaGroup.add(debrisMesh);
-  }
-
   // 外周の壁は低い縁石程度（地面から約 1.5m）にして、壁越しに外の街並みが見えるようにする（動ける範囲は ARENA_CIRCLE で別に制限）
   addArenaCircleWall(circleR, CITY_RIM_WALL_HEIGHT, 0x3a414d);
-  addCityOutskirts(circleR);
   addCityNightSky();
   addArenaBoundaryField(circleR);
-
-  for (const b of cityBuildings) {
-    createObstacle(b.x, b.z, b.w, b.h, b.d, false, {
-      color: b.color,
-      trimColor: b.ember ? bmHex('orange-500') : bmHex('slate-500'),
-      roughness: 0.78,
-      metalness: 0.25,
-      ruinedBuilding: true,
-      ember: Boolean(b.ember)
-    });
-  }
 
   const cityCovers = [
     { x: 0,    z: 28.8,  w: 8.4, d: 1.8 },
@@ -27241,16 +26745,15 @@ function buildVoxelCityArena() {
     { x: 96,    z: 72,    w: 8.4, d: 2.4 }
   ];
 
-  for (const c of cityCovers) {
-    createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, {
-      color: 0x3b413d,
-      trimColor: bmHex('emerald-400'),
-      capColor: 0x564f46,
-      roughness: 0.85,
-      metalness: 0.25,
-      wreckCover: true
-    });
-  }
+  // 当たり判定（建物 27 棟 → 遮蔽物 18 個の順。箱は見えない）を作りながら、見た目を作る（02h-city-look.js）
+  buildCityLook({ n: gridCount, cs: cellSize, half: halfSpan, heights, cellMats }, (buildingLook, coverLook) => {
+    for (const b of cityBuildings) {
+      buildingLook(b, createObstacle(b.x, b.z, b.w, b.h, b.d, false, { color: b.color, roughness: 0.78, metalness: 0.25, ruinedBuilding: true, ember: Boolean(b.ember), bare: true }));
+    }
+    for (const c of cityCovers) {
+      coverLook(c, createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, { color: 0x3b413d, capColor: 0x564f46, roughness: 0.85, metalness: 0.25, wreckCover: true, bare: true }));
+    }
+  });
 }
 
 // ============================================================================
@@ -28180,7 +27683,7 @@ let tokyoLookHigh = true;
 try { tokyoLookHigh = localStorage.getItem(TOKYO_LOOK_KEY) !== 'low'; } catch (_) {}
 const tokyoLook = { env: null, glow: null, glowMeshes: [], room: { value: 0.2 } };   // env = 映り込みの絵（WebGLRenderTarget）
 // この質感の仕組み（模様・映り込み・焼き込み）を使うエリアか
-function isTokyoLookArea(key = currentAreaKey) { return key === 'TOKYO_CITY' || key === 'KAWASAKI'; }
+function isTokyoLookArea(key = currentAreaKey) { return key === 'TOKYO_CITY' || key === 'KAWASAKI' || key === 'VOXEL_CITY'; }
 function syncTokyoLookButton() {
   const btn = document.getElementById('tokyoLookBtn');
   if (btn) btn.textContent = tokyoLookHigh ? tx('drawer.tokyo_look_high') : tx('drawer.tokyo_look_low');
@@ -28414,6 +27917,42 @@ function createTokyoWalkSet(hi) {
   }
   for (let i = 0; i < 40; i++) { col.fillStyle = 'rgba(40,36,30,0.10)'; col.fillRect(tokyoRnd(i, 37) * S, tokyoRnd(i, 36) * S, 10 + tokyoRnd(i, 35) * 40, 8 + tokyoRnd(i, 34) * 30); }
   return { map: tokyoTexture(col, true), normal: hi ? tokyoTexture(tokyoNormalFromHeight(hgt, 2.2), true) : null, orm: hi ? tokyoTexture(orm, true) : null };
+}
+
+// 土と瓦礫の地面（市街地 02h-city-look.js。色は頂点の色で変えるので、模様は明るめの灰色）
+function createTokyoSoilSet(hi) {
+  const S = 256, col = tokyoCanvas(S, 'rgb(196,192,186)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,240,0)') : null, r = tokyoRnd;
+  const wrap = (x, y, f) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) f(x + ox, y + oy); };
+  for (let i = 0; i < 90; i++) {   // 大きなむら
+    const x = r(i, 81) * S, y = r(i, 82) * S, rad = 14 + r(i, 83) * 34, v = r(i, 84) < 0.5 ? '70,62,52' : '236,232,224', up = r(i, 85);
+    wrap(x, y, (X, Y) => {
+      const g = col.createRadialGradient(X, Y, 0, X, Y, rad); g.addColorStop(0, `rgba(${v},0.22)`); g.addColorStop(1, `rgba(${v},0)`); col.fillStyle = g; col.fillRect(X - rad, Y - rad, rad * 2, rad * 2);
+      if (hi) { const q = Math.round(60 + up * 150), e = hgt.createRadialGradient(X, Y, 0, X, Y, rad); e.addColorStop(0, `rgba(${q},${q},${q},0.5)`); e.addColorStop(1, `rgba(${q},${q},${q},0)`); hgt.fillStyle = e; hgt.fillRect(X - rad, Y - rad, rad * 2, rad * 2); }
+    });
+  }
+  for (let i = 0; i < 2600; i++) {   // 砂つぶ
+    const x = r(i, 86) * S, y = r(i, 87) * S, v = 110 + Math.round(r(i, 88) * 130), w = 1 + Math.floor(r(i, 89) * 2);
+    col.fillStyle = `rgba(${v + 4},${v},${v - 6},0.5)`; col.fillRect(x, y, w, w);
+    if (hi) { hgt.fillStyle = tokyoGray(0.3 + r(i, 90) * 0.5); hgt.fillRect(x, y, w, w); }
+  }
+  for (let i = 0; i < 150; i++) {   // コンクリートのかけら
+    const x = r(i, 91) * S, y = r(i, 92) * S, w = 3 + r(i, 93) * 9, h = 3 + r(i, 94) * 7, a = r(i, 95) * 3.14, v = 150 + Math.round(r(i, 96) * 80);
+    wrap(x, y, (X, Y) => {
+      for (const [c, fill] of [[col, `rgb(${v + 3},${v},${v - 5})`], [hgt, tokyoGray(0.72 + r(i, 97) * 0.25)], [orm, `rgb(0,${200 + Math.round(r(i, 98) * 40)},0)`]]) {
+        if (!c) continue;
+        c.save(); c.translate(X, Y); c.rotate(a); c.fillStyle = fill; c.fillRect(-w / 2, -h / 2, w, h);
+        if (c === col) { c.fillStyle = 'rgba(30,26,22,0.35)'; c.fillRect(-w / 2, h / 2 - 1, w, 1.5); }
+        c.restore();
+      }
+    });
+  }
+  return { map: tokyoTexture(col, true), normal: hi ? tokyoTexture(tokyoNormalFromHeight(hgt, 3.2), true) : null, orm: hi ? tokyoTexture(orm, true) : null };
+}
+// 材質の一式に、土の地面（mats.soil）を足す。道路と歩道も頂点の色を受けるようにはしない（白のまま）
+function addTokyoSoilMaterial(mats) {
+  const hi = tokyoLookHigh, K = createTokyoSoilSet(hi), o = { color: bmHex('white'), vertexColors: true, map: K.map, roughness: 0.95, metalness: 0.02 };
+  mats.soil = new THREE.MeshStandardMaterial(hi ? Object.assign(o, { normalMap: K.normal, roughnessMap: K.orm, metalnessMap: K.orm, roughness: 1, metalness: 1 }) : o);
+  return mats.soil;
 }
 
 // ---------------------------------------------------------------- 映り込みの絵（空・雲・街並みの影。天候ごと）と、街灯の光
@@ -29321,6 +28860,271 @@ function buildKawasakiArena() {
   setRealtimeShadowRange(REALTIME_SHADOW_RANGE_TOKYO);
   addCityNightSky();
   addArenaBoundaryField(cfg.halfSize);
+}
+
+// ============================================================================
+// 02h-city-look.js
+// 市街地（VOXEL_CITY）の見た目。当たり判定（1.2m 格子の地面の高さ・建物と遮蔽物の箱）は 02c-arena-voxel-city.js のまま変えず、
+// 見た目だけを東京ステージと同じ仕組み（02e-arena-tokyo.js の形の道具・02f-tokyo-look.js の模様と材質・影の焼き込み）で作る。
+//  - 地面: 判定は 0.3m 刻みの段々だが、見た目は格子の角の高さ（まわり 4 マスの平均）をつないだなだらかな面。判定との差は最大 0.15m
+//    道路＝アスファルト、歩道＝平板、ほか＝土と瓦礫（焦げ・草地は頂点の色でなじませる）。平らな所は大きな 1 枚にまとめる
+//  - 建物: 判定の箱と同じ大きさの雑居ビル（半壊）。屋上の 2 つの箱（塔屋・機械箱）も判定と同じ位置と大きさ
+//  - 遮蔽物: 判定と同じ大きさのコンクリートの障害物
+//  - 壊れる小物（車など）は置かない（当たりや爆発が増えて、このマップの遊びが変わるため）
+// 主な定義: buildCityLook
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const CITY_LOOK_CHUNKS = 4;            // 地面を縦横この数に分ける（見えない所を描かない）
+const CITY_LOOK_TILE = [18, 5, 9];     // 模様 1 枚の大きさ（m）: 道路・歩道・土
+const CITY_LOOK_GROUND_Y = -1.6;       // 動ける範囲の外の地面の高さ
+// 土の色（地面の種類 cellMats ごと。模様に掛ける）: 0 空き地 / 4 焦げた土 / 5・9 クレーターの底 / 6 瓦礫 / 7 高台 / 8 草地
+const CITY_SOIL_RGB = { 0: [0.50, 0.48, 0.45], 4: [0.27, 0.22, 0.19], 5: [0.12, 0.11, 0.10], 9: [0.12, 0.11, 0.10], 6: [0.60, 0.58, 0.55], 7: [0.55, 0.51, 0.45], 8: [0.34, 0.41, 0.25] };
+const cityGroundClass = (m) => (m === 1 || m === 2 ? 0 : m === 3 ? 1 : 2);   // 0 道路 / 1 歩道 / 2 土
+
+// 格子の角の高さと、見た目の地面の高さ（角の高さをなめらかにつなぐ）
+function cityLookCorners(G) {
+  const { n, heights } = G, N1 = n + 1, Hc = new Float32Array(N1 * N1);
+  for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) {
+    let s = 0, c = 0;
+    for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) if (a >= 0 && b >= 0 && a < n && b < n) { s += heights[b * n + a]; c++; }
+    Hc[j * N1 + i] = s / c;
+  }
+  G.Hc = Hc;
+  G.hAt = (x, z) => {
+    const fx = THREE.MathUtils.clamp((x + G.half) / G.cs, 0, n - 0.001), fz = THREE.MathUtils.clamp((z + G.half) / G.cs, 0, n - 0.001), i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, q = j * N1 + i;
+    return (Hc[q] * (1 - u) + Hc[q + 1] * u) * (1 - v) + (Hc[q + N1] * (1 - u) + Hc[q + N1 + 1] * u) * v;
+  };
+}
+
+// ---------------------------------------------------------------- 地面
+function buildCityLookTerrain(mats, G) {
+  const { n, cs, half, cellMats, Hc } = G, N1 = n + 1;
+  // 角ごとの土の色（まわりの土のマスの平均）と、向き
+  const Cc = new Float32Array(N1 * N1 * 3), Ck = new Int32Array(N1 * N1), Nc = new Float32Array(N1 * N1 * 3);
+  for (let j = 0; j < N1; j++) for (let i = 0; i < N1; i++) {
+    let r = 0, g = 0, b = 0, c = 0;
+    for (const [a, e] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]]) if (a >= 0 && e >= 0 && a < n && e < n) { const m = cellMats[e * n + a], rgb = CITY_SOIL_RGB[m]; if (rgb) { r += rgb[0]; g += rgb[1]; b += rgb[2]; c++; } }
+    const q = j * N1 + i, def = CITY_SOIL_RGB[0];
+    Cc[q * 3] = c ? r / c : def[0]; Cc[q * 3 + 1] = c ? g / c : def[1]; Cc[q * 3 + 2] = c ? b / c : def[2];
+    Ck[q] = Math.round(Cc[q * 3] * 63) * 4096 + Math.round(Cc[q * 3 + 1] * 63) * 64 + Math.round(Cc[q * 3 + 2] * 63);
+    const hx = (Hc[j * N1 + Math.min(n, i + 1)] - Hc[j * N1 + Math.max(0, i - 1)]) / (2 * cs), hz = (Hc[Math.min(n, j + 1) * N1 + i] - Hc[Math.max(0, j - 1) * N1 + i]) / (2 * cs), l = 1 / Math.sqrt(hx * hx + hz * hz + 1);
+    Nc[q * 3] = -hx * l; Nc[q * 3 + 1] = l; Nc[q * 3 + 2] = -hz * l;
+  }
+  const flat = (gx, gz, k) => {
+    const q = gz * N1 + gx, h = Hc[q];
+    if (Math.abs(Hc[q + 1] - h) > 1e-4 || Math.abs(Hc[q + N1] - h) > 1e-4 || Math.abs(Hc[q + N1 + 1] - h) > 1e-4) return false;
+    return k !== 2 || (Ck[q + 1] === Ck[q] && Ck[q + N1] === Ck[q] && Ck[q + N1 + 1] === Ck[q]);
+  };
+  const matOf = [mats.road, mats.walk, mats.soil], per = Math.ceil(n / CITY_LOOK_CHUNKS), visited = new Uint8Array(n * n);
+  let tris = 0;
+  for (let cz = 0; cz < CITY_LOOK_CHUNKS; cz++) for (let cx = 0; cx < CITY_LOOK_CHUNKS; cx++) for (let k = 0; k < 3; k++) {
+    const pos = [], nor = [], uv = [], col = [], idx = [], tile = CITY_LOOK_TILE[k], gx0 = cx * per, gx1 = Math.min(n, gx0 + per), gz0 = cz * per, gz1 = Math.min(n, gz0 + per);
+    // 角 (i, j) の頂点を足す。up = 平らな面（真上向き）
+    const vert = (i, j, up) => {
+      const q = j * N1 + i, x = -half + i * cs, z = -half + j * cs;
+      pos.push(x, Hc[q], z); uv.push(x / tile, z / tile);
+      if (up) nor.push(0, 1, 0); else nor.push(Nc[q * 3], Nc[q * 3 + 1], Nc[q * 3 + 2]);
+      if (k === 2) col.push(Cc[q * 3], Cc[q * 3 + 1], Cc[q * 3 + 2]); else col.push(1, 1, 1);
+      return pos.length / 3 - 1;
+    };
+    for (let gz = gz0; gz < gz1; gz++) for (let gx = gx0; gx < gx1; gx++) {
+      const id = gz * n + gx;
+      if (visited[id] || cityGroundClass(cellMats[id]) !== k) continue;
+      if (flat(gx, gz, k)) {
+        // 同じ高さ（土は同じ色）の平らなマスを、長方形にまとめて 1 枚に
+        const h = Hc[gz * N1 + gx], key = Ck[gz * N1 + gx], same = (a, b) => a < gx1 && b < gz1 && !visited[b * n + a] && cityGroundClass(cellMats[b * n + a]) === k && flat(a, b, k) && Math.abs(Hc[b * N1 + a] - h) < 1e-4 && (k !== 2 || Ck[b * N1 + a] === key);
+        let w = 1, d = 1;
+        while (same(gx + w, gz)) w++;
+        grow: while (gz + d < gz1) { for (let e = 0; e < w; e++) if (!same(gx + e, gz + d)) break grow; d++; }
+        for (let b = 0; b < d; b++) for (let a = 0; a < w; a++) visited[(gz + b) * n + gx + a] = 1;
+        const v0 = vert(gx, gz + d, true), v1 = vert(gx + w, gz + d, true), v2 = vert(gx + w, gz, true), v3 = vert(gx, gz, true);
+        idx.push(v0, v1, v2, v0, v2, v3);
+      } else {
+        // 傾いたマス: 高さの差が小さいほうの対角で 2 つに割る
+        visited[id] = 1;
+        const q = gz * N1 + gx, v0 = vert(gx, gz + 1, false), v1 = vert(gx + 1, gz + 1, false), v2 = vert(gx + 1, gz, false), v3 = vert(gx, gz, false);
+        if (Math.abs(Hc[q + N1] - Hc[q + 1]) <= Math.abs(Hc[q + N1 + 1] - Hc[q])) idx.push(v0, v1, v2, v0, v2, v3); else idx.push(v1, v2, v3, v1, v3, v0);
+      }
+    }
+    if (!idx.length) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    const m = new THREE.Mesh(geo, matOf[k]);
+    m.receiveShadow = true;
+    arenaGroup.add(m);
+    tris += idx.length / 3;
+  }
+  return tris;
+}
+
+// ---------------------------------------------------------------- 道路の線（地面の起伏に沿わせる）
+function buildCityLookLines(mats, G) {
+  const M = new TokyoMesher(), cs = G.cs, lift = 0.035;
+  // 長方形を、格子の線で切りながら地面に貼る
+  const rect = (x0, x1, z0, z1) => {
+    if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) > 245) return;
+    const cut = (a, b) => { const out = [a]; for (let q = Math.ceil((a + 1e-6) / cs) * cs; q < b - 1e-6; q += cs) out.push(q); out.push(b); return out; }, xs = cut(x0, x1), zs = cut(z0, z1);
+    const hex = _tkC.setScalar(0.62 + 0.38 * cellHash(Math.round(x0 * 3), Math.round(z0 * 3), 74)).getHex();
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < zs.length - 1; j++) {
+      const a = xs[i], b = xs[i + 1], c = zs[j], e = zs[j + 1];
+      M.quad([[a, G.hAt(a, e) + lift, e], [b, G.hAt(b, e) + lift, e], [b, G.hAt(b, c) + lift, c], [a, G.hAt(a, c) + lift, c]], [0, 1, 0], null, hex);
+    }
+  };
+  const crossing = (s) => Math.abs(s) < 22.5 || Math.abs(Math.abs(s) - 108) < 12.5;   // ほかの道と交わる所
+  // 中央線（破線 5m・間隔 5m）: 大通り（x=0, z=0）と外周の通り（±108）
+  for (const c of [0, -108, 108]) for (let s = -245; s < 245; s += 10) {
+    if (crossing(s) || crossing(s + 5)) continue;
+    rect(c - 0.075, c + 0.075, s, s + 5); rect(s, s + 5, c - 0.075, c + 0.075);
+  }
+  // 中央の交差点: 横断歩道（縞 0.45m）と停止線（左側通行。手前の車線だけ）
+  for (const sgn of [-1, 1]) {
+    for (let t = -11.7; t < 12; t += 0.9) { rect(sgn > 0 ? 15.6 : -19.2, sgn > 0 ? 19.2 : -15.6, t, t + 0.45); rect(t, t + 0.45, sgn > 0 ? 15.6 : -19.2, sgn > 0 ? 19.2 : -15.6); }
+    rect(sgn * 21.4 - 0.225, sgn * 21.4 + 0.225, sgn > 0 ? 0.3 : -14.1, sgn > 0 ? 14.1 : -0.3);
+    rect(sgn > 0 ? -14.1 : 0.3, sgn > 0 ? -0.3 : 14.1, sgn * 21.4 - 0.225, sgn * 21.4 + 0.225);
+  }
+  M.mesh(mats.line, false);
+}
+
+// ---------------------------------------------------------------- 瓦礫の破片（見た目だけ。数は以前の半分ほど）
+function buildCityLookDebris(mats, G) {
+  const { n, cs, half, cellMats } = G, M = new TokyoMesher();
+  for (let gz = 6; gz < n - 6; gz += 5) for (let gx = 6; gx < n - 6; gx += 5) {
+    const r1 = cellHash(gx, gz, 21), wx = -half + (gx + 0.5) * cs, wz = -half + (gz + 0.5) * cs, mat = cellMats[gz * n + gx];
+    if (r1 < 0.86 || Math.hypot(wx, wz - 48) < 14 || mat === 2 || Math.hypot(wx, wz) > 258) continue;
+    const r2 = cellHash(gx, gz, 22), r3 = cellHash(gx, gz, 23), x = wx + (r2 - 0.5) * 2, z = wz + (r3 - 0.5) * 2, s = 0.5 + r2 * 0.9, g = 0.42 + r2 * 0.2;
+    const hex = mat === 4 || mat === 5 || mat === 9 ? 0x3d2a22 : _tkC.setRGB(g + 0.03, g, g - 0.02).getHex();
+    M.boxC(x, G.hAt(x, z) + s * 0.1, z, s, 0.2 + r3 * 0.3, 0.5 + r1 * 0.8, hex, [(r3 - 0.5) * 0.7, r2 * 6.28, (r1 - 0.93) * 3], null, null, TK_NB);
+    if (r3 < 0.3) M.boxC(x + 0.5, G.hAt(x, z) + 0.5, z - 0.3, 0.06, 1.3, 0.06, TOKYO_REBAR, [(r1 - 0.9) * 6, 0, (r2 - 0.5) * 1.6], null, null, TK_SIDE);
+  }
+  M.mesh(mats.C.clone(), false);
+}
+
+// ---------------------------------------------------------------- 建物（判定の箱と同じ大きさの雑居ビル。半壊）
+// b = 02c の配置（x, z, w, h, d, ember）、res = createObstacle の戻り値（obs・parts。parts[1], [2] は屋上の箱）
+function buildCityLookBuilding(mats, b, res, i, embers) {
+  const M = new TokyoMesher(), F = TOKYO_FLOOR, x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, h = b.h, base = res.obs.baseY;
+  const floors = Math.max(1, Math.floor(h / F + 0.01)), top = floors * F, id = 700 + i * 7, tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)], cell = Math.floor(tokyoRnd(id, 18) * 3), dark = _tkC.setHex(tint).multiplyScalar(0.7).getHex();
+  const lot = { x0, x1, z0, z1, floors, id }, MI = TOKYO_MISC, misc = TOKYO_REGION.misc;
+  const faces = [[x0, z1, x1, z1, [0, 0, 1], true], [x1, z0, x0, z0, [0, 0, -1], true], [x1, z1, x1, z0, [1, 0, 0], true], [x0, z0, x0, z1, [-1, 0, 0], true]];
+  // 形は足元を y = 0 として作り、あとで網ごと地面の高さへ上げる
+  faces.forEach((f, s) => {
+    const [ax, az, bx, bz, nn] = f, p = (t, y) => [ax + (bx - ax) * t, y, az + (bz - az) * t];
+    addTokyoShopfront(M, f, id * 4 + s, tint);
+    if (floors > 1) addTokyoFacade(M, ax, az, bx, bz, 1, floors, nn, cell, tint, id * 4 + s, [0.9, 1]);
+    if (h - top > 0.05) M.quad([p(0, top), p(1, top), p(1, h), p(0, h)], nn, tokyoAtlasUV(...misc(MI.FLAT)), dark);        // いちばん上の帯（階の高さの端数）
+    M.quad([p(0, -2.6), p(1, -2.6), p(1, 0), p(0, 0)], nn, null, TOKYO_CONCRETE_DARK, 0.7);                               // 地面より下（まわりが低い所で見える基礎）
+  });
+  addTokyoSigns(M, lot, faces, h, cell, tint);
+  // 屋上: 防水シート・立ち上がり・判定と同じ 2 つの箱（塔屋と、その上の機械箱）・むき出しの鉄筋
+  { const uv = tokyoAtlasUV(...misc(MI.ROOF)), mx = b.x, mz = b.z;
+    for (const [a, c] of [[x0, mx], [mx, x1]]) for (const [e, g] of [[z0, mz], [mz, z1]]) M.quad([[a, h, g], [c, h, g], [c, h, e], [a, h, e]], [0, 1, 0], uv, 0x7d7f7b);
+    M.box(x0, x1, h, h + 0.4, z0, z0 + 0.25, TOKYO_CONCRETE, TK_NB); M.box(x0, x1, h, h + 0.4, z1 - 0.25, z1, TOKYO_CONCRETE, TK_NB);
+    M.box(x0, x0 + 0.25, h, h + 0.4, z0 + 0.25, z1 - 0.25, TOKYO_CONCRETE, TK_NB | TK_ENDZ); M.box(x1 - 0.25, x1, h, h + 0.4, z0 + 0.25, z1 - 0.25, TOKYO_CONCRETE, TK_NB | TK_ENDZ);
+    res.parts.slice(1).forEach((q, k) => {
+      const y0 = q.minY - base, y1 = q.maxY - base;
+      if (k === 0) { M.box(q.minX, q.maxX, y0, y1, q.minZ, q.maxZ, TOKYO_CONCRETE, TK_NB); M.quad([[q.minX + 0.6, y0, q.maxZ + 0.02], [q.minX + 1.6, y0, q.maxZ + 0.02], [q.minX + 1.6, Math.min(y1, y0 + 2.05), q.maxZ + 0.02], [q.minX + 0.6, Math.min(y1, y0 + 2.05), q.maxZ + 0.02]], [0, 0, 1], tokyoAtlasUV(...misc(MI.DOOR))); }
+      else M.boxT(q.minX, q.maxX, y0, y1, q.minZ, q.maxZ, misc(MI.TANK), 0xdfe3e2, misc(MI.ROOF), TK_NB);
+    });
+    for (let r = 0; r < 3; r++) { const rx = x0 + 1 + tokyoRnd(id, 61 + r) * (b.w - 2), rz = z0 + 1 + tokyoRnd(id, 64 + r) * (b.d - 2); M.boxC(rx, h + 0.8, rz, 0.07, 1.9, 0.07, TOKYO_REBAR, [(tokyoRnd(id, 67 + r) - 0.5) * 0.9, 0, (tokyoRnd(id, 70 + r) - 0.5) * 0.9], null, null, TK_SIDE); }
+    if (b.ember) embers.push([x0 + b.w * 0.3, base + h + 0.08, z0 + b.d * 0.3, 1.6], [x0 + b.w * 0.34, base + h + 0.08, z0 + b.d * 0.36, 0.9]);
+  }
+  const mat = mats.B.clone(), m = M.mesh(mat, false);
+  m.position.y = base;
+  addTokyoOccluder(res.parts, [mat]);
+  return mat;
+}
+
+// ---------------------------------------------------------------- 腰高の遮蔽物（判定と同じ大きさのコンクリートの障害物）
+function buildCityLookCover(mats, c, res) {
+  const M = new TokyoMesher(), h = res.obs.h, x0 = c.x - c.w / 2, x1 = c.x + c.w / 2, z0 = c.z - c.d / 2, z1 = c.z + c.d / 2, alongX = c.w >= c.d, BR = TOKYO_REGION.misc(TOKYO_MISC.BARRIER);
+  const n = Math.max(1, Math.round((alongX ? c.w : c.d) / 2.8)), in0 = 0.16;
+  M.box(x0, x1, -2.6, 0.38, z0, z1, TOKYO_CONCRETE, TK_NB);
+  for (let i = 0; i < n; i++) {
+    const a = i / n, e = (i + 1) / n, gap = 0.03;
+    if (alongX) M.boxT(x0 + c.w * a + gap, x0 + c.w * e - gap, 0.38, h, z0 + in0, z1 - in0, BR, 0xffffff, TOKYO_REGION.misc(TOKYO_MISC.FLAT), TK_NB);
+    else M.boxT(x0 + in0, x1 - in0, 0.38, h, z0 + c.d * a + gap, z0 + c.d * e - gap, BR, 0xffffff, TOKYO_REGION.misc(TOKYO_MISC.FLAT), TK_NB);
+  }
+  const mat = mats.B.clone(), m = M.mesh(mat, false);
+  m.position.y = res.obs.baseY;
+  addTokyoOccluder(res.parts, [mat]);
+}
+
+// ---------------------------------------------------------------- 動けない外側（地面・大通りの続き・遠くの街並み）
+function buildCityLookOutskirts(mats) {
+  const G = new TokyoMesher(), R = new TokyoMesher(), far = 1100, y = CITY_LOOK_GROUND_Y, soil = _tkC.setRGB(...CITY_SOIL_RGB[0]).getHex(), t = CITY_LOOK_TILE;
+  G.quad([[-far, y, far], [far, y, far], [far, y, -far], [-far, y, -far]], [0, 1, 0], [[-far / t[2], far / t[2]], [far / t[2], far / t[2]], [far / t[2], -far / t[2]], [-far / t[2], -far / t[2]]], soil);
+  for (const [a, b, c, e] of [[-14.4, 14.4, 244, far], [-14.4, 14.4, -far, -244], [244, far, -14.4, 14.4], [-far, -244, -14.4, 14.4]]) R.quad([[a, y + 0.05, e], [b, y + 0.05, e], [b, y + 0.05, c], [a, y + 0.05, c]], [0, 1, 0], [[a / t[0], e / t[0]], [b / t[0], e / t[0]], [b / t[0], c / t[0]], [a / t[0], c / t[0]]]);
+  G.mesh(mats.soil, false); R.mesh(mats.road, false);
+  // 遠くの街並み（中心から見える面だけ。大通りと外周の通りの先には建てない）
+  const M = new TokyoMesher(TOKYO_FLAT_UV);
+  for (let gx = -21; gx <= 21; gx++) for (let gz = -21; gz <= 21; gz++) {
+    const x = gx * 27, z = gz * 27, d = Math.hypot(x, z), id = (gx + 30) * 67 + gz + 30;
+    if (d < 268 || d > 560 || Math.abs(x) < 26 || Math.abs(z) < 26 || Math.abs(Math.abs(x) - 108) < 14 || Math.abs(Math.abs(z) - 108) < 14) continue;
+    const w = 9 + tokyoRnd(id, 21) * 3, e = 9 + tokyoRnd(id, 22) * 3, nf = tokyoRnd(id, 26) < 0.07 ? 10 + Math.floor(tokyoRnd(id, 27) * 11) : Math.min(8, 2 + Math.floor(Math.pow(tokyoRnd(id, 23), 1.5) * (4 + d / 110))), h = nf * TOKYO_FLOOR;
+    const tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 24) * 8)], cell = nf >= 10 ? 1 + id % 2 : Math.floor(tokyoRnd(id, 25) * 3);
+    [[x - w, z + e, x + w, z + e, [0, 0, 1]], [x + w, z - e, x - w, z - e, [0, 0, -1]], [x + w, z + e, x + w, z - e, [1, 0, 0]], [x - w, z - e, x - w, z + e, [-1, 0, 0]]].forEach(([ax, az, bx, bz, nn], s) => { if (nn[0] * x + nn[2] * z < 0) addTokyoFacade(M, ax, az, bx, bz, 0, nf, nn, cell, tint, id * 4 + s, 1, true); });
+    M.quad([[x - w, h, z + e], [x + w, h, z + e], [x + w, h, z - e], [x - w, h, z - e]], [0, 1, 0], null, TOKYO_CONCRETE_DARK);
+  }
+  const mat = mats.far.clone(), mesh = M.mesh(mat, false);
+  mat.userData.noBake = true;
+  mesh.position.y = y;
+  return mat;
+}
+
+// ---------------------------------------------------------------- 街灯（見た目だけ）と、残り火の光
+function buildCityLookLights(mats, G, embers) {
+  const P = new TokyoMesher(), L = new TokyoMesher([0.5, 0.5]), uv = [[0, 0], [1, 0], [1, 1], [0, 1]];
+  for (const ns of [true, false]) for (const side of [-1, 1]) for (let s = -226; s <= 226; s += 41) {
+    const o = side * 16.8, x = ns ? o : s, z = ns ? s : o;
+    if (Math.abs(s) < 24 || Math.abs(Math.abs(s) - 108) < 14 || Math.hypot(x, z) > 240 || obstacles.some((q) => Math.abs(x - q.x) < q.halfW + 1.5 && Math.abs(z - q.z) < q.halfD + 1.5)) continue;
+    const y = G.hAt(x, z) - 0.2, hx = ns ? x - side * 2.3 : x, hz = ns ? z : z - side * 2.3;
+    P.cyl(x, y + 4.6, z, 0.11, 9.2, 5, 0x5a6064, 'y', false);
+    P.boxC((x + hx) / 2, y + 9.1, (z + hz) / 2, ns ? 2.3 : 0.1, 0.1, ns ? 0.1 : 2.3, 0x5a6064, null, null, null, ns ? TK_ENDX : TK_ENDZ);
+    P.boxC(hx, y + 9.05, hz, ns ? 0.9 : 0.34, 0.14, ns ? 0.34 : 0.9, 0x2a2d30);
+    // 灯り（十字の光の板）と、路面の明るい円
+    L.quad([[hx - 0.8, y + 8.1, hz], [hx + 0.8, y + 8.1, hz], [hx + 0.8, y + 9.7, hz], [hx - 0.8, y + 9.7, hz]], [0, 0, 1], uv);
+    L.quad([[hx, y + 8.1, hz - 0.8], [hx, y + 8.1, hz + 0.8], [hx, y + 9.7, hz + 0.8], [hx, y + 9.7, hz - 0.8]], [1, 0, 0], uv);
+    const gy = Math.max(G.hAt(hx - 6, hz), G.hAt(hx + 6, hz), G.hAt(hx, hz - 6), G.hAt(hx, hz + 6), G.hAt(hx, hz)) + 0.06;
+    L.quad([[hx - 7, gy, hz + 7], [hx + 7, gy, hz + 7], [hx + 7, gy, hz - 7], [hx - 7, gy, hz - 7]], [0, 1, 0], uv);
+  }
+  P.mesh(mats.paint.clone(), false);
+  const g = L.mesh(mats.glow, false); g.receiveShadow = false; g.renderOrder = 2; g.visible = getCityWeather().windowLight > 0.01; tokyoLook.glowMeshes.push(g);
+  // 残り火（クレーターの底と、燃えた建物の屋上）: いつも光る
+  if (embers.length) {
+    const E = new TokyoMesher([0.5, 0.5]);
+    for (const [x, y, z, s] of embers) E.quad([[x - s, y, z + s], [x + s, y, z + s], [x + s, y, z - s], [x - s, y, z - s]], [0, 1, 0], uv);
+    const m = E.mesh(new THREE.MeshBasicMaterial({ map: mats.glow.map, color: 0xff6a22, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), false);
+    m.receiveShadow = false; m.renderOrder = 2;
+  }
+}
+
+// ---------------------------------------------------------------- 組み立て（02c の buildVoxelCityArena から。地面の高さができたあと）
+// G = { n: 格子の数, cs: 1 マスの大きさ, half: 格子の半分の幅, heights, cellMats }
+// addObstacles(buildingLook, coverLook) = 判定を作りながら、見た目を作る関数を呼ぶ（判定を作る順番は 02c が決める）
+function buildCityLook(G, addObstacles) {
+  clearAreaProps();
+  const mats = createTokyoMaterials(), embers = [];
+  addTokyoSoilMaterial(mats);
+  cityLookCorners(G);
+  G.tris = buildCityLookTerrain(mats, G);
+  buildCityLookLines(mats, G);
+  buildCityLookDebris(mats, G);
+  tokyoFacadeMats = [buildCityLookOutskirts(mats)];
+  cityWindowMat = tokyoFacadeMats[0];   // 天候の切替（setCityWeather）が窓明かりを合わせる材質
+  // クレーターの底の残り火
+  for (let gz = 0; gz < G.n; gz++) for (let gx = 0; gx < G.n; gx++) if (G.cellMats[gz * G.n + gx] === 9) { const x = -G.half + (gx + 0.5) * G.cs, z = -G.half + (gz + 0.5) * G.cs; embers.push([x, G.hAt(x, z) + 0.07, z, 1.1]); }
+  let bi = 0;
+  addObstacles((b, res) => tokyoFacadeMats.push(buildCityLookBuilding(mats, b, res, bi++, embers)), (c, res) => buildCityLookCover(mats, c, res));
+  buildCityLookLights(mats, G, embers);
+  // 影と隅の暗がりを焼き込み、材質に反映する（東京と同じ）
+  bakeTokyoShadows();
+  patchTokyoBakeIn(arenaGroup);
+  applyTokyoWallShade(arenaGroup);
+  setRealtimeShadowRange(REALTIME_SHADOW_RANGE_TOKYO);
 }
 
 // ============================================================================
@@ -51504,6 +51308,7 @@ const GAME_PARTS = [
   'js/game/02e-arena-tokyo.js',
   'js/game/02f-tokyo-look.js',
   'js/game/02g-arena-kawasaki.js',
+  'js/game/02h-city-look.js',
   'js/game/02d-arena-environment.js',
   'js/game/03-range-visuals.js',
   'js/game/04-weapon-radial.js',

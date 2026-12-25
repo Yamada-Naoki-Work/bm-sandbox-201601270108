@@ -1,7 +1,7 @@
 // ============================================================================
 // 02c-arena-voxel-city.js
 // ボクセル市街地（地形生成・テクスチャ・レイキャスト）
-// 主な定義: cellHash, createVoxelSurfaceTexture, raycastVoxelTerrain, buildVoxelCityArena
+// 主な定義: cellHash, raycastVoxelTerrain, buildVoxelCityArena（見た目は 02h-city-look.js）
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -11,59 +11,6 @@ function cellHash(gx, gz, salt = 0) {
   return v - Math.floor(v);
 }
 
-function createVoxelSurfaceTexture() {
-  const size = 256;
-  const tiles = 4;
-  const tilePx = size / tiles;
-  const cv = document.createElement('canvas');
-  cv.width = size;
-  cv.height = size;
-  const c = cv.getContext('2d');
-
-  c.fillStyle = '#e8e8e8';
-  c.fillRect(0, 0, size, size);
-
-  for (let ty = 0; ty < tiles; ty++) {
-    for (let tx = 0; tx < tiles; tx++) {
-      const ox = tx * tilePx;
-      const oy = ty * tilePx;
-      const shade = Math.round(226 + (cellHash(tx, ty, 9) - 0.5) * 26);
-      c.fillStyle = `rgb(${shade},${shade},${shade})`;
-      c.fillRect(ox, oy, tilePx, tilePx);
-
-      for (let py = 2; py < tilePx - 2; py += 4) {
-        for (let px = 2; px < tilePx - 2; px += 4) {
-          const n = cellHash(ox + px, oy + py, 17);
-          if (n > 0.68) {
-            c.fillStyle = bmRgba('white', 0.06);
-            c.fillRect(ox + px, oy + py, 3, 3);
-          } else if (n < 0.26) {
-            c.fillStyle = bmRgba('black', 0.08);
-            c.fillRect(ox + px, oy + py, 3, 3);
-          }
-        }
-      }
-
-      c.fillStyle = bmRgba('white', 0.12);
-      c.fillRect(ox, oy, tilePx, 2);
-      c.fillRect(ox, oy, 2, tilePx);
-      c.fillStyle = bmRgba('black', 0.22);
-      c.fillRect(ox, oy + tilePx - 2, tilePx, 2);
-      c.fillRect(ox + tilePx - 2, oy, 2, tilePx);
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(cv);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  if (renderer && renderer.capabilities && typeof renderer.capabilities.getMaxAnisotropy === 'function') {
-    tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  }
-  tex.needsUpdate = true;
-  return tex;
-}
 
 function raycastVoxelTerrain(ray, maxDist) {
   if (!voxelTerrain.enabled || !voxelTerrain.heights) return null;
@@ -235,32 +182,6 @@ function addArenaBoundaryField(radius) {
   arenaGroup.add(field);
 }
 
-// ---------------------------------------------------------------- 夜景の窓
-// 外周の建物の窓明かり。暗い壁に、点いている窓（暖色・白・青白）がまばらに並ぶ。決まった並び（cellHash）
-function createCityWindowTexture() {
-  const cols = 8, rows = 24, cw = 8, ch = 8;
-  const c = document.createElement('canvas');
-  c.width = cols * cw; c.height = rows * ch;
-  const g = c.getContext('2d');
-  g.fillStyle = '#000000';
-  g.fillRect(0, 0, c.width, c.height);
-  const lit = ['#ffb766', '#ffd9a0', '#e8eef8', '#9fc4ff', '#ffc884'];
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      if (x === 0 && y === rows - 1) continue;   // 左下は消灯のまま（屋上・底面用）
-      const on = cellHash(x, y, 41);
-      if (on > 0.34) continue;
-      g.globalAlpha = 0.35 + cellHash(x, y, 42) * 0.55;
-      g.fillStyle = lit[Math.floor(cellHash(x, y, 43) * lit.length) % lit.length];
-      g.fillRect(x * cw + 2, y * ch + 2, cw - 4, ch - 3);
-    }
-  }
-  g.globalAlpha = 1;
-  const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.LinearFilter;
-  tex.minFilter = THREE.LinearMipmapLinearFilter;
-  return tex;
-}
 
 // ---------------------------------------------------------------- 曇天の夜空
 // カメラを中心に付いて回る空の球（霧は使わず、下端を霧の色にそろえてつなぐ）。
@@ -303,7 +224,7 @@ function createCityCloudTexture() {
   return tex;
 }
 let citySkyMat = null;      // 空の材質（天候を変えたとき色を差し替える）
-let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ）
+let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ。02h-city-look.js が入れる）
 // 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地・東京を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
 function setCityWeather(key, save = true) {
   if (!CITY_WEATHERS[key]) return;
@@ -383,79 +304,7 @@ function addCityNightSky() {
   arenaGroup.add(sky);
 }
 
-// ---------------------------------------------------------------- 外周の街並み（見た目だけ）
-// マップの端（円形の壁）から外を見回しても街が続いているように見せる。動けない場所なので当たり判定は持たない。
-//  - 地面: 壁の少し内側から CITY_OUTSKIRTS_GROUND_R まで、地形と同じ模様の平らな輪（地形より少し低いので、地形の内側には顔を出さない）
-//  - 大通り: マップの十字の大通りを、輪の上へまっすぐ延ばす
-//  - 建物: 壁の外 CITY_OUTSKIRTS_MIN_R〜MAX_R に、低い箱から高層の箱までを並べる（1 回の描画にまとめる）。遠いほど霧で薄れる
 const CITY_RIM_WALL_HEIGHT = 3.5;   // 外周の壁の高さ（下端は地面の 2m 下なので、地面から約 1.5m）
-const CITY_OUTSKIRTS_GROUND_R = 1100;
-const CITY_OUTSKIRTS_MIN_R = 262;
-const CITY_OUTSKIRTS_MAX_R = 900;
-const CITY_OUTSKIRTS_COUNT = 420;
-function addCityOutskirts(innerR) {
-  // 地面
-  const groundTex = createVoxelSurfaceTexture();
-  groundTex.wrapS = groundTex.wrapT = THREE.RepeatWrapping;
-  const tile = 4.8;   // 地形と同じ模様の大きさ（m）
-  groundTex.repeat.set((CITY_OUTSKIRTS_GROUND_R * 2) / tile, (CITY_OUTSKIRTS_GROUND_R * 2) / tile);
-  const groundMat = new THREE.MeshStandardMaterial({ color: 0x3d424d, map: groundTex, roughness: 0.92, metalness: 0.1 });
-  const ring = new THREE.Mesh(new THREE.RingGeometry(innerR - 6, CITY_OUTSKIRTS_GROUND_R, 160, 1), groundMat);
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = -1.6;
-  arenaGroup.add(ring);
-  // 大通り（十字）
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x23272f, roughness: 0.95, metalness: 0.05 });
-  const roadLen = CITY_OUTSKIRTS_GROUND_R - innerR;
-  for (const [ax, az] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(28.8, roadLen), roadMat);
-    road.rotation.x = -Math.PI / 2;
-    road.rotation.z = Math.atan2(ax, az);
-    const mid = innerR + roadLen / 2;
-    road.position.set(ax * mid, -1.55, az * mid);
-    arenaGroup.add(road);
-  }
-  // 建物（決まった並び。cellHash を使うので毎回同じ街になる）
-  const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  // 屋上と底面は窓の模様を使わない（窓テクスチャの左下＝消灯の画素を指す）
-  const uv = geo.attributes.uv;
-  for (let v = 8; v < 16; v++) uv.setXY(v, 0.001, 0.001);
-  uv.needsUpdate = true;
-  const windowTex = createCityWindowTexture();
-  const mat = new THREE.MeshStandardMaterial({
-    color: bmHex('white'), roughness: 0.85, metalness: 0.25,
-    emissive: bmHex('white'), emissiveMap: windowTex, emissiveIntensity: getCityWeather().windowLight
-  });
-  cityWindowMat = mat;
-  const mesh = new THREE.InstancedMesh(geo, mat, CITY_OUTSKIRTS_COUNT);
-  const dummy = new THREE.Object3D();
-  const col = new THREE.Color();
-  let n = 0;
-  for (let i = 0; i < CITY_OUTSKIRTS_COUNT * 3 && n < CITY_OUTSKIRTS_COUNT; i++) {
-    const a = cellHash(i, 7, 31) * Math.PI * 2;
-    const t = Math.pow(cellHash(i, 11, 32), 0.8);
-    const r = CITY_OUTSKIRTS_MIN_R + (CITY_OUTSKIRTS_MAX_R - CITY_OUTSKIRTS_MIN_R) * t;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (Math.min(Math.abs(x), Math.abs(z)) < 22) continue;   // 大通りの上には建てない
-    const w = 10 + cellHash(i, 13, 33) * 20;
-    const d = 10 + cellHash(i, 17, 34) * 20;
-    const h = 8 + Math.pow(cellHash(i, 19, 35), 2.2) * (30 + 40 * t);   // 遠いほど高層が混じる
-    dummy.position.set(x, -1.6, z);
-    dummy.rotation.set(0, Math.round(cellHash(i, 23, 36) * 3) * 0.25 * Math.PI * (cellHash(i, 29, 37) < 0.7 ? 0 : 1), 0);
-    dummy.scale.set(w, h, d);
-    dummy.updateMatrix();
-    mesh.setMatrixAt(n, dummy.matrix);
-    const g = 0.17 + cellHash(i, 31, 38) * 0.12;
-    col.setRGB(g, g + 0.01, g + 0.03);
-    mesh.setColorAt(n, col);
-    n++;
-  }
-  mesh.count = n;
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.frustumCulled = false;
-  arenaGroup.add(mesh);
-}
 
 function buildVoxelCityArena() {
   const cfg = BATTLE_AREAS.VOXEL_CITY;
@@ -523,19 +372,6 @@ function buildVoxelCityArena() {
     { x: 8,    z: -52,  r: 9.5,  depth: 0.6, rim: 0.3 },
     { x: -58,  z: -6,   r: 11.0, depth: 0.6, rim: 0.3 },
     { x: 64,   z: 10,   r: 10.5, depth: 0.6, rim: 0.3 }
-  ];
-
-  const MAT_PALETTE = [
-    [0.24, 0.26, 0.30],
-    [0.14, 0.16, 0.20],
-    [0.62, 0.66, 0.72],
-    [0.34, 0.37, 0.42],
-    [0.18, 0.14, 0.12],
-    [0.10, 0.08, 0.08],
-    [0.36, 0.31, 0.26],
-    [0.35, 0.33, 0.30],
-    [0.18, 0.24, 0.18],
-    [0.68, 0.24, 0.09]
   ];
 
   for (let gz = 0; gz < gridCount; gz++) {
@@ -688,351 +524,10 @@ function buildVoxelCityArena() {
   // 円形のマップ: 動ける範囲と外周の壁は半径 halfSize の円。円の外側も地面と瓦礫は描く（壁の向こうに街並みが続いて見える）
   const circleR = cfg.halfSize;
 
-  const CHUNKS = 5;
-  const chunkCells = Math.ceil(gridCount / CHUNKS);
-  const voxelTex = createVoxelSurfaceTexture();
-  const terrainMat = new THREE.MeshStandardMaterial({
-    color: bmHex('white'),
-    map: voxelTex,
-    vertexColors: true,
-    roughness: 0.90,
-    metalness: 0.12,
-    side: THREE.DoubleSide
-  });
-  const uvScale = 1.0 / (cellSize * 4.0);
-
-  function pushQuad(positions, normals, uvs, colors, v0, v1, v2, v3, nx, ny, nz, uv0, uv1, uv2, uv3, r, g, b, indices) {
-    const base = positions.length / 3;
-    positions.push(
-      v0[0], v0[1], v0[2],
-      v1[0], v1[1], v1[2],
-      v2[0], v2[1], v2[2],
-      v3[0], v3[1], v3[2]
-    );
-    normals.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
-    uvs.push(uv0[0], uv0[1], uv1[0], uv1[1], uv2[0], uv2[1], uv3[0], uv3[1]);
-    colors.push(r, g, b, r, g, b, r, g, b, r, g, b);
-    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-
-  for (let cz = 0; cz < CHUNKS; cz++) {
-    const zStart = cz * chunkCells;
-    const zEnd = Math.min(gridCount, zStart + chunkCells);
-    const zLen = zEnd - zStart;
-
-    for (let cx = 0; cx < CHUNKS; cx++) {
-      const xStart = cx * chunkCells;
-      const xEnd = Math.min(gridCount, xStart + chunkCells);
-      const xLen = xEnd - xStart;
-
-      const positions = [];
-      const normals = [];
-      const uvs = [];
-      const colors = [];
-      const indices = [];
-
-      const visited = new Uint8Array(xLen * zLen);
-      for (let lz = 0; lz < zLen; lz++) {
-        const gz = zStart + lz;
-        for (let lx = 0; lx < xLen; lx++) {
-          const lIdx = lz * xLen + lx;
-          if (visited[lIdx]) continue;
-          const gx = xStart + lx;
-          const gIdx = gz * gridCount + gx;
-          const h = heights[gIdx];
-          const matId = cellMats[gIdx];
-
-          let wCells = 1;
-          while (lx + wCells < xLen) {
-            const nLIdx = lz * xLen + (lx + wCells);
-            if (visited[nLIdx]) break;
-            const nGIdx = gz * gridCount + (gx + wCells);
-            if (heights[nGIdx] !== h || cellMats[nGIdx] !== matId) break;
-            wCells++;
-          }
-
-          let dCells = 1;
-          while (lz + dCells < zLen) {
-            let rowMatch = true;
-            const rowG = (gz + dCells) * gridCount;
-            const rowL = (lz + dCells) * xLen;
-            for (let k = 0; k < wCells; k++) {
-              if (visited[rowL + lx + k]) { rowMatch = false; break; }
-              const nGIdx = rowG + gx + k;
-              if (heights[nGIdx] !== h || cellMats[nGIdx] !== matId) { rowMatch = false; break; }
-            }
-            if (!rowMatch) break;
-            dCells++;
-          }
-
-          for (let dz = 0; dz < dCells; dz++) {
-            const rowL = (lz + dz) * xLen + lx;
-            for (let dx = 0; dx < wCells; dx++) {
-              visited[rowL + dx] = 1;
-            }
-          }
-
-          const x0 = -halfSpan + gx * cellSize;
-          const x1 = x0 + wCells * cellSize;
-          const z0 = -halfSpan + gz * cellSize;
-          const z1 = z0 + dCells * cellSize;
-          const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
-
-          pushQuad(
-            positions, normals, uvs, colors,
-            [x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0],
-            0, 1, 0,
-            [x0 * uvScale, z0 * uvScale],
-            [x0 * uvScale, z1 * uvScale],
-            [x1 * uvScale, z1 * uvScale],
-            [x1 * uvScale, z0 * uvScale],
-            col[0], col[1], col[2],
-            indices
-          );
-        }
-      }
-
-      for (let lx = 0; lx < xLen; lx++) {
-        const gx = xStart + lx;
-        if (gx >= gridCount - 1) continue;
-        const px = -halfSpan + (gx + 1) * cellSize;
-
-        let lz = 0;
-        while (lz < zLen) {
-          const gz = zStart + lz;
-          const gA = gz * gridCount + gx;
-          const gB = gA + 1;
-          const hA = heights[gA];
-          const hB = heights[gB];
-          if (Math.abs(hA - hB) < 0.01) {
-            lz++;
-            continue;
-          }
-          const dir = hA > hB ? 1 : -1;
-          const yTop = dir > 0 ? hA : hB;
-          const yBot = dir > 0 ? hB : hA;
-          const matId = dir > 0 ? cellMats[gA] : cellMats[gB];
-
-          let run = 1;
-          while (lz + run < zLen) {
-            const ngz = zStart + lz + run;
-            const ngA = ngz * gridCount + gx;
-            const ngB = ngA + 1;
-            const nhA = heights[ngA];
-            const nhB = heights[ngB];
-            const ndir = nhA > nhB ? 1 : (nhA < nhB ? -1 : 0);
-            if (ndir !== dir) break;
-            const nyTop = dir > 0 ? nhA : nhB;
-            const nyBot = dir > 0 ? nhB : nhA;
-            const nMat = dir > 0 ? cellMats[ngA] : cellMats[ngB];
-            if (nyTop !== yTop || nyBot !== yBot || nMat !== matId) break;
-            run++;
-          }
-
-          const z0 = -halfSpan + gz * cellSize;
-          const z1 = z0 + run * cellSize;
-          const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
-          const shade = 0.72;
-
-          if (dir > 0) {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [px, yTop, z1], [px, yBot, z1], [px, yBot, z0], [px, yTop, z0],
-              1, 0, 0,
-              [z1 * uvScale, yTop * uvScale],
-              [z1 * uvScale, yBot * uvScale],
-              [z0 * uvScale, yBot * uvScale],
-              [z0 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          } else {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [px, yTop, z0], [px, yBot, z0], [px, yBot, z1], [px, yTop, z1],
-              -1, 0, 0,
-              [z0 * uvScale, yTop * uvScale],
-              [z0 * uvScale, yBot * uvScale],
-              [z1 * uvScale, yBot * uvScale],
-              [z1 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          }
-          lz += run;
-        }
-      }
-
-      for (let lz = 0; lz < zLen; lz++) {
-        const gz = zStart + lz;
-        if (gz >= gridCount - 1) continue;
-        const pz = -halfSpan + (gz + 1) * cellSize;
-
-        let lx = 0;
-        while (lx < xLen) {
-          const gx = xStart + lx;
-          const gA = gz * gridCount + gx;
-          const gB = gA + gridCount;
-          const hA = heights[gA];
-          const hB = heights[gB];
-          if (Math.abs(hA - hB) < 0.01) {
-            lx++;
-            continue;
-          }
-          const dir = hA > hB ? 1 : -1;
-          const yTop = dir > 0 ? hA : hB;
-          const yBot = dir > 0 ? hB : hA;
-          const matId = dir > 0 ? cellMats[gA] : cellMats[gB];
-
-          let run = 1;
-          while (lx + run < xLen) {
-            const ngx = xStart + lx + run;
-            const ngA = gz * gridCount + ngx;
-            const ngB = ngA + gridCount;
-            const nhA = heights[ngA];
-            const nhB = heights[ngB];
-            const ndir = nhA > nhB ? 1 : (nhA < nhB ? -1 : 0);
-            if (ndir !== dir) break;
-            const nyTop = dir > 0 ? nhA : nhB;
-            const nyBot = dir > 0 ? nhB : nhA;
-            const nMat = dir > 0 ? cellMats[ngA] : cellMats[ngB];
-            if (nyTop !== yTop || nyBot !== yBot || nMat !== matId) break;
-            run++;
-          }
-
-          const x0 = -halfSpan + gx * cellSize;
-          const x1 = x0 + run * cellSize;
-          const col = MAT_PALETTE[matId] || MAT_PALETTE[0];
-          const shade = 0.66;
-
-          if (dir > 0) {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [x0, yTop, pz], [x0, yBot, pz], [x1, yBot, pz], [x1, yTop, pz],
-              0, 0, 1,
-              [x0 * uvScale, yTop * uvScale],
-              [x0 * uvScale, yBot * uvScale],
-              [x1 * uvScale, yBot * uvScale],
-              [x1 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          } else {
-            pushQuad(
-              positions, normals, uvs, colors,
-              [x1, yTop, pz], [x1, yBot, pz], [x0, yBot, pz], [x0, yTop, pz],
-              0, 0, -1,
-              [x1 * uvScale, yTop * uvScale],
-              [x1 * uvScale, yBot * uvScale],
-              [x0 * uvScale, yBot * uvScale],
-              [x0 * uvScale, yTop * uvScale],
-              col[0] * shade, col[1] * shade, col[2] * shade,
-              indices
-            );
-          }
-          lx += run;
-        }
-      }
-
-      if (positions.length > 0 && indices.length > 0) {
-        const chunkGeo = new THREE.BufferGeometry();
-        chunkGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-        chunkGeo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-        chunkGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-        chunkGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
-        chunkGeo.setIndex(indices);
-        chunkGeo.computeBoundingBox();
-        chunkGeo.computeBoundingSphere();
-
-        const chunkMesh = new THREE.Mesh(chunkGeo, terrainMat);
-        chunkMesh.receiveShadow = true;
-        chunkMesh.castShadow = false;
-        chunkMesh.frustumCulled = false;
-        arenaGroup.add(chunkMesh);
-      }
-    }
-  }
-
-  const debrisTransforms = [];
-  for (let gz = 6; gz < gridCount - 6; gz += 5) {
-    const wz = -halfSpan + (gz + 0.5) * cellSize;
-    for (let gx = 6; gx < gridCount - 6; gx += 5) {
-      const wx = -halfSpan + (gx + 0.5) * cellSize;
-      const r1 = cellHash(gx, gz, 21);
-      if (r1 < 0.72) continue;
-      if (Math.hypot(wx, wz - 48) < 14) continue;
-      const idx = gz * gridCount + gx;
-      const matId = cellMats[idx];
-      if (matId === 2) continue;
-      const r2 = cellHash(gx, gz, 22);
-      const r3 = cellHash(gx, gz, 23);
-      const h = heights[idx];
-      debrisTransforms.push({
-        x: wx + (r2 - 0.5) * 2.0,
-        y: h,
-        z: wz + (r3 - 0.5) * 2.0,
-        sx: 0.35 + r2 * 0.65,
-        sy: 0.14 + r3 * 0.18,
-        sz: 0.35 + r1 * 0.65,
-        matId,
-        rnd: r2
-      });
-    }
-  }
-
-  if (debrisTransforms.length > 0) {
-    const debrisGeo = new THREE.BoxGeometry(1, 1, 1);
-    const debrisMat = new THREE.MeshStandardMaterial({
-      color: bmHex('white'),
-      roughness: 0.92,
-      metalness: 0.16
-    });
-    const debrisMesh = new THREE.InstancedMesh(debrisGeo, debrisMat, debrisTransforms.length);
-    debrisMesh.castShadow = false;
-    debrisMesh.receiveShadow = true;
-    debrisMesh.frustumCulled = false;
-
-    const dummy = new THREE.Object3D();
-    const tmpCol = new THREE.Color();
-    for (let i = 0; i < debrisTransforms.length; i++) {
-      const d = debrisTransforms[i];
-      dummy.position.set(d.x, d.y + d.sy * 0.5, d.z);
-      dummy.rotation.set(0, Math.floor(d.rnd * 4) * (Math.PI * 0.5), 0);
-      dummy.scale.set(d.sx, d.sy, d.sz);
-      dummy.updateMatrix();
-      debrisMesh.setMatrixAt(i, dummy.matrix);
-      if (d.matId === 4 || d.matId === 5) {
-        tmpCol.setRGB(0.24, 0.16, 0.13);
-      } else if (d.matId === 9) {
-        tmpCol.setRGB(0.88, 0.34, 0.12);
-      } else {
-        const g = 0.28 + d.rnd * 0.16;
-        tmpCol.setRGB(g + 0.03, g, g - 0.02);
-      }
-      debrisMesh.setColorAt(i, tmpCol);
-    }
-    debrisGeo.computeBoundingSphere();
-    debrisMesh.instanceMatrix.needsUpdate = true;
-    if (debrisMesh.instanceColor) debrisMesh.instanceColor.needsUpdate = true;
-    arenaGroup.add(debrisMesh);
-  }
-
   // 外周の壁は低い縁石程度（地面から約 1.5m）にして、壁越しに外の街並みが見えるようにする（動ける範囲は ARENA_CIRCLE で別に制限）
   addArenaCircleWall(circleR, CITY_RIM_WALL_HEIGHT, 0x3a414d);
-  addCityOutskirts(circleR);
   addCityNightSky();
   addArenaBoundaryField(circleR);
-
-  for (const b of cityBuildings) {
-    createObstacle(b.x, b.z, b.w, b.h, b.d, false, {
-      color: b.color,
-      trimColor: b.ember ? bmHex('orange-500') : bmHex('slate-500'),
-      roughness: 0.78,
-      metalness: 0.25,
-      ruinedBuilding: true,
-      ember: Boolean(b.ember)
-    });
-  }
 
   const cityCovers = [
     { x: 0,    z: 28.8,  w: 8.4, d: 1.8 },
@@ -1057,14 +552,13 @@ function buildVoxelCityArena() {
     { x: 96,    z: 72,    w: 8.4, d: 2.4 }
   ];
 
-  for (const c of cityCovers) {
-    createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, {
-      color: 0x3b413d,
-      trimColor: bmHex('emerald-400'),
-      capColor: 0x564f46,
-      roughness: 0.85,
-      metalness: 0.25,
-      wreckCover: true
-    });
-  }
+  // 当たり判定（建物 27 棟 → 遮蔽物 18 個の順。箱は見えない）を作りながら、見た目を作る（02h-city-look.js）
+  buildCityLook({ n: gridCount, cs: cellSize, half: halfSpan, heights, cellMats }, (buildingLook, coverLook) => {
+    for (const b of cityBuildings) {
+      buildingLook(b, createObstacle(b.x, b.z, b.w, b.h, b.d, false, { color: b.color, roughness: 0.78, metalness: 0.25, ruinedBuilding: true, ember: Boolean(b.ember), bare: true }));
+    }
+    for (const c of cityCovers) {
+      coverLook(c, createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, { color: 0x3b413d, capColor: 0x564f46, roughness: 0.85, metalness: 0.25, wreckCover: true, bare: true }));
+    }
+  });
 }
