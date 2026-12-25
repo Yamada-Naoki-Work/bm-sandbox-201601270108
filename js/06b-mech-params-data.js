@@ -58,6 +58,8 @@ const MECH_PARAMS = {
   COVER_AIM_TIME_MUL: 1.5,
   COVER_SPREAD_MUL: 1.1,
   COVER_POP_TIME: 0.4,
+  VAULT_CLIMB_TIME: 0.26,
+  VAULT_HOP_SPEED: 2.5,
   CAM_JUMP_TIME_V: 0.25,
   CAM_JUMP_TIME_H: 0.12,
   CAM_JUMP_MAX: 1.5,
@@ -174,7 +176,9 @@ const MECH_PARAM_GROUPS = [
     { key: 'COVER_LOST_GRACE', label: '接触が途切れて解けるまで（秒）' },
     { key: 'COVER_AIM_TIME_MUL', label: 'カバー中の照準時間の倍率' },
     { key: 'COVER_SPREAD_MUL', label: 'カバー中の弾のばらつきの倍率' },
-    { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' }
+    { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' },
+    { key: 'VAULT_CLIMB_TIME', label: '乗り越え: 上端まで登る時間（秒）' },
+    { key: 'VAULT_HOP_SPEED', label: '乗り越え: 飛び出すときの上向きの速さ（m/秒）' }
   ] },
   { title: 'カメラ（段差・押し戻しの吸収）', items: [
     { key: 'CAM_JUMP_TIME_V', label: '上下の飛びを吸収する時間（秒）' },

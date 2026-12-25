@@ -101,6 +101,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
       if (m.pos.y >= obs.topY - 1e-4) continue;
+      if (m.vault && m.vault.obs === obs && isMechVaultClimbing(m)) continue;      // 乗り越えの登り（11l-vault.js）
       if (m.pos.y + MECH_HEAD_Y < obs.baseY - 0.1) continue;
 
       const minX = obs.x - obs.halfW - MECH_RADIUS;

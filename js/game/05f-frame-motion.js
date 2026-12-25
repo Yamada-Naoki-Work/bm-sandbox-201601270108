@@ -81,6 +81,10 @@ const FRAME_POSES = (() => {
   D('COVER_A', { pel: [-0.15, 0.08, -0.77], yaw: 0, pit: 10, rol: -18, lean: 20, twist: 4, side: -14, head: -32, L: { x: 0.78, y: -0.22, yaw: 20 }, R: { x: -0.50, y: 0.38, yaw: -42, heel: 40 }, AL: [66, -22, 40, -6], AR: [44, -62, 22, -40] });
   // 壁に当たった瞬間: 左肩から突っ込み、背中を丸めて潰れる
   D('COVER_H', { pel: [0.17, 0.04, -0.80], yaw: 0, pit: 20, rol: 17, lean: 50, twist: -6, side: 9, head: -30, L: { x: 0.56, y: -0.50, yaw: 32 }, R: { x: -0.70, y: 0.50, yaw: -38, heel: 52 }, AL: [2, -50, -6, -4], AR: [40, -54, 20, -10] });
+  // 遮蔽物の乗り越え（11l-vault.js）: 両手を上端へ伸ばして踏み切る（G）→ 左手を上端に突き、体を左へ倒して両脚を右から横へ振り抜く（K）→ 脚を前へ送りながら飛び出す（O）。_M は右手
+  D('VAULT_G', { pel: [0, -0.08, -0.24], yaw: 0, pit: 30, lean: 34, twist: 0, head: -56, tp: 14, L: { x: 0.24, y: 0.10, z: 0.10, yaw: 6, pit: 52 }, R: { x: -0.26, y: 0.38, z: 0.04, yaw: -8, pit: 64 }, AL: [22, 24, 6, 34], AR: [26, 12, 8, 26] });
+  D('VAULT_K', { pel: [0.02, 0.02, -0.34], yaw: 14, pit: 4, rol: 16, lean: 26, twist: -22, side: 20, head: -20, tp: 12, tr: 38, L: { x: 0.02, y: -0.34, z: 0.34, yaw: -6, pit: 12 }, R: { x: -0.52, y: -0.10, z: 0.40, yaw: -14, pit: 26 }, AL: [36, -64, 8, -76], AR: [70, -20, 48, 10] });
+  D('VAULT_O', { pel: [0, 0.02, -0.30], yaw: 4, pit: 6, rol: 4, lean: 28, twist: -4, side: 4, head: -44, tp: 8, tr: 10, L: { x: 0.24, y: -0.50, z: 0.24, yaw: 6, pit: -4 }, R: { x: -0.30, y: -0.24, z: 0.12, yaw: -10, pit: 20 }, AL: [44, -66, 24, -50], AR: [52, -40, 30, -16] });
   // 右手の斬撃: 振りかぶり → 振り抜き（左足を踏み込む）
   D('SLASH_W', { pel: [-0.05, 0.05, -0.47], yaw: -26, pit: 14, rol: -5, lean: 20, twist: -34, side: -6, head: -34, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [30, -40, 4, -10], AR: [84, 26, 104, 46] });
   D('SLASH_E', { pel: [0.07, -0.10, -0.53], yaw: 16, pit: 24, rol: 5, lean: 40, twist: 44, side: 8, head: -56, L: { x: 0.32, y: -0.46, yaw: 16 }, R: { x: -0.36, y: 0.48, yaw: -8, heel: 48 }, AL: [58, -62, 40, -50], AR: [-22, -40, -62, -46] });
@@ -207,7 +211,7 @@ function getFrameSpin(t, out) {
 // ---------------------------------------------------------------- カバー
 // 進む先で最初にぶつかる障害物が腰高の遮蔽物で、いまの勢いで届くなら、_fm.in に距離と壁の向きを入れて返す（見た目だけに使う）
 // ダッシュの踏み切りで少し浮いているあいだも滑り込める（高く跳んでいるときは除く）
-function canFrameSlideIn(m) { return !m.isDestroyed && !m.dropLocked && m.state !== 'JUMP' && m.state !== 'MELEE' && (m.isGrounded || (m.vel.y < 6 && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 1.6)); }
+function canFrameSlideIn(m) { return !m.isDestroyed && !m.vault && !m.dropLocked && m.state !== 'JUMP' && m.state !== 'MELEE' && (m.isGrounded || (m.vel.y < 6 && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 1.6)); }
 function findFrameCoverAhead(m, more) {
   const Q = FRAME_COVER_IN, spd = Math.hypot(m.vel.x, m.vel.z), R = MECH_RADIUS + 0.05;
   if (spd < 1.5 || !canFrameSlideIn(m)) return null;
@@ -686,15 +690,16 @@ function updateFrameBody(rig, m, dt) {
     }
   }
   const s = buildFrameTarget(T, mo, m, rig, dt);
+  const over = addFrameVaultPose(T, mo, m, dt);
   const blown = addFrameBlowPose(T, mo, m), tum = Boolean(mo.tum);
   // 大きな銃を付けた腕は、体と脚に当たらないよう外へ張り出す
-  if (!blown) for (const a of ['L', 'R']) if (getFrameArmGun(B, a.toLowerCase(), m)) fAdd(T, a + 'a0', (FRAME_GUN_OUT + FRAME_GUN_OUT_LOW * mo.w.alert) * (1 - s.cover * ((a === 'L') === (C.side > 0) ? 1 : C[a])));
+  if (!blown && over < 0.5) for (const a of ['L', 'R']) if (getFrameArmGun(B, a.toLowerCase(), m)) fAdd(T, a + 'a0', (FRAME_GUN_OUT + FRAME_GUN_OUT_LOW * mo.w.alert) * (1 - s.cover * ((a === 'L') === (C.side > 0) ? 1 : C[a])));
   const plant = still && s.air < 0.25 && !alert && s.cover < 0.02 && C.app < 0.02 && s.slash < 0.05 && mo.w.move < 0.12 && !tum && !m.blow;
   stepFrameSprings(mo, T, dt);
   updateFrameFeet(mo, m, T, dt, plant, S);
   poseFrameBody(rig, m, s.air, dt);
-  levelFrameGuns(rig, m, tum ? -90 : FRAME_GUN_CARRY - (90 + FRAME_GUN_CARRY) * mo.w.aim);
-  if (!tum && (mo.w.aim > 0.01 || mo.thrust > 0.01 || (C.w > 0.01 && Math.max(C.L, C.R) > 0.01))) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
+  levelFrameGuns(rig, m, tum || over > 0.3 ? -90 : FRAME_GUN_CARRY - (90 + FRAME_GUN_CARRY) * mo.w.aim);
+  if (!tum && over < 0.3 && (mo.w.aim > 0.01 || mo.thrust > 0.01 || (C.w > 0.01 && Math.max(C.L, C.R) > 0.01))) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
   aimFrameWristCams(B, m, dt, mo.w.aim * Math.max(0, 1 - s.slash));
   finishFrameBody(rig, m, getAnchorVisual(m));
   updateFrameGlow(B, m, dt);
@@ -890,6 +895,18 @@ function aimFrameWristCams(B, m, dt, w) {
 }
 
 // 長い銃（05i の武器のモデル）を付けた腕: 銃身を minElev（度。上が+）より下へ向けず、銃口を床に入れない。ひじから先を起こす
+// 遮蔽物の乗り越え（11l-vault.js の m.vault）。カバーで壁に当てていた側の手を突く。重ねた度合いを返す
+function addFrameVaultPose(T, mo, m, dt) {
+  const v = m.vault, u = v ? v.t / MECH_PARAMS.VAULT_CLIMB_TIME : 0;
+  if (v && v !== mo.vaultOf) { mo.vaultOf = v; mo.vaultSide = mo.cv.side < 0 ? '_M' : ''; mo.v[FC.pz] += 1.6; mo.v[FC.lean] += 120; }      // 踏み切り: 沈んだ体がはじける
+  const to = v ? 1 - fSmooth((v.over - 0.1) / (VAULT_OVER_TIME - 0.1)) : 0, sfx = mo.vaultSide;
+  mo.vw = (mo.vw || 0) + (to - (mo.vw || 0)) * (dt > 0 ? 1 - Math.exp(-(v ? 30 : 14) * dt) : 1);
+  if (mo.vw < 0.002) { mo.vw = 0; return 0; }
+  const g = _fm.a;
+  g.set(FRAME_POSES['VAULT_G' + sfx]); fMix(g, FRAME_POSES['VAULT_K' + sfx], v ? fSmooth((u - 0.22) / 0.4) : 1); fMix(g, FRAME_POSES['VAULT_O' + sfx], v ? fSmooth((v.over - 0.02) / 0.14) : 1);
+  fMix(T, g, mo.vw);
+  return mo.vw;
+}
 function levelFrameGuns(rig, m, base) {
   const B = rig.frame;
   if (!B.guns) return;

@@ -72,7 +72,7 @@ const NET_WEAPON_KEYS = Object.keys(WEAPONS);
 // フラグ（スナップショット・向きのパケット）
 const NET_F_DESTROYED = 1, NET_F_LOCKED = 2, NET_F_GROUNDED = 4, NET_F_DROP = 8, NET_F_OVERHEAT = 16;
 // 見た目の状態（00222）: 相手の端末で、相手の行動のエフェクト（アンカー・警戒射撃の構え・カバー・逆噴射・ブレードの斬撃・噴射の「ドンッ」とソニックブーム）を出すため
-const NET_V_STABLE_MASK = 3, NET_V_COVER = 4, NET_V_RETRO = 8, NET_V_MELEE_L = 16, NET_V_MELEE_R = 32, NET_V_KICK_RETRO = 64;
+const NET_V_STABLE_MASK = 3, NET_V_COVER = 4, NET_V_RETRO = 8, NET_V_MELEE_L = 16, NET_V_MELEE_R = 32, NET_V_KICK_RETRO = 64, NET_V_VAULT = 128;
 const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED'];
 
 const netMatch = {
@@ -207,7 +207,7 @@ function netWriteMech(v, o, m, hp, flags) {
   const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.stableBurst ? m.stableBurst.phase : 'NONE'));
   v.setUint8(o + 22, sp | (isCoverActive(m) ? NET_V_COVER : 0) | (m.airBrakeActive && m.airBrakeTimer > 0 ? NET_V_RETRO : 0)
     | ((m.leftMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_L : 0) | ((m.rightMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_R : 0)
-    | (m.thrusterKickType === 'RETRO' ? NET_V_KICK_RETRO : 0));
+    | (m.thrusterKickType === 'RETRO' ? NET_V_KICK_RETRO : 0) | (m.vault ? NET_V_VAULT : 0));
   v.setUint8(o + 23, (m.thrusterKickSerial || 0) & 0xff);
   v.setUint8(o + 24, Math.max(0, Math.min(255, Math.round((m.thrusterKick || 0) * 100))));
   const kd = m.thrusterKickDir;
@@ -642,6 +642,7 @@ function netApplyOpponentVisual(m, s) {
   const cover = !!(s.vis & NET_V_COVER);
   if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
   m.cover.active = cover;
+  if ((s.vis & NET_V_VAULT) && !(m.netPrevVis & NET_V_VAULT)) startMirroredVault(m);
   if (s.vis & NET_V_RETRO) { m.airBrakeActive = true; m.airBrakeTimer = Math.max(m.airBrakeTimer, 0.1); }
   if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) mirrorMeleeAttack(m, 'LEFT');
   if ((s.vis & NET_V_MELEE_R) && !(m.netPrevVis & NET_V_MELEE_R)) mirrorMeleeAttack(m, 'RIGHT');

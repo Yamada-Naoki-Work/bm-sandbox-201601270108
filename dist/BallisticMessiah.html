@@ -3862,7 +3862,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00399.20261225_09-15-55</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00400.20261225_09-30-34</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4249,6 +4249,7 @@ const BM_TEXTS = {
     'fb.swipe_unlock': 'スワイプ解除：フリー視点へ移行',
     'fb.target_locked': 'TARGET LOCKED: {name}',
     'fb.test_start': 'テストモード開始 ({area})',
+    'fb.vault': 'VAULT 乗り越えて前進',
     'finger.apply': '合わせる',
     'finger.copied': 'コピーしました',
     'finger.copy': '結果をコピー',
@@ -5178,6 +5179,7 @@ const BM_TEXTS = {
     'fb.swipe_unlock': 'Swipe release: switched to free view',
     'fb.target_locked': 'TARGET LOCKED: {name}',
     'fb.test_start': 'Test mode started ({area})',
+    'fb.vault': 'VAULT: over the cover',
     'finger.apply': 'Apply',
     'finger.copied': 'Copied',
     'finger.copy': 'Copy result',
@@ -5850,7 +5852,7 @@ const BM_TEXT_SECTIONS = [
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.stable_arc', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_weapon', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_cover', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.w_left', 'hudedit.w_right', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
@@ -6356,6 +6358,8 @@ const MECH_PARAMS = {
   COVER_AIM_TIME_MUL: 1.5,
   COVER_SPREAD_MUL: 1.1,
   COVER_POP_TIME: 0.4,
+  VAULT_CLIMB_TIME: 0.26,
+  VAULT_HOP_SPEED: 2.5,
   CAM_JUMP_TIME_V: 0.25,
   CAM_JUMP_TIME_H: 0.12,
   CAM_JUMP_MAX: 1.5,
@@ -6472,7 +6476,9 @@ const MECH_PARAM_GROUPS = [
     { key: 'COVER_LOST_GRACE', label: '接触が途切れて解けるまで（秒）' },
     { key: 'COVER_AIM_TIME_MUL', label: 'カバー中の照準時間の倍率' },
     { key: 'COVER_SPREAD_MUL', label: 'カバー中の弾のばらつきの倍率' },
-    { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' }
+    { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' },
+    { key: 'VAULT_CLIMB_TIME', label: '乗り越え: 上端まで登る時間（秒）' },
+    { key: 'VAULT_HOP_SPEED', label: '乗り越え: 飛び出すときの上向きの速さ（m/秒）' }
   ] },
   { title: 'カメラ（段差・押し戻しの吸収）', items: [
     { key: 'CAM_JUMP_TIME_V', label: '上下の飛びを吸収する時間（秒）' },
@@ -31271,6 +31277,10 @@ const FRAME_POSES = (() => {
   D('COVER_A', { pel: [-0.15, 0.08, -0.77], yaw: 0, pit: 10, rol: -18, lean: 20, twist: 4, side: -14, head: -32, L: { x: 0.78, y: -0.22, yaw: 20 }, R: { x: -0.50, y: 0.38, yaw: -42, heel: 40 }, AL: [66, -22, 40, -6], AR: [44, -62, 22, -40] });
   // 壁に当たった瞬間: 左肩から突っ込み、背中を丸めて潰れる
   D('COVER_H', { pel: [0.17, 0.04, -0.80], yaw: 0, pit: 20, rol: 17, lean: 50, twist: -6, side: 9, head: -30, L: { x: 0.56, y: -0.50, yaw: 32 }, R: { x: -0.70, y: 0.50, yaw: -38, heel: 52 }, AL: [2, -50, -6, -4], AR: [40, -54, 20, -10] });
+  // 遮蔽物の乗り越え（11l-vault.js）: 両手を上端へ伸ばして踏み切る（G）→ 左手を上端に突き、体を左へ倒して両脚を右から横へ振り抜く（K）→ 脚を前へ送りながら飛び出す（O）。_M は右手
+  D('VAULT_G', { pel: [0, -0.08, -0.24], yaw: 0, pit: 30, lean: 34, twist: 0, head: -56, tp: 14, L: { x: 0.24, y: 0.10, z: 0.10, yaw: 6, pit: 52 }, R: { x: -0.26, y: 0.38, z: 0.04, yaw: -8, pit: 64 }, AL: [22, 24, 6, 34], AR: [26, 12, 8, 26] });
+  D('VAULT_K', { pel: [0.02, 0.02, -0.34], yaw: 14, pit: 4, rol: 16, lean: 26, twist: -22, side: 20, head: -20, tp: 12, tr: 38, L: { x: 0.02, y: -0.34, z: 0.34, yaw: -6, pit: 12 }, R: { x: -0.52, y: -0.10, z: 0.40, yaw: -14, pit: 26 }, AL: [36, -64, 8, -76], AR: [70, -20, 48, 10] });
+  D('VAULT_O', { pel: [0, 0.02, -0.30], yaw: 4, pit: 6, rol: 4, lean: 28, twist: -4, side: 4, head: -44, tp: 8, tr: 10, L: { x: 0.24, y: -0.50, z: 0.24, yaw: 6, pit: -4 }, R: { x: -0.30, y: -0.24, z: 0.12, yaw: -10, pit: 20 }, AL: [44, -66, 24, -50], AR: [52, -40, 30, -16] });
   // 右手の斬撃: 振りかぶり → 振り抜き（左足を踏み込む）
   D('SLASH_W', { pel: [-0.05, 0.05, -0.47], yaw: -26, pit: 14, rol: -5, lean: 20, twist: -34, side: -6, head: -34, L: { x: 0.30, y: -0.42, yaw: 6 }, R: { x: -0.42, y: 0.36, yaw: -40, heel: 14 }, AL: [30, -40, 4, -10], AR: [84, 26, 104, 46] });
   D('SLASH_E', { pel: [0.07, -0.10, -0.53], yaw: 16, pit: 24, rol: 5, lean: 40, twist: 44, side: 8, head: -56, L: { x: 0.32, y: -0.46, yaw: 16 }, R: { x: -0.36, y: 0.48, yaw: -8, heel: 48 }, AL: [58, -62, 40, -50], AR: [-22, -40, -62, -46] });
@@ -31397,7 +31407,7 @@ function getFrameSpin(t, out) {
 // ---------------------------------------------------------------- カバー
 // 進む先で最初にぶつかる障害物が腰高の遮蔽物で、いまの勢いで届くなら、_fm.in に距離と壁の向きを入れて返す（見た目だけに使う）
 // ダッシュの踏み切りで少し浮いているあいだも滑り込める（高く跳んでいるときは除く）
-function canFrameSlideIn(m) { return !m.isDestroyed && !m.dropLocked && m.state !== 'JUMP' && m.state !== 'MELEE' && (m.isGrounded || (m.vel.y < 6 && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 1.6)); }
+function canFrameSlideIn(m) { return !m.isDestroyed && !m.vault && !m.dropLocked && m.state !== 'JUMP' && m.state !== 'MELEE' && (m.isGrounded || (m.vel.y < 6 && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 1.6)); }
 function findFrameCoverAhead(m, more) {
   const Q = FRAME_COVER_IN, spd = Math.hypot(m.vel.x, m.vel.z), R = MECH_RADIUS + 0.05;
   if (spd < 1.5 || !canFrameSlideIn(m)) return null;
@@ -31876,15 +31886,16 @@ function updateFrameBody(rig, m, dt) {
     }
   }
   const s = buildFrameTarget(T, mo, m, rig, dt);
+  const over = addFrameVaultPose(T, mo, m, dt);
   const blown = addFrameBlowPose(T, mo, m), tum = Boolean(mo.tum);
   // 大きな銃を付けた腕は、体と脚に当たらないよう外へ張り出す
-  if (!blown) for (const a of ['L', 'R']) if (getFrameArmGun(B, a.toLowerCase(), m)) fAdd(T, a + 'a0', (FRAME_GUN_OUT + FRAME_GUN_OUT_LOW * mo.w.alert) * (1 - s.cover * ((a === 'L') === (C.side > 0) ? 1 : C[a])));
+  if (!blown && over < 0.5) for (const a of ['L', 'R']) if (getFrameArmGun(B, a.toLowerCase(), m)) fAdd(T, a + 'a0', (FRAME_GUN_OUT + FRAME_GUN_OUT_LOW * mo.w.alert) * (1 - s.cover * ((a === 'L') === (C.side > 0) ? 1 : C[a])));
   const plant = still && s.air < 0.25 && !alert && s.cover < 0.02 && C.app < 0.02 && s.slash < 0.05 && mo.w.move < 0.12 && !tum && !m.blow;
   stepFrameSprings(mo, T, dt);
   updateFrameFeet(mo, m, T, dt, plant, S);
   poseFrameBody(rig, m, s.air, dt);
-  levelFrameGuns(rig, m, tum ? -90 : FRAME_GUN_CARRY - (90 + FRAME_GUN_CARRY) * mo.w.aim);
-  if (!tum && (mo.w.aim > 0.01 || mo.thrust > 0.01 || (C.w > 0.01 && Math.max(C.L, C.R) > 0.01))) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
+  levelFrameGuns(rig, m, tum || over > 0.3 ? -90 : FRAME_GUN_CARRY - (90 + FRAME_GUN_CARRY) * mo.w.aim);
+  if (!tum && over < 0.3 && (mo.w.aim > 0.01 || mo.thrust > 0.01 || (C.w > 0.01 && Math.max(C.L, C.R) > 0.01))) { aimFrameArms(rig, m, mo.w.aim * Math.max(0, 1 - s.slash * 0.9)); levelFrameGuns(rig, m, -90); }
   aimFrameWristCams(B, m, dt, mo.w.aim * Math.max(0, 1 - s.slash));
   finishFrameBody(rig, m, getAnchorVisual(m));
   updateFrameGlow(B, m, dt);
@@ -32080,6 +32091,18 @@ function aimFrameWristCams(B, m, dt, w) {
 }
 
 // 長い銃（05i の武器のモデル）を付けた腕: 銃身を minElev（度。上が+）より下へ向けず、銃口を床に入れない。ひじから先を起こす
+// 遮蔽物の乗り越え（11l-vault.js の m.vault）。カバーで壁に当てていた側の手を突く。重ねた度合いを返す
+function addFrameVaultPose(T, mo, m, dt) {
+  const v = m.vault, u = v ? v.t / MECH_PARAMS.VAULT_CLIMB_TIME : 0;
+  if (v && v !== mo.vaultOf) { mo.vaultOf = v; mo.vaultSide = mo.cv.side < 0 ? '_M' : ''; mo.v[FC.pz] += 1.6; mo.v[FC.lean] += 120; }      // 踏み切り: 沈んだ体がはじける
+  const to = v ? 1 - fSmooth((v.over - 0.1) / (VAULT_OVER_TIME - 0.1)) : 0, sfx = mo.vaultSide;
+  mo.vw = (mo.vw || 0) + (to - (mo.vw || 0)) * (dt > 0 ? 1 - Math.exp(-(v ? 30 : 14) * dt) : 1);
+  if (mo.vw < 0.002) { mo.vw = 0; return 0; }
+  const g = _fm.a;
+  g.set(FRAME_POSES['VAULT_G' + sfx]); fMix(g, FRAME_POSES['VAULT_K' + sfx], v ? fSmooth((u - 0.22) / 0.4) : 1); fMix(g, FRAME_POSES['VAULT_O' + sfx], v ? fSmooth((v.over - 0.02) / 0.14) : 1);
+  fMix(T, g, mo.vw);
+  return mo.vw;
+}
 function levelFrameGuns(rig, m, base) {
   const B = rig.frame;
   if (!B.guns) return;
@@ -36635,6 +36658,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     for (let i = 0; i < obstacles.length; i++) {
       const obs = obstacles[i];
       if (m.pos.y >= obs.topY - 1e-4) continue;
+      if (m.vault && m.vault.obs === obs && isMechVaultClimbing(m)) continue;      // 乗り越えの登り（11l-vault.js）
       if (m.pos.y + MECH_HEAD_Y < obs.baseY - 0.1) continue;
 
       const minX = obs.x - obs.halfW - MECH_RADIUS;
@@ -37761,6 +37785,8 @@ function execMechCommand(m, cmd) {
     if (cmd.type !== 'FLICK' || !canCancelMechBlow(m)) return;
     endMechBlow(m);
   }
+  // 遮蔽物を登っているあいだ（約0.25秒）: タップ・フリックは覚えておき、飛び出した瞬間に行う（11l-vault.js）
+  if (isMechVaultClimbing(m) && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.vault.next = cmd; return; }
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   if (cmd.type === 'FLICK' || cmd.type === 'RETRO') cancelMeleeAttack(m);   // 近接攻撃は途中でやめられる（ダメージは入らない）
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり
@@ -37838,9 +37864,15 @@ function execTap(m, cmd) {
     return;
   }
   if (isMeleeAttacking(m)) return;   // 踏み込みの途中のタップ（連打）は受け付けない
+  const vault = getVaultPlan(m);
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   exitCoverState(m);        // カバーからも出る
   const ui = m.isLocal ? cmd.ui : null;
+  if (vault) {              // カバー中のタップ: 遮蔽物を乗り越えて前ダッシュ（近接攻撃より優先。壁越しには斬り込めないため）
+    startMechVault(m, vault);
+    if (ui) recordTapViz(ui.x, ui.y, bmCss('emerald-400'), 'VAULT');
+    return;
+  }
 
   const lock = m.lock;
   const meleeArm = getReadyMeleeArm(m);
@@ -40223,6 +40255,94 @@ function endWreckScatter(rig) {
     wreckScatters.splice(i, 1);
   }
 }
+
+// ============================================================================
+// 11l-vault.js
+// カバーからの乗り越え（パルクール）: カバー中にタップすると、遮蔽物に手をついて跳び越え、そのまま前へダッシュする
+//   登り（VAULT_CLIMB_TIME 秒）: 遮蔽物の上端まで一気に体を引き上げる。このあいだだけ、その遮蔽物との当たりを見ない（10-movement-routing.js）
+//   → 上端を越えたら、前ブースト（タップ）と同じ速さで飛び出す。そこから先はふだんの当たり判定（厚い遮蔽物なら上を滑ってから降りる）
+//   タップの向き＝視点の正面が壁から大きく外れているとき・頭上がふさがっているときは、ふだんの前ブースト
+//   登りのあいだのタップ・フリックは覚えておき、飛び出した瞬間に行う
+//   動き（見た目）は 05f-frame-motion.js の addFrameVaultPose。数値は docs/mech-params.md の「カバー」
+// 主な定義: getVaultPlan, startMechVault, updateMechVault, isMechVaultClimbing, startMirroredVault
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const VAULT_FACE = 0.42;          // 視点の正面と、壁へ向かう向きの一致（内積）がこれ以上なら乗り越える（壁の正面から約65度まで）
+const VAULT_CLEAR = 0.12;         // 上端からこれだけ高い所を越える（m）
+const VAULT_LEAN_IN = 0.45;       // 登りきったとき、体の中心が遮蔽物の縁より手前にいる距離（m）
+const VAULT_OVER_TIME = 0.32;     // 飛び出してから、乗り越えの姿勢を残す時間（秒）
+
+function isMechVaultClimbing(m) { return Boolean(m.vault && !m.vault.over && !m.vault.mirror); }
+
+// 乗り越えられるなら { obs, nx, nz（壁へ向かう向き）, dist（登りのあいだに進む距離） }、できなければ null
+function getVaultPlan(m) {
+  const o = getCoverIgnoreObstacle(m);
+  if (!o || !m.isGrounded) return null;
+  const dx = THREE.MathUtils.clamp(m.pos.x, o.x - o.halfW, o.x + o.halfW) - m.pos.x, dz = THREE.MathUtils.clamp(m.pos.z, o.z - o.halfD, o.z + o.halfD) - m.pos.z;
+  const alongX = Math.abs(dx) > Math.abs(dz), nx = alongX ? Math.sign(dx) : 0, nz = alongX ? 0 : Math.sign(dz);
+  if ((!nx && !nz) || -Math.sin(m.yaw) * nx - Math.cos(m.yaw) * nz < VAULT_FACE) return null;
+  const dist = Math.max(0.2, Math.abs(alongX ? dx : dz) - VAULT_LEAN_IN), y = o.topY + VAULT_CLEAR;
+  // 登る所と、縁を越えた所の頭上・正面がふさがっていないか
+  for (const d of [dist * 0.5, dist, dist + 1]) {
+    const x = m.pos.x + nx * d, z = m.pos.z + nz * d;
+    if (isOutsideArena(x, z, 2.45) || getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * MESSIAH_SIZE) > o.topY + 0.05) return null;
+    for (const b of obstacles) if (b !== o && b.topY > y && b.baseY < y + MECH_HEAD_Y && Math.abs(x - b.x) < b.halfW + MECH_RADIUS - 0.1 && Math.abs(z - b.z) < b.halfD + MECH_RADIUS - 0.1) return null;
+  }
+  return { obs: o, nx, nz, dist };
+}
+
+function startMechVault(m, plan) {
+  const mul = getBoostThrustMultiplier(m), T = MECH_PARAMS.VAULT_CLIMB_TIME;
+  consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
+  m.vault = { t: 0, over: 0, obs: plan.obs, x0: m.pos.x, y0: m.pos.y, z0: m.pos.z, nx: plan.nx, nz: plan.nz, dist: plan.dist, y1: plan.obs.topY + VAULT_CLEAR, power: MECH_PARAMS.TAP_BOOST_SPEED * mul, fx: -Math.sin(m.yaw), fz: -Math.cos(m.yaw), hand: false, next: null, mirror: false };
+  m.vel.set(0, 0, 0);
+  m.isGrounded = false;
+  m.airBrakeActive = false; m.airBrakeTimer = 0;
+  m.state = 'BOOST'; m.boostSource = 'TAP'; m.boostStage = 1; m.stateTimer = T + 0.42;
+  if (m.isLocal) { triggerHaptic(14); showActionFeedback(tx('fb.vault'), bmCss('emerald-400')); }
+}
+
+function updateMechVault(dt, m) {
+  const v = m.vault;
+  if (!v) return;
+  if (m.isDestroyed || m.blow || m.dropLocked) { m.vault = null; return; }
+  const T = MECH_PARAMS.VAULT_CLIMB_TIME;
+  v.t += dt;
+  if (v.over || v.mirror) {      // 飛び出したあと（姿勢の残り）
+    if (v.t >= T) v.over += dt;
+    if (v.over >= VAULT_OVER_TIME) m.vault = null;
+    return;
+  }
+  if (!v.hand && v.t >= T * 0.35) {      // 手をついた所から土ぼこり
+    v.hand = true;
+    spawnParticles(new THREE.Vector3(m.pos.x + v.nx * (v.dist + VAULT_LEAN_IN), v.obs.topY, m.pos.z + v.nz * (v.dist + VAULT_LEAN_IN)), new THREE.Vector3(-v.nx * 2, 2.5, -v.nz * 2), bmHex('slate-300'), 6, 2.4, 0.5);
+    if (m.isLocal) triggerHaptic(10);
+  }
+  if (v.t < T - 1e-6) {
+    // 先に体を引き上げ、遅れて前へ出る。速さは「次の刻みにいたい場所」から決める（重力の分は足しておく）
+    const u = Math.min(1, v.t / T), up = 1 - (1 - u) * (1 - u), go = u ** 1.7 * v.dist;
+    m.vel.set((v.x0 + v.nx * go - m.pos.x) / dt, (v.y0 + (v.y1 - v.y0) * up - m.pos.y) / dt + MECH_PARAMS.MECH_GRAVITY * dt * 0.5, (v.z0 + v.nz * go - m.pos.z) / dt);
+    m.isGrounded = false;
+    return;
+  }
+  // 飛び出し: 前ブーストと同じ速さで、タップした向きへ
+  v.over = dt;
+  m.pos.y = Math.max(m.pos.y, v.obs.topY + 0.01);
+  m.vel.set(v.fx * v.power, MECH_PARAMS.VAULT_HOP_SPEED, v.fz * v.power);
+  m.isGrounded = false;
+  m.state = 'BOOST'; m.stateTimer = 0.42;
+  if (!m.thrusterKickDir) m.thrusterKickDir = new THREE.Vector3();
+  m.thrusterKick = m.thrusterFlash = Math.min(THRUSTER_KICK_MAX, v.power / THRUSTER_KICK_DV);
+  m.thrusterKickDir.set(v.fx, 0, v.fz); m.thrusterKickSerial = (m.thrusterKickSerial || 0) + 1; m.thrusterKickType = 'TAP';
+  spawnParticles(m.pos.clone().add(new THREE.Vector3(-v.fx * 0.8, 0, -v.fz * 0.8)), new THREE.Vector3(-v.fx * 10, 0, -v.fz * 10), bmHex('sky-400'), 12, 4, VERNIER_FX_SCALE);
+  if (m.isLocal) kickSpringCamera(0, 0, 6.5 * v.power / MECH_PARAMS.TAP_BOOST_SPEED);
+  if (v.next) { const c = v.next; v.next = null; execMechCommand(m, c); }
+}
+
+// 対人VS の参加側の相手機: 姿勢だけ（位置はホストから届く）
+function startMirroredVault(m) { m.vault = { t: 0, over: 0, mirror: true }; }
 
 // ============================================================================
 // 12-touch-input.js
@@ -42860,6 +42980,7 @@ function exitCoverState(m) {
   m.cover.active = false;
   m.cover.obs = null;
   m.cover.lostTimer = 0;
+  m.vault = null;
 }
 
 // 踵（アンカー）の位置（ワールド座標）。打ち込みの火花の位置に使う
@@ -43309,6 +43430,7 @@ function simulateMech(m, dt) {
   updateBoostGauge(dt, m);
   updateActionStateTimer(dt, m);
   updateMeleeAttack(dt, m);
+  updateMechVault(dt, m);
   integratePlayerMotion(dt, m);
   updateMechBlow(dt, m);
   recoverInvalidPlayerState(m);
@@ -44877,7 +44999,7 @@ const NET_WEAPON_KEYS = Object.keys(WEAPONS);
 // フラグ（スナップショット・向きのパケット）
 const NET_F_DESTROYED = 1, NET_F_LOCKED = 2, NET_F_GROUNDED = 4, NET_F_DROP = 8, NET_F_OVERHEAT = 16;
 // 見た目の状態（00222）: 相手の端末で、相手の行動のエフェクト（アンカー・警戒射撃の構え・カバー・逆噴射・ブレードの斬撃・噴射の「ドンッ」とソニックブーム）を出すため
-const NET_V_STABLE_MASK = 3, NET_V_COVER = 4, NET_V_RETRO = 8, NET_V_MELEE_L = 16, NET_V_MELEE_R = 32, NET_V_KICK_RETRO = 64;
+const NET_V_STABLE_MASK = 3, NET_V_COVER = 4, NET_V_RETRO = 8, NET_V_MELEE_L = 16, NET_V_MELEE_R = 32, NET_V_KICK_RETRO = 64, NET_V_VAULT = 128;
 const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED'];
 
 const netMatch = {
@@ -45012,7 +45134,7 @@ function netWriteMech(v, o, m, hp, flags) {
   const sp = Math.max(0, NET_STABLE_PHASES.indexOf(m.stableBurst ? m.stableBurst.phase : 'NONE'));
   v.setUint8(o + 22, sp | (isCoverActive(m) ? NET_V_COVER : 0) | (m.airBrakeActive && m.airBrakeTimer > 0 ? NET_V_RETRO : 0)
     | ((m.leftMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_L : 0) | ((m.rightMeleeSwingTimer || 0) > 0 ? NET_V_MELEE_R : 0)
-    | (m.thrusterKickType === 'RETRO' ? NET_V_KICK_RETRO : 0));
+    | (m.thrusterKickType === 'RETRO' ? NET_V_KICK_RETRO : 0) | (m.vault ? NET_V_VAULT : 0));
   v.setUint8(o + 23, (m.thrusterKickSerial || 0) & 0xff);
   v.setUint8(o + 24, Math.max(0, Math.min(255, Math.round((m.thrusterKick || 0) * 100))));
   const kd = m.thrusterKickDir;
@@ -45447,6 +45569,7 @@ function netApplyOpponentVisual(m, s) {
   const cover = !!(s.vis & NET_V_COVER);
   if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
   m.cover.active = cover;
+  if ((s.vis & NET_V_VAULT) && !(m.netPrevVis & NET_V_VAULT)) startMirroredVault(m);
   if (s.vis & NET_V_RETRO) { m.airBrakeActive = true; m.airBrakeTimer = Math.max(m.airBrakeTimer, 0.1); }
   if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) mirrorMeleeAttack(m, 'LEFT');
   if ((s.vis & NET_V_MELEE_R) && !(m.netPrevVis & NET_V_MELEE_R)) mirrorMeleeAttack(m, 'RIGHT');
@@ -50751,6 +50874,7 @@ const GAME_PARTS = [
   'js/game/11i-shield-guard.js',
   'js/game/11j-knockdown.js',
   'js/game/11k-wreck-scatter.js',
+  'js/game/11l-vault.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

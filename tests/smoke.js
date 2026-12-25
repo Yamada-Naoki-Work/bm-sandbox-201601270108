@@ -1963,7 +1963,7 @@ async function openPage(browser, opts = {}) {
       await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
       out.weather = await C.page.evaluate(() => ({ w: cityWeather, saved: localStorage.getItem('bm.cityWeather.v1') }));
       out.lobbyClosed = await C.page.evaluate(() => !document.getElementById('netOverlay').classList.contains('open'));
-      const rivalPaint = () => { const f = netMatch.rival.rig.frame, a = f.mesh.geometry; return [a === getFrameGeometry(RIVAL_PALETTE, true), f.glow.glow.color.value.getHex(), netMatch.rival.rig.style]; };
+      const rivalPaint = () => { const f = netMatch.rival.rig.frame, a = f.mesh.geometry; return [a === getFrameGeometry(RIVAL_PALETTE, true, netMatch.rival.rig.style), f.glow.glow.color.value.getHex(), netMatch.rival.rig.style]; };
       out.paintRig = [await H.page.evaluate(rivalPaint), await C.page.evaluate(rivalPaint)];
       check('対人VS: 相手の機体（フレーム）が、相手の選んだものになる', out.paintRig[0][2] === 'FRAME' && out.paintRig[1][2] === 'HRAESVELGR', out.paintRig);
       check('対人VS: 相手の機体カラーが届いて相手機に塗られる。標準のままの相手は今までのライバル機の色', out.paint && !out.paintRig[0][0] && out.paintRig[0][1] === 0xffe066 && out.paintRig[1][0] && out.paintRig[1][1] === 0xef4444, [out.paint, out.paintRig]);
@@ -5517,6 +5517,48 @@ const L = r.lock;
     check('連続技: 早すぎる連打・片腕が銃・反対の腕が再装填中では続かず、フリックで取り消せる', ok && T(r.early) === 'L' && T(r.gun) === 'L' && T(r.wait) === 'L' && T(r.flick) === 'L', r);
     check('連続技: 初撃を避けた相手へ向き直って斬る。続きもブースト移動で避けられる', ok && T(r.dodge) === 'L,R+' && H(r.dodge) === '500' && r.dodge.atk[1][3] < 0.05 && T(r.dodge2) === 'L,R+' && H(r.dodge2) === '', r);
     check('連続技: 対人VS の参加側にも動きが出る・ライバル機も使う・ページ例外なし', ok && JSON.stringify(r.mirror) === '[false,true]' && r.ai >= 1 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 109. カバーからの乗り越え（11l-vault.js）: カバー中のタップで遮蔽物を越えて前ダッシュ ---
+  if (want('109')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const c = obstacles.filter((o) => o.isWaistHigh)[0], far = () => { e.mech.pos.set(-60, 0, 90); e.mech.vel.set(0, 0, 0); };
+      const put = (m, yaw = 0) => { m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.vault = null; m.melee = null; m.state = 'IDLE'; m.stateTimer = 0; m.yaw = yaw; m.pitch = 0; m.boostGauge = 100; m.aim.pendingYaw = 0; m.pos.set(c.x, 0, c.z + c.halfD + MECH_RADIUS + 0.05); m.isGrounded = true; m.commands.length = 0; __step(20); return isCoverActive(m); };
+      // 乗り越えて、向こう側で前ダッシュが続く。体は遮蔽物に入らず、位置も飛ばない
+      const go = (m, rig, cmd = { type: 'TAP' }, during = null) => {
+        const g0 = m.boostGauge, q = { climb: 0, inside: 0, jump: 0, top: 0, pose: 0 }; queueMechCommand(m, cmd); let p = m.pos.clone();
+        for (let i = 0; i < 40; i++) { __step(1); if (during) during(i); if (isMechVaultClimbing(m)) q.climb++;
+          if (m.pos.y < c.topY - 0.02 && Math.abs(m.pos.z - c.z) < c.halfD + 0.3) q.inside++;
+          q.jump = Math.max(q.jump, m.pos.distanceTo(p)); p = m.pos.clone(); q.top = Math.max(q.top, m.pos.y); q.pose = Math.max(q.pose, rig.frame.mo.vw || 0); if (i === 22) q.v = Math.round(-m.vel.z); }
+        q.z = m.pos.z - c.z; q.used = Math.round(g0 - m.boostGauge); q.vault = m.vault; return q;
+      };
+      far(); resetLockState(null); lockSystem.manualUnlockCooldown = 999;
+      out.cov = put(mech); out.go = go(mech, playerRig);
+      out.oblique = put(mech, 0.7) && go(mech, playerRig);
+      put(mech, Math.PI); queueMechCommand(mech, { type: 'TAP' }); __step(2); out.back = [Boolean(mech.vault), mech.vel.z > 10];                                      // 壁に背を向けたタップは、ふだんの前ブースト
+      put(mech, Math.PI / 2); queueMechCommand(mech, { type: 'TAP' }); __step(2); out.along = Boolean(mech.vault);
+      // 登りのあいだのフリックは、飛び出した瞬間に効く
+      put(mech); out.flick = go(mech, playerRig, { type: 'TAP' }, (i) => { if (i === 4) queueMechCommand(mech, { type: 'FLICK', dx: 90, dy: 0 }); }); out.flickX = mech.pos.x - c.x;
+      // 近接武器の射程に相手がいても、カバー中は乗り越えが先
+      mech.equippedArms.LEFT = 'BL'; put(mech); e.mech.pos.set(c.x, 0, c.z - 14); lockSystem.lockedTarget = e; Object.assign(mech.lock.left, createArmLockState()); __step(30); out.ready = Boolean(getReadyMeleeArm(mech)); queueMechCommand(mech, { type: 'TAP' }); __step(2); out.melee = [Boolean(mech.vault), Boolean(mech.melee)];
+      // 頭上がふさがっていれば乗り越えない・途中で撃破されたら終わる
+      far(); resetLockState(null); __step(40); put(mech); const roof = { ...c, baseY: c.topY + 1, topY: c.topY + 3, isWaistHigh: false, passUnder: true }; obstacles.push(roof); out.roof = getVaultPlan(mech); obstacles.pop(); out.noRoof = Boolean(getVaultPlan(mech));
+      // ライバル機・対人VS の姿勢
+      far(); mech.pos.set(60, 0, 60); __step(2); const rc = put(e.mech); out.rival = rc && go(e.mech, e.rig);
+      const v = new DataView(new ArrayBuffer(NET_MECH_BYTES)); put(e.mech); queueMechCommand(e.mech, { type: 'TAP' }); __step(3); netWriteMech(v, 0, e.mech, 500, 0); const s = netReadMech(v, 0); e.mech.vault = null; e.mech.netPrevVis = 0; netApplyOpponentVisual(e.mech, s); out.net = [Boolean(s.vis & NET_V_VAULT), Boolean(e.mech.vault && e.mech.vault.mirror)]; e.mech.netMirror = false; e.mech.vault = null;
+      far(); put(mech); queueMechCommand(mech, { type: 'TAP' }); __step(5); mech.shield = 0; damagePlayer(5000, mech.pos.clone(), 0); __step(3); out.dead = [mech.isDestroyed, mech.vault];
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = (q) => q && q.climb >= 12 && q.climb <= 18 && q.inside === 0 && q.jump < 0.7 && q.top < 3.6 && q.pose > 0.9 && q.z < -6 && q.v > 18 && q.vault === null;
+    check('乗り越え: カバー中のタップで遮蔽物を越え、前ダッシュが続く（斜めでも・ライバル機でも）。体は入らず、位置は飛ばない', !r.err && r.cov && ok(r.go) && r.oblique.z < -5 && r.oblique.inside === 0 && ok(r.rival), r);
+    check('乗り越え: 壁に背を向けた・壁に沿ったタップと、頭上がふさがっているときは、ふだんの前ブースト。撃破で終わる', !r.err && !r.back[0] && r.back[1] && !r.along && r.roof === null && r.noRoof && r.dead[0] && !r.dead[1], r);
+    check('乗り越え: 登りのあいだのフリックは飛び出しで効く。近接攻撃より優先。対人VS の相手にも姿勢が届く', !r.err && r.flickX > 3 && r.flick.inside === 0 && r.ready && r.melee[0] && !r.melee[1] && r.net[0] && r.net[1], r);
+    check('乗り越え: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

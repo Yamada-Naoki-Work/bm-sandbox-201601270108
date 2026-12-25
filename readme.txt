@@ -1,3 +1,6 @@
+Ver.1.02.00400.20261225_09-30-34
+- Tapping while in cover now vaults over the cover: one hand plants on the top edge, the legs swing over, and the mech launches straight into a front boost on the far side. Works for the player, the rival and versus opponents.
+
 Ver.1.02.00399.20261225_09-15-55
 - Melee combos: when both arms hold a melee weapon, tap again during an attack to continue with the other arm. The follow-up starts right after the first swing passes and turns to where the target is at that moment. The left arm goes first when both are ready.
 - New combo motions. Blade: a backhand half-spin into a low jump, then the unfolded blade is brought down from overhead. Pile Bunker: a deep wind-up and a twisting thrust. Hit area, timing and damage stay the same as each weapon's normal attack.
