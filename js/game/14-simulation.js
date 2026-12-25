@@ -267,7 +267,6 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
     _sbPos.set(m.pos.x, m.pos.y + MESSIAH_CORE_Y, m.pos.z);
     spawnSonicBoom(_sbPos, m.thrusterKickDir, kick, thrusterTempColor(0.9, _sbColor));   // 衝撃波は白〜青白
   }
-  if (m === mech) updateSonicBooms(dt);   // 衝撃波の輪の更新は 1 刻みに 1 回（自機の分のときに）
   thrusterTempColor(temp, _thrTmpColor);
   thrusterTempColor(temp + 0.3, _thrTmpCore);
 
@@ -1378,6 +1377,7 @@ function updateSimulation(dt, elapsedSec) {
   updateWrecks(dt);
   updateParticlesAndEffects(dt);
   updateMechRig(dt, elapsedSec);
+  updateSonicBooms(dt);      // 衝撃波の輪。自機の更新とは別に、毎刻み必ず進める（自機の撃破中・ヒットストップ中も、相手の輪が残らないように）
   updateVaporTrails(dt, camera.position);
 
   updateChaseCamera(dt);

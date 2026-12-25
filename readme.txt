@@ -1,3 +1,6 @@
+Ver.1.02.00449.20261225_20-39-18
+- Fixed: sonic boom rings could stay frozen on screen during the kill camera. The rings were only updated together with the player's own mech, which stops after its wreck explodes. They now update on every step.
+
 Ver.1.02.00448.20261225_20-37-07
 - Tokyo map: detail now drops with distance (visual only; collision unchanged). Kawasaki rubble piles use the same switch.
   - Buildings: beyond 130 m a lighter mesh without awnings, pilasters, parapets, rooftop units and sign frames (walls, roof, sign faces and penthouse stay).

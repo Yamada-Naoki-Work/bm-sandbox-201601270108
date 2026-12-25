@@ -6716,6 +6716,26 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 142. 自機の撃破中（残骸の爆発のあと・撃破者カメラ）も、ソニックブームの輪が消える ---
+  if (want('142')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; startMode('DUEL', { seed: 9 }); __step(60);
+      const e = enemies.find((u) => u.mech), out = { booms: 0, longest: 0 }, age = new Map();
+      const o = spawnSonicBoom; spawnSonicBoom = (...a) => { if (mech.isDestroyed && !(mech.wreckTimer > 0)) out.booms++; o(...a); for (const b of sonicBooms) if (b.active && b.t === 0) age.set(b, 0); };
+      playerLastHit = { mech: e.mech, weapon: 'AR', time: simTime }; destroyPlayerMech();
+      let gone = 0;
+      for (let i = 0; i < 60 * 9 && (mech.isDestroyed || i < 10); i++) {      // 撃破 → 爆発 → 撃破者カメラ → 再出撃。相手は煽りのブーストをする
+        if (mech.isDestroyed && !(mech.wreckTimer > 0) && ++gone % 40 === 5) spawnSonicBoom(e.mech.pos.clone().setY(2), new THREE.Vector3(0, 0, -1), 1, new THREE.Color(1, 1, 1));
+        __step(1);
+        for (const b of sonicBooms) if (b.group.visible) { age.set(b, (age.get(b) || 0) + 1); out.longest = Math.max(out.longest, age.get(b)); }
+      }
+      out.gone = gone; out.life = Math.ceil(SONIC_BOOM_LIFE / SIM_DT); return out;
+    }).catch((e) => ({ err: String(e) }));
+    check('ソニックブーム: 自機が撃破されて機体が消えているあいだに出た輪も、いつもの時間で消える（残らない）。ページ例外なし', !r.err && r.booms >= 3 && r.longest <= r.life + 1 && errors.length === 0, [r, errors]);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
