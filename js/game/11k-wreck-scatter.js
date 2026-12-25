@@ -22,6 +22,7 @@ function startWreckScatter(rig, center, vel) {
   const B = rig && rig.frame, Q = WRECK_SCATTER;
   if (!B || !B.mesh || worldFxMuted) return false;
   endWreckScatter(rig);
+  const wall = B.m && B.m.blow && B.m.blow.wall;
   rig.root.updateMatrixWorld(true);
   const rnd = (r) => r[0] + (r[1] - r[0]) * fxRandom(), list = [];
   for (const n of Q.parts) {
@@ -31,6 +32,7 @@ function startWreckScatter(rig, center, vel) {
     node.matrixWorld.decompose(p.pos, p.quat, p.scale);
     const a = fxRandom() * Math.PI * 2, d = new THREE.Vector3(p.pos.x - center.x, 0, p.pos.z - center.z);
     if (d.lengthSq() > 1e-4) d.normalize();
+    if (wall) { const k = d.x * wall.nx + d.z * wall.nz; if (k < 0) { d.x -= 2 * k * wall.nx; d.z -= 2 * k * wall.nz; } d.x += wall.nx * 0.8; d.z += wall.nz * 0.8; }      // 壁ぎわ: 壁と反対の側へ飛ばす
     d.x += Math.cos(a) * 0.7; d.z += Math.sin(a) * 0.7; d.normalize().multiplyScalar(rnd(Q.out));
     p.vel = new THREE.Vector3(d.x + vel.x * Q.keep, rnd(Q.up), d.z + vel.z * Q.keep);
     p.axis = new THREE.Vector3(fxRandom() - 0.5, fxRandom() - 0.5, fxRandom() - 0.5).normalize();

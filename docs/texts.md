@@ -757,6 +757,10 @@
 | viewer.m_wreck_slide_f | 撃破（後ろから: 反り返って転倒） | Destroyed (hit from behind: arch and fall) |
 | viewer.m_wreck_slide_r | 撃破（左から: 捻って転倒） | Destroyed (hit from left: twist and fall) |
 | viewer.m_wreck_slide_l | 撃破（右から: 捻って転倒） | Destroyed (hit from right: twist and fall) |
+| viewer.m_wreck_wall_b | 撃破（背中から壁に激突して崩れ落ちる） | Destroyed (back into wall, slump) |
+| viewer.m_wreck_wall_f | 撃破（正面から壁に激突して崩れ落ちる） | Destroyed (front into wall, crumple) |
+| viewer.m_wreck_wall_air | 撃破（吹き飛んで壁に激突） | Destroyed (thrown into wall) |
+| viewer.m_wreck_wall_low | 撃破（転がって壁に激突） | Destroyed (roll into wall) |
 | viewer.m_walk | 歩行 | Walk |
 | viewer.m_hover | 浮遊 | Hover |
 | viewer.m_fly_forward | 前進 | Fly forward |

@@ -5587,6 +5587,51 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 110. とどめで吹き飛んだ・滑った機体が障害物に止められたら、叩きつけられて崩れ落ちる（11j の startFatalWall）。爆発までの時間は同じ ---
+  if (want('110')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = { runs: [] }, render = renderer.render; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      // 平らなテスト用のマップに、壁（高さ 8m）を1つ立てる
+      const R = MECH_RADIUS; createObstacle(-60, 60, 6, 8, 16); const o = obstacles[obstacles.length - 1];
+      out.found = Boolean(o); if (!o) return out;
+      const kill = (who, f, yaw, gap, dir) => {
+        for (let i = 0; i < 600 && (mech.isDestroyed || !e.alive); i++) __step(1);
+        for (const m of [mech, e.mech]) { m.blow = null; m.blowEndTick = undefined; m.dropLocked = m.catapultSkid = false; m.vel.set(0, 0, 0); m.isGrounded = true; m.state = 'IDLE'; }
+        const m = who === mech ? mech : e.mech, rig = who === mech ? playerRig : e.rig;
+        m.pos.set(o.x + o.halfW + R + gap, 0, o.z); m.yaw = yaw; (who === mech ? e.mech : mech).pos.set(60, 0, -60); resetLockState(null); __step(30);
+        m.pos.set(o.x + o.halfW + R + gap, 0, o.z); m.yaw = yaw; m.vel.set(0, 0, 0); m.shield = 0;
+        const H = () => (who === mech ? mech.wreckTimer : e.wreckTimer), d = new THREE.Vector3(dir, 0, 0), v = new THREE.Vector3();
+        if (who === mech) damagePlayer(1e5, m.pos.clone(), f, d, null, 'bullet'); else damageEnemy(e, 1e5, m.pos.clone(), undefined, f, d, 'bullet');
+        const q = { tier: !m.blow ? 'weak' : m.blow.slide ? 'slide' : 'roll', low: 9, in: 0 }; let n = 0, x0 = null;
+        for (; n < 300 && H() > 0; n++) { __step(1); if (!(H() > 0)) break; const mo = rig.frame.mo, w = m.blow && m.blow.wall;
+          if (!w) continue;
+          if (q.at === undefined) { q.at = +w.at.toFixed(2); q.nx = w.nx; q.dist = +w.dist.toFixed(2); q.wasLow = w.low; x0 = m.pos.x; }
+          q.back = mo.wallBack; q.hip = +(rig.frame.node.pelvis.getWorldPosition(v).y - m.pos.y).toFixed(2); q.low = Math.min(q.low, +getFrameLowest(rig.frame).toFixed(3));
+          if (m.blow.age - w.at > 0.3) q.in = Math.max(q.in, +(getFrameReachTo(rig.frame, m, -w.nx, -w.nz) - w.dist).toFixed(2));
+          q.move = +Math.hypot(m.pos.x - x0, m.pos.z - o.z).toFixed(2); q.nan = Number.isNaN(q.hip); }
+        q.n = n; return q;
+      };
+      const Y = Math.PI / 2;      // 建物は −X の側
+      for (const who of [e, mech]) for (const [f, yaw, gap] of [[8, -Y, 5], [8, Y, 5], [30, -Y, 4], [30, Y, 12]]) out.runs.push(kill(who, f, yaw, gap, -1));
+      out.open = [kill(e, 8, 0, 3, 1), kill(e, 30, 0, 3, 1)];
+      // 壁ぎわで撃破されたあと、再出撃で立った姿勢に戻る
+      out.back = [];
+      for (const who of [e, mech]) { kill(who, 8, -Y, 5, -1); for (let i = 0; i < 900 && (mech.isDestroyed || !e.alive); i++) __step(1); __step(120);
+        const rig = who === mech ? playerRig : e.rig, m = who === mech ? mech : e.mech, mo = rig.frame.mo; out.back.push(!mo.tum && !m.blow && Number.isFinite(mo.yaw) && !mo.p.some(Number.isNaN) && Number.isFinite(rig.frame.node.pelvis.getWorldPosition(new THREE.Vector3()).y)); }
+      renderer.render = render; return out;
+    });
+    const ok = (q) => q.at !== undefined && q.nx > 0.99 && !q.nan && q.low > -0.03 && q.in < 0.35 && q.move < 0.05 && Math.abs(q.n - r.runs[0].n) <= 1;
+    check('壁ぎわのとどめ: 吹っ飛びも滑りも、止められたら叩きつけられて崩れ落ち、床や壁にめり込まず、爆発までの時間は同じ', r.found && r.runs.every(ok) && r.runs.every((q) => q.at > 1.3 || q.hip < 1.35), JSON.stringify(r));
+    check('壁ぎわのとどめ: 背中からと胸からの両方の動きがある', r.found && r.runs.some((q) => q.back) && r.runs.some((q) => q.back === false), JSON.stringify(r.runs && r.runs.map((q) => q.back)));
+    check('壁ぎわのとどめ: 障害物が無ければ今までどおり', r.found && r.open.every((q) => q.at === undefined && Math.abs(q.n - r.runs[0].n) <= 1), JSON.stringify(r.open));
+    check('壁ぎわのとどめ: 再出撃すると立った姿勢に戻る', r.back && r.back.join() === 'true,true', r.back);
+    check('壁ぎわのとどめ: コンソールエラーなし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

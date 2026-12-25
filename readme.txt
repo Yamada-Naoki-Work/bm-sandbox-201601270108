@@ -1,3 +1,8 @@
+Ver.1.02.00408.20261225_10-06-21
+- When a destroyed mech is being thrown, rolling or sliding and an obstacle stops it, it now slams into the wall and crumples there.
+- Four new viewer motions: back into wall, front into wall, thrown into wall, rolling into wall.
+- Time from destruction to explosion is unchanged (2 seconds). Wreck parts fly away from the wall.
+
 Ver.1.02.00407.20261225_10-05-05
 - Comms: I.D.O.L. lines are now a much more vivid orange (#FF7800), with slightly bolder letters and a soft orange glow. Phones with a wide-gamut (P3) display show it even more saturated.
 

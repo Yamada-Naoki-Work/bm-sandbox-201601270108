@@ -11,8 +11,9 @@
 //     強 KNOCKDOWN_FORCE 以上    吹き飛んで転がる（b.dead）
 //     中 FATAL_SLIDE_FORCE 以上  立ったまま滑り、足を引っ掛けたように転倒する（b.slide。地上だけ）
 //     弱                         その場で片膝から崩れる（05f の updateFrameWreck）
+//   転がり・滑りの途中で障害物に止められたら、叩きつけられて、壁ぎわに崩れ落ちる（b.wall。startFatalWall）。爆発までの時間は同じ
 //   回転と姿勢は見た目だけ（05f-frame-motion.js の updateFrameBlow）。当たり判定は立っているときと同じ
-// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow, settleFatalBlow, startFatalSlide
+// 主な定義: BLOW_PHASE, isMechBlown, startMechBlow, endMechBlow, updateMechBlow, canCancelMechBlow, settleFatalBlow, startFatalSlide, startFatalWall
 // ============================================================================
 'use strict';
 
@@ -57,7 +58,7 @@ function beginMechBlow(m, x, z) {
 function settleFatalBlow(m) {
   const b = m.blow;
   if (!b) return;
-  if (b.fatal || b.t < BLOW_PHASE.rise) { b.dead = true; b.thud = 0; } else m.blow = null;
+  if (b.fatal || b.t < BLOW_PHASE.rise) { b.dead = true; b.thud = 0; b.pvx = m.vel.x; b.pvz = m.vel.z; } else m.blow = null;
 }
 // とどめの中くらいの衝撃: 押された向きへ、足で地面を削りながら滑り出す。始まったら true
 //   dir.volley: 散弾のように同時に当たる弾を合わせた衝撃（13-combat-update.js）
@@ -87,9 +88,45 @@ function updateFatalSlide(dt, m) {
     emitBlowImpact(m, b.hits === 1 ? 1 : 0.45);
   }
 }
+// 障害物に止められた（建物・遮蔽物・がれき・マップの端のどれでも、1刻みで失った速さから見つける。浅い角度でこすっただけなら続ける）
+const FATAL_WALL = { speed: 4, stop: 0.6, stick: 0.14, fall: 5.5, hop: 1.4 };   // 起きる速さ（m/秒）・失った割合、張り付く時間（秒）、ずり落ちる速さの上限、転がっていたときに跳ね上がる速さ（m/秒）
+function findFatalWallHit(m) {
+  const b = m.blow, v = Math.hypot(b.pvx, b.pvz), lx = b.pvx - m.vel.x, lz = b.pvz - m.vel.z, l = Math.hypot(lx, lz);
+  if (v < FATAL_WALL.speed || l < v * FATAL_WALL.stop) return false;
+  startFatalWall(m, -lx / l, -lz / l, l);
+  return true;
+}
+// (nx, nz): 面から外向き。low: もう床に倒れていた（立ち上がらず、その場で壁ぎわに丸まる）
+function startFatalWall(m, nx, nz, speed) {
+  const b = m.blow, high = m.pos.y - (m.viewerGroundY !== undefined ? m.viewerGroundY : getGroundHeightAt(m.pos.x, m.pos.z));
+  const low = high < 1 && (b.slide ? Boolean(b.trip) : b.hits > 0);
+  let dist = MECH_RADIUS;      // 機体の中心から面まで（m）
+  if (m.viewerGroundY === undefined) for (const h of [0.6, 1.2, MESSIAH_CORE_Y]) {
+    const y = m.pos.y + h, t = segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, m.pos.x - nx * 2.5, y, m.pos.z - nz * 2.5);
+    if (t !== null) dist = Math.min(dist, t * 2.5);
+  }
+  b.wall = { at: b.age, nx, nz, dist, low, landed: m.isGrounded && !low };
+  m.vel.set(0, low ? FATAL_WALL.hop : THREE.MathUtils.clamp(m.vel.y, -1, 1), 0);
+  if (low) m.isGrounded = false;
+  if (worldFxMuted) return;
+  spawnCrashEffect(new THREE.Vector3(m.pos.x - nx * dist, m.pos.y + (low ? 0.8 : MESSIAH_CORE_Y), m.pos.z - nz * dist), nx, nz, Math.max(speed, MECH_PARAMS.CRASH_MIN_SPEED));
+  if (m.isLocal) { triggerHitFeedback(speed * 1.6); triggerHaptic(60); }
+}
+function updateFatalWall(m) {
+  const w = m.blow.wall, s = m.blow.age - w.at;
+  m.vel.x = m.vel.z = 0;
+  if (!m.isGrounded) { if (!w.low) m.vel.y = Math.max(m.vel.y, s < FATAL_WALL.stick ? -0.5 : -FATAL_WALL.fall); }      // 張り付いてから、ずり落ちる
+  else if (!w.landed && s > 0.05) { w.landed = true; emitBlowImpact(m, 0.6); }
+}
 function updateFatalRoll(dt, m) {
   const b = m.blow;
   b.age += dt;
+  if (b.wall || findFatalWallHit(m)) { updateFatalWall(m); return; }
+  moveFatalWreck(dt, m);
+  b.pvx = m.vel.x; b.pvz = m.vel.z;
+}
+function moveFatalWreck(dt, m) {
+  const b = m.blow;
   if (b.slide) { updateFatalSlide(dt, m); return; }
   if (!m.isGrounded || b.age < 0.05) return;
   if (b.hits < FATAL_BOUNCES.length) {

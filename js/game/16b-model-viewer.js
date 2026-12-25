@@ -65,7 +65,12 @@ const VIEWER_WRECK_BLOW = [
   { key: 'WRECK_SLIDE_B', dur: 2.0, wreck: 1, blow: [0, 1], slide: true },
   { key: 'WRECK_SLIDE_F', dur: 2.0, wreck: 1, blow: [0, -1], slide: true },
   { key: 'WRECK_SLIDE_R', dur: 2.0, wreck: 1, blow: [1, 0], slide: true },
-  { key: 'WRECK_SLIDE_L', dur: 2.0, wreck: -1, blow: [-1, 0], slide: true }
+  { key: 'WRECK_SLIDE_L', dur: 2.0, wreck: -1, blow: [-1, 0], slide: true },
+  // 途中で障害物に止められ、叩きつけられて崩れ落ちる（wall: ぶつかる時刻。秒）
+  { key: 'WRECK_WALL_B', dur: 2.0, wreck: 1, blow: [0, 1], slide: true, wall: 0.5 },
+  { key: 'WRECK_WALL_F', dur: 2.0, wreck: 1, blow: [0, -1], slide: true, wall: 0.5 },
+  { key: 'WRECK_WALL_AIR', dur: 2.0, wreck: 1, blow: [0, 1], wall: 0.4 },
+  { key: 'WRECK_WALL_LOW', dur: 2.0, wreck: -1, blow: [0, 1], wall: 1.15 }
 ];
 const VIEWER_MESSIAH_MOTIONS = [
   { key: 'IDLE', dur: 4.0 },
@@ -357,7 +362,7 @@ function makeViewerMessiahStepper(mo = modelViewer.motion, withFx = false) {
       if (i === 0 && mo.blow) { const d = { x: mo.blow[0], z: mo.blow[1] }; if (mo.slide) startFatalSlide(m, 1e3, d); else startMechBlow(m, 1e3, d, true); settleFatalBlow(m); }
       if (i === 0) { m.isDestroyed = true; clearMessiahAlertPose(rig, m); }
       wreckT += dt;
-      if (m.blow) { integrateViewerMotion(m, dt); updateMechBlow(dt, m); rig.root.position.copy(m.pos); }
+      if (m.blow) { integrateViewerMotion(m, dt); updateMechBlow(dt, m); if (mo.wall && !m.blow.wall && wreckT >= mo.wall) startFatalWall(m, -mo.blow[0], -mo.blow[1], 12); rig.root.position.copy(m.pos); }
       applyWreckCollapsePose(rig, wreckT, mo.wreck);
       updateThrusterFlames(dt, simTime, false, m, rig, true);
       return;
