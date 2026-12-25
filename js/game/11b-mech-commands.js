@@ -149,6 +149,7 @@ function execTap(m, cmd) {
   if (meleeArm && meleeTarget && meleeTarget.alive) {
     const wKey = m.equippedArms[meleeArm];
     beginArmMelee(m, meleeArm, meleeTarget);
+    if (ui) noteMeleeCueTap();   // 15f-melee-cue.js
     if (ui) recordTapViz(ui.x, ui.y, WEAPONS[wKey].cssColor, wKey === 'PB' ? 'PILE' : 'SLASH');
     return;
   }

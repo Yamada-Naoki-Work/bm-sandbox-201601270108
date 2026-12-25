@@ -257,7 +257,7 @@ function updateCurvedReticleHUD(
   leftArcFill.style.filter = leftChanging ? hudGlowFilter(leftOutOfRange ? 'orange-500' : (leftReady ? 'green-500' : 'red-500')) : 'none';
   leftArcLabel.style.fillOpacity = leftChanging ? '1' : '';
   leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
-  leftOorAlert.classList.toggle('active', leftOutOfRange);
+  leftOorAlert.classList.toggle('active', leftOutOfRange && !(meleeCue.state === 'far' && meleeCue.arm === 'LEFT'));   // 近接の合図に残りの距離が出ているあいだは出さない（15f）
 
   rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
   rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
@@ -266,7 +266,7 @@ function updateCurvedReticleHUD(
   rightArcFill.style.filter = rightChanging ? hudGlowFilter(rightOutOfRange ? 'orange-500' : (rightReady ? 'green-500' : 'red-500')) : 'none';
   rightArcLabel.style.fillOpacity = rightChanging ? '1' : '';
   rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
-  rightOorAlert.classList.toggle('active', rightOutOfRange);
+  rightOorAlert.classList.toggle('active', rightOutOfRange && !(meleeCue.state === 'far' && meleeCue.arm === 'RIGHT'));
 
   const updateReloadTag = (el, isReady, isFiring) => {
     if (!el) return;

@@ -888,6 +888,13 @@ HTML を含みます（`<b>` と色クラス）。
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
 | lock.locked_label | LOCKED | LOCKED |
 | hud.cover_shot | SHOOT FROM COVER | SHOOT FROM COVER |
+| hud.melee_tap | TAP | TAP |
+| hud.melee_bl | 斬り込む | Slash |
+| hud.melee_pb | 打ち込む | Strike |
+| hud.melee_combo | 続けて攻撃 | Follow up |
+| hud.melee_left | あと{m}m | {m}m to go |
+| hud.melee_wait | 準備中 | Not ready |
+| hud.melee_anywhere | 画面のどこでもOK | Tap anywhere |
 | lock.capturing_tag | CAPTURING {pct}% | CAPTURING {pct}% |
 | fb.target_locked | TARGET LOCKED: {name} | TARGET LOCKED: {name} |
 | fb.range_unlock | 射程外のためロックオン解除 | Lock released: target out of range |
@@ -1073,6 +1080,7 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_foe_name | 敵の名前 | Enemy name |
 | hudedit.p_foe_wname | 敵の武器の名前 | Enemy weapon names |
 | hudedit.p_cover | カバー射撃の文字 | Cover shot text |
+| hudedit.p_mcue | 近接の合図 | Melee cue |
 | hudedit.w_active | 使用中 | In use |
 | hudedit.w_all | 全部 | All |
 | hudedit.w_left | 左 | L |

@@ -112,6 +112,7 @@ js/game/13-combat-update.js 射撃・ロックオン・敵/弾/エフェクト�
 js/game/14-simulation.js    機体リグ更新と物理シミュレーション（simulateMech / updateSimulation）
 js/game/15-overlay2d.js     2Dオーバーレイ描画
 js/game/15e-weapon-labels.js 自機の武器のモデルから引き出す武器名とカテゴリ名（15d の後に読み込む）
+js/game/15f-melee-cue.js     近接攻撃の合図（親指の近くの丸。TAP・あと何m・準備中）
 js/game/15b-net-match.js    対人VS の試合中の同期（ホスト権威・コマンド/向き/スナップショット・補間と補正）
 js/game/16-app-ui.js        リサイズ・リセット・メニュー/ボタン配線
 js/game/16b-model-viewer.js モデル・モーションビューワー（開発者向け。フリーカメラ・コマ送り・ポーズ・名前のコピー）

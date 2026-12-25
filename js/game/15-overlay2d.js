@@ -249,6 +249,7 @@ const AIM_MARKER_CHEVRON_H = 13;        // ＜＞ の上下の半分の高さ（
 const AIM_MARKER_FLASH_TIME = 0.22;     // 完了の瞬間に光る時間（秒）
 const AIM_MARKER_COLORS = { LEFT: 'sky-400', RIGHT: 'orange-400' };
 const AIM_MARKER_DONE_COLOR = 'red-500';
+const AIM_MARKER_MELEE_COLOR = 'yellow-300';   // 近接武器の完了（自動では撃たない。タップすれば斬れる）
 // 照準合わせが完了していても、ほかの射撃条件（射程・射線・リロード・ロック進行など）がそろっていない間は半透明。
 // リコイル中（外へ跳ねて戻るまで）は濃いまま。
 // 条件がそろうとすぐ撃つので、濃くなるのは一瞬で、薄くなるのは AIM_MARKER_FADE_TIME かける（撃った瞬間が見えるように）
@@ -329,7 +330,7 @@ function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
   const y = cy + off.y;
   const done = v.ratio >= 1;
   const flash = v.flashAt >= 0 ? THREE.MathUtils.clamp(1 - (simTime - v.flashAt) / AIM_MARKER_FLASH_TIME, 0, 1) : 0;
-  const color = bmCss(done ? AIM_MARKER_DONE_COLOR : AIM_MARKER_COLORS[armKey]);   // 完了で赤（左右は形・位置・L/R で見分ける）
+  const color = bmCss(done ? (WEAPONS[equippedArms[armKey]].isMelee ? AIM_MARKER_MELEE_COLOR : AIM_MARKER_DONE_COLOR) : AIM_MARKER_COLORS[armKey]);   // 完了で赤（左右は形・位置・L/R で見分ける）
   const shape = () => {
     ctx.beginPath();
     ctx.moveTo(x + side * (r - AIM_MARKER_CHEVRON_W), y - AIM_MARKER_CHEVRON_H);

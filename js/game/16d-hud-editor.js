@@ -33,6 +33,7 @@ const HUD_EDIT_BOX = {
   toast: [['actionToast']],
   comms: [['commsHud']],
   timer: [['mode120TimerBanner']],
+  mcue: [['meleeCue']],
   swap: [['centerSwapBtn']],
   badge: [['pilotBadgeDock']],
   buttons: [['hudBtnRow1']],
@@ -40,7 +41,7 @@ const HUD_EDIT_BOX = {
   killer: [['killerInfo']]
 };
 const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品
-const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
+const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
 const HUD_EDIT_WEAPON_PARTS = ['weapon', 'wname', 'foe_wname'];   // 武器の欄を出す部品
 const HUD_EDIT_TOUCH_MIN = 44;
 const hudEditEl = (id) => document.getElementById(id);
@@ -188,6 +189,7 @@ function closeHudEditor() {
   restoreHudEditBack(S.back);
   E.open = false;
   weaponLabelTop.hidden = true;
+  updateMeleeCue();
   E.pointers.clear();
   hudEditEl('hudEditOverlay').classList.remove('open');
   document.body.classList.remove('hud-edit', 'hud-edit-respawn');
@@ -239,6 +241,7 @@ function updateHudEditorFrame(dt) {
   updateMechGauge(w, h);
   drawWeaponLabels(ctx2d, w, h);
   drawHudEditSamples(w, h);
+  updateMeleeCue();
   ctx2d.restore();
   measureHudBoxes(w);
   drawHudBoxes();

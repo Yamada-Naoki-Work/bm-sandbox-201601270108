@@ -44,13 +44,18 @@ function getMeleeArmWait(m, arm) {
 }
 // 途中のタップで、反対の腕の近接攻撃を続けて出せるなら覚える（つなぐ時刻までに再装填が終わるなら受け付ける）。受け付けたら true
 function queueMeleeCombo(m) {
+  if (!canQueueMeleeCombo(m)) return false;
+  if (!m.melee.next) m.melee.next = getOtherArm(m.melee.arm);
+  return true;
+}
+// いまのタップを連続技として受け付けるか（もう覚えているときも true）
+function canQueueMeleeCombo(m) {
   const a = m.melee;
   if (!a || a.off || a.mirror || a.t < MELEE_COMBO_OPEN) return false;
   if (a.next) return true;
   const arm = getOtherArm(a.arm), w = WEAPONS[m.equippedArms[arm]], t = m.lock.lockedTarget;
   if (!w || !w.isMelee || !t || !t.alive || t.pos.distanceTo(m.pos) > w.maxRange) return false;
   if (getMeleeArmWait(m, arm) > Math.max(0, getMeleeAttack(m).link - a.t) / getMeleeRate() + SIM_DT) return false;
-  a.next = arm;
   return true;
 }
 // つなぐ時刻になった: 反対の腕で続ける。始まったら true

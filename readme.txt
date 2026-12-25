@@ -1,3 +1,8 @@
+Ver.1.02.00409.20261225_10-08-34
+- New melee cue near your thumb. Melee weapons never fire on their own, so a round yellow "TAP" sign now appears whenever a tap will start an attack, including combo follow-ups. Out of range it shows how many meters are left, and while reloading it shows "Not ready". For the first three attacks it also says that you can tap anywhere.
+- The orange dashed lock-on circle is gone. Yellow now always means "tap to strike" (circle, aim marker and line), and orange always means "out of range".
+- The cue can be moved, resized and dimmed in the HUD editor.
+
 Ver.1.02.00408.20261225_10-06-21
 - When a destroyed mech is being thrown, rolling or sliding and an obstacle stops it, it now slams into the wall and crumples there.
 - Four new viewer motions: back into wall, front into wall, thrown into wall, rolling into wall.

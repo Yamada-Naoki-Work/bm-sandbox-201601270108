@@ -224,7 +224,7 @@ const PRED_LINE_OPACITY = 0.78;
 const PRED_LINE_BLOCKED_OPACITY = 0.28;   // 障害物に塞がれて撃てない射線
 function drawArmShotLine(armKey, weapon, target, targetCore, dist, line, mat) {
   if (weapon === UNARMED_WEAPON) { line.visible = false; return; }
-  mat.color.setHex(weapon.color);
+  mat.color.setHex(weapon.isMelee ? bmHex('yellow-300') : weapon.color);   // 黄色＝タップすれば斬れる（15f-melee-cue.js）
   if (weapon.isMelee) {
     line.visible = Boolean(targetCore) && dist <= weapon.maxRange;
     if (line.visible) line.geometry.setFromPoints([getArmMuzzleWorldPos(armKey), targetCore]);

@@ -32,6 +32,7 @@ const HUD_PARTS = [
   { key: 'foe_name', a: 0.8, els: [] },   // 敵メサイア名称情報（15-overlay2d.js の drawEnemyMessiahInfo）
   { key: 'foe_wname', a: 0.8, els: [] },  // 相手の武器の名前（15e-weapon-labels.js）
   { key: 'cover', a: 0.8, els: [] },      // SHOOT FROM COVER の文字（15-overlay2d.js の drawCoverShotHud）。輪郭は遮蔽物の形そのものなので動かない
+  { key: 'mcue', a: 0.4, els: ['meleeCue'], mirror: true },   // 近接攻撃の合図（15f-melee-cue.js）。TAP のときは常に上限の濃さ
   { key: 'compass', a: 0.2, els: [] },
   { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },
@@ -54,9 +55,9 @@ function getHudBase(key, landscape = hudLayout.landscape) {
 function getHudPart(key, landscape = hudLayout.landscape) {
   return { ...getHudBase(key, landscape), ...(hudLayout.over[landscape ? 'landscape' : 'portrait'][key] || {}) };
 }
-// x の向き（左手の操作で左右が反転する部品は -1）。縦画面では自機ゲージだけが手で左右に入れ替わる
+// x の向き（左手の操作で左右が反転する部品は -1）。縦画面では自機ゲージと近接の合図だけが手で左右に入れ替わる
 function getHudSign(key, landscape = hudLayout.landscape, hand = hudLayout.hand) {
-  return HUD_PART_BY_KEY[key].mirror && hand === 'LEFT' && (landscape || key === 'gauge') ? -1 : 1;
+  return HUD_PART_BY_KEY[key].mirror && hand === 'LEFT' && (landscape || key === 'gauge' || key === 'mcue') ? -1 : 1;
 }
 const hudAlphaNow = Object.fromEntries(HUD_PARTS.map((p) => [p.key, p.a]));
 function hudIdleAlpha(key) { return hudAlphaNow[key]; }

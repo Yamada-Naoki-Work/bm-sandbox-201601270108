@@ -1633,8 +1633,10 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .reticle-box.alert-capture .reticle-ring { box-shadow: none; }
 
 .reticle-box.melee .reticle-ring {
-  border-color: rgb(var(--c-orange-500));
-  border-style: dashed;
+  border-color: rgb(var(--c-yellow-300));   /* 黄色＝タップすれば斬れる（15f-melee-cue.js）。オレンジは射程の外 */
+  border-width: 3px;
+  background: rgba(var(--c-yellow-300), 0.08);
+  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-300), var(--hud-glow-alpha));
   transform: scale(1.06);
 }
 
@@ -1663,7 +1665,7 @@ body.killcam .mech-gauge { visibility: hidden !important; }
 .reticle-box.locked .reticle-ring::before { clip-path: inset(-60px 50% -60px -60px); }
 .reticle-box.locked .reticle-ring::after { clip-path: inset(-60px -60px -60px 50%); }
 .reticle-box.locked.melee .reticle-ring::before,
-.reticle-box.locked.melee .reticle-ring::after { border-color: rgb(var(--c-orange-500)); border-style: dashed; }
+.reticle-box.locked.melee .reticle-ring::after { border-color: rgb(var(--c-yellow-300)); border-width: 3px; }
 .reticle-box.locked.range-out-l .reticle-ring::before,
 .reticle-box.locked.range-out-r .reticle-ring::after {
   opacity: 0.25;
@@ -1701,6 +1703,45 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   border: 1px solid rgba(var(--c-sky-400), 0.12);
 }
 .reticle-tag.hidden { display: none; }
+
+/* 近接攻撃の合図（js/game/15f-melee-cue.js）。操作している手の側、親指の近く */
+.melee-cue {
+  position: absolute;
+  z-index: 49;
+  display: none;
+  width: 132px;
+  height: 132px;
+  top: calc(76% - 66px);
+  pointer-events: none;
+  text-align: center;
+  color: rgb(var(--c-slate-200));
+}
+.melee-cue.on { display: block; }
+.melee-cue.right { right: calc(30px + env(safe-area-inset-right, 0px)); }
+.melee-cue.left { left: calc(30px + env(safe-area-inset-left, 0px)); }
+.melee-cue.landscape { top: calc(50% - 74px); }
+.melee-cue.landscape.right { right: calc(16px + env(safe-area-inset-right, 0px)); }
+.melee-cue.landscape.left { left: calc(16px + env(safe-area-inset-left, 0px)); }
+.melee-cue svg { position: absolute; inset: -4px; width: 140px; height: 140px; overflow: visible; }
+.mc-wave { display: none; fill: none; stroke: rgb(var(--c-yellow-300)); stroke-width: 3; }
+.mc-disc { fill: rgba(var(--c-slate-950), 0.5); }
+.mc-rail { fill: none; stroke: rgba(var(--c-slate-300), 0.25); stroke-width: 4; }
+.mc-ring { fill: none; stroke: currentColor; stroke-width: 4; stroke-dasharray: 383.27; }
+.mc-blade { fill: currentColor; }
+.mc-main, .mc-sub, .mc-hint { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.mc-main { top: 53px; font-size: 20px; line-height: 24px; font-weight: 900; }
+.mc-sub { top: 80px; font-size: 11px; line-height: 16px; font-weight: 800; }
+.mc-hint { top: 142px; padding: 2px 8px; border-radius: 6px; background: rgba(var(--c-slate-950), 0.6); color: rgb(var(--c-yellow-300)); font-size: 12px; line-height: 18px; font-weight: 800; }
+.mc-hint[hidden] { display: none; }
+.melee-cue.ready { color: rgb(var(--c-slate-950)); animation: meleeCuePop 0.22s ease-out; }
+.melee-cue.ready .mc-disc { fill: rgb(var(--c-yellow-300)); }
+.melee-cue.ready .mc-rail, .melee-cue.ready .mc-ring { display: none; }
+.melee-cue.ready .mc-wave { display: block; animation: meleeCueWave 0.9s ease-out infinite; }
+.melee-cue.ready .mc-main { top: 48px; font-size: 32px; line-height: 34px; letter-spacing: 0.06em; text-indent: 0.06em; }
+.melee-cue.ready .mc-sub { top: 83px; font-size: 14px; line-height: 18px; }
+.hud-edit .melee-cue.ready { animation: none; }   /* HUDエディタの枠を正しい大きさで測る */
+@keyframes meleeCuePop { from { transform: scale(1.35); } to { transform: scale(1); } }
+@keyframes meleeCueWave { from { transform: scale(0.94); stroke-width: 6; } to { transform: scale(1.2); stroke-width: 0; } }
 
 /* 通話テキストHUD（最大2行。1行は日本語で全角22文字。build.py の COMMS_JA_LINE_WIDTH と揃える）
    背景・枠線なし。文字は白で、縁に薄く暗い光彩を付けて読みやすくする。センター寄せ */
@@ -2697,7 +2738,7 @@ body.killcam .reticle-box { visibility: hidden; }
 .hud-edit-axis input { flex: 1; min-width: 0; height: 30px; }
 .hud-edit-axis b { flex: none; width: 52px; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; }
 .hud-edit-copy { flex: none; border-color: rgb(var(--c-sky-400)); background: rgba(var(--c-sky-500), 0.4); }
-.hud-edit #viewport > *:not(#threeCanvas):not(#overlay2d):not(#weaponLabelTop):not(#respawnView):not(#mode120TimerBanner):not(#commsHud):not(#mechGauge):not(#reticleBox):not(#actionToast):not(#pilotBadgeDock):not(#hudTopRight):not(.hud-bottom):not(#buildVersionFooter):not(#hudEditOverlay),
+.hud-edit #viewport > *:not(#threeCanvas):not(#overlay2d):not(#weaponLabelTop):not(#respawnView):not(#mode120TimerBanner):not(#commsHud):not(#mechGauge):not(#meleeCue):not(#reticleBox):not(#actionToast):not(#pilotBadgeDock):not(#hudTopRight):not(.hud-bottom):not(#buildVersionFooter):not(#hudEditOverlay),
 .hud-edit .hint-bar, .hud-edit .hud-collapsible { display: none !important; }
 .hud-edit .mode120-timer-banner { display: flex; }
 .hud-edit .low-boost-alert { opacity: 0.8; }

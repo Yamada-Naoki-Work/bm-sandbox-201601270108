@@ -398,7 +398,7 @@ async function openPage(browser, opts = {}) {
       simTime += 1 / 60; out.hitJump = 0.8 - updateAimMarkerView('LEFT', st).ratio;
       for (let i = 0; i < 30; i++) { simTime += 1 / 60; out.hitEnd = updateAimMarkerView('LEFT', st).ratio; }
       st.firstShotRatio = 1; simTime += 1 / 60; out.flash = updateAimMarkerView('LEFT', st).flashAt === simTime;
-      // 色: 合わせている間は左右の色、完了で赤
+      // 色: 合わせている間は左右の色、完了で赤（近接武器は黄色）
       const colorAt = (key, ratio) => {
         const used = [], g = document.createElement('canvas').getContext('2d'), oFill = g.fillText.bind(g);
         g.fillText = (...a) => { used.push(g.fillStyle); oFill(...a); };
@@ -420,11 +420,11 @@ async function openPage(browser, opts = {}) {
         out.can = { ok: run(mid), far: run(w.maxRange + 10), reload: run(mid, { reloadTimer: 0.3 }) };
         clear = false; out.can.blocked = run(mid);
         computeShotPath = oPath; equippedArms.RIGHT = arm0; }
-      out.colors = cl === hex('sky-400') && cr === hex('orange-400') && dl === hex('red-500') && dr === hex('red-500');
+      out.colors = cl === hex('sky-400') && cr === hex('orange-400') && dl === hex(WEAPONS[equippedArms.LEFT].isMelee ? 'yellow-300' : 'red-500') && dr === hex('red-500');
       simTime = t0;
       return out;
     });
-    check('照準マーカー: 合わせている間は左＝水色・右＝橙、完了で赤', m.colors, m);
+    check('照準マーカー: 合わせている間は左＝水色・右＝橙、完了で赤（近接武器は黄色）', m.colors, m);
     check('照準マーカー: 完了しても射程外・射線なし・リロード中は半透明、撃てるとき・合わせている間・リコイル中は濃い', JSON.stringify(m.solid) === '[1,0,1,0,1]' && m.can.ok && !m.can.far && !m.can.reload && !m.can.blocked, { solid: m.solid, can: m.can });
     check('照準マーカー: 左は左・右は右の離れた所に現れ、完了で◇の中心にぴったり重なる', m.startOk && m.doneOk && m.nearOk, m);
     check('照準マーカー: 手ブレしながら滑らかに寄る（飛ばない・一直線ではない）', m.jumpMax < 5 && m.reversals > 6, m);
@@ -6083,6 +6083,38 @@ const L = r.lock;
     const T = out.TOKYO_CITY, K = out.KAWASAKI, ok = !T.err && !K.err;
     check('着地の衝撃: 落ちる速さで強くなり、小さな段差では出ない。アスファルト・土・水・金属で中身が変わり、ひびは硬い地面の強い着地だけ', ok && T.step.puffs === 0 && T.weak.mat === 'ASPHALT' && T.hard.puffs > T.weak.puffs && T.hard.chips > T.weak.chips && T.hard.cracks === 1 && T.weak.cracks === 0 && T.earth.mat === 'EARTH' && T.earth.sparks === 0 && T.earth.cracks === 0 && K.water.mat === 'WATER' && K.water.rings === 3 && K.water.sparks === 0 && K.metal.mat === 'METAL' && K.metal.sparks > 50 && K.metal.cracks === 0, out);
     check('風圧: 高速で地面のそばを通ると出て、遅い・高いときは出ない。壁のそばでは壁にも流れる。水面でも出る。全部消える。ページ例外なし', ok && T.open.puffs > 3 && T.open.streaks > 1 && T.open.wall === 0 && T.slow.puffs + T.slow.streaks === 0 && T.high.puffs + T.high.streaks === 0 && T.wall.wall > 1 && K.wake.mat === 'WATER' && K.wake.puffs > 3 && T.left.every((n) => n === 0) && errs.length === 0, [out, errs]);
+  }
+
+  // --- 111. 近接攻撃の合図（15f）: 射程の外＝あと何m、射程内＝TAP、再装填中＝準備中。手の側に出て、触ると下へ通る ---
+  if (want('111')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {}; localStorage.removeItem(MELEE_CUE_KEY); meleeCue.taps = 0;
+      startMode('DUEL', { seed: 41 }); enemyAttackEnabled = false; autoFire = false; __step(2);
+      const e = enemies.find((x) => x.mech), arms = { LEFT: 'BL', RIGHT: 'AR' }; e.netControlled = true;
+      mech.dropLocked = mech.catapultSkid = false; Object.assign(mech.equippedArms, arms);
+      const at = (d) => { e.pos.set(mech.pos.x, mech.pos.y, mech.pos.z - d); mech.lock.lockedTarget = e; };
+      const free = () => { for (const a of ['left', 'right']) { mech.lock[a].reload = 1; mech.lock[a].reloadTimer = 0; mech.lock[a].recoilTimer = 0; } };
+      const wait0 = getMeleeArmWait, see = () => { updateMeleeCue(); const b = meleeCueEl.getBoundingClientRect(); return [meleeCue.state, meleeCueParts.Main.textContent, meleeCueParts.Hint.hidden, Number(meleeCueEl.style.opacity), b.left + b.width / 2 > innerWidth / 2, getComputedStyle(meleeCueEl).display]; };
+      free(); lastHandedSide = 'RIGHT';
+      at(100); out.none = see(); at(45); out.far = see(); 
+      const ready0 = getReadyMeleeArm; at(18);
+      getReadyMeleeArm = () => null; getMeleeArmWait = () => 0.8; out.wait = see();
+      getReadyMeleeArm = () => 'LEFT'; out.ready = see(); lastHandedSide = 'LEFT'; out.left = see();
+      const b = meleeCueEl.getBoundingClientRect(); out.through = !meleeCueEl.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2));
+      noteMeleeCueTap(); noteMeleeCueTap(); noteMeleeCueTap(); noteMeleeCueTap(); out.hint = [see()[2], localStorage.getItem(MELEE_CUE_KEY)];
+      mech.dropLocked = true; out.drop = see()[0]; mech.dropLocked = false;
+      radialState.menuOpen = true; out.menu = see()[0]; radialState.menuOpen = false;
+      getReadyMeleeArm = ready0; getMeleeArmWait = wait0; free(); mech.equippedArms.RIGHT = 'BL';
+      beginArmMelee(mech, 'LEFT', e); out.swing = see()[0]; mech.melee.t = MELEE_COMBO_OPEN + 0.01; at(18);
+      out.combo = [canQueueMeleeCombo(mech), mech.melee.next || null, see()[0], meleeCueParts.Sub.textContent === tx('hud.melee_combo')];
+      out.queued = [queueMeleeCombo(mech), mech.melee.next, see()[0]];
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    check('近接の合図: 遠いと出ない。射程の外は「あと何m」、再装填中は「準備中」、出せるときだけ「TAP」', !r.err && r.none[0] === '' && r.none[5] === 'none' && r.far[0] === 'far' && /20|21/.test(r.far[1]) && r.wait[0] === 'wait' && r.ready[0] === 'ready' && r.ready[1] === 'TAP' && r.ready[3] === 0.8, r);
+    check('近接の合図: 操作している手の側に出て、触ると下の画面へ通る。「どこでもOK」は3回まで', !r.err && r.ready[4] === true && r.left[4] === false && r.through && r.ready[2] === false && r.hint[0] === true && r.hint[1] === '3', r);
+    check('近接の合図: 降下中・SWAP中・振っている途中は出ない。連続技を受け付けるあいだだけ出る。ページ例外なし', !r.err && r.drop === '' && r.menu === '' && r.swing === '' && r.combo[0] === true && r.combo[1] === null && r.combo[2] === 'ready' && r.combo[3] && r.queued[0] === true && r.queued[1] === 'RIGHT' && r.queued[2] === '' && errors.length === 0, { r, errors });
+    await ctx.close();
   }
 
   await browser.close();
