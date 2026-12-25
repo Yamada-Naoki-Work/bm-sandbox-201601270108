@@ -4,7 +4,7 @@
 //  - 正本は下の HUD_LAYOUT_BASE（変えた部品だけを書く。空なら css・各描画処理の元の配置のまま）
 //  - HUDエディタ（js/game/16d-hud-editor.js）で変えた分は、この端末の localStorage に差分として保存し、正本に重ねる
 //  - x, y: 元の位置からのずれ（px。右・下が正）、s: 大きさ（倍率）、a: ふだんの濃さ（HUD_ALPHA_MIN〜HUD_ALPHA_MAX。値が変わっているあいだは常に HUD_ALPHA_MAX）
-//    mirror の部品は、左手で操作しているとき x が左右反転する。左右の武器（weapon）は x が外向き
+//    mirror の部品は、左手で操作しているとき x が左右反転する。射程外の文字（oor）は x が外向き
 //    z: 重ね順（大きいほど手前。何も変えていなければ HUD_ORDER の順番の番号）、h: 利き手で入れ替わる部品の固定（0 入れ替える・1 右手の位置で固定・-1 左手の位置で固定）
 //  - 重ね順を1つでも変えると body.hud-layers が付き、全部の部品が1つの並びになる（キャンバスに描く部品は専用のキャンバス hudLayerCtx に分かれる）。変えていなければ、css の z-index のまま
 // 部品を足すとき: HUD_PARTS に1行足し、HUD_ORDER に入れ、css の opacity を var(--hud-a-<key>, 元の値) にし、docs/texts.md に hudedit.p_<key> を足す
@@ -20,7 +20,7 @@ const HUD_LAYOUT_BASE = {
 // a: 元の濃さ。els: 動かす要素（canvas・SVG の中に描く部品は空。描画側が getHudPart を読む）
 // ax, ay: 元の css が transform: translate(-50%) で中央に寄せている割合（[縦画面, 横画面]）。大きさを変えても中心がずれないように打ち消す
 const HUD_PARTS = [
-  { key: 'weapon', a: 0.2, els: ['hudArmLeft', 'hudArmRight'] },
+  { key: 'oor', a: 0.8, els: ['hudArmLeft', 'hudArmRight'] },      // 射程外の文字（左右の武器のリロードの弧と READY の札は廃止。リロードは武器の名前の下の棒）
   { key: 'boost', a: 0.2, els: ['hudBoost'] },
   { key: 'locktag', a: 0.8, els: ['reticleTag'], ax: [0.5, 0.5] },
   { key: 'gauge', a: 0.4, els: [], mirror: true },
@@ -47,7 +47,7 @@ const HUD_PARTS = [
   { key: 'killer', a: 0.8, els: ['killerInfo'], ax: [0.5, 0.5], ay: [0, 0.5] }
 ];
 // もとの重ね順（奥から手前。css の z-index と描く順のとおり）
-const HUD_ORDER = ['gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'weapon', 'boost', 'locktag', 'compass', 'wname', 'cover', 'foe_name',
+const HUD_ORDER = ['gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'oor', 'boost', 'locktag', 'compass', 'wname', 'cover', 'foe_name',
   'comms', 'toast', 'badge', 'engage', 'killer', 'swap', 'buttons', 'timer', 'mcue', 'foe_wname', 'vault'];      // 足すときは最後に（番号が保存されるので、途中に入れるとずれる）
 const HUD_LAYER_Z = 9;            // 並べた部品の z-index の始まり（敵の枠などを描く #overlay2d の 8 より手前、SWAP の円の 38 より奥）
 const HUD_Z_MAX = 1000;
@@ -107,7 +107,7 @@ function applyHudLayout() {
     p.els.forEach((id, n) => {
       const el = document.getElementById(id);
       if (!el) return;
-      const x = v.x * (p.key === 'weapon' && n === 0 ? -1 : sign);
+      const x = v.x * (p.key === 'oor' && n === 0 ? -1 : sign);
       const cx = p.ax ? p.ax[i] : 0, cy = p.ay ? p.ay[i] : 0;
       const pct = (c) => `${(-c * 100 * (1 - v.s)).toFixed(3)}%`;
       // transform とは別の translate / scale を使う（css・JS の transform による演出と重ねられる）

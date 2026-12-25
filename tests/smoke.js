@@ -3315,7 +3315,7 @@ async function openPage(browser, opts = {}) {
       startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false; autoFire = false;
       clearLockPreservingView(null, false); lockSystem.manualUnlockCooldown = 999; window.__step(90);
       const op = (el) => +getComputedStyle(el).opacity;
-      const gauges = () => ({ l: +leftArcFill.style.opacity, r: +rightArcFill.style.opacity, hp: +mechGaugeBody.style.opacity, boost: +bottomArcFill.style.opacity });
+      const gauges = () => ({ r: weaponLabels.bars.find((b) => b.arm === 'RIGHT').alpha, hp: +mechGaugeBody.style.opacity, boost: +bottomArcFill.style.opacity });
       const out = { calm: gauges() };
       // 左右の武器のゲージ: 発射で減った直後も、増えているあいだも濃い
       lockSystem.right.reloadTimer = 0.5; window.__step(2); out.reload = gauges();
@@ -3324,7 +3324,7 @@ async function openPage(browser, opts = {}) {
       mech.hp = oldHp * 0.2; window.__step(2); out.low = [armorArcFill.classList.contains('low-armor-blink')]; window.__step(90); out.low.push(armorArcFill.classList.contains('low-armor-blink'));
       mech.hp = oldHp; window.__step(120);
       queueMechCommand(mech, { type: 'EQUIP', arm: 'RIGHT', weapon: 'ATR' }); window.__step(2);
-      out.noTag = !document.querySelector('.equipped-weapon-tag');
+      out.noTag = !document.querySelector('.equipped-weapon-tag'); out.noArc = !document.querySelector('#leftArcFill, #rightArcFill, .reload-status-tag, .arc-label');
       // キャンバスの HUD（( ) とコンパス）
       const e = enemies.find((x) => x.alive); mech.equippedArms.LEFT = 'AR'; mech.equippedArms.RIGHT = 'SG'; lockSystem.lockedTarget = e;
       const c = document.createElement('canvas').getContext('2d');
@@ -3337,8 +3337,8 @@ async function openPage(browser, opts = {}) {
       out.wrap = updateHudChange(v, 359.92, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 359.99, hold: 0, k: 0 }, 0.01, 3, 1 / 60, 360) === 0 && updateHudChange({ prev: 10, hold: 0, k: 0 }, 11, 3, 1 / 60, 360) === 1;
       return out;
     });
-    check('値の変化で濃く: 左右の武器・ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.2。自機のゲージは 0.8 と 0.4。アーマーが少ないと赤の点滅', r.reload.r === 0.8 && r.after.hp === 0.4 && ['l', 'r', 'boost'].every((k) => r.after[k] === 0.2) && r.calm.l === 0.2 && r.hpBoost.hp === 0.8 && r.hpBoost.boost === 0.8 && !r.low[0] && r.low[1], r);
-    check('照準の左右に、薄い武器名の札（BLADE・3BURST など）を出さない', r.noTag, r);
+    check('値の変化で濃く: ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.2。リロードの棒は 0.8 と 0.4。自機のゲージは 0.8 と 0.4。アーマーが少ないと赤の点滅', r.reload.r === 0.8 && r.after.hp === 0.4 && r.after.boost === 0.2 && r.after.r === 0.4 && r.calm.r === 0.4 && r.hpBoost.hp === 0.8 && r.hpBoost.boost === 0.8 && !r.low[0] && r.low[1], r);
+    check('照準の左右に、薄い武器名の札（BLADE・3BURST など）も、リロードの弧と READY の札も出さない', r.noTag && r.noArc, r);
     check('値の変化で濃く: 射程外の ( ) は距離が変わっているあいだ 0.8、止まると 0.2', r.bracketStill === 0.2 && r.bracketMove === 0.8 && r.bracketRest === 0.2 && r.wrap, r);
     check('値の変化で濃く: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -4011,7 +4011,7 @@ async function openPage(browser, opts = {}) {
     });
     // 指で動かす: 行動の通知を右下へ。左の武器を外へ → 右も外へ。SWAP はボタンとして反応しない
     const t0 = await box('toast'); await drag(t0, [t0[0] + 30, t0[1] + 50]); const t1 = await box('toast');
-    const wl0 = await box('weapon', 0), wr0 = await box('weapon', 1); await drag(wl0, [wl0[0] - 20, wl0[1] + 10]); const wl1 = await box('weapon', 0), wr1 = await box('weapon', 1);
+    await page.evaluate(() => { selectHudPart('oor'); __step(1); }); const wl0 = await box('oor', 0), wr0 = await box('oor', 1); await drag(wl0, [wl0[0] - 20, wl0[1] + 10]); const wl1 = await box('oor', 0), wr1 = await box('oor', 1);
     // 自機ゲージの文字は1つずつ動く。円を大きくしていても指と同じだけ動く。円を動かすと一緒に動く
     const texts = {}; for (const k of ['shield_pct', 'armor_pct', 'shield_label', 'armor_label']) {
       await page.evaluate(() => { selectHudPart('swap'); setHudPart('gauge', { s: 1.5 }); __step(1); });
@@ -4028,9 +4028,9 @@ async function openPage(browser, opts = {}) {
       // 大きさを変えても中心は動かない（中央寄せの部品も、描画側の部品も）
       out.scale = ['toast', 'timer', 'comms', 'badge', 'swap', 'locktag', 'gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'compass', 'killer', 'engage'].filter((k) => { selectHudPart(k); const a = mid(k); const z = k === 'gauge' ? 0.7 : 1.4; setHudPart(k, { s: z });   /* 自機ゲージは画面の端に収める動きがあるので小さくして確かめる */ const b = mid(k); setHudPart(k, { s: 1 }); return Math.abs(a[0] - b[0]) > 1.5 || (k !== 'compass' && Math.abs(a[1] - b[1]) > 1.5) || Math.abs(b[2] / a[2] - z) > (k === 'gauge' ? 0.12 : 0.03); });
       // 濃さ: 値を表す HUD はふだんの濃さだけ、範囲は 0.2〜0.8
-      setHudPart('gauge', { a: 0.5 }); setHudPart('weapon', { a: 0.05 }); setHudPart('toast', { a: 2 }); setHudPart('comms', { a: 0.4 }); setHudPart('buttons', { a: 0.4 });
+      setHudPart('gauge', { a: 0.5 }); setHudPart('oor', { a: 0.05 }); setHudPart('toast', { a: 2 }); setHudPart('comms', { a: 0.4 }); setHudPart('buttons', { a: 0.4 });
       __step(60);
-      out.alpha = [mechGaugeBody.style.opacity, getHudPart('weapon').a, getHudPart('toast').a, getComputedStyle(commsHud).opacity, getComputedStyle($('hudBtnRow1')).opacity];
+      out.alpha = [mechGaugeBody.style.opacity, getHudPart('oor').a, getHudPart('toast').a, getComputedStyle(commsHud).opacity, getComputedStyle($('hudBtnRow1')).opacity];
       selectHudPart('timer'); __step(1);
       const sl = $('hudEditScale'); sl.value = 1.3; sl.dispatchEvent(new Event('input')); sl.dispatchEvent(new Event('change'));
       out.slider = getHudPart('timer').s; $('hudEditUndoBtn').click(); out.undo = getHudPart('timer').s;
@@ -4094,10 +4094,10 @@ async function openPage(browser, opts = {}) {
     });
     const near = (a, b) => Math.abs(a - b) <= 1.5;
     check('HUDエディタ: 何も変えていなければ HUD に何も足さない・開くとゲームが止まり全部の部品に枠', r.none && r.open && r.keys.length === 0, r);
-    check('HUDエディタ: 指で動かす（通知・左右の武器は外向きに対称・画面の外へは出ない）', near(t1[0], t0[0] + 30) && near(t1[1], t0[1] + 50) && near(wl1[0], wl0[0] - 20) && near(wr1[0], wr0[0] + 20) && near(wr1[1], wr0[1] + 10) && s1[1] >= 14, { t0, t1, wl0, wl1, wr0, wr1, s0, s1 });
+    check('HUDエディタ: 指で動かす（通知・射程外の文字は外向きに対称・画面の外へは出ない）', near(t1[0], t0[0] + 30) && near(t1[1], t0[1] + 50) && near(wl1[0], wl0[0] - 20) && near(wr1[0], wr0[0] + 20) && near(wr1[1], wr0[1] + 10) && s1[1] >= 14, { t0, t1, wl0, wl1, wr0, wr1, s0, s1 });
     check('HUDエディタ: 自機ゲージの%と SHIELD・ARMOR の文字は1つずつ動く・円に付いてくる', Object.values(texts).every((t) => near(t[0], 33) && near(t[1], 60) && t[2]) && follow.every((y) => near(y, 40)), { texts, follow });
     check('HUDエディタ: 大きさを変えても中心はそのまま・濃さは 0.2〜0.8・スライダー・戻す・1px・元に', r2.scale.length === 0 && r2.alpha.join() === '0.5,0.2,0.8,0.4,0.4' && r2.slider === 1.3 && r2.undo === 1 && r2.nudge === 1 && r2.reset === '{"x":0,"y":0,"s":1,"a":0.8,"z":19,"h":0}' && r2.preview === 'hidden', r2);
-    check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.weapon.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8,"z":13,"h":0}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8,"z":17,"h":0}},"landscape":{}}', r2);
+    check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.oor.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8,"z":13,"h":0}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8,"z":17,"h":0}},"landscape":{}}', r2);
     check('HUDエディタ: 武器は1つずつ選んで見られる（自機・相手）・全部・相手とカバーの見本は選んだときだけ、動かす・大きさ', wv.hidden === 'true,0,0,0' && wv.one.length === 8 && wv.one.every(Boolean) && wv.foe.length === 8 && wv.foe.every(Boolean) && wv.foeAll === 6 && wv.all === 6 && wv.back && Object.values(wv.moved).every(Boolean), wv);
     check('HUDエディタ: 横画面は別々・左手で反転・閉じるとゲームは開く前のまま、HUD の変更だけ残る。ページ例外なし', r3.clean && r3.mirror.every(Boolean) && r4.restored && r4.resumed >= 9 && r4.stays && r4.cleared && errors.length === 0, { r3, r4, errors });
     await ctx.close();
@@ -6534,7 +6534,7 @@ const L = r.lock;
       out.down = [any, names, frames, isRespawnScreenShown()].join(); drawLockDiamond = org;
       out.start = [hudBoot.on, document.body.classList.contains('hud-boot'), document.body.classList.contains('mech-down'), mech.dropLocked, mech.hp === mech.maxHp, armorArcPct.textContent].join();
       const pct = [], arm = []; let hit = 0, lock = -1; out.grow = [];
-      for (let i = 0; i < 130; i++) { pct.push(parseInt(armorArcPct.textContent, 10)); arm.push(Number(leftArcFill.style.strokeDashoffset)); hit += armorHudState.hit > 0 || shieldHudState.hit > 0 ? 1 : 0; if (lock < 0 && !mech.dropLocked) lock = i; if (i === 20 || i === 80) out.grow.push(weaponLabels.boxes.length); __step(1); }
+      for (let i = 0; i < 130; i++) { pct.push(parseInt(armorArcPct.textContent, 10)); arm.push(Number(bottomArcFill.style.strokeDashoffset)); hit += armorHudState.hit > 0 || shieldHudState.hit > 0 ? 1 : 0; if (lock < 0 && !mech.dropLocked) lock = i; if (i === 20 || i === 80) out.grow.push(weaponLabels.boxes.length); __step(1); }
       out.rise = pct.every((v, i) => !i || v >= pct[i - 1]) && pct[0] === 0 && pct[129] === 100 && arm[0] > arm[60] && hit === 0; out.lock = lock;
       out.end = !hudBoot.on && !document.body.classList.contains('hud-boot') && getHudBootFill('armor') === 1 && isHudBootReady() && parts().every(vis);
       destroyPlayerMech(); __step(3); mech.respawnTimer = 0; mech.wreckTimer = 0; for (let i = 0; i < 400 && mech.isDestroyed; i++) __step(1); __step(3); out.again = hudBoot.on; destroyPlayerMech(); __step(2); out.cut = !hudBoot.on && document.body.classList.contains('mech-down');

@@ -17,7 +17,7 @@
 'use strict';
 
 const hudEditor = {
-  open: false, sel: 'weapon', preview: false,
+  open: false, sel: 'gauge', preview: false,
   weapon: null,                   // 見ている武器: null 使用中 / 'ALL' 全部 / { arm: 'LEFT'|'RIGHT', key }
   pan: { x: 0, y: 0 },            // 2本指の長押しで画面ごとずらしている量（px）。見ているだけのとき（preview）は 0 で出す
   before: null,                   // 指を置く前に選んでいた部品と武器（画面を動かすだけなら、選び直さない）
@@ -26,7 +26,7 @@ const hudEditor = {
 };
 // 枠の大きさを測る要素（部品ごと。[要素の並び] が枠1つ。コンパスは描画の寸法から求める）
 const HUD_EDIT_BOX = {
-  weapon: [['leftArcBg', 'leftArcLabel', 'leftReloadStatusTag'], ['rightArcBg', 'rightArcLabel', 'rightReloadStatusTag']],
+  oor: [['leftOorAlert'], ['rightOorAlert']],
   boost: [['bottomArcBg', 'lowBoostAlert']],
   locktag: [['reticleTag']],
   gauge: [['mechGaugeRing']],
@@ -45,8 +45,8 @@ const HUD_EDIT_BOX = {
   killer: [['killerInfo']]
 };
 const HUD_EDIT_RESPAWN = ['engage', 'killer'];   // 撃破中だけ出る部品
-const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue'], ['vault']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
-const HUD_EDIT_WEAPON_PARTS = ['weapon', 'wname', 'foe_wname'];   // 武器の欄を出す部品
+const HUD_EDIT_ONLY = [HUD_EDIT_RESPAWN, ['foe_name', 'foe_wname'], ['cover'], ['mcue'], ['vault'], ['oor']];   // 同じ組のどれかを選んだときだけ、見本と枠を出す
+const HUD_EDIT_WEAPON_PARTS = ['wname', 'foe_wname'];   // 武器の欄を出す部品
 const HUD_EDIT_TOUCH_MIN = 44;
 const HUD_EDIT_HOLD_MS = 350;        // 2本指の長押しとみなす時間
 const HUD_EDIT_PAN_MAX = 0.6;        // 画面をずらせる量（画面の幅・高さに対する割合）
@@ -189,6 +189,7 @@ function closeHudEditor() {
   if (!E.open) return;
   endHudDrag();
   E.pan = { x: 0, y: 0 }; applyHudEditPan();
+  leftOorAlert.classList.remove('active'); rightOorAlert.classList.remove('active');
   E.weapon = null;
   equipHudEditArms(S.arms);
   setHudEditCarry(S.carry);
@@ -239,7 +240,7 @@ function updateHudEditorFrame(dt) {
   if (reticleShift.layered !== hudLayers.on) placeReticleShift();
   updateArmorArcHUD(1, dt);
   updateShieldArcHUD(1, dt);
-  updateCurvedReticleHUD(1, true, false, 1, true, false, 1, false, false);
+  updateCurvedReticleHUD(isHudEditSample('oor'), isHudEditSample('oor'), 1, false, false);
   renderer.render(scene, camera);
   updateCommsGlow(1 / 60);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -302,7 +303,7 @@ function measureHudBoxes(w) {
         x0 = Math.min(x0, r.left - pan.x); y0 = Math.min(y0, r.top - pan.y); x1 = Math.max(x1, r.right - pan.x); y1 = Math.max(y1, r.bottom - pan.y);
       }
       const k = p.svg ? 1 / getHudPart('gauge').s : 1;   // 自機ゲージの文字は、円と一緒に拡大縮小される
-      if (x1 > x0) E.boxes.push({ key: p.key, sx: k * (p.key === 'weapon' && n === 0 ? -1 : getHudSign(p.key)), sy: k, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
+      if (x1 > x0) E.boxes.push({ key: p.key, sx: k * (p.key === 'oor' && n === 0 ? -1 : getHudSign(p.key)), sy: k, x: x0, y: y0, w: x1 - x0, h: y1 - y0 });
     });
   }
 }

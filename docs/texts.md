@@ -875,7 +875,7 @@ HTML を含みます（`<b>` と色クラス）。
 
 | キー | ja | en |
 |---|---|---|
-| tips.curved_hud | <b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト | <b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost |
+| tips.curved_hud | <b>曲線HUD:</b> 武器名の下の棒=リロード / 照準の下の弧=ブースト | <b>Curved HUD:</b> bar under a weapon name = reload / arc below the reticle = boost |
 | tips.swap | <b>換装ボタン長押し:</b> 機体のまわりに全部の武器を表示 → 武器の方向へ指を滑らせて離すと換装 | <b>Hold swap button:</b> shows every weapon around your mech → slide toward one and release to swap |
 | tips.tap | <b>タップ:</b> ブースト(再加速/硬直解除) / <b class="orange">近接武器を装備＆ロック中は接近攻撃</b> | <b>Tap:</b> boost (re-accelerate / cancel recovery) / <b class="orange">melee weapon equipped + locked: melee attack</b> |
 | tips.flick | <b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除 | <b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock |
@@ -885,9 +885,6 @@ HTML を含みます（`<b>` と色クラス）。
 
 | キー | ja | en |
 |---|---|---|
-| hud.fire | FIRE | FIRE |
-| hud.reloading | RELOADING… | RELOADING… |
-| hud.ready | READY | READY |
 | hud.overheat | OVERHEAT | OVERHEAT |
 | hud.low_boost | LOW BOOST | LOW BOOST |
 | hud.gauge_shield | SHIELD | SHIELD |
@@ -1100,7 +1097,7 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.changes | 変更点 | Changes |
 | hudedit.sample_name | 通話の相手 | Speaker |
 | hudedit.sample_text | 通話の文字はここに出ます\n2行まで表示します | Radio messages appear here\nup to two lines |
-| hudedit.p_weapon | 左右の武器 | Weapons |
+| hudedit.p_oor | 射程外の文字 | Out of range |
 | hudedit.p_boost | ブースト | Boost |
 | hudedit.p_locktag | ロック中の文字 | Lock text |
 | hudedit.p_gauge | 自機ゲージ | Mech gauge |

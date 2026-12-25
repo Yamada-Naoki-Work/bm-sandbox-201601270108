@@ -1171,10 +1171,9 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   fill: none;
   stroke-width: 1.6;
   stroke-linecap: round;
-  opacity: var(--hud-a-weapon, 0.2);
+  opacity: 0.2;
   transition: stroke 0.12s ease;
 }
-#leftArcFill, #rightArcFill { stroke: rgb(var(--c-green-500)); }
 #bottomArcFill { stroke: rgb(var(--c-sky-400)); }
 
 /* 自機から引き出す円環のゲージ（シールド・アーマー） */
@@ -1245,18 +1244,7 @@ body.mech-down .mech-gauge { visibility: hidden !important; }
   }
 }
 
-.arc-label {
-  opacity: 0.8;
-  font-size: 9px;
-  font-weight: 900;
-  fill: rgb(var(--c-slate-300));
-  fill-opacity: calc(var(--hud-a-weapon, 0.2) / 0.8);   /* 0.8 を掛けて、ふだんの濃さになる */
-  text-anchor: middle;
-  dominant-baseline: central;
-  letter-spacing: 0.05em;
-}
-
-/* HUD：警告表示・円弧の点滅（低ブースト／オーバーヒート／射程外／リロード） */
+/* HUD：警告表示・円弧の点滅（低ブースト／オーバーヒート／射程外） */
 .low-boost-alert {
   position: absolute;
   top: calc(50% + 96px);
@@ -1318,47 +1306,13 @@ body.mech-down .mech-gauge { visibility: hidden !important; }
 .oor-alert.left { right: calc(50% + 88px); }
 .oor-alert.right { left: calc(50% + 88px); }
 .oor-alert.active {
-  opacity: 0.8;
+  opacity: var(--hud-a-oor, 0.8);
   animation: oorPulse 0.55s ease-in-out infinite alternate;
 }
 
-.reload-status-tag {
-  position: absolute;
-  top: calc(50% - 26px);
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.05em;
-  padding: 1.5px 5px;
-  border-radius: 4px;
-  white-space: nowrap;
-  word-break: keep-all;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s ease, color 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
-}
-.reload-status-tag.left { right: calc(50% + 90px); }
-.reload-status-tag.right { left: calc(50% + 90px); }
-.reload-status-tag.active { opacity: 0.8; }
-.reload-status-tag.reloading {
-  background: rgba(var(--c-red-900), 0.88);
-  border: 1px solid rgba(var(--c-red-400), 0.85);
-  color: rgb(var(--c-red-200));
-}
-.reload-status-tag.ready {
-  background: rgba(var(--c-emerald-900), 0.82);
-  border: 1px solid rgba(var(--c-emerald-400), 0.85);
-  color: rgb(var(--c-emerald-200));
-}
-.reload-status-tag.firing {
-  background: rgba(var(--c-amber-700), 0.90);
-  border: 1px solid rgba(var(--c-amber-400), 0.95);
-  color: rgb(var(--c-amber-100));
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-amber-500), var(--hud-glow-alpha));
-}
-
 @keyframes oorPulse {
-  from { opacity: 0.8; transform: scale(1.02); }
-  to   { opacity: 0.55; transform: scale(0.98); }
+  from { opacity: var(--hud-a-oor, 0.8); transform: scale(1.02); }
+  to   { opacity: max(0.2, calc(var(--hud-a-oor, 0.8) * 0.7)); transform: scale(0.98); }
 }
 
 .arc-fill.low-boost-blink {
@@ -2468,8 +2422,7 @@ body.mech-down .reticle-box { visibility: hidden; }
 .hud-boot .reticle-cross { animation: hudBootOpen 0.35s ease-out 0.5s backwards; }
 .hud-boot .arc-bg, .hud-boot .arc-fill { animation: hudBootWait 0.4s; }
 .hud-boot #hudBoost .arc-bg, .hud-boot #hudBoost .arc-fill { animation-duration: 0.55s; }
-.hud-boot .arc-label { animation: hudBootWait 0.75s; }
-.hud-boot .reload-status-tag, .hud-boot .oor-alert { animation: hudBootWipe 0.25s ease-out 0.95s backwards; }
+.hud-boot .oor-alert { animation: hudBootWipe 0.25s ease-out 0.95s backwards; }
 .hud-boot .mech-gauge-line { stroke-dasharray: 1; animation: hudBootLine 0.35s ease-out 0.5s backwards; }
 .hud-boot .mech-gauge-dot { animation: hudBootWait 0.45s; }
 .hud-boot .mech-gauge-rim { animation: hudBootRim 0.35s ease-out 0.75s backwards; }

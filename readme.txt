@@ -1,3 +1,7 @@
+Ver.1.02.00447.20261225_20-32-56
+- Removed the left and right reload arcs, their L / R letters and the READY / RELOADING tags around the reticle. Reload is now shown only by the bar under each weapon name. OUT OF RANGE stays.
+- HUD editor: "Weapons" is replaced by "Out of range", which moves that warning.
+
 Ver.1.02.00446.20261225_17-56-18
 - City map (VOXEL_CITY): ground detail now drops with distance (visual only; collision unchanged).
   - The ground is split into 86.4 m blocks; each switches between a 1.2 m, 2.4 m and 4.8 m mesh by camera distance to the block centre (under 110 m / under 200 m / beyond). Flat areas and road/sidewalk edges are the same at every level.

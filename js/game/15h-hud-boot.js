@@ -2,7 +2,7 @@
 // 15h-hud-boot.js
 // 出撃（試合開始）と再出撃のときに、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
 //  1. 照準の中心から光の線が左右へ走り、四隅のかぎ括弧が回りながら集まって、照準の円と十字が組み上がる
-//  2. 左右の武器とブーストの弧が満ちる
+//  2. ブーストの弧が満ちる
 //  3. 機体から線が伸びて自機ゲージが開き、シールドとアーマーが 0% から今の値まで上がる
 //  4. 機体の武器から線が伸び、名前が1文字ずつ出る。SWAP ボタンが開き、「-ENGAGE-」で締める
 //  - 見た目だけ。ゲージの本当の値・操作できるまでの時間には触らない（表示する値に getHudBootFill を掛けるだけ）
@@ -16,7 +16,7 @@
 'use strict';
 
 const HUD_BOOT = {      // [始まり, 長さ]（秒）
-  line: [0.0, 0.5], brackets: [0.1, 0.55], ticks: [0.3, 0.75], markers: [0.8, 0], arms: [0.4, 0.55], boost: [0.55, 0.55],
+  line: [0.0, 0.5], brackets: [0.1, 0.55], ticks: [0.3, 0.75], markers: [0.8, 0], boost: [0.55, 0.55],
   shield: [0.8, 0.6], armor: [0.9, 0.6], names: [0.6, 0.4], pulse: [1.15, 0.45], word: [0.95, 0.85], end: [1.8, 0]
 };
 const HUD_BOOT_NAME_STEP = 0.09;      // 武器の名前を1つずつ遅らせる時間（秒）
@@ -33,7 +33,7 @@ function startHudBoot() {
   // 0 から満ちるように、表示中の値を空にする（減ったとみなして点滅させない）
   syncArmorHudImmediate(0);
   Object.assign(shieldHudState, { prev: 0, hold: 0, hit: 0 });
-  Object.assign(curvedGaugeChangeState, { leftPrev: 0, rightPrev: 0, boostPrev: 0 });
+  Object.assign(curvedGaugeChangeState, { boostPrev: 0 });
   Object.assign(boostTrailState, { display: 0, flash: 0 });
   void document.body.offsetWidth;      // 途中からのやり直しでも、css の動きを始めから
   document.body.classList.add('hud-boot');
@@ -51,7 +51,7 @@ function updateHudBoot(frameDt) {
   if (hudBoot.t >= HUD_BOOT.end[0] || mech.isDestroyed || gameModeState.screen !== 'PLAYING') { stopHudBoot(); return; }
   for (const a of hudBoot.anims) a.currentTime = hudBoot.t * 1000;
 }
-// 弧とゲージに見せる値に掛ける割合。part: 'arms' | 'boost' | 'shield' | 'armor'
+// 弧とゲージに見せる値に掛ける割合。part: 'boost' | 'shield' | 'armor'
 function getHudBootFill(part) { return hudBoot.on ? hudBootEase(hudBootK(part)) : 1; }
 // i 番目の武器の名前の、線と文字の出具合（0〜1）
 function getHudBootGrow(i) {

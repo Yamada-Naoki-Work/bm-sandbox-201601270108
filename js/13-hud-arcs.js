@@ -1,7 +1,7 @@
 // ============================================================================
 // 13-hud-arcs.js
 // 円弧HUD（装甲・ブースト等）と曲面レティクルHUD
-// 主な定義: describeArc, ARC_RADIUS, SHIELD_RADIUS_MAX, ARMOR_RING_OUTER, armorArcPath, safeArcLength, armorArcLen, leftArcLen, rightArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
+// 主な定義: describeArc, ARC_RADIUS, SHIELD_RADIUS_MAX, ARMOR_RING_OUTER, armorArcPath, safeArcLength, armorArcLen, bottomArcLen, ARMOR_HOLD_ON_DAMAGE, armorHudState, TRAIL_FLASH_DURATION, TRAIL_DRAIN_SPEED, boostTrailState, updateGaugeTrail, renderGaugeTrail, GAUGE_CHANGE_HOLD_DURATION, curvedGaugeChangeState, … (+4)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -18,7 +18,7 @@ function describeArc(radius, startAngleDeg, endAngleDeg) {
 }
 
 const ARC_RADIUS = 80;
-// ゲージの線の太さ（装甲・ブースト・左右の武器のリロード共通）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
+// ゲージの線の太さ（装甲・ブースト共通。武器のリロードは、武器の名前の下の棒＝game/15e-weapon-labels.js）。css の .arc-fill・.arc-bg・.arc-damage などもそろえる
 const GAUGE_WIDTH = '1.6';           // ふだん
 const GAUGE_WIDTH_CHANGING = '2.4';   // 値が変わっているあいだ
 // アーマーとシールドは、自機から鍵形の線で引き出すゲージ（#mechGauge）。外側の円＝シールド、内側の輪＝アーマー。
@@ -34,10 +34,6 @@ const describeRing = (r) => `M 0 ${-r} A ${r} ${r} 0 1 1 0 ${r} A ${r} ${r} 0 1 
 const armorArcPath = describeRing(ARMOR_RING_RADIUS);
 armorArcFill.setAttribute('d', armorArcPath);
 
-leftArcBg.setAttribute('d', describeArc(ARC_RADIUS, 232, 308));
-leftArcFill.setAttribute('d', describeArc(ARC_RADIUS, 232, 308));
-rightArcBg.setAttribute('d', describeArc(ARC_RADIUS, 128, 52));
-rightArcFill.setAttribute('d', describeArc(ARC_RADIUS, 128, 52));
 bottomArcBg.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
 bottomArcDamage.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
 bottomArcFill.setAttribute('d', describeArc(ARC_RADIUS, 216, 144));
@@ -53,16 +49,10 @@ function safeArcLength(pathEl, spanDeg, radius = ARC_RADIUS) {
 }
 
 const armorArcLen = safeArcLength(armorArcFill, 360, ARMOR_RING_RADIUS);
-const leftArcLen = safeArcLength(leftArcFill, 76);
-const rightArcLen = safeArcLength(rightArcFill, 76);
 const bottomArcLen = safeArcLength(bottomArcFill, 72);
 
 armorArcFill.style.strokeDasharray = `${armorArcLen}`;
 armorArcFill.style.strokeDashoffset = '0';
-leftArcFill.style.strokeDasharray = `${leftArcLen}`;
-leftArcFill.style.strokeDashoffset = '0';
-rightArcFill.style.strokeDasharray = `${rightArcLen}`;
-rightArcFill.style.strokeDashoffset = '0';
 bottomArcFill.style.strokeDasharray = `${bottomArcLen}`;
 bottomArcFill.style.strokeDashoffset = '0';
 
@@ -113,10 +103,6 @@ function renderGaugeTrail(damageEl, trail, actual, arcLen) {
 
 const GAUGE_CHANGE_HOLD_DURATION = 0.28;
 const curvedGaugeChangeState = {
-  leftPrev: 1.0,
-  leftHoldTimer: 0,
-  rightPrev: 1.0,
-  rightHoldTimer: 0,
   boostPrev: 1.0,
   boostHoldTimer: 0,
   lastFrameTime: 0
@@ -183,19 +169,13 @@ function updateShieldArcHUD(ratio, dt) {
   updateMechGaugePie(shieldHudState, r, dt, shieldArcFill, shieldArcPct, shieldGaugeLabel, color, shieldShown <= 0.002);
 }
 
+// 射程外の文字と、ブーストの弧
 function updateCurvedReticleHUD(
-  leftRatio,
-  leftReady,
   leftOutOfRange,
-  rightRatio,
-  rightReady,
   rightOutOfRange,
   boostRatio,
   isLowBoost,
-  isOverheated,
-  isLocked = false,
-  leftFiring = false,
-  rightFiring = false
+  isOverheated
 ) {
   const now = performance.now();
   const dt = curvedGaugeChangeState.lastFrameTime > 0
@@ -203,27 +183,7 @@ function updateCurvedReticleHUD(
     : 0.016;
   curvedGaugeChangeState.lastFrameTime = now;
 
-  const cL = Math.max(0, Math.min(1, leftRatio));
-  const cR = Math.max(0, Math.min(1, rightRatio));
   const cB = Math.max(0, Math.min(1, boostRatio));
-
-  const prevL = curvedGaugeChangeState.leftPrev;
-  const deltaL = cL - prevL;
-  if (Math.abs(deltaL) > 0.0015) {
-    curvedGaugeChangeState.leftHoldTimer = GAUGE_CHANGE_HOLD_DURATION;
-  } else {
-    curvedGaugeChangeState.leftHoldTimer = Math.max(0, curvedGaugeChangeState.leftHoldTimer - dt);
-  }
-  curvedGaugeChangeState.leftPrev = cL;
-
-  const prevR = curvedGaugeChangeState.rightPrev;
-  const deltaR = cR - prevR;
-  if (Math.abs(deltaR) > 0.0015) {
-    curvedGaugeChangeState.rightHoldTimer = GAUGE_CHANGE_HOLD_DURATION;
-  } else {
-    curvedGaugeChangeState.rightHoldTimer = Math.max(0, curvedGaugeChangeState.rightHoldTimer - dt);
-  }
-  curvedGaugeChangeState.rightPrev = cR;
 
   const prevB = curvedGaugeChangeState.boostPrev;
   const deltaB = cB - prevB;
@@ -244,50 +204,13 @@ function updateCurvedReticleHUD(
   renderGaugeTrail(bottomArcDamage, boostTrailState, cB, bottomArcLen);
   curvedGaugeChangeState.boostPrev = cB;
 
-  const leftChanging = curvedGaugeChangeState.leftHoldTimer > 0;
-  const rightChanging = curvedGaugeChangeState.rightHoldTimer > 0;
   const boostChanging = curvedGaugeChangeState.boostHoldTimer > 0;
 
   // 値が変わっているあいだ（リロードの増加・発射で減った直後）は上限の濃さ・太線・発光、落ち着いたら半透明へ抑える
 
-  leftArcFill.style.strokeDashoffset = `${leftArcLen * (1 - cL)}`;
-  leftArcFill.style.stroke = leftOutOfRange ? bmCss('orange-500') : (leftReady ? bmCss('green-500') : bmCss('red-500'));
-  leftArcFill.style.opacity = leftChanging ? HUD_ALPHA_MAX : hudIdleAlpha('weapon');
-  leftArcFill.style.strokeWidth = leftChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
-  leftArcFill.style.filter = leftChanging ? hudGlowFilter(leftOutOfRange ? 'orange-500' : (leftReady ? 'green-500' : 'red-500')) : 'none';
-  leftArcLabel.style.fillOpacity = leftChanging ? '1' : '';
-  leftArcLabel.style.fill = leftOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   leftOorAlert.classList.toggle('active', leftOutOfRange && !(meleeCue.state === 'far' && meleeCue.arm === 'LEFT'));   // 近接の合図に残りの距離が出ているあいだは出さない（15f）
 
-  rightArcFill.style.strokeDashoffset = `${rightArcLen * (1 - cR)}`;
-  rightArcFill.style.stroke = rightOutOfRange ? bmCss('orange-500') : (rightReady ? bmCss('green-500') : bmCss('red-500'));
-  rightArcFill.style.opacity = rightChanging ? HUD_ALPHA_MAX : hudIdleAlpha('weapon');
-  rightArcFill.style.strokeWidth = rightChanging ? GAUGE_WIDTH_CHANGING : GAUGE_WIDTH;
-  rightArcFill.style.filter = rightChanging ? hudGlowFilter(rightOutOfRange ? 'orange-500' : (rightReady ? 'green-500' : 'red-500')) : 'none';
-  rightArcLabel.style.fillOpacity = rightChanging ? '1' : '';
-  rightArcLabel.style.fill = rightOutOfRange ? bmCss('orange-400') : bmCss('slate-300');
   rightOorAlert.classList.toggle('active', rightOutOfRange && !(meleeCue.state === 'far' && meleeCue.arm === 'RIGHT'));
-
-  const updateReloadTag = (el, isReady, isFiring) => {
-    if (!el) return;
-    if (isFiring) {
-      el.textContent = tx('hud.fire');
-      el.classList.add('active', 'firing');
-      el.classList.remove('reloading', 'ready');
-    } else if (!isReady) {
-      el.textContent = tx('hud.reloading');
-      el.classList.add('active', 'reloading');
-      el.classList.remove('ready', 'firing');
-    } else if (!isLocked) {
-      el.textContent = tx('hud.ready');
-      el.classList.add('active', 'ready');
-      el.classList.remove('reloading', 'firing');
-    } else {
-      el.classList.remove('active', 'reloading', 'ready', 'firing');
-    }
-  };
-  updateReloadTag(leftReloadStatusTag, leftReady, leftFiring);
-  updateReloadTag(rightReloadStatusTag, rightReady, rightFiring);
 
   bottomArcFill.style.strokeDashoffset = `${bottomArcLen * (1 - cB)}`;
   if (isOverheated) {
