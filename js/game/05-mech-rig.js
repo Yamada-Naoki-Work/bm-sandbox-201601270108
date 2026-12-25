@@ -92,6 +92,8 @@ function buildMessiahRig(palette, style, frameBody) {
   const rig = buildMechRig(palette, style, frameBody);
   rig.root.scale.setScalar(MESSIAH_SIZE);
   rig.boundRadius *= MESSIAH_SIZE;
+  skipClearMaterials(rig.root);   // 噴いていない噴射炎・光っていないブレードは描かない
+  if (!rig.frame) rig.batches = batchRigMeshes(rig.root);   // 箱の機体（地上の敵メカ）は、同じ材質の部品をまとめて描く（05b-rig-batch.js）
   return rig;
 }
 // style: メサイアは FRAME_BODIES（05e-frame-body.js）の機体の名前。VANGUARD・IRONCLAD は地上の敵メカの箱の機体（IRONCLAD はメサイアの見えない骨組みにも使う）

@@ -140,7 +140,9 @@ function buildDroneRig() {
   // 大きさ（撃破時の爆発の範囲の基準）は見た目から測らず固定（DRONE_BOUND_RADIUS）
   const boundRadius = DRONE_BOUND_RADIUS;
   scene.add(root);
-  return { root, body, rotors, boundRadius };
+  skipClearMaterials(root);
+  const batches = batchRigMeshes(root);   // 同じ材質の部品をまとめて描く（05b-rig-batch.js）
+  return { root, body, rotors, boundRadius, batches };
 }
 
 function createDroneUnit(cfg, id) {

@@ -1,3 +1,9 @@
+Ver.1.02.00455.20261226_00-26-22
+- Fewer draw calls for the box units (ground enemy mechs and drones):
+  - Parts that share a material are merged into one skinned mesh per material (js/game/05b-rig-batch.js, batchRigMeshes). The original parts stay in the scene as bones, so existing code that moves, scales or hides them keeps working; they are no longer drawn themselves. The picture is pixel-identical.
+  - Transparent rig materials (thruster flames, blade glow) are skipped while their opacity is 0 (skipClearMaterials).
+  - Draw calls per frame: city 414 -> about 250, Tokyo 252 -> about 215 (enemies 196 -> 43 in the city view).
+
 Ver.1.02.00454.20261225_23-36-55
 - Unit shadows, lighter again:
   - The mech's joint boxes are merged into one skinned shadow mesh (1 draw call). Back weapons cast shadows only from their large parts (turret, barrel, support; mortar yoke, plate, tube), each as a box.
