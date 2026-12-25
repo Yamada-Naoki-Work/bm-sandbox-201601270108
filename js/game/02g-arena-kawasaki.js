@@ -202,7 +202,7 @@ function kawaDike(mats, x0, x1, z0, z1) {
     else M.boxT(x0, x1, 0, 1.9, z0 + (z1 - z0) * a, z0 + (z1 - z0) * b, BR, 0xd8d4c8, kawaMisc('FLAT'), TK_NB | (i > 0 ? TK_NZ : 0) | (i < n - 1 ? TK_PZ : 0));
   }
   M.mesh(mat, false);
-  addTokyoOccluder([addTokyoCollider(x0, x1, 0, 1.9, z0, z1, { waist: true })], [mat]);
+  addTokyoOccluder([addTokyoCollider(x0, x1, 0, 1.9, z0, z1, { waist: true, fx: 'CONCRETE' })], [mat]);
 }
 
 // ---------------------------------------------------------------- パイプラック（頭上の配管の橋。下をくぐれる）
@@ -505,7 +505,7 @@ function buildKawasakiCover(mats, L) {
         else M.boxT(x0, x1, 0, 4, z0 + (z1 - z0) * a, z0 + (z1 - z0) * b, BR, 0xcfcbbf, kawaMisc('FLAT'), TK_NB | (i > 0 ? TK_NZ : 0) | (i < n - 1 ? TK_PZ : 0)); }
       if (alongX) for (const x of [x0 + 0.6, x1 - 0.6]) M.boxC(x, 1.6, (z0 + z1) / 2, 0.5, 3.2, 2.4, TOKYO_CONCRETE_DARK, null, null, null, TK_NB); else for (const z of [z0 + 0.6, z1 - 0.6]) M.boxC((x0 + x1) / 2, 1.6, z, 2.4, 3.2, 0.5, TOKYO_CONCRETE_DARK, null, null, null, TK_NB);   // 控え壁
       M.mesh(mat, false);
-      addTokyoOccluder([addTokyoCollider(x0, x1, 0, 4, z0, z1)], [mat]);
+      addTokyoOccluder([addTokyoCollider(x0, x1, 0, 4, z0, z1, { fx: 'CONCRETE' })], [mat]);
     };
     for (const [a, b, z] of KAWA_WALLS_X) add(a, b, z - 0.4, z + 0.4);
     for (const [x, a, b] of KAWA_WALLS_Z) add(x - 0.4, x + 0.4, a, b);
@@ -589,6 +589,7 @@ function buildKawasakiArena() {
   const cfg = BATTLE_AREAS.KAWASAKI;
   ARENA_HALF = cfg.halfSize;
   ARENA_CIRCLE = true;
+  tokyoFxMat = 'METAL';
   tokyoFlatBase = true;   // 歩道の無い平らな地面
   clearAreaProps();
   buildKawasakiTerrain(cfg.halfSize);

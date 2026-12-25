@@ -1,3 +1,11 @@
+Ver.1.02.00404.20261225_09-53-45
+- New landing effects (js/game/14e-move-fx.js). The strength follows the falling speed, and the contents follow the ground material:
+  concrete and asphalt (dust, chunks, a few sparks, and cracks that stay for 6 seconds after a hard landing), metal (a burst of sparks), soil (a tall cloud of dirt) and water (a water column and ripples).
+- New wind pressure effects. A mech moving at 15 m/s or faster close to the ground pushes dust and streaks of air out in a V behind it, or spray on water. Close to a wall, the air also streams along the wall and peels dust off it.
+- A hard landing shakes the camera of the player's own mech. The rival and the network opponent show the same effects.
+- The effect viewer has one landing entry per material (weak, then strong).
+- Visual only: movement, collision and damage are unchanged.
+
 Ver.1.02.00403.20261225_09-51-32
 - Comms: the orange of I.D.O.L. lines is more vivid (#FF8E00, same hue as the title logo).
 

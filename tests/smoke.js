@@ -5984,6 +5984,36 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 110. 着地の衝撃（強さと材質）と、高速移動の風圧（14e-move-fx.js）---
+  if (want('110')) {
+    const out = {}, errs = [];
+    for (const area of ['TOKYO_CITY', 'KAWASAKI']) {
+      const { page, errors, ctx } = await openPage(browser, { area, shield: true });
+      out[area] = await page.evaluate((area) => {
+        const out = {}; renderer.render = () => {};
+        startMode('DUEL', { seed: 9 }); __step(5); enemyAttackEnabled = false; autoFire = false; for (const e of enemies) if (e.mech) e.netControlled = true;
+        const on = (l) => MOVE_FX[l].filter((s) => s.on).length, put = (x, y, z, vy, vz, air) => { mech.pos.set(x, y, z); mech.vel.set(0, vy, vz); mech.yaw = 0; mech.dropLocked = mech.catapultSkid = false; mech.isGrounded = !air; mech.state = air ? 'JUMP' : 'BOOST'; mech.stateTimer = 9; mech.boostGauge = 100; };
+        const land = (x, z, v, top = 1) => { const h = getFxGround(x, top, z).floor; put(x, h + 3, z, 0, 0, true); __step(1); clearMoveFx(); frictionSparks.length = frictionClods.length = 0; put(x, h + 0.4 + v * SIM_DT * 1.5, z, -v, 0, true); let q = null; const o = spawnLandingImpact;
+          spawnLandingImpact = (...a) => { o(...a); q = q || { fall: +a[3].toFixed(1), at: a.slice(0, 3).map((v) => +v.toFixed(1)), mat: _fxGround.mat, puffs: on('puffs'), rings: on('rings'), cracks: on('cracks'), sparks: frictionSparks.length, chips: frictionClods.length }; }; __step(8); spawnLandingImpact = o; return q; };
+        const wind = (x, z, v, y = null) => { clearMoveFx(); const h = getFxGround(x, 1, z).floor; let wall = 0, s0 = spawnWindStreak; spawnWindStreak = (...a) => { if (a[7] === 0) wall++; return s0(...a); };
+          for (let i = 0; i < 12; i++) { put(x, h + (y || 0), z - v * SIM_DT * i, 0, -v, Boolean(y)); updateMoveWind(mech, SIM_DT); } spawnWindStreak = s0; return { puffs: on('puffs'), streaks: on('streaks'), wall, mat: _fxGround.mat }; };
+        if (area === 'TOKYO_CITY') {
+          out.weak = land(-3, 78, 14); out.hard = land(-3, 78, 40); out.step = land(-3, 78, 2);
+          const n = voxelTerrain.gridCount, k = [...voxelTerrain.cellMats.keys()].find((i) => [0, 3, 3 * n].every((d) => voxelTerrain.cellMats[i + d] === 6)); out.earth = land((k % n) - voxelTerrain.halfSpan + 2, Math.floor(k / n) - voxelTerrain.halfSpan + 2, 25, 4);
+          out.open = wind(-3, 90, 31); out.slow = wind(-3, 90, 10); out.high = wind(-3, 90, 31, 9); out.wall = wind(-92.3, -82.5, 31);
+          put(-3, 0, 90, 0, 0, false); __step(420); out.left = Object.keys(MOVE_FX).map((l) => MOVE_FX[l].filter((s) => s.on || s.mesh.visible).length);
+        } else {
+          out.water = land(-60, 168, 25); const r = obstacles.find((q) => q.fx === 'METAL' && q.halfW > 4 && q.halfD > 4 && q.topY > 4 && q.topY < 14); out.metal = land(r.x, r.z, 25, r.topY); out.wake = wind(-60, 168, 31);
+        }
+        return out;
+      }, area).catch((e) => ({ err: String(e) }));
+      errs.push(...errors); await ctx.close();
+    }
+    const T = out.TOKYO_CITY, K = out.KAWASAKI, ok = !T.err && !K.err;
+    check('着地の衝撃: 落ちる速さで強くなり、小さな段差では出ない。アスファルト・土・水・金属で中身が変わり、ひびは硬い地面の強い着地だけ', ok && T.step.puffs === 0 && T.weak.mat === 'ASPHALT' && T.hard.puffs > T.weak.puffs && T.hard.chips > T.weak.chips && T.hard.cracks === 1 && T.weak.cracks === 0 && T.earth.mat === 'EARTH' && T.earth.sparks === 0 && T.earth.cracks === 0 && K.water.mat === 'WATER' && K.water.rings === 3 && K.water.sparks === 0 && K.metal.mat === 'METAL' && K.metal.sparks > 50 && K.metal.cracks === 0, out);
+    check('風圧: 高速で地面のそばを通ると出て、遅い・高いときは出ない。壁のそばでは壁にも流れる。水面でも出る。全部消える。ページ例外なし', ok && T.open.puffs > 3 && T.open.streaks > 1 && T.open.wall === 0 && T.slow.puffs + T.slow.streaks === 0 && T.high.puffs + T.high.streaks === 0 && T.wall.wall > 1 && K.wake.mat === 'WATER' && K.wake.puffs > 3 && T.left.every((n) => n === 0) && errs.length === 0, [out, errs]);
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

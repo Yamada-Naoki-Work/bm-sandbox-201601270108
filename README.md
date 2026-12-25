@@ -86,6 +86,7 @@ js/game/05h-weapon-gr.js    迫撃砲 GM-08 の形のデータ（pack_gr.py が�
 js/game/05h-weapon-pb.js    パイルバンカーの形のデータ（pb01.py が書き出したもの。手で直さない）
 js/game/05h-weapon-sg.js    ショットガン SG-12 の形のデータ（sg01.py が書き出したもの。手で直さない）
 js/game/05i-weapon-models.js 腕の武器のモデル（色・付ける位置・反動。武器を足すときは DESIGN_WEAPONS）
+js/game/14e-move-fx.js      着地の衝撃（材質別）と、高速移動の風圧のエフェクト（14d の後に読み込む）
 js/game/14d-melee-fx.js     近接攻撃のエフェクト（ブレードの三日月・命中の一閃、杭の発射と命中。14 の後に読み込む）
 js/game/05j-blade-weapon.js プラズマブレードの見た目（刀身の折り畳み・プラズマ・斬撃の軌跡。動きの時間は 05f の FRAME_SPIN）
 js/game/05e-frame-body.js   新しい機体の見た目（1つのメッシュ＋関節。色。大きさは 02a の MESSIAH_SIZE＝実寸 3.33m）

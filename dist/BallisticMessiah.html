@@ -3863,7 +3863,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00403.20261225_09-51-32</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00404.20261225_09-53-45</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4739,6 +4739,11 @@ const BM_TEXTS = {
     'viewer.e_destroy': '撃破から爆発まで',
     'viewer.e_grenade': '榴弾（発射から爆発まで）',
     'viewer.e_hit_sparks': '被弾の火花',
+    'viewer.e_land_asphalt': '着地の衝撃（アスファルト。弱→強）',
+    'viewer.e_land_concrete': '着地の衝撃（コンクリート。弱→強）',
+    'viewer.e_land_earth': '着地の衝撃（土。弱→強）',
+    'viewer.e_land_metal': '着地の衝撃（金属。弱→強）',
+    'viewer.e_land_water': '着地の衝撃（水面。弱→強）',
     'viewer.e_melee_hit_bl': 'ブレードの命中',
     'viewer.e_melee_hit_pb': 'パイルバンカーの命中',
     'viewer.e_shield_break': 'シールド消失',
@@ -5669,6 +5674,11 @@ const BM_TEXTS = {
     'viewer.e_destroy': 'Destroyed to blast',
     'viewer.e_grenade': 'Grenade (launch to blast)',
     'viewer.e_hit_sparks': 'Hit sparks',
+    'viewer.e_land_asphalt': 'Landing on asphalt (weak, strong)',
+    'viewer.e_land_concrete': 'Landing on concrete (weak, strong)',
+    'viewer.e_land_earth': 'Landing on soil (weak, strong)',
+    'viewer.e_land_metal': 'Landing on metal (weak, strong)',
+    'viewer.e_land_water': 'Landing on water (weak, strong)',
     'viewer.e_melee_hit_bl': 'Blade hit',
     'viewer.e_melee_hit_pb': 'Pile bunker hit',
     'viewer.e_shield_break': 'Shield down',
@@ -5848,7 +5858,7 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_land_concrete', 'viewer.e_land_asphalt', 'viewer.e_land_metal', 'viewer.e_land_earth', 'viewer.e_land_water', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.fire', 'hud.reloading', 'hud.ready', 'hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
@@ -27336,6 +27346,7 @@ class TokyoMesher {
 // ---------------------------------------------------------------- 当たり判定
 // 箱を1つ登録する。視線の判定（raycastWalls）には、描かない箱の網を使う
 //   opts.waist: 腰高の遮蔽物 / opts.passUnder: 頭上にあり、下をくぐれる
+let tokyoFxMat = 'CONCRETE';   // 箱の材質の既定（着地と風圧のエフェクト用。14e-move-fx.js の FX_GROUND）。川崎は METAL
 function addTokyoCollider(x0, x1, y0, y1, z0, z1, opts = {}) {
   const w = x1 - x0, h = y1 - y0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2;
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial());
@@ -27343,7 +27354,7 @@ function addTokyoCollider(x0, x1, y0, y1, z0, z1, opts = {}) {
   mesh.visible = false;
   arenaGroup.add(mesh);
   mesh.updateMatrixWorld(true);
-  const obs = { mesh, x, z, w, h, d, baseY: y0, topY: y1, halfW: w / 2, halfD: d / 2, isWaistHigh: Boolean(opts.waist), passUnder: Boolean(opts.passUnder) };
+  const obs = { mesh, x, z, w, h, d, baseY: y0, topY: y1, halfW: w / 2, halfD: d / 2, isWaistHigh: Boolean(opts.waist), passUnder: Boolean(opts.passUnder), fx: opts.fx || tokyoFxMat };
   if (opts.passUnder) obs.hitMinY = y0;   // 弾が当たる下端（ふだんは地面の下 2m まで伸ばしている）
   mesh.userData.obstacle = obs;
   obstacles.push(obs);
@@ -27569,7 +27580,7 @@ function buildTokyoContainers(mats) {
     for (let k = 0; k < 3; k++) { const a = -1 + k * 2 / 3, b = a + 2 / 3, inner = TK_NB | (k > 0 ? (r ? TK_NX : TK_NZ) : 0) | (k < 2 ? (r ? TK_PX : TK_PZ) : 0); if (r) M.boxT(x + hx * a, x + hx * b, y, y + 2.6, z - hz, z + hz, reg, hex, null, inner); else M.boxT(x - hx, x + hx, y, y + 2.6, z + hz * a, z + hz * b, reg, hex, null, inner); }
     const mat = mats.B.clone();
     M.mesh(mat, false);
-    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, y, y + 2.6, z - hz, z + hz)], [mat]);
+    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, y, y + 2.6, z - hz, z + hz, { fx: 'METAL' })], [mat]);
   });
 }
 // ---------------------------------------------------------------- 地面の高さ（1m の格子）
@@ -27839,7 +27850,7 @@ function buildTokyoVehiclesAndProps(mats) {
     const mat = mats.paint.clone(), m = one.mesh(mat, false);
     m.position.set(x, 0, z); m.rotation.y = r ? Math.PI / 2 : 0;
     const hx = (r ? l : w) / 2, hz = (r ? w : l) / 2;
-    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, 0, h, z - hz, z + hz)], [mat]);
+    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, 0, h, z - hz, z + hz, { fx: 'METAL' })], [mat]);
   });
   for (const kind of ['car', 'van']) {
     const M = new TokyoMesher();
@@ -27929,7 +27940,7 @@ function addTokyoBarrier(mats, x0, x1, z0, z1) {
   }
   const mat = mats.B.clone();
   M.mesh(mat, false);
-  addTokyoOccluder([addTokyoCollider(x0, x1, y, y + 1.8, z0, z1, { waist: true })], [mat]);
+  addTokyoOccluder([addTokyoCollider(x0, x1, y, y + 1.8, z0, z1, { waist: true, fx: 'CONCRETE' })], [mat]);
 }
 function buildTokyoBarriers(mats) {
   const add = (x0, x1, z0, z1) => addTokyoBarrier(mats, x0, x1, z0, z1);
@@ -28039,6 +28050,7 @@ function buildTokyoCityArena() {
   const cfg = BATTLE_AREAS.TOKYO_CITY;
   ARENA_HALF = cfg.halfSize;
   ARENA_CIRCLE = true;
+  tokyoFxMat = 'CONCRETE';
   tokyoFlatBase = false;
   clearAreaProps();
   getTokyoLots();   // 敷地と瓦礫の位置を先に決める
@@ -28812,7 +28824,7 @@ function kawaDike(mats, x0, x1, z0, z1) {
     else M.boxT(x0, x1, 0, 1.9, z0 + (z1 - z0) * a, z0 + (z1 - z0) * b, BR, 0xd8d4c8, kawaMisc('FLAT'), TK_NB | (i > 0 ? TK_NZ : 0) | (i < n - 1 ? TK_PZ : 0));
   }
   M.mesh(mat, false);
-  addTokyoOccluder([addTokyoCollider(x0, x1, 0, 1.9, z0, z1, { waist: true })], [mat]);
+  addTokyoOccluder([addTokyoCollider(x0, x1, 0, 1.9, z0, z1, { waist: true, fx: 'CONCRETE' })], [mat]);
 }
 
 // ---------------------------------------------------------------- パイプラック（頭上の配管の橋。下をくぐれる）
@@ -29115,7 +29127,7 @@ function buildKawasakiCover(mats, L) {
         else M.boxT(x0, x1, 0, 4, z0 + (z1 - z0) * a, z0 + (z1 - z0) * b, BR, 0xcfcbbf, kawaMisc('FLAT'), TK_NB | (i > 0 ? TK_NZ : 0) | (i < n - 1 ? TK_PZ : 0)); }
       if (alongX) for (const x of [x0 + 0.6, x1 - 0.6]) M.boxC(x, 1.6, (z0 + z1) / 2, 0.5, 3.2, 2.4, TOKYO_CONCRETE_DARK, null, null, null, TK_NB); else for (const z of [z0 + 0.6, z1 - 0.6]) M.boxC((x0 + x1) / 2, 1.6, z, 2.4, 3.2, 0.5, TOKYO_CONCRETE_DARK, null, null, null, TK_NB);   // 控え壁
       M.mesh(mat, false);
-      addTokyoOccluder([addTokyoCollider(x0, x1, 0, 4, z0, z1)], [mat]);
+      addTokyoOccluder([addTokyoCollider(x0, x1, 0, 4, z0, z1, { fx: 'CONCRETE' })], [mat]);
     };
     for (const [a, b, z] of KAWA_WALLS_X) add(a, b, z - 0.4, z + 0.4);
     for (const [x, a, b] of KAWA_WALLS_Z) add(x - 0.4, x + 0.4, a, b);
@@ -29199,6 +29211,7 @@ function buildKawasakiArena() {
   const cfg = BATTLE_AREAS.KAWASAKI;
   ARENA_HALF = cfg.halfSize;
   ARENA_CIRCLE = true;
+  tokyoFxMat = 'METAL';
   tokyoFlatBase = true;   // 歩道の無い平らな地面
   clearAreaProps();
   buildKawasakiTerrain(cfg.halfSize);
@@ -30635,13 +30648,14 @@ function noteBladeTrail(B, s, gun, power) {
     if (d.lengthSq() > 1e-4) spawnMeltSparks(p, d.normalize(), BLADE_DRIP_SPARKS, 0.35, [6, 20], [0.12, 0.34], 0.032);
   }
 }
-function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } clearMeleeFx(); }
+function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } clearMeleeFx(); clearMoveFx(); }
 function catmull(out, p, x) {
   const x2 = x * x, x3 = x2 * x;
   return out.set(0, 0, 0).addScaledVector(p[0], 0.5 * (-x3 + 2 * x2 - x)).addScaledVector(p[1], 0.5 * (3 * x3 - 5 * x2 + 2)).addScaledVector(p[2], 0.5 * (-3 * x3 + 4 * x2 + x)).addScaledVector(p[3], 0.5 * (x3 - x2));
 }
 function updateBladeTrails(dt) {
   updateMeleeFx(dt);   // 三日月・命中・杭の発射（14d-melee-fx.js）
+  updateMoveFx(dt);    // 着地の衝撃・風圧（14e-move-fx.js）
   const base = bmHex('orange-500'), cr = (base >> 16) / 255, cg = ((base >> 8) & 255) / 255, cb = (base & 255) / 255;
   for (const t of bladeTrails) {
     if (!t.owner) continue;
@@ -33444,8 +33458,10 @@ function applyStepLift(m, rig, dt) {
   }
   if (m.isGrounded && !st.wasGrounded && !m.isDestroyed) {
     const fall = -st.prevVy, lo = MECH_PARAMS.LAND_CROUCH_MIN_SPEED, hi = Math.max(lo + 0.1, MECH_PARAMS.LAND_CROUCH_FULL_SPEED);
+    spawnLandingImpact(m.pos.x, m.pos.y, m.pos.z, fall, m.isLocal);   // 着地の衝撃（14e-move-fx.js）
     if (fall > lo) kick = Math.max(kick, CROUCH_LAND_MIN + (1 - CROUCH_LAND_MIN) * THREE.MathUtils.clamp((fall - lo) / (hi - lo), 0, 1));
   }
+  updateMoveWind(m, dt);   // 高速移動の風圧（14e-move-fx.js）
   st.wasGrounded = Boolean(m.isGrounded);
   st.prevVy = m.vel.y;
   st.crouchTarget = Math.max(st.crouchTarget, kick);
@@ -43665,6 +43681,232 @@ function updateMeleeFx(dt) {
 function clearMeleeFx() { for (const l of [MFX.crescents, MFX.sprites, MFX.rings]) for (const s of l) { s.on = false; s.t = 0; s.mesh.visible = false; } }
 
 // ============================================================================
+// 14e-move-fx.js
+// 機体の動きが周りの物に起こすエフェクト（見た目だけ。当たり・速さ・ダメージは変えない）
+//  - 着地の衝撃: spawnLandingImpact … 落ちてきた速さで強さが、足もとの材質で中身（粉じん・破片・火花・ひび・水柱）が変わる
+//  - 風圧: updateMoveWind … 高速で動く機体のそばの地面・壁に、粉じんを巻き上げる気流と、面に沿って流れる風の筋を出す
+//  - どちらも 05-mech-rig.js の applyStepLift から毎刻み呼ぶ＝自機・ライバル機・対人VS の相手・ビューワーで共通
+// 材質（getFxGround）: CONCRETE・ASPHALT・METAL・EARTH・WATER。建物などの箱の材質は obstacles の fx（02e の addTokyoCollider の opts.fx）
+// 主な定義: MOVE_FX, getFxGround, spawnLandingImpact, updateMoveWind, updateMoveFx, clearMoveFx
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const LAND_FX_MIN = 5, LAND_FX_FULL = 30;       // 着地の落ちる速さ（m/秒）: 出始め・最大。普通のジャンプは約15、射出は約40
+const LAND_CRACK_MIN = 0.5;                     // この強さから、硬い地面にひびが残る（落ちる速さ 17.5。1回のジャンプでは出ない）
+const LAND_CRACK_LIFE = 6;                      // ひびが消えるまで（秒）
+const WIND_MIN = 15, WIND_FULL = 32;            // 風圧の速さ（m/秒）: 出始め・最大。前ブーストは 27.5
+const WIND_GROUND_H = 4.5;                      // 地面からこの高さまで、足もとの地面に風が当たる（m）
+const WIND_WALL_D = 3.6;                        // 機体の中心から壁までの距離がこれ以下なら、壁に風が当たる（m）
+const WIND_PUFF_RATE = 60, WIND_STREAK_RATE = 34;   // 1秒に出す数（最大の強さのとき）
+// 材質ごとの見た目。dust: 粉じんの色、chip: 破片の色、puff: 粉じんの濃さ、chips・sparks: 着地の数（弱い着地, 最大で足す数）
+const FX_GROUND = {
+  CONCRETE: { dust: 0xd2cfc8, chip: 0xa8a7a2, puff: 0.72, chips: [6, 34], sparks: [3, 16], crack: 0x15171a, wind: 0.85 },
+  ASPHALT: { dust: 0xbab7b0, chip: 0x34373b, puff: 0.66, chips: [6, 30], sparks: [4, 22], crack: 0x050607, wind: 0.8 },
+  METAL: { dust: 0x9aa4ae, chip: 0x6b7178, puff: 0.24, chips: [0, 4], sparks: [20, 80], crack: 0, wind: 0.35 },
+  EARTH: { dust: 0xb99d78, chip: 0x6d5a46, puff: 0.85, chips: [12, 48], sparks: [0, 0], crack: 0, wind: 1 },
+  WATER: { dust: 0xdfeef5, chip: 0xcfe6f2, puff: 0.5, chips: [18, 64], sparks: [0, 0], crack: 0, wind: 0.85 }
+};
+
+function createWindStreakTexture() {      // 面に沿って流れる風: 細い筋の束（横へ流れ、両端は消える）
+  const W = 256, H = 64, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  for (const [y, w, x0, x1, a] of [[8, 3, 0.1, 0.8, 0.7], [20, 5, 0, 1, 1], [32, 14, 0.05, 0.95, 0.35], [42, 4, 0.25, 1, 0.9], [55, 3, 0, 0.7, 0.7]]) {
+    const gr = g.createLinearGradient(x0 * W, 0, x1 * W, 0);
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.65, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(x0 * W, y - w / 2, (x1 - x0) * W, w);
+  }
+  return new THREE.CanvasTexture(c);
+}
+function createLandCrackTexture() {       // 着地点から放射状に走るひび。形は決まった並び
+  const S = 256, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'); let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const soft = g.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.3);
+  soft.addColorStop(0, 'rgba(255,255,255,0.75)'); soft.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = soft; g.fillRect(0, 0, S, S);
+  g.strokeStyle = '#ffffff'; g.lineCap = 'round';
+  const line = (x, y, a, len, w) => {
+    while (len > 0 && w > 0.4) {
+      const l = 8 + rnd() * 12, nx = x + Math.cos(a) * l, ny = y + Math.sin(a) * l;
+      g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(nx, ny); g.stroke();
+      if (rnd() < 0.3) line(nx, ny, a + (rnd() < 0.5 ? -1 : 1) * (0.5 + rnd() * 0.6), len * 0.45, w * 0.6);
+      x = nx; y = ny; a += (rnd() - 0.5) * 0.7; len -= l; w *= 0.86;
+    }
+  };
+  for (let i = 0; i < 11; i++) line(S / 2, S / 2, i / 11 * Math.PI * 2 + rnd() * 0.4, S * (0.3 + rnd() * 0.17), 5.5);
+  return new THREE.CanvasTexture(c);
+}
+const MOVE_FX = (() => {
+  const add = (o, order) => { o.visible = false; o.renderOrder = order; scene.add(o); return o; };
+  const plane = new THREE.PlaneGeometry(1, 1), streak = createWindStreakTexture(), crack = createLandCrackTexture(), ring = getSonicBoomTexture();
+  const flat = (map, extra = {}) => new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, ...extra });
+  const pool = (n, f) => Array.from({ length: n }, () => ({ on: false, t: 0, delay: 0, vel: new THREE.Vector3(), mesh: f() }));
+  return {
+    puffs: pool(80, () => add(new THREE.Sprite(new THREE.SpriteMaterial({ map: frictionDustTex, transparent: true, opacity: 0, depthWrite: false })), 3)),
+    streaks: pool(30, () => add(new THREE.Mesh(plane, flat(streak)), 4)),
+    rings: pool(8, () => add(new THREE.Mesh(plane, flat(ring)), 4)),
+    cracks: pool(4, () => add(new THREE.Mesh(plane, flat(crack, { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })), 2))
+  };
+})();
+const MOVE_FX_LISTS = Object.values(MOVE_FX);
+const _mv = { x: new THREE.Vector3(), y: new THREE.Vector3(), z: new THREE.Vector3(), m: new THREE.Matrix4() };
+function isMoveFxPart(o) { return MOVE_FX_LISTS.some((l) => l.some((s) => s.mesh === o)); }
+function takeMoveFx(list, x, y, z, life, alpha, color, delay = 0) {
+  const s = list.find((q) => !q.on) || list.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
+  s.on = true; s.t = 0; s.delay = delay; s.life = life; s.alpha = alpha; s.vel.set(0, 0, 0);
+  s.mesh.position.set(x, y, z); s.mesh.material.color.setHex(color); s.mesh.material.opacity = 0; s.mesh.visible = false;
+  return s;
+}
+function spawnMovePuff(x, y, z, vx, vy, vz, size0, size1, life, alpha, color, delay = 0) {
+  const s = takeMoveFx(MOVE_FX.puffs, x, y, z, life, alpha, color, delay);
+  s.vel.set(vx, vy, vz); s.s0 = size0; s.s1 = size1;
+  s.mesh.material.color.multiplyScalar(0.86 + fxRandom() * 0.22);
+  s.mesh.material.rotation = fxRandom() * Math.PI * 2;
+}
+// 面に張り付いた風の筋。(dx,dy,dz): 流れる向き、(nx,ny,nz): 面の外向き（どちらも長さ 1、直角でなくてよい）
+function spawnWindStreak(x, y, z, dx, dy, dz, nx, ny, nz, len, wid, speed, life, alpha, color) {
+  const s = takeMoveFx(MOVE_FX.streaks, x, y, z, life, alpha, color);
+  _mv.x.set(dx, dy, dz); _mv.z.set(nx, ny, nz); _mv.y.crossVectors(_mv.z, _mv.x).normalize(); _mv.x.crossVectors(_mv.y, _mv.z).normalize();
+  s.mesh.quaternion.setFromRotationMatrix(_mv.m.makeBasis(_mv.x, _mv.y, _mv.z));
+  s.vel.copy(_mv.x).multiplyScalar(speed); s.s0 = len; s.wid = wid;
+  return s;
+}
+function spawnGroundRing(x, y, z, r0, r1, life, alpha, color, delay = 0) {
+  const s = takeMoveFx(MOVE_FX.rings, x, y, z, life, alpha, color, delay);
+  s.mesh.rotation.set(-Math.PI / 2, 0, 0); s.s0 = r0 * 2; s.s1 = r1 * 2;
+}
+function spawnMoveChips(x, y, z, n, hex, speed, up, size, spread = 0.7) {
+  const base = new THREE.Color(hex);
+  for (let i = 0; i < n; i++) {
+    if (frictionClods.length >= MAX_FRICTION_CLODS) frictionClods.shift();
+    const a = fxRandom() * Math.PI * 2, v = speed * (0.4 + fxRandom() * 0.8), k = 0.7 + fxRandom() * 0.45, life = 0.5 + fxRandom() * 0.5, r = fxRandom() * spread;
+    frictionClods.push({ x: x + Math.cos(a) * r, y: y + 0.1, z: z + Math.sin(a) * r, vx: Math.cos(a) * v, vy: up * (0.35 + fxRandom() * 0.75), vz: Math.sin(a) * v, groundY: y, size: size * (0.5 + fxRandom()), angle: fxRandom() * 6.28, spin: (fxRandom() - 0.5) * 14, r: Math.min(1, base.r * k), g: Math.min(1, base.g * k), b: Math.min(1, base.b * k), life, maxLife: life });
+  }
+}
+
+// ---------------------------------------------------------------- 足もとの面
+// (x, z) の、高さ y から下にある面: { y: 面の高さ, mat: 材質, floor: 実際に足が着く高さ, obs }。返す値は使い回し（すぐに読むこと）
+const _fxGround = { y: 0, mat: 'CONCRETE', floor: 0, obs: null };
+function getFxGround(x, y, z) {
+  const G = _fxGround;
+  G.floor = getGroundHeightAt(x, z); G.obs = null;
+  for (const o of obstacles) if (o.topY > G.floor && o.topY <= y + 0.6 && Math.abs(x - o.x) <= o.halfW + 0.3 && Math.abs(z - o.z) <= o.halfD + 0.3) { G.floor = o.topY; G.obs = o; }
+  G.y = G.floor;
+  if (G.obs) { G.mat = G.obs.fx || 'CONCRETE'; return G; }
+  if (currentAreaKey === 'KAWASAKI' && voxelTerrain.enabled && G.floor < KAWA_CANAL.water - 0.1 && z > KAWA_CANAL.z0 - 2 && z < KAWA_CANAL.z1 + 2) { G.mat = 'WATER'; G.y = KAWA_CANAL.water; return G; }
+  if (getSurfaceInfoAt(x, G.floor, z).kind === 'EARTH') { G.mat = 'EARTH'; return G; }
+  if (!voxelTerrain.enabled || !voxelTerrain.cellMats) { G.mat = 'CONCRETE'; return G; }
+  const n = voxelTerrain.gridCount, c = (v) => Math.max(0, Math.min(n - 1, Math.floor((v + voxelTerrain.halfSpan) / voxelTerrain.cellSize))), id = voxelTerrain.cellMats[c(z) * n + c(x)];
+  G.mat = id === 1 || id === 2 ? 'ASPHALT' : 'CONCRETE';
+  return G;
+}
+function getFxDustHex(mat, x, y, z) { return mat === 'EARTH' ? getSurfaceInfoAt(x, y, z).dustHex : FX_GROUND[mat].dust; }
+
+// ---------------------------------------------------------------- 着地の衝撃。fall: 落ちてきた速さ（m/秒）
+function spawnLandingImpact(x, y, z, fall, local = false, mat = null) {
+  if (worldFxMuted || fall < LAND_FX_MIN) return;
+  const G = getFxGround(x, y + 0.3, z), M = mat || G.mat, C = FX_GROUND[M], gy = G.y, onTop = G.obs;
+  const s = THREE.MathUtils.clamp((fall - LAND_FX_MIN) / (LAND_FX_FULL - LAND_FX_MIN), 0, 1), q = 0.35 + 0.65 * s, dust = getFxDustHex(M, x, G.floor, z);
+  // 地面を這って押し広がる圧力の輪
+  spawnGroundRing(x, gy + 0.12, z, 0.8, 2.4 + 5.6 * s, 0.24 + 0.16 * s, 0.4 + 0.55 * s, M === 'METAL' ? 0xffd9a0 : M === 'WATER' ? 0xf2fbff : 0xffffff);
+  // 四方へ押し出される粉じん
+  const n = Math.round(6 + 14 * s), a0 = fxRandom() * 6.28;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + i / n * Math.PI * 2 + (fxRandom() - 0.5) * 0.3, v = (5 + 13 * s) * (0.75 + fxRandom() * 0.5), z0 = (0.6 + 0.5 * fxRandom()) * q;
+    spawnMovePuff(x + Math.cos(a) * 0.9, gy + 0.3, z + Math.sin(a) * 0.9, Math.cos(a) * v, 0.6 + 1.6 * s * fxRandom(), Math.sin(a) * v, z0, z0 + (1.4 + 2.8 * fxRandom()) * q, 0.45 + 0.6 * s * (0.6 + 0.4 * fxRandom()), C.puff * (0.55 + 0.45 * s), dust);
+  }
+  spawnMoveChips(x, gy, z, Math.round(C.chips[0] * q + C.chips[1] * s), C.chip, M === 'WATER' ? 3 + 6 * s : 4 + 9 * s, M === 'WATER' ? 5 + 9 * s : 2.5 + 5 * s, M === 'WATER' ? 0.09 : 0.07 + 0.13 * s, 1.1);
+  const sparks = Math.round(C.sparks[0] * q + C.sparks[1] * s);
+  for (let i = 0; i < sparks; i++) {
+    const a = fxRandom() * 6.28, cx = Math.cos(a), cz = Math.sin(a), v = (7 + 17 * s) * (0.5 + fxRandom() * 0.7), life = 0.16 + fxRandom() * (0.16 + 0.24 * s);
+    if (frictionSparks.length >= MAX_FRICTION_SPARKS) frictionSparks.shift();
+    frictionSparks.push({ x: x + cx * 0.9, y: gy + 0.12, z: z + cz * 0.9, vx: cx * v, vy: (1 + 6 * fxRandom()) * q, vz: cz * v, groundY: gy, heat: 0.85 + fxRandom() * 0.15, width: 0.03 + 0.025 * s, streakScale: 0.04, waitRender: true, life, maxLife: life });
+  }
+  if (M === 'METAL') for (const d of [-0.6, 0.6]) spawnFrictionFootFlash(x + d, gy, z, q);
+  if (M === 'WATER') {          // 水柱と、広がる波紋
+    for (let i = 0; i < 4 + 6 * s; i++) spawnMovePuff(x + (fxRandom() - 0.5) * 1.4, gy + 0.3, z + (fxRandom() - 0.5) * 1.4, (fxRandom() - 0.5) * 2.5, (4 + 9 * s) * (0.6 + 0.6 * fxRandom()), (fxRandom() - 0.5) * 2.5, 0.8 * q, (2 + 1.6 * fxRandom()) * q, 0.5 + 0.4 * s, 0.6, C.dust);
+    for (let i = 1; i < 3; i++) spawnGroundRing(x, gy + 0.05, z, 0.6, 3 + 5 * s, 0.9, 0.4, 0xdff2fa, i * 0.16);
+  } else if (M === 'EARTH' && s > 0.25) {      // 土は上へも舞い上がる
+    for (let i = 0; i < 3 + 5 * s; i++) spawnMovePuff(x + (fxRandom() - 0.5) * 1.6, gy + 0.4, z + (fxRandom() - 0.5) * 1.6, (fxRandom() - 0.5) * 3, (2 + 5 * s) * (0.6 + 0.6 * fxRandom()), (fxRandom() - 0.5) * 3, q, 3.4 * q, 0.8 + 0.5 * s, 0.45, dust);
+  }
+  if (C.crack && s >= LAND_CRACK_MIN) {        // 硬い地面のひび。段差や屋上の縁からはみ出すときは出さない
+    const r = 1.1 + 2.1 * s, flat = [[r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => (onTop ? Math.abs(x + dx - onTop.x) <= onTop.halfW && Math.abs(z + dz - onTop.z) <= onTop.halfD : Math.abs(getGroundHeightAt(x + dx, z + dz) - gy) < 0.08));
+    if (flat) { const k = takeMoveFx(MOVE_FX.cracks, x, gy + 0.07, z, LAND_CRACK_LIFE, 0.9, C.crack); k.mesh.rotation.set(-Math.PI / 2, 0, fxRandom() * 6.28); k.s0 = r * 2; }
+  }
+  if (local && s > 0.25) hitFeedback.shake = Math.max(hitFeedback.shake, 0.1 + 0.55 * s);
+}
+
+// ---------------------------------------------------------------- 風圧（1刻みごと、機体ごと）
+function updateMoveWind(m, dt) {
+  if (worldFxMuted || m.isDestroyed || dt <= 0) return;
+  const w = m.windFx || (m.windFx = { puff: 0, streak: 0, wPuff: 0, wStreak: 0, side: 1 });
+  const vx = m.vel.x, vz = m.vel.z, sp = Math.hypot(vx, vz);
+  if (sp < WIND_MIN) { w.puff = w.streak = w.wPuff = w.wStreak = 0; return; }
+  const k = Math.min(1.4, 0.3 + 0.7 * (sp - WIND_MIN) / (WIND_FULL - WIND_MIN)), dx = vx / sp, dz = vz / sp, rx = -dz, rz = dx, x = m.pos.x, y = m.pos.y, z = m.pos.z, flow = Math.min(sp, 45);
+  // 足もとの地面: 左右へ押し分けられた風が、V字に後ろへ流れる
+  const G = getFxGround(x, y, z), h = y - G.y, gy = G.y, mat = G.mat, C = FX_GROUND[mat], g = k * THREE.MathUtils.clamp(1 - h / WIND_GROUND_H, 0, 1);
+  if (g > 0.05) {
+    w.puff += g * WIND_PUFF_RATE * dt; w.streak += g * WIND_STREAK_RATE * 0.6 * dt;
+    const hex = getFxDustHex(mat, x, G.floor, z);
+    for (; w.puff >= 1; w.puff--) {
+      const e = (w.side = -w.side), back = 0.4 + fxRandom() * 1.8, out = 0.9 + fxRandom() * 0.7, v = (5 + 6 * fxRandom()) * k, z0 = 0.9 + 0.5 * fxRandom();
+      const px = x - dx * back + rx * e * out, pz = z - dz * back + rz * e * out;
+      spawnMovePuff(px, gy + 0.25, pz, rx * e * v + vx * 0.16, 0.5 + fxRandom() * 1.2, rz * e * v + vz * 0.16, z0, z0 + 2.0 + 1.8 * fxRandom(), 0.4 + 0.3 * fxRandom(), C.wind * Math.min(1, 0.4 + 0.6 * g), hex);
+      if (mat === 'WATER' || (mat !== 'METAL' && fxRandom() < 0.3)) spawnMoveChips(px, gy, pz, mat === 'WATER' ? 3 : 1, C.chip, 5, mat === 'WATER' ? 6 : 2.4, 0.055, 0.3);
+    }
+    for (; w.streak >= 1; w.streak--) {
+      const e = fxRandom() < 0.5 ? -1 : 1, sl = 0.28 + fxRandom() * 0.22, l = Math.hypot(1, sl), out = 0.9 + fxRandom() * 1.6, back = fxRandom() * 3 - 0.5;
+      spawnWindStreak(x - dx * back + rx * e * out, gy + 0.1, z - dz * back + rz * e * out, (dx - rx * e * sl) / l, 0, (dz - rz * e * sl) / l, 0, 1, 0, 4 + 4 * fxRandom(), 1.7 + 1.3 * fxRandom(), 0, 0.22 + 0.12 * fxRandom(), 0.95 * Math.min(1, g), 0xf4f8ff).vel.set(dx * flow * 0.25 + rx * e * 4, 0, dz * flow * 0.25 + rz * e * 4);
+    }
+  }
+  // そばの壁: いちばん近い面だけ。ぶつかりに行く向き（面へまっすぐ）では出さない
+  let best = null, bd = WIND_WALL_D, nx = 0, nz = 0, cx = 0, cz = 0;
+  for (const o of obstacles) {
+    if (o.topY < y + 0.6 || o.baseY > y + 3) continue;
+    const qx = THREE.MathUtils.clamp(x, o.x - o.halfW, o.x + o.halfW), qz = THREE.MathUtils.clamp(z, o.z - o.halfD, o.z + o.halfD), d = Math.hypot(x - qx, z - qz);
+    if (d < bd && d > 0.05) { best = o; bd = d; cx = qx; cz = qz; nx = (x - qx) / d; nz = (z - qz) / d; }
+  }
+  if (!best || Math.max(Math.abs(nx), Math.abs(nz)) < 0.9) return;       // 角をかすめているだけのときは、張り付く面が無い
+  if (Math.abs(nx) > Math.abs(nz)) { nx = Math.sign(nx); nz = 0; } else { nz = Math.sign(nz); nx = 0; }
+  const into = dx * nx + dz * nz, tx0 = dx - nx * into, tz0 = dz - nz * into, tl = Math.hypot(tx0, tz0);
+  if (tl < 0.6) return;
+  const tx = tx0 / tl, tz = tz0 / tl, W = k * THREE.MathUtils.clamp(1.25 - (bd - MECH_RADIUS) / (WIND_WALL_D - MECH_RADIUS), 0, 1), M = FX_GROUND[best.fx || 'CONCRETE'];
+  const onFace = (px, pz) => Math.abs(px - best.x) <= best.halfW + 0.02 && Math.abs(pz - best.z) <= best.halfD + 0.02, yLo = Math.max(best.baseY, y) + 0.3, yHi = Math.min(best.topY, y + 4);
+  w.wStreak += W * WIND_STREAK_RATE * dt; w.wPuff += W * WIND_PUFF_RATE * 0.6 * dt;
+  for (; w.wStreak >= 1; w.wStreak--) {
+    const back = fxRandom() * 3.5 - 0.5, len = 3.5 + 3.5 * fxRandom(), px = cx - tx * back, pz = cz - tz * back, py = yLo + (yHi - yLo) * fxRandom(), rise = (py - y - 1.7) * 0.07;
+    if (onFace(px - tx * len / 2, pz - tz * len / 2) && onFace(px + tx * len / 2, pz + tz * len / 2)) spawnWindStreak(px + nx * 0.12, py, pz + nz * 0.12, tx, -rise, tz, nx, 0, nz, len, 1.4 + 1.2 * fxRandom(), flow * 0.3, 0.22 + 0.14 * fxRandom(), 0.95 * Math.min(1, W), 0xf4f8ff);
+  }
+  for (; w.wPuff >= 1; w.wPuff--) {
+    const back = 0.5 + fxRandom() * 2, px = cx - tx * back, pz = cz - tz * back, py = yLo + (yHi - yLo) * fxRandom(), v = 2 + 3 * fxRandom();
+    if (!onFace(px, pz)) continue;
+    spawnMovePuff(px + nx * 0.3, py, pz + nz * 0.3, nx * v + tx * flow * 0.2, (fxRandom() - 0.3) * 2, nz * v + tz * flow * 0.2, 0.7, 2.4 + 1.2 * fxRandom(), 0.4 + 0.25 * fxRandom(), M.wind * Math.min(1, 0.4 + 0.6 * W), M.dust);
+    if (M.chips[0] && fxRandom() < 0.35) spawnMoveChips(px + nx * 0.2, py, pz + nz * 0.2, 1, M.chip, 3, 1.5, 0.05, 0.1);
+  }
+}
+
+// ---------------------------------------------------------------- 1刻みごと（05j の updateBladeTrails から）
+function updateMoveFx(dt) {
+  for (const list of MOVE_FX_LISTS) for (const s of list) {
+    if (!s.on) continue;
+    const o = s.mesh, t = s.t - s.delay, u = t / s.life;
+    s.t += dt;
+    if (u >= 1) { s.on = false; o.visible = false; continue; }
+    o.visible = t >= 0;
+    if (t < 0) continue;
+    if (list === MOVE_FX.cracks) { o.scale.setScalar(s.s0 * Math.min(1, 0.5 + t / 0.08)); o.material.opacity = s.alpha * Math.min(1, (1 - u) * 2.5); continue; }
+    if (list === MOVE_FX.rings) { o.scale.setScalar(s.s0 + (s.s1 - s.s0) * (1 - Math.pow(1 - u, 2.4))); o.material.opacity = s.alpha * Math.pow(1 - u, 1.4); continue; }
+    o.position.addScaledVector(s.vel, dt);
+    if (list === MOVE_FX.streaks) { o.scale.set(s.s0 * (0.6 + 0.6 * u), s.wid, 1); o.material.opacity = s.alpha * Math.sin(Math.PI * Math.min(1, 0.25 + 0.75 * u)); continue; }
+    s.vel.multiplyScalar(Math.exp(-4.2 * dt));      // 粉じん: 空気の抵抗ですぐ失速し、ふくらみながら消える
+    const z = s.s0 + (s.s1 - s.s0) * (1 - Math.pow(1 - u, 2)); o.scale.set(z, z, 1);
+    o.material.opacity = s.alpha * Math.min(1, u * 8) * Math.pow(1 - u, 1.3);
+  }
+}
+function clearMoveFx() { for (const l of MOVE_FX_LISTS) for (const s of l) { s.on = false; s.t = 0; s.mesh.visible = false; } }
+
+// ============================================================================
 // 15-overlay2d.js
 // 2Dオーバーレイ描画（速度軌跡・タッチ可視化・ロックオンHUD）
 // 主な定義: drawVelocityTrail, drawTouchInputVisualizer, drawCompassRing, drawOverlay2D
@@ -49263,11 +49505,16 @@ const VIEWER_EFFECTS = [
 
   { key: 'SHIELD_GUARD', group: 'shield', dur: 2.4, size: 9, motion: 'STABLE_BURST', shield: 1, at: [[1.1, vfShieldHit(0.05)], [1.25, vfShieldHit(0.05)], [1.4, vfShieldHit(0.05)]] },
 
+  { key: 'LAND_CONCRETE', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'CONCRETE')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'CONCRETE')]] },
+  { key: 'LAND_ASPHALT', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'ASPHALT')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'ASPHALT')]] },
+  { key: 'LAND_METAL', group: 'move', dur: 2.2, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'METAL')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'METAL')]] },
+  { key: 'LAND_EARTH', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'EARTH')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'EARTH')]] },
+  { key: 'LAND_WATER', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'WATER')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'WATER')]] },
   ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'PILE_L', 'LANDING']
     .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
 ];
-function viewerEffectLabel(e) { return e.group === 'move' ? viewerMotionLabel(e.motion) : tx(`viewer.e_${e.key.toLowerCase()}`); }
+function viewerEffectLabel(e) { return e.group === 'move' && !e.own ? viewerMotionLabel(e.motion) : tx(`viewer.e_${e.key.toLowerCase()}`); }
 function getViewerFxLength() {
   const e = modelViewer.effect;
   return Math.round((e.dur || VIEWER_MESSIAH_MOTIONS.find((x) => x.key === e.motion).dur) * VIEWER_FPS);
@@ -49277,7 +49524,7 @@ function getViewerFxLength() {
 const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, particles, frictionSparks, frictionClods, vaporTrails, floatingLabels, hitIndicators, obstacles, enemies];
 // 使い回しのエフェクトの部品（出ていないときは自分で隠れる）。隠す対象から外す
 function isViewerFxPart(o) {
-  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) ||
+  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
     frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);
@@ -50880,6 +51127,7 @@ const GAME_PARTS = [
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',
   'js/game/14d-melee-fx.js',
+  'js/game/14e-move-fx.js',
   'js/game/15-overlay2d.js',
   'js/game/15b-net-match.js',
   'js/game/15c-respawn-view.js',

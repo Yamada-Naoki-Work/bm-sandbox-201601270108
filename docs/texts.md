@@ -824,6 +824,11 @@
 | viewer.e_melee_hit_bl | ブレードの命中 | Blade hit |
 | viewer.e_melee_hit_pb | パイルバンカーの命中 | Pile bunker hit |
 | viewer.e_anchor_strike | アンカーの打ち込み | Anchor strike |
+| viewer.e_land_concrete | 着地の衝撃（コンクリート。弱→強） | Landing on concrete (weak, strong) |
+| viewer.e_land_asphalt | 着地の衝撃（アスファルト。弱→強） | Landing on asphalt (weak, strong) |
+| viewer.e_land_metal | 着地の衝撃（金属。弱→強） | Landing on metal (weak, strong) |
+| viewer.e_land_earth | 着地の衝撃（土。弱→強） | Landing on soil (weak, strong) |
+| viewer.e_land_water | 着地の衝撃（水面。弱→強） | Landing on water (weak, strong) |
 | viewer.e_crash | 障害物への激突 | Crash into an obstacle |
 | viewer.e_shield_hit | シールドの被弾 | Shield hit |
 | viewer.e_shield_break | シールド消失 | Shield down |

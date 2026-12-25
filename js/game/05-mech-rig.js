@@ -878,8 +878,10 @@ function applyStepLift(m, rig, dt) {
   }
   if (m.isGrounded && !st.wasGrounded && !m.isDestroyed) {
     const fall = -st.prevVy, lo = MECH_PARAMS.LAND_CROUCH_MIN_SPEED, hi = Math.max(lo + 0.1, MECH_PARAMS.LAND_CROUCH_FULL_SPEED);
+    spawnLandingImpact(m.pos.x, m.pos.y, m.pos.z, fall, m.isLocal);   // 着地の衝撃（14e-move-fx.js）
     if (fall > lo) kick = Math.max(kick, CROUCH_LAND_MIN + (1 - CROUCH_LAND_MIN) * THREE.MathUtils.clamp((fall - lo) / (hi - lo), 0, 1));
   }
+  updateMoveWind(m, dt);   // 高速移動の風圧（14e-move-fx.js）
   st.wasGrounded = Boolean(m.isGrounded);
   st.prevVy = m.vel.y;
   st.crouchTarget = Math.max(st.crouchTarget, kick);

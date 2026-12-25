@@ -78,11 +78,16 @@ const VIEWER_EFFECTS = [
 
   { key: 'SHIELD_GUARD', group: 'shield', dur: 2.4, size: 9, motion: 'STABLE_BURST', shield: 1, at: [[1.1, vfShieldHit(0.05)], [1.25, vfShieldHit(0.05)], [1.4, vfShieldHit(0.05)]] },
 
+  { key: 'LAND_CONCRETE', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'CONCRETE')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'CONCRETE')]] },
+  { key: 'LAND_ASPHALT', group: 'move', dur: 2.6, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'ASPHALT')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'ASPHALT')]] },
+  { key: 'LAND_METAL', group: 'move', dur: 2.2, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'METAL')], [1, () => spawnLandingImpact(0, 0, 0, 40, false, 'METAL')]] },
+  { key: 'LAND_EARTH', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'EARTH')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'EARTH')]] },
+  { key: 'LAND_WATER', group: 'move', dur: 2.8, size: 13, focus: [0, 1.6], own: true, at: [[0.05, () => spawnLandingImpact(0, 0, 0, 14, false, 'WATER')], [1.2, () => spawnLandingImpact(0, 0, 0, 40, false, 'WATER')]] },
   ...['FRONT_BOOST', 'RE_BOOST', 'SLIDE_R', 'SLIDE_L', 'CUTBACK', 'JUMP', 'BACK_BOOST', 'CHAIN_BACK', 'HARD_BRAKE', 'RETRO_BRAKE', 'STABLE_BURST', 'SLASH_R', 'SLASH_L', 'PILE_L', 'LANDING']
     .map((k) => ({ key: 'MOVE_' + k, group: 'move', motion: k, size: 7.4, slash: k.startsWith('SLASH'),
       at: k === 'LANDING' ? [[0, () => { viewerFx.m.vel.z = -14; }]] : undefined }))   // 真下への着地では摩擦の火花・土煙が出ないので、前へ進みながら降りる
 ];
-function viewerEffectLabel(e) { return e.group === 'move' ? viewerMotionLabel(e.motion) : tx(`viewer.e_${e.key.toLowerCase()}`); }
+function viewerEffectLabel(e) { return e.group === 'move' && !e.own ? viewerMotionLabel(e.motion) : tx(`viewer.e_${e.key.toLowerCase()}`); }
 function getViewerFxLength() {
   const e = modelViewer.effect;
   return Math.round((e.dur || VIEWER_MESSIAH_MOTIONS.find((x) => x.key === e.motion).dur) * VIEWER_FPS);
@@ -92,7 +97,7 @@ function getViewerFxLength() {
 const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, particles, frictionSparks, frictionClods, vaporTrails, floatingLabels, hitIndicators, obstacles, enemies];
 // 使い回しのエフェクトの部品（出ていないときは自分で隠れる）。隠す対象から外す
 function isViewerFxPart(o) {
-  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) ||
+  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
     frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);

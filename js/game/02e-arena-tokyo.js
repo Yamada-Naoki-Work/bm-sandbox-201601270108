@@ -175,6 +175,7 @@ class TokyoMesher {
 // ---------------------------------------------------------------- 当たり判定
 // 箱を1つ登録する。視線の判定（raycastWalls）には、描かない箱の網を使う
 //   opts.waist: 腰高の遮蔽物 / opts.passUnder: 頭上にあり、下をくぐれる
+let tokyoFxMat = 'CONCRETE';   // 箱の材質の既定（着地と風圧のエフェクト用。14e-move-fx.js の FX_GROUND）。川崎は METAL
 function addTokyoCollider(x0, x1, y0, y1, z0, z1, opts = {}) {
   const w = x1 - x0, h = y1 - y0, d = z1 - z0, x = (x0 + x1) / 2, z = (z0 + z1) / 2;
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial());
@@ -182,7 +183,7 @@ function addTokyoCollider(x0, x1, y0, y1, z0, z1, opts = {}) {
   mesh.visible = false;
   arenaGroup.add(mesh);
   mesh.updateMatrixWorld(true);
-  const obs = { mesh, x, z, w, h, d, baseY: y0, topY: y1, halfW: w / 2, halfD: d / 2, isWaistHigh: Boolean(opts.waist), passUnder: Boolean(opts.passUnder) };
+  const obs = { mesh, x, z, w, h, d, baseY: y0, topY: y1, halfW: w / 2, halfD: d / 2, isWaistHigh: Boolean(opts.waist), passUnder: Boolean(opts.passUnder), fx: opts.fx || tokyoFxMat };
   if (opts.passUnder) obs.hitMinY = y0;   // 弾が当たる下端（ふだんは地面の下 2m まで伸ばしている）
   mesh.userData.obstacle = obs;
   obstacles.push(obs);
@@ -408,7 +409,7 @@ function buildTokyoContainers(mats) {
     for (let k = 0; k < 3; k++) { const a = -1 + k * 2 / 3, b = a + 2 / 3, inner = TK_NB | (k > 0 ? (r ? TK_NX : TK_NZ) : 0) | (k < 2 ? (r ? TK_PX : TK_PZ) : 0); if (r) M.boxT(x + hx * a, x + hx * b, y, y + 2.6, z - hz, z + hz, reg, hex, null, inner); else M.boxT(x - hx, x + hx, y, y + 2.6, z + hz * a, z + hz * b, reg, hex, null, inner); }
     const mat = mats.B.clone();
     M.mesh(mat, false);
-    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, y, y + 2.6, z - hz, z + hz)], [mat]);
+    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, y, y + 2.6, z - hz, z + hz, { fx: 'METAL' })], [mat]);
   });
 }
 // ---------------------------------------------------------------- 地面の高さ（1m の格子）
@@ -678,7 +679,7 @@ function buildTokyoVehiclesAndProps(mats) {
     const mat = mats.paint.clone(), m = one.mesh(mat, false);
     m.position.set(x, 0, z); m.rotation.y = r ? Math.PI / 2 : 0;
     const hx = (r ? l : w) / 2, hz = (r ? w : l) / 2;
-    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, 0, h, z - hz, z + hz)], [mat]);
+    addTokyoOccluder([addTokyoCollider(x - hx, x + hx, 0, h, z - hz, z + hz, { fx: 'METAL' })], [mat]);
   });
   for (const kind of ['car', 'van']) {
     const M = new TokyoMesher();
@@ -768,7 +769,7 @@ function addTokyoBarrier(mats, x0, x1, z0, z1) {
   }
   const mat = mats.B.clone();
   M.mesh(mat, false);
-  addTokyoOccluder([addTokyoCollider(x0, x1, y, y + 1.8, z0, z1, { waist: true })], [mat]);
+  addTokyoOccluder([addTokyoCollider(x0, x1, y, y + 1.8, z0, z1, { waist: true, fx: 'CONCRETE' })], [mat]);
 }
 function buildTokyoBarriers(mats) {
   const add = (x0, x1, z0, z1) => addTokyoBarrier(mats, x0, x1, z0, z1);
@@ -878,6 +879,7 @@ function buildTokyoCityArena() {
   const cfg = BATTLE_AREAS.TOKYO_CITY;
   ARENA_HALF = cfg.halfSize;
   ARENA_CIRCLE = true;
+  tokyoFxMat = 'CONCRETE';
   tokyoFlatBase = false;
   clearAreaProps();
   getTokyoLots();   // 敷地と瓦礫の位置を先に決める
