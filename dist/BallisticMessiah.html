@@ -3742,7 +3742,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00457.20261226_02-11-58</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00458.20261226_02-17-41</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -3901,6 +3901,8 @@ const BM_TEXTS = {
     'btn.vibe_na': '📳 振動: 非対応',
     'btn.vibe_off': '📳 振動: OFF',
     'btn.vibe_on': '📳 振動: ON',
+    'btn.voice_fail': '🗣 ボイス: 読込失敗',
+    'btn.voice_load': '🗣 ボイス: 読込中',
     'btn.voice_off': '🗣 ボイス: OFF',
     'btn.voice_on': '🗣 ボイス: ON',
     'call.debug_ruby_human': '《A.C.T.O.R.》は、\n《積層型観測知性》の声を聞け。',
@@ -4885,6 +4887,8 @@ const BM_TEXTS = {
     'btn.vibe_na': '📳 Vibration: N/A',
     'btn.vibe_off': '📳 Vibration: OFF',
     'btn.vibe_on': '📳 Vibration: ON',
+    'btn.voice_fail': '🗣 VOICE: Failed',
+    'btn.voice_load': '🗣 VOICE: Loading',
     'btn.voice_off': '🗣 VOICE: OFF',
     'btn.voice_on': '🗣 VOICE: ON',
     'call.debug_ruby_human': 'All A.C.T.O.R.s,\nlisten to your I.D.O.L.',
@@ -5831,7 +5835,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -49599,7 +49603,7 @@ if (bgmToggleBtn) {
 //   - 声は assets/voice/ の1つの MP3 に全部の台詞を並べたもの。位置と長さは VOICE_CLIPS（tools/voice/pack.py が書き換える）
 //   - 数字や方向が入れ替わる台詞は、声の無いまま文字だけ。「背後から被弾」だけは、数字を省いた声を付ける
 //   - 次の通話が出たら、前の声は途中で止める。声のあいだは BGM を少し下げる
-//   - 「ボイス: ON/OFF」は SE・BGM とは別（端末に保存）。読み込めない環境では文字だけになる
+//   - 「ボイス: ON/OFF」は SE・BGM とは別（端末に保存）。読込中・読込失敗もボタンに出す。ON にすると1本だけ試しに鳴る
 // 主な定義: VOICE_CLIPS, voice, playVoice, stopVoice, updateVoice, getBgmBus, getSeBus
 // ============================================================================
 'use strict';
@@ -49640,20 +49644,30 @@ const VOICE_BGM_DUCK = 0.5;         // 声のあいだの BGM の大きさ
 const VOICE_SE_DUCK = 0.7;          // 声のあいだの効果音の大きさ
 const VOICE_TEXT_TAIL = 0.4;        // 声が終わってから文字が消えるまで（秒）
 const VOICE_RETRY_MS = 6000;
+const VOICE_STALL_MS = 20000;       // これだけ待っても読み込めなければ、読み直す
+const VOICE_SAMPLE_KEY = 'call.idol_kill_1';   // ボイスを ON にしたときの試し聴き
 
-const voice = { enabled: true, buffer: null, loading: false, retryAt: 0, src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null, se: null, seCtx: null };
+const voice = { enabled: true, buffer: null, loading: false, failed: false, loadId: 0, retryAt: 0, sample: false, label: '', src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null, se: null, seCtx: null };
 try { voice.enabled = localStorage.getItem(VOICE_STORE) !== 'off'; } catch (_) { /* 保存できない環境 */ }
 
+// 読み込みが途中で止まっても（電波の切れ目、スマホの復帰など）、VOICE_STALL_MS で見切りをつけて読み直す。遅れて届いた分も使う
 async function loadVoice(ac) {
+  const id = ++voice.loadId, again = voice.failed;
   voice.loading = true;
+  const giveUp = () => {
+    if (voice.loadId !== id || voice.buffer) return;
+    voice.loading = false; voice.failed = true; voice.retryAt = performance.now() + VOICE_RETRY_MS;
+  };
+  const timer = setTimeout(giveUp, VOICE_STALL_MS);
   try {
     const up = document.getElementById('bm-game-bundle') ? '../' : '';   // dist/ の単一HTML版
-    const res = await fetch(`${up}assets/voice/${VOICE_FILE}?v=${VOICE_REV}`);
+    const res = await fetch(`${up}assets/voice/${VOICE_FILE}?v=${VOICE_REV}`, again ? { cache: 'reload' } : undefined);   // 端末に残った壊れたファイルを使い続けない
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.arrayBuffer();
-    voice.buffer = await new Promise((ok, ng) => { const p = ac.decodeAudioData(data, ok, ng); if (p && p.then) p.then(ok, ng); });
-  } catch (_) { voice.retryAt = performance.now() + VOICE_RETRY_MS; }
-  voice.loading = false;
+    const buf = await new Promise((ok, ng) => { const p = ac.decodeAudioData(data, ok, ng); if (p && p.then) p.then(ok, ng); });
+    voice.buffer = buf; voice.failed = false; voice.loading = false;
+  } catch (_) { giveUp(); }
+  clearTimeout(timer);
 }
 
 // BGM の出口。声のあいだだけ下げる
@@ -49670,7 +49684,7 @@ function getSeBus(ac) {
 
 function stopVoice() {
   const { src, gain } = voice;
-  voice.src = null; voice.dur = 0; voice.key = '';
+  voice.src = null; voice.dur = 0; voice.key = ''; voice.sample = false;
   if (!src) return;
   const t = src.context.currentTime;
   gain.gain.cancelScheduledValues(t);
@@ -49697,9 +49711,10 @@ function playVoice(key, delay = 0) {
 
 // 画面の更新ごとに1回（stepFrame の先頭）
 function updateVoice() {
-  if (voice.src && (gameModeState.screen !== 'PLAYING' || modelViewer.open || hudEditor.open || document.hidden)) stopVoice();
+  if (voice.src && !voice.sample && (gameModeState.screen !== 'PLAYING' || modelViewer.open || hudEditor.open || document.hidden)) stopVoice();
   const ac = MechAudio.getContext();
   if (ac && voice.enabled && !voice.buffer && !voice.loading && performance.now() > voice.retryAt) loadVoice(ac);
+  syncVoiceLabel();
 }
 
 const voiceToggleBtn = document.getElementById('voiceToggleBtn');
@@ -49707,9 +49722,15 @@ function setVoiceEnabled(on) {
   voice.enabled = Boolean(on);
   if (!on) stopVoice();
   try { localStorage.setItem(VOICE_STORE, on ? 'on' : 'off'); } catch (_) { /* 保存できない環境 */ }
+  syncVoiceLabel();
+}
+function syncVoiceLabel() {
   if (!voiceToggleBtn) return;
-  voiceToggleBtn.textContent = on ? tx('btn.voice_on') : tx('btn.voice_off');
-  voiceToggleBtn.style.opacity = on ? '' : '0.55';
+  const label = !voice.enabled ? tx('btn.voice_off') : voice.buffer ? tx('btn.voice_on')
+    : voice.failed ? tx('btn.voice_fail') : voice.loading ? tx('btn.voice_load') : tx('btn.voice_on');
+  if (voice.label === label) return;
+  voice.label = label; voiceToggleBtn.textContent = label;
+  voiceToggleBtn.style.opacity = voice.enabled ? '' : '0.55';
 }
 if (voiceToggleBtn) {
   setVoiceEnabled(voice.enabled);
@@ -49718,6 +49739,10 @@ if (voiceToggleBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     setVoiceEnabled(!voice.enabled);
+    if (!voice.enabled) return;
+    voice.retryAt = 0;   // 失敗していたら、すぐ読み直す
+    playVoice(VOICE_SAMPLE_KEY);
+    voice.sample = Boolean(voice.src);
   });
 }
 

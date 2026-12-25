@@ -1,3 +1,7 @@
+Ver.1.02.00458.20261226_02-17-41
+- Voice: if loading the voice file stalls (weak signal, returning from the background), the game now gives up after 20 seconds and loads it again. Before, a stalled load was never retried and the voice stayed silent until the page was reloaded.
+- Voice button: also shows Loading / Failed. Turning it ON plays one short line so you can check that it works.
+
 Ver.1.02.00457.20261226_02-11-58
 - Locked-on enemy Messiahs now show the same shield and armor ring gauge as your own mech (percentages, hit flashing and low-armor warning included) instead of the two bars. Other enemies keep their bar.
 - HUD editor: new part "Enemy gauge".

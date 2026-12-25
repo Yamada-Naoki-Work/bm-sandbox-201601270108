@@ -6376,11 +6376,20 @@ const L = r.lock;
       log.length = 0; showComms('call.idol_boost_low_1', 2, { pct: 20 }, 'callname.idol'); out.textOnly = log.length === 0;
       setVoiceEnabled(false); showComms('call.idol_kill_1', 2, undefined, 'callname.idol'); out.off = [log.length, localStorage.getItem('bm.voice.v1'), voiceToggleBtn.textContent];
       setVoiceEnabled(true); showComms('call.idol_kill_1', 2, undefined, 'callname.idol'); gameModeState.screen = 'MENU'; updateVoice(); out.menu = log.map((x) => x[0]).join();
+      // 読み込みが返ってこないまま止まったとき: 見切りをつけて「読込失敗」を出し、読み直して鳴るようになる
+      const okFetch = window.fetch, okTimer = window.setTimeout, opts = []; let stall = null;
+      window.setTimeout = (f, ms, ...a) => (ms === VOICE_STALL_MS ? ((stall = f), 0) : okTimer(f, ms, ...a));
+      voice.buffer = null; voice.retryAt = 0; window.fetch = () => new Promise(() => {}); updateVoice(); const l1 = voiceToggleBtn.textContent;
+      stall(); updateVoice(); const l2 = voiceToggleBtn.textContent;
+      window.fetch = (u, o) => { opts.push(o && o.cache); return okFetch(u); }; voice.retryAt = 0; updateVoice(); await new Promise((ok) => okTimer(ok, 60)); updateVoice();
+      window.setTimeout = okTimer; out.stall = [l1, l2, voiceToggleBtn.textContent, Boolean(voice.buffer), opts.join()];
+      log.length = 0; voiceToggleBtn.click(); voiceToggleBtn.click(); updateVoice(); out.sample = [log.map((x) => x[0]).join(), voice.key];
       return out;
     }, mp3).catch((e) => ({ err: String(e) }));
     check('ボイス: 24本すべてに声が入り、間は無音で、割れていない', !r.err && r.n === 24 && r.bad.length === 0 && r.peak < 1, r);
     check('ボイス: 文字と同時に鳴り、言い終わるまで文字が残る。次の通話で止まり、そのあいだ BGM が下がる', !r.err && r.loaded && r.back[0] === 1 && /idol_back_/.test(r.back[1]) && r.back[2] && r.back[3] && r.back[4] < 1 && r.same === false && r.cut[0] === 'stop' && r.cut[1] && r.cut[2] === 1, r);
     check('ボイス: 数字の入る台詞は文字だけ。ON/OFF が保存され、メニューでは止まる。ページ例外なし', !r.err && r.textOnly && r.off[0] === 0 && r.off[1] === 'off' && /OFF/.test(r.off[2]) && r.menu === 'start,stop' && errors.length === 0, [r, errors]);
+    check('ボイス: 読み込みが止まっても読み直して鳴る。ボタンに読込中・読込失敗が出て、ON にすると試しに1本鳴る', !r.err && /読込中/.test(r.stall[0]) && /読込失敗/.test(r.stall[1]) && /ON/.test(r.stall[2]) && r.stall[3] && r.stall[4] === 'reload' && r.sample[0] === 'start' && r.sample[1] === 'call.idol_kill_1', r);
     await ctx.close();
   }
 

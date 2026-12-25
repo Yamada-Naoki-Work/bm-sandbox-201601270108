@@ -4,7 +4,7 @@
 //   - 声は assets/voice/ の1つの MP3 に全部の台詞を並べたもの。位置と長さは VOICE_CLIPS（tools/voice/pack.py が書き換える）
 //   - 数字や方向が入れ替わる台詞は、声の無いまま文字だけ。「背後から被弾」だけは、数字を省いた声を付ける
 //   - 次の通話が出たら、前の声は途中で止める。声のあいだは BGM を少し下げる
-//   - 「ボイス: ON/OFF」は SE・BGM とは別（端末に保存）。読み込めない環境では文字だけになる
+//   - 「ボイス: ON/OFF」は SE・BGM とは別（端末に保存）。読込中・読込失敗もボタンに出す。ON にすると1本だけ試しに鳴る
 // 主な定義: VOICE_CLIPS, voice, playVoice, stopVoice, updateVoice, getBgmBus, getSeBus
 // ============================================================================
 'use strict';
@@ -45,20 +45,30 @@ const VOICE_BGM_DUCK = 0.5;         // 声のあいだの BGM の大きさ
 const VOICE_SE_DUCK = 0.7;          // 声のあいだの効果音の大きさ
 const VOICE_TEXT_TAIL = 0.4;        // 声が終わってから文字が消えるまで（秒）
 const VOICE_RETRY_MS = 6000;
+const VOICE_STALL_MS = 20000;       // これだけ待っても読み込めなければ、読み直す
+const VOICE_SAMPLE_KEY = 'call.idol_kill_1';   // ボイスを ON にしたときの試し聴き
 
-const voice = { enabled: true, buffer: null, loading: false, retryAt: 0, src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null, se: null, seCtx: null };
+const voice = { enabled: true, buffer: null, loading: false, failed: false, loadId: 0, retryAt: 0, sample: false, label: '', src: null, gain: null, dur: 0, key: '', bus: null, busCtx: null, se: null, seCtx: null };
 try { voice.enabled = localStorage.getItem(VOICE_STORE) !== 'off'; } catch (_) { /* 保存できない環境 */ }
 
+// 読み込みが途中で止まっても（電波の切れ目、スマホの復帰など）、VOICE_STALL_MS で見切りをつけて読み直す。遅れて届いた分も使う
 async function loadVoice(ac) {
+  const id = ++voice.loadId, again = voice.failed;
   voice.loading = true;
+  const giveUp = () => {
+    if (voice.loadId !== id || voice.buffer) return;
+    voice.loading = false; voice.failed = true; voice.retryAt = performance.now() + VOICE_RETRY_MS;
+  };
+  const timer = setTimeout(giveUp, VOICE_STALL_MS);
   try {
     const up = document.getElementById('bm-game-bundle') ? '../' : '';   // dist/ の単一HTML版
-    const res = await fetch(`${up}assets/voice/${VOICE_FILE}?v=${VOICE_REV}`);
+    const res = await fetch(`${up}assets/voice/${VOICE_FILE}?v=${VOICE_REV}`, again ? { cache: 'reload' } : undefined);   // 端末に残った壊れたファイルを使い続けない
     if (!res.ok) throw new Error(String(res.status));
     const data = await res.arrayBuffer();
-    voice.buffer = await new Promise((ok, ng) => { const p = ac.decodeAudioData(data, ok, ng); if (p && p.then) p.then(ok, ng); });
-  } catch (_) { voice.retryAt = performance.now() + VOICE_RETRY_MS; }
-  voice.loading = false;
+    const buf = await new Promise((ok, ng) => { const p = ac.decodeAudioData(data, ok, ng); if (p && p.then) p.then(ok, ng); });
+    voice.buffer = buf; voice.failed = false; voice.loading = false;
+  } catch (_) { giveUp(); }
+  clearTimeout(timer);
 }
 
 // BGM の出口。声のあいだだけ下げる
@@ -75,7 +85,7 @@ function getSeBus(ac) {
 
 function stopVoice() {
   const { src, gain } = voice;
-  voice.src = null; voice.dur = 0; voice.key = '';
+  voice.src = null; voice.dur = 0; voice.key = ''; voice.sample = false;
   if (!src) return;
   const t = src.context.currentTime;
   gain.gain.cancelScheduledValues(t);
@@ -102,9 +112,10 @@ function playVoice(key, delay = 0) {
 
 // 画面の更新ごとに1回（stepFrame の先頭）
 function updateVoice() {
-  if (voice.src && (gameModeState.screen !== 'PLAYING' || modelViewer.open || hudEditor.open || document.hidden)) stopVoice();
+  if (voice.src && !voice.sample && (gameModeState.screen !== 'PLAYING' || modelViewer.open || hudEditor.open || document.hidden)) stopVoice();
   const ac = MechAudio.getContext();
   if (ac && voice.enabled && !voice.buffer && !voice.loading && performance.now() > voice.retryAt) loadVoice(ac);
+  syncVoiceLabel();
 }
 
 const voiceToggleBtn = document.getElementById('voiceToggleBtn');
@@ -112,9 +123,15 @@ function setVoiceEnabled(on) {
   voice.enabled = Boolean(on);
   if (!on) stopVoice();
   try { localStorage.setItem(VOICE_STORE, on ? 'on' : 'off'); } catch (_) { /* 保存できない環境 */ }
+  syncVoiceLabel();
+}
+function syncVoiceLabel() {
   if (!voiceToggleBtn) return;
-  voiceToggleBtn.textContent = on ? tx('btn.voice_on') : tx('btn.voice_off');
-  voiceToggleBtn.style.opacity = on ? '' : '0.55';
+  const label = !voice.enabled ? tx('btn.voice_off') : voice.buffer ? tx('btn.voice_on')
+    : voice.failed ? tx('btn.voice_fail') : voice.loading ? tx('btn.voice_load') : tx('btn.voice_on');
+  if (voice.label === label) return;
+  voice.label = label; voiceToggleBtn.textContent = label;
+  voiceToggleBtn.style.opacity = voice.enabled ? '' : '0.55';
 }
 if (voiceToggleBtn) {
   setVoiceEnabled(voice.enabled);
@@ -123,5 +140,9 @@ if (voiceToggleBtn) {
     MechAudio.unlock();
     MechAudio.playUiClick();
     setVoiceEnabled(!voice.enabled);
+    if (!voice.enabled) return;
+    voice.retryAt = 0;   // 失敗していたら、すぐ読み直す
+    playVoice(VOICE_SAMPLE_KEY);
+    voice.sample = Boolean(voice.src);
   });
 }
