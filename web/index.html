@@ -1,0 +1,26 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
+<link rel="stylesheet" href="bench.css"><title>Godot と Three.js の速さ比較</title></head><body><main>
+<h1>Godot と Three.js の速さ比較</h1>
+<p>同じ箱の場面を、箱を増やしながら測ります。片方を測ったら、1分ほど置いてからもう片方を測ってください（熱の影響を減らすため）。低電力モードはオフにします。</p>
+<div class="btns"><a class="b main" href="three.html">① Three.js 版を測る</a><a class="b main" href="godot.html">② Godot 版を測る</a></div>
+<h2>この端末の結果</h2><div id="out"></div>
+<div class="btns" style="margin-top:16px"><button class="main" id="cp" disabled>両方の結果をコピー</button></div>
+</main><script src="bench.js"></script><script>
+const show = () => {
+  const o = bmLoad(), a = o.three, b = o.godot, out = document.getElementById('out');
+  if (!a && !b) { out.innerHTML = '<p class="sub">まだ結果がありません。</p>'; return; }
+  let h = '';
+  for (const c of BM_CASES) {
+    const at = (r, n) => r && (r.cases[c.key] || []).find(x => x.n === n);
+    h += '<p style="margin:18px 0 4px"><b>' + c.label + '</b></p><table><tr><th>箱の数</th><th>Three.js</th><th>Godot</th></tr>';
+    for (const n of BM_STEPS) { const x = at(a, n), y = at(b, n); if (!x && !y) continue; const w = x && y && Math.abs(x.fps - y.fps) > 2 ? (x.fps > y.fps ? 1 : 2) : 0;
+      h += '<tr><td>' + n + '</td><td class="' + (w === 1 ? 'win' : '') + '">' + (x ? x.fps.toFixed(1) : '—') + '</td><td class="' + (w === 2 ? 'win' : '') + '">' + (y ? y.fps.toFixed(1) : '—') + '</td></tr>'; }
+    h += '</table>';
+  }
+  out.innerHTML = h + '<p class="sub">数字は平均 fps。20fps を下回った所で打ち切ります。</p>';
+  const cp = document.getElementById('cp'); cp.disabled = false; cp.onclick = () => bmCopy([a, b].filter(Boolean).map(bmText).join('\n'), cp);
+};
+show(); addEventListener('pageshow', show);
+</script></body></html>

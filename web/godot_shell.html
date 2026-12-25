@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="robots" content="noindex, nofollow, noarchive, noimageindex, noai, noimageai">
+<meta name="googlebot" content="noindex, nofollow, noarchive, noimageindex">
+<link rel="stylesheet" href="bench.css"><title>Godot 版の計測</title>$GODOT_HEAD_INCLUDE</head><body class="run"><canvas id="canvas"></canvas>
+<div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;white-space:pre-line">読み込み中…</div>
+<script src="bench.js"></script><script src="$GODOT_URL"></script>
+<script>
+let bmTake = null;
+window.bmGodot = {
+  engine: '', gpu: '',
+  report(f, s, r, d) { const p = bmTake || { frames: 0, script: 0, render: 0, draws: 0 }, n = p.frames + f; bmTake = { frames: n, script: (p.script * p.frames + s * f) / n, render: (p.render * p.frames + r * f) / n, draws: d }; },
+  ready() {
+    document.getElementById('boot').remove();
+    const g = window.bmGodot, c = document.getElementById('canvas');
+    bmStart({ key: 'godot', name: () => g.engine, gpu: () => g.gpu, size: () => c.width + 'x' + c.height, setCount: n => g.setCount(n), setShadow: b => g.setShadow(b), setMoving: b => g.setMoving(b), take() { const t = bmTake; bmTake = null; return t; } });
+  }
+};
+const fail = m => { const b = document.getElementById('boot'); if (b) b.textContent = 'Godot 版を起動できませんでした。\n' + m; };
+const missing = Engine.getMissingFeatures({ threads: $GODOT_THREADS_ENABLED });
+if (missing.length) fail(missing.join('\n'));
+else new Engine($GODOT_CONFIG).startGame({ onProgress(a, t) { const b = document.getElementById('boot'); if (b) b.textContent = '読み込み中… ' + (t ? Math.round(a / t * 100) + '%' : (a / 1048576).toFixed(1) + ' MB'); } }).catch(e => fail(e && e.message || String(e)));
+</script></body></html>
