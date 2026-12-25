@@ -1,3 +1,6 @@
+Ver.1.02.00416.20261225_10-59-40
+- Weapon swap menu: shows only the weapons attached to the mech, up to six (upper arm, lower arm and shoulder on each side). Spare weapons that are not in a slot (left pile bunker, right blade) no longer appear outside test mode loadouts.
+
 Ver.1.02.00415.20261225_10-58-03
 - Calmer lock-on camera in melee: turn speed is capped (MELEE_CAM_TURN / MELEE_CAM_PITCH) while slashing and when the target is within 7 m, so passing or dodging no longer whips the view.
 - Combo starts no longer snap the player view. Smoke 129 added; smoke 85 runs without drawing.

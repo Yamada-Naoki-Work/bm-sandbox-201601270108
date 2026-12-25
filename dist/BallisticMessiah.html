@@ -3725,7 +3725,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00415.20261225_10-58-03</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00416.20261225_10-59-40</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -29423,32 +29423,22 @@ rangeVisGroup.add(rightInnerPulse.line);
 // ============================================================================
 // 04-weapon-radial.js
 // 武器換装メニュー（SWAP を押しているあいだ）の選択と、武器別射程表示の再構築。見た目は 15g-swap-menu.js
-// 主な定義: RADIAL_CLOCK_SPECS, getRadialSpecs, isRadialSpecEquipped, radialState, RADIAL_LONG_TAP_MS, getRadialSlotWeapons, getRadialRadius, moveRadialCursor, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
+// 主な定義: RADIAL_HOURS, getRadialSpecs, isRadialSpecEquipped, radialState, RADIAL_LONG_TAP_MS, getRadialSlotWeapons, getRadialRadius, moveRadialCursor, updateRadialSelectionFromPointer, setRadialMenuOpen, applyEquippedWeaponForArm, cancelRadialSwapSession, rebuildWeaponRangeVisuals
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
-// ラジアル換装の配置定義（7〜10＝左の上から4つ、2〜5＝右の上から4つ）。キーは枠の番号。angleDeg は機体の中心から見た向き（0 が真上）
-// 並びは、左右とも上から 腕の上面・腕の下面・肩（取り付け位置は docs/weapons.md の mount。下面は、左が余剰の PB、右が余剰の BL を含めて2つ）
-const RADIAL_CLOCK_SPECS = {
-  10: { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'AR',   angleDeg: -48 },
-  9:  { arm: 'LEFT',  role: 'EQUIPPED',    weapon: 'BL',   angleDeg: -76 },
-  8:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'PB',   angleDeg: -104 },
-  7:  { arm: 'LEFT',  role: 'SELECTABLE',  weapon: 'GR',   angleDeg: -132 },
-  2:  { arm: 'RIGHT', role: 'EQUIPPED',    weapon: 'AR',   angleDeg: 48 },
-  3:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'SG',   angleDeg: 76 },
-  4:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'BL',   angleDeg: 104 },
-  5:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 132 }
-};
-
-// 持ち込んだ武装があるときは、付けたスロットだけを 上面・下面・背中 の順に並べる（空きは出さない）。無ければ上の表のまま
-const RADIAL_CARRY_HOURS = { LEFT: [[10, -56], [9, -90], [8, -124]], RIGHT: [[2, 56], [3, 90], [4, 124]] };
+// 装備の枠は、左右とも上から 腕の上面・腕の下面・肩 の3つ（合わせて最大6つ）。[枠の番号, 機体の中心から見た向き（0 が真上）]
+// メニューに出すのは、機体に付いて見えている武器だけ（05i の isWeaponShown と同じ決まり）:
+//  - 持ち込んだ武装があるとき（playerCarry）は、付けたスロット。空きは出さない
+//  - 無いときは、取り付け位置（docs/weapons.md の mount）ごとに1つ。使っている武器、無ければ ARM_WEAPON_POOLS の並びで先のもの
+const RADIAL_HOURS = { LEFT: [[10, -56], [9, -90], [8, -124]], RIGHT: [[2, 56], [3, 90], [4, 124]] };
 function getRadialSpecs() {
-  if (!playerCarry) return RADIAL_CLOCK_SPECS;
   const out = {};
-  for (const arm in RADIAL_CARRY_HOURS) RADIAL_CARRY_HOURS[arm].forEach(([hour, angleDeg], i) => {
-    const slot = WEAPON_SLOTS[i], weapon = playerCarry.loadout[arm][slot];
-    if (WEAPONS[weapon]) out[hour] = { arm, role: 'SELECTABLE', weapon, slot, angleDeg };
+  for (const arm in RADIAL_HOURS) RADIAL_HOURS[arm].forEach(([hour, angleDeg], i) => {
+    const mount = WEAPON_SLOTS[i], same = (k) => WEAPONS[k] && WEAPONS[k].mount === mount;
+    const weapon = playerCarry ? playerCarry.loadout[arm][mount] : same(equippedArms[arm]) ? equippedArms[arm] : ARM_WEAPON_POOLS[arm].find(same);
+    if (WEAPONS[weapon]) out[hour] = { arm, weapon, angleDeg, ...(playerCarry && { slot: mount }) };
   });
   return out;
 }
@@ -29505,7 +29495,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
   if (Math.hypot(dx, dy) >= 12) {
     const cursorAngle = Math.atan2(dy, dx);
     let bestScore = Infinity;
-    for (const hour of [10, 9, 8, 7, 2, 3, 4, 5]) {
+    for (const hour of [10, 9, 8, 2, 3, 4]) {
       const spec = specs[hour];
       if (!spec) continue;
       const rad = ((spec.angleDeg - 90) * Math.PI) / 180;

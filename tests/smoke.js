@@ -1784,7 +1784,7 @@ async function openPage(browser, opts = {}) {
       out.vis = vis(); out.back = Object.values(B().back).map((W) => W.gimbal.visible); out.on = [getFrameGun(B(), 'l', mech).mount, getFrameGun(B(), 'r', mech).mount]; out.labels = getMountedWeapons().map((w) => (w.active ? '*' : '') + w.key).join();
       mech.lock.right.reloadTimer = 5; applyEquippedWeaponForArm('RIGHT', 'AR', 'upper'); applyEquippedWeaponForArm('LEFT', 'GR'); applyEquippedWeaponForArm('LEFT', 'PB'); __step(2);
       out.swap = [getFrameGun(B(), 'r', mech).mount, equippedArms.LEFT, equippedArms.RIGHT, mech.lock.right.reloadTimer > 4]; setRadialMenuOpen(true); out.cur2 = cur(); setRadialMenuOpen(false);
-      openHudEditor(); out.edit = playerCarry === null && nodes() === 8; closeHudEditor(); out.edited = nodes() === 4 && vis() === out.vis;
+      openHudEditor(); out.edit = playerCarry === null && nodes() === 6; closeHudEditor(); out.edited = nodes() === 4 && vis() === out.vis;
       const e = enemies.find((q) => q.mech); __step(3); out.foe = Object.values(e.rig.frame.guns.l).filter((g) => g.mesh.visible).length;
       openMainMenu(); out.left = playerCarry === null && mech.carry === null; startMode('MODE_120'); __step(5); out.after = [nodes(), Object.values(B().back).every((W) => W.gimbal.visible), Object.values(B().guns.l).filter((g) => g.alt && g.mesh.visible).length]; openMainMenu();
       const D = TEST_LOADOUT_PRESETS.DEFAULT; out.old = [readTestArm('LEFT', 'PB', D.LEFT), readTestArm('RIGHT', 'NONE', D.RIGHT), readTestArm('LEFT', { upper: 'GR', lower: 'BL', shoulder: 'NONE', start: 'lower' }, D.LEFT)].map((a) => Object.values(a).join());
@@ -1793,7 +1793,7 @@ async function openPage(browser, opts = {}) {
     });
     check('武装のスロット: 腕の枠には腕の武器、背中の枠には背中の武器だけ。同じ武器を2つ付けると、どちらの面にも出る', sl.pickArm === 'BL,AR,PB,NONE' && sl.pickBack === 'GR,NONE' && sl.vis === 'BL:lower+BL:upper|AR:lower+AR:upper' && sl.back.join() === 'false,false' && sl.on.join() === 'lower,lower' && sl.labels.split('*').length === 3, sl);
     check('武装のスロット: SWAP のメニューは持ち込んだ武器だけ。同じ武器どうしも持ち替えられ、持っていない武器には替えられない', sl.menu.join('/') === '4/AR,AR,BL,BL/3,9' && sl.swap.join() === 'upper,BL,AR,true' && sl.cur2 === '2,9', sl);
-    check('武装のスロット: ほかのモード・HUDエディタでは全部の武器に戻る。以前の保存も読む。1VS1 のボタンは無い', sl.edit && sl.edited && sl.left && sl.after.join() === '8,true,0' && sl.foe === 2 && sl.old.join('/') === 'AR,PB,GR,lower/NONE,NONE,NONE,/AR,BL,GR,lower' && sl.duel, sl);
+    check('武装のスロット: ほかのモード・HUDエディタではふだんの6つに戻る。以前の保存も読む。1VS1 のボタンは無い', sl.edit && sl.edited && sl.left && sl.after.join() === '6,true,0' && sl.foe === 2 && sl.old.join('/') === 'AR,PB,GR,lower/NONE,NONE,NONE,/AR,BL,GR,lower' && sl.duel, sl);
     check('テストモードの設定: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
@@ -5027,7 +5027,7 @@ const L = r.lock;
       };
       let e = setup(7.4); const B = playerRig.frame, g = B.guns.l.PB, hp0 = e.hp, sh0 = e.mech.shield, v = new THREE.Vector3(); mechSound.log = [];
       out.model = [g.mesh.visible, B.guns.l.AR.mesh.visible, playerRig.leftBladeMesh.visible];
-      const slot = Object.values(RADIAL_CLOCK_SPECS).find((q) => q.weapon === 'PB'); out.slot = slot && slot.arm;
+      const slot = Object.values(getRadialSpecs()).find((q) => q.weapon === 'PB'); out.slot = slot && slot.arm;
       out.ready = getReadyMeleeArm(mech); const t0 = simTick; queueMechCommand(mech, { type: 'TAP' });
       let hitAt = null, outAt = null, low = 9, back = null, facing = 1;
       for (let i = 0; i < 90; i++) { window.__step(1); const t = (simTick - t0) * SIM_DT, z = -g.mesh.userData.pile.position.z;
@@ -5085,7 +5085,7 @@ const L = r.lock;
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {
       const out = {}, MO = ['upper', 'lower', 'shoulder'];
-      for (const arm of ['LEFT', 'RIGHT']) { const q = Object.values(RADIAL_CLOCK_SPECS).filter((s) => s.arm === arm).sort((a, b) => (arm === 'LEFT' ? b.angleDeg - a.angleDeg : a.angleDeg - b.angleDeg)); out['order' + arm] = q.map((s) => WEAPONS[s.weapon].mount).join(); out['menu' + arm] = q.map((s) => s.weapon).join(); }
+      for (const arm of ['LEFT', 'RIGHT']) { const q = Object.values(getRadialSpecs()).filter((s) => s.arm === arm).sort((a, b) => (arm === 'LEFT' ? b.angleDeg - a.angleDeg : a.angleDeg - b.angleDeg)); out['order' + arm] = q.map((s) => WEAPONS[s.weapon].mount).join(); out['menu' + arm] = q.map((s) => s.weapon).join(); }
       startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'RIVAL_ONLY'); startMode('TEST', { seed: 5 }); window.__step(20); enemyAttackEnabled = false; autoFire = false;
       const B = playerRig.frame, e = enemies.find((q) => q.mech), v = new THREE.Vector3();
       e.netControlled = true; mech.pos.set(60, 0, 40); mech.vel.set(0, 0, 0); mech.yaw = 0; e.pos.set(60, 0, -20); e.mech.vel.set(0, 0, 0); e.hp = 1e6; resetLockState(e);
@@ -5100,7 +5100,7 @@ const L = r.lock;
       mech.equippedArms.LEFT = 'NONE'; window.__step(10); out.none = ['l', 'r'].map((s) => (s === 'l' ? Object.values(B.guns.l).filter((g) => g.mesh.visible).map((g) => g.key).join('+') : vis().split('|')[1])).join('|');
       return out;
     }).catch((x) => ({ err: String(x) }));
-    check('スロット: メニューは左右とも上から 腕の上面・腕の下面・肩', !r.err && r.orderLEFT === 'upper,lower,lower,shoulder' && r.orderRIGHT === 'upper,lower,lower,shoulder' && r.menuLEFT === 'AR,BL,PB,GR' && r.menuRIGHT === 'AR,SG,BL,ATR', r);
+    check('スロット: メニューは左右とも上から 腕の上面・腕の下面・肩 の3つずつ。付いていない武器は出さない', !r.err && r.orderLEFT === 'upper,lower,shoulder' && r.orderRIGHT === 'upper,lower,shoulder' && r.menuLEFT === 'AR,BL,GR' && r.menuRIGHT === 'AR,SG,ATR', r);
     check('スロット: 使っていない武器も付いたまま見える。余剰の PB は使うときだけ、BL と入れ替わりで出る', !r.err && r.ar === 'AR+BL+GR|AR+SG+ATR' && r.low === r.ar && r.sh === r.ar && r.pb === 'AR+PB+GR|AR+SG+ATR' && r.fake.every(Boolean) && r.above.every(Boolean) && r.rival, r);
     check('スロット: 肩の武器は、ふだんは畳んで背負い、選ぶと構えて撃つ。腕は銃を付けたまま下ろさず保つ。「なし」の側は腕に何も付かない', !r.err && r.stow.join() === '0,0' && r.ready.join() === '1,1' && r.none === '|AR+SG+ATR' && r.arms.every((x) => x < 0.5) && r.hit > 0, r);
     check('スロット: ページ例外なし', errors.length === 0, errors);
@@ -5222,17 +5222,17 @@ const L = r.lock;
       out.keys = keys(); out.center = seen; out.moved = gap() > 40;
       out.inside = B.every((b) => b.x >= 0 && b.x + b.w <= w && b.y >= 0 && b.y + b.h <= h); out.apart = B.every((a, i) => B.every((b, j) => j <= i || a.x >= b.x + b.w || b.x >= a.x + a.w || a.y >= b.y + b.h - 2 || b.y >= a.y + a.h - 2));
       out.alpha = B.filter((b) => b.alpha === 0.8).length; out.own = weaponLabels.boxes.length; out.clean = [camera.projectionMatrix.toArray().join() === proj, [mech.yaw, mech.pitch].join() === aim];
-      press('pointermove', 235, 680); window.__step(3); out.pick = [radialState.highlightedArm, radialState.highlightedWeapon]; press('pointermove', 245, 705); window.__step(3); out.pick2 = radialState.highlightedWeapon;
-      press('pointerup', 245, 705); window.__step(30); out.done = [equippedArms.RIGHT, B.length, isSwapMenuShown(), document.body.classList.contains('swap-open'), weaponLabels.boxes.length];
+      press('pointermove', 245, 700); window.__step(3); out.pick = [radialState.highlightedArm, radialState.highlightedWeapon]; press('pointermove', 235, 735); window.__step(3); out.pick2 = radialState.highlightedWeapon;
+      press('pointerup', 235, 735); window.__step(30); out.done = [equippedArms.RIGHT, B.length, isSwapMenuShown(), document.body.classList.contains('swap-open'), weaponLabels.boxes.length];
       press('pointerdown', 195, 700); window.__step(15); press('pointermove', 150, 700 - 12); window.__step(2); out.usedPick = radialState.highlightedWeapon; press('pointerup', 150, 688); window.__step(20); out.keep = equippedArms.LEFT;
       destroyPlayerMech(); window.__step(250); setRadialMenuOpen(true, 195, 700); window.__step(20); out.dead = [B.length, swapView.on, camera.projectionMatrix.toArray().join() === proj]; cancelRadialSwapSession();
       return out;
     }).catch((x) => ({ err: String(x) }));
-    const ALL = 'LAR,LBL,LGR,LPB,RAR,RATR,RBL,RSG';
-    check('換装メニュー: 押すと、出ていた武器名がその場所から滑り、全部の武器の名前が機体のまわりに重ならず並ぶ', !r.err && r.first[0] && r.first[1] === ALL && r.keys === ALL && r.moved && r.inside && r.apart && r.alpha === 6 && r.own === 0, r);
+    const ALL = 'LAR,LBL,LGR,RAR,RATR,RSG';
+    check('換装メニュー: 押すと、出ていた武器名がその場所から滑り、全部の武器の名前が機体のまわりに重ならず並ぶ', !r.err && r.first[0] && r.first[1] === ALL && r.keys === ALL && r.moved && r.inside && r.apart && r.alpha === 4 && r.own === 0, r);
     check('換装メニュー: 機体は画面の中央へ寄る。描画のあいだだけで、カメラと照準は変わらない', !r.err && Math.abs(r.center[0] - 0.5) < 0.01 && Math.abs(r.center[1] - 0.5) < 0.01 && r.clean.every(Boolean), r);
-    check('換装メニュー: 指の向きで選び、離すと持ち替えて元に戻る。使っている武器は選べない', !r.err && r.pick[0] === 'RIGHT' && r.pick[1] === 'SG' && r.pick2 === 'BL' && r.done.join() === 'BL,0,false,false,2' && r.usedPick === null && r.keep === 'BL', r);
-    check('換装メニュー: 撃破中も名前だけ出て選べる。ページ例外なし', !r.err && r.dead.join() === '8,false,true' && errors.length === 0, { r, errors });
+    check('換装メニュー: 指の向きで選び、離すと持ち替えて元に戻る。使っている武器は選べない', !r.err && r.pick[0] === 'RIGHT' && r.pick[1] === 'SG' && r.pick2 === 'ATR' && r.done.join() === 'ATR,0,false,false,2' && r.usedPick === null && r.keep === 'BL', r);
+    check('換装メニュー: 撃破中も名前だけ出て選べる。ページ例外なし', !r.err && r.dead.join() === '6,false,true' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 
