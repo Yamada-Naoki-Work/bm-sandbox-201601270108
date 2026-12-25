@@ -596,7 +596,7 @@ function buildKawasakiArena() {
 
   const mats = createTokyoMaterials(), lamps = [], flames = [];   // 02f-tokyo-look.js（模様・材質は東京と共通）
   // 水面: 暗く、空がよく映る
-  mats.water = new THREE.MeshStandardMaterial({ color: 0x16232a, roughness: 0.12, metalness: 0.75, envMap: mats.road.envMap, envMapIntensity: 1.0, transparent: true, opacity: 0.86, depthWrite: false });
+  mats.water = new THREE.MeshStandardMaterial({ color: 0x16232a, roughness: 0.12, metalness: 0.75, envMap: mats.paint.envMap, envMapIntensity: 1.0, transparent: true, opacity: 0.86, depthWrite: false });
 
   buildKawasakiGround(mats);
   buildTokyoRubble(mats, KAWA_RUBBLE);

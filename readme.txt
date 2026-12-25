@@ -1,3 +1,7 @@
+Ver.1.02.00434.20261225_12-50-11
+- Lighter map rendering: buildings, roads and ground no longer compute lighting per pixel. Sun/sky light is computed per vertex, surface relief and metal tint are painted into the textures once, and window reflections and the rooms behind windows are read from pre-drawn images.
+- Same camera, "Map detail: High": about 40-45% less draw time in our software renderer (not measured on phones yet). Glints on rough walls and wet-looking bumps are weaker than before.
+
 Ver.1.02.00433.20261225_12-46-46
 - The names of the two weapons in use no longer dodge the reticle or the mech gauge. They always stay at the same height next to your mech, for both hands and both orientations.
 

@@ -4588,17 +4588,17 @@ const L = r.lock;
     const look = await page.evaluate(() => {
       switchBattleArea('TOKYO_CITY'); startMode('TEST', { seed: 3 }); __step(3);
       const walls = () => { const out = []; arenaGroup.traverse((o) => { if (o.material && o.material.emissiveMap && o.material.vertexColors && o.geometry.attributes.position.count > 300) out.push(o.material); }); return out; };
-      const stat = () => { const w = walls(), rich = w.filter((m) => m.normalMap && m.roughnessMap && m.envMap).length; let tris = 0; arenaGroup.traverse((o) => { if (o.geometry && o.geometry.index) tris += o.geometry.index.count / 3 * (o.count || 1); }); return { n: w.length, rich, tris, obst: obstacles.length, occ: occluders.length, props: areaProps.list.length }; };
+      const stat = () => { const w = walls(), rich = w.filter((m) => m.userData.tkLight === 'wall' && m.map.isDataTexture).length; let tris = 0; arenaGroup.traverse((o) => { if (o.geometry && o.geometry.index) tris += o.geometry.index.count / 3 * (o.count || 1); }); return { n: w.length, rich, tris, obst: obstacles.length, occ: occluders.length, props: areaProps.list.length }; };
       const o = { text: /fillText|strokeText/.test(String(createTokyoAtlasSet)), hiDefault: tokyoLookHigh, hi: stat() };
-      setCityWeather('DAY'); const env0 = tokyoLook.env; o.glowDay = tokyoLook.glowMeshes.some((m) => m.visible);
-      setCityWeather('NIGHT'); o.envSwap = tokyoLook.env !== env0 && walls().some((m) => m.envMap === tokyoLook.env.texture); o.glowNight = tokyoLook.glowMeshes.length > 0 && tokyoLook.glowMeshes.every((m) => m.visible);
+      setCityWeather('DAY'); const env0 = tokyoLook.env, refl0 = tokyoLight.refl.value, amb0 = tokyoLight.ambWall.value.r; o.glowDay = tokyoLook.glowMeshes.some((m) => m.visible);
+      setCityWeather('NIGHT'); o.envSwap = tokyoLook.env !== env0 && tokyoLight.refl.value !== refl0 && tokyoLight.ambWall.value.r < amb0 * 0.6; o.std = 0; arenaGroup.traverse((m) => { if (m.isMesh && m.material.isMeshStandardMaterial && m.material.map) o.std++; }); o.glowNight = tokyoLook.glowMeshes.length > 0 && tokyoLook.glowMeshes.every((m) => m.visible);
       document.getElementById('tokyoLookBtn').click(); __step(3);
       o.low = stat(); o.lowOn = tokyoLookHigh === false && tokyoLook.env === null; o.btnLow = document.getElementById('tokyoLookBtn').textContent; o.saved = localStorage.getItem('bm.envDetail.v1');
       document.getElementById('tokyoLookBtn').click(); __step(3);
       o.back = stat(); o.btnHigh = document.getElementById('tokyoLookBtn').textContent;
       return o;
     });
-    check('東京: 看板に文字が無い。質感「高」は外壁の大半に凹凸・つや・映り込みが付き、天候で映り込みと街灯の光が替わる', !look.text && look.hiDefault && look.hi.n > 150 && look.hi.rich > look.hi.n * 0.9 && look.envSwap && !look.glowDay && look.glowNight, look);
+    check('東京: 看板に文字が無い。質感「高」は外壁の大半に陰影と金属の色を描き込んだ模様が付き、画素ごとに光を計算する材質は模様つきの所に残っていない。天候で映り込みと街灯の光が替わる', !look.text && look.hiDefault && look.hi.n > 150 && look.hi.rich > look.hi.n * 0.9 && look.envSwap && look.std === 0 && !look.glowDay && look.glowNight, look);
     check('東京: 質感「低」は凹凸・映り込みなしで、形・当たり判定・小物の数は「高」と同じ。ボタンで切り替わり保存される', look.lowOn && look.low.rich === 0 && look.low.n === look.hi.n && look.low.tris === look.hi.tris && look.low.obst === look.hi.obst && look.low.occ === look.hi.occ && look.low.props === look.hi.props && look.saved === 'low' && look.btnLow !== look.btnHigh && look.back.rich === look.hi.rich, look);
     // マップの三角形の上限 15万（2026-12-24 ユーザー決定）: 画面の描画と影の描画の合計。機体・敵・エフェクトは除く（マップを隠した回との差）
     const tri = await page.evaluate(() => {
@@ -4622,7 +4622,7 @@ const L = r.lock;
       o.roof = tokyoBakedShadowAt((L.x0 + L.x1) / 2, L.floors * 3 + 0.02, (L.z0 + L.z1) / 2);                   // 自分の屋上は自分の影に入らない
       const road = []; for (let z = -230; z <= 230; z += 4) road.push(tokyoBakedShadowAt(0, 0, z));
       o.road = [Math.min(...road), Math.max(...road), road.filter((v) => v < 0.1).length / road.length];
-      let cast = 0, patched = 0, plain = 0; arenaGroup.traverse((m) => { if (!m.isMesh || !m.visible) return; if (m.castShadow) cast++; if (m.material.isMeshStandardMaterial) (m.material.userData.tkBake ? patched++ : m.material.userData.noBake ? 0 : plain++); });
+      let cast = 0, patched = 0, plain = 0; arenaGroup.traverse((m) => { if (!m.isMesh || !m.visible) return; if (m.castShadow) cast++; if (isTokyoLitMaterial(m.material)) (m.material.userData.tkBake ? patched++ : m.material.userData.noBake ? 0 : plain++); });
       o.cast = cast; o.patched = patched; o.plain = plain;
       let unit = 0; for (const c of scene.children) if (c !== arenaGroup) c.traverse((m) => { if (m.isMesh && m.material && m.material.userData && m.material.userData.tkBake) unit++; });
       o.unit = unit;
@@ -4630,8 +4630,8 @@ const L = r.lock;
       o.range = [dirLight.shadow.camera.right, dirLight.shadow.camera.bottom];
       // 隅の暗がり: ビルの壁ぎわは濃く、大通りの真ん中は薄い。窓の奥の部屋: 外壁の材質に計算が入り、シェーダーが全部動く
       o.ao = [tokyoBakedAoAt(L.x1 + 0.8, (L.z0 + L.z1) / 2), tokyoBakedAoAt(0, -70)];
-      let rooms = 0, walls = 0; arenaGroup.traverse((m) => { if (m.isMesh && m.material.emissiveMap && m.material.normalMap) { walls++; if (m.material.defines && m.material.defines.TK_ROOMS) rooms++; } });
-      o.rooms = [rooms, walls]; o.shaderOk = renderer.info.programs.every((q) => !q.diagnostics || q.diagnostics.runnable); o.roomTypes = ['事務所', '店', '住居', '荒れた部屋'].every((w) => TOKYO_ROOM_GLSL.includes(w)); o.strips = 0; arenaGroup.traverse((m) => { if (m.isMesh && m.material.isMeshBasicMaterial && m.material.map && m.material.color.getHex() === 0) o.strips++; });
+      let rooms = 0, walls = 0; arenaGroup.traverse((m) => { if (m.isMesh && m.material.emissiveMap && m.material.userData.tkLight === 'wall') { walls++; if (m.material.userData.tkBake) rooms++; } });
+      o.rooms = [rooms, walls]; o.shaderOk = renderer.info.programs.every((q) => !q.diagnostics || q.diagnostics.runnable); o.roomTypes = ['事務所', '店', '住居', '荒れた部屋'].every((w, i) => TOKYO_ROOM_TYPES[i] === w) && tokyoLight.rooms.value.image.width === 256; o.strips = 0; arenaGroup.traverse((m) => { if (m.isMesh && m.material.isMeshBasicMaterial && m.material.map && m.material.color.getHex() === 0) o.strips++; });
       setCityWeather('DAY'); const day = tokyoLook.room.value; setCityWeather('NIGHT'); o.roomLight = [day, tokyoLook.room.value]; setCityWeather('DAY');
       switchBattleArea('TEST_ARENA'); startMode('TEST', { seed: 3 }); __step(5); renderer.render(scene, camera);
       o.rangeBack = dirLight.shadow.camera.right;
@@ -4640,7 +4640,7 @@ const L = r.lock;
     });
     check('東京: 建物の影は焼き込み。高層ビルの陰は日かげ・光の側と屋上は日なた、大通りは日なたと日かげが混じる。毎フレームの影を落とすのは車・街灯・並木だけ', bake.light && bake.behind > 0.8 && bake.front < 0.05 && bake.roof < 0.05 && bake.road[0] < 0.05 && bake.road[1] > 0.8 && bake.road[2] > 0.3 && bake.cast > 0 && bake.cast <= 4, bake);
     check('東京: ステージの材質と機体の材質が焼き込みの影を受ける。ほかのエリアへ移ると影の絵は外れる', bake.patched > 200 && bake.plain === 0 && bake.unit > 0 && bake.tex >= 1024 && bake.cleared, bake);
-    check('東京: 隅の暗がりは壁ぎわが濃く大通りの真ん中が薄い。窓の奥の部屋（4種類）の計算が外壁の全部に入り、昼は明るく夜は暗い。シェーダーは全部動く', bake.ao[0] > 0.3 && bake.ao[1] < 0.1 && bake.rooms[0] > 150 && bake.rooms[0] === bake.rooms[1] && bake.shaderOk && bake.roomTypes && bake.strips === 0 && bake.roomLight[0] > 0.2 && bake.roomLight[1] < 0.1, bake);
+    check('東京: 隅の暗がりは壁ぎわが濃く大通りの真ん中が薄い。窓の奥の部屋（4種類の絵）が外壁の全部に入り、昼は明るく夜は暗い。シェーダーは全部動く', bake.ao[0] > 0.3 && bake.ao[1] < 0.1 && bake.rooms[0] > 150 && bake.rooms[0] === bake.rooms[1] && bake.shaderOk && bake.roomTypes && bake.strips === 0 && bake.roomLight[0] > 0.2 && bake.roomLight[1] < 0.1, bake);
     check('東京: 毎フレームの影の範囲は機体のまわり 50m。ほかのエリアへ移ると 95m に戻る', bake.range[0] === 50 && bake.range[1] === -50 && bake.rangeBack === 95, bake);
     check('マップの三角形（画面＋影の描画。機体などは除く）が、東京・市街地とも上限の 15万を超えない', tri.tokyo > 20000 && tri.tokyo < 150000 && tri.city > 20000 && tri.city < 150000, tri);
     check('東京: ページ例外なし', errors.length === 0, errors);
