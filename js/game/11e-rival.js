@@ -7,13 +7,13 @@
 //   ・武装は自機の初期装備と同じ（左: BL ブレード、右: AR アサルトライフル）。照準合わせ・リロード・射程も自機と同じ処理（updateArmWeapon）
 //   ・HP・被弾コリジョン・再出撃までの時間も自機と同じ
 //   ・敵の一覧（enemies）には「敵ユニット」として入る。位置・速度は機体の状態をそのまま見せる（e.mech）
-//   呼び出し方: トップメニューの 1VS1（ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
+//   呼び出し方: テストモードの「ライバル機のみ」・対人VS（DUEL。ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
 // 主な定義: rivalSummoned, testRivalOnly, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
 // ============================================================================
 'use strict';
 
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
-let testLoadout = null;     // テストモードで選んだ武装 { own: 始める前の自機の武装, rival: { LEFT, RIGHT } }（16-app-ui.js の startTestBattle）
+let testLoadout = null;     // テストモードで選んだ武装 { own: 始める前の自機の武装, rival: { LEFT, RIGHT }, rivalCarry: 持ち込む武装 }（16-app-ui.js の startTestBattle）
 function getRivalLoadout() { return testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rival : RIVAL_LOADOUT; }
 let netRivalFrame = null;   // 対人VS の相手が選んでいる機体（15b-net-match.js が入れる）。null なら自機と同じ機体
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
@@ -47,7 +47,7 @@ function createRivalUnit() {
     id: 100,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
-    equippedArms: { ...getRivalLoadout() },
+    equippedArms: { ...getRivalLoadout() }, carry: testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rivalCarry : null,
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く

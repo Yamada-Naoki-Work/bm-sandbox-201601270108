@@ -35,6 +35,7 @@ function createMechState(opts = {}) {
     commands: [],                                   // 積まれた操作コマンド（11b-mech-commands.js）
     aim: { pendingYaw: 0, pendingPitch: 0, lastAngularSpeed: 0 },   // 照準の回転の溜まり
     equippedArms: opts.equippedArms ?? { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT },
+    carry: opts.carry ?? null,                      // 選んで持ち込んだ武装（js/14-weapons-config.js の playerCarry）。null は全部持っている
     lock: opts.lock ?? null,                        // ロックオン・腕ごとの射撃状態（自機は lockSystem）
     lastDownFlickTime: -Infinity,                   // 連続後退の判定用（simTime 秒）
     // 状態

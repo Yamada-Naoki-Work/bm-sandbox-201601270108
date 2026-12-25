@@ -78,6 +78,13 @@ function equipHudEditArms(arms) {
   if (B.guns) syncFrameGuns(B, mech, 0);
   if (B.back && B.mo) for (let i = 0; i < 30; i++) updateBackWeapon(B, mech, 0.05);
 }
+function setHudEditCarry(carry) {
+  if (playerCarry === carry) return;
+  playerCarry = mech.carry = carry;
+  rebuildWeaponRangeVisuals();
+  positionRadialNodesAroundCenter();
+  if (playerRig.frame && playerRig.frame.guns) syncFrameGuns(playerRig.frame, mech, 0);
+}
 const getHudEditBack = () => Object.values((playerRig.frame && playerRig.frame.back) || {});
 // 肩の武器の動きの途中の値（数・真偽だけ）を控えて、閉じるときに戻す
 const saveHudEditBack = () => getHudEditBack().map((W) => Object.fromEntries(Object.entries(W).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean')));
@@ -137,7 +144,7 @@ function openHudEditor() {
   cancelActiveInput();
   cancelRadialSwapSession();
   E.saved = {
-    arms: { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT }, back: saveHudEditBack(),
+    arms: { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT }, carry: playerCarry, back: saveHudEditBack(),
     hand: lastHandedSide, frac: layoutState.currentReticleFracX, landscape: layoutState.isLandscape,
     reticleClass: reticleBox.className, tagText: reticleTag.textContent, tagClass: reticleTag.className,
     commsClass: commsHud.className, name: [...commsName.childNodes], nameClass: commsName.className, text: [...commsText.childNodes],
@@ -148,6 +155,7 @@ function openHudEditor() {
   };
   E.open = true;
   E.weapon = null;
+  setHudEditCarry(null);      // 武器を1つずつ見られるように、テストモードで外した武器も持っていることにする
   E.preview = false; E.undo = []; E.drag = null; E.pointers.clear();
   document.body.classList.remove(...E.saved.bodyClass);
   document.body.classList.add('hud-edit');
@@ -176,6 +184,7 @@ function closeHudEditor() {
   endHudDrag();
   E.weapon = null;
   equipHudEditArms(S.arms);
+  setHudEditCarry(S.carry);
   restoreHudEditBack(S.back);
   E.open = false;
   weaponLabelTop.hidden = true;

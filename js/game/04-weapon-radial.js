@@ -19,6 +19,20 @@ const RADIAL_CLOCK_SPECS = {
   5:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 132 }
 };
 
+// 持ち込んだ武装があるときは、付けたスロットだけを 上面・下面・背中 の順に並べる（空きは出さない）。無ければ上の表のまま
+const RADIAL_CARRY_HOURS = { LEFT: [[10, -56], [9, -90], [8, -124]], RIGHT: [[2, 56], [3, 90], [4, 124]] };
+function getRadialSpecs() {
+  if (!playerCarry) return RADIAL_CLOCK_SPECS;
+  const out = {};
+  for (const arm in RADIAL_CARRY_HOURS) RADIAL_CARRY_HOURS[arm].forEach(([hour, angleDeg], i) => {
+    const slot = WEAPON_SLOTS[i], weapon = playerCarry.loadout[arm][slot];
+    if (WEAPONS[weapon]) out[hour] = { arm, role: 'SELECTABLE', weapon, slot, angleDeg };
+  });
+  return out;
+}
+// その枠の武器を、いま使っているか（同じ武器を2つ付けているときは、スロットまで見る）
+const isRadialSpecEquipped = (spec) => Boolean(spec && equippedArms[spec.arm] === spec.weapon && (!spec.slot || playerCarry.slots[spec.arm] === spec.slot));
+
 const radialState = {
   holdingButton: false,
   pointerId: null,
@@ -33,22 +47,14 @@ const radialState = {
   highlightedSlot: null,
   highlightedArm: null,
   highlightedWeapon: null,
+  highlightedCarrySlot: undefined,   // 持ち込んだ武装のスロット（無ければ undefined）
   geometry: null   // { cx, cy, radius }: スロット配置の中心（ビューポート座標）と半径
 };
 const RADIAL_LONG_TAP_MS = 180;
 const radialCursorEl = document.getElementById('radialCursor');
 
 function getRadialSlotWeapons() {
-  return {
-    10: RADIAL_CLOCK_SPECS[10].weapon,
-    9:  RADIAL_CLOCK_SPECS[9].weapon,
-    8:  RADIAL_CLOCK_SPECS[8].weapon,
-    7:  RADIAL_CLOCK_SPECS[7].weapon,
-    2:  RADIAL_CLOCK_SPECS[2].weapon,
-    3:  RADIAL_CLOCK_SPECS[3].weapon,
-    4:  RADIAL_CLOCK_SPECS[4].weapon,
-    5:  RADIAL_CLOCK_SPECS[5].weapon
-  };
+  return Object.fromEntries(Object.entries(getRadialSpecs()).map(([hour, spec]) => [hour, spec.weapon]));
 }
 
 function positionRadialNodesAroundCenter() {
@@ -60,9 +66,11 @@ function positionRadialNodesAroundCenter() {
   const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
   radialState.geometry = { cx, cy, radius };
 
-  Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+  const specs = getRadialSpecs();
+  for (const hour in radialSlotNodes) if (radialSlotNodes[hour]) radialSlotNodes[hour].style.display = specs[hour] ? '' : 'none';
+  Object.keys(specs).forEach((keyStr) => {
     const hour = Number(keyStr);
-    const spec = RADIAL_CLOCK_SPECS[hour];
+    const spec = specs[hour];
     const el = radialSlotNodes[hour];
     if (!el) return;
     const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
@@ -83,9 +91,8 @@ function positionRadialGroups() {
   const geo = radialState.geometry;
   if (!geo) return;
   Object.keys(radialTrackPaths).forEach((arm) => {
-    const angles = Object.keys(RADIAL_CLOCK_SPECS)
-      .filter((k) => RADIAL_CLOCK_SPECS[k].arm === arm)
-      .map((k) => RADIAL_CLOCK_SPECS[k].angleDeg);
+    const angles = Object.values(getRadialSpecs()).filter((q) => q.arm === arm).map((q) => q.angleDeg);
+    if (!angles.length) { radialTrackPaths[arm].forEach((el) => { if (el) el.setAttribute('d', ''); }); return; }
     const a1 = Math.min(...angles) - RADIAL_TRACK_PAD_DEG;
     const a2 = Math.max(...angles) + RADIAL_TRACK_PAD_DEG;
     const pt = (deg) => {
@@ -106,11 +113,7 @@ function positionEquippedWeaponTags() {
   const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
   [['LEFT', leftEquippedTag], ['RIGHT', rightEquippedTag]].forEach(([arm, el]) => {
     if (!el) return;
-    const hour = Object.keys(RADIAL_CLOCK_SPECS).find((k) => {
-      const spec = RADIAL_CLOCK_SPECS[k];
-      return spec.arm === arm && spec.weapon === equippedArms[arm];
-    });
-    const spec = hour ? RADIAL_CLOCK_SPECS[hour] : null;
+    const spec = Object.values(getRadialSpecs()).find((q) => q.arm === arm && isRadialSpecEquipped(q));
     if (!spec) { el.style.visibility = 'hidden'; return; }
     const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
     el.style.visibility = '';
@@ -122,10 +125,11 @@ function positionEquippedWeaponTags() {
 function syncRadialWeaponLabels() {
   const slotMap = getRadialSlotWeapons();
   const activeHour = radialState.highlightedSlot !== null ? Number(radialState.highlightedSlot) : null;
-  Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+  const specs = getRadialSpecs();
+  Object.keys(specs).forEach((keyStr) => {
     const hour = Number(keyStr);
     const wKey = slotMap[hour];
-    const spec = RADIAL_CLOCK_SPECS[hour];
+    const spec = specs[hour];
     const w = WEAPONS[wKey];
     const nodeEl = radialSlotNodes[hour];
     const nameEl = radialNameEls[hour];
@@ -135,7 +139,7 @@ function syncRadialWeaponLabels() {
     }
     if (nodeEl) {
       const isHighlighted = activeHour === hour;
-      const isEquipped = Boolean(spec && spec.arm && equippedArms[spec.arm] === wKey);
+      const isEquipped = isRadialSpecEquipped(spec);
       const isSelectable = Boolean(spec && spec.role === 'SELECTABLE' && !isEquipped);
       nodeEl.classList.toggle('highlighted', isHighlighted);
       nodeEl.classList.toggle('current', isEquipped && !isHighlighted);
@@ -199,7 +203,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
   const dy = cursorPt.y - cy;
   const distFromCenter = Math.hypot(dx, dy);
 
-  const slotMap = getRadialSlotWeapons();
+  const slotMap = getRadialSlotWeapons(), specs = getRadialSpecs();
   let matchedSlot = null;
   if (distFromCenter >= 12) {
     const cursorAngle = Math.atan2(dy, dx);
@@ -208,7 +212,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
 
     for (let i = 0; i < candidateHours.length; i++) {
       const hour = candidateHours[i];
-      const spec = RADIAL_CLOCK_SPECS[hour];
+      const spec = specs[hour];
       const wKey = slotMap[hour];
       if (!spec || !wKey) continue;
       const nodeEl = radialSlotNodes[hour];
@@ -242,14 +246,15 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
     }
   }
 
-  const spec = matchedSlot !== null ? RADIAL_CLOCK_SPECS[matchedSlot] : null;
+  const spec = matchedSlot !== null ? specs[matchedSlot] : null;
   const candidateWeapon = matchedSlot !== null ? (slotMap[matchedSlot] || null) : null;
-  const isAlreadyEquipped = Boolean(spec && candidateWeapon && equippedArms[spec.arm] === candidateWeapon);
+  const isAlreadyEquipped = isRadialSpecEquipped(spec);
   if (spec && candidateWeapon && !isAlreadyEquipped) {
     const arm = spec.arm;
     radialState.highlightedSlot = matchedSlot;
     radialState.highlightedArm = arm;
     radialState.highlightedWeapon = candidateWeapon;
+    radialState.highlightedCarrySlot = spec.slot;
   } else {
     radialState.highlightedSlot = null;
     radialState.highlightedArm = null;
@@ -302,10 +307,10 @@ function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
 }
 
 // 武器の持ち替え: EQUIP コマンドを積む（実行は execEquip）
-function applyEquippedWeaponForArm(armKey, weaponKey) {
+function applyEquippedWeaponForArm(armKey, weaponKey, slot) {
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
-  queueMechCommand(mech, { type: 'EQUIP', arm: armKey, weapon: weaponKey });
+  queueMechCommand(mech, { type: 'EQUIP', arm: armKey, weapon: weaponKey, ...(slot && { slot }) });
 }
 
 function cancelRadialSwapSession() {

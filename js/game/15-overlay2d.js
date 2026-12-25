@@ -1040,7 +1040,7 @@ function drawOverlay2D() {
     const curDy = curY - cy;
     const curDist = Math.hypot(curDx, curDy);
     const activeSlot = radialState.highlightedSlot;
-    const activeSpec = activeSlot !== null ? RADIAL_CLOCK_SPECS[activeSlot] : null;
+    const activeSpec = activeSlot !== null ? getRadialSpecs()[activeSlot] : null;
     const hasActiveSlot = Boolean(activeSpec);
 
     ctx2d.save();

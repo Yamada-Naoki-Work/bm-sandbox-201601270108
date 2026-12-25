@@ -411,6 +411,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 /* テストモードの設定: 選択肢のボタン（選んでいるものを明るく） */
 .test-opt-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
 .test-opt-row.two { grid-template-columns: 1fr 1fr; }
+.test-opt-row.three { grid-template-columns: 1fr 1fr 1fr; }
 .test-opt-btn {
   padding: 10px;
   border-radius: 9px;
@@ -425,9 +426,17 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .test-loadout.unused { opacity: 0.45; }
 .test-loadout-name { font-size: 11px; font-weight: 700; color: rgb(var(--c-slate-300)); }
 .test-arm { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; color: rgb(var(--c-slate-400)); }
-.test-arm-opts { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.test-loadout-note { margin: 5px 0 2px; font-size: 10px; line-height: 1.5; color: rgb(var(--c-slate-400)); }
+.test-arm > :not(span) { flex: 1 1 0; min-width: 0; }
+.test-arm.head { font-size: 10px; text-align: center; }
+.test-arm > span { flex: none; width: 1.2em; }
+.test-pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 6px 0 2px; padding: 6px; border-radius: 9px; border: 1px dashed rgba(var(--c-amber-400), 0.7); }
+.test-pick[hidden] { display: none; }
+.test-opt-row.three .test-opt-btn { padding: 10px 1px; font-size: 11px; letter-spacing: 0; }
 .test-opt-btn.weapon { min-height: 40px; padding: 4px 0; font-size: 9px; letter-spacing: 0; }
 .test-opt-btn.selected { background: rgba(var(--c-sky-400), 0.22); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.test-slot.empty { border-style: dashed; color: rgb(var(--c-slate-400)); }
+.test-slot.editing { border-color: rgb(var(--c-amber-400)); }
 /* エンブレムエディタ（js/27-emblem-editor.js） */
 .pilot-emblem-btn.selected[data-custom] { color: inherit; }
 .pilot-emblem-make { grid-column: span 3; min-height: 44px; font-size: 13px; }
@@ -888,17 +897,12 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 .mode-select-btn:active { transform: scale(0.97); }
+.mode-select-btn.netvs { grid-column: 1 / -1; }   /* モードは3つ。最後は横いっぱい */
 .mode-select-btn.test-mode {
   background: rgba(var(--c-sky-500), 0.22);
   border: 1.5px solid rgb(var(--c-sky-400));
   color: rgb(var(--c-sky-100));
   box-shadow: 0 6px 20px rgba(var(--c-sky-500), 0.24);
-}
-.mode-select-btn.duel {
-  background: rgba(var(--c-amber-500), 0.2);
-  border: 1.5px solid rgb(var(--c-amber-500));
-  color: rgb(var(--c-amber-100));
-  box-shadow: 0 6px 20px rgba(var(--c-amber-500), 0.22);
 }
 .mode-select-btn.netvs {
   background: rgba(var(--c-emerald-500), 0.2);
@@ -2958,10 +2962,6 @@ body.killcam .reticle-box { visibility: hidden; }
             <span class="mode-btn-title" data-i18n="menu.m120.title">120秒モード</span>
             <span class="mode-btn-desc" data-i18n="menu.m120.desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
           </button>
-          <button type="button" class="mode-select-btn duel" id="startDuelModeBtn" disabled data-wait-load>
-            <span class="mode-btn-title" data-i18n="menu.duel.title">1VS1</span>
-            <span class="mode-btn-desc" data-i18n="menu.duel.desc">自機と同じ性能のライバル機と一騎打ち（対人戦の駆け引きテスト）</span>
-          </button>
           <button type="button" class="mode-select-btn netvs" id="menuNetVsBtn" disabled data-wait-load>
             <span class="mode-btn-title" data-i18n="menu.netvs.title">対人VS（ローカル）</span>
             <span class="mode-btn-desc" data-i18n="menu.netvs.desc">同じWi-Fiの2台でQRを読み合って対戦（1VS1）</span>
@@ -3146,7 +3146,7 @@ body.killcam .reticle-box { visibility: hidden; }
         </div>
         <div class="pilot-field">
           <div class="pilot-field-head"><span data-i18n="testopt.enemies">出現する敵</span></div>
-          <div class="test-opt-row">
+          <div class="test-opt-row three">
             <button type="button" class="test-opt-btn" data-enemies="RIVAL_ONLY" data-i18n="testopt.rival_only">ライバル機のみ</button>
             <button type="button" class="test-opt-btn" data-enemies="NO_RIVAL" data-i18n="testopt.no_rival">ライバル機以外のみ</button>
             <button type="button" class="test-opt-btn" data-enemies="ALL" data-i18n="testopt.all">全て出す</button>
@@ -3158,15 +3158,14 @@ body.killcam .reticle-box { visibility: hidden; }
             <button type="button" class="test-opt-btn" data-preset="DEFAULT" data-i18n="testopt.preset_default">デフォルト</button>
             <button type="button" class="test-opt-btn" data-preset="MELEE" data-i18n="testopt.preset_melee">近接限定</button>
           </div>
+          <div class="test-loadout-note" data-i18n="testopt.loadout_note">腕の武器は左右それぞれ2つまで（同じ武器も可）、背中は1つまで。光っている武器で始まります</div>
           <div class="test-loadout">
             <div class="test-loadout-name" data-i18n="testopt.own">自機</div>
-            <div class="test-arm"><span data-i18n="testopt.arm_l"></span><div class="test-arm-opts" data-side="own" data-arm="LEFT"></div></div>
-            <div class="test-arm"><span data-i18n="testopt.arm_r"></span><div class="test-arm-opts" data-side="own" data-arm="RIGHT"></div></div>
+            <div class="test-slots" data-side="own"></div>
           </div>
           <div class="test-loadout" id="testLoadoutRival">
             <div class="test-loadout-name" data-i18n="testopt.rival">ライバル機</div>
-            <div class="test-arm"><span data-i18n="testopt.arm_l"></span><div class="test-arm-opts" data-side="rival" data-arm="LEFT"></div></div>
-            <div class="test-arm"><span data-i18n="testopt.arm_r"></span><div class="test-arm-opts" data-side="rival" data-arm="RIGHT"></div></div>
+            <div class="test-slots" data-side="rival"></div>
           </div>
         </div>
         <button type="button" class="pilot-setup-ok" id="testBattleStartBtn" data-i18n="testopt.start">出撃</button>
@@ -3863,7 +3862,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00405.20261225_10-02-06</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00406.20261225_10-04-08</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4374,8 +4373,6 @@ const BM_TEXTS = {
     'menu.community_btn': 'カルネ',
     'menu.community_desc': '戦った相手との\nつながり',
     'menu.controls_btn': '操作設定',
-    'menu.duel.desc': '同じ性能のライバル機と一騎打ち',
-    'menu.duel.title': '1VS1',
     'menu.home_btn': 'ホーム画面に追加',
     'menu.load_failed': '通信が不安定です。タップで読み込み直す',
     'menu.loading': 'NOW LOADING…',
@@ -4662,6 +4659,7 @@ const BM_TEXTS = {
     'testopt.cancel': 'やめる',
     'testopt.enemies': '出現する敵',
     'testopt.loadout': '武装',
+    'testopt.loadout_note': '腕の武器は左右それぞれ2つまで（同じ武器も可）、背中は1つまで。光っている武器で始まります',
     'testopt.no_rival': 'ライバル機以外のみ',
     'testopt.none': 'なし',
     'testopt.own': '自機',
@@ -4669,6 +4667,9 @@ const BM_TEXTS = {
     'testopt.preset_melee': '近接限定',
     'testopt.rival': 'ライバル機',
     'testopt.rival_only': 'ライバル機のみ',
+    'testopt.slot_lower': '腕（下）',
+    'testopt.slot_shoulder': '背中',
+    'testopt.slot_upper': '腕（上）',
     'testopt.start': '出撃',
     'testopt.title': 'テストモード',
     'tips.curved_hud': '<b>曲線HUD:</b> 左弧=左手リロード / 右弧=右手リロード / 下弧=ブースト',
@@ -5309,8 +5310,6 @@ const BM_TEXTS = {
     'menu.community_btn': 'C.A.R.N.E.T.',
     'menu.community_desc': 'The people you have fought',
     'menu.controls_btn': 'Controls',
-    'menu.duel.desc': 'One-on-one with an equal rival',
-    'menu.duel.title': '1VS1',
     'menu.home_btn': 'Add to Home Screen',
     'menu.load_failed': 'Connection is unstable. Tap to reload',
     'menu.loading': 'NOW LOADING…',
@@ -5597,6 +5596,7 @@ const BM_TEXTS = {
     'testopt.cancel': 'Cancel',
     'testopt.enemies': 'Enemies',
     'testopt.loadout': 'Loadout',
+    'testopt.loadout_note': 'Up to two arm weapons per side (duplicates allowed) and one back weapon. The lit weapon is used first',
     'testopt.no_rival': 'All but the rival',
     'testopt.none': 'None',
     'testopt.own': 'You',
@@ -5604,6 +5604,9 @@ const BM_TEXTS = {
     'testopt.preset_melee': 'Melee only',
     'testopt.rival': 'Rival',
     'testopt.rival_only': 'Rival only',
+    'testopt.slot_lower': 'Arm, bottom',
+    'testopt.slot_shoulder': 'Back',
+    'testopt.slot_upper': 'Arm, top',
     'testopt.start': 'Launch',
     'testopt.title': 'Test mode',
     'tips.curved_hud': '<b>Curved HUD:</b> left arc = left-arm reload / right arc = right-arm reload / bottom arc = boost',
@@ -5843,7 +5846,7 @@ const BM_TEXT_SECTIONS = [
   ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
-  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.duel.title', 'menu.netvs.title', 'menu.netvs.desc', 'menu.duel.desc']],
+  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.netvs.title', 'menu.netvs.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
@@ -5854,7 +5857,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -7610,7 +7613,6 @@ const resetBtn = document.getElementById('resetBtn');
 const commsDebugBtn = document.getElementById('commsDebugBtn');
 const invincibleDebugBtn = document.getElementById('invincibleDebugBtn');
 const rivalBtn = document.getElementById('rivalBtn');
-const startDuelModeBtn = document.getElementById('startDuelModeBtn');
 const tuningResetBtn = document.getElementById('tuningResetBtn');
 const tuningBtn = document.getElementById('tuningBtn');
 const tuningDrawer = document.getElementById('tuningDrawer');
@@ -8156,6 +8158,19 @@ function getHudWeaponName(weaponKey) {
   const w = WEAPONS[weaponKey];
   if (!w) return 'NONE';
   return String(w.hudName || weaponKey).toUpperCase().slice(0, 8);
+}
+
+// 武器スロット（取り付け位置）。左右それぞれ 腕の上面・腕の下面・背中 の3つ
+const WEAPON_SLOTS = ['upper', 'lower', 'shoulder'];
+// 選んで持ち込んだ武装（テストモード）: { loadout: { LEFT: { upper, lower, shoulder }, RIGHT: … }, slots: { LEFT: いま使っているスロット, RIGHT } }
+// 腕の武器は上面・下面のどちらにも付けられ、同じ武器を2つ付けてもよい。null は、装備できる武器を全部持っている（ふだんの試合）
+let playerCarry = null;           // 自機の分（mech.carry と同じもの。16-app-ui.js の setPlayerArms が入れる）
+// 腕で使っている武器のスロット。武器が無ければ null
+function getWeaponSlot(m, arm) {
+  const k = m.equippedArms[arm], c = m.carry;
+  if (!WEAPONS[k]) return null;
+  if (c && c.loadout[arm][c.slots[arm]] === k) return c.slots[arm];
+  return WEAPONS[k].mount;
 }
 
 let autoFire = true;
@@ -29751,6 +29766,20 @@ const RADIAL_CLOCK_SPECS = {
   5:  { arm: 'RIGHT', role: 'SELECTABLE',  weapon: 'ATR',  angleDeg: 132 }
 };
 
+// 持ち込んだ武装があるときは、付けたスロットだけを 上面・下面・背中 の順に並べる（空きは出さない）。無ければ上の表のまま
+const RADIAL_CARRY_HOURS = { LEFT: [[10, -56], [9, -90], [8, -124]], RIGHT: [[2, 56], [3, 90], [4, 124]] };
+function getRadialSpecs() {
+  if (!playerCarry) return RADIAL_CLOCK_SPECS;
+  const out = {};
+  for (const arm in RADIAL_CARRY_HOURS) RADIAL_CARRY_HOURS[arm].forEach(([hour, angleDeg], i) => {
+    const slot = WEAPON_SLOTS[i], weapon = playerCarry.loadout[arm][slot];
+    if (WEAPONS[weapon]) out[hour] = { arm, role: 'SELECTABLE', weapon, slot, angleDeg };
+  });
+  return out;
+}
+// その枠の武器を、いま使っているか（同じ武器を2つ付けているときは、スロットまで見る）
+const isRadialSpecEquipped = (spec) => Boolean(spec && equippedArms[spec.arm] === spec.weapon && (!spec.slot || playerCarry.slots[spec.arm] === spec.slot));
+
 const radialState = {
   holdingButton: false,
   pointerId: null,
@@ -29765,22 +29794,14 @@ const radialState = {
   highlightedSlot: null,
   highlightedArm: null,
   highlightedWeapon: null,
+  highlightedCarrySlot: undefined,   // 持ち込んだ武装のスロット（無ければ undefined）
   geometry: null   // { cx, cy, radius }: スロット配置の中心（ビューポート座標）と半径
 };
 const RADIAL_LONG_TAP_MS = 180;
 const radialCursorEl = document.getElementById('radialCursor');
 
 function getRadialSlotWeapons() {
-  return {
-    10: RADIAL_CLOCK_SPECS[10].weapon,
-    9:  RADIAL_CLOCK_SPECS[9].weapon,
-    8:  RADIAL_CLOCK_SPECS[8].weapon,
-    7:  RADIAL_CLOCK_SPECS[7].weapon,
-    2:  RADIAL_CLOCK_SPECS[2].weapon,
-    3:  RADIAL_CLOCK_SPECS[3].weapon,
-    4:  RADIAL_CLOCK_SPECS[4].weapon,
-    5:  RADIAL_CLOCK_SPECS[5].weapon
-  };
+  return Object.fromEntries(Object.entries(getRadialSpecs()).map(([hour, spec]) => [hour, spec.weapon]));
 }
 
 function positionRadialNodesAroundCenter() {
@@ -29792,9 +29813,11 @@ function positionRadialNodesAroundCenter() {
   const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
   radialState.geometry = { cx, cy, radius };
 
-  Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+  const specs = getRadialSpecs();
+  for (const hour in radialSlotNodes) if (radialSlotNodes[hour]) radialSlotNodes[hour].style.display = specs[hour] ? '' : 'none';
+  Object.keys(specs).forEach((keyStr) => {
     const hour = Number(keyStr);
-    const spec = RADIAL_CLOCK_SPECS[hour];
+    const spec = specs[hour];
     const el = radialSlotNodes[hour];
     if (!el) return;
     const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
@@ -29815,9 +29838,8 @@ function positionRadialGroups() {
   const geo = radialState.geometry;
   if (!geo) return;
   Object.keys(radialTrackPaths).forEach((arm) => {
-    const angles = Object.keys(RADIAL_CLOCK_SPECS)
-      .filter((k) => RADIAL_CLOCK_SPECS[k].arm === arm)
-      .map((k) => RADIAL_CLOCK_SPECS[k].angleDeg);
+    const angles = Object.values(getRadialSpecs()).filter((q) => q.arm === arm).map((q) => q.angleDeg);
+    if (!angles.length) { radialTrackPaths[arm].forEach((el) => { if (el) el.setAttribute('d', ''); }); return; }
     const a1 = Math.min(...angles) - RADIAL_TRACK_PAD_DEG;
     const a2 = Math.max(...angles) + RADIAL_TRACK_PAD_DEG;
     const pt = (deg) => {
@@ -29838,11 +29860,7 @@ function positionEquippedWeaponTags() {
   const radius = Math.min(138, Math.max(114, Math.min(w, h) * 0.34));
   [['LEFT', leftEquippedTag], ['RIGHT', rightEquippedTag]].forEach(([arm, el]) => {
     if (!el) return;
-    const hour = Object.keys(RADIAL_CLOCK_SPECS).find((k) => {
-      const spec = RADIAL_CLOCK_SPECS[k];
-      return spec.arm === arm && spec.weapon === equippedArms[arm];
-    });
-    const spec = hour ? RADIAL_CLOCK_SPECS[hour] : null;
+    const spec = Object.values(getRadialSpecs()).find((q) => q.arm === arm && isRadialSpecEquipped(q));
     if (!spec) { el.style.visibility = 'hidden'; return; }
     const rad = ((spec.angleDeg - 90) * Math.PI) / 180;
     el.style.visibility = '';
@@ -29854,10 +29872,11 @@ function positionEquippedWeaponTags() {
 function syncRadialWeaponLabels() {
   const slotMap = getRadialSlotWeapons();
   const activeHour = radialState.highlightedSlot !== null ? Number(radialState.highlightedSlot) : null;
-  Object.keys(RADIAL_CLOCK_SPECS).forEach((keyStr) => {
+  const specs = getRadialSpecs();
+  Object.keys(specs).forEach((keyStr) => {
     const hour = Number(keyStr);
     const wKey = slotMap[hour];
-    const spec = RADIAL_CLOCK_SPECS[hour];
+    const spec = specs[hour];
     const w = WEAPONS[wKey];
     const nodeEl = radialSlotNodes[hour];
     const nameEl = radialNameEls[hour];
@@ -29867,7 +29886,7 @@ function syncRadialWeaponLabels() {
     }
     if (nodeEl) {
       const isHighlighted = activeHour === hour;
-      const isEquipped = Boolean(spec && spec.arm && equippedArms[spec.arm] === wKey);
+      const isEquipped = isRadialSpecEquipped(spec);
       const isSelectable = Boolean(spec && spec.role === 'SELECTABLE' && !isEquipped);
       nodeEl.classList.toggle('highlighted', isHighlighted);
       nodeEl.classList.toggle('current', isEquipped && !isHighlighted);
@@ -29931,7 +29950,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
   const dy = cursorPt.y - cy;
   const distFromCenter = Math.hypot(dx, dy);
 
-  const slotMap = getRadialSlotWeapons();
+  const slotMap = getRadialSlotWeapons(), specs = getRadialSpecs();
   let matchedSlot = null;
   if (distFromCenter >= 12) {
     const cursorAngle = Math.atan2(dy, dx);
@@ -29940,7 +29959,7 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
 
     for (let i = 0; i < candidateHours.length; i++) {
       const hour = candidateHours[i];
-      const spec = RADIAL_CLOCK_SPECS[hour];
+      const spec = specs[hour];
       const wKey = slotMap[hour];
       if (!spec || !wKey) continue;
       const nodeEl = radialSlotNodes[hour];
@@ -29974,14 +29993,15 @@ function updateRadialSelectionFromPointer(clientX, clientY) {
     }
   }
 
-  const spec = matchedSlot !== null ? RADIAL_CLOCK_SPECS[matchedSlot] : null;
+  const spec = matchedSlot !== null ? specs[matchedSlot] : null;
   const candidateWeapon = matchedSlot !== null ? (slotMap[matchedSlot] || null) : null;
-  const isAlreadyEquipped = Boolean(spec && candidateWeapon && equippedArms[spec.arm] === candidateWeapon);
+  const isAlreadyEquipped = isRadialSpecEquipped(spec);
   if (spec && candidateWeapon && !isAlreadyEquipped) {
     const arm = spec.arm;
     radialState.highlightedSlot = matchedSlot;
     radialState.highlightedArm = arm;
     radialState.highlightedWeapon = candidateWeapon;
+    radialState.highlightedCarrySlot = spec.slot;
   } else {
     radialState.highlightedSlot = null;
     radialState.highlightedArm = null;
@@ -30034,10 +30054,10 @@ function setRadialMenuOpen(open, originClientX = null, originClientY = null) {
 }
 
 // 武器の持ち替え: EQUIP コマンドを積む（実行は execEquip）
-function applyEquippedWeaponForArm(armKey, weaponKey) {
+function applyEquippedWeaponForArm(armKey, weaponKey, slot) {
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
-  queueMechCommand(mech, { type: 'EQUIP', arm: armKey, weapon: weaponKey });
+  queueMechCommand(mech, { type: 'EQUIP', arm: armKey, weapon: weaponKey, ...(slot && { slot }) });
 }
 
 function cancelRadialSwapSession() {
@@ -30505,8 +30525,9 @@ function buildDesignWeapon(key) {
   return mesh;
 }
 // 前腕（arm = lowerarm_l / lowerarm_r の関節）に付ける。lift: マウントを前腕へ寄せる量（m）。戻り値の muzzle・back は前腕の座標
-function attachDesignWeapon(key, arm, side, lift = 0) {
-  const { meta } = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], S = meta.slots[WEAPONS[key].mount].map((v) => new THREE.Vector3(...v));
+// mount: 付ける面（上面 upper・下面 lower）。ふだんは武器ごとの決まった面（docs/weapons.md）
+function attachDesignWeapon(key, arm, side, lift = 0, mount = WEAPONS[key].mount) {
+  const { meta } = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], S = meta.slots[mount].map((v) => new THREE.Vector3(...v));
   const M = new THREE.Matrix4().makeBasis(S[0], S[1], S[2]).setPosition(S[3]);
   M.setPosition(S[3].addScaledVector(S[1], lift));
   M.scale(new THREE.Vector3(WEAPON_SIZE, WEAPON_SIZE, WEAPON_SIZE));
@@ -30514,15 +30535,35 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
-  const w = { key, mount: WEAPONS[key].mount, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0, pump: meta.pump ? 9 : null };
+  const w = { key, mount, alt: mount !== WEAPONS[key].mount, lift, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0, pump: meta.pump ? 9 : null };
   if (meta.hinge) setupBladeWeapon(mesh, meta, w);   // 05j-blade-weapon.js
   return w;
 }
 // 付けている武器のうち、いま見せるもの: 使っている武器と、ほかのスロットに付いている武器（同じスロットに複数あれば、装備できる武器の並びで先のもの）
-function isWeaponShown(guns, w, active) {
+// 持ち込んだ武装（m.carry）があるときは、そのスロットに付けた武器だけ
+function isWeaponShown(guns, w, m, s) {
+  const arm = s === 'l' ? 'LEFT' : 'RIGHT', active = m && m.equippedArms ? m.equippedArms[arm] : null;
+  if (active && active !== 'NONE' && m.carry) return m.carry.loadout[arm][w.mount] === w.key;
+  if (w.alt) return false;
   if (w.key === active) return true;
   if (active === 'NONE' || (active && WEAPONS[active].mount === w.mount)) return false;      // 「なし」を選んだ側は、腕に何も付けない
   return Object.values(guns).find((q) => q.mount === w.mount) === w;
+}
+// 腕で使っている武器のモデル（肩の武器・何も無い腕は null）
+function getArmGun(guns, m, s) {
+  const arm = s === 'l' ? 'LEFT' : 'RIGHT', k = m.equippedArms[arm];
+  return guns[s][`${k}@${getWeaponSlot(m, arm)}`] || guns[s][k] || null;
+}
+// 持ち込んだ武装で、ふだんと違う面に付ける腕の武器のモデルを足す（キーは「武器@面」）。形と塗りは、ふだんの面の物と同じ
+function ensureCarriedGuns(B, m) {
+  if (!m || !m.carry) return;
+  for (const s of ['l', 'r']) for (const slot of ['upper', 'lower']) {
+    const k = m.carry.loadout[s === 'l' ? 'LEFT' : 'RIGHT'][slot], base = B.guns[s][k];
+    if (!base || base.mount === slot || B.guns[s][`${k}@${slot}`]) continue;
+    const w = B.guns[s][`${k}@${slot}`] = attachDesignWeapon(k, B.node['lowerarm_' + s], s, base.lift, slot);
+    w.mesh.geometry = base.mesh.geometry;
+    if (w.mesh.userData.pile) w.mesh.userData.pile.geometry = base.mesh.userData.pile.geometry;
+  }
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
 const PILE_FIRE_DELAY = 0.42;    // タップしてから杭が出る（＝当たり始める）までの時間（秒。MELEE_WINDUP で伸び縮みする）。ダメージは 11h-melee.js
@@ -30804,6 +30845,8 @@ function attachBackWeapons(node, style) {
 }
 // その腕で選んでいる背部の武器（無ければ null）。s: 'l'・'r'
 function getBackWeapon(B, s, m) { return (B && B.back && m && m.equippedArms && B.back[m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
+// 背負っているか。持ち込んだ武装（m.carry）で外した背部の武器は、支柱ごと隠す
+const isBackCarried = (W, m) => !(m && m.carry) || ['LEFT', 'RIGHT'].some((a) => m.carry.loadout[a].shoulder === W.key);
 // 腕で構えない（背部の武器を使う・何も持たない）
 const isBackArm = (B, s, m) => Boolean(getBackWeapon(B, s, m)) || Boolean(m && m.equippedArms && m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'] === 'NONE');
 // 砲口の世界の位置
@@ -30816,6 +30859,8 @@ function getBackMuzzle(W, out) {
 function updateBackWeapon(B, m, dt) {
   const mo = B.mo;
   for (const W of Object.values(B.back)) {
+    W.gimbal.visible = W.mount.visible = isBackCarried(W, m);
+    if (W.legs) for (const l of W.legs) l.a.visible = l.b.visible = W.gimbal.visible;
     if (W.mortar) { updateMortar(B, m, W, dt); continue; }
     const s = getBackWeapon(B, 'r', m) === W ? 'r' : getBackWeapon(B, 'l', m) === W ? 'l' : null, on = s !== null && !m.isDestroyed;
     const rc = s ? (s === 'l' ? m.leftRecoil : m.rightRecoil) || 0 : 0, lock = s && m.lock ? m.lock[s === 'l' ? 'left' : 'right'] : null;
@@ -31507,7 +31552,7 @@ function updateFrameCover(mo, m, dt) {
     const soon = tgt && (m !== mech || autoFire) && q && q.lockProgress > 0 && q.aimRemaining !== null && q.reloadTimer <= 0 && !q.pendingReload && q.aimRemaining < Q.ready * getStableBurstAimSpeedMul(m);
     const to = gun && (C.hold[a] > 0 || soon) ? 1 : 0;
     C[a] += (to - C[a]) * k(to ? (shot ? 30 : 13) : 8);
-    C.hi[a] = w && w.mount === 'upper' ? C[a] : 0;
+    C.hi[a] = w && getWeaponSlot(m, key) === 'upper' ? C[a] : 0;
   }
   // 見た目だけ、壁に肩が当たる所まで寄せる
   const d = THREE.MathUtils.clamp(C.gap - Q.reach - 0.05 * Math.max(C.L, C.R), 0, 1.6) * C.w;
@@ -32038,19 +32083,20 @@ function poseFrameBody(rig, m, air, dt) {
 }
 
 // 武器のモデル（05i-weapon-models.js）を付けた機体。getFrameGun は、いま使っている武器。getFrameArmGun は、腕の動きの基準にする前腕の武器（肩の武器を使っているときは、腕に付けたままの武器）
-function getFrameGun(B, s, m) { return (B.guns && m && m.equippedArms && B.guns[s][m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
+function getFrameGun(B, s, m) { return B.guns && m && m.equippedArms ? getArmGun(B.guns, m, s) : null; }
 function getFrameArmGun(B, s, m) {
   const g = getFrameGun(B, s, m);
   if (!isBackArm(B, s, m)) return g;
   let low = null;
-  for (const q of Object.values(B.guns[s])) if (isWeaponShown(B.guns[s], q, m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']) && (!low || q.mount === 'lower')) low = q;
+  for (const q of Object.values(B.guns[s])) if (isWeaponShown(B.guns[s], q, m, s) && (!low || q.mount === 'lower')) low = q;
   return low;
 }
 function syncFrameGuns(B, m, dt) {
+  ensureCarriedGuns(B, m);
   for (const s of ['l', 'r']) {
     const on = getFrameGun(B, s, m), rc = (s === 'l' ? m.leftRecoil : m.rightRecoil) || 0;
     for (const g of Object.values(B.guns[s])) {
-      g.mesh.visible = isWeaponShown(B.guns[s], g, m && m.equippedArms ? m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'] : null);
+      g.mesh.visible = isWeaponShown(B.guns[s], g, m, s);
       g.kick *= Math.exp(-WEAPON_KICK_RATE * dt);
       if (g.mesh.userData.pile && !g.blade && g.pump === null) updateDesignPile(g, m, s, dt, g === on);
       else if (g === on && rc > g.seen + 1e-4) { g.kick = 1; if (g.pump !== null) g.pump = 0; }
@@ -32145,7 +32191,7 @@ function levelFrameGuns(rig, m, base) {
     const gun = getFrameArmGun(B, s, m), arm = B.node['lowerarm_' + s];
     if (!gun) continue;
     let under = gun;      // 床に近いほう（使っていない下面の武器も、床に入れない）
-    for (const q of Object.values(B.guns[s])) if (q.mount === 'lower' && isWeaponShown(B.guns[s], q, m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'])) under = q;
+    for (const q of Object.values(B.guns[s])) if (q.mount === 'lower' && isWeaponShown(B.guns[s], q, m, s)) under = q;
     const rest = isBackArm(B, s, m), low0 = rest ? Math.max(base, FRAME_GUN_CARRY) : base, cv = B.mo && !rest ? B.mo.cv.w * B.mo.cv[s.toUpperCase()] : 0, floor = low0 + (-90 - low0) * cv, minElev = cut && (s === 'r') === cut.right ? base + (-90 - base) * cut.w : floor;      // 斬っている腕は、床に入れないことだけ守る
     // 腕を下や後ろへ振る姿勢（着地・ジャンプ・制動）では、ひじを曲げて、銃口を体の前・やや外へ向けておく
     const keep = THREE.MathUtils.clamp((minElev + 90) / (90 + FRAME_GUN_CARRY), 0, 1);
@@ -35811,6 +35857,7 @@ function createMechState(opts = {}) {
     commands: [],                                   // 積まれた操作コマンド（11b-mech-commands.js）
     aim: { pendingYaw: 0, pendingPitch: 0, lastAngularSpeed: 0 },   // 照準の回転の溜まり
     equippedArms: opts.equippedArms ?? { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT },
+    carry: opts.carry ?? null,                      // 選んで持ち込んだ武装（js/14-weapons-config.js の playerCarry）。null は全部持っている
     lock: opts.lock ?? null,                        // ロックオン・腕ごとの射撃状態（自機は lockSystem）
     lastDownFlickTime: -Infinity,                   // 連続後退の判定用（simTime 秒）
     // 状態
@@ -38151,6 +38198,13 @@ function execEquip(m, cmd) {
   const weaponKey = cmd.weapon;
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
+  const carry = m.carry;      // 持ち込んだ武装があるときは、付けたスロットの武器だけ。スロットの指定が無ければ、その武器が付いている所
+  if (carry) {
+    const own = carry.loadout[armKey], slot = cmd.slot || WEAPON_SLOTS.find((q) => own[q] === weaponKey);
+    if (own[slot] !== weaponKey) return;
+    if (slot !== carry.slots[armKey] && m.melee && m.melee.arm === armKey) cancelMeleeAttack(m);
+    carry.slots[armKey] = slot;
+  }
   const lockTarget = m.isLocal && lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : null;
   const lockDist = lockTarget ? lockTarget.pos.distanceTo(m.pos) : 0;
   const wasInReach = lockTarget && lockDist <= getEquippedMaxRange(m);
@@ -38843,13 +38897,13 @@ function moveDroneWreck(e, dt) {
 //   ・武装は自機の初期装備と同じ（左: BL ブレード、右: AR アサルトライフル）。照準合わせ・リロード・射程も自機と同じ処理（updateArmWeapon）
 //   ・HP・被弾コリジョン・再出撃までの時間も自機と同じ
 //   ・敵の一覧（enemies）には「敵ユニット」として入る。位置・速度は機体の状態をそのまま見せる（e.mech）
-//   呼び出し方: トップメニューの 1VS1（ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
+//   呼び出し方: テストモードの「ライバル機のみ」・対人VS（DUEL。ライバル機だけと戦う）、または設定の「ライバル機」ボタン（今の試合に加える）
 // 主な定義: rivalSummoned, testRivalOnly, debugEnemyInvincible, createRivalUnit, detachRivalMech, onRivalDestroyed, respawnRivalUnit, updateRivalUnit, setRivalSummoned
 // ============================================================================
 'use strict';
 
 const RIVAL_LOADOUT = { LEFT: 'BL', RIGHT: 'AR' };
-let testLoadout = null;     // テストモードで選んだ武装 { own: 始める前の自機の武装, rival: { LEFT, RIGHT } }（16-app-ui.js の startTestBattle）
+let testLoadout = null;     // テストモードで選んだ武装 { own: 始める前の自機の武装, rival: { LEFT, RIGHT }, rivalCarry: 持ち込む武装 }（16-app-ui.js の startTestBattle）
 function getRivalLoadout() { return testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rival : RIVAL_LOADOUT; }
 let netRivalFrame = null;   // 対人VS の相手が選んでいる機体（15b-net-match.js が入れる）。null なら自機と同じ機体
 const RIVAL_PALETTE = { main: bmHex('slate-800'), sub: bmHex('slate-900'), accent: bmHex('amber-500'), visor: bmHex('red-500') };
@@ -38883,7 +38937,7 @@ function createRivalUnit() {
     id: 100,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
-    equippedArms: { ...getRivalLoadout() },
+    equippedArms: { ...getRivalLoadout() }, carry: testLoadout && gameModeState.mode === 'TEST' ? testLoadout.rivalCarry : null,
     lock: { lockedTarget: null, left: createArmLockState(), right: createArmLockState() }
   });
   m.yaw = Math.PI;   // 自機の方（+Z）を向く
@@ -40920,7 +40974,7 @@ if (centerSwapBtn) {
     if (e) e.stopPropagation();
 
     if (radialState.menuOpen && radialState.highlightedArm && radialState.highlightedWeapon) {
-      applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
+      applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon, radialState.highlightedCarrySlot);
       MechAudio.playLock();
     } else if (radialState.menuOpen) {
       showActionFeedback(tx('fb.swap_cancel'), bmCss('slate-400'));
@@ -44967,7 +45021,7 @@ function drawOverlay2D() {
     const curDy = curY - cy;
     const curDist = Math.hypot(curDx, curDy);
     const activeSlot = radialState.highlightedSlot;
-    const activeSpec = activeSlot !== null ? RADIAL_CLOCK_SPECS[activeSlot] : null;
+    const activeSpec = activeSlot !== null ? getRadialSpecs()[activeSlot] : null;
     const hasActiveSlot = Boolean(activeSpec);
 
     ctx2d.save();
@@ -46370,17 +46424,18 @@ function getMountedWeapons(B = playerRig.frame, m = mech) {
   const out = [];
   if (!B || !B.guns) return out;
   for (const [s, side] of [['l', -1], ['r', 1]]) {
-    const key = m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'];
+    const on = getFrameGun(B, s, m);
     for (const g of Object.values(B.guns[s])) {      // 使っていない武器も、腕に付いているもの（05i の isWeaponShown）は入れる
-      if (!isWeaponShown(B.guns[s], g, key)) continue;
+      if (!isWeaponShown(B.guns[s], g, m, s)) continue;
       const geo = g.mesh.geometry;
       if (!geo.boundingBox) geo.computeBoundingBox();
-      out.push({ key: g.key, side, active: g.key === key, at: g.mesh.localToWorld(geo.boundingBox.getCenter(new THREE.Vector3())) });
+      out.push({ key: g.key, slot: g.mount, side, active: g === on, at: g.mesh.localToWorld(geo.boundingBox.getCenter(new THREE.Vector3())) });
     }
   }
   for (const W of Object.values(B.back || {})) {
+    if (!isBackCarried(W, m)) continue;
     const active = getBackWeapon(B, 'l', m) === W || getBackWeapon(B, 'r', m) === W;
-    out.push({ key: W.key, side: Math.sign(W.meta.pivot[0]), active, at: W.gimbal.localToWorld(new THREE.Vector3(0, 0.3, 0)) });
+    out.push({ key: W.key, slot: 'shoulder', side: Math.sign(W.meta.pivot[0]), active, at: W.gimbal.localToWorld(new THREE.Vector3(0, 0.3, 0)) });
   }
   return out;
 }
@@ -46431,13 +46486,13 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
   const { mx, my, body, face } = V, layout = getHudPart('foe_wname'), S = layout.s, H = WEAPON_LABEL_H * S, rows = { '-1': [], 1: [] };
   let shown = false;
   for (const w of sample ? getMountedWeapons().filter(isHudEditWeaponShown) : getMountedWeapons(e.rig.frame, e.mech)) {
-    const id = w.side + w.key, it = F.items[id] || (F.items[id] = { k: 0, rel: null, ord: null });
+    const id = w.side + w.key + w.slot, it = F.items[id] || (F.items[id] = { k: 0, rel: null, ord: null });
     it.k += THREE.MathUtils.clamp((on ? 1 : 0) - it.k, -step, step);
     if (it.k <= 0) continue;
     shown = true;
     const dir = w.side * face, r = { it, key: w.key, dir };
     if (sample) {      // 見本: 取り付け位置（腕の上面・下面・肩）ごとに、相手のまわりの決まった場所
-      const at = { upper: [18, -3], lower: [20, 8] }[WEAPONS[w.key].mount] || [9, -18];
+      const at = { upper: [18, -3], lower: [20, 8] }[w.slot] || [9, -18];
       r.ax = mx + dir * at[0]; r.ay = my + at[1];
     } else {
       const p = w.at.project(camera);
@@ -46912,20 +46967,35 @@ for (const btn of [menuAreaKawasakiBtn, areaKawasakiBtn]) {
 // 選んだ内容はこの端末に保存し、次に開いたときの初期値にする
 const TEST_BATTLE_KEY = 'bm.testBattle.v1';
 const TEST_BATTLE_ENEMY_SETS = ['RIVAL_ONLY', 'NO_RIVAL', 'ALL'];
-// 武装: 自機とライバル機の左右の腕。'NONE' は何も持たない。プリセットは docs/texts.md の testopt.preset_<キー>
+// 武装: 自機とライバル機の、左右それぞれのスロット（js/14-weapons-config.js の WEAPON_SLOTS）。腕の武器は上面・下面に2つまで（同じ武器でもよい）、背中の武器は1つまで
+//   'NONE' は空き。start は、始めたときに使うスロット（全部空きなら null）。プリセットは docs/texts.md の testopt.preset_<キー>
+const makeTestArm = (upper, lower, shoulder, start) => ({ upper, lower, shoulder, start });
 const TEST_LOADOUT_PRESETS = {
-  DEFAULT: { LEFT: RIVAL_LOADOUT.LEFT, RIGHT: RIVAL_LOADOUT.RIGHT },
-  MELEE: { LEFT: 'BL', RIGHT: 'NONE' }
+  DEFAULT: { LEFT: makeTestArm('AR', 'BL', 'GR', 'lower'), RIGHT: makeTestArm('AR', 'SG', 'ATR', 'upper') },
+  MELEE: { LEFT: makeTestArm('NONE', 'BL', 'NONE', 'lower'), RIGHT: makeTestArm('NONE', 'NONE', 'NONE', null) }
 };
 const TEST_LOADOUT_SIDES = ['own', 'rival'];
-const testBattleOptions = { attack: true, enemies: 'NO_RIVAL', own: { ...TEST_LOADOUT_PRESETS.DEFAULT }, rival: { ...TEST_LOADOUT_PRESETS.DEFAULT } };
-const isTestWeapon = (arm, k) => k === 'NONE' || ARM_WEAPON_POOLS[arm].includes(k);
+const copyTestLoadout = (p) => ({ LEFT: { ...p.LEFT }, RIGHT: { ...p.RIGHT } });
+const testBattleOptions = { attack: true, enemies: 'NO_RIVAL', own: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT), rival: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT) };
+// そのスロットに付けられる武器（docs/weapons.md の「装備できる武器」と mount）
+const getSlotWeapons = (arm, slot) => ARM_WEAPON_POOLS[arm].filter((k) => (WEAPONS[k].mount === 'shoulder') === (slot === 'shoulder'));
+function readTestArm(arm, v, base) {
+  if (v === 'NONE') return makeTestArm('NONE', 'NONE', 'NONE', null);
+  if (typeof v === 'string') return ARM_WEAPON_POOLS[arm].includes(v) ? { ...base, [WEAPONS[v].mount]: v, start: WEAPONS[v].mount } : { ...base };      // 以前の保存（左右1つずつ）
+  if (!v || !WEAPON_SLOTS.every((q) => v[q] === 'NONE' || getSlotWeapons(arm, q).includes(v[q]))) return { ...base };
+  const a = makeTestArm(v.upper, v.lower, v.shoulder, v.start);
+  fixTestArmStart(a);
+  return a;
+}
+function fixTestArmStart(a) {
+  if (!WEAPON_SLOTS.includes(a.start) || a[a.start] === 'NONE') a.start = WEAPON_SLOTS.find((q) => a[q] !== 'NONE') || null;
+}
 try {
   const saved = JSON.parse(localStorage.getItem(TEST_BATTLE_KEY) || 'null');
   if (saved) {
     if (typeof saved.attack === 'boolean') testBattleOptions.attack = saved.attack;
     if (TEST_BATTLE_ENEMY_SETS.includes(saved.enemies)) testBattleOptions.enemies = saved.enemies;
-    for (const side of TEST_LOADOUT_SIDES) for (const arm of ['LEFT', 'RIGHT']) if (saved[side] && isTestWeapon(arm, saved[side][arm])) testBattleOptions[side][arm] = saved[side][arm];
+    for (const side of TEST_LOADOUT_SIDES) for (const arm of ['LEFT', 'RIGHT']) if (saved[side]) testBattleOptions[side][arm] = readTestArm(arm, saved[side][arm], TEST_LOADOUT_PRESETS.DEFAULT[arm]);
   }
 } catch (_) {}
 
@@ -46951,31 +47021,87 @@ function applyEnemyOptions(attack, enemySet) {
 function renderTestBattleOptions() {
   document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.classList.toggle('selected', (b.dataset.attack === 'on') === testBattleOptions.attack));
   document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.classList.toggle('selected', b.dataset.enemies === testBattleOptions.enemies));
-  document.querySelectorAll('#testBattleOverlay [data-weapon]').forEach((b) => b.classList.toggle('selected', testBattleOptions[b.dataset.side][b.dataset.arm] === b.dataset.weapon));
   document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => {
-    const p = TEST_LOADOUT_PRESETS[b.dataset.preset];
-    b.classList.toggle('selected', TEST_LOADOUT_SIDES.every((side) => testBattleOptions[side].LEFT === p.LEFT && testBattleOptions[side].RIGHT === p.RIGHT));
+    const p = JSON.stringify(TEST_LOADOUT_PRESETS[b.dataset.preset]);
+    b.classList.toggle('selected', TEST_LOADOUT_SIDES.every((side) => JSON.stringify(testBattleOptions[side]) === p));
   });
+  document.querySelectorAll('#testBattleOverlay .test-slot').forEach((b) => {
+    const { side, arm, slot } = b.dataset, a = testBattleOptions[side][arm], E = testLoadoutEdit;
+    b.textContent = a[slot] === 'NONE' ? tx('testopt.none') : getHudWeaponName(a[slot]);
+    b.classList.toggle('empty', a[slot] === 'NONE');
+    b.classList.toggle('selected', a.start === slot);
+    b.classList.toggle('editing', Boolean(E) && E.side === side && E.arm === arm && E.slot === slot);
+  });
+  renderTestWeaponPicker();
   document.getElementById('testLoadoutRival').classList.toggle('unused', testBattleOptions.enemies === 'NO_RIVAL');
 }
-// 武装のボタンを、装備できる武器の表（docs/weapons.md）から作る
-function buildTestLoadoutButtons() {
-  document.querySelectorAll('#testBattleOverlay .test-arm-opts').forEach((row) => {
-    const { side, arm } = row.dataset;
-    for (const k of [...ARM_WEAPON_POOLS[arm], 'NONE']) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'test-opt-btn weapon';
-      Object.assign(b.dataset, { side, arm, weapon: k });
-      b.textContent = k === 'NONE' ? tx('testopt.none') : getHudWeaponName(k);
-      b.addEventListener('click', () => { MechAudio.playUiClick(); testBattleOptions[side][arm] = k; renderTestBattleOptions(); });
-      row.appendChild(b);
+// 武装: スロットの枠を押すと、その枠に付けられる武器が下に並ぶ。武器の入った枠を押すと、それを最初に使う
+let testLoadoutEdit = null;      // { side, arm, slot } 選んでいる枠
+function buildTestLoadoutSlots() {
+  document.querySelectorAll('#testBattleOverlay .test-slots').forEach((host) => {
+    const { side } = host.dataset, head = document.createElement('div');
+    head.className = 'test-arm head';
+    head.append(document.createElement('span'), ...WEAPON_SLOTS.map((q) => Object.assign(document.createElement('div'), { textContent: tx(`testopt.slot_${q}`) })));
+    host.append(head);
+    for (const arm of ['LEFT', 'RIGHT']) {
+      const row = document.createElement('div');
+      row.className = 'test-arm';
+      row.append(Object.assign(document.createElement('span'), { textContent: arm === 'LEFT' ? tx('testopt.arm_l') : tx('testopt.arm_r') }));
+      for (const slot of WEAPON_SLOTS) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'test-opt-btn weapon test-slot';
+        Object.assign(b.dataset, { side, arm, slot });
+        b.addEventListener('click', () => {
+          MechAudio.playUiClick();
+          const a = testBattleOptions[side][arm];
+          testLoadoutEdit = { side, arm, slot };
+          if (a[slot] !== 'NONE') a.start = slot;
+          renderTestBattleOptions();
+        });
+        row.append(b);
+      }
+      host.append(row);
     }
+    host.append(Object.assign(document.createElement('div'), { className: 'test-pick' }));
   });
 }
-function setPlayerArms(arms) {
+function renderTestWeaponPicker() {
+  const E = testLoadoutEdit;
+  document.querySelectorAll('#testBattleOverlay .test-slots').forEach((host) => {
+    const pick = host.querySelector('.test-pick'), on = Boolean(E) && host.dataset.side === E.side;
+    pick.hidden = !on;
+    pick.replaceChildren(...(on ? [...getSlotWeapons(E.arm, E.slot), 'NONE'] : []).map((k) => {
+      const b = document.createElement('button'), a = testBattleOptions[E.side][E.arm];
+      b.type = 'button'; b.className = `test-opt-btn weapon${a[E.slot] === k ? ' selected' : ''}`;
+      b.dataset.pick = k;
+      b.textContent = k === 'NONE' ? tx('testopt.none') : getHudWeaponName(k);
+      b.addEventListener('click', () => {
+        MechAudio.playUiClick();
+        a[E.slot] = k;
+        if (k !== 'NONE') a.start = E.slot;
+        fixTestArmStart(a);
+        renderTestBattleOptions();
+      });
+      return b;
+    }));
+  });
+}
+// 選んだ武装 → 最初に使う武器 { LEFT, RIGHT } と、持ち込む武装（m.carry）
+function resolveTestLoadout(sel) {
+  const arms = {}, carry = { loadout: {}, slots: {} };
+  for (const arm of ['LEFT', 'RIGHT']) {
+    const { start, ...own } = sel[arm];
+    arms[arm] = start ? own[start] : 'NONE';
+    carry.loadout[arm] = own; carry.slots[arm] = start;
+  }
+  return { arms, carry };
+}
+function setPlayerArms(arms, carry = null) {
   equippedArms.LEFT = arms.LEFT; equippedArms.RIGHT = arms.RIGHT;
+  playerCarry = mech.carry = carry;
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
+  positionRadialNodesAroundCenter();
 }
 // テストモードの武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
 function leaveTestLoadout() {
@@ -46985,6 +47111,7 @@ function leaveTestLoadout() {
   setPlayerArms(own);
 }
 function openTestBattleOptions() {
+  testLoadoutEdit = null;
   renderTestBattleOptions();
   document.getElementById('testBattleOverlay').classList.add('open');
 }
@@ -46996,8 +47123,9 @@ function startTestBattle() {
   closeTestBattleOptions();
   applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
   leaveTestLoadout();
-  testLoadout = { own: { ...equippedArms }, rival: { ...testBattleOptions.rival } };
-  setPlayerArms(testBattleOptions.own);
+  const own = resolveTestLoadout(testBattleOptions.own), rival = resolveTestLoadout(testBattleOptions.rival);
+  testLoadout = { own: { ...equippedArms }, rival: rival.arms, rivalCarry: rival.carry };
+  setPlayerArms(own.arms, own.carry);
   startMode('TEST', { testLoadout: true });
 }
 
@@ -47016,31 +47144,23 @@ document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.
   testBattleOptions.enemies = b.dataset.enemies;
   renderTestBattleOptions();
 }));
-buildTestLoadoutButtons();
+buildTestLoadoutSlots();
 document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => b.addEventListener('click', () => {
   MechAudio.playUiClick();
-  for (const side of TEST_LOADOUT_SIDES) Object.assign(testBattleOptions[side], TEST_LOADOUT_PRESETS[b.dataset.preset]);
+  for (const side of TEST_LOADOUT_SIDES) testBattleOptions[side] = copyTestLoadout(TEST_LOADOUT_PRESETS[b.dataset.preset]);
+  testLoadoutEdit = null;
   renderTestBattleOptions();
 }));
 document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startTestBattle(); });
 document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeTestBattleOptions(); });
 
-// 120秒モードと 1VS1 は、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
 start120ModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   applyEnemyOptions(true, 'NO_RIVAL');
   startMode('MODE_120');
 });
-
-if (startDuelModeBtn) {
-  startDuelModeBtn.addEventListener('click', () => {
-    MechAudio.unlock();
-    MechAudio.playUiClick();
-    applyEnemyOptions(true, 'NO_RIVAL');
-    startMode('DUEL');
-  });
-}
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
 if (menuOpenErrLogBtn) {
@@ -49778,6 +49898,13 @@ function equipHudEditArms(arms) {
   if (B.guns) syncFrameGuns(B, mech, 0);
   if (B.back && B.mo) for (let i = 0; i < 30; i++) updateBackWeapon(B, mech, 0.05);
 }
+function setHudEditCarry(carry) {
+  if (playerCarry === carry) return;
+  playerCarry = mech.carry = carry;
+  rebuildWeaponRangeVisuals();
+  positionRadialNodesAroundCenter();
+  if (playerRig.frame && playerRig.frame.guns) syncFrameGuns(playerRig.frame, mech, 0);
+}
 const getHudEditBack = () => Object.values((playerRig.frame && playerRig.frame.back) || {});
 // 肩の武器の動きの途中の値（数・真偽だけ）を控えて、閉じるときに戻す
 const saveHudEditBack = () => getHudEditBack().map((W) => Object.fromEntries(Object.entries(W).filter(([, v]) => typeof v === 'number' || typeof v === 'boolean')));
@@ -49837,7 +49964,7 @@ function openHudEditor() {
   cancelActiveInput();
   cancelRadialSwapSession();
   E.saved = {
-    arms: { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT }, back: saveHudEditBack(),
+    arms: { LEFT: equippedArms.LEFT, RIGHT: equippedArms.RIGHT }, carry: playerCarry, back: saveHudEditBack(),
     hand: lastHandedSide, frac: layoutState.currentReticleFracX, landscape: layoutState.isLandscape,
     reticleClass: reticleBox.className, tagText: reticleTag.textContent, tagClass: reticleTag.className,
     commsClass: commsHud.className, name: [...commsName.childNodes], nameClass: commsName.className, text: [...commsText.childNodes],
@@ -49848,6 +49975,7 @@ function openHudEditor() {
   };
   E.open = true;
   E.weapon = null;
+  setHudEditCarry(null);      // 武器を1つずつ見られるように、テストモードで外した武器も持っていることにする
   E.preview = false; E.undo = []; E.drag = null; E.pointers.clear();
   document.body.classList.remove(...E.saved.bodyClass);
   document.body.classList.add('hud-edit');
@@ -49876,6 +50004,7 @@ function closeHudEditor() {
   endHudDrag();
   E.weapon = null;
   equipHudEditArms(S.arms);
+  setHudEditCarry(S.carry);
   restoreHudEditBack(S.back);
   E.open = false;
   weaponLabelTop.hidden = true;

@@ -1744,24 +1744,49 @@ async function openPage(browser, opts = {}) {
     const lo = await page.evaluate(() => {
       const $ = (q) => document.querySelector('#testBattleOverlay ' + q), out = {}, arms = (a) => a.LEFT + '/' + a.RIGHT, rv = () => enemies.find((e) => e.mech);
       openMainMenu(); setPlayerArms({ LEFT: 'GR', RIGHT: 'SG' });
-      const go = (f) => { openMainMenu(); document.getElementById('startTestModeBtn').click(); f(); out.sel = document.querySelectorAll('#testBattleOverlay [data-weapon].selected').length; document.getElementById('testBattleStartBtn').click(); __step(5); return [arms(equippedArms), arms(rv().mech.equippedArms)]; };
-      const none = $('[data-preset="DEFAULT"]').classList; $('[data-enemies="RIVAL_ONLY"]').click(); $('[data-attack="on"]').click();
-      out.melee = go(() => $('[data-preset="MELEE"]').click()); out.sel4 = out.sel === 4;
+      const go = (f) => { openMainMenu(); document.getElementById('startTestModeBtn').click(); f(); out.sel = document.querySelectorAll('#testBattleOverlay .test-slot.selected').length; document.getElementById('testBattleStartBtn').click(); __step(5); return [arms(equippedArms), arms(rv().mech.equippedArms)]; };
+      const none = $('[data-preset="DEFAULT"]').classList, put = (side, arm, slot, k) => { $(`[data-side="${side}"][data-arm="${arm}"][data-slot="${slot}"]`).click(); if (k) $(`[data-side="${side}"] [data-pick="${k}"]`).click(); }; $('[data-enemies="RIVAL_ONLY"]').click(); $('[data-attack="on"]').click();
+      out.melee = go(() => $('[data-preset="MELEE"]').click()); out.sel4 = out.sel === 2;
       switchBattleArea('TEST_ARENA'); mech.pos.set(60, 0, 70); const e = rv(); e.mech.pos.set(60, 0, 10); e.mech.dropLocked = mech.dropLocked = false; mech.hp = mech.maxHp = 99999;
       let shots = 0, near = 999, cut = 0; const f0 = fireArmShot; fireArmShot = (...a) => { shots++; return f0(...a); }; const s0 = startMeleeAttack; startMeleeAttack = (...a) => { cut++; return s0(...a); };
       for (let i = 0; i < 900; i++) { __step(1); near = Math.min(near, e.mech.pos.distanceTo(mech.pos)); }
       fireArmShot = f0; startMeleeAttack = s0; renderer.render(scene, camera);
       out.fight = { shots, near: Math.round(near), cut, hud: document.getElementById('hudArmRight').style.visibility, tag: rightEquippedTag.style.visibility };
       resetAll(); __step(3); out.again = [arms(equippedArms), arms(rv().mech.equippedArms)];
-      out.custom = go(() => { $('[data-preset="DEFAULT"]').click(); out.def = none.contains('selected'); $('[data-side="own"][data-arm="LEFT"][data-weapon="PB"]').click(); $('[data-side="rival"][data-arm="LEFT"][data-weapon="AR"]').click(); $('[data-side="rival"][data-arm="RIGHT"][data-weapon="ATR"]').click(); });
+      out.custom = go(() => { $('[data-preset="DEFAULT"]').click(); out.def = none.contains('selected'); put('own', 'LEFT', 'lower', 'PB'); put('rival', 'LEFT', 'upper'); put('rival', 'RIGHT', 'shoulder', 'ATR'); });
       out.saved = JSON.parse(localStorage.getItem('bm.testBattle.v1')); __step(200);
-      go(() => { for (const s of ['own', 'rival']) for (const a of ['LEFT', 'RIGHT']) $(`[data-side="${s}"][data-arm="${a}"][data-weapon="NONE"]`).click(); }); __step(200); renderer.render(scene, camera);
+      go(() => { for (const s of ['own', 'rival']) for (const a of ['LEFT', 'RIGHT']) for (const q of WEAPON_SLOTS) put(s, a, q, 'NONE'); }); __step(200); renderer.render(scene, camera);
       openMainMenu(); out.back = arms(equippedArms); out.hudBack = document.getElementById('hudArmRight').style.visibility;
       startMode('DUEL', { seed: 1 }); __step(3); out.duel = arms(rv().mech.equippedArms); return out;
     });
     check('テストモードの武装: 近接限定は両機とも左がブレード・右はなし。やり直しても続く', lo.sel4 && [...lo.melee, ...lo.again].every((a) => a === 'BL/NONE') && lo.fight.hud === 'hidden' && lo.fight.tag === 'hidden', lo);
     check('テストモードの武装: 近接限定のライバル機は撃たずに詰めて斬り込む', lo.fight.shots === 0 && lo.fight.near < 12 && lo.fight.cut >= 2, lo.fight);
-    check('テストモードの武装: 腕ごとに選べて保存され、ほかのモードには持ち込まない', lo.def && lo.custom.join() === 'PB/AR,AR/ATR' && lo.saved.rival.RIGHT === 'ATR' && lo.back === 'GR/SG' && lo.hudBack === '' && lo.duel === 'BL/AR', lo);
+    check('テストモードの武装: 腕ごとに選べて保存され、ほかのモードには持ち込まない', lo.def && lo.custom.join() === 'PB/AR,AR/ATR' && lo.saved.rival.RIGHT.start === 'shoulder' && lo.saved.own.LEFT.lower === 'PB' && lo.back === 'GR/SG' && lo.hudBack === '' && lo.duel === 'BL/AR', lo);
+    // スロット: 同じ武器を2つ付けて持ち替えられる。外した武器は機体にもメニューにも出ない。以前の保存も読める
+    const sl = await page.evaluate(() => {
+      const $ = (q) => document.querySelector('#testBattleOverlay ' + q), out = {}, B = () => playerRig.frame;
+      const put = (arm, slot, k) => { $(`[data-side="own"][data-arm="${arm}"][data-slot="${slot}"]`).click(); if (k) $(`[data-side="own"] [data-pick="${k}"]`).click(); };
+      const picks = () => [...document.querySelectorAll('#testBattleOverlay [data-side="own"] [data-pick]')].map((b) => b.dataset.pick).join();
+      openMainMenu(); document.getElementById('startTestModeBtn').click(); $('[data-preset="DEFAULT"]').click(); $('[data-enemies="RIVAL_ONLY"]').click(); $('[data-attack="off"]').click();
+      put('LEFT', 'lower'); out.pickArm = picks(); put('LEFT', 'shoulder'); out.pickBack = picks();
+      put('LEFT', 'shoulder', 'NONE'); put('LEFT', 'upper', 'BL'); put('LEFT', 'lower', 'BL'); put('RIGHT', 'lower', 'NONE'); put('RIGHT', 'shoulder', 'NONE'); put('RIGHT', 'lower', 'AR');
+      document.getElementById('testBattleStartBtn').click(); switchBattleArea('TEST_ARENA'); mech.dropLocked = false; __step(30); autoFire = false;
+      const vis = () => ['l', 'r'].map((s) => Object.values(B().guns[s]).filter((g) => g.mesh.visible).map((g) => g.key + ':' + g.mount).sort().join('+')).join('|');
+      const nodes = () => Object.keys(radialSlotNodes).filter((h) => radialSlotNodes[h].style.display !== 'none').length, cur = () => Object.keys(radialSlotNodes).filter((h) => radialSlotNodes[h].style.display !== 'none' && radialSlotNodes[h].classList.contains('current')).sort().join();
+      setRadialMenuOpen(true); out.menu = [nodes(), Object.values(getRadialSlotWeapons()).join(), cur()]; setRadialMenuOpen(false);
+      out.vis = vis(); out.back = Object.values(B().back).map((W) => W.gimbal.visible); out.on = [getFrameGun(B(), 'l', mech).mount, getFrameGun(B(), 'r', mech).mount]; out.labels = getMountedWeapons().map((w) => (w.active ? '*' : '') + w.key).join();
+      mech.lock.right.reloadTimer = 5; applyEquippedWeaponForArm('RIGHT', 'AR', 'upper'); applyEquippedWeaponForArm('LEFT', 'GR'); applyEquippedWeaponForArm('LEFT', 'PB'); __step(2);
+      out.swap = [getFrameGun(B(), 'r', mech).mount, equippedArms.LEFT, equippedArms.RIGHT, mech.lock.right.reloadTimer > 4]; setRadialMenuOpen(true); out.cur2 = cur(); setRadialMenuOpen(false);
+      openHudEditor(); out.edit = playerCarry === null && nodes() === 8; closeHudEditor(); out.edited = nodes() === 4 && vis() === out.vis;
+      const e = enemies.find((q) => q.mech); __step(3); out.foe = Object.values(e.rig.frame.guns.l).filter((g) => g.mesh.visible).length;
+      openMainMenu(); out.left = playerCarry === null && mech.carry === null; startMode('MODE_120'); __step(5); out.after = [nodes(), Object.values(B().back).every((W) => W.gimbal.visible), Object.values(B().guns.l).filter((g) => g.alt && g.mesh.visible).length]; openMainMenu();
+      const D = TEST_LOADOUT_PRESETS.DEFAULT; out.old = [readTestArm('LEFT', 'PB', D.LEFT), readTestArm('RIGHT', 'NONE', D.RIGHT), readTestArm('LEFT', { upper: 'GR', lower: 'BL', shoulder: 'NONE', start: 'lower' }, D.LEFT)].map((a) => Object.values(a).join());
+      out.duel = document.getElementById('startDuelModeBtn') === null && document.querySelectorAll('.main-menu-buttons button').length === 3;
+      return out;
+    });
+    check('武装のスロット: 腕の枠には腕の武器、背中の枠には背中の武器だけ。同じ武器を2つ付けると、どちらの面にも出る', sl.pickArm === 'BL,AR,PB,NONE' && sl.pickBack === 'GR,NONE' && sl.vis === 'BL:lower+BL:upper|AR:lower+AR:upper' && sl.back.join() === 'false,false' && sl.on.join() === 'lower,lower' && sl.labels.split('*').length === 3, sl);
+    check('武装のスロット: SWAP のメニューは持ち込んだ武器だけ。同じ武器どうしも持ち替えられ、持っていない武器には替えられない', sl.menu.join('/') === '4/AR,AR,BL,BL/3,9' && sl.swap.join() === 'upper,BL,AR,true' && sl.cur2 === '2,9', sl);
+    check('武装のスロット: ほかのモード・HUDエディタでは全部の武器に戻る。以前の保存も読む。1VS1 のボタンは無い', sl.edit && sl.edited && sl.left && sl.after.join() === '8,true,0' && sl.foe === 2 && sl.old.join('/') === 'AR,PB,GR,lower/NONE,NONE,NONE,/AR,BL,GR,lower' && sl.duel, sl);
     check('テストモードの設定: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

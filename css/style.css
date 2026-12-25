@@ -392,6 +392,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 /* テストモードの設定: 選択肢のボタン（選んでいるものを明るく） */
 .test-opt-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
 .test-opt-row.two { grid-template-columns: 1fr 1fr; }
+.test-opt-row.three { grid-template-columns: 1fr 1fr 1fr; }
 .test-opt-btn {
   padding: 10px;
   border-radius: 9px;
@@ -406,9 +407,17 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .test-loadout.unused { opacity: 0.45; }
 .test-loadout-name { font-size: 11px; font-weight: 700; color: rgb(var(--c-slate-300)); }
 .test-arm { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11px; color: rgb(var(--c-slate-400)); }
-.test-arm-opts { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.test-loadout-note { margin: 5px 0 2px; font-size: 10px; line-height: 1.5; color: rgb(var(--c-slate-400)); }
+.test-arm > :not(span) { flex: 1 1 0; min-width: 0; }
+.test-arm.head { font-size: 10px; text-align: center; }
+.test-arm > span { flex: none; width: 1.2em; }
+.test-pick { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; margin: 6px 0 2px; padding: 6px; border-radius: 9px; border: 1px dashed rgba(var(--c-amber-400), 0.7); }
+.test-pick[hidden] { display: none; }
+.test-opt-row.three .test-opt-btn { padding: 10px 1px; font-size: 11px; letter-spacing: 0; }
 .test-opt-btn.weapon { min-height: 40px; padding: 4px 0; font-size: 9px; letter-spacing: 0; }
 .test-opt-btn.selected { background: rgba(var(--c-sky-400), 0.22); border-color: rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
+.test-slot.empty { border-style: dashed; color: rgb(var(--c-slate-400)); }
+.test-slot.editing { border-color: rgb(var(--c-amber-400)); }
 /* エンブレムエディタ（js/27-emblem-editor.js） */
 .pilot-emblem-btn.selected[data-custom] { color: inherit; }
 .pilot-emblem-make { grid-column: span 3; min-height: 44px; font-size: 13px; }
@@ -869,17 +878,12 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 .mode-select-btn:active { transform: scale(0.97); }
+.mode-select-btn.netvs { grid-column: 1 / -1; }   /* モードは3つ。最後は横いっぱい */
 .mode-select-btn.test-mode {
   background: rgba(var(--c-sky-500), 0.22);
   border: 1.5px solid rgb(var(--c-sky-400));
   color: rgb(var(--c-sky-100));
   box-shadow: 0 6px 20px rgba(var(--c-sky-500), 0.24);
-}
-.mode-select-btn.duel {
-  background: rgba(var(--c-amber-500), 0.2);
-  border: 1.5px solid rgb(var(--c-amber-500));
-  color: rgb(var(--c-amber-100));
-  box-shadow: 0 6px 20px rgba(var(--c-amber-500), 0.22);
 }
 .mode-select-btn.netvs {
   background: rgba(var(--c-emerald-500), 0.2);

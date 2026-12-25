@@ -126,7 +126,6 @@ const resetBtn = document.getElementById('resetBtn');
 const commsDebugBtn = document.getElementById('commsDebugBtn');
 const invincibleDebugBtn = document.getElementById('invincibleDebugBtn');
 const rivalBtn = document.getElementById('rivalBtn');
-const startDuelModeBtn = document.getElementById('startDuelModeBtn');
 const tuningResetBtn = document.getElementById('tuningResetBtn');
 const tuningBtn = document.getElementById('tuningBtn');
 const tuningDrawer = document.getElementById('tuningDrawer');

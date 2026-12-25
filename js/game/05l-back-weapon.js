@@ -105,6 +105,8 @@ function attachBackWeapons(node, style) {
 }
 // その腕で選んでいる背部の武器（無ければ null）。s: 'l'・'r'
 function getBackWeapon(B, s, m) { return (B && B.back && m && m.equippedArms && B.back[m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT']]) || null; }
+// 背負っているか。持ち込んだ武装（m.carry）で外した背部の武器は、支柱ごと隠す
+const isBackCarried = (W, m) => !(m && m.carry) || ['LEFT', 'RIGHT'].some((a) => m.carry.loadout[a].shoulder === W.key);
 // 腕で構えない（背部の武器を使う・何も持たない）
 const isBackArm = (B, s, m) => Boolean(getBackWeapon(B, s, m)) || Boolean(m && m.equippedArms && m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'] === 'NONE');
 // 砲口の世界の位置
@@ -117,6 +119,8 @@ function getBackMuzzle(W, out) {
 function updateBackWeapon(B, m, dt) {
   const mo = B.mo;
   for (const W of Object.values(B.back)) {
+    W.gimbal.visible = W.mount.visible = isBackCarried(W, m);
+    if (W.legs) for (const l of W.legs) l.a.visible = l.b.visible = W.gimbal.visible;
     if (W.mortar) { updateMortar(B, m, W, dt); continue; }
     const s = getBackWeapon(B, 'r', m) === W ? 'r' : getBackWeapon(B, 'l', m) === W ? 'l' : null, on = s !== null && !m.isDestroyed;
     const rc = s ? (s === 'l' ? m.leftRecoil : m.rightRecoil) || 0 : 0, lock = s && m.lock ? m.lock[s === 'l' ? 'left' : 'right'] : null;

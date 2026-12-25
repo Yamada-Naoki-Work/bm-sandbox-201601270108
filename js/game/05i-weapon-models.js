@@ -87,8 +87,9 @@ function buildDesignWeapon(key) {
   return mesh;
 }
 // 前腕（arm = lowerarm_l / lowerarm_r の関節）に付ける。lift: マウントを前腕へ寄せる量（m）。戻り値の muzzle・back は前腕の座標
-function attachDesignWeapon(key, arm, side, lift = 0) {
-  const { meta } = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], S = meta.slots[WEAPONS[key].mount].map((v) => new THREE.Vector3(...v));
+// mount: 付ける面（上面 upper・下面 lower）。ふだんは武器ごとの決まった面（docs/weapons.md）
+function attachDesignWeapon(key, arm, side, lift = 0, mount = WEAPONS[key].mount) {
+  const { meta } = window.BM_MODEL_FILES[DESIGN_WEAPONS[key].file], S = meta.slots[mount].map((v) => new THREE.Vector3(...v));
   const M = new THREE.Matrix4().makeBasis(S[0], S[1], S[2]).setPosition(S[3]);
   M.setPosition(S[3].addScaledVector(S[1], lift));
   M.scale(new THREE.Vector3(WEAPON_SIZE, WEAPON_SIZE, WEAPON_SIZE));
@@ -96,15 +97,35 @@ function attachDesignWeapon(key, arm, side, lift = 0) {
   const mesh = buildDesignWeapon(key);
   M.decompose(mesh.position, mesh.quaternion, mesh.scale);
   arm.add(mesh);
-  const w = { key, mount: WEAPONS[key].mount, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0, pump: meta.pump ? 9 : null };
+  const w = { key, mount, alt: mount !== WEAPONS[key].mount, lift, mesh, home: mesh.position.clone(), muzzle: new THREE.Vector3(...meta.muzzle).applyMatrix4(M), back: new THREE.Vector3(0, 0, 1).transformDirection(M), kick: 0, seen: 0, pile: null, swing: 0, pump: meta.pump ? 9 : null };
   if (meta.hinge) setupBladeWeapon(mesh, meta, w);   // 05j-blade-weapon.js
   return w;
 }
 // 付けている武器のうち、いま見せるもの: 使っている武器と、ほかのスロットに付いている武器（同じスロットに複数あれば、装備できる武器の並びで先のもの）
-function isWeaponShown(guns, w, active) {
+// 持ち込んだ武装（m.carry）があるときは、そのスロットに付けた武器だけ
+function isWeaponShown(guns, w, m, s) {
+  const arm = s === 'l' ? 'LEFT' : 'RIGHT', active = m && m.equippedArms ? m.equippedArms[arm] : null;
+  if (active && active !== 'NONE' && m.carry) return m.carry.loadout[arm][w.mount] === w.key;
+  if (w.alt) return false;
   if (w.key === active) return true;
   if (active === 'NONE' || (active && WEAPONS[active].mount === w.mount)) return false;      // 「なし」を選んだ側は、腕に何も付けない
   return Object.values(guns).find((q) => q.mount === w.mount) === w;
+}
+// 腕で使っている武器のモデル（肩の武器・何も無い腕は null）
+function getArmGun(guns, m, s) {
+  const arm = s === 'l' ? 'LEFT' : 'RIGHT', k = m.equippedArms[arm];
+  return guns[s][`${k}@${getWeaponSlot(m, arm)}`] || guns[s][k] || null;
+}
+// 持ち込んだ武装で、ふだんと違う面に付ける腕の武器のモデルを足す（キーは「武器@面」）。形と塗りは、ふだんの面の物と同じ
+function ensureCarriedGuns(B, m) {
+  if (!m || !m.carry) return;
+  for (const s of ['l', 'r']) for (const slot of ['upper', 'lower']) {
+    const k = m.carry.loadout[s === 'l' ? 'LEFT' : 'RIGHT'][slot], base = B.guns[s][k];
+    if (!base || base.mount === slot || B.guns[s][`${k}@${slot}`]) continue;
+    const w = B.guns[s][`${k}@${slot}`] = attachDesignWeapon(k, B.node['lowerarm_' + s], s, base.lift, slot);
+    w.mesh.geometry = base.mesh.geometry;
+    if (w.mesh.userData.pile) w.mesh.userData.pile.geometry = base.mesh.userData.pile.geometry;
+  }
 }
 // 杭を打ち出す。t: 打ってからの秒数（引き金の前は負）。戻り値は反動の強さ（0〜1）
 const PILE_FIRE_DELAY = 0.42;    // タップしてから杭が出る（＝当たり始める）までの時間（秒。MELEE_WINDUP で伸び縮みする）。ダメージは 11h-melee.js

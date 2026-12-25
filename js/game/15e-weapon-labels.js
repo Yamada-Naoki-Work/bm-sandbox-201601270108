@@ -48,17 +48,18 @@ function getMountedWeapons(B = playerRig.frame, m = mech) {
   const out = [];
   if (!B || !B.guns) return out;
   for (const [s, side] of [['l', -1], ['r', 1]]) {
-    const key = m.equippedArms[s === 'l' ? 'LEFT' : 'RIGHT'];
+    const on = getFrameGun(B, s, m);
     for (const g of Object.values(B.guns[s])) {      // 使っていない武器も、腕に付いているもの（05i の isWeaponShown）は入れる
-      if (!isWeaponShown(B.guns[s], g, key)) continue;
+      if (!isWeaponShown(B.guns[s], g, m, s)) continue;
       const geo = g.mesh.geometry;
       if (!geo.boundingBox) geo.computeBoundingBox();
-      out.push({ key: g.key, side, active: g.key === key, at: g.mesh.localToWorld(geo.boundingBox.getCenter(new THREE.Vector3())) });
+      out.push({ key: g.key, slot: g.mount, side, active: g === on, at: g.mesh.localToWorld(geo.boundingBox.getCenter(new THREE.Vector3())) });
     }
   }
   for (const W of Object.values(B.back || {})) {
+    if (!isBackCarried(W, m)) continue;
     const active = getBackWeapon(B, 'l', m) === W || getBackWeapon(B, 'r', m) === W;
-    out.push({ key: W.key, side: Math.sign(W.meta.pivot[0]), active, at: W.gimbal.localToWorld(new THREE.Vector3(0, 0.3, 0)) });
+    out.push({ key: W.key, slot: 'shoulder', side: Math.sign(W.meta.pivot[0]), active, at: W.gimbal.localToWorld(new THREE.Vector3(0, 0.3, 0)) });
   }
   return out;
 }
@@ -109,13 +110,13 @@ function drawFoeWeaponLabels(cssW, cssH, dt) {
   const { mx, my, body, face } = V, layout = getHudPart('foe_wname'), S = layout.s, H = WEAPON_LABEL_H * S, rows = { '-1': [], 1: [] };
   let shown = false;
   for (const w of sample ? getMountedWeapons().filter(isHudEditWeaponShown) : getMountedWeapons(e.rig.frame, e.mech)) {
-    const id = w.side + w.key, it = F.items[id] || (F.items[id] = { k: 0, rel: null, ord: null });
+    const id = w.side + w.key + w.slot, it = F.items[id] || (F.items[id] = { k: 0, rel: null, ord: null });
     it.k += THREE.MathUtils.clamp((on ? 1 : 0) - it.k, -step, step);
     if (it.k <= 0) continue;
     shown = true;
     const dir = w.side * face, r = { it, key: w.key, dir };
     if (sample) {      // 見本: 取り付け位置（腕の上面・下面・肩）ごとに、相手のまわりの決まった場所
-      const at = { upper: [18, -3], lower: [20, 8] }[WEAPONS[w.key].mount] || [9, -18];
+      const at = { upper: [18, -3], lower: [20, 8] }[w.slot] || [9, -18];
       r.ax = mx + dir * at[0]; r.ay = my + at[1];
     } else {
       const p = w.at.project(camera);

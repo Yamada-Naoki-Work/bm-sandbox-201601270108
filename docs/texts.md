@@ -96,10 +96,8 @@
 | menu.test.desc | 挙動・武装・カメラを自由に試す | Try movement, weapons and camera freely |
 | menu.m120.title | 120秒モード | 120-Second Mode |
 | menu.m120.desc | 120秒で撃破数を競う（被撃破 -10秒） | Score kills in 120 s (-10 s per death) |
-| menu.duel.title | 1VS1 | 1VS1 |
 | menu.netvs.title | 対人VS（ローカル） | VS (local) |
 | menu.netvs.desc | 同じWi-Fiの2台でQRを読み合って対戦 | Two phones on the same Wi-Fi, connect by QR |
-| menu.duel.desc | 同じ性能のライバル機と一騎打ち | One-on-one with an equal rival |
 
 ## 対人VS（ローカル通信）
 
@@ -526,6 +524,10 @@
 | testopt.preset_melee | 近接限定 | Melee only |
 | testopt.own | 自機 | You |
 | testopt.rival | ライバル機 | Rival |
+| testopt.loadout_note | 腕の武器は左右それぞれ2つまで（同じ武器も可）、背中は1つまで。光っている武器で始まります | Up to two arm weapons per side (duplicates allowed) and one back weapon. The lit weapon is used first |
+| testopt.slot_upper | 腕（上） | Arm, top |
+| testopt.slot_lower | 腕（下） | Arm, bottom |
+| testopt.slot_shoulder | 背中 | Back |
 | testopt.arm_l | 左 | L |
 | testopt.arm_r | 右 | R |
 | testopt.none | なし | None |

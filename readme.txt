@@ -1,3 +1,8 @@
+Ver.1.02.00406.20261225_10-04-08
+- Test mode: the loadout screen now follows the weapon slots. Each side takes up to two arm weapons (top and bottom of the forearm, duplicates allowed) and one back weapon, for you and for the rival.
+- Tap a slot to choose what goes in it. The lit weapon is the one you start with. The SWAP menu and the mech show only the weapons you brought.
+- The 1VS1 button was removed from the main menu. Use test mode with "Rival only" instead.
+
 Ver.1.02.00405.20261225_10-02-06
 - Melee: new impact sounds that play only when the attack connects (three takes each, built from real recordings).
   - Blade: a hard clash, the edge grinding through armor, then sparks, hot metal and debris.

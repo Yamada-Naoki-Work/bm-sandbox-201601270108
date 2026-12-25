@@ -15,6 +15,19 @@ function getHudWeaponName(weaponKey) {
   return String(w.hudName || weaponKey).toUpperCase().slice(0, 8);
 }
 
+// 武器スロット（取り付け位置）。左右それぞれ 腕の上面・腕の下面・背中 の3つ
+const WEAPON_SLOTS = ['upper', 'lower', 'shoulder'];
+// 選んで持ち込んだ武装（テストモード）: { loadout: { LEFT: { upper, lower, shoulder }, RIGHT: … }, slots: { LEFT: いま使っているスロット, RIGHT } }
+// 腕の武器は上面・下面のどちらにも付けられ、同じ武器を2つ付けてもよい。null は、装備できる武器を全部持っている（ふだんの試合）
+let playerCarry = null;           // 自機の分（mech.carry と同じもの。16-app-ui.js の setPlayerArms が入れる）
+// 腕で使っている武器のスロット。武器が無ければ null
+function getWeaponSlot(m, arm) {
+  const k = m.equippedArms[arm], c = m.carry;
+  if (!WEAPONS[k]) return null;
+  if (c && c.loadout[arm][c.slots[arm]] === k) return c.slots[arm];
+  return WEAPONS[k].mount;
+}
+
 let autoFire = true;
 let orbitLockCamEnabled = true;
 // 自機を中心とした射程円の常時表示（⚙ 設定 → 一般。既定は OFF）。武器交換の直後に広がる演出は、この設定に関係なく出る

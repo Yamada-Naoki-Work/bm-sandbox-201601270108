@@ -539,7 +539,7 @@ if (centerSwapBtn) {
     if (e) e.stopPropagation();
 
     if (radialState.menuOpen && radialState.highlightedArm && radialState.highlightedWeapon) {
-      applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon);
+      applyEquippedWeaponForArm(radialState.highlightedArm, radialState.highlightedWeapon, radialState.highlightedCarrySlot);
       MechAudio.playLock();
     } else if (radialState.menuOpen) {
       showActionFeedback(tx('fb.swap_cancel'), bmCss('slate-400'));

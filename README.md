@@ -103,7 +103,7 @@ js/game/11-combat.js        敵・手榴弾・ダメージ・弾丸
 js/game/11b-mech-commands.js 機体への操作コマンド（TAP/FLICK/AIM/RETRO/EQUIP）の実行。入力とシミュレーションの境目
 js/game/11c-wreck-explosion.js 再出撃の自由落下（高度20m・10m以下で操作可）、撃破された機体の残骸と爆発（予兆の火花・とどめの勢いで滑る残骸・2秒後に爆発・範囲ダメージ・誘爆・地面の砂煙）
 js/game/11d-drone.js        敵: 空中浮遊ドローン（全マップ。浮遊高度 5〜10m・連射機銃）
-js/game/11e-rival.js        敵: ライバル機（自機と同じ性能。1VS1 と設定の「ライバル機」）
+js/game/11e-rival.js        敵: ライバル機（自機と同じ性能。テストモード・対人VS と設定の「ライバル機」）
 js/game/11i-shield-guard.js 安定射撃モードの正面シールド（上下左右45度だけ・受けるダメージを減らす・金色の展開）
 js/game/11j-knockdown.js 強い衝撃の吹っ飛び（約10m飛んで転がる・後半はフリックで抜ける・とどめなら気を失って爆発まで転がる）
 js/game/11k-wreck-scatter.js メサイアの爆発四散（頭・胴・手足がばらばらに飛び散る）

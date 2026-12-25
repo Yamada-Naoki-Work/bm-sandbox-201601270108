@@ -333,20 +333,35 @@ for (const btn of [menuAreaKawasakiBtn, areaKawasakiBtn]) {
 // 選んだ内容はこの端末に保存し、次に開いたときの初期値にする
 const TEST_BATTLE_KEY = 'bm.testBattle.v1';
 const TEST_BATTLE_ENEMY_SETS = ['RIVAL_ONLY', 'NO_RIVAL', 'ALL'];
-// 武装: 自機とライバル機の左右の腕。'NONE' は何も持たない。プリセットは docs/texts.md の testopt.preset_<キー>
+// 武装: 自機とライバル機の、左右それぞれのスロット（js/14-weapons-config.js の WEAPON_SLOTS）。腕の武器は上面・下面に2つまで（同じ武器でもよい）、背中の武器は1つまで
+//   'NONE' は空き。start は、始めたときに使うスロット（全部空きなら null）。プリセットは docs/texts.md の testopt.preset_<キー>
+const makeTestArm = (upper, lower, shoulder, start) => ({ upper, lower, shoulder, start });
 const TEST_LOADOUT_PRESETS = {
-  DEFAULT: { LEFT: RIVAL_LOADOUT.LEFT, RIGHT: RIVAL_LOADOUT.RIGHT },
-  MELEE: { LEFT: 'BL', RIGHT: 'NONE' }
+  DEFAULT: { LEFT: makeTestArm('AR', 'BL', 'GR', 'lower'), RIGHT: makeTestArm('AR', 'SG', 'ATR', 'upper') },
+  MELEE: { LEFT: makeTestArm('NONE', 'BL', 'NONE', 'lower'), RIGHT: makeTestArm('NONE', 'NONE', 'NONE', null) }
 };
 const TEST_LOADOUT_SIDES = ['own', 'rival'];
-const testBattleOptions = { attack: true, enemies: 'NO_RIVAL', own: { ...TEST_LOADOUT_PRESETS.DEFAULT }, rival: { ...TEST_LOADOUT_PRESETS.DEFAULT } };
-const isTestWeapon = (arm, k) => k === 'NONE' || ARM_WEAPON_POOLS[arm].includes(k);
+const copyTestLoadout = (p) => ({ LEFT: { ...p.LEFT }, RIGHT: { ...p.RIGHT } });
+const testBattleOptions = { attack: true, enemies: 'NO_RIVAL', own: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT), rival: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT) };
+// そのスロットに付けられる武器（docs/weapons.md の「装備できる武器」と mount）
+const getSlotWeapons = (arm, slot) => ARM_WEAPON_POOLS[arm].filter((k) => (WEAPONS[k].mount === 'shoulder') === (slot === 'shoulder'));
+function readTestArm(arm, v, base) {
+  if (v === 'NONE') return makeTestArm('NONE', 'NONE', 'NONE', null);
+  if (typeof v === 'string') return ARM_WEAPON_POOLS[arm].includes(v) ? { ...base, [WEAPONS[v].mount]: v, start: WEAPONS[v].mount } : { ...base };      // 以前の保存（左右1つずつ）
+  if (!v || !WEAPON_SLOTS.every((q) => v[q] === 'NONE' || getSlotWeapons(arm, q).includes(v[q]))) return { ...base };
+  const a = makeTestArm(v.upper, v.lower, v.shoulder, v.start);
+  fixTestArmStart(a);
+  return a;
+}
+function fixTestArmStart(a) {
+  if (!WEAPON_SLOTS.includes(a.start) || a[a.start] === 'NONE') a.start = WEAPON_SLOTS.find((q) => a[q] !== 'NONE') || null;
+}
 try {
   const saved = JSON.parse(localStorage.getItem(TEST_BATTLE_KEY) || 'null');
   if (saved) {
     if (typeof saved.attack === 'boolean') testBattleOptions.attack = saved.attack;
     if (TEST_BATTLE_ENEMY_SETS.includes(saved.enemies)) testBattleOptions.enemies = saved.enemies;
-    for (const side of TEST_LOADOUT_SIDES) for (const arm of ['LEFT', 'RIGHT']) if (saved[side] && isTestWeapon(arm, saved[side][arm])) testBattleOptions[side][arm] = saved[side][arm];
+    for (const side of TEST_LOADOUT_SIDES) for (const arm of ['LEFT', 'RIGHT']) if (saved[side]) testBattleOptions[side][arm] = readTestArm(arm, saved[side][arm], TEST_LOADOUT_PRESETS.DEFAULT[arm]);
   }
 } catch (_) {}
 
@@ -372,31 +387,87 @@ function applyEnemyOptions(attack, enemySet) {
 function renderTestBattleOptions() {
   document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.classList.toggle('selected', (b.dataset.attack === 'on') === testBattleOptions.attack));
   document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.classList.toggle('selected', b.dataset.enemies === testBattleOptions.enemies));
-  document.querySelectorAll('#testBattleOverlay [data-weapon]').forEach((b) => b.classList.toggle('selected', testBattleOptions[b.dataset.side][b.dataset.arm] === b.dataset.weapon));
   document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => {
-    const p = TEST_LOADOUT_PRESETS[b.dataset.preset];
-    b.classList.toggle('selected', TEST_LOADOUT_SIDES.every((side) => testBattleOptions[side].LEFT === p.LEFT && testBattleOptions[side].RIGHT === p.RIGHT));
+    const p = JSON.stringify(TEST_LOADOUT_PRESETS[b.dataset.preset]);
+    b.classList.toggle('selected', TEST_LOADOUT_SIDES.every((side) => JSON.stringify(testBattleOptions[side]) === p));
   });
+  document.querySelectorAll('#testBattleOverlay .test-slot').forEach((b) => {
+    const { side, arm, slot } = b.dataset, a = testBattleOptions[side][arm], E = testLoadoutEdit;
+    b.textContent = a[slot] === 'NONE' ? tx('testopt.none') : getHudWeaponName(a[slot]);
+    b.classList.toggle('empty', a[slot] === 'NONE');
+    b.classList.toggle('selected', a.start === slot);
+    b.classList.toggle('editing', Boolean(E) && E.side === side && E.arm === arm && E.slot === slot);
+  });
+  renderTestWeaponPicker();
   document.getElementById('testLoadoutRival').classList.toggle('unused', testBattleOptions.enemies === 'NO_RIVAL');
 }
-// 武装のボタンを、装備できる武器の表（docs/weapons.md）から作る
-function buildTestLoadoutButtons() {
-  document.querySelectorAll('#testBattleOverlay .test-arm-opts').forEach((row) => {
-    const { side, arm } = row.dataset;
-    for (const k of [...ARM_WEAPON_POOLS[arm], 'NONE']) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'test-opt-btn weapon';
-      Object.assign(b.dataset, { side, arm, weapon: k });
-      b.textContent = k === 'NONE' ? tx('testopt.none') : getHudWeaponName(k);
-      b.addEventListener('click', () => { MechAudio.playUiClick(); testBattleOptions[side][arm] = k; renderTestBattleOptions(); });
-      row.appendChild(b);
+// 武装: スロットの枠を押すと、その枠に付けられる武器が下に並ぶ。武器の入った枠を押すと、それを最初に使う
+let testLoadoutEdit = null;      // { side, arm, slot } 選んでいる枠
+function buildTestLoadoutSlots() {
+  document.querySelectorAll('#testBattleOverlay .test-slots').forEach((host) => {
+    const { side } = host.dataset, head = document.createElement('div');
+    head.className = 'test-arm head';
+    head.append(document.createElement('span'), ...WEAPON_SLOTS.map((q) => Object.assign(document.createElement('div'), { textContent: tx(`testopt.slot_${q}`) })));
+    host.append(head);
+    for (const arm of ['LEFT', 'RIGHT']) {
+      const row = document.createElement('div');
+      row.className = 'test-arm';
+      row.append(Object.assign(document.createElement('span'), { textContent: arm === 'LEFT' ? tx('testopt.arm_l') : tx('testopt.arm_r') }));
+      for (const slot of WEAPON_SLOTS) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'test-opt-btn weapon test-slot';
+        Object.assign(b.dataset, { side, arm, slot });
+        b.addEventListener('click', () => {
+          MechAudio.playUiClick();
+          const a = testBattleOptions[side][arm];
+          testLoadoutEdit = { side, arm, slot };
+          if (a[slot] !== 'NONE') a.start = slot;
+          renderTestBattleOptions();
+        });
+        row.append(b);
+      }
+      host.append(row);
     }
+    host.append(Object.assign(document.createElement('div'), { className: 'test-pick' }));
   });
 }
-function setPlayerArms(arms) {
+function renderTestWeaponPicker() {
+  const E = testLoadoutEdit;
+  document.querySelectorAll('#testBattleOverlay .test-slots').forEach((host) => {
+    const pick = host.querySelector('.test-pick'), on = Boolean(E) && host.dataset.side === E.side;
+    pick.hidden = !on;
+    pick.replaceChildren(...(on ? [...getSlotWeapons(E.arm, E.slot), 'NONE'] : []).map((k) => {
+      const b = document.createElement('button'), a = testBattleOptions[E.side][E.arm];
+      b.type = 'button'; b.className = `test-opt-btn weapon${a[E.slot] === k ? ' selected' : ''}`;
+      b.dataset.pick = k;
+      b.textContent = k === 'NONE' ? tx('testopt.none') : getHudWeaponName(k);
+      b.addEventListener('click', () => {
+        MechAudio.playUiClick();
+        a[E.slot] = k;
+        if (k !== 'NONE') a.start = E.slot;
+        fixTestArmStart(a);
+        renderTestBattleOptions();
+      });
+      return b;
+    }));
+  });
+}
+// 選んだ武装 → 最初に使う武器 { LEFT, RIGHT } と、持ち込む武装（m.carry）
+function resolveTestLoadout(sel) {
+  const arms = {}, carry = { loadout: {}, slots: {} };
+  for (const arm of ['LEFT', 'RIGHT']) {
+    const { start, ...own } = sel[arm];
+    arms[arm] = start ? own[start] : 'NONE';
+    carry.loadout[arm] = own; carry.slots[arm] = start;
+  }
+  return { arms, carry };
+}
+function setPlayerArms(arms, carry = null) {
   equippedArms.LEFT = arms.LEFT; equippedArms.RIGHT = arms.RIGHT;
+  playerCarry = mech.carry = carry;
   syncRigArmWeapons();
   rebuildWeaponRangeVisuals();
+  positionRadialNodesAroundCenter();
 }
 // テストモードの武装をやめて、始める前の自機の武装に戻す（メニューへ戻る・別のモードを始めるとき）
 function leaveTestLoadout() {
@@ -406,6 +477,7 @@ function leaveTestLoadout() {
   setPlayerArms(own);
 }
 function openTestBattleOptions() {
+  testLoadoutEdit = null;
   renderTestBattleOptions();
   document.getElementById('testBattleOverlay').classList.add('open');
 }
@@ -417,8 +489,9 @@ function startTestBattle() {
   closeTestBattleOptions();
   applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
   leaveTestLoadout();
-  testLoadout = { own: { ...equippedArms }, rival: { ...testBattleOptions.rival } };
-  setPlayerArms(testBattleOptions.own);
+  const own = resolveTestLoadout(testBattleOptions.own), rival = resolveTestLoadout(testBattleOptions.rival);
+  testLoadout = { own: { ...equippedArms }, rival: rival.arms, rivalCarry: rival.carry };
+  setPlayerArms(own.arms, own.carry);
   startMode('TEST', { testLoadout: true });
 }
 
@@ -437,31 +510,23 @@ document.querySelectorAll('#testBattleOverlay [data-enemies]').forEach((b) => b.
   testBattleOptions.enemies = b.dataset.enemies;
   renderTestBattleOptions();
 }));
-buildTestLoadoutButtons();
+buildTestLoadoutSlots();
 document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => b.addEventListener('click', () => {
   MechAudio.playUiClick();
-  for (const side of TEST_LOADOUT_SIDES) Object.assign(testBattleOptions[side], TEST_LOADOUT_PRESETS[b.dataset.preset]);
+  for (const side of TEST_LOADOUT_SIDES) testBattleOptions[side] = copyTestLoadout(TEST_LOADOUT_PRESETS[b.dataset.preset]);
+  testLoadoutEdit = null;
   renderTestBattleOptions();
 }));
 document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); startTestBattle(); });
 document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeTestBattleOptions(); });
 
-// 120秒モードと 1VS1 は、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
 start120ModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
   applyEnemyOptions(true, 'NO_RIVAL');
   startMode('MODE_120');
 });
-
-if (startDuelModeBtn) {
-  startDuelModeBtn.addEventListener('click', () => {
-    MechAudio.unlock();
-    MechAudio.playUiClick();
-    applyEnemyOptions(true, 'NO_RIVAL');
-    startMode('DUEL');
-  });
-}
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
 if (menuOpenErrLogBtn) {

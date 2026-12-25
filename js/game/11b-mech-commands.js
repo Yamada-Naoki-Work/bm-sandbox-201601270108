@@ -385,6 +385,13 @@ function execEquip(m, cmd) {
   const weaponKey = cmd.weapon;
   if (!armKey || !ARM_WEAPON_POOLS[armKey] || !WEAPONS[weaponKey]) return;
   if (!ARM_WEAPON_POOLS[armKey].includes(weaponKey)) return;
+  const carry = m.carry;      // 持ち込んだ武装があるときは、付けたスロットの武器だけ。スロットの指定が無ければ、その武器が付いている所
+  if (carry) {
+    const own = carry.loadout[armKey], slot = cmd.slot || WEAPON_SLOTS.find((q) => own[q] === weaponKey);
+    if (own[slot] !== weaponKey) return;
+    if (slot !== carry.slots[armKey] && m.melee && m.melee.arm === armKey) cancelMeleeAttack(m);
+    carry.slots[armKey] = slot;
+  }
   const lockTarget = m.isLocal && lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : null;
   const lockDist = lockTarget ? lockTarget.pos.distanceTo(m.pos) : 0;
   const wasInReach = lockTarget && lockDist <= getEquippedMaxRange(m);
