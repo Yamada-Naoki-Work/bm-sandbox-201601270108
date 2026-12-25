@@ -8,9 +8,9 @@ concurrency:
   group: bench-ios
   cancel-in-progress: true
 jobs:
-  build:
-    runs-on: macos-latest
-    timeout-minutes: 40
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     env:
       BASE: https://github.com/godotengine/godot/releases/download/4.8-stable
     steps:
@@ -19,25 +19,41 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/g" && cd "$RUNNER_TEMP/g"
-          for f in SHA512-SUMS.txt Godot_v4.8-stable_macos.arm64.zip Godot_v4.8-stable_export_templates.tpz; do
+          for f in SHA512-SUMS.txt Godot_v4.8-stable_linux.x86_64.zip Godot_v4.8-stable_export_templates.tpz; do
             curl -fsSL --retry 3 -O "$BASE/$f"
           done
-          grep -E ' (Godot_v4.8-stable_macos.arm64.zip|Godot_v4.8-stable_export_templates.tpz)$' SHA512-SUMS.txt | shasum -a 512 -c -
-          unzip -q Godot_v4.8-stable_macos.arm64.zip
-          T="$HOME/Library/Application Support/Godot/export_templates/4.8.stable"
+          grep -E ' (Godot_v4.8-stable_linux.x86_64.zip|Godot_v4.8-stable_export_templates.tpz)$' SHA512-SUMS.txt | sha512sum -c -
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          T="$HOME/.local/share/godot/export_templates/4.8.stable"
           mkdir -p "$T"
           unzip -qoj Godot_v4.8-stable_export_templates.tpz templates/ios.zip templates/version.txt -d "$T"
-          echo "GODOT=$(find "$PWD" -path '*/Contents/MacOS/*' -type f | head -1)" >> "$GITHUB_ENV"
+          echo "GODOT=$PWD/Godot_v4.8-stable_linux.x86_64" >> "$GITHUB_ENV"
       - name: Export Xcode project
         run: |
           set -euo pipefail
           mkdir -p build && touch build/.gdignore
           "$GODOT" --headless --path . --import
           "$GODOT" --headless --path . --export-release iOS build/BMBench.xcodeproj
+          test -d build/BMBench.xcodeproj
+          tar czf xcode.tgz -C build .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xcode-project
+          path: xcode.tgz
+          if-no-files-found: error
+          retention-days: 7
+  build:
+    needs: export
+    runs-on: macos-15-intel
+    timeout-minutes: 40
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: xcode-project
       - name: Build unsigned app
         run: |
           set -euo pipefail
-          cd build
+          mkdir build && tar xzf xcode.tgz -C build && cd build
           xcodebuild -version
           xcodebuild -project BMBench.xcodeproj -scheme BMBench -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath dd \
