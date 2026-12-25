@@ -4615,8 +4615,14 @@ const L = r.lock;
         return Math.max(...pts.map(([x, z, yaw]) => { mech.pos.set(x, getGroundHeightAt(x, z), z); mech.vel.set(0, 0, 0); mech.yaw = yaw; __step(20); const a = frame(); arenaGroup.visible = false; const b = frame(); arenaGroup.visible = true; return a - b; })); };
       const o = { tokyo: cost('TOKYO_CITY', [[0, 226, 0], [-150, -60, 0], [0, -226, 3.14], [226, 0, 1.57], [0, 0, 0]]), city: cost('VOXEL_CITY', [[0, 226, 0], [0, 48, 0], [0, -226, 3.14]]) };
       sm.render = orig;
+      // 遠くほど粗く（東京）: 近くのビル・瓦礫・並木・電柱は細かい網、遠くは三角形の少ない網（電線は描かない）
+      switchBattleArea('TOKYO_CITY'); startMode('TEST', { seed: 3 }); __step(20); renderer.render(scene, camera);
+      const lods = []; arenaGroup.traverse((q) => { if (q.isLOD) lods.push(q); });
+      const cp = camera.getWorldPosition(new THREE.Vector3()), count = (l) => (l.object.isMesh ? l.object.geometry.index.count : 0), nearL = lods.filter((q) => q.position.distanceTo(cp) < 90), farL = lods.filter((q) => q.position.distanceTo(cp) > 180);
+      o.lod = { n: lods.length, near: nearL.length, far: farL.length, nearFine: nearL.every((q) => q.getCurrentLevel() === 0), farCoarse: farL.every((q) => q.getCurrentLevel() === 1), fewer: lods.every((q) => count(q.levels[1]) < count(q.levels[0])), obst: obstacles.length };
       return o;
     });
+    check('東京: 遠くの物は三角形の少ない網で描く（近くは細かいまま）', tri.lod.n > 200 && tri.lod.near > 0 && tri.lod.far > 50 && tri.lod.nearFine && tri.lod.farCoarse && tri.lod.fewer, tri.lod);
     // 建物の影の焼き込み（02f-tokyo-look.js）
     const bake = await page.evaluate(() => {
       switchBattleArea('TOKYO_CITY'); startMode('TEST', { seed: 3 }); __step(45);
@@ -4644,7 +4650,7 @@ const L = r.lock;
       o.cleared = tokyoBake.tex === null && tokyoBake.uniforms.tkBake.value === tokyoBake.neutral && tokyoBakedShadowAt(0, 0, 0) === 0;
       return o;
     });
-    check('東京: 建物の影は焼き込み。高層ビルの陰は日かげ・光の側と屋上は日なた、大通りは日なたと日かげが混じる。毎フレームの影を落とすのは車・街灯・並木だけ', bake.light && bake.behind > 0.8 && bake.front < 0.05 && bake.roof < 0.05 && bake.road[0] < 0.05 && bake.road[1] > 0.8 && bake.road[2] > 0.3 && bake.cast > 0 && bake.cast <= 4, bake);
+    check('東京: 建物の影は焼き込み。高層ビルの陰は日かげ・光の側と屋上は日なた、大通りは日なたと日かげが混じる。毎フレームの影を落とすのは車・街灯・並木だけ', bake.light && bake.behind > 0.8 && bake.front < 0.05 && bake.roof < 0.05 && bake.road[0] < 0.05 && bake.road[1] > 0.8 && bake.road[2] > 0.3 && bake.cast > 0 && bake.cast <= 24 /* 車・バン・街灯と、区画ごとの並木（近く用の網だけ） */, bake);
     check('東京: ステージの材質と機体の材質が焼き込みの影を受ける。ほかのエリアへ移ると影の絵は外れる', bake.patched > 200 && bake.plain === 0 && bake.unit > 0 && bake.tex >= 1024 && bake.cleared, bake);
     check('東京: 隅の暗がりは壁ぎわが濃く大通りの真ん中が薄い。窓の奥の部屋（4種類の絵）が外壁の全部に入り、昼は明るく夜は暗い。シェーダーは全部動く', bake.ao[0] > 0.3 && bake.ao[1] < 0.1 && bake.rooms[0] > 150 && bake.rooms[0] === bake.rooms[1] && bake.shaderOk && bake.roomTypes && bake.strips === 0 && bake.roomLight[0] > 0.2 && bake.roomLight[1] < 0.1, bake);
     check('東京: 毎フレームの影の範囲は機体のまわり 50m。ほかのエリアへ移ると 95m に戻る', bake.range[0] === 50 && bake.range[1] === -50 && bake.rangeBack === 95, bake);

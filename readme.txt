@@ -1,3 +1,10 @@
+Ver.1.02.00448.20261225_20-37-07
+- Tokyo map: detail now drops with distance (visual only; collision unchanged). Kawasaki rubble piles use the same switch.
+  - Buildings: beyond 130 m a lighter mesh without awnings, pilasters, parapets, rooftop units and sign frames (walls, roof, sign faces and penthouse stay).
+  - Rubble piles: beyond 150 m only the pile surface (no fragments). Roadside trees: 40 m blocks, beyond 110 m trunk and thick branches only (only the near mesh casts shadows).
+  - Utility poles / signals: 123 m blocks, beyond 170 m simple posts; wires are not drawn beyond 150 m. Sidewalks, lane lines and curbs are split into 246 m blocks so off-screen blocks are skipped.
+  - Map triangles per frame: 47k-68k (was 83k-104k). Draw calls rise by roughly 30-50 in some views.
+
 Ver.1.02.00447.20261225_20-32-56
 - Removed the left and right reload arcs, their L / R letters and the READY / RELOADING tags around the reticle. Reload is now shown only by the bar under each weapon name. OUT OF RANGE stays.
 - HUD editor: "Weapons" is replaced by "Out of range", which moves that warning.
