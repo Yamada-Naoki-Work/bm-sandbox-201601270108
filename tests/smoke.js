@@ -5632,6 +5632,41 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 119. 横滑り中のタップで、正面の遮蔽物に張り付く（11l-vault.js の coverSnap） ---
+  if (want('119')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true; lockSystem.manualUnlockCooldown = 999;
+      const c = obstacles.filter((o) => o.isWaistHigh)[0], face = c.z + c.halfD + MECH_RADIUS;
+      const put = (m, dx, yaw = 0, gap = 0.05) => { e.mech.pos.set(-60, 0, 90); resetLockState(null); for (const k of ['vel']) m[k].set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.vault = m.coverSnap = m.melee = null; m.state = 'IDLE'; m.stateTimer = 0; m.lastSlideSign = 0; m.yaw = yaw; m.pitch = 0; m.boostGauge = 100; m.aim.pendingYaw = 0; m.pos.set(c.x + dx, 0, face + gap); m.isGrounded = true; m.commands.length = 0; __step(20); };
+      const tap = { type: 'TAP' }, flick = (d) => ({ type: 'FLICK', dx: d, dy: 0 });
+      // 横滑り → wait 刻み後にタップ
+      const run = (m, dx, d, wait, yaw = 0, after = 10) => { put(m, dx, yaw); const g0 = m.boostGauge; queueMechCommand(m, flick(d)); __step(wait); const x0 = m.pos.x, v0 = Math.hypot(m.vel.x, m.vel.z), st = m.state; queueMechCommand(m, tap); let n = 0; for (; n < after && !isCoverActive(m); n++) __step(1); const x1 = m.pos.x; __step(20);
+        return { st, v0: Math.round(v0), n, on: isCoverActive(m), stop: +(m.pos.x - x0).toFixed(2), still: Math.abs(m.pos.x - x1) < 0.01, gap: +(m.pos.z - face).toFixed(2), vault: Boolean(m.vault), x: +(m.pos.x - c.x).toFixed(2), z: m.pos.z }; };
+      out.r = run(mech, -3, 90, 8); out.l = run(mech, 3, -90, 8); out.oblique = run(mech, -2, 90, 10, -0.5);      // 斜めを向いていて壁から離れていく横滑り
+      out.edge = run(mech, 0, 90, 18);                          // 端を少し行き過ぎた所: 端へ引き戻す
+      out.past = run(mech, 2.5, 90, 24);                        // 遮蔽物の横へ抜けたあと: ふだんのタップ（前へ出る）
+      out.away = run(mech, -3, 90, 8, Math.PI);                 // 正面が遮蔽物でない
+      // 張り付いた直後のタップは乗り越え。落ち着いたカバー中のタップも乗り越えのまま
+      put(mech, -3); queueMechCommand(mech, flick(90)); __step(8); queueMechCommand(mech, tap); __step(2); queueMechCommand(mech, tap); __step(8); out.next = Boolean(mech.vault);
+      put(mech, 0); queueMechCommand(mech, tap); __step(2); out.settled = [Boolean(mech.vault), Boolean(mech.coverSnap)];
+      // 惰性で滑っているあいだ（スライドの操作が終わったあと）
+      put(mech, 0); mech.vel.x = 8; queueMechCommand(mech, tap); __step(1); out.drift = [Boolean(mech.coverSnap), Boolean(mech.vault)];
+      // 近接攻撃より優先・ライバル機
+      mech.equippedArms.LEFT = 'BL'; put(mech, -3); e.mech.pos.set(c.x, 0, c.z - 14); lockSystem.lockedTarget = e; Object.assign(mech.lock.left, createArmLockState()); __step(30); mech.yaw = 0; out.ready = Boolean(getReadyMeleeArm(mech)) && getMeleeCueState() === null && getActiveMeleeTarget() === null; queueMechCommand(mech, flick(90)); __step(8); queueMechCommand(mech, tap); __step(2); out.melee = [Boolean(mech.coverSnap), Boolean(mech.melee)];
+      mech.pos.set(60, 0, 60); out.rival = run(e.mech, -3, 90, 8);
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = (q) => q && q.st === 'SLIDE' && q.v0 > 8 && q.n <= 8 && q.on && Math.abs(q.stop) < 0.8 && q.still && q.gap >= 0 && q.gap < 0.1 && !q.vault;
+    check('横滑りからのカバー: 正面が遮蔽物なら、タップした所で0.1秒ほどで止まって張り付く（左右・斜め・ライバル機）', !r.err && ok(r.r) && ok(r.l) && ok(r.oblique) && ok(r.rival), r);
+    check('横滑りからのカバー: 端を少し過ぎていれば引き戻す。抜けたあと・正面が違うときは、ふだんのタップ', !r.err && r.edge.on && Math.abs(r.edge.x) <= 3.3 && !r.past.on && !r.away.on && r.away.gap > 10, r);
+    check('横滑りからのカバー: 止まったカバー中のタップは乗り越えのまま。張り付く途中のタップは続けて乗り越える。近接攻撃より優先', !r.err && r.next && r.settled[0] && !r.settled[1] && r.drift[0] && !r.drift[1] && r.ready && r.melee[0] && !r.melee[1], r);
+    check('横滑りからのカバー: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

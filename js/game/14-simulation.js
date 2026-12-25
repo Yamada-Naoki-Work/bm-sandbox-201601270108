@@ -895,6 +895,7 @@ function exitCoverState(m) {
   m.cover.obs = null;
   m.cover.lostTimer = 0;
   m.vault = null;
+  m.coverSnap = null;
 }
 
 // 踵（アンカー）の位置（ワールド座標）。打ち込みの火花の位置に使う
@@ -1345,6 +1346,7 @@ function simulateMech(m, dt) {
   updateActionStateTimer(dt, m);
   updateMeleeAttack(dt, m);
   updateMechVault(dt, m);
+  updateCoverSnap(dt, m);
   integratePlayerMotion(dt, m);
   updateMechBlow(dt, m);
   recoverInvalidPlayerState(m);

@@ -239,7 +239,9 @@ function updateFrameCover(mo, m, dt) {
   const viewer = m.viewerGroundY !== undefined;
   // 滑り込み: 勢いで壁に届くと分かったら始める。全速で壁に触れたときは、ブーストが終わってカバー状態になるのを待たずに、カバーの姿勢へつなぐ
   const ahead = active || viewer ? null : findFrameCoverAhead(m, C.near ? 1.35 : 1), touch = !active && !viewer && C.near && canFrameSlideIn(m) && (!ahead || ahead.d < 0.12) && Math.hypot(m.vel.x, m.vel.z) < 6 ? findTouchingCoverObstacle(m) : null;
-  const on = active || Boolean(touch), first = on && !C.on, came = C.near;
+  const on = active || Boolean(touch), first = on && !C.on, came = C.near || Boolean(m.coverSnapped);
+  if (first && m.coverSnapped) C.now = 0.6;      // 横滑りから張り付いた（11l-vault.js）: 肩を壁に当てる
+  if (on) m.coverSnapped = false;
   if (ahead && !on) {
     if (!C.near) { C.from = Math.max(1.5, ahead.d); C.spd = 0; C.prog = 0; }
     C.yaw = ahead.yaw; C.prog = Math.max(C.prog, 1 - ahead.d / C.from); C.spd = Math.max(C.spd, Math.hypot(m.vel.x, m.vel.z));

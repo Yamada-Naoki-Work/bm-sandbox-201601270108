@@ -36,6 +36,7 @@ function getMeleeCueState(m = mech) {
     const arm = getOtherArm(m.melee.arm);
     return { state: 'ready', arm, key: m.equippedArms[arm], k: 1, left: 0, combo: true };
   }
+  if (isTapTakenByCover(m)) return null;      // カバーのタップ（乗り越え・張り付き）が優先。斬れないので出さない
   const ready = getReadyMeleeArm(m);
   if (ready) return { state: 'ready', arm: ready, key: m.equippedArms[ready], k: 1, left: 0, combo: false };
   const t = m.lock.lockedTarget;

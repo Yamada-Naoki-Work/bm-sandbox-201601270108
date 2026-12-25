@@ -56,6 +56,7 @@ function execMechCommand(m, cmd) {
   }
   // 遮蔽物を登っているあいだ（約0.25秒）: タップ・フリックは覚えておき、飛び出した瞬間に行う（11l-vault.js）
   if (isMechVaultClimbing(m) && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.vault.next = cmd; return; }
+  if (m.coverSnap && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.coverSnap.next = cmd; return; }      // 張り付くまでの0.1秒も同じ
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   if (cmd.type === 'FLICK' || cmd.type === 'RETRO') cancelMeleeAttack(m);   // 近接攻撃は途中でやめられる（ダメージは入らない）
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり
@@ -133,6 +134,13 @@ function execTap(m, cmd) {
     return;
   }
   if (isMeleeAttacking(m)) return;   // 踏み込みの途中のタップ（連打）は受け付けない
+  const snap = getCoverSnapPlan(m);
+  if (snap) {               // 横滑り中のタップで、正面が遮蔽物: その場で張り付く（11l-vault.js）
+    exitStableBurstMode(m);
+    startCoverSnap(m, snap);
+    if (m.isLocal && cmd.ui) recordTapViz(cmd.ui.x, cmd.ui.y, bmCss('emerald-400'), 'COVER');
+    return;
+  }
   const vault = getVaultPlan(m);
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   exitCoverState(m);        // カバーからも出る

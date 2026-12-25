@@ -513,7 +513,7 @@ function getReadyMeleeArm(m = mech) {
 }
 
 function getActiveMeleeTarget(m = mech) {
-  const arm = getReadyMeleeArm(m);
+  const arm = isTapTakenByCover(m) ? null : getReadyMeleeArm(m);
   if (arm && m.lock.lockedTarget && m.lock.lockedTarget.alive) {
     return m.lock.lockedTarget;
   }

@@ -3919,7 +3919,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00409.20261225_10-08-34</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00410.20261225_10-21-25</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6453,6 +6453,7 @@ const MECH_PARAMS = {
   COVER_AIM_TIME_MUL: 1.5,
   COVER_SPREAD_MUL: 1.1,
   COVER_POP_TIME: 0.4,
+  COVER_SNAP_RANGE: 2.5,
   VAULT_CLIMB_TIME: 0.26,
   VAULT_HOP_SPEED: 2.5,
   CAM_JUMP_TIME_V: 0.25,
@@ -6572,6 +6573,7 @@ const MECH_PARAM_GROUPS = [
     { key: 'COVER_AIM_TIME_MUL', label: 'カバー中の照準時間の倍率' },
     { key: 'COVER_SPREAD_MUL', label: 'カバー中の弾のばらつきの倍率' },
     { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' },
+    { key: 'COVER_SNAP_RANGE', label: '横滑りからのカバー: 張り付ける距離（正面の遮蔽物とのすき間、m）' },
     { key: 'VAULT_CLIMB_TIME', label: '乗り越え: 上端まで登る時間（秒）' },
     { key: 'VAULT_HOP_SPEED', label: '乗り越え: 飛び出すときの上向きの速さ（m/秒）' }
   ] },
@@ -31595,7 +31597,9 @@ function updateFrameCover(mo, m, dt) {
   const viewer = m.viewerGroundY !== undefined;
   // 滑り込み: 勢いで壁に届くと分かったら始める。全速で壁に触れたときは、ブーストが終わってカバー状態になるのを待たずに、カバーの姿勢へつなぐ
   const ahead = active || viewer ? null : findFrameCoverAhead(m, C.near ? 1.35 : 1), touch = !active && !viewer && C.near && canFrameSlideIn(m) && (!ahead || ahead.d < 0.12) && Math.hypot(m.vel.x, m.vel.z) < 6 ? findTouchingCoverObstacle(m) : null;
-  const on = active || Boolean(touch), first = on && !C.on, came = C.near;
+  const on = active || Boolean(touch), first = on && !C.on, came = C.near || Boolean(m.coverSnapped);
+  if (first && m.coverSnapped) C.now = 0.6;      // 横滑りから張り付いた（11l-vault.js）: 肩を壁に当てる
+  if (on) m.coverSnapped = false;
   if (ahead && !on) {
     if (!C.near) { C.from = Math.max(1.5, ahead.d); C.spd = 0; C.prog = 0; }
     C.yaw = ahead.yaw; C.prog = Math.max(C.prog, 1 - ahead.d / C.from); C.spd = Math.max(C.spd, Math.hypot(m.vel.x, m.vel.z));
@@ -36467,7 +36471,7 @@ function getReadyMeleeArm(m = mech) {
 }
 
 function getActiveMeleeTarget(m = mech) {
-  const arm = getReadyMeleeArm(m);
+  const arm = isTapTakenByCover(m) ? null : getReadyMeleeArm(m);
   if (arm && m.lock.lockedTarget && m.lock.lockedTarget.alive) {
     return m.lock.lockedTarget;
   }
@@ -38001,6 +38005,7 @@ function execMechCommand(m, cmd) {
   }
   // 遮蔽物を登っているあいだ（約0.25秒）: タップ・フリックは覚えておき、飛び出した瞬間に行う（11l-vault.js）
   if (isMechVaultClimbing(m) && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.vault.next = cmd; return; }
+  if (m.coverSnap && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.coverSnap.next = cmd; return; }      // 張り付くまでの0.1秒も同じ
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   if (cmd.type === 'FLICK' || cmd.type === 'RETRO') cancelMeleeAttack(m);   // 近接攻撃は途中でやめられる（ダメージは入らない）
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり
@@ -38078,6 +38083,13 @@ function execTap(m, cmd) {
     return;
   }
   if (isMeleeAttacking(m)) return;   // 踏み込みの途中のタップ（連打）は受け付けない
+  const snap = getCoverSnapPlan(m);
+  if (snap) {               // 横滑り中のタップで、正面が遮蔽物: その場で張り付く（11l-vault.js）
+    exitStableBurstMode(m);
+    startCoverSnap(m, snap);
+    if (m.isLocal && cmd.ui) recordTapViz(cmd.ui.x, cmd.ui.y, bmCss('emerald-400'), 'COVER');
+    return;
+  }
   const vault = getVaultPlan(m);
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   exitCoverState(m);        // カバーからも出る
@@ -40529,8 +40541,10 @@ function endWreckScatter(rig) {
 //   → 上端を越えたら、前ブースト（タップ）と同じ速さで飛び出す。そこから先はふだんの当たり判定（厚い遮蔽物なら上を滑ってから降りる）
 //   タップの向き＝視点の正面が壁から大きく外れているとき・頭上がふさがっているときは、ふだんの前ブースト
 //   登りのあいだのタップ・フリックは覚えておき、飛び出した瞬間に行う
+// 横滑りからのカバー（位置の調整）: 左右のスライド中にタップしたとき、正面のすぐ前に腰高の遮蔽物があれば、その場で止まって張り付く（getCoverSnapPlan・startCoverSnap）
+//   横滑りが終わって惰性で滑っているあいだも同じ。横の勢いが COVER_SNAP_SIDE_SPEED より遅くなっていれば、乗り越えになる
 //   動き（見た目）は 05f-frame-motion.js の addFrameVaultPose。数値は docs/mech-params.md の「カバー」
-// 主な定義: getVaultPlan, startMechVault, updateMechVault, isMechVaultClimbing, startMirroredVault
+// 主な定義: getVaultPlan, startMechVault, updateMechVault, isMechVaultClimbing, startMirroredVault, getCoverSnapPlan, startCoverSnap, updateCoverSnap, isTapTakenByCover
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -40609,6 +40623,76 @@ function updateMechVault(dt, m) {
 
 // 対人VS の参加側の相手機: 姿勢だけ（位置はホストから届く）
 function startMirroredVault(m) { m.vault = { t: 0, over: 0, mirror: true }; }
+
+// ---------------------------------------------------------------- 横滑りからのカバー
+const COVER_SNAP_SIDE_SPEED = 3;  // 横の勢いがこれより速ければ、滑っているとみなす（m/秒）
+const COVER_SNAP_FACE = 0.5;      // 視点の正面と、壁へ向かう向きの一致（内積。壁の正面から60度まで）
+const COVER_SNAP_TIME = 0.1;      // 張り付くまでの時間（秒）
+const COVER_SNAP_EDGE = 1.5;      // 遮蔽物の端からこれだけはみ出していても、端へ引き戻して張り付く（m）
+const COVER_SNAP_INSET = 0.5;     // 引き戻す位置（端から内側へ m）
+const COVER_SNAP_GAP = 0.02;      // 張り付いたときの、当たりの面とのすき間（m）
+
+function isMechSliding(m) {
+  if (m.state === 'SLIDE') return true;
+  if (m.state !== 'IDLE') return false;
+  const f = -m.vel.x * Math.sin(m.yaw) - m.vel.z * Math.cos(m.yaw), r = m.vel.x * Math.cos(m.yaw) - m.vel.z * Math.sin(m.yaw);
+  return Math.abs(r) > COVER_SNAP_SIDE_SPEED && Math.abs(r) > Math.abs(f);
+}
+
+// 張り付けるなら { obs, x, z, yaw }、できなければ null
+function getCoverSnapPlan(m) {
+  if (!isMechSliding(m)) return null;
+  const fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), R = MECH_RADIUS + COVER_SNAP_GAP;
+  let best = null, bd = MECH_PARAMS.COVER_SNAP_RANGE;
+  for (const o of obstacles) {
+    if (!o.isWaistHigh || m.pos.y >= o.topY - 0.1 || m.pos.y < o.baseY - 1) continue;
+    for (const [nx, nz] of [[Math.sign(fx), 0], [0, Math.sign(fz)]]) {
+      if (fx * nx + fz * nz < COVER_SNAP_FACE) continue;
+      // d: 当たりの面までのすき間。side: 面に沿った向きの、遮蔽物の中心からのずれ
+      const d = nx ? (o.x - nx * o.halfW - m.pos.x) * nx - MECH_RADIUS : (o.z - nz * o.halfD - m.pos.z) * nz - MECH_RADIUS;
+      const half = nx ? o.halfD : o.halfW, side = nx ? m.pos.z - o.z : m.pos.x - o.x, lim = Math.max(0, half - COVER_SNAP_INSET);
+      if (d < -0.3 || d > bd || Math.abs(side) > half + COVER_SNAP_EDGE) continue;
+      const to = THREE.MathUtils.clamp(side, -lim, lim), x = nx ? o.x - nx * (o.halfW + R) : o.x + to, z = nx ? o.z + to : o.z - nz * (o.halfD + R);
+      if (isOutsideArena(x, z, 2.45) || Math.abs(getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * 0.5) - getGroundHeightAt(m.pos.x, m.pos.z)) > MAX_GROUND_STEP_UP) continue;
+      // 間や張り付く場所に、ほかの障害物があれば張り付かない
+      if (obstacles.some((b) => b !== o && b.topY > m.pos.y + 0.1 && b.baseY < m.pos.y + MECH_HEAD_Y && Math.abs(x - b.x) < b.halfW + MECH_RADIUS - 0.05 && Math.abs(z - b.z) < b.halfD + MECH_RADIUS - 0.05)) continue;
+      best = { obs: o, x, z }; bd = d;
+    }
+  }
+  return best;
+}
+
+// いまタップすると、近接攻撃ではなく乗り越え・張り付きになるか（近接攻撃の合図を出さないために使う）
+function isTapTakenByCover(m) { return isMechVaultClimbing(m) || Boolean(m.coverSnap || getVaultPlan(m) || getCoverSnapPlan(m)); }
+
+function startCoverSnap(m, plan) {
+  m.coverSnap = { t: 0, x: plan.x, z: plan.z, next: null };
+  m.state = 'BRAKE'; m.boostSource = 'NONE'; m.stateTimer = COVER_SNAP_TIME + 0.05;
+  m.airBrakeActive = false; m.airBrakeTimer = 0;
+  if (m.isLocal) triggerHaptic(18);
+}
+
+// 滑っていた勢いを殺しながら、狙った場所へ一気に寄せる。着いたら、その刻みからカバー状態
+function updateCoverSnap(dt, m) {
+  const s = m.coverSnap;
+  if (!s) return;
+  if (m.isDestroyed || m.blow || m.dropLocked || m.vault) { m.coverSnap = null; return; }
+  s.t += dt;
+  const left = COVER_SNAP_TIME - s.t, gy = getGroundHeightAt(m.pos.x, m.pos.z);
+  if (left > dt * 0.5) {
+    const k = Math.min(1, dt / (left + dt) * 1.7) / dt;      // 初めに大きく寄せる
+    m.vel.set((s.x - m.pos.x) * k, m.isGrounded ? 0 : Math.min(0, (gy - m.pos.y) * k), (s.z - m.pos.z) * k);
+    return;
+  }
+  m.coverSnap = null;
+  m.vel.set(0, 0, 0);
+  if (Math.hypot(s.x - m.pos.x, s.z - m.pos.z) < 0.6) { m.pos.x = s.x; m.pos.z = s.z; }      // 途中で何かに当たって届かなかったときは、その場で止まるだけ
+  if (!m.isGrounded && m.pos.y - gy < 1.2) { m.pos.y = gy; m.isGrounded = true; }
+  m.state = 'IDLE'; m.stateTimer = 0;
+  m.coverSnapped = true;      // 05f: 肩を壁に当てる動きを出す
+  updateCoverState(0, m);
+  if (s.next) execMechCommand(m, s.next);
+}
 
 // ============================================================================
 // 12-touch-input.js
@@ -43247,6 +43331,7 @@ function exitCoverState(m) {
   m.cover.obs = null;
   m.cover.lostTimer = 0;
   m.vault = null;
+  m.coverSnap = null;
 }
 
 // 踵（アンカー）の位置（ワールド座標）。打ち込みの火花の位置に使う
@@ -43697,6 +43782,7 @@ function simulateMech(m, dt) {
   updateActionStateTimer(dt, m);
   updateMeleeAttack(dt, m);
   updateMechVault(dt, m);
+  updateCoverSnap(dt, m);
   integratePlayerMotion(dt, m);
   updateMechBlow(dt, m);
   recoverInvalidPlayerState(m);
@@ -46848,6 +46934,7 @@ function getMeleeCueState(m = mech) {
     const arm = getOtherArm(m.melee.arm);
     return { state: 'ready', arm, key: m.equippedArms[arm], k: 1, left: 0, combo: true };
   }
+  if (isTapTakenByCover(m)) return null;      // カバーのタップ（乗り越え・張り付き）が優先。斬れないので出さない
   const ready = getReadyMeleeArm(m);
   if (ready) return { state: 'ready', arm: ready, key: m.equippedArms[ready], k: 1, left: 0, combo: false };
   const t = m.lock.lockedTarget;

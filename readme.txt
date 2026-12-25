@@ -1,3 +1,7 @@
+Ver.1.02.00410.20261225_10-21-25
+- Tapping during a left/right slide (or while still drifting sideways) with a cover right in front now stops the mech on the spot and sticks it to the cover, for fine position adjustments. A tap in settled cover still vaults over.
+- The yellow melee "TAP" cue is hidden while a tap would vault or stick to cover instead.
+
 Ver.1.02.00409.20261225_10-08-34
 - New melee cue near your thumb. Melee weapons never fire on their own, so a round yellow "TAP" sign now appears whenever a tap will start an attack, including combo follow-ups. Out of range it shows how many meters are left, and while reloading it shows "Not ready". For the first three attacks it also says that you can tap anywhere.
 - The orange dashed lock-on circle is gone. Yellow now always means "tap to strike" (circle, aim marker and line), and orange always means "out of range".

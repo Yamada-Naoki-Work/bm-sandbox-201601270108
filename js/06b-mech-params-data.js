@@ -58,6 +58,7 @@ const MECH_PARAMS = {
   COVER_AIM_TIME_MUL: 1.5,
   COVER_SPREAD_MUL: 1.1,
   COVER_POP_TIME: 0.4,
+  COVER_SNAP_RANGE: 2.5,
   VAULT_CLIMB_TIME: 0.26,
   VAULT_HOP_SPEED: 2.5,
   CAM_JUMP_TIME_V: 0.25,
@@ -177,6 +178,7 @@ const MECH_PARAM_GROUPS = [
     { key: 'COVER_AIM_TIME_MUL', label: 'カバー中の照準時間の倍率' },
     { key: 'COVER_SPREAD_MUL', label: 'カバー中の弾のばらつきの倍率' },
     { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' },
+    { key: 'COVER_SNAP_RANGE', label: '横滑りからのカバー: 張り付ける距離（正面の遮蔽物とのすき間、m）' },
     { key: 'VAULT_CLIMB_TIME', label: '乗り越え: 上端まで登る時間（秒）' },
     { key: 'VAULT_HOP_SPEED', label: '乗り越え: 飛び出すときの上向きの速さ（m/秒）' }
   ] },
