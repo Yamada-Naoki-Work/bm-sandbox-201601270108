@@ -357,11 +357,12 @@ function updateLockOnAndOrbitCamera(dt) {
       while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
       while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
       const yawTrackRate = (18.0 + 42.0 * engageEase) * tuning.orbitTrackSpeed;
-      mech.yaw += yawDiff * (1.0 - Math.exp(-yawTrackRate * dt));
+      mech.yaw += calmLockTurn(target, dist, yawDiff, yawDiff * (1.0 - Math.exp(-yawTrackRate * dt)), dt);
 
       const desiredPitch = solvePitchForWorldTarget(targetCore, springCam.currentShoulder);
       const pitchTrackRate = 18.0 + 42.0 * engageEase;
-      mech.pitch += (desiredPitch - mech.pitch) * (1.0 - Math.exp(-pitchTrackRate * dt));
+      const pitchMax = lockCalm.k > 0 ? THREE.MathUtils.degToRad(MECH_PARAMS.MELEE_CAM_PITCH + (1 - lockCalm.k) * 600) * dt : Infinity, pitchStep = (desiredPitch - mech.pitch) * (1.0 - Math.exp(-(pitchTrackRate - (pitchTrackRate - 7) * lockCalm.k) * dt));
+      mech.pitch += THREE.MathUtils.clamp(pitchStep, -pitchMax, pitchMax);
       clampStableAim(mech);
     }
 

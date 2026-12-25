@@ -1,3 +1,7 @@
+Ver.1.02.00415.20261225_10-58-03
+- Calmer lock-on camera in melee: turn speed is capped (MELEE_CAM_TURN / MELEE_CAM_PITCH) while slashing and when the target is within 7 m, so passing or dodging no longer whips the view.
+- Combo starts no longer snap the player view. Smoke 129 added; smoke 85 runs without drawing.
+
 Ver.1.02.00414.20261225_10-49-36
 - Weapon swap menu redesigned to match the in-game HUD. While you hold SWAP, the camera eases your mech to the center and every weapon you carry is listed around it, each tied to the weapon on the mech by a keyed line.
 - The two weapon names already on screen slide into the menu and back again, so the HUD turns into the menu without a cut.

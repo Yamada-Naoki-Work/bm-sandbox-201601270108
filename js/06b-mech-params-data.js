@@ -61,6 +61,8 @@ const MECH_PARAMS = {
   COVER_SNAP_RANGE: 2.5,
   VAULT_CLIMB_TIME: 0.26,
   VAULT_HOP_SPEED: 2.5,
+  MELEE_CAM_TURN: 150,
+  MELEE_CAM_PITCH: 40,
   CAM_JUMP_TIME_V: 0.25,
   CAM_JUMP_TIME_H: 0.12,
   CAM_JUMP_MAX: 1.5,
@@ -181,6 +183,10 @@ const MECH_PARAM_GROUPS = [
     { key: 'COVER_SNAP_RANGE', label: '横滑りからのカバー: 張り付ける距離（正面の遮蔽物とのすき間、m）' },
     { key: 'VAULT_CLIMB_TIME', label: '乗り越え: 上端まで登る時間（秒）' },
     { key: 'VAULT_HOP_SPEED', label: '乗り越え: 飛び出すときの上向きの速さ（m/秒）' }
+  ] },
+  { title: 'カメラ（近接攻撃）', items: [
+    { key: 'MELEE_CAM_TURN', label: '左右に回る速さの上限（度/秒）' },
+    { key: 'MELEE_CAM_PITCH', label: '上下に回る速さの上限（度/秒）' }
   ] },
   { title: 'カメラ（段差・押し戻しの吸収）', items: [
     { key: 'CAM_JUMP_TIME_V', label: '上下の飛びを吸収する時間（秒）' },

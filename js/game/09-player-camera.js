@@ -223,6 +223,7 @@ const springCam = {
 let unlockDampTimer = 0;
 
 function resetLockState(newTarget = null) {
+  if (lockSystem.lockedTarget !== newTarget) resetLockCalm();
   lockSystem.lockedTarget = newTarget;
   lockSystem.freeLook = false;
   lockSystem.rangeBlocked = null;
@@ -284,6 +285,35 @@ function computeCameraFrame(yaw, pitch, shoulder) {
     .add(new THREE.Vector3(0, lookHeight - sinP * FREE_LOOK_DIST, 0));
 
   return { baseCam, freeLook, fwd, right };
+}
+
+// ---- 近接の間合いでの、ロックオンのカメラの回り方（酔い対策）
+// 斬り込みですれ違う・避けられると、相手の方向が一瞬で大きく変わる。そのまま追うと画面が振り回されるので、
+// 近接攻撃のあいだ（自分・相手）と、相手がすぐ近くにいるあいだは、回る速さに上限を付け、動き出しと止まりをなめらかにする。
+// 追尾は切らない。向き直り終わるまで上限を保ち（途中で急に速くならない）、相手がほぼ真後ろにいるあいだは、回る向きを変えない
+const LOCK_CALM_DIST = 7;            // 相手がこれより近ければ抑える（m）
+const LOCK_CALM_HOLD = 0.4;          // 条件が外れてからも抑えておく時間（秒）
+const LOCK_CALM_SETTLED = 0.2;       // 向きの残りがこれより小さくなったら、抑えるのをやめてよい（rad）
+const LOCK_CALM_KEEP_SIDE = 2.0;     // 向きの残りがこれより大きいあいだは、回る向きを変えない（rad）
+const LOCK_CALM_VIEW = 0.2;          // 視線が機体の正面から相手の方へずれてよい角度（rad）
+const lockCalm = { t: 0, k: 0, v: 0, side: 0 };      // t: 残り時間、k: 効き具合（0〜1）、v: 回る速さ（rad/秒）、side: 回っている向き
+function resetLockCalm() { lockCalm.t = lockCalm.k = lockCalm.v = lockCalm.side = 0; }
+// yawDiff: 向きの残り（−π〜π）。この刻みに回す角度を返す（step: 抑えないときの角度）
+function calmLockTurn(target, dist, yawDiff, step, dt) {
+  const L = lockCalm, close = dist < LOCK_CALM_DIST || Boolean(mech.melee && !mech.melee.mirror) || Boolean(target.mech && target.mech.melee && dist < 25);
+  if (close) L.t = LOCK_CALM_HOLD;
+  else if (Math.abs(yawDiff) < LOCK_CALM_SETTLED) L.t = Math.max(0, L.t - dt);
+  L.k = L.t > 0 ? 1 : Math.max(0, L.k - dt / 0.3);
+  if (L.k <= 0) { L.v = step / dt; L.side = 0; return step; }
+  let diff = yawDiff;
+  if (Math.abs(diff) > LOCK_CALM_KEEP_SIDE) {
+    if (!L.side) L.side = Math.sign(diff);
+    if (Math.sign(diff) !== L.side) diff += L.side * Math.PI * 2;
+  } else L.side = 0;
+  const max = THREE.MathUtils.degToRad(MECH_PARAMS.MELEE_CAM_TURN), want = THREE.MathUtils.clamp(diff * 7, -max, max);
+  L.v += (want - L.v) * (1 - Math.exp(-12 * dt));
+  const calm = Math.abs(L.v * dt) > Math.abs(diff) && L.v * diff > 0 ? diff : L.v * dt;
+  return step + (calm - step) * L.k;
 }
 
 function solvePitchForWorldTarget(targetWorld, shoulder) {

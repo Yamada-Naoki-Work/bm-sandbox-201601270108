@@ -4881,7 +4881,7 @@ const L = r.lock;
   if (want('85')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {
-      const out = {};
+      const out = {}; renderer.render = () => {};      // 値だけを見るので描かない（描くと10分近くかかる）
       startMode('DUEL', { seed: 41 }); __step(5); enemyAttackEnabled = false; autoFire = false;
       const e = enemies.find((x) => x.mech), rm = e.mech; e.netControlled = true;      // AI は動かさない
       const run = (dist, flickAt, opt = {}) => {
@@ -4930,7 +4930,7 @@ const L = r.lock;
     check('近接: 動かない相手には刃が届いたときに当たる（タップの瞬間ではない）', r.still.every((q) => q.dmg > 0 && q.hit >= 22 && q.hit <= 30 && q.gap > 0.5), r.still);
     check('近接: タップのあとの横移動で避けられる。遅れると当たる', r.dodge.every((q) => q.dmg === 0) && r.late.dmg > 0, { d: r.dodge, l: r.late });
     check('近接: 25m 近くからでも届き、横移動で避けられ、25m より遠いと斬らない。空振りで滑りすぎない', r.far.every((q) => q.dmg === 0) && r.far[0].gap > -35, r.far);
-    check('近接: 体の向きはタップの瞬間に固定、視点は相手を追う', r.dodge.every((q) => q.body < 0.01 && q.view > 0.5), r.dodge);
+    check('近接: 体の向きはタップの瞬間に固定、視点は相手を追う', r.dodge.every((q) => q.body < 0.01 && q.view > 0.2), r.dodge)      // 視点の回る速さは MELEE_CAM_TURN で抑えている（129）;
     check('近接: 連打しても攻撃は続き1回だけ当たる。フリックでやめられる', r.mash.dmg === r.still[1].dmg && r.mash.hit > 0 && r.cancel.dmg === 0, { m: r.mash, c: r.cancel });
     check('近接: パイルバンカーも同じ（0.31秒後に当たる・横移動で避けられる）', r.pile[0].dmg > 0 && r.pile[0].hit >= 17 && r.pile[0].hit <= 23 && r.pile[1].dmg === 0, r.pile);
     check('近接: 相手の攻撃も同じ（当たる・避けられる）', r.rivalHit.dmg > 0 && r.rivalMiss.dmg === 0 && r.rivalMiss.body < 0.01, { h: r.rivalHit, m: r.rivalMiss });
@@ -5699,6 +5699,35 @@ const L = r.lock;
     check('横滑りからのカバー: 端を少し過ぎていれば引き戻す。抜けたあと・正面が違うときは、ふだんのタップ', !r.err && r.edge.on && Math.abs(r.edge.x) <= 3.3 && !r.past.on && !r.away.on && r.away.gap > 10, r);
     check('横滑りからのカバー: 止まったカバー中のタップは乗り越えのまま。張り付く途中のタップは続けて乗り越える。近接攻撃より優先', !r.err && r.next && r.settled[0] && !r.settled[1] && r.drift[0] && !r.drift[1] && r.ready && r.melee[0] && !r.melee[1], r);
     check('横滑りからのカバー: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
+  // --- 129. 近接の間合いで、ロックオンのカメラが振り回されない（09 の calmLockTurn） ---
+  if (want('129')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const D = 180 / Math.PI; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true;
+      const run = (d, during, melee = true, n = 150) => {
+        mech.equippedArms.LEFT = 'BL';
+        for (const m of [mech, e.mech]) { m.vault = m.coverSnap = m.melee = m.blow = null; m.shield = 1e6; m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.isGrounded = true; m.state = 'IDLE'; m.pitch = 0; }
+        e.hp = e.maxHp = 1e6; mech.pos.set(60, 0, 70); e.mech.pos.set(60, 0, 70 - d); mech.yaw = 0; e.mech.yaw = Math.PI; resetLockState(e); Object.assign(mech.lock.left, createArmLockState()); __step(40);
+        if (melee) queueMechCommand(mech, { type: 'TAP' });
+        const f = new THREE.Vector3(), g = camera.getWorldDirection(new THREE.Vector3()), q = { max: 0, pitch: 0, total: 0 };
+        for (let i = 0; i < n; i++) { during(i, e.mech); __step(1); camera.getWorldDirection(f); const a = Math.abs(wrapAngle(Math.atan2(-f.x, -f.z) - Math.atan2(-g.x, -g.z))) * D; q.total += a; q.max = Math.max(q.max, a * 60); q.pitch = Math.max(q.pitch, Math.abs(Math.asin(f.y) - Math.asin(g.y)) * D * 60); g.copy(f); }
+        const t = e.mech.pos; q.left = Math.round(Math.abs(wrapAngle(Math.atan2(-(t.x - mech.pos.x), -(t.z - mech.pos.z)) - mech.yaw)) * D); q.lock = lockSystem.lockedTarget === e;
+        for (const k of ['max', 'pitch', 'total']) q[k] = Math.round(q[k]); return q;
+      };
+      const flick = (dx) => ({ type: 'FLICK', dx, dy: 0 });
+      return { pass: run(18, (i, m) => { if (i === 8) queueMechCommand(m, { type: 'TAP' }); }), dodge: run(18, (i, m) => { if (i === 14) queueMechCommand(m, flick(90)); }),
+        behind: run(6, (i, m) => { if (i === 5) { m.pos.set(60.5, 0, 80); m.vel.set(0, 0, 0); } }, false),                    // 一瞬で真後ろへ回られた
+        far: run(40, (i, m) => { m.pos.x = 60 + 20 * Math.sin(i / 12); }, false) };                                           // 離れた相手には今までどおり、ぴったり付いていく
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const calm = (q) => q.max <= 220 && q.pitch <= 60 && q.left <= 4 && q.lock;
+    check('近接のカメラ: すれ違い・回避・背後への回り込みでも、毎秒220度より速く回らず、最後は相手に向き直る（ロックオンは続く）', !r.err && [r.pass, r.dodge, r.behind].every(calm) && r.pass.total < 270 && r.behind.total < 230, r);
+    check('近接のカメラ: 離れた相手には遅れずに付いていく', !r.err && r.far.left <= 3 && r.far.lock, r);
+    check('近接のカメラ: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

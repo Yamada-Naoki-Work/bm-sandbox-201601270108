@@ -1262,6 +1262,10 @@ function updateChaseCamera(dt) {
     springCam.lockEngageTimer += dt;
     const targetCore = getEnemyCoreCenter(lockSystem.lockedTarget);
     const desiredDir = targetCore.clone().sub(camPos).normalize();
+    if (lockCalm.k > 0) {      // 近接の間合い: 視線は機体の正面から少しだけ相手へ寄せる（相手がカメラの横や後ろを通っても振り回されない）
+      const off = freeViewDir.angleTo(desiredDir), lim = LOCK_CALM_VIEW * THREE.MathUtils.clamp((Math.PI - off) / 1.6, 0, 1);
+      if (off > lim) desiredDir.lerpVectors(freeViewDir, desiredDir, Math.sin(lim) / (Math.sin(lim) + Math.sin(Math.max(1e-3, off - lim)))).normalize().lerp(targetCore.clone().sub(camPos).normalize(), 1 - lockCalm.k).normalize();
+    }
     if (!springCam.wasOrbitLocked) {
       camera.getWorldDirection(springCam.smoothedViewDir);
       if (springCam.smoothedViewDir.lengthSq() < 1e-6) {
@@ -1273,7 +1277,7 @@ function updateChaseCamera(dt) {
       springCam.wasOrbitLocked = true;
     }
     const rampT = THREE.MathUtils.clamp(springCam.lockEngageTimer / LOCK_ACQUIRE_SNAP_DURATION, 0, 1);
-    const viewStiffness = 220.0 + 480.0 * (rampT * rampT * (3 - 2 * rampT));
+    const viewStiffness = (220.0 + 480.0 * (rampT * rampT * (3 - 2 * rampT))) * (1 - 0.8 * lockCalm.k);
     stepSphericalViewSpring(springCam.smoothedViewDir, springCam.lockViewVel, desiredDir, viewStiffness, 1.0, dt);
     lookTarget = camPos.clone().addScaledVector(springCam.smoothedViewDir, 24.0);
   } else {

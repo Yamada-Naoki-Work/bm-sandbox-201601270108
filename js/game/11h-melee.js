@@ -110,7 +110,8 @@ function startMeleeAttack(m, arm, weapon, target, dist = 10, combo = false) {
     dy = at.y - m.pos.y;
     dist = Math.hypot(dx, dz);
     if (dist > 0.01) yaw = Math.atan2(-dx, -dz);
-    if (!lead) m.yaw = yaw;
+    // 踏み込む向きは体（m.melee.yaw）が持つ。自機の視点は飛ばさず、カメラの追尾に任せる（連続技で大きく向き直るときに画面が飛ばない）
+    if (!lead && (!m.isLocal || Math.abs(wrapAngle(yaw - m.yaw)) < 0.05)) m.yaw = yaw;
   }
   const leap = !m.isGrounded || dy > MELEE_LEAP_HEIGHT || (combo && weapon === 'BL');
   if (leap) m.isGrounded = false;
