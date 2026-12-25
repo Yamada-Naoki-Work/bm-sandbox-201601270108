@@ -72,6 +72,7 @@
   --c-orange-400: 251, 146, 60;    /* #fb923c */
   --c-orange-500: 249, 115, 22;    /* #f97316 */
   --c-orange-900: 124, 45, 18;     /* #7c2d12 */
+  --c-logo-orange: 235, 140, 20;   /* #eb8c14 タイトルロゴのオレンジ。I.D.O.L. の台詞 */
   /* amber */
   --c-amber-50:  255, 251, 235;   /* #fffbeb */
   --c-amber-100: 254, 243, 199;   /* #fef3c7 */
@@ -1798,8 +1799,8 @@ body.killcam .mech-gauge { visibility: hidden !important; }
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-/* I.D.O.L. の台詞はオレンジ、人間は白（16-app-ui.js の showComms） */
-.comms-hud.idol { color: rgb(var(--c-orange-300)); }
+/* I.D.O.L. の台詞はタイトルロゴと同じオレンジ、人間は白（16-app-ui.js の showComms） */
+.comms-hud.idol { color: rgb(var(--c-logo-orange)); }
 /* ルビ（js/03b-ruby.js）。上に重ねて置き、ルビのある台詞だけ行の間を広げる。幅は JS が決める */
 .rb { position: relative; display: inline-block; text-align: center; white-space: nowrap; }
 .rt { position: absolute; left: 50%; white-space: nowrap; bottom: calc(100% - 0.15em); transform: translateX(-50%); font-size: 0.55em; line-height: 1; letter-spacing: 0; }
@@ -3862,7 +3863,7 @@ body.killcam .reticle-box { visibility: hidden; }
       </button>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00401.20261225_09-43-10</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00402.20261225_09-49-46</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

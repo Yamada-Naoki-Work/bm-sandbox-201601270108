@@ -1,3 +1,6 @@
+Ver.1.02.00402.20261225_09-49-46
+- Comms: I.D.O.L. lines (name, rule and text) now use the same orange as the title logo (#EB8C14).
+
 Ver.1.02.00401.20261225_09-43-10
 - Voice: Shion now speaks a little lower (two semitones, with a slightly fuller tone). The lines and the speaking speed are unchanged.
 
