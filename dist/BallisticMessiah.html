@@ -3745,7 +3745,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00475.20261226_13-26-56</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00476.20261226_13-55-18</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6667,7 +6667,10 @@ const HUD_LAYOUT_BASE = {
     foe_name: { x: -81, y: -23 },
     foe_wname: { y: 22 },
     foe_gauge: { y: 14, s: 0.95 },
-    mcue: { s: 1.05, a: 0.35, z: -1 }
+    mcue: { s: 1.05, a: 0.35, z: -1 },
+    timer: { y: -70 },
+    swap: { y: -18 },
+    buttons: { y: -33 }
   },
   landscape: {}
 };
@@ -6698,7 +6701,7 @@ const HUD_PARTS = [
   { key: 'timer', a: 0.8, els: ['mode120TimerBanner'], ax: [0.5, 0.5] },
   { key: 'swap', a: 0.8, els: ['centerSwapBtn'], ax: [0, 0.5], mirror: true },
   { key: 'badge', a: 0.8, els: ['pilotBadgeDock'], ax: [0.5, 0], mirror: true },
-  { key: 'buttons', a: 0.8, els: ['hudBtnRow1', 'hudBtnRow2'] },
+  { key: 'buttons', a: 0.8, els: ['hudBtnRow1', 'hudBtnRow2'], keepTop: true },
   { key: 'engage', a: 0.8, els: ['respawnEngage'] },
   { key: 'killer', a: 0.8, els: ['killerInfo'], ax: [0.5, 0.5], ay: [0, 0.5] }
 ];
@@ -6756,6 +6759,9 @@ function setHudPart(key, change, landscape = hudLayout.landscape) {
   applyHudLayout();
 }
 
+// keepTop の部品（押すボタン）は、上へ動かしても画面の上端から出さない。上の余白（--ui-top-extra・安全領域）は端末と起動のしかたで違い、
+// iPhone のホーム画面から起動したときの配置のままだと、ブラウザで開いたときに画面の外へ出て押せなくなる。値は css の .hud-top-right の top と対
+const HUD_KEEP_TOP = 'calc(-2px - env(safe-area-inset-top, 0px) - var(--ui-top-extra))';
 function applyHudLayout() {
   const i = hudLayout.landscape ? 1 : 0;
   for (const p of HUD_PARTS) {
@@ -6772,7 +6778,7 @@ function applyHudLayout() {
       const cx = p.ax ? p.ax[i] : 0, cy = p.ay ? p.ay[i] : 0;
       const pct = (c) => `${(-c * 100 * (1 - v.s)).toFixed(3)}%`;
       // transform とは別の translate / scale を使う（css・JS の transform による演出と重ねられる）
-      el.style.translate = moved ? `calc(${x}px + ${pct(cx)}) calc(${v.y}px + ${pct(cy)})` : '';
+      el.style.translate = moved ? `calc(${x}px + ${pct(cx)}) ${p.keepTop ? `max(${v.y}px, ${HUD_KEEP_TOP})` : `calc(${v.y}px + ${pct(cy)})`}` : '';
       el.style.scale = v.s !== 1 ? String(v.s) : '';
     });
   }

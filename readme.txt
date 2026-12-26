@@ -1,3 +1,7 @@
+Ver.1.02.00476.20261226_13-55-18
+- Portrait HUD defaults updated from the HUD editor: timer (y -70), SWAP (y -18) and top-right buttons (y -33) sit higher.
+- The top-right buttons never leave the top of the screen, even where the top margin is smaller.
+
 Ver.1.02.00475.20261226_13-26-56
 - Up/down swipes are reversed in the destroyed and kill cameras: swipe down to look from above, up to look from below. Normal aiming is unchanged.
 
