@@ -1,3 +1,6 @@
+Ver.1.02.00531.20261227_01-21-37
+- Versus AI: choose the number of AIs (1-5, up to 6 mechs with you) before the battle. With 2 or more AIs it is a free-for-all with the same rules as 3+ device versus: AIs also target each other (whoever shot them recently, otherwise the nearest), AI bullets, grenades and ATR blasts hit other AIs, points go to whoever landed the last hit (self-destructs score nothing), and the top bar / result screen show ranks. Extra AIs get their own number, color and emblem. Replays reproduce these matches. With 1 AI the match is the classic one-on-one.
+
 Ver.1.02.00530.20261227_00-01-01
 - Fixed: on iPhone, main menu buttons could need two taps while the background match was playing. The background is now cleaned up after the tap is accepted, not at the moment the finger touches the screen.
 

@@ -910,11 +910,19 @@ function updateProjectiles(dt) {
         }
         remove = true;
       }
-    } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
+    } else if (gameModeState.screen === 'PLAYING') {
+      // 乱戦（15n-vs-ffa.js）: AI の弾は、撃った機体以外のほかの AI にも当たる。自機より手前で当たった方が先
+      const ffa = vsFfa.on && !p.visualOnly ? ffaFirstEnemyHit(p, prevX, prevY, prevZ, nextX, nextY, nextZ, wallT) : null;
       const pCoreY = mech.pos.y + MESSIAH_CORE_Y;
-      const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
+      const res = mech.isDestroyed ? { distSq: Infinity, t: Infinity } : segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
       const hr = getUnitHitRadius(mech);
-      if (res.distSq < hr * hr && res.t <= wallT) {
+      if (ffa && !(res.distSq < hr * hr && res.t <= ffa.t)) {
+        p.pos.set(prevX + (nextX - prevX) * ffa.t, prevY + (nextY - prevY) * ffa.t, prevZ + (nextZ - prevZ) * ffa.t);
+        contactPos = p.pos.clone();
+        directHit = ffa.e;
+        if (!p.isHeavyBlast) { damageEnemy(ffa.e, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir, 'bullet', p.attack || null); spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z); }
+        remove = true;
+      } else if (res.distSq < hr * hr && res.t <= wallT) {
         p.pos.set(
           prevX + (nextX - prevX) * res.t,
           prevY + (nextY - prevY) * res.t,
@@ -989,9 +997,10 @@ function updateProjectiles(dt) {
             applyBlastLift(playerAsTarget, (p.impactForce || 0) * falloff);
           }
         }
-        for (let j = 0; p.isPlayer && j < enemies.length; j++) {
+        const ffaOwner = !p.isPlayer && vsFfa.on && !p.visualOnly && p.attack && p.attack.mech ? p.attack.mech.ownerUnit : undefined;      // 乱戦: AI の ATR の爆風は、撃った機体以外の AI にも
+        for (let j = 0; (p.isPlayer || ffaOwner !== undefined) && j < enemies.length; j++) {
           const e = enemies[j];
-          if (!e.alive) continue;
+          if (!e.alive || e === ffaOwner) continue;
           const core = getEnemyCoreCenter(e);
           const distToBlast = core.distanceTo(contactPos);
           if (distToBlast <= blastR) {
@@ -1000,7 +1009,7 @@ function updateProjectiles(dt) {
             dir.y = 0;
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
-            netHitScope = true;
+            netHitScope = p.isPlayer;
             damageEnemy(
               e,
               p.damage * falloff,
@@ -1008,7 +1017,8 @@ function updateProjectiles(dt) {
               p.colorHex,
               (p.impactForce || 0) * falloff,
               directHit === e && e.mech ? impDir : dir,
-              directHit === e ? 'bullet' : 'blast'
+              directHit === e ? 'bullet' : 'blast',
+              p.isPlayer ? null : p.attack
             );
             netHitScope = false;
             applyBlastLift(e, (p.impactForce || 0) * falloff);

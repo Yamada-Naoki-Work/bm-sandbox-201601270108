@@ -251,9 +251,12 @@ function applyAimSetbackOnHit(m, impactForce) {
 }
 
 // kind: 'bullet'（弾の直撃）・'melee'・'blast'・'crash'。メサイアのシールドと方向の倍率に使う（11g-shield.js）
-function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
+// attack: 攻撃したメサイア（{ mech, weapon }。乱戦で AI どうしが当てたとき。15n-vs-ffa.js がだれの撃破かを決めるのに使う）
+function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet', attack = null) {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
+  if (netHitScope) enemy.lastHit = { by: 0, t: simTime };      // 自分の攻撃（乱戦の撃破の数え方。15n-vs-ffa.js）
+  else if (attack && attack.mech && attack.mech.ownerUnit && attack.mech.ownerUnit !== enemy) enemy.lastHit = { by: attack.mech.ownerUnit, t: simTime };
   if (netParty.on && enemy.netSlot !== undefined) { netPartyHit(enemy, dmg, hitPos, impactForce, impulseDir, kind); return; }      // 3 台以上の対戦: HP は持ち主が減らす（15m-net-party.js）
   const guard = enemy.mech ? getShieldGuard(enemy.mech, impulseDir) : 'NONE';      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
   const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir, guard) : null;
@@ -288,7 +291,7 @@ function onEnemyHpDepleted(enemy) {
   enemy.respawnTimer = enemy.kind === 'RIVAL' ? getPlayerRespawnWait() : 6.5;   // ライバル機は自機と同じ
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(enemy, enemy.rig);
-  if (enemy.kind === 'RIVAL') { onRivalDestroyed(enemy); noteVsKill(true); }   // 対戦のスコア（15k-vs-match.js）
+  if (enemy.kind === 'RIVAL') { onRivalDestroyed(enemy); noteVsKill(true, enemy); }   // 対戦のスコア（15k-vs-match.js）
   if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
     gameModeState.kills += 1;
     syncMode120TimerHUD();
@@ -393,6 +396,7 @@ function detonateGrenade(g) {
       applyBlastLift(playerAsTarget, impact);
     }
   }
+  if (!g.visualOnly && vsFfa.on) ffaSplash(g.impactPos, g.radius, g.damage, g.impactForce * (g.impactScale ?? 0.42), g.attack);      // 乱戦: ほかの AI にも（15n-vs-ffa.js）
 }
 
 function cleanupGrenade(g) {
@@ -782,7 +786,8 @@ function spawnEnemies() {
 
   // 1VS1 はライバル機だけ。それ以外は、地上の敵メカ＋空中ドローン（＋オプションで呼んだライバル機）
   if (gameModeState.mode === 'DUEL') {
-    enemies.push(createRivalUnit());
+    if (netMatch.active || netParty.on) { enemies.push(createRivalUnit()); return; }
+    for (let k = 1; k <= vsAiCount; k++) enemies.push(createVsAiUnit(k, vsAiCount));      // 対AI戦: AI は 1〜5 機（15n-vs-ffa.js）
     return;
   }
   // テストモードの「ライバル機のみ」: 地上の敵メカ・ドローンは出さない（設定の「ライバル機」を OFF にすると敵なし）

@@ -408,6 +408,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .test-opt-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
 .test-opt-row.two { grid-template-columns: 1fr 1fr; }
 .test-opt-row.three { grid-template-columns: 1fr 1fr 1fr; }
+.test-opt-row.five { grid-template-columns: repeat(5, 1fr); }
 .test-opt-btn {
   padding: 10px;
   border-radius: 9px;

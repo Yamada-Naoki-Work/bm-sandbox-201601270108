@@ -368,36 +368,37 @@ function netPartyStepVs(dt) {
 // 累積の撃破数（01d-replay-info.js）: ほかの機体の撃破は、だれが倒したかがホストから届いてから数える
 function noteMyPartyKill() { if (isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); noteIdolEvent('kill'); }
 // 席ごとの順位（同点は同じ順位）
-function netPartyRanking() {
-  const list = [...netParty.seats].map(([slot, q]) => ({ slot, q })).sort((a, b) => b.q.score - a.q.score || b.q.kills - a.q.kills || a.q.deaths - b.q.deaths || a.slot - b.slot);
+// P: 15m の netParty か、対AI戦の乱戦の vsFfa（15n-vs-ffa.js）。表示の関数はどちらにも使う
+function netPartyRanking(P = netParty) {
+  const list = [...P.seats].map(([slot, q]) => ({ slot, q })).sort((a, b) => b.q.score - a.q.score || b.q.kills - a.q.kills || a.q.deaths - b.q.deaths || a.slot - b.slot);
   list.forEach((r, i) => { r.rank = i > 0 && list[i - 1].q.score === r.q.score ? list[i - 1].rank : i + 1; });
   return list;
 }
-function netPartyName(slot) {
-  if (slot === netParty.slot) return pilotDisplayName(getPilotProfile().pilot, 'pilot');
-  const q = netParty.players.find((p) => p.slot === slot);
+function netPartyName(slot, P = netParty) {
+  if (slot === P.slot) return pilotDisplayName(getPilotProfile().pilot, 'pilot');
+  const q = P.players.find((p) => p.slot === slot);
   return q ? pilotDisplayName(q.pilot, 'pilot') : '?';
 }
 // 上の帯（15k-vs-match.js の表示）に、自分と、自分以外でいちばん点の高い人を出す
-function netPartySyncVsView() {
-  const V = vsMatch, P = netParty, rank = netPartyRanking();
+function netPartySyncVsView(P = netParty) {
+  const V = vsMatch, rank = netPartyRanking(P);
   const meRow = P.observe ? rank[0] : rank.find((r) => r.slot === P.slot), top = rank.find((r) => r !== meRow);      // 観戦: 1位と2位
   V.left = P.left; V.overtime = P.overtime;
   V.seats = [meRow ? { ...meRow.q } : makeVsSeat(), top ? { ...top.q } : makeVsSeat()];
   const f = P.feed;
   V.feed = !f ? null : f.k === P.slot ? { seat: 0, streak: f.run ? f.streak : 0, run: f.run, stopped: f.stopped, stop: f.stop } : f.v === P.slot && f.k >= 0 ? { seat: 1, streak: 0, run: 0, stopped: 0, stop: 0 } : null;
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
-  if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
-  if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot) }) : tx('vs.foe');
+  if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot, P) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
+  if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot, P) }) : tx('vs.foe');
   // 観戦（3 人以上が戦うとき）: 帯に入らない 3 位からの名前と点
-  const rest = P.observe ? rank.slice(2).map((r) => `${tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot) })}　${r.q.score}`) : [], box = vsEl('vsRest');
+  const rest = P.observe ? rank.slice(2).map((r) => `${tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot, P) })}　${r.q.score}`) : [], box = vsEl('vsRest');
   if (box.dataset.key !== rest.join('|')) { box.dataset.key = rest.join('|'); box.replaceChildren(...rest.map((text) => Object.assign(document.createElement('span'), { textContent: text }))); }
   if (V.on && !V.resultOpen) syncVsHud();
 }
 
 // 結果画面（15k-vs-match.js の openVsResult から）
-function netPartyOpenResult() {
-  const V = vsMatch, P = netParty, rank = netPartyRanking(), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
+function netPartyOpenResult(P = netParty) {
+  const V = vsMatch, rank = netPartyRanking(P), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
   leaveLiveCast();
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
@@ -408,15 +409,15 @@ function netPartyOpenResult() {
   head.textContent = meRow ? (won ? tx('vs.win') : tx('vs.party_rank', { n: meRow.rank })) : tx('vs.party_watch');
   head.classList.toggle('lose', !won);
   const [a, b] = meRow ? [meRow, top] : [rank[0], rank[1]];      // 観戦: 1位と2位
-  vsEl('vsResultMeName').textContent = a ? netPartyName(a.slot) : '-';
-  vsEl('vsResultFoeName').textContent = b ? netPartyName(b.slot) : tx('vs.foe');
+  vsEl('vsResultMeName').textContent = a ? netPartyName(a.slot, P) : '-';
+  vsEl('vsResultFoeName').textContent = b ? netPartyName(b.slot, P) : tx('vs.foe');
   vsEl('vsResultMe').textContent = a ? a.q.score : '-';
   vsEl('vsResultFoe').textContent = b ? b.q.score : '-';
   // 全員の順位: 順位と名前・点・撃破／被撃破
   vsEl('vsResultRows').replaceChildren(...rank.map((r) => {
     const tr = document.createElement('tr');
     if (r.slot === P.slot) tr.className = 'me';
-    tr.append(...[tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot) }), String(r.q.score), tx('vs.party_kd', { k: r.q.kills, d: r.q.deaths })].map((text) => Object.assign(document.createElement('td'), { textContent: text })));
+    tr.append(...[tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot, P) }), String(r.q.score), tx('vs.party_kd', { k: r.q.kills, d: r.q.deaths })].map((text) => Object.assign(document.createElement('td'), { textContent: text })));
     return tr;
   }));
   const coin = getVsCoins(P.len, meRow ? meRow.q : makeVsSeat());

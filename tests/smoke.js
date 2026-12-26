@@ -7857,6 +7857,69 @@ const L = r.lock;
     for (const P of all) await P.ctx.close();
   }
 
+  // --- 169. 対AI戦の乱戦（15n-vs-ffa.js）: AI を 3 機にすると、全員が全員と戦う。だれの撃破かで点が付き、結果に全員の順位。リプレイでも同じになる ---
+  if (want('169')) {
+    const { ctx, page, errors } = await openPage(browser);
+    let r = {};
+    try {
+      r = await page.evaluate(() => {
+        const out = {};
+        document.querySelector('[data-vs-ai="3"]').click();
+        out.note = document.getElementById('vsAiCountNote').textContent;
+        vsLength = 120; switchBattleArea('TEST_ARENA'); autoFire = false;
+        window.LOG = []; const sim = updateSimulation;
+        updateSimulation = (dt, t) => { sim(dt, t); LOG.push(JSON.stringify([simTick, simRng.getState(), ...mech.pos.toArray(), mech.hp, enemies.map((e) => [...e.pos.toArray(), e.hp, e.alive]), vsFfa.on ? [...vsFfa.seats.values()].map((q) => q.score) : 0])); };
+        startVsAi();
+        out.ffa = vsFfa.on && vsAiCount === 3 && enemies.length === 3;
+        out.keys = enemies.map((e) => e.ffaKey).join();
+        out.names = new Set(enemies.map((e) => e.profile.pilot)).size;
+        out.seats = [...vsFfa.seats.keys()].join();
+        // 40 秒そのまま戦わせる（外から何も変えない。あとでリプレイと比べる）
+        let aiHits = 0, aiTargets = 0;
+        for (let i = 0; i < 60 * 40; i++) {
+          __step(1);
+          if (i % 60 === 0) { aiTargets += enemies.filter((e) => e.aiTarget && e.aiTarget !== playerAsTarget).length; aiHits += enemies.filter((e) => e.lastHit && e.lastHit.by && e.lastHit.by !== 0 && simTime - e.lastHit.t < 1).length; }
+        }
+        const A = LOG.slice();
+        out.aiTargets = aiTargets; out.aiHits = aiHits;
+        out.aiScore = [...vsFfa.seats].filter(([k]) => k > 0).reduce((a, [, q]) => a + q.score, 0);
+        // 決まった撃破: AI 2 が AI 1 を倒すと AI 2 に 100 点
+        const s0 = vsFfa.seats.get(2).score, e1 = enemies.find((e) => e.ffaKey === 1), e2 = enemies.find((e) => e.ffaKey === 2);
+        if (!e1.alive) { e1.respawnTimer = 0; __step(400); }
+        for (let i = 0; i < 20 && e1.alive; i++) damageEnemy(e1, 500, null, 0, 0, null, 'bullet', { mech: e2.mech, weapon: 'AR' });
+        out.ai2 = vsFfa.seats.get(2).score - s0;
+        // 自滅（だれにも当てられていない）は、だれの点にもならない
+        const total = () => [...vsFfa.seats.values()].reduce((a, q) => a + q.score, 0);
+        const e3 = enemies.find((e) => e.ffaKey === 3);
+        if (!e3.alive) { e3.respawnTimer = 0; __step(400); }
+        __step(200); e3.lastHit = null; const t0 = total(); for (let i = 0; i < 20 && e3.alive; i++) damageEnemy(e3, 500, null, 0, 0, null, 'crash');
+        out.selfKill = total() - t0;
+        out.banner = document.querySelector('#vsBanner .vs-side.me .vs-label').textContent;
+        vsFfa.left = 0.05; for (let i = 0; i < 600 && !vsMatch.resultOpen; i++) __step(1);
+        out.res = { open: vsMatch.resultOpen, rows: document.querySelectorAll('#vsResultRows tr').length, rematch: !document.getElementById('vsRematchBtn').hidden };
+        // リプレイ: 同じ刻みを計算し直すと全部同じ
+        const L = replay.last;
+        out.rec = Boolean(L && L.config.vsAi === 3);
+        LOG.length = 0; startReplay(L); replay.speed = 4; replay.repeat = false;
+        for (let i = 0; i < 9000 && !replay.ended; i++) __step(1);
+        const B = LOG.slice(0, A.length);
+        out.same = A.length >= 2400 && B.length === A.length && A.every((x, i) => x === B[i]);
+        out.firstDiff = out.same ? -1 : A.findIndex((x, i) => x !== B[i]);
+        document.getElementById('replayExitBtn').click(); __step(3);
+        // AI 1 機に戻すと、今までの 1 対 1
+        document.querySelector('[data-vs-ai="1"]').click(); startVsAi();
+        out.duel = !vsFfa.on && enemies.length === 1 && document.querySelector('#vsBanner .vs-side.me .vs-label').textContent === tx('vs.me');
+        openMainMenu();
+        return out;
+      });
+    } catch (e) { r.err = String(e.stack || e); }
+    check('対AI戦の乱戦（00531）: AI を 3 機にすると乱戦（席は自機と AI 1〜3、名前と色は別々）', !r.err && r.ffa && r.keys === '1,2,3' && r.names === 3 && r.seats === '0,1,2,3' && r.note.includes('4'), r);
+    check('対AI戦の乱戦（00531）: AI はほかの AI も狙って撃ち、AI どうしの撃破で AI に点が付く', !r.err && r.aiTargets > 10 && r.aiHits > 0 && r.ai2 === 100 && r.selfKill === 0, { aiTargets: r.aiTargets, aiHits: r.aiHits, aiScore: r.aiScore, ai2: r.ai2, selfKill: r.selfKill });
+    check('対AI戦の乱戦（00531）: 上の帯は自分の順位、結果は全員の順位。リプレイで計算し直すと全部の刻みが同じ。1 機に戻すと 1 対 1', !r.err && /位/.test(r.banner) && r.res.open && r.res.rows === 4 && r.res.rematch && r.rec && r.same && r.duel, { banner: r.banner, res: r.res, rec: r.rec, same: r.same, firstDiff: r.firstDiff, duel: r.duel });
+    check('対AI戦の乱戦（00531）: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 162. 左上の REPLAY・LIVE（01b の syncCastTag） ---
   if (want('162')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });

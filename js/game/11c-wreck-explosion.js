@@ -45,7 +45,7 @@ const playerAsTarget = {
 function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null, kind = 'bullet') {
   if (!target) return;
   if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack, kind);
-  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir, kind);
+  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir, kind, attack);
 }
 
 // ---- 爆発の衝撃で吹き飛ぶ（すべての範囲爆発で共通）-----------------------------------

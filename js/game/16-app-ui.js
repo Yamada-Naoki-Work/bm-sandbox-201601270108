@@ -248,6 +248,7 @@ function startMode(modeKey, opts = {}) {
   endVsMatch();         // 対戦のスコアと時間（15k-vs-match.js）。対戦なら、このあと beginVsMatch で始まる
   leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
   replay.cur = null;
+  vsAiCount = modeKey === 'DUEL' ? Math.max(1, Math.min(VS_AI_MAX, opts.vsAi | 0 || 1)) : 1;      // 対AI戦の AI の数（11e-rival.js・15n-vs-ffa.js）
   setMatchSeed(opts.seed ?? makeMatchSeed());
   resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
@@ -263,6 +264,7 @@ function startMode(modeKey, opts = {}) {
 
   const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
   const replayConfig = getReplayConfig(gameModeState.mode, opts.vsLen);
+  if (vsAiCount > 1) replayConfig.vsAi = vsAiCount;
   resetAll(
     gameModeState.mode === 'MODE_120'
       ? tx('fb.mode120_start', { area: areaCfg.label })
@@ -275,7 +277,7 @@ function startMode(modeKey, opts = {}) {
   if (BATTLE_START_CATAPULT_AREAS.includes(currentAreaKey)) {
     catapultLaunch(mech, areaCfg.spawnX, areaCfg.spawnZ);
     for (const e of enemies) {
-      if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
+      if (e.kind === 'RIVAL' && e.mech) { const sp = e.spawn || getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
     }
   }
   // 開始時の司令部の通話。続けて相棒が話す（16j-idol-calls.js）

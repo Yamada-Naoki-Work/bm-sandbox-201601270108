@@ -427,6 +427,7 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 .test-opt-row { display: grid; grid-template-columns: 1fr; gap: 6px; }
 .test-opt-row.two { grid-template-columns: 1fr 1fr; }
 .test-opt-row.three { grid-template-columns: 1fr 1fr 1fr; }
+.test-opt-row.five { grid-template-columns: repeat(5, 1fr); }
 .test-opt-btn {
   padding: 10px;
   border-radius: 9px;
@@ -3155,6 +3156,12 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
           <div class="pilot-field-head"><span data-i18n="vs.length">試合の長さ</span></div>
           <div class="test-opt-row three"><button type="button" class="test-opt-btn" data-vs-len="120">2分</button><button type="button" class="test-opt-btn" data-vs-len="300">5分</button><button type="button" class="test-opt-btn" data-vs-len="600">10分</button></div>
         </div>
+        <!-- 00531: AI の数（自機と合わせて最大 6 機。2 機以上は乱戦。15n-vs-ffa.js） -->
+        <div class="pilot-field vs-ai-only">
+          <div class="pilot-field-head"><span data-i18n="vs.ai_count">AIの数</span></div>
+          <div class="test-opt-row five" id="vsAiCountRow"><button type="button" class="test-opt-btn" data-vs-ai="1">1</button><button type="button" class="test-opt-btn" data-vs-ai="2">2</button><button type="button" class="test-opt-btn" data-vs-ai="3">3</button><button type="button" class="test-opt-btn" data-vs-ai="4">4</button><button type="button" class="test-opt-btn" data-vs-ai="5">5</button></div>
+          <div class="pilot-setup-desc" id="vsAiCountNote"></div>
+        </div>
         <div class="pilot-field">
           <div class="pilot-field-head"><span data-i18n="testopt.loadout">武装</span></div>
           <div class="test-opt-row two">
@@ -3954,7 +3961,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00530.20261227_00-01-01</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00531.20261227_01-21-37</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4816,6 +4823,7 @@ const BM_TEXTS = {
     'result.retry': '↻ リトライ',
     'rival.mech': 'TA-17 雷電',
     'rival.pilot': '名無しのアクター',
+    'rival.pilot_n': '名無しのアクター {n}',
     'runtimeerr.copied': 'コピーしました',
     'runtimeerr.copy_btn': 'エラー詳細をコピー',
     'runtimeerr.copy_failed': 'コピー不可',
@@ -5162,6 +5170,9 @@ const BM_TEXTS = {
     'viewer.view_front': '正面',
     'viewer.view_side': '横',
     'viewer.view_top': '上',
+    'vs.ai_count': 'AIの数',
+    'vs.ai_count_duel': '1対1（今までの対AI戦）',
+    'vs.ai_count_ffa': '{n}機の乱戦（全員が全員と戦う。対人VSの3台以上と同じルール）',
     'vs.coins': '獲得予定 {n}（基本 {base} ＋ ボーナス {bonus}）\n※ショップができるまでは表示だけです',
     'vs.feed_kill': '撃破 +{p}',
     'vs.feed_killed': '相手の撃破 +{p}',
@@ -5964,6 +5975,7 @@ const BM_TEXTS = {
     'result.retry': '↻ Retry',
     'rival.mech': 'TA-17 RAIDEN',
     'rival.pilot': 'NAMELESS ACTOR',
+    'rival.pilot_n': 'Nameless Actor {n}',
     'runtimeerr.copied': 'Copied',
     'runtimeerr.copy_btn': 'Copy error details',
     'runtimeerr.copy_failed': 'Copy failed',
@@ -6310,6 +6322,9 @@ const BM_TEXTS = {
     'viewer.view_front': 'Front',
     'viewer.view_side': 'Side',
     'viewer.view_top': 'Top',
+    'vs.ai_count': 'Number of AIs',
+    'vs.ai_count_duel': 'One-on-one (classic)',
+    'vs.ai_count_ffa': '{n}-mech free-for-all (everyone fights everyone, same rules as 3+ device versus)',
     'vs.coins': 'Will earn {n} ({base} + bonus {bonus})\nShown only until the shop opens',
     'vs.feed_kill': 'Kill +{p}',
     'vs.feed_killed': 'Foe\'s kill +{p}',
@@ -6370,10 +6385,10 @@ const BM_TEXT_SECTIONS = [
   ['SNS', ['sns.title', 'sns.setup', 'sns.setup_n', 'sns.desc', 'sns.warn', 'sns.placeholder', 'sns.public', 'sns.private', 'sns.bad', 'sns.copy_only', 'sns.cancel', 'sns.own_note', 'sns.leave_note', 'sns.copy_note', 'sns.demo_note', 'sns.open', 'sns.copy', 'sns.copied', 'sns.copy_fail']],
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
-  ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.party_me', 'vs.party_top', 'vs.party_rank', 'vs.party_watch', 'vs.party_row', 'vs.party_kd', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
+  ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.party_me', 'vs.party_top', 'vs.party_rank', 'vs.party_watch', 'vs.party_row', 'vs.party_kd', 'vs.ai_count', 'vs.ai_count_duel', 'vs.ai_count_ffa', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'cast.cut_live', 'cast.live_exit', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.points', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'sync.ask_title', 'sync.ask_desc', 'sync.ask_yes', 'sync.ask_no', 'sync.invert_title', 'sync.invert_now_off', 'sync.invert_now_on', 'sync.invert_wrong', 'sync.invert_ok', 'sync.invert_flip', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
-  ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
+  ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.pilot_n', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_corner', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_wreck_wall_b', 'viewer.m_wreck_wall_f', 'viewer.m_wreck_wall_air', 'viewer.m_wreck_wall_low', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_land_concrete', 'viewer.e_land_asphalt', 'viewer.e_land_metal', 'viewer.e_land_earth', 'viewer.e_land_water', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard_break', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
@@ -26476,7 +26491,7 @@ function playReplayFromStart(R) {
   lastHandedSide = replay.vp[2];
   if (C.net) enterNetReplay(C.net);        // 対人VS（01h-replay-net.js）
   replay.sim = true;                       // 記録したときの画面の大きさで始める
-  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.net) setupNetReplay(C.net); else if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
+  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen, vsAi: C.vsAi }); if (C.net) setupNetReplay(C.net); else if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
   syncReplayHud();
 }
 function exitReplay() {
@@ -26852,7 +26867,7 @@ function getDirectorProfile(i) {
 // 対戦の点。対戦でなければ空
 function getDirectorScore(i) {
   if (!vsMatch.on || i === -2 || !isDirectorMessiah(i)) return '';
-  const q = netParty.on ? netParty.seats.get(i < 0 ? netParty.slot : enemies[i].netSlot) : vsMatch.seats[i < 0 ? vsMySeat() : 1 - vsMySeat()];
+  const q = netParty.on ? netParty.seats.get(i < 0 ? netParty.slot : enemies[i].netSlot) : vsFfa.on ? vsFfa.seats.get(i < 0 ? 0 : enemies[i].ffaKey) : vsMatch.seats[i < 0 ? vsMySeat() : 1 - vsMySeat()];
   return q ? tx('replay.points', { n: q.score }) : '';
 }
 const getDirectorName = (i) => (getDirectorProfile(i) || {}).pilot || '';
@@ -40462,9 +40477,12 @@ function applyAimSetbackOnHit(m, impactForce) {
 }
 
 // kind: 'bullet'（弾の直撃）・'melee'・'blast'・'crash'。メサイアのシールドと方向の倍率に使う（11g-shield.js）
-function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
+// attack: 攻撃したメサイア（{ mech, weapon }。乱戦で AI どうしが当てたとき。15n-vs-ffa.js がだれの撃破かを決めるのに使う）
+function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet', attack = null) {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
+  if (netHitScope) enemy.lastHit = { by: 0, t: simTime };      // 自分の攻撃（乱戦の撃破の数え方。15n-vs-ffa.js）
+  else if (attack && attack.mech && attack.mech.ownerUnit && attack.mech.ownerUnit !== enemy) enemy.lastHit = { by: attack.mech.ownerUnit, t: simTime };
   if (netParty.on && enemy.netSlot !== undefined) { netPartyHit(enemy, dmg, hitPos, impactForce, impulseDir, kind); return; }      // 3 台以上の対戦: HP は持ち主が減らす（15m-net-party.js）
   const guard = enemy.mech ? getShieldGuard(enemy.mech, impulseDir) : 'NONE';      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
   const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir, guard) : null;
@@ -40499,7 +40517,7 @@ function onEnemyHpDepleted(enemy) {
   enemy.respawnTimer = enemy.kind === 'RIVAL' ? getPlayerRespawnWait() : 6.5;   // ライバル機は自機と同じ
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(enemy, enemy.rig);
-  if (enemy.kind === 'RIVAL') { onRivalDestroyed(enemy); noteVsKill(true); }   // 対戦のスコア（15k-vs-match.js）
+  if (enemy.kind === 'RIVAL') { onRivalDestroyed(enemy); noteVsKill(true, enemy); }   // 対戦のスコア（15k-vs-match.js）
   if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
     gameModeState.kills += 1;
     syncMode120TimerHUD();
@@ -40604,6 +40622,7 @@ function detonateGrenade(g) {
       applyBlastLift(playerAsTarget, impact);
     }
   }
+  if (!g.visualOnly && vsFfa.on) ffaSplash(g.impactPos, g.radius, g.damage, g.impactForce * (g.impactScale ?? 0.42), g.attack);      // 乱戦: ほかの AI にも（15n-vs-ffa.js）
 }
 
 function cleanupGrenade(g) {
@@ -40993,7 +41012,8 @@ function spawnEnemies() {
 
   // 1VS1 はライバル機だけ。それ以外は、地上の敵メカ＋空中ドローン（＋オプションで呼んだライバル機）
   if (gameModeState.mode === 'DUEL') {
-    enemies.push(createRivalUnit());
+    if (netMatch.active || netParty.on) { enemies.push(createRivalUnit()); return; }
+    for (let k = 1; k <= vsAiCount; k++) enemies.push(createVsAiUnit(k, vsAiCount));      // 対AI戦: AI は 1〜5 機（15n-vs-ffa.js）
     return;
   }
   // テストモードの「ライバル機のみ」: 地上の敵メカ・ドローンは出さない（設定の「ライバル機」を OFF にすると敵なし）
@@ -41597,7 +41617,7 @@ const playerAsTarget = {
 function applyDamageToTarget(target, dmg, hitPos, colorHex, impactForce, impulseDir, attackerPos, attack = null, kind = 'bullet') {
   if (!target) return;
   if (target.isPlayerTarget) damagePlayer(dmg, attackerPos || hitPos, impactForce, impulseDir, attack, kind);
-  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir, kind);
+  else damageEnemy(target, dmg, hitPos, colorHex, impactForce, impulseDir, kind, attack);
 }
 
 // ---- 爆発の衝撃で吹き飛ぶ（すべての範囲爆発で共通）-----------------------------------
@@ -42260,6 +42280,38 @@ function getRivalSpawn() {
 }
 
 const RIVAL_EMBLEM = 6;   // 一人プレイのライバル機のエンブレム（鴉）
+// 00531 対AI戦の乱戦: AI の数（1〜5。自機と合わせて最大 6 機）。2 機目からの AI は、名前に番号・別の色・別のエンブレム（15n-vs-ffa.js）
+let vsAiCount = 1;
+const VS_AI_EMBLEMS = [6, 3, 4, 1, 7];
+const VS_AI_PAINTS = ['', 'rosso', 'sand', 'snow', 'violet'];      // 1 機目はふだんのライバル機の色
+// 乱戦の AI を作る（spawnEnemies の 1VS1 から）。k: 1〜。出撃地点は、1 機目がエリアの決まった場所、2 機目からは中心のまわり
+function createVsAiUnit(k, n) {
+  if (k === 1) { const e = createRivalUnit(); e.ffaKey = 1; return e; }
+  const a = ((k - 1) / n) * Math.PI * 2 + Math.PI / 2, r = Math.min(70, ARENA_HALF * 0.55);
+  const e = createRivalUnit({ id: 100 + k - 1, spawn: { x: Math.sin(a) * r, z: Math.cos(a) * r } });
+  e.ffaKey = k;
+  e.profile = { get pilot() { return tx('rival.pilot_n', { n: k }); }, get mech() { return tx('rival.mech'); }, emblem: VS_AI_EMBLEMS[k - 1] };
+  const p = MECH_PAINT_PRESETS.find((q) => q.key === VS_AI_PAINTS[k - 1]);
+  if (p) applyMechPaint(e.rig, 'ai' + k, p.c, RIVAL_PALETTE);
+  return e;
+}
+// 乱戦の AI が狙う相手: 少し前に撃ってきた相手、なければいちばん近い相手。決めた相手は 4 秒は変えない（倒れたら替える）
+const RIVAL_FFA_KEEP = 4;
+function getRivalTarget(e) {
+  if (!vsFfa.on) return playerAsTarget;
+  const cur = e.aiTarget, m = e.mech;
+  if (cur && cur.alive && simTime - (e.aiTargetT || 0) < RIVAL_FFA_KEEP) return cur;
+  const h = e.lastHit, by = h && simTime - h.t < 3 ? (h.by === 0 ? playerAsTarget : h.by) : null;
+  let best = by && by !== e && by.alive ? by : null;
+  if (!best) {
+    let dist = Infinity;
+    const list = [playerAsTarget, ...enemies.filter((u) => u !== e && u.mech && u.ffaKey)];
+    for (const u of list) { if (!u.alive) continue; const d = u.pos.distanceTo(m.pos) * (0.85 + simRandom() * 0.3); if (d < dist) { dist = d; best = u; } }
+  }
+  if (best !== cur) { m.lock.lockedTarget = null; m.lock.left = createArmLockState(); m.lock.right = createArmLockState(); e.lockAcquire = 0; }
+  e.aiTarget = best || playerAsTarget; e.aiTargetT = simTime;
+  return e.aiTarget;
+}
 // opt = { id, spawn: { x, z } }: 2 機目からのライバル機（ベンチマーク。16r-benchmark.js）。ふだんは省略（1 機だけ・id 100・エリアごとの出撃地点）
 function createRivalUnit(opt = null) {
   const sp = (opt && opt.spawn) || getRivalSpawn(), unitId = opt && opt.id ? opt.id : 100;
@@ -42471,8 +42523,9 @@ function updateRivalTaunt(e, dt) {
 // 避け方はプレイヤーと同じフリック: 空いている側へ横スライド、ときどき後退。返り値 true のあいだは、ほかの動きを決めない
 const RIVAL_DODGE_ROOM = 9;              // 横へ避けるのに要る広さ（m）
 function updateRivalDodge(e, dt) {
-  const m = e.mech, a = mech.melee, d = e.dodge;
-  if (!a || a.target !== e || !isMeleeAttacking(mech)) { e.dodge = null; return false; }
+  const atk = e.aiTarget && e.aiTarget.mech && e.aiTarget !== playerAsTarget ? e.aiTarget.mech : mech;      // 乱戦では、狙っている相手の刃も見る
+  const m = e.mech, a = atk.melee, d = e.dodge;
+  if (!a || a.target !== e || !isMeleeAttacking(atk)) { e.dodge = null; return false; }
   if (!d || d.attack !== a) {
     const seen = simRandom() < MECH_PARAMS.RIVAL_DODGE_CHANCE;
     const wait = MECH_PARAMS.RIVAL_REACT_MIN + (MECH_PARAMS.RIVAL_REACT_MAX - MECH_PARAMS.RIVAL_REACT_MIN) * simRandom();
@@ -42612,7 +42665,7 @@ function decideRivalMove(e, target, dist) {
 // 固定ステップごと（updateEnemies から）。機体そのものの動きは simulateMech が行う
 function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   const m = e.mech;
-  const target = playerAsTarget;
+  const target = e.netControlled ? playerAsTarget : getRivalTarget(e);      // 乱戦の AI はほかの AI も狙う（15n-vs-ffa.js）
   const dist = target.alive ? m.pos.distanceTo(target.pos) : 0;
 
   if (e.netControlled) {
@@ -46083,11 +46136,19 @@ function updateProjectiles(dt) {
         }
         remove = true;
       }
-    } else if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
+    } else if (gameModeState.screen === 'PLAYING') {
+      // 乱戦（15n-vs-ffa.js）: AI の弾は、撃った機体以外のほかの AI にも当たる。自機より手前で当たった方が先
+      const ffa = vsFfa.on && !p.visualOnly ? ffaFirstEnemyHit(p, prevX, prevY, prevZ, nextX, nextY, nextZ, wallT) : null;
       const pCoreY = mech.pos.y + MESSIAH_CORE_Y;
-      const res = segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
+      const res = mech.isDestroyed ? { distSq: Infinity, t: Infinity } : segmentPointClosest(prevX, prevY, prevZ, nextX, nextY, nextZ, mech.pos.x, pCoreY, mech.pos.z);
       const hr = getUnitHitRadius(mech);
-      if (res.distSq < hr * hr && res.t <= wallT) {
+      if (ffa && !(res.distSq < hr * hr && res.t <= ffa.t)) {
+        p.pos.set(prevX + (nextX - prevX) * ffa.t, prevY + (nextY - prevY) * ffa.t, prevZ + (nextZ - prevZ) * ffa.t);
+        contactPos = p.pos.clone();
+        directHit = ffa.e;
+        if (!p.isHeavyBlast) { damageEnemy(ffa.e, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir, 'bullet', p.attack || null); spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z); }
+        remove = true;
+      } else if (res.distSq < hr * hr && res.t <= wallT) {
         p.pos.set(
           prevX + (nextX - prevX) * res.t,
           prevY + (nextY - prevY) * res.t,
@@ -46162,9 +46223,10 @@ function updateProjectiles(dt) {
             applyBlastLift(playerAsTarget, (p.impactForce || 0) * falloff);
           }
         }
-        for (let j = 0; p.isPlayer && j < enemies.length; j++) {
+        const ffaOwner = !p.isPlayer && vsFfa.on && !p.visualOnly && p.attack && p.attack.mech ? p.attack.mech.ownerUnit : undefined;      // 乱戦: AI の ATR の爆風は、撃った機体以外の AI にも
+        for (let j = 0; (p.isPlayer || ffaOwner !== undefined) && j < enemies.length; j++) {
           const e = enemies[j];
-          if (!e.alive) continue;
+          if (!e.alive || e === ffaOwner) continue;
           const core = getEnemyCoreCenter(e);
           const distToBlast = core.distanceTo(contactPos);
           if (distToBlast <= blastR) {
@@ -46173,7 +46235,7 @@ function updateProjectiles(dt) {
             dir.y = 0;
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
-            netHitScope = true;
+            netHitScope = p.isPlayer;
             damageEnemy(
               e,
               p.damage * falloff,
@@ -46181,7 +46243,8 @@ function updateProjectiles(dt) {
               p.colorHex,
               (p.impactForce || 0) * falloff,
               directHit === e && e.mech ? impDir : dir,
-              directHit === e ? 'bullet' : 'blast'
+              directHit === e ? 'bullet' : 'blast',
+              p.isPlayer ? null : p.attack
             );
             netHitScope = false;
             applyBlastLift(e, (p.impactForce || 0) * falloff);
@@ -50219,10 +50282,12 @@ function beginVsMatch(len, net) {
   Object.assign(vsMatch, { on: true, net, len: VS_LENGTHS.includes(len) ? len : 300, overtime: false, winner: -1, endTimer: 0, resultOpen: false, seats: [makeVsSeat(), makeVsSeat()], feed: null, feedTimer: 0, syncTick: 0, hud: '' });
   vsMatch.left = vsMatch.len;
   vsEl('vsResultOverlay').classList.remove('open');
+  if (!net && gameModeState.mode === 'DUEL' && vsAiCount >= 2) vsFfaBegin(vsMatch.len);      // 対AI戦の乱戦（15n-vs-ffa.js）。リプレイの再生からも通る
   syncVsHud();
 }
 // 別のモードを始める・メニューへ戻る
 function endVsMatch() {
+  vsFfaEnd();
   vsMatch.on = vsMatch.resultOpen = false;
   vsEl('vsResultOverlay').classList.remove('open');
   syncVsHud();
@@ -50230,13 +50295,14 @@ function endVsMatch() {
 // 対AI戦: 選んだ武装と長さで始める
 function startVsAi() {
   applyEnemyOptions(true, 'NO_RIVAL');
-  startModeWithLoadout('DUEL', testBattleOptions.rival, { vsLen: vsLength });   // vsLen: リプレイに残す（01b-replay.js）
+  startModeWithLoadout('DUEL', testBattleOptions.rival, { vsLen: vsLength, vsAi: getVsAiCount() });   // vsLen・vsAi: リプレイに残す（01b-replay.js）
   beginVsMatch(vsLength, false);
 }
 
 // ---------------------------------------------------------------- 進行（固定ステップごと。17-main-loop.js から）
 function stepVsMatch(dt) {
   if (netParty.on) { netPartyStepVs(dt); return; }      // 3 台以上の対戦はホストがすべて決める（15m-net-party.js）
+  if (vsFfa.on) { vsFfaStep(dt); return; }      // 対AI戦の乱戦（15n-vs-ffa.js）
   const V = vsMatch;
   if (!V.on || V.resultOpen || (replay.on && replay.ended)) return;
   if (V.feedTimer > 0 && (V.feedTimer -= dt) <= 0) V.feed = null;
@@ -50262,8 +50328,10 @@ function decideVsMatch(seat) {
 }
 
 // 撃破を数える。mine: この端末の自機が撃破した／false: 自機が撃破された（11-combat.js から）
-function noteVsKill(mine) {
+// victim: 撃破された敵（乱戦でだれの撃破かを決める。15n-vs-ffa.js）
+function noteVsKill(mine, victim = null) {
   if (netParty.on) { if (!mine) netPartyOwnDeath(); return; }      // 3 台以上の対戦: 自分が撃破されたことだけ知らせる（15m-net-party.js）
+  if (vsFfa.on) { vsFfaNoteKill(mine ? victim : null); return; }      // 対AI戦の乱戦: 倒したのは自機とは限らない
   const V = vsMatch;
   if (!V.on || V.winner >= 0 || V.resultOpen || netIsClient() || modelViewer.open) return;
   const seat = mine ? 0 : 1, K = V.seats[seat], D = V.seats[1 - seat], foe = vsFoe();
@@ -50342,6 +50410,7 @@ function openVsResult() {
   if (replay.on) { replay.ended = true; return; }   // リプレイ: 結果の画面は出さない
   if (netParty.on) { netPartyOpenResult(); return; }   // 3 台以上の対戦（15m-net-party.js）
   finishReplayRecord(simTick + 1);
+  if (vsFfa.on) { netPartyOpenResult(vsFfa); return; }   // 対AI戦の乱戦（15n-vs-ffa.js）: 全員の順位
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
   cancelActiveInput();
@@ -50765,36 +50834,37 @@ function netPartyStepVs(dt) {
 // 累積の撃破数（01d-replay-info.js）: ほかの機体の撃破は、だれが倒したかがホストから届いてから数える
 function noteMyPartyKill() { if (isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); noteIdolEvent('kill'); }
 // 席ごとの順位（同点は同じ順位）
-function netPartyRanking() {
-  const list = [...netParty.seats].map(([slot, q]) => ({ slot, q })).sort((a, b) => b.q.score - a.q.score || b.q.kills - a.q.kills || a.q.deaths - b.q.deaths || a.slot - b.slot);
+// P: 15m の netParty か、対AI戦の乱戦の vsFfa（15n-vs-ffa.js）。表示の関数はどちらにも使う
+function netPartyRanking(P = netParty) {
+  const list = [...P.seats].map(([slot, q]) => ({ slot, q })).sort((a, b) => b.q.score - a.q.score || b.q.kills - a.q.kills || a.q.deaths - b.q.deaths || a.slot - b.slot);
   list.forEach((r, i) => { r.rank = i > 0 && list[i - 1].q.score === r.q.score ? list[i - 1].rank : i + 1; });
   return list;
 }
-function netPartyName(slot) {
-  if (slot === netParty.slot) return pilotDisplayName(getPilotProfile().pilot, 'pilot');
-  const q = netParty.players.find((p) => p.slot === slot);
+function netPartyName(slot, P = netParty) {
+  if (slot === P.slot) return pilotDisplayName(getPilotProfile().pilot, 'pilot');
+  const q = P.players.find((p) => p.slot === slot);
   return q ? pilotDisplayName(q.pilot, 'pilot') : '?';
 }
 // 上の帯（15k-vs-match.js の表示）に、自分と、自分以外でいちばん点の高い人を出す
-function netPartySyncVsView() {
-  const V = vsMatch, P = netParty, rank = netPartyRanking();
+function netPartySyncVsView(P = netParty) {
+  const V = vsMatch, rank = netPartyRanking(P);
   const meRow = P.observe ? rank[0] : rank.find((r) => r.slot === P.slot), top = rank.find((r) => r !== meRow);      // 観戦: 1位と2位
   V.left = P.left; V.overtime = P.overtime;
   V.seats = [meRow ? { ...meRow.q } : makeVsSeat(), top ? { ...top.q } : makeVsSeat()];
   const f = P.feed;
   V.feed = !f ? null : f.k === P.slot ? { seat: 0, streak: f.run ? f.streak : 0, run: f.run, stopped: f.stopped, stop: f.stop } : f.v === P.slot && f.k >= 0 ? { seat: 1, streak: 0, run: 0, stopped: 0, stop: 0 } : null;
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
-  if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
-  if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot) }) : tx('vs.foe');
+  if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot, P) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
+  if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot, P) }) : tx('vs.foe');
   // 観戦（3 人以上が戦うとき）: 帯に入らない 3 位からの名前と点
-  const rest = P.observe ? rank.slice(2).map((r) => `${tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot) })}　${r.q.score}`) : [], box = vsEl('vsRest');
+  const rest = P.observe ? rank.slice(2).map((r) => `${tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot, P) })}　${r.q.score}`) : [], box = vsEl('vsRest');
   if (box.dataset.key !== rest.join('|')) { box.dataset.key = rest.join('|'); box.replaceChildren(...rest.map((text) => Object.assign(document.createElement('span'), { textContent: text }))); }
   if (V.on && !V.resultOpen) syncVsHud();
 }
 
 // 結果画面（15k-vs-match.js の openVsResult から）
-function netPartyOpenResult() {
-  const V = vsMatch, P = netParty, rank = netPartyRanking(), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
+function netPartyOpenResult(P = netParty) {
+  const V = vsMatch, rank = netPartyRanking(P), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
   leaveLiveCast();
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
@@ -50805,15 +50875,15 @@ function netPartyOpenResult() {
   head.textContent = meRow ? (won ? tx('vs.win') : tx('vs.party_rank', { n: meRow.rank })) : tx('vs.party_watch');
   head.classList.toggle('lose', !won);
   const [a, b] = meRow ? [meRow, top] : [rank[0], rank[1]];      // 観戦: 1位と2位
-  vsEl('vsResultMeName').textContent = a ? netPartyName(a.slot) : '-';
-  vsEl('vsResultFoeName').textContent = b ? netPartyName(b.slot) : tx('vs.foe');
+  vsEl('vsResultMeName').textContent = a ? netPartyName(a.slot, P) : '-';
+  vsEl('vsResultFoeName').textContent = b ? netPartyName(b.slot, P) : tx('vs.foe');
   vsEl('vsResultMe').textContent = a ? a.q.score : '-';
   vsEl('vsResultFoe').textContent = b ? b.q.score : '-';
   // 全員の順位: 順位と名前・点・撃破／被撃破
   vsEl('vsResultRows').replaceChildren(...rank.map((r) => {
     const tr = document.createElement('tr');
     if (r.slot === P.slot) tr.className = 'me';
-    tr.append(...[tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot) }), String(r.q.score), tx('vs.party_kd', { k: r.q.kills, d: r.q.deaths })].map((text) => Object.assign(document.createElement('td'), { textContent: text })));
+    tr.append(...[tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot, P) }), String(r.q.score), tx('vs.party_kd', { k: r.q.kills, d: r.q.deaths })].map((text) => Object.assign(document.createElement('td'), { textContent: text })));
     return tr;
   }));
   const coin = getVsCoins(P.len, meRow ? meRow.q : makeVsSeat());
@@ -50893,6 +50963,134 @@ BMNet.on('lost', (_, slot) => {
   if (BMNet.role === 'host') { BMNet.sendCtrl({ t: 'pgone', g: slot }); netPartyDropSlot(slot); }
   else netPartyEnd(tx('net.lost'));
 });
+
+// ============================================================================
+// 15n-vs-ffa.js
+// 対AI戦の乱戦（00531）。AI を 2〜5 機にすると、対人VS の 3 台以上（15m-net-party.js）と同じルールで全員が全員と戦う。
+// AI が 1 機なら、今までどおりの 1 対 1（15k-vs-match.js）。
+//   ・AI はほかの AI も狙う（11e-rival.js の getRivalTarget: 少し前に撃ってきた相手、なければ近い相手）
+//   ・AI の弾・榴弾・ATR の爆風は、撃った機体以外のほかの AI にも当たる（13-combat-update.js・11-combat.js から ffaFirstEnemyHit / ffaSplash）
+//   ・だれの撃破かは、最後に当てたメサイア（2.5 秒以内。enemy.lastHit・playerLastHit）。自滅や車の爆発は、だれの得点にもならない
+//   ・点の付け方・時間切れ・延長（同点の 1 位どうしの次の撃破）・帯と結果画面は 15m と同じ（表示の関数は 15m のものに vsFfa を渡す）
+// 席: 自機 0、AI は 1〜（e.ffaKey）。計算は端末の中だけなので、リプレイにも残る（設定の vsAi）
+// 主な定義: vsFfa, VS_AI_MAX, vsFfaBegin, vsFfaEnd, vsFfaNoteKill, vsFfaStep, ffaFirstEnemyHit, ffaSplash
+// ============================================================================
+'use strict';
+
+const VS_AI_MAX = 5;
+// 15m の表示の関数（netPartyRanking / netPartySyncVsView / netPartyOpenResult）が読む形にそろえてある
+const vsFfa = { on: false, slot: 0, observe: false, host: true, len: 300, left: 0, overtime: false, winner: -1, feed: null, feedId: 0, seats: new Map(), players: [] };
+
+// AI の数の選択（対AI戦の出撃前のウィンドウ。端末に保存）
+const VS_AI_KEY = 'bm.vsAi.v1';
+let vsAiPick = 1;
+try { const n = Number(localStorage.getItem(VS_AI_KEY)); if (n >= 1 && n <= VS_AI_MAX) vsAiPick = n; } catch (_) {}
+function getVsAiCount() { return vsAiPick; }
+function renderVsAiCount() {
+  document.querySelectorAll('[data-vs-ai]').forEach((b) => b.classList.toggle('selected', Number(b.dataset.vsAi) === vsAiPick));
+  const note = document.getElementById('vsAiCountNote');
+  if (note) note.textContent = tx(vsAiPick >= 2 ? 'vs.ai_count_ffa' : 'vs.ai_count_duel', { n: vsAiPick + 1 });
+}
+document.querySelectorAll('[data-vs-ai]').forEach((b) => b.addEventListener('click', () => {
+  MechAudio.playUiClick();
+  vsAiPick = Number(b.dataset.vsAi);
+  try { localStorage.setItem(VS_AI_KEY, String(vsAiPick)); } catch (_) {}
+  renderVsAiCount();
+}));
+renderVsAiCount();
+document.addEventListener('bm-texts-changed', renderVsAiCount);
+
+// 試合の始め（15k の beginVsMatch から。対AI戦で AI が 2 機以上のとき）
+function vsFfaBegin(len) {
+  const ais = enemies.filter((e) => e.ffaKey);
+  Object.assign(vsFfa, { on: true, len, left: len, overtime: false, winner: -1, feed: null, feedId: 0,
+    seats: new Map([[0, makePartySeat()], ...ais.map((e) => [e.ffaKey, makePartySeat()])]),
+    players: ais.map((e) => ({ slot: e.ffaKey, get pilot() { return e.profile.pilot; } })) });
+  netPartySyncVsView(vsFfa);
+}
+function vsFfaEnd() {
+  if (!vsFfa.on) return;
+  vsFfa.on = false;
+  const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
+  if (meLabel) meLabel.textContent = tx('vs.me');
+  if (foeLabel) foeLabel.textContent = tx('vs.foe');
+}
+const ffaUnitKey = (u) => (u === playerAsTarget || u === 0 ? 0 : u && u.ffaKey ? u.ffaKey : -1);
+const ffaAlive = (key) => (key === 0 ? !mech.isDestroyed : enemies.some((e) => e.ffaKey === key && e.alive));
+
+// 撃破（15k の noteVsKill から）。victim: 撃破された AI（自機なら null）
+function vsFfaNoteKill(victim) {
+  const P = vsFfa, V = vsMatch;
+  if (!V.on || P.winner >= 0 || V.resultOpen || modelViewer.open) return;
+  let killer = -1, vkey = 0;
+  if (victim) {
+    vkey = victim.ffaKey;
+    const h = victim.lastHit;
+    if (h && simTime - h.t <= KILLER_HIT_MEMORY) killer = ffaUnitKey(h.by);
+  } else if (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) killer = ffaUnitKey(playerLastHit.entity);
+  const D = P.seats.get(vkey);
+  if (!D) return;
+  const K = killer >= 0 && killer !== vkey ? P.seats.get(killer) : null, stopped = D.streak, stop = K ? getVsStopBonus(stopped) : 0;
+  D.streak = 0; D.deaths++;
+  let run = 0;
+  if (K) {
+    if (ffaAlive(killer)) { K.streak++; K.best = Math.max(K.best, K.streak); run = getVsStreakBonus(K.streak); }
+    K.kills++; K.streakPts += run; K.stopPts += stop; K.score += VS_KILL_POINTS + run + stop;
+  }
+  P.feed = { id: ++P.feedId, k: K ? killer : -1, v: vkey, run, streak: K ? K.streak : 0, stop, stopped };
+  V.feedTimer = VS_FEED_SEC;
+  if (P.overtime && K && ffaLeaders().includes(killer)) ffaDecide(killer);
+  netPartySyncVsView(P);
+}
+function ffaLeaders() {
+  let best = -Infinity;
+  for (const q of vsFfa.seats.values()) best = Math.max(best, q.score);
+  return [...vsFfa.seats].filter(([, q]) => q.score === best).map(([k]) => k);
+}
+function ffaDecide(key) {
+  vsFfa.winner = key;
+  vsMatch.winner = key === 0 ? 0 : 1;
+  vsMatch.endTimer = VS_END_DELAY;
+}
+// 固定ステップごと（15k の stepVsMatch から）
+function vsFfaStep(dt) {
+  const V = vsMatch, P = vsFfa;
+  if (!V.on || V.resultOpen || (replay.on && replay.ended)) return;
+  if (V.feedTimer > 0 && (V.feedTimer -= dt) <= 0) P.feed = null;
+  if (P.winner >= 0) { if ((V.endTimer -= dt) <= 0) openVsResult(); return; }
+  P.left = Math.max(0, P.left - dt);
+  if (P.left <= 0 && !P.overtime) {
+    const top = ffaLeaders();
+    if (top.length === 1) ffaDecide(top[0]); else P.overtime = true;
+  }
+  netPartySyncVsView(P);
+}
+
+// ---------------------------------------------------------------- 当たり（AI の攻撃がほかの AI に）
+// AI の弾が、この刻みで最初に当たるほかの AI（撃った機体は除く）。{ e, t } か null
+function ffaFirstEnemyHit(p, x0, y0, z0, x1, y1, z1, wallT) {
+  const own = p.attack && p.attack.mech ? p.attack.mech.ownerUnit : null;
+  let best = null, bestT = wallT;
+  for (const e of enemies) {
+    if (!e.alive || e === own || !e.ffaKey) continue;
+    const c = getEnemyCoreCenter(e), r = segmentPointClosest(x0, y0, z0, x1, y1, z1, c.x, c.y, c.z), hr = getUnitHitRadius(e);
+    if (r.distSq < hr * hr && r.t <= bestT) { bestT = r.t; best = e; }
+  }
+  return best ? { e: best, t: bestT } : null;
+}
+// AI の榴弾の爆風: 撃った機体以外のほかの AI（自機の分は呼び出し側で当てている）
+function ffaSplash(at, radius, damage, impact, attack) {
+  const own = attack && attack.mech ? attack.mech.ownerUnit : null;
+  for (const e of enemies) {
+    if (!e.alive || e === own || !e.ffaKey) continue;
+    const d = Math.hypot(e.pos.x - at.x, e.pos.z - at.z);
+    if (d > radius) continue;
+    const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(d / radius, 0, 1), dir = new THREE.Vector3(e.pos.x - at.x, 0, e.pos.z - at.z);
+    if (dir.lengthSq() > 1e-6) dir.normalize();
+    damageEnemy(e, damage * falloff, getEnemyCoreCenter(e), bmHex('red-500'), impact * falloff, dir, 'blast', attack);
+    applyBlastLift(e, impact * falloff);
+  }
+}
 
 // ============================================================================
 // 15c-respawn-view.js
@@ -52755,6 +52953,7 @@ function startMode(modeKey, opts = {}) {
   endVsMatch();         // 対戦のスコアと時間（15k-vs-match.js）。対戦なら、このあと beginVsMatch で始まる
   leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
   replay.cur = null;
+  vsAiCount = modeKey === 'DUEL' ? Math.max(1, Math.min(VS_AI_MAX, opts.vsAi | 0 || 1)) : 1;      // 対AI戦の AI の数（11e-rival.js・15n-vs-ffa.js）
   setMatchSeed(opts.seed ?? makeMatchSeed());
   resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
@@ -52770,6 +52969,7 @@ function startMode(modeKey, opts = {}) {
 
   const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
   const replayConfig = getReplayConfig(gameModeState.mode, opts.vsLen);
+  if (vsAiCount > 1) replayConfig.vsAi = vsAiCount;
   resetAll(
     gameModeState.mode === 'MODE_120'
       ? tx('fb.mode120_start', { area: areaCfg.label })
@@ -52782,7 +52982,7 @@ function startMode(modeKey, opts = {}) {
   if (BATTLE_START_CATAPULT_AREAS.includes(currentAreaKey)) {
     catapultLaunch(mech, areaCfg.spawnX, areaCfg.spawnZ);
     for (const e of enemies) {
-      if (e.kind === 'RIVAL' && e.mech) { const sp = getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
+      if (e.kind === 'RIVAL' && e.mech) { const sp = e.spawn || getRivalSpawn(); catapultLaunch(e.mech, sp.x, sp.z); }
     }
   }
   // 開始時の司令部の通話。続けて相棒が話す（16j-idol-calls.js）
@@ -57746,6 +57946,7 @@ const GAME_PARTS = [
   'js/game/15b-net-match.js',
   'js/game/15k-vs-match.js',
   'js/game/15m-net-party.js',
+  'js/game/15n-vs-ffa.js',
   'js/game/15c-respawn-view.js',
   'js/game/15d-net-log.js',
   'js/game/15e-weapon-labels.js',

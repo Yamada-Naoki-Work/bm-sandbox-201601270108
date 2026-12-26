@@ -41,10 +41,12 @@ function beginVsMatch(len, net) {
   Object.assign(vsMatch, { on: true, net, len: VS_LENGTHS.includes(len) ? len : 300, overtime: false, winner: -1, endTimer: 0, resultOpen: false, seats: [makeVsSeat(), makeVsSeat()], feed: null, feedTimer: 0, syncTick: 0, hud: '' });
   vsMatch.left = vsMatch.len;
   vsEl('vsResultOverlay').classList.remove('open');
+  if (!net && gameModeState.mode === 'DUEL' && vsAiCount >= 2) vsFfaBegin(vsMatch.len);      // 対AI戦の乱戦（15n-vs-ffa.js）。リプレイの再生からも通る
   syncVsHud();
 }
 // 別のモードを始める・メニューへ戻る
 function endVsMatch() {
+  vsFfaEnd();
   vsMatch.on = vsMatch.resultOpen = false;
   vsEl('vsResultOverlay').classList.remove('open');
   syncVsHud();
@@ -52,13 +54,14 @@ function endVsMatch() {
 // 対AI戦: 選んだ武装と長さで始める
 function startVsAi() {
   applyEnemyOptions(true, 'NO_RIVAL');
-  startModeWithLoadout('DUEL', testBattleOptions.rival, { vsLen: vsLength });   // vsLen: リプレイに残す（01b-replay.js）
+  startModeWithLoadout('DUEL', testBattleOptions.rival, { vsLen: vsLength, vsAi: getVsAiCount() });   // vsLen・vsAi: リプレイに残す（01b-replay.js）
   beginVsMatch(vsLength, false);
 }
 
 // ---------------------------------------------------------------- 進行（固定ステップごと。17-main-loop.js から）
 function stepVsMatch(dt) {
   if (netParty.on) { netPartyStepVs(dt); return; }      // 3 台以上の対戦はホストがすべて決める（15m-net-party.js）
+  if (vsFfa.on) { vsFfaStep(dt); return; }      // 対AI戦の乱戦（15n-vs-ffa.js）
   const V = vsMatch;
   if (!V.on || V.resultOpen || (replay.on && replay.ended)) return;
   if (V.feedTimer > 0 && (V.feedTimer -= dt) <= 0) V.feed = null;
@@ -84,8 +87,10 @@ function decideVsMatch(seat) {
 }
 
 // 撃破を数える。mine: この端末の自機が撃破した／false: 自機が撃破された（11-combat.js から）
-function noteVsKill(mine) {
+// victim: 撃破された敵（乱戦でだれの撃破かを決める。15n-vs-ffa.js）
+function noteVsKill(mine, victim = null) {
   if (netParty.on) { if (!mine) netPartyOwnDeath(); return; }      // 3 台以上の対戦: 自分が撃破されたことだけ知らせる（15m-net-party.js）
+  if (vsFfa.on) { vsFfaNoteKill(mine ? victim : null); return; }      // 対AI戦の乱戦: 倒したのは自機とは限らない
   const V = vsMatch;
   if (!V.on || V.winner >= 0 || V.resultOpen || netIsClient() || modelViewer.open) return;
   const seat = mine ? 0 : 1, K = V.seats[seat], D = V.seats[1 - seat], foe = vsFoe();
@@ -164,6 +169,7 @@ function openVsResult() {
   if (replay.on) { replay.ended = true; return; }   // リプレイ: 結果の画面は出さない
   if (netParty.on) { netPartyOpenResult(); return; }   // 3 台以上の対戦（15m-net-party.js）
   finishReplayRecord(simTick + 1);
+  if (vsFfa.on) { netPartyOpenResult(vsFfa); return; }   // 対AI戦の乱戦（15n-vs-ffa.js）: 全員の順位
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
   cancelActiveInput();

@@ -463,6 +463,9 @@
 | vs.party_watch | 観戦 | Spectated |
 | vs.party_row | {n}位　{name} | #{n}  {name} |
 | vs.party_kd | {k}撃破 / {d}被撃破 | {k} K / {d} D |
+| vs.ai_count | AIの数 | Number of AIs |
+| vs.ai_count_duel | 1対1（今までの対AI戦） | One-on-one (classic) |
+| vs.ai_count_ffa | {n}機の乱戦（全員が全員と戦う。対人VSの3台以上と同じルール） | {n}-mech free-for-all (everyone fights everyone, same rules as 3+ device versus) |
 | vs.streak | {n}連続 | {n} streak |
 | vs.overtime | 延長 | OVERTIME |
 | vs.overtime_note | 次に撃破した側の勝ち | Next kill wins |
@@ -756,6 +759,7 @@
 | respawn.engage_ready | -ENGAGE READY- | -ENGAGE READY- |
 | respawn.killed_by | KILLED BY | KILLED BY |
 | rival.pilot | 名無しのアクター | NAMELESS ACTOR |
+| rival.pilot_n | 名無しのアクター {n} | Nameless Actor {n} |
 | rival.mech | TA-17 雷電 | TA-17 RAIDEN |
 | weather.night | 夜の曇天 | Overcast night |
 | weather.dusk | 夕方の曇天 | Overcast dusk |

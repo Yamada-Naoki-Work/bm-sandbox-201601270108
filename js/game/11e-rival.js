@@ -41,6 +41,38 @@ function getRivalSpawn() {
 }
 
 const RIVAL_EMBLEM = 6;   // 一人プレイのライバル機のエンブレム（鴉）
+// 00531 対AI戦の乱戦: AI の数（1〜5。自機と合わせて最大 6 機）。2 機目からの AI は、名前に番号・別の色・別のエンブレム（15n-vs-ffa.js）
+let vsAiCount = 1;
+const VS_AI_EMBLEMS = [6, 3, 4, 1, 7];
+const VS_AI_PAINTS = ['', 'rosso', 'sand', 'snow', 'violet'];      // 1 機目はふだんのライバル機の色
+// 乱戦の AI を作る（spawnEnemies の 1VS1 から）。k: 1〜。出撃地点は、1 機目がエリアの決まった場所、2 機目からは中心のまわり
+function createVsAiUnit(k, n) {
+  if (k === 1) { const e = createRivalUnit(); e.ffaKey = 1; return e; }
+  const a = ((k - 1) / n) * Math.PI * 2 + Math.PI / 2, r = Math.min(70, ARENA_HALF * 0.55);
+  const e = createRivalUnit({ id: 100 + k - 1, spawn: { x: Math.sin(a) * r, z: Math.cos(a) * r } });
+  e.ffaKey = k;
+  e.profile = { get pilot() { return tx('rival.pilot_n', { n: k }); }, get mech() { return tx('rival.mech'); }, emblem: VS_AI_EMBLEMS[k - 1] };
+  const p = MECH_PAINT_PRESETS.find((q) => q.key === VS_AI_PAINTS[k - 1]);
+  if (p) applyMechPaint(e.rig, 'ai' + k, p.c, RIVAL_PALETTE);
+  return e;
+}
+// 乱戦の AI が狙う相手: 少し前に撃ってきた相手、なければいちばん近い相手。決めた相手は 4 秒は変えない（倒れたら替える）
+const RIVAL_FFA_KEEP = 4;
+function getRivalTarget(e) {
+  if (!vsFfa.on) return playerAsTarget;
+  const cur = e.aiTarget, m = e.mech;
+  if (cur && cur.alive && simTime - (e.aiTargetT || 0) < RIVAL_FFA_KEEP) return cur;
+  const h = e.lastHit, by = h && simTime - h.t < 3 ? (h.by === 0 ? playerAsTarget : h.by) : null;
+  let best = by && by !== e && by.alive ? by : null;
+  if (!best) {
+    let dist = Infinity;
+    const list = [playerAsTarget, ...enemies.filter((u) => u !== e && u.mech && u.ffaKey)];
+    for (const u of list) { if (!u.alive) continue; const d = u.pos.distanceTo(m.pos) * (0.85 + simRandom() * 0.3); if (d < dist) { dist = d; best = u; } }
+  }
+  if (best !== cur) { m.lock.lockedTarget = null; m.lock.left = createArmLockState(); m.lock.right = createArmLockState(); e.lockAcquire = 0; }
+  e.aiTarget = best || playerAsTarget; e.aiTargetT = simTime;
+  return e.aiTarget;
+}
 // opt = { id, spawn: { x, z } }: 2 機目からのライバル機（ベンチマーク。16r-benchmark.js）。ふだんは省略（1 機だけ・id 100・エリアごとの出撃地点）
 function createRivalUnit(opt = null) {
   const sp = (opt && opt.spawn) || getRivalSpawn(), unitId = opt && opt.id ? opt.id : 100;
@@ -252,8 +284,9 @@ function updateRivalTaunt(e, dt) {
 // 避け方はプレイヤーと同じフリック: 空いている側へ横スライド、ときどき後退。返り値 true のあいだは、ほかの動きを決めない
 const RIVAL_DODGE_ROOM = 9;              // 横へ避けるのに要る広さ（m）
 function updateRivalDodge(e, dt) {
-  const m = e.mech, a = mech.melee, d = e.dodge;
-  if (!a || a.target !== e || !isMeleeAttacking(mech)) { e.dodge = null; return false; }
+  const atk = e.aiTarget && e.aiTarget.mech && e.aiTarget !== playerAsTarget ? e.aiTarget.mech : mech;      // 乱戦では、狙っている相手の刃も見る
+  const m = e.mech, a = atk.melee, d = e.dodge;
+  if (!a || a.target !== e || !isMeleeAttacking(atk)) { e.dodge = null; return false; }
   if (!d || d.attack !== a) {
     const seen = simRandom() < MECH_PARAMS.RIVAL_DODGE_CHANCE;
     const wait = MECH_PARAMS.RIVAL_REACT_MIN + (MECH_PARAMS.RIVAL_REACT_MAX - MECH_PARAMS.RIVAL_REACT_MIN) * simRandom();
@@ -393,7 +426,7 @@ function decideRivalMove(e, target, dist) {
 // 固定ステップごと（updateEnemies から）。機体そのものの動きは simulateMech が行う
 function updateRivalUnit(e, dt, elapsedSec, canCombat) {
   const m = e.mech;
-  const target = playerAsTarget;
+  const target = e.netControlled ? playerAsTarget : getRivalTarget(e);      // 乱戦の AI はほかの AI も狙う（15n-vs-ffa.js）
   const dist = target.alive ? m.pos.distanceTo(target.pos) : 0;
 
   if (e.netControlled) {

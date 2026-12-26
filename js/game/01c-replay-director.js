@@ -206,7 +206,7 @@ function getDirectorProfile(i) {
 // 対戦の点。対戦でなければ空
 function getDirectorScore(i) {
   if (!vsMatch.on || i === -2 || !isDirectorMessiah(i)) return '';
-  const q = netParty.on ? netParty.seats.get(i < 0 ? netParty.slot : enemies[i].netSlot) : vsMatch.seats[i < 0 ? vsMySeat() : 1 - vsMySeat()];
+  const q = netParty.on ? netParty.seats.get(i < 0 ? netParty.slot : enemies[i].netSlot) : vsFfa.on ? vsFfa.seats.get(i < 0 ? 0 : enemies[i].ffaKey) : vsMatch.seats[i < 0 ? vsMySeat() : 1 - vsMySeat()];
   return q ? tx('replay.points', { n: q.score }) : '';
 }
 const getDirectorName = (i) => (getDirectorProfile(i) || {}).pilot || '';

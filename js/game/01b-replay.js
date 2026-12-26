@@ -243,7 +243,7 @@ function playReplayFromStart(R) {
   lastHandedSide = replay.vp[2];
   if (C.net) enterNetReplay(C.net);        // 対人VS（01h-replay-net.js）
   replay.sim = true;                       // 記録したときの画面の大きさで始める
-  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.net) setupNetReplay(C.net); else if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
+  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen, vsAi: C.vsAi }); if (C.net) setupNetReplay(C.net); else if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
   syncReplayHud();
 }
 function exitReplay() {
