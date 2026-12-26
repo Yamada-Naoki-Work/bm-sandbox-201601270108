@@ -688,7 +688,7 @@ function drawEnemyMessiahInfo(ctx, e, sx, sy, boxR, cssW) {
   ctx.strokeStyle = bmRgba('slate-950', 0.85);
   ctx.lineWidth = 2.5;
   let tw = 0;
-  for (const [text, font, dy, color] of [[p.pilot, `700 ${9 * S}px`, -2, 'slate-300'], [p.mech, `900 ${11 * S}px`, 10, 'white']]) {
+  for (const [text, font, dy, color] of [[p.pilot + getVsFoeStreakLabel(), `700 ${9 * S}px`, -2, 'slate-300'], [p.mech, `900 ${11 * S}px`, 10, 'white']]) {
     ctx.font = `${font} -apple-system, sans-serif`;
     ctx.strokeText(text, tx0, by + dy * S);
     ctx.fillStyle = bmCss(color);

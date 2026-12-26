@@ -24,6 +24,8 @@
 //       撃った時刻（送り手の時計）を付けて送り、届くまでにかかった時間（NET_LEAD_MAX まで）だけ弾・榴弾を先に進めるので、
 //       着弾の時刻と場所が両端末で揃う。相手の時計とのずれ（netMatch.clockOffsetMs）と往復時間（netMatch.rttMs）は
 //       ctrl の ping / pong で 1 秒ごとに測る（時計のずれがまだ測れていなければ、往復時間の半分で代用）
+//   ・時間・スコア・連続撃破・決着（00481）: ホストが決めて ctrl の 'vs' で送る（js/game/15k-vs-match.js）。結果画面からそのまま再戦でき、
+//       何試合目か（netMatch.round）を各パケットの種類の下 4 ビットに入れて、前の試合の遅れた便を捨てる
 //   ・武装（00418）: 準備画面で決めた自機の武装を hello・loadout・start で渡し、両端末で同じ物を付ける。使っているスロットもスナップショットと EQUIP に入れる
 // 通信量の目安: ホスト送信 約1KB/秒、クライアント送信 約0.3KB/秒（操作の多さで増える）
 // 主な定義: netMatch, netIsClient, netIsHost, netHostStartMatch, netBeginMatch, netQueueOutgoingCommand, netAfterSimStep, netFrame, netOnOpenMainMenu
@@ -78,6 +80,7 @@ const NET_STABLE_PHASES = ['NONE', 'DEPLOYING', 'ANCHORED', 'GUARD'];   // GUARD
 
 const netMatch = {
   active: false,
+  round: 0,                 // つないでから何試合目か（両端末で同じに数える）
   role: null,
   rival: null,              // 相手を表す敵ユニット（ライバル機）
   outCmds: [],              // このフレームに積まれた自機の操作（クライアント）
@@ -157,6 +160,7 @@ function netPing(nowMs) {
   netLogEv('T', 'ping', '-');
 }
 
+const netMsgType = (t) => t | (netMatch.round & 15);   // 何試合目の便か
 function netIsActive() { return netMatch.active; }
 function netIsClient() { return netMatch.active && netMatch.role === 'client'; }
 function netIsHost() { return netMatch.active && netMatch.role === 'host'; }
@@ -269,18 +273,18 @@ function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
   const seed = makeMatchSeed();
   const log = typeof netLogRequested === 'function' && netLogRequested();
-  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log, load: testBattleOptions.own });
-  netBeginMatch('host', seed, currentAreaKey, cityWeather, log);
+  BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log, load: testBattleOptions.own, len: vsLength });
+  netBeginMatch('host', seed, currentAreaKey, cityWeather, log, vsLength);
 }
 
-function netBeginMatch(role, seed, area, weather, log = false) {
+function netBeginMatch(role, seed, area, weather, log = false, len = 300) {
   if (isLoadoutOpen()) { saveTestBattleOptions(); closeTestBattleOptions(); }   // 武装を選んでいる途中で始まったら、いまの選択で出る
   closeModelViewer();   // ビューワーが預かっている弾・敵・障害物を、試合を作る前に戻す
   // 市街地の天候はホストに揃える（参加側の端末の選択は保存したまま変えない）
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
-  Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null,
+  Object.assign(netMatch, { active: true, role, round: netMatch.round + 1, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null,
     lastSnapTick: -1e9, lastAimTick: -1e9, sentDead: null, remoteTickOff: null, remoteTickFromCmd: false, aimOffs: [], aimOffBaseAtCmd: null, tbSamples: [], tbBase: null, interpDelayMs: NET_INTERP_DELAY_MS, hist: [], corr: null, aimTarget: null });
   netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
   leaveControlTest();
@@ -300,6 +304,7 @@ function netBeginMatch(role, seed, area, weather, log = false) {
     // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
     if (role === 'client') netSwapMechPlacement(mech, e.mech);
   }
+  beginVsMatch(len, true);   // 制限時間とスコア（15k-vs-match.js）
   if (log) netLogStart(); else netLogStop();   // 通信ログ（15d-net-log.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
 }
@@ -327,8 +332,9 @@ function netEndByPeer(message) {
   netLogStop();
   paramEditorSetSuspended(false);
   BMNet.close();
+  if (vsOnPeerLeft(message)) return;   // 結果画面なら、結果は残す
   openMainMenu();
-  showActionFeedback(message, bmCss('amber-400'));
+  showActionFeedback(message, bmCss('amber-400'), 4);
 }
 
 // ---------------------------------------------------------------- 受信
@@ -337,10 +343,11 @@ BMNet.on('ctrl', (m) => {
   if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
   if (m.t === 'start' && BMNet.role === 'client') {
     netReceiveLoadout(m.load);
-    netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log);
+    netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log, m.len);
     netSendLoadout();
   } else if (m.t === 'loadout') netReceiveLoadout(m.load);
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
+  else if (m.t === 'vs') receiveVsState(m);
   else if (m.t === 'shot') netReplayShot(m);
   else if (m.t === 'fx' && m.k === 'crash' && netMatch.active && Array.isArray(m.p)) spawnCrashEffect(new THREE.Vector3(m.p[0], m.p[1], m.p[2]), m.n[0], m.n[1], m.s);
   else if (m.t === 'gren') netReplayGrenade(m);
@@ -357,11 +364,12 @@ BMNet.on('ctrl', (m) => {
     netLogEv('Y', netR(rtt, 10), netMatch.clockOffsetMs === null ? '-' : netR(netMatch.clockOffsetMs, 10));
   }
 });
+BMNet.on('open', () => { netMatch.round = 0; });
 BMNet.on('lost', () => netEndByPeer(tx('net.lost')));
 BMNet.on('ctrlBin', (buf) => {
   if (!netIsHost() || buf.byteLength < NET_CMD_HDR) return;
   const v = new DataView(buf);
-  if (v.getUint8(0) !== NET_MSG_CMD) return;
+  if (v.getUint8(0) !== netMsgType(NET_MSG_CMD)) return;
   netLogEv('R', 'cmd', buf.byteLength);
   netApplyRemoteAim(v, 1, true);   // 操作の向きはそのまま（フリックの方向などが変わらないように）
   netNoteRemoteTick(v.getUint32(6), true);
@@ -383,7 +391,8 @@ BMNet.on('ctrlBin', (buf) => {
 BMNet.on('state', (buf) => {
   if (!netMatch.active || buf.byteLength < 1) return;
   const v = new DataView(buf);
-  const type = v.getUint8(0);
+  if ((v.getUint8(0) & 15) !== (netMatch.round & 15)) return;   // 前の試合の便
+  const type = v.getUint8(0) & 0xf0;
   if (type === NET_MSG_AIM && netIsHost() && buf.byteLength >= NET_AIM_BYTES) {
     const seq = v.getUint16(1);
     if (!netSeqNewer(seq, netMatch.aimSeqIn)) return;   // 順序なしのチャネルなので、古いものは捨てる
@@ -719,7 +728,7 @@ function netSendClientInput(nowMs) {
     for (const c of cmds) size += c.type === 'FLICK' ? 5 : c.type === 'RETRO' ? 2 : c.type === 'EQUIP' ? 3 : 1;
     const buf = new ArrayBuffer(size);
     const v = new DataView(buf);
-    v.setUint8(0, NET_MSG_CMD);
+    v.setUint8(0, netMsgType(NET_MSG_CMD));
     netWriteAimHeader(v, 1);
     const turned = cmds.find((c) => c.type === 'FLICK' && c.yaw !== undefined);
     if (turned) v.setUint16(1, netYawToU16(turned.yaw));   // スワイプの分を戻しているフリックは、回る前の向きが基準（12-touch-input.js）
@@ -741,7 +750,7 @@ function netSendClientInput(nowMs) {
   } else if (simTick - netMatch.lastAimTick >= NET_AIM_EVERY_STEPS) {
     const buf = new ArrayBuffer(NET_AIM_BYTES);
     const v = new DataView(buf);
-    v.setUint8(0, NET_MSG_AIM);
+    v.setUint8(0, netMsgType(NET_MSG_AIM));
     v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
     netWriteAimHeader(v, 3);
     v.setUint32(8, simTick >>> 0);   // 00284: 参加側の次のステップ番号
@@ -765,7 +774,7 @@ function netSendHostSnapshot(nowMs) {
   netMatch.sentDead = dead;
   const buf = new ArrayBuffer(NET_SNAP_BYTES);
   const v = new DataView(buf);
-  v.setUint8(0, NET_MSG_SNAP);
+  v.setUint8(0, netMsgType(NET_MSG_SNAP));
   v.setUint16(1, netMatch.seqOut = (netMatch.seqOut + 1) & 0xffff);
   // ホストの状態は「ステップ simTick の直前」＝参加側のステップ simTick + 差 の直前に当たる（参加側は各ステップの後の位置を覚えている）
   const lastStep = Math.max(0, simTick - 1);

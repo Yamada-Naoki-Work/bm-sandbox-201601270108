@@ -404,6 +404,8 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 }
 /* 120秒モード・対人VS の武装選びでは、敵の設定とライバル機の武装を出さない。対人VS では準備画面の手前に開く */
 #testBattleOverlay:not([data-mode="TEST"]) .test-only { display: none; }
+#testBattleOverlay:not([data-mode="TEST"]):not([data-mode="VS_AI"]) .rival-side { display: none; }
+#testBattleOverlay:not([data-mode="VS_AI"]) .vs-ai-only { display: none; }
 #testBattleOverlay[data-mode="NET"] { z-index: 76; }
 .net-loadout-text { margin: 8px 0 4px; font-size: 11px; line-height: 1.7; white-space: pre-line; text-align: center; color: rgb(var(--c-slate-300)); }
 .test-loadout { margin-top: 3px; }
@@ -881,12 +883,17 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 .mode-select-btn:active { transform: scale(0.97); }
-.mode-select-btn.netvs { grid-column: 1 / -1; }   /* モードは3つ。最後は横いっぱい */
 .mode-select-btn.test-mode {
   background: rgba(var(--c-sky-500), 0.22);
   border: 1.5px solid rgb(var(--c-sky-400));
   color: rgb(var(--c-sky-100));
   box-shadow: 0 6px 20px rgba(var(--c-sky-500), 0.24);
+}
+.mode-select-btn.vs-ai {
+  background: rgba(var(--c-amber-500), 0.18);
+  border: 1.5px solid rgb(var(--c-amber-400));
+  color: rgb(var(--c-amber-100));
+  box-shadow: 0 6px 20px rgba(var(--c-amber-500), 0.2);
 }
 .mode-select-btn.netvs {
   background: rgba(var(--c-emerald-500), 0.2);
@@ -911,6 +918,58 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   font-weight: 700;
   opacity: 0.88;
 }
+
+/* 対戦（js/game/15k-vs-match.js）: 上の中央に 自分のスコア・残り時間・相手のスコア。その下に、撃破したときの点の内訳 */
+.vs-banner {
+  opacity: var(--hud-a-timer, 0.8);
+  position: fixed;
+  top: calc(max(10px, env(safe-area-inset-top)) + 68px + var(--ui-top-extra));
+  left: calc(50% - 72px);      /* 縦画面では右上のボタンを避けて左へ寄せる */
+  transform: translateX(-50%);
+  z-index: 26;
+  pointer-events: none;
+  display: none;
+  align-items: stretch;
+  white-space: nowrap;
+  border-radius: 8px;
+  background: rgba(var(--c-slate-950), 0.62);
+  border: 1px solid rgba(var(--c-slate-300), 0.4);
+  color: rgb(var(--c-white));
+  font-variant-numeric: tabular-nums;
+}
+.vs-banner.active { display: flex; }
+.vs-side { position: relative; display: flex; align-items: center; gap: 6px; width: 78px; padding: 4px 8px; box-sizing: border-box; }
+.vs-side.me { border-left: 3px solid rgb(var(--c-sky-400)); border-radius: 8px 0 0 8px; }
+.vs-side.foe { flex-direction: row-reverse; border-right: 3px solid rgb(var(--c-red-400)); border-radius: 0 8px 8px 0; }
+.vs-side b { flex: 1; font-size: 17px; font-weight: 900; line-height: 1.2; }
+.vs-side.me b { text-align: right; }
+.vs-label { font-size: 9px; font-weight: 800; color: rgb(var(--c-slate-300)); }
+.vs-time { display: flex; align-items: center; justify-content: center; min-width: 58px; font-size: 19px; font-weight: 900; border: solid rgba(var(--c-slate-300), 0.3); border-width: 0 1px; }
+.vs-time.word { font-size: 13px; padding: 0 6px; }
+.vs-banner.urgent .vs-time { background: rgba(var(--c-red-600), 0.6); }
+.vs-streak { position: absolute; top: calc(100% + 3px); left: 0; font-size: 10px; font-weight: 900; color: rgb(var(--c-amber-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
+.vs-side.foe .vs-streak { left: auto; right: 0; }
+.vs-streak.hot { color: rgb(var(--c-orange-400)); font-size: 11px; }
+.vs-feed { position: absolute; top: calc(100% + 19px); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; font-weight: 900; color: rgb(var(--c-sky-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
+.vs-feed.foe { color: rgb(var(--c-red-300)); }
+
+/* 対戦の結果画面 */
+#vsResultOverlay { z-index: 65; }
+.result-card.vs-result { gap: 10px; border-color: rgba(var(--c-sky-400), 0.5); }
+.vs-result .result-tag { color: rgb(var(--c-slate-300)); }
+.vs-result-head { font-size: 30px; font-weight: 900; line-height: 1.1; letter-spacing: 0.08em; color: rgb(var(--c-sky-300)); }
+.vs-result-head.lose { color: rgb(var(--c-red-400)); }
+.vs-result .result-stat-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vs-result-table { width: 100%; border-collapse: collapse; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; color: rgb(var(--c-slate-200)); }
+.vs-result-table td { width: 32%; padding: 5px 0; border-top: 1px solid rgba(var(--c-slate-400), 0.22); text-align: center; }
+.vs-result-table td:nth-child(2) { width: 36%; font-size: 11px; color: rgb(var(--c-slate-400)); }
+.vs-result-coins { font-size: 12px; font-weight: 800; line-height: 1.5; white-space: pre-line; color: rgb(var(--c-amber-200)); }
+.vs-result-len, .vs-loadout-btn { width: 100%; }
+.vs-result .test-opt-btn { min-height: 38px; }
+.vs-result [hidden] { display: none; }
+.vs-result-wait { font-size: 12px; font-weight: 700; color: rgb(var(--c-amber-400)); }
+.vs-loadout-btn { flex: none; min-height: 42px; background: rgba(var(--c-slate-800), 0.9); border: 1px solid rgba(var(--c-slate-400), 0.45); color: rgb(var(--c-slate-200)); }
+.result-btn.vs-rematch { background: rgba(var(--c-sky-500), 0.36); border: 1.5px solid rgb(var(--c-sky-400)); color: rgb(var(--c-white)); }
 
 /* 120秒モード リザルト画面 */
 .result-overlay {
@@ -1838,6 +1897,8 @@ html:lang(en) .comms-hud { --comms-font: 10.5px; --comms-ja-chars: 30; }
     gap: 6px 10px;
     padding: 4px 12px;
   }
+  .vs-banner { top: calc(max(6px, env(safe-area-inset-top, 0px)) + var(--ui-top-extra)); left: 50%; }
+  .vs-result .result-actions { position: sticky; bottom: -14px; padding: 8px 0 14px; background: rgb(var(--c-slate-900)); }   /* 横画面では、長さの選択が隠れても再戦は押せる */
   .mode120-timer-value {
     font-size: 18px;
   }

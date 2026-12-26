@@ -238,6 +238,7 @@ const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY', 'TOKYO_CITY', 'KAWASAKI'];
 
 function startMode(modeKey, opts = {}) {
   if (!opts.testLoadout) leaveTestLoadout();
+  endVsMatch();         // 対戦のスコアと時間（15k-vs-match.js）。対戦なら、このあと beginVsMatch で始まる
   leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
   setMatchSeed(opts.seed ?? makeMatchSeed());
   resetMatchClock();
@@ -276,6 +277,7 @@ function startMode(modeKey, opts = {}) {
 function openMainMenu() {
   leaveControlTest();
   leaveTestLoadout();
+  endVsMatch();
   netOnOpenMainMenu();   // 対人VS の試合中なら終わらせる（15b-net-match.js）
   gameModeState.screen = 'MENU';
   gameModeState.penaltyFlashTimer = 0;
@@ -338,7 +340,7 @@ const TEST_LOADOUT_PRESETS = {
   MELEE: { LEFT: makeTestArm('NONE', 'BL', 'NONE', 'lower'), RIGHT: makeTestArm('NONE', 'NONE', 'NONE', null) }
 };
 const TEST_LOADOUT_SIDES = ['own', 'rival'];
-const getLoadoutSides = () => (loadoutMode === 'TEST' ? TEST_LOADOUT_SIDES : ['own']);      // いま開いているウィンドウで選べる側
+const getLoadoutSides = () => (loadoutMode === 'TEST' || loadoutMode === 'VS_AI' ? TEST_LOADOUT_SIDES : ['own']);      // いま開いているウィンドウで選べる側
 const copyTestLoadout = (p) => ({ LEFT: { ...p.LEFT }, RIGHT: { ...p.RIGHT } });
 const testBattleOptions = { attack: true, enemies: 'NO_RIVAL', own: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT), rival: copyTestLoadout(TEST_LOADOUT_PRESETS.DEFAULT) };
 // そのスロットに付けられる武器（docs/weapons.md の「装備できる武器」と mount）
@@ -397,7 +399,7 @@ function renderTestBattleOptions() {
     b.classList.toggle('editing', Boolean(E) && E.side === side && E.arm === arm && E.slot === slot);
   });
   renderTestWeaponPicker();
-  document.getElementById('testLoadoutRival').classList.toggle('unused', testBattleOptions.enemies === 'NO_RIVAL');
+  document.getElementById('testLoadoutRival').classList.toggle('unused', loadoutMode === 'TEST' && testBattleOptions.enemies === 'NO_RIVAL');
 }
 // 武装: スロットの枠を押すと、その枠に付けられる武器が下に並ぶ。武器の入った枠を押すと、それを最初に使う
 let testLoadoutEdit = null;      // { side, arm, slot } 選んでいる枠
@@ -473,7 +475,7 @@ function leaveTestLoadout() {
   testLoadout = null;
   setPlayerArms(own);
 }
-// 同じウィンドウを3通りに使う。TEST: 敵と両機の武装 / MODE_120: 自機の武装だけ選んで出撃 / NET: 対人VS の準備中に自機の武装だけ決める
+// 同じウィンドウを4通りに使う。VS_AI: 対AI戦（試合の長さと両機の武装。15k-vs-match.js）／TEST: 敵と両機の武装 / MODE_120: 自機の武装だけ選んで出撃 / NET: 対人VS の準備中に自機の武装だけ決める
 // 自機の武装（testBattleOptions.own）は、どのモードでも共通
 let loadoutMode = 'TEST', loadoutBefore = null;
 function openTestBattleOptions(mode = 'TEST') {
@@ -482,7 +484,7 @@ function openTestBattleOptions(mode = 'TEST') {
   testLoadoutEdit = null;
   const ov = document.getElementById('testBattleOverlay');
   ov.dataset.mode = mode;
-  document.getElementById('testBattleTitle').textContent = mode === 'NET' ? tx('testopt.title_net') : mode === 'MODE_120' ? tx('testopt.title_120') : tx('testopt.title');
+  document.getElementById('testBattleTitle').textContent = mode === 'NET' ? tx('testopt.title_net') : mode === 'MODE_120' ? tx('testopt.title_120') : mode === 'VS_AI' ? tx('testopt.title_ai') : tx('testopt.title');
   document.getElementById('testBattleStartBtn').textContent = mode === 'NET' ? tx('testopt.decide') : tx('testopt.start');
   renderTestBattleOptions();
   document.getElementById('testBattleOverlay').classList.add('open');
@@ -522,6 +524,7 @@ function decideLoadout() {
   saveTestBattleOptions();
   closeTestBattleOptions();
   if (loadoutMode === 'MODE_120') start120Battle();
+  else if (loadoutMode === 'VS_AI') startVsAi();
   else { netSendLoadout(); netRenderReady(); }
 }
 // 対人VS の準備画面に出す1行（左右とも 腕の上・腕の下・背中。空きは出さない）
@@ -910,6 +913,8 @@ resetBtn.addEventListener('click', () => {
     gameModeState.penaltyNoticeTimer = 0;
     syncMode120TimerHUD();
     resetAll(tx('fb.mode120_reset'));
+  } else if (vsMatch.on) {
+    if (!netMatch.active) startVsAi();   // 対AI戦は最初からやり直す。対人VS では、相手とずれるので効かない
   } else {
     resetAll();
   }

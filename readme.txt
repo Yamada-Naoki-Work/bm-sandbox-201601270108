@@ -1,3 +1,14 @@
+Ver.1.02.00484.20261226_15-10-30
+- Match rules for VS (local) and the new VS AI mode (js/game/15k-vs-match.js), one on one for now:
+  - Length 2, 5 or 10 minutes (host's choice; default 5). Higher score wins when time runs out; a tie goes to overtime, where the next kill wins.
+  - 100 points per kill. Kill streaks without dying add +10 / +15 / +20 / +25 (2nd / 3rd / 4th / 5th and later). Ending a streak adds 10 x its length. Falling to your own blast or a crash counts as the opponent's kill.
+  - Score and clock at the top, a breakdown for each kill, and the streak next to a locked opponent's name from 3 up.
+  - Result screen with the breakdown, loadout and length selection, and rematch without reconnecting. If the opponent leaves there, the result stays.
+  - The coin amount is display only until the shop exists.
+- VS AI: pick the length and both loadouts from the main menu.
+- VS (local): both phones need this version. The Reset button no longer works during a match (it desynced the two phones).
+- Smoke 151 and 152 added.
+
 Ver.1.02.00483.20261226_15-07-18
 - Fixed: harsh crackling in the sound effects (introduced in 00480). The sounds had been pushed far past their limit and then flattened, and one main gunshot recording was already clipped.
   - Every effect was rebuilt without flattening its peaks; clipped spots in recordings are redrawn; very low rumble that only rattles a phone speaker was removed.

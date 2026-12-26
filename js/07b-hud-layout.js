@@ -60,7 +60,7 @@ const HUD_PARTS = [
   { key: 'compass', a: 0.2, els: [] },
   { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5], keepX: true },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },
-  { key: 'timer', a: 0.8, els: ['mode120TimerBanner'], ax: [0.5, 0.5] },
+  { key: 'timer', a: 0.8, els: ['mode120TimerBanner', 'vsBanner'], ax: [0.5, 0.5] },
   { key: 'swap', a: 0.8, els: ['centerSwapBtn'], ax: [0, 0.5], mirror: true },
   { key: 'badge', a: 0.8, els: ['pilotBadgeDock'], ax: [0.5, 0], mirror: true },
   { key: 'buttons', a: 0.8, els: ['hudBtnRow1', 'hudBtnRow2'], keepTop: true },

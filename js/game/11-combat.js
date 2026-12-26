@@ -283,7 +283,7 @@ function onEnemyHpDepleted(enemy) {
   enemy.respawnTimer = enemy.kind === 'RIVAL' ? getPlayerRespawnWait() : 6.5;   // ライバル機は自機と同じ
   // 機体は残骸として 2 秒残り、そのあと爆発する（11c-wreck-explosion.js）
   startWreck(enemy, enemy.rig);
-  if (enemy.kind === 'RIVAL') onRivalDestroyed(enemy);
+  if (enemy.kind === 'RIVAL') { onRivalDestroyed(enemy); noteVsKill(true); }   // 対戦のスコア（15k-vs-match.js）
   if (gameModeState.mode === 'MODE_120' && gameModeState.screen === 'PLAYING') {
     gameModeState.kills += 1;
     syncMode120TimerHUD();
@@ -334,6 +334,7 @@ function damagePlayer(dmg, sourceWorldPos, impactForce = 0, impulseDir = null, a
 function destroyPlayerMech() {
   mech.isDestroyed = true;
   netLogEv('K', 'S');
+  noteVsKill(false);            // 対戦のスコア（15k-vs-match.js）
   mech.respawnTimer = getPlayerRespawnWait();   // 爆発（2秒）＋1秒＋「-ENGAGE READY-」の 3 秒（15c-respawn-view.js）
   // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;

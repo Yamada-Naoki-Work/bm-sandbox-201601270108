@@ -1813,7 +1813,7 @@ async function openPage(browser, opts = {}) {
       const e = enemies.find((q) => q.mech); __step(3); out.foe = Object.values(e.rig.frame.guns.l).filter((g) => g.mesh.visible).length;
       openMainMenu(); out.left = playerCarry === null && mech.carry === null; startMode('MODE_120'); __step(5); out.after = [nodes(), Object.values(B().back).every((W) => W.gimbal.visible), Object.values(B().guns.l).filter((g) => g.alt && g.mesh.visible).length]; openMainMenu();
       const D = TEST_LOADOUT_PRESETS.DEFAULT; out.old = [readTestArm('LEFT', 'PB', D.LEFT), readTestArm('RIGHT', 'NONE', D.RIGHT), readTestArm('LEFT', { upper: 'GR', lower: 'BL', shoulder: 'NONE', start: 'lower' }, D.LEFT)].map((a) => Object.values(a).join());
-      out.duel = document.getElementById('startDuelModeBtn') === null && document.querySelectorAll('.main-menu-buttons button').length === 3;
+      out.duel = document.getElementById('startDuelModeBtn') === null && document.querySelectorAll('.main-menu-buttons button').length === 4;
       return out;
     });
     check('武装のスロット: 腕の枠には腕の武器、背中の枠には背中の武器だけ。同じ武器を2つ付けると、どちらの面にも出る', sl.pickArm === 'BL,AR,PB,NONE' && sl.pickBack === 'GR,NONE' && sl.vis === 'BL:lower+BL:upper|AR:lower+AR:upper' && sl.back.join() === 'false,false' && sl.on.join() === 'lower,lower' && sl.labels.split('*').length === 3, sl);
@@ -6975,6 +6975,91 @@ const L = r.lock;
     check('全武器表示の位置: ふだんの2つの位置とは別。値のコピー・保存ができる', !r.err && r.normal === '' && r.copy && r.saved, r);
     check('全武器表示の位置: 試合中も効き、終わるとふだんの位置へ飛ばずに戻る。ページ例外なし', !r.err && /LEFT:shoulder/.test(r.play) && /RIGHT:lower/.test(r.play) && r.play.split(' ').length === 2 && r.jump < 30 && r.end === '' && errors.length === 0, { r, errors });
     await ctx.close();
+  }
+
+  // --- 151. 対戦のルール（15k-vs-match.js）: 対AI戦で、スコア・連続撃破・阻止・延長・結果画面・もう一度 ---
+  if (want('151')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, $ = (id) => document.getElementById(id); renderer.render = () => {};
+      $('startVsAiBtn').click(); out.open = [isLoadoutOpen(), getComputedStyle($('testLoadoutRival')).display !== 'none', $('testBattleOverlay').querySelectorAll('.test-only').length > 0 && [...$('testBattleOverlay').querySelectorAll('.test-only')].every((q) => getComputedStyle(q).display === 'none')].join();
+      $('testBattleOverlay').querySelector('[data-vs-len="120"]').click(); $('testBattleStartBtn').click();
+      const V = vsMatch, foe = () => enemies.find((e) => e.kind === 'RIVAL'), seat = (i) => { const q = V.seats[i]; return [q.score, q.kills, q.streak, q.best, q.streakPts, q.stopPts].join(); };
+      enemyAttackEnabled = false; autoFire = false; __step(60);
+      out.start = [V.on, V.len, gameModeState.mode, enemies.length, Boolean(foe().netControlled), $('vsBanner').classList.contains('active'), $('vsTime').textContent].join();
+      const kill = () => { const e = foe(); damageEnemy(e, 99999, null, 0, 0, null, 'crash'); return !e.alive; }, die = () => { damagePlayer(99999, foe().mech.pos, 0, null, { mech: foe().mech, weapon: 'AR' }, 'crash'); return mech.isDestroyed; };
+      out.kills = [];
+      for (let i = 0; i < 6; i++) { out.kills.push(kill()); __step(1); if (i === 2) { out.feed = $('vsFeed').textContent; out.tag = $('vsStreakMe').textContent + '|' + $('vsScoreMe').textContent; } __step(380); }
+      out.me = seat(0);                                   // 600 + 10+15+20+25+25
+      out.die = die(); __step(1); out.foe = seat(1); out.meAfter = V.seats[0].streak; out.feedFoe = $('vsFeed').textContent + '|' + $('vsFeed').classList.contains('foe');
+      // 撃破されたあとに当てた分は、得点だけで連続撃破は始まらない
+      kill(); __step(1); out.late = seat(0);
+      __step(400); out.back = [mech.isDestroyed, foe().alive].join();
+      // 時間切れで同点なら延長、次の撃破で決着
+      V.seats[1].score = V.seats[0].score; V.left = 0.05; __step(10); out.ot = [V.overtime, V.winner, $('vsTime').textContent, $('vsFeed').textContent].join();
+      kill(); __step(5); out.win = [V.winner, gameModeState.screen].join(); __step(110);
+      out.result = [V.resultOpen, gameModeState.screen, $('vsResultOverlay').classList.contains('open'), $('vsResultHead').textContent, $('vsResultTag').textContent, $('vsRematchBtn').hidden, $('vsResultWait').hidden, $('vsBanner').classList.contains('active')].join(); out.score = $('vsResultMe').textContent === String(V.seats[0].score); out.coins = $('vsResultCoins').textContent;
+      __step(400); out.frozen = V.seats[0].kills;
+      $('vsRematchBtn').click(); __step(5); out.again = [V.on, V.resultOpen, seat(0), seat(1), gameModeState.screen, V.overtime].join('/');
+      // 時間切れで負け
+      V.seats[1].score = 100; V.left = 0.02; __step(130); out.lose = $('vsResultHead').textContent + $('vsResultHead').classList.contains('lose');
+      $('vsResultMenuBtn').click(); __step(2); out.menu = [V.on, gameModeState.screen, $('vsResultOverlay').classList.contains('open')].join();
+      // 対戦ではないモードでは数えない
+      startMode('TEST', { seed: 3 }); __step(10); out.off = [V.on, $('vsBanner').classList.contains('active')].join();
+      out.rules = [1, 2, 3, 4, 5, 9].map(getVsStreakBonus).join() + '|' + [1, 2, 5].map(getVsStopBonus).join() + '|' + JSON.stringify([getVsCoins(120, { streakPts: 95, stopPts: 0 }), getVsCoins(600, { streakPts: 95, stopPts: 50 })]);
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('対AI戦: 長さと両機の武装を選んで始まる。AI が動かすライバル機1機だけ', !r.err && r.open === 'true,true,true' && /^true,120,DUEL,1,false,true,1:59$/.test(r.start), r);
+    check('対戦: 1撃破100点。連続撃破 2機目+10・3+15・4+20・5以降+25', !r.err && r.kills.every(Boolean) && r.me === '695,6,6,6,95,0' && r.feed === '撃破 +1003連続撃破 +15' && r.tag === '3連続|325', r);
+    check('対戦: 連続撃破中の相手を倒すと 連続数×10。撃破されると連続は 0 に戻り、撃破されたあとの撃破では始まらない', !r.err && r.foe === '160,1,1,1,0,60' && r.meAfter === 0 && r.feedFoe === '相手の撃破 +1006連続を阻止 +60|true' && r.late === '795,7,0,6,95,0', r);
+    check('対戦: 時間切れで同点なら延長、次の撃破で決着して結果画面へ。結果のあいだは数えない', !r.err && r.back === 'false,true' && r.ot === 'true,-1,延長,次に撃破した側の勝ち' && r.win === '0,PLAYING' && r.result === 'true,RESULT,true,勝利,2分の対戦（延長で決着）,false,true,false' && r.score && r.frozen === 8, r);
+    check('対戦: もう一度で 0 から。時間切れはスコアの高いほうが勝ち。メニューへ戻ると終わる', !r.err && r.again === 'true/false/0,0,0,0,0,0/0,0,0,0,0,0/PLAYING/false' && r.lose === '敗北true' && r.menu === 'false,MENU,false' && r.off === 'false,false', r);
+    check('対戦: お金は長さごとの定額＋ボーナス（定額と同じ額まで）。ページ例外なし', !r.err && r.rules === '0,10,15,20,25,25|0,20,50|[{"base":40,"bonus":40},{"base":200,"bonus":145}]' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 152. 対人VS の対戦ルール: ホストが決めたスコア・時間・決着が参加側に届く。再戦・途中で抜けたとき ---
+  if (want('152')) {
+    const H = await openPage(browser), C = await openPage(browser, { rndSeed: 777 }), out = {};
+    const pause = (ms) => new Promise((q) => setTimeout(q, ms));
+    const run = async (n) => { for (let i = 0; i < n; i += 6) { await H.page.evaluate(() => window.__step(6)); await C.page.evaluate(() => window.__step(6)); await pause(12); } };
+    const shown = (p, name) => p.waitForFunction((k) => !document.querySelector(`[data-net-panel="${k}"]`).hidden, name, { timeout: 20000, polling: 100 });
+    const code = async (p, id) => { await p.waitForFunction((k) => document.getElementById(k).dataset.code, id, { timeout: 20000, polling: 100 }); return p.evaluate((k) => document.getElementById(k).dataset.code, id); };
+    const both = async (f) => [await H.page.evaluate(f), await C.page.evaluate(f)];
+    const see = () => { const V = vsMatch, me = V.seats[vsMySeat()], foe = V.seats[1 - vsMySeat()]; return { me: [me.score, me.kills, me.streak].join(), foe: [foe.score, foe.kills, foe.streak].join(), left: V.left, len: V.len, w: V.winner, open: V.resultOpen, feed: document.getElementById('vsFeed').textContent, hp: [mech.hp, netMatch.rival && netMatch.rival.hp], alive: [!mech.isDestroyed, Boolean(netMatch.rival && netMatch.rival.alive)].join() }; };
+    try {
+      for (const p of [H, C]) await p.page.evaluate(() => { autoFire = false; renderer.render = () => {}; });
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn'); const offer = await code(H.page, 'netOfferQr');
+      await C.page.click('#menuNetVsBtn'); await C.page.click('#netJoinBtn'); await shown(C.page, 'scan'); await C.page.evaluate((t) => netDeliverScan(t), offer);
+      const answer = await code(C.page, 'netAnswerQr'); await H.page.click('#netScanAnswerBtn'); await H.page.evaluate((t) => netDeliverScan(t), answer);
+      await shown(H.page, 'ready'); await shown(C.page, 'ready'); await pause(200);
+      out.len = await both(() => document.getElementById('netLenField').hidden);
+      await H.page.click('#netLenField [data-vs-len="600"]'); await H.page.click('#netStartBtn');
+      await C.page.waitForFunction(() => netMatch.active, null, { timeout: 10000, polling: 100 }); await run(120);
+      out.a = await both(see);
+      const hostKills = () => H.page.evaluate(() => damageEnemy(netMatch.rival, 99999, null, 0, 0, null, 'melee')), hostDies = () => H.page.evaluate(() => damagePlayer(99999, netMatch.rival.mech.pos, 0, null, { mech: netMatch.rival.mech, weapon: 'AR' }, 'melee'));
+      for (let i = 0; i < 2; i++) { await hostKills(); await run(12); if (i) out.b = await both(see); await run(420); }
+      await hostDies(); await run(12); out.c = await both(see); await run(420);
+      // 参加側では、自分で数えない
+      await C.page.evaluate(() => noteVsKill(true)); out.guard = (await both(see))[1].me;
+      await H.page.evaluate(() => { vsMatch.left = 0.1; }); await run(150); out.end = await both(see);
+      out.ui = await both(() => [document.getElementById('vsResultHead').textContent, document.getElementById('vsRematchBtn').hidden, document.getElementById('vsResultWait').hidden, document.getElementById('vsResultMe').textContent].join());
+      // 結果画面から、参加側が武装を替え、ホストがそのまま再戦
+      await C.page.click('#vsResultLoadoutBtn'); await C.page.evaluate(() => { document.querySelector('#testBattleOverlay [data-preset="MELEE"]').click(); document.getElementById('testBattleStartBtn').click(); }); await pause(200);
+      await H.page.click('#vsResultLen [data-vs-len="120"]'); await H.page.click('#vsRematchBtn'); await C.page.waitForFunction(() => netMatch.round === 2 && !vsMatch.resultOpen, null, { timeout: 10000, polling: 100 }); await run(150);
+      out.again = await both(see); out.sync = await both(() => ({ snap: netMatch.stats.snapIn, me: mech.pos.toArray(), rv: netMatch.rival.mech.pos.toArray(), arm: netMatch.rival.mech.equippedArms.RIGHT, own: mech.equippedArms.RIGHT }));
+      await hostKills(); await run(12); out.again2 = await both(see);
+      await H.page.evaluate(() => { vsMatch.left = 0.1; }); await run(150);
+      await H.page.click('#vsResultMenuBtn'); await pause(700); await run(6);
+      out.left = await C.page.evaluate(() => [gameModeState.screen, vsMatch.resultOpen, document.getElementById('vsResultWait').textContent, netMatch.active, document.getElementById('vsResultHead').textContent].join());
+    } catch (e) { out.err = String(e.stack || e); }
+    const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 1;
+    check('対人VS のルール: 長さはホストだけが選び、両端末の残り時間がそろう', !out.err && out.len.join() === 'false,true' && out.a[0].len === 600 && out.a[1].len === 600 && Math.abs(out.a[0].left - out.a[1].left) < 0.4 && out.a[0].left < 599, out);
+    check('対人VS のルール: スコア・連続撃破・内訳が、両端末で自分と相手を入れ替えて一致する', !out.err && out.b[0].me === '210,2,2' && out.b[1].foe === '210,2,2' && /2連続撃破 \+10/.test(out.b[1].feed) && out.c[0].foe === '120,1,1' && out.c[1].me === '120,1,1' && out.c[1].foe === '210,2,0' && /2連続を阻止 \+20/.test(out.c[1].feed) && out.guard === '120,1,1', out);
+    check('対人VS のルール: 時間切れで両方に結果が出る（勝敗は逆）。再戦を始められるのはホストだけ', !out.err && out.end.every((q) => q.open && q.w === 0) && out.ui.join('|') === '勝利,false,true,210|敗北,true,false,120', out);
+    check('対人VS のルール: 結果画面から武装と長さを替えて再戦でき、同期が続く', !out.err && out.again.every((q) => q.me === '0,0,0' && q.foe === '0,0,0' && q.len === 120 && q.alive === 'true,true') && out.sync[1].snap > 20 && near(out.sync[0].me, out.sync[1].rv) && near(out.sync[1].me, out.sync[0].rv) && out.sync[0].arm === 'NONE' && out.sync[1].own === 'NONE' && out.again2[1].foe === '100,1,1', out);
+    check('対人VS のルール: 結果を見ているあいだに相手が抜けても、結果は残る。ページ例外なし', !out.err && out.left === 'RESULT,true,相手が対戦をやめました,false,敗北' && H.errors.length + C.errors.length === 0, { left: out.left, err: out.err, e: [H.errors, C.errors] });
+    await H.ctx.close(); await C.ctx.close();
   }
 
   await browser.close();

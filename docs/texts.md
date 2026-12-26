@@ -96,6 +96,8 @@
 | menu.test.desc | 挙動・武装・カメラを自由に試す | Try movement, weapons and camera freely |
 | menu.m120.title | 120秒モード | 120-Second Mode |
 | menu.m120.desc | 120秒で撃破数を競う（被撃破 -10秒） | Score kills in 120 s (-10 s per death) |
+| menu.vsai.title | 対AI戦 | VS AI |
+| menu.vsai.desc | 対人VSと同じルールでAIと1対1 | One on one against the AI, same rules as VS |
 | menu.netvs.title | 対人VS（ローカル） | VS (local) |
 | menu.netvs.desc | 同じWi-Fiの2台でQRを読み合って対戦 | Two phones on the same Wi-Fi, connect by QR |
 
@@ -433,6 +435,35 @@
 | fb.drop_control | 高度10m：操作可能 | Altitude 10 m: controls online |
 | fb.mode120_reset | 120秒モード リセット | 120-second mode reset |
 
+## 対戦のルールと結果（対人VS・対AI戦）
+
+| キー | ja | en |
+|---|---|---|
+| vs.length | 試合の長さ | Match length |
+| vs.minutes | {n}分 | {n} min |
+| vs.me | 自分 | You |
+| vs.foe | 相手 | Foe |
+| vs.streak | {n}連続 | {n} streak |
+| vs.overtime | 延長 | OVERTIME |
+| vs.overtime_note | 次に撃破した側の勝ち | Next kill wins |
+| vs.finish | 試合終了 | FINISH |
+| vs.feed_kill | 撃破 +{p} | Kill +{p} |
+| vs.feed_killed | 相手の撃破 +{p} | Foe's kill +{p} |
+| vs.feed_streak | {n}連続撃破 +{p} | {n}-kill streak +{p} |
+| vs.feed_stop | {n}連続を阻止 +{p} | Ended a {n} streak +{p} |
+| vs.result_tag | {min}分の対戦 | {min}-minute match |
+| vs.result_tag_ot | {min}分の対戦（延長で決着） | {min}-minute match (overtime) |
+| vs.win | 勝利 | WIN |
+| vs.lose | 敗北 | LOSE |
+| vs.row_kills | 撃破 | Kills |
+| vs.row_kills_val | {n}機 {p} | {n} / {p} |
+| vs.row_streak | 連続撃破ボーナス | Streak bonus |
+| vs.row_stop | 阻止ボーナス | Shutdown bonus |
+| vs.row_best | 最多連続 | Best streak |
+| vs.coins | 獲得予定 {n}（基本 {base} ＋ ボーナス {bonus}）\n※ショップができるまでは表示だけです | Will earn {n} ({base} + bonus {bonus})\nShown only until the shop opens |
+| vs.rematch | もう一度 | Rematch |
+| vs.wait_rematch | ホストが再戦を始めるのを待っています | Waiting for the host to start a rematch |
+
 ## 120秒モード・リザルト・ハイスコア
 
 | キー | ja | en |
@@ -528,6 +559,7 @@
 | drawer.tab_dev | 開発 | Dev |
 | testopt.title | テストモード | Test mode |
 | testopt.title_120 | 120秒モード：武装を選ぶ | 120s mode: choose loadout |
+| testopt.title_ai | 対AI戦：長さと武装を選ぶ | VS AI: length and loadout |
 | testopt.title_net | 対人VS：武装を選ぶ | Versus: choose loadout |
 | testopt.attack | 敵の攻撃 | Enemy attacks |
 | testopt.attack_on | あり | On |

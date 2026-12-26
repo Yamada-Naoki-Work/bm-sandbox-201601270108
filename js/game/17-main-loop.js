@@ -58,6 +58,7 @@ function stepFrame(now) {
     while (simAccumulator >= SIM_DT && steps < maxSteps) {
       updateSimulation(SIM_DT, simTime);
       if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+      if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
       simAccumulator -= SIM_DT;
       simTime += SIM_DT;
       simTick++;
