@@ -1,3 +1,8 @@
+Ver.1.02.00467.20261226_11-59-16
+- More ground relief (this changes the walkable ground, not only the look):
+  - City (VOXEL_CITY): added 25-70 m swells, craters are 2.2x deeper with 1.6x higher rims, height range -3.6 m to +6 m (was -1.2 to +3.6). Roads, the centre and the spawn area are still calmer, and the damping now fades over 9-14 m so no step exceeds the 1.25 m climb limit (largest step between cells 1.2 m).
+  - Tokyo: 23 road heaves (asphalt pushed up 0.7-1.4 m, about 4 m across, with broken slabs) on the avenue, the two streets and the secondary roads. They use the rubble-mound system, so they are part of the height grid: units climb over them and they block low shots. Kept away from junctions, the sunken road, vehicles, containers, barriers, enemy start points and launch paths.
+
 Ver.1.02.00466.20261226_11-43-17
 - Tokyo: a little nature (visual only, no collision):
   - About half of the roadside trees keep leaves (4-5 low-poly clumps; one clump at distance; leaf shadows are baked). Overgrown shrubs in the avenue planting strips. Weed tufts along curbs, on the medians and around rubble piles (not drawn beyond 90 m).

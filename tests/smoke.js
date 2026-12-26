@@ -850,8 +850,8 @@ async function openPage(browser, opts = {}) {
     });
     check('軽量化: 街の建物の細かい部品はまとめて描く', c.meshes < 500 && c.occ > 10 && c.merged, c);
     check('市街地: 地面は遠い区画ほど粗い網で描く（近くは細かいまま）', c.lod.n > 20 && c.lod.near > 0 && c.lod.far > 0 && c.lod.nearFine && c.lod.farCoarse && c.lod.fewer, c.lod);
-    check('市街地: 見た目だけ東京と同じ仕組み（影の焼き込みあり）。当たり判定は前のまま（障害物 99・腰高 18・屋上の箱 54・地面の高さと種類）',
-      c.obst === 99 && c.waist === 18 && c.roof === 54 && c.h === 398553437 && c.m === 953649832 && JSON.stringify(c.b0) === '[-42,-42,19.2,16.8,19.2]' && c.hidden && c.baked && c.soilY[0] === 1.5 && c.soilY[1] === 0, c);
+    check('市街地: 見た目だけ東京と同じ仕組み（影の焼き込みあり）。障害物 99・腰高 18・屋上の箱 54。地面の高さと種類は 00467 で起伏を強めたときの値',
+      c.obst === 99 && c.waist === 18 && c.roof === 54 && c.h === 431843082 && c.m === 541904906 && JSON.stringify(c.b0) === '[-42,-42,19.2,16.8,19.2]' && c.hidden && c.baked && Math.abs(c.soilY[0] - 0.9) < 1e-6 && c.soilY[1] === 0, c);
     check('軽量化: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

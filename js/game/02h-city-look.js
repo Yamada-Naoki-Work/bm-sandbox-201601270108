@@ -328,7 +328,9 @@ function buildCityLookCover(mats, c, res) {
 // ---------------------------------------------------------------- 動けない外側（地面・大通りの続き・遠くの街並み）
 function buildCityLookOutskirts(mats) {
   const G = new TokyoMesher(), R = new TokyoMesher(), far = 1100, y = CITY_LOOK_GROUND_Y, soil = _tkC.setRGB(...CITY_SOIL_RGB[0]).getHex(), t = CITY_LOOK_TILE;
-  G.quad([[-far, y, far], [far, y, far], [far, y, -far], [-far, y, -far]], [0, 1, 0], [[-far / t[2], far / t[2]], [far / t[2], far / t[2]], [far / t[2], -far / t[2]], [-far / t[2], -far / t[2]]], soil);
+  // 外側の地面は、地面の格子（±246m）のまわりの 4 枚。格子の下には、深いクレーターより低い面を 1 枚敷く（粗い網のすき間から空が見えないように）
+  const gq = (x0, x1, z0, z1, yy) => G.quad([[x0, yy, z1], [x1, yy, z1], [x1, yy, z0], [x0, yy, z0]], [0, 1, 0], [[x0 / t[2], z1 / t[2]], [x1 / t[2], z1 / t[2]], [x1 / t[2], z0 / t[2]], [x0 / t[2], z0 / t[2]]], soil), q = 245;
+  gq(-far, far, -far, -q, y); gq(-far, far, q, far, y); gq(-far, -q, -q, q, y); gq(q, far, -q, q, y); gq(-q, q, -q, q, -4.2);
   for (const [a, b, c, e] of [[-14.4, 14.4, 244, far], [-14.4, 14.4, -far, -244], [244, far, -14.4, 14.4], [-far, -244, -14.4, 14.4]]) R.quad([[a, y + 0.05, e], [b, y + 0.05, e], [b, y + 0.05, c], [a, y + 0.05, c]], [0, 1, 0], [[a / t[0], e / t[0]], [b / t[0], e / t[0]], [b / t[0], c / t[0]], [a / t[0], c / t[0]]]);
   G.mesh(mats.soil, false); R.mesh(mats.road, false);
   // 遠くの街並み（中心から見える面だけ。大通りと外周の通りの先には建てない）

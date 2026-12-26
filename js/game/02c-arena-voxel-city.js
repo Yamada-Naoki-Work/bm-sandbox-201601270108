@@ -402,18 +402,23 @@ function buildVoxelCityArena() {
         Math.sin(wx * 0.017) * 0.95 +
         Math.cos(wz * 0.015) * 0.90 +
         Math.sin((wx - wz) * 0.012) * 1.10 +
-        Math.sin(wx * 0.048) * Math.cos(wz * 0.048) * 0.30;
+        Math.sin(wx * 0.048) * Math.cos(wz * 0.048) * 0.30 +
+        // 起伏を強める（2026-12-26 ユーザー「地面の起伏が少ないので修正」）: 25〜70m の大きさのうねり
+        Math.sin(wx * 0.21 + 0.7) * Math.sin(wz * 0.19 + 2.1) * 0.55 +
+        Math.sin((wx * 0.8 + wz) * 0.09 + 1.1) * 0.7 +
+        Math.cos((wx - wz * 0.6) * 0.13) * 0.45;
 
       if (distCenter > 125) {
         rawH += ((distCenter - 125) / 121) * 2.2;
       }
 
-      if (distCenter < 38) {
-        rawH *= 0.16;
-      } else if (absX <= 19.2 && Math.abs(wz - 48) <= 22) {
-        rawH *= 0.12;
-      } else if (isRoad) {
-        rawH *= 0.45;
+      // 道路・中央・出撃地点のまわりは起伏を弱める。境目で段差にならないよう、弱め方は 9〜14m かけてなだらかに変える
+      {
+        const ss = THREE.MathUtils.smoothstep;
+        const roadF = 0.62 + 0.38 * ss(Math.min(absX - 14.4, absZ - 14.4, ringX - 8.4, ringZ - 8.4), 0, 9);
+        const centerF = 0.3 + 0.7 * ss(distCenter, 38, 52);
+        const spawnF = 0.12 + 0.88 * ss(Math.max(absX - 19.2, Math.abs(wz - 48) - 22), 0, 10);
+        rawH *= Math.min(roadF, centerF, spawnF);
       }
 
       let craterState = 0;
@@ -428,18 +433,18 @@ function buildVoxelCityArena() {
         if (d < outerR) {
           if (d < cr.r) {
             const t = 1.0 - d / cr.r;
-            rawH -= cr.depth * (t * t);
+            rawH -= cr.depth * 2.2 * (t * t);   // クレーターは前の 2.2 倍の深さ
             if (d < cr.r * 0.34) craterState = 3;
             else if (d < cr.r * 0.85) craterState = Math.max(craterState, 2);
           } else {
             const rt = 1.0 - (d - cr.r) / (cr.r * 0.28);
-            rawH += cr.rim * Math.sin(rt * Math.PI);
+            rawH += cr.rim * 1.6 * Math.sin(rt * Math.PI);   // 縁の盛り上がりは 1.6 倍
             if (craterState === 0 && rt > 0.32) craterState = 1;
           }
         }
       }
 
-      const h = THREE.MathUtils.clamp(Math.round(rawH / yStep) * yStep, -1.2, 3.6);
+      const h = THREE.MathUtils.clamp(Math.round(rawH / yStep) * yStep, -3.6, 6);
       heights[idx] = h;
 
       let matId = 0;
@@ -498,7 +503,7 @@ function buildVoxelCityArena() {
           const mound = Math.round(((1.0 - dEdge / 4.2) * (0.45 + n * 0.65)) / yStep) * yStep;
           if (mound >= yStep) {
             const idx = gz * gridCount + gx;
-            heights[idx] = Math.min(5.4, heights[idx] + mound);
+            heights[idx] = Math.min(7.5, heights[idx] + mound);
             if (cellMats[idx] !== 1 && cellMats[idx] !== 2) {
               cellMats[idx] = 6;
             }

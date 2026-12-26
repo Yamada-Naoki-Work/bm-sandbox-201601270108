@@ -273,6 +273,7 @@ function getTokyoLots() {
     }
   });
   TOKYO_RUBBLE = TOKYO_RUBBLE_FIXED.concat(out.filter((l) => l.kind === 'broken').map((l) => { const w = Math.abs(l.x0) < Math.abs(l.x1); return [w ? l.x0 - 0.5 : l.x1 + 0.5, (l.z0 + l.z1) / 2, 7.5, 2.6, 80]; }));
+  TOKYO_RUBBLE = TOKYO_RUBBLE.concat(tokyoRoadHeaves(TOKYO_RUBBLE));
   return (tokyoLots = out);
 }
 // 窓の立体化（いちばん近く用の網だけ）: 模様の 1 枠（64px）の中の、窓（枠ごと）の位置 [x, y, 幅, 高さ]。外壁の種類ごと（02f-tokyo-look.js の createTokyoAtlasSet の pane と合わせる）
@@ -488,6 +489,32 @@ function buildTokyoContainers(mats) {
   });
 }
 // ---------------------------------------------------------------- 地面の高さ（1m の格子）
+// 路面の隆起（地面の起伏。2026-12-26 ユーザー「地面の起伏が少ないので修正」）: 車道が下から押し上げられて盛り上がった所。
+// 瓦礫の山と同じ仕組み（[x, z, 半径, 高さの係数, 破片の数, 'road']）なので、当たり判定の高さにも入る（乗り越えられる・弾をさえぎる）。
+// 大通り・幹線・補助幹線の車道の中に、約 45m おきに置く。交差点・陥没・車・コンテナ・障害物・敵の初期位置・射出の通り道は避ける
+function tokyoRoadHeaves(rubble) {
+  const out = [], H = TOKYO_HOLE, far = (x, z, px, pz, d) => Math.hypot(x - px, z - pz) > d;
+  const segDist = (x, z, [ax, az, bx, bz]) => { const dx = bx - ax, dz = bz - az, t = THREE.MathUtils.clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(x - ax - dx * t, z - az - dz * t); };
+  const spawns = [[0, 40], [0, -70], [-87.5, 14], [87.5, -70], [0, -120], [87.5, 90], [0, 60], [0, 0]];
+  for (const ns of [true, false]) for (const [c, kind] of (ns ? TOKYO_ROADS_NS : TOKYO_ROADS_EW)) {
+    if (kind === 'LOCAL') continue;
+    const T = TOKYO_ROAD_TYPES[kind], id = Math.round(c) + (ns ? 0 : 7000), cross = (ns ? TOKYO_ROADS_EW : TOKYO_ROADS_NS);
+    for (let p = -228 + tokyoRnd(id, 40) * 20, n = 0; p < 230; p += 24 + tokyoRnd(id + n, 41) * 16, n++) {
+      if (tokyoRnd(id + n, 42) > 0.9) continue;
+      const side = tokyoRnd(id + n, 43) < 0.5 ? -1 : 1, w = T.half - T.median / 2, o = T.median ? side * (T.median / 2 + w / 2) : (tokyoRnd(id + n, 44) - 0.5) * 1.2, r = (T.median ? w / 2 : T.half) + 0.9;
+      const x = ns ? c + o : p, z = ns ? p : c + o, hgt = 1.5 + tokyoRnd(id + n, 45) * 1.0;
+      if (Math.hypot(x, z) > 232) continue;
+      if (cross.some(([q, k]) => Math.abs(p - q) < TOKYO_ROAD_TYPES[k].half + (k === 'LOCAL' ? 4 : 8))) continue;
+      if (x > H.x0 - 12 && x < H.x1 + 12 && z > H.z0 - 14 && z < H.z1 + 14) continue;
+      if (!TOKYO_VEHICLES.every(([vx, vz, , vk]) => far(x, z, vx, vz, r + (vk === 'bus' || vk === 'truck' ? 8 : 2.5))) || !TOKYO_CONTAINERS.every(([vx, vz]) => far(x, z, vx, vz, r + 4.5))) continue;
+      if (!TOKYO_BARRIERS_X.every(([x0, x1, bz]) => far(x, z, (x0 + x1) / 2, bz, r + 5)) || !TOKYO_BARRIERS_Z.every(([bx, z0, z1]) => far(x, z, bx, (z0 + z1) / 2, r + 5))) continue;
+      if (!rubble.every((R) => far(x, z, R[0], R[1], r + R[2] + 2)) || !out.every((R) => far(x, z, R[0], R[1], 26))) continue;
+      if (!spawns.every(([sx, sz]) => far(x, z, sx, sz, 12)) || TOKYO_LAUNCH_POINTS.some((L) => segDist(x, z, L) < r + 3)) continue;
+      out.push([x, z, r, hgt, 10, 'road']);
+    }
+  }
+  return out;
+}
 function tokyoRubbleHeight(R, x, z) {
   const d = Math.hypot(x - R[0], z - R[1]) / (R[2] * 0.8);
   return d >= 1 ? 0 : R[3] * 0.6 * Math.pow(1 - d, 1.25) * (0.8 + 0.4 * cellHash(Math.floor(x), Math.floor(z), 61));
@@ -639,9 +666,9 @@ function buildTokyoGround(mats) {
   splitTokyoMesh(con.mesh(mats.C.clone(), false), 246);
 }
 function buildTokyoRubble(mats, list = TOKYO_RUBBLE) {
-  const mat = mats.C.clone();
+  const mat = mats.C.clone(), Mr = new TokyoMesher();   // Mr = 路面の隆起の面（路面の材質。全部で 1 つの網）
   // 山ごとに 1 つの網。遠くでは破片を省いて、山の面だけ描く
-  list.forEach((R, n) => { const meshes = [false, true].map((far) => {
+  list.forEach((R, n) => { const heave = R[5] === 'road', meshes = [false, true].map((far) => {
     const M = new TokyoMesher();
     // 山そのもの（高さの格子と同じ面）
     const r = Math.ceil(R[2]), H = (x, z) => tokyoRubbleHeight(R, x + 0.5, z + 0.5), base = getTokyoBaseHeight;
@@ -650,18 +677,20 @@ function buildTokyoRubble(mats, list = TOKYO_RUBBLE) {
       if (Math.max(...h) < 0.12) continue;
       const p = [[x, z + 1], [x + 1, z + 1], [x + 1, z], [x, z]].map(([a, b], j) => [a + 0.5, base(a, b) + h[j] - 0.05, b + 0.5]);
       const nx = (h[3] + h[0] - h[1] - h[2]) / 2, nz = (h[3] + h[2] - h[0] - h[1]) / 2, l = Math.hypot(nx, 1, nz);
-      M.quad(p, [nx / l, 1 / l, nz / l], null, 0x57524b, 0.8 + 0.35 * cellHash(x, z, 62));
+      if (heave) { if (!far) Mr.quad(p, [nx / l, 1 / l, nz / l], p.map((q) => [q[0] / TOKYO_ROAD_TILE, q[2] / TOKYO_ROAD_TILE]), 0xffffff, 0.86 + 0.14 * cellHash(x, z, 62)); }
+      else M.quad(p, [nx / l, 1 / l, nz / l], null, 0x57524b, 0.8 + 0.35 * cellHash(x, z, 62));
     }
     // 破片
     for (let i = 0; i < (far ? 0 : R[4] * 0.6); i++) {
       const q = (s) => cellHash(i, n * 13 + s, 63), a = q(1) * 6.283, d = Math.sqrt(q(2)) * R[2], k = 1 - d / R[2], x = R[0] + Math.cos(a) * d, z = R[1] + Math.sin(a) * d;
       const s = (0.35 + 0.8 * q(3)) * (0.6 + (q(4) < 0.12 ? 2.4 : 1) * k), y = base(x, z) + tokyoRubbleHeight(R, x, z);
-      const g = Math.round(110 + q(5) * 46), hex = (g << 16) | ((g - 4) << 8) | (g - 11);
+      const g = heave ? Math.round(46 + q(5) * 22) : Math.round(110 + q(5) * 46), hex = (g << 16) | ((g - 4 * (heave ? 0 : 1)) << 8) | (g - (heave ? -3 : 11));   // 隆起のまわりは割れたアスファルトの板（暗い色）
       M.boxC(x, y + s * 0.12, z, s * (1 + q(6) * 1.2), s * (0.3 + q(7) * 0.4), s * (0.8 + q(8)), hex, [(q(9) - 0.5) * 1.3, q(10) * 6.28, (q(11) - 0.5) * 1.3], null, null, TK_NB);
-      if (q(12) < 0.12) M.boxC(x, y + 0.7, z, 0.07, 1.4 + q(13) * 2, 0.07, TOKYO_REBAR, [(q(14) - 0.5) * 1.8, 0, (q(15) - 0.5) * 1.8], null, null, TK_SIDE);
+      if (!heave && q(12) < 0.12) M.boxC(x, y + 0.7, z, 0.07, 1.4 + q(13) * 2, 0.07, TOKYO_REBAR, [(q(14) - 0.5) * 1.8, 0, (q(15) - 0.5) * 1.8], null, null, TK_SIDE);
     }
     return M.mesh(mat, false);   // 瓦礫は影を落とさない（三角形の上限のため）
   }); addTokyoLod(meshes[0], meshes[1], TOKYO_LOD.rubble); });
+  if (Mr.pos.length) Mr.mesh(mats.road, false);
 }
 let tokyoFlatBase = false;   // true = 歩道の無い平らな地面（川崎。02g-arena-kawasaki.js）
 function getTokyoBaseHeight(x, z) { return !tokyoFlatBase && isTokyoSidewalk(x, z) ? TOKYO_WALK_Y : 0; }
