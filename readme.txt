@@ -1,3 +1,7 @@
+Ver.1.02.00501.20261226_16-38-55
+- The normal (all-around) shield now uses the same honeycomb pattern as the front shield: hits, recharge and the shield-break pulse. The cells wrap around the sphere and are also visible in front of the Messiah.
+- Visual only: size, timing, colors and damage are unchanged.
+
 Ver.1.02.00500.20261226_16-31-57
 - The dash that comes with a melee attack no longer uses the boost gauge.
 

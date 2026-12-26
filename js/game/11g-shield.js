@@ -130,45 +130,36 @@ function getShieldColor(ratio) {
   return _shieldColor.setHSL(mix(_shieldA.h, _shieldB.h, t) % 1, mix(_shieldA.s, _shieldB.s, t), mix(_shieldA.l, _shieldB.l, t));
 }
 
-// 球の模様（縁ほど濃い輪＋六角の網目）。球はどこから見ても円なので、カメラを向く板1枚で描く
+// 球の模様: 正面の盾（11i の getShieldGuardTexture）と同じハニカム。六角の実寸を盾とそろえる（SHIELD_HEX_SIZE）
+//   球はどこから見ても円なので、カメラを向く板1枚で描く。六角は球の面に沿って並べ、縁へ行くほど詰まって見えるようにする
+const SHIELD_HEX_SIZE = 0.21;         // 六角の中心から角まで（球の半径の何倍。盾の六角と同じ約 0.42m）
 let shieldTexture = null, shieldSpotTexture = null;
 function getShieldTextures() {
   if (shieldTexture) return;
-  const N = 256, c = document.createElement('canvas');
+  const N = 512, c = document.createElement('canvas');
   c.width = c.height = N;
-  const g = c.getContext('2d'), R = N / 2;
-  g.strokeStyle = 'rgba(255,255,255,0.55)';
-  g.lineWidth = 1.2;
-  const s = 15, w = s * Math.sqrt(3);
-  for (let row = -1; row * s * 1.5 < N + s; row++) {
-    for (let col = -1; col * w < N + w; col++) {
-      const hx = col * w + (row & 1 ? w / 2 : 0), hy = row * s * 1.5;
-      g.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = Math.PI / 3 * k + Math.PI / 6;
-        g[k ? 'lineTo' : 'moveTo'](hx + s * Math.cos(a), hy + s * Math.sin(a));
-      }
-      g.closePath();
-      g.stroke();
-    }
-  }
-  // 網目は中心で薄く、縁で濃く
-  g.globalCompositeOperation = 'destination-in';
+  const g = c.getContext('2d'), R = N / 2, E = R - 6, s = SHIELD_HEX_SIZE, w = s * Math.sqrt(3), n = Math.ceil(Math.PI / 2 / (s * 1.5)) + 1;
+  // 面の塗り: 中は薄く、縁で濃く
   let gr = g.createRadialGradient(R, R, 0, R, R, R);
-  gr.addColorStop(0, 'rgba(255,255,255,0.12)');
-  gr.addColorStop(0.7, 'rgba(255,255,255,0.4)');
-  gr.addColorStop(0.97, 'rgba(255,255,255,1)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  for (const [u, a] of [[0, 0.05], [0.6, 0.14], [0.86, 0.3], [0.955, 0.7], [0.975, 0.85], [1, 0]]) gr.addColorStop(u, `rgba(255,255,255,${a})`);
   g.fillStyle = gr;
   g.fillRect(0, 0, N, N);
-  g.globalCompositeOperation = 'source-over';
+  // 六角: 正面の点からの角度 d の所を、板の上では sin(d) の距離に置く。1つの六角の右側3辺だけ引く（残りは隣の六角の辺）
+  const at = (x, y) => { const d = Math.min(Math.PI / 2, Math.hypot(x, y)), k = d > 1e-6 ? Math.sin(d) / Math.hypot(x, y) : 1; return [R + x * k * E, R + y * k * E]; };
   gr = g.createRadialGradient(R, R, 0, R, R, R);
-  gr.addColorStop(0, 'rgba(255,255,255,0.1)');
-  gr.addColorStop(0.75, 'rgba(255,255,255,0.24)');
-  gr.addColorStop(0.95, 'rgba(255,255,255,0.8)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, N, N);
+  for (const [u, a] of [[0, 0.95], [1, 1]]) gr.addColorStop(u, `rgba(255,255,255,${a})`);
+  g.strokeStyle = gr; g.lineCap = g.lineJoin = 'round';
+  for (let row = -n; row <= n; row++) for (let col = -n; col <= n; col++) {
+    const hx = col * w + (row & 1 ? w / 2 : 0), hy = row * s * 1.5, d = Math.hypot(hx, hy);
+    if (d > Math.PI / 2 + s) continue;
+    g.lineWidth = 2 + 3.6 * Math.max(0, Math.cos(d));      // 斜めに見える縁の線は細く
+    g.beginPath();
+    for (let k = 0; k <= 3; k++) for (let i = k ? 1 : 0; i <= (k ? 4 : 0); i++) {
+      const p = (q) => [hx + s * Math.sin(Math.PI / 3 * q), hy + s * Math.cos(Math.PI / 3 * q)], a = p(Math.max(0, k - 1)), b = p(k), t = i / 4;
+      g[k ? 'lineTo' : 'moveTo'](...at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t));
+    }
+    g.stroke();
+  }
   shieldTexture = new THREE.CanvasTexture(c);
   const c2 = document.createElement('canvas');
   c2.width = c2.height = 64;
@@ -203,6 +194,17 @@ function syncShieldShine(fx, k = 1) {
 // まわりを照らす光（空いている光源があるときだけ）
 function lightByShield(at, color, radius, gain, life) { if (!worldFxMuted) startExplosionLight(at, radius, { gain, life, spare: true, hot: color.clone().lerp(_shieldWhite, 0.45), cool: color.clone() }); }
 
+// 輝きの板は、描く瞬間だけ球の手前の面まで寄せる（見かけの大きさは同じ）。ハニカムが機体の手前にも見えるように。
+//   描くカメラの位置で決めるので、リプレイやベンチマークの視点でもずれない
+const _shineAt = new THREE.Vector3(), _shineEye = new THREE.Vector3();
+function pullShineToFront(renderer, scene_, cam) {
+  _shineAt.setFromMatrixPosition(this.matrixWorld); _shineEye.setFromMatrixPosition(cam.matrixWorld).sub(_shineAt);
+  const d = _shineEye.length(), r = this.scale.x / 2, k = 1 - r / d;
+  if (!(k > 0.25)) return;      // カメラが球に近すぎるときは、そのまま
+  this.matrixWorld.scale(_shineEye.set(k, k, 1));
+  this.matrixWorld.setPosition(_shineAt.lerp(_shineEye.setFromMatrixPosition(cam.matrixWorld), 1 - k));
+}
+
 function getMechShieldFx(m) {
   if (m.shieldFx) return m.shieldFx;
   getShieldTextures();
@@ -216,6 +218,7 @@ function getMechShieldFx(m) {
   m.shieldFx = { shine: make(shieldTexture, THREE.AdditiveBlending), aura: make(getShieldAuraTexture(), THREE.AdditiveBlending), ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
     wave: make(getSonicBoomTexture(), THREE.AdditiveBlending), pulse: -1, pulseAt: new THREE.Vector3(),   // pulse: 割れてからの秒数（-1 = 出ていない）
     prev: m.shield, flash: 0, regen: 0, spot: 0, dir: new THREE.Vector3(0, 0, 1) };
+  m.shieldFx.shine.onBeforeRender = pullShineToFront;
   return m.shieldFx;
 }
 
