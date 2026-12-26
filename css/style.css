@@ -1422,7 +1422,7 @@ body.mech-down .mech-gauge { visibility: hidden !important; }
 .reticle-tag {
   opacity: var(--hud-a-locktag, 0.8);
   position: absolute;
-  top: calc(50% - 74px);   /* 目盛りの輪（15k-reticle.js。半径 46px＋長い目盛り 9px）のすぐ上。出撃の演出の「-ENGAGE-」と同じ側 */
+  top: calc(50% - 78px);   /* 目盛りの輪（15k-reticle.js。半径 46px＋長い目盛り 12px）のすぐ上。出撃の演出の「-ENGAGE-」と同じ側 */
   left: 50%;
   transform: translateX(-50%);
   font-size: 9px;

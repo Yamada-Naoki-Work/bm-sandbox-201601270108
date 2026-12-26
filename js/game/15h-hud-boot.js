@@ -89,15 +89,8 @@ function drawHudBoot(ctx, cssW, cssH) {
   // 目盛りの輪: 上から左右へ分かれて並び、上下左右の4本を残して、外へ広がって消える
   const k = hudBootK('ticks');
   if (k > 0 && k < 1) {
-    const N = 24, shown = hudBootEase(Math.min(1, k / 0.6)) * N, away = Math.max(0, (k - 0.6) / 0.4), r = RETICLE_RING_RADIUS_PX + 26 * away * away;
-    alpha(1 - away);
-    ctx.lineWidth = RETICLE_W.tick;
-    ctx.beginPath();
-    for (let i = 0; i < shown; i++) for (const d of i ? [-1, 1] : [1]) {
-      const a = -Math.PI / 2 + d * i * Math.PI / N, len = i % 6 === 0 ? 9 : 4;
-      ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * (r + len), Math.sin(a) * (r + len));
-    }
-    ctx.stroke();
+    const N = RETICLE_TICKS, shown = hudBootEase(Math.min(1, k / 0.6)) * N, away = Math.max(0, (k - 0.6) / 0.4), r = RETICLE_RING_RADIUS_PX + 26 * away * away;
+    strokeReticle(ctx, () => { for (const d of [-1, 1]) addReticleTicks(ctx, 0, 0, r, d, 0, Math.min(N + 1, Math.ceil(shown))); }, 'sky-200', RETICLE_W.tick, HUD_ALPHA_MAX * (1 - away), true);
   }
   // 締め: 円から広がる輪と「-ENGAGE-」（字間が詰まりながら出て、消える）
   const p = hudBootK('pulse');

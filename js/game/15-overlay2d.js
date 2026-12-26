@@ -241,7 +241,7 @@ const AIM_MARKER_MELEE_COLOR = 'yellow-300';   // 近接武器の完了（自動
 // 照準合わせが完了していても、ほかの射撃条件（射程・射線・リロード・ロック進行など）がそろっていない間は半透明。
 // リコイル中（外へ跳ねて戻るまで）は濃いまま。
 // 条件がそろうとすぐ撃つので、濃くなるのは一瞬で、薄くなるのは AIM_MARKER_FADE_TIME かける（撃った瞬間が見えるように）
-const AIM_MARKER_WAIT_ALPHA = 0.55;      // 線が細いので、ふだんの 0.2 より濃く
+const AIM_MARKER_WAIT_ALPHA = 0.7;       // 線が細いので、ふだんの 0.2 より濃く
 const AIM_MARKER_FADE_TIME = 0.2;
 const aimMarkerViews = { LEFT: { serial: 0 }, RIGHT: { serial: 0 } };
 
@@ -287,14 +287,14 @@ function getLockChevronKick(armState) {
 // ---- ロックオン中の相手が武器の射程（最小〜最大）の外にいるときの表示。左右の武器で別々に判定する --------------------
 //   描くのは 15k-reticle.js（かぎ括弧の片側と目盛りの片側がオレンジになり、目盛りは射程から離れるほど外へ。△ は近づけ・離れろの向き）
 const RANGE_OUT_COLOR = 'orange-400';
-const RANGE_OUT_ALPHA = 0.5;           // 線が細いので、ふだんの 0.2 より濃く
+const RANGE_OUT_ALPHA = 0.65;          // 線が細いので、ふだんの 0.2 より濃く
 const RANGE_OUT_GAP_PX = 9;            // 射程の境目でも、目盛りが外へずれる量（内側に △ が入る幅）
 const RANGE_OUT_TRAVEL_PX = 32;        // いちばん遠ざかったときの移動量（武器の表示の弧に重ならない範囲）
 const RANGE_OUT_SCALE_M = 50;          // 射程からこの距離（m）離れると、移動量の約63%まで遠ざかる
 const RANGE_OUT_TRI_DEPTH = 4.5;       // △ の奥行き（px）
 const RANGE_OUT_TRI_HALF = 4;          // △ の底辺の半分（px）
 const RANGE_OUT_TRI_IN = 3;            // △ の底辺の位置: 遠すぎは目盛りの内側の縁からこれだけ内、近すぎは RANGE_OUT_TRI_OUT だけ外（px）
-const RANGE_OUT_TRI_OUT = 12;
+const RANGE_OUT_TRI_OUT = 15;
 const RANGE_OUT_FADE_TIME = 0.12;      // 出る・消える時間（秒）
 const rangeOutViews = { LEFT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, RIGHT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, time: 0 };
 

@@ -395,7 +395,7 @@ async function openPage(browser, opts = {}) {
       simTime += 1; const cl = colorAt('LEFT', 0.5), cr = colorAt('RIGHT', 0.5);
       simTime += 1; const dl = colorAt('LEFT', 1), dr = colorAt('RIGHT', 1);
       // 点いている目盛りの数: 進みに合わせて増え、完了で全部。左は左半分だけ
-      const lit = (key, ratio) => { const g = document.createElement('canvas').getContext('2d'); let n = 0, best = 0, xs = []; const oB = g.beginPath, oM = g.moveTo, oS = g.stroke; g.beginPath = function () { n = 0; return oB.call(this); }; g.moveTo = function (x, y) { n++; xs.push(x); return oM.call(this, x, y); }; g.stroke = function () { if (g.globalAlpha > 0.3) best = Math.max(best, n); return oS.apply(this, arguments); }; simTime += 1; drawAimMarker(g, key, { firstShotRatio: ratio, canShoot: true, aimTarget: null }, 100, 50, 36); return [best, xs.every((x) => (key === 'LEFT' ? x < 100 : x > 100))]; };
+      const lit = (key, ratio) => { const g = document.createElement('canvas').getContext('2d'); let n = 0, best = 0, xs = []; const oB = g.beginPath, oM = g.moveTo, oS = g.stroke; g.beginPath = function () { n = 0; return oB.call(this); }; g.moveTo = function (x, y) { n++; xs.push(x); return oM.call(this, x, y); }; g.stroke = function () { if (g.globalAlpha > RETICLE_DIM + 0.05) best = Math.max(best, n); return oS.apply(this, arguments); }; simTime += 1; drawAimMarker(g, key, { firstShotRatio: ratio, canShoot: true, aimTarget: null }, 100, 50, 36); return [best, xs.every((x) => (key === 'LEFT' ? x < 100 : x > 100))]; };
       out.lit = [0, 0.25, 0.5, 1].map((v) => lit('LEFT', v)[0]); out.half = [lit('LEFT', 0.5)[1], lit('RIGHT', 0.5)[1]];
       // 濃さ: 完了しても撃てない間は半透明、撃てるときは濃い、合わせている間は濃い
       const solid = (ratio, canShoot, recoilTimer = 0) => { const s = { firstShotRatio: ratio, canShoot, recoilTimer, aimTarget: null }; let v; for (let i = 0; i < 20; i++) { simTime += 1 / 60; v = updateAimMarkerView('LEFT', s); } return v.solid; };
@@ -3187,13 +3187,13 @@ async function openPage(browser, opts = {}) {
     const r = await page.evaluate(() => {
       startMode('TEST', { seed: 1 }); window.__step(60); enemyAttackEnabled = false; autoFire = false; renderer.render = () => {};
       const e = enemies.find((x) => x.alive), g = document.createElement('canvas').getContext('2d'), norm = (c) => { g.fillStyle = c; return g.fillStyle; };
-      const orange = norm(bmCss('orange-400')), red = norm(bmCss('red-500')), dark = norm(bmRgba('slate-950', 0.6));
+      const orange = norm(bmCss(RETICLE_CORE['orange-400'])), red = norm(bmCss(RETICLE_CORE['red-500'])), dark = norm(bmRgba('slate-950', 0.8));      // 線の芯の色
       // 描いた線を { 色, 濃さ, 線の始点の x の範囲 } にする
       const rec = () => {
         const c = document.createElement('canvas').getContext('2d'), out = [], tri = []; let xs = [];
         const oB = c.beginPath, oM = c.moveTo, oL = c.lineTo, oS = c.stroke, oF = c.fill; let pts = [];
         c.beginPath = function () { xs = []; pts = []; return oB.call(this); }; c.moveTo = function (x, y) { xs.push(x); pts.push(x); return oM.call(this, x, y); }; c.lineTo = function (x, y) { pts.push(x); return oL.call(this, x, y); };
-        c.stroke = function () { if (c.strokeStyle !== dark) out.push({ color: c.strokeStyle, a: +c.globalAlpha.toFixed(2), n: xs.length, x0: Math.min(...xs), x1: Math.max(...xs) }); return oS.apply(this, arguments); };
+        c.stroke = function () { if (c.strokeStyle !== dark && !(out.length && out[out.length - 1].xs === xs)) out.push({ color: c.strokeStyle, a: +c.globalAlpha.toFixed(2), n: xs.length, xs, x0: Math.min(...xs), x1: Math.max(...xs) }); return oS.apply(this, arguments); };
         c.fill = function () { if (pts.length === 3) tri.push(pts); return oF.apply(this, arguments); };
         return { c, out, tri };
       };
@@ -3210,7 +3210,7 @@ async function openPage(browser, opts = {}) {
       const out = { none: at('AR', 'AR', 60), rightFar: at('AR', 'SG', 60), rightFarther: at('AR', 'SG', 120), leftNear: at('GR', 'AR', 30), leftNearer: at('GR', 'AR', 10), both: at('BL', 'SG', 90), orange, red };
       lockSystem.lockedTarget = null; let n = 0;
       for (let k = 0; k < 30; k++) { simTime += 1 / 60; const t = rec(); drawRangeOutTicks(t.c, 390, 844); n = t.out.length; } out.unlocked = n;
-      const isO = (h) => h[0] === orange && h[1] === 0.5, isR = (h) => h[0] === red && h[1] === 0.8;
+      const isO = (h) => h[0] === orange && h[1] === 0.65, isR = (h) => h[0] === red && h[1] === 0.8;
       out.color = isR(out.none.l) && isR(out.none.r) && isR(out.rightFar.l) && isO(out.rightFar.r) && isO(out.leftNear.l) && isR(out.leftNear.r) && isO(out.both.l) && isO(out.both.r);
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
@@ -3293,7 +3293,7 @@ async function openPage(browser, opts = {}) {
     });
     check('値の変化で濃く: ブーストのゲージは変わっているあいだ 0.8、落ち着くと 0.2。リロードの棒は 0.8 と 0.4。自機のゲージは 0.8 と 0.4。アーマーが少ないと赤の点滅', r.reload.r === 0.8 && r.after.hp === 0.4 && r.after.boost === 0.2 && r.after.r === 0.4 && r.calm.r === 0.4 && r.hpBoost.hp === 0.8 && r.hpBoost.boost === 0.8 && !r.low[0] && r.low[1], r);
     check('照準の左右に、薄い武器名の札（BLADE・3BURST など）も、リロードの弧と READY の札も出さない', r.noTag && r.noArc, r);
-    check('値の変化で濃く: 射程外の目盛りは距離が変わっているあいだ 0.8、止まると 0.5', r.bracketStill === 0.5 && r.bracketMove === 0.8 && r.bracketRest === 0.5 && r.wrap, r);
+    check('値の変化で濃く: 射程外の目盛りは距離が変わっているあいだ 0.8、止まると 0.65', r.bracketStill === 0.65 && r.bracketMove === 0.8 && r.bracketRest === 0.65 && r.wrap, r);
     check('値の変化で濃く: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
@@ -7338,14 +7338,14 @@ const L = r.lock;
       mech.yaw = 0; e.mech.vel.set(0, 0, 0); e.mech.pos.set(mech.pos.x + 1, mech.pos.y, mech.pos.z - 30); lockSystem.captureCandidate = e; lockSystem.captureTimer = CAPTURE_HOLD_DURATION * 0.5; simTime += 0.1; draw(); out.cap = [V.state, V.lit].join(); out.capHalf = V.half;
       lockSystem.captureCandidate = null; lockSystem.lockedTarget = e; __step(40); const L = draw(); out.lock = [V.state, Math.round(V.half), Math.round(V.r)].join(); out.red = L.some((q) => q[0] === 'red-500' && q[1] === RETICLE_W.bracketLock) && !L.some((q) => q[0] === 'yellow-300');
       reticleBox.classList.add('melee'); const M = draw(); out.melee = V.state === 'melee' && M.length > 0 && M.every((q) => q[0] === 'yellow-300'); reticleBox.classList.remove('melee');
-      out.thin = Math.max(...Object.values(RETICLE_W)) <= 1.4 && RETICLE_W.tick < 1;
+      out.thin = Math.max(...Object.values(RETICLE_W)) <= 1.4 && RETICLE_W.tick < 1; out.clear = RETICLE_ALPHA === HUD_ALPHA_MAX && AIM_MARKER_WAIT_ALPHA >= 0.7;
       Object.assign(hitFeedback, { flicker: 1, visible: false }); lockSystem.lockedTarget = null; out.off = draw(() => drawReticle(ctx2d, 390, 844)).length; hitFeedback.visible = true; out.hit = draw(() => drawReticle(ctx2d, 390, 844)).every((q) => q[0] === 'red-500'); hitFeedback.flicker = 0;
       setRadialMenuOpen(true); __step(5); out.menu = draw().length; setRadialMenuOpen(false); __step(20);
       destroyPlayerMech(); __step(3); out.dead = draw().length; out.old = document.querySelectorAll('.reticle-ring, .reticle-cross, .reticle-converge').length;
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     check('レティクル: 出撃の演出のかぎ括弧が、途切れずにそのままレティクルになる。ふだんは水色で開いている', !r.err && r.boot === 'true,0,false' && r.idle === 'idle,34,46,true', r);
-    check('レティクル: 捕まえているあいだは目盛りが進んだ分だけ点き、括弧が縮む。ロックオンで赤く囲み、近接が出せるときは全部黄色', !r.err && r.cap === 'capture,12' && r.capHalf < 33 && r.capHalf > 23 && r.lock === 'locked,22,36' && r.red && r.melee && r.thin, r);
+    check('レティクル: 捕まえているあいだは目盛りが進んだ分だけ点き、括弧が縮む。ロックオンで赤く囲み、近接が出せるときは全部黄色', !r.err && r.cap === 'capture,12' && r.capHalf < 33 && r.capHalf > 23 && r.lock === 'locked,22,36' && r.red && r.melee && r.thin && r.clear, r);
     check('レティクル: 被弾で赤く点滅、換装メニュー中・撃破中は出ない。以前の円は残っていない。ページ例外なし', !r.err && r.off === 0 && r.hit && r.menu === 0 && r.dead === 0 && r.old === 0 && errors.length === 0, { r, errors });
     await ctx.close();
   }

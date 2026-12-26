@@ -1,3 +1,6 @@
+Ver.1.02.00505.20261226_17-13-52
+- Reticle is easier to see without thicker lines: brighter line cores, a tight glow in each state color, a dark halo behind, higher opacity, and slightly longer ticks and brackets.
+
 Ver.1.02.00504.20261226_17-02-02
 - The main menu now shows dramatic shots from your last battle in the background, very dark. It starts a few seconds after you return to the menu.
 - Touch the screen and the shot freezes while you use the menu; it starts moving again after a while.
