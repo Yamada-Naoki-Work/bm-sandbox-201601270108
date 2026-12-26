@@ -5,7 +5,9 @@
 //    「固定ステップの外で変わったもの」だけ。指の座標や軌跡は残さない。メモリーの中だけで、アプリを閉じると消える
 //  - 再生は、記録した刻み（simTick）に同じ命令を積み直す。ロックオンは画面に映った位置で決まるので、
 //    再生中の計算（replay.sim が true のあいだ）は、記録したときの画面の大きさ・向きで行う
-//  - 視点は2つ: PLAY（プレイ時のまま）・ORBIT（自機のまわりを指で回す）。ORBIT は描画のあいだだけカメラを差し替える
+//  - 視点は3つ: PLAY（プレイ時のまま）・DRAMA（自動のカット割り。01c-replay-director.js）・ORBIT（自機のまわりを指で回す）。
+//    PLAY 以外は、描画のあいだだけカメラを差し替える
+//  - 最後まで来たら、少し止めてから最初に戻る（リピート。既定は ON）
 //  - 固定ステップの外からゲームの状態を変える処理を足したら、replayNote か REPLAY_POLL / getReplaySettings にも足す（抜けはテスト項目153が見つける）
 // 主な定義: replay, fxCamMatrix, beginReplayRecord, dropReplayRecord, finishReplayRecord, replayNote, replayBeforeStep, replayAfterStep, startReplay, exitReplay
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -14,6 +16,8 @@
 
 const REPLAY_MAX_TICKS = 60 * 60 * 15;     // 記録する長さの上限（15分）。過ぎた分は残さない
 const REPLAY_MIN_TICKS = 60 * 2;           // これより短い試合は残さない
+const REPLAY_REPEAT_WAIT = 1.2;            // リピート: 最後の場面で止めておく秒
+const REPLAY_VIEWS = ['PLAY', 'DRAMA', 'ORBIT'];
 const REPLAY_SPEEDS = [0.25, 0.5, 1, 2, 4];
 const REPLAY_ORBIT_DIST = [6, 45];         // ORBIT の距離の範囲（m）
 const REPLAY_ORBIT_PITCH = [-1.35, 0.3];   // 視線の上下の範囲（rad。下向きが負）
@@ -23,6 +27,7 @@ const replay = {
   sim: false,                              // 固定ステップの中
   on: false, rec: null, pos: 0, ended: false, paused: false, speed: 1, saved: null,
   vp: null,                                // 再生中の計算に使う画面 [幅, 高さ, 利き手]
+  repeat: true, endWait: 0, mini: false,
   view: 'PLAY', orbit: { yaw: 0, pitch: -0.3, dist: 17 }, cam: null, touches: new Map(), hud: ''
 };
 replaySimSize = () => (replay.on && replay.sim ? { w: replay.vp[0], h: replay.vp[1] } : null);
@@ -75,7 +80,7 @@ function beginReplayRecord(config) {
   replay.cur = null;
   if (netMatch.active) { replay.last = null; syncReplayButtons(); }      // 対人VS はまだ記録できない（前の試合を「直前」として出さない）
   if (replay.on || (config.mode === 'DUEL' && !config.vsLen) || netMatch.active || controlTest.active) return;
-  replay.cur = { config, sig: getReplayParamSig(), ev: [], seen: {}, end: 0 };
+  replay.cur = { config, sig: getReplayParamSig(), ev: [], marks: [], seen: {}, end: 0 };
 }
 // 途中でやり直した・敵を出し入れしたなど、始めからたどれなくなった試合は残さない
 function dropReplayRecord() {
@@ -143,6 +148,12 @@ function enterReplayViewport() {
   camera.aspect = w / h;
   applyCameraReticleViewOffset(w, h);
 }
+// リピート（フレームの始めに呼ぶ）
+function updateReplayRepeat(frameDt) {
+  if (!replay.on || !replay.ended || !replay.repeat) { replay.endWait = 0; return; }
+  replay.endWait += frameDt;
+  if (replay.endWait >= REPLAY_REPEAT_WAIT) playReplayFromStart(replay.rec);
+}
 // このフレームで進める時間の倍率。最後まで来たら止める
 function getReplayRate() {
   if (!replay.on) return 1;
@@ -165,7 +176,7 @@ function startReplay() {
     vs: vsMatch.resultOpen ? cloneReplayData(vsMatch) : null
   };
   tuningDrawer.classList.remove('open');
-  replay.view = 'PLAY'; replay.speed = 1;
+  replay.view = 'PLAY'; replay.speed = 1; replay.repeat = true; replay.mini = false; replay.hud = '';
   Object.assign(replay.orbit, { yaw: mech.yaw + 0.6, pitch: -0.3, dist: 17 });
   playReplayFromStart(R);
   document.body.classList.add('replay');
@@ -183,7 +194,8 @@ function playReplayFromStart(R) {
   enemyAttackEnabled = C.attack;
   if (C.loadout) testLoadout = { own: { ...equippedArms }, rival: cloneReplayData(C.rival), rivalCarry: cloneReplayData(C.rivalCarry) };
   setPlayerArms(C.arms, cloneReplayData(C.carry));
-  Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, vp: first('V') });
+  Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, endWait: 0, vp: first('V') });
+  resetReplayDirector();
   lastHandedSide = replay.vp[2];
   replay.sim = true;                       // 記録したときの画面の大きさで始める
   try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
@@ -193,7 +205,8 @@ function exitReplay() {
   if (!replay.on) return;
   const S = replay.saved, kills = gameModeState.kills;
   replay.on = replay.ended = replay.paused = false; replay.rec = null; replay.vp = null; replay.cam = null; replay.touches.clear();
-  document.body.classList.remove('replay', 'replay-orbit');
+  document.body.classList.remove('replay', 'replay-orbit', 'replay-mini');
+  director.on = false; director.view = null;
   applyReplaySettings(S.settings);
   lastHandedSide = S.hand;
   openMainMenu();                          // 武装もここで元に戻る
@@ -215,10 +228,12 @@ function isReplayRotated() {
   const { w, h } = getViewportSize(), [rw, rh] = replay.vp;
   return (w > h * 1.08) !== (rw > rh * 1.08);
 }
-function isReplayOrbit() { return replay.on && (replay.view === 'ORBIT' || isReplayRotated()); }
+function getReplayView() { return replay.view === 'PLAY' && isReplayRotated() ? 'ORBIT' : replay.view; }
+function isReplayOrbit() { return replay.on && getReplayView() !== 'PLAY'; }      // プレイ時ではないカメラで映しているか
 const _rpPos = new THREE.Vector3(), _rpTarget = new THREE.Vector3();
 function getReplayOrbitView() {
   if (!isReplayOrbit()) return null;
+  if (getReplayView() === 'DRAMA' && getReplayDirectorView()) return getReplayDirectorView();
   const O = replay.orbit, c = Math.cos(O.pitch);
   _rpTarget.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   _rpPos.set(_rpTarget.x + Math.sin(O.yaw) * c * O.dist, _rpTarget.y - Math.sin(O.pitch) * O.dist, _rpTarget.z + Math.cos(O.yaw) * c * O.dist);
@@ -232,11 +247,13 @@ function applyReplayCameraBeforeRender() {
   camera.aspect = w / h;
   if (v) {
     camera.position.copy(v.pos); camera.lookAt(v.target);
-    camera.fov = computeOrientationAdjustedFov(w / h);
+    if (v.roll !== undefined) { camera.rotateY(v.yaw); camera.rotateX(v.pitch); camera.rotateZ(v.roll); }
+    camera.fov = v.fov || computeOrientationAdjustedFov(w / h);
     camera.clearViewOffset();
   } else applyCameraReticleViewOffset(w, h);
 }
 function restoreReplayCameraAfterRender() {
+  syncReplayTags();
   const S = replay.cam;
   if (!S || !replay.on) return;
   camera.position.copy(S.pos); camera.quaternion.copy(S.quat); camera.fov = S.fov;
@@ -252,17 +269,22 @@ function syncReplayButtons() {
 }
 function syncReplayHud() {
   if (!replay.on) return;
-  const orbit = isReplayOrbit(), stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
+  const view = getReplayView(), orbit = view !== 'PLAY', label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
   document.body.classList.toggle('replay-orbit', orbit);
+  document.body.classList.toggle('replay-mini', replay.mini);
   replayEl('replayFill').style.width = `${(now / end * 100).toFixed(2)}%`;
-  const key = [formatReplayTime(now), stopped, replay.ended, replay.speed, orbit, BM_LANG].join();
+  const key = [formatReplayTime(now), stopped, replay.ended, replay.speed, view, label, replay.repeat, BM_LANG].join();
   if (key === replay.hud) return;          // 変わったときだけ書き換える
   replay.hud = key;
   replayEl('replayTime').textContent = `${formatReplayTime(now)} / ${formatReplayTime(end)}`;
   replayEl('replayPlayBtn').textContent = stopped ? '▶' : '❚❚';
   replayEl('replayPlayBtn').setAttribute('aria-label', stopped ? tx('replay.play') : tx('replay.pause'));
   replayEl('replaySpeedBtn').textContent = `${replay.speed}x`;
-  replayEl('replayViewBtn').textContent = orbit ? tx('replay.view_orbit') : tx('replay.view_play');
+  replayEl('replayViewBtn').textContent = tx(`replay.view_${view.toLowerCase()}`);
+  replayEl('replayRepeatBtn').classList.toggle('off', !replay.repeat);
+  replayEl('replayRepeatBtn').setAttribute('aria-pressed', String(replay.repeat));
+  replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
+  replayEl('replayFocus').textContent = label;
 }
 (function wireReplay() {
   const press = (id, fn) => { const b = replayEl(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.unlock(); MechAudio.playUiClick(); fn(); syncReplayHud(); }); };
@@ -272,12 +294,15 @@ function syncReplayHud() {
   press('replayRestartBtn', () => playReplayFromStart(replay.rec));
   press('replayPlayBtn', () => { if (replay.ended) playReplayFromStart(replay.rec); else replay.paused = !replay.paused; });
   press('replaySpeedBtn', () => { replay.speed = REPLAY_SPEEDS[(REPLAY_SPEEDS.indexOf(replay.speed) + 1) % REPLAY_SPEEDS.length]; });
+  press('replayRepeatBtn', () => { replay.repeat = !replay.repeat; });
+  press('replayMiniBtn', () => { replay.mini = true; });
+  press('replayOpenBtn', () => { replay.mini = false; });
   press('replayViewBtn', () => {
-    if (isReplayRotated()) { showActionFeedback(tx('replay.rotate'), bmCss('amber-400'), 3); return; }
-    replay.view = replay.view === 'PLAY' ? 'ORBIT' : 'PLAY';
+    replay.view = REPLAY_VIEWS[(REPLAY_VIEWS.indexOf(getReplayView()) + 1) % REPLAY_VIEWS.length];
+    if (replay.view === 'PLAY' && isReplayRotated()) { replay.view = 'DRAMA'; showActionFeedback(tx('replay.rotate'), bmCss('amber-400'), 3); }
   });
   press('replayExitBtn', exitReplay);
-  // 1本指で回す、2本指で寄る・引く。プレイ時の視点のときは、動かし始めたら自由な視点に替える
+  // 1本指で回す、2本指で寄る・引く。ほかの視点のときは、動かし始めたら自由な視点に替える
   const T = replay.touches, spread = () => { const [a, b] = [...T.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   threeCanvas.addEventListener('pointerdown', (e) => { if (replay.on && T.size < 2) T.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 }); });
   window.addEventListener('pointermove', (e) => {
@@ -285,9 +310,9 @@ function syncReplayHud() {
     if (!p) return;
     const O = replay.orbit, dx = e.clientX - p.x, dy = e.clientY - p.y, before = T.size === 2 ? spread() : 0;
     p.x = e.clientX; p.y = e.clientY; p.moved += Math.hypot(dx, dy);
-    if (!isReplayOrbit()) {
+    if (getReplayView() !== 'ORBIT') {
       if (p.moved < 12) return;
-      const f = new THREE.Vector3(); camera.getWorldDirection(f);      // 今の見え方の向きから回し始める
+      const f = new THREE.Vector3(), V = getReplayDirectorView(); if (V) f.copy(V.target).sub(V.pos).normalize(); else camera.getWorldDirection(f);      // 今の見え方の向きから回し始める
       O.yaw = Math.atan2(-f.x, -f.z); O.pitch = Math.asin(THREE.MathUtils.clamp(f.y, -1, 1));
       replay.view = 'ORBIT';
     }

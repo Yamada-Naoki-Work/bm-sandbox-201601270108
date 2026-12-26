@@ -279,6 +279,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 
 // 敵の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function onEnemyHpDepleted(enemy) {
+  noteReplayKill(enemy, null);   // リプレイの見せ場（01c-replay-director.js）
   enemy.alive = false;
   if (netLog.on && enemy === netMatch.rival) netLogEv('K', 'O');
   // ライバル機は自機と同じ時間で再出撃する
@@ -341,6 +342,7 @@ function destroyPlayerMech() {
   // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
   playerLastHit = null;
+  noteReplayKill(null, killer && killer.entity);   // リプレイの見せ場（01c-replay-director.js）
   startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
   cancelRadialSwapSession();   // 武器換装メニューを開いていたら閉じる
   destroyFlashTimer = DESTROY_FLASH_DURATION;

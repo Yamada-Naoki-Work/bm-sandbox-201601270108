@@ -2689,12 +2689,35 @@ body.replay .replay-bar { display: flex; }
 .replay-track { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--c-slate-400), 0.3); overflow: hidden; }
 .replay-track i { display: block; height: 100%; width: 0; background: rgb(var(--c-sky-400)); }
 .replay-btns { display: flex; gap: 6px; }
-.replay-btns .hud-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 4px; font-size: 12px; white-space: nowrap; }
-#replayPlayBtn, #replaySpeedBtn { flex: 0 0 50px; }
+.replay-btns .hud-btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 3px; font-size: 11px; white-space: nowrap; }
+#replayPlayBtn { flex: 0 0 42px; }
+#replaySpeedBtn { flex: 0 0 42px; }
+#replayViewBtn { flex: 0 0 80px; }
+#replayRepeatBtn.off { opacity: 0.45; border-color: rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-300)); }
+.replay-mini-btn { flex: none; width: 44px; height: 36px; margin: -6px -6px -4px 0; border: none; background: none; color: rgb(var(--c-slate-200)); font-size: 18px; cursor: pointer; }
+/* 最小化しているとき: 右下の小さなボタンだけ */
+.replay-open-btn {
+  display: none; position: fixed; z-index: 45; right: calc(env(safe-area-inset-right, 0px) + 8px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); min-height: 44px; padding: 0 12px;
+  border-radius: 10px; border: 1px solid rgba(var(--c-sky-400), 0.4); background: rgba(var(--c-slate-900), 0.6); color: rgb(var(--c-sky-400)); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.5; cursor: pointer;
+}
+body.replay.replay-mini .replay-bar { display: none; }
+body.replay.replay-mini .replay-open-btn { display: block; }
+.replay-focus {
+  display: none; position: fixed; z-index: 44; left: calc(env(safe-area-inset-left, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 124px); max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 15px; font-weight: 900; letter-spacing: 0.06em; color: rgb(var(--c-white)); text-shadow: 0 1px 3px rgb(var(--c-slate-950)); opacity: 0.8; pointer-events: none;
+}
+body.replay .replay-focus { display: block; }
+/* ドラマチックの俯瞰: 機体の位置の枠と名前（自機は空色、相手は橙） */
+.replay-tag-mark { display: none; position: fixed; z-index: 44; left: 0; top: 0; pointer-events: none; opacity: 0.8; --rt: var(--c-sky-400); }
+.replay-tag-mark.foe { --rt: var(--c-orange-400); }
+body.replay .replay-tag-mark.on { display: block; }
+.replay-tag-mark::before { content: ''; position: absolute; left: -9px; top: -9px; width: 16px; height: 16px; border: 1.5px solid rgb(var(--rt)); transform: rotate(45deg); }
+.replay-tag-mark::after { content: attr(data-name); position: absolute; left: 0; top: -30px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 800; color: rgb(var(--rt)); text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 1px 0 2px rgb(var(--c-slate-950)); }
+body.replay-mini .replay-focus { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 .menu-replay-btn { width: 100%; }
 .result-actions { flex-wrap: wrap; }
 #resultReplayBtn, #vsReplayBtn { flex: 1 0 100%; }
-@media (orientation: landscape) { body.replay .comms-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } }
+@media (orientation: landscape) { body.replay:not(.replay-mini) .comms-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body.replay.replay-orbit .comms-hud { top: calc(env(safe-area-inset-top, 0px) + 52px); bottom: auto; } }
 .menu-replay-btn.hidden, .result-btn.hidden, #vsReplayBtn.hidden { display: none; }
 body.replay #centerSwapBtn, body.replay .hud-top-right, body.replay #hudBtnRow1, body.replay #hintBar, body.replay #pilotBadgeDock, body.replay #meleeCue { visibility: hidden !important; pointer-events: none; }
 body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orbit .hud-layer, body.replay-orbit .reticle-box, body.replay-orbit .mech-gauge, body.replay-orbit #respawnView, body.replay-orbit #killerInfo { visibility: hidden !important; }
@@ -3561,12 +3584,17 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
     </div>
 
     <!-- リプレイの操作（js/game/01b-replay.js） -->
+    <div class="replay-focus" id="replayFocus"></div>
+    <div class="replay-tag-mark" id="replayTagA"></div>
+    <div class="replay-tag-mark" id="replayTagB"></div>
+    <button type="button" class="replay-open-btn" id="replayOpenBtn" aria-label="REPLAY">REPLAY ▴</button>
     <div class="replay-bar" id="replayBar">
-      <div class="replay-head"><span class="replay-tag">REPLAY</span><div class="replay-track"><i id="replayFill"></i></div><span id="replayTime">0:00 / 0:00</span></div>
+      <div class="replay-head"><span class="replay-tag">REPLAY</span><div class="replay-track"><i id="replayFill"></i></div><span id="replayTime">0:00 / 0:00</span><button type="button" class="replay-mini-btn" id="replayMiniBtn">▾</button></div>
       <div class="replay-btns">
         <button type="button" class="hud-btn secondary" id="replayRestartBtn" data-i18n="replay.restart">最初から</button>
         <button type="button" class="hud-btn" id="replayPlayBtn">❚❚</button>
         <button type="button" class="hud-btn" id="replaySpeedBtn">1x</button>
+        <button type="button" class="hud-btn" id="replayRepeatBtn" data-i18n="replay.repeat">リピート</button>
         <button type="button" class="hud-btn" id="replayViewBtn"></button>
         <button type="button" class="hud-btn secondary" id="replayExitBtn" data-i18n="replay.exit">終了</button>
       </div>
@@ -3890,7 +3918,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00492.20261226_15-45-12</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00493.20261226_15-50-00</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4645,12 +4673,15 @@ const BM_TEXTS = {
     'replay.changed': '武器や機体の数値を変えたため、この試合は再生できません',
     'replay.exit': '終了',
     'replay.menu': '▶ 直前の試合を再生',
+    'replay.minimize': '操作を最小化',
     'replay.pause': '一時停止',
     'replay.play': '再生',
+    'replay.repeat': 'リピート',
     'replay.restart': '最初から',
     'replay.rotate': 'プレイ時の視点は、画面を記録と同じ向きにすると見られます',
-    'replay.view_orbit': '視点: 自由',
-    'replay.view_play': '視点: プレイ時',
+    'replay.view_drama': 'ドラマチック',
+    'replay.view_orbit': '自由視点',
+    'replay.view_play': 'プレイ時',
     'replay.watch': '▶ リプレイ',
     'respawn.engage_ready': '-ENGAGE READY-',
     'respawn.killed_by': 'KILLED BY',
@@ -5684,12 +5715,15 @@ const BM_TEXTS = {
     'replay.changed': 'Weapon or mech values were changed, so this match cannot be replayed',
     'replay.exit': 'Exit',
     'replay.menu': '▶ Replay last match',
+    'replay.minimize': 'Minimize controls',
     'replay.pause': 'Pause',
     'replay.play': 'Play',
+    'replay.repeat': 'Repeat',
     'replay.restart': 'Restart',
     'replay.rotate': 'Rotate the screen to match the recording to use the as-played view',
-    'replay.view_orbit': 'View: Free',
-    'replay.view_play': 'View: As played',
+    'replay.view_drama': 'Dramatic',
+    'replay.view_orbit': 'Free',
+    'replay.view_play': 'As played',
     'replay.watch': '▶ Replay',
     'respawn.engage_ready': '-ENGAGE READY-',
     'respawn.killed_by': 'KILLED BY',
@@ -6089,7 +6123,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
-  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_orbit', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
@@ -25753,7 +25787,9 @@ scene.add(dirLight.target);
 //    「固定ステップの外で変わったもの」だけ。指の座標や軌跡は残さない。メモリーの中だけで、アプリを閉じると消える
 //  - 再生は、記録した刻み（simTick）に同じ命令を積み直す。ロックオンは画面に映った位置で決まるので、
 //    再生中の計算（replay.sim が true のあいだ）は、記録したときの画面の大きさ・向きで行う
-//  - 視点は2つ: PLAY（プレイ時のまま）・ORBIT（自機のまわりを指で回す）。ORBIT は描画のあいだだけカメラを差し替える
+//  - 視点は3つ: PLAY（プレイ時のまま）・DRAMA（自動のカット割り。01c-replay-director.js）・ORBIT（自機のまわりを指で回す）。
+//    PLAY 以外は、描画のあいだだけカメラを差し替える
+//  - 最後まで来たら、少し止めてから最初に戻る（リピート。既定は ON）
 //  - 固定ステップの外からゲームの状態を変える処理を足したら、replayNote か REPLAY_POLL / getReplaySettings にも足す（抜けはテスト項目153が見つける）
 // 主な定義: replay, fxCamMatrix, beginReplayRecord, dropReplayRecord, finishReplayRecord, replayNote, replayBeforeStep, replayAfterStep, startReplay, exitReplay
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -25762,6 +25798,8 @@ scene.add(dirLight.target);
 
 const REPLAY_MAX_TICKS = 60 * 60 * 15;     // 記録する長さの上限（15分）。過ぎた分は残さない
 const REPLAY_MIN_TICKS = 60 * 2;           // これより短い試合は残さない
+const REPLAY_REPEAT_WAIT = 1.2;            // リピート: 最後の場面で止めておく秒
+const REPLAY_VIEWS = ['PLAY', 'DRAMA', 'ORBIT'];
 const REPLAY_SPEEDS = [0.25, 0.5, 1, 2, 4];
 const REPLAY_ORBIT_DIST = [6, 45];         // ORBIT の距離の範囲（m）
 const REPLAY_ORBIT_PITCH = [-1.35, 0.3];   // 視線の上下の範囲（rad。下向きが負）
@@ -25771,6 +25809,7 @@ const replay = {
   sim: false,                              // 固定ステップの中
   on: false, rec: null, pos: 0, ended: false, paused: false, speed: 1, saved: null,
   vp: null,                                // 再生中の計算に使う画面 [幅, 高さ, 利き手]
+  repeat: true, endWait: 0, mini: false,
   view: 'PLAY', orbit: { yaw: 0, pitch: -0.3, dist: 17 }, cam: null, touches: new Map(), hud: ''
 };
 replaySimSize = () => (replay.on && replay.sim ? { w: replay.vp[0], h: replay.vp[1] } : null);
@@ -25823,7 +25862,7 @@ function beginReplayRecord(config) {
   replay.cur = null;
   if (netMatch.active) { replay.last = null; syncReplayButtons(); }      // 対人VS はまだ記録できない（前の試合を「直前」として出さない）
   if (replay.on || (config.mode === 'DUEL' && !config.vsLen) || netMatch.active || controlTest.active) return;
-  replay.cur = { config, sig: getReplayParamSig(), ev: [], seen: {}, end: 0 };
+  replay.cur = { config, sig: getReplayParamSig(), ev: [], marks: [], seen: {}, end: 0 };
 }
 // 途中でやり直した・敵を出し入れしたなど、始めからたどれなくなった試合は残さない
 function dropReplayRecord() {
@@ -25891,6 +25930,12 @@ function enterReplayViewport() {
   camera.aspect = w / h;
   applyCameraReticleViewOffset(w, h);
 }
+// リピート（フレームの始めに呼ぶ）
+function updateReplayRepeat(frameDt) {
+  if (!replay.on || !replay.ended || !replay.repeat) { replay.endWait = 0; return; }
+  replay.endWait += frameDt;
+  if (replay.endWait >= REPLAY_REPEAT_WAIT) playReplayFromStart(replay.rec);
+}
 // このフレームで進める時間の倍率。最後まで来たら止める
 function getReplayRate() {
   if (!replay.on) return 1;
@@ -25913,7 +25958,7 @@ function startReplay() {
     vs: vsMatch.resultOpen ? cloneReplayData(vsMatch) : null
   };
   tuningDrawer.classList.remove('open');
-  replay.view = 'PLAY'; replay.speed = 1;
+  replay.view = 'PLAY'; replay.speed = 1; replay.repeat = true; replay.mini = false; replay.hud = '';
   Object.assign(replay.orbit, { yaw: mech.yaw + 0.6, pitch: -0.3, dist: 17 });
   playReplayFromStart(R);
   document.body.classList.add('replay');
@@ -25931,7 +25976,8 @@ function playReplayFromStart(R) {
   enemyAttackEnabled = C.attack;
   if (C.loadout) testLoadout = { own: { ...equippedArms }, rival: cloneReplayData(C.rival), rivalCarry: cloneReplayData(C.rivalCarry) };
   setPlayerArms(C.arms, cloneReplayData(C.carry));
-  Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, vp: first('V') });
+  Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, endWait: 0, vp: first('V') });
+  resetReplayDirector();
   lastHandedSide = replay.vp[2];
   replay.sim = true;                       // 記録したときの画面の大きさで始める
   try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
@@ -25941,7 +25987,8 @@ function exitReplay() {
   if (!replay.on) return;
   const S = replay.saved, kills = gameModeState.kills;
   replay.on = replay.ended = replay.paused = false; replay.rec = null; replay.vp = null; replay.cam = null; replay.touches.clear();
-  document.body.classList.remove('replay', 'replay-orbit');
+  document.body.classList.remove('replay', 'replay-orbit', 'replay-mini');
+  director.on = false; director.view = null;
   applyReplaySettings(S.settings);
   lastHandedSide = S.hand;
   openMainMenu();                          // 武装もここで元に戻る
@@ -25963,10 +26010,12 @@ function isReplayRotated() {
   const { w, h } = getViewportSize(), [rw, rh] = replay.vp;
   return (w > h * 1.08) !== (rw > rh * 1.08);
 }
-function isReplayOrbit() { return replay.on && (replay.view === 'ORBIT' || isReplayRotated()); }
+function getReplayView() { return replay.view === 'PLAY' && isReplayRotated() ? 'ORBIT' : replay.view; }
+function isReplayOrbit() { return replay.on && getReplayView() !== 'PLAY'; }      // プレイ時ではないカメラで映しているか
 const _rpPos = new THREE.Vector3(), _rpTarget = new THREE.Vector3();
 function getReplayOrbitView() {
   if (!isReplayOrbit()) return null;
+  if (getReplayView() === 'DRAMA' && getReplayDirectorView()) return getReplayDirectorView();
   const O = replay.orbit, c = Math.cos(O.pitch);
   _rpTarget.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
   _rpPos.set(_rpTarget.x + Math.sin(O.yaw) * c * O.dist, _rpTarget.y - Math.sin(O.pitch) * O.dist, _rpTarget.z + Math.cos(O.yaw) * c * O.dist);
@@ -25980,11 +26029,13 @@ function applyReplayCameraBeforeRender() {
   camera.aspect = w / h;
   if (v) {
     camera.position.copy(v.pos); camera.lookAt(v.target);
-    camera.fov = computeOrientationAdjustedFov(w / h);
+    if (v.roll !== undefined) { camera.rotateY(v.yaw); camera.rotateX(v.pitch); camera.rotateZ(v.roll); }
+    camera.fov = v.fov || computeOrientationAdjustedFov(w / h);
     camera.clearViewOffset();
   } else applyCameraReticleViewOffset(w, h);
 }
 function restoreReplayCameraAfterRender() {
+  syncReplayTags();
   const S = replay.cam;
   if (!S || !replay.on) return;
   camera.position.copy(S.pos); camera.quaternion.copy(S.quat); camera.fov = S.fov;
@@ -26000,17 +26051,22 @@ function syncReplayButtons() {
 }
 function syncReplayHud() {
   if (!replay.on) return;
-  const orbit = isReplayOrbit(), stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
+  const view = getReplayView(), orbit = view !== 'PLAY', label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
   document.body.classList.toggle('replay-orbit', orbit);
+  document.body.classList.toggle('replay-mini', replay.mini);
   replayEl('replayFill').style.width = `${(now / end * 100).toFixed(2)}%`;
-  const key = [formatReplayTime(now), stopped, replay.ended, replay.speed, orbit, BM_LANG].join();
+  const key = [formatReplayTime(now), stopped, replay.ended, replay.speed, view, label, replay.repeat, BM_LANG].join();
   if (key === replay.hud) return;          // 変わったときだけ書き換える
   replay.hud = key;
   replayEl('replayTime').textContent = `${formatReplayTime(now)} / ${formatReplayTime(end)}`;
   replayEl('replayPlayBtn').textContent = stopped ? '▶' : '❚❚';
   replayEl('replayPlayBtn').setAttribute('aria-label', stopped ? tx('replay.play') : tx('replay.pause'));
   replayEl('replaySpeedBtn').textContent = `${replay.speed}x`;
-  replayEl('replayViewBtn').textContent = orbit ? tx('replay.view_orbit') : tx('replay.view_play');
+  replayEl('replayViewBtn').textContent = tx(`replay.view_${view.toLowerCase()}`);
+  replayEl('replayRepeatBtn').classList.toggle('off', !replay.repeat);
+  replayEl('replayRepeatBtn').setAttribute('aria-pressed', String(replay.repeat));
+  replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
+  replayEl('replayFocus').textContent = label;
 }
 (function wireReplay() {
   const press = (id, fn) => { const b = replayEl(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.unlock(); MechAudio.playUiClick(); fn(); syncReplayHud(); }); };
@@ -26020,12 +26076,15 @@ function syncReplayHud() {
   press('replayRestartBtn', () => playReplayFromStart(replay.rec));
   press('replayPlayBtn', () => { if (replay.ended) playReplayFromStart(replay.rec); else replay.paused = !replay.paused; });
   press('replaySpeedBtn', () => { replay.speed = REPLAY_SPEEDS[(REPLAY_SPEEDS.indexOf(replay.speed) + 1) % REPLAY_SPEEDS.length]; });
+  press('replayRepeatBtn', () => { replay.repeat = !replay.repeat; });
+  press('replayMiniBtn', () => { replay.mini = true; });
+  press('replayOpenBtn', () => { replay.mini = false; });
   press('replayViewBtn', () => {
-    if (isReplayRotated()) { showActionFeedback(tx('replay.rotate'), bmCss('amber-400'), 3); return; }
-    replay.view = replay.view === 'PLAY' ? 'ORBIT' : 'PLAY';
+    replay.view = REPLAY_VIEWS[(REPLAY_VIEWS.indexOf(getReplayView()) + 1) % REPLAY_VIEWS.length];
+    if (replay.view === 'PLAY' && isReplayRotated()) { replay.view = 'DRAMA'; showActionFeedback(tx('replay.rotate'), bmCss('amber-400'), 3); }
   });
   press('replayExitBtn', exitReplay);
-  // 1本指で回す、2本指で寄る・引く。プレイ時の視点のときは、動かし始めたら自由な視点に替える
+  // 1本指で回す、2本指で寄る・引く。ほかの視点のときは、動かし始めたら自由な視点に替える
   const T = replay.touches, spread = () => { const [a, b] = [...T.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
   threeCanvas.addEventListener('pointerdown', (e) => { if (replay.on && T.size < 2) T.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 }); });
   window.addEventListener('pointermove', (e) => {
@@ -26033,9 +26092,9 @@ function syncReplayHud() {
     if (!p) return;
     const O = replay.orbit, dx = e.clientX - p.x, dy = e.clientY - p.y, before = T.size === 2 ? spread() : 0;
     p.x = e.clientX; p.y = e.clientY; p.moved += Math.hypot(dx, dy);
-    if (!isReplayOrbit()) {
+    if (getReplayView() !== 'ORBIT') {
       if (p.moved < 12) return;
-      const f = new THREE.Vector3(); camera.getWorldDirection(f);      // 今の見え方の向きから回し始める
+      const f = new THREE.Vector3(), V = getReplayDirectorView(); if (V) f.copy(V.target).sub(V.pos).normalize(); else camera.getWorldDirection(f);      // 今の見え方の向きから回し始める
       O.yaw = Math.atan2(-f.x, -f.z); O.pitch = Math.asin(THREE.MathUtils.clamp(f.y, -1, 1));
       replay.view = 'ORBIT';
     }
@@ -26044,6 +26103,209 @@ function syncReplayHud() {
   });
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, (e) => T.delete(e.pointerId));
 })();
+
+// ============================================================================
+// 01c-replay-director.js
+// リプレイの視点「ドラマチック」: ロボットアニメの戦闘カットのように、メサイア（自機・ライバル機）を順に追って自動でカットを替える
+//  - WIDE : 追っている機体の後ろの上空から、そのロックオン対象までを見渡す俯瞰。手前の機体は大きく、相手は遠くても枠と名前で分かる。
+//           位置関係を見せるカットで、接写のあとは必ずここへ戻る
+//  - LOW  : 機体の足元から、斜めに傾けて見上げる接写。少しずつ寄る
+//  - BACK : 機体の背中ごしに相手を見る、低い接写
+//  - 撃破は記録に残してあるので（replay.rec.marks）、少し前から撃った側へ、当たる直前に撃たれた側へ切り替え、爆発まで見せる
+//  - 2機を結ぶ線の同じ側にカメラを置き続け、画面の左右が入れ替わらないようにする
+//  - 見た目だけ。計算用のカメラ・乱数（simRandom）には触れない。カットの長さは実時間（速さを変えても、せわしなくならない）
+// 主な定義: REPLAY_CUT, director, noteReplayKill, resetReplayDirector, updateReplayDirector, getReplayDirectorView
+// ============================================================================
+'use strict';
+
+const REPLAY_CUT = {
+  OPEN: 4.5, WIDE: [3.0, 3.8], LOW: [1.7, 2.2], BACK: [1.9, 2.5],      // カットの長さ（秒）
+  KILL_LEAD: 1.6, KILL_SWITCH: 0.25, KILL_HOLD: 2.7,                   // 撃破の何秒前から撃った側を映すか／撃たれた側へ替えるのは何秒前か／撃破のあと映す秒（爆発は2秒後）
+  UNIT_KILL_HOLD: 1.0, UNIT_KILL_GAP: 6,                               // メサイア以外の撃破: 映す秒と、前の撃破のカットからあける秒
+  FOLLOW: 0.07, LOOK: 0.05,                                            // カメラと見る点が機体を追う遅れ（秒）
+  FOV_WIDE: [44, 72], FOV_NEAR: 58, ROLL: 0.2,                         // 画角（度。俯瞰は2機の開きに合わせる）と、接写の傾き（rad）
+  LOST: 0.15,                                                          // 俯瞰でどちらかがこの秒数はみ出したら（射出で飛んでくるときなど）、相手の側からの俯瞰へ切り返す
+  OCCLUDED: 0.5                                                        // この秒数隠れ続けたら、カットを替える
+};
+// 機体の番号: -1 は自機、0 以上は enemies の並び。a: 追っている機体、b: その相手
+const director = {
+  on: false, kind: '', a: -1, b: -1, t: 0, dur: 0, seq: 0, focus: 0, side: 1, az: 0, off: 0, el: 0, dist: 0, roll: 0, fov: 50, shake: 0, hidden: 0, lost: 0,
+  mark: null, markPos: 0, lastKill: -1e9, lastFoe: -1, pos: new THREE.Vector3(), look: new THREE.Vector3(), anchor: new THREE.Vector3(), view: null
+};
+const _rdA = new THREE.Vector3(), _rdB = new THREE.Vector3(), _rdP = new THREE.Vector3(), _rdL = new THREE.Vector3(), _rdT = new THREE.Vector3(), _rdL2 = new THREE.Vector3();
+
+// 撃破を残す（11-combat.js から）。victim・killer は敵の並びの要素。自機は null
+function noteReplayKill(victim, killer) {
+  const R = replay.cur;
+  if (R && !R.end) R.marks.push([simTick, victim ? enemies.indexOf(victim) : -1, killer ? enemies.indexOf(killer) : victim ? -1 : null]);
+}
+const getDirectorUnit = (i) => (i < 0 ? mech : enemies[i] || mech);
+const isDirectorMessiah = (i) => i < 0 || Boolean(enemies[i] && enemies[i].mech);
+function getDirectorCore(i, out) { const u = getDirectorUnit(i); return out.set(u.pos.x, u.pos.y + (i < 0 ? MESSIAH_CORE_Y : getUnitCoreY(u)), u.pos.z); }
+// その機体のロックオン対象。自機がロックオンしていなければ、直前の相手 → いちばん近い敵
+function getDirectorTarget(i) {
+  if (i >= 0) return -1;
+  const k = enemies.indexOf(lockSystem.lockedTarget), D = director;
+  if (k >= 0) return (D.lastFoe = k);
+  if (enemies[D.lastFoe] && enemies[D.lastFoe].alive) return D.lastFoe;
+  let best = -1, dist = Infinity;
+  enemies.forEach((e, j) => { const d = e.alive ? e.pos.distanceTo(mech.pos) : Infinity; if (d < dist) { dist = d; best = j; } });
+  return best < 0 ? null : (D.lastFoe = best);
+}
+
+function resetReplayDirector() {
+  Object.assign(director, { on: false, kind: '', t: 0, dur: 0, seq: 0, focus: 0, side: fxRandom() < 0.5 ? -1 : 1, mark: null, markPos: 0, lastKill: -1e9, lastFoe: -1, shake: 0, view: null });
+}
+// ---------------------------------------------------------------- 次のカットを決める
+const pickCutSec = (r) => r[0] + (r[1] - r[0]) * fxRandom();
+function cutReplayTo(kind, a, b, dur) {
+  const D = director;
+  Object.assign(D, { on: true, kind, a, b: b === null || b === undefined || b === a ? -2 : b, t: 0, dur, hidden: 0, lost: 0 });
+  D.roll = kind === 'WIDE' ? 0 : REPLAY_CUT.ROLL * (0.6 + 0.4 * fxRandom()) * D.side;
+  placeDirectorCut();
+}
+function nextReplayCut() {
+  const D = director;
+  if (!D.kind) { cutReplayTo('WIDE', -1, getDirectorTarget(-1), REPLAY_CUT.OPEN); return; }
+  const players = [-1]; enemies.forEach((e, i) => { if (e.mech) players.push(i); });
+  // 1機につき: 俯瞰 → その機体の接写 → 相手の接写。終わったら次の機体へ
+  const alive = (i) => i !== null && !(i < 0 ? mech.isDestroyed : !enemies[i] || !enemies[i].alive), step = D.seq % 3;
+  let a = players[D.focus % players.length];
+  if (!alive(a)) a = players.find(alive) ?? a;      // 再出撃を待っている機体は追わない
+  let b = getDirectorTarget(a);
+  if (!alive(b)) b = null;
+  D.seq++;
+  if (step === 2) D.focus++;
+  if (step === 0 || !alive(a)) { cutReplayTo('WIDE', a, b, pickCutSec(REPLAY_CUT.WIDE)); return; }
+  const [s, o] = step === 1 || !alive(b) ? [a, b] : [b, a], kind = fxRandom() < (step === 1 ? 0.45 : 0.25) && alive(o) ? 'BACK' : 'LOW';
+  cutReplayTo(kind, s, o, pickCutSec(REPLAY_CUT[kind]));
+}
+// 撃破の前後。返り値: このフレームで切り替えたか
+function directReplayKill() {
+  const D = director, C = REPLAY_CUT, marks = replay.rec.marks, at = (m) => (m[0] - simTick) / 60;
+  if (D.mark) {
+    const left = at(D.mark), [, victim, killer] = D.mark, big = isDirectorMessiah(victim);
+    if (D.step === 0 && left <= C.KILL_SWITCH) { D.step = 1; if (big) cutReplayTo('LOW', victim, killer, Infinity); else cutReplayTo('WIDE', killer === null ? -1 : killer, victim, Infinity); return true; }
+    if (D.step === 1 && left <= 0) { D.step = 2; D.shake = 1; }
+    if (D.step === 2 && big && left <= -WRECK_EXPLODE_DELAY) { D.step = 3; D.shake = 1.6; }
+    if (left > -(big ? C.KILL_HOLD : C.UNIT_KILL_HOLD)) return false;
+    D.mark = null; D.lastKill = simTick / 60; D.dur = 0; D.seq = 0;      // 俯瞰に戻って、状況を見せる
+  }
+  while (D.markPos < marks.length && at(marks[D.markPos]) < C.KILL_SWITCH) D.markPos++;
+  // 近い撃破が続くときは、メサイアの撃破を優先する
+  const soon = marks.slice(D.markPos, D.markPos + 6).filter((m) => at(m) <= C.KILL_LEAD), m = soon.find((q) => isDirectorMessiah(q[1])) || soon[0];
+  if (!m || (!isDirectorMessiah(m[1]) && simTick / 60 - D.lastKill < C.UNIT_KILL_GAP)) return false;
+  D.mark = m; D.step = 0; D.markPos = marks.indexOf(m) + 1;
+  const killer = m[2];
+  cutReplayTo(killer === null ? 'WIDE' : 'BACK', killer === null ? m[1] : killer, killer === null ? null : m[1], Infinity);
+  return true;
+}
+
+// ---------------------------------------------------------------- カメラを置く
+const isDirectorBlocked = (p, q) => { const t = segmentFirstTerrainHitT(p.x, p.y, p.z, q.x, q.y, q.z); return t !== null && t < 0.93; };
+// いまのカットの位置と見る点。az: 見る点から見たカメラの方角、u: カットの進み具合（0〜1）
+function solveDirectorCamera(az, el, u, pos, look) {
+  const D = director, A = getDirectorCore(D.a, _rdA), B = D.b === -2 ? null : getDirectorCore(D.b, _rdB);
+  const { w, h } = getViewportSize(), aspect = w / h;
+  if (D.kind === 'WIDE') {      // el: 高さの倍率（建物に隠れるときは上へ）
+    const span = B ? Math.min(160, Math.hypot(B.x - A.x, B.z - A.z)) : 0, d = 13 + span * 0.05, a = az - D.side * (aspect < 1 ? 0.12 : 0.25) * u;
+    pos.set(A.x + Math.sin(a) * d, A.y + (8 + span * 0.05) * el, A.z + Math.cos(a) * d);
+    // 2機への向きの真ん中を見る。開きが大きいほど広い画角にする
+    _rdT.copy(A).sub(pos).normalize(); look.copy(_rdT);
+    if (B) { _rdL2.copy(B).sub(pos).normalize(); look.add(_rdL2); }
+    look.normalize();
+    const gap = B ? _rdT.angleTo(_rdL2) : 0;
+    D.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(gap) + 24, ...REPLAY_CUT.FOV_WIDE);
+    look.multiplyScalar(d + 4).add(pos);
+  } else {
+    const back = D.kind === 'BACK', d = (back ? 9 : aspect < 1 ? 8.4 : 7.2) - 1.6 * u, foot = getDirectorUnit(D.a).pos.y, a = az + D.side * 0.12 * u;
+    pos.set(A.x + Math.sin(a) * d, foot + (back ? 1.3 : 0.45), A.z + Math.cos(a) * d);
+    look.set(A.x, A.y + (back ? 0.9 : 0.75), A.z);
+    if (back && B) {      // 相手の方へ寄せて、両方を入れる。横へは、手前の機体が画面から出ない分だけ
+      _rdT.copy(B).sub(A);
+      const n = _rdT.length(), side = Math.abs(Math.sin(a - Math.atan2(_rdT.x, _rdT.z))), room = 0.28 * d * Math.tan(THREE.MathUtils.degToRad(REPLAY_CUT.FOV_NEAR / 2)) * aspect;
+      if (n > 0.1) look.addScaledVector(_rdT, Math.min(6, n * 0.5, room / Math.max(0.1, side)) / n);
+    }
+  }
+  pos.y = Math.max(pos.y, getVisibleGroundHeightAt(pos.x, pos.z) + 0.4);
+}
+// カットの始め: 線の同じ側で、機体が隠れない角度を選ぶ
+function placeDirectorCut() {
+  const D = director, A = getDirectorCore(D.a, _rdA), B = D.b === -2 ? null : getDirectorCore(D.b, _rdB), { w, h } = getViewportSize();
+  const line = B && Math.hypot(B.x - A.x, B.z - A.z) > 0.5 ? Math.atan2(B.x - A.x, B.z - A.z) : getDirectorUnit(D.a).yaw + Math.PI || 0;      // 相手のいる方角
+  // 俯瞰は、2機を縦に並べる（縦画面はほぼ真後ろ、横画面は少し横から）
+  const az = D.kind === 'WIDE' ? (w > h ? [2.5, 2.75, 2.2] : [2.88, 2.96, 2.78]) : D.kind === 'BACK' ? [2.75, 2.9, 2.5] : [0.62, 0.95, 0.4, 1.3];
+  const els = D.kind === 'WIDE' ? [1, 1.7, 2.6] : [0];
+  let best = null;
+  search: for (const el of els) for (const side of [D.side, -D.side]) for (const z of az) {
+    const a = line + z * side;
+    D.az = a; D.el = el;
+    solveDirectorCamera(a, el, 0, _rdP, _rdL);
+    const p = _rdP.clone(), l = _rdL.clone(), bad = (isDirectorBlocked(p, getDirectorCore(D.a, _rdA)) ? 2 : 0) + (B && D.kind !== 'LOW' && isDirectorBlocked(p, getDirectorCore(D.b, _rdB)) ? 1 : 0);
+    if (!best || bad < best.bad) best = { bad, a, el, side, p, l };
+    if (!bad) break search;
+  }
+  D.az = best.a; D.off = wrapAngle(best.a - line); D.el = best.el; D.roll *= best.side * D.side; D.side = best.side;
+  D.pos.copy(best.p); D.look.copy(best.l); getDirectorCore(D.a, D.anchor);
+}
+
+// フレームごと（描画の前）。viewDt: 再生の速さを掛けた秒、frameDt: 実時間の秒。止めているあいだは、カットも止まる
+function updateReplayDirector(viewDt, frameDt) {
+  const D = director;
+  if (!replay.on || getReplayView() !== 'DRAMA') { D.on = false; D.view = null; return; }
+  const dt = viewDt > 0 ? frameDt : 0;
+  D.t += dt;
+  if (!D.on) { D.mark = null; D.markPos = 0; D.dur = 0; }      // ほかの視点から替えたとき
+  if (!directReplayKill() && !D.mark && (!D.on || D.t >= D.dur)) nextReplayCut();
+  const near = D.kind !== 'WIDE', u = fSmooth(Math.min(1, D.t / (Number.isFinite(D.dur) ? D.dur : 3)));
+  if (!near && D.b !== -2) {      // 俯瞰: 2機の並びが変わったら、カメラも回り込んで両方を収め続ける
+    const A = getDirectorCore(D.a, _rdA), B = getDirectorCore(D.b, _rdB);
+    if (Math.hypot(B.x - A.x, B.z - A.z) > 3) D.az += THREE.MathUtils.clamp(wrapAngle(Math.atan2(B.x - A.x, B.z - A.z) + D.off - D.az) * (1 - Math.exp(-9 * viewDt)), -5 * viewDt, 5 * viewDt);
+  }
+  solveDirectorCamera(D.az, D.el, u, _rdP, _rdL);
+  if (near) {      // 機体の動きに少しだけ遅れて付いていく。遅れすぎて画面から出ないように
+    const kp = 1 - Math.exp(-viewDt / REPLAY_CUT.FOLLOW), kl = 1 - Math.exp(-viewDt / REPLAY_CUT.LOOK);
+    if (D.pos.distanceTo(_rdP) > 12) { D.pos.copy(_rdP); D.look.copy(_rdL); }
+    D.pos.lerp(_rdP, kp); D.look.lerp(_rdL, kl);
+    _rdL.copy(D.pos).sub(_rdP); if (_rdL.length() > 2.5) D.pos.copy(_rdP).add(_rdL.setLength(2.5));
+  } else if (D.pos.distanceTo(_rdP) > 25) { D.pos.copy(_rdP); D.look.copy(_rdL); }
+  else { const k = 1 - Math.exp(-viewDt / 0.1); D.pos.lerp(_rdP, k); D.look.lerp(_rdL, k); }
+  D.pos.y = Math.max(D.pos.y, getVisibleGroundHeightAt(D.pos.x, D.pos.z) + 0.4);
+  D.hidden = isDirectorBlocked(D.pos, getDirectorCore(D.a, _rdA)) ? D.hidden + dt : 0;
+  if (D.hidden > REPLAY_CUT.OCCLUDED) { D.hidden = 0; if (D.mark) placeDirectorCut(); else D.dur = 0; }
+  if (!near && D.b !== -2 && !D.mark) {      // 画面に入っているか: 見る向きを基準にした左右の開きで調べる
+    const { w, h } = getViewportSize(), T = Math.tan(THREE.MathUtils.degToRad(D.fov / 2)) * w / h, yaw = Math.atan2(D.look.x - D.pos.x, D.look.z - D.pos.z);
+    const out = [getDirectorCore(D.a, _rdA), getDirectorCore(D.b, _rdB)].some((q) => Math.abs(wrapAngle(Math.atan2(q.x - D.pos.x, q.z - D.pos.z) - yaw)) > Math.atan(T));
+    D.lost = out ? D.lost + dt : 0;
+    if (D.lost > REPLAY_CUT.LOST && D.t > 0.5) { D.lost = 0; cutReplayTo('WIDE', D.b, D.a, Math.max(1.4, D.dur - D.t)); }
+  }
+  D.shake *= Math.exp(-viewDt * 5);
+  const s = 0.004 + 0.03 * D.shake, q = D.t * (near ? 1 : 0.5) + D.seq * 7;      // 手持ちの揺れ
+  D.view = {
+    pos: D.pos, target: D.look, halfHeight: 1.6, fov: D.kind === 'WIDE' ? D.fov : REPLAY_CUT.FOV_NEAR,
+    roll: D.roll * (D.kind === 'WIDE' ? 1 : 1 + 0.25 * u) + s * Math.sin(q * 5.3 + 20 * D.shake), yaw: s * Math.sin(q * 6.1), pitch: s * Math.sin(q * 7.7 + 1)
+  };
+}
+function getReplayDirectorView() { return director.view; }
+const getDirectorName = (i) => (i === -2 || !isDirectorMessiah(i) ? '' : i < 0 ? pilotDisplayName((getPilotProfile() || {}).pilot, 'pilot') : (enemies[i].profile || {}).pilot || '');
+// 俯瞰のカットで、2機の位置に枠と名前を出す（描画の直後、カメラを戻す前に呼ぶ）
+const replayTagEls = [document.getElementById('replayTagA'), document.getElementById('replayTagB')];
+function syncReplayTags() {
+  const D = director, on = replay.on && D.view && D.kind === 'WIDE', { w, h } = getViewportSize();
+  [D.a, D.b].forEach((i, k) => {
+    const el = replayTagEls[k], u = i === -2 ? null : getDirectorUnit(i), show = Boolean(on && u && (i < 0 ? !mech.isDestroyed : u.alive));
+    if (show) getDirectorCore(i, _rdL).project(camera);
+    el.classList.toggle('on', show && _rdL.z < 1 && Math.abs(_rdL.x) < 1 && Math.abs(_rdL.y) < 1);
+    if (!show) return;
+    el.style.transform = `translate(${((_rdL.x + 1) / 2 * w).toFixed(1)}px, ${((1 - _rdL.y) / 2 * h).toFixed(1)}px)`;
+    el.classList.toggle('foe', i >= 0);
+    const name = getDirectorName(i); if (el.dataset.name !== name) el.dataset.name = name;
+  });
+}
+// 接写で映している機体の名前。メサイア以外の敵の名前は画面に出さない
+function getReplayDirectorLabel() {
+  return director.view && director.kind !== 'WIDE' ? getDirectorName(director.a) : '';
+}
 
 // ============================================================================
 // 02a-arena-state.js
@@ -38765,6 +39027,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 
 // 敵の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function onEnemyHpDepleted(enemy) {
+  noteReplayKill(enemy, null);   // リプレイの見せ場（01c-replay-director.js）
   enemy.alive = false;
   if (netLog.on && enemy === netMatch.rival) netLogEv('K', 'O');
   // ライバル機は自機と同じ時間で再出撃する
@@ -38827,6 +39090,7 @@ function destroyPlayerMech() {
   // 撃破したのがメサイアなら、待機のあいだその機体を正面から映し、パイロットととどめの武器を出す（15c-respawn-view.js）
   const killer = (playerLastHit && simTime - playerLastHit.t <= KILLER_HIT_MEMORY) ? playerLastHit : null;
   playerLastHit = null;
+  noteReplayKill(null, killer && killer.entity);   // リプレイの見せ場（01c-replay-director.js）
   startRespawnView(killer ? killer.entity : null, killer ? killer.weapon : null);
   cancelRadialSwapSession();   // 武器換装メニューを開いていたら閉じる
   destroyFlashTimer = DESTROY_FLASH_DURATION;
@@ -54458,6 +54722,7 @@ function stepFrame(now) {
     updateSoundscape(frameDt);   // 鳴り続ける音と環境音（16k-mech-sounds.js）
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
+    updateReplayRepeat(frameDt);
     const rate = getReplayRate(), viewDt = frameDt * rate;   // リプレイの速さ（ふだんは 1。01b-replay.js）
     if (!replay.on) updateLocalInput(now);
     simAccumulator += snapFrameDtToSteps(frameDt) * rate;
@@ -54484,6 +54749,7 @@ function stepFrame(now) {
     updateHudBoot(viewDt);                  // 再出撃の射出中に HUD を立ち上げる（15h-hud-boot.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
+    updateReplayDirector(viewDt, frameDt);   // 視点「ドラマチック」（01c-replay-director.js）
     applyReplayCameraBeforeRender();         // リプレイの視点（01b-replay.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     noteRenderedCamera();
@@ -54554,6 +54820,7 @@ window.addEventListener('pagehide', () => {
 const GAME_PARTS = [
   'js/game/01-scene-setup.js',
   'js/game/01b-replay.js',
+  'js/game/01c-replay-director.js',
   'js/game/02a-arena-state.js',
   'js/game/02b-arena-obstacles.js',
   'js/game/02c-arena-voxel-city.js',

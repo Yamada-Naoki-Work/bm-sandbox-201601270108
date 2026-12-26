@@ -7136,8 +7136,23 @@ const L = r.lock;
       document.getElementById('replayExitBtn').click(); __step(3);
       out.back = gameModeState.screen === 'RESULT' && document.getElementById('resultOverlay').classList.contains('open') && sessionHighScores.length === scores && !document.body.classList.contains('replay');
       openMainMenu(); out.menu = !document.getElementById('menuReplayBtn').classList.contains('hidden');
+      // ドラマチック: カットを替えながら、計算は変わらない。俯瞰では2機とも画面に入る。最後まで来たら自動で最初へ戻る
+      startReplay(); const $ = (id) => document.getElementById(id); LOG.length = 0; $('replayViewBtn').click(); out.drama = replay.view; replay.speed = 2;
+      const kinds = new Set(), cut = cutReplayTo; let cuts = 0, wide = 0, both = 0, bad = 0; cutReplayTo = (...q) => { cut(...q); kinds.add(director.kind); cuts++; };
+      const draw = renderer.render; renderer.render = (s, c) => {
+        draw(s, c); if (!director.view || director.t < 0.3) return;
+        const seen = (i) => { const v = getDirectorCore(i, new THREE.Vector3()).project(camera); return v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; };
+        if (![camera.position.x, camera.quaternion.w, camera.fov].every(Number.isFinite)) bad++;
+        if (director.kind === 'WIDE' && director.b !== -2) { wide++; if (seen(director.a) && seen(director.b)) both++; } else if (!seen(director.a)) bad++;
+      };
+      for (let i = 0; i < 4000 && !replay.ended; i++) __step(1);
+      const q = LOG.slice(0, a.length); out.dramaBad = a.findIndex((v, i) => v !== q[i]); out.cuts = cuts; out.kinds = [...kinds].sort().join(); out.both = wide ? both / wide : 0; out.lost = bad;
+      $('replayMiniBtn').click(); __step(1); const vis = (id) => getComputedStyle($(id)).display !== 'none'; out.mini = !vis('replayBar') && vis('replayOpenBtn'); $('replayOpenBtn').click(); __step(1); out.open = vis('replayBar') && !vis('replayOpenBtn');
+      __step(30); out.wait = replay.ended; __step(60); out.loop = !replay.ended && simTick < 200 && replay.view === 'DRAMA';
+      const count = () => { let n = 0; scene.traverse(() => n++); return n; }, lap = () => { playReplayFromStart(replay.rec); __step(5); return count(); }; lap(); const n0 = lap(); for (let i = 0; i < 6; i++) lap(); out.leak = lap() - n0;
+      $('replayRepeatBtn').click(); replay.speed = 4; for (let i = 0; i < 4000 && !replay.ended; i++) __step(1); __step(120); out.once = replay.ended; renderer.render = draw; $('replayExitBtn').click(); __step(3);
       // 対AI戦も、スコア・決着まで同じになり、結果の画面へ戻る
-      vsLength = 120; startVsAi(); LOG.length = 0; __step(300); triggerTapAction(); __step(200); vsMatch.seats[0].score = 100; vsMatch.left = 0.5; const vs0 = () => JSON.stringify(vsMatch.seats);
+      vsLength = 120; startVsAi(); LOG.length = 0; __step(300); triggerTapAction(); __step(200); vsMatch.seats[0].score = 5000; vsMatch.left = 0.5; const vs0 = () => JSON.stringify(vsMatch.seats);
       for (let i = 0; i < 400 && !vsMatch.resultOpen; i++) __step(1);
       out.vsOpen = vsMatch.resultOpen; out.vsLast = Boolean(replay.last && replay.last.config.vsLen); const seats = vs0();
       document.getElementById('vsReplayBtn').click(); out.vsOn = replay.on && vsMatch.on && !vsMatch.resultOpen; __step(60); document.getElementById('replayExitBtn').click(); __step(3);
@@ -7148,6 +7163,8 @@ const L = r.lock;
     check('リプレイ: 撃破・再出撃・持ち替え・画面の回転があっても、全部の刻みで記録した試合と同じ', !r.err && r.bad === -1 && r.n > 1500 && r.kills > 0 && r.deaths > 0, r);
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
     check('リプレイ: 指の位置は残さない。結果の画面へ戻り、ハイスコアは増えない。やり直した試合は出さない', !r.err && r.btn && !r.ui && r.back && r.menu && r.reset && errors.length === 0, { r, errors });
+    check('リプレイ: ドラマチックは俯瞰と接写を織り交ぜ、機体を画面に収め、計算は変わらない', !r.err && r.drama === 'DRAMA' && r.dramaBad === -1 && r.cuts >= 8 && r.kinds === 'BACK,LOW,WIDE' && r.both > 0.9 && r.lost < 20, r);
+    check('リプレイ: 既定で最初に戻って繰り返す（切れば止まる）。操作は最小化して戻せる。繰り返しても物が増えない', !r.err && r.mini && r.open && r.wait && r.loop && r.once && Math.abs(r.leak) < 20, r);
     check('リプレイ: 対AI戦の結果の画面から再生し、終わると同じ結果の画面へ戻る', !r.err && r.vsOpen && r.vsLast && r.vsOn && r.vsBack, r);
     await ctx.close();
   }

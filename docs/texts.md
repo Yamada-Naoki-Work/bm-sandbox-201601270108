@@ -480,8 +480,11 @@
 | replay.play | 再生 | Play |
 | replay.pause | 一時停止 | Pause |
 | replay.exit | 終了 | Exit |
-| replay.view_play | 視点: プレイ時 | View: As played |
-| replay.view_orbit | 視点: 自由 | View: Free |
+| replay.view_play | プレイ時 | As played |
+| replay.view_drama | ドラマチック | Dramatic |
+| replay.view_orbit | 自由視点 | Free |
+| replay.repeat | リピート | Repeat |
+| replay.minimize | 操作を最小化 | Minimize controls |
 | replay.rotate | プレイ時の視点は、画面を記録と同じ向きにすると見られます | Rotate the screen to match the recording to use the as-played view |
 | replay.changed | 武器や機体の数値を変えたため、この試合は再生できません | Weapon or mech values were changed, so this match cannot be replayed |
 | hs.title | 🏆 120秒モード ハイスコア記録 | 🏆 120-Second Mode High Scores |

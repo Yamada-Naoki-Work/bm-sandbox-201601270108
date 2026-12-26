@@ -51,6 +51,7 @@ function stepFrame(now) {
     updateSoundscape(frameDt);   // 鳴り続ける音と環境音（16k-mech-sounds.js）
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
+    updateReplayRepeat(frameDt);
     const rate = getReplayRate(), viewDt = frameDt * rate;   // リプレイの速さ（ふだんは 1。01b-replay.js）
     if (!replay.on) updateLocalInput(now);
     simAccumulator += snapFrameDtToSteps(frameDt) * rate;
@@ -77,6 +78,7 @@ function stepFrame(now) {
     updateHudBoot(viewDt);                  // 再出撃の射出中に HUD を立ち上げる（15h-hud-boot.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
+    updateReplayDirector(viewDt, frameDt);   // 視点「ドラマチック」（01c-replay-director.js）
     applyReplayCameraBeforeRender();         // リプレイの視点（01b-replay.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     noteRenderedCamera();

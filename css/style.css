@@ -2670,12 +2670,35 @@ body.replay .replay-bar { display: flex; }
 .replay-track { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--c-slate-400), 0.3); overflow: hidden; }
 .replay-track i { display: block; height: 100%; width: 0; background: rgb(var(--c-sky-400)); }
 .replay-btns { display: flex; gap: 6px; }
-.replay-btns .hud-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 4px; font-size: 12px; white-space: nowrap; }
-#replayPlayBtn, #replaySpeedBtn { flex: 0 0 50px; }
+.replay-btns .hud-btn { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 6px 3px; font-size: 11px; white-space: nowrap; }
+#replayPlayBtn { flex: 0 0 42px; }
+#replaySpeedBtn { flex: 0 0 42px; }
+#replayViewBtn { flex: 0 0 80px; }
+#replayRepeatBtn.off { opacity: 0.45; border-color: rgba(var(--c-slate-400), 0.35); color: rgb(var(--c-slate-300)); }
+.replay-mini-btn { flex: none; width: 44px; height: 36px; margin: -6px -6px -4px 0; border: none; background: none; color: rgb(var(--c-slate-200)); font-size: 18px; cursor: pointer; }
+/* 最小化しているとき: 右下の小さなボタンだけ */
+.replay-open-btn {
+  display: none; position: fixed; z-index: 45; right: calc(env(safe-area-inset-right, 0px) + 8px); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); min-height: 44px; padding: 0 12px;
+  border-radius: 10px; border: 1px solid rgba(var(--c-sky-400), 0.4); background: rgba(var(--c-slate-900), 0.6); color: rgb(var(--c-sky-400)); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; opacity: 0.5; cursor: pointer;
+}
+body.replay.replay-mini .replay-bar { display: none; }
+body.replay.replay-mini .replay-open-btn { display: block; }
+.replay-focus {
+  display: none; position: fixed; z-index: 44; left: calc(env(safe-area-inset-left, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 124px); max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 15px; font-weight: 900; letter-spacing: 0.06em; color: rgb(var(--c-white)); text-shadow: 0 1px 3px rgb(var(--c-slate-950)); opacity: 0.8; pointer-events: none;
+}
+body.replay .replay-focus { display: block; }
+/* ドラマチックの俯瞰: 機体の位置の枠と名前（自機は空色、相手は橙） */
+.replay-tag-mark { display: none; position: fixed; z-index: 44; left: 0; top: 0; pointer-events: none; opacity: 0.8; --rt: var(--c-sky-400); }
+.replay-tag-mark.foe { --rt: var(--c-orange-400); }
+body.replay .replay-tag-mark.on { display: block; }
+.replay-tag-mark::before { content: ''; position: absolute; left: -9px; top: -9px; width: 16px; height: 16px; border: 1.5px solid rgb(var(--rt)); transform: rotate(45deg); }
+.replay-tag-mark::after { content: attr(data-name); position: absolute; left: 0; top: -30px; transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 800; color: rgb(var(--rt)); text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 1px 0 2px rgb(var(--c-slate-950)); }
+body.replay-mini .replay-focus { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 .menu-replay-btn { width: 100%; }
 .result-actions { flex-wrap: wrap; }
 #resultReplayBtn, #vsReplayBtn { flex: 1 0 100%; }
-@media (orientation: landscape) { body.replay .comms-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } }
+@media (orientation: landscape) { body.replay:not(.replay-mini) .comms-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } body.replay.replay-orbit .comms-hud { top: calc(env(safe-area-inset-top, 0px) + 52px); bottom: auto; } }
 .menu-replay-btn.hidden, .result-btn.hidden, #vsReplayBtn.hidden { display: none; }
 body.replay #centerSwapBtn, body.replay .hud-top-right, body.replay #hudBtnRow1, body.replay #hintBar, body.replay #pilotBadgeDock, body.replay #meleeCue { visibility: hidden !important; pointer-events: none; }
 body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orbit .hud-layer, body.replay-orbit .reticle-box, body.replay-orbit .mech-gauge, body.replay-orbit #respawnView, body.replay-orbit #killerInfo { visibility: hidden !important; }

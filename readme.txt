@@ -1,3 +1,9 @@
+Ver.1.02.00493.20261226_15-50-00
+- Replay:
+  - New view "Dramatic": automatic cuts that follow each Messiah in turn. High shots show the mech and its lock-on target together (with markers and names), mixed with tilted low-angle close-ups. Kills are anticipated: shooter first, then the victim until the explosion.
+  - The replay now repeats by default (Repeat button to turn it off).
+  - The controls can be minimized to a small button at the bottom right.
+
 Ver.1.02.00492.20261226_15-45-12
 - Trial: screen finishing pass (post effect) on all maps and viewers. The 3D picture is drawn to an off-screen image, bright areas are blurred at quarter size and added back (glow), and the corners are darkened slightly (vignette). The HUD is not affected. Cost: one more full-screen fill plus five quarter-size fills (6 more draw calls, no extra triangles); on WebGL2 the off-screen image keeps 4x anti-aliasing.
   - Settings drawer: test button "Glow: On / Off" (default On, not saved). New file js/game/02j-post-fx.js (wraps renderer.render for the game scene only).
