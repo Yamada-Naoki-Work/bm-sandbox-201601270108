@@ -118,10 +118,9 @@ function hitMeleeTarget(m, target, arm, wKey, dir) {
   showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);
 }
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
-// 近接攻撃を始める: ブースト消費・踏み込み・その腕の再装填。combo: 反対の腕からの連続技（11h-melee.js）
+// 近接攻撃を始める: 踏み込み・その腕の再装填（踏み込みはブーストゲージを使わない）。combo: 反対の腕からの連続技（11h-melee.js）
 function beginArmMelee(m, arm, target, combo = false) {
   const wKey = m.equippedArms[arm], w = WEAPONS[wKey];   // ブレードかパイルバンカー
-  consumeBoost(MECH_PARAMS.MELEE_COST, m);
   // 向きはこの瞬間に決まり、そのあとは相手を追わない（視点は追う）。ダメージは刃が届いたときに入る（11h-melee.js）
   startMeleeAttack(m, arm, wKey, target, undefined, combo);
   const armState = arm === 'LEFT' ? m.lock.left : m.lock.right;

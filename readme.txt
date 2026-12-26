@@ -1,3 +1,6 @@
+Ver.1.02.00500.20261226_16-31-57
+- The dash that comes with a melee attack no longer uses the boost gauge.
+
 Ver.1.02.00499.20261226_16-28-15
 - Replay "Dramatic" view: wide shots now show every mounted weapon of the focused Messiah and its lock-on target, plus the range circles of the weapons in use. Weapons not in use are dimmed.
 - New button on the replay bar: Weapons + range / Weapons only / No info. The choice is remembered.

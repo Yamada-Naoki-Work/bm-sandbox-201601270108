@@ -4995,6 +4995,14 @@ const L = r.lock;
       out.still = [3, 6, 9.5, 17, 24.5].map((d) => run(d, -1)); out.dodge = [0.08, 0.16, 0.24].map((t) => run(8, t)); out.far = [run(24, 0.2), run(27, -1)]; out.late = run(8, 0.37);
       out.mash = run(8, -1, { mash: true }); out.cancel = run(8, -1, { cancel: true });
       mech.equippedArms.LEFT = 'PB'; out.pile = [run(7, -1, { pile: true }), run(7, 0.14, { pile: true })];
+      // 踏み込みはブーストゲージを使わない（自機・ライバル機・両腕が近接武器の連続技）
+      out.gauge = [[mech, e, rm], [rm, playerAsTarget, mech]].map(([A, t, D]) => {
+        for (const m of [mech, rm]) { m.melee = null; m.commands.length = 0; m.state = 'IDLE'; m.vel.set(0, 0, 0); m.isGrounded = true; exitCoverState(m); }
+        const right = A.equippedArms.RIGHT; A.equippedArms.LEFT = A.equippedArms.RIGHT = 'BL'; A.pos.set(60, 0, 70); D.pos.set(60, 0, 62); A.yaw = 0; A.lock.lockedTarget = t; __step(60);
+        A.lock.left = createArmLockState(); A.lock.right = createArmLockState(); A.pos.set(60, 0, 70); D.pos.set(60, 0, 62); A.vel.set(0, 0, 0); A.boostGauge = 5; A.overheated = false;
+        beginArmMelee(A, 'LEFT', t); const on = Boolean(A.melee), g = [A.boostGauge]; __step(6); g.push(A.boostGauge); beginArmMelee(A, 'RIGHT', t, true); g.push(A.boostGauge);
+        const res = [on, g.every((v) => v >= 5 && v < 6), A.overheated]; A.melee = null; A.equippedArms.RIGHT = right; A.boostGauge = 100; return res.join();
+      });
       out.rivalHit = run(8, -1, { rival: true }); out.rivalMiss = run(8, 0.18, { rival: true });
       // 対人VS の参加側の相手機: 動きだけ出て、ダメージは入らない
       { rm.melee = null; const h = mech.hp; mirrorMeleeAttack(rm, 'LEFT'); __step(20); out.mirror = [Boolean(rm.melee)]; __step(60); out.mirror.push(rm.melee === null, mech.hp === h); }
@@ -5016,6 +5024,7 @@ const L = r.lock;
       const k = MECH_PARAMS.MELEE_WINDUP; MECH_PARAMS.MELEE_WINDUP = 0.8; out.slow = run(8, -1); MECH_PARAMS.MELEE_WINDUP = k;
       return out;
     });
+    check('近接攻撃: 踏み込みはブーストゲージを使わない（連続技・ライバル機も）', !r.err && r.gauge && r.gauge.every((q) => q === 'true,true,false'), r.gauge || r);
     check('近接: 動かない相手には刃が届いたときに当たる（タップの瞬間ではない）', r.still.every((q) => q.dmg > 0 && q.hit >= 22 && q.hit <= 30 && q.gap > 0.5), r.still);
     check('近接: タップのあとの横移動で避けられる。遅れると当たる', r.dodge.every((q) => q.dmg === 0) && r.late.dmg > 0, { d: r.dodge, l: r.late });
     check('近接: 25m 近くからでも届き、横移動で避けられ、25m より遠いと斬らない。空振りで滑りすぎない', r.far.every((q) => q.dmg === 0) && r.far[0].gap > -35, r.far);

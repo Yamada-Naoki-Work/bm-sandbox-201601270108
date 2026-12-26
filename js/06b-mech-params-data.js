@@ -11,7 +11,6 @@ const MECH_PARAMS = {
   TAP_BOOST_SPEED: 27.5,
   REBOOST_SPEED: 31.5,
   LOW_HOP_SPEED: 5,
-  MELEE_COST: 18,
   MELEE_DASH_MAX_SPEED: 80,
   MELEE_MISS_SPEED: 30,
   MELEE_STOP_DIST: 3,
@@ -130,7 +129,6 @@ const MECH_PARAM_GROUPS = [
     { key: 'LOW_HOP_SPEED', label: '地上での小ジャンプの上向きの速さ（m/秒）' }
   ] },
   { title: '近接攻撃（ブレード・パイルバンカーの踏み込み）', items: [
-    { key: 'MELEE_COST', label: 'ブースト消費' },
     { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' },
     { key: 'MELEE_MISS_SPEED', label: '空振りしたあとに残る速さの上限（m/秒。大きいほど遠くまで滑り抜ける）' },
     { key: 'MELEE_STOP_DIST', label: '踏み込みの間合い（刃が届く瞬間の、相手までの水平距離のめやす、m）' },

@@ -3937,7 +3937,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00499.20261226_16-28-15</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00500.20261226_16-31-57</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6698,7 +6698,6 @@ const MECH_PARAMS = {
   TAP_BOOST_SPEED: 27.5,
   REBOOST_SPEED: 31.5,
   LOW_HOP_SPEED: 5,
-  MELEE_COST: 18,
   MELEE_DASH_MAX_SPEED: 80,
   MELEE_MISS_SPEED: 30,
   MELEE_STOP_DIST: 3,
@@ -6817,7 +6816,6 @@ const MECH_PARAM_GROUPS = [
     { key: 'LOW_HOP_SPEED', label: '地上での小ジャンプの上向きの速さ（m/秒）' }
   ] },
   { title: '近接攻撃（ブレード・パイルバンカーの踏み込み）', items: [
-    { key: 'MELEE_COST', label: 'ブースト消費' },
     { key: 'MELEE_DASH_MAX_SPEED', label: '突進の速さの上限（m/秒）' },
     { key: 'MELEE_MISS_SPEED', label: '空振りしたあとに残る速さの上限（m/秒。大きいほど遠くまで滑り抜ける）' },
     { key: 'MELEE_STOP_DIST', label: '踏み込みの間合い（刃が届く瞬間の、相手までの水平距離のめやす、m）' },
@@ -40244,10 +40242,9 @@ function hitMeleeTarget(m, target, arm, wKey, dir) {
   showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);
 }
 // ---------------------------------------------------------------- TAP: 前ブースト／近接攻撃
-// 近接攻撃を始める: ブースト消費・踏み込み・その腕の再装填。combo: 反対の腕からの連続技（11h-melee.js）
+// 近接攻撃を始める: 踏み込み・その腕の再装填（踏み込みはブーストゲージを使わない）。combo: 反対の腕からの連続技（11h-melee.js）
 function beginArmMelee(m, arm, target, combo = false) {
   const wKey = m.equippedArms[arm], w = WEAPONS[wKey];   // ブレードかパイルバンカー
-  consumeBoost(MECH_PARAMS.MELEE_COST, m);
   // 向きはこの瞬間に決まり、そのあとは相手を追わない（視点は追う）。ダメージは刃が届いたときに入る（11h-melee.js）
   startMeleeAttack(m, arm, wKey, target, undefined, combo);
   const armState = arm === 'LEFT' ? m.lock.left : m.lock.right;
