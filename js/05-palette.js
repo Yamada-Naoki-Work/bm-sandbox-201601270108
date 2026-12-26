@@ -16,7 +16,6 @@ const BM_PALETTE = {
   'black': 0x000000,
   // 起動画面（js/22-intro.js）
   'intro-black': 0x050505,   // 起動時の注意・タイトル画面の背景
-  'notice-gold': 0xffcc88,   // 起動時の注意の見出し・タイトルロゴの金
   // slate
   'slate-100': 0xf1f5f9,
   'slate-200': 0xe2e8f0,

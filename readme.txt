@@ -1,3 +1,6 @@
+Ver.1.02.00488.20261226_15-27-55
+- Startup notice: the heading now reads "CAUTION" and uses the same yellow as the I.D.O.L.'s lines.
+
 Ver.1.02.00487.20261226_15-20-59
 - Replay: watch the match you just played (Test Mode, 120-second mode, VS AI). Open it from the result screen or "Replay last match" in the main menu.
   - Play / pause, speed (0.25x to 4x), restart, and two views: as played, or free (drag to orbit, pinch to zoom).

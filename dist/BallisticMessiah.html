@@ -42,7 +42,6 @@
   --c-black: 0, 0, 0;         /* #000000 */
   /* 起動画面（js/22-intro.js） */
   --c-intro-black: 5, 5, 5;          /* #050505 */
-  --c-notice-gold: 255, 204, 136;    /* #ffcc88 */
   /* slate（グレー系・UIの地色と文字） */
   --c-slate-50:  248, 250, 252;   /* #f8fafc */
   --c-slate-100: 241, 245, 249;   /* #f1f5f9 */
@@ -2536,7 +2535,7 @@ body.mech-down .reticle-box { visibility: hidden; }
 .title-screen { transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
 .title-screen.shown { transition: opacity 0.6s ease, visibility 0s; }
 .boot-notice-inner { width: min(360px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-notice-gold)); }
+.boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-yellow-300)); }   /* アイドルのセリフ（.comms-hud.idol）と同じ色 */
 .boot-notice-body { font-size: 14px; font-weight: 700; line-height: 1.8; color: rgb(var(--c-slate-200)); }
 .title-logo {
   /* 企画書のタイトルロゴ（assets/ui/title-logo.webp、1400×303、背景は透明） */
@@ -2849,7 +2848,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
   <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
     <div class="boot-notice-inner">
-      <div class="boot-notice-title" id="bootNoticeTitle" data-i18n="intro.notice_title">注意</div>
+      <div class="boot-notice-title" id="bootNoticeTitle" data-i18n="intro.notice_title">CAUTION</div>
       <div class="boot-notice-body" data-i18n="intro.notice_body">このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。</div>
     </div>
   </div>
@@ -3886,7 +3885,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00487.20261226_15-20-59</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00488.20261226_15-27-55</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4436,7 +4435,7 @@ const BM_TEXTS = {
     'hudedit.w_active': '使用中',
     'hudedit.w_all': '全部',
     'intro.notice_body': 'このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。',
-    'intro.notice_title': '注意',
+    'intro.notice_title': 'CAUTION',
     'intro.tap_to_start': 'TAP TO START',
     'lesson.desc': '機体が撃てる場所の作り方を、動いて覚えます',
     'lesson.label': '射撃の練習（試作）',
@@ -5473,7 +5472,7 @@ const BM_TEXTS = {
     'hudedit.w_active': 'In use',
     'hudedit.w_all': 'All',
     'intro.notice_body': 'This app is a prototype under development. Please do not distribute it to anyone outside ILCA.',
-    'intro.notice_title': 'Notice',
+    'intro.notice_title': 'CAUTION',
     'intro.tap_to_start': 'TAP TO START',
     'lesson.desc': 'Learn by moving how to let your mech fire',
     'lesson.label': 'Firing lesson (prototype)',
@@ -6215,7 +6214,6 @@ const BM_PALETTE = {
   'black': 0x000000,
   // 起動画面（js/22-intro.js）
   'intro-black': 0x050505,   // 起動時の注意・タイトル画面の背景
-  'notice-gold': 0xffcc88,   // 起動時の注意の見出し・タイトルロゴの金
   // slate
   'slate-100': 0xf1f5f9,
   'slate-200': 0xe2e8f0,
