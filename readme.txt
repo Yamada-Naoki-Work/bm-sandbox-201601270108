@@ -1,3 +1,6 @@
+Ver.1.02.00523.20261226_18-34-41
+- Versus (local): up to 7 devices can now connect (host + 6). After the first player joins, the host gets "+ Invite one more", which shows the invite QR for the next seat. The ready screen lists everyone with emblem hide / remove buttons, and one player leaving no longer disconnects the others. Battles with 3 or more devices are not playable yet (the start button explains this); 2 devices play exactly as before.
+
 Ver.1.02.00522.20261226_18-23-41
 - Replay (and the upcoming live spectating) now starts in the Dramatic view, shows equipped weapons only, and keeps the controls minimized by default. The weapon display choice is stored under a new key, so every device starts from "weapons only".
 

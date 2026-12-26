@@ -733,6 +733,13 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 /* 読み取りの枠: 映像の中央の正方形（読み取りは中央 70% も細かく見るので、ここに入れると読みやすい） */
 .net-scan-guide { position: absolute; left: 50%; top: 50%; height: 80%; aspect-ratio: 1; transform: translate(-50%, -50%); border: 2px solid rgba(var(--c-sky-400), 0.8); border-radius: 8px; pointer-events: none; }
 .net-scan-hint { font-size: 11px; line-height: 1.5; text-align: center; color: rgb(var(--c-slate-400)); }
+.net-peer-list { display: flex; flex-direction: column; gap: 6px; }
+.net-peer-list:empty { display: none; }
+.net-peer-row { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgb(var(--c-slate-200)); }
+.net-peer-row b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.net-peer-row i { font-style: normal; font-size: 10px; color: rgb(var(--c-amber-400)); }
+.net-peer-em { flex: none; width: 28px; height: 28px; color: rgb(var(--c-sky-200)); }
+.net-peer-mini { flex: none; width: auto; min-height: 32px; padding: 4px 8px; font-size: 10px; }
 .net-ready-peer { font-size: 14px; font-weight: 800; text-align: center; color: rgb(var(--c-emerald-400)); margin: 4px 0; }
 .net-log-toggle { font-size: 13px; }
 .net-hs-question { font-size: 15px; font-weight: 800; text-align: center; color: rgb(var(--c-slate-200)); margin: 2px 0; }

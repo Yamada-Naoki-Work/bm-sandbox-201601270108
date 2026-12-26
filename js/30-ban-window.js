@@ -10,7 +10,7 @@
 // ============================================================================
 'use strict';
 
-const banWindow = { id: null, net: false };
+const banWindow = { id: null, net: false, slot: -1 };
 const banEl = (id) => document.getElementById(id);
 
 function banButtonHtml(id) {
@@ -25,8 +25,8 @@ function banListButtonHtml() {
   return n ? `<button type="button" class="menu-area-btn ban-list-btn" data-ban-list>${socialEsc(tx('ban.list_btn', { n }))}</button>` : '';
 }
 
-function openBanConfirm(id, name, net) {
-  banWindow.id = id; banWindow.net = net;
+function openBanConfirm(id, name, net, slot = -1) {
+  banWindow.id = id; banWindow.net = net; banWindow.slot = slot;      // slot: 対人VS で切る相手の席（00523。-1 は最初の相手）
   banEl('banWho').textContent = name;
   banEl('banDesc').textContent = net ? tx('ban.desc_net') : tx('ban.desc');
   banEl('banOverlay').classList.add('open');
@@ -45,12 +45,12 @@ function refreshCommunityAfterBan() {
   renderCommunityList();
 }
 function confirmBan() {
-  const { id, net } = banWindow;
+  const { id, net, slot } = banWindow;
   if (id && typeof deleteReplaysWith === 'function') deleteReplaysWith(id);      // その人との試合のリプレイも消す（js/game/01g-replay-library.js）
   closeBanConfirm();
   if (net) {
     if (socialSelf && id) { banSocialPlayer(socialSelf.store, id, socialToday()); saveSocialData(); }
-    closeBannedNetPeer(tx('ban.net_done'));
+    closeBannedNetPeer(tx('ban.net_done'), slot);
     return;
   }
   const M = communityMap;
@@ -70,7 +70,10 @@ function openBanList() { renderBanList(); banEl('banListOverlay').classList.add(
 // ---------------------------------------------------------------- 対人VS
 function isNetPeerBanned(hello) { return Boolean(socialSelf && hello && typeof hello.sid === 'string' && socialSelf.store.blocked.includes(hello.sid)); }
 // 切って、最初の画面に戻す。相手には、ふつうの切断にしか見えない
-function closeBannedNetPeer(text) {
+// 00523: ホストで、ほかにも参加者がいるときは、その人だけ切る
+function closeBannedNetPeer(text, slot = -1) {
+  if (BMNet.role === 'host' && slot < 0 && BMNet.primary) slot = BMNet.primary.slot;
+  if (BMNet.role === 'host' && slot > 0 && BMNet.peers.length > 1) { BMNet.closePeer(slot); netSetStatus(text); return; }
   BMNet.close();
   netShowPanel('choose');
   netSetStatus(text);

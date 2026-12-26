@@ -5,7 +5,7 @@
 //   ・接続情報の形式は tools/net-spike/sdp-pack.js と同じ（BM1|…）。受け渡しは QR だけ（カメラか「写真で読む」）
 //   ・データチャネル2本: ctrl（確実・順序あり。ロビー・操作コマンド・撃破など）/ state（欠落OK・順序なし。照準・スナップショット）
 //   ・試合中の同期（何をいつ送るか）はゲーム本体の js/game/15b-net-match.js。ここは「つなぐ・送る・受け取る」だけ
-// まずは 1VS1（ホスト1＋クライアント1）。最大6人への拡張はこのファイルの枠（slot）を増やす
+// 00523: 最大 7 台（ホスト＋参加 6）。ホストは参加者ごとに接続を持ち、参加者どうしはホストが中継する
 // 主な定義: BMNet（role / isConnected / sendCtrl / sendState / on）、openNetLobby、netPackSignal、netUnpackSignal
 // ============================================================================
 'use strict';
@@ -86,84 +86,123 @@ function netWaitIceGathering(pc, timeoutMs = 3000) {
   });
 }
 
-// ---------------------------------------------------------------- 接続（1本）と送受信
+// ---------------------------------------------------------------- 接続と送受信（00523 から最大 7 台: ホスト＋参加 6）
+// ホストは参加者ごとに 1 本ずつ接続を持つ（星形）。参加者どうしは直接つながず、ホストが中継する（15m-net-party.js）。
+// 席（slot）: ホスト＝0、参加者＝1〜6（招待の QR に入る番号）。参加側は、自分の席を招待の QR から知る（BMNet.mySlot）
+// 以前の 1 対 1 の書き方（BMNet.pc / ctrl / peerProfile / sendCtrl）は、そのまま「最初の相手」に対して使える
+const NET_MAX_GUESTS = 6;
+function netPeerOpen(p) { return Boolean(p && p.ctrl && p.ctrl.readyState === 'open'); }
 const BMNet = {
   role: null,          // 'host' / 'client' / null
-  pc: null,
-  ctrl: null,
-  state: null,
-  peerProfile: null,   // 相手のパイロット名など（hello で受け取る）
-  handlers: {},        // 'ctrl'（文字列 JSON を解いた値）/ 'ctrlBin'（ArrayBuffer）/ 'state'（ArrayBuffer）/ 'open' / 'lost'
-  lostTimer: 0,
+  mySlot: 0,           // この端末の席（ホストは 0）
+  peers: [],           // つながった（つなぎかけの）相手。ホストは参加者、参加側はホストの 1 本だけ
+  pending: null,       // ホスト: 招待の QR を出して、返事を待っている接続
+  roster: [],          // 参加側: ホストから届いた全員の顔ぶれ（[{ slot, pilot, mech, emblem, ... }]）
+  loneProfile: null,   // 接続が無いときに書かれた相手の情報（テスト・旧来の書き方の受け皿）
+  handlers: {},        // 'ctrl'（文字列 JSON を解いた値）/ 'ctrlBin'（ArrayBuffer）/ 'state'（ArrayBuffer）/ 'open' / 'lost'。2 つめの引数は相手の席
+  // 旧来の書き方: 最初の相手
+  get primary() { return this.peers[0] || null; },
+  get pc() { const p = this.primary; return p ? p.pc : null; },
+  get ctrl() { const p = this.primary; return p ? p.ctrl : null; },
+  get state() { const p = this.primary; return p ? p.state : null; },
+  get peerProfile() { const p = this.primary; return p ? p.profile : this.loneProfile; },
+  set peerProfile(v) { const p = this.primary; if (p) p.profile = v; else this.loneProfile = v; },
   on(name, fn) { (this.handlers[name] = this.handlers[name] || []).push(fn); },
-  emit(name, arg) {
+  emit(name, arg, slot) {
     for (const fn of this.handlers[name] || []) {
-      try { fn(arg); } catch (e) { if (window.__BM_PUSH_ERROR_LOG__) window.__BM_PUSH_ERROR_LOG__('net ' + name + ': ' + (e && e.stack || e)); }
+      try { fn(arg, slot); } catch (e) { if (window.__BM_PUSH_ERROR_LOG__) window.__BM_PUSH_ERROR_LOG__('net ' + name + ': ' + (e && e.stack || e)); }
     }
   },
-  isConnected() { return !!(this.ctrl && this.ctrl.readyState === 'open'); },
-  sendCtrl(data) { if (this.isConnected()) this.ctrl.send(typeof data === 'string' || data instanceof ArrayBuffer ? data : JSON.stringify(data)); },
+  openPeers() { return this.peers.filter(netPeerOpen); },
+  peerAt(slot) { return this.peers.find((p) => p.slot === slot) || null; },
+  guestCount() { return this.openPeers().length; },
+  isConnected() { return this.peers.some(netPeerOpen); },
+  // 全員へ（参加側はホストへ）。except の席には送らない（中継で、送ってきた本人へ返さないため）
+  sendCtrl(data, except = -1) { const s = typeof data === 'string' || data instanceof ArrayBuffer ? data : JSON.stringify(data); for (const p of this.openPeers()) if (p.slot !== except) p.ctrl.send(s); },
+  sendCtrlTo(slot, data) { const p = this.peerAt(slot); if (netPeerOpen(p)) p.ctrl.send(typeof data === 'string' || data instanceof ArrayBuffer ? data : JSON.stringify(data)); },
   // 欠落してよいデータ。送信待ちが溜まっていたら捨てる（古い位置を送っても意味がない）
-  sendState(buf) { if (this.state && this.state.readyState === 'open' && this.state.bufferedAmount < 32 * 1024) this.state.send(buf); },
+  sendState(buf, except = -1) { for (const p of this.peers) if (p.slot !== except) this.sendStateVia(p, buf); },
+  sendStateTo(slot, buf) { this.sendStateVia(this.peerAt(slot), buf); },
+  sendStateVia(p, buf) { if (p && p.state && p.state.readyState === 'open' && p.state.bufferedAmount < 32 * 1024) p.state.send(buf); },
 
-  create(role) {
-    this.close();
-    this.role = role;
+  // 1 本の接続を作る。negotiated + 固定 id なので、どちらの端末から作っても同じチャネルにつながる
+  makePeer(slot) {
     const pc = new RTCPeerConnection({ iceServers: [] });
-    // negotiated + 固定 id なので、どちらの端末から作っても同じチャネルにつながる
     const ctrl = pc.createDataChannel('ctrl', { negotiated: true, id: 0, ordered: true });
     const state = pc.createDataChannel('state', { negotiated: true, id: 1, ordered: false, maxRetransmits: 0 });
     ctrl.binaryType = 'arraybuffer';
     state.binaryType = 'arraybuffer';
+    const peer = { slot, pc, ctrl, state, profile: null, lostTimer: 0 };
     ctrl.onopen = () => {
+      if (this.pending === peer) { this.pending = null; this.peers.push(peer); this.peers.sort((a, b) => a.slot - b.slot); }
       const p = typeof getPilotProfile === 'function' ? getPilotProfile() : null;
-      ctrl.send(JSON.stringify({ t: 'hello', pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, color: encodeMechPaint(mechPaint.current), frame: typeof playerFrameStyle === 'string' ? playerFrameStyle : '', load: typeof testBattleOptions === 'object' ? testBattleOptions.own : null, sid: socialSelf ? socialSelf.store.meId : '' }));
-      this.emit('open');
+      ctrl.send(JSON.stringify({ t: 'hello', you: this.role === 'host' ? slot : undefined, pilot: p ? p.pilot : '', mech: p ? p.mech : '', emblem: p ? p.emblem : 0, color: encodeMechPaint(mechPaint.current), frame: typeof playerFrameStyle === 'string' ? playerFrameStyle : '', load: typeof testBattleOptions === 'object' ? testBattleOptions.own : null, sid: socialSelf ? socialSelf.store.meId : '' }));
+      this.emit('open', null, slot);
     };
     ctrl.onmessage = (ev) => {
       if (typeof ev.data === 'string') {
         let m = null;
         try { m = JSON.parse(ev.data); } catch (_) { return; }
-        if (m.t === 'hello' && isNetPeerBanned(m)) { closeBannedNetPeer(tx('ban.net_refused')); return; }   // 消した相手とはつながない
-        if (m.t === 'hello') { this.peerProfile = m; netRenderReady(); }
-        this.emit('ctrl', m);
+        if (m.t === 'hello' && isNetPeerBanned(m)) { closeBannedNetPeer(tx('ban.net_refused'), this.role === 'host' ? slot : -1); return; }   // 消した相手とはつながない
+        if (m.t === 'hello') { peer.profile = m; if (this.role === 'client' && Number.isInteger(m.you) && m.you > 0) this.mySlot = m.you; netSendRoster(); netRenderReady(); }
+        else if (m.t === 'roster' && this.role === 'client' && Array.isArray(m.list)) { this.roster = m.list.filter((q) => q && Number.isInteger(q.slot)); netRenderReady(); }
+        this.emit('ctrl', m, slot);
       } else {
-        this.emit('ctrlBin', ev.data);
+        this.emit('ctrlBin', ev.data, slot);
       }
     };
-    state.onmessage = (ev) => { if (typeof ev.data !== 'string') this.emit('state', ev.data); };
+    state.onmessage = (ev) => { if (typeof ev.data !== 'string') this.emit('state', ev.data, slot); };
     pc.addEventListener('connectionstatechange', () => {
       const s = pc.connectionState;
-      clearTimeout(this.lostTimer);
-      if (s === 'failed' || s === 'closed') this.lost(pc);
-      else if (s === 'disconnected') this.lostTimer = setTimeout(() => this.lost(pc), NET_LOST_GRACE_MS);
+      clearTimeout(peer.lostTimer);
+      if (s === 'failed' || s === 'closed') this.lost(peer);
+      else if (s === 'disconnected') peer.lostTimer = setTimeout(() => this.lost(peer), NET_LOST_GRACE_MS);
     });
-    Object.assign(this, { pc, ctrl, state, peerProfile: null });
+    return peer;
   },
-  lost(pc) {
-    if (pc !== this.pc) return;
+  create(role) {
     this.close();
-    this.emit('lost');
+    this.role = role;
+    this.mySlot = 0;
+    if (role === 'client') this.peers = [this.makePeer(0)];      // 参加側の相手はホストだけ
   },
+  // 相手が抜けた。参加側（ホストが抜けた）は全部たたむ。ホストは、その参加者だけ外す
+  lost(peer) {
+    if (peer === this.pending) { this.dropPeer(peer); this.pending = null; return; }
+    if (!this.peers.includes(peer)) return;
+    if (this.role === 'client') { this.close(); this.emit('lost', null, 0); return; }
+    this.dropPeer(peer);
+    this.peers = this.peers.filter((p) => p !== peer);
+    netSendRoster();
+    this.emit('lost', null, peer.slot);
+  },
+  dropPeer(peer) { clearTimeout(peer.lostTimer); try { peer.pc.close(); } catch (_) {} },
+  // ホスト: その参加者だけ切る（バンなど）
+  closePeer(slot) { const p = this.peerAt(slot); if (!p) return; this.dropPeer(p); this.peers = this.peers.filter((q) => q !== p); netSendRoster(); netRenderReady(); },
   close() {
-    clearTimeout(this.lostTimer);
-    if (this.pc) { try { this.pc.close(); } catch (_) {} }
-    this.pc = null; this.ctrl = null; this.state = null; this.role = null; this.peerProfile = null;
+    for (const p of this.peers) this.dropPeer(p);
+    if (this.pending) this.dropPeer(this.pending);
+    this.peers = []; this.pending = null; this.role = null; this.mySlot = 0; this.roster = []; this.loneProfile = null;
   },
-
-  // ホスト: 招待コード（QR の中身）を作る
+  // ホスト: 空いている席の招待コード（QR の中身）を作る。前の招待に返事がまだなら、それは捨てる
   async createInvite() {
-    this.create('host');
-    const pc = this.pc;
-    await pc.setLocalDescription(await pc.createOffer());
-    await netWaitIceGathering(pc);
-    return netPackSignal('offer', 1, pc.localDescription.sdp);
+    if (this.role !== 'host') this.create('host');
+    if (this.pending) { this.dropPeer(this.pending); this.pending = null; }
+    const used = new Set(this.peers.map((p) => p.slot));
+    let slot = 1;
+    while (used.has(slot)) slot++;
+    if (slot > NET_MAX_GUESTS) throw new Error(tx('net.err_full', { n: NET_MAX_GUESTS }));
+    const peer = this.pending = this.makePeer(slot);
+    await peer.pc.setLocalDescription(await peer.pc.createOffer());
+    await netWaitIceGathering(peer.pc);
+    return netPackSignal('offer', slot, peer.pc.localDescription.sdp);
   },
   // クライアント: 招待コードを読んで返事コードを作る
   async acceptInvite(text) {
     const sig = netUnpackSignal(text);
     if (sig.kind !== 'offer') throw new Error(tx('net.err_need_invite'));
     this.create('client');
+    this.mySlot = sig.slot > 0 ? sig.slot : 1;
     const pc = this.pc;
     await pc.setRemoteDescription({ type: 'offer', sdp: sig.sdp });
     await pc.setLocalDescription(await pc.createAnswer());
@@ -174,11 +213,30 @@ const BMNet = {
   async applyAnswer(text) {
     const sig = netUnpackSignal(text);
     if (sig.kind !== 'answer') throw new Error(tx('net.err_need_answer'));
-    if (!this.pc || this.pc.signalingState !== 'have-local-offer') throw new Error(tx('net.err_need_invite'));
-    await this.pc.setRemoteDescription({ type: 'answer', sdp: sig.sdp });
+    const peer = this.pending;
+    if (!peer || peer.pc.signalingState !== 'have-local-offer') throw new Error(tx('net.err_need_invite'));
+    if (sig.slot !== peer.slot) throw new Error(tx('net.err_old_answer'));      // 前に出した招待への返事
+    await peer.pc.setRemoteDescription({ type: 'answer', sdp: sig.sdp });
   }
 };
 window.BMNet = BMNet;
+
+// 全員の顔ぶれ（ホストが作って参加者へ配る。参加側は届いたものを使う）
+function netOwnRosterEntry(slot) {
+  const p = typeof getPilotProfile === 'function' ? getPilotProfile() : {};
+  return { slot, pilot: p.pilot || '', mech: p.mech || '', emblem: p.emblem || 0, color: encodeMechPaint(mechPaint.current), frame: typeof playerFrameStyle === 'string' ? playerFrameStyle : '', load: typeof testBattleOptions === 'object' ? testBattleOptions.own : null, sid: socialSelf ? socialSelf.store.meId : '' };
+}
+function netGetRoster() {
+  if (BMNet.role === 'client') return BMNet.roster.length ? BMNet.roster : (BMNet.peerProfile ? [{ ...BMNet.peerProfile, slot: 0 }, netOwnRosterEntry(BMNet.mySlot)] : []);
+  const list = [netOwnRosterEntry(0)];
+  for (const p of BMNet.openPeers()) if (p.profile) list.push({ ...p.profile, slot: p.slot, t: undefined, you: undefined });
+  return list;
+}
+function netSendRoster() {
+  if (BMNet.role !== 'host') return;
+  const list = netGetRoster();
+  BMNet.sendCtrl({ t: 'roster', list });
+}
 
 // ---------------------------------------------------------------- 対人VS ウィンドウ（ロビー）
 const netLobby = { scanStream: null, scanRaf: 0, scanTarget: null, inMatch: false };
@@ -265,6 +323,8 @@ function netShowHotspotInfo() {
 
 async function netStartHost() {
   netShowPanel('offer');
+  netEl('netOfferBackBtn').hidden = !BMNet.guestCount();      // 2 人目からの招待: 参加者の一覧へ戻れる
+  netEl('netOfferQr').innerHTML = ''; delete netEl('netOfferQr').dataset.code;      // 前の招待の QR を残さない
   netSetStatus(tx('net.creating'));
   try {
     const text = await BMNet.createInvite();
@@ -309,31 +369,76 @@ function netPeerEmblem(p) {
   if (p && isPeerEmblemHidden(p)) return 'hidden';
   return p && isValidEmblem(p.emblem) ? p.emblem : 0;
 }
-function toggleNetPeerEmblem() {
-  const p = BMNet.peerProfile;
+// 席の相手の情報（ホスト: その参加者の hello、参加側: ホストは hello、ほかの参加者はホストから届いた顔ぶれ）
+function netProfileAt(slot) {
+  if (BMNet.role === 'host') { const p = BMNet.peerAt(slot); return p ? p.profile : null; }
+  if (slot === 0) return BMNet.peerProfile;
+  return BMNet.roster.find((q) => q.slot === slot) || null;
+}
+function netPrimarySlot() { return BMNet.role === 'host' ? (BMNet.primary ? BMNet.primary.slot : -1) : 0; }
+function toggleNetPeerEmblem(slot = netPrimarySlot()) {
+  const p = slot === netPrimarySlot() ? BMNet.peerProfile : netProfileAt(slot);
   if (!p) return;
   const hide = !isPeerEmblemHidden(p);
   p.hideEmblem = hide;   // 相手のIDが分からないときも、この接続の間は隠す
   if (socialSelf && typeof p.sid === 'string' && SOCIAL_ID_RE.test(p.sid)) { setSocialEmblemHidden(socialSelf.store, p.sid, hide); saveSocialData(); }
   netRenderReady();
 }
+// 00523: 2 人目からの参加者の行（エンブレム・名前・エンブレムを隠す・消す）。最初の相手は従来の欄に出す
+function netRenderPeerRows(others) {
+  const box = netEl('netPeerList');
+  if (!box) return;
+  const host = BMNet.role === 'host';
+  box.replaceChildren(...others.map((q) => {
+    const row = document.createElement('div');
+    row.className = 'net-peer-row';
+    const em = document.createElement('span');
+    em.className = 'net-peer-em';
+    em.innerHTML = pilotEmblemSvg(netPeerEmblem(q));
+    const name = document.createElement('b');
+    name.textContent = pilotDisplayName(q.pilot || '', 'pilot');
+    row.append(em, name);
+    if (q.slot === 0) row.append(Object.assign(document.createElement('i'), { textContent: tx('net.host_tag') }));
+    const hide = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-area-btn net-peer-mini', textContent: isPeerEmblemHidden(q) ? tx('social.emblem_show') : tx('social.emblem_hide') });
+    hide.dataset.netHide = String(q.slot);
+    row.append(hide);
+    if (host) {      // 参加側からは、ほかの参加者を切れない（つないでいるのはホスト）
+      const ban = Object.assign(document.createElement('button'), { type: 'button', className: 'menu-area-btn net-peer-mini ban-btn', textContent: tx('ban.btn') });
+      ban.dataset.netBan = String(q.slot);
+      row.append(ban);
+    }
+    return row;
+  }));
+}
 function netRenderReady() {
   const p = BMNet.peerProfile;
   const name = typeof pilotDisplayName === 'function' ? pilotDisplayName(p ? p.pilot : '', 'pilot') : (p && p.pilot) || '';
-  netEl('netReadyPeer').textContent = tx('net.connected', { name });
+  const roster = netGetRoster(), primary = netPrimarySlot(), others = roster.filter((q) => q.slot !== BMNet.mySlot && q.slot !== primary);
+  netEl('netReadyPeer').textContent = others.length ? tx('net.players', { n: roster.length, max: NET_MAX_GUESTS + 1 }) + '　' + name : tx('net.connected', { name });
   netEl('netPeerEmblem').innerHTML = p ? pilotEmblemSvg(netPeerEmblem(p)) : '';
   const hideBtn = netEl('netHideEmblemBtn');
   hideBtn.hidden = !p;
   netEl('netBanBtn').hidden = !p;
   hideBtn.textContent = p && isPeerEmblemHidden(p) ? tx('social.emblem_show') : tx('social.emblem_hide');
+  netRenderPeerRows(others);
   netEl('netLoadoutText').textContent = describeOwnLoadout();
-  const host = BMNet.role === 'host';
+  const host = BMNet.role === 'host', guests = BMNet.guestCount();
+  const more = netEl('netInviteMoreBtn');
+  more.hidden = !host || guests >= NET_MAX_GUESTS || !guests;
+  more.textContent = tx('net.invite_more', { n: guests + 1, max: NET_MAX_GUESTS + 1 });
   netEl('netStartBtn').hidden = !host;
+  netRenderStartGate();
   placeBattleAreaPicker(host);               // バトルエリアもホストが決める（16-app-ui.js）
   netEl('netLenField').hidden = !host;       // 試合の長さはホストが決める（15k-vs-match.js）
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
   netRenderLogToggle();
   netEl('netWaitHost').hidden = host;
+}
+// 対戦開始を押せるか（3 人以上の対戦は 15m-net-party.js。読み込まれていなければ 2 人だけ）
+function netRenderStartGate() {
+  const host = BMNet.role === 'host', many = BMNet.guestCount() > 1, ok = !many || typeof netPartyReady === 'function';
+  netEl('netStartBtn').disabled = host && !ok;
+  netEl('netPartyNote').hidden = !host || ok;
 }
 
 // 「通信ログを記録する」（ホストだけ。localStorage に覚える。中身は js/game/15d-net-log.js）
@@ -513,7 +618,14 @@ function netScanFromPhoto(file) {
   click('netHsEditBtn', netEditHotspotInfo);
   click('netHsPeekBtn', () => netSetPassPeek(netEl('netHsPass').type === 'password'));
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
-  click('netHideEmblemBtn', toggleNetPeerEmblem);
+  click('netHideEmblemBtn', () => toggleNetPeerEmblem());
+  click('netInviteMoreBtn', netStartHost);
+  click('netOfferBackBtn', () => { if (BMNet.pending) { BMNet.dropPeer(BMNet.pending); BMNet.pending = null; } netShowPanel('ready'); netRenderReady(); });
+  netEl('netPeerList').addEventListener('click', (e) => {
+    const h = e.target.closest('[data-net-hide]'), b = e.target.closest('[data-net-ban]');
+    if (h) toggleNetPeerEmblem(Number(h.dataset.netHide));
+    else if (b) { const q = netProfileAt(Number(b.dataset.netBan)); if (q) openBanConfirm(typeof q.sid === 'string' && SOCIAL_ID_RE.test(q.sid) ? q.sid : null, pilotDisplayName(q.pilot, 'pilot'), true, Number(b.dataset.netBan)); }
+  });
   document.querySelectorAll('#netOverlay [data-net-back]').forEach((b) => b.addEventListener('click', () => netShowPanel('choose')));
   click('netJoinBtn', netStartJoin);
   click('netWifiCopyBtn', netCopyWifiPass);
@@ -528,5 +640,9 @@ function netScanFromPhoto(file) {
   netEl('netPhotoInput').addEventListener('change', (e) => { if (e.target.files[0]) netScanFromPhoto(e.target.files[0]); e.target.value = ''; });
   BMNet.on('open', netOnOpen);
   // 試合前に切れたら、ウィンドウに知らせて最初の画面へ（試合中の切断は 15b-net-match.js）
-  BMNet.on('lost', () => { if (ov.classList.contains('open')) { netCloseScanner(); netShowPanel('choose'); netSetStatus(tx('net.lost')); } });
+  BMNet.on('lost', (_, slot) => {
+    if (!ov.classList.contains('open')) return;
+    if (BMNet.role === 'host' && BMNet.guestCount()) { netRenderReady(); netSetStatus(tx('net.peer_left_lobby')); return; }      // ほかの参加者はつながったまま
+    netCloseScanner(); netShowPanel('choose'); netSetStatus(tx('net.lost'));
+  });
 })();

@@ -7623,6 +7623,62 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 166. 対人VS の接続: 最大 7 台（ホスト＋参加 6）。もう1人招待・顔ぶれの一覧・1人抜けてもほかはつながったまま ---
+  if (want('166')) {
+    const H = await openPage(browser), A = await openPage(browser, { rndSeed: 11 }), B = await openPage(browser, { rndSeed: 22 });
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, errs = [];
+    const wf = (P, fn) => P.page.waitForFunction(fn, null, { timeout: 20000, polling: 100 });
+    try {
+      for (const [P, name] of [[H, 'HOSTY'], [A, 'ALPHA'], [B, 'BRAVO']]) await P.page.evaluate((n) => { const p = getPilotProfile(); savePilotProfile({ ...p, pilot: n }); }, name);
+      // 1人目
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
+      const join = async (P) => {
+        await wf(H, () => document.getElementById('netOfferQr').dataset.code && !document.querySelector('[data-net-panel="offer"]').hidden);
+        const offer = await H.page.evaluate(() => document.getElementById('netOfferQr').dataset.code);
+        await P.page.click('#menuNetVsBtn'); await P.page.click('#netJoinBtn');
+        await wf(P, () => !document.querySelector('[data-net-panel="scan"]').hidden);
+        await P.page.evaluate((t) => netDeliverScan(t), offer);
+        await wf(P, () => document.getElementById('netAnswerQr').dataset.code);
+        const answer = await P.page.evaluate(() => document.getElementById('netAnswerQr').dataset.code);
+        await H.page.click('#netScanAnswerBtn'); await H.page.evaluate((t) => netDeliverScan(t), answer);
+        await wf(P, () => !document.querySelector('[data-net-panel="ready"]').hidden);
+        await wf(H, () => !document.querySelector('[data-net-panel="ready"]').hidden);
+        return offer;
+      };
+      const offer1 = await join(A);
+      await pause(300);
+      out.one = await H.page.evaluate(() => ({ more: !document.getElementById('netInviteMoreBtn').hidden, rows: document.querySelectorAll('#netPeerList .net-peer-row').length, start: !document.getElementById('netStartBtn').disabled }));
+      // 2人目: もう1人招待 → 席 2 の招待
+      await H.page.click('#netInviteMoreBtn');
+      await wf(H, () => document.getElementById('netOfferQr').dataset.code && !document.querySelector('[data-net-panel="offer"]').hidden && !document.getElementById('netOfferBackBtn').hidden);
+      // 前の招待への返事は受け付けない（席の番号が違う）
+      out.slot2 = await H.page.evaluate(() => netUnpackSignal(document.getElementById('netOfferQr').dataset.code).slot);
+      await join(B);
+      await pause(400);
+      out.host = await H.page.evaluate(() => ({ guests: BMNet.guestCount(), slots: BMNet.peers.map((p) => p.slot).join(), roster: netGetRoster().map((q) => q.slot + ':' + q.pilot).join(), rows: [...document.querySelectorAll('#netPeerList .net-peer-row b')].map((b) => b.textContent).join(), head: document.getElementById('netReadyPeer').textContent }));
+      out.a = await A.page.evaluate(() => ({ my: BMNet.mySlot, roster: netGetRoster().map((q) => q.slot + ':' + q.pilot).join(), rows: [...document.querySelectorAll('#netPeerList .net-peer-row b')].map((b) => b.textContent).join(), ban: document.querySelectorAll('#netPeerList [data-net-ban]').length }));
+      out.b = await B.page.evaluate(() => ({ my: BMNet.mySlot, roster: netGetRoster().map((q) => q.slot + ':' + q.pilot).join() }));
+      // 送り分け: 全員・1人だけ・送ってきた人を除く
+      await A.page.evaluate(() => { window.__got = []; BMNet.on('ctrl', (m, s) => { if (m.t === 'probe') window.__got.push(m.n + '@' + s); }); });
+      await B.page.evaluate(() => { window.__got = []; BMNet.on('ctrl', (m, s) => { if (m.t === 'probe') window.__got.push(m.n + '@' + s); }); });
+      await H.page.evaluate(() => { BMNet.sendCtrl({ t: 'probe', n: 'all' }); BMNet.sendCtrlTo(2, { t: 'probe', n: 'two' }); BMNet.sendCtrl({ t: 'probe', n: 'notone' }, 1); });
+      await pause(400);
+      out.gotA = await A.page.evaluate(() => window.__got.join()); out.gotB = await B.page.evaluate(() => window.__got.join());
+      out.gate = await H.page.evaluate(() => ({ disabled: document.getElementById('netStartBtn').disabled, note: !document.getElementById('netPartyNote').hidden }));
+      // 1人抜けても、ホストともう1人はつながったまま
+      await A.page.evaluate(() => closeNetLobby(false));
+      await wf(H, () => BMNet.peers.length === 1);
+      await pause(300);
+      out.left = await H.page.evaluate(() => ({ panel: !document.querySelector('[data-net-panel="ready"]').hidden, roster: netGetRoster().map((q) => q.slot).join(), status: document.getElementById('netStatus').textContent }));
+      out.bAfter = await B.page.evaluate(() => ({ ok: BMNet.isConnected(), roster: netGetRoster().map((q) => q.slot).join() }));
+      for (const P of [H, A, B]) errs.push(...P.errors);
+    } catch (e) { out.err = String(e.stack || e); }
+    check('対人VS（00523）: 1人目のあとに「もう1人招待」が出て、次の招待は席 2。顔ぶれの一覧に全員が出る', !out.err && out.one.more && out.one.rows === 0 && out.one.start && out.slot2 === 2 && out.host.guests === 2 && out.host.slots === '1,2' && out.host.roster === '0:HOSTY,1:ALPHA,2:BRAVO' && out.host.rows === 'BRAVO' && out.a.my === 1 && out.b.my === 2 && out.a.roster === '0:HOSTY,1:ALPHA,2:BRAVO' && out.b.roster === out.a.roster && out.a.rows === 'BRAVO' && out.a.ban === 0, out);
+    check('対人VS（00523）: 全員へ・1人だけ・送ってきた人を除いて送れる。1人抜けてもほかはつながったまま', !out.err && out.gotA === 'all@0' && out.gotB === 'all@0,two@0,notone@0' && out.left.panel && out.left.roster === '0,2' && out.left.status.length > 0 && out.bAfter.ok && out.bAfter.roster === '0,2', out);
+    check('対人VS（00523）: 3台以上の対戦はまだ始められない（案内を出す）。ページ例外なし', !out.err && out.gate.disabled && out.gate.note && errs.length === 0, { gate: out.gate, errs });
+    for (const P of [H, A, B]) await P.ctx.close();
+  }
+
   // --- 162. 左上の REPLAY・LIVE（01b の syncCastTag） ---
   if (want('162')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });

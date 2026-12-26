@@ -144,6 +144,14 @@
 | net.start | 対戦開始 | Start battle |
 | net.loadout_btn | 武装を選ぶ | Choose loadout |
 | net.wait_start | ホストが対戦を始めるのを待っています | Waiting for the host to start |
+| net.err_full | 席がいっぱいです（参加は{n}人まで） | No seats left (up to {n} players can join) |
+| net.err_old_answer | 前に出した招待への返事です。いま出している招待QRを読んでもらってください | This answer is for an earlier invite. Have them scan the invite QR shown now |
+| net.invite_more | ＋ もう1人招待（いま {n}/{max} 台） | + Invite one more ({n}/{max} devices now) |
+| net.players | 参加 {n}/{max} 台 | {n}/{max} devices |
+| net.host_tag | ホスト | Host |
+| net.offer_back | 参加者の一覧へ戻る | Back to the player list |
+| net.party_soon | 3台以上の対戦は次の更新で遊べます（いまは接続まで） | Battles with 3 or more devices come in the next update (connecting only for now) |
+| net.peer_left_lobby | 参加者が1人抜けました | A player left |
 | net.log_on | 📝 通信ログを記録する: ON | 📝 Record network log: ON |
 | net.log_off | 📝 通信ログを記録する: OFF | 📝 Record network log: OFF |
 | net.log_btn | 📋 LOG | 📋 LOG |

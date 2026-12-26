@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Ballistic Messiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00522.20261226_18-23-41">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00523.20261226_18-34-41">
 </head>
 <body class="title-bg">
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -46,13 +46,13 @@
     <div class="studio-name" data-i18n="intro.studio">STUDIO APOPTOSIS</div>
   </div>
   <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="BALLISTIC MESSIAH">
-    <img class="title-logo" src="assets/ui/title-logo.webp?v=Ver.1.02.00522.20261226_18-23-41" width="1400" height="303" alt="BALLISTIC MESSIAH バリスティック メサイア" draggable="false">
+    <img class="title-logo" src="assets/ui/title-logo.webp?v=Ver.1.02.00523.20261226_18-34-41" width="1400" height="303" alt="BALLISTIC MESSIAH バリスティック メサイア" draggable="false">
     <div class="title-tap" data-i18n="intro.tap_to_start">TAP TO START</div>
     <div class="studio-name title-studio" data-i18n="intro.copyright">© 2027 STUDIO APOPTOSIS. All Rights Reserved.</div>
     <div class="build-version-footer title-version" id="titleVersion"></div>
   </div>
   <!-- リプレイの始まりの切り替わり（js/game/01e-replay-transition.js）。メニューや結果の画面より上 -->
-  <img id="replayCutLogo" src="assets/ui/title-logo-en.webp?v=Ver.1.02.00522.20261226_18-23-41" width="1400" height="303" alt="" hidden>
+  <img id="replayCutLogo" src="assets/ui/title-logo-en.webp?v=Ver.1.02.00523.20261226_18-34-41" width="1400" height="303" alt="" hidden>
   <canvas class="replay-cut" id="replayCutCanvas" hidden></canvas>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
@@ -100,7 +100,7 @@
     </div>
 
     <!-- 起動直後に表示するメインメニュー画面 -->
-    <img id="titleDefaultImg" class="title-still" src="assets/ui/title-bg.webp?v=Ver.1.02.00522.20261226_18-23-41" width="1400" height="1400" alt="" aria-hidden="true" draggable="false">
+    <img id="titleDefaultImg" class="title-still" src="assets/ui/title-bg.webp?v=Ver.1.02.00523.20261226_18-34-41" width="1400" height="1400" alt="" aria-hidden="true" draggable="false">
     <canvas id="titleStillCanvas" class="title-still" width="1" height="1" hidden aria-hidden="true"></canvas>
     <div class="main-menu-overlay is-loading" id="mainMenuOverlay">
       <div class="main-menu-card">
@@ -758,6 +758,7 @@
           <div class="pilot-setup-desc" data-i18n="net.offer_desc">① 相手にこのQRを読んでもらう</div>
           <div class="share-qr-code" id="netOfferQr"></div>
           <button type="button" class="menu-area-btn" id="netScanAnswerBtn" data-i18n="net.scan_answer_btn">② 相手の返事QRを読む</button>
+          <button type="button" class="menu-area-btn" id="netOfferBackBtn" data-i18n="net.offer_back" hidden>参加者の一覧へ戻る</button>
         </div>
         <div data-net-panel="scan" hidden>
           <div class="pilot-setup-desc" id="netScanTitle"></div>
@@ -780,6 +781,9 @@
           <div class="net-peer-emblem" id="netPeerEmblem"></div>
           <button type="button" class="menu-area-btn" id="netHideEmblemBtn" hidden></button>
           <button type="button" class="menu-area-btn ban-btn" id="netBanBtn" data-i18n="ban.btn" hidden>このプレイヤーを消す</button>
+          <!-- 00523: 2 人目からの参加者（最大 7 台: ホスト＋参加 6） -->
+          <div class="net-peer-list" id="netPeerList"></div>
+          <button type="button" class="menu-area-btn" id="netInviteMoreBtn" hidden></button>
           <div class="net-loadout-text" id="netLoadoutText"></div>
           <button type="button" class="menu-area-btn" id="netLoadoutBtn" data-i18n="net.loadout_btn">武装を選ぶ</button>
           <div class="pilot-field" id="netLenField">
@@ -788,6 +792,7 @@
           </div>
           <button type="button" class="menu-area-btn net-log-toggle" id="netLogToggleBtn" data-i18n="net.log_off">📝 通信ログを記録する: OFF</button>
           <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
+          <div class="pilot-setup-desc" id="netPartyNote" data-i18n="net.party_soon" hidden>3人以上の対戦は次の更新で遊べます（いまは接続まで）</div>
           <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
         </div>
         <div class="net-status" id="netStatus" aria-live="polite"></div>
@@ -1140,7 +1145,7 @@
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00522.20261226_18-23-41</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00523.20261226_18-34-41</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -1156,47 +1161,47 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/03b-ruby.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/03b-ruby.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
 
-  <script src="js/07b-hud-layout.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/08-rng.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/10b-sound-engine.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/10c-sound-samples.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/14c-mech-paint.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/19b-finger-profile.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/23b-social-sns.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/23c-record-data.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/23d-battle-totals.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/28-sns-window.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/29-record-window.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/30-ban-window.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00522.20261226_18-23-41"></script>
+  <script src="js/07b-hud-layout.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/10b-sound-engine.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/10c-sound-samples.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/14c-mech-paint.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/19b-finger-profile.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/23b-social-sns.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/23c-record-data.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/23d-battle-totals.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/28-sns-window.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/29-record-window.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/30-ban-window.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00523.20261226_18-34-41"></script>
 </body>
 </html>
