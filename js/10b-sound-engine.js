@@ -202,6 +202,9 @@ const SOUND_RECIPES = {
     v.boom(1.5, 1.2 * k, 0.12);
     v.debris(16, 0.30, 1.1, 0.24 * k);
   },
+  carBlast(v, k, r) { SOUND_RECIPES.explosion(v, k * 0.9, r); v.debris(12, 0.35, 0.9, 0.24 * k); },   // 車の爆発
+  carSmash(v, k, r) { v.edge(k); v.mass(48, 0.25, 0.8 * k); v.metal(210 + 30 * r, 0.4, 0.3 * k); v.debris(10, 0.05, 0.5, 0.2 * k); },   // 車がつぶれる
+  lampFall(v, k, r) { v.metal(320 + 40 * r, 0.6, 0.3 * k); v.mass(52, 0.2, 0.7 * k, 0.33); v.metal(180, 0.8, 0.4 * k, 0.33); },   // 街灯が倒れる
   explosion(v, k, r) {     // 爆発: 圧 → 火球 → 長い地鳴り → 破片
     v.edge(0.95 * k);
     v.mass(29, 1.0, 1.25 * k);
@@ -249,7 +252,10 @@ const SOUND_RECIPES = {
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）、fixed 高さを変えない（画面の音）
 const SAMPLE_PLAY = { step: { full: 1.3 }, shotSG: { full: 0.8 }, shotATR: { full: 0.8 }, pile: { full: 0.8 }, pileHit: { full: 0.8 }, anchor: { full: 0.85 }, collapse: { full: 0.85 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 }, hitArmor: { choke: 0.03 }, hitShield: { choke: 0.03 }, lock: { fixed: true }, warn: { fixed: true }, ui: { fixed: true } };
 // やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
-const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
+const SOUND_ECHO = { explosion: 1, carBlast: 0.8, lampFall: 0.3, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
+// 遠くまで届く音: この距離（m）で大きさが半分になる（既定 14）。爆発が小さな音と同じように消えないように
+const SOUND_CARRY = { explosion: 48, carBlast: 48, shotATR: 30, pileHit: 26, shieldPulse: 30, collapse: 26, crash: 22, lampFall: 22, carSmash: 20 };
+const SOUND_CARRY_BASE = 14;
 // 強さで別の録音を使う音
 function getSampleName(name, k) {
   if (name === 'stomp') return 'landS';
@@ -335,7 +341,7 @@ function buildSoundEngine(ac, dest) {
   for (let i = 0; i < 513; i++) { const x = i / 256 - 1; GRIT[i] = Math.tanh(5 * x + 0.9) - Math.tanh(0.9); }
 
   // ---- 1回だけ鳴る音 ----
-  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.5, bladeHit: 1, pile: 0.8, pileHit: 1 };
+  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, carBlast: 0.9, shieldPulse: 1, blade: 0.5, bladeHit: 1, pile: 0.8, pileHit: 1 };
   let voices = 0;
   function toolkit(bus, t0) {
     let end = t0, last = null;
@@ -441,13 +447,13 @@ function buildSoundEngine(ac, dest) {
   function play(name, { k = 1, pan = 0, dist = 0, delay = 0, bus = 'mech', gain = 1 } = {}) {
     const recipe = SOUND_RECIPES[name];
     const clips = samples && SOUND_CLIPS[getSampleName(name, k)];
-    if (!(recipe || clips) || voices > SOUND_MIX.maxVoices) return false;
+    if (!(recipe || clips) || voices > SOUND_MIX.maxVoices + (SOUND_CARRY[name] ? 36 : 0)) return false;   // 爆発などは、撃ち合いで音が多くても落とさない
     // 遠いほど小さく、こもる
-    const near = 14 / (14 + Math.max(0, dist));
+    const C = SOUND_CARRY[name] || SOUND_CARRY_BASE, near = C / (C + Math.max(0, dist));
     if (near * k * gain < 0.012) return false;
     const g = ac.createGain(); g.gain.value = gain * near;
     let head = g;
-    if (dist > 6) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.max(700, 15000 * Math.exp(-dist / 55)); g.connect(fl); head = fl; }
+    if (dist > 6) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.max(700, 15000 * Math.exp(-dist / (30 + 1.8 * C))); g.connect(fl); head = fl; }
     if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); head.connect(p); head = p; }
     if (clips) {
       head.connect(bus === 'env' ? envBus : sampleBus);

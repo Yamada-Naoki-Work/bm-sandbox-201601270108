@@ -3849,7 +3849,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00484.20261226_15-10-30</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00485.20261226_15-16-54</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -7431,6 +7431,9 @@ const SOUND_RECIPES = {
     v.boom(1.5, 1.2 * k, 0.12);
     v.debris(16, 0.30, 1.1, 0.24 * k);
   },
+  carBlast(v, k, r) { SOUND_RECIPES.explosion(v, k * 0.9, r); v.debris(12, 0.35, 0.9, 0.24 * k); },   // 車の爆発
+  carSmash(v, k, r) { v.edge(k); v.mass(48, 0.25, 0.8 * k); v.metal(210 + 30 * r, 0.4, 0.3 * k); v.debris(10, 0.05, 0.5, 0.2 * k); },   // 車がつぶれる
+  lampFall(v, k, r) { v.metal(320 + 40 * r, 0.6, 0.3 * k); v.mass(52, 0.2, 0.7 * k, 0.33); v.metal(180, 0.8, 0.4 * k, 0.33); },   // 街灯が倒れる
   explosion(v, k, r) {     // 爆発: 圧 → 火球 → 長い地鳴り → 破片
     v.edge(0.95 * k);
     v.mass(29, 1.0, 1.25 * k);
@@ -7478,7 +7481,10 @@ const SOUND_RECIPES = {
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）、fixed 高さを変えない（画面の音）
 const SAMPLE_PLAY = { step: { full: 1.3 }, shotSG: { full: 0.8 }, shotATR: { full: 0.8 }, pile: { full: 0.8 }, pileHit: { full: 0.8 }, anchor: { full: 0.85 }, collapse: { full: 0.85 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 }, hitArmor: { choke: 0.03 }, hitShield: { choke: 0.03 }, lock: { fixed: true }, warn: { fixed: true }, ui: { fixed: true } };
 // やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
-const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
+const SOUND_ECHO = { explosion: 1, carBlast: 0.8, lampFall: 0.3, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
+// 遠くまで届く音: この距離（m）で大きさが半分になる（既定 14）。爆発が小さな音と同じように消えないように
+const SOUND_CARRY = { explosion: 48, carBlast: 48, shotATR: 30, pileHit: 26, shieldPulse: 30, collapse: 26, crash: 22, lampFall: 22, carSmash: 20 };
+const SOUND_CARRY_BASE = 14;
 // 強さで別の録音を使う音
 function getSampleName(name, k) {
   if (name === 'stomp') return 'landS';
@@ -7564,7 +7570,7 @@ function buildSoundEngine(ac, dest) {
   for (let i = 0; i < 513; i++) { const x = i / 256 - 1; GRIT[i] = Math.tanh(5 * x + 0.9) - Math.tanh(0.9); }
 
   // ---- 1回だけ鳴る音 ----
-  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, shieldPulse: 1, blade: 0.5, bladeHit: 1, pile: 0.8, pileHit: 1 };
+  const DUCKING = { thrust: 0.55, jump: 0.7, catapult: 1, land: 1, stomp: 0.6, anchor: 1, crash: 1, collapse: 1, shotSG: 0.7, shotATR: 1, explosion: 1, carBlast: 0.9, shieldPulse: 1, blade: 0.5, bladeHit: 1, pile: 0.8, pileHit: 1 };
   let voices = 0;
   function toolkit(bus, t0) {
     let end = t0, last = null;
@@ -7670,13 +7676,13 @@ function buildSoundEngine(ac, dest) {
   function play(name, { k = 1, pan = 0, dist = 0, delay = 0, bus = 'mech', gain = 1 } = {}) {
     const recipe = SOUND_RECIPES[name];
     const clips = samples && SOUND_CLIPS[getSampleName(name, k)];
-    if (!(recipe || clips) || voices > SOUND_MIX.maxVoices) return false;
+    if (!(recipe || clips) || voices > SOUND_MIX.maxVoices + (SOUND_CARRY[name] ? 36 : 0)) return false;   // 爆発などは、撃ち合いで音が多くても落とさない
     // 遠いほど小さく、こもる
-    const near = 14 / (14 + Math.max(0, dist));
+    const C = SOUND_CARRY[name] || SOUND_CARRY_BASE, near = C / (C + Math.max(0, dist));
     if (near * k * gain < 0.012) return false;
     const g = ac.createGain(); g.gain.value = gain * near;
     let head = g;
-    if (dist > 6) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.max(700, 15000 * Math.exp(-dist / 55)); g.connect(fl); head = fl; }
+    if (dist > 6) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = Math.max(700, 15000 * Math.exp(-dist / (30 + 1.8 * C))); g.connect(fl); head = fl; }
     if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.85, Math.min(0.85, pan)); head.connect(p); head = p; }
     if (clips) {
       head.connect(bus === 'env' ? envBus : sampleBus);
@@ -7751,49 +7757,52 @@ function buildSoundEngine(ac, dest) {
 // ============================================================================
 'use strict';
 
-const SOUND_FILE = 'assets/sfx/sfx.mp3?v=3afdcdfb';
+const SOUND_FILE = 'assets/sfx/sfx.mp3?v=f1b78ca0';
 const SOUND_CLIPS = {
   shotAR: [[0.1, 0.587], [0.777, 0.59], [1.457, 0.59]],
   shotSG: [[2.137, 1.25], [3.477, 1.25]],
   shotGR: [[4.817, 0.84], [5.747, 0.839]],
   shotATR: [[6.675, 2.5], [9.265, 2.5]],
   explosion: [[11.855, 2.631], [14.577, 2.7], [17.367, 2.7]],
-  thrust: [[20.157, 0.699], [20.946, 0.693], [21.729, 0.696]],
-  jump: [[22.515, 1.307], [23.911, 1.303]],
-  retro: [[25.304, 0.575], [25.97, 0.55]],
-  catapult: [[26.61, 1.999]],
-  land: [[28.699, 1.093], [29.882, 1.083], [31.055, 1.097]],
-  landS: [[32.242, 0.5], [32.832, 0.5]],
-  step: [[33.422, 0.36], [33.872, 0.36], [34.322, 0.36], [34.772, 0.36]],
-  deploy: [[35.222, 1.1]],
-  anchor: [[36.412, 1.566], [38.068, 1.7]],
-  unanchor: [[39.858, 0.8]],
-  crash: [[40.748, 2.1], [42.938, 2.1]],
-  collapse: [[45.128, 2.4]],
-  blade: [[47.618, 0.75], [48.458, 0.75]],
-  pile: [[49.298, 1.146], [50.535, 1.134]],
-  shieldPulse: [[51.759, 1.7]],
-  hurt: [[53.549, 0.62], [54.259, 0.577], [54.927, 0.565]],
-  bladeHit: [[55.581, 1.254], [56.926, 1.385], [58.401, 1.312]],
-  pileHit: [[59.803, 2.2], [62.093, 2.2], [64.383, 2.12]],
-  overheat: [[66.593, 1.527]],
-  recover: [[68.211, 0.8]],
-  hitArmor: [[69.101, 0.32], [69.511, 0.32], [69.921, 0.319], [70.33, 0.308]],
-  hitShield: [[70.728, 0.4], [71.218, 0.393]],
-  shieldStart: [[71.701, 0.5]],
-  shieldFull: [[72.291, 1.082]],
-  lock: [[73.463, 0.192]],
-  warn: [[73.746, 0.36]],
-  ui: [[74.196, 0.061], [74.346, 0.064]],
-  farBlast: [[74.501, 2.5], [77.091, 2.5]],
-  farGun: [[79.681, 1.9], [81.671, 1.9]],
-  metalCreak: [[83.661, 2.5], [86.251, 2.5]],
-  rubble: [[88.841, 1.5], [90.431, 1.5]],
-  ventKnock: [[92.021, 1.2]],
-  spark: [[93.311, 0.7], [94.1, 0.7]],
-  siren: [[94.89, 3.6]]
+  carBlast: [[20.157, 1.87], [22.117, 1.918], [24.125, 1.896]],
+  carSmash: [[26.111, 0.9], [27.101, 0.9]],
+  lampFall: [[28.091, 1.4], [29.581, 1.4]],
+  thrust: [[31.071, 0.699], [31.859, 0.693], [32.642, 0.696]],
+  jump: [[33.429, 1.307], [34.825, 1.303]],
+  retro: [[36.218, 0.575], [36.884, 0.55]],
+  catapult: [[37.523, 1.999]],
+  land: [[39.613, 1.093], [40.796, 1.083], [41.969, 1.097]],
+  landS: [[43.156, 0.5], [43.746, 0.5]],
+  step: [[44.336, 0.36], [44.786, 0.36], [45.236, 0.36], [45.686, 0.36]],
+  deploy: [[46.136, 1.1]],
+  anchor: [[47.326, 1.566], [48.982, 1.7]],
+  unanchor: [[50.772, 0.8]],
+  crash: [[51.662, 2.1], [53.852, 2.1]],
+  collapse: [[56.042, 2.4]],
+  blade: [[58.532, 0.75], [59.372, 0.75]],
+  pile: [[60.212, 1.146], [61.449, 1.134]],
+  shieldPulse: [[62.673, 1.7]],
+  hurt: [[64.463, 0.62], [65.173, 0.577], [65.84, 0.565]],
+  bladeHit: [[66.495, 1.254], [67.84, 1.385], [69.315, 1.312]],
+  pileHit: [[70.717, 2.2], [73.007, 2.2], [75.297, 2.12]],
+  overheat: [[77.507, 1.527]],
+  recover: [[79.125, 0.8]],
+  hitArmor: [[80.015, 0.32], [80.425, 0.32], [80.835, 0.319], [81.244, 0.308]],
+  hitShield: [[81.642, 0.4], [82.132, 0.393]],
+  shieldStart: [[82.615, 0.5]],
+  shieldFull: [[83.205, 1.082]],
+  lock: [[84.377, 0.192]],
+  warn: [[84.659, 0.36]],
+  ui: [[85.109, 0.061], [85.26, 0.064]],
+  farBlast: [[85.414, 2.5], [88.004, 2.5]],
+  farGun: [[90.594, 1.9], [92.584, 1.9]],
+  metalCreak: [[94.574, 2.5], [97.164, 2.5]],
+  rubble: [[99.754, 1.5], [101.344, 1.5]],
+  ventKnock: [[102.934, 1.2]],
+  spark: [[104.224, 0.7], [105.014, 0.7]],
+  siren: [[105.804, 3.6]]
 };
-const SOUND_LOOP_CLIPS = { jet: [98.73, 3.0], scrape: [102.12, 2.4], servo: [104.91, 2.0], idle: [107.3, 3.0], shield: [110.69, 2.4], wind: [113.48, 6.0] };
+const SOUND_LOOP_CLIPS = { jet: [109.644, 3.0], scrape: [113.034, 2.4], servo: [115.824, 2.0], idle: [118.214, 3.0], shield: [121.604, 2.4], wind: [124.394, 6.0] };
   </script>
   <script>
 // ============================================================================
@@ -27781,6 +27790,7 @@ function hitAreaProp(p, fromX, fromZ, force) {
   const dx = p.x - fromX, dz = p.z - fromZ, l = Math.hypot(dx, dz) || 1;
   p.dx = dx / l; p.dz = dz / l;
   _tkP.set(p.x, p.y + 0.8, p.z);
+  playMechSound(p.kind === 'lamp' ? 'lampFall' : 'carSmash', _tkP.clone());
   spawnParticles(_tkP, _tkN.set(p.dx, 0.8, p.dz), p.kind === 'lamp' ? bmHex('amber-400') : bmHex('slate-400'), p.kind === 'lamp' ? 4 : 9, 3 + force, 0.6);
 }
 // 乗用車の小爆発。数値は docs/mech-params.md の「車の爆発」。壊した本人も巻き込む。対人VS の HP はほかの爆発と同じくホストが決める
@@ -27790,7 +27800,7 @@ function isCarProp(p) { return p.kind === 'car' || p.kind === 'van'; }
 function detonateCar(p) {
   const center = new THREE.Vector3(p.x, p.y + 0.8, p.z), R = MECH_PARAMS.CAR_BLAST_RADIUS;
   setAreaPropColor(p, TOKYO_CAR_BURNT);
-  spawnAreaExplosion(center, R, { accentHex: bmHex('amber-400') });
+  spawnAreaExplosion(center, R, { accentHex: bmHex('amber-400'), sound: 'carBlast' });
   applyBlastToUnits(center, R, MECH_PARAMS.CAR_BLAST_DAMAGE, MECH_PARAMS.CAR_BLAST_IMPACT, null, false);
 }
 // 弾が車に当たったか（11-combat.js の弾。13-combat-update.js の updateProjectiles から、1刻みに進んだ線分を渡す）。
@@ -36371,7 +36381,7 @@ function disposeGroundFrictionEffects() {
 // 07b-area-explosion.js
 // ゲーム共通の範囲爆発エフェクト（撃破された機体の爆発・手榴弾・重砲弾など、範囲ダメージを伴う爆発はすべてこれ）
 //
-//   spawnAreaExplosion(center, radius, { accentHex })
+//   spawnAreaExplosion(center, radius, { accentHex, sound })   sound: 専用の爆発音の名前（10b。無ければ 'explosion'）
 //     center : 爆心（ワールド座標）。radius : 爆発の球の半径（m）
 //     ・炎の球が爆心から全周囲に膨らむ（外側の炎＋白熱した芯。加算合成で明るく光る）
 //     ・炎の粒と火花の筋が全方向（上下左右）へ飛び散る。accentHex は武器ごとの差し色の粒
@@ -36540,7 +36550,7 @@ function makeAreaExplosionMat(colorHex) {
 
 function spawnAreaExplosion(center, radius, opts = {}) {
   const accentHex = opts.accentHex ?? bmHex('amber-400');
-  playMechSound('explosion', center.clone(), THREE.MathUtils.clamp(radius / 7, 0.6, 1.25));
+  playMechSound(opts.sound || 'explosion', center.clone(), opts.sound ? 1 : THREE.MathUtils.clamp(radius / 7, 0.75, 1.25));
 
   // ---- 炎の球（全周囲に膨らむ）----
   const group = new THREE.Group();
@@ -50393,6 +50403,7 @@ const MECH_SOUND = {
   AIR_FULL: 48,              // 風切りが最大になる速さ（m/秒）
   SERVO_FULL: 2.6,           // 旋回の速さ（ラジアン/秒）
   CHARGE_HOLD: 0.15,         // シールドの回復が途切れても、これだけは続いているとみなす（秒。対人VS は値が飛び飛びに届く）
+  FAR_RANGE: 260,            // 爆発など、遠くまで届く音（10b の SOUND_CARRY）が聞こえる距離（m）
   RIVAL_RANGE: 140           // 相手の機体の音が聞こえる距離（m）
 };
 // 環境: space 響き、wind 風、city 遠い街のうなり、vent 換気、events [名前, 重み, 音量]、gap 間隔（秒）
@@ -50449,7 +50460,7 @@ function playMechSound(name, m, k = 1, opts = {}) {
   if (m === mech) { E.play(name, { k, ...opts }); return; }
   const p = m.pos || m;   // 機体、または位置
   const dist = camera.position.distanceTo(p);
-  if (dist > MECH_SOUND.RIVAL_RANGE) return;
+  if (dist > (SOUND_CARRY[name] ? MECH_SOUND.FAR_RANGE : MECH_SOUND.RIVAL_RANGE)) return;
   _msV.copy(p).applyMatrix4(camera.matrixWorldInverse);
   E.play(name, { k, dist: Math.max(0, dist - 9), pan: _msV.x / Math.max(6, dist), gain: SOUND_MIX.rivalMul, ...opts });
 }

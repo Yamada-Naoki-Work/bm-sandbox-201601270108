@@ -2,7 +2,7 @@
 // 07b-area-explosion.js
 // ゲーム共通の範囲爆発エフェクト（撃破された機体の爆発・手榴弾・重砲弾など、範囲ダメージを伴う爆発はすべてこれ）
 //
-//   spawnAreaExplosion(center, radius, { accentHex })
+//   spawnAreaExplosion(center, radius, { accentHex, sound })   sound: 専用の爆発音の名前（10b。無ければ 'explosion'）
 //     center : 爆心（ワールド座標）。radius : 爆発の球の半径（m）
 //     ・炎の球が爆心から全周囲に膨らむ（外側の炎＋白熱した芯。加算合成で明るく光る）
 //     ・炎の粒と火花の筋が全方向（上下左右）へ飛び散る。accentHex は武器ごとの差し色の粒
@@ -171,7 +171,7 @@ function makeAreaExplosionMat(colorHex) {
 
 function spawnAreaExplosion(center, radius, opts = {}) {
   const accentHex = opts.accentHex ?? bmHex('amber-400');
-  playMechSound('explosion', center.clone(), THREE.MathUtils.clamp(radius / 7, 0.6, 1.25));
+  playMechSound(opts.sound || 'explosion', center.clone(), opts.sound ? 1 : THREE.MathUtils.clamp(radius / 7, 0.75, 1.25));
 
   // ---- 炎の球（全周囲に膨らむ）----
   const group = new THREE.Group();

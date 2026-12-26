@@ -15,6 +15,7 @@ const MECH_SOUND = {
   AIR_FULL: 48,              // 風切りが最大になる速さ（m/秒）
   SERVO_FULL: 2.6,           // 旋回の速さ（ラジアン/秒）
   CHARGE_HOLD: 0.15,         // シールドの回復が途切れても、これだけは続いているとみなす（秒。対人VS は値が飛び飛びに届く）
+  FAR_RANGE: 260,            // 爆発など、遠くまで届く音（10b の SOUND_CARRY）が聞こえる距離（m）
   RIVAL_RANGE: 140           // 相手の機体の音が聞こえる距離（m）
 };
 // 環境: space 響き、wind 風、city 遠い街のうなり、vent 換気、events [名前, 重み, 音量]、gap 間隔（秒）
@@ -71,7 +72,7 @@ function playMechSound(name, m, k = 1, opts = {}) {
   if (m === mech) { E.play(name, { k, ...opts }); return; }
   const p = m.pos || m;   // 機体、または位置
   const dist = camera.position.distanceTo(p);
-  if (dist > MECH_SOUND.RIVAL_RANGE) return;
+  if (dist > (SOUND_CARRY[name] ? MECH_SOUND.FAR_RANGE : MECH_SOUND.RIVAL_RANGE)) return;
   _msV.copy(p).applyMatrix4(camera.matrixWorldInverse);
   E.play(name, { k, dist: Math.max(0, dist - 9), pan: _msV.x / Math.max(6, dist), gain: SOUND_MIX.rivalMul, ...opts });
 }

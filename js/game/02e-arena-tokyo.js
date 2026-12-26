@@ -842,6 +842,7 @@ function hitAreaProp(p, fromX, fromZ, force) {
   const dx = p.x - fromX, dz = p.z - fromZ, l = Math.hypot(dx, dz) || 1;
   p.dx = dx / l; p.dz = dz / l;
   _tkP.set(p.x, p.y + 0.8, p.z);
+  playMechSound(p.kind === 'lamp' ? 'lampFall' : 'carSmash', _tkP.clone());
   spawnParticles(_tkP, _tkN.set(p.dx, 0.8, p.dz), p.kind === 'lamp' ? bmHex('amber-400') : bmHex('slate-400'), p.kind === 'lamp' ? 4 : 9, 3 + force, 0.6);
 }
 // 乗用車の小爆発。数値は docs/mech-params.md の「車の爆発」。壊した本人も巻き込む。対人VS の HP はほかの爆発と同じくホストが決める
@@ -851,7 +852,7 @@ function isCarProp(p) { return p.kind === 'car' || p.kind === 'van'; }
 function detonateCar(p) {
   const center = new THREE.Vector3(p.x, p.y + 0.8, p.z), R = MECH_PARAMS.CAR_BLAST_RADIUS;
   setAreaPropColor(p, TOKYO_CAR_BURNT);
-  spawnAreaExplosion(center, R, { accentHex: bmHex('amber-400') });
+  spawnAreaExplosion(center, R, { accentHex: bmHex('amber-400'), sound: 'carBlast' });
   applyBlastToUnits(center, R, MECH_PARAMS.CAR_BLAST_DAMAGE, MECH_PARAMS.CAR_BLAST_IMPACT, null, false);
 }
 // 弾が車に当たったか（11-combat.js の弾。13-combat-update.js の updateProjectiles から、1刻みに進んだ線分を渡す）。

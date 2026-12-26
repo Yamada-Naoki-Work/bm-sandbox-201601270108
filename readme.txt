@@ -1,3 +1,9 @@
+Ver.1.02.00485.20261226_15-16-54
+- Map objects now have their own sounds (Tokyo, Kawasaki):
+  - Cars and vans: the body crumples, then a dedicated blast with breaking glass, burning fuel and falling panels.
+  - Street lamps: struck at the base, creak, then hit the road.
+- Fixed: explosions were hard to hear. They faded with distance as fast as footsteps, and were skipped when many other sounds were playing. Now they carry much further and are not skipped in heavy fire (all explosions, heavy rifles and collapses).
+
 Ver.1.02.00484.20261226_15-10-30
 - Match rules for VS (local) and the new VS AI mode (js/game/15k-vs-match.js), one on one for now:
   - Length 2, 5 or 10 minutes (host's choice; default 5). Higher score wins when time runs out; a tie goes to overtime, where the next kill wins.
