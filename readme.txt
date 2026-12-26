@@ -1,3 +1,7 @@
+Ver.1.02.00478.20261226_14-05-49
+- Portrait HUD defaults updated from the HUD editor: own gauge, boost and weapon names are now always at 80% opacity, and the gauge, weapon names, SWAP, cover text, out-of-range text and action notice have moved.
+- Long action notices stop at the screen edge instead of being cut off.
+
 Ver.1.02.00477.20261226_14-01-44
 - HUD editor: Weapon names > All now lets you drag each of the six weapon names on its own. These positions apply only while all weapons are shown (after launch and redeploy) and are separate from the usual two names.
 

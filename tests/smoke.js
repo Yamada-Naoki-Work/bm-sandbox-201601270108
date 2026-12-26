@@ -6817,10 +6817,11 @@ const L = r.lock;
       const W = getViewportSize(); out.inside = weaponLabels.boxes.every((b) => b.x >= 0 && b.x + b.w <= W.w && b.y >= 0 && b.y + b.h <= W.h);
       out.layers = document.body.classList.contains('hud-layers') === HUD_ORDER.some(isHudZMoved);
       { const el = document.getElementById('hudBtnRow1'), root = document.documentElement, top = () => Math.round(el.getBoundingClientRect().top), y = getHudPart('buttons', false).y; syncHudLayout(false, hudLayout.hand); out.btn = top(); root.style.setProperty('--ui-top-extra', '52px'); out.btnFull = top() - (52 + 6 + y); root.style.removeProperty('--ui-top-extra'); }      // 余白が無くても画面の中、余白があれば決めた位置
+      { document.body.classList.add('show-action-toast'); const say = (t) => { showActionFeedback(t, 'white'); const q = actionToast.getBoundingClientRect(); return [q.left, q.right, q.left + q.width / 2 - W.w / 2]; }, L = say('通知'.repeat(14)), S = say('通知'); out.toast = [L[0] >= -0.5 && L[1] <= W.w + 0.5, Math.abs(S[2] - getHudPart('toast', false).x) < 1.5]; syncActionToastVisible(); }      // 行動の通知: 長い文は画面の中、短い文は決めた位置
       openHudEditor(); __step(1); out.reset = document.getElementById('hudEditResetAllBtn').disabled; closeHudEditor(); __step(3); out.after = JSON.stringify(hudLayout.over);
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
-    check('HUD の標準の配置: 保存が無くても効き、武器の名前とリロードの棒が画面に収まる。HUDエディタでは「変えていない」扱い。ページ例外なし', !r.err && r.bad.length === 0 && r.over === '{"portrait":{},"landscape":{}}' && r.after === r.over && r.names === 2 && r.bars === 2 && r.inside && r.layers && r.reset && r.btn >= 0 && r.btnFull === 0 && errors.length === 0, { r, errors });
+    check('HUD の標準の配置: 保存が無くても効き、武器の名前とリロードの棒が画面に収まる。HUDエディタでは「変えていない」扱い。ページ例外なし', !r.err && r.bad.length === 0 && r.over === '{"portrait":{},"landscape":{}}' && r.after === r.over && r.names === 2 && r.bars === 2 && r.inside && r.layers && r.reset && r.btn >= 0 && r.btnFull === 0 && r.toast.every(Boolean) && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

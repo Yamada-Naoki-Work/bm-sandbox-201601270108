@@ -16,14 +16,22 @@
 
 const HUD_LAYOUT_BASE = {
   portrait: {
-    gauge: { s: 0.95 },
-    wname: { x: 13, y: 59, s: 1.1, z: 23 },
+    oor: { y: -19 },
+    boost: { a: 0.8 },
+    gauge: { y: -13, s: 0.95, a: 0.8 },
+    shield_pct: { a: 0.8 },
+    armor_pct: { a: 0.8 },
+    shield_label: { a: 0.8 },
+    armor_label: { a: 0.8 },
+    wname: { x: 13, y: 88, s: 1.1, a: 0.8, z: 23 },
     foe_name: { x: -81, y: -23 },
     foe_wname: { y: 22 },
     foe_gauge: { y: 14, s: 0.95 },
+    cover: { y: -117 },
     mcue: { s: 1.05, a: 0.35, z: -1 },
+    toast: { x: -87, y: -239 },
     timer: { y: -70 },
-    swap: { y: -18 },
+    swap: { x: -5, y: -74 },
     buttons: { y: -33 }
   },
   landscape: {}
@@ -50,7 +58,7 @@ const HUD_PARTS = [
   { key: 'vault', a: 0.8, els: [] },      // カバー中の、乗り越えられる向きの矢印（15i-vault-guide.js）
   { key: 'mcue', a: 0.4, els: ['meleeCue'], mirror: true },   // 近接攻撃の合図（15f-melee-cue.js）。TAP のときは常に上限の濃さ
   { key: 'compass', a: 0.2, els: [] },
-  { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5] },
+  { key: 'toast', a: 0.8, els: ['actionToast'], ax: [0.5, 0.5], keepX: true },
   { key: 'comms', a: 0.8, els: ['commsHud'], ax: [0.5, 0.5] },
   { key: 'timer', a: 0.8, els: ['mode120TimerBanner'], ax: [0.5, 0.5] },
   { key: 'swap', a: 0.8, els: ['centerSwapBtn'], ax: [0, 0.5], mirror: true },
@@ -118,6 +126,7 @@ function setHudPart(key, change, landscape = hudLayout.landscape) {
 // keepTop の部品（押すボタン）は、上へ動かしても画面の上端から出さない。上の余白（--ui-top-extra・安全領域）は端末と起動のしかたで違い、
 // iPhone のホーム画面から起動したときの配置のままだと、ブラウザで開いたときに画面の外へ出て押せなくなる。値は css の .hud-top-right の top と対
 const HUD_KEEP_TOP = 'calc(-2px - env(safe-area-inset-top, 0px) - var(--ui-top-extra))';
+// keepX の部品（中央寄せの、文の長さが変わる帯）は、長い文のときだけ画面の左右の端で止める（translate の % は自分の幅）
 function applyHudLayout() {
   const i = hudLayout.landscape ? 1 : 0;
   for (const p of HUD_PARTS) {
@@ -134,7 +143,7 @@ function applyHudLayout() {
       const cx = p.ax ? p.ax[i] : 0, cy = p.ay ? p.ay[i] : 0;
       const pct = (c) => `${(-c * 100 * (1 - v.s)).toFixed(3)}%`;
       // transform とは別の translate / scale を使う（css・JS の transform による演出と重ねられる）
-      el.style.translate = moved ? `calc(${x}px + ${pct(cx)}) ${p.keepTop ? `max(${v.y}px, ${HUD_KEEP_TOP})` : `calc(${v.y}px + ${pct(cy)})`}` : '';
+      el.style.translate = moved ? `${p.keepX ? `clamp(50% - 50vw, ${x}px + ${pct(cx)}, 50vw - 50%)` : `calc(${x}px + ${pct(cx)})`} ${p.keepTop ? `max(${v.y}px, ${HUD_KEEP_TOP})` : `calc(${v.y}px + ${pct(cy)})`}` : '';
       el.style.scale = v.s !== 1 ? String(v.s) : '';
     });
   }
