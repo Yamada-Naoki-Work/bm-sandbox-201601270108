@@ -394,15 +394,9 @@ function updateLockOnAndOrbitCamera(dt) {
 
   const meleeTarget = getActiveMeleeTarget();
   const captureRatio = lockSystem.captureCandidate ? Math.min(1, lockSystem.captureTimer / CAPTURE_HOLD_DURATION) : 0;
-  updateReticleConvergenceVisual(captureRatio, Boolean(target));
 
   reticleBox.classList.toggle('locked', Boolean(target));
-  // 射程外の武器の側の半分だけ、円を半透明のオレンジにする（css の .range-out-l / .range-out-r）
-  const ringDist = target ? target.pos.distanceTo(mech.pos) : 0;
-  reticleBox.classList.toggle('range-out-l', Boolean(target) && getArmRangeExcess('LEFT', ringDist) > 0);
-  reticleBox.classList.toggle('range-out-r', Boolean(target) && getArmRangeExcess('RIGHT', ringDist) > 0);
   reticleBox.classList.toggle('locking', !target && captureRatio > 0);
-  reticleBox.classList.toggle('orbiting', Boolean(target && orbitLockCamEnabled));
   reticleBox.classList.toggle('melee', Boolean(meleeTarget));
 
   // ロックオンした瞬間: 目標の位置に「-LOCK ON-」（撃破の表示と同じ書体・同じ位置。赤）
@@ -1111,8 +1105,6 @@ function updateAlertFire(mainTarget, dt = 0) {
   const g = 1 - Math.pow(1 - alertFire.grow, 3);   // はじめ速く、終わりはゆっくり
   alertFire.radiusPx = stance ? THREE.MathUtils.lerp(RETICLE_RING_RADIUS_PX, RETICLE_RING_RADIUS_PX * ALERT_FIRE_RANGE_MUL, g) : 0;
   alertFire.captureRing = stance && !mainTarget;
-  // ロックオン範囲の円（レティクルの .reticle-ring）は、警戒射撃範囲が捕まえる円になっているあいだ光彩を描かない
-  if (typeof reticleBox !== 'undefined' && reticleBox) reticleBox.classList.toggle('alert-capture', alertFire.captureRing);
   alertFire.subs.length = 0;
   const mainDist = mainTarget ? mainTarget.pos.distanceTo(mech.pos) : 0;
   for (const key of ['LEFT', 'RIGHT']) { const a = alertFire.arms[key]; a.target = mainTarget; a.dist = mainDist; a.sub = false; }

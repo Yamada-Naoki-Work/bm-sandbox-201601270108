@@ -149,7 +149,7 @@ function drawHudEditSamples(w, h) {
     const { mx, my } = getHudEditFoeBody(w, h);
     ctx2d.save();
     ctx2d.globalAlpha = HUD_ALPHA_MAX;
-    drawLockDiamond(ctx2d, mx, my, 13, false);
+    drawLockBrackets(ctx2d, mx, my, false);
     ctx2d.restore();
     drawEnemyMessiahInfo(ctx2d, { profile: { pilot: 'ACTOR', mech: 'MESSIAH', emblem: pilotProfile ? pilotProfile.emblem : 0 } }, mx, my, 13, w);
     drawFoeGauge(ctx2d, HUD_EDIT_FOE, mx, my, 13, 24, w, h);
@@ -267,6 +267,7 @@ function updateHudEditorFrame(dt) {
   ctx2d.save();
   ctx2d.scale(dpr, dpr);
   drawCompassRing(ctx2d, w);
+  drawReticle(ctx2d, w, h, { locked: isHudEditSample('foe_name') });
   updateMechGauge(w, h);
   drawWeaponLabels(ctx2d, w, h);
   drawHudEditSamples(w, h);

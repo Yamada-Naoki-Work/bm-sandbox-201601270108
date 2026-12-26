@@ -227,59 +227,23 @@ window.addEventListener('resize', () => { compassTopOffset = null; });
 window.addEventListener('orientationchange', () => { compassTopOffset = null; });
 
 // ---------------------------------------------------------------------------
-// ロックオン表示  ◇ と左右の照準マーカー
-//   ◇ : ロックオン成立のしるし。成立した時点で細い赤線で描く（遮られているときは破線）
-//   照準マーカー : 左腕「＜・」= 水色・L、右腕「・＞」= 橙・R（色は武器換装のメニューと同じ）。
-//     ◇から離れた自分の側の外（真横〜斜め下）に現れ、照準合わせ（firstShotRatio 0→1）に合わせて
-//     手ブレしながら◇へ寄る。どの武器も同じ距離から出るので、照準合わせ時間の短い武器ほど速い。
-//     ◇の中心に着いた瞬間が照準合わせの完了（手ブレも 0 になり、白く光って赤くなり線が太くなる）。両腕がそろうと ＜◇＞ になる。
-//     リコイル中は◇から水平外側へはじかれ、リコイル終了の時点で元の位置に戻る。
+// ロックオン表示の値（描くのは 15k-reticle.js）
+//   照準の進み（firstShotRatio 0→1）は、レティクルの左右の目盛りが上から点いていくことで示す。完了の瞬間に白く光り、赤（近接武器は黄色）になる
+//   リコイル中は、目盛りが水平に外側へはじかれ、リコイル終了の時点で元の位置に戻る
 // ---------------------------------------------------------------------------
-const LOCK_HUD_LINE_WIDTH = 1.4;        // ◇の線の太さ（他のHUDと同じ細線）
 const LOCK_CHEVRON_KICK = 8;            // リコイルではじかれる最大距離(px)
 const LOCK_CHEVRON_KICK_OUT = 0.15;     // リコイル時間のうち、はじかれて外へ出るまでの割合（残りで戻る）
 
-const AIM_MARKER_START_PX = 50;         // 現れる位置（◇の中心から）
-const AIM_MARKER_ANGLE_UP = 0.1;        // 現れる向き: 真横から上へ／下へ（rad）。上は HP バーと敵の名前があるので下寄り
-const AIM_MARKER_ANGLE_DOWN = 0.75;
-const AIM_MARKER_EASE = 1.3;            // 寄り方。1 で等速、大きいほど始めが速く最後がゆっくり
-const AIM_MARKER_SWAY_EASE = 0.55;      // 手ブレの収まり方。小さいほど最後まで揺れる
-const AIM_MARKER_CHEVRON_W = 8;         // ＜＞ の横幅（px）
-const AIM_MARKER_CHEVRON_H = 13;        // ＜＞ の上下の半分の高さ（px）
 const AIM_MARKER_FLASH_TIME = 0.22;     // 完了の瞬間に光る時間（秒）
-const AIM_MARKER_COLORS = { LEFT: 'sky-400', RIGHT: 'orange-400' };
+const AIM_MARKER_COLOR = 'sky-200';       // 照準合わせの途中
 const AIM_MARKER_DONE_COLOR = 'red-500';
 const AIM_MARKER_MELEE_COLOR = 'yellow-300';   // 近接武器の完了（自動では撃たない。タップすれば斬れる）
 // 照準合わせが完了していても、ほかの射撃条件（射程・射線・リロード・ロック進行など）がそろっていない間は半透明。
 // リコイル中（外へ跳ねて戻るまで）は濃いまま。
 // 条件がそろうとすぐ撃つので、濃くなるのは一瞬で、薄くなるのは AIM_MARKER_FADE_TIME かける（撃った瞬間が見えるように）
-const AIM_MARKER_WAIT_ALPHA = HUD_ALPHA_IDLE;
+const AIM_MARKER_WAIT_ALPHA = 0.55;      // 線が細いので、ふだんの 0.2 より濃く
 const AIM_MARKER_FADE_TIME = 0.2;
 const aimMarkerViews = { LEFT: { serial: 0 }, RIGHT: { serial: 0 } };
-
-// 0〜1 の決まった値（乱数を消費しない。見た目の乱数の順番も変えないため）
-function aimMarkerHash(n) {
-  const v = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return v - Math.floor(v);
-}
-
-// ◇の中心から見た照準マーカーの位置。serial: 何回目の照準合わせか（現れる向きと揺れ方が毎回変わる）、t: 秒
-// 手ブレ = 呼吸と構えのゆっくりした揺れ ＋ 鼓動の小さな跳ね ＋ 筋肉の細かい震え。中心に近づくほど収まり、完了で 0
-function getAimMarkerOffset(armKey, ratio, t, serial) {
-  const rest = 1 - THREE.MathUtils.clamp(ratio, 0, 1);
-  if (rest <= 0) return { x: 0, y: 0 };
-  const side = armKey === 'LEFT' ? -1 : 1;
-  const seed = serial * 7 + (side < 0 ? 0 : 501);
-  const ph = (k) => aimMarkerHash(seed + k) * Math.PI * 2;
-  const wave = (hz, k) => Math.sin(t * hz * Math.PI * 2 + ph(k));
-  const angle = -AIM_MARKER_ANGLE_UP + (AIM_MARKER_ANGLE_UP + AIM_MARKER_ANGLE_DOWN) * aimMarkerHash(seed);
-  const dist = AIM_MARKER_START_PX * Math.pow(rest, AIM_MARKER_EASE);
-  const beat = Math.exp(-9 * ((t * 1.25 + aimMarkerHash(seed + 6)) % 1));
-  const swayX = 4.2 * wave(0.57, 1) + 2.4 * wave(1.31, 2) + 0.55 * wave(8.3, 3);
-  const swayY = 5.0 * wave(0.46, 4) + 2.2 * wave(1.13, 5) + 0.55 * wave(9.7, 1) - 1.8 * beat;
-  const sway = Math.pow(rest, AIM_MARKER_SWAY_EASE);
-  return { x: side * Math.cos(angle) * dist + swayX * sway, y: Math.sin(angle) * dist + swayY * sway };
-}
 
 // 表示用の進み具合。進むときはそのまま、被弾で押し戻されたときは瞬間移動せずに素早く外へ流れる。
 // 目標・武器が変わったとき、しばらく描いていなかったときは、新しい照準合わせとして出し直す
@@ -320,74 +284,17 @@ function getLockChevronKick(armState) {
   return LOCK_CHEVRON_KICK * (1 - q * q * (3 - 2 * q));
 }
 
-// 照準マーカーを1つ描く。cx, cy は◇の中心、r は中心から ＜＞ の先端までの距離
-function drawAimMarker(ctx, armKey, armState, cx, cy, r) {
-  if (!WEAPONS[equippedArms[armKey]]) return;   // 何も持たない腕
-  const v = updateAimMarkerView(armKey, armState);
-  const side = armKey === 'LEFT' ? -1 : 1;
-  const off = getAimMarkerOffset(armKey, v.ratio, simTime, v.serial);
-  const x = cx + off.x + side * getLockChevronKick(armState);
-  const y = cy + off.y;
-  const done = v.ratio >= 1;
-  const flash = v.flashAt >= 0 ? THREE.MathUtils.clamp(1 - (simTime - v.flashAt) / AIM_MARKER_FLASH_TIME, 0, 1) : 0;
-  const color = bmCss(done ? (WEAPONS[equippedArms[armKey]].isMelee ? AIM_MARKER_MELEE_COLOR : AIM_MARKER_DONE_COLOR) : AIM_MARKER_COLORS[armKey]);   // 完了で赤（左右は形・位置・L/R で見分ける）
-  const shape = () => {
-    ctx.beginPath();
-    ctx.moveTo(x + side * (r - AIM_MARKER_CHEVRON_W), y - AIM_MARKER_CHEVRON_H);
-    ctx.lineTo(x + side * r, y);
-    ctx.lineTo(x + side * (r - AIM_MARKER_CHEVRON_W), y + AIM_MARKER_CHEVRON_H);
-  };
-  ctx.save();
-  ctx.globalAlpha = AIM_MARKER_WAIT_ALPHA + (HUD_ALPHA_MAX - AIM_MARKER_WAIT_ALPHA) * v.solid;
-  ctx.setLineDash([]);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  // 明るい背景でも見えるように暗い線を下に敷く
-  ctx.strokeStyle = bmRgba('slate-950', 0.6);
-  ctx.lineWidth = done ? 4.6 : 3.8;
-  shape(); ctx.stroke();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = done ? 2.6 : 1.8;
-  shape(); ctx.stroke();
-  if (flash > 0) {
-    ctx.strokeStyle = bmRgba('white', flash);
-    ctx.lineWidth = 2.6 + 1.6 * flash;
-    shape(); ctx.stroke();
-  }
-  // 狙っている点
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.arc(x, y, 1.9, 0, Math.PI * 2);
-  ctx.fill();
-  // L / R
-  ctx.font = '900 10px -apple-system, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.strokeStyle = bmRgba('slate-950', 0.7);
-  ctx.lineWidth = 2.5;
-  ctx.lineJoin = 'round';
-  const label = side < 0 ? 'L' : 'R', lx = x + side * (r + 9);
-  ctx.strokeText(label, lx, y + 0.5);
-  ctx.fillText(label, lx, y + 0.5);
-  ctx.restore();
-}
-
 // ---- ロックオン中の相手が武器の射程（最小〜最大）の外にいるときの表示。左右の武器で別々に判定する --------------------
-//   ◇ : 射程外の腕の側の半分（左腕＝左半分、右腕＝右半分）を半透明のオレンジにする
-//   レティクルの円（ロックオン範囲円）: ◇と同じく、射程外の腕の側の半分を半透明のオレンジにする（css の .range-out-l / .range-out-r）
-//   ( ) : 射程外の腕の側だけ、レティクルの円（ロックオン範囲円）の外側に半透明のオレンジで出す。左腕「(」、右腕「)」
-//         近すぎ・遠すぎのどちらでも、射程から離れるほど円から遠ざかる
-//   △ : 遠すぎるときは ( ) の内側に内向き（近づけ）、近すぎるときは ( ) の外側に外向き（離れろ）
+//   描くのは 15k-reticle.js（かぎ括弧の片側と目盛りの片側がオレンジになり、目盛りは射程から離れるほど外へ。△ は近づけ・離れろの向き）
 const RANGE_OUT_COLOR = 'orange-400';
-const RANGE_OUT_ALPHA = HUD_ALPHA_IDLE;
-const RANGE_OUT_RING_PX = 32;          // レティクルの円の半径（css の .reticle-ring）
-const RANGE_OUT_GAP_PX = 10;           // 射程の境目での円とのすき間（内側の △ が入る幅）
+const RANGE_OUT_ALPHA = 0.5;           // 線が細いので、ふだんの 0.2 より濃く
+const RANGE_OUT_GAP_PX = 9;            // 射程の境目でも、目盛りが外へずれる量（内側に △ が入る幅）
 const RANGE_OUT_TRAVEL_PX = 32;        // いちばん遠ざかったときの移動量（武器の表示の弧に重ならない範囲）
 const RANGE_OUT_SCALE_M = 50;          // 射程からこの距離（m）離れると、移動量の約63%まで遠ざかる
-const RANGE_OUT_ARC = 0.7;             // 弧の上下の半分の角度（rad）
-const RANGE_OUT_TRI_DEPTH = 4.5;       // △ の奥行き（px）。遠すぎ＝( ) の内側に内向き、近すぎ＝( ) の外側に外向き
+const RANGE_OUT_TRI_DEPTH = 4.5;       // △ の奥行き（px）
 const RANGE_OUT_TRI_HALF = 4;          // △ の底辺の半分（px）
-const RANGE_OUT_TRI_GAP = 2.6;         // ( ) の線の中心と △ の底辺のすき間（px）
+const RANGE_OUT_TRI_IN = 3;            // △ の底辺の位置: 遠すぎは目盛りの内側の縁からこれだけ内、近すぎは RANGE_OUT_TRI_OUT だけ外（px）
+const RANGE_OUT_TRI_OUT = 12;
 const RANGE_OUT_FADE_TIME = 0.12;      // 出る・消える時間（秒）
 const rangeOutViews = { LEFT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, RIGHT: { k: 0, off: 0, near: false, change: { prev: NaN, hold: 0, k: 0 } }, time: 0 };
 
@@ -402,7 +309,7 @@ function getRangeOutOffsetPx(excess) {
   return RANGE_OUT_TRAVEL_PX * (1 - Math.exp(-excess / RANGE_OUT_SCALE_M));
 }
 
-// レティクル（円・( )・武器とブーストの弧）の、画面の中心からのずれ。ロックオンしたまま視点だけ動かしているあいだ（lockSystem.freeLook）は
+// レティクル（目盛り・ブーストの弧など）の、画面の中心からのずれ。ロックオンしたまま視点だけ動かしているあいだ（lockSystem.freeLook）は
 // 目標に付いていく。終わったら中央へ戻る:
 //  - ロックオンを保ったまま（フリックだった）: 視点と一緒に目標が中央へ戻るので、それに付いていく
 //  - ロックオンが外れた: 指の速さと向きを引き継いで飛び出し、曲がりながら中央へ吸い寄せられる（ばね）。戻るあいだの指の動きにも少し引かれる
@@ -453,77 +360,6 @@ function placeReticleShift() {
   v.layered = on;
   reticleBox.style.translate = !on && moved ? `${v.x.toFixed(1)}px ${v.y.toFixed(1)}px` : '';
   reticleBox.style.margin = on && moved ? `${(v.y - 48).toFixed(1)}px 0 0 ${(v.x - 48).toFixed(1)}px` : '';
-}
-
-function drawRangeOutBrackets(ctx, cssW, cssH) {
-  const target = lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : null;
-  const dist = target ? target.pos.distanceTo(mech.pos) : 0;
-  const dt = THREE.MathUtils.clamp(simTime - rangeOutViews.time, 0, 0.1);
-  rangeOutViews.time = simTime;
-  const cx = cssW * layoutState.currentReticleFracX + reticleShift.x, cy = cssH * 0.5 + reticleShift.y;
-  for (const key of ['LEFT', 'RIGHT']) {
-    const v = rangeOutViews[key];
-    const excess = target ? getArmRangeExcess(key, dist) : 0;
-    if (excess > 0) {
-      v.near = dist < WEAPONS[mech.equippedArms[key]].minRange;
-      const off = getRangeOutOffsetPx(excess);
-      // 武器の切り替えなどで急に変わったときは滑らかに動かす
-      v.off = v.k <= 0 ? off : v.off + (off - v.off) * (1 - Math.exp(-dt * 16));
-    }
-    v.k = THREE.MathUtils.clamp(v.k + (excess > 0 ? dt : -dt) / RANGE_OUT_FADE_TIME, 0, 1);
-    // 射程から外れている距離が変わっているあいだ（1m/秒より速く）は濃くする
-    const changing = updateHudChange(v.change, excess, 1, dt);
-    if (v.k <= 0) continue;
-    const side = key === 'LEFT' ? -1 : 1, mid = side < 0 ? Math.PI : 0;
-    const arc = () => { ctx.beginPath(); ctx.arc(cx + side * v.off, cy, RANGE_OUT_RING_PX + RANGE_OUT_GAP_PX, mid - RANGE_OUT_ARC, mid + RANGE_OUT_ARC); };
-    ctx.save();
-    ctx.globalAlpha = hudChangeAlpha(changing) * v.k;
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = bmRgba('slate-950', 0.6);
-    ctx.lineWidth = 4.6;
-    arc(); ctx.stroke();
-    ctx.strokeStyle = bmCss(RANGE_OUT_COLOR);
-    ctx.lineWidth = 2.6;
-    arc(); ctx.stroke();
-    const dir = v.near ? side : -side;   // △ の向き（画面の右 = 1）
-    const baseX = cx + side * (v.off + RANGE_OUT_RING_PX + RANGE_OUT_GAP_PX) + dir * RANGE_OUT_TRI_GAP;
-    ctx.beginPath();
-    ctx.moveTo(baseX + dir * RANGE_OUT_TRI_DEPTH, cy);
-    ctx.lineTo(baseX, cy - RANGE_OUT_TRI_HALF);
-    ctx.lineTo(baseX, cy + RANGE_OUT_TRI_HALF);
-    ctx.closePath();
-    ctx.fillStyle = bmCss(RANGE_OUT_COLOR);
-    ctx.fill();
-    ctx.restore();
-  }
-}
-
-// suppressed: 警戒射撃でサブターゲットを撃っているあいだ（メインターゲットの◇はオレンジ・半透明）
-// outL, outR: 左・右の武器の射程外か（その側の半分をオレンジ・半透明にする）
-function drawLockDiamond(ctx, cx, cy, r, occluded, suppressed = false, outL = false, outR = false) {
-  ctx.save();
-  ctx.lineWidth = LOCK_HUD_LINE_WIDTH;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  if (occluded) ctx.setLineDash([4, 3]);
-
-  // ◇（ロックオン成立）。左半分＝左の武器、右半分＝右の武器
-  for (const [side, out] of [[-1, outL], [1, outR]]) {
-    ctx.globalAlpha = suppressed ? ALERT_MAIN_SUPPRESSED_ALPHA : out ? RANGE_OUT_ALPHA : HUD_ALPHA_MAX;
-    ctx.strokeStyle = suppressed || out ? bmCss(RANGE_OUT_COLOR) : bmCss('red-500');
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - r);
-    ctx.lineTo(cx + side * r, cy);
-    ctx.lineTo(cx, cy + r);
-    ctx.stroke();
-  }
-
-  // 左右の照準マーカー。警戒射撃中は撃っているサブターゲットの側に出すので、ここでは出さない
-  if (!suppressed) {
-    drawAimMarker(ctx, 'LEFT', lockSystem.left, cx, cy, r + 7);
-    drawAimMarker(ctx, 'RIGHT', lockSystem.right, cx, cy, r + 7);
-  }
-  ctx.restore();
 }
 
 // コンパスが画面に占める範囲（HUDエディタの枠。16d-hud-editor.js）
@@ -626,7 +462,7 @@ function drawCompassRing(ctx, cssW) {
 }
 
 // ---- 敵メサイア名称情報（ロックオンした目標がメサイア＝ライバル機・対人VS の相手のとき）----
-// 目標の近く（ロックオンの◇の右上）から、折れ曲がった細い線（鍵形のコネクター）を引き、その先にエンブレム・パイロット名・メサイア名。
+// 目標の近く（ロックオンのかぎ括弧の右上）から、折れ曲がった細い線（鍵形のコネクター）を引き、その先にエンブレム・パイロット名・メサイア名。
 // 視界をなるべく塞がないよう、背景の板は付けず、小さめの文字に暗い縁取りだけ。位置・大きさ・濃さ（元は 80%）は HUDエディタの「敵の名前」（foe_name）。
 // 画面の右端に近いときは左側へ折り返す。エンブレムの絵は 15-pilot-profile.js の PILOT_EMBLEMS を画像にして使い回す
 const foeInfoBox = { dir: 1, x: 0, y: 0, w: 0, h: 0 };      // 描いた範囲（HUDエディタの枠）
@@ -822,7 +658,7 @@ function drawCoverShotShape(ctx, cssW, cssH, poly, k) {
   ctx.restore();
 }
 
-// 索敵範囲（m）。敵の枠・◇・距離を表示する距離の上限。
+// 索敵範囲（m）。敵の枠・かぎ括弧・距離を表示する距離の上限。
 // 将来は I.D.O.L. の固有パラメーターになる。装備した I.D.O.L. の値を返すように、ここだけを差し替える
 function getSearchRange(m) {
   return MECH_PARAMS.SEARCH_RANGE;
@@ -940,7 +776,8 @@ function drawOverlay2D() {
   updateMechGauge(cssW, cssH);
   drawWeaponLabels(ctx2d, cssW, cssH);   // 武器の名前（15e-weapon-labels.js）
   if (!down) { drawCoverShotHud(ctx2d, cssW, cssH); drawVaultGuide(ctx2d, cssW, cssH); }
-  if (!down && !swapping) drawRangeOutBrackets(ctx2d, cssW, cssH);
+  if (!down && !swapping) drawRangeOutTicks(ctx2d, cssW, cssH);
+  if (!swapping && gameModeState.screen === 'PLAYING') drawReticle(ctx2d, cssW, cssH);   // レティクル（15k-reticle.js）
   const searchRange = getSearchRange(mech);
   for (const e of enemies) {
     if (!e.alive || down) continue;
@@ -957,12 +794,12 @@ function drawOverlay2D() {
 
     const isLocked = lockSystem.lockedTarget === e;
     const isVisible = isEnemyVisibleFromCamera(e);
-    const boxR = isLocked ? 13 : 16; // ロック中は小さな◇（半対角 boxR）、未ロックは□（半辺 boxR）
+    const boxR = isLocked ? 13 : 16; // ロック中はかぎ括弧（15k-reticle.js。boxR は名前や距離の文字の位置の基準）、未ロックは□（半辺 boxR）
 
     if (!isVisible && !isLocked) {
       ctx2d.save();
-      ctx2d.strokeStyle = bmRgba('slate-400', 0.45);
-      ctx2d.lineWidth = 1.2;
+      ctx2d.strokeStyle = bmRgba('slate-400', 0.55);
+      ctx2d.lineWidth = 0.9;
       ctx2d.setLineDash([3, 3]);
       ctx2d.beginPath();
       ctx2d.moveTo(sx, sy - 9);
@@ -983,13 +820,13 @@ function drawOverlay2D() {
 
     const isSub = alertFire.active && alertFire.subs.includes(e);
     if (isLocked) {
-      drawLockDiamond(ctx2d, sx, sy, boxR, !isVisible, isAlertFiring(), getArmRangeExcess('LEFT', dist) > 0, getArmRangeExcess('RIGHT', dist) > 0);
+      drawLockBrackets(ctx2d, sx, sy, !isVisible, isAlertFiring(), getArmRangeExcess('LEFT', dist) > 0, getArmRangeExcess('RIGHT', dist) > 0);
     } else if (isSub) {
       drawAlertSubMarker(ctx2d, sx, sy, isAlertFiringAt(e), e);
     } else {
       ctx2d.save();
       ctx2d.strokeStyle = bmRgba('sky-400', 0.78);
-      ctx2d.lineWidth = 1.4;
+      ctx2d.lineWidth = 0.9;
       ctx2d.strokeRect(sx - boxR, sy - boxR, boxR * 2, boxR * 2);
       ctx2d.restore();
     }
@@ -1145,23 +982,22 @@ function drawOverlay2D() {
 
 // ---- 警戒射撃（13-combat-update.js の alertFire）--------------------------------------------------------
 // 警戒射撃範囲: レティクルと同じ見た目（sky-400 の細い円・共通の光彩）で、点線の大きな円。上下左右に小さな目盛り
-const ALERT_MAIN_SUPPRESSED_ALPHA = 0.4;   // サブターゲットを撃っているあいだのメインターゲットの◇
 const ALERT_SUB_HALF = 15;                 // サブターゲットのマーカーの大きさ（半辺 px）
 const ALERT_SUB_CORNER = 6;                // 角の長さ（px）
 // ロックオンしていない間（captureRing）は、この円がメインターゲットを捕まえる円になるので、
-// レティクルのロックオン範囲の円と同じ光彩を付ける（レティクルの円の光彩は消す。css の .reticle-box.alert-capture）
+// 光彩を付ける
 function drawAlertFireRange(ctx, cssW, cssH) {
   const cx = cssW * layoutState.currentReticleFracX + reticleShift.x, cy = cssH * 0.5 + reticleShift.y, r = alertFire.radiusPx;
   if (!(r > 0)) return;
   ctx.save();
   ctx.globalAlpha = HUD_ALPHA_MAX;
-  ctx.strokeStyle = bmRgba('sky-400', 0.42);
-  ctx.lineWidth = 1.2;
+  ctx.strokeStyle = bmRgba('sky-400', 0.5);
+  ctx.lineWidth = 0.8;
   ctx.setLineDash([6, 7]);
   if (alertFire.captureRing) {
     applyHudGlow(ctx, bmCss('sky-400'));
-    ctx.strokeStyle = bmRgba('sky-400', 0.55);
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = bmRgba('sky-400', 0.6);
+    ctx.lineWidth = 0.9;
     ctx.setLineDash([]);
   }
   // 点線と目盛りは一定の速さで回り続ける（alertFire.spin）
@@ -1189,7 +1025,7 @@ function drawAlertSubMarker(ctx, sx, sy, attacking, e) {
   ctx.save();
   ctx.globalAlpha = HUD_ALPHA_MAX;
   ctx.strokeStyle = attacking ? bmCss('red-500') : bmRgba('sky-300', 0.9);
-  ctx.lineWidth = attacking ? 2 : 1.5;
+  ctx.lineWidth = attacking ? RETICLE_W.bracketLock : RETICLE_W.bracket;
   ctx.lineCap = 'round';
   ctx.beginPath();
   for (const [ax, ay] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {

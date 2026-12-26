@@ -766,7 +766,7 @@ function updateBoostGauge(dt, m = mech) {
 //                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
 //   打ち込み中から: 上半身（視点）は、下半身の正面から上下左右 STABLE_BURST_TURN_LIMIT 度までしか回らない（clampStableAim）。
 //                   その外の相手はロックオンも射撃もできない（isInStableArc）
-//   固定（ANCHORED）のあいだ: サブターゲットへの射撃（警戒射撃）、照準時間（照準マーカーが◇に着くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
+//   固定（ANCHORED）のあいだ: サブターゲットへの射撃（警戒射撃）、照準時間（照準の目盛りが全部点くまで）が半分（減る速さ ×STABLE_BURST_AIM_SPEED_MUL）、
 //                             弾のばらつき ×STABLE_BURST_SPREAD_MUL
 //   続く: 一度入れば、指を離しても続く（入るときだけ長押しが要る）
 //   抜ける: タップやフリック（execTap / execFlick）・浮いた（爆風でアンカーごと吹き飛んだ）・撃破・再出撃・試合開始

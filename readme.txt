@@ -1,3 +1,8 @@
+Ver.1.02.00503.20261226_17-00-24
+- New reticle: the corner brackets and tick ring from the launch animation now stay on screen as the reticle, drawn with much thinner lines.
+- Brackets show the lock (they close in while capturing, then frame the target in red). Ticks light up as a lock is captured, then show each weapon's aim on its own side.
+- Out of range is still orange and moves outward; yellow still means you can tap to strike.
+
 Ver.1.02.00502.20261226_16-52-27
 - Replay: pilot emblem and Messiah name are shown next to the pilot name (lower left and above each Messiah in the Dramatic view).
 - Replay: the I.D.O.L. partner no longer speaks, and her subtitles are hidden.

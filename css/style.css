@@ -1183,9 +1183,6 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   stroke: rgb(var(--c-red-500)) !important;
 }
 .reticle-box.hit-red text { fill: rgb(var(--c-red-500)) !important; }
-.reticle-box.hit-red .reticle-cross,
-.reticle-box.hit-red .reticle-cross::before,
-.reticle-box.hit-red .reticle-cross::after { background-color: rgb(var(--c-red-500)) !important; }
 .reticle-box {
   position: absolute;
   top: 50%;
@@ -1415,155 +1412,19 @@ body.mech-down .mech-gauge { visibility: hidden !important; }
 }
 
 /* レティクル（照準リング・ロック演出・十字・タグ） */
-.reticle-ring {
-  opacity: 0.8;
-  position: absolute;
-  inset: 16px;
-  border: 1.5px solid rgba(var(--c-sky-400), 0.24);
-  border-radius: 50%;
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
-  transition: transform 0.08s ease-out, border-color 0.14s ease, box-shadow 0.14s ease, background-color 0.14s ease;
-  /* 11時〜1時・5時〜7時（中心から ±30°）の線と光彩を切り取り、左右の弧に分ける。内側（半径 28px まで）の淡い塗りは残す */
-  clip-path: polygon(
-    calc(50% - 14.0px) calc(50% - 24.2px),
-    calc(50% - 9.6px) calc(50% - 26.3px),
-    calc(50% - 4.9px) calc(50% - 27.6px),
-    calc(50% + 0.0px) calc(50% - 28.0px),
-    calc(50% + 4.9px) calc(50% - 27.6px),
-    calc(50% + 9.6px) calc(50% - 26.3px),
-    calc(50% + 14.0px) calc(50% - 24.2px),
-    calc(50% + 55.0px) calc(50% - 95.3px),
-    calc(50% + 110.0px) calc(50% - 95.3px),
-    calc(50% + 110.0px) calc(50% + 95.3px),
-    calc(50% + 55.0px) calc(50% + 95.3px),
-    calc(50% + 14.0px) calc(50% + 24.2px),
-    calc(50% + 9.6px) calc(50% + 26.3px),
-    calc(50% + 4.9px) calc(50% + 27.6px),
-    calc(50% + 0.0px) calc(50% + 28.0px),
-    calc(50% - 4.9px) calc(50% + 27.6px),
-    calc(50% - 9.6px) calc(50% + 26.3px),
-    calc(50% - 14.0px) calc(50% + 24.2px),
-    calc(50% - 55.0px) calc(50% + 95.3px),
-    calc(50% - 110.0px) calc(50% + 95.3px),
-    calc(50% - 110.0px) calc(50% - 95.3px),
-    calc(50% - 55.0px) calc(50% - 95.3px));
-}
-
-.reticle-converge {
-  position: absolute;
-  inset: 16px;
-  border: 1.8px solid rgba(var(--c-sky-400), 0.38);
-  border-radius: 50%;
-  opacity: 0;
-  transform: scale(1.95);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-sky-400), var(--hud-glow-alpha));
-  pointer-events: none;
-  transition: border-color 0.12s ease, box-shadow 0.12s ease;
-}
-
-.reticle-orbit {
-  opacity: 0.8;
-  position: absolute;
-  inset: 6px;
-  border: 1px dashed rgba(var(--c-sky-400), 0);
-  border-radius: 50%;
-}
-
-.reticle-box.orbiting .reticle-orbit {
-  border-color: rgba(var(--c-sky-400), 0.16);
-  animation: spinOrbit 6s linear infinite;
-}
-
-@keyframes spinOrbit {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.reticle-box.locking .reticle-ring {
-  border-color: rgb(var(--c-sky-400));
-  transform: scale(1.0);
-}
-
-.reticle-box.locked .reticle-ring {
-  border-color: rgb(var(--c-red-500));
-  border-width: 2px;
-  transform: scale(1.0);
-  background: rgba(var(--c-red-500), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
-}
-
-/* 警戒射撃中でロックオンしていない間は、警戒射撃範囲の円（キャンバス）が捕まえる円になるので、こちらの光彩は消す */
-.reticle-box.alert-capture .reticle-ring { box-shadow: none; }
-
-.reticle-box.melee .reticle-ring {
-  border-color: rgb(var(--c-yellow-300));   /* 黄色＝タップすれば斬れる（15f-melee-cue.js）。オレンジは射程の外 */
-  border-width: 3px;
-  background: rgba(var(--c-yellow-300), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-yellow-300), var(--hud-glow-alpha));
-  transform: scale(1.06);
-}
-
-/* ロックオン中の相手が射程外の武器があるとき: 円を左右の半分に分けて描く（左半分＝左の武器、右半分＝右の武器）。
-   射程外の側だけ半透明のオレンジ（0.8 × 0.25 = 0.2。◇・( ) の RANGE_OUT_ALPHA とそろえる）。クラスは 13-combat-update.js が付ける */
-.reticle-box.locked.range-out-l .reticle-ring,
-.reticle-box.locked.range-out-r .reticle-ring {
-  border-color: transparent;
-  background: none;
-  box-shadow: none;
-  transition: none;
-}
-.reticle-box.locked.range-out-l .reticle-ring::before,
-.reticle-box.locked.range-out-l .reticle-ring::after,
-.reticle-box.locked.range-out-r .reticle-ring::before,
-.reticle-box.locked.range-out-r .reticle-ring::after {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  box-sizing: border-box;
-  border: 2px solid rgb(var(--c-red-500));
-  border-radius: 50%;
-  background: rgba(var(--c-red-500), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-red-500), var(--hud-glow-alpha));
-}
-.reticle-box.locked .reticle-ring::before { clip-path: inset(-60px 50% -60px -60px); }
-.reticle-box.locked .reticle-ring::after { clip-path: inset(-60px -60px -60px 50%); }
-.reticle-box.locked.melee .reticle-ring::before,
-.reticle-box.locked.melee .reticle-ring::after { border-color: rgb(var(--c-yellow-300)); border-width: 3px; }
-.reticle-box.locked.range-out-l .reticle-ring::before,
-.reticle-box.locked.range-out-r .reticle-ring::after {
-  opacity: 0.25;
-  border-color: rgb(var(--c-orange-400));
-  border-style: solid;
-  background: rgba(var(--c-orange-400), 0.08);
-  box-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-orange-400), var(--hud-glow-alpha));
-}
-.reticle-box.hit-red .reticle-ring::before,
-.reticle-box.hit-red .reticle-ring::after { border-color: rgb(var(--c-red-500)) !important; }
-
-.reticle-cross::before, .reticle-cross::after {
-  opacity: 0.8;
-  content: "";
-  position: absolute;
-  background: rgba(var(--c-sky-200), 0.32);
-}
-.reticle-cross::before { top: 50%; left: 45px; right: 45px; height: 1px; transform: translateY(-50%); }
-.reticle-cross::after  { left: 50%; top: 45px; bottom: 45px; width: 1px; transform: translateX(-50%); }
-
 .reticle-tag {
   opacity: var(--hud-a-locktag, 0.8);
   position: absolute;
-  top: calc(50% + 36px);   /* 中央の円（.reticle-ring、半径 32px）の外縁のすぐ下 */
+  top: calc(50% - 74px);   /* 目盛りの輪（15k-reticle.js。半径 46px＋長い目盛り 9px）のすぐ上。出撃の演出の「-ENGAGE-」と同じ側 */
   left: 50%;
   transform: translateX(-50%);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  padding: 2px 7px;
-  border-radius: 4px;
-  background: rgba(var(--c-panel-bg), 0.20);
-  color: rgba(var(--c-sky-400), 0.60);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  padding-left: 0.14em;
+  color: rgb(var(--c-sky-200));
+  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-slate-950), var(--hud-glow-alpha));
   white-space: nowrap;
-  border: 1px solid rgba(var(--c-sky-400), 0.12);
 }
 .reticle-tag.hidden { display: none; }
 
@@ -2473,13 +2334,10 @@ body.mech-down .reticle-box { visibility: hidden; }
 
 /* 出撃・再出撃のときの HUD の立ち上がり（js/game/15h-hud-boot.js。時刻は HUD_BOOT とそろえる）。弧とゲージが満ちる動きは値の側で付ける */
 @keyframes hudBootWait { from, to { visibility: hidden; } }
-@keyframes hudBootRing { from { transform: scale(2.6) rotate(-150deg); opacity: 0; } }
 @keyframes hudBootOpen { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
 @keyframes hudBootWipe { from { clip-path: inset(-20px 50%); } to { clip-path: inset(-20px); } }
 @keyframes hudBootLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes hudBootRim { from { transform: scale(0); } 70% { transform: scale(1.18); } to { transform: scale(1); } }
-.hud-boot .reticle-ring { animation: hudBootRing 0.5s cubic-bezier(0.16, 0.9, 0.3, 1) 0.2s backwards; }
-.hud-boot .reticle-cross { animation: hudBootOpen 0.35s ease-out 0.5s backwards; }
 .hud-boot .arc-bg, .hud-boot .arc-fill { animation: hudBootWait 0.4s; }
 .hud-boot #hudBoost .arc-bg, .hud-boot #hudBoost .arc-fill { animation-duration: 0.55s; }
 .hud-boot .oor-alert { animation: hudBootWipe 0.25s ease-out 0.95s backwards; }

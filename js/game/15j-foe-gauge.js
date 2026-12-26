@@ -27,7 +27,7 @@ function stepFoeGauge(st, ratio, dt) {
   return st.hit > 0 && Math.floor(st.blink / RING_BLINK_INTERVAL) % 2 === 1 ? RING_BLINK_DARK : 1;
 }
 
-// e: 相手（mech を持つ敵）、sx, sy・boxR: ロックオンの◇の中心と大きさ、body: 相手の体の半分の幅（px）
+// e: 相手（mech を持つ敵）、sx, sy・boxR: ロックオンのかぎ括弧の中心と大きさ、body: 相手の体の半分の幅（px）
 function drawFoeGauge(ctx, e, sx, sy, boxR, body, cssW, cssH) {
   const G = foeGauge, m = e.mech, now = simTime, clamp = THREE.MathUtils.clamp;
   let dt = clamp(now - G.time, 0, 0.1);
@@ -45,7 +45,7 @@ function drawFoeGauge(ctx, e, sx, sy, boxR, body, cssW, cssH) {
   ctx.save();
   ctx.globalAlpha = hudAlpha(alpha);
   ctx.lineCap = 'butt'; ctx.lineJoin = 'round';
-  // 鍵形の線（◇の左の角から）
+  // 鍵形の線（目標の左の脇から）
   const pts = getMechGaugeLine(cx < sx ? sx - boxR : sx + boxR, sy, cx, cy, R);
   if (pts) {
     for (const [color, w] of [[bmCss('slate-950'), 3], [bmCss('sky-200'), 1]]) {

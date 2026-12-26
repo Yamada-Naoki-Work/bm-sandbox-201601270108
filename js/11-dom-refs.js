@@ -59,7 +59,6 @@ const centerSwapBtn = document.getElementById('centerSwapBtn');
 const centerSwapProgress = document.getElementById('centerSwapProgress');
 
 const reticleBox = document.getElementById('reticleBox');
-const reticleConverge = document.getElementById('reticleConverge');
 const reticleTag = document.getElementById('reticleTag');
 const lowBoostAlert = document.getElementById('lowBoostAlert');
 const leftOorAlert = document.getElementById('leftOorAlert');

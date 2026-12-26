@@ -172,24 +172,6 @@ function resetArmLock(armState, armKey) {
   armState.burstTimer = 0;
 }
 
-function updateReticleConvergenceVisual(progress, isLocked) {
-  if (!reticleConverge) return;
-  if (isLocked) {
-    reticleConverge.style.opacity = '0';
-    reticleConverge.style.transform = 'scale(1.0)';
-    return;
-  }
-  const clamped = Math.max(0, Math.min(1, progress));
-  if (clamped <= 0) {
-    reticleConverge.style.opacity = '0';
-    reticleConverge.style.transform = 'scale(1.95)';
-    return;
-  }
-  const scale = 1.95 - 0.95 * clamped;
-  reticleConverge.style.opacity = `${hudAlpha(0.35 + 0.65 * clamped)}`;
-  reticleConverge.style.transform = `scale(${scale.toFixed(4)})`;
-}
-
 const LOCK_ACQUIRE_SNAP_DURATION = 0.04;
 const springCam = {
   localLag: new THREE.Vector3(0, 0, 0),

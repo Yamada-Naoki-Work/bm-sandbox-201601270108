@@ -1,7 +1,7 @@
 // ============================================================================
 // 15h-hud-boot.js
 // 出撃（試合開始）と再出撃のときに、照準・ゲージ・武器の HUD を順番に立ち上げる演出（撃破から再出撃まで、これらは消えている。15c-respawn-view.js の body.mech-down）
-//  1. 照準の中心から光の線が左右へ走り、四隅のかぎ括弧が回りながら集まって、照準の円と十字が組み上がる
+//  1. 照準の中心から光の線が左右へ走り、四隅のかぎ括弧が回りながら集まって、括弧・目盛り・十字がそのままレティクルになる（15k-reticle.js）
 //  2. ブーストの弧が満ちる
 //  3. 機体から線が伸びて自機ゲージが開き、シールドとアーマーが 0% から今の値まで上がる
 //  4. 機体の武器から線が伸び、名前が1文字ずつ出る。SWAP ボタンが開き、「-ENGAGE-」で締める
@@ -74,31 +74,24 @@ function drawHudBoot(ctx, cssW, cssH) {
     const reach = Math.min(cssW * 0.42, 260), out = reach * hudBootEase(Math.min(1, l / 0.6)), tail = reach * hudBootEase(Math.max(0, (l - 0.4) / 0.6));
     alpha(1.2 - l);
     applyHudGlow(ctx, 'sky-400');
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 0.9;
     ctx.beginPath();
     for (const d of [-1, 1]) { ctx.moveTo(d * tail, 0); ctx.lineTo(d * out, 0); }
     ctx.stroke();
     ctx.shadowBlur = 0;
   }
-  // かぎ括弧: 外から回りながら集まり、円の外で止まって消える
-  const b = hudBootK('brackets'), bOut = THREE.MathUtils.clamp((hudBoot.t - 0.75) / 0.25, 0, 1);
-  if (b > 0 && bOut < 1) {
-    const e = hudBootEase(b), r = THREE.MathUtils.lerp(150, 40, e), c = 13;
-    ctx.save();
-    ctx.rotate((1 - e) * -Math.PI * 0.5);
-    alpha(Math.min(1, b * 3) * (1 - bOut));
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x * r, y * (r - c)); ctx.lineTo(x * r, y * r); ctx.lineTo(x * (r - c), y * r); }
-    ctx.stroke();
-    ctx.restore();
+  // かぎ括弧: 外から回りながら集まり、止まった所でレティクルの括弧になる（15k-reticle.js の drawReticle が引き継ぐ）
+  const b = hudBootK('brackets');
+  if (b > 0 && b < 1) {
+    const e = hudBootEase(b);
+    strokeReticle(ctx, () => addReticleBrackets(ctx, 0, 0, THREE.MathUtils.lerp(150, RETICLE_BRACKET, e), [-1, 1], (1 - e) * -Math.PI * 0.5), 'sky-200', RETICLE_W.bracket, HUD_ALPHA_MAX * Math.min(1, b * 3), true);
   }
-  // 目盛りの輪: 上から左右へ分かれて並び、外へ広がって消える
+  // 目盛りの輪: 上から左右へ分かれて並び、上下左右の4本を残して、外へ広がって消える
   const k = hudBootK('ticks');
   if (k > 0 && k < 1) {
-    const N = 24, shown = hudBootEase(Math.min(1, k / 0.6)) * N, away = Math.max(0, (k - 0.6) / 0.4), r = 52 + 26 * away * away;
+    const N = 24, shown = hudBootEase(Math.min(1, k / 0.6)) * N, away = Math.max(0, (k - 0.6) / 0.4), r = RETICLE_RING_RADIUS_PX + 26 * away * away;
     alpha(1 - away);
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = RETICLE_W.tick;
     ctx.beginPath();
     for (let i = 0; i < shown; i++) for (const d of i ? [-1, 1] : [1]) {
       const a = -Math.PI / 2 + d * i * Math.PI / N, len = i % 6 === 0 ? 9 : 4;
@@ -111,7 +104,7 @@ function drawHudBoot(ctx, cssW, cssH) {
   if (p > 0 && p < 1) {
     alpha(1 - p);
     applyHudGlow(ctx, 'sky-400');
-    ctx.lineWidth = 2.5 * (1 - p) + 0.5;
+    ctx.lineWidth = 1.2 * (1 - p) + 0.4;
     ctx.beginPath(); ctx.arc(0, 0, 32 + 70 * hudBootEase(p), 0, Math.PI * 2); ctx.stroke();
     ctx.shadowBlur = 0;
   }
