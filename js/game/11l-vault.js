@@ -12,7 +12,7 @@
 // 横滑りからのカバー（位置の調整）: 左右のスライド中にタップしたとき、正面のすぐ前に腰高の遮蔽物があれば、その場で止まって張り付く（getCoverSnapPlan・startCoverSnap）
 //   横滑りが終わって惰性で滑っているあいだも同じ。横の勢いが COVER_SNAP_SIDE_SPEED より遅くなっていれば、乗り越えになる
 //   動き（見た目）は 05f-frame-motion.js の addFrameVaultPose。数値は docs/mech-params.md の「カバー」
-// 主な定義: getVaultPlan, getSideVaultPlan, startMechVault, updateMechVault, isMechVaultClimbing, startMirroredVault, getCoverSnapPlan, startCoverSnap, updateCoverSnap, isTapTakenByCover
+// 主な定義: getVaultPlan, getSideVaultPlan, startMechVault, updateMechVault, isMechVaultClimbing, startMirroredVault, getCoverSnapPlan, startCoverSnap, updateCoverSnap, planCoverEdge, updateCoverEdge, isTapTakenByCover
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -153,8 +153,63 @@ const COVER_SNAP_SIDE_SPEED = 3;  // 横の勢いがこれより速ければ、�
 const COVER_SNAP_FACE = 0.5;      // 視点の正面と、壁へ向かう向きの一致（内積。壁の正面から60度まで）
 const COVER_SNAP_TIME = 0.1;      // 張り付くまでの時間（秒）
 const COVER_SNAP_EDGE = 1.5;      // 遮蔽物の端からこれだけはみ出していても、端へ引き戻して張り付く（m）
-const COVER_SNAP_INSET = 0.5;     // 引き戻す位置（端から内側へ m）
 const COVER_SNAP_GAP = 0.02;      // 張り付いたときの、当たりの面とのすき間（m）
+
+// ---------------------------------------------------------------- 端の補正
+// カバー中の横スライド・カバーに入ったときの惰性で、体が遮蔽物の端からはみ出さないように、端の手前で止める（はみ出していれば引き戻す）
+//   もう端にいるときに、その向きへスライドすれば、ふだんどおり外へ出る（planCoverEdge）
+const COVER_EDGE_RATE = 9;        // 端までの残り（m）× これ が、端へ向かう速さの上限（m/秒）
+const COVER_EDGE_OUT = 0.6;       // 端までの残りがこれより短い所からのスライドは、外へ出る（m）
+const COVER_EDGE_PULL = 6;        // 引き戻す速さの上限（m/秒）
+const COVER_EDGE_JOIN = 0.6;      // すき間・面のずれがこれ以内で並んだ腰高の遮蔽物は、1つの続きとみなす（m）
+const COVER_EDGE_OFF = 0.8;       // 当たりの面からこれより離れたら、止めるのをやめる（m）
+
+// 体の中心がいてよい範囲。faceX: 面が X の向き（面に沿うのは Z）。at: 機体の、面に直交する向きの位置
+function getCoverSpan(o, faceX, at) {
+  const C = faceX ? 'z' : 'x', H = faceX ? 'halfD' : 'halfW', N = faceX ? 'x' : 'z', M = faceX ? 'halfW' : 'halfD', s = Math.sign(at - o[N]) || 1, face = o[N] + s * o[M];
+  let lo = o[C] - o[H], hi = o[C] + o[H];
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const b of obstacles) {
+      if (b === o || !b.isWaistHigh || Math.abs(b.topY - o.topY) > 0.6 || Math.abs(b.baseY - o.baseY) > 0.6 || Math.abs(b[N] + s * b[M] - face) > COVER_EDGE_JOIN) continue;
+      const a = b[C] - b[H], z = b[C] + b[H];
+      if (a > hi + COVER_EDGE_JOIN || z < lo - COVER_EDGE_JOIN || (a >= lo && z <= hi)) continue;
+      lo = Math.min(lo, a); hi = Math.max(hi, z); grew = true;
+    }
+  }
+  const mid = (lo + hi) / 2;
+  return hi - lo > MECH_RADIUS * 2 ? { lo: lo + MECH_RADIUS, hi: hi - MECH_RADIUS } : { lo: mid, hi: mid };      // 体より狭い遮蔽物は、まん中
+}
+function getCoverEdge(m, o) {
+  const ex = Math.abs(m.pos.x - o.x) - o.halfW, ez = Math.abs(m.pos.z - o.z) - o.halfD, faceX = ex > ez;
+  return { obs: o, faceX, ...getCoverSpan(o, faceX, faceX ? m.pos.x : m.pos.z) };
+}
+// カバー中（または端へ寄せている途中）に始める横スライド。(rx, rz): 滑る向き。端まで余裕があれば、そこで止める
+function planCoverEdge(m, rx, rz) {
+  const o = isCoverActive(m) ? m.cover.obs : m.coverEdge && m.coverEdge.obs;
+  if (!o) return null;
+  const e = getCoverEdge(m, o), dir = Math.sign(e.faceX ? rz : rx), p = e.faceX ? m.pos.z : m.pos.x;
+  return dir && (dir > 0 ? e.hi - p : p - e.lo) > COVER_EDGE_OUT ? e : null;
+}
+function updateCoverEdge(dt, m) {
+  if (m.isDestroyed || m.blow || m.dropLocked || m.vault || m.coverSnap || m.state === 'JUMP' || m.state === 'MELEE') { m.coverEdge = null; return; }
+  let e = m.coverEdge;
+  if (isCoverActive(m)) e = m.coverEdge = findTouchingCoverObstacle(m) && !isStableBurstEngaged(m) ? getCoverEdge(m, m.cover.obs) : null;
+  else if (m.state === 'BOOST' && m.isGrounded) {      // 前ブーストで壁に突き当たっているあいだも、横へ流れて抜けないように
+    const o = findTouchingCoverObstacle(m), q = o && getCoverEdge(m, o), p = q && (q.faceX ? m.pos.z : m.pos.x);
+    const into = q && (q.faceX ? Math.sin(m.yaw) * Math.sign(m.pos.x - o.x) : Math.cos(m.yaw) * Math.sign(m.pos.z - o.z));
+    e = m.coverEdge = q && into > VAULT_SIDE_FACE && p >= q.lo - MECH_RADIUS && p <= q.hi + MECH_RADIUS ? q : null;
+  } else if (m.state !== 'SLIDE' && !findTouchingCoverObstacle(m)) e = m.coverEdge = null;
+  if (!e) return;
+  const o = e.obs, off = e.faceX ? Math.abs(m.pos.x - o.x) - o.halfW : Math.abs(m.pos.z - o.z) - o.halfD;
+  if (off - MECH_RADIUS > COVER_EDGE_OFF || m.pos.y >= o.topY - 0.1) { m.coverEdge = null; return; }
+  const P = e.faceX ? 'z' : 'x', p = m.pos[P];
+  const out = p > e.hi ? e.hi - p : p < e.lo ? e.lo - p : 0;
+  if (Math.abs(out) > 0.01) {
+    const v = THREE.MathUtils.clamp(out * COVER_EDGE_RATE, -COVER_EDGE_PULL, COVER_EDGE_PULL);
+    if (m.state !== 'SLIDE' || m.vel[P] * out <= 0) m.vel[P] += (v - m.vel[P]) * (1 - Math.exp(-30 * dt));
+  } else m.vel[P] = THREE.MathUtils.clamp(m.vel[P], Math.min(0, (e.lo - p) * COVER_EDGE_RATE), Math.max(0, (e.hi - p) * COVER_EDGE_RATE));
+}
 
 function isMechSliding(m) {
   if (m.state === 'SLIDE') return true;
@@ -174,9 +229,9 @@ function getCoverSnapPlan(m) {
       if (fx * nx + fz * nz < COVER_SNAP_FACE) continue;
       // d: 当たりの面までのすき間。side: 面に沿った向きの、遮蔽物の中心からのずれ
       const d = nx ? (o.x - nx * o.halfW - m.pos.x) * nx - MECH_RADIUS : (o.z - nz * o.halfD - m.pos.z) * nz - MECH_RADIUS;
-      const half = nx ? o.halfD : o.halfW, side = nx ? m.pos.z - o.z : m.pos.x - o.x, lim = Math.max(0, half - COVER_SNAP_INSET);
+      const half = nx ? o.halfD : o.halfW, side = nx ? m.pos.z - o.z : m.pos.x - o.x, sp = getCoverSpan(o, Boolean(nx), nx ? m.pos.x : m.pos.z);
       if (d < -0.3 || d > bd || Math.abs(side) > half + COVER_SNAP_EDGE) continue;
-      const to = THREE.MathUtils.clamp(side, -lim, lim), x = nx ? o.x - nx * (o.halfW + R) : o.x + to, z = nx ? o.z + to : o.z - nz * (o.halfD + R);
+      const to = THREE.MathUtils.clamp(nx ? m.pos.z : m.pos.x, sp.lo, sp.hi), x = nx ? o.x - nx * (o.halfW + R) : to, z = nx ? to : o.z - nz * (o.halfD + R);
       if (isOutsideArena(x, z, 2.45) || Math.abs(getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * 0.5) - getGroundHeightAt(m.pos.x, m.pos.z)) > MAX_GROUND_STEP_UP) continue;
       // 間や張り付く場所に、ほかの障害物があれば張り付かない
       if (obstacles.some((b) => b !== o && b.topY > m.pos.y + 0.1 && b.baseY < m.pos.y + MECH_HEAD_Y && Math.abs(x - b.x) < b.halfW + MECH_RADIUS - 0.05 && Math.abs(z - b.z) < b.halfD + MECH_RADIUS - 0.05)) continue;

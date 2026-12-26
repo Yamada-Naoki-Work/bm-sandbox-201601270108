@@ -5748,6 +5748,34 @@ const L = r.lock;
   }
 
   // --- 119. 横滑り中のタップで、正面の遮蔽物に張り付く（11l-vault.js の coverSnap） ---
+  if (want('149')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true; lockSystem.manualUnlockCooldown = 999;
+      const c = obstacles.filter((o) => o.isWaistHigh)[0], face = c.z + c.halfD + MECH_RADIUS, lim = c.halfW - MECH_RADIUS;
+      const put = (m, dx, gap = 0.05, n = 20) => { e.mech.pos.set(-60, 0, 90); mech.pos.set(60, 0, 90); resetLockState(null); exitCoverState(m); m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.melee = null; m.state = 'IDLE'; m.stateTimer = 0; m.lastSlideSign = 0; m.yaw = 0; m.pitch = 0; m.boostGauge = 100; m.aim.pendingYaw = 0; m.pos.set(c.x + dx, 0, face + gap); m.isGrounded = true; m.commands.length = 0; __step(n); };
+      const run = (m, n) => { let mx = 0; for (let i = 0; i < n; i++) { __step(1); mx = Math.max(mx, Math.abs(m.pos.x - c.x)); } return [+(mx - lim).toFixed(2), +(m.pos.x - c.x).toFixed(2), isCoverActive(m)]; };
+      const flick = (m, d) => queueMechCommand(m, { type: 'FLICK', dx: d, dy: 0 });
+      out.lim = lim;
+      put(mech, -1); flick(mech, 90); out.r = run(mech, 80); put(mech, 1); flick(mech, -90); out.l = run(mech, 80); put(e.mech, -1); flick(e.mech, 90); out.rival = run(e.mech, 80);
+      put(mech, 0); mech.vel.x = 10; out.coast = run(mech, 60);
+      put(mech, c.halfW); out.pulled = run(mech, 60);                                                   // 半分はみ出してカバーに入った
+      put(mech, lim - 0.4, 6, 0); mech.vel.x = 8; queueMechCommand(mech, { type: 'TAP' }); out.dash = run(mech, 100);      // 横へ流れながら突き当たる
+      put(mech, lim); flick(mech, 90); out.out = run(mech, 40);                                      // もう端にいれば、外へ出る
+      put(mech, 0); mech.yaw = Math.PI / 2; mech.pos.z = face + 3; flick(mech, 90); __step(10); out.free = mech.coverEdge;      // カバー中でなければ何もしない
+      const o2 = { ...c, x: c.x + c.halfW * 2 + 0.3 }; obstacles.push(o2); const sp = getCoverSpan(c, false, face); obstacles.pop();
+      out.join = [Math.abs(sp.hi - (o2.x + o2.halfW - MECH_RADIUS)) < 0.01, Math.abs(sp.lo - (c.x - lim)) < 0.01];
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const at = (q, s) => q && q[2] && q[0] < 0.05 && Math.abs(q[1] - s * r.lim) < 0.1;
+    check('端の補正: カバー中の横スライド・惰性は、体が遮蔽物の端から出ない所で止まる（左右・ライバル機）', !r.err && at(r.r, 1) && at(r.l, -1) && at(r.rival, 1) && at(r.coast, 1), r);
+    check('端の補正: はみ出してカバーに入ったら引き戻す（横へ流れながらの前ダッシュも）', !r.err && [r.pulled, r.dash].every((q) => q[2] && Math.abs(q[1] - r.lim) < 0.12), r);
+    check('端の補正: 端からのスライドは外へ出る。カバー中でなければ効かない。並んだ遮蔽物は続きとみなす', !r.err && r.out[0] > 5 && !r.free && r.join.every(Boolean), r);
+    check('端の補正: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
   if (want('119')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {

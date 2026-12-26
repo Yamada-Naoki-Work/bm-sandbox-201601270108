@@ -1,3 +1,7 @@
+Ver.1.02.00482.20261226_14-58-42
+- Moving along cover, or drifting into it, now stops before your body slides past the end of the wall. If you enter cover partly exposed, you are pulled back behind it.
+- Sliding again from the end of the wall still takes you out of cover.
+
 Ver.1.02.00481.20261226_14-58-24
 - Heavier destruction (Tokyo, Kawasaki):
   - Tokyo: about half of the buildings (111 of 226, was 14) are now collapsed. Each one picks its own collapse side, how much is gone and how many floors remain; many have their upper floors torn off (stumps of columns, broken wall remnants, rebar and debris on the exposed floor). Collision matches the two-step shape, so collapsed steps can be climbed. Half of the high-rises are broken too. Collapsed buildings now switch to a lighter mesh beyond 130 m.

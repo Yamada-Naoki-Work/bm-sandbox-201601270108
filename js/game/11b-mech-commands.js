@@ -200,8 +200,11 @@ const CHAIN_BACK_WINDOW_SEC = 0.62;
 function execFlick(m, cmd) {
   if (m.isDestroyed || gameModeState.screen !== 'PLAYING') return;
   const vault = cmd.dy > 0 && Math.abs(cmd.dy) > Math.abs(cmd.dx) ? getVaultPlan(m, true, cmd.yaw) : Math.abs(cmd.dx) >= Math.abs(cmd.dy) && cmd.dx ? getSideVaultPlan(m, Math.sign(cmd.dx), cmd.yaw) : null;
+  const edgeYaw = cmd.yaw === undefined ? m.yaw : cmd.yaw, side = Math.abs(cmd.dx) >= Math.abs(cmd.dy) ? Math.sign(cmd.dx) : 0;
+  const edge = !vault && side ? planCoverEdge(m, side * Math.cos(edgeYaw), -side * Math.sin(edgeYaw)) : null;      // カバー中の横スライドは、遮蔽物の端で止める（11l）
   exitStableBurstMode(m);
   exitCoverState(m);
+  m.coverEdge = edge;
   const ui = m.isLocal ? cmd.ui : null;
   if (vault) {              // 手前（カメラ側）の遮蔽物でカバー中の下フリック: 乗り越えて反対側でカバー。横の遮蔽物の側への左右フリック: 乗り越えて横ダッシュ（11l-vault.js）
     startMechVault(m, vault);
