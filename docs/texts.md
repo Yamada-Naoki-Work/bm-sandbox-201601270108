@@ -484,6 +484,11 @@
 | replay.view_drama | ドラマチック | Dramatic |
 | replay.view_orbit | 自由視点 | Free |
 | replay.repeat | リピート | Repeat |
+| replay.info_full | 武器+射程円 | Weapons + range |
+| replay.info_weapon | 武器のみ | Weapons only |
+| replay.info_off | 表示なし | No info |
+| replay.totals | 累積戦闘時間 {time}　累積撃破 {kills} | Battle time {time}  Kills {kills} |
+| replay.totals_ai | AI（累積の記録なし） | AI (no career record) |
 | replay.minimize | 操作を最小化 | Minimize controls |
 | replay.rotate | プレイ時の視点は、画面を記録と同じ向きにすると見られます | Rotate the screen to match the recording to use the as-played view |
 | replay.changed | 武器や機体の数値を変えたため、この試合は再生できません | Weapon or mech values were changed, so this match cannot be replayed |
@@ -600,7 +605,7 @@
 | bench.start_desc | 市街地（夜）でメサイア6機をAIが戦わせ、60秒のfpsを測ります。 | Six AI Messiahs fight in the City (night) and the fps is measured for 60 s. |
 | bench.view | 視点 | View |
 | bench.view_player | プレイヤー | Player |
-| bench.view_dynamic | ダイナミック | Dynamic |
+| bench.view_dynamic | ドラマチック | Dramatic |
 | bench.view_player_desc | 自機の後ろから追う、プレイ中と同じ視点。 | Follows your Messiah from behind, as in play. |
 | bench.view_dynamic_desc | 俯瞰と接写を自動で切り替える視点（リプレイのドラマチックと同じ）。 | Cuts automatically between wide and close shots (same as the replay Dramatic view). |
 | bench.start | 開始 | Start |

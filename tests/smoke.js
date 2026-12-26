@@ -7211,12 +7211,18 @@ const L = r.lock;
       };
       for (let i = 0; i < 4000 && !replay.ended; i++) __step(1);
       const q = LOG.slice(0, a.length); out.dramaBad = a.findIndex((v, i) => v !== q[i]); out.cuts = cuts; out.kinds = [...kinds].sort().join(); out.both = wide ? both / wide : 0; out.lost = bad;
+      // 俯瞰に重ねる情報: 2機の全武器（使っている武器は濃く）と射程円。切り替えと、累積の行
+      const tot0 = JSON.stringify(battleTotals), tap = () => { $('replayInfoBtn').click(); __step(1); return [replayInfo.mode, replayInfo.boxes[0].length, replayInfo.circles.length > 0, replayInfoCanvas.hidden].join(); };
+      playReplayFromStart(replay.rec); for (let i = 0; i < 900 && !(director.kind === 'WIDE' && director.a < 0 && director.t > 0.5 && !mech.dropLocked && replayInfo.boxes[0].length); i++) __step(1);
+      const mounted = getMountedWeapons(); replay.playing = false;
+      out.info = { all: mounted.length, box: replayInfo.boxes[0].length, act: replayInfo.boxes[0].filter((b) => b.active).length, used: mounted.filter((q) => q.active).length, alpha: replayInfo.boxes[0].every((b) => b.active === (b.alpha > 0.5)), row: $('replayFocusStats').textContent, circles: replayInfo.circles.filter((c) => c[0] === 0).every((c) => c[2] === WEAPONS[c[1]].maxRange), taps: [tap(), tap(), tap()], count: tot0 === JSON.stringify(battleTotals) };
+      replay.playing = true; replay.speed = 2; for (let i = 0; i < 4000 && !replay.ended; i++) __step(1);
       $('replayMiniBtn').click(); __step(1); const vis = (id) => getComputedStyle($(id)).display !== 'none'; out.mini = !vis('replayBar') && vis('replayOpenBtn'); $('replayOpenBtn').click(); __step(1); out.open = vis('replayBar') && !vis('replayOpenBtn');
       __step(30); out.wait = replay.ended; __step(60); out.loop = !replay.ended && simTick < 200 && replay.view === 'DRAMA';
       const count = () => { let n = 0; scene.traverse(() => n++); return n; }, lap = () => { playReplayFromStart(replay.rec); __step(5); return count(); }; lap(); const n0 = lap(); for (let i = 0; i < 6; i++) lap(); out.leak = lap() - n0;
       $('replayRepeatBtn').click(); replay.speed = 4; for (let i = 0; i < 4000 && !replay.ended; i++) __step(1); __step(120); out.once = replay.ended; renderer.render = draw; $('replayExitBtn').click(); __step(3);
       // 対AI戦も、スコア・決着まで同じになり、結果の画面へ戻る
-      vsLength = 120; startVsAi(); LOG.length = 0; __step(300); triggerTapAction(); __step(200); vsMatch.seats[0].score = 5000; vsMatch.left = 0.5; const vs0 = () => JSON.stringify(vsMatch.seats);
+      const time0 = battleTotals.time, kills0 = battleTotals.kills; vsLength = 120; startVsAi(); LOG.length = 0; __step(300); out.time = battleTotals.time - time0; { const e = enemies.find((q) => q.alive); e.hp = 0; onEnemyHpDepleted(e); } out.kill = battleTotals.kills - kills0; out.saved = JSON.parse(localStorage.getItem('bm.battleTotals.v1')).kills === battleTotals.kills; triggerTapAction(); __step(200); vsMatch.seats[0].score = 5000; vsMatch.left = 0.5; const vs0 = () => JSON.stringify(vsMatch.seats);
       for (let i = 0; i < 400 && !vsMatch.resultOpen; i++) __step(1);
       out.vsOpen = vsMatch.resultOpen; out.vsLast = Boolean(replay.last && replay.last.config.vsLen); const seats = vs0();
       document.getElementById('vsReplayBtn').click(); out.vsOn = replay.on && vsMatch.on && !vsMatch.resultOpen; __step(60); document.getElementById('replayExitBtn').click(); __step(3);
@@ -7228,6 +7234,8 @@ const L = r.lock;
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
     check('リプレイ: 指の位置は残さない。結果の画面へ戻り、ハイスコアは増えない。やり直した試合は出さない', !r.err && r.btn && !r.ui && r.back && r.menu && r.reset && errors.length === 0, { r, errors });
     check('リプレイ: ドラマチックは俯瞰と接写を織り交ぜ、機体を画面に収め、計算は変わらない', !r.err && r.drama === 'DRAMA' && r.dramaBad === -1 && r.cuts >= 8 && r.kinds === 'BACK,LOW,WIDE' && r.both > 0.9 && r.lost < 20, r);
+    check('リプレイ: 俯瞰に2機の全武器と、使っている武器の射程円を出す（使っている武器だけ濃い）。武器だけ・なしに切り替えられる', !r.err && r.info.all > 0 && r.info.box === r.info.all && r.info.act === r.info.used && r.info.act > 0 && r.info.alpha && r.info.circles && r.info.taps[0] === `WEAPON,${r.info.all},false,false` && r.info.taps[1] === 'OFF,0,false,true' && r.info.taps[2] === `FULL,${r.info.all},true,false`, r);
+    check('累積: 対戦で操作できる時間だけと、撃破を数えて端末に残す。リプレイの再生中は数えない', !r.err && r.time > 0.5 && r.time < 5.05 && r.kill === 1 && r.saved && r.info.count && /0:00:/.test(r.info.row), r);
     check('リプレイ: 既定で最初に戻って繰り返す（切れば止まる）。操作は最小化して戻せる。繰り返しても物が増えない', !r.err && r.mini && r.open && r.wait && r.loop && r.once && Math.abs(r.leak) < 20, r);
     check('リプレイ: 対AI戦の結果の画面から再生し、終わると同じ結果の画面へ戻る', !r.err && r.vsOpen && r.vsLast && r.vsOn && r.vsBack, r);
     await ctx.close();
@@ -7262,7 +7270,7 @@ const L = r.lock;
       el('benchViewPLAYER').click(); el('benchStartBtn').click();
       out.start = [benchmark.on, benchmark.view, currentAreaKey, rivals().length, mechs.length, new Set(rivals().map((e) => e.id)).size, cityWeather, gameModeState.screen, el('benchPanel').style.display].join();
       out.clear = rivals().every((e) => !obstacles.some((o) => Math.abs(e.homeX - o.x) < o.halfW + 2 && Math.abs(e.homeZ - o.z) < o.halfD + 2));
-      // 1 回ぶん進める。視点「ダイナミック」ではカットの並びを集め、描画の前後でカメラが元に戻ることを見る
+      // 1 回ぶん進める。視点「ドラマチック」ではカットの並びを集め、描画の前後でカメラが元に戻ることを見る
       const run = (n) => { let locks = 0, moved = 0, swapped = 0, kept = true; const p0 = mech.pos.clone(), cuts = [];
         for (let i = 0; i < n; i++) { stepBenchmark(1 / 60); __step(1); if (lockSystem.lockedTarget) locks++; moved = Math.max(moved, mech.pos.distanceTo(p0));
           updateBenchDirector(1 / 60, 1 / 60); const c0 = camera.position.clone(), q0 = camera.quaternion.clone(), f0 = camera.fov;
@@ -7278,7 +7286,7 @@ const L = r.lock;
       out.avg = benchmark.result && +benchmark.result.avg.toFixed(1); out.panel = panel.style.display === 'flex' && panel.textContent.includes('fps');
       out.back = [currentAreaKey, enemyAttackEnabled, testRivalOnly, rivalSummoned, cityWeather].join() === before && gameModeState.screen === 'MENU' && mechs.length === 1 + rivals().length && rivals().length <= 1;
       el('benchCloseBtn').click(); out.closed = panel.style.display === 'none';
-      // 視点「ダイナミック」: カメラを差し替える。2 回やってもカットの並びは同じ
+      // 視点「ドラマチック」: カメラを差し替える。2 回やってもカットの並びは同じ
       el('menuBenchBtn').click(); el('benchViewDYNAMIC').click(); el('benchStartBtn').click(); const d1 = run(60 * 14); stopBenchmark(false);
       startBenchmark(); const d2 = run(60 * 14); out.dyn = [benchmark.view, d1.swapped > 600, d1.kept, d1.cuts.split(',').length > 3, d1.cuts === d2.cuts].join(); out.cuts = d1.cuts;
       el('benchStopBtn').click(); out.stopped = !benchmark.on && gameModeState.screen === 'MENU' && panel.style.display === 'none' && !director.view && !benchmark.cam;
@@ -7287,7 +7295,7 @@ const L = r.lock;
     }).catch((e) => ({ err: String(e.stack || e) }));
     check('ベンチマーク: 視点を選んで始める。市街地（夜）にメサイア 6 機（ライバル機 5 機は別々の場所・別々の番号）。自機は AI がロックオンして動く。結果を出し、元のエリアと設定に戻る。中止できる。ページ例外なし',
       !r.err && r.ask && r.start === 'true,PLAYER,VOXEL_CITY,5,6,5,NIGHT,PLAYING,none' && r.clear && r.ai === 'true,true,RUN,true,0,true,' && r.bar === 'flex' && r.avg > 10 && r.panel && r.back && r.closed && r.stopped && errors.length === 0, { r, errors });
-    check('ベンチマーク: 視点「プレイヤー」はカメラを差し替えない。「ダイナミック」は描画のあいだだけ差し替えて戻し、カットの並びは毎回同じ', !r.err && r.dyn === 'DYNAMIC,true,true,true,true', r);
+    check('ベンチマーク: 視点「プレイヤー」はカメラを差し替えない。「ドラマチック」は描画のあいだだけ差し替えて戻し、カットの並びは毎回同じ', !r.err && r.dyn === 'DYNAMIC,true,true,true,true', r);
     await ctx.close();
   }
 

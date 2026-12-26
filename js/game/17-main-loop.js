@@ -63,6 +63,7 @@ function stepFrame(now) {
       replayBeforeStep();
       try { updateSimulation(SIM_DT, simTime); } finally { replayAfterStep(); }
       if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+      noteBattleStep(SIM_DT);                   // 累積の戦闘時間（01d-replay-info.js）
       if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
       simAccumulator -= SIM_DT;
       simTime += SIM_DT;
@@ -82,7 +83,7 @@ function stepFrame(now) {
     applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
     if (benchmark.on) updateBenchDirector(viewDt, frameDt); else updateReplayDirector(viewDt, frameDt);   // 視点「ドラマチック」（01c-replay-director.js）
     applyReplayCameraBeforeRender();         // リプレイの視点（01b-replay.js）
-    applyBenchCameraBeforeRender();          // ベンチマークの視点「ダイナミック」（16r-benchmark.js）
+    applyBenchCameraBeforeRender();          // ベンチマークの視点「ドラマチック」（16r-benchmark.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     noteRenderedCamera();
     if (benchmark.on) benchmarkFrame(now);   // ベンチマークの fps の記録（16r-benchmark.js）

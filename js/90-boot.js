@@ -13,6 +13,7 @@ const GAME_PARTS = [
   'js/game/01-scene-setup.js',
   'js/game/01b-replay.js',
   'js/game/01c-replay-director.js',
+  'js/game/01d-replay-info.js',
   'js/game/02a-arena-state.js',
   'js/game/02b-arena-obstacles.js',
   'js/game/02c-arena-voxel-city.js',

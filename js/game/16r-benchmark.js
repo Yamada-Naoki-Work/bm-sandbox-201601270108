@@ -8,7 +8,7 @@
 //  - 自機の AI: いちばん近い敵メサイアへ向き、射線が通ればロックオンし、ライバル機と同じ判断（decideRivalMove）で動く
 //  - 描く解像度の自動調整（renderScale）はふだんどおり働く。結果に平均の倍率を出す
 //  - 視点（2026-12-26 16:03 ユーザー）: 「プレイヤー」＝自機の後ろから追う、プレイ中と同じ視点（カメラは差し替えない）。
-//    「ダイナミック」＝リプレイの「ドラマチック」（01c-replay-director.js）と同じ、俯瞰と接写を自動で切り替える視点。
+//    「ドラマチック」＝リプレイの「ドラマチック」（01c-replay-director.js）と同じ、俯瞰と接写を自動で切り替える視点。
 //    カメラは描画の直前に差し替え、直後に戻す（計算用のカメラは変えない）。カットの選び方は、毎回同じ並びの乱数にする（BENCH_SEED）。
 //    記録が無いので、撃破の先読みのカットは出ない。カットの長さは実時間なので、端末の速さで替わる場面は少し変わる
 //    選んだ視点は端末に保存（bm.benchView.v1）
@@ -24,7 +24,7 @@ const benchmark = { view: 'PLAYER', cutRng: null, cam: null, on: false, phase: '
 try { if (localStorage.getItem(BENCH_VIEW_KEY) === 'DYNAMIC') benchmark.view = 'DYNAMIC'; } catch (_) {}
 function setBenchView(v) { benchmark.view = v === 'DYNAMIC' ? 'DYNAMIC' : 'PLAYER'; try { localStorage.setItem(BENCH_VIEW_KEY, benchmark.view); } catch (_) {} }
 const isBenchDynamicView = () => benchmark.on && benchmark.view === 'DYNAMIC';
-// 視点「ダイナミック」: カット割り（01c）を進める。カットを選ぶ乱数だけ、毎回同じ並びに差し替える（エフェクトの乱数とは混ぜない）
+// 視点「ドラマチック」: カット割り（01c）を進める。カットを選ぶ乱数だけ、毎回同じ並びに差し替える（エフェクトの乱数とは混ぜない）
 function updateBenchDirector(viewDt, frameDt) {
   if (!isBenchDynamicView()) { director.on = false; director.view = null; return; }
   const prev = fxRandomSource;

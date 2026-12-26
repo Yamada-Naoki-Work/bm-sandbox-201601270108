@@ -147,7 +147,7 @@ function placeDirectorCut() {
 // フレームごと（描画の前）。viewDt: 再生の速さを掛けた秒、frameDt: 実時間の秒。止めているあいだは、カットも止まる
 function updateReplayDirector(viewDt, frameDt) {
   const D = director;
-  // リプレイの視点「ドラマチック」か、ベンチマークの視点「ダイナミック」（16r-benchmark.js）のあいだだけ動く
+  // リプレイの視点「ドラマチック」か、ベンチマークの視点「ドラマチック」（16r-benchmark.js）のあいだだけ動く
   if (!(replay.on && getReplayView() === 'DRAMA') && !(typeof isBenchDynamicView === 'function' && isBenchDynamicView())) { D.on = false; D.view = null; return; }
   const dt = viewDt > 0 ? frameDt : 0;
   D.t += dt;
@@ -198,7 +198,7 @@ function syncReplayTags() {
     const name = getDirectorName(i); if (el.dataset.name !== name) el.dataset.name = name;
   });
 }
-// 接写で映している機体の名前。メサイア以外の敵の名前は画面に出さない
+// 映している機体の名前（俯瞰では、情報を出しているときだけ。枠にも名前が付くため）。メサイア以外の敵の名前は画面に出さない
 function getReplayDirectorLabel() {
-  return director.view && director.kind !== 'WIDE' ? getDirectorName(director.a) : '';
+  return director.view && (director.kind !== 'WIDE' || isReplayInfoOn()) ? getDirectorName(director.a) : '';
 }

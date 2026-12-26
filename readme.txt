@@ -1,3 +1,9 @@
+Ver.1.02.00499.20261226_16-28-15
+- Replay "Dramatic" view: wide shots now show every mounted weapon of the focused Messiah and its lock-on target, plus the range circles of the weapons in use. Weapons not in use are dimmed.
+- New button on the replay bar: Weapons + range / Weapons only / No info. The choice is remembered.
+- The focused player's total battle time (versus matches, only while in control) and total kills (all battle modes) are shown. Counting starts with this version.
+- Benchmark view "Dynamic" is now called "Dramatic".
+
 Ver.1.02.00498.20261226_16-22-41
 - 3D resolution now has four levels: LOW 40%, NORMAL 60% (default), HIGH 80% and ULTRA 100%.
 - On HIGH and ULTRA, resolution still drops automatically when the game runs slowly, but never below NORMAL.

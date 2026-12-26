@@ -58,6 +58,7 @@ js/19b-finger-profile.js   指の癖に合わせた操作の判定の値と学�
 js/23-social-data.js        ソーシャル機能の土台（プレイヤーID・署名・カード・接触記録・マージ・絆と関係の計算・引き継ぎ用の書き出し）
 js/23b-social-sns.js        SNS のID（種類・入力の整形・URL の組み立て・署名つきの記録。直接会った相手だけに渡す）
 js/23c-record-data.js       戦績の定義と計算（出撃・勝利・撃破・命中率・回避率・武器使用率）と、会った人に渡す公開分
+js/23d-battle-totals.js     この端末の累積（対戦の戦闘時間・敵の撃破数。localStorage）
 js/24-social-demo.js        カルネのマップの試作用の架空プレイヤー（対人VS とつないだら削除する）
 js/25-social-map.js         カルネのマップ（自分を中心にしたつながりの表示・広がりの再生）
 js/26-social-list.js        プレイヤーリスト（カルネの画面の「リスト」。並べ替え・絞り込み・検索・今回の変化）
@@ -69,6 +70,7 @@ js/90-boot.js               three.js の読込 → game/*.js の読込 → 起�
 js/game/01-scene-setup.js   シーン・カメラ・レンダラー・ライト
 js/game/01b-replay.js       リプレイ（直前の1試合の命令を記録し、同じ計算をやり直して見せる。視点・速さの操作）
 js/game/01c-replay-director.js リプレイの視点「ドラマチック」（俯瞰と接写を自動で切り替える。長さや画角は REPLAY_CUT）
+js/game/01d-replay-info.js  リプレイの俯瞰に重ねる武器の名前・射程円と、累積の戦闘時間・撃破数
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ
 js/game/02b-arena-obstacles.js    障害物生成・外壁・テストアリーナ構築
 js/game/02c-arena-voxel-city.js   ボクセル市街地（地形生成・テクスチャ・レイキャスト）

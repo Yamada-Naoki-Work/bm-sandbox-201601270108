@@ -206,6 +206,7 @@ function exitReplay() {
   const S = replay.saved, kills = gameModeState.kills;
   replay.on = replay.ended = replay.paused = false; replay.rec = null; replay.vp = null; replay.cam = null; replay.touches.clear();
   document.body.classList.remove('replay', 'replay-orbit', 'replay-mini');
+  replayInfoCanvas.hidden = true;
   director.on = false; director.view = null;
   applyReplaySettings(S.settings);
   lastHandedSide = S.hand;
@@ -254,6 +255,7 @@ function applyReplayCameraBeforeRender() {
 }
 function restoreReplayCameraAfterRender() {
   syncReplayTags();
+  drawReplayInfo();      // 俯瞰に重ねる武器と射程円（01d-replay-info.js）
   const S = replay.cam;
   if (!S || !replay.on) return;
   camera.position.copy(S.pos); camera.quaternion.copy(S.quat); camera.fov = S.fov;
@@ -269,11 +271,11 @@ function syncReplayButtons() {
 }
 function syncReplayHud() {
   if (!replay.on) return;
-  const view = getReplayView(), orbit = view !== 'PLAY', label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
+  const view = getReplayView(), orbit = view !== 'PLAY', label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stats = view === 'DRAMA' ? getReplayFocusStats() : '', stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
   document.body.classList.toggle('replay-orbit', orbit);
   document.body.classList.toggle('replay-mini', replay.mini);
   replayEl('replayFill').style.width = `${(now / end * 100).toFixed(2)}%`;
-  const key = [formatReplayTime(now), stopped, replay.ended, replay.speed, view, label, replay.repeat, BM_LANG].join();
+  const key = [formatReplayTime(now), stopped, replay.ended, replay.speed, view, label, stats, replayInfo.mode, replay.repeat, BM_LANG].join();
   if (key === replay.hud) return;          // 変わったときだけ書き換える
   replay.hud = key;
   replayEl('replayTime').textContent = `${formatReplayTime(now)} / ${formatReplayTime(end)}`;
@@ -284,7 +286,10 @@ function syncReplayHud() {
   replayEl('replayRepeatBtn').classList.toggle('off', !replay.repeat);
   replayEl('replayRepeatBtn').setAttribute('aria-pressed', String(replay.repeat));
   replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
-  replayEl('replayFocus').textContent = label;
+  replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
+  replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
+  replayEl('replayFocusName').textContent = label;
+  replayEl('replayFocusStats').textContent = stats;
 }
 (function wireReplay() {
   const press = (id, fn) => { const b = replayEl(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.unlock(); MechAudio.playUiClick(); fn(); syncReplayHud(); }); };
@@ -295,6 +300,7 @@ function syncReplayHud() {
   press('replayPlayBtn', () => { if (replay.ended) playReplayFromStart(replay.rec); else replay.paused = !replay.paused; });
   press('replaySpeedBtn', () => { replay.speed = REPLAY_SPEEDS[(REPLAY_SPEEDS.indexOf(replay.speed) + 1) % REPLAY_SPEEDS.length]; });
   press('replayRepeatBtn', () => { replay.repeat = !replay.repeat; });
+  press('replayInfoBtn', () => { setReplayInfoMode(REPLAY_INFO_MODES[(REPLAY_INFO_MODES.indexOf(replayInfo.mode) + 1) % REPLAY_INFO_MODES.length]); });
   press('replayMiniBtn', () => { replay.mini = true; });
   press('replayOpenBtn', () => { replay.mini = false; });
   press('replayViewBtn', () => {

@@ -279,6 +279,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
 
 // 敵の HP が 0 になったとき（撃破）。対人VS のクライアントはスナップショットの撃破の印から呼ぶ
 function onEnemyHpDepleted(enemy) {
+  noteBattleKill(enemy);         // 累積の撃破数（01d-replay-info.js）
   noteReplayKill(enemy, null);   // リプレイの見せ場（01c-replay-director.js）
   enemy.alive = false;
   if (netLog.on && enemy === netMatch.rival) netLogEv('K', 'O');
