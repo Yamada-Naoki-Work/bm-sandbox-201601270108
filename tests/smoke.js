@@ -273,6 +273,7 @@ async function openPage(browser, opts = {}) {
       const out = await page.evaluate(([ms, k]) => {
         const r = (v) => Math.round(v * 1e6) / 1e6;
         const run = (ticks) => window.__step(ticks * k, ms);
+        isFrameDue = () => true;      // 描く枚数の上限（設定「なめらかさ」）を外し、画面の更新のたびに進める
         startMode('TEST', { seed: 777 }); run(30);
         triggerTapAction(); run(45);
         triggerFlickAction(90, 0, 150, 500, 240, 500, 110); run(50);
@@ -6743,6 +6744,37 @@ const L = r.lock;
     }).catch((e) => ({ err: String(e.stack || e) }));
     check('3Dの解像度: 既定は NORMAL 50%。HIGH 100%・LOW 25% を選べて保存される。HUD と表示の大きさは変わらない', !r.err && r.def === '0.50,0.50,1.00,1.00 NORMAL 50%' && r.high === '1.00,1.00,1.00,1.00 HIGH 100% HIGH' && r.low === '0.25,0.25,1.00,1.00 LOW 25% LOW' && r.normal === '0.50,0.50,1.00,1.00 NORMAL 50% NORMAL', r);
     check('3Dの解像度: 重いとき自動で下がるのは HIGH だけ。LOW・NORMAL は選んだ値のまま。ページ例外なし', !r.err && r.drop && r.lowSlow === '0.25,0.25,1.00,1.00 LOW 25%' && r.lowResize === r.lowSlow && r.normalSlow === r.def && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 156. 設定「なめらかさ」（60 / 30fps）と「モーションブラー」 ---
+  if (want('156')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, real = renderer.render; let draws = 0; const count = () => { renderer.render = () => { draws++; }; };
+      setRenderQuality('LOW'); startMode('TEST', { seed: 3 }); autoFire = false; enemyAttackEnabled = false; count();
+      const run = (n, ms) => { __step(4, ms); const t0 = simTick; draws = 0; __step(n, ms); return [draws, simTick - t0]; };
+      const pick = (f) => { document.querySelector(`#frameRateBtns [data-fps="${f}"]`).click(); return [frameRate.fps, localStorage.getItem('bm.frameRate.v1'), [...document.querySelectorAll('#frameRateBtns [aria-pressed="true"]')].map((b) => b.dataset.fps).join()].join(); };
+      out.def = frameRate.fps; out.a = [run(120, 16.667), run(240, 8.3335), run(180, 11.111)];
+      out.p30 = pick(30); out.b = [run(120, 16.667), run(240, 8.3335), run(180, 11.111)];
+      setRenderQuality('HIGH'); renderScale.max = renderScale.current = renderScale.ceiling = 2; __step(400, 16.667); out.scale = renderScale.current;      // 30fps にしただけで、解像度が自動で下がらない
+      setRenderQuality('LOW'); out.p60 = pick(60);
+      // モーションブラー
+      const b = document.getElementById('motionBlurBtn'); renderer.render = real;
+      out.mbDef = [MOTION_BLUR.on, b.textContent]; b.click(); out.mbOn = [MOTION_BLUR.on, b.textContent, localStorage.getItem('bm.motionBlur.v1')];
+      const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = () => { const q = new Uint8Array(W * H * 4); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, q); return q; };
+      const diff = () => { renderer.render(scene, camera); const y = camera.rotation.y; const A = px(); let d = 0, n = 0; MOTION_BLUR.on = false; renderer.render(scene, camera); const B = px(); MOTION_BLUR.on = true; for (let k = 0; k < A.length; k += 4) { d += Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]); n++; } return +(d / n).toFixed(2); };
+      const frame = (turn) => { renderer.render = () => {}; __step(1, 16.667); renderer.render = real; renderer.render(scene, camera); renderer.render = () => {}; __step(1, 16.667); renderer.render = real; camera.rotation.y += turn; camera.updateMatrixWorld(); const d = diff(); return [d, +MOTION_BLUR.amount.toFixed(2)]; };
+      for (let k = 0; k < 40; k++) { renderer.render = () => {}; __step(1); } renderer.render = real; mech.vel.set(0, 0, 0);
+      out.still = frame(0); out.turn = frame(0.05); out.cut = frame(1.5); out.err = gl.getError();
+      b.click(); out.mbOff = [MOTION_BLUR.on, localStorage.getItem('bm.motionBlur.v1')]; __step(2); out.deep = Boolean(POST_FX.rt.depthTexture);
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    const near = (q, n) => Math.abs(q[0] - n) <= 2 && Math.abs(q[1] - 120) <= 2;
+    check('なめらかさ: 既定は 60fps。60・90・120Hz のどの画面でも、選んだ枚数だけ描き、ゲームの進みは変わらない', !r.err && r.def === 60 && r.a.every((q) => near(q, 120)) && r.b.every((q) => near(q, 60)), r);
+    check('なめらかさ: 選ぶと保存され、30fps でも解像度は勝手に下がらない', r.p30 === '30,30,30' && r.p60 === '60,60,60' && r.scale === 2, r);
+    check('モーションブラー: 既定は OFF。切り替えて保存できる。カメラが動いたときだけぼけ、止まっているとき・場面の切り替わりではぼけない', !r.err && !r.mbDef[0] && r.mbOn[0] && r.mbOn[2] === 'on' && r.turn[0] > 0.3 && r.still[0] < r.turn[0] * 0.4 && r.cut[0] < r.turn[0] * 0.4 && r.cut[1] === 0 && !r.mbOff[0] && r.mbOff[1] === 'off' && !r.deep, r);
+    check('なめらかさ・モーションブラー: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
 

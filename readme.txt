@@ -1,3 +1,7 @@
+Ver.1.02.00495.20261226_16-02-59
+- New options in Settings > General: 60 or 30 fps, and motion blur on or off.
+- Motion blur streaks the background as the camera moves; your mech and nearby enemies stay sharp. It is off by default.
+
 Ver.1.02.00494.20261226_15-59-15
 - Death motions now use IK against the visible ground. A fallen body lies along the slope, the torso settles onto the ground, and each arm and leg follows the terrain on its own.
 - Feet keep contact while a destroyed mech slides over uneven ground.

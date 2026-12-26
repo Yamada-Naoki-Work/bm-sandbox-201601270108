@@ -44,6 +44,7 @@ function stepFrame(now) {
   const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
   lastTickWallMs = performance.now();
+  perfReadout.frames++;        // fps表示（02i）: 実際に描いた枚数
 
   try {
     updateBgm();                 // マップの曲（16m-bgm.js）
@@ -105,7 +106,7 @@ function stepFrame(now) {
 
 function animate(now) {
   requestAnimationFrame(animate);
-  stepFrame(now);
+  if (isFrameDue(now)) stepFrame(now);      // 設定「なめらかさ」（60 / 30 fps。01-scene-setup.js）
 }
 
 resizeViewport();

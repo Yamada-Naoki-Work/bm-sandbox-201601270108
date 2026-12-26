@@ -3797,6 +3797,16 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
             </div>
           </div>
           <div class="slider-item">
+            <div class="slider-head"><span data-i18n="drawer.fps">なめらかさ（1秒に描く枚数）</span></div>
+            <div id="frameRateBtns" style="display:flex;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn" data-fps="60" style="flex:1;" data-i18n="drawer.fps_60">60 fps</button>
+              <button type="button" class="hud-btn secondary" data-fps="30" style="flex:1;" data-i18n="drawer.fps_30">30 fps</button>
+            </div>
+          </div>
+          <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="motionBlurBtn" style="width:100%;" data-i18n="drawer.mblur_off">🌀 モーションブラー: OFF</button>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="rangeVisBtn" style="width:100%;" data-i18n="btn.range_off">◎ 射程円の表示: OFF</button>
           </div>
           <div class="slider-item">
@@ -3918,7 +3928,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00494.20261226_15-59-15</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00495.20261226_16-02-59</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4199,6 +4209,9 @@ const BM_TEXTS = {
     'drawer.explosion_light_on': '💡 爆発の光: ON',
     'drawer.film_off': '🧪 フィルム調: なし',
     'drawer.film_on': '🧪 フィルム調: あり',
+    'drawer.fps': 'なめらかさ（1秒に描く枚数）',
+    'drawer.fps_30': '30 fps',
+    'drawer.fps_60': '60 fps',
     'drawer.frame_title': '自機フレーム（デザイン切替）',
     'drawer.grime_off': '🧪 汚し: なし',
     'drawer.grime_on': '🧪 汚し: あり',
@@ -4207,6 +4220,8 @@ const BM_TEXTS = {
     'drawer.inertia': '地上慣性（低いほど滑走）',
     'drawer.invincible_off': '🐞 敵無敵: OFF',
     'drawer.invincible_on': '🐞 敵無敵: ON（敵のHPが1より減らない）',
+    'drawer.mblur_off': '🌀 モーションブラー: OFF',
+    'drawer.mblur_on': '🌀 モーションブラー: ON',
     'drawer.menu': '☰ メニュー',
     'drawer.normal_map_off': '🧪 ノーマルマップ: なし',
     'drawer.normal_map_on': '🧪 ノーマルマップ: あり',
@@ -5241,6 +5256,9 @@ const BM_TEXTS = {
     'drawer.explosion_light_on': '💡 Explosion light: ON',
     'drawer.film_off': '🧪 Film tone: Off',
     'drawer.film_on': '🧪 Film tone: On',
+    'drawer.fps': 'Frame rate',
+    'drawer.fps_30': '30 fps',
+    'drawer.fps_60': '60 fps',
     'drawer.frame_title': 'Player frame (design switch)',
     'drawer.grime_off': '🧪 Grime: Off',
     'drawer.grime_on': '🧪 Grime: On',
@@ -5249,6 +5267,8 @@ const BM_TEXTS = {
     'drawer.inertia': 'Ground inertia (lower = more slide)',
     'drawer.invincible_off': '🐞 Invincible enemies: OFF',
     'drawer.invincible_on': '🐞 Invincible enemies: ON (enemy HP never drops below 1)',
+    'drawer.mblur_off': '🌀 Motion blur: OFF',
+    'drawer.mblur_on': '🌀 Motion blur: ON',
     'drawer.menu': '☰ Menu',
     'drawer.normal_map_off': '🧪 Normal maps: Off',
     'drawer.normal_map_on': '🧪 Normal maps: On',
@@ -6124,7 +6144,7 @@ const BM_TEXT_SECTIONS = [
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -25671,6 +25691,17 @@ const RENDER_QUALITY = { HIGH: 1.0, NORMAL: 0.5, LOW: 0.25 };
 const RENDER_QUALITY_KEY = 'bm.renderQuality.v1';
 let renderQuality = 'NORMAL';
 try { const q = localStorage.getItem(RENDER_QUALITY_KEY); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
+// 1秒に描く枚数（設定「なめらかさ」。60 / 30、既定 60、端末に保存）。ゲームの進み（SIM_DT）は変わらず、描く回数だけが変わる
+//   120Hz などの画面でも 60 が上限。予定の時刻（due）に合わせて描くので、画面の更新間隔が揺れても、割り切れなくても、平均はこの枚数になる
+const FRAME_RATE_KEY = 'bm.frameRate.v1';
+const frameRate = { fps: 60, due: 0 };
+try { if (localStorage.getItem(FRAME_RATE_KEY) === '30') frameRate.fps = 30; } catch (_) {}
+function isFrameDue(now) {
+  const step = 1000 / frameRate.fps, F = frameRate;
+  if (now < F.due - step * 0.35 && F.due - now < step * 2) return false;
+  F.due = Math.abs(now - F.due) > step ? now + step : F.due + step;
+  return true;
+}
 const RENDER_SCALE_MIN = 1.0;
 const RENDER_SCALE_STEP = 0.25;
 const RENDER_SCALE_WINDOW_SEC = 0.5;
@@ -25728,14 +25759,15 @@ function trackRenderScale(frameMs) {
   const windowSec = renderScale.windowMs / 1000;
   renderScale.windowMs = 0;
   renderScale.windowFrames = 0;
-  if (avg > RENDER_SCALE_SLOW_MS) {
+  const base = 1000 / frameRate.fps - 1000 / 60;      // 30fps にしているときは、その間隔を基準に重さを見る
+  if (avg > RENDER_SCALE_SLOW_MS + base) {
     renderScale.fastSec = 0;
     const prev = renderScale.current;
     if (applyRenderScale(prev - RENDER_SCALE_STEP)) {
       renderScale.ceiling = Math.max(renderScale.current, prev - RENDER_SCALE_STEP * 0.5);
       renderScale.sinceDropSec = 0;
     }
-  } else if (avg < RENDER_SCALE_FAST_MS) {
+  } else if (avg < RENDER_SCALE_FAST_MS + base) {
     renderScale.fastSec += windowSec;
     if (renderScale.fastSec >= RENDER_SCALE_RAISE_SEC) {
       renderScale.fastSec = 0;
@@ -30760,10 +30792,9 @@ function setPerfReadout(on) {
   cancelAnimationFrame(P.raf);
   if (!P.on) return;
   P.frames = 0; P.last = performance.now();
-  const tick = (now) => {
-    P.frames++;
+  const tick = (now) => {      // frames は stepFrame（17）が数える
     if (now - P.last >= 1000) {
-      const ms = (now - P.last) / P.frames;
+      const ms = (now - P.last) / Math.max(1, P.frames);
       P.el.textContent = `${(1000 / ms).toFixed(1)} fps  ${ms.toFixed(1)} ms  x${renderScale.current.toFixed(2)}`;
       P.frames = 0; P.last = now;
     }
@@ -30788,9 +30819,15 @@ function setPerfReadout(on) {
 //  - 重さ: 画面全体をもう 1 回塗る（＋ 1/4 の大きさで 5 回）。描画回数 +6。三角形は増えない
 //  - renderer.render を包む: 場面（scene）を画面へ描くときだけ仕上げを通す。別の絵へ描くとき・ほかの場面はそのまま
 //  - 設定ドロワーの計測用「🧪 光のにじみ: あり／なし」（既定は あり。端末に保存しない）
-// 主な定義: POST_FX, setPostFx
+//  - モーションブラー（2026-12-26 ユーザーの指示。設定「一般」、既定 OFF、端末に保存）: カメラの動きの分だけ、流れた向きにぼかす。
+//    奥行きの絵（WebGL2）から画面の各点の場所を求め、前のフレームでどこに見えていたかとの差を使う。シャッターの長さは時間で決める（MOTION_BLUR.shutter）ので、
+//    30fps でも 60fps でも、同じ速さなら同じ長さにぼける。自機と近い敵（keep）はぼかさない（狙いやすさのため）。場面が切り替わった瞬間もぼかさない
+// 主な定義: POST_FX, setPostFx, MOTION_BLUR, setMotionBlur
 // ============================================================================
 const POST_FX = { on: true, threshold: 0.62, knee: 0.22, strength: 0.85, vignette: 0.3, rt: null, a: null, b: null, w: 0, h: 0, busy: false };
+const MOTION_BLUR_KEY = 'bm.motionBlur.v1';
+const MOTION_BLUR = { on: false, ok: Boolean(renderer.capabilities.isWebGL2), shutter: 1 / 120, max: 0.04, keepR: 3.2, cutDist: 5, cutDot: 0.7, last: 0, prev: new THREE.Matrix4(), pos: new THREE.Vector3(), dir: new THREE.Vector3(), amount: 0 };
+try { MOTION_BLUR.on = MOTION_BLUR.ok && localStorage.getItem(MOTION_BLUR_KEY) === 'on'; } catch (_) {}
 {
   const P = POST_FX, size = new THREE.Vector2(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadScene = new THREE.Scene();
   const VS = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
@@ -30818,6 +30855,58 @@ void main() {
 	c *= 1.0 - uK.y * smoothstep( 0.2, 0.75, dot( d, d ) * 2.0 );
 	gl_FragColor = vec4( c, 1.0 );
 }`);
+  // モーションブラー付きの仕上げ: もとの絵を、動いた向きに 8 点で平均する
+  const MB = MOTION_BLUR, KEEP = 4;
+  const finalBlur = mk({ tSrc: { value: null }, tGlow: { value: null }, tDepth: { value: null }, uK: { value: new THREE.Vector2() }, uInv: { value: new THREE.Matrix4() }, uPrev: { value: new THREE.Matrix4() }, uAmt: { value: new THREE.Vector4() },
+    uKeep: { value: Array.from({ length: KEEP }, () => new THREE.Vector4(0, -9999, 0, 1)) } }, `precision highp sampler2D;
+uniform sampler2D tSrc, tGlow, tDepth; uniform vec2 uK; uniform mat4 uInv, uPrev; uniform vec4 uAmt, uKeep[ ${KEEP} ];
+vec3 worldAt( vec2 uv ) { vec4 p = uInv * vec4( vec3( uv, texture2D( tDepth, uv ).r ) * 2.0 - 1.0, 1.0 ); return p.xyz / p.w; }
+float keepAt( vec3 w ) {
+	float k = 0.0;
+	for ( int i = 0; i < ${KEEP}; i ++ ) k = max( k, 1.0 - smoothstep( 0.8, 1.15, length( ( w - uKeep[ i ].xyz ) * vec3( 1.0, 0.8, 1.0 ) ) / uKeep[ i ].w ) );
+	return k;
+}
+void main() {
+	vec3 c = texture2D( tSrc, vUv ).rgb, w = worldAt( vUv );
+	vec4 q = uPrev * vec4( w, 1.0 );
+	vec2 v = q.w > 0.01 ? ( vUv - ( q.xy / q.w * 0.5 + 0.5 ) ) * uAmt.x * ( 1.0 - keepAt( w ) ) : vec2( 0.0 );
+	float len = length( v * vec2( uAmt.z, 1.0 ) );
+	v *= min( 1.0, uAmt.y / max( len, 1e-6 ) );
+	if ( len > uAmt.w ) {
+		float n = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ), s = 1.0;
+		for ( int i = 0; i < 8; i ++ ) {
+			vec2 u = clamp( vUv + v * ( ( float( i ) + n ) / 8.0 - 0.5 ), 0.001, 0.999 );
+			float a = 1.0 - keepAt( worldAt( u ) );      // ぼかさない機体の色を、まわりへにじませない
+			c += texture2D( tSrc, u ).rgb * a; s += a;
+		}
+		c /= s;
+	}
+	c += texture2D( tGlow, vUv ).rgb * uK.x;
+	vec2 d = vUv - 0.5;
+	c *= 1.0 - uK.y * smoothstep( 0.2, 0.75, dot( d, d ) * 2.0 );
+	gl_FragColor = vec4( c, 1.0 );
+}`);
+  const vp = new THREE.Matrix4(), camPos = new THREE.Vector3(), camDir = new THREE.Vector3(), nearUnits = [];
+  // 前のフレームとの差を uniform に入れる。ぼかすときだけ true
+  const setupBlur = (c, w, h) => {
+    const now = performance.now(), dt = (now - MB.last) / 1000, u = finalBlur.uniforms;
+    vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+    camPos.setFromMatrixPosition(c.matrixWorld); c.getWorldDirection(camDir);
+    const cut = !(dt > 0.001 && dt < 0.12) || camPos.distanceTo(MB.pos) > MB.cutDist || camDir.dot(MB.dir) < MB.cutDot;      // 場面の切り替わり・止まっていたあと
+    MB.amount = cut || modelViewer.open || hudEditor.open ? 0 : Math.min(1, MB.shutter / dt);
+    u.uPrev.value.copy(MB.prev); u.uInv.value.copy(vp).invert(); u.uAmt.value.set(MB.amount, MB.max, w / h, 0.75 / h);
+    MB.prev.copy(vp); MB.pos.copy(camPos); MB.dir.copy(camDir); MB.last = now;
+    if (!MB.amount) return false;
+    nearUnits.length = 0;
+    for (const e of enemies) if (e.pos && !e.isDestroyed) nearUnits.push(e);
+    const far = (e) => (e === lockSystem.lockedTarget ? -1 : e.pos.distanceToSquared(camPos));      // ロックオンしている相手は必ず入れる
+    nearUnits.sort((a, b) => far(a) - far(b));
+    u.uKeep.value.forEach((k, i) => {
+      if (i === 0) k.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z, MB.keepR);
+      else if (nearUnits[i - 1]) { const p = getEnemyCoreCenter(nearUnits[i - 1]); k.set(p.x, p.y, p.z, MB.keepR); } else k.set(0, -9999, 0, 1);
+    });
+    return true;
+  };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final);
   quad.frustumCulled = false;
   quadScene.add(quad);
@@ -30828,16 +30917,18 @@ void main() {
     // 輪郭のぎざぎざを抑える描き方（アンチエイリアス）は、別の絵へ描くと効かなくなるので、WebGL2 では 4 倍の多重サンプルの絵にする
     const aa = renderer.capabilities.isWebGL2 && renderer.getContext().getContextAttributes().antialias;
     P.rt = aa ? new THREE.WebGLMultisampleRenderTarget(w, h, opt) : new THREE.WebGLRenderTarget(w, h, opt);
+    P.deep = MB.on;
+    if (MB.on) P.rt.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     const qw = Math.max(2, w >> 2), qh = Math.max(2, h >> 2);
     P.a = new THREE.WebGLRenderTarget(qw, qh, Object.assign({ depthBuffer: false }, opt)); P.b = new THREE.WebGLRenderTarget(qw, qh, Object.assign({ depthBuffer: false }, opt));
     P.w = w; P.h = h;
   };
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); base(quadScene, cam); };
   renderer.render = function (s, c) {
-    if (!P.on || P.busy || s !== scene || renderer.getRenderTarget() !== null) return base(s, c);
+    if ((!P.on && !MB.on) || P.busy || s !== scene || renderer.getRenderTarget() !== null) return base(s, c);
     renderer.getDrawingBufferSize(size);
     if (size.x < 8 || size.y < 8) return base(s, c);
-    if (size.x !== P.w || size.y !== P.h) resize(size.x, size.y);
+    if (size.x !== P.w || size.y !== P.h || MB.on !== P.deep) resize(size.x, size.y);
     P.busy = true;
     const auto = renderer.info.autoReset; let restore = null;
     try {
@@ -30845,12 +30936,17 @@ void main() {
       const sm = renderer.shadowMap, drawShadows = sm.render;   // 仕上げの描画では影の処理を通さない（05d の影の描き直しの間隔を乱さない）
       sm.render = () => {}; restore = () => { sm.render = drawShadows; };
       renderer.info.autoReset = false;   // 仕上げの 6 回で、描画回数・三角形の数（renderer.info）を消さない
-      bright.uniforms.tSrc.value = P.rt.texture; bright.uniforms.uPx.value.set(1 / size.x, 1 / size.y); bright.uniforms.uTh.value.set(P.threshold, P.knee); pass(bright, P.a);
-      blur.uniforms.tSrc.value = P.a.texture; blur.uniforms.uDir.value.set(1 / P.a.width, 0); pass(blur, P.b);
-      blur.uniforms.tSrc.value = P.b.texture; blur.uniforms.uDir.value.set(0, 1 / P.a.height); pass(blur, P.a);
-      blur.uniforms.tSrc.value = P.a.texture; blur.uniforms.uDir.value.set(2.5 / P.a.width, 0); pass(blur, P.b);   // 2 回目は幅を広げる（やわらかく広がるにじみ）
-      blur.uniforms.tSrc.value = P.b.texture; blur.uniforms.uDir.value.set(0, 2.5 / P.a.height); pass(blur, P.a);
-      final.uniforms.tSrc.value = P.rt.texture; final.uniforms.tGlow.value = P.a.texture; final.uniforms.uK.value.set(P.strength, P.vignette); pass(final, null);
+      if (P.on) {
+        bright.uniforms.tSrc.value = P.rt.texture; bright.uniforms.uPx.value.set(1 / size.x, 1 / size.y); bright.uniforms.uTh.value.set(P.threshold, P.knee); pass(bright, P.a);
+        blur.uniforms.tSrc.value = P.a.texture; blur.uniforms.uDir.value.set(1 / P.a.width, 0); pass(blur, P.b);
+        blur.uniforms.tSrc.value = P.b.texture; blur.uniforms.uDir.value.set(0, 1 / P.a.height); pass(blur, P.a);
+        blur.uniforms.tSrc.value = P.a.texture; blur.uniforms.uDir.value.set(2.5 / P.a.width, 0); pass(blur, P.b);   // 2 回目は幅を広げる（やわらかく広がるにじみ）
+        blur.uniforms.tSrc.value = P.b.texture; blur.uniforms.uDir.value.set(0, 2.5 / P.a.height); pass(blur, P.a);
+      }
+      const out = MB.on && setupBlur(c, size.x, size.y) ? finalBlur : final, u = out.uniforms;
+      u.tSrc.value = P.rt.texture; u.tGlow.value = P.a.texture; u.uK.value.set(P.on ? P.strength : 0, P.on ? P.vignette : 0);
+      if (out === finalBlur) u.tDepth.value = P.rt.depthTexture;
+      pass(out, null);
     } finally { if (restore) restore(); renderer.info.autoReset = auto; renderer.setRenderTarget(null); P.busy = false; }
   };
 }
@@ -30860,6 +30956,22 @@ function setPostFx(on) {
   if (btn) btn.textContent = POST_FX.on ? tx('drawer.post_on') : tx('drawer.post_off');
 }
 { const b = document.getElementById('postFxBtn'); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setPostFx(!POST_FX.on); }); }
+
+// 設定「モーションブラー」。WebGL2 が使えない端末では、行ごと隠す
+function setMotionBlur(on) {
+  MOTION_BLUR.on = Boolean(on) && MOTION_BLUR.ok; MOTION_BLUR.last = 0;
+  try { localStorage.setItem(MOTION_BLUR_KEY, MOTION_BLUR.on ? 'on' : 'off'); } catch (_) {}
+  syncMotionBlurButton();
+}
+function syncMotionBlurButton() {
+  const b = document.getElementById('motionBlurBtn');
+  if (!b) return;
+  b.textContent = MOTION_BLUR.on ? tx('drawer.mblur_on') : tx('drawer.mblur_off');
+  b.style.opacity = MOTION_BLUR.on ? '' : '0.55';
+  if (!MOTION_BLUR.ok) b.parentElement.style.display = 'none';
+}
+{ const b = document.getElementById('motionBlurBtn'); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setMotionBlur(!MOTION_BLUR.on); }); }
+syncMotionBlurButton();
 
 // ============================================================================
 // 02d-arena-environment.js
@@ -50931,6 +51043,26 @@ function setRenderQuality(q) {
 for (const b of renderQualityBtns) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setRenderQuality(b.dataset.quality); });
 syncRenderQualityButtons();
 
+// なめらかさ（60 / 30 fps。01-scene-setup.js の frameRate）
+const frameRateBtns = [...document.querySelectorAll('#frameRateBtns [data-fps]')];
+function syncFrameRateButtons() {
+  for (const b of frameRateBtns) {
+    const on = Number(b.dataset.fps) === frameRate.fps;
+    b.classList.toggle('secondary', !on);
+    b.setAttribute('aria-pressed', String(on));
+    b.style.opacity = on ? '' : '0.55';
+  }
+}
+function setFrameRate(fps) {
+  frameRate.fps = fps === 30 ? 30 : 60;
+  try { localStorage.setItem(FRAME_RATE_KEY, String(frameRate.fps)); } catch (_) {}
+  renderScale.cooldownSec = RENDER_SCALE_COOLDOWN_SEC;
+  renderScale.windowMs = renderScale.windowFrames = renderScale.fastSec = 0;
+  syncFrameRateButtons();
+}
+for (const b of frameRateBtns) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setFrameRate(Number(b.dataset.fps)); });
+syncFrameRateButtons();
+
 rangeVisBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
@@ -54799,6 +54931,7 @@ function stepFrame(now) {
   const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
   lastFrameTime = now;
   lastTickWallMs = performance.now();
+  perfReadout.frames++;        // fps表示（02i）: 実際に描いた枚数
 
   try {
     updateBgm();                 // マップの曲（16m-bgm.js）
@@ -54860,7 +54993,7 @@ function stepFrame(now) {
 
 function animate(now) {
   requestAnimationFrame(animate);
-  stepFrame(now);
+  if (isFrameDue(now)) stepFrame(now);      // 設定「なめらかさ」（60 / 30 fps。01-scene-setup.js）
 }
 
 resizeViewport();

@@ -886,6 +886,26 @@ function setRenderQuality(q) {
 for (const b of renderQualityBtns) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setRenderQuality(b.dataset.quality); });
 syncRenderQualityButtons();
 
+// なめらかさ（60 / 30 fps。01-scene-setup.js の frameRate）
+const frameRateBtns = [...document.querySelectorAll('#frameRateBtns [data-fps]')];
+function syncFrameRateButtons() {
+  for (const b of frameRateBtns) {
+    const on = Number(b.dataset.fps) === frameRate.fps;
+    b.classList.toggle('secondary', !on);
+    b.setAttribute('aria-pressed', String(on));
+    b.style.opacity = on ? '' : '0.55';
+  }
+}
+function setFrameRate(fps) {
+  frameRate.fps = fps === 30 ? 30 : 60;
+  try { localStorage.setItem(FRAME_RATE_KEY, String(frameRate.fps)); } catch (_) {}
+  renderScale.cooldownSec = RENDER_SCALE_COOLDOWN_SEC;
+  renderScale.windowMs = renderScale.windowFrames = renderScale.fastSec = 0;
+  syncFrameRateButtons();
+}
+for (const b of frameRateBtns) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setFrameRate(Number(b.dataset.fps)); });
+syncFrameRateButtons();
+
 rangeVisBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();

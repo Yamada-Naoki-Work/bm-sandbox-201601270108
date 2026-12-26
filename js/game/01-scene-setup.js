@@ -135,6 +135,17 @@ const RENDER_QUALITY = { HIGH: 1.0, NORMAL: 0.5, LOW: 0.25 };
 const RENDER_QUALITY_KEY = 'bm.renderQuality.v1';
 let renderQuality = 'NORMAL';
 try { const q = localStorage.getItem(RENDER_QUALITY_KEY); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
+// 1秒に描く枚数（設定「なめらかさ」。60 / 30、既定 60、端末に保存）。ゲームの進み（SIM_DT）は変わらず、描く回数だけが変わる
+//   120Hz などの画面でも 60 が上限。予定の時刻（due）に合わせて描くので、画面の更新間隔が揺れても、割り切れなくても、平均はこの枚数になる
+const FRAME_RATE_KEY = 'bm.frameRate.v1';
+const frameRate = { fps: 60, due: 0 };
+try { if (localStorage.getItem(FRAME_RATE_KEY) === '30') frameRate.fps = 30; } catch (_) {}
+function isFrameDue(now) {
+  const step = 1000 / frameRate.fps, F = frameRate;
+  if (now < F.due - step * 0.35 && F.due - now < step * 2) return false;
+  F.due = Math.abs(now - F.due) > step ? now + step : F.due + step;
+  return true;
+}
 const RENDER_SCALE_MIN = 1.0;
 const RENDER_SCALE_STEP = 0.25;
 const RENDER_SCALE_WINDOW_SEC = 0.5;
@@ -192,14 +203,15 @@ function trackRenderScale(frameMs) {
   const windowSec = renderScale.windowMs / 1000;
   renderScale.windowMs = 0;
   renderScale.windowFrames = 0;
-  if (avg > RENDER_SCALE_SLOW_MS) {
+  const base = 1000 / frameRate.fps - 1000 / 60;      // 30fps にしているときは、その間隔を基準に重さを見る
+  if (avg > RENDER_SCALE_SLOW_MS + base) {
     renderScale.fastSec = 0;
     const prev = renderScale.current;
     if (applyRenderScale(prev - RENDER_SCALE_STEP)) {
       renderScale.ceiling = Math.max(renderScale.current, prev - RENDER_SCALE_STEP * 0.5);
       renderScale.sinceDropSec = 0;
     }
-  } else if (avg < RENDER_SCALE_FAST_MS) {
+  } else if (avg < RENDER_SCALE_FAST_MS + base) {
     renderScale.fastSec += windowSec;
     if (renderScale.fastSec >= RENDER_SCALE_RAISE_SEC) {
       renderScale.fastSec = 0;

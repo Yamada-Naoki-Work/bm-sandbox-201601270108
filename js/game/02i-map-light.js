@@ -339,10 +339,9 @@ function setPerfReadout(on) {
   cancelAnimationFrame(P.raf);
   if (!P.on) return;
   P.frames = 0; P.last = performance.now();
-  const tick = (now) => {
-    P.frames++;
+  const tick = (now) => {      // frames は stepFrame（17）が数える
     if (now - P.last >= 1000) {
-      const ms = (now - P.last) / P.frames;
+      const ms = (now - P.last) / Math.max(1, P.frames);
       P.el.textContent = `${(1000 / ms).toFixed(1)} fps  ${ms.toFixed(1)} ms  x${renderScale.current.toFixed(2)}`;
       P.frames = 0; P.last = now;
     }

@@ -554,6 +554,11 @@
 | drawer.res_high | HIGH 100% | HIGH 100% |
 | drawer.res_normal | NORMAL 50% | NORMAL 50% |
 | drawer.res_low | LOW 25% | LOW 25% |
+| drawer.fps | なめらかさ（1秒に描く枚数） | Frame rate |
+| drawer.fps_60 | 60 fps | 60 fps |
+| drawer.fps_30 | 30 fps | 30 fps |
+| drawer.mblur_on | 🌀 モーションブラー: ON | 🌀 Motion blur: ON |
+| drawer.mblur_off | 🌀 モーションブラー: OFF | 🌀 Motion blur: OFF |
 | drawer.tokyo_look_high | 🏙 マップの質感: 高 | 🏙 Map detail: High |
 | drawer.tokyo_look_low | 🏙 マップの質感: 低（軽い） | 🏙 Map detail: Low (fast) |
 | drawer.normal_map_on | 🧪 ノーマルマップ: あり | 🧪 Normal maps: On |
