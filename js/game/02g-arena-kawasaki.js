@@ -125,7 +125,7 @@ function kawaLamp(L, x, y, z, size = 0.9, pool = 0) { L.push([x, y, z, size, poo
 function buildKawasakiGround(mats) {
   const road = new TokyoMesher(), line = new TokyoMesher(), con = new TokyoMesher(), water = new TokyoMesher(), C = KAWA_CANAL, far = 900, sea = 262;
   const flat = (M, x0, x1, z0, z1, y, tile, hex) => M.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([u, v]) => [u / tile, v / tile]), hex);
-  flat(road, -far, far, -far, C.z0, 0, 18); flat(road, -far, far, C.z1, sea, 0, 18); flat(road, C.bridge[0], C.bridge[1], C.z0, C.z1, 0, 18);
+  flat(road, -far, far, -far, C.z0, 0, TOKYO_ROAD_TILE); flat(road, -far, far, C.z1, sea, 0, TOKYO_ROAD_TILE); flat(road, C.bridge[0], C.bridge[1], C.z0, C.z1, 0, TOKYO_ROAD_TILE);
   // 運河の底・岸の壁・橋の土手・斜路
   flat(con, -far, far, C.z0, C.z1, -C.depth, 1, 0x4d4a44);
   con.quad([[-far, -C.depth, C.z0], [far, -C.depth, C.z0], [far, 0, C.z0], [-far, 0, C.z0]], [0, 0, 1], null, TOKYO_CONCRETE, [0.55, 0.95]);

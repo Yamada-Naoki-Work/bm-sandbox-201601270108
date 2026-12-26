@@ -540,11 +540,31 @@ function buildTokyoGround(mats) {
   const road = new TokyoMesher(), walk = new TokyoMesher(), line = new TokyoMesher(), con = new TokyoMesher(), H = TOKYO_HOLE;
   const flat = (M, x0, x1, z0, z1, y, tile, hex) => M.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([u, v]) => [u / tile, v / tile]), hex);
   const far = 900;
-  flat(road, -far, H.x0, -far, far, 0, 18); flat(road, H.x1, far, -far, far, 0, 18); flat(road, H.x0, H.x1, -far, H.z0, 0, 18); flat(road, H.x0, H.x1, H.z1, far, 0, 18);
+  const RT = TOKYO_ROAD_TILE;
+  flat(road, -far, H.x0, -far, far, 0, RT); flat(road, H.x1, far, -far, far, 0, RT); flat(road, H.x0, H.x1, -far, H.z0, 0, RT); flat(road, H.x0, H.x1, H.z1, far, 0, RT);
   for (const [a, b] of TOKYO_WALK_X) for (const [c, d] of TOKYO_WALK_Z) {
     flat(walk, a, b, c, d, TOKYO_WALK_Y, 5);
     // 縁石（幅 0.15m）
     const k = 0.15; for (const [x0, x1, z0, z1] of [[a, b, c, c + k], [a, b, d - k, d], [a, a + k, c, d], [b - k, b, c, d]]) if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) < 262) con.box(x0, x1, 0, TOKYO_CURB, z0, z1, TOKYO_CONCRETE, TK_NB);
+    // 側溝（縁石の車道側に沿う幅 0.5m のコンクリートの帯。4m ごとに色が少し違う）と、20m おきの集水ます（格子のふた）
+    const G = 0.5;
+    for (const [ns, e, s0, s1, out] of [[false, c, a, b, -1], [false, d, a, b, 1], [true, a, c, d, -1], [true, b, c, d, 1]]) for (let p = s0; p < s1 - 0.01; p += 4) {
+      const q = Math.min(s1, p + 4), u0 = out < 0 ? e - G : e, u1 = out < 0 ? e : e + G, [x0, x1, z0, z1] = ns ? [u0, u1, p, q] : [p, q, u0, u1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      if (Math.hypot(cx, cz) > 250 || (x1 > H.x0 && x0 < H.x1 && z1 > H.z0 && z0 < H.z1)) continue;
+      flat(line, x0, x1, z0, z1, 0.012, 1, _tkC.setScalar(0.74 + 0.16 * cellHash(Math.round(cx * 2), Math.round(cz * 2), 75)).getHex());
+      if (Math.round(p / 4) % 5 === 2 && q - p > 3.9) { const m = (p + q) / 2, [gx0, gx1, gz0, gz1] = ns ? [u0 + 0.05, u1 - 0.05, m - 0.25, m + 0.25] : [m - 0.25, m + 0.25, u0 + 0.05, u1 - 0.05]; flat(line, gx0, gx1, gz0, gz1, 0.016, 1, 0x2e3033); for (let t = 0.08; t < 0.5; t += 0.14) { if (ns) flat(line, gx0, gx1, gz0 + t - 0.025, gz0 + t + 0.025, 0.018, 1, 0x8a8e92); else flat(line, gx0 + t - 0.025, gx0 + t + 0.025, gz0, gz1, 0.018, 1, 0x8a8e92); } }
+    }
+  }
+  // マンホール（車線の中ほど。約 30m おき。鉄のふたと枠）
+  { const disc = (x, z, rad, y, hex) => { const pts = []; for (let i = 0; i < 10; i++) pts.push([x + Math.cos(i / 10 * 6.2832) * rad, y, z - Math.sin(i / 10 * 6.2832) * rad]); line.poly(pts, [0, 1, 0], hex); };
+    for (const ns of [true, false]) for (const [c, kind] of (ns ? TOKYO_ROADS_NS : TOKYO_ROADS_EW)) {
+      const T = TOKYO_ROAD_TYPES[kind], id = Math.round(c) + (ns ? 0 : 5000);
+      for (let p = -236 + tokyoRnd(id, 76) * 20, n = 0; p < 240; p += 24 + tokyoRnd(id + n, 77) * 16, n++) {
+        const o = (tokyoRnd(id + n, 78) < 0.5 ? -1 : 1) * (kind === 'LOCAL' ? 0.6 : T.median / 2 + T.lane * (0.5 + Math.floor(tokyoRnd(id + n, 79) * Math.max(1, T.lanes / 2)))), x = ns ? c + o : p, z = ns ? p : c + o;
+        if (Math.hypot(x, z) > 246 || isTokyoSidewalk(x, z) || (x > H.x0 - 1 && x < H.x1 + 1 && z > H.z0 - 1 && z < H.z1 + 1)) continue;
+        disc(x, z, 0.4, 0.014, 0x6a6c6e); disc(x, z, 0.33, 0.017, 0x34363a); disc(x, z, 0.1, 0.019, 0x50535a);
+      }
+    }
   }
   // 区画線（国の設置様式の標準値）: 線の幅 0.15、中央線の破線 5m・間隔 5m、車線境界線の破線 6m・間隔 9m。停止線は幅 0.45 で横断歩道の 2m 手前、横断歩道は奥行き 4m・縞 0.45m
   const W = 0.15;
@@ -607,7 +627,7 @@ function buildTokyoGround(mats) {
     const [x0, x1, z0, z1] = R, e = 1e-4, h = (x, z) => tokyoRampHeight(R, THREE.MathUtils.clamp(x, x0 + e, x1 - e), THREE.MathUtils.clamp(z, z0 + e, z1 - e));
     const p = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([x, z]) => [x, h(x, z), z]);
     const n = new THREE.Vector3(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]).cross(new THREE.Vector3(p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2])).normalize();
-    road.quad(p, [n.x, n.y, n.z], p.map((q) => [q[0] / 18, q[2] / 18]));
+    road.quad(p, [n.x, n.y, n.z], p.map((q) => [q[0] / TOKYO_ROAD_TILE, q[2] / TOKYO_ROAD_TILE]));
     for (let i = 0; i < 4; i++) {   // 割れた断面
       const a = p[i], b = p[(i + 1) % 4], m = [(b[2] - a[2]), 0, -(b[0] - a[0])], l = Math.hypot(m[0], m[2]);
       con.quad([[a[0], y, a[2]], [b[0], y, b[2]], b, a], [-m[0] / l, 0, -m[2] / l], null, 0x4c4a47);

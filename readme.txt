@@ -1,3 +1,9 @@
+Ver.1.02.00462.20261226_09-42-01
+- Ground looks finer (Tokyo; the finer road and sidewalk textures also apply to City and Kawasaki):
+  - Road texture 512 px per 18 m -> 1024 px per 12 m (about 3.5 cm -> 1.2 cm per pixel) with finer aggregate, wheel-path stains and fewer repeating repair patches. Sidewalk texture 256 -> 512 px with 2 px joints and surface speckle.
+  - Tokyo: concrete gutter strips along the curbs, drain grates every 20 m, and manhole covers about every 30 m in the lanes (flat geometry, no collision).
+  - Tokyo map triangles per frame: 60k-81k (was 50k-64k; limit 150k).
+
 Ver.1.02.00461.20261226_09-09-42
 - No guard in mid-air: the front shield only opens on the ground. If the press is held through a landing, it opens the moment the feet touch down.
 

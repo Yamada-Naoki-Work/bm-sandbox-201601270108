@@ -3742,7 +3742,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00461.20261226_09-09-42</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00462.20261226_09-42-01</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -27229,11 +27229,31 @@ function buildTokyoGround(mats) {
   const road = new TokyoMesher(), walk = new TokyoMesher(), line = new TokyoMesher(), con = new TokyoMesher(), H = TOKYO_HOLE;
   const flat = (M, x0, x1, z0, z1, y, tile, hex) => M.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([u, v]) => [u / tile, v / tile]), hex);
   const far = 900;
-  flat(road, -far, H.x0, -far, far, 0, 18); flat(road, H.x1, far, -far, far, 0, 18); flat(road, H.x0, H.x1, -far, H.z0, 0, 18); flat(road, H.x0, H.x1, H.z1, far, 0, 18);
+  const RT = TOKYO_ROAD_TILE;
+  flat(road, -far, H.x0, -far, far, 0, RT); flat(road, H.x1, far, -far, far, 0, RT); flat(road, H.x0, H.x1, -far, H.z0, 0, RT); flat(road, H.x0, H.x1, H.z1, far, 0, RT);
   for (const [a, b] of TOKYO_WALK_X) for (const [c, d] of TOKYO_WALK_Z) {
     flat(walk, a, b, c, d, TOKYO_WALK_Y, 5);
     // 縁石（幅 0.15m）
     const k = 0.15; for (const [x0, x1, z0, z1] of [[a, b, c, c + k], [a, b, d - k, d], [a, a + k, c, d], [b - k, b, c, d]]) if (Math.hypot((x0 + x1) / 2, (z0 + z1) / 2) < 262) con.box(x0, x1, 0, TOKYO_CURB, z0, z1, TOKYO_CONCRETE, TK_NB);
+    // 側溝（縁石の車道側に沿う幅 0.5m のコンクリートの帯。4m ごとに色が少し違う）と、20m おきの集水ます（格子のふた）
+    const G = 0.5;
+    for (const [ns, e, s0, s1, out] of [[false, c, a, b, -1], [false, d, a, b, 1], [true, a, c, d, -1], [true, b, c, d, 1]]) for (let p = s0; p < s1 - 0.01; p += 4) {
+      const q = Math.min(s1, p + 4), u0 = out < 0 ? e - G : e, u1 = out < 0 ? e : e + G, [x0, x1, z0, z1] = ns ? [u0, u1, p, q] : [p, q, u0, u1], cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+      if (Math.hypot(cx, cz) > 250 || (x1 > H.x0 && x0 < H.x1 && z1 > H.z0 && z0 < H.z1)) continue;
+      flat(line, x0, x1, z0, z1, 0.012, 1, _tkC.setScalar(0.74 + 0.16 * cellHash(Math.round(cx * 2), Math.round(cz * 2), 75)).getHex());
+      if (Math.round(p / 4) % 5 === 2 && q - p > 3.9) { const m = (p + q) / 2, [gx0, gx1, gz0, gz1] = ns ? [u0 + 0.05, u1 - 0.05, m - 0.25, m + 0.25] : [m - 0.25, m + 0.25, u0 + 0.05, u1 - 0.05]; flat(line, gx0, gx1, gz0, gz1, 0.016, 1, 0x2e3033); for (let t = 0.08; t < 0.5; t += 0.14) { if (ns) flat(line, gx0, gx1, gz0 + t - 0.025, gz0 + t + 0.025, 0.018, 1, 0x8a8e92); else flat(line, gx0 + t - 0.025, gx0 + t + 0.025, gz0, gz1, 0.018, 1, 0x8a8e92); } }
+    }
+  }
+  // マンホール（車線の中ほど。約 30m おき。鉄のふたと枠）
+  { const disc = (x, z, rad, y, hex) => { const pts = []; for (let i = 0; i < 10; i++) pts.push([x + Math.cos(i / 10 * 6.2832) * rad, y, z - Math.sin(i / 10 * 6.2832) * rad]); line.poly(pts, [0, 1, 0], hex); };
+    for (const ns of [true, false]) for (const [c, kind] of (ns ? TOKYO_ROADS_NS : TOKYO_ROADS_EW)) {
+      const T = TOKYO_ROAD_TYPES[kind], id = Math.round(c) + (ns ? 0 : 5000);
+      for (let p = -236 + tokyoRnd(id, 76) * 20, n = 0; p < 240; p += 24 + tokyoRnd(id + n, 77) * 16, n++) {
+        const o = (tokyoRnd(id + n, 78) < 0.5 ? -1 : 1) * (kind === 'LOCAL' ? 0.6 : T.median / 2 + T.lane * (0.5 + Math.floor(tokyoRnd(id + n, 79) * Math.max(1, T.lanes / 2)))), x = ns ? c + o : p, z = ns ? p : c + o;
+        if (Math.hypot(x, z) > 246 || isTokyoSidewalk(x, z) || (x > H.x0 - 1 && x < H.x1 + 1 && z > H.z0 - 1 && z < H.z1 + 1)) continue;
+        disc(x, z, 0.4, 0.014, 0x6a6c6e); disc(x, z, 0.33, 0.017, 0x34363a); disc(x, z, 0.1, 0.019, 0x50535a);
+      }
+    }
   }
   // 区画線（国の設置様式の標準値）: 線の幅 0.15、中央線の破線 5m・間隔 5m、車線境界線の破線 6m・間隔 9m。停止線は幅 0.45 で横断歩道の 2m 手前、横断歩道は奥行き 4m・縞 0.45m
   const W = 0.15;
@@ -27296,7 +27316,7 @@ function buildTokyoGround(mats) {
     const [x0, x1, z0, z1] = R, e = 1e-4, h = (x, z) => tokyoRampHeight(R, THREE.MathUtils.clamp(x, x0 + e, x1 - e), THREE.MathUtils.clamp(z, z0 + e, z1 - e));
     const p = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([x, z]) => [x, h(x, z), z]);
     const n = new THREE.Vector3(p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]).cross(new THREE.Vector3(p[3][0] - p[0][0], p[3][1] - p[0][1], p[3][2] - p[0][2])).normalize();
-    road.quad(p, [n.x, n.y, n.z], p.map((q) => [q[0] / 18, q[2] / 18]));
+    road.quad(p, [n.x, n.y, n.z], p.map((q) => [q[0] / TOKYO_ROAD_TILE, q[2] / TOKYO_ROAD_TILE]));
     for (let i = 0; i < 4; i++) {   // 割れた断面
       const a = p[i], b = p[(i + 1) % 4], m = [(b[2] - a[2]), 0, -(b[0] - a[0])], l = Math.hypot(m[0], m[2]);
       con.quad([[a[0], y, a[2]], [b[0], y, b[2]], b, a], [-m[0] / l, 0, -m[2] / l], null, 0x4c4a47);
@@ -27921,14 +27941,23 @@ function createTokyoAtlasSet(hi) {
 }
 
 // ---------------------------------------------------------------- 路面（アスファルト 18m・歩道の平板 5m でくり返す）
+const TOKYO_ROAD_TILE = 12;   // 路面の模様 1 枚の大きさ（m）。1024px なので 1px ≒ 1.2cm
 function createTokyoRoadSet(hi) {
-  const S = 512, col = tokyoCanvas(S, 'rgb(76,76,79)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,222,0)') : null, r = tokyoRnd;
-  for (let i = 0; i < 9000; i++) {   // 骨材の粒
-    const x = r(i, 43) * S, y = r(i, 44) * S, s = 1 + r(i, 45) * 2.5, dark = r(i, 42) < 0.5;
-    col.fillStyle = dark ? 'rgba(18,18,20,0.16)' : 'rgba(176,176,172,0.10)'; col.fillRect(x, y, s, s);
+  const S = 1024, col = tokyoCanvas(S, 'rgb(76,76,79)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,222,0)') : null, r = tokyoRnd;
+  for (let i = 0; i < 46000; i++) {   // 骨材の粒（1〜3cm）と、まばらな大きい粒
+    const x = r(i, 43) * S, y = r(i, 44) * S, big = i % 9 === 0, s = big ? 2 + r(i, 45) * 2 : 1 + r(i, 45) * 1.3, dark = r(i, 42) < 0.5;
+    col.fillStyle = dark ? `rgba(18,18,20,${big ? 0.13 : 0.2})` : `rgba(182,182,178,${big ? 0.09 : 0.13})`; col.fillRect(x, y, s, s);
     if (hi) { hgt.fillStyle = dark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.3)'; hgt.fillRect(x, y, s, s); }
   }
-  for (let n = 0; n < 5; n++) {   // 補修の跡
+  for (let i = 0; i < 26; i++) {   // 広いむら（タイヤの通り道・油じみ）
+    const x = r(i, 60) * S, y = r(i, 61) * S, rad = 60 + r(i, 62) * 150, v = r(i, 63) < 0.6 ? '20,20,22' : '150,150,146', g = col.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, `rgba(${v},0.14)`); g.addColorStop(1, `rgba(${v},0)`); col.fillStyle = g;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { col.save(); col.translate(ox, oy); col.fillRect(x - rad, y - rad, rad * 2, rad * 2); col.restore(); }
+  }
+  // ここから下の模様（補修の跡・ひび・水たまり）は 512px の座標で描く
+  for (const c of [col, hgt, orm]) if (c) c.scale(2, 2);
+  { const S = 512;
+  for (let n = 0; n < 3; n++) {   // 補修の跡（くり返しが目立つので少なめ）
     const x = 30 + r(n, 52) * 330, y = 30 + r(n, 53) * 330, w = 50 + r(n, 54) * 100, h = 30 + r(n, 55) * 70;
     col.fillStyle = n % 2 ? 'rgba(26,26,28,0.34)' : 'rgba(130,130,126,0.13)'; col.fillRect(x, y, w, h);
     col.strokeStyle = 'rgba(14,14,16,0.5)'; col.lineWidth = 1.5; col.strokeRect(x, y, w, h);
@@ -27944,16 +27973,23 @@ function createTokyoRoadSet(hi) {
     const blob = (c, rgb, a) => { if (!c) return; const g = c.createRadialGradient(x, y, rad * 0.25, x, y, rad); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.save(); c.translate(x, y); c.scale(1, 0.55 + r(n, 59) * 0.4); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); c.restore(); };
     blob(col, '18,20,24', 0.55); blob(hgt, '128,128,128', 0.95); blob(orm, '0,14,0', 1);
   }
+  }
   return { map: hi ? bakeTokyoMap(col, tokyoNormalFromHeight(hgt, 2.6), orm, 'road', true) : tokyoTexture(col, true) };
 }
 function createTokyoWalkSet(hi) {
-  const S = 256, N = 16, P = S / N, col = tokyoCanvas(S, 'rgb(104,101,96)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.4)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,225,0)') : null;
-  for (let i = 0; i < N * N; i++) {
+  const S = 512, N = 16, P = S / N, col = tokyoCanvas(S, 'rgb(96,93,88)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.36)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,225,0)') : null;
+  for (let i = 0; i < N * N; i++) {   // 平板（約 31cm 角）。目地 2px、角を少し落とす
     const x = (i % N) * P, y = Math.floor(i / N) * P, v = 132 + Math.round((tokyoRnd(i, 41) - 0.5) * 26), warm = tokyoRnd(i, 40) < 0.18 ? 10 : 0;
-    col.fillStyle = `rgb(${v + 4 + warm},${v},${v - 6})`; col.fillRect(x + 1, y + 1, P - 1, P - 1);
-    if (hi) { hgt.fillStyle = tokyoGray(0.58 + tokyoRnd(i, 39) * 0.08); hgt.fillRect(x + 1, y + 1, P - 1, P - 1); orm.fillStyle = `rgb(0,${190 + Math.round(tokyoRnd(i, 38) * 40)},0)`; orm.fillRect(x + 1, y + 1, P - 1, P - 1); }
+    col.fillStyle = `rgb(${v + 4 + warm},${v},${v - 6})`; col.fillRect(x + 1, y + 1, P - 2, P - 2);
+    col.fillStyle = 'rgba(255,255,255,0.07)'; col.fillRect(x + 1, y + 1, P - 2, 2); col.fillStyle = 'rgba(0,0,0,0.1)'; col.fillRect(x + 1, y + P - 3, P - 2, 2);
+    if (hi) { hgt.fillStyle = tokyoGray(0.58 + tokyoRnd(i, 39) * 0.08); hgt.fillRect(x + 2, y + 2, P - 4, P - 4); orm.fillStyle = `rgb(0,${190 + Math.round(tokyoRnd(i, 38) * 40)},0)`; orm.fillRect(x + 1, y + 1, P - 2, P - 2); }
   }
-  for (let i = 0; i < 40; i++) { col.fillStyle = 'rgba(40,36,30,0.10)'; col.fillRect(tokyoRnd(i, 37) * S, tokyoRnd(i, 36) * S, 10 + tokyoRnd(i, 35) * 40, 8 + tokyoRnd(i, 34) * 30); }
+  for (let i = 0; i < 14000; i++) {   // 表面のざらつき
+    const x = tokyoRnd(i, 33) * S, y = tokyoRnd(i, 32) * S, dark = tokyoRnd(i, 31) < 0.55;
+    col.fillStyle = dark ? 'rgba(30,28,24,0.16)' : 'rgba(230,228,220,0.12)'; col.fillRect(x, y, 1.4, 1.4);
+    if (hi) { hgt.fillStyle = dark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)'; hgt.fillRect(x, y, 1.4, 1.4); }
+  }
+  for (let i = 0; i < 40; i++) { col.fillStyle = 'rgba(40,36,30,0.10)'; col.fillRect(tokyoRnd(i, 37) * S, tokyoRnd(i, 36) * S, 20 + tokyoRnd(i, 35) * 80, 16 + tokyoRnd(i, 34) * 60); }
   return { map: hi ? bakeTokyoMap(col, tokyoNormalFromHeight(hgt, 2.2), orm, 'plain', true) : tokyoTexture(col, true) };
 }
 
@@ -28335,7 +28371,7 @@ function kawaLamp(L, x, y, z, size = 0.9, pool = 0) { L.push([x, y, z, size, poo
 function buildKawasakiGround(mats) {
   const road = new TokyoMesher(), line = new TokyoMesher(), con = new TokyoMesher(), water = new TokyoMesher(), C = KAWA_CANAL, far = 900, sea = 262;
   const flat = (M, x0, x1, z0, z1, y, tile, hex) => M.quad([[x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0]], [0, 1, 0], [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(([u, v]) => [u / tile, v / tile]), hex);
-  flat(road, -far, far, -far, C.z0, 0, 18); flat(road, -far, far, C.z1, sea, 0, 18); flat(road, C.bridge[0], C.bridge[1], C.z0, C.z1, 0, 18);
+  flat(road, -far, far, -far, C.z0, 0, TOKYO_ROAD_TILE); flat(road, -far, far, C.z1, sea, 0, TOKYO_ROAD_TILE); flat(road, C.bridge[0], C.bridge[1], C.z0, C.z1, 0, TOKYO_ROAD_TILE);
   // 運河の底・岸の壁・橋の土手・斜路
   flat(con, -far, far, C.z0, C.z1, -C.depth, 1, 0x4d4a44);
   con.quad([[-far, -C.depth, C.z0], [far, -C.depth, C.z0], [far, 0, C.z0], [-far, 0, C.z0]], [0, 0, 1], null, TOKYO_CONCRETE, [0.55, 0.95]);
@@ -28847,7 +28883,7 @@ const CITY_LOOK_CHUNK = 72;            // 地面の 1 区画のマスの数（86
 // 遠くの地面ほど粗く描く: 区画の中心までの距離がこれ未満なら [細かい 1.2m, 2.4m]、それより遠くは 4.8m の目
 const CITY_LOOK_LOD = [110, 200];
 const CITY_LOOK_DEBRIS_FAR = 170;      // 瓦礫の破片を描く距離（区画の中心まで）
-const CITY_LOOK_TILE = [18, 5, 9];     // 模様 1 枚の大きさ（m）: 道路・歩道・土
+const CITY_LOOK_TILE = [TOKYO_ROAD_TILE, 5, 9];     // 模様 1 枚の大きさ（m）: 道路・歩道・土
 const CITY_LOOK_GROUND_Y = -1.6;       // 動ける範囲の外の地面の高さ
 // 土の色（地面の種類 cellMats ごと。模様に掛ける）: 0 空き地 / 4 焦げた土 / 5・9 クレーターの底 / 6 瓦礫 / 7 高台 / 8 草地
 const CITY_SOIL_RGB = { 0: [0.50, 0.48, 0.45], 4: [0.27, 0.22, 0.19], 5: [0.12, 0.11, 0.10], 9: [0.12, 0.11, 0.10], 6: [0.60, 0.58, 0.55], 7: [0.55, 0.51, 0.45], 8: [0.34, 0.41, 0.25] };

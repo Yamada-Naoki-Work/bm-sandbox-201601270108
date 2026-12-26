@@ -218,14 +218,23 @@ function createTokyoAtlasSet(hi) {
 }
 
 // ---------------------------------------------------------------- 路面（アスファルト 18m・歩道の平板 5m でくり返す）
+const TOKYO_ROAD_TILE = 12;   // 路面の模様 1 枚の大きさ（m）。1024px なので 1px ≒ 1.2cm
 function createTokyoRoadSet(hi) {
-  const S = 512, col = tokyoCanvas(S, 'rgb(76,76,79)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,222,0)') : null, r = tokyoRnd;
-  for (let i = 0; i < 9000; i++) {   // 骨材の粒
-    const x = r(i, 43) * S, y = r(i, 44) * S, s = 1 + r(i, 45) * 2.5, dark = r(i, 42) < 0.5;
-    col.fillStyle = dark ? 'rgba(18,18,20,0.16)' : 'rgba(176,176,172,0.10)'; col.fillRect(x, y, s, s);
+  const S = 1024, col = tokyoCanvas(S, 'rgb(76,76,79)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,222,0)') : null, r = tokyoRnd;
+  for (let i = 0; i < 46000; i++) {   // 骨材の粒（1〜3cm）と、まばらな大きい粒
+    const x = r(i, 43) * S, y = r(i, 44) * S, big = i % 9 === 0, s = big ? 2 + r(i, 45) * 2 : 1 + r(i, 45) * 1.3, dark = r(i, 42) < 0.5;
+    col.fillStyle = dark ? `rgba(18,18,20,${big ? 0.13 : 0.2})` : `rgba(182,182,178,${big ? 0.09 : 0.13})`; col.fillRect(x, y, s, s);
     if (hi) { hgt.fillStyle = dark ? 'rgba(0,0,0,0.3)' : 'rgba(255,255,255,0.3)'; hgt.fillRect(x, y, s, s); }
   }
-  for (let n = 0; n < 5; n++) {   // 補修の跡
+  for (let i = 0; i < 26; i++) {   // 広いむら（タイヤの通り道・油じみ）
+    const x = r(i, 60) * S, y = r(i, 61) * S, rad = 60 + r(i, 62) * 150, v = r(i, 63) < 0.6 ? '20,20,22' : '150,150,146', g = col.createRadialGradient(x, y, 0, x, y, rad);
+    g.addColorStop(0, `rgba(${v},0.14)`); g.addColorStop(1, `rgba(${v},0)`); col.fillStyle = g;
+    for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { col.save(); col.translate(ox, oy); col.fillRect(x - rad, y - rad, rad * 2, rad * 2); col.restore(); }
+  }
+  // ここから下の模様（補修の跡・ひび・水たまり）は 512px の座標で描く
+  for (const c of [col, hgt, orm]) if (c) c.scale(2, 2);
+  { const S = 512;
+  for (let n = 0; n < 3; n++) {   // 補修の跡（くり返しが目立つので少なめ）
     const x = 30 + r(n, 52) * 330, y = 30 + r(n, 53) * 330, w = 50 + r(n, 54) * 100, h = 30 + r(n, 55) * 70;
     col.fillStyle = n % 2 ? 'rgba(26,26,28,0.34)' : 'rgba(130,130,126,0.13)'; col.fillRect(x, y, w, h);
     col.strokeStyle = 'rgba(14,14,16,0.5)'; col.lineWidth = 1.5; col.strokeRect(x, y, w, h);
@@ -241,16 +250,23 @@ function createTokyoRoadSet(hi) {
     const blob = (c, rgb, a) => { if (!c) return; const g = c.createRadialGradient(x, y, rad * 0.25, x, y, rad); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(1, `rgba(${rgb},0)`); c.save(); c.translate(x, y); c.scale(1, 0.55 + r(n, 59) * 0.4); c.translate(-x, -y); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); c.restore(); };
     blob(col, '18,20,24', 0.55); blob(hgt, '128,128,128', 0.95); blob(orm, '0,14,0', 1);
   }
+  }
   return { map: hi ? bakeTokyoMap(col, tokyoNormalFromHeight(hgt, 2.6), orm, 'road', true) : tokyoTexture(col, true) };
 }
 function createTokyoWalkSet(hi) {
-  const S = 256, N = 16, P = S / N, col = tokyoCanvas(S, 'rgb(104,101,96)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.4)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,225,0)') : null;
-  for (let i = 0; i < N * N; i++) {
+  const S = 512, N = 16, P = S / N, col = tokyoCanvas(S, 'rgb(96,93,88)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.36)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,225,0)') : null;
+  for (let i = 0; i < N * N; i++) {   // 平板（約 31cm 角）。目地 2px、角を少し落とす
     const x = (i % N) * P, y = Math.floor(i / N) * P, v = 132 + Math.round((tokyoRnd(i, 41) - 0.5) * 26), warm = tokyoRnd(i, 40) < 0.18 ? 10 : 0;
-    col.fillStyle = `rgb(${v + 4 + warm},${v},${v - 6})`; col.fillRect(x + 1, y + 1, P - 1, P - 1);
-    if (hi) { hgt.fillStyle = tokyoGray(0.58 + tokyoRnd(i, 39) * 0.08); hgt.fillRect(x + 1, y + 1, P - 1, P - 1); orm.fillStyle = `rgb(0,${190 + Math.round(tokyoRnd(i, 38) * 40)},0)`; orm.fillRect(x + 1, y + 1, P - 1, P - 1); }
+    col.fillStyle = `rgb(${v + 4 + warm},${v},${v - 6})`; col.fillRect(x + 1, y + 1, P - 2, P - 2);
+    col.fillStyle = 'rgba(255,255,255,0.07)'; col.fillRect(x + 1, y + 1, P - 2, 2); col.fillStyle = 'rgba(0,0,0,0.1)'; col.fillRect(x + 1, y + P - 3, P - 2, 2);
+    if (hi) { hgt.fillStyle = tokyoGray(0.58 + tokyoRnd(i, 39) * 0.08); hgt.fillRect(x + 2, y + 2, P - 4, P - 4); orm.fillStyle = `rgb(0,${190 + Math.round(tokyoRnd(i, 38) * 40)},0)`; orm.fillRect(x + 1, y + 1, P - 2, P - 2); }
   }
-  for (let i = 0; i < 40; i++) { col.fillStyle = 'rgba(40,36,30,0.10)'; col.fillRect(tokyoRnd(i, 37) * S, tokyoRnd(i, 36) * S, 10 + tokyoRnd(i, 35) * 40, 8 + tokyoRnd(i, 34) * 30); }
+  for (let i = 0; i < 14000; i++) {   // 表面のざらつき
+    const x = tokyoRnd(i, 33) * S, y = tokyoRnd(i, 32) * S, dark = tokyoRnd(i, 31) < 0.55;
+    col.fillStyle = dark ? 'rgba(30,28,24,0.16)' : 'rgba(230,228,220,0.12)'; col.fillRect(x, y, 1.4, 1.4);
+    if (hi) { hgt.fillStyle = dark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)'; hgt.fillRect(x, y, 1.4, 1.4); }
+  }
+  for (let i = 0; i < 40; i++) { col.fillStyle = 'rgba(40,36,30,0.10)'; col.fillRect(tokyoRnd(i, 37) * S, tokyoRnd(i, 36) * S, 20 + tokyoRnd(i, 35) * 80, 16 + tokyoRnd(i, 34) * 60); }
   return { map: hi ? bakeTokyoMap(col, tokyoNormalFromHeight(hgt, 2.2), orm, 'plain', true) : tokyoTexture(col, true) };
 }
 
