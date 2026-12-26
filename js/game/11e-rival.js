@@ -47,7 +47,11 @@ const VS_AI_EMBLEMS = [6, 3, 4, 1, 7];
 const VS_AI_PAINTS = ['', 'rosso', 'sand', 'snow', 'violet'];      // 1 機目はふだんのライバル機の色
 // 乱戦の AI を作る（spawnEnemies の 1VS1 から）。k: 1〜。出撃地点は、1 機目がエリアの決まった場所、2 機目からは中心のまわり
 function createVsAiUnit(k, n) {
-  if (k === 1) { const e = createRivalUnit(); e.ffaKey = 1; return e; }
+  if (k === 1) {
+    const e = createRivalUnit(); e.ffaKey = 1;
+    if (n >= 2) e.profile = { get pilot() { return tx('rival.pilot_n', { n: 1 }); }, get mech() { return tx('rival.mech'); }, emblem: RIVAL_EMBLEM };      // 乱戦では 1 機目にも番号（ほかと見分けるため）
+    return e;
+  }
   const a = ((k - 1) / n) * Math.PI * 2 + Math.PI / 2, r = Math.min(70, ARENA_HALF * 0.55);
   const e = createRivalUnit({ id: 100 + k - 1, spawn: { x: Math.sin(a) * r, z: Math.cos(a) * r } });
   e.ffaKey = k;

@@ -989,7 +989,17 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .vs-streak.hot { color: rgb(var(--c-orange-400)); font-size: 11px; }
 .vs-feed { position: absolute; top: calc(100% + 19px); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; font-weight: 900; color: rgb(var(--c-sky-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
 .vs-feed.foe { color: rgb(var(--c-red-300)); }
-.vs-rest { position: absolute; top: calc(100% + 19px); left: 0; display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
+.vs-rest { position: absolute; top: calc(100% + 19px); left: 0; right: 0; display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
+/* 00534: 3 人以上（乱戦）。帯の左右は名前を省略して少し広げ、残りの全員は帯の下に 順位・名前・点 の行で並べる */
+.vs-banner.multi .vs-side { width: auto; min-width: 78px; max-width: 112px; }
+.vs-banner.multi { left: calc(50% - 40px); }      /* 広がった分、画面の左にはみ出さないよう中央へ寄せる */
+body.cast-on .vs-banner.multi { left: 50%; }
+.vs-banner.multi .vs-label { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
+.vs-banner.multi .vs-side b { flex: none; }
+.vs-rest-row { display: grid; grid-template-columns: 3em minmax(0, 1fr) auto; gap: 6px; height: 14px; line-height: 14px; padding: 0 6px; border-radius: 4px; background: rgba(var(--c-slate-950), 0.45); }
+.vs-rest-row span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; }
+.vs-rest-row span:last-child { font-variant-numeric: tabular-nums; color: rgb(var(--c-white)); }
+.vs-rest-row.me { box-shadow: inset 3px 0 0 rgb(var(--c-sky-400)); }
 
 /* 対戦の結果画面 */
 #vsResultOverlay { z-index: 65; }

@@ -1,3 +1,6 @@
+Ver.1.02.00534.20261227_05-39-38
+- Replay / live spectating with 3 or more players: the score banner no longer overlaps long names with the clock (names are shortened and the sides widen a little), and everyone not shown in the banner is listed below it with rank, name and points. In AI free-for-alls the first AI is also numbered (Nameless Actor 1).
+
 Ver.1.02.00533.20261227_03-05-26
 - New main theme "De Profundis" (women's choir and orchestra, 146 BPM), replacing the previous battle music on every map.
 - The theme also plays on the title screen and continues into the main menu. Starting a battle restarts it from the choir entrance.

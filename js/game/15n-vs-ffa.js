@@ -45,6 +45,8 @@ function vsFfaBegin(len) {
 function vsFfaEnd() {
   if (!vsFfa.on) return;
   vsFfa.on = false;
+  vsEl('vsBanner').classList.remove('multi');
+  const box = vsEl('vsRest'); box.replaceChildren(); box.dataset.key = ''; vsEl('vsFeed').style.top = '';
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
   if (meLabel) meLabel.textContent = tx('vs.me');
   if (foeLabel) foeLabel.textContent = tx('vs.foe');

@@ -7922,6 +7922,9 @@ const L = r.lock;
         const L = replay.last;
         out.rec = Boolean(L && L.config.vsAi === 3);
         LOG.length = 0; startReplay(L); replay.speed = 4; replay.repeat = false;
+        __step(120);
+        const rows = [...document.querySelectorAll('#vsRest .vs-rest-row')];      // 00534: リプレイでは帯に入らない全員を並べる
+        out.rest = [rows.length, rows.every((r) => r.children.length === 3 && r.children[1].textContent.startsWith(tx('rival.pilot_n', { n: '' }).trim())), document.getElementById('vsBanner').classList.contains('multi'), document.querySelector('#vsBanner .vs-side.foe .vs-label').getBoundingClientRect().right <= document.getElementById('vsBanner').getBoundingClientRect().right + 1, document.getElementById('vsBanner').getBoundingClientRect().left >= 0].join();
         for (let i = 0; i < 9000 && !replay.ended; i++) __step(1);
         const B = LOG.slice(0, A.length);
         out.same = A.length >= 2400 && B.length === A.length && A.every((x, i) => x === B[i]);
@@ -7937,6 +7940,7 @@ const L = r.lock;
     check('対AI戦の乱戦（00531）: AI を 3 機にすると乱戦（席は自機と AI 1〜3、名前と色は別々）', !r.err && r.ffa && r.keys === '1,2,3' && r.names === 3 && r.seats === '0,1,2,3' && r.note.includes('4'), r);
     check('対AI戦の乱戦（00531）: AI はほかの AI も狙って撃ち、AI どうしの撃破で AI に点が付く', !r.err && r.aiTargets > 10 && r.aiHits > 0 && r.ai2 === 100 && r.selfKill === 0, { aiTargets: r.aiTargets, aiHits: r.aiHits, aiScore: r.aiScore, ai2: r.ai2, selfKill: r.selfKill });
     check('対AI戦の乱戦（00531）: 上の帯は自分の順位、結果は全員の順位。リプレイで計算し直すと全部の刻みが同じ。1 機に戻すと 1 対 1', !r.err && /位/.test(r.banner) && r.res.open && r.res.rows === 4 && r.res.rematch && r.rec && r.same && r.duel, { banner: r.banner, res: r.res, rec: r.rec, same: r.same, firstDiff: r.firstDiff, duel: r.duel });
+    check('対AI戦の乱戦（00534）: リプレイでは帯に入らない全員（2人）を 順位・名前・点 で並べる。名前は省略して帯からはみ出さない', !r.err && r.rest === '2,true,true,true,true', r.rest);
     check('対AI戦の乱戦（00531）: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

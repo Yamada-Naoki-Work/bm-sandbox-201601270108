@@ -390,9 +390,20 @@ function netPartySyncVsView(P = netParty) {
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
   if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot, P) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
   if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot, P) }) : tx('vs.foe');
-  // 観戦（3 人以上が戦うとき）: 帯に入らない 3 位からの名前と点
-  const rest = P.observe ? rank.slice(2).map((r) => `${tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot, P) })}　${r.q.score}`) : [], box = vsEl('vsRest');
-  if (box.dataset.key !== rest.join('|')) { box.dataset.key = rest.join('|'); box.replaceChildren(...rest.map((text) => Object.assign(document.createElement('span'), { textContent: text }))); }
+  // 00534: 観戦・リプレイ（3 人以上が戦うとき）は、帯に入らない残りの全員の順位・名前・点を帯の下に並べる（最大 4 行）。
+  // 帯の左右は名前が長くても時間に重ならないよう、名前を省略して幅を広げる（css の .vs-banner.multi）
+  vsEl('vsBanner').classList.toggle('multi', rank.length > 2);
+  const rest = P.observe || isReplayCast() ? rank.filter((r) => r !== meRow && r !== top).map((r) => [String(r.rank), netPartyName(r.slot, P), String(r.q.score), r.slot === P.slot && !P.observe ? 'me' : '']) : [], box = vsEl('vsRest'), key = rest.map((r) => r.join(',')).join('|');
+  if (box.dataset.key !== key) {
+    box.dataset.key = key;
+    box.replaceChildren(...rest.map(([n, name, score, me]) => {
+      const row = document.createElement('div');
+      row.className = 'vs-rest-row' + (me ? ' me' : '');
+      row.append(...[tx('vs.party_rank', { n }), name, score].map((t) => Object.assign(document.createElement('span'), { textContent: t })));
+      return row;
+    }));
+    vsEl('vsFeed').style.top = rest.length ? `calc(100% + ${19 + rest.length * 16 + 4}px)` : '';      // 撃破の知らせは並びの下へ
+  }
   if (V.on && !V.resultOpen) syncVsHud();
 }
 
@@ -450,6 +461,8 @@ function netPartyEnd(message) {
 }
 function netPartyClear() {
   netParty.on = false;
+  vsEl('vsBanner').classList.remove('multi');
+  const restBox = vsEl('vsRest'); restBox.replaceChildren(); restBox.dataset.key = ''; vsEl('vsFeed').style.top = '';
   netLogStop();
   vsEl('vsRest').replaceChildren(); vsEl('vsRest').dataset.key = '';
   leaveLiveCast();
