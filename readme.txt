@@ -1,3 +1,9 @@
+Ver.1.02.00481.20261226_14-58-24
+- Heavier destruction (Tokyo, Kawasaki):
+  - Tokyo: about half of the buildings (111 of 226, was 14) are now collapsed. Each one picks its own collapse side, how much is gone and how many floors remain; many have their upper floors torn off (stumps of columns, broken wall remnants, rebar and debris on the exposed floor). Collision matches the two-step shape, so collapsed steps can be climbed. Half of the high-rises are broken too. Collapsed buildings now switch to a lighter mesh beyond 130 m.
+  - Kawasaki: 4 of 8 storage tanks are burnt out (was 1), 3 of 5 distillation towers are snapped with the upper part bent over, one furnace stack is snapped, sheds and warehouses have torn walls and scorched roofs, and the east half of one warehouse has collapsed (collision is two low steps).
+  - Tokyo map triangles per frame: 85k-126k (limit 150k).
+
 Ver.1.02.00480.20261226_14-38-55
 - Sound effects rebuilt from the ground up: real recordings, exaggerated like a movie.
   - New main sources: real gunshots recorded at 96 kHz, naval cannon hits, real thunder, car gears, workshop steel. Low-quality (22 kHz) game samples were removed.

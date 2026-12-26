@@ -4649,7 +4649,7 @@ const L = r.lock;
     check('影: 機体と武器の影は影専用の箱で落とす（影の描画は 2 千三角形未満。機体の箱は 1 つの網。本物の網は影を落とさず、箱はふだん見えない）', tri.proxy.shadow > 100 && tri.proxy.shadow < 6000 /* 敵の箱の機体（まとめた網。隠れた部品のつぶれた三角形も数に入る）を含む */ && tri.proxy.n >= 5 && tri.proxy.skinned === 1 && tri.proxy.real === false && tri.proxy.hidden && tri.proxy.box, tri.proxy);
     check('敵の箱の機体は、同じ材質の部品をまとめて描く（まとめた網は 1 機 1〜8 個。部品を隠すとその部分も消える）', tri.batch.n > 0 && tri.batch.n === tri.batch.of && tri.batch.few && tri.batch.skinned && tri.batch.off && tri.batch.shown && tri.batch.hidden, tri.batch);
     check('影: 影の絵を描き直すのは 2 フレームに 1 回', tri.proxy.drawn === 3 && tri.proxy.auto === false, tri.proxy);
-    check('東京: 遠くの物は三角形の少ない網で描く（近くは細かいまま）', tri.lod.n > 200 && tri.lod.near > 0 && tri.lod.far > 50 && tri.lod.nearFine && tri.lod.farCoarse && tri.lod.fewer && tri.lod.detail > 150 /* ビルは 3 段（窓が立体・ふつう・遠く用） */, tri.lod);
+    check('東京: 遠くの物は三角形の少ない網で描く（近くは細かいまま）', tri.lod.n > 200 && tri.lod.near > 0 && tri.lod.far > 50 && tri.lod.nearFine && tri.lod.farCoarse && tri.lod.fewer && tri.lod.detail > 90 /* 崩れていないビルは 3 段（窓が立体・ふつう・遠く用）。約半分は崩れたビル（2 段） */, tri.lod);
     // 建物の影の焼き込み（02f-tokyo-look.js）
     const bake = await page.evaluate(() => {
       switchBattleArea('TOKYO_CITY'); startMode('TEST', { seed: 3 }); __step(45);

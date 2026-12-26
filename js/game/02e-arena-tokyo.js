@@ -43,6 +43,7 @@ const TOKYO_WALK_Y = 0.05, TOKYO_CURB = 0.15;   // 歩道の面は車道より 5
 // 階数の割合（合計 1）。0 = 空き地・駐車場、1 = 平屋の店（登り口になる）
 const TOKYO_LOT_RULES = { floors: [[0, 0.08], [1, 0.10], [2, 0.24], [3, 0.25], [4, 0.17], [5, 0.10], [6, 0.04], [7, 0.02]], minFront: 12, maxFront: 17 };
 // 決めておく敷地 [その敷地に入る点 x, z, 階数, 'broken' = 道路側が崩れている / 'none' = 建てない]
+const TOKYO_BREAK_RATE = 0.5;   // 決めていない敷地（2階以上）と高層のうち、崩れたビルにする割合
 const TOKYO_LOT_FIXED = [[30, -12, 0, 'none'], [66, 24, 0, 'none'], [30, 24, 6], [-30, 30, 5, 'broken'], [30, -45, 5, 'broken'], [-30, -92, 4, 'broken'], [30, -145, 5, 'broken'], [-30, 155, 4, 'broken'], [30, 108, 3], [-110, 0, 4, 'broken'], [110, -100, 5, 'broken'],
   [190, 30, 4, 'broken'], [-190, -45, 4, 'broken'], [66, 125, 4, 'broken'], [-66, -150, 4, 'broken'], [-150, 110, 5, 'broken'],
   // 高層ビル（10〜18階。周りの屋上から見上げる目印。地上からは一度に登れない）
@@ -266,13 +267,15 @@ function getTokyoLots() {
         if (Math.max(Math.hypot(lot.x0, lot.z0), Math.hypot(lot.x1, lot.z0), Math.hypot(lot.x0, lot.z1), Math.hypot(lot.x1, lot.z1)) > 262) continue;
         const fix = TOKYO_LOT_FIXED.find(([fx, fz]) => fx > lot.x0 && fx < lot.x1 && fz > lot.z0 && fz < lot.z1);
         if (fix) { floors = fix[2]; lot.kind = fix[3] || ''; }
+        // 激しく壊す（2026-12-26 ユーザー「東京も川崎も、もっと激しく建物を壊して」）: 決めていない敷地の約半分と、高層の約半分を崩れたビルにする
+        if (!lot.kind && floors >= 2 && (fix ? floors >= 10 : true) && tokyoRnd(lot.id, 60) < TOKYO_BREAK_RATE) { lot.kind = 'broken'; lot.auto = true; }
         // 敷地の奥行きを少し変える（道路の反対側を詰める）と、上から見て単調にならない
         lot.floors = floors;
         out.push(lot);
       }
     }
   });
-  TOKYO_RUBBLE = TOKYO_RUBBLE_FIXED.concat(out.filter((l) => l.kind === 'broken').map((l) => { const w = Math.abs(l.x0) < Math.abs(l.x1); return [w ? l.x0 - 0.5 : l.x1 + 0.5, (l.z0 + l.z1) / 2, 7.5, 2.6, 80]; }));
+  TOKYO_RUBBLE = TOKYO_RUBBLE_FIXED.concat(out.filter((l) => l.kind === 'broken' && !l.auto).map((l) => { const w = Math.abs(l.x0) < Math.abs(l.x1); return [w ? l.x0 - 0.5 : l.x1 + 0.5, (l.z0 + l.z1) / 2, 7.5, 2.6, 80]; }));
   TOKYO_RUBBLE = TOKYO_RUBBLE.concat(tokyoRoadHeaves(TOKYO_RUBBLE));
   return (tokyoLots = out);
 }
@@ -430,37 +433,61 @@ function addTokyoBuilding(lot, mats) {
   return mat;
 }
 // 崩れたビルの形: 約3m の格子で、残った外壁と、崩れた所のまわりの床・柱・鉄筋を作る。gone(i, f, k) = その枠が無い
-function buildTokyoBrokenShape(M, x0, x1, z0, z1, nf, gone, cell, tint, seed) {
+function buildTokyoBrokenShape(M, x0, x1, z0, z1, nf, gone, cell, tint, seed, far = false, torn = false) {
   const nx = Math.max(2, Math.round((x1 - x0) / 3)), nz = Math.max(2, Math.round((z1 - z0) / 3)), cx = (x1 - x0) / nx, cz = (z1 - z0) / nz, F = TOKYO_FLOOR;
   const inside = (i, f, k) => i >= 0 && k >= 0 && f >= 0 && i < nx && k < nz && f < nf, has = (i, f, k) => inside(i, f, k) && !gone(i / nx, f, k / nz);
   const near = (i, f, k) => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].some(([a, b, c]) => inside(i + a, f + b, k + c) && !has(i + a, f + b, k + c));
   for (let f = 0; f < nf; f++) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     if (!has(i, f, k)) continue;
     const X0 = x0 + i * cx, X1 = X0 + cx, Z0 = z0 + k * cz, Z1 = Z0 + cz, x = X0 + cx / 2, z = Z0 + cz / 2, y = f * F, nr = near(i, f, k), r = (n) => cellHash(i * 7 + f * 3, k * 5 + n, seed);
-    if (!has(i, f + 1, k)) { M.boxC(x, y + F - 0.15, z, cx, 0.3, cz, TOKYO_CONCRETE, null, null, null, TK_NB); }
-    if (nr) { M.boxC(x, y + 0.1, z, cx, 0.2, cz, TOKYO_CONCRETE_DARK, null, null, null, TK_NB); if ((i + k) % 2 === 0) M.boxC(x, y + F / 2, z, 0.6, F, 0.6, TOKYO_CONCRETE_DARK, null, null, null, TK_SIDE); }
+    if (!has(i, f + 1, k)) { M.boxC(x, y + F - 0.15, z, cx, 0.3, cz, torn ? 0x6a6660 : TOKYO_CONCRETE, null, null, null, TK_NB); }
+    if (nr && !far) { M.boxC(x, y + 0.1, z, cx, 0.2, cz, TOKYO_CONCRETE_DARK, null, null, null, TK_NB); if ((i + k) % 2 === 0) M.boxC(x, y + F / 2, z, 0.6, F, 0.6, TOKYO_CONCRETE_DARK, null, null, null, TK_SIDE); }
+    // 上の階がもぎ取られた所: 残った柱・割れ残りの壁・鉄筋が上へ突き出す（見た目だけ）
+    if (torn && !has(i, f + 1, k)) {
+      const edgeCell = i === 0 || k === 0 || i === nx - 1 || k === nz - 1, top = y + F;
+      if (r(20) < (edgeCell ? 0.7 : 0.3)) { const hh = 0.5 + r(21) * (far ? 1.6 : 2.4); M.boxC(X0 + 0.3 + r(22) * (cx - 0.6), top + hh / 2, Z0 + 0.3 + r(23) * (cz - 0.6), 0.55, hh, 0.55, TOKYO_CONCRETE_DARK, [(r(24) - 0.5) * 0.3, 0, (r(25) - 0.5) * 0.3], null, null, TK_NB);
+        if (!far) for (let q = 0; q < 2; q++) M.boxC(X0 + cx * r(26 + q), top + hh + 0.5, Z0 + cz * r(28 + q), 0.07, 1.5, 0.07, TOKYO_REBAR, [(r(30 + q) - 0.5) * 1.2, 0, (r(32 + q) - 0.5) * 1.2], null, null, TK_SIDE); }
+      if (!far && r(34) < 0.6) M.boxC(x + (r(35) - 0.5) * cx * 0.6, top + 0.25, z + (r(36) - 0.5) * cz * 0.6, 0.6 + r(37) * 1.2, 0.3 + r(38) * 0.4, 0.5 + r(39) * 1.0, TOKYO_CONCRETE, [r(40) * 0.5, r(41) * 3, r(42) * 0.5], null, null, TK_NB);   // 床に積もった破片
+    }
     // 外周 = 外壁、崩れて口が開いた側 = 部屋の中が見える暗い壁と、垂れた鉄筋
     const side = (di, dk, a, b, n, edge) => {
+      if (edge && torn && !has(i, f + 1, k)) {   // 外壁の割れ残り（ぎざぎざ。表と裏）
+        const ha = 0.2 + r(50 + di + dk * 2) * 1.9, hb = 0.2 + r(54 + di + dk * 2) * 1.9, T = y + F;
+        M.quad([[a[0], T, a[1]], [b[0], T, b[1]], [b[0], T + hb, b[1]], [a[0], T + ha, a[1]]], n, null, tint, 0.9);
+        M.quad([[b[0], T, b[1]], [a[0], T, a[1]], [a[0], T + ha, a[1]], [b[0], T + hb, b[1]]], [-n[0], 0, -n[2]], null, 0x4a4743);
+      }
       if (edge) M.quad([[a[0], y, a[1]], [b[0], y, b[1]], [b[0], y + F, b[1]], [a[0], y + F, a[1]]], n, f ? tokyoAtlasUV(TOKYO_FACADE_ORIGIN[cell][0] + ((i + k) % 8) * 64, TOKYO_FACADE_ORIGIN[cell][1] + (5 - f % 6) * 64, 64, 64) : tokyoAtlasUV(...TOKYO_REGION.shop(i * 3 + k * 5)), f ? tint : 0xffffff);
       else if (!has(i + di, f, k + dk)) {
         const inset = (p) => [p[0] - n[0] * 1.2, p[1] - n[2] * 1.2], A = inset(a), B = inset(b);
         M.quad([[A[0], y, A[1]], [B[0], y, B[1]], [B[0], y + F, B[1]], [A[0], y + F, A[1]]], n, null, 0x34302c);
-        for (let q = 0; q < 1; q++) M.boxC((a[0] + b[0]) / 2 + (r(q) - 0.5) * 2 + n[0] * 0.5, y + F - 0.5, (a[1] + b[1]) / 2 + (r(q + 3) - 0.5) * 2 + n[2] * 0.5, 0.07, 1.5, 0.07, TOKYO_REBAR, [(r(q + 6) - 0.5) * 1.6, 0, (r(q + 9) - 0.5) * 1.6], null, null, TK_SIDE);
+        if (!far) for (let q = 0; q < 1; q++) M.boxC((a[0] + b[0]) / 2 + (r(q) - 0.5) * 2 + n[0] * 0.5, y + F - 0.5, (a[1] + b[1]) / 2 + (r(q + 3) - 0.5) * 2 + n[2] * 0.5, 0.07, 1.5, 0.07, TOKYO_REBAR, [(r(q + 6) - 0.5) * 1.6, 0, (r(q + 9) - 0.5) * 1.6], null, null, TK_SIDE);
       }
     };
     side(0, 1, [X0, Z1], [X1, Z1], [0, 0, 1], k === nz - 1); side(0, -1, [X1, Z0], [X0, Z0], [0, 0, -1], k === 0);
     side(1, 0, [X1, Z1], [X1, Z0], [1, 0, 0], i === nx - 1); side(-1, 0, [X0, Z0], [X0, Z1], [-1, 0, 0], i === 0);
   }
 }
-// 道路側が 2 階の床（6m）まで崩れたビル。崩れた段から上の階へ登れる
+// 崩れたビル。低い側（low 階の床まで崩れた）と高い側（high 階まで残る）の 2 段。崩れた段から上の階へ登れる。当たり判定も同じ 2 段の箱
+//   表で決めた敷地（TOKYO_LOT_FIXED の 'broken'）: 中心寄りの道路側が 2 階の床（6m）まで崩れ、反対側は元の高さ
+//   自動で選んだ敷地（lot.auto）: 崩れる向き・割合・残る階数を敷地ごとに変える。上の階がもぎ取られた棟もある
+function tokyoBreakPlan(lot) {
+  const { x0, x1, z0, z1, floors, id } = lot;
+  if (!lot.auto) return { axisX: true, front: Math.abs(x0) < Math.abs(x1), keep: 0.52, low: 2, high: floors };
+  const streets = tokyoFaces(lot).filter((f) => f[5]), f = streets.length ? streets[Math.floor(tokyoRnd(id, 61) * streets.length)] : null, n = f ? f[4] : tokyoRnd(id, 61) < 0.5 ? [-1, 0, 0] : [0, 0, -1];
+  const high = tokyoRnd(id, 62) < 0.45 ? floors : Math.max(2, Math.ceil(floors * (0.4 + tokyoRnd(id, 63) * 0.4)));
+  const low = Math.max(1, Math.min(high - 1, Math.floor(high * (0.2 + tokyoRnd(id, 64) * 0.4))));
+  return { axisX: n[0] !== 0, front: n[0] + n[2] < 0, keep: 0.3 + tokyoRnd(id, 65) * 0.4, low, high };
+}
 function addTokyoBrokenBuilding(lot, mats) {
-  const { x0, x1, z0, z1, floors, id } = lot, M = new TokyoMesher(TOKYO_FLAT_UV), h = floors * TOKYO_FLOOR, keep = 0.52, low = 2 * TOKYO_FLOOR;
-  const west = Math.abs(x0) < Math.abs(x1) ? x0 : x1, front = west === x0;   // 広い道路に近い側（中心寄り）が崩れている
-  const tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)];
-  buildTokyoBrokenShape(M, x0, x1, z0, z1, floors, (u, f, w) => f >= 2 && (front ? u : 1 - u - 0.1) < 1 - keep - 0.06 + (cellHash(Math.round(u * 40) + f, Math.round(w * 40), 90) - 0.5) * 0.16, Math.floor(tokyoRnd(id, 18) * 3), tint, 80 + id);
-  const cut = front ? x0 + (x1 - x0) * (1 - keep) : x1 - (x1 - x0) * (1 - keep), mat = mats.B.clone();
-  M.mesh(mat, false);
-  const parts = [front ? addTokyoCollider(cut, x1, 0, h, z0, z1) : addTokyoCollider(x0, cut, 0, h, z0, z1), front ? addTokyoCollider(x0, cut, 0, low, z0, z1) : addTokyoCollider(cut, x1, 0, low, z0, z1)];
+  const { x0, x1, z0, z1, floors, id } = lot, F = TOKYO_FLOOR, P = tokyoBreakPlan(lot), { axisX, front, keep } = P, h = P.high * F, low = P.low * F;
+  const tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)], cell = Math.floor(tokyoRnd(id, 18) * 3);
+  const gone = (u, f, w) => { const t = axisX ? u : w; return f >= P.low && (front ? t : 1 - t - 0.1) < 1 - keep - 0.06 + (cellHash(Math.round(u * 40) + f, Math.round(w * 40), 90) - 0.5) * 0.16; };
+  const shape = (far) => { const M = new TokyoMesher(TOKYO_FLAT_UV); buildTokyoBrokenShape(M, x0, x1, z0, z1, P.high, gone, cell, tint, 80 + id, far, Boolean(lot.auto)); return M; };
+  const mat = mats.B.clone();
+  addTokyoLod(shape(false).mesh(mat, false), shape(true).mesh(mat, false), TOKYO_LOD.building);
+  const a0 = axisX ? x0 : z0, a1 = axisX ? x1 : z1, cut = front ? a0 + (a1 - a0) * (1 - keep) : a1 - (a1 - a0) * (1 - keep);
+  const box = (p, q, top) => (axisX ? addTokyoCollider(p, q, 0, top, z0, z1) : addTokyoCollider(x0, x1, 0, top, p, q));
+  const parts = front ? [box(cut, a1, h), box(a0, cut, low)] : [box(a0, cut, h), box(cut, a1, low)];
   addTokyoOccluder(parts, [mat]);
   return mat;
 }
