@@ -409,6 +409,7 @@ function netPartyOpenResult() {
   vsEl('vsResultLoadoutBtn').hidden = P.observe;
   vsEl('vsResultWait').textContent = tx('vs.wait_rematch');
   vsEl('vsResultWait').hidden = P.host;
+  netLogFinish();      // 3 台以上では記録していないので、ボタンを隠す（15d-net-log.js）
   renderVsLength();
   vsEl('vsResultOverlay').classList.add('open');
 }

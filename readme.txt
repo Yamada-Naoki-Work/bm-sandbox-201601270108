@@ -1,3 +1,7 @@
+Ver.1.02.00526.20261226_23-01-51
+- VS Player (local): when the network log is being recorded, the result screen now has a "Copy network log" button on both devices.
+- Recording stops when the match is decided, so the last 30 seconds of the match stay available on the result screen, even after waiting or if the opponent leaves.
+
 Ver.1.02.00525.20261226_19-14-24
 - Versus (local): host spectating. With 2 or more players joined, the host can turn on "Spectate (don't play)" on the ready screen. The host then does not take part, and their screen shows the battle live the same way as a replay: LIVE tag, Dramatic view (or free view), weapons-only info, controls minimized. The top bar shows the 1st and 2nd places, the result screen says "Spectated" with everyone's rank, and "End spectating" ends the battle for everyone. Remote human players are no longer labelled "AI" in the replay/live focus line.
 

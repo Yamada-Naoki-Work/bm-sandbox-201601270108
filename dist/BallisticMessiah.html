@@ -3636,6 +3636,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
         <div class="vs-result-len" id="vsResultLen"><div class="test-opt-row three"><button type="button" class="test-opt-btn" data-vs-len="120">2分</button><button type="button" class="test-opt-btn" data-vs-len="300">5分</button><button type="button" class="test-opt-btn" data-vs-len="600">10分</button></div></div>
         <div class="vs-result-wait" id="vsResultWait"></div>
         <button type="button" class="result-btn vs-loadout-btn" id="vsResultLoadoutBtn" data-i18n="net.loadout_btn">武装を選ぶ</button>
+        <button type="button" class="result-btn vs-loadout-btn" id="vsNetLogBtn" data-i18n="net.log_result_btn" hidden>📋 通信ログをコピー</button>
         <div class="result-actions">
           <button type="button" class="result-btn menu hidden" id="vsReplayBtn" data-i18n="replay.watch">▶ リプレイ</button>
           <button type="button" class="result-btn vs-rematch" id="vsRematchBtn" data-i18n="vs.rematch">もう一度</button>
@@ -3946,7 +3947,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00525.20261226_19-14-24</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00526.20261226_23-01-51</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4621,6 +4622,7 @@ const BM_TEXTS = {
     'net.log_copy_fail': '通信ログをコピーできませんでした',
     'net.log_off': '📝 通信ログを記録する: OFF',
     'net.log_on': '📝 通信ログを記録する: ON',
+    'net.log_result_btn': '📋 通信ログをコピー',
     'net.lost': '相手との接続が切れました',
     'net.mode_desc': 'つなぎ方を選んでください',
     'net.mode_hotspot': '📶 アドホック接続（このスマホが親機）',
@@ -5765,6 +5767,7 @@ const BM_TEXTS = {
     'net.log_copy_fail': 'Could not copy the network log',
     'net.log_off': '📝 Record network log: OFF',
     'net.log_on': '📝 Record network log: ON',
+    'net.log_result_btn': '📋 Copy network log',
     'net.lost': 'The connection to the other player was lost',
     'net.mode_desc': 'Choose how to connect',
     'net.mode_hotspot': '📶 Ad hoc connection (this phone is the host)',
@@ -6345,7 +6348,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.studio', 'intro.copyright', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.vsai.title', 'menu.vsai.desc', 'menu.netvs.title', 'menu.netvs.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.err_full', 'net.err_old_answer', 'net.invite_more', 'net.players', 'net.host_tag', 'net.offer_back', 'net.party_soon', 'net.peer_left_lobby', 'net.party_left', 'net.observe_off', 'net.observe_on', 'net.observe_note', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.err_full', 'net.err_old_answer', 'net.invite_more', 'net.players', 'net.host_tag', 'net.offer_back', 'net.party_soon', 'net.peer_left_lobby', 'net.party_left', 'net.observe_off', 'net.observe_on', 'net.observe_note', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_result_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
   ['プレイヤーを消す', ['ban.btn', 'ban.title', 'ban.desc', 'ban.desc_net', 'ban.note', 'ban.ok', 'ban.cancel', 'ban.done', 'ban.net_done', 'ban.net_refused', 'ban.list_btn', 'ban.list_title', 'ban.list_desc', 'ban.undo', 'ban.none']],
@@ -50321,6 +50324,7 @@ function openVsResult() {
   vsEl('vsResultLoadoutBtn').hidden = false;
   vsEl('vsResultWait').textContent = tx('vs.wait_rematch');
   vsEl('vsResultWait').hidden = leads;
+  netLogFinish();      // 通信ログを記録していたら、コピーのボタンを出す（15d-net-log.js）
   renderVsLength();
   vsEl('vsResultOverlay').classList.add('open');
 }
@@ -50756,6 +50760,7 @@ function netPartyOpenResult() {
   vsEl('vsResultLoadoutBtn').hidden = P.observe;
   vsEl('vsResultWait').textContent = tx('vs.wait_rematch');
   vsEl('vsResultWait').hidden = P.host;
+  netLogFinish();      // 3 台以上では記録していないので、ボタンを隠す（15d-net-log.js）
   renderVsLength();
   vsEl('vsResultOverlay').classList.add('open');
 }
@@ -51129,10 +51134,11 @@ window.addEventListener('resize', () => {
 // ホストが「対戦開始」で「通信ログを記録する」を選ぶと、両方の端末が試合のあいだ行動のタイミングを ms 単位で記録する。
 // 画面にはログを出さない。試合中に右上の「LOG」ボタンを押すと、過去 NET_LOG_WINDOW_MS（30秒）の
 // 両方の端末のログを1つのテキストにしてクリップボードへコピーする（通信同期の調整に使う。Claude に貼ってもらう）。
+// 試合が終わると記録を止め、終わりの30秒を残す。結果画面の「通信ログをコピー」から、次の試合を始めるまでコピーできる。
 // 相手の端末のログは、記録中は NET_LOG_SEND_MS ごとに ctrl で送り合って手元に貯めておく
 // （ボタンを押した瞬間にコピーできるように。iPhone は押した操作の中でしかコピーできない）。
 // 時刻は各端末の performance.now()。ホストの時計にそろえた時刻は、参加側の時刻 + 参加側が測った時計のずれ（ホスト − 参加側）。
-// 主な定義: NET_LOG_WINDOW_MS, NET_LOG_SEND_MS, NET_LOG_CODES, netLog, netLogEv, netLogStart, netLogStop, netLogFrame, netLogWho, buildNetLogText, copyNetLog
+// 主な定義: NET_LOG_WINDOW_MS, NET_LOG_SEND_MS, NET_LOG_CODES, netLog, netLogEv, netLogStart, netLogStop, netLogFinish, netLogFrame, netLogWho, buildNetLogText, copyNetLog
 // ============================================================================
 'use strict';
 
@@ -51156,7 +51162,7 @@ const NET_LOG_CODES = {
   Y: 'rtt/clock: rttMs clockOffsetMs(相手 − 自分)'
 };
 
-const netLog = { on: false, own: [], peer: [], pending: [], peerInfo: null, lastSendMs: 0 };
+const netLog = { on: false, own: [], peer: [], pending: [], peerInfo: null, lastSendMs: 0, ended: null };      // ended: 試合が終わったときの役割・時計・統計（結果画面からコピーするため）
 
 // 記録（記録中だけ）。時刻は 0.1ms 単位
 function netLogEv(code, ...data) {
@@ -51174,6 +51180,7 @@ function netLogWho(m) {
 
 function netLogStart() {
   netLog.on = true;
+  netLog.ended = null;
   netLog.own.length = 0; netLog.peer.length = 0; netLog.pending.length = 0;
   netLog.peerInfo = null;
   netLog.lastSendMs = performance.now();
@@ -51185,6 +51192,24 @@ function netLogStop() {
   netLog.pending.length = 0;
   const b = document.getElementById('netLogCopyBtn');
   if (b) b.hidden = true;
+}
+
+// 自分の分で、まだ送っていないものを相手へ
+function netLogSend() {
+  BMNet.sendCtrl({ t: 'logb', i: { role: netMatch.role, off: netMatch.clockOffsetMs, rtt: netR(netMatch.rttMs, 10) }, ev: netLog.pending });
+  netLog.pending = [];
+}
+// 結果画面を開くとき（15k の openVsResult・15m の netPartyOpenResult）。記録していた対人VS なら、止めて残す（待っているあいだに古くなって消えないように）
+function netLogFinish() {
+  if (netLog.on && netMatch.active) {
+    if (BMNet.isConnected()) netLogSend();      // 終わりの 0.5 秒ぶんも、相手の端末でそろうように
+    const { role, clockOffsetMs, rttMs, interpDelayMs } = netMatch;
+    netLogStop();
+    netLog.ended = { role, clockOffsetMs, rttMs, interpDelayMs, stats: { ...netMatch.stats }, area: currentAreaKey };
+  } else netLog.ended = null;
+  const b = document.getElementById('vsNetLogBtn');
+  b.hidden = !netLog.ended;
+  b.textContent = tx('net.log_result_btn');
 }
 
 function netLogTrim(list, latest) {
@@ -51200,28 +51225,28 @@ function netLogFrame(now, steps, frameDtMs) {
   const t = performance.now();
   if (t - netLog.lastSendMs >= NET_LOG_SEND_MS && BMNet.isConnected()) {
     netLog.lastSendMs = t;
-    BMNet.sendCtrl({ t: 'logb', i: { role: netMatch.role, off: netMatch.clockOffsetMs, rtt: netR(netMatch.rttMs, 10) }, ev: netLog.pending });
-    netLog.pending = [];
+    netLogSend();
   }
   netLogTrim(netLog.own, t);
   if (netLog.peer.length) netLogTrim(netLog.peer, netLog.peer[netLog.peer.length - 1][0]);
 }
 
 BMNet.on('ctrl', (m) => {
-  if (m.t !== 'logb' || !netLog.on || !Array.isArray(m.ev)) return;
+  if (m.t !== 'logb' || !(netLog.on || netLog.ended) || !Array.isArray(m.ev)) return;
   netLog.peerInfo = m.i || null;
   for (const e of m.ev) netLog.peer.push(e);
 });
 
 // コピーするテキスト: 両方の端末のログを、ホストの時計にそろえた時刻で1本に並べる
 function buildNetLogText() {
-  const myRole = netMatch.role || '?';
+  const M = netLog.ended || netMatch;      // 試合のあとは、決着したときの値
+  const myRole = M.role || '?';
   const peerRole = myRole === 'host' ? 'client' : 'host';
   // 参加側の時刻 → ホストの時刻: + 参加側が測った時計のずれ（ホスト − 参加側）
   let clientToHost = null;
-  if (myRole === 'client') clientToHost = netMatch.clockOffsetMs;
+  if (myRole === 'client') clientToHost = M.clockOffsetMs;
   else if (netLog.peerInfo && Number.isFinite(netLog.peerInfo.off)) clientToHost = netLog.peerInfo.off;
-  else if (netMatch.clockOffsetMs !== null) clientToHost = -netMatch.clockOffsetMs;
+  else if (M.clockOffsetMs !== null) clientToHost = -M.clockOffsetMs;
   const toHost = (role, t) => (role === 'client' ? t + (clientToHost || 0) : t);
   const rows = [];
   const add = (list, role) => { for (const e of list) rows.push([toHost(role, e[0]), role === 'host' ? 'H' : 'C', e]); };
@@ -51232,9 +51257,9 @@ function buildNetLogText() {
   const ver = (document.getElementById('buildVersionFooter') || {}).textContent || '';
   const lines = [
     `BM NETLOG v1 | ${ver} | copied ${new Date().toISOString()} by ${myRole}`,
-    `area=${currentAreaKey} snapHz=${NET_SNAPSHOT_HZ}(every ${NET_SNAP_EVERY_STEPS} steps) aimHz=${NET_AIM_HZ}(every ${NET_AIM_EVERY_STEPS} steps) interpDelayMs=${netR(netMatch.interpDelayMs, 10)}(auto ${NET_INTERP_DELAY_MIN}-${NET_INTERP_DELAY_MAX}) tickOff=${netMatch.remoteTickOff} simDt=${SIM_DT}`,
-    `clock: hostMs = clientMs + ${clientToHost === null ? '?' : netR(clientToHost, 10)} | rtt(${myRole})=${netR(netMatch.rttMs, 10)}ms rtt(${peerRole})=${netLog.peerInfo ? netLog.peerInfo.rtt : '?'}ms`,
-    `events: H(host)=${rows.filter((r) => r[1] === 'H').length} C(client)=${rows.filter((r) => r[1] === 'C').length} | own stats ${JSON.stringify(netMatch.stats)}`,
+    `area=${M.area || currentAreaKey} snapHz=${NET_SNAPSHOT_HZ}(every ${NET_SNAP_EVERY_STEPS} steps) aimHz=${NET_AIM_HZ}(every ${NET_AIM_EVERY_STEPS} steps) interpDelayMs=${netR(M.interpDelayMs, 10)}(auto ${NET_INTERP_DELAY_MIN}-${NET_INTERP_DELAY_MAX}) tickOff=${M.remoteTickOff} simDt=${SIM_DT}`,
+    `clock: hostMs = clientMs + ${clientToHost === null ? '?' : netR(clientToHost, 10)} | rtt(${myRole})=${netR(M.rttMs, 10)}ms rtt(${peerRole})=${netLog.peerInfo ? netLog.peerInfo.rtt : '?'}ms`,
+    `events: H(host)=${rows.filter((r) => r[1] === 'H').length} C(client)=${rows.filter((r) => r[1] === 'C').length} | own stats ${JSON.stringify(M.stats)}`,
     'codes: ' + Object.entries(NET_LOG_CODES).map(([k, v]) => `${k}=${v}`).join(' / '),
     'columns: tHost(ms, 先頭からの経過) dev code data... (rawMs=その端末の時計)',
     '---'
@@ -51244,10 +51269,11 @@ function buildNetLogText() {
 }
 
 // 右上の「LOG」ボタン: その場でクリップボードへ（押した操作の中で書く）
-function copyNetLog() {
+// note: 結果の知らせ方（文, 成功したか）。省くと照準の上の帯に出す
+function copyNetLog(note = (msg, ok) => showActionFeedback(msg, bmCss(ok ? 'emerald-400' : 'amber-400'), 4)) {
   const text = buildNetLogText();
   const n = netLog.own.length + netLog.peer.length;
-  const done = () => showActionFeedback(tx('net.log_copied', { n }), bmCss('emerald-400'), 4);
+  const done = () => note(tx('net.log_copied', { n }), true);
   const fallback = () => {
     const ta = document.createElement('textarea');
     ta.value = text;
@@ -51259,7 +51285,7 @@ function copyNetLog() {
     let ok = false;
     try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
     ta.remove();
-    if (ok) done(); else showActionFeedback(tx('net.log_copy_fail'), bmCss('amber-400'), 4);
+    if (ok) done(); else note(tx('net.log_copy_fail'), false);
   };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback);
   else fallback();
@@ -51269,6 +51295,14 @@ function copyNetLog() {
 (function wireNetLog() {
   const b = document.getElementById('netLogCopyBtn');
   if (b) b.addEventListener('click', (e) => { e.stopPropagation(); copyNetLog(); });
+  // 結果画面のボタン。帯は結果画面に隠れるので、ボタンの文字で知らせる
+  const v = document.getElementById('vsNetLogBtn');
+  let timer = 0;
+  v.addEventListener('click', (e) => {
+    e.stopPropagation();
+    MechAudio.unlock(); MechAudio.playUiClick();
+    copyNetLog((msg) => { v.textContent = msg; clearTimeout(timer); timer = setTimeout(() => { v.textContent = tx('net.log_result_btn'); }, 3000); });
+  });
 })();
 
 // ============================================================================

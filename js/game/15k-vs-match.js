@@ -192,6 +192,7 @@ function openVsResult() {
   vsEl('vsResultLoadoutBtn').hidden = false;
   vsEl('vsResultWait').textContent = tx('vs.wait_rematch');
   vsEl('vsResultWait').hidden = leads;
+  netLogFinish();      // 通信ログを記録していたら、コピーのボタンを出す（15d-net-log.js）
   renderVsLength();
   vsEl('vsResultOverlay').classList.add('open');
 }

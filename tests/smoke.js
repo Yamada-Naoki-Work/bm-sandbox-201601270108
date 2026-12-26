@@ -2558,6 +2558,16 @@ async function openPage(browser, opts = {}) {
       out.h = await get(H.page); out.c = await get(C.page);
       // ボタンを押すとクリップボードへ（検証環境ではコピーできないことがあるので、作ったテキストと通知を見る）
       out.copied = await C.page.evaluate(() => { const t = copyNetLog(); return t.length; });
+      // 決着すると、結果画面にコピーのボタンが出る。時間がたっても、相手が抜けても、終わりの30秒がそのまま残る
+      await H.page.evaluate(() => { vsMatch.seats[0].score += 100; vsMatch.left = 0.1; });
+      for (let i = 0; i < 60 && !(await C.page.evaluate(() => vsMatch.resultOpen)); i++) await run(6);
+      await pause(300);
+      const res = (pg) => pg.evaluate(() => { const b = document.getElementById('vsNetLogBtn'); return { open: vsMatch.resultOpen, btn: b.offsetWidth > 100, top: !document.getElementById('netLogCopyBtn').hidden, on: netLog.on, own: netLog.own.length, peer: netLog.peer.length, by: buildNetLogText().split('\n')[0].split(' by ')[1] }; });
+      out.res = [await res(H.page), await res(C.page)]; await H.page.screenshot({ path: '/tmp/vslog.png' });
+      await pause(1200); await run(60); await H.page.evaluate(() => { netEndByPeer('x'); });
+      out.res2 = await res(H.page);
+      out.resCopy = await H.page.evaluate(async () => { const b = document.getElementById('vsNetLogBtn'), t = b.textContent; b.click(); for (let i = 0; i < 40 && b.textContent === t; i++) await new Promise((q) => setTimeout(q, 50)); return [t, b.textContent]; });
+      out.resAi = await H.page.evaluate(() => { openMainMenu(); vsLength = 120; startVsAi(); __step(60); vsMatch.seats[0].score = 100; vsMatch.left = 0.1; for (let i = 0; i < 400 && !vsMatch.resultOpen; i++) __step(1); return [vsMatch.resultOpen, document.getElementById('vsNetLogBtn').hidden]; });
       // 試合を抜けると記録をやめてボタンを隠す
       await H.page.evaluate(() => openMainMenu());
       await run(30);
@@ -2577,6 +2587,7 @@ async function openPage(browser, opts = {}) {
     check('通信ログ: コピーする文は両端末（H・C）の送受信・操作・被弾・往復時間をホストの時計で時刻順に並べる', has(out.h, / H T snap /) && has(out.h, / C R snap /) && has(out.h, / C Q TAP/) && has(out.h, / H X O TAP/) && has(out.h, / H D S 10 /) && has(out.h, / C Y /) && /hostMs = clientMs \+ -?\d/.test(out.h.text) && times.every((t, i) => i === 0 || t >= times[i - 1]) && times[times.length - 1] <= 30000 && out.copied > 1000, { head: hl.slice(0, 7), n: body.length, last: times[times.length - 1] });
     check('対人VS: 相手の行動のエフェクトが出る（ブーストの噴射炎と「ドンッ」が両方向、安定射撃モードのアンカー、衝突の破壊エフェクト）', out.fx && out.fx.flame > 0.3 && out.fx.kick > 0.3 && out.fx.hostFlame > 0.3 && out.fx.stable.phase === 'ANCHORED' && out.fx.stable.anchor === 1 && out.fx.crash === 1, out.fx);
     check('対人VS: HP が 1 未満の小数で生きているとき、参加側で HP 0（0%）と出さない', out.tinyHp && out.tinyHp.hp >= 1 && !out.tinyHp.dead && out.tinyHp.pct !== '0%', out.tinyHp);
+    check('通信ログ: 終わると結果画面にコピーのボタンが出て、時間がたっても相手が抜けても終わりの30秒が残る。対AI戦の結果には出ない', out.res && out.res.every((q) => q.open && q.btn && !q.top && !q.on && q.own > 100 && q.peer > 100) && out.res[0].by === 'host' && out.res[1].by === 'client' && out.res2.btn && out.res2.own === out.res[0].own && out.res2.peer === out.res[0].peer && out.res2.by === 'host' && out.resCopy[0] !== out.resCopy[1] && out.resAi[0] && out.resAi[1], [out.res, out.res2, out.resCopy, out.resAi, out.fail]);
     check('通信ログ: 試合を抜けると記録をやめ、LOG ボタンを隠す', out.after && !out.after.on && !out.after.btn, out.after);
     check('通信ログ: ページ例外なし', !out.fail && out.errors && out.errors.length === 0, out.fail || out.errors);
   }
