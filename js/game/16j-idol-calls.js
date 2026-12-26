@@ -109,6 +109,7 @@ function presentComms(item) {
 }
 function sayIdol(ev, vars) {
   const D = IDOL_CALLS[ev];
+  if (replay.on) return false;      // リプレイでは、相棒の声も字幕も出さない（01b-replay.js）
   if (simTime < (idolCalls.next[ev] ?? -1)) return false;
   return queueComms({ ev, vars, prio: D.prio }, D.wait);
 }

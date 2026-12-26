@@ -183,9 +183,27 @@ function updateReplayDirector(viewDt, frameDt) {
   };
 }
 function getReplayDirectorView() { return director.view; }
-const getDirectorName = (i) => (i === -2 || !isDirectorMessiah(i) ? '' : i < 0 ? pilotDisplayName((getPilotProfile() || {}).pilot, 'pilot') : (enemies[i].profile || {}).pilot || '');
+// 名前とエンブレム { pilot, mech, emblem }。メサイア以外は null
+function getDirectorProfile(i) {
+  if (i === -2 || !isDirectorMessiah(i)) return null;
+  if (i >= 0) return enemies[i].profile || null;
+  const p = getPilotProfile() || {};
+  return { pilot: pilotDisplayName(p.pilot, 'pilot'), mech: pilotDisplayName(p.mech, 'mech'), emblem: p.emblem || 0 };
+}
+const getDirectorName = (i) => (getDirectorProfile(i) || {}).pilot || '';
+// エンブレム・パイロット名・メサイア名の札（並びは、ロックオン中の敵の名前＝15 の drawEnemyMessiahInfo と同じ）。変わったときだけ書き換える
+function setReplayNamePlate(el, p) {
+  const key = p ? JSON.stringify([p.pilot, p.mech, p.emblem]) : '';
+  if (el.dataset.key === key) return false;
+  el.dataset.key = key;
+  el.replaceChildren();
+  if (!p) return true;
+  el.innerHTML = `<span class="replay-emblem">${pilotEmblemSvg(p.emblem)}</span><span class="replay-names"><i></i><b></b></span>`;
+  el.querySelector('i').textContent = p.pilot; el.querySelector('b').textContent = p.mech;
+  return true;
+}
 // 俯瞰のカットで、2機の位置に枠と名前を出す（描画の直後、カメラを戻す前に呼ぶ）
-const replayTagEls = [document.getElementById('replayTagA'), document.getElementById('replayTagB')];
+const replayTagEls = [document.getElementById('replayTagA'), document.getElementById('replayTagB')], replayTagHalf = [0, 0];      // half: 札の幅の半分（px）
 function syncReplayTags() {
   const D = director, on = replay.on && D.view && D.kind === 'WIDE', { w, h } = getViewportSize();
   [D.a, D.b].forEach((i, k) => {
@@ -195,10 +213,14 @@ function syncReplayTags() {
     if (!show) return;
     el.style.transform = `translate(${((_rdL.x + 1) / 2 * w).toFixed(1)}px, ${((1 - _rdL.y) / 2 * h).toFixed(1)}px)`;
     el.classList.toggle('foe', i >= 0);
-    const name = getDirectorName(i); if (el.dataset.name !== name) el.dataset.name = name;
+    const plate = el.firstElementChild;
+    plate.classList.toggle('off', k === 0 && isReplayInfoOn());      // 追っている機体の名前は、左下に出ているときは重ねて出さない
+    if (setReplayNamePlate(plate, getDirectorProfile(i)) || !replayTagHalf[k]) replayTagHalf[k] = plate.offsetWidth / 2;
+    const x = (_rdL.x + 1) / 2 * w, m = Math.min(replayTagHalf[k] + 6, w / 2);
+    el.style.setProperty('--dx', `${(THREE.MathUtils.clamp(x, m, w - m) - x).toFixed(1)}px`);      // 画面の端では、札だけ内側へ寄せる
   });
 }
 // 映している機体の名前（俯瞰では、情報を出しているときだけ。枠にも名前が付くため）。メサイア以外の敵の名前は画面に出さない
 function getReplayDirectorLabel() {
-  return director.view && (director.kind !== 'WIDE' || isReplayInfoOn()) ? getDirectorName(director.a) : '';
+  return director.view && (director.kind !== 'WIDE' || isReplayInfoOn()) ? Object.values(getDirectorProfile(director.a) || {}).join('/') : '';
 }

@@ -1,3 +1,8 @@
+Ver.1.02.00502.20261226_16-52-27
+- Replay: pilot emblem and Messiah name are shown next to the pilot name (lower left and above each Messiah in the Dramatic view).
+- Replay: the I.D.O.L. partner no longer speaks, and her subtitles are hidden.
+- Replay: a new transition plays at the start, on restart and on every repeat. Orange logo bands wipe the screen, the title logo is framed by the reticle boot-up parts, then the bands open on the first scene.
+
 Ver.1.02.00501.20261226_16-38-55
 - The normal (all-around) shield now uses the same honeycomb pattern as the front shield: hits, recharge and the shield-break pulse. The cells wrap around the sphere and are also visible in front of the Messiah.
 - Visual only: size, timing, colors and damage are unchanged.

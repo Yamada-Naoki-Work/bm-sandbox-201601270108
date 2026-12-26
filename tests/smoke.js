@@ -59,6 +59,7 @@ async function openPage(browser, opts = {}) {
   if (!opts.intro) await page.addInitScript(() => { window.BM_SKIP_INTRO = true; });
   if (!opts.hudBase) await page.addInitScript(() => { window.BM_PLAIN_HUD = true; });
   if (!opts.hudBoot) await page.addInitScript(() => { window.BM_SKIP_HUD_BOOT = true; });
+  if (!opts.replayCut) await page.addInitScript(() => { window.BM_SKIP_REPLAY_CUT = true; });
   await page.addInitScript((rndSeed) => {
     let seed = rndSeed;
     Math.random = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -7239,6 +7240,25 @@ const L = r.lock;
       startMode('TEST', { seed: 3 }); __step(200); resetBtn.click(); __step(200); openMainMenu(); out.reset = document.getElementById('menuReplayBtn').classList.contains('hidden');      // 途中でやり直した試合は再生できない
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
+    // 名札のエンブレム・相棒の通話を出さない・始まりの切り替わり
+    const cutR = await page.evaluate(() => {
+      const out = {}, $ = (id) => document.getElementById(id), said = [], say = showComms; showComms = (...q) => { said.push([replay.on, q[3]]); say(...q); };
+      pilotProfile = { pilot: 'AAA', mech: 'BBB', emblem: 2 }; Object.assign(MECH_PARAMS, { SHIELD_MAX: 10 });
+      vsLength = 120; startVsAi(); __step(300); triggerTapAction(); __step(400); vsMatch.seats[0].score = 5000; vsMatch.left = 0.3; for (let i = 0; i < 400 && !vsMatch.resultOpen; i++) __step(1);
+      out.live = said.some((q) => q[1] === 'callname.idol');
+      window.BM_SKIP_REPLAY_CUT = false; $('vsReplayBtn').click(); out.close = [replayCut.stage, replay.on, replayCutCanvas.hidden, vsMatch.resultOpen].join();
+      let n = 0; const stages = [replayCut.stage], px = () => { const c = replayCutCanvas, d = ctxReplayCut.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] < 250) return false; return true; };
+      for (; n < 200 && replayCut.on; n++) { const on = replay.on; __step(1); if (replayCut.on && stages[stages.length - 1] !== replayCut.stage) stages.push(replayCut.stage); if (!on && replay.on) out.covered = px(); if (replayCut.stage === 'SHOW' && replay.on && simTick !== 0) out.ran = true; }
+      out.stages = stages.join(); out.sec = +(n / 60).toFixed(2); out.done = replay.on && replayCutCanvas.hidden;
+      replay.view = 'DRAMA'; replayInfo.mode = 'OFF'; for (let i = 0; i < 400 && !(director.kind === 'WIDE' && director.b >= 0 && replayTagEls[0].classList.contains('on')); i++) __step(1);
+      const plate = (el) => [el.querySelectorAll('svg.pilot-emblem').length, el.querySelector('i').textContent, el.querySelector('b').textContent].join('/'), P = enemies[0].profile, want = [`1/AAA/BBB`, `1/${P.pilot}/${P.mech}`];
+      const tags = replayTagEls.map((el) => plate(el.firstElementChild)); out.tags = tags.slice().sort().join() === want.slice().sort().join();
+      replayInfo.mode = 'FULL'; __step(1); out.focus = want.includes(plate($('replayFocusName')));
+      replay.speed = 4; for (let i = 0; i < 4000 && !replay.ended; i++) __step(1); let held = 0; for (let i = 0; i < 300 && !(replayCut.on && replayCut.stage === 'OPEN'); i++) { __step(1); if (replayCut.on) held++; } out.repeat = held > 40 && !replay.ended && simTick < 60;
+      out.idol = said.some((q) => q[0] && q[1] === 'callname.idol'); window.BM_SKIP_REPLAY_CUT = true; for (let i = 0; i < 60; i++) __step(1); $('replayExitBtn').click(); return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('リプレイ: 名前のそばにエンブレムとメサイア名。相棒の声と字幕は出ない（試合中は出る）', !cutR.err && cutR.tags && cutR.focus && cutR.live && !cutR.idol, cutR);
+    check('リプレイ: 始まりとリピートに切り替わりを挟む。画面を覆いきってから始め、開くまで進まない', !cutR.err && cutR.close === 'CLOSE,false,false,true' && cutR.covered && !cutR.ran && cutR.stages === 'CLOSE,SHOW,OPEN' && cutR.sec > 1.5 && cutR.sec < 2.2 && cutR.done && cutR.repeat, cutR);
     check('リプレイ: 撃破・再出撃・持ち替え・画面の回転があっても、全部の刻みで記録した試合と同じ', !r.err && r.bad === -1 && r.n > 1500 && r.kills > 0 && r.deaths > 0, r);
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
     check('リプレイ: 指の位置は残さない。結果の画面へ戻り、ハイスコアは増えない。やり直した試合は出さない', !r.err && r.btn && !r.ui && r.back && r.menu && r.reset && errors.length === 0, { r, errors });

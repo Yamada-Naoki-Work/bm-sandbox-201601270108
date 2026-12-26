@@ -152,13 +152,13 @@ function enterReplayViewport() {
 function updateReplayRepeat(frameDt) {
   if (!replay.on || !replay.ended || !replay.repeat) { replay.endWait = 0; return; }
   replay.endWait += frameDt;
-  if (replay.endWait >= REPLAY_REPEAT_WAIT) playReplayFromStart(replay.rec);
+  if (replay.endWait >= REPLAY_REPEAT_WAIT) restartReplay();
 }
 // このフレームで進める時間の倍率。最後まで来たら止める
 function getReplayRate() {
   if (!replay.on) return 1;
   if (!replay.ended && simTick >= replay.rec.end) replay.ended = true;
-  return replay.paused || replay.ended ? 0 : replay.speed;
+  return replay.paused || replay.ended || isReplayHeld() ? 0 : replay.speed;
 }
 
 // ---------------------------------------------------------------- 始める・終わる
@@ -182,9 +182,16 @@ function startReplay() {
   document.body.classList.add('replay');
   return true;
 }
+// 切り替わりの演出（01e-replay-transition.js）を挟んで始める・最初に戻す
+function openReplay() {
+  if (canStartReplay() && replay.last.sig === getReplayParamSig()) runReplayTransition(startReplay); else startReplay();
+}
+function restartReplay() { runReplayTransition(() => { if (replay.on) playReplayFromStart(replay.rec); }); }
 function playReplayFromStart(R) {
   const C = R.config;
   replay.on = false;                       // 前の再生の片づけが、命令として扱われないように
+  if (commsState.remaining > 0) { commsState.remaining = 0; commsHud.classList.add('hidden'); }      // 試合の終わりの通話を持ち越さない
+  stopVoice();
   leaveTestLoadout();
   if (currentAreaKey !== C.area) switchBattleArea(C.area);
   if (cityWeather !== C.weather) setCityWeather(C.weather, false);
@@ -288,16 +295,16 @@ function syncReplayHud() {
   replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
   replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
-  replayEl('replayFocusName').textContent = label;
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
   replayEl('replayFocusStats').textContent = stats;
 }
 (function wireReplay() {
   const press = (id, fn) => { const b = replayEl(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.unlock(); MechAudio.playUiClick(); fn(); syncReplayHud(); }); };
-  press('menuReplayBtn', startReplay);
-  press('resultReplayBtn', startReplay);
-  press('vsReplayBtn', startReplay);
-  press('replayRestartBtn', () => playReplayFromStart(replay.rec));
-  press('replayPlayBtn', () => { if (replay.ended) playReplayFromStart(replay.rec); else replay.paused = !replay.paused; });
+  press('menuReplayBtn', openReplay);
+  press('resultReplayBtn', openReplay);
+  press('vsReplayBtn', openReplay);
+  press('replayRestartBtn', restartReplay);
+  press('replayPlayBtn', () => { if (replay.ended) restartReplay(); else replay.paused = !replay.paused; });
   press('replaySpeedBtn', () => { replay.speed = REPLAY_SPEEDS[(REPLAY_SPEEDS.indexOf(replay.speed) + 1) % REPLAY_SPEEDS.length]; });
   press('replayRepeatBtn', () => { replay.repeat = !replay.repeat; });
   press('replayInfoBtn', () => { setReplayInfoMode(REPLAY_INFO_MODES[(REPLAY_INFO_MODES.indexOf(replayInfo.mode) + 1) % REPLAY_INFO_MODES.length]); });

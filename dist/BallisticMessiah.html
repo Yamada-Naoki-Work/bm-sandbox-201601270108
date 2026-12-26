@@ -2706,9 +2706,18 @@ body.replay.replay-mini .replay-open-btn { display: block; }
   display: none; position: fixed; z-index: 44; left: calc(env(safe-area-inset-left, 0px) + 16px); bottom: calc(env(safe-area-inset-bottom, 0px) + 124px); max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: 15px; font-weight: 900; letter-spacing: 0.06em; color: rgb(var(--c-white)); text-shadow: 0 1px 3px rgb(var(--c-slate-950)); opacity: 0.8; pointer-events: none;
 }
-.replay-focus b { display: block; overflow: hidden; text-overflow: ellipsis; }
-.replay-focus span { display: block; margin-top: 2px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: rgb(var(--c-slate-200)); font-variant-numeric: tabular-nums; }
-.replay-focus span:empty { display: none; }
+.replay-plate { display: flex; align-items: center; gap: 8px; --em: 34px; }
+.replay-plate:empty { display: none; }
+.replay-plate.off { visibility: hidden; }
+.replay-emblem { flex: none; width: var(--em); height: var(--em); color: rgb(var(--c-sky-200)); }
+.replay-emblem .em-a { fill: rgb(var(--c-amber-400)); }
+.replay-names { min-width: 0; line-height: 1.2; }
+.replay-names i, .replay-names b { display: block; overflow: hidden; text-overflow: ellipsis; }
+.replay-names i { font-size: 11px; font-style: normal; font-weight: 700; color: rgb(var(--c-slate-300)); }
+.replay-stats { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: rgb(var(--c-slate-200)); font-variant-numeric: tabular-nums; }
+.replay-stats:empty { display: none; }
+.replay-cut { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 8000; touch-action: none; }
+.replay-cut[hidden] { display: none; }
 .replay-info { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 43; pointer-events: none; }
 .replay-info[hidden], .replay-info-btn[hidden] { display: none; }
 .replay-info-btn { flex: none; min-height: 36px; margin: -4px 0; padding: 4px 8px; font-size: 11px; white-space: nowrap; }
@@ -2718,7 +2727,9 @@ body.replay .replay-focus { display: block; }
 .replay-tag-mark.foe { --rt: var(--c-orange-400); }
 body.replay .replay-tag-mark.on { display: block; }
 .replay-tag-mark::before { content: ''; position: absolute; left: -9px; top: -9px; width: 16px; height: 16px; border: 1.5px solid rgb(var(--rt)); transform: rotate(45deg); }
-.replay-tag-mark::after { content: attr(data-name); position: absolute; left: 0; top: calc(var(--lift, 30px) * -1); transform: translateX(-50%); white-space: nowrap; font-size: 11px; font-weight: 800; color: rgb(var(--rt)); text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 1px 0 2px rgb(var(--c-slate-950)); }
+.replay-tag-mark .replay-plate { --em: 22px; gap: 4px; position: absolute; left: var(--dx, 0px); top: calc(14px - var(--lift, 30px)); transform: translate(-50%, -100%); white-space: nowrap; text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 1px 0 2px rgb(var(--c-slate-950)); }
+.replay-tag-mark .replay-names i { font-size: 9px; }
+.replay-tag-mark .replay-names b { font-size: 11px; font-weight: 900; color: rgb(var(--rt)); }
 body.replay-mini .replay-focus { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }
 .menu-replay-btn { width: 100%; }
 .result-actions { flex-wrap: wrap; }
@@ -2888,6 +2899,8 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
     <div class="title-tap" data-i18n="intro.tap_to_start">TAP TO START</div>
     <div class="build-version-footer title-version" id="titleVersion"></div>
   </div>
+  <!-- リプレイの始まりの切り替わり（js/game/01e-replay-transition.js）。メニューや結果の画面より上 -->
+  <canvas class="replay-cut" id="replayCutCanvas" hidden></canvas>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
     <canvas id="overlay2d"></canvas>
@@ -3592,9 +3605,9 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
 
     <!-- リプレイの操作（js/game/01b-replay.js） -->
     <canvas class="replay-info" id="replayInfoCanvas" hidden></canvas>
-    <div class="replay-focus" id="replayFocus"><b id="replayFocusName"></b><span id="replayFocusStats"></span></div>
-    <div class="replay-tag-mark" id="replayTagA"></div>
-    <div class="replay-tag-mark" id="replayTagB"></div>
+    <div class="replay-focus" id="replayFocus"><div class="replay-plate" id="replayFocusName"></div><div class="replay-stats" id="replayFocusStats"></div></div>
+    <div class="replay-tag-mark" id="replayTagA"><div class="replay-plate"></div></div>
+    <div class="replay-tag-mark" id="replayTagB"><div class="replay-plate"></div></div>
     <button type="button" class="replay-open-btn" id="replayOpenBtn" aria-label="REPLAY">REPLAY ▴</button>
     <div class="replay-bar" id="replayBar">
       <div class="replay-head"><span class="replay-tag">REPLAY</span><div class="replay-track"><i id="replayFill"></i></div><span id="replayTime">0:00 / 0:00</span><button type="button" class="hud-btn replay-info-btn" id="replayInfoBtn" hidden></button><button type="button" class="replay-mini-btn" id="replayMiniBtn">▾</button></div>
@@ -3937,7 +3950,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00501.20261226_16-38-55</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00502.20261226_16-52-27</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4729,6 +4742,7 @@ const BM_TEXTS = {
     'record.usage_note': '装備していた時間の割合（左右の腕の合計）',
     'record.wins': '勝利',
     'replay.changed': '武器や機体の数値を変えたため、この試合は再生できません',
+    'replay.cut_word': '-REPLAY-',
     'replay.exit': '終了',
     'replay.info_full': '武器+射程円',
     'replay.info_off': '表示なし',
@@ -5815,6 +5829,7 @@ const BM_TEXTS = {
     'record.usage_note': 'Share of equipped time (both arms combined)',
     'record.wins': 'Wins',
     'replay.changed': 'Weapon or mech values were changed, so this match cannot be replayed',
+    'replay.cut_word': '-REPLAY-',
     'replay.exit': 'Exit',
     'replay.info_full': 'Weapons + range',
     'replay.info_off': 'No info',
@@ -6230,7 +6245,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
-  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
@@ -6363,6 +6378,7 @@ const BM_PALETTE = {
   'white': 0xffffff,
   'black': 0x000000,
   // 起動画面（js/22-intro.js）
+  'logo-orange': 0xbe7014,   // タイトルロゴの帯（リプレイの切り替わり）
   'intro-black': 0x050505,   // 起動時の注意・タイトル画面の背景
   // slate
   'slate-100': 0xf1f5f9,
@@ -26082,13 +26098,13 @@ function enterReplayViewport() {
 function updateReplayRepeat(frameDt) {
   if (!replay.on || !replay.ended || !replay.repeat) { replay.endWait = 0; return; }
   replay.endWait += frameDt;
-  if (replay.endWait >= REPLAY_REPEAT_WAIT) playReplayFromStart(replay.rec);
+  if (replay.endWait >= REPLAY_REPEAT_WAIT) restartReplay();
 }
 // このフレームで進める時間の倍率。最後まで来たら止める
 function getReplayRate() {
   if (!replay.on) return 1;
   if (!replay.ended && simTick >= replay.rec.end) replay.ended = true;
-  return replay.paused || replay.ended ? 0 : replay.speed;
+  return replay.paused || replay.ended || isReplayHeld() ? 0 : replay.speed;
 }
 
 // ---------------------------------------------------------------- 始める・終わる
@@ -26112,9 +26128,16 @@ function startReplay() {
   document.body.classList.add('replay');
   return true;
 }
+// 切り替わりの演出（01e-replay-transition.js）を挟んで始める・最初に戻す
+function openReplay() {
+  if (canStartReplay() && replay.last.sig === getReplayParamSig()) runReplayTransition(startReplay); else startReplay();
+}
+function restartReplay() { runReplayTransition(() => { if (replay.on) playReplayFromStart(replay.rec); }); }
 function playReplayFromStart(R) {
   const C = R.config;
   replay.on = false;                       // 前の再生の片づけが、命令として扱われないように
+  if (commsState.remaining > 0) { commsState.remaining = 0; commsHud.classList.add('hidden'); }      // 試合の終わりの通話を持ち越さない
+  stopVoice();
   leaveTestLoadout();
   if (currentAreaKey !== C.area) switchBattleArea(C.area);
   if (cityWeather !== C.weather) setCityWeather(C.weather, false);
@@ -26218,16 +26241,16 @@ function syncReplayHud() {
   replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
   replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
-  replayEl('replayFocusName').textContent = label;
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
   replayEl('replayFocusStats').textContent = stats;
 }
 (function wireReplay() {
   const press = (id, fn) => { const b = replayEl(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.unlock(); MechAudio.playUiClick(); fn(); syncReplayHud(); }); };
-  press('menuReplayBtn', startReplay);
-  press('resultReplayBtn', startReplay);
-  press('vsReplayBtn', startReplay);
-  press('replayRestartBtn', () => playReplayFromStart(replay.rec));
-  press('replayPlayBtn', () => { if (replay.ended) playReplayFromStart(replay.rec); else replay.paused = !replay.paused; });
+  press('menuReplayBtn', openReplay);
+  press('resultReplayBtn', openReplay);
+  press('vsReplayBtn', openReplay);
+  press('replayRestartBtn', restartReplay);
+  press('replayPlayBtn', () => { if (replay.ended) restartReplay(); else replay.paused = !replay.paused; });
   press('replaySpeedBtn', () => { replay.speed = REPLAY_SPEEDS[(REPLAY_SPEEDS.indexOf(replay.speed) + 1) % REPLAY_SPEEDS.length]; });
   press('replayRepeatBtn', () => { replay.repeat = !replay.repeat; });
   press('replayInfoBtn', () => { setReplayInfoMode(REPLAY_INFO_MODES[(REPLAY_INFO_MODES.indexOf(replayInfo.mode) + 1) % REPLAY_INFO_MODES.length]); });
@@ -26443,9 +26466,27 @@ function updateReplayDirector(viewDt, frameDt) {
   };
 }
 function getReplayDirectorView() { return director.view; }
-const getDirectorName = (i) => (i === -2 || !isDirectorMessiah(i) ? '' : i < 0 ? pilotDisplayName((getPilotProfile() || {}).pilot, 'pilot') : (enemies[i].profile || {}).pilot || '');
+// 名前とエンブレム { pilot, mech, emblem }。メサイア以外は null
+function getDirectorProfile(i) {
+  if (i === -2 || !isDirectorMessiah(i)) return null;
+  if (i >= 0) return enemies[i].profile || null;
+  const p = getPilotProfile() || {};
+  return { pilot: pilotDisplayName(p.pilot, 'pilot'), mech: pilotDisplayName(p.mech, 'mech'), emblem: p.emblem || 0 };
+}
+const getDirectorName = (i) => (getDirectorProfile(i) || {}).pilot || '';
+// エンブレム・パイロット名・メサイア名の札（並びは、ロックオン中の敵の名前＝15 の drawEnemyMessiahInfo と同じ）。変わったときだけ書き換える
+function setReplayNamePlate(el, p) {
+  const key = p ? JSON.stringify([p.pilot, p.mech, p.emblem]) : '';
+  if (el.dataset.key === key) return false;
+  el.dataset.key = key;
+  el.replaceChildren();
+  if (!p) return true;
+  el.innerHTML = `<span class="replay-emblem">${pilotEmblemSvg(p.emblem)}</span><span class="replay-names"><i></i><b></b></span>`;
+  el.querySelector('i').textContent = p.pilot; el.querySelector('b').textContent = p.mech;
+  return true;
+}
 // 俯瞰のカットで、2機の位置に枠と名前を出す（描画の直後、カメラを戻す前に呼ぶ）
-const replayTagEls = [document.getElementById('replayTagA'), document.getElementById('replayTagB')];
+const replayTagEls = [document.getElementById('replayTagA'), document.getElementById('replayTagB')], replayTagHalf = [0, 0];      // half: 札の幅の半分（px）
 function syncReplayTags() {
   const D = director, on = replay.on && D.view && D.kind === 'WIDE', { w, h } = getViewportSize();
   [D.a, D.b].forEach((i, k) => {
@@ -26455,12 +26496,16 @@ function syncReplayTags() {
     if (!show) return;
     el.style.transform = `translate(${((_rdL.x + 1) / 2 * w).toFixed(1)}px, ${((1 - _rdL.y) / 2 * h).toFixed(1)}px)`;
     el.classList.toggle('foe', i >= 0);
-    const name = getDirectorName(i); if (el.dataset.name !== name) el.dataset.name = name;
+    const plate = el.firstElementChild;
+    plate.classList.toggle('off', k === 0 && isReplayInfoOn());      // 追っている機体の名前は、左下に出ているときは重ねて出さない
+    if (setReplayNamePlate(plate, getDirectorProfile(i)) || !replayTagHalf[k]) replayTagHalf[k] = plate.offsetWidth / 2;
+    const x = (_rdL.x + 1) / 2 * w, m = Math.min(replayTagHalf[k] + 6, w / 2);
+    el.style.setProperty('--dx', `${(THREE.MathUtils.clamp(x, m, w - m) - x).toFixed(1)}px`);      // 画面の端では、札だけ内側へ寄せる
   });
 }
 // 映している機体の名前（俯瞰では、情報を出しているときだけ。枠にも名前が付くため）。メサイア以外の敵の名前は画面に出さない
 function getReplayDirectorLabel() {
-  return director.view && (director.kind !== 'WIDE' || isReplayInfoOn()) ? getDirectorName(director.a) : '';
+  return director.view && (director.kind !== 'WIDE' || isReplayInfoOn()) ? Object.values(getDirectorProfile(director.a) || {}).join('/') : '';
 }
 
 // ============================================================================
@@ -26510,10 +26555,10 @@ function drawReplayInfo() {
   });
   if (I.mode === 'FULL') units.forEach((u, k) => { if (u) drawReplayRanges(ctx, u, k, w, h, fade); });
   units.forEach((u, k) => { if (u) drawReplayWeapons(ctx, u, k, w, h, fade); });
-  // 枠に付く名前は、武器の名前より上へ
+  // 枠に付く名前は、武器の名前より上へ（上のスコアには重ねない）
   units.forEach((u, k) => {
     const top = Math.min(...I.boxes[k].map((b) => b.y)), V = u && I.boxes[k].length ? getWeaponLabelBody(u.m, w, h) : null;
-    replayTagEls[k].style.setProperty('--lift', `${V ? Math.max(30, Math.round(V.my - top + 18)) : 30}px`);
+    replayTagEls[k].style.setProperty('--lift', `${V ? Math.max(30, Math.round(Math.min(V.my - top + 18, V.my - 66))) : 30}px`);
   });
 }
 
@@ -26558,7 +26603,7 @@ function drawReplayWeapons(ctx, u, k, w, h, fade) {
     if (p.z >= 1) continue;
     rows[q.side * V.face].push({ key: q.key, slot: q.slot, dir: q.side * V.face, back: q.slot === 'shoulder', active: q.active, tag: ` ${WEAPONS[q.key].maxRange}m`, ax: (p.x + 1) / 2 * w, ay: (1 - p.y) / 2 * h });
   }
-  const bar = replay.mini ? 0 : replayEl('replayBar').offsetHeight, bottomLim = h - 24 - bar - (k ? 0 : 44);      // 追っている機体の名前の行の分もあける
+  const bar = replay.mini ? 0 : replayEl('replayBar').offsetHeight, bottomLim = h - 24 - bar - (k ? 0 : 60);      // 追っている機体の名前の行の分もあける
   for (const dir of [-1, 1]) {
     const R = rows[dir];
     if (!R.length) continue;
@@ -26591,6 +26636,152 @@ const isBattleCounted = () => !replay.on && !benchmark.on && !modelViewer.open &
 function noteBattleKill(enemy) { if (!enemy.dummy && isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); }      // 11-combat.js から
 function noteBattleStep(dt) {                                                                                                           // 固定ステップごと（17-main-loop.js から）
   if (vsMatch.on && vsMatch.winner < 0 && gameModeState.screen === 'PLAYING' && !mech.isDestroyed && !mech.dropLocked && isBattleCounted()) addBattleTime(dt);
+}
+
+// ============================================================================
+// 01e-replay-transition.js
+// リプレイの始まり（最初の再生・「最初から」・リピート）に挟む、画面の切り替わり
+//  - 閉じる: タイトルロゴのオレンジの帯と同じ、45度に切った帯が左右から互い違いに走り、画面を黒（タイトルの地の色）で覆う
+//  - 見せる: 出撃のレティクルの立ち上がり（15h-hud-boot.js）と同じ部品。光の線 → 回りながら集まるかぎ括弧 → 目盛りの輪 → ロゴが中央から開く → 「-REPLAY-」
+//  - 開く: 逆向きに傾いた帯が抜けて、試合の最初の場面が出る（閉じる帯と合わせると、ロゴの X の形になる）
+//  - 覆いきってから試合を最初に戻すので、組み直しの重いフレームは見えない。開き始めるまで再生は進めない（isReplayHeld）
+//  - 覆っているあいだは、画面の操作を受け付けない。見た目だけ（乱数は使わない）
+//  - テストは window.BM_SKIP_REPLAY_CUT = true で飛ばす（すぐ始まる）
+// 主な定義: replayCut, runReplayTransition, updateReplayTransition, isReplayHeld
+// ============================================================================
+'use strict';
+
+const REPLAY_WIPE = {      // [始まり, 長さ]（秒）。show の中は、覆いきってからの時刻
+  close: 0.4, open: 0.46, bands: 9, stagger: 0.42,
+  line: [0, 0.45], brackets: [0.04, 0.5], ticks: [0.12, 0.7], logo: [0.16, 0.36], word: [0.34, 0.4], pulse: [0.8, 0.45], out: 0.98
+};
+const replayCut = { on: false, t: 0, stage: '', drawn: false, fn: null };      // stage: CLOSE → SHOW → OPEN
+const replayCutCanvas = document.getElementById('replayCutCanvas'), ctxReplayCut = replayCutCanvas.getContext('2d');
+const replayCutLogo = document.querySelector('.title-logo');
+const isReplayHeld = () => replayCut.on && replayCut.stage !== 'OPEN';
+
+// fn: 画面を覆いきったところで1回だけ呼ぶ（試合を最初に戻す処理）
+function runReplayTransition(fn) {
+  if (window.BM_SKIP_REPLAY_CUT) { fn(); return; }
+  if (replayCut.on) return;
+  Object.assign(replayCut, { on: true, t: 0, stage: 'CLOSE', drawn: false, fn });
+  drawReplayTransition();
+  replayCutCanvas.hidden = false;
+}
+// フレームごと（17-main-loop.js）。重いフレームでも動きが飛ばないように、進める時間に上限を付ける
+function updateReplayTransition(frameDt) {
+  const C = replayCut, F = REPLAY_WIPE;
+  if (!C.on) return;
+  if (C.stage === 'CLOSE' && C.drawn) {      // 覆った絵が画面に出た次のフレームで、試合を組み直す
+    const fn = C.fn;
+    C.fn = null; C.stage = 'SHOW'; C.t = 0;
+    try { fn(); } catch (e) { C.on = false; replayCutCanvas.hidden = true; throw e; }
+    if (!replay.on) C.stage = 'OPEN';        // 始められなかったときは、そのまま開く
+  } else C.t += Math.min(frameDt, 1 / 30);
+  if (C.stage === 'CLOSE' && C.t >= F.close) { C.t = F.close; C.drawn = true; }
+  else if (C.stage === 'SHOW' && C.t >= F.out) { C.stage = 'OPEN'; C.t = 0; }
+  else if (C.stage === 'OPEN' && C.t >= F.open) { C.on = false; replayCutCanvas.hidden = true; return; }
+  drawReplayTransition();
+}
+
+function drawReplayTransition() {
+  const C = replayCut, F = REPLAY_WIPE, ctx = ctxReplayCut, { w, h } = getViewportSize(), dpr = Math.min(window.devicePixelRatio || 1, 2), W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (replayCutCanvas.width !== W || replayCutCanvas.height !== H) { replayCutCanvas.width = W; replayCutCanvas.height = H; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  if (C.stage === 'SHOW') { ctx.fillStyle = bmCss('black'); ctx.fillRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2); }
+  else drawReplayBands(ctx, w, h, C.stage === 'CLOSE' ? C.t / F.close : C.t / F.open, C.stage === 'OPEN');
+  if (C.stage !== 'CLOSE') drawReplayEmblem(ctx, w, h, C.stage === 'SHOW' ? C.t : F.out + C.t);
+  ctx.restore();
+}
+// 45度に傾いた帯。k: 0〜1、opening: 帯が抜けていく（覆いが開く）側
+function drawReplayBands(ctx, w, h, k, opening) {
+  const F = REPLAY_WIPE, n = F.bands, E = (w + h) / (2 * Math.SQRT2), b = 2 * E / n, run = 2 * E + b * 4.5, mid = (n - 1) / 2;
+  ctx.save();
+  ctx.rotate(opening ? -Math.PI / 4 : Math.PI / 4);
+  for (let i = 0; i < n; i++) {
+    const late = Math.abs(i - mid) / mid * F.stagger, q = THREE.MathUtils.clamp((k - late) / (1 - F.stagger), 0, 1), e = opening ? q * q * (3 - 2 * q) : 1 - Math.pow(1 - q, 1.6);
+    const s = i % 2 ? -1 : 1, x = -E - b + run * e, y = -E + i * b;      // x: 帯の切り口。偶数の帯は左から、奇数の帯は右から
+    ctx.save();
+    ctx.scale(s, 1);
+    // 切り口は、ロゴと同じく画面に対してまっすぐ（帯に対して45度）
+    const slab = (x0, x1, y0, y1, color) => {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.moveTo(x0 + (y0 - y), y0); ctx.lineTo(x1 + (y0 - y), y0); ctx.lineTo(x1 + (y1 - y), y1); ctx.lineTo(x0 + (y1 - y), y1); ctx.closePath(); ctx.fill();
+    };
+    const far = 3 * E + b * 6;
+    if (opening) slab(x - b, far, y - 0.6, y + b + 0.6, bmCss('black')); else slab(-far, x - b, y - 0.6, y + b + 0.6, bmCss('black'));
+    if (q > 0 && q < 1) {      // 切り口を走る、ロゴの帯（太い帯と、細い線）
+      const d = opening ? -1 : 1, x0 = x - b, len = b * (1.5 + (i % 3) * 0.6), c = bmCss('logo-orange');
+      const bar = (a, z, y0, y1) => slab(Math.min(x0 + d * a, x0 + d * z), Math.max(x0 + d * a, x0 + d * z), y + b * y0, y + b * y1, c);
+      bar(0, len, 0.12, 0.56); bar(b * 0.4, len + b * 0.9, 0.66, 0.78); bar(len + b * 0.25, len + b * 0.75, 0.12, 0.56);
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+// 中央のロゴと、レティクルの立ち上がりの部品。t: 覆いきってからの秒
+function drawReplayEmblem(ctx, w, h, t) {
+  const F = REPLAY_WIPE, K = (key) => THREE.MathUtils.clamp((t - F[key][0]) / F[key][1], 0, 1), away = THREE.MathUtils.clamp((t - F.out) / 0.2, 0, 1);
+  const lw = Math.min(w * 0.658, 504), lh = lw * 303 / 1400, alpha = (k) => { ctx.globalAlpha = HUD_ALPHA_MAX * THREE.MathUtils.clamp(k, 0, 1) * (1 - away); };
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = bmCss('sky-200'); ctx.lineCap = 'round';
+  // 光の線
+  const l = K('line');
+  if (l < 1) {
+    const reach = Math.min(w * 0.46, 420), out = reach * hudBootEase(Math.min(1, l / 0.6)), tail = reach * hudBootEase(Math.max(0, (l - 0.4) / 0.6));
+    alpha(1.2 - l); applyHudGlow(ctx, 'sky-400'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); for (const d of [-1, 1]) { ctx.moveTo(d * tail, 0); ctx.lineTo(d * out, 0); } ctx.stroke();
+    ctx.shadowBlur = 0;
+  }
+  // 目盛りの輪: 上から左右へ分かれて並び、外へ広がって消える
+  const k = K('ticks');
+  if (k > 0 && k < 1) {
+    const N = 24, shown = hudBootEase(Math.min(1, k / 0.6)) * N, gone = Math.max(0, (k - 0.6) / 0.4), r = lw * 0.3 + 34 * gone * gone;
+    alpha(1 - gone); ctx.lineWidth = 1.2; ctx.beginPath();
+    for (let i = 0; i < shown; i++) for (const d of i ? [-1, 1] : [1]) {
+      const a = -Math.PI / 2 + d * i * Math.PI / N, len = i % 6 === 0 ? 11 : 5;
+      ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * (r + len), Math.sin(a) * (r + len));
+    }
+    ctx.stroke();
+  }
+  // ロゴ: 中央から左右へ開く
+  const g = hudBootEase(K('logo'));
+  if (g > 0 && away < 1 && replayCutLogo && replayCutLogo.naturalWidth > 0) {
+    ctx.save();
+    ctx.globalAlpha = 1 - away;
+    ctx.beginPath(); ctx.rect(-lw / 2 * g, -lh, lw * g, lh * 2); ctx.clip();
+    ctx.drawImage(replayCutLogo, -lw / 2, -lh / 2, lw, lh);
+    ctx.restore();
+  }
+  // かぎ括弧: 外から回りながら集まり、ロゴを囲んで止まる。開くときは外へ
+  const b = K('brackets');
+  if (b > 0 && away < 1) {
+    const e = hudBootEase(b), c = 15, bx = THREE.MathUtils.lerp(lw * 0.5, lw / 2 + 14, e) + 40 * away, by = THREE.MathUtils.lerp(lw * 0.5, lh / 2 + 18, e) + 40 * away;
+    ctx.save();
+    ctx.rotate((1 - e) * -Math.PI * 0.5);
+    alpha(Math.min(1, b * 3)); ctx.lineWidth = 2; ctx.beginPath();
+    for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x * bx, y * (by - c)); ctx.lineTo(x * bx, y * by); ctx.lineTo(x * (bx - c), y * by); }
+    ctx.stroke();
+    ctx.restore();
+  }
+  // 締め: 「-REPLAY-」（字間が詰まりながら出る）と、広がる輪
+  const q = K('word');
+  if (q > 0 && away < 1) {
+    const text = [...tx('replay.cut_word')], gap = 5 + 16 * (1 - hudBootEase(q));
+    alpha(q / 0.3); ctx.font = '900 15px -apple-system, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const ws = text.map((s) => ctx.measureText(s).width);
+    let x = -(ws.reduce((a, v) => a + v, 0) + gap * (text.length - 1)) / 2;
+    text.forEach((s, i) => { ctx.fillText(s, x + ws[i] / 2, Math.max(lh / 2 + 44, lw * 0.3 + 26)); x += ws[i] + gap; });
+  }
+  const p = K('pulse');
+  if (p > 0 && p < 1) {
+    ctx.globalAlpha = HUD_ALPHA_MAX * (1 - p); applyHudGlow(ctx, 'sky-400');
+    ctx.lineWidth = 2.5 * (1 - p) + 0.5; ctx.beginPath(); ctx.arc(0, 0, lw * (0.3 + 0.5 * hudBootEase(p)), 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // ============================================================================
@@ -51644,6 +51835,7 @@ function presentComms(item) {
 }
 function sayIdol(ev, vars) {
   const D = IDOL_CALLS[ev];
+  if (replay.on) return false;      // リプレイでは、相棒の声も字幕も出さない（01b-replay.js）
   if (simTime < (idolCalls.next[ev] ?? -1)) return false;
   return queueComms({ ev, vars, prio: D.prio }, D.wait);
 }
@@ -55481,6 +55673,7 @@ function stepFrame(now) {
     updateSoundscape(frameDt);   // 鳴り続ける音と環境音（16k-mech-sounds.js）
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
+    updateReplayTransition(frameDt);   // リプレイの始まりの切り替わり（01e-replay-transition.js）
     updateReplayRepeat(frameDt);
     const rate = getReplayRate(), viewDt = frameDt * rate;   // リプレイの速さ（ふだんは 1。01b-replay.js）
     if (!replay.on) updateLocalInput(now);
@@ -55586,6 +55779,7 @@ const GAME_PARTS = [
   'js/game/01b-replay.js',
   'js/game/01c-replay-director.js',
   'js/game/01d-replay-info.js',
+  'js/game/01e-replay-transition.js',
   'js/game/02a-arena-state.js',
   'js/game/02b-arena-obstacles.js',
   'js/game/02c-arena-voxel-city.js',

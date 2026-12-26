@@ -45,10 +45,10 @@ function drawReplayInfo() {
   });
   if (I.mode === 'FULL') units.forEach((u, k) => { if (u) drawReplayRanges(ctx, u, k, w, h, fade); });
   units.forEach((u, k) => { if (u) drawReplayWeapons(ctx, u, k, w, h, fade); });
-  // 枠に付く名前は、武器の名前より上へ
+  // 枠に付く名前は、武器の名前より上へ（上のスコアには重ねない）
   units.forEach((u, k) => {
     const top = Math.min(...I.boxes[k].map((b) => b.y)), V = u && I.boxes[k].length ? getWeaponLabelBody(u.m, w, h) : null;
-    replayTagEls[k].style.setProperty('--lift', `${V ? Math.max(30, Math.round(V.my - top + 18)) : 30}px`);
+    replayTagEls[k].style.setProperty('--lift', `${V ? Math.max(30, Math.round(Math.min(V.my - top + 18, V.my - 66))) : 30}px`);
   });
 }
 
@@ -93,7 +93,7 @@ function drawReplayWeapons(ctx, u, k, w, h, fade) {
     if (p.z >= 1) continue;
     rows[q.side * V.face].push({ key: q.key, slot: q.slot, dir: q.side * V.face, back: q.slot === 'shoulder', active: q.active, tag: ` ${WEAPONS[q.key].maxRange}m`, ax: (p.x + 1) / 2 * w, ay: (1 - p.y) / 2 * h });
   }
-  const bar = replay.mini ? 0 : replayEl('replayBar').offsetHeight, bottomLim = h - 24 - bar - (k ? 0 : 44);      // 追っている機体の名前の行の分もあける
+  const bar = replay.mini ? 0 : replayEl('replayBar').offsetHeight, bottomLim = h - 24 - bar - (k ? 0 : 60);      // 追っている機体の名前の行の分もあける
   for (const dir of [-1, 1]) {
     const R = rows[dir];
     if (!R.length) continue;

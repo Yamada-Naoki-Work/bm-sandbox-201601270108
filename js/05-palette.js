@@ -15,6 +15,7 @@ const BM_PALETTE = {
   'white': 0xffffff,
   'black': 0x000000,
   // 起動画面（js/22-intro.js）
+  'logo-orange': 0xbe7014,   // タイトルロゴの帯（リプレイの切り替わり）
   'intro-black': 0x050505,   // 起動時の注意・タイトル画面の背景
   // slate
   'slate-100': 0xf1f5f9,
