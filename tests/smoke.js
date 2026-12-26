@@ -6013,7 +6013,7 @@ const L = r.lock;
       const die = (killer, f = 30) => { mech.pos.set(0, 0, 60); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.dropLocked = mech.catapultSkid = false; mech.isGrounded = true; e.mech.pos.set(12, 0, 30); e.mech.vel.set(0, 0, 0); __step(30); const c0 = camera.position.clone(), f0 = camera.getWorldDirection(new THREE.Vector3()); mech.shield = 0; damagePlayer(1e5, e.mech.pos.clone(), f, new THREE.Vector3(1, 0, 0), killer ? { mech: e.mech, weapon: 'AR' } : null, 'bullet'); __step(1); const L = look(mech.pos, 1.5); return { jump: +L.p.distanceTo(c0).toFixed(2), turn: +L.f.angleTo(f0).toFixed(3) }; };
       out.start = die(true); __step(40); out.own = look(mech.pos, 1.5);
       const yaw0 = mech.yaw; cmds.length = 0; let a = look(mech.pos, 1.5); swipe(120, 0); let b = look(mech.pos, 1.5); out.turn = +wrapAngle(b.az - a.az).toFixed(2); out.ownAfter = b; swipe(0, 160); out.tilt = +(look(mech.pos, 1.5).el - b.el).toFixed(2); out.low = look(mech.pos, 1.5).p.y;
-      out.cmds = cmds.slice(); out.yawKept = Math.abs(mech.yaw - yaw0) < 1e-6; swipe(0, 2000); out.under = look(mech.pos, 1.5).p.y; swipe(0, -4000); out.over = look(mech.pos, 1.5).el;
+      out.cmds = cmds.slice(); out.yawKept = Math.abs(mech.yaw - yaw0) < 1e-6; swipe(0, -2000); out.under = look(mech.pos, 1.5).p.y; swipe(0, 4000); out.over = look(mech.pos, 1.5).el;
       // キルカメラ: 始めは決まった見せ方。回すとそこから回り、撃破者を追い続ける
       for (let i = 0; i < 300 && !isKillerCam(); i++) __step(1);
       const up = respawnView.lookUp, k = getKillerCamView(), kp = k.pos.clone(); let L = look(e.mech.pos, up); out.kill = { same: +L.p.distanceTo(kp).toFixed(3), band: +(L.y - respawnView.band.ndcY).toFixed(2), x: L.x };
@@ -6028,7 +6028,7 @@ const L = r.lock;
     }).catch((x) => ({ err: String(x.stack || x) }));
     const mid = (q) => q.front && Math.abs(q.x) < 0.2 && Math.abs(q.y) < 0.12;
     check('撃破のカメラ: 撃破された瞬間に画面が飛ばず、吹き飛ぶ自機を真ん中にとらえる', !r.err && r.start.jump < 0.6 && r.start.turn < 0.1 && mid(r.own), r);
-    check('撃破のカメラ: スワイプで自機のまわりを回る（機体の操作にはならない）。地面の下へ行かず、真上を越えない', !r.err && r.turn < -0.2 && mid(r.ownAfter) && Math.abs(r.tilt) > 0.15 && r.cmds.length === 0 && r.yawKept && r.under >= 0.45 && r.over > -1.4 && r.over < -1.2, r);
+    check('撃破のカメラ: スワイプで自機のまわりを回る（機体の操作にはならない）。地面の下へ行かず、真上を越えない', !r.err && r.turn < -0.2 && mid(r.ownAfter) && r.tilt < -0.15 && r.cmds.length === 0 && r.yawKept && r.under >= 0.45 && r.over > -1.4 && r.over < -1.2, r);
     check('キルカメラ: 始めの見え方は今までどおり。スワイプで飛ばずに回り始め、撃破者を追い続ける', !r.err && r.kill.same < 0.01 && Math.abs(r.kill.band) < 0.1 && r.kjump < 0.4 && r.kturn > 0.25 && Math.abs(r.kx) < 0.15 && r.keep < 0.05 && Math.abs(r.kx2) < 0.2, r);
     check('撃破のカメラ: 指を離さず再出撃しても誤操作しない。メサイア以外に撃破されたら再出撃まで自機。ページ例外なし', !r.err && r.hold.length === 0 && r.up.length === 0 && r.mode === 'SWIPE' && r.cam === null && r.plain[0] && !r.plain[1] && Math.abs(r.plain[2]) < 0.12 && Math.abs(r.plain[3]) < 0.12 && Math.abs(r.plainTurn) > 0.2 && errors.length === 0, { r, errors });
     await ctx.close();

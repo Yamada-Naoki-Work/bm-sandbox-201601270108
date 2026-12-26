@@ -77,13 +77,13 @@ function startDownCam() {
   D.pos.copy(camera.position); D.quat.copy(camera.quaternion);
   aimDownCam(D.pos, D.focus);
 }
-// スワイプ（感度・上下の反転は、ふだんの視点と同じ）
+// スワイプ（感度と左右は、ふだんの視点と同じ。上下は、ふだんの視点と逆。ユーザーの指示 2026-12-26 13:26）
 function moveDownCam(dx, dy) {
   const D = downCam, a = getSwipeAngles(dx, dy);
   if (!D.moved && isKillerCam()) { const v = getKillerCamView(); aimDownCam(v.pos, v.target); }      // 撃破者: 今の見え方から回し始める
   D.moved = true;
   D.goalYaw += a.dYaw;
-  D.goalPitch = THREE.MathUtils.clamp(D.goalPitch + a.dPitch, DOWN_CAM_PITCH[0], DOWN_CAM_PITCH[1]);
+  D.goalPitch = THREE.MathUtils.clamp(D.goalPitch - a.dPitch, DOWN_CAM_PITCH[0], DOWN_CAM_PITCH[1]);
 }
 function updateDownCam(dt) {
   const D = downCam, k = 1 - Math.exp(-SWIPE_SMOOTH_RATE * dt);

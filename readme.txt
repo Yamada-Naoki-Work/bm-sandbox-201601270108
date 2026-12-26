@@ -1,3 +1,6 @@
+Ver.1.02.00475.20261226_13-26-56
+- Up/down swipes are reversed in the destroyed and kill cameras: swipe down to look from above, up to look from below. Normal aiming is unchanged.
+
 Ver.1.02.00474.20261226_13-23-05
 - The camera sits about 20% farther from its subject, both after you are destroyed and in the kill camera.
 
