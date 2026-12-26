@@ -13,10 +13,10 @@ const playerTrailSet = createFighterMechTrailSet(true);
 // 操作で速度が急に変わったとき（m.thrusterKick、11b-mech-commands.js）は一瞬「ドンッ」と長く太く白く噴き出す
 const THRUSTER_SUSTAIN = { BOOST: 0.6, SLIDE: 0.5, MELEE: 0.7, JUMP: 0.55 };
 const THRUSTER_RETRO_SUSTAIN = 0.5;
-const THRUSTER_KICK_DECAY = 0.09;      // 「ドンッ」が引く速さ（秒。指数で減衰）
+const THRUSTER_KICK_DECAY = 0.1;      // 「ドンッ」が引く速さ（秒。指数で減衰）
 // 推力が出た極短い瞬間（数フレーム）だけ、噴射エフェクトを大きく膨らませる（機体が急な推力で弾かれる表現）
-const THRUSTER_FLASH_DECAY = 0.05;     // 膨らみが引く速さ（秒。指数で減衰。約0.1秒でほぼ消える）
-const THRUSTER_FLASH_LENGTH = 2.0;     // 長さの膨らみ（強さ 1 で +200%）
+const THRUSTER_FLASH_DECAY = 0.055;     // 膨らみが引く速さ（秒。指数で減衰。約0.1秒でほぼ消える）
+const THRUSTER_FLASH_LENGTH = 1.1;     // 長さの膨らみ（強さ 1 で +110%。それより先の長い噴流は 14f-boost-fx.js の柔らかい炎が受け持つ）
 const THRUSTER_FLASH_WIDTH = 2.6;      // 太さの膨らみ（強さ 1 で +260%）
 // メリハリ: 噴き続けている間（巡航）は控えめ・暖色に抑え、推力が急に変わった瞬間だけ大きく白く青く跳ね上げる
 const THRUSTER_CRUISE_LEN = 0.9;       // 巡航の長さ（強さあたり）
@@ -321,6 +321,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
   // 小型スラスター（腕の付け根・脹脛）。向きは取り付け先（上半身・脛）の座標で決める
   //   腕の付け根: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）
   //   脹脛（真後ろ）: 後ろへ噴く分（前進のブースト）と、下へ噴く分（上昇推力）
+  const shares = snap ? [] : null;
   for (let i = 0; i < rig.shoulderThrusters.length; i++) {
     const t = rig.shoulderThrusters[i];
     if (t.parent && t.parent !== rig.torsoPivot) { t.parent.getWorldQuaternion(_thrQ2).invert(); _thrEl.copy(_thrEw).applyQuaternion(_thrQ2); }
@@ -339,6 +340,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
       _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
       if (_thrD.lengthSq() < 1e-6 || share * power < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
     }
+    if (shares) shares.push(share);
     const strength = share * power;
     _thrD.normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
@@ -358,6 +360,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
     if (t.spray) emitJetSpray(t.spray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt, sideFlash);
   }
   if (rig.jetSprays) for (const sp of rig.jetSprays) updateJetSpray(sp, dt);
+  if (snap && !dead) queueThrusterIgnition(m, rig, kick, _thrEw, backScale, shares);   // 点火の瞬間（14f-boost-fx.js）
 }
 
 // 撃破から爆発までの自機の見た目: 片膝から崩れ落ちて項垂れる。噴射炎・噴射の粒・航跡は止めずに消えていかせる

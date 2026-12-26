@@ -3887,7 +3887,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00490.20261226_15-31-21</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00491.20261226_15-35-06</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -31897,7 +31897,7 @@ function noteBladeTrail(B, s, gun, power) {
     if (d.lengthSq() > 1e-4) spawnMeltSparks(p, d.normalize(), BLADE_DRIP_SPARKS, 0.35, [6, 20], [0.12, 0.34], 0.032);
   }
 }
-function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } clearMeleeFx(); clearMoveFx(); }
+function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } clearMeleeFx(); clearMoveFx(); clearBoostFx(); }
 function catmull(out, p, x) {
   const x2 = x * x, x3 = x2 * x;
   return out.set(0, 0, 0).addScaledVector(p[0], 0.5 * (-x3 + 2 * x2 - x)).addScaledVector(p[1], 0.5 * (3 * x3 - 5 * x2 + 2)).addScaledVector(p[2], 0.5 * (-3 * x3 + 4 * x2 + x)).addScaledVector(p[3], 0.5 * (x3 - x2));
@@ -31905,6 +31905,7 @@ function catmull(out, p, x) {
 function updateBladeTrails(dt) {
   updateMeleeFx(dt);   // 三日月・命中・杭の発射（14d-melee-fx.js）
   updateMoveFx(dt);    // 着地の衝撃・風圧（14e-move-fx.js）
+  updateBoostFx(dt);   // ブーストの点火（14f-boost-fx.js）
   const base = bmHex('orange-500'), cr = (base >> 16) / 255, cg = ((base >> 8) & 255) / 255, cb = (base & 255) / 255;
   for (const t of bladeTrails) {
     if (!t.owner) continue;
@@ -44177,10 +44178,10 @@ const playerTrailSet = createFighterMechTrailSet(true);
 // 操作で速度が急に変わったとき（m.thrusterKick、11b-mech-commands.js）は一瞬「ドンッ」と長く太く白く噴き出す
 const THRUSTER_SUSTAIN = { BOOST: 0.6, SLIDE: 0.5, MELEE: 0.7, JUMP: 0.55 };
 const THRUSTER_RETRO_SUSTAIN = 0.5;
-const THRUSTER_KICK_DECAY = 0.09;      // 「ドンッ」が引く速さ（秒。指数で減衰）
+const THRUSTER_KICK_DECAY = 0.1;      // 「ドンッ」が引く速さ（秒。指数で減衰）
 // 推力が出た極短い瞬間（数フレーム）だけ、噴射エフェクトを大きく膨らませる（機体が急な推力で弾かれる表現）
-const THRUSTER_FLASH_DECAY = 0.05;     // 膨らみが引く速さ（秒。指数で減衰。約0.1秒でほぼ消える）
-const THRUSTER_FLASH_LENGTH = 2.0;     // 長さの膨らみ（強さ 1 で +200%）
+const THRUSTER_FLASH_DECAY = 0.055;     // 膨らみが引く速さ（秒。指数で減衰。約0.1秒でほぼ消える）
+const THRUSTER_FLASH_LENGTH = 1.1;     // 長さの膨らみ（強さ 1 で +110%。それより先の長い噴流は 14f-boost-fx.js の柔らかい炎が受け持つ）
 const THRUSTER_FLASH_WIDTH = 2.6;      // 太さの膨らみ（強さ 1 で +260%）
 // メリハリ: 噴き続けている間（巡航）は控えめ・暖色に抑え、推力が急に変わった瞬間だけ大きく白く青く跳ね上げる
 const THRUSTER_CRUISE_LEN = 0.9;       // 巡航の長さ（強さあたり）
@@ -44485,6 +44486,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
   // 小型スラスター（腕の付け根・脹脛）。向きは取り付け先（上半身・脛）の座標で決める
   //   腕の付け根: 前・外側へ噴く分（後退・制動・横の推力）と、下へ噴く分（ジャンプなど操作による上昇推力）
   //   脹脛（真後ろ）: 後ろへ噴く分（前進のブースト）と、下へ噴く分（上昇推力）
+  const shares = snap ? [] : null;
   for (let i = 0; i < rig.shoulderThrusters.length; i++) {
     const t = rig.shoulderThrusters[i];
     if (t.parent && t.parent !== rig.torsoPivot) { t.parent.getWorldQuaternion(_thrQ2).invert(); _thrEl.copy(_thrEw).applyQuaternion(_thrQ2); }
@@ -44503,6 +44505,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
       _thrD.set(t.side * Math.max(_thrEl.x * t.side, -THRUSTER_SHOULDER_INWARD), THREE.MathUtils.clamp(_thrEl.y, -1, 0.3), Math.min(_thrEl.z, THRUSTER_SHOULDER_MAX_BACK));
       if (_thrD.lengthSq() < 1e-6 || share * power < 0.02) _thrD.set(t.side * 0.5, 0, -0.85);
     }
+    if (shares) shares.push(share);
     const strength = share * power;
     _thrD.normalize();
     aimThrusterPart(t.cone, _thrD, aimDt);
@@ -44522,6 +44525,7 @@ function updateThrusterFlames(dt, elapsedSec, isRetroThrusting, m = mech, rig = 
     if (t.spray) emitJetSpray(t.spray, 's' + i, t.cone, strength, _thrTmpCore, 0.6, dt, sideFlash);
   }
   if (rig.jetSprays) for (const sp of rig.jetSprays) updateJetSpray(sp, dt);
+  if (snap && !dead) queueThrusterIgnition(m, rig, kick, _thrEw, backScale, shares);   // 点火の瞬間（14f-boost-fx.js）
 }
 
 // 撃破から爆発までの自機の見た目: 片膝から崩れ落ちて項垂れる。噴射炎・噴射の粒・航跡は止めずに消えていかせる
@@ -45954,6 +45958,126 @@ function updateMoveFx(dt) {
   }
 }
 function clearMoveFx() { for (const l of MOVE_FX_LISTS) for (const s of l) { s.on = false; s.t = 0; s.mesh.visible = false; } }
+
+// ============================================================================
+// 14f-boost-fx.js
+// ブーストに点火した瞬間のエフェクト（見た目だけ。速さ・ブースト消費は変えない）
+//  - 推力が急に変わった瞬間（m.thrusterKickSerial。14-simulation.js の updateThrusterFlames から）に、噴いている噴射口ごとに1回
+//  - 噴射口に付いて動く: 白熱の噴流・点火の光芒。その場に残る: 火球・衝撃波の輪・光の筋・地面を後ろへ吹き飛ばす粉じん。まわりも照らす
+//  - 大きさは推力の変化（kick）と、その噴射口が受け持つ割合に比例。自機・ライバル機・対人VS の相手で共通
+// 主な定義: BOOST_FX, spawnThrusterIgnition, updateBoostFx, clearBoostFx
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const IGNITE_MIN = 0.3;                // この強さ（kick）より弱い変化では出さない
+const IGNITE_PLUME = [9.5, 3.4];       // 噴流の長さと太さ（m。強さ 1 の背中の噴射口1つ）
+const IGNITE_PLUME_LIFE = 0.18;
+const IGNITE_STAR = 6;                 // 点火の光芒の大きさ（m）
+const IGNITE_STAR_LIFE = 0.075;
+const IGNITE_FACING = 0.72;            // カメラへ向かって噴くとき（前へのブースト）に薄くする割合。自機を隠さないため
+const IGNITE_BALL = [3, 6.5];          // その場に残る火球の大きさ（m。出た瞬間 → 消えるとき）
+const IGNITE_BALL_LIFE = 0.32;
+const IGNITE_SIDE = 0.55;              // 肩・脹脛の小型スラスターの割合
+const IGNITE_LIGHT = 5.5;              // まわりを照らす強さ（爆発の光の半径と同じ単位）
+
+function createPlumeTexture() {        // 噴流: 左端が噴射口。白い芯 → 青白 → 橙の尾へ、なめらかに細くなって消える
+  const W = 256, H = 96, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), im = g.createImageData(W, H);
+  for (let x = 0; x < W; x++) for (let y = 0; y < H; y++) {
+    const u = x / (W - 1), v = Math.abs(y / (H - 1) * 2 - 1), w = 0.12 + 0.8 * Math.pow(Math.min(1, u / 0.22), 0.6) * Math.pow(1 - u, 0.75);
+    const r = v / w, soft = Math.exp(-r * r * 2.6) * Math.max(0, 1 - Math.pow(v, 6)), core = Math.exp(-r * r * 14), along = Math.min(1, u / 0.05) * Math.pow(1 - u, 1.1), k = (y * W + x) * 4;
+    const a = Math.min(1, soft * along * 1.25), hot = Math.min(1, core * 1.2 + 0.25 * (1 - u));
+    im.data[k] = 255 * Math.min(1, 0.62 + 0.38 * hot + u * 0.5); im.data[k + 1] = 255 * Math.min(1, 0.8 + 0.2 * hot - u * 0.42 * (1 - core)); im.data[k + 2] = 255 * Math.max(0, 1 - u * 0.9 * (1 - core * 0.6)); im.data[k + 3] = 255 * a;
+  }
+  g.putImageData(im, 0, 0);
+  return new THREE.CanvasTexture(c);
+}
+const BOOST_FX = (() => {
+  const tex = { plume: createPlumeTexture(), star: muzzleStarTex, ball: frictionFlashTex };
+  return { tex, list: Array.from({ length: 24 }, () => {
+    const mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.ball, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    mesh.visible = false; mesh.renderOrder = 7; scene.add(mesh);
+    return { mesh, on: false, t: 0, life: 1, dir: new THREE.Vector3(), vel: new THREE.Vector3() };
+  }) };
+})();
+const _ig = { p: new THREE.Vector3(), d: new THREE.Vector3(), q: new THREE.Quaternion(), hot: new THREE.Color(0xeaf6ff), cool: new THREE.Color(0xff8a2c) };
+function isBoostFxPart(o) { return BOOST_FX.list.some((s) => s.mesh === o); }
+function takeBoostFx(kind, cone, size, life, alpha) {
+  const s = BOOST_FX.list.find((q) => !q.on) || BOOST_FX.list.reduce((a, b) => (a.t / a.life > b.t / b.life ? a : b));
+  Object.assign(s, { on: true, t: 0, kind, cone, size, life, alpha });
+  s.mesh.position.copy(_ig.p); s.dir.copy(_ig.d); s.vel.set(0, 0, 0);
+  s.mesh.material.map = BOOST_FX.tex[kind]; s.mesh.material.rotation = kind === 'star' ? fxRandom() * Math.PI : 0; s.mesh.material.opacity = 0; s.mesh.visible = false;
+  s.mesh.material.depthTest = kind !== 'ball';      // 火球は地面で直線に切れないように、奥行きを見ない
+  return s;
+}
+function readNozzle(cone) {            // 噴射口の位置 _ig.p と、噴く向き _ig.d（ワールド）
+  cone.updateWorldMatrix(true, false);
+  _ig.p.setFromMatrixPosition(cone.matrixWorld);
+  _ig.d.set(0, 1, 0).applyQuaternion(cone.getWorldQuaternion(_ig.q));
+}
+// 点火の予約。噴射口の位置は機体の姿勢が決まってからでないと1刻み古いので、同じ刻みの最後（updateBoostFx）で出す
+const boostIgnitions = [];
+function queueThrusterIgnition(m, rig, kick, exhaust, back, shares) {
+  if (!worldFxMuted && kick >= IGNITE_MIN) boostIgnitions.push([m, rig, kick, exhaust.clone(), back, shares]);
+}
+// kick: 推力の変化の強さ（0〜1.6）、exhaust: 排気の向き（ワールド）、back: 背中の強さの割合、shares: 小型スラスターごとの割合
+function spawnThrusterIgnition(m, rig, kick, exhaust, back, shares) {
+  if (worldFxMuted || kick < IGNITE_MIN || m.isDestroyed) return;
+  const K = Math.min(1.35, 0.35 + 0.75 * kick), jets = [...rig.backThrusters.map((t) => [t, K * back, true]), ...rig.shoulderThrusters.map((t, i) => [t, K * IGNITE_SIDE * shares[i], false])];
+  let bx = 0, by = 0, bz = 0, n = 0;
+  for (const [t, k, main] of jets) {
+    if (k < 0.16) continue;
+    readNozzle(t.cone);
+    bx += _ig.p.x * k; by += _ig.p.y * k; bz += _ig.p.z * k; n += k;
+    takeBoostFx('plume', t.cone, [IGNITE_PLUME[0] * k, IGNITE_PLUME[1] * k], IGNITE_PLUME_LIFE, 1);
+    takeBoostFx('star', t.cone, [IGNITE_STAR * k, IGNITE_STAR * k * 0.7], IGNITE_STAR_LIFE, 1);
+    if (main) spawnMfxRing(_ig.p.clone().addScaledVector(_ig.d, 0.6), _ig.d, [0.5, 3.4 * k], 0.22, { speed: 9, alpha: 0.75, color: 0xd6ecff });
+    spawnMeltSparks(_ig.p, _ig.d, Math.round((main ? 14 : 5) * k), 0.22, [18, 40], [0.1, 0.26], 0.035, true);
+  }
+  if (!n) return;
+  // その場に残る火球: 機体が飛び出した跡に、炎のかたまりが置き去りになる
+  _ig.p.set(bx / n, by / n, bz / n).addScaledVector(exhaust, 1.4); _ig.d.copy(exhaust);
+  takeBoostFx('ball', null, [IGNITE_BALL[0] * K, IGNITE_BALL[1] * K], IGNITE_BALL_LIFE, 0.8).vel.copy(exhaust).multiplyScalar(7);
+  if (explosionLights.some((e) => !e.active)) startExplosionLight(_ig.p, IGNITE_LIGHT * K);      // 本物の爆発の光は横取りしない
+  // 地面の粉じんを、排気の向きへ扇形に吹き飛ばす（真下へ噴くときは四方へ）
+  const G = getFxGround(m.pos.x, m.pos.y, m.pos.z), h = m.pos.y - G.y, near = THREE.MathUtils.clamp(1 - h / 4, 0, 1), C = FX_GROUND[G.mat], gy = G.y, mat = G.mat;
+  if (near > 0.1) {
+    const hex = getFxDustHex(mat, m.pos.x, G.floor, m.pos.z), flat = Math.hypot(exhaust.x, exhaust.z), a0 = Math.atan2(exhaust.x, exhaust.z), cnt = Math.round(14 * K * near);
+    for (let i = 0; i < cnt; i++) {
+      const a = a0 + (fxRandom() - 0.5) * (flat > 0.5 ? 1.5 : Math.PI * 2), dx = Math.sin(a), dz = Math.cos(a), v = (12 + 16 * fxRandom()) * K, z0 = 0.7 + 0.5 * fxRandom();
+      spawnMovePuff(m.pos.x + dx * 1.3, gy + 0.3, m.pos.z + dz * 1.3, dx * v, 0.8 + 1.6 * fxRandom(), dz * v, z0, z0 + 2.4 + 2 * fxRandom(), 0.5 + 0.35 * fxRandom(), Math.min(0.9, C.puff * 1.1) * near, hex);
+      if (i % 3 === 0 && mat !== 'METAL') spawnMoveChips(m.pos.x + dx * 1.3, gy, m.pos.z + dz * 1.3, 1, C.chip, 9 * K, 3.5, 0.08, 0.3);
+    }
+  }
+}
+// 1刻みごと（05j の updateBladeTrails から）
+function updateBoostFx(dt) {
+  for (const a of boostIgnitions.splice(0)) spawnThrusterIgnition(...a);
+  const e = camera.matrixWorld.elements;
+  for (const s of BOOST_FX.list) {
+    if (!s.on) continue;
+    const u = s.t / s.life, o = s.mesh, M = o.material;
+    s.t += dt;
+    if (u >= 1) { s.on = false; s.cone = null; o.visible = false; continue; }
+    o.visible = true;
+    if (s.cone) { readNozzle(s.cone); o.position.copy(_ig.p); s.dir.copy(_ig.d); }     // 噴射口に付いて動く
+    const face = Math.max(0, s.dir.x * e[8] + s.dir.y * e[9] + s.dir.z * e[10]), thin = 1 - IGNITE_FACING * face * face * Math.min(1, u * 5);     // 出た瞬間だけは薄くしない
+    if (s.kind === 'plume') {        // 一気に伸びて、細くなりながら消える
+      const len = s.size[0] * (0.72 + 0.28 * Math.min(1, u * 4)) * (1 - 0.35 * u), wid = s.size[1] * (1 - 0.75 * u);
+      const px = s.dir.x * e[0] + s.dir.y * e[1] + s.dir.z * e[2], py = s.dir.x * e[4] + s.dir.y * e[5] + s.dir.z * e[6], seen = Math.max(0.3, Math.hypot(px, py));   // カメラへ向かって噴くときは短く見える
+      M.rotation = Math.atan2(py, px); o.scale.set(len * seen, wid, 1);
+      o.position.addScaledVector(s.dir, len * 0.5);
+      M.color.copy(_ig.hot).lerp(_ig.cool, u * u); M.opacity = s.alpha * Math.pow(1 - u, 0.9) * thin;
+    } else if (s.kind === 'star') {
+      o.position.addScaledVector(s.dir, 0.35); o.scale.setScalar(s.size[0] + (s.size[1] - s.size[0]) * u); M.color.copy(_ig.hot); M.opacity = s.alpha * (1 - u * u) * (1 - 0.3 * face);
+    } else {
+      o.position.addScaledVector(s.vel, dt * (1 - u)); o.scale.setScalar(s.size[0] + (s.size[1] - s.size[0]) * (1 - (1 - u) * (1 - u)));
+      M.color.copy(_ig.hot).lerp(_ig.cool, Math.min(1, u * 1.8)); M.opacity = s.alpha * Math.pow(1 - u, 1.7) * thin;
+    }
+  }
+}
+function clearBoostFx() { boostIgnitions.length = 0; for (const s of BOOST_FX.list) { s.on = false; s.cone = null; s.mesh.visible = false; } }
 
 // ============================================================================
 // 15-overlay2d.js
@@ -52645,7 +52769,7 @@ function getViewerFxLength() {
 const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, particles, frictionSparks, frictionClods, vaporTrails, floatingLabels, hitIndicators, obstacles, enemies];
 // 使い回しのエフェクトの部品（出ていないときは自分で隠れる）。隠す対象から外す
 function isViewerFxPart(o) {
-  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) ||
+  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) || isBoostFxPart(o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
     frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);
@@ -52724,6 +52848,7 @@ function startViewerFx() {
   simTime = 0; simTick = 0;
   applyViewerFrameData(V.rest);
   V.rig.wreckFrom = null; V.rig.thrusterKickSeen = 0;
+  resetFrameMotion(V.rig);   // 見えている機体の揺れ・傾きの続きも持ち越さない（噴射口の位置が変わり、点火の火花がずれる）
   V.rig.root.visible = Boolean(e.motion);
   if (V.rig.jetSprays) for (const s of V.rig.jetSprays) { s.points.visible = true; s.n = 0; s.acc = []; s.geo.setDrawRange(0, 0); }
   if (!e.motion) return;
@@ -54395,6 +54520,7 @@ const GAME_PARTS = [
   'js/game/14-simulation.js',
   'js/game/14d-melee-fx.js',
   'js/game/14e-move-fx.js',
+  'js/game/14f-boost-fx.js',
   'js/game/15-overlay2d.js',
   'js/game/15b-net-match.js',
   'js/game/15k-vs-match.js',

@@ -98,7 +98,7 @@ function getViewerFxLength() {
 const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, particles, frictionSparks, frictionClods, vaporTrails, floatingLabels, hitIndicators, obstacles, enemies];
 // 使い回しのエフェクトの部品（出ていないときは自分で隠れる）。隠す対象から外す
 function isViewerFxPart(o) {
-  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) ||
+  return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) || isBoostFxPart(o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
     frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);
@@ -177,6 +177,7 @@ function startViewerFx() {
   simTime = 0; simTick = 0;
   applyViewerFrameData(V.rest);
   V.rig.wreckFrom = null; V.rig.thrusterKickSeen = 0;
+  resetFrameMotion(V.rig);   // 見えている機体の揺れ・傾きの続きも持ち越さない（噴射口の位置が変わり、点火の火花がずれる）
   V.rig.root.visible = Boolean(e.motion);
   if (V.rig.jetSprays) for (const s of V.rig.jetSprays) { s.points.visible = true; s.n = 0; s.acc = []; s.geo.setDrawRange(0, 0); }
   if (!e.motion) return;

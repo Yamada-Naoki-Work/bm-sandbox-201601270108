@@ -3951,7 +3951,7 @@ async function openPage(browser, opts = {}) {
       spawnProjectile(mech.pos.clone().setY(mech.pos.y + 20), new THREE.Vector3(0, 0.3, -1).normalize(), 40, 1, bmHex('red-500'), false);   // 飛んでいる弾も預けて戻す
       __step(2);
       const state = () => JSON.stringify([simTick, simTime, gameModeState.screen, simRng.getState(), MechAudio.isEnabled(), mech.pos, mech.hp, scene.children.length, scene.children.filter((o) => o.visible).length, enemies.map((e) => [e.pos, e.hp]), obstacles.length, projectiles.map((p) => p.pos), vaporTrails.length, getGroundHeightAt(5, 9), scene.background.getHex(), scene.fog.density, camera.position, slashEffectTimer]);
-      const calm = () => { particles.length = 0; syncParticleInstances(); clearGroundFrictionEffects(); };
+      const calm = () => { particles.length = 0; syncParticleInstances(); clearGroundFrictionEffects(); clearBladeTrails(); };
       calm(); const before = state();
       $('drawerFxViewerBtn').click(); __step(2);
       out.open = V.open && V.mode === 'fx' && enemies.length === 0 && getGroundHeightAt(5, 9) === 0;
@@ -7147,6 +7147,25 @@ const L = r.lock;
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
     check('リプレイ: 指の位置は残さない。結果の画面へ戻り、ハイスコアは増えない。やり直した試合は出さない', !r.err && r.btn && !r.ui && r.back && r.menu && r.reset && errors.length === 0, { r, errors });
     check('リプレイ: 対AI戦の結果の画面から再生し、終わると同じ結果の画面へ戻る', !r.err && r.vsOpen && r.vsLast && r.vsOn && r.vsBack, r);
+    await ctx.close();
+  }
+
+  // --- 154. ブーストに点火した瞬間のエフェクト（14f-boost-fx.js）---
+  if (want('154')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; const out = {}; startMode('DUEL', { seed: 9 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true; let calls = [];
+      const o = spawnThrusterIgnition; spawnThrusterIgnition = (m, rig, kick, ex, ...q) => { calls.push([m === mech, +kick.toFixed(2), ex.x, ex.y, ex.z]); o(m, rig, kick, ex, ...q); };
+      const on = () => BOOST_FX.list.filter((s) => s.on || s.mesh.visible).length;
+      const run = (m, cmd) => { for (const [u, z] of [[mech, 40], [e.mech, 0]]) { u.pos.set(60, 0, z); u.vel.set(0, 0, 0); u.yaw = 0; u.dropLocked = u.catapultSkid = false; u.isGrounded = true; u.state = 'IDLE'; u.boostGauge = 100; } __step(70); clearBoostFx(); calls = [];
+        execMechCommand(m, cmd); __step(1); const q = { n: calls.length, at: on(), me: calls[0] && calls[0][0], ex: calls[0] ? calls[0].slice(2).map((v) => +v.toFixed(1)) : null }; const s = BOOST_FX.list.find((x) => x.on && x.kind === 'plume'); q.len = s ? +s.size[0].toFixed(1) : 0;
+        __step(3); q.stuck = s && s.cone ? (readNozzle(s.cone), +s.mesh.position.distanceTo(_ig.p).toFixed(1)) : -1; __step(26); q.left = on(); q.again = calls.length; return q; };
+      out.fwd = run(mech, { type: 'TAP' }); out.side = run(mech, { type: 'FLICK', dx: 80, dy: 0 }); out.up = run(mech, { type: 'FLICK', dx: 0, dy: -80 }); out.rival = run(e.mech, { type: 'TAP' });
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    const all = r.err ? [] : [r.fwd, r.side, r.up, r.rival];
+    check('ブーストの点火: 発火した瞬間に1回だけ出て、進む向きの逆へ噴き、噴流は噴射口に付いて動き、約0.5秒で全部消える。ライバル機でも出る。ページ例外なし', !r.err && all.every((q) => q.n === 1 && q.again === 1 && q.at >= 4 && q.left === 0) && r.fwd.ex[2] > 0.9 && r.side.ex[0] < -0.9 && r.up.ex[1] < -0.5 && r.fwd.len > 7 && r.fwd.stuck > 0 && r.fwd.stuck < 6 && r.fwd.me && !r.rival.me && errors.length === 0, [r, errors]);
     await ctx.close();
   }
 

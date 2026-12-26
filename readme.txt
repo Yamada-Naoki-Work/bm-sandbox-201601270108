@@ -1,3 +1,10 @@
+Ver.1.02.00491.20261226_15-35-06
+- Boost ignition is much bigger and brighter (new file js/game/14f-boost-fx.js). At the moment the thrust changes, every firing nozzle shoots a long white-hot jet with a star flash. A fireball and shock rings are left behind at the start point, sparks fly out, the blast lights up the surroundings, and dust on the ground is blown away along the exhaust.
+- The size follows how much the velocity changed. The rival and the network opponent show the same effect.
+- When the jet points at the camera (forward boost) it thins out within a few frames so that it does not hide the player's mech.
+- Visual only: speed and boost consumption are unchanged.
+- Fixed: the effect viewer kept the sway of the mech from the previous playback, so rewinding did not give exactly the same picture.
+
 Ver.1.02.00490.20261226_15-31-21
 - Fixed the cover entry animation sometimes playing twice when approaching a wall at an angle.
 

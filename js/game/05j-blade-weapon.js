@@ -95,7 +95,7 @@ function noteBladeTrail(B, s, gun, power) {
     if (d.lengthSq() > 1e-4) spawnMeltSparks(p, d.normalize(), BLADE_DRIP_SPARKS, 0.35, [6, 20], [0.12, 0.34], 0.032);
   }
 }
-function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } clearMeleeFx(); clearMoveFx(); }
+function clearBladeTrails() { for (const t of bladeTrails) { t.pts.length = 0; t.owner = null; t.mesh.visible = false; } clearMeleeFx(); clearMoveFx(); clearBoostFx(); }
 function catmull(out, p, x) {
   const x2 = x * x, x3 = x2 * x;
   return out.set(0, 0, 0).addScaledVector(p[0], 0.5 * (-x3 + 2 * x2 - x)).addScaledVector(p[1], 0.5 * (3 * x3 - 5 * x2 + 2)).addScaledVector(p[2], 0.5 * (-3 * x3 + 4 * x2 + x)).addScaledVector(p[3], 0.5 * (x3 - x2));
@@ -103,6 +103,7 @@ function catmull(out, p, x) {
 function updateBladeTrails(dt) {
   updateMeleeFx(dt);   // 三日月・命中・杭の発射（14d-melee-fx.js）
   updateMoveFx(dt);    // 着地の衝撃・風圧（14e-move-fx.js）
+  updateBoostFx(dt);   // ブーストの点火（14f-boost-fx.js）
   const base = bmHex('orange-500'), cr = (base >> 16) / 255, cg = ((base >> 8) & 255) / 255, cb = (base & 255) / 255;
   for (const t of bladeTrails) {
     if (!t.owner) continue;
