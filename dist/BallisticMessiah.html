@@ -2534,9 +2534,11 @@ body.mech-down .reticle-box { visibility: hidden; }
 .boot-notice.shown { transition: opacity 0.3s ease, visibility 0s; }
 .title-screen { transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
 .title-screen.shown { transition: opacity 0.6s ease, visibility 0s; }
-.boot-notice-inner { width: min(360px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-.boot-notice-title { font-size: 20px; font-weight: 900; letter-spacing: 0.3em; padding-left: 0.3em; color: rgb(var(--c-yellow-300)); }   /* アイドルのセリフ（.comms-hud.idol）と同じ色 */
-.boot-notice-body { font-size: 14px; font-weight: 700; line-height: 1.8; color: rgb(var(--c-slate-200)); }
+/* 注意の見た目は、アイドルのセリフウィンドウ（.comms-hud.idol）をそのまま使う。見出し＝話者名、本文＝台詞。ここでは置き場所だけを画面の中央に変える */
+.comms-hud.boot-notice-inner { position: relative; top: auto; bottom: auto; left: auto; transform: none; opacity: 0.8; --comms-rule: var(--comms-ja-chars); }
+.boot-notice-body { max-height: none; }
+.boot-notice.shown .boot-notice-inner { animation: commsGlowIn 0.2s ease-out; }
+.boot-notice.shown .boot-notice-title::after { animation: commsRuleGrow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
 .title-logo {
   /* 企画書のタイトルロゴ（assets/ui/title-logo.webp、1400×303、背景は透明） */
   display: block; width: min(65.8vw, 504px); height: auto; pointer-events: none;
@@ -2847,9 +2849,9 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
   <div class="boot-notice" id="bootNotice" role="dialog" aria-modal="true" aria-labelledby="bootNoticeTitle">
-    <div class="boot-notice-inner">
-      <div class="boot-notice-title" id="bootNoticeTitle" data-i18n="intro.notice_title">CAUTION</div>
-      <div class="boot-notice-body" data-i18n="intro.notice_body">このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。</div>
+    <div class="comms-hud idol boot-notice-inner">
+      <div class="comms-name boot-notice-title" id="bootNoticeTitle" data-i18n="intro.notice_title">CAUTION</div>
+      <div class="comms-text boot-notice-body" data-i18n="intro.notice_body">このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。</div>
     </div>
   </div>
   <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="BALLISTIC MESSIAH">
@@ -3885,7 +3887,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00488.20261226_15-27-55</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00489.20261226_15-29-14</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">

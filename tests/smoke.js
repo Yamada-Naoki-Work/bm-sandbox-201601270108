@@ -2894,7 +2894,7 @@ async function openPage(browser, opts = {}) {
     const fRapid = await page.evaluate(() => introState.stage);
     await page.waitForTimeout(900);
     const f = await st();
-    check('起動画面: 最初は #050505 の地に注意（見出し「CAUTION」はアイドルのセリフと同じ黄色、と本文）、メニューは隠れて触れない', a.stage === 'notice' && a.notice && !a.title && !a.menuOnTop && a.noticeText.includes('CAUTION') && a.noticeText.includes('ILCA社員以外への配布は控えてください') && a.noticeColor === 'rgb(253, 224, 71)' && a.bg === 'rgb(5, 5, 5)', a);
+    check('起動画面: 最初は #050505 の地に注意（見出し「CAUTION」と本文。アイドルのセリフウィンドウと同じ見た目）、メニューは隠れて触れない', a.stage === 'notice' && a.notice && !a.title && !a.menuOnTop && a.noticeText.includes('CAUTION') && a.noticeText.includes('ILCA社員以外への配布は控えてください') && a.noticeColor === 'rgb(253, 224, 71)' && a.bg === 'rgb(5, 5, 5)', a);
     check('起動画面: 注意は3秒出してから消えてタイトルへ（TAP TO START が点滅、下端にインゲームと同じバージョン表記）', b.stage === 'notice' && c.stage === 'title' && c.title && !c.notice && c.tap === 'TAP TO START' && c.ver === c.footer && c.ver.startsWith('Ver.'), { b, c });
     check('起動画面: タイトルは黒一色（#000000）の上にロゴの画像が画面の幅に収まって出る', c.logo.loaded && c.logo.inside && c.bg === 'rgb(0, 0, 0)', c);
     check('起動画面: タイトルをタップするとフェードで消えてメインメニュー（消えきるまでメニューには触れない）', d.stage === 'title-out' && !d.menuOnTop && e.stage === 'done' && !e.backdrop && e.menuOnTop, { d, e });

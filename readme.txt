@@ -1,3 +1,6 @@
+Ver.1.02.00489.20261226_15-29-14
+- Startup notice: now drawn in the same style as the I.D.O.L.'s dialogue window (small heading, thin rule, yellow text and glow).
+
 Ver.1.02.00488.20261226_15-27-55
 - Startup notice: the heading now reads "CAUTION" and uses the same yellow as the I.D.O.L.'s lines.
 
