@@ -118,7 +118,8 @@ function drawReplayWeapons(ctx, u, k, w, h, fade) {
 function formatBattleTime(sec) { const s = Math.floor(sec); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
 function getReplayFocusStats() {
   if (!isReplayInfoOn()) return '';
-  return director.a < 0 ? tx('replay.totals', { time: formatBattleTime(battleTotals.time), kills: String(battleTotals.kills).replace(/\B(?=(\d{3})+$)/g, ',') }) : isDirectorMessiah(director.a) ? tx('replay.totals_ai') : '';
+  const who = getDirectorName(director.a), of = (s) => (who ? `${who}　${s}` : s);      // 名前の札は枠に付くので、だれの戦績かを文字で添える
+  return director.a < 0 ? of(tx('replay.totals', { time: formatBattleTime(battleTotals.time), kills: String(battleTotals.kills).replace(/\B(?=(\d{3})+$)/g, ',') })) : isDirectorMessiah(director.a) ? of(tx('replay.totals_ai')) : '';
 }
 
 // ---------------------------------------------------------------- 累積を数える

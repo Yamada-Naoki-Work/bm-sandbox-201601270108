@@ -17,6 +17,7 @@ const REPLAY_CUT = {
   KILL_LEAD: 1.6, KILL_SWITCH: 0.25, KILL_HOLD: 2.7,                   // 撃破の何秒前から撃った側を映すか／撃たれた側へ替えるのは何秒前か／撃破のあと映す秒（爆発は2秒後）
   UNIT_KILL_HOLD: 1.0, UNIT_KILL_GAP: 6,                               // メサイア以外の撃破: 映す秒と、前の撃破のカットからあける秒
   FOLLOW: 0.07, LOOK: 0.05,                                            // カメラと見る点が機体を追う遅れ（秒）
+  NEAR_HALF: [2.8, 3.9], NEAR_PUSH: 1.4,                               // 接写で収める機体の大きさ（中心から横・縦へ m。武器の張り出しも入れる）と、カットのあいだに寄る距離（m）
   FOV_WIDE: [44, 72], FOV_NEAR: 58, ROLL: 0.2,                         // 画角（度。俯瞰は2機の開きに合わせる）と、接写の傾き（rad）
   LOST: 0.15,                                                          // 俯瞰でどちらかがこの秒数はみ出したら（射出で飛んでくるときなど）、相手の側からの俯瞰へ切り返す
   OCCLUDED: 0.5                                                        // この秒数隠れ続けたら、カットを替える
@@ -113,12 +114,14 @@ function solveDirectorCamera(az, el, u, pos, look) {
     D.fov = THREE.MathUtils.clamp(THREE.MathUtils.radToDeg(gap) + 24, ...REPLAY_CUT.FOV_WIDE);
     look.multiplyScalar(d + 4).add(pos);
   } else {
-    const back = D.kind === 'BACK', d = (back ? 9 : aspect < 1 ? 8.4 : 7.2) - 1.6 * u, foot = getDirectorUnit(D.a).pos.y, a = az + D.side * 0.12 * u;
+    const back = D.kind === 'BACK', tan = Math.tan(THREE.MathUtils.degToRad(REPLAY_CUT.FOV_NEAR / 2)), [hx, hy] = REPLAY_CUT.NEAR_HALF,
+      d = Math.max(hx / (tan * aspect), hy / tan) * (back ? 1.08 : 1) + REPLAY_CUT.NEAR_PUSH * (1 - u),      // 寄りきったときに、機体全体が収まる距離
+      foot = getDirectorUnit(D.a).pos.y, a = az + D.side * 0.12 * u;
     pos.set(A.x + Math.sin(a) * d, foot + (back ? 1.3 : 0.45), A.z + Math.cos(a) * d);
-    look.set(A.x, A.y + (back ? 0.9 : 0.75), A.z);
+    look.set(A.x, A.y + (aspect > 1 ? -0.7 : back ? 0.4 : 0.2), A.z);      // 横画面は、下の操作の帯に足が隠れないように、機体を上へ寄せる
     if (back && B) {      // 相手の方へ寄せて、両方を入れる。横へは、手前の機体が画面から出ない分だけ
       _rdT.copy(B).sub(A);
-      const n = _rdT.length(), side = Math.abs(Math.sin(a - Math.atan2(_rdT.x, _rdT.z))), room = 0.28 * d * Math.tan(THREE.MathUtils.degToRad(REPLAY_CUT.FOV_NEAR / 2)) * aspect;
+      const n = _rdT.length(), side = Math.abs(Math.sin(a - Math.atan2(_rdT.x, _rdT.z))), room = Math.max(0, d * tan * aspect - hx * 0.85);
       if (n > 0.1) look.addScaledVector(_rdT, Math.min(6, n * 0.5, room / Math.max(0.1, side)) / n);
     }
   }
@@ -214,13 +217,14 @@ function syncReplayTags() {
     el.style.transform = `translate(${((_rdL.x + 1) / 2 * w).toFixed(1)}px, ${((1 - _rdL.y) / 2 * h).toFixed(1)}px)`;
     el.classList.toggle('foe', i >= 0);
     const plate = el.firstElementChild;
-    plate.classList.toggle('off', k === 0 && isReplayInfoOn());      // 追っている機体の名前は、左下に出ているときは重ねて出さない
     if (setReplayNamePlate(plate, getDirectorProfile(i)) || !replayTagHalf[k]) replayTagHalf[k] = plate.offsetWidth / 2;
     const x = (_rdL.x + 1) / 2 * w, m = Math.min(replayTagHalf[k] + 6, w / 2);
+    getDirectorCore(i, _rdP); _rdP.y += 2.6; _rdP.project(camera);      // 近い機体では、札を頭の上まで上げる
+    el.style.setProperty('--body', `${Math.max(0, (_rdP.y - _rdL.y) / 2 * h + 20).toFixed(1)}px`);
     el.style.setProperty('--dx', `${(THREE.MathUtils.clamp(x, m, w - m) - x).toFixed(1)}px`);      // 画面の端では、札だけ内側へ寄せる
   });
 }
-// 映している機体の名前（俯瞰では、情報を出しているときだけ。枠にも名前が付くため）。メサイア以外の敵の名前は画面に出さない
+// 接写で映している機体の名前（左下）。俯瞰では、2機とも枠に名前が付くので出さない。メサイア以外の敵の名前は画面に出さない
 function getReplayDirectorLabel() {
-  return director.view && (director.kind !== 'WIDE' || isReplayInfoOn()) ? Object.values(getDirectorProfile(director.a) || {}).join('/') : '';
+  return director.view && director.kind !== 'WIDE' ? Object.values(getDirectorProfile(director.a) || {}).join('/') : '';
 }

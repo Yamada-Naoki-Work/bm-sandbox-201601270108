@@ -2569,12 +2569,15 @@ body.replay.replay-mini .replay-open-btn { display: block; }
 .replay-info[hidden], .replay-info-btn[hidden] { display: none; }
 .replay-info-btn { flex: none; min-height: 36px; margin: -4px 0; padding: 4px 8px; font-size: 11px; white-space: nowrap; }
 body.replay .replay-focus { display: block; }
+/* 名前の色は、俯瞰の枠の札と同じ（自機は空色、相手は橙） */
+.replay-focus .replay-names b { color: rgb(var(--c-sky-400)); }
+.replay-focus.foe .replay-names b { color: rgb(var(--c-orange-400)); }
 /* ドラマチックの俯瞰: 機体の位置の枠と名前（自機は空色、相手は橙） */
 .replay-tag-mark { display: none; position: fixed; z-index: 44; left: 0; top: 0; pointer-events: none; opacity: 0.8; --rt: var(--c-sky-400); }
 .replay-tag-mark.foe { --rt: var(--c-orange-400); }
 body.replay .replay-tag-mark.on { display: block; }
 .replay-tag-mark::before { content: ''; position: absolute; left: -9px; top: -9px; width: 16px; height: 16px; border: 1.5px solid rgb(var(--rt)); transform: rotate(45deg); }
-.replay-tag-mark .replay-plate { --em: 22px; gap: 4px; position: absolute; left: var(--dx, 0px); top: calc(14px - var(--lift, 30px)); transform: translate(-50%, -100%); white-space: nowrap; text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 1px 0 2px rgb(var(--c-slate-950)); }
+.replay-tag-mark .replay-plate { --em: 22px; gap: 4px; position: absolute; left: var(--dx, 0px); top: calc(14px - max(var(--lift, 30px), var(--body, 30px))); transform: translate(-50%, -100%); white-space: nowrap; text-shadow: 0 1px 2px rgb(var(--c-slate-950)), 1px 0 2px rgb(var(--c-slate-950)); }
 .replay-tag-mark .replay-names i { font-size: 9px; }
 .replay-tag-mark .replay-names b { font-size: 11px; font-weight: 900; color: rgb(var(--rt)); }
 body.replay-mini .replay-focus { bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); }

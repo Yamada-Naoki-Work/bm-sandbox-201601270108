@@ -17,7 +17,7 @@ const REPLAY_WIPE = {      // [始まり, 長さ]（秒）。show の中は、�
 };
 const replayCut = { on: false, t: 0, stage: '', drawn: false, fn: null };      // stage: CLOSE → SHOW → OPEN
 const replayCutCanvas = document.getElementById('replayCutCanvas'), ctxReplayCut = replayCutCanvas.getContext('2d');
-const replayCutLogo = document.querySelector('.title-logo');
+const replayCutLogo = document.getElementById('replayCutLogo');      // 日本語の読みの無いロゴ（assets/ui/title-logo-en.webp）
 const isReplayHeld = () => replayCut.on && replayCut.stage !== 'OPEN';
 
 // fn: 画面を覆いきったところで1回だけ呼ぶ（試合を最初に戻す処理）

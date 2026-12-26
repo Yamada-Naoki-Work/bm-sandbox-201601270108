@@ -1,3 +1,7 @@
+Ver.1.02.00507.20261226_17-21-45
+- Replay, Dramatic view: the mech being followed now has the same name tag and emblem as its opponent, and close-ups are pulled back so the whole mech fits.
+- The replay transition logo no longer has the Japanese line.
+
 Ver.1.02.00506.20261226_17-18-53
 - Main menu: removed the 120-Second Mode button. Test Mode is now a smaller button below VS AI and VS (local).
 

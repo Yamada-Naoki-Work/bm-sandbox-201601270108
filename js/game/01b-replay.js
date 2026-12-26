@@ -298,6 +298,7 @@ function syncReplayHud() {
   replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
   setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
+  replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
   replayEl('replayFocusStats').textContent = stats;
 }
 (function wireReplay() {

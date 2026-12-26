@@ -7206,11 +7206,14 @@ const L = r.lock;
       replay.view = 'DRAMA'; replayInfo.mode = 'OFF'; for (let i = 0; i < 400 && !(director.kind === 'WIDE' && director.b >= 0 && replayTagEls[0].classList.contains('on')); i++) __step(1);
       const plate = (el) => [el.querySelectorAll('svg.pilot-emblem').length, el.querySelector('i').textContent, el.querySelector('b').textContent].join('/'), P = enemies[0].profile, want = [`1/AAA/BBB`, `1/${P.pilot}/${P.mech}`];
       const tags = replayTagEls.map((el) => plate(el.firstElementChild)); out.tags = tags.slice().sort().join() === want.slice().sort().join();
-      replayInfo.mode = 'FULL'; __step(1); out.focus = want.includes(plate($('replayFocusName')));
+      replayInfo.mode = 'FULL'; __step(1); out.focus = !$('replayFocusName').firstElementChild && $('replayFocusStats').textContent.startsWith((director.a < 0 ? 'AAA' : P.pilot) + '　') && replayTagEls.every((el) => getComputedStyle(el.firstElementChild).visibility === 'visible');
+      // 接写: 機体全体（中心から横2.4m・上下2.4m）が画面に収まる。左下に名前
+      { const v = new THREE.Vector3(), q = new THREE.Vector3(), keep = [camera.position.clone(), camera.quaternion.clone(), camera.fov]; out.near = []; for (const k of ['LOW', 'BACK']) { cutReplayTo(k, -1, 0, 1); updateReplayDirector(1 / 60, 0.99); applyReplayCameraBeforeRender(); camera.updateMatrixWorld(true); camera.updateProjectionMatrix(); getDirectorCore(-1, q); const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0); out.near.push([[2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]].every(([a, b]) => { v.copy(q).addScaledVector(R, a); v.y += b; v.project(camera); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; })); restoreReplayCameraAfterRender(); } cutReplayTo('LOW', -1, 0, 5); __step(1); out.nearName = plate($('replayFocusName')) === want[0]; director.dur = 0; }
       replay.speed = 4; for (let i = 0; i < 4000 && !replay.ended; i++) __step(1); let held = 0; for (let i = 0; i < 300 && !(replayCut.on && replayCut.stage === 'OPEN'); i++) { __step(1); if (replayCut.on) held++; } out.repeat = held > 40 && !replay.ended && simTick < 60;
       out.idol = said.some((q) => q[0] && q[1] === 'callname.idol'); window.BM_SKIP_REPLAY_CUT = true; for (let i = 0; i < 60; i++) __step(1); $('replayExitBtn').click(); return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
-    check('リプレイ: 名前のそばにエンブレムとメサイア名。相棒の声と字幕は出ない（試合中は出る）', !cutR.err && cutR.tags && cutR.focus && cutR.live && !cutR.idol, cutR);
+    const replayCutLogoOk = await page.evaluate(() => replayCutLogo.naturalWidth === 1400 && /title-logo-en|data:/.test(replayCutLogo.src) && replayCutLogo !== document.querySelector('.title-logo'));
+    check('リプレイ: 名前のそばにエンブレムとメサイア名。相棒の声と字幕は出ない（試合中は出る）', !cutR.err && cutR.tags && cutR.focus && cutR.near.every(Boolean) && cutR.nearName && replayCutLogoOk && cutR.live && !cutR.idol, cutR);
     check('リプレイ: 始まりとリピートに切り替わりを挟む。画面を覆いきってから始め、開くまで進まない', !cutR.err && cutR.close === 'CLOSE,false,false,true' && cutR.covered && !cutR.ran && cutR.stages === 'CLOSE,SHOW,OPEN' && cutR.sec > 1.5 && cutR.sec < 2.2 && cutR.done && cutR.repeat, cutR);
     check('リプレイ: 撃破・再出撃・持ち替え・画面の回転があっても、全部の刻みで記録した試合と同じ', !r.err && r.bad === -1 && r.n > 1500 && r.kills > 0 && r.deaths > 0, r);
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
