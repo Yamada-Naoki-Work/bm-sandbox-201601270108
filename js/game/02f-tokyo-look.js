@@ -49,6 +49,37 @@ const TOKYO_REGION = {
 const TOKYO_MISC = { FLAT: 0, ROOF: 1, AC_TOP: 2, AC_SIDE: 3, DOOR: 4, TANK: 5, AWNING: 6, RAIL: 7, CONTAINER: 8, BARRIER: 9, GRATE: 10, BOARD: 11, STEEL: 12, PLATE: 13, PIPES: 14, LAMP: 15 };   // 13〜15 は工場用（川崎）
 const TOKYO_SIGN_COLORS = [['#8e1f1c', '#f3ead6'], ['#1d3f74', '#f4f0df'], ['#e4d9bd', '#4a2a18'], ['#1f5a3c', '#f4efd9'], ['#d8a21e', '#24180d'], ['#e9ece9', '#1b5a8a'], ['#23262b', '#e8c04a'], ['#e6e1d2', '#a3261f']];
 
+// 自然なむら（写実寄りの見た目のため。2026-12-26 ユーザー「もう少しフォトリアルなイメージを志向している」）:
+// 四角や丸で描いた模様は作り物に見えるので、大きさの違うむらを重ねた雲のような濃淡（上下左右がつながる）を掛ける
+// 戻り値 = 0〜1 の濃淡（S×S）。cells = いちばん大きいむらの数（1 辺あたり）
+function tokyoFbm(S, seed, cells, octaves = 4) {
+  const out = new Float32Array(S * S);
+  let amp = 1, total = 0;
+  for (let o = 0; o < octaves; o++, amp *= 0.5) {
+    const n = cells << o, L = new Float32Array(n * n);
+    for (let i = 0; i < n * n; i++) L[i] = cellHash(i % n, Math.floor(i / n), seed * 7 + o);
+    for (let y = 0; y < S; y++) {
+      const fy = y / S * n, iy = Math.floor(fy), ty = fy - iy, sy = ty * ty * (3 - 2 * ty), r0 = (iy % n) * n, r1 = ((iy + 1) % n) * n;
+      for (let x = 0; x < S; x++) {
+        const fx = x / S * n, ix = Math.floor(fx), tx = fx - ix, sx = tx * tx * (3 - 2 * tx), a = ix % n, b = (ix + 1) % n;
+        out[y * S + x] += amp * ((L[r0 + a] * (1 - sx) + L[r0 + b] * sx) * (1 - sy) + (L[r1 + a] * (1 - sx) + L[r1 + b] * sx) * sy);
+      }
+    }
+    total += amp;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= total;
+  return out;
+}
+// 絵 c（S×S の canvas）に、濃淡を掛け算で重ねる。暗い所が lo 倍・明るい所が 1 倍。warm = 暗い所を少し茶色に寄せる
+function tokyoNoiseLayer(c, S, seed, cells, lo, warm = 0) {
+  if (!c) return;
+  const N = tokyoFbm(S, seed, cells), cv = document.createElement('canvas'), x = cv.getContext('2d');
+  cv.width = cv.height = S;
+  const img = x.createImageData(S, S), D = img.data;
+  for (let i = 0; i < N.length; i++) { const v = lo + (1 - lo) * THREE.MathUtils.smoothstep(N[i], 0.3, 0.7), d = (1 - v) * warm; D[i * 4] = 255 * Math.min(1, v + d * 0.3); D[i * 4 + 1] = 255 * v; D[i * 4 + 2] = 255 * Math.max(0, v - d * 0.5); D[i * 4 + 3] = 255; }
+  x.putImageData(img, 0, 0);
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'multiply'; c.drawImage(cv, 0, 0); c.restore();
+}
 function tokyoCanvas(w, fill, h = w) {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
@@ -147,7 +178,8 @@ function createTokyoAtlasSet(hi) {
     if (r(10) < 0.5) { const gr = col.createLinearGradient(0, Y + 44, 0, Y + P); gr.addColorStop(0, 'rgba(46,38,28,0.4)'); gr.addColorStop(1, 'rgba(46,38,28,0)'); col.fillStyle = gr; col.fillRect(X + r(11) * 44, Y + 44, 5 + r(12) * 14, 20); }   // 雨だれ
     put(X, Y + 62, P, 2, { h: 0.5 }); shade(X, Y + 61, P, 3, -0.18);   // 階の目地
   }
-  // 全体の汚れ
+  // 全体の汚れ（自然なむら: 数階ぶんの大きさと、タイル数枚ぶんの大きさ）
+  tokyoNoiseLayer(col, S, 11, 5, 0.72, 1); tokyoNoiseLayer(col, S, 12, 34, 0.88, 0.6);
   for (let i = 0; i < 260; i++) { col.fillStyle = 'rgba(40,33,24,0.05)'; col.fillRect(tokyoRnd(i, 81) * S, tokyoRnd(i, 82) * 740, 20 + tokyoRnd(i, 83) * 70, 14 + tokyoRnd(i, 84) * 60); }
   // 店先（上の帯は文字の無い看板）
   for (let i = 0; i < 16; i++) {
@@ -255,6 +287,7 @@ function createTokyoRoadSet(hi) {
     g.addColorStop(0, `rgba(${v},0.14)`); g.addColorStop(1, `rgba(${v},0)`); col.fillStyle = g;
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { col.save(); col.translate(ox, oy); col.fillRect(x - rad, y - rad, rad * 2, rad * 2); col.restore(); }
   }
+  tokyoNoiseLayer(col, S, 21, 4, 0.7); tokyoNoiseLayer(col, S, 22, 24, 0.86); tokyoNoiseLayer(hgt, S, 22, 24, 0.82);   // 自然なむら
   // ここから下の模様（補修の跡・ひび・水たまり）は 512px の座標で描く
   for (const c of [col, hgt, orm]) if (c) c.scale(2, 2);
   { const S = 512;
@@ -291,6 +324,7 @@ function createTokyoWalkSet(hi) {
     if (hi) { hgt.fillStyle = dark ? 'rgba(0,0,0,0.2)' : 'rgba(255,255,255,0.2)'; hgt.fillRect(x, y, 1.4, 1.4); }
   }
   for (let i = 0; i < 40; i++) { col.fillStyle = 'rgba(40,36,30,0.10)'; col.fillRect(tokyoRnd(i, 37) * S, tokyoRnd(i, 36) * S, 20 + tokyoRnd(i, 35) * 80, 16 + tokyoRnd(i, 34) * 60); }
+  tokyoNoiseLayer(col, S, 31, 4, 0.76, 0.5); tokyoNoiseLayer(col, S, 32, 28, 0.88);   // 自然なむら
   return { map: hi ? bakeTokyoMap(col, tokyoNormalFromHeight(hgt, 2.2), orm, 'plain', true) : tokyoTexture(col, true) };
 }
 
@@ -328,6 +362,7 @@ function createTokyoSoilSet(hi) {
       }
     });
   }
+  tokyoNoiseLayer(col, S * 2, 41, 4, 0.7, 0.8); tokyoNoiseLayer(col, S * 2, 42, 20, 0.85); tokyoNoiseLayer(hgt, S * 2, 42, 20, 0.8);   // 自然なむら
   return { map: hi ? bakeTokyoMap(col, tokyoNormalFromHeight(hgt, 3.2), orm, 'plain', true) : tokyoTexture(col, true) };
 }
 // 材質の一式に、土の地面（mats.soil）を足す。道路と歩道も頂点の色を受けるようにはしない（白のまま）

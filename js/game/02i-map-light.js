@@ -206,20 +206,19 @@ function createTokyoGrimeTexture() {
     const x = r(i, 201) * S, y = r(i, 202) * S, len = 18 + r(i, 203) * 110, w = 1 + r(i, 204) * (i % 7 === 0 ? 9 : 3.5), a = 0.2 + r(i, 205) * 0.45;
     each(() => { const g = c.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, `rgba(${Math.round(255 * (1 - a))},255,255,1)`); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(x, y, w, len); });
   }
-  for (let i = 0; i < 46; i++) {   // G: しみ（ぼやけた大きな斑）
-    const x = r(i, 211) * S, y = r(i, 212) * S, rad = 14 + r(i, 213) * 46, a = 0.3 + r(i, 214) * 0.55;
-    each(() => { const g = c.createRadialGradient(x, y, rad * 0.15, x, y, rad); g.addColorStop(0, `rgba(255,${Math.round(255 * (1 - a))},255,1)`); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); });
-  }
   for (let i = 0; i < 5200; i++) {   // B: 細かいむら
     const x = r(i, 221) * S, y = r(i, 222) * S, s = 1 + r(i, 223) * 3;
     c.fillStyle = `rgba(255,255,${Math.round(255 * (0.35 + r(i, 224) * 0.5))},1)`; c.fillRect(x, y, s, s);
   }
   c.globalCompositeOperation = 'source-over';
-  return tokyoDataTexture(new Uint8Array(c.getImageData(0, 0, S, S).data), S, S, true, true);
+  // G: しみ。丸い斑ではなく、雲のような形（自然なむら）の濃い所をしみにする
+  const img = c.getImageData(0, 0, S, S), N = tokyoFbm(S, 51, 5);
+  for (let i = 0; i < N.length; i++) img.data[i * 4 + 1] = 255 * (1 - 0.8 * THREE.MathUtils.clamp((N[i] - 0.46) * 4.2, 0, 1));
+  return tokyoDataTexture(new Uint8Array(img.data), S, S, true, true);
 }
 // 色あせ（2026-12-26 ユーザー「全体的にビビットな色調に見える。もっと寂れさせて」）: マップの物の色の鮮やかさを落とし、ほこりっぽい灰色へ寄せる。
 // 絵は読まない（計算だけ）。質感の高・低どちらでも掛かる。機体・敵・エフェクト・空には掛けない（見分けやすさを残す）
-const TOKYO_FADE = { sat: 0.42, tint: [0.95, 0.93, 0.89], dark: 0.9, glow: 0.6 };   // 鮮やかさ（1 = そのまま）・寄せる色・明るさ・光る所（窓明かり・看板）の鮮やかさ
+const TOKYO_FADE = { sat: 0.42, tint: [0.95, 0.93, 0.89], dark: 1.0, glow: 0.6 };   // 鮮やかさ（1 = そのまま）・寄せる色・明るさ・光る所（窓明かり・看板）の鮮やかさ
 const TOKYO_FADE_GLSL = `
 	{
 		float tkLum = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );

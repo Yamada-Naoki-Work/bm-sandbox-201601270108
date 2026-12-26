@@ -1,3 +1,9 @@
+Ver.1.02.00470.20261226_12-44-33
+- First step toward a more photoreal look (City, Tokyo, Kawasaki): organic variation in the map textures.
+  - Cloud-like multi-scale mottling (tileable value noise) is multiplied into the facade atlas, road, sidewalk and soil textures, replacing the look of flat fills with rectangular stains. Road and soil also get it in the relief.
+  - Grime blotches now follow the same cloud-like shapes instead of round blobs.
+  - The 10% darkening of the colour fade was removed to offset the darker textures.
+
 Ver.1.02.00469.20261226_12-22-50
 - Tokyo: roadside trees removed (trunks, branches, leaves and their baked shadows). Shrubs and weeds stay.
 
