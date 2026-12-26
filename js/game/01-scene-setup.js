@@ -125,16 +125,17 @@ if (!renderer) {
 // 3D の描画コストは画面の画素数にほぼ比例する（端末の画素密度 2 だと 1 の約 3 倍）。
 // フレーム時間を見て、重いときは 3D だけ解像度（ピクセル比）を段階的に下げ、余裕が戻れば上げ直す。
 // HUD（overlay2d）は常に端末の画素密度で描くので、文字や線はくっきりしたまま。
-//   ・0.5 秒ごとの平均フレーム時間が RENDER_SCALE_SLOW_MS を超えたら 1 段下げる（下限 RENDER_SCALE_MIN）
+//   ・0.5 秒ごとの平均フレーム時間が RENDER_SCALE_SLOW_MS を超えたら 1 段下げる（下限 getRenderScaleMin）
 //   ・RENDER_SCALE_FAST_MS 未満が RENDER_SCALE_RAISE_SEC 続いたら 1 段上げる。ただし直前に重くなった段には
 //     RENDER_SCALE_CEILING_RESET_SEC の間は戻さない（上げ下げを繰り返して画面がちらつかないように）
 //   見た目だけの調整で、シミュレーションには影響しない（テストではフレーム時間が一定なので常に最高解像度）。
-// 上限は設定「3Dの解像度」で選ぶ（縦横の割合。HIGH 100% / NORMAL 50% / LOW 25%、既定 NORMAL、端末に保存）。
-//   自動で下げるのは HIGH のときだけ（RENDER_SCALE_MIN まで）。NORMAL・LOW は端末の画素密度 2 で上限が下限以下になり、固定になる。
-const RENDER_QUALITY = { HIGH: 1.0, NORMAL: 0.5, LOW: 0.25 };
-const RENDER_QUALITY_KEY = 'bm.renderQuality.v1';
+// 上限は設定「3Dの解像度」で選ぶ（縦横の割合。LOW 40% / NORMAL 60% / HIGH 80% / ULTRA 100%、既定 NORMAL、端末に保存。2026-12-26 ユーザーの指示）。
+//   自動で下げるのは HIGH・ULTRA のときだけで、NORMAL の解像度まで。NORMAL・LOW は固定。
+const RENDER_QUALITY = { LOW: 0.4, NORMAL: 0.6, HIGH: 0.8, ULTRA: 1.0 };
+const RENDER_QUALITY_KEY = 'bm.renderQuality.v2';
 let renderQuality = 'NORMAL';
-try { const q = localStorage.getItem(RENDER_QUALITY_KEY); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
+// v1（00495 まで）の HIGH は 100% だったので、いまの ULTRA に読み替える
+try { const old = localStorage.getItem('bm.renderQuality.v1'), q = localStorage.getItem(RENDER_QUALITY_KEY) || (old === 'HIGH' ? 'ULTRA' : old); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
 // 1秒に描く枚数（設定「なめらかさ」。60 / 30、既定 60、端末に保存）。ゲームの進み（SIM_DT）は変わらず、描く回数だけが変わる
 //   120Hz などの画面でも 60 が上限。予定の時刻（due）に合わせて描くので、画面の更新間隔が揺れても、割り切れなくても、平均はこの枚数になる
 const FRAME_RATE_KEY = 'bm.frameRate.v1';
@@ -146,7 +147,7 @@ function isFrameDue(now) {
   F.due = Math.abs(now - F.due) > step ? now + step : F.due + step;
   return true;
 }
-const RENDER_SCALE_MIN = 1.0;
+function getRenderScaleMin() { return Math.min(renderScale.max, Math.min(window.devicePixelRatio || 1, 2) * RENDER_QUALITY.NORMAL); }
 const RENDER_SCALE_STEP = 0.25;
 const RENDER_SCALE_WINDOW_SEC = 0.5;
 const RENDER_SCALE_SLOW_MS = 21.0;      // これより遅い（約 48fps 未満）と下げる
@@ -166,7 +167,7 @@ function getRenderPixelRatio() {
   return Math.min(renderScale.current, renderScale.max);
 }
 function applyRenderScale(value) {
-  const v = Math.max(Math.min(RENDER_SCALE_MIN, renderScale.max), Math.min(renderScale.max, value));
+  const v = Math.max(getRenderScaleMin(), Math.min(renderScale.max, value));
   if (Math.abs(v - renderScale.current) < 1e-3) return false;
   renderScale.current = v;
   const { w, h } = getViewportSize();

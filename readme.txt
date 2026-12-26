@@ -1,3 +1,7 @@
+Ver.1.02.00498.20261226_16-22-41
+- 3D resolution now has four levels: LOW 40%, NORMAL 60% (default), HIGH 80% and ULTRA 100%.
+- On HIGH and ULTRA, resolution still drops automatically when the game runs slowly, but never below NORMAL.
+
 Ver.1.02.00497.20261226_16-16-25
 - Brighter effects: explosions, muzzle flashes, blade trails and slashes, pile bunker, and shields (hit, recharge, break, front guard).
 - Muzzle flashes and shields now have a soft halo. Heavy guns, shield hits and shield breaks light up the surroundings for a moment (only when a spare light is free, so explosions keep theirs).

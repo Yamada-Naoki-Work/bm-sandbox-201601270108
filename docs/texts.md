@@ -551,9 +551,10 @@
 | drawer.explosion_light_on | 💡 爆発の光: ON | 💡 Explosion light: ON |
 | drawer.explosion_light_off | 💡 爆発の光: OFF | 💡 Explosion light: OFF |
 | drawer.res | 3Dの解像度（HUDは除く） | 3D resolution (HUD excluded) |
-| drawer.res_high | HIGH 100% | HIGH 100% |
-| drawer.res_normal | NORMAL 50% | NORMAL 50% |
-| drawer.res_low | LOW 25% | LOW 25% |
+| drawer.res_low | LOW 40% | LOW 40% |
+| drawer.res_normal | NORMAL 60% | NORMAL 60% |
+| drawer.res_high | HIGH 80% | HIGH 80% |
+| drawer.res_ultra | ULTRA 100% | ULTRA 100% |
 | drawer.fps | なめらかさ（1秒に描く枚数） | Frame rate |
 | drawer.fps_60 | 60 fps | 60 fps |
 | drawer.fps_30 | 30 fps | 30 fps |

@@ -816,14 +816,14 @@ async function openPage(browser, opts = {}) {
       // 土煙: 寿命より前でも薄れきったら消える
       window.__step(150);
       out.dustLeft = blastDustPool.filter((p) => p.active && p.mat.opacity < DUST_PUFF_CULL_OPACITY && p.age / p.maxLife > 0.3).length;
-      setRenderQuality('HIGH');   // 自動で下がるのは HIGH のときだけ
+      setRenderQuality('ULTRA');   // 自動で下がるのは HIGH・ULTRA のときだけ
       // 解像度の自動調整: テスト（一定の 16.7ms）では最高のまま → 重いフレームが続くと下がる → 軽くなると戻る
-      out.scale0 = renderScale.current;
+      out.scale0 = renderScale.current; const draw = renderer.render; renderer.render = () => {};      // 大きさだけを見るので、描画は省く
       window.__step(90, 40);
       out.scaleSlow = renderScale.current;
       out.bufW = renderer.getContext().drawingBufferWidth;
       window.__step(60 * 40, 16.667);
-      out.scaleBack = renderScale.current;
+      out.scaleBack = renderScale.current; renderer.render = draw;
       out.overlayW = overlay2d.width;
       return out;
     });
@@ -6730,20 +6730,20 @@ const L = r.lock;
     await ctx.close();
   }
 
-  // --- 134. 3D の解像度の設定（HIGH 100% / NORMAL 50% / LOW 25%。HUD は変わらない） ---
+  // --- 134. 3D の解像度の設定（LOW 40% / NORMAL 60% / HIGH 80% / ULTRA 100%。HUD は変わらない） ---
   if (want('134')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {
       Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true }); resizeViewport();   // スマホと同じ画素密度
       const gl = renderer.getContext(), dpr = Math.min(devicePixelRatio, 2), { w, h } = getViewportSize(), out = { dpr };
       const st = () => { __step(2); return [gl.drawingBufferWidth / (w * dpr), gl.drawingBufferHeight / (h * dpr), overlay2d.width / (w * dpr), threeCanvas.getBoundingClientRect().width / w].map((v) => v.toFixed(2)).join() + ' ' + [...document.querySelectorAll('#renderQualityBtns [aria-pressed="true"]')].map((b) => b.textContent).join(); };
-      const pick = (q) => { document.querySelector(`#renderQualityBtns [data-quality="${q}"]`).click(); return st() + ' ' + localStorage.getItem('bm.renderQuality.v1'); };
-      startMode('TEST', { seed: 3 }); out.def = st(); out.high = pick('HIGH');
-      __step(90, 40); out.drop = renderScale.current < renderScale.max; out.low = pick('LOW'); __step(90, 40); out.lowSlow = st(); resizeViewport(); out.lowResize = st();
+      const pick = (q) => { document.querySelector(`#renderQualityBtns [data-quality="${q}"]`).click(); return st() + ' ' + localStorage.getItem('bm.renderQuality.v2'); };
+      renderer.render = () => {}; startMode('TEST', { seed: 3 }); out.def = st(); out.ultra = pick('ULTRA'); __step(90, 40); out.drop = [renderScale.current]; __step(600, 40); out.drop.push(renderScale.current); out.high = pick('HIGH');
+      __step(90, 40); out.dropHigh = renderScale.current < renderScale.max; out.low = pick('LOW'); __step(90, 40); out.lowSlow = st(); resizeViewport(); out.lowResize = st();
       out.normal = pick('NORMAL'); __step(90, 40); out.normalSlow = st(); return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
-    check('3Dの解像度: 既定は NORMAL 50%。HIGH 100%・LOW 25% を選べて保存される。HUD と表示の大きさは変わらない', !r.err && r.def === '0.50,0.50,1.00,1.00 NORMAL 50%' && r.high === '1.00,1.00,1.00,1.00 HIGH 100% HIGH' && r.low === '0.25,0.25,1.00,1.00 LOW 25% LOW' && r.normal === '0.50,0.50,1.00,1.00 NORMAL 50% NORMAL', r);
-    check('3Dの解像度: 重いとき自動で下がるのは HIGH だけ。LOW・NORMAL は選んだ値のまま。ページ例外なし', !r.err && r.drop && r.lowSlow === '0.25,0.25,1.00,1.00 LOW 25%' && r.lowResize === r.lowSlow && r.normalSlow === r.def && errors.length === 0, { r, errors });
+    check('3Dの解像度: 既定は NORMAL 60%。LOW 40%・HIGH 80%・ULTRA 100% を選べて保存される。HUD と表示の大きさは変わらない', !r.err && r.def === '0.60,0.60,1.00,1.00 NORMAL 60%' && r.ultra === '1.00,1.00,1.00,1.00 ULTRA 100% ULTRA' && r.high === '0.80,0.80,1.00,1.00 HIGH 80% HIGH' && r.low === '0.40,0.40,1.00,1.00 LOW 40% LOW' && r.normal === '0.60,0.60,1.00,1.00 NORMAL 60% NORMAL', r);
+    check('3Dの解像度: 重いとき自動で下がるのは HIGH・ULTRA だけで、NORMAL まで。LOW・NORMAL は選んだ値のまま。ページ例外なし', !r.err && r.drop[0] < 2 && Math.abs(r.drop[1] - 1.2) < 0.01 && r.dropHigh && r.lowSlow === '0.40,0.40,1.00,1.00 LOW 40%' && r.lowResize === r.lowSlow && r.normalSlow === r.def && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

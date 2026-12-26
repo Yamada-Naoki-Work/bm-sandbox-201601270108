@@ -3791,10 +3791,11 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
           </div>
           <div class="slider-item">
             <div class="slider-head"><span data-i18n="drawer.res">3Dの解像度（HUDは除く）</span></div>
-            <div id="renderQualityBtns" style="display:flex;gap:5px;margin-top:2px;">
-              <button type="button" class="hud-btn secondary" data-quality="HIGH" style="flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_high">HIGH 100%</button>
-              <button type="button" class="hud-btn" data-quality="NORMAL" style="flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_normal">NORMAL 50%</button>
-              <button type="button" class="hud-btn secondary" data-quality="LOW" style="flex:1;padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_low">LOW 25%</button>
+            <div id="renderQualityBtns" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:2px;">
+              <button type="button" class="hud-btn secondary" data-quality="LOW" style="padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_low">LOW 40%</button>
+              <button type="button" class="hud-btn" data-quality="NORMAL" style="padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_normal">NORMAL 60%</button>
+              <button type="button" class="hud-btn secondary" data-quality="HIGH" style="padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_high">HIGH 80%</button>
+              <button type="button" class="hud-btn secondary" data-quality="ULTRA" style="padding-left:2px;padding-right:2px;white-space:nowrap;" data-i18n="drawer.res_ultra">ULTRA 100%</button>
             </div>
           </div>
           <div class="slider-item">
@@ -3929,7 +3930,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00497.20261226_16-16-25</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00498.20261226_16-22-41</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4266,9 +4267,10 @@ const BM_TEXTS = {
     'drawer.post_off': '🧪 光のにじみ: なし',
     'drawer.post_on': '🧪 光のにじみ: あり',
     'drawer.res': '3Dの解像度（HUDは除く）',
-    'drawer.res_high': 'HIGH 100%',
-    'drawer.res_low': 'LOW 25%',
-    'drawer.res_normal': 'NORMAL 50%',
+    'drawer.res_high': 'HIGH 80%',
+    'drawer.res_low': 'LOW 40%',
+    'drawer.res_normal': 'NORMAL 60%',
+    'drawer.res_ultra': 'ULTRA 100%',
     'drawer.reset_all': '↺ 設定をすべて初期値に戻す',
     'drawer.rival_off': '🤖 ライバル機: OFF',
     'drawer.rival_on': '🤖 ライバル機: ON（自機と同じ性能）',
@@ -5346,9 +5348,10 @@ const BM_TEXTS = {
     'drawer.post_off': '🧪 Glow: Off',
     'drawer.post_on': '🧪 Glow: On',
     'drawer.res': '3D resolution (HUD excluded)',
-    'drawer.res_high': 'HIGH 100%',
-    'drawer.res_low': 'LOW 25%',
-    'drawer.res_normal': 'NORMAL 50%',
+    'drawer.res_high': 'HIGH 80%',
+    'drawer.res_low': 'LOW 40%',
+    'drawer.res_normal': 'NORMAL 60%',
+    'drawer.res_ultra': 'ULTRA 100%',
     'drawer.reset_all': '↺ Reset all settings to default',
     'drawer.rival_off': '🤖 Rival: OFF',
     'drawer.rival_on': '🤖 Rival: ON (same performance as yours)',
@@ -6211,7 +6214,7 @@ const BM_TEXT_SECTIONS = [
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -25748,16 +25751,17 @@ if (!renderer) {
 // 3D の描画コストは画面の画素数にほぼ比例する（端末の画素密度 2 だと 1 の約 3 倍）。
 // フレーム時間を見て、重いときは 3D だけ解像度（ピクセル比）を段階的に下げ、余裕が戻れば上げ直す。
 // HUD（overlay2d）は常に端末の画素密度で描くので、文字や線はくっきりしたまま。
-//   ・0.5 秒ごとの平均フレーム時間が RENDER_SCALE_SLOW_MS を超えたら 1 段下げる（下限 RENDER_SCALE_MIN）
+//   ・0.5 秒ごとの平均フレーム時間が RENDER_SCALE_SLOW_MS を超えたら 1 段下げる（下限 getRenderScaleMin）
 //   ・RENDER_SCALE_FAST_MS 未満が RENDER_SCALE_RAISE_SEC 続いたら 1 段上げる。ただし直前に重くなった段には
 //     RENDER_SCALE_CEILING_RESET_SEC の間は戻さない（上げ下げを繰り返して画面がちらつかないように）
 //   見た目だけの調整で、シミュレーションには影響しない（テストではフレーム時間が一定なので常に最高解像度）。
-// 上限は設定「3Dの解像度」で選ぶ（縦横の割合。HIGH 100% / NORMAL 50% / LOW 25%、既定 NORMAL、端末に保存）。
-//   自動で下げるのは HIGH のときだけ（RENDER_SCALE_MIN まで）。NORMAL・LOW は端末の画素密度 2 で上限が下限以下になり、固定になる。
-const RENDER_QUALITY = { HIGH: 1.0, NORMAL: 0.5, LOW: 0.25 };
-const RENDER_QUALITY_KEY = 'bm.renderQuality.v1';
+// 上限は設定「3Dの解像度」で選ぶ（縦横の割合。LOW 40% / NORMAL 60% / HIGH 80% / ULTRA 100%、既定 NORMAL、端末に保存。2026-12-26 ユーザーの指示）。
+//   自動で下げるのは HIGH・ULTRA のときだけで、NORMAL の解像度まで。NORMAL・LOW は固定。
+const RENDER_QUALITY = { LOW: 0.4, NORMAL: 0.6, HIGH: 0.8, ULTRA: 1.0 };
+const RENDER_QUALITY_KEY = 'bm.renderQuality.v2';
 let renderQuality = 'NORMAL';
-try { const q = localStorage.getItem(RENDER_QUALITY_KEY); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
+// v1（00495 まで）の HIGH は 100% だったので、いまの ULTRA に読み替える
+try { const old = localStorage.getItem('bm.renderQuality.v1'), q = localStorage.getItem(RENDER_QUALITY_KEY) || (old === 'HIGH' ? 'ULTRA' : old); if (Object.hasOwn(RENDER_QUALITY, q)) renderQuality = q; } catch (_) {}
 // 1秒に描く枚数（設定「なめらかさ」。60 / 30、既定 60、端末に保存）。ゲームの進み（SIM_DT）は変わらず、描く回数だけが変わる
 //   120Hz などの画面でも 60 が上限。予定の時刻（due）に合わせて描くので、画面の更新間隔が揺れても、割り切れなくても、平均はこの枚数になる
 const FRAME_RATE_KEY = 'bm.frameRate.v1';
@@ -25769,7 +25773,7 @@ function isFrameDue(now) {
   F.due = Math.abs(now - F.due) > step ? now + step : F.due + step;
   return true;
 }
-const RENDER_SCALE_MIN = 1.0;
+function getRenderScaleMin() { return Math.min(renderScale.max, Math.min(window.devicePixelRatio || 1, 2) * RENDER_QUALITY.NORMAL); }
 const RENDER_SCALE_STEP = 0.25;
 const RENDER_SCALE_WINDOW_SEC = 0.5;
 const RENDER_SCALE_SLOW_MS = 21.0;      // これより遅い（約 48fps 未満）と下げる
@@ -25789,7 +25793,7 @@ function getRenderPixelRatio() {
   return Math.min(renderScale.current, renderScale.max);
 }
 function applyRenderScale(value) {
-  const v = Math.max(Math.min(RENDER_SCALE_MIN, renderScale.max), Math.min(renderScale.max, value));
+  const v = Math.max(getRenderScaleMin(), Math.min(renderScale.max, value));
   if (Math.abs(v - renderScale.current) < 1e-3) return false;
   renderScale.current = v;
   const { w, h } = getViewportSize();
