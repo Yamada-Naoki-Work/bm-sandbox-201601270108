@@ -137,6 +137,14 @@ async function openPage(browser, opts = {}) {
     await page.evaluate(() => { BM_LANG = 'en'; applyStaticTexts(); });
     { const v = await page.evaluate(() => { const h = (id) => document.getElementById(id).getBoundingClientRect(); return { no120: !document.getElementById('start120ModeBtn'), small: h('startTestModeBtn').height < h('startVsAiBtn').height * 0.8, below: h('startTestModeBtn').top >= h('menuNetVsBtn').bottom, tap: h('startTestModeBtn').height }; });
       check('メインメニュー: 120秒モードのボタンは無く、テストモードは対AI戦・対人VS の下に小さく出る', v.no120 && v.small && v.below && v.tap >= 34, v); }
+      const w = await page.evaluate(() => {
+        const P = document.getElementById('battleAreaPicker'), vis = () => P.getBoundingClientRect().height > 0, out = { menu: !P.closest('#mainMenuOverlay') && !vis() };
+        document.getElementById('startTestModeBtn').click(); out.test = vis(); document.getElementById('testBattleCancelBtn').click();
+        document.getElementById('startVsAiBtn').click(); out.ai = vis() && P.querySelectorAll('.menu-area-btn').length === 4; const k0 = currentAreaKey; document.getElementById(k0 === 'TEST_ARENA' ? 'menuAreaCityBtn' : 'menuAreaTestBtn').click(); out.change = currentAreaKey !== k0; switchBattleArea(k0); document.getElementById('testBattleCancelBtn').click();
+        const role = BMNet.role; openNetLobby(); out.choose = !vis(); BMNet.role = 'client'; netShowPanel('ready'); netRenderReady(); out.client = !vis(); BMNet.role = 'host'; netRenderReady(); out.host = vis() && Boolean(P.closest('#netOverlay'));
+        openTestBattleOptions('NET'); out.net = Boolean(P.closest('#netOverlay')); cancelTestBattleOptions(); BMNet.role = role; closeNetLobby(); document.getElementById('startVsAiBtn').click(); out.back = vis(); document.getElementById('testBattleCancelBtn').click(); return out;
+      });
+      check('バトルエリアの選択: メインメニューには無く、テストモード・対AI戦は出撃前の画面、対人VS はホストの準備画面に出て、切り替えられる', Object.values(w).every(Boolean), w);
     check('テキスト: en に切り替えられる', (await page.textContent('#startTestModeBtn .mode-btn-title')) === 'Test Mode');
     check('起動: ページ例外なし', errors.length === 0, errors);
     await ctx.close();

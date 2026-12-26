@@ -329,6 +329,7 @@ function netRenderReady() {
   netEl('netLoadoutText').textContent = describeOwnLoadout();
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
+  placeBattleAreaPicker(host);               // バトルエリアもホストが決める（16-app-ui.js）
   netEl('netLenField').hidden = !host;       // 試合の長さはホストが決める（15k-vs-match.js）
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
   netRenderLogToggle();

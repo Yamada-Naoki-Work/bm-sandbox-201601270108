@@ -1,3 +1,6 @@
+Ver.1.02.00511.20261226_17-36-21
+- Battle area and weather are now chosen after picking a mode: at the top of the setup window for Test Mode and VS AI, and on the host's ready screen for VS (local).
+
 Ver.1.02.00510.20261226_17-33-59
 - Added a STUDIO APOPTOSIS screen before the title. Tap to skip it. The studio name is also shown at the bottom of the title screen.
 

@@ -205,7 +205,12 @@ function updateAreaButtonsUI() {
   updateWeatherButtonsUI();
 }
 
-// 市街地の天候の選択（メインメニュー。市街地のときだけ出す）
+// バトルエリアと天候の選択（#battleAreaPicker）を置く。netReady: 対人VS の準備画面（ホストだけ。エリアはホストが決める）、それ以外は出撃前のウィンドウ
+function placeBattleAreaPicker(netReady = false) {
+  const el = document.getElementById('battleAreaPicker'), before = document.getElementById(netReady ? 'netLenField' : 'testBattleTitle');
+  if (netReady) before.before(el); else before.after(el);
+}
+// 市街地の天候の選択（市街地のときだけ出す）
 function updateWeatherButtonsUI() {
   const row = document.getElementById('menuWeatherRow');
   if (!row) return;
@@ -492,10 +497,12 @@ function openTestBattleOptions(mode = 'TEST') {
   testLoadoutEdit = null;
   const ov = document.getElementById('testBattleOverlay');
   ov.dataset.mode = mode;
+  if (mode !== 'NET') placeBattleAreaPicker();      // 対人VS の武装選びのあいだは、準備画面に置いたまま
   document.getElementById('testBattleTitle').textContent = mode === 'NET' ? tx('testopt.title_net') : mode === 'MODE_120' ? tx('testopt.title_120') : mode === 'VS_AI' ? tx('testopt.title_ai') : tx('testopt.title');
   document.getElementById('testBattleStartBtn').textContent = mode === 'NET' ? tx('testopt.decide') : tx('testopt.start');
   renderTestBattleOptions();
-  document.getElementById('testBattleOverlay').classList.add('open');
+  ov.classList.add('open');
+  ov.scrollTop = ov.querySelector('.pilot-setup-card').scrollTop = 0;
 }
 const isLoadoutOpen = () => document.getElementById('testBattleOverlay').classList.contains('open');
 function closeTestBattleOptions() {

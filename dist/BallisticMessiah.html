@@ -432,6 +432,13 @@ html.ios-fullscreen { --ui-top-extra: 0px; }
 #testBattleOverlay:not([data-mode="TEST"]):not([data-mode="VS_AI"]) .rival-side { display: none; }
 #testBattleOverlay:not([data-mode="VS_AI"]) .vs-ai-only { display: none; }
 #testBattleOverlay[data-mode="NET"] { z-index: 76; }
+.test-opt-actions {
+  position: sticky; bottom: calc(-1 * var(--card-pad-b, 16px)); z-index: 2;
+  width: 100%; display: grid; grid-template-columns: 1fr 2fr; gap: 10px;
+  margin-bottom: calc(-1 * var(--card-pad-b, 16px)); padding: 10px 0 var(--card-pad-b, 16px);
+  background: linear-gradient(to bottom, rgba(var(--c-panel-bg-deep), 0), rgb(var(--c-panel-bg-deep)) 10px);
+}
+.test-opt-actions button { width: 100%; margin: 0; }
 .net-loadout-text { margin: 8px 0 4px; font-size: 11px; line-height: 1.7; white-space: pre-line; text-align: center; color: rgb(var(--c-slate-300)); }
 .test-loadout { margin-top: 3px; }
 .test-loadout.unused { opacity: 0.45; }
@@ -822,6 +829,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 }
 .menu-area-section {
   width: 100%;
+  box-sizing: border-box;
   background: rgba(var(--c-slate-900), 0.78);
   border: 1px solid rgba(var(--c-slate-400), 0.28);
   border-radius: 12px;
@@ -844,7 +852,8 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   font-variant-numeric: tabular-nums;
 }
 .menu-area-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
 .menu-area-btn {
@@ -2829,26 +2838,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       <div class="main-menu-card">
         <div class="main-menu-kicker">BALLISTIC MESSIAH</div>
         <div class="main-menu-version" id="menuVersionLabel"></div>
-        <div class="main-menu-subtitle" data-i18n="menu.subtitle">バトルエリアとプレイモードを選択してください</div>
-        <div class="menu-area-section">
-          <div class="menu-area-label">
-            <span>BATTLE AREA</span>
-            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.city.label">戦場市街地 (5x)</span>
-          </div>
-          <div class="menu-area-row">
-            <button type="button" class="menu-area-btn arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
-            <button type="button" class="menu-area-btn active city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
-            <button type="button" class="menu-area-btn city" id="menuAreaTokyoBtn" disabled data-wait-load data-area="TOKYO_CITY" data-i18n="area.tokyo.btn">東京（試作）</button>
-            <button type="button" class="menu-area-btn city" id="menuAreaKawasakiBtn" disabled data-wait-load data-area="KAWASAKI" data-i18n="area.kawasaki.btn">川崎（試作）</button>
-          </div>
-          <!-- 市街地の天候（js/game/02c-arena-voxel-city.js の setCityWeather）。市街地を選んでいるときだけ出す -->
-          <div class="menu-weather-row" id="menuWeatherRow">
-            <span class="menu-weather-label">WEATHER</span>
-            <button type="button" class="menu-weather-btn" data-weather="NIGHT" data-i18n="weather.night">夜の曇天</button>
-            <button type="button" class="menu-weather-btn" data-weather="DUSK" data-i18n="weather.dusk">夕方の曇天</button>
-            <button type="button" class="menu-weather-btn" data-weather="DAY" data-i18n="weather.day">昼の曇天</button>
-          </div>
-        </div>
+        <div class="main-menu-subtitle" data-i18n="menu.subtitle">プレイモードを選択してください</div>
         <!-- ゲーム本体の js を全て読み込むまで表示（js/90-boot.js の finishMenuLoading で消す） -->
         <div class="menu-loading" id="menuLoading" role="status" aria-live="polite">
           <span class="menu-loading-ring" aria-hidden="true"></span>
@@ -3042,6 +3032,26 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
     <div class="pilot-setup-overlay" id="testBattleOverlay" role="dialog" aria-modal="true" aria-labelledby="testBattleTitle">
       <div class="pilot-setup-card">
         <div class="pilot-setup-title" id="testBattleTitle" data-i18n="testopt.title">テストモード</div>
+        <!-- バトルエリアの選択。モードを選んだあとに出す。対人VS では、つながったあとの準備画面（ホストだけ）へこの要素ごと移す（js/game/16-app-ui.js の placeBattleAreaPicker） -->
+        <div class="menu-area-section" id="battleAreaPicker">
+          <div class="menu-area-label">
+            <span>BATTLE AREA</span>
+            <span class="menu-area-current" id="menuAreaCurrentLabel" data-i18n="area.city.label">戦場市街地 (5x)</span>
+          </div>
+          <div class="menu-area-row">
+            <button type="button" class="menu-area-btn arena" id="menuAreaTestBtn" disabled data-wait-load data-area="TEST_ARENA" data-i18n="area.test.btn">標準アリーナ (1x)</button>
+            <button type="button" class="menu-area-btn active city" id="menuAreaCityBtn" disabled data-wait-load data-area="VOXEL_CITY" data-i18n="area.city.btn">戦場市街地 (5x)</button>
+            <button type="button" class="menu-area-btn city" id="menuAreaTokyoBtn" disabled data-wait-load data-area="TOKYO_CITY" data-i18n="area.tokyo.btn">東京（試作）</button>
+            <button type="button" class="menu-area-btn city" id="menuAreaKawasakiBtn" disabled data-wait-load data-area="KAWASAKI" data-i18n="area.kawasaki.btn">川崎（試作）</button>
+          </div>
+          <!-- 市街地の天候（js/game/02c-arena-voxel-city.js の setCityWeather）。市街地を選んでいるときだけ出す -->
+          <div class="menu-weather-row" id="menuWeatherRow">
+            <span class="menu-weather-label">WEATHER</span>
+            <button type="button" class="menu-weather-btn" data-weather="NIGHT" data-i18n="weather.night">夜の曇天</button>
+            <button type="button" class="menu-weather-btn" data-weather="DUSK" data-i18n="weather.dusk">夕方の曇天</button>
+            <button type="button" class="menu-weather-btn" data-weather="DAY" data-i18n="weather.day">昼の曇天</button>
+          </div>
+        </div>
         <div class="pilot-field test-only">
           <div class="pilot-field-head"><span data-i18n="testopt.attack">敵の攻撃</span></div>
           <div class="test-opt-row two">
@@ -3077,8 +3087,11 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
             <div class="test-slots" data-side="rival"></div>
           </div>
         </div>
-        <button type="button" class="pilot-setup-ok" id="testBattleStartBtn" data-i18n="testopt.start">出撃</button>
-        <button type="button" class="menu-area-btn" id="testBattleCancelBtn" data-i18n="testopt.cancel">やめる</button>
+        <!-- 中身が長くても押せるように、ウィンドウの下端に固定 -->
+        <div class="test-opt-actions">
+          <button type="button" class="menu-area-btn" id="testBattleCancelBtn" data-i18n="testopt.cancel">やめる</button>
+          <button type="button" class="pilot-setup-ok" id="testBattleStartBtn" data-i18n="testopt.start">出撃</button>
+        </div>
       </div>
     </div>
 
@@ -3821,7 +3834,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00510.20261226_17-33-59</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00511.20261226_17-36-21</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4438,7 +4451,7 @@ const BM_TEXTS = {
     'menu.netvs.title': '対人VS（ローカル）',
     'menu.pilot_btn': 'アクター登録',
     'menu.share_btn': 'QRコードで遊んでもらう',
-    'menu.subtitle': 'バトルエリアとプレイモードを選択してください',
+    'menu.subtitle': 'プレイモードを選択してください',
     'menu.test.desc': '挙動・武装・カメラを自由に試す',
     'menu.test.title': 'テストモード',
     'menu.vsai.desc': '対人VSと同じルールでAIと1対1',
@@ -4751,7 +4764,7 @@ const BM_TEXTS = {
     'testopt.start': '出撃',
     'testopt.title': 'テストモード',
     'testopt.title_120': '120秒モード：武装を選ぶ',
-    'testopt.title_ai': '対AI戦：長さと武装を選ぶ',
+    'testopt.title_ai': '対AI戦：出撃の設定',
     'testopt.title_net': '対人VS：武装を選ぶ',
     'tips.curved_hud': '<b>曲線HUD:</b> 武器名の下の棒=リロード / 照準の下の弧=ブースト',
     'tips.flick': '<b class="pink">左右フリック:</b> スライド＆直角回避 / <b>スワイプ:</b> 視点移動・ロック解除',
@@ -5527,7 +5540,7 @@ const BM_TEXTS = {
     'menu.netvs.title': 'VS (local)',
     'menu.pilot_btn': 'Actor registration',
     'menu.share_btn': 'Share via QR code',
-    'menu.subtitle': 'Select a battle area and play mode',
+    'menu.subtitle': 'Select a play mode',
     'menu.test.desc': 'Try movement, weapons and camera freely',
     'menu.test.title': 'Test Mode',
     'menu.vsai.desc': 'One on one against the AI, same rules as VS',
@@ -5840,7 +5853,7 @@ const BM_TEXTS = {
     'testopt.start': 'Launch',
     'testopt.title': 'Test mode',
     'testopt.title_120': '120s mode: choose loadout',
-    'testopt.title_ai': 'VS AI: length and loadout',
+    'testopt.title_ai': 'VS AI: battle setup',
     'testopt.title_net': 'Versus: choose loadout',
     'tips.curved_hud': '<b>Curved HUD:</b> bar under a weapon name = reload / arc below the reticle = boost',
     'tips.flick': '<b class="pink">Left/right flick:</b> slide and sidestep / <b>Swipe:</b> move view, release lock',
@@ -22303,6 +22316,7 @@ function netRenderReady() {
   netEl('netLoadoutText').textContent = describeOwnLoadout();
   const host = BMNet.role === 'host';
   netEl('netStartBtn').hidden = !host;
+  placeBattleAreaPicker(host);               // バトルエリアもホストが決める（16-app-ui.js）
   netEl('netLenField').hidden = !host;       // 試合の長さはホストが決める（15k-vs-match.js）
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
   netRenderLogToggle();
@@ -51041,7 +51055,12 @@ function updateAreaButtonsUI() {
   updateWeatherButtonsUI();
 }
 
-// 市街地の天候の選択（メインメニュー。市街地のときだけ出す）
+// バトルエリアと天候の選択（#battleAreaPicker）を置く。netReady: 対人VS の準備画面（ホストだけ。エリアはホストが決める）、それ以外は出撃前のウィンドウ
+function placeBattleAreaPicker(netReady = false) {
+  const el = document.getElementById('battleAreaPicker'), before = document.getElementById(netReady ? 'netLenField' : 'testBattleTitle');
+  if (netReady) before.before(el); else before.after(el);
+}
+// 市街地の天候の選択（市街地のときだけ出す）
 function updateWeatherButtonsUI() {
   const row = document.getElementById('menuWeatherRow');
   if (!row) return;
@@ -51328,10 +51347,12 @@ function openTestBattleOptions(mode = 'TEST') {
   testLoadoutEdit = null;
   const ov = document.getElementById('testBattleOverlay');
   ov.dataset.mode = mode;
+  if (mode !== 'NET') placeBattleAreaPicker();      // 対人VS の武装選びのあいだは、準備画面に置いたまま
   document.getElementById('testBattleTitle').textContent = mode === 'NET' ? tx('testopt.title_net') : mode === 'MODE_120' ? tx('testopt.title_120') : mode === 'VS_AI' ? tx('testopt.title_ai') : tx('testopt.title');
   document.getElementById('testBattleStartBtn').textContent = mode === 'NET' ? tx('testopt.decide') : tx('testopt.start');
   renderTestBattleOptions();
-  document.getElementById('testBattleOverlay').classList.add('open');
+  ov.classList.add('open');
+  ov.scrollTop = ov.querySelector('.pilot-setup-card').scrollTop = 0;
 }
 const isLoadoutOpen = () => document.getElementById('testBattleOverlay').classList.contains('open');
 function closeTestBattleOptions() {

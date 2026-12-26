@@ -67,7 +67,7 @@
 
 | キー | ja | en |
 |---|---|---|
-| menu.subtitle | バトルエリアとプレイモードを選択してください | Select a battle area and play mode |
+| menu.subtitle | プレイモードを選択してください | Select a play mode |
 | menu.loading | NOW LOADING… | NOW LOADING… |
 | menu.load_failed | 通信が不安定です。タップで読み込み直す | Connection is unstable. Tap to reload |
 | menu.more | 共有・その他 | Share & more |
@@ -618,7 +618,7 @@
 | drawer.tab_dev | 開発 | Dev |
 | testopt.title | テストモード | Test mode |
 | testopt.title_120 | 120秒モード：武装を選ぶ | 120s mode: choose loadout |
-| testopt.title_ai | 対AI戦：長さと武装を選ぶ | VS AI: length and loadout |
+| testopt.title_ai | 対AI戦：出撃の設定 | VS AI: battle setup |
 | testopt.title_net | 対人VS：武装を選ぶ | Versus: choose loadout |
 | testopt.attack | 敵の攻撃 | Enemy attacks |
 | testopt.attack_on | あり | On |
