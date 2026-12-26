@@ -4126,6 +4126,7 @@ async function openPage(browser, opts = {}) {
       triggerTapAction = () => seen.push('TAP'); triggerFlickAction = () => seen.push('FLICK'); handleLongPressDestination = () => { seen.push('HOLD'); return null; };
       commitSwipeMode = (now) => { if (input.mode !== 'SWIPE') seen.push('SWIPE'); keep[3](now); };
       startMode('TEST'); __step(30);
+      enemyAttackEnabled = false;      // 撃破されると、指はカメラを回すだけになる（147）
       const cases = [];
       for (const ms of [40, 90, 208, 240, 330, 480]) for (const d of [0, 6, 13, 17, 60, 150]) for (const o of [{}, { pause: 64 }, { bow: 25 }]) cases.push([ms, d, 20, o]);
       const slowP = { ...FINGER_DEFAULTS, flickMaxMs: 340, flickMinSpeed: 0.18, flickStraight: 0.68, stopMs: 90, flickPauseMs: 125, holdMs: 380, tapMaxDist: 12, flickMinDist: 14 };
@@ -4140,6 +4141,7 @@ async function openPage(browser, opts = {}) {
           draw(...c); cv.removeEventListener('pointermove', mv, true);
           const live = seen[seen.length - 1] || 'NONE', mine = classifyGesture({ pts, end }, P || FINGER_DEFAULTS).type;
           out.kinds[live] = (out.kinds[live] || 0) + 1;
+          if (mech.isDestroyed) out.dead = (out.dead || 0) + 1;
           if (live !== mine) diff.push([P ? 'slow' : 'std', JSON.stringify(c), live, mine]);
         }
       }
