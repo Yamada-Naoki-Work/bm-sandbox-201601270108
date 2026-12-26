@@ -4673,7 +4673,7 @@ const L = r.lock;
       o.cleared = tokyoBake.tex === null && tokyoBake.uniforms.tkBake.value === tokyoBake.neutral && tokyoBakedShadowAt(0, 0, 0) === 0;
       return o;
     });
-    check('東京: 建物の影は焼き込み。高層ビルの陰は日かげ・光の側と屋上は日なた、大通りは日なたと日かげが混じる。マップの物は毎フレームの影を落とさない（車・並木も焼き込み）', bake.light && bake.behind > 0.8 && bake.front < 0.05 && bake.roof < 0.05 && bake.road[0] < 0.05 && bake.road[1] > 0.8 && bake.road[2] > 0.3 && bake.cast === 0 && bake.extra > 50, bake);
+    check('東京: 建物の影は焼き込み。高層ビルの陰は日かげ・光の側と屋上は日なた、大通りは日なたと日かげが混じる。マップの物は毎フレームの影を落とさない（車も焼き込み）', bake.light && bake.behind > 0.8 && bake.front < 0.05 && bake.roof < 0.05 && bake.road[0] < 0.05 && bake.road[1] > 0.8 && bake.road[2] > 0.3 && bake.cast === 0 && bake.extra >= 40 /* 車・バンの影の箱（並木は 00469 で無くした） */, bake);
     check('東京: ステージの材質と機体の材質が焼き込みの影を受ける。ほかのエリアへ移ると影の絵は外れる', bake.patched > 200 && bake.plain === 0 && bake.unit > 0 && bake.tex >= 1024 && bake.cleared, bake);
     check('東京: 隅の暗がりは壁ぎわが濃く大通りの真ん中が薄い。窓の奥の部屋（4種類の絵）が外壁の全部に入り、昼は明るく夜は暗い。シェーダーは全部動く', bake.ao[0] > 0.3 && bake.ao[1] < 0.1 && bake.rooms[0] > 150 && bake.rooms[0] === bake.rooms[1] && bake.shaderOk && bake.roomTypes && bake.strips === 0 && bake.roomLight[0] > 0.2 && bake.roomLight[1] < 0.1, bake);
     check('東京: 毎フレームの影の範囲は機体のまわり 50m。ほかのエリアへ移ると 95m に戻る', bake.range[0] === 50 && bake.range[1] === -50 && bake.rangeBack === 95, bake);

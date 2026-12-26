@@ -199,7 +199,7 @@ function addTokyoOccluder(parts, mats) {
 
 // ---------------------------------------------------------------- 敷地とビル
 // ---------------------------------------------------------------- 遠くほど粗く描く（見た目だけ。当たり判定には関係しない）
-const TOKYO_LOD = { detail: 70, grass: 90, shrub: 160, building: 130, rubble: 150, tree: 110, pole: 170, wire: 150, chunk: 123 };   // 切り替える距離（m。カメラから、その物・区画の中心まで）と、区画の大きさ
+const TOKYO_LOD = { detail: 70, grass: 90, shrub: 160, building: 130, rubble: 150, pole: 170, wire: 150, chunk: 123 };   // 切り替える距離（m。カメラから、その物・区画の中心まで）と、区画の大きさ
 // 近く用と遠く用の網を、距離で切り替わる 1 つにまとめる（three.js の LOD）。far = null なら、遠くでは描かない
 // detail = いちばん近く用（detailDist より近いときだけ。無ければ 2 段）
 function addTokyoLod(near, far, dist, detail = null, detailDist = 0) {
@@ -836,39 +836,21 @@ function buildTokyoVehiclesAndProps(mats) {
     const [cw, cl, ch] = TOKYO_VEHICLE_SIZE[kind];   // 焼き込む影の箱は、向きを 90° 単位にそろえた車体（高さは屋根より少し低く）
     addAreaProps(kind, list.map(([x, z, r], i) => ({ x, y: 0, z, yaw: (r ? Math.PI / 2 : 0) + (tokyoRnd(i, 30) - 0.5) * 0.7, r: 1.5, bake: r ? [cl, ch * 0.85, cw] : [cw, ch * 0.85, cl] })), M, mats.paintInst, TOKYO_CAR_COLORS);
   }
-  // 街灯（高さ 9m。車道の側へ腕を出す）と、葉の落ちた並木
-  const lamp = new TokyoMesher(), lamps = [], tree = new TokyoMesher(), treeFar = new TokyoMesher(), treeMat = mats.C.clone();
-  const leaf = new TokyoMesher(), leafFar = new TokyoMesher(), shrub = new TokyoMesher(), LEAF = [0x43582f, 0x4d5f31, 0x3a4f29, 0x6a6c34];   // 自然物（葉・低木。見た目だけ）
+  // 街灯（高さ 9m。車道の側へ腕を出す）。並木は置かない（2026-12-26 ユーザー「木は消そう」）
+  const lamp = new TokyoMesher(), lamps = [];
+  const shrub = new TokyoMesher(), LEAF = [0x43582f, 0x4d5f31, 0x3a4f29, 0x6a6c34];   // 自然物（低木。見た目だけ）
   lamp.cyl(0, 0.5, 0, 0.16, 1.0, 5, 0x4c5256, 'y', 1); lamp.cyl(0, 4.9, 0, 0.09, 7.8, 5, 0x5a6064, 'y', false); lamp.boxC(1.15, 8.86, 0, 2.5, 0.1, 0.1, 0x5a6064, [0, 0, 0.07], null, null, TK_ENDX); lamp.boxC(2.45, 8.88, 0, 0.9, 0.14, 0.34, 0x2a2d30); lamp.boxC(2.45, 8.8, 0, 0.7, 0.03, 0.24, 0xf2ead0, null, null, null, 63 - TK_NY);
   const major = TOKYO_ROADS_EW.filter(([, k]) => k !== 'LOCAL');
   const blocked = (x, z) => TOKYO_RUBBLE.some((R) => Math.hypot(x - R[0], z - R[1]) < R[2]) || TOKYO_CONTAINERS.some((C) => Math.hypot(x - C[0], z - C[1]) < 4.5) || (z > -21 && z < -3) || major.some(([c, k]) => Math.abs(z - c) < TOKYO_ROAD_TYPES[k].half + 7);
   for (let i = 0; i < 32; i++) for (const s of [-1, 1]) {
     const x = s * 10.4, z = -236 + i * 15;
     if (blocked(x, z) || Math.hypot(x, z) > 240) continue;
-    // 植樹帯の低木（街灯・並木のあいだ。伸び放題のかたまり）
+    // 植樹帯の低木（街灯のあいだ。伸び放題のかたまり）
     if (tokyoRnd(i * 2 + (s > 0 ? 1 : 0), 97) < 0.5 && !blocked(x, z + 7.5) && Math.hypot(x, z + 7.5) < 240) for (let c = 0; c < 3; c++) {
       const q = i * 8 + c + (s > 0 ? 4 : 0), r = 0.45 + tokyoRnd(q, 98) * 0.45;
       shrub.sphere(x + (tokyoRnd(q, 99) - 0.5) * 0.5, TOKYO_WALK_Y + r * 0.55, z + 5.6 + c * 1.5 + (tokyoRnd(q, 89) - 0.5) * 0.6, r, 6, 4, LEAF[(q + i) % 4]);
     }
     if (i % 2) lamps.push({ x, y: TOKYO_WALK_Y, z, yaw: s > 0 ? Math.PI : 0, r: 0.4 });
-    else {
-      const grow = (px, py, pz, l, r, ax, az, d, id, T = tree) => {
-        const v = new THREE.Vector3(Math.sin(ax), Math.cos(ax) * Math.cos(az), Math.sin(az)).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v), e = new THREE.Euler().setFromQuaternion(q);
-        if (T === tree || d >= 2) T.boxC(px + v.x * l / 2, py + v.y * l / 2, pz + v.z * l / 2, r, l, r, 0x4a4139, [e.x, e.y, e.z], null, null, TK_SIDE);
-        if (d) for (let c = 0; c < (d === 1 ? 2 : 3); c++) { const t = 0.8 + tokyoRnd(id * 3 + c, 31) * 0.2; grow(px + v.x * l * t, py + v.y * l * t, pz + v.z * l * t, l * 0.68, r * 0.55, ax + (tokyoRnd(id * 3 + c, 32) - 0.5) * 1.6, az + (tokyoRnd(id * 3 + c, 33) - 0.5) * 1.6, d - 1, id * 3 + c + 1, T); }
-      };
-      grow(x, TOKYO_WALK_Y, z, 3.0, 0.3, 0, 0, 3, i * 4 + s + 2);
-      tokyoBakeExtra.push({ x, z, halfW: 0.3, halfD: 0.3, baseY: TOKYO_WALK_Y, topY: TOKYO_WALK_Y + 4.5, bakeOnly: true });   // 並木の影は幹だけ焼き込む
-      grow(x, TOKYO_WALK_Y, z, 3.0, 0.3, 0, 0, 3, i * 4 + s + 2, treeFar);   // 遠く用: 幹と太い枝だけ
-      // 半分ほどの木には葉が残っている（葉のかたまり 4〜5 個。遠く用は 1 個）。葉の影も焼き込む
-      const tid = i * 4 + s + 300;
-      if (tokyoRnd(tid, 90) < 0.55) {
-        const n = 4 + Math.floor(tokyoRnd(tid, 91) * 2), hex = LEAF[Math.floor(tokyoRnd(tid, 92) * 4)];
-        for (let c = 0; c < n; c++) leaf.sphere(x + (tokyoRnd(tid + c, 93) - 0.5) * 3.2, TOKYO_WALK_Y + 4.6 + tokyoRnd(tid + c, 94) * 2.4, z + (tokyoRnd(tid + c, 95) - 0.5) * 3.2, 1.1 + tokyoRnd(tid + c, 96) * 0.9, 6, 4, c % 3 ? hex : LEAF[(c + i) % 4]);
-        leafFar.sphere(x, TOKYO_WALK_Y + 5.8, z, 2.5, 5, 3, hex);
-        tokyoBakeExtra.push({ x, z, halfW: 2, halfD: 2, baseY: TOKYO_WALK_Y + 3.6, topY: TOKYO_WALK_Y + 7.6, bakeOnly: true });
-      }
-    }
   }
   addAreaProps('lamp', lamps, lamp, mats.paint.clone(), null);
   // 街灯の光（路面の円。夕方・夜だけ。倒した街灯の分も残る）
@@ -876,11 +858,8 @@ function buildTokyoVehiclesAndProps(mats) {
     for (const p of lamps) { const x = p.x + (p.yaw ? -2.4 : 2.4); for (const [y, s] of [[TOKYO_WALK_Y + 0.03, 4], [0.035, 8]]) G.quad([[x - s, y, p.z + s], [x + s, y, p.z + s], [x + s, y, p.z - s], [x - s, y, p.z - s]], [0, 1, 0], [[0, 0], [1, 0], [1, 1], [0, 1]]); }
     const g = G.mesh(mats.glow, false); g.receiveShadow = false; g.renderOrder = 2; g.visible = getCityWeather().windowLight > 0.01; tokyoLook.glowMeshes.push(g); }
   buildTokyoStreetFurniture(mats);
-  // 並木は 40m の区画ごとの網にして、遠くでは細い枝を省く
-  addTokyoLodChunks(tree.mesh(treeMat, false), treeFar.mesh(treeMat, false), TOKYO_LOD.tree, 40);
-  // 自然物: 葉・低木・雑草（見た目だけ・当たりなし。汚しは掛けない）
+  // 自然物: 低木・雑草（見た目だけ・当たりなし。汚しは掛けない）
   const natMat = mats.C.clone(); natMat.userData.noGrime = true;
-  addTokyoLodChunks(leaf.mesh(natMat, false), leafFar.mesh(natMat, false), TOKYO_LOD.tree, 40);
   addTokyoLodChunks(shrub.mesh(natMat, false), null, TOKYO_LOD.shrub);
   buildTokyoWeeds(natMat, blocked);
 }

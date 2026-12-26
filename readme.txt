@@ -1,3 +1,6 @@
+Ver.1.02.00469.20261226_12-22-50
+- Tokyo: roadside trees removed (trunks, branches, leaves and their baked shadows). Shrubs and weeds stay.
+
 Ver.1.02.00468.20261226_12-17-29
 - Muted, faded colours on the maps (City, Tokyo, Kawasaki):
   - All map materials (walls, signs, shopfronts, roads, plants, cars, lamps) are desaturated to 42% and pulled toward a dusty grey, 10% darker. Glowing parts (lit windows, signs at night), window interiors and reflections are desaturated to 60%.
