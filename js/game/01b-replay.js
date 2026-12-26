@@ -157,6 +157,7 @@ function updateReplayRepeat(frameDt) {
 // このフレームで進める時間の倍率。最後まで来たら止める
 function getReplayRate() {
   if (!replay.on) return 1;
+  if (titleReplay.phase === 'SEEK') return 0;      // 早送りは 01f-title-replay.js が進める
   if (!replay.ended && simTick >= replay.rec.end) replay.ended = true;
   return replay.paused || replay.ended || isReplayHeld() ? 0 : replay.speed;
 }
@@ -166,6 +167,7 @@ function canStartReplay() {
   return Boolean(replay.last) && !replay.on && !netMatch.active && !modelViewer.open && !hudEditor.open && gameModeState.screen !== 'PLAYING';
 }
 function startReplay() {
+  stopTitleReplay();                       // メニューの背景で流していたら片づける
   if (!canStartReplay()) return false;
   const R = replay.last;
   if (R.sig !== getReplayParamSig()) { showActionFeedback(tx('replay.changed'), bmCss('amber-400'), 4); return false; }

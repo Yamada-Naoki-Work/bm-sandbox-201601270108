@@ -99,7 +99,7 @@ function stopVoice() {
 function playVoice(key, delay = 0) {
   stopVoice();
   const clip = VOICE_CLIPS[key], ac = MechAudio.getContext();
-  if (!clip || !ac || !voice.enabled || !voice.buffer || document.hidden) return;
+  if (!clip || !ac || titleReplay.on || !voice.enabled || !voice.buffer || document.hidden) return;
   const src = ac.createBufferSource(), gain = ac.createGain();
   src.buffer = voice.buffer; gain.gain.value = VOICE_GAIN;
   src.connect(gain); gain.connect(getSoundOut(ac));

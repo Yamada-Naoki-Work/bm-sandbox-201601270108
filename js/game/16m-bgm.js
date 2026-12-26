@@ -68,7 +68,7 @@ function updateBgm() {
   if (bgm.out && bgm.key !== key) stopBgm(ac);
   if (!bgm.enabled) { stopBgm(ac); return; }
   if (bgm.key !== key || (bgm.failed && !bgm.loading && performance.now() > bgm.retryAt)) loadBgm(key, ac);   // メニューにいるうちに読み始める
-  const live = gameModeState.screen === 'PLAYING' && !modelViewer.open && !hudEditor.open && !document.hidden;
+  const live = gameModeState.screen === 'PLAYING' && !titleReplay.on && !modelViewer.open && !hudEditor.open && !document.hidden;
   if (!live) { if (!document.hidden) stopBgm(ac); return; }       // 画面を離れているあいだは止まるだけで、続きから
   if (!bgm.buffer) return;
   if (!bgm.out) {

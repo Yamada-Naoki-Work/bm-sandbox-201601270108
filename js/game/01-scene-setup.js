@@ -140,9 +140,11 @@ try { const old = localStorage.getItem('bm.renderQuality.v1'), q = localStorage.
 //   120Hz などの画面でも 60 が上限。予定の時刻（due）に合わせて描くので、画面の更新間隔が揺れても、割り切れなくても、平均はこの枚数になる
 const FRAME_RATE_KEY = 'bm.frameRate.v1';
 const frameRate = { fps: 60, due: 0 };
+let lowPowerView = false;      // メインメニューの背景に試合を流しているあいだ（01f-title-replay.js）: 設定によらず 30fps・解像度 LOW
+const getFrameRateCap = () => (lowPowerView ? 30 : frameRate.fps);
 try { if (localStorage.getItem(FRAME_RATE_KEY) === '30') frameRate.fps = 30; } catch (_) {}
 function isFrameDue(now) {
-  const step = 1000 / frameRate.fps, F = frameRate;
+  const step = 1000 / getFrameRateCap(), F = frameRate;
   if (now < F.due - step * 0.35 && F.due - now < step * 2) return false;
   F.due = Math.abs(now - F.due) > step ? now + step : F.due + step;
   return true;
@@ -161,7 +163,7 @@ const renderScale = {
   fastSec: 0, sinceDropSec: 0, cooldownSec: 0
 };
 function getDeviceRenderScaleMax() {
-  return Math.min(window.devicePixelRatio || 1, 2) * RENDER_QUALITY[renderQuality];
+  return Math.min(window.devicePixelRatio || 1, 2) * RENDER_QUALITY[lowPowerView ? 'LOW' : renderQuality];
 }
 function getRenderPixelRatio() {
   return Math.min(renderScale.current, renderScale.max);
@@ -204,7 +206,7 @@ function trackRenderScale(frameMs) {
   const windowSec = renderScale.windowMs / 1000;
   renderScale.windowMs = 0;
   renderScale.windowFrames = 0;
-  const base = 1000 / frameRate.fps - 1000 / 60;      // 30fps にしているときは、その間隔を基準に重さを見る
+  const base = 1000 / getFrameRateCap() - 1000 / 60;      // 30fps にしているときは、その間隔を基準に重さを見る
   if (avg > RENDER_SCALE_SLOW_MS + base) {
     renderScale.fastSec = 0;
     const prev = renderScale.current;

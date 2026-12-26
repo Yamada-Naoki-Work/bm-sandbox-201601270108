@@ -1,3 +1,7 @@
+Ver.1.02.00504.20261226_17-02-02
+- The main menu now shows dramatic shots from your last battle in the background, very dark. It starts a few seconds after you return to the menu.
+- Touch the screen and the shot freezes while you use the menu; it starts moving again after a while.
+
 Ver.1.02.00503.20261226_17-00-24
 - New reticle: the corner brackets and tick ring from the launch animation now stay on screen as the reticle, drawn with much thinner lines.
 - Brackets show the lock (they close in while capturing, then frame the target in red). Ticks light up as a lock is captured, then show each weapon's aim on its own side.

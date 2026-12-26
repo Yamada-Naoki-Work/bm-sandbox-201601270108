@@ -39,6 +39,18 @@ function snapFrameDtToSteps(dt) {
   return k >= 1 && k <= 4 && Math.abs(dt - k * half) < FRAME_SNAP_TOLERANCE ? k * half : dt;
 }
 
+// 固定ステップを1つ進める
+function runSimStep() {
+  if (benchmark.on) stepBenchmark(SIM_DT);   // ベンチマーク: 自機を AI が操縦する（16r-benchmark.js）
+  replayBeforeStep();
+  try { updateSimulation(SIM_DT, simTime); } finally { replayAfterStep(); }
+  if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+  noteBattleStep(SIM_DT);                   // 累積の戦闘時間（01d-replay-info.js）
+  if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
+  simTime += SIM_DT;
+  simTick++;
+}
+
 function stepFrame(now) {
   trackRenderScale(now - lastFrameTime);
   const frameDt = Math.min(MAX_FRAME_GAP_SEC, Math.max(0, (now - lastFrameTime) / 1000));
@@ -47,6 +59,7 @@ function stepFrame(now) {
   perfReadout.frames++;        // fps表示（02i）: 実際に描いた枚数
 
   try {
+    updateTitleReplay(frameDt);      // メインメニューの背景に、直前の試合を流す（01f-title-replay.js）
     updateBgm();                 // マップの曲（16m-bgm.js）
     updateVoice();               // 通話の声（16n-voice.js）
     updateSoundscape(frameDt);   // 鳴り続ける音と環境音（16k-mech-sounds.js）
@@ -60,15 +73,8 @@ function stepFrame(now) {
     let steps = 0;
     const maxSteps = netMatch.active ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく
     while (simAccumulator >= SIM_DT && steps < maxSteps && !(replay.on && simTick >= replay.rec.end)) {
-      if (benchmark.on) stepBenchmark(SIM_DT);   // ベンチマーク: 自機を AI が操縦する（16r-benchmark.js）
-      replayBeforeStep();
-      try { updateSimulation(SIM_DT, simTime); } finally { replayAfterStep(); }
-      if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
-      noteBattleStep(SIM_DT);                   // 累積の戦闘時間（01d-replay-info.js）
-      if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
+      runSimStep();
       simAccumulator -= SIM_DT;
-      simTime += SIM_DT;
-      simTick++;
       steps++;
     }
     if (steps === maxSteps && simAccumulator >= SIM_DT) simAccumulator = 0;
@@ -85,12 +91,12 @@ function stepFrame(now) {
     if (benchmark.on) updateBenchDirector(viewDt, frameDt); else updateReplayDirector(viewDt, frameDt);   // 視点「ドラマチック」（01c-replay-director.js）
     applyReplayCameraBeforeRender();         // リプレイの視点（01b-replay.js）
     applyBenchCameraBeforeRender();          // ベンチマークの視点「ドラマチック」（16r-benchmark.js）
-    if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
+    if (!communityMap.open && !isTitleReplayBlank()) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     noteRenderedCamera();
     if (benchmark.on) benchmarkFrame(now);   // ベンチマークの fps の記録（16r-benchmark.js）
     markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
     updateCommsGlow(frameDt);      // 通話の文字の光彩を後ろの明るさに合わせる（16p-comms-glow.js）
-    drawOverlay2D();
+    if (!titleReplay.on) drawOverlay2D();
     restoreBenchCameraAfterRender();
     restoreReplayCameraAfterRender();
     restoreSwapFocusAfterRender();
@@ -99,7 +105,7 @@ function stepFrame(now) {
     restoreCameraAfterJump();
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
     syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, getHudHand('badge', lastHandedSide));
-    syncReplayHud();
+    if (!titleReplay.on) syncReplayHud();
     updateMeleeCue();   // 近接攻撃の合図（15f）
   } catch (err) {
     showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'), 8);

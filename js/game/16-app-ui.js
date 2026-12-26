@@ -238,6 +238,7 @@ updateAreaButtonsUI();
 const BATTLE_START_CATAPULT_AREAS = ['VOXEL_CITY', 'TOKYO_CITY', 'KAWASAKI'];
 
 function startMode(modeKey, opts = {}) {
+  if (titleReplay.on && !titleReplay.building) stopTitleReplay();   // メニューの背景（01f-title-replay.js）
   if (!opts.testLoadout) leaveTestLoadout();
   endVsMatch();         // 対戦のスコアと時間（15k-vs-match.js）。対戦なら、このあと beginVsMatch で始まる
   leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
@@ -245,7 +246,7 @@ function startMode(modeKey, opts = {}) {
   setMatchSeed(opts.seed ?? makeMatchSeed());
   resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
-  if (mainMenuOverlay) mainMenuOverlay.classList.add('hidden');
+  if (mainMenuOverlay && !titleReplay.on) mainMenuOverlay.classList.add('hidden');
   gameModeState.mode = (modeKey === 'MODE_120' || modeKey === 'DUEL') ? modeKey : 'TEST';
   gameModeState.screen = 'PLAYING';
   gameModeState.timerRemaining = MODE_120_DURATION;
@@ -750,7 +751,7 @@ function updateCommsHud(dt) {
 // 発射時の振動（Vibration API。iPhone の Safari などは非対応）
 const hapticState = { enabled: true, supported: typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' };
 function triggerHaptic(ms) {
-  if (!hapticState.enabled || !hapticState.supported || !(ms > 0)) return;
+  if (titleReplay.on || !hapticState.enabled || !hapticState.supported || !(ms > 0)) return;
   try { navigator.vibrate(ms); } catch (_) { /* 非対応・ユーザー操作前などは無視 */ }
 }
 if (vibrateToggleBtn) {

@@ -15,6 +15,7 @@ const GAME_PARTS = [
   'js/game/01c-replay-director.js',
   'js/game/01d-replay-info.js',
   'js/game/01e-replay-transition.js',
+  'js/game/01f-title-replay.js',
   'js/game/02a-arena-state.js',
   'js/game/02b-arena-obstacles.js',
   'js/game/02c-arena-voxel-city.js',

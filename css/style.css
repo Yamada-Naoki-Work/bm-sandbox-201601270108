@@ -280,6 +280,13 @@ html, body {
   pointer-events: auto;
 }
 .main-menu-overlay.hidden { display: none; }
+/* 背景に直前の試合を流しているとき（js/game/01f-title-replay.js）: 板を透かし、背景に黒をかぶせて暗くする。title-live は、リプレイが動いているあいだ（HUD を隠す） */
+.title-still { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 59; object-fit: cover; pointer-events: none; }
+.title-still[hidden] { display: none; }
+body.title-bg .main-menu-overlay { background: rgba(var(--c-panel-bg-deep), var(--title-dim, 0.88)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.main-menu-card { transition: background-color 1s, box-shadow 1s; }
+body.title-bg .main-menu-card { background-color: rgba(var(--c-panel-bg-deep), 0.35); box-shadow: none; }
+body.title-live #viewport > *:not(#threeCanvas):not(#mainMenuOverlay):not(#titleStillCanvas) { visibility: hidden !important; }
 /* iPhone のホーム画面アプリは、ステータスバーの下からページが始まる（status-bar-style: black）ので、上端のぼかしは掛からず下げる必要もない。
    古い black-translucent のまま追加されたアイコンでも同じ表示にするため、ぼかし分の下げ（--ui-top-extra）は 0 のまま */
 html.ios-fullscreen { --ui-top-extra: 0px; }

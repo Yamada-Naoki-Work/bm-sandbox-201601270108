@@ -7279,6 +7279,33 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 158. メインメニューの背景（01f-title-replay.js）: 直前の試合の途中を、ドラマチックな視点で暗く流す ---
+  if (want('158')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      const T = titleReplay, until = (ph, n = 900) => { let i = 0; for (; i < n && T.phase !== ph; i++) __step(1); return i < n; }, touch = () => window.dispatchEvent(new PointerEvent('pointerdown'));
+      const state = () => JSON.stringify([equippedArms, playerCarry, getReplaySettings(), currentAreaKey, cityWeather, gameModeState.screen, testRivalOnly, rivalSummoned, lowPowerView, renderScale.current, MechAudio.isEnabled(), lastHandedSide, replay.on]);
+      __step(200); out.none = T.phase;                                   // 試合の記録が無い
+      applyEnemyOptions(true, 'RIVAL_ONLY'); startMode('DUEL', { seed: 7, vsLen: 120 }); beginVsMatch(120, false); __step(600); noteReplayKill(enemies[0], null); __step(400); openMainMenu(); __step(2);
+      const s0 = state(), stats = JSON.stringify({ ...localStorage }), end = replay.last.end;
+      out.play = until('PLAY'); out.at = [simTick, T.target, 600 - 360, end]; __step(130);
+      out.live = [replay.on, getReplayView(), isTitleMenuShown() || !mainMenuOverlay.classList.contains('hidden'), lowPowerView, MechAudio.isEnabled(), document.body.classList.contains('title-live'), document.body.classList.contains('replay'), getComputedStyle(commsHud).visibility, getComputedStyle(mainMenuOverlay).getPropertyValue('--title-dim').trim()];
+      touch(); out.still = [T.phase, titleStillCanvas.hidden, state() === s0, JSON.stringify({ ...localStorage }) === stats]; __step(200); out.wait = T.phase;      // 触ったら静止画。しばらくはそのまま
+      out.again = until('PLAY', 700); out.next = until('SEEK', 1500) || T.phase; until('PLAY'); __step(20);
+      startMode('TEST', { seed: 3 }); __step(3); out.battle = [T.phase, T.on, replay.on, titleStillCanvas.hidden, document.body.classList.contains('title-bg'), mainMenuOverlay.classList.contains('hidden'), MechAudio.isEnabled(), Boolean(replay.cur)];
+      __step(200); openMainMenu(); until('PLAY'); touch(); openModelViewer(); __step(2); out.viewer = [T.phase, titleStillCanvas.hidden]; closeModelViewer(); __step(2);
+      document.getElementById('controlsOverlay').classList.add('open'); __step(200); out.over = T.on; document.getElementById('controlsOverlay').classList.remove('open');      // メニューの上に別の画面
+      until('PLAY'); out.replay = [startReplay(), T.on, replay.on, replay.view]; __step(3); exitReplay(); out.err = document.getElementById('runtimeErrorOverlay').classList.contains('open');
+      return out;
+    }).catch((e) => ({ err2: String(e.stack || e) }));
+    check('メニューの背景: 記録が無ければ出さない。あれば撃破の6秒前まで早送りして、ドラマチックな視点で暗く流す（音・HUD なし）', !r.err2 && r.none === 'OFF' && r.play && Math.abs(r.at[0] - r.at[2]) <= 4 && JSON.stringify(r.live) === JSON.stringify([true, 'DRAMA', true, true, false, true, false, 'hidden', '0.500']), r);
+    check('メニューの背景: 触ると静止画になり、武装・設定・保存した記録は元のまま。しばらくするとまた動き、最後まで来たら別の場面へ', !r.err2 && JSON.stringify(r.still) === JSON.stringify(['STILL', false, true, true]) && r.wait === 'STILL' && r.again && r.next === true, r);
+    check('メニューの背景: 試合・ビューワー・リプレイを始めると片づく。別の画面が上に開いているあいだは始めない', !r.err2 && JSON.stringify(r.battle) === JSON.stringify(['OFF', false, false, true, false, true, true, true]) && r.viewer[0] === 'OFF' && r.viewer[1] && r.over === false && r.replay[0] && !r.replay[1] && !r.err, r);
+    check('メニューの背景: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 157. 発火・シールドの輝き（07・07b・11g）: 重ねた光が、もとのエフェクトと一緒に消える。発射の光は、爆発の光を横取りしない ---
   if (want('157')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
