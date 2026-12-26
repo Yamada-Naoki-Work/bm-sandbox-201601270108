@@ -3713,6 +3713,9 @@ body.mech-down .reticle-box { visibility: hidden; }
             <button type="button" class="hud-btn secondary" id="tokyoGrimeBtn" style="width:100%;" data-i18n="drawer.grime_on">🧪 汚し: あり</button>
           </div>
           <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="filmToneBtn" style="width:100%;" data-i18n="drawer.film_on">🧪 フィルム調: あり</button>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="perfReadoutBtn" style="width:100%;" data-i18n="drawer.perf_readout_off">📊 fps表示: OFF</button>
           </div>
           <div class="slider-item">
@@ -3746,7 +3749,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00478.20261226_14-05-49</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00479.20261226_14-26-38</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4025,6 +4028,8 @@ const BM_TEXTS = {
     'drawer.enemy_atk_on': '敵の攻撃: ON',
     'drawer.explosion_light_off': '💡 爆発の光: OFF',
     'drawer.explosion_light_on': '💡 爆発の光: ON',
+    'drawer.film_off': '🧪 フィルム調: なし',
+    'drawer.film_on': '🧪 フィルム調: あり',
     'drawer.frame_title': '自機フレーム（デザイン切替）',
     'drawer.grime_off': '🧪 汚し: なし',
     'drawer.grime_on': '🧪 汚し: あり',
@@ -5023,6 +5028,8 @@ const BM_TEXTS = {
     'drawer.enemy_atk_on': 'Enemy attack: ON',
     'drawer.explosion_light_off': '💡 Explosion light: OFF',
     'drawer.explosion_light_on': '💡 Explosion light: ON',
+    'drawer.film_off': '🧪 Film tone: Off',
+    'drawer.film_on': '🧪 Film tone: On',
     'drawer.frame_title': 'Player frame (design switch)',
     'drawer.grime_off': '🧪 Grime: Off',
     'drawer.grime_on': '🧪 Grime: On',
@@ -5863,7 +5870,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -26398,6 +26405,7 @@ function createCityCloudTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+const CITY_SKY_SUN = 0.42;   // 雲ごしの明るみの強さ（光の色 × 光の強さ × これ）
 let citySkyMat = null;      // 空の材質（天候を変えたとき色を差し替える）
 let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ。02h-city-look.js が入れる）
 // 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地・東京を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
@@ -26420,6 +26428,7 @@ function setCityWeather(key, save = true) {
     citySkyMat.uniforms.uZenith.value.setHex(w.skyZenith);
     citySkyMat.uniforms.uCloudLow.value.setHex(w.cloudLow);
     citySkyMat.uniforms.uCloudHigh.value.setHex(w.cloudHigh);
+    citySkyMat.uniforms.uSunCol.value.setHex(w.dirColor).multiplyScalar(w.dirIntensity * CITY_SKY_SUN);
   }
   if (cityWindowMat) cityWindowMat.emissiveIntensity = w.windowLight;
   setTokyoWindowLight(w.windowLight);
@@ -26435,6 +26444,8 @@ function addCityNightSky() {
       uZenith: { value: new THREE.Color(getCityWeather().skyZenith) },
       uCloudLow: { value: new THREE.Color(getCityWeather().cloudLow) },    // 雲の底（地平線寄り。夜は街明かり、夕方は夕日を受ける）
       uCloudHigh: { value: new THREE.Color(getCityWeather().cloudHigh) },  // 頭上の雲
+      uSunDir: { value: new THREE.Vector3(35, 68, 25).normalize() },   // 光の来る向き（dirLight と同じ。雲の明るい側・雲ごしの明るみ）
+      uSunCol: { value: new THREE.Color(getCityWeather().dirColor).multiplyScalar(getCityWeather().dirIntensity * CITY_SKY_SUN) },
       uDrift: { value: new THREE.Vector2(0, 0) }
     },
     vertexShader: `
@@ -26447,6 +26458,7 @@ function addCityNightSky() {
       uniform sampler2D uClouds;
       uniform vec3 uHorizon, uZenith, uCloudLow, uCloudHigh;
       uniform vec2 uDrift;
+      uniform vec3 uSunDir, uSunCol;
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
@@ -26457,7 +26469,14 @@ function addCityNightSky() {
         float n = texture2D(uClouds, p).r * 0.65 + texture2D(uClouds, p * 2.7 + 0.31).r * 0.35;
         float cover = smoothstep(0.30, 0.72, n);
         vec3 cloudCol = mix(uCloudLow, uCloudHigh, smoothstep(0.0, 0.55, up));
+        // 雲の濃淡: 光の来る側が薄い所は明るく、厚い所と光の反対側は暗く（のっぺりした一色の雲にしない）
+        float toSun = texture2D(uClouds, p + normalize(uSunDir.xz) * 0.035).r;
+        float lit = clamp(0.5 + (n - toSun) * 2.6, 0.0, 1.0);
+        cloudCol *= mix(0.74, 1.2, lit) * mix(1.0, 0.8, smoothstep(0.55, 0.9, n));
         col = mix(col, cloudCol, cover * 0.92);
+        // 雲ごしの明るみ: 光の来る方向の空がぼんやり明るい
+        float sunDot = max(dot(d, uSunDir), 0.0);
+        col += uSunCol * (pow(sunDot, 8.0) * 0.6 + sunDot * sunDot * 0.22) * (1.0 - cover * 0.35);
         // 地平線付近は霞（霧の色）に溶かす
         col = mix(uHorizon, col, smoothstep(-0.02, 0.16, d.y));
         gl_FragColor = vec4(col, 1.0);
@@ -29752,6 +29771,10 @@ const TOKYO_GRIME_GLSL = (kind) => `
 `;
 
 // 材質に、焼き込みの影・映り込み・部屋・爆発の光の計算を入れる（patchTokyoBake から。もとの onBeforeCompile は先に呼ぶ）
+// 空からの光の回り込み（2026-12-26 ユーザー「どちらも」＝空と光・画面全体の色の出し方）
+//   side = 太陽のある側の空を向いた面ほど、空の光を明るく・背を向けた面ほど暗く（曇り空でも太陽の側が明るい）。頂点ごとに計算
+//   bounce = 壁の下のほうに、地面からの照り返しを足す（高さ 4m で半分）
+const TOKYO_SKY_WRAP = { side: 0.2, bounce: 0.3, dir: [0.76, 0.35, 0.54] };   // dir = 太陽の方位（dirLight の 35,68,25）を低めに倒した向き
 function patchTokyoLight(material, prev) {
   const kind = tokyoLookHigh ? material.userData.tkLight : 'plain', wall = kind === 'wall', road = kind === 'road';
   const nrm = tokyoLookHigh && tokyoNormalMap && !material.userData.noNormal && material.map && tokyoNormalOf.get(material.map) || null;
@@ -29760,12 +29783,12 @@ function patchTokyoLight(material, prev) {
   material.extensions = Object.assign({}, material.extensions, { derivatives: wall || Boolean(nrm) || grime });
   material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
-    const U = shader.uniforms, C = THREE.ShaderChunk, V = 'varying vec3 vTkW;\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vTkV;\nvarying vec3 vTkN;\n#endif\n' + (nrm ? 'varying vec3 vTkNw;\n' : '');
+    const U = shader.uniforms, C = THREE.ShaderChunk, V = 'varying vec3 vTkW;\nvarying float vTkSkyK;\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vTkV;\nvarying vec3 vTkN;\n#endif\n' + (nrm ? 'varying vec3 vTkNw;\n' : '');
     if (nrm) U.tkNrm = { value: nrm };
     if (grime) { if (!tokyoLight.grime) tokyoLight.grime = { value: createTokyoGrimeTexture() }; U.tkGrime = tokyoLight.grime; U.tkGrimeK = { value: TOKYO_GRIME.amount }; }
     U.tkBake = tokyoBake.uniforms.tkBake; U.tkBakeP = tokyoBake.uniforms.tkBakeP; U.tkRefl = tokyoLight.refl; U.tkRooms = tokyoLight.rooms; U.tkRoom = tokyoLook.room; U.tkAmb = road ? tokyoLight.ambRoad : tokyoLight.ambWall;
     shader.vertexShader = shader.vertexShader.replace('void main() {', V + 'void main() {')
-      .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + (nrm ? '\tvTkNw = normalize( mat3( modelMatrix ) * objectNormal );\n' : '') + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
+      .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '\tvTkSkyK = 1.0 + ' + TOKYO_SKY_WRAP.side.toFixed(2) + ' * dot( inverseTransformDirection( transformedNormal, viewMatrix ), vec3( ' + TOKYO_SKY_WRAP.dir.map((v) => v.toFixed(3)).join(', ') + ' ) );\n#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + (nrm ? '\tvTkNw = normalize( mat3( modelMatrix ) * objectNormal );\n' : '') + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
     let f = shader.fragmentShader.replace('void main() {', V + TOKYO_BAKE_GLSL() + (wall || road ? 'uniform vec3 tkAmb;\n' + TOKYO_REFLECT_GLSL : '') + (wall ? 'uniform sampler2D tkRooms;\nuniform float tkRoom;\n' : '') + 'void main() {');
     // くり返す模様には、同じ絵を約 7 倍に引き伸ばした濃淡を重ねる（数 m の大きさのむら。遠くがのっぺりしない・くり返しが目立たない）
     if (wall || road || rep) f = f.replace('#include <map_fragment>', 'vec4 tkMap = texture2D( map, vUv );\n' + (rep ? '\t{ vec2 tkU2 = vUv.yx * 0.137 + 0.21; tkMap.rgb *= mix( 1.0, clamp( texture2D( map, tkU2, 2.0 ).g / max( 0.02, texture2D( map, tkU2, 8.0 ).g ), 0.55, 1.6 ), 0.65 ); }\n' : '') + '\tdiffuseColor.rgb *= tkMap.rgb;');
@@ -29773,7 +29796,7 @@ function patchTokyoLight(material, prev) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_GLASS_GLSL);
     if (grime) f = f.replace('void main() {', 'uniform sampler2D tkGrime;\nuniform float tkGrimeK;\nvoid main() {').replace('#include <alphatest_fragment>', TOKYO_GRIME_GLSL(kind) + '#include <alphatest_fragment>');
     if (!material.userData.noFade) f = f.replace('#include <alphatest_fragment>', TOKYO_FADE_GLSL + '#include <alphatest_fragment>').replace('#include <lights_lambert_vertex>', '#include <lights_lambert_vertex>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_FADE_GLOW_GLSL);
-    f = f.replace('#include <lightmap_fragment>', 'vec2 tkLit = tkBakeLit();\n' + (wall || road ? '\treflectedLight.indirectDiffuse += tkAmb * PI;\n' : '') + '\treflectedLight.indirectDiffuse *= tkLit.y;')
+    f = f.replace('#include <lightmap_fragment>', 'vec2 tkLit = tkBakeLit();\n' + (wall || road ? '\treflectedLight.indirectDiffuse += tkAmb * PI;\n' : '') + (wall ? '\treflectedLight.indirectDiffuse += tkAmb * PI * vec3( 1.08, 1.0, 0.9 ) * ( ' + TOKYO_SKY_WRAP.bounce.toFixed(2) + ' * exp2( -max( vTkW.y, 0.0 ) * 0.25 ) );\n' : '') + '\treflectedLight.indirectDiffuse *= tkLit.y * vTkSkyK;')
       // 日かげの画素と、太陽に背を向けた面では、機体の影の絵を読まない
       .replace('* getShadowMask();', `* tkLit.x;
 	if ( tkLit.x > 0.02 && reflectedLight.directDiffuse.g > 0.0005 ) reflectedLight.directDiffuse *= getShadowMask();
@@ -29799,6 +29822,27 @@ function patchTokyoLight(material, prev) {
   return 'tkLight:' + kind + (nrm ? ':n' : '') + (rep ? ':r' : '') + (grime ? ':g' : '') + (material.userData.noFade ? '' : ':f');
 }
 
+
+// ---------------------------------------------------------------- 画面全体の色の出し方（フィルム調。2026-12-26 ユーザー「どちらも」）
+// 明るい所を白飛びさせず、なだらかに丸める（0.75 より上を圧縮: 1.0 → 約 0.93、1.5 → 約 1.0）。暗い所は少し締める。中間は変えない
+// 3D の絵すべて（マップ・機体・敵・エフェクト）に掛かる。HUD（DOM）と空（専用のシェーダー）には掛からない
+// 光の計算そのもの（リニア空間）には変えていない: ゲーム中の全部の色の調整し直しが要るため
+// 強さは renderer.toneMappingExposure（1 = あり、0 = なし）で切り替える（シェーダーの作り直しが要らない）
+const FILM_TONE = { on: true };
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{[^}]*\}/, `vec3 CustomToneMapping( vec3 color ) {
+	vec3 tkX = max( color, 0.0 ) * 1.04;
+	vec3 tkY = mix( tkX, 0.75 + 0.25 * ( 1.0 - exp( -( tkX - 0.75 ) * 4.0 ) ), step( 0.75, tkX ) );
+	tkY = mix( tkY, tkY * tkY * ( 3.0 - 2.0 * tkY ), 0.18 );
+	return mix( color, tkY, toneMappingExposure );
+}`);
+renderer.toneMapping = THREE.CustomToneMapping;
+function setFilmTone(on) {
+  FILM_TONE.on = Boolean(on);
+  renderer.toneMappingExposure = FILM_TONE.on ? 1 : 0;
+  const btn = document.getElementById('filmToneBtn');
+  if (btn) btn.textContent = FILM_TONE.on ? tx('drawer.film_on') : tx('drawer.film_off');
+}
+setFilmTone(true);
 
 // ---------------------------------------------------------------- 計測用: fps の表示（設定ドロワー。端末に保存しない）
 // 画面の左上に「fps / 1 枚の時間 ms / 描く解像度の倍率」を出す。遅いと解像度が自動で下がるので、倍率も並べて見る
@@ -29831,6 +29875,7 @@ function setPerfReadout(on) {
 }
 {
   const nb = document.getElementById('tokyoNormalBtn'), pb = document.getElementById('perfReadoutBtn'), gb = document.getElementById('tokyoGrimeBtn');
+  { const fb = document.getElementById('filmToneBtn'); if (fb) fb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setFilmTone(!FILM_TONE.on); }); }
   if (gb) gb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setTokyoGrime(!TOKYO_GRIME.on); });
   if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setTokyoNormalMap(!tokyoNormalMap); });
   if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setPerfReadout(!perfReadout.on); });

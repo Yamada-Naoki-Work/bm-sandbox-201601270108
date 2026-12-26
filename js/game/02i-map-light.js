@@ -248,6 +248,10 @@ const TOKYO_GRIME_GLSL = (kind) => `
 `;
 
 // 材質に、焼き込みの影・映り込み・部屋・爆発の光の計算を入れる（patchTokyoBake から。もとの onBeforeCompile は先に呼ぶ）
+// 空からの光の回り込み（2026-12-26 ユーザー「どちらも」＝空と光・画面全体の色の出し方）
+//   side = 太陽のある側の空を向いた面ほど、空の光を明るく・背を向けた面ほど暗く（曇り空でも太陽の側が明るい）。頂点ごとに計算
+//   bounce = 壁の下のほうに、地面からの照り返しを足す（高さ 4m で半分）
+const TOKYO_SKY_WRAP = { side: 0.2, bounce: 0.3, dir: [0.76, 0.35, 0.54] };   // dir = 太陽の方位（dirLight の 35,68,25）を低めに倒した向き
 function patchTokyoLight(material, prev) {
   const kind = tokyoLookHigh ? material.userData.tkLight : 'plain', wall = kind === 'wall', road = kind === 'road';
   const nrm = tokyoLookHigh && tokyoNormalMap && !material.userData.noNormal && material.map && tokyoNormalOf.get(material.map) || null;
@@ -256,12 +260,12 @@ function patchTokyoLight(material, prev) {
   material.extensions = Object.assign({}, material.extensions, { derivatives: wall || Boolean(nrm) || grime });
   material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
-    const U = shader.uniforms, C = THREE.ShaderChunk, V = 'varying vec3 vTkW;\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vTkV;\nvarying vec3 vTkN;\n#endif\n' + (nrm ? 'varying vec3 vTkNw;\n' : '');
+    const U = shader.uniforms, C = THREE.ShaderChunk, V = 'varying vec3 vTkW;\nvarying float vTkSkyK;\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vTkV;\nvarying vec3 vTkN;\n#endif\n' + (nrm ? 'varying vec3 vTkNw;\n' : '');
     if (nrm) U.tkNrm = { value: nrm };
     if (grime) { if (!tokyoLight.grime) tokyoLight.grime = { value: createTokyoGrimeTexture() }; U.tkGrime = tokyoLight.grime; U.tkGrimeK = { value: TOKYO_GRIME.amount }; }
     U.tkBake = tokyoBake.uniforms.tkBake; U.tkBakeP = tokyoBake.uniforms.tkBakeP; U.tkRefl = tokyoLight.refl; U.tkRooms = tokyoLight.rooms; U.tkRoom = tokyoLook.room; U.tkAmb = road ? tokyoLight.ambRoad : tokyoLight.ambWall;
     shader.vertexShader = shader.vertexShader.replace('void main() {', V + 'void main() {')
-      .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + (nrm ? '\tvTkNw = normalize( mat3( modelMatrix ) * objectNormal );\n' : '') + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
+      .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '\tvTkSkyK = 1.0 + ' + TOKYO_SKY_WRAP.side.toFixed(2) + ' * dot( inverseTransformDirection( transformedNormal, viewMatrix ), vec3( ' + TOKYO_SKY_WRAP.dir.map((v) => v.toFixed(3)).join(', ') + ' ) );\n#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + (nrm ? '\tvTkNw = normalize( mat3( modelMatrix ) * objectNormal );\n' : '') + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
     let f = shader.fragmentShader.replace('void main() {', V + TOKYO_BAKE_GLSL() + (wall || road ? 'uniform vec3 tkAmb;\n' + TOKYO_REFLECT_GLSL : '') + (wall ? 'uniform sampler2D tkRooms;\nuniform float tkRoom;\n' : '') + 'void main() {');
     // くり返す模様には、同じ絵を約 7 倍に引き伸ばした濃淡を重ねる（数 m の大きさのむら。遠くがのっぺりしない・くり返しが目立たない）
     if (wall || road || rep) f = f.replace('#include <map_fragment>', 'vec4 tkMap = texture2D( map, vUv );\n' + (rep ? '\t{ vec2 tkU2 = vUv.yx * 0.137 + 0.21; tkMap.rgb *= mix( 1.0, clamp( texture2D( map, tkU2, 2.0 ).g / max( 0.02, texture2D( map, tkU2, 8.0 ).g ), 0.55, 1.6 ), 0.65 ); }\n' : '') + '\tdiffuseColor.rgb *= tkMap.rgb;');
@@ -269,7 +273,7 @@ function patchTokyoLight(material, prev) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_GLASS_GLSL);
     if (grime) f = f.replace('void main() {', 'uniform sampler2D tkGrime;\nuniform float tkGrimeK;\nvoid main() {').replace('#include <alphatest_fragment>', TOKYO_GRIME_GLSL(kind) + '#include <alphatest_fragment>');
     if (!material.userData.noFade) f = f.replace('#include <alphatest_fragment>', TOKYO_FADE_GLSL + '#include <alphatest_fragment>').replace('#include <lights_lambert_vertex>', '#include <lights_lambert_vertex>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_FADE_GLOW_GLSL);
-    f = f.replace('#include <lightmap_fragment>', 'vec2 tkLit = tkBakeLit();\n' + (wall || road ? '\treflectedLight.indirectDiffuse += tkAmb * PI;\n' : '') + '\treflectedLight.indirectDiffuse *= tkLit.y;')
+    f = f.replace('#include <lightmap_fragment>', 'vec2 tkLit = tkBakeLit();\n' + (wall || road ? '\treflectedLight.indirectDiffuse += tkAmb * PI;\n' : '') + (wall ? '\treflectedLight.indirectDiffuse += tkAmb * PI * vec3( 1.08, 1.0, 0.9 ) * ( ' + TOKYO_SKY_WRAP.bounce.toFixed(2) + ' * exp2( -max( vTkW.y, 0.0 ) * 0.25 ) );\n' : '') + '\treflectedLight.indirectDiffuse *= tkLit.y * vTkSkyK;')
       // 日かげの画素と、太陽に背を向けた面では、機体の影の絵を読まない
       .replace('* getShadowMask();', `* tkLit.x;
 	if ( tkLit.x > 0.02 && reflectedLight.directDiffuse.g > 0.0005 ) reflectedLight.directDiffuse *= getShadowMask();
@@ -295,6 +299,27 @@ function patchTokyoLight(material, prev) {
   return 'tkLight:' + kind + (nrm ? ':n' : '') + (rep ? ':r' : '') + (grime ? ':g' : '') + (material.userData.noFade ? '' : ':f');
 }
 
+
+// ---------------------------------------------------------------- 画面全体の色の出し方（フィルム調。2026-12-26 ユーザー「どちらも」）
+// 明るい所を白飛びさせず、なだらかに丸める（0.75 より上を圧縮: 1.0 → 約 0.93、1.5 → 約 1.0）。暗い所は少し締める。中間は変えない
+// 3D の絵すべて（マップ・機体・敵・エフェクト）に掛かる。HUD（DOM）と空（専用のシェーダー）には掛からない
+// 光の計算そのもの（リニア空間）には変えていない: ゲーム中の全部の色の調整し直しが要るため
+// 強さは renderer.toneMappingExposure（1 = あり、0 = なし）で切り替える（シェーダーの作り直しが要らない）
+const FILM_TONE = { on: true };
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\(\s*vec3 color\s*\)\s*\{[^}]*\}/, `vec3 CustomToneMapping( vec3 color ) {
+	vec3 tkX = max( color, 0.0 ) * 1.04;
+	vec3 tkY = mix( tkX, 0.75 + 0.25 * ( 1.0 - exp( -( tkX - 0.75 ) * 4.0 ) ), step( 0.75, tkX ) );
+	tkY = mix( tkY, tkY * tkY * ( 3.0 - 2.0 * tkY ), 0.18 );
+	return mix( color, tkY, toneMappingExposure );
+}`);
+renderer.toneMapping = THREE.CustomToneMapping;
+function setFilmTone(on) {
+  FILM_TONE.on = Boolean(on);
+  renderer.toneMappingExposure = FILM_TONE.on ? 1 : 0;
+  const btn = document.getElementById('filmToneBtn');
+  if (btn) btn.textContent = FILM_TONE.on ? tx('drawer.film_on') : tx('drawer.film_off');
+}
+setFilmTone(true);
 
 // ---------------------------------------------------------------- 計測用: fps の表示（設定ドロワー。端末に保存しない）
 // 画面の左上に「fps / 1 枚の時間 ms / 描く解像度の倍率」を出す。遅いと解像度が自動で下がるので、倍率も並べて見る
@@ -327,6 +352,7 @@ function setPerfReadout(on) {
 }
 {
   const nb = document.getElementById('tokyoNormalBtn'), pb = document.getElementById('perfReadoutBtn'), gb = document.getElementById('tokyoGrimeBtn');
+  { const fb = document.getElementById('filmToneBtn'); if (fb) fb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setFilmTone(!FILM_TONE.on); }); }
   if (gb) gb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setTokyoGrime(!TOKYO_GRIME.on); });
   if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setTokyoNormalMap(!tokyoNormalMap); });
   if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setPerfReadout(!perfReadout.on); });

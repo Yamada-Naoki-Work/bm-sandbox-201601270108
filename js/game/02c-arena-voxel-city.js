@@ -223,6 +223,7 @@ function createCityCloudTexture() {
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   return tex;
 }
+const CITY_SKY_SUN = 0.42;   // 雲ごしの明るみの強さ（光の色 × 光の強さ × これ）
 let citySkyMat = null;      // 空の材質（天候を変えたとき色を差し替える）
 let cityWindowMat = null;   // 外周のビルの材質（窓明かりの強さ。02h-city-look.js が入れる）
 // 天候を変える（メインメニュー・対人VS の開始の合図から）。市街地・東京を表示中なら、作り直さずに光・霧・空・窓明かりだけ差し替える
@@ -245,6 +246,7 @@ function setCityWeather(key, save = true) {
     citySkyMat.uniforms.uZenith.value.setHex(w.skyZenith);
     citySkyMat.uniforms.uCloudLow.value.setHex(w.cloudLow);
     citySkyMat.uniforms.uCloudHigh.value.setHex(w.cloudHigh);
+    citySkyMat.uniforms.uSunCol.value.setHex(w.dirColor).multiplyScalar(w.dirIntensity * CITY_SKY_SUN);
   }
   if (cityWindowMat) cityWindowMat.emissiveIntensity = w.windowLight;
   setTokyoWindowLight(w.windowLight);
@@ -260,6 +262,8 @@ function addCityNightSky() {
       uZenith: { value: new THREE.Color(getCityWeather().skyZenith) },
       uCloudLow: { value: new THREE.Color(getCityWeather().cloudLow) },    // 雲の底（地平線寄り。夜は街明かり、夕方は夕日を受ける）
       uCloudHigh: { value: new THREE.Color(getCityWeather().cloudHigh) },  // 頭上の雲
+      uSunDir: { value: new THREE.Vector3(35, 68, 25).normalize() },   // 光の来る向き（dirLight と同じ。雲の明るい側・雲ごしの明るみ）
+      uSunCol: { value: new THREE.Color(getCityWeather().dirColor).multiplyScalar(getCityWeather().dirIntensity * CITY_SKY_SUN) },
       uDrift: { value: new THREE.Vector2(0, 0) }
     },
     vertexShader: `
@@ -272,6 +276,7 @@ function addCityNightSky() {
       uniform sampler2D uClouds;
       uniform vec3 uHorizon, uZenith, uCloudLow, uCloudHigh;
       uniform vec2 uDrift;
+      uniform vec3 uSunDir, uSunCol;
       varying vec3 vDir;
       void main() {
         vec3 d = normalize(vDir);
@@ -282,7 +287,14 @@ function addCityNightSky() {
         float n = texture2D(uClouds, p).r * 0.65 + texture2D(uClouds, p * 2.7 + 0.31).r * 0.35;
         float cover = smoothstep(0.30, 0.72, n);
         vec3 cloudCol = mix(uCloudLow, uCloudHigh, smoothstep(0.0, 0.55, up));
+        // 雲の濃淡: 光の来る側が薄い所は明るく、厚い所と光の反対側は暗く（のっぺりした一色の雲にしない）
+        float toSun = texture2D(uClouds, p + normalize(uSunDir.xz) * 0.035).r;
+        float lit = clamp(0.5 + (n - toSun) * 2.6, 0.0, 1.0);
+        cloudCol *= mix(0.74, 1.2, lit) * mix(1.0, 0.8, smoothstep(0.55, 0.9, n));
         col = mix(col, cloudCol, cover * 0.92);
+        // 雲ごしの明るみ: 光の来る方向の空がぼんやり明るい
+        float sunDot = max(dot(d, uSunDir), 0.0);
+        col += uSunCol * (pow(sunDot, 8.0) * 0.6 + sunDot * sunDot * 0.22) * (1.0 - cover * 0.35);
         // 地平線付近は霞（霧の色）に溶かす
         col = mix(uHorizon, col, smoothstep(-0.02, 0.16, d.y));
         gl_FragColor = vec4(col, 1.0);

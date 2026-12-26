@@ -1,3 +1,10 @@
+Ver.1.02.00479.20261226_14-26-38
+- Photoreal direction, sky / light / screen tone:
+  - Sky (City, Tokyo, Kawasaki): clouds are shaded (brighter where thin toward the light, darker where thick and on the far side) and the sky glows softly around the light direction, in all three weathers.
+  - Light wrap (map surfaces): sky light is about 20% stronger on faces turned toward the light side of the sky and weaker on faces turned away; lower parts of walls get a little bounce from the ground (half strength at 4 m).
+  - Screen tone: a film-like curve on all 3D materials (map, mechs, enemies, effects; not the HUD or the sky). Highlights above 0.75 roll off instead of clipping (1.0 -> about 0.93), shadows are slightly deeper, mid-tones unchanged. Lighting is still computed as before (not converted to linear space).
+  - Settings drawer: test button "Film tone: On / Off" (default On, not saved).
+
 Ver.1.02.00478.20261226_14-05-49
 - Portrait HUD defaults updated from the HUD editor: own gauge, boost and weapon names are now always at 80% opacity, and the gauge, weapon names, SWAP, cover text, out-of-range text and action notice have moved.
 - Long action notices stop at the screen edge instead of being cut off.

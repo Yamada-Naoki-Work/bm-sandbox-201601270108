@@ -516,6 +516,8 @@
 | drawer.normal_map_off | 🧪 ノーマルマップ: なし | 🧪 Normal maps: Off |
 | drawer.grime_on | 🧪 汚し: あり | 🧪 Grime: On |
 | drawer.grime_off | 🧪 汚し: なし | 🧪 Grime: Off |
+| drawer.film_on | 🧪 フィルム調: あり | 🧪 Film tone: On |
+| drawer.film_off | 🧪 フィルム調: なし | 🧪 Film tone: Off |
 | drawer.perf_readout_on | 📊 fps表示: ON | 📊 FPS readout: ON |
 | drawer.perf_readout_off | 📊 fps表示: OFF | 📊 FPS readout: OFF |
 | drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |
