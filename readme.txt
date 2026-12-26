@@ -1,3 +1,10 @@
+Ver.1.02.00521.20261226_18-21-15
+- VS Player (local) matches are now saved to the Replay viewer on both devices. Each device keeps the match as it was seen there, with the opponent's name, emblem and color.
+- VS replays can be played from the main menu after leaving the match. Everything received during the match is stored with its timing and played back without a connection.
+- Banning a player also removes replays of matches with them.
+- Replay data moved to larger storage. Replays saved earlier can still be opened.
+- Fixed: in VS Player, the joining device could freeze when the opponent took cover.
+
 Ver.1.02.00520.20261226_18-15-54
 - Title and main menu: the background grid is much wider now (20px instead of 4px, same hairline), and both screens share it.
 

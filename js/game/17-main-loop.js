@@ -43,8 +43,10 @@ function snapFrameDtToSteps(dt) {
 function runSimStep() {
   if (benchmark.on) stepBenchmark(SIM_DT);   // ベンチマーク: 自機を AI が操縦する（16r-benchmark.js）
   replayBeforeStep();
-  try { updateSimulation(SIM_DT, simTime); } finally { replayAfterStep(); }
-  if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+  try {
+    updateSimulation(SIM_DT, simTime);
+    if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+  } finally { replayAfterStep(); }
   noteBattleStep(SIM_DT);                   // 累積の戦闘時間（01d-replay-info.js）
   if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
   simTime += SIM_DT;
@@ -78,7 +80,7 @@ function stepFrame(now) {
       steps++;
     }
     if (steps === maxSteps && simAccumulator >= SIM_DT) simAccumulator = 0;
-    if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
+    if (netMatch.active && !replay.on) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     syncHudLayout(layoutState.isLandscape, lastHandedSide);   // HUD の位置・大きさ（js/07b-hud-layout.js）

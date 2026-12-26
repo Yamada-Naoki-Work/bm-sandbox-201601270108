@@ -31,17 +31,18 @@ const isIntroOn = () => introState.stage !== 'done';      // 起動画面（注�
 function getTitleRecord() {
   const T = titleReplay, key = `${currentAreaKey}|${cityWeather}`;
   if (replay.last) return replay.last;
-  if (T.savedKey !== key) {
-    T.savedKey = key; T.saved = null;
-    readReplayList();
-    const sig = getReplayParamSig();
-    for (const e of replayLibrary.list) {
-      if (e.sig !== sig || e.area !== currentAreaKey) continue;
-      const R = loadArchivedReplay(e.id);
-      if (R && R.config.weather === cityWeather) { T.saved = R; break; }
-    }
-  }
+  if (T.savedKey !== key) { T.savedKey = key; T.saved = null; loadTitleRecord(key); }      // 中身の読み込みは非同期。届くまでは無いものとして扱う（1秒ごとに見直す）
   return T.saved;
+}
+async function loadTitleRecord(key) {
+  readReplayList();
+  const sig = getReplayParamSig(), netSig = getReplayParamSig(true), area = currentAreaKey, weather = cityWeather;
+  for (const e of replayLibrary.list) {
+    if (e.sig !== (e.mode === 'NET' ? netSig : sig) || e.area !== area) continue;
+    const R = await loadArchivedReplay(e.id);
+    if (titleReplay.savedKey !== key) return;      // 読むあいだに、エリアか天候が変わった
+    if (R && R.config.weather === weather) { titleReplay.saved = R; return; }
+  }
 }
 // メニューの上に、別の画面が開いていないか（起動画面は、背景を見せる側なので数えない）
 function isTitleMenuOnTop() {
@@ -53,7 +54,7 @@ function canStartTitleReplay() {
   if (!isTitleMenuShown()) return false;
   const R = getTitleRecord();
   return canStartReplay(R) && !replayCut.on && !benchmark.on && !communityMap.open && !document.hidden && titleReplay.idle < TITLE_REPLAY.MAX_IDLE &&
-    R.config.area === currentAreaKey && R.config.weather === cityWeather && R.sig === getReplayParamSig() && isTitleMenuOnTop();
+    R.config.area === currentAreaKey && R.config.weather === cityWeather && isReplayCurrent(R) && isTitleMenuOnTop();
 }
 // 映し始める刻み。撃破の少し前（メサイアの撃破を優先し、同じ場面を続けない）。ほかに撃破が無ければ、試合の途中のどこか
 function pickTitleScene(R) {

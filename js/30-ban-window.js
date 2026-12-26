@@ -46,6 +46,7 @@ function refreshCommunityAfterBan() {
 }
 function confirmBan() {
   const { id, net } = banWindow;
+  if (id && typeof deleteReplaysWith === 'function') deleteReplaysWith(id);      // その人との試合のリプレイも消す（js/game/01g-replay-library.js）
   closeBanConfirm();
   if (net) {
     if (socialSelf && id) { banSocialPlayer(socialSelf.store, id, socialToday()); saveSocialData(); }

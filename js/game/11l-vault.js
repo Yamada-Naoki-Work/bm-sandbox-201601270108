@@ -192,6 +192,7 @@ function planCoverEdge(m, rx, rz) {
   return dir && (dir > 0 ? e.hi - p : p - e.lo) > COVER_EDGE_OUT ? e : null;
 }
 function updateCoverEdge(dt, m) {
+  if (m.netMirror) { m.coverEdge = null; return; }      // 対人VS の参加側で映す相手機: 位置はホストから届く（接触している遮蔽物 m.cover.obs も無い）
   if (m.isDestroyed || m.blow || m.dropLocked || m.vault || m.coverSnap || m.state === 'JUMP' || m.state === 'MELEE') { m.coverEdge = null; return; }
   let e = m.coverEdge;
   if (isCoverActive(m)) e = m.coverEdge = findTouchingCoverObstacle(m) && !isStableBurstEngaged(m) ? getCoverEdge(m, m.cover.obs) : null;

@@ -1,6 +1,6 @@
 // ============================================================================
 // 01b-replay.js
-// リプレイ: 直前の1試合（テストモード・120秒モード・対AI戦）を記録し、同じ計算をやり直して見せる
+// リプレイ: 1試合（テストモード・120秒モード・対AI戦・対人VS）を記録し、同じ計算をやり直して見せる
 //  - 残すのは、試合の始めの条件（シード・エリア・武装・敵の設定）と、機体への命令、ロックオンの解除など
 //    「固定ステップの外で変わったもの」だけ。指の座標や軌跡は残さない。終わった試合は端末に残し、リプレイビューワーから再生できる（01g-replay-library.js）
 //  - 再生は、記録した刻み（simTick）に同じ命令を積み直す。ロックオンは画面に映った位置で決まるので、
@@ -37,7 +37,13 @@ function noteRenderedCamera() { fxCamMatrix.copy(camera.matrixWorld); fxCamMatri
 
 const cloneReplayData = (v) => (v === null || v === undefined ? null : JSON.parse(JSON.stringify(v)));
 function hashReplayText(s) { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b) + a | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
-const getReplayParamSig = () => hashReplayText(JSON.stringify([WEAPONS, MECH_PARAMS]));
+// 武器・機体の数値の印。net: 対人VS（パラメータエディタの差分を外した、もとの表の値で戦う）
+function getReplayParamSig(net = false) {
+  if (!net) return hashReplayText(JSON.stringify([WEAPONS, MECH_PARAMS]));
+  const W = Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, { ...w, ...WEAPON_PARAM_DEFAULTS[k] }]));
+  return hashReplayText(JSON.stringify([W, { ...MECH_PARAMS, ...MECH_PARAMS_DEFAULTS }]));
+}
+const isReplayCurrent = (R) => R.sig === getReplayParamSig(Boolean(R.config.net));
 // 試合の途中でも変えられる設定
 const REPLAY_TUNING = ['groundDragFactor', 'boostPowerScale', 'cameraDistance', 'springStiffness', 'orbitTrackSpeed'];
 function getReplaySettings() { return [autoFire, orbitLockCamEnabled, enemyAttackEnabled, debugEnemyInvincible, ...REPLAY_TUNING.map((k) => tuning[k])]; }
@@ -79,9 +85,9 @@ function getReplayConfig(modeKey, vsLen = 0) {
 }
 function beginReplayRecord(config) {
   replay.cur = null;
-  if (netMatch.active) { replay.last = null; syncReplayButtons(); }      // 対人VS はまだ記録できない（前の試合を「直前」として出さない）
-  if (replay.on || (config.mode === 'DUEL' && !config.vsLen) || netMatch.active || controlTest.active) return;
-  replay.cur = { config, sig: getReplayParamSig(), own: getDirectorProfile(-1), ev: [], marks: [], chk: [], seen: {}, end: 0 };
+  if (netMatch.active) config.net = cloneReplayData(netMatch.setup);
+  if (replay.on || (config.mode === 'DUEL' && !config.vsLen && !config.net) || controlTest.active) return;
+  replay.cur = { config, sig: getReplayParamSig(Boolean(config.net)), own: getDirectorProfile(-1), ev: [], marks: [], chk: [], seen: {}, end: 0, ...(config.net && { clk: [] }) };
 }
 // 途中でやり直した・敵を出し入れしたなど、始めからたどれなくなった試合は残さない
 function dropReplayRecord() {
@@ -95,7 +101,7 @@ function finishReplayRecord(end = simTick) {
   replay.cur = null;
   if (R) {
     if (!R.end) R.end = end;
-    if (R.end >= REPLAY_MIN_TICKS && R.sig === getReplayParamSig()) { delete R.seen; replay.last = R; archiveReplay(R); } else replay.last = null;
+    if (R.end >= REPLAY_MIN_TICKS && isReplayCurrent(R)) { delete R.seen; replay.last = R; archiveReplay(R); } else replay.last = null;
   }
   syncReplayButtons();
 }
@@ -139,6 +145,7 @@ function playReplayEvents() {
     if (k === 'M') mech.commands.push({ ...v });
     else if (k === 'S') syncFreeAimWithCurrentCamera();
     else if (k === 'R') resetLockState(null);
+    else if (k === 'N') playNetInput(v);      // 対人VS で届いたもの（01h-replay-net.js）
     else REPLAY_POLL[k][1](v);
   }
 }
@@ -171,7 +178,7 @@ function canStartReplay(R = replay.last) {
 function startReplay(R = replay.last) {
   stopTitleReplay();                       // メニューの背景で流していたら片づける
   if (!canStartReplay(R)) return false;
-  if (R.sig !== getReplayParamSig()) { showActionFeedback(tx('replay.changed'), bmCss('amber-400'), 4); return false; }
+  if (!isReplayCurrent(R)) { showActionFeedback(tx('replay.changed'), bmCss('amber-400'), 4); return false; }
   cancelActiveInput(); cancelRadialSwapSession();
   replay.saved = {
     screen: gameModeState.screen, mode: gameModeState.mode, area: currentAreaKey, weather: cityWeather,
@@ -187,7 +194,7 @@ function startReplay(R = replay.last) {
 }
 // 切り替わりの演出（01e-replay-transition.js）を挟んで始める・最初に戻す
 function openReplay() {
-  if (canStartReplay() && replay.last.sig === getReplayParamSig()) runReplayTransition(() => startReplay()); else startReplay();
+  if (canStartReplay() && isReplayCurrent(replay.last)) runReplayTransition(() => startReplay()); else startReplay();
 }
 function restartReplay() { runReplayTransition(() => { if (replay.on) playReplayFromStart(replay.rec); }); }
 function playReplayFromStart(R) {
@@ -195,6 +202,7 @@ function playReplayFromStart(R) {
   replay.on = false;                       // 前の再生の片づけが、命令として扱われないように
   if (commsState.remaining > 0) { commsState.remaining = 0; commsHud.classList.add('hidden'); }      // 試合の終わりの通話を持ち越さない
   stopVoice();
+  leaveNetReplay();
   leaveTestLoadout();
   if (currentAreaKey !== C.area) switchBattleArea(C.area);
   if (cityWeather !== C.weather) setCityWeather(C.weather, false);
@@ -207,8 +215,9 @@ function playReplayFromStart(R) {
   Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, endWait: 0, drift: false, vp: first('V') });
   resetReplayDirector();
   lastHandedSide = replay.vp[2];
+  if (C.net) enterNetReplay(C.net);        // 対人VS（01h-replay-net.js）
   replay.sim = true;                       // 記録したときの画面の大きさで始める
-  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
+  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.net) setupNetReplay(C.net); else if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
   syncReplayHud();
 }
 function exitReplay() {
@@ -218,6 +227,7 @@ function exitReplay() {
   document.body.classList.remove('replay', 'replay-orbit', 'replay-mini');
   replayInfoCanvas.hidden = true;
   director.on = false; director.view = null;
+  leaveNetReplay();
   applyReplaySettings(S.settings);
   lastHandedSide = S.hand;
   openMainMenu();                          // 武装もここで元に戻る
@@ -278,7 +288,7 @@ function restoreReplayCameraAfterRender() {
 const replayEl = (id) => document.getElementById(id);
 const formatReplayTime = (ticks) => { const s = Math.floor(ticks / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function syncReplayButtons() {
-  for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last); }
+  for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last || netMatch.active); }      // 対人VS は、つながっているあいだは再生できない（相手と再戦するかもしれないため）
 }
 // 左上の表示。リプレイ中（メニューの背景は除く）は REPLAY、通信対戦を観戦しているホストは LIVE
 let castTagShown = '';

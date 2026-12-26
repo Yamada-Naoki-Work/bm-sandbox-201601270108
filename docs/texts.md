@@ -481,8 +481,9 @@
 | replay.lib_title | リプレイビューワー | Replay viewer |
 | replay.lib_desc | 古い順に消えます。残したい試合は「保護」 | Oldest are removed first. Tap "Keep" to save one |
 | replay.lib_count | {n} / {max}件 | {n} / {max} |
-| replay.lib_empty | まだ試合がありません。対AI戦やテストモードを遊ぶと、自動でここに残ります | No matches yet. VS AI and Test matches are saved here automatically |
+| replay.lib_empty | まだ試合がありません。対AI戦・対人VS・テストモードを遊ぶと、自動でここに残ります | No matches yet. VS AI, VS Player and Test matches are saved here automatically |
 | replay.lib_min | {n}分 | {n} min |
+| replay.lib_net | 対人VS | VS Player |
 | replay.lib_m120 | 120秒モード | 120s mode |
 | replay.lib_quit | 途中で終了 | Not finished |
 | replay.lib_kills | 撃破 {n} | {n} kills |

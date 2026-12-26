@@ -3929,7 +3929,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00520.20261226_18-15-54</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00521.20261226_18-21-15</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4741,12 +4741,13 @@ const BM_TEXTS = {
     'replay.lib_delete': '削除',
     'replay.lib_delete_ask': '消す？',
     'replay.lib_desc': '古い順に消えます。残したい試合は「保護」',
-    'replay.lib_empty': 'まだ試合がありません。対AI戦やテストモードを遊ぶと、自動でここに残ります',
+    'replay.lib_empty': 'まだ試合がありません。対AI戦・対人VS・テストモードを遊ぶと、自動でここに残ります',
     'replay.lib_keep': '保護',
     'replay.lib_kept': '保護中',
     'replay.lib_kills': '撃破 {n}',
     'replay.lib_m120': '120秒モード',
     'replay.lib_min': '{n}分',
+    'replay.lib_net': '対人VS',
     'replay.lib_old': '前の版の試合。内容がずれることがあります',
     'replay.lib_open': '▶ リプレイビューワー',
     'replay.lib_quit': '途中で終了',
@@ -5865,12 +5866,13 @@ const BM_TEXTS = {
     'replay.lib_delete': 'Delete',
     'replay.lib_delete_ask': 'Sure?',
     'replay.lib_desc': 'Oldest are removed first. Tap "Keep" to save one',
-    'replay.lib_empty': 'No matches yet. VS AI and Test matches are saved here automatically',
+    'replay.lib_empty': 'No matches yet. VS AI, VS Player and Test matches are saved here automatically',
     'replay.lib_keep': 'Keep',
     'replay.lib_kept': 'Kept',
     'replay.lib_kills': '{n} kills',
     'replay.lib_m120': '120s mode',
     'replay.lib_min': '{n} min',
+    'replay.lib_net': 'VS Player',
     'replay.lib_old': 'Recorded on an older version. May not match',
     'replay.lib_open': '▶ Replay viewer',
     'replay.lib_quit': 'Not finished',
@@ -6298,7 +6300,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
-  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'sync.ask_title', 'sync.ask_desc', 'sync.ask_yes', 'sync.ask_no', 'sync.invert_title', 'sync.invert_now_off', 'sync.invert_now_on', 'sync.invert_wrong', 'sync.invert_ok', 'sync.invert_flip', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
@@ -25716,6 +25718,7 @@ function refreshCommunityAfterBan() {
 }
 function confirmBan() {
   const { id, net } = banWindow;
+  if (id && typeof deleteReplaysWith === 'function') deleteReplaysWith(id);      // その人との試合のリプレイも消す（js/game/01g-replay-library.js）
   closeBanConfirm();
   if (net) {
     if (socialSelf && id) { banSocialPlayer(socialSelf.store, id, socialToday()); saveSocialData(); }
@@ -26032,7 +26035,7 @@ scene.add(dirLight.target);
 
 // ============================================================================
 // 01b-replay.js
-// リプレイ: 直前の1試合（テストモード・120秒モード・対AI戦）を記録し、同じ計算をやり直して見せる
+// リプレイ: 1試合（テストモード・120秒モード・対AI戦・対人VS）を記録し、同じ計算をやり直して見せる
 //  - 残すのは、試合の始めの条件（シード・エリア・武装・敵の設定）と、機体への命令、ロックオンの解除など
 //    「固定ステップの外で変わったもの」だけ。指の座標や軌跡は残さない。終わった試合は端末に残し、リプレイビューワーから再生できる（01g-replay-library.js）
 //  - 再生は、記録した刻み（simTick）に同じ命令を積み直す。ロックオンは画面に映った位置で決まるので、
@@ -26069,7 +26072,13 @@ function noteRenderedCamera() { fxCamMatrix.copy(camera.matrixWorld); fxCamMatri
 
 const cloneReplayData = (v) => (v === null || v === undefined ? null : JSON.parse(JSON.stringify(v)));
 function hashReplayText(s) { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b) + a | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
-const getReplayParamSig = () => hashReplayText(JSON.stringify([WEAPONS, MECH_PARAMS]));
+// 武器・機体の数値の印。net: 対人VS（パラメータエディタの差分を外した、もとの表の値で戦う）
+function getReplayParamSig(net = false) {
+  if (!net) return hashReplayText(JSON.stringify([WEAPONS, MECH_PARAMS]));
+  const W = Object.fromEntries(Object.entries(WEAPONS).map(([k, w]) => [k, { ...w, ...WEAPON_PARAM_DEFAULTS[k] }]));
+  return hashReplayText(JSON.stringify([W, { ...MECH_PARAMS, ...MECH_PARAMS_DEFAULTS }]));
+}
+const isReplayCurrent = (R) => R.sig === getReplayParamSig(Boolean(R.config.net));
 // 試合の途中でも変えられる設定
 const REPLAY_TUNING = ['groundDragFactor', 'boostPowerScale', 'cameraDistance', 'springStiffness', 'orbitTrackSpeed'];
 function getReplaySettings() { return [autoFire, orbitLockCamEnabled, enemyAttackEnabled, debugEnemyInvincible, ...REPLAY_TUNING.map((k) => tuning[k])]; }
@@ -26111,9 +26120,9 @@ function getReplayConfig(modeKey, vsLen = 0) {
 }
 function beginReplayRecord(config) {
   replay.cur = null;
-  if (netMatch.active) { replay.last = null; syncReplayButtons(); }      // 対人VS はまだ記録できない（前の試合を「直前」として出さない）
-  if (replay.on || (config.mode === 'DUEL' && !config.vsLen) || netMatch.active || controlTest.active) return;
-  replay.cur = { config, sig: getReplayParamSig(), own: getDirectorProfile(-1), ev: [], marks: [], chk: [], seen: {}, end: 0 };
+  if (netMatch.active) config.net = cloneReplayData(netMatch.setup);
+  if (replay.on || (config.mode === 'DUEL' && !config.vsLen && !config.net) || controlTest.active) return;
+  replay.cur = { config, sig: getReplayParamSig(Boolean(config.net)), own: getDirectorProfile(-1), ev: [], marks: [], chk: [], seen: {}, end: 0, ...(config.net && { clk: [] }) };
 }
 // 途中でやり直した・敵を出し入れしたなど、始めからたどれなくなった試合は残さない
 function dropReplayRecord() {
@@ -26127,7 +26136,7 @@ function finishReplayRecord(end = simTick) {
   replay.cur = null;
   if (R) {
     if (!R.end) R.end = end;
-    if (R.end >= REPLAY_MIN_TICKS && R.sig === getReplayParamSig()) { delete R.seen; replay.last = R; archiveReplay(R); } else replay.last = null;
+    if (R.end >= REPLAY_MIN_TICKS && isReplayCurrent(R)) { delete R.seen; replay.last = R; archiveReplay(R); } else replay.last = null;
   }
   syncReplayButtons();
 }
@@ -26171,6 +26180,7 @@ function playReplayEvents() {
     if (k === 'M') mech.commands.push({ ...v });
     else if (k === 'S') syncFreeAimWithCurrentCamera();
     else if (k === 'R') resetLockState(null);
+    else if (k === 'N') playNetInput(v);      // 対人VS で届いたもの（01h-replay-net.js）
     else REPLAY_POLL[k][1](v);
   }
 }
@@ -26203,7 +26213,7 @@ function canStartReplay(R = replay.last) {
 function startReplay(R = replay.last) {
   stopTitleReplay();                       // メニューの背景で流していたら片づける
   if (!canStartReplay(R)) return false;
-  if (R.sig !== getReplayParamSig()) { showActionFeedback(tx('replay.changed'), bmCss('amber-400'), 4); return false; }
+  if (!isReplayCurrent(R)) { showActionFeedback(tx('replay.changed'), bmCss('amber-400'), 4); return false; }
   cancelActiveInput(); cancelRadialSwapSession();
   replay.saved = {
     screen: gameModeState.screen, mode: gameModeState.mode, area: currentAreaKey, weather: cityWeather,
@@ -26219,7 +26229,7 @@ function startReplay(R = replay.last) {
 }
 // 切り替わりの演出（01e-replay-transition.js）を挟んで始める・最初に戻す
 function openReplay() {
-  if (canStartReplay() && replay.last.sig === getReplayParamSig()) runReplayTransition(() => startReplay()); else startReplay();
+  if (canStartReplay() && isReplayCurrent(replay.last)) runReplayTransition(() => startReplay()); else startReplay();
 }
 function restartReplay() { runReplayTransition(() => { if (replay.on) playReplayFromStart(replay.rec); }); }
 function playReplayFromStart(R) {
@@ -26227,6 +26237,7 @@ function playReplayFromStart(R) {
   replay.on = false;                       // 前の再生の片づけが、命令として扱われないように
   if (commsState.remaining > 0) { commsState.remaining = 0; commsHud.classList.add('hidden'); }      // 試合の終わりの通話を持ち越さない
   stopVoice();
+  leaveNetReplay();
   leaveTestLoadout();
   if (currentAreaKey !== C.area) switchBattleArea(C.area);
   if (cityWeather !== C.weather) setCityWeather(C.weather, false);
@@ -26239,8 +26250,9 @@ function playReplayFromStart(R) {
   Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, endWait: 0, drift: false, vp: first('V') });
   resetReplayDirector();
   lastHandedSide = replay.vp[2];
+  if (C.net) enterNetReplay(C.net);        // 対人VS（01h-replay-net.js）
   replay.sim = true;                       // 記録したときの画面の大きさで始める
-  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
+  try { startMode(C.mode, { seed: C.seed, testLoadout: C.loadout, vsLen: C.vsLen }); if (C.net) setupNetReplay(C.net); else if (C.vsLen) beginVsMatch(C.vsLen, false); } finally { replay.sim = false; }
   syncReplayHud();
 }
 function exitReplay() {
@@ -26250,6 +26262,7 @@ function exitReplay() {
   document.body.classList.remove('replay', 'replay-orbit', 'replay-mini');
   replayInfoCanvas.hidden = true;
   director.on = false; director.view = null;
+  leaveNetReplay();
   applyReplaySettings(S.settings);
   lastHandedSide = S.hand;
   openMainMenu();                          // 武装もここで元に戻る
@@ -26310,7 +26323,7 @@ function restoreReplayCameraAfterRender() {
 const replayEl = (id) => document.getElementById(id);
 const formatReplayTime = (ticks) => { const s = Math.floor(ticks / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function syncReplayButtons() {
-  for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last); }
+  for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last || netMatch.active); }      // 対人VS は、つながっているあいだは再生できない（相手と再戦するかもしれないため）
 }
 // 左上の表示。リプレイ中（メニューの背景は除く）は REPLAY、通信対戦を観戦しているホストは LIVE
 let castTagShown = '';
@@ -26925,17 +26938,18 @@ const isIntroOn = () => introState.stage !== 'done';      // 起動画面（注�
 function getTitleRecord() {
   const T = titleReplay, key = `${currentAreaKey}|${cityWeather}`;
   if (replay.last) return replay.last;
-  if (T.savedKey !== key) {
-    T.savedKey = key; T.saved = null;
-    readReplayList();
-    const sig = getReplayParamSig();
-    for (const e of replayLibrary.list) {
-      if (e.sig !== sig || e.area !== currentAreaKey) continue;
-      const R = loadArchivedReplay(e.id);
-      if (R && R.config.weather === cityWeather) { T.saved = R; break; }
-    }
-  }
+  if (T.savedKey !== key) { T.savedKey = key; T.saved = null; loadTitleRecord(key); }      // 中身の読み込みは非同期。届くまでは無いものとして扱う（1秒ごとに見直す）
   return T.saved;
+}
+async function loadTitleRecord(key) {
+  readReplayList();
+  const sig = getReplayParamSig(), netSig = getReplayParamSig(true), area = currentAreaKey, weather = cityWeather;
+  for (const e of replayLibrary.list) {
+    if (e.sig !== (e.mode === 'NET' ? netSig : sig) || e.area !== area) continue;
+    const R = await loadArchivedReplay(e.id);
+    if (titleReplay.savedKey !== key) return;      // 読むあいだに、エリアか天候が変わった
+    if (R && R.config.weather === weather) { titleReplay.saved = R; return; }
+  }
 }
 // メニューの上に、別の画面が開いていないか（起動画面は、背景を見せる側なので数えない）
 function isTitleMenuOnTop() {
@@ -26947,7 +26961,7 @@ function canStartTitleReplay() {
   if (!isTitleMenuShown()) return false;
   const R = getTitleRecord();
   return canStartReplay(R) && !replayCut.on && !benchmark.on && !communityMap.open && !document.hidden && titleReplay.idle < TITLE_REPLAY.MAX_IDLE &&
-    R.config.area === currentAreaKey && R.config.weather === cityWeather && R.sig === getReplayParamSig() && isTitleMenuOnTop();
+    R.config.area === currentAreaKey && R.config.weather === cityWeather && isReplayCurrent(R) && isTitleMenuOnTop();
 }
 // 映し始める刻み。撃破の少し前（メサイアの撃破を優先し、同じ場面を続けない）。ほかに撃破が無ければ、試合の途中のどこか
 function pickTitleScene(R) {
@@ -27064,16 +27078,16 @@ for (const t of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEve
 // 01g-replay-library.js
 // リプレイビューワー（メインメニュー）: 残してある試合の一覧から選んで再生する
 //  - 試合が終わるたびに自動で残す（finishReplayRecord から）。新しい順に REPLAY_KEEP_MAX 件、合計 REPLAY_KEEP_CHARS 文字まで。あふれたら、保護していない古いものから消す
-//  - 端末の localStorage。一覧 bm.replayList.v1（見出しだけ）と、試合ごとの中身 bm.replayData.v1.<id>
+//  - 一覧（見出しだけ）は localStorage の bm.replayList.v1、試合ごとの中身は IndexedDB の bm.replays
 //  - 計算をやり直す方式なので、ゲームが変わると同じ試合にならないことがある。武器・機体の数値が変わったものは再生できない。
 //    版だけが違うものは再生できるが、途中の状態（rec.chk）を比べて、ずれたら知らせる（checkReplayDrift）
 // 主な定義: replayLibrary, archiveReplay, loadArchivedReplay, deleteArchivedReplay, openReplayViewer, closeReplayViewer, renderReplayViewer
 // ============================================================================
 'use strict';
 
-const REPLAY_KEEP_MAX = 20, REPLAY_KEEP_PINNED = 10, REPLAY_KEEP_CHARS = 1200000;
+const REPLAY_KEEP_MAX = 20, REPLAY_KEEP_PINNED = 10, REPLAY_KEEP_CHARS = 12000000;
 const REPLAY_LIST_KEY = 'bm.replayList.v1', REPLAY_DATA_KEY = 'bm.replayData.v1.';
-const replayLibrary = { list: [], seq: 0, ask: '', askTimer: 0 };      // ask: 削除の確認を出している試合
+const replayLibrary = { list: [], seq: 0, pending: new Map(), loading: false, ask: '', askTimer: 0 };      // ask: 削除の確認を出している試合
 // 一覧を読む。起動時ではなく使うときに毎回読む（別のタブで残した試合を消さないように）
 function readReplayList() {
   try {
@@ -27083,43 +27097,67 @@ function readReplayList() {
 }
 const getReplayVersion = () => (((document.getElementById('buildVersionFooter') || {}).textContent || '').match(/^Ver\.[\d.]+?\.(\d{5})\b/) || [])[1] || '';
 const saveReplayList = () => { try { localStorage.setItem(REPLAY_LIST_KEY, JSON.stringify(replayLibrary.list)); return true; } catch (_) { return false; } };
-const removeReplayData = (id) => { try { localStorage.removeItem(REPLAY_DATA_KEY + id); } catch (_) {} };
+// 試合の中身は IndexedDB に置く（対人VS は1試合で 1MB を超えることがあり、localStorage には入りきらない）。
+// 書き終わるまでは replayLibrary.pending に持つ。00512 で localStorage に残した分も読める
+let replayDbOpen = null;
+function openReplayDb() {
+  return replayDbOpen || (replayDbOpen = new Promise((ok, ng) => {
+    const q = indexedDB.open('bm.replays', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('data');
+    q.onsuccess = () => ok(q.result);
+    q.onerror = () => { replayDbOpen = null; ng(q.error); };
+  }));
+}
+async function useReplayDb(mode, fn) {
+  const t = (await openReplayDb()).transaction('data', mode), q = fn(t.objectStore('data'));
+  return new Promise((ok, ng) => { t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => ng(t.error); });
+}
+function removeReplayData(id) {
+  replayLibrary.pending.delete(id);
+  try { localStorage.removeItem(REPLAY_DATA_KEY + id); } catch (_) {}
+  useReplayDb('readwrite', (s) => s.delete(id)).catch(() => {});
+}
 
 // 一覧に出す見出し
 function describeReplay(R) {
-  const C = R.config, V = vsMatch, vs = Boolean(C.vsLen && V.on), done = C.vsLen ? V.winner >= 0 : C.mode === 'MODE_120' ? gameModeState.timerRemaining <= 0 : true;
+  const C = R.config, V = vsMatch, len = C.net ? C.net.len : C.vsLen, me = C.net && C.net.role === 'client' ? 1 : 0, vs = Boolean(len && V.on), done = len ? V.winner >= 0 : C.mode === 'MODE_120' ? gameModeState.timerRemaining <= 0 : true;
   return {
-    mode: C.vsLen ? 'VS' : C.mode, vsLen: C.vsLen, area: C.area, sec: Math.round(R.end / 60), done, own: R.own,
+    mode: C.net ? 'NET' : C.vsLen ? 'VS' : C.mode, vsLen: len, area: C.area, sec: Math.round(R.end / 60), done, own: R.own,
+    ...(C.net && { foe: C.net.peer.pilot, sid: C.net.peer.sid }),
     kills: R.marks.filter((q) => q[1] >= 0).length, downs: R.marks.filter((q) => q[1] === -1).length,
-    score: vs ? [V.seats[0].score, V.seats[1].score] : null, won: vs && done ? V.winner === 0 : null
+    score: vs ? [V.seats[me].score, V.seats[1 - me].score] : null, won: vs && done ? V.winner === me : null
   };
 }
-// 試合が終わったとき。残せなければ（容量など）何もしない: 直前の1試合は replay.last で再生できる
+// 試合が終わったとき。残せなければ（容量など）一覧から外す: 直前の1試合は replay.last で再生できる
 function archiveReplay(R) {
   const L = replayLibrary, text = JSON.stringify(R), at = Date.now(), id = `${at.toString(36)}-${(L.seq++).toString(36)}`;
   if (text.length > REPLAY_KEEP_CHARS) return;
   readReplayList();
   const dropOldest = () => { for (let i = L.list.length - 1; i >= 0; i--) if (!L.list[i].keep) { removeReplayData(L.list[i].id); L.list.splice(i, 1); return true; } return false; };
   const size = () => L.list.reduce((n, e) => n + e.size, text.length);
-  while (L.list.length >= REPLAY_KEEP_MAX || size() > REPLAY_KEEP_CHARS) if (!dropOldest()) break;
-  const entry = { id, at, ver: getReplayVersion(), sig: R.sig, size: text.length, keep: false, ...describeReplay(R) };
-  let ok = size() <= REPLAY_KEEP_CHARS;
-  while (ok) {
-    try { localStorage.setItem(REPLAY_DATA_KEY + id, text); break; } catch (_) { removeReplayData(id); ok = dropOldest(); }      // 端末の空きが足りない
-  }
-  if (ok) L.list.unshift(entry);
-  if (!saveReplayList() && ok) { L.list.shift(); removeReplayData(id); saveReplayList(); }
+  while (L.list.length >= REPLAY_KEEP_MAX || size() > REPLAY_KEEP_CHARS) if (!dropOldest()) return;
+  L.list.unshift({ id, at, ver: getReplayVersion(), sig: R.sig, size: text.length, keep: false, ...describeReplay(R) });
+  if (!saveReplayList()) { L.list.shift(); return; }
+  L.pending.set(id, text);
+  useReplayDb('readwrite', (s) => s.put(text, id)).then(() => L.pending.delete(id), () => { if (L.pending.has(id)) deleteArchivedReplay(id); });
 }
-function loadArchivedReplay(id) {
+async function loadArchivedReplay(id) {
   try {
-    const R = JSON.parse(localStorage.getItem(REPLAY_DATA_KEY + id));
-    return R && R.config && BATTLE_AREAS[R.config.area] && Array.isArray(R.ev) && Array.isArray(R.marks) && ['C', 'V'].every((k) => R.ev.some((e) => e[1] === k)) && R.end > 0 ? R : null;
+    const R = JSON.parse(replayLibrary.pending.get(id) || localStorage.getItem(REPLAY_DATA_KEY + id) || await useReplayDb('readonly', (s) => s.get(id)) || 'null');
+    return R && R.config && BATTLE_AREAS[R.config.area] && Array.isArray(R.ev) && Array.isArray(R.marks) && ['C', 'V'].every((k) => R.ev.some((e) => e[1] === k)) && R.end > 0 && (!R.config.net || Array.isArray(R.clk)) ? R : null;
   } catch (_) { return null; }
 }
 function deleteArchivedReplay(id) {
   readReplayList();
   replayLibrary.list = replayLibrary.list.filter((e) => e.id !== id);
   removeReplayData(id); saveReplayList();
+}
+// 相手を BAN したとき: その人の名前が残る試合も消す（js/30-ban-window.js から）
+function deleteReplaysWith(sid) {
+  readReplayList();
+  if (sid) for (const e of replayLibrary.list.filter((q) => q.sid === sid)) deleteArchivedReplay(e.id);
+  titleReplay.saved = null; titleReplay.savedKey = '';
+  if (replay.last && replay.last.config.net && replay.last.config.net.peer.sid === sid) { replay.last = null; syncReplayButtons(); }
 }
 
 // ---------------------------------------------------------------- 記録とのずれ
@@ -27140,12 +27178,12 @@ const replayViewerEl = document.getElementById('replayViewer'), isReplayViewerOp
 function openReplayViewer() { replayLibrary.ask = ''; readReplayList(); renderReplayViewer(); replayViewerEl.classList.add('open'); }
 function closeReplayViewer() { replayViewerEl.classList.remove('open'); }
 function renderReplayViewer() {
-  const L = replayLibrary, sig = getReplayParamSig(), ver = getReplayVersion(), esc = socialEsc, two = (n) => String(n).padStart(2, '0');
+  const L = replayLibrary, sig = getReplayParamSig(), netSig = getReplayParamSig(true), ver = getReplayVersion(), esc = socialEsc, two = (n) => String(n).padStart(2, '0');
   document.getElementById('replayViewerCount').textContent = tx('replay.lib_count', { n: L.list.length, max: REPLAY_KEEP_MAX });
   const pins = L.list.filter((e) => e.keep).length;
   document.getElementById('replayViewerList').innerHTML = L.list.length ? L.list.map((e) => {
-    const d = new Date(e.at), stale = e.sig !== sig || !BATTLE_AREAS[e.area], own = e.own || {};
-    const mode = e.mode === 'VS' ? `${tx('menu.vsai.title')} ${tx('replay.lib_min', { n: e.vsLen / 60 })}` : e.mode === 'MODE_120' ? tx('replay.lib_m120') : tx('menu.test.title');
+    const d = new Date(e.at), stale = e.sig !== (e.mode === 'NET' ? netSig : sig) || !BATTLE_AREAS[e.area], own = e.own || {};
+    const mode = e.mode === 'NET' ? `${tx('replay.lib_net')} ${tx('replay.lib_min', { n: e.vsLen / 60 })}` : e.mode === 'VS' ? `${tx('menu.vsai.title')} ${tx('replay.lib_min', { n: e.vsLen / 60 })}` : e.mode === 'MODE_120' ? tx('replay.lib_m120') : tx('menu.test.title');
     const area = BATTLE_AREAS[e.area] ? BATTLE_AREAS[e.area].shortLabel : e.area;
     const head = !e.done ? `<b>${esc(tx('replay.lib_quit'))}</b>` : e.score ? `<b class="${e.won ? 'win' : 'lose'}">${esc(tx(e.won ? 'vs.win' : 'vs.lose'))}</b>` : `<b>${esc(tx('replay.lib_kills', { n: e.kills }))}</b>`;
     const score = e.score ? `<span class="replay-lib-score">${e.score[0]} - ${e.score[1]}</span>` : '';
@@ -27154,7 +27192,7 @@ function renderReplayViewer() {
       <button type="button" class="replay-lib-play" data-act="play" ${stale ? 'disabled' : ''}>
         <span class="replay-lib-emblem">${pilotEmblemSvg(isValidEmblem(own.emblem) ? own.emblem : 0)}</span>
         <span class="replay-lib-info">
-          <span class="replay-lib-meta">${esc(mode)}・${esc(area)}</span>
+          <span class="replay-lib-meta">${esc(mode)}・${esc(area)}${e.foe ? `・vs ${esc(e.foe)}` : ''}</span>
           <span class="replay-lib-result">${head}${score}</span>
           <span class="replay-lib-meta">${esc(tx('replay.lib_stats', { k: e.kills, d: e.downs }))}　${formatReplayTime(e.sec * 60)}　${d.getMonth() + 1}/${d.getDate()} ${two(d.getHours())}:${two(d.getMinutes())}</span>
           ${note ? `<span class="replay-lib-note">${esc(note)}</span>` : ''}
@@ -27168,9 +27206,13 @@ function renderReplayViewer() {
     </div>`;
   }).join('') : `<div class="replay-lib-empty">${esc(tx('replay.lib_empty'))}</div>`;
 }
-function playArchivedReplay(id) {
+async function playArchivedReplay(id) {
+  if (replayLibrary.loading) return;
+  replayLibrary.loading = true;
+  const R = await loadArchivedReplay(id);
+  replayLibrary.loading = false;
+  if (!isReplayViewerOpen()) return;      // 読み込むあいだに閉じた
   stopTitleReplay();
-  const R = loadArchivedReplay(id);
   if (!R) { deleteArchivedReplay(id); renderReplayViewer(); showActionFeedback(tx('replay.lib_broken'), bmCss('amber-400'), 4); return; }
   if (canStartReplay(R)) runReplayTransition(() => { if (startReplay(R)) { replay.saved.viewer = true; closeReplayViewer(); } });
 }
@@ -27190,6 +27232,50 @@ function playArchivedReplay(id) {
     renderReplayViewer();
   });
 })();
+
+// ============================================================================
+// 01h-replay-net.js
+// 対人VS のリプレイ。ホストでも参加側でも、その端末で見えていた試合をそのまま再現する
+//  - 相手から届いて試合を変えたもの（操作・向き・スナップショット・射撃・スコア・往復時間）を、当てた刻みと一緒に残す（種類 'N'）。
+//    再生では、通信せずに同じ刻みへ入れ直す（15b-net-match.js の runNetInput）。自機の操作は、ほかのモードと同じ 'M'
+//  - 参加側は、相手機を「ホストの時刻」で補間して映す。その時刻は端末の時計で決まるので、1刻みごとの進み（0.1ms 単位）を R.clk に残す
+//  - パラメータエディタの差分は、試合と同じく外して計算する。相手の名前・エンブレム・機体カラーは config.net.peer
+//  - 再生中は netMatch.active のまま replay.on。送信・切断の処理は、replay.on を見て止める
+//  - 量の目安: 5分の試合で、ホスト 約0.7MB・参加側 約1.1MB（JSON の文字数）
+// 主な定義: noteNetInput, noteNetClock, playNetInput, enterNetReplay, setupNetReplay, leaveNetReplay
+// ============================================================================
+'use strict';
+
+const packReplayBytes = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unpackReplayBytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer;
+
+// ---------------------------------------------------------------- 記録
+const getNetRecord = () => (replay.cur && replay.cur.config.net && !replay.cur.end ? replay.cur : null);
+function noteNetInput(v, buf) {
+  const R = getNetRecord();
+  if (R) R.ev.push([simTick, 'N', buf ? { b: v.b, d: packReplayBytes(buf) } : cloneReplayData(v)]);
+}
+function noteNetClock(d) { const R = getNetRecord(); if (R) R.clk[simTick] = d; }
+
+// ---------------------------------------------------------------- 再生
+function playNetInput(v) { runNetInput(v, v.d ? unpackReplayBytes(v.d) : undefined); }
+// 試合を作る前: 通信の状態を、試合の始めと同じにする
+function enterNetReplay(net) {
+  paramEditorSetSuspended(true);
+  resetNetMatchState(net.role);
+  netRivalFrame = net.peer.frame;
+}
+// 試合を作ったあと
+function setupNetReplay(net) {
+  setupNetRival(net.role, net.peer);
+  beginVsMatch(net.len, true);
+}
+function leaveNetReplay() {
+  if (!netMatch.active) return;
+  netMatch.active = false; netMatch.role = null; netMatch.rival = null;
+  netRivalFrame = null;
+  paramEditorSetSuspended(false);
+}
 
 // ============================================================================
 // 02a-arena-state.js
@@ -43855,6 +43941,7 @@ function planCoverEdge(m, rx, rz) {
   return dir && (dir > 0 ? e.hi - p : p - e.lo) > COVER_EDGE_OUT ? e : null;
 }
 function updateCoverEdge(dt, m) {
+  if (m.netMirror) { m.coverEdge = null; return; }      // 対人VS の参加側で映す相手機: 位置はホストから届く（接触している遮蔽物 m.cover.obs も無い）
   if (m.isDestroyed || m.blow || m.dropLocked || m.vault || m.coverSnap || m.state === 'JUMP' || m.state === 'MELEE') { m.coverEdge = null; return; }
   let e = m.coverEdge;
   if (isCoverActive(m)) e = m.coverEdge = findTouchingCoverObstacle(m) && !isStableBurstEngaged(m) ? getCoverEdge(m, m.cover.obs) : null;
@@ -49066,22 +49153,22 @@ function netReplayShot(msg) {
   const e = netMatch.rival;
   if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w] || !Array.isArray(msg.d) || !msg.d.length) return;
   netMatch.stats.shotIn++;
-  netLogEv('P', 'shot', msg.w, netR(netLeadSec(msg.at) * 1000, 10));
+  netLogEv('P', 'shot', msg.w, netR(msg.lead * 1000, 10));
   fireArmShot(msg.a === 0 ? 'LEFT' : 'RIGHT', WEAPONS[msg.w], null, e.mech, {
     muzzle: new THREE.Vector3(msg.m[0], msg.m[1], msg.m[2]),
     dirs: msg.d.map((d) => new THREE.Vector3(d[0], d[1], d[2])),
-    lead: netLeadSec(msg.at)
+    lead: msg.lead
   });
 }
 function netReplayGrenade(msg) {
   const e = netMatch.rival;
   if (!netMatch.active || !e || !e.alive || !e.mech || !WEAPONS[msg.w]) return;
   netMatch.stats.shotIn++;
-  netLogEv('P', 'gren', msg.w, netR(netLeadSec(msg.at) * 1000, 10));
+  netLogEv('P', 'gren', msg.w, netR(msg.lead * 1000, 10));
   spawnMechHostileGrenade(WEAPONS[msg.w], null, e.mech, {
     start: new THREE.Vector3(msg.s[0], msg.s[1], msg.s[2]),
     impact: new THREE.Vector3(msg.i[0], msg.i[1], msg.i[2]),
-    lead: netLeadSec(msg.at)
+    lead: msg.lead
   });
   e.mech.leftRecoil = Math.min(1.1, (WEAPONS[msg.w].recoil || 0.65) * 1.15);
 }
@@ -49116,7 +49203,7 @@ function netApplyArm(m, arm, code) {
 function netSendLoadout() { if (BMNet.isConnected()) BMNet.sendCtrl({ t: 'loadout', load: testBattleOptions.own }); }
 // 相手の武装が届いた。試合が始まったあとに届いたら（決めたのと開始がすれ違った）、相手機に付け直す
 function netReceiveLoadout(load) {
-  if (BMNet.peerProfile) BMNet.peerProfile.load = load;
+  if (BMNet.peerProfile && !replay.on) BMNet.peerProfile.load = load;
   const e = netMatch.active ? netMatch.rival : null;
   if (!e) return;
   const next = resolveTestLoadout(readPeerLoadout(load));
@@ -49217,29 +49304,44 @@ function netBeginMatch(role, seed, area, weather, log = false, len = 300) {
   if (CITY_WEATHERS[weather] && weather !== cityWeather) { setCityWeather(weather, false); if (typeof updateWeatherButtonsUI === 'function') updateWeatherButtonsUI(); }
   closeNetLobby(true);
   paramEditorSetSuspended(true);   // 両方の端末で docs の表の値を使う（パラメータエディタの差分は試合のあいだ外す）
-  Object.assign(netMatch, { active: true, role, round: netMatch.round + 1, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null,
-    lastSnapTick: -1e9, lastAimTick: -1e9, sentDead: null, remoteTickOff: null, remoteTickFromCmd: false, aimOffs: [], aimOffBaseAtCmd: null, tbSamples: [], tbBase: null, interpDelayMs: NET_INTERP_DELAY_MS, hist: [], corr: null, aimTarget: null });
-  netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
+  netMatch.round++;
+  resetNetMatchState(role);
+  netMatch.setup = { role, len, peer: readNetPeerSetup() };      // リプレイに残す（01h-replay-net.js）
   leaveControlTest();
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[area] && currentAreaKey !== area) switchBattleArea(area);
-  netRivalFrame = BMNet.peerProfile && typeof BMNet.peerProfile.frame === 'string' && Object.hasOwn(FRAME_BODIES, BMNet.peerProfile.frame) ? BMNet.peerProfile.frame : 'FRAME';
+  netRivalFrame = netMatch.setup.peer.frame;
   startModeWithLoadout('DUEL', readPeerLoadout(BMNet.peerProfile && BMNet.peerProfile.load), { seed });
-  const e = enemies.find((u) => u.kind === 'RIVAL');
-  netMatch.rival = e || null;
-  if (e) {
-    e.netControlled = true;
-    e.mech.netMirror = false; e.mech.netPrevVis = 0; e.mech.netKickSerial = undefined;
-    const p = BMNet.peerProfile;
-    e.name = pilotDisplayName(p ? p.pilot : '', 'pilot');
-    e.profile = { pilot: e.name, mech: pilotDisplayName(p ? p.mech : '', 'mech'), get emblem() { return netPeerEmblem(p); } };
-    applyMechPaint(e.rig, 'peer', decodeMechPaint(p && p.color), RIVAL_PALETTE);   // 相手の機体カラー（標準のままなら、今までのライバル機の色）
-    // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
-    if (role === 'client') netSwapMechPlacement(mech, e.mech);
-  }
+  setupNetRival(role, netMatch.setup.peer);
   beginVsMatch(len, true);   // 制限時間とスコア（15k-vs-match.js）
   if (log) netLogStart(); else netLogStop();   // 通信ログ（15d-net-log.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
+}
+
+// 送受信の記録などを、試合の始めの状態に戻す
+function resetNetMatchState(role) {
+  Object.assign(netMatch, { active: true, role, rttMs: 0, clockOffsetMs: null, lastPingMs: -1e9, outCmds: [], lastAimSendMs: -1e9, lastSnapSendMs: -1e9, seqOut: 0, snapSeqIn: -1, aimSeqIn: -1, interp: [], ownSnap: null,
+    lastSnapTick: -1e9, lastAimTick: -1e9, sentDead: null, remoteTickOff: null, remoteTickFromCmd: false, aimOffs: [], aimOffBaseAtCmd: null, tbSamples: [], tbBase: null, interpDelayMs: NET_INTERP_DELAY_MS, hist: [], corr: null, aimTarget: null, clock: 0 });
+  netMatch.stats = { snapIn: 0, snapOut: 0, cmdOut: 0, aimOut: 0, bytesOut: 0, corrections: 0, snaps: 0, shotOut: 0, shotIn: 0 };
+}
+// 相手の名前・機体・色（試合のあいだ変わらない分）
+function readNetPeerSetup() {
+  const p = BMNet.peerProfile || {};
+  return { pilot: pilotDisplayName(p.pilot || '', 'pilot'), mech: pilotDisplayName(p.mech || '', 'mech'), emblem: netPeerEmblem(p), color: typeof p.color === 'string' ? p.color : '',
+    frame: typeof p.frame === 'string' && Object.hasOwn(FRAME_BODIES, p.frame) ? p.frame : 'FRAME', sid: typeof p.sid === 'string' ? p.sid : '' };
+}
+// 試合を作ったあと、ライバル機を相手の機体にする
+function setupNetRival(role, peer) {
+  const e = enemies.find((u) => u.kind === 'RIVAL');
+  netMatch.rival = e || null;
+  if (!e) return;
+  e.netControlled = true;
+  e.mech.netMirror = false; e.mech.netPrevVis = 0; e.mech.netKickSerial = undefined;
+  e.name = peer.pilot;
+  e.profile = { pilot: peer.pilot, mech: peer.mech, get emblem() { return replay.on || !BMNet.peerProfile ? peer.emblem : netPeerEmblem(BMNet.peerProfile); } };
+  applyMechPaint(e.rig, 'peer', decodeMechPaint(peer.color), RIVAL_PALETTE);   // 相手の機体カラー（標準のままなら、今までのライバル機の色）
+  // クライアントはライバル機の出撃地点から、ホストは自機の出撃地点から（両端末で同じ配置に揃える）
+  if (role === 'client') netSwapMechPlacement(mech, e.mech);
 }
 
 function netSwapMechPlacement(a, b) {
@@ -49260,11 +49362,12 @@ function netOnOpenMainMenu() {
 }
 
 function netEndByPeer(message) {
-  if (!netMatch.active) return;
+  if (!netMatch.active || replay.on) return;
   netMatch.active = false;
   netLogStop();
   paramEditorSetSuspended(false);
   BMNet.close();
+  syncReplayButtons();
   if (vsOnPeerLeft(message)) return;   // 結果画面なら、結果は残す
   openMainMenu();
   showActionFeedback(message, bmCss('amber-400'), 4);
@@ -49278,17 +49381,15 @@ BMNet.on('ctrl', (m) => {
     netReceiveLoadout(m.load);
     netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log, m.len);
     netSendLoadout();
-  } else if (m.t === 'loadout') netReceiveLoadout(m.load);
+  } else if (m.t === 'loadout') netInput({ c: m });
   else if (m.t === 'leave') netEndByPeer(tx('net.peer_left'));
-  else if (m.t === 'vs') receiveVsState(m);
-  else if (m.t === 'shot') netReplayShot(m);
-  else if (m.t === 'fx' && m.k === 'crash' && netMatch.active && Array.isArray(m.p)) spawnCrashEffect(new THREE.Vector3(m.p[0], m.p[1], m.p[2]), m.n[0], m.n[1], m.s);
-  else if (m.t === 'gren') netReplayGrenade(m);
+  else if (m.t === 'vs' || m.t === 'fx') netInput({ c: m });
+  else if (m.t === 'shot' || m.t === 'gren') { m.lead = netLeadSec(m.at); netInput({ c: m }); }      // 先に進める時間は、届いたときの時計で決めて一緒に残す
   else if (m.t === 'ping') { BMNet.sendCtrl({ t: 'pong', ts: m.ts, rt: performance.now() }); netLogEv('T', 'pong', '-'); }
   else if (m.t === 'pong' && Number.isFinite(m.ts)) {
     const now = performance.now();
     const rtt = Math.max(0, now - m.ts);
-    netMatch.rttMs = netMatch.rttMs > 0 ? netMatch.rttMs * 0.8 + rtt * 0.2 : rtt;
+    netInput({ r: netMatch.rttMs > 0 ? netMatch.rttMs * 0.8 + rtt * 0.2 : rtt });
     // 時計のずれ: 相手が pong を作った時刻は、こちらの ping と受信のちょうど中間とみなす
     if (Number.isFinite(m.rt)) {
       const off = m.rt - (m.ts + now) / 2;
@@ -49304,6 +49405,11 @@ BMNet.on('ctrlBin', (buf) => {
   const v = new DataView(buf);
   if (v.getUint8(0) !== netMsgType(NET_MSG_CMD)) return;
   netLogEv('R', 'cmd', buf.byteLength);
+  netInput({ b: 'cmd' }, buf);
+});
+// ホスト: 参加側の操作
+function netReceiveCommands(buf) {
+  const v = new DataView(buf);
   netApplyRemoteAim(v, 1, true);   // 操作の向きはそのまま（フリックの方向などが変わらないように）
   netNoteRemoteTick(v.getUint32(6), true);
   const rm = netMatch.rival && netMatch.rival.mech;
@@ -49320,7 +49426,7 @@ BMNet.on('ctrlBin', (buf) => {
       o += 2;
     } else break;   // 知らない種類（版の違い）は残りを捨てる
   }
-});
+}
 BMNet.on('state', (buf) => {
   if (!netMatch.active || buf.byteLength < 1) return;
   const v = new DataView(buf);
@@ -49331,23 +49437,48 @@ BMNet.on('state', (buf) => {
     if (!netSeqNewer(seq, netMatch.aimSeqIn)) return;   // 順序なしのチャネルなので、古いものは捨てる
     netMatch.aimSeqIn = seq;
     netLogEv('R', 'aim', seq);
-    netApplyRemoteAim(v, 3, false);
-    netNoteRemoteTick(v.getUint32(8), false);
+    netInput({ b: 'aim' }, buf);
   } else if (type === NET_MSG_SNAP && netIsClient() && buf.byteLength >= NET_SNAP_BYTES) {
     const seq = v.getUint16(1);
     if (!netSeqNewer(seq, netMatch.snapSeqIn)) return;
     netMatch.snapSeqIn = seq;
     netMatch.stats.snapIn++;
     netLogEv('R', 'snap', seq);
-    const hostTick = v.getUint32(3), ackTick = v.getUint32(7);
-    netNoteSnapTiming(hostTick, performance.now());
+    netNoteSnapTiming(v.getUint32(3), performance.now());
+    netInput({ b: 'snap' }, buf);
+  }
+});
+// 参加側: スナップショット
+function netReceiveSnapshot(buf) {
+  const v = new DataView(buf), hostTick = v.getUint32(3), ackTick = v.getUint32(7);
     const opp = netReadMech(v, NET_SNAP_HDR);           // ホストの自機＝こちらの相手
     const own = netReadMech(v, NET_SNAP_HDR + NET_MECH_BYTES);
     own.ackTick = ackTick;
     netReceiveOpponent(opp, hostTick);
     netMatch.ownSnap = own;
-  }
-});
+}
+// 届いたものをゲームに当てる入口。v: { c: ctrl の JSON } / { r: 往復時間 } / { b: 'cmd'・'aim'・'snap' }＋中身 buf
+// 試合を変えるものは必ずここを通す（リプレイは、同じ刻みに同じものをここへ入れ直して再現する。01h-replay-net.js）
+function netInput(v, buf) {
+  if (replay.on) return;
+  noteNetInput(v, buf);
+  runNetInput(v, buf);
+}
+function runNetInput(v, buf) {
+  const was = replay.sim;
+  replay.sim = true;      // この中で起きる変化は、届いたものから作り直せるので、別には残さない
+  try {
+    if (v.r !== undefined) netMatch.rttMs = v.r;
+    else if (v.b === 'cmd') netReceiveCommands(buf);
+    else if (v.b === 'aim') { const d = new DataView(buf); netApplyRemoteAim(d, 3, false); netNoteRemoteTick(d.getUint32(8), false); }
+    else if (v.b === 'snap') netReceiveSnapshot(buf);
+    else if (v.c.t === 'vs') receiveVsState(v.c);
+    else if (v.c.t === 'shot') netReplayShot(v.c);
+    else if (v.c.t === 'gren') netReplayGrenade(v.c);
+    else if (v.c.t === 'loadout') netReceiveLoadout(v.c.load);
+    else if (v.c.t === 'fx' && v.c.k === 'crash' && netMatch.active && Array.isArray(v.c.p) && Array.isArray(v.c.n)) spawnCrashEffect(new THREE.Vector3(...v.c.p), v.c.n[0], v.c.n[1], v.c.s);
+  } finally { replay.sim = was; }
+}
 
 // ホスト: クライアントの向き・ロックオンをライバル機に当てる
 function netApplyRemoteAim(v, o, exact) {
@@ -49413,8 +49544,6 @@ function netNoteSnapTiming(hostTick, nowMs) {
   const want = 1000 / NET_SNAPSHOT_HZ + Math.max(10, p98) + 6;
   netMatch.interpDelayMs = Math.max(NET_INTERP_DELAY_MIN, Math.min(NET_INTERP_DELAY_MAX, want));
 }
-// ホストのステップ番号 → こちらの時計（ms）
-function netHostTickToLocalMs(tick) { return tick * SIM_DT * 1000 + (netMatch.tbBase || 0); }
 
 // ライバル機（相手）のロックオン。相手から見た目標は、この端末の自機（playerAsTarget）
 function netSetRivalLock(e, locked) {
@@ -49467,7 +49596,7 @@ function netAfterSimStep() {
   if (netMatch.ownSnap) { netApplyOwnSnapshot(netMatch.ownSnap); netMatch.ownSnap = null; }
   netApplyOwnCorrection();
   netRecordOwnHistory();
-  netApplyOpponentInterp(performance.now());
+  netApplyOpponentInterp(stepNetClock());
 }
 
 // 00284 参加側: 自機の位置をステップ番号ごとに覚える（ホストの位置と同じ時点どうしで比べるため）
@@ -49556,16 +49685,22 @@ function netApplyOwnSnapshot(s) {
 // 片道の遅れの目安（往復時間が分かれば半分。分からなければ 20ms）
 function netEstimateOneWaySec() { return (netMatch.rttMs > 0 ? netMatch.rttMs / 2 : 20) / 1000; }
 
+// 参加側: いま映すホストの時刻（ms。ホストのステップ時刻で数える）。1ステップごとに 0.1ms 単位の進みとして数え、リプレイにはその進みを残す
+function stepNetClock() {
+  const d = replay.on ? replay.rec.clk[simTick] || 0 : Math.round((performance.now() - netMatch.interpDelayMs - (netMatch.tbBase || 0)) * 10) - netMatch.clock;
+  noteNetClock(d);
+  netMatch.clock += d;
+  return netMatch.clock / 10;
+}
 // 相手機: NET_INTERP_DELAY_MS 前の位置を、前後のスナップショットから補間する
-function netApplyOpponentInterp(nowMs) {
+function netApplyOpponentInterp(t) {
   const e = netMatch.rival;
   const buf = netMatch.interp;
   if (!e || !e.alive || buf.length === 0) return;
   const m = e.mech;
   // 00284: 各スナップショットの時刻は、届いた時刻ではなくホストのステップ時刻（いちばん早く届いた便を基準にこちらの時計へ直す）。
   // Wi-Fi で一部の便が 25〜40ms 遅れても、補間の間隔は揃ったまま（カクつかない）
-  for (const s of buf) s.t = netHostTickToLocalMs(s.tick);
-  const t = nowMs - netMatch.interpDelayMs;
+  for (const s of buf) s.t = s.tick * SIM_DT * 1000;
   while (buf.length >= 3 && buf[1].t <= t) buf.shift();   // 使い終わった古いものを捨てる（前後の2つは残す）
   let a = buf[0], b = buf[1];
   if (!b || t >= b.t) {
@@ -49644,7 +49779,7 @@ function netIsOpponentMech(u) { return netMatch.active && !!netMatch.rival && u 
 
 // ---------------------------------------------------------------- 送信（毎フレーム、17-main-loop.js から）
 function netQueueOutgoingCommand(cmd) {
-  if (cmd.type === 'AIM') return;   // 向きそのものを送るので、回転の差分は送らない
+  if (cmd.type === 'AIM' || replay.on) return;   // 向きそのものを送るので、回転の差分は送らない
   netMatch.outCmds.push(cmd);
 }
 
@@ -56464,8 +56599,10 @@ function snapFrameDtToSteps(dt) {
 function runSimStep() {
   if (benchmark.on) stepBenchmark(SIM_DT);   // ベンチマーク: 自機を AI が操縦する（16r-benchmark.js）
   replayBeforeStep();
-  try { updateSimulation(SIM_DT, simTime); } finally { replayAfterStep(); }
-  if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+  try {
+    updateSimulation(SIM_DT, simTime);
+    if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+  } finally { replayAfterStep(); }
   noteBattleStep(SIM_DT);                   // 累積の戦闘時間（01d-replay-info.js）
   if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
   simTime += SIM_DT;
@@ -56499,7 +56636,7 @@ function stepFrame(now) {
       steps++;
     }
     if (steps === maxSteps && simAccumulator >= SIM_DT) simAccumulator = 0;
-    if (netMatch.active) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
+    if (netMatch.active && !replay.on) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
     if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     syncHudLayout(layoutState.isLandscape, lastHandedSide);   // HUD の位置・大きさ（js/07b-hud-layout.js）
@@ -56587,6 +56724,7 @@ const GAME_PARTS = [
   'js/game/01e-replay-transition.js',
   'js/game/01f-title-replay.js',
   'js/game/01g-replay-library.js',
+  'js/game/01h-replay-net.js',
   'js/game/02a-arena-state.js',
   'js/game/02b-arena-obstacles.js',
   'js/game/02c-arena-voxel-city.js',

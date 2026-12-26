@@ -7394,9 +7394,9 @@ const L = r.lock;
     check('リプレイ: 始まりとリピートに切り替わりを挟む。画面を覆いきってから始め、開くまで進まない', !cutR.err && cutR.close === 'CLOSE,false,false,true' && cutR.covered && !cutR.ran && cutR.stages === 'CLOSE,SHOW,OPEN' && cutR.sec > 1.5 && cutR.sec < 2.2 && cutR.done && cutR.repeat, cutR);
     // 開き直す。検証環境のブラウザ（file://）は、読み込み直すと localStorage を丸ごと取りこぼすことがある（数回に1回。reloadKeepingStorage の説明）ので、中身を持ち越す
     const reopen = async () => {
-      const store = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('bm.replay')).map((k) => [k, localStorage.getItem(k)]));
+      const store = await page.evaluate(async () => { const out = Object.keys(localStorage).filter((k) => k.startsWith('bm.replay')).map((k) => [k, localStorage.getItem(k)]); for (const e of replayLibrary.list) out.push([null, e.id, replayLibrary.pending.get(e.id) || await useReplayDb('readonly', (q) => q.get(e.id))]); return out; });
       await page.reload(); await page.waitForFunction(() => typeof openReplayViewer === 'function' && !document.getElementById('mainMenuOverlay').classList.contains('is-loading'), null, { timeout: 60000 });
-      await page.evaluate((q) => { for (const [k, v] of q) localStorage.setItem(k, v); }, store);
+      await page.evaluate(async (q) => { for (const [k, v, d] of q) if (k) localStorage.setItem(k, v); else await useReplayDb('readwrite', (st) => st.put(d, v)); }, store);
     };
     // リプレイビューワー: 開き直しても残っていて、同じ試合になる。版・数値の違い、ずれ、保護、削除
     await reopen();
@@ -7409,16 +7409,16 @@ const L = r.lock;
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     await reopen();
-    const lib2 = await page.evaluate(() => {
+    const lib2 = await page.evaluate(async () => {
       const out = {}, $ = (id) => document.getElementById(id), L = replayLibrary, item = (i) => $('replayViewerList').querySelectorAll('.replay-lib-item')[i], act = (i, a) => item(i).querySelector(`[data-act="${a}"]`);
       renderer.render = (s, c) => { s.updateMatrixWorld(); c.updateMatrixWorld(); };
-      const run = () => { act(0, 'play').click(); const on = replay.on && !isReplayViewerOpen(); replay.repeat = false; replay.speed = 4; for (let i = 0; i < 2000 && !replay.ended; i++) __step(1); const r = [on, replay.ended, replay.drift, replay.rec.chk.length >= 3]; $('replayExitBtn').click(); return [...r, isReplayViewerOpen(), gameModeState.screen === 'MENU'].join(); };
-      $('menuReplayViewerBtn').click(); out.same = run();
-      L.list[0].ver = '00001'; saveReplayList(); const key = 'bm.replayData.v1.' + L.list[0].id, R = JSON.parse(localStorage.getItem(key)); R.config.seed++; localStorage.setItem(key, JSON.stringify(R)); renderReplayViewer(); out.old = Boolean(item(0).querySelector('.replay-lib-note')) && !act(0, 'play').disabled; out.drift = run();
+      const tap = async (i) => { act(i, 'play').click(); for (let k = 0; k < 100 && replayLibrary.loading; k++) await new Promise((q) => setTimeout(q, 20)); }, run = async () => { await tap(0); const on = replay.on && !isReplayViewerOpen(); replay.repeat = false; replay.speed = 4; for (let i = 0; i < 2000 && !replay.ended; i++) __step(1); const r = [on, replay.ended, replay.drift, replay.rec.chk.length >= 3]; $('replayExitBtn').click(); return [...r, isReplayViewerOpen(), gameModeState.screen === 'MENU'].join(); };
+      $('menuReplayViewerBtn').click(); out.same = await run();
+      L.list[0].ver = '00001'; saveReplayList(); const R = await loadArchivedReplay(L.list[0].id); R.config.seed++; await useReplayDb('readwrite', (q) => q.put(JSON.stringify(R), L.list[0].id)); renderReplayViewer(); out.old = Boolean(item(0).querySelector('.replay-lib-note')) && !act(0, 'play').disabled; out.drift = await run();
       act(0, 'keep').click(); out.keep = L.list[0].keep; const n = L.list.length, id = L.list[0].id;
-      const fake = { config: { ...R.config }, own: R.own, marks: [], ev: R.ev, chk: [], sig: R.sig, end: 600, pad: 'x'.repeat(100000) }; for (let i = 0; i < 25; i++) archiveReplay(fake);
-      out.cap = L.list.length <= REPLAY_KEEP_MAX && L.list.reduce((a, e) => a + e.size, 0) <= REPLAY_KEEP_CHARS && L.list.some((e) => e.id === id) && Object.keys(localStorage).filter((k) => k.startsWith('bm.replayData.v1.')).length === L.list.length;
-      renderReplayViewer(); const m = L.list.length; act(0, 'delete').click(); out.ask = L.list.length === m; act(0, 'delete').click(); out.del = L.list.length === m - 1; localStorage.setItem('bm.replayData.v1.' + L.list[0].id, '{broken'); act(0, 'play').click(); out.broken = L.list.length === m - 2 && !replay.on;
+      const fake = { config: { ...R.config }, own: R.own, marks: [], ev: R.ev, chk: [], sig: R.sig, end: 600, pad: 'x'.repeat(1000000) }; for (let i = 0; i < 25; i++) archiveReplay(fake);
+      out.cap = L.list.length <= REPLAY_KEEP_MAX && L.list.reduce((a, e) => a + e.size, 0) <= REPLAY_KEEP_CHARS && L.list.some((e) => e.id === id) && (await useReplayDb('readonly', (q) => q.getAllKeys())).length === L.list.length;
+      renderReplayViewer(); const m = L.list.length; act(0, 'delete').click(); out.ask = L.list.length === m; act(0, 'delete').click(); out.del = L.list.length === m - 1; localStorage.setItem('bm.replayData.v1.' + L.list[0].id, '{broken'); await tap(0); out.broken = L.list.length === m - 2 && !replay.on;
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     check('リプレイビューワー: 試合が自動で残り、開き直しても同じ試合を再生でき、終わると一覧へ戻る。数値が変わった試合は再生できない', !lib.err && !lib2.err && lib.stale && lib.saved && lib2.same === 'true,true,false,true,true,true', { lib, lib2 });
@@ -7432,6 +7432,58 @@ const L = r.lock;
     check('リプレイ: 既定で最初に戻って繰り返す（切れば止まる）。操作は最小化して戻せる。繰り返しても物が増えない', !r.err && r.mini && r.open && r.wait && r.loop && r.once && Math.abs(r.leak) < 20, r);
     check('リプレイ: 対AI戦の結果の画面から再生し、終わると同じ結果の画面へ戻る', !r.err && r.vsOpen && r.vsLast && r.vsOn && r.vsBack, r);
     await ctx.close();
+  }
+
+  // --- 165. 対人VS のリプレイ（01h-replay-net.js）: 2ページをつないで戦い、ホスト・参加側それぞれの記録を計算し直すと、全部の刻みで同じになる ---
+  if (want('165')) {
+    const H = await openPage(browser, { shield: true }), C = await openPage(browser, { rndSeed: 778, shield: true }), both = [H.page, C.page], pause = (ms) => new Promise((q) => setTimeout(q, ms));
+    let out = {};
+    try {
+      for (const p of both) await p.evaluate(() => {
+        const ap = applyParamOverrides; applyParamOverrides = () => { ap(); Object.assign(MECH_PARAMS, { SHIELD_MAX: 60, ARMOR_MAX: 160 }); }; applyParamOverrides();      // 撃破・再出撃も起こす
+        renderer.render = (s, c) => { s.updateMatrixWorld(); c.updateMatrixWorld(); }; vsLength = 120;
+        window.LOG = []; const st = replayAfterStep; replayAfterStep = () => { st(); if (netMatch.active) LOG[simTick] = JSON.stringify([simRng.getState(), ...mech.pos.toArray(), mech.yaw, mech.pitch, mech.hp, mech.shield, mech.isDestroyed, mech.equippedArms, enemies.map((e) => [...e.pos.toArray(), e.hp, e.alive, e.mech.yaw, e.mech.shield, e.mech.equippedArms]), vsMatch.seats.map((q) => q.score), projectiles.length, activeGrenades.length]); };
+      });
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
+      await H.page.waitForFunction(() => document.getElementById('netOfferQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const offer = await H.page.evaluate(() => document.getElementById('netOfferQr').dataset.code);
+      await C.page.click('#menuNetVsBtn'); await C.page.click('#netJoinBtn');
+      await C.page.waitForFunction(() => !document.querySelector('[data-net-panel="scan"]').hidden, null, { timeout: 20000, polling: 100 });
+      await C.page.evaluate((t) => netDeliverScan(t), offer);
+      await C.page.waitForFunction(() => document.getElementById('netAnswerQr').dataset.code, null, { timeout: 20000, polling: 100 });
+      const answer = await C.page.evaluate(() => document.getElementById('netAnswerQr').dataset.code);
+      await H.page.click('#netScanAnswerBtn'); await H.page.evaluate((t) => netDeliverScan(t), answer);
+      await H.page.waitForFunction(() => !document.querySelector('[data-net-panel="ready"]').hidden, null, { timeout: 20000, polling: 100 });
+      await pause(200); await H.page.click('#netStartBtn');
+      await C.page.waitForFunction(() => netMatch.active && gameModeState.screen === 'PLAYING', null, { timeout: 10000, polling: 100 });
+      const act = (p, i, c) => p.evaluate(([i, c]) => {      // 相手へ向いて、ブースト・スライド・後退・持ち替え・長押し
+        const e = netMatch.rival, n = (i + c) % 9; if (!e || mech.isDestroyed) { __step(24); return; }
+        const q = getEnemyCoreCenter(e), d = Math.atan2(-(q.x - mech.pos.x), -(q.z - mech.pos.z)) - mech.yaw; queueMechCommand(mech, { type: 'AIM', dYaw: Math.atan2(Math.sin(d), Math.cos(d)), dPitch: solvePitchForWorldTarget(q, springCam.currentShoulder) - mech.pitch, reset: true }); __step(3);
+        if (n < 3) queueMechCommand(mech, { type: 'TAP' }); else if (n < 6) queueMechCommand(mech, { type: 'FLICK', dx: n === 4 ? -90 : 90, dy: n === 5 ? -90 : 0 }); else if (n === 6) applyEquippedWeaponForArm('RIGHT', i % 2 ? 'SG' : 'AR'); else if (n === 7) { for (let k = 0; k < 12; k++) { queueMechCommand(mech, { type: 'RETRO', initial: k === 0 }); __step(1); } return; }
+        __step(9);
+      }, [i, c]);
+      for (let i = 0; i < 150; i++) { await act(H.page, i, 0); await pause(6); await act(C.page, i, 4); await pause(6 + (i % 5) * 4); }
+      // 残り時間を縮めて決着させる（時計は比べる値に入れていない）
+      await H.page.evaluate(() => { window.DEC0 = simTick; vsMatch.left = 0.2; if (vsMatch.seats[0].score === vsMatch.seats[1].score) vsMatch.seats[0].score += 1; });
+      for (let i = 0; i < 60 && !(await C.page.evaluate(() => vsMatch.resultOpen)); i++) { for (const p of both) await p.evaluate(() => __step(6)); await pause(12); }
+      out.live = await Promise.all(both.map((p) => p.evaluate(() => ({ kills: vsMatch.seats.map((q) => q.kills), tick: simTick, hidden: document.getElementById('vsReplayBtn').classList.contains('hidden') }))));
+      await C.page.evaluate(() => openMainMenu()); await H.page.waitForFunction(() => !netMatch.active, null, { timeout: 5000, polling: 50 }); await H.page.evaluate(() => { window.DEC = DEC0; openMainMenu(); }); await pause(500);
+      const play = (p) => p.evaluate(async () => {
+        const o = {}, A = LOG.slice(), E = replayLibrary.list[0]; o.entry = [E.mode, E.foe, E.done, E.size, E.won, E.score]; window.LOG = []; LOG.length = 0;
+        openReplayViewer(); const b = document.querySelector('#replayViewerList [data-act="play"]'); o.can = !b.disabled; b.click(); for (let k = 0; k < 200 && replayLibrary.loading; k++) await new Promise((q) => setTimeout(q, 20));
+        o.on = replay.on && netMatch.active; o.role = netMatch.role; replay.repeat = false; replay.view = 'DRAMA'; replay.speed = 2;
+        for (let i = 0; i < 9000 && !replay.ended; i++) __step(1);
+        const end = Math.min(replay.rec.end, window.DEC || Infinity); o.n = end; o.bad = -1; for (let i = 0; i < end; i++) if (A[i] !== LOG[i]) { o.bad = i; o.diff = [A[i], LOG[i]]; break; }
+        o.drift = replay.drift; o.name = getDirectorName(0); exitReplay(); __step(3); o.back = !netMatch.active && gameModeState.screen === 'MENU' && isReplayViewerOpen() && !paramSuspended;
+        closeReplayViewer(); vsLength = 120; startVsAi(); __step(150); o.ai = !enemies.find((e) => e.kind === 'RIVAL').netControlled && !netMatch.active; openMainMenu(); return o;
+      });
+      out.host = await play(H.page); out.client = await play(C.page);
+      out.ban = await C.page.evaluate(() => { const L = replayLibrary, e = L.list.find((q) => q.mode === 'NET'); e.sid = 'x'.repeat(8); saveReplayList(); deleteReplaysWith(e.sid); return !L.list.some((q) => q.mode === 'NET') && L.list.length > 0; });
+    } catch (e) { out.err = String(e.stack || e); }
+    const good = (o, role) => o && o.entry[0] === 'NET' && o.entry[2] && o.can && o.on && o.role === role && o.n > 1500 && o.bad === -1 && !o.drift && o.back && o.ai;
+    check('対人VS のリプレイ: ホストの記録を計算し直すと、全部の刻みで同じ。終わると通信の状態を片づけて一覧へ戻る', !out.err && good(out.host, 'host') && out.live[0].kills[0] + out.live[0].kills[1] > 0 && out.live[0].hidden && out.host.entry[4] !== out.client.entry[4], out);
+    check('対人VS のリプレイ: 参加側の記録も同じ。相手を BAN すると、その人との試合も消える', !out.err && good(out.client, 'client') && out.ban && H.errors.length + C.errors.length === 0, { out, e: [H.errors, C.errors] });
+    await H.ctx.close(); await C.ctx.close();
   }
 
   // --- 154. ブーストに点火した瞬間のエフェクト（14f-boost-fx.js）---
@@ -7495,7 +7547,7 @@ const L = r.lock;
   // --- 158. メインメニューの背景（01f-title-replay.js）: 直前の試合の途中を、ドラマチックな視点で暗く流す ---
   if (want('158')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
-    const r = await page.evaluate(() => {
+    const r = await page.evaluate(async () => {
       const out = {}; renderer.render = () => {};
       const T = titleReplay, until = (ph, n = 900) => { let i = 0; for (; i < n && T.phase !== ph; i++) __step(1); return i < n; }, touch = () => window.dispatchEvent(new PointerEvent('pointerdown'));
       const state = () => JSON.stringify([equippedArms, playerCarry, getReplaySettings(), currentAreaKey, cityWeather, gameModeState.screen, testRivalOnly, rivalSummoned, lowPowerView, renderScale.current, MechAudio.isEnabled(), lastHandedSide, replay.on]);
@@ -7509,7 +7561,7 @@ const L = r.lock;
       out.again = until('PLAY', 700); out.next = until('SEEK', 1500) || T.phase; until('PLAY'); __step(20);
       startMode('TEST', { seed: 3 }); __step(3); out.battle = [T.phase, T.on, replay.on, titleStillCanvas.hidden, document.body.classList.contains('title-bg'), mainMenuOverlay.classList.contains('hidden'), MechAudio.isEnabled(), Boolean(replay.cur)]; out.def.push(img());
       // 起動した直後と同じ（直前の試合が無い）: 端末に残した試合を使う。タイトル画面のあいだはタップしても止まらない
-      { openMainMenu(); const L = replay.last; __step(3); touch(); replay.last = null; T.savedKey = ''; introState.stage = 'title'; const ok = until('PLAY', 1500); touch(); const on = T.on; introState.stage = 'done'; __step(5); const go = T.on; touch(); out.title = [ok, Boolean(T.saved), on, go, T.on].join(); replay.last = L; clearTitleReplay(); startMode('TEST', { seed: 3 }); }
+      { openMainMenu(); const L = replay.last; __step(3); touch(); replay.last = null; T.savedKey = ''; introState.stage = 'title'; for (let i = 0; i < 100 && !getTitleRecord(); i++) await new Promise((q) => setTimeout(q, 20)); const ok = until('PLAY', 1500); touch(); const on = T.on; introState.stage = 'done'; __step(5); const go = T.on; touch(); out.title = [ok, Boolean(T.saved), on, go, T.on].join(); replay.last = L; clearTitleReplay(); startMode('TEST', { seed: 3 }); }
       __step(200); openMainMenu(); until('PLAY'); touch(); openModelViewer(); __step(2); out.viewer = [T.phase, titleStillCanvas.hidden]; closeModelViewer(); __step(2);
       document.getElementById('controlsOverlay').classList.add('open'); __step(200); out.over = T.on; document.getElementById('controlsOverlay').classList.remove('open');      // メニューの上に別の画面
       until('PLAY'); out.replay = [startReplay(), T.on, replay.on, replay.view]; __step(3); exitReplay(); out.err = document.getElementById('runtimeErrorOverlay').classList.contains('open');
