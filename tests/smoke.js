@@ -5787,6 +5787,28 @@ const L = r.lock;
     check('端の補正: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }
+  if (want('150')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = { bad: [], n: 0, hit: 0 }; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true; lockSystem.manualUnlockCooldown = 999;
+      const m = mech, c = obstacles.filter((o) => o.isWaistHigh)[0], face = c.z + c.halfD + MECH_RADIUS;
+      for (const kind of ['TAP', 'SLIDE']) for (const dist of [2.5, 6, 12]) for (const deg of [0, 15, 40, 60]) for (const tx of [-2.5, 2.5]) {
+        const a = deg * Math.PI / 180, slide = kind === 'SLIDE';
+        e.mech.pos.set(-60, 0, 90); resetLockState(null); exitCoverState(m); m.vel.set(0, 0, 0); m.dropLocked = m.catapultSkid = false; m.melee = null; m.state = 'IDLE'; m.stateTimer = 0; m.lastSlideSign = 0; m.pitch = 0; m.boostGauge = 100; m.aim.pendingYaw = m.aim.pendingPitch = 0; m.commands.length = 0;
+        m.yaw = slide ? a - Math.PI / 2 : a; m.isGrounded = true; m.pos.set(60, 0, 60); __step(20); m.vel.set(0, 0, 0); m.pos.set(c.x + tx + Math.tan(a) * dist, 0, face + dist); __step(3);
+        queueMechCommand(m, slide ? { type: 'FLICK', dx: -90, dy: 0 } : { type: 'TAP' });
+        let was = false, on = false, begins = 0, hits = 0;
+        for (let i = 0; i < 110; i++) { __step(1); const C = playerRig.frame.mo.cv, now = C.near || C.on; if (now && !was) begins++; if (C.on && !on && C.hit === 0) hits++; was = now; on = C.on; }
+        out.n++; out.hit += hits; if (begins > 1 || hits > 1) out.bad.push([kind, dist, deg, tx, begins, hits].join(','));
+      }
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    check('カバー開始の動き: どの角度・距離から近づいても、1回だけ（壁に斜めに当たっても途切れて二度沈まない）', !r.err && r.n === 48 && r.hit > 20 && r.bad.length === 0, r);
+    check('カバー開始の動き: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
   if (want('119')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(() => {

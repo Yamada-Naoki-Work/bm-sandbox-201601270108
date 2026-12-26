@@ -3887,7 +3887,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00489.20261226_15-29-14</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00490.20261226_15-31-21</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -32686,7 +32686,7 @@ function getFrameSpin(t, out) {
 function canFrameSlideIn(m) { return !m.isDestroyed && !m.vault && !m.dropLocked && m.state !== 'JUMP' && m.state !== 'MELEE' && (m.isGrounded || (m.vel.y < 6 && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 1.6)); }
 function findFrameCoverAhead(m, more) {
   const Q = FRAME_COVER_IN, spd = Math.hypot(m.vel.x, m.vel.z), R = MECH_RADIUS + 0.05;
-  if (spd < 1.5 || !canFrameSlideIn(m)) return null;
+  if (spd < (more > 1 ? 0.3 : 1.5) || !canFrameSlideIn(m)) return null;      // 始めたあとは、着く直前にゆっくりになっても続ける
   const ux = m.vel.x / spd, uz = m.vel.z / spd, reach = Math.min(Q.max, spd * Q.coast) * more + (more > 1 ? 0.6 : 0), x = m.pos.x, z = m.pos.z;
   let best = null, bd = reach, bx = false;
   for (const o of obstacles) {
@@ -32697,6 +32697,11 @@ function findFrameCoverAhead(m, more) {
     best = o; bd = d; bx = alongX;
   }
   if (!best || !best.isWaistHigh || Math.abs(bx ? ux : uz) < Q.face) return null;
+  // 斜めに当たって壁沿いに流れ、端の外へ抜けてしまいそうなら始めない（正面寄りの前ブーストは、端で止まる。11l の updateCoverEdge）
+  if (more === 1 && !(m.state === 'BOOST' && Math.abs(bx ? ux : uz) > VAULT_SIDE_FACE)) {
+    const end = bx ? z + uz * reach - best.z : x + ux * reach - best.x;
+    if (Math.abs(end) > (bx ? best.halfD : best.halfW) + R * 0.6) return null;
+  }
   const q = _fm.in; q.d = Math.max(0, bd); q.yaw = bx ? (ux > 0 ? -Math.PI / 2 : Math.PI / 2) : (uz > 0 ? Math.PI : 0); q.o = best;
   return q;
 }
@@ -32705,19 +32710,23 @@ function updateFrameCover(mo, m, dt) {
   const C = mo.cv, Q = FRAME_COVER, active = isCoverActive(m) && !m.isDestroyed, k = (r) => (dt > 0 ? 1 - Math.exp(-r * dt) : 1);
   const viewer = m.viewerGroundY !== undefined;
   // 滑り込み: 勢いで壁に届くと分かったら始める。全速で壁に触れたときは、ブーストが終わってカバー状態になるのを待たずに、カバーの姿勢へつなぐ
-  const ahead = active || viewer ? null : findFrameCoverAhead(m, C.near ? 1.35 : 1), touch = !active && !viewer && C.near && canFrameSlideIn(m) && (!ahead || ahead.d < 0.12) && Math.hypot(m.vel.x, m.vel.z) < 6 ? findTouchingCoverObstacle(m) : null;
+  // 斜めに当たって壁沿いに流れているあいだ（rub）は、滑り込みの姿勢のまま待つ。途切れさせると、カバーに入ったときにもう一度沈んで、動きが2回出る
+  let ahead = active || viewer ? null : findFrameCoverAhead(m, C.near ? 1.35 : 1);
+  const spd = Math.hypot(m.vel.x, m.vel.z), wall = !active && !viewer && C.near && canFrameSlideIn(m) ? findTouchingCoverObstacle(m) : null;
+  const rub = wall && (!ahead || wall === C.obs || ahead.d < 0.12) ? wall : null, touch = rub && (C.on || spd < 6) ? rub : null;
+  if (rub) ahead = null;
   const on = active || Boolean(touch), first = on && !C.on, came = C.near || Boolean(m.coverSnapped);
   if (first && m.coverSnapped) C.now = 0.6;      // 横滑りから張り付いた（11l-vault.js）: 肩を壁に当てる
   if (on) m.coverSnapped = false;
   if (ahead && !on) {
     if (!C.near) { C.from = Math.max(1.5, ahead.d); C.spd = 0; C.prog = 0; }
-    C.yaw = ahead.yaw; C.prog = Math.max(C.prog, 1 - ahead.d / C.from); C.spd = Math.max(C.spd, Math.hypot(m.vel.x, m.vel.z));
+    C.yaw = ahead.yaw; C.obs = ahead.o; C.prog = Math.max(C.prog, 1 - ahead.d / C.from); C.spd = Math.max(C.spd, Math.hypot(m.vel.x, m.vel.z));
   }
   const start = Boolean(ahead) && !on && !C.near;
-  C.near = Boolean(ahead) || Boolean(touch);
+  C.near = Boolean(ahead) || Boolean(rub);
   C.app += ((C.near && !on ? 1 : 0) - C.app) * k(C.near && !on ? 20 : 12);      // 一気に沈む
   if (C.app < 0.001 && !C.near) C.app = 0;
-  if (ahead && !on) C.now = fSmooth((Math.hypot(m.vel.x, m.vel.z) - 4) / 13);      // 速いあいだは低く伸びきり、勢いが落ちるにつれて体を起こして壁に備える
+  if ((ahead || rub) && !on) C.now = fSmooth((spd - 4) / 13);      // 速いあいだは低く伸びきり、勢いが落ちるにつれて体を起こして壁に備える
   if (first && came) { C.keep = FRAME_COVER_IN.keep; C.hit = 0; C.hard = 0.55 + 0.45 * C.now; }      // 壁に肩が当たる
   else C.hit += dt;
   C.keep = Math.max(0, C.keep - dt);

@@ -1,3 +1,6 @@
+Ver.1.02.00490.20261226_15-31-21
+- Fixed the cover entry animation sometimes playing twice when approaching a wall at an angle.
+
 Ver.1.02.00489.20261226_15-29-14
 - Startup notice: now drawn in the same style as the I.D.O.L.'s dialogue window (small heading, thin rule, yellow text and glow).
 
