@@ -194,6 +194,21 @@ function createTokyoAtlasSet(hi) {
   };
   for (let i = 0; i < 8; i++) sign(TOKYO_REGION.signV(i), i, TOKYO_SIGN_COLORS[i]);
   for (let i = 0; i < 4; i++) sign(TOKYO_REGION.signH(i), i + 2, TOKYO_SIGN_COLORS[(i * 3 + 1) % 8]);
+  // 看板の汚し: 上の縁からのさびだれ・下にたまった汚れ・色あせ・四隅の留め具のさび（色の絵だけ。夜の光り方は変えない）
+  for (let i = 0; i < 12; i++) {
+    const [X, Y, W, Hh] = i < 8 ? TOKYO_REGION.signV(i) : TOKYO_REGION.signH(i - 8), r = (n) => tokyoRnd(i + 900, n);
+    col.save(); col.beginPath(); col.rect(X, Y, W, Hh); col.clip();
+    col.fillStyle = 'rgba(58,50,40,0.2)'; col.fillRect(X, Y, W, Hh);   // 全体のくすみ
+    for (let d = 0; d < (i < 8 ? 12 : 22); d++) {
+      const x = X + 2 + r(40 + d) * (W - 4), len = Hh * (0.15 + r(52 + d) * 0.6), rust = r(64 + d) < 0.45, g = col.createLinearGradient(0, Y, 0, Y + len);
+      g.addColorStop(0, rust ? `rgba(104,58,28,${0.55 + r(76 + d) * 0.35})` : `rgba(22,19,15,${0.45 + r(76 + d) * 0.35})`); g.addColorStop(1, 'rgba(40,30,22,0)');
+      col.fillStyle = g; col.fillRect(x, Y, 2 + r(88 + d) * 5, len);
+    }
+    { const g = col.createLinearGradient(0, Y + Hh * 0.72, 0, Y + Hh); g.addColorStop(0, 'rgba(30,26,20,0)'); g.addColorStop(1, 'rgba(30,26,20,0.6)'); col.fillStyle = g; col.fillRect(X, Y + Hh * 0.72, W, Hh * 0.28); }
+    for (let d = 0; d < 5; d++) { const w = W * (0.2 + r(100 + d) * 0.4), h = Hh * (0.06 + r(105 + d) * 0.16); col.fillStyle = `rgba(214,210,200,${0.08 + r(110 + d) * 0.1})`; col.fillRect(X + r(115 + d) * (W - w), Y + r(120 + d) * (Hh - h), w, h); }
+    for (const [cx, cy] of [[X + 4, Y + 4], [X + W - 4, Y + 4], [X + 4, Y + Hh - 4], [X + W - 4, Y + Hh - 4]]) { const g = col.createRadialGradient(cx, cy, 0, cx, cy, 7); g.addColorStop(0, 'rgba(96,52,24,0.55)'); g.addColorStop(1, 'rgba(96,52,24,0)'); col.fillStyle = g; col.fillRect(cx - 7, cy - 7, 14, 14); }
+    col.restore();
+  }
   // 小物
   const cell = (k) => TOKYO_REGION.misc(k), MI = TOKYO_MISC;
   { const [X, Y] = cell(MI.FLAT); put(X, Y, P, P, { c: '#fff', h: 0.6, r: 0.9, t: 1 }); }
@@ -375,6 +390,7 @@ function createTokyoMaterials() {
     glow: new THREE.MeshBasicMaterial({ map: createTokyoGlowTexture(), color: 0xffd9a6, transparent: true, opacity: TOKYO_GLOW_OPACITY * W.windowLight, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide })
   };
   mats.far.userData.noNormal = true;   // 計測用のノーマルマップは、動けない外側の街並みには使わない
+  mats.paint.userData.tkGrime = true;   // 車・街灯・電柱などにも汚しを掛ける（複製にも引き継がれる）
   mats.paintInst = mats.paint.clone();
   mats.paintInst.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', 'vColor = color;\n#ifdef USE_INSTANCING_COLOR\n\tif ( color.r + color.g + color.b > 2.94 ) vColor *= instanceColor.xyz;\n#endif');
@@ -471,14 +487,19 @@ function patchTokyoBake(material) {
   material.userData.tkBake = true;
   if (material.userData.noBake) material.defines = Object.assign({}, material.defines, { TK_NO_BAKE: 1 });   // 影は受けない（位置の受け渡しだけ使う）
   let name = 'tkBake';
+  // マップの小物（車・街灯・電柱など。userData.tkGrime）には、場所で決まる汚しも掛ける（02i-map-light.js。機体には掛けない）
+  const grime = Boolean(material.userData.tkGrime) && !material.userData.tkLight && tokyoLookHigh && TOKYO_GRIME.on && TOKYO_GRIME.amount > 0;
+  if (grime) { material.extensions = Object.assign({}, material.extensions, { derivatives: true }); name += ':g'; }
   if (material.userData.tkLight) name = patchTokyoLight(material, prev);
   else material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
+    if (grime) { if (!tokyoLight.grime) tokyoLight.grime = { value: createTokyoGrimeTexture() }; shader.uniforms.tkGrime = tokyoLight.grime; shader.uniforms.tkGrimeK = { value: TOKYO_GRIME.amount }; }
     shader.uniforms.tkBake = tokyoBake.uniforms.tkBake; shader.uniforms.tkBakeP = tokyoBake.uniforms.tkBakeP;
     shader.vertexShader = shader.vertexShader.replace('void main() {', 'varying vec3 vTkW;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\n' + TOKYO_WORLD_GLSL);
     shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vTkW;\n' + TOKYO_BAKE_GLSL() + 'void main() {')
       .replace('#include <lights_fragment_begin>', 'vec2 tkLit = tkBakeLit();\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n\t\tdirectLight.color *= tkLit.x;'))
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= tkLit.y;\n\treflectedLight.indirectSpecular *= tkLit.y;');
+    if (grime) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D tkGrime;\nuniform float tkGrimeK;\nvoid main() {').replace('#include <alphatest_fragment>', TOKYO_GRIME_GLSL('plain') + '#include <alphatest_fragment>');
   };
   const key = name + ':' + (prev ? String(prev) : '');
   material.customProgramCacheKey = () => key;

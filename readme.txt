@@ -1,3 +1,11 @@
+Ver.1.02.00466.20261226_11-43-17
+- Tokyo: a little nature (visual only, no collision):
+  - About half of the roadside trees keep leaves (4-5 low-poly clumps; one clump at distance; leaf shadows are baked). Overgrown shrubs in the avenue planting strips. Weed tufts along curbs, on the medians and around rubble piles (not drawn beyond 90 m).
+- Grime on vehicles and signs:
+  - Cars, vans, street lamps and utility poles get the world-space grime (streaks, blotches, mud on the lower body). Unit models are not affected.
+  - Sign textures: rust and dirt drips from the top edge, dirt gathered at the bottom, faded patches, rusty corner fixings and an overall dull wash (colour only; night glow unchanged).
+  - Tokyo map triangles per frame: 64k-84k (limit 150k).
+
 Ver.1.02.00465.20261226_11-23-14
 - Weathering (City, Tokyo, Kawasaki; Map detail: High):
   - World-space grime on all map materials: rain streaks running down walls, large blotches, splash dirt up to about 2.5 m above the ground, and stains on roofs, roads and barrier tops. It is placed by world position, so buildings sharing a facade texture weather differently and nothing repeats. Glass gets 30%.
