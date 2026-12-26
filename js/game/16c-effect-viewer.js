@@ -100,7 +100,7 @@ const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, partic
 function isViewerFxPart(o) {
   return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) || isBoostFxPart(o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
-    frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
+    frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o || x.halo === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);
 }
 function enterViewerFx() {

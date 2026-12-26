@@ -16,7 +16,7 @@
 'use strict';
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
-const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
+const AREA_EXPLOSION_FLASH_LIFE = 0.2;      // 閃光が消えるまで（秒）
 const AREA_SONIC_BOOM_LIFE = 0.3;           // 爆発のソニックブームが消えるまで（秒）
 const AREA_SONIC_BOOM_RADIUS = 2.6;         // 広がり終わりの半径（爆発の半径の何倍）
 const AREA_SONIC_BOOM_START = 0.25;         // 広がり始めの半径（爆発の半径の何倍）
@@ -72,6 +72,8 @@ function makeAreaFireMat(centerHex, edgeHex, soft) {
 // 爆発のたびに空いている光源（なければ一番古いもの）を使う。光は一瞬で強くなり、白熱→橙→赤へ冷めながら消える。
 // あわせて、爆心の下の地面に加算合成の光の円（光源を使わないので軽い）。
 // 設定の「開発」タブの「💡 爆発の光」で OFF にすると、光源を場面から外す（重さの比較用。切り替えた瞬間に一度だけ作り直しが起きる）
+// 輝度の倍率。加算で重ねる板の不透明度に掛ける（1 を超えると、中心の白熱した部分が広がり、長く光って見える）
+const EXPLOSION_GAIN = { outer: 1.35, mid: 1.7, core: 2.2, flash: 2.0, ring: 1.5, light: 1.7 };
 const EXPLOSION_LIGHT_COUNT = 2;
 const EXPLOSION_LIGHT_LIFE = 0.6;            // 消えるまで（秒）
 const EXPLOSION_LIGHT_RISE = 0.03;           // 最大になるまで（秒）
@@ -82,7 +84,7 @@ const EXPLOSION_LIGHT_DECAY = 1.5;           // 距離による弱まり方
 const EXPLOSION_LIGHT_HOT = new THREE.Color(0xfff1cc);   // 最初の白熱
 const EXPLOSION_LIGHT_COOL = new THREE.Color(0xff4a12);  // 消える前の赤橙
 const EXPLOSION_GLOW_RADIUS = 2.6;           // 地面の光の円の半径（爆発の半径の何倍）
-const EXPLOSION_GLOW_OPACITY = 0.75;
+const EXPLOSION_GLOW_OPACITY = 1.25;
 const EXPLOSION_LIGHT_KEY = 'bm.explosionLight.v1';
 let explosionLightEnabled = true;
 try { explosionLightEnabled = localStorage.getItem(EXPLOSION_LIGHT_KEY) !== 'off'; } catch (_) {}
@@ -118,17 +120,20 @@ function syncExplosionLightButton() {
   });
   syncExplosionLightButton();
 }
-function startExplosionLight(center, radius) {
-  if (!explosionLightEnabled) return;
+// o.gain: 明るさの倍率、o.life: 消えるまで（秒）、o.rise: 最大になるまで（秒）、o.hot・o.cool: 最初と最後の色（THREE.Color）、o.spare: 空いている光源があるときだけ使う（本物の爆発の光を横取りしない）
+function startExplosionLight(center, radius, o = {}) {
+  if (!explosionLightEnabled || (o.spare && explosionLights.every((x) => x.active))) return;
   let el = explosionLights.find((x) => !x.active);
   if (!el) el = explosionLights.reduce((a, b) => (a.age > b.age ? a : b));
   el.active = true;
   el.age = 0;
-  el.life = EXPLOSION_LIGHT_LIFE;
-  el.peak = EXPLOSION_LIGHT_INTENSITY * THREE.MathUtils.clamp(radius / 7, 0.6, 1.4);
+  el.life = o.life || EXPLOSION_LIGHT_LIFE;
+  el.rise = o.rise || EXPLOSION_LIGHT_RISE;
+  el.hot = o.hot || EXPLOSION_LIGHT_HOT; el.cool = o.cool || EXPLOSION_LIGHT_COOL;
+  el.peak = EXPLOSION_LIGHT_INTENSITY * THREE.MathUtils.clamp(radius / 7, 0.6, 1.4) * (o.gain ?? fxGain(EXPLOSION_GAIN.light));
   el.light.position.set(center.x, center.y + Math.min(2.5, radius * 0.3), center.z);
   el.light.distance = Math.max(EXPLOSION_LIGHT_RANGE_MIN, radius * EXPLOSION_LIGHT_RANGE);
-  el.light.color.copy(EXPLOSION_LIGHT_HOT);
+  el.light.color.copy(el.hot);
   el.light.intensity = 0;
 }
 function updateExplosionLights(dt) {
@@ -136,10 +141,10 @@ function updateExplosionLights(dt) {
     if (!el.active) continue;
     el.age += dt;
     if (el.age >= el.life) { el.active = false; el.light.intensity = 0; continue; }
-    const rise = Math.min(1, el.age / EXPLOSION_LIGHT_RISE);
-    const u = Math.max(0, (el.age - EXPLOSION_LIGHT_RISE) / (el.life - EXPLOSION_LIGHT_RISE));
+    const rise = Math.min(1, el.age / el.rise);
+    const u = Math.max(0, (el.age - el.rise) / (el.life - el.rise));
     el.light.intensity = el.peak * rise * Math.pow(1 - u, 2);
-    el.light.color.copy(EXPLOSION_LIGHT_HOT).lerp(EXPLOSION_LIGHT_COOL, Math.min(1, u * 1.6));
+    el.light.color.copy(el.hot).lerp(el.cool, Math.min(1, u * 1.6));
   }
 }
 // 地面の光の円の模様（中心が明るく、外へなめらかに消える）
@@ -192,7 +197,7 @@ function spawnAreaExplosion(center, radius, opts = {}) {
 
   // ---- 閃光 ----
   const flashMat = new THREE.SpriteMaterial({
-    map: frictionFlashTex,
+    map: muzzleHaloTex,      // 十字の筋の無い、なめらかな光
     color: 0xffe2a0,
     transparent: true,
     opacity: 1.0,
@@ -312,16 +317,16 @@ function updateAreaExplosions(dt) {
     // 寄せた分だけ手前で大きく見えるので、見かけの大きさが変わらないよう縮める
     const keep = (rr) => (camDist > 1e-3 ? (camDist - near(rr)) / camDist : 1);
     fx.outer.scale.setScalar(2 * rOuter * keep(rOuter));
-    fx.outerMat.opacity = Math.pow(1.0 - prog, 1.4) * 0.9;
+    fx.outerMat.opacity = Math.pow(1.0 - prog, 1.4) * 0.9 * fxGain(EXPLOSION_GAIN.outer);
     fx.mid.scale.setScalar(2 * rMid * keep(rMid));
-    fx.midMat.opacity = Math.pow(1.0 - prog, 1.8) * 0.95;
+    fx.midMat.opacity = Math.pow(1.0 - prog, 1.8) * 0.95 * fxGain(EXPLOSION_GAIN.mid);
     fx.core.scale.setScalar(2 * rCore * keep(rCore));
-    fx.coreMat.opacity = Math.pow(1.0 - prog, 2.4);
+    fx.coreMat.opacity = Math.pow(1.0 - prog, 2.4) * fxGain(EXPLOSION_GAIN.core);
 
     const fp = Math.min(1, fx.age / AREA_EXPLOSION_FLASH_LIFE);
-    const flashSize = r * (2.2 + 1.4 * fp);
+    const flashSize = r * (3.8 + 2.0 * fp);
     fx.flash.scale.set(flashSize, flashSize, 1);
-    fx.flashMat.opacity = Math.pow(1.0 - fp, 1.5);
+    fx.flashMat.opacity = Math.pow(1.0 - fp, 1.5) * fxGain(EXPLOSION_GAIN.flash);
     fx.flash.visible = fp < 1;
 
     // ソニックブーム: 一気に広がって減速しながら消える。内輪は少し遅れて小さく
@@ -340,14 +345,14 @@ function updateAreaExplosions(dt) {
       const gp = Math.min(1, fx.age / (AREA_EXPLOSION_LIFE * 0.95));
       const gr = Math.max(0.3, r * EXPLOSION_GLOW_RADIUS * (1 - Math.pow(1 - Math.min(1, gp * 3), 3)));
       fx.glow.scale.set(gr, gr, 1);
-      fx.glowMat.opacity = EXPLOSION_GLOW_OPACITY * fx.glowStrength * Math.min(1, fx.age / 0.03) * Math.pow(1 - gp, 1.6);
+      fx.glowMat.opacity = fxGain(EXPLOSION_GLOW_OPACITY) * fx.glowStrength * Math.min(1, fx.age / 0.03) * Math.pow(1 - gp, 1.6);
     }
 
     if (fx.ring) {
       const ringEase = 1.0 - Math.pow(1.0 - prog, 3);
       const rr = Math.max(0.2, fx.groundRadius * 1.15 * ringEase);
       fx.ring.scale.set(rr, rr, 1);
-      fx.ringMat.opacity = (1.0 - prog) * 0.95;
+      fx.ringMat.opacity = (1.0 - prog) * 0.95 * fxGain(EXPLOSION_GAIN.ring);
     }
   }
 }

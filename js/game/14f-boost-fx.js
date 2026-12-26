@@ -78,7 +78,7 @@ function spawnThrusterIgnition(m, rig, kick, exhaust, back, shares) {
   // その場に残る火球: 機体が飛び出した跡に、炎のかたまりが置き去りになる
   _ig.p.set(bx / n, by / n, bz / n).addScaledVector(exhaust, 1.4); _ig.d.copy(exhaust);
   takeBoostFx('ball', null, [IGNITE_BALL[0] * K, IGNITE_BALL[1] * K], IGNITE_BALL_LIFE, 0.8).vel.copy(exhaust).multiplyScalar(7);
-  if (explosionLights.some((e) => !e.active)) startExplosionLight(_ig.p, IGNITE_LIGHT * K);      // 本物の爆発の光は横取りしない
+  startExplosionLight(_ig.p, IGNITE_LIGHT * K, { gain: 1, spare: true });      // 本物の爆発の光は横取りしない
   // 地面の粉じんを、排気の向きへ扇形に吹き飛ばす（真下へ噴くときは四方へ）
   const G = getFxGround(m.pos.x, m.pos.y, m.pos.z), h = m.pos.y - G.y, near = THREE.MathUtils.clamp(1 - h / 4, 0, 1), C = FX_GROUND[G.mat], gy = G.y, mat = G.mat;
   if (near > 0.1) {

@@ -456,6 +456,13 @@ const MUZZLE_FLASH_TONGUE_LEN = 0.7;    // 炎の舌の長さ（m）＋強さ ×
 const MUZZLE_FLASH_TONGUE_LEN_PER_S = 2.4;
 const MUZZLE_FLASH_TONGUE_WIDTH = 0.32; // 炎の舌の太さ（長さに対する割合）
 const MUZZLE_FLASH_SCALE = 2.0;        // 光芒と炎の舌の大きさ全体の倍率（00183 で 2倍に）
+// 輝度の倍率 g を、画面の仕上げ（02j の光のにじみ）に合わせて決める。にじみが足す明るさと重なると真っ白につぶれるので、「あり」のときは上乗せを控えめにする
+const FX_GAIN_WITH_GLOW = 0.3;
+function fxGain(g) { return POST_FX.on ? 1 + (g - 1) * FX_GAIN_WITH_GLOW : g; }
+const MUZZLE_FLASH_GAIN = 2.0;         // 光芒と炎の舌の輝度の倍率（1 を超えると、白熱した部分が広がる）
+const MUZZLE_FLASH_HALO = [1.7, 1.4];  // 銃口のまわりににじむ光: 大きさ（光芒の何倍）と濃さ
+const MUZZLE_FLASH_LIGHT_MIN_S = 0.7;  // この強さから、まわりの地面や壁も一瞬照らす（重い弾だけ。空いている光源があるとき）
+const MUZZLE_FLASH_LIGHT = { gain: 0.9, life: 0.075, rise: 0.001, spare: true };
 const MAX_MUZZLE_FLASHES = 10;
 
 // 光芒の模様: 白熱の芯と、尖った光の筋（太い4本＋細い4本）。外へ黄→橙で透明に
@@ -516,6 +523,13 @@ function createMuzzleTongueTexture() {
 }
 const muzzleStarTex = createMuzzleStarTexture();
 const muzzleTongueTex = createMuzzleTongueTexture();
+const muzzleHaloTex = (() => {           // にじむ光: 中心から外へ、なめらかに消える橙
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 64;
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [u, col] of [[0, '255,244,214,1'], [0.18, '255,214,140,0.62'], [0.45, '255,150,60,0.24'], [0.75, '255,100,30,0.06'], [1, '255,80,20,0']]) gr.addColorStop(u, `rgba(${col})`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
 // 炎の舌は、撃つ向き（+Z）に沿った十字の板2枚（どの向きから見ても細長く見える）。根元が原点
 const muzzleTongueGeo = (() => {
   const a = new THREE.PlaneGeometry(1, 1);
@@ -545,7 +559,11 @@ for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
   tongue.visible = false;
   tongue.renderOrder = 7;
   scene.add(tongue);
-  muzzleFlashPool.push({ active: false, star, starMat, tongue, tongueMat, age: 0, maxLife: 0.03, size: 1, len: 1, rendered: 0 });
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: muzzleHaloTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.visible = false;
+  halo.renderOrder = 7;
+  scene.add(halo);
+  muzzleFlashPool.push({ active: false, halo, star, starMat, tongue, tongueMat, age: 0, maxLife: 0.03, size: 1, len: 1, rendered: 0 });
 }
 function getMuzzleFlashStrength(impact) {
   return THREE.MathUtils.clamp(Math.sqrt(Math.max(0, impact) / MUZZLE_FLASH_REF_IMPACT), MUZZLE_FLASH_MIN_S, MUZZLE_FLASH_MAX_S);
@@ -568,11 +586,13 @@ function spawnMuzzleFlash(pos, dir, impact) {
   fl.len *= 0.85 + fxRandom() * 0.3;
   fl.starMat.rotation = fxRandom() * Math.PI;
   fl.star.position.copy(pos);
+  fl.halo.position.copy(pos);
   fl.tongue.position.copy(pos);
   _mfLook.copy(pos).add(dir);
   fl.tongue.lookAt(_mfLook);
   fl.tongue.rotateZ(fxRandom() * Math.PI);
-  fl.star.visible = fl.tongue.visible = true;
+  fl.star.visible = fl.tongue.visible = fl.halo.visible = true;
+  if (s >= MUZZLE_FLASH_LIGHT_MIN_S && !worldFxMuted) startExplosionLight(pos, 4 * s, MUZZLE_FLASH_LIGHT);
   updateMuzzleFlash(fl, 0);
   // まっすぐ飛ぶ短い光の筋（重力・抵抗なし。頭が白熱、尾が橙）
   const groundY = getGroundHeightAt(pos.x, pos.z);
@@ -605,16 +625,23 @@ function spawnMuzzleFlash(pos, dir, impact) {
 // 出た瞬間が一番明るく大きい。光芒は少し開き、炎の舌は少し伸びながら急に消える
 function updateMuzzleFlash(fl, dt) {
   if (fl.rendered > 0) fl.age += dt;   // まだ一度も描かれていなければ歳を取らない（最初のフレームは必ず最大で見える）
-  if (fl.age >= fl.maxLife) { fl.active = false; fl.star.visible = false; fl.tongue.visible = false; return; }
+  if (fl.age >= fl.maxLife) { fl.active = false; fl.star.visible = fl.tongue.visible = fl.halo.visible = false; return; }
   const t = fl.age / fl.maxLife;
   const fade = Math.pow(1 - t, 2.5);
   const sc = fl.size * (1 + 0.25 * t);
   fl.star.scale.set(sc, sc, 1);
-  fl.starMat.opacity = fade;
+  fl.starMat.opacity = fade * fxGain(MUZZLE_FLASH_GAIN);
+  // にじむ光の板は、地面で直線に切れないよう少しカメラへ寄せて描く（見かけの大きさは変えない）
+  const cam = fxCamMatrix.elements, hs = sc * MUZZLE_FLASH_HALO[0];
+  _mfLook.set(cam[12], cam[13], cam[14]).sub(fl.star.position);
+  const far = _mfLook.length(), near = Math.min(hs * 0.45, far * 0.5);
+  fl.halo.position.copy(fl.star.position).addScaledVector(_mfLook, near / Math.max(1e-3, far));
+  fl.halo.scale.setScalar(hs * (far > 1e-3 ? 1 - near / far : 1));
+  fl.halo.material.opacity = fade * MUZZLE_FLASH_HALO[1] * (POST_FX.on ? 0.55 : 1);
   const len = fl.len * (1 + 0.35 * t);
   const wid = len * MUZZLE_FLASH_TONGUE_WIDTH * (1 - 0.3 * t);
   fl.tongue.scale.set(wid, wid, len);
-  fl.tongueMat.opacity = fade;
+  fl.tongueMat.opacity = fade * fxGain(MUZZLE_FLASH_GAIN);
 }
 // 描画の直後に呼ぶ（17-main-loop.js）: 描かれたマズルフラッシュと光の筋を「描かれた」にする
 function markMuzzleFlashesRendered() {
@@ -1077,7 +1104,7 @@ function clearGroundFrictionEffects() {
     fl.active = false;
     fl.sprite.visible = false;
   }
-  for (const fl of muzzleFlashPool) { fl.active = false; fl.star.visible = false; fl.tongue.visible = false; }
+  for (const fl of muzzleFlashPool) { fl.active = false; fl.star.visible = fl.tongue.visible = fl.halo.visible = false; }
   for (const puff of frictionDustPool.concat(blastDustPool)) {
     puff.active = false;
     puff.sprite.visible = false;
@@ -1098,8 +1125,8 @@ function disposeGroundFrictionEffects() {
     scene.remove(frictionFlashPool[i].sprite);
     frictionFlashPool[i].mat.dispose();
   }
-  for (const fl of muzzleFlashPool) { scene.remove(fl.star); scene.remove(fl.tongue); fl.starMat.dispose(); fl.tongueMat.dispose(); }
-  muzzleStarTex.dispose(); muzzleTongueTex.dispose();
+  for (const fl of muzzleFlashPool) { scene.remove(fl.star); scene.remove(fl.tongue); scene.remove(fl.halo); fl.halo.material.dispose(); fl.starMat.dispose(); fl.tongueMat.dispose(); }
+  muzzleStarTex.dispose(); muzzleTongueTex.dispose(); muzzleHaloTex.dispose();
   frictionFlashTex.dispose();
 
   for (const puff of frictionDustPool.concat(blastDustPool)) {

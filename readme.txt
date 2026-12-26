@@ -1,3 +1,10 @@
+Ver.1.02.00497.20261226_16-16-25
+- Brighter effects: explosions, muzzle flashes, blade trails and slashes, pile bunker, and shields (hit, recharge, break, front guard).
+- Muzzle flashes and shields now have a soft halo. Heavy guns, shield hits and shield breaks light up the surroundings for a moment (only when a spare light is free, so explosions keep theirs).
+- Blade slashes also glow above and below the blade path, so they no longer look like a thin line from behind.
+- When the "Glow" screen effect is on, the extra brightness is reduced automatically to avoid washing out to white.
+- Visual only: damage and timing are unchanged. The boost ignition effect is unchanged.
+
 Ver.1.02.00496.20261226_16-10-12
 - Benchmark (Main menu > Share / Other > Benchmark): the City map at night with 6 Messiahs. Your Messiah is flown by AI too (aims at the nearest enemy Messiah, locks on with line of sight, moves with the rival AI's decisions). Runs 6 s warm-up + 60 s, then shows average fps, lowest second, 1% low, frame time, average render scale, render size and the look settings. Fixed seed; no replay is kept; the previous area and options are restored afterwards.
   - Not a true free-for-all: the game has two sides, so the 5 AI rivals all target your Messiah (1 vs 5). Draw load and projectile / explosion volume are close to a free-for-all.

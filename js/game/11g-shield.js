@@ -111,6 +111,9 @@ function updateMechShields(dt) {
 const SHIELD_FLASH_TIME = 0.28;       // 被弾で見える時間（秒）
 const SHIELD_FLASH_ALPHA = 0.9;
 const SHIELD_REGEN_ALPHA = 0.6;      // 回復中の濃さ
+const SHIELD_SHINE = 1.3;             // 球に加算で重ねる輝き（ふだんの球の濃さの何倍）
+const SHIELD_AURA = [1.5, 0.85];     // 球のまわりににじむ光: 大きさ（球の何倍）と濃さ
+const SHIELD_SPOT_GAIN = 2.0;        // 受けた場所の光の輝度
 const SHIELD_LOCAL_ALPHA_MUL = 0.8;  // 自機のシールドは照準に重なるので薄くする
 const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
 const SHIELD_CENTER_DROP = 0.3;       // 球の中心を胴の中心（MESSIAH_CORE_Y）から下げる距離（m）。足先まで入れるため
@@ -178,6 +181,28 @@ function getShieldTextures() {
   shieldSpotTexture = new THREE.CanvasTexture(c2);
 }
 
+// 球の縁の外へにじむ光（中心は薄く、球の縁でいちばん明るい）。板の大きさは球の SHIELD_AURA[0] 倍
+let shieldAuraTexture = null;
+function getShieldAuraTexture() {
+  if (shieldAuraTexture) return shieldAuraTexture;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), e = 1 / SHIELD_AURA[0]; c.width = c.height = 128;
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [u, a] of [[0, 0.1], [e * 0.7, 0.2], [e * 0.96, 0.8], [e + (1 - e) * 0.3, 0.34], [e + (1 - e) * 0.65, 0.09], [1, 0]]) gr.addColorStop(u, `rgba(255,255,255,${a})`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return (shieldAuraTexture = new THREE.CanvasTexture(c));
+}
+// 球（ball）と同じ場所・色で、輝きとにじむ光を重ねる
+function syncShieldShine(fx, k = 1) {
+  const b = fx.ball, on = b.visible && k > 0.005;
+  fx.shine.visible = fx.aura.visible = on;
+  if (!on) return;
+  for (const sp of [fx.shine, fx.aura]) { sp.position.copy(b.position); sp.material.color.copy(b.material.color); }
+  fx.shine.scale.copy(b.scale); fx.aura.scale.copy(b.scale).multiplyScalar(SHIELD_AURA[0]);
+  fx.shine.material.opacity = b.material.opacity * SHIELD_SHINE * k * (POST_FX.on ? 0.5 : 1); fx.aura.material.opacity = b.material.opacity * SHIELD_AURA[1] * k * (POST_FX.on ? 0.5 : 1);
+}
+// まわりを照らす光（空いている光源があるときだけ）
+function lightByShield(at, color, radius, gain, life) { if (!worldFxMuted) startExplosionLight(at, radius, { gain, life, spare: true, hot: color.clone().lerp(_shieldWhite, 0.45), cool: color.clone() }); }
+
 function getMechShieldFx(m) {
   if (m.shieldFx) return m.shieldFx;
   getShieldTextures();
@@ -188,7 +213,7 @@ function getMechShieldFx(m) {
     scene.add(sp);
     return sp;
   };
-  m.shieldFx = { ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
+  m.shieldFx = { shine: make(shieldTexture, THREE.AdditiveBlending), aura: make(getShieldAuraTexture(), THREE.AdditiveBlending), ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
     wave: make(getSonicBoomTexture(), THREE.AdditiveBlending), pulse: -1, pulseAt: new THREE.Vector3(),   // pulse: 割れてからの秒数（-1 = 出ていない）
     prev: m.shield, flash: 0, regen: 0, spot: 0, dir: new THREE.Vector3(0, 0, 1) };
   return m.shieldFx;
@@ -199,6 +224,7 @@ function noteShieldHit(m, dir) {
   const fx = getMechShieldFx(m);
   fx.flash = SHIELD_FLASH_TIME;
   fx.spot = SHIELD_FLASH_TIME;
+  if (m.shield > 0) lightByShield(getShieldCenter(m), getShieldColor(m.shieldMax > 0 ? m.shield / m.shieldMax : 0), 4.2, 0.7, 0.2);
   if (dir && Math.hypot(dir.x, dir.z) > 1e-6) fx.dir.set(-dir.x, 0, -dir.z).normalize();
 }
 
@@ -216,18 +242,20 @@ function updateShieldPulseFx(m, fx, dt) {
     ball.material.color.copy(_shieldColor).lerp(_shieldWhite, u * u);
     ball.material.opacity = 1;
     glow.material.color.copy(ball.material.color);
-    glow.material.opacity = 0.3 + 0.7 * u;
+    glow.material.opacity = (0.3 + 0.7 * u) * fxGain(SHIELD_SPOT_GAIN);
     ball.position.copy(getShieldCenter(m));
     glow.position.copy(ball.position);
     ball.scale.set(r * 2 * k, r * 2 * k, 1);
     glow.scale.set(r * (0.8 + 1.2 * u), r * (0.8 + 1.2 * u), 1);
     ball.visible = glow.visible = true;
+    syncShieldShine(fx);
     wave.visible = false;
     return;
   }
   if (before < SHIELD_PULSE_DELAY) {     // 放つ
     fx.pulseAt.copy(getShieldCenter(m));
     playMechSound('shieldPulse', m);
+    lightByShield(fx.pulseAt, _shieldBlue, 9, 1.7, 0.45);
     const R = getShieldPulseRadius();
     spawnRadialParticles(fx.pulseAt, R * 5, R * 8, bmHex('sky-300'), 30, 0.5, 0.16, 0.34, 1);    // 弾ける
     spawnRadialParticles(fx.pulseAt, R * 0.8, R * 2.4, bmHex('sky-400'), 44, 0.26, 0.45, 0.9, 1);   // 霧になって残る
@@ -237,6 +265,7 @@ function updateShieldPulseFx(m, fx, dt) {
   if (t >= SHIELD_PULSE_FADE) {
     fx.pulse = -1;
     ball.visible = glow.visible = wave.visible = false;
+    syncShieldShine(fx);
     return;
   }
   const g = 1 - Math.pow(1 - Math.min(1, t / SHIELD_PULSE_GROW), 3), f = 1 - t / SHIELD_PULSE_FADE;
@@ -245,15 +274,16 @@ function updateShieldPulseFx(m, fx, dt) {
   ball.scale.set(size, size, 1);
   ball.material.color.set(bmHex('sky-300')).lerp(_shieldWhite, f * f * 0.7);
   ball.material.opacity = own * 0.85 * f * f;
+  syncShieldShine(fx);
   wave.scale.set(size * 1.08, size * 1.08, 1);
   wave.material.color.set(AREA_SONIC_BOOM_COLOR);
-  wave.material.opacity = own * f;
+  wave.material.opacity = own * f * 1.6;
   const h = Math.max(0, 1 - t / 0.16);
   glow.scale.set(R * 2.2 * (0.5 + 0.5 * g), R * 2.2 * (0.5 + 0.5 * g), 1);
   glow.material.color.copy(_shieldWhite);
-  glow.material.opacity = own * h * h;
+  glow.material.opacity = own * h * h * fxGain(SHIELD_SPOT_GAIN);
 }
-const _shieldWhite = new THREE.Color(1, 1, 1);
+const _shieldWhite = new THREE.Color(1, 1, 1), _shieldBlue = new THREE.Color(bmHex('sky-400'));
 
 // 対人VS の参加側: ダメージと吹き飛びはホストから届く。自分が巻き込まれたときの手応えだけ、ここで出す
 function noteShieldPulseOnClient(m, at, R) {
@@ -270,6 +300,7 @@ function updateMechShieldFx(m, dt) {
     updateGuardShards(fx.guard, dt, 1);
     if (fx.pulse >= 0) { updateShieldPulseFx(m, fx, dt); return; }   // 割れた直後に撃破されても、パルスは最後まで出す
     fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
+    syncShieldShine(fx);
     return;
   }
   const cx = m.pos.x, cy = m.pos.y + MESSIAH_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
@@ -298,19 +329,21 @@ function updateMechShieldFx(m, dt) {
   const alpha = own * Math.max(SHIELD_FLASH_ALPHA * f, SHIELD_REGEN_ALPHA * Math.min(1, fx.regen / SHIELD_REGEN_FADE));
   fx.ball.visible = alpha > 0.005 && !guard;      // 正面の盾が出ているあいだは、全周の球は出さない
   fx.glow.visible = fx.spot > 0;
+  if (!fx.ball.visible) syncShieldShine(fx);
   if (!fx.ball.visible && !fx.glow.visible) return;
   const color = guard ? _shieldColor.set(bmHex(SHIELD_GUARD_FX.color)) : getShieldColor(ratio);
   const size = r * 2 * (1 + 0.05 * f);
   fx.ball.position.set(cx, cy, cz);
   fx.ball.scale.set(size, size, 1);
-  fx.ball.material.color.copy(color);
+  fx.ball.material.color.copy(color).lerp(_shieldWhite, 0.35 * f * f);      // 受けた瞬間は白く光り、残量の色へ戻る
   fx.ball.material.opacity = alpha;
+  if (fx.ball.visible) syncShieldShine(fx);
   const g = fx.spot / SHIELD_FLASH_TIME;
   const gr = r * (guard ? SHIELD_GUARD_FX.size : 0.95);
   fx.glow.position.set(cx + fx.dir.x * gr, cy, cz + fx.dir.z * gr);
   fx.glow.scale.set(r * (0.75 + (1 - g) * 0.6), r * (0.75 + (1 - g) * 0.6), 1);
   fx.glow.material.color.copy(color);
-  fx.glow.material.opacity = g * own;
+  fx.glow.material.opacity = g * own * fxGain(SHIELD_SPOT_GAIN);
 }
 
 // 機体を一覧から外すとき
@@ -318,6 +351,6 @@ function disposeMechShieldFx(m) {
   const fx = m.shieldFx;
   if (!fx) return;
   disposeShieldGuardFx(fx);
-  for (const sp of [fx.ball, fx.glow, fx.wave]) { scene.remove(sp); sp.material.dispose(); }
+  for (const sp of [fx.ball, fx.glow, fx.wave, fx.shine, fx.aura]) { scene.remove(sp); sp.material.dispose(); }
   m.shieldFx = null;
 }

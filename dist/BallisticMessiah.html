@@ -3929,7 +3929,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00496.20261226_16-10-12</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00497.20261226_16-16-25</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -32342,10 +32342,11 @@ function attachDesignWeapons(node, lift = 0) {
 // ============================================================================
 'use strict';
 
-const BLADE_GLOW_W = 0.62;             // プラズマの光が刃先から広がる幅（m）
+const BLADE_GLOW_W = 0.85;             // プラズマの光が刃先から広がる幅（m）
 const BLADE_TRAIL_TIME = 0.32;         // 軌跡が消えるまで（秒）
 const BLADE_TRAIL_N = 24, BLADE_TRAIL_SUB = 4;   // 覚える刻みの数と、そのあいだの分割
-const BLADE_TRAIL_ALPHA = 1.5;
+const BLADE_TRAIL_ALPHA = 3.2;         // 軌跡の輝度（1 を超えると白熱する）
+const BLADE_GLOW_GAIN = 1.8;           // 刃の光の輝度
 const BLADE_DRIP_SPARKS = 3;           // 振っているあいだ、刃先から散る火花の数（1刻み）
 const _bl = { a: new THREE.Vector3(), b: new THREE.Vector3(), p: Array.from({ length: 4 }, () => new THREE.Vector3()) };
 
@@ -32394,7 +32395,7 @@ function setBladeWeapon(mesh, open, power) {
   const { blade, light, meta } = mesh.userData.blade, a = Math.PI * (1 - open), [hx, hz] = meta.hinge, c = Math.cos(a), s = Math.sin(a);
   blade.rotation.y = a;
   blade.position.set(hx - (c * hx + s * hz), 0, hz - (-s * hx + c * hz));
-  light.material.opacity = power;
+  light.material.opacity = power * BLADE_GLOW_GAIN;
   light.visible = power > 0.004;
 }
 function getBladeGun(rig, m, s) { const g = rig && rig.frame ? getFrameGun(rig.frame, s, m) : null; return g && g.blade ? g : null; }
@@ -32448,7 +32449,7 @@ function updateBladeTrails(dt) {
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < BLADE_TRAIL_SUB + (i === n - 2 ? 1 : 0); j++) {
       const x = j / BLADE_TRAIL_SUB, q = [at(i - 1), at(i), at(i + 1), at(i + 2)], a = catmull(_bl.a, q.map((o) => o.a), x), b = catmull(_bl.b, q.map((o) => o.b), x);
       const f = Math.max(0, 1 - (q[1].age + (q[2].age - q[1].age) * x) / BLADE_TRAIL_TIME), k = BLADE_TRAIL_ALPHA * f * f * (q[1].k + (q[2].k - q[1].k) * x);
-      for (const [u, w, h] of [[0, 0, 0], [0.62, 0.45, 0.05], [1, 1, 0.6]]) {      // 根元は薄く、先ほど明るい
+      for (const [u, w, h] of [[0, 0, 0], [0.62, 0.45, 0.12], [1, 1, 0.7]]) {      // 根元は薄く、先ほど明るい
         P.setXYZ(v, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
         C.setXYZ(v, (cr + (1 - cr) * h) * w * k, (cg + (1 - cg) * h) * w * k, (cb + (1 - cb) * h) * w * k);
         v++;
@@ -36718,6 +36719,13 @@ const MUZZLE_FLASH_TONGUE_LEN = 0.7;    // 炎の舌の長さ（m）＋強さ ×
 const MUZZLE_FLASH_TONGUE_LEN_PER_S = 2.4;
 const MUZZLE_FLASH_TONGUE_WIDTH = 0.32; // 炎の舌の太さ（長さに対する割合）
 const MUZZLE_FLASH_SCALE = 2.0;        // 光芒と炎の舌の大きさ全体の倍率（00183 で 2倍に）
+// 輝度の倍率 g を、画面の仕上げ（02j の光のにじみ）に合わせて決める。にじみが足す明るさと重なると真っ白につぶれるので、「あり」のときは上乗せを控えめにする
+const FX_GAIN_WITH_GLOW = 0.3;
+function fxGain(g) { return POST_FX.on ? 1 + (g - 1) * FX_GAIN_WITH_GLOW : g; }
+const MUZZLE_FLASH_GAIN = 2.0;         // 光芒と炎の舌の輝度の倍率（1 を超えると、白熱した部分が広がる）
+const MUZZLE_FLASH_HALO = [1.7, 1.4];  // 銃口のまわりににじむ光: 大きさ（光芒の何倍）と濃さ
+const MUZZLE_FLASH_LIGHT_MIN_S = 0.7;  // この強さから、まわりの地面や壁も一瞬照らす（重い弾だけ。空いている光源があるとき）
+const MUZZLE_FLASH_LIGHT = { gain: 0.9, life: 0.075, rise: 0.001, spare: true };
 const MAX_MUZZLE_FLASHES = 10;
 
 // 光芒の模様: 白熱の芯と、尖った光の筋（太い4本＋細い4本）。外へ黄→橙で透明に
@@ -36778,6 +36786,13 @@ function createMuzzleTongueTexture() {
 }
 const muzzleStarTex = createMuzzleStarTexture();
 const muzzleTongueTex = createMuzzleTongueTexture();
+const muzzleHaloTex = (() => {           // にじむ光: 中心から外へ、なめらかに消える橙
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 64;
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  for (const [u, col] of [[0, '255,244,214,1'], [0.18, '255,214,140,0.62'], [0.45, '255,150,60,0.24'], [0.75, '255,100,30,0.06'], [1, '255,80,20,0']]) gr.addColorStop(u, `rgba(${col})`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
 // 炎の舌は、撃つ向き（+Z）に沿った十字の板2枚（どの向きから見ても細長く見える）。根元が原点
 const muzzleTongueGeo = (() => {
   const a = new THREE.PlaneGeometry(1, 1);
@@ -36807,7 +36822,11 @@ for (let i = 0; i < MAX_MUZZLE_FLASHES; i++) {
   tongue.visible = false;
   tongue.renderOrder = 7;
   scene.add(tongue);
-  muzzleFlashPool.push({ active: false, star, starMat, tongue, tongueMat, age: 0, maxLife: 0.03, size: 1, len: 1, rendered: 0 });
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: muzzleHaloTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+  halo.visible = false;
+  halo.renderOrder = 7;
+  scene.add(halo);
+  muzzleFlashPool.push({ active: false, halo, star, starMat, tongue, tongueMat, age: 0, maxLife: 0.03, size: 1, len: 1, rendered: 0 });
 }
 function getMuzzleFlashStrength(impact) {
   return THREE.MathUtils.clamp(Math.sqrt(Math.max(0, impact) / MUZZLE_FLASH_REF_IMPACT), MUZZLE_FLASH_MIN_S, MUZZLE_FLASH_MAX_S);
@@ -36830,11 +36849,13 @@ function spawnMuzzleFlash(pos, dir, impact) {
   fl.len *= 0.85 + fxRandom() * 0.3;
   fl.starMat.rotation = fxRandom() * Math.PI;
   fl.star.position.copy(pos);
+  fl.halo.position.copy(pos);
   fl.tongue.position.copy(pos);
   _mfLook.copy(pos).add(dir);
   fl.tongue.lookAt(_mfLook);
   fl.tongue.rotateZ(fxRandom() * Math.PI);
-  fl.star.visible = fl.tongue.visible = true;
+  fl.star.visible = fl.tongue.visible = fl.halo.visible = true;
+  if (s >= MUZZLE_FLASH_LIGHT_MIN_S && !worldFxMuted) startExplosionLight(pos, 4 * s, MUZZLE_FLASH_LIGHT);
   updateMuzzleFlash(fl, 0);
   // まっすぐ飛ぶ短い光の筋（重力・抵抗なし。頭が白熱、尾が橙）
   const groundY = getGroundHeightAt(pos.x, pos.z);
@@ -36867,16 +36888,23 @@ function spawnMuzzleFlash(pos, dir, impact) {
 // 出た瞬間が一番明るく大きい。光芒は少し開き、炎の舌は少し伸びながら急に消える
 function updateMuzzleFlash(fl, dt) {
   if (fl.rendered > 0) fl.age += dt;   // まだ一度も描かれていなければ歳を取らない（最初のフレームは必ず最大で見える）
-  if (fl.age >= fl.maxLife) { fl.active = false; fl.star.visible = false; fl.tongue.visible = false; return; }
+  if (fl.age >= fl.maxLife) { fl.active = false; fl.star.visible = fl.tongue.visible = fl.halo.visible = false; return; }
   const t = fl.age / fl.maxLife;
   const fade = Math.pow(1 - t, 2.5);
   const sc = fl.size * (1 + 0.25 * t);
   fl.star.scale.set(sc, sc, 1);
-  fl.starMat.opacity = fade;
+  fl.starMat.opacity = fade * fxGain(MUZZLE_FLASH_GAIN);
+  // にじむ光の板は、地面で直線に切れないよう少しカメラへ寄せて描く（見かけの大きさは変えない）
+  const cam = fxCamMatrix.elements, hs = sc * MUZZLE_FLASH_HALO[0];
+  _mfLook.set(cam[12], cam[13], cam[14]).sub(fl.star.position);
+  const far = _mfLook.length(), near = Math.min(hs * 0.45, far * 0.5);
+  fl.halo.position.copy(fl.star.position).addScaledVector(_mfLook, near / Math.max(1e-3, far));
+  fl.halo.scale.setScalar(hs * (far > 1e-3 ? 1 - near / far : 1));
+  fl.halo.material.opacity = fade * MUZZLE_FLASH_HALO[1] * (POST_FX.on ? 0.55 : 1);
   const len = fl.len * (1 + 0.35 * t);
   const wid = len * MUZZLE_FLASH_TONGUE_WIDTH * (1 - 0.3 * t);
   fl.tongue.scale.set(wid, wid, len);
-  fl.tongueMat.opacity = fade;
+  fl.tongueMat.opacity = fade * fxGain(MUZZLE_FLASH_GAIN);
 }
 // 描画の直後に呼ぶ（17-main-loop.js）: 描かれたマズルフラッシュと光の筋を「描かれた」にする
 function markMuzzleFlashesRendered() {
@@ -37339,7 +37367,7 @@ function clearGroundFrictionEffects() {
     fl.active = false;
     fl.sprite.visible = false;
   }
-  for (const fl of muzzleFlashPool) { fl.active = false; fl.star.visible = false; fl.tongue.visible = false; }
+  for (const fl of muzzleFlashPool) { fl.active = false; fl.star.visible = fl.tongue.visible = fl.halo.visible = false; }
   for (const puff of frictionDustPool.concat(blastDustPool)) {
     puff.active = false;
     puff.sprite.visible = false;
@@ -37360,8 +37388,8 @@ function disposeGroundFrictionEffects() {
     scene.remove(frictionFlashPool[i].sprite);
     frictionFlashPool[i].mat.dispose();
   }
-  for (const fl of muzzleFlashPool) { scene.remove(fl.star); scene.remove(fl.tongue); fl.starMat.dispose(); fl.tongueMat.dispose(); }
-  muzzleStarTex.dispose(); muzzleTongueTex.dispose();
+  for (const fl of muzzleFlashPool) { scene.remove(fl.star); scene.remove(fl.tongue); scene.remove(fl.halo); fl.halo.material.dispose(); fl.starMat.dispose(); fl.tongueMat.dispose(); }
+  muzzleStarTex.dispose(); muzzleTongueTex.dispose(); muzzleHaloTex.dispose();
   frictionFlashTex.dispose();
 
   for (const puff of frictionDustPool.concat(blastDustPool)) {
@@ -37389,7 +37417,7 @@ function disposeGroundFrictionEffects() {
 'use strict';
 
 const AREA_EXPLOSION_LIFE = 0.62;           // 炎の球・衝撃波の輪が消えるまで（秒）
-const AREA_EXPLOSION_FLASH_LIFE = 0.16;     // 閃光が消えるまで（秒）
+const AREA_EXPLOSION_FLASH_LIFE = 0.2;      // 閃光が消えるまで（秒）
 const AREA_SONIC_BOOM_LIFE = 0.3;           // 爆発のソニックブームが消えるまで（秒）
 const AREA_SONIC_BOOM_RADIUS = 2.6;         // 広がり終わりの半径（爆発の半径の何倍）
 const AREA_SONIC_BOOM_START = 0.25;         // 広がり始めの半径（爆発の半径の何倍）
@@ -37445,6 +37473,8 @@ function makeAreaFireMat(centerHex, edgeHex, soft) {
 // 爆発のたびに空いている光源（なければ一番古いもの）を使う。光は一瞬で強くなり、白熱→橙→赤へ冷めながら消える。
 // あわせて、爆心の下の地面に加算合成の光の円（光源を使わないので軽い）。
 // 設定の「開発」タブの「💡 爆発の光」で OFF にすると、光源を場面から外す（重さの比較用。切り替えた瞬間に一度だけ作り直しが起きる）
+// 輝度の倍率。加算で重ねる板の不透明度に掛ける（1 を超えると、中心の白熱した部分が広がり、長く光って見える）
+const EXPLOSION_GAIN = { outer: 1.35, mid: 1.7, core: 2.2, flash: 2.0, ring: 1.5, light: 1.7 };
 const EXPLOSION_LIGHT_COUNT = 2;
 const EXPLOSION_LIGHT_LIFE = 0.6;            // 消えるまで（秒）
 const EXPLOSION_LIGHT_RISE = 0.03;           // 最大になるまで（秒）
@@ -37455,7 +37485,7 @@ const EXPLOSION_LIGHT_DECAY = 1.5;           // 距離による弱まり方
 const EXPLOSION_LIGHT_HOT = new THREE.Color(0xfff1cc);   // 最初の白熱
 const EXPLOSION_LIGHT_COOL = new THREE.Color(0xff4a12);  // 消える前の赤橙
 const EXPLOSION_GLOW_RADIUS = 2.6;           // 地面の光の円の半径（爆発の半径の何倍）
-const EXPLOSION_GLOW_OPACITY = 0.75;
+const EXPLOSION_GLOW_OPACITY = 1.25;
 const EXPLOSION_LIGHT_KEY = 'bm.explosionLight.v1';
 let explosionLightEnabled = true;
 try { explosionLightEnabled = localStorage.getItem(EXPLOSION_LIGHT_KEY) !== 'off'; } catch (_) {}
@@ -37491,17 +37521,20 @@ function syncExplosionLightButton() {
   });
   syncExplosionLightButton();
 }
-function startExplosionLight(center, radius) {
-  if (!explosionLightEnabled) return;
+// o.gain: 明るさの倍率、o.life: 消えるまで（秒）、o.rise: 最大になるまで（秒）、o.hot・o.cool: 最初と最後の色（THREE.Color）、o.spare: 空いている光源があるときだけ使う（本物の爆発の光を横取りしない）
+function startExplosionLight(center, radius, o = {}) {
+  if (!explosionLightEnabled || (o.spare && explosionLights.every((x) => x.active))) return;
   let el = explosionLights.find((x) => !x.active);
   if (!el) el = explosionLights.reduce((a, b) => (a.age > b.age ? a : b));
   el.active = true;
   el.age = 0;
-  el.life = EXPLOSION_LIGHT_LIFE;
-  el.peak = EXPLOSION_LIGHT_INTENSITY * THREE.MathUtils.clamp(radius / 7, 0.6, 1.4);
+  el.life = o.life || EXPLOSION_LIGHT_LIFE;
+  el.rise = o.rise || EXPLOSION_LIGHT_RISE;
+  el.hot = o.hot || EXPLOSION_LIGHT_HOT; el.cool = o.cool || EXPLOSION_LIGHT_COOL;
+  el.peak = EXPLOSION_LIGHT_INTENSITY * THREE.MathUtils.clamp(radius / 7, 0.6, 1.4) * (o.gain ?? fxGain(EXPLOSION_GAIN.light));
   el.light.position.set(center.x, center.y + Math.min(2.5, radius * 0.3), center.z);
   el.light.distance = Math.max(EXPLOSION_LIGHT_RANGE_MIN, radius * EXPLOSION_LIGHT_RANGE);
-  el.light.color.copy(EXPLOSION_LIGHT_HOT);
+  el.light.color.copy(el.hot);
   el.light.intensity = 0;
 }
 function updateExplosionLights(dt) {
@@ -37509,10 +37542,10 @@ function updateExplosionLights(dt) {
     if (!el.active) continue;
     el.age += dt;
     if (el.age >= el.life) { el.active = false; el.light.intensity = 0; continue; }
-    const rise = Math.min(1, el.age / EXPLOSION_LIGHT_RISE);
-    const u = Math.max(0, (el.age - EXPLOSION_LIGHT_RISE) / (el.life - EXPLOSION_LIGHT_RISE));
+    const rise = Math.min(1, el.age / el.rise);
+    const u = Math.max(0, (el.age - el.rise) / (el.life - el.rise));
     el.light.intensity = el.peak * rise * Math.pow(1 - u, 2);
-    el.light.color.copy(EXPLOSION_LIGHT_HOT).lerp(EXPLOSION_LIGHT_COOL, Math.min(1, u * 1.6));
+    el.light.color.copy(el.hot).lerp(el.cool, Math.min(1, u * 1.6));
   }
 }
 // 地面の光の円の模様（中心が明るく、外へなめらかに消える）
@@ -37565,7 +37598,7 @@ function spawnAreaExplosion(center, radius, opts = {}) {
 
   // ---- 閃光 ----
   const flashMat = new THREE.SpriteMaterial({
-    map: frictionFlashTex,
+    map: muzzleHaloTex,      // 十字の筋の無い、なめらかな光
     color: 0xffe2a0,
     transparent: true,
     opacity: 1.0,
@@ -37685,16 +37718,16 @@ function updateAreaExplosions(dt) {
     // 寄せた分だけ手前で大きく見えるので、見かけの大きさが変わらないよう縮める
     const keep = (rr) => (camDist > 1e-3 ? (camDist - near(rr)) / camDist : 1);
     fx.outer.scale.setScalar(2 * rOuter * keep(rOuter));
-    fx.outerMat.opacity = Math.pow(1.0 - prog, 1.4) * 0.9;
+    fx.outerMat.opacity = Math.pow(1.0 - prog, 1.4) * 0.9 * fxGain(EXPLOSION_GAIN.outer);
     fx.mid.scale.setScalar(2 * rMid * keep(rMid));
-    fx.midMat.opacity = Math.pow(1.0 - prog, 1.8) * 0.95;
+    fx.midMat.opacity = Math.pow(1.0 - prog, 1.8) * 0.95 * fxGain(EXPLOSION_GAIN.mid);
     fx.core.scale.setScalar(2 * rCore * keep(rCore));
-    fx.coreMat.opacity = Math.pow(1.0 - prog, 2.4);
+    fx.coreMat.opacity = Math.pow(1.0 - prog, 2.4) * fxGain(EXPLOSION_GAIN.core);
 
     const fp = Math.min(1, fx.age / AREA_EXPLOSION_FLASH_LIFE);
-    const flashSize = r * (2.2 + 1.4 * fp);
+    const flashSize = r * (3.8 + 2.0 * fp);
     fx.flash.scale.set(flashSize, flashSize, 1);
-    fx.flashMat.opacity = Math.pow(1.0 - fp, 1.5);
+    fx.flashMat.opacity = Math.pow(1.0 - fp, 1.5) * fxGain(EXPLOSION_GAIN.flash);
     fx.flash.visible = fp < 1;
 
     // ソニックブーム: 一気に広がって減速しながら消える。内輪は少し遅れて小さく
@@ -37713,14 +37746,14 @@ function updateAreaExplosions(dt) {
       const gp = Math.min(1, fx.age / (AREA_EXPLOSION_LIFE * 0.95));
       const gr = Math.max(0.3, r * EXPLOSION_GLOW_RADIUS * (1 - Math.pow(1 - Math.min(1, gp * 3), 3)));
       fx.glow.scale.set(gr, gr, 1);
-      fx.glowMat.opacity = EXPLOSION_GLOW_OPACITY * fx.glowStrength * Math.min(1, fx.age / 0.03) * Math.pow(1 - gp, 1.6);
+      fx.glowMat.opacity = fxGain(EXPLOSION_GLOW_OPACITY) * fx.glowStrength * Math.min(1, fx.age / 0.03) * Math.pow(1 - gp, 1.6);
     }
 
     if (fx.ring) {
       const ringEase = 1.0 - Math.pow(1.0 - prog, 3);
       const rr = Math.max(0.2, fx.groundRadius * 1.15 * ringEase);
       fx.ring.scale.set(rr, rr, 1);
-      fx.ringMat.opacity = (1.0 - prog) * 0.95;
+      fx.ringMat.opacity = (1.0 - prog) * 0.95 * fxGain(EXPLOSION_GAIN.ring);
     }
   }
 }
@@ -41744,6 +41777,9 @@ function updateMechShields(dt) {
 const SHIELD_FLASH_TIME = 0.28;       // 被弾で見える時間（秒）
 const SHIELD_FLASH_ALPHA = 0.9;
 const SHIELD_REGEN_ALPHA = 0.6;      // 回復中の濃さ
+const SHIELD_SHINE = 1.3;             // 球に加算で重ねる輝き（ふだんの球の濃さの何倍）
+const SHIELD_AURA = [1.5, 0.85];     // 球のまわりににじむ光: 大きさ（球の何倍）と濃さ
+const SHIELD_SPOT_GAIN = 2.0;        // 受けた場所の光の輝度
 const SHIELD_LOCAL_ALPHA_MUL = 0.8;  // 自機のシールドは照準に重なるので薄くする
 const SHIELD_REGEN_FADE = 0.3;        // 回復が終わってから消えるまで（秒）
 const SHIELD_CENTER_DROP = 0.3;       // 球の中心を胴の中心（MESSIAH_CORE_Y）から下げる距離（m）。足先まで入れるため
@@ -41811,6 +41847,28 @@ function getShieldTextures() {
   shieldSpotTexture = new THREE.CanvasTexture(c2);
 }
 
+// 球の縁の外へにじむ光（中心は薄く、球の縁でいちばん明るい）。板の大きさは球の SHIELD_AURA[0] 倍
+let shieldAuraTexture = null;
+function getShieldAuraTexture() {
+  if (shieldAuraTexture) return shieldAuraTexture;
+  const c = document.createElement('canvas'), g = c.getContext('2d'), e = 1 / SHIELD_AURA[0]; c.width = c.height = 128;
+  const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  for (const [u, a] of [[0, 0.1], [e * 0.7, 0.2], [e * 0.96, 0.8], [e + (1 - e) * 0.3, 0.34], [e + (1 - e) * 0.65, 0.09], [1, 0]]) gr.addColorStop(u, `rgba(255,255,255,${a})`);
+  g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+  return (shieldAuraTexture = new THREE.CanvasTexture(c));
+}
+// 球（ball）と同じ場所・色で、輝きとにじむ光を重ねる
+function syncShieldShine(fx, k = 1) {
+  const b = fx.ball, on = b.visible && k > 0.005;
+  fx.shine.visible = fx.aura.visible = on;
+  if (!on) return;
+  for (const sp of [fx.shine, fx.aura]) { sp.position.copy(b.position); sp.material.color.copy(b.material.color); }
+  fx.shine.scale.copy(b.scale); fx.aura.scale.copy(b.scale).multiplyScalar(SHIELD_AURA[0]);
+  fx.shine.material.opacity = b.material.opacity * SHIELD_SHINE * k * (POST_FX.on ? 0.5 : 1); fx.aura.material.opacity = b.material.opacity * SHIELD_AURA[1] * k * (POST_FX.on ? 0.5 : 1);
+}
+// まわりを照らす光（空いている光源があるときだけ）
+function lightByShield(at, color, radius, gain, life) { if (!worldFxMuted) startExplosionLight(at, radius, { gain, life, spare: true, hot: color.clone().lerp(_shieldWhite, 0.45), cool: color.clone() }); }
+
 function getMechShieldFx(m) {
   if (m.shieldFx) return m.shieldFx;
   getShieldTextures();
@@ -41821,7 +41879,7 @@ function getMechShieldFx(m) {
     scene.add(sp);
     return sp;
   };
-  m.shieldFx = { ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
+  m.shieldFx = { shine: make(shieldTexture, THREE.AdditiveBlending), aura: make(getShieldAuraTexture(), THREE.AdditiveBlending), ball: make(shieldTexture, THREE.NormalBlending), glow: make(shieldSpotTexture, THREE.AdditiveBlending),
     wave: make(getSonicBoomTexture(), THREE.AdditiveBlending), pulse: -1, pulseAt: new THREE.Vector3(),   // pulse: 割れてからの秒数（-1 = 出ていない）
     prev: m.shield, flash: 0, regen: 0, spot: 0, dir: new THREE.Vector3(0, 0, 1) };
   return m.shieldFx;
@@ -41832,6 +41890,7 @@ function noteShieldHit(m, dir) {
   const fx = getMechShieldFx(m);
   fx.flash = SHIELD_FLASH_TIME;
   fx.spot = SHIELD_FLASH_TIME;
+  if (m.shield > 0) lightByShield(getShieldCenter(m), getShieldColor(m.shieldMax > 0 ? m.shield / m.shieldMax : 0), 4.2, 0.7, 0.2);
   if (dir && Math.hypot(dir.x, dir.z) > 1e-6) fx.dir.set(-dir.x, 0, -dir.z).normalize();
 }
 
@@ -41849,18 +41908,20 @@ function updateShieldPulseFx(m, fx, dt) {
     ball.material.color.copy(_shieldColor).lerp(_shieldWhite, u * u);
     ball.material.opacity = 1;
     glow.material.color.copy(ball.material.color);
-    glow.material.opacity = 0.3 + 0.7 * u;
+    glow.material.opacity = (0.3 + 0.7 * u) * fxGain(SHIELD_SPOT_GAIN);
     ball.position.copy(getShieldCenter(m));
     glow.position.copy(ball.position);
     ball.scale.set(r * 2 * k, r * 2 * k, 1);
     glow.scale.set(r * (0.8 + 1.2 * u), r * (0.8 + 1.2 * u), 1);
     ball.visible = glow.visible = true;
+    syncShieldShine(fx);
     wave.visible = false;
     return;
   }
   if (before < SHIELD_PULSE_DELAY) {     // 放つ
     fx.pulseAt.copy(getShieldCenter(m));
     playMechSound('shieldPulse', m);
+    lightByShield(fx.pulseAt, _shieldBlue, 9, 1.7, 0.45);
     const R = getShieldPulseRadius();
     spawnRadialParticles(fx.pulseAt, R * 5, R * 8, bmHex('sky-300'), 30, 0.5, 0.16, 0.34, 1);    // 弾ける
     spawnRadialParticles(fx.pulseAt, R * 0.8, R * 2.4, bmHex('sky-400'), 44, 0.26, 0.45, 0.9, 1);   // 霧になって残る
@@ -41870,6 +41931,7 @@ function updateShieldPulseFx(m, fx, dt) {
   if (t >= SHIELD_PULSE_FADE) {
     fx.pulse = -1;
     ball.visible = glow.visible = wave.visible = false;
+    syncShieldShine(fx);
     return;
   }
   const g = 1 - Math.pow(1 - Math.min(1, t / SHIELD_PULSE_GROW), 3), f = 1 - t / SHIELD_PULSE_FADE;
@@ -41878,15 +41940,16 @@ function updateShieldPulseFx(m, fx, dt) {
   ball.scale.set(size, size, 1);
   ball.material.color.set(bmHex('sky-300')).lerp(_shieldWhite, f * f * 0.7);
   ball.material.opacity = own * 0.85 * f * f;
+  syncShieldShine(fx);
   wave.scale.set(size * 1.08, size * 1.08, 1);
   wave.material.color.set(AREA_SONIC_BOOM_COLOR);
-  wave.material.opacity = own * f;
+  wave.material.opacity = own * f * 1.6;
   const h = Math.max(0, 1 - t / 0.16);
   glow.scale.set(R * 2.2 * (0.5 + 0.5 * g), R * 2.2 * (0.5 + 0.5 * g), 1);
   glow.material.color.copy(_shieldWhite);
-  glow.material.opacity = own * h * h;
+  glow.material.opacity = own * h * h * fxGain(SHIELD_SPOT_GAIN);
 }
-const _shieldWhite = new THREE.Color(1, 1, 1);
+const _shieldWhite = new THREE.Color(1, 1, 1), _shieldBlue = new THREE.Color(bmHex('sky-400'));
 
 // 対人VS の参加側: ダメージと吹き飛びはホストから届く。自分が巻き込まれたときの手応えだけ、ここで出す
 function noteShieldPulseOnClient(m, at, R) {
@@ -41903,6 +41966,7 @@ function updateMechShieldFx(m, dt) {
     updateGuardShards(fx.guard, dt, 1);
     if (fx.pulse >= 0) { updateShieldPulseFx(m, fx, dt); return; }   // 割れた直後に撃破されても、パルスは最後まで出す
     fx.ball.visible = fx.glow.visible = fx.wave.visible = false;
+    syncShieldShine(fx);
     return;
   }
   const cx = m.pos.x, cy = m.pos.y + MESSIAH_CORE_Y - SHIELD_CENTER_DROP, cz = m.pos.z;
@@ -41931,19 +41995,21 @@ function updateMechShieldFx(m, dt) {
   const alpha = own * Math.max(SHIELD_FLASH_ALPHA * f, SHIELD_REGEN_ALPHA * Math.min(1, fx.regen / SHIELD_REGEN_FADE));
   fx.ball.visible = alpha > 0.005 && !guard;      // 正面の盾が出ているあいだは、全周の球は出さない
   fx.glow.visible = fx.spot > 0;
+  if (!fx.ball.visible) syncShieldShine(fx);
   if (!fx.ball.visible && !fx.glow.visible) return;
   const color = guard ? _shieldColor.set(bmHex(SHIELD_GUARD_FX.color)) : getShieldColor(ratio);
   const size = r * 2 * (1 + 0.05 * f);
   fx.ball.position.set(cx, cy, cz);
   fx.ball.scale.set(size, size, 1);
-  fx.ball.material.color.copy(color);
+  fx.ball.material.color.copy(color).lerp(_shieldWhite, 0.35 * f * f);      // 受けた瞬間は白く光り、残量の色へ戻る
   fx.ball.material.opacity = alpha;
+  if (fx.ball.visible) syncShieldShine(fx);
   const g = fx.spot / SHIELD_FLASH_TIME;
   const gr = r * (guard ? SHIELD_GUARD_FX.size : 0.95);
   fx.glow.position.set(cx + fx.dir.x * gr, cy, cz + fx.dir.z * gr);
   fx.glow.scale.set(r * (0.75 + (1 - g) * 0.6), r * (0.75 + (1 - g) * 0.6), 1);
   fx.glow.material.color.copy(color);
-  fx.glow.material.opacity = g * own;
+  fx.glow.material.opacity = g * own * fxGain(SHIELD_SPOT_GAIN);
 }
 
 // 機体を一覧から外すとき
@@ -41951,7 +42017,7 @@ function disposeMechShieldFx(m) {
   const fx = m.shieldFx;
   if (!fx) return;
   disposeShieldGuardFx(fx);
-  for (const sp of [fx.ball, fx.glow, fx.wave]) { scene.remove(sp); sp.material.dispose(); }
+  for (const sp of [fx.ball, fx.glow, fx.wave, fx.shine, fx.aura]) { scene.remove(sp); sp.material.dispose(); }
   m.shieldFx = null;
 }
 
@@ -42329,9 +42395,9 @@ function spawnGuardBreakFx(m, fx) {
   });
   if (!worldFxMuted) {
     const f = new THREE.Vector3(0, 0, -1).applyEuler(rot), p = c.clone().addScaledVector(f, R * 0.9), hot = bmHex(D.hot), gold = bmHex(D.color), g = getGroundHeightAt(p.x, p.z);
-    spawnMfxSprite('star', p, [8, 11], 0.14, { pow: 1.2 });
-    spawnMfxSprite('glow', p, [5, 9], 0.3, { color: gold });
-    for (let i = 0; i < 3; i++) spawnMfxRing(p, f, [1.2 + i * 0.4, 9 - i * 1.8], 0.36 + i * 0.05, { delay: i * 0.045, speed: 12 + i * 11, color: i ? gold : hot, alpha: 1 - i * 0.2 });      // 正面へ突き抜ける衝撃波
+    spawnMfxSprite('star', p, [8, 11], 0.14, { pow: 1.2, alpha: 1.8 });
+    spawnMfxSprite('glow', p, [5, 9], 0.3, { color: gold, alpha: 1.8 });
+    for (let i = 0; i < 3; i++) spawnMfxRing(p, f, [1.2 + i * 0.4, 9 - i * 1.8], 0.36 + i * 0.05, { delay: i * 0.045, speed: 12 + i * 11, color: i ? gold : hot, alpha: (1 - i * 0.2) * 1.6 });      // 正面へ突き抜ける衝撃波
     spawnMeltSparks(p, f, 60, 0.6, [18, 52], [0.18, 0.45], 0.045, true);
     if (c.y - g < 5) spawnBlastGroundDust(p.x + f.x * 1.5, g, p.z + f.z * 1.5, 1.2, getSurfaceInfoAt(p.x, g, p.z).dustHex);
     startExplosionLight(p, 6);
@@ -42359,7 +42425,7 @@ function updateGuardShards(G, dt, own) {
   }
   P.needsUpdate = true;
   S.mesh.material.color.set(bmHex(SHIELD_GUARD_FX.color)).lerp(_shieldWhite, Math.max(0, 1 - u * 4) * 0.8);
-  S.mesh.material.opacity = own * 0.9 * (1 - u);
+  S.mesh.material.opacity = own * 1.7 * (1 - u);
   S.mesh.visible = true;
 }
 
@@ -42368,7 +42434,7 @@ const SHIELD_GUARD_FX = {
   color: 'amber-400', hot: 'yellow-200',
   wide: 0.08, tall: [0.02, 0.13],   // 展開: 横に開ききる時刻、縦に開き始める・開ききる時刻（秒）
   flash: 0.55,               // 展開の輝きが引くまで（秒）
-  hold: 0.26, hit: 0.95,     // 開いているあいだの濃さ・受けた瞬間の濃さ
+  hold: 0.4, hit: 1.7,       // 開いているあいだの濃さ・受けた瞬間の濃さ
   close: 0.16,               // 閉じるまで（秒）
   ring: 0.34                 // 開ききったときに広がる輪の時間（秒）
 };
@@ -42436,7 +42502,7 @@ function updateShieldGuardFx(m, fx, on, glow, dt) {
   G.mesh.rotation.set(-(m.pitch || 0), m.yaw, 0);
   G.mesh.visible = true;
   G.mesh.material.color.set(bmHex(F.color)).lerp(_shieldGuardHot, Math.max(f, glow * 0.7));
-  G.mesh.material.opacity = own * G.k * Math.max(F.hold, f, F.hit * glow);
+  G.mesh.material.opacity = own * G.k * Math.max(F.hold, f * 1.5, F.hit * glow);
   // 開ききった瞬間に、正面へ輪が広がる
   const u = (G.t - F.tall[1] * 0.7) / F.ring;
   G.ring.visible = on && u > 0 && u < 1;
@@ -42446,12 +42512,12 @@ function updateShieldGuardFx(m, fx, on, glow, dt) {
   if (G.glow.visible) {
     const d = MECH_PARAMS.SHIELD_RADIUS * (2 + 2.4 * ease(G.t / F.tall[1]));
     G.glow.scale.set(d * 1.25, d, 1);
-    G.glow.material.opacity = own * 0.8 * f * f;
+    G.glow.material.opacity = own * 1.6 * f * f;
   }
   if (G.ring.visible) {
     const R = MECH_PARAMS.SHIELD_RADIUS, d = 2 * R * (0.7 + 1.5 * ease(u));
     G.ring.scale.set(d, d, 1);
-    G.ring.material.opacity = own * (1 - u) * (1 - u);
+    G.ring.material.opacity = own * (1 - u) * (1 - u) * 1.7;
   }
   return true;
 }
@@ -46209,6 +46275,9 @@ const CRESCENT_FADE = 0.3;             // 走り終わってから消えるま�
 const MELEE_HIT_SHAKE = { BL: 0.7, PB: 1.25 };   // 当てた側（自機）のカメラの揺れ（被弾の揺れと同じ単位）
 const PILE_FIRE_SHAKE = 0.5;
 const CRESCENT_N = 44;
+const MELEE_GAIN = 1.9;                // ブレード・杭の光の輝度の倍率（1 を超えると、白熱した部分が広がる）
+const CRESCENT_GAIN = 2.2;             // 三日月の輝度の倍率
+const CRESCENT_HALO = 0.75;            // 三日月の面と直交する光の幅（m）。後ろのカメラから見ても、線ではなく光る帯に見えるように
 
 // 一閃の模様: 細長い光の筋（中心は白、縁は橙、両端は尖って消える）
 function createMeleeSlashTexture() {
@@ -46234,9 +46303,9 @@ const MFX = (() => {
     tex,
     crescents: Array.from({ length: 3 }, () => {
       const g = new THREE.BufferGeometry(), idx = [];
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 12), 3));
-      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 12), 3));
-      for (let i = 0; i < CRESCENT_N; i++) for (let j = 0; j < 3; j++) { const q = i * 4 + j; idx.push(q, q + 1, q + 4, q + 1, q + 5, q + 4); }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 27), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 27), 3));
+      for (let i = 0; i < CRESCENT_N; i++) for (const j of [0, 1, 2, 4, 5, 6, 7]) { const q = i * 9 + j; idx.push(q, q + 1, q + 9, q + 1, q + 10, q + 9); }
       g.setIndex(idx);
       const mesh = add(new THREE.Mesh(g, makeBladeLightMaterial()), 6);
       mesh.material.opacity = 1; mesh.frustumCulled = false; mesh.name = 'melee_crescent';
@@ -46261,6 +46330,7 @@ function spawnMfxSprite(key, pos, size, life, o = {}) {
   s.mesh.material.opacity = 0; s.mesh.visible = false;
   return s;
 }
+function spawnMeleeLight(key, pos, size, life, o = {}) { return spawnMfxSprite(key, pos, size, life, { ...o, alpha: (o.alpha ?? 1) * MELEE_GAIN }); }      // ブレード・杭の光
 // 向きのある衝撃波の輪（dir に垂直）。speed: dir へ進む速さ
 function spawnMfxRing(pos, dir, size, life, o = {}) {
   const s = getMfxSlot(MFX.rings);
@@ -46302,6 +46372,13 @@ function updateCrescent(s, dt) {
     for (const [r, cr, cg, cb] of [[1 - 0.46 * thick, 0, 0, 0], [1 - 0.2 * thick, 1, 0.4, 0.08], [1 - 0.03 * thick, 1.6, 1.35, 1], [1 + 0.07 * thick, 0, 0, 0]]) {
       const x = ca * R * r, z = sa * R * r;
       P.setXYZ(v, rx * x * ct + fx * z, x * st, rz * x * ct + fz * z);
+      C.setXYZ(v, cr * k * CRESCENT_GAIN, cg * k * CRESCENT_GAIN, cb * k * CRESCENT_GAIN);
+      v++;
+    }
+    const x = ca * R * (1 - 0.05 * thick), z = sa * R * (1 - 0.05 * thick);
+    for (const [h, cr, cg, cb] of [[-1, 0, 0, 0], [-0.22, 0.5, 0.2, 0.05], [0, 1.4, 1, 0.6], [0.22, 0.5, 0.2, 0.05], [1, 0, 0, 0]]) {
+      const w = h * CRESCENT_HALO * thick;
+      P.setXYZ(v, rx * x * ct + fx * z + st * fz * w, x * st + ct * side * w, rz * x * ct + fz * z - st * fx * w);
       C.setXYZ(v, cr * k, cg * k, cb * k);
       v++;
     }
@@ -46321,38 +46398,38 @@ function spawnMeleeHit(weapon, at, dir, local = false, a = null) {
   playMechSound(weapon === 'PB' ? 'pileHit' : 'bladeHit', local ? mech : at.clone(), a && a.combo ? 1.15 : 1);   // 当たったときだけの音（振る音は blade・pile）
   if (weapon === 'PB') {
     const g = getGroundHeightAt(at.x, at.z), back = _mfx.c.copy(at).addScaledVector(dir, 1.0);
-    spawnMfxSprite('star', p, [6.5, 8.5], 0.12, { pow: 1.2 });
-    spawnMfxSprite('glow', p, [5, 8], 0.26, { color: 0xffa040 });
-    spawnMfxSprite('slash', back.clone().addScaledVector(dir, 3.2 * MELEE_FX), [9, 14], 0.2, { aspect: [0.16, 0.05], dir });       // 突き抜けた火柱
+    spawnMeleeLight('star', p, [6.5, 8.5], 0.12, { pow: 1.2 });
+    spawnMeleeLight('glow', p, [5, 8], 0.26, { color: 0xffa040 });
+    spawnMeleeLight('slash', back.clone().addScaledVector(dir, 3.2 * MELEE_FX), [9, 14], 0.2, { aspect: [0.16, 0.05], dir });       // 突き抜けた火柱
     spawnMfxRing(p, dir, [1, 6.5], 0.3, { color: 0xffe2b0 });
     spawnMfxRing(back, dir, [0.6, 4.6], 0.34, { delay: 0.04, speed: 9, color: 0xffb060 });
     spawnMeltSparks(back, dir, 70, 0.42, [16, 46], [0.22, 0.6], 0.055);      // 背中側へ抜ける火花
     spawnMeltSparks(p, dir.clone().negate(), 26, 0.95, [8, 22], [0.15, 0.4], 0.045);
     spawnParticles(back, dir.clone().multiplyScalar(9 * MELEE_FX).setY(3), bmHex('slate-700'), 14, 7);   // 装甲の破片
     if (at.y - g < 4) spawnBlastGroundDust(at.x, g, at.z, 2.0 * MELEE_FX, getSurfaceInfoAt(at.x, g, at.z).dustHex);
-    startExplosionLight(p, 5);
+    startExplosionLight(p, 6);
   } else {
-    spawnMfxSprite('slash', p, [13, 15], 0.22, { aspect: [0.16, 0.012], dir: cut, pow: 0.9 });      // 一閃
-    spawnMfxSprite('slash', at, [6, 7.5], 0.42, { aspect: [0.1, 0.02], dir: cut, alpha: 0.8, color: 0xff8a30 });   // 赤熱した切り口が残る
-    spawnMfxSprite('star', p, [6, 7.5], 0.1, { pow: 1.2 });
-    spawnMfxSprite('glow', p, [3.6, 6], 0.24, { color: 0xff8830 });
+    spawnMeleeLight('slash', p, [13, 15], 0.22, { aspect: [0.16, 0.012], dir: cut, pow: 0.9 });      // 一閃
+    spawnMeleeLight('slash', at, [6, 7.5], 0.42, { aspect: [0.1, 0.02], dir: cut, alpha: 0.8, color: 0xff8a30 });   // 赤熱した切り口が残る
+    spawnMeleeLight('star', p, [6, 7.5], 0.1, { pow: 1.2 });
+    spawnMeleeLight('glow', p, [3.6, 6], 0.24, { color: 0xff8830 });
     spawnMfxRing(p, dir, [0.8, 4.2], 0.24, { alpha: 0.6, color: 0xffc080 });
     spawnMeltSparks(p, cut, 48, 0.3, [14, 38], [0.2, 0.55], 0.05);           // 刃の抜ける向きへ
     spawnMeltSparks(p, cut.clone().negate(), 16, 0.4, [8, 20], [0.15, 0.4], 0.04);
-    startExplosionLight(p, 4);
+    startExplosionLight(p, 5);
   }
 }
 
 // ---------------------------------------------------------------- 杭の発射。p: 杭の先のあたり、d: 打つ向き、tail: 武器の後ろ
 function spawnPileFire(p, d, tail, m) {
   spawnMuzzleFlash(p, d, 30 * MELEE_FX * MELEE_FX).maxLife = 0.075;
-  spawnMfxSprite('glow', p, [3, 5.5], 0.2, { color: 0xff9a3c });
-  spawnMfxSprite('slash', p.clone().addScaledVector(d, 1.6 * MELEE_FX), [5.5, 8], 0.14, { aspect: [0.24, 0.05], dir: d });   // 前へ伸びる爆炎
+  spawnMeleeLight('glow', p, [3, 5.5], 0.2, { color: 0xff9a3c });
+  spawnMeleeLight('slash', p.clone().addScaledVector(d, 1.6 * MELEE_FX), [5.5, 8], 0.14, { aspect: [0.24, 0.05], dir: d });   // 前へ伸びる爆炎
   for (let i = 0; i < 3; i++) spawnMfxRing(p.clone().addScaledVector(d, i * 0.9 * MELEE_FX), d, [0.5, 3.6 - i * 0.7], 0.26, { delay: i * 0.03, speed: 7, alpha: 1 - i * 0.2, color: i ? 0xffd9a0 : 0xffffff });
   spawnMeltSparks(p, d, 30, 0.35, [18, 44], [0.12, 0.34], 0.045);
   // 燃焼ガスの排気: 後ろへ炎と煙
   const b = d.clone().negate();
-  spawnMfxSprite('slash', tail.clone().addScaledVector(b, 0.9 * MELEE_FX), [3.4, 5], 0.18, { aspect: [0.3, 0.08], dir: b, color: 0xffb070 });
+  spawnMeleeLight('slash', tail.clone().addScaledVector(b, 0.9 * MELEE_FX), [3.4, 5], 0.18, { aspect: [0.3, 0.08], dir: b, color: 0xffb070 });
   spawnMeltSparks(tail, b, 18, 0.5, [8, 20], [0.12, 0.3], 0.035);
   // 踏みしめた足もとの砂煙
   const g = getGroundHeightAt(m.pos.x, m.pos.z);
@@ -46658,7 +46735,7 @@ function spawnThrusterIgnition(m, rig, kick, exhaust, back, shares) {
   // その場に残る火球: 機体が飛び出した跡に、炎のかたまりが置き去りになる
   _ig.p.set(bx / n, by / n, bz / n).addScaledVector(exhaust, 1.4); _ig.d.copy(exhaust);
   takeBoostFx('ball', null, [IGNITE_BALL[0] * K, IGNITE_BALL[1] * K], IGNITE_BALL_LIFE, 0.8).vel.copy(exhaust).multiplyScalar(7);
-  if (explosionLights.some((e) => !e.active)) startExplosionLight(_ig.p, IGNITE_LIGHT * K);      // 本物の爆発の光は横取りしない
+  startExplosionLight(_ig.p, IGNITE_LIGHT * K, { gain: 1, spare: true });      // 本物の爆発の光は横取りしない
   // 地面の粉じんを、排気の向きへ扇形に吹き飛ばす（真下へ噴くときは四方へ）
   const G = getFxGround(m.pos.x, m.pos.y, m.pos.z), h = m.pos.y - G.y, near = THREE.MathUtils.clamp(1 - h / 4, 0, 1), C = FX_GROUND[G.mat], gy = G.y, mat = G.mat;
   if (near > 0.1) {
@@ -53616,7 +53693,7 @@ const viewerFxLists = () => [projectiles, activeGrenades, areaExplosions, partic
 function isViewerFxPart(o) {
   return o === particleMesh || o === frictionSparkLines || o === frictionClodMesh || o === slashArcMesh || bladeTrails.some((x) => x.mesh === o) || isMeleeFxPart(o) || isMoveFxPart(o) || isBoostFxPart(o) ||
     explosionLights.some((x) => x.light === o) || sonicBooms.some((x) => x.group === o) ||
-    frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o) ||
+    frictionFlashPool.some((x) => x.sprite === o) || muzzleFlashPool.some((x) => x.star === o || x.tongue === o || x.halo === o) ||
     frictionDustPool.some((x) => x.sprite === o) || blastDustPool.some((x) => x.sprite === o);
 }
 function enterViewerFx() {

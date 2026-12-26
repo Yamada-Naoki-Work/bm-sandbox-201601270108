@@ -111,9 +111,9 @@ function spawnGuardBreakFx(m, fx) {
   });
   if (!worldFxMuted) {
     const f = new THREE.Vector3(0, 0, -1).applyEuler(rot), p = c.clone().addScaledVector(f, R * 0.9), hot = bmHex(D.hot), gold = bmHex(D.color), g = getGroundHeightAt(p.x, p.z);
-    spawnMfxSprite('star', p, [8, 11], 0.14, { pow: 1.2 });
-    spawnMfxSprite('glow', p, [5, 9], 0.3, { color: gold });
-    for (let i = 0; i < 3; i++) spawnMfxRing(p, f, [1.2 + i * 0.4, 9 - i * 1.8], 0.36 + i * 0.05, { delay: i * 0.045, speed: 12 + i * 11, color: i ? gold : hot, alpha: 1 - i * 0.2 });      // 正面へ突き抜ける衝撃波
+    spawnMfxSprite('star', p, [8, 11], 0.14, { pow: 1.2, alpha: 1.8 });
+    spawnMfxSprite('glow', p, [5, 9], 0.3, { color: gold, alpha: 1.8 });
+    for (let i = 0; i < 3; i++) spawnMfxRing(p, f, [1.2 + i * 0.4, 9 - i * 1.8], 0.36 + i * 0.05, { delay: i * 0.045, speed: 12 + i * 11, color: i ? gold : hot, alpha: (1 - i * 0.2) * 1.6 });      // 正面へ突き抜ける衝撃波
     spawnMeltSparks(p, f, 60, 0.6, [18, 52], [0.18, 0.45], 0.045, true);
     if (c.y - g < 5) spawnBlastGroundDust(p.x + f.x * 1.5, g, p.z + f.z * 1.5, 1.2, getSurfaceInfoAt(p.x, g, p.z).dustHex);
     startExplosionLight(p, 6);
@@ -141,7 +141,7 @@ function updateGuardShards(G, dt, own) {
   }
   P.needsUpdate = true;
   S.mesh.material.color.set(bmHex(SHIELD_GUARD_FX.color)).lerp(_shieldWhite, Math.max(0, 1 - u * 4) * 0.8);
-  S.mesh.material.opacity = own * 0.9 * (1 - u);
+  S.mesh.material.opacity = own * 1.7 * (1 - u);
   S.mesh.visible = true;
 }
 
@@ -150,7 +150,7 @@ const SHIELD_GUARD_FX = {
   color: 'amber-400', hot: 'yellow-200',
   wide: 0.08, tall: [0.02, 0.13],   // 展開: 横に開ききる時刻、縦に開き始める・開ききる時刻（秒）
   flash: 0.55,               // 展開の輝きが引くまで（秒）
-  hold: 0.26, hit: 0.95,     // 開いているあいだの濃さ・受けた瞬間の濃さ
+  hold: 0.4, hit: 1.7,       // 開いているあいだの濃さ・受けた瞬間の濃さ
   close: 0.16,               // 閉じるまで（秒）
   ring: 0.34                 // 開ききったときに広がる輪の時間（秒）
 };
@@ -218,7 +218,7 @@ function updateShieldGuardFx(m, fx, on, glow, dt) {
   G.mesh.rotation.set(-(m.pitch || 0), m.yaw, 0);
   G.mesh.visible = true;
   G.mesh.material.color.set(bmHex(F.color)).lerp(_shieldGuardHot, Math.max(f, glow * 0.7));
-  G.mesh.material.opacity = own * G.k * Math.max(F.hold, f, F.hit * glow);
+  G.mesh.material.opacity = own * G.k * Math.max(F.hold, f * 1.5, F.hit * glow);
   // 開ききった瞬間に、正面へ輪が広がる
   const u = (G.t - F.tall[1] * 0.7) / F.ring;
   G.ring.visible = on && u > 0 && u < 1;
@@ -228,12 +228,12 @@ function updateShieldGuardFx(m, fx, on, glow, dt) {
   if (G.glow.visible) {
     const d = MECH_PARAMS.SHIELD_RADIUS * (2 + 2.4 * ease(G.t / F.tall[1]));
     G.glow.scale.set(d * 1.25, d, 1);
-    G.glow.material.opacity = own * 0.8 * f * f;
+    G.glow.material.opacity = own * 1.6 * f * f;
   }
   if (G.ring.visible) {
     const R = MECH_PARAMS.SHIELD_RADIUS, d = 2 * R * (0.7 + 1.5 * ease(u));
     G.ring.scale.set(d, d, 1);
-    G.ring.material.opacity = own * (1 - u) * (1 - u);
+    G.ring.material.opacity = own * (1 - u) * (1 - u) * 1.7;
   }
   return true;
 }

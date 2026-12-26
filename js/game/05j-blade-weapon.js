@@ -9,10 +9,11 @@
 // ============================================================================
 'use strict';
 
-const BLADE_GLOW_W = 0.62;             // プラズマの光が刃先から広がる幅（m）
+const BLADE_GLOW_W = 0.85;             // プラズマの光が刃先から広がる幅（m）
 const BLADE_TRAIL_TIME = 0.32;         // 軌跡が消えるまで（秒）
 const BLADE_TRAIL_N = 24, BLADE_TRAIL_SUB = 4;   // 覚える刻みの数と、そのあいだの分割
-const BLADE_TRAIL_ALPHA = 1.5;
+const BLADE_TRAIL_ALPHA = 3.2;         // 軌跡の輝度（1 を超えると白熱する）
+const BLADE_GLOW_GAIN = 1.8;           // 刃の光の輝度
 const BLADE_DRIP_SPARKS = 3;           // 振っているあいだ、刃先から散る火花の数（1刻み）
 const _bl = { a: new THREE.Vector3(), b: new THREE.Vector3(), p: Array.from({ length: 4 }, () => new THREE.Vector3()) };
 
@@ -61,7 +62,7 @@ function setBladeWeapon(mesh, open, power) {
   const { blade, light, meta } = mesh.userData.blade, a = Math.PI * (1 - open), [hx, hz] = meta.hinge, c = Math.cos(a), s = Math.sin(a);
   blade.rotation.y = a;
   blade.position.set(hx - (c * hx + s * hz), 0, hz - (-s * hx + c * hz));
-  light.material.opacity = power;
+  light.material.opacity = power * BLADE_GLOW_GAIN;
   light.visible = power > 0.004;
 }
 function getBladeGun(rig, m, s) { const g = rig && rig.frame ? getFrameGun(rig.frame, s, m) : null; return g && g.blade ? g : null; }
@@ -115,7 +116,7 @@ function updateBladeTrails(dt) {
     for (let i = 0; i < n - 1; i++) for (let j = 0; j < BLADE_TRAIL_SUB + (i === n - 2 ? 1 : 0); j++) {
       const x = j / BLADE_TRAIL_SUB, q = [at(i - 1), at(i), at(i + 1), at(i + 2)], a = catmull(_bl.a, q.map((o) => o.a), x), b = catmull(_bl.b, q.map((o) => o.b), x);
       const f = Math.max(0, 1 - (q[1].age + (q[2].age - q[1].age) * x) / BLADE_TRAIL_TIME), k = BLADE_TRAIL_ALPHA * f * f * (q[1].k + (q[2].k - q[1].k) * x);
-      for (const [u, w, h] of [[0, 0, 0], [0.62, 0.45, 0.05], [1, 1, 0.6]]) {      // 根元は薄く、先ほど明るい
+      for (const [u, w, h] of [[0, 0, 0], [0.62, 0.45, 0.12], [1, 1, 0.7]]) {      // 根元は薄く、先ほど明るい
         P.setXYZ(v, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
         C.setXYZ(v, (cr + (1 - cr) * h) * w * k, (cg + (1 - cg) * h) * w * k, (cb + (1 - cb) * h) * w * k);
         v++;

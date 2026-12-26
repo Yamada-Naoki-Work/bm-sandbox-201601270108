@@ -20,6 +20,9 @@ const CRESCENT_FADE = 0.3;             // 走り終わってから消えるま�
 const MELEE_HIT_SHAKE = { BL: 0.7, PB: 1.25 };   // 当てた側（自機）のカメラの揺れ（被弾の揺れと同じ単位）
 const PILE_FIRE_SHAKE = 0.5;
 const CRESCENT_N = 44;
+const MELEE_GAIN = 1.9;                // ブレード・杭の光の輝度の倍率（1 を超えると、白熱した部分が広がる）
+const CRESCENT_GAIN = 2.2;             // 三日月の輝度の倍率
+const CRESCENT_HALO = 0.75;            // 三日月の面と直交する光の幅（m）。後ろのカメラから見ても、線ではなく光る帯に見えるように
 
 // 一閃の模様: 細長い光の筋（中心は白、縁は橙、両端は尖って消える）
 function createMeleeSlashTexture() {
@@ -45,9 +48,9 @@ const MFX = (() => {
     tex,
     crescents: Array.from({ length: 3 }, () => {
       const g = new THREE.BufferGeometry(), idx = [];
-      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 12), 3));
-      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 12), 3));
-      for (let i = 0; i < CRESCENT_N; i++) for (let j = 0; j < 3; j++) { const q = i * 4 + j; idx.push(q, q + 1, q + 4, q + 1, q + 5, q + 4); }
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 27), 3));
+      g.setAttribute('color', new THREE.BufferAttribute(new Float32Array((CRESCENT_N + 1) * 27), 3));
+      for (let i = 0; i < CRESCENT_N; i++) for (const j of [0, 1, 2, 4, 5, 6, 7]) { const q = i * 9 + j; idx.push(q, q + 1, q + 9, q + 1, q + 10, q + 9); }
       g.setIndex(idx);
       const mesh = add(new THREE.Mesh(g, makeBladeLightMaterial()), 6);
       mesh.material.opacity = 1; mesh.frustumCulled = false; mesh.name = 'melee_crescent';
@@ -72,6 +75,7 @@ function spawnMfxSprite(key, pos, size, life, o = {}) {
   s.mesh.material.opacity = 0; s.mesh.visible = false;
   return s;
 }
+function spawnMeleeLight(key, pos, size, life, o = {}) { return spawnMfxSprite(key, pos, size, life, { ...o, alpha: (o.alpha ?? 1) * MELEE_GAIN }); }      // ブレード・杭の光
 // 向きのある衝撃波の輪（dir に垂直）。speed: dir へ進む速さ
 function spawnMfxRing(pos, dir, size, life, o = {}) {
   const s = getMfxSlot(MFX.rings);
@@ -113,6 +117,13 @@ function updateCrescent(s, dt) {
     for (const [r, cr, cg, cb] of [[1 - 0.46 * thick, 0, 0, 0], [1 - 0.2 * thick, 1, 0.4, 0.08], [1 - 0.03 * thick, 1.6, 1.35, 1], [1 + 0.07 * thick, 0, 0, 0]]) {
       const x = ca * R * r, z = sa * R * r;
       P.setXYZ(v, rx * x * ct + fx * z, x * st, rz * x * ct + fz * z);
+      C.setXYZ(v, cr * k * CRESCENT_GAIN, cg * k * CRESCENT_GAIN, cb * k * CRESCENT_GAIN);
+      v++;
+    }
+    const x = ca * R * (1 - 0.05 * thick), z = sa * R * (1 - 0.05 * thick);
+    for (const [h, cr, cg, cb] of [[-1, 0, 0, 0], [-0.22, 0.5, 0.2, 0.05], [0, 1.4, 1, 0.6], [0.22, 0.5, 0.2, 0.05], [1, 0, 0, 0]]) {
+      const w = h * CRESCENT_HALO * thick;
+      P.setXYZ(v, rx * x * ct + fx * z + st * fz * w, x * st + ct * side * w, rz * x * ct + fz * z - st * fx * w);
       C.setXYZ(v, cr * k, cg * k, cb * k);
       v++;
     }
@@ -132,38 +143,38 @@ function spawnMeleeHit(weapon, at, dir, local = false, a = null) {
   playMechSound(weapon === 'PB' ? 'pileHit' : 'bladeHit', local ? mech : at.clone(), a && a.combo ? 1.15 : 1);   // 当たったときだけの音（振る音は blade・pile）
   if (weapon === 'PB') {
     const g = getGroundHeightAt(at.x, at.z), back = _mfx.c.copy(at).addScaledVector(dir, 1.0);
-    spawnMfxSprite('star', p, [6.5, 8.5], 0.12, { pow: 1.2 });
-    spawnMfxSprite('glow', p, [5, 8], 0.26, { color: 0xffa040 });
-    spawnMfxSprite('slash', back.clone().addScaledVector(dir, 3.2 * MELEE_FX), [9, 14], 0.2, { aspect: [0.16, 0.05], dir });       // 突き抜けた火柱
+    spawnMeleeLight('star', p, [6.5, 8.5], 0.12, { pow: 1.2 });
+    spawnMeleeLight('glow', p, [5, 8], 0.26, { color: 0xffa040 });
+    spawnMeleeLight('slash', back.clone().addScaledVector(dir, 3.2 * MELEE_FX), [9, 14], 0.2, { aspect: [0.16, 0.05], dir });       // 突き抜けた火柱
     spawnMfxRing(p, dir, [1, 6.5], 0.3, { color: 0xffe2b0 });
     spawnMfxRing(back, dir, [0.6, 4.6], 0.34, { delay: 0.04, speed: 9, color: 0xffb060 });
     spawnMeltSparks(back, dir, 70, 0.42, [16, 46], [0.22, 0.6], 0.055);      // 背中側へ抜ける火花
     spawnMeltSparks(p, dir.clone().negate(), 26, 0.95, [8, 22], [0.15, 0.4], 0.045);
     spawnParticles(back, dir.clone().multiplyScalar(9 * MELEE_FX).setY(3), bmHex('slate-700'), 14, 7);   // 装甲の破片
     if (at.y - g < 4) spawnBlastGroundDust(at.x, g, at.z, 2.0 * MELEE_FX, getSurfaceInfoAt(at.x, g, at.z).dustHex);
-    startExplosionLight(p, 5);
+    startExplosionLight(p, 6);
   } else {
-    spawnMfxSprite('slash', p, [13, 15], 0.22, { aspect: [0.16, 0.012], dir: cut, pow: 0.9 });      // 一閃
-    spawnMfxSprite('slash', at, [6, 7.5], 0.42, { aspect: [0.1, 0.02], dir: cut, alpha: 0.8, color: 0xff8a30 });   // 赤熱した切り口が残る
-    spawnMfxSprite('star', p, [6, 7.5], 0.1, { pow: 1.2 });
-    spawnMfxSprite('glow', p, [3.6, 6], 0.24, { color: 0xff8830 });
+    spawnMeleeLight('slash', p, [13, 15], 0.22, { aspect: [0.16, 0.012], dir: cut, pow: 0.9 });      // 一閃
+    spawnMeleeLight('slash', at, [6, 7.5], 0.42, { aspect: [0.1, 0.02], dir: cut, alpha: 0.8, color: 0xff8a30 });   // 赤熱した切り口が残る
+    spawnMeleeLight('star', p, [6, 7.5], 0.1, { pow: 1.2 });
+    spawnMeleeLight('glow', p, [3.6, 6], 0.24, { color: 0xff8830 });
     spawnMfxRing(p, dir, [0.8, 4.2], 0.24, { alpha: 0.6, color: 0xffc080 });
     spawnMeltSparks(p, cut, 48, 0.3, [14, 38], [0.2, 0.55], 0.05);           // 刃の抜ける向きへ
     spawnMeltSparks(p, cut.clone().negate(), 16, 0.4, [8, 20], [0.15, 0.4], 0.04);
-    startExplosionLight(p, 4);
+    startExplosionLight(p, 5);
   }
 }
 
 // ---------------------------------------------------------------- 杭の発射。p: 杭の先のあたり、d: 打つ向き、tail: 武器の後ろ
 function spawnPileFire(p, d, tail, m) {
   spawnMuzzleFlash(p, d, 30 * MELEE_FX * MELEE_FX).maxLife = 0.075;
-  spawnMfxSprite('glow', p, [3, 5.5], 0.2, { color: 0xff9a3c });
-  spawnMfxSprite('slash', p.clone().addScaledVector(d, 1.6 * MELEE_FX), [5.5, 8], 0.14, { aspect: [0.24, 0.05], dir: d });   // 前へ伸びる爆炎
+  spawnMeleeLight('glow', p, [3, 5.5], 0.2, { color: 0xff9a3c });
+  spawnMeleeLight('slash', p.clone().addScaledVector(d, 1.6 * MELEE_FX), [5.5, 8], 0.14, { aspect: [0.24, 0.05], dir: d });   // 前へ伸びる爆炎
   for (let i = 0; i < 3; i++) spawnMfxRing(p.clone().addScaledVector(d, i * 0.9 * MELEE_FX), d, [0.5, 3.6 - i * 0.7], 0.26, { delay: i * 0.03, speed: 7, alpha: 1 - i * 0.2, color: i ? 0xffd9a0 : 0xffffff });
   spawnMeltSparks(p, d, 30, 0.35, [18, 44], [0.12, 0.34], 0.045);
   // 燃焼ガスの排気: 後ろへ炎と煙
   const b = d.clone().negate();
-  spawnMfxSprite('slash', tail.clone().addScaledVector(b, 0.9 * MELEE_FX), [3.4, 5], 0.18, { aspect: [0.3, 0.08], dir: b, color: 0xffb070 });
+  spawnMeleeLight('slash', tail.clone().addScaledVector(b, 0.9 * MELEE_FX), [3.4, 5], 0.18, { aspect: [0.3, 0.08], dir: b, color: 0xffb070 });
   spawnMeltSparks(tail, b, 18, 0.5, [8, 20], [0.12, 0.3], 0.035);
   // 踏みしめた足もとの砂煙
   const g = getGroundHeightAt(m.pos.x, m.pos.z);

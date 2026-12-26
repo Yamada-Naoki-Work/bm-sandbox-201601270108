@@ -2279,7 +2279,7 @@ async function openPage(browser, opts = {}) {
         spawnMuzzleFlash(new THREE.Vector3(0, 3, 0), new THREE.Vector3(0, 0, -1), impact);
         updateParticlesAndEffects(SIM_DT); updateParticlesAndEffects(SIM_DT);
         const fl = muzzleFlashPool.find((f) => f.active);
-        res.beforeRender = fl ? { op: fl.starMat.opacity, age: fl.age } : null;
+        res.beforeRender = fl ? { op: fl.starMat.opacity / fxGain(MUZZLE_FLASH_GAIN), age: fl.age } : null;
         window.__step(4);
         res.frames = frames;
         return res;
@@ -7288,6 +7288,25 @@ const L = r.lock;
     check('ベンチマーク: 視点を選んで始める。市街地（夜）にメサイア 6 機（ライバル機 5 機は別々の場所・別々の番号）。自機は AI がロックオンして動く。結果を出し、元のエリアと設定に戻る。中止できる。ページ例外なし',
       !r.err && r.ask && r.start === 'true,PLAYER,VOXEL_CITY,5,6,5,NIGHT,PLAYING,none' && r.clear && r.ai === 'true,true,RUN,true,0,true,' && r.bar === 'flex' && r.avg > 10 && r.panel && r.back && r.closed && r.stopped && errors.length === 0, { r, errors });
     check('ベンチマーク: 視点「プレイヤー」はカメラを差し替えない。「ダイナミック」は描画のあいだだけ差し替えて戻し、カットの並びは毎回同じ', !r.err && r.dyn === 'DYNAMIC,true,true,true,true', r);
+    await ctx.close();
+  }
+
+  // --- 157. 発火・シールドの輝き（07・07b・11g）: 重ねた光が、もとのエフェクトと一緒に消える。発射の光は、爆発の光を横取りしない ---
+  if (want('157')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA', shield: true });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; const out = {}; startMode('DUEL', { seed: 9 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const at = new THREE.Vector3(0, 3, 0), d = new THREE.Vector3(0, 0, -1), halos = () => muzzleFlashPool.filter((f) => f.halo.visible).length, lights = () => explosionLights.filter((e) => e.active).length;
+      __step(80); spawnMuzzleFlash(at, d, MUZZLE_FLASH_REF_IMPACT); out.shot = [halos(), lights()]; __step(12); out.shotEnd = [halos(), lights()];
+      spawnMuzzleFlash(at, d, 2); out.small = [halos(), lights()]; __step(12);
+      for (const e of explosionLights) startExplosionLight(at, 7); const peak = explosionLights.map((e) => e.peak).join(); spawnMuzzleFlash(at, d, MUZZLE_FLASH_REF_IMPACT); out.kept = explosionLights.map((e) => e.peak).join() === peak; __step(60);
+      const fx = () => [mech.shieldFx.ball.visible, mech.shieldFx.shine.visible, mech.shieldFx.aura.visible].join();
+      mech.shield = mech.shieldMax; __step(30); noteShieldHit(mech, d); __step(1); out.hit = fx(); __step(40); out.hitEnd = fx();
+      mech.shield = 0; __step(1); out.brk = fx(); mech.shieldDelay = 9; __step(60); out.brkEnd = fx();
+      POST_FX.on = true; const a = fxGain(2); POST_FX.on = false; out.gain = [a > 1 && a < 2, fxGain(2)];
+      return out;
+    }).catch((e) => ({ err: String(e) }));
+    check('発火・シールドの輝き: 重ねた光はもとのエフェクトと一緒に消え、発射の光は爆発の光を横取りしない。光のにじみが「あり」のときは控えめ。ページ例外なし', !r.err && r.shot.join() === '1,1' && r.shotEnd.join() === '0,0' && r.small.join() === '1,0' && r.kept && r.hit === 'true,true,true' && r.hitEnd === 'false,false,false' && r.brk === 'true,true,true' && r.brkEnd === 'false,false,false' && r.gain.join() === 'true,2' && !errors.length, r);
     await ctx.close();
   }
 
