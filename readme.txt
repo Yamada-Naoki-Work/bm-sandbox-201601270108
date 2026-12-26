@@ -1,3 +1,8 @@
+Ver.1.02.00468.20261226_12-17-29
+- Muted, faded colours on the maps (City, Tokyo, Kawasaki):
+  - All map materials (walls, signs, shopfronts, roads, plants, cars, lamps) are desaturated to 42% and pulled toward a dusty grey, 10% darker. Glowing parts (lit windows, signs at night), window interiors and reflections are desaturated to 60%.
+  - Computed in the shader without extra texture reads; applies at both Map detail levels. Units, effects and the sky are unchanged so targets stay easy to read.
+
 Ver.1.02.00467.20261226_11-59-16
 - More ground relief (this changes the walkable ground, not only the look):
   - City (VOXEL_CITY): added 25-70 m swells, craters are 2.2x deeper with 1.6x higher rims, height range -3.6 m to +6 m (was -1.2 to +3.6). Roads, the centre and the spawn area are still calmer, and the damping now fades over 9-14 m so no step exceeds the 1.25 m climb limit (largest step between cells 1.2 m).

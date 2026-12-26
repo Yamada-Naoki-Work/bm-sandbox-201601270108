@@ -3745,7 +3745,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00467.20261226_11-59-16</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00468.20261226_12-17-29</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -28299,6 +28299,8 @@ function patchTokyoBake(material) {
   // マップの小物（車・街灯・電柱など。userData.tkGrime）には、場所で決まる汚しも掛ける（02i-map-light.js。機体には掛けない）
   const grime = Boolean(material.userData.tkGrime) && !material.userData.tkLight && tokyoLookHigh && TOKYO_GRIME.on && TOKYO_GRIME.amount > 0;
   if (grime) { material.extensions = Object.assign({}, material.extensions, { derivatives: true }); name += ':g'; }
+  const fade = Boolean(material.userData.tkGrime) && !material.userData.tkLight;
+  if (fade) name += ':f';
   if (material.userData.tkLight) name = patchTokyoLight(material, prev);
   else material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
@@ -28309,6 +28311,7 @@ function patchTokyoBake(material) {
       .replace('#include <lights_fragment_begin>', 'vec2 tkLit = tkBakeLit();\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n\t\tdirectLight.color *= tkLit.x;'))
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= tkLit.y;\n\treflectedLight.indirectSpecular *= tkLit.y;');
     if (grime) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D tkGrime;\nuniform float tkGrimeK;\nvoid main() {').replace('#include <alphatest_fragment>', TOKYO_GRIME_GLSL('plain') + '#include <alphatest_fragment>');
+    if (fade) shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', TOKYO_FADE_GLSL + '#include <alphatest_fragment>');   // 色あせ（マップの小物だけ）
   };
   const key = name + ':' + (prev ? String(prev) : '');
   material.customProgramCacheKey = () => key;
@@ -29609,6 +29612,18 @@ function createTokyoGrimeTexture() {
   c.globalCompositeOperation = 'source-over';
   return tokyoDataTexture(new Uint8Array(c.getImageData(0, 0, S, S).data), S, S, true, true);
 }
+// 色あせ（2026-12-26 ユーザー「全体的にビビットな色調に見える。もっと寂れさせて」）: マップの物の色の鮮やかさを落とし、ほこりっぽい灰色へ寄せる。
+// 絵は読まない（計算だけ）。質感の高・低どちらでも掛かる。機体・敵・エフェクト・空には掛けない（見分けやすさを残す）
+const TOKYO_FADE = { sat: 0.42, tint: [0.95, 0.93, 0.89], dark: 0.9, glow: 0.6 };   // 鮮やかさ（1 = そのまま）・寄せる色・明るさ・光る所（窓明かり・看板）の鮮やかさ
+const TOKYO_FADE_GLSL = `
+	{
+		float tkLum = dot( diffuseColor.rgb, vec3( 0.299, 0.587, 0.114 ) );
+		diffuseColor.rgb = mix( vec3( tkLum ), diffuseColor.rgb, ${TOKYO_FADE.sat.toFixed(2)} ) * vec3( ${TOKYO_FADE.tint.map((v) => (v * TOKYO_FADE.dark).toFixed(3)).join(', ')} );
+	}
+`;
+const TOKYO_FADE_GLOW_GLSL = `
+	totalEmissiveRadiance = mix( vec3( dot( totalEmissiveRadiance, vec3( 0.299, 0.587, 0.114 ) ) ), totalEmissiveRadiance, ${TOKYO_FADE.glow.toFixed(2)} );
+`;
 const TOKYO_GRIME_GLSL = (kind) => `
 	{
 		vec3 tkGn = normalize( cross( dFdx( vTkW ), dFdy( vTkW ) ) );
@@ -29649,6 +29664,7 @@ function patchTokyoLight(material, prev) {
     if (wall) f = f.replace('#include <color_fragment>', 'float tkShade = 1.0, tkGlass = clamp( 1.0 - tkMap.a * 2.0, 0.0, 1.0 );\n#ifdef USE_COLOR\n\ttkShade = min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 );\n\tdiffuseColor.rgb *= mix( vec3( tkShade ), vColor, clamp( tkMap.a * 2.0 - 1.0, 0.0, 1.0 ) );\n#endif')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_GLASS_GLSL);
     if (grime) f = f.replace('void main() {', 'uniform sampler2D tkGrime;\nuniform float tkGrimeK;\nvoid main() {').replace('#include <alphatest_fragment>', TOKYO_GRIME_GLSL(kind) + '#include <alphatest_fragment>');
+    if (!material.userData.noFade) f = f.replace('#include <alphatest_fragment>', TOKYO_FADE_GLSL + '#include <alphatest_fragment>').replace('#include <lights_lambert_vertex>', '#include <lights_lambert_vertex>').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_FADE_GLOW_GLSL);
     f = f.replace('#include <lightmap_fragment>', 'vec2 tkLit = tkBakeLit();\n' + (wall || road ? '\treflectedLight.indirectDiffuse += tkAmb * PI;\n' : '') + '\treflectedLight.indirectDiffuse *= tkLit.y;')
       // 日かげの画素と、太陽に背を向けた面では、機体の影の絵を読まない
       .replace('* getShadowMask();', `* tkLit.x;
@@ -29663,7 +29679,7 @@ function patchTokyoLight(material, prev) {
 	}
 	#pragma unroll_loop_end
 	#endif`);
-    if (wall) f = f.replace('#include <envmap_fragment>', '\toutgoingLight += tkShine;');
+    if (wall) f = f.replace('#include <envmap_fragment>', (material.userData.noFade ? '' : `\ttkShine = mix( vec3( dot( tkShine, vec3( 0.299, 0.587, 0.114 ) ) ), tkShine, ${TOKYO_FADE.glow.toFixed(2)} );\n`) + '\toutgoingLight += tkShine;');   // 窓の奥の部屋・映り込みも色あせさせる
     // 計測用: 太陽と空の光を、頂点ごとの値の代わりに画素ごとに計算する
     if (nrm) f = f.replace('void main() {', 'uniform sampler2D tkNrm;\nvoid main() {').replace('#include <specularmap_fragment>', TOKYO_NORMAL_GLSL)
       .split('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack').join('tkInd').split('( gl_FrontFacing ) ? vLightFront : vLightBack').join('tkDir')
@@ -29672,7 +29688,7 @@ function patchTokyoLight(material, prev) {
 	if ( tkWet > 0.02 ) { vec3 tkV = normalize( vTkW - cameraPosition ); float tkF = 1.0 - abs( tkV.y ); tkF *= tkF; outgoingLight = mix( outgoingLight, tkSky( vec3( tkV.x, abs( tkV.y ), tkV.z ) ), tkWet * ( 0.04 + 0.45 * tkF * tkF ) ); }`);
     shader.fragmentShader = f;
   };
-  return 'tkLight:' + kind + (nrm ? ':n' : '') + (rep ? ':r' : '') + (grime ? ':g' : '');
+  return 'tkLight:' + kind + (nrm ? ':n' : '') + (rep ? ':r' : '') + (grime ? ':g' : '') + (material.userData.noFade ? '' : ':f');
 }
 
 

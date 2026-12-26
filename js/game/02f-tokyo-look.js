@@ -490,6 +490,8 @@ function patchTokyoBake(material) {
   // マップの小物（車・街灯・電柱など。userData.tkGrime）には、場所で決まる汚しも掛ける（02i-map-light.js。機体には掛けない）
   const grime = Boolean(material.userData.tkGrime) && !material.userData.tkLight && tokyoLookHigh && TOKYO_GRIME.on && TOKYO_GRIME.amount > 0;
   if (grime) { material.extensions = Object.assign({}, material.extensions, { derivatives: true }); name += ':g'; }
+  const fade = Boolean(material.userData.tkGrime) && !material.userData.tkLight;
+  if (fade) name += ':f';
   if (material.userData.tkLight) name = patchTokyoLight(material, prev);
   else material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
@@ -500,6 +502,7 @@ function patchTokyoBake(material) {
       .replace('#include <lights_fragment_begin>', 'vec2 tkLit = tkBakeLit();\n' + THREE.ShaderChunk.lights_fragment_begin.replace('getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );', 'getDirectionalDirectLightIrradiance( directionalLight, geometry, directLight );\n\t\tdirectLight.color *= tkLit.x;'))
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n\treflectedLight.indirectDiffuse *= tkLit.y;\n\treflectedLight.indirectSpecular *= tkLit.y;');
     if (grime) shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'uniform sampler2D tkGrime;\nuniform float tkGrimeK;\nvoid main() {').replace('#include <alphatest_fragment>', TOKYO_GRIME_GLSL('plain') + '#include <alphatest_fragment>');
+    if (fade) shader.fragmentShader = shader.fragmentShader.replace('#include <alphatest_fragment>', TOKYO_FADE_GLSL + '#include <alphatest_fragment>');   // 色あせ（マップの小物だけ）
   };
   const key = name + ':' + (prev ? String(prev) : '');
   material.customProgramCacheKey = () => key;
