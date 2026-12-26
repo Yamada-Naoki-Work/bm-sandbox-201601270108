@@ -73,6 +73,7 @@ js/game/01c-replay-director.js リプレイの視点「ドラマチック」（�
 js/game/01d-replay-info.js  リプレイの俯瞰に重ねる武器の名前・射程円と、累積の戦闘時間・撃破数
 js/game/01e-replay-transition.js  リプレイの始まりに挟む画面の切り替わり（ロゴの帯とレティクルの立ち上がり）
 js/game/01f-title-replay.js メインメニューの背景に、直前の試合の途中をドラマチックな視点で暗く流す
+js/game/01g-replay-library.js  リプレイビューワー（残した試合の一覧・保護・削除・記録とのずれの検査）
 js/game/02a-arena-state.js        エリア定義・アリーナ状態・地形/接地クエリ
 js/game/02b-arena-obstacles.js    障害物生成・外壁・テストアリーナ構築
 js/game/02c-arena-voxel-city.js   ボクセル市街地（地形生成・テクスチャ・レイキャスト）

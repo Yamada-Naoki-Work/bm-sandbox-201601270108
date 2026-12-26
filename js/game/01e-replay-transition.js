@@ -92,7 +92,7 @@ function drawReplayEmblem(ctx, w, h, t) {
   const l = K('line');
   if (l < 1) {
     const reach = Math.min(w * 0.46, 420), out = reach * hudBootEase(Math.min(1, l / 0.6)), tail = reach * hudBootEase(Math.max(0, (l - 0.4) / 0.6));
-    alpha(1.2 - l); applyHudGlow(ctx, 'sky-400'); ctx.lineWidth = 1.5;
+    alpha(1.2 - l); applyHudGlow(ctx, 'sky-400'); ctx.lineWidth = 0.9;
     ctx.beginPath(); for (const d of [-1, 1]) { ctx.moveTo(d * tail, 0); ctx.lineTo(d * out, 0); } ctx.stroke();
     ctx.shadowBlur = 0;
   }
@@ -100,7 +100,7 @@ function drawReplayEmblem(ctx, w, h, t) {
   const k = K('ticks');
   if (k > 0 && k < 1) {
     const N = 24, shown = hudBootEase(Math.min(1, k / 0.6)) * N, gone = Math.max(0, (k - 0.6) / 0.4), r = lw * 0.3 + 34 * gone * gone;
-    alpha(1 - gone); ctx.lineWidth = 1.2; ctx.beginPath();
+    alpha(1 - gone); ctx.lineWidth = RETICLE_W.tick; ctx.beginPath();
     for (let i = 0; i < shown; i++) for (const d of i ? [-1, 1] : [1]) {
       const a = -Math.PI / 2 + d * i * Math.PI / N, len = i % 6 === 0 ? 11 : 5;
       ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(Math.cos(a) * (r + len), Math.sin(a) * (r + len));
@@ -122,7 +122,7 @@ function drawReplayEmblem(ctx, w, h, t) {
     const e = hudBootEase(b), c = 15, bx = THREE.MathUtils.lerp(lw * 0.5, lw / 2 + 14, e) + 40 * away, by = THREE.MathUtils.lerp(lw * 0.5, lh / 2 + 18, e) + 40 * away;
     ctx.save();
     ctx.rotate((1 - e) * -Math.PI * 0.5);
-    alpha(Math.min(1, b * 3)); ctx.lineWidth = 2; ctx.beginPath();
+    alpha(Math.min(1, b * 3)); ctx.lineWidth = RETICLE_W.bracket; ctx.beginPath();
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.moveTo(x * bx, y * (by - c)); ctx.lineTo(x * bx, y * by); ctx.lineTo(x * (bx - c), y * by); }
     ctx.stroke();
     ctx.restore();
@@ -139,7 +139,7 @@ function drawReplayEmblem(ctx, w, h, t) {
   const p = K('pulse');
   if (p > 0 && p < 1) {
     ctx.globalAlpha = HUD_ALPHA_MAX * (1 - p); applyHudGlow(ctx, 'sky-400');
-    ctx.lineWidth = 2.5 * (1 - p) + 0.5; ctx.beginPath(); ctx.arc(0, 0, lw * (0.3 + 0.5 * hudBootEase(p)), 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 1.2 * (1 - p) + 0.4; ctx.beginPath(); ctx.arc(0, 0, lw * (0.3 + 0.5 * hudBootEase(p)), 0, Math.PI * 2); ctx.stroke();
   }
   ctx.restore();
 }

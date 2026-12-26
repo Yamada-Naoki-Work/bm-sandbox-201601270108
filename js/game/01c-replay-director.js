@@ -190,6 +190,7 @@ function getReplayDirectorView() { return director.view; }
 function getDirectorProfile(i) {
   if (i === -2 || !isDirectorMessiah(i)) return null;
   if (i >= 0) return enemies[i].profile || null;
+  if (replay.on && replay.rec.own) return replay.rec.own;      // 記録したときの名前とエンブレム
   const p = getPilotProfile() || {};
   return { pilot: pilotDisplayName(p.pilot, 'pilot'), mech: pilotDisplayName(p.mech, 'mech'), emblem: p.emblem || 0 };
 }

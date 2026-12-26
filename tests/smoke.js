@@ -7219,7 +7219,7 @@ const L = r.lock;
       __step(40); out.stop = simTick <= L.end;
       document.getElementById('replayExitBtn').click(); __step(3);
       out.back = gameModeState.screen === 'RESULT' && document.getElementById('resultOverlay').classList.contains('open') && sessionHighScores.length === scores && !document.body.classList.contains('replay');
-      openMainMenu(); out.menu = !document.getElementById('menuReplayBtn').classList.contains('hidden');
+      openMainMenu(); out.menu = replayLibrary.list.length === 2 && replayLibrary.list[0].done && !replayLibrary.list[1].done && !replay.drift;
       // ドラマチック: カットを替えながら、計算は変わらない。俯瞰では2機とも画面に入る。最後まで来たら自動で最初へ戻る
       startReplay(); const $ = (id) => document.getElementById(id); LOG.length = 0; $('replayViewBtn').click(); out.drama = replay.view; replay.speed = 2;
       const kinds = new Set(), cut = cutReplayTo; let cuts = 0, wide = 0, both = 0, bad = 0; cutReplayTo = (...q) => { cut(...q); kinds.add(director.kind); cuts++; };
@@ -7247,7 +7247,7 @@ const L = r.lock;
       out.vsOpen = vsMatch.resultOpen; out.vsLast = Boolean(replay.last && replay.last.config.vsLen); const seats = vs0();
       document.getElementById('vsReplayBtn').click(); out.vsOn = replay.on && vsMatch.on && !vsMatch.resultOpen; __step(60); document.getElementById('replayExitBtn').click(); __step(3);
       out.vsBack = vsMatch.resultOpen && vs0() === seats && document.getElementById('vsResultOverlay').classList.contains('open'); openMainMenu();
-      startMode('TEST', { seed: 3 }); __step(200); resetBtn.click(); __step(200); openMainMenu(); out.reset = document.getElementById('menuReplayBtn').classList.contains('hidden');      // 途中でやり直した試合は再生できない
+      startMode('TEST', { seed: 3 }); __step(200); const saved = replayLibrary.list.length; resetBtn.click(); __step(200); openMainMenu(); out.reset = !replay.last && replayLibrary.list.length === saved;      // 途中でやり直した試合は再生できない
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     // 名札のエンブレム・相棒の通話を出さない・始まりの切り替わり
@@ -7272,6 +7272,37 @@ const L = r.lock;
     const replayCutLogoOk = await page.evaluate(() => replayCutLogo.naturalWidth === 1400 && /title-logo-en|data:/.test(replayCutLogo.src) && replayCutLogo !== document.querySelector('.title-logo'));
     check('リプレイ: 名前のそばにエンブレムとメサイア名。だれの声・字幕・着信音も出ない（試合中は出る）', !cutR.err && cutR.tags && cutR.focus && cutR.near.every(Boolean) && cutR.nearName && replayCutLogoOk && cutR.live && !cutR.idol && cutR.calls[0] > 0 && cutR.calls[1] > 0 && cutR.calls[3] > 0, cutR);
     check('リプレイ: 始まりとリピートに切り替わりを挟む。画面を覆いきってから始め、開くまで進まない', !cutR.err && cutR.close === 'CLOSE,false,false,true' && cutR.covered && !cutR.ran && cutR.stages === 'CLOSE,SHOW,OPEN' && cutR.sec > 1.5 && cutR.sec < 2.2 && cutR.done && cutR.repeat, cutR);
+    // 開き直す。検証環境のブラウザ（file://）は、読み込み直すと localStorage を丸ごと取りこぼすことがある（数回に1回。reloadKeepingStorage の説明）ので、中身を持ち越す
+    const reopen = async () => {
+      const store = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('bm.replay')).map((k) => [k, localStorage.getItem(k)]));
+      await page.reload(); await page.waitForFunction(() => typeof openReplayViewer === 'function' && !document.getElementById('mainMenuOverlay').classList.contains('is-loading'), null, { timeout: 60000 });
+      await page.evaluate((q) => { for (const [k, v] of q) localStorage.setItem(k, v); }, store);
+    };
+    // リプレイビューワー: 開き直しても残っていて、同じ試合になる。版・数値の違い、ずれ、保護、削除
+    await reopen();
+    const lib = await page.evaluate(() => {
+      const out = {}, $ = (id) => document.getElementById(id), L = replayLibrary, item = (i) => $('replayViewerList').querySelectorAll('.replay-lib-item')[i], act = (i, a) => item(i).querySelector(`[data-act="${a}"]`);
+      renderer.render = (s, c) => { s.updateMatrixWorld(); c.updateMatrixWorld(); };
+      $('menuReplayViewerBtn').click(); const old = L.list.length; out.stale = isReplayViewerOpen() && old >= 3 && act(0, 'play').disabled;      // 前の試合は数値を変えて遊んだので、再生できない
+      closeReplayViewer(); vsLength = 120; startVsAi(); __step(500); triggerTapAction(); __step(500); openMainMenu();
+      out.saved = L.list.length === old + 1 && L.list[0].mode === 'VS' && !L.list[0].done;
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    await reopen();
+    const lib2 = await page.evaluate(() => {
+      const out = {}, $ = (id) => document.getElementById(id), L = replayLibrary, item = (i) => $('replayViewerList').querySelectorAll('.replay-lib-item')[i], act = (i, a) => item(i).querySelector(`[data-act="${a}"]`);
+      renderer.render = (s, c) => { s.updateMatrixWorld(); c.updateMatrixWorld(); };
+      const run = () => { act(0, 'play').click(); const on = replay.on && !isReplayViewerOpen(); replay.repeat = false; replay.speed = 4; for (let i = 0; i < 2000 && !replay.ended; i++) __step(1); const r = [on, replay.ended, replay.drift, replay.rec.chk.length >= 3]; $('replayExitBtn').click(); return [...r, isReplayViewerOpen(), gameModeState.screen === 'MENU'].join(); };
+      $('menuReplayViewerBtn').click(); out.same = run();
+      L.list[0].ver = '00001'; saveReplayList(); const key = 'bm.replayData.v1.' + L.list[0].id, R = JSON.parse(localStorage.getItem(key)); R.config.seed++; localStorage.setItem(key, JSON.stringify(R)); renderReplayViewer(); out.old = Boolean(item(0).querySelector('.replay-lib-note')) && !act(0, 'play').disabled; out.drift = run();
+      act(0, 'keep').click(); out.keep = L.list[0].keep; const n = L.list.length, id = L.list[0].id;
+      const fake = { config: { ...R.config }, own: R.own, marks: [], ev: R.ev, chk: [], sig: R.sig, end: 600, pad: 'x'.repeat(100000) }; for (let i = 0; i < 25; i++) archiveReplay(fake);
+      out.cap = L.list.length <= REPLAY_KEEP_MAX && L.list.reduce((a, e) => a + e.size, 0) <= REPLAY_KEEP_CHARS && L.list.some((e) => e.id === id) && Object.keys(localStorage).filter((k) => k.startsWith('bm.replayData.v1.')).length === L.list.length;
+      renderReplayViewer(); const m = L.list.length; act(0, 'delete').click(); out.ask = L.list.length === m; act(0, 'delete').click(); out.del = L.list.length === m - 1; localStorage.setItem('bm.replayData.v1.' + L.list[0].id, '{broken'); act(0, 'play').click(); out.broken = L.list.length === m - 2 && !replay.on;
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('リプレイビューワー: 試合が自動で残り、開き直しても同じ試合を再生でき、終わると一覧へ戻る。数値が変わった試合は再生できない', !lib.err && !lib2.err && lib.stale && lib.saved && lib2.same === 'true,true,false,true,true,true', { lib, lib2 });
+    check('リプレイビューワー: 記録とずれたら知らせる。保護した試合は自動で消えず、件数と容量を守る。削除は2回押し。壊れた記録は外す', !lib2.err && lib2.old && lib2.drift === 'true,true,true,true,true,true' && lib2.keep && lib2.cap && lib2.ask && lib2.del && lib2.broken, lib2);
     check('リプレイ: 撃破・再出撃・持ち替え・画面の回転があっても、全部の刻みで記録した試合と同じ', !r.err && r.bad === -1 && r.n > 1500 && r.kills > 0 && r.deaths > 0, r);
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
     check('リプレイ: 指の位置は残さない。結果の画面へ戻り、ハイスコアは増えない。やり直した試合は出さない', !r.err && r.btn && !r.ui && r.back && r.menu && r.reset && errors.length === 0, { r, errors });

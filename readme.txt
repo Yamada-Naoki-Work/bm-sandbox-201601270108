@@ -1,3 +1,10 @@
+Ver.1.02.00512.20261226_17-38-19
+- New "Replay viewer" on the main menu. VS AI, 120s and Test matches are now saved on the device automatically (up to 20) and can be played back later, even after closing the app.
+- Tap "Keep" to protect a match from automatic removal (up to 10). Delete needs a second tap.
+- Matches cannot be played after weapon or mech stats change. Matches from an older version can be played, and a notice appears if the playback no longer matches the recording.
+- Replaces "Replay last match" on the main menu. The replay button on the result screen is unchanged.
+- Replay transition: thinner lines, matching the new reticle.
+
 Ver.1.02.00511.20261226_17-36-21
 - Battle area and weather are now chosen after picking a mode: at the top of the setup window for Test Mode and VS AI, and on the host's ready screen for VS (local).
 

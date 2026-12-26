@@ -2,7 +2,7 @@
 // 01b-replay.js
 // リプレイ: 直前の1試合（テストモード・120秒モード・対AI戦）を記録し、同じ計算をやり直して見せる
 //  - 残すのは、試合の始めの条件（シード・エリア・武装・敵の設定）と、機体への命令、ロックオンの解除など
-//    「固定ステップの外で変わったもの」だけ。指の座標や軌跡は残さない。メモリーの中だけで、アプリを閉じると消える
+//    「固定ステップの外で変わったもの」だけ。指の座標や軌跡は残さない。終わった試合は端末に残し、リプレイビューワーから再生できる（01g-replay-library.js）
 //  - 再生は、記録した刻み（simTick）に同じ命令を積み直す。ロックオンは画面に映った位置で決まるので、
 //    再生中の計算（replay.sim が true のあいだ）は、記録したときの画面の大きさ・向きで行う
 //  - 視点は3つ: PLAY（プレイ時のまま）・DRAMA（自動のカット割り。01c-replay-director.js）・ORBIT（自機のまわりを指で回す）。
@@ -36,7 +36,8 @@ const fxCamMatrix = new THREE.Matrix4(), fxCamMatrixInverse = new THREE.Matrix4(
 function noteRenderedCamera() { fxCamMatrix.copy(camera.matrixWorld); fxCamMatrixInverse.copy(camera.matrixWorldInverse); }
 
 const cloneReplayData = (v) => (v === null || v === undefined ? null : JSON.parse(JSON.stringify(v)));
-const getReplayParamSig = () => JSON.stringify([WEAPONS, MECH_PARAMS]);
+function hashReplayText(s) { let a = 0x811c9dc5, b = 0x1b873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x85ebca6b) + a | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
+const getReplayParamSig = () => hashReplayText(JSON.stringify([WEAPONS, MECH_PARAMS]));
 // 試合の途中でも変えられる設定
 const REPLAY_TUNING = ['groundDragFactor', 'boostPowerScale', 'cameraDistance', 'springStiffness', 'orbitTrackSpeed'];
 function getReplaySettings() { return [autoFire, orbitLockCamEnabled, enemyAttackEnabled, debugEnemyInvincible, ...REPLAY_TUNING.map((k) => tuning[k])]; }
@@ -80,7 +81,7 @@ function beginReplayRecord(config) {
   replay.cur = null;
   if (netMatch.active) { replay.last = null; syncReplayButtons(); }      // 対人VS はまだ記録できない（前の試合を「直前」として出さない）
   if (replay.on || (config.mode === 'DUEL' && !config.vsLen) || netMatch.active || controlTest.active) return;
-  replay.cur = { config, sig: getReplayParamSig(), ev: [], marks: [], seen: {}, end: 0 };
+  replay.cur = { config, sig: getReplayParamSig(), own: getDirectorProfile(-1), ev: [], marks: [], chk: [], seen: {}, end: 0 };
 }
 // 途中でやり直した・敵を出し入れしたなど、始めからたどれなくなった試合は残さない
 function dropReplayRecord() {
@@ -94,7 +95,7 @@ function finishReplayRecord(end = simTick) {
   replay.cur = null;
   if (R) {
     if (!R.end) R.end = end;
-    if (R.end >= REPLAY_MIN_TICKS && R.sig === getReplayParamSig()) { delete R.seen; replay.last = R; } else replay.last = null;
+    if (R.end >= REPLAY_MIN_TICKS && R.sig === getReplayParamSig()) { delete R.seen; replay.last = R; archiveReplay(R); } else replay.last = null;
   }
   syncReplayButtons();
 }
@@ -128,6 +129,7 @@ function replayBeforeStep() {
 function replayAfterStep() {
   replay.sim = false;
   const R = replay.cur;
+  if (replay.on) checkReplayDrift(); else if (R && !R.end) noteReplayCheck(R);
   if (R && !R.end) for (const k of Object.keys(REPLAY_POLL)) R.seen[k] = JSON.stringify(REPLAY_POLL[k][0]());
 }
 function playReplayEvents() {
@@ -163,13 +165,12 @@ function getReplayRate() {
 }
 
 // ---------------------------------------------------------------- 始める・終わる
-function canStartReplay() {
-  return Boolean(replay.last) && !replay.on && !netMatch.active && !modelViewer.open && !hudEditor.open && gameModeState.screen !== 'PLAYING';
+function canStartReplay(R = replay.last) {
+  return Boolean(R) && !replay.on && !netMatch.active && !modelViewer.open && !hudEditor.open && gameModeState.screen !== 'PLAYING';
 }
-function startReplay() {
+function startReplay(R = replay.last) {
   stopTitleReplay();                       // メニューの背景で流していたら片づける
-  if (!canStartReplay()) return false;
-  const R = replay.last;
+  if (!canStartReplay(R)) return false;
   if (R.sig !== getReplayParamSig()) { showActionFeedback(tx('replay.changed'), bmCss('amber-400'), 4); return false; }
   cancelActiveInput(); cancelRadialSwapSession();
   replay.saved = {
@@ -186,7 +187,7 @@ function startReplay() {
 }
 // 切り替わりの演出（01e-replay-transition.js）を挟んで始める・最初に戻す
 function openReplay() {
-  if (canStartReplay() && replay.last.sig === getReplayParamSig()) runReplayTransition(startReplay); else startReplay();
+  if (canStartReplay() && replay.last.sig === getReplayParamSig()) runReplayTransition(() => startReplay()); else startReplay();
 }
 function restartReplay() { runReplayTransition(() => { if (replay.on) playReplayFromStart(replay.rec); }); }
 function playReplayFromStart(R) {
@@ -203,7 +204,7 @@ function playReplayFromStart(R) {
   enemyAttackEnabled = C.attack;
   if (C.loadout) testLoadout = { own: { ...equippedArms }, rival: cloneReplayData(C.rival), rivalCarry: cloneReplayData(C.rivalCarry) };
   setPlayerArms(C.arms, cloneReplayData(C.carry));
-  Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, endWait: 0, vp: first('V') });
+  Object.assign(replay, { on: true, rec: R, pos: 0, ended: false, paused: false, endWait: 0, drift: false, vp: first('V') });
   resetReplayDirector();
   lastHandedSide = replay.vp[2];
   replay.sim = true;                       // 記録したときの画面の大きさで始める
@@ -230,6 +231,7 @@ function exitReplay() {
     mainMenuOverlay.classList.add('hidden');
     if (S.vs) { Object.assign(vsMatch, S.vs); vsEl('vsResultOverlay').classList.add('open'); } else resultOverlay.classList.add('open');
   }
+  if (S.viewer) openReplayViewer();        // リプレイビューワーから来たら、一覧へ戻る
 }
 
 // ---------------------------------------------------------------- 描画のカメラ
@@ -276,7 +278,7 @@ function restoreReplayCameraAfterRender() {
 const replayEl = (id) => document.getElementById(id);
 const formatReplayTime = (ticks) => { const s = Math.floor(ticks / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function syncReplayButtons() {
-  for (const id of ['menuReplayBtn', 'resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last); }
+  for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last); }
 }
 function syncReplayHud() {
   if (!replay.on) return;
@@ -303,7 +305,6 @@ function syncReplayHud() {
 }
 (function wireReplay() {
   const press = (id, fn) => { const b = replayEl(id); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.unlock(); MechAudio.playUiClick(); fn(); syncReplayHud(); }); };
-  press('menuReplayBtn', openReplay);
   press('resultReplayBtn', openReplay);
   press('vsReplayBtn', openReplay);
   press('replayRestartBtn', restartReplay);

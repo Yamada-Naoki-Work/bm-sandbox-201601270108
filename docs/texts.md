@@ -474,7 +474,24 @@
 | result.retry | ↻ リトライ | ↻ Retry |
 | result.menu | メインメニュー | Main Menu |
 | replay.watch | ▶ リプレイ | ▶ Replay |
-| replay.menu | ▶ 直前の試合を再生 | ▶ Replay last match |
+| replay.lib_open | ▶ リプレイビューワー | ▶ Replay viewer |
+| replay.lib_title | リプレイビューワー | Replay viewer |
+| replay.lib_desc | 古い順に消えます。残したい試合は「保護」 | Oldest are removed first. Tap "Keep" to save one |
+| replay.lib_count | {n} / {max}件 | {n} / {max} |
+| replay.lib_empty | まだ試合がありません。対AI戦やテストモードを遊ぶと、自動でここに残ります | No matches yet. VS AI and Test matches are saved here automatically |
+| replay.lib_min | {n}分 | {n} min |
+| replay.lib_m120 | 120秒モード | 120s mode |
+| replay.lib_quit | 途中で終了 | Not finished |
+| replay.lib_kills | 撃破 {n} | {n} kills |
+| replay.lib_stats | 撃破 {k}・被撃破 {d} | {k} kills, {d} deaths |
+| replay.lib_keep | 保護 | Keep |
+| replay.lib_kept | 保護中 | Kept |
+| replay.lib_delete | 削除 | Delete |
+| replay.lib_delete_ask | 消す？ | Sure? |
+| replay.lib_stale | 武器や機体の数値が変わったため、再生できません | Weapon or mech stats changed. Cannot be played |
+| replay.lib_old | 前の版の試合。内容がずれることがあります | Recorded on an older version. May not match |
+| replay.lib_broken | 記録を読み込めないため、一覧から外しました | Could not read this replay. Removed from the list |
+| replay.drift | ゲームが変わったため、記録した試合とずれています | The game has changed. This no longer matches the recorded match |
 | replay.restart | 最初から | Restart |
 | replay.play | 再生 | Play |
 | replay.pause | 一時停止 | Pause |
