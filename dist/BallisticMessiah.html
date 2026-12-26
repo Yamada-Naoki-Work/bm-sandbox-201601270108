@@ -3745,7 +3745,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00473.20261226_13-13-57</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00474.20261226_13-23-05</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -47198,10 +47198,12 @@ const RESPAWN_CAM_LAND_NDC_X = -0.22;   // 機体の左右の位置（-1 が左�
 const RESPAWN_CAM_LAND_FILL = 0.78;     // 寄りきったとき、機体の高さが画面の高さの何割になるか
 const RESPAWN_CAM_LAND_START = 1.7;     // 始めの距離は寄りきった距離の何倍か（ゆっくり寄る）
 
+const RESPAWN_CAM_PULL = 1.2;           // 上で決まった距離から、さらに少し引く倍率（縦横とも。ユーザーの指示 2026-12-26 13:21）
+
 const RESPAWN_CAM_FOLLOW = 0.075;       // 動き回る撃破者を追う遅れ（秒）。大きいほど、機体が画面の中で大きく動く
 const RESPAWN_CAM_TURN = 0.35;          // 向きを追う遅れ（秒）
 
-const DOWN_CAM_DIST = 12;               // 自機を映すときの距離（m）。撃破された瞬間の距離から、ここまで少し引く
+const DOWN_CAM_DIST = 14.5;               // 自機を映すときの距離（m）。撃破された瞬間の距離から、ここまで少し引く
 const DOWN_CAM_TURN_IN = 0.45;          // 自機を真ん中にとらえるまでの時間（秒）
 const DOWN_CAM_FOLLOW = 0.035;          // 吹き飛ぶ自機を追う遅れ（秒）
 const DOWN_CAM_LOOK_UP = 1.5;           // 見る点の高さ（足元から m）
@@ -47420,6 +47422,7 @@ function getKillerCamView() {
     const near = respawnView.height / (2 * tanHalf * RESPAWN_CAM_LAND_FILL);
     dist = THREE.MathUtils.lerp(near * RESPAWN_CAM_LAND_START, near, e);
   }
+  dist *= RESPAWN_CAM_PULL;
   const p = F.pos;
   // 機体の前方 = (-sin yaw, 0, -cos yaw)。正面から ang だけ回り込んだ位置
   const cx = p.x - Math.sin(ang) * dist, cz = p.z - Math.cos(ang) * dist;

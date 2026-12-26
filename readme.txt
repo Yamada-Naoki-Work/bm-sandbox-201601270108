@@ -1,3 +1,6 @@
+Ver.1.02.00474.20261226_13-23-05
+- The camera sits about 20% farther from its subject, both after you are destroyed and in the kill camera.
+
 Ver.1.02.00473.20261226_13-13-57
 - From the moment HP hits 0 the camera focuses on your own Messiah, and during the kill camera on the one that beat you. In both, swipe to orbit freely. The kill camera still opens on its usual shot. Smoke 147 added.
 
