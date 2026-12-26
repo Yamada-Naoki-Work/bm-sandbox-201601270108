@@ -1,3 +1,9 @@
+Ver.1.02.00486.20261226_15-17-42
+- City (test map): buildings rebuilt in the same heavy-destruction style as Tokyo. Layout unchanged (same 27 positions and footprints, same 18 waist-high covers, same terrain).
+  - 15 of 27 buildings are collapsed two-step ruins (a low side broken down to a lower floor and a high side; about half also have their upper floors torn off, with column stumps, wall remnants, rebar and debris).
+  - Collision now matches the ruined shape (two boxes per collapsed building, no rooftop boxes), so the old look-only notches with invisible walls are gone. Obstacles 99 -> 84.
+  - City map triangles per frame: 54k-100k (limit 150k).
+
 Ver.1.02.00485.20261226_15-16-54
 - Map objects now have their own sounds (Tokyo, Kawasaki):
   - Cars and vans: the body crumples, then a dedicated blast with breaking glass, burning fuel and falling panels.

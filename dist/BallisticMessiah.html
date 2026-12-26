@@ -3849,7 +3849,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00485.20261226_15-16-54</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00486.20261226_15-17-42</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -26937,9 +26937,13 @@ function buildVoxelCityArena() {
 
   // 当たり判定（建物 27 棟 → 遮蔽物 18 個の順。箱は見えない）を作りながら、見た目を作る（02h-city-look.js）
   buildCityLook({ n: gridCount, cs: cellSize, half: halfSpan, heights, cellMats }, (buildingLook, coverLook) => {
-    for (const b of cityBuildings) {
-      buildingLook(b, createObstacle(b.x, b.z, b.w, b.h, b.d, false, { color: b.color, roughness: 0.78, metalness: 0.25, ruinedBuilding: true, ember: Boolean(b.ember), bare: true }));
-    }
+    cityBuildings.forEach((b, i) => {
+      // 崩れたビル（02h の cityBreakPlan）は、高い側と低い側の 2 つの箱。位置と平面の大きさは元の 1 棟と同じ。底の高さも元の箱と同じ
+      const plan = cityBreakPlan(b, i);
+      if (!plan) { buildingLook(b, createObstacle(b.x, b.z, b.w, b.h, b.d, false, { color: b.color, roughness: 0.78, metalness: 0.25, ruinedBuilding: true, ember: Boolean(b.ember), bare: true }), null); return; }
+      const baseY = getGroundHeightAt(b.x, b.z);
+      buildingLook(b, [plan.hi, plan.lo].map(([x, z, w, h, d]) => createObstacle(x, z, w, h, d, false, { color: b.color, roughness: 0.78, metalness: 0.25, bare: true, baseY })), plan);
+    });
     for (const c of cityCovers) {
       coverLook(c, createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, { color: 0x3b413d, capColor: 0x564f46, roughness: 0.85, metalness: 0.25, wreckCover: true, bare: true }));
     }
@@ -29385,7 +29389,7 @@ function buildKawasakiArena() {
 //    道路＝アスファルト、歩道＝平板、ほか＝土と瓦礫（焦げ・草地は頂点の色でなじませる）。平らな所は大きな 1 枚にまとめる
 //    遠くの区画ほど粗い目で描く（CITY_LOOK_LOD。1.2m → 2.4m → 4.8m）。瓦礫の破片は遠い区画では描かない
 //  - 建物: 判定の箱と同じ大きさの雑居ビル（半壊）。屋上の 2 つの箱（塔屋・機械箱）も判定と同じ位置と大きさ
-//    角が欠ける・片側の階が落ちるのは見た目だけ（cityLookBreak）。欠けた所にも当たり判定の箱は残る
+//    約 7 割は崩れたビル（cityBreakPlan。東京と同じ 2 段の形で、当たり判定も同じ 2 段の箱。屋上の箱は無い）。位置と平面の大きさは変えない
 //  - 遮蔽物: 判定と同じ大きさのコンクリートの障害物
 //  - 壊れる小物（車など）は置かない（当たりや爆発が増えて、このマップの遊びが変わるため）
 // 主な定義: buildCityLook
@@ -29561,31 +29565,38 @@ function buildCityLookDebris(mats, G) {
 // ---------------------------------------------------------------- 建物（判定の箱と同じ大きさの雑居ビル。半壊）
 // 崩れ方を決める（見た目だけ。当たり判定の箱は欠けた所にも残る）。上の階ほど大きく欠ける「角の欠け」か「片側の階が落ちる」
 // 戻り値 = null（無傷）か { fk: 欠け始める階, sx, sz: 欠ける角（-1 = x0・z0 の側）, wx[], wz[]: 階ごとの欠けの大きさ（fk 階から上へ） }
-function cityLookBreak(b, floors, id, caps) {
-  if (floors < 2 || tokyoRnd(id, 40) > 0.85) return null;
-  const nl = Math.min(floors - 1, 1 + Math.floor(tokyoRnd(id, 41) * Math.min(3, floors - 1))), slice = tokyoRnd(id, 42) < 0.3, x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2;
-  const first = Math.floor(tokyoRnd(id, 43) * 4);
-  for (const full of slice ? [true, false] : [false]) for (let c = 0; c < 4; c++) {
-    const k = (first + c) % 4, sx = k & 1 ? 1 : -1, sz = k & 2 ? 1 : -1;
-    let wx = full ? b.w : b.w * (0.35 + tokyoRnd(id, 44) * 0.25), wz = b.d * (full ? 0.3 + tokyoRnd(id, 45) * 0.15 : 0.35 + tokyoRnd(id, 45) * 0.25);
-    // 屋上の箱（当たり判定のある塔屋・機械箱）には掛けない
-    for (const q of caps) {
-      const gx = sx < 0 ? q.minX - x0 : x1 - q.maxX, gz = sz < 0 ? q.minZ - z0 : z1 - q.maxZ;
-      if (wx > gx - 0.4 && wz > gz - 0.4) { if (!full && gx - 0.4 >= gz - 0.4) wx = gx - 0.4; else wz = gz - 0.4; }
-    }
-    if (wx < 2.5 || wz < 2.5) continue;
-    const wxs = [], wzs = [];
-    for (let l = 0; l < nl; l++) { const t = nl === 1 ? 1 : 0.45 + 0.55 * l / (nl - 1) + (l < nl - 1 ? (tokyoRnd(id, 46 + l) - 0.5) * 0.16 : 0); wxs.push(full ? wx : wx * t); wzs.push(wz * t); }
-    return { fk: floors - nl, sx, sz, wx: wxs, wz: wzs };
-  }
-  return null;
+// 崩れ方（2026-12-26 ユーザー「市街地も同じ方向性で作り直して。配置自体は変えない」）。null = 崩れていない
+//   東京の崩れたビルと同じ: 低い側（low 階の床まで）と高い側（high 階まで）の 2 段。約半分は上の階ももぎ取られている
+//   戻り値の hi・lo = 当たり判定の箱 [中心 x, 中心 z, 幅, 高さ, 奥行き]
+const CITY_BREAK_RATE = 0.7;
+function cityBreakPlan(b, i) {
+  const id = 700 + i * 7, F = TOKYO_FLOOR, floors = Math.max(1, Math.floor(b.h / F + 0.01));
+  if (floors < 2 || tokyoRnd(id, 40) >= CITY_BREAK_RATE) return null;
+  const axisX = tokyoRnd(id, 41) < (b.w >= b.d ? 0.7 : 0.3), front = tokyoRnd(id, 42) < 0.5, keep = 0.3 + tokyoRnd(id, 43) * 0.4;
+  const high = tokyoRnd(id, 44) < 0.45 ? floors : Math.max(2, Math.ceil(floors * (0.4 + tokyoRnd(id, 45) * 0.4))), low = Math.max(1, Math.min(high - 1, Math.floor(high * (0.2 + tokyoRnd(id, 46) * 0.4))));
+  const L = axisX ? b.w : b.d, c = axisX ? b.x : b.z, a0 = c - L / 2, a1 = c + L / 2, cut = front ? a0 + L * (1 - keep) : a1 - L * (1 - keep);
+  const box = (p, q, h) => (axisX ? [(p + q) / 2, b.z, q - p, h, b.d] : [b.x, (p + q) / 2, b.w, h, q - p]);
+  return { axisX, front, keep, high, low, hi: front ? box(cut, a1, high * F) : box(a0, cut, high * F), lo: front ? box(a0, cut, low * F) : box(cut, a1, low * F) };
+}
+// 崩れたビル。res = [高い側, 低い側] の createObstacle の戻り値
+function buildCityLookBroken(mats, b, res, P, i, embers) {
+  const M = new TokyoMesher(TOKYO_FLAT_UV), x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, base = res[0].obs.baseY, id = 700 + i * 7;
+  const tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)], cell = Math.floor(tokyoRnd(id, 18) * 3);
+  const gone = (u, f, w) => { const t = P.axisX ? u : w; return f >= P.low && (P.front ? t : 1 - t - 0.1) < 1 - P.keep - 0.06 + (cellHash(Math.round(u * 40) + f, Math.round(w * 40), 90) - 0.5) * 0.16; };
+  buildTokyoBrokenShape(M, x0, x1, z0, z1, P.high, gone, cell, tint, 80 + id, false, true);
+  for (const [ax, az, bx, bz, nn] of tokyoFaces({ x0, x1, z0, z1 })) M.quad([[ax, -2.6, az], [bx, -2.6, bz], [bx, 0, bz], [ax, 0, az]], nn, null, TOKYO_CONCRETE_DARK, 0.7);   // 地面より下（まわりが低い所で見える基礎）
+  if (b.ember) { const [ex, ez] = P.lo; embers.push([ex, base + P.low * TOKYO_FLOOR + 0.3, ez, 1.6], [ex + 0.8, base + P.low * TOKYO_FLOOR + 0.3, ez + 1.1, 0.9]); }
+  const mat = mats.B.clone(), m = M.mesh(mat, false);
+  m.position.y = base;
+  addTokyoOccluder([res[0].parts[0], res[1].parts[0]], [mat]);
+  return mat;
 }
 // b = 02c の配置（x, z, w, h, d, ember）、res = createObstacle の戻り値（obs・parts。parts[1], [2] は屋上の箱）
 function buildCityLookBuilding(mats, b, res, i, embers, G) {
   const M = new TokyoMesher(), F = TOKYO_FLOOR, x0 = b.x - b.w / 2, x1 = b.x + b.w / 2, z0 = b.z - b.d / 2, z1 = b.z + b.d / 2, h = b.h, base = res.obs.baseY;
   const floors = Math.max(1, Math.floor(h / F + 0.01)), top = floors * F, id = 700 + i * 7, tint = TOKYO_TINTS[Math.floor(tokyoRnd(id, 17) * 8)], cell = Math.floor(tokyoRnd(id, 18) * 3), dark = _tkC.setHex(tint).multiplyScalar(0.7).getHex();
   const lot = { x0, x1, z0, z1, floors, id }, MI = TOKYO_MISC, misc = TOKYO_REGION.misc, flat = tokyoAtlasUV(...misc(MI.FLAT)), roofUV = tokyoAtlasUV(...misc(MI.ROOF));
-  const brk = cityLookBreak(b, floors, id, res.parts.slice(1)), fk = brk ? brk.fk : floors;
+  const brk = null, fk = floors;   // 見た目だけの欠け（当たり判定が残る）は 2026-12-26 にやめた。崩れた棟は buildCityLookBroken
   // 欠けの範囲（階 f）: [xa, xb, za, zb]。欠けていなければ null
   const notch = (f) => { if (!brk || f < fk) return null; const l = Math.min(f, floors - 1) - fk, wx = brk.wx[l], wz = brk.wz[l]; return [brk.sx < 0 ? x0 : x1 - wx, brk.sx < 0 ? x0 + wx : x1, brk.sz < 0 ? z0 : z1 - wz, brk.sz < 0 ? z0 + wz : z1]; };
   // 面 s（0:+z 1:-z 2:+x 3:-x）の、座標 c の位置で lo〜hi の壁 [下の辺の左, 右, 法線]
@@ -29772,7 +29783,7 @@ function buildCityLook(G, addObstacles) {
   // クレーターの底の残り火
   for (let gz = 0; gz < G.n; gz++) for (let gx = 0; gx < G.n; gx++) if (G.cellMats[gz * G.n + gx] === 9) { const x = -G.half + (gx + 0.5) * G.cs, z = -G.half + (gz + 0.5) * G.cs; embers.push([x, G.hAt(x, z) + 0.07, z, 1.1]); }
   let bi = 0;
-  addObstacles((b, res) => tokyoFacadeMats.push(buildCityLookBuilding(mats, b, res, bi++, embers, G)), (c, res) => buildCityLookCover(mats, c, res));
+  addObstacles((b, res, plan) => { const i = bi++; tokyoFacadeMats.push(plan ? buildCityLookBroken(mats, b, res, plan, i, embers) : buildCityLookBuilding(mats, b, res, i, embers, G)); }, (c, res) => buildCityLookCover(mats, c, res));
   buildCityLookLights(mats, G, embers);
   // 影と隅の暗がりを焼き込み、材質に反映する（東京と同じ）
   bakeTokyoShadows();

@@ -571,9 +571,13 @@ function buildVoxelCityArena() {
 
   // 当たり判定（建物 27 棟 → 遮蔽物 18 個の順。箱は見えない）を作りながら、見た目を作る（02h-city-look.js）
   buildCityLook({ n: gridCount, cs: cellSize, half: halfSpan, heights, cellMats }, (buildingLook, coverLook) => {
-    for (const b of cityBuildings) {
-      buildingLook(b, createObstacle(b.x, b.z, b.w, b.h, b.d, false, { color: b.color, roughness: 0.78, metalness: 0.25, ruinedBuilding: true, ember: Boolean(b.ember), bare: true }));
-    }
+    cityBuildings.forEach((b, i) => {
+      // 崩れたビル（02h の cityBreakPlan）は、高い側と低い側の 2 つの箱。位置と平面の大きさは元の 1 棟と同じ。底の高さも元の箱と同じ
+      const plan = cityBreakPlan(b, i);
+      if (!plan) { buildingLook(b, createObstacle(b.x, b.z, b.w, b.h, b.d, false, { color: b.color, roughness: 0.78, metalness: 0.25, ruinedBuilding: true, ember: Boolean(b.ember), bare: true }), null); return; }
+      const baseY = getGroundHeightAt(b.x, b.z);
+      buildingLook(b, [plan.hi, plan.lo].map(([x, z, w, h, d]) => createObstacle(x, z, w, h, d, false, { color: b.color, roughness: 0.78, metalness: 0.25, bare: true, baseY })), plan);
+    });
     for (const c of cityCovers) {
       coverLook(c, createObstacle(c.x, c.z, c.w, 1.42 * MESSIAH_SIZE, c.d, true, { color: 0x3b413d, capColor: 0x564f46, roughness: 0.85, metalness: 0.25, wreckCover: true, bare: true }));
     }
