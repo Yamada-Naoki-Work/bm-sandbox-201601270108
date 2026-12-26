@@ -1,3 +1,10 @@
+Ver.1.02.00465.20261226_11-23-14
+- Weathering (City, Tokyo, Kawasaki; Map detail: High):
+  - World-space grime on all map materials: rain streaks running down walls, large blotches, splash dirt up to about 2.5 m above the ground, and stains on roofs, roads and barrier tops. It is placed by world position, so buildings sharing a facade texture weather differently and nothing repeats. Glass gets 30%.
+  - Facade texture: drips under every window sill and soot above broken windows.
+  - Test switch "Grime: On/Off" in the settings drawer (default On, not saved) to compare fps on a device. Cloud estimate: about +35% draw time per frame (two extra texture reads per map pixel).
+  - Large-scale road mottling no longer shows enlarged patch outlines.
+
 Ver.1.02.00464.20261226_10-03-39
 - Ground, finer again (City, Tokyo, Kawasaki):
   - Repeating ground textures (road, sidewalk, soil) use the device's maximum anisotropic filtering (up to 16x, was 4x), so they stay sharp at shallow viewing angles.

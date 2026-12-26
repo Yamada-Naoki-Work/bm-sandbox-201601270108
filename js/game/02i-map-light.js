@@ -187,24 +187,76 @@ const TOKYO_GLASS_GLSL = `
 	}
 `;
 
+// ---------------------------------------------------------------- 汚し（2026-12-26 ユーザー「全体的にテクスチャの汚しが足りない」）
+// 模様とは別に、場所（世界の座標）で決まる汚れを掛ける。同じ模様のビルでも汚れ方が 1 棟ずつ違い、くり返さない
+//   壁: 上から下へ流れる雨だれ・大きなしみ・地面から約 2.5m までの泥はね。上を向いた面（屋上・路面・障害物の上）: しみ
+//   絵は 256px 1 枚（R 雨だれ・G しみ・B 細かいむら。白 = きれい）。画素ごとに 2 回読む。質感「高」だけ
+const TOKYO_GRIME = { amount: 0.9, glass: 0.3, road: 0.55, on: true };   // 強さ・ガラスに掛ける割合・路面に掛ける割合・on = 設定ドロワーの計測用の切り替え（保存しない）
+function setTokyoGrime(on) {
+  TOKYO_GRIME.on = Boolean(on);
+  const btn = document.getElementById('tokyoGrimeBtn');
+  if (btn) btn.textContent = TOKYO_GRIME.on ? tx('drawer.grime_on') : tx('drawer.grime_off');
+  if (isTokyoLookArea() && !netMatch.active) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
+}
+function createTokyoGrimeTexture() {
+  const S = 256, c = tokyoCanvas(S, 'rgb(255,255,255)'), r = tokyoRnd;
+  const each = (f) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) { c.save(); c.translate(ox, oy); f(); c.restore(); } };
+  c.globalCompositeOperation = 'multiply';
+  for (let i = 0; i < 64; i++) {   // R: 雨だれ（上が濃く、下へ薄くなる縦の筋）
+    const x = r(i, 201) * S, y = r(i, 202) * S, len = 18 + r(i, 203) * 110, w = 1 + r(i, 204) * (i % 7 === 0 ? 9 : 3.5), a = 0.2 + r(i, 205) * 0.45;
+    each(() => { const g = c.createLinearGradient(0, y, 0, y + len); g.addColorStop(0, `rgba(${Math.round(255 * (1 - a))},255,255,1)`); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(x, y, w, len); });
+  }
+  for (let i = 0; i < 46; i++) {   // G: しみ（ぼやけた大きな斑）
+    const x = r(i, 211) * S, y = r(i, 212) * S, rad = 14 + r(i, 213) * 46, a = 0.3 + r(i, 214) * 0.55;
+    each(() => { const g = c.createRadialGradient(x, y, rad * 0.15, x, y, rad); g.addColorStop(0, `rgba(255,${Math.round(255 * (1 - a))},255,1)`); g.addColorStop(1, 'rgba(255,255,255,1)'); c.fillStyle = g; c.fillRect(x - rad, y - rad, rad * 2, rad * 2); });
+  }
+  for (let i = 0; i < 5200; i++) {   // B: 細かいむら
+    const x = r(i, 221) * S, y = r(i, 222) * S, s = 1 + r(i, 223) * 3;
+    c.fillStyle = `rgba(255,255,${Math.round(255 * (0.35 + r(i, 224) * 0.5))},1)`; c.fillRect(x, y, s, s);
+  }
+  c.globalCompositeOperation = 'source-over';
+  return tokyoDataTexture(new Uint8Array(c.getImageData(0, 0, S, S).data), S, S, true, true);
+}
+const TOKYO_GRIME_GLSL = (kind) => `
+	{
+		vec3 tkGn = normalize( cross( dFdx( vTkW ), dFdy( vTkW ) ) );
+		float tkDirt;
+		if ( abs( tkGn.y ) > 0.7 ) {
+			vec2 tkG = texture2D( tkGrime, vTkW.xz * 0.071 ).gb;
+			tkDirt = ( 1.0 - tkG.x ) * 0.7 + ( 1.0 - tkG.y ) * 0.22;${kind === 'road' ? `\n\t\t\ttkDirt *= ${TOKYO_GRIME.road.toFixed(2)};` : ''}
+		} else {
+			float tkAl = abs( tkGn.x ) > abs( tkGn.z ) ? vTkW.z : vTkW.x;
+			float tkSt = texture2D( tkGrime, vec2( tkAl * 0.19, vTkW.y * 0.068 ) ).r;
+			vec2 tkG = texture2D( tkGrime, vec2( tkAl, vTkW.y ) * 0.083 + 0.37 ).gb;
+			float tkLow = 1.0 - smoothstep( 0.1, 2.6, vTkW.y );
+			tkDirt = ( 1.0 - tkSt ) * 0.8 + ( 1.0 - tkG.x ) * 0.5 + tkLow * ( 0.16 + 0.42 * ( 1.0 - tkG.y ) );
+		}
+		tkDirt = clamp( tkDirt, 0.0, 1.0 ) * tkGrimeK${kind === 'wall' ? ` * mix( 1.0, ${TOKYO_GRIME.glass.toFixed(2)}, tkGlass )` : ''};
+		diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.40, 0.36, 0.31 ), tkDirt );
+	}
+`;
+
 // 材質に、焼き込みの影・映り込み・部屋・爆発の光の計算を入れる（patchTokyoBake から。もとの onBeforeCompile は先に呼ぶ）
 function patchTokyoLight(material, prev) {
   const kind = tokyoLookHigh ? material.userData.tkLight : 'plain', wall = kind === 'wall', road = kind === 'road';
   const nrm = tokyoLookHigh && tokyoNormalMap && !material.userData.noNormal && material.map && tokyoNormalOf.get(material.map) || null;
   const rep = tokyoLookHigh && Boolean(material.map) && material.map.wrapS === THREE.RepeatWrapping;   // くり返す模様（路面・歩道・土）
-  material.extensions = Object.assign({}, material.extensions, { derivatives: wall || Boolean(nrm) });
+  const grime = tokyoLookHigh && TOKYO_GRIME.on && TOKYO_GRIME.amount > 0 && !material.userData.noGrime;
+  material.extensions = Object.assign({}, material.extensions, { derivatives: wall || Boolean(nrm) || grime });
   material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
     const U = shader.uniforms, C = THREE.ShaderChunk, V = 'varying vec3 vTkW;\n#if NUM_POINT_LIGHTS > 0\nvarying vec3 vTkV;\nvarying vec3 vTkN;\n#endif\n' + (nrm ? 'varying vec3 vTkNw;\n' : '');
     if (nrm) U.tkNrm = { value: nrm };
+    if (grime) { if (!tokyoLight.grime) tokyoLight.grime = { value: createTokyoGrimeTexture() }; U.tkGrime = tokyoLight.grime; U.tkGrimeK = { value: TOKYO_GRIME.amount }; }
     U.tkBake = tokyoBake.uniforms.tkBake; U.tkBakeP = tokyoBake.uniforms.tkBakeP; U.tkRefl = tokyoLight.refl; U.tkRooms = tokyoLight.rooms; U.tkRoom = tokyoLook.room; U.tkAmb = road ? tokyoLight.ambRoad : tokyoLight.ambWall;
     shader.vertexShader = shader.vertexShader.replace('void main() {', V + 'void main() {')
       .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + (nrm ? '\tvTkNw = normalize( mat3( modelMatrix ) * objectNormal );\n' : '') + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
     let f = shader.fragmentShader.replace('void main() {', V + TOKYO_BAKE_GLSL() + (wall || road ? 'uniform vec3 tkAmb;\n' + TOKYO_REFLECT_GLSL : '') + (wall ? 'uniform sampler2D tkRooms;\nuniform float tkRoom;\n' : '') + 'void main() {');
     // くり返す模様には、同じ絵を約 7 倍に引き伸ばした濃淡を重ねる（数 m の大きさのむら。遠くがのっぺりしない・くり返しが目立たない）
-    if (wall || road || rep) f = f.replace('#include <map_fragment>', 'vec4 tkMap = texture2D( map, vUv );\n' + (rep ? '\t{ vec2 tkU2 = vUv.yx * 0.137 + 0.21; tkMap.rgb *= mix( 1.0, clamp( texture2D( map, tkU2 ).g / max( 0.02, texture2D( map, tkU2, 8.0 ).g ), 0.55, 1.6 ), 0.65 ); }\n' : '') + '\tdiffuseColor.rgb *= tkMap.rgb;');
+    if (wall || road || rep) f = f.replace('#include <map_fragment>', 'vec4 tkMap = texture2D( map, vUv );\n' + (rep ? '\t{ vec2 tkU2 = vUv.yx * 0.137 + 0.21; tkMap.rgb *= mix( 1.0, clamp( texture2D( map, tkU2, 2.0 ).g / max( 0.02, texture2D( map, tkU2, 8.0 ).g ), 0.55, 1.6 ), 0.65 ); }\n' : '') + '\tdiffuseColor.rgb *= tkMap.rgb;');
     if (wall) f = f.replace('#include <color_fragment>', 'float tkShade = 1.0, tkGlass = clamp( 1.0 - tkMap.a * 2.0, 0.0, 1.0 );\n#ifdef USE_COLOR\n\ttkShade = min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 );\n\tdiffuseColor.rgb *= mix( vec3( tkShade ), vColor, clamp( tkMap.a * 2.0 - 1.0, 0.0, 1.0 ) );\n#endif')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_GLASS_GLSL);
+    if (grime) f = f.replace('void main() {', 'uniform sampler2D tkGrime;\nuniform float tkGrimeK;\nvoid main() {').replace('#include <alphatest_fragment>', TOKYO_GRIME_GLSL(kind) + '#include <alphatest_fragment>');
     f = f.replace('#include <lightmap_fragment>', 'vec2 tkLit = tkBakeLit();\n' + (wall || road ? '\treflectedLight.indirectDiffuse += tkAmb * PI;\n' : '') + '\treflectedLight.indirectDiffuse *= tkLit.y;')
       // 日かげの画素と、太陽に背を向けた面では、機体の影の絵を読まない
       .replace('* getShadowMask();', `* tkLit.x;
@@ -228,7 +280,7 @@ function patchTokyoLight(material, prev) {
 	if ( tkWet > 0.02 ) { vec3 tkV = normalize( vTkW - cameraPosition ); float tkF = 1.0 - abs( tkV.y ); tkF *= tkF; outgoingLight = mix( outgoingLight, tkSky( vec3( tkV.x, abs( tkV.y ), tkV.z ) ), tkWet * ( 0.04 + 0.45 * tkF * tkF ) ); }`);
     shader.fragmentShader = f;
   };
-  return 'tkLight:' + kind + (nrm ? ':n' : '') + (rep ? ':r' : '');
+  return 'tkLight:' + kind + (nrm ? ':n' : '') + (rep ? ':r' : '') + (grime ? ':g' : '');
 }
 
 
@@ -262,7 +314,8 @@ function setPerfReadout(on) {
   P.raf = requestAnimationFrame(tick);
 }
 {
-  const nb = document.getElementById('tokyoNormalBtn'), pb = document.getElementById('perfReadoutBtn');
+  const nb = document.getElementById('tokyoNormalBtn'), pb = document.getElementById('perfReadoutBtn'), gb = document.getElementById('tokyoGrimeBtn');
+  if (gb) gb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setTokyoGrime(!TOKYO_GRIME.on); });
   if (nb) nb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setTokyoNormalMap(!tokyoNormalMap); });
   if (pb) pb.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setPerfReadout(!perfReadout.on); });
   syncTokyoNormalButton();

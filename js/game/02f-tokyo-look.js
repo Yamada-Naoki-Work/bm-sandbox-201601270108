@@ -112,6 +112,15 @@ function createTokyoAtlasSet(hi) {
     }
     if (split) put(x + w / 2 - 1, y - 1, 2, h + 2, FRAME);
     put(x - 3, y + h + 2, w + 6, 3, { c: 'rgb(170,168,160)', h: 0.84, r: 0.7 });
+    // 汚し: 水切りの下の雨だれ（枠の下の端まで）と、割れた窓の上のすす
+    const bottom = Math.floor(y / P) * P + P;
+    for (let d = 0; d < 4; d++) {
+      const dx = x - 2 + r(20 + d) * (w + 2), len = Math.min(bottom - (y + h + 5), 4 + r(24 + d) * 13), g = col.createLinearGradient(0, y + h + 5, 0, y + h + 5 + len);
+      if (len < 2) continue;
+      g.addColorStop(0, `rgba(34,29,23,${0.2 + r(28 + d) * 0.25})`); g.addColorStop(1, 'rgba(34,29,23,0)');
+      col.fillStyle = g; col.fillRect(dx, y + h + 5, 1.2 + r(32 + d) * 2.2, len);
+    }
+    if (k < 0.17) { const g = col.createLinearGradient(0, y - 12, 0, y - 2); g.addColorStop(0, 'rgba(12,10,9,0)'); g.addColorStop(1, 'rgba(12,10,9,0.5)'); col.fillStyle = g; col.fillRect(x + w * 0.1, Math.max(bottom - P, y - 12), w * 0.8, Math.min(10, y - 2 - (bottom - P))); }
   };
   for (let kind = 0; kind < 4; kind++) for (let fy = 0; fy < TOKYO_FACADE_FLOORS; fy++) for (let bx = 0; bx < 8; bx++) {
     const X = TOKYO_FACADE_ORIGIN[kind][0] + bx * P, Y = TOKYO_FACADE_ORIGIN[kind][1] + fy * P, id = kind * 100 + fy * 8 + bx + 400, r = (n) => tokyoRnd(id, n), j = Math.round((r(9) - 0.5) * 10);
