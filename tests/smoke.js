@@ -7195,7 +7195,7 @@ const L = r.lock;
     }).catch((e) => ({ err: String(e.stack || e) }));
     // 名札のエンブレム・相棒の通話を出さない・始まりの切り替わり
     const cutR = await page.evaluate(() => {
-      const out = {}, $ = (id) => document.getElementById(id), said = [], say = showComms; showComms = (...q) => { said.push([replay.on, q[3]]); say(...q); };
+      const out = {}, $ = (id) => document.getElementById(id), said = [], say = showComms; showComms = (...q) => { say(...q); said.push([replay.on, q[3], !commsHud.classList.contains('hidden')]); }; const rings = [], voices = [], ring = playCommsRing, pv = playVoice; playCommsRing = (c) => { rings.push(replay.on); return ring(c); }; playVoice = (...q) => { voices.push(replay.on); return pv(...q); };
       pilotProfile = { pilot: 'AAA', mech: 'BBB', emblem: 2 }; Object.assign(MECH_PARAMS, { SHIELD_MAX: 10 });
       vsLength = 120; startVsAi(); __step(300); triggerTapAction(); __step(400); vsMatch.seats[0].score = 5000; vsMatch.left = 0.3; for (let i = 0; i < 400 && !vsMatch.resultOpen; i++) __step(1);
       out.live = said.some((q) => q[1] === 'callname.idol');
@@ -7210,10 +7210,10 @@ const L = r.lock;
       // 接写: 機体全体（中心から横2.4m・上下2.4m）が画面に収まる。左下に名前
       { const v = new THREE.Vector3(), q = new THREE.Vector3(), keep = [camera.position.clone(), camera.quaternion.clone(), camera.fov]; out.near = []; for (const k of ['LOW', 'BACK']) { cutReplayTo(k, -1, 0, 1); updateReplayDirector(1 / 60, 0.99); applyReplayCameraBeforeRender(); camera.updateMatrixWorld(true); camera.updateProjectionMatrix(); getDirectorCore(-1, q); const R = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0); out.near.push([[2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]].every(([a, b]) => { v.copy(q).addScaledVector(R, a); v.y += b; v.project(camera); return Math.abs(v.x) < 1 && Math.abs(v.y) < 1; })); restoreReplayCameraAfterRender(); } cutReplayTo('LOW', -1, 0, 5); __step(1); out.nearName = plate($('replayFocusName')) === want[0]; director.dur = 0; }
       replay.speed = 4; for (let i = 0; i < 4000 && !replay.ended; i++) __step(1); let held = 0; for (let i = 0; i < 300 && !(replayCut.on && replayCut.stage === 'OPEN'); i++) { __step(1); if (replayCut.on) held++; } out.repeat = held > 40 && !replay.ended && simTick < 60;
-      out.idol = said.some((q) => q[0] && q[1] === 'callname.idol'); window.BM_SKIP_REPLAY_CUT = true; for (let i = 0; i < 60; i++) __step(1); $('replayExitBtn').click(); return out;
+      const inR = said.filter((q) => q[0]); out.idol = inR.some((q) => q[2]) || rings.includes(true) || voices.includes(true); out.calls = [inR.length, rings.length, voices.length, said.filter((q) => !q[0] && q[2]).length]; window.BM_SKIP_REPLAY_CUT = true; for (let i = 0; i < 60; i++) __step(1); $('replayExitBtn').click(); return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
     const replayCutLogoOk = await page.evaluate(() => replayCutLogo.naturalWidth === 1400 && /title-logo-en|data:/.test(replayCutLogo.src) && replayCutLogo !== document.querySelector('.title-logo'));
-    check('リプレイ: 名前のそばにエンブレムとメサイア名。相棒の声と字幕は出ない（試合中は出る）', !cutR.err && cutR.tags && cutR.focus && cutR.near.every(Boolean) && cutR.nearName && replayCutLogoOk && cutR.live && !cutR.idol, cutR);
+    check('リプレイ: 名前のそばにエンブレムとメサイア名。だれの声・字幕・着信音も出ない（試合中は出る）', !cutR.err && cutR.tags && cutR.focus && cutR.near.every(Boolean) && cutR.nearName && replayCutLogoOk && cutR.live && !cutR.idol && cutR.calls[0] > 0 && cutR.calls[1] > 0 && cutR.calls[3] > 0, cutR);
     check('リプレイ: 始まりとリピートに切り替わりを挟む。画面を覆いきってから始め、開くまで進まない', !cutR.err && cutR.close === 'CLOSE,false,false,true' && cutR.covered && !cutR.ran && cutR.stages === 'CLOSE,SHOW,OPEN' && cutR.sec > 1.5 && cutR.sec < 2.2 && cutR.done && cutR.repeat, cutR);
     check('リプレイ: 撃破・再出撃・持ち替え・画面の回転があっても、全部の刻みで記録した試合と同じ', !r.err && r.bad === -1 && r.n > 1500 && r.kills > 0 && r.deaths > 0, r);
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);

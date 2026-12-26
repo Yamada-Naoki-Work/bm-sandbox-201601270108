@@ -1,3 +1,6 @@
+Ver.1.02.00508.20261226_17-25-46
+- Replays no longer show subtitles or play voices from anyone, including command and enemies.
+
 Ver.1.02.00507.20261226_17-21-45
 - Replay, Dramatic view: the mech being followed now has the same name tag and emblem as its opponent, and close-ups are pulled back so the whole mech fits.
 - The replay transition logo no longer has the Japanese line.

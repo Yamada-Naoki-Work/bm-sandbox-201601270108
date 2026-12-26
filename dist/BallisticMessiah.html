@@ -3814,7 +3814,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00507.20261226_17-21-45</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00508.20261226_17-25-46</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -51303,6 +51303,7 @@ function getSpeakerCategory(key) {
 }
 function showComms(key, seconds = 4, vars, speakerKey, cat) {
   if (!commsHud || !commsText) return;
+  if (replay.on) { commsState.remaining = commsState.wait = commsState.prio = 0; return; }      // リプレイでは、だれの通話も出さない（字幕・着信音・声。01b-replay.js）
   const category = cat || getSpeakerCategory(speakerKey);
   let ruby = renderRubyText(commsText, key, vars);
   // 表示の瞬間の白い光彩アニメーションを毎回やり直す

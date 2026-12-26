@@ -636,6 +636,7 @@ function getSpeakerCategory(key) {
 }
 function showComms(key, seconds = 4, vars, speakerKey, cat) {
   if (!commsHud || !commsText) return;
+  if (replay.on) { commsState.remaining = commsState.wait = commsState.prio = 0; return; }      // リプレイでは、だれの通話も出さない（字幕・着信音・声。01b-replay.js）
   const category = cat || getSpeakerCategory(speakerKey);
   let ruby = renderRubyText(commsText, key, vars);
   // 表示の瞬間の白い光彩アニメーションを毎回やり直す
