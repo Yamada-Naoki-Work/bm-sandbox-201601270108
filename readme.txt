@@ -1,3 +1,8 @@
+Ver.1.02.00529.20261226_23-50-58
+- Replay and LIVE: the remaining time and scores are now always shown at the same place in every camera view, even if the timer was moved, dimmed or put behind other parts in the HUD editor.
+- Replay and LIVE: name plates in the Dramatic view also show that player's points.
+- LIVE with 3 or more fighters: names and points from 3rd place on are listed under the score bar.
+
 Ver.1.02.00528.20261226_23-45-11
 - Replay transition: the black screen now cross-fades into the battle instead of opening with bands.
 - The same transition, with "-LIVE-", now plays when a host starts spectating a match.

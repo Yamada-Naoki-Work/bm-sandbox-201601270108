@@ -203,16 +203,23 @@ function getDirectorProfile(i) {
   const p = getPilotProfile() || {};
   return { pilot: pilotDisplayName(p.pilot, 'pilot'), mech: pilotDisplayName(p.mech, 'mech'), emblem: p.emblem || 0 };
 }
+// 対戦の点。対戦でなければ空
+function getDirectorScore(i) {
+  if (!vsMatch.on || i === -2 || !isDirectorMessiah(i)) return '';
+  const q = netParty.on ? netParty.seats.get(i < 0 ? netParty.slot : enemies[i].netSlot) : vsMatch.seats[i < 0 ? vsMySeat() : 1 - vsMySeat()];
+  return q ? tx('replay.points', { n: q.score }) : '';
+}
 const getDirectorName = (i) => (getDirectorProfile(i) || {}).pilot || '';
 // エンブレム・パイロット名・メサイア名の札（並びは、ロックオン中の敵の名前＝15 の drawEnemyMessiahInfo と同じ）。変わったときだけ書き換える
-function setReplayNamePlate(el, p) {
-  const key = p ? JSON.stringify([p.pilot, p.mech, p.emblem]) : '';
+// score: その機体の点（対戦だけ。getDirectorScore）
+function setReplayNamePlate(el, p, score = '') {
+  const key = p ? JSON.stringify([p.pilot, p.mech, p.emblem, score]) : '';
   if (el.dataset.key === key) return false;
   el.dataset.key = key;
   el.replaceChildren();
   if (!p) return true;
-  el.innerHTML = `<span class="replay-emblem">${pilotEmblemSvg(p.emblem)}</span><span class="replay-names"><i></i><b></b></span>`;
-  el.querySelector('i').textContent = p.pilot; el.querySelector('b').textContent = p.mech;
+  el.innerHTML = `<span class="replay-emblem">${pilotEmblemSvg(p.emblem)}</span><span class="replay-names"><i></i><b></b><em></em></span>`;
+  el.querySelector('i').textContent = p.pilot; el.querySelector('b').textContent = p.mech; el.querySelector('em').textContent = score;
   return true;
 }
 // 俯瞰のカットで、2機の位置に枠と名前を出す（描画の直後、カメラを戻す前に呼ぶ）
@@ -227,7 +234,7 @@ function syncReplayTags() {
     el.style.transform = `translate(${((_rdL.x + 1) / 2 * w).toFixed(1)}px, ${((1 - _rdL.y) / 2 * h).toFixed(1)}px)`;
     el.classList.toggle('foe', i >= 0);
     const plate = el.firstElementChild;
-    if (setReplayNamePlate(plate, getDirectorProfile(i)) || !replayTagHalf[k]) replayTagHalf[k] = plate.offsetWidth / 2;
+    if (setReplayNamePlate(plate, getDirectorProfile(i), getDirectorScore(i)) || !replayTagHalf[k]) replayTagHalf[k] = plate.offsetWidth / 2;
     const x = (_rdL.x + 1) / 2 * w, m = Math.min(replayTagHalf[k] + 6, w / 2);
     getDirectorCore(i, _rdP); _rdP.y += 2.6; _rdP.project(camera);      // 近い機体では、札を頭の上まで上げる
     el.style.setProperty('--body', `${Math.max(0, (_rdP.y - _rdL.y) / 2 * h + 20).toFixed(1)}px`);
@@ -236,5 +243,5 @@ function syncReplayTags() {
 }
 // 接写で映している機体の名前（左下）。俯瞰では、2機とも枠に名前が付くので出さない。メサイア以外の敵の名前は画面に出さない
 function getReplayDirectorLabel() {
-  return director.view && director.kind !== 'WIDE' ? Object.values(getDirectorProfile(director.a) || {}).join('/') : '';
+  return director.view && director.kind !== 'WIDE' ? [...Object.values(getDirectorProfile(director.a) || {}), getDirectorScore(director.a)].join('/') : '';
 }

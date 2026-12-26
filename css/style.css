@@ -988,6 +988,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .vs-streak.hot { color: rgb(var(--c-orange-400)); font-size: 11px; }
 .vs-feed { position: absolute; top: calc(100% + 19px); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; font-weight: 900; color: rgb(var(--c-sky-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
 .vs-feed.foe { color: rgb(var(--c-red-300)); }
+.vs-rest { position: absolute; top: calc(100% + 19px); left: 0; display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
 
 /* 対戦の結果画面 */
 #vsResultOverlay { z-index: 65; }
@@ -2570,7 +2571,9 @@ body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
 .cast-tag[hidden] { display: none; }
 .cast-tag i { width: 0; height: 0; border: 5.5px solid transparent; border-left: 9px solid rgb(var(--c-sky-400)); border-right: 0; }
 .cast-tag.live i { width: 9px; height: 9px; border: 0; border-radius: 50%; background: rgb(var(--c-red-500)); animation: castLive 1.6s ease-in-out infinite; }
-@media (orientation: portrait) { body.cast-on .vs-banner, body.cast-on .mode120-timer-banner { margin-top: 28px; } }
+/* リプレイと観戦では、残り時間と点をどの視点でも必ず出す。HUDエディタで変えた位置・大きさ・濃さ・重ね順は使わない（画面の外や、ほかの表示の下に隠れないように） */
+body.cast-on .vs-banner, body.cast-on .mode120-timer-banner { translate: none !important; scale: none !important; opacity: 0.8 !important; visibility: visible !important; z-index: 44 !important; }
+@media (orientation: portrait) { body.cast-on .vs-banner, body.cast-on .mode120-timer-banner { top: calc(max(12px, env(safe-area-inset-top, 0px) + 6px) + var(--ui-top-extra) + 24px); } }
 @keyframes castLive { 50% { opacity: 0.2; } }
 
 /* リプレイ（js/game/01b-replay.js） */
@@ -2612,6 +2615,9 @@ body.replay.replay-mini .replay-open-btn { display: block; }
 .replay-emblem .em-a { fill: rgb(var(--c-amber-400)); }
 .replay-names { min-width: 0; line-height: 1.2; }
 .replay-names i, .replay-names b { display: block; overflow: hidden; text-overflow: ellipsis; }
+.replay-names em { display: block; font-size: 12px; font-style: normal; font-weight: 800; color: rgb(var(--c-white)); font-variant-numeric: tabular-nums; }
+.replay-names em:empty { display: none; }
+.replay-tag-mark .replay-names em { font-size: 10px; }
 .replay-names i { font-size: 11px; font-style: normal; font-weight: 700; color: rgb(var(--c-slate-300)); }
 .replay-stats { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: rgb(var(--c-slate-200)); font-variant-numeric: tabular-nums; }
 .replay-stats:empty { display: none; }

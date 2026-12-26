@@ -531,6 +531,7 @@
 | replay.info_off | 表示なし | No info |
 | replay.totals | 累積戦闘時間 {time}　累積撃破 {kills} | Battle time {time}  Kills {kills} |
 | replay.totals_ai | AI（累積の記録なし） | AI (no career record) |
+| replay.points | {n} pt | {n} pt |
 | replay.cut_word | -REPLAY- | -REPLAY- |
 | replay.minimize | 操作を最小化 | Minimize controls |
 | replay.rotate | プレイ時の視点は、画面を記録と同じ向きにすると見られます | Rotate the screen to match the recording to use the as-played view |

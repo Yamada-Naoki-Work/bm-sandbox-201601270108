@@ -352,7 +352,7 @@ function syncReplayHud() {
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
   replayEl('replayExitBtn').textContent = tx('replay.exit');
   document.querySelector('#replayBar .replay-tag').textContent = 'REPLAY'; replayEl('replayOpenBtn').textContent = 'REPLAY ▴';
-  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null, getDirectorScore(director.a));
   replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
   replayEl('replayFocusStats').textContent = stats;
 }
@@ -370,7 +370,7 @@ function syncLiveHud() {
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
   replayEl('replayExitBtn').textContent = tx('cast.live_exit');
   document.querySelector('#replayBar .replay-tag').textContent = 'LIVE'; replayEl('replayOpenBtn').textContent = 'LIVE ▴';
-  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null, getDirectorScore(director.a));
   replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
   replayEl('replayFocusStats').textContent = stats;
 }

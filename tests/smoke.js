@@ -7832,6 +7832,7 @@ const L = r.lock;
       await A.page.evaluate(() => { const e = netParty.units.get(2).e; for (let i = 0; i < 10; i++) { netHitScope = true; damageEnemy(e, 400, null, 0, 0, new THREE.Vector3(0, 0, 1), 'bullet'); netHitScope = false; } });
       await pause(400); await run(30);
       out.banner = await H.page.evaluate(() => [document.getElementById('vsScoreMe').textContent, document.querySelector('#vsBanner .vs-side.me .vs-label').textContent].join());
+      out.rest = await H.page.evaluate(() => { const P = netParty, s0 = P.seats, p0 = P.players; P.seats = new Map([...s0, [5, { ...makePartySeat(), score: 0, deaths: 3 }]]); P.players = [...p0, { slot: 5, pilot: 'CARLA' }]; netPartySyncVsView(); const t = document.getElementById('vsRest').textContent; P.seats = s0; P.players = p0; netPartySyncVsView(); return [t, document.getElementById('vsRest').textContent]; });
       // 時間切れ: ホストの結果は「観戦」、LIVE の見せ方は外れる
       await H.page.evaluate(() => { netParty.left = 0.05; }); await pause(100); await run(200);
       out.res = await H.page.evaluate(() => ({ open: vsMatch.resultOpen, head: document.getElementById('vsResultHead').textContent, a: document.getElementById('vsResultMeName').textContent, rows: document.querySelectorAll('#vsResultRows tr').length, live: document.body.classList.contains('live') }));
@@ -7844,6 +7845,7 @@ const L = r.lock;
       for (const P of all) errs.push(...P.errors);
     } catch (e) { out.err = String(e.stack || e); }
     const h = out.h || {};
+    check('ホスト観戦: 3人以上が戦うときは、帯の下に 3 位からの名前と点も出す', !out.err && /CARLA/.test(out.rest[0])  && /0$/.test(out.rest[0]) && out.rest[1] === '', out.rest || out);
     check('ホスト観戦（00525）: 参加が 2 人以上のときだけ「観戦する」が出る。オンで始めると、ホストは試合に出ない', !out.err && out.obs1 && out.obs2 && out.note && h.observe && h.units === '1,2' && h.seats === '1,2' && h.hidden && !h.respawn && out.a.units === '2' && out.a.seats === '1,2' && !out.a.live && out.a.tag, { h, a: out.a });
     check('ホスト観戦（00525）: ホストの画面はリプレイと同じ見せ方（LIVE・ドラマチック・使用武器のみ・操作の帯は最小化）。カットは参加者だけを追う', !out.err && h.live && h.tag.includes('LIVE') && h.view === 'DRAMA' && h.mini && h.info === 'WEAPON' && !h.bar && h.open && !h.replayOn && h.focus >= 0 && !out.cuts.split(',').includes('-1') && out.orbit === 'ORBIT,true,true', { h, cuts: out.cuts, orbit: out.orbit });
     check('ホスト観戦（00525）: 上の帯は 1位、結果は「観戦」で全員の順位。再戦でもまた観戦', !out.err && out.banner.startsWith('100,') && out.banner.includes('ALPHA') && out.res.open && out.res.head === '観戦' && out.res.a === 'ALPHA' && out.res.rows === 2 && !out.res.live && out.again, { banner: out.banner, res: out.res, again: out.again });
@@ -7860,12 +7862,19 @@ const L = r.lock;
       applyEnemyOptions(true, 'RIVAL_ONLY'); startMode('DUEL', { seed: 7, vsLen: 120 }); beginVsMatch(120, false); __step(300); out.play = see();
       openMainMenu(); __step(2); out.menu = see();
       startReplay(); __step(10); out.replay = see(); const a = R(el), b = R(document.querySelector('.vs-banner')); out.corner = a.left < 20 && a.top < 20 && b.height > 0 && (b.top >= a.bottom || b.left >= a.right);
+      // 残り時間と点: HUDエディタで画面の外・薄い・奥へ動かしてあっても、リプレイの全部の視点で同じ所に出る
+      const shown = () => { const q = document.getElementById('vsBanner'), c = getComputedStyle(q), t = R(q); return t.width > 150 && t.left >= 0 && t.right <= innerWidth && t.top >= R(el).bottom && t.bottom < 120 && c.visibility === 'visible' && +c.opacity >= 0.79 && +c.zIndex >= 40 && /\d:\d\d/.test(document.getElementById('vsTime').textContent) && document.getElementById('vsScoreMe').textContent !== ''; };
+      setHudPart('timer', { x: -900, y: -700, s: 0.5, a: 0.2, z: -5 }); vsMatch.seats[1].score = 230; replay.speed = 0.25; out.views = [];
+      for (const v of ['PLAY', 'DRAMA', 'ORBIT']) for (const mini of [false, true]) { replay.view = v; replay.mini = mini; __step(3); out.views.push(shown()); }
+      replay.view = 'DRAMA'; out.pts = []; for (let i = 0; i < 1500 && out.pts.length < 2; i++) { __step(1); const w = director.kind === 'WIDE', q = w ? replayTagEls[director.a >= 0 ? 0 : 1] : document.getElementById('replayFocus'), t = q.querySelector('em'); if ((w ? director.b >= 0 || director.a >= 0 : director.a >= 0) && director.view && t && out.pts.length === (w ? 0 : 1)) out.pts.push(t.textContent); }
+      delete hudLayout.over.portrait.timer; applyHudLayout();
       exitReplay(); out.after = see();
       for (let i = 0; i < 900 && titleReplay.phase !== 'PLAY'; i++) __step(1); out.title = [titleReplay.phase, see()].join(); stopTitleReplay();
       startMode('DUEL', { seed: 7 }); const N = { active: netMatch.active, role: netMatch.role }, tag = (o) => { Object.assign(netMatch, o); syncCastTag(); const v = el.hidden ? '' : el.textContent; Object.assign(netMatch, N, { observe: false }); syncCastTag(); return v; };
       out.net = [tag({ active: true, role: 'host', observe: false }), tag({ active: true, role: 'host', observe: true }), tag({ active: true, role: 'client', observe: true }), el.hidden].join();
       return out;
     }).catch((e) => ({ err: String(e.stack || e) }));
+    check('リプレイ: 残り時間と点を、どの視点でも出す（HUDエディタの位置・濃さ・重ね順に関係なく）。名前の札にも点', !r.err && r.views && r.views.every(Boolean) && r.views.length === 6 && r.pts.join() === '230 pt,230 pt', r);
     check('左上の表示: リプレイ中だけ REPLAY。スコアと重ならない。試合中・メニュー・メニューの背景では出ない', !r.err && r.play === '' && r.menu === '' && r.replay === 'REPLAY,false' && r.corner && r.after === '' && r.title === 'PLAY,', r);
     check('左上の表示: 通信対戦を観戦しているホストだけ LIVE。戦っているホストと参加側には出ない。ページ例外なし', !r.err && r.net === ',LIVE,,true' && errors.length === 0, { r, errors });
     await ctx.close();

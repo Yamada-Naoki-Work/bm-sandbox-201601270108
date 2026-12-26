@@ -389,6 +389,9 @@ function netPartySyncVsView() {
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
   if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
   if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot) }) : tx('vs.foe');
+  // 観戦（3 人以上が戦うとき）: 帯に入らない 3 位からの名前と点
+  const rest = P.observe ? rank.slice(2).map((r) => `${tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot) })}　${r.q.score}`) : [], box = vsEl('vsRest');
+  if (box.dataset.key !== rest.join('|')) { box.dataset.key = rest.join('|'); box.replaceChildren(...rest.map((text) => Object.assign(document.createElement('span'), { textContent: text }))); }
   if (V.on && !V.resultOpen) syncVsHud();
 }
 
@@ -447,6 +450,7 @@ function netPartyEnd(message) {
 function netPartyClear() {
   netParty.on = false;
   netLogStop();
+  vsEl('vsRest').replaceChildren(); vsEl('vsRest').dataset.key = '';
   leaveLiveCast();
   playerRig.root.visible = true;
   paramEditorSetSuspended(false);

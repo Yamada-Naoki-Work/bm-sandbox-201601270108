@@ -1007,6 +1007,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .vs-streak.hot { color: rgb(var(--c-orange-400)); font-size: 11px; }
 .vs-feed { position: absolute; top: calc(100% + 19px); left: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 12px; font-weight: 900; color: rgb(var(--c-sky-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
 .vs-feed.foe { color: rgb(var(--c-red-300)); }
+.vs-rest { position: absolute; top: calc(100% + 19px); left: 0; display: flex; flex-direction: column; gap: 2px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-200)); text-shadow: 0 1px 3px rgba(var(--c-black), 0.8); }
 
 /* 対戦の結果画面 */
 #vsResultOverlay { z-index: 65; }
@@ -2589,7 +2590,9 @@ body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
 .cast-tag[hidden] { display: none; }
 .cast-tag i { width: 0; height: 0; border: 5.5px solid transparent; border-left: 9px solid rgb(var(--c-sky-400)); border-right: 0; }
 .cast-tag.live i { width: 9px; height: 9px; border: 0; border-radius: 50%; background: rgb(var(--c-red-500)); animation: castLive 1.6s ease-in-out infinite; }
-@media (orientation: portrait) { body.cast-on .vs-banner, body.cast-on .mode120-timer-banner { margin-top: 28px; } }
+/* リプレイと観戦では、残り時間と点をどの視点でも必ず出す。HUDエディタで変えた位置・大きさ・濃さ・重ね順は使わない（画面の外や、ほかの表示の下に隠れないように） */
+body.cast-on .vs-banner, body.cast-on .mode120-timer-banner { translate: none !important; scale: none !important; opacity: 0.8 !important; visibility: visible !important; z-index: 44 !important; }
+@media (orientation: portrait) { body.cast-on .vs-banner, body.cast-on .mode120-timer-banner { top: calc(max(12px, env(safe-area-inset-top, 0px) + 6px) + var(--ui-top-extra) + 24px); } }
 @keyframes castLive { 50% { opacity: 0.2; } }
 
 /* リプレイ（js/game/01b-replay.js） */
@@ -2631,6 +2634,9 @@ body.replay.replay-mini .replay-open-btn { display: block; }
 .replay-emblem .em-a { fill: rgb(var(--c-amber-400)); }
 .replay-names { min-width: 0; line-height: 1.2; }
 .replay-names i, .replay-names b { display: block; overflow: hidden; text-overflow: ellipsis; }
+.replay-names em { display: block; font-size: 12px; font-style: normal; font-weight: 800; color: rgb(var(--c-white)); font-variant-numeric: tabular-nums; }
+.replay-names em:empty { display: none; }
+.replay-tag-mark .replay-names em { font-size: 10px; }
 .replay-names i { font-size: 11px; font-style: normal; font-weight: 700; color: rgb(var(--c-slate-300)); }
 .replay-stats { margin-top: 3px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; color: rgb(var(--c-slate-200)); font-variant-numeric: tabular-nums; }
 .replay-stats:empty { display: none; }
@@ -2884,6 +2890,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       <div class="vs-time" id="vsTime">5:00</div>
       <div class="vs-side foe"><span class="vs-label" data-i18n="vs.foe">相手</span><b id="vsScoreFoe">0</b><span class="vs-streak" id="vsStreakFoe"></span></div>
       <div class="vs-feed" id="vsFeed"></div>
+      <div class="vs-rest" id="vsRest"></div>
     </div>
     <div class="mode120-timer-banner" id="mode120TimerBanner">
       <div class="mode120-timer-top">
@@ -3947,7 +3954,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00528.20261226_23-45-11</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00529.20261226_23-50-58</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4791,6 +4798,7 @@ const BM_TEXTS = {
     'replay.minimize': '操作を最小化',
     'replay.pause': '一時停止',
     'replay.play': '再生',
+    'replay.points': '{n} pt',
     'replay.repeat': 'リピート',
     'replay.restart': '最初から',
     'replay.rotate': 'プレイ時の視点は、画面を記録と同じ向きにすると見られます',
@@ -5938,6 +5946,7 @@ const BM_TEXTS = {
     'replay.minimize': 'Minimize controls',
     'replay.pause': 'Pause',
     'replay.play': 'Play',
+    'replay.points': '{n} pt',
     'replay.repeat': 'Repeat',
     'replay.restart': 'Restart',
     'replay.rotate': 'Rotate the screen to match the recording to use the as-played view',
@@ -6362,7 +6371,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.party_me', 'vs.party_top', 'vs.party_rank', 'vs.party_watch', 'vs.party_row', 'vs.party_kd', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
-  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'cast.cut_live', 'cast.live_exit', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'cast.cut_live', 'cast.live_exit', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.points', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'sync.ask_title', 'sync.ask_desc', 'sync.ask_yes', 'sync.ask_no', 'sync.invert_title', 'sync.invert_now_off', 'sync.invert_now_on', 'sync.invert_wrong', 'sync.invert_ok', 'sync.invert_flip', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
@@ -26576,7 +26585,7 @@ function syncReplayHud() {
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
   replayEl('replayExitBtn').textContent = tx('replay.exit');
   document.querySelector('#replayBar .replay-tag').textContent = 'REPLAY'; replayEl('replayOpenBtn').textContent = 'REPLAY ▴';
-  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null, getDirectorScore(director.a));
   replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
   replayEl('replayFocusStats').textContent = stats;
 }
@@ -26594,7 +26603,7 @@ function syncLiveHud() {
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
   replayEl('replayExitBtn').textContent = tx('cast.live_exit');
   document.querySelector('#replayBar .replay-tag').textContent = 'LIVE'; replayEl('replayOpenBtn').textContent = 'LIVE ▴';
-  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null, getDirectorScore(director.a));
   replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
   replayEl('replayFocusStats').textContent = stats;
 }
@@ -26840,16 +26849,23 @@ function getDirectorProfile(i) {
   const p = getPilotProfile() || {};
   return { pilot: pilotDisplayName(p.pilot, 'pilot'), mech: pilotDisplayName(p.mech, 'mech'), emblem: p.emblem || 0 };
 }
+// 対戦の点。対戦でなければ空
+function getDirectorScore(i) {
+  if (!vsMatch.on || i === -2 || !isDirectorMessiah(i)) return '';
+  const q = netParty.on ? netParty.seats.get(i < 0 ? netParty.slot : enemies[i].netSlot) : vsMatch.seats[i < 0 ? vsMySeat() : 1 - vsMySeat()];
+  return q ? tx('replay.points', { n: q.score }) : '';
+}
 const getDirectorName = (i) => (getDirectorProfile(i) || {}).pilot || '';
 // エンブレム・パイロット名・メサイア名の札（並びは、ロックオン中の敵の名前＝15 の drawEnemyMessiahInfo と同じ）。変わったときだけ書き換える
-function setReplayNamePlate(el, p) {
-  const key = p ? JSON.stringify([p.pilot, p.mech, p.emblem]) : '';
+// score: その機体の点（対戦だけ。getDirectorScore）
+function setReplayNamePlate(el, p, score = '') {
+  const key = p ? JSON.stringify([p.pilot, p.mech, p.emblem, score]) : '';
   if (el.dataset.key === key) return false;
   el.dataset.key = key;
   el.replaceChildren();
   if (!p) return true;
-  el.innerHTML = `<span class="replay-emblem">${pilotEmblemSvg(p.emblem)}</span><span class="replay-names"><i></i><b></b></span>`;
-  el.querySelector('i').textContent = p.pilot; el.querySelector('b').textContent = p.mech;
+  el.innerHTML = `<span class="replay-emblem">${pilotEmblemSvg(p.emblem)}</span><span class="replay-names"><i></i><b></b><em></em></span>`;
+  el.querySelector('i').textContent = p.pilot; el.querySelector('b').textContent = p.mech; el.querySelector('em').textContent = score;
   return true;
 }
 // 俯瞰のカットで、2機の位置に枠と名前を出す（描画の直後、カメラを戻す前に呼ぶ）
@@ -26864,7 +26880,7 @@ function syncReplayTags() {
     el.style.transform = `translate(${((_rdL.x + 1) / 2 * w).toFixed(1)}px, ${((1 - _rdL.y) / 2 * h).toFixed(1)}px)`;
     el.classList.toggle('foe', i >= 0);
     const plate = el.firstElementChild;
-    if (setReplayNamePlate(plate, getDirectorProfile(i)) || !replayTagHalf[k]) replayTagHalf[k] = plate.offsetWidth / 2;
+    if (setReplayNamePlate(plate, getDirectorProfile(i), getDirectorScore(i)) || !replayTagHalf[k]) replayTagHalf[k] = plate.offsetWidth / 2;
     const x = (_rdL.x + 1) / 2 * w, m = Math.min(replayTagHalf[k] + 6, w / 2);
     getDirectorCore(i, _rdP); _rdP.y += 2.6; _rdP.project(camera);      // 近い機体では、札を頭の上まで上げる
     el.style.setProperty('--body', `${Math.max(0, (_rdP.y - _rdL.y) / 2 * h + 20).toFixed(1)}px`);
@@ -26873,7 +26889,7 @@ function syncReplayTags() {
 }
 // 接写で映している機体の名前（左下）。俯瞰では、2機とも枠に名前が付くので出さない。メサイア以外の敵の名前は画面に出さない
 function getReplayDirectorLabel() {
-  return director.view && director.kind !== 'WIDE' ? Object.values(getDirectorProfile(director.a) || {}).join('/') : '';
+  return director.view && director.kind !== 'WIDE' ? [...Object.values(getDirectorProfile(director.a) || {}), getDirectorScore(director.a)].join('/') : '';
 }
 
 // ============================================================================
@@ -50756,6 +50772,9 @@ function netPartySyncVsView() {
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
   if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
   if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot) }) : tx('vs.foe');
+  // 観戦（3 人以上が戦うとき）: 帯に入らない 3 位からの名前と点
+  const rest = P.observe ? rank.slice(2).map((r) => `${tx('vs.party_row', { n: r.rank, name: netPartyName(r.slot) })}　${r.q.score}`) : [], box = vsEl('vsRest');
+  if (box.dataset.key !== rest.join('|')) { box.dataset.key = rest.join('|'); box.replaceChildren(...rest.map((text) => Object.assign(document.createElement('span'), { textContent: text }))); }
   if (V.on && !V.resultOpen) syncVsHud();
 }
 
@@ -50814,6 +50833,7 @@ function netPartyEnd(message) {
 function netPartyClear() {
   netParty.on = false;
   netLogStop();
+  vsEl('vsRest').replaceChildren(); vsEl('vsRest').dataset.key = '';
   leaveLiveCast();
   playerRig.root.visible = true;
   paramEditorSetSuspended(false);
