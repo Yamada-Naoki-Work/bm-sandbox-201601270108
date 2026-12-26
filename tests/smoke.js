@@ -2864,7 +2864,7 @@ async function openPage(browser, opts = {}) {
     const studio = await page.evaluate(() => { const g = document.querySelector('.studio-screen .studio-name'), r = g.getBoundingClientRect(); return { stage: introState.stage, op: +getComputedStyle(document.getElementById('studioScreen')).opacity, text: g.textContent, color: getComputedStyle(g).color, bg: getComputedStyle(document.getElementById('introBackdrop')).backgroundColor, mid: Math.abs(r.top + r.height / 2 - innerHeight / 2) < 2 && Math.abs(r.left + r.width / 2 - innerWidth / 2) < 6 && r.left > 0, title: getComputedStyle(document.getElementById('titleScreen')).visibility }; });
     await waitUntil(7.8);
     const c = await st();                       // 7.8秒: タイトル
-    const credit = await page.evaluate(() => { const g = document.querySelector('.title-studio'), r = g.getBoundingClientRect(), v = document.getElementById('titleVersion').getBoundingClientRect(); return { text: g.textContent, color: getComputedStyle(g).color, low: r.top > innerHeight * 0.85 && r.bottom <= v.top }; });
+    const credit = await page.evaluate(() => { const g = document.querySelector('.title-studio'), r = g.getBoundingClientRect(), v = document.getElementById('titleVersion').getBoundingClientRect(); return { text: g.textContent, color: getComputedStyle(g).color, low: r.top > innerHeight * 0.85 && r.bottom <= v.top, fit: g.scrollWidth <= innerWidth && (() => { const q = document.createRange(); q.selectNodeContents(g); const b = q.getBoundingClientRect(); return b.left > 12 && b.right < innerWidth - 12; })() }; });
     await page.mouse.click(195, 400);
     await page.waitForTimeout(150);
     const d = await st();                       // 消えている途中: まだメニューには触れない
@@ -2890,7 +2890,7 @@ async function openPage(browser, opts = {}) {
     await page.waitForFunction(() => introState.stage === 'studio' && Date.now() > introState.readyAt + 50, null, { timeout: 3000, polling: 20 });
     const skipAt = Date.now(); await page.mouse.click(195, 400);      // スタジオ名もタップで飛ばす
     await page.waitForFunction(() => introState.stage === 'title', null, { timeout: 3000, polling: 20 }); const skipMs = Date.now() - skipAt;
-    check('起動画面: 注意のあと、真っ黒の中央に白で「STUDIO APOPTOSIS」が出てからタイトルへ。タップで飛ばせる。タイトルの下部にも出る', studio.stage === 'studio' && studio.op === 1 && studio.text === 'STUDIO APOPTOSIS' && studio.color === 'rgb(255, 255, 255)' && studio.bg === 'rgb(0, 0, 0)' && studio.mid && studio.title === 'hidden' && skipMs < 1500 && credit.text === 'STUDIO APOPTOSIS' && credit.color === 'rgb(255, 255, 255)' && credit.low, { studio, credit, skipMs });
+    check('起動画面: 注意のあと、真っ黒の中央に白で「STUDIO APOPTOSIS」が出てからタイトルへ。タップで飛ばせる。タイトルの下部にはコピーライト', studio.stage === 'studio' && studio.op === 1 && studio.text === 'STUDIO APOPTOSIS' && studio.color === 'rgb(255, 255, 255)' && studio.bg === 'rgb(0, 0, 0)' && studio.mid && studio.title === 'hidden' && skipMs < 1500 && credit.text === '© 2027 STUDIO APOPTOSIS. All Rights Reserved.' && credit.fit && credit.color === 'rgb(255, 255, 255)' && credit.low, { studio, credit, skipMs });
     await page.mouse.click(195, 400);   // 出かけのタイトルを連打しても消えない（表示しきってから受け付ける）
     await page.waitForTimeout(150);
     const fRapid = await page.evaluate(() => introState.stage);

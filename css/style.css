@@ -2402,7 +2402,7 @@ body.mech-down .reticle-box { visibility: hidden; }
 }
 /* スタジオ名: 起動時に中央へ（.studio-screen）、タイトルでは下部のバージョン表記の上へ小さく（.title-studio） */
 .studio-name { color: rgb(var(--c-white)); font-size: clamp(17px, 5vw, 26px); font-weight: 700; letter-spacing: 0.28em; padding-left: 0.28em; line-height: 1.2; white-space: nowrap; pointer-events: none; }
-.studio-name.title-studio { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); padding-left: 0.28em; text-align: center; font-size: 11px; }
+.studio-name.title-studio { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); padding-left: 0; text-align: center; font-size: 10px; letter-spacing: 0.06em; }
 .title-tap {
   margin-top: 4vh; font-size: 14px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em;
   color: rgb(var(--c-white));

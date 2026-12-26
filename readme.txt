@@ -1,3 +1,6 @@
+Ver.1.02.00513.20261226_17-42-55
+- The studio name at the bottom of the title screen is now a copyright line: (c) 2027 STUDIO APOPTOSIS. All Rights Reserved.
+
 Ver.1.02.00512.20261226_17-38-19
 - New "Replay viewer" on the main menu. VS AI, 120s and Test matches are now saved on the device automatically (up to 20) and can be played back later, even after closing the app.
 - Tap "Keep" to protect a match from automatic removal (up to 10). Delete needs a second tap.
