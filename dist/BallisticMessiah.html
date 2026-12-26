@@ -3745,7 +3745,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00470.20261226_12-44-33</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00471.20261226_12-52-49</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4263,6 +4263,12 @@ const BM_TEXTS = {
     'hudedit.p_toast': '行動の通知',
     'hudedit.p_vault': '乗り越えの矢印',
     'hudedit.p_wname': '武器の名前',
+    'hudedit.p_wname_l_lower': '左腕武器(下)',
+    'hudedit.p_wname_l_shoulder': '左背武器',
+    'hudedit.p_wname_l_upper': '左腕武器(上)',
+    'hudedit.p_wname_r_lower': '右腕武器(下)',
+    'hudedit.p_wname_r_shoulder': '右背武器',
+    'hudedit.p_wname_r_upper': '右腕武器(上)',
     'hudedit.pan_hint': '2本指で長押し → そのまま動かすと、画面ごと移動',
     'hudedit.pan_reset': '画面の位置を戻す',
     'hudedit.portrait': '縦画面',
@@ -4280,8 +4286,6 @@ const BM_TEXTS = {
     'hudedit.title': 'HUDエディタ',
     'hudedit.w_active': '使用中',
     'hudedit.w_all': '全部',
-    'hudedit.w_left': '左',
-    'hudedit.w_right': '右',
     'intro.notice_body': 'このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。',
     'intro.notice_title': '注意',
     'intro.tap_to_start': 'TAP TO START',
@@ -5251,6 +5255,12 @@ const BM_TEXTS = {
     'hudedit.p_toast': 'Action notice',
     'hudedit.p_vault': 'Vault arrows',
     'hudedit.p_wname': 'Weapon names',
+    'hudedit.p_wname_l_lower': 'L arm (bottom)',
+    'hudedit.p_wname_l_shoulder': 'L back',
+    'hudedit.p_wname_l_upper': 'L arm (top)',
+    'hudedit.p_wname_r_lower': 'R arm (bottom)',
+    'hudedit.p_wname_r_shoulder': 'R back',
+    'hudedit.p_wname_r_upper': 'R arm (top)',
     'hudedit.pan_hint': 'Hold two fingers, then drag to move the whole view',
     'hudedit.pan_reset': 'Reset view',
     'hudedit.portrait': 'Portrait',
@@ -5268,8 +5278,6 @@ const BM_TEXTS = {
     'hudedit.title': 'HUD editor',
     'hudedit.w_active': 'In use',
     'hudedit.w_all': 'All',
-    'hudedit.w_left': 'L',
-    'hudedit.w_right': 'R',
     'intro.notice_body': 'This app is a prototype under development. Please do not distribute it to anyone outside ILCA.',
     'intro.notice_title': 'Notice',
     'intro.tap_to_start': 'TAP TO START',
@@ -5852,7 +5860,7 @@ const BM_TEXT_SECTIONS = [
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.melee_guard', 'fb.melee_repelled', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
-  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.layer', 'hudedit.layer_bottom', 'hudedit.layer_down', 'hudedit.layer_up', 'hudedit.layer_top', 'hudedit.swap_hand', 'hudedit.swap_on', 'hudedit.swap_fix_right', 'hudedit.swap_fix_left', 'hudedit.swap_none', 'hudedit.pan_reset', 'hudedit.pan_hint', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_oor', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_foe_gauge', 'hudedit.p_cover', 'hudedit.p_vault', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.w_left', 'hudedit.w_right', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
+  ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.layer', 'hudedit.layer_bottom', 'hudedit.layer_down', 'hudedit.layer_up', 'hudedit.layer_top', 'hudedit.swap_hand', 'hudedit.swap_on', 'hudedit.swap_fix_right', 'hudedit.swap_fix_left', 'hudedit.swap_none', 'hudedit.pan_reset', 'hudedit.pan_hint', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_oor', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_wname_l_upper', 'hudedit.p_wname_l_lower', 'hudedit.p_wname_l_shoulder', 'hudedit.p_wname_r_upper', 'hudedit.p_wname_r_lower', 'hudedit.p_wname_r_shoulder', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_foe_gauge', 'hudedit.p_cover', 'hudedit.p_vault', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
 // 《》で括る用語とルビ（元データ: docs/terms.md。ルビ無しは ''）
@@ -6645,6 +6653,7 @@ function hudChangeAlpha(k, idle = HUD_ALPHA_IDLE) {
 //  - x, y: 元の位置からのずれ（px。右・下が正）、s: 大きさ（倍率）、a: ふだんの濃さ（HUD_ALPHA_MIN〜HUD_ALPHA_MAX。値が変わっているあいだは常に HUD_ALPHA_MAX）
 //    mirror の部品は、左手で操作しているとき x が左右反転する。射程外の文字（oor）は x が外向き
 //    z: 重ね順（大きいほど手前。何も変えていなければ HUD_ORDER の順番の番号）、h: 利き手で入れ替わる部品の固定（0 入れ替える・1 右手の位置で固定・-1 左手の位置で固定）
+//    武器の名前は、スロットごとの部品 wname_<l|r>_<upper|lower|shoulder> の x, y を wname に足した位置に出る
 //  - 重ね順を1つでも変えると body.hud-layers が付き、全部の部品が1つの並びになる（キャンバスに描く部品は専用のキャンバス hudLayerCtx に分かれる）。変えていなければ、css の z-index のまま
 // 部品を足すとき: HUD_PARTS に1行足し、HUD_ORDER に入れ、css の opacity を var(--hud-a-<key>, 元の値) にし、docs/texts.md に hudedit.p_<key> を足す
 // 主な定義: HUD_LAYOUT_BASE, HUD_PARTS, hudLayout, getHudPart, hudIdleAlpha, applyHudLayout, syncHudLayout, setHudPart, saveHudLayout, loadHudLayout, getHudHand, getHudOrder, hudLayers, hudLayerCtx
@@ -6693,6 +6702,10 @@ const HUD_PARTS = [
   { key: 'engage', a: 0.8, els: ['respawnEngage'] },
   { key: 'killer', a: 0.8, els: ['killerInfo'], ax: [0.5, 0.5], ay: [0, 0.5] }
 ];
+// 武器の名前の、スロットごとの位置。「武器の名前」（wname）の位置に足すずれで、x は外向き。使うのは x と y だけ（大きさ・濃さ・重ね順は wname と共通）
+// slot: [機体の側, 取り付け位置（js/14-weapons-config.js の WEAPON_SLOTS）]。HUDエディタでは「武器の名前」の下の段で選ぶ
+for (const [side, arm] of [['l', 'LEFT'], ['r', 'RIGHT']]) for (const slot of ['upper', 'lower', 'shoulder']) HUD_PARTS.push({ key: `wname_${side}_${slot}`, a: 0.4, els: [], slot: [arm, slot] });
+const getHudSlotKey = (arm, slot) => `wname_${arm === 'LEFT' ? 'l' : 'r'}_${slot}`;
 // もとの重ね順（奥から手前。css の z-index と描く順のとおり）
 const HUD_ORDER = ['gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'oor', 'boost', 'locktag', 'compass', 'wname', 'cover', 'foe_name',
   'comms', 'toast', 'badge', 'engage', 'killer', 'swap', 'buttons', 'timer', 'mcue', 'foe_wname', 'vault', 'foe_gauge'];      // 足すときは最後に（番号が保存されるので、途中に入れるとずれる）
@@ -47466,7 +47479,7 @@ function copyNetLog() {
 //  - 腕の武器と背中（肩）の武器のあいだには、ごく細い罫線を引く（自機・相手・武器換装メニュー）。背中の武器はいつも腕の武器より上にまとめる
 //  - 自機の、いま使っている左右の武器の名前の直下に、リロードの棒グラフ（drawWeaponLoad）。リロードの表示はここだけ（リロード中は赤で満ちていき、撃てるようになると緑）
 //  - 全部を出しているあいだは、ほかの HUD を避けず、専用のキャンバス #weaponLabelTop で全部の HUD の手前に描く
-//  - HUDエディタでは、選んだ武器を1つだけ・全部・使っている武器だけ、の見本を出す（hudEditor.weapon）。相手の分も、照準の位置に相手がいるつもりの見本を出す
+//  - HUDエディタでは、選んだスロットの武器を1つだけ・全部・使っている武器だけ、の見本を出す（hudEditor.weapon）。相手の分も、照準の位置に相手がいるつもりの見本を出す
 //    相手の分の位置・大きさ・濃さは「敵の武器の名前」（foe_wname）
 //  - 名前は docs/weapons.md の name、カテゴリは docs/texts.md の wcat.*。線の作りは敵メサイア名称情報（15-overlay2d.js）とそろえる
 //  - 相手のメサイアの分（weaponLabelsFoe）: ロックオンした瞬間から WEAPON_LABEL_LOCK 秒は、いま使っている左右の武器だけ。撃破者カメラで映しているあいだは、付いている全部を出す
@@ -47661,7 +47674,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
     const p = w.at.project(camera);
     if (p.z >= 1) continue;
     const dir = w.side * face;
-    rows[dir].push({ it, arm: w.active ? (w.side < 0 ? 'LEFT' : 'RIGHT') : null, on: to > 0, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, back: w.slot === 'shoulder', ax: px(p), ay: py(p) });
+    rows[dir].push({ it, at: getHudPart(getHudSlotKey(w.side < 0 ? 'LEFT' : 'RIGHT', w.slot)), arm: w.active ? (w.side < 0 ? 'LEFT' : 'RIGHT') : null, on: to > 0, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, back: w.slot === 'shoulder', ax: px(p), ay: py(p) });
   }
   for (const key of Object.keys(L.items)) if (!seen.has(key)) delete L.items[key];      // 腕から外した武器
   L.equipped = 'on';
@@ -47671,17 +47684,17 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   const H = WEAPON_LABEL_H * S, top = 12 * S;
   const outer = mx <= cssW / 2 ? -1 : 1;      // 画面の外側にあたる向き
   for (const dir of [-1, 1]) {
-    const x = mx + dir * (body + WEAPON_LABEL_OUT + layout.x), R = rows[dir];
-    for (const r of R) measureWeaponLabel(ctx, r, x, S, cssW);
+    const x = body + WEAPON_LABEL_OUT + layout.x, R = rows[dir];
+    for (const r of R) measureWeaponLabel(ctx, r, mx + dir * (x + r.at.x), S, cssW);      // r.at: スロットごとの位置のずれ（07b-hud-layout.js）
     R.sort((a, b) => a.back - b.back || b.ay - a.ay);
     let lim = cssH - H;
     for (const [i, r] of R.entries()) {
       let y;
       if (all && isWeaponRuleAt(R, i)) lim -= WEAPON_LABEL_RULE_GAP * S;
       if (all && r.arm) lim -= WEAPON_LABEL_BAR_GAP * S;
-      if (all) y = Math.min(r.ay - WEAPON_LABEL_RISE + layout.y, lim);
+      if (all) y = Math.min(r.ay - WEAPON_LABEL_RISE + layout.y + r.at.y, lim);
       else if (!r.on && r.it.rel !== null) y = my + r.it.rel;      // 消えていく名前は、その場のまま
-      else y = my + (dir === outer ? -1 : 1) * WEAPON_LABEL_SPLIT * S - (H - top) / 2 + layout.y;
+      else y = my + (dir === outer ? -1 : 1) * WEAPON_LABEL_SPLIT * S - (H - top) / 2 + layout.y + r.at.y;
       r.it.rel = r.it.rel === null || editing ? y - my : r.it.rel + (y - my - r.it.rel) * (1 - Math.exp(-WEAPON_LABEL_FOLLOW * dt));
       r.y = all ? Math.min(my + r.it.rel, lim) : my + r.it.rel;
       lim = r.y - (H + 14 * S);
@@ -47743,6 +47756,7 @@ function measureWeaponLabel(ctx, r, x, S, cssW) {
   r.w = Math.max(...r.text.map((t, k) => { ctx.font = F[k]; return ctx.measureText(t).width; }));
   r.x = r.dir > 0 ? Math.min(x, cssW - WEAPON_LABEL_EDGE - r.w) : Math.max(x, WEAPON_LABEL_EDGE + r.w);      // 画面からはみ出す分だけ、機体の側へ寄せる
   r.x0 = r.dir > 0 ? r.x : r.x - r.w;
+  r.cut = r.dir * (x - r.x);      // 寄せた量（HUDエディタで、内側へ動かしたらすぐ動くように）
 }
 // y は線の高さ。上にカテゴリ、下に型番と名前
 // o: { line 線の色, w 線の太さ, glow 光彩を付ける }（武器換装メニューで選んでいる武器）。r.path があれば、線をその点の並びで引く
@@ -47774,10 +47788,10 @@ function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes, o = {}) {
     ctx.fillText(s, x, y + dy * S);
   });
   ctx.restore();
-  boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay });
+  boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay, cut: r.cut || 0 });
 }
 // HUDエディタの枠（16d-hud-editor.js）。x は外向き
-function getWeaponLabelBoxes(key = 'wname') { return (key === 'wname' ? weaponLabels : weaponLabelsFoe).boxes.map((b) => ({ key, sx: b.dir, sy: 1, x: b.x, y: b.y, w: b.w, h: b.h })); }
+function getWeaponLabelBoxes(key = 'wname') { return (key === 'wname' ? weaponLabels : weaponLabelsFoe).boxes.map((b) => ({ key, sx: b.dir, sy: 1, cut: b.cut, x: b.x, y: b.y, w: b.w, h: b.h })); }
 
 // ============================================================================
 // 15f-melee-cue.js
@@ -51597,7 +51611,7 @@ function renderViewerFx() {
 
 const hudEditor = {
   open: false, sel: 'gauge', preview: false,
-  weapon: null,                   // 見ている武器: null 使用中 / 'ALL' 全部 / { arm: 'LEFT'|'RIGHT', key }
+  weapon: null,                   // 見ている武器: null 使用中 / 'ALL' 全部 / スロット { arm: 'LEFT'|'RIGHT', slot: 'upper'|'lower'|'shoulder' }
   pan: { x: 0, y: 0 },            // 2本指の長押しで画面ごとずらしている量（px）。見ているだけのとき（preview）は 0 で出す
   before: null,                   // 指を置く前に選んでいた部品と武器（画面を動かすだけなら、選び直さない）
   boxes: [],                      // 画面をずらす前の座標。{ key, sx, sy: 指の動き（px）→ x, y の値の倍率（向き込み）, x, y, w, h }
@@ -51645,12 +51659,27 @@ function isHudEditWeaponShown(w) {
   const V = hudEditor.weapon;
   if (V === 'ALL') return true;
   if (!V) return w.active || isHudEditSample('foe_wname');      // 相手の分は、使っていない武器も出るのがふだんの姿
-  return w.key === V.key && w.side === (V.arm === 'LEFT' ? -1 : 1);
+  return w.slot === V.slot && w.side === (V.arm === 'LEFT' ? -1 : 1);
+}
+// そのスロットの見本に持たせる武器: 持ち込んだ武装 → 使っている武器 → 武器の並びで先のもの（どれも、そこに付く武器だけ）
+function getHudEditSlotWeapon({ arm, slot }) {
+  const S = hudEditor.saved, own = S.carry && S.carry.loadout[arm][slot];
+  return [own, S.arms[arm], ...ARM_WEAPON_POOLS[arm]].find((k) => WEAPONS[k] && WEAPONS[k].mount === slot);
+}
+// 位置を変える部品。武器の名前でスロットを選んでいるときは、そのスロットだけ（大きさ・濃さ・重ね順は、いつも選んでいる部品の全部）
+function getHudEditPosKey() {
+  const { sel, weapon: V } = hudEditor;
+  return sel === 'wname' && V && V !== 'ALL' ? getHudSlotKey(V.arm, V.slot) : sel;
+}
+// 「この部品を元に」で戻す部品。武器の名前の全体では、スロットごとの位置も戻す
+function getHudEditResetKeys() {
+  const key = getHudEditPosKey();
+  return key === 'wname' ? HUD_PARTS.filter((p) => p.key === key || p.slot).map((p) => p.key) : [key];
 }
 function setHudEditWeapon(view) {
   const E = hudEditor;
   E.weapon = view;
-  equipHudEditArms({ ...E.saved.arms, ...(view && view !== 'ALL' ? { [view.arm]: view.key } : {}) });
+  equipHudEditArms({ ...E.saved.arms, ...(view && view !== 'ALL' ? { [view.arm]: getHudEditSlotWeapon(view) } : {}) });
 }
 // 装備を見た目ごと入れ替える（ゲームの値は、閉じるときに戻す）。肩の武器は、構え終わった姿にする
 function equipHudEditArms(arms) {
@@ -51683,14 +51712,14 @@ function buildHudEditWeaponChips() {
   if (!on) return;
   const views = E.sel === 'foe_wname' ? [[null, tx('hudedit.w_all')]] : [[null, tx('hudedit.w_active')]];      // 相手の分は、いつも全部が出る
   if (E.sel === 'wname') views.push(['ALL', tx('hudedit.w_all')]);
-  for (const arm of ['LEFT', 'RIGHT']) for (const key of ARM_WEAPON_POOLS[arm]) views.push([{ arm, key }, `${arm === 'LEFT' ? tx('hudedit.w_left') : tx('hudedit.w_right')} ${tx(`wcat.${key.toLowerCase()}`)}`]);
-  const same = (a, b) => a === b || Boolean(a && b && a.key && a.key === b.key && a.arm === b.arm);
-  const at = host.scrollLeft;
+  for (const arm of ['LEFT', 'RIGHT']) for (const slot of WEAPON_SLOTS) views.push([{ arm, slot }, hudEditLabel(getHudSlotKey(arm, slot))]);
+  const same = (a, b) => a === b || Boolean(a && b && a.slot && a.slot === b.slot && a.arm === b.arm);
+  const at = host.scrollLeft, over = hudLayout.over[layoutState.isLandscape ? 'landscape' : 'portrait'];
   host.replaceChildren(...views.map(([v, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
-    b.className = `viewer-chip${same(v, E.weapon) ? ' on' : ''}`;
-    b.dataset.weapon = v && v.key ? `${v.arm}:${v.key}` : v || '';
+    b.className = `viewer-chip${same(v, E.weapon) ? ' on' : ''}${E.sel === 'wname' && v && v.slot && over[getHudSlotKey(v.arm, v.slot)] ? ' edited' : ''}`;
+    b.dataset.weapon = v && v.slot ? `${v.arm}:${v.slot}` : v || '';
     b.addEventListener('click', () => { setHudEditWeapon(v); updateHudEditorFrame(0); placeHudEditPanel(); syncHudEditUi(); });
     return b;
   }));
@@ -51864,7 +51893,7 @@ function measureHudBoxes(w) {
   const E = hudEditor, pan = getHudEditPan();
   E.boxes = [];
   for (const p of HUD_PARTS) {
-    if (!isHudEditSample(p.key)) continue;
+    if (p.slot || !isHudEditSample(p.key)) continue;
     if (p.key === 'compass') {
       const r = getCompassRect(w);
       E.boxes.push({ key: p.key, sx: 1, sy: 1, ...r });
@@ -51939,7 +51968,9 @@ function commitHudEdit() {
 function moveHudPart(from, box, dx, dy) {
   const { w, h } = getViewportSize(), m = 16, cx = box.x + box.w / 2, cy = box.y + box.h / 2;
   const lim = (d, c, size) => Math.min(Math.max(size - m - c, 0), Math.max(Math.min(m - c, 0), d));
-  setHudPart(hudEditor.sel, { x: from.x + lim(dx, cx, w) * box.sx, y: from.y + lim(dy, cy, h) * box.sy });
+  // 画面の端で止まっている武器の名前は、内側へ動かしたら、止まっている所から動かす（1つだけ選んでいるとき）
+  const key = getHudEditPosKey(), ox = lim(dx, cx, w) * box.sx, cut = key !== hudEditor.sel && ox < 0 ? box.cut || 0 : 0;
+  setHudPart(key, { x: from.x - cut + ox, y: from.y + lim(dy, cy, h) * box.sy });
 }
 
 function hitHudBox(sx, sy) {
@@ -51977,7 +52008,7 @@ function onHudEditDown(e) {
     const b = hitHudBox(e.clientX, e.clientY);
     if (!b) return;
     if (b.key !== E.sel) selectHudPart(b.key);
-    E.drag = { box: { ...b }, x: e.clientX, y: e.clientY, from: getHudPart(b.key), moved: false };
+    E.drag = { box: { ...b }, x: e.clientX, y: e.clientY, from: getHudPart(getHudEditPosKey()), moved: false };
   } else if (E.pointers.size === 2) {
     // 2本指: 開く・閉じると選んでいる部品の大きさ、止めたまま（長押し）か、そろえて動かすと画面ごと移動
     endHudDrag();
@@ -52078,12 +52109,12 @@ function setHudEditPreview(on) {
 
 // ---------------------------------------------------------------- 表示
 function syncHudEditValues() {
-  const v = getHudPart(hudEditor.sel);
+  const v = getHudPart(hudEditor.sel), at0 = getHudPart(getHudEditPosKey());
   hudEditEl('hudEditScale').value = v.s;
   hudEditEl('hudEditAlpha').value = v.a;
   hudEditEl('hudEditScaleVal').textContent = `×${v.s.toFixed(2)}`;
   hudEditEl('hudEditAlphaVal').textContent = `${Math.round(v.a * 100)}%`;
-  hudEditEl('hudEditPos').textContent = `x ${v.x}  y ${v.y}`;
+  hudEditEl('hudEditPos').textContent = `x ${at0.x}  y ${at0.y}`;
   const order = getHudOrder(), at = order.indexOf(hudEditor.sel);
   hudEditEl('hudEditLayerVal').textContent = `${at + 1}/${order.length}`;
   document.querySelectorAll('#hudEditPanel [data-layer]').forEach((b) => { b.disabled = b.dataset.layer === 'top' || b.dataset.layer === 'up' ? at === order.length - 1 : at === 0; });
@@ -52099,19 +52130,20 @@ function syncHudEditUi() {
   const host = hudEditEl('hudEditParts');
   if (!host.children.length) {
     for (const p of HUD_PARTS) {
+      if (p.slot) continue;      // 武器のスロットは、下の段で選ぶ
       const b = document.createElement('button');
       b.type = 'button'; b.dataset.part = p.key;
       host.appendChild(b);
     }
   }
   for (const b of host.children) {
-    b.className = `viewer-chip${b.dataset.part === E.sel ? ' on' : ''}${over[b.dataset.part] ? ' edited' : ''}`;
+    b.className = `viewer-chip${b.dataset.part === E.sel ? ' on' : ''}${over[b.dataset.part] || (b.dataset.part === 'wname' && HUD_PARTS.some((p) => p.slot && over[p.key])) ? ' edited' : ''}`;
     b.textContent = hudEditLabel(b.dataset.part);
     if (b.dataset.part === E.sel) scrollHudEditChip(host, b);
   }
   buildHudEditWeaponChips();
   hudEditEl('hudEditUndoBtn').disabled = !E.undo.length;
-  hudEditEl('hudEditResetBtn').disabled = !over[E.sel];
+  hudEditEl('hudEditResetBtn').disabled = !getHudEditResetKeys().some((k) => over[k]);
   hudEditEl('hudEditResetAllBtn').disabled = !Object.keys(over).length;
   syncHudEditValues();
 }
@@ -52172,7 +52204,7 @@ function buildHudLayoutExport() {
     const step = () => {
       measureHudBoxes(getViewportSize().w);
       const box = E.boxes.filter((x) => x.key === E.sel).pop();   // 左右の武器は右側を基準（x は外向き）
-      if (box) moveHudPart(getHudPart(E.sel), box, dx, dy);
+      if (box) moveHudPart(getHudPart(getHudEditPosKey()), box, dx, dy);
       syncHudEditValues();
     };
     const stop = () => { if (!timer) return; clearTimeout(timer); timer = 0; commitHudEdit(); };
@@ -52186,7 +52218,7 @@ function buildHudLayoutExport() {
     hudLayout.over = parseHudOverrides(JSON.parse(E.undo.pop()));
     applyHudLayout(); saveHudLayout(); syncHudEditUi();
   });
-  on('hudEditResetBtn', () => { pushHudUndo(); setHudPart(E.sel, getHudBase(E.sel)); commitHudEdit(); });
+  on('hudEditResetBtn', () => { pushHudUndo(); for (const k of getHudEditResetKeys()) setHudPart(k, getHudBase(k)); commitHudEdit(); });
   on('hudEditResetAllBtn', () => { pushHudUndo(); hudLayout.over[layoutState.isLandscape ? 'landscape' : 'portrait'] = {}; applyHudLayout(); commitHudEdit(); });
   on('hudEditCopyBtn', (e) => {
     const text = buildHudLayoutExport(), btn = e.currentTarget;

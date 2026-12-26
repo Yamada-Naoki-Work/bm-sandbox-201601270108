@@ -8,7 +8,7 @@
 //  - 腕の武器と背中（肩）の武器のあいだには、ごく細い罫線を引く（自機・相手・武器換装メニュー）。背中の武器はいつも腕の武器より上にまとめる
 //  - 自機の、いま使っている左右の武器の名前の直下に、リロードの棒グラフ（drawWeaponLoad）。リロードの表示はここだけ（リロード中は赤で満ちていき、撃てるようになると緑）
 //  - 全部を出しているあいだは、ほかの HUD を避けず、専用のキャンバス #weaponLabelTop で全部の HUD の手前に描く
-//  - HUDエディタでは、選んだ武器を1つだけ・全部・使っている武器だけ、の見本を出す（hudEditor.weapon）。相手の分も、照準の位置に相手がいるつもりの見本を出す
+//  - HUDエディタでは、選んだスロットの武器を1つだけ・全部・使っている武器だけ、の見本を出す（hudEditor.weapon）。相手の分も、照準の位置に相手がいるつもりの見本を出す
 //    相手の分の位置・大きさ・濃さは「敵の武器の名前」（foe_wname）
 //  - 名前は docs/weapons.md の name、カテゴリは docs/texts.md の wcat.*。線の作りは敵メサイア名称情報（15-overlay2d.js）とそろえる
 //  - 相手のメサイアの分（weaponLabelsFoe）: ロックオンした瞬間から WEAPON_LABEL_LOCK 秒は、いま使っている左右の武器だけ。撃破者カメラで映しているあいだは、付いている全部を出す
@@ -203,7 +203,7 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
     const p = w.at.project(camera);
     if (p.z >= 1) continue;
     const dir = w.side * face;
-    rows[dir].push({ it, arm: w.active ? (w.side < 0 ? 'LEFT' : 'RIGHT') : null, on: to > 0, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, back: w.slot === 'shoulder', ax: px(p), ay: py(p) });
+    rows[dir].push({ it, at: getHudPart(getHudSlotKey(w.side < 0 ? 'LEFT' : 'RIGHT', w.slot)), arm: w.active ? (w.side < 0 ? 'LEFT' : 'RIGHT') : null, on: to > 0, id: `${w.side}${w.key}${w.slot}`, key: w.key, dir, back: w.slot === 'shoulder', ax: px(p), ay: py(p) });
   }
   for (const key of Object.keys(L.items)) if (!seen.has(key)) delete L.items[key];      // 腕から外した武器
   L.equipped = 'on';
@@ -213,17 +213,17 @@ function drawOwnWeaponLabels(ctx, cssW, cssH) {
   const H = WEAPON_LABEL_H * S, top = 12 * S;
   const outer = mx <= cssW / 2 ? -1 : 1;      // 画面の外側にあたる向き
   for (const dir of [-1, 1]) {
-    const x = mx + dir * (body + WEAPON_LABEL_OUT + layout.x), R = rows[dir];
-    for (const r of R) measureWeaponLabel(ctx, r, x, S, cssW);
+    const x = body + WEAPON_LABEL_OUT + layout.x, R = rows[dir];
+    for (const r of R) measureWeaponLabel(ctx, r, mx + dir * (x + r.at.x), S, cssW);      // r.at: スロットごとの位置のずれ（07b-hud-layout.js）
     R.sort((a, b) => a.back - b.back || b.ay - a.ay);
     let lim = cssH - H;
     for (const [i, r] of R.entries()) {
       let y;
       if (all && isWeaponRuleAt(R, i)) lim -= WEAPON_LABEL_RULE_GAP * S;
       if (all && r.arm) lim -= WEAPON_LABEL_BAR_GAP * S;
-      if (all) y = Math.min(r.ay - WEAPON_LABEL_RISE + layout.y, lim);
+      if (all) y = Math.min(r.ay - WEAPON_LABEL_RISE + layout.y + r.at.y, lim);
       else if (!r.on && r.it.rel !== null) y = my + r.it.rel;      // 消えていく名前は、その場のまま
-      else y = my + (dir === outer ? -1 : 1) * WEAPON_LABEL_SPLIT * S - (H - top) / 2 + layout.y;
+      else y = my + (dir === outer ? -1 : 1) * WEAPON_LABEL_SPLIT * S - (H - top) / 2 + layout.y + r.at.y;
       r.it.rel = r.it.rel === null || editing ? y - my : r.it.rel + (y - my - r.it.rel) * (1 - Math.exp(-WEAPON_LABEL_FOLLOW * dt));
       r.y = all ? Math.min(my + r.it.rel, lim) : my + r.it.rel;
       lim = r.y - (H + 14 * S);
@@ -285,6 +285,7 @@ function measureWeaponLabel(ctx, r, x, S, cssW) {
   r.w = Math.max(...r.text.map((t, k) => { ctx.font = F[k]; return ctx.measureText(t).width; }));
   r.x = r.dir > 0 ? Math.min(x, cssW - WEAPON_LABEL_EDGE - r.w) : Math.max(x, WEAPON_LABEL_EDGE + r.w);      // 画面からはみ出す分だけ、機体の側へ寄せる
   r.x0 = r.dir > 0 ? r.x : r.x - r.w;
+  r.cut = r.dir * (x - r.x);      // 寄せた量（HUDエディタで、内側へ動かしたらすぐ動くように）
 }
 // y は線の高さ。上にカテゴリ、下に型番と名前
 // o: { line 線の色, w 線の太さ, glow 光彩を付ける }（武器換装メニューで選んでいる武器）。r.path があれば、線をその点の並びで引く
@@ -316,7 +317,7 @@ function drawWeaponLabel(ctx, r, S, alpha, boxes = weaponLabels.boxes, o = {}) {
     ctx.fillText(s, x, y + dy * S);
   });
   ctx.restore();
-  boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay });
+  boxes.push({ key: r.key, dir, text: r.text, alpha: hudAlpha(alpha), x: r.x0, y: y - 11 * S, w: r.w, h: 33 * S, ax, ay, cut: r.cut || 0 });
 }
 // HUDエディタの枠（16d-hud-editor.js）。x は外向き
-function getWeaponLabelBoxes(key = 'wname') { return (key === 'wname' ? weaponLabels : weaponLabelsFoe).boxes.map((b) => ({ key, sx: b.dir, sy: 1, x: b.x, y: b.y, w: b.w, h: b.h })); }
+function getWeaponLabelBoxes(key = 'wname') { return (key === 'wname' ? weaponLabels : weaponLabelsFoe).boxes.map((b) => ({ key, sx: b.dir, sy: 1, cut: b.cut, x: b.x, y: b.y, w: b.w, h: b.h })); }

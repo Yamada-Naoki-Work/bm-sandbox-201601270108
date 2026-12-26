@@ -4006,7 +4006,7 @@ async function openPage(browser, opts = {}) {
       window.__before = __state();
       $('drawerHudEditBtn').click(); __step(5);
       out.open = hudEditor.open && simTick === JSON.parse(__before)[0];
-      out.keys = HUD_PARTS.map((p) => p.key).filter((k) => { selectHudPart(k); __step(1); return !hudEditor.boxes.some((b) => b.key === k && b.w > 5 && b.h > 5) || hudEditLabel(k).startsWith('hudedit.') || !$('hudEditPanel').offsetHeight; });
+      out.keys = HUD_PARTS.filter((p) => !p.slot).map((p) => p.key).filter((k) => { selectHudPart(k); __step(1); return !hudEditor.boxes.some((b) => b.key === k && b.w > 5 && b.h > 5) || hudEditLabel(k).startsWith('hudedit.') || !$('hudEditPanel').offsetHeight; });
       selectHudPart('toast'); __step(1);   // パネルは反対側（下）へ
       return out;
     });
@@ -4055,8 +4055,8 @@ async function openPage(browser, opts = {}) {
         selectHudPart(sel); __step(1);
         for (const c of chips()) {
           $('hudEditWeapons').querySelector(`[data-weapon="${c}"]`).click(); __step(1);
-          const [arm, key] = c.split(':');
-          list.push(L.boxes.length === 1 && L.boxes[0].key === key && equippedArms[arm] === key && n(sel) === 1);
+          const [arm, slot] = c.split(':'), key = equippedArms[arm];
+          list.push(L.boxes.length === 1 && L.boxes[0].key === key && WEAPONS[key].mount === slot && n(sel) === 1);
         }
       }
       out.foeAll = (setHudEditWeapon(null), __step(1), weaponLabelsFoe.boxes.length);
@@ -4069,7 +4069,7 @@ async function openPage(browser, opts = {}) {
         setHudPart(k, { x: 0, y: 0, s: 1.5 }); __step(1); const c = hudEditor.boxes.filter((q) => q.key === k).pop(); out.moved[k] = out.moved[k] && Math.abs(c.w / a.w - 1.5) < 0.12;
         setHudPart(k, { s: 1 });
       }
-      selectHudPart('wname'); $('hudEditWeapons').querySelector('[data-weapon="RIGHT:ATR"]').click(); __step(1);      // 選んだまま閉じても、元の装備に戻る（最後の確認で見る）
+      selectHudPart('wname'); $('hudEditWeapons').querySelector('[data-weapon="RIGHT:shoulder"]').click(); __step(1);      // 選んだまま閉じても、元の装備に戻る（最後の確認で見る）
       return out;
     });
     await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200);
@@ -4099,7 +4099,7 @@ async function openPage(browser, opts = {}) {
     check('HUDエディタ: 自機ゲージの%と SHIELD・ARMOR の文字は1つずつ動く・円に付いてくる', Object.values(texts).every((t) => near(t[0], 33) && near(t[1], 60) && t[2]) && follow.every((y) => near(y, 40)), { texts, follow });
     check('HUDエディタ: 大きさを変えても中心はそのまま・濃さは 0.2〜0.8・スライダー・戻す・1px・元に', r2.scale.length === 0 && r2.alpha.join() === '0.5,0.2,0.8,0.4,0.4' && r2.slider === 1.3 && r2.undo === 1 && r2.nudge === 1 && r2.reset === '{"x":0,"y":0,"s":1,"a":0.8,"z":19,"h":0}' && r2.preview === 'hidden', r2);
     check('HUDエディタ: 書き出しはそのまま正本に貼れる・保存と読み直し・壊れた保存は捨てる', JSON.parse(r2.code).portrait.toast.x === 30 && JSON.parse(r2.code).portrait.oor.x === 20 && r2.saved === '{"x":30,"y":50,"s":1,"a":0.8,"z":13,"h":0}' && r2.parse && r2.dirty === '{"portrait":{"swap":{"x":1,"y":2,"s":2,"a":0.8,"z":17,"h":0}},"landscape":{}}', r2);
-    check('HUDエディタ: 武器は1つずつ選んで見られる（自機・相手）・全部・相手とカバーの見本は選んだときだけ、動かす・大きさ', wv.hidden === 'true,0,0,0' && wv.one.length === 8 && wv.one.every(Boolean) && wv.foe.length === 8 && wv.foe.every(Boolean) && wv.foeAll === 6 && wv.all === 6 && wv.back && Object.values(wv.moved).every(Boolean), wv);
+    check('HUDエディタ: 武器は1つずつ選んで見られる（自機・相手）・全部・相手とカバーの見本は選んだときだけ、動かす・大きさ', wv.hidden === 'true,0,0,0' && wv.one.length === 6 && wv.one.every(Boolean) && wv.foe.length === 6 && wv.foe.every(Boolean) && wv.foeAll === 6 && wv.all === 6 && wv.back && Object.values(wv.moved).every(Boolean), wv);
     check('HUDエディタ: 横画面は別々・左手で反転・閉じるとゲームは開く前のまま、HUD の変更だけ残る。ページ例外なし', r3.clean && r3.mirror.every(Boolean) && r4.restored && r4.resumed >= 9 && r4.stays && r4.cleared && errors.length === 0, { r3, r4, errors });
     await ctx.close();
   }
@@ -6502,13 +6502,13 @@ const L = r.lock;
       const all = () => { __step(1); return JSON.stringify(hudEditor.boxes.map((b) => [b.key, Math.round(b.x), Math.round(b.y), Math.round(b.w)])); };
       startMode('DUEL', { seed: 5 }); __step(30); openHudEditor(); __step(2);
       // 画面の移動
-      selectHudPart('wname'); setHudEditWeapon({ arm: 'LEFT', key: 'GR' }); const b0 = box('wname'), all0 = all(), lay0 = JSON.stringify(hudLayout.over);
+      selectHudPart('wname'); setHudEditWeapon({ arm: 'LEFT', slot: 'shoulder' }); const b0 = box('wname'), all0 = all(), lay0 = JSON.stringify(hudLayout.over);
       ev('pointerdown', 1, 195, 422); ev('pointerdown', 2, 300, 422); await wait(450); out.panning = $('hudEditOverlay').classList.contains('panning');
       ev('pointermove', 1, 195, 600); ev('pointermove', 2, 300, 600); ev('pointerup', 1, 195, 600); ev('pointerup', 2, 300, 600);
       out.pan = [hudEditor.pan.x, hudEditor.pan.y, Math.round(threeCanvas.getBoundingClientRect().top), Math.round($('hudEditOverlay').getBoundingClientRect().top)].join();
-      out.same = all() === all0 && JSON.stringify(hudLayout.over) === lay0 && hudEditor.sel === 'wname' && hudEditor.weapon.key === 'GR';
+      out.same = all() === all0 && JSON.stringify(hudLayout.over) === lay0 && hudEditor.sel === 'wname' && hudEditor.weapon.slot === 'shoulder';
       const px = b0.x + b0.w / 2, py = b0.y + b0.h / 2 + 178; ev('pointerdown', 1, px, py); ev('pointermove', 1, px + 5, py + 20); ev('pointermove', 1, px + 10, py + 40); ev('pointerup', 1, px + 10, py + 40);
-      out.drag = [-getHudPart('wname').x, getHudPart('wname').y].join();
+      { const b1 = box('wname'); out.drag = [Math.round(b1.x - b0.x), Math.round(b1.y - b0.y)].join(); }      // 画面の端で止まっている名前も、指と同じだけ動く
       setHudEditPreview(true); out.view = viewportEl.style.translate; setHudEditPreview(false);
       $('hudEditPanResetBtn').click(); out.panReset = viewportEl.style.translate === '' && $('hudEditPanResetBtn').hidden;
       selectHudPart('timer'); ev('pointerdown', 1, 100, 400); ev('pointerdown', 2, 200, 400); ev('pointermove', 2, 250, 400); ev('pointerup', 2, 250, 400); ev('pointerup', 1, 100, 400); out.pinch = getHudPart(hudEditor.sel).s;
@@ -6836,6 +6836,35 @@ const L = r.lock;
     check('段差: 東京の陥没（深さ 6m）と川崎の運河（深さ 3.2m）の壁は、歩いて上がれない', r.pitWall === -6 && r.canalWall === -3.2, r);
     check('段差: AI のライバル機は、陥没の底から 10 秒以内に出る', r.rival !== null, r);
     check('段差: 坂を歩くか、ジャンプすれば地上に出られる。ページ例外なし', r.pitRamp > -0.1 && r.canalRamp > -0.1 && r.pitJump > -0.1 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 146. HUDエディタ: 武器の名前の位置を、スロットごとに変える ---
+  if (want('146')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (id) => document.getElementById(id); renderer.render = () => {}; startMode('DUEL', { seed: 5 }); enemyAttackEnabled = false; autoFire = false; __step(200);
+      const own = (arm) => { const b = weaponLabels.boxes.find((q) => q.dir === (arm === 'LEFT' ? -1 : 1)); return b && [Math.round(b.dir > 0 ? b.x : b.x + b.w), Math.round(b.y)]; };
+      const pick = (c) => { $('hudEditWeapons').querySelector(`[data-weapon="${c}"]`).click(); __step(1); };
+      openHudEditor(); selectHudPart('wname'); __step(1);
+      out.names = [...$('hudEditWeapons').children].map((b) => b.textContent).join();
+      out.parts = [...$('hudEditParts').children].some((b) => b.dataset.part.startsWith('wname_'));
+      const slots = ['LEFT:upper', 'LEFT:lower', 'LEFT:shoulder', 'RIGHT:upper', 'RIGHT:lower', 'RIGHT:shoulder'], see = () => slots.map((c) => { pick(c); return own(c.split(':')[0]); }), a = see();
+      pick('LEFT:lower'); const b = hudEditor.boxes.find((q) => q.key === 'wname'); pushHudUndo(); moveHudPart(getHudPart(getHudEditPosKey()), b, 12, 30); commitHudEdit();
+      out.pos = $('hudEditPos').textContent; out.part = JSON.stringify(hudLayout.over.portrait); out.mark = $('hudEditWeapons').querySelector('[data-weapon="LEFT:lower"]').classList.contains('edited');
+      out.moved = see().map((q, i) => [q[0] - a[i][0], q[1] - a[i][1]].join()).join(' ');
+      out.copy = /wname_l_lower: \{ x: -\d+, y: 30 \}/.test(buildHudLayoutExport()); out.saved = JSON.stringify(parseHudOverrides(JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY))).portrait) === out.part;
+      pick('LEFT:lower'); $('hudEditResetBtn').click(); out.reset = JSON.stringify(hudLayout.over.portrait); $('hudEditUndoBtn').click(); out.undo = JSON.stringify(hudLayout.over.portrait) === out.part;
+      closeHudEditor(); __step(60);
+      // 試合中: 使っている武器のスロットの位置に出る。ほかのスロットの武器に持ち替えると、もとの位置
+      setHudPart('wname_l_lower', { x: 0, y: 0 }); const go = (k) => { equippedArms.LEFT = k; syncRigArmWeapons(); __step(60); return own('LEFT')[1] - weaponLabelsMy(); };
+      const weaponLabelsMy = () => { const V = getViewportSize(); return Math.round(getWeaponLabelBody(mech, V.w, V.h).my); };
+      const p0 = go('BL'); setHudPart('wname_l_lower', { y: 40 }); out.play = Math.abs(go('BL') - p0 - 40) <= 2; out.other = Math.abs(go('AR') - p0) <= 2;
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('HUDエディタ: 武器をスロットの名前（左腕武器(上)・左腕武器(下)・左背武器、右も同じ）で選べる', !r.err && r.names === '使用中,全部,左腕武器(上),左腕武器(下),左背武器,右腕武器(上),右腕武器(下),右背武器' && !r.parts, r);
+    check('HUDエディタ: 選んだスロットの名前だけが動く。印・値のコピー・保存・元に戻すも、そのスロットだけ', !r.err && /^x -\d+  y 30$/.test(r.pos) && r.mark && r.moved === '0,0 12,30 0,0 0,0 0,0 0,0' && r.copy && r.saved && r.reset === '{}' && r.undo, r);
+    check('武器の名前: 試合中も、使っている武器のスロットの位置に出る。ページ例外なし', !r.err && r.play && r.other && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

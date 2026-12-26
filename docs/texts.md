@@ -1114,6 +1114,12 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_shield_label | 文字 SHIELD | Word SHIELD |
 | hudedit.p_armor_label | 文字 ARMOR | Word ARMOR |
 | hudedit.p_wname | 武器の名前 | Weapon names |
+| hudedit.p_wname_l_upper | 左腕武器(上) | L arm (top) |
+| hudedit.p_wname_l_lower | 左腕武器(下) | L arm (bottom) |
+| hudedit.p_wname_l_shoulder | 左背武器 | L back |
+| hudedit.p_wname_r_upper | 右腕武器(上) | R arm (top) |
+| hudedit.p_wname_r_lower | 右腕武器(下) | R arm (bottom) |
+| hudedit.p_wname_r_shoulder | 右背武器 | R back |
 | hudedit.p_foe_name | 敵の名前 | Enemy name |
 | hudedit.p_foe_wname | 敵の武器の名前 | Enemy weapon names |
 | hudedit.p_foe_gauge | 敵のゲージ | Enemy gauge |
@@ -1122,8 +1128,6 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_mcue | 近接の合図 | Melee cue |
 | hudedit.w_active | 使用中 | In use |
 | hudedit.w_all | 全部 | All |
-| hudedit.w_left | 左 | L |
-| hudedit.w_right | 右 | R |
 | hudedit.p_compass | コンパス | Compass |
 | hudedit.p_toast | 行動の通知 | Action notice |
 | hudedit.p_comms | 通話 | Radio |

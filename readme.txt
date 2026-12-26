@@ -1,3 +1,6 @@
+Ver.1.02.00471.20261226_12-52-49
+- HUD editor: weapon names are now picked by slot (L arm top, L arm bottom, L back, and the same on the right), and each slot has its own position. Size, opacity and layer are still shared.
+
 Ver.1.02.00470.20261226_12-44-33
 - First step toward a more photoreal look (City, Tokyo, Kawasaki): organic variation in the map textures.
   - Cloud-like multi-scale mottling (tileable value noise) is multiplied into the facade atlas, road, sidewalk and soil textures, replacing the look of flat fills with rectangular stains. Road and soil also get it in the relief.
