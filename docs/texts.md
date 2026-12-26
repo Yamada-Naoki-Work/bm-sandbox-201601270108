@@ -474,6 +474,8 @@
 | result.deaths_label | 撃破された回数 | Times destroyed |
 | result.retry | ↻ リトライ | ↻ Retry |
 | result.menu | メインメニュー | Main Menu |
+| cast.replay | REPLAY | REPLAY |
+| cast.live | LIVE | LIVE |
 | replay.watch | ▶ リプレイ | ▶ Replay |
 | replay.lib_open | ▶ リプレイビューワー | ▶ Replay viewer |
 | replay.lib_title | リプレイビューワー | Replay viewer |

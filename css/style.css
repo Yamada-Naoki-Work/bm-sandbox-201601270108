@@ -2549,6 +2549,19 @@ body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
   .hud-edit-panel.far { left: 0; right: auto; padding: 8px 10px 8px calc(10px + env(safe-area-inset-left, 0px)); }
 }
 
+/* 左上の REPLAY・LIVE（js/game/01b-replay.js の syncCastTag）。リプレイは ▶、中継は赤い丸の点滅 */
+.cast-tag {
+  position: fixed; z-index: 45; top: calc(max(12px, env(safe-area-inset-top, 0px) + 6px) + var(--ui-top-extra)); left: calc(env(safe-area-inset-left, 0px) + 14px);
+  display: flex; align-items: center; gap: 7px; pointer-events: none; opacity: 0.8;
+  font-size: 15px; font-weight: 900; letter-spacing: 0.16em; line-height: 1; color: rgb(var(--c-white));
+  text-shadow: 0 0 var(--hud-glow-blur) rgba(var(--c-slate-950), var(--hud-glow-alpha));
+}
+.cast-tag[hidden] { display: none; }
+.cast-tag i { width: 0; height: 0; border: 5.5px solid transparent; border-left: 9px solid rgb(var(--c-sky-400)); border-right: 0; }
+.cast-tag.live i { width: 9px; height: 9px; border: 0; border-radius: 50%; background: rgb(var(--c-red-500)); animation: castLive 1.6s ease-in-out infinite; }
+@media (orientation: portrait) { body.cast-on .vs-banner, body.cast-on .mode120-timer-banner { margin-top: 28px; } }
+@keyframes castLive { 50% { opacity: 0.2; } }
+
 /* リプレイ（js/game/01b-replay.js） */
 .replay-bar {
   display: none; position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);

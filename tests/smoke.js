@@ -7462,7 +7462,7 @@ const L = r.lock;
       __step(200); out.none = T.phase; out.def = [img()];                                   // 試合の記録が無い
       applyEnemyOptions(true, 'RIVAL_ONLY'); startMode('DUEL', { seed: 7, vsLen: 120 }); beginVsMatch(120, false); __step(600); noteReplayKill(enemies[0], null); __step(400); openMainMenu(); __step(2);
       const s0 = state(), stats = JSON.stringify({ ...localStorage }), end = replay.last.end;
-      out.play = until('PLAY'); out.at = [simTick, T.target, 600 - 360, end]; __step(130);
+      out.play = until('PLAY'); out.at = [simTick, T.target, replay.rec.marks.map((q) => q[0] - 360), end]; __step(130);
       out.live = [replay.on, getReplayView(), isTitleMenuShown() || !mainMenuOverlay.classList.contains('hidden'), lowPowerView, MechAudio.isEnabled(), document.body.classList.contains('title-live'), document.body.classList.contains('replay'), getComputedStyle(commsHud).visibility, getComputedStyle(mainMenuOverlay).getPropertyValue('--title-dim').trim()];
       out.def.push(img()); touch(); out.still = [T.phase, titleStillCanvas.hidden, state() === s0, JSON.stringify({ ...localStorage }) === stats]; __step(200); out.wait = T.phase;      // 触ったら静止画。しばらくはそのまま
       out.again = until('PLAY', 700); out.next = until('SEEK', 1500) || T.phase; until('PLAY'); __step(20);
@@ -7474,7 +7474,7 @@ const L = r.lock;
       until('PLAY'); out.replay = [startReplay(), T.on, replay.on, replay.view]; __step(3); exitReplay(); out.err = document.getElementById('runtimeErrorOverlay').classList.contains('open');
       return out;
     }).catch((e) => ({ err2: String(e.stack || e) }));
-    check('メニューの背景: 記録が無ければ出さない。あれば撃破の6秒前まで早送りして、ドラマチックな視点で暗く流す（音・HUD なし）', !r.err2 && r.none === 'OFF' && r.play && Math.abs(r.at[0] - r.at[2]) <= 4 && JSON.stringify(r.live) === JSON.stringify([true, 'DRAMA', true, true, false, true, false, 'hidden', '0.5']), r);
+    check('メニューの背景: 記録が無ければ出さない。あれば撃破の6秒前まで早送りして、ドラマチックな視点で暗く流す（音・HUD なし）', !r.err2 && r.none === 'OFF' && r.play && r.at[2].some((q) => Math.abs(r.at[0] - q) <= 4) && JSON.stringify(r.live) === JSON.stringify([true, 'DRAMA', true, true, false, true, false, 'hidden', '0.5']), r);
     check('メニューの背景: 記録が無いあいだは、市街地の俯瞰の画像。試合が流れ始めたら消え、バトル中は出ない', !r.err2 && JSON.stringify(r.def) === JSON.stringify([[true, true, 1400], [true, false, 1400], [false, false, 1400]]), r.def || r);
     check('メニューの背景: 触ると静止画になり、武装・設定・保存した記録は元のまま。しばらくするとまた動き、最後まで来たら別の場面へ', !r.err2 && JSON.stringify(r.still) === JSON.stringify(['STILL', false, true, true]) && r.wait === 'STILL' && r.again && r.next === true, r);
     check('メニューの背景: 試合・ビューワー・リプレイを始めると片づく。別の画面が上に開いているあいだは始めない', !r.err2 && JSON.stringify(r.battle) === JSON.stringify(['OFF', false, false, true, false, true, true, true]) && r.viewer[0] === 'OFF' && r.viewer[1] && r.over === false && r.replay[0] && !r.replay[1] && !r.err, r);
@@ -7524,6 +7524,26 @@ const L = r.lock;
     check('レティクル: 出撃の演出のかぎ括弧が、途切れずにそのままレティクルになる。ふだんは水色で開いている', !r.err && r.boot === 'true,0,false' && r.idle === 'idle,34,46,true', r);
     check('レティクル: 捕まえているあいだは目盛りが進んだ分だけ点き、括弧が縮む。ロックオンで赤く囲み、近接が出せるときは全部黄色', !r.err && r.cap === 'capture,12' && r.capHalf < 33 && r.capHalf > 23 && r.lock === 'locked,22,36' && r.red && r.melee && r.thin && r.clear, r);
     check('レティクル: 被弾で赤く点滅、換装メニュー中・撃破中は出ない。以前の円は残っていない。ページ例外なし', !r.err && r.off === 0 && r.hit && r.menu === 0 && r.dead === 0 && r.old === 0 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 162. 左上の REPLAY・LIVE（01b の syncCastTag） ---
+  if (want('162')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}, el = document.getElementById('castTag'), R = (q) => q.getBoundingClientRect(); renderer.render = () => {};
+      const see = () => { __step(2); return el.hidden ? '' : `${el.textContent},${el.classList.contains('live')}`; };
+      applyEnemyOptions(true, 'RIVAL_ONLY'); startMode('DUEL', { seed: 7, vsLen: 120 }); beginVsMatch(120, false); __step(300); out.play = see();
+      openMainMenu(); __step(2); out.menu = see();
+      startReplay(); __step(10); out.replay = see(); const a = R(el), b = R(document.querySelector('.vs-banner')); out.corner = a.left < 20 && a.top < 20 && b.height > 0 && (b.top >= a.bottom || b.left >= a.right);
+      exitReplay(); out.after = see();
+      for (let i = 0; i < 900 && titleReplay.phase !== 'PLAY'; i++) __step(1); out.title = [titleReplay.phase, see()].join(); stopTitleReplay();
+      startMode('DUEL', { seed: 7 }); const N = { active: netMatch.active, role: netMatch.role }, tag = (o) => { Object.assign(netMatch, o); syncCastTag(); const v = el.hidden ? '' : el.textContent; Object.assign(netMatch, N, { observe: false }); syncCastTag(); return v; };
+      out.net = [tag({ active: true, role: 'host', observe: false }), tag({ active: true, role: 'host', observe: true }), tag({ active: true, role: 'client', observe: true }), el.hidden].join();
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('左上の表示: リプレイ中だけ REPLAY。スコアと重ならない。試合中・メニュー・メニューの背景では出ない', !r.err && r.play === '' && r.menu === '' && r.replay === 'REPLAY,false' && r.corner && r.after === '' && r.title === 'PLAY,', r);
+    check('左上の表示: 通信対戦を観戦しているホストだけ LIVE。戦っているホストと参加側には出ない。ページ例外なし', !r.err && r.net === ',LIVE,,true' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

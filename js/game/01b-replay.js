@@ -280,6 +280,18 @@ const formatReplayTime = (ticks) => { const s = Math.floor(ticks / 60); return `
 function syncReplayButtons() {
   for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last); }
 }
+// 左上の表示。リプレイ中（メニューの背景は除く）は REPLAY、通信対戦を観戦しているホストは LIVE
+let castTagShown = '';
+function syncCastTag() {
+  const now = replay.on && !titleReplay.on ? 'replay' : netMatch.active && netMatch.role === 'host' && netMatch.observe ? 'live' : '';
+  if (now === castTagShown) return;
+  castTagShown = now;
+  const el = document.getElementById('castTag');
+  el.hidden = !now;
+  document.body.classList.toggle('cast-on', Boolean(now));      // 縦画面では、スコアと残り時間を一段下げる（style.css）
+  el.classList.toggle('live', now === 'live');
+  el.querySelector('b').textContent = now ? tx(`cast.${now}`) : '';
+}
 function syncReplayHud() {
   if (!replay.on) return;
   const view = getReplayView(), orbit = view !== 'PLAY', label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stats = view === 'DRAMA' ? getReplayFocusStats() : '', stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);

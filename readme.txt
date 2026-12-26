@@ -1,3 +1,7 @@
+Ver.1.02.00518.20261226_18-06-36
+- Replays now show "REPLAY" in the top-left corner.
+- Added a "LIVE" tag for a host who is spectating a network match. It stays hidden for now, because spectating is not in the game yet.
+
 Ver.1.02.00517.20261226_18-03-25
 - Rival AI now uses corner cover: it runs to a nearby corner, fires around it with arm-mounted guns for a few seconds, then dashes out.
 - Tapping while in corner cover now slips you out past the corner and straight into a forward dash.

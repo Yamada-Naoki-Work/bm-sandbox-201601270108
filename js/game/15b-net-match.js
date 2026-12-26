@@ -82,6 +82,7 @@ const netMatch = {
   active: false,
   round: 0,                 // つないでから何試合目か（両端末で同じに数える）
   role: null,
+  observe: false,           // ホストが戦わずに見ている（観戦ホスト。未実装なので、いまは常に false。作るときに試合の始めに true にすると、左上に LIVE が出る）
   rival: null,              // 相手を表す敵ユニット（ライバル機）
   outCmds: [],              // このフレームに積まれた自機の操作（クライアント）
   lastAimSendMs: -1e9,
