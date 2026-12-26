@@ -1,3 +1,9 @@
+Ver.1.02.00519.20261226_18-12-27
+- Synchronize (finger tuning, js/game/16e-finger-tune.js): choosing Test mode now asks first whether to run it. Synchronize, skip to the battle setup, or cancel. Finishing or quitting it leads to the Test mode setup.
+- New step: look up, then look down. The view moves exactly as in battle, then a window asks whether the vertical direction is right. "Invert and try again" flips the setting (saved at once) and repeats the step. It also says so if you moved the opposite way first.
+- The entry in Controls is now called Synchronize and has the same new step.
+- Smoke 163 added.
+
 Ver.1.02.00518.20261226_18-06-36
 - Replays now show "REPLAY" in the top-left corner.
 - Added a "LIVE" tag for a host who is spectating a network match. It stays hidden for now, because spectating is not in the game yet.

@@ -15,7 +15,10 @@ let autoLevelIdleTimer = 0;
 const fingerTune = {
   active: false, step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, landscape: false,
   ptr: null,          // 指が触れているあいだ: { id, g: 判定の状態, pts, t0, held }
-  waitUntil: 0, next: null, askedAt: 0, saved: null
+  waitUntil: 0, next: null, askedAt: 0, saved: null,
+  look: null,          // 「上（下）を向いて」のあいだ: { from: 頼んだときの上下の向き, wrong: 先に逆へ動いた }
+  lookWrong: 0,        // 逆へ動いてから向いた回数（上下の反転を確かめるウィンドウで伝える）
+  forTest: false       // テストモードを選んで始めた。終わったらテストモードの設定へ
 };
 
 // スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。

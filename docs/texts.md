@@ -667,8 +667,18 @@
 | controls.invert_y_desc | スワイプの上下で、視点と照準が逆向きに動きます | Swiping up and down moves the view and aim the opposite way |
 | controls.on | ON | ON |
 | controls.off | OFF | OFF |
-| finger.label | 指の癖に合わせる（試作） | Fit to your fingers (prototype) |
-| finger.desc | あなたの動かし方に、操作の判定を合わせます | Adjusts gesture detection to the way you move |
+| sync.ask_title | シンクロしますか？ | Synchronize? |
+| sync.ask_desc | 指の癖に、機体の操作を合わせます。\n上下の向き（反転）もここで確かめます | Fits the controls to your fingers.\nYou also check the vertical direction here |
+| sync.ask_yes | シンクロする | Synchronize |
+| sync.ask_no | しないで進む | Skip |
+| sync.invert_title | 上下の向きは、これでよいですか？ | Is this vertical direction right? |
+| sync.invert_now_off | いま: 指を上へ滑らせると、上を向く | Now: slide up to look up |
+| sync.invert_now_on | いま（反転）: 指を上へ滑らせると、下を向く | Now (inverted): slide up to look down |
+| sync.invert_wrong | 先に、頼んだ向きとは逆へ動いていました | You moved the opposite way first |
+| sync.invert_ok | これでよい | This is right |
+| sync.invert_flip | 反転して、もう一度試す | Invert and try again |
+| finger.label | シンクロ（試作） | Synchronize (prototype) |
+| finger.desc | 指の癖と上下の向きに、操作を合わせます | Fits the controls to your fingers and vertical direction |
 | finger.state | 縦画面: {p}　横画面: {l} | Portrait: {p} / Landscape: {l} |
 | finger.tuned | 調整済み | Tuned |
 | finger.standard | 標準 | Standard |
@@ -677,7 +687,7 @@
 | finger.quit | やめる | Quit |
 | finger.step | 観測 {n}/{all} | Observing {n}/{all} |
 | finger.step_mix | 確認 | Check |
-| finger.result_title | 指の癖の調整 | Finger tuning |
+| finger.result_title | シンクロの結果 | Synchronization result |
 | finger.result_say | 追従リンクの遊びを、あなたに合わせられます。\n合わせますか？ | The linkage can be adjusted to you.\nApply it? |
 | finger.result_same | 標準のままで、あなたの動きに合っています | The standard settings already fit you |
 | finger.score_std | 標準 | Standard |
@@ -1122,12 +1132,15 @@ HTML を含みます（`<b>` と色クラス）。
 | call.hq_start_120 | 制限時間は120秒。\n一機でも多く撃墜しろ。 | Time limit: 120 seconds.\nTake down as many as you can. |
 | call.tune_hello | はじめまして。\nあなたの動かし方を、教えてください。 | Nice to meet you.\nShow me how you move. |
 | call.tune_look | 周りを、見てください。 | Please look around. |
+| call.tune_look_up | 上を、向いてください。 | Please look up. |
+| call.tune_look_down | 下を、向いてください。 | Please look down. |
 | call.tune_near | 前へ、寄ってください。 | Please move forward. |
 | call.tune_right | 右へ、避けてください。 | Please dodge right. |
 | call.tune_left | 左へ、避けてください。 | Please dodge left. |
 | call.tune_up | 上へ、跳んでください。 | Please jump up. |
 | call.tune_down | 後ろへ、下がってください。 | Please fall back. |
 | call.tune_hint_look | 画面の上で、\n指をゆっくり滑らせてください。 | Slide your finger\nslowly on the screen. |
+| call.tune_hint_pitch | 画面の上で、指を縦に\nゆっくり滑らせてください。 | Slide your finger slowly,\nup or down the screen. |
 | call.tune_hint_near | 画面を、軽く叩いてください。 | Tap the screen lightly. |
 | call.tune_hint_flick | 行きたいほうへ、\n指で払ってください。 | Flick your finger\nthe way you want to go. |
 | call.tune_mix | 覚えました。\n続けて、いくつか試します。 | Learned.\nLet us try a few more. |

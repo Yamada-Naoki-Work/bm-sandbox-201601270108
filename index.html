@@ -16,7 +16,7 @@
   <meta name="apple-mobile-web-app-title" content="Ballistic Messiah">
   <meta name="theme-color" content="#05080f">
   <!-- バージョン履歴・リリースノートは readme.txt に記載。画面のバージョン表記は #buildVersionFooter -->
-  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00518.20261226_18-06-36">
+  <link rel="stylesheet" href="css/style.css?v=Ver.1.02.00519.20261226_18-12-27">
 </head>
 <body class="title-bg">
   <div class="ui-top-probe" id="uiTopProbe"></div>
@@ -32,7 +32,7 @@
     </div>
     <pre class="force-err-pre" id="forceErrPre"></pre>
   </div>
-  <script src="js/00-error-log.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
+  <script src="js/00-error-log.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
   <!-- 起動画面（js/22-intro.js）: 注意 → タイトル → メインメニュー。起動時だけ。メインメニューの読み込みは裏で進む -->
   <div class="intro-backdrop boot-black" id="introBackdrop"></div>
   <script>window.BM_BOOT_AT = Date.now();   // 黒い画面が出た時刻（js/22-intro.js が 0.5秒を数える）</script>
@@ -46,13 +46,13 @@
     <div class="studio-name" data-i18n="intro.studio">STUDIO APOPTOSIS</div>
   </div>
   <div class="title-screen" id="titleScreen" role="dialog" aria-modal="true" aria-label="BALLISTIC MESSIAH">
-    <img class="title-logo" src="assets/ui/title-logo.webp?v=Ver.1.02.00518.20261226_18-06-36" width="1400" height="303" alt="BALLISTIC MESSIAH バリスティック メサイア" draggable="false">
+    <img class="title-logo" src="assets/ui/title-logo.webp?v=Ver.1.02.00519.20261226_18-12-27" width="1400" height="303" alt="BALLISTIC MESSIAH バリスティック メサイア" draggable="false">
     <div class="title-tap" data-i18n="intro.tap_to_start">TAP TO START</div>
     <div class="studio-name title-studio" data-i18n="intro.copyright">© 2027 STUDIO APOPTOSIS. All Rights Reserved.</div>
     <div class="build-version-footer title-version" id="titleVersion"></div>
   </div>
   <!-- リプレイの始まりの切り替わり（js/game/01e-replay-transition.js）。メニューや結果の画面より上 -->
-  <img id="replayCutLogo" src="assets/ui/title-logo-en.webp?v=Ver.1.02.00518.20261226_18-06-36" width="1400" height="303" alt="" hidden>
+  <img id="replayCutLogo" src="assets/ui/title-logo-en.webp?v=Ver.1.02.00519.20261226_18-12-27" width="1400" height="303" alt="" hidden>
   <canvas class="replay-cut" id="replayCutCanvas" hidden></canvas>
   <div id="viewport">
     <canvas id="threeCanvas"></canvas>
@@ -100,7 +100,7 @@
     </div>
 
     <!-- 起動直後に表示するメインメニュー画面 -->
-    <img id="titleDefaultImg" class="title-still" src="assets/ui/title-bg.webp?v=Ver.1.02.00518.20261226_18-06-36" width="1400" height="1400" alt="" aria-hidden="true" draggable="false">
+    <img id="titleDefaultImg" class="title-still" src="assets/ui/title-bg.webp?v=Ver.1.02.00519.20261226_18-12-27" width="1400" height="1400" alt="" aria-hidden="true" draggable="false">
     <canvas id="titleStillCanvas" class="title-still" width="1" height="1" hidden aria-hidden="true"></canvas>
     <div class="main-menu-overlay is-loading" id="mainMenuOverlay">
       <div class="main-menu-card">
@@ -387,7 +387,7 @@
     </div>
     <div class="pilot-setup-overlay" id="fingerResultOverlay" role="dialog" aria-modal="true" aria-labelledby="fingerResultTitle">
       <div class="pilot-setup-card">
-        <div class="pilot-setup-title" id="fingerResultTitle" data-i18n="finger.result_title">指の癖の調整</div>
+        <div class="pilot-setup-title" id="fingerResultTitle" data-i18n="finger.result_title">シンクロの結果</div>
         <div class="pilot-setup-desc" id="fingerResultSay"></div>
         <div class="finger-score" id="fingerResultScore"></div>
         <table class="finger-table"><tbody id="fingerResultTable"></tbody></table>
@@ -396,6 +396,32 @@
           <button type="button" class="controls-toggle" id="fingerKeepBtn" data-i18n="finger.keep">標準のまま</button>
           <button type="button" class="controls-toggle" id="fingerRetryBtn" data-i18n="finger.retry">やり直す</button>
           <button type="button" class="controls-toggle" id="fingerCopyBtn" data-i18n="finger.copy">結果をコピー</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- シンクロの途中: 上と下を向いたあと、上下の向きがこれでよいか -->
+    <div class="pilot-setup-overlay" id="invertAskOverlay" role="dialog" aria-modal="true" aria-labelledby="invertAskTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="invertAskTitle" data-i18n="sync.invert_title">上下の向きは、これでよいですか？</div>
+        <div class="pilot-setup-desc sync-desc" id="invertAskNow"></div>
+        <div class="pilot-setup-desc sync-desc sync-wrong hidden" id="invertAskWrong" data-i18n="sync.invert_wrong">先に、頼んだ向きとは逆へ動いていました</div>
+        <button type="button" class="pilot-setup-ok" id="invertAskOkBtn" data-i18n="sync.invert_ok">これでよい</button>
+        <div class="finger-result-btns">
+          <button type="button" class="controls-toggle" id="invertAskFlipBtn" data-i18n="sync.invert_flip">反転して、もう一度試す</button>
+        </div>
+      </div>
+    </div>
+    <!-- テストモードを選んだとき: 先にシンクロをするか（js/game/16e-finger-tune.js の openSyncAsk） -->
+    <div class="pilot-setup-overlay" id="syncAskOverlay" role="dialog" aria-modal="true" aria-labelledby="syncAskTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="syncAskTitle" data-i18n="sync.ask_title">シンクロしますか？</div>
+        <div class="pilot-setup-desc sync-desc" data-i18n="sync.ask_desc">指の癖に、機体の操作を合わせます</div>
+        <div class="pilot-setup-desc" id="syncAskState"></div>
+        <button type="button" class="pilot-setup-ok" id="syncAskYesBtn" data-i18n="sync.ask_yes">シンクロする</button>
+        <div class="finger-result-btns">
+          <button type="button" class="controls-toggle" id="syncAskNoBtn" data-i18n="sync.ask_no">しないで進む</button>
+          <button type="button" class="controls-toggle" id="syncAskCancelBtn" data-i18n="testopt.cancel">やめる</button>
         </div>
       </div>
     </div>
@@ -414,8 +440,8 @@
         <!-- 指の癖に合わせる（試作。js/19b-finger-profile.js・js/game/16e-finger-tune.js） -->
         <div class="controls-row">
           <div class="controls-row-text">
-            <div class="controls-row-label" data-i18n="finger.label">指の癖に合わせる（試作）</div>
-            <div class="controls-row-desc" data-i18n="finger.desc">あなたの動かし方に、操作の判定を合わせます</div>
+            <div class="controls-row-label" data-i18n="finger.label">シンクロ（試作）</div>
+            <div class="controls-row-desc" data-i18n="finger.desc">指の癖と上下の向きに、操作を合わせます</div>
             <div class="controls-row-desc" id="fingerStateText"></div>
           </div>
           <div class="controls-row-btns">
@@ -1114,7 +1140,7 @@
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00518.20261226_18-06-36</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00519.20261226_18-12-27</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -1130,47 +1156,47 @@
     </div>
   </div>
 
-  <script src="js/02-runtime-error.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/03-texts-data.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/03b-ruby.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/05-palette.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/06-weapons-data.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/07-hud-alpha.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
+  <script src="js/02-runtime-error.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/03-texts-data.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/03b-ruby.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/05-palette.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/06-weapons-data.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/06b-mech-params-data.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/07-hud-alpha.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
 
-  <script src="js/07b-hud-layout.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/08-rng.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/10-audio.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/10b-sound-engine.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/10c-sound-samples.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/11-dom-refs.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/12-mode-state.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/13-hud-arcs.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/14-weapons-config.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/14b-emblem.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/14c-mech-paint.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/15-pilot-profile.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/16-home-install.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/17-version-check.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/lib/qrcode.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/18-share-qr.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/19b-finger-profile.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/19-controls-settings.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/lib/jsQR.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/20-net-link.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/22-intro.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/21-param-editor.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/23-social-data.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/23b-social-sns.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/23c-record-data.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/23d-battle-totals.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/24-social-demo.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/25-social-map.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/26-social-list.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/27-emblem-editor.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/28-sns-window.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/29-record-window.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/30-ban-window.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
-  <script src="js/90-boot.js?v=Ver.1.02.00518.20261226_18-06-36"></script>
+  <script src="js/07b-hud-layout.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/08-rng.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/10-audio.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/10b-sound-engine.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/10c-sound-samples.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/11-dom-refs.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/12-mode-state.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/13-hud-arcs.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/14-weapons-config.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/14b-emblem.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/14c-mech-paint.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/15-pilot-profile.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/16-home-install.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/17-version-check.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/lib/qrcode.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/18-share-qr.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/19b-finger-profile.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/19-controls-settings.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/lib/jsQR.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/20-net-link.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/22-intro.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/21-param-editor.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/23-social-data.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/23b-social-sns.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/23c-record-data.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/23d-battle-totals.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/24-social-demo.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/25-social-map.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/26-social-list.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/27-emblem-editor.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/28-sns-window.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/29-record-window.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/30-ban-window.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
+  <script src="js/90-boot.js?v=Ver.1.02.00519.20261226_18-12-27"></script>
 </body>
 </html>

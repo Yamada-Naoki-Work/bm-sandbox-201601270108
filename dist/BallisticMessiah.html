@@ -719,6 +719,9 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .finger-table td:last-child { text-align: right; }
 .finger-table .chg { color: rgb(var(--c-sky-300)); font-weight: 800; }
 .finger-result-btns { display: flex; gap: 8px; }
+.sync-desc { font-size: 13px; line-height: 1.6; white-space: pre-line; color: rgb(var(--c-slate-200)); }
+.sync-wrong { color: rgb(var(--c-amber-200)); }
+.sync-desc.hidden { display: none; }
 .finger-result-btns .controls-toggle { flex: 1; min-width: 0; min-height: 44px; font-size: 12px; }
 @media (orientation: landscape) and (max-height: 500px) {
   #fingerResultOverlay .pilot-setup-card { width: min(620px, 94vw); padding: 10px 16px; gap: 8px; }
@@ -3172,7 +3175,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
     </div>
     <div class="pilot-setup-overlay" id="fingerResultOverlay" role="dialog" aria-modal="true" aria-labelledby="fingerResultTitle">
       <div class="pilot-setup-card">
-        <div class="pilot-setup-title" id="fingerResultTitle" data-i18n="finger.result_title">指の癖の調整</div>
+        <div class="pilot-setup-title" id="fingerResultTitle" data-i18n="finger.result_title">シンクロの結果</div>
         <div class="pilot-setup-desc" id="fingerResultSay"></div>
         <div class="finger-score" id="fingerResultScore"></div>
         <table class="finger-table"><tbody id="fingerResultTable"></tbody></table>
@@ -3181,6 +3184,32 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
           <button type="button" class="controls-toggle" id="fingerKeepBtn" data-i18n="finger.keep">標準のまま</button>
           <button type="button" class="controls-toggle" id="fingerRetryBtn" data-i18n="finger.retry">やり直す</button>
           <button type="button" class="controls-toggle" id="fingerCopyBtn" data-i18n="finger.copy">結果をコピー</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- シンクロの途中: 上と下を向いたあと、上下の向きがこれでよいか -->
+    <div class="pilot-setup-overlay" id="invertAskOverlay" role="dialog" aria-modal="true" aria-labelledby="invertAskTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="invertAskTitle" data-i18n="sync.invert_title">上下の向きは、これでよいですか？</div>
+        <div class="pilot-setup-desc sync-desc" id="invertAskNow"></div>
+        <div class="pilot-setup-desc sync-desc sync-wrong hidden" id="invertAskWrong" data-i18n="sync.invert_wrong">先に、頼んだ向きとは逆へ動いていました</div>
+        <button type="button" class="pilot-setup-ok" id="invertAskOkBtn" data-i18n="sync.invert_ok">これでよい</button>
+        <div class="finger-result-btns">
+          <button type="button" class="controls-toggle" id="invertAskFlipBtn" data-i18n="sync.invert_flip">反転して、もう一度試す</button>
+        </div>
+      </div>
+    </div>
+    <!-- テストモードを選んだとき: 先にシンクロをするか（js/game/16e-finger-tune.js の openSyncAsk） -->
+    <div class="pilot-setup-overlay" id="syncAskOverlay" role="dialog" aria-modal="true" aria-labelledby="syncAskTitle">
+      <div class="pilot-setup-card">
+        <div class="pilot-setup-title" id="syncAskTitle" data-i18n="sync.ask_title">シンクロしますか？</div>
+        <div class="pilot-setup-desc sync-desc" data-i18n="sync.ask_desc">指の癖に、機体の操作を合わせます</div>
+        <div class="pilot-setup-desc" id="syncAskState"></div>
+        <button type="button" class="pilot-setup-ok" id="syncAskYesBtn" data-i18n="sync.ask_yes">シンクロする</button>
+        <div class="finger-result-btns">
+          <button type="button" class="controls-toggle" id="syncAskNoBtn" data-i18n="sync.ask_no">しないで進む</button>
+          <button type="button" class="controls-toggle" id="syncAskCancelBtn" data-i18n="testopt.cancel">やめる</button>
         </div>
       </div>
     </div>
@@ -3199,8 +3228,8 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
         <!-- 指の癖に合わせる（試作。js/19b-finger-profile.js・js/game/16e-finger-tune.js） -->
         <div class="controls-row">
           <div class="controls-row-text">
-            <div class="controls-row-label" data-i18n="finger.label">指の癖に合わせる（試作）</div>
-            <div class="controls-row-desc" data-i18n="finger.desc">あなたの動かし方に、操作の判定を合わせます</div>
+            <div class="controls-row-label" data-i18n="finger.label">シンクロ（試作）</div>
+            <div class="controls-row-desc" data-i18n="finger.desc">指の癖と上下の向きに、操作を合わせます</div>
             <div class="controls-row-desc" id="fingerStateText"></div>
           </div>
           <div class="controls-row-btns">
@@ -3899,7 +3928,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00518.20261226_18-06-36</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00519.20261226_18-12-27</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4165,8 +4194,11 @@ const BM_TEXTS = {
     'call.tune_hint_flick': '行きたいほうへ、\n指で払ってください。',
     'call.tune_hint_look': '画面の上で、\n指をゆっくり滑らせてください。',
     'call.tune_hint_near': '画面を、軽く叩いてください。',
+    'call.tune_hint_pitch': '画面の上で、指を縦に\nゆっくり滑らせてください。',
     'call.tune_left': '左へ、避けてください。',
     'call.tune_look': '周りを、見てください。',
+    'call.tune_look_down': '下を、向いてください。',
+    'call.tune_look_up': '上を、向いてください。',
     'call.tune_mix': '覚えました。\n続けて、いくつか試します。',
     'call.tune_near': '前へ、寄ってください。',
     'call.tune_right': '右へ、避けてください。',
@@ -4352,9 +4384,9 @@ const BM_TEXTS = {
     'finger.apply': '合わせる',
     'finger.copied': 'コピーしました',
     'finger.copy': '結果をコピー',
-    'finger.desc': 'あなたの動かし方に、操作の判定を合わせます',
+    'finger.desc': '指の癖と上下の向きに、操作を合わせます',
     'finger.keep': '標準のまま',
-    'finger.label': '指の癖に合わせる（試作）',
+    'finger.label': 'シンクロ（試作）',
     'finger.quit': 'やめる',
     'finger.r_flick_dir': 'フリックの傾き',
     'finger.r_flick_dist': 'フリックの長さ',
@@ -4365,7 +4397,7 @@ const BM_TEXTS = {
     'finger.reset': '標準に戻す',
     'finger.result_same': '標準のままで、あなたの動きに合っています',
     'finger.result_say': '追従リンクの遊びを、あなたに合わせられます。\n合わせますか？',
-    'finger.result_title': '指の癖の調整',
+    'finger.result_title': 'シンクロの結果',
     'finger.retry': 'やり直す',
     'finger.score': '{n}/{all}',
     'finger.score_std': '標準',
@@ -4827,6 +4859,16 @@ const BM_TEXTS = {
     'spring.normal': '標準',
     'spring.soft': '柔らかめ',
     'swap.used': '使用中',
+    'sync.ask_desc': '指の癖に、機体の操作を合わせます。\n上下の向き（反転）もここで確かめます',
+    'sync.ask_no': 'しないで進む',
+    'sync.ask_title': 'シンクロしますか？',
+    'sync.ask_yes': 'シンクロする',
+    'sync.invert_flip': '反転して、もう一度試す',
+    'sync.invert_now_off': 'いま: 指を上へ滑らせると、上を向く',
+    'sync.invert_now_on': 'いま（反転）: 指を上へ滑らせると、下を向く',
+    'sync.invert_ok': 'これでよい',
+    'sync.invert_title': '上下の向きは、これでよいですか？',
+    'sync.invert_wrong': '先に、頼んだ向きとは逆へ動いていました',
     'testopt.all': '全て出す',
     'testopt.arm_l': '左',
     'testopt.arm_r': '右',
@@ -5276,8 +5318,11 @@ const BM_TEXTS = {
     'call.tune_hint_flick': 'Flick your finger\nthe way you want to go.',
     'call.tune_hint_look': 'Slide your finger\nslowly on the screen.',
     'call.tune_hint_near': 'Tap the screen lightly.',
+    'call.tune_hint_pitch': 'Slide your finger slowly,\nup or down the screen.',
     'call.tune_left': 'Please dodge left.',
     'call.tune_look': 'Please look around.',
+    'call.tune_look_down': 'Please look down.',
+    'call.tune_look_up': 'Please look up.',
     'call.tune_mix': 'Learned.\nLet us try a few more.',
     'call.tune_near': 'Please move forward.',
     'call.tune_right': 'Please dodge right.',
@@ -5463,9 +5508,9 @@ const BM_TEXTS = {
     'finger.apply': 'Apply',
     'finger.copied': 'Copied',
     'finger.copy': 'Copy result',
-    'finger.desc': 'Adjusts gesture detection to the way you move',
+    'finger.desc': 'Fits the controls to your fingers and vertical direction',
     'finger.keep': 'Keep standard',
-    'finger.label': 'Fit to your fingers (prototype)',
+    'finger.label': 'Synchronize (prototype)',
     'finger.quit': 'Quit',
     'finger.r_flick_dir': 'Flick tilt',
     'finger.r_flick_dist': 'Flick length',
@@ -5476,7 +5521,7 @@ const BM_TEXTS = {
     'finger.reset': 'Reset',
     'finger.result_same': 'The standard settings already fit you',
     'finger.result_say': 'The linkage can be adjusted to you.\nApply it?',
-    'finger.result_title': 'Finger tuning',
+    'finger.result_title': 'Synchronization result',
     'finger.retry': 'Retry',
     'finger.score': '{n}/{all}',
     'finger.score_std': 'Standard',
@@ -5938,6 +5983,16 @@ const BM_TEXTS = {
     'spring.normal': 'Normal',
     'spring.soft': 'Soft',
     'swap.used': 'in use',
+    'sync.ask_desc': 'Fits the controls to your fingers.\nYou also check the vertical direction here',
+    'sync.ask_no': 'Skip',
+    'sync.ask_title': 'Synchronize?',
+    'sync.ask_yes': 'Synchronize',
+    'sync.invert_flip': 'Invert and try again',
+    'sync.invert_now_off': 'Now: slide up to look up',
+    'sync.invert_now_on': 'Now (inverted): slide up to look down',
+    'sync.invert_ok': 'This is right',
+    'sync.invert_title': 'Is this vertical direction right?',
+    'sync.invert_wrong': 'You moved the opposite way first',
     'testopt.all': 'Everything',
     'testopt.arm_l': 'L',
     'testopt.arm_r': 'R',
@@ -6243,7 +6298,7 @@ const BM_TEXT_SECTIONS = [
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'sync.ask_title', 'sync.ask_desc', 'sync.ask_yes', 'sync.ask_no', 'sync.invert_title', 'sync.invert_now_off', 'sync.invert_now_on', 'sync.invert_wrong', 'sync.invert_ok', 'sync.invert_flip', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -6251,7 +6306,7 @@ const BM_TEXT_SECTIONS = [
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
   ['戦闘HUD', ['hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.corner_shot', 'hud.vault_up', 'hud.vault_down', 'hud.vault_left', 'hud.vault_right', 'hud.vault_act', 'hud.vault_dash', 'hud.corner_dash_act', 'hud.boot_engage', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
-  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
+  ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_look_up', 'call.tune_look_down', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_pitch', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.melee_guard', 'fb.melee_repelled', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.corner_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.layer', 'hudedit.layer_bottom', 'hudedit.layer_down', 'hudedit.layer_up', 'hudedit.layer_top', 'hudedit.swap_hand', 'hudedit.swap_on', 'hudedit.swap_fix_right', 'hudedit.swap_fix_left', 'hudedit.swap_none', 'hudedit.pan_reset', 'hudedit.pan_hint', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_oor', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_wname_l_upper', 'hudedit.p_wname_l_lower', 'hudedit.p_wname_l_shoulder', 'hudedit.p_wname_r_upper', 'hudedit.p_wname_r_lower', 'hudedit.p_wname_r_shoulder', 'hudedit.p_wall_l_upper', 'hudedit.p_wall_l_lower', 'hudedit.p_wall_l_shoulder', 'hudedit.p_wall_r_upper', 'hudedit.p_wall_r_lower', 'hudedit.p_wall_r_shoulder', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_foe_gauge', 'hudedit.p_cover', 'hudedit.p_vault', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
@@ -44160,7 +44215,10 @@ let autoLevelIdleTimer = 0;
 const fingerTune = {
   active: false, step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, landscape: false,
   ptr: null,          // 指が触れているあいだ: { id, g: 判定の状態, pts, t0, held }
-  waitUntil: 0, next: null, askedAt: 0, saved: null
+  waitUntil: 0, next: null, askedAt: 0, saved: null,
+  look: null,          // 「上（下）を向いて」のあいだ: { from: 頼んだときの上下の向き, wrong: 先に逆へ動いた }
+  lookWrong: 0,        // 逆へ動いてから向いた回数（上下の反転を確かめるウィンドウで伝える）
+  forTest: false       // テストモードを選んで始めた。終わったらテストモードの設定へ
 };
 
 // スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
@@ -51912,7 +51970,9 @@ function readPeerLoadout(v) {
 startTestModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
-  openTestBattleOptions();
+  // 先にシンクロ（指の癖の調整）をするかを聞く（16e-finger-tune.js）。テストは window.BM_SKIP_SYNC_ASK = true で飛ばす
+  if (window.BM_SKIP_SYNC_ASK) openTestBattleOptions();
+  else openSyncAsk();
 });
 document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.addEventListener('click', () => {
   MechAudio.playUiClick();
@@ -55709,18 +55769,21 @@ function renderPaintEditor() {
 
 // ============================================================================
 // 16e-finger-tune.js
-// 指の癖の調整（試作。メインメニュー・⚙ 設定の「操作設定」→「指の癖に合わせる」。ストーリーのプロローグに入れる予定）
+// シンクロ＝指の癖の調整（試作。メインメニュー・⚙ 設定の「操作設定」→「シンクロ」と、テストモードを選んだときの確認から。ストーリーのプロローグに入れる予定）
 //  - 相棒（シオン）は操作の名前を言わず、してほしい行動だけを頼む。頼んだ行動は1つなので、入れた動きが「何のつもり」かが分かる
 //  - 観測のあいだは、動きが標準の判定と違っても、機体は頼まれた行動をする（明らかに違う動きだけ採らず、2回続いたら言い方を変える）
 //  - 観測が終わったら値を学習し（19b-finger-profile.js の learnFingerParams）、いろいろ混ぜた「確認」はその値で判定する。最後に標準との比較を見せ、合わせるかを選ぶ
+//  - 「上を向いて」「下を向いて」（LOOK）だけは、本番と同じ向きに視点が動く。両方できたら、上下の向きがこれでよいかを聞き、反転したらもう一度やらせる
 //  - 敵のいないテストモードで動く。結果を決めると射撃の練習（16f-fire-lesson.js）へ続く。途中でやめるとメインメニューへ戻る
-// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, enterTuneStage, leaveTuneStage, startFingerTune, endFingerTune, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
+//    （テストモードの確認から始めたときは、どちらもテストモードの設定へ進む）
+// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, enterTuneStage, leaveTuneStage, startFingerTune, endFingerTune, openSyncAsk, updateFingerLook, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 const FINGER_STEPS = [
   { kind: 'SWIPE', say: 'look', hint: 'look', n: 3 },
+  { kind: 'LOOK', dirs: ['U', 'D'], hint: 'pitch', n: 2 },
   { kind: 'TAP', say: 'near', hint: 'near', n: 5 },
   { kind: 'FLICK', dirs: ['R', 'L', 'R', 'L'], hint: 'flick', n: 4 },
   { kind: 'FLICK', dirs: ['U', 'D', 'U', 'D'], hint: 'flick', n: 4 }
@@ -55728,6 +55791,8 @@ const FINGER_STEPS = [
 const FINGER_MIX = [['FLICK', 'R'], ['TAP'], ['SWIPE'], ['FLICK', 'L'], ['TAP'], ['FLICK', 'U'], ['SWIPE'], ['FLICK', 'D'], ['TAP']];
 const FINGER_SAY = { SWIPE: 'look', TAP: 'near', R: 'right', L: 'left', U: 'up', D: 'down' };
 const FINGER_VEC = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
+const FINGER_LOOK_RAD = 15 * Math.PI / 180;        // これだけ上（下）を向いたら、できたとみなす
+const FINGER_LOOK_WRONG_RAD = 5 * Math.PI / 180;   // 先に逆へこれだけ動いたら、逆に感じているとみなす
 const FINGER_HELLO_SEC = 2.6;       // 始まりの挨拶。このあいだの入力は採らない
 const FINGER_NEXT_MS = 650;         // 1回採ってから次を頼むまで
 const FINGER_IDLE_HINT_MS = 7000;   // 何もしないでいると、動かし方を言う
@@ -55757,19 +55822,21 @@ function leaveTuneStage(S) {
   if (currentAreaKey !== S.area) switchBattleArea(S.area);
   openMainMenu();
 }
-function startFingerTune() {
+function startFingerTune(forTest = false) {
   if (fingerTune.active || fireLesson.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
   const T = fingerTune;
   T.saved = enterTuneStage();
   T.active = true;
+  T.forTest = forTest;
   T.landscape = layoutState.isLandscape;
   resetFingerTune();
   return true;
 }
 function resetFingerTune() {
   const T = fingerTune;
-  Object.assign(T, { step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, ptr: null });
+  Object.assign(T, { step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, ptr: null, look: null, lookWrong: 0 });
   fingerEl('fingerResultOverlay').classList.remove('open');
+  fingerEl('invertAskOverlay').classList.remove('open');
   showComms('call.tune_hello', 999, undefined, 'callname.idol');
   waitFingerTune(FINGER_HELLO_SEC * 1000, askFinger);
   renderFingerBar();
@@ -55778,9 +55845,11 @@ function resetFingerTune() {
 function endFingerTune(toLesson = false) {
   const T = fingerTune;
   if (!T.active) return;
-  T.active = false; T.ptr = null; T.next = null;
+  T.active = false; T.ptr = null; T.next = null; T.look = null;
   fingerEl('fingerResultOverlay').classList.remove('open');
-  if (toLesson) startFireLesson(T.saved);
+  fingerEl('invertAskOverlay').classList.remove('open');
+  if (T.forTest) { leaveTuneStage(T.saved); openTestBattleOptions(); }
+  else if (toLesson) startFireLesson(T.saved);
   else leaveTuneStage(T.saved);
 }
 function waitFingerTune(ms, fn) { fingerTune.waitUntil = performance.now() + ms; fingerTune.next = fn; }
@@ -55795,13 +55864,14 @@ function currentFingerAsk() {
 function askFinger() {
   const a = currentFingerAsk();
   fingerTune.askedAt = performance.now();
-  showComms(`call.tune_${FINGER_SAY[a.dir || a.kind]}`, 999, undefined, 'callname.idol');
+  if (a.kind === 'LOOK') startFingerLook(a.dir);
+  showComms(`call.tune_${a.kind === 'LOOK' ? `look_${FINGER_SAY[a.dir]}` : FINGER_SAY[a.dir || a.kind]}`, 999, undefined, 'callname.idol');
   renderFingerBar();
 }
 function hintFinger() {
   const a = currentFingerAsk();
   fingerTune.askedAt = performance.now(); fingerTune.miss = 0;
-  showComms(`call.tune_hint_${a.kind === 'FLICK' ? 'flick' : FINGER_SAY[a.kind]}`, 999, undefined, 'callname.idol');
+  showComms(`call.tune_hint_${a.kind === 'FLICK' ? 'flick' : a.kind === 'LOOK' ? 'pitch' : FINGER_SAY[a.kind]}`, 999, undefined, 'callname.idol');
 }
 function renderFingerBar() {
   const T = fingerTune, all = T.mix ? FINGER_MIX.length : FINGER_STEPS[T.step].n;
@@ -55828,7 +55898,7 @@ function fingerTuneMove(e, now) {
   updateActiveTouchViz(e.clientX, e.clientY, now);
   const mode = gestureMove(p.g, e.clientX - p.x0, e.clientY - p.y0, now - p.t0);
   // 視点: 観測では「周りを見て」のあいだ、確認では判定がスワイプになったら動かす
-  if (T.mix ? mode === 'SWIPE' : currentFingerAsk().kind === 'SWIPE') {
+  if (T.mix ? mode === 'SWIPE' : ['SWIPE', 'LOOK'].includes(currentFingerAsk().kind)) {
     enqueueSwipeDelta(p.swiping || !T.mix ? dx : e.clientX - p.x0, p.swiping || !T.mix ? dy : e.clientY - p.y0);
     p.swiping = true;
   }
@@ -55841,6 +55911,7 @@ function updateFingerTune(now) {
     resetFingerTune();
     return;
   }
+  if (T.look) updateFingerLook();
   if (T.next && now >= T.waitUntil) { const f = T.next; T.next = null; f(); }
   if (!p) {
     if (!T.next && T.askedAt && now - T.askedAt > FINGER_IDLE_HINT_MS) hintFinger();
@@ -55855,6 +55926,7 @@ function fingerTuneUp(e, now) {
   try { threeCanvas.releasePointerCapture(p.id); } catch (_) {}
   if (e.type === 'pointercancel') { finishTouchViz(false); return; }   // OS に取られた指は採らない
   const a = currentFingerAsk();
+  if (a.kind === 'LOOK') { finishTouchViz(true); T.askedAt = now; return; }   // 指の動きではなく、向いた角度で決める（updateFingerLook）。学習の見本にも入れない
   const s = { kind: a.kind, dir: a.dir, pts: p.pts, end: now - p.t0 };
   if (!T.mix) {
     const ok = isPlausibleFinger(s);
@@ -55895,6 +55967,7 @@ function nextFinger() {
   if (T.count < (T.mix ? FINGER_MIX.length : FINGER_STEPS[T.step].n)) { askFinger(); return; }
   T.count = 0;
   if (T.mix) { showFingerResult(); return; }
+  if (FINGER_STEPS[T.step].kind === 'LOOK') { openInvertAsk(); return; }
   if (T.step < FINGER_STEPS.length - 1) { T.step++; askFinger(); return; }
   T.params = learnFingerParams(T.samples);
   T.mix = true;
@@ -55902,6 +55975,53 @@ function nextFinger() {
   renderFingerBar();
   waitFingerTune(2200, askFinger);
 }
+
+// ---------------------------------------------------------------- 上を向く・下を向くと、上下の反転
+// 照準の上下（mech.pitch）は、下を向くと増える
+function startFingerLook(dir) {
+  if (dir === 'U' && mech.pitch < -FINGER_LOOK_RAD * 1.6) { mech.pitch = DEFAULT_FREE_PITCH; mech.aim.pendingPitch = 0; }   // すでに真上近くを向いていると、それ以上向けない
+  fingerTune.look = { from: mech.pitch, sign: dir === 'U' ? -1 : 1, wrong: false };
+}
+function updateFingerLook() {
+  const T = fingerTune, L = T.look, turned = (mech.pitch - L.from) * L.sign;
+  if (turned < -FINGER_LOOK_WRONG_RAD) L.wrong = true;
+  if (turned < FINGER_LOOK_RAD || T.ptr) return;      // 指を離したときに決める
+  T.look = null;
+  if (L.wrong) T.lookWrong++;
+  T.miss = 0; T.count++;
+  MechAudio.playUiClick();
+  renderFingerBar();
+  waitFingerTune(FINGER_NEXT_MS, nextFinger);
+}
+function openInvertAsk() {
+  const T = fingerTune;
+  T.askedAt = 0;
+  commsHud.classList.add('hidden');
+  fingerEl('invertAskNow').textContent = tx(controlSettings.invertY ? 'sync.invert_now_on' : 'sync.invert_now_off');
+  fingerEl('invertAskWrong').classList.toggle('hidden', !T.lookWrong);
+  fingerEl('invertAskOverlay').classList.add('open');
+}
+function answerInvertAsk(flip) {
+  const T = fingerTune;
+  fingerEl('invertAskOverlay').classList.remove('open');
+  T.count = 0; T.lookWrong = 0;
+  if (flip) { controlSettings.invertY = !controlSettings.invertY; saveControlSettings(); renderControlSettings(); }   // もう一度、上と下を向かせて確かめる
+  else T.step++;
+  askFinger();
+}
+fingerEl('invertAskOkBtn').addEventListener('click', () => { MechAudio.playUiClick(); answerInvertAsk(false); });
+fingerEl('invertAskFlipBtn').addEventListener('click', () => { MechAudio.playUiClick(); answerInvertAsk(true); });
+
+// ---------------------------------------------------------------- テストモードを選んだときの確認
+function openSyncAsk() {
+  const st = (o) => tx(fingerProfile[o] ? 'finger.tuned' : 'finger.standard');
+  fingerEl('syncAskState').textContent = tx('finger.state', { p: st('portrait'), l: st('landscape') });
+  fingerEl('syncAskOverlay').classList.add('open');
+}
+const closeSyncAsk = () => fingerEl('syncAskOverlay').classList.remove('open');
+fingerEl('syncAskYesBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); if (startFingerTune(true)) closeSyncAsk(); });
+fingerEl('syncAskNoBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); closeSyncAsk(); openTestBattleOptions(); });
+fingerEl('syncAskCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeSyncAsk(); });
 
 // ---------------------------------------------------------------- 結果
 function fingerScore(P) { return fingerTune.samples.filter((s) => gestureMatches(s, P)).length; }

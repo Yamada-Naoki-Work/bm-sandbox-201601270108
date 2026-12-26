@@ -556,7 +556,9 @@ function readPeerLoadout(v) {
 startTestModeBtn.addEventListener('click', () => {
   MechAudio.unlock();
   MechAudio.playUiClick();
-  openTestBattleOptions();
+  // 先にシンクロ（指の癖の調整）をするかを聞く（16e-finger-tune.js）。テストは window.BM_SKIP_SYNC_ASK = true で飛ばす
+  if (window.BM_SKIP_SYNC_ASK) openTestBattleOptions();
+  else openSyncAsk();
 });
 document.querySelectorAll('#testBattleOverlay [data-attack]').forEach((b) => b.addEventListener('click', () => {
   MechAudio.playUiClick();

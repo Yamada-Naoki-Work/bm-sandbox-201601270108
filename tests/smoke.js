@@ -59,6 +59,7 @@ async function openPage(browser, opts = {}) {
   if (!opts.intro) await page.addInitScript(() => { window.BM_SKIP_INTRO = true; });
   if (!opts.hudBase) await page.addInitScript(() => { window.BM_PLAIN_HUD = true; });
   if (!opts.hudBoot) await page.addInitScript(() => { window.BM_SKIP_HUD_BOOT = true; });
+  if (!opts.syncAsk) await page.addInitScript(() => { window.BM_SKIP_SYNC_ASK = true; });
   if (!opts.replayCut) await page.addInitScript(() => { window.BM_SKIP_REPLAY_CUT = true; });
   await page.addInitScript((rndSeed) => {
     let seed = rndSeed;
@@ -4124,10 +4125,10 @@ async function openPage(browser, opts = {}) {
       const BASE = { R: 0, L: 180, U: -90, D: 90 };
       const answer = (st) => {
         const a = currentFingerAsk();
-        if (a.kind === 'TAP') draw(80, 0, 0); else if (a.kind === 'SWIPE') draw(st.swipe[0], st.swipe[1], 10);
+        if (a.kind === 'TAP') draw(80, 0, 0); else if (a.kind === 'SWIPE') draw(st.swipe[0], st.swipe[1], 10); else if (a.kind === 'LOOK') { draw(600, 170, a.dir === 'U' ? -90 : 90); __step(20, 16.667); }
         else draw(st.f[0], st.f[1], BASE[a.dir] + st.f[2]);
       };
-      const runTune = (st, hook) => { let g = 0; while (!$('fingerResultOverlay').classList.contains('open') && g++ < 4000) { if (fingerTune.next || fingerTune.ptr) __step(3, 16.667); else { if (hook) hook(); answer(st); } } };
+      const runTune = (st, hook) => { let g = 0; while (!$('fingerResultOverlay').classList.contains('open') && g++ < 4000) { if ($('invertAskOverlay').classList.contains('open')) $('invertAskOkBtn').click(); else if (fingerTune.next || fingerTune.ptr) __step(3, 16.667); else { if (hook) hook(); answer(st); } } };
       enemyAttackEnabled = true;
       $('menuControlsBtn').click(); out.state0 = $('fingerStateText').textContent; $('fingerTuneBtn').click();
       out.start = [fingerTune.active, enemies.length, $('controlsOverlay').classList.contains('open'), commsName.textContent, commsText.textContent, getComputedStyle($('fingerTuneBar')).display];
@@ -4162,6 +4163,46 @@ async function openPage(browser, opts = {}) {
     check('指の癖: 遅くて傾いたフリックを学習し、標準より正しく読める', r.res.n === 25 && r.res.std < 20 && r.res.you === 25 && r.res.mix === '9/9' && r.res.P.holdMs === 460 && !r.res.rows.includes('長押し') && r.res.P.flickMaxMs > 270 && Math.abs(r.res.P.dirR - 12) < 3 && r.res.card <= r.res.h && r.exp > 26, r.res);
     check('指の癖: 合わせると保存され、射撃の練習へ続く。やめると元の設定でメニューに戻る。試合で効き、標準に戻せる', r.next && r.end.join() === 'false,MENU,true,false,false,true,' && r.after && r.after[1] === 0 && r.after[0] > 60 && r.state0 === r.state2 && r.state1 !== r.state0 && r.back === null, r);
     check('指の癖: 標準で合う人は標準のまま・途中でやめられる・壊れた値は使わない・ページ例外なし', r.plain.every(Boolean) && r.quit.join() === 'false,MENU,' && r.bad[0] === null && r.bad[1] === 360 && r.bad[2] === null && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 163. シンクロの確認（テストモードを選んだとき）と、上を向く・下を向く → 上下の反転の確認（16e-finger-tune.js） ---
+  if (want('163')) {
+    const { page, errors, ctx } = await openPage(browser, { syncAsk: true });
+    const r = await page.evaluate(() => {
+      const out = {}, $ = (id) => document.getElementById(id), cv = threeCanvas, open = (id) => $(id).classList.contains('open');
+      renderer.render = () => {}; drawOverlay2D = () => {};
+      const fire = (type, x, y) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: 'touch', isPrimary: true, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }));
+      const drag = (dx, dy) => { fire('pointerdown', 200, 420); for (let i = 1; i <= 60; i++) { __step(1, 10); fire('pointermove', 200 + dx * i / 60, 420 + dy * i / 60); } fire('pointerup', 200 + dx, 420 + dy); __step(20); };
+      const settle = () => { for (let i = 0; i < 400 && fingerTune.next; i++) __step(1); };
+      // 確認: やめる＝メニューのまま／しないで進む＝テストモードの設定
+      $('startTestModeBtn').click(); out.ask = [open('syncAskOverlay'), isLoadoutOpen(), $('syncAskState').textContent].join();
+      $('syncAskCancelBtn').click(); out.cancel = [open('syncAskOverlay'), isLoadoutOpen(), gameModeState.screen].join();
+      $('startTestModeBtn').click(); $('syncAskNoBtn').click(); out.no = [open('syncAskOverlay'), isLoadoutOpen(), loadoutMode].join(); $('testBattleCancelBtn').click();
+      // シンクロする: 見回す3回のあと、上 → 下
+      $('startTestModeBtn').click(); $('syncAskYesBtn').click(); out.yes = [open('syncAskOverlay'), fingerTune.active, fingerTune.forTest].join(); settle();
+      for (let i = 0; i < 3; i++) { drag(130, 10); settle(); }
+      out.up = [currentFingerAsk().kind, currentFingerAsk().dir, commsText.textContent].join();
+      const n = fingerTune.samples.length; drag(0, -20); out.small = fingerTune.count;      // 少しだけでは進まない
+      drag(0, -170); settle(); out.down = [currentFingerAsk().dir, commsText.textContent, mech.pitch < 0].join(); drag(0, 170); settle();
+      out.dlg = [open('invertAskOverlay'), $('invertAskNow').textContent, $('invertAskWrong').classList.contains('hidden'), fingerTune.samples.length === n].join();
+      // 反転 → もう一度。こんどは指を上へ動かすと下を向く。先に逆へ動いたことを伝える
+      $('invertAskFlipBtn').click(); out.flip = [open('invertAskOverlay'), controlSettings.invertY, JSON.parse(localStorage.getItem('bm.controls.v1')).invertY, currentFingerAsk().dir, fingerTune.count].join();
+      drag(0, -170); out.wrong = [fingerTune.look && fingerTune.look.wrong, fingerTune.count].join(); drag(0, 200); drag(0, 200); settle(); drag(0, -200); settle();
+      out.dlg2 = [open('invertAskOverlay'), $('invertAskNow').textContent, $('invertAskWrong').classList.contains('hidden')].join();
+      $('invertAskFlipBtn').click(); drag(0, -200); settle(); drag(0, 200); settle(); out.dlg3 = [open('invertAskOverlay'), controlSettings.invertY, $('invertAskWrong').classList.contains('hidden')].join();
+      $('invertAskOkBtn').click(); out.ok = [currentFingerAsk().kind, fingerTune.step, open('invertAskOverlay')].join();
+      // 途中でやめても、結果を決めても、テストモードの設定へ進む
+      $('fingerTuneQuitBtn').click(); out.quit = [fingerTune.active, gameModeState.screen, isLoadoutOpen(), loadoutMode, document.body.classList.contains('finger-tune')].join(); $('testBattleCancelBtn').click();
+      startFingerTune(true); settle(); fingerTune.samples = [{ kind: 'TAP', pts: [[0, 0, 0]], end: 80 }]; showFingerResult(); $('fingerKeepBtn').click();
+      out.keep = [fingerTune.active, fireLesson.active, isLoadoutOpen()].join(); $('testBattleStartBtn').click(); __step(5); out.go = [gameModeState.screen, gameModeState.mode].join();
+      openMainMenu(); controlSettings.invertY = false; startFingerTune(); settle(); $('fingerTuneQuitBtn').click(); out.plain = [isLoadoutOpen(), gameModeState.screen].join();
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('シンクロの確認: テストモードを選ぶと出る。やめる・しないで進む', !r.err && r.ask === 'true,false,縦画面: 標準　横画面: 標準' && r.cancel === 'false,false,MENU' && r.no === 'false,true,TEST' && r.yes === 'false,true,true', r);
+    check('シンクロ: 見回したあと、上を向く・下を向く。向いた角度で進み、学習の見本には入らない', !r.err && r.up === 'LOOK,U,上を、向いてください。' && r.small === 0 && r.down === 'D,下を、向いてください。,true' && r.dlg === 'true,いま: 指を上へ滑らせると、上を向く,true,true', r);
+    check('シンクロ: 反転するともう一度試せて、設定に保存される。先に逆へ動いたら伝える。よければ次へ', !r.err && r.flip === 'false,true,true,U,0' && r.wrong === 'true,0' && r.dlg2 === 'true,いま（反転）: 指を上へ滑らせると、下を向く,false' && r.dlg3 === 'true,false,true' && r.ok === 'TAP,2,false', r);
+    check('シンクロ: 終わるとテストモードの設定へ（操作設定から始めたときはメニューへ）。ページ例外なし', !r.err && r.quit === 'false,MENU,true,TEST,false' && r.keep === 'false,false,true' && r.go === 'PLAYING,TEST' && r.plain === 'false,MENU' && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

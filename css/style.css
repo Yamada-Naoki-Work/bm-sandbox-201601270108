@@ -700,6 +700,9 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .finger-table td:last-child { text-align: right; }
 .finger-table .chg { color: rgb(var(--c-sky-300)); font-weight: 800; }
 .finger-result-btns { display: flex; gap: 8px; }
+.sync-desc { font-size: 13px; line-height: 1.6; white-space: pre-line; color: rgb(var(--c-slate-200)); }
+.sync-wrong { color: rgb(var(--c-amber-200)); }
+.sync-desc.hidden { display: none; }
 .finger-result-btns .controls-toggle { flex: 1; min-width: 0; min-height: 44px; font-size: 12px; }
 @media (orientation: landscape) and (max-height: 500px) {
   #fingerResultOverlay .pilot-setup-card { width: min(620px, 94vw); padding: 10px 16px; gap: 8px; }

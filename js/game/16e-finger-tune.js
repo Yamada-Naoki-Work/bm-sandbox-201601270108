@@ -1,17 +1,20 @@
 // ============================================================================
 // 16e-finger-tune.js
-// 指の癖の調整（試作。メインメニュー・⚙ 設定の「操作設定」→「指の癖に合わせる」。ストーリーのプロローグに入れる予定）
+// シンクロ＝指の癖の調整（試作。メインメニュー・⚙ 設定の「操作設定」→「シンクロ」と、テストモードを選んだときの確認から。ストーリーのプロローグに入れる予定）
 //  - 相棒（シオン）は操作の名前を言わず、してほしい行動だけを頼む。頼んだ行動は1つなので、入れた動きが「何のつもり」かが分かる
 //  - 観測のあいだは、動きが標準の判定と違っても、機体は頼まれた行動をする（明らかに違う動きだけ採らず、2回続いたら言い方を変える）
 //  - 観測が終わったら値を学習し（19b-finger-profile.js の learnFingerParams）、いろいろ混ぜた「確認」はその値で判定する。最後に標準との比較を見せ、合わせるかを選ぶ
+//  - 「上を向いて」「下を向いて」（LOOK）だけは、本番と同じ向きに視点が動く。両方できたら、上下の向きがこれでよいかを聞き、反転したらもう一度やらせる
 //  - 敵のいないテストモードで動く。結果を決めると射撃の練習（16f-fire-lesson.js）へ続く。途中でやめるとメインメニューへ戻る
-// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, enterTuneStage, leaveTuneStage, startFingerTune, endFingerTune, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
+//    （テストモードの確認から始めたときは、どちらもテストモードの設定へ進む）
+// 主な定義: FINGER_STEPS, FINGER_MIX, fingerTune, enterTuneStage, leaveTuneStage, startFingerTune, endFingerTune, openSyncAsk, updateFingerLook, fingerTuneDown, fingerTuneMove, fingerTuneUp, updateFingerTune
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
 
 const FINGER_STEPS = [
   { kind: 'SWIPE', say: 'look', hint: 'look', n: 3 },
+  { kind: 'LOOK', dirs: ['U', 'D'], hint: 'pitch', n: 2 },
   { kind: 'TAP', say: 'near', hint: 'near', n: 5 },
   { kind: 'FLICK', dirs: ['R', 'L', 'R', 'L'], hint: 'flick', n: 4 },
   { kind: 'FLICK', dirs: ['U', 'D', 'U', 'D'], hint: 'flick', n: 4 }
@@ -19,6 +22,8 @@ const FINGER_STEPS = [
 const FINGER_MIX = [['FLICK', 'R'], ['TAP'], ['SWIPE'], ['FLICK', 'L'], ['TAP'], ['FLICK', 'U'], ['SWIPE'], ['FLICK', 'D'], ['TAP']];
 const FINGER_SAY = { SWIPE: 'look', TAP: 'near', R: 'right', L: 'left', U: 'up', D: 'down' };
 const FINGER_VEC = { R: [1, 0], L: [-1, 0], U: [0, -1], D: [0, 1] };
+const FINGER_LOOK_RAD = 15 * Math.PI / 180;        // これだけ上（下）を向いたら、できたとみなす
+const FINGER_LOOK_WRONG_RAD = 5 * Math.PI / 180;   // 先に逆へこれだけ動いたら、逆に感じているとみなす
 const FINGER_HELLO_SEC = 2.6;       // 始まりの挨拶。このあいだの入力は採らない
 const FINGER_NEXT_MS = 650;         // 1回採ってから次を頼むまで
 const FINGER_IDLE_HINT_MS = 7000;   // 何もしないでいると、動かし方を言う
@@ -48,19 +53,21 @@ function leaveTuneStage(S) {
   if (currentAreaKey !== S.area) switchBattleArea(S.area);
   openMainMenu();
 }
-function startFingerTune() {
+function startFingerTune(forTest = false) {
   if (fingerTune.active || fireLesson.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
   const T = fingerTune;
   T.saved = enterTuneStage();
   T.active = true;
+  T.forTest = forTest;
   T.landscape = layoutState.isLandscape;
   resetFingerTune();
   return true;
 }
 function resetFingerTune() {
   const T = fingerTune;
-  Object.assign(T, { step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, ptr: null });
+  Object.assign(T, { step: 0, count: 0, miss: 0, mix: false, samples: [], mixLog: [], params: null, ptr: null, look: null, lookWrong: 0 });
   fingerEl('fingerResultOverlay').classList.remove('open');
+  fingerEl('invertAskOverlay').classList.remove('open');
   showComms('call.tune_hello', 999, undefined, 'callname.idol');
   waitFingerTune(FINGER_HELLO_SEC * 1000, askFinger);
   renderFingerBar();
@@ -69,9 +76,11 @@ function resetFingerTune() {
 function endFingerTune(toLesson = false) {
   const T = fingerTune;
   if (!T.active) return;
-  T.active = false; T.ptr = null; T.next = null;
+  T.active = false; T.ptr = null; T.next = null; T.look = null;
   fingerEl('fingerResultOverlay').classList.remove('open');
-  if (toLesson) startFireLesson(T.saved);
+  fingerEl('invertAskOverlay').classList.remove('open');
+  if (T.forTest) { leaveTuneStage(T.saved); openTestBattleOptions(); }
+  else if (toLesson) startFireLesson(T.saved);
   else leaveTuneStage(T.saved);
 }
 function waitFingerTune(ms, fn) { fingerTune.waitUntil = performance.now() + ms; fingerTune.next = fn; }
@@ -86,13 +95,14 @@ function currentFingerAsk() {
 function askFinger() {
   const a = currentFingerAsk();
   fingerTune.askedAt = performance.now();
-  showComms(`call.tune_${FINGER_SAY[a.dir || a.kind]}`, 999, undefined, 'callname.idol');
+  if (a.kind === 'LOOK') startFingerLook(a.dir);
+  showComms(`call.tune_${a.kind === 'LOOK' ? `look_${FINGER_SAY[a.dir]}` : FINGER_SAY[a.dir || a.kind]}`, 999, undefined, 'callname.idol');
   renderFingerBar();
 }
 function hintFinger() {
   const a = currentFingerAsk();
   fingerTune.askedAt = performance.now(); fingerTune.miss = 0;
-  showComms(`call.tune_hint_${a.kind === 'FLICK' ? 'flick' : FINGER_SAY[a.kind]}`, 999, undefined, 'callname.idol');
+  showComms(`call.tune_hint_${a.kind === 'FLICK' ? 'flick' : a.kind === 'LOOK' ? 'pitch' : FINGER_SAY[a.kind]}`, 999, undefined, 'callname.idol');
 }
 function renderFingerBar() {
   const T = fingerTune, all = T.mix ? FINGER_MIX.length : FINGER_STEPS[T.step].n;
@@ -119,7 +129,7 @@ function fingerTuneMove(e, now) {
   updateActiveTouchViz(e.clientX, e.clientY, now);
   const mode = gestureMove(p.g, e.clientX - p.x0, e.clientY - p.y0, now - p.t0);
   // 視点: 観測では「周りを見て」のあいだ、確認では判定がスワイプになったら動かす
-  if (T.mix ? mode === 'SWIPE' : currentFingerAsk().kind === 'SWIPE') {
+  if (T.mix ? mode === 'SWIPE' : ['SWIPE', 'LOOK'].includes(currentFingerAsk().kind)) {
     enqueueSwipeDelta(p.swiping || !T.mix ? dx : e.clientX - p.x0, p.swiping || !T.mix ? dy : e.clientY - p.y0);
     p.swiping = true;
   }
@@ -132,6 +142,7 @@ function updateFingerTune(now) {
     resetFingerTune();
     return;
   }
+  if (T.look) updateFingerLook();
   if (T.next && now >= T.waitUntil) { const f = T.next; T.next = null; f(); }
   if (!p) {
     if (!T.next && T.askedAt && now - T.askedAt > FINGER_IDLE_HINT_MS) hintFinger();
@@ -146,6 +157,7 @@ function fingerTuneUp(e, now) {
   try { threeCanvas.releasePointerCapture(p.id); } catch (_) {}
   if (e.type === 'pointercancel') { finishTouchViz(false); return; }   // OS に取られた指は採らない
   const a = currentFingerAsk();
+  if (a.kind === 'LOOK') { finishTouchViz(true); T.askedAt = now; return; }   // 指の動きではなく、向いた角度で決める（updateFingerLook）。学習の見本にも入れない
   const s = { kind: a.kind, dir: a.dir, pts: p.pts, end: now - p.t0 };
   if (!T.mix) {
     const ok = isPlausibleFinger(s);
@@ -186,6 +198,7 @@ function nextFinger() {
   if (T.count < (T.mix ? FINGER_MIX.length : FINGER_STEPS[T.step].n)) { askFinger(); return; }
   T.count = 0;
   if (T.mix) { showFingerResult(); return; }
+  if (FINGER_STEPS[T.step].kind === 'LOOK') { openInvertAsk(); return; }
   if (T.step < FINGER_STEPS.length - 1) { T.step++; askFinger(); return; }
   T.params = learnFingerParams(T.samples);
   T.mix = true;
@@ -193,6 +206,53 @@ function nextFinger() {
   renderFingerBar();
   waitFingerTune(2200, askFinger);
 }
+
+// ---------------------------------------------------------------- 上を向く・下を向くと、上下の反転
+// 照準の上下（mech.pitch）は、下を向くと増える
+function startFingerLook(dir) {
+  if (dir === 'U' && mech.pitch < -FINGER_LOOK_RAD * 1.6) { mech.pitch = DEFAULT_FREE_PITCH; mech.aim.pendingPitch = 0; }   // すでに真上近くを向いていると、それ以上向けない
+  fingerTune.look = { from: mech.pitch, sign: dir === 'U' ? -1 : 1, wrong: false };
+}
+function updateFingerLook() {
+  const T = fingerTune, L = T.look, turned = (mech.pitch - L.from) * L.sign;
+  if (turned < -FINGER_LOOK_WRONG_RAD) L.wrong = true;
+  if (turned < FINGER_LOOK_RAD || T.ptr) return;      // 指を離したときに決める
+  T.look = null;
+  if (L.wrong) T.lookWrong++;
+  T.miss = 0; T.count++;
+  MechAudio.playUiClick();
+  renderFingerBar();
+  waitFingerTune(FINGER_NEXT_MS, nextFinger);
+}
+function openInvertAsk() {
+  const T = fingerTune;
+  T.askedAt = 0;
+  commsHud.classList.add('hidden');
+  fingerEl('invertAskNow').textContent = tx(controlSettings.invertY ? 'sync.invert_now_on' : 'sync.invert_now_off');
+  fingerEl('invertAskWrong').classList.toggle('hidden', !T.lookWrong);
+  fingerEl('invertAskOverlay').classList.add('open');
+}
+function answerInvertAsk(flip) {
+  const T = fingerTune;
+  fingerEl('invertAskOverlay').classList.remove('open');
+  T.count = 0; T.lookWrong = 0;
+  if (flip) { controlSettings.invertY = !controlSettings.invertY; saveControlSettings(); renderControlSettings(); }   // もう一度、上と下を向かせて確かめる
+  else T.step++;
+  askFinger();
+}
+fingerEl('invertAskOkBtn').addEventListener('click', () => { MechAudio.playUiClick(); answerInvertAsk(false); });
+fingerEl('invertAskFlipBtn').addEventListener('click', () => { MechAudio.playUiClick(); answerInvertAsk(true); });
+
+// ---------------------------------------------------------------- テストモードを選んだときの確認
+function openSyncAsk() {
+  const st = (o) => tx(fingerProfile[o] ? 'finger.tuned' : 'finger.standard');
+  fingerEl('syncAskState').textContent = tx('finger.state', { p: st('portrait'), l: st('landscape') });
+  fingerEl('syncAskOverlay').classList.add('open');
+}
+const closeSyncAsk = () => fingerEl('syncAskOverlay').classList.remove('open');
+fingerEl('syncAskYesBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); if (startFingerTune(true)) closeSyncAsk(); });
+fingerEl('syncAskNoBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); closeSyncAsk(); openTestBattleOptions(); });
+fingerEl('syncAskCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); closeSyncAsk(); });
 
 // ---------------------------------------------------------------- 結果
 function fingerScore(P) { return fingerTune.samples.filter((s) => gestureMatches(s, P)).length; }
