@@ -1,3 +1,6 @@
+Ver.1.02.00530.20261227_00-01-01
+- Fixed: on iPhone, main menu buttons could need two taps while the background match was playing. The background is now cleaned up after the tap is accepted, not at the moment the finger touches the screen.
+
 Ver.1.02.00529.20261226_23-50-58
 - Replay and LIVE: the remaining time and scores are now always shown at the same place in every camera view, even if the timer was moved, dimmed or put behind other parts in the HUD editor.
 - Replay and LIVE: name plates in the Dramatic view also show that player's points.

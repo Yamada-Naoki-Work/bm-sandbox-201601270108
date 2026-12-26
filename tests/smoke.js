@@ -7568,7 +7568,7 @@ const L = r.lock;
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
     const r = await page.evaluate(async () => {
       const out = {}; renderer.render = () => {};
-      const T = titleReplay, until = (ph, n = 900) => { let i = 0; for (; i < n && T.phase !== ph; i++) __step(1); return i < n; }, touch = () => window.dispatchEvent(new PointerEvent('pointerdown'));
+      const T = titleReplay, until = (ph, n = 900) => { let i = 0; for (; i < n && T.phase !== ph; i++) __step(1); return i < n; }, touch = () => { for (const t of ['pointerdown', 'pointerup', 'click']) window.dispatchEvent(new PointerEvent(t)); };
       const state = () => JSON.stringify([equippedArms, playerCarry, getReplaySettings(), currentAreaKey, cityWeather, gameModeState.screen, testRivalOnly, rivalSummoned, lowPowerView, renderScale.current, MechAudio.isEnabled(), lastHandedSide, replay.on]);
       const img = () => { const c = getComputedStyle(titleDefaultImg); return [document.body.classList.contains('title-bg'), c.display !== 'none' && c.visibility === 'visible' && +c.opacity > 0.99, titleDefaultImg.naturalWidth]; };
       __step(200); out.none = T.phase; out.def = [img()];                                   // 試合の記録が無い
@@ -7576,6 +7576,9 @@ const L = r.lock;
       const s0 = state(), stats = JSON.stringify({ ...localStorage }), end = replay.last.end;
       out.play = until('PLAY'); out.at = [simTick, T.target, replay.rec.marks.map((q) => q[0] - 360), end]; __step(130);
       out.live = [replay.on, getReplayView(), isTitleMenuShown() || !mainMenuOverlay.classList.contains('hidden'), lowPowerView, MechAudio.isEnabled(), document.body.classList.contains('title-live'), document.body.classList.contains('replay'), getComputedStyle(commsHud).visibility, getComputedStyle(mainMenuOverlay).getPropertyValue('--title-dim').trim()];
+      // 触れた瞬間は、画面の部品の表示を何も変えない（変えると iPhone で1回目のタップが効かない）。映像は止まり、押さずに離したら少しあとで片づく
+      { const look = () => JSON.stringify([document.body.className, ...[...document.querySelectorAll('#viewport > *')].map((e) => { const c = getComputedStyle(e); return [e.id, e.hidden, c.display, c.visibility, c.opacity]; })]);
+        const b = look(), t0 = simTick; window.dispatchEvent(new PointerEvent('pointerdown')); const c1 = look() === b; __step(90); window.dispatchEvent(new PointerEvent('pointerup')); const c2 = look() === b; __step(6); out.hold = [c1, c2, look() === b, T.on, simTick === t0]; __step(60); out.hold.push(T.on, T.phase); until('PLAY'); __step(130); }
       out.def.push(img()); touch(); out.still = [T.phase, titleStillCanvas.hidden, state() === s0, JSON.stringify({ ...localStorage }) === stats]; __step(200); out.wait = T.phase;      // 触ったら静止画。しばらくはそのまま
       out.again = until('PLAY', 700); out.next = until('SEEK', 1500) || T.phase; until('PLAY'); __step(20);
       startMode('TEST', { seed: 3 }); __step(3); out.battle = [T.phase, T.on, replay.on, titleStillCanvas.hidden, document.body.classList.contains('title-bg'), mainMenuOverlay.classList.contains('hidden'), MechAudio.isEnabled(), Boolean(replay.cur)]; out.def.push(img());
@@ -7588,6 +7591,7 @@ const L = r.lock;
     }).catch((e) => ({ err2: String(e.stack || e) }));
     check('メニューの背景: 記録が無ければ出さない。あれば撃破の6秒前まで早送りして、ドラマチックな視点で暗く流す（音・HUD なし）', !r.err2 && r.none === 'OFF' && r.play && r.at[2].some((q) => Math.abs(r.at[0] - q) <= 4) && JSON.stringify(r.live) === JSON.stringify([true, 'DRAMA', true, true, false, true, false, 'hidden', '0.5']), r);
     check('メニューの背景: 記録が無いあいだは、市街地の俯瞰の画像。試合が流れ始めたら消え、バトル中は出ない', !r.err2 && JSON.stringify(r.def) === JSON.stringify([[true, true, 1400], [true, false, 1400], [false, false, 1400]]), r.def || r);
+    check('メニューの背景: 指が触れた瞬間は、部品の表示を変えずに映像だけ止める（iPhone で1回目のタップが効かなくなるため）。押さずに離せば少しあとで片づく', !r.err2 && JSON.stringify(r.hold) === JSON.stringify([true, true, true, true, true, false, 'STILL']), r.hold || r);
     check('メニューの背景: 触ると静止画になり、武装・設定・保存した記録は元のまま。しばらくするとまた動き、最後まで来たら別の場面へ', !r.err2 && JSON.stringify(r.still) === JSON.stringify(['STILL', false, true, true]) && r.wait === 'STILL' && r.again && r.next === true, r);
     check('メニューの背景: 試合・ビューワー・リプレイを始めると片づく。別の画面が上に開いているあいだは始めない', !r.err2 && JSON.stringify(r.battle) === JSON.stringify(['OFF', false, false, true, false, true, true, true]) && r.viewer[0] === 'OFF' && r.viewer[1] && r.over === false && r.replay[0] && !r.replay[1] && !r.err, r);
     check('タイトルの背景: 直前の試合が無くても、端末に残した試合を流す。タイトルのタップでは止まらず、メニューへ続く', !r.err2 && r.title === 'true,true,true,true,false', r);

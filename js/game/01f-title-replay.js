@@ -16,12 +16,12 @@
 'use strict';
 
 const TITLE_REPLAY = {
-  WAIT_OPEN: 0.8, WAIT_TOUCH: 8,      // メニューが開いてから・触ってから、始めるまでの秒
+  WAIT_OPEN: 0.8, WAIT_TOUCH: 8, HOLD: 0.6,      // メニューが開いてから・触ってから、始めるまでの秒
   BUDGET_MS: 20,                      // 早送りに使う時間（1フレームあたり。30fps なので 33ms のうち）
   LEAD: 6, MAX_SEEK: 60 * 90,         // 撃破の何秒前から映すか／早送りする上限（刻み。先の場面ほど待ち時間が延びるため）
   FADE: 1.4, DIM: 0.5, END_HOLD: 0.6, MAX_IDLE: 300      // 溶かす秒、暗さ、最後の場面で止める秒、触らずに流し続ける上限（秒）
 };
-const titleReplay = { on: false, phase: 'OFF', wait: 0, target: 0, k: 0, end: 0, idle: 0, scene: -1, sound: true, building: false, still: false, check: 0, menu: null, saved: null, savedKey: '' };
+const titleReplay = { on: false, phase: 'OFF', wait: 0, target: 0, k: 0, end: 0, idle: 0, scene: -1, sound: true, building: false, still: false, check: 0, menu: null, saved: null, savedKey: '', hold: false, down: false, holdSec: 0 };      // hold: 触れてから押したと決まるまで、映像を止めて待っている
 mainMenuOverlay.style.setProperty('--title-dim', TITLE_REPLAY.DIM);
 const titleStillCanvas = document.getElementById('titleStillCanvas'), titleDefaultImg = document.getElementById('titleDefaultImg');
 
@@ -105,6 +105,7 @@ function drawTitleScene() {
 function stopTitleReplay() {
   const T = titleReplay;
   T.wait = TITLE_REPLAY.WAIT_TOUCH;
+  T.hold = false;
   if (!T.on) return;
   try { freezeTitleScene(); if (replay.on) exitReplay(); } finally {
     T.on = false; T.phase = T.still ? 'STILL' : 'OFF';
@@ -144,6 +145,7 @@ function updateTitleReplay(frameDt) {
     return;
   }
   if (!replay.on) { stopTitleReplay(); return; }
+  if (T.hold) { if (!T.down && (T.holdSec += frameDt) > C.HOLD) stopTitleReplay(); return; }      // スクロールなど、押さずに離したときは少しあとで片づける
   T.idle += frameDt; T.check += frameDt;
   if (T.check > 0.5) { T.check = 0; if (T.idle >= C.MAX_IDLE || !isTitleMenuOnTop()) { stopTitleReplay(); return; } }
   if (document.hidden) return;
@@ -164,5 +166,17 @@ function updateTitleReplay(frameDt) {
     if (T.end >= C.END_HOLD) { freezeTitleScene(); beginTitleScene(replay.rec); }
   }
 }
-// 触れたら、ボタンの処理より先に片づける（起動画面のタップは、画面を送るだけなので止めない）
-for (const t of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEventListener(t, () => { titleReplay.idle = 0; if (!isIntroOn()) stopTitleReplay(); }, { capture: true, passive: true });
+// 触れたとき: 指が触れた瞬間には、映像を止めるだけで画面の部品は変えない。片づけるのは click のとき（ボタンの処理より先）。
+//   iPhone の Safari は、触れた瞬間（touchstart）に部品の表示が変わると、1回目のタップを「触れただけ」とみなして click を出さない（2回押さないと反応しない）。
+//   同じ理由で、ここでは setTimeout も使わない（押したことにならなかったときの片づけは、updateTitleReplay の時計で）。起動画面のタップは、画面を送るだけなので止めない
+function holdTitleReplay() {
+  const T = titleReplay;
+  T.idle = 0;
+  if (isIntroOn()) return;
+  if (!T.on) { T.wait = TITLE_REPLAY.WAIT_TOUCH; return; }
+  T.hold = T.down = true; T.holdSec = 0;
+  replay.paused = true;
+}
+for (const t of ['pointerdown', 'touchstart']) window.addEventListener(t, holdTitleReplay, { capture: true, passive: true });
+for (const t of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) window.addEventListener(t, () => { titleReplay.down = false; titleReplay.holdSec = 0; }, { capture: true, passive: true });
+for (const t of ['click', 'wheel', 'keydown']) window.addEventListener(t, () => { titleReplay.idle = 0; if (!isIntroOn()) stopTitleReplay(); }, { capture: true, passive: true });
