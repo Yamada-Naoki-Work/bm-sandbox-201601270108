@@ -4,7 +4,8 @@
 //  - 黒い画面: 何も出さず真っ黒（#000000）。タップは受け付けない
 //  - 注意: 0.3秒で表示 → 表示しきってからタップか 3秒で 0.3秒かけて消え、スタジオ名へ
 //  - スタジオ名: 真っ黒の中央に「STUDIO APOPTOSIS」。黒から 0.6秒で浮かび、2秒出して、0.6秒で黒へ消えてタイトルへ。表示しきってからはタップで飛ばせる（2026-12-26 ユーザーの指示）
-//  - タイトル: 黒一色（#000000）の上にロゴの画像（assets/ui/title-logo.webp）。フェードで表示、「TAP TO START」がゆっくり点滅、下端にコピーライト（intro.copyright）とバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
+//  - タイトル: 背景はメインメニューと同じ（試合のリプレイか、市街地の画像。js/game/01f-title-replay.js）。その上に薄い黒と極細の格子（style.css の .title-screen::before）、ロゴの画像（assets/ui/title-logo.webp）。
+//    body.title-front のあいだは、背景とタイトルのほかを隠す（メニューの板は、タイトルが消えるのと一緒に浮かぶ）。フェードで表示、「TAP TO START」がゆっくり点滅、下端にコピーライト（intro.copyright）とバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
 //  - メインメニューとゲーム本体の読み込みは裏で進む（NOW LOADING はメニューに出たまま）
 //  - テストは window.BM_SKIP_INTRO = true で飛ばす（tests/smoke.js の openPage）
 // 主な定義: introState, startIntro, skipIntro
@@ -47,7 +48,7 @@ function introToStudio(ev) {
   introHide(introEl('bootNotice'), INTRO_NOTICE_FADE, () => {
     introState.stage = 'studio';
     introState.readyAt = Date.now() + INTRO_STUDIO_FADE * 1000;
-    introEl('introBackdrop').classList.add('boot-black');   // スタジオ名とタイトルの背景は黒一色（#000000）
+    introEl('introBackdrop').classList.add('boot-black');   // スタジオ名の背景は黒一色（#000000）
     introShow(introEl('studioScreen'));
     introState.timer = setTimeout(introToTitle, (INTRO_STUDIO_FADE + INTRO_STUDIO_HOLD) * 1000);
   });
@@ -63,6 +64,8 @@ function introToTitle(ev) {
     introEl('titleVersion').textContent = footer ? footer.textContent : '';
     introState.stage = 'title';
     introState.readyAt = Date.now() + INTRO_TITLE_FADE * 1000;
+    document.body.classList.add('title-front');
+    introEl('introBackdrop').classList.add('fading');   // 黒が引いて、背景が見えてくる
     introShow(introEl('titleScreen'));
   });
 }
@@ -70,9 +73,8 @@ function introToTitle(ev) {
 function introToMenu() {
   if (introState.stage !== 'title' || !introTapReady()) return;
   introState.stage = 'title-out';
-  const back = introEl('introBackdrop');
-  back.classList.add('fading');
-  introHide(introEl('titleScreen'), INTRO_TITLE_FADE, () => { back.classList.add('gone'); introState.stage = 'done'; });
+  document.body.classList.remove('title-front');
+  introHide(introEl('titleScreen'), INTRO_TITLE_FADE, () => { introEl('introBackdrop').classList.add('gone'); introState.stage = 'done'; });
 }
 
 function introShowNotice() {
@@ -103,6 +105,7 @@ function skipIntro() {
     const el = introEl(id);
     if (el) { el.classList.remove('shown'); el.classList.add('gone'); }
   }
+  document.body.classList.remove('title-front');
   introState.stage = 'done';
 }
 

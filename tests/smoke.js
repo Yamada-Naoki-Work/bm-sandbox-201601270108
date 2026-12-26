@@ -2864,6 +2864,8 @@ async function openPage(browser, opts = {}) {
     const studio = await page.evaluate(() => { const g = document.querySelector('.studio-screen .studio-name'), r = g.getBoundingClientRect(); return { stage: introState.stage, op: +getComputedStyle(document.getElementById('studioScreen')).opacity, text: g.textContent, color: getComputedStyle(g).color, bg: getComputedStyle(document.getElementById('introBackdrop')).backgroundColor, mid: Math.abs(r.top + r.height / 2 - innerHeight / 2) < 2 && Math.abs(r.left + r.width / 2 - innerWidth / 2) < 6 && r.left > 0, title: getComputedStyle(document.getElementById('titleScreen')).visibility }; });
     await waitUntil(7.8);
     const c = await st();                       // 7.8秒: タイトル
+    const behind = await page.evaluate(() => { const V = (q) => { const g = getComputedStyle(document.querySelector(q)); return g.display !== 'none' && g.visibility === 'visible' && +g.opacity > 0.9; }, B = getComputedStyle(document.getElementById('titleScreen'), '::before').backgroundImage; return { black: +getComputedStyle(document.getElementById('introBackdrop')).opacity, img: V('#titleDefaultImg') || V('#threeCanvas'), card: V('.main-menu-card'), pilot: V('#pilotSetupOverlay'), grid: (B.match(/repeating-linear-gradient/g) || []).length }; });
+    check('起動画面: タイトルの背景はメニューと同じ絵（黒は引く）で、極細の格子が掛かる。メニューの板やほかの画面は見えない', behind.black < 0.05 && behind.img && !behind.card && !behind.pilot && behind.grid === 2, behind);
     const credit = await page.evaluate(() => { const g = document.querySelector('.title-studio'), r = g.getBoundingClientRect(), v = document.getElementById('titleVersion').getBoundingClientRect(); return { text: g.textContent, color: getComputedStyle(g).color, low: r.top > innerHeight * 0.85 && r.bottom <= v.top, fit: g.scrollWidth <= innerWidth && (() => { const q = document.createRange(); q.selectNodeContents(g); const b = q.getBoundingClientRect(); return b.left > 12 && b.right < innerWidth - 12; })() }; });
     await page.mouse.click(195, 400);
     await page.waitForTimeout(150);
@@ -2898,7 +2900,7 @@ async function openPage(browser, opts = {}) {
     const f = await st();
     check('起動画面: 最初は #050505 の地に注意（見出し「CAUTION」と本文。アイドルのセリフウィンドウと同じ見た目）、メニューは隠れて触れない', a.stage === 'notice' && a.notice && !a.title && !a.menuOnTop && a.noticeText.includes('CAUTION') && a.noticeText.includes('ILCA社員以外への配布は控えてください') && a.noticeColor === 'rgb(253, 224, 71)' && a.bg === 'rgb(5, 5, 5)', a);
     check('起動画面: 注意は3秒出してから消えてタイトルへ（TAP TO START が点滅、下端にインゲームと同じバージョン表記）', b.stage === 'notice' && c.stage === 'title' && c.title && !c.notice && c.tap === 'TAP TO START' && c.ver === c.footer && c.ver.startsWith('Ver.'), { b, c });
-    check('起動画面: タイトルは黒一色（#000000）の上にロゴの画像が画面の幅に収まって出る', c.logo.loaded && c.logo.inside && c.bg === 'rgb(0, 0, 0)', c);
+    check('起動画面: タイトルにロゴの画像が画面の幅に収まって出る', c.logo.loaded && c.logo.inside, c);
     check('起動画面: タイトルをタップするとフェードで消えてメインメニュー（消えきるまでメニューには触れない）', d.stage === 'title-out' && !d.menuOnTop && e.stage === 'done' && !e.backdrop && e.menuOnTop, { d, e });
     check('起動画面: 注意はタップでも飛ばせる。出かけの画面を連打しても飛ばない（表示しきってから受け付ける）', f.stage === 'title' && f.title && fRapid === 'title', { f, fRapid });
     check('起動画面: ページ例外なし', errors.length === 0, errors);
@@ -7419,6 +7421,8 @@ const L = r.lock;
       out.def.push(img()); touch(); out.still = [T.phase, titleStillCanvas.hidden, state() === s0, JSON.stringify({ ...localStorage }) === stats]; __step(200); out.wait = T.phase;      // 触ったら静止画。しばらくはそのまま
       out.again = until('PLAY', 700); out.next = until('SEEK', 1500) || T.phase; until('PLAY'); __step(20);
       startMode('TEST', { seed: 3 }); __step(3); out.battle = [T.phase, T.on, replay.on, titleStillCanvas.hidden, document.body.classList.contains('title-bg'), mainMenuOverlay.classList.contains('hidden'), MechAudio.isEnabled(), Boolean(replay.cur)]; out.def.push(img());
+      // 起動した直後と同じ（直前の試合が無い）: 端末に残した試合を使う。タイトル画面のあいだはタップしても止まらない
+      { openMainMenu(); const L = replay.last; __step(3); touch(); replay.last = null; T.savedKey = ''; introState.stage = 'title'; const ok = until('PLAY', 1500); touch(); const on = T.on; introState.stage = 'done'; __step(5); const go = T.on; touch(); out.title = [ok, Boolean(T.saved), on, go, T.on].join(); replay.last = L; clearTitleReplay(); startMode('TEST', { seed: 3 }); }
       __step(200); openMainMenu(); until('PLAY'); touch(); openModelViewer(); __step(2); out.viewer = [T.phase, titleStillCanvas.hidden]; closeModelViewer(); __step(2);
       document.getElementById('controlsOverlay').classList.add('open'); __step(200); out.over = T.on; document.getElementById('controlsOverlay').classList.remove('open');      // メニューの上に別の画面
       until('PLAY'); out.replay = [startReplay(), T.on, replay.on, replay.view]; __step(3); exitReplay(); out.err = document.getElementById('runtimeErrorOverlay').classList.contains('open');
@@ -7428,6 +7432,7 @@ const L = r.lock;
     check('メニューの背景: 記録が無いあいだは、市街地の俯瞰の画像。試合が流れ始めたら消え、バトル中は出ない', !r.err2 && JSON.stringify(r.def) === JSON.stringify([[true, true, 1400], [true, false, 1400], [false, false, 1400]]), r.def || r);
     check('メニューの背景: 触ると静止画になり、武装・設定・保存した記録は元のまま。しばらくするとまた動き、最後まで来たら別の場面へ', !r.err2 && JSON.stringify(r.still) === JSON.stringify(['STILL', false, true, true]) && r.wait === 'STILL' && r.again && r.next === true, r);
     check('メニューの背景: 試合・ビューワー・リプレイを始めると片づく。別の画面が上に開いているあいだは始めない', !r.err2 && JSON.stringify(r.battle) === JSON.stringify(['OFF', false, false, true, false, true, true, true]) && r.viewer[0] === 'OFF' && r.viewer[1] && r.over === false && r.replay[0] && !r.replay[1] && !r.err, r);
+    check('タイトルの背景: 直前の試合が無くても、端末に残した試合を流す。タイトルのタップでは止まらず、メニューへ続く', !r.err2 && r.title === 'true,true,true,true,false', r);
     check('メニューの背景: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
   }

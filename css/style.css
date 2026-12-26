@@ -284,7 +284,7 @@ html, body {
 .title-still { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 59; object-fit: cover; pointer-events: none; }
 .title-still[hidden], body:not(.title-bg) #titleDefaultImg { display: none; }
 body.title-bg .main-menu-overlay { background: rgba(var(--c-panel-bg-deep), var(--title-dim, 0.5)); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.main-menu-card { transition: background-color 1s, box-shadow 1s; }
+.main-menu-card { transition: background-color 1s, box-shadow 1s, opacity 0.6s; }
 body.title-bg .main-menu-card { background-color: rgba(var(--c-panel-bg-deep), 0.35); box-shadow: none; }
 body.title-live #viewport > *:not(#threeCanvas):not(#mainMenuOverlay):not(#titleStillCanvas):not(#titleDefaultImg) { visibility: hidden !important; }
 /* iPhone のホーム画面アプリは、ステータスバーの下からページが始まる（status-bar-style: black）ので、上端のぼかしは掛からず下げる必要もない。
@@ -2373,7 +2373,7 @@ body.mech-down .reticle-box { visibility: hidden; }
   position: fixed; inset: 0; z-index: 8999; background: rgb(var(--c-intro-black));
   transition: opacity 0.6s ease, background-color 0.3s ease;
 }
-/* 起動直後の 0.5秒とタイトルは真っ黒（#000000）。注意のあいだだけ intro-black */
+/* 起動直後の 0.5秒とスタジオ名は真っ黒（#000000）。注意のあいだだけ intro-black。タイトルでは引いて、背景を見せる */
 .intro-backdrop.boot-black { background: rgb(var(--c-black)); }
 .intro-backdrop.fading { opacity: 0; }
 .intro-backdrop.gone { display: none; }
@@ -2395,6 +2395,19 @@ body.mech-down .reticle-box { visibility: hidden; }
 .boot-notice-body { max-height: none; }
 .boot-notice.shown .boot-notice-inner { animation: commsGlowIn 0.2s ease-out; }
 .boot-notice.shown .boot-notice-title::after { animation: commsRuleGrow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+/* タイトルの背景: メニューと同じ絵の上に、薄い黒と、極細の格子（線は画面の1ドット）を掛ける。タイトルが消えるときに一緒に消える */
+.title-screen { --hair: 1px; --grid: 4px; }
+@media (min-resolution: 2dppx) { .title-screen { --hair: 0.5px; } }
+@media (min-resolution: 3dppx) { .title-screen { --hair: 0.3334px; } }
+.title-screen::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, rgba(var(--c-sky-200), 0.13) 0 var(--hair), transparent var(--hair) var(--grid)),
+    repeating-linear-gradient(to bottom, rgba(var(--c-sky-200), 0.13) 0 var(--hair), transparent var(--hair) var(--grid)),
+    rgba(var(--c-black), 0.2);
+}
+body.title-front #viewport > *:not(#threeCanvas):not(#mainMenuOverlay):not(#titleStillCanvas):not(#titleDefaultImg) { visibility: hidden !important; }
+body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
 .title-logo {
   /* 企画書のタイトルロゴ（assets/ui/title-logo.webp、1400×303、背景は透明） */
   display: block; width: min(65.8vw, 504px); height: auto; pointer-events: none;

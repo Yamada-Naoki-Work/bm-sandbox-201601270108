@@ -303,7 +303,7 @@ html, body {
 .title-still { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 59; object-fit: cover; pointer-events: none; }
 .title-still[hidden], body:not(.title-bg) #titleDefaultImg { display: none; }
 body.title-bg .main-menu-overlay { background: rgba(var(--c-panel-bg-deep), var(--title-dim, 0.5)); backdrop-filter: none; -webkit-backdrop-filter: none; }
-.main-menu-card { transition: background-color 1s, box-shadow 1s; }
+.main-menu-card { transition: background-color 1s, box-shadow 1s, opacity 0.6s; }
 body.title-bg .main-menu-card { background-color: rgba(var(--c-panel-bg-deep), 0.35); box-shadow: none; }
 body.title-live #viewport > *:not(#threeCanvas):not(#mainMenuOverlay):not(#titleStillCanvas):not(#titleDefaultImg) { visibility: hidden !important; }
 /* iPhone のホーム画面アプリは、ステータスバーの下からページが始まる（status-bar-style: black）ので、上端のぼかしは掛からず下げる必要もない。
@@ -2392,7 +2392,7 @@ body.mech-down .reticle-box { visibility: hidden; }
   position: fixed; inset: 0; z-index: 8999; background: rgb(var(--c-intro-black));
   transition: opacity 0.6s ease, background-color 0.3s ease;
 }
-/* 起動直後の 0.5秒とタイトルは真っ黒（#000000）。注意のあいだだけ intro-black */
+/* 起動直後の 0.5秒とスタジオ名は真っ黒（#000000）。注意のあいだだけ intro-black。タイトルでは引いて、背景を見せる */
 .intro-backdrop.boot-black { background: rgb(var(--c-black)); }
 .intro-backdrop.fading { opacity: 0; }
 .intro-backdrop.gone { display: none; }
@@ -2414,6 +2414,19 @@ body.mech-down .reticle-box { visibility: hidden; }
 .boot-notice-body { max-height: none; }
 .boot-notice.shown .boot-notice-inner { animation: commsGlowIn 0.2s ease-out; }
 .boot-notice.shown .boot-notice-title::after { animation: commsRuleGrow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+/* タイトルの背景: メニューと同じ絵の上に、薄い黒と、極細の格子（線は画面の1ドット）を掛ける。タイトルが消えるときに一緒に消える */
+.title-screen { --hair: 1px; --grid: 4px; }
+@media (min-resolution: 2dppx) { .title-screen { --hair: 0.5px; } }
+@media (min-resolution: 3dppx) { .title-screen { --hair: 0.3334px; } }
+.title-screen::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    repeating-linear-gradient(to right, rgba(var(--c-sky-200), 0.13) 0 var(--hair), transparent var(--hair) var(--grid)),
+    repeating-linear-gradient(to bottom, rgba(var(--c-sky-200), 0.13) 0 var(--hair), transparent var(--hair) var(--grid)),
+    rgba(var(--c-black), 0.2);
+}
+body.title-front #viewport > *:not(#threeCanvas):not(#mainMenuOverlay):not(#titleStillCanvas):not(#titleDefaultImg) { visibility: hidden !important; }
+body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
 .title-logo {
   /* 企画書のタイトルロゴ（assets/ui/title-logo.webp、1400×303、背景は透明） */
   display: block; width: min(65.8vw, 504px); height: auto; pointer-events: none;
@@ -3871,7 +3884,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00515.20261226_17-57-28</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00516.20261226_17-58-35</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -22598,7 +22611,8 @@ function netScanFromPhoto(file) {
 //  - 黒い画面: 何も出さず真っ黒（#000000）。タップは受け付けない
 //  - 注意: 0.3秒で表示 → 表示しきってからタップか 3秒で 0.3秒かけて消え、スタジオ名へ
 //  - スタジオ名: 真っ黒の中央に「STUDIO APOPTOSIS」。黒から 0.6秒で浮かび、2秒出して、0.6秒で黒へ消えてタイトルへ。表示しきってからはタップで飛ばせる（2026-12-26 ユーザーの指示）
-//  - タイトル: 黒一色（#000000）の上にロゴの画像（assets/ui/title-logo.webp）。フェードで表示、「TAP TO START」がゆっくり点滅、下端にコピーライト（intro.copyright）とバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
+//  - タイトル: 背景はメインメニューと同じ（試合のリプレイか、市街地の画像。js/game/01f-title-replay.js）。その上に薄い黒と極細の格子（style.css の .title-screen::before）、ロゴの画像（assets/ui/title-logo.webp）。
+//    body.title-front のあいだは、背景とタイトルのほかを隠す（メニューの板は、タイトルが消えるのと一緒に浮かぶ）。フェードで表示、「TAP TO START」がゆっくり点滅、下端にコピーライト（intro.copyright）とバージョン表記（インゲームと同じ位置）。タップで消えてメインメニュー
 //  - メインメニューとゲーム本体の読み込みは裏で進む（NOW LOADING はメニューに出たまま）
 //  - テストは window.BM_SKIP_INTRO = true で飛ばす（tests/smoke.js の openPage）
 // 主な定義: introState, startIntro, skipIntro
@@ -22641,7 +22655,7 @@ function introToStudio(ev) {
   introHide(introEl('bootNotice'), INTRO_NOTICE_FADE, () => {
     introState.stage = 'studio';
     introState.readyAt = Date.now() + INTRO_STUDIO_FADE * 1000;
-    introEl('introBackdrop').classList.add('boot-black');   // スタジオ名とタイトルの背景は黒一色（#000000）
+    introEl('introBackdrop').classList.add('boot-black');   // スタジオ名の背景は黒一色（#000000）
     introShow(introEl('studioScreen'));
     introState.timer = setTimeout(introToTitle, (INTRO_STUDIO_FADE + INTRO_STUDIO_HOLD) * 1000);
   });
@@ -22657,6 +22671,8 @@ function introToTitle(ev) {
     introEl('titleVersion').textContent = footer ? footer.textContent : '';
     introState.stage = 'title';
     introState.readyAt = Date.now() + INTRO_TITLE_FADE * 1000;
+    document.body.classList.add('title-front');
+    introEl('introBackdrop').classList.add('fading');   // 黒が引いて、背景が見えてくる
     introShow(introEl('titleScreen'));
   });
 }
@@ -22664,9 +22680,8 @@ function introToTitle(ev) {
 function introToMenu() {
   if (introState.stage !== 'title' || !introTapReady()) return;
   introState.stage = 'title-out';
-  const back = introEl('introBackdrop');
-  back.classList.add('fading');
-  introHide(introEl('titleScreen'), INTRO_TITLE_FADE, () => { back.classList.add('gone'); introState.stage = 'done'; });
+  document.body.classList.remove('title-front');
+  introHide(introEl('titleScreen'), INTRO_TITLE_FADE, () => { introEl('introBackdrop').classList.add('gone'); introState.stage = 'done'; });
 }
 
 function introShowNotice() {
@@ -22697,6 +22712,7 @@ function skipIntro() {
     const el = introEl(id);
     if (el) { el.classList.remove('shown'); el.classList.add('gone'); }
   }
+  document.body.classList.remove('title-front');
   introState.stage = 'done';
 }
 
@@ -26779,13 +26795,15 @@ function drawReplayEmblem(ctx, w, h, t) {
 
 // ============================================================================
 // 01f-title-replay.js
-// メインメニューの背景: 直前の試合の途中を、リプレイの視点「ドラマチック」で、とても暗く流す（2026-12-26 ユーザーの指示）
+// タイトル画面とメインメニューの背景: 直前の試合の途中を、リプレイの視点「ドラマチック」で、とても暗く流す（2026-12-26 ユーザーの指示）
 //  - リプレイ（01b）は頭から計算し直す仕組みなので、見せたい場面まで裏で早送りしてから（SEEK）、ゆっくり映す（PLAY）
 //  - 場面は撃破の少し前から。試合の最後まで来たら、別の場面へ移る（前の場面の静止画を重ねておき、早送りが終わったら溶かす）
 //  - 画面に触れたら、その場面を静止画にして（STILL）、リプレイはすぐ片づける。メニューの操作（マップ・武装など）は、いつもの状態で行われる。
 //    しばらく触らなければ、また動き出す。長く放っておいたときは静止画のまま（電池のため）
 //  - 音・振動・HUD は出さない。描くのは 30fps・解像度 LOW（lowPowerView。01-scene-setup.js）
-//  - 記録が無い（起動した直後・対人VS のあと）、マップや天候を変えた、メニューの上に別の画面が開いているときは出さない。
+//  - 起動した直後など、直前の試合が無ければ、端末に残した試合（01g）から、いまのエリアと天候に合う新しいものを使う（getTitleRecord）
+//  - タイトル画面（22-intro.js）: 注意とスタジオ名が出ているあいだに裏で早送りしておく。タイトルのタップでは止めず、そのままメニューの背景に続ける
+//  - 使える記録が無い、マップや天候を変えた、メニューの上に別の画面が開いているときは出さない。
 //    そのあいだと、最初の早送りのあいだは、市街地の俯瞰の画像（#titleDefaultImg、assets/ui/title-bg.webp）を同じ暗さで出しておく（index.html では最初から出ている）
 //  - メニューの板の透け方と暗さは style.css の body.title-bg。暗さは TITLE_REPLAY.DIM（背景にかぶせる黒の濃さ）
 // 主な定義: TITLE_REPLAY, titleReplay, updateTitleReplay, stopTitleReplay, isTitleReplayBlank
@@ -26798,19 +26816,38 @@ const TITLE_REPLAY = {
   LEAD: 6, MAX_SEEK: 60 * 90,         // 撃破の何秒前から映すか／早送りする上限（刻み。先の場面ほど待ち時間が延びるため）
   FADE: 1.4, DIM: 0.5, END_HOLD: 0.6, MAX_IDLE: 300      // 溶かす秒、暗さ、最後の場面で止める秒、触らずに流し続ける上限（秒）
 };
-const titleReplay = { on: false, phase: 'OFF', wait: 0, target: 0, k: 0, end: 0, idle: 0, scene: -1, sound: true, building: false, still: false, check: 0, menu: null };
+const titleReplay = { on: false, phase: 'OFF', wait: 0, target: 0, k: 0, end: 0, idle: 0, scene: -1, sound: true, building: false, still: false, check: 0, menu: null, saved: null, savedKey: '' };
 mainMenuOverlay.style.setProperty('--title-dim', TITLE_REPLAY.DIM);
 const titleStillCanvas = document.getElementById('titleStillCanvas'), titleDefaultImg = document.getElementById('titleDefaultImg');
 
 const isTitleMenuShown = () => gameModeState.screen === 'MENU' && !modelViewer.open && !hudEditor.open && !mainMenuOverlay.classList.contains('hidden');
-// メニューの上に、別の画面が開いていないか
+const isIntroOn = () => introState.stage !== 'done';      // 起動画面（注意〜タイトル）が、メニューの上に出ているあいだ
+// 背景に使う記録。直前の試合、無ければ端末に残した試合のうち、いまのエリアと天候で再生できる新しいもの（エリアか天候が変わるまで、読むのは1回だけ）
+function getTitleRecord() {
+  const T = titleReplay, key = `${currentAreaKey}|${cityWeather}`;
+  if (replay.last) return replay.last;
+  if (T.savedKey !== key) {
+    T.savedKey = key; T.saved = null;
+    readReplayList();
+    const sig = getReplayParamSig();
+    for (const e of replayLibrary.list) {
+      if (e.sig !== sig || e.area !== currentAreaKey) continue;
+      const R = loadArchivedReplay(e.id);
+      if (R && R.config.weather === cityWeather) { T.saved = R; break; }
+    }
+  }
+  return T.saved;
+}
+// メニューの上に、別の画面が開いていないか（起動画面は、背景を見せる側なので数えない）
 function isTitleMenuOnTop() {
+  if (isIntroOn()) return true;
   const { w, h } = getViewportSize();
   return [[0.5, 0.5], [0.5, 0.04], [0.02, 0.5]].every(([x, y]) => { const el = document.elementFromPoint(w * x, h * y); return el && mainMenuOverlay.contains(el); });
 }
 function canStartTitleReplay() {
-  const R = replay.last;
-  return isTitleMenuShown() && canStartReplay() && !replayCut.on && !benchmark.on && !communityMap.open && !document.hidden && titleReplay.idle < TITLE_REPLAY.MAX_IDLE &&
+  if (!isTitleMenuShown()) return false;
+  const R = getTitleRecord();
+  return canStartReplay(R) && !replayCut.on && !benchmark.on && !communityMap.open && !document.hidden && titleReplay.idle < TITLE_REPLAY.MAX_IDLE &&
     R.config.area === currentAreaKey && R.config.weather === cityWeather && R.sig === getReplayParamSig() && isTitleMenuOnTop();
 }
 // 映し始める刻み。撃破の少し前（メサイアの撃破を優先し、同じ場面を続けない）。ほかに撃破が無ければ、試合の途中のどこか
@@ -26841,7 +26878,7 @@ function startTitleReplay() {
   MechAudio.setEnabled(false);
   document.body.classList.add('title-live');
   replay.saved = { screen: 'MENU', mode: gameModeState.mode, area: currentAreaKey, weather: cityWeather, enemies: [testRivalOnly, rivalSummoned], settings: getReplaySettings(), hand: lastHandedSide, vs: null };
-  try { setTitleLowPower(true); beginTitleScene(replay.last); } catch (e) { stopTitleReplay(); throw e; }
+  try { setTitleLowPower(true); beginTitleScene(getTitleRecord()); } catch (e) { stopTitleReplay(); throw e; }
 }
 // いま映っている場面を、静止画として上に重ねる
 function freezeTitleScene() {
@@ -26921,8 +26958,8 @@ function updateTitleReplay(frameDt) {
     if (T.end >= C.END_HOLD) { freezeTitleScene(); beginTitleScene(replay.rec); }
   }
 }
-// 触れたら、ボタンの処理より先に片づける
-for (const t of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEventListener(t, () => { titleReplay.idle = 0; stopTitleReplay(); }, { capture: true, passive: true });
+// 触れたら、ボタンの処理より先に片づける（起動画面のタップは、画面を送るだけなので止めない）
+for (const t of ['pointerdown', 'touchstart', 'wheel', 'keydown']) window.addEventListener(t, () => { titleReplay.idle = 0; if (!isIntroOn()) stopTitleReplay(); }, { capture: true, passive: true });
 
 // ============================================================================
 // 01g-replay-library.js

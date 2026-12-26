@@ -1,3 +1,7 @@
+Ver.1.02.00516.20261226_17-58-35
+- Title screen: a past battle now plays in the background, as on the main menu, dimmed and under a hairline grid. It carries on into the menu when you tap.
+- Right after launch, the background uses the newest saved battle that matches the current area and weather. With none, it shows the city picture.
+
 Ver.1.02.00515.20261226_17-57-28
 - Melee attacks now step in close enough for the blade to visibly connect, from any distance.
 - After a hit, your mech slides forward a little with its momentum. It no longer runs past an enemy dashing towards you.
