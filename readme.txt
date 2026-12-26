@@ -1,3 +1,8 @@
+Ver.1.02.00494.20261226_15-59-15
+- Death motions now use IK against the visible ground. A fallen body lies along the slope, the torso settles onto the ground, and each arm and leg follows the terrain on its own.
+- Feet keep contact while a destroyed mech slides over uneven ground.
+- Visual only. Time from destruction to explosion is unchanged (2 seconds).
+
 Ver.1.02.00493.20261226_15-50-00
 - Replay:
   - New view "Dramatic": automatic cuts that follow each Messiah in turn. High shots show the mech and its lock-on target together (with markers and names), mixed with tilted low-angle close-ups. Kills are anticipated: shooter first, then the victim until the explosion.

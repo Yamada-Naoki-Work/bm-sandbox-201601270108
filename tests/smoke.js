@@ -6099,6 +6099,38 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 156. 撃破の動きの IK（05f の conformWreckBody）: 倒れた体が地面の傾きに寝て、胴・腕・脚が地面に着く ---
+  if (want('156')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'VOXEL_CITY' });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; const H = getVisibleGroundHeightAt, rnd = (i) => { const s = Math.sin(i * 12.9898) * 43758.5453; return s - Math.floor(s); }, spots = [], out = {};
+      for (let i = 0; i < 90000 && spots.length < 6; i++) { const x = (rnd(i) - 0.5) * 300, z = (rnd(i + 9e5) - 0.5) * 300, s = Math.hypot(H(x + 1.5, z) - H(x - 1.5, z), H(x, z + 1.5) - H(x, z - 1.5)) / 3;
+        if (s > 0.2 && s < 0.4 && obstacles.every((o) => Math.abs(x - o.x) > o.halfW + 7 || Math.abs(z - o.z) > o.halfD + 7) && spots.every((q) => Math.hypot(q[0] - x, q[1] - z) > 20)) spots.push([x, z]); }
+      startMode('DUEL', { seed: 44 }); __step(3); autoFire = false; enemyAttackEnabled = false; const e = enemies.find((u) => u.mech), m = mech; e.netControlled = true;
+      const mid = (a) => { a.sort((x, y) => x - y); return +(a[a.length >> 1] === undefined ? 9 : a[a.length >> 1]).toFixed(3); };
+      for (const [k, f, rel] of [['back', 8, 0], ['front', 8, Math.PI], ['roll', 30, 0]]) {
+        const q = { trunk: [], leg: [], arm: [], sink: 0, tilt: 0, nan: 0, n: 0 }; let n0 = 0;
+        for (const [x, z] of spots.slice(k === 'front' ? 2 : 0, k === 'front' ? 6 : 4)) {
+          for (let i = 0; i < 900 && (m.isDestroyed || !e.alive); i++) __step(1);
+          for (const u of [m, e.mech]) { u.blow = u.melee = u.vault = null; u.blowEndTick = undefined; u.dropLocked = u.catapultSkid = false; u.isGrounded = true; u.state = 'IDLE'; }
+          for (let j = 0; j < 2; j++) { m.pos.set(x, getFootprintGroundHeightAt(x, z, 1.15) + 0.02, z); m.yaw = 1; m.vel.set(0, 0, 0); e.mech.pos.set(x + 60, 60, z); resetLockState(null); __step(20); }
+          m.shield = 0; damagePlayer(1e5, m.pos.clone(), f, new THREE.Vector3(Math.sin(1 + rel), 0, Math.cos(1 + rel)), null, 'bullet'); const B = playerRig.frame; let on = 0;
+          for (let i = 1; i < 119; i++) { __step(1); on = m.isGrounded ? on + 1 : 0; const tu = B.mo.tum; if (!Number.isFinite(B.node.pelvis.matrixWorld.elements[13])) q.nan++; if (on < 25 || i < 95 || !tu || m.blow.wall) continue;
+            const G = getWreckGroups(B); setWreckFloor(m); q.n++; q.trunk.push(getWreckGap(G.trunk)); for (const s of ['l', 'r']) { q.leg.push(getWreckGap(G['thigh_' + s])); q.arm.push(getWreckGap(G['upperarm_' + s])); }
+            q.sink = Math.min(q.sink, +getFrameFloorGap(B, m.pos.y).toFixed(2)); q.tilt = Math.max(q.tilt, +Math.hypot(tu.sx, tu.sz).toFixed(2)); }
+        }
+        out[k] = { ...q, trunk: mid(q.trunk), leg: mid(q.leg), arm: mid(q.arm) };
+      }
+      // 再出撃で立った姿勢に戻る
+      for (let i = 0; i < 900 && m.isDestroyed; i++) __step(1); __step(200); const mo = playerRig.frame.mo; out.back2 = !mo.tum && !mo.p.some(Number.isNaN);
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = !r.err;
+    check('撃破の IK: 起伏の上で倒れると、体が傾きに沿って寝て、胴・腕・脚が地面に着く（以前は胴が約0.5m、腕が約1m 浮いていた）', ok && [r.back, r.front].every((q) => q.n > 20 && q.trunk < 0.08 && q.leg < 0.1 && q.arm < 0.45 && q.tilt > 0.05), r);
+    check('撃破の IK: 転がる動きでも深く埋まらず、姿勢が壊れない。再出撃で元に戻る', ok && [r.back, r.front, r.roll].every((q) => q.sink > -0.15 && q.nan === 0) && r.back2 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

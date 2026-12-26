@@ -772,11 +772,11 @@ function solveFrameGround(mo, m, S, flat, dt) {
     G.k += (k - G.k) * e(Q.turn);
     G.tg = probe(a, G.k);
   }
-  const top = Math.max(mo.gnd.L.tg, mo.gnd.R.tg);
+  const top = Math.max(mo.gnd.L.tg, mo.gnd.R.tg), hot = m.blow && m.blow.dead ? 2.5 : 1;      // とどめで速く滑っているあいだは、起伏に遅れず足を着ける
   for (const a of ['L', 'R']) {
     const G = mo.gnd[a], t = top === -Infinity ? 0 : Math.max(G.tg, top - Q.diff);
-    mo.g[a] += (t - mo.g[a]) * e(t > mo.g[a] ? Q.rise : Q.fall);
-    G.gx += (G.tx - G.gx) * e(Q.turn); G.gz += (G.tz - G.gz) * e(Q.turn);
+    mo.g[a] += (t - mo.g[a]) * e((t > mo.g[a] ? Q.rise : Q.fall) * hot);
+    G.gx += (G.tx - G.gx) * e(Q.turn * hot); G.gz += (G.tz - G.gz) * e(Q.turn * hot);
   }
 }
 // mo.p の値から関節を決めて、機体の場所に置く
@@ -813,16 +813,95 @@ function noteWreckTouch(B, m) {
   m.wreckTouch = b ? [a, b] : [a];
 }
 // 倒れた体（mo.tum）のいちばん低い所を床に合わせる。姿勢を決めたときと、腕の向きを直したあとに呼ぶ（腕が床に触れていると高さが変わる）
-function fitFrameToFloor(rig, m) {
+function fitFrameToFloor(rig, m, now = false) {      // now: 地面の高さの変化をならさず、その場で合わせる
   const B = rig.frame, tu = B.mo.tum, y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), pos = _fm.v;
   if (!B.design) updateFrameLinks(B);      // ダンパーも今の姿勢に合わせてから測る（前の刻みの位置が混ざると、床まで下りきらない）
   const low = getFrameLowest(B);
   // 接地しているあいだは、見えている地面（坂・瓦礫・起伏。足の solveFrameGround と同じ）に触れるところまで動かす
   const off = m.isGrounded && m.viewerGroundY === undefined && voxelTerrain.enabled ? low - y - getFrameFloorGap(B, y) : 0;
-  tu.off = (tu.off || 0) + (off - (tu.off || 0)) * (1 - Math.exp(-30 * SIM_DT));
-  const gap = low - y - tu.off - 0.006, dy = gap < 0 ? -gap : -gap * tu.g;
+  if (!now) tu.off = (tu.off || 0) + (off - (tu.off || 0)) * (1 - Math.exp(-30 * SIM_DT));
+  const gap = low - y - (now ? off : tu.off) - 0.006, dy = gap < 0 ? -gap : -gap * tu.g;
   if (Math.abs(dy) < 1e-4) return;
   rig.root.localToWorld(pos.copy(B.root.position)).y += dy; B.root.position.copy(rig.root.worldToLocal(pos)); B.root.updateMatrixWorld(true);
+}
+// 撃破されて倒れた体の IK: 体を地面の傾きに寝かせ（tu.slope）、胴を地面に着け、腕と脚を1本ずつ地面に沿わせる。tu.lay: 力が抜けて床に寝ている度合い（0〜1。0 なら、めり込みを直すだけ）
+const WRECK_IK = { r: 1.7, slope: 0.6, turn: 12, drop: 14, gain: 0.6, step: 0.11, max: [-1.05, 0.95], rest: 0.02 };   // 傾きを測る半径（m）、傾きの上限（勾配）、傾きに合わせる速さ・胴を下ろす速さ（/秒）、手足を直す割合と1刻みの上限・範囲（ラジアン。下げる・上げる）、床からの余裕（m）
+const WRECK_LIMBS = [['upperarm_l', 'lowerarm_l'], ['lowerarm_l', null], ['upperarm_r', 'lowerarm_r'], ['lowerarm_r', null], ['thigh_l', 'foot_l'], ['calf_l', 'ball_l'], ['thigh_r', 'foot_r'], ['calf_r', 'ball_r']];   // 回す関節と、手足の向きを見る先
+const _wk = { obs: [], y: 0, flat: false, a: new THREE.Vector3(), b: new THREE.Vector3(), d: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion() };
+function setWreckFloor(m) {
+  _wk.y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0); _wk.flat = m.viewerGroundY !== undefined; _wk.obs.length = 0;
+  if (!_wk.flat) for (const o of obstacles) if (Math.abs(o.topY - _wk.y) < FRAME_GROUND.up && Math.abs(m.pos.x - o.x) < o.halfW + 4 && Math.abs(m.pos.z - o.z) < o.halfD + 4) _wk.obs.push(o);
+}
+function getWreckFloorAt(x, z) {
+  if (_wk.flat) return _wk.y;
+  let g = getVisibleGroundHeightAt(x, z);
+  for (const o of _wk.obs) if (o.topY > g && Math.abs(x - o.x) <= o.halfW && Math.abs(z - o.z) <= o.halfD) g = o.topY;
+  return g > _wk.y + FRAME_GROUND.up || g < _wk.y - FRAME_GROUND.down ? _wk.y : g;
+}
+// 体の下の地面の傾き → tu.slope（世界の向きの回転）
+function solveWreckSlope(m, tu, dt) {
+  const Q = WRECK_IK; let gx = 0, gz = 0;
+  if (m.isGrounded || tu.low) {
+    setWreckFloor(m);
+    if (!_wk.flat) for (let i = 0; i < 8; i++) { const c = Math.cos(i * Math.PI / 4), s = Math.sin(i * Math.PI / 4), h = getWreckFloorAt(m.pos.x + c * Q.r, m.pos.z + s * Q.r) + getWreckFloorAt(m.pos.x + c * Q.r * 0.5, m.pos.z + s * Q.r * 0.5) * 0.5; gx += h * c; gz += h * s; }
+    const k = 1 / (4 * Q.r * 1.25), l = Math.hypot(gx, gz) * k, f = l > Q.slope ? Q.slope / l * k : k; gx *= f; gz *= f;
+  }
+  const e = 1 - Math.exp(-Q.turn * dt);
+  tu.sx = (tu.sx || 0) + (gx - (tu.sx || 0)) * e; tu.sz = (tu.sz || 0) + (gz - (tu.sz || 0)) * e;
+  (tu.slope || (tu.slope = new THREE.Quaternion())).setFromUnitVectors(_wk.a.set(0, 1, 0), _wk.b.set(-tu.sx, 1, -tu.sz).normalize());
+}
+// 骨ごとの表面の点を、胴と手足の関節に分けておく
+function getWreckGroups(B) {
+  if (B.wreckGroups) return B.wreckGroups;
+  const G = { trunk: [] }, limb = (n) => /^(upperarm|lowerarm|thigh|calf)_[lr]$/.test(n);
+  for (const [n] of WRECK_LIMBS) G[n] = [];
+  for (const h of getFrameHull(B)) {
+    if (!h.node.name) continue;      // ダンパーなど、あとから両端に合わせて置く部品（この時点では前の姿勢の位置）
+    let any = false, inside = false;
+    for (let o = h.node; o; o = o.parent) { if (limb(o.name) && G[o.name]) { G[o.name].push(h); any = true; } if (o === B.node.pelvis) inside = true; }
+    if (!any && inside) G.trunk.push(h);
+  }
+  return (B.wreckGroups = G);
+}
+function getWreckGap(list) {
+  let gap = Infinity;
+  for (const h of list) {
+    const e = h.node.matrixWorld.elements; let lo = Infinity, c = null;
+    for (const p of h.pts) { const v = e[1] * p.x + e[5] * p.y + e[9] * p.z + e[13]; if (v < lo) { lo = v; c = p; } }
+    if (lo - _wk.y - FRAME_GROUND.up < gap) gap = Math.min(gap, lo - getWreckFloorAt(e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12], e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14]));
+  }
+  return gap;
+}
+function conformWreckBody(rig, m) {
+  const B = rig.frame, tu = B.mo.tum, Q = WRECK_IK, lay = (tu.lay || 0) * tu.g, G = getWreckGroups(B), dt = SIM_DT;
+  setWreckFloor(m);
+  // 胴を地面へ下ろす（手足がつかえて体ごと浮かないように）
+  const gap = getWreckGap(G.trunk);
+  if (Number.isFinite(gap)) {
+    tu.drop = (tu.drop || 0) + (Math.max(0, gap - Q.rest) * lay - (tu.drop || 0)) * (1 - Math.exp(-Q.drop * dt));
+    const dy = gap < Q.rest ? (Q.rest - gap) * lay : -Math.min(tu.drop, gap - Q.rest);      // 手足を直す前に、胴を最後の高さへ置いておく
+    if (Math.abs(dy) > 1e-4) { rig.root.localToWorld(_wk.a.copy(B.root.position)).y += dy; B.root.position.copy(rig.root.worldToLocal(_wk.a)); B.root.updateMatrixWorld(true); }
+  }
+  const A = tu.limb || (tu.limb = {});
+  for (const [n, tip] of WRECK_LIMBS) {
+    const J = B.node[n], list = G[n];
+    if (!J || !list.length) continue;
+    const at = J.getWorldPosition(_wk.a), gun = tip ? null : getFrameArmGun(B, n.slice(-1), m), end = tip ? B.node[tip].getWorldPosition(_wk.b) : J.localToWorld(_wk.b.copy(gun ? gun.muzzle : B.tip[n.slice(-1)]));
+    const ex = end.x, ez = end.z, dx = ex - at.x, dz = ez - at.z, l = Math.hypot(dx, dz);
+    if (l < 0.02) continue;
+    const axis = _wk.d.set(-dz / l, 0, dx / l), far = Math.min(1, l / 0.4);      // この軸で＋に回すと、手足の先が上がる
+    const turn = (a) => { if (Math.abs(a) < 1e-4) return; J.parent.getWorldQuaternion(_wk.q); _wk.r.setFromAxisAngle(axis, a).multiply(_wk.q).premultiply(_wk.q.invert()); J.quaternion.premultiply(_wk.r); J.updateMatrixWorld(true); };
+    const old = A[n] || 0;
+    turn(old * far);
+    let tipGap = Infinity;
+    if (!tip) { J.localToWorld(_wk.b.copy(gun ? gun.muzzle : B.tip[n.slice(-1)])); tipGap = _wk.b.y - getWreckFloorAt(_wk.b.x, _wk.b.z) - 0.06; }      // 銃の先
+    const g = Math.min(getWreckGap(list), tipGap) - Q.rest, down = old > 0 ? 1 : lay * (tu.limp === undefined ? 1 : tu.limp);
+    let a = THREE.MathUtils.clamp(-g / Math.max(0.5, l) * Q.gain * (g > 0 ? down : 1), -Q.step, Q.step);
+    if (old > 0 && g > 0 && lay < 0.05) a = Math.max(a, -old);
+    const next = THREE.MathUtils.clamp((old + a) * (old < 0 && down < 0.05 ? 0.85 : 1), Q.max[0], Q.max[1]);
+    A[n] = next; turn((next - old) * far);
+  }
+  fitFrameToFloor(rig, m, true);
 }
 function poseFrameBody(rig, m, air, dt) {
   const B = rig.frame, mo = B.mo, p = mo.p, P = _fm.P, S = getFrameSize(B) * FRAME_KK, O = B.pose;
@@ -896,6 +975,7 @@ function poseFrameBody(rig, m, air, dt) {
   const y = m.pos.y + (m.stepLift ? m.stepLift.offset : 0), tp = -p[FC.tp] * air / FDEG, tr = p[FC.tr] * air / FDEG;
   const q = _fm.q.setFromEuler(_fm.e.set(tp, mo.yaw + (mo.turn || 0), tr)), hipY = 0.75 * S;
   if (tu && tu.q) q.copy(tu.q); else if (tu) q.premultiply(_fm.q2.setFromAxisAngle(_fm.v2.set(tu.x, 0, tu.z), tu.a / FDEG).multiply(_fm.q3.setFromAxisAngle(_fm.v2.set(-tu.z, 0, tu.x), (tu.tilt || 0) / FDEG)));
+  if (tu && tu.slope) q.premultiply(tu.slope);      // 倒れた体を、地面の傾きに寝かせる
   const pos = _fm.v.set(0, -hipY, 0).applyQuaternion(q); pos.x += m.pos.x + mo.cv.x; pos.y += y + hipY; pos.z += m.pos.z + mo.cv.z;
   if (tu && tu.q) { pos.x += tu.ox; pos.z += tu.oz; }      // 壁へ寄せる
   rig.root.updateMatrixWorld(true);
@@ -1140,11 +1220,13 @@ function updateFrameSlide(rig, m, side) {
     const drag = Math.min(1, Math.hypot(m.vel.x, m.vel.z) / 8) * fSmooth((s - Q.fall) / 0.15);
     mo.tum.tilt = side * drag * (7 * Math.sin((s - Q.fall) * 11) + 4 * Math.sin((s - Q.fall) * 19));
     addFrameThroes(T, s - Q.fall - 0.1);
+    mo.tum.lay = fSmooth((s - Q.fall * 0.6) / 0.28);
+    solveWreckSlope(m, mo.tum, dt);
   }
   stepFrameSprings(mo, T, dt);
   poseFrameBody(rig, m, b.trip ? 1 : 0, dt);
   levelFrameGuns(rig, m, -90);
-  if (mo.tum) fitFrameToFloor(rig, m);
+  if (mo.tum) conformWreckBody(rig, m);
   finishFrameBody(rig, m, 0);
   syncFrameGuns(B, m, dt);
   updateFrameGlow(B, m, 0, t);
@@ -1187,12 +1269,13 @@ function updateFrameWall(rig, m, side) {
   const to = _fm.q2.setFromEuler(_fm.e.set(0, back ? d : d + Math.PI, 0)).premultiply(_fm.q3.setFromAxisAngle(_fm.v2.set(-w.nz, 0, w.nx), lean)).premultiply(_fm.q4.setFromAxisAngle(_fm.v2.set(w.nx, 0, w.nz), roll));
   u.q.copy(mo.wallFrom).slerp(to, fSmooth(s / (w.low ? Q.lowDrop * 0.8 : Q.face)));
   mo.yaw = back ? d : d + Math.PI;
+  u.lay = k;
   stepFrameSprings(mo, T, dt);
   poseFrameBody(rig, m, 1, dt);
   const gap = (w.dist - getFrameReachTo(B, m, -w.nx, -w.nz)) * (1 - Math.exp(-(s < 0.03 ? 60 : 24) * dt));      // 体を壁に触れさせる（次の刻みから）
   u.ox -= w.nx * gap; u.oz -= w.nz * gap;
   levelFrameGuns(rig, m, -90);
-  if (mo.tum) fitFrameToFloor(rig, m);
+  if (mo.tum) conformWreckBody(rig, m);
   finishFrameBody(rig, m, 0);
   syncFrameGuns(B, m, dt);
   updateFrameGlow(B, m, 0, b.age);
@@ -1205,6 +1288,7 @@ function updateFrameRoll(rig, m, side) {
   if (b !== mo.blowSeen || !mo.tum) beginFrameTum(mo, b);
   const u = mo.tum, w = Math.min(FRAME_ROLL.max, b.hits === 0 ? FRAME_ROLL.air : spd / FRAME_ROLL.radius * FDEG);
   u.on = true; u.a += w * dt; u.low = b.hits > 0;
+  u.lay = (u.lay || 0) + ((u.low ? 1 : 0) - (u.lay || 0)) * (1 - Math.exp(-9 * dt)); u.limp = 0.35; solveWreckSlope(m, u, dt);      // 転がっているあいだ、手足は押し上げられるほうを主に
   if (b.age > 0.3) u.tilt = (u.tilt || 0) + (FRAME_ROLL.tilt * side - (u.tilt || 0)) * (1 - Math.exp(-FRAME_ROLL.fall * dt));
   mo.time += dt; mo.w.aim = 0; mo.wreckFrom = null; mo.thrust = 0;
   if (mo.slash) { mo.slash = null; mo.turn = 0; }
@@ -1227,7 +1311,7 @@ function updateFrameRoll(rig, m, side) {
   stepFrameSprings(mo, T, dt);
   poseFrameBody(rig, m, 1, dt);
   levelFrameGuns(rig, m, -90);
-  if (mo.tum) fitFrameToFloor(rig, m);
+  if (mo.tum) conformWreckBody(rig, m);
   finishFrameBody(rig, m, 0);
   syncFrameGuns(B, m, dt);
   updateFrameGlow(B, m, 0, b.age);
