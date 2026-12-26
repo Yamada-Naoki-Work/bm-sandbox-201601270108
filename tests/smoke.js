@@ -4934,6 +4934,37 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 161. 近接攻撃の間合い: どの距離から踏み込んでも、刃が相手に届く近さで当たり、少し前へ滑る ---
+  if (want('161')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 41 }); __step(5); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((x) => x.mech), rm = e.mech; e.netControlled = true;
+      const go = (d, wp, opt = {}) => {
+        const A = opt.rival ? rm : mech, D = opt.rival ? mech : rm;
+        const put = () => { A.pos.set(60, 0, 70); D.pos.set(60, 0, 70 - d); A.yaw = 0; D.yaw = Math.PI; A.vel.set(0, 0, 0); D.vel.set(0, 0, 0); };
+        for (const m of [mech, rm]) { m.melee = null; m.blow = null; m.blowEndTick = undefined; m.commands.length = 0; m.state = 'IDLE'; m.dropLocked = m.catapultSkid = false; m.boostGauge = 100; m.overheated = false; m.isGrounded = true; exitCoverState(m); }
+        A.equippedArms.LEFT = wp; put(); A.lock.lockedTarget = opt.rival ? playerAsTarget : e; __step(100); put(); A.lock.left = createArmLockState(); mech.hp = mech.maxHp = e.hp = e.maxHp = 99999; __step(1); put();
+        const hp = () => (opt.rival ? mech.hp : e.hp), h = hp(); queueMechCommand(A, { type: 'TAP' });
+        let i = 0; for (; i < 60 && hp() >= h; i++) { if (opt.back) D.vel.z = -opt.back; __step(1); }
+        const gap = A.pos.z - D.pos.z, z = A.pos.z; let near = 99; __step(4);
+        for (let k = 0; k < 40; k++) { if (opt.stay) { D.blow = null; D.pos.set(60, 0, z - gap); D.vel.set(0, 0, 0); } __step(1); near = Math.min(near, A.pos.z - D.pos.z); }
+        return [i, +gap.toFixed(2), +(z - A.pos.z).toFixed(2), +near.toFixed(2)];
+      };
+      out.bl = [3, 5, 8, 14, 20, 24].map((d) => go(d, 'BL')); out.pb = [3, 5, 7].map((d) => go(d, 'PB')); out.rival = go(12, 'BL', { rival: true });
+      out.meet = [14, 18, 22].map((d) => go(d, 'BL', { back: -26 }));      // 向かってダッシュしてくる相手: すり抜けない
+      out.back = go(10, 'BL', { back: 6 });                 // 後ろへ下がっていく相手: 届いたら、詰めてから当てる
+      out.stay = go(10, 'BL', { stay: true });              // 吹き飛ばない相手: めり込まない
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const all = r.err ? [] : [...r.bl, ...r.pb, r.rival];
+    check('近接攻撃: どの距離から踏み込んでも、当たる瞬間の間合いは 2.2〜2.9m（刃が相手に届いて見える）。当たる時刻は距離で変わらない', !r.err && all.every((q) => q[1] >= 2.2 && q[1] <= 2.9) && new Set(r.bl.map((q) => q[0])).size === 1 && r.back[1] < 3.2 && r.meet.every((q) => q[0] < 30), r);
+    check('近接攻撃: 当てたあと、慣性で前へ 2〜6.5m 滑る。相手が残っていれば、めり込む手前で止まる', !r.err && all.every((q) => q[2] > 2 && q[2] < 6.5) && r.stay[3] > 1.6 && r.stay[2] < 1.5, r);
+    check('近接攻撃の間合い: ページ例外なし', errors.length === 0, errors);
+    await ctx.close();
+  }
+
   // --- 85. 近接攻撃（11h-melee.js）: タップした向きに固定、視点は追う、刃が届く前のブースト移動で避けられる ---
   if (want('85')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });

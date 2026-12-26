@@ -1,3 +1,7 @@
+Ver.1.02.00515.20261226_17-57-28
+- Melee attacks now step in close enough for the blade to visibly connect, from any distance.
+- After a hit, your mech slides forward a little with its momentum. It no longer runs past an enemy dashing towards you.
+
 Ver.1.02.00514.20261226_17-48-48
 - The main menu now has a default background: an aerial view of the ruined city, shown when there is no replay to play.
 

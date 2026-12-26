@@ -3871,7 +3871,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00514.20261226_17-48-48</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00515.20261226_17-57-28</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6677,7 +6677,7 @@ const MECH_PARAMS = {
   LOW_HOP_SPEED: 5,
   MELEE_DASH_MAX_SPEED: 80,
   MELEE_MISS_SPEED: 30,
-  MELEE_STOP_DIST: 3,
+  MELEE_STOP_DIST: 2.3,
   MELEE_WINDUP: 0.4,
   MELEE_REACH: 3.1,
   MELEE_HIT_WIDTH: 0.35,
@@ -42703,11 +42703,18 @@ const MELEE_ATTACKS = {
 const MELEE_COMBO_OPEN = 0.2;          // 連続技の先行入力を受け付け始める時刻（秒）。それより早い連打は無視する
 const MELEE_CRESCENT_LEAD = 0.05;      // 三日月を、刃が届く時間よりこれだけ早く走らせる（秒）
 const MELEE_COIL_SPEED = 0.4;          // 溜めのあいだの速さ（踏み込みに対する割合）
-const MELEE_DASH_MIN_SPEED = 8;        // 目の前の相手にも、これだけは踏み込む（m/秒）
+const MELEE_DASH_MIN_SPEED = 3;        // 目の前の相手にも、これだけは踏み込む（m/秒）
 const MELEE_BODY_RETURN = 0.22;        // 体の向きが視点の向きへ戻る時間（秒）
 const MELEE_HIT_HEIGHT = 4.5;          // 当たる高さの差（m）
-const MELEE_HIT_KEEP = 0.3;            // 当たったとき、踏み込みの速さのうち残る割合
+const MELEE_HIT_KEEP = 0.45;           // 当たったとき、踏み込みの速さのうち残る割合。ヒットストップのあと、この勢いで前へ滑る
+const MELEE_SLIDE = [9, 14];           // その速さの下限と上限（m/秒）。近くから斬っても少しは滑り、遠くから踏み込んでも滑りすぎない
+const MELEE_SLIDE_PASSED = 0.75;       // 相手が後ろへ抜けたときに、1刻みごとに残る速さの割合
+const MELEE_SLIDE_GAP = 1.9;           // 相手がその場に残っているとき、滑って近づいてよい間合い（m）
 const MELEE_COMBO_STOP = 1.3;          // 連続技の続きの一撃は、ヒットストップをこれだけ長く（倍）
+// 届くと決まったのに間合い（MELEE_STOP_DIST）より離れていれば、当てる前に詰めきる（相手が下がった・踏み込みが足りないとき）。当たるかどうかは、届いた瞬間に決まっている
+const MELEE_CLOSE_SLACK = 0.35;        // 間合いからこれだけ離れていても、詰めずに当てる（m）
+const MELEE_CLOSE_STEPS = 3;           // 詰めるのに使う刻み（1/60秒）
+const MELEE_CLOSE_SPEED = 70;          // 詰める速さの上限（m/秒）
 const MELEE_LEAP_HEIGHT = 1.5;         // 相手との高さの差がこれを超えたら、跳んで（降りて）踏み込む（m）
 
 function getMeleeAttack(m) { return MELEE_ATTACKS[m.melee && m.melee.weapon] || MELEE_ATTACKS.BL; }
@@ -42784,11 +42791,11 @@ function predictBlownTarget(target, T) {
   return p;
 }
 
-// 踏み込みを合わせる時刻（秒）: 刃が当たる時間の初めのほう
-function getMeleeContactTime(A) { return (A.hit[0] + (A.hit[1] - A.hit[0]) * 0.35) / getMeleeRate(); }
+// 踏み込みを合わせる時刻（秒）: 刃が届き始める瞬間。当たりはこの瞬間に出て、そこで止まる（遅い時刻に合わせると、遠くから踏み込むほど手前で止まる）
+function getMeleeContactTime(A) { return A.hit[0] / getMeleeRate(); }
 // 溜め → 加速の2段で、dist だけ進んで刃が届くような加速後の速さ
 function solveMeleeDashSpeed(m, A, dist) {
-  const rate = getMeleeRate(), tc = A.coil / rate, T = getMeleeContactTime(A);
+  const rate = getMeleeRate(), tc = A.coil / rate, T = getMeleeContactTime(A) - 1.5 * SIM_DT;      // 当たりは移動の前に見るので、その分だけ早く着く
   const k = Math.max(0.01, m.isGrounded ? MECH_PARAMS.BOOST_DRAG * tuning.groundDragFactor : MECH_PARAMS.AIR_DASH_DRAG);
   const run = (t) => (1 - Math.exp(-k * t)) / k;
   const c = MELEE_COIL_SPEED, unit = c * run(tc) + run(T - tc);
@@ -42865,11 +42872,42 @@ function strikeMelee(m, a) {
   if (guardMeleeStrike(m, a.target, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)))) return;      // 正面の盾に弾き返された（11i-shield-guard.js）
   spawnMeleeHit(a.weapon, getMeleeTargetCore(a.target), new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)), m.isLocal, a);   // 14d-melee-fx.js
   hitMeleeTarget(m, a.target, a.arm, a.weapon, new THREE.Vector3(-Math.sin(a.yaw), 0, -Math.cos(a.yaw)));   // 11b-mech-commands.js
-  m.vel.x *= MELEE_HIT_KEEP; m.vel.z *= MELEE_HIT_KEEP;   // 勢いを相手に渡して止まる（空振りなら、そのまま滑り抜ける）
+  // 勢いの一部を残し、刃を振り抜きながら前へ滑る（空振りなら、そのまま滑り抜ける）
+  const slide = THREE.MathUtils.clamp(Math.max(a.speed, Math.hypot(m.vel.x, m.vel.z)) * MELEE_HIT_KEEP, ...MELEE_SLIDE);
+  m.vel.x = -Math.sin(a.yaw) * slide; m.vel.z = -Math.cos(a.yaw) * slide;
+  a.slide = true;
   startMeleeHitStop(m, a);
   if (m.isLocal) kickSpringCamera(0, a.combo ? -4 : 0, a.combo ? -5 : -3.5);      // 続きの一撃は、振り下ろす分だけ沈む
 }
 
+// 当てる前に、間合いまで詰める。まだ詰めている途中なら true
+function closeMeleeGap(m, a, t) {
+  const dx = t.pos.x - m.pos.x, dz = t.pos.z - m.pos.z, d = Math.hypot(dx, dz), gap = d - MECH_PARAMS.MELEE_STOP_DIST;
+  if (!a.close) a.close = MELEE_CLOSE_STEPS + 1;
+  if (--a.close <= 0 || gap <= MELEE_CLOSE_SLACK) return false;
+  const v = Math.min(MELEE_CLOSE_SPEED, gap / (a.close * SIM_DT));
+  m.vel.x = dx / d * v; m.vel.z = dz / d * v;
+  return true;
+}
+// 踏み込みの途中: 向かってくる相手を追い越さない（刃が届く前に、間合いまで来たら進むのをやめる）。向きは変えないので、避けやすさは変わらない
+function holdMeleeDash(m, a) {
+  const t = a.target;
+  if (!t || !t.alive) return;
+  const dx = t.pos.x - m.pos.x, dz = t.pos.z - m.pos.z, fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw), f = dx * fx + dz * fz;
+  if (f < -1 || Math.abs(dx * fz - dz * fx) > MECH_PARAMS.MELEE_HIT_WIDTH + getUnitHitRadius(t.isPlayerTarget ? mech : t)) return;
+  const v = m.vel.x * fx + m.vel.z * fz, max = Math.max(0, f - MECH_PARAMS.MELEE_STOP_DIST) / SIM_DT + Math.max(0, t.vel.x * fx + t.vel.z * fz);
+  if (v > max) { m.vel.x -= fx * (v - max); m.vel.z -= fz * (v - max); }
+}
+// 当てたあとの滑り: 相手が吹き飛ばずに残っていれば、めり込む手前で止まる。すれ違って後ろへ抜けられたら、離れていかないようにすぐ止まる
+function limitMeleeSlide(m, a) {
+  const t = a.target;
+  if (!t || !t.alive) return;
+  const dx = t.pos.x - m.pos.x, dz = t.pos.z - m.pos.z, d = Math.hypot(dx, dz), tv = t.vel || m.vel;
+  if (d < 0.01 || d > 8) return;
+  if (-dx * Math.sin(a.yaw) - dz * Math.cos(a.yaw) < 0) { m.vel.x *= MELEE_SLIDE_PASSED; m.vel.z *= MELEE_SLIDE_PASSED; return; }
+  const ux = dx / d, uz = dz / d, v = m.vel.x * ux + m.vel.z * uz, max = Math.max(0, tv.x * ux + tv.z * uz) + Math.max(0, d - MELEE_SLIDE_GAP) * 9;      // 相手も離れていくなら、その分は付いていける
+  if (v > max) { m.vel.x -= ux * (v - max); m.vel.z -= uz * (v - max); }
+}
 // 固定ステップごと（simulateMech から、移動の前）
 function updateMeleeAttack(dt, m) {
   if (m.isDestroyed) { clearMeleeState(m); return; }
@@ -42881,6 +42919,7 @@ function updateMeleeAttack(dt, m) {
     if (a.stop > 1e-6) return;
     a.stop = 1e-6; endMeleeHitStop(m);
   }
+  if (a.slide) limitMeleeSlide(m, a);
   const A = getMeleeAttack(m), prev = a.t;
   a.t += dt * getMeleeRate();
   // 溜め終わり: 一気に加速する
@@ -42896,6 +42935,7 @@ function updateMeleeAttack(dt, m) {
     m.thrusterKickType = 'TAP';
     if (m.isLocal) kickSpringCamera(0, 0, 7.2);
   }
+  if (!a.off && a.burst && !a.struck && !a.mirror && a.t < A.hit[0]) holdMeleeDash(m, a);
   // 見た目だけ: 三日月は刃が届く少し前から。対人VS の参加側の相手機は、当たりをホストが決めるので、範囲にいれば命中のエフェクトだけ出す
   if (!a.off && a.weapon === 'BL' && prev < A.hit[0] - MELEE_CRESCENT_LEAD && a.t >= A.hit[0] - MELEE_CRESCENT_LEAD) spawnBladeCrescent(m, a.yaw, a.arm === 'RIGHT', a.combo);
   if (a.mirror && !a.off && prev < A.hit[0] && a.t >= A.hit[0] && !mech.isDestroyed && isInMeleeReach(m, a, playerAsTarget)) {
@@ -42911,7 +42951,7 @@ function updateMeleeAttack(dt, m) {
       if (a.weapon === 'BL' && !getBladeGun(playerRig, m, a.arm === 'LEFT' ? 'l' : 'r')) playMechSound('blade', m);   // ブレードのモデルがあれば、刃が光る瞬間に鳴らす（05j）
     }
     const t = a.target;
-    if (t && t.alive && isInMeleeReach(m, a, t)) strikeMelee(m, a);
+    if (t && t.alive && (a.close || isInMeleeReach(m, a, t))) { if (!closeMeleeGap(m, a, t)) strikeMelee(m, a); }
     else if (a.t >= A.hit[1]) {
       a.struck = true;
       limitMeleeSpeed(m);
