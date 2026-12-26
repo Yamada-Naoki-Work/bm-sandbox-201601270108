@@ -135,6 +135,8 @@ async function openPage(browser, opts = {}) {
     check('メニュー: バージョン表記が画面下と一致', /^Ver\.1\.02\.\d{5}\.\d{8}_\d\d-\d\d-\d\d$/.test(menu.version) && menu.version === menu.footer, menu);
     check('テキスト: 既定は日本語', menu.title === 'テストモード' && menu.lang === 'ja', menu);
     await page.evaluate(() => { BM_LANG = 'en'; applyStaticTexts(); });
+    { const v = await page.evaluate(() => { const h = (id) => document.getElementById(id).getBoundingClientRect(); return { no120: !document.getElementById('start120ModeBtn'), small: h('startTestModeBtn').height < h('startVsAiBtn').height * 0.8, below: h('startTestModeBtn').top >= h('menuNetVsBtn').bottom, tap: h('startTestModeBtn').height }; });
+      check('メインメニュー: 120秒モードのボタンは無く、テストモードは対AI戦・対人VS の下に小さく出る', v.no120 && v.small && v.below && v.tap >= 34, v); }
     check('テキスト: en に切り替えられる', (await page.textContent('#startTestModeBtn .mode-btn-title')) === 'Test Mode');
     check('起動: ページ例外なし', errors.length === 0, errors);
     await ctx.close();
@@ -1734,7 +1736,7 @@ async function openPage(browser, opts = {}) {
     const all = await start('on', 'ALL');
     const remembered = await page.evaluate(() => { openMainMenu(); document.getElementById('startTestModeBtn').click(); const sel = document.querySelector('#testBattleOverlay [data-enemies].selected').dataset.enemies; document.getElementById('testBattleCancelBtn').click(); return { sel, saved: JSON.parse(localStorage.getItem('bm.testBattle.v1')), menu: gameModeState.screen }; });
     await start('off', 'RIVAL_ONLY');
-    await page.evaluate(() => { openMainMenu(); document.getElementById('start120ModeBtn').click(); document.getElementById('testBattleStartBtn').click(); window.__step(3); });
+    await page.evaluate(() => { openMainMenu(); openTestBattleOptions('MODE_120'); document.getElementById('testBattleStartBtn').click(); window.__step(3); });
     const m120 = { kinds: await kinds(), attack: await page.evaluate(() => enemyAttackEnabled) };
     check('テストモード: メニューのボタンで設定のウィンドウが開く（初期値は敵の攻撃あり・ライバル機以外のみ＝従来どおり）', rivalOnly.open && rivalOnly.shown.attack && rivalOnly.shown.enemies === 'NO_RIVAL', rivalOnly);
     check('テストモード: ライバル機のみ・攻撃なし', rivalOnly.kinds === 'RIVAL' && rivalOnly.attack === false && rivalOnly.mode === 'TEST' && rivalOnly.closed, rivalOnly);
@@ -1745,7 +1747,7 @@ async function openPage(browser, opts = {}) {
     // 120秒モードでも、始める前に自機の武装を選べる
     const s120 = await page.evaluate(() => {
       const $ = (q) => document.querySelector('#testBattleOverlay ' + q), out = {}, own = () => JSON.stringify(testBattleOptions.own), base = own(), rival = JSON.stringify(testBattleOptions.rival);
-      const open = () => { openMainMenu(); document.getElementById('start120ModeBtn').click(); }, put = (arm, slot, k) => { $(`[data-side="own"][data-arm="${arm}"][data-slot="${slot}"]`).click(); $(`[data-side="own"] [data-pick="${k}"]`).click(); };
+      const open = () => { openMainMenu(); openTestBattleOptions('MODE_120'); }, put = (arm, slot, k) => { $(`[data-side="own"][data-arm="${arm}"][data-slot="${slot}"]`).click(); $(`[data-side="own"] [data-pick="${k}"]`).click(); };
       open(); out.menu = [gameModeState.screen, isLoadoutOpen(), getComputedStyle($('[data-attack="on"]').closest('.pilot-field')).display, getComputedStyle(document.getElementById('testLoadoutRival')).display, $('#testBattleTitle').textContent.includes('120')];
       put('LEFT', 'lower', 'PB'); $('#testBattleCancelBtn').click(); out.cancel = [own() === base, gameModeState.screen, isLoadoutOpen()];
       open(); put('LEFT', 'lower', 'PB'); put('RIGHT', 'lower', 'BL'); $('#testBattleStartBtn').click(); window.__step(5);
@@ -1799,7 +1801,7 @@ async function openPage(browser, opts = {}) {
       const e = enemies.find((q) => q.mech); __step(3); out.foe = Object.values(e.rig.frame.guns.l).filter((g) => g.mesh.visible).length;
       openMainMenu(); out.left = playerCarry === null && mech.carry === null; startMode('MODE_120'); __step(5); out.after = [nodes(), Object.values(B().back).every((W) => W.gimbal.visible), Object.values(B().guns.l).filter((g) => g.alt && g.mesh.visible).length]; openMainMenu();
       const D = TEST_LOADOUT_PRESETS.DEFAULT; out.old = [readTestArm('LEFT', 'PB', D.LEFT), readTestArm('RIGHT', 'NONE', D.RIGHT), readTestArm('LEFT', { upper: 'GR', lower: 'BL', shoulder: 'NONE', start: 'lower' }, D.LEFT)].map((a) => Object.values(a).join());
-      out.duel = document.getElementById('startDuelModeBtn') === null && document.querySelectorAll('.main-menu-buttons button').length === 4;
+      out.duel = document.getElementById('startDuelModeBtn') === null && document.querySelectorAll('.main-menu-buttons button').length === 3;
       return out;
     });
     check('武装のスロット: 腕の枠には腕の武器、背中の枠には背中の武器だけ。同じ武器を2つ付けると、どちらの面にも出る', sl.pickArm === 'BL,AR,PB,NONE' && sl.pickBack === 'GR,NONE' && sl.vis === 'BL:lower+BL:upper|AR:lower+AR:upper' && sl.back.join() === 'false,false' && sl.on.join() === 'lower,lower' && sl.labels.split('*').length === 3, sl);

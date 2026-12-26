@@ -875,7 +875,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .main-menu-buttons {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;   /* モードは 2×2 */
+  grid-template-columns: 1fr 1fr;   /* 主なモードを横に並べ、テストモードはその下 */
   gap: 10px;
   margin-top: 2px;
 }
@@ -908,12 +908,19 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 .mode-select-btn:active { transform: scale(0.97); }
-.mode-select-btn.test-mode {
-  background: rgba(var(--c-sky-500), 0.22);
-  border: 1.5px solid rgb(var(--c-sky-400));
-  color: rgb(var(--c-sky-100));
-  box-shadow: 0 6px 20px rgba(var(--c-sky-500), 0.24);
+.mode-select-btn.test-mode {   /* 小さめ: 下の段に1行で */
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(var(--c-slate-800), 0.55);
+  border: 1px solid rgba(var(--c-sky-400), 0.45);
+  color: rgb(var(--c-slate-200));
 }
+.mode-select-btn.test-mode .mode-btn-title { font-size: 11px; }
+.mode-select-btn.test-mode .mode-btn-desc { font-size: 9px; opacity: 0.75; }
 .mode-select-btn.vs-ai {
   background: rgba(var(--c-amber-500), 0.18);
   border: 1.5px solid rgb(var(--c-amber-400));
@@ -925,12 +932,6 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   border: 1.5px solid rgb(var(--c-emerald-400));
   color: rgb(var(--c-emerald-100));
   box-shadow: 0 6px 20px rgba(var(--c-emerald-500), 0.22);
-}
-.mode-select-btn.mode-120 {
-  background: rgba(var(--c-red-600), 0.25);
-  border: 1.5px solid rgb(var(--c-red-400));
-  color: rgb(var(--c-red-50));
-  box-shadow: 0 6px 20px rgba(var(--c-red-600), 0.28);
 }
 .mode-btn-title {
   font-size: 14px;
@@ -2844,14 +2845,6 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
           <span class="menu-loading-pct" id="menuLoadingPct"></span>
         </div>
         <div class="main-menu-buttons">
-          <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn" disabled data-wait-load>
-            <span class="mode-btn-title" data-i18n="menu.test.title">テストモード</span>
-            <span class="mode-btn-desc" data-i18n="menu.test.desc">自由に挙動・武装・カメラをテスト</span>
-          </button>
-          <button type="button" class="mode-select-btn mode-120" id="start120ModeBtn" disabled data-wait-load>
-            <span class="mode-btn-title" data-i18n="menu.m120.title">120秒モード</span>
-            <span class="mode-btn-desc" data-i18n="menu.m120.desc">120.00秒カウントダウン・撃破ペナルティ -10秒</span>
-          </button>
           <button type="button" class="mode-select-btn vs-ai" id="startVsAiBtn" disabled data-wait-load>
             <span class="mode-btn-title" data-i18n="menu.vsai.title">対AI戦</span>
             <span class="mode-btn-desc" data-i18n="menu.vsai.desc">対人VSと同じルールでAIと1対1</span>
@@ -2859,6 +2852,11 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
           <button type="button" class="mode-select-btn netvs" id="menuNetVsBtn" disabled data-wait-load>
             <span class="mode-btn-title" data-i18n="menu.netvs.title">対人VS（ローカル）</span>
             <span class="mode-btn-desc" data-i18n="menu.netvs.desc">同じWi-Fiの2台でQRを読み合って対戦（1VS1）</span>
+          </button>
+          <!-- 主な遊び方ではないので、小さく下に置く -->
+          <button type="button" class="mode-select-btn test-mode" id="startTestModeBtn" disabled data-wait-load>
+            <span class="mode-btn-title" data-i18n="menu.test.title">テストモード</span>
+            <span class="mode-btn-desc" data-i18n="menu.test.desc">自由に挙動・武装・カメラをテスト</span>
           </button>
         </div>
         <button type="button" class="menu-area-btn menu-replay-btn hidden" id="menuReplayBtn" data-i18n="replay.menu">▶ 直前の試合を再生</button>
@@ -3812,7 +3810,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00505.20261226_17-13-52</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00506.20261226_17-18-53</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4420,8 +4418,6 @@ const BM_TEXTS = {
     'menu.home_btn': 'ホーム画面に追加',
     'menu.load_failed': '通信が不安定です。タップで読み込み直す',
     'menu.loading': 'NOW LOADING…',
-    'menu.m120.desc': '120秒で撃破数を競う（被撃破 -10秒）',
-    'menu.m120.title': '120秒モード',
     'menu.more': '共有・その他',
     'menu.netspike_btn': '通信検証ページのQR',
     'menu.netvs.desc': '同じWi-Fiの2台でQRを読み合って対戦',
@@ -5507,8 +5503,6 @@ const BM_TEXTS = {
     'menu.home_btn': 'Add to Home Screen',
     'menu.load_failed': 'Connection is unstable. Tap to reload',
     'menu.loading': 'NOW LOADING…',
-    'menu.m120.desc': 'Score kills in 120 s (-10 s per death)',
-    'menu.m120.title': '120-Second Mode',
     'menu.more': 'Share & more',
     'menu.netspike_btn': 'Network test page QR',
     'menu.netvs.desc': 'Two phones on the same Wi-Fi, connect by QR',
@@ -6096,7 +6090,7 @@ const BM_TEXT_SECTIONS = [
   ['エラー表示', ['errlog.empty', 'errlog.external_ignored', 'errlog.watchdog', 'errlog.show', 'runtimeerr.copy_btn', 'runtimeerr.copied', 'runtimeerr.copy_failed', 'runtimeerr.title']],
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.tap_to_start']],
-  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.m120.title', 'menu.m120.desc', 'menu.vsai.title', 'menu.vsai.desc', 'menu.netvs.title', 'menu.netvs.desc']],
+  ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.vsai.title', 'menu.vsai.desc', 'menu.netvs.title', 'menu.netvs.desc']],
   ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
@@ -7889,7 +7883,7 @@ const SOUND_LOOP_CLIPS = { jet: [109.644, 3.0], scrape: [113.034, 2.4], servo: [
 // ============================================================================
 // 11-dom-refs.js
 // DOM要素の参照（HUD・メニュー・ボタン・スライダー）
-// 主な定義: threeCanvas, overlay2d, ctx2d, mainMenuOverlay, menuAreaCurrentLabel, menuAreaTestBtn, menuAreaCityBtn, startTestModeBtn, start120ModeBtn, mode120TimerBanner, mode120TimerValue, mode120KillsHud, mode120HighHud, mode120PenaltyNotice, … (+80)
+// 主な定義: threeCanvas, overlay2d, ctx2d, mainMenuOverlay, menuAreaCurrentLabel, menuAreaTestBtn, menuAreaCityBtn, startTestModeBtn, mode120TimerBanner, mode120TimerValue, mode120KillsHud, mode120HighHud, mode120PenaltyNotice, … (+80)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -7903,7 +7897,6 @@ const menuAreaCurrentLabel = document.getElementById('menuAreaCurrentLabel');
 const menuAreaTestBtn = document.getElementById('menuAreaTestBtn');
 const menuAreaCityBtn = document.getElementById('menuAreaCityBtn');
 const startTestModeBtn = document.getElementById('startTestModeBtn');
-const start120ModeBtn = document.getElementById('start120ModeBtn');
 
 const mode120TimerBanner = document.getElementById('mode120TimerBanner');
 const mode120TimerValue = document.getElementById('mode120TimerValue');
@@ -51186,7 +51179,7 @@ function startTestBattle() {
   applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
   startModeWithLoadout('TEST', testBattleOptions.rival);
 }
-// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+// 120秒モード（メインメニューの入口は廃止。始めるなら openTestBattleOptions('MODE_120')）は、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
 function start120Battle() {
   applyEnemyOptions(true, 'NO_RIVAL');
   startModeWithLoadout('MODE_120', null);
@@ -51234,13 +51227,6 @@ document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => b.a
 }));
 document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); decideLoadout(); });
 document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); cancelTestBattleOptions(); });
-
-// 120秒モード: 武装を選んでから始める
-start120ModeBtn.addEventListener('click', () => {
-  MechAudio.unlock();
-  MechAudio.playUiClick();
-  openTestBattleOptions('MODE_120');
-});
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
 if (menuOpenErrLogBtn) {

@@ -94,8 +94,6 @@
 | home.guide_other | ブラウザのメニュー（︙ や ≡）を開き、<b>「ホーム画面に追加」</b>または<b>「アプリをインストール」</b>を選んでください。 | Open the browser menu (︙ or ≡) and choose <b>"Add to Home Screen"</b> or <b>"Install app"</b>. |
 | menu.test.title | テストモード | Test Mode |
 | menu.test.desc | 挙動・武装・カメラを自由に試す | Try movement, weapons and camera freely |
-| menu.m120.title | 120秒モード | 120-Second Mode |
-| menu.m120.desc | 120秒で撃破数を競う（被撃破 -10秒） | Score kills in 120 s (-10 s per death) |
 | menu.vsai.title | 対AI戦 | VS AI |
 | menu.vsai.desc | 対人VSと同じルールでAIと1対1 | One on one against the AI, same rules as VS |
 | menu.netvs.title | 対人VS（ローカル） | VS (local) |

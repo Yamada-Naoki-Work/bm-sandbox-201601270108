@@ -856,7 +856,7 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
 .main-menu-buttons {
   width: 100%;
   display: grid;
-  grid-template-columns: 1fr 1fr;   /* モードは 2×2 */
+  grid-template-columns: 1fr 1fr;   /* 主なモードを横に並べ、テストモードはその下 */
   gap: 10px;
   margin-top: 2px;
 }
@@ -889,12 +889,19 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   transition: transform 0.12s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 .mode-select-btn:active { transform: scale(0.97); }
-.mode-select-btn.test-mode {
-  background: rgba(var(--c-sky-500), 0.22);
-  border: 1.5px solid rgb(var(--c-sky-400));
-  color: rgb(var(--c-sky-100));
-  box-shadow: 0 6px 20px rgba(var(--c-sky-500), 0.24);
+.mode-select-btn.test-mode {   /* 小さめ: 下の段に1行で */
+  grid-column: 1 / -1;
+  flex-direction: row;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: rgba(var(--c-slate-800), 0.55);
+  border: 1px solid rgba(var(--c-sky-400), 0.45);
+  color: rgb(var(--c-slate-200));
 }
+.mode-select-btn.test-mode .mode-btn-title { font-size: 11px; }
+.mode-select-btn.test-mode .mode-btn-desc { font-size: 9px; opacity: 0.75; }
 .mode-select-btn.vs-ai {
   background: rgba(var(--c-amber-500), 0.18);
   border: 1.5px solid rgb(var(--c-amber-400));
@@ -906,12 +913,6 @@ body.finger-tune #centerSwapBtn, body.finger-tune .hud-top-right, body.finger-tu
   border: 1.5px solid rgb(var(--c-emerald-400));
   color: rgb(var(--c-emerald-100));
   box-shadow: 0 6px 20px rgba(var(--c-emerald-500), 0.22);
-}
-.mode-select-btn.mode-120 {
-  background: rgba(var(--c-red-600), 0.25);
-  border: 1.5px solid rgb(var(--c-red-400));
-  color: rgb(var(--c-red-50));
-  box-shadow: 0 6px 20px rgba(var(--c-red-600), 0.28);
 }
 .mode-btn-title {
   font-size: 14px;

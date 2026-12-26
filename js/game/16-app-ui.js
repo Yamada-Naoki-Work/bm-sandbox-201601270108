@@ -522,7 +522,7 @@ function startTestBattle() {
   applyEnemyOptions(testBattleOptions.attack, testBattleOptions.enemies);
   startModeWithLoadout('TEST', testBattleOptions.rival);
 }
-// 120秒モードは、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
+// 120秒モード（メインメニューの入口は廃止。始めるなら openTestBattleOptions('MODE_120')）は、テストモードで選んだ敵の設定を持ち込まず、標準（敵の攻撃あり・追加のライバル機なし）で始める
 function start120Battle() {
   applyEnemyOptions(true, 'NO_RIVAL');
   startModeWithLoadout('MODE_120', null);
@@ -570,13 +570,6 @@ document.querySelectorAll('#testBattleOverlay [data-preset]').forEach((b) => b.a
 }));
 document.getElementById('testBattleStartBtn').addEventListener('click', () => { MechAudio.unlock(); MechAudio.playUiClick(); decideLoadout(); });
 document.getElementById('testBattleCancelBtn').addEventListener('click', () => { MechAudio.playUiClick(); cancelTestBattleOptions(); });
-
-// 120秒モード: 武装を選んでから始める
-start120ModeBtn.addEventListener('click', () => {
-  MechAudio.unlock();
-  MechAudio.playUiClick();
-  openTestBattleOptions('MODE_120');
-});
 
 const menuOpenErrLogBtn = document.getElementById('menuOpenErrLogBtn');
 if (menuOpenErrLogBtn) {

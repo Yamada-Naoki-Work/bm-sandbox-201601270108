@@ -1,3 +1,6 @@
+Ver.1.02.00506.20261226_17-18-53
+- Main menu: removed the 120-Second Mode button. Test Mode is now a smaller button below VS AI and VS (local).
+
 Ver.1.02.00505.20261226_17-13-52
 - Reticle is easier to see without thicker lines: brighter line cores, a tight glow in each state color, a dark halo behind, higher opacity, and slightly longer ticks and brackets.
 

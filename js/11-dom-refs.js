@@ -1,7 +1,7 @@
 // ============================================================================
 // 11-dom-refs.js
 // DOM要素の参照（HUD・メニュー・ボタン・スライダー）
-// 主な定義: threeCanvas, overlay2d, ctx2d, mainMenuOverlay, menuAreaCurrentLabel, menuAreaTestBtn, menuAreaCityBtn, startTestModeBtn, start120ModeBtn, mode120TimerBanner, mode120TimerValue, mode120KillsHud, mode120HighHud, mode120PenaltyNotice, … (+80)
+// 主な定義: threeCanvas, overlay2d, ctx2d, mainMenuOverlay, menuAreaCurrentLabel, menuAreaTestBtn, menuAreaCityBtn, startTestModeBtn, mode120TimerBanner, mode120TimerValue, mode120KillsHud, mode120HighHud, mode120PenaltyNotice, … (+80)
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -15,7 +15,6 @@ const menuAreaCurrentLabel = document.getElementById('menuAreaCurrentLabel');
 const menuAreaTestBtn = document.getElementById('menuAreaTestBtn');
 const menuAreaCityBtn = document.getElementById('menuAreaCityBtn');
 const startTestModeBtn = document.getElementById('startTestModeBtn');
-const start120ModeBtn = document.getElementById('start120ModeBtn');
 
 const mode120TimerBanner = document.getElementById('mode120TimerBanner');
 const mode120TimerValue = document.getElementById('mode120TimerValue');
