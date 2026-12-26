@@ -678,6 +678,7 @@ function netApplyOpponentVisual(m, s) {
   const cover = !!(s.vis & NET_V_COVER);
   if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
   m.cover.active = cover;
+  m.cover.corner = cover && !findTouchingCoverObstacle(m) ? findCornerCover(m, true) : null;      // 角撃ちかどうかは、置かれた場所から決める（11m）
   if ((s.vis & NET_V_VAULT) && !(m.netPrevVis & NET_V_VAULT)) startMirroredVault(m);
   if (s.vis & NET_V_RETRO) { m.airBrakeActive = true; m.airBrakeTimer = Math.max(m.airBrakeTimer, 0.1); }
   if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) mirrorMeleeAttack(m, 'LEFT');

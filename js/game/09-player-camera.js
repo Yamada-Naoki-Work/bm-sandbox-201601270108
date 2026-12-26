@@ -64,7 +64,7 @@ function createMechState(opts = {}) {
     retroHoldTick: -1e9,                            // 最後に逆噴射（長押し）コマンドを受けたステップ番号。長押しが続いているかの判定に使う
     stableBurst: { phase: 'NONE', timer: 0, still: 0 },  // 安定射撃モード（14-simulation.js）。phase: NONE / DEPLOYING（打ち込み中）/ ANCHORED
     stableAnchor: 0,                                // 踵のアンカーの伸び（0〜1、見た目だけ）
-    cover: { active: false, obs: null, lostTimer: 0, baseYaw: 0 },   // カバー状態（腰高の遮蔽物に接触中。14-simulation.js の updateCoverState）
+    cover: { active: false, obs: null, corner: null, lostTimer: 0, baseYaw: 0 },   // カバー状態（腰高の遮蔽物に接触中。14-simulation.js の updateCoverState）
     coverPose: 0,                                   // カバー中の低い姿勢の度合い（0〜1、見た目だけ）
     coverPopTimer: 0,                               // 射撃の瞬間に通常の姿勢へ戻る残り時間（秒、見た目だけ）
     legYaw: null,                                   // 下半身の向き（見た目だけ。安定射撃モード中は固定し、上半身だけで照準する）
@@ -117,6 +117,7 @@ function getArmMuzzleWorldPos(armKey, m = mech) {
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
   const muzzleY = MESSIAH_CORE_Y + MUZZLE_UP_OFFSET;
+  if (isCornerCover(m) && isCornerArm(m, armKey)) { const p = getCornerPeek(m); p.y += muzzleY; return p; }      // 角撃ち: 角の外へ出した腕の先（11m-corner-cover.js）
   return m.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)

@@ -277,7 +277,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
     for (const e of enemies) {
       if (!e.alive || !isInStableArc(mech, e)) continue;
-      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(e))) continue;
+      if (!hasLineOfSight(getSightPos(mech), e.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(e))) continue;
       const core = getEnemyCoreCenter(e);
       const proj = core.clone().project(camera);
       if (proj.z < -1.0 || proj.z > 1.0) continue;
@@ -326,7 +326,7 @@ function updateLockOnAndOrbitCamera(dt) {
         showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
-      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(lockSystem.captureCandidate))) {
+      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(getSightPos(mech), lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(lockSystem.captureCandidate))) {
         resetCaptureState();
       } else {
         lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
@@ -752,9 +752,9 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
   const key = (shooter.isLocal ? 'L' : (shooter.id || 'R')) + ':' + armKey;
   const cached = shotPathCache.get(key);
   const tpos = target.pos;
-  const ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
+  const corner = isCornerCover(shooter) ? shooter.cover.corner : null, ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
   if (cached && cached.tick === simTick && cached.target === target && cached.code === weapon.code &&
-      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs) {
+      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs && cached.corner === corner) {
     return cached.res;
   }
   let res;
@@ -789,7 +789,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       r.traveled >= Math.min(targetDist, weapon.maxRange) - 0.5;
     res = { points, end: r.point, endKind: r.kind, clear };
   }
-  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), ignoreObs, res });
+  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), ignoreObs, corner, res });
   return res;
 }
 

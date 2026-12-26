@@ -76,6 +76,9 @@ const FRAME_POSES = (() => {
   D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: FRAME_ANCHOR_LEG.toe }, R: { x: -0.60, y: 0.12, yaw: -FRAME_ANCHOR_LEG.toe }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
   // カバー: 左肩の後ろを壁に押し付け、右足で突っ張る。体は壁に沿って横を向き、上体を伏せて低く待つ（_M は右肩）。COVER_S は腕を出して撃つあいだ（上体を起こす）
   D('COVER', { pel: [0.06, 0.05, -0.76], yaw: 0, pit: 18, rol: 7, lean: 36, twist: 0, side: -3, head: -52, L: { x: 0.56, y: -0.48, yaw: 30 }, R: { x: -0.64, y: 0.48, yaw: -36, heel: 46 }, AL: [4, -40, 0, 6], AR: [18, -40, 8, 8] });
+  // 角撃ち（11m）: 立ったまま肩を壁に当てて角へ寄る → CORNER_S 角の外へ半身を出し、足を踏み出して撃つ（左肩用。角は右）
+  D('CORNER', { pel: [0.02, 0.02, -0.30], yaw: 0, pit: 6, rol: 5, lean: 16, twist: 0, side: 4, head: -18, L: { x: 0.40, y: -0.26, yaw: 18 }, R: { x: -0.44, y: 0.30, yaw: -28, heel: 26 }, AL: [10, -50, 0, 30], AR: [16, -50, 0, 40] });
+  D('CORNER_S', { pel: [-0.06, -0.04, -0.36], yaw: 0, pit: 6, rol: -6, lean: 20, twist: 0, side: -10, head: -22, L: { x: 0.46, y: 0.20, yaw: 26, heel: 24 }, R: { x: -0.46, y: -0.30, yaw: -14 }, AL: [10, -50, 0, 0], AR: [16, -50, 0, 0] });
   D('COVER_S', { pel: [0.06, 0.05, -0.80], pit: 6, lean: 18 }, P.COVER);
   // カバーへの滑り込み: 壁側の左足を遠くへ投げ出し、右足を折り切って床すれすれまで腰を落とす。体は進む向きと逆へ大きく残す（_M は右肩から）
   D('COVER_A', { pel: [-0.15, 0.08, -0.77], yaw: 0, pit: 10, rol: -18, lean: 20, twist: 4, side: -14, head: -32, L: { x: 0.78, y: -0.22, yaw: 20 }, R: { x: -0.50, y: 0.38, yaw: -42, heel: 40 }, AL: [66, -22, 40, -6], AR: [44, -62, 22, -40] });
@@ -158,6 +161,8 @@ const FRAME_CARRY = { out: 24, elev: -8, upOut: 12, up: 24, keep: 0.86, cover: 0
 // カバー: turn 壁の向きから体を回す角度（90 で壁と平行、180 でカメラに正面）、open 撃つときに足と腰をカメラ側へ開く角度（胸は敵の側のまま）、reach 体の中心から壁に当たる肩の後ろまで（m）、look 頭を壁の向こうから振れる角度、upper 腕の上面の銃で撃つときに余計に伸び上がる量、arm 沈んだまま腕を上げて銃が越えられる壁の高さ（模型の単位）、twist 壁から遠い腕で撃つときに上体をひねる角度、ready 撃てるようになる何秒前に腕を出すか、hold 撃ったあと腕を出しておく時間
 const FRAME_COVER = { turn: 105, open: 27, reach: 1.2, look: 62, arm: 0.62, upper: 0.17, twist: 50, ready: 0.35, hold: 0.55, dead: 0.04 };
 // カバーへの滑り込み: coast 惰性で進む距離（速さ 1m/秒あたり m。これで壁に届くなら始める）、max 始めるいちばん遠い距離（m）、face 壁へ向かう速さの割合がこれより小さければ始めない、turn 壁に触れるまでに体を横へ回す割合、keep 触れてから肩を替えない時間（秒）、hit 壁に当たって潰れきる・こらえる・戻りきる時刻（秒）
+// 角撃ち（11m）: in 角から体の中心までの見た目の距離（m）、turn 壁の向きから体を回す角度（度）。それぞれ 待機・角側の腕で撃つ・壁側の腕で撃つ。ready 待機で銃口を上げておく角度（度）
+const FRAME_CORNER = { in: [1.75, 1.2, 0.55], turn: [100, 42, 74], ready: 84 };
 const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.74, keep: 0.8, hit: [0.05, 0.11, 0.42] };
 // 接地の決まり（全部の動きに共通）: 床にある足は足裏を床と平行にし（かかとを上げるときは、つま先を床に残す）、足のどこも床より下へ入れない。
 // 足首の高さが from 以下なら床にある、to 以上なら浮いているとみなす（模型の単位）。間はなめらかにつなぐ。確認はテスト項目90
@@ -191,7 +196,7 @@ function createFrameMotion(yaw) {
   const p = FRAME_POSES.STAND.slice();
   return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, land: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, spd: 0, skid: 0, brakeTop: 0, brakeHold: 0, wasAir: false, vy: 0, landTo: 0, slash: null, hit: [0, 0, 0], lastHit: null,
     foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, gnd: { L: newFrameGround(), R: newFrameGround() }, ground: 1, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
-    cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
+    cv: { cr: 0, turn: FRAME_COVER.turn, in: 0, ox: 0, oz: 0, w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
 function resetFrameMotion(rig) { endWreckScatter(rig); if (rig && rig.frame) rig.frame.mo = null; }
@@ -272,7 +277,14 @@ function updateFrameCover(mo, m, dt) {
       C.gap = Math.max(Math.abs(dx), Math.abs(dz)); C.top = o.topY - m.pos.y;
     } else if (viewer || first) { C.yaw = Number.isFinite(m.cover.baseYaw) ? m.cover.baseYaw : m.yaw; C.gap = MECH_RADIUS + 0.1; C.top = 2.1; }
   }
-  if (on || start) {
+  const cn = on && active ? m.cover.corner : null;
+  C.cr += ((cn ? 1 : 0) - C.cr) * (C.w < 0.05 ? 1 : k(cn ? 14 : 9));
+  if (cn) {      // 角撃ち: 壁側の肩は、角と反対の側。体は角へ向く
+    C.yaw = Math.atan2(-cn.nx, -cn.nz); C.top = 0.8; C.ox = cn.ox; C.oz = cn.oz;
+    if (viewer) C.gap = MECH_RADIUS; else C.gap = (cn.x - m.pos.x) * cn.nx + (cn.z - m.pos.z) * cn.nz;
+    C.in = viewer ? cn.hide : getCornerInside(m);
+    C.side = cn.ox * Math.cos(C.yaw) - cn.oz * Math.sin(C.yaw) > 0 ? 1 : -1;
+  } else if (on || start) {
     // 自機: 画面の中央より左に映っていれば左肩、右なら右肩（中央付近では今の肩のまま）。ほかの機体: 相手のいる側へ胸を向ける
     let x = 0;
     if (viewer) x = -1;
@@ -288,7 +300,7 @@ function updateFrameCover(mo, m, dt) {
   // 撃つ腕だけを出す。近接武器の腕は出さない
   const L = m.lock, tgt = L && L.lockedTarget && L.lockedTarget.alive !== false;
   for (const [a, key, q, rc] of [['L', 'LEFT', L && L.left, m.leftRecoil || 0], ['R', 'RIGHT', L && L.right, m.rightRecoil || 0]]) {
-    const w = m.equippedArms && WEAPONS[m.equippedArms[key]], gun = active && w && !w.isMelee;
+    const w = m.equippedArms && WEAPONS[m.equippedArms[key]], gun = active && w && (cn ? isCornerArm(m, key) : !w.isMelee);
     const shot = rc > 0.02 || Boolean(q && (q.burstRemaining > 0 || q.recoilTimer > 0));
     C.hold[a] = shot ? Q.hold : Math.max(0, C.hold[a] - dt);
     const soon = tgt && (m !== mech || autoFire) && q && q.lockProgress > 0 && q.aimRemaining !== null && q.reloadTimer <= 0 && !q.pendingReload && q.aimRemaining < Q.ready * getStableBurstAimSpeedMul(m);
@@ -299,6 +311,11 @@ function updateFrameCover(mo, m, dt) {
   // 見た目だけ、壁に肩が当たる所まで寄せる
   const d = THREE.MathUtils.clamp(C.gap - Q.reach - 0.05 * Math.max(C.L, C.R), 0, 1.6) * C.w;
   C.x = -Math.sin(C.yaw) * d; C.z = -Math.cos(C.yaw) * d;
+  // 角撃ち: 撃つときは体ごと角の外へ滑らせ、的のほうへ向き直る。壁側の腕で撃つときは、もっと深く
+  const N = FRAME_CORNER, near = C.side > 0 ? C.R : C.L, far = C.side > 0 ? C.L : C.R, w = C.cr * C.w;
+  C.turn = Q.turn + (N.turn[0] - Q.turn + (N.turn[1] - N.turn[0]) * near + (N.turn[2] - N.turn[1] * near - N.turn[0] * (1 - near)) * far) * C.cr;
+  const to = N.in[0] + (N.in[1] - N.in[0]) * near, inTo = to + (N.in[2] - to) * far, slip = THREE.MathUtils.clamp(C.in - inTo, -0.4, 2.6) * w;
+  C.x += C.ox * slip; C.z += C.oz * slip;
   return C;
 }
 
@@ -371,14 +388,16 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   const HT = FRAME_COVER_IN.hit, hit = C.hit < HT[2] ? C.hard * fSmooth(C.hit / HT[0]) * (1 - fSmooth((C.hit - HT[1]) / (HT[2] - HT[1]))) : 0;      // 当たって潰れ、一拍こらえてから待機へ戻る
   fMix(T, P['COVER_H' + sfx], hit * cover * (1 - out));
   fMix(T, P['COVER_S' + sfx], cover * out);
+  const flat = 1 - C.cr;      // 角撃ちでは、壁の上へ出す動きを使わない
+  fMix(T, P['CORNER' + sfx], cover * C.cr); fMix(T, P['CORNER_S' + sfx], cover * C.cr * out);
   if (cover > 0.001) {
     const U = getFrameSize(rig.frame) * FRAME_KK, up = THREE.MathUtils.clamp((C.top - 0.1) / U - FRAME_COVER.arm, 0, 0.56) * out;      // 警戒中は壁の高さによらず低く沈む。撃つときだけ、上げた腕が壁を越える分だけ伸び上がる（足は寄せ、上体を起こす）
-    fAdd(T, 'pz', (up + FRAME_COVER.upper * Math.max(C.hi.L, C.hi.R)) * cover); fAdd(T, 'lean', -18 * up * cover); fAdd(T, 'head', 80 * up * cover);
+    fAdd(T, 'pz', (up + FRAME_COVER.upper * Math.max(C.hi.L, C.hi.R) * flat) * cover); fAdd(T, 'lean', -18 * up * cover); fAdd(T, 'head', 80 * up * cover);
     for (const c of ['Lx', 'Ly', 'Rx', 'Ry']) T[FC[c]] *= 1 - 1.15 * up * cover;
   }
-  const farArm = C.side < 0 ? 'L' : 'R', far = C[farArm] * cover;
+  const farArm = C.side < 0 ? 'L' : 'R', far = C[farArm] * cover * flat;
   // 撃つときだけ、足と腰をカメラ側へ開き、胸はひねって敵の側へ残す
-  const back = FRAME_COVER.open * out * cover;
+  const back = FRAME_COVER.open * out * cover * flat;
   if (back > 0.01) {
     const a = -C.side * back, ca = Math.cos(a / FDEG), sa = Math.sin(a / FDEG);
     for (const [kx, ky] of [['px', 'py'], ['Lx', 'Ly'], ['Rx', 'Ry']]) { const x = T[FC[kx]], y = T[FC[ky]]; T[FC[kx]] = x * ca - y * sa; T[FC[ky]] = y * ca + x * sa; }
@@ -496,7 +515,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     T[i + 3] += (phf - T[i + 3]) * aim;
   }
   // ---- 狙っていないとき: 武器の形が見えるよう、肘から先を外へ開いて持つ（斬っている腕は除く）
-  const CR = FRAME_CARRY, cw = Math.max(cover, C.app * 0.85), turnTo = yawTo * (1 - cw), phc = CR.elev + bodyPitch - FRAME_AIM_TILT;
+  const CR = FRAME_CARRY, cw = Math.max(cover, C.app * 0.85), turnTo = yawTo * (1 - cw), phc = CR.elev + FRAME_CORNER.ready * C.cr * cover + bodyPitch - FRAME_AIM_TILT;
   for (const [a, s] of [['L', 1], ['R', -1]]) {
     const i = FC[a + 'a0'], k = CR.keep * (isBackArm(rig.frame, a.toLowerCase(), m) ? 1 : 1 - aim) * (mo.slash && mo.slash.right === (a === 'R') ? 1 - slash : 1);
     const wall = cw * (s === C.side ? 1 : 0), open = CR.out * (1 - (1 - CR.cover) * cw) - (14 + FRAME_COVER.twist * far) * wall;      // 壁側の腕は体に付け、上体をひねっても銃を壁に入れない
@@ -511,13 +530,17 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     if (k < 0.001 || isBackArm(rig.frame, a.toLowerCase(), m)) continue;
     T[i] += ((near ? 62 : -24) - T[i]) * k; T[i + 1] += ((near ? 72 : 82) - T[i + 1]) * k;
     T[i + 2] += (THREE.MathUtils.clamp(out, -75, 118) - T[i + 2]) * k; T[i + 3] += (elev - FRAME_AIM_TILT + bodyPitch * Math.cos(yawTo / FDEG) + 6 - T[i + 3]) * k;
+    if (C.cr > 0.01) {      // 角撃ち: 上腕を角の外の向きへ張り出し、ひじから先だけを角の外で的へ向ける
+      const q = k * C.cr, side = s * (fWrap(Math.atan2(-C.ox, -C.oz) * FDEG - mo.yaw * FDEG) - twistNow);
+      T[i] += (THREE.MathUtils.clamp(side, -30, 84) - T[i]) * q; T[i + 1] += (bodyPitch * 0.5 - 12 - T[i + 1]) * q; T[i + 2] += (THREE.MathUtils.clamp(out, -80, 118) - T[i + 2]) * q; T[i + 3] += (phf - T[i + 3]) * q;
+    }
   }
   const look = THREE.MathUtils.clamp(elev * 0.85, -70, 40);
   T[FC.head] = THREE.MathUtils.clamp(-look - bodyPitch, -68, 40);
   let face = mo.turn ? fWrap(yawTo - mo.turn * FDEG) : yawTo;
   if (cover > 0.001) {      // 頭は壁の向こうへ。見ている向きが壁から大きく外れても、体の横から先へは回さない。ときどき左右を見回す
     const toWall = THREE.MathUtils.clamp(fWrap((m.yaw - C.yaw) * FDEG), -FRAME_COVER.look, FRAME_COVER.look) + (tgt ? 0 : 13 * Math.sin(n * 0.8) + 6 * Math.sin(n * 1.9));
-    face += (fWrap(toWall + C.side * FRAME_COVER.turn) - twistNow - face) * cover;
+    face += (fWrap(toWall + C.side * C.turn) - twistNow - face) * cover;
   }
   T[FC.hyaw] = THREE.MathUtils.clamp(face, -72 - 12 * cover * out, 72 + 12 * cover * out) + Math.sin(n * 0.37) * 5 * calm * (1 - aim);
 
@@ -691,7 +714,7 @@ function updateFrameBody(rig, m, dt) {
   const alert = isAlertStance(m), spd = Math.hypot(m.vel.x, m.vel.z), still = m.isGrounded && spd < FRAME_PLANT_SPEED;
   const C = updateFrameCover(mo, m, dt);
   updateFrameBlow(mo, m, dt);
-  const side = C.yaw - C.side * FRAME_COVER.turn / FDEG;
+  const side = C.yaw - C.side * C.turn / FDEG;
   const vb = m.vault && (m.vault.back || (m.vault.side && m.vault.over < 0.1)) && !mo.tum;      // 手前・横の遮蔽物の乗り越え: 体は進む向きへ回す（横は、飛び出したら視点の向きへ戻す）
   const want = mo.tum ? mo.tum.yaw : vb ? m.vault.yaw : C.on ? side : C.near ? m.yaw + fWrap((side - m.yaw) * FDEG) / FDEG * FRAME_COVER_IN.turn * fSmooth(0.2 + 1.5 * C.prog) * (1 - 0.4 * mo.w.aim) : alert ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
   if (alert || C.on || !still || mo.tum) mo.turning = true;

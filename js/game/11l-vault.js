@@ -187,7 +187,7 @@ function getCoverEdge(m, o) {
 // カバー中（または端へ寄せている途中）に始める横スライド。(rx, rz): 滑る向き。端まで余裕があれば、そこで止める
 function planCoverEdge(m, rx, rz) {
   const o = isCoverActive(m) ? m.cover.obs : m.coverEdge && m.coverEdge.obs;
-  if (!o) return null;
+  if (!o || o === (m.cover.corner && m.cover.corner.obs)) return null;      // 角撃ち（11m）からは、ふだんのスライドで抜ける
   const e = getCoverEdge(m, o), dir = Math.sign(e.faceX ? rz : rx), p = e.faceX ? m.pos.z : m.pos.x;
   return dir && (dir > 0 ? e.hi - p : p - e.lo) > COVER_EDGE_OUT ? e : null;
 }

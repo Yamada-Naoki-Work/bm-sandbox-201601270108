@@ -44,6 +44,7 @@ const vFlick = (dx, dy) => (m) => execMechCommand(m, { type: 'FLICK', dx, dy });
 const vRetro = (from, to) => (m, t) => { if (t >= from && t < to) execMechCommand(m, { type: 'RETRO', initial: t - from < 0.5 / VIEWER_FPS }); };
 const vShot = (arm) => (m) => { m[arm === 'LEFT' ? 'leftRecoil' : 'rightRecoil'] = Math.min(1.1, (WEAPONS[m.equippedArms[arm]].recoil || 0.65) * 1.15); };
 // 近接攻撃（10m 先の相手へ。試合と同じ 11h-melee.js）
+const vCorner = (side) => (m) => { m.cover.active = true; m.cover.baseYaw = m.yaw; m.cover.corner = { nx: 0, nz: -1, ox: side, oz: 0, x: side * MECH_PARAMS.CORNER_COVER_HIDE, z: -MECH_RADIUS, hide: MECH_PARAMS.CORNER_COVER_HIDE }; };
 const vSlash = (arm) => (m) => startMeleeAttack(m, arm, m.equippedArms[arm], null, m.equippedArms[arm] === 'PB' ? 8 : 10);
 const vNext = (m) => { m.melee.next = getOtherArm(m.melee.arm); };      // 連続技の先行入力
 const vMelee = (m) => updateMeleeAttack(1 / VIEWER_FPS, m);
@@ -93,6 +94,9 @@ const VIEWER_MESSIAH_MOTIONS = [
     [0.2, (m) => { m.cover.active = true; m.cover.baseYaw = m.yaw; }],
     [1.2, (m) => { m.coverPopTimer = MECH_PARAMS.COVER_POP_TIME; }], [1.3, vShot('RIGHT')],
     [2.1, exitCoverState]] },
+  // 角撃ち（11m-corner-cover.js）: 右の角（角側の腕で撃つ）→ 左の角（壁側の腕で撃つ）
+  { key: 'CORNER', dur: 4.4, at: [
+    [0.2, vCorner(1)], [1.2, vShot('RIGHT')], [2.0, exitCoverState], [2.4, vCorner(-1)], [3.4, vShot('RIGHT')], [4.0, exitCoverState]] },
   { key: 'SHOT_R', dur: 1.2, at: [[0.2, vShot('RIGHT')]] },
   { key: 'SHOT_L', dur: 1.2, at: [[0.2, vShot('LEFT')]] },
   { key: 'AIM', dur: 1.4, at: [[0.2, vLock(0)], [1.0, vLock(null)]] },

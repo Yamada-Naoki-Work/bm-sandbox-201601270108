@@ -6095,6 +6095,49 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 160. 角撃ちカバー（11m-corner-cover.js）: 背の高い遮蔽物の角の近くだけで発動し、腕の銃だけを角の外から撃てる ---
+  if (want('160')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; startMode('DUEL', { seed: 43 }); __step(3); enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech), o = obstacles.find((q) => q.x === 14 && q.z === -26), out = {}; e.netControlled = true;
+      const run = (n, dir) => { for (let i = 0; i < n; i++) { e.mech.pos.set(o.x + dir * 4, 0, -62); e.pos.copy(e.mech.pos); e.mech.vel.set(0, 0, 0); e.mech.hp = e.hp = 1e6; __step(1); } };
+      const put = (dir, inside, yaw = 0, arms = ['AR', 'AR'], w = o) => {
+        exitCoverState(mech); autoFire = false; resetLockState(null); mech.pos.set(w.x, 0, w.z + w.halfD + 12); equippedArms.LEFT = arms[0]; equippedArms.RIGHT = arms[1]; run(40, dir);
+        mech.pos.set(w.x + dir * (w.halfW - inside), 0, w.z + w.halfD + MECH_RADIUS + 0.05); mech.vel.set(0, 0, 0); mech.yaw = yaw; mech.state = 'IDLE'; run(60, dir);
+        const q = mech.cover.corner; return { on: mech.cover.active, side: q ? q.ox : 0, inside: q ? +getCornerInside(mech).toFixed(2) : null, x: mech.pos.x };
+      };
+      const shoot = (dir, n = 400) => {
+        const hits = { LEFT: 0, RIGHT: 0 }, wall = { n: 0 }, f = fireArmShot; let muzzle = 9;
+        fireArmShot = (k, w, tg, sh, ...z) => { f(k, w, tg, sh, ...z); if (sh === undefined || sh === mech) { hits[k]++; const p = getArmMuzzleWorldPos(k); if (isCornerArm(mech, k)) muzzle = Math.min(muzzle, (p.x - o.x) * dir - o.halfW); } };
+        const h0 = 1e6; let dmg = 0; autoFire = true;
+        for (let i = 0; i < n; i++) { run(1, dir); if (e.hp < h0) dmg++; }
+        fireArmShot = f; autoFire = false; return { L: hits.LEFT, R: hits.RIGHT, muzzle: +muzzle.toFixed(2), dmg, on: isCornerCover(mech), wall: wall.n };
+      };
+      out.right = put(1, 2.6); out.rightShot = shoot(1); out.rightAfter = +getCornerInside(mech).toFixed(2); out.shR = +springCam.currentShoulder.toFixed(2);
+      out.left = put(-1, 2.6); out.leftShot = shoot(-1); out.shL = +springCam.currentShoulder.toFixed(2);
+      out.gun = put(1, 2.6, 0, ['AR', 'PB']); out.gunShot = shoot(1, 300);
+      out.back = put(1, 2.6, 0, ['ATR', 'PB']); out.backShot = shoot(1, 300);
+      out.away = put(1, 2.6, Math.PI);           // 壁に背を向けている
+      const wide = createObstacle(60, 30, 20, 9, 4) || obstacles[obstacles.length - 1]; out.far = put(1, 10, 0, ['AR', 'AR'], wide); out.near = put(1, 3.2, 0, ['AR', 'AR'], wide);
+      const next = createObstacle(74, 30, 8, 9, 4) || obstacles[obstacles.length - 1]; out.joined = put(1, 2, 0, ['AR', 'AR'], wide);      // 隣の建物とつながっている
+      // 抜けられる（横へのフリック）
+      put(1, 2); queueMechCommand(mech, { type: 'FLICK', dx: 80, dy: 0, dirX: 1, dirY: 0, sign: 1 }); mech.state = 'IDLE'; const x0 = mech.pos.x; mech.vel.x = 14; mech.state = 'SLIDE'; run(30, 1); out.leave = { on: mech.cover.active, moved: +(mech.pos.x - x0).toFixed(1) };
+      // 腰高の遮蔽物では、これまでどおりのカバー
+      const low = obstacles.find((q) => q.isWaistHigh && q.halfW > 1.2); put(1, 0.8, 0, ['AR', 'AR'], low); out.low = { on: mech.cover.active, corner: !!mech.cover.corner, thru: !!getCoverIgnoreObstacle(mech) };
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const ok = !r.err && r.right.on && r.right.side === 1 && r.left.on && r.left.side === -1 && [r.right, r.left].every((q) => Math.abs(q.inside - 1.9) < 0.1) && Math.abs(r.rightAfter - 1.9) < 0.1;
+    check('角撃ち: 高い遮蔽物の角の近くで発動し、角の陰に寄って止まる（左右とも）', ok, JSON.stringify(r.err || [r.right, r.left, r.rightAfter]));
+    if (!r.err) {
+      check('角撃ち: 左右どちらの腕の銃も、角の外から撃って当たる', [r.rightShot, r.leftShot].every((q) => q.L > 0 && q.R > 0 && q.muzzle > 0.3 && q.dmg > 0 && q.on), JSON.stringify([r.rightShot, r.leftShot]));
+      check('角撃ち: 近接武器と背部の武器は撃たない', r.gunShot.L > 0 && r.gunShot.R === 0 && r.backShot.L === 0 && r.backShot.R === 0, JSON.stringify([r.gunShot, r.backShot]));
+      check('角撃ち: 角から遠い・背を向けている・隣とつながっている所では発動しない', !r.away.side && !r.far.on && r.near.side === 1 && r.joined.side !== 1, JSON.stringify([r.away, r.far, r.near, r.joined]));
+      check('角撃ち: 横へ動くと抜ける。腰高のカバーは変わらない。カメラは左右対称', !r.leave.on && r.leave.moved > 3 && r.low.on && !r.low.corner && r.low.thru && Math.abs(r.shR + r.shL) < 0.4 && r.shR > 3, JSON.stringify([r.leave, r.low, r.shR, r.shL]));
+    }
+    check('角撃ち: コンソールエラーなし', errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

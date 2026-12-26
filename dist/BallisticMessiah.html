@@ -3814,7 +3814,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00508.20261226_17-25-46</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00509.20261226_17-27-33</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4213,6 +4213,7 @@ const BM_TEXTS = {
     'fb.boost_jump': 'BOOST JUMP!',
     'fb.boost_recovered': 'BOOST SYSTEM RECOVERED',
     'fb.chainback': 'CHAIN BACK BOOST!!',
+    'fb.corner_in': 'CORNER 角から腕を出して射撃可能',
     'fb.cover_in': 'COVER 遮蔽物越しに射撃可能',
     'fb.cutback_left': 'CUTBACK LEFT 左切り返しスライド',
     'fb.cutback_right': 'CUTBACK RIGHT 右切り返しスライド',
@@ -4318,6 +4319,7 @@ const BM_TEXTS = {
     'hs.times': '{n}回',
     'hs.title': '🏆 120秒モード ハイスコア記録',
     'hud.boot_engage': '-ENGAGE-',
+    'hud.corner_shot': 'SHOOT FROM CORNER',
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
     'hud.gauge_armor': 'ARMOR',
@@ -4861,6 +4863,7 @@ const BM_TEXTS = {
     'viewer.m_combo_pile_r': '連続技（左の杭→右ブレード）',
     'viewer.m_combo_r_pile': '連続技（右ブレード→左の杭）',
     'viewer.m_combo_rl': '連続技（右ブレード→左ブレード）',
+    'viewer.m_corner': '角撃ちカバー',
     'viewer.m_cover': 'カバー',
     'viewer.m_cutback': '切り返し',
     'viewer.m_d_base': '基本姿勢',
@@ -5298,6 +5301,7 @@ const BM_TEXTS = {
     'fb.boost_jump': 'BOOST JUMP!',
     'fb.boost_recovered': 'BOOST SYSTEM RECOVERED',
     'fb.chainback': 'CHAIN BACK BOOST!!',
+    'fb.corner_in': 'CORNER: you can fire around the corner',
     'fb.cover_in': 'COVER: you can fire over the cover',
     'fb.cutback_left': 'CUTBACK LEFT: left reversal slide',
     'fb.cutback_right': 'CUTBACK RIGHT: right reversal slide',
@@ -5403,6 +5407,7 @@ const BM_TEXTS = {
     'hs.times': '{n}',
     'hs.title': '🏆 120-Second Mode High Scores',
     'hud.boot_engage': '-ENGAGE-',
+    'hud.corner_shot': 'SHOOT FROM CORNER',
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
     'hud.gauge_armor': 'ARMOR',
@@ -5946,6 +5951,7 @@ const BM_TEXTS = {
     'viewer.m_combo_pile_r': 'Combo (left pile to right blade)',
     'viewer.m_combo_r_pile': 'Combo (right blade to left pile)',
     'viewer.m_combo_rl': 'Combo (right blade to left blade)',
+    'viewer.m_corner': 'Corner cover',
     'viewer.m_cover': 'Cover',
     'viewer.m_cutback': 'Cutback',
     'viewer.m_d_base': 'Base stance',
@@ -6110,12 +6116,12 @@ const BM_TEXT_SECTIONS = [
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
-  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_wreck_wall_b', 'viewer.m_wreck_wall_f', 'viewer.m_wreck_wall_air', 'viewer.m_wreck_wall_low', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_land_concrete', 'viewer.e_land_asphalt', 'viewer.e_land_metal', 'viewer.e_land_earth', 'viewer.e_land_water', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard_break', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
+  ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_corner', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_wreck_wall_b', 'viewer.m_wreck_wall_f', 'viewer.m_wreck_wall_air', 'viewer.m_wreck_wall_low', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_land_concrete', 'viewer.e_land_asphalt', 'viewer.e_land_metal', 'viewer.e_land_earth', 'viewer.e_land_water', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard_break', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
-  ['戦闘HUD', ['hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.vault_up', 'hud.vault_down', 'hud.vault_left', 'hud.vault_right', 'hud.vault_act', 'hud.boot_engage', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
+  ['戦闘HUD', ['hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.corner_shot', 'hud.vault_up', 'hud.vault_down', 'hud.vault_left', 'hud.vault_right', 'hud.vault_act', 'hud.boot_engage', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
-  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.melee_guard', 'fb.melee_repelled', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
+  ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.melee_guard', 'fb.melee_repelled', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.corner_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
   ['HUDエディタ（開発者向け）', ['hudedit.open_btn', 'hudedit.title', 'hudedit.portrait', 'hudedit.landscape', 'hudedit.hand_right', 'hudedit.hand_left', 'hudedit.preview', 'hudedit.size', 'hudedit.alpha', 'hudedit.layer', 'hudedit.layer_bottom', 'hudedit.layer_down', 'hudedit.layer_up', 'hudedit.layer_top', 'hudedit.swap_hand', 'hudedit.swap_on', 'hudedit.swap_fix_right', 'hudedit.swap_fix_left', 'hudedit.swap_none', 'hudedit.pan_reset', 'hudedit.pan_hint', 'hudedit.reset', 'hudedit.reset_all', 'hudedit.copy', 'hudedit.copied', 'hudedit.no_change', 'hudedit.changes', 'hudedit.sample_name', 'hudedit.sample_text', 'hudedit.p_oor', 'hudedit.p_boost', 'hudedit.p_locktag', 'hudedit.p_gauge', 'hudedit.p_shield_pct', 'hudedit.p_armor_pct', 'hudedit.p_shield_label', 'hudedit.p_armor_label', 'hudedit.p_wname', 'hudedit.p_wname_l_upper', 'hudedit.p_wname_l_lower', 'hudedit.p_wname_l_shoulder', 'hudedit.p_wname_r_upper', 'hudedit.p_wname_r_lower', 'hudedit.p_wname_r_shoulder', 'hudedit.p_wall_l_upper', 'hudedit.p_wall_l_lower', 'hudedit.p_wall_l_shoulder', 'hudedit.p_wall_r_upper', 'hudedit.p_wall_r_lower', 'hudedit.p_wall_r_shoulder', 'hudedit.p_foe_name', 'hudedit.p_foe_wname', 'hudedit.p_foe_gauge', 'hudedit.p_cover', 'hudedit.p_vault', 'hudedit.p_mcue', 'hudedit.w_active', 'hudedit.w_all', 'hudedit.p_compass', 'hudedit.p_toast', 'hudedit.p_comms', 'hudedit.p_timer', 'hudedit.p_swap', 'hudedit.p_badge', 'hudedit.p_buttons', 'hudedit.p_engage', 'hudedit.p_killer']]
 ];
 
@@ -6622,6 +6628,8 @@ const MECH_PARAMS = {
   COVER_SPREAD_MUL: 1.1,
   COVER_POP_TIME: 0.4,
   COVER_SNAP_RANGE: 2.5,
+  CORNER_COVER_RANGE: 3.5,
+  CORNER_COVER_HIDE: 1.9,
   VAULT_CLIMB_TIME: 0.26,
   VAULT_HOP_SPEED: 2.5,
   VAULT_BACK_SPEED: 10,
@@ -6752,6 +6760,8 @@ const MECH_PARAM_GROUPS = [
     { key: 'COVER_SPREAD_MUL', label: 'カバー中の弾のばらつきの倍率' },
     { key: 'COVER_POP_TIME', label: '撃つときに立ち上がる時間（秒）' },
     { key: 'COVER_SNAP_RANGE', label: '横滑りからのカバー: 張り付ける距離（正面の遮蔽物とのすき間、m）' },
+    { key: 'CORNER_COVER_RANGE', label: '角撃ち: 発動する範囲（背の高い遮蔽物の角から機体の中心まで、m）' },
+    { key: 'CORNER_COVER_HIDE', label: '角撃ち: 角からどれだけ内側に隠れるか（m）' },
     { key: 'VAULT_CLIMB_TIME', label: '乗り越え: 上端まで登る時間（秒）' },
     { key: 'VAULT_HOP_SPEED', label: '乗り越え: 飛び出すときの上向きの速さ（m/秒）' },
     { key: 'VAULT_BACK_SPEED', label: '手前の遮蔽物の乗り越え（下フリック）: 上を渡る速さ（m/秒）' }
@@ -33463,6 +33473,9 @@ const FRAME_POSES = (() => {
   D('ANCHOR', { pel: [0, 0.045, -0.475], yaw: 0, pit: 12, lean: 24, twist: 0, head: -36, L: { x: 0.60, y: -0.15, yaw: FRAME_ANCHOR_LEG.toe }, R: { x: -0.60, y: 0.12, yaw: -FRAME_ANCHOR_LEG.toe }, AL: [18, -14, 0, 6], AR: [18, -14, 0, 6] });
   // カバー: 左肩の後ろを壁に押し付け、右足で突っ張る。体は壁に沿って横を向き、上体を伏せて低く待つ（_M は右肩）。COVER_S は腕を出して撃つあいだ（上体を起こす）
   D('COVER', { pel: [0.06, 0.05, -0.76], yaw: 0, pit: 18, rol: 7, lean: 36, twist: 0, side: -3, head: -52, L: { x: 0.56, y: -0.48, yaw: 30 }, R: { x: -0.64, y: 0.48, yaw: -36, heel: 46 }, AL: [4, -40, 0, 6], AR: [18, -40, 8, 8] });
+  // 角撃ち（11m）: 立ったまま肩を壁に当てて角へ寄る → CORNER_S 角の外へ半身を出し、足を踏み出して撃つ（左肩用。角は右）
+  D('CORNER', { pel: [0.02, 0.02, -0.30], yaw: 0, pit: 6, rol: 5, lean: 16, twist: 0, side: 4, head: -18, L: { x: 0.40, y: -0.26, yaw: 18 }, R: { x: -0.44, y: 0.30, yaw: -28, heel: 26 }, AL: [10, -50, 0, 30], AR: [16, -50, 0, 40] });
+  D('CORNER_S', { pel: [-0.06, -0.04, -0.36], yaw: 0, pit: 6, rol: -6, lean: 20, twist: 0, side: -10, head: -22, L: { x: 0.46, y: 0.20, yaw: 26, heel: 24 }, R: { x: -0.46, y: -0.30, yaw: -14 }, AL: [10, -50, 0, 0], AR: [16, -50, 0, 0] });
   D('COVER_S', { pel: [0.06, 0.05, -0.80], pit: 6, lean: 18 }, P.COVER);
   // カバーへの滑り込み: 壁側の左足を遠くへ投げ出し、右足を折り切って床すれすれまで腰を落とす。体は進む向きと逆へ大きく残す（_M は右肩から）
   D('COVER_A', { pel: [-0.15, 0.08, -0.77], yaw: 0, pit: 10, rol: -18, lean: 20, twist: 4, side: -14, head: -32, L: { x: 0.78, y: -0.22, yaw: 20 }, R: { x: -0.50, y: 0.38, yaw: -42, heel: 40 }, AL: [66, -22, 40, -6], AR: [44, -62, 22, -40] });
@@ -33545,6 +33558,8 @@ const FRAME_CARRY = { out: 24, elev: -8, upOut: 12, up: 24, keep: 0.86, cover: 0
 // カバー: turn 壁の向きから体を回す角度（90 で壁と平行、180 でカメラに正面）、open 撃つときに足と腰をカメラ側へ開く角度（胸は敵の側のまま）、reach 体の中心から壁に当たる肩の後ろまで（m）、look 頭を壁の向こうから振れる角度、upper 腕の上面の銃で撃つときに余計に伸び上がる量、arm 沈んだまま腕を上げて銃が越えられる壁の高さ（模型の単位）、twist 壁から遠い腕で撃つときに上体をひねる角度、ready 撃てるようになる何秒前に腕を出すか、hold 撃ったあと腕を出しておく時間
 const FRAME_COVER = { turn: 105, open: 27, reach: 1.2, look: 62, arm: 0.62, upper: 0.17, twist: 50, ready: 0.35, hold: 0.55, dead: 0.04 };
 // カバーへの滑り込み: coast 惰性で進む距離（速さ 1m/秒あたり m。これで壁に届くなら始める）、max 始めるいちばん遠い距離（m）、face 壁へ向かう速さの割合がこれより小さければ始めない、turn 壁に触れるまでに体を横へ回す割合、keep 触れてから肩を替えない時間（秒）、hit 壁に当たって潰れきる・こらえる・戻りきる時刻（秒）
+// 角撃ち（11m）: in 角から体の中心までの見た目の距離（m）、turn 壁の向きから体を回す角度（度）。それぞれ 待機・角側の腕で撃つ・壁側の腕で撃つ。ready 待機で銃口を上げておく角度（度）
+const FRAME_CORNER = { in: [1.75, 1.2, 0.55], turn: [100, 42, 74], ready: 84 };
 const FRAME_COVER_IN = { coast: 0.42, max: 10, face: 0.4, turn: 0.74, keep: 0.8, hit: [0.05, 0.11, 0.42] };
 // 接地の決まり（全部の動きに共通）: 床にある足は足裏を床と平行にし（かかとを上げるときは、つま先を床に残す）、足のどこも床より下へ入れない。
 // 足首の高さが from 以下なら床にある、to 以上なら浮いているとみなす（模型の単位）。間はなめらかにつなぐ。確認はテスト項目90
@@ -33578,7 +33593,7 @@ function createFrameMotion(yaw) {
   const p = FRAME_POSES.STAND.slice();
   return { p, v: new Float64Array(FN), w: { aim: 0, air: 0, brake: 0, land: 0, alert: 0, move: 0 }, yaw, turning: false, time: 0, kick: 0, lead: 1, hold: 0, spd: 0, skid: 0, brakeTop: 0, brakeHold: 0, wasAir: false, vy: 0, landTo: 0, slash: null, hit: [0, 0, 0], lastHit: null,
     foot: { L: newFrameFoot(), R: newFrameFoot() }, planted: false, g: { L: 0, R: 0 }, gnd: { L: newFrameGround(), R: newFrameGround() }, ground: 1, dirF: 0, dirR: 0, aimDir: null, wreckFrom: null, wreckT: 0, fresh: true,
-    cv: { w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
+    cv: { cr: 0, turn: FRAME_COVER.turn, in: 0, ox: 0, oz: 0, w: 0, on: false, side: 0, yaw: 0, gap: 0, top: 0, L: 0, R: 0, hold: { L: 0, R: 0 }, hi: { L: 0, R: 0 }, x: 0, z: 0, app: 0, near: false, prog: 0, from: 0, spd: 0, keep: 0, now: 0, hit: 9, hard: 0 } };
 }
 function newFrameFoot() { return { x: 0, z: 0, yaw: 0, t: 1, fx: 0, fz: 0, fyaw: 0 }; }
 function resetFrameMotion(rig) { endWreckScatter(rig); if (rig && rig.frame) rig.frame.mo = null; }
@@ -33659,7 +33674,14 @@ function updateFrameCover(mo, m, dt) {
       C.gap = Math.max(Math.abs(dx), Math.abs(dz)); C.top = o.topY - m.pos.y;
     } else if (viewer || first) { C.yaw = Number.isFinite(m.cover.baseYaw) ? m.cover.baseYaw : m.yaw; C.gap = MECH_RADIUS + 0.1; C.top = 2.1; }
   }
-  if (on || start) {
+  const cn = on && active ? m.cover.corner : null;
+  C.cr += ((cn ? 1 : 0) - C.cr) * (C.w < 0.05 ? 1 : k(cn ? 14 : 9));
+  if (cn) {      // 角撃ち: 壁側の肩は、角と反対の側。体は角へ向く
+    C.yaw = Math.atan2(-cn.nx, -cn.nz); C.top = 0.8; C.ox = cn.ox; C.oz = cn.oz;
+    if (viewer) C.gap = MECH_RADIUS; else C.gap = (cn.x - m.pos.x) * cn.nx + (cn.z - m.pos.z) * cn.nz;
+    C.in = viewer ? cn.hide : getCornerInside(m);
+    C.side = cn.ox * Math.cos(C.yaw) - cn.oz * Math.sin(C.yaw) > 0 ? 1 : -1;
+  } else if (on || start) {
     // 自機: 画面の中央より左に映っていれば左肩、右なら右肩（中央付近では今の肩のまま）。ほかの機体: 相手のいる側へ胸を向ける
     let x = 0;
     if (viewer) x = -1;
@@ -33675,7 +33697,7 @@ function updateFrameCover(mo, m, dt) {
   // 撃つ腕だけを出す。近接武器の腕は出さない
   const L = m.lock, tgt = L && L.lockedTarget && L.lockedTarget.alive !== false;
   for (const [a, key, q, rc] of [['L', 'LEFT', L && L.left, m.leftRecoil || 0], ['R', 'RIGHT', L && L.right, m.rightRecoil || 0]]) {
-    const w = m.equippedArms && WEAPONS[m.equippedArms[key]], gun = active && w && !w.isMelee;
+    const w = m.equippedArms && WEAPONS[m.equippedArms[key]], gun = active && w && (cn ? isCornerArm(m, key) : !w.isMelee);
     const shot = rc > 0.02 || Boolean(q && (q.burstRemaining > 0 || q.recoilTimer > 0));
     C.hold[a] = shot ? Q.hold : Math.max(0, C.hold[a] - dt);
     const soon = tgt && (m !== mech || autoFire) && q && q.lockProgress > 0 && q.aimRemaining !== null && q.reloadTimer <= 0 && !q.pendingReload && q.aimRemaining < Q.ready * getStableBurstAimSpeedMul(m);
@@ -33686,6 +33708,11 @@ function updateFrameCover(mo, m, dt) {
   // 見た目だけ、壁に肩が当たる所まで寄せる
   const d = THREE.MathUtils.clamp(C.gap - Q.reach - 0.05 * Math.max(C.L, C.R), 0, 1.6) * C.w;
   C.x = -Math.sin(C.yaw) * d; C.z = -Math.cos(C.yaw) * d;
+  // 角撃ち: 撃つときは体ごと角の外へ滑らせ、的のほうへ向き直る。壁側の腕で撃つときは、もっと深く
+  const N = FRAME_CORNER, near = C.side > 0 ? C.R : C.L, far = C.side > 0 ? C.L : C.R, w = C.cr * C.w;
+  C.turn = Q.turn + (N.turn[0] - Q.turn + (N.turn[1] - N.turn[0]) * near + (N.turn[2] - N.turn[1] * near - N.turn[0] * (1 - near)) * far) * C.cr;
+  const to = N.in[0] + (N.in[1] - N.in[0]) * near, inTo = to + (N.in[2] - to) * far, slip = THREE.MathUtils.clamp(C.in - inTo, -0.4, 2.6) * w;
+  C.x += C.ox * slip; C.z += C.oz * slip;
   return C;
 }
 
@@ -33758,14 +33785,16 @@ function buildFrameTarget(T, mo, m, rig, dt) {
   const HT = FRAME_COVER_IN.hit, hit = C.hit < HT[2] ? C.hard * fSmooth(C.hit / HT[0]) * (1 - fSmooth((C.hit - HT[1]) / (HT[2] - HT[1]))) : 0;      // 当たって潰れ、一拍こらえてから待機へ戻る
   fMix(T, P['COVER_H' + sfx], hit * cover * (1 - out));
   fMix(T, P['COVER_S' + sfx], cover * out);
+  const flat = 1 - C.cr;      // 角撃ちでは、壁の上へ出す動きを使わない
+  fMix(T, P['CORNER' + sfx], cover * C.cr); fMix(T, P['CORNER_S' + sfx], cover * C.cr * out);
   if (cover > 0.001) {
     const U = getFrameSize(rig.frame) * FRAME_KK, up = THREE.MathUtils.clamp((C.top - 0.1) / U - FRAME_COVER.arm, 0, 0.56) * out;      // 警戒中は壁の高さによらず低く沈む。撃つときだけ、上げた腕が壁を越える分だけ伸び上がる（足は寄せ、上体を起こす）
-    fAdd(T, 'pz', (up + FRAME_COVER.upper * Math.max(C.hi.L, C.hi.R)) * cover); fAdd(T, 'lean', -18 * up * cover); fAdd(T, 'head', 80 * up * cover);
+    fAdd(T, 'pz', (up + FRAME_COVER.upper * Math.max(C.hi.L, C.hi.R) * flat) * cover); fAdd(T, 'lean', -18 * up * cover); fAdd(T, 'head', 80 * up * cover);
     for (const c of ['Lx', 'Ly', 'Rx', 'Ry']) T[FC[c]] *= 1 - 1.15 * up * cover;
   }
-  const farArm = C.side < 0 ? 'L' : 'R', far = C[farArm] * cover;
+  const farArm = C.side < 0 ? 'L' : 'R', far = C[farArm] * cover * flat;
   // 撃つときだけ、足と腰をカメラ側へ開き、胸はひねって敵の側へ残す
-  const back = FRAME_COVER.open * out * cover;
+  const back = FRAME_COVER.open * out * cover * flat;
   if (back > 0.01) {
     const a = -C.side * back, ca = Math.cos(a / FDEG), sa = Math.sin(a / FDEG);
     for (const [kx, ky] of [['px', 'py'], ['Lx', 'Ly'], ['Rx', 'Ry']]) { const x = T[FC[kx]], y = T[FC[ky]]; T[FC[kx]] = x * ca - y * sa; T[FC[ky]] = y * ca + x * sa; }
@@ -33883,7 +33912,7 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     T[i + 3] += (phf - T[i + 3]) * aim;
   }
   // ---- 狙っていないとき: 武器の形が見えるよう、肘から先を外へ開いて持つ（斬っている腕は除く）
-  const CR = FRAME_CARRY, cw = Math.max(cover, C.app * 0.85), turnTo = yawTo * (1 - cw), phc = CR.elev + bodyPitch - FRAME_AIM_TILT;
+  const CR = FRAME_CARRY, cw = Math.max(cover, C.app * 0.85), turnTo = yawTo * (1 - cw), phc = CR.elev + FRAME_CORNER.ready * C.cr * cover + bodyPitch - FRAME_AIM_TILT;
   for (const [a, s] of [['L', 1], ['R', -1]]) {
     const i = FC[a + 'a0'], k = CR.keep * (isBackArm(rig.frame, a.toLowerCase(), m) ? 1 : 1 - aim) * (mo.slash && mo.slash.right === (a === 'R') ? 1 - slash : 1);
     const wall = cw * (s === C.side ? 1 : 0), open = CR.out * (1 - (1 - CR.cover) * cw) - (14 + FRAME_COVER.twist * far) * wall;      // 壁側の腕は体に付け、上体をひねっても銃を壁に入れない
@@ -33898,13 +33927,17 @@ function buildFrameTarget(T, mo, m, rig, dt) {
     if (k < 0.001 || isBackArm(rig.frame, a.toLowerCase(), m)) continue;
     T[i] += ((near ? 62 : -24) - T[i]) * k; T[i + 1] += ((near ? 72 : 82) - T[i + 1]) * k;
     T[i + 2] += (THREE.MathUtils.clamp(out, -75, 118) - T[i + 2]) * k; T[i + 3] += (elev - FRAME_AIM_TILT + bodyPitch * Math.cos(yawTo / FDEG) + 6 - T[i + 3]) * k;
+    if (C.cr > 0.01) {      // 角撃ち: 上腕を角の外の向きへ張り出し、ひじから先だけを角の外で的へ向ける
+      const q = k * C.cr, side = s * (fWrap(Math.atan2(-C.ox, -C.oz) * FDEG - mo.yaw * FDEG) - twistNow);
+      T[i] += (THREE.MathUtils.clamp(side, -30, 84) - T[i]) * q; T[i + 1] += (bodyPitch * 0.5 - 12 - T[i + 1]) * q; T[i + 2] += (THREE.MathUtils.clamp(out, -80, 118) - T[i + 2]) * q; T[i + 3] += (phf - T[i + 3]) * q;
+    }
   }
   const look = THREE.MathUtils.clamp(elev * 0.85, -70, 40);
   T[FC.head] = THREE.MathUtils.clamp(-look - bodyPitch, -68, 40);
   let face = mo.turn ? fWrap(yawTo - mo.turn * FDEG) : yawTo;
   if (cover > 0.001) {      // 頭は壁の向こうへ。見ている向きが壁から大きく外れても、体の横から先へは回さない。ときどき左右を見回す
     const toWall = THREE.MathUtils.clamp(fWrap((m.yaw - C.yaw) * FDEG), -FRAME_COVER.look, FRAME_COVER.look) + (tgt ? 0 : 13 * Math.sin(n * 0.8) + 6 * Math.sin(n * 1.9));
-    face += (fWrap(toWall + C.side * FRAME_COVER.turn) - twistNow - face) * cover;
+    face += (fWrap(toWall + C.side * C.turn) - twistNow - face) * cover;
   }
   T[FC.hyaw] = THREE.MathUtils.clamp(face, -72 - 12 * cover * out, 72 + 12 * cover * out) + Math.sin(n * 0.37) * 5 * calm * (1 - aim);
 
@@ -34078,7 +34111,7 @@ function updateFrameBody(rig, m, dt) {
   const alert = isAlertStance(m), spd = Math.hypot(m.vel.x, m.vel.z), still = m.isGrounded && spd < FRAME_PLANT_SPEED;
   const C = updateFrameCover(mo, m, dt);
   updateFrameBlow(mo, m, dt);
-  const side = C.yaw - C.side * FRAME_COVER.turn / FDEG;
+  const side = C.yaw - C.side * C.turn / FDEG;
   const vb = m.vault && (m.vault.back || (m.vault.side && m.vault.over < 0.1)) && !mo.tum;      // 手前・横の遮蔽物の乗り越え: 体は進む向きへ回す（横は、飛び出したら視点の向きへ戻す）
   const want = mo.tum ? mo.tum.yaw : vb ? m.vault.yaw : C.on ? side : C.near ? m.yaw + fWrap((side - m.yaw) * FDEG) / FDEG * FRAME_COVER_IN.turn * fSmooth(0.2 + 1.5 * C.prog) * (1 - 0.4 * mo.w.aim) : alert ? (Number.isFinite(m.legYaw) ? m.legYaw : m.yaw) : m.yaw, dy = fWrap((want - mo.yaw) * FDEG);
   if (alert || C.on || !still || mo.tum) mo.turning = true;
@@ -38321,7 +38354,7 @@ function createMechState(opts = {}) {
     retroHoldTick: -1e9,                            // 最後に逆噴射（長押し）コマンドを受けたステップ番号。長押しが続いているかの判定に使う
     stableBurst: { phase: 'NONE', timer: 0, still: 0 },  // 安定射撃モード（14-simulation.js）。phase: NONE / DEPLOYING（打ち込み中）/ ANCHORED
     stableAnchor: 0,                                // 踵のアンカーの伸び（0〜1、見た目だけ）
-    cover: { active: false, obs: null, lostTimer: 0, baseYaw: 0 },   // カバー状態（腰高の遮蔽物に接触中。14-simulation.js の updateCoverState）
+    cover: { active: false, obs: null, corner: null, lostTimer: 0, baseYaw: 0 },   // カバー状態（腰高の遮蔽物に接触中。14-simulation.js の updateCoverState）
     coverPose: 0,                                   // カバー中の低い姿勢の度合い（0〜1、見た目だけ）
     coverPopTimer: 0,                               // 射撃の瞬間に通常の姿勢へ戻る残り時間（秒、見た目だけ）
     legYaw: null,                                   // 下半身の向き（見た目だけ。安定射撃モード中は固定し、上半身だけで照準する）
@@ -38374,6 +38407,7 @@ function getArmMuzzleWorldPos(armKey, m = mech) {
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
   const right = new THREE.Vector3(Math.cos(m.yaw), 0, -Math.sin(m.yaw));
   const muzzleY = MESSIAH_CORE_Y + MUZZLE_UP_OFFSET;
+  if (isCornerCover(m) && isCornerArm(m, armKey)) { const p = getCornerPeek(m); p.y += muzzleY; return p; }      // 角撃ち: 角の外へ出した腕の先（11m-corner-cover.js）
   return m.pos.clone()
     .add(new THREE.Vector3(0, muzzleY, 0))
     .addScaledVector(right, side)
@@ -41572,7 +41606,7 @@ function updateRivalLock(e, dt, target, dist) {
   const toX = target.pos.x - m.pos.x;
   const toZ = target.pos.z - m.pos.z;
   const facing = Math.abs(wrapAngle(Math.atan2(-toX, -toZ) - m.yaw)) < RIVAL_LOCK_FOV;
-  const visible = target.alive && dist < Math.max(WEAPONS.AR.maxRange, getEquippedMaxRange(m)) && hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
+  const visible = target.alive && dist < Math.max(WEAPONS.AR.maxRange, getEquippedMaxRange(m)) && hasLineOfSight(getSightPos(m), target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
   if (lock.lockedTarget) {
     e.lockLostTimer = visible ? 0 : e.lockLostTimer + dt;
     if (!target.alive || e.lockLostTimer > 0.6) {
@@ -43379,7 +43413,7 @@ function getCoverEdge(m, o) {
 // カバー中（または端へ寄せている途中）に始める横スライド。(rx, rz): 滑る向き。端まで余裕があれば、そこで止める
 function planCoverEdge(m, rx, rz) {
   const o = isCoverActive(m) ? m.cover.obs : m.coverEdge && m.coverEdge.obs;
-  if (!o) return null;
+  if (!o || o === (m.cover.corner && m.cover.corner.obs)) return null;      // 角撃ち（11m）からは、ふだんのスライドで抜ける
   const e = getCoverEdge(m, o), dir = Math.sign(e.faceX ? rz : rx), p = e.faceX ? m.pos.z : m.pos.x;
   return dir && (dir > 0 ? e.hi - p : p - e.lo) > COVER_EDGE_OUT ? e : null;
 }
@@ -43463,6 +43497,110 @@ function updateCoverSnap(dt, m) {
   m.coverSnapped = true;      // 05f: 肩を壁に当てる動きを出す
   updateCoverState(0, m);
   if (s.next) execMechCommand(m, s.next);
+}
+
+// ============================================================================
+// 11m-corner-cover.js
+// 角撃ちカバー: 背の高い遮蔽物の角の近くで壁に触れると、角の陰に身を寄せ、腕だけを角の外へ出して撃てる
+//   入る条件: 腰高カバー（14-simulation.js の updateCoverState）と同じ接触・状態に加えて、角から CORNER_COVER_RANGE 以内、視点が壁の向こうを向いている
+//   状態は腰高カバーと共通（m.cover.active）で、角のときだけ m.cover.corner が付く。照準時間・ばらつきの倍率も共通
+//   腰高カバーとの違い: 弾は壁を素通ししない。腕の武器（近接・背部の武器を除く）の弾を、角の外（getCornerPeek）から出す。ロックオンの見通しも角の外から見る
+//   位置: 角から CORNER_COVER_HIDE だけ内側へ寄せて止める（updateCornerHold）。姿勢は 05f の updateFrameCover、カメラのずらしは 14 の updateCameraLayout
+// 主な定義: findCornerCover, isCornerCover, isCornerArm, getCornerPeek, getSightPos, updateCornerHold, getCornerCameraShoulder, getCornerStrip
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const CORNER_MIN_TOP = 3.0;       // 足元から上端までがこれより高い障害物だけ（m）。これより低い物は、腰高でなければ対象外
+const CORNER_FACE = 0.2;          // 視点の正面と、壁へ向かう向きの一致（内積）。入るとき。入ったあとは CORNER_FACE_KEEP まで
+const CORNER_FACE_KEEP = -0.2;
+const CORNER_KEEP = 0.6;          // 入ったあとは、角からの範囲をこれだけ広く見る（m）
+const CORNER_BEYOND = 1.2;        // 体の中心が角の外へこれだけ出ていても、引き戻して張り付く（m）
+const CORNER_PEEK_OUT = 0.55;     // 弾の出る位置: 角から外へ・壁の面から向こうへ（m）
+const CORNER_PEEK_FWD = 0.45;
+const CORNER_HOLD_RATE = 9;       // 残り（m）× これ が、寄せる速さの上限（m/秒）。CORNER_HOLD_MAX まで
+const CORNER_HOLD_MAX = 6;
+const CORNER_CAM_SHIFT = 3.7;     // 角撃ち中のカメラの位置: 機体から角の側へ（m）。左右の角で同じ見え方にする
+
+function isCornerCover(m) { return Boolean(m.cover && m.cover.active && m.cover.corner); }
+// 角から出して撃てる腕か: 腕に付いた銃だけ
+function isCornerArm(m, armKey) {
+  const w = m.equippedArms && WEAPONS[m.equippedArms[armKey]];
+  return Boolean(w && !w.isMelee && w.mount !== 'shoulder');
+}
+
+// 触れている壁の角。なければ null。{ obs, nx, nz（壁へ向かう向き）, ox, oz（角の外へ向かう向き）, x, z（壁の面の上の角）, hide（角からどれだけ内側で待つか） }
+function findCornerCover(m, loose = false) {
+  const now = m.cover && m.cover.corner, fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), R = MECH_RADIUS, y = m.pos.y + MESSIAH_CORE_Y;
+  let best = null, bs = Infinity;
+  for (const o of obstacles) {
+    if (o.isWaistHigh || o.topY < m.pos.y + CORNER_MIN_TOP || o.baseY > m.pos.y + 0.8) continue;
+    const ax = Math.abs(m.pos.x - o.x) - o.halfW, az = Math.abs(m.pos.z - o.z) - o.halfD;
+    if (ax > R + 1 || az > R + 1) continue;
+    for (const faceX of [true, false]) {
+      const g = (faceX ? ax : az) - R;
+      if (g > MECH_PARAMS.COVER_CONTACT_MARGIN + (loose ? 0.4 : 0) || g < -0.35) continue;
+      const nx = faceX ? Math.sign(o.x - m.pos.x) : 0, nz = faceX ? 0 : Math.sign(o.z - m.pos.z), into = fx * nx + fz * nz;
+      const p = faceX ? m.pos.z : m.pos.x, c = faceX ? o.z : o.x, h = faceX ? o.halfD : o.halfW;
+      for (const dir of [1, -1]) {
+        const keep = now && now.obs === o && now.nx === nx && now.nz === nz && (faceX ? now.oz : now.ox) === dir, edge = c + dir * h, inside = (edge - p) * dir;
+        if (inside > MECH_PARAMS.CORNER_COVER_RANGE + (keep ? CORNER_KEEP : 0) || inside < -CORNER_BEYOND) continue;
+        if (!loose && into < (keep ? CORNER_FACE_KEEP : CORNER_FACE)) continue;
+        // 近い角、視点が寄っている側の角を選ぶ（細い柱では両方が届く）。いまの角は離しにくく
+        const score = Math.abs(inside) - (faceX ? fz : fx) * dir * 1.6 - (keep ? 1.5 : 0) + Math.abs(g);
+        if (score >= bs) continue;
+        const q = keep ? now : { obs: o, nx, nz, ox: faceX ? 0 : dir, oz: faceX ? dir : 0, x: faceX ? o.x - nx * o.halfW : edge, z: faceX ? edge : o.z - nz * o.halfD, hide: Math.min(MECH_PARAMS.CORNER_COVER_HIDE, h) };
+        if (!isCornerOpen(q, y)) continue;
+        best = q; bs = score;
+      }
+    }
+  }
+  return best;
+}
+// 角の外に、腕を出せるすき間があるか（隣の建物とつながっている所は角ではない）
+function isCornerOpen(q, y) {
+  for (const [out, fwd] of [[CORNER_PEEK_OUT, CORNER_PEEK_FWD], [CORNER_PEEK_OUT, -MECH_RADIUS * 0.5], [CORNER_PEEK_OUT + 0.6, CORNER_PEEK_FWD + 0.6]]) {
+    const x = q.x + q.ox * out + q.nx * fwd, z = q.z + q.oz * out + q.nz * fwd;
+    if (isOutsideArena(x, z, 0.5) || getGroundHeightAt(x, z) > y - 0.4) return false;
+    for (const b of obstacles) if (b.topY > y - 0.2 && b.baseY < y + 0.6 && Math.abs(x - b.x) < b.halfW + 0.25 && Math.abs(z - b.z) < b.halfD + 0.25) return false;
+  }
+  return true;
+}
+// 角からどれだけ内側にいるか（m）
+function getCornerInside(m) { const q = m.cover.corner; return (q.x - m.pos.x) * q.ox + (q.z - m.pos.z) * q.oz; }
+
+// 角から覗いた位置（高さは機体の足元。弾の高さは呼ぶ側で足す）
+function getCornerPeek(m, out = new THREE.Vector3()) {
+  const q = m.cover.corner;
+  return out.set(q.x + q.ox * CORNER_PEEK_OUT + q.nx * CORNER_PEEK_FWD, m.pos.y, q.z + q.oz * CORNER_PEEK_OUT + q.nz * CORNER_PEEK_FWD);
+}
+// ロックオンの見通しを調べる位置。ふだんは機体の場所
+function getSightPos(m) { return isCornerCover(m) ? getCornerPeek(m) : m.pos; }
+
+// 角の陰の、決まった場所へ寄せて止める。動き出す操作のあいだは働かない
+function updateCornerHold(dt, m) {
+  if (!isCornerCover(m) || m.netMirror || isStableBurstEngaged(m) || m.vault || m.coverSnap || m.blow || m.isDestroyed || !m.isGrounded) return;
+  if (m.state !== 'IDLE' && m.state !== 'BRAKE') return;
+  const q = m.cover.corner, k = 1 - Math.exp(-30 * dt), clamp = THREE.MathUtils.clamp;
+  const out = clamp((getCornerInside(m) - q.hide) * CORNER_HOLD_RATE, -CORNER_HOLD_MAX, CORNER_HOLD_MAX), v = m.vel.x * q.ox + m.vel.z * q.oz, a = (out - v) * k;
+  const gap = (q.x - m.pos.x) * q.nx + (q.z - m.pos.z) * q.nz - MECH_RADIUS, w = m.vel.x * q.nx + m.vel.z * q.nz, b = w > -1.5 ? (clamp((gap - 0.03) * CORNER_HOLD_RATE, -1, 2) - w) * k : 0;
+  m.vel.x += q.ox * a + q.nx * b; m.vel.z += q.oz * a + q.nz * b;
+}
+
+// カメラの左右の位置（右が正）。角撃ち中はふだんの値 base をやめて角の側へ。壁の正面を向いているほど大きい
+function getCornerCameraShoulder(base) {
+  if (!isCornerCover(mech) || mech.isDestroyed) return base;
+  const q = mech.cover.corner, side = q.ox * Math.cos(mech.yaw) - q.oz * Math.sin(mech.yaw);
+  return base * (1 - Math.abs(side)) + side * CORNER_CAM_SHIFT;
+}
+// 画面に示す、角の縦の帯（getObstacleScreenOutline に渡す箱）
+function getCornerStrip(m) {
+  const q = m.cover.corner;
+  if (!q.strip) {
+    const w = 0.25, d = 0.6;
+    q.strip = { corner: true, x: q.x - q.ox * w + q.nx * d, z: q.z - q.oz * w + q.nz * d, halfW: q.ox ? w : d, halfD: q.ox ? d : w, baseY: m.pos.y, topY: Math.min(q.obs.topY, m.pos.y + 4.6) };
+  }
+  return q.strip;
 }
 
 // ============================================================================
@@ -44326,7 +44464,7 @@ function updateLockOnAndOrbitCamera(dt) {
 
     for (const e of enemies) {
       if (!e.alive || !isInStableArc(mech, e)) continue;
-      if (!hasLineOfSight(mech.pos, e.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(e))) continue;
+      if (!hasLineOfSight(getSightPos(mech), e.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(e))) continue;
       const core = getEnemyCoreCenter(e);
       const proj = core.clone().project(camera);
       if (proj.z < -1.0 || proj.z > 1.0) continue;
@@ -44375,7 +44513,7 @@ function updateLockOnAndOrbitCamera(dt) {
         showActionFeedback(tx('fb.target_locked', { name: bestCandidate.name }), bmCss('red-500'));
       }
     } else if (lockSystem.captureCandidate) {
-      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(mech.pos, lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(lockSystem.captureCandidate))) {
+      if (!lockSystem.captureCandidate.alive || !hasLineOfSight(getSightPos(mech), lockSystem.captureCandidate.pos, false, getCoverIgnoreObstacle(mech), MESSIAH_CORE_Y, getUnitCoreY(lockSystem.captureCandidate))) {
         resetCaptureState();
       } else {
         lockSystem.captureTimer = Math.max(0, lockSystem.captureTimer - dt * CAPTURE_DECAY_RATE);
@@ -44801,9 +44939,9 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
   const key = (shooter.isLocal ? 'L' : (shooter.id || 'R')) + ':' + armKey;
   const cached = shotPathCache.get(key);
   const tpos = target.pos;
-  const ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
+  const corner = isCornerCover(shooter) ? shooter.cover.corner : null, ignoreObs = getCoverIgnoreObstacle(shooter);   // カバー中は接触している遮蔽物越しに撃てる
   if (cached && cached.tick === simTick && cached.target === target && cached.code === weapon.code &&
-      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs) {
+      cached.tpos.equals(tpos) && cached.spos.equals(shooter.pos) && cached.ignoreObs === ignoreObs && cached.corner === corner) {
     return cached.res;
   }
   let res;
@@ -44838,7 +44976,7 @@ function computeShotPath(armKey, weapon, target, shooter = mech) {
       r.traveled >= Math.min(targetDist, weapon.maxRange) - 0.5;
     res = { points, end: r.point, endKind: r.kind, clear };
   }
-  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), ignoreObs, res });
+  shotPathCache.set(key, { tick: simTick, target, code: weapon.code, tpos: tpos.clone(), spos: shooter.pos.clone(), ignoreObs, corner, res });
   return res;
 }
 
@@ -46040,7 +46178,8 @@ function isInStableArc(m, e, slack = 0) {
   return Math.abs(wrapAngle(Math.atan2(-dx, -dz) - m.stableBurst.baseYaw)) <= lim && Math.abs(Math.atan2(c.y - m.pos.y - MESSIAH_CORE_Y, Math.hypot(dx, dz))) <= lim;
 }
 // カバー中に自分の弾が無視する遮蔽物（なければ null）
-function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
+//   角撃ち（11m-corner-cover.js）では無視しない。弾は角の外から出る
+function getCoverIgnoreObstacle(m) { return isCoverActive(m) && !m.cover.corner ? m.cover.obs : null; }
 // 構えによる照準合わせの速さ・弾のばらつきの倍率。カバー中は不利（時間 ×COVER_AIM_TIME_MUL・ばらつき ×COVER_SPREAD_MUL）。両方のときは掛け合わせる
 function getStableBurstAimSpeedMul(m) { return (isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0) / (isCoverActive(m) ? MECH_PARAMS.COVER_AIM_TIME_MUL : 1.0); }
 function getStableBurstSpreadMul(m) { return (isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0) * (isCoverActive(m) ? MECH_PARAMS.COVER_SPREAD_MUL : 1.0); }
@@ -46065,7 +46204,7 @@ function updateCoverState(dt, m = mech) {
   const c = m.cover;
   const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
   const can = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy && !m.blow;
-  const touching = can ? findTouchingCoverObstacle(m) : null;
+  const low = can ? findTouchingCoverObstacle(m) : null, corner = can && !low ? findCornerCover(m) : null, touching = low || (corner && corner.obs);
   if (touching) {
     if (!c.active) {
       // カバーに入った瞬間: 踵のアンカーを打ち込み、下半身の向きを固定する（上半身だけで照準する）
@@ -46074,16 +46213,17 @@ function updateCoverState(dt, m = mech) {
         for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2);
         if (m.isLocal) triggerHaptic(14);
       }
-      if (m.isLocal) showActionFeedback(tx('fb.cover_in'), bmCss('emerald-400'));
+      if (m.isLocal) showActionFeedback(corner ? tx('fb.corner_in') : tx('fb.cover_in'), bmCss('emerald-400'));
     }
     c.active = true;
     c.obs = touching;
+    c.corner = corner;
     c.lostTimer = 0;
   } else if (c.active) {
     c.lostTimer += dt;
     if (!can || c.lostTimer >= MECH_PARAMS.COVER_LOST_GRACE) {
       c.active = false;
-      c.obs = null;
+      c.obs = c.corner = null;
       c.lostTimer = 0;
     }
   }
@@ -46112,7 +46252,7 @@ function updateMirroredStanceState(dt, m) {
 
 function exitCoverState(m) {
   m.cover.active = false;
-  m.cover.obs = null;
+  m.cover.obs = m.cover.corner = null;
   m.cover.lostTimer = 0;
   m.vault = null;
   m.coverSnap = null;
@@ -46411,7 +46551,7 @@ function updateCameraLayout(dt) {
     springCam.smoothedViewDir.copy(initFrame.freeLook).sub(initFrame.baseCam).normalize();
   } else {
     const layoutBlend = 1.0 - Math.exp(-7.5 * dt);
-    springCam.currentShoulder += (targetLayout.shoulder - springCam.currentShoulder) * layoutBlend;
+    springCam.currentShoulder += (getCornerCameraShoulder(targetLayout.shoulder) - springCam.currentShoulder) * layoutBlend;
     springCam.lookLateralFactor += (targetLayout.lookLateralFactor - springCam.lookLateralFactor) * layoutBlend;
     springCam.camDistScale += (targetLayout.camDistScale - springCam.camDistScale) * layoutBlend;
     springCam.camHeightBase += (targetLayout.camHeight - springCam.camHeightBase) * layoutBlend;
@@ -46575,6 +46715,7 @@ function simulateMech(m, dt) {
   updateMechVault(dt, m);
   updateCoverSnap(dt, m);
   updateCoverEdge(dt, m);
+  updateCornerHold(dt, m);
   integratePlayerMotion(dt, m);
   updateMechBlow(dt, m);
   updateWreckGroundFx(m);
@@ -47739,13 +47880,14 @@ function drawCoverShotHud(ctx, cssW, cssH, sample = null) {
   const on = isCoverActive(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
   const dt = THREE.MathUtils.clamp(simTime - v.time, 0, 0.1);
   v.time = simTime;
-  if (on) { if (v.obs !== mech.cover.obs) { v.obs = mech.cover.obs; v.k = 0; } }
+  const show = on ? (isCornerCover(mech) ? getCornerStrip(mech) : mech.cover.obs) : null;      // 角撃ちは、建物全体ではなく角の帯だけを示す
+  if (on && v.obs !== show) { v.obs = show; v.k = 0; }
   v.k = THREE.MathUtils.clamp(v.k + (on ? dt : -dt) / COVER_SHOT_FADE_TIME, 0, 1);
   if (!v.obs || v.k <= 0) { if (!on) v.obs = null; return; }
   const poly = getObstacleScreenOutline(v.obs, cssW, cssH);
-  if (poly && poly.length >= 3) drawCoverShotShape(ctx, cssW, cssH, poly, v.k);
+  if (poly && poly.length >= 3) drawCoverShotShape(ctx, cssW, cssH, poly, v.k, v.obs.corner);
 }
-function drawCoverShotShape(ctx, cssW, cssH, poly, k) {
+function drawCoverShotShape(ctx, cssW, cssH, poly, k, corner = false) {
   const color = bmCss('emerald-400'), V = getHudPart('cover'), S = V.s;
   ctx.save();
   ctx.globalAlpha = hudAlpha(V.a) * k;
@@ -47790,7 +47932,7 @@ function drawCoverShotShape(ctx, cssW, cssH, poly, k) {
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = bmRgba('slate-950', 0.85);
     ctx.lineWidth = 2.5;
-    const label = tx('hud.cover_shot');
+    const label = corner ? tx('hud.corner_shot') : tx('hud.cover_shot');
     ctx.strokeText(label, cx + dir * 4, by);
     ctx.fillText(label, cx + dir * 4, by);
     const w = ctx.measureText(label).width;
@@ -48866,6 +49008,7 @@ function netApplyOpponentVisual(m, s) {
   const cover = !!(s.vis & NET_V_COVER);
   if (cover && !m.cover.active) { m.cover.baseYaw = m.yaw; if (t.phase === 'NONE') for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2); }
   m.cover.active = cover;
+  m.cover.corner = cover && !findTouchingCoverObstacle(m) ? findCornerCover(m, true) : null;      // 角撃ちかどうかは、置かれた場所から決める（11m）
   if ((s.vis & NET_V_VAULT) && !(m.netPrevVis & NET_V_VAULT)) startMirroredVault(m);
   if (s.vis & NET_V_RETRO) { m.airBrakeActive = true; m.airBrakeTimer = Math.max(m.airBrakeTimer, 0.1); }
   if ((s.vis & NET_V_MELEE_L) && !(m.netPrevVis & NET_V_MELEE_L)) mirrorMeleeAttack(m, 'LEFT');
@@ -52768,6 +52911,7 @@ const vFlick = (dx, dy) => (m) => execMechCommand(m, { type: 'FLICK', dx, dy });
 const vRetro = (from, to) => (m, t) => { if (t >= from && t < to) execMechCommand(m, { type: 'RETRO', initial: t - from < 0.5 / VIEWER_FPS }); };
 const vShot = (arm) => (m) => { m[arm === 'LEFT' ? 'leftRecoil' : 'rightRecoil'] = Math.min(1.1, (WEAPONS[m.equippedArms[arm]].recoil || 0.65) * 1.15); };
 // 近接攻撃（10m 先の相手へ。試合と同じ 11h-melee.js）
+const vCorner = (side) => (m) => { m.cover.active = true; m.cover.baseYaw = m.yaw; m.cover.corner = { nx: 0, nz: -1, ox: side, oz: 0, x: side * MECH_PARAMS.CORNER_COVER_HIDE, z: -MECH_RADIUS, hide: MECH_PARAMS.CORNER_COVER_HIDE }; };
 const vSlash = (arm) => (m) => startMeleeAttack(m, arm, m.equippedArms[arm], null, m.equippedArms[arm] === 'PB' ? 8 : 10);
 const vNext = (m) => { m.melee.next = getOtherArm(m.melee.arm); };      // 連続技の先行入力
 const vMelee = (m) => updateMeleeAttack(1 / VIEWER_FPS, m);
@@ -52817,6 +52961,9 @@ const VIEWER_MESSIAH_MOTIONS = [
     [0.2, (m) => { m.cover.active = true; m.cover.baseYaw = m.yaw; }],
     [1.2, (m) => { m.coverPopTimer = MECH_PARAMS.COVER_POP_TIME; }], [1.3, vShot('RIGHT')],
     [2.1, exitCoverState]] },
+  // 角撃ち（11m-corner-cover.js）: 右の角（角側の腕で撃つ）→ 左の角（壁側の腕で撃つ）
+  { key: 'CORNER', dur: 4.4, at: [
+    [0.2, vCorner(1)], [1.2, vShot('RIGHT')], [2.0, exitCoverState], [2.4, vCorner(-1)], [3.4, vShot('RIGHT')], [4.0, exitCoverState]] },
   { key: 'SHOT_R', dur: 1.2, at: [[0.2, vShot('RIGHT')]] },
   { key: 'SHOT_L', dur: 1.2, at: [[0.2, vShot('LEFT')]] },
   { key: 'AIM', dur: 1.4, at: [[0.2, vLock(0)], [1.0, vLock(null)]] },
@@ -55816,6 +55963,7 @@ const GAME_PARTS = [
   'js/game/11j-knockdown.js',
   'js/game/11k-wreck-scatter.js',
   'js/game/11l-vault.js',
+  'js/game/11m-corner-cover.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

@@ -164,7 +164,7 @@ function updateRivalLock(e, dt, target, dist) {
   const toX = target.pos.x - m.pos.x;
   const toZ = target.pos.z - m.pos.z;
   const facing = Math.abs(wrapAngle(Math.atan2(-toX, -toZ) - m.yaw)) < RIVAL_LOCK_FOV;
-  const visible = target.alive && dist < Math.max(WEAPONS.AR.maxRange, getEquippedMaxRange(m)) && hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
+  const visible = target.alive && dist < Math.max(WEAPONS.AR.maxRange, getEquippedMaxRange(m)) && hasLineOfSight(getSightPos(m), target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target));
   if (lock.lockedTarget) {
     e.lockLostTimer = visible ? 0 : e.lockLostTimer + dt;
     if (!target.alive || e.lockLostTimer > 0.6) {

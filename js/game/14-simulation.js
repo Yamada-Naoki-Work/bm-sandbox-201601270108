@@ -826,7 +826,8 @@ function isInStableArc(m, e, slack = 0) {
   return Math.abs(wrapAngle(Math.atan2(-dx, -dz) - m.stableBurst.baseYaw)) <= lim && Math.abs(Math.atan2(c.y - m.pos.y - MESSIAH_CORE_Y, Math.hypot(dx, dz))) <= lim;
 }
 // カバー中に自分の弾が無視する遮蔽物（なければ null）
-function getCoverIgnoreObstacle(m) { return isCoverActive(m) ? m.cover.obs : null; }
+//   角撃ち（11m-corner-cover.js）では無視しない。弾は角の外から出る
+function getCoverIgnoreObstacle(m) { return isCoverActive(m) && !m.cover.corner ? m.cover.obs : null; }
 // 構えによる照準合わせの速さ・弾のばらつきの倍率。カバー中は不利（時間 ×COVER_AIM_TIME_MUL・ばらつき ×COVER_SPREAD_MUL）。両方のときは掛け合わせる
 function getStableBurstAimSpeedMul(m) { return (isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_AIM_SPEED_MUL : 1.0) / (isCoverActive(m) ? MECH_PARAMS.COVER_AIM_TIME_MUL : 1.0); }
 function getStableBurstSpreadMul(m) { return (isStableBurstAnchored(m) ? MECH_PARAMS.STABLE_BURST_SPREAD_MUL : 1.0) * (isCoverActive(m) ? MECH_PARAMS.COVER_SPREAD_MUL : 1.0); }
@@ -851,7 +852,7 @@ function updateCoverState(dt, m = mech) {
   const c = m.cover;
   const busy = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'JUMP' || m.state === 'MELEE';
   const can = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy && !m.blow;
-  const touching = can ? findTouchingCoverObstacle(m) : null;
+  const low = can ? findTouchingCoverObstacle(m) : null, corner = can && !low ? findCornerCover(m) : null, touching = low || (corner && corner.obs);
   if (touching) {
     if (!c.active) {
       // カバーに入った瞬間: 踵のアンカーを打ち込み、下半身の向きを固定する（上半身だけで照準する）
@@ -860,16 +861,17 @@ function updateCoverState(dt, m = mech) {
         for (const h of getStableBurstHeelPoints(m)) spawnParticles(h, new THREE.Vector3(0, 1.2, 0), bmHex('amber-400'), 4, 2.2);
         if (m.isLocal) triggerHaptic(14);
       }
-      if (m.isLocal) showActionFeedback(tx('fb.cover_in'), bmCss('emerald-400'));
+      if (m.isLocal) showActionFeedback(corner ? tx('fb.corner_in') : tx('fb.cover_in'), bmCss('emerald-400'));
     }
     c.active = true;
     c.obs = touching;
+    c.corner = corner;
     c.lostTimer = 0;
   } else if (c.active) {
     c.lostTimer += dt;
     if (!can || c.lostTimer >= MECH_PARAMS.COVER_LOST_GRACE) {
       c.active = false;
-      c.obs = null;
+      c.obs = c.corner = null;
       c.lostTimer = 0;
     }
   }
@@ -898,7 +900,7 @@ function updateMirroredStanceState(dt, m) {
 
 function exitCoverState(m) {
   m.cover.active = false;
-  m.cover.obs = null;
+  m.cover.obs = m.cover.corner = null;
   m.cover.lostTimer = 0;
   m.vault = null;
   m.coverSnap = null;
@@ -1197,7 +1199,7 @@ function updateCameraLayout(dt) {
     springCam.smoothedViewDir.copy(initFrame.freeLook).sub(initFrame.baseCam).normalize();
   } else {
     const layoutBlend = 1.0 - Math.exp(-7.5 * dt);
-    springCam.currentShoulder += (targetLayout.shoulder - springCam.currentShoulder) * layoutBlend;
+    springCam.currentShoulder += (getCornerCameraShoulder(targetLayout.shoulder) - springCam.currentShoulder) * layoutBlend;
     springCam.lookLateralFactor += (targetLayout.lookLateralFactor - springCam.lookLateralFactor) * layoutBlend;
     springCam.camDistScale += (targetLayout.camDistScale - springCam.camDistScale) * layoutBlend;
     springCam.camHeightBase += (targetLayout.camHeight - springCam.camHeightBase) * layoutBlend;
@@ -1361,6 +1363,7 @@ function simulateMech(m, dt) {
   updateMechVault(dt, m);
   updateCoverSnap(dt, m);
   updateCoverEdge(dt, m);
+  updateCornerHold(dt, m);
   integratePlayerMotion(dt, m);
   updateMechBlow(dt, m);
   updateWreckGroundFx(m);

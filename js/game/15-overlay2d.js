@@ -598,13 +598,14 @@ function drawCoverShotHud(ctx, cssW, cssH, sample = null) {
   const on = isCoverActive(mech) && !mech.isDestroyed && gameModeState.screen === 'PLAYING';
   const dt = THREE.MathUtils.clamp(simTime - v.time, 0, 0.1);
   v.time = simTime;
-  if (on) { if (v.obs !== mech.cover.obs) { v.obs = mech.cover.obs; v.k = 0; } }
+  const show = on ? (isCornerCover(mech) ? getCornerStrip(mech) : mech.cover.obs) : null;      // 角撃ちは、建物全体ではなく角の帯だけを示す
+  if (on && v.obs !== show) { v.obs = show; v.k = 0; }
   v.k = THREE.MathUtils.clamp(v.k + (on ? dt : -dt) / COVER_SHOT_FADE_TIME, 0, 1);
   if (!v.obs || v.k <= 0) { if (!on) v.obs = null; return; }
   const poly = getObstacleScreenOutline(v.obs, cssW, cssH);
-  if (poly && poly.length >= 3) drawCoverShotShape(ctx, cssW, cssH, poly, v.k);
+  if (poly && poly.length >= 3) drawCoverShotShape(ctx, cssW, cssH, poly, v.k, v.obs.corner);
 }
-function drawCoverShotShape(ctx, cssW, cssH, poly, k) {
+function drawCoverShotShape(ctx, cssW, cssH, poly, k, corner = false) {
   const color = bmCss('emerald-400'), V = getHudPart('cover'), S = V.s;
   ctx.save();
   ctx.globalAlpha = hudAlpha(V.a) * k;
@@ -649,7 +650,7 @@ function drawCoverShotShape(ctx, cssW, cssH, poly, k) {
     ctx.textBaseline = 'middle';
     ctx.strokeStyle = bmRgba('slate-950', 0.85);
     ctx.lineWidth = 2.5;
-    const label = tx('hud.cover_shot');
+    const label = corner ? tx('hud.corner_shot') : tx('hud.cover_shot');
     ctx.strokeText(label, cx + dir * 4, by);
     ctx.fillText(label, cx + dir * 4, by);
     const w = ctx.measureText(label).width;

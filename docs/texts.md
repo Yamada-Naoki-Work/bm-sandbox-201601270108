@@ -832,6 +832,7 @@
 | viewer.m_retro_brake | 逆噴射ブレーキ | Retro brake |
 | viewer.m_stable_burst | 安定射撃 | Stable burst |
 | viewer.m_cover | カバー | Cover |
+| viewer.m_corner | 角撃ちカバー | Corner cover |
 | viewer.m_shot_r | 射撃（右腕） | Shot (right) |
 | viewer.m_shot_l | 射撃（左腕） | Shot (left) |
 | viewer.m_aim | 狙う（正面） | Aim (level) |
@@ -994,6 +995,7 @@ HTML を含みます（`<b>` と色クラス）。
 | lock.scanning_label | LOCK: SCANNING | LOCK: SCANNING |
 | lock.locked_label | LOCKED | LOCKED |
 | hud.cover_shot | SHOOT FROM COVER | SHOOT FROM COVER |
+| hud.corner_shot | SHOOT FROM CORNER | SHOOT FROM CORNER |
 | hud.vault_up | TAP | TAP |
 | hud.vault_down | 下フリック | Flick down |
 | hud.vault_left | 左フリック | Flick left |
@@ -1143,6 +1145,7 @@ HTML を含みます（`<b>` と色クラス）。
 | fb.vault_side | VAULT 乗り越えてスライド | VAULT: slide over the cover |
 | fb.vault_back | VAULT 乗り越えて反対側でカバー | VAULT: cover on the other side |
 | fb.cover_in | COVER 遮蔽物越しに射撃可能 | COVER: you can fire over the cover |
+| fb.corner_in | CORNER 角から腕を出して射撃可能 | CORNER: you can fire around the corner |
 | fb.reboost | RE-BOOST 連続加速！ | RE-BOOST: chained acceleration! |
 | fb.frontboost | FRONT BOOST 前進加速 | FRONT BOOST: forward acceleration |
 | fb.cutback_right | CUTBACK RIGHT 右切り返しスライド | CUTBACK RIGHT: right reversal slide |
