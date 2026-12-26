@@ -6,7 +6,8 @@
 //  - x, y: 元の位置からのずれ（px。右・下が正）、s: 大きさ（倍率）、a: ふだんの濃さ（HUD_ALPHA_MIN〜HUD_ALPHA_MAX。値が変わっているあいだは常に HUD_ALPHA_MAX）
 //    mirror の部品は、左手で操作しているとき x が左右反転する。射程外の文字（oor）は x が外向き
 //    z: 重ね順（大きいほど手前。何も変えていなければ HUD_ORDER の順番の番号）、h: 利き手で入れ替わる部品の固定（0 入れ替える・1 右手の位置で固定・-1 左手の位置で固定）
-//    武器の名前は、スロットごとの部品 wname_<l|r>_<upper|lower|shoulder> の x, y を wname に足した位置に出る
+//    武器の名前は、スロットごとの部品 wname_<l|r>_<upper|lower|shoulder> の x, y を wname に足した位置に出る。
+//    全部の武器を出しているあいだ（出撃・再出撃の直後）は、代わりに wall_<l|r>_<upper|lower|shoulder> を足す（ふだんの2つとは別に決められる）
 //  - 重ね順を1つでも変えると body.hud-layers が付き、全部の部品が1つの並びになる（キャンバスに描く部品は専用のキャンバス hudLayerCtx に分かれる）。変えていなければ、css の z-index のまま
 // 部品を足すとき: HUD_PARTS に1行足し、HUD_ORDER に入れ、css の opacity を var(--hud-a-<key>, 元の値) にし、docs/texts.md に hudedit.p_<key> を足す
 // 主な定義: HUD_LAYOUT_BASE, HUD_PARTS, hudLayout, getHudPart, hudIdleAlpha, applyHudLayout, syncHudLayout, setHudPart, saveHudLayout, loadHudLayout, getHudHand, getHudOrder, hudLayers, hudLayerCtx
@@ -61,7 +62,9 @@ const HUD_PARTS = [
 // 武器の名前の、スロットごとの位置。「武器の名前」（wname）の位置に足すずれで、x は外向き。使うのは x と y だけ（大きさ・濃さ・重ね順は wname と共通）
 // slot: [機体の側, 取り付け位置（js/14-weapons-config.js の WEAPON_SLOTS）]。HUDエディタでは「武器の名前」の下の段で選ぶ
 for (const [side, arm] of [['l', 'LEFT'], ['r', 'RIGHT']]) for (const slot of ['upper', 'lower', 'shoulder']) HUD_PARTS.push({ key: `wname_${side}_${slot}`, a: 0.4, els: [], slot: [arm, slot] });
-const getHudSlotKey = (arm, slot) => `wname_${arm === 'LEFT' ? 'l' : 'r'}_${slot}`;
+// wall_*: 全部の武器を出しているあいだの位置。自動で並べた位置に足す（HUDエディタの「武器の名前」→「全部」で、1つずつ動かす）
+for (const p of HUD_PARTS.filter((q) => q.slot)) HUD_PARTS.push({ ...p, key: p.key.replace('wname', 'wall'), all: true });
+const getHudSlotKey = (arm, slot, all = false) => `${all ? 'wall' : 'wname'}_${arm === 'LEFT' ? 'l' : 'r'}_${slot}`;
 // もとの重ね順（奥から手前。css の z-index と描く順のとおり）
 const HUD_ORDER = ['gauge', 'shield_pct', 'armor_pct', 'shield_label', 'armor_label', 'oor', 'boost', 'locktag', 'compass', 'wname', 'cover', 'foe_name',
   'comms', 'toast', 'badge', 'engage', 'killer', 'swap', 'buttons', 'timer', 'mcue', 'foe_wname', 'vault', 'foe_gauge'];      // 足すときは最後に（番号が保存されるので、途中に入れるとずれる）

@@ -18,7 +18,7 @@
 
 const hudEditor = {
   open: false, sel: 'gauge', preview: false,
-  weapon: null,                   // 見ている武器: null 使用中 / 'ALL' 全部 / スロット { arm: 'LEFT'|'RIGHT', slot: 'upper'|'lower'|'shoulder' }
+  weapon: null,                   // 見ている武器: null 使用中 / 'ALL' 全部 / スロット { arm: 'LEFT'|'RIGHT', slot: 'upper'|'lower'|'shoulder' }。all: true なら、全部を出したまま、そのスロットを動かす
   pan: { x: 0, y: 0 },            // 2本指の長押しで画面ごとずらしている量（px）。見ているだけのとき（preview）は 0 で出す
   before: null,                   // 指を置く前に選んでいた部品と武器（画面を動かすだけなら、選び直さない）
   boxes: [],                      // 画面をずらす前の座標。{ key, sx, sy: 指の動き（px）→ x, y の値の倍率（向き込み）, x, y, w, h }
@@ -62,9 +62,10 @@ function isHudEditSample(key) {
 
 // ---------------------------------------------------------------- 武器を1つずつ見る
 // 15e-weapon-labels.js が呼ぶ。w: getMountedWeapons の1つ
+const isHudEditAllWeapons = () => hudEditor.weapon === 'ALL' || Boolean(hudEditor.weapon && hudEditor.weapon.all);
 function isHudEditWeaponShown(w) {
   const V = hudEditor.weapon;
-  if (V === 'ALL') return true;
+  if (isHudEditAllWeapons()) return true;
   if (!V) return w.active || isHudEditSample('foe_wname');      // 相手の分は、使っていない武器も出るのがふだんの姿
   return w.slot === V.slot && w.side === (V.arm === 'LEFT' ? -1 : 1);
 }
@@ -76,7 +77,7 @@ function getHudEditSlotWeapon({ arm, slot }) {
 // 位置を変える部品。武器の名前でスロットを選んでいるときは、そのスロットだけ（大きさ・濃さ・重ね順は、いつも選んでいる部品の全部）
 function getHudEditPosKey() {
   const { sel, weapon: V } = hudEditor;
-  return sel === 'wname' && V && V !== 'ALL' ? getHudSlotKey(V.arm, V.slot) : sel;
+  return sel === 'wname' && V && V !== 'ALL' ? getHudSlotKey(V.arm, V.slot, V.all) : sel;
 }
 // 「この部品を元に」で戻す部品。武器の名前の全体では、スロットごとの位置も戻す
 function getHudEditResetKeys() {
@@ -86,7 +87,7 @@ function getHudEditResetKeys() {
 function setHudEditWeapon(view) {
   const E = hudEditor;
   E.weapon = view;
-  equipHudEditArms({ ...E.saved.arms, ...(view && view !== 'ALL' ? { [view.arm]: getHudEditSlotWeapon(view) } : {}) });
+  equipHudEditArms({ ...E.saved.arms, ...(view && view !== 'ALL' && !view.all ? { [view.arm]: getHudEditSlotWeapon(view) } : {}) });
 }
 // 装備を見た目ごと入れ替える（ゲームの値は、閉じるときに戻す）。肩の武器は、構え終わった姿にする
 function equipHudEditArms(arms) {
@@ -119,19 +120,19 @@ function buildHudEditWeaponChips() {
   if (!on) return;
   const views = E.sel === 'foe_wname' ? [[null, tx('hudedit.w_all')]] : [[null, tx('hudedit.w_active')]];      // 相手の分は、いつも全部が出る
   if (E.sel === 'wname') views.push(['ALL', tx('hudedit.w_all')]);
-  for (const arm of ['LEFT', 'RIGHT']) for (const slot of WEAPON_SLOTS) views.push([{ arm, slot }, hudEditLabel(getHudSlotKey(arm, slot))]);
+  for (const arm of ['LEFT', 'RIGHT']) for (const slot of WEAPON_SLOTS) views.push([isHudEditAllWeapons() ? { arm, slot, all: true } : { arm, slot }, hudEditLabel(getHudSlotKey(arm, slot))]);      // 「全部」のときは、出したまま動かす武器を選ぶ
   const same = (a, b) => a === b || Boolean(a && b && a.slot && a.slot === b.slot && a.arm === b.arm);
   const at = host.scrollLeft, over = hudLayout.over[layoutState.isLandscape ? 'landscape' : 'portrait'];
   host.replaceChildren(...views.map(([v, label]) => {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label;
-    b.className = `viewer-chip${same(v, E.weapon) ? ' on' : ''}${E.sel === 'wname' && v && v.slot && over[getHudSlotKey(v.arm, v.slot)] ? ' edited' : ''}`;
+    b.className = `viewer-chip${same(v, E.weapon) || (v === 'ALL' && isHudEditAllWeapons()) ? ' on' : ''}${E.sel === 'wname' && v && v.slot && over[getHudSlotKey(v.arm, v.slot, v.all)] ? ' edited' : ''}`;
     b.dataset.weapon = v && v.slot ? `${v.arm}:${v.slot}` : v || '';
     b.addEventListener('click', () => { setHudEditWeapon(v); updateHudEditorFrame(0); placeHudEditPanel(); syncHudEditUi(); });
     return b;
   }));
   host.scrollLeft = at;
-  scrollHudEditChip(host, host.querySelector('.on'));
+  scrollHudEditChip(host, [...host.querySelectorAll('.on')].pop());
 }
 // 選んでいるボタンが見えるところまで横に送る
 function scrollHudEditChip(host, b) {
@@ -326,6 +327,8 @@ function measureHudBoxes(w) {
   }
 }
 
+// 全部を出しているあいだにスロットを選んでいれば、そのスロットの枠だけ
+function isHudEditBoxPicked(b) { const V = hudEditor.weapon; return !(V && V.all && b.slot) || (b.slot.arm === V.arm && b.slot.slot === V.slot); }
 function drawHudBoxes() {
   const E = hudEditor, host = hudEditEl('hudEditBoxes');
   while (host.children.length < E.boxes.length) host.appendChild(document.createElement('div'));
@@ -334,7 +337,7 @@ function drawHudBoxes() {
     el.hidden = !b;
     if (!b) return;
     const v = hudLayout.over[layoutState.isLandscape ? 'landscape' : 'portrait'][b.key];
-    el.className = `hud-edit-box${b.key === E.sel ? ' on' : ''}${v ? ' edited' : ''}`;
+    el.className = `hud-edit-box${b.key === E.sel && isHudEditBoxPicked(b) ? ' on' : ''}${v ? ' edited' : ''}`;
     el.style.left = `${b.x - 4}px`; el.style.top = `${b.y - 4}px`; el.style.width = `${b.w + 8}px`; el.style.height = `${b.h + 8}px`;
   });
 }
@@ -342,7 +345,7 @@ function drawHudBoxes() {
 // ---------------------------------------------------------------- 操作
 function selectHudPart(key) {
   hudEditor.sel = key;
-  if (hudEditor.weapon && (!HUD_EDIT_WEAPON_PARTS.includes(key) || (key !== 'wname' && hudEditor.weapon === 'ALL'))) setHudEditWeapon(null);
+  if (hudEditor.weapon && (!HUD_EDIT_WEAPON_PARTS.includes(key) || (key !== 'wname' && isHudEditAllWeapons()))) setHudEditWeapon(null);
   document.body.classList.toggle('hud-edit-respawn', HUD_EDIT_RESPAWN.includes(key));
   updateHudEditorFrame(0);   // 見本を描いてから枠を測る
   placeHudEditPanel();
@@ -350,7 +353,8 @@ function selectHudPart(key) {
 }
 // 操作パネルは、選んだ部品と反対側へ置く（縦画面は上下、横画面は左右）
 function placeHudEditPanel() {
-  const E = hudEditor, { w, h } = getViewportSize(), bs = E.boxes.filter((b) => b.key === E.sel);
+  hudEditEl('hudEditPanel').classList.toggle('slots', isHudEditAllWeapons());      // 全部の武器: 名前が画面の中ほどに並ぶので、共通の設定（大きさなど。「使用中」で変える）を隠してパネルを小さく
+  const E = hudEditor, { w, h } = getViewportSize(), bs = E.boxes.filter((b) => b.key === E.sel && isHudEditBoxPicked(b));
   if (bs.length) {
     const c = layoutState.isLandscape
       ? (bs.reduce((a, b) => a + b.x + b.w / 2, 0) / bs.length + E.pan.x) / w
@@ -388,7 +392,7 @@ function hitHudBox(sx, sy) {
     if (px < b.x - ex || px > b.x + b.w + ex || py < b.y - ey || py > b.y + b.h + ey) continue;
     // 重なっているときは、選んでいる部品 → 枠の中に触れた小さい部品 → 枠が近い部品の順
     const off = Math.hypot(Math.max(b.x - px, 0, px - b.x - b.w), Math.max(b.y - py, 0, py - b.y - b.h));
-    const score = b.key === hudEditor.sel ? -1 : off > 0 ? 1e6 + off : b.w * b.h + (b.key === 'wname' || b.key === 'foe_wname' ? 1e5 : 0);      // 武器の名前は、ほかの部品と重なっていれば後回し
+    const score = b.key === hudEditor.sel ? -1e6 + off * 1e3 + Math.hypot(px - b.x - b.w / 2, py - b.y - b.h / 2) - (isHudEditAllWeapons() && isHudEditBoxPicked(b) ? 0.5 : 0) : off > 0 ? 1e6 + off : b.w * b.h + (b.key === 'wname' || b.key === 'foe_wname' ? 1e5 : 0);      // 武器の名前は、ほかの部品と重なっていれば後回し
     if (score < bestScore) { best = b; bestScore = score; }
   }
   return best;
@@ -415,6 +419,7 @@ function onHudEditDown(e) {
     const b = hitHudBox(e.clientX, e.clientY);
     if (!b) return;
     if (b.key !== E.sel) selectHudPart(b.key);
+    if (b.key === 'wname' && b.slot && isHudEditAllWeapons()) { setHudEditWeapon({ ...b.slot, all: true }); drawHudBoxes(); syncHudEditUi(); }      // 全部を出しているときは、触れた武器だけを動かす
     E.drag = { box: { ...b }, x: e.clientX, y: e.clientY, from: getHudPart(getHudEditPosKey()), moved: false };
   } else if (E.pointers.size === 2) {
     // 2本指: 開く・閉じると選んでいる部品の大きさ、止めたまま（長押し）か、そろえて動かすと画面ごと移動
@@ -433,7 +438,7 @@ function startHudEditPan() {
   if (!E.drag || !E.drag.two || E.pointers.size < 2) return;
   clearTimeout(E.drag.timer);
   // 先に置いた指が部品に触れて選び直していたら、元の選択に戻す
-  if (B && B.sel !== E.sel) { selectHudPart(B.sel); if (B.weapon) { setHudEditWeapon(B.weapon); updateHudEditorFrame(0); syncHudEditUi(); } }
+  if (B && (B.sel !== E.sel || B.weapon !== E.weapon)) { if (B.sel !== E.sel) selectHudPart(B.sel); if (B.weapon) { setHudEditWeapon(B.weapon); updateHudEditorFrame(0); syncHudEditUi(); } }
   E.drag = { pan: { ...E.pan }, at: getHudEditTwo(), moved: false };
   hudEditEl('hudEditOverlay').classList.add('panning');
   triggerHaptic(20);

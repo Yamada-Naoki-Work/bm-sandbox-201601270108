@@ -1,3 +1,6 @@
+Ver.1.02.00477.20261226_14-01-44
+- HUD editor: Weapon names > All now lets you drag each of the six weapon names on its own. These positions apply only while all weapons are shown (after launch and redeploy) and are separate from the usual two names.
+
 Ver.1.02.00476.20261226_13-55-18
 - Portrait HUD defaults updated from the HUD editor: timer (y -70), SWAP (y -18) and top-right buttons (y -33) sit higher.
 - The top-right buttons never leave the top of the screen, even where the top margin is smaller.

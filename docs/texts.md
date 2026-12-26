@@ -1120,6 +1120,12 @@ HTML を含みます（`<b>` と色クラス）。
 | hudedit.p_wname_r_upper | 右腕武器(上) | R arm (top) |
 | hudedit.p_wname_r_lower | 右腕武器(下) | R arm (bottom) |
 | hudedit.p_wname_r_shoulder | 右背武器 | R back |
+| hudedit.p_wall_l_upper | 全武器表示 左腕武器(上) | All weapons: L arm (top) |
+| hudedit.p_wall_l_lower | 全武器表示 左腕武器(下) | All weapons: L arm (bottom) |
+| hudedit.p_wall_l_shoulder | 全武器表示 左背武器 | All weapons: L back |
+| hudedit.p_wall_r_upper | 全武器表示 右腕武器(上) | All weapons: R arm (top) |
+| hudedit.p_wall_r_lower | 全武器表示 右腕武器(下) | All weapons: R arm (bottom) |
+| hudedit.p_wall_r_shoulder | 全武器表示 右背武器 | All weapons: R back |
 | hudedit.p_foe_name | 敵の名前 | Enemy name |
 | hudedit.p_foe_wname | 敵の武器の名前 | Enemy weapon names |
 | hudedit.p_foe_gauge | 敵のゲージ | Enemy gauge |

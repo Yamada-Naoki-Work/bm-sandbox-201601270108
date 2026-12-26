@@ -6907,6 +6907,37 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 148. HUDエディタ: 全部の武器を出しているときの位置を、スロットごとに変える（07b の wall_*） ---
+  if (want('148')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(async () => {
+      const out = {}, $ = (id) => document.getElementById(id), stage = $('hudEditStage'); renderer.render = () => {}; startMode('DUEL', { seed: 5 }); enemyAttackEnabled = false; autoFire = false; __step(200);
+      const ev = (t, x, y) => stage.dispatchEvent(new PointerEvent(t, { pointerId: 1, clientX: x, clientY: y, bubbles: true }));
+      const pick = (c) => { $('hudEditWeapons').querySelector(`[data-weapon="${c}"]`).click(); __step(1); };
+      const id = (b) => `${b.slot.arm}:${b.slot.slot}`, at = () => Object.fromEntries(weaponLabels.boxes.map((b) => [id(b), [Math.round(b.x), Math.round(b.y)]]));
+      const diff = (a, b, lim = 1) => Object.keys(a).map((k) => [k, b[k][0] - a[k][0], b[k][1] - a[k][1]]).filter((q) => Math.abs(q[1]) > lim || Math.abs(q[2]) > lim).map((q) => q.join()).join(' ');
+      openHudEditor(); selectHudPart('wname'); __step(1); const normal = at();
+      pick('ALL'); const a = at(); out.n = Object.keys(a).length;
+      // 指でつかんだ武器だけが、指と同じだけ動く。右下（外向き）・下（ほかの名前を押しのけない）
+      const drag = (k, dx, dy) => { const b = weaponLabels.boxes.find((q) => id(q) === k), x = b.x + b.w / 2, y = b.y + b.h / 2; ev('pointerdown', x, y); ev('pointermove', x + dx / 2, y + dy / 2); ev('pointermove', x + dx, y + dy); ev('pointerup', x + dx, y + dy); __step(1); };
+      drag('LEFT:shoulder', 20, -60); const b = at(); out.one = diff(a, b); out.sel = JSON.stringify(hudEditor.weapon); out.on = document.querySelectorAll('.hud-edit-box.on').length;
+      out.chips = [...$('hudEditWeapons').querySelectorAll('.on')].map((q) => q.dataset.weapon).join(); out.mark = $('hudEditWeapons').querySelector('[data-weapon="LEFT:shoulder"]').classList.contains('edited');
+      drag('RIGHT:lower', -30, 90); const c = at(); out.two = diff(b, c); out.keys = Object.keys(hudLayout.over.portrait).join();
+      // 下の段で選んで 1px ずつも動かせる
+      pick('LEFT:upper'); out.stay = weaponLabels.boxes.length; const nb = document.querySelector('[data-nudge="0,1"]') || document.querySelector('[data-nudge]'); nb.dispatchEvent(new Event('pointerdown')); nb.dispatchEvent(new Event('pointerup')); __step(1); out.nudge = JSON.stringify(getHudPart('wall_l_upper')) !== JSON.stringify(getHudBase('wall_l_upper')); $('hudEditResetBtn').click(); __step(1); out.reset = diff(c, at());
+      pick(''); out.normal = diff(normal, at()); out.copy = /wall_l_shoulder: \{ x: -?\d+, y: -60 \}/.test(buildHudLayoutExport()) && !/hudedit\./.test(buildHudLayoutExport()); out.saved = JSON.stringify(parseHudOverrides(JSON.parse(localStorage.getItem(HUD_LAYOUT_KEY)))) === JSON.stringify(hudLayout.over);
+      closeHudEditor(); __step(80);
+      // 試合中: 全部を出しているあいだだけ、決めた位置。終わると、ふだんの位置へ滑らかに戻る
+      const see = (n) => { showAllWeaponLabels(); __step(n); return at(); }, keep = hudLayout.over; hudLayout.over = { portrait: {}, landscape: {} }; const p0 = see(60); __step(200); const q0 = at(); hudLayout.over = keep; const p1 = see(60); out.play = diff(p0, p1, 4);      // 機体の揺れの分（4px まで）は見ない
+      let jump = 0, last = at(); for (let i = 0; i < 200; i++) { __step(1); const v = at(); for (const k of Object.keys(v)) if (last[k]) jump = Math.max(jump, Math.hypot(v[k][0] - last[k][0], v[k][1] - last[k][1])); last = v; } out.jump = Math.round(jump); out.end = diff(q0, at(), 4);
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('全武器表示の位置: 「全部」では、指でつかんだ武器だけが指と同じだけ動き、ほかの名前は動かない。下の段でも選べる', !r.err && r.n === 6 && r.one === 'LEFT:shoulder,20,-60' && r.two === 'RIGHT:lower,-30,90' && r.sel === '{"arm":"LEFT","slot":"shoulder","all":true}' && r.on === 1 && r.chips === 'ALL,LEFT:shoulder' && r.mark && r.keys === 'wall_l_shoulder,wall_r_lower' && r.stay === 6 && r.nudge && r.reset === '', r);
+    check('全武器表示の位置: ふだんの2つの位置とは別。値のコピー・保存ができる', !r.err && r.normal === '' && r.copy && r.saved, r);
+    check('全武器表示の位置: 試合中も効き、終わるとふだんの位置へ飛ばずに戻る。ページ例外なし', !r.err && /LEFT:shoulder/.test(r.play) && /RIGHT:lower/.test(r.play) && r.play.split(' ').length === 2 && r.jump < 30 && r.end === '' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');
