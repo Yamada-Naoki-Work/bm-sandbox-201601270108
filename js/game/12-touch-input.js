@@ -363,7 +363,7 @@ function recordHandedSideFromClientX(clientX) {
 
 threeCanvas.addEventListener('pointerdown', (e) => {
   MechAudio.unlock();
-  if (replay.on) return;   // 指は視点を回すのに使う（01b-replay.js）
+  if (isReplayCast()) return;   // 指は視点を回すのに使う（01b-replay.js。観戦も）
   if (gameModeState.screen !== 'PLAYING') return;
   recordHandedSideFromClientX(e.clientX);
   const now = performance.now();

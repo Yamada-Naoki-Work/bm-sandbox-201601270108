@@ -44,8 +44,9 @@ const makePartySeat = () => ({ score: 0, kills: 0, deaths: 0, streak: 0, best: 0
 function netPartyStartAsHost() {
   if (BMNet.role !== 'host' || !BMNet.isConnected()) return;
   const roster = netGetRoster().map(netPartyClean);
-  const players = roster;
-  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: false, players };
+  const observe = netLobby.observe && BMNet.guestCount() >= 2;      // 00525: ホストは戦わずに観戦（参加が 2 人以上のとき）
+  const players = observe ? roster.filter((q) => q.slot !== 0) : roster;
+  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: observe, players };
   BMNet.sendCtrl(msg);
   netPartyBegin(msg, true);
 }
@@ -89,12 +90,20 @@ function netPartyBegin(msg, isHost) {
     netPartySetupUnit(e, q);
   });
   netRivalFrame = null;
-  // 自分の機体: 並び順の出撃地点へ
+  // 自分の機体: 並び順の出撃地点へ。観戦のホストは出さない（撃破された状態のまま隠し、当たらない・狙われない・再出撃しない）
   const mine = players.findIndex((q) => q.slot === me);
   if (mine >= 0) { const sp = netPartySpawn(mine, players.length); catapultLaunch(mech, sp.x, sp.z); }
+  if (netParty.observe) netPartyPark();
   beginVsMatch(netParty.len, true);        // 時間と表示の枠は 15k-vs-match.js を使い、中身はここで決める
   netPartySyncVsView();
+  if (netParty.observe) enterLiveCast(); else leaveLiveCast();      // 観戦はリプレイと同じ見せ方（01b-replay.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
+}
+function netPartyPark() {
+  mech.isDestroyed = true; mech.respawnTimer = 1e9; mech.wreckTimer = 0; mech.hp = 0;
+  mech.vel.set(0, 0, 0); mech.commands.length = 0;
+  playerRig.root.visible = false;
+  clearLockPreservingView(null, false);
 }
 function netPartySetupUnit(e, q) {
   e.netControlled = true;
@@ -211,6 +220,7 @@ function netPartyApplyUnit(U, s, tick, lockSlot) {
 // 固定ステップごと（17-main-loop.js から）: ほかの全員の機体を、届いた状態から補間して置く
 function netPartyAfterStep() {
   const now = performance.now();
+  if (netParty.observe) { mech.respawnTimer = 1e9; playerRig.root.visible = false; }      // 観戦のホストの機体は出さないまま
   for (const U of netParty.units.values()) {
     if (U.tbBase === null) continue;
     netApplyInterpTo(U.e, U.interp, now - U.delay - U.tbBase);
@@ -343,7 +353,7 @@ function netPartyStepVs(dt) {
   netPartySyncVsView();
 }
 // 累積の撃破数（01d-replay-info.js）: ほかの機体の撃破は、だれが倒したかがホストから届いてから数える
-function noteMyPartyKill() { if (isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); }
+function noteMyPartyKill() { if (isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); noteIdolEvent('kill'); }
 // 席ごとの順位（同点は同じ順位）
 function netPartyRanking() {
   const list = [...netParty.seats].map(([slot, q]) => ({ slot, q })).sort((a, b) => b.q.score - a.q.score || b.q.kills - a.q.kills || a.q.deaths - b.q.deaths || a.slot - b.slot);
@@ -357,13 +367,14 @@ function netPartyName(slot) {
 }
 // 上の帯（15k-vs-match.js の表示）に、自分と、自分以外でいちばん点の高い人を出す
 function netPartySyncVsView() {
-  const V = vsMatch, P = netParty, rank = netPartyRanking(), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
+  const V = vsMatch, P = netParty, rank = netPartyRanking();
+  const meRow = P.observe ? rank[0] : rank.find((r) => r.slot === P.slot), top = rank.find((r) => r !== meRow);      // 観戦: 1位と2位
   V.left = P.left; V.overtime = P.overtime;
   V.seats = [meRow ? { ...meRow.q } : makeVsSeat(), top ? { ...top.q } : makeVsSeat()];
   const f = P.feed;
   V.feed = !f ? null : f.k === P.slot ? { seat: 0, streak: f.run ? f.streak : 0, run: f.run, stopped: f.stopped, stop: f.stop } : f.v === P.slot && f.k >= 0 ? { seat: 1, streak: 0, run: 0, stopped: 0, stop: 0 } : null;
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
-  if (meLabel) meLabel.textContent = meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
+  if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
   if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot) }) : tx('vs.foe');
   if (V.on && !V.resultOpen) syncVsHud();
 }
@@ -371,6 +382,7 @@ function netPartySyncVsView() {
 // 結果画面（15k-vs-match.js の openVsResult から）
 function netPartyOpenResult() {
   const V = vsMatch, P = netParty, rank = netPartyRanking(), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
+  leaveLiveCast();
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
   cancelActiveInput(); cancelRadialSwapSession(); clearAllProjectiles(); clearAllGrenades(); clearLockPreservingView(null, false);
@@ -379,10 +391,11 @@ function netPartyOpenResult() {
   const head = vsEl('vsResultHead'), won = meRow && meRow.rank === 1;
   head.textContent = meRow ? (won ? tx('vs.win') : tx('vs.party_rank', { n: meRow.rank })) : tx('vs.party_watch');
   head.classList.toggle('lose', !won);
-  vsEl('vsResultMeName').textContent = netPartyName(P.slot);
-  vsEl('vsResultFoeName').textContent = top ? netPartyName(top.slot) : tx('vs.foe');
-  vsEl('vsResultMe').textContent = meRow ? meRow.q.score : '-';
-  vsEl('vsResultFoe').textContent = top ? top.q.score : '-';
+  const [a, b] = meRow ? [meRow, top] : [rank[0], rank[1]];      // 観戦: 1位と2位
+  vsEl('vsResultMeName').textContent = a ? netPartyName(a.slot) : '-';
+  vsEl('vsResultFoeName').textContent = b ? netPartyName(b.slot) : tx('vs.foe');
+  vsEl('vsResultMe').textContent = a ? a.q.score : '-';
+  vsEl('vsResultFoe').textContent = b ? b.q.score : '-';
   // 全員の順位: 順位と名前・点・撃破／被撃破
   vsEl('vsResultRows').replaceChildren(...rank.map((r) => {
     const tr = document.createElement('tr');
@@ -419,6 +432,8 @@ function netPartyEnd(message) {
 }
 function netPartyClear() {
   netParty.on = false;
+  leaveLiveCast();
+  playerRig.root.visible = true;
   paramEditorSetSuspended(false);
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
   if (meLabel) meLabel.textContent = tx('vs.me');

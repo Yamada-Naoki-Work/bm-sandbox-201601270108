@@ -27,7 +27,7 @@ function setReplayInfoMode(v) {
 
 const replayInfoCanvas = document.getElementById('replayInfoCanvas'), ctxReplayInfo = replayInfoCanvas.getContext('2d');
 const _riV = new THREE.Vector3(), _riW = new THREE.Vector3();
-const isReplayInfoOn = () => replay.on && director.view && director.kind === 'WIDE' && replayInfo.mode !== 'OFF';
+const isReplayInfoOn = () => isReplayCast() && director.view && director.kind === 'WIDE' && replayInfo.mode !== 'OFF';
 
 function drawReplayInfo() {
   const I = replayInfo, on = isReplayInfoOn(), ctx = ctxReplayInfo;
@@ -120,7 +120,7 @@ function formatBattleTime(sec) { const s = Math.floor(sec); return `${Math.floor
 function getReplayFocusStats() {
   if (!isReplayInfoOn()) return '';
   const who = getDirectorName(director.a), of = (s) => (who ? `${who}　${s}` : s);      // 名前の札は枠に付くので、だれの戦績かを文字で添える
-  return director.a < 0 ? of(tx('replay.totals', { time: formatBattleTime(battleTotals.time), kills: String(battleTotals.kills).replace(/\B(?=(\d{3})+$)/g, ',') })) : isDirectorMessiah(director.a) ? of(tx('replay.totals_ai')) : '';
+  return director.a < 0 ? of(tx('replay.totals', { time: formatBattleTime(battleTotals.time), kills: String(battleTotals.kills).replace(/\B(?=(\d{3})+$)/g, ',') })) : isDirectorMessiah(director.a) ? (enemies[director.a].netControlled ? who || '' : of(tx('replay.totals_ai'))) : '';      // 通信対戦の相手は人なので「AI」とは書かない（その人の累積はこの端末に無い）
 }
 
 // ---------------------------------------------------------------- 累積を数える

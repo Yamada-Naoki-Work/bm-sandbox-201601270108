@@ -31,6 +31,28 @@ const replay = {
   view: 'PLAY', orbit: { yaw: 0, pitch: -0.3, dist: 17 }, cam: null, touches: new Map(), hud: ''
 };
 replaySimSize = () => (replay.on && replay.sim ? { w: replay.vp[0], h: replay.vp[1] } : null);
+// 00525 ホスト観戦（LIVE）: 3 台以上の対戦でホストが戦わずに見ているあいだ、リプレイと同じ見せ方（カメラ・俯瞰の情報・操作の帯）を使う。
+// 計算は通信対戦のまま（やり直しはしない）。視点はドラマチックと自由（PLAY は無い）。15m-net-party.js が始めと終わりを呼ぶ
+function isLiveCast() { return netParty.on && netParty.observe; }
+function isReplayCast() { return replay.on || isLiveCast(); }
+function enterLiveCast() {
+  Object.assign(replay, { view: 'DRAMA', mini: true, hud: '' });      // 既定はリプレイと同じ: ドラマチック・使用武器のみ・操作の帯は最小化
+  resetReplayDirector();
+  replay.touches.clear();
+  document.body.classList.add('replay', 'live');
+}
+function leaveLiveCast() {
+  document.body.classList.remove('replay', 'live', 'replay-orbit', 'replay-mini');
+  replayInfoCanvas.hidden = true;
+  director.on = false; director.view = null;
+  replay.touches.clear(); replay.hud = '';
+}
+// 自由視点で回り込む機体: ドラマチックで追っていた機体か、まだ生きている最初の参加者
+function getLiveFocusUnit() {
+  const e = enemies[director.a];
+  if (director.a >= 0 && e && e.alive) return e;
+  return enemies.find((u) => u.netSlot !== undefined && u.alive) || enemies.find((u) => u.netSlot !== undefined) || mech;
+}
 // 最後に描いたカメラの向き。煙などの板を画面へ向けるのに使う（計算用のカメラは、描画のカメラと違うことがある）
 const fxCamMatrix = new THREE.Matrix4(), fxCamMatrixInverse = new THREE.Matrix4();
 function noteRenderedCamera() { fxCamMatrix.copy(camera.matrixWorld); fxCamMatrixInverse.copy(camera.matrixWorldInverse); }
@@ -253,20 +275,23 @@ function isReplayRotated() {
   const { w, h } = getViewportSize(), [rw, rh] = replay.vp;
   return (w > h * 1.08) !== (rw > rh * 1.08);
 }
-function getReplayView() { return replay.view === 'PLAY' && isReplayRotated() ? 'ORBIT' : replay.view; }
-function isReplayOrbit() { return replay.on && getReplayView() !== 'PLAY'; }      // プレイ時ではないカメラで映しているか
+function getReplayView() {
+  if (!replay.on && isLiveCast()) return replay.view === 'ORBIT' ? 'ORBIT' : 'DRAMA';      // 観戦: プレイ時の視点は無い
+  return replay.view === 'PLAY' && isReplayRotated() ? 'ORBIT' : replay.view;
+}
+function isReplayOrbit() { return isReplayCast() && getReplayView() !== 'PLAY'; }      // プレイ時ではないカメラで映しているか
 const _rpPos = new THREE.Vector3(), _rpTarget = new THREE.Vector3();
 function getReplayOrbitView() {
   if (!isReplayOrbit()) return null;
   if (getReplayView() === 'DRAMA' && getReplayDirectorView()) return getReplayDirectorView();
-  const O = replay.orbit, c = Math.cos(O.pitch);
-  _rpTarget.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
+  const O = replay.orbit, c = Math.cos(O.pitch), f = replay.on ? mech : getLiveFocusUnit();
+  _rpTarget.set(f.pos.x, f.pos.y + MESSIAH_CORE_Y, f.pos.z);
   _rpPos.set(_rpTarget.x + Math.sin(O.yaw) * c * O.dist, _rpTarget.y - Math.sin(O.pitch) * O.dist, _rpTarget.z + Math.cos(O.yaw) * c * O.dist);
   _rpPos.y = Math.max(_rpPos.y, getVisibleGroundHeightAt(_rpPos.x, _rpPos.z) + 0.5);
   return { pos: _rpPos, target: _rpTarget, halfHeight: 1.6 };
 }
 function applyReplayCameraBeforeRender() {
-  if (!replay.on) return;
+  if (!isReplayCast()) return;
   const { w, h } = getViewportSize(), v = getReplayOrbitView();
   replay.cam = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
   camera.aspect = w / h;
@@ -281,10 +306,10 @@ function restoreReplayCameraAfterRender() {
   syncReplayTags();
   drawReplayInfo();      // 俯瞰に重ねる武器と射程円（01d-replay-info.js）
   const S = replay.cam;
-  if (!S || !replay.on) return;
+  if (!S || !isReplayCast()) return;
   camera.position.copy(S.pos); camera.quaternion.copy(S.quat); camera.fov = S.fov;
   replay.cam = null;
-  enterReplayViewport();
+  if (replay.on) enterReplayViewport(); else { const { w, h } = getViewportSize(); applyCameraReticleViewOffset(w, h); }      // 観戦: ふだんの画面の形に戻す
 }
 
 // ---------------------------------------------------------------- 操作の帯
@@ -296,7 +321,7 @@ function syncReplayButtons() {
 // 左上の表示。リプレイ中（メニューの背景は除く）は REPLAY、通信対戦を観戦しているホストは LIVE
 let castTagShown = '';
 function syncCastTag() {
-  const now = replay.on && !titleReplay.on ? 'replay' : netMatch.active && netMatch.role === 'host' && netMatch.observe ? 'live' : '';
+  const now = replay.on && !titleReplay.on ? 'replay' : isLiveCast() || (netMatch.active && netMatch.role === 'host' && netMatch.observe) ? 'live' : '';
   if (now === castTagShown) return;
   castTagShown = now;
   const el = document.getElementById('castTag');
@@ -306,7 +331,7 @@ function syncCastTag() {
   el.querySelector('b').textContent = now ? tx(`cast.${now}`) : '';
 }
 function syncReplayHud() {
-  if (!replay.on) return;
+  if (!replay.on) { if (isLiveCast()) syncLiveHud(); return; }
   const view = getReplayView(), orbit = view !== 'PLAY', label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stats = view === 'DRAMA' ? getReplayFocusStats() : '', stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
   document.body.classList.toggle('replay-orbit', orbit);
   document.body.classList.toggle('replay-mini', replay.mini);
@@ -324,6 +349,26 @@ function syncReplayHud() {
   replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
   replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
+  replayEl('replayExitBtn').textContent = tx('replay.exit');
+  document.querySelector('#replayBar .replay-tag').textContent = 'REPLAY'; replayEl('replayOpenBtn').textContent = 'REPLAY ▴';
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
+  replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
+  replayEl('replayFocusStats').textContent = stats;
+}
+// 観戦の操作の帯: 時間の帯・最初から・再生・速さ・リピートは無い（css の body.live）。視点・俯瞰の情報・最小化・終了だけ
+function syncLiveHud() {
+  const view = getReplayView(), label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stats = view === 'DRAMA' ? getReplayFocusStats() : '';
+  document.body.classList.add('replay-orbit');
+  document.body.classList.toggle('replay-mini', replay.mini);
+  const key = ['live', view, label, stats, replayInfo.mode, director.a, BM_LANG].join();
+  if (key === replay.hud) return;
+  replay.hud = key;
+  replayEl('replayViewBtn').textContent = tx(`replay.view_${view.toLowerCase()}`);
+  replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
+  replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
+  replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
+  replayEl('replayExitBtn').textContent = tx('cast.live_exit');
+  document.querySelector('#replayBar .replay-tag').textContent = 'LIVE'; replayEl('replayOpenBtn').textContent = 'LIVE ▴';
   setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
   replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
   replayEl('replayFocusStats').textContent = stats;
@@ -340,15 +385,16 @@ function syncReplayHud() {
   press('replayMiniBtn', () => { replay.mini = true; });
   press('replayOpenBtn', () => { replay.mini = false; });
   press('replayViewBtn', () => {
+    if (!replay.on && isLiveCast()) { replay.view = getReplayView() === 'DRAMA' ? 'ORBIT' : 'DRAMA'; return; }      // 観戦はドラマチックと自由の2つ
     replay.view = REPLAY_VIEWS[(REPLAY_VIEWS.indexOf(getReplayView()) + 1) % REPLAY_VIEWS.length];
     if (replay.view === 'PLAY' && isReplayRotated()) { replay.view = 'DRAMA'; showActionFeedback(tx('replay.rotate'), bmCss('amber-400'), 3); }
   });
-  press('replayExitBtn', exitReplay);
+  press('replayExitBtn', () => { if (!replay.on && isLiveCast()) openMainMenu(); else exitReplay(); });      // 観戦の終了は、対戦そのものを終える（ホストが抜けると全員が終わる）
   // 1本指で回す、2本指で寄る・引く。ほかの視点のときは、動かし始めたら自由な視点に替える
   const T = replay.touches, spread = () => { const [a, b] = [...T.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  threeCanvas.addEventListener('pointerdown', (e) => { if (replay.on && T.size < 2) T.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 }); });
+  threeCanvas.addEventListener('pointerdown', (e) => { if (isReplayCast() && T.size < 2) T.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 }); });
   window.addEventListener('pointermove', (e) => {
-    const p = replay.on && T.get(e.pointerId);
+    const p = isReplayCast() && T.get(e.pointerId);
     if (!p) return;
     const O = replay.orbit, dx = e.clientX - p.x, dy = e.clientY - p.y, before = T.size === 2 ? spread() : 0;
     p.x = e.clientX; p.y = e.clientY; p.moved += Math.hypot(dx, dy);

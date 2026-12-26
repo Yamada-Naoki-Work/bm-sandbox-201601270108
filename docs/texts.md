@@ -153,6 +153,9 @@
 | net.party_soon | 3台以上の対戦は次の更新で遊べます（いまは接続まで） | Battles with 3 or more devices come in the next update (connecting only for now) |
 | net.peer_left_lobby | 参加者が1人抜けました | A player left |
 | net.party_left | {name} が抜けました | {name} left |
+| net.observe_off | 👁 自分は観戦する: OFF | 👁 Spectate (don't play): OFF |
+| net.observe_on | 👁 自分は観戦する: ON | 👁 Spectate (don't play): ON |
+| net.observe_note | あなたは戦わず、試合をリプレイと同じ見せ方でリアルタイムに観戦します（LIVE） | You will not play; you watch the battle live, shown the same way as a replay (LIVE) |
 | net.log_on | 📝 通信ログを記録する: ON | 📝 Record network log: ON |
 | net.log_off | 📝 通信ログを記録する: OFF | 📝 Record network log: OFF |
 | net.log_btn | 📋 LOG | 📋 LOG |
@@ -491,6 +494,7 @@
 | result.menu | メインメニュー | Main Menu |
 | cast.replay | REPLAY | REPLAY |
 | cast.live | LIVE | LIVE |
+| cast.live_exit | 観戦を終える（対戦も終了） | End spectating (ends the battle) |
 | replay.watch | ▶ リプレイ | ▶ Replay |
 | replay.lib_open | ▶ リプレイビューワー | ▶ Replay viewer |
 | replay.lib_title | リプレイビューワー | Replay viewer |

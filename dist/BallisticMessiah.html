@@ -2599,6 +2599,9 @@ body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
   background: rgba(var(--c-slate-900), 0.7); border: 1px solid rgba(var(--c-sky-400), 0.4); opacity: 0.8; touch-action: none;
 }
 body.replay .replay-bar { display: flex; }
+/* 00525 観戦（LIVE）: 時間の帯と、再生の操作は無い */
+body.live .replay-track, body.live #replayTime, body.live #replayRestartBtn, body.live #replayPlayBtn, body.live #replaySpeedBtn, body.live #replayRepeatBtn { display: none !important; }
+body.live .replay-tag { color: rgb(var(--c-red-400)); }
 .replay-head { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-200)); font-variant-numeric: tabular-nums; }
 .replay-tag { color: rgb(var(--c-sky-400)); letter-spacing: 0.1em; }
 .replay-track { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--c-slate-400), 0.3); overflow: hidden; }
@@ -3587,6 +3590,8 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
             <div class="test-opt-row three"><button type="button" class="test-opt-btn" data-vs-len="120">2分</button><button type="button" class="test-opt-btn" data-vs-len="300">5分</button><button type="button" class="test-opt-btn" data-vs-len="600">10分</button></div>
           </div>
           <button type="button" class="menu-area-btn net-log-toggle" id="netLogToggleBtn" data-i18n="net.log_off">📝 通信ログを記録する: OFF</button>
+          <button type="button" class="menu-area-btn net-log-toggle" id="netObserveBtn" hidden></button>
+          <div class="pilot-setup-desc" id="netObserveNote" data-i18n="net.observe_note" hidden>あなたは戦わず、試合をリプレイと同じ見せ方でリアルタイムに観戦します（LIVE）</div>
           <button type="button" class="menu-area-btn net-start-btn" id="netStartBtn" data-i18n="net.start">対戦開始</button>
           <div class="pilot-setup-desc" id="netPartyNote" data-i18n="net.party_soon" hidden>3人以上の対戦は次の更新で遊べます（いまは接続まで）</div>
           <div class="pilot-setup-desc" id="netWaitHost" data-i18n="net.wait_start">ホストが対戦を始めるのを待っています</div>
@@ -3941,7 +3946,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00524.20261226_18-54-14</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00525.20261226_19-14-24</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4222,6 +4227,7 @@ const BM_TEXTS = {
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
     'cast.live': 'LIVE',
+    'cast.live_exit': '観戦を終える（対戦も終了）',
     'cast.replay': 'REPLAY',
     'common.close': '閉じる',
     'common.close_x': '✕ 閉じる',
@@ -4619,6 +4625,9 @@ const BM_TEXTS = {
     'net.mode_desc': 'つなぎ方を選んでください',
     'net.mode_hotspot': '📶 アドホック接続（このスマホが親機）',
     'net.mode_wifi': '🛜 同じWi-Fiでつなぐ',
+    'net.observe_note': 'あなたは戦わず、試合をリプレイと同じ見せ方でリアルタイムに観戦します（LIVE）',
+    'net.observe_off': '👁 自分は観戦する: OFF',
+    'net.observe_on': '👁 自分は観戦する: ON',
     'net.offer_back': '参加者の一覧へ戻る',
     'net.offer_desc': '① 相手にこのQRを読んでもらう',
     'net.party_left': '{name} が抜けました',
@@ -5362,6 +5371,7 @@ const BM_TEXTS = {
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
     'cast.live': 'LIVE',
+    'cast.live_exit': 'End spectating (ends the battle)',
     'cast.replay': 'REPLAY',
     'common.close': 'Close',
     'common.close_x': '✕ Close',
@@ -5759,6 +5769,9 @@ const BM_TEXTS = {
     'net.mode_desc': 'Choose how to connect',
     'net.mode_hotspot': '📶 Ad hoc connection (this phone is the host)',
     'net.mode_wifi': '🛜 Connect on the same Wi-Fi',
+    'net.observe_note': 'You will not play; you watch the battle live, shown the same way as a replay (LIVE)',
+    'net.observe_off': '👁 Spectate (don\'t play): OFF',
+    'net.observe_on': '👁 Spectate (don\'t play): ON',
     'net.offer_back': 'Back to the player list',
     'net.offer_desc': '1. Let the other player scan this QR',
     'net.party_left': '{name} left',
@@ -6332,7 +6345,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.studio', 'intro.copyright', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.vsai.title', 'menu.vsai.desc', 'menu.netvs.title', 'menu.netvs.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.err_full', 'net.err_old_answer', 'net.invite_more', 'net.players', 'net.host_tag', 'net.offer_back', 'net.party_soon', 'net.peer_left_lobby', 'net.party_left', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.err_full', 'net.err_old_answer', 'net.invite_more', 'net.players', 'net.host_tag', 'net.offer_back', 'net.party_soon', 'net.peer_left_lobby', 'net.party_left', 'net.observe_off', 'net.observe_on', 'net.observe_note', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
   ['プレイヤーを消す', ['ban.btn', 'ban.title', 'ban.desc', 'ban.desc_net', 'ban.note', 'ban.ok', 'ban.cancel', 'ban.done', 'ban.net_done', 'ban.net_refused', 'ban.list_btn', 'ban.list_title', 'ban.list_desc', 'ban.undo', 'ban.none']],
@@ -6342,7 +6355,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.party_me', 'vs.party_top', 'vs.party_rank', 'vs.party_watch', 'vs.party_row', 'vs.party_kd', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
-  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'cast.live_exit', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'sync.ask_title', 'sync.ask_desc', 'sync.ask_yes', 'sync.ask_no', 'sync.invert_title', 'sync.invert_now_off', 'sync.invert_now_on', 'sync.invert_wrong', 'sync.invert_ok', 'sync.invert_flip', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
@@ -22443,7 +22456,7 @@ function netSendRoster() {
 }
 
 // ---------------------------------------------------------------- 対人VS ウィンドウ（ロビー）
-const netLobby = { scanStream: null, scanRaf: 0, scanTarget: null, inMatch: false };
+const netLobby = { scanStream: null, scanRaf: 0, scanTarget: null, inMatch: false, observe: false };      // observe: ホストが観戦する（00525）
 function netEl(id) { return document.getElementById(id); }
 
 function netShowPanel(name) {
@@ -22632,6 +22645,13 @@ function netRenderReady() {
   more.textContent = tx('net.invite_more', { n: guests + 1, max: NET_MAX_GUESTS + 1 });
   netEl('netStartBtn').hidden = !host;
   netRenderStartGate();
+  // 00525: 参加が 2 人以上なら、ホストは観戦にまわれる（試合はリプレイと同じ見せ方の LIVE）
+  const obs = netEl('netObserveBtn'), canObs = host && guests >= 2;
+  obs.hidden = !canObs;
+  const on = canObs && netLobby.observe;
+  obs.textContent = tx(on ? 'net.observe_on' : 'net.observe_off');
+  obs.classList.toggle('on', on);
+  netEl('netObserveNote').hidden = !on;
   placeBattleAreaPicker(host);               // バトルエリアもホストが決める（16-app-ui.js）
   netEl('netLenField').hidden = !host;       // 試合の長さはホストが決める（15k-vs-match.js）
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
@@ -22824,6 +22844,7 @@ function netScanFromPhoto(file) {
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
   click('netHideEmblemBtn', () => toggleNetPeerEmblem());
   click('netInviteMoreBtn', netStartHost);
+  click('netObserveBtn', () => { netLobby.observe = !netLobby.observe; netRenderReady(); });
   click('netOfferBackBtn', () => { if (BMNet.pending) { BMNet.dropPeer(BMNet.pending); BMNet.pending = null; } netShowPanel('ready'); netRenderReady(); });
   netEl('netPeerList').addEventListener('click', (e) => {
     const h = e.target.closest('[data-net-hide]'), b = e.target.closest('[data-net-ban]');
@@ -26227,6 +26248,28 @@ const replay = {
   view: 'PLAY', orbit: { yaw: 0, pitch: -0.3, dist: 17 }, cam: null, touches: new Map(), hud: ''
 };
 replaySimSize = () => (replay.on && replay.sim ? { w: replay.vp[0], h: replay.vp[1] } : null);
+// 00525 ホスト観戦（LIVE）: 3 台以上の対戦でホストが戦わずに見ているあいだ、リプレイと同じ見せ方（カメラ・俯瞰の情報・操作の帯）を使う。
+// 計算は通信対戦のまま（やり直しはしない）。視点はドラマチックと自由（PLAY は無い）。15m-net-party.js が始めと終わりを呼ぶ
+function isLiveCast() { return netParty.on && netParty.observe; }
+function isReplayCast() { return replay.on || isLiveCast(); }
+function enterLiveCast() {
+  Object.assign(replay, { view: 'DRAMA', mini: true, hud: '' });      // 既定はリプレイと同じ: ドラマチック・使用武器のみ・操作の帯は最小化
+  resetReplayDirector();
+  replay.touches.clear();
+  document.body.classList.add('replay', 'live');
+}
+function leaveLiveCast() {
+  document.body.classList.remove('replay', 'live', 'replay-orbit', 'replay-mini');
+  replayInfoCanvas.hidden = true;
+  director.on = false; director.view = null;
+  replay.touches.clear(); replay.hud = '';
+}
+// 自由視点で回り込む機体: ドラマチックで追っていた機体か、まだ生きている最初の参加者
+function getLiveFocusUnit() {
+  const e = enemies[director.a];
+  if (director.a >= 0 && e && e.alive) return e;
+  return enemies.find((u) => u.netSlot !== undefined && u.alive) || enemies.find((u) => u.netSlot !== undefined) || mech;
+}
 // 最後に描いたカメラの向き。煙などの板を画面へ向けるのに使う（計算用のカメラは、描画のカメラと違うことがある）
 const fxCamMatrix = new THREE.Matrix4(), fxCamMatrixInverse = new THREE.Matrix4();
 function noteRenderedCamera() { fxCamMatrix.copy(camera.matrixWorld); fxCamMatrixInverse.copy(camera.matrixWorldInverse); }
@@ -26449,20 +26492,23 @@ function isReplayRotated() {
   const { w, h } = getViewportSize(), [rw, rh] = replay.vp;
   return (w > h * 1.08) !== (rw > rh * 1.08);
 }
-function getReplayView() { return replay.view === 'PLAY' && isReplayRotated() ? 'ORBIT' : replay.view; }
-function isReplayOrbit() { return replay.on && getReplayView() !== 'PLAY'; }      // プレイ時ではないカメラで映しているか
+function getReplayView() {
+  if (!replay.on && isLiveCast()) return replay.view === 'ORBIT' ? 'ORBIT' : 'DRAMA';      // 観戦: プレイ時の視点は無い
+  return replay.view === 'PLAY' && isReplayRotated() ? 'ORBIT' : replay.view;
+}
+function isReplayOrbit() { return isReplayCast() && getReplayView() !== 'PLAY'; }      // プレイ時ではないカメラで映しているか
 const _rpPos = new THREE.Vector3(), _rpTarget = new THREE.Vector3();
 function getReplayOrbitView() {
   if (!isReplayOrbit()) return null;
   if (getReplayView() === 'DRAMA' && getReplayDirectorView()) return getReplayDirectorView();
-  const O = replay.orbit, c = Math.cos(O.pitch);
-  _rpTarget.set(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
+  const O = replay.orbit, c = Math.cos(O.pitch), f = replay.on ? mech : getLiveFocusUnit();
+  _rpTarget.set(f.pos.x, f.pos.y + MESSIAH_CORE_Y, f.pos.z);
   _rpPos.set(_rpTarget.x + Math.sin(O.yaw) * c * O.dist, _rpTarget.y - Math.sin(O.pitch) * O.dist, _rpTarget.z + Math.cos(O.yaw) * c * O.dist);
   _rpPos.y = Math.max(_rpPos.y, getVisibleGroundHeightAt(_rpPos.x, _rpPos.z) + 0.5);
   return { pos: _rpPos, target: _rpTarget, halfHeight: 1.6 };
 }
 function applyReplayCameraBeforeRender() {
-  if (!replay.on) return;
+  if (!isReplayCast()) return;
   const { w, h } = getViewportSize(), v = getReplayOrbitView();
   replay.cam = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov };
   camera.aspect = w / h;
@@ -26477,10 +26523,10 @@ function restoreReplayCameraAfterRender() {
   syncReplayTags();
   drawReplayInfo();      // 俯瞰に重ねる武器と射程円（01d-replay-info.js）
   const S = replay.cam;
-  if (!S || !replay.on) return;
+  if (!S || !isReplayCast()) return;
   camera.position.copy(S.pos); camera.quaternion.copy(S.quat); camera.fov = S.fov;
   replay.cam = null;
-  enterReplayViewport();
+  if (replay.on) enterReplayViewport(); else { const { w, h } = getViewportSize(); applyCameraReticleViewOffset(w, h); }      // 観戦: ふだんの画面の形に戻す
 }
 
 // ---------------------------------------------------------------- 操作の帯
@@ -26492,7 +26538,7 @@ function syncReplayButtons() {
 // 左上の表示。リプレイ中（メニューの背景は除く）は REPLAY、通信対戦を観戦しているホストは LIVE
 let castTagShown = '';
 function syncCastTag() {
-  const now = replay.on && !titleReplay.on ? 'replay' : netMatch.active && netMatch.role === 'host' && netMatch.observe ? 'live' : '';
+  const now = replay.on && !titleReplay.on ? 'replay' : isLiveCast() || (netMatch.active && netMatch.role === 'host' && netMatch.observe) ? 'live' : '';
   if (now === castTagShown) return;
   castTagShown = now;
   const el = document.getElementById('castTag');
@@ -26502,7 +26548,7 @@ function syncCastTag() {
   el.querySelector('b').textContent = now ? tx(`cast.${now}`) : '';
 }
 function syncReplayHud() {
-  if (!replay.on) return;
+  if (!replay.on) { if (isLiveCast()) syncLiveHud(); return; }
   const view = getReplayView(), orbit = view !== 'PLAY', label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stats = view === 'DRAMA' ? getReplayFocusStats() : '', stopped = replay.paused || replay.ended, end = replay.rec.end, now = Math.min(simTick, end);
   document.body.classList.toggle('replay-orbit', orbit);
   document.body.classList.toggle('replay-mini', replay.mini);
@@ -26520,6 +26566,26 @@ function syncReplayHud() {
   replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
   replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
   replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
+  replayEl('replayExitBtn').textContent = tx('replay.exit');
+  document.querySelector('#replayBar .replay-tag').textContent = 'REPLAY'; replayEl('replayOpenBtn').textContent = 'REPLAY ▴';
+  setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
+  replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
+  replayEl('replayFocusStats').textContent = stats;
+}
+// 観戦の操作の帯: 時間の帯・最初から・再生・速さ・リピートは無い（css の body.live）。視点・俯瞰の情報・最小化・終了だけ
+function syncLiveHud() {
+  const view = getReplayView(), label = view === 'DRAMA' ? getReplayDirectorLabel() : '', stats = view === 'DRAMA' ? getReplayFocusStats() : '';
+  document.body.classList.add('replay-orbit');
+  document.body.classList.toggle('replay-mini', replay.mini);
+  const key = ['live', view, label, stats, replayInfo.mode, director.a, BM_LANG].join();
+  if (key === replay.hud) return;
+  replay.hud = key;
+  replayEl('replayViewBtn').textContent = tx(`replay.view_${view.toLowerCase()}`);
+  replayEl('replayMiniBtn').setAttribute('aria-label', tx('replay.minimize'));
+  replayEl('replayInfoBtn').hidden = view !== 'DRAMA';
+  replayEl('replayInfoBtn').textContent = tx(`replay.info_${replayInfo.mode.toLowerCase()}`);
+  replayEl('replayExitBtn').textContent = tx('cast.live_exit');
+  document.querySelector('#replayBar .replay-tag').textContent = 'LIVE'; replayEl('replayOpenBtn').textContent = 'LIVE ▴';
   setReplayNamePlate(replayEl('replayFocusName'), label ? getDirectorProfile(director.a) : null);
   replayEl('replayFocus').classList.toggle('foe', director.a >= 0);
   replayEl('replayFocusStats').textContent = stats;
@@ -26536,15 +26602,16 @@ function syncReplayHud() {
   press('replayMiniBtn', () => { replay.mini = true; });
   press('replayOpenBtn', () => { replay.mini = false; });
   press('replayViewBtn', () => {
+    if (!replay.on && isLiveCast()) { replay.view = getReplayView() === 'DRAMA' ? 'ORBIT' : 'DRAMA'; return; }      // 観戦はドラマチックと自由の2つ
     replay.view = REPLAY_VIEWS[(REPLAY_VIEWS.indexOf(getReplayView()) + 1) % REPLAY_VIEWS.length];
     if (replay.view === 'PLAY' && isReplayRotated()) { replay.view = 'DRAMA'; showActionFeedback(tx('replay.rotate'), bmCss('amber-400'), 3); }
   });
-  press('replayExitBtn', exitReplay);
+  press('replayExitBtn', () => { if (!replay.on && isLiveCast()) openMainMenu(); else exitReplay(); });      // 観戦の終了は、対戦そのものを終える（ホストが抜けると全員が終わる）
   // 1本指で回す、2本指で寄る・引く。ほかの視点のときは、動かし始めたら自由な視点に替える
   const T = replay.touches, spread = () => { const [a, b] = [...T.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
-  threeCanvas.addEventListener('pointerdown', (e) => { if (replay.on && T.size < 2) T.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 }); });
+  threeCanvas.addEventListener('pointerdown', (e) => { if (isReplayCast() && T.size < 2) T.set(e.pointerId, { x: e.clientX, y: e.clientY, moved: 0 }); });
   window.addEventListener('pointermove', (e) => {
-    const p = replay.on && T.get(e.pointerId);
+    const p = isReplayCast() && T.get(e.pointerId);
     if (!p) return;
     const O = replay.orbit, dx = e.clientX - p.x, dy = e.clientY - p.y, before = T.size === 2 ? spread() : 0;
     p.x = e.clientX; p.y = e.clientY; p.moved += Math.hypot(dx, dy);
@@ -26601,7 +26668,15 @@ const isDirectorMessiah = (i) => i < 0 || Boolean(enemies[i] && enemies[i].mech)
 function getDirectorCore(i, out) { const u = getDirectorUnit(i); return out.set(u.pos.x, u.pos.y + (i < 0 ? MESSIAH_CORE_Y : getUnitCoreY(u)), u.pos.z); }
 // その機体のロックオン対象。自機がロックオンしていなければ、直前の相手 → いちばん近い敵
 function getDirectorTarget(i) {
-  if (i >= 0) return -1;
+  if (i >= 0) {
+    // ライバル機・対人VS の相手: ロックオンしている相手。観戦（自機がいない）では、ロックオンが無ければいちばん近い参加者
+    const t = enemies[i] && enemies[i].mech ? enemies[i].mech.lock.lockedTarget : null, k = t ? enemies.indexOf(t) : -1;
+    if (k >= 0 && k !== i) return k;
+    if (!isLiveCast()) return -1;
+    let best = null, dist = Infinity;
+    enemies.forEach((e, j) => { const d = j !== i && e.mech && e.alive ? e.pos.distanceTo(enemies[i].pos) : Infinity; if (d < dist) { dist = d; best = j; } });
+    return best;
+  }
   const k = enemies.indexOf(lockSystem.lockedTarget), D = director;
   if (k >= 0) return (D.lastFoe = k);
   if (enemies[D.lastFoe] && enemies[D.lastFoe].alive) return D.lastFoe;
@@ -26624,7 +26699,8 @@ function cutReplayTo(kind, a, b, dur) {
 function nextReplayCut() {
   const D = director;
   if (!D.kind) { cutReplayTo('WIDE', -1, getDirectorTarget(-1), REPLAY_CUT.OPEN); return; }
-  const players = [-1]; enemies.forEach((e, i) => { if (e.mech) players.push(i); });
+  const players = isLiveCast() ? [] : [-1]; enemies.forEach((e, i) => { if (e.mech) players.push(i); });      // 観戦: 観ているホストの機体は追わない
+  if (!players.length) return;
   // 1機につき: 俯瞰 → その機体の接写 → 相手の接写。終わったら次の機体へ
   const alive = (i) => i !== null && !(i < 0 ? mech.isDestroyed : !enemies[i] || !enemies[i].alive), step = D.seq % 3;
   let a = players[D.focus % players.length];
@@ -26713,7 +26789,7 @@ function placeDirectorCut() {
 function updateReplayDirector(viewDt, frameDt) {
   const D = director;
   // リプレイの視点「ドラマチック」か、ベンチマークの視点「ドラマチック」（16r-benchmark.js）のあいだだけ動く
-  if (!(replay.on && getReplayView() === 'DRAMA') && !(typeof isBenchDynamicView === 'function' && isBenchDynamicView())) { D.on = false; D.view = null; return; }
+  if (!(isReplayCast() && getReplayView() === 'DRAMA') && !(typeof isBenchDynamicView === 'function' && isBenchDynamicView())) { D.on = false; D.view = null; return; }
   const dt = viewDt > 0 ? frameDt : 0;
   D.t += dt;
   if (!D.on) { D.mark = null; D.markPos = 0; D.dur = 0; }      // ほかの視点から替えたとき
@@ -26771,7 +26847,7 @@ function setReplayNamePlate(el, p) {
 // 俯瞰のカットで、2機の位置に枠と名前を出す（描画の直後、カメラを戻す前に呼ぶ）
 const replayTagEls = [document.getElementById('replayTagA'), document.getElementById('replayTagB')], replayTagHalf = [0, 0];      // half: 札の幅の半分（px）
 function syncReplayTags() {
-  const D = director, on = replay.on && D.view && D.kind === 'WIDE', { w, h } = getViewportSize();
+  const D = director, on = isReplayCast() && D.view && D.kind === 'WIDE', { w, h } = getViewportSize();
   [D.a, D.b].forEach((i, k) => {
     const el = replayTagEls[k], u = i === -2 ? null : getDirectorUnit(i), show = Boolean(on && u && (i < 0 ? !mech.isDestroyed : u.alive));
     if (show) getDirectorCore(i, _rdL).project(camera);
@@ -26821,7 +26897,7 @@ function setReplayInfoMode(v) {
 
 const replayInfoCanvas = document.getElementById('replayInfoCanvas'), ctxReplayInfo = replayInfoCanvas.getContext('2d');
 const _riV = new THREE.Vector3(), _riW = new THREE.Vector3();
-const isReplayInfoOn = () => replay.on && director.view && director.kind === 'WIDE' && replayInfo.mode !== 'OFF';
+const isReplayInfoOn = () => isReplayCast() && director.view && director.kind === 'WIDE' && replayInfo.mode !== 'OFF';
 
 function drawReplayInfo() {
   const I = replayInfo, on = isReplayInfoOn(), ctx = ctxReplayInfo;
@@ -26914,7 +26990,7 @@ function formatBattleTime(sec) { const s = Math.floor(sec); return `${Math.floor
 function getReplayFocusStats() {
   if (!isReplayInfoOn()) return '';
   const who = getDirectorName(director.a), of = (s) => (who ? `${who}　${s}` : s);      // 名前の札は枠に付くので、だれの戦績かを文字で添える
-  return director.a < 0 ? of(tx('replay.totals', { time: formatBattleTime(battleTotals.time), kills: String(battleTotals.kills).replace(/\B(?=(\d{3})+$)/g, ',') })) : isDirectorMessiah(director.a) ? of(tx('replay.totals_ai')) : '';
+  return director.a < 0 ? of(tx('replay.totals', { time: formatBattleTime(battleTotals.time), kills: String(battleTotals.kills).replace(/\B(?=(\d{3})+$)/g, ',') })) : isDirectorMessiah(director.a) ? (enemies[director.a].netControlled ? who || '' : of(tx('replay.totals_ai'))) : '';      // 通信対戦の相手は人なので「AI」とは書かない（その人の累積はこの端末に無い）
 }
 
 // ---------------------------------------------------------------- 累積を数える
@@ -40379,8 +40455,10 @@ function onEnemyHpDepleted(enemy) {
     gameModeState.kills += 1;
     syncMode120TimerHUD();
   }
-  noteIdolEvent('kill');       // 相棒の通話（16j-idol-calls.js）。敵の声はそのあと
-  showGuerrillaKillComms();
+  if (enemy.netSlot === undefined) {      // 3 台以上の対戦: だれが倒したかはホストから届く（15m-net-party.js の noteMyPartyKill）
+    noteIdolEvent('kill');       // 相棒の通話（16j-idol-calls.js）。敵の声はそのあと
+    showGuerrillaKillComms();
+  }
   spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
   // 撃破の表示（以前の「DESTROYED!」と同じ書体・同じ位置。青緑）
   addWorldLabel(getEnemyCoreCenter(enemy), '-TARGET NEUTRALIZED-', bmCss('teal-400'), 1.45);
@@ -44824,7 +44902,7 @@ function recordHandedSideFromClientX(clientX) {
 
 threeCanvas.addEventListener('pointerdown', (e) => {
   MechAudio.unlock();
-  if (replay.on) return;   // 指は視点を回すのに使う（01b-replay.js）
+  if (isReplayCast()) return;   // 指は視点を回すのに使う（01b-replay.js。観戦も）
   if (gameModeState.screen !== 'PLAYING') return;
   recordHandedSideFromClientX(e.clientX);
   const now = performance.now();
@@ -50313,8 +50391,9 @@ const makePartySeat = () => ({ score: 0, kills: 0, deaths: 0, streak: 0, best: 0
 function netPartyStartAsHost() {
   if (BMNet.role !== 'host' || !BMNet.isConnected()) return;
   const roster = netGetRoster().map(netPartyClean);
-  const players = roster;
-  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: false, players };
+  const observe = netLobby.observe && BMNet.guestCount() >= 2;      // 00525: ホストは戦わずに観戦（参加が 2 人以上のとき）
+  const players = observe ? roster.filter((q) => q.slot !== 0) : roster;
+  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: observe, players };
   BMNet.sendCtrl(msg);
   netPartyBegin(msg, true);
 }
@@ -50358,12 +50437,20 @@ function netPartyBegin(msg, isHost) {
     netPartySetupUnit(e, q);
   });
   netRivalFrame = null;
-  // 自分の機体: 並び順の出撃地点へ
+  // 自分の機体: 並び順の出撃地点へ。観戦のホストは出さない（撃破された状態のまま隠し、当たらない・狙われない・再出撃しない）
   const mine = players.findIndex((q) => q.slot === me);
   if (mine >= 0) { const sp = netPartySpawn(mine, players.length); catapultLaunch(mech, sp.x, sp.z); }
+  if (netParty.observe) netPartyPark();
   beginVsMatch(netParty.len, true);        // 時間と表示の枠は 15k-vs-match.js を使い、中身はここで決める
   netPartySyncVsView();
+  if (netParty.observe) enterLiveCast(); else leaveLiveCast();      // 観戦はリプレイと同じ見せ方（01b-replay.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
+}
+function netPartyPark() {
+  mech.isDestroyed = true; mech.respawnTimer = 1e9; mech.wreckTimer = 0; mech.hp = 0;
+  mech.vel.set(0, 0, 0); mech.commands.length = 0;
+  playerRig.root.visible = false;
+  clearLockPreservingView(null, false);
 }
 function netPartySetupUnit(e, q) {
   e.netControlled = true;
@@ -50480,6 +50567,7 @@ function netPartyApplyUnit(U, s, tick, lockSlot) {
 // 固定ステップごと（17-main-loop.js から）: ほかの全員の機体を、届いた状態から補間して置く
 function netPartyAfterStep() {
   const now = performance.now();
+  if (netParty.observe) { mech.respawnTimer = 1e9; playerRig.root.visible = false; }      // 観戦のホストの機体は出さないまま
   for (const U of netParty.units.values()) {
     if (U.tbBase === null) continue;
     netApplyInterpTo(U.e, U.interp, now - U.delay - U.tbBase);
@@ -50612,7 +50700,7 @@ function netPartyStepVs(dt) {
   netPartySyncVsView();
 }
 // 累積の撃破数（01d-replay-info.js）: ほかの機体の撃破は、だれが倒したかがホストから届いてから数える
-function noteMyPartyKill() { if (isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); }
+function noteMyPartyKill() { if (isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); noteIdolEvent('kill'); }
 // 席ごとの順位（同点は同じ順位）
 function netPartyRanking() {
   const list = [...netParty.seats].map(([slot, q]) => ({ slot, q })).sort((a, b) => b.q.score - a.q.score || b.q.kills - a.q.kills || a.q.deaths - b.q.deaths || a.slot - b.slot);
@@ -50626,13 +50714,14 @@ function netPartyName(slot) {
 }
 // 上の帯（15k-vs-match.js の表示）に、自分と、自分以外でいちばん点の高い人を出す
 function netPartySyncVsView() {
-  const V = vsMatch, P = netParty, rank = netPartyRanking(), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
+  const V = vsMatch, P = netParty, rank = netPartyRanking();
+  const meRow = P.observe ? rank[0] : rank.find((r) => r.slot === P.slot), top = rank.find((r) => r !== meRow);      // 観戦: 1位と2位
   V.left = P.left; V.overtime = P.overtime;
   V.seats = [meRow ? { ...meRow.q } : makeVsSeat(), top ? { ...top.q } : makeVsSeat()];
   const f = P.feed;
   V.feed = !f ? null : f.k === P.slot ? { seat: 0, streak: f.run ? f.streak : 0, run: f.run, stopped: f.stopped, stop: f.stop } : f.v === P.slot && f.k >= 0 ? { seat: 1, streak: 0, run: 0, stopped: 0, stop: 0 } : null;
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
-  if (meLabel) meLabel.textContent = meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
+  if (meLabel) meLabel.textContent = P.observe && meRow ? tx('vs.party_top', { name: netPartyName(meRow.slot) }) : meRow ? tx('vs.party_me', { n: meRow.rank }) : tx('vs.me');
   if (foeLabel) foeLabel.textContent = top ? tx('vs.party_top', { name: netPartyName(top.slot) }) : tx('vs.foe');
   if (V.on && !V.resultOpen) syncVsHud();
 }
@@ -50640,6 +50729,7 @@ function netPartySyncVsView() {
 // 結果画面（15k-vs-match.js の openVsResult から）
 function netPartyOpenResult() {
   const V = vsMatch, P = netParty, rank = netPartyRanking(), meRow = rank.find((r) => r.slot === P.slot), top = rank.find((r) => r.slot !== P.slot);
+  leaveLiveCast();
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
   cancelActiveInput(); cancelRadialSwapSession(); clearAllProjectiles(); clearAllGrenades(); clearLockPreservingView(null, false);
@@ -50648,10 +50738,11 @@ function netPartyOpenResult() {
   const head = vsEl('vsResultHead'), won = meRow && meRow.rank === 1;
   head.textContent = meRow ? (won ? tx('vs.win') : tx('vs.party_rank', { n: meRow.rank })) : tx('vs.party_watch');
   head.classList.toggle('lose', !won);
-  vsEl('vsResultMeName').textContent = netPartyName(P.slot);
-  vsEl('vsResultFoeName').textContent = top ? netPartyName(top.slot) : tx('vs.foe');
-  vsEl('vsResultMe').textContent = meRow ? meRow.q.score : '-';
-  vsEl('vsResultFoe').textContent = top ? top.q.score : '-';
+  const [a, b] = meRow ? [meRow, top] : [rank[0], rank[1]];      // 観戦: 1位と2位
+  vsEl('vsResultMeName').textContent = a ? netPartyName(a.slot) : '-';
+  vsEl('vsResultFoeName').textContent = b ? netPartyName(b.slot) : tx('vs.foe');
+  vsEl('vsResultMe').textContent = a ? a.q.score : '-';
+  vsEl('vsResultFoe').textContent = b ? b.q.score : '-';
   // 全員の順位: 順位と名前・点・撃破／被撃破
   vsEl('vsResultRows').replaceChildren(...rank.map((r) => {
     const tr = document.createElement('tr');
@@ -50688,6 +50779,8 @@ function netPartyEnd(message) {
 }
 function netPartyClear() {
   netParty.on = false;
+  leaveLiveCast();
+  playerRig.root.visible = true;
   paramEditorSetSuspended(false);
   const meLabel = document.querySelector('#vsBanner .vs-side.me .vs-label'), foeLabel = document.querySelector('#vsBanner .vs-side.foe .vs-label');
   if (meLabel) meLabel.textContent = tx('vs.me');
@@ -50788,7 +50881,7 @@ const respawnView = {
 };
 // 撃破中のカメラ。yaw・pitch: 視線の向き（見る点から後ろへ dist 離れた所にカメラを置く）、goalYaw・goalPitch: スワイプの行き先（なめらかに追う）
 const downCam = { on: false, moved: false, yaw: 0, pitch: 0, goalYaw: 0, goalPitch: 0, dist: 0, t: 0, focus: new THREE.Vector3(), quat: new THREE.Quaternion(), pos: new THREE.Vector3(), fov: 60 };
-function isDownCamActive() { return respawnView.active && mech.isDestroyed && gameModeState.screen === 'PLAYING'; }
+function isDownCamActive() { return respawnView.active && mech.isDestroyed && gameModeState.screen === 'PLAYING' && !isLiveCast(); }
 // カメラの位置 pos から、見る点 target のまわりの向きを決める
 function aimDownCam(pos, target) {
   const D = downCam, x = target.x - pos.x, y = target.y - pos.y, z = target.z - pos.z;
@@ -50943,7 +51036,7 @@ function syncRespawnViewDom() {
 // フレームごと（描画の前）。撃破中だけ数え、再出撃・試合の終わりで閉じる
 function updateRespawnView(frameDt) {
   if (!respawnView.active) return;
-  if (!mech.isDestroyed || gameModeState.screen !== 'PLAYING') { stopRespawnView(); return; }
+  if (!mech.isDestroyed || gameModeState.screen !== 'PLAYING' || isLiveCast()) { stopRespawnView(); return; }      // 観戦のホストの機体は出ていない
   const wasShown = isRespawnScreenShown();
   respawnView.elapsed += frameDt;
   respawnView.remaining = Math.max(0, Math.min(RESPAWN_VIEW_COUNTDOWN, getPlayerRespawnWait() - respawnView.elapsed));
@@ -57279,7 +57372,7 @@ function stepFrame(now) {
     updateReplayTransition(frameDt);   // リプレイの始まりの切り替わり（01e-replay-transition.js）
     updateReplayRepeat(frameDt);
     const rate = getReplayRate(), viewDt = frameDt * rate;   // リプレイの速さ（ふだんは 1。01b-replay.js）
-    if (!replay.on) updateLocalInput(now);
+    if (!isReplayCast()) updateLocalInput(now);
     simAccumulator += snapFrameDtToSteps(frameDt) * rate;
     let steps = 0;
     const maxSteps = netInAnyMatch() ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく

@@ -7753,6 +7753,74 @@ const L = r.lock;
     for (const P of all) await P.ctx.close();
   }
 
+  // --- 168. ホスト観戦（00525）: 参加 2 人以上でホストが「観戦する」と、ホストは戦わず、リプレイと同じ見せ方の LIVE になる ---
+  if (want('168')) {
+    const H = await openPage(browser), A = await openPage(browser, { rndSeed: 11 }), B = await openPage(browser, { rndSeed: 22 }), all = [H, A, B];
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, errs = [];
+    const wf = (P, fn) => P.page.waitForFunction(fn, null, { timeout: 20000, polling: 100 });
+    const run = async (frames) => { for (let i = 0; i < frames; i += 6) { for (const P of all) await P.page.evaluate(() => window.__step(6)); await pause(12); } };
+    try {
+      for (const [P, name] of [[H, 'HOSTY'], [A, 'ALPHA'], [B, 'BRAVO']]) await P.page.evaluate((n) => { const p = getPilotProfile(); savePilotProfile({ ...p, pilot: n }); autoFire = false; localStorage.removeItem('bm.replayInfo.v2'); }, name);
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
+      const join = async (P) => {
+        await wf(H, () => document.getElementById('netOfferQr').dataset.code && !document.querySelector('[data-net-panel="offer"]').hidden);
+        const offer = await H.page.evaluate(() => document.getElementById('netOfferQr').dataset.code);
+        await P.page.click('#menuNetVsBtn'); await P.page.click('#netJoinBtn');
+        await wf(P, () => !document.querySelector('[data-net-panel="scan"]').hidden);
+        await P.page.evaluate((t) => netDeliverScan(t), offer);
+        await wf(P, () => document.getElementById('netAnswerQr').dataset.code);
+        const answer = await P.page.evaluate(() => document.getElementById('netAnswerQr').dataset.code);
+        await H.page.click('#netScanAnswerBtn'); await H.page.evaluate((t) => netDeliverScan(t), answer);
+        await wf(P, () => !document.querySelector('[data-net-panel="ready"]').hidden);
+      };
+      await join(A); await pause(200);
+      out.obs1 = await H.page.evaluate(() => document.getElementById('netObserveBtn').hidden);      // 参加 1 人では出ない
+      await H.page.click('#netInviteMoreBtn'); await join(B); await pause(400);
+      await H.page.evaluate(() => { vsLength = 120; switchBattleArea('TEST_ARENA'); });
+      out.obs2 = await H.page.evaluate(() => !document.getElementById('netObserveBtn').hidden);
+      await H.page.click('#netObserveBtn');
+      out.note = await H.page.evaluate(() => !document.getElementById('netObserveNote').hidden && document.getElementById('netObserveBtn').textContent.includes('ON'));
+      await H.page.click('#netStartBtn');
+      await wf(A, () => netParty.on); await wf(B, () => netParty.on);
+      await run(300);
+      const tag = () => document.getElementById('castTag').hidden ? '' : document.getElementById('castTag').textContent;
+      out.h = await H.page.evaluate((tagFn) => {
+        const t = new Function('return (' + tagFn + ')()');
+        const vis = (id) => getComputedStyle(document.getElementById(id)).display !== 'none';
+        return { observe: netParty.observe, units: [...netParty.units.keys()].join(), seats: [...netParty.seats.keys()].join(), live: document.body.classList.contains('live') && document.body.classList.contains('replay'), tag: t(), view: getReplayView(), mini: replay.mini, info: replayInfo.mode, bar: vis('replayBar'), open: vis('replayOpenBtn'), hidden: !playerRig.root.visible && mech.isDestroyed, respawn: respawnView.active, focus: director.a, replayOn: replay.on };
+      }, tag.toString());
+      if (process.env.BM_SHOT) { await run(120); await H.page.screenshot({ path: '/tmp/live-host.png' }); }      // 見た目の確認用（BM_SHOT=1）
+      // 2 人で撃ち合っても、ホストは狙われず、カットはいつも参加者を追う
+      const cuts = new Set();
+      for (let i = 0; i < 12; i++) { await run(60); cuts.add(await H.page.evaluate(() => director.a)); }
+      out.cuts = [...cuts].sort().join();
+      out.a = await A.page.evaluate(() => ({ units: [...netParty.units.keys()].join(), seats: [...netParty.seats.keys()].join(), live: document.body.classList.contains('live'), tag: document.getElementById('castTag').hidden }));
+      // 自由視点にすると、参加者のまわりを回る。カメラは有限
+      out.orbit = await H.page.evaluate(() => { document.getElementById('replayViewBtn').click(); window.__step(2); const f = getLiveFocusUnit(); return [getReplayView(), f.netSlot !== undefined, [camera.position.x, camera.position.y].every(Number.isFinite)].join(); });
+      await H.page.evaluate(() => { document.getElementById('replayViewBtn').click(); });
+      // A が B を倒す → ホストの上の帯は 1位の名前と点
+      await A.page.evaluate(() => { const e = netParty.units.get(2).e; for (let i = 0; i < 10; i++) { netHitScope = true; damageEnemy(e, 400, null, 0, 0, new THREE.Vector3(0, 0, 1), 'bullet'); netHitScope = false; } });
+      await pause(400); await run(30);
+      out.banner = await H.page.evaluate(() => [document.getElementById('vsScoreMe').textContent, document.querySelector('#vsBanner .vs-side.me .vs-label').textContent].join());
+      // 時間切れ: ホストの結果は「観戦」、LIVE の見せ方は外れる
+      await H.page.evaluate(() => { netParty.left = 0.05; }); await pause(100); await run(200);
+      out.res = await H.page.evaluate(() => ({ open: vsMatch.resultOpen, head: document.getElementById('vsResultHead').textContent, a: document.getElementById('vsResultMeName').textContent, rows: document.querySelectorAll('#vsResultRows tr').length, live: document.body.classList.contains('live') }));
+      // 再戦すると、また観戦。終了ボタンで抜けると、全員が終わる
+      await H.page.click('#vsRematchBtn'); await pause(300); await run(60);
+      out.again = await H.page.evaluate(() => netParty.observe && document.body.classList.contains('live'));
+      await H.page.evaluate(() => document.getElementById('replayExitBtn').click());
+      await pause(800); await run(30);
+      out.end = {}; for (const [k, P] of [['h', H], ['a', A], ['b', B]]) out.end[k] = await P.page.evaluate(() => ({ on: netParty.on, live: document.body.classList.contains('live'), menu: !document.getElementById('mainMenuOverlay').classList.contains('hidden') }));
+      for (const P of all) errs.push(...P.errors);
+    } catch (e) { out.err = String(e.stack || e); }
+    const h = out.h || {};
+    check('ホスト観戦（00525）: 参加が 2 人以上のときだけ「観戦する」が出る。オンで始めると、ホストは試合に出ない', !out.err && out.obs1 && out.obs2 && out.note && h.observe && h.units === '1,2' && h.seats === '1,2' && h.hidden && !h.respawn && out.a.units === '2' && out.a.seats === '1,2' && !out.a.live && out.a.tag, { h, a: out.a });
+    check('ホスト観戦（00525）: ホストの画面はリプレイと同じ見せ方（LIVE・ドラマチック・使用武器のみ・操作の帯は最小化）。カットは参加者だけを追う', !out.err && h.live && h.tag.includes('LIVE') && h.view === 'DRAMA' && h.mini && h.info === 'WEAPON' && !h.bar && h.open && !h.replayOn && h.focus >= 0 && !out.cuts.split(',').includes('-1') && out.orbit === 'ORBIT,true,true', { h, cuts: out.cuts, orbit: out.orbit });
+    check('ホスト観戦（00525）: 上の帯は 1位、結果は「観戦」で全員の順位。再戦でもまた観戦', !out.err && out.banner.startsWith('100,') && out.banner.includes('ALPHA') && out.res.open && out.res.head === '観戦' && out.res.a === 'ALPHA' && out.res.rows === 2 && !out.res.live && out.again, { banner: out.banner, res: out.res, again: out.again });
+    check('ホスト観戦（00525）: 観戦を終えると対戦も終わり、全員メニューへ。ページ例外なし', !out.err && !out.end.h.on && !out.end.a.on && !out.end.b.on && !out.end.h.live && out.end.h.menu && out.end.a.menu && errs.length === 0, { end: out.end, errs });
+    for (const P of all) await P.ctx.close();
+  }
+
   // --- 162. 左上の REPLAY・LIVE（01b の syncCastTag） ---
   if (want('162')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });

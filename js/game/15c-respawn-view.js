@@ -61,7 +61,7 @@ const respawnView = {
 };
 // 撃破中のカメラ。yaw・pitch: 視線の向き（見る点から後ろへ dist 離れた所にカメラを置く）、goalYaw・goalPitch: スワイプの行き先（なめらかに追う）
 const downCam = { on: false, moved: false, yaw: 0, pitch: 0, goalYaw: 0, goalPitch: 0, dist: 0, t: 0, focus: new THREE.Vector3(), quat: new THREE.Quaternion(), pos: new THREE.Vector3(), fov: 60 };
-function isDownCamActive() { return respawnView.active && mech.isDestroyed && gameModeState.screen === 'PLAYING'; }
+function isDownCamActive() { return respawnView.active && mech.isDestroyed && gameModeState.screen === 'PLAYING' && !isLiveCast(); }
 // カメラの位置 pos から、見る点 target のまわりの向きを決める
 function aimDownCam(pos, target) {
   const D = downCam, x = target.x - pos.x, y = target.y - pos.y, z = target.z - pos.z;
@@ -216,7 +216,7 @@ function syncRespawnViewDom() {
 // フレームごと（描画の前）。撃破中だけ数え、再出撃・試合の終わりで閉じる
 function updateRespawnView(frameDt) {
   if (!respawnView.active) return;
-  if (!mech.isDestroyed || gameModeState.screen !== 'PLAYING') { stopRespawnView(); return; }
+  if (!mech.isDestroyed || gameModeState.screen !== 'PLAYING' || isLiveCast()) { stopRespawnView(); return; }      // 観戦のホストの機体は出ていない
   const wasShown = isRespawnScreenShown();
   respawnView.elapsed += frameDt;
   respawnView.remaining = Math.max(0, Math.min(RESPAWN_VIEW_COUNTDOWN, getPlayerRespawnWait() - respawnView.elapsed));

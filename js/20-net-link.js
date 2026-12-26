@@ -239,7 +239,7 @@ function netSendRoster() {
 }
 
 // ---------------------------------------------------------------- 対人VS ウィンドウ（ロビー）
-const netLobby = { scanStream: null, scanRaf: 0, scanTarget: null, inMatch: false };
+const netLobby = { scanStream: null, scanRaf: 0, scanTarget: null, inMatch: false, observe: false };      // observe: ホストが観戦する（00525）
 function netEl(id) { return document.getElementById(id); }
 
 function netShowPanel(name) {
@@ -428,6 +428,13 @@ function netRenderReady() {
   more.textContent = tx('net.invite_more', { n: guests + 1, max: NET_MAX_GUESTS + 1 });
   netEl('netStartBtn').hidden = !host;
   netRenderStartGate();
+  // 00525: 参加が 2 人以上なら、ホストは観戦にまわれる（試合はリプレイと同じ見せ方の LIVE）
+  const obs = netEl('netObserveBtn'), canObs = host && guests >= 2;
+  obs.hidden = !canObs;
+  const on = canObs && netLobby.observe;
+  obs.textContent = tx(on ? 'net.observe_on' : 'net.observe_off');
+  obs.classList.toggle('on', on);
+  netEl('netObserveNote').hidden = !on;
   placeBattleAreaPicker(host);               // バトルエリアもホストが決める（16-app-ui.js）
   netEl('netLenField').hidden = !host;       // 試合の長さはホストが決める（15k-vs-match.js）
   netEl('netLogToggleBtn').hidden = !host;   // 通信ログを記録するかはホストが決める（開始の合図で参加側にも伝わる）
@@ -620,6 +627,7 @@ function netScanFromPhoto(file) {
   click('netHsNextBtn', () => { netEl('netHsPass').value = ''; netStartHost(); });
   click('netHideEmblemBtn', () => toggleNetPeerEmblem());
   click('netInviteMoreBtn', netStartHost);
+  click('netObserveBtn', () => { netLobby.observe = !netLobby.observe; netRenderReady(); });
   click('netOfferBackBtn', () => { if (BMNet.pending) { BMNet.dropPeer(BMNet.pending); BMNet.pending = null; } netShowPanel('ready'); netRenderReady(); });
   netEl('netPeerList').addEventListener('click', (e) => {
     const h = e.target.closest('[data-net-hide]'), b = e.target.closest('[data-net-ban]');

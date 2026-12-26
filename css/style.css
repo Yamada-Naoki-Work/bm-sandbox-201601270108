@@ -2580,6 +2580,9 @@ body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
   background: rgba(var(--c-slate-900), 0.7); border: 1px solid rgba(var(--c-sky-400), 0.4); opacity: 0.8; touch-action: none;
 }
 body.replay .replay-bar { display: flex; }
+/* 00525 観戦（LIVE）: 時間の帯と、再生の操作は無い */
+body.live .replay-track, body.live #replayTime, body.live #replayRestartBtn, body.live #replayPlayBtn, body.live #replaySpeedBtn, body.live #replayRepeatBtn { display: none !important; }
+body.live .replay-tag { color: rgb(var(--c-red-400)); }
 .replay-head { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-200)); font-variant-numeric: tabular-nums; }
 .replay-tag { color: rgb(var(--c-sky-400)); letter-spacing: 0.1em; }
 .replay-track { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--c-slate-400), 0.3); overflow: hidden; }

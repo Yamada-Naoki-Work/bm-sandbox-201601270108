@@ -1,3 +1,6 @@
+Ver.1.02.00525.20261226_19-14-24
+- Versus (local): host spectating. With 2 or more players joined, the host can turn on "Spectate (don't play)" on the ready screen. The host then does not take part, and their screen shows the battle live the same way as a replay: LIVE tag, Dramatic view (or free view), weapons-only info, controls minimized. The top bar shows the 1st and 2nd places, the result screen says "Spectated" with everyone's rank, and "End spectating" ends the battle for everyone. Remote human players are no longer labelled "AI" in the replay/live focus line.
+
 Ver.1.02.00524.20261226_18-54-14
 - Versus (local): battles with 3 to 7 devices (free-for-all). In these battles each device moves its own Messiah, and hits are decided by the device that fired and sent to the player who was hit (the host relays everything between players). The host decides time, scores and the winner; the top bar shows your rank and the current leader, and the result screen lists everyone's rank. If a player leaves, their machine disappears and the others keep playing. 2-device battles are unchanged.
 

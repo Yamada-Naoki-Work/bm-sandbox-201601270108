@@ -71,7 +71,7 @@ function stepFrame(now) {
     updateReplayTransition(frameDt);   // リプレイの始まりの切り替わり（01e-replay-transition.js）
     updateReplayRepeat(frameDt);
     const rate = getReplayRate(), viewDt = frameDt * rate;   // リプレイの速さ（ふだんは 1。01b-replay.js）
-    if (!replay.on) updateLocalInput(now);
+    if (!isReplayCast()) updateLocalInput(now);
     simAccumulator += snapFrameDtToSteps(frameDt) * rate;
     let steps = 0;
     const maxSteps = netInAnyMatch() ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく

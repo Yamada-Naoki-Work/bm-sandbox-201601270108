@@ -39,7 +39,15 @@ const isDirectorMessiah = (i) => i < 0 || Boolean(enemies[i] && enemies[i].mech)
 function getDirectorCore(i, out) { const u = getDirectorUnit(i); return out.set(u.pos.x, u.pos.y + (i < 0 ? MESSIAH_CORE_Y : getUnitCoreY(u)), u.pos.z); }
 // その機体のロックオン対象。自機がロックオンしていなければ、直前の相手 → いちばん近い敵
 function getDirectorTarget(i) {
-  if (i >= 0) return -1;
+  if (i >= 0) {
+    // ライバル機・対人VS の相手: ロックオンしている相手。観戦（自機がいない）では、ロックオンが無ければいちばん近い参加者
+    const t = enemies[i] && enemies[i].mech ? enemies[i].mech.lock.lockedTarget : null, k = t ? enemies.indexOf(t) : -1;
+    if (k >= 0 && k !== i) return k;
+    if (!isLiveCast()) return -1;
+    let best = null, dist = Infinity;
+    enemies.forEach((e, j) => { const d = j !== i && e.mech && e.alive ? e.pos.distanceTo(enemies[i].pos) : Infinity; if (d < dist) { dist = d; best = j; } });
+    return best;
+  }
   const k = enemies.indexOf(lockSystem.lockedTarget), D = director;
   if (k >= 0) return (D.lastFoe = k);
   if (enemies[D.lastFoe] && enemies[D.lastFoe].alive) return D.lastFoe;
@@ -62,7 +70,8 @@ function cutReplayTo(kind, a, b, dur) {
 function nextReplayCut() {
   const D = director;
   if (!D.kind) { cutReplayTo('WIDE', -1, getDirectorTarget(-1), REPLAY_CUT.OPEN); return; }
-  const players = [-1]; enemies.forEach((e, i) => { if (e.mech) players.push(i); });
+  const players = isLiveCast() ? [] : [-1]; enemies.forEach((e, i) => { if (e.mech) players.push(i); });      // 観戦: 観ているホストの機体は追わない
+  if (!players.length) return;
   // 1機につき: 俯瞰 → その機体の接写 → 相手の接写。終わったら次の機体へ
   const alive = (i) => i !== null && !(i < 0 ? mech.isDestroyed : !enemies[i] || !enemies[i].alive), step = D.seq % 3;
   let a = players[D.focus % players.length];
@@ -151,7 +160,7 @@ function placeDirectorCut() {
 function updateReplayDirector(viewDt, frameDt) {
   const D = director;
   // リプレイの視点「ドラマチック」か、ベンチマークの視点「ドラマチック」（16r-benchmark.js）のあいだだけ動く
-  if (!(replay.on && getReplayView() === 'DRAMA') && !(typeof isBenchDynamicView === 'function' && isBenchDynamicView())) { D.on = false; D.view = null; return; }
+  if (!(isReplayCast() && getReplayView() === 'DRAMA') && !(typeof isBenchDynamicView === 'function' && isBenchDynamicView())) { D.on = false; D.view = null; return; }
   const dt = viewDt > 0 ? frameDt : 0;
   D.t += dt;
   if (!D.on) { D.mark = null; D.markPos = 0; D.dur = 0; }      // ほかの視点から替えたとき
@@ -209,7 +218,7 @@ function setReplayNamePlate(el, p) {
 // 俯瞰のカットで、2機の位置に枠と名前を出す（描画の直後、カメラを戻す前に呼ぶ）
 const replayTagEls = [document.getElementById('replayTagA'), document.getElementById('replayTagB')], replayTagHalf = [0, 0];      // half: 札の幅の半分（px）
 function syncReplayTags() {
-  const D = director, on = replay.on && D.view && D.kind === 'WIDE', { w, h } = getViewportSize();
+  const D = director, on = isReplayCast() && D.view && D.kind === 'WIDE', { w, h } = getViewportSize();
   [D.a, D.b].forEach((i, k) => {
     const el = replayTagEls[k], u = i === -2 ? null : getDirectorUnit(i), show = Boolean(on && u && (i < 0 ? !mech.isDestroyed : u.alive));
     if (show) getDirectorCore(i, _rdL).project(camera);

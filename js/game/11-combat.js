@@ -293,8 +293,10 @@ function onEnemyHpDepleted(enemy) {
     gameModeState.kills += 1;
     syncMode120TimerHUD();
   }
-  noteIdolEvent('kill');       // 相棒の通話（16j-idol-calls.js）。敵の声はそのあと
-  showGuerrillaKillComms();
+  if (enemy.netSlot === undefined) {      // 3 台以上の対戦: だれが倒したかはホストから届く（15m-net-party.js の noteMyPartyKill）
+    noteIdolEvent('kill');       // 相棒の通話（16j-idol-calls.js）。敵の声はそのあと
+    showGuerrillaKillComms();
+  }
   spawnParticles(getEnemyCoreCenter(enemy), new THREE.Vector3(0, 4.0, 0), bmHex('orange-500'), 14, 8);
   // 撃破の表示（以前の「DESTROYED!」と同じ書体・同じ位置。青緑）
   addWorldLabel(getEnemyCoreCenter(enemy), '-TARGET NEUTRALIZED-', bmCss('teal-400'), 1.45);
