@@ -1,3 +1,7 @@
+Ver.1.02.00492.20261226_15-45-12
+- Trial: screen finishing pass (post effect) on all maps and viewers. The 3D picture is drawn to an off-screen image, bright areas are blurred at quarter size and added back (glow), and the corners are darkened slightly (vignette). The HUD is not affected. Cost: one more full-screen fill plus five quarter-size fills (6 more draw calls, no extra triangles); on WebGL2 the off-screen image keeps 4x anti-aliasing.
+  - Settings drawer: test button "Glow: On / Off" (default On, not saved). New file js/game/02j-post-fx.js (wraps renderer.render for the game scene only).
+
 Ver.1.02.00491.20261226_15-35-06
 - Boost ignition is much bigger and brighter (new file js/game/14f-boost-fx.js). At the moment the thrust changes, every firing nozzle shoots a long white-hot jet with a star flash. A fireball and shock rings are left behind at the start point, sparks fly out, the blast lights up the surroundings, and dust on the ground is blown away along the exhaust.
 - The size follows how much the velocity changed. The rival and the network opponent show the same effect.

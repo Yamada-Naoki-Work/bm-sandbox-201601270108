@@ -76,6 +76,7 @@ js/game/02f-tokyo-look.js         東京ステージの質感。模様（色・�
 js/game/02g-arena-kawasaki.js     川崎・臨海の工業地帯（半壊。試作）。タンク・パイプラック・蒸留塔・煙突・クレーン・運河と貨物船。形と質感の仕組みは東京と共通
 js/game/02h-city-look.js          市街地の見た目（当たり判定は 02c のまま。なだらかな地面・雑居ビル・遮蔽物・外の街並みを東京と同じ仕組みで作る）
 js/game/02i-map-light.js          マップの軽い質感。光は頂点ごと、凹凸の陰影・映り込み・窓の奥の部屋は作るときに絵にしておく（画素ごとの計算を減らす）
+js/game/02j-post-fx.js            画面の仕上げ（後掛け）。明るい所の光のにじみ・周辺を少し暗く。renderer.render を包む。設定に計測用の切り替え
 js/game/02d-arena-environment.js  バトルエリア環境の適用と初期化
 js/game/03-range-visuals.js 射程リング・グロー・パルス
 js/game/04-weapon-radial.js 武器換装の選択（指の向き）・射程表示の再構築

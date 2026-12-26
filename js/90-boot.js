@@ -20,6 +20,7 @@ const GAME_PARTS = [
   'js/game/02g-arena-kawasaki.js',
   'js/game/02h-city-look.js',
   'js/game/02i-map-light.js',
+  'js/game/02j-post-fx.js',
   'js/game/02d-arena-environment.js',
   'js/game/03-range-visuals.js',
   'js/game/04-weapon-radial.js',

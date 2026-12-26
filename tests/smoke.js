@@ -4640,12 +4640,14 @@ const L = r.lock;
         // 汚し（場所で決まる雨だれ・しみ）: 既定は あり。なし にすると汚しの無いシェーダーに替わる
         { const has = () => renderer.info.programs.some((q) => q.usedTimes > 0 && q.cacheKey.includes('tkLight:wall') && q.cacheKey.includes(':g')); o.nrm.grimeOn = TOKYO_GRIME.on && has(); setTokyoGrime(false); renderer.render(scene, camera); o.nrm.grimeOff = !arenaGroup.children.some((q) => false) && !TOKYO_GRIME.on; setTokyoGrime(true); renderer.render(scene, camera); o.nrm.grimeBack = has(); }
         { o.nrm.film = renderer.toneMapping === THREE.CustomToneMapping && renderer.toneMappingExposure === 1 && citySkyMat.uniforms.uSunCol.value.r > 0; setFilmTone(false); o.nrm.filmOff = renderer.toneMappingExposure === 0; setFilmTone(true); o.nrm.filmBack = renderer.toneMappingExposure === 1; }
+        { setPostFx(true); renderer.render(scene, camera); o.nrm.post = POST_FX.on && Boolean(POST_FX.rt) && POST_FX.rt.width > 8 && renderer.info.render.triangles > 1000 && renderer.getRenderTarget() === null; setPostFx(false); renderer.render(scene, camera); o.nrm.postOff = !POST_FX.on && renderer.info.render.triangles > 1000; setPostFx(true); }
         setPerfReadout(true); o.nrm.fpsOn = document.getElementById('perfReadout').style.display; setPerfReadout(false); o.nrm.fpsOff = document.getElementById('perfReadout').style.display; }
       return o;
     });
     check('計測用: ノーマルマップ あり／なし を切り替えられる（既定は なし。当たり判定は同じ）。fps の表示を出し入れできる', tri.nrm.on && tri.nrm.wall && tri.nrm.road && tri.nrm.plain && tri.nrm.ok && tri.nrm.off && tri.nrm.obst === tri.lod.obst && /なし|Off/.test(tri.nrm.btn) && tri.nrm.fpsOn === 'block' && tri.nrm.fpsOff === 'none', tri.nrm);
     check('汚し: 場所で決まる雨だれ・しみを掛ける（既定は あり。設定で切り替えられる）', tri.nrm.grimeOn && tri.nrm.grimeOff && tri.nrm.grimeBack, tri.nrm);
     check('画面全体の色の出し方: 明るい所を丸めるフィルム調を掛ける（既定は あり。設定で切り替えられる）・空に雲ごしの明るみがある', tri.nrm.film && tri.nrm.filmOff && tri.nrm.filmBack, tri.nrm);
+    check('画面の仕上げ: 光のにじみと周辺の減光を後掛けする（既定は あり。設定で切り替えられる）。三角形の数の計測は消さない', tri.nrm.post && tri.nrm.postOff, tri.nrm);
     check('影: 機体と武器の影は影専用の箱で落とす（影の描画は 2 千三角形未満。機体の箱は 1 つの網。本物の網は影を落とさず、箱はふだん見えない）', tri.proxy.shadow > 100 && tri.proxy.shadow < 6000 /* 敵の箱の機体（まとめた網。隠れた部品のつぶれた三角形も数に入る）を含む */ && tri.proxy.n >= 5 && tri.proxy.skinned === 1 && tri.proxy.real === false && tri.proxy.hidden && tri.proxy.box, tri.proxy);
     check('敵の箱の機体は、同じ材質の部品をまとめて描く（まとめた網は 1 機 1〜8 個。部品を隠すとその部分も消える）', tri.batch.n > 0 && tri.batch.n === tri.batch.of && tri.batch.few && tri.batch.skinned && tri.batch.off && tri.batch.shown && tri.batch.hidden, tri.batch);
     check('影: 影の絵を描き直すのは 2 フレームに 1 回', tri.proxy.drawn === 3 && tri.proxy.auto === false, tri.proxy);

@@ -3854,6 +3854,9 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
             <button type="button" class="hud-btn secondary" id="filmToneBtn" style="width:100%;" data-i18n="drawer.film_on">🧪 フィルム調: あり</button>
           </div>
           <div class="slider-item">
+            <button type="button" class="hud-btn secondary" id="postFxBtn" style="width:100%;" data-i18n="drawer.post_on">🧪 光のにじみ: あり</button>
+          </div>
+          <div class="slider-item">
             <button type="button" class="hud-btn secondary" id="perfReadoutBtn" style="width:100%;" data-i18n="drawer.perf_readout_off">📊 fps表示: OFF</button>
           </div>
           <div class="slider-item">
@@ -3887,7 +3890,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00491.20261226_15-35-06</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00492.20261226_15-45-12</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4183,6 +4186,8 @@ const BM_TEXTS = {
     'drawer.param_editor_n': '🛠 パラメータエディタ（変更 {n}）',
     'drawer.perf_readout_off': '📊 fps表示: OFF',
     'drawer.perf_readout_on': '📊 fps表示: ON',
+    'drawer.post_off': '🧪 光のにじみ: なし',
+    'drawer.post_on': '🧪 光のにじみ: あり',
     'drawer.res': '3Dの解像度（HUDは除く）',
     'drawer.res_high': 'HIGH 100%',
     'drawer.res_low': 'LOW 25%',
@@ -5220,6 +5225,8 @@ const BM_TEXTS = {
     'drawer.param_editor_n': '🛠 Parameter editor ({n} changed)',
     'drawer.perf_readout_off': '📊 FPS readout: OFF',
     'drawer.perf_readout_on': '📊 FPS readout: ON',
+    'drawer.post_off': '🧪 Glow: Off',
+    'drawer.post_on': '🧪 Glow: On',
     'drawer.res': '3D resolution (HUD excluded)',
     'drawer.res_high': 'HIGH 100%',
     'drawer.res_low': 'LOW 25%',
@@ -6083,7 +6090,7 @@ const BM_TEXT_SECTIONS = [
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_orbit', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -30512,6 +30519,87 @@ function setPerfReadout(on) {
 }
 
 // ============================================================================
+// 02j-post-fx.js
+// 画面の仕上げ（後掛けの処理）。2026-12-26 ユーザー「試してみて」（光のにじみ・周辺を少し暗く。重さを測るボタン付き）
+//  - 3D の絵をいったん別の絵（画面と同じ大きさ）に描き、明るい所だけを 1/4 の大きさでぼかして重ねる（光のにじみ）。
+//    四隅へ向かって少し暗くする（周辺減光）。全マップ・ビューワーにも掛かる。HUD（DOM）には掛からない
+//  - 重さ: 画面全体をもう 1 回塗る（＋ 1/4 の大きさで 5 回）。描画回数 +6。三角形は増えない
+//  - renderer.render を包む: 場面（scene）を画面へ描くときだけ仕上げを通す。別の絵へ描くとき・ほかの場面はそのまま
+//  - 設定ドロワーの計測用「🧪 光のにじみ: あり／なし」（既定は あり。端末に保存しない）
+// 主な定義: POST_FX, setPostFx
+// ============================================================================
+const POST_FX = { on: true, threshold: 0.62, knee: 0.22, strength: 0.85, vignette: 0.3, rt: null, a: null, b: null, w: 0, h: 0, busy: false };
+{
+  const P = POST_FX, size = new THREE.Vector2(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), quadScene = new THREE.Scene();
+  const VS = 'varying vec2 vUv;\nvoid main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }';
+  const mk = (uniforms, fs) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader: 'varying vec2 vUv;\n' + fs, depthTest: false, depthWrite: false, fog: false });
+  // 明るい所だけ取り出して 1/4 に縮める（4 点の平均）
+  const bright = mk({ tSrc: { value: null }, uPx: { value: new THREE.Vector2() }, uTh: { value: new THREE.Vector2(P.threshold, P.knee) } }, `uniform sampler2D tSrc; uniform vec2 uPx, uTh;
+void main() {
+	vec3 c = ( texture2D( tSrc, vUv + uPx * vec2( -1.0, -1.0 ) ).rgb + texture2D( tSrc, vUv + uPx * vec2( 1.0, -1.0 ) ).rgb + texture2D( tSrc, vUv + uPx * vec2( -1.0, 1.0 ) ).rgb + texture2D( tSrc, vUv + uPx ).rgb ) * 0.25;
+	float l = max( c.r, max( c.g, c.b ) );
+	gl_FragColor = vec4( c * smoothstep( uTh.x - uTh.y, uTh.x + uTh.y, l ), 1.0 );
+}`);
+  // ぼかし（9 点ぶんを 5 回の読み出しで）
+  const blur = mk({ tSrc: { value: null }, uDir: { value: new THREE.Vector2() } }, `uniform sampler2D tSrc; uniform vec2 uDir;
+void main() {
+	vec3 c = texture2D( tSrc, vUv ).rgb * 0.2270270;
+	c += ( texture2D( tSrc, vUv + uDir * 1.3846154 ).rgb + texture2D( tSrc, vUv - uDir * 1.3846154 ).rgb ) * 0.3162162;
+	c += ( texture2D( tSrc, vUv + uDir * 3.2307692 ).rgb + texture2D( tSrc, vUv - uDir * 3.2307692 ).rgb ) * 0.0702703;
+	gl_FragColor = vec4( c, 1.0 );
+}`);
+  // 仕上げ: もとの絵 ＋ にじみ、四隅を少し暗く
+  const final = mk({ tSrc: { value: null }, tGlow: { value: null }, uK: { value: new THREE.Vector2(P.strength, P.vignette) } }, `uniform sampler2D tSrc, tGlow; uniform vec2 uK;
+void main() {
+	vec3 c = texture2D( tSrc, vUv ).rgb + texture2D( tGlow, vUv ).rgb * uK.x;
+	vec2 d = vUv - 0.5;
+	c *= 1.0 - uK.y * smoothstep( 0.2, 0.75, dot( d, d ) * 2.0 );
+	gl_FragColor = vec4( c, 1.0 );
+}`);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), final);
+  quad.frustumCulled = false;
+  quadScene.add(quad);
+  const base = renderer.render.bind(renderer);
+  const resize = (w, h) => {
+    for (const k of ['rt', 'a', 'b']) if (P[k]) P[k].dispose();
+    const opt = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, stencilBuffer: false };
+    // 輪郭のぎざぎざを抑える描き方（アンチエイリアス）は、別の絵へ描くと効かなくなるので、WebGL2 では 4 倍の多重サンプルの絵にする
+    const aa = renderer.capabilities.isWebGL2 && renderer.getContext().getContextAttributes().antialias;
+    P.rt = aa ? new THREE.WebGLMultisampleRenderTarget(w, h, opt) : new THREE.WebGLRenderTarget(w, h, opt);
+    const qw = Math.max(2, w >> 2), qh = Math.max(2, h >> 2);
+    P.a = new THREE.WebGLRenderTarget(qw, qh, Object.assign({ depthBuffer: false }, opt)); P.b = new THREE.WebGLRenderTarget(qw, qh, Object.assign({ depthBuffer: false }, opt));
+    P.w = w; P.h = h;
+  };
+  const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); base(quadScene, cam); };
+  renderer.render = function (s, c) {
+    if (!P.on || P.busy || s !== scene || renderer.getRenderTarget() !== null) return base(s, c);
+    renderer.getDrawingBufferSize(size);
+    if (size.x < 8 || size.y < 8) return base(s, c);
+    if (size.x !== P.w || size.y !== P.h) resize(size.x, size.y);
+    P.busy = true;
+    const auto = renderer.info.autoReset; let restore = null;
+    try {
+      renderer.setRenderTarget(P.rt); base(s, c);
+      const sm = renderer.shadowMap, drawShadows = sm.render;   // 仕上げの描画では影の処理を通さない（05d の影の描き直しの間隔を乱さない）
+      sm.render = () => {}; restore = () => { sm.render = drawShadows; };
+      renderer.info.autoReset = false;   // 仕上げの 6 回で、描画回数・三角形の数（renderer.info）を消さない
+      bright.uniforms.tSrc.value = P.rt.texture; bright.uniforms.uPx.value.set(1 / size.x, 1 / size.y); bright.uniforms.uTh.value.set(P.threshold, P.knee); pass(bright, P.a);
+      blur.uniforms.tSrc.value = P.a.texture; blur.uniforms.uDir.value.set(1 / P.a.width, 0); pass(blur, P.b);
+      blur.uniforms.tSrc.value = P.b.texture; blur.uniforms.uDir.value.set(0, 1 / P.a.height); pass(blur, P.a);
+      blur.uniforms.tSrc.value = P.a.texture; blur.uniforms.uDir.value.set(2.5 / P.a.width, 0); pass(blur, P.b);   // 2 回目は幅を広げる（やわらかく広がるにじみ）
+      blur.uniforms.tSrc.value = P.b.texture; blur.uniforms.uDir.value.set(0, 2.5 / P.a.height); pass(blur, P.a);
+      final.uniforms.tSrc.value = P.rt.texture; final.uniforms.tGlow.value = P.a.texture; final.uniforms.uK.value.set(P.strength, P.vignette); pass(final, null);
+    } finally { if (restore) restore(); renderer.info.autoReset = auto; renderer.setRenderTarget(null); P.busy = false; }
+  };
+}
+function setPostFx(on) {
+  POST_FX.on = Boolean(on);
+  const btn = document.getElementById('postFxBtn');
+  if (btn) btn.textContent = POST_FX.on ? tx('drawer.post_on') : tx('drawer.post_off');
+}
+{ const b = document.getElementById('postFxBtn'); if (b) b.addEventListener('click', (e) => { e.stopPropagation(); MechAudio.playUiClick(); setPostFx(!POST_FX.on); }); }
+
+// ============================================================================
 // 02d-arena-environment.js
 // バトルエリア環境の適用と初期化
 // 主な定義: applyBattleAreaEnvironment
@@ -54474,6 +54562,7 @@ const GAME_PARTS = [
   'js/game/02g-arena-kawasaki.js',
   'js/game/02h-city-look.js',
   'js/game/02i-map-light.js',
+  'js/game/02j-post-fx.js',
   'js/game/02d-arena-environment.js',
   'js/game/03-range-visuals.js',
   'js/game/04-weapon-radial.js',
