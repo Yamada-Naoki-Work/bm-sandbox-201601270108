@@ -1,3 +1,6 @@
+Ver.1.02.00520.20261226_18-15-54
+- Title and main menu: the background grid is much wider now (20px instead of 4px, same hairline), and both screens share it.
+
 Ver.1.02.00519.20261226_18-12-27
 - Synchronize (finger tuning, js/game/16e-finger-tune.js): choosing Test mode now asks first whether to run it. Synchronize, skip to the battle setup, or cancel. Finishing or quitting it leads to the Test mode setup.
 - New step: look up, then look down. The view moves exactly as in battle, then a window asks whether the vertical direction is right. "Invert and try again" flips the setting (saved at once) and repeats the step. It also says so if you moved the opposite way first.

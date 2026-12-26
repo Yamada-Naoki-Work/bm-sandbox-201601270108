@@ -283,7 +283,17 @@ html, body {
 /* 背景に直前の試合を流しているとき（js/game/01f-title-replay.js）: 板を透かし、背景に黒をかぶせて暗くする。title-live は、リプレイが動いているあいだ（HUD を隠す） */
 .title-still { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 59; object-fit: cover; pointer-events: none; }
 .title-still[hidden], body:not(.title-bg) #titleDefaultImg { display: none; }
-body.title-bg .main-menu-overlay { background: rgba(var(--c-panel-bg-deep), var(--title-dim, 0.5)); backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* 背景の格子。線は画面の1ドット（--hair）、間隔は --grid。タイトル画面とメニューで共通 */
+:root { --hair: 1px; --grid: 20px; }
+@media (min-resolution: 2dppx) { :root { --hair: 0.5px; } }
+@media (min-resolution: 3dppx) { :root { --hair: 0.3334px; } }
+body.title-bg .main-menu-overlay {
+  background:
+    repeating-linear-gradient(to right, rgba(var(--c-sky-200), 0.16) 0 var(--hair), transparent var(--hair) var(--grid)),
+    repeating-linear-gradient(to bottom, rgba(var(--c-sky-200), 0.16) 0 var(--hair), transparent var(--hair) var(--grid)),
+    rgba(var(--c-panel-bg-deep), var(--title-dim, 0.5));
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
 .main-menu-card { transition: background-color 1s, box-shadow 1s, opacity 0.6s; }
 body.title-bg .main-menu-card { background-color: rgba(var(--c-panel-bg-deep), 0.35); box-shadow: none; }
 body.title-live #viewport > *:not(#threeCanvas):not(#mainMenuOverlay):not(#titleStillCanvas):not(#titleDefaultImg) { visibility: hidden !important; }
@@ -2398,17 +2408,8 @@ body.mech-down .reticle-box { visibility: hidden; }
 .boot-notice-body { max-height: none; }
 .boot-notice.shown .boot-notice-inner { animation: commsGlowIn 0.2s ease-out; }
 .boot-notice.shown .boot-notice-title::after { animation: commsRuleGrow 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
-/* タイトルの背景: メニューと同じ絵の上に、薄い黒と、極細の格子（線は画面の1ドット）を掛ける。タイトルが消えるときに一緒に消える */
-.title-screen { --hair: 1px; --grid: 4px; }
-@media (min-resolution: 2dppx) { .title-screen { --hair: 0.5px; } }
-@media (min-resolution: 3dppx) { .title-screen { --hair: 0.3334px; } }
-.title-screen::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    repeating-linear-gradient(to right, rgba(var(--c-sky-200), 0.13) 0 var(--hair), transparent var(--hair) var(--grid)),
-    repeating-linear-gradient(to bottom, rgba(var(--c-sky-200), 0.13) 0 var(--hair), transparent var(--hair) var(--grid)),
-    rgba(var(--c-black), 0.2);
-}
+/* タイトルの背景: メニューの背景（絵・暗さ・格子。body.title-bg .main-menu-overlay）がそのまま見える。その上に薄い黒だけ重ね、タイトルが消えるときに一緒に消える */
+.title-screen::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: rgba(var(--c-black), 0.2); }
 body.title-front #viewport > *:not(#threeCanvas):not(#mainMenuOverlay):not(#titleStillCanvas):not(#titleDefaultImg) { visibility: hidden !important; }
 body.title-front .main-menu-card { opacity: 0; visibility: hidden; }
 .title-logo {
