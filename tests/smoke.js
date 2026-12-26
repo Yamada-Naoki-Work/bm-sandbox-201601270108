@@ -7393,6 +7393,10 @@ const L = r.lock;
       let n = 0; const stages = [replayCut.stage], px = () => { const c = replayCutCanvas, d = ctxReplayCut.getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4 * 97) if (d[i] < 250) return false; return true; };
       for (; n < 200 && replayCut.on; n++) { const on = replay.on; __step(1); if (replayCut.on && stages[stages.length - 1] !== replayCut.stage) stages.push(replayCut.stage); if (!on && replay.on) out.covered = px(); if (replayCut.stage === 'SHOW' && replay.on && simTick !== 0) out.ran = true; }
       out.stages = stages.join(); out.sec = +(n / 60).toFixed(2); out.done = replay.on && replayCutCanvas.hidden;
+      // 開くとき: 帯は使わず、画面全体の黒が同じ濃さで薄れていく。観戦の始まりは黒から（試合は待たせない）
+      { const keep = { ...replayCut }, at = (stage, t) => { Object.assign(replayCut, { on: true, stage, t }); drawReplayTransition(); const c = replayCutCanvas, g = (x, y) => ctxReplayCut.getImageData(Math.floor(c.width * x), Math.floor(c.height * y), 1, 1).data[3]; return [g(0.02, 0.02), g(0.98, 0.02), g(0.5, 0.1), g(0.02, 0.98), g(0.98, 0.98)]; };
+        const f = [0, 0.3, 0.5, 0.7, 1].map((k) => at('OPEN', REPLAY_WIPE.open * k)); out.fade = f.every((q) => q.every((v) => Math.abs(v - q[0]) <= 1)) && f[0][0] === 255 && f.every((q, i) => !i || q[0] < f[i - 1][0]) && f[4][0] === 0;
+        Object.assign(replayCut, keep); runLiveTransition(); out.liveCut = [replayCut.on, replayCut.stage, tx(replayCut.word), replayCutCanvas.hidden, ctxReplayCut.getImageData(2, 2, 1, 1).data[3]].join(); Object.assign(replayCut, keep, { on: false }); replayCutCanvas.hidden = true; }
       replay.view = 'DRAMA'; replayInfo.mode = 'OFF'; for (let i = 0; i < 400 && !(director.kind === 'WIDE' && director.b >= 0 && replayTagEls[0].classList.contains('on')); i++) __step(1);
       const plate = (el) => [el.querySelectorAll('svg.pilot-emblem').length, el.querySelector('i').textContent, el.querySelector('b').textContent].join('/'), P = enemies[0].profile, want = [`1/AAA/BBB`, `1/${P.pilot}/${P.mech}`];
       const tags = replayTagEls.map((el) => plate(el.firstElementChild)); out.tags = tags.slice().sort().join() === want.slice().sort().join();
@@ -7404,7 +7408,8 @@ const L = r.lock;
     }).catch((e) => ({ err: String(e.stack || e) }));
     const replayCutLogoOk = await page.evaluate(() => replayCutLogo.naturalWidth === 1400 && /title-logo-en|data:/.test(replayCutLogo.src) && replayCutLogo !== document.querySelector('.title-logo'));
     check('リプレイ: 名前のそばにエンブレムとメサイア名。だれの声・字幕・着信音も出ない（試合中は出る）', !cutR.err && cutR.tags && cutR.focus && cutR.near.every(Boolean) && cutR.nearName && replayCutLogoOk && cutR.live && !cutR.idol && cutR.calls[0] > 0 && cutR.calls[1] > 0 && cutR.calls[3] > 0, cutR);
-    check('リプレイ: 始まりとリピートに切り替わりを挟む。画面を覆いきってから始め、開くまで進まない', !cutR.err && cutR.close === 'CLOSE,false,false,true' && cutR.covered && !cutR.ran && cutR.stages === 'CLOSE,SHOW,OPEN' && cutR.sec > 1.5 && cutR.sec < 2.2 && cutR.done && cutR.repeat, cutR);
+    check('リプレイ: 始まりとリピートに切り替わりを挟む。画面を覆いきってから始め、開くまで進まない', !cutR.err && cutR.close === 'CLOSE,false,false,true' && cutR.covered && !cutR.ran && cutR.stages === 'CLOSE,SHOW,OPEN' && cutR.sec > 1.5 && cutR.sec < 2.4 && cutR.done && cutR.repeat, cutR);
+    check('切り替わり: 後半は黒がクロスフェードで消える。ホストの観戦の始まりにも「-LIVE-」で出る', !cutR.err && cutR.fade && cutR.liveCut === 'true,SHOW,-LIVE-,false,255', cutR);
     // 開き直す。検証環境のブラウザ（file://）は、読み込み直すと localStorage を丸ごと取りこぼすことがある（数回に1回。reloadKeepingStorage の説明）ので、中身を持ち越す
     const reopen = async () => {
       const store = await page.evaluate(async () => { const out = Object.keys(localStorage).filter((k) => k.startsWith('bm.replay')).map((k) => [k, localStorage.getItem(k)]); for (const e of replayLibrary.list) out.push([null, e.id, replayLibrary.pending.get(e.id) || await useReplayDb('readonly', (q) => q.get(e.id))]); return out; });

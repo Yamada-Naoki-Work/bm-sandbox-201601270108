@@ -1,3 +1,7 @@
+Ver.1.02.00528.20261226_23-45-11
+- Replay transition: the black screen now cross-fades into the battle instead of opening with bands.
+- The same transition, with "-LIVE-", now plays when a host starts spectating a match.
+
 Ver.1.02.00527.20261226_23-11-45
 - VS Player with 3 or more devices: the network log can now be recorded too. Turn on "Record network log" on the host's ready screen as before.
 - The host collects the logs of all players in one text, aligned to the host's clock. The other devices can copy their own events only.

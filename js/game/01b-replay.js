@@ -40,6 +40,7 @@ function enterLiveCast() {
   resetReplayDirector();
   replay.touches.clear();
   document.body.classList.add('replay', 'live');
+  runLiveTransition();      // 01e-replay-transition.js
 }
 function leaveLiveCast() {
   document.body.classList.remove('replay', 'live', 'replay-orbit', 'replay-mini');

@@ -496,6 +496,7 @@
 | result.menu | メインメニュー | Main Menu |
 | cast.replay | REPLAY | REPLAY |
 | cast.live | LIVE | LIVE |
+| cast.cut_live | -LIVE- | -LIVE- |
 | cast.live_exit | 観戦を終える（対戦も終了） | End spectating (ends the battle) |
 | replay.watch | ▶ リプレイ | ▶ Replay |
 | replay.lib_open | ▶ リプレイビューワー | ▶ Replay viewer |

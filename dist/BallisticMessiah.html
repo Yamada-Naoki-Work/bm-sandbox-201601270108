@@ -3947,7 +3947,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00527.20261226_23-11-45</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00528.20261226_23-45-11</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4227,6 +4227,7 @@ const BM_TEXTS = {
     'callname.idol': 'シオン',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
+    'cast.cut_live': '-LIVE-',
     'cast.live': 'LIVE',
     'cast.live_exit': '観戦を終える（対戦も終了）',
     'cast.replay': 'REPLAY',
@@ -5373,6 +5374,7 @@ const BM_TEXTS = {
     'callname.idol': 'Shion',
     'cam.auto': 'LOCK CAM: AUTO',
     'cam.free': 'LOCK CAM: FREE',
+    'cast.cut_live': '-LIVE-',
     'cast.live': 'LIVE',
     'cast.live_exit': 'End spectating (ends the battle)',
     'cast.replay': 'REPLAY',
@@ -6360,7 +6362,7 @@ const BM_TEXT_SECTIONS = [
   ['アクター登録', ['pilot.title', 'pilot.desc', 'pilot.name_label', 'pilot.mech_label', 'pilot.name_ph', 'pilot.mech_ph', 'pilot.count', 'pilot.too_long', 'pilot.emblem_label', 'pilot.ok', 'pilot.default_pilot', 'pilot.default_mech', 'pilot.optional', 'emblem.1', 'emblem.2', 'emblem.3', 'emblem.4', 'emblem.5', 'emblem.6', 'emblem.7', 'emblem.8']],
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.party_me', 'vs.party_top', 'vs.party_rank', 'vs.party_watch', 'vs.party_row', 'vs.party_kd', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
-  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'cast.live_exit', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
+  ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'cast.replay', 'cast.live', 'cast.cut_live', 'cast.live_exit', 'replay.watch', 'replay.lib_open', 'replay.lib_title', 'replay.lib_desc', 'replay.lib_count', 'replay.lib_empty', 'replay.lib_min', 'replay.lib_net', 'replay.lib_m120', 'replay.lib_quit', 'replay.lib_kills', 'replay.lib_stats', 'replay.lib_keep', 'replay.lib_kept', 'replay.lib_delete', 'replay.lib_delete_ask', 'replay.lib_stale', 'replay.lib_old', 'replay.lib_broken', 'replay.drift', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.info_full', 'replay.info_weapon', 'replay.info_off', 'replay.totals', 'replay.totals_ai', 'replay.cut_word', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
   ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_low', 'drawer.res_normal', 'drawer.res_high', 'drawer.res_ultra', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'sync.ask_title', 'sync.ask_desc', 'sync.ask_yes', 'sync.ask_no', 'sync.invert_title', 'sync.invert_now_off', 'sync.invert_now_on', 'sync.invert_wrong', 'sync.invert_ok', 'sync.invert_flip', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
@@ -26262,6 +26264,7 @@ function enterLiveCast() {
   resetReplayDirector();
   replay.touches.clear();
   document.body.classList.add('replay', 'live');
+  runLiveTransition();      // 01e-replay-transition.js
 }
 function leaveLiveCast() {
   document.body.classList.remove('replay', 'live', 'replay-orbit', 'replay-mini');
@@ -27007,10 +27010,11 @@ function noteBattleStep(dt) {                                                   
 
 // ============================================================================
 // 01e-replay-transition.js
-// リプレイの始まり（最初の再生・「最初から」・リピート）に挟む、画面の切り替わり
+// リプレイの始まり（最初の再生・「最初から」・リピート）と、ホストの観戦の始まりに挟む、画面の切り替わり
+//  - 観戦（runLiveTransition）は、始まった試合を待たせないので、閉じる帯は無く黒から始める。文字は「-LIVE-」
 //  - 閉じる: タイトルロゴのオレンジの帯と同じ、45度に切った帯が左右から互い違いに走り、画面を黒（タイトルの地の色）で覆う
 //  - 見せる: 出撃のレティクルの立ち上がり（15h-hud-boot.js）と同じ部品。光の線 → 回りながら集まるかぎ括弧 → 目盛りの輪 → ロゴが中央から開く → 「-REPLAY-」
-//  - 開く: 逆向きに傾いた帯が抜けて、試合の最初の場面が出る（閉じる帯と合わせると、ロゴの X の形になる）
+//  - 開く: 黒とロゴが薄れて、動き始めた試合の場面にクロスフェードする
 //  - 覆いきってから試合を最初に戻すので、組み直しの重いフレームは見えない。開き始めるまで再生は進めない（isReplayHeld）
 //  - 覆っているあいだは、画面の操作を受け付けない。見た目だけ（乱数は使わない）
 //  - テストは window.BM_SKIP_REPLAY_CUT = true で飛ばす（すぐ始まる）
@@ -27019,10 +27023,10 @@ function noteBattleStep(dt) {                                                   
 'use strict';
 
 const REPLAY_WIPE = {      // [始まり, 長さ]（秒）。show の中は、覆いきってからの時刻
-  close: 0.4, open: 0.46, bands: 9, stagger: 0.42,
+  close: 0.4, open: 0.7, bands: 9, stagger: 0.42,
   line: [0, 0.45], brackets: [0.04, 0.5], ticks: [0.12, 0.7], logo: [0.16, 0.36], word: [0.34, 0.4], pulse: [0.8, 0.45], out: 0.98
 };
-const replayCut = { on: false, t: 0, stage: '', drawn: false, fn: null };      // stage: CLOSE → SHOW → OPEN
+const replayCut = { on: false, t: 0, stage: '', drawn: false, fn: null, word: 'replay.cut_word' };      // stage: CLOSE → SHOW → OPEN
 const replayCutCanvas = document.getElementById('replayCutCanvas'), ctxReplayCut = replayCutCanvas.getContext('2d');
 const replayCutLogo = document.getElementById('replayCutLogo');      // 日本語の読みの無いロゴ（assets/ui/title-logo-en.webp）
 const isReplayHeld = () => replayCut.on && replayCut.stage !== 'OPEN';
@@ -27031,7 +27035,14 @@ const isReplayHeld = () => replayCut.on && replayCut.stage !== 'OPEN';
 function runReplayTransition(fn) {
   if (window.BM_SKIP_REPLAY_CUT) { fn(); return; }
   if (replayCut.on) return;
-  Object.assign(replayCut, { on: true, t: 0, stage: 'CLOSE', drawn: false, fn });
+  Object.assign(replayCut, { on: true, t: 0, stage: 'CLOSE', drawn: false, fn, word: 'replay.cut_word' });
+  drawReplayTransition();
+  replayCutCanvas.hidden = false;
+}
+// 観戦の始まり。試合はもう動いているので、組み直しも一時停止もしない（isReplayHeld はリプレイの進みにだけ効く）
+function runLiveTransition() {
+  if (window.BM_SKIP_REPLAY_CUT) return;
+  Object.assign(replayCut, { on: true, t: 0, stage: 'SHOW', drawn: true, fn: null, word: 'cast.cut_live' });
   drawReplayTransition();
   replayCutCanvas.hidden = false;
 }
@@ -27058,18 +27069,21 @@ function drawReplayTransition() {
   ctx.clearRect(0, 0, w, h);
   ctx.save();
   ctx.translate(w / 2, h / 2);
-  if (C.stage === 'SHOW') { ctx.fillStyle = bmCss('black'); ctx.fillRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2); }
-  else drawReplayBands(ctx, w, h, C.stage === 'CLOSE' ? C.t / F.close : C.t / F.open, C.stage === 'OPEN');
+  if (C.stage === 'CLOSE') drawReplayBands(ctx, w, h, C.t / F.close);
+  else {
+    const k = C.stage === 'OPEN' ? THREE.MathUtils.clamp(C.t / F.open, 0, 1) : 0;
+    ctx.fillStyle = bmRgba('black', 1 - k * k * (3 - 2 * k)); ctx.fillRect(-w / 2 - 1, -h / 2 - 1, w + 2, h + 2);
+  }
   if (C.stage !== 'CLOSE') drawReplayEmblem(ctx, w, h, C.stage === 'SHOW' ? C.t : F.out + C.t);
   ctx.restore();
 }
-// 45度に傾いた帯。k: 0〜1、opening: 帯が抜けていく（覆いが開く）側
-function drawReplayBands(ctx, w, h, k, opening) {
+// 45度に傾いた、閉じる帯。k: 0〜1
+function drawReplayBands(ctx, w, h, k) {
   const F = REPLAY_WIPE, n = F.bands, E = (w + h) / (2 * Math.SQRT2), b = 2 * E / n, run = 2 * E + b * 4.5, mid = (n - 1) / 2;
   ctx.save();
-  ctx.rotate(opening ? -Math.PI / 4 : Math.PI / 4);
+  ctx.rotate(Math.PI / 4);
   for (let i = 0; i < n; i++) {
-    const late = Math.abs(i - mid) / mid * F.stagger, q = THREE.MathUtils.clamp((k - late) / (1 - F.stagger), 0, 1), e = opening ? q * q * (3 - 2 * q) : 1 - Math.pow(1 - q, 1.6);
+    const late = Math.abs(i - mid) / mid * F.stagger, q = THREE.MathUtils.clamp((k - late) / (1 - F.stagger), 0, 1), e = 1 - Math.pow(1 - q, 1.6);
     const s = i % 2 ? -1 : 1, x = -E - b + run * e, y = -E + i * b;      // x: 帯の切り口。偶数の帯は左から、奇数の帯は右から
     ctx.save();
     ctx.scale(s, 1);
@@ -27079,10 +27093,10 @@ function drawReplayBands(ctx, w, h, k, opening) {
       ctx.beginPath(); ctx.moveTo(x0 + (y0 - y), y0); ctx.lineTo(x1 + (y0 - y), y0); ctx.lineTo(x1 + (y1 - y), y1); ctx.lineTo(x0 + (y1 - y), y1); ctx.closePath(); ctx.fill();
     };
     const far = 3 * E + b * 6;
-    if (opening) slab(x - b, far, y - 0.6, y + b + 0.6, bmCss('black')); else slab(-far, x - b, y - 0.6, y + b + 0.6, bmCss('black'));
+    slab(-far, x - b, y - 0.6, y + b + 0.6, bmCss('black'));
     if (q > 0 && q < 1) {      // 切り口を走る、ロゴの帯（太い帯と、細い線）
-      const d = opening ? -1 : 1, x0 = x - b, len = b * (1.5 + (i % 3) * 0.6), c = bmCss('logo-orange');
-      const bar = (a, z, y0, y1) => slab(Math.min(x0 + d * a, x0 + d * z), Math.max(x0 + d * a, x0 + d * z), y + b * y0, y + b * y1, c);
+      const x0 = x - b, len = b * (1.5 + (i % 3) * 0.6), c = bmCss('logo-orange');
+      const bar = (a, z, y0, y1) => slab(x0 + a, x0 + z, y + b * y0, y + b * y1, c);
       bar(0, len, 0.12, 0.56); bar(b * 0.4, len + b * 0.9, 0.66, 0.78); bar(len + b * 0.25, len + b * 0.75, 0.12, 0.56);
     }
     ctx.restore();
@@ -27091,7 +27105,7 @@ function drawReplayBands(ctx, w, h, k, opening) {
 }
 // 中央のロゴと、レティクルの立ち上がりの部品。t: 覆いきってからの秒
 function drawReplayEmblem(ctx, w, h, t) {
-  const F = REPLAY_WIPE, K = (key) => THREE.MathUtils.clamp((t - F[key][0]) / F[key][1], 0, 1), away = THREE.MathUtils.clamp((t - F.out) / 0.2, 0, 1);
+  const F = REPLAY_WIPE, K = (key) => THREE.MathUtils.clamp((t - F[key][0]) / F[key][1], 0, 1), away = THREE.MathUtils.clamp((t - F.out) / (F.open * 0.7), 0, 1);
   const lw = Math.min(w * 0.658, 504), lh = lw * 303 / 1400, alpha = (k) => { ctx.globalAlpha = HUD_ALPHA_MAX * THREE.MathUtils.clamp(k, 0, 1) * (1 - away); };
   ctx.save();
   ctx.strokeStyle = ctx.fillStyle = bmCss('sky-200'); ctx.lineCap = 'round';
@@ -27137,7 +27151,7 @@ function drawReplayEmblem(ctx, w, h, t) {
   // 締め: 「-REPLAY-」（字間が詰まりながら出る）と、広がる輪
   const q = K('word');
   if (q > 0 && away < 1) {
-    const text = [...tx('replay.cut_word')], gap = 5 + 16 * (1 - hudBootEase(q));
+    const text = [...tx(replayCut.word)], gap = 5 + 16 * (1 - hudBootEase(q));
     alpha(q / 0.3); ctx.font = '900 15px -apple-system, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const ws = text.map((s) => ctx.measureText(s).width);
     let x = -(ws.reduce((a, v) => a + v, 0) + gap * (text.length - 1)) / 2;
