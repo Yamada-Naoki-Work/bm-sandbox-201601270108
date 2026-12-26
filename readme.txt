@@ -1,3 +1,9 @@
+Ver.1.02.00483.20261226_15-07-18
+- Fixed: harsh crackling in the sound effects (introduced in 00480). The sounds had been pushed far past their limit and then flattened, and one main gunshot recording was already clipped.
+  - Every effect was rebuilt without flattening its peaks; clipped spots in recordings are redrawn; very low rumble that only rattles a phone speaker was removed.
+  - Music, voice and effects now stay well below the limit even when everything plays at once. The audio buffer is slightly larger, to avoid drop-outs when drawing is heavy.
+- New: shield recharge sounds. A relay clicks in, a hum rises in pitch as the shield fills, and glass rings when it is full. It stops if you are hit on the way.
+
 Ver.1.02.00482.20261226_14-58-42
 - Moving along cover, or drifting into it, now stops before your body slides past the end of the wall. If you enter cover partly exposed, you are pulled back behind it.
 - Sliding again from the end of the wall still takes you out of cover.

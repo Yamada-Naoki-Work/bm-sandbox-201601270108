@@ -247,7 +247,7 @@ const SOUND_RECIPES = {
 };
 
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）、fixed 高さを変えない（画面の音）
-const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 }, hitArmor: { choke: 0.03 }, hitShield: { choke: 0.03 }, lock: { fixed: true }, warn: { fixed: true }, ui: { fixed: true } };
+const SAMPLE_PLAY = { step: { full: 1.3 }, shotSG: { full: 0.8 }, shotATR: { full: 0.8 }, pile: { full: 0.8 }, pileHit: { full: 0.8 }, anchor: { full: 0.85 }, collapse: { full: 0.85 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 }, hitArmor: { choke: 0.03 }, hitShield: { choke: 0.03 }, lock: { fixed: true }, warn: { fixed: true }, ui: { fixed: true } };
 // やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
 const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
 // 強さで別の録音を使う音
@@ -284,8 +284,9 @@ function buildSoundEngine(ac, dest) {
   const shelf = (type, f, db, to) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.gain.value = db; x.connect(to); return x; };
   const out = gainNode(SOUND_MIX.master, dest);
   const master = ac.createDynamicsCompressor();   // 打撃の頭は通し、あとを押さえる（立ち上がりを潰すと軽くなる）
-  master.threshold.value = -12; master.knee.value = 10; master.ratio.value = 3; master.attack.value = 0.020; master.release.value = 0.16;
-  master.connect(shaper(1.1, out));              // 最後に、割れる前に丸める
+  master.threshold.value = -8; master.knee.value = 8; master.ratio.value = 3; master.attack.value = 0.012; master.release.value = 0.22;
+  // この部品は、押さえた分を自動で持ち上げて返す。その分を戻してから出す。歪ませて丸めると、重なったときにひび割れて聞こえる
+  master.connect(gainNode(0.72, out));
   const heavy = shelf('lowshelf', 150, SOUND_MIX.low, shelf('peaking', 2200, SOUND_MIX.presence, shelf('highshelf', 3200, SOUND_MIX.high, master)));
   const rumble = ac.createBiquadFilter(); rumble.type = 'highpass'; rumble.frequency.value = 42; rumble.connect(heavy);   // 聞こえない低さは捨てる（音量の余裕を食うだけ）
   const mechBus = gainNode(SOUND_MIX.trim, shaper(SOUND_MIX.drive, rumble));
@@ -501,6 +502,7 @@ function buildSoundEngine(ac, dest) {
       air: { set(s) { to(air.g, 0.10 * s * s, 0.12); to(air.f, 260 + 520 * s, 0.14); } },
       servo: { set(s) { const L = sampleLoops.servo; if (L) { to(L.g, 0.34 * s, 0.05); to(L.r, 0.70 + 0.55 * s, 0.09); s = 0; } to(servo.g, 0.060 * s, 0.05); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 1000 + 800 * s, 0.07); } },
       idle: { set(s, load = 0) { const L = sampleLoops.idle; if (L) { to(L.g, 0.06 * s * (1 + 0.8 * load), 0.25); to(L.r, 0.85 + 0.35 * load, 0.35); s = 0; } to(idleA.g, 0.016 * s, 0.25); to(idleA.f, 34 + 8 * load, 0.35); to(idleB.g, 0.035 * s, 0.25); } },
+      shield: { set(s, ratio = 0) { const L = sampleLoops.shield; if (!L) return; to(L.g, 0.34 * s * (0.55 + 0.45 * ratio), s ? 0.06 : 0.04); to(L.r, 0.72 + 0.85 * ratio, 0.03); } },   // シールドの再充填: たまるほど高くなる
       wind: { set(s, high = 0) { const L = sampleLoops.wind; if (L) { to(L.g, 0.20 * s + 0.07 * high, 0.7); to(L.r, 0.85 + 0.22 * s + 0.15 * high, 0.9); s = high = 0; } to(wind.g, 0.15 * s, 0.7); to(wind.f, 280 + 330 * s + 200 * high, 0.8); to(whistle.g, 0.055 * Math.max(0, s - 0.55) + 0.02 * high, 0.9); to(whistle.f, 560 + 520 * s, 1.1); } },
       city: { set(s) { to(city.g, 0.09 * s, 1.0); } },
       vent: { set(s) { to(ventA.g, 0.035 * s, 0.8); to(ventB.g, 0.012 * s, 0.8); } },

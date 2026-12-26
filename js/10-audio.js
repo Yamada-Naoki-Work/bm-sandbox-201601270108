@@ -18,7 +18,7 @@ const MechAudio = (() => {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
-        ctx = new AudioCtx();
+        ctx = new AudioCtx({ latencyHint: 'balanced' });   // 少しだけ余裕を持つ（既定の最短だと、描画が重い瞬間に音が途切れてバリバリ鳴る）
         const sampleRate = ctx.sampleRate || 44100;
         const len = Math.floor(sampleRate * 0.45);
         noiseBuffer = ctx.createBuffer(1, len, sampleRate);

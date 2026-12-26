@@ -4913,6 +4913,12 @@ const L = r.lock;
       mech.vel.set(0, 0, 0); mech.pos.y = getSupportHeightAt ? mech.pos.y : 0; __step(120); mechSound.log.length = 0;
       exitCoverState(mech); enterStableBurstMode(mech); __step(60); exitStableBurstMode(mech); __step(20);
       out.anchor = mechSound.log.filter((e) => e[1] === 'self' && e[0] !== 'step').map((e) => e[0]);
+      // シールドの再充填: 始まり → たまる音 → 満ちた。被弾で途切れたら「満ちた」は鳴らない。再出撃などで一度に満ちたときも鳴らない
+      const chg = () => mechSound.log.filter((e) => e[1] === 'self' && /^shield(Start|Full)/.test(e[0])).map((e) => e[0]).join(), st = () => mechSound.states.get(mech).charge > 0;
+      const fill = (v, n) => { mech.shield = v; mech.shieldDelay = 0; __step(n); };
+      mech.shieldMax = mech.shieldMax || 100; mechSound.log.length = 0; fill(0, 30); out.chg = [st()]; __step(90); out.chg.push(chg(), st());
+      mechSound.log.length = 0; fill(0, 20); mech.shield = 1; mech.shieldDelay = 9; __step(30); out.chg.push(chg(), st());
+      mechSound.log.length = 0; mech.shield = mech.shieldMax; __step(5); out.chg.push(chg());
       // すべての音が作れて、名前の抜けがない
       const oc2 = new OfflineAudioContext(2, sr, sr), E = buildSoundEngine(oc2, oc2.destination);
       out.missing = Object.values(ENV_SOUND).flatMap((e) => e.events.map((x) => x[0]).concat(SOUND_SPACES[e.space] ? [] : [e.space])).filter((n) => !SOUND_RECIPES[n]);
@@ -4925,7 +4931,8 @@ const L = r.lock;
     const q = await page.evaluate(async (b64) => {
       const out = {}, sr = 44100, buf = await new OfflineAudioContext(1, sr, sr).decodeAudioData(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
       const d = buf.getChannelData(0), top = (x, a, b) => { let m = 0; for (let i = a * buf.sampleRate | 0; i < b * buf.sampleRate && i < x.length; i++) m = Math.max(m, Math.abs(x[i])); return m; };
-      out.silent = Object.entries(SOUND_CLIPS).filter(([, v]) => v.some(([a, l]) => top(d, a, a + l) < 0.1 || top(d, a, a + 0.12) < 0.05 && l < 0.9 || a + l > buf.duration)).map((x) => x[0]);
+      out.silent = Object.entries(SOUND_CLIPS).filter(([, v]) => v.some(([a, l]) => top(d, a, a + l) < 0.03 || top(d, a, a + 0.12) < 0.02 && l < 0.9 || a + l > buf.duration)).map((x) => x[0]);
+      out.flat = Object.entries(SOUND_CLIPS).filter(([, v]) => v.some(([a, l]) => { const m = top(d, a, a + l); let n = 0; for (let i = a * buf.sampleRate | 0; i < (a + l) * buf.sampleRate; i++) if (Math.abs(d[i]) > 0.94 * m) n++; return n / (l * buf.sampleRate) > 5e-4; })).map((x) => x[0]);   // 山がつぶれて平らになっている（ひび割れて聞こえる）音
       out.names = Object.keys(SOUND_RECIPES).filter((n) => !SOUND_CLIPS[getSampleName(n, 1)]);
       const run = async (sec, fn) => { const oc = new OfflineAudioContext(2, sr * sec, sr), E = buildSoundEngine(oc, oc.destination); E.setSamples(buf); fn(E, oc); const x = (await oc.startRendering()).getChannelData(0); let e = 0; for (const v of x) e += v * v; return [top(x, 0, sec) , Math.sqrt(e / x.length)]; };
       out.lv = {}; for (const n in SOUND_CLIPS) out.lv[n] = +(await run(1.2, (E) => E.play(n === 'landS' ? 'land' : n, { k: n === 'landS' ? 0.4 : 1 })))[0].toFixed(2);
@@ -4943,9 +4950,10 @@ const L = r.lock;
     }, sfx).catch((e) => ({ err: String(e) }));
     const er = (n, i) => y[`CITY ${n}`][i] - y[`HALL ${n}`][i];
     check('やまびこ: 屋外だけ返ってきて、だんだん小さくなって消える。連射しても割れず、膨らまない', !y.err && er('pile', 1) > 3 && er('pile', 2) > 10 && er('shotATR', 2) > 3 && y['CITY shotATR'][1] > y['CITY shotATR'][2] && y['CITY shotATR'][2] > y['CITY shotATR'][4] && y['CITY explosion'][5] < -50 && y.burst[0] < 1 && y.burst[2] < y.burst[1] + 3, y);
-    check('録音素材の音: 全部入っていて割れない。強さ・距離で大きさが変わり、噴射は続けて鳴る', !q.err && !q.silent.length && q.names.length === 0 && ['hitArmor', 'hitShield', 'lock', 'warn', 'ui'].every((n) => q.lv[n] > 0.02) && q.lv.ui < q.lv.lock && q.lv.lock < q.lv.shotAR && q.hard > q.soft * 1.5 && q.far < q.hard * 0.5 && q.jet > 0.03 && q.all < 1 && q.lv.shotATR > q.lv.step * 1.5, q);
+    check('録音素材の音: 全部入っていて割れない。強さ・距離で大きさが変わり、噴射は続けて鳴る', !q.err && !q.silent.length && !['shotAR', 'shotSG', 'shotGR', 'shotATR', 'explosion', 'thrust', 'jump', 'land', 'anchor', 'crash', 'pile', 'bladeHit', 'pileHit', 'hurt', 'hitArmor', 'catapult'].some((n) => q.flat.includes(n)) && q.names.length === 0 && ['hitArmor', 'hitShield', 'lock', 'warn', 'ui'].every((n) => q.lv[n] > 0.02) && q.lv.ui < q.lv.lock && q.lv.lock < q.lv.shotAR && q.hard > q.soft * 1.5 && q.far < q.hard * 0.5 && q.jet > 0.03 && q.all < 1 && q.lv.shotATR > q.lv.step * 1.5, q);
     check('機体の音: 射出 → 着地 → ブースト → ジャンプの順に鳴る', r.ev[0] === 'catapult' && r.ev.indexOf('land') > 0 && r.ev.indexOf('thrust') > r.ev.indexOf('land') && r.ev.indexOf('jump') > r.ev.indexOf('thrust'), r);
     check('機体の音: 構え → 踏みしめ2回 → アンカー → 抜ける', r.anchor.join() === 'deploy,stomp,stomp,anchor,unanchor', r.anchor);
+    check('シールドの再充填の音: 始まり → 満ちた。途中で被弾したら途切れ、一度に満ちたときは鳴らない', JSON.stringify(r.chg) === JSON.stringify([true, 'shieldStart,shieldFull', false, 'shieldStart', false, '']), r.chg);
     check('音量: 割れない・環境音より機体の音が大きい・メニューでは無音', r.peak < 0.99 && r.quiet > -45 && r.boost > r.quiet + 6 && r.menu < -60, r);
     check('音の定義: 名前・エリア・天候の抜けがない', !r.missing.length && !r.none.length && !r.weather.length && !r.bad.length, r);
     check('機体の音: ページ例外なし', errors.length === 0, errors);

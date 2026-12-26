@@ -11,7 +11,7 @@
 
 // 曲。AREA_BGM に無いマップは main を流す（新しく足したマップも自動で main）。専用の曲を作ったら AREA_BGM に { マップ: 曲 } を足す
 const BGM_TRACKS = {
-  main: { file: 'tokyo.mp3', loop: 32 * 4 * 60 / 92, gain: 0.62, start: 2 * 4 * 60 / 92 }   // 32小節、4/4、92。start: 試合の始まりは3小節目から（約5秒で旋律に入る）
+  main: { file: 'tokyo.mp3', loop: 32 * 4 * 60 / 92, gain: 0.55, start: 2 * 4 * 60 / 92 }   // 32小節、4/4、92。start: 試合の始まりは3小節目から（約5秒で旋律に入る）
 };
 const AREA_BGM = {};
 function getBgmKey() { return AREA_BGM[currentAreaKey] || 'main'; }

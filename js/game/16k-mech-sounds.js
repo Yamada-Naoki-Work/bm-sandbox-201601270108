@@ -14,6 +14,7 @@ const MECH_SOUND = {
   SCRAPE_MIN: 2.5, SCRAPE_FULL: 24,  // 擦れる音: 地上の速さ（m/秒）
   AIR_FULL: 48,              // 風切りが最大になる速さ（m/秒）
   SERVO_FULL: 2.6,           // 旋回の速さ（ラジアン/秒）
+  CHARGE_HOLD: 0.15,         // シールドの回復が途切れても、これだけは続いているとみなす（秒。対人VS は値が飛び飛びに届く）
   RIVAL_RANGE: 140           // 相手の機体の音が聞こえる距離（m）
 };
 // 環境: space 響き、wind 風、city 遠い街のうなり、vent 換気、events [名前, 重み, 音量]、gap 間隔（秒）
@@ -31,7 +32,11 @@ const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, li
 function getSoundOut(ac) {
   if (mechSound.outCtx !== ac) {
     const L = ac.createDynamicsCompressor ? ac.createDynamicsCompressor() : null;
-    if (L) { L.threshold.value = -4; L.knee.value = 3; L.ratio.value = 20; L.attack.value = 0.002; L.release.value = 0.12; L.connect(ac.destination); }
+    if (L) {
+      L.threshold.value = -5; L.knee.value = 4; L.ratio.value = 20; L.attack.value = 0.003; L.release.value = 0.2;
+      const g = ac.createGain(); g.gain.value = 0.90;   // この部品が自動で持ち上げる分を見込み、BGM・声・効果音が全部重なっても 1 に届かない大きさにする
+      L.connect(g); g.connect(ac.destination);
+    }
     mechSound.outCtx = ac; mechSound.out = L || ac.destination;
   }
   return mechSound.out;
@@ -85,7 +90,7 @@ function playUiSound(name, k = 1) {
 }
 
 function freshMechSoundState(m) {
-  return { x: m.pos.x, z: m.pos.z, vy: m.vel.y, grounded: m.isGrounded, kick: m.thrusterKickSerial || 0, anchor: getAnchorVisual(m), seq: 1, alert: isAlertStance(m), hot: m.overheated, dead: m.isDestroyed, yaw: m.yaw, foot: { L: 1, R: 1 } };
+  return { x: m.pos.x, z: m.pos.z, vy: m.vel.y, grounded: m.isGrounded, kick: m.thrusterKickSerial || 0, anchor: getAnchorVisual(m), seq: 1, alert: isAlertStance(m), hot: m.overheated, dead: m.isDestroyed, yaw: m.yaw, foot: { L: 1, R: 1 }, shield: m.shield, charge: 0 };
 }
 
 // 1刻みに1回（updateSimulation の最後）。前の刻みとの差から、鳴らす出来事を見つける
@@ -102,6 +107,15 @@ function updateMechSoundEvents(dt) {
       continue;
     }
     const self = m === mech;
+    // シールドの再充填: 始まり → たまる音（updateSoundscape の loops.shield）→ 満ちた
+    if (m.shieldMax > 0 && !N.dead) {
+      const up = N.shield - S.shield;
+      if (up > 1e-6 && up < m.shieldMax * 0.35) {   // 再出撃などで一度に満ちたときは鳴らさない
+        N.charge = MECH_SOUND.CHARGE_HOLD;
+        if (S.charge <= 0 && self) playMechSound('shieldStart', m);
+        if (N.shield >= m.shieldMax && S.shield < m.shieldMax) { N.charge = 0; playMechSound('shieldFull', m); }
+      } else if (up >= 0) N.charge = Math.max(0, S.charge - dt);
+    }
     // 撃破 → 動力が落ちて崩れる
     if (N.dead && !S.dead && m.wreckTimer !== 0) playMechSound('collapse', m);
     if (N.dead) continue;
@@ -162,6 +176,8 @@ function updateSoundscape(frameDt) {
   L.scrape.set(Math.sqrt(rub) * (thrusting ? 0.5 : 1), rub);
   L.air.set(alive ? Math.max(0, Math.min(1.2, (sp - 8) / MECH_SOUND.AIR_FULL)) : 0);
   L.servo.set(alive && mechSound.servo > 0.03 ? mechSound.servo : 0);
+  const ch = mechSound.states.get(m);
+  L.shield.set(alive && ch && ch.charge > 0 ? 1 : 0, m.shieldMax > 0 ? m.shield / m.shieldMax : 0);
   L.idle.set(alive ? 1 : 0, Math.min(1, jet));
 
   // --- 環境 ---

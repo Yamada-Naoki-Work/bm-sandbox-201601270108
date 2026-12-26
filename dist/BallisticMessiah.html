@@ -3749,7 +3749,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00482.20261226_14-58-42</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00483.20261226_15-07-18</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -6972,7 +6972,7 @@ const MechAudio = (() => {
       if (!ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return null;
-        ctx = new AudioCtx();
+        ctx = new AudioCtx({ latencyHint: 'balanced' });   // 少しだけ余裕を持つ（既定の最短だと、描画が重い瞬間に音が途切れてバリバリ鳴る）
         const sampleRate = ctx.sampleRate || 44100;
         const len = Math.floor(sampleRate * 0.45);
         noiseBuffer = ctx.createBuffer(1, len, sampleRate);
@@ -7321,7 +7321,7 @@ const SOUND_RECIPES = {
 };
 
 // 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）、fixed 高さを変えない（画面の音）
-const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 }, hitArmor: { choke: 0.03 }, hitShield: { choke: 0.03 }, lock: { fixed: true }, warn: { fixed: true }, ui: { fixed: true } };
+const SAMPLE_PLAY = { step: { full: 1.3 }, shotSG: { full: 0.8 }, shotATR: { full: 0.8 }, pile: { full: 0.8 }, pileHit: { full: 0.8 }, anchor: { full: 0.85 }, collapse: { full: 0.85 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 }, hitArmor: { choke: 0.03 }, hitShield: { choke: 0.03 }, lock: { fixed: true }, warn: { fixed: true }, ui: { fixed: true } };
 // やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
 const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
 // 強さで別の録音を使う音
@@ -7358,8 +7358,9 @@ function buildSoundEngine(ac, dest) {
   const shelf = (type, f, db, to) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.gain.value = db; x.connect(to); return x; };
   const out = gainNode(SOUND_MIX.master, dest);
   const master = ac.createDynamicsCompressor();   // 打撃の頭は通し、あとを押さえる（立ち上がりを潰すと軽くなる）
-  master.threshold.value = -12; master.knee.value = 10; master.ratio.value = 3; master.attack.value = 0.020; master.release.value = 0.16;
-  master.connect(shaper(1.1, out));              // 最後に、割れる前に丸める
+  master.threshold.value = -8; master.knee.value = 8; master.ratio.value = 3; master.attack.value = 0.012; master.release.value = 0.22;
+  // この部品は、押さえた分を自動で持ち上げて返す。その分を戻してから出す。歪ませて丸めると、重なったときにひび割れて聞こえる
+  master.connect(gainNode(0.72, out));
   const heavy = shelf('lowshelf', 150, SOUND_MIX.low, shelf('peaking', 2200, SOUND_MIX.presence, shelf('highshelf', 3200, SOUND_MIX.high, master)));
   const rumble = ac.createBiquadFilter(); rumble.type = 'highpass'; rumble.frequency.value = 42; rumble.connect(heavy);   // 聞こえない低さは捨てる（音量の余裕を食うだけ）
   const mechBus = gainNode(SOUND_MIX.trim, shaper(SOUND_MIX.drive, rumble));
@@ -7575,6 +7576,7 @@ function buildSoundEngine(ac, dest) {
       air: { set(s) { to(air.g, 0.10 * s * s, 0.12); to(air.f, 260 + 520 * s, 0.14); } },
       servo: { set(s) { const L = sampleLoops.servo; if (L) { to(L.g, 0.34 * s, 0.05); to(L.r, 0.70 + 0.55 * s, 0.09); s = 0; } to(servo.g, 0.060 * s, 0.05); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 1000 + 800 * s, 0.07); } },
       idle: { set(s, load = 0) { const L = sampleLoops.idle; if (L) { to(L.g, 0.06 * s * (1 + 0.8 * load), 0.25); to(L.r, 0.85 + 0.35 * load, 0.35); s = 0; } to(idleA.g, 0.016 * s, 0.25); to(idleA.f, 34 + 8 * load, 0.35); to(idleB.g, 0.035 * s, 0.25); } },
+      shield: { set(s, ratio = 0) { const L = sampleLoops.shield; if (!L) return; to(L.g, 0.34 * s * (0.55 + 0.45 * ratio), s ? 0.06 : 0.04); to(L.r, 0.72 + 0.85 * ratio, 0.03); } },   // シールドの再充填: たまるほど高くなる
       wind: { set(s, high = 0) { const L = sampleLoops.wind; if (L) { to(L.g, 0.20 * s + 0.07 * high, 0.7); to(L.r, 0.85 + 0.22 * s + 0.15 * high, 0.9); s = high = 0; } to(wind.g, 0.15 * s, 0.7); to(wind.f, 280 + 330 * s + 200 * high, 0.8); to(whistle.g, 0.055 * Math.max(0, s - 0.55) + 0.02 * high, 0.9); to(whistle.f, 560 + 520 * s, 1.1); } },
       city: { set(s) { to(city.g, 0.09 * s, 1.0); } },
       vent: { set(s) { to(ventA.g, 0.035 * s, 0.8); to(ventB.g, 0.012 * s, 0.8); } },
@@ -7594,47 +7596,49 @@ function buildSoundEngine(ac, dest) {
 // ============================================================================
 'use strict';
 
-const SOUND_FILE = 'assets/sfx/sfx.mp3?v=62320ffb';
+const SOUND_FILE = 'assets/sfx/sfx.mp3?v=3afdcdfb';
 const SOUND_CLIPS = {
-  shotAR: [[0.1, 0.674], [0.864, 0.666], [1.621, 0.7]],
-  shotSG: [[2.411, 1.25], [3.751, 1.25]],
-  shotGR: [[5.091, 0.983], [6.164, 0.983]],
-  shotATR: [[7.237, 2.5], [9.827, 2.5]],
-  explosion: [[12.417, 2.7], [15.207, 2.7], [17.997, 2.7]],
-  thrust: [[20.787, 0.719], [21.596, 0.733], [22.419, 0.74]],
-  jump: [[23.249, 1.327], [24.666, 1.344]],
-  retro: [[26.1, 0.652], [26.841, 0.622]],
-  catapult: [[27.553, 2.0]],
-  land: [[29.643, 1.275], [31.009, 1.293], [32.391, 1.222]],
-  landS: [[33.703, 0.5], [34.293, 0.5]],
-  step: [[34.883, 0.36], [35.333, 0.36], [35.783, 0.36], [36.233, 0.36]],
-  deploy: [[36.683, 1.1]],
-  anchor: [[37.873, 1.7], [39.663, 1.7]],
-  unanchor: [[41.453, 0.8]],
-  crash: [[42.343, 2.1], [44.533, 2.1]],
-  collapse: [[46.723, 2.4]],
-  blade: [[49.213, 0.75], [50.053, 0.75]],
-  pile: [[50.893, 1.221], [52.205, 1.232]],
-  shieldPulse: [[53.526, 1.7]],
-  hurt: [[55.316, 0.65], [56.056, 0.65], [56.796, 0.631]],
-  bladeHit: [[57.517, 1.5], [59.107, 1.5], [60.697, 1.5]],
-  pileHit: [[62.287, 2.2], [64.577, 2.2], [66.867, 2.2]],
-  overheat: [[69.157, 1.6]],
-  recover: [[70.847, 0.8]],
-  hitArmor: [[71.737, 0.32], [72.147, 0.32], [72.557, 0.32], [72.967, 0.32]],
-  hitShield: [[73.377, 0.4], [73.867, 0.4]],
-  lock: [[74.357, 0.193]],
-  warn: [[74.64, 0.36]],
-  ui: [[75.09, 0.049], [75.229, 0.05]],
-  farBlast: [[75.369, 2.5], [77.959, 2.5]],
-  farGun: [[80.549, 1.9], [82.539, 1.9]],
-  metalCreak: [[84.529, 2.5], [87.119, 2.5]],
-  rubble: [[89.709, 1.5], [91.299, 1.5]],
-  ventKnock: [[92.889, 1.2]],
-  spark: [[94.179, 0.691], [94.96, 0.7]],
-  siren: [[95.75, 3.6]]
+  shotAR: [[0.1, 0.587], [0.777, 0.59], [1.457, 0.59]],
+  shotSG: [[2.137, 1.25], [3.477, 1.25]],
+  shotGR: [[4.817, 0.84], [5.747, 0.839]],
+  shotATR: [[6.675, 2.5], [9.265, 2.5]],
+  explosion: [[11.855, 2.631], [14.577, 2.7], [17.367, 2.7]],
+  thrust: [[20.157, 0.699], [20.946, 0.693], [21.729, 0.696]],
+  jump: [[22.515, 1.307], [23.911, 1.303]],
+  retro: [[25.304, 0.575], [25.97, 0.55]],
+  catapult: [[26.61, 1.999]],
+  land: [[28.699, 1.093], [29.882, 1.083], [31.055, 1.097]],
+  landS: [[32.242, 0.5], [32.832, 0.5]],
+  step: [[33.422, 0.36], [33.872, 0.36], [34.322, 0.36], [34.772, 0.36]],
+  deploy: [[35.222, 1.1]],
+  anchor: [[36.412, 1.566], [38.068, 1.7]],
+  unanchor: [[39.858, 0.8]],
+  crash: [[40.748, 2.1], [42.938, 2.1]],
+  collapse: [[45.128, 2.4]],
+  blade: [[47.618, 0.75], [48.458, 0.75]],
+  pile: [[49.298, 1.146], [50.535, 1.134]],
+  shieldPulse: [[51.759, 1.7]],
+  hurt: [[53.549, 0.62], [54.259, 0.577], [54.927, 0.565]],
+  bladeHit: [[55.581, 1.254], [56.926, 1.385], [58.401, 1.312]],
+  pileHit: [[59.803, 2.2], [62.093, 2.2], [64.383, 2.12]],
+  overheat: [[66.593, 1.527]],
+  recover: [[68.211, 0.8]],
+  hitArmor: [[69.101, 0.32], [69.511, 0.32], [69.921, 0.319], [70.33, 0.308]],
+  hitShield: [[70.728, 0.4], [71.218, 0.393]],
+  shieldStart: [[71.701, 0.5]],
+  shieldFull: [[72.291, 1.082]],
+  lock: [[73.463, 0.192]],
+  warn: [[73.746, 0.36]],
+  ui: [[74.196, 0.061], [74.346, 0.064]],
+  farBlast: [[74.501, 2.5], [77.091, 2.5]],
+  farGun: [[79.681, 1.9], [81.671, 1.9]],
+  metalCreak: [[83.661, 2.5], [86.251, 2.5]],
+  rubble: [[88.841, 1.5], [90.431, 1.5]],
+  ventKnock: [[92.021, 1.2]],
+  spark: [[93.311, 0.7], [94.1, 0.7]],
+  siren: [[94.89, 3.6]]
 };
-const SOUND_LOOP_CLIPS = { jet: [99.59, 3.0], scrape: [102.98, 2.4], servo: [105.77, 2.0], idle: [108.16, 3.0], wind: [111.55, 6.0] };
+const SOUND_LOOP_CLIPS = { jet: [98.73, 3.0], scrape: [102.12, 2.4], servo: [104.91, 2.0], idle: [107.3, 3.0], shield: [110.69, 2.4], wind: [113.48, 6.0] };
   </script>
   <script>
 // ============================================================================
@@ -50004,6 +50008,7 @@ const MECH_SOUND = {
   SCRAPE_MIN: 2.5, SCRAPE_FULL: 24,  // 擦れる音: 地上の速さ（m/秒）
   AIR_FULL: 48,              // 風切りが最大になる速さ（m/秒）
   SERVO_FULL: 2.6,           // 旋回の速さ（ラジアン/秒）
+  CHARGE_HOLD: 0.15,         // シールドの回復が途切れても、これだけは続いているとみなす（秒。対人VS は値が飛び飛びに届く）
   RIVAL_RANGE: 140           // 相手の機体の音が聞こえる距離（m）
 };
 // 環境: space 響き、wind 風、city 遠い街のうなり、vent 換気、events [名前, 重み, 音量]、gap 間隔（秒）
@@ -50021,7 +50026,11 @@ const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, li
 function getSoundOut(ac) {
   if (mechSound.outCtx !== ac) {
     const L = ac.createDynamicsCompressor ? ac.createDynamicsCompressor() : null;
-    if (L) { L.threshold.value = -4; L.knee.value = 3; L.ratio.value = 20; L.attack.value = 0.002; L.release.value = 0.12; L.connect(ac.destination); }
+    if (L) {
+      L.threshold.value = -5; L.knee.value = 4; L.ratio.value = 20; L.attack.value = 0.003; L.release.value = 0.2;
+      const g = ac.createGain(); g.gain.value = 0.90;   // この部品が自動で持ち上げる分を見込み、BGM・声・効果音が全部重なっても 1 に届かない大きさにする
+      L.connect(g); g.connect(ac.destination);
+    }
     mechSound.outCtx = ac; mechSound.out = L || ac.destination;
   }
   return mechSound.out;
@@ -50075,7 +50084,7 @@ function playUiSound(name, k = 1) {
 }
 
 function freshMechSoundState(m) {
-  return { x: m.pos.x, z: m.pos.z, vy: m.vel.y, grounded: m.isGrounded, kick: m.thrusterKickSerial || 0, anchor: getAnchorVisual(m), seq: 1, alert: isAlertStance(m), hot: m.overheated, dead: m.isDestroyed, yaw: m.yaw, foot: { L: 1, R: 1 } };
+  return { x: m.pos.x, z: m.pos.z, vy: m.vel.y, grounded: m.isGrounded, kick: m.thrusterKickSerial || 0, anchor: getAnchorVisual(m), seq: 1, alert: isAlertStance(m), hot: m.overheated, dead: m.isDestroyed, yaw: m.yaw, foot: { L: 1, R: 1 }, shield: m.shield, charge: 0 };
 }
 
 // 1刻みに1回（updateSimulation の最後）。前の刻みとの差から、鳴らす出来事を見つける
@@ -50092,6 +50101,15 @@ function updateMechSoundEvents(dt) {
       continue;
     }
     const self = m === mech;
+    // シールドの再充填: 始まり → たまる音（updateSoundscape の loops.shield）→ 満ちた
+    if (m.shieldMax > 0 && !N.dead) {
+      const up = N.shield - S.shield;
+      if (up > 1e-6 && up < m.shieldMax * 0.35) {   // 再出撃などで一度に満ちたときは鳴らさない
+        N.charge = MECH_SOUND.CHARGE_HOLD;
+        if (S.charge <= 0 && self) playMechSound('shieldStart', m);
+        if (N.shield >= m.shieldMax && S.shield < m.shieldMax) { N.charge = 0; playMechSound('shieldFull', m); }
+      } else if (up >= 0) N.charge = Math.max(0, S.charge - dt);
+    }
     // 撃破 → 動力が落ちて崩れる
     if (N.dead && !S.dead && m.wreckTimer !== 0) playMechSound('collapse', m);
     if (N.dead) continue;
@@ -50152,6 +50170,8 @@ function updateSoundscape(frameDt) {
   L.scrape.set(Math.sqrt(rub) * (thrusting ? 0.5 : 1), rub);
   L.air.set(alive ? Math.max(0, Math.min(1.2, (sp - 8) / MECH_SOUND.AIR_FULL)) : 0);
   L.servo.set(alive && mechSound.servo > 0.03 ? mechSound.servo : 0);
+  const ch = mechSound.states.get(m);
+  L.shield.set(alive && ch && ch.charge > 0 ? 1 : 0, m.shieldMax > 0 ? m.shield / m.shieldMax : 0);
   L.idle.set(alive ? 1 : 0, Math.min(1, jet));
 
   // --- 環境 ---
@@ -50193,7 +50213,7 @@ document.addEventListener('visibilitychange', () => {   // 画面を離れたら
 
 // 曲。AREA_BGM に無いマップは main を流す（新しく足したマップも自動で main）。専用の曲を作ったら AREA_BGM に { マップ: 曲 } を足す
 const BGM_TRACKS = {
-  main: { file: 'tokyo.mp3', loop: 32 * 4 * 60 / 92, gain: 0.62, start: 2 * 4 * 60 / 92 }   // 32小節、4/4、92。start: 試合の始まりは3小節目から（約5秒で旋律に入る）
+  main: { file: 'tokyo.mp3', loop: 32 * 4 * 60 / 92, gain: 0.55, start: 2 * 4 * 60 / 92 }   // 32小節、4/4、92。start: 試合の始まりは3小節目から（約5秒で旋律に入る）
 };
 const AREA_BGM = {};
 function getBgmKey() { return AREA_BGM[currentAreaKey] || 'main'; }
