@@ -1,3 +1,6 @@
+Ver.1.02.00532.20261227_02-42-04
+- If an image fails to load, it is now retried instead of opening the error log. The log also names the file that failed.
+
 Ver.1.02.00531.20261227_01-21-37
 - Versus AI: choose the number of AIs (1-5, up to 6 mechs with you) before the battle. With 2 or more AIs it is a free-for-all with the same rules as 3+ device versus: AIs also target each other (whoever shot them recently, otherwise the nearest), AI bullets, grenades and ATR blasts hit other AIs, points go to whoever landed the last hit (self-destructs score nothing), and the top bar / result screen show ranks. Extra AIs get their own number, color and emblem. Replays reproduce these matches. With 1 AI the match is the classic one-on-one.
 

@@ -5019,6 +5019,24 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 190. ファイルの読み込み失敗の記録（00-error-log.js）: 場所が残る。画像は読み直し、飾りなら画面に出さない ---
+  if (want('190')) {
+    const { page, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    let hits = 0;
+    await page.route(/bm-test\.invalid/, (q) => (/ok\.svg/.test(q.request().url()) && ++hits > 1 ? q.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="7" height="5"/>' }) : q.abort()));
+    const r = await page.evaluate(async () => {
+      const out = {}, log = () => document.getElementById('forceErrPre').textContent, open = () => document.getElementById('forceErrPanel').classList.contains('open'), count = () => document.getElementById('forceErrTrigger').textContent;
+      const add = (tag, src, on) => { const el = document.createElement(tag); if (on) el.onerror = on; el.src = src; document.body.append(el); return el; }, wait = (f) => new Promise((ok) => { const t0 = Date.now(), t = setInterval(() => { if (f() || Date.now() - t0 > 6000) { clearInterval(t); ok(); } }, 30); });
+      const c0 = count(), img = add('img', 'https://bm-test.invalid/ok.svg?v=1'); await wait(() => img.naturalWidth === 7); out.img = [img.naturalWidth, img.src];
+      let called = 0; add('script', 'https://bm-test.invalid/cdn.js', () => called++); await wait(() => called); out.cdn = called; out.quiet = [open(), count() === c0, log().includes('load retry] img https://bm-test.invalid/ok.svg (1/3)'), log().includes('load failed] script https://bm-test.invalid/cdn.js')];
+      add('script', 'https://bm-test.invalid/need.js'); await wait(open); out.need = [open(), count() !== c0, log().includes('load failed] script https://bm-test.invalid/need.js'), log().includes('[object Event]')];
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    check('読み込み失敗の記録: 画像は読み直して出る。画像と、代わりのある読み込みは画面に出さず、場所だけ記録する', !r.err && r.img[0] === 7 && /retry=1$/.test(r.img[1]) && r.cdn === 1 && JSON.stringify(r.quiet) === '[false,true,true,true]', r);
+    check('読み込み失敗の記録: 無いと動かないファイルは画面に出し、場所が残る（[object Event] にならない）', !r.err && JSON.stringify(r.need) === '[true,true,true,false]', r);
+    await ctx.close();
+  }
+
   // --- 85. 近接攻撃（11h-melee.js）: タップした向きに固定、視点は追う、刃が届く前のブースト移動で避けられる ---
   if (want('85')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });

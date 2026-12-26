@@ -49,7 +49,29 @@
     render();
   };
 
+  // ファイル（画像・スクリプト・スタイル）の読み込み失敗。イベントに中身が無い（"[object Event]" になる）ので、要素から場所を取り出して記録する。
+  //  - 画像: 飾りなので、間をおいて読み直す。だめでも記録だけにして、画面には出さない
+  //  - onerror を持つスクリプト（3Dライブラリの取り寄せ先の切り替えなど）: 呼び出した側が対処するので、記録だけ
+  //  - そのほか（ページに書いてあるスクリプト・スタイル）: 無いとゲームが動かないので、画面にも出す
+  var IMG_RETRY_MS = [1000, 3000, 8000];
+  function onResourceError(el) {
+    var url = String(el.currentSrc || el.src || el.href || ''), name = url.replace(/^data:.*/, 'data:…').replace(/[?#].*$/, '').slice(0, 160), tag = String(el.tagName).toLowerCase();
+    if (tag === 'img') {
+      var n = el.__bmRetry || 0;
+      if (n < IMG_RETRY_MS.length && /^(https?|file):/.test(url)) {
+        el.__bmRetry = n + 1;
+        pushLog('load retry', tag + ' ' + name + ' (' + (n + 1) + '/' + IMG_RETRY_MS.length + ')', true);
+        setTimeout(function () { el.src = url.replace(/[?&]retry=\d+$/, '') + (url.replace(/[?&]retry=\d+$/, '').indexOf('?') < 0 ? '?' : '&') + 'retry=' + (n + 1); }, IMG_RETRY_MS[n]);
+      } else pushLog('load failed', tag + ' ' + name, true);
+      return;
+    }
+    var quiet = typeof el.onerror === 'function';
+    pushLog('load failed', tag + ' ' + name, quiet);
+    if (!quiet) window.__BM_OPEN_ERROR_LOG__();
+  }
+
   window.addEventListener('error', function (ev) {
+    if (ev && ev.target && ev.target !== window && ev.target.tagName) { onResourceError(ev.target); return; }
     if (isOpaqueExternalError(ev)) {
       pushLog('external (ignored)', String(ev.message) + ' — ' + tx('errlog.external_ignored'), true);
       return;
