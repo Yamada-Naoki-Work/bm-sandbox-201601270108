@@ -6,7 +6,8 @@
 //  - 画面に触れたら、その場面を静止画にして（STILL）、リプレイはすぐ片づける。メニューの操作（マップ・武装など）は、いつもの状態で行われる。
 //    しばらく触らなければ、また動き出す。長く放っておいたときは静止画のまま（電池のため）
 //  - 音・振動・HUD は出さない。描くのは 30fps・解像度 LOW（lowPowerView。01-scene-setup.js）
-//  - 記録が無い（起動した直後・対人VS のあと）、マップや天候を変えた、メニューの上に別の画面が開いているときは出さない
+//  - 記録が無い（起動した直後・対人VS のあと）、マップや天候を変えた、メニューの上に別の画面が開いているときは出さない。
+//    そのあいだと、最初の早送りのあいだは、市街地の俯瞰の画像（#titleDefaultImg、assets/ui/title-bg.webp）を同じ暗さで出しておく（index.html では最初から出ている）
 //  - メニューの板の透け方と暗さは style.css の body.title-bg。暗さは TITLE_REPLAY.DIM（背景にかぶせる黒の濃さ）
 // 主な定義: TITLE_REPLAY, titleReplay, updateTitleReplay, stopTitleReplay, isTitleReplayBlank
 // ============================================================================
@@ -16,10 +17,11 @@ const TITLE_REPLAY = {
   WAIT_OPEN: 0.8, WAIT_TOUCH: 8,      // メニューが開いてから・触ってから、始めるまでの秒
   BUDGET_MS: 20,                      // 早送りに使う時間（1フレームあたり。30fps なので 33ms のうち）
   LEAD: 6, MAX_SEEK: 60 * 90,         // 撃破の何秒前から映すか／早送りする上限（刻み。先の場面ほど待ち時間が延びるため）
-  FADE: 1.4, DIM: 0.5, DIM_FROM: 0.97, END_HOLD: 0.6, MAX_IDLE: 300      // 溶かす秒、暗さ、出し始めの暗さ、最後の場面で止める秒、触らずに流し続ける上限（秒）
+  FADE: 1.4, DIM: 0.5, END_HOLD: 0.6, MAX_IDLE: 300      // 溶かす秒、暗さ、最後の場面で止める秒、触らずに流し続ける上限（秒）
 };
-const titleReplay = { on: false, phase: 'OFF', wait: 0, target: 0, k: 0, end: 0, idle: 0, scene: -1, sound: true, building: false, still: false, check: 0 };
-const titleStillCanvas = document.getElementById('titleStillCanvas');
+const titleReplay = { on: false, phase: 'OFF', wait: 0, target: 0, k: 0, end: 0, idle: 0, scene: -1, sound: true, building: false, still: false, check: 0, menu: null };
+mainMenuOverlay.style.setProperty('--title-dim', TITLE_REPLAY.DIM);
+const titleStillCanvas = document.getElementById('titleStillCanvas'), titleDefaultImg = document.getElementById('titleDefaultImg');
 
 const isTitleMenuShown = () => gameModeState.screen === 'MENU' && !modelViewer.open && !hudEditor.open && !mainMenuOverlay.classList.contains('hidden');
 // メニューの上に、別の画面が開いていないか
@@ -87,29 +89,32 @@ function stopTitleReplay() {
     MechAudio.setEnabled(T.sound);
     document.body.classList.remove('title-live');
     setTitleLowPower(false);
-    if (T.still) setTitleDim(1); else clearTitleReplay();
+    if (!T.still) clearTitleReplay();
   }
 }
+// リプレイの絵を無くし、もとの画像に戻す
 function clearTitleReplay() {
   const T = titleReplay;
   T.still = false; T.phase = 'OFF'; T.scene = -1;
   titleStillCanvas.hidden = true; titleStillCanvas.width = titleStillCanvas.height = 1;
-  document.body.classList.remove('title-bg');
+  titleDefaultImg.style.opacity = ''; titleDefaultImg.hidden = false;
 }
-// k: 0（出し始め）〜 1（出きった）。静止画があるときは、それを溶かす
-function setTitleDim(k) {
-  const C = TITLE_REPLAY;
-  document.body.classList.add('title-bg');
-  mainMenuOverlay.style.setProperty('--title-dim', (titleReplay.still ? C.DIM : C.DIM_FROM + (C.DIM - C.DIM_FROM) * k).toFixed(3));
+// リプレイを出し始めてからの割合 k（0〜1）。上に重なっている絵（静止画か、もとの画像）を溶かす
+function fadeTitleCover(k) {
+  const T = titleReplay, el = T.still ? titleStillCanvas : titleDefaultImg;
+  if (T.still) titleDefaultImg.hidden = true;
+  el.style.opacity = (1 - k).toFixed(3);
+  if (k >= 1) { el.hidden = true; T.still = false; }
 }
 // 3D を描かなくてよいか（早送りのあいだと、静止画で覆われているとき）
 const isTitleReplayBlank = () => titleReplay.phase === 'SEEK' || titleReplay.phase === 'STILL';
 
 // フレームごと（17-main-loop.js。固定ステップの前）
 function updateTitleReplay(frameDt) {
-  const T = titleReplay, C = TITLE_REPLAY;
+  const T = titleReplay, C = TITLE_REPLAY, menu = T.on || isTitleMenuShown();
+  if (T.menu !== menu) { T.menu = menu; document.body.classList.toggle('title-bg', menu); }      // メニューの板を透かし、背景の絵を出す
   if (!T.on) {
-    if (!isTitleMenuShown()) { if (T.phase !== 'OFF') clearTitleReplay(); T.wait = C.WAIT_OPEN; T.idle = 0; return; }
+    if (!menu) { if (T.phase !== 'OFF') clearTitleReplay(); T.wait = C.WAIT_OPEN; T.idle = 0; return; }
     T.wait -= frameDt;
     if (T.wait > 0) return;
     T.wait = 1;      // 始められないときは、1秒ごとに見直す
@@ -130,12 +135,11 @@ function updateTitleReplay(frameDt) {
   }
   if (T.k < 1) {
     T.k = Math.min(1, T.k + Math.min(frameDt, 0.05) / C.FADE);
-    setTitleDim(T.k);
-    if (T.still) { titleStillCanvas.style.opacity = (1 - T.k).toFixed(3); if (T.k >= 1) { T.still = false; titleStillCanvas.hidden = true; } }
+    fadeTitleCover(T.k);
   }
   if (replay.ended) {
     T.end += frameDt;
-    if (T.end >= C.END_HOLD) { freezeTitleScene(); setTitleDim(1); beginTitleScene(replay.rec); }
+    if (T.end >= C.END_HOLD) { freezeTitleScene(); beginTitleScene(replay.rec); }
   }
 }
 // 触れたら、ボタンの処理より先に片づける

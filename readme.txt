@@ -1,3 +1,6 @@
+Ver.1.02.00514.20261226_17-48-48
+- The main menu now has a default background: an aerial view of the ruined city, shown when there is no replay to play.
+
 Ver.1.02.00513.20261226_17-42-55
 - The studio name at the bottom of the title screen is now a copyright line: (c) 2027 STUDIO APOPTOSIS. All Rights Reserved.
 
