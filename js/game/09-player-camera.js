@@ -223,6 +223,7 @@ const springCam = {
 let unlockDampTimer = 0;
 
 function resetLockState(newTarget = null) {
+  if (newTarget === null) replayNote('R');   // 01b-replay.js
   if (lockSystem.lockedTarget !== newTarget) resetLockCalm();
   lockSystem.lockedTarget = newTarget;
   lockSystem.freeLook = false;
@@ -429,6 +430,7 @@ function kickSpringCamera(vx, vy, vz) {
 }
 
 function syncFreeAimWithCurrentCamera() {
+  replayNote('S');   // 01b-replay.js
   if (!springCam.initialized) return;
   const curCamPos = camera.position.clone();
   const curDir = new THREE.Vector3();
@@ -680,7 +682,7 @@ function segmentIntersectsAABB3D(ax, ay, az, bx, by, bz, minX, minY, minZ, maxX,
 
 function updateCameraOcclusion(dt) {
   // 撃破者カメラ（15c-respawn-view.js）のあいだは、そのカメラと撃破者のあいだの障害物を半透明にする
-  const rv = getRespawnCamView();
+  const rv = getReplayOrbitView() || getRespawnCamView();
   const cx = rv ? rv.pos.x : camera.position.x;
   const cy = rv ? rv.pos.y : camera.position.y;
   const cz = rv ? rv.pos.z : camera.position.z;

@@ -73,7 +73,7 @@ function playMechSound(name, m, k = 1, opts = {}) {
   const p = m.pos || m;   // 機体、または位置
   const dist = camera.position.distanceTo(p);
   if (dist > (SOUND_CARRY[name] ? MECH_SOUND.FAR_RANGE : MECH_SOUND.RIVAL_RANGE)) return;
-  _msV.copy(p).applyMatrix4(camera.matrixWorldInverse);
+  _msV.copy(p).applyMatrix4(fxCamMatrixInverse);
   E.play(name, { k, dist: Math.max(0, dist - 9), pan: _msV.x / Math.max(6, dist), gain: SOUND_MIX.rivalMul, ...opts });
 }
 

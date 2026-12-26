@@ -52,14 +52,14 @@ function endVsMatch() {
 // 対AI戦: 選んだ武装と長さで始める
 function startVsAi() {
   applyEnemyOptions(true, 'NO_RIVAL');
-  startModeWithLoadout('DUEL', testBattleOptions.rival);
+  startModeWithLoadout('DUEL', testBattleOptions.rival, { vsLen: vsLength });   // vsLen: リプレイに残す（01b-replay.js）
   beginVsMatch(vsLength, false);
 }
 
 // ---------------------------------------------------------------- 進行（固定ステップごと。17-main-loop.js から）
 function stepVsMatch(dt) {
   const V = vsMatch;
-  if (!V.on || V.resultOpen) return;
+  if (!V.on || V.resultOpen || (replay.on && replay.ended)) return;
   if (V.feedTimer > 0 && (V.feedTimer -= dt) <= 0) V.feed = null;
   if (V.winner >= 0) {      // 決着: 少しだけ見せてから結果へ
     if ((V.endTimer -= dt) <= 0) openVsResult();
@@ -159,6 +159,8 @@ function getVsFoeStreakLabel() {
 
 function openVsResult() {
   const V = vsMatch, me = V.seats[vsMySeat()], foe = V.seats[1 - vsMySeat()], won = V.winner === vsMySeat(), leads = !netIsClient(), e = vsFoe();
+  if (replay.on) { replay.ended = true; return; }   // リプレイ: 結果の画面は出さない
+  finishReplayRecord(simTick + 1);
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
   cancelActiveInput();

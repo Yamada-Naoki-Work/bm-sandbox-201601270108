@@ -478,6 +478,7 @@ function updateRivalArmFx(e, m, dt) {
 
 // 設定の「ライバル機」ボタン: 今の試合に出す／外す（ON のあいだは試合をやり直しても出る）
 function setRivalSummoned(on) {
+  dropReplayRecord();
   rivalSummoned = on;
   if (gameModeState.mode === 'DUEL') return;
   const idx = enemies.findIndex((e) => e.kind === 'RIVAL');

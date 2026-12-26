@@ -7069,6 +7069,65 @@ const L = r.lock;
     await H.ctx.close(); await C.ctx.close();
   }
 
+  // --- 153. リプレイ（01b-replay.js）: 記録した試合を計算し直すと、途中で画面を回しても、全部の刻みで同じになる。指の位置は残さない ---
+  if (want('153')) {
+    const { page, errors, ctx } = await openPage(browser);
+    const drive = (k) => page.evaluate((k) => {
+      const ev = (t, x, y) => threeCanvas.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 1, pointerType: 'touch', isPrimary: true, bubbles: true, buttons: 1 })), st = (n) => __step(n, n % 2 ? 16.667 : 8.334);
+      for (let i = 0; i < k; i++) {
+        const e = enemies.filter((q) => q.alive).sort((a, b) => a.pos.distanceTo(mech.pos) - b.pos.distanceTo(mech.pos))[0], x = innerWidth * (i % 3 ? 0.7 : 0.3), y = innerHeight * 0.6;
+        if (e && !lockSystem.lockedTarget) for (let j = 0; j < 3; j++) { const c = getEnemyCoreCenter(e), d = Math.atan2(-(c.x - mech.pos.x), -(c.z - mech.pos.z)) - mech.yaw; queueMechCommand(mech, { type: 'AIM', dYaw: Math.atan2(Math.sin(d), Math.cos(d)), dPitch: solvePitchForWorldTarget(c, springCam.currentShoulder) - mech.pitch, reset: true }); st(17); }
+        ev('pointerdown', x, y);
+        if (i % 4 === 0) st(3); else if (i % 4 === 3) st(60); else for (let j = 1; j <= (i % 4 === 1 ? 6 : 34); j++) { st(1); ev('pointermove', x + (i % 3 ? -1 : 1) * j * (i % 4 === 1 ? 14 : 5), y); }
+        ev('pointerup', x + (i % 4 === 1 || i % 4 === 2 ? (i % 3 ? -1 : 1) * (i % 4 === 1 ? 84 : 170) : 0), y);
+        if (i % 5 === 4) applyEquippedWeaponForArm('RIGHT', i % 2 ? 'SG' : 'AR');
+        st(45);
+      }
+    }, k);
+    await page.evaluate(() => {
+      renderer.render = (s, c) => { s.updateMatrixWorld(); c.updateMatrixWorld(); };
+      Object.assign(MECH_PARAMS, { SHIELD_MAX: 10, ARMOR_MAX: 30 });      // 撃破・再出撃も起こす
+      const spawn = spawnEnemies; spawnEnemies = () => { spawn(); for (const e of enemies) e.hp = Math.min(e.hp, 60); };
+      window.LOG = []; const sim = updateSimulation;
+      updateSimulation = (dt, t) => { sim(dt, t); LOG.push(JSON.stringify([simTick, simRng.getState(), ...mech.pos.toArray(), mech.yaw, mech.pitch, mech.hp, mech.boostGauge, mech.equippedArms, ...camera.position.toArray(), enemies.map((e) => [...e.pos.toArray(), e.hp]), gameModeState.kills, gameModeState.deaths])); };
+      start120Battle();
+    });
+    await drive(4); await page.evaluate(() => { openMainMenu(); LOG.length = 0; start120Battle(); });      // 前の試合の名残があっても同じになるか
+    await drive(9); await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(200); await drive(7); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(200); await drive(6);
+    const r = await page.evaluate(() => {
+      const out = { kills: gameModeState.kills, deaths: gameModeState.deaths };
+      gameModeState.timerRemaining = 0.01; __step(3);      // 時間切れ
+      const L = replay.last, a = LOG.slice(0, L.end - 1), scores = sessionHighScores.length;
+      out.btn = !document.getElementById('resultReplayBtn').classList.contains('hidden');
+      out.ui = L.ev.some((e) => e[1] === 'M' && 'ui' in e[2]); out.kb = Math.round(JSON.stringify(L).length / 1024);
+      LOG.length = 0; document.getElementById('resultReplayBtn').click(); out.on = replay.on && gameModeState.screen === 'PLAYING';
+      __step(30); document.getElementById('replayPlayBtn').click(); const t = simTick; __step(20); out.pause = simTick === t; document.getElementById('replayPlayBtn').click();
+      const speed = () => { document.getElementById('replaySpeedBtn').click(); const q = simTick; __step(20); return simTick - q; }; out.speeds = [speed(), speed(), speed(), speed()].join();      // 2x・4x・0.25x・0.5x
+      window.dispatchEvent(new Event('blur')); const c0 = camera.position.clone();
+      const ev = (el, ty, x) => el.dispatchEvent(new PointerEvent(ty, { clientX: x, clientY: 400, pointerId: 5, bubbles: true })); ev(threeCanvas, 'pointerdown', 100); ev(threeCanvas, 'pointermove', 160); ev(threeCanvas, 'pointerup', 160);
+      out.orbit = replay.view === 'ORBIT' && camera.position.equals(c0);
+      speed(); speed(); replay.speed = 4; for (let i = 0; i < 4000 && simTick < L.end - 1; i++) __step(1);
+      const b = LOG.slice(0, a.length); out.n = a.length; out.bad = a.findIndex((v, i) => v !== b[i]); if (out.bad >= 0) out.diff = [a[out.bad], b[out.bad]];
+      __step(40); out.stop = simTick <= L.end;
+      document.getElementById('replayExitBtn').click(); __step(3);
+      out.back = gameModeState.screen === 'RESULT' && document.getElementById('resultOverlay').classList.contains('open') && sessionHighScores.length === scores && !document.body.classList.contains('replay');
+      openMainMenu(); out.menu = !document.getElementById('menuReplayBtn').classList.contains('hidden');
+      // 対AI戦も、スコア・決着まで同じになり、結果の画面へ戻る
+      vsLength = 120; startVsAi(); LOG.length = 0; __step(300); triggerTapAction(); __step(200); vsMatch.seats[0].score = 100; vsMatch.left = 0.5; const vs0 = () => JSON.stringify(vsMatch.seats);
+      for (let i = 0; i < 400 && !vsMatch.resultOpen; i++) __step(1);
+      out.vsOpen = vsMatch.resultOpen; out.vsLast = Boolean(replay.last && replay.last.config.vsLen); const seats = vs0();
+      document.getElementById('vsReplayBtn').click(); out.vsOn = replay.on && vsMatch.on && !vsMatch.resultOpen; __step(60); document.getElementById('replayExitBtn').click(); __step(3);
+      out.vsBack = vsMatch.resultOpen && vs0() === seats && document.getElementById('vsResultOverlay').classList.contains('open'); openMainMenu();
+      startMode('TEST', { seed: 3 }); __step(200); resetBtn.click(); __step(200); openMainMenu(); out.reset = document.getElementById('menuReplayBtn').classList.contains('hidden');      // 途中でやり直した試合は再生できない
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('リプレイ: 撃破・再出撃・持ち替え・画面の回転があっても、全部の刻みで記録した試合と同じ', !r.err && r.bad === -1 && r.n > 1500 && r.kills > 0 && r.deaths > 0, r);
+    check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
+    check('リプレイ: 指の位置は残さない。結果の画面へ戻り、ハイスコアは増えない。やり直した試合は出さない', !r.err && r.btn && !r.ui && r.back && r.menu && r.reset && errors.length === 0, { r, errors });
+    check('リプレイ: 対AI戦の結果の画面から再生し、終わると同じ結果の画面へ戻る', !r.err && r.vsOpen && r.vsLast && r.vsOn && r.vsBack, r);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

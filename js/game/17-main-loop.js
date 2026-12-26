@@ -51,12 +51,14 @@ function stepFrame(now) {
     updateSoundscape(frameDt);   // 鳴り続ける音と環境音（16k-mech-sounds.js）
     if (modelViewer.open) { updateModelViewerFrame(frameDt); return; }   // ビューワーを開いているあいだ、ゲームは止める（16b-model-viewer.js）
     if (hudEditor.open) { updateHudEditorFrame(frameDt); return; }   // HUDエディタも同じ（16d-hud-editor.js）
-    updateLocalInput(now);
-    simAccumulator += snapFrameDtToSteps(frameDt);
+    const rate = getReplayRate(), viewDt = frameDt * rate;   // リプレイの速さ（ふだんは 1。01b-replay.js）
+    if (!replay.on) updateLocalInput(now);
+    simAccumulator += snapFrameDtToSteps(frameDt) * rate;
     let steps = 0;
     const maxSteps = netMatch.active ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく
-    while (simAccumulator >= SIM_DT && steps < maxSteps) {
-      updateSimulation(SIM_DT, simTime);
+    while (simAccumulator >= SIM_DT && steps < maxSteps && !(replay.on && simTick >= replay.rec.end)) {
+      replayBeforeStep();
+      try { updateSimulation(SIM_DT, simTime); } finally { replayAfterStep(); }
       if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
       if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
       simAccumulator -= SIM_DT;
@@ -70,21 +72,25 @@ function stepFrame(now) {
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     syncHudLayout(layoutState.isLandscape, lastHandedSide);   // HUD の位置・大きさ（js/07b-hud-layout.js）
     applyCameraJumpBeforeRender();           // 段差・押し戻しの飛びを吸収（09-player-camera.js）
-    applyHitFeedbackBeforeRender(frameDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
-    updateRespawnView(frameDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
-    updateHudBoot(frameDt);                  // 再出撃の射出中に HUD を立ち上げる（15h-hud-boot.js）
+    applyHitFeedbackBeforeRender(viewDt);   // 被弾のカメラシェイク・レティクルの赤い点滅（09-player-camera.js）
+    updateRespawnView(viewDt);              // 撃破〜再出撃の待機の表示（15c-respawn-view.js）
+    updateHudBoot(viewDt);                  // 再出撃の射出中に HUD を立ち上げる（15h-hud-boot.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
+    applyReplayCameraBeforeRender();         // リプレイの視点（01b-replay.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
+    noteRenderedCamera();
     markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
     updateCommsGlow(frameDt);      // 通話の文字の光彩を後ろの明るさに合わせる（16p-comms-glow.js）
     drawOverlay2D();
+    restoreReplayCameraAfterRender();
     restoreSwapFocusAfterRender();
     restoreRespawnCameraAfterRender();
     restoreCameraAfterHitShake();
     restoreCameraAfterJump();
     // パイロット名・機体名・エンブレムの常時表示（js/15-pilot-profile.js）
     syncPilotBadge(gameModeState.screen === 'PLAYING', layoutState.isLandscape, getHudHand('badge', lastHandedSide));
+    syncReplayHud();
     updateMeleeCue();   // 近接攻撃の合図（15f）
   } catch (err) {
     showActionFeedback(tx('boot.runtime_error', { msg: err.message }), bmCss('red-500'), 8);

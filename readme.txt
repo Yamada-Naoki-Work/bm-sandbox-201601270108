@@ -1,3 +1,10 @@
+Ver.1.02.00487.20261226_15-20-59
+- Replay: watch the match you just played (Test Mode, 120-second mode, VS AI). Open it from the result screen or "Replay last match" in the main menu.
+  - Play / pause, speed (0.25x to 4x), restart, and two views: as played, or free (drag to orbit, pinch to zoom).
+  - Only the commands given to your mech are kept, not finger positions. The match is recomputed from them. Kept in memory only: it is gone when the app closes.
+  - Not available for local VS, or for matches reset partway. No rewind yet.
+- Lock-on is now judged with the gameplay camera, not with the shaken camera of the last drawn frame. Smoke 153 added.
+
 Ver.1.02.00486.20261226_15-17-42
 - City (test map): buildings rebuilt in the same heavy-destruction style as Tokyo. Layout unchanged (same 27 positions and footprints, same 18 waist-high covers, same terrain).
   - 15 of 27 buildings are collapsed two-step ruins (a low side broken down to a lower floor and a high side; about half also have their upper floors torn off, with column stumps, wall remnants, rebar and debris).

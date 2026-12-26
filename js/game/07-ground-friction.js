@@ -944,12 +944,12 @@ function updateGroundFrictionEffects(dt) {
 
   // 土塊・砂利飛散パーティクルの更新
   let clodVertCursor = 0;
-  const camRightX = camera.matrixWorld.elements[0];
-  const camRightY = camera.matrixWorld.elements[1];
-  const camRightZ = camera.matrixWorld.elements[2];
-  const camUpX = camera.matrixWorld.elements[4];
-  const camUpY = camera.matrixWorld.elements[5];
-  const camUpZ = camera.matrixWorld.elements[6];
+  const camRightX = fxCamMatrix.elements[0];
+  const camRightY = fxCamMatrix.elements[1];
+  const camRightZ = fxCamMatrix.elements[2];
+  const camUpX = fxCamMatrix.elements[4];
+  const camUpY = fxCamMatrix.elements[5];
+  const camUpZ = fxCamMatrix.elements[6];
 
   for (let i = frictionClods.length - 1; i >= 0; i--) {
     const cl = frictionClods[i];

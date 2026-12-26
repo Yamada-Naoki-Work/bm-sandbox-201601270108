@@ -219,6 +219,8 @@ function finish120Mode() {
   syncMode120TimerHUD();
   cancelActiveInput();
   cancelRadialSwapSession();
+  if (replay.on) { replay.ended = true; return; }   // リプレイ: 結果の画面も記録も出さない
+  finishReplayRecord(simTick + 1);
   clearAllProjectiles();
   clearAllGrenades();
   clearLockPreservingView(null, false);

@@ -2656,3 +2656,25 @@ body.mech-down .reticle-box { visibility: hidden; }
   .hud-edit-panel .viewer-row .viewer-btn { min-height: 34px; }
   .hud-edit-panel.far { left: 0; right: auto; padding: 8px 10px 8px calc(10px + env(safe-area-inset-left, 0px)); }
 }
+
+/* リプレイ（js/game/01b-replay.js） */
+.replay-bar {
+  display: none; position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+  width: min(460px, calc(100vw - 16px)); padding: 8px 10px; flex-direction: column; gap: 8px; border-radius: 12px;
+  background: rgba(var(--c-slate-900), 0.7); border: 1px solid rgba(var(--c-sky-400), 0.4); opacity: 0.8; touch-action: none;
+}
+body.replay .replay-bar { display: flex; }
+.replay-head { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: rgb(var(--c-slate-200)); font-variant-numeric: tabular-nums; }
+.replay-tag { color: rgb(var(--c-sky-400)); letter-spacing: 0.1em; }
+.replay-track { flex: 1; height: 4px; border-radius: 2px; background: rgba(var(--c-slate-400), 0.3); overflow: hidden; }
+.replay-track i { display: block; height: 100%; width: 0; background: rgb(var(--c-sky-400)); }
+.replay-btns { display: flex; gap: 6px; }
+.replay-btns .hud-btn { flex: 1 1 auto; min-height: 44px; padding: 6px 4px; font-size: 12px; white-space: nowrap; }
+#replayPlayBtn, #replaySpeedBtn { flex: 0 0 50px; }
+.menu-replay-btn { width: 100%; }
+.result-actions { flex-wrap: wrap; }
+#resultReplayBtn, #vsReplayBtn { flex: 1 0 100%; }
+@media (orientation: landscape) { body.replay .comms-hud { bottom: calc(env(safe-area-inset-bottom, 0px) + 112px); } }
+.menu-replay-btn.hidden, .result-btn.hidden, #vsReplayBtn.hidden { display: none; }
+body.replay #centerSwapBtn, body.replay .hud-top-right, body.replay #hudBtnRow1, body.replay #hintBar, body.replay #pilotBadgeDock, body.replay #meleeCue { visibility: hidden !important; pointer-events: none; }
+body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orbit .hud-layer, body.replay-orbit .reticle-box, body.replay-orbit .mech-gauge, body.replay-orbit #respawnView, body.replay-orbit #killerInfo { visibility: hidden !important; }

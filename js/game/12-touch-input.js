@@ -307,6 +307,7 @@ function undoSwipeAim() {
 }
 
 function cancelActiveInput() {
+  if (replay.on && !replay.sim) return;   // リプレイの再生中（画面を離れたときなど）は、記録した状態を変えない
   if (input.pointerId !== null) {
     try { threeCanvas.releasePointerCapture(input.pointerId); } catch (_) {}
   }
@@ -359,6 +360,7 @@ function recordHandedSideFromClientX(clientX) {
 
 threeCanvas.addEventListener('pointerdown', (e) => {
   MechAudio.unlock();
+  if (replay.on) return;   // 指は視点を回すのに使う（01b-replay.js）
   if (gameModeState.screen !== 'PLAYING') return;
   recordHandedSideFromClientX(e.clientX);
   const now = performance.now();

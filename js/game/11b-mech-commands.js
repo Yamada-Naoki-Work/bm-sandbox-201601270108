@@ -25,6 +25,10 @@ const MAX_QUEUED_COMMANDS = 512;
 
 function queueMechCommand(m, cmd) {
   if (cmd.tick === undefined) cmd.tick = simTick;
+  if (m === mech) {   // リプレイ（01b-replay.js）: 記録する。再生中は、記録した命令だけで動かす
+    if (replay.on && !replay.sim) return;
+    replayNoteCommand(cmd);
+  }
   // 対人VS のクライアント: 自機の操作をホストへ送る（照準の回転は送らず、向きそのものを送る。15b-net-match.js）
   if (m.isLocal && netIsClient()) netQueueOutgoingCommand(cmd);
   if (netLog.on && m.isLocal && cmd.type !== 'AIM') netLogEv('Q', cmd.type, cmd.type === 'RETRO' ? (cmd.initial ? 1 : 0) : '');   // 通信ログ（15d-net-log.js）

@@ -47,6 +47,7 @@ if (typeof ResizeObserver !== 'undefined' && viewportEl) {
 resizeViewport();
 
 function resetAll(customFeedback = null) {
+  dropReplayRecord();   // 試合の途中のやり直し（01b-replay.js）
   const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
   const spawnY = getGroundHeightAt(areaCfg.spawnX, areaCfg.spawnZ);
   cancelActiveInput();
@@ -240,6 +241,7 @@ function startMode(modeKey, opts = {}) {
   if (!opts.testLoadout) leaveTestLoadout();
   endVsMatch();         // 対戦のスコアと時間（15k-vs-match.js）。対戦なら、このあと beginVsMatch で始まる
   leaveControlTest();   // 操作テスト中に別のモードを始めたら片づける（16h-control-test.js）
+  replay.cur = null;
   setMatchSeed(opts.seed ?? makeMatchSeed());
   resetMatchClock();
   if (resultOverlay) resultOverlay.classList.remove('open');
@@ -254,11 +256,14 @@ function startMode(modeKey, opts = {}) {
   syncMode120TimerHUD();
 
   const areaCfg = BATTLE_AREAS[currentAreaKey] || BATTLE_AREAS.TEST_ARENA;
+  const replayConfig = getReplayConfig(gameModeState.mode, opts.vsLen);
   resetAll(
     gameModeState.mode === 'MODE_120'
       ? tx('fb.mode120_start', { area: areaCfg.label })
       : (gameModeState.mode === 'DUEL' ? tx('fb.duel_start', { area: areaCfg.label }) : tx('fb.test_start', { area: areaCfg.label }))
   );
+  resetReplayBaseline();
+  beginReplayRecord(replayConfig);   // リプレイの記録（01b-replay.js）
   startHudBoot();   // HUD が順番に立ち上がる（15h-hud-boot.js）
   // 市街地マップでは、バトル開始もカタパルト射出（マップ端の上空から出撃地点へ弾き出される。14-simulation.js の catapultLaunch）
   if (BATTLE_START_CATAPULT_AREAS.includes(currentAreaKey)) {
@@ -275,6 +280,8 @@ function startMode(modeKey, opts = {}) {
 }
 
 function openMainMenu() {
+  if (replay.on) { exitReplay(); return; }
+  finishReplayRecord();
   leaveControlTest();
   leaveTestLoadout();
   endVsMatch();

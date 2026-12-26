@@ -1368,6 +1368,8 @@ function simulateMech(m, dt) {
 
 // 固定ステップ（SIM_DT 秒）ごとに1回呼ばれる。elapsedSec は試合の経過時間（実時間ではなくステップの累計）
 function updateSimulation(dt, elapsedSec) {
+  // ロックオンの判定などは計算用のカメラで行う（前の描画で揺らした・差し替えた行列が残っていると、端末やリプレイで結果が変わる）
+  camera.updateMatrixWorld();
   // 入力から積まれた操作コマンドを、各機体で実行する（機体の状態を変えるのはここから）
   for (let i = 0; i < mechs.length; i++) processMechCommands(mechs[i]);
   if (!updateGameModeTimer(dt)) return;

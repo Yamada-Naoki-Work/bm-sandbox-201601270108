@@ -8,7 +8,9 @@
 
 const viewportEl = document.getElementById('viewport');
 
+let replaySimSize = () => null;   // リプレイの計算中だけ、記録したときの画面の大きさを返す（01b-replay.js が差し替える）
 function getViewportSize() {
+  if (replaySimSize()) return replaySimSize();   // リプレイの計算中は、記録したときの大きさ（01b-replay.js）
   const rect = viewportEl && typeof viewportEl.getBoundingClientRect === 'function'
     ? viewportEl.getBoundingClientRect()
     : null;

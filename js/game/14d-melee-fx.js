@@ -174,7 +174,7 @@ function spawnPileFire(p, d, tail, m) {
 // 1刻みごと（05j の updateBladeTrails から）
 function updateMeleeFx(dt) {
   for (const s of MFX.crescents) if (s.on) updateCrescent(s, dt);
-  const e = camera.matrixWorld.elements;
+  const e = fxCamMatrix.elements;
   for (const list of [MFX.sprites, MFX.rings]) for (const s of list) {
     if (!s.on) continue;
     const u = Math.max(0, s.t - s.delay) / s.life, o = s.mesh, waiting = s.t < s.delay;
