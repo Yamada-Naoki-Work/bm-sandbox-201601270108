@@ -116,3 +116,6 @@ const MechAudio = (() => {
     }
   };
 })();
+
+// 画面のどこに触れても、音を使えるようにする（起動画面の注意・スタジオ名のタップも含む。タイトルから曲を流すため。16m-bgm.js）
+for (const t of ['click', 'touchend']) window.addEventListener(t, () => MechAudio.unlock(), { capture: true, passive: true });

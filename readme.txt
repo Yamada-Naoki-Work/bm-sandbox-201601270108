@@ -1,3 +1,9 @@
+Ver.1.02.00533.20261227_03-05-26
+- New main theme "De Profundis" (women's choir and orchestra, 146 BPM), replacing the previous battle music on every map.
+- The theme also plays on the title screen and continues into the main menu. Starting a battle restarts it from the choir entrance.
+  - Browsers do not allow sound before the first touch: tap during the notice or studio logo to hear it from the title.
+- The BGM: ON/OFF button covers both.
+
 Ver.1.02.00532.20261227_02-42-04
 - If an image fails to load, it is now retried instead of opening the error log. The log also names the file that failed.
 
