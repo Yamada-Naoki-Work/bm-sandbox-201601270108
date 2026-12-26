@@ -1,8 +1,10 @@
 extends Node3D
 # BM Bench: 描画負荷の計測。箱1個 = 個別マテリアルのメッシュ1個で、まとめ描きされないようにしている。
-const STEPS := [250, 500, 1000, 2000, 3000, 4000, 6000, 8000]
-const WARMUP := 1.5
-const MEASURE := 5.0
+const STEPS := [250, 500, 1000, 1500, 2000, 3000, 4000, 6000, 8000, 12000]
+# Safari の比較ページ（web/bench.js）と同じ条件・同じ順番
+const CASES := [["影なし・動きあり", false, true], ["影あり・動きあり", true, true], ["影なし・動きなし", false, false]]
+const WARMUP := 1.2
+const MEASURE := 4.0
 const LONG_COUNT := 1000
 const LONG_TIME := 600.0
 
@@ -15,6 +17,10 @@ var result: RichTextLabel
 var buttons: Array[Button] = []
 var mode := ""            # "", "ramp", "long"
 var step := 0
+var case_i := 0
+var placed := 0
+var moving := true
+var script_sum := 0.0
 var t := 0.0
 var clock := 0.0
 var last_us := 0
@@ -39,6 +45,8 @@ func _ready() -> void:
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-50, 35, 0)
 	sun.shadow_enabled = false
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+	sun.directional_shadow_max_distance = 120
 	add_child(sun)
 	var cam := Camera3D.new()
 	cam.position = Vector3(0, 26, 48)
@@ -60,7 +68,7 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	set_count(250)
 	log_text = header()
-	result.text = "「段階テスト」を押すと約1分で自動計測します。\n低電力モードはオフにしてください。"
+	result.text = "「段階テスト」を押すと約2〜3分で自動計測します。\n低電力モードはオフにしてください。"
 	for a in OS.get_cmdline_user_args():
 		if a == "--quick":
 			step_time = 0.4
@@ -68,7 +76,7 @@ func _ready() -> void:
 			start_ramp()
 
 func header() -> String:
-	return "BM Bench 0.1 / Godot %s\n%s / %s %s\nrenderer=%s driver=%s gpu=%s\nscreen=%s refresh=%.0fHz\n" % [
+	return "BM Bench 0.2 / Godot %s\n%s / %s %s\nrenderer=%s driver=%s gpu=%s\nscreen=%s refresh=%.0fHz\n" % [
 		Engine.get_version_info().string, OS.get_model_name(), OS.get_name(), OS.get_version(),
 		RenderingServer.get_current_rendering_method(), RenderingServer.get_current_rendering_driver_name(),
 		RenderingServer.get_video_adapter_name(), str(DisplayServer.window_get_size()), DisplayServer.screen_get_refresh_rate()]
@@ -96,7 +104,7 @@ func _build_ui() -> void:
 	col.add_child(gap)
 	result = RichTextLabel.new()
 	result.fit_content = true
-	result.add_theme_font_size_override("normal_font_size", 13)
+	result.add_theme_font_size_override("normal_font_size", 10)
 	result.add_theme_color_override("font_outline_color", Color.BLACK)
 	result.add_theme_constant_override("outline_size", 5)
 	col.add_child(result)
@@ -146,10 +154,20 @@ func set_count(n: int) -> void:
 func start_ramp() -> void:
 	mode = "ramp"
 	step = 0
-	log_text = header() + "[段階テスト] 影=%s\n箱数 / 平均fps / 下位1%%fps / CPU ms / GPU ms / 描画回数\n" % ("ON" if sun.shadow_enabled else "OFF")
+	log_text = header()
+	case_i = 0
+	begin_case()
+
+func begin_case() -> void:
+	var c: Array = CASES[case_i]
+	step = 0
+	sun.shadow_enabled = c[1]
+	moving = c[2]
+	log_text += "■%s\n箱/fps/下位1%%/動かすms/CPUms/GPUms/描画回数\n" % c[0]
 	begin(STEPS[0])
 
 func start_long() -> void:
+	moving = true
 	mode = "long"
 	log_text = header() + "[10分テスト] 箱数=%d 影=%s\n経過 / 平均fps / 下位1%%fps / CPU ms / GPU ms\n" % [LONG_COUNT, "ON" if sun.shadow_enabled else "OFF"]
 	next_report = warm_time + 60.0
@@ -164,6 +182,7 @@ func reset_stats() -> void:
 	frames.clear()
 	cpu_sum = 0.0
 	gpu_sum = 0.0
+	script_sum = 0.0
 
 func stats() -> Dictionary:
 	var sorted := frames.duplicate()
@@ -177,7 +196,7 @@ func stats() -> Dictionary:
 	var worst := 0.0
 	for i in k:
 		worst += sorted[sorted.size() - 1 - i]
-	return {avg = 1000.0 * n / maxf(total, 0.001), low = 1000.0 * k / maxf(worst, 0.001), cpu = cpu_sum / n, gpu = gpu_sum / n}
+	return {avg = 1000.0 * n / maxf(total, 0.001), low = 1000.0 * k / maxf(worst, 0.001), cpu = cpu_sum / n, gpu = gpu_sum / n, script = script_sum / n}
 
 func _process(_delta: float) -> void:
 	# delta は平滑化されるので、実時間で測る
@@ -188,12 +207,16 @@ func _process(_delta: float) -> void:
 	var ms := (now - last_us) / 1000.0
 	last_us = now
 	var dt := ms / 1000.0
-	clock += dt
-	for i in boxes.size():
+	var s0 := Time.get_ticks_usec()
+	if moving:
+		clock += dt
+	for i in (boxes.size() if moving or placed != boxes.size() else 0):
 		var a := i * 2.399963 + clock * 0.15
 		var r := 0.2 * sqrt(float(i)) + 1.0
 		boxes[i].position = Vector3(cos(a) * r, 1.0 + float(i % 12) * 1.6 + sin(clock * 2.0 + i) * 0.8, sin(a) * r)
 		boxes[i].rotation.y = clock + i
+	placed = boxes.size()
+	var script_ms := (Time.get_ticks_usec() - s0) / 1000.0
 	var rid := get_viewport().get_viewport_rid()
 	var cpu := RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu()
 	var gpu := RenderingServer.viewport_get_measured_render_time_gpu(rid)
@@ -212,12 +235,17 @@ func _process(_delta: float) -> void:
 	frames.append(ms)
 	cpu_sum += cpu
 	gpu_sum += gpu
+	script_sum += script_ms
 	if mode == "ramp" and t >= warm_time + step_time:
 		var s := stats()
-		log_text += "%d / %.1f / %.1f / %.2f / %.2f / %d\n" % [boxes.size(), s.avg, s.low, s.cpu, s.gpu, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
+		log_text += "%d/%.1f/%.1f/%.1f/%.1f/%.1f/%d\n" % [boxes.size(), s.avg, s.low, s.script, s.cpu, s.gpu, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)]
 		step += 1
-		if step >= STEPS.size() or s.avg < 15.0 and step_time > 1.0:
-			finish()
+		if step >= STEPS.size() or s.avg < 20.0 and step_time > 1.0:
+			case_i += 1
+			if case_i >= CASES.size():
+				finish()
+			else:
+				begin_case()
 		else:
 			begin(STEPS[step])
 	elif mode == "long" and t >= next_report:
@@ -231,6 +259,9 @@ func _process(_delta: float) -> void:
 
 func finish() -> void:
 	mode = ""
+	moving = true
+	sun.shadow_enabled = false
+	buttons[2].text = "影: OFF"
 	log_text += "完了\n"
 	result.text = log_text
 	print(log_text)

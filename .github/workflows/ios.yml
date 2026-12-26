@@ -35,6 +35,7 @@ jobs:
           "$GODOT" --headless --path . --import
           "$GODOT" --headless --path . --export-release iOS build/BMBench.xcodeproj
           test -d build/BMBench.xcodeproj
+          python3 tools/pack_xcode.py build
           tar czf xcode.tgz -C build .
       - uses: actions/upload-artifact@v4
         with:

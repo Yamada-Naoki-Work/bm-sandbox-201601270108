@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 config/name="BM Bench"
-config/version="0.1"
+config/version="0.2"
 config/icon="res://icon.png"
 run/main_scene="res://main.tscn"
 run/main_scene.web="res://web.tscn"
