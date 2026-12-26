@@ -7713,6 +7713,7 @@ const L = r.lock;
       await join(A); await pause(200); await H.page.click('#netInviteMoreBtn'); await join(B); await pause(400);
       await H.page.evaluate(() => { vsLength = 120; setCityWeather('DUSK', false); switchBattleArea('TEST_ARENA'); });
       out.gate = await H.page.evaluate(() => !document.getElementById('netStartBtn').disabled && document.getElementById('netPartyNote').hidden);
+      await H.page.click('#netLogToggleBtn');      // 通信ログも記録する
       await H.page.click('#netStartBtn');
       await wf(A, () => netParty.on); await wf(B, () => netParty.on);
       await run(240);
@@ -7747,11 +7748,15 @@ const L = r.lock;
       await H.page.evaluate(() => { netParty.left = 0.05; });
       await pause(100); await run(200);
       out.res = {}; for (const [k, P] of [['h', H], ['a', A], ['b', B]]) out.res[k] = await P.page.evaluate(() => ({ open: vsMatch.resultOpen, head: document.getElementById('vsResultHead').textContent, rows: document.querySelectorAll('#vsResultRows tr').length, rematch: !document.getElementById('vsRematchBtn').hidden }));
+      // 通信ログ: ホストは全員分、参加者は自分の分。結果画面からコピーできる
+      await pause(300);
+      out.log = {}; for (const [k, P] of [['h', H], ['a', A], ['b', B]]) out.log[k] = await P.page.evaluate(() => { const b = document.getElementById('vsNetLogBtn'); return { btn: b.offsetWidth > 100, label: b.textContent, on: netLog.on, text: buildNetLogText() }; });
+      await H.page.click('#netLogToggleBtn', { timeout: 500 }).catch(() => H.page.evaluate(() => localStorage.setItem('bm.netLog.v1', '0')));
       // B が抜けると、ほかの端末から B の機体が消え、H と A は続けられる
       await H.page.click('#vsRematchBtn'); await pause(300); await run(60);
       await B.page.evaluate(() => openMainMenu());
       await pause(800); await run(30);
-      out.left = {}; for (const [k, P] of [['h', H], ['a', A]]) out.left[k] = await P.page.evaluate(() => ({ on: netParty.on, units: [...netParty.units.keys()].join(), ghost: enemies.some((e) => e.netSlot === 2) }));
+      out.left = {}; for (const [k, P] of [['h', H], ['a', A]]) out.left[k] = await P.page.evaluate(() => ({ log: netLog.on, on: netParty.on, units: [...netParty.units.keys()].join(), ghost: enemies.some((e) => e.netSlot === 2) }));
       for (const P of all) errs.push(...P.errors);
     } catch (e) { out.err = String(e.stack || e); }
     const v = out.v || {};
@@ -7760,6 +7765,15 @@ const L = r.lock;
     check('3台の対戦（00524）: 当たりは撃った端末が決めて、受けた端末が減らす（撃った端末では減らさない。車や残骸の爆発は送らない）', !out.err && out.aLocal && out.hit.hp0[0] + out.hit.hp0[1] - (out.hit.hp1[0] + out.hit.hp1[1]) > 250 && out.hit.hp0[0] + out.hit.hp0[1] - (out.hit.hp1[0] + out.hit.hp1[1]) < 700, out.hit);
     check('3台の対戦（00524）: 撃破はホストが数え、全員に同じスコアが届く。上の帯は自分の順位', !out.err && out.bDead && out.hSeesBDead && out.score.h.includes('1:100/1/0') && out.score.h.includes('2:0/0/1') && out.score.a === out.score.h && out.score.b === out.score.h && out.banner.startsWith('100,') && out.banner.includes('1'), { score: out.score, banner: out.banner });
     check('3台の対戦（00524）: 時間切れで結果画面。全員の順位が並び、再戦はホストだけ', !out.err && out.res.a.open && out.res.h.open && out.res.b.open && out.res.a.rows === 3 && !out.res.a.rematch && out.res.h.rematch && out.res.b.head !== out.res.a.head, out.res);
+    {
+      const L = out.log || {}, t = (k) => (L[k] ? L[k].text.split('\n---\n')[1].split('\n') : []), n = (k, re) => t(k).filter((l) => re.test(l)).length, h = t('h'), at = (re) => { const l = h.find((q) => re.test(q)); return l ? parseFloat(l) : NaN; };
+      const ms = h.map((l) => parseFloat(l)), sum = { lines: [h.length, t('a').length], chars: L.h && L.h.text.length, hit: [at(/ s1 T phit to=s2/), at(/ s0 R phit s1/), at(/ s2 R phit s1/), at(/ s2 D S /)], span: ms[ms.length - 1] };
+      if (process.env.BM_VERBOSE && L.h) { console.log(JSON.stringify(sum), h.filter((l) => / (T|R|P|D|K|W|V) /.test(l) && !/pvs/.test(l)).slice(0, 60).join('\n')); require('fs').writeFileSync('/tmp/party.txt', L.h.text); }
+      check('3台の通信ログ: ホストは全員分を、ホストの時計で時刻順に1本に並べる（射撃・当たり・被弾・撃破・得点・往復時間・1秒ごとの届き方）', !out.err && L.h.btn && !L.h.on && [/ s0 f /, / s1 f /, / s2 f /, / s0 G s1 n=/, / s1 G s2 n=/, / s2 G s0 n=/, / s1 T shot AR/, / s2 P shot AR s1/, / s0 V 1 2/, / s0 K s2/, / s2 K S/, / s1 Y s0/].every((re) => n('h', re) > 0)
+        && ms.every((v, i) => !i || v >= ms[i - 1]) && sum.span <= 30001 && sum.hit.every((v, i) => Number.isFinite(v) && (!i || v >= sum.hit[i - 1] - 60)      // テストの時計は止まりながら進むので、そろえた時刻が 40ms ほどずれる
+        ) && /by s0 \(host, all players\)/.test(L.h.text), sum);
+      check('3台の通信ログ: 参加者の端末は自分の分だけで、ボタンにもそう出る。記録しない試合では止まる', !out.err && L.a.btn && L.b.btn && L.a.label !== L.h.label && t('a').length > 20 && t('a').every((l) => / s1 /.test(l)) && !out.left.h.log && !out.left.a.log, { a: L.a && L.a.label, sum, left: out.left });
+    }
     check('3台の対戦（00524）: 1人抜けても、残りは続けられる（抜けた人の機体は消える）。ページ例外なし', !out.err && out.left.h.on && out.left.a.on && out.left.h.units === '1' && out.left.a.units === '0' && !out.left.h.ghost && !out.left.a.ghost && errs.length === 0, { left: out.left, errs });
     for (const P of all) await P.ctx.close();
   }

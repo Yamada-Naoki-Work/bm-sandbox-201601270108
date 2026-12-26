@@ -3947,7 +3947,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00526.20261226_23-01-51</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00527.20261226_23-11-45</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4623,6 +4623,7 @@ const BM_TEXTS = {
     'net.log_off': '📝 通信ログを記録する: OFF',
     'net.log_on': '📝 通信ログを記録する: ON',
     'net.log_result_btn': '📋 通信ログをコピー',
+    'net.log_result_btn_own': '📋 通信ログをコピー（この端末の分。全員分はホスト）',
     'net.lost': '相手との接続が切れました',
     'net.mode_desc': 'つなぎ方を選んでください',
     'net.mode_hotspot': '📶 アドホック接続（このスマホが親機）',
@@ -5768,6 +5769,7 @@ const BM_TEXTS = {
     'net.log_off': '📝 Record network log: OFF',
     'net.log_on': '📝 Record network log: ON',
     'net.log_result_btn': '📋 Copy network log',
+    'net.log_result_btn_own': '📋 Copy network log (this device; host has all)',
     'net.lost': 'The connection to the other player was lost',
     'net.mode_desc': 'Choose how to connect',
     'net.mode_hotspot': '📶 Ad hoc connection (this phone is the host)',
@@ -6348,7 +6350,7 @@ const BM_TEXT_SECTIONS = [
   ['起動', ['boot.loading_3d', 'boot.cdn_switch', 'boot.waiting', 'boot.error', 'boot.file_hint', 'boot.part_failed', 'boot.done', 'boot.runtime_error', 'webgl.waiting', 'webgl.restored', 'toast.initial']],
   ['起動画面（注意・タイトル）', ['intro.notice_title', 'intro.notice_body', 'intro.studio', 'intro.copyright', 'intro.tap_to_start']],
   ['メインメニュー', ['menu.subtitle', 'menu.loading', 'menu.load_failed', 'menu.more', 'menu.pilot_btn', 'menu.home_btn', 'menu.controls_btn', 'menu.community_btn', 'menu.community_desc', 'menu.share_btn', 'menu.netspike_btn', 'share.title', 'share.desc', 'share.net_title', 'share.net_desc', 'share.net_open_hint', 'share.share_btn', 'home.title', 'home.guide_ios', 'home.guide_inapp_ios', 'home.guide_inapp_android', 'home.reinstall', 'home.open_external', 'home.copy_url', 'home.copied', 'home.guide_other', 'menu.test.title', 'menu.test.desc', 'menu.vsai.title', 'menu.vsai.desc', 'menu.netvs.title', 'menu.netvs.desc']],
-  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.err_full', 'net.err_old_answer', 'net.invite_more', 'net.players', 'net.host_tag', 'net.offer_back', 'net.party_soon', 'net.peer_left_lobby', 'net.party_left', 'net.observe_off', 'net.observe_on', 'net.observe_note', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_result_btn', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
+  ['対人VS（ローカル通信）', ['net.title', 'net.desc', 'net.host', 'net.join', 'net.mode_desc', 'net.mode_hotspot', 'net.mode_wifi', 'net.hs_confirm', 'net.hs_warn', 'net.hs_note', 'net.hs_allow', 'net.hs_steps_ios', 'net.hs_steps_android', 'net.hs_ssid', 'net.hs_edit', 'net.hs_pass', 'net.hs_show', 'net.hs_need', 'net.hs_join_desc', 'net.hs_join_desc_ios', 'net.hs_trouble_ios', 'net.hs_trouble_android', 'net.hs_pass_peek', 'net.hs_pass_hide', 'net.hs_next', 'net.offer_desc', 'net.scan_answer_btn', 'net.scan_invite', 'net.scan_answer', 'net.answer_desc', 'net.photo', 'net.cancel', 'net.creating', 'net.wait_host_scan', 'net.connecting', 'net.connected', 'net.start', 'net.loadout_btn', 'net.wait_start', 'net.err_full', 'net.err_old_answer', 'net.invite_more', 'net.players', 'net.host_tag', 'net.offer_back', 'net.party_soon', 'net.peer_left_lobby', 'net.party_left', 'net.observe_off', 'net.observe_on', 'net.observe_note', 'net.log_on', 'net.log_off', 'net.log_btn', 'net.log_result_btn', 'net.log_result_btn_own', 'net.log_copied', 'net.log_copy_fail', 'net.close', 'net.cam_unavailable', 'net.cam_error', 'net.scan_hint', 'net.hs_next_note', 'net.wifi_read', 'net.wifi_way_camera', 'net.wifi_steps_ios', 'net.wifi_steps_android', 'net.wifi_copy', 'net.wifi_copied', 'net.wifi_copy_fail', 'net.wifi_then', 'net.wifi_resume', 'net.scan_wifi_qr', 'net.scan_wrong_qr', 'net.photo_fail', 'net.lost', 'net.peer_left', 'net.err_no_candidate', 'net.err_not_code', 'net.err_need_invite', 'net.err_need_answer', 'fb.net_start']],
   ['カルネ（C.A.R.N.E.T.。つながりのマップとリスト）', ['social.title', 'social.people', 'social.met', 'social.fof', 'social.demo', 'social.match', 'social.day', 'social.replay', 'social.replay_stop', 'social.reset', 'social.note_match', 'social.note_day', 'social.note_new', 'social.note_same', 'social.you', 'social.with_me', 'social.versus', 'social.via', 'social.via_more', 'social.last_met', 'social.tab_map', 'social.tab_list', 'social.filter_all', 'social.filter_changed', 'social.sort_bond', 'social.sort_updated', 'social.sort_name', 'social.search', 'social.badge_new', 'social.badge_met', 'social.badge_observed', 'social.badge_updated', 'social.row_record', 'social.emblem_hide', 'social.emblem_show', 'social.show_on_map', 'social.list_empty', 'social.list_none', 'social.record', 'social.updated', 'social.rel_comrade', 'social.rel_rival', 'social.rel_nemesis', 'social.rel_prey', 'social.rel_mixed', 'social.rel_acquaintance', 'social.legend_foe', 'social.legend_band', 'social.group_of', 'social.bridge_count', 'social.bridge_more', 'social.legend_bond']],
   ['エンブレムエディタ', ['emblemed.title', 'emblemed.make', 'emblemed.edit', 'emblemed.mine', 'emblemed.cancel', 'emblemed.undo', 'emblemed.random', 'emblemed.layers', 'emblemed.count', 'emblemed.layer', 'emblemed.part', 'emblemed.color', 'emblemed.down', 'emblemed.up', 'emblemed.flip', 'emblemed.dup', 'emblemed.mirror', 'emblemed.del', 'emblemed.tab_part', 'emblemed.tab_color', 'emblemed.tab_adjust', 'emblemed.size', 'emblemed.rot', 'emblemed.x', 'emblemed.y', 'emblemed.w', 'emblemed.h']],
   ['プレイヤーを消す', ['ban.btn', 'ban.title', 'ban.desc', 'ban.desc_net', 'ban.note', 'ban.ok', 'ban.cancel', 'ban.done', 'ban.net_done', 'ban.net_refused', 'ban.list_btn', 'ban.list_title', 'ban.list_desc', 'ban.undo', 'ban.none']],
@@ -49642,7 +49644,7 @@ function netEndByPeer(message) {
 // ---------------------------------------------------------------- 受信
 BMNet.on('ctrl', (m) => {
   // 通信ログ（15d-net-log.js）: 受信。射撃は相手が送ってから届くまでの時間も
-  if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
+  if (netLog.on && !netLog.party && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
   if (m.t === 'start' && BMNet.role === 'client') {
     netReceiveLoadout(m.load);
     netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log, m.len);
@@ -49973,7 +49975,7 @@ function netApplyInterpTo(e, buf, t) {
     // 次がまだ届いていない: 最後のものから速度で先読み
     const last = b || a;
     const dt = Math.min(NET_EXTRAPOLATE_MAX_MS, Math.max(0, t - last.t)) / 1000;
-    if (dt > 0) netLogEv('I', netR(dt * 1000, 10));
+    if (dt > 0) netLogExtrapolate(e, dt * 1000);
     m.pos.set(last.x + last.vx * dt, last.y + last.vy * dt, last.z + last.vz * dt);
     m.vel.set(last.vx, last.vy, last.vz);
     m.yaw = last.yaw; m.pitch = last.pitch; m.isGrounded = last.grounded; m.dropLocked = last.drop;
@@ -50384,7 +50386,7 @@ const netParty = {
   players: [],                             // 試合に出ている全員（[{ slot, pilot, mech, emblem, color, frame, load }]。観戦のホストは入らない）
   units: new Map(),                        // 席 → { slot, e, interp, tb, tbBase, delay, seq }
   seq: 0, lastSendTick: -1e9, sentDead: null,
-  rtt: new Map(), lastPing: -1e9,          // 往復時間（ms。ホストは参加者ごと、参加側はホストとの分を席 0 に）
+  rtt: new Map(), clockOff: null, lastPing: -1e9,          // 往復時間（ms。ホストは参加者ごと、参加側はホストとの分を席 0 に）。clockOff: ホストの時計 − 自分の時計（参加側。通信ログ用）
   seats: new Map(), left: 0, overtime: false, winner: -1, feed: null, syncTick: 0
 };
 function netPartyReady() { return true; }  // 3 台以上の対戦ができる版（20-net-link.js の対戦開始ボタン）
@@ -50397,7 +50399,7 @@ function netPartyStartAsHost() {
   const roster = netGetRoster().map(netPartyClean);
   const observe = netLobby.observe && BMNet.guestCount() >= 2;      // 00525: ホストは戦わずに観戦（参加が 2 人以上のとき）
   const players = observe ? roster.filter((q) => q.slot !== 0) : roster;
-  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: observe, players };
+  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: observe, log: netLogRequested(), players };
   BMNet.sendCtrl(msg);
   netPartyBegin(msg, true);
 }
@@ -50422,7 +50424,7 @@ function netPartyBegin(msg, isHost) {
   const me = BMNet.mySlot, players = (Array.isArray(msg.players) ? msg.players : []).map(netPartyClean);
   for (const U of netParty.units.values()) netPartyDisposeUnit(U, false);
   Object.assign(netParty, { on: true, host: isHost, observe: isHost && msg.obs === true, slot: me, round: netParty.round + 1, len: VS_LENGTHS.includes(msg.len) ? msg.len : 300, players,
-    units: new Map(), seq: 0, lastSendTick: -1e9, sentDead: null, lastPing: -1e9, seats: new Map(players.map((q) => [q.slot, makePartySeat()])), overtime: false, winner: -1, feed: null, feedId: 0, syncTick: 0 });
+    units: new Map(), seq: 0, lastSendTick: -1e9, sentDead: null, clockOff: null, lastPing: -1e9, seats: new Map(players.map((q) => [q.slot, makePartySeat()])), overtime: false, winner: -1, feed: null, feedId: 0, syncTick: 0 });
   netParty.left = netParty.len;
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[msg.area] && currentAreaKey !== msg.area) switchBattleArea(msg.area);
@@ -50447,6 +50449,7 @@ function netPartyBegin(msg, isHost) {
   if (netParty.observe) netPartyPark();
   beginVsMatch(netParty.len, true);        // 時間と表示の枠は 15k-vs-match.js を使い、中身はここで決める
   netPartySyncVsView();
+  if (msg.log === true) netLogStart(true); else netLogStop();   // 通信ログ（15d-net-log.js）
   if (netParty.observe) enterLiveCast(); else leaveLiveCast();      // 観戦はリプレイと同じ見せ方（01b-replay.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
 }
@@ -50523,6 +50526,7 @@ function netPartyReceiveState(buf, from) {
   if (!U) return;
   const seq = v.getUint16(2);
   if (!netSeqNewer(seq, U.seq)) return;
+  netLogPartyState(U, seq);
   U.seq = seq;
   const tick = v.getUint32(4), lock = v.getUint8(8), s = netReadMech(v, NET_P_STATE_HDR);
   netPartyNoteTiming(U, tick, performance.now());
@@ -50556,8 +50560,10 @@ function netPartyApplyUnit(U, s, tick, lockSlot) {
     e.hp = 0;
     netApplyFatalBlow(m, s);
     onEnemyHpDepleted(e);
+    netLogEv('K', 's' + U.slot);
     e.respawnTimer = 1e9;                  // 再出撃は持ち主の合図（撃破の印が消えたとき）
   } else if (!s.destroyed && !e.alive) {
+    if (e.respawnTimer > 0) netLogEv('W', 's' + U.slot);
     e.respawnTimer = 0;
     U.interp.length = 0;
   }
@@ -50591,11 +50597,18 @@ function netPartyLead(from) {
 }
 
 // ---------------------------------------------------------------- 射撃（見た目だけ撃ち直す）・当たり・撃破
-function netPartySendCtrl(msg) { if (netParty.on && BMNet.isConnected()) BMNet.sendCtrl({ ...msg, s: netParty.slot }); }
+function netPartySendCtrl(msg) {
+  if (!netParty.on || !BMNet.isConnected()) return;
+  BMNet.sendCtrl({ ...msg, s: netParty.slot });
+  netLogEv('T', msg.t, netLogPartyDetail(msg));
+}
+// 通信ログに書く中身（15d-net-log.js）
+const netLogPartyDetail = (m) => (m.t === 'shot' || m.t === 'gren' ? m.w : m.t === 'phit' ? `to=s${m.to} ${m.d} ${m.k}` : m.t === 'pkill' ? `by=${m.k}` : m.t === 'pvs' ? `left=${m.l}` : '');
 function netPartyReplayShot(m) {
   const U = netParty.units.get(m.s), e = U && U.e;
   if (!e || !e.alive || !WEAPONS[m.w]) return;
   const lead = netPartyLead(m.s);
+  netLogEv('P', m.t, m.w, 's' + m.s, netR(lead * 1000, 10));
   if (m.t === 'gren') {
     if (!Array.isArray(m.s0) || !Array.isArray(m.i)) return;
     spawnMechHostileGrenade(WEAPONS[m.w], null, e.mech, { start: new THREE.Vector3(m.s0[0], m.s0[1], m.s0[2]), impact: new THREE.Vector3(m.i[0], m.i[1], m.i[2]), lead, visual: true });
@@ -50612,7 +50625,7 @@ function netPartyHit(enemy, dmg, hitPos, impactForce, impulseDir, kind) {
   if (!netHitScope || !(dmg > 0) || gameModeState.screen !== 'PLAYING') return;      // 車や残骸の爆発は、各端末が自分の機体にだけ当てる
   const d = impulseDir || new THREE.Vector3();
   const msg = { t: 'phit', to: enemy.netSlot, d: netR(dmg, 10), k: kind, f: netR(impactForce || 0, 10), x: netR(d.x, 1000), z: netR(d.z, 1000), r: netR(d.rise || 0, 1000), v: netR(d.volley || 0, 10) };
-  if (netParty.host) BMNet.sendCtrlTo(enemy.netSlot, { ...msg, s: netParty.slot }); else netPartySendCtrl(msg);
+  if (netParty.host) { BMNet.sendCtrlTo(enemy.netSlot, { ...msg, s: netParty.slot }); netLogEv('T', 'phit', netLogPartyDetail(msg)); } else netPartySendCtrl(msg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit(false);
   const hp = hitPos || getEnemyCoreCenter(enemy);
@@ -50639,6 +50652,7 @@ function netPartyAlive(slot) { if (slot === netParty.slot) return !mech.isDestro
 function netPartyScoreKill(victim, killer) {
   const P = netParty, D = P.seats.get(victim);
   if (!vsMatch.on || P.winner >= 0 || vsMatch.resultOpen || !D) return;
+  netLogEv('V', killer, victim);
   const stopped = D.streak, stop = killer >= 0 && killer !== victim ? getVsStopBonus(stopped) : 0;
   D.streak = 0; D.deaths++;
   const K = killer >= 0 && killer !== victim ? P.seats.get(killer) : null;
@@ -50670,6 +50684,7 @@ function netPartySendVs() {
   netParty.syncTick = 0;
   if (!netParty.host || !BMNet.isConnected()) return;
   const P = netParty;
+  netLogEv('T', 'pvs', `left=${netR(P.left)}`);
   BMNet.sendCtrl({ t: 'pvs', s: [...P.seats].map(([slot, q]) => [slot, q.score, q.kills, q.deaths, q.streak, q.best, q.streakPts, q.stopPts]), l: netR(P.left), o: P.overtime, w: P.winner, ...(P.feed && vsMatch.feedTimer > VS_FEED_SEC - 0.2 && { f: P.feed }) });
 }
 function netPartyReceiveVs(m) {
@@ -50760,7 +50775,7 @@ function netPartyOpenResult() {
   vsEl('vsResultLoadoutBtn').hidden = P.observe;
   vsEl('vsResultWait').textContent = tx('vs.wait_rematch');
   vsEl('vsResultWait').hidden = P.host;
-  netLogFinish();      // 3 台以上では記録していないので、ボタンを隠す（15d-net-log.js）
+  netLogFinish();      // 通信ログを記録していたら、コピーのボタンを出す（15d-net-log.js）
   renderVsLength();
   vsEl('vsResultOverlay').classList.add('open');
 }
@@ -50784,6 +50799,7 @@ function netPartyEnd(message) {
 }
 function netPartyClear() {
   netParty.on = false;
+  netLogStop();
   leaveLiveCast();
   playerRig.root.visible = true;
   paramEditorSetSuspended(false);
@@ -50801,9 +50817,16 @@ BMNet.on('ctrl', (m, from) => {
     return;
   }
   if (!netParty.on) return;
-  if (m.t === 'pping') { BMNet.sendCtrlTo(from, { t: 'ppong', ts: m.ts }); return; }
-  if (m.t === 'ppong' && Number.isFinite(m.ts)) { const r = Math.max(0, performance.now() - m.ts), o = netParty.rtt.get(from); netParty.rtt.set(from, o ? o * 0.8 + r * 0.2 : r); return; }
+  if (m.t === 'pping') { BMNet.sendCtrlTo(from, { t: 'ppong', ts: m.ts, rt: performance.now() }); return; }
+  if (m.t === 'ppong' && Number.isFinite(m.ts)) {
+    const now = performance.now(), r = Math.max(0, now - m.ts), o = netParty.rtt.get(from);
+    netParty.rtt.set(from, o ? o * 0.8 + r * 0.2 : r);
+    if (!netParty.host && Number.isFinite(m.rt)) { const off = m.rt - (m.ts + now) / 2; netParty.clockOff = netParty.clockOff === null ? off : netParty.clockOff * 0.8 + off * 0.2; }
+    netLogEv('Y', 's' + from, netR(r, 10), netParty.clockOff === null ? '-' : netR(netParty.clockOff, 10));
+    return;
+  }
   if (netParty.host && Number.isInteger(m.s) && m.s !== from) return;      // ほかの人になりすました便は捨てる
+  if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, 's' + (Number.isInteger(m.s) ? m.s : from), netLogPartyDetail(m));
   if (m.t === 'shot' || m.t === 'gren' || m.t === 'pfx') {
     if (netParty.host) BMNet.sendCtrl(m, from);
     if (m.t === 'pfx') { if (Array.isArray(m.p)) spawnCrashEffect(new THREE.Vector3(m.p[0], m.p[1], m.p[2]), m.n[0], m.n[1], m.sp); }
@@ -51138,6 +51161,8 @@ window.addEventListener('resize', () => {
 // 相手の端末のログは、記録中は NET_LOG_SEND_MS ごとに ctrl で送り合って手元に貯めておく
 // （ボタンを押した瞬間にコピーできるように。iPhone は押した操作の中でしかコピーできない）。
 // 時刻は各端末の performance.now()。ホストの時計にそろえた時刻は、参加側の時刻 + 参加側が測った時計のずれ（ホスト − 参加側）。
+// 3 台以上の乱戦（15m-net-party.js）: 参加者は自分のログをホストだけに送り、全員分がそろうのはホストの端末（参加者の端末は自分の分だけ）。
+// 台数ぶん増えて貼れない長さになるので、状態の送受信と、正常なフレームは1件ずつ書かず、1秒ごとにまとめる（NET_LOG_PARTY_CODES の f・G）。
 // 主な定義: NET_LOG_WINDOW_MS, NET_LOG_SEND_MS, NET_LOG_CODES, netLog, netLogEv, netLogStart, netLogStop, netLogFinish, netLogFrame, netLogWho, buildNetLogText, copyNetLog
 // ============================================================================
 'use strict';
@@ -51162,7 +51187,25 @@ const NET_LOG_CODES = {
   Y: 'rtt/clock: rttMs clockOffsetMs(相手 − 自分)'
 };
 
-const netLog = { on: false, own: [], peer: [], pending: [], peerInfo: null, lastSendMs: 0, ended: null };      // ended: 試合が終わったときの役割・時計・統計（結果画面からコピーするため）
+// 乱戦のログの種類。s<番号> は席（s0＝ホスト）
+const NET_LOG_PARTY_CODES = {
+  f: '1 second summary of frames: frames maxDtMs steps',
+  F: 'slow frame (25ms より長いフレームだけ): steps dtMs',
+  G: '1 second summary of states received from a player: s<slot> n=届いた数(正常は約20) gap=届く間隔の最大ms lost=抜けた便の数 delay=補間の遅れms ex=先読みしたステップ数/最大ms',
+  Q: NET_LOG_CODES.Q,
+  X: 'command executed: S type tick',
+  T: 'sent: kind [detail]',
+  R: 'received: kind s<撃った・送った人の席> [detail]（参加者どうしはホストが中継）',
+  P: 'replayed shot/grenade of another player: kind weapon s<slot> leadMs(見積もり)',
+  D: 'damage applied to own mech: S dmg armorAfter shieldAfter',
+  K: 'destroyed: S=自機 / s<slot>=ほかの人（その端末で見えた時刻）',
+  W: 'respawned: S / s<slot>',
+  V: 'host: kill scored: killer victim（killer -1=自滅など）',
+  Y: 'rtt/clock: s<slot> rttMs clockOffsetMs(ホスト − 自分。参加者だけ)'
+};
+const NET_LOG_SLOW_FRAME_MS = 25;
+
+const netLog = { on: false, own: [], peer: [], pending: [], peerInfo: null, lastSendMs: 0, ended: null, party: false, players: new Map(), sec: null };      // ended: 試合が終わったときの役割・時計・統計（結果画面からコピーするため）。party: 乱戦。players: 席 → { ev, off, rtt }（ホストだけ）。sec: 1秒のまとめ
 
 // 記録（記録中だけ）。時刻は 0.1ms 単位
 function netLogEv(code, ...data) {
@@ -51174,12 +51217,16 @@ function netLogEv(code, ...data) {
 // 機体が自機か相手か（相手＝対人VS の相手のライバル機）
 function netLogWho(m) {
   if (m === mech) return 'S';
+  if (netLog.party) return null;
   if (netMatch.rival && m === netMatch.rival.mech) return 'O';
   return null;
 }
 
-function netLogStart() {
+function netLogStart(party = false) {
   netLog.on = true;
+  netLog.party = party;
+  netLog.players.clear();
+  netLog.sec = null;
   netLog.ended = null;
   netLog.own.length = 0; netLog.peer.length = 0; netLog.pending.length = 0;
   netLog.peerInfo = null;
@@ -51196,12 +51243,22 @@ function netLogStop() {
 
 // 自分の分で、まだ送っていないものを相手へ
 function netLogSend() {
+  if (netLog.party) {      // 乱戦: 参加者 → ホスト。ホストは送らない
+    if (!netParty.host) BMNet.sendCtrlTo(0, { t: 'logb', i: { off: netParty.clockOff, rtt: netR(netParty.rtt.get(0) || 0, 10) }, ev: netLog.pending });
+    netLog.pending = [];
+    return;
+  }
   BMNet.sendCtrl({ t: 'logb', i: { role: netMatch.role, off: netMatch.clockOffsetMs, rtt: netR(netMatch.rttMs, 10) }, ev: netLog.pending });
   netLog.pending = [];
 }
 // 結果画面を開くとき（15k の openVsResult・15m の netPartyOpenResult）。記録していた対人VS なら、止めて残す（待っているあいだに古くなって消えないように）
 function netLogFinish() {
-  if (netLog.on && netMatch.active) {
+  if (netLog.on && netLog.party && netParty.on) {
+    netLogFlushSecond(performance.now());
+    if (BMNet.isConnected()) netLogSend();
+    netLogStop();
+    netLog.ended = netLogPartyInfo();
+  } else if (netLog.on && netMatch.active) {
     if (BMNet.isConnected()) netLogSend();      // 終わりの 0.5 秒ぶんも、相手の端末でそろうように
     const { role, clockOffsetMs, rttMs, interpDelayMs } = netMatch;
     netLogStop();
@@ -51209,8 +51266,9 @@ function netLogFinish() {
   } else netLog.ended = null;
   const b = document.getElementById('vsNetLogBtn');
   b.hidden = !netLog.ended;
-  b.textContent = tx('net.log_result_btn');
+  b.textContent = tx(netLogResultKey());
 }
+const netLogResultKey = () => (netLog.party && netLog.ended && !netLog.ended.host ? 'net.log_result_btn_own' : 'net.log_result_btn');      // 乱戦の参加者は自分の分だけ
 
 function netLogTrim(list, latest) {
   let i = 0;
@@ -51221,24 +51279,96 @@ function netLogTrim(list, latest) {
 // 毎フレーム（17-main-loop.js の netFrame の後）: フレームの記録、相手へ送る、古いものを捨てる
 function netLogFrame(now, steps, frameDtMs) {
   if (!netLog.on) return;
-  netLogEv('F', steps, Math.round(frameDtMs * 10) / 10);
   const t = performance.now();
+  if (netLog.party) netLogPartyFrame(t, steps, frameDtMs); else netLogEv('F', steps, Math.round(frameDtMs * 10) / 10);
   if (t - netLog.lastSendMs >= NET_LOG_SEND_MS && BMNet.isConnected()) {
     netLog.lastSendMs = t;
     netLogSend();
   }
   netLogTrim(netLog.own, t);
   if (netLog.peer.length) netLogTrim(netLog.peer, netLog.peer[netLog.peer.length - 1][0]);
+  for (const q of netLog.players.values()) if (q.ev.length) netLogTrim(q.ev, q.ev[q.ev.length - 1][0]);
 }
 
-BMNet.on('ctrl', (m) => {
+// ---------------------------------------------------------------- 乱戦
+const netLogPartyInfo = () => ({ party: true, host: netParty.host, observe: netParty.observe, slot: netParty.slot, clockOff: netParty.clockOff, rtt: netParty.rtt.get(0) || 0, slots: netParty.players.map((q) => `s${q.slot}:${q.frame}`), area: currentAreaKey });
+function netLogSecond() { return netLog.sec || (netLog.sec = { from: performance.now(), frames: 0, maxDt: 0, steps: 0, rx: new Map() }); }
+function netLogPartyFrame(t, steps, dtMs) {
+  const S = netLogSecond();
+  S.frames++; S.steps += steps; S.maxDt = Math.max(S.maxDt, dtMs);
+  if (dtMs > NET_LOG_SLOW_FRAME_MS) netLogEv('F', steps, netR(dtMs, 10));
+  if (t - S.from >= 1000) netLogFlushSecond(t);
+}
+function netLogRx(slot) {
+  const S = netLogSecond();
+  if (!S.rx.has(slot)) S.rx.set(slot, { n: 0, gap: 0, lost: 0, ex: 0, exMax: 0 });
+  return S.rx.get(slot);
+}
+// 状態が届いた（15m の netPartyReceiveState。U.seq を更新する前に呼ぶ）
+function netLogPartyState(U, seq) {
+  if (!netLog.on) return;
+  const q = netLogRx(U.slot), t = performance.now();
+  q.n++;
+  if (U.logAt) q.gap = Math.max(q.gap, t - U.logAt);
+  if (U.seq >= 0) q.lost += ((seq - U.seq) & 0xffff) - 1;
+  U.logAt = t;
+}
+// 次の状態がまだ届かず、速度で先読みした（15b の netApplyInterpTo）
+function netLogExtrapolate(e, ms) {
+  if (!netLog.on) return;
+  if (!netLog.party) { netLogEv('I', netR(ms, 10)); return; }
+  const q = netLogRx(e.netSlot);
+  q.ex++; q.exMax = Math.max(q.exMax, ms);
+}
+function netLogFlushSecond(t) {
+  const S = netLog.sec;
+  if (!S) return;
+  netLogEv('f', S.frames, netR(S.maxDt, 10), S.steps);
+  for (const U of netParty.units.values()) {      // 1つも届かなかった相手も n=0 で書く
+    const q = S.rx.get(U.slot) || { n: 0, gap: 0, lost: 0, ex: 0, exMax: 0 };
+    netLogEv('G', 's' + U.slot, 'n=' + q.n, 'gap=' + netR(q.gap, 10), 'lost=' + q.lost, 'delay=' + netR(U.delay, 10), `ex=${q.ex}/${netR(q.exMax, 10)}`);
+  }
+  netLog.sec = null;
+  netLogSecond().from = t;
+}
+// 全員分を、ホストの時計にそろえて1本に並べる（参加者の端末では自分の分だけ）
+function buildPartyLogText() {
+  const M = netLog.ended || netLogPartyInfo(), rows = [];
+  const add = (ev, slot, off) => { for (const e of ev) rows.push([e[0] + (off || 0), slot, e]); };
+  add(netLog.own, M.slot, M.host ? 0 : M.clockOff);
+  for (const [slot, q] of netLog.players) add(q.ev, slot, q.off);
+  rows.sort((a, b) => a[0] - b[0]);
+  const from = rows.length ? rows[rows.length - 1][0] - NET_LOG_WINDOW_MS : 0, list = rows.filter((r) => r[0] >= from), t0 = list.length ? list[0][0] : 0;      // 途中で抜けた人の古い分は外す
+  const ver = (document.getElementById('buildVersionFooter') || {}).textContent || '', clock = (slot, off, rtt) => `s${slot}: hostMs = ms + ${Number.isFinite(off) ? netR(off, 10) : '?'} rtt=${rtt}`;
+  const lines = [
+    `BM NETLOG v2 party | ${ver} | copied ${new Date().toISOString()} by s${M.slot}${M.host ? ' (host, all players)' : ' (own events only)'}`,
+    `area=${M.area} players=${M.slots.join(',')}${M.observe ? ' host=observer' : ''} stateHz=${NET_SNAPSHOT_HZ} window=${NET_LOG_WINDOW_MS / 1000}s`,
+    'clock: ' + (M.host ? [...netLog.players].map(([s, q]) => clock(s, q.off, q.rtt)).join(' | ') : clock(M.slot, M.clockOff, netR(M.rtt, 10))),
+    'codes: ' + Object.entries(NET_LOG_PARTY_CODES).map(([k, v]) => `${k}=${v}`).join(' / '),
+    'columns: tHost(ms, 先頭からの経過) player code data...',
+    '---'
+  ];
+  for (const [t, slot, e] of list) lines.push(`${(t - t0).toFixed(1)} s${slot} ${e.slice(1).join(' ').trim()}`);
+  return lines.join('\n');
+}
+
+BMNet.on('ctrl', (m, from) => {
   if (m.t !== 'logb' || !(netLog.on || netLog.ended) || !Array.isArray(m.ev)) return;
+  if (netLog.party) {
+    if (BMNet.role !== 'host') return;
+    const q = netLog.players.get(from) || { ev: [], off: null, rtt: '?' };
+    netLog.players.set(from, q);
+    if (m.i && Number.isFinite(m.i.off)) { q.off = m.i.off; q.rtt = m.i.rtt; }
+    for (const e of m.ev) if (Array.isArray(e) && Number.isFinite(e[0])) q.ev.push(e);
+    return;
+  }
   netLog.peerInfo = m.i || null;
   for (const e of m.ev) netLog.peer.push(e);
 });
 
 // コピーするテキスト: 両方の端末のログを、ホストの時計にそろえた時刻で1本に並べる
 function buildNetLogText() {
+  if (netLog.party) return buildPartyLogText();
   const M = netLog.ended || netMatch;      // 試合のあとは、決着したときの値
   const myRole = M.role || '?';
   const peerRole = myRole === 'host' ? 'client' : 'host';
@@ -51272,7 +51402,7 @@ function buildNetLogText() {
 // note: 結果の知らせ方（文, 成功したか）。省くと照準の上の帯に出す
 function copyNetLog(note = (msg, ok) => showActionFeedback(msg, bmCss(ok ? 'emerald-400' : 'amber-400'), 4)) {
   const text = buildNetLogText();
-  const n = netLog.own.length + netLog.peer.length;
+  const n = netLog.party ? text.split('\n---\n')[1].split('\n').length : netLog.own.length + netLog.peer.length;
   const done = () => note(tx('net.log_copied', { n }), true);
   const fallback = () => {
     const ta = document.createElement('textarea');
@@ -51301,7 +51431,7 @@ function copyNetLog(note = (msg, ok) => showActionFeedback(msg, bmCss(ok ? 'emer
   v.addEventListener('click', (e) => {
     e.stopPropagation();
     MechAudio.unlock(); MechAudio.playUiClick();
-    copyNetLog((msg) => { v.textContent = msg; clearTimeout(timer); timer = setTimeout(() => { v.textContent = tx('net.log_result_btn'); }, 3000); });
+    copyNetLog((msg) => { v.textContent = msg; clearTimeout(timer); timer = setTimeout(() => { v.textContent = tx(netLogResultKey()); }, 3000); });
   });
 })();
 

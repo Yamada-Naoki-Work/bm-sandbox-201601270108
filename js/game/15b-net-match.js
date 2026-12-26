@@ -364,7 +364,7 @@ function netEndByPeer(message) {
 // ---------------------------------------------------------------- 受信
 BMNet.on('ctrl', (m) => {
   // 通信ログ（15d-net-log.js）: 受信。射撃は相手が送ってから届くまでの時間も
-  if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
+  if (netLog.on && !netLog.party && m.t !== 'logb') netLogEv('R', m.t, '-', Number.isFinite(m.at) && netMatch.clockOffsetMs !== null ? 'leadMs=' + netR(performance.now() - (m.at - netMatch.clockOffsetMs), 10) : '');
   if (m.t === 'start' && BMNet.role === 'client') {
     netReceiveLoadout(m.load);
     netBeginMatch('client', m.seed >>> 0, m.area, m.weather, !!m.log, m.len);
@@ -695,7 +695,7 @@ function netApplyInterpTo(e, buf, t) {
     // 次がまだ届いていない: 最後のものから速度で先読み
     const last = b || a;
     const dt = Math.min(NET_EXTRAPOLATE_MAX_MS, Math.max(0, t - last.t)) / 1000;
-    if (dt > 0) netLogEv('I', netR(dt * 1000, 10));
+    if (dt > 0) netLogExtrapolate(e, dt * 1000);
     m.pos.set(last.x + last.vx * dt, last.y + last.vy * dt, last.z + last.vz * dt);
     m.vel.set(last.vx, last.vy, last.vz);
     m.yaw = last.yaw; m.pitch = last.pitch; m.isGrounded = last.grounded; m.dropLocked = last.drop;

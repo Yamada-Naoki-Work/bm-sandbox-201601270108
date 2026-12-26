@@ -1,3 +1,8 @@
+Ver.1.02.00527.20261226_23-11-45
+- VS Player with 3 or more devices: the network log can now be recorded too. Turn on "Record network log" on the host's ready screen as before.
+- The host collects the logs of all players in one text, aligned to the host's clock. The other devices can copy their own events only.
+- State traffic and normal frames are summarized once per second so the text stays short enough to paste.
+
 Ver.1.02.00526.20261226_23-01-51
 - VS Player (local): when the network log is being recorded, the result screen now has a "Copy network log" button on both devices.
 - Recording stops when the match is decided, so the last 30 seconds of the match stay available on the result screen, even after waiting or if the opponent leaves.

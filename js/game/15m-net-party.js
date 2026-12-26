@@ -33,7 +33,7 @@ const netParty = {
   players: [],                             // 試合に出ている全員（[{ slot, pilot, mech, emblem, color, frame, load }]。観戦のホストは入らない）
   units: new Map(),                        // 席 → { slot, e, interp, tb, tbBase, delay, seq }
   seq: 0, lastSendTick: -1e9, sentDead: null,
-  rtt: new Map(), lastPing: -1e9,          // 往復時間（ms。ホストは参加者ごと、参加側はホストとの分を席 0 に）
+  rtt: new Map(), clockOff: null, lastPing: -1e9,          // 往復時間（ms。ホストは参加者ごと、参加側はホストとの分を席 0 に）。clockOff: ホストの時計 − 自分の時計（参加側。通信ログ用）
   seats: new Map(), left: 0, overtime: false, winner: -1, feed: null, syncTick: 0
 };
 function netPartyReady() { return true; }  // 3 台以上の対戦ができる版（20-net-link.js の対戦開始ボタン）
@@ -46,7 +46,7 @@ function netPartyStartAsHost() {
   const roster = netGetRoster().map(netPartyClean);
   const observe = netLobby.observe && BMNet.guestCount() >= 2;      // 00525: ホストは戦わずに観戦（参加が 2 人以上のとき）
   const players = observe ? roster.filter((q) => q.slot !== 0) : roster;
-  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: observe, players };
+  const msg = { t: 'pstart', seed: makeMatchSeed(), area: currentAreaKey, weather: cityWeather, len: vsLength, obs: observe, log: netLogRequested(), players };
   BMNet.sendCtrl(msg);
   netPartyBegin(msg, true);
 }
@@ -71,7 +71,7 @@ function netPartyBegin(msg, isHost) {
   const me = BMNet.mySlot, players = (Array.isArray(msg.players) ? msg.players : []).map(netPartyClean);
   for (const U of netParty.units.values()) netPartyDisposeUnit(U, false);
   Object.assign(netParty, { on: true, host: isHost, observe: isHost && msg.obs === true, slot: me, round: netParty.round + 1, len: VS_LENGTHS.includes(msg.len) ? msg.len : 300, players,
-    units: new Map(), seq: 0, lastSendTick: -1e9, sentDead: null, lastPing: -1e9, seats: new Map(players.map((q) => [q.slot, makePartySeat()])), overtime: false, winner: -1, feed: null, feedId: 0, syncTick: 0 });
+    units: new Map(), seq: 0, lastSendTick: -1e9, sentDead: null, clockOff: null, lastPing: -1e9, seats: new Map(players.map((q) => [q.slot, makePartySeat()])), overtime: false, winner: -1, feed: null, feedId: 0, syncTick: 0 });
   netParty.left = netParty.len;
   applyEnemyOptions(true, 'NO_RIVAL');
   if (BATTLE_AREAS[msg.area] && currentAreaKey !== msg.area) switchBattleArea(msg.area);
@@ -96,6 +96,7 @@ function netPartyBegin(msg, isHost) {
   if (netParty.observe) netPartyPark();
   beginVsMatch(netParty.len, true);        // 時間と表示の枠は 15k-vs-match.js を使い、中身はここで決める
   netPartySyncVsView();
+  if (msg.log === true) netLogStart(true); else netLogStop();   // 通信ログ（15d-net-log.js）
   if (netParty.observe) enterLiveCast(); else leaveLiveCast();      // 観戦はリプレイと同じ見せ方（01b-replay.js）
   showActionFeedback(tx('fb.net_start', { area: (BATTLE_AREAS[currentAreaKey] || {}).label || '' }), bmCss('emerald-400'));
 }
@@ -172,6 +173,7 @@ function netPartyReceiveState(buf, from) {
   if (!U) return;
   const seq = v.getUint16(2);
   if (!netSeqNewer(seq, U.seq)) return;
+  netLogPartyState(U, seq);
   U.seq = seq;
   const tick = v.getUint32(4), lock = v.getUint8(8), s = netReadMech(v, NET_P_STATE_HDR);
   netPartyNoteTiming(U, tick, performance.now());
@@ -205,8 +207,10 @@ function netPartyApplyUnit(U, s, tick, lockSlot) {
     e.hp = 0;
     netApplyFatalBlow(m, s);
     onEnemyHpDepleted(e);
+    netLogEv('K', 's' + U.slot);
     e.respawnTimer = 1e9;                  // 再出撃は持ち主の合図（撃破の印が消えたとき）
   } else if (!s.destroyed && !e.alive) {
+    if (e.respawnTimer > 0) netLogEv('W', 's' + U.slot);
     e.respawnTimer = 0;
     U.interp.length = 0;
   }
@@ -240,11 +244,18 @@ function netPartyLead(from) {
 }
 
 // ---------------------------------------------------------------- 射撃（見た目だけ撃ち直す）・当たり・撃破
-function netPartySendCtrl(msg) { if (netParty.on && BMNet.isConnected()) BMNet.sendCtrl({ ...msg, s: netParty.slot }); }
+function netPartySendCtrl(msg) {
+  if (!netParty.on || !BMNet.isConnected()) return;
+  BMNet.sendCtrl({ ...msg, s: netParty.slot });
+  netLogEv('T', msg.t, netLogPartyDetail(msg));
+}
+// 通信ログに書く中身（15d-net-log.js）
+const netLogPartyDetail = (m) => (m.t === 'shot' || m.t === 'gren' ? m.w : m.t === 'phit' ? `to=s${m.to} ${m.d} ${m.k}` : m.t === 'pkill' ? `by=${m.k}` : m.t === 'pvs' ? `left=${m.l}` : '');
 function netPartyReplayShot(m) {
   const U = netParty.units.get(m.s), e = U && U.e;
   if (!e || !e.alive || !WEAPONS[m.w]) return;
   const lead = netPartyLead(m.s);
+  netLogEv('P', m.t, m.w, 's' + m.s, netR(lead * 1000, 10));
   if (m.t === 'gren') {
     if (!Array.isArray(m.s0) || !Array.isArray(m.i)) return;
     spawnMechHostileGrenade(WEAPONS[m.w], null, e.mech, { start: new THREE.Vector3(m.s0[0], m.s0[1], m.s0[2]), impact: new THREE.Vector3(m.i[0], m.i[1], m.i[2]), lead, visual: true });
@@ -261,7 +272,7 @@ function netPartyHit(enemy, dmg, hitPos, impactForce, impulseDir, kind) {
   if (!netHitScope || !(dmg > 0) || gameModeState.screen !== 'PLAYING') return;      // 車や残骸の爆発は、各端末が自分の機体にだけ当てる
   const d = impulseDir || new THREE.Vector3();
   const msg = { t: 'phit', to: enemy.netSlot, d: netR(dmg, 10), k: kind, f: netR(impactForce || 0, 10), x: netR(d.x, 1000), z: netR(d.z, 1000), r: netR(d.rise || 0, 1000), v: netR(d.volley || 0, 10) };
-  if (netParty.host) BMNet.sendCtrlTo(enemy.netSlot, { ...msg, s: netParty.slot }); else netPartySendCtrl(msg);
+  if (netParty.host) { BMNet.sendCtrlTo(enemy.netSlot, { ...msg, s: netParty.slot }); netLogEv('T', 'phit', netLogPartyDetail(msg)); } else netPartySendCtrl(msg);
   enemy.hitFlash = 0.14;
   MechAudio.playHit(false);
   const hp = hitPos || getEnemyCoreCenter(enemy);
@@ -288,6 +299,7 @@ function netPartyAlive(slot) { if (slot === netParty.slot) return !mech.isDestro
 function netPartyScoreKill(victim, killer) {
   const P = netParty, D = P.seats.get(victim);
   if (!vsMatch.on || P.winner >= 0 || vsMatch.resultOpen || !D) return;
+  netLogEv('V', killer, victim);
   const stopped = D.streak, stop = killer >= 0 && killer !== victim ? getVsStopBonus(stopped) : 0;
   D.streak = 0; D.deaths++;
   const K = killer >= 0 && killer !== victim ? P.seats.get(killer) : null;
@@ -319,6 +331,7 @@ function netPartySendVs() {
   netParty.syncTick = 0;
   if (!netParty.host || !BMNet.isConnected()) return;
   const P = netParty;
+  netLogEv('T', 'pvs', `left=${netR(P.left)}`);
   BMNet.sendCtrl({ t: 'pvs', s: [...P.seats].map(([slot, q]) => [slot, q.score, q.kills, q.deaths, q.streak, q.best, q.streakPts, q.stopPts]), l: netR(P.left), o: P.overtime, w: P.winner, ...(P.feed && vsMatch.feedTimer > VS_FEED_SEC - 0.2 && { f: P.feed }) });
 }
 function netPartyReceiveVs(m) {
@@ -409,7 +422,7 @@ function netPartyOpenResult() {
   vsEl('vsResultLoadoutBtn').hidden = P.observe;
   vsEl('vsResultWait').textContent = tx('vs.wait_rematch');
   vsEl('vsResultWait').hidden = P.host;
-  netLogFinish();      // 3 台以上では記録していないので、ボタンを隠す（15d-net-log.js）
+  netLogFinish();      // 通信ログを記録していたら、コピーのボタンを出す（15d-net-log.js）
   renderVsLength();
   vsEl('vsResultOverlay').classList.add('open');
 }
@@ -433,6 +446,7 @@ function netPartyEnd(message) {
 }
 function netPartyClear() {
   netParty.on = false;
+  netLogStop();
   leaveLiveCast();
   playerRig.root.visible = true;
   paramEditorSetSuspended(false);
@@ -450,9 +464,16 @@ BMNet.on('ctrl', (m, from) => {
     return;
   }
   if (!netParty.on) return;
-  if (m.t === 'pping') { BMNet.sendCtrlTo(from, { t: 'ppong', ts: m.ts }); return; }
-  if (m.t === 'ppong' && Number.isFinite(m.ts)) { const r = Math.max(0, performance.now() - m.ts), o = netParty.rtt.get(from); netParty.rtt.set(from, o ? o * 0.8 + r * 0.2 : r); return; }
+  if (m.t === 'pping') { BMNet.sendCtrlTo(from, { t: 'ppong', ts: m.ts, rt: performance.now() }); return; }
+  if (m.t === 'ppong' && Number.isFinite(m.ts)) {
+    const now = performance.now(), r = Math.max(0, now - m.ts), o = netParty.rtt.get(from);
+    netParty.rtt.set(from, o ? o * 0.8 + r * 0.2 : r);
+    if (!netParty.host && Number.isFinite(m.rt)) { const off = m.rt - (m.ts + now) / 2; netParty.clockOff = netParty.clockOff === null ? off : netParty.clockOff * 0.8 + off * 0.2; }
+    netLogEv('Y', 's' + from, netR(r, 10), netParty.clockOff === null ? '-' : netR(netParty.clockOff, 10));
+    return;
+  }
   if (netParty.host && Number.isInteger(m.s) && m.s !== from) return;      // ほかの人になりすました便は捨てる
+  if (netLog.on && m.t !== 'logb') netLogEv('R', m.t, 's' + (Number.isInteger(m.s) ? m.s : from), netLogPartyDetail(m));
   if (m.t === 'shot' || m.t === 'gren' || m.t === 'pfx') {
     if (netParty.host) BMNet.sendCtrl(m, from);
     if (m.t === 'pfx') { if (Array.isArray(m.p)) spawnCrashEffect(new THREE.Vector3(m.p[0], m.p[1], m.p[2]), m.n[0], m.n[1], m.sp); }

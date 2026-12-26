@@ -160,6 +160,7 @@
 | net.log_off | 📝 通信ログを記録する: OFF | 📝 Record network log: OFF |
 | net.log_btn | 📋 LOG | 📋 LOG |
 | net.log_result_btn | 📋 通信ログをコピー | 📋 Copy network log |
+| net.log_result_btn_own | 📋 通信ログをコピー（この端末の分。全員分はホスト） | 📋 Copy network log (this device; host has all) |
 | net.log_copied | 通信ログ（過去30秒・{n}件）をコピーしました | Network log copied (last 30 s, {n} events) |
 | net.log_copy_fail | 通信ログをコピーできませんでした | Could not copy the network log |
 | net.close | 切断して閉じる | Disconnect and close |
