@@ -460,7 +460,7 @@ function clearTokyoLook() { clearTokyoBake(); setRealtimeShadowRange(REALTIME_SH
 //   絵の R = D を 0〜63.75m で、G = 地面（y≒0）用の、縁をぼかした日かげの濃さ、B = 地面の「隅の暗がり」（建物のそば・狭い路地ほど濃い。空からの光を弱める）。
 //   壁の隅の暗がりは、同じ計算を頂点の色に掛けておく（applyTokyoWallShade。絵を読む回数を増やさない）。
 // 材質の側では、太陽の光（平行光）だけをこの値で弱める。機体や車が落とす毎フレームの影とは掛け算になり、二重に暗くはならない。
-const TOKYO_BAKE = { size: 640, lx: 35 / 68, lz: 25 / 68, maxH: 63.75, bias: 1.0, soft: 1.5, ao: 0.7, wallAo: 0.45 };
+const TOKYO_BAKE = { size: 640, lx: 35 / 68, lz: 25 / 68, maxH: 63.75, bias: 1.0, soft: 1.5, ao: 0.85, wallAo: 0.62 };
 const tokyoBake = { tex: null, neutral: null, uniforms: { tkBake: { value: null }, tkBakeP: { value: null } }, D: null, A: null, wide: null, ao: null, n: 0, tick: 0 };
 // 箱ぼかし（半径 r マス。縦横に 1 回ずつ）
 function tokyoBoxBlur(src, n, r) {

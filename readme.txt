@@ -1,3 +1,10 @@
+Ver.1.02.00472.20261226_13-01-55
+- Photoreal direction, steps 2-4:
+  - Shapes (Tokyo): cars and vans are lofted from cross-sections (sloped windscreen, cabin narrowing toward the roof, rounded nose and tail, pillars, door mirrors, 10-sided wheels) instead of extruded boxes. Shrubs are a dark core with about 26 leaf cards each instead of spheres.
+  - Facades (Tokyo; City buildings share the window pattern): each street face may get windowless bays (left end, right end or every third), so buildings sharing a texture no longer look identical; the pattern is the same at every detail level. Nearby buildings (within 70 m) get wall-mounted AC units under about 1 in 6 windows with a pipe, and all non-far meshes get a rain pipe at one end of each street face.
+  - Light (City, Tokyo, Kawasaki): more atmospheric haze (fog density 0.0024-0.0029 -> 0.0036-0.0038) and stronger baked corner / enclosure darkening (ground 0.7 -> 0.85, walls 0.45 -> 0.62).
+  - Tokyo map triangles per frame: 74k-94k (limit 150k).
+
 Ver.1.02.00471.20261226_12-52-49
 - HUD editor: weapon names are now picked by slot (L arm top, L arm bottom, L back, and the same on the right), and each slot has its own position. Size, opacity and layer are still shared.
 

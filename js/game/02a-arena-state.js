@@ -12,13 +12,13 @@
 const CITY_WEATHER_KEY = 'bm.cityWeather.v1';
 const CITY_WEATHERS = {
   // 曇天の夜（00161 からの既定）: 月は雲に隠れ、地上の街明かりが雲の底をぼんやり照らす
-  NIGHT: { bgHex: 0x1a1d24, fogDensity: 0.0029, hemiSky: 0x6c7a90, hemiGround: 0x2a1e16, hemiIntensity: 0.78, dirColor: 0xa9b8d6, dirIntensity: 0.42,
+  NIGHT: { bgHex: 0x1a1d24, fogDensity: 0.0036, hemiSky: 0x6c7a90, hemiGround: 0x2a1e16, hemiIntensity: 0.78, dirColor: 0xa9b8d6, dirIntensity: 0.42,
     skyZenith: 0x07080c, cloudLow: 0x3a3230, cloudHigh: 0x1a1c24, windowLight: 1.0 },
   // 曇天の夕方: 雲の切れ目の低い夕日が雲の底を橙に染める。街明かりはつき始め
-  DUSK: { bgHex: 0x6b5a55, fogDensity: 0.0026, hemiSky: 0xb39c94, hemiGround: 0x3e2e24, hemiIntensity: 0.95, dirColor: 0xffb27a, dirIntensity: 0.78,
+  DUSK: { bgHex: 0x6b5a55, fogDensity: 0.0038, hemiSky: 0xb39c94, hemiGround: 0x3e2e24, hemiIntensity: 0.95, dirColor: 0xffb27a, dirIntensity: 0.78,
     skyZenith: 0x2a2d3a, cloudLow: 0xc5826a, cloudHigh: 0x4b4653, windowLight: 0.55 },
   // 曇天の昼: 一面の灰色の雲。影は薄く、窓明かりは消えている
-  DAY: { bgHex: 0x9aa3ad, fogDensity: 0.0024, hemiSky: 0xc8d0d8, hemiGround: 0x5c5852, hemiIntensity: 1.15, dirColor: 0xe9edf2, dirIntensity: 0.85,
+  DAY: { bgHex: 0x9aa3ad, fogDensity: 0.0036, hemiSky: 0xc8d0d8, hemiGround: 0x5c5852, hemiIntensity: 1.15, dirColor: 0xe9edf2, dirIntensity: 0.85,
     skyZenith: 0x7d8894, cloudLow: 0xbac0c8, cloudHigh: 0x969fa9, windowLight: 0.0 }
 };
 const CITY_WEATHER_KEYS = ['NIGHT', 'DUSK', 'DAY'];
