@@ -1,7 +1,8 @@
 // ============================================================================
 // 01d-replay-info.js
 // リプレイの視点「ドラマチック」の俯瞰（WIDE）に重ねる情報。追っている機体と、そのロックオン対象のメサイアの分を出す
-//  - 表示の選択（端末に保存。bm.replayInfo.v1）: FULL＝武器＋射程円 / WEAPON＝武器だけ / OFF＝なし
+//  - 表示の選択（端末に保存。bm.replayInfo.v2）: FULL＝武器＋射程円 / WEAPON＝武器だけ（00521 から既定）/ OFF＝なし
+//    00521: 既定を変えたので保存の名前も v2 にした（以前の選択は引き継がず、全員が「武器だけ」から始める）
 //  - 武器: 付いている全部を、鍵形のコネクターで引き出す。使っている武器は濃く、ほかは薄く（見た目は 15e-weapon-labels.js と同じ）
 //  - 射程円: 使っている左右の武器の最大射程。最小射程があれば、内側に点線。色は武器の色。ロックオン対象の分は細い線
 //  - 追っている機体の名前の下に、累積の戦闘時間と撃破数（23d-battle-totals.js）。この端末のプレイヤーだけ。AI には記録が無い
@@ -11,16 +12,16 @@
 'use strict';
 
 const REPLAY_INFO_MODES = ['FULL', 'WEAPON', 'OFF'];
-const REPLAY_INFO_KEY = 'bm.replayInfo.v1';
+const REPLAY_INFO_KEY = 'bm.replayInfo.v2';
 const REPLAY_INFO = {
   SCALE: [0.86, 0.74],             // 文字の大きさ（追っている機体・その相手）
   ACTIVE: 0.8, IDLE: 0.38,         // 濃さ（使っている武器・ほかの武器）
   OUT: 24, ROW: 12, FADE: 0.25     // 機体の端から文字まで（px）、文字どうしの間（px）、カットの始めに出る時間（秒）
 };
-const replayInfo = { mode: 'FULL', boxes: [[], []], circles: [], drawn: false };
+const replayInfo = { mode: 'WEAPON', boxes: [[], []], circles: [], drawn: false };
 try { const v = localStorage.getItem(REPLAY_INFO_KEY); if (REPLAY_INFO_MODES.includes(v)) replayInfo.mode = v; } catch (_) {}
 function setReplayInfoMode(v) {
-  replayInfo.mode = REPLAY_INFO_MODES.includes(v) ? v : 'FULL';
+  replayInfo.mode = REPLAY_INFO_MODES.includes(v) ? v : 'WEAPON';
   try { localStorage.setItem(REPLAY_INFO_KEY, replayInfo.mode); } catch (_) {}
 }
 

@@ -1,3 +1,6 @@
+Ver.1.02.00522.20261226_18-23-41
+- Replay (and the upcoming live spectating) now starts in the Dramatic view, shows equipped weapons only, and keeps the controls minimized by default. The weapon display choice is stored under a new key, so every device starts from "weapons only".
+
 Ver.1.02.00521.20261226_18-21-15
 - VS Player (local) matches are now saved to the Replay viewer on both devices. Each device keeps the match as it was seen there, with the opponent's name, emblem and color.
 - VS replays can be played from the main menu after leaving the match. Everything received during the match is stored with its timing and played back without a connection.

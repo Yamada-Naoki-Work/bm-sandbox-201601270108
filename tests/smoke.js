@@ -7329,6 +7329,7 @@ const L = r.lock;
       out.btn = !document.getElementById('resultReplayBtn').classList.contains('hidden');
       out.ui = L.ev.some((e) => e[1] === 'M' && 'ui' in e[2]); out.kb = Math.round(JSON.stringify(L).length / 1024);
       LOG.length = 0; document.getElementById('resultReplayBtn').click(); out.on = replay.on && gameModeState.screen === 'PLAYING';
+      out.def = [replay.view, replay.mini, replayInfo.mode, getComputedStyle(document.getElementById('replayBar')).display === 'none', getComputedStyle(document.getElementById('replayOpenBtn')).display !== 'none'].join();      // 00521: 既定はドラマチック・最小化・武器だけ
       __step(30); document.getElementById('replayPlayBtn').click(); const t = simTick; __step(20); out.pause = simTick === t; document.getElementById('replayPlayBtn').click();
       const speed = () => { document.getElementById('replaySpeedBtn').click(); const q = simTick; __step(20); return simTick - q; }; out.speeds = [speed(), speed(), speed(), speed()].join();      // 2x・4x・0.25x・0.5x
       window.dispatchEvent(new Event('blur')); const c0 = camera.position.clone();
@@ -7341,7 +7342,7 @@ const L = r.lock;
       out.back = gameModeState.screen === 'RESULT' && document.getElementById('resultOverlay').classList.contains('open') && sessionHighScores.length === scores && !document.body.classList.contains('replay');
       openMainMenu(); out.menu = replayLibrary.list.length === 2 && replayLibrary.list[0].done && !replayLibrary.list[1].done && !replay.drift;
       // ドラマチック: カットを替えながら、計算は変わらない。俯瞰では2機とも画面に入る。最後まで来たら自動で最初へ戻る
-      startReplay(); const $ = (id) => document.getElementById(id); LOG.length = 0; $('replayViewBtn').click(); out.drama = replay.view; replay.speed = 2;
+      startReplay(); const $ = (id) => document.getElementById(id); LOG.length = 0; out.drama = replay.view; replay.speed = 2;      // 00521: 始めからドラマチック
       const kinds = new Set(), cut = cutReplayTo; let cuts = 0, wide = 0, both = 0, bad = 0; cutReplayTo = (...q) => { cut(...q); kinds.add(director.kind); cuts++; };
       const draw = renderer.render; renderer.render = (s, c) => {
         draw(s, c); if (!director.view || director.t < 0.3) return;
@@ -7353,6 +7354,7 @@ const L = r.lock;
       const q = LOG.slice(0, a.length); out.dramaBad = a.findIndex((v, i) => v !== q[i]); out.cuts = cuts; out.kinds = [...kinds].sort().join(); out.both = wide ? both / wide : 0; out.lost = bad;
       // 俯瞰に重ねる情報: 2機の全武器（使っている武器は濃く）と射程円。切り替えと、累積の行
       const tot0 = JSON.stringify(battleTotals), tap = () => { $('replayInfoBtn').click(); __step(1); return [replayInfo.mode, replayInfo.boxes[0].length, replayInfo.circles.length > 0, replayInfoCanvas.hidden].join(); };
+      replayInfo.mode = 'FULL';
       playReplayFromStart(replay.rec); for (let i = 0; i < 900 && !(director.kind === 'WIDE' && director.a < 0 && director.t > 0.5 && !mech.dropLocked && replayInfo.boxes[0].length); i++) __step(1);
       const mounted = getMountedWeapons(); replay.playing = false;
       out.info = { all: mounted.length, box: replayInfo.boxes[0].length, act: replayInfo.boxes[0].filter((b) => b.active).length, used: mounted.filter((q) => q.active).length, alpha: replayInfo.boxes[0].every((b) => b.active === (b.alpha > 0.5)), row: $('replayFocusStats').textContent, circles: replayInfo.circles.filter((c) => c[0] === 0).every((c) => c[2] === WEAPONS[c[1]].maxRange), taps: [tap(), tap(), tap()], count: tot0 === JSON.stringify(battleTotals) };
@@ -7426,6 +7428,7 @@ const L = r.lock;
     check('リプレイ: 撃破・再出撃・持ち替え・画面の回転があっても、全部の刻みで記録した試合と同じ', !r.err && r.bad === -1 && r.n > 1500 && r.kills > 0 && r.deaths > 0, r);
     check('リプレイ: 一時停止・速さ・自由な視点。視点を変えても計算用のカメラは変わらない', !r.err && r.on && r.pause && r.speeds === '40,80,5,10' && r.orbit && r.stop, r);
     check('リプレイ: 指の位置は残さない。結果の画面へ戻り、ハイスコアは増えない。やり直した試合は出さない', !r.err && r.btn && !r.ui && r.back && r.menu && r.reset && errors.length === 0, { r, errors });
+    check('リプレイ（00521）: 既定はドラマチックビュー・使用武器のみ・操作の帯は最小化', !r.err && r.def === 'DRAMA,true,WEAPON,true,true', r.def);
     check('リプレイ: ドラマチックは俯瞰と接写を織り交ぜ、機体を画面に収め、計算は変わらない', !r.err && r.drama === 'DRAMA' && r.dramaBad === -1 && r.cuts >= 8 && r.kinds === 'BACK,LOW,WIDE' && r.both > 0.9 && r.lost < 20, r);
     check('リプレイ: 俯瞰に2機の全武器と、使っている武器の射程円を出す（使っている武器だけ濃い）。武器だけ・なしに切り替えられる', !r.err && r.info.all > 0 && r.info.box === r.info.all && r.info.act === r.info.used && r.info.act > 0 && r.info.alpha && r.info.circles && r.info.taps[0] === `WEAPON,${r.info.all},false,false` && r.info.taps[1] === 'OFF,0,false,true' && r.info.taps[2] === `FULL,${r.info.all},true,false`, r);
     check('累積: 対戦で操作できる時間だけと、撃破を数えて端末に残す。リプレイの再生中は数えない', !r.err && r.time > 0.5 && r.time < 5.05 && r.kill === 1 && r.saved && r.info.count && /0:00:/.test(r.info.row), r);

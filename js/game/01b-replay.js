@@ -5,7 +5,7 @@
 //    「固定ステップの外で変わったもの」だけ。指の座標や軌跡は残さない。終わった試合は端末に残し、リプレイビューワーから再生できる（01g-replay-library.js）
 //  - 再生は、記録した刻み（simTick）に同じ命令を積み直す。ロックオンは画面に映った位置で決まるので、
 //    再生中の計算（replay.sim が true のあいだ）は、記録したときの画面の大きさ・向きで行う
-//  - 視点は3つ: PLAY（プレイ時のまま）・DRAMA（自動のカット割り。01c-replay-director.js）・ORBIT（自機のまわりを指で回す）。
+//  - 視点は3つ: PLAY（プレイ時のまま）・DRAMA（自動のカット割り。01c-replay-director.js。00521 から既定）・ORBIT（自機のまわりを指で回す）。
 //    PLAY 以外は、描画のあいだだけカメラを差し替える
 //  - 最後まで来たら、少し止めてから最初に戻る（リピート。既定は ON）
 //  - 固定ステップの外からゲームの状態を変える処理を足したら、replayNote か REPLAY_POLL / getReplaySettings にも足す（抜けはテスト項目153が見つける）
@@ -186,7 +186,9 @@ function startReplay(R = replay.last) {
     vs: vsMatch.resultOpen ? cloneReplayData(vsMatch) : null
   };
   tuningDrawer.classList.remove('open');
-  replay.view = 'PLAY'; replay.speed = 1; replay.repeat = true; replay.mini = false; replay.hud = '';
+  // 00521（ユーザーの指示）: リプレイと観戦の既定は ドラマチック・使用武器のみ（01d）・操作の帯は最小化
+  replay.view = 'DRAMA'; replay.speed = 1; replay.repeat = true; replay.mini = true; replay.hud = '';
+  resetReplayDirector();
   Object.assign(replay.orbit, { yaw: mech.yaw + 0.6, pitch: -0.3, dist: 17 });
   playReplayFromStart(R);
   document.body.classList.add('replay');
