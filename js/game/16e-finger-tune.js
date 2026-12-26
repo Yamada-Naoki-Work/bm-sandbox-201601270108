@@ -54,7 +54,7 @@ function leaveTuneStage(S) {
   openMainMenu();
 }
 function startFingerTune(forTest = false) {
-  if (fingerTune.active || fireLesson.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
+  if (fingerTune.active || fireLesson.active || netInAnyMatch() || modelViewer.open || hudEditor.open) return false;
   const T = fingerTune;
   T.saved = enterTuneStage();
   T.active = true;

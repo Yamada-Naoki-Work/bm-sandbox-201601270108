@@ -125,7 +125,7 @@ function getReplayFocusStats() {
 
 // ---------------------------------------------------------------- 累積を数える
 const isBattleCounted = () => !replay.on && !benchmark.on && !modelViewer.open && !fingerTune.active && !fireLesson.active && !controlTest.active;
-function noteBattleKill(enemy) { if (!enemy.dummy && isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); }      // 11-combat.js から
+function noteBattleKill(enemy) { if (!enemy.dummy && enemy.netSlot === undefined && isBattleCounted() && gameModeState.screen === 'PLAYING') addBattleKill(); }      // 11-combat.js から
 function noteBattleStep(dt) {                                                                                                           // 固定ステップごと（17-main-loop.js から）
   if (vsMatch.on && vsMatch.winner < 0 && gameModeState.screen === 'PLAYING' && !mech.isDestroyed && !mech.dropLocked && isBattleCounted()) addBattleTime(dt);
 }

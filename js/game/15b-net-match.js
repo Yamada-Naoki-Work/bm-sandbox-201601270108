@@ -112,6 +112,10 @@ const netMatch = {
 // ---------------------------------------------------------------- 射撃の送受信（00189）
 const netR = (v, k = 100) => Math.round(v * k) / k;
 function netSendShot(armKey, weapon, muzzle, dirs) {
+  if (netParty.on) {      // 3 台以上の対戦（15m-net-party.js）: 撃った席を付けて、ホストが全員へ中継する
+    netPartySendCtrl({ t: 'shot', a: armKey === 'LEFT' ? 0 : 1, w: weapon.code, m: [netR(muzzle.x), netR(muzzle.y), netR(muzzle.z)], d: dirs.map((d) => [netR(d.x, 10000), netR(d.y, 10000), netR(d.z, 10000)]) });
+    return;
+  }
   if (!netMatch.active || !BMNet.isConnected()) return;
   BMNet.sendCtrl({ t: 'shot', at: netR(performance.now(), 10), a: armKey === 'LEFT' ? 0 : 1, w: weapon.code, m: [netR(muzzle.x), netR(muzzle.y), netR(muzzle.z)],
     d: dirs.map((d) => [netR(d.x, 10000), netR(d.y, 10000), netR(d.z, 10000)]) });
@@ -119,6 +123,7 @@ function netSendShot(armKey, weapon, muzzle, dirs) {
   netLogEv('T', 'shot', weapon.code);
 }
 function netSendGrenade(weapon, start, impact) {
+  if (netParty.on) { netPartySendCtrl({ t: 'gren', w: weapon.code, s0: [netR(start.x), netR(start.y), netR(start.z)], i: [netR(impact.x), netR(impact.y), netR(impact.z)] }); return; }
   if (!netMatch.active || !BMNet.isConnected()) return;
   BMNet.sendCtrl({ t: 'gren', at: netR(performance.now(), 10), w: weapon.code, s: [netR(start.x), netR(start.y), netR(start.z)], i: [netR(impact.x), netR(impact.y), netR(impact.z)] });
   netMatch.stats.shotOut++;
@@ -272,6 +277,7 @@ function netWriteAimHeader(v, o) {
 // ホストの「対戦開始」（js/20-net-link.js のボタン）
 function netHostStartMatch() {
   if (!BMNet.isConnected() || BMNet.role !== 'host') return;
+  if (BMNet.guestCount() > 1) { netPartyStartAsHost(); return; }      // 3 台以上は乱戦（15m-net-party.js）
   const seed = makeMatchSeed();
   const log = typeof netLogRequested === 'function' && netLogRequested();
   BMNet.sendCtrl({ t: 'start', seed, area: currentAreaKey, weather: cityWeather, log, load: testBattleOptions.own, len: vsLength });
@@ -334,6 +340,7 @@ function netSwapMechPlacement(a, b) {
 // メインメニューへ戻るとき（openMainMenu から）: 相手に知らせて切断する
 function netOnOpenMainMenu() {
   netRivalFrame = null;
+  if (netParty.on) { netPartyLeave(); return; }      // 3 台以上の対戦（15m-net-party.js）
   if (!netMatch.active) return;
   netMatch.active = false;
   netLogStop();
@@ -674,9 +681,9 @@ function stepNetClock() {
   return netMatch.clock / 10;
 }
 // 相手機: NET_INTERP_DELAY_MS 前の位置を、前後のスナップショットから補間する
-function netApplyOpponentInterp(t) {
-  const e = netMatch.rival;
-  const buf = netMatch.interp;
+function netApplyOpponentInterp(t) { netApplyInterpTo(netMatch.rival, netMatch.interp, t); }
+// 00524: 3 台以上の対戦でも、相手ごとに同じ補間を使う（15m-net-party.js）。t は相手の時刻（ms）
+function netApplyInterpTo(e, buf, t) {
   if (!e || !e.alive || buf.length === 0) return;
   const m = e.mech;
   // 00284: 各スナップショットの時刻は、届いた時刻ではなくホストのステップ時刻（いちばん早く届いた便を基準にこちらの時計へ直す）。
@@ -752,11 +759,17 @@ function netApplyOpponentVisual(m, s) {
 
 // 衝突の破壊エフェクト: 自分の機体が壁にぶつかったら相手にも知らせる（相手の端末ではその機体の衝突を判定しないので。11f-crash.js）
 function netSendCrashFx(p, nx, nz, speed) {
+  if (netParty.on) { netPartySendCtrl({ t: 'pfx', p: [netR(p.x), netR(p.y), netR(p.z)], n: [netR(nx, 1000), netR(nz, 1000)], sp: netR(speed, 10) }); return; }
   if (!netMatch.active || !BMNet.isConnected()) return;
   BMNet.sendCtrl({ t: 'fx', k: 'crash', p: [netR(p.x), netR(p.y), netR(p.z)], n: [netR(nx, 1000), netR(nz, 1000)], s: netR(speed, 10) });
   netLogEv('T', 'fx', 'crash');
 }
-function netIsOpponentMech(u) { return netMatch.active && !!netMatch.rival && u === netMatch.rival.mech; }
+function netIsOpponentMech(u) {
+  if (netParty.on) return Boolean(u && u !== mech && u.ownerUnit && u.ownerUnit.netSlot !== undefined);      // 3 台以上の対戦: ほかの全員
+  return netMatch.active && !!netMatch.rival && u === netMatch.rival.mech;
+}
+// 対戦中か（2 台の対戦・3 台以上の対戦のどちらでも）。ほかの画面（ビューワー・エディタなど）を開かせない判定に使う
+function netInAnyMatch() { return netMatch.active || netParty.on; }
 
 // ---------------------------------------------------------------- 送信（毎フレーム、17-main-loop.js から）
 function netQueueOutgoingCommand(cmd) {

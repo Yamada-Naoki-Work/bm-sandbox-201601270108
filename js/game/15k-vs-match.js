@@ -58,6 +58,7 @@ function startVsAi() {
 
 // ---------------------------------------------------------------- 進行（固定ステップごと。17-main-loop.js から）
 function stepVsMatch(dt) {
+  if (netParty.on) { netPartyStepVs(dt); return; }      // 3 台以上の対戦はホストがすべて決める（15m-net-party.js）
   const V = vsMatch;
   if (!V.on || V.resultOpen || (replay.on && replay.ended)) return;
   if (V.feedTimer > 0 && (V.feedTimer -= dt) <= 0) V.feed = null;
@@ -84,6 +85,7 @@ function decideVsMatch(seat) {
 
 // 撃破を数える。mine: この端末の自機が撃破した／false: 自機が撃破された（11-combat.js から）
 function noteVsKill(mine) {
+  if (netParty.on) { if (!mine) netPartyOwnDeath(); return; }      // 3 台以上の対戦: 自分が撃破されたことだけ知らせる（15m-net-party.js）
   const V = vsMatch;
   if (!V.on || V.winner >= 0 || V.resultOpen || netIsClient() || modelViewer.open) return;
   const seat = mine ? 0 : 1, K = V.seats[seat], D = V.seats[1 - seat], foe = vsFoe();
@@ -160,6 +162,7 @@ function getVsFoeStreakLabel() {
 function openVsResult() {
   const V = vsMatch, me = V.seats[vsMySeat()], foe = V.seats[1 - vsMySeat()], won = V.winner === vsMySeat(), leads = !netIsClient(), e = vsFoe();
   if (replay.on) { replay.ended = true; return; }   // リプレイ: 結果の画面は出さない
+  if (netParty.on) { netPartyOpenResult(); return; }   // 3 台以上の対戦（15m-net-party.js）
   finishReplayRecord(simTick + 1);
   V.resultOpen = true;
   gameModeState.screen = 'RESULT';
@@ -207,8 +210,8 @@ function renderVsLength() {
   renderVsLength();
   const ov = vsEl('vsResultOverlay');
   for (const evt of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend']) ov.addEventListener(evt, (ev) => ev.stopPropagation());
-  vsEl('vsRematchBtn').addEventListener('click', ui(() => { if (netMatch.active) netHostStartMatch(); else startVsAi(); }));
-  vsEl('vsResultLoadoutBtn').addEventListener('click', ui(() => openTestBattleOptions(netMatch.active ? 'NET' : 'VS_AI')));
+  vsEl('vsRematchBtn').addEventListener('click', ui(() => { if (netParty.on) netPartyStartAsHost(); else if (netMatch.active) netHostStartMatch(); else startVsAi(); }));
+  vsEl('vsResultLoadoutBtn').addEventListener('click', ui(() => openTestBattleOptions(netInAnyMatch() ? 'NET' : 'VS_AI')));
   vsEl('vsResultMenuBtn').addEventListener('click', ui(() => openMainMenu()));
   vsEl('startVsAiBtn').addEventListener('click', ui(() => openTestBattleOptions('VS_AI')));
 })();

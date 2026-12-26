@@ -85,6 +85,7 @@ function getReplayConfig(modeKey, vsLen = 0) {
 }
 function beginReplayRecord(config) {
   replay.cur = null;
+  if (netParty.on) return;      // 3 台以上の対戦はまだ記録できない（15m-net-party.js）
   if (netMatch.active) config.net = cloneReplayData(netMatch.setup);
   if (replay.on || (config.mode === 'DUEL' && !config.vsLen && !config.net) || controlTest.active) return;
   replay.cur = { config, sig: getReplayParamSig(Boolean(config.net)), own: getDirectorProfile(-1), ev: [], marks: [], chk: [], seen: {}, end: 0, ...(config.net && { clk: [] }) };
@@ -173,7 +174,7 @@ function getReplayRate() {
 
 // ---------------------------------------------------------------- 始める・終わる
 function canStartReplay(R = replay.last) {
-  return Boolean(R) && !replay.on && !netMatch.active && !modelViewer.open && !hudEditor.open && gameModeState.screen !== 'PLAYING';
+  return Boolean(R) && !replay.on && !netInAnyMatch() && !modelViewer.open && !hudEditor.open && gameModeState.screen !== 'PLAYING';
 }
 function startReplay(R = replay.last) {
   stopTitleReplay();                       // メニューの背景で流していたら片づける
@@ -290,7 +291,7 @@ function restoreReplayCameraAfterRender() {
 const replayEl = (id) => document.getElementById(id);
 const formatReplayTime = (ticks) => { const s = Math.floor(ticks / 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 function syncReplayButtons() {
-  for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last || netMatch.active); }      // 対人VS は、つながっているあいだは再生できない（相手と再戦するかもしれないため）
+  for (const id of ['resultReplayBtn', 'vsReplayBtn']) { const b = replayEl(id); if (b) b.classList.toggle('hidden', !replay.last || netInAnyMatch()); }      // 対人VS は、つながっているあいだは再生できない（相手と再戦するかもしれないため）
 }
 // 左上の表示。リプレイ中（メニューの背景は除く）は REPLAY、通信対戦を観戦しているホストは LIVE
 let castTagShown = '';

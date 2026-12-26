@@ -65,6 +65,7 @@ function fireArmShot(armKey, weapon, target, shooter = mech, replay = null) {
     if (weapon.pellets > 1) projectiles[projectiles.length - 1].volley = impactPerPellet * weapon.pellets;
     if (!isLocal) projectiles[projectiles.length - 1].attack = { mech: shooter, weapon: weapon.code };   // 撃破されたときの「とどめの武器」
     if (replay && replay.lead > 0) advanceProjectileForLead(projectiles[projectiles.length - 1], replay.lead);
+    if (replay && replay.visual) projectiles[projectiles.length - 1].visualOnly = true;      // 3 台以上の対戦: ほかの人の弾は見た目だけ（15m-net-party.js）
   }
   // 対人VS: 自分の射撃は、撃った瞬間の位置・向きを相手の端末へ送る（相手の端末は自分では撃つかどうかを決めず、これで撃ち直す）
   if (isLocal && !replay && typeof netSendShot === 'function') netSendShot(armKey, weapon, muzzle, sentDirs);
@@ -903,7 +904,9 @@ function updateProjectiles(dt) {
         contactPos = p.pos.clone();
         directHit = hitEnemy;
         if (!p.isHeavyBlast) {
+          netHitScope = true;
           damageEnemy(hitEnemy, p.damage, p.pos, p.colorHex, p.impactForce || 0, impDir);
+          netHitScope = false;
         }
         remove = true;
       }
@@ -921,7 +924,7 @@ function updateProjectiles(dt) {
           contactPos = p.pos.clone();   // ATR は爆発のダメージだけ（下の爆発の処理）
           directHit = mech;
         } else {
-          damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir, p.attack || null);
+          if (!p.visualOnly) damagePlayer(p.damage, p.sourcePos, p.impactForce || 0, impDir, p.attack || null);
           spawnHitSparks(p.pos.x, p.pos.y, p.pos.z, p.vel.x, p.vel.y, p.vel.z);
         }
         remove = true;
@@ -972,7 +975,7 @@ function updateProjectiles(dt) {
         spawnAreaExplosion(contactPos.clone().setY(Math.max(blastGroundPos.y + 0.6, contactPos.y)), blastR, { accentHex: p.colorHex });
 
         // 自機以外（ライバル機・対人VS の相手）の ATR: 爆発の範囲に自機がいればダメージ（距離で 55% まで減る）
-        if (!p.isPlayer && !mech.isDestroyed && gameModeState.screen === 'PLAYING') {
+        if (!p.isPlayer && !p.visualOnly && !mech.isDestroyed && gameModeState.screen === 'PLAYING') {
           const core = new THREE.Vector3(mech.pos.x, mech.pos.y + MESSIAH_CORE_Y, mech.pos.z);
           const distToBlast = core.distanceTo(contactPos);
           if (distToBlast <= blastR) {
@@ -997,6 +1000,7 @@ function updateProjectiles(dt) {
             dir.y = 0;
             if (dir.lengthSq() < 1e-6) dir.copy(impDir);
             else dir.normalize();
+            netHitScope = true;
             damageEnemy(
               e,
               p.damage * falloff,
@@ -1006,6 +1010,7 @@ function updateProjectiles(dt) {
               directHit === e && e.mech ? impDir : dir,
               directHit === e ? 'bullet' : 'blast'
             );
+            netHitScope = false;
             applyBlastLift(e, (p.impactForce || 0) * falloff);
           }
         }

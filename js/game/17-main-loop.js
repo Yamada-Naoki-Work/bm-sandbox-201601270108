@@ -46,6 +46,7 @@ function runSimStep() {
   try {
     updateSimulation(SIM_DT, simTime);
     if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
+    else if (netParty.on) netPartyAfterStep();   // 3 台以上の対戦（15m-net-party.js）
   } finally { replayAfterStep(); }
   noteBattleStep(SIM_DT);                   // 累積の戦闘時間（01d-replay-info.js）
   if (vsMatch.on) stepVsMatch(SIM_DT);      // 対戦の残り時間・決着（15k-vs-match.js）
@@ -73,7 +74,7 @@ function stepFrame(now) {
     if (!replay.on) updateLocalInput(now);
     simAccumulator += snapFrameDtToSteps(frameDt) * rate;
     let steps = 0;
-    const maxSteps = netMatch.active ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく
+    const maxSteps = netInAnyMatch() ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく
     while (simAccumulator >= SIM_DT && steps < maxSteps && !(replay.on && simTick >= replay.rec.end)) {
       runSimStep();
       simAccumulator -= SIM_DT;
@@ -81,6 +82,7 @@ function stepFrame(now) {
     }
     if (steps === maxSteps && simAccumulator >= SIM_DT) simAccumulator = 0;
     if (netMatch.active && !replay.on) netFrame(now);   // 対人VS: 操作・照準・スナップショットの送信
+    else if (netParty.on && !replay.on) netPartyFrame(now);   // 3 台以上の対戦: 自分の機体の状態
     if (netLog.on) netLogFrame(now, steps, frameDt * 1000);   // 対人VS の通信ログ（15d-net-log.js）
     syncParticleInstances();   // 粒の描画データはフレームに 1 回だけ書き込む（06-world-effects.js）
     syncHudLayout(layoutState.isLandscape, lastHandedSide);   // HUD の位置・大きさ（js/07b-hud-layout.js）

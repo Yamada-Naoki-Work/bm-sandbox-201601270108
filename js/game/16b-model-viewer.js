@@ -600,7 +600,7 @@ function zoomViewer(k) { modelViewer.cam.dist = THREE.MathUtils.clamp(modelViewe
 // ---------------------------------------------------------------- 毎フレーム（17-main-loop.js の stepFrame から。ゲームは進めない）
 function updateModelViewerFrame(frameDt) {
   const V = modelViewer;
-  if (netMatch.active) { closeModelViewer(); return; }   // 開いているあいだに対人VS が始まった
+  if (netInAnyMatch()) { closeModelViewer(); return; }   // 開いているあいだに対人VS が始まった
   if (V.playing) {
     V.time += frameDt * V.speed;
     let f = Math.floor(V.time * VIEWER_FPS + 1e-4);
@@ -801,7 +801,7 @@ function syncViewerPose() {
 
 function openModelViewer(mode = 'motion') {
   const V = modelViewer;
-  if (V.open || hudEditor.open || netMatch.active) return;
+  if (V.open || hudEditor.open || netInAnyMatch()) return;
   cancelActiveInput();
   cancelRadialSwapSession();
   if (!V.scene) buildViewerScene();

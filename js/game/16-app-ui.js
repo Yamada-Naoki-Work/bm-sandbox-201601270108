@@ -945,7 +945,7 @@ resetBtn.addEventListener('click', () => {
     syncMode120TimerHUD();
     resetAll(tx('fb.mode120_reset'));
   } else if (vsMatch.on) {
-    if (!netMatch.active) startVsAi();   // 対AI戦は最初からやり直す。対人VS では、相手とずれるので効かない
+    if (!netInAnyMatch()) startVsAi();   // 対AI戦は最初からやり直す。対人VS では、相手とずれるので効かない
   } else {
     resetAll();
   }

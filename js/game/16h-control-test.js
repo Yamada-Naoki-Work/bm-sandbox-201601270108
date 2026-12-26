@@ -25,7 +25,7 @@ const DUMMY_HP = 1000;
 function canControlTest(model) { return Boolean(model) && model.kind !== 'DRONE' && model.kind !== 'WEAPON'; }
 function startControlTest(model = modelViewer.model) {
   const C = controlTest;
-  if (C.active || !canControlTest(model) || netMatch.active || fingerTune.active || fireLesson.active) return false;
+  if (C.active || !canControlTest(model) || netInAnyMatch() || fingerTune.active || fireLesson.active) return false;
   if (model.kind === 'DESIGN' && !designModel.data) return false;
   closeModelViewer();
   tuningDrawer.classList.remove('open');

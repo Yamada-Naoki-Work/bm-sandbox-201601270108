@@ -55,7 +55,7 @@ function restoreBenchCameraAfterRender() {
 function benchEl(tag, css, text) { const e = document.createElement(tag); e.style.cssText = css; if (text !== undefined) e.textContent = text; return e; }
 function startBenchmark() {
   const B = benchmark;
-  if (B.on || netMatch.active) return;
+  if (B.on || netInAnyMatch()) return;
   closeBenchmarkPanel();
   B.saved = { area: currentAreaKey, attack: enemyAttackEnabled, rivalOnly: testRivalOnly, rival: rivalSummoned, weather: cityWeather };
   if (currentAreaKey !== 'VOXEL_CITY') switchBattleArea('VOXEL_CITY');
@@ -143,7 +143,7 @@ function stopBenchmark(done) {
 // 始める前の画面: 視点を選ぶ
 function openBenchmarkStart() {
   const B = benchmark;
-  if (B.on || netMatch.active) return;
+  if (B.on || netInAnyMatch()) return;
   const card = benchPanelCard(tx('bench.start_title'));
   card.appendChild(benchEl('div', 'opacity:0.8;margin-bottom:10px;', tx('bench.start_desc')));
   card.appendChild(benchEl('div', 'opacity:0.8;font-size:12px;', tx('bench.view')));

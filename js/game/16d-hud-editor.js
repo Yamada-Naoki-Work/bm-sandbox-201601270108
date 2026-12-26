@@ -164,7 +164,7 @@ function drawHudEditSamples(w, h) {
 // ---------------------------------------------------------------- 開く・閉じる
 function openHudEditor() {
   const E = hudEditor;
-  if (E.open || modelViewer.open || netMatch.active) return;
+  if (E.open || modelViewer.open || netInAnyMatch()) return;
   cancelActiveInput();
   cancelRadialSwapSession();
   E.saved = {

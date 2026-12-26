@@ -77,6 +77,7 @@ const GAME_PARTS = [
   'js/game/15-overlay2d.js',
   'js/game/15b-net-match.js',
   'js/game/15k-vs-match.js',
+  'js/game/15m-net-party.js',
   'js/game/15c-respawn-view.js',
   'js/game/15d-net-log.js',
   'js/game/15e-weapon-labels.js',

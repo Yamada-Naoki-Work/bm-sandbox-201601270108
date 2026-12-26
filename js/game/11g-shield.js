@@ -86,7 +86,9 @@ function releaseShieldPulse(m) {
       const toward = t.vel.x * dir.x + t.vel.z * dir.z;
       if (toward < 0) { t.vel.x -= dir.x * toward; t.vel.z -= dir.z * toward; }
     }
+    netHitScope = m === mech;
     applyDamageToTarget(t, MECH_PARAMS.SHIELD_PULSE_DAMAGE, at, bmHex('sky-300'), speed, dir, c, { mech: m, weapon: null }, 'blast');
+    netHitScope = false;
     if (!t.dummy) applyBlastLift(t, speed, SHIELD_PULSE_LIFT);
   }
 }

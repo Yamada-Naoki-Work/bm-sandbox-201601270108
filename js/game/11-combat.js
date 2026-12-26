@@ -254,6 +254,7 @@ function applyAimSetbackOnHit(m, impactForce) {
 function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForce = 0, impulseDir = null, kind = 'bullet') {
   if (!enemy || !enemy.alive) return;
   if (gameModeState.screen !== 'PLAYING') return;
+  if (netParty.on && enemy.netSlot !== undefined) { netPartyHit(enemy, dmg, hitPos, impactForce, impulseDir, kind); return; }      // 3 台以上の対戦: HP は持ち主が減らす（15m-net-party.js）
   const guard = enemy.mech ? getShieldGuard(enemy.mech, impulseDir) : 'NONE';      // 衝撃でアンカーが外れる前に調べる（11i-shield-guard.js）
   const def = enemy.mech ? resolveMechDamage(enemy.mech, dmg, kind, impulseDir, guard) : null;
   if (def) dmg = def.shield ? def.taken : def.armor;
@@ -376,7 +377,7 @@ function destroyPlayerMech() {
 function detonateGrenade(g) {
   spawnAreaExplosion(g.impactPos.clone().add(new THREE.Vector3(0, 0.6, 0)), g.radius, { accentHex: bmHex('red-500') });
 
-  if (!mech.isDestroyed && gameModeState.screen === 'PLAYING') {
+  if (!g.visualOnly && !mech.isDestroyed && gameModeState.screen === 'PLAYING') {      // visualOnly: 3 台以上の対戦で撃ち直したほかの人の榴弾（当たりは撃った端末が決める）
     const distToMech = Math.hypot(mech.pos.x - g.impactPos.x, mech.pos.z - g.impactPos.z);
     if (distToMech <= g.radius) {
       const falloff = 1.0 - 0.45 * THREE.MathUtils.clamp(distToMech / g.radius, 0, 1);
@@ -598,6 +599,7 @@ function spawnMechHostileGrenade(weapon, target, shooter, replay = null) {
     impactScale: 0.25,
     attack: { mech: shooter, weapon: weapon.code },
     elapsed: replay ? Math.max(0, replay.lead || 0) : 0,
+    visualOnly: Boolean(replay && replay.visual),
     flightTime: ENEMY_GRENADE_SPEC.flightTime,
     mesh,
     marker,
@@ -672,7 +674,9 @@ function updateGrenades(dt) {
             const dir = new THREE.Vector3(e.pos.x - g.impactPos.x, 0, e.pos.z - g.impactPos.z);
             if (dir.lengthSq() < 1e-6) dir.set(0, 0, -1);
             else dir.normalize();
+            netHitScope = true;      // 自分の榴弾（3 台以上の対戦では当たりを持ち主へ送る）
             damageEnemy(e, g.damage * falloff, getEnemyCoreCenter(e), bmHex('emerald-400'), g.impactForce * falloff * 0.25, dir, 'blast');
+            netHitScope = false;
             applyBlastLift(e, g.impactForce * falloff * 0.25);
           }
         }

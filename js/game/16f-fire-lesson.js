@@ -35,7 +35,7 @@ function setLessonArms(left, right) {
 }
 function startFireLesson(saved = null) {
   const L = fireLesson;
-  if (L.active || fingerTune.active || netMatch.active || modelViewer.open || hudEditor.open) return false;
+  if (L.active || fingerTune.active || netInAnyMatch() || modelViewer.open || hudEditor.open) return false;
   L.saved = saved || enterTuneStage();
   L.arms = { left: equippedArms.LEFT, right: equippedArms.RIGHT, auto: autoFire, inv: debugEnemyInvincible };
   L.active = true;

@@ -30,7 +30,7 @@ function setTokyoNormalMap(on) {
   tokyoNormalMap = Boolean(on);
   try { localStorage.setItem(TOKYO_NORMAL_KEY, tokyoNormalMap ? 'on' : 'off'); } catch (_) {}
   syncTokyoNormalButton();
-  if (isTokyoLookArea() && !netMatch.active) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
+  if (isTokyoLookArea() && !netInAnyMatch()) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
 }
 // 画素ごとの光の計算（ノーマルマップあり）。法線は世界の向きで作り、three.js の光（視点の向き）に合わせて直す
 const TOKYO_NORMAL_GLSL = `
@@ -196,7 +196,7 @@ function setTokyoGrime(on) {
   TOKYO_GRIME.on = Boolean(on);
   const btn = document.getElementById('tokyoGrimeBtn');
   if (btn) btn.textContent = TOKYO_GRIME.on ? tx('drawer.grime_on') : tx('drawer.grime_off');
-  if (isTokyoLookArea() && !netMatch.active) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
+  if (isTokyoLookArea() && !netInAnyMatch()) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
 }
 function createTokyoGrimeTexture() {
   const S = 256, c = tokyoCanvas(S, 'rgb(255,255,255)'), r = tokyoRnd;

@@ -19,7 +19,7 @@ const paintHex = (v) => '#' + v.toString(16).padStart(6, '0').toUpperCase();
 
 function openPaintEditor() {
   const E = paintEditor, V = modelViewer;
-  if (E.open || V.open || hudEditor.open || netMatch.active) return false;
+  if (E.open || V.open || hudEditor.open || netInAnyMatch()) return false;
   E.keep = { model: V.model, motion: V.motion, speed: V.speed, loop: V.loop, follow: V.follow, night: V.night };
   E.before = mechPaint.current;
   E.colors = (mechPaint.current || MECH_PAINT_PRESETS[0].c).slice();

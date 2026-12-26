@@ -113,7 +113,9 @@ function applyLowBoostHop(boostMul, m = mech) {
 // 刃・杭が当たった（11h-melee.js の strikeMelee から）
 function hitMeleeTarget(m, target, arm, wKey, dir) {
   const w = WEAPONS[wKey];
+  netHitScope = Boolean(m.isLocal);      // 自分の刃（3 台以上の対戦では当たりを持ち主へ送る。15m-net-party.js）
   applyDamageToTarget(target, w.totalDamage, getEnemyCoreCenter(target), w.color, w.impactForce, dir, m.pos, m.isLocal ? null : { mech: m, weapon: wKey }, 'melee');
+  netHitScope = false;
   if (!m.isLocal) return;
   const v = { arm: (arm === 'LEFT' ? tx('arm.left') : tx('arm.right')), target: target.name };
   showActionFeedback(wKey === 'PB' ? tx('fb.pile_hit', v) : tx('fb.melee_hit', v), w.cssColor);

@@ -1,3 +1,6 @@
+Ver.1.02.00524.20261226_18-54-14
+- Versus (local): battles with 3 to 7 devices (free-for-all). In these battles each device moves its own Messiah, and hits are decided by the device that fired and sent to the player who was hit (the host relays everything between players). The host decides time, scores and the winner; the top bar shows your rank and the current leader, and the result screen lists everyone's rank. If a player leaves, their machine disappears and the others keep playing. 2-device battles are unchanged.
+
 Ver.1.02.00523.20261226_18-34-41
 - Versus (local): up to 7 devices can now connect (host + 6). After the first player joins, the host gets "+ Invite one more", which shows the invite QR for the next seat. The ready screen lists everyone with emblem hide / remove buttons, and one player leaving no longer disconnects the others. Battles with 3 or more devices are not playable yet (the start button explains this); 2 devices play exactly as before.
 

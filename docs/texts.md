@@ -152,6 +152,7 @@
 | net.offer_back | 参加者の一覧へ戻る | Back to the player list |
 | net.party_soon | 3台以上の対戦は次の更新で遊べます（いまは接続まで） | Battles with 3 or more devices come in the next update (connecting only for now) |
 | net.peer_left_lobby | 参加者が1人抜けました | A player left |
+| net.party_left | {name} が抜けました | {name} left |
 | net.log_on | 📝 通信ログを記録する: ON | 📝 Record network log: ON |
 | net.log_off | 📝 通信ログを記録する: OFF | 📝 Record network log: OFF |
 | net.log_btn | 📋 LOG | 📋 LOG |
@@ -451,6 +452,12 @@
 | vs.minutes | {n}分 | {n} min |
 | vs.me | 自分 | You |
 | vs.foe | 相手 | Foe |
+| vs.party_me | 自分 {n}位 | You #{n} |
+| vs.party_top | {name} | {name} |
+| vs.party_rank | {n}位 | #{n} |
+| vs.party_watch | 観戦 | Spectated |
+| vs.party_row | {n}位　{name} | #{n}  {name} |
+| vs.party_kd | {k}撃破 / {d}被撃破 | {k} K / {d} D |
 | vs.streak | {n}連続 | {n} streak |
 | vs.overtime | 延長 | OVERTIME |
 | vs.overtime_note | 次に撃破した側の勝ち | Next kill wins |

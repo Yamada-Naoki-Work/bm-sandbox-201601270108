@@ -28,7 +28,7 @@ function setTokyoLookHigh(on) {
   try { localStorage.setItem(TOKYO_LOOK_KEY, tokyoLookHigh ? 'high' : 'low'); } catch (_) {}
   syncTokyoLookButton();
   // 東京を表示中なら作り直す（対人VS 中は次に開いたときから）
-  if (isTokyoLookArea() && !netMatch.active) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
+  if (isTokyoLookArea() && !netInAnyMatch()) { applyBattleAreaEnvironment(currentAreaKey); resetAll(); }
 }
 {
   const btn = document.getElementById('tokyoLookBtn');

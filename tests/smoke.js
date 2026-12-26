@@ -7675,8 +7675,82 @@ const L = r.lock;
     } catch (e) { out.err = String(e.stack || e); }
     check('対人VS（00523）: 1人目のあとに「もう1人招待」が出て、次の招待は席 2。顔ぶれの一覧に全員が出る', !out.err && out.one.more && out.one.rows === 0 && out.one.start && out.slot2 === 2 && out.host.guests === 2 && out.host.slots === '1,2' && out.host.roster === '0:HOSTY,1:ALPHA,2:BRAVO' && out.host.rows === 'BRAVO' && out.a.my === 1 && out.b.my === 2 && out.a.roster === '0:HOSTY,1:ALPHA,2:BRAVO' && out.b.roster === out.a.roster && out.a.rows === 'BRAVO' && out.a.ban === 0, out);
     check('対人VS（00523）: 全員へ・1人だけ・送ってきた人を除いて送れる。1人抜けてもほかはつながったまま', !out.err && out.gotA === 'all@0' && out.gotB === 'all@0,two@0,notone@0' && out.left.panel && out.left.roster === '0,2' && out.left.status.length > 0 && out.bAfter.ok && out.bAfter.roster === '0,2', out);
-    check('対人VS（00523）: 3台以上の対戦はまだ始められない（案内を出す）。ページ例外なし', !out.err && out.gate.disabled && out.gate.note && errs.length === 0, { gate: out.gate, errs });
+    check('対人VS（00523・00524）: 3台でも対戦開始を押せる（案内は出ない）。ページ例外なし', !out.err && !out.gate.disabled && !out.gate.note && errs.length === 0, { gate: out.gate, errs });
     for (const P of [H, A, B]) await P.ctx.close();
+  }
+
+  // --- 167. 3 台の対戦（15m-net-party.js）: 自分の機体は自分の端末が動かし、ほかの全員に届く。当たりは撃った端末が決めて持ち主が減らす。撃破・スコア・結果 ---
+  if (want('167')) {
+    const H = await openPage(browser), A = await openPage(browser, { rndSeed: 11 }), B = await openPage(browser, { rndSeed: 22 }), all = [H, A, B];
+    const pause = (ms) => new Promise((r) => setTimeout(r, ms)), out = {}, errs = [];
+    const wf = (P, fn) => P.page.waitForFunction(fn, null, { timeout: 20000, polling: 100 });
+    const run = async (frames) => { for (let i = 0; i < frames; i += 6) { for (const P of all) await P.page.evaluate(() => window.__step(6)); await pause(12); } };
+    try {
+      for (const [P, name] of [[H, 'HOSTY'], [A, 'ALPHA'], [B, 'BRAVO']]) await P.page.evaluate((n) => { const p = getPilotProfile(); savePilotProfile({ ...p, pilot: n }); autoFire = false; }, name);
+      await H.page.click('#menuNetVsBtn'); await H.page.click('#netHostBtn');
+      const join = async (P) => {
+        await wf(H, () => document.getElementById('netOfferQr').dataset.code && !document.querySelector('[data-net-panel="offer"]').hidden);
+        const offer = await H.page.evaluate(() => document.getElementById('netOfferQr').dataset.code);
+        await P.page.click('#menuNetVsBtn'); await P.page.click('#netJoinBtn');
+        await wf(P, () => !document.querySelector('[data-net-panel="scan"]').hidden);
+        await P.page.evaluate((t) => netDeliverScan(t), offer);
+        await wf(P, () => document.getElementById('netAnswerQr').dataset.code);
+        const answer = await P.page.evaluate(() => document.getElementById('netAnswerQr').dataset.code);
+        await H.page.click('#netScanAnswerBtn'); await H.page.evaluate((t) => netDeliverScan(t), answer);
+        await wf(P, () => !document.querySelector('[data-net-panel="ready"]').hidden);
+      };
+      await join(A); await pause(200); await H.page.click('#netInviteMoreBtn'); await join(B); await pause(400);
+      await H.page.evaluate(() => { vsLength = 120; setCityWeather('DUSK', false); switchBattleArea('TEST_ARENA'); });
+      out.gate = await H.page.evaluate(() => !document.getElementById('netStartBtn').disabled && document.getElementById('netPartyNote').hidden);
+      await H.page.click('#netStartBtn');
+      await wf(A, () => netParty.on); await wf(B, () => netParty.on);
+      await run(240);
+      const view = () => ({ on: netParty.on, slot: netParty.slot, units: [...netParty.units.keys()].join(), names: enemies.filter((e) => e.netSlot !== undefined).map((e) => e.netSlot + ':' + e.name).join(), area: currentAreaKey, weather: cityWeather, net: netMatch.active, me: mech.pos.toArray().map((v) => +v.toFixed(2)), rec: Boolean(replay.cur) });
+      out.v = {}; for (const [k, P] of [['h', H], ['a', A], ['b', B]]) out.v[k] = await P.page.evaluate(view);
+      // A の位置が H と B に届く（止まったあと）
+      await run(240);
+      const aPos = await A.page.evaluate(() => mech.pos.toArray());
+      out.seen = [];
+      for (const P of [H, B]) out.seen.push(await P.page.evaluate((p) => { const e = netParty.units.get(1).e; return +e.pos.distanceTo(new THREE.Vector3(...p)).toFixed(2); }, aPos));
+      // A が撃つと、H と B では見た目だけの弾が出る
+      await A.page.evaluate(() => { const e = netParty.units.get(2).e; fireArmShot('RIGHT', WEAPONS.AR, e, mech); });
+      await pause(300);
+      out.shotSeen = []; for (const P of [H, B]) out.shotSeen.push(await P.page.evaluate(() => projectiles.length > 0 && projectiles.every((p) => p.visualOnly)));
+      // 当たり: A の端末で B の機体に当てる → B の HP が減る（A の端末では減らさない）
+      const hp0 = await B.page.evaluate(() => [mech.hp, mech.shield]);
+      out.aLocal = await A.page.evaluate(() => { const e = netParty.units.get(2).e, before = e.hp; netHitScope = true; damageEnemy(e, 300, null, 0, 0, new THREE.Vector3(0, 0, 1), 'bullet'); netHitScope = false; return e.hp === before; });
+      // 車・残骸の爆発（自分の攻撃でない当たり）は送らない
+      await A.page.evaluate(() => { const e = netParty.units.get(2).e; damageEnemy(e, 999, null, 0, 0, null, 'blast'); });
+      await pause(300); await run(12);
+      const hp1 = await B.page.evaluate(() => [mech.hp, mech.shield]);
+      out.hit = { hp0, hp1 };
+      // 撃破: A が B を倒す → ホストのスコア（A 100 点・B 被撃破 1）が全員に届く
+      await A.page.evaluate(() => { const e = netParty.units.get(2).e; for (let i = 0; i < 10; i++) { netHitScope = true; damageEnemy(e, 400, null, 0, 0, new THREE.Vector3(0, 0, 1), 'bullet'); netHitScope = false; } });
+      await pause(400); await run(30);
+      const score = () => [...netParty.seats].map(([s, q]) => `${s}:${q.score}/${q.kills}/${q.deaths}`).join();
+      out.score = {}; for (const [k, P] of [['h', H], ['a', A], ['b', B]]) out.score[k] = await P.page.evaluate(score);
+      out.bDead = await B.page.evaluate(() => mech.isDestroyed);
+      out.hSeesBDead = await H.page.evaluate(() => !netParty.units.get(2).e.alive);
+      out.banner = await A.page.evaluate(() => [document.getElementById('vsScoreMe').textContent, document.querySelector('#vsBanner .vs-side.me .vs-label').textContent].join());
+      // 時間切れ: いちばん点の高い A が 1 位。結果に全員の順位
+      await H.page.evaluate(() => { netParty.left = 0.05; });
+      await pause(100); await run(200);
+      out.res = {}; for (const [k, P] of [['h', H], ['a', A], ['b', B]]) out.res[k] = await P.page.evaluate(() => ({ open: vsMatch.resultOpen, head: document.getElementById('vsResultHead').textContent, rows: document.querySelectorAll('#vsResultRows tr').length, rematch: !document.getElementById('vsRematchBtn').hidden }));
+      // B が抜けると、ほかの端末から B の機体が消え、H と A は続けられる
+      await H.page.click('#vsRematchBtn'); await pause(300); await run(60);
+      await B.page.evaluate(() => openMainMenu());
+      await pause(800); await run(30);
+      out.left = {}; for (const [k, P] of [['h', H], ['a', A]]) out.left[k] = await P.page.evaluate(() => ({ on: netParty.on, units: [...netParty.units.keys()].join(), ghost: enemies.some((e) => e.netSlot === 2) }));
+      for (const P of all) errs.push(...P.errors);
+    } catch (e) { out.err = String(e.stack || e); }
+    const v = out.v || {};
+    check('3台の対戦（00524）: 2人以上が参加していると対戦開始を押せ、全員が乱戦を始める（ほかの2人がライバル機・天候とエリアはホストに揃う・記録はしない）', !out.err && out.gate && v.h.on && v.a.on && v.b.on && !v.h.net && v.h.units === '1,2' && v.a.units === '0,2' && v.b.units === '0,1' && v.a.names === '0:HOSTY,2:BRAVO' && v.b.area === 'TEST_ARENA' && v.b.weather === 'DUSK' && !v.a.rec, out);
+    check('3台の対戦（00524）: 自分の機体の位置がほかの全員に届く（参加者どうしはホストの中継）。ほかの人の弾は見た目だけ', !out.err && out.seen.every((d) => d < 1.0) && out.shotSeen.every(Boolean), { seen: out.seen, shot: out.shotSeen });
+    check('3台の対戦（00524）: 当たりは撃った端末が決めて、受けた端末が減らす（撃った端末では減らさない。車や残骸の爆発は送らない）', !out.err && out.aLocal && out.hit.hp0[0] + out.hit.hp0[1] - (out.hit.hp1[0] + out.hit.hp1[1]) > 250 && out.hit.hp0[0] + out.hit.hp0[1] - (out.hit.hp1[0] + out.hit.hp1[1]) < 700, out.hit);
+    check('3台の対戦（00524）: 撃破はホストが数え、全員に同じスコアが届く。上の帯は自分の順位', !out.err && out.bDead && out.hSeesBDead && out.score.h.includes('1:100/1/0') && out.score.h.includes('2:0/0/1') && out.score.a === out.score.h && out.score.b === out.score.h && out.banner.startsWith('100,') && out.banner.includes('1'), { score: out.score, banner: out.banner });
+    check('3台の対戦（00524）: 時間切れで結果画面。全員の順位が並び、再戦はホストだけ', !out.err && out.res.a.open && out.res.h.open && out.res.b.open && out.res.a.rows === 3 && !out.res.a.rematch && out.res.h.rematch && out.res.b.head !== out.res.a.head, out.res);
+    check('3台の対戦（00524）: 1人抜けても、残りは続けられる（抜けた人の機体は消える）。ページ例外なし', !out.err && out.left.h.on && out.left.a.on && out.left.h.units === '1' && out.left.a.units === '0' && !out.left.h.ghost && !out.left.a.ghost && errs.length === 0, { left: out.left, errs });
+    for (const P of all) await P.ctx.close();
   }
 
   // --- 162. 左上の REPLAY・LIVE（01b の syncCastTag） ---
