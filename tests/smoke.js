@@ -2670,7 +2670,7 @@ async function openPage(browser, opts = {}) {
       window.__step(1);
       const rv = document.getElementById('respawnView'), ki = document.getElementById('killerInfo');
       // 爆発（2秒）＋1秒までは出さない（ふだんのカメラで自機の爆発を見せる）
-      out.pre = { shown: !rv.classList.contains('hidden'), killcam: document.body.classList.contains('killcam'), cam: !!getRespawnCamView() };
+      out.pre = { shown: !rv.classList.contains('hidden'), killcam: document.body.classList.contains('killcam'), cam: isKillerCam() };
       window.__step(170);   // 2.85 秒: まだ出さない
       out.pre.at285 = !rv.classList.contains('hidden');
       window.__step(15);    // 3.1 秒: 出る
@@ -5993,6 +5993,42 @@ const L = r.lock;
     check('近接ガード: 正面からの斬撃・杭は、シールドが割れる代わりにアーマー無傷で、相手を弾き飛ばす（打ち込み中・長押し直後・相手側でも）', !r.err && [r.bl, r.pb, r.early, r.mine].every(ok), r);
     check('正面シールドの破裂: 弾で割れても、正面の近くの相手だけがダメージ無しで吹き飛ぶ。破片が散り、青いパルスは出ない。全周のシールドなら今までどおり', !r.err && r.burst.shield === 0 && r.burst.blown && r.burst.dmg === '0,0' && r.burst.far > 10 && r.burst.shards && !r.burst.pulse && !r.burst.plate && r.burst.gone && [r.away, r.beside].every((q) => !q.blown && q.dmg === '0,0' && q.shards) && r.normal.pulse && !r.normal.shards && r.normal.dmg === '100,0', r);
     check('近接ガード: 盾なし・背後・シールド切れでは防げない。対人VS の相手にも盾が届く。ページ例外なし', !r.err && r.plain.dmg > 0 && !r.plain.blown && r.back.dmg > 0 && !r.back.blown && !r.empty && r.one && r.net.join() === 'true,NONE,true' && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
+  // --- 147. 撃破されてからのカメラ: 自機 → 撃破者にフォーカスし、スワイプでまわりを回せる（15c-respawn-view.js） ---
+  if (want('147')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      const out = {}; renderer.render = () => {};
+      startMode('DUEL', { seed: 43 }); __step(3); autoFire = false; enemyAttackEnabled = false;
+      const e = enemies.find((u) => u.mech); e.netControlled = true; e.hp = e.maxHp = 1e6;
+      const ev = (t, x, y) => threeCanvas.dispatchEvent(new PointerEvent(t, { pointerId: 1, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0, buttons: t === 'pointerup' ? 0 : 1 }));
+      const swipe = (dx, dy, n = 10, up = true) => { ev('pointerdown', 200, 420); for (let i = 1; i <= n; i++) { ev('pointermove', 200 + dx * i / n, 420 + dy * i / n); __step(1); } if (up) ev('pointerup', 200 + dx, 420 + dy); __step(12); };
+      // 描くときのカメラ: 位置・向き・目標が画面のどこに映るか
+      const look = (pos, up) => { applyRespawnCameraBeforeRender(); camera.updateMatrixWorld(); const v = pos.clone(); v.y += up; const d = camera.position.distanceTo(v), f = camera.getWorldDirection(new THREE.Vector3()), c = camera.position.clone(); v.project(camera); restoreRespawnCameraAfterRender(); return { x: +v.x.toFixed(2), y: +v.y.toFixed(2), front: v.z < 1, d: +d.toFixed(1), az: Math.atan2(-f.x, -f.z), el: Math.asin(f.y), p: c, f }; };
+      const cmds = []; const q0 = queueMechCommand; queueMechCommand = (m, c) => { if (m === mech) cmds.push(c.type); return q0(m, c); };
+      const die = (killer, f = 30) => { mech.pos.set(0, 0, 60); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.dropLocked = mech.catapultSkid = false; mech.isGrounded = true; e.mech.pos.set(12, 0, 30); e.mech.vel.set(0, 0, 0); __step(30); const c0 = camera.position.clone(), f0 = camera.getWorldDirection(new THREE.Vector3()); mech.shield = 0; damagePlayer(1e5, e.mech.pos.clone(), f, new THREE.Vector3(1, 0, 0), killer ? { mech: e.mech, weapon: 'AR' } : null, 'bullet'); __step(1); const L = look(mech.pos, 1.5); return { jump: +L.p.distanceTo(c0).toFixed(2), turn: +L.f.angleTo(f0).toFixed(3) }; };
+      out.start = die(true); __step(40); out.own = look(mech.pos, 1.5);
+      const yaw0 = mech.yaw; cmds.length = 0; let a = look(mech.pos, 1.5); swipe(120, 0); let b = look(mech.pos, 1.5); out.turn = +wrapAngle(b.az - a.az).toFixed(2); out.ownAfter = b; swipe(0, 160); out.tilt = +(look(mech.pos, 1.5).el - b.el).toFixed(2); out.low = look(mech.pos, 1.5).p.y;
+      out.cmds = cmds.slice(); out.yawKept = Math.abs(mech.yaw - yaw0) < 1e-6; swipe(0, 2000); out.under = look(mech.pos, 1.5).p.y; swipe(0, -4000); out.over = look(mech.pos, 1.5).el;
+      // キルカメラ: 始めは決まった見せ方。回すとそこから回り、撃破者を追い続ける
+      for (let i = 0; i < 300 && !isKillerCam(); i++) __step(1);
+      const up = respawnView.lookUp, k = getKillerCamView(), kp = k.pos.clone(); let L = look(e.mech.pos, up); out.kill = { same: +L.p.distanceTo(kp).toFixed(3), band: +(L.y - respawnView.band.ndcY).toFixed(2), x: L.x };
+      __step(20); a = look(e.mech.pos, up); ev('pointerdown', 200, 420); ev('pointermove', 201, 420); __step(1); b = look(e.mech.pos, up); out.kjump = +a.p.distanceTo(b.p).toFixed(2); ev('pointerup', 201, 420);
+      swipe(-150, 0); L = look(e.mech.pos, up); out.kturn = +wrapAngle(L.az - a.az).toFixed(2); out.kx = L.x; const az = L.az; e.mech.yaw += 1.5; e.mech.pos.x += 3; __step(40); L = look(e.mech.pos, up); out.keep = +Math.abs(wrapAngle(L.az - az)).toFixed(3); out.kx2 = L.x;
+      // 指を離さずに再出撃: タップ・長押しは出ず、続きは視点のスワイプ
+      cmds.length = 0; ev('pointerdown', 200, 420); for (let i = 0; i < 400 && mech.isDestroyed; i++) __step(1); __step(60); out.hold = cmds.filter((c) => c !== 'AIM'); out.mode = input.mode; out.cam = getRespawnCamView(); ev('pointerup', 200, 420); __step(5); out.up = cmds.filter((c) => c !== 'AIM');
+      // メサイア以外に撃破された: 再出撃まで自機
+      for (let i = 0; i < 200; i++) __step(1);
+      die(false, 0); __step(210); out.plain = [isRespawnScreenShown(), isKillerCam(), look(mech.pos, 1.5).x, look(mech.pos, 1.5).y]; a = look(mech.pos, 1.5); swipe(120, 0); out.plainTurn = +wrapAngle(look(mech.pos, 1.5).az - a.az).toFixed(2);
+      queueMechCommand = q0; return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    const mid = (q) => q.front && Math.abs(q.x) < 0.2 && Math.abs(q.y) < 0.12;
+    check('撃破のカメラ: 撃破された瞬間に画面が飛ばず、吹き飛ぶ自機を真ん中にとらえる', !r.err && r.start.jump < 0.6 && r.start.turn < 0.1 && mid(r.own), r);
+    check('撃破のカメラ: スワイプで自機のまわりを回る（機体の操作にはならない）。地面の下へ行かず、真上を越えない', !r.err && r.turn < -0.2 && mid(r.ownAfter) && Math.abs(r.tilt) > 0.15 && r.cmds.length === 0 && r.yawKept && r.under >= 0.45 && r.over > -1.4 && r.over < -1.2, r);
+    check('キルカメラ: 始めの見え方は今までどおり。スワイプで飛ばずに回り始め、撃破者を追い続ける', !r.err && r.kill.same < 0.01 && Math.abs(r.kill.band) < 0.1 && r.kjump < 0.4 && r.kturn > 0.25 && Math.abs(r.kx) < 0.15 && r.keep < 0.05 && Math.abs(r.kx2) < 0.2, r);
+    check('撃破のカメラ: 指を離さず再出撃しても誤操作しない。メサイア以外に撃破されたら再出撃まで自機。ページ例外なし', !r.err && r.hold.length === 0 && r.up.length === 0 && r.mode === 'SWIPE' && r.cam === null && r.plain[0] && !r.plain[1] && Math.abs(r.plain[2]) < 0.12 && Math.abs(r.plain[3]) < 0.12 && Math.abs(r.plainTurn) > 0.2 && errors.length === 0, { r, errors });
     await ctx.close();
   }
 

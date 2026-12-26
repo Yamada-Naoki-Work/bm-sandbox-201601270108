@@ -1,3 +1,6 @@
+Ver.1.02.00473.20261226_13-13-57
+- From the moment HP hits 0 the camera focuses on your own Messiah, and during the kill camera on the one that beat you. In both, swipe to orbit freely. The kill camera still opens on its usual shot. Smoke 147 added.
+
 Ver.1.02.00472.20261226_13-01-55
 - Photoreal direction, steps 2-4:
   - Shapes (Tokyo): cars and vans are lofted from cross-sections (sloped windscreen, cabin narrowing toward the roof, rounded nose and tail, pillars, door mirrors, 10-sided wheels) instead of extruded boxes. Shrubs are a dark core with about 26 leaf cards each instead of spheres.

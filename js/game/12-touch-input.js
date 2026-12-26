@@ -20,7 +20,7 @@ const fingerTune = {
 
 // スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
 // 感度はこの端末のカメラの画角で決まるので、変換は入力側で行う
-function enqueueSwipeDelta(dx, dy) {
+function getSwipeAngles(dx, dy) {
   const isLockedOrbit = Boolean(lockSystem.lockedTarget && orbitLockCamEnabled && !lockSystem.freeLook);
   const fovScale = isLockedOrbit
     ? 1.0
@@ -32,7 +32,10 @@ function enqueueSwipeDelta(dx, dy) {
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;
   // 操作設定の「上下入力の反転」はここだけで効かせる（指の動きの表示は画面上の実際の動きのまま）
-  const cmd = { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign(), reset: false };
+  return { dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign() };
+}
+function enqueueSwipeDelta(dx, dy) {
+  const a = getSwipeAngles(dx, dy), cmd = { type: 'AIM', dYaw: a.dYaw, dPitch: a.dPitch, reset: false };
   queueMechCommand(mech, cmd);
   return cmd;
 }
@@ -369,6 +372,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
     }
   }
   input.active = true;
+  input.orbit = isDownCamActive();
   input.pointerId = e.pointerId;
   input.mode = 'PENDING';
   input.startX = e.clientX;
@@ -416,6 +420,10 @@ threeCanvas.addEventListener('pointermove', (e) => {
   }
   updateActiveTouchViz(e.clientX, e.clientY, now);
 
+  // 撃破されてから再出撃まで: 指の動きはそのまま、自機・撃破者のまわりを回るカメラになる（15c-respawn-view.js）。機体の操作には使わない
+  if (isDownCamActive()) { input.orbit = true; moveDownCam(dx, dy); return; }
+  if (input.orbit) resumeInputAfterDown(now);
+
   const judged = gestureMove(input.g, e.clientX, e.clientY, now);
 
   if (input.mode === 'SWIPE') {
@@ -436,6 +444,16 @@ threeCanvas.addEventListener('pointermove', (e) => {
   if (judged === 'SWIPE') commitSwipeMode(now);
 });
 
+// 撃破中の指を離さずに再出撃した: 続きの動きは、ふだんのスワイプ（視点）として扱う。撃破中の動きは、タップ・フリック・長押しに数えない
+function resumeInputAfterDown(now) {
+  input.orbit = false;
+  input.g = createGesture(activeFingerParams, input.lastX, input.lastY, now, SWIPE_COMMIT_MS);
+  input.startX = input.lastX; input.startY = input.lastY; input.startTime = now;
+  input.totalTravel = input.deferredDx = input.deferredDy = input.aimYaw = input.aimPitch = 0;
+  input.mode = 'PENDING';
+  commitSwipeMode(now);
+}
+
 function handlePointerEnd(e) {
   if (fingerTune.active) { fingerTuneUp(e, performance.now()); return; }
   if (!input.active || e.pointerId !== input.pointerId) return;
@@ -443,7 +461,7 @@ function handlePointerEnd(e) {
   let wasSwipe = input.mode === 'SWIPE';
 
   // 離したときに決める: 途中でスワイプとして視点が動いていても、動き全体がフリックならフリック（回った視点は戻す）
-  if (gameModeState.screen === 'PLAYING' && (input.mode === 'PENDING' || wasSwipe) && !input.longTapFired) {
+  if (gameModeState.screen === 'PLAYING' && (input.mode === 'PENDING' || wasSwipe) && !input.longTapFired && !input.orbit) {
     const type = gestureUp(g, now);
     if (type === 'TAP') {
       triggerTapAction(e.clientX, e.clientY);

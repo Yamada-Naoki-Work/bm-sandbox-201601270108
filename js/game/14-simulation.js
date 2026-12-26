@@ -684,6 +684,8 @@ function updatePlayerRespawn(dt, m = mech) {
 // 長押し・スワイプ確定などの入力判定
 function updateLongTapInput(now) {
   if (fingerTune.active) { updateFingerTune(now); return; }   // 指の癖の調整中（16e-finger-tune.js）
+  if (input.active && isDownCamActive()) { input.orbit = true; input.longTapPreview = null; return; }      // 撃破中の指は、カメラを回すだけ（15c-respawn-view.js）
+  if (input.active && input.orbit) resumeInputAfterDown(now);
   if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;

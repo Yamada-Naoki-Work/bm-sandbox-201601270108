@@ -3745,7 +3745,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00472.20261226_13-01-55</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00473.20261226_13-13-57</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -41647,7 +41647,7 @@ const fingerTune = {
 
 // スワイプの移動量（画面px）を照準の回転（ラジアン）に変換して AIM コマンドを積む。
 // 感度はこの端末のカメラの画角で決まるので、変換は入力側で行う
-function enqueueSwipeDelta(dx, dy) {
+function getSwipeAngles(dx, dy) {
   const isLockedOrbit = Boolean(lockSystem.lockedTarget && orbitLockCamEnabled && !lockSystem.freeLook);
   const fovScale = isLockedOrbit
     ? 1.0
@@ -41659,7 +41659,10 @@ function enqueueSwipeDelta(dx, dy) {
       );
   const sens = BASE_SWIPE_SENS * tuning.cameraTurnSpeed * fovScale;
   // 操作設定の「上下入力の反転」はここだけで効かせる（指の動きの表示は画面上の実際の動きのまま）
-  const cmd = { type: 'AIM', dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign(), reset: false };
+  return { dYaw: -(dx * sens), dPitch: dy * sens * 0.85 * getAimPitchSign() };
+}
+function enqueueSwipeDelta(dx, dy) {
+  const a = getSwipeAngles(dx, dy), cmd = { type: 'AIM', dYaw: a.dYaw, dPitch: a.dPitch, reset: false };
   queueMechCommand(mech, cmd);
   return cmd;
 }
@@ -41996,6 +41999,7 @@ threeCanvas.addEventListener('pointerdown', (e) => {
     }
   }
   input.active = true;
+  input.orbit = isDownCamActive();
   input.pointerId = e.pointerId;
   input.mode = 'PENDING';
   input.startX = e.clientX;
@@ -42043,6 +42047,10 @@ threeCanvas.addEventListener('pointermove', (e) => {
   }
   updateActiveTouchViz(e.clientX, e.clientY, now);
 
+  // 撃破されてから再出撃まで: 指の動きはそのまま、自機・撃破者のまわりを回るカメラになる（15c-respawn-view.js）。機体の操作には使わない
+  if (isDownCamActive()) { input.orbit = true; moveDownCam(dx, dy); return; }
+  if (input.orbit) resumeInputAfterDown(now);
+
   const judged = gestureMove(input.g, e.clientX, e.clientY, now);
 
   if (input.mode === 'SWIPE') {
@@ -42063,6 +42071,16 @@ threeCanvas.addEventListener('pointermove', (e) => {
   if (judged === 'SWIPE') commitSwipeMode(now);
 });
 
+// 撃破中の指を離さずに再出撃した: 続きの動きは、ふだんのスワイプ（視点）として扱う。撃破中の動きは、タップ・フリック・長押しに数えない
+function resumeInputAfterDown(now) {
+  input.orbit = false;
+  input.g = createGesture(activeFingerParams, input.lastX, input.lastY, now, SWIPE_COMMIT_MS);
+  input.startX = input.lastX; input.startY = input.lastY; input.startTime = now;
+  input.totalTravel = input.deferredDx = input.deferredDy = input.aimYaw = input.aimPitch = 0;
+  input.mode = 'PENDING';
+  commitSwipeMode(now);
+}
+
 function handlePointerEnd(e) {
   if (fingerTune.active) { fingerTuneUp(e, performance.now()); return; }
   if (!input.active || e.pointerId !== input.pointerId) return;
@@ -42070,7 +42088,7 @@ function handlePointerEnd(e) {
   let wasSwipe = input.mode === 'SWIPE';
 
   // 離したときに決める: 途中でスワイプとして視点が動いていても、動き全体がフリックならフリック（回った視点は戻す）
-  if (gameModeState.screen === 'PLAYING' && (input.mode === 'PENDING' || wasSwipe) && !input.longTapFired) {
+  if (gameModeState.screen === 'PLAYING' && (input.mode === 'PENDING' || wasSwipe) && !input.longTapFired && !input.orbit) {
     const type = gestureUp(g, now);
     if (type === 'TAP') {
       triggerTapAction(e.clientX, e.clientY);
@@ -44046,6 +44064,8 @@ function updatePlayerRespawn(dt, m = mech) {
 // 長押し・スワイプ確定などの入力判定
 function updateLongTapInput(now) {
   if (fingerTune.active) { updateFingerTune(now); return; }   // 指の癖の調整中（16e-finger-tune.js）
+  if (input.active && isDownCamActive()) { input.orbit = true; input.longTapPreview = null; return; }      // 撃破中の指は、カメラを回すだけ（15c-respawn-view.js）
+  if (input.active && input.orbit) resumeInputAfterDown(now);
   if (gameModeState.screen === 'PLAYING' && input.active && input.mode === 'PENDING' && !input.longTapFired) {
     const drift = Math.hypot(input.lastX - input.startX, input.lastY - input.startY);
     const elapsedMs = now - input.startTime;
@@ -47144,7 +47164,7 @@ function netSendHostSnapshot(nowMs) {
 // 15c-respawn-view.js
 // 撃破されてから再出撃するまでの待機（getPlayerRespawnWait() 秒、11-combat.js）の見せ方
 //  - 撃破 → 残骸が爆発（WRECK_EXPLODE_DELAY 秒）→ さらに RESPAWN_VIEW_AFTER_EXPLOSION 秒たってから、この画面を出す。
-//    それまではふだんのカメラで自機の爆発を見せる。画面を出してから RESPAWN_VIEW_COUNTDOWN 秒で再出撃
+//    それまでは自機（残骸 → 爆発した場所）を真ん中にとらえるカメラ。画面を出してから RESPAWN_VIEW_COUNTDOWN 秒で再出撃
 //  - 画面中央（ロックオンの「-LOCK ON-」が出るあたり）に赤い「-ENGAGE READY-」と、その下に再出撃までのカウントダウン（03.00s）
 //  - 撃破したのがメサイア（ライバル機・対人VS の相手）なら、待機のあいだその機体を正面からとらえるカメラにし、
 //    「KILLED BY」とエンブレム・パイロット名・メサイア名・とどめの武器を画面下に出す（ライバル意識を盛り立てる演出）
@@ -47152,6 +47172,9 @@ function netSendHostSnapshot(nowMs) {
 //    （通常のカメラの計算は止めない。被弾のカメラシェイクと同じやり方）
 //    機体は「-ENGAGE READY-」と下の撃破者の表示のあいだの真ん中に入れ、はみ出さないように距離を取る。
 //    機体とカメラのあいだの障害物は半透明にする（09-player-camera.js の updateCameraOcclusion が getRespawnCamView を使う）
+//  - 撃破された瞬間から再出撃まで、スワイプでカメラを自由に回せる（downCam）。撃破者を映すまでは自機、映しているあいだは撃破者のまわりを回る。
+//    回さなければ、自機のときは撃破された瞬間のカメラの位置から、撃破者のときは上の決まった見せ方のまま。回したら、その向きを保って追う。
+//    撃破者に切り替わったときに、決まった見せ方へ戻る。撃破者がメサイアでなければ、再出撃まで自機を映す
 //  - 対人VS の参加側は、再出撃の時刻をホストが決める。カウントダウンは手元の時計で 3 秒から数える
 // 主な定義: respawnView, startRespawnView, isRespawnScreenShown, getRespawnCamView, updateRespawnView, applyRespawnCameraBeforeRender, restoreRespawnCameraAfterRender
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -47178,6 +47201,13 @@ const RESPAWN_CAM_LAND_START = 1.7;     // 始めの距離は寄りきった距�
 const RESPAWN_CAM_FOLLOW = 0.075;       // 動き回る撃破者を追う遅れ（秒）。大きいほど、機体が画面の中で大きく動く
 const RESPAWN_CAM_TURN = 0.35;          // 向きを追う遅れ（秒）
 
+const DOWN_CAM_DIST = 12;               // 自機を映すときの距離（m）。撃破された瞬間の距離から、ここまで少し引く
+const DOWN_CAM_TURN_IN = 0.45;          // 自機を真ん中にとらえるまでの時間（秒）
+const DOWN_CAM_FOLLOW = 0.035;          // 吹き飛ぶ自機を追う遅れ（秒）
+const DOWN_CAM_LOOK_UP = 1.5;           // 見る点の高さ（足元から m）
+const DOWN_CAM_PITCH = [-1.35, 0.12];   // 上下に回せる範囲（視線の角度 rad。下向きが負 = 上から見下ろす）
+const DOWN_CAM_FLOOR = 0.5;             // 地面からこれより下へは行かない（m）
+
 const respawnView = {
   active: false,
   remaining: 0,
@@ -47189,6 +47219,46 @@ const respawnView = {
   height: RESPAWN_CAM_HEIGHT_FALLBACK,       // 機体のモデルの高さ（m）
   band: null           // 機体を入れる画面の範囲 { ndcY: 真ん中, frac: 画面の高さに対する空きの割合 }。画面に出たときに測る
 };
+// 撃破中のカメラ。yaw・pitch: 視線の向き（見る点から後ろへ dist 離れた所にカメラを置く）、goalYaw・goalPitch: スワイプの行き先（なめらかに追う）
+const downCam = { on: false, moved: false, yaw: 0, pitch: 0, goalYaw: 0, goalPitch: 0, dist: 0, t: 0, focus: new THREE.Vector3(), quat: new THREE.Quaternion(), pos: new THREE.Vector3(), fov: 60 };
+function isDownCamActive() { return respawnView.active && mech.isDestroyed && gameModeState.screen === 'PLAYING'; }
+// カメラの位置 pos から、見る点 target のまわりの向きを決める
+function aimDownCam(pos, target) {
+  const D = downCam, x = target.x - pos.x, y = target.y - pos.y, z = target.z - pos.z;
+  D.dist = Math.max(2, Math.hypot(x, y, z));
+  D.yaw = D.goalYaw = Math.atan2(-x, -z);
+  D.pitch = D.goalPitch = THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp(y / D.dist, -1, 1)), DOWN_CAM_PITCH[0], DOWN_CAM_PITCH[1]);
+}
+// 撃破された瞬間: 今のカメラの位置から始める（画面を飛ばさない）
+function startDownCam() {
+  const D = downCam;
+  D.on = true; D.moved = false; D.t = 0; D.fov = camera.fov;
+  D.focus.set(mech.pos.x, mech.pos.y + DOWN_CAM_LOOK_UP, mech.pos.z);
+  D.pos.copy(camera.position); D.quat.copy(camera.quaternion);
+  aimDownCam(D.pos, D.focus);
+}
+// スワイプ（感度・上下の反転は、ふだんの視点と同じ）
+function moveDownCam(dx, dy) {
+  const D = downCam, a = getSwipeAngles(dx, dy);
+  if (!D.moved && isKillerCam()) { const v = getKillerCamView(); aimDownCam(v.pos, v.target); }      // 撃破者: 今の見え方から回し始める
+  D.moved = true;
+  D.goalYaw += a.dYaw;
+  D.goalPitch = THREE.MathUtils.clamp(D.goalPitch + a.dPitch, DOWN_CAM_PITCH[0], DOWN_CAM_PITCH[1]);
+}
+function updateDownCam(dt) {
+  const D = downCam, k = 1 - Math.exp(-SWIPE_SMOOTH_RATE * dt);
+  D.t += dt;
+  D.yaw += (D.goalYaw - D.yaw) * k; D.pitch += (D.goalPitch - D.pitch) * k;
+  _rvPos.set(mech.pos.x, mech.pos.y + DOWN_CAM_LOOK_UP, mech.pos.z);
+  D.focus.lerp(_rvPos, 1 - Math.exp(-dt / DOWN_CAM_FOLLOW));
+  if (!isKillerCam()) D.dist += (DOWN_CAM_DIST - D.dist) * (1 - Math.exp(-dt / 0.6));
+}
+// 見る点 target のまわりを回った位置
+function placeDownCam(out, target, dist) {
+  const D = downCam, c = Math.cos(D.pitch);
+  out.set(target.x + Math.sin(D.yaw) * c * dist, target.y - Math.sin(D.pitch) * dist, target.z + Math.cos(D.yaw) * c * dist);
+  out.y = Math.max(out.y, getVisibleGroundHeightAt(out.x, out.z) + DOWN_CAM_FLOOR);
+}
 const _rvBox = new THREE.Box3();
 const _rvFollow = { on: false, pos: new THREE.Vector3(), yaw: 0 };      // カメラが追う位置と向き（機体より少し遅れる）
 function updateKillerFollow(dt) {
@@ -47215,7 +47285,10 @@ function isRespawnScreenShown() {
   return respawnView.active && respawnView.elapsed >= getRespawnScreenDelay();
 }
 
+function isKillerCam() { return Boolean(isRespawnScreenShown() && respawnView.killer && respawnView.killer.mech); }
+
 function startRespawnView(killerEntity, weaponCode) {
+  startDownCam();
   respawnView.active = true;
   respawnView.elapsed = 0;
   respawnView.remaining = getPlayerRespawnWait();
@@ -47283,6 +47356,7 @@ function measureRespawnBand() {
 
 function stopRespawnView() {
   respawnView.active = false;
+  downCam.on = false;
   respawnView.killer = null;
   syncRespawnViewDom();
 }
@@ -47307,14 +47381,29 @@ function updateRespawnView(frameDt) {
   respawnView.elapsed += frameDt;
   respawnView.remaining = Math.max(0, Math.min(RESPAWN_VIEW_COUNTDOWN, getPlayerRespawnWait() - respawnView.elapsed));
   updateKillerFollow(frameDt);
+  updateDownCam(frameDt);
+  if (!wasShown && isKillerCam()) downCam.moved = false;      // 撃破者へ切り替わったら、決まった見せ方から
   syncRespawnViewDom();
   if (!wasShown && isRespawnScreenShown()) { fitRespawnCountdown(); measureRespawnBand(); }
 }
 
+// いま描くカメラ（撃破されていなければ null）。from: 画面を飛ばさないために混ぜる、撃破された瞬間の向き
+function getRespawnCamView() {
+  if (!respawnView.active || !downCam.on) return null;
+  const D = downCam;
+  if (isKillerCam()) {
+    const v = getKillerCamView();
+    if (D.moved) { D.dist = v.pos.distanceTo(v.target); placeDownCam(v.pos, v.target, D.dist); }
+    return v;
+  }
+  placeDownCam(_rvPos, D.focus, D.dist);
+  _rvTarget.copy(D.focus);
+  return { pos: _rvPos, target: _rvTarget, pitch: 0, yaw: 0, halfHeight: 1.2, fov: D.fov + (RESPAWN_CAM_FOV - D.fov) * fSmooth(D.t / 1.2), from: 1 - fSmooth(D.t / DOWN_CAM_TURN_IN) };
+}
 // 撃破者カメラの位置・見る点・上へ向ける角度（画面の上下の位置合わせ）。映していないときは null
 const _rvTarget = new THREE.Vector3();
 const _rvPos = new THREE.Vector3();
-function getRespawnCamView() {
+function getKillerCamView() {
   const k = isRespawnScreenShown() ? respawnView.killer : null;
   if (!k || !k.mech) return null;
   if (!respawnView.band) measureRespawnBand();
@@ -47353,7 +47442,8 @@ function applyRespawnCameraBeforeRender() {
   camera.lookAt(v.target);
   camera.rotateY(v.yaw);
   camera.rotateX(v.pitch);
-  camera.fov = RESPAWN_CAM_FOV;
+  if (v.from > 0) camera.quaternion.slerp(downCam.quat, v.from);
+  camera.fov = v.fov || RESPAWN_CAM_FOV;
   camera.updateProjectionMatrix();
 }
 function restoreRespawnCameraAfterRender() {
