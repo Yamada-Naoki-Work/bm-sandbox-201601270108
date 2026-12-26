@@ -116,7 +116,11 @@ const MECH_PARAMS = {
   RIVAL_REACT_MIN: 0.13,
   RIVAL_REACT_MAX: 0.27,
   RIVAL_SWAP_MIN: 3,
-  RIVAL_SWAP_MAX: 6
+  RIVAL_SWAP_MAX: 6,
+  RIVAL_CORNER_CHANCE: 0.55,
+  RIVAL_CORNER_STAY_MIN: 4,
+  RIVAL_CORNER_STAY_MAX: 7.5,
+  RIVAL_CORNER_REST: 5
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -261,11 +265,15 @@ const MECH_PARAM_GROUPS = [
     { key: 'CAR_BLAST_DAMAGE', label: 'ダメージ（範囲内は一律。シールドがあればシールドで受ける）' },
     { key: 'CAR_BLAST_IMPACT', label: '押される速さ（m/秒。浮かない。踏ん張っている機体は動かない）' }
   ] },
-  { title: 'ライバル機のAI（近接攻撃を避ける・武器の持ち替え）', items: [
+  { title: 'ライバル機のAI（近接攻撃を避ける・武器の持ち替え・角撃ち）', items: [
     { key: 'RIVAL_DODGE_CHANCE', label: '近接攻撃に気づいて避ける割合（0〜1。ブーストが足りないときは避けられない）' },
     { key: 'RIVAL_REACT_MIN', label: '気づいてから動くまでの最短（秒）' },
     { key: 'RIVAL_REACT_MAX', label: '気づいてから動くまでの最長（秒。刃が届くまでより遅いと避けきれない）' },
     { key: 'RIVAL_SWAP_MIN', label: '武器を持ち替えてから、次に持ち替えるまでの最短（秒。その武器の照準合わせ時間を足す。射程が合わなくなったときは、これより早く替える）' },
-    { key: 'RIVAL_SWAP_MAX', label: '同じく最長（秒）' }
+    { key: 'RIVAL_SWAP_MAX', label: '同じく最長（秒）' },
+    { key: 'RIVAL_CORNER_CHANCE', label: '角撃ちカバーへ向かう割合（0〜1。考えるたびに。弱っているときは1.6倍）' },
+    { key: 'RIVAL_CORNER_STAY_MIN', label: '角に隠れて撃つ最短（秒）' },
+    { key: 'RIVAL_CORNER_STAY_MAX', label: '同じく最長（秒）' },
+    { key: 'RIVAL_CORNER_REST', label: '角から出たあと、次に隠れるまでのめやす（秒）' }
   ] }
 ];

@@ -3884,7 +3884,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00516.20261226_17-58-35</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00517.20261226_18-03-25</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4389,6 +4389,7 @@ const BM_TEXTS = {
     'hs.times': '{n}回',
     'hs.title': '🏆 120秒モード ハイスコア記録',
     'hud.boot_engage': '-ENGAGE-',
+    'hud.corner_dash_act': '飛び出す',
     'hud.corner_shot': 'SHOOT FROM CORNER',
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
@@ -4405,6 +4406,7 @@ const BM_TEXTS = {
     'hud.overheat': 'OVERHEAT',
     'hud.toggle_title': '上部HUDの展開／最小化',
     'hud.vault_act': '乗り越える',
+    'hud.vault_dash': 'TAP',
     'hud.vault_down': '下フリック',
     'hud.vault_left': '左フリック',
     'hud.vault_right': '右フリック',
@@ -5496,6 +5498,7 @@ const BM_TEXTS = {
     'hs.times': '{n}',
     'hs.title': '🏆 120-Second Mode High Scores',
     'hud.boot_engage': '-ENGAGE-',
+    'hud.corner_dash_act': 'Dash out',
     'hud.corner_shot': 'SHOOT FROM CORNER',
     'hud.cover_shot': 'SHOOT FROM COVER',
     'hud.destroyed': 'DESTROYED',
@@ -5512,6 +5515,7 @@ const BM_TEXTS = {
     'hud.overheat': 'OVERHEAT',
     'hud.toggle_title': 'Expand / minimize top HUD',
     'hud.vault_act': 'Vault',
+    'hud.vault_dash': 'TAP',
     'hud.vault_down': 'Flick down',
     'hud.vault_left': 'Flick left',
     'hud.vault_right': 'Flick right',
@@ -6226,7 +6230,7 @@ const BM_TEXT_SECTIONS = [
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
   ['モデル・モーションビューワー（開発者向け）', ['viewer.open_btn', 'viewer.model', 'viewer.motion', 'viewer.frame', 'viewer.copy_name', 'viewer.copy_all', 'viewer.copied', 'viewer.copy_fail', 'viewer.pose_head', 'viewer.move', 'viewer.view_free', 'viewer.view_front', 'viewer.view_side', 'viewer.view_back', 'viewer.view_top', 'viewer.follow', 'viewer.night', 'viewer.play', 'viewer.pause', 'viewer.prev', 'viewer.next', 'viewer.loop', 'viewer.hint', 'viewer.mode_rot', 'viewer.mode_pos', 'viewer.mirror', 'viewer.joints', 'viewer.undo', 'viewer.reset_bone', 'viewer.reset_pose', 'viewer.group_messiah', 'viewer.group_design', 'viewer.model_design', 'viewer.model_design_ar', 'viewer.model_weapon_ar', 'viewer.model_weapon_atr', 'viewer.model_weapon_gr', 'viewer.model_weapon_bl', 'viewer.model_weapon_pb', 'viewer.model_weapon_sg', 'viewer.b_weapon', 'viewer.m_w_still', 'viewer.m_w_fire', 'viewer.m_w_shot', 'viewer.m_w_blade', 'viewer.m_w_deploy', 'viewer.m_w_mortar', 'viewer.m_w_pile', 'viewer.model_design_armed', 'viewer.model_design_frame', 'viewer.design_loading', 'viewer.design_loaded', 'viewer.design_fail', 'viewer.group_enemy', 'viewer.group_drone', 'viewer.model_frame', 'viewer.model_hraesvelgr', 'viewer.model_rival_hraesvelgr', 'viewer.model_rival_frame', 'viewer.model_drone', 'viewer.m_idle', 'viewer.m_front_boost', 'viewer.m_re_boost', 'viewer.m_slide_r', 'viewer.m_slide_l', 'viewer.m_cutback', 'viewer.m_jump', 'viewer.m_jump_front', 'viewer.m_air_slide', 'viewer.m_fall', 'viewer.m_catapult', 'viewer.m_back_boost', 'viewer.m_chain_back', 'viewer.m_hard_brake', 'viewer.m_retro_brake', 'viewer.m_stable_burst', 'viewer.m_cover', 'viewer.m_corner', 'viewer.m_shot_r', 'viewer.m_shot_l', 'viewer.m_aim', 'viewer.m_aim_up', 'viewer.m_aim_down', 'viewer.m_hit_front', 'viewer.m_hit_back', 'viewer.m_hit_side', 'viewer.m_blow_b', 'viewer.m_blow_f', 'viewer.m_blow_r', 'viewer.m_blow_l', 'viewer.m_blow_cancel', 'viewer.m_slash_r', 'viewer.m_slash_l', 'viewer.m_pile_l', 'viewer.m_combo_lr', 'viewer.m_combo_rl', 'viewer.m_combo_r_pile', 'viewer.m_combo_pile_r', 'viewer.m_step_up', 'viewer.m_landing', 'viewer.m_turn', 'viewer.m_wreck_r', 'viewer.m_wreck_l', 'viewer.m_wreck_blow_b', 'viewer.m_wreck_blow_f', 'viewer.m_wreck_blow_r', 'viewer.m_wreck_blow_l', 'viewer.m_wreck_slide_b', 'viewer.m_wreck_slide_f', 'viewer.m_wreck_slide_r', 'viewer.m_wreck_slide_l', 'viewer.m_wreck_wall_b', 'viewer.m_wreck_wall_f', 'viewer.m_wreck_wall_air', 'viewer.m_wreck_wall_low', 'viewer.m_walk', 'viewer.m_hover', 'viewer.m_fly_forward', 'viewer.m_fly_back', 'viewer.m_fly_right', 'viewer.m_fly_left', 'viewer.m_d_base', 'viewer.m_d_idle', 'viewer.m_d_front', 'viewer.m_d_down', 'viewer.m_d_up', 'viewer.m_d_run', 'viewer.m_d_walk', 'viewer.m_d_land', 'viewer.m_d_brake', 'viewer.m_d_kneel', 'viewer.m_d_step', 'viewer.m_d_point', 'viewer.m_d_look', 'viewer.m_d_wave', 'viewer.b_root', 'viewer.b_pelvis', 'viewer.b_spine_01', 'viewer.b_head', 'viewer.b_thigh_l', 'viewer.b_thigh_r', 'viewer.b_calf_l', 'viewer.b_calf_r', 'viewer.b_upperarm_l', 'viewer.b_upperarm_r', 'viewer.b_wing_l', 'viewer.b_wing_r', 'viewer.b_foot_l', 'viewer.b_foot_r', 'viewer.b_ball_l', 'viewer.b_ball_r', 'viewer.b_lowerarm_l', 'viewer.b_lowerarm_r', 'viewer.b_hand_l', 'viewer.b_hand_r', 'viewer.open_fx_btn', 'viewer.tab_motion', 'viewer.effect', 'viewer.ground_hard', 'viewer.ground_earth', 'viewer.bg_dark', 'viewer.bg_bright', 'viewer.shape', 'viewer.eg_blast', 'viewer.eg_shot', 'viewer.eg_hit', 'viewer.eg_shield', 'viewer.eg_move', 'viewer.e_blast_atr', 'viewer.e_blast_grenade', 'viewer.e_blast_wreck', 'viewer.e_blast_car', 'viewer.e_blast_air', 'viewer.e_destroy', 'viewer.e_shot_ar', 'viewer.e_shot_sg', 'viewer.e_shot_atr', 'viewer.e_shot_enemy', 'viewer.e_shot_drone', 'viewer.e_grenade', 'viewer.e_hit_sparks', 'viewer.e_melee_hit_bl', 'viewer.e_melee_hit_pb', 'viewer.e_anchor_strike', 'viewer.e_land_concrete', 'viewer.e_land_asphalt', 'viewer.e_land_metal', 'viewer.e_land_earth', 'viewer.e_land_water', 'viewer.e_crash', 'viewer.e_shield_hit', 'viewer.e_shield_break', 'viewer.e_shield_regen', 'viewer.e_shield_guard_break', 'viewer.e_shield_guard', 'viewer.b_spine_lower', 'viewer.b_neck', 'viewer.b_clavicle_l', 'viewer.b_clavicle_r', 'viewer.b_upperarm_twist_l', 'viewer.b_upperarm_twist_r', 'viewer.b_hip_l', 'viewer.b_hip_r', 'viewer.b_thigh_twist_l', 'viewer.b_thigh_twist_r', 'viewer.b_shin_l', 'viewer.b_shin_r', 'viewer.b_thruster_back_l', 'viewer.b_thruster_back_r', 'viewer.b_thruster_shoulder_l', 'viewer.b_thruster_shoulder_r', 'viewer.b_thruster_calf_l', 'viewer.b_thruster_calf_r', 'viewer.b_drone_body']],
   ['操作TIPS', ['tips.curved_hud', 'tips.swap', 'tips.tap', 'tips.flick', 'tips.longtap']],
-  ['戦闘HUD', ['hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.corner_shot', 'hud.vault_up', 'hud.vault_down', 'hud.vault_left', 'hud.vault_right', 'hud.vault_act', 'hud.boot_engage', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
+  ['戦闘HUD', ['hud.overheat', 'hud.low_boost', 'hud.gauge_shield', 'hud.gauge_armor', 'hud.destroyed', 'lock.capturing_label', 'lock.scanning_label', 'lock.locked_label', 'hud.cover_shot', 'hud.corner_shot', 'hud.vault_up', 'hud.vault_down', 'hud.vault_left', 'hud.vault_right', 'hud.vault_act', 'hud.vault_dash', 'hud.corner_dash_act', 'hud.boot_engage', 'hud.melee_tap', 'hud.melee_bl', 'hud.melee_pb', 'hud.melee_combo', 'hud.melee_left', 'hud.melee_wait', 'hud.melee_anywhere', 'lock.capturing_tag', 'fb.target_locked', 'fb.range_unlock', 'fb.swipe_unlock']],
   ['武器換装・スペック表示', ['arm.left', 'arm.right', 'fb.swap_done', 'swap.used', 'fb.swap_cancel', 'spec.stats', 'spec.note']],
   ['通話（通話テキストHUD）', ['callname.hq', 'callname.guerrilla', 'callname.idol', 'comms.cat_enemy', 'comms.cat_friend', 'comms.cat_idol', 'dir.front', 'dir.front_right', 'dir.right', 'dir.back_right', 'dir.back', 'dir.back_left', 'dir.left', 'dir.front_left', 'wcat.bl', 'wcat.ar', 'wcat.gr', 'wcat.sg', 'wcat.atr', 'wcat.pb', 'call.idol_start_1', 'call.idol_start_2', 'call.idol_start_3', 'call.idol_kill_1', 'call.idol_kill_2', 'call.idol_kill_3', 'call.idol_down_1', 'call.idol_down_2', 'call.idol_down_3', 'call.idol_spot_1', 'call.idol_spot_2', 'call.idol_spot_3', 'call.idol_ally_1', 'call.idol_ally_2', 'call.idol_ally_3', 'call.idol_boost_low_1', 'call.idol_boost_low_2', 'call.idol_boost_low_3', 'call.idol_boost_out_1', 'call.idol_boost_out_2', 'call.idol_boost_out_3', 'call.idol_equip_1', 'call.idol_equip_2', 'call.idol_hit_1', 'call.idol_hit_2', 'call.idol_hit_3', 'call.idol_shield_low_1', 'call.idol_shield_low_2', 'call.idol_shield_low_3', 'call.idol_shield_out_1', 'call.idol_shield_out_2', 'call.idol_shield_out_3', 'call.idol_regen_1', 'call.idol_regen_2', 'call.idol_regen_3', 'call.idol_armor_1', 'call.idol_armor_2', 'call.idol_armor_3', 'call.idol_back_1', 'call.idol_back_2', 'call.idol_back_3', 'call.debug_ruby_human', 'call.debug_ruby_idol', 'call.debug_ruby_name', 'call.debug_ruby_nick', 'call.hq_start_test', 'call.hq_start_120', 'call.tune_hello', 'call.tune_look', 'call.tune_near', 'call.tune_right', 'call.tune_left', 'call.tune_up', 'call.tune_down', 'call.tune_hint_look', 'call.tune_hint_near', 'call.tune_hint_flick', 'call.tune_mix', 'call.lesson_look', 'call.lesson_wait', 'call.lesson_far', 'call.lesson_near', 'call.lesson_wall', 'call.lesson_clear', 'call.lesson_evade', 'call.lesson_hit', 'call.lesson_done', 'call.lesson_end', 'call.guerrilla_kill_1', 'call.guerrilla_kill_2', 'call.guerrilla_kill_3', 'call.guerrilla_kill_4', 'call.guerrilla_kill_5', 'call.guerrilla_kill_6', 'call.guerrilla_kill_7', 'call.guerrilla_kill_8']],
   ['アクション通知', ['fb.overheat', 'fb.boost_recovered', 'fb.retro_brake', 'fb.stable_mode', 'fb.stable_release', 'fb.stable_torn', 'fb.melee_guard', 'fb.melee_repelled', 'fb.shield_down', 'fb.stable_arc', 'fb.vault', 'fb.vault_side', 'fb.vault_back', 'fb.cover_in', 'fb.corner_in', 'fb.reboost', 'fb.frontboost', 'fb.cutback_right', 'fb.cutback_left', 'fb.slide_right', 'fb.slide_left', 'fb.hardbrake', 'fb.chainback', 'fb.backboost', 'fb.boost_jump', 'fb.pile_hit', 'fb.melee_miss', 'fb.melee_dodged', 'fb.melee_hit', 'fb.atheavy_recoil', 'fb.enemy_down', 'fb.armor_critical', 'fb.redeploy_done', 'fb.enemy_grenade', 'fb.grenade_throw']],
@@ -6793,7 +6797,11 @@ const MECH_PARAMS = {
   RIVAL_REACT_MIN: 0.13,
   RIVAL_REACT_MAX: 0.27,
   RIVAL_SWAP_MIN: 3,
-  RIVAL_SWAP_MAX: 6
+  RIVAL_SWAP_MAX: 6,
+  RIVAL_CORNER_CHANCE: 0.55,
+  RIVAL_CORNER_STAY_MIN: 4,
+  RIVAL_CORNER_STAY_MAX: 7.5,
+  RIVAL_CORNER_REST: 5
 };
 
 // docs/mech-params.md の値（パラメータエディタの「初期値に戻す」と書き出しの基準）
@@ -6938,12 +6946,16 @@ const MECH_PARAM_GROUPS = [
     { key: 'CAR_BLAST_DAMAGE', label: 'ダメージ（範囲内は一律。シールドがあればシールドで受ける）' },
     { key: 'CAR_BLAST_IMPACT', label: '押される速さ（m/秒。浮かない。踏ん張っている機体は動かない）' }
   ] },
-  { title: 'ライバル機のAI（近接攻撃を避ける・武器の持ち替え）', items: [
+  { title: 'ライバル機のAI（近接攻撃を避ける・武器の持ち替え・角撃ち）', items: [
     { key: 'RIVAL_DODGE_CHANCE', label: '近接攻撃に気づいて避ける割合（0〜1。ブーストが足りないときは避けられない）' },
     { key: 'RIVAL_REACT_MIN', label: '気づいてから動くまでの最短（秒）' },
     { key: 'RIVAL_REACT_MAX', label: '気づいてから動くまでの最長（秒。刃が届くまでより遅いと避けきれない）' },
     { key: 'RIVAL_SWAP_MIN', label: '武器を持ち替えてから、次に持ち替えるまでの最短（秒。その武器の照準合わせ時間を足す。射程が合わなくなったときは、これより早く替える）' },
-    { key: 'RIVAL_SWAP_MAX', label: '同じく最長（秒）' }
+    { key: 'RIVAL_SWAP_MAX', label: '同じく最長（秒）' },
+    { key: 'RIVAL_CORNER_CHANCE', label: '角撃ちカバーへ向かう割合（0〜1。考えるたびに。弱っているときは1.6倍）' },
+    { key: 'RIVAL_CORNER_STAY_MIN', label: '角に隠れて撃つ最短（秒）' },
+    { key: 'RIVAL_CORNER_STAY_MAX', label: '同じく最長（秒）' },
+    { key: 'RIVAL_CORNER_REST', label: '角から出たあと、次に隠れるまでのめやす（秒）' }
   ] }
 ];
   </script>
@@ -40690,6 +40702,7 @@ function execMechCommand(m, cmd) {
   // 遮蔽物を登っているあいだ（約0.25秒）: タップ・フリックは覚えておき、飛び出した瞬間に行う（11l-vault.js）
   if (isMechVaultClimbing(m) && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.vault.next = cmd; return; }
   if (m.coverSnap && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.coverSnap.next = cmd; return; }      // 張り付くまでの0.1秒も同じ
+  if (m.cornerDash && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.cornerDash.next = cmd; return; }      // 角から飛び出すまでの一瞬も同じ（11m-corner-cover.js）
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   if (cmd.type === 'FLICK' || cmd.type === 'RETRO') cancelMeleeAttack(m);   // 近接攻撃は途中でやめられる（ダメージは入らない）
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり
@@ -40773,7 +40786,7 @@ function execTap(m, cmd) {
     if (m.isLocal && cmd.ui) recordTapViz(cmd.ui.x, cmd.ui.y, bmCss('emerald-400'), 'COVER');
     return;
   }
-  const vault = getVaultPlan(m);
+  const vault = getVaultPlan(m), corner = cmd.fromCorner ? null : getCornerDashPlan(m);
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   exitCoverState(m);        // カバーからも出る
   const ui = m.isLocal ? cmd.ui : null;
@@ -40783,8 +40796,14 @@ function execTap(m, cmd) {
     return;
   }
 
+  if (corner) {             // 角撃ちカバー中のタップ: 角の外へ飛び出してから前ダッシュ（近接攻撃より優先。壁があって斬り込めないため）
+    consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
+    startCornerDash(m, corner, ui);
+    return;
+  }
+
   const lock = m.lock;
-  const meleeArm = getReadyMeleeArm(m);
+  const meleeArm = cmd.fromCorner ? null : getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
     const wKey = m.equippedArms[meleeArm];
@@ -40794,10 +40813,10 @@ function execTap(m, cmd) {
     return;
   }
 
-  consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
+  if (!cmd.fromCorner) consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
   const boostMul = getBoostThrustMultiplier(m);
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
-  const isReBoost = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE';
+  const isReBoost = !cmd.fromCorner && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE');
   const power = (isReBoost ? MECH_PARAMS.REBOOST_SPEED : MECH_PARAMS.TAP_BOOST_SPEED) * boostMul;
 
   const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;
@@ -41877,6 +41896,7 @@ function respawnRivalUnit(e) {
   e.hp = e.maxHp;
   e.alive = true;
   e.lockAcquire = 0;
+  e.corner = null;
   e.rig.root.visible = true;
 }
 
@@ -42036,18 +42056,20 @@ function updateRivalSwap(e, dt, dist) {
     const q = S[arm], now = m.equippedArms[arm], w = WEAPONS[now], lock = arm === 'LEFT' ? m.lock.left : m.lock.right;
     q.hold -= dt;
     if (!w) continue;      // 「なし」の腕
+    const corner = isRivalCornering(e);      // 角撃ちのあいだは、腕の銃だけを使う
+    if (corner && isRivalCornerGun(now, dist)) continue;
     q.late = isRivalBandOk(now, dist, S.near) ? 0 : q.late + dt;
-    if ((q.hold > 0 && q.late < RIVAL_SWAP_LATE) || isMeleeAttacking(m) || isMechBlown(m) || lock.burstRemaining > 0 || lock.recoilTimer > 0 || lock.pendingReload) continue;
+    if ((!corner && q.hold > 0 && q.late < RIVAL_SWAP_LATE) || isMeleeAttacking(m) || isMechBlown(m) || lock.burstRemaining > 0 || lock.recoilTimer > 0 || lock.pendingReload) continue;
     const other = WEAPONS[m.equippedArms[arm === 'LEFT' ? 'RIGHT' : 'LEFT']], cur = getWeaponSlot(m, arm);
     let best = null, score = -1;
     for (const c of getRivalSlotWeapons(m, arm)) {
-      if (c.slot === cur || c.key === now || !isRivalBandOk(c.key, dist, S.near)) continue;
+      if (c.slot === cur || c.key === now || !(corner ? isRivalCornerGun(c.key, dist) : isRivalBandOk(c.key, dist, S.near))) continue;
       const v = simRandom() + (RIVAL_NEAR_WEAPONS.includes(c.key) === S.near ? 0.7 : 0) - (other && other.mount === 'shoulder' && WEAPONS[c.key].mount === 'shoulder' ? 0.6 : 0);
       if (v > score) { best = c; score = v; }
     }
     q.late = 0;
     q.hold = MECH_PARAMS.RIVAL_SWAP_MIN + (MECH_PARAMS.RIVAL_SWAP_MAX - MECH_PARAMS.RIVAL_SWAP_MIN) * simRandom();
-    if (best && RIVAL_NEAR_WEAPONS.includes(now) === S.near && RIVAL_NEAR_WEAPONS.includes(best.key) !== S.near && isRivalBandOk(now, dist, S.near)) best = null;      // 攻め方に合っている武器は、合わない物に替えない
+    if (!corner && best && RIVAL_NEAR_WEAPONS.includes(now) === S.near && RIVAL_NEAR_WEAPONS.includes(best.key) !== S.near && isRivalBandOk(now, dist, S.near)) best = null;      // 攻め方に合っている武器は、合わない物に替えない
     if (!best) { q.hold = 1; continue; }      // 距離に合う物がほかに無い
     q.hold += WEAPONS[best.key].lockDuration;
     queueMechCommand(m, { type: 'EQUIP', arm, weapon: best.key, ...(m.carry && { slot: best.slot }) });
@@ -42135,7 +42157,8 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     updateRivalLock(e, dt, target, dist);
     if (enemyAttackEnabled && !m.catapultSkid) updateRivalSwap(e, dt, dist);
     const dodging = enemyAttackEnabled && !m.catapultSkid && updateRivalDodge(e, dt);
-    if (!dodging) e.decideTimer -= dt;
+    const cornering = enemyAttackEnabled && !m.catapultSkid && !dodging && updateRivalCorner(e, dt, target, dist);      // 角へ駆け込んで撃つ（11n-rival-corner.js）
+    if (!dodging && !cornering) e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
       if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m) && !climbRivalOutOfHole(e, target)) decideRivalMove(e, target, dist);
@@ -42144,7 +42167,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     m.lock.lockedTarget = null;
     if (canCombat && enemyAttackEnabled && !m.dropLocked && !m.catapultSkid && respawnView.killer === e) updateRivalTaunt(e, dt);
   }
-  if (target.alive) e.taunt = null;
+  if (target.alive) e.taunt = null; else e.corner = null;
 
   // 武装（自機と同じ処理。敵の攻撃 OFF のときは撃たない）
   // 対人VS の相手は、こちらでは弾を撃つかどうかを決めない（相手の端末が撃った弾が届いたら撃ち直す。15b-net-match.js の netReplayShot）。
@@ -43795,7 +43818,7 @@ function getCoverSnapPlan(m) {
 }
 
 // いまタップすると、近接攻撃ではなく乗り越え・張り付きになるか（近接攻撃の合図を出さないために使う）
-function isTapTakenByCover(m) { return isMechVaultClimbing(m) || Boolean(m.coverSnap || getVaultPlan(m) || getCoverSnapPlan(m)); }
+function isTapTakenByCover(m) { return isMechVaultClimbing(m) || Boolean(m.coverSnap || m.cornerDash || getVaultPlan(m) || getCornerDashPlan(m) || getCoverSnapPlan(m)); }
 
 function startCoverSnap(m, plan) {
   m.coverSnap = { t: 0, x: plan.x, z: plan.z, next: null };
@@ -43833,7 +43856,7 @@ function updateCoverSnap(dt, m) {
 //   状態は腰高カバーと共通（m.cover.active）で、角のときだけ m.cover.corner が付く。照準時間・ばらつきの倍率も共通
 //   腰高カバーとの違い: 弾は壁を素通ししない。腕の武器（近接・背部の武器を除く）の弾を、角の外（getCornerPeek）から出す。ロックオンの見通しも角の外から見る
 //   位置: 角から CORNER_COVER_HIDE だけ内側へ寄せて止める（updateCornerHold）。姿勢は 05f の updateFrameCover、カメラのずらしは 14 の updateCameraLayout
-// 主な定義: findCornerCover, isCornerCover, isCornerArm, getCornerPeek, getSightPos, updateCornerHold, getCornerCameraShoulder, getCornerStrip
+// 主な定義: findCornerCover, isCornerCover, isCornerArm, getCornerPeek, getSightPos, updateCornerHold, getCornerCameraShoulder, getCornerStrip, getCornerDashPlan, updateCornerDash
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -43928,6 +43951,165 @@ function getCornerStrip(m) {
     q.strip = { corner: true, x: q.x - q.ox * w + q.nx * d, z: q.z - q.oz * w + q.nz * d, halfW: q.ox ? w : d, halfD: q.ox ? d : w, baseY: m.pos.y, topY: Math.min(q.obs.topY, m.pos.y + 4.6) };
   }
   return q.strip;
+}
+
+// ---- 角からの前ダッシュ: 角撃ちカバー中のタップで、角の外へ素早く抜け、そのまま向いている方向へ前ダッシュする
+//   抜ける速さは CORNER_DASH_SPEED。体が角を過ぎた刻みに、ふだんの前ダッシュ（execTap）を始める。ブーストの消費は前ダッシュ1回分だけ
+const CORNER_DASH_SPEED = 34;     // 角の外へ抜ける速さ（m/秒）
+const CORNER_DASH_CARRY = 7;      // 前ダッシュへ持ち越す、角の外へ向かう速さ（m/秒）
+const CORNER_DASH_MAX = 0.3;      // 何かに止められて抜けられないとき、前ダッシュへ移るまで（秒）
+
+// 飛び出す先。壁の向こうを向いていない・外に体の通るすき間がないときは null（ふだんの前ダッシュになる）
+function getCornerDashPlan(m) {
+  if (!isCornerCover(m) || !m.isGrounded) return null;
+  const q = m.cover.corner, fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), run = getCornerInside(m) + MECH_RADIUS + 0.15;
+  if (fx * q.nx + fz * q.nz < 0.05 || run < 0.3) return null;
+  const x = m.pos.x + q.ox * run, z = m.pos.z + q.oz * run, y = m.pos.y + MAX_GROUND_STEP_UP + 0.2;
+  if (isOutsideArena(x, z, MECH_RADIUS) || segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, x + q.ox * MECH_RADIUS * 0.9, y, z + q.oz * MECH_RADIUS * 0.9) !== null) return null;
+  return q;
+}
+function startCornerDash(m, q, ui = null) {
+  m.cornerDash = { t: 0, x: q.x, z: q.z, ox: q.ox, oz: q.oz, next: null, ui };
+  m.vel.set(q.ox * CORNER_DASH_SPEED, 0, q.oz * CORNER_DASH_SPEED);
+  m.state = 'SLIDE'; m.boostSource = 'TAP'; m.stateTimer = CORNER_DASH_MAX + 0.1;
+  m.airBrakeActive = false; m.airBrakeTimer = 0;
+  if (m.isLocal) triggerHaptic(18);
+}
+function updateCornerDash(dt, m) {
+  const d = m.cornerDash;
+  if (!d) return;
+  if (m.isDestroyed || m.blow || m.dropLocked || m.vault) { m.cornerDash = null; return; }
+  d.t += dt;
+  const left = MECH_RADIUS + 0.1 - ((m.pos.x - d.x) * d.ox + (m.pos.z - d.z) * d.oz);
+  if (left > 0 && d.t < CORNER_DASH_MAX) {
+    const v = Math.min(CORNER_DASH_SPEED, Math.max(CORNER_DASH_CARRY, left / dt));
+    m.vel.x = d.ox * v; m.vel.z = d.oz * v;
+    return;
+  }
+  m.cornerDash = null;
+  m.vel.x = d.ox * CORNER_DASH_CARRY; m.vel.z = d.oz * CORNER_DASH_CARRY;
+  execMechCommand(m, { type: 'TAP', fromCorner: true, ui: d.ui });
+  if (d.next) execMechCommand(m, d.next);
+}
+
+// ============================================================================
+// 11n-rival-corner.js
+// ライバル機の AI: 背の高い遮蔽物の角へ駆け込み、角撃ちカバー（11m-corner-cover.js）から撃つ
+//   流れ: 休み（rest）→ 角を選ぶ（findRivalCorner）→ 横スライドで駆け込む（move）→ 角の陰で撃つ（hold）→ 角から前ダッシュで飛び出す
+//   選ぶ角: 近く（RIVAL_CORNER_REACH 以内）で道が空いていて、陰に入れば相手から見えず、角から覗けば相手が見える所
+//   出る条件: 時間切れ・回り込まれた・撃たれた・相手が見えなくなった・相手が近い。操作は自機と同じフリックだけ。値は docs/mech-params.md の RIVAL_CORNER_*
+// 主な定義: updateRivalCorner, findRivalCorner, isRivalCornering
+// ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
+// ============================================================================
+'use strict';
+
+const RIVAL_CORNER_REACH = 26;           // 駆け込む角までの距離の上限（m）
+const RIVAL_CORNER_CLOSE = 14;           // 相手がこれより近ければ、角に隠れない（m）
+const RIVAL_CORNER_MOVE_MAX = 4.2;       // 駆け込みをあきらめるまで（秒。ブーストを貯める時間を含む）
+const RIVAL_CORNER_RETRY = [0.15, 0.4];   // 角が見つからなかったとき、次に探すまで（秒）
+const RIVAL_CORNER_FLANKED = 0.7;        // 体が見られ続けたら出る（秒）
+const RIVAL_CORNER_BLIND = 1.8;          // 覗いても相手が見えないままなら出る（秒）
+const RIVAL_CORNER_HURT = 0.12;          // 角にいるあいだにアーマーをこの割合失ったら出る
+
+const isRivalCornering = (e) => Boolean(e.corner && e.corner.plan);
+// 角から撃てる武器が、いまの距離で使えるか
+function hasRivalCornerGun(m, dist) {
+  return ['LEFT', 'RIGHT'].some((arm) => getRivalSlotWeapons(m, arm).some((q) => isRivalCornerGun(q.key, dist)));
+}
+function isRivalCornerGun(key, dist) { const w = WEAPONS[key]; return Boolean(w && !w.isMelee && w.mount !== 'shoulder' && isRivalBandOk(key, dist, false)); }
+
+// (x, z) へ向かって、世界の向きで横スライドする
+function queueRivalSlide(m, dx, dz) {
+  let yaw = Math.atan2(-dz, dx), side = 1;
+  if (Math.cos(yaw - m.yaw) < 0) { yaw += Math.PI; side = -1; }
+  queueMechCommand(m, { type: 'FLICK', dx: 90 * side, dy: 0, yaw: wrapAngle(yaw) });
+}
+// 機体の幅で、まっすぐ行けるか
+function isRivalRunClear(m, x, z, y) {
+  const dx = x - m.pos.x, dz = z - m.pos.z, d = Math.hypot(dx, dz) || 1, h = MAX_GROUND_STEP_UP + 0.3;
+  return [-0.85, 0, 0.85].every((k) => {
+    const ox = -dz / d * MECH_RADIUS * k, oz = dx / d * MECH_RADIUS * k;
+    return segmentFirstTerrainHitT(m.pos.x + ox, m.pos.y + h, m.pos.z + oz, x + ox, y + h, z + oz) === null;
+  });
+}
+
+function findRivalCorner(m, target) {
+  let best = null, bs = Infinity;
+  const hideAt = MECH_PARAMS.CORNER_COVER_HIDE, core = getUnitCoreY(target);
+  for (const o of obstacles) {
+    if (o.isWaistHigh || o.topY < m.pos.y + CORNER_MIN_TOP - 1) continue;
+    if (Math.abs(m.pos.x - o.x) - o.halfW > RIVAL_CORNER_REACH || Math.abs(m.pos.z - o.z) - o.halfD > RIVAL_CORNER_REACH) continue;
+    for (const [nx, nz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const faceX = nx !== 0, h = faceX ? o.halfD : o.halfW;
+      if (h < 1.2) continue;      // 細い柱には隠れきれない
+      for (const dir of [1, -1]) {
+        const hide = Math.min(hideAt, h), ox = faceX ? 0 : dir, oz = faceX ? dir : 0, cx = o.x + (faceX ? -nx * o.halfW : dir * h), cz = o.z + (faceX ? dir * h : -nz * o.halfD);
+        const x = cx - ox * hide - nx * (MECH_RADIUS + 0.05), z = cz - oz * hide - nz * (MECH_RADIUS + 0.05), run = Math.hypot(x - m.pos.x, z - m.pos.z);
+        if (run > RIVAL_CORNER_REACH) continue;
+        const tx = target.pos.x - x, tz = target.pos.z - z, td = Math.hypot(tx, tz), score = run + Math.abs(td - RIVAL_PREFERRED_RANGE) * 0.3;
+        if (score >= bs || td < RIVAL_CORNER_CLOSE + 4 || (tx * nx + tz * nz) / td < CORNER_FACE + 0.15 || isOutsideArena(x, z, MECH_RADIUS + 1)) continue;
+        const y = getFootprintGroundHeightAt(x, z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
+        if (Math.abs(y - m.pos.y) > MAX_GROUND_STEP_UP || o.topY < y + CORNER_MIN_TOP || o.baseY > y + 0.8) continue;
+        if (obstacles.some((b) => b !== o && b.topY > y + 0.5 && b.baseY < y + 3 && Math.abs(x - b.x) < b.halfW + MECH_RADIUS && Math.abs(z - b.z) < b.halfD + MECH_RADIUS)) continue;
+        const q = { x: cx, z: cz, nx, nz, ox, oz };
+        if (!isCornerOpen(q, y + MESSIAH_CORE_Y)) continue;
+        const peek = { x: cx + ox * CORNER_PEEK_OUT + nx * CORNER_PEEK_FWD, y, z: cz + oz * CORNER_PEEK_OUT + nz * CORNER_PEEK_FWD };
+        if (!hasLineOfSight(peek, target.pos, false, null, MESSIAH_CORE_Y, core) || hasLineOfSight({ x, y, z }, target.pos, false, null, MESSIAH_CORE_Y, core) || !isRivalRunClear(m, x, z, y)) continue;
+        best = { obs: o, x, z, nx, nz, ox, oz }; bs = score;
+      }
+    }
+  }
+  return best;
+}
+
+// 返り値 true のあいだは、ほかの動きを決めない（11e の updateRivalUnit）
+function updateRivalCorner(e, dt, target, dist) {
+  const m = e.mech, P = MECH_PARAMS, C = e.corner || (e.corner = { plan: null, rest: P.RIVAL_CORNER_REST * 0.5, t: 0, bad: 0, blind: 0, hp: 0, stay: 0 });
+  const end = (rest) => { C.plan = null; C.rest = rest; e.decideTimer = Math.max(e.decideTimer, 0.3); };
+  if (!C.plan) {
+    C.rest -= dt;
+    if (C.rest > 0) return false;
+    C.rest = RIVAL_CORNER_RETRY[0] + (RIVAL_CORNER_RETRY[1] - RIVAL_CORNER_RETRY[0]) * simRandom();
+    if (!C.want) {      // 隠れる気になったら、角が見つかるまで探し続ける
+      const low = m.shield <= 0 || e.hp < m.maxHp * 0.5;      // 弱っているときは、隠れたがる
+      C.want = simRandom() < P.RIVAL_CORNER_CHANCE * (low ? 1.6 : 1);
+      if (!C.want) { C.rest = 2; return false; }
+    }
+    if (!m.isGrounded || m.overheated || isMeleeAttacking(m) || isMechBlown(m) || m.vault || dist < RIVAL_CORNER_CLOSE || !hasRivalCornerGun(m, dist)) return false;
+    C.plan = findRivalCorner(m, target);
+    if (!C.plan) return false;
+    C.t = 0; C.held = C.want = C.ready = false;
+  }
+  const q = C.plan;
+  C.t += dt;
+  if (isMechBlown(m) || isMeleeAttacking(m)) { end(P.RIVAL_CORNER_REST * 0.5); return false; }
+  if (!C.held) {
+    if (isCornerCover(m)) {      // 角に着いた
+      Object.assign(C, { held: true, t: 0, bad: 0, blind: 0, hp: e.hp, stay: P.RIVAL_CORNER_STAY_MIN + (P.RIVAL_CORNER_STAY_MAX - P.RIVAL_CORNER_STAY_MIN) * simRandom() });
+      return true;
+    }
+    const dx = q.x - m.pos.x, dz = q.z - m.pos.z, left = Math.hypot(dx, dz), v = Math.hypot(m.vel.x, m.vel.z);
+    if (C.t > RIVAL_CORNER_MOVE_MAX || dist < RIVAL_CORNER_CLOSE * 0.7) { end(P.RIVAL_CORNER_REST * 0.4); return false; }
+    const coast = v / P.GROUND_DRAG, along = v > 0.5 ? (m.vel.x * dx + m.vel.z * dz) / (v * (left || 1)) : 0;      // この惰性で届くか
+    if (m.isGrounded && m.state !== 'SLIDE' && m.state !== 'BOOST' && !(along > 0.9 && coast > left * 0.9 - 0.5)) {
+      const need = Math.min(3, Math.ceil(left / 9)) * P.SLIDE_COST + 6;      // 着くまでの分を貯めてから走り出す。走り出したら1回分ずつ
+      if (m.overheated || m.boostGauge < (C.ready ? P.SLIDE_COST + 4 : need)) return true;
+      C.ready = true;
+      queueRivalSlide(m, dx + q.nx * 0.6, dz + q.nz * 0.6);      // 少し壁へ向ける。壁に触れて止まる
+    } else if (m.isGrounded && left > 0.5 && coast > left + 3) queueMechCommand(m, { type: 'RETRO', initial: false });      // 行き過ぎそうなら踏ん張る
+    return true;
+  }
+  // 角の陰: 腕だけ出して撃つ。武器は updateRivalSwap が腕の銃にする
+  if (!isCornerCover(m)) { end(P.RIVAL_CORNER_REST); return false; }      // 押し出された・避けた・角からずれた
+  const core = getUnitCoreY(target);
+  C.bad = hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, core) ? C.bad + dt : 0;
+  C.blind = hasLineOfSight(getSightPos(m), target.pos, false, null, MESSIAH_CORE_Y, core) ? 0 : C.blind + dt;
+  if (C.t > C.stay || C.bad > RIVAL_CORNER_FLANKED || C.blind > RIVAL_CORNER_BLIND || C.hp - e.hp > m.maxHp * RIVAL_CORNER_HURT || dist < RIVAL_CORNER_CLOSE * 0.8 || !hasRivalCornerGun(m, dist)) {
+    C.out = C.t > C.stay ? 'time' : C.bad > RIVAL_CORNER_FLANKED ? 'flank' : C.blind > RIVAL_CORNER_BLIND ? 'blind' : 'hurt';
+    if (!m.overheated && m.boostGauge > P.TAP_BOOST_COST) queueMechCommand(m, { type: 'TAP' });      // 角から飛び出して、相手へ前ダッシュ（11m の startCornerDash）
+    end(P.RIVAL_CORNER_REST * (0.7 + 0.6 * simRandom()));
+  }
+  return true;
 }
 
 // ============================================================================
@@ -46583,6 +46765,7 @@ function exitCoverState(m) {
   m.cover.lostTimer = 0;
   m.vault = null;
   m.coverSnap = null;
+  m.cornerDash = null;
   m.coverEdge = null;
 }
 
@@ -46634,7 +46817,7 @@ function updateStableBurstMode(dt, m = mech) {
   const horiz = Math.hypot(m.vel.x, m.vel.z);
 
   // 長押しの盾は、地上なら確定したその刻みから開く。安定射撃モードになれない宙では開かず、押したままなら着地した刻みから（開いたあと、段差で一瞬浮いただけなら閉じない）。AI のライバル機の逆噴射は一瞬なので、盾は開かない
-  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && m.state !== 'MELEE' && (m.isGrounded || (m.guardHold && m.state !== 'JUMP' && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 0.6)) && !(m.ownerUnit && !m.ownerUnit.netControlled);
+  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && !m.cornerDash && m.state !== 'MELEE' && (m.isGrounded || (m.guardHold && m.state !== 'JUMP' && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 0.6)) && !(m.ownerUnit && !m.ownerUnit.netControlled);
   if (t.phase === 'NONE') {
     // 入るときだけ、長押しが続いていることが要る
     if (holding && canStay && horiz < MECH_PARAMS.STABLE_BURST_ENTER_SPEED) {
@@ -47041,6 +47224,7 @@ function simulateMech(m, dt) {
   updateMeleeAttack(dt, m);
   updateMechVault(dt, m);
   updateCoverSnap(dt, m);
+  updateCornerDash(dt, m);
   updateCoverEdge(dt, m);
   updateCornerHold(dt, m);
   integratePlayerMotion(dt, m);
@@ -48243,9 +48427,10 @@ function drawCoverShotShape(ctx, cssW, cssH, poly, k, corner = false) {
   const down = cssH > cssW;
   const minX = Math.min(...poly.map((p) => p.x)), maxX = Math.max(...poly.map((p) => p.x));
   const need = COVER_SHOT_DIAG + COVER_SHOT_RUN + 4 + COVER_SHOT_TEXT_W * S + 6;
-  let dir = down ? 1 : -1, ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX);
+  // 角撃ち（横画面）は角の外の側へ。機体の側には、飛び出しの矢印（15i-vault-guide.js）が出る
+  let dir = down ? 1 : corner && (minX + maxX) / 2 > (getWeaponLabelBody(mech, cssW, cssH) || { mx: 0 }).mx ? 1 : -1, ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX);
   if (dir > 0 ? ax > cssW - need : ax < need) { dir = -dir; ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX); }
-  const edgeY = getOutlineEdgeY(poly, ax, down);
+  const edgeY = corner && !down ? Math.min(...poly.map((p) => p.y)) : getOutlineEdgeY(poly, ax, down);
   if (Number.isFinite(edgeY)) {
     const ay = THREE.MathUtils.clamp(edgeY, 60, down ? cssH * 0.76 : cssH - 60);
     const bx = ax + dir * COVER_SHOT_DIAG + V.x, by = ay + (down ? COVER_SHOT_DIAG : -COVER_SHOT_DIAG) + V.y, cx = bx + dir * COVER_SHOT_RUN;
@@ -50778,7 +50963,8 @@ function drawHudBoot(ctx, cssW, cssH) {
 // 乗り越えの案内: カバー中に、いま乗り越えられる向きだけを、機体のまわりの矢印と入力の名前で示す
 //  - 前（遮蔽物が正面）＝上向きの矢印と「TAP」。手前（カメラ側）＝下向きと「下フリック」。横＝左右向きと「左フリック」「右フリック」
 //  - 矢印の向き＝画面の上での指の向き。斜めを向いていて2通りできるときは、両方出す。ふさがっていて越えられない向きは出さない
-//  - 判定は実際の入力と同じもの（11l-vault.js の getVaultPlan・getSideVaultPlan）
+//  - 角撃ちカバー（11m）で、タップで角から飛び出して前ダッシュできるときは、同じ形で「TAP 飛び出す」（向きの名前は dash）
+//  - 判定は実際の入力と同じもの（11l-vault.js の getVaultPlan・getSideVaultPlan、11m の getCornerDashPlan）
 // 位置・大きさ・濃さは 07b-hud-layout.js の vault（どの矢印も同じだけ動く）
 // 主な定義: vaultGuide, getVaultWays, drawVaultGuide
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
@@ -50786,18 +50972,19 @@ function drawHudBoot(ctx, cssW, cssH) {
 'use strict';
 
 const VAULT_GUIDE_UP = 70;            // 機体の中心から、矢印の始まりまで（px）。上・下・左右
+const VAULT_GUIDE_DASH = 100;         // 角からの飛び出し（立っているので高め。敵の名前より上）
 const VAULT_GUIDE_DOWN = 62;
 const VAULT_GUIDE_SIDE = 40;
 const VAULT_GUIDE_SIDE_Y = 84;        // 左右の矢印の高さ（機体の中心から下へ px。武器の名前とゲージの下）
 const VAULT_GUIDE_STEP = 13;          // 矢印（山形）の間隔（px）
 const VAULT_GUIDE_FADE = 0.15;        // 出る・消える時間（秒）
 // k: 向きごとの出ている度合い、ways: いま越えられる向き、boxes: 描いた案内 { way, x, y, w, h }
-const vaultGuide = { k: { up: 0, down: 0, left: 0, right: 0 }, ways: [], tick: -1, time: 0, boxes: [] };
+const vaultGuide = { k: { up: 0, dash: 0, down: 0, left: 0, right: 0 }, ways: [], tick: -1, time: 0, boxes: [] };
 
-// いま乗り越えられる向き（'up' タップ・'down' 下フリック・'left'・'right'）
+// いま乗り越えられる向き（'up' タップ・'dash' 角からの飛び出し・'down' 下フリック・'left'・'right'）
 function getVaultWays(m = mech) {
   if (!isCoverActive(m) || m.vault || m.isDestroyed) return [];
-  return [['up', () => getVaultPlan(m)], ['down', () => getVaultPlan(m, true)], ['left', () => getSideVaultPlan(m, -1)], ['right', () => getSideVaultPlan(m, 1)]].filter(([, plan]) => plan()).map(([way]) => way);
+  return [['up', () => getVaultPlan(m)], ['dash', () => getCornerDashPlan(m)], ['down', () => getVaultPlan(m, true)], ['left', () => getSideVaultPlan(m, -1)], ['right', () => getSideVaultPlan(m, 1)]].filter(([, plan]) => plan()).map(([way]) => way);
 }
 
 function drawVaultGuide(ctx, cssW, cssH, sample = null) {
@@ -50807,7 +50994,7 @@ function drawVaultGuide(ctx, cssW, cssH, sample = null) {
   const on = gameModeState.screen === 'PLAYING' && !mech.isDestroyed && !isSwapMenuShown();
   if (!sample && G.tick !== simTick) { G.tick = simTick; G.ways = on ? getVaultWays() : []; }
   const V = getWeaponLabelBody(mech, cssW, cssH);
-  for (const way of ['up', 'down', 'left', 'right']) {
+  for (const way of ['up', 'dash', 'down', 'left', 'right']) {
     const show = sample ? sample.includes(way) : on && G.ways.includes(way);
     G.k[way] = sample ? 0 : THREE.MathUtils.clamp(G.k[way] + (show ? dt : -dt) / VAULT_GUIDE_FADE, 0, 1);
     const k = sample ? (show ? 1 : 0) : G.k[way];
@@ -50816,9 +51003,9 @@ function drawVaultGuide(ctx, cssW, cssH, sample = null) {
 }
 
 function drawVaultArrow(ctx, way, mx, my, cssW, cssH, k) {
-  const P = getHudPart('vault'), S = P.s, dx = { left: -1, right: 1 }[way] || 0, dy = { up: -1, down: 1 }[way] || 0, color = bmCss('emerald-400'), step = VAULT_GUIDE_STEP * S;
+  const P = getHudPart('vault'), S = P.s, dx = { left: -1, right: 1 }[way] || 0, dy = { up: -1, dash: -1, down: 1 }[way] || 0, color = bmCss('emerald-400'), step = VAULT_GUIDE_STEP * S;
   // 矢印の始まり
-  const x = mx + dx * VAULT_GUIDE_SIDE + P.x, y = my + (dx ? VAULT_GUIDE_SIDE_Y : dy < 0 ? -VAULT_GUIDE_UP : VAULT_GUIDE_DOWN) + P.y;
+  const x = mx + dx * VAULT_GUIDE_SIDE + P.x, y = my + (dx ? VAULT_GUIDE_SIDE_Y : way === 'dash' ? -VAULT_GUIDE_DASH : dy < 0 ? -VAULT_GUIDE_UP : VAULT_GUIDE_DOWN) + P.y;
   const alpha = (a) => { ctx.globalAlpha = hudAlpha(P.a * a) * k; };
   ctx.save();
   ctx.lineCap = ctx.lineJoin = 'round';
@@ -50836,7 +51023,7 @@ function drawVaultArrow(ctx, way, mx, my, cssW, cssH, k) {
     ctx.shadowBlur = 0;
   }
   // 入力の名前（緑の札）と、何が起きるか
-  const input = tx(`hud.vault_${way}`), act = tx('hud.vault_act'), H = 18 * S, pad = 6 * S, gap = 5 * S;
+  const input = tx(`hud.vault_${way}`), act = way === 'dash' ? tx('hud.corner_dash_act') : tx('hud.vault_act'), H = 18 * S, pad = 6 * S, gap = 5 * S;
   ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.font = `900 ${12 * S}px -apple-system, sans-serif`;
   const w1 = ctx.measureText(input).width + pad * 2;
@@ -56297,6 +56484,7 @@ const GAME_PARTS = [
   'js/game/11k-wreck-scatter.js',
   'js/game/11l-vault.js',
   'js/game/11m-corner-cover.js',
+  'js/game/11n-rival-corner.js',
   'js/game/12-touch-input.js',
   'js/game/13-combat-update.js',
   'js/game/14-simulation.js',

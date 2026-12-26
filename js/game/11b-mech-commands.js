@@ -61,6 +61,7 @@ function execMechCommand(m, cmd) {
   // 遮蔽物を登っているあいだ（約0.25秒）: タップ・フリックは覚えておき、飛び出した瞬間に行う（11l-vault.js）
   if (isMechVaultClimbing(m) && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.vault.next = cmd; return; }
   if (m.coverSnap && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.coverSnap.next = cmd; return; }      // 張り付くまでの0.1秒も同じ
+  if (m.cornerDash && cmd.type !== 'AIM' && cmd.type !== 'EQUIP') { if (cmd.type !== 'RETRO') m.cornerDash.next = cmd; return; }      // 角から飛び出すまでの一瞬も同じ（11m-corner-cover.js）
   if (netLog.on && cmd.type !== 'AIM') { const who = netLogWho(m); if (who) netLogEv('X', who, cmd.type, simTick); }
   if (cmd.type === 'FLICK' || cmd.type === 'RETRO') cancelMeleeAttack(m);   // 近接攻撃は途中でやめられる（ダメージは入らない）
   if (cmd.type === 'TAP' || cmd.type === 'FLICK' || cmd.type === 'RETRO') m.catapultSkid = false;   // 射出後の滑りは、操作したら終わり
@@ -144,7 +145,7 @@ function execTap(m, cmd) {
     if (m.isLocal && cmd.ui) recordTapViz(cmd.ui.x, cmd.ui.y, bmCss('emerald-400'), 'COVER');
     return;
   }
-  const vault = getVaultPlan(m);
+  const vault = getVaultPlan(m), corner = cmd.fromCorner ? null : getCornerDashPlan(m);
   exitStableBurstMode(m);   // 動き出す操作はアンカーを抜いてから
   exitCoverState(m);        // カバーからも出る
   const ui = m.isLocal ? cmd.ui : null;
@@ -154,8 +155,14 @@ function execTap(m, cmd) {
     return;
   }
 
+  if (corner) {             // 角撃ちカバー中のタップ: 角の外へ飛び出してから前ダッシュ（近接攻撃より優先。壁があって斬り込めないため）
+    consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
+    startCornerDash(m, corner, ui);
+    return;
+  }
+
   const lock = m.lock;
-  const meleeArm = getReadyMeleeArm(m);
+  const meleeArm = cmd.fromCorner ? null : getReadyMeleeArm(m);
   const meleeTarget = meleeArm ? lock.lockedTarget : null;
   if (meleeArm && meleeTarget && meleeTarget.alive) {
     const wKey = m.equippedArms[meleeArm];
@@ -165,10 +172,10 @@ function execTap(m, cmd) {
     return;
   }
 
-  consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
+  if (!cmd.fromCorner) consumeBoost(MECH_PARAMS.TAP_BOOST_COST, m);
   const boostMul = getBoostThrustMultiplier(m);
   const fwd = new THREE.Vector3(-Math.sin(m.yaw), 0, -Math.cos(m.yaw));
-  const isReBoost = m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE';
+  const isReBoost = !cmd.fromCorner && (m.state === 'BOOST' || m.state === 'SLIDE' || m.state === 'BRAKE');
   const power = (isReBoost ? MECH_PARAMS.REBOOST_SPEED : MECH_PARAMS.TAP_BOOST_SPEED) * boostMul;
 
   const curFwdVel = m.vel.x * fwd.x + m.vel.z * fwd.z;

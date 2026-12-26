@@ -6185,6 +6185,52 @@ const L = r.lock;
     check('角撃ち: コンソールエラーなし', errors.length === 0, errors.slice(0, 3).join(' | '));
     await ctx.close();
   }
+  // --- 161. 角からの前ダッシュ（11m の startCornerDash）: 角撃ちカバー中のタップで、角の外へ抜けてから向いている方向へ前ダッシュ ---
+  if (want('161')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TEST_ARENA' });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; startMode('DUEL', { seed: 43 }); __step(3); enemyAttackEnabled = false; autoFire = false;
+      const e = enemies.find((u) => u.mech), o = obstacles.find((q) => q.x === 14 && q.z === -26); e.netControlled = true;
+      const go = (dir, yaw, opt = {}) => {
+        const hold = () => { e.mech.pos.set(o.x + (opt.near ? dir * 5 : 0), 0, opt.near ? -40 : -75); e.pos.copy(e.mech.pos); e.mech.vel.set(0, 0, 0); };
+        exitCoverState(mech); resetLockState(null); equippedArms.LEFT = opt.blade ? 'BL' : 'AR'; mech.pos.set(o.x, 0, o.z + 16); for (let i = 0; i < 90; i++) { hold(); __step(1); }
+        mech.pos.set(o.x + dir * 1.2, 0, o.z + o.halfD + MECH_RADIUS + 0.05); mech.vel.set(0, 0, 0); mech.yaw = 0; mech.state = 'IDLE'; for (let i = 0; i < 60; i++) { hold(); __step(1); }
+        if (!opt.near) mech.yaw = yaw; else for (let i = 0; i < 90 && !(lockSystem.lockedTarget && getReadyMeleeArm(mech)); i++) { hold(); __step(1); }
+        const was = isCornerCover(mech), guide = getVaultWays().join(), blade = Boolean(getReadyMeleeArm(mech)), g0 = mech.boostGauge; let out = null, boost = null, cost = 0; const y0 = mech.yaw;
+        queueMechCommand(mech, { type: 'TAP' });
+        for (let i = 1; i <= 45; i++) { hold(); __step(1); if (i === 1) cost = g0 - mech.boostGauge; if (out === null && (mech.pos.x - o.x) * dir > o.halfW + MECH_RADIUS) out = i; if (boost === null && mech.state === 'BOOST') { boost = i; } if (boost === i) var a = Math.atan2(-mech.vel.x, -mech.vel.z); }
+        return { was, guide, after: getVaultWays().join(), blade, melee: Boolean(mech.melee), out, boost, cost: +cost.toFixed(1), turn: +Math.abs(wrapAngle(a - y0)).toFixed(2), z: +(mech.pos.z - o.z).toFixed(1), left: Boolean(mech.cornerDash), cover: mech.cover.active };
+      };
+      const out = { r: go(1, 0), l: go(-1, 0), rOut: go(1, -0.5), rIn: go(1, 0.4), blade: go(1, 0, { near: true, blade: true }) };
+      const wall = createObstacle(o.x + o.halfW + 4, o.z + o.halfD + 2, 3, 9, 8) || obstacles[obstacles.length - 1]; out.blocked = go(1, 0); return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    check('角からの前ダッシュ: 0.2秒以内に角の外へ抜け、向いている方向へ前ダッシュして壁の向こうへ進む', !r.err && [r.r, r.l, r.rOut, r.rIn].every((q) => q.was && q.out && q.out <= 12 && q.boost && q.boost <= 12 && q.turn < 0.85 && q.z < 0 && !q.left && !q.cover), JSON.stringify(r));
+    if (!r.err) check('角からの前ダッシュ: 消費は前ダッシュ1回分。斬れる相手がいても飛び出しが先。外がふさがっていれば飛び出さない', Math.abs(r.r.cost - 16) < 2 && r.blade.was && r.blade.blade && !r.blade.melee && r.blade.boost <= 12 && !r.blocked.left && (r.blocked.out === null), JSON.stringify([r.r.cost, r.blade, r.blocked]));
+    if (!r.err) check('角からの前ダッシュ: 飛び出せるときだけ案内（TAP 飛び出す）を出す', [r.r, r.l, r.rOut, r.rIn, r.blade].every((q) => q.guide === 'dash' && q.after !== 'dash') && r.blocked.guide === '', JSON.stringify([r.r.guide, r.blade.guide, r.blocked.guide, r.r.after]));
+    check('角からの前ダッシュ: コンソールエラーなし', errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
+  // --- 162. ライバル機の角撃ち（11n-rival-corner.js）: 自分から角へ走り、腕の銃で撃ち、時間が来たら飛び出す ---
+  if (want('162')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'VOXEL_CITY' });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; const out = { go: 0, got: 0, shots: 0, bad: 0, dash: 0, dmg: 0, longest: 0, off: 0 };
+      for (const seed of [3, 11]) {
+        startMode('DUEL', { seed }); __step(3); enemyAttackEnabled = true; autoFire = false; const v = enemies.find((u) => u.mech), m = v.mech, f = fireArmShot; let was = null, held = false, run = 0, d0 = false;
+        fireArmShot = (k, w, t, sh, ...z) => { if (sh === m && isCornerCover(m)) { out.shots++; if (!isCornerArm(m, k)) out.bad++; } f(k, w, t, sh, ...z); };
+        for (let i = 0; i < 2700; i++) {
+          const hp = mech.hp + mech.shield; __step(1); if (isCornerCover(m)) { out.dmg += Math.max(0, hp - mech.hp - mech.shield); run++; out.longest = Math.max(out.longest, run); } else run = 0;
+          if (mech.hp < 500) mech.hp = 1000; v.hp = m.hp = m.maxHp; const p = v.corner && v.corner.plan;
+          if (p && p !== was) { out.go++; held = false; } if (p && v.corner.held && !held) { held = true; out.got++; } if (m.cornerDash && !d0) out.dash++; d0 = Boolean(m.cornerDash); was = p || null;
+        }
+        fireArmShot = f; enemyAttackEnabled = false; v.corner = null; for (let i = 0; i < 600; i++) { __step(1); if (v.corner && v.corner.plan) out.off++; }
+      }
+      return out;
+    }).catch((x) => ({ err: String(x.stack || x) }));
+    check('ライバル機の角撃ち: 角へ走り、腕の銃だけで撃って当て、長居せずに前ダッシュで飛び出す', !r.err && r.got >= 2 && r.got >= r.go * 0.5 && r.shots > 10 && r.bad === 0 && r.dmg > 0 && r.dash >= 1 && r.longest < 60 * 10 && r.off === 0, JSON.stringify(r));
+    check('ライバル機の角撃ち: コンソールエラーなし', errors.length === 0, errors.slice(0, 3).join(' | '));
+    await ctx.close();
+  }
   // --- 81. 東京ステージの車: 壊れると小さく爆発し、範囲内の全ユニットに少なめのダメージと衝撃。1台1回・やり直しで元に戻る ---
   if (want('81')) {
     const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY', shield: true });

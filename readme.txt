@@ -1,3 +1,8 @@
+Ver.1.02.00517.20261226_18-03-25
+- Rival AI now uses corner cover: it runs to a nearby corner, fires around it with arm-mounted guns for a few seconds, then dashes out.
+- Tapping while in corner cover now slips you out past the corner and straight into a forward dash.
+- A "TAP / Dash out" arrow guide appears when that dash is available, in the same style as the vault guide.
+
 Ver.1.02.00516.20261226_17-58-35
 - Title screen: a past battle now plays in the background, as on the main menu, dimmed and under a hairline grid. It carries on into the menu when you tap.
 - Right after launch, the background uses the newest saved battle that matches the current area and weather. With none, it shows the city picture.

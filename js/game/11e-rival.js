@@ -148,6 +148,7 @@ function respawnRivalUnit(e) {
   e.hp = e.maxHp;
   e.alive = true;
   e.lockAcquire = 0;
+  e.corner = null;
   e.rig.root.visible = true;
 }
 
@@ -307,18 +308,20 @@ function updateRivalSwap(e, dt, dist) {
     const q = S[arm], now = m.equippedArms[arm], w = WEAPONS[now], lock = arm === 'LEFT' ? m.lock.left : m.lock.right;
     q.hold -= dt;
     if (!w) continue;      // 「なし」の腕
+    const corner = isRivalCornering(e);      // 角撃ちのあいだは、腕の銃だけを使う
+    if (corner && isRivalCornerGun(now, dist)) continue;
     q.late = isRivalBandOk(now, dist, S.near) ? 0 : q.late + dt;
-    if ((q.hold > 0 && q.late < RIVAL_SWAP_LATE) || isMeleeAttacking(m) || isMechBlown(m) || lock.burstRemaining > 0 || lock.recoilTimer > 0 || lock.pendingReload) continue;
+    if ((!corner && q.hold > 0 && q.late < RIVAL_SWAP_LATE) || isMeleeAttacking(m) || isMechBlown(m) || lock.burstRemaining > 0 || lock.recoilTimer > 0 || lock.pendingReload) continue;
     const other = WEAPONS[m.equippedArms[arm === 'LEFT' ? 'RIGHT' : 'LEFT']], cur = getWeaponSlot(m, arm);
     let best = null, score = -1;
     for (const c of getRivalSlotWeapons(m, arm)) {
-      if (c.slot === cur || c.key === now || !isRivalBandOk(c.key, dist, S.near)) continue;
+      if (c.slot === cur || c.key === now || !(corner ? isRivalCornerGun(c.key, dist) : isRivalBandOk(c.key, dist, S.near))) continue;
       const v = simRandom() + (RIVAL_NEAR_WEAPONS.includes(c.key) === S.near ? 0.7 : 0) - (other && other.mount === 'shoulder' && WEAPONS[c.key].mount === 'shoulder' ? 0.6 : 0);
       if (v > score) { best = c; score = v; }
     }
     q.late = 0;
     q.hold = MECH_PARAMS.RIVAL_SWAP_MIN + (MECH_PARAMS.RIVAL_SWAP_MAX - MECH_PARAMS.RIVAL_SWAP_MIN) * simRandom();
-    if (best && RIVAL_NEAR_WEAPONS.includes(now) === S.near && RIVAL_NEAR_WEAPONS.includes(best.key) !== S.near && isRivalBandOk(now, dist, S.near)) best = null;      // 攻め方に合っている武器は、合わない物に替えない
+    if (!corner && best && RIVAL_NEAR_WEAPONS.includes(now) === S.near && RIVAL_NEAR_WEAPONS.includes(best.key) !== S.near && isRivalBandOk(now, dist, S.near)) best = null;      // 攻め方に合っている武器は、合わない物に替えない
     if (!best) { q.hold = 1; continue; }      // 距離に合う物がほかに無い
     q.hold += WEAPONS[best.key].lockDuration;
     queueMechCommand(m, { type: 'EQUIP', arm, weapon: best.key, ...(m.carry && { slot: best.slot }) });
@@ -406,7 +409,8 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     updateRivalLock(e, dt, target, dist);
     if (enemyAttackEnabled && !m.catapultSkid) updateRivalSwap(e, dt, dist);
     const dodging = enemyAttackEnabled && !m.catapultSkid && updateRivalDodge(e, dt);
-    if (!dodging) e.decideTimer -= dt;
+    const cornering = enemyAttackEnabled && !m.catapultSkid && !dodging && updateRivalCorner(e, dt, target, dist);      // 角へ駆け込んで撃つ（11n-rival-corner.js）
+    if (!dodging && !cornering) e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
       if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m) && !climbRivalOutOfHole(e, target)) decideRivalMove(e, target, dist);
@@ -415,7 +419,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     m.lock.lockedTarget = null;
     if (canCombat && enemyAttackEnabled && !m.dropLocked && !m.catapultSkid && respawnView.killer === e) updateRivalTaunt(e, dt);
   }
-  if (target.alive) e.taunt = null;
+  if (target.alive) e.taunt = null; else e.corner = null;
 
   // 武装（自機と同じ処理。敵の攻撃 OFF のときは撃たない）
   // 対人VS の相手は、こちらでは弾を撃つかどうかを決めない（相手の端末が撃った弾が届いたら撃ち直す。15b-net-match.js の netReplayShot）。

@@ -904,6 +904,7 @@ function exitCoverState(m) {
   m.cover.lostTimer = 0;
   m.vault = null;
   m.coverSnap = null;
+  m.cornerDash = null;
   m.coverEdge = null;
 }
 
@@ -955,7 +956,7 @@ function updateStableBurstMode(dt, m = mech) {
   const horiz = Math.hypot(m.vel.x, m.vel.z);
 
   // 長押しの盾は、地上なら確定したその刻みから開く。安定射撃モードになれない宙では開かず、押したままなら着地した刻みから（開いたあと、段差で一瞬浮いただけなら閉じない）。AI のライバル機の逆噴射は一瞬なので、盾は開かない
-  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && m.state !== 'MELEE' && (m.isGrounded || (m.guardHold && m.state !== 'JUMP' && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 0.6)) && !(m.ownerUnit && !m.ownerUnit.netControlled);
+  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && !m.cornerDash && m.state !== 'MELEE' && (m.isGrounded || (m.guardHold && m.state !== 'JUMP' && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 0.6)) && !(m.ownerUnit && !m.ownerUnit.netControlled);
   if (t.phase === 'NONE') {
     // 入るときだけ、長押しが続いていることが要る
     if (holding && canStay && horiz < MECH_PARAMS.STABLE_BURST_ENTER_SPEED) {
@@ -1362,6 +1363,7 @@ function simulateMech(m, dt) {
   updateMeleeAttack(dt, m);
   updateMechVault(dt, m);
   updateCoverSnap(dt, m);
+  updateCornerDash(dt, m);
   updateCoverEdge(dt, m);
   updateCornerHold(dt, m);
   integratePlayerMotion(dt, m);

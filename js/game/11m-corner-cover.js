@@ -5,7 +5,7 @@
 //   状態は腰高カバーと共通（m.cover.active）で、角のときだけ m.cover.corner が付く。照準時間・ばらつきの倍率も共通
 //   腰高カバーとの違い: 弾は壁を素通ししない。腕の武器（近接・背部の武器を除く）の弾を、角の外（getCornerPeek）から出す。ロックオンの見通しも角の外から見る
 //   位置: 角から CORNER_COVER_HIDE だけ内側へ寄せて止める（updateCornerHold）。姿勢は 05f の updateFrameCover、カメラのずらしは 14 の updateCameraLayout
-// 主な定義: findCornerCover, isCornerCover, isCornerArm, getCornerPeek, getSightPos, updateCornerHold, getCornerCameraShoulder, getCornerStrip
+// 主な定義: findCornerCover, isCornerCover, isCornerArm, getCornerPeek, getSightPos, updateCornerHold, getCornerCameraShoulder, getCornerStrip, getCornerDashPlan, updateCornerDash
 // ※ 全ファイルは1つのスクリプトスコープを共有します（読み込み順は js/90-boot.js の GAME_PARTS）。
 // ============================================================================
 'use strict';
@@ -100,4 +100,43 @@ function getCornerStrip(m) {
     q.strip = { corner: true, x: q.x - q.ox * w + q.nx * d, z: q.z - q.oz * w + q.nz * d, halfW: q.ox ? w : d, halfD: q.ox ? d : w, baseY: m.pos.y, topY: Math.min(q.obs.topY, m.pos.y + 4.6) };
   }
   return q.strip;
+}
+
+// ---- 角からの前ダッシュ: 角撃ちカバー中のタップで、角の外へ素早く抜け、そのまま向いている方向へ前ダッシュする
+//   抜ける速さは CORNER_DASH_SPEED。体が角を過ぎた刻みに、ふだんの前ダッシュ（execTap）を始める。ブーストの消費は前ダッシュ1回分だけ
+const CORNER_DASH_SPEED = 34;     // 角の外へ抜ける速さ（m/秒）
+const CORNER_DASH_CARRY = 7;      // 前ダッシュへ持ち越す、角の外へ向かう速さ（m/秒）
+const CORNER_DASH_MAX = 0.3;      // 何かに止められて抜けられないとき、前ダッシュへ移るまで（秒）
+
+// 飛び出す先。壁の向こうを向いていない・外に体の通るすき間がないときは null（ふだんの前ダッシュになる）
+function getCornerDashPlan(m) {
+  if (!isCornerCover(m) || !m.isGrounded) return null;
+  const q = m.cover.corner, fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), run = getCornerInside(m) + MECH_RADIUS + 0.15;
+  if (fx * q.nx + fz * q.nz < 0.05 || run < 0.3) return null;
+  const x = m.pos.x + q.ox * run, z = m.pos.z + q.oz * run, y = m.pos.y + MAX_GROUND_STEP_UP + 0.2;
+  if (isOutsideArena(x, z, MECH_RADIUS) || segmentFirstTerrainHitT(m.pos.x, y, m.pos.z, x + q.ox * MECH_RADIUS * 0.9, y, z + q.oz * MECH_RADIUS * 0.9) !== null) return null;
+  return q;
+}
+function startCornerDash(m, q, ui = null) {
+  m.cornerDash = { t: 0, x: q.x, z: q.z, ox: q.ox, oz: q.oz, next: null, ui };
+  m.vel.set(q.ox * CORNER_DASH_SPEED, 0, q.oz * CORNER_DASH_SPEED);
+  m.state = 'SLIDE'; m.boostSource = 'TAP'; m.stateTimer = CORNER_DASH_MAX + 0.1;
+  m.airBrakeActive = false; m.airBrakeTimer = 0;
+  if (m.isLocal) triggerHaptic(18);
+}
+function updateCornerDash(dt, m) {
+  const d = m.cornerDash;
+  if (!d) return;
+  if (m.isDestroyed || m.blow || m.dropLocked || m.vault) { m.cornerDash = null; return; }
+  d.t += dt;
+  const left = MECH_RADIUS + 0.1 - ((m.pos.x - d.x) * d.ox + (m.pos.z - d.z) * d.oz);
+  if (left > 0 && d.t < CORNER_DASH_MAX) {
+    const v = Math.min(CORNER_DASH_SPEED, Math.max(CORNER_DASH_CARRY, left / dt));
+    m.vel.x = d.ox * v; m.vel.z = d.oz * v;
+    return;
+  }
+  m.cornerDash = null;
+  m.vel.x = d.ox * CORNER_DASH_CARRY; m.vel.z = d.oz * CORNER_DASH_CARRY;
+  execMechCommand(m, { type: 'TAP', fromCorner: true, ui: d.ui });
+  if (d.next) execMechCommand(m, d.next);
 }

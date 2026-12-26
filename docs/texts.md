@@ -1020,6 +1020,8 @@ HTML を含みます（`<b>` と色クラス）。
 | hud.vault_left | 左フリック | Flick left |
 | hud.vault_right | 右フリック | Flick right |
 | hud.vault_act | 乗り越える | Vault |
+| hud.vault_dash | TAP | TAP |
+| hud.corner_dash_act | 飛び出す | Dash out |
 | hud.boot_engage | -ENGAGE- | -ENGAGE- |
 | hud.melee_tap | TAP | TAP |
 | hud.melee_bl | 斬り込む | Slash |

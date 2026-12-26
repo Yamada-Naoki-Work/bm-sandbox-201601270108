@@ -634,9 +634,10 @@ function drawCoverShotShape(ctx, cssW, cssH, poly, k, corner = false) {
   const down = cssH > cssW;
   const minX = Math.min(...poly.map((p) => p.x)), maxX = Math.max(...poly.map((p) => p.x));
   const need = COVER_SHOT_DIAG + COVER_SHOT_RUN + 4 + COVER_SHOT_TEXT_W * S + 6;
-  let dir = down ? 1 : -1, ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX);
+  // 角撃ち（横画面）は角の外の側へ。機体の側には、飛び出しの矢印（15i-vault-guide.js）が出る
+  let dir = down ? 1 : corner && (minX + maxX) / 2 > (getWeaponLabelBody(mech, cssW, cssH) || { mx: 0 }).mx ? 1 : -1, ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX);
   if (dir > 0 ? ax > cssW - need : ax < need) { dir = -dir; ax = THREE.MathUtils.clamp(dir > 0 ? cssW - need : need, minX, maxX); }
-  const edgeY = getOutlineEdgeY(poly, ax, down);
+  const edgeY = corner && !down ? Math.min(...poly.map((p) => p.y)) : getOutlineEdgeY(poly, ax, down);
   if (Number.isFinite(edgeY)) {
     const ay = THREE.MathUtils.clamp(edgeY, 60, down ? cssH * 0.76 : cssH - 60);
     const bx = ax + dir * COVER_SHOT_DIAG + V.x, by = ay + (down ? COVER_SHOT_DIAG : -COVER_SHOT_DIAG) + V.y, cx = bx + dir * COVER_SHOT_RUN;

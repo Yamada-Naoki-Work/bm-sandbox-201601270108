@@ -242,7 +242,7 @@ function getCoverSnapPlan(m) {
 }
 
 // いまタップすると、近接攻撃ではなく乗り越え・張り付きになるか（近接攻撃の合図を出さないために使う）
-function isTapTakenByCover(m) { return isMechVaultClimbing(m) || Boolean(m.coverSnap || getVaultPlan(m) || getCoverSnapPlan(m)); }
+function isTapTakenByCover(m) { return isMechVaultClimbing(m) || Boolean(m.coverSnap || m.cornerDash || getVaultPlan(m) || getCornerDashPlan(m) || getCoverSnapPlan(m)); }
 
 function startCoverSnap(m, plan) {
   m.coverSnap = { t: 0, x: plan.x, z: plan.z, next: null };
