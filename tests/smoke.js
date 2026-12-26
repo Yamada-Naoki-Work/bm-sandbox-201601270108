@@ -6808,6 +6808,34 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 145. 登れる段差の高さ ---
+  // 低い所（東京の陥没・川崎の運河）の壁は歩いて上がれない。坂かジャンプで出る（以前は、壁に触れただけで上に出ていた）
+  if (want('145')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY' });
+    const r = await page.evaluate(() => {
+      const out = {}, dir = { E: [1, 0, -Math.PI / 2], S: [0, 1, Math.PI], N: [0, -1, 0] };
+      startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'NO_RIVAL'); __step(2);
+      const put = (x, z, y, d) => { Object.assign(mech, { state: 'IDLE', stateTimer: 0, isGrounded: true, dropLocked: false, catapultSkid: false, boostGauge: 100, overheated: false, yaw: dir[d][2] }); mech.pos.set(x, y, z); mech.vel.set(0, 0, 0); };
+      const walk = (d, n) => { for (let i = 0; i < n; i++) { mech.vel.x = dir[d][0] * 9; mech.vel.z = dir[d][1] * 9; __step(1); } return +mech.pos.y.toFixed(2); };
+      put(5, 140, -6, 'E'); out.pitWall = walk('E', 60);
+      put(-4, 129, -6, 'S'); out.pitRamp = walk('S', 180);
+      put(5, 140, -6, 'E'); out.jumps = 0; for (; out.jumps < 6 && mech.pos.x < 11; out.jumps++) { queueMechCommand(mech, { type: 'FLICK', dx: 0, dy: -90 }); __step(24); }
+      __step(90); out.pitJump = +mech.pos.y.toFixed(2);
+      switchBattleArea('KAWASAKI'); startMode('TEST', { seed: 5 }); applyEnemyOptions(false, 'NO_RIVAL'); __step(2);
+      put(100, 158, -3.2, 'N'); out.canalWall = walk('N', 60);
+      put(-54, 172, -3.2, 'N'); out.canalRamp = walk('N', 200);
+      // AI のライバル機: 穴の底に置いても、上にいる相手の方へ跳んで出る
+      switchBattleArea('TOKYO_CITY'); enemyAttackEnabled = true; startMode('DUEL', { seed: 2 }); __step(300);
+      const e = enemies.find((q) => q.mech); e.mech.pos.set(5, -6, 140); e.mech.vel.set(0, 0, 0); e.mech.isGrounded = true; out.rival = null;
+      for (let i = 0; i < 600 && out.rival === null; i++) { mech.pos.set(40, 0, 136); mech.vel.set(0, 0, 0); mech.hp = mech.maxHp; __step(1); if (e.mech.pos.y > -0.6 && e.mech.isGrounded) out.rival = i; }
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('段差: 東京の陥没（深さ 6m）と川崎の運河（深さ 3.2m）の壁は、歩いて上がれない', r.pitWall === -6 && r.canalWall === -3.2, r);
+    check('段差: AI のライバル機は、陥没の底から 10 秒以内に出る', r.rival !== null, r);
+    check('段差: 坂を歩くか、ジャンプすれば地上に出られる。ページ例外なし', r.pitRamp > -0.1 && r.canalRamp > -0.1 && r.pitJump > -0.1 && errors.length === 0, { r, errors });
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

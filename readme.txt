@@ -1,3 +1,7 @@
+Ver.1.02.00463.20261226_09-43-56
+- Step height: a mech can now walk up ground steps of 1.25 m or less, as intended. From ground lower than about 1.5 m the limit used to be up to 2.7 m above street level, so touching the wall of the sunken road in Tokyo (6 m deep) or the canal in Kawasaki (3.2 m deep) put you straight back on the street. Use the ramps, or jump, to get out.
+- Rival (AI): when it is at the bottom of such a hole and its target is above, it now jumps out toward the target.
+
 Ver.1.02.00462.20261226_09-42-01
 - Ground looks finer (Tokyo; the finer road and sidewalk textures also apply to City and Kawasaki):
   - Road texture 512 px per 18 m -> 1024 px per 12 m (about 3.5 cm -> 1.2 cm per pixel) with finer aggregate, wheel-path stains and fewer repeating repair patches. Sidewalk texture 256 -> 512 px with 2 px joints and surface speckle.

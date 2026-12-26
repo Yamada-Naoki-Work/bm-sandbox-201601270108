@@ -3742,7 +3742,7 @@ body.mech-down .reticle-box { visibility: hidden; }
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00462.20261226_09-42-01</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00463.20261226_09-43-56</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -37196,7 +37196,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     if (m.pos.z > arenaBound)  { if (m.vel.z > 0) noteCrashContact(m, 0, -1, m.vel.z, m.pos.x, wy, wall); m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
   }
 
-  const refFootY = Math.max(m.pos.y, prevY, false, MESSIAH_SIZE);
+  const refFootY = Math.max(m.pos.y, prevY);      // 登れるのは、足元から MAX_GROUND_STEP_UP まで
   const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
   if (nextGroundY > refFootY + MAX_GROUND_STEP_UP) {
     const gxOnly = getFootprintGroundHeightAt(m.pos.x, prevZ, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
@@ -39710,6 +39710,20 @@ function updateRivalSwap(e, dt, dist) {
   }
 }
 
+// 地面より低い所（東京の陥没・川崎の運河）から出る: 相手が上にいれば、相手の方へ続けて跳ぶ（壁は歩いて上がれない）。
+// 底に立っているときは、縁を越えるまで跳べるゲージが貯まるのを待つ。返り値 true のあいだは、ほかの動きを決めない
+const RIVAL_CLIMB_GAUGE = 62;            // 跳び始めるゲージ（ジャンプ 3 回分と少し）
+const RIVAL_CLIMB_INTERVAL = 0.36;       // 次に跳ぶまで（秒）
+function climbRivalOutOfHole(e, target) {
+  const m = e.mech;
+  if (getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE) >= -MAX_GROUND_STEP_UP || target.pos.y < m.pos.y + MAX_GROUND_STEP_UP) return false;
+  if (!m.overheated && m.boostGauge >= (m.isGrounded ? RIVAL_CLIMB_GAUGE : 1)) {
+    queueMechCommand(m, { type: 'FLICK', dx: 0, dy: -90 });
+    e.decideTimer = RIVAL_CLIMB_INTERVAL;
+  }
+  return true;
+}
+
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
@@ -39780,7 +39794,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     if (!dodging) e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
-      if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m)) decideRivalMove(e, target, dist);
+      if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m) && !climbRivalOutOfHole(e, target)) decideRivalMove(e, target, dist);
     }
   } else if (!target.alive) {
     m.lock.lockedTarget = null;

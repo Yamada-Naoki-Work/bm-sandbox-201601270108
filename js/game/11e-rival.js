@@ -323,6 +323,20 @@ function updateRivalSwap(e, dt, dist) {
   }
 }
 
+// 地面より低い所（東京の陥没・川崎の運河）から出る: 相手が上にいれば、相手の方へ続けて跳ぶ（壁は歩いて上がれない）。
+// 底に立っているときは、縁を越えるまで跳べるゲージが貯まるのを待つ。返り値 true のあいだは、ほかの動きを決めない
+const RIVAL_CLIMB_GAUGE = 62;            // 跳び始めるゲージ（ジャンプ 3 回分と少し）
+const RIVAL_CLIMB_INTERVAL = 0.36;       // 次に跳ぶまで（秒）
+function climbRivalOutOfHole(e, target) {
+  const m = e.mech;
+  if (getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE) >= -MAX_GROUND_STEP_UP || target.pos.y < m.pos.y + MAX_GROUND_STEP_UP) return false;
+  if (!m.overheated && m.boostGauge >= (m.isGrounded ? RIVAL_CLIMB_GAUGE : 1)) {
+    queueMechCommand(m, { type: 'FLICK', dx: 0, dy: -90 });
+    e.decideTimer = RIVAL_CLIMB_INTERVAL;
+  }
+  return true;
+}
+
 // 自機と同じコマンドで動かす AI。乱数は simRandom（全端末で同じ動き）
 function decideRivalMove(e, target, dist) {
   const m = e.mech;
@@ -393,7 +407,7 @@ function updateRivalUnit(e, dt, elapsedSec, canCombat) {
     if (!dodging) e.decideTimer -= dt;
     if (e.decideTimer <= 0) {
       e.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
-      if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m)) decideRivalMove(e, target, dist);
+      if (enemyAttackEnabled && !m.catapultSkid && !isMeleeAttacking(m) && !climbRivalOutOfHole(e, target)) decideRivalMove(e, target, dist);
     }
   } else if (!target.alive) {
     m.lock.lockedTarget = null;

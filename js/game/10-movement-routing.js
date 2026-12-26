@@ -78,7 +78,7 @@ function resolvePlayerSubstepCollision(prevX, prevY, prevZ, subDt, m = mech) {
     if (m.pos.z > arenaBound)  { if (m.vel.z > 0) noteCrashContact(m, 0, -1, m.vel.z, m.pos.x, wy, wall); m.pos.z = arenaBound;  if (m.vel.z > 0) m.vel.z = 0; }
   }
 
-  const refFootY = Math.max(m.pos.y, prevY, false, MESSIAH_SIZE);
+  const refFootY = Math.max(m.pos.y, prevY);      // 登れるのは、足元から MAX_GROUND_STEP_UP まで
   const nextGroundY = getFootprintGroundHeightAt(m.pos.x, m.pos.z, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
   if (nextGroundY > refFootY + MAX_GROUND_STEP_UP) {
     const gxOnly = getFootprintGroundHeightAt(m.pos.x, prevZ, UNIT_FOOT_RADIUS * MESSIAH_SIZE);
