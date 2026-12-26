@@ -755,7 +755,7 @@ function updateBoostGauge(dt, m = mech) {
 //   入る条件: 接地・長押しが続いている・水平速度 STABLE_BURST_ENTER_SPEED 未満が STABLE_BURST_SETTLE_TIME 続いた
 //             （ブースト・スライド・ジャンプ・近接攻撃の最中や、再出撃の降下中は入らない）
 //   打ち込み（DEPLOYING, STABLE_BURST_DEPLOY_TIME 秒）→ 固定（ANCHORED）
-//   長押しが成立した瞬間から: 正面シールドが開く（m.guardHold。滑っていても、宙にいてもよい）。モードに入る前に指を離せば閉じる
+//   長押しが成立した瞬間から: 正面シールドが開く（m.guardHold。滑っていてもよい。宙では開かず、着地した瞬間から）。モードに入る前に指を離せば閉じる
 //   打ち込み中から: 逆噴射は止まる（ブーストゲージが回復する）・地面の抵抗が非常に大きくなる・
 //                   衝撃力が BRACED_IMPACT_THRESHOLD 未満の被弾・爆風は無効（押されも浮きもせず、その場から全くズレない）。
 //                   榴弾などそれ以上の強い衝撃はそのまま受け、アンカーは外れる（resolveBracedImpact）。自分の射撃の反動は受けない
@@ -946,8 +946,8 @@ function updateStableBurstMode(dt, m = mech) {
   const canStay = m.isGrounded && !m.isDestroyed && !m.dropLocked && !busy && !m.blow;
   const horiz = Math.hypot(m.vel.x, m.vel.z);
 
-  // 長押しの盾は、地上でも宙でも、確定したその刻みから開く。AI のライバル機の逆噴射は一瞬なので、盾は開かない
-  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && m.state !== 'MELEE' && !(m.ownerUnit && !m.ownerUnit.netControlled);
+  // 長押しの盾は、地上なら確定したその刻みから開く。安定射撃モードになれない宙では開かず、押したままなら着地した刻みから（開いたあと、段差で一瞬浮いただけなら閉じない）。AI のライバル機の逆噴射は一瞬なので、盾は開かない
+  m.guardHold = holding && !m.isDestroyed && !m.dropLocked && !m.blow && !m.vault && !m.coverSnap && m.state !== 'MELEE' && (m.isGrounded || (m.guardHold && m.state !== 'JUMP' && m.pos.y - getGroundHeightAt(m.pos.x, m.pos.z) < 0.6)) && !(m.ownerUnit && !m.ownerUnit.netControlled);
   if (t.phase === 'NONE') {
     // 入るときだけ、長押しが続いていることが要る
     if (holding && canStay && horiz < MECH_PARAMS.STABLE_BURST_ENTER_SPEED) {

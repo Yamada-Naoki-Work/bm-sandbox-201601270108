@@ -1,3 +1,6 @@
+Ver.1.02.00461.20261226_09-09-42
+- No guard in mid-air: the front shield only opens on the ground. If the press is held through a landing, it opens the moment the feet touch down.
+
 Ver.1.02.00460.20261226_02-27-48
 - The front shield now starts opening the instant a long press is recognised in every situation, including in mid-air and right after a jump, and is fully open in 0.13 s instead of 0.3 s.
 
