@@ -2368,19 +2368,19 @@ body.mech-down .reticle-box { visibility: hidden; }
 .intro-backdrop.boot-black { background: rgb(var(--c-black)); }
 .intro-backdrop.fading { opacity: 0; }
 .intro-backdrop.gone { display: none; }
-.boot-notice, .title-screen {
+.boot-notice, .studio-screen, .title-screen {
   position: fixed; inset: 0; z-index: 9000;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: transparent;
   opacity: 0; visibility: hidden;
   -webkit-user-select: none; user-select: none; cursor: pointer;
 }
-.boot-notice.shown, .title-screen.shown { opacity: 1; visibility: visible; }
-.boot-notice.gone, .title-screen.gone { display: none; }
+.boot-notice.shown, .studio-screen.shown, .title-screen.shown { opacity: 1; visibility: visible; }
+.boot-notice.gone, .studio-screen.gone, .title-screen.gone { display: none; }
 .boot-notice { transition: opacity 0.3s ease, visibility 0s linear 0.3s; }
 .boot-notice.shown { transition: opacity 0.3s ease, visibility 0s; }
-.title-screen { transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
-.title-screen.shown { transition: opacity 0.6s ease, visibility 0s; }
+.studio-screen, .title-screen { transition: opacity 0.6s ease, visibility 0s linear 0.6s; }
+.studio-screen.shown, .title-screen.shown { transition: opacity 0.6s ease, visibility 0s; }
 /* 注意の見た目は、アイドルのセリフウィンドウ（.comms-hud.idol）をそのまま使う。見出し＝話者名、本文＝台詞。ここでは置き場所だけを画面の中央に変える */
 .comms-hud.boot-notice-inner { position: relative; top: auto; bottom: auto; left: auto; transform: none; opacity: 0.8; --comms-rule: var(--comms-ja-chars); }
 .boot-notice-body { max-height: none; }
@@ -2391,6 +2391,9 @@ body.mech-down .reticle-box { visibility: hidden; }
   display: block; width: min(65.8vw, 504px); height: auto; pointer-events: none;
   -webkit-user-drag: none; -webkit-touch-callout: none;
 }
+/* スタジオ名: 起動時に中央へ（.studio-screen）、タイトルでは下部のバージョン表記の上へ小さく（.title-studio） */
+.studio-name { color: rgb(var(--c-white)); font-size: clamp(17px, 5vw, 26px); font-weight: 700; letter-spacing: 0.28em; padding-left: 0.28em; line-height: 1.2; white-space: nowrap; pointer-events: none; }
+.studio-name.title-studio { position: fixed; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 30px); padding-left: 0.28em; text-align: center; font-size: 11px; }
 .title-tap {
   margin-top: 4vh; font-size: 14px; font-weight: 800; letter-spacing: 0.32em; padding-left: 0.32em;
   color: rgb(var(--c-white));

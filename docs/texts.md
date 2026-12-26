@@ -60,6 +60,7 @@
 |---|---|---|
 | intro.notice_title | CAUTION | CAUTION |
 | intro.notice_body | このアプリは現在開発中のプロトタイプであり、ILCA社員以外への配布は控えてください。 | This app is a prototype under development. Please do not distribute it to anyone outside ILCA. |
+| intro.studio | STUDIO APOPTOSIS | STUDIO APOPTOSIS |
 | intro.tap_to_start | TAP TO START | TAP TO START |
 
 ## メインメニュー

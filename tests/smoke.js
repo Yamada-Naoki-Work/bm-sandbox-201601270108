@@ -2852,8 +2852,11 @@ async function openPage(browser, opts = {}) {
     const a = await st();                       // 注意
     await waitUntil(3.0);
     const b = await st();                       // 3.0秒: まだ注意（0.3秒で出て、3秒出す）
-    await waitUntil(4.6);
-    const c = await st();                       // 4.6秒: タイトル（3.3秒＋消える0.3秒＋出る0.6秒のあと）
+    await waitUntil(5.0);                       // スタジオ名: 3.6秒から 0.6秒で出て、2秒出す
+    const studio = await page.evaluate(() => { const g = document.querySelector('.studio-screen .studio-name'), r = g.getBoundingClientRect(); return { stage: introState.stage, op: +getComputedStyle(document.getElementById('studioScreen')).opacity, text: g.textContent, color: getComputedStyle(g).color, bg: getComputedStyle(document.getElementById('introBackdrop')).backgroundColor, mid: Math.abs(r.top + r.height / 2 - innerHeight / 2) < 2 && Math.abs(r.left + r.width / 2 - innerWidth / 2) < 6 && r.left > 0, title: getComputedStyle(document.getElementById('titleScreen')).visibility }; });
+    await waitUntil(7.8);
+    const c = await st();                       // 7.8秒: タイトル
+    const credit = await page.evaluate(() => { const g = document.querySelector('.title-studio'), r = g.getBoundingClientRect(), v = document.getElementById('titleVersion').getBoundingClientRect(); return { text: g.textContent, color: getComputedStyle(g).color, low: r.top > innerHeight * 0.85 && r.bottom <= v.top }; });
     await page.mouse.click(195, 400);
     await page.waitForTimeout(150);
     const d = await st();                       // 消えている途中: まだメニューには触れない
@@ -2876,7 +2879,10 @@ async function openPage(browser, opts = {}) {
     const boot = await page.evaluate(() => { const k = window.__intro.filter((x) => x.stage === 'black'); return { n: k.length, clean: k.every((x) => x.op === 0 && x.bg === 'rgb(0, 0, 0)'), fades: window.__fades.slice(), end: window.__intro[window.__intro.length - 1], hold: introState.startedAt - window.BM_BOOT_AT }; });
     check('起動画面: 起動直後の 0.5秒は真っ黒で何も出さず、そのあと注意がフェードインする', boot.clean && boot.hold >= 495 && boot.fades.length === 1 && boot.fades[0] >= 490 && boot.end.op === 1 && boot.end.bg === 'rgb(5, 5, 5)', boot);
     await page.mouse.click(195, 400);
-    await page.waitForFunction(() => introState.stage === 'title', null, { timeout: 3000, polling: 20 });
+    await page.waitForFunction(() => introState.stage === 'studio' && Date.now() > introState.readyAt + 50, null, { timeout: 3000, polling: 20 });
+    const skipAt = Date.now(); await page.mouse.click(195, 400);      // スタジオ名もタップで飛ばす
+    await page.waitForFunction(() => introState.stage === 'title', null, { timeout: 3000, polling: 20 }); const skipMs = Date.now() - skipAt;
+    check('起動画面: 注意のあと、真っ黒の中央に白で「STUDIO APOPTOSIS」が出てからタイトルへ。タップで飛ばせる。タイトルの下部にも出る', studio.stage === 'studio' && studio.op === 1 && studio.text === 'STUDIO APOPTOSIS' && studio.color === 'rgb(255, 255, 255)' && studio.bg === 'rgb(0, 0, 0)' && studio.mid && studio.title === 'hidden' && skipMs < 1500 && credit.text === 'STUDIO APOPTOSIS' && credit.color === 'rgb(255, 255, 255)' && credit.low, { studio, credit, skipMs });
     await page.mouse.click(195, 400);   // 出かけのタイトルを連打しても消えない（表示しきってから受け付ける）
     await page.waitForTimeout(150);
     const fRapid = await page.evaluate(() => introState.stage);

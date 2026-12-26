@@ -1,3 +1,6 @@
+Ver.1.02.00510.20261226_17-33-59
+- Added a STUDIO APOPTOSIS screen before the title. Tap to skip it. The studio name is also shown at the bottom of the title screen.
+
 Ver.1.02.00509.20261226_17-27-33
 - Added corner cover: touch a tall obstacle within 3.5 m of its corner while facing past it to tuck in behind the edge. Arm-mounted guns can be fired from around the corner; the camera shifts to the open side. Melee and back-mounted weapons cannot. Tap or flick to leave.
 
