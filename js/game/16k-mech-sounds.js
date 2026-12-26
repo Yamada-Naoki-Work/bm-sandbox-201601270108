@@ -25,7 +25,7 @@ const ENV_SOUND = {
 };
 const ENV_WEATHER_WIND = { NIGHT: 0.8, DUSK: 1.0, DAY: 1.1 };   // 天候ごとの風の倍率（無い天候は 1）
 
-const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, live: false, nextEnv: 0, gust: 0, clock: 0, servo: 0, frameAcc: 0, log: null, samples: null, loading: false, retryAt: 0 };
+const mechSound = { engine: null, ctx: null, states: new WeakMap(), tick: -1, live: false, nextEnv: 0, gust: 0, clock: 0, servo: 0, frameAcc: 0, log: null, samples: null, loading: false, retryAt: 0, uiAt: {} };
 
 // SE と BGM の合流点。重なっても割れないように、頭だけ押さえる
 function getSoundOut(ac) {
@@ -69,6 +69,19 @@ function playMechSound(name, m, k = 1, opts = {}) {
   if (dist > MECH_SOUND.RIVAL_RANGE) return;
   _msV.copy(p).applyMatrix4(camera.matrixWorldInverse);
   E.play(name, { k, dist: Math.max(0, dist - 9), pan: _msV.x / Math.max(6, dist), gain: SOUND_MIX.rivalMul, ...opts });
+}
+
+// 画面の音・手応え（ロックオン・敵に当てた・アーマー警告・ボタン）。js/10-audio.js から呼ぶ。録音がまだ無ければ false を返し、電子音で代わりをする
+const UI_SOUND_GAP = { hitArmor: 0.045, hitShield: 0.045 };   // 散弾などで同時に何発も当たったとき、まとめて1回にする（秒）
+function playUiSound(name, k = 1) {
+  if (!mechSound.samples || !SOUND_CLIPS[name]) return false;
+  const E = getSoundEngine();
+  if (!E) return false;
+  const t = mechSound.ctx.currentTime;
+  if (t - (mechSound.uiAt[name] ?? -9) < (UI_SOUND_GAP[name] || 0.02)) return true;
+  mechSound.uiAt[name] = t;
+  E.play(name, { k });
+  return true;
 }
 
 function freshMechSoundState(m) {

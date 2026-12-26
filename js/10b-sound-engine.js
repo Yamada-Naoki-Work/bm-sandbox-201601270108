@@ -2,7 +2,7 @@
 // 10b-sound-engine.js
 // 機体の動きの音・武器・爆発・環境音
 //   - ふだんは録音素材から作った音（assets/sfx/sfx.mp3、位置は 10c-sound-samples.js、作り方は tools/sfx/build.py）を鳴らす
-//   - 読み込む前・読み込めない環境では、下の SOUND_RECIPES で合成した音を鳴らす（録音に無い siren・spark などは、いつも合成）
+//   - 読み込む前・読み込めない環境では、下の SOUND_RECIPES で合成した音を鳴らす
 //   - 1回だけ鳴る音: engine.play(名前, { k: 強さ, pan: -1〜1, dist: m, delay: 秒 })  … SOUND_RECIPES
 //   - 鳴り続ける音:   engine.loops.<名前>.set(強さ, 高さ)                               … createSoundLoops
 //   いつ鳴らすかは js/game/16k-mech-sounds.js。ここはゲームの状態を読まない（OfflineAudioContext でも鳴らせる）
@@ -18,7 +18,7 @@ const SOUND_MIX = {
   trim: 0.34,                 // 歪みの手前の大きさ。上げすぎると全部の音が同じ大きさに潰れる
   low: 0, presence: 3, high: 2,   // 機体の音の低い側（150Hz 以下）・輪郭（2.2kHz 付近）・高い側（3.2kHz 以上）の増減（dB）
   sample: 0.90,               // 録音素材の音の大きさ
-  sampleLow: 2.0, samplePitch: 0.96,   // 録音素材の低い側（120Hz 以下、dB）と、全体の高さ（低いほど重い）
+  sampleLow: 0, samplePitch: 1.0,   // 録音素材の低い側（120Hz 以下、dB）と、全体の高さ（低いほど重い）
   duck: 0.35                  // 重い音の瞬間、環境音と続く音をここまで下げる（重い音の前後に隙間を作る）
 };
 // 場所ごとの響き: len 残響の長さ（秒）、wet 量、lp 残響の明るさ（Hz）、slap 建物からの跳ね返り（秒）
@@ -26,7 +26,7 @@ const SOUND_MIX = {
 const SOUND_SPACES = {
   HALL: { len: 1.7, wet: 0.15, lp: 3200, slap: [0.045, 0.071] },
   CITY: { len: 1.3, wet: 0.10, lp: 2800, slap: [0.11, 0.19, 0.31],
-    echo: { v: 0.42, taps: [[0.46, 1, 2600, -0.55], [0.93, 0.62, 1700, 0.6], [1.52, 0.38, 1100, -0.25], [2.25, 0.22, 750, 0.35]] } }
+    echo: { v: 0.30, taps: [[0.46, 1, 2600, -0.55], [0.93, 0.62, 1700, 0.6], [1.52, 0.38, 1100, -0.25], [2.25, 0.22, 750, 0.35]] } }
 };
 
 // v: 道具（n: ノイズ、o: 音程のある音、metal: 金属の響き）、k: 強さ（0〜1.6 くらい）、r: 0〜1 の乱数
@@ -246,8 +246,8 @@ const SOUND_RECIPES = {
   ventKnock(v, k, r) { v.metal(120 + 60 * r, 0.9, 0.20); v.n({ b: 'b', ty: 'lowpass', f: [300, 120], q: 0.8, d: 0.5, v: 0.4 }); }   // 屋内の配管
 };
 
-// 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）
-const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 } };
+// 録音素材の鳴らし方: full この強さで元の大きさ（既定 1）、choke 次の1発が鳴ったら前の余韻を消す（連射が濁らない）、fixed 高さを変えない（画面の音）
+const SAMPLE_PLAY = { step: { full: 1.3 }, shotAR: { choke: 0.035 }, thrust: { choke: 0.09 }, hurt: { choke: 0.05 }, hitArmor: { choke: 0.03 }, hitShield: { choke: 0.03 }, lock: { fixed: true }, warn: { fixed: true }, ui: { fixed: true } };
 // やまびこになる音と、その割合。小さな音や続けて鳴る音は少なめ（返りが重なると濁る）
 const SOUND_ECHO = { explosion: 1, shotATR: 1.1, shotSG: 0.75, shotGR: 0.45, shotAR: 0.28, pile: 0.6, bladeHit: 0.6, pileHit: 1, anchor: 0.8, crash: 0.8, collapse: 0.6, shieldPulse: 0.8, catapult: 0.45, land: 0.45, blade: 0.2, thrust: 0.14, jump: 0.2 };
 // 強さで別の録音を使う音
@@ -415,7 +415,7 @@ function buildSoundEngine(ac, dest) {
     let i = Math.floor(rnd() * clips.length);
     if (clips.length > 1 && i === lastTake[name]) i = (i + 1) % clips.length;
     lastTake[name] = i;
-    const src = ac.createBufferSource(), g = ac.createGain(), rate = SOUND_MIX.samplePitch * (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
+    const src = ac.createBufferSource(), g = ac.createGain(), rate = P.fixed ? 1 : SOUND_MIX.samplePitch * (1 + 0.07 * (rnd() - 0.5)) * (1 + 0.10 * (1 - Math.min(1.2, s)));
     src.buffer = samples; src.playbackRate.value = rate; g.gain.value = Math.pow(s, 0.85);
     if (s < 0.75) { const fl = ac.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 2200 + 11000 * s; src.connect(fl); fl.connect(g); } else src.connect(g);   // 弱い音は丸く
     g.connect(to);
@@ -430,7 +430,7 @@ function buildSoundEngine(ac, dest) {
     if (samples || !buffer) return;
     samples = buffer;
     for (const n in SOUND_LOOP_CLIPS) {
-      const src = ac.createBufferSource(), g = gainNode(0, loopBus), [a, d] = SOUND_LOOP_CLIPS[n];
+      const src = ac.createBufferSource(), g = gainNode(0, n === 'wind' ? envBus : loopBus), [a, d] = SOUND_LOOP_CLIPS[n];
       src.buffer = buffer; src.loop = true; src.loopStart = a; src.loopEnd = a + d; src.connect(g); src.start(ac.currentTime, a + rnd() * d);
       sampleLoops[n] = { g: g.gain, r: src.playbackRate };
     }
@@ -499,9 +499,9 @@ function buildSoundEngine(ac, dest) {
       jet: { set(s) { s = Math.min(1.4, s); const L = sampleLoops.jet; if (L) { to(L.g, 0.62 * s, 0.05); to(L.r, 0.82 + 0.26 * s, 0.08); s = 0; } to(jetMid.g, 0.20 * s, 0.05); to(jetMid.f, 420 + 560 * s, 0.05); to(jetLow.g, 0.40 * s, 0.05); to(jetTone.g, 0.07 * s, 0.06); to(jetTone.f, 38 + 18 * s, 0.09); } },
       scrape: { set(s, sp = 0) { const L = sampleLoops.scrape; if (L) { to(L.g, 0.55 * s, 0.04); to(L.r, 0.72 + 0.5 * sp, 0.06); s = 0; } to(scrapeHi.g, 0.09 * s, 0.03); to(scrapeHi.f, 1300 + 1100 * sp, 0.05); to(scrapeLo.g, 0.40 * s, 0.04); to(scrapeLo.f, 210 + 160 * sp, 0.06); to(scrapeTone.g, 0.11 * s, 0.04); to(scrapeTone.f, 27 + 30 * sp, 0.07); } },
       air: { set(s) { to(air.g, 0.10 * s * s, 0.12); to(air.f, 260 + 520 * s, 0.14); } },
-      servo: { set(s) { to(servo.g, 0.060 * s, 0.05); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 1000 + 800 * s, 0.07); } },
-      idle: { set(s, load = 0) { to(idleA.g, 0.016 * s, 0.25); to(idleA.f, 34 + 8 * load, 0.35); to(idleB.g, 0.035 * s, 0.25); } },
-      wind: { set(s, high = 0) { to(wind.g, 0.15 * s, 0.7); to(wind.f, 280 + 330 * s + 200 * high, 0.8); to(whistle.g, 0.055 * Math.max(0, s - 0.55) + 0.02 * high, 0.9); to(whistle.f, 560 + 520 * s, 1.1); } },
+      servo: { set(s) { const L = sampleLoops.servo; if (L) { to(L.g, 0.34 * s, 0.05); to(L.r, 0.70 + 0.55 * s, 0.09); s = 0; } to(servo.g, 0.060 * s, 0.05); to(servo.f, 42 + 40 * s, 0.09); to(servoHi.g, 0.024 * s, 0.07); to(servoHi.f, 1000 + 800 * s, 0.07); } },
+      idle: { set(s, load = 0) { const L = sampleLoops.idle; if (L) { to(L.g, 0.06 * s * (1 + 0.8 * load), 0.25); to(L.r, 0.85 + 0.35 * load, 0.35); s = 0; } to(idleA.g, 0.016 * s, 0.25); to(idleA.f, 34 + 8 * load, 0.35); to(idleB.g, 0.035 * s, 0.25); } },
+      wind: { set(s, high = 0) { const L = sampleLoops.wind; if (L) { to(L.g, 0.20 * s + 0.07 * high, 0.7); to(L.r, 0.85 + 0.22 * s + 0.15 * high, 0.9); s = high = 0; } to(wind.g, 0.15 * s, 0.7); to(wind.f, 280 + 330 * s + 200 * high, 0.8); to(whistle.g, 0.055 * Math.max(0, s - 0.55) + 0.02 * high, 0.9); to(whistle.f, 560 + 520 * s, 1.1); } },
       city: { set(s) { to(city.g, 0.09 * s, 1.0); } },
       vent: { set(s) { to(ventA.g, 0.035 * s, 0.8); to(ventB.g, 0.012 * s, 0.8); } },
       field: { set(s) { to(fieldA.g, 0.030 * s, 0.1); to(fieldB.g, 0.022 * s, 0.1); to(fieldA.f, 118 + 16 * s, 0.15); } }

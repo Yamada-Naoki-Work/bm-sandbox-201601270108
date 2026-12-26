@@ -1,215 +1,261 @@
 #!/usr/bin/env python3
-"""効果音を、録音素材（すべて CC0）を重ねて作り、1つの MP3 と位置の表（js/10c-sound-samples.js）を書き出す。
+"""効果音を、録音素材（すべて CC0）を重ねて作り、1つの MP3（ステレオ）と位置の表（js/10c-sound-samples.js）を書き出す。
 
-使い方: python3 tools/sfx/build.py <素材のフォルダ> [試し書きのフォルダ]    （要 ffmpeg・numpy・scipy）
-素材のフォルダには、次の3つを git clone しておく（README.md）:
-  CC0-Public-Domain-Sounds / opengameart-sound-effect-11 / m/opengameart-sound-effect-{3,4,8,9,10,12}
+使い方: python3 tools/sfx/build.py <素材のフォルダ> [試し書きのフォルダ] [作る音の名前,...]   （要 ffmpeg・numpy・scipy。名前を書くと試し書きだけ）
+素材のフォルダには、次を git clone しておく（assets/sfx/README.md）:
+  CC0-Public-Domain-Sounds / opengameart-sound-effect-11 / m/opengameart-sound-effect-{3,4,8,9,10,12} / n/opengameart-sound-effect-{5,6}
+
+考え方: 現実の音を土台に、映画のように大げさにする。1つの音を、役目の違う録音を重ねて作る
+  頭（鋭い破裂）＋ 胴（録音をゆっくり再生して巨大にした本体）＋ 腹（低い打撃）＋ 機構（金属・油圧）＋ 尾（本物の反響・遠雷・破片）
+  余韻は切らずに残し、そのうえで頭をいちばん強くする（尾を大きくするとぼける）
 """
-import functools, hashlib, pathlib, re, subprocess, sys
+import functools, hashlib, pathlib, subprocess, sys
 import numpy as np
-from scipy.signal import butter, sosfilt, fftconvolve
+from scipy.ndimage import maximum_filter1d, uniform_filter1d
+from scipy.signal import butter, sosfilt, sosfiltfilt, fftconvolve
 
 ROOT, SRC, SR = pathlib.Path(__file__).resolve().parents[2], pathlib.Path(sys.argv[1]), 44100
-C, O = 'CC0-Public-Domain-Sounds/', 'opengameart-sound-effect-11/'
-M = lambda n: f'm/opengameart-sound-effect-{n}/'
-W, SF, KI, WM, BFH, BG = C + 'warfork-cc0/sounds/weapons/', C + 'sci-fi-sounds/Audio/', C + 'kenney_impactsounds/Audio/', C + '100-CC0-wood-metal-SFX/', C + '75-cc0-breaking-falling-hit-sfx/bfh1_', C + '25-CC0-bang-sfx/'
-DM = M(9) + '27-metal-audio-samples-sfx/27-Metal-Audio-Samples-blacklodgegames.com_/27-Metal-Audio-Samples-blacklodgegames.com/**/dull_metal_collision_'
-GUN, CLANG = M(10) + 'gunshots/', O + 'metal-clang-sounds/clangs/clang - Marker #'
-CANNON, CHUNKY, BOOM1, MECHX = M(9) + 'cannon-fire/cannon_fire_0.ogg', O + 'chunky-explosion/Chunky Explosion.mp3', M(9) + 'explosions-4/explosion1_0.ogg', M(8) + 'mechanical-explosion/mechanical_explosion.wav'
-CLASH, BLADES = M(9) + '20-sword-sound-effects-attacks-and-clashes/sword_clash_-_starninjas_0/sword_clash.', M(8) + 'medieval-sound-effects-weapon-impacts/medieval_sfx_weapon_on_weapon_1_of_2/'
-FILE, CRUNCH, HISS = O + '31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #', M(12) + '5-break-crunch-impacts/independent_nu_ljudbank-break_crunch_impact/impcrunch/impactcrunch', M(12) + 'steam-release-sounds/steam_hisses/steam hisses - Marker #'
 rng = np.random.default_rng(7)
-HEAVY = 2.5      # 重さ: 胸に来る打撃（thump）の増し分（dB）。上げすぎると輪郭がぼける
-OVERTONE = .55   # 重さ: 低い音の倍音。低い音の出ないスマホのスピーカーでも重く聞こえる
+OG = lambda n: ('opengameart-sound-effect-11/' if n == 11 else f'{"n" if n in (5, 6) else "m"}/opengameart-sound-effect-{n}/')
+C = 'CC0-Public-Domain-Sounds/'
+GUN, SEA, SHOP = OG(10) + 'gunshots/', OG(9) + 'battle-at-sea/', OG(11) + '68-workshop-sounds/workshop/workshop/workshop - '
+CAR, VAR, NAVAL = OG(5) + 'some-sounds-0/all-in-one_0/', OG(6) + 'various-sound-effects-0/', OG(12) + 'tiny-naval-battle-sounds-set/qubodup-NavalBattleSoundSet-cc0_0/qubodup-NavalBattleSoundSet-cc0/'
+WM, BFH, BANG = C + '100-CC0-wood-metal-SFX/', C + '75-cc0-breaking-falling-hit-sfx/bfh1_', C + '25-CC0-bang-sfx/'
+CLANG, CLASH = OG(11) + 'metal-clang-sounds/clangs/clang - Marker #', OG(9) + '20-sword-sound-effects-attacks-and-clashes/sword_clash_-_starninjas_0/sword_clash.'
+BLADES, SWOSH = OG(8) + 'medieval-sound-effects-weapon-impacts/medieval_sfx_weapon_on_weapon_1_of_2/', OG(12) + 'swish-bamboo-stick-weapon-swhoshes/swoshes/swosh-'
+FILE, CRUNCH, HISS = OG(11) + '31-pings-and-metal-filing-sounds/pings_and_scrapes/pings and scrapes/pings and scrapes - Marker #', OG(12) + '5-break-crunch-impacts/independent_nu_ljudbank-break_crunch_impact/impcrunch/impactcrunch', OG(12) + 'steam-release-sounds/steam_hisses/steam hisses - Marker #'
+CHUNKY, THUNDER, MECHX = OG(11) + 'chunky-explosion/Chunky Explosion.mp3', OG(9) + 'rain-long-thunder/rain-thunder.ogg', OG(8) + 'mechanical-explosion/mechanical_explosion.wav'
+LAUNCH, THRUSTER, FIRE = OG(12) + 'rocket-launch/launch/launch/launch.wav', OG(9) + 'thruster/space_ship_0.ogg', CAR + 'fire seamless.wav'
+SHELLS, ELEC, CLICKS = OG(9) + 'shotgun-reload-sound-effects/shotgunsounds/ShotgunSounds/', OG(8) + 'electricity-game-sound-pack/', OG(12) + '7-mechanical-clicks-and-buzzes/mechanical/mechanical/mechanical_clicks-0'
+STEP = OG(8) + 'metal-footsteps-on-concrete/metal_steps_48k24b/metal_steps_'
 
-@functools.lru_cache(None)
-def load(f):
-    hit = [SRC / f] if '**' not in f else sorted(SRC.glob(f + '*.wav'))[:1]
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(hit[0]), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], check=True, capture_output=True).stdout
-    return np.frombuffer(raw, np.float32).astype(float)
+@functools.lru_cache(200)
+def load(f, p=1.0):
+    """p 倍の速さで読む。ゆっくりにしても、96kHz・192kHz の録音なら高い音が残る"""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(SRC / f), '-ac', '2', '-ar', str(int(round(SR / p))), '-f', 'f32le', '-'], check=True, capture_output=True).stdout
+    x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(float)
+    return x / (np.abs(x).max() + 1e-9)
 
-def flt(x, kind, f, n=2): return sosfilt(butter(n, f, kind, fs=SR, output='sos'), x)
+def flt(x, kind, f, n=2): return sosfilt(butter(n, f, kind, fs=SR, output='sos'), x, axis=0)
+def split(x, lo=170, hi=3200):                 # 3つの帯域。足すと元に戻る
+    a = sosfiltfilt(butter(2, lo, 'lowpass', fs=SR, output='sos'), x, axis=0); c = sosfiltfilt(butter(2, hi, 'highpass', fs=SR, output='sos'), x, axis=0)
+    return a, x - a - c, c
 def fade(x, a, b):
-    n = min(len(x), int(a * SR)); m = min(len(x), int(b * SR)); x = x.copy()
-    if n: x[:n] *= np.linspace(0, 1, n)
-    if m: x[-m:] *= np.linspace(1, 0, m) ** 1.5
+    x = x.copy(); n = min(len(x), int(a * SR)); m = min(len(x), int(b * SR))
+    if n: x[:n] *= np.linspace(0, 1, n)[:, None]
+    if m: x[-m:] *= (np.cos(np.linspace(0, np.pi, m)) * .5 + .5)[:, None]
     return x
-
-def L(f, g=0, at=0, p=1, t=None, d=None, len=None, hp=None, lp=None, a=0.0008, rev=False, raw=False):
-    """素材1枚。g: 大きさ（dB。頭 80ms の実効値でそろえてから）、at: 遅れ、p: 速さ（低いほど重い）、t: 使う発音の位置（秒）、d: 減衰の時定数"""
-    x = load(f)
-    if t is not None: x = x[max(0, int((t - .03) * SR)):int((t + .66) * SR) if len is None else None]
-    if not raw:      # 音の頭を探して、そこから使う
-        w = np.abs(x); i = int(np.argmax(w > .22 * w.max())); x = x[max(0, i - int(.0015 * SR)):]
-    if p != 1: x = np.interp(np.arange(0, x.size - 1, p), np.arange(x.size), x)
-    if len: x = x[:int(len * SR)]
-    if hp: x = flt(x, 'highpass', hp)
-    if lp: x = flt(x, 'lowpass', lp)
-    if rev: x = x[::-1]
-    if d: x = x * np.exp(-np.arange(x.size) / SR / d)
-    h = x[:int(.08 * SR)] if not raw and a < .02 else x
-    x = fade(x, a, min(.05, x.size / SR / 4)) / (np.sqrt(np.mean(h ** 2)) + 1e-9) * .2 * 10 ** (g / 20)
-    return np.concatenate([np.zeros(int(at * SR)), x])
-
-def noise(d, f, g=0, at=0, a=.01, q=1.2):      # 噴流の芯。録音の下地に混ぜるだけ
-    n = int(d * SR); x = rng.standard_normal(n); x = flt(flt(x, 'highpass', f / q), 'lowpass', f * q) * np.exp(-np.arange(n) / SR / (d / 4))
-    return np.concatenate([np.zeros(int(at * SR)), fade(x / np.sqrt(np.mean(x[:n // 4] ** 2)) * .2 * 10 ** (g / 20), a, .05)])
-
-def thump(f0, f1, d, g=0, at=0):               # 胸に来る打撃。高く始まって一気に落ちる
-    n = int(d * SR); t = np.arange(n) / SR; f = f1 + (f0 - f1) * np.exp(-t / .022)
-    return np.concatenate([np.zeros(int(at * SR)), fade(np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / (d / 3.2)) * .28 * 10 ** ((g + HEAVY) / 20), .001, .03)])
-
+def smooth(x, n): return np.maximum(0, uniform_filter1d(x, int(n)))     # 丸めの誤差で負になると、平方根が壊れる
+def shift(x, at): return np.concatenate([np.zeros((int(at * SR), 2)), x])
+def level(x): return np.sqrt(smooth((x ** 2).mean(1), int(.03 * SR)).max()) + 1e-9
 def mix(*ls):
-    out = np.zeros(max(map(len, ls)))
+    out = np.zeros((max(map(len, ls)), 2))
     for x in ls: out[:len(x)] += x
     return out
 
-def street(x, wet, size=1.0):                  # 街の跳ね返りと残響（低い音は響かせない）
+def len_ok(x): return x.shape[0] > 200
+
+def L(f, g=0, at=0, p=1.0, t=None, len=None, hold=0, d=None, hp=None, lp=None, a=.0006, rev=False, w=1.0, pan=0):
+    """素材1枚。g 大きさ（dB。いちばん強い 30ms の実効値でそろえてから）、at 遅れ、p 速さ、t 使い始め（元の録音の秒。無ければ音の頭を探す）、
+    len 長さ、hold この秒数はそのまま・あとは時定数 d で減衰、w 左右の広がり、pan 左右"""
+    x = load(f, p)
+    if t is None: m = np.abs(x).max(1); i = max(0, int(np.argmax(m > .22)) - int(.0015 * SR))
+    else: i = max(0, int((t / p - .003) * SR))
+    x = x[i:] if len is None else x[i:i + int(len * SR)]
+    if not len_ok(x): raise ValueError(f'録音の外を指している: {f} t={t} p={p}')
+    if hp: x = flt(x, 'highpass', hp)
+    if lp: x = flt(x, 'lowpass', lp)
+    if rev: x = x[::-1]
+    if d: x = x * np.exp(-np.maximum(0, np.arange(x.shape[0]) / SR - hold) / d)[:, None]
+    m, s = x.mean(1), (x[:, 0] - x[:, 1]) / 2 * w
+    x = np.stack([(m + s) * min(1, 1 - pan), (m - s) * min(1, 1 + pan)], 1)
+    x = fade(x, a, min(.08, x.shape[0] / SR / 4))
+    return shift(x / level(x) * .2 * 10 ** (g / 20), at)
+
+def punch(f0, f1, d, g=0, at=0, drop=.028):    # 腹に来る打撃。高く始まって一気に落ちる低音（映画の「スイートナー」）
+    n = int(d * SR); t = np.arange(n) / SR; f = f1 + (f0 - f1) * np.exp(-t / drop)
+    x = np.tanh(1.6 * np.sin(2 * np.pi * np.cumsum(f) / SR)) * np.exp(-t / (d / 3.4)); x = fade(np.stack([x, x], 1), .001, .04)
+    return shift(x / level(x) * .2 * 10 ** (g / 20), at)
+
+def velvet(sec, size, seed):                   # 街の響き: ビルからのまばらな跳ね返り → 密な尾。高い音ほど早く消える。左右は別々
+    r = np.random.default_rng(seed); n = int(sec * SR); out = np.zeros((n, 2))
+    for c in range(2):
+        t = .011 * size
+        while t < sec - .02:
+            v = np.exp(-t / (.26 * size)) * r.choice([-1, 1]) * r.uniform(.5, 1); out[int(t * SR), c] += v * (1.6 if t < .16 * size else 1)
+            t += size * (.0135 * r.uniform(.4, 1.6) if t < .16 * size else .0011 * r.uniform(.3, 1.7))
+    t = np.arange(n)[:, None] / SR; lo, mid, hi = split(out, 300, 2600)
+    return flt(mid * np.exp(-t / (1.2 * size)) + hi * np.exp(-t / (.13 * size)) * .7 + lo * .25, 'lowpass', 7000)
+@functools.lru_cache(None)
+def ir(size): x = velvet(1.5 * size, size, 11); return x / np.sqrt((x ** 2).sum() / 2)
+def street(x, wet, size):
     if not wet: return x
-    n = int(1.1 * size * SR); r = np.random.default_rng(3).standard_normal(n) * np.exp(-np.arange(n) / SR / (.20 * size)); r[:int(.018 * SR)] = 0
-    for s, v in ((.061, 9), (.113, 6), (.178, 4)): r[int(s * size * SR)] += v
-    r = flt(flt(r, 'lowpass', 4200), 'highpass', 260); r /= np.sqrt(np.sum(r ** 2))
-    return mix(x, fftconvolve(x, r) * wet)
+    s = flt(x, 'highpass', 220); y = np.stack([fftconvolve(s[:, c], ir(size)[:, c]) for c in (0, 1)], 1)
+    return mix(x, y * wet)
 
-def punch(x, amt):                             # 音の頭を立てる
-    e = np.abs(x); f, s = (sosfilt(butter(1, c, 'lowpass', fs=SR, output='sos'), e) for c in (90, 9))
-    return x * np.clip(1 + amt * np.clip((f - s) / (s + .02), 0, 2.5), 1, 4)
+def crush(x, drive):                           # 帯域ごとに歪ませる。まとめて歪ませると音の頭が潰れてぼける
+    lo, mid, hi = split(x); out = 0
+    for b, k in ((lo, 1.5 * drive), (mid, drive), (hi, .7 * drive)):
+        s = np.abs(b).max() + 1e-9; out = out + np.tanh(k * b / s) * s / np.tanh(k)
+    # 低い音の倍音: 低音の出ないスマホのスピーカーでも、重さが聞こえる
+    s = np.abs(lo).max() + 1e-9
+    return out + .5 * flt(flt(np.tanh(4 * lo / s + .35) * s, 'highpass', 190), 'lowpass', 850)
 
-def balance(x, want=2.5, top=12):             # 低音ばかりの音は、中高域（言葉と同じ帯域）を持ち上げる＝スマホでも輪郭が残る
-    P, f = np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / SR); band = lambda a, b: 10 * np.log10(P[(f >= a) & (f < b)].sum() + 1e-12)
-    up = np.clip(want - (band(300, 5000) - band(40, 300)), 0, top)
-    return x + flt(x, 'highpass', 330) * (10 ** (up / 20) - 1)
+def balance(x, want=-2.0, top=11):             # 低音に寄った音は、中高域（言葉と同じ帯域）を持ち上げる＝スマホのスピーカーでも迫力が残る
+    P, f = (np.abs(np.fft.rfft(x.mean(1)[:int(.5 * SR)])) ** 2), np.fft.rfftfreq(min(len(x), int(.5 * SR)), 1 / SR); band = lambda a, b: 10 * np.log10(P[(f >= a) & (f < b)].sum() + 1e-12)
+    up = np.clip(want - (band(300, 6000) - band(40, 300)), 0, top); return x + flt(x, 'highpass', 330) * (10 ** (up / 20) - 1)
+def contour(x, tau):                           # 余韻が必ず減っていくようにする。山のあと 0.1 秒で約10dB 落ち、そこから時定数 tau で消える
+    e = np.sqrt(smooth((x ** 2).mean(1), .03 * SR)) + 1e-9; k = int(np.argmax(e)); t = np.maximum(0, np.arange(len(x)) - k) / SR
+    want = e[k] * (.70 * np.exp(-np.maximum(0, t - .015) / .05) + .30 * np.exp(-t / tau) + .035 * np.exp(-t / (tau * 2.6)))
+    g = np.minimum(1, want / np.maximum(e, 1e-9)); g[:k] = 1; return x * smooth(g, .012 * SR)[:, None]
 
-def sheet(x):                                  # 鉄を削る音を太らせる: 歪ませて、鋼板が震える唸りを重ねる
-    n = np.arange(x.size) / SR; top = np.abs(x).max() + 1e-9
-    return np.tanh(3.5 * x / top) * top * (.72 + .28 * np.sin(2 * np.pi * (74 - 30 * np.minimum(1, n / .4)) * n))
+def loud(x):                                   # 耳で感じる大きさ（A 特性、80ms ごとの最大。dB）
+    n, h, m = int(.08 * SR), int(.02 * SR), x.mean(1); m = np.pad(m, (0, max(0, n - len(m)))); f = np.fft.rfftfreq(n, 1 / SR); q = f * f + 1e-9
+    w = 1.2589 * (12194 ** 2 * q ** 2) / ((q + 20.6 ** 2) * np.sqrt((q + 107.7 ** 2) * (q + 737.9 ** 2)) * (q + 12194 ** 2))
+    return max(10 * np.log10(((np.abs(np.fft.rfft(m[i:i + n])) * w) ** 2).sum() * 2 / n ** 2 + 1e-12) for i in range(0, len(m) - n + 1, h))
+def press(x):                                  # 割らずに大きくする: 山を丸めてから、残りを先読みで押さえる
+    x = np.where(np.abs(x) > .6, np.sign(x) * (.6 + .5 * np.tanh((np.abs(x) - .6) / .5)), x)
+    pk = maximum_filter1d(np.abs(x).max(1), int(.004 * SR)); gr = smooth(np.minimum(1, .93 / np.maximum(pk, 1e-6)), .003 * SR); return np.clip(x * gr[:, None], -.97, .97)
 
-def master(x, lvl, sat=1.6, wet=.25, size=1.0, pn=.35, tail=None):
-    if pn: x = balance(x, -1.0)
-    x = street(punch(flt(x, 'highpass', 38), pn), wet, size)
-    x = x / (np.abs(x).max() + 1e-9)
-    # 低い側だけ倍音を足す＝低い音の出ないスマホのスピーカーでも重さが残る
-    lo = flt(x, 'lowpass', 170); h = flt(flt(np.tanh(3.2 * lo) , 'highpass', 200), 'lowpass', 900)
-    x = np.tanh(sat * (x + OVERTONE * h)) / np.tanh(sat)
-    e = sosfilt(butter(1, 14, 'lowpass', fs=SR, output='sos'), np.abs(x)); x = x * np.clip(e / (.38 * e.max()), .12, 1) ** (.55 if pn else 0)
-    x += .35 * flt(x, 'highpass', 2600)
-    n = int(.05 * SR); r = np.sqrt(np.convolve(x ** 2, np.ones(n) / n, 'same').max())
-    x = x * 10 ** (lvl / 20) / r
-    x = np.where(np.abs(x) > .7, np.sign(x) * (.7 + .27 * np.tanh((np.abs(x) - .7) / .27)), x)
-    e = np.sqrt(np.convolve(x ** 2, np.ones(882) / 882, 'same')); on = np.flatnonzero(e > .0035)
-    x = x[:min(len(x), on[-1] + 1)]
+def master(x, lvl, drive=1.6, wet=.14, size=1.0, head=1.3, up=.3, tail=None, hp=34, air=2.5, tau=.25, want=-2.0):
+    """lvl 仕上がりの大きさ（loud。dB）。音どうしの序列はここで決める。head 頭を立てる量、up 小さな音の持ち上げ（細部を聞かせる）、tail 長さの上限、tau 余韻の時定数（None なら触らない）、want 中高域と低域の差（dB）"""
+    x = flt(x, 'highpass', hp); x = x / (np.abs(x).max() + 1e-9)
+    x = crush(x, drive)
+    if want is not None: x = balance(x, want)
+    e = smooth(np.abs(x).mean(1), int(.012 * SR)); s = np.sqrt(smooth(e ** 2, int(.35 * SR))) + 1e-4
+    q = x / np.maximum(s, s.max() * .06)[:, None]; x = x + up * .12 * q / (np.abs(q).max() + 1e-9) * np.abs(x).max() * 4       # 並列の圧縮
+    env = lambda c: sosfilt(butter(1, c, 'lowpass', fs=SR, output='sos'), np.abs(x).max(1))
+    f, s = env(130), env(11); x = x * (1 + head * np.clip((f - s) / (f + .02), 0, 1) ** 1.5)[:, None]
+    if tau: x = contour(x, tau)
+    x = street(x, wet, size)
+    x = x + (10 ** (air / 20) - 1) * flt(x, 'highpass', 4200)
+    g, y = 1 / np.abs(x).max(), x
+    for _ in range(7):
+        y = press(x * g); d = lvl - loud(y); g *= 10 ** (min(d, 4) / 20)
+        if abs(d) < .15: break
+    x = y
+    on = np.flatnonzero(np.sqrt(smooth((x ** 2).mean(1), 1500)) > .0032); x = x[:min(len(x), on[-1] + 1)]
     if tail: x = x[:int(tail * SR)]
-    return fade(x, .0005, min(.12, len(x) / SR / 5))
+    return fade(x, .0004, min(.45, len(x) / SR / 3))
+
+# ---- 部品 --------------------------------------------------------------------------------------
+BP, UN, MG = [.84, 2.27, 3.51], [.27, 2.31, 3.69], [.24, .94, 1.66]     # 録音の中の発砲の位置
+def crack(i, g=0, at=0, p=.8, d=.05): return L(GUN + '22 Magnum.wav', g, at, p, t=MG[i % 3], len=.5, hp=1100, d=d)                 # 音速を超えた弾の破裂
+def shot(i, g=0, at=0, p=.7, d=.2, hold=.04, len=1.4, **k): return L(GUN + 'Unkown.wav', g, at, p, t=UN[i % 3], len=len, hold=hold, d=d, **k)   # 実銃の胴
+def powder(i, g=0, at=0, p=.6, d=.2, hold=.04, len=.95, **k): return L(GUN + 'Black Powder.wav', g, at, p, t=BP[i % 3], len=len, hold=hold, d=d, **k)   # 黒色火薬: 太い破裂
+def shell(i, g=0, at=0, p=.9, len=2.6, **k): return L(SEA + 'cannon_hit_1.ogg', g, at, p * [1, .93, 1.07][i % 3], len=len, **k)   # 艦砲の着弾
+def thunder(i, g=0, at=0, p=.9, len=2.4, a=.05, **k): return L(THUNDER, g, at, p, t=[22.5, 24.0, 22.0][i % 3], len=len, a=a, **k)   # 尾: 本物の雷
+def armor(i, g=0, at=0, p=1.0, d=.35): return L(f'{CLANG}{[10, 8, 6, 11][i % 4]}.wav', g, at, p, d=d, len=min(2.2, d * 5), hp=70)
+def slab(i, g=0, at=0, p=.7, **k): return L(SHOP + f'metal hammering {[5, 7, 6, 4][i % 4]}.wav', g, at, p, len=.45, **{'d': .12, **k})   # 厚い鋼を叩く
+def gear(i, g=0, at=0, p=.8, **k): return L(CAR + f'gear{[1, 7, 6, 10, 11, 9][i % 6]:02d}.wav', g, at, p, **k)                    # 重い機構がはまる
+def debris(i, g=0, at=0, p=.8): return mix(L(BFH + f'rock_falling_0{[3, 9, 1][i % 3]}.ogg', g, at, p, pan=-.3), L(BFH + f'metal_falling_0{[1, 2, 3][i % 3]}.ogg', g - 3, at + .17, p * .8, pan=.35), L(SHOP + 'metal clatter.wav', g - 5, at + .3, p * .75))
+def roar(sec, p=1.0, g=0, d=None, a=.005, seed=1):   # 噴射: 炎のうなり＋ロケットの噴流。低い揺らぎで「バリバリ」させる
+    r = np.random.default_rng(seed); n = int(sec * SR)
+    x = mix(L(LAUNCH, 0, 0, .40 * p, t=.9 + .35 * (seed % 5), len=sec, a=a), L(THRUSTER, 1, 0, .62 * p, t=.6 + .5 * (seed % 4), len=sec, a=a), L(FIRE, 2, 0, 1.5 * p, t=.5 * (seed % 6), len=sec, a=a), L(LAUNCH, -3, 0, .75 * p, t=1.2, len=sec, a=a, hp=2500))[:n]
+    m = flt(r.standard_normal((len(x), 1)), 'bandpass', [24, 120]); x = x * np.clip(1 + .85 * m / (np.abs(m).max() * .5), .15, 2.4)
+    x = np.tanh(3.2 * x / np.abs(x).max())
+    if d: x = x * np.exp(-np.arange(len(x)) / SR / d)[:, None]
+    x = fade(x, a, min(.12, sec / 3)); return x / level(x) * .2 * 10 ** (g / 20)
 
 # ---- 音 ---------------------------------------------------------------------------------------
-# 組み立て: 鋭い頭（実際の発砲・鋼の打撃）＋ 腹に来る打撃 ＋ その場の破裂・噴流 ＋ 装甲の鳴り ＋ 街の跳ね返り
-BP = [.84, 2.26, 1.55]
-def jet(i, g=0, len=.55, p=1.0):
-    return mix(L(M(4) + 'rocket-engine/rocket_engine.001.wav', g - 1, p=1.55 * p, t=None, len=len, d=len / 2.2, a=.004, hp=90),
-               L(SF + f'thrusterFire_00{i % 5}.ogg', g - 3, p=1.2 * p, len=len, d=len / 2, a=.004, hp=120), noise(len, 800 * p, g + 1, a=.004, q=2.6), noise(len * .7, 2800, g - 6, a=.003, q=2))
-def armor(i, g=0, at=0, p=1.0, d=.35): return L(f'{CLANG}{[10, 8, 6, 11][i % 4]}.wav', g, at, p, d=d, len=min(2.2, d * 5), hp=70)
-def clank(i, g=0, at=0, p=1.0): return L(f'{DM}{["05", "02", "03", "06"][i % 4]}', g, at, p)
 S = {
-  'shotAR': (3, lambda i: master(mix(
-      L(GUN + 'Unkown.wav', 3, t=[2.31, 3.69, .26][i], len=.34, d=.075, hp=180), L(W + 'machinegun_fire.ogg', 0, p=.82 + .03 * i, d=.10), L(BG + f'cannon_0{[4, 1, 4][i]}.ogg', 0, p=1.15, d=.07),
-      thump(210, 62, .16, 3), L(DM + '04', -13, .03, 1.3), L(WM + f'metal_hit_0{[1, 3, 4][i]}.ogg', -19, .05)), -10.5, sat=2.0, wet=.20, size=.8, tail=.75)),
-  'shotSG': (2, lambda i: master(mix(
-      L(GUN + 'Black Powder.wav', 4, t=BP[i], len=.7, d=.17, p=.9), L(W + 'riotgun_fire_strong.ogg', 2, p=.92, d=.30), L(CANNON, 1, p=1.35, d=.22, hp=60), thump(180, 46, .34, 4)), -8.5, sat=2.2, wet=.34)
-      , lambda i: mix(L(M(9) + 'gun-reload-sounds/**/shotguncock_0', 0, raw=True))),
-  'shotGR': (2, lambda i: master(mix(
-      L(W + 'grenlaunch_strong.ogg', 2, p=.80 + .05 * i, d=.22), L(CANNON, 2, p=1.6, d=.12, lp=1800), L(BG + 'cannon_02.ogg', 0, p=.72, d=.14), thump(150, 58, .28, 4), armor(i, -12, .02, 1.3, .16), clank(1, -9, .16, .9)), -11, sat=1.8, wet=.24)),
-  'shotATR': (2, lambda i: master(mix(
-      L(GUN + 'Black Powder.wav', 6, t=BP[i], len=1.0, d=.20, p=.74), L(GUN + 'Unkown.wav', 2, t=2.31, len=.8, d=.22, p=.80), L(CANNON, 5, p=.95, d=.5), L(MECHX, 0, p=.8, d=.25), L(CHUNKY, -3, .03, 1.0, len=2.2, d=.55),
-      thump(230, 38, .55, 6), armor(i, -13, .05, .8, .5)), -7, sat=2.2, wet=.4, size=1.5)),
-  'explosion': (3, lambda i: master(mix(
-      L(GUN + 'Black Powder.wav', 1, t=BP[i], len=.6, d=.10, p=.62), L(CHUNKY, 4, p=[.92, 1.0, .85][i], len=3.4, d=.9), L(BOOM1, 1, p=.86, len=2.6, d=.5), L(SF + f'explosionCrunch_00{[1, 3, 4][i]}.ogg', 2, p=.8, d=.7), L(CANNON, 3, p=.8, d=.5),
-      thump(170, 33, .8, 6), L(BFH + f'rock_falling_0{[3, 9, 1][i]}.ogg', -10, .32), L(BFH + f'metal_falling_0{[1, 2, 3][i]}.ogg', -13, .5, .8)), -7.5, sat=2.0, wet=.34, size=1.4)),
-  'thrust': (3, lambda i: master(mix(
-      L(BG + f'cannon_0{[2, 1, 4][i]}.ogg', 1, p=.75, d=.07), thump(170, 48, .30, 4), jet(i, 4, .6, [1, .93, 1.07][i]), L(W + 'rocket_fire_strong.ogg', 0, p=.85, d=.16), armor(i, -14, .05, 1.1, .2)), -14, sat=1.7, wet=.16)),
-  'jump': (2, lambda i: master(mix(
-      clank(i, -2, 0, .75), L(WM + 'metal_close_01.ogg', -5, 0, .6), L(BG + 'cannon_02.ogg', 2, .05, .66, d=.10), thump(180, 42, .38, 5, .05), np.concatenate([np.zeros(int(.05 * SR)), jet(i, 5, 1.1, .9)]), L(W + 'rocket_fire_strong.ogg', 1, .05, .72, d=.25)), -13, sat=1.8, wet=.2)),
-  'retro': (2, lambda i: master(mix(L(BG + 'cannon_04.ogg', 2, p=.9, d=.06), thump(190, 56, .24, 3), jet(i, 5, .5, 1.25), clank(2 + i, -8, .04, .85)), -12, sat=1.7, wet=.15)),
-  'catapult': (1, lambda i: master(mix(
-      armor(0, 4, 0, .7, .6), clank(1, 2, 0, .7), L(CANNON, 4, .02, .9, d=.5), thump(180, 36, .7, 5, .01), np.concatenate([np.zeros(int(.06 * SR)), jet(0, 3, 1.5, .8) * np.exp(-np.arange(len(jet(0, 3, 1.5, .8))) / SR / .45)]), L(WM + 'metal_sheet_03.ogg', -6, .1, .5), L(W + 'rocket_fly_strong.ogg', -3, .08, .9, d=.35)), -9, sat=2.0, wet=.35, size=1.3)),
-  'land': (3, lambda i: master(mix(
-      L(BFH + f'metal_hit_0{[5, 3, 4][i]}.ogg', 3, p=.72), clank(i, 1, 0, .62), thump(150, 36, .5, 7), L(KI + f'impactMining_00{i}.ogg', 3, p=.8, d=.3), L(BG + 'cannon_02.ogg', -1, p=.55, d=.12, lp=2500), armor(i, -4, .045, .82, .4), L(WM + 'metal_slam_01.ogg', -4, .09, .62), L(BFH + f'rock_falling_0{[2, 1, 4][i]}.ogg', -9, .12)), -9, sat=2.0, wet=.26)),
-  'landS': (2, lambda i: master(mix(clank(2 + i, 0, 0, .75), thump(130, 48, .22, 5), L(KI + f'impactMetal_heavy_00{i}.ogg', 1, p=.8), armor(i, -12, .03, 1.1, .14), L(WM + 'metal_slam_01.ogg', -9, .07, .8)), -14, sat=1.5, wet=.12)),
-  'step': (4, lambda i: master(mix(L(DM + ['03', '06', '01', '04'][i], 0, p=.78), thump(120, 52, .16, 4), L(KI + f'impactMetal_heavy_00{i}.ogg', 1, p=.85), L(WM + f'metal_hit_0{[1, 3, 4, 1][i]}.ogg', -13, .06, .7)), -19, sat=1.4, wet=.08)),
-  'deploy': (1, lambda i: master(mix(L(C + '30-cc0-sfx-loops/machine_06.ogg', 0, p=.85, len=.5, a=.05), L(WM + 'metal_open_01.ogg', -5, 0, .7), clank(1, -7, .36, .8)), -19, sat=1.3, wet=.06)),
-  'anchor': (2, lambda i: master(mix(
-      L(GUN + 'Black Powder.wav', 0, t=BP[i], len=.4, d=.05, p=.8), L(BFH + f'metal_hit_0{[5, 4][i]}.ogg', 4, p=.6), armor(i, 4, .004, .62, .75), clank(0, 3, 0, .55), thump(210, 34, .6, 7), L(KI + 'impactMining_003.ogg', 3, p=.7), L(BFH + 'rock_breaking_01.ogg', -7, .04, .8)), -7.5, sat=2.2, wet=.34)),
-  'unanchor': (1, lambda i: master(mix(clank(0, 0, 0, .8), L(DM + '10', -6, .03, .8, len=.3), L(WM + 'metal_open_01.ogg', -2, .05, .75), L(WM + 'metal_slam_01.ogg', -1, .22, .75), thump(120, 58, .18, 1, .22)), -15, sat=1.5, wet=.12)),
-  'crash': (2, lambda i: master(mix(
-      L(O + 'crash-collision/qubodup-crash.ogg', 4, p=.68), L(BFH + f'metal_hit_0{[2, 5][i]}.ogg', 3, p=.6), armor(1 + i, 1, .01, .66, .8), thump(170, 34, .6, 7), L(BFH + 'rock_breaking_01.ogg', 0, .02, .7), L(CHUNKY, -2, .02, .9, len=1.6, d=.35), L(BFH + f'rock_falling_0{[3, 9][i]}.ogg', -6, .2), L(WM + 'metal_falling_01.ogg', -13, .15, .7)), -8, sat=2.1, wet=.32)),
-  'collapse': (1, lambda i: master(mix(
-      L(M(10) + 'robotic-transformations/ROBOTIC_Transformation_Sweep_03_Up_stereo.wav', -8, 0, .8, len=1.1, rev=True, lp=1500, a=.03), L(DM + '10', -4, .1, .5, raw=True), L(BFH + 'metal_hit_05.ogg', 4, .5, .5), armor(3, 2, .51, .6, .9), clank(1, 3, .5, .5), thump(150, 32, .8, 7, .5), L(CHUNKY, -3, .5, .8, len=1.6, d=.4), L(BFH + 'metal_falling_02.ogg', -8, .85, .6), L(DM + '11', -9, 1.05, .5)), -9, sat=1.9, wet=.25)),
-  # 振る音（当たっても外れても鳴る）。命中の打撃は bladeHit・pileHit に分けた
-  'blade': (2, lambda i: master(mix(
-      L(W + 'electrobolt_strong.ogg', 1, .05, .7, len=.7, d=.16, hp=300), L(M(12) + f'swishes-sound-pack/swishes/swishes/swish-{[9, 7][i]}.wav', 3, 0, .5, raw=True), L(M(12) + f'swishes-sound-pack/swishes/swishes/swish-{[7, 9][i]}.wav', 0, .03, .36, raw=True),
-      thump(170, 58, .24, 0, .06), noise(.5, 1500, 3, .05, .01, 2.5), noise(.35, 4200, -5, .05, .006, 1.8)), -13.5, sat=1.8, wet=.2)),
-  'pile': (2, lambda i: master(mix(
-      L(GUN + 'Black Powder.wav', 5, t=BP[i], len=.7, d=.13, p=.8), L(CANNON, 3, p=1.1, d=.25), clank(1, 0, .035, .7), armor(i, -6, .04, 1.0, .25), thump(240, 42, .42, 6), L(DM + '10', -7, .3, .8, len=.35), L(WM + 'metal_slam_01.ogg', -4, .62, .7)), -9, sat=2.2, wet=.3)),
-  'shieldPulse': (1, lambda i: master(mix(
-      L(W + 'plasmagun_strong_explosion.ogg', 2, p=.6), L(SF + 'lowFrequency_explosion_000.ogg', 3, p=1.2, d=.5), L(BFH + 'glass_breaking_02.ogg', -3, 0, .7), L(W + 'electrobolt_strong.ogg', 0, 0, .6, d=.35), L(CANNON, 2, p=1.0, d=.4), thump(260, 40, .6, 5)), -8.5, sat=2.0, wet=.4, size=1.3)),
-  'hurt': (3, lambda i: master(mix(
-      L(BFH + f'metal_hit_0{[4, 2, 3][i]}.ogg', 3, p=.8), clank(i + 1, 1, 0, .85), L(KI + f'impactPlate_heavy_00{[0, 4, 2][i]}.ogg', 1, p=.9), thump(180, 56, .2, 5), L(WM + f'metal_hit_0{[4, 2, 5][i]}.ogg', -10, .01, .8), armor(i, -11, .02, 1.2, .2)), -13.5, sat=1.9, wet=.1)),
-  # 命中。刃: 激突の頭 → 刃が装甲を削り切る（鉄をヤスリで削る録音を低くしたもの）→ 切り口が裂けて火花が噴く → 焼けた鉄の音と破片
-  'bladeHit': (3, lambda i: master(mix(
-      L(CLASH + f'{[4, 8, 1][i]}.ogg', 9, 0, .5, d=.09), L(BLADES + ['Axe Katana Blade on Blade', 'Sabre Katana Blade on Blade', 'Dagger Katana Blade on Blade'][i] + '.wav', 0, .002, .62, len=1.2, d=.13, hp=300), L(M(9) + 'cannon-hit-cannon/cannon_hit_cannon_0.ogg', 8, 0, [1.05, .96, 1.15][i], d=.10), L(BFH + f'metal_hit_0{[5, 2, 5][i]}.ogg', 7, 0, [.62, .7, .55][i]), thump(230, 40, .34, 9),
-      sheet(L(FILE + f'{[17, 21, 18][i]}.wav', 2, .035, [.62, .55, .7][i], t=[.6, 1.1, .8][i], len=.5, d=.13, hp=420)), L(CRUNCH + f'0{[2, 3, 1][i]}.mp3.flac', -2, .06, [.62, .58, .7][i], d=.16), L(CHUNKY, -5, .05, 1.25, len=1.2, d=.16),
-      L(BG + 'fw_02.ogg', -7, .12, [.9, 1.05, .8][i], len=1.0, d=.34, hp=900), L(HISS + f'{i + 1}.wav', -8, .12, .72, len=1.1, d=.30), L(M(8) + 'electricity-game-sound-pack/snaploop.wav', -9, .09, .8, t=[.4, 1.6, 2.8][i], len=.6, d=.2),
-      L(BFH + f'metal_falling_0{[1, 2, 1][i]}.ogg', -13, [.42, .5, .36][i], [.8, .7, .95][i]), L(KI + f'impactPlate_heavy_00{[1, 3, 0][i]}.ogg', -15, .30, .7)), -6.5, sat=1.7, wet=.26, size=1.15)),
-  # 杭: 装甲を打ち抜く破断 → 鋼の芯が鳴る → 機体の内側で破裂 → 裂けた板と破片が落ちる
-  'pileHit': (3, lambda i: master(mix(
-      L(O + 'crash-collision/qubodup-crash.ogg', 5, .008, [.72, .64, .8][i], d=.16), L(M(9) + 'cannon-hit-cannon/cannon_hit_cannon_0.ogg', 9, .008, [.82, .9, .76][i], d=.16), L(BFH + 'metal_hit_05.ogg', 9, .008, [.5, .56, .46][i]), L(CLASH + f'{[1, 4, 9][i]}.ogg', 7, .008, .42, d=.08), armor(i, 3, .012, [.6, .66, .55][i], .55), thump(250, 36, .45, 11, .008),
-      L(CRUNCH + f'0{[4, 5, 3][i]}.mp3.flac', -1, .07, [.55, .6, .5][i], d=.2), L(CHUNKY, -2, .13, [1.05, .95, 1.15][i], len=1.8, d=.26), L(BOOM1, -3, .13, .95, len=1.4, d=.2), thump(160, 42, .28, -2, .13), L(WM + f'metal_sheet_0{[6, 3, 6][i]}.ogg', -8, .18, .5),
-      L(M(8) + 'electricity-game-sound-pack/snaploop.wav', -9, .22, .7, t=[.9, 2.2, 3.4][i], len=.6, d=.22), L(HISS + f'{i + 3}.wav', -10, .25, .6, len=1.2, d=.4), L(BFH + f'metal_falling_0{[2, 1, 2][i]}.ogg', -14, [.5, .42, .58][i], .65), L(WM + 'metal_falling_01.ogg', -21, .72, .75), L(BFH + f'rock_falling_0{[3, 1, 9][i]}.ogg', -17, .45, .9)), -5.3, sat=1.8, wet=.28, size=1.3)),
-  'overheat': (1, lambda i: master(mix(*[mix(np.concatenate([np.zeros(int(.13 * k * SR)), jet(k, 3 - 2.5 * k, .16, .9 - .1 * k)]), thump(120 - 12 * k, 50, .14, 3 - 2 * k, .13 * k)) for k in range(4)],
-      clank(0, -3, .5, .8), noise(1.1, 2400, 0, .5, .05, 2), L(M(9) + 'thruster/space_ship_0.ogg', -8, .5, 1.3, t=4.2, len=.9, d=.35, hp=300)), -15, sat=1.6, wet=.15)),
-  'recover': (1, lambda i: master(mix(clank(1, -2, 0, 1.0), L(WM + 'metal_close_01.ogg', -3, .02, .9), jet(0, -3, .5, 1.1)), -19, sat=1.4, wet=.1)),
-  'farBlast': (3, lambda i: master(mix(L(O + 'muffled-distant-explosion/NenadSimic - Muffled Distant Explosion.wav', 0, p=[1.3, 1.1, 1.5][i], len=3, d=.9), L(CHUNKY, -4, .02, .7 + .1 * i, len=3, d=.7, lp=900)), -15, sat=1.4, wet=.5, size=1.9, pn=0)),
-  'farGun': (2, lambda i: master(mix(*[L(GUN + 'Unkown.wav', -2 * (k % 2), .105 * k + .012 * (k * 7 % 3), .92, t=[2.31, .26, 3.69][k % 3], len=.3, d=.06, lp=1500, hp=180) for k in range(5 + 3 * i)]), -17, sat=1.2, wet=1.2, size=1.9, pn=0)),
-  'metalCreak': (2, lambda i: master(mix(L(DM + ['10', '02'][i], 0, p=.42, raw=True), L(M(9) + '27-metal-audio-samples-sfx/27-Metal-Audio-Samples-blacklodgegames.com_/27-Metal-Audio-Samples-blacklodgegames.com/**/metal_grit_0' + '12'[i], -4, .1, .45, raw=True, lp=1800)), -19, sat=1.2, wet=.5, size=1.4, pn=0)),
-  'rubble': (3, lambda i: master(mix(L(BFH + f'rock_falling_0{[3, 1, 9][i]}.ogg', 0, p=.8), L(BFH + f'rock_falling_0{[8, 2, 3][i]}.ogg', -3, .35, .7), L(C + f'80-CC0-RPG-SFX/stones_0{i + 1}.ogg', -5, .15, .75)), -19, sat=1.1, wet=.3, pn=0)),
-  'ventKnock': (2, lambda i: master(mix(armor(2 + i, 0, 0, .8, .4), L(DM + '13', -3, 0, .6)), -19, sat=1.1, wet=.6, size=1.4, pn=0)),
+  'shotAR': (3, lambda i: master(mix(crack(i, 3, 0, .74, .05), shot(i, 6, 0, .62, .075, .05), powder(i, 5, 0, .66, .06, .03), L(BANG + 'cannon_04.ogg', 4, 0, .8, d=.08), punch(220, 60, .22, 7),
+      L(OG(9) + 'gun-reload-sounds/assaultriflereload1_0.wav', -13, .045, 1.1, len=.14), shot(i + 1, -11, .02, .55, .22, .1, a=.03, lp=3200)), -16.3, 2.1, .17, .8, head=.9, tail=.7, tau=.085)),
+  'shotSG': (2, lambda i: pump(master(mix(crack(i, 6, 0, .6, .05), powder(i, 7, 0, .62, .16, .05), shot(i, 5, 0, .52, .16, .04), shell(i, 4, 0, 1.25, 1.2, d=.25), punch(210, 44, .36, 8),
+      L(BANG + 'cannon_01.ogg', 2, 0, .7), thunder(i, -11, .06, 1.2, 1.3, lp=2600)), -13, 1.9, .20, 1.1, tail=1.6, tau=0.17))),
+  'shotGR': (2, lambda i: master(mix(L(SEA + 'cannon_fire_1.ogg', 7, 0, 1.15, d=.16), L(OG(9) + 'iron-door/iron_door_0.ogg', 3, 0, .95, d=.10), powder(i, 3, 0, .5, .09), punch(170, 54, .30, 7),
+      L(OG(9) + 'metal-impact-sounds/bong1.wav', -7, .005, .42, d=.30), L(HISS + f'{i + 2}.wav', -8, .03, .8, len=.6, d=.13), gear(i, -6, .20, .9), thunder(i, -15, .05, 1.4, .9, lp=1800)), -14.8, 1.7, .18, 1.0, tail=1.1, tau=0.12)),
+  'shotATR': (2, lambda i: master(mix(crack(i, 8, 0, .5, .07), powder(i, 7, 0, .46, .26, .06), shot(i, 6, 0, .42, .30, .05), shell(i, 6, .004, .92, 2.6), L(MECHX, 2, .004, .62, d=.3), punch(250, 34, .62, 10),
+      gear(i, -4, .05, .6), armor(i, -12, .02, .7, .5), thunder(i, -4, .07, .85, 2.6, .08), shot(2, -9, .16, .36, .5, .2, a=.05, lp=2400)), -11.8, 2.0, .24, 1.5, tail=2.5, tau=0.5)),
+  'explosion': (3, lambda i: master(mix(crack(i, 3, 0, .42, .05), powder(i, 6, 0, .42, .22, .05), shell(i, 7, 0, .74, 3.0), L(CHUNKY, 5, .01, [.9, 1.0, .82][i], len=2.9), L(NAVAL + 'ExplosionMetal.wav', 3, .005, [.62, .7, .55][i]),
+      L(SEA + 'ship_destroyed_short.ogg', 1, .10, .9, t=[1.42, 2.35, 1.42][i], len=1.6, d=.5), punch(190, 30, .85, 10), thunder(i, -2, .09, .78, 2.8, .1), L(BANG + 'fw_02.ogg', -13, .16, .7, hp=900), debris(i, -9, .42, .72)), -11.8, 2.0, .20, 1.5, tail=2.7, tau=0.55)),
+  'thrust': (3, lambda i: master(mix(L(SEA + 'cannon_fire_1.ogg', 5, 0, [1.2, 1.1, 1.3][i], d=.07), powder(i, 2, 0, .55, .05, lp=5000), punch(190, 46, .30, 7), roar(.75, [1, .93, 1.07][i], 4, .20, seed=i + 1), L(OG(11) + 'fireball-1/105016__julien-matthey__jm-fx-fireball-01.wav', 1, 0, 1.2, len=.7, d=.2), gear(i, -9, .03, 1.0)), -16.5, 1.8, .12, .9, tail=.85, tau=0.17)),
+  'jump': (2, lambda i: master(mix(gear(i + 1, 1, 0, .7), slab(i, -6, 0, .5), shift(mix(L(SEA + 'cannon_fire_1.ogg', 6, 0, 1.0, d=.11), powder(i, 3, 0, .45, .07), punch(200, 40, .42, 8), roar(1.3, .92 + .07 * i, 6, .36, seed=i + 5), L(OG(11) + 'fireball-1/105016__julien-matthey__jm-fx-fireball-01.wav', 3, 0, .95, len=1.2, d=.35)), .05)), -14.5, 1.9, .15, 1.1, tail=1.4, tau=0.32)),
+  'retro': (2, lambda i: master(mix(powder(i, 3, 0, .7, .05), L(SEA + 'cannon_fire_1.ogg', 4, 0, 1.4, d=.05), punch(210, 58, .24, 5), roar(.6, 1.25 + .1 * i, 5, .15, seed=i + 7), L(HISS + f'{i + 1}.wav', -1, .01, .9, len=.6, d=.14), gear(i + 3, -5, .03, 1.1)), -16.5, 1.7, .11, .9, tail=.75, tau=0.12)),
+  'catapult': (1, lambda i: master(mix(gear(0, 6, 0, .5), slab(1, 3, 0, .4, d=.3), L(OG(9) + 'iron-door/iron_door_0.ogg', 5, 0, .5), shell(0, 5, .05, 1.0, 1.8), punch(200, 34, .75, 9, .04), shift(roar(2.0, .85, 6, .55, seed=9), .06), L(SHOP + 'dragging metal.wav', -3, .06, 1.3, t=4.0, len=1.0, d=.3), thunder(1, -9, .1, 1.0, 1.9)), -13, 1.9, .20, 1.3, tail=2.0, tau=0.45)),
+  'land': (3, lambda i: master(mix(L(OG(9) + 'iron-door/iron_door_0.ogg', 5, 0, [.5, .56, .45][i]), L(OG(11) + 'crash-collision/qubodup-crash.ogg', 4, .002, [.55, .62, .5][i], d=.14), shell(i, 4, 0, 1.15, 1.5, d=.4), slab(i, 1, 0, .42, d=.2), punch(170, 34, .55, 10), L(SEA + 'cannon_hit_wall_1.ogg', 2, .01, .9, len=1.0, d=.25),
+      gear(i, 0, .11, .6), L(HISS + f'{i + 1}.wav', -9, .16, .7, len=.8, d=.2), debris(i, -13, .15, .9)), -13.6, 1.9, .16, 1.1, tail=1.3, tau=0.2)),
+  'landS': (2, lambda i: master(mix(gear(i + 1, 3, 0, .62), slab(i, 0, 0, .5, d=.09), punch(150, 46, .24, 6), L(SHOP + 'low hammering.wav', 3, 0, .8, len=.3, d=.1), L(HISS + f'{i + 3}.wav', -14, .06, .9, len=.4, d=.1)), -17, 1.5, .10, .8, tail=.5, tau=0.08)),
+  'step': (4, lambda i: master(mix(L(STEP + f'0{[7, 3, 9, 5][i]}.wav', 1, 0, .5), gear([0, 1, 2, 5][i], 1, 0, .72), punch(135, 50, .17, 5), slab(i, -7, 0, .55, d=.06), L(SHOP + 'low hammering.wav', 1, 0, .9 + .06 * i, len=.22, d=.07), L(HISS + f'{i + 1}.wav', -19, .05, 1.1, len=.2, d=.06)), -21.5, 1.4, .07, .7, tail=.36, tau=0.05)),
+  'deploy': (1, lambda i: master(mix(L(OG(9) + 'elevatordoor/elevator_door.wav', 1, 0, 1.25, t=.1, len=.85, a=.03), L(VAR + 'powered_door.wav', -6, 0, .7, len=.8, a=.03), L(HISS + '2.wav', -4, .02, .9, len=.7, d=.25), gear(4, 3, .02, .8), gear(0, 6, .62, .62), slab(2, -3, .62, .55), punch(130, 52, .2, 4, .62)), -19, 1.5, .10, .9, tail=1.1, tau=None)),
+  'anchor': (2, lambda i: master(mix(powder(i, 6, 0, .52, .07), crack(i, 1, 0, .5, .03), slab(i, 6, .004, .38, d=.3), L(OG(9) + 'iron-door/iron_door_0.ogg', 7, .004, .42), armor(i, 0, .006, .5, .8), shell(i, 4, .008, 1.05, 1.6, d=.5), punch(230, 32, .65, 11), L(SEA + 'cannon_hit_wall_1.ogg', 5, .012, .75, len=1.4, d=.35), L(BFH + 'rock_breaking_01.ogg', 1, .03, .6), debris(i, -10, .25, .8), thunder(i, -12, .06, 1.1, 1.4)), -12.6, 2.0, .20, 1.3, tail=1.7, tau=0.3)),
+  'unanchor': (1, lambda i: master(mix(gear(1, 3, 0, .65), L(SHOP + 'scrape5.wav', 0, .02, .5, len=.4, a=.02), L(HISS + '4.wav', -3, .03, .8, len=.6, d=.2), gear(0, 5, .27, .6), slab(3, -2, .27, .5), punch(130, 52, .2, 4, .27)), -16, 1.6, .12, .9, tail=.8, tau=0.12)),
+  'crash': (2, lambda i: master(mix(L(OG(11) + 'crash-collision/qubodup-crash.ogg', 7, 0, [.5, .58][i]), L(SEA + 'ship_ram_ship_1.ogg', 3, 0, .8, t=2.51, len=1.8, d=.6), slab(i, 4, 0, .36, d=.35), armor(1 + i, 0, .006, .5, .9), shell(i, 5, 0, .95, 2.0, d=.6), punch(190, 32, .7, 10), L(BFH + 'rock_breaking_01.ogg', 4, .015, .55), L(CRUNCH + f'0{3 + i}.mp3.flac', 1, .03, .5), debris(i, -4, .22, .72)), -12.3, 2.0, .18, 1.2, tail=2.1, tau=0.42)),
+  'collapse': (1, lambda i: master(mix(L(VAR + 'powered_door.wav', -7, 0, .5, len=.9, a=.02), L(SHOP + 'dragging metal.wav', -3, .05, .6, t=2.0, len=.7, a=.1), L(ELEC + 'powerdown.wav', -11, 0, .55, len=1.2, lp=2500), L(OG(9) + 'iron-door/iron_door_0.ogg', 6, .5, .4), slab(0, 5, .5, .34, d=.35), shell(0, 5, .5, .9, 2.0, d=.6), punch(170, 30, .85, 10, .5), L(OG(11) + 'crash-collision/qubodup-crash.ogg', 3, .51, .45), gear(0, 2, .74, .5), debris(1, -4, .82, .65), L(HISS + '5.wav', -8, .9, .6, len=1.2, d=.4)), -13.5, 1.8, .16, 1.2, tail=2.4, tau=0.42)),
+  # 振る音（当たっても外れても鳴る）。命中の打撃は bladeHit・pileHit
+  'blade': (2, lambda i: master(mix(L(OG(12) + f'wind-hit-time-morph/qubodup-timehitwind/qubodup-megaswosh{i + 1}.wav', 5, 0, .75, a=.01), L(SWOSH + f'{[8, 21][i]:02d}.flac', 4, .02, .42, a=.01), L(C + f'Micro Pack - Organic Wooshes/Classic Swish {i + 1}.wav', 3, .04, .5, a=.01), L(ELEC + 'snaploop.wav', -4, .02, .7, t=.3 + i, len=.45, a=.03), L(FIRE, 1, .02, 2.2, t=1 + i, len=.45, a=.06, d=.2), L(CLASH + f'{[6, 2][i]}.ogg', -13, .01, .8, d=.2), punch(150, 60, .22, 3, .07)), -17, 1.6, .16, 1.0, head=.8, tail=.75, tau=0.12)),
+  'pile': (2, lambda i: master(mix(powder(i, 7, 0, .55, .11, .04), crack(i, 4, 0, .6, .03), shell(i, 4, 0, 1.2, 1.0, d=.2), gear(0, 3, .02, .6), slab(i, 1, .03, .45, d=.15), punch(240, 42, .42, 9), L(HISS + f'{i + 1}.wav', -4, .06, .8, len=.7, d=.2), gear(4, -3, .32, .8), gear(0, 1, .60, .7), thunder(i, -13, .05, 1.2, 1.2)), -13.6, 1.9, .18, 1.1, tail=1.3, tau=0.2)),
+  'shieldPulse': (1, lambda i: master(mix(shell(0, 7, 0, 1.0, 1.8), powder(0, 4, 0, .4, .12), L(BFH + 'glass_breaking_02.ogg', 3, 0, .55), L(ELEC + 'deathboom.wav', 1, 0, .6, len=1.2), L(ELEC + 'snaploop.wav', -2, .02, .55, t=1.0, len=1.1, d=.35), punch(280, 36, .7, 9), thunder(2, -5, .06, 1.1, 1.8)), -13, 1.9, .24, 1.4, tail=1.7, tau=0.34)),
+  'hurt': (3, lambda i: master(mix(L(NAVAL + 'ExplosionMetal.wav', 5, 0, [.95, 1.1, .85][i], d=.10), L(OG(9) + 'iron-door/iron_door_0.ogg', 4, 0, [.8, .9, .72][i], d=.09), slab(i, 4, 0, .5, d=.12), L(OG(11) + 'crash-collision/qubodup-crash.ogg', 2, 0, .8, d=.09), punch(200, 54, .22, 7), L(CLASH + f'{[3, 7, 5][i]}.ogg', -7, .002, .55, d=.15), L(SHOP + 'loud clatter.wav', -11, .05, .8, len=.5, d=.15)), -15, 1.8, .10, .8, tail=.65, tau=0.09)),
+  # 刃の命中: 激突 → 装甲を削り切る → 溶けた鉄の火花 → 破片
+  'bladeHit': (3, lambda i: master(mix(L(CLASH + f'{[4, 8, 1][i]}.ogg', 8, 0, .48, d=.13), L(BLADES + ['Axe Katana Blade on Blade', 'Sabre Katana Blade on Blade', 'Dagger Katana Blade on Blade'][i] + '.wav', 4, .001, .5, len=1.1, d=.22), slab(i, 7, 0, .36, d=.16), powder(i, 5, 0, .5, .06), shell(i, 5, .004, 1.2, 1.4, d=.28), punch(240, 38, .42, 10),
+      L(FILE + f'{[17, 21, 18][i]}.wav', 3, .03, .5, t=[.6, 1.1, .8][i], len=.55, d=.17, hp=350), L(CRUNCH + f'0{[2, 3, 1][i]}.mp3.flac', 2, .05, .52, d=.22), L(ELEC + 'snaploop.wav', -3, .06, .8, t=.5 + i, len=.8, d=.22), L(HISS + f'{i + 1}.wav', -6, .10, .65, len=1.1, d=.3), L(BANG + 'fw_02.ogg', -9, .12, [.9, 1.05, .8][i], hp=1200), debris(i, -11, .40, .85), thunder(i, -14, .06, 1.2, 1.2)), -12, 1.9, .17, 1.1, tail=1.5, tau=0.26)),
+  # 杭の命中: 打ち抜く → 機体の内側で破裂 → 裂けた板と破片
+  'pileHit': (3, lambda i: master(mix(powder(i, 8, .004, .42, .09), crack(i, 4, .004, .45, .04), slab(i, 8, .004, .32, d=.3), L(OG(9) + 'iron-door/iron_door_0.ogg', 7, .004, .4), L(OG(11) + 'crash-collision/qubodup-crash.ogg', 7, .006, [.5, .45, .55][i]), armor(i, 0, .008, .5, .8), punch(260, 32, .6, 12, .004), L(CRUNCH + f'0{[4, 5, 3][i]}.mp3.flac', 3, .05, .45),
+      shift(mix(shell(i, 7, 0, .85, 2.2), powder(i + 1, 3, 0, .4, .15), L(CHUNKY, 3, 0, 1.0, len=2.0, d=.6), punch(150, 36, .4, 4)), .12), L(ELEC + 'snaploop.wav', -6, .2, .6, t=1 + i, len=.9, d=.3), debris(i, -6, .48, .66), thunder(i, -7, .16, .9, 2.0)), -11, 2.0, .20, 1.3, tail=2.2, tau=0.42)),
+  'overheat': (1, lambda i: master(mix(*[mix(shift(roar(.18, .9 - .1 * k, 5 - 2.5 * k, .06, seed=k + 3), .13 * k), punch(130 - 12 * k, 50, .14, 4 - 2 * k, .13 * k), powder(k, -1 - 3 * k, .13 * k, .6, .04)) for k in range(4)], gear(0, 3, .52, .6), L(HISS + '3.wav', 3, .55, .55, len=1.0, d=.4), L(OG(3) + 'compressed-gas-leak-sfx/compressed_gas_leak_0.ogg', -3, .55, .8, len=.9, d=.35, a=.03)), -15.5, 1.6, .13, 1.0, tail=1.6, tau=None)),
+  'recover': (1, lambda i: master(mix(gear(3, 4, 0, .8), gear(5, 2, .16, .9), shift(roar(.6, 1.1, 1, .16, a=.03, seed=2), .18), punch(120, 56, .16, 3)), -20, 1.4, .10, .9, tail=.8, tau=None)),
+  # 敵に当てた手応え: 厚い装甲を弾が叩く
+  'hitArmor': (4, lambda i: master(mix(slab(i, 6, 0, [.72, .82, .66, .77][i], d=.05), L(OG(9) + f'metal-impact-sounds/clink{["1_0", "2", "3", "2"][i]}.wav', 0, 0, [.62, .55, .7, .48][i]), L(VAR + 'snd_bullethit.wav', 5, 0, .85 + .07 * i), punch(210, 80, .10, 6), L(CLASH + f'{[2, 5, 9, 6][i]}.ogg', -10, .002, .7, d=.09), L(BFH + f'metal_hit_0{[1, 3, 4, 2][i]}.ogg', 0, 0, .9, d=.05)), -18.5, 1.8, .08, .7, head=.9, tail=.32, tau=.06)),
+  # シールドに当てた: 硬い膜にはじかれる
+  'hitShield': (2, lambda i: master(mix(L(BFH + f'glass_breaking_0{i + 1}.ogg', 2, 0, [.8, .7][i], d=.06), L(OG(9) + f'metal-impact-sounds/{["bing1", "bong1"][i]}.wav', 0, 0, [.7, 1.5][i], d=.08), L(ELEC + 'snaploop.wav', 1, .004, .9, t=[1.2, 3.0][i], len=.25, d=.06), punch(260, 90, .12, 5), powder(i, -1, 0, .9, .03)), -18.5, 1.6, .12, .8, head=.8, tail=.4, tau=.09)),
+  # 画面の音: 本物のスイッチ・リレー・警報
+  'lock': (1, lambda i: master(mix(L(CLICKS + '5.flac', 4, 0, 1.25, len=.09), gear(2, -4, 0, 1.6, len=.09), L(CLICKS + '5.flac', 6, .065, 1.7, len=.12), L(OG(9) + '4-metal-dingsrings/ding_-_starninjas/ding.2.ogg', -5, .066, 1.35, len=.3, d=.07)), -32, 1.2, .04, .6, head=1.2, hp=120, tail=.3, tau=None, want=None)),
+  'warn': (1, lambda i: master(mix(L(OG(12) + 'short-alarm/alarm_0.ogg', 3, 0, 1.0, t=.2, len=.12), L(OG(12) + 'short-alarm/alarm_0.ogg', 3, .16, 1.0, t=.2, len=.12), L(OG(9) + 'electric-buzz/buzz_0.ogg', -7, 0, .8, t=.2, len=.12), L(OG(9) + 'electric-buzz/buzz_0.ogg', -7, .16, .8, t=.2, len=.12)), -27, 1.5, .05, .6, head=0, hp=150, tail=.36, tau=None, want=None)),
+  'ui': (2, lambda i: master(mix(L(OG(9) + f'10-clicks-and-switches/10_clicks_and_switches/10 Clicks and Switches/click.{[3, 7][i]}.ogg', 3, 0, .9), L(CLICKS + '4.flac', -5, 0, 1.4, len=.08)), -39, 1.1, .02, .5, head=.5, hp=150, tail=.14, tau=None, want=None)),
+  # 環境
+  'farBlast': (2, lambda i: master(mix(shell(i, 3, .02, .6, 2.6, lp=700), thunder(i, 2, 0, .72, 2.8, .04, lp=1500), L(OG(11) + 'muffled-distant-explosion/NenadSimic - Muffled Distant Explosion.wav', 0, 0, [1.2, 1.0, 1.4][i], len=2.6)), -19, 1.3, .30, 1.8, head=0, tail=2.5, tau=0.8, want=None, air=0)),
+  'farGun': (2, lambda i: master(mix(*[shot(k, -2 * (k % 2), .105 * k + .012 * (k * 7 % 3), .8, .05, .02, len=.3, lp=1500, hp=150) for k in range(5 + 3 * i)], thunder(i, -14, .1, 1.3, 1.4, lp=900)), -20, 1.2, .8, 1.8, head=0, tail=1.9, tau=None, want=None, air=0)),
+  'metalCreak': (2, lambda i: master(mix(L(SHOP + 'dragging metal.wav', 0, 0, .33, t=[2.5, 7.0][i], len=2.4, a=.5), L(OG(3) + 'creaky-door-hinge-spooky/' + CREAK, -5, .1, .4, len=2.2, a=.3)), -23, 1.2, .35, 1.5, head=0, up=.1, tail=2.5, tau=None, want=None, air=0)),
+  'rubble': (2, lambda i: master(mix(debris(i, 0, 0, .7), L(VAR + 'break_stone.wav', -2, .05 * i, .7 + .1 * i, d=.4), L(BFH + f'rock_falling_0{[8, 2, 3][i]}.ogg', -2, .35, .65)), -22, 1.2, .22, 1.2, head=.5, tail=1.5, tau=None)),
+  'ventKnock': (1, lambda i: master(mix(slab(2, 0, 0, .4, d=.3), L(OG(9) + 'iron-door/iron_door_0.ogg', 1, .01, .5)), -24, 1.2, .5, 1.6, head=0, tail=1.2, tau=0.3, want=None, air=0)),
+  'spark': (2, lambda i: master(mix(L(ELEC + 'snaploop.wav', 3, 0, .8, t=[.4, 2.8][i], len=.5, d=.2), L(BANG + 'fw_02.ogg', -4, .03, 1.1, hp=1500, d=.2), L(OG(9) + 'electric-buzz/buzz_0.ogg', -6, 0, .7, len=.3)), -23, 1.4, .2, 1.2, tail=.7, tau=None)),
+  'siren': (1, lambda i: fade(master(L(OG(11) + 'sirens-and-alarm-noise/siren_0.mp3', 0, 0, .9, t=4.0, len=3.6, a=.8, lp=1300, hp=250), -21, 1.1, .5, 1.8, head=0, up=0, tail=3.6, tau=None, want=None, air=0), .8, 1.2)),
 }
-def pump(x):   # SG: 撃ったあとの給弾（引く 0.17 秒・戻す 0.46 秒。05i の PUMP_BACK・PUMP_FWD と同じ時刻）
-    f = M(9) + 'gun-reload-sounds/shotguncock_0.wav'; f = f if (SRC / f).exists() else str(next((SRC / M(9)).glob('gun-reload-sounds/**/shotguncock_0.wav')).relative_to(SRC))
-    return mix(x, L(f, -5, .17, .85, len=.16, raw=True) * .5, L(f, -1, .43, .8, t=.24, len=.2) * .5, clank(1, -8, .45, .9) * .5)
+CREAK = next((SRC / OG(3) / 'creaky-door-hinge-spooky').iterdir()).name
+
+def pump(x):   # SG: 撃ったあとの給弾（引く 0.17 秒・戻す 0.46 秒。05i の PUMP_BACK・PUMP_FWD と同じ時刻）。本物のポンプ
+    k = .2
+    return mix(x, L(SHELLS + 'Rack.mp3', 1, .17, .72, len=.17) * k, gear(1, 1, .17, .9) * k, L(OG(9) + 'gun-reload-sounds/shotguncock_0.wav', 2, .44, .7, t=.24, len=.22) * k, gear(0, 3, .45, .8) * k)[:int(1.25 * SR)]
 
 def loop(x, sec):   # 継ぎ目の無い繰り返し。前後に同じ波形を足して、MP3 のずれを吸収する
-    n, c = int(sec * SR), int(.35 * SR); y = x[:n].copy(); w = np.linspace(0, np.pi / 2, c); y[:c] = x[:c] * np.sin(w) + x[n:n + c] * np.cos(w)
+    n, c = int(sec * SR), int(.35 * SR); y = x[:n].copy(); w = np.linspace(0, np.pi / 2, c)[:, None]; y[:c] = x[:c] * np.sin(w) + x[n:n + c] * np.cos(w)
     m = int(.15 * SR); return np.concatenate([y[-m:], y, y[:m]])
-def tile(f, sec, p=1, hp=None, lp=None):
-    x = load(f); x = np.interp(np.arange(0, x.size - 1, p), np.arange(x.size), x); c = int(.3 * SR); out = x; w = np.linspace(0, np.pi / 2, c)
-    while out.size < (sec + .5) * SR: out = np.concatenate([out[:-c], out[-c:] * np.cos(w) + x[:c] * np.sin(w), x[c:]])
+def bed(f, sec, p=1, t=0, hp=None, lp=None, g=0):   # 長い録音から sec 秒。大きさのむらをならす
+    x = load(f, p)[int(t / p * SR):]
+    n = int((sec + .4) * SR); c = int(.3 * SR); w = np.linspace(0, np.pi / 2, c)[:, None]; out = x
+    while len(out) < n: out = np.concatenate([out[:-c], out[-c:] * np.cos(w) + x[:c] * np.sin(w), x[c:]])
     if hp: out = flt(out, 'highpass', hp)
     if lp: out = flt(out, 'lowpass', lp)
-    out = out[:int((sec + .4) * SR)]; return out / np.sqrt(np.mean(out ** 2)) * .2
-def lp_jet():
-    s = 3.0; x = tile(M(4) + 'rocket-engine/rocket_engine.001.wav', s, 1.5, hp=70) * .5 + tile(M(9) + 'thruster/space_ship_0.ogg', s, .8, hp=120, lp=5000) * .9 + tile(SF + 'spaceEngineLarge_003.ogg', s, 1.1, hp=90) * .3
-    n = rng.standard_normal(x.size); x += .12 * flt(flt(n, 'highpass', 500), 'lowpass', 2600)
-    return s, np.tanh(2.2 * x)
-def lp_scrape():
-    s = 2.4; g = f'{DM}'.replace('dull_metal_collision_', 'metal_grit_01'); x = tile(C + '30-cc0-sfx-loops/rolling.ogg', s, .8) * .6 + tile(g, s, .6, hp=150) * .8 + tile(C + '30-cc0-sfx-loops/noise_01.ogg', s, .7) * .35
-    return s, np.tanh(2 * x)
+    out = out[:n]; e = np.sqrt(smooth((out ** 2).mean(1), int(.5 * SR))) + 1e-5; out = out / e[:, None]
+    return out / np.sqrt(np.mean(out ** 2)) * .2 * 10 ** (g / 20)
+LOOPS = {
+  'jet': (3.0, lambda s: roar(s + .4, 1.0, 0, a=0, seed=4) + bed(OG(4) + 'rocket-engine/rocket_engine.001.wav', s, 1.4, g=-4, hp=50)),
+  'scrape': (2.4, lambda s: np.tanh(1.8 * (bed(SHOP + 'dragging metal.wav', s, .8, 3, 90) + bed(SHOP + 'scrapes.wav', s, .55, 1, 150, g=-2) + bed(FIRE, s, 1.4, g=-6)))),
+  'servo': (2.0, lambda s: bed(CAR + 'motorseamless05.wav', s, .62, hp=70, lp=5200) + bed(OG(9) + 'elevatordoor/elevator_door.wav', s, .9, .8, 90, g=-5)),
+  'idle': (3.0, lambda s: bed(OG(12) + 'steam-boiler-sound-loop/generator_loop.wav', s, .9, 2) + bed(CAR + 'motorseamless12.wav', s, .7, g=-7)),
+  'wind': (6.0, lambda s: bed(OG(3) + 'windy-ambient-noise/windy_ambiance_0.ogg', s, .9, 20, 110)),
+}
 
 def main():
-    out, clips, at = [np.zeros(int(.1 * SR))], {}, int(.1 * SR)
-    put = lambda x, gap=.12: (out.extend([x, np.zeros(int(gap * SR))]), len(x) + int(gap * SR))[1]
-    for name, spec in S.items():
+    only = sys.argv[3].split(',') if len(sys.argv) > 3 else None
+    def save(name, x):
+        if len(sys.argv) > 2: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', f'{sys.argv[2]}/{name}.wav'], input=x.astype('<f4').tobytes(), check=True)
+    out, clips, at = [np.zeros((int(.1 * SR), 2))], {}, int(.1 * SR)
+    put = lambda x, gap=.09: (out.extend([x, np.zeros((int(gap * SR), 2))]), len(x) + int(gap * SR))[1]
+    for name, (n, fn) in S.items():
+        if only and name not in only: continue
         clips[name] = []
-        for i in range(spec[0]):
-            x = spec[1](i)
-            if name == 'shotSG': x = pump(x)
-            clips[name].append([round(at / SR, 3), round(len(x) / SR, 3)])
-            if len(sys.argv) > 2: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', f'{sys.argv[2]}/{name}_{i}.wav'], input=x.astype('<f4').tobytes(), check=True)
-            at += put(x)
+        for i in range(n):
+            x = fn(i); save(f'{name}_{i}', x)
+            clips[name].append([round(at / SR, 3), round(len(x) / SR, 3)]); at += put(x)
     loops = {}
-    for name, fn in (('jet', lp_jet), ('scrape', lp_scrape)):
-        s, x = fn(); x = loop(x, s); x *= .16 / np.sqrt(np.mean(x ** 2)); loops[name] = [round(at / SR + .15, 3), s]; at += put(np.clip(x, -.95, .95))
+    for name, (s, fn) in LOOPS.items():
+        if only and name not in only: continue
+        x = loop(fn(s), s); x *= .16 / np.sqrt(np.mean(x ** 2)); save(name, x); loops[name] = [round(at / SR + .15, 3), s]; at += put(np.clip(x, -.95, .95))
+    if only: return
     dst = ROOT / 'assets/sfx/sfx.mp3'
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-b:a', '112k', str(dst)], input=np.concatenate(out).astype('<f4').tobytes(), check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-b:a', '160k', '-map_metadata', '-1', str(dst)], input=np.concatenate(out).astype('<f4').tobytes(), check=True)
     rows = ',\n'.join(f"  {k}: {v}" for k, v in clips.items())
     (ROOT / 'js/10c-sound-samples.js').write_text(f"""// ============================================================================
 // 10c-sound-samples.js（自動生成。手で直さない。tools/sfx/build.py）
@@ -225,4 +271,4 @@ const SOUND_CLIPS = {{
 const SOUND_LOOP_CLIPS = {{ {', '.join(f'{k}: {v}' for k, v in loops.items())} }};
 """, 'utf-8')
     print(sum(map(len, clips.values())), 'clips', round(at / SR, 1), 's', dst.stat().st_size, 'bytes')
-main()
+if __name__ == '__main__': main()

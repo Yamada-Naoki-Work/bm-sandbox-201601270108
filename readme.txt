@@ -1,3 +1,10 @@
+Ver.1.02.00480.20261226_14-38-55
+- Sound effects rebuilt from the ground up: real recordings, exaggerated like a movie.
+  - New main sources: real gunshots recorded at 96 kHz, naval cannon hits, real thunder, car gears, workshop steel. Low-quality (22 kHz) game samples were removed.
+  - Each big sound now has a sharp crack, a slowed-down giant body, a low punch, machinery, and a natural tail (echo, thunder, debris). Tails were cut very short before.
+  - Stereo instead of mono. Loudness is ordered by how the ear hears it: footsteps < rifle < shotgun < cannon, explosions, pile bunker.
+- Beeps replaced with recordings: hitting an enemy (different sounds for armor and shield), lock-on, low-armor and overheat warnings, buttons, siren, sparks, wind, joint motors, engine idle.
+
 Ver.1.02.00479.20261226_14-26-38
 - Photoreal direction, sky / light / screen tone:
   - Sky (City, Tokyo, Kawasaki): clouds are shaded (brighter where thin toward the light, darker where thick and on the far side) and the sky glows softly around the light direction, in all three weathers.

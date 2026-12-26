@@ -267,7 +267,7 @@ function damageEnemy(enemy, dmg, hitPos, colorHex = bmHex('sky-400'), impactForc
   if (!netIsClient() && !enemy.dummy) enemy.hp = Math.max(debugEnemyInvincible ? Math.min(1, enemy.hp) : 0, enemy.hp - armorDmg);
   if (netLog.on && enemy === netMatch.rival) netLogEv('D', 'O', netR(dmg, 10), netR(enemy.hp, 10), netR(enemy.mech.shield, 10));
   enemy.hitFlash = 0.14;
-  MechAudio.playHit();
+  MechAudio.playHit(Boolean(def && def.shield));
   { const hp = hitPos || getEnemyCoreCenter(enemy); spawnHitSparks(hp.x, hp.y, hp.z, impulseDir ? impulseDir.x : 0, impulseDir ? impulseDir.y : 0, impulseDir ? impulseDir.z : 0); }
   addWorldLabel(hitPos || getEnemyCoreCenter(enemy), `-${Math.round(dmg)}`,
     def && def.shield ? bmCss('sky-300') : def && def.mul >= 2 ? bmCss('red-500') : bmCss('amber-400'), dmg >= 280 ? 1.25 : 1.0);   // シールド＝水色、背面＝赤

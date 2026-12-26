@@ -77,16 +77,21 @@ const MechAudio = (() => {
     } catch (_) {}
   }
 
+  // 録音素材の音（16k の playUiSound）。読み込む前は false → 下の電子音
+  const sampled = (name) => typeof playUiSound === 'function' && ensureContext() !== null && playUiSound(name);
+
   return {
     unlock() { ensureContext(true); },
     getContext() { return ctx; },   // まだ作っていなければ null（10b・16k が同じものを使う）
     isEnabled() { return enabled; },
     setEnabled(flag) { enabled = Boolean(flag); },
     playLock() {
+      if (sampled('lock')) return;
       playTone('sine', 1320, 1320, 0.055, 0.07, 0);
       playTone('sine', 1760, 1760, 0.075, 0.08, 0.06);
     },
-    playHit() {
+    playHit(shield = false) {
+      if (sampled(shield ? 'hitShield' : 'hitArmor')) return;
       playTone('triangle', 980, 420, 0.05, 0.06);
     },
     playPlayerDamage(isLowArmor) {
@@ -94,16 +99,19 @@ const MechAudio = (() => {
         const now = performance.now();
         if (now - lastLowArmorBeep > 420) {
           lastLowArmorBeep = now;
+          if (sampled('warn')) return;
           playTone('square', 880, 880, 0.07, 0.06, 0.05);
           playTone('square', 660, 660, 0.07, 0.06, 0.14);
         }
       }
     },
     playOverheat() {
+      if (sampled('warn')) return;
       playTone('sawtooth', 520, 240, 0.14, 0.09, 0);
       playTone('sawtooth', 520, 240, 0.14, 0.09, 0.16);
     },
     playUiClick() {
+      if (sampled('ui')) return;
       playTone('sine', 840, 1120, 0.04, 0.05);
     }
   };
