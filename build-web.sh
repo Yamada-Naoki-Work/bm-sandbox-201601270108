@@ -5,3 +5,4 @@ mkdir -p build/web; touch build/.gdignore
 "$GODOT" --headless --path . --import
 "$GODOT" --headless --path . --export-release Web build/web/godot.html
 cp web/index.html web/three.html web/three-scene.js web/three.min.js web/bench.js web/bench.css build/web/
+cp web/pixel.html web/pixel-scene.js build/web/; mkdir -p build/web/pixel; cp pixel/*.png pixel/layout.json build/web/pixel/
