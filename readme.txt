@@ -1,3 +1,9 @@
+Ver.1.02.00464.20261226_10-03-39
+- Ground, finer again (City, Tokyo, Kawasaki):
+  - Repeating ground textures (road, sidewalk, soil) use the device's maximum anisotropic filtering (up to 16x, was 4x), so they stay sharp at shallow viewing angles.
+  - A second, 7x enlarged sample of the same texture adds metre-scale mottling on roads, sidewalks and soil (no flat look at mid distance, less visible tiling).
+  - Soil texture 256 -> 512 px and one tile per 6 m (was 9 m), with fine sand grains.
+
 Ver.1.02.00463.20261226_09-43-56
 - Step height: a mech can now walk up ground steps of 1.25 m or less, as intended. From ground lower than about 1.5 m the limit used to be up to 2.7 m above street level, so touching the wall of the sunken road in Tokyo (6 m deep) or the canal in Kawasaki (3.2 m deep) put you straight back on the street. Use the ramps, or jump, to get out.
 - Rival (AI): when it is at the bottom of such a hole and its target is above, it now jumps out toward the target.

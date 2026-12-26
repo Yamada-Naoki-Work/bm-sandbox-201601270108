@@ -59,7 +59,7 @@ function tokyoCanvas(w, fill, h = w) {
 function tokyoTexture(ctx, repeat = false) {
   const t = new THREE.CanvasTexture(ctx.canvas);
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 4;
+  t.anisotropy = repeat ? tokyoMaxAnisotropy() : 4;
   return t;
 }
 const tokyoGray = (v) => { const n = Math.round(v * 255); return `rgb(${n},${n},${n})`; };
@@ -272,7 +272,14 @@ function createTokyoWalkSet(hi) {
 
 // 土と瓦礫の地面（市街地 02h-city-look.js。色は頂点の色で変えるので、模様は明るめの灰色）
 function createTokyoSoilSet(hi) {
-  const S = 256, col = tokyoCanvas(S, 'rgb(196,192,186)'), hgt = hi ? tokyoCanvas(S, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S, 'rgb(0,240,0)') : null, r = tokyoRnd;
+  // 絵は 512px（下の模様は 256px の座標で描いて 2 倍に写す）。6m に 1 枚（CITY_LOOK_TILE）なので 1px ≒ 1.2cm
+  const S = 256, col = tokyoCanvas(S * 2, 'rgb(196,192,186)'), hgt = hi ? tokyoCanvas(S * 2, tokyoGray(0.5)) : null, orm = hi ? tokyoCanvas(S * 2, 'rgb(0,240,0)') : null, r = tokyoRnd;
+  for (let i = 0; i < 16000; i++) {   // 細かい砂つぶ（512px の座標）
+    const x = r(i, 71) * S * 2, y = r(i, 72) * S * 2, dark = r(i, 73) < 0.55;
+    col.fillStyle = dark ? 'rgba(60,52,44,0.22)' : 'rgba(250,246,238,0.2)'; col.fillRect(x, y, 1.3, 1.3);
+    if (hi) { hgt.fillStyle = dark ? 'rgba(0,0,0,0.25)' : 'rgba(255,255,255,0.25)'; hgt.fillRect(x, y, 1.3, 1.3); }
+  }
+  for (const c of [col, hgt, orm]) if (c) c.scale(2, 2);
   const wrap = (x, y, f) => { for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) f(x + ox, y + oy); };
   for (let i = 0; i < 90; i++) {   // 大きなむら
     const x = r(i, 81) * S, y = r(i, 82) * S, rad = 14 + r(i, 83) * 34, v = r(i, 84) < 0.5 ? '70,62,52' : '236,232,224', up = r(i, 85);

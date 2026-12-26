@@ -64,10 +64,12 @@ const TOKYO_NORMAL_GLSL = `
 function tokyoLitMaterial(kind, o) { const m = new THREE.MeshLambertMaterial(o); m.userData.tkLight = kind; return m; }
 function isTokyoLitMaterial(m) { return Boolean(m && (m.isMeshStandardMaterial || m.userData.tkLight)); }
 
+// 斜めから見た模様をくっきりさせる強さの上限（端末による。最大 16）
+function tokyoMaxAnisotropy() { return Math.min(16, typeof renderer !== 'undefined' && renderer ? renderer.capabilities.getMaxAnisotropy() : 4); }
 function tokyoDataTexture(data, w, h, mip, repeat = false) {
   const t = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
   t.magFilter = THREE.LinearFilter; t.minFilter = mip ? THREE.LinearMipmapLinearFilter : THREE.LinearFilter; t.generateMipmaps = mip; t.needsUpdate = true;
-  if (mip) { t.flipY = true; t.anisotropy = 4; }
+  if (mip) { t.flipY = true; t.anisotropy = repeat ? tokyoMaxAnisotropy() : 4; }   // 地面の模様（くり返し）は、浅い角度で見てもぼやけないように端末の上限まで
   if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
@@ -189,6 +191,7 @@ const TOKYO_GLASS_GLSL = `
 function patchTokyoLight(material, prev) {
   const kind = tokyoLookHigh ? material.userData.tkLight : 'plain', wall = kind === 'wall', road = kind === 'road';
   const nrm = tokyoLookHigh && tokyoNormalMap && !material.userData.noNormal && material.map && tokyoNormalOf.get(material.map) || null;
+  const rep = tokyoLookHigh && Boolean(material.map) && material.map.wrapS === THREE.RepeatWrapping;   // くり返す模様（路面・歩道・土）
   material.extensions = Object.assign({}, material.extensions, { derivatives: wall || Boolean(nrm) });
   material.onBeforeCompile = (shader, r) => {
     if (prev) prev(shader, r);
@@ -198,7 +201,8 @@ function patchTokyoLight(material, prev) {
     shader.vertexShader = shader.vertexShader.replace('void main() {', V + 'void main() {')
       .replace('#include <lights_lambert_vertex>', TOKYO_WORLD_GLSL + '#if NUM_POINT_LIGHTS > 0\n\tvTkV = mvPosition.xyz; vTkN = transformedNormal;\n#endif\n' + (nrm ? '\tvTkNw = normalize( mat3( modelMatrix ) * objectNormal );\n' : '') + C.lights_lambert_vertex.replace('#if NUM_POINT_LIGHTS > 0', '#if 0'));
     let f = shader.fragmentShader.replace('void main() {', V + TOKYO_BAKE_GLSL() + (wall || road ? 'uniform vec3 tkAmb;\n' + TOKYO_REFLECT_GLSL : '') + (wall ? 'uniform sampler2D tkRooms;\nuniform float tkRoom;\n' : '') + 'void main() {');
-    if (wall || road) f = f.replace('#include <map_fragment>', 'vec4 tkMap = texture2D( map, vUv );\n\tdiffuseColor.rgb *= tkMap.rgb;');
+    // くり返す模様には、同じ絵を約 7 倍に引き伸ばした濃淡を重ねる（数 m の大きさのむら。遠くがのっぺりしない・くり返しが目立たない）
+    if (wall || road || rep) f = f.replace('#include <map_fragment>', 'vec4 tkMap = texture2D( map, vUv );\n' + (rep ? '\t{ vec2 tkU2 = vUv.yx * 0.137 + 0.21; tkMap.rgb *= mix( 1.0, clamp( texture2D( map, tkU2 ).g / max( 0.02, texture2D( map, tkU2, 8.0 ).g ), 0.55, 1.6 ), 0.65 ); }\n' : '') + '\tdiffuseColor.rgb *= tkMap.rgb;');
     if (wall) f = f.replace('#include <color_fragment>', 'float tkShade = 1.0, tkGlass = clamp( 1.0 - tkMap.a * 2.0, 0.0, 1.0 );\n#ifdef USE_COLOR\n\ttkShade = min( 1.0, max( vColor.r, max( vColor.g, vColor.b ) ) * 1.25 );\n\tdiffuseColor.rgb *= mix( vec3( tkShade ), vColor, clamp( tkMap.a * 2.0 - 1.0, 0.0, 1.0 ) );\n#endif')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + TOKYO_GLASS_GLSL);
     f = f.replace('#include <lightmap_fragment>', 'vec2 tkLit = tkBakeLit();\n' + (wall || road ? '\treflectedLight.indirectDiffuse += tkAmb * PI;\n' : '') + '\treflectedLight.indirectDiffuse *= tkLit.y;')
@@ -224,7 +228,7 @@ function patchTokyoLight(material, prev) {
 	if ( tkWet > 0.02 ) { vec3 tkV = normalize( vTkW - cameraPosition ); float tkF = 1.0 - abs( tkV.y ); tkF *= tkF; outgoingLight = mix( outgoingLight, tkSky( vec3( tkV.x, abs( tkV.y ), tkV.z ) ), tkWet * ( 0.04 + 0.45 * tkF * tkF ) ); }`);
     shader.fragmentShader = f;
   };
-  return 'tkLight:' + kind + (nrm ? ':n' : '');
+  return 'tkLight:' + kind + (nrm ? ':n' : '') + (rep ? ':r' : '');
 }
 
 
