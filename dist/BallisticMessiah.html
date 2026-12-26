@@ -2994,6 +2994,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
           <button type="button" class="menu-area-btn" id="menuViewerBtn" disabled data-wait-load data-i18n="viewer.open_btn">🧍 モデル・モーションビューワー</button>
           <button type="button" class="menu-area-btn" id="menuFxViewerBtn" disabled data-wait-load data-i18n="viewer.open_fx_btn">💥 エフェクトビューワー</button>
           <button type="button" class="menu-area-btn" id="menuHudEditBtn" disabled data-wait-load data-i18n="hudedit.open_btn">📐 HUDエディタ</button>
+          <button type="button" class="menu-area-btn" id="menuBenchBtn" disabled data-wait-load data-i18n="bench.open_btn">📊 ベンチマーク</button>
           <button type="button" class="menu-area-btn" id="menuOpenErrLogBtn" data-i18n="errlog.show">エラーログを表示</button>
         </div>
       </div>
@@ -3928,7 +3929,7 @@ body.replay-orbit #overlay2d, body.replay-orbit #weaponLabelTop, body.replay-orb
       </div>
     </div>
 
-    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00495.20261226_16-02-59</div>
+    <div class="build-version-footer" id="buildVersionFooter">Ver.1.02.00496.20261226_16-10-12</div>
   </div>
 
   <div id="runtimeErrorOverlay" class="runtimeErrorOverlay runtime-error-overlay" role="alert" aria-live="assertive">
@@ -4064,6 +4065,39 @@ const BM_TEXTS = {
     'ban.ok': '消す',
     'ban.title': 'この端末から消しますか？',
     'ban.undo': '取り消す',
+    'bench.again': 'もう一度',
+    'bench.avg': '平均',
+    'bench.close': '閉じる',
+    'bench.high': '高',
+    'bench.low': '低',
+    'bench.low1': '下位1%',
+    'bench.min': '最低（1秒ごと）',
+    'bench.ms': '1枚の平均時間',
+    'bench.note': '計測60秒。',
+    'bench.off': 'なし',
+    'bench.on': 'あり',
+    'bench.open_btn': '📊 ベンチマーク',
+    'bench.running': 'ベンチマーク計測中 残り{sec}秒',
+    'bench.s_film': 'フィルム調',
+    'bench.s_glow': 'にじみ',
+    'bench.s_grime': '汚し',
+    'bench.s_look': '質感',
+    'bench.s_normal': 'ノーマルマップ',
+    'bench.scale': '解像度の倍率（平均）',
+    'bench.settings': '設定',
+    'bench.size': '描いた大きさ',
+    'bench.start': '開始',
+    'bench.start_desc': '市街地（夜）でメサイア6機をAIが戦わせ、60秒のfpsを測ります。',
+    'bench.start_title': 'ベンチマーク',
+    'bench.stop': '中止',
+    'bench.title': 'ベンチマーク結果（市街地・メサイア6機）',
+    'bench.view': '視点',
+    'bench.view_dynamic': 'ダイナミック',
+    'bench.view_dynamic_desc': '俯瞰と接写を自動で切り替える視点（リプレイのドラマチックと同じ）。',
+    'bench.view_player': 'プレイヤー',
+    'bench.view_player_desc': '自機の後ろから追う、プレイ中と同じ視点。',
+    'bench.warmup': 'ベンチマーク 準備中 残り{sec}秒',
+    'bench.worst': 'いちばん遅い1枚',
     'boot.cdn_switch': '予備CDN ({n}/{total}) へ切替中...',
     'boot.done': 'システム起動完了・メインメニュー待機中',
     'boot.error': '起動エラー: {msg}',
@@ -5111,6 +5145,39 @@ const BM_TEXTS = {
     'ban.ok': 'Remove',
     'ban.title': 'Remove from this device?',
     'ban.undo': 'Undo',
+    'bench.again': 'Run again',
+    'bench.avg': 'Average',
+    'bench.close': 'Close',
+    'bench.high': 'High',
+    'bench.low': 'Low',
+    'bench.low1': '1% low',
+    'bench.min': 'Lowest (per second)',
+    'bench.ms': 'Average frame time',
+    'bench.note': '60 s measured.',
+    'bench.off': 'Off',
+    'bench.on': 'On',
+    'bench.open_btn': '📊 Benchmark',
+    'bench.running': 'Benchmark running {sec}s',
+    'bench.s_film': 'Film',
+    'bench.s_glow': 'Glow',
+    'bench.s_grime': 'Grime',
+    'bench.s_look': 'Look',
+    'bench.s_normal': 'Normal map',
+    'bench.scale': 'Render scale (average)',
+    'bench.settings': 'Settings',
+    'bench.size': 'Render size',
+    'bench.start': 'Start',
+    'bench.start_desc': 'Six AI Messiahs fight in the City (night) and the fps is measured for 60 s.',
+    'bench.start_title': 'Benchmark',
+    'bench.stop': 'Stop',
+    'bench.title': 'Benchmark result (City, 6 Messiahs)',
+    'bench.view': 'View',
+    'bench.view_dynamic': 'Dynamic',
+    'bench.view_dynamic_desc': 'Cuts automatically between wide and close shots (same as the replay Dramatic view).',
+    'bench.view_player': 'Player',
+    'bench.view_player_desc': 'Follows your Messiah from behind, as in play.',
+    'bench.warmup': 'Benchmark warming up {sec}s',
+    'bench.worst': 'Slowest frame',
     'boot.cdn_switch': 'Switching to backup CDN ({n}/{total})...',
     'boot.done': 'System ready - waiting at the main menu',
     'boot.error': 'Startup error: {msg}',
@@ -6144,7 +6211,7 @@ const BM_TEXT_SECTIONS = [
   ['バトルエリア', ['area.test.label', 'area.test.short', 'area.test.btn', 'area.city.label', 'area.city.short', 'area.city.btn', 'area.tokyo.label', 'area.tokyo.short', 'area.tokyo.btn', 'area.kawasaki.label', 'area.kawasaki.short', 'area.kawasaki.btn', 'area.quick_btn', 'area.select', 'fb.area_switch_city', 'fb.area_switch', 'fb.reset_done', 'fb.mode120_start', 'fb.test_start', 'fb.duel_start', 'fb.rival_on', 'fb.rival_off', 'fb.drop_control', 'fb.mode120_reset']],
   ['対戦のルールと結果（対人VS・対AI戦）', ['vs.length', 'vs.minutes', 'vs.me', 'vs.foe', 'vs.streak', 'vs.overtime', 'vs.overtime_note', 'vs.finish', 'vs.feed_kill', 'vs.feed_killed', 'vs.feed_streak', 'vs.feed_stop', 'vs.result_tag', 'vs.result_tag_ot', 'vs.win', 'vs.lose', 'vs.row_kills', 'vs.row_kills_val', 'vs.row_streak', 'vs.row_stop', 'vs.row_best', 'vs.coins', 'vs.rematch', 'vs.wait_rematch']],
   ['120秒モード・リザルト・ハイスコア', ['m120.kills_label', 'm120.penalty_notice', 'result.kills_label', 'result.deaths_label', 'result.retry', 'result.menu', 'replay.watch', 'replay.menu', 'replay.restart', 'replay.play', 'replay.pause', 'replay.exit', 'replay.view_play', 'replay.view_drama', 'replay.view_orbit', 'replay.repeat', 'replay.minimize', 'replay.rotate', 'replay.changed', 'hs.title', 'hs.best_kills_label', 'hs.best_deaths_label', 'hs.empty', 'hs.none', 'hs.summary_kills', 'hs.times', 'hs.item_kills', 'hs.item_meta', 'fb.mode120_end', 'fb.death_penalty']],
-  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
+  ['ツールバー・設定ドロワー', ['tips.toggle_title', 'tips.on', 'tips.off', 'hud.toggle_title', 'btn.touch_on', 'btn.touch_off', 'btn.bgm_on', 'btn.bgm_off', 'btn.bgm_load', 'btn.bgm_fail', 'btn.voice_on', 'btn.voice_off', 'btn.voice_load', 'btn.voice_fail', 'btn.vibe_on', 'btn.vibe_off', 'btn.vibe_na', 'btn.range_on', 'btn.range_off', 'btn.toast_on', 'btn.toast_off', 'btn.reset', 'btn.settings', 'drawer.hs_record', 'drawer.highscore', 'drawer.menu', 'drawer.enemy_ai', 'drawer.enemy_atk_on', 'drawer.enemy_atk_off', 'fb.enemy_ai_on', 'fb.enemy_ai_off', 'drawer.frame_title', 'frame.new.val', 'frame.new.btn', 'frame.hraesvelgr.val', 'frame.hraesvelgr.btn', 'drawer.sens', 'drawer.inertia', 'drawer.boost_power', 'drawer.cam_dist', 'drawer.comms_debug_off', 'drawer.comms_debug_on', 'drawer.rival_off', 'drawer.rival_on', 'drawer.invincible_off', 'drawer.explosion_light_on', 'drawer.explosion_light_off', 'drawer.res', 'drawer.res_high', 'drawer.res_normal', 'drawer.res_low', 'drawer.fps', 'drawer.fps_60', 'drawer.fps_30', 'drawer.mblur_on', 'drawer.mblur_off', 'drawer.tokyo_look_high', 'drawer.tokyo_look_low', 'drawer.normal_map_on', 'drawer.normal_map_off', 'drawer.grime_on', 'drawer.grime_off', 'drawer.film_on', 'drawer.film_off', 'drawer.post_on', 'drawer.post_off', 'drawer.perf_readout_on', 'drawer.perf_readout_off', 'bench.open_btn', 'bench.warmup', 'bench.running', 'bench.stop', 'bench.title', 'bench.avg', 'bench.min', 'bench.low1', 'bench.ms', 'bench.worst', 'bench.scale', 'bench.size', 'bench.settings', 'bench.s_look', 'bench.s_glow', 'bench.s_film', 'bench.s_grime', 'bench.s_normal', 'bench.on', 'bench.off', 'bench.high', 'bench.low', 'bench.note', 'bench.again', 'bench.start_title', 'bench.start_desc', 'bench.view', 'bench.view_player', 'bench.view_dynamic', 'bench.view_player_desc', 'bench.view_dynamic_desc', 'bench.start', 'bench.close', 'drawer.invincible_on', 'drawer.controls', 'drawer.tab_general', 'drawer.tab_tuning', 'drawer.tab_battle', 'drawer.tab_dev', 'testopt.title', 'testopt.title_120', 'testopt.title_ai', 'testopt.title_net', 'testopt.attack', 'testopt.attack_on', 'testopt.attack_off', 'testopt.enemies', 'testopt.rival_only', 'testopt.no_rival', 'testopt.all', 'testopt.loadout', 'testopt.preset_default', 'testopt.preset_melee', 'testopt.own', 'testopt.rival', 'testopt.loadout_note', 'testopt.slot_upper', 'testopt.slot_lower', 'testopt.slot_shoulder', 'testopt.arm_l', 'testopt.arm_r', 'testopt.none', 'testopt.start', 'testopt.decide', 'testopt.cancel', 'controls.title', 'controls.invert_y', 'controls.invert_y_desc', 'controls.on', 'controls.off', 'finger.label', 'finger.desc', 'finger.state', 'finger.tuned', 'finger.standard', 'finger.start', 'finger.reset', 'finger.quit', 'finger.step', 'finger.step_mix', 'finger.result_title', 'finger.result_say', 'finger.result_same', 'finger.score_std', 'finger.score_you', 'finger.score', 'finger.apply', 'finger.keep', 'finger.retry', 'finger.copy', 'finger.copied', 'finger.r_flick_time', 'finger.r_flick_dist', 'finger.r_flick_speed', 'finger.r_flick_dir', 'finger.r_tap', 'finger.r_hold', 'finger.u_sec_max', 'finger.u_sec', 'finger.u_px_min', 'finger.u_px_max', 'finger.u_speed', 'finger.u_tilt', 'finger.u_none', 'lesson.label', 'lesson.desc', 'lesson.step', 'drawer.reset_all', 'fb.settings_reset', 'drawer.spring', 'spring.soft', 'spring.normal', 'spring.hard', 'cam.auto', 'cam.free', 'autofire.on', 'autofire.off']],
   ['撃破〜再出撃の待機・敵メサイア', ['respawn.engage_ready', 'respawn.killed_by', 'rival.pilot', 'rival.mech', 'weather.night', 'weather.dusk', 'weather.day']],
   ['パラメータエディタ（開発者向け）', ['drawer.param_editor', 'drawer.param_editor_n', 'param.title', 'param.desc', 'param.tab_weapons', 'param.tab_mech', 'param.tab_texts', 'param.text_search', 'param.text_changed', 'param.text_hits', 'param.text_more', 'param.text_note', 'param.warn_pipe', 'param.warn_empty', 'param.warn_vars', 'param.warn_comms', 'param.warn_ruby', 'param.changed_count', 'param.default_val', 'param.reset_item', 'param.reset_page', 'param.reset_all', 'param.export', 'param.export_none', 'param.copy', 'param.copied', 'param.net_locked', 'param.warn_range', 'param.warn_lock', 'fb.param_reset']],
   ['操作テスト（ビューワーのモデルをアリーナで操作）', ['ctest.open', 'ctest.title', 'ctest.quit', 'ctest.start', 'ctest.dummy']],
@@ -26214,6 +26281,7 @@ function nextReplayCut() {
 }
 // 撃破の前後。返り値: このフレームで切り替えたか
 function directReplayKill() {
+  if (!replay.on || !replay.rec || !replay.rec.marks) return false;      // 記録が無いとき（ベンチマーク）は、撃破の先読みをしない
   const D = director, C = REPLAY_CUT, marks = replay.rec.marks, at = (m) => (m[0] - simTick) / 60;
   if (D.mark) {
     const left = at(D.mark), [, victim, killer] = D.mark, big = isDirectorMessiah(victim);
@@ -26284,7 +26352,8 @@ function placeDirectorCut() {
 // フレームごと（描画の前）。viewDt: 再生の速さを掛けた秒、frameDt: 実時間の秒。止めているあいだは、カットも止まる
 function updateReplayDirector(viewDt, frameDt) {
   const D = director;
-  if (!replay.on || getReplayView() !== 'DRAMA') { D.on = false; D.view = null; return; }
+  // リプレイの視点「ドラマチック」か、ベンチマークの視点「ダイナミック」（16r-benchmark.js）のあいだだけ動く
+  if (!(replay.on && getReplayView() === 'DRAMA') && !(typeof isBenchDynamicView === 'function' && isBenchDynamicView())) { D.on = false; D.view = null; return; }
   const dt = viewDt > 0 ? frameDt : 0;
   D.t += dt;
   if (!D.on) { D.mark = null; D.markPos = 0; D.dur = 0; }      // ほかの視点から替えたとき
@@ -40978,11 +41047,12 @@ function getRivalSpawn() {
 }
 
 const RIVAL_EMBLEM = 6;   // 一人プレイのライバル機のエンブレム（鴉）
-function createRivalUnit() {
-  const sp = getRivalSpawn();
+// opt = { id, spawn: { x, z } }: 2 機目からのライバル機（ベンチマーク。16r-benchmark.js）。ふだんは省略（1 機だけ・id 100・エリアごとの出撃地点）
+function createRivalUnit(opt = null) {
+  const sp = (opt && opt.spawn) || getRivalSpawn(), unitId = opt && opt.id ? opt.id : 100;
   const gy = getGroundHeightAt(sp.x, sp.z);
   const m = createMechState({
-    id: 100,
+    id: unitId,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
     equippedArms: { ...getRivalLoadout() }, carry: testLoadout && testLoadout.rivalCarry ? { loadout: testLoadout.rivalCarry.loadout, slots: { ...testLoadout.rivalCarry.slots } } : null,   // 持ち替えで slots が変わるので写しを持つ
@@ -40996,7 +41066,8 @@ function createRivalUnit() {
   if (rig.rightBladeMesh) rig.rightBladeMesh.visible = false;
   const e = {
     kind: 'RIVAL',
-    id: 100,
+    id: unitId,
+    spawn: (opt && opt.spawn) || null,
     name: 'RIVAL TA-17',
     // メサイアのパイロット情報（敵メサイア名称情報・撃破者の表示に使う）。一人プレイのライバル機は固定、対人VS は相手の登録内容（15b-net-match.js）
     profile: { get pilot() { return tx('rival.pilot'); }, get mech() { return tx('rival.mech'); }, emblem: RIVAL_EMBLEM },
@@ -41050,7 +41121,7 @@ function onRivalDestroyed(e) {
 function respawnRivalUnit(e) {
   const m = e.mech;
   if (e === netMatch.rival) netLogEv('W', 'O');
-  const sp = getRivalSpawn();
+  const sp = e.spawn || getRivalSpawn();
   m.melee = null;
   m.blow = null; m.blowEndTick = undefined;
   m.isDestroyed = false;
@@ -52011,6 +52082,212 @@ function playCommsRing(cat) {
 }
 
 // ============================================================================
+// 16r-benchmark.js
+// ベンチマーク（2026-12-26 ユーザー「ベンチマーク機能をつけて。市街地マップに6体のメサイアが全てAIで個人戦しているやつ」）
+//  - 市街地（夜）にメサイア 6 機を出し、自機も AI が操縦して、決まった時間だけ戦わせ、fps を測って結果を出す
+//  - **本当の個人戦ではない（ユーザーが選んだ「近い形で早く作る」）**: このゲームは「自機 対 敵」の 2 陣営で、AI のメサイア（ライバル機）は
+//    自機しか狙えない。敵 5 機が自機 1 機を狙う「1 対 5」になる。描く物と弾・爆発の量は個人戦に近い
+//  - 毎回同じ乱数の種で始める（AI の動きは同じ。端末の速さで刻みの進み方が変わるので、映像は完全には同じにならない）
+//  - 自機の AI: いちばん近い敵メサイアへ向き、射線が通ればロックオンし、ライバル機と同じ判断（decideRivalMove）で動く
+//  - 描く解像度の自動調整（renderScale）はふだんどおり働く。結果に平均の倍率を出す
+//  - 視点（2026-12-26 16:03 ユーザー）: 「プレイヤー」＝自機の後ろから追う、プレイ中と同じ視点（カメラは差し替えない）。
+//    「ダイナミック」＝リプレイの「ドラマチック」（01c-replay-director.js）と同じ、俯瞰と接写を自動で切り替える視点。
+//    カメラは描画の直前に差し替え、直後に戻す（計算用のカメラは変えない）。カットの選び方は、毎回同じ並びの乱数にする（BENCH_SEED）。
+//    記録が無いので、撃破の先読みのカットは出ない。カットの長さは実時間なので、端末の速さで替わる場面は少し変わる
+//    選んだ視点は端末に保存（bm.benchView.v1）
+//  - メインメニューの「共有・その他」→「ベンチマーク」。リプレイは残さない
+// 主な定義: benchmark, openBenchmarkStart, startBenchmark, stopBenchmark, stepBenchmark, benchmarkFrame, isBenchDynamicView, updateBenchDirector, applyBenchCameraBeforeRender, restoreBenchCameraAfterRender
+// ============================================================================
+const BENCH_WARMUP = 6, BENCH_SECONDS = 60, BENCH_SEED = 20261226;
+// 追加のライバル機 4 機の出撃地点（1 機目は RIVAL_SPAWN_BY_AREA の場所）。大通りの上
+const BENCH_SPAWNS = [[-62, 4], [62, -4], [-4, -104], [4, 100]];
+const BENCH_VIEW_KEY = 'bm.benchView.v1';
+const benchmark = { view: 'PLAYER', cutRng: null, cam: null, on: false, phase: '', saved: null, t0: 0, last: 0, frames: [], scale: 0, secFrames: 0, secStart: 0, minFps: 0, pilot: null, el: null, panel: null, result: null };
+
+try { if (localStorage.getItem(BENCH_VIEW_KEY) === 'DYNAMIC') benchmark.view = 'DYNAMIC'; } catch (_) {}
+function setBenchView(v) { benchmark.view = v === 'DYNAMIC' ? 'DYNAMIC' : 'PLAYER'; try { localStorage.setItem(BENCH_VIEW_KEY, benchmark.view); } catch (_) {} }
+const isBenchDynamicView = () => benchmark.on && benchmark.view === 'DYNAMIC';
+// 視点「ダイナミック」: カット割り（01c）を進める。カットを選ぶ乱数だけ、毎回同じ並びに差し替える（エフェクトの乱数とは混ぜない）
+function updateBenchDirector(viewDt, frameDt) {
+  if (!isBenchDynamicView()) { director.on = false; director.view = null; return; }
+  const prev = fxRandomSource;
+  setFxRandomSource(benchmark.cutRng.next);
+  try { updateReplayDirector(viewDt, frameDt); } finally { setFxRandomSource(prev); }
+}
+// 描画の直前にカメラを差し替え、直後に戻す（01b-replay.js の applyReplayCameraBeforeRender と同じやり方）
+function applyBenchCameraBeforeRender() {
+  const v = isBenchDynamicView() ? getReplayDirectorView() : null;
+  if (!v) return;
+  const { w, h } = getViewportSize();
+  benchmark.cam = { pos: camera.position.clone(), quat: camera.quaternion.clone(), fov: camera.fov, aspect: camera.aspect, view: camera.view ? Object.assign({}, camera.view) : null };
+  camera.aspect = w / h;
+  camera.position.copy(v.pos); camera.lookAt(v.target);
+  if (v.roll !== undefined) { camera.rotateY(v.yaw); camera.rotateX(v.pitch); camera.rotateZ(v.roll); }
+  camera.fov = v.fov || computeOrientationAdjustedFov(w / h);
+  camera.clearViewOffset();
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+}
+function restoreBenchCameraAfterRender() {
+  const S = benchmark.cam;
+  if (!S) return;
+  camera.position.copy(S.pos); camera.quaternion.copy(S.quat); camera.fov = S.fov; camera.aspect = S.aspect;
+  if (S.view && S.view.enabled) camera.setViewOffset(S.view.fullWidth, S.view.fullHeight, S.view.offsetX, S.view.offsetY, S.view.width, S.view.height); else camera.clearViewOffset();
+  camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  benchmark.cam = null;
+}
+function benchEl(tag, css, text) { const e = document.createElement(tag); e.style.cssText = css; if (text !== undefined) e.textContent = text; return e; }
+function startBenchmark() {
+  const B = benchmark;
+  if (B.on || netMatch.active) return;
+  closeBenchmarkPanel();
+  B.saved = { area: currentAreaKey, attack: enemyAttackEnabled, rivalOnly: testRivalOnly, rival: rivalSummoned, weather: cityWeather };
+  if (currentAreaKey !== 'VOXEL_CITY') switchBattleArea('VOXEL_CITY');
+  setCityWeather('NIGHT', false);
+  applyEnemyOptions(true, 'RIVAL_ONLY');
+  startModeWithLoadout('TEST', testBattleOptions.rival, { seed: BENCH_SEED });
+  dropReplayRecord();
+  BENCH_SPAWNS.forEach(([x, z], i) => {
+    const e = createRivalUnit({ id: 101 + i, spawn: { x, z } });
+    enemies.push(e);
+    catapultLaunch(e.mech, x, z);
+  });
+  B.on = true; B.phase = 'WARMUP'; B.t0 = simTime; B.frames = []; B.scale = 0; B.last = 0; B.minFps = Infinity; B.secFrames = 0; B.secStart = 0; B.result = null;
+  B.pilot = { mech, slideSign: 1, swap: null, decideTimer: 0.5 };
+  B.cutRng = createRng(BENCH_SEED);
+  { const prev = fxRandomSource; setFxRandomSource(B.cutRng.next); try { resetReplayDirector(); } finally { setFxRandomSource(prev); } }
+  if (!B.el) {
+    B.el = benchEl('div', `position:fixed;left:50%;top:calc(env(safe-area-inset-top, 0px) + 8px);transform:translateX(-50%);z-index:9000;display:flex;gap:10px;align-items:center;padding:6px 12px;border-radius:8px;background:rgba(5,5,5,0.6);color:rgba(255,255,255,0.8);font:12px/1.3 monospace;`);
+    B.el.id = 'benchBar';
+    const label = benchEl('span', ''), stop = benchEl('button', `padding:4px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.5);background:rgba(5,5,5,0.6);color:rgba(255,255,255,0.8);font:inherit;`);
+    stop.type = 'button'; stop.id = 'benchStopBtn';
+    stop.addEventListener('click', (ev) => { ev.stopPropagation(); stopBenchmark(false); });
+    B.el.append(label, stop);
+    document.body.appendChild(B.el);
+  }
+  B.el.lastChild.textContent = tx('bench.stop');
+  B.el.style.display = 'flex';
+}
+// 自機の AI（固定ステップごと。17-main-loop.js から）
+function stepBenchmark(dt) {
+  const B = benchmark, m = mech;
+  if (!B.on) return;
+  if (B.phase === 'WARMUP' && simTime - B.t0 >= BENCH_WARMUP) { B.phase = 'RUN'; B.last = 0; }
+  if (B.phase === 'RUN' && simTime - B.t0 >= BENCH_WARMUP + BENCH_SECONDS) { stopBenchmark(true); return; }
+  if (m.isDestroyed || m.dropLocked || m.catapultSkid) return;
+  let target = null, best = Infinity;
+  for (const e of enemies) { if (e.kind !== 'RIVAL' || !e.alive || e.mech.isDestroyed) continue; const d = m.pos.distanceTo(e.pos); if (d < best) { best = d; target = e; } }
+  if (!target) return;
+  if (!lockSystem.lockedTarget) {
+    const diff = wrapAngle(Math.atan2(-(target.pos.x - m.pos.x), -(target.pos.z - m.pos.z)) - (m.yaw + m.aim.pendingYaw));
+    if (Math.abs(diff) > 0.002) queueMechCommand(m, { type: 'AIM', dYaw: diff, dPitch: 0, reset: false });
+    if (Math.abs(diff) < 0.5 && best < Math.max(WEAPONS.AR.maxRange, getEquippedMaxRange(m)) && hasLineOfSight(m.pos, target.pos, false, null, MESSIAH_CORE_Y, getUnitCoreY(target))) resetLockState(target);
+  }
+  const P = B.pilot;
+  P.mech = m;
+  if ((P.decideTimer -= dt) <= 0) {
+    P.decideTimer = RIVAL_DECIDE_MIN + (RIVAL_DECIDE_MAX - RIVAL_DECIDE_MIN) * simRandom();
+    const aim = lockSystem.lockedTarget && lockSystem.lockedTarget.alive ? lockSystem.lockedTarget : target;
+    if (!isMeleeAttacking(m)) decideRivalMove(P, aim, m.pos.distanceTo(aim.pos));
+  }
+}
+// 描いたフレームごと（17-main-loop.js から）。now = performance.now()
+function benchmarkFrame(now) {
+  const B = benchmark;
+  if (!B.on) return;
+  const left = Math.max(0, Math.ceil(BENCH_WARMUP + BENCH_SECONDS - (simTime - B.t0)));
+  B.el.firstChild.textContent = tx(B.phase === 'RUN' ? 'bench.running' : 'bench.warmup', { sec: left });
+  if (B.phase !== 'RUN') return;
+  if (B.last > 0) {
+    B.frames.push(now - B.last); B.scale += renderScale.current;
+    B.secFrames++;
+    if (now - B.secStart >= 1000) { B.minFps = Math.min(B.minFps, B.secFrames * 1000 / (now - B.secStart)); B.secFrames = 0; B.secStart = now; }
+  } else B.secStart = now;
+  B.last = now;
+}
+function stopBenchmark(done) {
+  const B = benchmark, S = B.saved;
+  if (!B.on) return;
+  B.on = false; B.phase = '';
+  restoreBenchCameraAfterRender(); director.on = false; director.view = null;
+  if (B.el) B.el.style.display = 'none';
+  if (done && B.frames.length > 10) {
+    const f = B.frames.slice().sort((a, b) => b - a), n = f.length, sum = f.reduce((a, b) => a + b, 0), worst = f.slice(0, Math.max(1, Math.round(n / 100)));
+    B.result = { avg: 1000 * n / sum, min: Number.isFinite(B.minFps) ? B.minFps : 1000 * n / sum, low1: 1000 * worst.length / worst.reduce((a, b) => a + b, 0), ms: sum / n, worstMs: f[0], frames: n, scale: B.scale / n,
+      size: `${renderer.domElement.width}x${renderer.domElement.height}`, view: B.view, glow: POST_FX.on, film: FILM_TONE.on, grime: TOKYO_GRIME.on, normal: tokyoNormalMap, high: tokyoLookHigh };
+  }
+  // 元の設定とエリアへ戻して、メインメニューへ
+  openMainMenu();
+  applyEnemyOptions(S.attack, S.rivalOnly ? 'RIVAL_ONLY' : S.rival ? 'ALL' : 'NO_RIVAL');
+  testRivalOnly = S.rivalOnly; rivalSummoned = S.rival; syncRivalButton();
+  setCityWeather(S.weather, false);
+  if (S.area !== currentAreaKey) switchBattleArea(S.area); else resetAll(null);
+  if (B.result) openBenchmarkPanel();
+}
+// 始める前の画面: 視点を選ぶ
+function openBenchmarkStart() {
+  const B = benchmark;
+  if (B.on || netMatch.active) return;
+  const card = benchPanelCard(tx('bench.start_title'));
+  card.appendChild(benchEl('div', 'opacity:0.8;margin-bottom:10px;', tx('bench.start_desc')));
+  card.appendChild(benchEl('div', 'opacity:0.8;font-size:12px;', tx('bench.view')));
+  const views = benchEl('div', 'display:flex;gap:10px;margin:6px 0 4px;'), desc = benchEl('div', 'opacity:0.7;font-size:11px;min-height:2.6em;');
+  const sync = () => { for (const b of views.children) { const on = b.dataset.view === B.view; b.style.background = on ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.08)'; b.style.borderColor = on ? '#fff' : 'rgba(255,255,255,0.4)'; b.setAttribute('aria-pressed', on); } desc.textContent = tx(B.view === 'DYNAMIC' ? 'bench.view_dynamic_desc' : 'bench.view_player_desc'); };
+  for (const [v, key] of [['PLAYER', 'bench.view_player'], ['DYNAMIC', 'bench.view_dynamic']]) {
+    const b = benchEl('button', 'flex:1;padding:10px;border-radius:8px;border:1px solid;color:#fff;font:inherit;', tx(key));
+    b.type = 'button'; b.dataset.view = v; b.id = 'benchView' + v;
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); MechAudio.playUiClick(); setBenchView(v); sync(); });
+    views.appendChild(b);
+  }
+  card.append(views, desc);
+  benchPanelButtons(card, [['bench.start', 'benchStartBtn', () => startBenchmark()], ['bench.close', 'benchCloseBtn', () => closeBenchmarkPanel()]]);
+  sync();
+}
+function benchPanelCard(title) {
+  const B = benchmark;
+  if (!B.panel) {
+    B.panel = benchEl('div', `position:fixed;inset:0;z-index:9500;display:flex;align-items:center;justify-content:center;background:rgba(5,5,5,0.7);`);
+    B.panel.id = 'benchPanel';
+    document.body.appendChild(B.panel);
+  }
+  B.panel.textContent = '';
+  const card = benchEl('div', `min-width:260px;max-width:88vw;padding:16px 18px;border-radius:12px;border:1px solid rgba(255,255,255,0.3);background:rgba(15,20,25,0.95);color:#fff;font:13px/1.6 system-ui,sans-serif;`);
+  card.appendChild(benchEl('div', 'font-weight:700;font-size:15px;margin-bottom:8px;', title));
+  B.panel.appendChild(card);
+  B.panel.style.display = 'flex';
+  return card;
+}
+function benchPanelButtons(card, list) {
+  const btns = benchEl('div', 'display:flex;gap:10px;margin-top:12px;');
+  for (const [key, id, fn] of list) {
+    const b = benchEl('button', 'flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.4);background:rgba(255,255,255,0.1);color:#fff;font:inherit;', tx(key));
+    b.type = 'button'; b.id = id;
+    b.addEventListener('click', (ev) => { ev.stopPropagation(); MechAudio.playUiClick(); fn(); });
+    btns.appendChild(b);
+  }
+  card.appendChild(btns);
+}
+function closeBenchmarkPanel() { if (benchmark.panel) benchmark.panel.style.display = 'none'; }
+function openBenchmarkPanel() {
+  const B = benchmark, R = B.result, on = (v) => tx(v ? 'bench.on' : 'bench.off');
+  const card = benchPanelCard(tx('bench.title'));
+  const row = (k, v, big) => { const r = benchEl('div', 'display:flex;justify-content:space-between;gap:16px;' + (big ? 'font-size:18px;font-weight:700;' : '')); r.append(benchEl('span', 'opacity:0.8;', k), benchEl('span', 'font-family:monospace;', v)); card.appendChild(r); };
+  row(tx('bench.avg'), `${R.avg.toFixed(1)} fps`, true);
+  row(tx('bench.min'), `${R.min.toFixed(1)} fps`);
+  row(tx('bench.low1'), `${R.low1.toFixed(1)} fps`);
+  row(tx('bench.ms'), `${R.ms.toFixed(1)} ms`);
+  row(tx('bench.worst'), `${R.worstMs.toFixed(0)} ms`);
+  row(tx('bench.scale'), `x${R.scale.toFixed(2)}`);
+  row(tx('bench.size'), R.size);
+  row(tx('bench.view'), tx(R.view === 'DYNAMIC' ? 'bench.view_dynamic' : 'bench.view_player'));
+  row(tx('bench.settings'), `${tx('bench.s_look')} ${tx(R.high ? 'bench.high' : 'bench.low')} / ${tx('bench.s_glow')} ${on(R.glow)}`);
+  row('', `${tx('bench.s_film')} ${on(R.film)} / ${tx('bench.s_grime')} ${on(R.grime)} / ${tx('bench.s_normal')} ${on(R.normal)}`);
+  const foot = document.getElementById('buildVersionFooter');
+  card.appendChild(benchEl('div', 'opacity:0.6;font-size:11px;margin-top:6px;', `${tx('bench.note')} ${foot ? foot.textContent.trim() : ''}`));
+  benchPanelButtons(card, [['bench.again', 'benchAgainBtn', () => startBenchmark()], ['bench.close', 'benchCloseBtn', () => closeBenchmarkPanel()]]);
+}
+{ const b = document.getElementById('menuBenchBtn'); if (b) b.addEventListener('click', (ev) => { ev.stopPropagation(); MechAudio.playUiClick(); openBenchmarkStart(); }); }
+
+// ============================================================================
 // 16b-model-viewer.js
 // モデル・モーションビューワー（開発者向け。メインメニューの「共有・その他」と、⚙ 設定 →「開発」から開く）
 //  - ゲームに出る機体（自機・ライバル機・地上の敵メカ・ドローン）と動きを、専用の場面でフリーカメラで見る。開いているあいだゲームは止まる
@@ -54946,6 +55223,7 @@ function stepFrame(now) {
     let steps = 0;
     const maxSteps = netMatch.active ? NET_MAX_SIM_STEPS : MAX_SIM_STEPS_PER_FRAME;   // 00287: 対戦中は処理落ちから追いつく
     while (simAccumulator >= SIM_DT && steps < maxSteps && !(replay.on && simTick >= replay.rec.end)) {
+      if (benchmark.on) stepBenchmark(SIM_DT);   // ベンチマーク: 自機を AI が操縦する（16r-benchmark.js）
       replayBeforeStep();
       try { updateSimulation(SIM_DT, simTime); } finally { replayAfterStep(); }
       if (netMatch.active) netAfterSimStep();   // 対人VS の同期（15b-net-match.js）
@@ -54966,13 +55244,16 @@ function stepFrame(now) {
     updateHudBoot(viewDt);                  // 再出撃の射出中に HUD を立ち上げる（15h-hud-boot.js）
     applyRespawnCameraBeforeRender();        // 撃破したメサイアを正面から映す（描画のあいだだけカメラを差し替える）
     applySwapFocusBeforeRender(frameDt);     // 武器換装メニューのあいだ、機体を画面の中央へ寄せる（15g-swap-menu.js）
-    updateReplayDirector(viewDt, frameDt);   // 視点「ドラマチック」（01c-replay-director.js）
+    if (benchmark.on) updateBenchDirector(viewDt, frameDt); else updateReplayDirector(viewDt, frameDt);   // 視点「ドラマチック」（01c-replay-director.js）
     applyReplayCameraBeforeRender();         // リプレイの視点（01b-replay.js）
+    applyBenchCameraBeforeRender();          // ベンチマークの視点「ダイナミック」（16r-benchmark.js）
     if (!communityMap.open) renderer.render(scene, camera);   // コミュニティマップは画面全体を覆うので、裏の3Dは描かない
     noteRenderedCamera();
+    if (benchmark.on) benchmarkFrame(now);   // ベンチマークの fps の記録（16r-benchmark.js）
     markMuzzleFlashesRendered();   // マズルフラッシュの寿命は描かれてから数える（07-ground-friction.js）
     updateCommsGlow(frameDt);      // 通話の文字の光彩を後ろの明るさに合わせる（16p-comms-glow.js）
     drawOverlay2D();
+    restoreBenchCameraAfterRender();
     restoreReplayCameraAfterRender();
     restoreSwapFocusAfterRender();
     restoreRespawnCameraAfterRender();
@@ -55112,6 +55393,7 @@ const GAME_PARTS = [
   'js/game/16m-bgm.js',
   'js/game/16n-voice.js',
   'js/game/16q-comms-ring.js',
+  'js/game/16r-benchmark.js',
   'js/game/16b-model-viewer.js',
   'js/game/16g-viewer-design-model.js',
   'js/game/16i-design-weapons.js',

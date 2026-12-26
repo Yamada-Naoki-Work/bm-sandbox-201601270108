@@ -41,11 +41,12 @@ function getRivalSpawn() {
 }
 
 const RIVAL_EMBLEM = 6;   // 一人プレイのライバル機のエンブレム（鴉）
-function createRivalUnit() {
-  const sp = getRivalSpawn();
+// opt = { id, spawn: { x, z } }: 2 機目からのライバル機（ベンチマーク。16r-benchmark.js）。ふだんは省略（1 機だけ・id 100・エリアごとの出撃地点）
+function createRivalUnit(opt = null) {
+  const sp = (opt && opt.spawn) || getRivalSpawn(), unitId = opt && opt.id ? opt.id : 100;
   const gy = getGroundHeightAt(sp.x, sp.z);
   const m = createMechState({
-    id: 100,
+    id: unitId,
     isLocal: false,
     spawn: { x: sp.x, y: gy, z: sp.z },
     equippedArms: { ...getRivalLoadout() }, carry: testLoadout && testLoadout.rivalCarry ? { loadout: testLoadout.rivalCarry.loadout, slots: { ...testLoadout.rivalCarry.slots } } : null,   // 持ち替えで slots が変わるので写しを持つ
@@ -59,7 +60,8 @@ function createRivalUnit() {
   if (rig.rightBladeMesh) rig.rightBladeMesh.visible = false;
   const e = {
     kind: 'RIVAL',
-    id: 100,
+    id: unitId,
+    spawn: (opt && opt.spawn) || null,
     name: 'RIVAL TA-17',
     // メサイアのパイロット情報（敵メサイア名称情報・撃破者の表示に使う）。一人プレイのライバル機は固定、対人VS は相手の登録内容（15b-net-match.js）
     profile: { get pilot() { return tx('rival.pilot'); }, get mech() { return tx('rival.mech'); }, emblem: RIVAL_EMBLEM },
@@ -113,7 +115,7 @@ function onRivalDestroyed(e) {
 function respawnRivalUnit(e) {
   const m = e.mech;
   if (e === netMatch.rival) netLogEv('W', 'O');
-  const sp = getRivalSpawn();
+  const sp = e.spawn || getRivalSpawn();
   m.melee = null;
   m.blow = null; m.blowEndTick = undefined;
   m.isDestroyed = false;

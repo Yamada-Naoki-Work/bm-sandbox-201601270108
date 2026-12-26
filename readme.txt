@@ -1,3 +1,9 @@
+Ver.1.02.00496.20261226_16-10-12
+- Benchmark (Main menu > Share / Other > Benchmark): the City map at night with 6 Messiahs. Your Messiah is flown by AI too (aims at the nearest enemy Messiah, locks on with line of sight, moves with the rival AI's decisions). Runs 6 s warm-up + 60 s, then shows average fps, lowest second, 1% low, frame time, average render scale, render size and the look settings. Fixed seed; no replay is kept; the previous area and options are restored afterwards.
+  - Not a true free-for-all: the game has two sides, so the 5 AI rivals all target your Messiah (1 vs 5). Draw load and projectile / explosion volume are close to a free-for-all.
+  - View option (saved on the device): "Player" (the normal chase view; the camera is not replaced) or "Dynamic" (the same automatic wide / close cuts as the replay "Dramatic" view; the camera is swapped just before drawing and restored right after; cut choices use a fixed random sequence so they are the same every run; kill look-ahead cuts are skipped because there is no recording).
+  - createRivalUnit accepts { id, spawn } for extra rivals; the replay director also runs for the benchmark and skips kill look-ahead when there is no recording.
+
 Ver.1.02.00495.20261226_16-02-59
 - New options in Settings > General: 60 or 30 fps, and motion blur on or off.
 - Motion blur streaks the background as the camera moves; your mech and nearby enemies stay sharp. It is off by default.

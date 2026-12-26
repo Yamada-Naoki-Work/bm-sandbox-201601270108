@@ -7252,6 +7252,45 @@ const L = r.lock;
     await ctx.close();
   }
 
+  // --- 155. ベンチマーク（16r-benchmark.js）---
+  if (want('155')) {
+    const { page, errors, ctx } = await openPage(browser, { area: 'TOKYO_CITY' });
+    const r = await page.evaluate(() => {
+      renderer.render = () => {}; const out = {}; openMainMenu(); const before = [currentAreaKey, enemyAttackEnabled, testRivalOnly, rivalSummoned, cityWeather].join();
+      const el = (id) => document.getElementById(id), rivals = () => enemies.filter((e) => e.kind === 'RIVAL');
+      el('menuBenchBtn').click(); out.ask = !benchmark.on && el('benchPanel').style.display === 'flex' && Boolean(el('benchViewPLAYER')) && Boolean(el('benchViewDYNAMIC'));
+      el('benchViewPLAYER').click(); el('benchStartBtn').click();
+      out.start = [benchmark.on, benchmark.view, currentAreaKey, rivals().length, mechs.length, new Set(rivals().map((e) => e.id)).size, cityWeather, gameModeState.screen, el('benchPanel').style.display].join();
+      out.clear = rivals().every((e) => !obstacles.some((o) => Math.abs(e.homeX - o.x) < o.halfW + 2 && Math.abs(e.homeZ - o.z) < o.halfD + 2));
+      // 1 回ぶん進める。視点「ダイナミック」ではカットの並びを集め、描画の前後でカメラが元に戻ることを見る
+      const run = (n) => { let locks = 0, moved = 0, swapped = 0, kept = true; const p0 = mech.pos.clone(), cuts = [];
+        for (let i = 0; i < n; i++) { stepBenchmark(1 / 60); __step(1); if (lockSystem.lockedTarget) locks++; moved = Math.max(moved, mech.pos.distanceTo(p0));
+          updateBenchDirector(1 / 60, 1 / 60); const c0 = camera.position.clone(), q0 = camera.quaternion.clone(), f0 = camera.fov;
+          applyBenchCameraBeforeRender(); if (camera.position.distanceTo(c0) > 0.5) swapped++; benchmarkFrame(1000 + i * 16.7); restoreBenchCameraAfterRender();
+          if (camera.position.distanceTo(c0) > 1e-6 || Math.abs(camera.quaternion.dot(q0)) < 0.999999 || camera.fov !== f0) kept = false;
+          if (director.on && cuts[cuts.length - 1] !== director.kind + director.a) cuts.push(director.kind + director.a); }
+        return { locks, moved, swapped, kept, cuts: cuts.join() }; };
+      const a = run(60 * 20);
+      out.ai = [a.locks > 30, a.moved > 20, benchmark.phase, benchmark.frames.length > 500, a.swapped, a.kept, a.cuts].join();
+      out.bar = el('benchBar').style.display;
+      stopBenchmark(true);
+      const panel = el('benchPanel');
+      out.avg = benchmark.result && +benchmark.result.avg.toFixed(1); out.panel = panel.style.display === 'flex' && panel.textContent.includes('fps');
+      out.back = [currentAreaKey, enemyAttackEnabled, testRivalOnly, rivalSummoned, cityWeather].join() === before && gameModeState.screen === 'MENU' && mechs.length === 1 + rivals().length && rivals().length <= 1;
+      el('benchCloseBtn').click(); out.closed = panel.style.display === 'none';
+      // 視点「ダイナミック」: カメラを差し替える。2 回やってもカットの並びは同じ
+      el('menuBenchBtn').click(); el('benchViewDYNAMIC').click(); el('benchStartBtn').click(); const d1 = run(60 * 14); stopBenchmark(false);
+      startBenchmark(); const d2 = run(60 * 14); out.dyn = [benchmark.view, d1.swapped > 600, d1.kept, d1.cuts.split(',').length > 3, d1.cuts === d2.cuts].join(); out.cuts = d1.cuts;
+      el('benchStopBtn').click(); out.stopped = !benchmark.on && gameModeState.screen === 'MENU' && panel.style.display === 'none' && !director.view && !benchmark.cam;
+      setBenchView('PLAYER');
+      return out;
+    }).catch((e) => ({ err: String(e.stack || e) }));
+    check('ベンチマーク: 視点を選んで始める。市街地（夜）にメサイア 6 機（ライバル機 5 機は別々の場所・別々の番号）。自機は AI がロックオンして動く。結果を出し、元のエリアと設定に戻る。中止できる。ページ例外なし',
+      !r.err && r.ask && r.start === 'true,PLAYER,VOXEL_CITY,5,6,5,NIGHT,PLAYING,none' && r.clear && r.ai === 'true,true,RUN,true,0,true,' && r.bar === 'flex' && r.avg > 10 && r.panel && r.back && r.closed && r.stopped && errors.length === 0, { r, errors });
+    check('ベンチマーク: 視点「プレイヤー」はカメラを差し替えない。「ダイナミック」は描画のあいだだけ差し替えて戻し、カットの並びは毎回同じ', !r.err && r.dyn === 'DYNAMIC,true,true,true,true', r);
+    await ctx.close();
+  }
+
   await browser.close();
   console.log(`合計 ${((Date.now() - T_START) / 1000).toFixed(1)}秒`);
   console.log(failed ? `\n${failed} 件失敗` : '\nすべて成功');

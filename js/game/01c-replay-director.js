@@ -76,6 +76,7 @@ function nextReplayCut() {
 }
 // 撃破の前後。返り値: このフレームで切り替えたか
 function directReplayKill() {
+  if (!replay.on || !replay.rec || !replay.rec.marks) return false;      // 記録が無いとき（ベンチマーク）は、撃破の先読みをしない
   const D = director, C = REPLAY_CUT, marks = replay.rec.marks, at = (m) => (m[0] - simTick) / 60;
   if (D.mark) {
     const left = at(D.mark), [, victim, killer] = D.mark, big = isDirectorMessiah(victim);
@@ -146,7 +147,8 @@ function placeDirectorCut() {
 // フレームごと（描画の前）。viewDt: 再生の速さを掛けた秒、frameDt: 実時間の秒。止めているあいだは、カットも止まる
 function updateReplayDirector(viewDt, frameDt) {
   const D = director;
-  if (!replay.on || getReplayView() !== 'DRAMA') { D.on = false; D.view = null; return; }
+  // リプレイの視点「ドラマチック」か、ベンチマークの視点「ダイナミック」（16r-benchmark.js）のあいだだけ動く
+  if (!(replay.on && getReplayView() === 'DRAMA') && !(typeof isBenchDynamicView === 'function' && isBenchDynamicView())) { D.on = false; D.view = null; return; }
   const dt = viewDt > 0 ? frameDt : 0;
   D.t += dt;
   if (!D.on) { D.mark = null; D.markPos = 0; D.dur = 0; }      // ほかの視点から替えたとき

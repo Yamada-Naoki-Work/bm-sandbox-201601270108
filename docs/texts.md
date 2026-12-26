@@ -571,6 +571,39 @@
 | drawer.post_off | 🧪 光のにじみ: なし | 🧪 Glow: Off |
 | drawer.perf_readout_on | 📊 fps表示: ON | 📊 FPS readout: ON |
 | drawer.perf_readout_off | 📊 fps表示: OFF | 📊 FPS readout: OFF |
+| bench.open_btn | 📊 ベンチマーク | 📊 Benchmark |
+| bench.warmup | ベンチマーク 準備中 残り{sec}秒 | Benchmark warming up {sec}s |
+| bench.running | ベンチマーク計測中 残り{sec}秒 | Benchmark running {sec}s |
+| bench.stop | 中止 | Stop |
+| bench.title | ベンチマーク結果（市街地・メサイア6機） | Benchmark result (City, 6 Messiahs) |
+| bench.avg | 平均 | Average |
+| bench.min | 最低（1秒ごと） | Lowest (per second) |
+| bench.low1 | 下位1% | 1% low |
+| bench.ms | 1枚の平均時間 | Average frame time |
+| bench.worst | いちばん遅い1枚 | Slowest frame |
+| bench.scale | 解像度の倍率（平均） | Render scale (average) |
+| bench.size | 描いた大きさ | Render size |
+| bench.settings | 設定 | Settings |
+| bench.s_look | 質感 | Look |
+| bench.s_glow | にじみ | Glow |
+| bench.s_film | フィルム調 | Film |
+| bench.s_grime | 汚し | Grime |
+| bench.s_normal | ノーマルマップ | Normal map |
+| bench.on | あり | On |
+| bench.off | なし | Off |
+| bench.high | 高 | High |
+| bench.low | 低 | Low |
+| bench.note | 計測60秒。 | 60 s measured. |
+| bench.again | もう一度 | Run again |
+| bench.start_title | ベンチマーク | Benchmark |
+| bench.start_desc | 市街地（夜）でメサイア6機をAIが戦わせ、60秒のfpsを測ります。 | Six AI Messiahs fight in the City (night) and the fps is measured for 60 s. |
+| bench.view | 視点 | View |
+| bench.view_player | プレイヤー | Player |
+| bench.view_dynamic | ダイナミック | Dynamic |
+| bench.view_player_desc | 自機の後ろから追う、プレイ中と同じ視点。 | Follows your Messiah from behind, as in play. |
+| bench.view_dynamic_desc | 俯瞰と接写を自動で切り替える視点（リプレイのドラマチックと同じ）。 | Cuts automatically between wide and close shots (same as the replay Dramatic view). |
+| bench.start | 開始 | Start |
+| bench.close | 閉じる | Close |
 | drawer.invincible_on | 🐞 敵無敵: ON（敵のHPが1より減らない） | 🐞 Invincible enemies: ON (enemy HP never drops below 1) |
 | drawer.controls | 🎮 操作設定 | 🎮 Controls |
 | drawer.tab_general | 一般 | General |
